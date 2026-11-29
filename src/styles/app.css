@@ -1753,65 +1753,58 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 .nios ol { margin: 10px 0 6px; padding-left: 22px; line-height: 1.7; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .rm-sw, .rm-sw::after { transition: none; } }
 
-/* ---------- โหมดลงมือทำ (0.17) แบบเครื่องเล่นเพลง — ใช้ทุกแบบหน้าโน้ต ----------
-   รูปโน้ต = หน้าปกจัตุรัส · พื้นไล่จากสีวิชาลงเข้มต่อเนื่องถึงแผ่นล่าง (แผ่นไม่มีขอบ/เงา ดูเป็นจอเดียว) */
+/* ---------- โหมดลงมือทำ (0.17) — ใช้ทุกแบบหน้าโน้ต ----------
+   รูปโน้ต = หน้าปก · พื้นไล่จากสีของรูป (--pc จาก home.js · ไม่มีรูป = สีวิชา) ลงเข้มต่อเนื่องถึงแผ่นล่าง */
 .nrow { transition: bottom .34s cubic-bezier(.2,.8,.2,1); }
-body.note-mode.focus-on .npage { background: linear-gradient(180deg, color-mix(in srgb, var(--sc) 72%, #000) 0%, color-mix(in srgb, var(--sc) 38%, #0C0F17) calc(100% - var(--low) - 60px), color-mix(in srgb, var(--sc) 24%, #0C0F17) calc(100% - var(--low))); }
+body.note-mode.focus-on .npage { --c0: var(--pc, var(--sc)); background: linear-gradient(180deg, color-mix(in srgb, var(--c0) 88%, #000) 0%, color-mix(in srgb, var(--c0) 48%, #0C0F17) calc(100% - var(--low) - 60px), color-mix(in srgb, var(--c0) 28%, #0C0F17) calc(100% - var(--low))); transition: background .5s; }
 body.note-mode.focus-on .npage .wash { display: none; }
 body.note-mode.focus-on .nrow { --card-w: min(86vw, 420px, var(--fcover)); align-items: center; }
 body.note-mode.focus-on #stage .nitem:not(.empty) { border: 0; }
-body.note-mode.focus-on .nitem { height: var(--card-w); border-radius: 10px; box-shadow: 0 24px 48px -12px rgba(0,0,0,.6); }
-body.note-mode.focus-on #sheet { --fdark: color-mix(in srgb, var(--fsc, #0A6CF1) 24%, #0C0F17); background: var(--fdark); color: #fff; box-shadow: none; border-radius: 0; -webkit-backdrop-filter: none; backdrop-filter: none; left: 0; right: 0; bottom: 0; transition: transform .34s cubic-bezier(.2,.8,.2,1), background-color .4s; }
+body.note-mode.focus-on .nitem { height: var(--card-w); border-radius: 22px; box-shadow: 0 24px 48px -14px rgba(0,0,0,.6); }
+body.note-mode.focus-on #sheet { --fdark: color-mix(in srgb, var(--fsc, #0A6CF1) 28%, #0C0F17); background: var(--fdark); color: #fff; box-shadow: none; border-radius: 0; -webkit-backdrop-filter: none; backdrop-filter: none; left: 0; right: 0; bottom: 0; transition: transform .34s cubic-bezier(.2,.8,.2,1), background-color .5s; }
 body.note-mode.focus-on .grab { background: transparent; } body.note-mode.focus-on .grab i { background: rgba(255,255,255,.22); }
-body.note-mode.focus-on :is(#note-back, #note-hand, #note-chip) { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.16); box-shadow: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+body.note-mode.focus-on :is(#note-back, #note-hand, #note-chip) { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.18); box-shadow: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 body.note-mode.focus-on #note-peek { color: rgba(255,255,255,.75); }
 body.note-mode.focus-on .pane-note { padding-top: 0; }
-.fpane { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; color: #fff; padding: 0 4px; }
-.fhead { display: flex; align-items: center; gap: 14px; }
+.fpane { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; color: #fff; padding: 0 2px; }
+.fhead { display: flex; align-items: center; gap: 12px; }
 .ft { flex: 1; min-width: 0; }
 .fpane .ft h2 { margin: 0; font-size: 25px; line-height: 1.25; font-weight: 800; color: #fff; font-family: inherit; letter-spacing: -.3px; -webkit-line-clamp: 1; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .fpane .ft h2 .ht { background: none; padding: 0; }
-.fsub { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; font-size: 13.5px; color: rgba(255,255,255,.7); }
+#pane-note .fpane .iconbtn { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.18); box-shadow: none; border-radius: 50%; }
+.fsub { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; font-size: 13.5px; color: rgba(255,255,255,.72); }
 .fdot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
 .fstate { font-weight: 700; color: #fff; display: inline-flex; align-items: center; gap: 5px; }
-.fstate::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #1ED760; animation: fblink 1.4s infinite; }
+.fstate::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #7FB6FF; animation: fblink 1.4s infinite; }
 .fstate.paused { color: #FFC266; } .fstate.paused::before { background: #FFC266; animation: none; }
-.fstate.ok { color: #1ED760; } .fstate.ok::before { display: none; }
-#pane-note .fsub .timer { background: none; color: rgba(255,255,255,.7); padding: 0; height: auto; margin: 0; font-size: 13px; font-weight: 600; }
+.fstate.ok::before { display: none; }
+.fstate svg { width: 14px; height: 14px; stroke-width: 3; }
+#pane-note .fsub .timer { background: none; color: rgba(255,255,255,.72); padding: 0; height: auto; margin: 0; font-size: 13px; font-weight: 600; }
 @keyframes fblink { 50% { opacity: .25 } }
-.fcheck { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); color: transparent; display: grid; place-items: center; transition: transform .15s, background .2s, border-color .2s; }
-.fcheck svg { width: 17px; height: 17px; stroke-width: 3.2; }
-.fcheck:hover { border-color: #fff; color: rgba(255,255,255,.6); }
-.fcheck:active { transform: scale(.9); }
-.fcheck.on { background: #1ED760; border-color: #1ED760; color: #0C0F17; }
 .fprog { display: grid; gap: 7px; }
-.fbar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.22); position: relative; }
-.ffill { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: #fff; transition: width .9s linear; }
-.ffill::after { content: ""; position: absolute; right: -6px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
-.ftimes { display: flex; justify-content: space-between; font: 500 11.5px Inter, system-ui, sans-serif; color: rgba(255,255,255,.62); font-variant-numeric: tabular-nums; }
-.ftimes .over { color: #FF8A7E; }
-.fctl { display: flex; align-items: center; justify-content: space-between; }
-.fside, .fskip { width: 46px; height: 46px; display: grid; place-items: center; color: #fff; border-radius: 50%; }
-.fside { color: rgba(255,255,255,.78); }
-.fside svg { width: 23px; height: 23px; }
-.fskip svg { width: 34px; height: 34px; }
-.fskip:disabled { opacity: .3; }
-.fside:active, .fskip:active { transform: scale(.9); }
-.fplay { width: 70px; height: 70px; border-radius: 50%; background: #fff; color: #0C0F17; display: grid; place-items: center; box-shadow: 0 10px 24px -8px rgba(0,0,0,.6); transition: transform .12s; }
-.fplay svg { width: 30px; height: 30px; fill: currentColor; stroke-width: 2.6; }
-.fplay:active { transform: scale(.93); }
-.fplay.next { background: #1ED760; }
-.fplay.next svg { fill: none; stroke-width: 2.6; }
-.ffoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: rgba(255,255,255,.6); }
-/* การ์ดโน้ตแบบการ์ดเนื้อเพลง: เต็มที่ว่างที่เหลือ ตัดล่างให้จาง */
-.flyr { flex: 1; min-height: 64px; border-radius: 16px 16px 0 0; margin: 0 -4px calc(-16px - var(--safe-b)); padding: 14px 16px; background: color-mix(in srgb, var(--fsc, #0A6CF1) 70%, #0C0F17); overflow: hidden; position: relative; display: flex; flex-direction: column; gap: 8px; }
-.flyr header { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 800; }
-.flyr p { margin: 0; font-size: 19px; line-height: 1.35; font-weight: 800; white-space: pre-line; }
-.flyr p.dim { opacity: .55; }
-.flyr::after { content: ""; position: absolute; inset: auto 0 0; height: 40px; background: linear-gradient(transparent, color-mix(in srgb, var(--fsc, #0A6CF1) 70%, #0C0F17)); pointer-events: none; }
-.ffoot > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.flink { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,.12); color: #fff; font-size: 12.5px; font-weight: 700; flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.flink svg { width: 15px; height: 15px; }
+.fbar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.2); position: relative; overflow: hidden; }
+.ffill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: #fff; transition: width .9s linear; }
+.ftimes { display: flex; justify-content: space-between; font: 600 12px Inter, var(--font, system-ui), sans-serif; color: rgba(255,255,255,.7); font-variant-numeric: tabular-nums; }
+.ftimes .over { color: #FF9A8F; }
+.fctl { display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; flex: none; }
+.fplay, .ffinish { height: 56px; border-radius: 20px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; font-size: 16px; transition: transform .12s; }
+.fplay { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.2); }
+.ffinish { background: #fff; color: var(--ink); box-shadow: 0 12px 24px -12px rgba(0,0,0,.5); }
+.fplay svg, .ffinish svg { width: 19px; height: 19px; }
+.fplay:active, .ffinish:active { transform: scale(.97); }
+.fnextbtn { justify-content: space-between; padding: 0 16px; background: linear-gradient(180deg, #2B82FF, #0A6CF1); color: #fff; }
+.fnext { display: grid; text-align: left; line-height: 1.15; min-width: 0; }
+.fnext small { font-size: 12px; font-weight: 600; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* กระดาษโน้ตแบบสมุด (เส้นบรรทัด + เส้นกั้นหน้าแดง) — เต็มที่ว่างที่เหลือ ตัดล่างให้จาง */
+.fpaper { flex: 1; min-height: 60px; border-radius: 18px 18px 0 0; margin: 0 -2px calc(-16px - var(--safe-b)); padding: 12px 16px 12px 30px; color: #1D2B55; overflow: hidden; position: relative; display: flex; flex-direction: column; gap: 0;
+  background: linear-gradient(90deg, transparent 20px, #F2A3A3 20px 21.5px, transparent 21.5px), repeating-linear-gradient(180deg, #FFFDF6 0 27px, #DCE4F2 27px 28px); }
+.fpaper header { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: #5E6B85; height: 28px; }
+.fpaper p { margin: 0; font-size: 16px; line-height: 28px; font-weight: 600; white-space: pre-line; }
+.fpaper p.dim { color: #8D97AE; }
+.ftools { display: flex; gap: 4px; }
+.ftool { width: 30px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--blue); background: rgba(10,108,241,.08); }
+.ftool svg { width: 16px; height: 16px; }
+.fpaper::after { content: ""; position: absolute; inset: auto 0 0; height: 28px; background: linear-gradient(transparent, #FFFDF6); pointer-events: none; }
 body.ns-3 .fpane { padding: 8px 18px 0; }
 @media (prefers-reduced-motion: reduce) { .fstate::before, .nstamp { animation: none; } .ffill, .nrow { transition: none; } }
 /* ตราปั๊มแบบครูปั๊มสมุด บนรูปโน้ตของงานที่เพิ่งเสร็จ */

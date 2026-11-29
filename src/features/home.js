@@ -5,6 +5,7 @@
 import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, $, onBack, pushBack, dropBack, modalOpen } from '../ui/kit.js';
 import { daysBetween } from '../domain/dates.js';
 import { focusElapsed, focusPlan } from '../domain/tasks.js';
+import { toneOf } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
 import { app, S, subj, task, ranked, today, dueLine, fullTitle, notesOf, urlOf } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -175,6 +176,17 @@ function initSheetDrag() {
 }
 
 /* ---------------- ชั้นหลัง: โน้ตหน้างาน ---------------- */
+/* สีพื้นโหมดลงมือทำตามรูปโน้ต (แบบหน้าปกเพลง): ย่อรูปเหลือ 32×32 แล้วหาสีเด่น · จำไว้ต่อรูป · ไม่มีรูป/ดึงไม่ได้ = สีวิชา */
+const tones = new Map(), toneReady = new Map();
+function photoTone(a) {
+  if (!tones.has(a.id)) tones.set(a.id, new Promise(res => {
+    const im = new Image();
+    im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 32, 32); res(toneOf(x.getImageData(0, 0, 32, 32).data)); } catch { res(null); } };
+    im.onerror = () => res(null); im.src = urlOf(a, true);
+  }).then(c => { toneReady.set(a.id, c); return c; }));
+  return tones.get(a.id);
+}
+const coverOf = id => notesOf(id).find(a => a.kind === 'image' && a.blob);
 const stampDate = iso => { const d = new Date(iso || Date.now()); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 function renderStage() {
   const keep = pages[cur], prevPages = pages;
@@ -187,9 +199,11 @@ function renderStage() {
       h('div', h('b', 'ยังไม่มีโน้ตของงานนี้'), h('p.muted', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอกไว้ตรงนี้'),
         h('button.go', { onclick: () => addNote(id, 'camera') }, '+ ถ่ายรูป'))));
     const img = notes.find(a => a.kind === 'image' && a.blob);
-    return h('section.npage', { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
+    const sec = h('section.npage', { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
       h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), row,
       t.status === 'done' ? h('div.nstamp', { 'aria-hidden': 'true' }, h('b', 'เสร็จแล้ว'), h('small', stampDate(t.completed_at))) : '');
+    if (img) photoTone(img).then(c => { if (!c) return; sec.style.setProperty('--pc', c); if (pages[cur] === id) sheet.style.setProperty('--fsc', c); });
+    return sec;
   }));
   if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div', h('b', 'ยังไม่มีงาน'), h('p.muted', 'เพิ่มงานแล้วรูปกระดาน ใบงาน และโน้ตจะมาอยู่ตรงนี้'))))));
   goPage(Math.max(0, pages.indexOf(keep)), false);
@@ -289,7 +303,7 @@ function syncNote() {
   $('#note-peek').append(nxt ? `ปัดขึ้น · ${shortOf(subj(nxt.subject_id))}` : 'กลับงานแรก');
   const timer = h('span.timer'), ticks = [];
   const upd = () => { const sec = focusElapsed(t); timer.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; ticks.forEach(f => f(sec)); };
-  paneNote.style.setProperty('--sc', s.color || '#69778F'); sheet.style.setProperty('--fsc', s.color || '#0A6CF1');
+  paneNote.style.setProperty('--sc', s.color || '#69778F'); sheet.style.setProperty('--fsc', (coverOf(t.id) && toneReady.get(coverOf(t.id).id)) || s.color || '#0A6CF1');
   const nx = t.status === 'done' ? ranked().find(x => x.id !== t.id) : task(pages[cur + 1]);
   paneNote.replaceChildren(...notePane(t, s, notesOf(t.id), timer, {
     edit: () => editTask(t.id), add: kind => addNote(t.id, kind), start: () => start(t.id), finish: () => finish(t.id),

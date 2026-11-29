@@ -116,8 +116,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.getByRole('button', { name: 'บันทึกโน้ต' }).click(); await wait(400);
   check('จดโน้ต → ขึ้นในชั้นโน้ต', await page.locator('.npage').first().locator('.nitem.sticky', { hasText: 'ครูบอกทำแค่ข้อคี่' }).isVisible());
   await shot('04-notes');
-  // 0.17 โหมดลงมือทำแบบเครื่องเล่นเพลง: ปก = รูปโน้ต · เส้นเวลา · เล่น/พัก · ก่อนหน้า/ถัดไป · วงติ๊กเสร็จ
-  check('0.17 กำลังทำ: ทั้งจอเปลี่ยนเป็นเครื่องเล่น (เส้นเวลา + ปุ่มพัก + วงติ๊ก)', await page.evaluate(() => document.body.classList.contains('focus-on')) && await page.locator('.pane-note .fprog').isVisible() && await page.locator('.pane-note .fplay[aria-label="พัก"]').isVisible() && await page.locator('.pane-note .fcheck').isVisible());
+  // 0.17 โหมดลงมือทำ: ปก = รูปโน้ต บนพื้นสีจากรูป · เส้นเวลา · พัก/ทำต่อ · ทำเสร็จแล้ว · กระดาษโน้ต
+  check('0.17 กำลังทำ: ทั้งจอเปลี่ยน (เส้นเวลา + ปุ่มพัก + ปุ่มทำเสร็จ + กระดาษโน้ต)', await page.evaluate(() => document.body.classList.contains('focus-on')) && await page.locator('.pane-note .fprog').isVisible() && await page.locator('.pane-note .fplay[aria-label="พัก"]').isVisible() && await page.locator('.pane-note .ffinish').isVisible() && await page.locator('.pane-note .fpaper').isVisible());
   await page.locator('.pane-note .fplay').click(); await wait(300);
   const pausedAt = await page.locator('.pane-note .ftimes span').first().textContent();
   await wait(1300);
@@ -125,7 +125,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.pane-note .fplay').click(); await wait(300);
   check('0.17 ทำต่อ: ป้ายกลับเป็นกำลังทำ · จดเวลาพักไว้หักออก', await page.locator('.pane-note .fstate:not(.paused)').isVisible() && (await tasks()).some(t => t.status === 'doing' && !t.paused_at && Number.isFinite(t.paused_ms)));
   await page.getByRole('button', { name: 'ทำเสร็จแล้ว' }).click(); await wait(400);
-  check('0.17 ทำเสร็จ: ตราปั๊มบนโน้ต + วงติ๊กเขียว + ปุ่มงานถัดไป · อยู่หน้างานเดิม', await page.locator('.npage .nstamp').isVisible() && await page.locator('.pane-note .fcheck.on').isVisible() && await page.locator('.pane-note .fplay.next').isVisible() && (await ui()).cur === 0);
+  check('0.17 ทำเสร็จ: ตราปั๊มบนโน้ต + ป้ายเสร็จแล้ว + ปุ่มงานถัดไป · อยู่หน้างานเดิม', await page.locator('.npage .nstamp').isVisible() && await page.locator('.pane-note .fstate.ok').isVisible() && await page.locator('.pane-note .fnextbtn').isVisible() && (await ui()).cur === 0);
   check('ทำเสร็จแล้ว → เสร็จ + มีปุ่มเลิกทำ', (await tasks()).filter(t => t.status === 'done').length === 1 && await page.locator('#toast button', { hasText: 'เลิกทำ' }).isVisible());
   await page.locator('#toast button', { hasText: 'เลิกทำ' }).click(); await wait(300);
   check('เลิกทำ → กลับมาเป็นกำลังทำ', (await tasks()).filter(t => t.status === 'done').length === 0);

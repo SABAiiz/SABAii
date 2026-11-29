@@ -266,3 +266,13 @@ test('0.17 โหมดลงมือทำ: นับเวลาไม่ร�
   assert.equal(focusPlan({}), 1500);
   assert.equal(focusPlan({ est_min: 40 }), 2400);
 });
+
+test('0.17 สีจากรูปโน้ต: ดึงสีเด่น ไม่สนผนังขาว/เงาดำ · รูปขาวดำ = null', async () => {
+  const { toneOf } = await import('../src/domain/tone.js');
+  const px = (...cols) => new Uint8ClampedArray(cols.flatMap(([c, n]) => Array(n).fill([...c, 255]).flat()));
+  const t = toneOf(px([[250, 250, 250], 60], [[10, 10, 10], 30], [[200, 40, 40], 10]));
+  const [r, g, b] = t.match(/\d+/g).map(Number);
+  assert.ok(r > g + 40 && r > b + 40, t);          // ออกแดงตามส่วนที่มีสี
+  assert.ok(r < 180, t);                            // มืดพอให้ตัวหนังสือขาวอ่านได้
+  assert.equal(toneOf(px([[255, 255, 255], 50], [[0, 0, 0], 50], [[128, 128, 128], 20])), null);
+});
