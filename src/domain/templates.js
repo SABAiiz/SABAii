@@ -93,7 +93,7 @@ const TOP_GAP = 90;
 /** รายการแม่แบบ: paper = กระดาษที่เข้ากับแม่แบบ (ใช้เมื่อหน้ายังว่าง) */
 export const TEMPLATES = [
   { id: 'summary', name: 'สรุปบทเรียน', hint: 'ใจความ · ตัวอย่าง · สรุป', paper: 'blank', build: summary },
-  { id: 'mindmap', name: 'แผนผังความคิด', hint: 'หัวข้อกลาง + 4 กิ่ง', paper: 'dots', build: mindmap },
+  { id: 'mindmap', name: 'แผนผังความคิด', hint: 'หัวข้อกลาง + 4 กิ่ง', paper: 'blank', build: mindmap },
   { id: 'timeline', name: 'ไทม์ไลน์', hint: 'ลำดับเหตุการณ์', paper: 'blank', build: timeline },
   { id: 'compare', name: 'เปรียบเทียบ', hint: 'สองฝั่งเทียบกัน', paper: 'blank', build: compare },
   { id: 'vocab', name: 'การ์ดคำศัพท์', hint: 'คำ → ความหมาย', paper: 'blank', build: vocab },
@@ -127,3 +127,13 @@ export function stickerText(v, cx, cy, isLabel = false) {
   const s = isLabel ? 52 : 120, w = isLabel ? Math.max(200, v.length * s * .62) : 170;
   return { id: pid('t'), x: Math.round(Math.max(10, Math.min(PAGE_W - w - 10, cx - w / 2))), y: Math.round(Math.max(10, cy - s * .7)), w: Math.round(w), s, c: isLabel ? RED : INK, v };
 }
+
+/** 0.19 ข้อความสำเร็จรูป (แผง "+ เพิ่ม" → ข้อความ) — แตะแล้วพิมพ์ได้เลย */
+export const TEXT_PRESETS = [
+  { id: 'h1', label: 'หัวข้อใหญ่', s: 68, b: true, w: 860 },
+  { id: 'h2', label: 'หัวข้อย่อย', s: 48, b: true, c: BLUE, w: 760 },
+  { id: 'body', label: 'เนื้อความ', s: 34, w: 760 },
+  { id: 'key', label: 'คำสำคัญ', s: 40, b: true, bg: '#FFF1A8', w: 420 },
+  { id: 'formula', label: 'สูตร / นิยาม', s: 44, b: true, al: 'c', bg: '#D3ECFF', c: INK, w: 620 },
+  { id: 'q', label: 'คำถามที่ยังสงสัย', s: 36, b: true, c: RED, w: 700 },
+];

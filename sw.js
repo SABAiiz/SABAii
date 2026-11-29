@@ -1,6 +1,6 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.18.0-templates-1';
+const CACHE = 'sabaii-v0.19.0-canva-1';
 const IMAGE_PATHS = ["./assets/previews/board.785a55d02e.webp","./assets/previews/chalk.1846127782.webp","./assets/previews/notes.ca6a900c26.webp","./assets/previews/sticky.c2acd3635f.webp"];
 const SHELL = [
   './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png',

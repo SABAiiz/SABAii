@@ -23,7 +23,7 @@ test('ใช้แม่แบบซ้ำ = id ใหม่ทุกครั�
   assert.notEqual(a.shapes[0].id, b.shapes[0].id);
   const empty = G.blankPage('b', 0, 'lined');
   const p1 = applyTemplate(empty, 'mindmap', true);
-  assert.equal(p1.paper, 'dots'); assert.ok(p1.shapes.length && p1.lines.length && !G.isBlank(p1));
+  assert.equal(p1.paper, 'blank'); assert.ok(p1.shapes.length && p1.lines.length && !G.isBlank(p1));
   const inked = { ...empty, texts: [{ id: 'x', x: 10, y: 10, w: 100, s: 30, c: '#000', v: 'เดิม' }] };
   const p2 = applyTemplate(inked, 'summary', false);
   assert.equal(p2.paper, 'lined'); assert.equal(p2.texts[0].v, 'เดิม'); assert.ok(p2.texts.length > 1);

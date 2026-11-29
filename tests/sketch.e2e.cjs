@@ -283,22 +283,66 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const nTask = await page.locator('.sk-task').count();
   await page.locator('.sk-task:not(:has(em))').first().click(); await wait(500);
   check('0.11.1 เมนู ⋯ "ส่งไปโน้ตของงาน" = ผูกหน้านี้กับงานอื่น', nTask >= 2 && await page.evaluate(pid => window.__sabaii.state.attachments.filter(a => a.kind === 'page' && a.page_id === pid).length >= 2, newPg.page_id));
-  // 0.18 แม่แบบหน้า + สติกเกอร์ (หน้าใหม่ว่าง → ใช้แม่แบบ → เติมสติกเกอร์)
+  // 0.18–0.19 แผง "+ เพิ่ม" แบบ Canva: หน้าว่าง → ปุ่มเริ่มจากแม่แบบ → แม่แบบ · สติกเกอร์ · ข้อความสำเร็จรูป + แต่งข้อความ · รูปทรง · กดค้างจับย้าย
   await page.locator('.sk-ib[aria-label="ตั้งค่าหน้า"]').click(); await wait(200);
   await page.locator('.sk-mi', { hasText: 'แทรกหน้าใหม่ถัดจากหน้านี้' }).click(); await wait(900);
-  await page.locator('.sk-ib[aria-label="ตั้งค่าหน้า"]').click(); await wait(200);
-  await page.locator('.sk-mi', { hasText: 'ใช้แม่แบบหน้า' }).click(); await wait(200);
-  check('0.18 เมนูแม่แบบมีครบ 6 แบบ', await page.locator('.sk-tpl').count() === 6);
-  await page.locator('.sk-tpl', { hasText: 'แผนผังความคิด' }).click(); await wait(500);
+  check('0.19 แถบเครื่องมือมีชื่อใต้ไอคอน + ปุ่ม "เพิ่ม"', (await page.locator('.sk-tool[data-tool="add"]').textContent()).includes('เพิ่ม') && (await page.locator('.sk-tool[data-tool="pen"]').textContent()).includes('ปากกา'));
+  check('0.19 หน้าว่าง = มีปุ่ม "เริ่มจากแม่แบบ"', await page.locator('.sk-tplchip').isVisible());
+  await shot('19-blank-chip');
+  await page.locator('.sk-tplchip').click(); await wait(400);
+  check('0.19 แผงเพิ่มเปิดที่แท็บแม่แบบ มีภาพตัวอย่างครบ 6 แบบ', await page.locator('.sk-ins-tpl canvas').count() === 6);
+  await shot('19-insert-templates');
+  await page.locator('.sk-ins-tpl', { hasText: 'แผนผังความคิด' }).click(); await wait(500);
   const tpl18 = await cur();
-  check('0.18 ใช้แม่แบบ "แผนผังความคิด" = มีรูปทรง 5 + เส้นเชื่อม 4 + กระดาษจุด', tpl18.shapes.length === 5 && tpl18.lines.length === 4 && tpl18.paper === 'dots');
-  await shot('18-template-mindmap');
-  await page.locator('.sk-ib[aria-label="ตั้งค่าหน้า"]').click(); await wait(200);
-  await page.locator('.sk-mi', { hasText: 'สติกเกอร์' }).click(); await wait(200);
+  check('0.18 ใช้แม่แบบ "แผนผังความคิด" = มีรูปทรง 5 + เส้นเชื่อม 4 + กระดาษขาว · แผงปิด · ปุ่มเริ่มจากแม่แบบหายไป', tpl18.shapes.length === 5 && tpl18.lines.length === 4 && tpl18.paper === 'blank' && await page.locator('.sk-ins').isHidden() && await page.locator('.sk-tplchip').isHidden());
+  await page.locator('.sk-tool[data-tool="add"]').click(); await wait(300);
+  await page.locator('.sk-ins-tabs button', { hasText: 'สติกเกอร์' }).click(); await wait(200);
+  await shot('19-insert-stickers');
   await page.locator('.sk-stk button', { hasText: '⭐' }).click(); await wait(400);
   const stk18 = await cur();
-  check('0.18 สติกเกอร์ ⭐ วางบนหน้าแล้วถูกเลือกไว้ (ย้าย/ย่อขยายต่อได้)', stk18.texts.some(t => t.v === '⭐') && await page.locator('.sk-selbar, .sk-sel').count() > 0);
+  check('0.18 สติกเกอร์ ⭐ วางบนหน้าแล้วถูกเลือกไว้ · เครื่องมือเป็น "เลือก"', stk18.texts.some(t => t.v === '⭐') && await page.locator('.sk-selbar').isVisible() && (await page.locator('.sk-tool[data-tool="lasso"]').getAttribute('aria-pressed')) === 'true');
   await shot('18-sticker');
+  // ข้อความสำเร็จรูป → พิมพ์ → แต่งตัวหนา/จัดกลาง/พื้นสีจากแถบลอยตอนพิมพ์
+  await page.locator('.sk-tool[data-tool="add"]').click(); await wait(300);
+  await page.locator('.sk-ins-tabs button', { hasText: 'ข้อความ' }).click(); await wait(200);
+  await shot('19-insert-text');
+  await page.locator('.sk-ins-text', { hasText: 'หัวข้อย่อย' }).click(); await wait(400);
+  check('0.19 ข้อความสำเร็จรูป = เปิดช่องพิมพ์ + แถบแต่งข้อความลอย', await page.locator('.sk-ta').isVisible() && await page.locator('.sk-selbar button[aria-label="ตัวหนา"]').isVisible());
+  await page.keyboard.type('แรงเสียดทาน');
+  await page.locator('.sk-selbar button[aria-label^="จัดแนว"]').click(); await wait(100);
+  await page.locator('.sk-selbar button[aria-label^="พื้นหลังข้อความ"]').click(); await wait(100);
+  await page.locator('.sk-selbar button[aria-label="ตัวใหญ่ขึ้น"]').click(); await wait(100);
+  check('0.19 กดปุ่มแต่งแล้วยังพิมพ์ต่อได้ (ช่องพิมพ์ไม่หลุด)', await page.evaluate(() => document.activeElement?.classList.contains('sk-ta')));
+  await shot('19-text-editing');
+  await page.keyboard.press('Escape'); await wait(500);
+  const tx19 = (await cur()).texts.find(t => t.v === 'แรงเสียดทาน');
+  check('0.19 ข้อความเก็บแบบที่แต่ง: ตัวหนา · จัดกลาง · พื้นสี · ใหญ่ขึ้น', !!tx19 && tx19.b === true && tx19.al === 'c' && !!tx19.bg && tx19.s > 48, JSON.stringify(tx19));
+  // เลือกข้อความแล้วกดทำให้ตัวหนาออก
+  await page.locator('.sk-tool[data-tool="lasso"]').click();
+  const sb19 = await page.locator('.sk-stage').boundingBox();
+  const toScr19 = (x, y) => page.evaluate(([x, y]) => { const st = document.querySelector('.sk-stage').getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(document.querySelector('.sk-layer')).transform); return [st.x + m.e + x * m.a, st.y + m.f + y * m.a]; }, [x, y]);
+  await page.mouse.click(...await toScr19(tx19.x + tx19.w / 2, tx19.y + 20)); await wait(300);
+  await page.locator('.sk-selbar button[aria-label="ตัวหนา"]').click(); await wait(800);
+  check('0.19 เลือกข้อความ → แถบลอยมีปุ่มแต่ง กดตัวหนาออกได้', (await cur()).texts.find(t => t.id === tx19.id).b === false);
+  // รูปทรงจากแผง → วางกลางจอ + เลือกไว้
+  await page.locator('.sk-tool[data-tool="add"]').click(); await wait(300);
+  await page.locator('.sk-ins-tabs button', { hasText: 'รูปทรง' }).click(); await wait(200);
+  const nShape19 = (await cur()).shapes.length;
+  await page.locator('.sk-ins-shapes button[aria-label="ดาว"]').click(); await wait(400);
+  check('0.19 แตะรูปทรงในแผง = วางลงหน้าพร้อมเลือกไว้', (await cur()).shapes.length === nShape19 + 1 && (await cur()).shapes.at(-1).k === 'star' && await page.locator('.sk-selbox').isVisible());
+  // ถือปากกาอยู่ กดค้างที่ดาวแล้วลาก = ย้ายดาว (ไม่ต้องเปลี่ยนเป็นเครื่องมือเลือก)
+  await page.locator('.sk-tool[data-tool="pen"]').click(); await wait(200);
+  const star19 = (await cur()).shapes.find(o => o.v === 'แนวคิด 1'), nStroke19 = (await cur()).strokes.length;
+  const [sx19, sy19] = await toScr19(star19.x + star19.w / 2, star19.y + star19.h / 2);
+  await page.mouse.move(sx19, sy19); await page.mouse.down(); await wait(700);
+  for (let i = 1; i <= 8; i++) await page.mouse.move(sx19 + i * 8, sy19 + i * 6);
+  await page.mouse.up(); await wait(800);
+  const star19b = (await cur()).shapes.find(o => o.id === star19.id);
+  await page.mouse.click(sb19.x + 30, sb19.y + sb19.height - 260); await wait(800);
+  check('0.19 ถือปากกา มีของถูกเลือกอยู่ แตะที่ว่าง = แค่ยกเลิกการเลือก ไม่เกิดจุดหมึก', await page.locator('.sk-selbox').isHidden() && (await cur()).strokes.length === nStroke19);
+  check('0.19 ถือปากกา กดค้างที่ชิ้นงานแล้วลาก = ย้ายชิ้นนั้น (ไม่เกิดเส้น)', star19b.x > star19.x + 20 && (await cur()).strokes.length === nStroke19, `${star19.x}→${star19b.x} เส้น ${nStroke19}→${(await cur()).strokes.length}`);
+  await shot('19-after');
+
   await page.locator('.sk-close').click(); await page.waitForSelector('#sk', { state: 'detached' }); await wait(300);
   await page.locator('#note-back').click(); await wait(300);
 
