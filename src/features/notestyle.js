@@ -36,7 +36,7 @@ export function notePane(t, s, notes, timer, act) {
   const subjName = nameOf(s) || 'ไม่ระบุวิชา';
   const v = noteStyle();
   // โหมดลงมือทำ (0.17): กำลังทำ / เพิ่งทำเสร็จ ใช้แผ่นเดียวกันทุกแบบ — เวลาใหญ่ + ไม้บรรทัด · เสร็จแล้วสรุป + ไปงานถัดไป
-  if ((doing || t.status === 'done') && act.elapsed) return focusPane(t, color, subjName, title, editBtn, act, timer, pills);
+  if ((doing || t.status === 'done') && act.elapsed) return focusPane(t, color, subjName, title, editBtn, act, timer, notes);
 
   if (v === 3) {
     const lab = due.text.replace(/^(ส่ง|สอบ)/, '') || due.text;
@@ -98,57 +98,42 @@ export function notePane(t, s, notes, timer, act) {
 const mmss = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 const hhmm = iso => { const d = new Date(iso); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
-/** แผ่นโหมดลงมือทำ · act เพิ่ม: elapsed() plan pause resume onTick(fn) doneToday next{title,go} home */
-function focusPane(t, color, subjName, title, editBtn, act, timer, pills) {
-  const doing = t.status === 'doing', paused = !!t.paused_at;
-  const state = doing ? h('span.fstate' + (paused ? '.paused' : ''), paused ? 'พักอยู่' : 'กำลังทำ') : h('span.fstate.ok', { html: ic('check') + 'เสร็จแล้ว' });
-  const head = h('div.ntitle', h('div', h('div.nchips', h('span.nsubj', { style: { '--c': color } }, subjName), state, doing ? timer : ''), title()), editBtn());
-  // วงแหวนเวลา: เต็มวง = เวลาที่ตั้งไว้ · เกินเวลาวงเป็นสีแดง
-  const R = 54, C = 2 * Math.PI * R;
-  const ring = (inner, p = 0) => {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 120 120'); svg.setAttribute('aria-hidden', 'true');
-    for (const cls of ['ftrack', 'farc']) {
-      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      for (const [k, v] of Object.entries({ cx: 60, cy: 60, r: R, class: cls })) c.setAttribute(k, v);
-      if (cls === 'farc') { c.setAttribute('stroke-dasharray', C.toFixed(1)); c.setAttribute('stroke-dashoffset', (C * (1 - p)).toFixed(1)); }
-      svg.append(c);
-    }
-    return { el: h('div.fring', svg, h('div.fin', inner)), arc: svg.lastChild };
+/** แผ่นโหมดลงมือทำ แบบเครื่องเล่นเพลง (เจ้าของเลือก): รูปโน้ต = หน้าปก (ชั้นหลัง) · ชื่องาน/วิชา + วงติ๊กเสร็จ
+ *  · เส้นเวลา ทำไปแล้ว / เหลือ · งานก่อนหน้า · เล่น-พัก · งานถัดไป · จดโน้ตเพิ่มได้ซ้ายขวา
+ *  act เพิ่ม: elapsed() plan pause resume onTick(fn) doneToday prev next{title,go} home */
+function focusPane(t, color, subjName, title, editBtn, act, timer, notes) {
+  const doing = t.status === 'doing', paused = !!t.paused_at, plan = act.plan;
+  const state = doing ? h('span.fstate' + (paused ? '.paused' : ''), paused ? 'พักอยู่' : 'กำลังทำ') : h('span.fstate.ok', 'เสร็จแล้ว');
+  const check = h('button.fcheck' + (doing ? '' : '.on'), { onclick: doing ? act.finish : null, 'aria-label': doing ? 'ทำเสร็จแล้ว' : 'เสร็จแล้ว', 'aria-pressed': String(!doing), html: ic('check') });
+  const head = h('div.fhead', h('div.ft', title(), h('div.fsub', h('span.fdot', { style: { '--c': color } }), subjName, ' · ', state, doing ? timer : '')), check);
+  const fill = h('i.ffill'), el = h('span'), left = h('span');
+  const draw = sec => {
+    const rem = plan - sec;
+    el.textContent = mmss(sec);
+    left.textContent = doing ? (rem >= 0 ? '-' + mmss(rem) : '+' + mmss(-rem)) : 'เสร็จ ' + (t.completed_at ? hhmm(t.completed_at) : '');
+    left.classList.toggle('over', doing && rem < 0);
+    fill.style.width = (doing ? Math.min(100, sec / plan * 100) : 100).toFixed(2) + '%';
   };
-  if (doing) {
-    const plan = act.plan, big = h('b.fbig'), of = h('span.fof');
-    const r = ring([big, of]);
-    const draw = sec => {
-      const left = plan - sec;
-      big.textContent = left >= 0 ? mmss(left) : '+' + mmss(-left);
-      r.el.classList.toggle('over', left < 0);
-      of.textContent = left >= 0 ? `เหลือจาก ${mmss(plan)}` : 'เกินเวลาที่ตั้งไว้';
-      r.arc.setAttribute('stroke-dashoffset', (C * (1 - Math.min(1, sec / plan))).toFixed(1));
-    };
-    act.onTick(draw); draw(act.elapsed());
-    return [h('div.fpane', head,
-      h('div.fmid', { role: 'timer', 'aria-live': 'off' }, r.el),
-      h('div.pills.fmini', pills()), // ระหว่างทำยังจดโน้ตเพิ่มได้ (ครูเพิ่งบอกอะไรเพิ่ม)
-      h('div.frow',
-        h('button.fbtn', { onclick: paused ? act.resume : act.pause, html: ic(paused ? 'play' : 'pause') + (paused ? 'ทำต่อ' : 'พัก') }),
-        h('button.cta.doing', { onclick: act.finish, html: ic('check') + 'ทำเสร็จแล้ว' })))];
-  }
-  const sec = act.elapsed(), stat = (b, s) => h('div', h('b', b), h('span', s));
-  const r = ring([h('span.fok', { html: ic('check') }), h('b.fdone', 'เสร็จแล้ว')], 1);
-  r.el.classList.add('done');
-  return [h('div.fpane', head,
-    h('div.fmid', r.el),
-    h('div.fstats',
-      stat(t.started_at ? String(Math.max(1, Math.round(sec / 60))) : '–', 'นาทีที่ใช้'),
-      stat(t.completed_at ? hhmm(t.completed_at) : '–', 'เสร็จตอน'),
-      stat(String(act.doneToday), 'เสร็จวันนี้')),
-    h('div.frow',
-      h('button.fbtn', { onclick: act.home }, 'หน้าแรก'),
-      act.next
-        ? h('button.cta', { onclick: act.next.go }, h('span.fnext', 'งานถัดไป', h('small', act.next.title)), h('span.ctai', { html: ic('arrow') }))
-        : h('button.cta', { onclick: act.home }, 'ไม่มีงานค้างแล้ว')))];
+  act.onTick(draw); draw(act.elapsed());
+  const bar = h('div.fprog', h('div.fbar', { role: 'progressbar', 'aria-label': 'เวลาที่ทำไปแล้ว', 'aria-valuemin': 0, 'aria-valuemax': plan, 'aria-valuenow': act.elapsed() }, fill), h('div.ftimes', el, left));
+  const side = (kind, icon, label) => h('button.fside', { onclick: () => act.add(kind), 'aria-label': `เพิ่มโน้ต${label}`, html: ic(icon) });
+  const skip = (dir, label) => h('button.fskip', { onclick: dir < 0 ? act.prev : act.next?.go || act.home, 'aria-label': label, disabled: dir < 0 ? !act.prev : false, html: dir < 0 ? SKIP_PREV : SKIP_NEXT });
+  const big = doing
+    ? h('button.fplay', { onclick: paused ? act.resume : act.pause, 'aria-label': paused ? 'ทำต่อ' : 'พัก', html: ic(paused ? 'play' : 'pause') })
+    : h('button.fplay.next', { onclick: act.next ? act.next.go : act.home, 'aria-label': act.next ? `งานถัดไป ${act.next.title}` : 'กลับหน้าแรก', html: ic(act.next ? 'arrow' : 'home') });
+  const ctl = h('div.fctl', side('text', 'text', 'ข้อความ'), skip(-1, 'งานก่อนหน้า'), big, skip(1, 'งานถัดไป'), side('photo', 'camera', 'รูป'));
+  // การ์ดโน้ตแบบการ์ดเนื้อเพลง: โน้ตข้อความของงาน (ไม่มี = ชวนจด) · เสร็จแล้ว = สรุป + งานถัดไป
+  const texts = notes.filter(n => n.kind === 'text' && n.text).map(n => n.text.trim());
+  const lyr = doing
+    ? h('div.flyr', h('header', h('span', 'โน้ตของงานนี้'), h('button.flink', { onclick: () => act.add('voice'), 'aria-label': 'เพิ่มโน้ตเสียง', html: ic('mic') + 'อัดเสียง' })),
+        texts.length ? texts.slice(0, 3).map((x, i) => h('p' + (i ? '.dim' : ''), x)) : h('p.dim', { onclick: () => act.add('text') }, 'ยังไม่มีโน้ตข้อความ แตะ ✎ ซ้ายมือเพื่อจด'))
+    : h('div.flyr', h('header', h('span', 'สรุปงานนี้'), act.next ? h('button.flink', { onclick: act.next.go }, 'ทำต่อเลย') : ''),
+        h('p', `ใช้เวลา ${t.started_at ? Math.max(1, Math.round(act.elapsed() / 60)) : '–'} นาที`), h('p.dim', `เสร็จวันนี้ ${act.doneToday} งาน`),
+        act.next ? h('p.dim', `ถัดไป: ${act.next.title}`) : h('p.dim', 'ไม่มีงานค้างแล้ว'));
+  return [h('div.fpane' + (doing ? '' : '.isdone'), head, bar, ctl, lyr)];
 }
+const SKIP_PREV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.4v14H6zM20 5v14L9.5 12z" fill="currentColor"/></svg>';
+const SKIP_NEXT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.6 5H18v14h-2.4zM4 5v14l10.5-7z" fill="currentColor"/></svg>';
 
 /** ปุ่มปัดขวาเพื่อเริ่ม/เสร็จ (แบบ 5) — แตะเฉย ๆ ไม่ทำงาน (กันกดพลาด) · คีย์บอร์ด Enter/Space ใช้ได้ */
 function slider(label, run, doing) {

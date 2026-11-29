@@ -24,9 +24,13 @@ function measureSafe() {
 }
 /* โหมดลงมือทำ (0.17): งานที่ดูอยู่กำลังทำ/เพิ่งเสร็จ → รูปโน้ตย่อเป็นการ์ดเล็กด้านบน แผ่นขยายขึ้นเกือบเต็มจอ */
 let focusOn = false;
-const focusCardH = () => Math.round(Math.min(220, Math.max(140, innerHeight * .24)));
-const lowNow = () => focusOn ? Math.max(LOW, innerHeight - 64 - focusCardH() - 70) : LOW;
-const setLowVar = () => document.documentElement.style.setProperty('--low', lowNow() + safeB + 'px');
+// แผ่นสูงพอสำหรับชื่องาน + เส้นเวลา + ปุ่ม · ที่เหลือด้านบนเป็นหน้าปก (รูปโน้ตสี่เหลี่ยมจัตุรัส)
+const lowNow = () => focusOn ? Math.max(LOW + 10, Math.round(innerHeight * .42)) : LOW;
+const setLowVar = () => {
+  const lo = lowNow() + safeB, de = document.documentElement.style;
+  de.setProperty('--low', lo + 'px');
+  de.setProperty('--fcover', Math.max(120, innerHeight - 64 - lo - 50 - 24) + 'px'); // ด้านของหน้าปก (แถวรูปสูงลบขอบบนล่าง 12+12)
+};
 function setFocus(on) {
   if (on === focusOn) return;
   focusOn = on; document.body.classList.toggle('focus-on', on); setLowVar();
@@ -286,13 +290,14 @@ function syncNote() {
   const timer = h('span.timer'), ticks = [];
   const upd = () => { const sec = focusElapsed(t); timer.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; ticks.forEach(f => f(sec)); };
   paneNote.style.setProperty('--sc', s.color || '#69778F'); sheet.style.setProperty('--fsc', s.color || '#0A6CF1');
-  const nx = t.status === 'done' ? ranked().find(x => x.id !== t.id) : null;
+  const nx = t.status === 'done' ? ranked().find(x => x.id !== t.id) : task(pages[cur + 1]);
   paneNote.replaceChildren(...notePane(t, s, notesOf(t.id), timer, {
     edit: () => editTask(t.id), add: kind => addNote(t.id, kind), start: () => start(t.id), finish: () => finish(t.id),
     elapsed: () => focusElapsed(t), plan: focusPlan(t), onTick: f => ticks.push(f),
     pause: () => app.store.patchTask(t.id, { paused_at: new Date().toISOString() }),
     resume: () => app.store.patchTask(t.id, { paused_at: null, paused_ms: (t.paused_ms || 0) + Math.max(0, Date.now() - Date.parse(t.paused_at)) }),
     doneToday: S().tasks.filter(x => !x.deleted_at && x.status === 'done' && x.completed_at && new Date(x.completed_at).toDateString() === new Date().toDateString()).length,
+    prev: cur > 0 ? () => goPage(cur - 1) : null,
     next: nx && { title: nx.title, go: () => { extra = null; renderStage(); goPage(Math.max(0, pages.indexOf(nx.id))); } },
     home: () => setSnap(2) }));
   if (t.status === 'doing') { upd(); if (!t.paused_at) tick = setInterval(upd, 1000); }
