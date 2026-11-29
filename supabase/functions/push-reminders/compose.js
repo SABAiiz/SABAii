@@ -13,12 +13,32 @@ export function when(t) {
   return `${verb}อีก ${d} วัน`;
 }
 
-/** เตือนรายงาน (slot 't:<id>@<เวลา>' จากปุ่มนาฬิกาในหน้าโน้ตงาน): ชื่องานเป็นหัว · แตะ = เปิดหน้าโน้ตของงานนั้น */
+// อีโมจิประจำวิชา: iOS web push ใส่รูปไม่ได้ → อีโมจิคือสีสันเดียวที่มีบนการ์ด
+const EMOJI = [[/คณิต/, '📐'], [/ฟิสิกส์/, '🧲'], [/เคมี/, '🧪'], [/ชีว/, '🧬'], [/ไทย/, '📝'], [/อังกฤษ|english/i, '🔤'],
+  [/สังคม|ประวัติ/, '🌏'], [/วิทย/, '🔬'], [/คอม|โปรแกรม/, '💻'], [/ศิลป|ดนตรี/, '🎨']];
+export const emojiOf = s => (EMOJI.find(([re]) => re.test(String(s || ''))) || [, '📚'])[1];
+
+// ประโยคชวนเริ่ม: หมุนตามงาน+วันที่ (คงที่ในวันเดียวกัน ไม่ซ้ำทุกวัน) · เน้น "เริ่มนิดเดียว" ให้กดง่าย
+const START = ['เริ่มแค่ข้อแรกก่อน ที่เหลือจะง่ายขึ้นเอง', 'ขอแค่ 10 นาที แล้วค่อยว่ากันต่อ', 'ลุยเลย ทำเสร็จแล้วสบายใจ', 'เปิดดูแป๊บเดียว เดี๋ยวก็ติดลม'];
+const RESUME = ['ทำไว้แล้วส่วนนึง กลับไปต่อจากเดิมได้เลย', 'อีกนิดเดียว อย่าทิ้งไว้ครึ่งทาง', 'ต่อจากที่ค้างไว้ ไม่ต้องเริ่มใหม่'];
+const pick = (list, key) => list[[...String(key)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % list.length];
+
+/** เตือนรายงาน (slot 't:<id>@<เวลา>' จากปุ่มนาฬิกาในหน้าโน้ตงาน): หัวสั้นชวนกด · เนื้อ = ชื่องาน + กำหนด + ประโยคชวนเริ่ม · แตะ = เปิดหน้าโน้ตของงานนั้น */
 function composeTask(row) {
   const t = (row.tasks || [])[0];
   if (!t || !t.title) return null;
-  const bits = [row.subject ? short(row.subject) : '', t.days == null ? '' : when(t), t.status === 'doing' ? 'ทำต่อจากที่ค้างไว้' : 'แตะเพื่อเริ่มทำ'].filter(Boolean);
-  return { title: `ถึงเวลาทำ ${t.title}`, body: bits.join(' · '), tag: `sabaii-task-${t.id}`, url: `#/note/${t.id}` };
+  const name = row.subject ? short(row.subject) : '', e = emojiOf(row.subject || t.title), doing = t.status === 'doing';
+  const d = t.days == null ? null : Number(t.days), exam = t.type === 'exam';
+  const head = d == null ? (doing ? 'กลับมาทำต่อกัน' : 'ถึงเวลาที่นัดไว้แล้ว')
+    : d < 0 ? 'งานค้างอยู่ ยังทันเก็บ'
+    : d === 0 ? (exam ? 'สอบวันนี้ ทบทวนรอบสุดท้าย' : doing ? 'โค้งสุดท้าย ส่งวันนี้' : 'วันนี้ต้องส่งแล้ว')
+    : d === 1 ? (exam ? 'พรุ่งนี้สอบ ทบทวนกันหน่อย' : 'พรุ่งนี้ส่ง ทำวันนี้สบายกว่า')
+    : doing ? 'กลับมาทำต่อกัน' : 'เริ่มก่อน ได้เปรียบ';
+  const title = `${e} ${head}${name ? ` · ${name}` : ''}`;
+  const meta = d == null ? '' : ` (${when(t)})`;
+  const key = String(row.slot || t.id);
+  const body = `${t.title}${meta}\n${doing ? pick(RESUME, key) : pick(START, key)} 👉`;
+  return { title, body, tag: `sabaii-task-${t.id}`, url: `#/note/${t.id}` };
 }
 
 export function compose(row) {
