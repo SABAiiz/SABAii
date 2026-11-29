@@ -38,7 +38,7 @@ button, a { cursor: pointer; border: 0; background: none; text-decoration: none;
 .npage .wash { position: absolute; inset: 0; opacity: .5; background: linear-gradient(180deg, var(--tint, transparent), transparent 70%); }
 .npage .wm { display: none; }
 .nrow {
-  position: absolute; left: 0; right: 0; top: calc(64px + env(safe-area-inset-top, 0px)); bottom: calc(var(--low) + 50px);
+  position: absolute; left: 0; right: 0; top: calc(64px + env(safe-area-inset-top, 0px)); bottom: calc(var(--rowlow, var(--low)) + 50px);
   /* การ์ดอยู่กลางคอลัมน์พอดี: ช่องซ้าย = ช่องขวา (คอลัมน์กว้างสุด 560 · การ์ดกว้าง 80% สูงสุด 420) */
   --card-w: min(80vw, 420px); --side: calc((min(100vw, 560px) - var(--card-w)) / 2);
   display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 12px var(--side); scroll-padding: 0 var(--side); scrollbar-width: none;
@@ -1726,7 +1726,7 @@ body.note-mode.focus-on #sheet { background: var(--n-sheet); color: var(--n-ink)
 body.note-mode.nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 28%, #0C0F17); }
 body.note-mode.focus-on .grab { background: transparent; } body.note-mode.focus-on .grab i { background: var(--n-track); }
 body.note-mode.focus-on .pane-note { padding-top: 0; }
-.fpane { display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0; color: var(--n-ink); padding: 0 2px; }
+.fpane { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; color: var(--n-ink); padding: 0 2px; }
 .fhead { display: flex; align-items: center; gap: 12px; }
 .ft { flex: 1; min-width: 0; }
 .fpane .ft h2 { margin: 0; font-size: 25px; line-height: 1.25; font-weight: 800; color: var(--n-ink); font-family: var(--n-title); letter-spacing: -.3px; -webkit-line-clamp: 1; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1754,6 +1754,7 @@ body.nt-book .fbar { height: 10px; border-radius: 5px; border: 2px solid #0B1B4D
 .ftimes .over { color: var(--n-urgent); font-weight: 700; }
 .ffill.over { background: var(--n-urgent); }
 .fask[hidden] { display: none; }
+.fpane:has(.fask:not([hidden])) .fctl { display: none; } /* ถามแทนที่ปุ่ม (ปุ่มกลับมาเมื่อตอบ) */
 .fask { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--n-urgent) 10%, transparent); border: 1.5px solid color-mix(in srgb, var(--n-urgent) 45%, transparent); }
 .fasktx { display: grid; gap: 2px; } .fasktx b { font-size: 15px; } .fasktx small { font-size: 13px; color: var(--n-sub); }
 .faskbt { display: flex; gap: 8px; }

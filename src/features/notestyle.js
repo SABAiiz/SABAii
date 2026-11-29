@@ -56,14 +56,15 @@ export function notePane(t, s, notes, timer, act) {
     fill.classList.toggle('over', doing && rem < 0);
     fill.style.width = (todo ? 0 : doing ? Math.min(100, sec / plan * 100) : 100).toFixed(2) + '%';
     // ลืมกดหยุด? ถามครั้งเดียวต่องาน (กด "ยังทำอยู่" แล้วไม่ถามอีกจนปิดแอป)
-    ask.hidden = !(doing && !paused && !asked.has(t.id) && forgotTimer(sec, plan));
+    const hid = !(doing && !paused && !asked.has(t.id) && forgotTimer(sec, plan));
+    if (hid !== ask.hidden) { ask.hidden = hid; act.fit?.(!hid); } // ถามแทนที่ปุ่ม → แผ่นสูงขึ้นพอดีกล่อง
     if (!ask.hidden) askMsg.textContent = `จับเวลามา ${minText(sec)} แล้ว (ตั้งไว้ ${minText(plan)})`;
   };
   const askMsg = h('small');
   const ask = h('div.fask', { hidden: true, role: 'alert' },
     h('div.fasktx', h('b', 'ยังทำงานนี้อยู่ไหม?'), askMsg),
     h('div.faskbt',
-      h('button', { onclick: () => { asked.add(t.id); ask.hidden = true; } }, 'ยังทำอยู่'),
+      h('button', { onclick: () => { asked.add(t.id); ask.hidden = true; act.fit?.(false); } }, 'ยังทำอยู่'),
       h('button.pri', { onclick: () => act.finishAt(plan) }, `เสร็จแล้ว นับ ${minText(plan)}`)));
   if (doing) act.onTick(draw);
   draw(act.elapsed());
