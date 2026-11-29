@@ -20,9 +20,19 @@ let safeB = 0;
 function measureSafe() {
   const p = h('div', { style: { position: 'fixed', bottom: '0', height: '0', paddingBottom: 'env(safe-area-inset-bottom, 0px)', visibility: 'hidden' } });
   document.body.append(p); safeB = Math.round(p.getBoundingClientRect().height) || 0; p.remove();
-  document.documentElement.style.setProperty('--low', LOW + safeB + 'px');
+  setLowVar();
 }
-const snapPx = () => [LOW + safeB, Math.round(innerHeight * .58), innerHeight]; // บนสุด = ชิดขอบจอบน
+/* โหมดลงมือทำ (0.17): งานที่ดูอยู่กำลังทำ/เพิ่งเสร็จ → รูปโน้ตย่อเป็นการ์ดเล็กด้านบน แผ่นขยายขึ้นเกือบเต็มจอ */
+let focusOn = false;
+const focusCardH = () => Math.round(Math.min(220, Math.max(140, innerHeight * .24)));
+const lowNow = () => focusOn ? Math.max(LOW, innerHeight - 64 - focusCardH() - 70) : LOW;
+const setLowVar = () => document.documentElement.style.setProperty('--low', lowNow() + safeB + 'px');
+function setFocus(on) {
+  if (on === focusOn) return;
+  focusOn = on; document.body.classList.toggle('focus-on', on); setLowVar();
+  if (isNoteMode() && snapIdx === 0) setVis(snapPx()[0]);
+}
+const snapPx = () => { const lo = lowNow() + safeB; return [lo, Math.max(Math.round(innerHeight * .58), lo + 120), innerHeight]; }; // บนสุด = ชิดขอบจอบน
 let snapIdx = 2, vis = 0;
 let pages = [], cur = 0, targeted = false; // targeted = เปิดโน้ตของงานที่เลือกไว้ (ไม่ต้องกลับไปงานอันดับ 1)
 const hs = { q: '', when: 'all' };
@@ -36,7 +46,7 @@ export function initHome() {
   measureSafe(); initSheetDrag(); initStage(); initNoteUi();
   stage.after(h('div', { id: 'stage-dim', 'aria-hidden': 'true' }));
   onBack(() => { if (!isNoteMode() || modalOpen()) return false; setSnap(2, true); return true; });
-  addEventListener('resize', () => setSnap(snapIdx));
+  addEventListener('resize', () => { setLowVar(); setSnap(snapIdx); });
   app.openNotes = openNotes;
   setSnap(2);
 }
@@ -76,7 +86,7 @@ function setVis(v) {
     document.body.classList.toggle('note-mode', nm);
     app.updateNav?.();
     if (nm) { if (!targeted) goPage(0, false); else syncNote(); if (!history.state?.note) pushBack({ note: 1 }); }
-    else { stopHandsfree(); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = ปิดกล้อง + เอางานที่เปิดชั่วคราวออก
+    else { stopHandsfree(); setFocus(false); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = ปิดกล้อง + เอางานที่เปิดชั่วคราวออก
     targeted = false;
   }
 }
@@ -259,6 +269,7 @@ let tick;
 function syncNote() {
   clearInterval(tick);
   const t = task(pages[cur]);
+  setFocus(!!t && isNoteMode() && (t.status === 'doing' || t.status === 'done'));
   if (!t) {
     paneNote.replaceChildren(h('div.empty-note', h('b', 'ไม่มีงานค้าง'), h('p', 'เพิ่มงานจากหน้าแรกได้เลย')), h('button.cta', { onclick: () => setSnap(2) }, 'กลับหน้าแรก'));
     $('#note-chip').replaceChildren(); $('#note-pager').replaceChildren(); $('#note-peek').hidden = true; return;
@@ -274,7 +285,7 @@ function syncNote() {
   $('#note-peek').append(nxt ? `ปัดขึ้น · ${shortOf(subj(nxt.subject_id))}` : 'กลับงานแรก');
   const timer = h('span.timer'), ticks = [];
   const upd = () => { const sec = focusElapsed(t); timer.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; ticks.forEach(f => f(sec)); };
-  paneNote.style.setProperty('--sc', s.color || '#69778F');
+  paneNote.style.setProperty('--sc', s.color || '#69778F'); sheet.style.setProperty('--fsc', s.color || '#0A6CF1');
   const nx = t.status === 'done' ? ranked().find(x => x.id !== t.id) : null;
   paneNote.replaceChildren(...notePane(t, s, notesOf(t.id), timer, {
     edit: () => editTask(t.id), add: kind => addNote(t.id, kind), start: () => start(t.id), finish: () => finish(t.id),

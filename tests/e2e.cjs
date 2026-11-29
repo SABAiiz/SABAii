@@ -117,7 +117,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('จดโน้ต → ขึ้นในชั้นโน้ต', await page.locator('.npage').first().locator('.nitem.sticky', { hasText: 'ครูบอกทำแค่ข้อคี่' }).isVisible());
   await shot('04-notes');
   // 0.17 โหมดลงมือทำ: เวลาถอยหลัง + ไม้บรรทัด · พัก = เวลาหยุด · ทำต่อ = เดินต่อ
-  check('0.17 กำลังทำ: เวลาใหญ่ + ไม้บรรทัด + ปุ่มพัก', await page.locator('.pane-note .fbig').isVisible() && await page.locator('.pane-note .fruler').isVisible() && await page.locator('.pane-note .fbtn', { hasText: 'พัก' }).isVisible());
+  check('0.17 กำลังทำ: ทั้งจอเปลี่ยน (รูปย่อ แผ่นขยาย) + เวลาในวงแหวน + ปุ่มพัก', await page.evaluate(() => document.body.classList.contains('focus-on') && document.querySelector('.npage .nrow').getBoundingClientRect().height < 300) && await page.locator('.pane-note .fring .fbig').isVisible() && await page.locator('.pane-note .fbtn', { hasText: 'พัก' }).isVisible());
   await page.locator('.pane-note .fbtn').click(); await wait(300);
   const pausedAt = await page.locator('.pane-note .fbig').textContent();
   await wait(1300);

@@ -103,26 +103,42 @@ function focusPane(t, color, subjName, title, editBtn, act, timer, pills) {
   const doing = t.status === 'doing', paused = !!t.paused_at;
   const state = doing ? h('span.fstate' + (paused ? '.paused' : ''), paused ? 'พักอยู่' : 'กำลังทำ') : h('span.fstate.ok', { html: ic('check') + 'เสร็จแล้ว' });
   const head = h('div.ntitle', h('div', h('div.nchips', h('span.nsubj', { style: { '--c': color } }, subjName), state, doing ? timer : ''), title()), editBtn());
+  // วงแหวนเวลา: เต็มวง = เวลาที่ตั้งไว้ · เกินเวลาวงเป็นสีแดง
+  const R = 54, C = 2 * Math.PI * R;
+  const ring = (inner, p = 0) => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 120 120'); svg.setAttribute('aria-hidden', 'true');
+    for (const cls of ['ftrack', 'farc']) {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      for (const [k, v] of Object.entries({ cx: 60, cy: 60, r: R, class: cls })) c.setAttribute(k, v);
+      if (cls === 'farc') { c.setAttribute('stroke-dasharray', C.toFixed(1)); c.setAttribute('stroke-dashoffset', (C * (1 - p)).toFixed(1)); }
+      svg.append(c);
+    }
+    return { el: h('div.fring', svg, h('div.fin', inner)), arc: svg.lastChild };
+  };
   if (doing) {
-    const plan = act.plan, big = h('b.fbig'), of = h('span.fof'), fill = h('i.ffill');
+    const plan = act.plan, big = h('b.fbig'), of = h('span.fof');
+    const r = ring([big, of]);
     const draw = sec => {
       const left = plan - sec;
       big.textContent = left >= 0 ? mmss(left) : '+' + mmss(-left);
-      big.classList.toggle('over', left < 0);
+      r.el.classList.toggle('over', left < 0);
       of.textContent = left >= 0 ? `เหลือจาก ${mmss(plan)}` : 'เกินเวลาที่ตั้งไว้';
-      fill.style.width = Math.min(100, sec / plan * 100).toFixed(2) + '%';
+      r.arc.setAttribute('stroke-dashoffset', (C * (1 - Math.min(1, sec / plan))).toFixed(1));
     };
     act.onTick(draw); draw(act.elapsed());
     return [h('div.fpane', head,
-      h('div.fclock', { role: 'timer', 'aria-live': 'off' }, big, of),
-      h('div.fruler', { 'aria-hidden': 'true' }, fill, h('span.l0', '0'), h('span.l1', `${Math.round(plan / 60)} นาที`)),
+      h('div.fmid', { role: 'timer', 'aria-live': 'off' }, r.el),
       h('div.pills.fmini', pills()), // ระหว่างทำยังจดโน้ตเพิ่มได้ (ครูเพิ่งบอกอะไรเพิ่ม)
       h('div.frow',
         h('button.fbtn', { onclick: paused ? act.resume : act.pause, html: ic(paused ? 'play' : 'pause') + (paused ? 'ทำต่อ' : 'พัก') }),
         h('button.cta.doing', { onclick: act.finish, html: ic('check') + 'ทำเสร็จแล้ว' })))];
   }
   const sec = act.elapsed(), stat = (b, s) => h('div', h('b', b), h('span', s));
+  const r = ring([h('span.fok', { html: ic('check') }), h('b.fdone', 'เสร็จแล้ว')], 1);
+  r.el.classList.add('done');
   return [h('div.fpane', head,
+    h('div.fmid', r.el),
     h('div.fstats',
       stat(t.started_at ? String(Math.max(1, Math.round(sec / 60))) : '–', 'นาทีที่ใช้'),
       stat(t.completed_at ? hhmm(t.completed_at) : '–', 'เสร็จตอน'),

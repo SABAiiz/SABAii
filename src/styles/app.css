@@ -1753,58 +1753,64 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 .nios ol { margin: 10px 0 6px; padding-left: 22px; line-height: 1.7; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .rm-sw, .rm-sw::after { transition: none; } }
 
-/* ---------- โหมดลงมือทำ (0.17): กำลังทำ / เพิ่งทำเสร็จ — ใช้ทุกแบบหน้าโน้ต ---------- */
-.fpane { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
-.fpane .ntitle h2 { -webkit-line-clamp: 1; font-size: 22px; margin-top: 4px; }
-.fstate { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: var(--blue-light); color: var(--blue); }
-.fstate::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: fblink 1.4s infinite; }
-.fstate.paused { background: #FFF3E0; color: #B86E00; } .fstate.paused::before { animation: none; }
-.fstate.ok { background: #E3F6EE; color: #0E8A58; } .fstate.ok::before { display: none; }
+/* ---------- โหมดลงมือทำ (0.17): กำลังทำ / เพิ่งทำเสร็จ — ใช้ทุกแบบหน้าโน้ต ----------
+   ทั้งจอเปลี่ยน: รูปโน้ตย่อเป็นการ์ดเล็กด้านบน (--low ใหญ่ขึ้นจาก home.js) · แผ่นเป็นสีวิชาโทนเข้ม · เวลาในวงแหวน */
+.nrow { transition: bottom .34s cubic-bezier(.2,.8,.2,1); }
+body.note-mode.focus-on .nrow { --card-w: min(62vw, 280px); }
+body.note-mode.focus-on .nitem { border-radius: 16px; }
+body.note-mode.focus-on #sheet { --fbg: color-mix(in srgb, var(--fsc, #0A6CF1) 32%, #0B1B4D); background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--fsc, #0A6CF1) 55%, #0B1B4D), var(--fbg) 70%); color: #fff; box-shadow: 0 -10px 30px -12px rgba(11,27,77,.45); -webkit-backdrop-filter: none; backdrop-filter: none; left: 0; right: 0; bottom: 0; border-radius: 28px 28px 0 0; }
+body.note-mode.focus-on .grab { background: transparent; }
+body.note-mode.focus-on .grab i { background: rgba(255,255,255,.28); }
+body.note-mode.focus-on .pane-note { padding-top: 6px; }
+.fpane { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; color: #fff; }
+.fpane .ntitle h2 { -webkit-line-clamp: 1; font-size: 24px; margin-top: 6px; color: #fff; font-family: inherit; background: none; }
+.fpane .ntitle h2 .ht { background: none; padding: 0; }
+#pane-note .fpane .nsubj { background: rgba(255,255,255,.14); color: #fff; padding: 0 10px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; }
+#pane-note .fpane .iconbtn { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.18); box-shadow: none; border-radius: 50%; }
+.fstate { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: #fff; color: var(--ink); }
+.fstate::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #FF6B5E; animation: fblink 1.4s infinite; }
+.fstate.paused { background: #FFE2B8; color: #7A4A00; } .fstate.paused::before { animation: none; background: #B86E00; }
+.fstate.ok { background: #C9F2DE; color: #0B6B44; } .fstate.ok::before { display: none; }
 .fstate svg { width: 14px; height: 14px; stroke-width: 3; }
+#pane-note .fpane .timer { background: rgba(255,255,255,.14); color: #fff; margin-left: 0; height: 26px; }
 @keyframes fblink { 50% { opacity: .25 } }
-.fclock { display: flex; align-items: baseline; gap: 10px; }
-.fbig { font: 800 44px/1 Inter, var(--font, system-ui), sans-serif; letter-spacing: -1px; font-variant-numeric: tabular-nums; color: var(--ink); }
-.fbig.over { color: var(--error); }
-.fof { font-size: 13px; color: var(--text-2); }
-/* แถบเวลาแบบไม้บรรทัด: ขีดเล็กทุก 4% ขีดใหญ่ทุก 20% */
-.fruler { position: relative; height: 24px; border-radius: 8px; background: #F4F6FA; border: 1px solid var(--border); overflow: hidden; flex: none; }
-.fruler::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(90deg, #A3ACBF 1px, transparent 1px) 0 100% / 4% 6px repeat-x, linear-gradient(90deg, #6B7799 1.5px, transparent 1.5px) 0 100% / 20% 11px repeat-x; }
-.ffill { position: absolute; inset: 0 auto 0 0; background: var(--blue-light); border-right: 2px solid var(--blue); transition: width .6s linear; }
-.fruler span { position: absolute; top: 2px; font: 600 9.5px Inter, system-ui, sans-serif; color: var(--text-2); z-index: 1; }
-.fruler .l0 { left: 5px; } .fruler .l1 { right: 5px; }
-.frow { margin-top: auto; display: grid; grid-template-columns: 1fr 1.7fr; gap: 8px; flex: none; }
-.frow .cta { margin-top: 0; }
-.fbtn { height: 56px; border-radius: 20px; background: #F1F4F9; color: var(--ink); font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-.fbtn svg { width: 18px; height: 18px; }
+.fmid { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+.fring { position: relative; height: min(100cqh, 100cqw, 230px); aspect-ratio: 1; }
+.fring > svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+.fring circle { fill: none; stroke-width: 7; }
+.fring .ftrack { stroke: rgba(255,255,255,.14); }
+.fring .farc { stroke: #fff; stroke-linecap: round; transition: stroke-dashoffset .9s linear; }
+.fring.over .farc { stroke: #FF8A7E; }
+.fring.done .farc { stroke: #5EE0A8; }
+.fin { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; text-align: center; }
+.fbig { font: 800 clamp(30px, 22cqh, 56px)/1 Inter, system-ui, sans-serif; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; color: #fff; }
+.fring.over .fbig { color: #FF8A7E; }
+.fof { font-size: 12.5px; color: rgba(255,255,255,.72); }
+.fok { width: 46px; height: 46px; border-radius: 50%; background: #5EE0A8; color: #0B3A27; display: grid; place-items: center; }
+.fok svg { width: 24px; height: 24px; stroke-width: 3; }
+.fdone { font-size: 20px; font-weight: 800; }
+#pane-note .pills.fmini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0; margin: 0; flex: none; }
+#pane-note .fmini .pill { width: auto; height: 38px; flex-direction: row; gap: 5px; border-radius: 12px; font-size: 12px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); color: #fff; box-shadow: none; font-family: inherit; }
+#pane-note .fmini .pill svg { width: 16px; height: 16px; color: #fff; padding: 0; background: none; border: 0; border-radius: 0; }
+.frow { display: grid; grid-template-columns: 1fr 1.7fr; gap: 8px; flex: none; }
+#pane-note .frow .cta { margin-top: 0; border: 0; box-shadow: 0 12px 24px -12px rgba(0,0,0,.5) !important; border-radius: 20px !important; transform: none; }
+#pane-note .frow .cta.doing { background: #fff; color: var(--ink); }
+#pane-note .frow .cta:not(.doing) { background: linear-gradient(180deg, #2B82FF, #0A6CF1); color: #fff; }
+.fbtn { height: 56px; border-radius: 20px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.fbtn svg, .frow .cta svg { width: 18px; height: 18px; }
 .fbtn:active { transform: scale(.97); }
-.frow .cta svg { width: 18px; height: 18px; }
 .fnext { display: grid; text-align: left; line-height: 1.15; min-width: 0; }
 .fnext small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pane-note .frow .cta:has(.ctai) { padding: 0 7px 0 16px; }
-.fstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.fstats div { background: #F4F6FA; border-radius: 14px; padding: 9px 12px; }
-.fstats b { display: block; font: 800 20px/1.2 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--ink); }
-.fstats span { font-size: 11.5px; color: var(--text-2); }
+#pane-note .frow .cta:has(.ctai) { padding: 0 7px 0 16px; }
+.fstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; flex: none; }
+.fstats div { background: rgba(255,255,255,.1); border-radius: 14px; padding: 9px 12px; }
+.fstats b { display: block; font: 800 20px/1.2 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.fstats span { font-size: 11.5px; color: rgba(255,255,255,.72); }
+body.ns-3 .fpane { padding: 8px 18px 0; }
+@media (max-height: 700px) { #pane-note .pills.fmini { display: none; } }
 /* ตราปั๊มแบบครูปั๊มสมุด บนรูปโน้ตของงานที่เพิ่งเสร็จ */
-.nstamp { position: absolute; z-index: 3; left: 50%; top: calc(64px + env(safe-area-inset-top, 0px) + 74px); transform: translateX(4%) rotate(-12deg); border: 3px solid #E2453A; color: #E2453A; border-radius: 12px; padding: 4px 14px 6px; text-align: center; background: rgba(255,255,255,.86); line-height: 1.1; pointer-events: none; animation: fstamp .38s cubic-bezier(.2,1.6,.4,1) both; }
+.nstamp { position: absolute; z-index: 3; left: 50%; top: calc(64px + env(safe-area-inset-top, 0px) + 40px); transform: translateX(-30%) rotate(-12deg); border: 3px solid #E2453A; color: #E2453A; border-radius: 12px; padding: 4px 14px 6px; text-align: center; background: rgba(255,255,255,.88); line-height: 1.1; pointer-events: none; animation: fstamp .38s cubic-bezier(.2,1.6,.4,1) both; }
 .nstamp b { display: block; font-size: 24px; font-weight: 800; }
 .nstamp small { font: 700 10.5px Inter, system-ui, sans-serif; letter-spacing: .04em; }
-@keyframes fstamp { from { transform: translateX(4%) rotate(-12deg) scale(1.8); opacity: 0 } }
-body.ns-3 .fpane { padding: 14px 18px 0; }
-body.ns-2 .fbig, body.ns-2 .fstats b { color: #fff; }
-body.ns-2 .fof, body.ns-2 .fstats span, body.ns-2 .fruler span { color: rgba(255,255,255,.75); }
-body.ns-2 .fruler, body.ns-2 .fstats div, body.ns-2 .fbtn { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.18); color: #fff; }
-body.ns-2 .ffill { background: rgba(255,255,255,.18); border-color: #fff; }
-@media (prefers-reduced-motion: reduce) { .fstate::before, .nstamp { animation: none; } .ffill { transition: none; } }
-.pane-note .fpane { gap: 8px; }
-.fbig { font-size: 38px; }
-#pane-note .pills.fmini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-#pane-note .fmini .pill { height: 36px; flex-direction: row; gap: 5px; border-radius: 12px; font-size: 12px; }
-#pane-note .fmini .pill svg { width: 16px; height: 16px; }
-.fstate + .timer { margin-left: 0; height: 26px; }
-#pane-note .pills.fmini { padding: 0; margin: 0; justify-content: stretch; }
-#pane-note .fmini .pill { width: auto; flex: 1; }
-#pane-note .fmini .pill svg { padding: 0; background: none; border: 0; border-radius: 0; }
-body.ns-2 #pane-note .fmini .pill { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); }
-body.ns-4 #pane-note .fmini .pill { box-shadow: 2px 2px 0 #0B1B4D; border-width: 1.5px; }
+@keyframes fstamp { from { transform: translateX(-30%) rotate(-12deg) scale(1.8); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .fstate::before, .nstamp { animation: none; } .fring .farc, .nrow { transition: none; } }
