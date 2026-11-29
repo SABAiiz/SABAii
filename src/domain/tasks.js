@@ -125,3 +125,13 @@ export function streakOf(doneDays, today) {
   while (doneDays.has(d)) { n++; d = addDaysYMD(d, -1); }
   return n;
 }
+
+/** วินาทีที่ทำงานจริง (โหมดลงมือทำ) — ไม่นับช่วงที่กดพัก · งานเสร็จแล้วใช้ค่าที่จดไว้ตอนกดเสร็จ */
+export function focusElapsed(t, now = Date.now()) {
+  if (t.status === 'done' && Number.isFinite(t.spent_sec)) return t.spent_sec;
+  if (!t.started_at) return 0;
+  const end = t.paused_at ? Date.parse(t.paused_at) : now;
+  return Math.max(0, Math.floor((end - Date.parse(t.started_at) - (t.paused_ms || 0)) / 1000));
+}
+/** เวลาที่ตั้งไว้ต่องาน (วินาที) — ไม่ได้ระบุเวลาทำ = 25 นาที */
+export const focusPlan = t => (Number.isFinite(t.est_min) && t.est_min > 0 ? t.est_min : 25) * 60;

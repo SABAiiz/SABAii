@@ -4,6 +4,7 @@
 //                        แผ่นเหลือการ์ดงาน: เพิ่มโน้ต รูป/ข้อความ/เสียง + ทำเลย (จับเวลา) → เสร็จแล้ว
 import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, $, onBack, pushBack, dropBack, modalOpen } from '../ui/kit.js';
 import { daysBetween } from '../domain/dates.js';
+import { focusElapsed, focusPlan } from '../domain/tasks.js';
 import { previewBackground } from '../ui/load-art.js';
 import { app, S, subj, task, ranked, today, dueLine, fullTitle, notesOf, urlOf } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -160,10 +161,12 @@ function initSheetDrag() {
 }
 
 /* ---------------- ชั้นหลัง: โน้ตหน้างาน ---------------- */
+const stampDate = iso => { const d = new Date(iso || Date.now()); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 function renderStage() {
-  const keep = pages[cur];
+  const keep = pages[cur], prevPages = pages;
   pages = ranked().slice(0, TOP).map(t => t.id);
-  if (extra && task(extra) && !pages.includes(extra)) pages.push(extra); else if (!task(extra)) extra = null;
+  // งานนอกอันดับ (หรือเพิ่งทำเสร็จ) อยู่ตำแหน่งเดิมในชั้นโน้ต — ไม่กระโดดไปท้าย
+  if (extra && task(extra) && !pages.includes(extra)) { const at = prevPages.indexOf(extra); at >= 0 ? pages.splice(at, 0, extra) : pages.push(extra); } else if (!task(extra)) extra = null;
   stage.replaceChildren(...pages.map((id, pageIndex) => {
     const t = task(id), s = subj(t.subject_id), notes = notesOf(id);
     const row = h('div.nrow', notes.length ? notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0)) : h('div.nitem.empty',
@@ -171,7 +174,8 @@ function renderStage() {
         h('button.go', { onclick: () => addNote(id, 'camera') }, '+ ถ่ายรูป'))));
     const img = notes.find(a => a.kind === 'image' && a.blob);
     return h('section.npage', { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
-      h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), row);
+      h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), row,
+      t.status === 'done' ? h('div.nstamp', { 'aria-hidden': 'true' }, h('b', 'เสร็จแล้ว'), h('small', stampDate(t.completed_at))) : '');
   }));
   if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div', h('b', 'ยังไม่มีงาน'), h('p.muted', 'เพิ่มงานแล้วรูปกระดาน ใบงาน และโน้ตจะมาอยู่ตรงนี้'))))));
   goPage(Math.max(0, pages.indexOf(keep)), false);
@@ -268,18 +272,27 @@ function syncNote() {
   $('#note-peek').hidden = pages.length < 2;
   $('#note-peek').innerHTML = ic(nxt ? 'up' : 'reset');
   $('#note-peek').append(nxt ? `ปัดขึ้น · ${shortOf(subj(nxt.subject_id))}` : 'กลับงานแรก');
-  const timer = h('span.timer');
-  const upd = () => { const sec = Math.max(0, Math.floor((Date.now() - Date.parse(t.started_at || t.updated_at)) / 1000)); timer.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; };
-  if (t.status === 'doing') { upd(); tick = setInterval(upd, 1000); }
+  const timer = h('span.timer'), ticks = [];
+  const upd = () => { const sec = focusElapsed(t); timer.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; ticks.forEach(f => f(sec)); };
   paneNote.style.setProperty('--sc', s.color || '#69778F');
+  const nx = t.status === 'done' ? ranked().find(x => x.id !== t.id) : null;
   paneNote.replaceChildren(...notePane(t, s, notesOf(t.id), timer, {
-    edit: () => editTask(t.id), add: kind => addNote(t.id, kind), start: () => start(t.id), finish: () => finish(t.id) }));
+    edit: () => editTask(t.id), add: kind => addNote(t.id, kind), start: () => start(t.id), finish: () => finish(t.id),
+    elapsed: () => focusElapsed(t), plan: focusPlan(t), onTick: f => ticks.push(f),
+    pause: () => app.store.patchTask(t.id, { paused_at: new Date().toISOString() }),
+    resume: () => app.store.patchTask(t.id, { paused_at: null, paused_ms: (t.paused_ms || 0) + Math.max(0, Date.now() - Date.parse(t.paused_at)) }),
+    doneToday: S().tasks.filter(x => !x.deleted_at && x.status === 'done' && x.completed_at && new Date(x.completed_at).toDateString() === new Date().toDateString()).length,
+    next: nx && { title: nx.title, go: () => { extra = null; renderStage(); goPage(Math.max(0, pages.indexOf(nx.id))); } },
+    home: () => setSnap(2) }));
+  if (t.status === 'doing') { upd(); if (!t.paused_at) tick = setInterval(upd, 1000); }
 }
-async function start(id) { await app.store.patchTask(id, { status: 'doing', started_at: new Date().toISOString() }); toast('เริ่มจับเวลาแล้ว · สู้ ๆ'); }
+async function start(id) { await app.store.patchTask(id, { status: 'doing', started_at: new Date().toISOString(), paused_at: null, paused_ms: 0 }); toast('เริ่มจับเวลาแล้ว · สู้ ๆ'); }
 export async function finish(id) {
-  const t = task(id), prev = { status: t.status, started_at: t.started_at || null };
-  await app.store.patchTask(id, { status: 'done' });
-  toast('เยี่ยม! ทำเสร็จแล้ว', { label: 'เลิกทำ', run: () => app.store.patchTask(id, prev) });
+  const t = task(id), prev = { status: t.status, started_at: t.started_at || null, paused_at: t.paused_at || null, paused_ms: t.paused_ms || 0 };
+  // ตอนดูโน้ตอยู่: ค้างงานนี้ไว้ในชั้นโน้ตเพื่อโชว์ตราปั๊ม + สรุป (ออกจากหน้าโน้ตแล้วหายไปเอง)
+  if (isNoteMode() && pages.includes(id)) extra = id;
+  await app.store.patchTask(id, { status: 'done', spent_sec: t.started_at ? focusElapsed(t) : null, paused_at: null });
+  toast('เยี่ยม! ทำเสร็จแล้ว', { label: 'เลิกทำ', run: () => { if (extra === id) extra = null; return app.store.patchTask(id, prev); } });
 }
 /** เปิดโน้ตของงาน: ดึงแผ่นลง แล้วเลื่อนชั้นหลังไปหน้าของงานนั้น */
 export function openNotes(id) {

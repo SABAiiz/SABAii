@@ -35,6 +35,8 @@ export function notePane(t, s, notes, timer, act) {
     : h('button.cta', { onclick: act.start }, label, sub ? h('small', sub) : '', h('span.ctai', { html: ic('play') }));
   const subjName = nameOf(s) || 'ไม่ระบุวิชา';
   const v = noteStyle();
+  // โหมดลงมือทำ (0.17): กำลังทำ / เพิ่งทำเสร็จ ใช้แผ่นเดียวกันทุกแบบ — เวลาใหญ่ + ไม้บรรทัด · เสร็จแล้วสรุป + ไปงานถัดไป
+  if ((doing || t.status === 'done') && act.elapsed) return focusPane(t, color, subjName, title, editBtn, act, timer, pills);
 
   if (v === 3) {
     const lab = due.text.replace(/^(ส่ง|สอบ)/, '') || due.text;
@@ -91,6 +93,45 @@ export function notePane(t, s, notes, timer, act) {
     h('div.pills', pills()),
     button('ทำเลย', v === 1 || v === 4 ? 'เริ่มจับเวลา' : ''),
   ];
+}
+
+const mmss = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+const hhmm = iso => { const d = new Date(iso); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+/** แผ่นโหมดลงมือทำ · act เพิ่ม: elapsed() plan pause resume onTick(fn) doneToday next{title,go} home */
+function focusPane(t, color, subjName, title, editBtn, act, timer, pills) {
+  const doing = t.status === 'doing', paused = !!t.paused_at;
+  const state = doing ? h('span.fstate' + (paused ? '.paused' : ''), paused ? 'พักอยู่' : 'กำลังทำ') : h('span.fstate.ok', { html: ic('check') + 'เสร็จแล้ว' });
+  const head = h('div.ntitle', h('div', h('div.nchips', h('span.nsubj', { style: { '--c': color } }, subjName), state, doing ? timer : ''), title()), editBtn());
+  if (doing) {
+    const plan = act.plan, big = h('b.fbig'), of = h('span.fof'), fill = h('i.ffill');
+    const draw = sec => {
+      const left = plan - sec;
+      big.textContent = left >= 0 ? mmss(left) : '+' + mmss(-left);
+      big.classList.toggle('over', left < 0);
+      of.textContent = left >= 0 ? `เหลือจาก ${mmss(plan)}` : 'เกินเวลาที่ตั้งไว้';
+      fill.style.width = Math.min(100, sec / plan * 100).toFixed(2) + '%';
+    };
+    act.onTick(draw); draw(act.elapsed());
+    return [h('div.fpane', head,
+      h('div.fclock', { role: 'timer', 'aria-live': 'off' }, big, of),
+      h('div.fruler', { 'aria-hidden': 'true' }, fill, h('span.l0', '0'), h('span.l1', `${Math.round(plan / 60)} นาที`)),
+      h('div.pills.fmini', pills()), // ระหว่างทำยังจดโน้ตเพิ่มได้ (ครูเพิ่งบอกอะไรเพิ่ม)
+      h('div.frow',
+        h('button.fbtn', { onclick: paused ? act.resume : act.pause, html: ic(paused ? 'play' : 'pause') + (paused ? 'ทำต่อ' : 'พัก') }),
+        h('button.cta.doing', { onclick: act.finish, html: ic('check') + 'ทำเสร็จแล้ว' })))];
+  }
+  const sec = act.elapsed(), stat = (b, s) => h('div', h('b', b), h('span', s));
+  return [h('div.fpane', head,
+    h('div.fstats',
+      stat(t.started_at ? String(Math.max(1, Math.round(sec / 60))) : '–', 'นาทีที่ใช้'),
+      stat(t.completed_at ? hhmm(t.completed_at) : '–', 'เสร็จตอน'),
+      stat(String(act.doneToday), 'เสร็จวันนี้')),
+    h('div.frow',
+      h('button.fbtn', { onclick: act.home }, 'หน้าแรก'),
+      act.next
+        ? h('button.cta', { onclick: act.next.go }, h('span.fnext', 'งานถัดไป', h('small', act.next.title)), h('span.ctai', { html: ic('arrow') }))
+        : h('button.cta', { onclick: act.home }, 'ไม่มีงานค้างแล้ว')))];
 }
 
 /** ปุ่มปัดขวาเพื่อเริ่ม/เสร็จ (แบบ 5) — แตะเฉย ๆ ไม่ทำงาน (กันกดพลาด) · คีย์บอร์ด Enter/Space ใช้ได้ */
