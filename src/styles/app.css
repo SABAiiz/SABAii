@@ -1754,7 +1754,11 @@ body.nt-book .fbar { height: 10px; border-radius: 5px; border: 2px solid #0B1B4D
 .ftimes .over { color: var(--n-urgent); font-weight: 700; }
 .ffill.over { background: var(--n-urgent); }
 .fask[hidden] { display: none; }
-.fpane:has(.fask:not([hidden])) .fctl { display: none; } /* ถามแทนที่ปุ่ม (ปุ่มกลับมาเมื่อตอบ) */
+.fpane:has(.fask:not([hidden])) :is(.fctl, .fpaper) { display: none; } /* ถามแทนที่ปุ่ม + กระดาษ (กลับมาเมื่อตอบ) — แผ่นสูงเท่าเดิม รูปไม่โดนบัง */
+.fpane .fask { gap: 8px; padding: 10px 12px; }
+.fpane .fasktx { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+.fpane .fasktx b { flex: none; } .fpane .fasktx small { overflow: hidden; text-overflow: ellipsis; }
+.fpane .faskbt button { min-height: 44px; }
 .fask { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--n-urgent) 10%, transparent); border: 1.5px solid color-mix(in srgb, var(--n-urgent) 45%, transparent); }
 .fasktx { display: grid; gap: 2px; } .fasktx b { font-size: 15px; } .fasktx small { font-size: 13px; color: var(--n-sub); }
 .faskbt { display: flex; gap: 8px; }
