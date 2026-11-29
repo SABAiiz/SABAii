@@ -49,7 +49,7 @@ function setFocus(on) {
 }
 const snapPx = () => { const lo = lowNow() + safeB; return [lo, Math.max(Math.round(innerHeight * .58), lo + 120), innerHeight]; }; // บนสุด = ชิดขอบจอบน
 let snapIdx = 2, vis = 0;
-let pages = [], cur = 0, targeted = false; // targeted = เปิดโน้ตของงานที่เลือกไว้ (ไม่ต้องกลับไปงานอันดับ 1)
+let pages = [], cur = 0;
 const hs = { q: '', when: 'all' };
 export const TOP = 3; // งานแนะนำไม่เกิน 3 งาน — ยาวกว่านี้นักเรียนก็ไม่รู้จะเริ่มอะไรอยู่ดี ที่เหลืออยู่หน้างาน
 let extra = null;  // งานนอก 3 อันดับที่ผู้ใช้เปิดโน้ตเอง (จากหน้างาน/หน้าวิชา) — ใส่ไว้ในชั้นโน้ตชั่วคราว
@@ -100,9 +100,8 @@ function setVis(v) {
   if (nm !== isNoteMode()) {
     document.body.classList.toggle('note-mode', nm);
     app.updateNav?.();
-    if (nm) { if (!targeted) goPage(0, false); else syncNote(); if (!history.state?.note) pushBack({ note: 1 }); }
+    if (nm) { syncNote(); if (!history.state?.note) pushBack({ note: 1 }); } // 0.22.5: เปิดกลับมา = ค้างที่งาน/โน้ตเดิม (ไม่รีเซ็ตไปงานแรก)
     else { stopHandsfree(); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = ปิดกล้อง + เอางานที่เปิดชั่วคราวออก
-    targeted = false;
   }
 }
 export function setSnap(i, fromBack = false, felt = false) {
@@ -198,8 +197,13 @@ function photoTone(a) {
 }
 const coverOf = id => notesOf(id).find(a => a.kind === 'image' && a.blob);
 const stampDate = iso => { const d = new Date(iso || Date.now()); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+// จำงานที่ดูอยู่ข้ามการเปิดแอปใหม่ (เฉพาะเครื่องนี้)
+const LAST = 'sabaii.stage.last';
+const lastId = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
+const saveLast = id => { try { id ? localStorage.setItem(LAST, id) : localStorage.removeItem(LAST); } catch {} };
 function renderStage() {
-  const keep = pages[cur], prevPages = pages;
+  const keep = isNoteMode() && pages.length ? pages[cur] : lastId(), prevPages = pages; // นอกโหมดโน้ต = งานที่ดูล่าสุดในโหมดโน้ต (ไม่มี = งานอันดับ 1)
+  const rowX = new Map([...stage.querySelectorAll('.npage[data-id]')].map(pg => [pg.dataset.id, pg.querySelector('.nrow')?.scrollLeft || 0])); // โน้ตที่เลื่อนไว้ในแต่ละงาน
   pages = ranked().slice(0, TOP).map(t => t.id);
   // งานนอกอันดับ (หรือเพิ่งทำเสร็จ) อยู่ตำแหน่งเดิมในชั้นโน้ต — ไม่กระโดดไปท้าย
   if (extra && task(extra) && !pages.includes(extra)) { const at = prevPages.indexOf(extra); at >= 0 ? pages.splice(at, 0, extra) : pages.push(extra); } else if (!task(extra)) extra = null;
@@ -216,6 +220,7 @@ function renderStage() {
     return sec;
   }));
   if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div', h('b', 'ยังไม่มีงาน'), h('p.muted', 'เพิ่มงานแล้วรูปกระดาน ใบงาน และโน้ตจะมาอยู่ตรงนี้'))))));
+  for (const pg of stage.querySelectorAll('.npage[data-id]')) { const x = rowX.get(pg.dataset.id); if (x) pg.querySelector('.nrow')?.scrollTo({ left: x, behavior: 'instant' }); }
   goPage(Math.max(0, pages.indexOf(keep)), false);
 }
 let landT = 0;
@@ -300,6 +305,7 @@ let tick;
 function syncNote() {
   clearInterval(tick);
   const t = task(pages[cur]);
+  if (t && isNoteMode() && t.id !== extra) saveLast(t.id);
   setFocus(!!t); // 0.18: หน้าปก + แผ่นสูงใช้ทุกสถานะ · 0.22.2: ตอนแบ่งครึ่งจอก็ใช้หน้าปกธีมเดียวกับตอนดึงลง
   if (!t) {
     paneNote.replaceChildren(h('div.empty-note', h('b', 'ไม่มีงานค้าง'), h('p', 'เพิ่มงานจากหน้าแรกได้เลย')), h('button.cta', { onclick: () => setSnap(2) }, 'กลับหน้าแรก'));
@@ -363,7 +369,7 @@ export function openNotes(id) {
   if (!$('#page').hidden) location.hash = '#/home';
   if (!pages.includes(id)) { extra = id; renderStage(); }
   const i = pages.indexOf(id);
-  targeted = true; setSnap(0); targeted = false; goPage(i < 0 ? 0 : i, true);
+  setSnap(0); goPage(i < 0 ? 0 : i, true);
 }
 
 /* ---------------- หน้าแรก (ในแผ่นล่าง) ---------------- */
