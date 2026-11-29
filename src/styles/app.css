@@ -1657,15 +1657,15 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 @media (prefers-reduced-motion: reduce) { .rm-sw, .rm-sw::after { transition: none; } }
 
 /* ================= 0.18 หน้าโน้ตงาน: โครงเดียว + ธีมโน้ต 4 แบบ (features/notestyle.js) =================
-   โครง (ทุกธีม · ทุกสถานะ): รูปโน้ต = หน้าปกจัตุรัส (--fcover จาก home.js) · แผ่นล่าง = หัว · เส้นเวลา · ปุ่มหลัก · กระดาษโน้ต
+   โครง (ทุกธีม · ทุกสถานะ): รูปโน้ต = หน้าปกแนวตั้ง (สูง --fcover จาก home.js) · แผ่นล่าง = หัว · เส้นเวลา · ปุ่มหลัก · กระดาษโน้ต
    ธีมกำหนดแค่ค่าสี/กรอบ/ตัวอักษรด้านล่าง (body.nt-clean / nt-photo / nt-book / nt-night) · --c0 = สีรูปโน้ต (ไม่มีรูป = สีวิชา) */
 body {
   --n-ink: #0B1B4D; --n-sub: #5E6B85; --n-track: #E3E8F1; --n-fill: #0A6CF1; --n-urgent: #E2453A;
-  --n-sheet: #fff; --n-sheet-r: 28px; --n-sheet-sh: 0 -10px 30px -18px rgba(11,27,77,.35);
+  --n-sheet: #fff; --n-sheet-r: 28px; --n-sheet-sh: 0 -8px 28px -20px rgba(11,27,77,.28);
   --n-1bg: linear-gradient(180deg, #2B82FF, #0A6CF1); --n-1ink: #fff; --n-fin: #0B1B4D; --n-finink: #fff;
   --n-2bg: #F1F4F9; --n-2ink: #0B1B4D; --n-2bd: transparent; --n-btn-r: 20px; --n-btn-sh: 0 12px 22px -12px rgba(11,27,77,.45);
   --n-chrome: #fff; --n-chrome-ink: #0B1B4D; --n-chrome-bd: transparent; --n-dot: #0B1B4D; --n-dot-off: rgba(11,27,77,.2);
-  --n-paper: #FAFBFE; --n-paper-ink: #1D2B55; --n-paper-sub: #8D97AE; --n-paper-line: #E6ECF6; --n-margin: rgba(226,69,58,.35);
+  --n-paper: #F4F6FA; --n-paper-ink: #1D2B55; --n-paper-sub: #8D97AE; --n-paper-line: #E6ECF6; --n-margin: rgba(226,69,58,.35);
   --n-tool: rgba(10,108,241,.08); --n-tool-ink: #0A6CF1; --n-title: inherit;
 }
 body.nt-photo { --n-ink: #fff; --n-sub: rgba(255,255,255,.72); --n-track: rgba(255,255,255,.2); --n-fill: #fff; --n-urgent: #FF9A8F;
@@ -1673,7 +1673,7 @@ body.nt-photo { --n-ink: #fff; --n-sub: rgba(255,255,255,.72); --n-track: rgba(2
   --n-1bg: #fff; --n-1ink: #0B1B4D; --n-fin: #fff; --n-finink: #0B1B4D;
   --n-2bg: rgba(255,255,255,.14); --n-2ink: #fff; --n-2bd: rgba(255,255,255,.2); --n-btn-sh: 0 12px 24px -12px rgba(0,0,0,.5);
   --n-chrome: rgba(255,255,255,.16); --n-chrome-ink: #fff; --n-chrome-bd: rgba(255,255,255,.18); --n-dot: #fff; --n-dot-off: rgba(255,255,255,.3);
-  --n-paper: #FFFDF6; --n-paper-line: #DCE4F2; --n-margin: #F2A3A3; }
+  --n-paper: rgba(255,255,255,.09); --n-paper-ink: #fff; --n-paper-sub: rgba(255,255,255,.6); --n-tool: rgba(255,255,255,.12); --n-tool-ink: #fff; }
 body.nt-book { --n-sheet: #FFFDF6; --n-sheet-r: 26px; --n-sheet-sh: 0 -2px 0 #0B1B4D, 0 -14px 30px -18px rgba(11,27,77,.35);
   --n-1bg: #0A6CF1; --n-fin: #FFD84D; --n-finink: #0B1B4D; --n-2bg: #fff; --n-2bd: #0B1B4D; --n-btn-r: 16px; --n-btn-sh: 3px 3px 0 #0B1B4D;
   --n-chrome: #fff; --n-chrome-bd: #0B1B4D; --n-track: #fff; --n-paper: #fff; --n-paper-line: #D7E0EE; --n-margin: rgba(229,101,101,.6);
@@ -1682,7 +1682,7 @@ body.nt-night { --n-ink: #E8ECF7; --n-sub: #8A93AD; --n-track: rgba(255,255,255,
   --n-sheet: #0E1222; --n-sheet-sh: 0 -1px 0 rgba(255,255,255,.07);
   --n-1bg: #2563D9; --n-fin: #2563D9; --n-2bg: rgba(255,255,255,.07); --n-2ink: #E8ECF7; --n-2bd: rgba(255,255,255,.1); --n-btn-sh: none;
   --n-chrome: rgba(255,255,255,.08); --n-chrome-ink: #E8ECF7; --n-chrome-bd: rgba(255,255,255,.1); --n-dot: #E8ECF7; --n-dot-off: rgba(255,255,255,.2);
-  --n-paper: #151A2E; --n-paper-ink: #C9D0E4; --n-paper-sub: #6F7894; --n-paper-line: rgba(255,255,255,.06); --n-margin: rgba(255,120,120,.28);
+  --n-paper: rgba(255,255,255,.045); --n-paper-ink: #C9D0E4; --n-paper-sub: #6F7894; --n-paper-line: rgba(255,255,255,.06); --n-margin: rgba(255,120,120,.28);
   --n-tool: rgba(127,182,255,.12); --n-tool-ink: #9CC6FF; }
 
 /* ---------- ชั้นหลัง: พื้น + หน้าปก ---------- */
@@ -1690,11 +1690,14 @@ body.nt-night { --n-ink: #E8ECF7; --n-sub: #8A93AD; --n-track: rgba(255,255,255,
 body.note-mode.focus-on .npage { --c0: var(--pc, var(--sc)); transition: background .5s; }
 body.note-mode.focus-on .npage .wm { display: none; }
 body.note-mode.focus-on:not(.nt-book) .npage .wash { display: none; }
-body.note-mode.focus-on .nrow { --card-w: min(86vw, 420px, var(--fcover)); align-items: center; }
-body.note-mode.focus-on .nitem { height: var(--card-w); }
+body.note-mode.focus-on .nrow { --card-w: min(80vw, 420px, calc(var(--fcover) * .82)); align-items: center; }
+body.note-mode.focus-on .nitem { height: var(--fcover); }
 body.note-mode.focus-on #stage .nitem:not(.empty) { border: 0; border-radius: 22px; box-shadow: 0 24px 44px -16px rgba(0,0,0,.45); }
-body.note-mode.nt-clean.focus-on .npage { background: linear-gradient(180deg, color-mix(in srgb, var(--c0) 30%, #fff) 0%, color-mix(in srgb, var(--c0) 12%, #F3F5FA) 60%, #EEF1F7 100%); }
-body.note-mode.nt-clean.focus-on #stage .nitem:not(.empty) { border: 6px solid #fff; border-radius: 26px; box-shadow: 0 22px 40px -14px color-mix(in srgb, var(--c0) 60%, rgba(0,0,0,.4)); }
+/* เรียบ: สีพาสเทลจากโทนรูป (สีเดียวกับรูป แต่สว่างและใส) ด้านบน แล้วจางเป็นเกือบขาวก่อนถึงแผ่นขาว — ไม่มีรอยต่อ ไม่หม่น */
+body.note-mode.nt-clean.focus-on .npage {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--c0) 20%, #fff) 0%, color-mix(in oklab, var(--c0) 7%, #fff) 55%, #F8F9FC calc(100% - var(--low)));
+  background: linear-gradient(180deg, oklch(from var(--c0) .935 .05 h) 0%, oklch(from var(--c0) .972 .022 h) 55%, #F8F9FC calc(100% - var(--low))); }
+body.note-mode.nt-clean.focus-on #stage .nitem:not(.empty) { border: 6px solid #fff; border-radius: 26px; box-shadow: 0 20px 36px -18px rgba(11,27,77,.32), 0 18px 40px -20px color-mix(in oklab, var(--c0) 70%, transparent); }
 body.note-mode.nt-photo.focus-on .npage { background: linear-gradient(180deg, color-mix(in srgb, var(--c0) 88%, #000) 0%, color-mix(in srgb, var(--c0) 48%, #0C0F17) calc(100% - var(--low) - 60px), color-mix(in srgb, var(--c0) 28%, #0C0F17) calc(100% - var(--low))); }
 body.note-mode.nt-photo.focus-on #stage .nitem:not(.empty) { box-shadow: 0 24px 48px -14px rgba(0,0,0,.6); }
 body.note-mode.nt-book.focus-on .npage { background: #F6F8FC; }
@@ -1712,7 +1715,7 @@ body.note-mode.focus-on .pager i { background: var(--n-dot-off); }
 body.note-mode.focus-on .pager i.on { background: var(--n-dot); }
 body.note-mode.focus-on .pager small { color: var(--n-dot); opacity: .7; }
 body.note-mode.focus-on .peek { background: none; border: 0; box-shadow: none; color: var(--n-sub); height: 28px; bottom: calc(var(--sheet-vis) + 6px); }
-body.note-mode.nt-clean.focus-on .peek, body.note-mode.nt-book.focus-on .peek { color: #5E6B85; }
+body.note-mode.nt-clean.focus-on .peek, body.note-mode.nt-book.focus-on .peek { color: #7A86A0; }
 
 /* ---------- แผ่นล่าง ---------- */
 body.note-mode.focus-on #sheet { background: var(--n-sheet); color: var(--n-ink); box-shadow: var(--n-sheet-sh); border-radius: var(--n-sheet-r) var(--n-sheet-r) 0 0; -webkit-backdrop-filter: none; backdrop-filter: none; left: 0; right: 0; bottom: 0; transition: transform .34s cubic-bezier(.2,.8,.2,1), background-color .5s; }
@@ -1760,9 +1763,10 @@ body.nt-book :is(.fplay, .ffinish, .fstart):active { transform: translate(2px, 2
 .fnextbtn { justify-content: space-between; padding: 0 16px; background: var(--n-1bg); color: var(--n-1ink); }
 .fnext { display: grid; text-align: left; line-height: 1.15; min-width: 0; }
 .fnext small { font-size: 12px; font-weight: 600; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* กระดาษโน้ต (เส้นบรรทัด + เส้นกั้นหน้า) — เต็มที่ว่างที่เหลือ ตัดล่างให้จาง */
-.fpaper { --pl: var(--n-paper-line); flex: 1; min-height: 60px; border-radius: 18px 18px 0 0; margin: 0 -2px calc(-16px - var(--safe-b)); padding: 12px 16px 12px 30px; color: var(--n-paper-ink); overflow: hidden; position: relative; display: flex; flex-direction: column;
-  background: linear-gradient(90deg, transparent 20px, var(--n-margin) 20px 21.5px, transparent 21.5px), repeating-linear-gradient(180deg, var(--n-paper) 0 27px, var(--pl) 27px 28px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--n-paper-line) 70%, transparent); }
+/* กล่องโน้ต: การ์ดเรียบ (ธีมสมุดเท่านั้นเป็นกระดาษมีเส้นบรรทัด + เส้นกั้นหน้า) — เต็มที่ว่างที่เหลือ ล่างจางหาย */
+.fpaper { flex: 1; min-height: 60px; border-radius: 18px 18px 0 0; margin: 0 -2px calc(-16px - var(--safe-b)); padding: 12px 16px; color: var(--n-paper-ink); overflow: hidden; position: relative; display: flex; flex-direction: column;
+  background: var(--n-paper); -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }
+body.nt-book .fpaper { padding-left: 30px; background: linear-gradient(90deg, transparent 20px, var(--n-margin) 20px 21.5px, transparent 21.5px), repeating-linear-gradient(180deg, var(--n-paper) 0 27px, var(--n-paper-line) 27px 28px); }
 body.nt-book .fpaper { border: 2px solid #0B1B4D; border-bottom: 0; box-shadow: none; }
 .fpaper header { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: var(--n-paper-sub); height: 28px; }
 .fpaper p { margin: 0; font-size: 16px; line-height: 28px; font-weight: 600; white-space: pre-line; }
@@ -1771,7 +1775,6 @@ body.nt-book .fpaper p { font-family: var(--hand); font-size: 17px; }
 .ftools { display: flex; gap: 4px; }
 .ftool { width: 32px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--n-tool-ink); background: var(--n-tool); }
 .ftool svg { width: 16px; height: 16px; }
-.fpaper::after { content: ""; position: absolute; inset: auto 0 0; height: 28px; background: linear-gradient(transparent, var(--n-paper)); pointer-events: none; }
 @media (max-height: 700px) { .fpane { gap: 10px; } .fpane .ft h2 { font-size: 22px; } .fplay, .ffinish, .fstart { height: 50px; } }
 @media (prefers-reduced-motion: reduce) { .fstate::before, .nstamp { animation: none; } .ffill, .nrow { transition: none; } }
 /* ตราปั๊มแบบครูปั๊มสมุด บนรูปโน้ตของงานที่เพิ่งเสร็จ */

@@ -26,11 +26,11 @@ function measureSafe() {
 /* โหมดลงมือทำ (0.17): งานที่ดูอยู่กำลังทำ/เพิ่งเสร็จ → รูปโน้ตย่อเป็นการ์ดเล็กด้านบน แผ่นขยายขึ้นเกือบเต็มจอ */
 let focusOn = false;
 // แผ่นสูงพอสำหรับชื่องาน + เส้นเวลา + ปุ่ม · ที่เหลือด้านบนเป็นหน้าปก (รูปโน้ตสี่เหลี่ยมจัตุรัส)
-const lowNow = () => focusOn ? Math.max(LOW + 10, Math.round(innerHeight * .42)) : LOW;
+const lowNow = () => focusOn ? Math.max(LOW + 10, Math.round(innerHeight * .38)) : LOW; // 0.18.1: แผ่นเตี้ยลง รูปใหญ่ขึ้น (โล่งตาแบบหน้าเดิม)
 const setLowVar = () => {
   const lo = lowNow() + safeB, de = document.documentElement.style;
   de.setProperty('--low', lo + 'px');
-  de.setProperty('--fcover', Math.max(120, innerHeight - 64 - lo - 50 - 24) + 'px'); // ด้านของหน้าปก (แถวรูปสูงลบขอบบนล่าง 12+12)
+  de.setProperty('--fcover', Math.max(120, innerHeight - 64 - lo - 50 - 24) + 'px'); // ความสูงหน้าปก (แถวรูปสูงลบขอบบนล่าง 12+12)
 };
 function setFocus(on) {
   if (on === focusOn) return;
