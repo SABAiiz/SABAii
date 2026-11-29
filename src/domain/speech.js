@@ -67,3 +67,16 @@ export function tasksFromSpeech(text, { now = new Date(), subjects = [] } = {}) 
   return out;
 }
 
+
+// 0.20 จดตอนครูสอน: ครูสอนเนื้อหายาว ๆ ปนกับสั่งงาน → เก็บเฉพาะท่อนที่ขึ้นต้นด้วยคำสั่งงาน
+const ASSIGN_HEAD = /(การบ้าน|ใบงาน|แบบฝึกหัด|แบบฝึก|ควิซ|quiz|สอบ(?!ถาม)|โครงงาน|ชิ้นงาน|งานกลุ่ม|รายงาน)/gi;
+/** ข้อความทั้งคาบ → เฉพาะท่อนสั่งงาน (คั่นแต่ละท่อนด้วย "อีกอย่าง" ให้ splitSpeech แยกต่อ) · ไม่มีคำสั่งงาน = '' */
+export function assignmentPart(text) {
+  const t = String(text || '').replace(/\s+/g, ' ');
+  const at = [];
+  for (const m of t.matchAll(ASSIGN_HEAD)) if (!at.length || m.index - at[at.length - 1] > 24) at.push(m.index); // คำสั่งงานติด ๆ กัน = ท่อนเดียว
+  return at.map((a, i) => t.slice(a, at[i + 1] ?? t.length).trim()).join(' อีกอย่าง ');
+}
+/** ข้อความทั้งคาบ → ร่างงาน (เฉพาะที่ครูสั่ง) */
+export const tasksFromLecture = (text, opts) => tasksFromSpeech(assignmentPart(text), opts)
+  .map(d => ({ ...d, title: d.title.replace(/^การบ้าน\s*(?=\S{3,})/, '') }));

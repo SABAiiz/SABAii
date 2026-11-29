@@ -40,3 +40,17 @@ test('ช่วงหน้า/ข้อ เขียนสั้นลง · �
 test('splitSpeech ตัดที่คำเชื่อม', () => {
   assert.deepEqual(splitSpeech('ทำ A แล้วก็ทำ B อีกอย่างทำ C'), ['ทำ A', 'ทำ B', 'ทำ C']);
 });
+
+// 0.20 จดตอนครูสอน: เนื้อหาที่ครูสอนไม่กลายเป็นงาน · เก็บเฉพาะท่อนสั่งงาน
+import { tasksFromLecture, assignmentPart } from '../src/domain/speech.js';
+test('ฟังครูทั้งคาบ → เฉพาะงานที่ครูสั่ง', () => {
+  const now = new Date('2026-11-29T10:00:00+07:00');
+  assert.deepEqual(tasksFromLecture('ไมโทคอนเดรียเป็นแหล่งสร้างพลังงานของเซลล์', { now }), []);
+  assert.equal(assignmentPart('เนื้อหายาว ๆ'), '');
+  const a = tasksFromLecture('วันนี้เรียนเรื่องไกลโคไลซิสเกิดในไซโทพลาซึม การบ้านทำรายงานระบบหายใจส่งวันศุกร์', { now });
+  assert.equal(a.length, 1);
+  assert.equal(a[0].title, 'ทำรายงานระบบหายใจ');
+  assert.equal(a[0].due_date, '2026-12-04');
+  const b = tasksFromLecture('โอเคทุกคน การบ้านแบบฝึกหัดหน้า 20 ส่งพรุ่งนี้ แล้วก็สอบย่อยบทที่ 3', { now });
+  assert.deepEqual(b.map(d => d.type), ['homework', 'exam']);
+});
