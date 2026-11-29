@@ -437,11 +437,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     hp.on('console', m => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) errors.push('hand: ' + m.text()); });
     await hp.goto('https://sabaii-hand.test/#/home'); await hp.waitForSelector('#onboard'); await hp.click('#ob-skip'); await wait(300);
     await hp.evaluate(async () => { await window.__sabaii.addSamples(); const s = window.__sabaii; const id = s.state.tasks.find(t => t.title.startsWith('แบบฝึกหัดบทที่ 3')).id; await s.addAttachment(id, { kind: 'text', text: 'โน้ตที่สอง' }); }); await wait(400);
-    const handOpacity = () => hp.evaluate(() => +getComputedStyle(document.getElementById('note-hand')).opacity);
-    const hiddenAtHome = (await handOpacity()) === 0;
+    // 0.22: ปุ่มมือเอาออก → ปุ่มนาฬิกา (ตั้งเตือนงานนี้) อยู่มุมขวาบนแทน · โหมดโบกมือยังทำงาน (เปิดผ่าน __ui)
+    const clockOpacity = () => hp.evaluate(() => +getComputedStyle(document.getElementById('note-clock')).opacity);
+    const hiddenAtHome = (await clockOpacity()) === 0;
     await hp.evaluate(() => window.__ui.setSnap(0)); await wait(700);
-    check('โบกมือ: ปุ่มมือโผล่เฉพาะตอนดูโน้ต', hiddenAtHome && (await handOpacity()) === 1);
-    await hp.locator('#note-hand').click();
+    check('หน้าโน้ต: ไม่มีปุ่มมือแล้ว · ปุ่มนาฬิกาโผล่เฉพาะตอนดูโน้ต', hiddenAtHome && (await clockOpacity()) === 1 && !(await hp.locator('#note-hand').count()));
+    await hp.evaluate(() => window.__ui.startHandsfree());
     const st = await hp.waitForSelector('.hf[data-state="ready"], .hf[data-state="unsupported"], .hf[data-state="denied"]', { timeout: 90000 }).then(e => e.getAttribute('data-state')).catch(() => 'timeout');
     check('โบกมือ: เปิดกล้อง + โหลดตัวตามมือจากเว็บเราเองได้ (พร้อม)', st === 'ready' && await hp.evaluate(() => !!document.querySelector('.hf video').srcObject?.active), st);
     const cur = () => hp.evaluate(() => window.__ui.homeState().cur);

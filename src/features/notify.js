@@ -170,3 +170,68 @@ function iosHelp() {
       h('li', 'เปิด SABAii จากไอคอนบนหน้าจอโฮม แล้วกลับมาเปิดการแจ้งเตือนที่นี่')),
     h('p.muted', 'ต้องเป็น iOS 16.4 ขึ้นไป'));
 }
+
+// ---------- เตือนรายงาน (0.22): ปุ่มนาฬิกามุมขวาบนของหน้าโน้ตงาน (แทนปุ่มมือ — เจ้าของขอ 29 พ.ย. 69) ----------
+//   แตะ → อีก 1 ชั่วโมง · คืนนี้ 20:00 · พรุ่งนี้เช้า 07:00 · เลือกเวลาเอง → งาน.remind_at (ISO) ซิงก์ขึ้นบัญชี
+//   เซิร์ฟเวอร์เด้ง "ถึงเวลาทำ <ชื่องาน>" ครั้งเดียว (ช้าสุด ~5 นาที) · แตะ = เปิดหน้าโน้ตของงานนั้น · งานเสร็จก่อน = ไม่เด้ง
+//   ยังไม่เคยเปิดการแจ้งเตือน = เลือกเวลาแล้วขออนุญาตให้เลย (แตะครั้งเดียวจบ)
+const pad = n => String(n).padStart(2, '0');
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+/** เวลาเตือนของงานที่ยังไม่ถึง (Date) · ไม่มี/ผ่านไปแล้ว = null */
+export function taskRemindAt(t, now = new Date()) {
+  const d = t?.remind_at ? new Date(t.remind_at) : null;
+  return d && !Number.isNaN(+d) && d > now ? d : null;
+}
+/** "วันนี้ 20:00" · "พรุ่งนี้ 07:00" · "พ. 07:00" · "3 ธ.ค. 07:00" · short (ป้ายบนปุ่ม): วันนี้ = "20:00" วันอื่น = "พ. 07:00" */
+export function whenLabel(d, now = new Date(), short = false) {
+  const days = Math.round((dayStart(d) - dayStart(now)) / 86400000);
+  if (days === 0) return short ? hm(d) : `วันนี้ ${hm(d)}`;
+  if (days === 1 && !short) return `พรุ่งนี้ ${hm(d)}`;
+  if (days < 7) return `${DOW[d.getDay()]} ${hm(d)}`;
+  return `${d.getDate()} ${['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][d.getMonth()]} ${hm(d)}`;
+}
+/** ตัวเลือกด่วน 3 อันตามเวลาตอนนี้ */
+export function quickTimes(now = new Date()) {
+  const at = (addDays, H, M = 0) => { const d = dayStart(now); d.setDate(d.getDate() + addDays); d.setHours(H, M, 0, 0); return d; };
+  const hour = new Date(Math.ceil((+now + 3600000) / 300000) * 300000); // อีก 1 ชม. ปัดขึ้นทีละ 5 นาที
+  const night = now < at(0, 19, 30) ? ['คืนนี้', at(0, 20)] : ['พรุ่งนี้เย็น', at(1, 20)];
+  const morning = now < at(0, 5) ? ['เช้านี้', at(0, 7)] : ['พรุ่งนี้เช้า', at(1, 7)];
+  return [['อีก 1 ชั่วโมง', hour], night, morning];
+}
+const localInput = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${hm(d)}`;
+
+export function taskRemindModal(t) {
+  if (!t) return;
+  const body = h('div.nt-box.tr-box');
+  let api;
+  const pick = async d => {
+    if (!(d > new Date())) { toast('เลือกเวลาที่ยังไม่ถึง'); return; }
+    await app.store.patchTask(t.id, { remind_at: d.toISOString() });
+    api?.close(true);
+    if (!notifyOn() && support() === 'ok' && app.cloud?.user()) {
+      try { await enable(); } catch (e) { toast(e.message); return; }
+    }
+    app.sync?.syncNow?.();
+    toast(notifyOn() ? `จะเตือน "${t.title}" ${whenLabel(d)}` : `ตั้งเวลาแล้ว · เปิดการแจ้งเตือนที่หน้าฉันก่อนจึงจะเด้ง`);
+  };
+  const cur = taskRemindAt(t);
+  const opts = quickTimes();
+  const own = h('input', { type: 'datetime-local', min: localInput(new Date()), value: localInput(cur || opts[1][1]), 'aria-label': 'เลือกวันและเวลาเอง',
+    onchange: e => { const d = new Date(e.target.value); if (!Number.isNaN(+d)) pick(d); } });
+  const s = S().subjects.find(x => x.id === t.subject_id);
+  const slot = s && !s.hidden ? s.id : NONE, sv = remindOf(slot);
+  const status = cur
+    ? h('div.tr-foot', h('span', `จะเตือน ${whenLabel(cur)}`), h('button', { type: 'button', id: 'tr-clear', onclick: async () => { await app.store.patchTask(t.id, { remind_at: null }); api?.close(true); app.sync?.syncNow?.(); toast('ยกเลิกเตือนงานนี้แล้ว'); } }, 'ไม่เตือนงานนี้'))
+    : h('div.tr-foot', h('span', sv === 'off' ? `${s ? s.name : 'งานไม่มีวิชา'} ปิดเตือนอยู่` : `ตอนนี้: เตือนตาม${s ? 'วิชา ' + s.name : 'งานไม่มีวิชา'} ${sv}`));
+  put(body,
+    h('p.tr-sub', t.title),
+    h('div.tr-grid',
+      opts.map(([label, d]) => h('button.tr-opt' + (cur && Math.abs(cur - d) < 60000 ? '.on' : ''), { type: 'button', onclick: () => pick(d) }, h('b', label), h('strong', hm(d)))),
+      h('label.tr-opt.own', { onclick: () => { try { own.showPicker?.(); } catch {} } }, h('b', 'เลือกเวลาเอง'), h('strong', 'วัน · เวลา'), own)),
+    status,
+    !notifyOn() && support() !== 'ok' ? h('p.nwarn.tr-warn', MSG[support()]) : '',
+    h('button.tr-all', { type: 'button', onclick: () => { api?.close(true); setTimeout(notifyModal, 320); } }, 'ตั้งเวลาเตือนของแต่ละวิชา ›'));
+  api = openModal({ title: 'เตือนงานนี้', body });
+}

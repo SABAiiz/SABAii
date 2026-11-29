@@ -64,6 +64,7 @@ async function device(browser, opts = {}) {
 }
 const rowValue = page => page.locator('.list-btn', { hasText: 'การแจ้งเตือน' }).locator('.lv').textContent();
 const openRow = async page => { await page.locator('.list-btn', { hasText: 'การแจ้งเตือน' }).click(); await wait(400); };
+const rowValueAt = page => page.evaluate(() => (localStorage.getItem('sabaii-push') === '1' ? 'เปิด' : 'ปิด'));
 const row = (page, name) => page.locator('.rm-row', { hasText: name });
 const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.screenshot({ path: `${SHOTS}/${n}.png` }); } };
 
@@ -118,6 +119,42 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
     && (await page.evaluate(() => window.__unsub)) === 1 && await page.locator('#nt-on').isVisible() && (await row(page, 'คณิตศาสตร์').locator('.rm-time b').textContent()) === '17:30');
   await page.keyboard.press('Escape'); await wait(400);
   check('แถว = ปิด', (await rowValue(page)) === 'ปิด');
+
+  // ---- 0.22 ปุ่มนาฬิกาในหน้าโน้ตงาน (แทนปุ่มมือ) = เตือนงานนี้ ----
+  const tid = await page.evaluate(async () => {
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    const ymd = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+    const [t] = await window.__sabaii.addTasks([{ title: 'ความทรงจำ', subject_name: 'ภาษาไทย', due_date: ymd }]);
+    return t.id;
+  });
+  await page.goto(BASE + '#/home'); await page.waitForSelector('.tiles'); await wait(500);
+  await page.evaluate(id => window.__ui.openNotes(id), tid); await wait(1200);
+  check('หน้าโน้ต: ไม่มีปุ่มมือ · มีปุ่มนาฬิกา (ยังไม่ตั้ง = ไม่มีเวลาติด)', !(await page.locator('#note-hand').count()) && await page.locator('#note-clock').isVisible() && !(await page.locator('#note-clock b').count()));
+  const subsBefore = calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length;
+  await page.click('#note-clock'); await wait(500);
+  const labels = await page.locator('.tr-opt b').allTextContents();
+  check('แตะนาฬิกา → "เตือนงานนี้" 4 ตัวเลือก (อีก 1 ชั่วโมง · คืนนี้/พรุ่งนี้เย็น · เช้า · เลือกเอง) + บอกเวลาของวิชา', labels.length === 4 && labels[0] === 'อีก 1 ชั่วโมง' && labels[3] === 'เลือกเวลาเอง'
+    && /เตือนตามวิชา ภาษาไทย 19:00/.test(await page.locator('.tr-foot').textContent()), labels.join(','));
+  await shot(page, 'tr-1-sheet');
+  const t0 = Date.now();
+  await page.locator('.tr-opt').first().click(); await wait(1500);
+  const ra = await page.evaluate(id => window.__sabaii.state.tasks.find(t => t.id === id).remind_at, tid);
+  const mins = (Date.parse(ra) - t0) / 60000;
+  check('เลือก "อีก 1 ชั่วโมง" → งาน.remind_at ≈ อีก 60–65 นาที · ปิดแจ้งเตือนอยู่ = ขออนุญาต + ลงทะเบียนเครื่องให้เลย', mins >= 59 && mins <= 66
+    && calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length === subsBefore + 1 && (await rowValueAt(page)).startsWith('เปิด'), `${mins.toFixed(1)} นาที`);
+  const hhmm = new Date(Date.parse(ra)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
+  check('ปุ่มนาฬิกามีเวลาติด (' + hhmm + ')', (await page.locator('#note-clock b').textContent()) === hhmm);
+  await shot(page, 'tr-2-badge');
+  await wait(2200);
+  check('ขึ้นบัญชี (sync): งานมี remind_at', pushed().some(i => i.kind === 'task' && i.id === tid && i.data?.remind_at === ra));
+  await page.click('#note-clock'); await wait(500);
+  check('เปิดอีกครั้ง: ตัวเลือกที่ตั้งไว้ไฮไลต์ · บอก "จะเตือน วันนี้/พรุ่งนี้ HH:MM"', (await page.locator('.tr-opt.on b').textContent()) === 'อีก 1 ชั่วโมง' && /จะเตือน (วันนี้|พรุ่งนี้) /.test(await page.locator('.tr-foot').textContent()));
+  await page.click('#tr-clear'); await wait(600);
+  check('ไม่เตือนงานนี้ → remind_at ว่าง · เวลาบนปุ่มหาย', (await page.evaluate(id => window.__sabaii.state.tasks.find(t => t.id === id).remind_at, tid)) === null && !(await page.locator('#note-clock b').count()));
+  // แตะแจ้งเตือน "ถึงเวลาทำ …" → #/note/<id> = เปิดหน้าโน้ตงานนั้น
+  await page.goto(BASE + '#/me'); await page.waitForSelector('.mecard'); await wait(300);
+  await page.goto(BASE + '#/note/' + tid); await wait(1800);
+  check('ลิงก์จากแจ้งเตือน #/note/<id> → เปิดหน้าโน้ตของงานนั้น', await page.evaluate(() => document.body.classList.contains('note-mode')) && /ความทรงจำ/.test(await page.locator('#pane-note .ft h2').textContent()) && /#\/home$/.test(page.url()));
 
   // iPhone (Safari ไม่ได้เพิ่มลงหน้าจอโฮม)
   const I = await device(browser, { ...devices['iPhone 13'], serviceWorkers: 'block' });

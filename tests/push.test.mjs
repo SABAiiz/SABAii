@@ -38,6 +38,17 @@ test('หลายงาน: "ค้าง N งาน" · บรรทัดล
   assert.equal(m.url, '#/subject/none');
 });
 
+test('เตือนรายงาน (ปุ่มนาฬิกา): หัว = ชื่องาน · วิชา + กำหนดส่ง · แตะ = เปิดหน้าโน้ตของงาน', () => {
+  const m = compose({ slot: 't:t_abc@2026-11-29T13:00:00.000Z', subject: 'ภาษาไทย', tasks: [{ id: 't_abc', title: 'ความทรงจำ', type: 'homework', days: -1, status: 'todo' }] });
+  assert.equal(m.title, 'ถึงเวลาทำ ความทรงจำ');
+  assert.equal(m.body, 'ไทย · เลยกำหนด 1 วัน · แตะเพื่อเริ่มทำ');
+  assert.equal(m.url, '#/note/t_abc');
+  assert.equal(m.tag, 'sabaii-task-t_abc');
+  const d = compose({ slot: 't:t_x@z', subject: null, tasks: [{ id: 't_x', title: 'รายงาน', days: null, status: 'doing' }] });
+  assert.equal(d.body, 'ทำต่อจากที่ค้างไว้');
+  assert.equal(compose({ slot: 't:t_y@z', tasks: [] }), null);
+});
+
 function loadSW() {
   const on = {}, shown = [], opened = [], focused = [];
   const win = { url: 'https://sabaii.test/app/#/home', navigate: async u => { win.url = u; }, focus: async () => { focused.push(win.url); } };

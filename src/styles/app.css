@@ -760,7 +760,7 @@ html.arrive .ob { animation: arrive-in .6s cubic-bezier(.2,.8,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { html.arrive body::after { animation-duration: .01s; animation-delay: 0s; } }
 
 /* ================= โหมดโบกมือ (features/handsfree.js · gesture/hand.js) ================= */
-#note-hand { right: 16px; top: calc(12px + env(safe-area-inset-top, 0px)); }
+#note-hand, #note-clock { right: 16px; top: calc(12px + env(safe-area-inset-top, 0px)); }
 #note-hand[aria-pressed="true"] { background: var(--blue) !important; color: #fff !important; border-color: var(--blue) !important; }
 body.hf-on .pager { top: calc(160px + env(safe-area-inset-top, 0px)); }
 .hf { position: fixed; z-index: 16; right: 14px; top: calc(64px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: center; gap: 6px; animation: hfin .4s cubic-bezier(.2,.8,.2,1) both; }
@@ -1712,8 +1712,8 @@ body.note-mode.nt-night.focus-on .npage { background: radial-gradient(90% 55% at
 body.note-mode.nt-night.focus-on #stage .nitem:not(.empty) { border-radius: 18px; filter: brightness(.88); box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 24px 44px -16px #000; }
 
 /* ---------- ปุ่มบน / จุดบอกหน้า / ป้ายปัดขึ้น ---------- */
-body.note-mode.focus-on :is(#note-back, #note-hand, #note-chip) { background: var(--n-chrome); color: var(--n-chrome-ink); border: 1.5px solid var(--n-chrome-bd); box-shadow: 0 4px 14px -8px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-body.note-mode.nt-book.focus-on :is(#note-back, #note-hand, #note-chip) { border-width: 2px; box-shadow: 3px 3px 0 #0B1B4D; }
+body.note-mode.focus-on :is(#note-back, #note-hand, #note-clock, #note-chip) { background: var(--n-chrome); color: var(--n-chrome-ink); border: 1.5px solid var(--n-chrome-bd); box-shadow: 0 4px 14px -8px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+body.note-mode.nt-book.focus-on :is(#note-back, #note-hand, #note-clock, #note-chip) { border-width: 2px; box-shadow: 3px 3px 0 #0B1B4D; }
 body.note-mode.focus-on #note-chip .sib { background: transparent; color: inherit; }
 body.note-mode.focus-on .pager i { background: var(--n-dot-off); }
 body.note-mode.focus-on .pager i.on { background: var(--n-dot); }
@@ -2012,3 +2012,21 @@ body.note-mode.focus-on .pager small { display: none; }
 .ftool:active { background: var(--n-tool); }
 /* ป้ายวันที่บนรูปเล็กลง จางลง */
 body.note-mode.focus-on #stage .ntag { font-size: 10.5px; padding: 3px 8px; background: rgba(15,18,26,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+/* 0.22 ปุ่มนาฬิกา (แทนปุ่มมือ) + กล่อง "เตือนงานนี้" */
+#note-clock[hidden] { display: none; }
+#note-clock b { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); font: 800 10.5px/1 Inter, var(--disp), sans-serif; background: var(--n-fill, var(--green)); color: #fff; padding: 3px 6px; border-radius: 7px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+body.nt-night #note-clock b, body.nt-photo #note-clock b { color: #1C1305; }
+#note-clock.set .i { color: var(--n-fill, var(--green)); }
+.tr-sub { margin: -4px 0 14px; color: var(--text-2); font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tr-opt { position: relative; display: block; text-align: left; padding: 14px; border-radius: 18px; background: var(--surface); border: 1.5px solid transparent; cursor: pointer; }
+.tr-opt b { display: block; font-size: 15.5px; font-weight: 600; color: var(--ink); }
+.tr-opt strong { display: block; margin-top: 4px; font: 700 25px/1.1 var(--disp); color: var(--green); font-variant-numeric: tabular-nums; }
+.tr-opt.on { border-color: var(--green); background: #E7F0FE; }
+.tr-opt.own strong { font-size: 17px; color: var(--text-2); margin-top: 8px; }
+.tr-opt.own input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.tr-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; font-size: 14px; color: var(--text-2); }
+.tr-foot button { color: var(--error); font-weight: 700; font-size: 14.5px; flex: none; }
+.tr-warn { margin-top: 12px; }
+.tr-all { display: block; margin: 14px 0 2px; color: var(--green); font-weight: 600; font-size: 14.5px; }

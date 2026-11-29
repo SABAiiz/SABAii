@@ -12,6 +12,7 @@ const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร
 import { addTask, addNote, editTask, noteEl } from './add.js';
 import { notePane } from './notestyle.js';
 import { initHandsfree, stopHandsfree } from './handsfree.js';
+import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
 import { withPhoto } from './account.js';
 
 let sheet, paneHome, paneNote, stage;
@@ -278,6 +279,9 @@ function initNoteUi() {
   $('#note-back').onclick = () => setSnap(2);
   $('#note-add').onclick = () => pages[cur] && addNote(pages[cur], 'pick');
   $('#note-peek').onclick = () => goPage(cur + 1 < pages.length ? cur + 1 : 0);
+  // 0.22: ปุ่มนาฬิกามุมขวาบน (แทนปุ่มมือ) = ตั้งเตือนงานที่ดูอยู่ · ตั้งแล้วมีเวลาติดใต้ปุ่ม
+  const clock = h('button.fab', { id: 'note-clock', 'aria-label': 'เตือนงานนี้', onclick: () => taskRemindModal(task(pages[cur])) });
+  $('#note-ui').append(clock);
   initHandsfree({
     note: d => { const row = stage.children[cur]?.querySelector('.nrow'), it = row?.querySelector('.nitem'); if (it) row.scrollBy({ left: d * (it.offsetWidth + 14), behavior: 'smooth' }); },
     task: d => goPage(cur + d),
@@ -290,13 +294,20 @@ function syncNote() {
   setFocus(!!t && isNoteMode()); // 0.18: หน้าปก + แผ่นสูงใช้ทุกสถานะ
   if (!t) {
     paneNote.replaceChildren(h('div.empty-note', h('b', 'ไม่มีงานค้าง'), h('p', 'เพิ่มงานจากหน้าแรกได้เลย')), h('button.cta', { onclick: () => setSnap(2) }, 'กลับหน้าแรก'));
-    $('#note-chip').replaceChildren(); $('#note-pager').replaceChildren(); $('#note-peek').hidden = true; return;
+    $('#note-chip').replaceChildren(); $('#note-pager').replaceChildren(); $('#note-peek').hidden = true; if ($('#note-clock')) $('#note-clock').hidden = true; return;
   }
   const s = subj(t.subject_id), n = notesOf(t.id).length;
   // ไอคอนวิชาแบบเดียวกับสมุด (ไม่มีวิชา = ไอคอนสมุด ไม่ใช่ขีด "—")
   const chipIc = h('span.badge.sib', { style: s.id ? { background: tintOf(s), color: s.color || '#69778F' } : {}, html: s.id ? subjIcon(s) : ic('notebook') });
   $('#note-chip').replaceChildren(chipIc, s.id ? h('span.cn', shortOf(s)) : '', n ? `โน้ต ${n} รายการ` : 'ยังไม่มีโน้ต');
   $('#note-pager').replaceChildren(...pages.slice(0, 8).map((_, i) => h('i', { class: i === cur ? 'on' : '' })), h('small', `${cur + 1} / ${pages.length}`));
+  const ra = t.status === 'done' ? null : taskRemindAt(t), clk = $('#note-clock');
+  if (clk) {
+    clk.hidden = t.status === 'done';
+    clk.classList.toggle('set', !!ra);
+    clk.innerHTML = ic('clock'); if (ra) clk.append(h('b', whenLabel(ra, new Date(), true)));
+    clk.setAttribute('aria-label', ra ? `เตือนงานนี้ ${whenLabel(ra)} · แตะเพื่อเปลี่ยน` : 'เตือนงานนี้');
+  }
   const nxt = task(pages[cur + 1]);
   $('#note-peek').hidden = pages.length < 2;
   $('#note-peek').innerHTML = ic(nxt ? 'up' : 'reset');
