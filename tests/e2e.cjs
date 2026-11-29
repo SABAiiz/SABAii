@@ -34,7 +34,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // 0.5: ครั้งแรกมีแบบสอบถามก่อนเข้าแอป — ข้ามได้ (เทสต์ส่วนใหญ่ใช้ค่าตั้งต้น · ทดสอบแบบสอบถามเต็มท้ายไฟล์)
   check('0.5 ครั้งแรก: มีแบบสอบถามก่อนเข้าแอป + ปุ่มข้าม', await page.locator('#onboard').isVisible() && await page.locator('#ob-skip').isVisible());
   await page.locator('#ob-skip').click(); await wait(400);
-  check('0.5 ข้ามแล้ว: เข้าแอปได้ · หน้าโน้ตใช้แบบ 1', (await page.locator('#onboard').count()) === 0 && await page.evaluate(() => window.__sabaii.state.prefs.onboarded === true && document.body.classList.contains('ns-1')));
+  check('0.5 ข้ามแล้ว: เข้าแอปได้ · ธีมโน้ต "เรียบ"', (await page.locator('#onboard').count()) === 0 && await page.evaluate(() => window.__sabaii.state.prefs.onboarded === true && document.body.classList.contains('nt-clean')));
   const shot = async n => { if (!SHOTS) return; await page.evaluate(() => document.getElementById('toast')?.classList.remove('show')); await wait(300); await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
   const tasks = () => page.evaluate(() => window.__sabaii.state.tasks.filter(t => !t.deleted_at));
   const ui = () => page.evaluate(() => window.__ui.homeState());
@@ -108,8 +108,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await wait(600);
   let st = await ui();
   check('ดึงแผ่นลง → โหมดโน้ต ที่งานอันดับ 1', st.noteMode && st.cur === 0 && st.snapIdx === 0);
-  check('โหมดโน้ต: เมนูล่างหลบ + ปุ่ม "ทำเลย"', (await page.locator('#nav.away').count()) === 1 && await page.locator('.pane-note .cta').isVisible());
-  await page.locator('.pane-note .cta').click(); await wait(300);
+  check('โหมดโน้ต: เมนูล่างหลบ + ปุ่ม "เริ่มทำ" · โครงเดียวกันตั้งแต่ก่อนเริ่ม (หน้าปก + เส้นเวลา)', (await page.locator('#nav.away').count()) === 1 && await page.locator('.pane-note .fstart').isVisible() && await page.locator('.pane-note .fpane.is-todo .fprog').isVisible());
+  await page.locator('.pane-note .fstart').click(); await wait(300);
   check('"ทำเลย" = เริ่มทำ (จับเวลา) ไม่ติ๊กเสร็จ', (await tasks()).filter(t => t.status === 'done').length === 0 && (await tasks()).filter(t => t.status === 'doing').length === 1 && await page.locator('.pane-note .timer').isVisible());
   await page.getByRole('button', { name: 'ข้อความ' }).click();
   await page.fill('#note-text', 'ครูบอกทำแค่ข้อคี่');
@@ -294,10 +294,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     check('นิ้ว: ลากที่จับลง แผ่นตามนิ้วระหว่างลาก', follow && Math.abs(follow[1] - (follow[0] - 8)) <= 12, follow?.join(' → '));
     check('นิ้ว: ลากลงสุด → โหมดโน้ต', (await tst()).noteMode);
     await tp.screenshot({ path: SHOTS ? `${SHOTS}/10-touch-notes.png` : '/dev/null' }).catch(() => {});
-    const cta = await tp.locator('.pane-note .cta').boundingBox();
+    const cta = await tp.locator('.pane-note .fstart').boundingBox();
     await swipe(195, cta.y + 20, 4, { steps: 18 });
     const top = await sheetTop();
-    check('นิ้ว: ดันการ์ดขึ้น (เริ่มบนปุ่ม "ทำเลย") → ชิดขอบจอบน', (await tst()).snapIdx === 2 && top === 0, `top=${top}`);
+    check('นิ้ว: ดันการ์ดขึ้น (เริ่มบนปุ่ม "เริ่มทำ") → ชิดขอบจอบน', (await tst()).snapIdx === 2 && top === 0, `top=${top}`);
     check('นิ้ว: ลากผ่านปุ่มแล้ว ปุ่มไม่ถูกกด', (await tp.evaluate(() => window.__sabaii.state.tasks.filter(t => t.status === 'doing').length)) === 0);
     await tp.screenshot({ path: SHOTS ? `${SHOTS}/11-touch-top.png` : '/dev/null' }).catch(() => {});
     await swipe(195, 330, 700);
@@ -385,51 +385,46 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await nextBtn.click(); await wait(350);
     check('แบบสอบถาม: ต้องเลือกก่อนถึงไปต่อได้', await nextBtn.isDisabled());
     await op.locator('.ob-opt', { hasText: 'ครูพูดในห้อง' }).click(); await nextBtn.click(); await wait(450);
-    await op.locator('.ob-style').nth(4).click(); await wait(700);
-    check('แบบสอบถาม: เลือกหน้าโน้ตจากภาพตัวอย่าง 6 แบบ', (await op.locator('.ob-style').count()) === 6 && (await nextBtn.textContent()) === 'ใช้แบบ "สีวิชาเต็มหัว"'
+    await op.locator('.ob-style').nth(2).click(); await wait(700);
+    check('แบบสอบถาม: เลือกธีมโน้ตจากภาพตัวอย่าง 4 ธีม', (await op.locator('.ob-style').count()) === 4 && (await nextBtn.textContent()) === 'ใช้ธีม "สมุด"'
       && await op.locator('.ob-style img').first().evaluate(i => i.complete && i.naturalWidth > 0));
     await nextBtn.click(); await wait(350);
     await op.locator('.ob-opt', { hasText: 'ใส่งานตัวอย่าง' }).click(); await nextBtn.click(); await wait(350);
     check('แบบสอบถาม: หน้าสรุปก่อนเข้าแอป (ภาพหน้าโน้ตที่เลือก + วิชา)', /พร้อมแล้ว มิ้นท์/.test(await op.locator('.ob-q').textContent()) && (await op.locator('.ob-fchip').count()) === 6
-      && /ns-5\.jpg$/.test(await op.locator('.ob-phone img').getAttribute('src')));
+      && /nt-book\.jpg$/.test(await op.locator('.ob-phone img').getAttribute('src')));
     await nextBtn.click(); await wait(700);
-    const got = await op.evaluate(() => { const s = window.__sabaii.state; return { p: s.prefs, hidden: s.subjects.filter(x => x.hidden).map(x => x.name), extra: s.subjects.some(x => x.name === 'ประวัติศาสตร์' && !x.hidden), samples: s.tasks.filter(t => t.source === 'sample').length, ns5: document.body.classList.contains('ns-5') }; });
-    check('แบบสอบถาม: คำตอบลงข้อมูลจริง (ชื่อ · ซ่อนวิชา · ปุ่มพูด · หน้าโน้ต · งานตัวอย่าง)', got.p.display_name === 'มิ้นท์' && got.hidden.join() === 'เคมี' && got.extra
-      && got.p.listen_mode === 'teacher' && got.p.note_style === 5 && got.ns5 && got.samples === 6 && got.p.onboarded === true, JSON.stringify(got));
-    // แบบ 5: แตะปุ่มปัดเฉย ๆ ไม่เริ่ม · ปัดขวาจึงเริ่ม
+    const got = await op.evaluate(() => { const s = window.__sabaii.state; return { p: s.prefs, hidden: s.subjects.filter(x => x.hidden).map(x => x.name), extra: s.subjects.some(x => x.name === 'ประวัติศาสตร์' && !x.hidden), samples: s.tasks.filter(t => t.source === 'sample').length, book: document.body.classList.contains('nt-book') }; });
+    check('แบบสอบถาม: คำตอบลงข้อมูลจริง (ชื่อ · ซ่อนวิชา · ปุ่มพูด · ธีมโน้ต · งานตัวอย่าง)', got.p.display_name === 'มิ้นท์' && got.hidden.join() === 'เคมี' && got.extra
+      && got.p.listen_mode === 'teacher' && got.p.note_theme === 'book' && got.book && got.samples === 6 && got.p.onboarded === true, JSON.stringify(got));
+    // ทุกธีม × ทุกสถานะ: ชื่องาน + ปุ่มอยู่ในแผ่นล่างครบ ไม่ล้น (จอ 320 และ 390)
     await op.evaluate(() => window.__ui.setSnap(0)); await wait(700);
-    const doing = () => op.evaluate(() => window.__sabaii.state.tasks.filter(t => t.status === 'doing').length);
-    await op.locator('.pane-note .cta.slide').click(); await wait(300);
-    const tapDoing = await doing();
-    const th = await op.locator('.cta.slide .th').boundingBox();
-    await op.mouse.move(th.x + 20, th.y + 20); await op.mouse.down();
-    for (let i = 1; i <= 10; i++) { await op.mouse.move(th.x + 20 + i * 32, th.y + 20); await wait(16); }
-    await op.mouse.up(); await wait(600);
-    check('แบบ 5: แตะเฉย ๆ ไม่เริ่ม (กันกดพลาด) · ปัดขวาแล้วเริ่มจับเวลา', tapDoing === 0 && (await doing()) === 1 && await op.locator('.pane-note .timer').isVisible());
-    // ทุกแบบ: ชื่องาน + ปุ่มอยู่ในแผ่นล่างครบ ไม่ล้น (จอ 320 และ 390)
+    const tid = await op.evaluate(() => window.__ui.homeState().pages[0]);
     const bad = [];
     for (const w of [320, 390]) {
       await op.setViewportSize({ width: w, height: w === 320 ? 640 : 844 }); await wait(200);
-      for (let v = 1; v <= 6; v++) {
-        await op.evaluate(v => window.__sabaii.setPref('note_style', v), v); await op.evaluate(() => window.__ui.setSnap(0)); await wait(450);
+      for (const v of ['clean', 'photo', 'book', 'night']) for (const st of ['todo', 'doing', 'done']) {
+        await op.evaluate(v => window.__sabaii.setPref('note_theme', v), v);
+        await op.evaluate(([id, st]) => window.__sabaii.patchTask(id, st === 'todo' ? { status: 'todo' } : st === 'doing' ? { status: 'doing', started_at: new Date().toISOString(), paused_at: null, paused_ms: 0 } : { status: 'done', spent_sec: 600 }), [tid, st]);
+        await op.evaluate(id => window.__ui.openNotes(id), tid); await wait(450);
         const r = await op.evaluate(() => { const sh = document.getElementById('sheet').getBoundingClientRect(), pn = document.getElementById('pane-note');
           const out = [...pn.querySelectorAll('button, h2')].filter(el => { const b = el.getBoundingClientRect(); return b.width && (b.bottom > sh.bottom - 2 || b.right > sh.right + 1 || b.left < sh.left - 1); }).length;
           return { out, h2: pn.querySelector('h2')?.textContent || '', over: document.documentElement.scrollWidth - innerWidth }; });
-        if (r.out || !r.h2 || r.over > 0) bad.push(`${w}px แบบ ${v}: ${JSON.stringify(r)}`);
+        if (r.out || !r.h2 || r.over > 0) bad.push(`${w}px ${v}/${st}: ${JSON.stringify(r)}`);
       }
     }
-    check('หน้าโน้ต 6 แบบ: ชื่องานและปุ่มอยู่ในแผ่นครบทุกแบบ (จอ 320 และ 390)', bad.length === 0, bad.join(' | '));
+    await op.evaluate(id => window.__sabaii.patchTask(id, { status: 'todo' }), tid);
+    check('ธีมโน้ต 4 ธีม × 3 สถานะ: ชื่องานและปุ่มอยู่ในแผ่นครบ (จอ 320 และ 390)', bad.length === 0, bad.join(' | '));
     await op.setViewportSize({ width: 390, height: 844 });
     // หน้าฉัน: เปลี่ยนหน้าโน้ตได้ · ทำแบบสอบถามใหม่ได้ (ค่าเดิมเติมไว้ให้)
     await op.evaluate(() => window.__ui.setSnap(2)); await wait(500);
     await op.evaluate(() => { location.hash = '#/me'; }); await wait(500);
-    await op.locator('.list-btn', { hasText: 'หน้าโน้ตงาน' }).click(); await wait(400);
-    await op.locator('.stylepick', { hasText: 'การ์ดลอย' }).click(); await wait(400);
-    check('ฉัน: เปลี่ยนหน้าโน้ตเป็น "การ์ดลอย"', await op.evaluate(() => window.__sabaii.state.prefs.note_style === 6 && document.body.classList.contains('ns-6')));
+    await op.locator('.list-btn', { hasText: 'ธีมโน้ต' }).click(); await wait(400);
+    await op.locator('.stylepick', { hasText: 'กลางคืน' }).click(); await wait(400);
+    check('ฉัน: เปลี่ยนธีมโน้ตเป็น "กลางคืน"', await op.evaluate(() => window.__sabaii.state.prefs.note_theme === 'night' && document.body.classList.contains('nt-night')));
     await op.locator('.list-btn', { hasText: 'ตอบแบบสอบถามเริ่มต้นใหม่' }).click(); await wait(400);
     await op.locator('#ob-next').click(); await wait(350);
     check('ฉัน: ทำแบบสอบถามใหม่ → ชื่อเดิมเติมไว้ · ข้าม = ไม่เปลี่ยนอะไร', (await op.inputValue('#ob-name')) === 'มิ้นท์'
-      && await op.locator('#ob-skip').click().then(() => wait(400)).then(() => op.evaluate(() => !document.getElementById('onboard') && window.__sabaii.state.prefs.note_style === 6)));
+      && await op.locator('#ob-skip').click().then(() => wait(400)).then(() => op.evaluate(() => !document.getElementById('onboard') && window.__sabaii.state.prefs.note_theme === 'night')));
     await octx.close();
   }
 
