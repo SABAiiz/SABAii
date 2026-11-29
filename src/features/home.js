@@ -11,6 +11,7 @@ import { addTask, addNote, editTask, noteEl } from './add.js';
 import { notePane } from './notestyle.js';
 import { initHandsfree, stopHandsfree } from './handsfree.js';
 import { withPhoto } from './account.js';
+import { initShareButton } from './sharecard.js';
 
 let sheet, paneHome, paneNote, stage;
 const LOW = 300;
@@ -246,6 +247,7 @@ function initNoteUi() {
   $('#note-back').onclick = () => setSnap(2);
   $('#note-add').onclick = () => pages[cur] && addNote(pages[cur], 'pick');
   $('#note-peek').onclick = () => goPage(cur + 1 < pages.length ? cur + 1 : 0);
+  initShareButton(() => task(pages[cur]) ? pages[cur] : null);
   initHandsfree({
     note: d => { const row = stage.children[cur]?.querySelector('.nrow'), it = row?.querySelector('.nitem'); if (it) row.scrollBy({ left: d * (it.offsetWidth + 14), behavior: 'smooth' }); },
     task: d => goPage(cur + d),

@@ -154,10 +154,10 @@ function aboutModal() {
 function stylePicker() {
   const cur = noteStyle();
   openModal({ title: 'หน้าโน้ตงาน', label: 'เลือกหน้าตาหน้าโน้ตงาน', body: h('div',
-    h('p.muted', 'ทุกแบบใช้งานเหมือนกัน ต่างกันที่หน้าตา · ดูได้ตอนดึงหน้าแรกลง'),
+    h('p.muted', 'ทุกแบบใช้งานเหมือนกัน ต่างกันที่หน้าตา · ดูได้ตอนดึงหน้าแรกลง · แบบที่ติดป้าย "พิเศษ" ใช้ฟรีช่วงทดลอง'),
     h('div.stylegrid', NOTE_STYLES.map(st => h('button.stylepick', { 'aria-pressed': String(st.id === cur), onclick: async () => {
       await app.store.setPref('note_style', st.id); closeModal(); toast(`เปลี่ยนเป็นแบบ "${st.name}" แล้ว`);
-    } }, h('img', { src: stylePreview(st.id), alt: '', width: 440, height: 951, loading: st.id <= 3 ? 'eager' : 'lazy', decoding: 'async' }), h('b', st.name))))) });
+    } }, h('img', { src: stylePreview(st.id), alt: '', width: 440, height: 951, loading: st.id <= 3 ? 'eager' : 'lazy', decoding: 'async' }), st.plus ? h('span.tier', 'พิเศษ') : '', h('b', st.name))))) });
 }
 function notYet(name, what) {
   openModal({ title: name, body: h('div', h('p', what), h('p.muted', 'ยังไม่เปิดในรุ่นนี้ — ต้องมีบัญชีและเซิร์ฟเวอร์ก่อน ตอนนี้งานทั้งหมดอยู่ในเครื่องนี้เท่านั้น')) });
