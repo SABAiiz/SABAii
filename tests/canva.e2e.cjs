@@ -37,8 +37,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const view = () => page.evaluate(() => { const m = document.querySelector('.sk-layer').style.transform.match(/-?[\d.]+/g).map(Number); return { vx: m[0], vy: m[1], s: m[2] }; });
   let V = await view();
   const U = (x, y) => [V.vx + x * V.s, V.vy + y * V.s];
-  async function drag(a, b, steps = 8) { await page.mouse.move(...U(...a)); await page.mouse.down(); await page.mouse.move(...U(...b), { steps }); await page.mouse.up(); await wait(80); }
-  async function tap(a) { await page.mouse.click(...U(...a)); await wait(120); }
+  async function drag(a, b, steps = 8) { V = await view(); await page.mouse.move(...U(...a)); await page.mouse.down(); await page.mouse.move(...U(...b), { steps }); await page.mouse.up(); await wait(80); }
+  async function tap(a) { V = await view(); await page.mouse.click(...U(...a)); await wait(120); }
 
   check('จอใหญ่: แผงทุกหน้าทางซ้าย + แถบซูมมุมขวาล่าง', await page.locator('.sk-side').isVisible() && await page.locator('.sk-zbar').isVisible() && (await page.locator('.sk-sp').count()) === 1);
   check('กระดาษหลบแผงซ้าย (ไม่ทับกัน)', V.vx >= 176, String(V.vx));
@@ -50,6 +50,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await drag([120, 200], [420, 380]);
   let p = await cur();
   check('ลากด้วยเครื่องมือรูปทรง = รูปทรงใหม่ (ชิ้นงาน มีพื้นจาง) และถูกเลือกทันที', p.shapes.length === 1 && p.shapes[0].k === 'round' && p.shapes[0].f === 'tint' && await page.locator('.sk-selbox').isVisible() && await page.locator('.sk-selbar').isVisible());
+  await page.locator('.sk-tool[data-tool="shape"]').click(); // แตะเครื่องมือเดิม = เลิกเลือก แผงชนิดรูปทรงกลับมา
   await page.locator('.sk-kinds button[aria-label="ดาว"]').click();
   await tap([700, 600]);
   p = await cur();
@@ -74,7 +75,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // เส้นช่วยจัดแนว: ลากดาวให้กลางเกือบตรงกับกลางสี่เหลี่ยม → ดูดเข้าพอดี
   const rc = p.shapes[0].x + p.shapes[0].w / 2, sc0 = p.shapes[1].x + p.shapes[1].w / 2;
-  await page.mouse.move(...U(sc0, p.shapes[1].y + p.shapes[1].h / 2)); await page.mouse.down();
+  await wait(300); V = await view(); await page.mouse.move(...U(sc0, p.shapes[1].y + p.shapes[1].h / 2)); await page.mouse.down();
   await page.mouse.move(...U(rc + 4, p.shapes[1].y + p.shapes[1].h / 2 + 40), { steps: 10 });
   await wait(50); await shot('c02-snap-guide');
   await page.mouse.up(); await wait(100);
@@ -82,6 +83,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('ลากใกล้แนวกลางชิ้นอื่น = ดูดเข้าแนวพอดี (เส้นช่วยจัดแนว)', Math.abs(p.shapes[1].x + p.shapes[1].w / 2 - rc) < .6, `${(p.shapes[1].x + p.shapes[1].w / 2).toFixed(1)} vs ${rc}`);
 
   // หมุน: จับปุ่ม ⟳ ใต้กรอบ ลากไปทางขวา
+  await wait(400); V = await view(); // หน้าเลื่อนให้ชิ้นที่เลือกพ้นแถบล่าง
   const rot = await page.locator('.sk-rot').boundingBox();
   await page.mouse.move(rot.x + rot.width / 2, rot.y + rot.height / 2); await page.mouse.down();
   const sh = p.shapes[1], ccx = sh.x + sh.w / 2, ccy = sh.y + sh.h / 2;

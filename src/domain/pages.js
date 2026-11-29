@@ -162,10 +162,11 @@ export function itemBox(page, k, o, textH = t => t.s * 1.5) {
   return frameBox(frameOf(o, k === 'texts' ? textH(o) : o.h));
 }
 /** ชิ้นบนสุดที่อยู่ใต้นิ้ว → { k, o } หรือ null */
-export function hitItem(page, x, y, tol, textH = t => t.s * 1.5) {
+export function hitItem(page, x, y, tol, textH = t => t.s * 1.5, { locked = false } = {}) {
   const all = ordered(page);
   for (let i = all.length - 1; i >= 0; i--) {
     const { k, o } = all[i];
+    if (o.lk && !locked) continue; // 0.21 ล็อกไว้ = แตะไม่โดน (เลือกได้จากแผงเลเยอร์)
     if (k === 'strokes') { if (strokesHit([o], x, y, tol).length) return { k, o }; }
     else if (k === 'lines') { if (nearLine(page, o, x, y, tol)) return { k, o }; }
     else if (k === 'shapes') { if (inShape(o, x, y) || o.f == null && nearOutline(o, x, y, tol)) return { k, o }; }
@@ -219,7 +220,9 @@ export function lassoPick(page, poly) {
   const strokes = page.strokes.filter(s => { let n = 0, k = 0; for (const [x, y] of pts(s)) { n++; if (inPoly(x, y, poly)) k++; } return n && k / n >= 0.5; }).map(s => s.id);
   const mid = o => inPoly(o.x + (o.w || 0) / 2, o.y + (o.h || o.s || 0) / 2, poly);
   const lmid = l => { const p = linePts(page, l), i = Math.floor(p.length / 4) * 2; return inPoly(p[i], p[i + 1], poly) && inPoly(p[0], p[1], poly) && inPoly(p[p.length - 2], p[p.length - 1], poly); };
-  return { strokes, texts: page.texts.filter(mid).map(t => t.id), imgs: page.imgs.filter(mid).map(i => i.id), shapes: (page.shapes || []).filter(mid).map(o => o.id), lines: (page.lines || []).filter(lmid).map(l => l.id) };
+  const free = o => !o.lk;
+  return { strokes: strokes.filter(id => free(page.strokes.find(s => s.id === id))), texts: page.texts.filter(o => free(o) && mid(o)).map(t => t.id), imgs: page.imgs.filter(o => free(o) && mid(o)).map(i => i.id),
+    shapes: (page.shapes || []).filter(o => free(o) && mid(o)).map(o => o.id), lines: (page.lines || []).filter(l => free(l) && lmid(l)).map(l => l.id) };
 }
 
 /** กรอบล้อมของเส้น */
@@ -286,11 +289,12 @@ export function copyItems(page, sel) {
 /** วางชิ้นที่คัดลอกไว้ (id ใหม่ทั้งหมด เลื่อน off) → { page, sel } */
 export function pasteItems(page, items, off = 30) {
   const m = new Map(), nid = id => { const n = pid(id[0]); m.set(id, n); return n; };
+  const gm = new Map(), ng = g => g && (gm.get(g) || (gm.set(g, pid('g')), gm.get(g))); // สำเนาของกลุ่ม = กลุ่มใหม่
   const sel = emptySel(), out = { ...norm(page) };
   const mv = e => e.to ? { ...e, to: m.get(e.to) } : { x: r1(e.x + off), y: r1(e.y + off) };
   for (const k of ['strokes', 'texts', 'imgs', 'shapes', 'lines']) {
-    const add = (items[k] || []).map(o => {
-      const id = nid(o.id);
+    const add = (items[k] || []).map(o0 => {
+      const o = o0.g ? { ...o0, g: ng(o0.g) } : o0, id = nid(o.id);
       if (k === 'strokes') return { ...o, id, p: o.p.map((v, i) => i % 3 === 2 ? v : r1(v + off)) };
       if (k === 'lines') return { ...o, id, a: mv(o.a), b: mv(o.b) };
       return { ...o, id, x: r1(o.x + off), y: r1(o.y + off) };
@@ -443,4 +447,99 @@ export function pageTitle(p) {
 /** แถวสารบัญของหน้าปก: ทุกหน้าที่ไม่ใช่หน้าปก → { n: เลขหน้าในเล่ม, id, title (ไม่มีหัวข้อ = null) } */
 export function tocOf(pages) {
   return pages.map((p, i) => ({ n: i + 1, id: p.id, title: pageTitle(p), cover: !!p.cover })).filter(r => !r.cover);
+}
+
+/* ---------- 0.21 จัดกลุ่ม · ชั้นทีละขั้น · จัดตำแหน่ง · ล็อก · ครอปรูป (แบบ Canva) ---------- */
+const each = (page, f) => { for (const k of KINDS) for (const o of page[k] || []) f(k, o); };
+/** เลือกชิ้นไหนในกลุ่ม = ได้ทั้งกลุ่ม */
+export function expandGroups(page, sel) {
+  if (!sel) return sel;
+  const gs = new Set();
+  each(page, (k, o) => { if (o.g && inSel(sel, k, o.id)) gs.add(o.g); });
+  if (!gs.size) return sel;
+  const out = emptySel();
+  each(page, (k, o) => { if (inSel(sel, k, o.id) || o.g && gs.has(o.g)) out[k].push(o.id); });
+  return out;
+}
+/** กลุ่มของสิ่งที่เลือก: 'none' | 'one' (ทั้งหมดคือกลุ่มเดียว) | 'mixed' */
+export function groupState(page, sel) {
+  const gs = new Set(); let loose = 0;
+  each(page, (k, o) => { if (inSel(sel, k, o.id)) o.g ? gs.add(o.g) : loose++; });
+  return !gs.size ? 'none' : gs.size === 1 && !loose ? 'one' : 'mixed';
+}
+export function groupSel(page, sel) { const g = pid('g'); return editSel(page, sel, o => ({ ...o, g })); }
+export function ungroupSel(page, sel) { return editSel(page, sel, ({ g, ...o }) => o); }
+/** ล็อก/ปลดล็อก (ล็อก = แตะไม่โดน ย้ายไม่ได้ ลบด้วยยางลบไม่ได้) */
+export function lockSel(page, sel, on) { return editSel(page, sel, ({ lk, ...o }) => on ? { ...o, lk: 1 } : o); }
+export const isLocked = (page, sel) => { let any = false; each(page, (k, o) => { if (inSel(sel, k, o.id) && o.lk) any = true; }); return any; };
+
+/** ขึ้น/ลงหนึ่งชั้น: ข้ามชิ้นที่ไม่ได้เลือกที่อยู่ติดกันไปหนึ่งชิ้น · เรียง z ใหม่ทั้งหน้า (0, 1, 2, …) */
+export function restackStep(page, sel, up = true) {
+  const all = ordered(page), n = all.length, on = i => inSel(sel, all[i].k, all[i].o.id);
+  if (up) { for (let i = n - 2; i >= 0; i--) if (on(i) && !on(i + 1)) [all[i], all[i + 1]] = [all[i + 1], all[i]]; }
+  else for (let i = 1; i < n; i++) if (on(i) && !on(i - 1)) [all[i], all[i - 1]] = [all[i - 1], all[i]];
+  const z = new Map(all.map((x, i) => [x.o.id, i]));
+  const out = { ...page };
+  for (const k of KINDS) out[k] = (page[k] || []).map(o => ({ ...o, z: z.get(o.id) }));
+  return out;
+}
+
+/** หน่วยที่จัดตำแหน่ง: กลุ่มเดียวกัน = ก้อนเดียว · ชิ้นเดี่ยว = ก้อนเดียว → [{ sel, box }] */
+function units(page, sel, textH) {
+  const map = new Map();
+  each(page, (k, o) => {
+    if (!inSel(sel, k, o.id)) return;
+    const key = o.g || k + ':' + o.id;
+    if (!map.has(key)) map.set(key, emptySel());
+    map.get(key)[k].push(o.id);
+  });
+  return [...map.values()].map(s => ({ sel: s, box: selBox(page, s, textH) }));
+}
+export const ALIGNS = { left: 'ชิดซ้าย', hcenter: 'กึ่งกลางแนวนอน', right: 'ชิดขวา', top: 'ชิดบน', vcenter: 'กึ่งกลางแนวตั้ง', bottom: 'ชิดล่าง' };
+/** จัดชิด: หลายก้อน = เทียบกรอบรวมของที่เลือก · ก้อนเดียว = เทียบหน้ากระดาษ (ซ้าย/กลาง/ขวา ขอบ 40) */
+export function alignSel(page, sel, how, textH = t => t.s * 1.5) {
+  const us = units(page, sel, textH);
+  if (!us.length) return page;
+  const one = us.length === 1, all = selBox(page, sel, textH);
+  const T = one ? { x0: 40, x1: PAGE_W - 40, y0: all.y0, y1: all.y1 } : all;
+  let out = page;
+  for (const { sel: s, box: b } of us) {
+    const dx = how === 'left' ? T.x0 - b.x0 : how === 'right' ? T.x1 - b.x1 : how === 'hcenter' ? (T.x0 + T.x1) / 2 - (b.x0 + b.x1) / 2 : 0;
+    const dy = one ? 0 : how === 'top' ? T.y0 - b.y0 : how === 'bottom' ? T.y1 - b.y1 : how === 'vcenter' ? (T.y0 + T.y1) / 2 - (b.y0 + b.y1) / 2 : 0;
+    if (Math.abs(dx) > .05 || Math.abs(dy) > .05) out = transformSel(out, s, { dx, dy }, textH);
+  }
+  return out;
+}
+/** กระจายให้ห่างเท่ากัน (ต้อง 3 ก้อนขึ้นไป) · axis 'x' | 'y' */
+export function distributeSel(page, sel, axis = 'x', textH = t => t.s * 1.5) {
+  const us = units(page, sel, textH);
+  if (us.length < 3) return page;
+  const a0 = axis === 'x' ? 'x0' : 'y0', a1 = axis === 'x' ? 'x1' : 'y1';
+  us.sort((p, q) => p.box[a0] - q.box[a0]);
+  const span = us[us.length - 1].box[a1] - us[0].box[a0], used = us.reduce((n, u) => n + u.box[a1] - u.box[a0], 0), gap = (span - used) / (us.length - 1);
+  let at = us[0].box[a1] + gap, out = page;
+  for (const u of us.slice(1, -1)) {
+    const d = at - u.box[a0];
+    if (Math.abs(d) > .05) out = transformSel(out, u.sel, axis === 'x' ? { dx: d } : { dy: d }, textH);
+    at += u.box[a1] - u.box[a0] + gap;
+  }
+  return out;
+}
+
+/** ครอปรูป: cr = [x, y, w, h] สัดส่วนของรูปต้นฉบับ (0–1) · ไม่มี = ทั้งรูป
+ *  ย้ายขอบกรอบ (nb = กรอบใหม่ {x,y,w,h} หน่วยหน้า) โดยภาพไม่ขยับ → กรอบ + cr ใหม่ (ไม่เกินขอบรูปจริง) */
+export function cropTo(o, nb, min = 24) {
+  const [cx, cy, cw, ch] = o.cr || [0, 0, 1, 1];
+  const ux = o.w / cw, uy = o.h / ch, X0 = o.x - cx * ux, Y0 = o.y - cy * uy; // ทั้งรูปจริงวางอยู่ที่ (X0, Y0) ขนาด ux × uy
+  const x0 = Math.max(X0, Math.min(nb.x, X0 + ux - min)), y0 = Math.max(Y0, Math.min(nb.y, Y0 + uy - min));
+  const x1 = Math.min(X0 + ux, Math.max(nb.x + nb.w, x0 + min)), y1 = Math.min(Y0 + uy, Math.max(nb.y + nb.h, y0 + min));
+  const cr = [(x0 - X0) / ux, (y0 - Y0) / uy, (x1 - x0) / ux, (y1 - y0) / uy].map(v => Math.round(v * 1e4) / 1e4);
+  const full = cr[0] <= 1e-4 && cr[1] <= 1e-4 && cr[2] >= .9999 && cr[3] >= .9999;
+  const { cr: _, ...rest } = o;
+  return { ...rest, x: r1(x0), y: r1(y0), w: r1(x1 - x0), h: r1(y1 - y0), ...(full ? {} : { cr }) };
+}
+/** กรอบของทั้งรูปจริง (ไว้วาดเงาส่วนที่ครอปออกตอนกำลังครอป) */
+export function fullImageBox(o) {
+  const [cx, cy, cw, ch] = o.cr || [0, 0, 1, 1], ux = o.w / cw, uy = o.h / ch;
+  return { x: o.x - cx * ux, y: o.y - cy * uy, w: ux, h: uy };
 }
