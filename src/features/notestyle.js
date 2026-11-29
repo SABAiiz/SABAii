@@ -58,7 +58,7 @@ export function notePane(t, s, notes, timer, act) {
     // ลืมกดหยุด? ถามครั้งเดียวต่องาน (กด "ยังทำอยู่" แล้วไม่ถามอีกจนปิดแอป)
     const hid = !(doing && !paused && !asked.has(t.id) && forgotTimer(sec, plan));
     if (hid !== ask.hidden) { ask.hidden = hid; act.fit?.(!hid); } // ถามแทนที่ปุ่ม → แผ่นสูงขึ้นพอดีกล่อง
-    if (!ask.hidden) askMsg.textContent = `จับเวลามา ${minText(sec)} แล้ว (ตั้งไว้ ${minText(plan)})`;
+    if (!ask.hidden) askMsg.textContent = `จับเวลามา ${minText(sec)} แล้ว`;
   };
   const askMsg = h('small');
   const ask = h('div.fask', { hidden: true, role: 'alert' },
