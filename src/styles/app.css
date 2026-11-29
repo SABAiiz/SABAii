@@ -1634,6 +1634,10 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 .sk-opts[data-tool="shape"] { max-width: min(100%, 600px); }
 .lg-foot a { color: inherit; }
 
+/* 0.16.1 กล่องแจ้งเตือนใช้ฟอนต์เดียวกับหน้าฉัน (Anuphan) ไม่ใช่ Inter/Noto Looped ของกล่องทั่วไป */
+.nt-box, .nt-box .btn, .nt-box .flabel { font-family: var(--disp); }
+.modal:has(.nt-box) .mhead h2 { font-family: var(--disp); font-weight: 700; }
+
 /* 0.16 แจ้งเตือนรายวิชา: วิชาละบรรทัด = จุดสี · ชื่อ · เวลา (แตะเปลี่ยน) · สวิตช์ */
 .rm-list { margin: 4px 0 6px; }
 .rm-row { display: flex; align-items: center; gap: 12px; min-height: 56px; border-bottom: 1px solid var(--border); }
