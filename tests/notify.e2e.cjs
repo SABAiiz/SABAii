@@ -120,37 +120,62 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await page.keyboard.press('Escape'); await wait(400);
   check('แถว = ปิด', (await rowValue(page)) === 'ปิด');
 
-  // ---- 0.22 ปุ่มนาฬิกาในหน้าโน้ตงาน (แทนปุ่มมือ) = เตือนงานนี้ ----
+  // ---- 0.22 ปุ่มนาฬิกาในหน้าโน้ตงาน (แทนปุ่มมือ) = แตะแล้วพูด/พิมพ์บอกเวลา (แบบ 1) ----
   const tid = await page.evaluate(async () => {
     const y = new Date(); y.setDate(y.getDate() - 1);
     const ymd = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
     const [t] = await window.__sabaii.addTasks([{ title: 'ความทรงจำ', subject_name: 'ภาษาไทย', due_date: ymd }]);
     return t.id;
   });
+  const remindOfTask = () => page.evaluate(id => window.__sabaii.state.tasks.find(t => t.id === id).remind_at, tid);
+  // คิดเวลาในเบราว์เซอร์ (เขตเวลา Asia/Bangkok) ไม่ใช่ใน Node
+  const local = iso => page.evaluate(iso => { const d = new Date(iso); return `${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }, iso);
+  const expect = (H, M) => page.evaluate(([H, M]) => { const d = new Date(); d.setHours(H, M, 0, 0); if (d <= new Date()) d.setDate(d.getDate() + 1); return d.toISOString(); }, [H, M]);
   await page.goto(BASE + '#/home'); await page.waitForSelector('.tiles'); await wait(500);
   await page.evaluate(id => window.__ui.openNotes(id), tid); await wait(1200);
   check('หน้าโน้ต: ไม่มีปุ่มมือ · มีปุ่มนาฬิกา (ยังไม่ตั้ง = ไม่มีเวลาติด)', !(await page.locator('#note-hand').count()) && await page.locator('#note-clock').isVisible() && !(await page.locator('#note-clock b').count()));
+
+  // พูด: เครื่องทดสอบไม่มีไมค์ → SpeechRecognition ปลอม ตอบ "สองทุ่ม"
+  await page.evaluate(() => {
+    window.__heard = 'สองทุ่ม';
+    window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { window.__listening = (window.__listening || 0) + 1;
+      setTimeout(() => { const r = [{ transcript: window.__heard }]; r.isFinal = true; this.onresult?.({ results: [r] }); }, 300); }
+      stop() { setTimeout(() => this.onend?.(), 10); } abort() { setTimeout(() => this.onend?.(), 10); } };
+  });
   const subsBefore = calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length;
-  await page.click('#note-clock'); await wait(500);
-  const labels = await page.locator('.tr-opt b').allTextContents();
-  check('แตะนาฬิกา → "เตือนงานนี้" 4 ตัวเลือก (อีก 1 ชั่วโมง · คืนนี้/พรุ่งนี้เย็น · เช้า · เลือกเอง) + บอกเวลาของวิชา', labels.length === 4 && labels[0] === 'อีก 1 ชั่วโมง' && labels[3] === 'เลือกเวลาเอง'
-    && /เตือนตามวิชา ภาษาไทย 19:00/.test(await page.locator('.tr-foot').textContent()), labels.join(','));
-  await shot(page, 'tr-1-sheet');
-  const t0 = Date.now();
-  await page.locator('.tr-opt').first().click(); await wait(1500);
-  const ra = await page.evaluate(id => window.__sabaii.state.tasks.find(t => t.id === id).remind_at, tid);
-  const mins = (Date.parse(ra) - t0) / 60000;
-  check('เลือก "อีก 1 ชั่วโมง" → งาน.remind_at ≈ อีก 60–65 นาที · ปิดแจ้งเตือนอยู่ = ขออนุญาต + ลงทะเบียนเครื่องให้เลย', mins >= 59 && mins <= 66
-    && calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length === subsBefore + 1 && (await rowValueAt(page)).startsWith('เปิด'), `${mins.toFixed(1)} นาที`);
-  const hhmm = new Date(Date.parse(ra)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
-  check('ปุ่มนาฬิกามีเวลาติด (' + hhmm + ')', (await page.locator('#note-clock b').textContent()) === hhmm);
-  await shot(page, 'tr-2-badge');
+  await page.click('#note-clock'); await wait(150);
+  check('แตะนาฬิกา → "จะให้เตือนตอนไหน" เริ่มฟังทันที (ไมค์กะพริบ) + ตัวอย่าง 4 คำ + ช่องพิมพ์', (await page.evaluate(() => window.__listening)) === 1 && await page.locator('#tr-mic.on').isVisible()
+    && /กำลังฟัง/.test(await page.locator('.tr-st').textContent()) && (await page.locator('.tr-ex button').count()) === 4 && await page.locator('#tr-text').isVisible());
+  await shot(page, 'tr-1-listen');
+  await wait(900);
+  const ra = await remindOfTask();
+  check('พูด "สองทุ่ม" → ตั้งให้เลย 20:00 (ผ่านแล้ว = พรุ่งนี้) · ขึ้น "✓ จะเตือน …" · ยังไม่เปิดแจ้งเตือน = มีปุ่มเปิด (พูดขออนุญาตเองไม่ได้)', ra === await expect(20, 0)
+    && /✓ จะเตือน (วันนี้|พรุ่งนี้) 20:00/.test(await page.locator('#tr-ok').textContent()) && await page.locator('#tr-enable').isVisible(), ra && await local(ra));
+  await shot(page, 'tr-2-heard');
+  await page.click('#tr-enable'); await wait(800);
+  check('แตะ "เปิดการแจ้งเตือนให้เด้ง" → ลงทะเบียนเครื่อง · ปุ่มนาฬิกามีเวลาติด 20:00', calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length === subsBefore + 1 && (await rowValueAt(page)) === 'เปิด'
+    && (await page.locator('#note-clock b').textContent()).endsWith('20:00'));
+  await shot(page, 'tr-3-badge');
   await wait(2200);
   check('ขึ้นบัญชี (sync): งานมี remind_at', pushed().some(i => i.kind === 'task' && i.id === tid && i.data?.remind_at === ra));
-  await page.click('#note-clock'); await wait(500);
-  check('เปิดอีกครั้ง: ตัวเลือกที่ตั้งไว้ไฮไลต์ · บอก "จะเตือน วันนี้/พรุ่งนี้ HH:MM"', (await page.locator('.tr-opt.on b').textContent()) === 'อีก 1 ชั่วโมง' && /จะเตือน (วันนี้|พรุ่งนี้) /.test(await page.locator('.tr-foot').textContent()));
+
+  // พิมพ์ / ตัวอย่าง / ฟังไม่ออก
+  await page.evaluate(() => { window.__heard = 'อะไรนะ'; });
+  await page.click('#note-clock'); await wait(2400);
+  check('เปิดอีกครั้ง: บอก "ตอนนี้จะเตือน … 20:00" · พูดไม่เข้าใจ = บอกตรง ๆ ไม่ตั้งมั่ว', /ตอนนี้จะเตือน .*20:00/.test(await page.locator('.tr-cur').textContent())
+    && /ยังไม่เข้าใจ/.test(await page.locator('.tr-st').textContent()) && (await remindOfTask()) === ra, `${await page.locator('.tr-cur').textContent().catch(() => '-')} | ${await page.locator('.tr-st').textContent()}`);
+  await page.fill('#tr-text', 'อีก 30 นาที'); const tType = Date.now(); await page.click('#tr-set'); await wait(500);
+  const typed = Date.parse(await remindOfTask()) - tType;
+  check('พิมพ์ "อีก 30 นาที" → ตั้ง ≈ 30 นาทีจากตอนนี้ · เปิดแจ้งเตือนอยู่ = ปุ่ม "เรียบร้อย"', typed > 29 * 60000 && typed < 31 * 60000 && await page.locator('#tr-done').isVisible());
+  await page.click('#tr-done'); await wait(400);
+  await page.click('#note-clock'); await wait(1000);
+  await page.locator('.tr-ex button', { hasText: 'พรุ่งนี้เช้า' }).click(); await wait(500);
+  const morning = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(7, 0, 0, 0); return d.toISOString(); });
+  check('แตะตัวอย่าง "พรุ่งนี้เช้า" → พรุ่งนี้ 07:00', (await remindOfTask()) === morning, await local(await remindOfTask()));
+  await page.click('#tr-done'); await wait(400);
+  await page.click('#note-clock'); await wait(600);
   await page.click('#tr-clear'); await wait(600);
-  check('ไม่เตือนงานนี้ → remind_at ว่าง · เวลาบนปุ่มหาย', (await page.evaluate(id => window.__sabaii.state.tasks.find(t => t.id === id).remind_at, tid)) === null && !(await page.locator('#note-clock b').count()));
+  check('ไม่เตือนงานนี้ → remind_at ว่าง · เวลาบนปุ่มหาย', (await remindOfTask()) === null && !(await page.locator('#note-clock b').count()));
   // แตะแจ้งเตือน "ถึงเวลาทำ …" → #/note/<id> = เปิดหน้าโน้ตงานนั้น
   await page.goto(BASE + '#/me'); await page.waitForSelector('.mecard'); await wait(300);
   await page.goto(BASE + '#/note/' + tid); await wait(1800);

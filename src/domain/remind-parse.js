@@ -1,0 +1,49 @@
+// คำพูด/ข้อความ → เวลาเตือน (0.22 ปุ่มนาฬิกาแบบพูดบอก — เจ้าของเลือกแบบ 1 "เหมือน Grok") · ไม่ใช้ AI: กฎภาษาไทยล้วน ทำในเครื่อง
+//   "สองทุ่ม" · "อีก 30 นาที" · "อีกครึ่งชั่วโมง" · "พรุ่งนี้เช้า" · "ก่อนนอน" · "บ่าย 3 โมงครึ่ง" · "ศุกร์ 6 โมงเย็น" · "20:00"
+//   ไม่บอกวัน + เวลาผ่านไปแล้ววันนี้ = พรุ่งนี้ · บอกวันแล้วแต่ผ่านไปแล้ว = { error: 'past' } · ฟังไม่ออก = { error: 'unknown' }
+import { findTime, findDate } from './thai-parse.js';
+
+const THAI_DIGITS = '๐๑๒๓๔๕๖๗๘๙';
+const WORD = { 'หนึ่ง': 1, 'นึง': 1, 'สอง': 2, 'สาม': 3, 'สี่': 4, 'ห้า': 5, 'หก': 6, 'เจ็ด': 7, 'แปด': 8, 'เก้า': 9, 'สิบ': 10,
+  'สิบห้า': 15, 'ยี่สิบ': 20, 'ยี่สิบห้า': 25, 'สามสิบ': 30, 'สี่สิบ': 40, 'สี่สิบห้า': 45, 'ห้าสิบ': 50 };
+const WORDS = Object.keys(WORD).sort((a, b) => b.length - a.length).join('|');
+// ช่วงเวลาที่พูดกันบ่อย (ไม่มีตัวเลข) → ชั่วโมง:นาที
+const PARTS = [
+  [/ก่อนนอน/, [21, 0]], [/หลังเลิกเรียน|เลิกเรียน/, [16, 0]], [/หัวค่ำ|คืนนี้|ตอนค่ำ|ค่ำ/, [20, 0]],
+  [/ตอนเย็น|เย็นนี้|เย็น/, [18, 0]], [/ตอนบ่าย|บ่ายนี้|บ่าย/, [13, 0]], [/ตอนเช้า|เช้านี้|เช้า/, [7, 0]],
+];
+
+const clean = s => String(s || '')
+  .replace(/[๐-๙]/g, d => THAI_DIGITS.indexOf(d))
+  .replace(/เตือน(?:ฉัน|หนู|ผม|เรา)?|ด้วย(?:นะ|ครับ|ค่ะ)?|หน่อย|นะ(?:คะ|ครับ)?|ครับ|ค่ะ|คะ|จ้า|ตอนที่/g, ' ')
+  .replace(/\s+/g, ' ').trim();
+const n = s => /^\d+$/.test(s) ? +s : WORD[s];
+
+/** text → { at: Date } | { error: 'past' | 'unknown' } */
+export function parseRemind(text, now = new Date()) {
+  const t = clean(text);
+  if (!t) return { error: 'unknown' };
+
+  // อีก … (นับจากตอนนี้)
+  const rel = t.match(new RegExp(`อีก\\s?(\\d{1,3}|${WORDS})?\\s?(นาที|ชั่วโมง|ชม\\.?)(\\s?ครึ่ง)?`)) || t.match(/อีก\s?(ครึ่ง)\s?(ชั่วโมง|ชม\.?)/);
+  if (rel) {
+    const hour = /ชั่วโมง|ชม/.test(rel[2]);
+    let mins = rel[1] === 'ครึ่ง' ? 30 : (n(rel[1]) ?? 1) * (hour ? 60 : 1);
+    if (hour && rel[3]) mins += 30;
+    if (mins > 0 && mins <= 7 * 24 * 60) return { at: new Date(+now + mins * 60000) };
+  }
+
+  const time = findTime(t), date = findDate(t, now);
+  let hm = time ? [time.hh, time.mm] : null;
+  if (!hm) for (const [re, v] of PARTS) if (re.test(t)) { hm = v; break; }
+  if (!hm && !date) return { error: 'unknown' };
+  if (!hm) hm = [7, 0]; // บอกแค่วัน ("พรุ่งนี้") = เช้าวันนั้น
+
+  const at = date ? new Date(date.date) : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  at.setHours(hm[0], hm[1], 0, 0);
+  if (at <= now) {
+    if (date) return { error: 'past' };
+    at.setDate(at.getDate() + 1);
+  }
+  return { at };
+}
