@@ -108,7 +108,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await wait(600);
   let st = await ui();
   check('ดึงแผ่นลง → โหมดโน้ต ที่งานอันดับ 1', st.noteMode && st.cur === 0 && st.snapIdx === 0);
-  check('โหมดโน้ต: เมนูล่างหลบ + ปุ่ม "เริ่มทำ" · โครงเดียวกันตั้งแต่ก่อนเริ่ม (หน้าปก + เส้นเวลา)', (await page.locator('#nav.away').count()) === 1 && await page.locator('.pane-note .fstart').isVisible() && await page.locator('.pane-note .fpane.is-todo .fprog').isVisible());
+  check('โหมดโน้ต: เมนูล่างหลบ + ปุ่ม "เริ่มทำ" · โครงเดียวกันตั้งแต่ก่อนเริ่ม (หน้าปก + กล่องโน้ต)', (await page.locator('#nav.away').count()) === 1 && await page.locator('.pane-note .fstart').isVisible() && await page.locator('.pane-note .fpane.is-todo .fpaper').isVisible());
   await page.locator('.pane-note .fstart').click(); await wait(300);
   check('"ทำเลย" = เริ่มทำ (จับเวลา) ไม่ติ๊กเสร็จ', (await tasks()).filter(t => t.status === 'done').length === 0 && (await tasks()).filter(t => t.status === 'doing').length === 1 && await page.locator('.pane-note .timer').isVisible());
   await page.getByRole('button', { name: 'ข้อความ' }).click();
