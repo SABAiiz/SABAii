@@ -6,7 +6,7 @@ import { summary, isLive, nextExam, streakOf } from '../domain/tasks.js';
 import { SUBJECT_COLORS } from '../data/store.js';
 import { app, S, subj, today } from './shared.js';
 import { MODES, listenMode } from './listen.js';
-import { NOTE_STYLES, noteStyle, styleName, stylePreview } from './notestyle.js';
+import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js';
 import { openOnboarding } from './onboard.js';
 import { openAccount, syncLabel, avatarEl, withPhoto, signOut } from './account.js';
 import { notifyModal, notifyLabel } from './notify.js';
@@ -67,7 +67,7 @@ export function meView(root) {
     h('div.mlist', accountRow(row)),
     h('h2.msec', 'ตั้งค่า'),
     h('div.mlist',
-      row('layout', 'blue', 'หน้าโน้ตงาน', styleName(noteStyle()), stylePicker, { extra: h('img.mthumb', { src: stylePreview(noteStyle()), alt: '', width: 26, height: 44, loading: 'lazy', decoding: 'async' }) }),
+      row('layout', 'blue', 'ธีมโน้ต', themeName(noteTheme()), stylePicker, { extra: h('img.mthumb', { src: themePreview(noteTheme()), alt: '', width: 26, height: 44, loading: 'lazy', decoding: 'async' }) }),
       // โหมดปุ่มพูด: สลับในแถวเลย ไม่ต้องเปิดกล่อง
       h('div.list-btn.mrow-seg', { role: 'group', 'aria-label': 'ปุ่มพูด เริ่มที่' },
         h('span.mi', { style: { '--mb': TINT.pink[0], '--mc': TINT.pink[1] }, html: ic('mic') }), h('span.lk', 'ปุ่มพูด เริ่มที่'),
@@ -152,12 +152,12 @@ function aboutModal() {
     h('p.muted', `รุ่น ${globalThis.SABAII_VERSION || ''} · รุ่นทดลอง · เข้าสู่ระบบด้วย Google และซิงก์ได้แล้ว · มีแจ้งเตือนรายวิชาแล้ว · ยังไม่มีการอ่านรูปอัตโนมัติ`)) });
 }
 function stylePicker() {
-  const cur = noteStyle();
-  openModal({ title: 'หน้าโน้ตงาน', label: 'เลือกหน้าตาหน้าโน้ตงาน', body: h('div',
-    h('p.muted', 'ทุกแบบใช้งานเหมือนกัน ต่างกันที่หน้าตา · ดูได้ตอนดึงหน้าแรกลง'),
-    h('div.stylegrid', NOTE_STYLES.map(st => h('button.stylepick', { 'aria-pressed': String(st.id === cur), onclick: async () => {
-      await app.store.setPref('note_style', st.id); closeModal(); toast(`เปลี่ยนเป็นแบบ "${st.name}" แล้ว`);
-    } }, h('img', { src: stylePreview(st.id), alt: '', width: 440, height: 951, loading: st.id <= 3 ? 'eager' : 'lazy', decoding: 'async' }), h('b', st.name))))) });
+  const cur = noteTheme();
+  openModal({ title: 'ธีมโน้ต', label: 'เลือกธีมหน้าโน้ตงาน', body: h('div',
+    h('p.muted', 'ทุกธีมใช้งานเหมือนกัน ปุ่มอยู่ที่เดิม ต่างกันที่หน้าตา · ดูได้ตอนดึงหน้าแรกลง'),
+    h('div.stylegrid', NOTE_THEMES.map((st, i) => h('button.stylepick', { 'aria-pressed': String(st.id === cur), onclick: async () => {
+      await app.store.setPref('note_theme', st.id); closeModal(); toast(`เปลี่ยนเป็นธีม "${st.name}" แล้ว`);
+    } }, h('img', { src: themePreview(st.id), alt: '', width: 440, height: 951, loading: i < 2 ? 'eager' : 'lazy', decoding: 'async' }), h('b', st.name), h('small', st.desc))))) });
 }
 function notYet(name, what) {
   openModal({ title: name, body: h('div', h('p', what), h('p.muted', 'ยังไม่เปิดในรุ่นนี้ — ต้องมีบัญชีและเซิร์ฟเวอร์ก่อน ตอนนี้งานทั้งหมดอยู่ในเครื่องนี้เท่านั้น')) });

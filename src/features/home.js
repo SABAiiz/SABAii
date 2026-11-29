@@ -26,11 +26,11 @@ function measureSafe() {
 /* โหมดลงมือทำ (0.17): งานที่ดูอยู่กำลังทำ/เพิ่งเสร็จ → รูปโน้ตย่อเป็นการ์ดเล็กด้านบน แผ่นขยายขึ้นเกือบเต็มจอ */
 let focusOn = false;
 // แผ่นสูงพอสำหรับชื่องาน + เส้นเวลา + ปุ่ม · ที่เหลือด้านบนเป็นหน้าปก (รูปโน้ตสี่เหลี่ยมจัตุรัส)
-const lowNow = () => focusOn ? Math.max(LOW + 10, Math.round(innerHeight * .42)) : LOW;
+const lowNow = () => focusOn ? Math.max(LOW + 10, Math.round(innerHeight * .38)) : LOW; // 0.18.1: แผ่นเตี้ยลง รูปใหญ่ขึ้น (โล่งตาแบบหน้าเดิม)
 const setLowVar = () => {
   const lo = lowNow() + safeB, de = document.documentElement.style;
   de.setProperty('--low', lo + 'px');
-  de.setProperty('--fcover', Math.max(120, innerHeight - 64 - lo - 50 - 24) + 'px'); // ด้านของหน้าปก (แถวรูปสูงลบขอบบนล่าง 12+12)
+  de.setProperty('--fcover', Math.max(120, innerHeight - 64 - lo - 50 - 24) + 'px'); // ความสูงหน้าปก (แถวรูปสูงลบขอบบนล่าง 12+12)
 };
 function setFocus(on) {
   if (on === focusOn) return;
@@ -214,7 +214,7 @@ export function goPage(i, smooth = true) {
   stage.scrollTo({ top: cur * innerHeight, behavior: smooth ? 'smooth' : 'instant' });
   // เลื่อนแบบนุ่มบางทีหยุดก่อนถึงหน้า (scroll-snap/เครื่องช้า) → เช็กอีกครั้งแล้วพาไปให้ถึง
   clearTimeout(landT);
-  if (smooth) landT = setTimeout(() => { const want = cur * innerHeight; if (isNoteMode() && Math.abs(stage.scrollTop - want) > 2) stage.scrollTo({ top: want, behavior: 'instant' }); }, 900);
+  if (smooth) landT = setTimeout(() => { const want = cur * innerHeight; if (isNoteMode() && Math.abs(stage.scrollTop - want) > 1) stage.scrollTo({ top: want, behavior: 'instant' }); }, 900); // ให้ตรงหน้าพอดี (เคยค้างเหลื่อม 2px)
   syncNote();
   depth();
 }
@@ -287,7 +287,7 @@ let tick;
 function syncNote() {
   clearInterval(tick);
   const t = task(pages[cur]);
-  setFocus(!!t && isNoteMode() && (t.status === 'doing' || t.status === 'done'));
+  setFocus(!!t && isNoteMode()); // 0.18: หน้าปก + แผ่นสูงใช้ทุกสถานะ
   if (!t) {
     paneNote.replaceChildren(h('div.empty-note', h('b', 'ไม่มีงานค้าง'), h('p', 'เพิ่มงานจากหน้าแรกได้เลย')), h('button.cta', { onclick: () => setSnap(2) }, 'กลับหน้าแรก'));
     $('#note-chip').replaceChildren(); $('#note-pager').replaceChildren(); $('#note-peek').hidden = true; return;
@@ -322,7 +322,20 @@ export async function finish(id) {
   // ตอนดูโน้ตอยู่: ค้างงานนี้ไว้ในชั้นโน้ตเพื่อโชว์ตราปั๊ม + สรุป (ออกจากหน้าโน้ตแล้วหายไปเอง)
   if (isNoteMode() && pages.includes(id)) extra = id;
   await app.store.patchTask(id, { status: 'done', spent_sec: t.started_at ? focusElapsed(t) : null, paused_at: null });
+  if (isNoteMode()) confetti();
   toast('เยี่ยม! ทำเสร็จแล้ว', { label: 'เลิกทำ', run: () => { if (extra === id) extra = null; return app.store.patchTask(id, prev); } });
+}
+/** พลุกระดาษสั้น ๆ ตอนทำเสร็จ — ออกจากตราปั๊มบนรูปโน้ต · สีชุดเดียวกับแอป · หายเองใน 1.6 วินาที */
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = h('div.confetti', { 'aria-hidden': 'true' }), C = ['#0A6CF1', '#FFD84D', '#FF6B5E', '#1FB47A', '#7C4DFF', '#FFB454'];
+  const x0 = innerWidth / 2 + 40, y0 = 150;
+  for (let i = 0; i < 34; i++) {
+    const a = Math.random() * Math.PI * 2, v = 90 + Math.random() * 170;
+    box.append(h('i', { style: { '--x0': x0 + 'px', '--y0': y0 + 'px', '--dx': Math.cos(a) * v + 'px', '--dy': Math.sin(a) * v * .7 + 180 + Math.random() * 120 + 'px',
+      '--r': (Math.random() * 720 - 360) + 'deg', '--d': Math.random() * 120 + 'ms', '--c': C[i % C.length] } }));
+  }
+  document.body.append(box); setTimeout(() => box.remove(), 1600);
 }
 /** เปิดโน้ตของงาน: ดึงแผ่นลง แล้วเลื่อนชั้นหลังไปหน้าของงานนั้น */
 export function openNotes(id) {

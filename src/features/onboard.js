@@ -2,12 +2,12 @@
 //   1 ชื่อเล่น             → prefs.display_name   (หน้าฉัน)
 //   2 วิชาที่เรียนเทอมนี้     → subjects[].hidden     (ชิปวิชาตอนเพิ่มงาน · การ์ดวิชา · เดาวิชาจากคำพูด) + เพิ่มวิชาเอง
 //   3 ครูสั่งงานแบบไหน      → prefs.listen_mode    (ปุ่มพูดเริ่มที่ "ฟังครู" หรือ "ฉันพูดเอง")
-//   4 หน้าตาหน้าโน้ตงาน     → prefs.note_style     (6 แบบ ดู features/notestyle.js)
+//   4 ธีมหน้าโน้ตงาน       → prefs.note_theme     (4 ธีม ดู features/notestyle.js)
 //   5 งานตัวอย่าง           → store.addSamples()   (ติดป้าย "ตัวอย่าง" ลบได้ทีเดียว)
 // ข้ามได้ทุกเมื่อ (ค่าเดิมไม่เปลี่ยน) · ทำใหม่ได้จากหน้าฉัน
 import { h, ic, toast } from '../ui/kit.js';
 import { app, S } from './shared.js';
-import { NOTE_STYLES, noteStyle, styleName, stylePreview } from './notestyle.js';
+import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js';
 
 export const needsOnboarding = () => !S().prefs.onboarded;
 const QUESTIONS = 5;
@@ -67,7 +67,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     name: s.prefs.display_name || '',
     subj: new Set(s.subjects.filter(x => !x.hidden).map(x => x.id)),
     listen: redo ? (s.prefs.listen_mode === 'teacher' ? 'teacher' : 'self') : null,
-    style: noteStyle(),
+    style: noteTheme(),
     samples: redo ? hasSamples : null,
   };
   let step = start, back = 1; // มาจากหน้าแนะนำ = เห็นภาพรวมแล้ว เริ่มที่ข้อ 1 เลย
@@ -105,7 +105,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     await st.setPref('display_name', ans.name.trim().slice(0, 40), false);
     for (const sj of S().subjects) { const hidden = !ans.subj.has(sj.id); if (!!sj.hidden !== hidden) await st.updateSubject(sj.id, { hidden }); }
     await st.setPref('listen_mode', ans.listen || 'self', false);
-    await st.setPref('note_style', ans.style, false);
+    await st.setPref('note_theme', ans.style, false);
     const has = S().tasks.some(t => t.source === 'sample');
     if (ans.samples && !has) await st.addSamples(); else if (!ans.samples && has) await st.removeSamples();
     await st.setPref('onboarded_at', new Date().toISOString(), false);
@@ -195,29 +195,30 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
       next.textContent = 'ต่อไป';
     }
 
-    // 4 · หน้าโน้ต: ปัดดูภาพจอ 6 แบบ ภาพใหญ่ ชื่ออยู่ใต้ภาพ
+    // 4 · ธีมโน้ต: ปัดดูภาพจอ 4 ธีม ภาพใหญ่ ชื่ออยู่ใต้ภาพ
     if (name === 'style') {
       const strip = h('div.ob-styles', { role: 'radiogroup', 'aria-label': 'หน้าตาหน้าโน้ตงาน' });
-      const cards = NOTE_STYLES.map(st => h('button.ob-style', { role: 'radio', 'data-id': st.id, onclick: () => pick(st.id, true) },
-        h('span.ob-shot', h('img', { src: stylePreview(st.id), alt: `ตัวอย่างแบบ ${st.name}`, width: 440, height: 951, decoding: 'async', loading: st.id === ans.style ? 'eager' : 'lazy' }), tick()), h('b', st.name)));
+      const cards = NOTE_THEMES.map(st => h('button.ob-style', { role: 'radio', 'data-id': st.id, onclick: () => pick(st.id, true) },
+        h('span.ob-shot', h('img', { src: themePreview(st.id), alt: `ตัวอย่างธีม ${st.name}`, width: 440, height: 951, decoding: 'async', loading: st.id === ans.style ? 'eager' : 'lazy' }), tick()), h('b', st.name)));
       strip.append(...cards);
-      const dots = h('div.ob-dots', { 'aria-hidden': 'true' }, NOTE_STYLES.map(() => h('i')));
+      const dots = h('div.ob-dots', { 'aria-hidden': 'true' }, NOTE_THEMES.map(() => h('i')));
       const pick = (id, scroll) => {
         ans.style = id;
-        cards.forEach(c => c.setAttribute('aria-checked', String(+c.dataset.id === id)));
-        [...dots.children].forEach((d, i) => d.classList.toggle('on', i + 1 === id));
-        next.textContent = `ใช้แบบ "${styleName(id)}"`;
-        if (scroll) cards[id - 1].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', inline: 'center', block: 'nearest' });
+        const at = Math.max(0, NOTE_THEMES.findIndex(x => x.id === id));
+        cards.forEach(c => c.setAttribute('aria-checked', String(c.dataset.id === id)));
+        [...dots.children].forEach((d, i) => d.classList.toggle('on', i === at));
+        next.textContent = `ใช้ธีม "${themeName(id)}"`;
+        if (scroll) cards[at].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', inline: 'center', block: 'nearest' });
       };
       let t; strip.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => {
         const mid = strip.scrollLeft + strip.clientWidth / 2;
         let best = cards[0]; for (const c of cards) if (Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(best.offsetLeft + best.offsetWidth / 2 - mid)) best = c;
-        if (+best.dataset.id !== ans.style) pick(+best.dataset.id, false);
+        if (best.dataset.id !== ans.style) pick(best.dataset.id, false);
       }, 90); }, { passive: true });
       stage.append(strip, dots);
-      view.append(head('ชอบหน้าโน้ตแบบไหน?'), stage);
+      view.append(head('ชอบธีมโน้ตแบบไหน?'), stage);
       pick(ans.style, false);
-      requestAnimationFrame(() => { const c = cards[ans.style - 1]; strip.scrollLeft = c.offsetLeft + c.offsetWidth / 2 - strip.clientWidth / 2; });
+      requestAnimationFrame(() => { const c = cards[Math.max(0, NOTE_THEMES.findIndex(x => x.id === ans.style))]; strip.scrollLeft = c.offsetLeft + c.offsetWidth / 2 - strip.clientWidth / 2; });
     }
 
     // 5 · งานตัวอย่าง: การ์ดภาพ 2 ใบ (กองงาน / หน้าว่าง)
@@ -243,7 +244,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
       const subs = [...S().subjects].filter(x => ans.subj.has(x.id)).sort((a, b) => a.order - b.order);
       const pos = [[8, 'l'], [4, 'r'], [40, 'l'], [36, 'r'], [72, 'l'], [68, 'r']];
       stage.append(h('div.ob-final',
-      h('span.ob-phone', h('img', { src: stylePreview(ans.style), alt: `หน้าโน้ตแบบ ${styleName(ans.style)}`, width: 440, height: 951, decoding: 'async' })),
+      h('span.ob-phone', h('img', { src: themePreview(ans.style), alt: `หน้าโน้ตธีม ${themeName(ans.style)}`, width: 440, height: 951, decoding: 'async' })),
         ...subs.slice(0, 6).map((sj, k) => h('span.ob-fchip.' + pos[k][1], { style: { '--c': sj.color, '--y': pos[k][0] + '%', '--k': k } }, h('i'), sj.name.replace(/^ภาษา/, '')))));
       view.append(head(ans.name.trim() ? `พร้อมแล้ว ${ans.name.trim()}!` : 'พร้อมแล้ว!'), stage);
       next.textContent = 'เข้าแอป';
