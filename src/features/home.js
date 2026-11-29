@@ -4,6 +4,8 @@
 //                        แผ่นเหลือการ์ดงาน: เพิ่มโน้ต รูป/ข้อความ/เสียง + ทำเลย (จับเวลา) → เสร็จแล้ว
 import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, $, onBack, pushBack, dropBack, modalOpen } from '../ui/kit.js';
 import { daysBetween } from '../domain/dates.js';
+import { focusElapsed, focusPlan } from '../domain/tasks.js';
+import { toneOf } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
 import { app, S, subj, task, ranked, today, dueLine, fullTitle, notesOf, urlOf } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -19,9 +21,23 @@ let safeB = 0;
 function measureSafe() {
   const p = h('div', { style: { position: 'fixed', bottom: '0', height: '0', paddingBottom: 'env(safe-area-inset-bottom, 0px)', visibility: 'hidden' } });
   document.body.append(p); safeB = Math.round(p.getBoundingClientRect().height) || 0; p.remove();
-  document.documentElement.style.setProperty('--low', LOW + safeB + 'px');
+  setLowVar();
 }
-const snapPx = () => [LOW + safeB, Math.round(innerHeight * .58), innerHeight]; // บนสุด = ชิดขอบจอบน
+/* โหมดลงมือทำ (0.17): งานที่ดูอยู่กำลังทำ/เพิ่งเสร็จ → รูปโน้ตย่อเป็นการ์ดเล็กด้านบน แผ่นขยายขึ้นเกือบเต็มจอ */
+let focusOn = false;
+// แผ่นสูงพอสำหรับชื่องาน + เส้นเวลา + ปุ่ม · ที่เหลือด้านบนเป็นหน้าปก (รูปโน้ตสี่เหลี่ยมจัตุรัส)
+const lowNow = () => focusOn ? Math.max(LOW + 10, Math.round(innerHeight * .42)) : LOW;
+const setLowVar = () => {
+  const lo = lowNow() + safeB, de = document.documentElement.style;
+  de.setProperty('--low', lo + 'px');
+  de.setProperty('--fcover', Math.max(120, innerHeight - 64 - lo - 50 - 24) + 'px'); // ด้านของหน้าปก (แถวรูปสูงลบขอบบนล่าง 12+12)
+};
+function setFocus(on) {
+  if (on === focusOn) return;
+  focusOn = on; document.body.classList.toggle('focus-on', on); setLowVar();
+  if (isNoteMode() && snapIdx === 0) setVis(snapPx()[0]);
+}
+const snapPx = () => { const lo = lowNow() + safeB; return [lo, Math.max(Math.round(innerHeight * .58), lo + 120), innerHeight]; }; // บนสุด = ชิดขอบจอบน
 let snapIdx = 2, vis = 0;
 let pages = [], cur = 0, targeted = false; // targeted = เปิดโน้ตของงานที่เลือกไว้ (ไม่ต้องกลับไปงานอันดับ 1)
 const hs = { q: '', when: 'all' };
@@ -35,7 +51,7 @@ export function initHome() {
   measureSafe(); initSheetDrag(); initStage(); initNoteUi();
   stage.after(h('div', { id: 'stage-dim', 'aria-hidden': 'true' }));
   onBack(() => { if (!isNoteMode() || modalOpen()) return false; setSnap(2, true); return true; });
-  addEventListener('resize', () => setSnap(snapIdx));
+  addEventListener('resize', () => { setLowVar(); setSnap(snapIdx); });
   app.openNotes = openNotes;
   setSnap(2);
 }
@@ -75,7 +91,7 @@ function setVis(v) {
     document.body.classList.toggle('note-mode', nm);
     app.updateNav?.();
     if (nm) { if (!targeted) goPage(0, false); else syncNote(); if (!history.state?.note) pushBack({ note: 1 }); }
-    else { stopHandsfree(); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = ปิดกล้อง + เอางานที่เปิดชั่วคราวออก
+    else { stopHandsfree(); setFocus(false); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = ปิดกล้อง + เอางานที่เปิดชั่วคราวออก
     targeted = false;
   }
 }
@@ -160,18 +176,34 @@ function initSheetDrag() {
 }
 
 /* ---------------- ชั้นหลัง: โน้ตหน้างาน ---------------- */
+/* สีพื้นโหมดลงมือทำตามรูปโน้ต (แบบหน้าปกเพลง): ย่อรูปเหลือ 32×32 แล้วหาสีเด่น · จำไว้ต่อรูป · ไม่มีรูป/ดึงไม่ได้ = สีวิชา */
+const tones = new Map(), toneReady = new Map();
+function photoTone(a) {
+  if (!tones.has(a.id)) tones.set(a.id, new Promise(res => {
+    const im = new Image();
+    im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 32, 32); res(toneOf(x.getImageData(0, 0, 32, 32).data)); } catch { res(null); } };
+    im.onerror = () => res(null); im.src = urlOf(a, true);
+  }).then(c => { toneReady.set(a.id, c); return c; }));
+  return tones.get(a.id);
+}
+const coverOf = id => notesOf(id).find(a => a.kind === 'image' && a.blob);
+const stampDate = iso => { const d = new Date(iso || Date.now()); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 function renderStage() {
-  const keep = pages[cur];
+  const keep = pages[cur], prevPages = pages;
   pages = ranked().slice(0, TOP).map(t => t.id);
-  if (extra && task(extra) && !pages.includes(extra)) pages.push(extra); else if (!task(extra)) extra = null;
+  // งานนอกอันดับ (หรือเพิ่งทำเสร็จ) อยู่ตำแหน่งเดิมในชั้นโน้ต — ไม่กระโดดไปท้าย
+  if (extra && task(extra) && !pages.includes(extra)) { const at = prevPages.indexOf(extra); at >= 0 ? pages.splice(at, 0, extra) : pages.push(extra); } else if (!task(extra)) extra = null;
   stage.replaceChildren(...pages.map((id, pageIndex) => {
     const t = task(id), s = subj(t.subject_id), notes = notesOf(id);
     const row = h('div.nrow', notes.length ? notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0)) : h('div.nitem.empty',
       h('div', h('b', 'ยังไม่มีโน้ตของงานนี้'), h('p.muted', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอกไว้ตรงนี้'),
         h('button.go', { onclick: () => addNote(id, 'camera') }, '+ ถ่ายรูป'))));
     const img = notes.find(a => a.kind === 'image' && a.blob);
-    return h('section.npage', { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
-      h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), row);
+    const sec = h('section.npage', { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
+      h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), row,
+      t.status === 'done' ? h('div.nstamp', { 'aria-hidden': 'true' }, h('b', 'เสร็จแล้ว'), h('small', stampDate(t.completed_at))) : '');
+    if (img) photoTone(img).then(c => { if (!c) return; sec.style.setProperty('--pc', c); if (pages[cur] === id) sheet.style.setProperty('--fsc', c); });
+    return sec;
   }));
   if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div', h('b', 'ยังไม่มีงาน'), h('p.muted', 'เพิ่มงานแล้วรูปกระดาน ใบงาน และโน้ตจะมาอยู่ตรงนี้'))))));
   goPage(Math.max(0, pages.indexOf(keep)), false);
@@ -255,6 +287,7 @@ let tick;
 function syncNote() {
   clearInterval(tick);
   const t = task(pages[cur]);
+  setFocus(!!t && isNoteMode() && (t.status === 'doing' || t.status === 'done'));
   if (!t) {
     paneNote.replaceChildren(h('div.empty-note', h('b', 'ไม่มีงานค้าง'), h('p', 'เพิ่มงานจากหน้าแรกได้เลย')), h('button.cta', { onclick: () => setSnap(2) }, 'กลับหน้าแรก'));
     $('#note-chip').replaceChildren(); $('#note-pager').replaceChildren(); $('#note-peek').hidden = true; return;
@@ -268,18 +301,28 @@ function syncNote() {
   $('#note-peek').hidden = pages.length < 2;
   $('#note-peek').innerHTML = ic(nxt ? 'up' : 'reset');
   $('#note-peek').append(nxt ? `ปัดขึ้น · ${shortOf(subj(nxt.subject_id))}` : 'กลับงานแรก');
-  const timer = h('span.timer');
-  const upd = () => { const sec = Math.max(0, Math.floor((Date.now() - Date.parse(t.started_at || t.updated_at)) / 1000)); timer.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; };
-  if (t.status === 'doing') { upd(); tick = setInterval(upd, 1000); }
-  paneNote.style.setProperty('--sc', s.color || '#69778F');
+  const timer = h('span.timer'), ticks = [];
+  const upd = () => { const sec = focusElapsed(t); timer.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; ticks.forEach(f => f(sec)); };
+  paneNote.style.setProperty('--sc', s.color || '#69778F'); sheet.style.setProperty('--fsc', (coverOf(t.id) && toneReady.get(coverOf(t.id).id)) || s.color || '#0A6CF1');
+  const nx = t.status === 'done' ? ranked().find(x => x.id !== t.id) : task(pages[cur + 1]);
   paneNote.replaceChildren(...notePane(t, s, notesOf(t.id), timer, {
-    edit: () => editTask(t.id), add: kind => addNote(t.id, kind), start: () => start(t.id), finish: () => finish(t.id) }));
+    edit: () => editTask(t.id), add: kind => addNote(t.id, kind), start: () => start(t.id), finish: () => finish(t.id),
+    elapsed: () => focusElapsed(t), plan: focusPlan(t), onTick: f => ticks.push(f),
+    pause: () => app.store.patchTask(t.id, { paused_at: new Date().toISOString() }),
+    resume: () => app.store.patchTask(t.id, { paused_at: null, paused_ms: (t.paused_ms || 0) + Math.max(0, Date.now() - Date.parse(t.paused_at)) }),
+    doneToday: S().tasks.filter(x => !x.deleted_at && x.status === 'done' && x.completed_at && new Date(x.completed_at).toDateString() === new Date().toDateString()).length,
+    prev: cur > 0 ? () => goPage(cur - 1) : null,
+    next: nx && { title: nx.title, go: () => { extra = null; renderStage(); goPage(Math.max(0, pages.indexOf(nx.id))); } },
+    home: () => setSnap(2) }));
+  if (t.status === 'doing') { upd(); if (!t.paused_at) tick = setInterval(upd, 1000); }
 }
-async function start(id) { await app.store.patchTask(id, { status: 'doing', started_at: new Date().toISOString() }); toast('เริ่มจับเวลาแล้ว · สู้ ๆ'); }
+async function start(id) { await app.store.patchTask(id, { status: 'doing', started_at: new Date().toISOString(), paused_at: null, paused_ms: 0 }); toast('เริ่มจับเวลาแล้ว · สู้ ๆ'); }
 export async function finish(id) {
-  const t = task(id), prev = { status: t.status, started_at: t.started_at || null };
-  await app.store.patchTask(id, { status: 'done' });
-  toast('เยี่ยม! ทำเสร็จแล้ว', { label: 'เลิกทำ', run: () => app.store.patchTask(id, prev) });
+  const t = task(id), prev = { status: t.status, started_at: t.started_at || null, paused_at: t.paused_at || null, paused_ms: t.paused_ms || 0 };
+  // ตอนดูโน้ตอยู่: ค้างงานนี้ไว้ในชั้นโน้ตเพื่อโชว์ตราปั๊ม + สรุป (ออกจากหน้าโน้ตแล้วหายไปเอง)
+  if (isNoteMode() && pages.includes(id)) extra = id;
+  await app.store.patchTask(id, { status: 'done', spent_sec: t.started_at ? focusElapsed(t) : null, paused_at: null });
+  toast('เยี่ยม! ทำเสร็จแล้ว', { label: 'เลิกทำ', run: () => { if (extra === id) extra = null; return app.store.patchTask(id, prev); } });
 }
 /** เปิดโน้ตของงาน: ดึงแผ่นลง แล้วเลื่อนชั้นหลังไปหน้าของงานนั้น */
 export function openNotes(id) {

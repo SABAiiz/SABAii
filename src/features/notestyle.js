@@ -35,6 +35,8 @@ export function notePane(t, s, notes, timer, act) {
     : h('button.cta', { onclick: act.start }, label, sub ? h('small', sub) : '', h('span.ctai', { html: ic('play') }));
   const subjName = nameOf(s) || 'ไม่ระบุวิชา';
   const v = noteStyle();
+  // โหมดลงมือทำ (0.17): กำลังทำ / เพิ่งทำเสร็จ ใช้แผ่นเดียวกันทุกแบบ — เวลาใหญ่ + ไม้บรรทัด · เสร็จแล้วสรุป + ไปงานถัดไป
+  if ((doing || t.status === 'done') && act.elapsed) return focusPane(t, color, subjName, title, editBtn, act, timer, notes);
 
   if (v === 3) {
     const lab = due.text.replace(/^(ส่ง|สอบ)/, '') || due.text;
@@ -91,6 +93,46 @@ export function notePane(t, s, notes, timer, act) {
     h('div.pills', pills()),
     button('ทำเลย', v === 1 || v === 4 ? 'เริ่มจับเวลา' : ''),
   ];
+}
+
+const mmss = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+const hhmm = iso => { const d = new Date(iso); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+/** แผ่นโหมดลงมือทำ: รูปโน้ต = หน้าปก บนพื้นสีจากรูป (ชั้นหลัง) · ชื่องาน/วิชา · เส้นเวลา ทำไปแล้ว / เหลือ
+ *  · ปุ่ม พัก-ทำต่อ + ทำเสร็จแล้ว แบบ SABAii · กระดาษโน้ตของงาน (จดเพิ่มได้)
+ *  act เพิ่ม: elapsed() plan pause resume onTick(fn) doneToday next{title,go} home */
+function focusPane(t, color, subjName, title, editBtn, act, timer, notes) {
+  const doing = t.status === 'doing', paused = !!t.paused_at, plan = act.plan;
+  const state = doing ? h('span.fstate' + (paused ? '.paused' : ''), paused ? 'พักอยู่' : 'กำลังทำ') : h('span.fstate.ok', { html: ic('check') + 'เสร็จแล้ว' });
+  const head = h('div.fhead', h('div.ft', title(), h('div.fsub', h('span.fdot', { style: { '--c': color } }), subjName, ' · ', state, doing ? timer : '')), editBtn());
+  const fill = h('i.ffill'), el = h('span'), left = h('span');
+  const draw = sec => {
+    const rem = plan - sec;
+    el.textContent = mmss(sec);
+    left.textContent = doing ? (rem >= 0 ? 'เหลือ ' + mmss(rem) : 'เกิน ' + mmss(-rem)) : 'เสร็จ ' + (t.completed_at ? hhmm(t.completed_at) : '');
+    left.classList.toggle('over', doing && rem < 0);
+    fill.style.width = (doing ? Math.min(100, sec / plan * 100) : 100).toFixed(2) + '%';
+  };
+  act.onTick(draw); draw(act.elapsed());
+  const bar = h('div.fprog', h('div.fbar', { 'aria-hidden': 'true' }, fill), h('div.ftimes', el, left));
+  const ctl = doing
+    ? h('div.fctl',
+        h('button.fplay', { onclick: paused ? act.resume : act.pause, 'aria-label': paused ? 'ทำต่อ' : 'พัก', html: ic(paused ? 'play' : 'pause') + `<span>${paused ? 'ทำต่อ' : 'พัก'}</span>` }),
+        h('button.ffinish', { onclick: act.finish, html: ic('check') + '<span>ทำเสร็จแล้ว</span>' }))
+    : h('div.fctl',
+        h('button.fplay', { onclick: act.home, html: ic('home') + '<span>หน้าแรก</span>' }),
+        act.next
+          ? h('button.ffinish.fnextbtn', { onclick: act.next.go, 'aria-label': `งานถัดไป ${act.next.title}` }, h('span.fnext', 'งานถัดไป', h('small', act.next.title)), h('span', { html: ic('arrow') }))
+          : h('button.ffinish', { onclick: act.home }, 'ไม่มีงานค้างแล้ว'));
+  // กระดาษโน้ต: โน้ตข้อความของงาน + ปุ่มจดเพิ่ม · เสร็จแล้ว = สรุป
+  const texts = notes.filter(n => n.kind === 'text' && n.text).map(n => n.text.trim());
+  const tool = (kind, icon, label) => h('button.ftool', { onclick: () => act.add(kind), 'aria-label': `เพิ่มโน้ต${label}`, html: ic(icon) });
+  const paper = doing
+    ? h('div.fpaper', h('header', h('span', 'โน้ตของงานนี้'), h('span.ftools', tool('text', 'text', 'ข้อความ'), tool('photo', 'camera', 'รูป'), tool('voice', 'mic', 'เสียง'))),
+        texts.length ? texts.slice(0, 3).map(x => h('p', x)) : h('p.dim', 'ยังไม่มีโน้ตข้อความ · แตะ ✎ เพื่อจด'))
+    : h('div.fpaper', h('header', h('span', 'สรุปงานนี้')),
+        h('p', `ใช้เวลา ${t.started_at ? Math.max(1, Math.round(act.elapsed() / 60)) : '–'} นาที`), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`));
+  return [h('div.fpane' + (doing ? '' : '.isdone'), head, bar, ctl, paper)];
 }
 
 /** ปุ่มปัดขวาเพื่อเริ่ม/เสร็จ (แบบ 5) — แตะเฉย ๆ ไม่ทำงาน (กันกดพลาด) · คีย์บอร์ด Enter/Space ใช้ได้ */

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toYMD, dueLabel, monthGrid, twoWeeks, daysBetween, relDay } from '../src/domain/dates.js';
-import { makeTask, recommend, applyFilter, search, summary, dayMarks, nextExam, streakOf } from '../src/domain/tasks.js';
+import { makeTask, recommend, applyFilter, search, summary, dayMarks, nextExam, streakOf, focusElapsed, focusPlan } from '../src/domain/tasks.js';
 import { draftFromText, draftsFromText } from '../src/domain/parse.js';
 import { findTime, findDate } from '../src/domain/thai-parse.js';
 import { memoryDB } from '../src/data/db.js';
@@ -252,4 +252,27 @@ test('วันต่อเนื่อง: นับย้อนจากวั
   assert.equal(streakOf(D('2026-11-26', '2026-11-24'), '2026-11-26'), 1);
   assert.equal(streakOf(D('2026-11-24'), '2026-11-26'), 0);
   assert.equal(streakOf(D('2026-12-01', '2026-11-30'), '2026-12-01'), 2); // ข้ามเดือน
+});
+
+test('0.17 โหมดลงมือทำ: นับเวลาไม่รวมช่วงพัก · เสร็จแล้วใช้เวลาที่จดไว้ · ไม่ตั้งเวลา = 25 นาที', () => {
+  const at = m => new Date(Date.UTC(2026, 10, 28, 15, m)).toISOString();
+  const now = Date.parse(at(30));
+  const t = { status: 'doing', started_at: at(0) };
+  assert.equal(focusElapsed(t, now), 30 * 60);
+  assert.equal(focusElapsed({ ...t, paused_ms: 5 * 60e3 }, now), 25 * 60);                 // พักไปแล้ว 5 นาที
+  assert.equal(focusElapsed({ ...t, paused_at: at(10), paused_ms: 0 }, now), 10 * 60);     // กำลังพักตั้งแต่นาทีที่ 10 = เวลาหยุด
+  assert.equal(focusElapsed({ status: 'done', started_at: at(0), spent_sec: 1560 }, now), 1560);
+  assert.equal(focusElapsed({ status: 'todo' }, now), 0);
+  assert.equal(focusPlan({}), 1500);
+  assert.equal(focusPlan({ est_min: 40 }), 2400);
+});
+
+test('0.17 สีจากรูปโน้ต: ดึงสีเด่น ไม่สนผนังขาว/เงาดำ · รูปขาวดำ = null', async () => {
+  const { toneOf } = await import('../src/domain/tone.js');
+  const px = (...cols) => new Uint8ClampedArray(cols.flatMap(([c, n]) => Array(n).fill([...c, 255]).flat()));
+  const t = toneOf(px([[250, 250, 250], 60], [[10, 10, 10], 30], [[200, 40, 40], 10]));
+  const [r, g, b] = t.match(/\d+/g).map(Number);
+  assert.ok(r > g + 40 && r > b + 40, t);          // ออกแดงตามส่วนที่มีสี
+  assert.ok(r < 180, t);                            // มืดพอให้ตัวหนังสือขาวอ่านได้
+  assert.equal(toneOf(px([[255, 255, 255], 50], [[0, 0, 0], 50], [[128, 128, 128], 20])), null);
 });
