@@ -106,7 +106,7 @@ export async function refreshPush() {
 }
 
 export function notifyModal() {
-  const body = h('div');
+  const body = h('div.nt-box'); // ฟอนต์ชุดเดียวกับหน้าฉัน (Anuphan)
   const done = () => { paint(); app.refresh?.(); };
 
   // แถวของ 1 วิชา: จุดสี · ชื่อ · เวลา (แตะ = ตัวเลือกเวลาของเครื่อง) · สวิตช์
