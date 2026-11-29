@@ -287,7 +287,7 @@ let tick;
 function syncNote() {
   clearInterval(tick);
   const t = task(pages[cur]);
-  setFocus(!!t && isNoteMode() && (t.status === 'doing' || t.status === 'done'));
+  setFocus(!!t && isNoteMode()); // 0.18: หน้าปก + แผ่นสูงใช้ทุกสถานะ
   if (!t) {
     paneNote.replaceChildren(h('div.empty-note', h('b', 'ไม่มีงานค้าง'), h('p', 'เพิ่มงานจากหน้าแรกได้เลย')), h('button.cta', { onclick: () => setSnap(2) }, 'กลับหน้าแรก'));
     $('#note-chip').replaceChildren(); $('#note-pager').replaceChildren(); $('#note-peek').hidden = true; return;

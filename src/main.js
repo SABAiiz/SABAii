@@ -9,10 +9,10 @@ import { showLogin } from './features/login.js';
 import { refreshPush } from './features/notify.js';
 import { app, gcUrls } from './features/shared.js';
 import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/home.js';
-import { applyNoteStyle } from './features/notestyle.js';
+import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.16.0';
+globalThis.SABAII_VERSION = '0.18.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -104,8 +104,8 @@ async function boot() {
     last = key;
     app.updateNav();
   }
-  app.refresh = () => { applyNoteStyle(); renderHomeAll(); renderPage(); };
-  applyNoteStyle();
+  app.refresh = () => { applyNoteTheme(); renderHomeAll(); renderPage(); };
+  applyNoteTheme();
   initHome();
   // โปรไฟล์บนเซิร์ฟเวอร์: เปิดแอป = ยังใช้อยู่ · ชื่อเล่น / วันทำแบบสอบถาม / เขตเวลา ตามเครื่อง
   const profile = createProfileSync({ cloud, getPrefs: () => store.state.prefs });
