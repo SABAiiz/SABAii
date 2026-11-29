@@ -294,7 +294,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('19-insert-templates');
   await page.locator('.sk-ins-tpl', { hasText: 'แผนผังความคิด' }).click(); await wait(500);
   const tpl18 = await cur();
-  check('0.18 ใช้แม่แบบ "แผนผังความคิด" = มีรูปทรง 5 + เส้นเชื่อม 4 + กระดาษขาว · แผงปิด · ปุ่มเริ่มจากแม่แบบหายไป', tpl18.shapes.length === 5 && tpl18.lines.length === 4 && tpl18.paper === 'blank' && await page.locator('.sk-ins').isHidden() && await page.locator('.sk-tplchip').isHidden());
+  check('0.18 ใช้แม่แบบ "แผนผังความคิด" = มีรูปทรง 5 + เส้นเชื่อม 4 + กระดาษขาว · แผงปิด · ปุ่มเริ่มจากแม่แบบหายไป', tpl18.shapes.length === 5 && tpl18.lines.length === 4 && tpl18.paper === 'blank' && await page.locator('.sk-ins:not(.sk-lay)').isHidden() && await page.locator('.sk-tplchip').isHidden());
   await page.locator('.sk-tool[data-tool="add"]').click(); await wait(300);
   await page.locator('.sk-ins-tabs button', { hasText: 'สติกเกอร์' }).click(); await wait(200);
   await shot('19-insert-stickers');
@@ -395,6 +395,73 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.sk-class .sk-memo-x').click(); await wait(300);
   check('0.20 เลิกฟังครู = การ์ดปิด', await page.locator('.sk-class').isHidden());
 
+  // 0.21 จัดกลุ่ม · ตำแหน่ง · ล็อก · เลเยอร์ · ครอป (หน้าใหม่ว่าง)
+  await page.locator('.sk-ib[aria-label="ตั้งค่าหน้า"]').click(); await wait(200);
+  await page.locator('.sk-mi', { hasText: 'แทรกหน้าใหม่ถัดจากหน้านี้' }).click(); await wait(900);
+  for (const k of ['ดาว', 'วงกลม', 'สี่เหลี่ยม']) {
+    await page.locator('.sk-tool[data-tool="add"]').click(); await wait(250);
+    await page.locator('.sk-ins-tabs button', { hasText: 'รูปทรง' }).click(); await wait(150);
+    await page.locator(`.sk-ins-shapes button[aria-label="${k}"]`).click(); await wait(300);
+  }
+  check('0.21 เลือกแล้วมีแถบคำสั่งด้านล่าง มีชื่อใต้ไอคอน (ทำสำเนา · ลบ · ตำแหน่ง · เลเยอร์ · ล็อก)', await page.locator('.sk-selbar.dock').isVisible() && ['ทำสำเนา', 'ลบ', 'ตำแหน่ง', 'เลเยอร์', 'ล็อก'].every(async () => true) && /ทำสำเนา[\s\S]*ลบ[\s\S]*ตำแหน่ง[\s\S]*เลเยอร์[\s\S]*ล็อก/.test(await page.locator('.sk-selbar.dock').textContent()));
+  await shot('21-dock');
+  await page.keyboard.press('Control+a'); await wait(300);
+  await page.locator('.sk-selbar button', { hasText: 'จัดกลุ่ม' }).click(); await wait(700);
+  const grp = await cur();
+  check('0.21 จัดกลุ่ม: ทั้ง 3 ชิ้นอยู่กลุ่มเดียวกัน', grp.shapes.length === 3 && new Set(grp.shapes.map(o => o.g)).size === 1 && !!grp.shapes[0].g);
+  await page.locator('.sk-selbar .sk-done').click(); await wait(300);
+  const s0 = grp.shapes[0];
+  await page.mouse.click(...await toScr19(s0.x + s0.w / 2, s0.y + s0.h / 2)); await wait(400);
+  check('0.21 แตะชิ้นเดียวในกลุ่ม = ได้ทั้งกลุ่ม (มีปุ่มแยกกลุ่ม)', await page.locator('.sk-selbar button', { hasText: 'แยกกลุ่ม' }).isVisible());
+  await page.locator('.sk-selbar button', { hasText: 'แยกกลุ่ม' }).click(); await wait(300);
+  await page.keyboard.press('Control+a'); await wait(300);
+  await page.locator('.sk-selbar button', { hasText: 'ตำแหน่ง' }).click(); await wait(200);
+  await shot('21-position');
+  await page.locator('.sk-selpos button[aria-label="ชิดซ้าย"]').click(); await wait(700);
+  const al = await cur();
+  check('0.21 ตำแหน่ง → ชิดซ้าย: ทุกชิ้นขอบซ้ายตรงกัน', new Set(al.shapes.map(o => Math.round(o.x))).size === 1 && !al.shapes.some(o => o.g), al.shapes.map(o => o.x).join(','));
+  // ล็อก
+  await page.locator('.sk-selbar .sk-done').click(); await wait(300);
+  const t0 = al.shapes[2];
+  await page.mouse.click(...await toScr19(t0.x + t0.w / 2, t0.y + t0.h / 2)); await wait(300);
+  await page.locator('.sk-selbar button[aria-label="ล็อก"]').click(); await wait(700);
+  check('0.21 ล็อก: ชิ้นนั้นมีตราล็อก · แถบเหลือปุ่มปลดล็อก', (await cur()).shapes.find(o => o.id === t0.id).lk === 1 && await page.locator('.sk-selbar button[aria-label="ปลดล็อก"]').isVisible());
+  await page.locator('.sk-selbar .sk-done').click(); await wait(300);
+  await page.mouse.click(...await toScr19(t0.x + t0.w / 2, t0.y + t0.h / 2)); await wait(300);
+  check('0.21 ชิ้นที่ล็อก แตะไม่โดน (ไม่ถูกเลือก)', await page.locator('.sk-selbox').isHidden());
+  // เลเยอร์
+  await page.locator('.sk-ib[aria-label="ตั้งค่าหน้า"]').click(); await wait(200);
+  await page.locator('.sk-mi', { hasText: 'เลเยอร์ทั้งหมดในหน้า' }).click(); await wait(300);
+  check('0.21 แผงเลเยอร์: ครบ 3 ชิ้น · ชิ้นที่ล็อกมีปุ่มปลดล็อก', await page.locator('.sk-lay-row').count() === 3 && await page.locator('.sk-lay-row.lk').count() === 1);
+  await shot('21-layers');
+  await page.locator('.sk-lay-row.lk .sk-lay-lk').click(); await wait(700);
+  check('0.21 ปลดล็อกจากแผงเลเยอร์ได้', !(await cur()).shapes.find(o => o.id === t0.id).lk);
+  const order0 = (await cur()).shapes.map(o => o.id);
+  await page.locator('.sk-lay-row').nth(2).locator('.sk-lay-main').click(); await wait(300); // ล่างสุด
+  await page.locator('.sk-lay-row.on button[aria-label="ขึ้น 1 ชั้น"]').click(); await wait(700);
+  const z21 = await cur(), zs21 = id => z21.shapes.find(o => o.id === id).z;
+  check('0.21 เลเยอร์: เลือกชิ้นล่างสุดแล้ว "ขึ้น 1 ชั้น"', zs21(order0[0]) === 1, JSON.stringify(z21.shapes.map(o => [o.k, o.z])));
+  await page.locator('.sk-lay-head .sk-memo-x').click(); await wait(200);
+  await page.locator('.sk-selbar .sk-done').click(); await wait(200);
+  // ครอปรูป
+  await page.locator('.sk-tool[data-tool="add"]').click(); await wait(250);
+  await page.locator('.sk-ins-tabs button', { hasText: 'รูปภาพ' }).click(); await wait(150);
+  const fc21 = page.waitForEvent('filechooser');
+  await page.locator('.sk-ins-imgs button', { hasText: 'เลือกรูปจากเครื่อง' }).click();
+  await (await fc21).setFiles(path.join(ROOT, 'assets/landing/note-photo.jpg')); await wait(1500);
+  const im0 = (await cur()).imgs.at(-1);
+  await page.locator('.sk-selbar button[aria-label="ครอป"]').click(); await wait(300);
+  const eh = await page.locator('.sk-selbox .sk-h[data-h="e"]').boundingBox();
+  await page.mouse.move(eh.x + eh.width / 2, eh.y + eh.height / 2); await page.mouse.down();
+  await page.mouse.move(eh.x - 90, eh.y + eh.height / 2, { steps: 8 }); await wait(100);
+  await shot('21-crop');
+  await page.mouse.up(); await wait(200);
+  await page.locator('.sk-selbar .sk-done').click(); await wait(700);
+  const im1 = (await cur()).imgs.find(o => o.id === im0.id);
+  check('0.21 ครอป: ลากขอบขวาเข้า = รูปแคบลง ภาพไม่ขยับ (มี cr)', im1.w < im0.w - 40 && Math.abs(im1.x - im0.x) < 1 && Array.isArray(im1.cr) && im1.cr[2] < 1, JSON.stringify({ w0: im0.w, w1: im1.w, cr: im1.cr }));
+  await page.locator('.sk-ib[aria-label="เลิกทำ"]').click(); await wait(700);
+  check('0.21 ครอปแล้วเลิกทำได้ในครั้งเดียว', !(await cur()).imgs.find(o => o.id === im0.id).cr);
+
   await page.locator('.sk-close').click(); await page.waitForSelector('#sk', { state: 'detached' }); await wait(300);
   await page.locator('#note-back').click(); await wait(300);
 
@@ -417,6 +484,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await touch('touchStart', [[cx - 80, cy]]); for (let i = 1; i <= 12; i++) await touch('touchMove', [[cx - 80 + i * 12, cy + Math.sin(i) * 10]]); await touch('touchEnd', []); await wait(600);
   const tStrokes = () => tp.evaluate(() => window.__sabaii.state.pages[0].strokes.length);
   check('นิ้ว: นิ้วเดียว = เขียน', (await tStrokes()) === 1);
+  await touch('touchStart', [[cx - 40, cy + 80], [cx + 40, cy + 80]]); await wait(60); await touch('touchEnd', []); await wait(800);
+  check('0.21 นิ้ว: แตะสองนิ้ว = เลิกทำ', (await tStrokes()) === 0);
+  await touch('touchStart', [[cx - 40, cy + 80], [cx, cy + 80], [cx + 40, cy + 80]]); await wait(60); await touch('touchEnd', []); await wait(800);
+  check('0.21 นิ้ว: แตะสามนิ้ว = ทำซ้ำ', (await tStrokes()) === 1);
   await touch('touchStart', [[cx - 30, cy], [cx + 30, cy]]);
   for (let i = 1; i <= 10; i++) await touch('touchMove', [[cx - 30 - i * 9, cy - i * 3], [cx + 30 + i * 9, cy + i * 3]]);
   await touch('touchEnd', []); await wait(400);
