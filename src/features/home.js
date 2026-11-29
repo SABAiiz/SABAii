@@ -92,7 +92,7 @@ function setVis(v) {
     document.body.classList.toggle('note-mode', nm);
     app.updateNav?.();
     if (nm) { if (!targeted) goPage(0, false); else syncNote(); if (!history.state?.note) pushBack({ note: 1 }); }
-    else { stopHandsfree(); setFocus(false); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = ปิดกล้อง + เอางานที่เปิดชั่วคราวออก
+    else { stopHandsfree(); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = ปิดกล้อง + เอางานที่เปิดชั่วคราวออก
     targeted = false;
   }
 }
@@ -291,7 +291,7 @@ let tick;
 function syncNote() {
   clearInterval(tick);
   const t = task(pages[cur]);
-  setFocus(!!t && isNoteMode()); // 0.18: หน้าปก + แผ่นสูงใช้ทุกสถานะ
+  setFocus(!!t); // 0.18: หน้าปก + แผ่นสูงใช้ทุกสถานะ · 0.22.2: ตอนแบ่งครึ่งจอก็ใช้หน้าปกธีมเดียวกับตอนดึงลง
   if (!t) {
     paneNote.replaceChildren(h('div.empty-note', h('b', 'ไม่มีงานค้าง'), h('p', 'เพิ่มงานจากหน้าแรกได้เลย')), h('button.cta', { onclick: () => setSnap(2) }, 'กลับหน้าแรก'));
     $('#note-chip').replaceChildren(); $('#note-pager').replaceChildren(); $('#note-peek').hidden = true; if ($('#note-clock')) $('#note-clock').hidden = true; return;

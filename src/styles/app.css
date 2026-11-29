@@ -439,13 +439,13 @@ div.flabel { margin-bottom: 0; }
 /* ---------- 4 สมุดกราฟ ---------- */
 /* แบบ 4 สมุดกราฟ (ยกระดับ 26 พ.ย.): กระดาษกราฟมีเส้นหลักทุก 5 ช่อง + เส้นกั้นหน้าสีแดง · โพลารอยด์กระดาษครีม รูปเต็มกรอบ
    เทปวาชิขอบหยักห้อยเลยขอบการ์ด · คำบรรยายลายมือ + ลำดับโน้ต · แผ่นล่างปุ่มสติกเกอร์ */
-body.note-mode.nt-book .npage .wash { opacity: 1; background-color: #F6F8FC;
+body.nt-book .npage .wash { opacity: 1; background-color: #F6F8FC;
   background-image: linear-gradient(90deg, transparent 30px, rgba(229,101,101,.32) 30px 32px, transparent 32px),
     linear-gradient(#CFDBEE 1px, transparent 1px), linear-gradient(90deg, #CFDBEE 1px, transparent 1px),
     linear-gradient(#E2E9F5 1px, transparent 1px), linear-gradient(90deg, #E2E9F5 1px, transparent 1px);
   background-size: 100% 100%, 110px 110px, 110px 110px, 22px 22px, 22px 22px; background-position: 0 0, -1px -1px, -1px -1px, -1px -1px, -1px -1px; }
-@media (max-width: 360px) { body.note-mode.nt-book #stage .nitem .ntag { font-size: 12.5px; gap: 4px; } body.note-mode.nt-book #stage .nitem .ntag svg { display: none; } }
-body.note-mode.nt-book #stage .nitem:not(.empty)::after { content: ""; position: absolute; top: -11px; left: 50%; width: 108px; height: 28px; margin-left: -54px; z-index: 3; pointer-events: none;
+@media (max-width: 360px) { body.nt-book #stage .nitem .ntag { font-size: 12.5px; gap: 4px; } body.nt-book #stage .nitem .ntag svg { display: none; } }
+body.nt-book #stage .nitem:not(.empty)::after { content: ""; position: absolute; top: -11px; left: 50%; width: 108px; height: 28px; margin-left: -54px; z-index: 3; pointer-events: none;
   background: repeating-linear-gradient(-45deg, rgba(255,255,255,.28) 0 5px, transparent 5px 10px), rgba(255,206,84,.82);
   clip-path: polygon(0 10%, 3% 0, 6% 12%, 9% 2%, 91% 2%, 94% 12%, 97% 0, 100% 10%, 98% 50%, 100% 90%, 97% 100%, 94% 88%, 91% 98%, 9% 98%, 6% 88%, 3% 100%, 0 90%, 2% 50%);
   transform: rotate(-3deg); }
@@ -1691,25 +1691,25 @@ body.nt-night { --n-ink: #E8ECF7; --n-sub: #8A93AD; --n-track: rgba(255,255,255,
 
 /* ---------- ชั้นหลัง: พื้น + หน้าปก ---------- */
 .nrow { transition: bottom .34s cubic-bezier(.2,.8,.2,1); }
-body.note-mode.focus-on .npage { --c0: var(--pc, var(--sc)); transition: background .5s; }
-body.note-mode.focus-on .npage .wm { display: none; }
-body.note-mode.focus-on:not(.nt-book) .npage .wash { display: none; }
-body.note-mode.focus-on .nrow { --card-w: min(80vw, 420px, calc(var(--fcover) * .82)); align-items: center; }
-body.note-mode.focus-on .nitem { height: var(--fcover); }
-body.note-mode.focus-on #stage .nitem:not(.empty) { border: 0; border-radius: 22px; box-shadow: 0 24px 44px -16px rgba(0,0,0,.45); }
+body.focus-on .npage { --c0: var(--pc, var(--sc)); transition: background .5s; }
+body.focus-on .npage .wm { display: none; }
+body.focus-on:not(.nt-book) .npage .wash { display: none; }
+body.focus-on .nrow { --card-w: min(80vw, 420px, calc(var(--fcover) * .82)); align-items: center; }
+body.focus-on .nitem { height: var(--fcover); }
+body.focus-on #stage .nitem:not(.empty) { border: 0; border-radius: 22px; box-shadow: 0 24px 44px -16px rgba(0,0,0,.45); }
 /* เรียบ: สีพาสเทลจากโทนรูป (สีเดียวกับรูป แต่สว่างและใส) ด้านบน แล้วจางเป็นเกือบขาวก่อนถึงแผ่นขาว — ไม่มีรอยต่อ ไม่หม่น */
-body.note-mode.nt-clean.focus-on .npage {
+body.focus-on.nt-clean .npage {
   background: linear-gradient(180deg, color-mix(in oklab, var(--c0) 20%, #fff) 0%, color-mix(in oklab, var(--c0) 7%, #fff) 55%, #F8F9FC calc(100% - var(--low)));
   background: linear-gradient(180deg, oklch(from var(--c0) .935 .05 h) 0%, oklch(from var(--c0) .972 .022 h) 55%, #F8F9FC calc(100% - var(--low))); }
-body.note-mode.nt-clean.focus-on #stage .nitem:not(.empty) { border: 6px solid #fff; border-radius: 26px; box-shadow: 0 20px 36px -18px rgba(11,27,77,.32), 0 18px 40px -20px color-mix(in oklab, var(--c0) 70%, transparent); }
-body.note-mode.nt-photo.focus-on .npage { background: linear-gradient(180deg, color-mix(in srgb, var(--c0) 88%, #000) 0%, color-mix(in srgb, var(--c0) 48%, #0C0F17) calc(100% - var(--low) - 60px), color-mix(in srgb, var(--c0) 28%, #0C0F17) calc(100% - var(--low))); }
-body.note-mode.nt-photo.focus-on #stage .nitem:not(.empty) { box-shadow: 0 24px 48px -14px rgba(0,0,0,.6); }
-body.note-mode.nt-book.focus-on .npage { background: #F6F8FC; }
-body.note-mode.nt-book.focus-on #stage .nitem:not(.empty) { overflow: visible; border-radius: 4px; background: #fff; border: 10px solid #fff; border-bottom-width: 34px; box-shadow: 0 16px 28px -12px rgba(11,27,77,.4), 0 0 0 1px rgba(11,27,77,.06); transform: rotate(-1.2deg); }
-body.note-mode.nt-book.focus-on #stage .nitem:not(.empty) > :first-child { border-radius: 2px; }
-body.note-mode.nt-book.focus-on #stage .nitem.photo::before { display: none; } /* พื้นเบลอใต้รูปล้นออกนอกกรอบโพลารอยด์ */
-body.note-mode.nt-night.focus-on .npage { background: radial-gradient(90% 55% at 50% 22%, color-mix(in srgb, var(--c0) 34%, #0B0E1B), #070912 72%); }
-body.note-mode.nt-night.focus-on #stage .nitem:not(.empty) { border-radius: 18px; filter: brightness(.88); box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 24px 44px -16px #000; }
+body.focus-on.nt-clean #stage .nitem:not(.empty) { border: 6px solid #fff; border-radius: 26px; box-shadow: 0 20px 36px -18px rgba(11,27,77,.32), 0 18px 40px -20px color-mix(in oklab, var(--c0) 70%, transparent); }
+body.focus-on.nt-photo .npage { background: linear-gradient(180deg, color-mix(in srgb, var(--c0) 88%, #000) 0%, color-mix(in srgb, var(--c0) 48%, #0C0F17) calc(100% - var(--low) - 60px), color-mix(in srgb, var(--c0) 28%, #0C0F17) calc(100% - var(--low))); }
+body.focus-on.nt-photo #stage .nitem:not(.empty) { box-shadow: 0 24px 48px -14px rgba(0,0,0,.6); }
+body.focus-on.nt-book .npage { background: #F6F8FC; }
+body.focus-on.nt-book #stage .nitem:not(.empty) { overflow: visible; border-radius: 4px; background: #fff; border: 10px solid #fff; border-bottom-width: 34px; box-shadow: 0 16px 28px -12px rgba(11,27,77,.4), 0 0 0 1px rgba(11,27,77,.06); transform: rotate(-1.2deg); }
+body.focus-on.nt-book #stage .nitem:not(.empty) > :first-child { border-radius: 2px; }
+body.focus-on.nt-book #stage .nitem.photo::before { display: none; } /* พื้นเบลอใต้รูปล้นออกนอกกรอบโพลารอยด์ */
+body.focus-on.nt-night .npage { background: radial-gradient(90% 55% at 50% 22%, color-mix(in srgb, var(--c0) 34%, #0B0E1B), #070912 72%); }
+body.focus-on.nt-night #stage .nitem:not(.empty) { border-radius: 18px; filter: brightness(.88); box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 24px 44px -16px #000; }
 
 /* ---------- ปุ่มบน / จุดบอกหน้า / ป้ายปัดขึ้น ---------- */
 body.note-mode.focus-on :is(#note-back, #note-hand, #note-clock, #note-chip) { background: var(--n-chrome); color: var(--n-chrome-ink); border: 1.5px solid var(--n-chrome-bd); box-shadow: 0 4px 14px -8px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
@@ -1925,10 +1925,10 @@ body.nt-book .fpaper p { font-family: var(--hand); font-size: 17px; }
 @media (max-width: 400px) { .sk-ins-tabs button { padding: 7px 7px; font-size: 11px; } }
 /* ================= 0.18.2 ลายเซ็นของแต่ละธีม (ไม่ใช่แค่สี) ================= */
 /* ภาพ: รูปโน้ตเบลอเต็มจอเป็นพื้น · แผ่นล่างกระจกฝ้าเห็นรูปเบลอทะลุ — เหมือนอยู่ในรูป */
-body.note-mode.nt-photo.focus-on .npage::before { content: ""; position: absolute; inset: -90px; background: var(--ph, none) center / cover; filter: blur(42px) saturate(1.8) brightness(.8); transform: scale(1.08); pointer-events: none; }
-body.note-mode.nt-photo.focus-on .npage .wash { display: block; opacity: 1; background: linear-gradient(180deg, rgba(0,0,0,.18) 0%, transparent 22%, transparent 45%, color-mix(in srgb, var(--c0) 20%, rgba(8,10,16,.62)) calc(100% - var(--low))); }
+body.focus-on.nt-photo .npage::before { content: ""; position: absolute; inset: -90px; background: var(--ph, none) center / cover; filter: blur(42px) saturate(1.8) brightness(.8); transform: scale(1.08); pointer-events: none; }
+body.focus-on.nt-photo .npage .wash { display: block; opacity: 1; background: linear-gradient(180deg, rgba(0,0,0,.18) 0%, transparent 22%, transparent 45%, color-mix(in srgb, var(--c0) 20%, rgba(8,10,16,.62)) calc(100% - var(--low))); }
 body.note-mode.nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 20%, rgba(10,12,20,.5)); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); border-radius: 28px 28px 0 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
-body.note-mode.nt-photo.focus-on #stage .nitem:not(.empty) { box-shadow: 0 30px 60px -18px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.08); }
+body.focus-on.nt-photo #stage .nitem:not(.empty) { box-shadow: 0 30px 60px -18px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.08); }
 body.nt-photo .fpaper { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
 /* สมุด: ห่วงสันสมุดตามขอบบนแผ่น · เส้นเวลาเป็นไม้บรรทัดมีขีด แถบเวลาเหมือนปากกาเน้นข้อความ */
@@ -1946,7 +1946,7 @@ body.nt-book .ftimes { font-family: var(--hand); font-size: 13px; font-weight: 6
 /* กลางคืน: สีอำพันอุ่นแทนสีฟ้า (แสงฟ้าน้อยลงตอนดึก) · ดาวจาง ๆ กับแสงจันทร์มุมบน · รูปหรี่อุ่นลง */
 body.nt-night { --n-fill: #FFB454; --n-1bg: #FFB454; --n-1ink: #1C1305; --n-fin: #FFB454; --n-finink: #1C1305;
   --n-tool: rgba(255,180,84,.12); --n-tool-ink: #FFC879; --n-dot: #FFC879; }
-body.note-mode.nt-night.focus-on .npage::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .75;
+body.focus-on.nt-night .npage::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .75;
   background:
     radial-gradient(70px 70px at 86% 8%, rgba(255,214,150,.22), transparent 70%),
     radial-gradient(1.4px 1.4px at 9% 12%, #fff, transparent), radial-gradient(1px 1px at 22% 6%, #fff, transparent),
@@ -1954,7 +1954,7 @@ body.note-mode.nt-night.focus-on .npage::before { content: ""; position: absolut
     radial-gradient(1.5px 1.5px at 72% 18%, #fff, transparent), radial-gradient(1px 1px at 93% 22%, #fff, transparent),
     radial-gradient(1.2px 1.2px at 5% 38%, #fff, transparent), radial-gradient(1px 1px at 96% 44%, #fff, transparent),
     radial-gradient(1.3px 1.3px at 14% 58%, #fff, transparent), radial-gradient(1px 1px at 88% 62%, #fff, transparent); }
-body.note-mode.nt-night.focus-on #stage .nitem:not(.empty) { filter: brightness(.84) sepia(.12); }
+body.focus-on.nt-night #stage .nitem:not(.empty) { filter: brightness(.84) sepia(.12); }
 body.nt-night .fstart small { opacity: .7; }
 
 /* ทำเสร็จ: พลุกระดาษสั้น ๆ จากตราปั๊ม (ปิดเมื่อเครื่องตั้งลดการเคลื่อนไหว) */
@@ -2019,7 +2019,7 @@ body.note-mode.focus-on .pager small { display: none; }
 .ftool:hover, .ftool:focus-visible { background: var(--n-tool); color: var(--n-tool-ink); }
 .ftool:active { background: var(--n-tool); }
 /* ป้ายวันที่บนรูปเล็กลง จางลง */
-body.note-mode.focus-on #stage .ntag { font-size: 10.5px; padding: 3px 8px; background: rgba(15,18,26,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+body.focus-on #stage .ntag { font-size: 10.5px; padding: 3px 8px; background: rgba(15,18,26,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
 /* 0.22 ปุ่มนาฬิกา (แทนปุ่มมือ) + กล่อง "เตือนงานนี้" */
 #note-clock[hidden] { display: none; }
