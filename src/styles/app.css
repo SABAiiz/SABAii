@@ -2049,3 +2049,7 @@ body.nt-night #note-clock b, body.nt-photo #note-clock b { color: #1C1305; }
 .tr-warn { margin-top: 4px; text-align: left; }
 .tr-link { display: block; margin: 16px auto 2px; color: var(--green); font-weight: 600; font-size: 14.5px; }
 @media (prefers-reduced-motion: reduce) { .tr-mic.on { animation: none; } }
+/* 0.22.4: แผ่นการ์ดงาน ~1/4 จอ — กระดาษโน้ตไม่โผล่ในแผ่นแล้ว ปุ่ม + มุมขวาเหนือแผ่นใช้จดโน้ตแทน (ถ่าย/เลือกรูป/ข้อความ/เสียง) */
+body.focus-on #pane-note .fpaper { display: none; }
+body.note-mode.focus-on #note-add { display: grid; place-items: center; width: 44px; height: 44px; bottom: calc(var(--sheet-vis) + 10px); background: var(--n-chrome); color: var(--n-chrome-ink); border: 1.5px solid var(--n-chrome-bd); box-shadow: 0 4px 14px -8px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+body.note-mode.nt-book.focus-on #note-add { border-width: 2px; box-shadow: 3px 3px 0 #0B1B4D; }
