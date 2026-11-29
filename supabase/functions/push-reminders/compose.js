@@ -1,4 +1,4 @@
-// ข้อความแจ้งเตือนรายวิชา (0.16) — ฟังก์ชันล้วน (เทสต์ใน Node: tests/push.test.mjs · ใช้ใน Edge Function index.ts)
+// ข้อความแจ้งเตือนรายวิชา (0.16) + รายงาน (0.22 ปุ่มนาฬิกา) — ฟังก์ชันล้วน (เทสต์ใน Node: tests/push.test.mjs · ใช้ใน Edge Function index.ts)
 // row = แถวจาก push_due(): { slot: id วิชา | '_none', subject: ชื่อวิชา | null, tasks: [{ title, type, time, days }] }
 //   days = วันกำหนดส่ง − วันนี้ (ติดลบ = เลยกำหนด) · ไม่มีงาน = null (ไม่ส่ง)
 const short = s => String(s || '').replace(/^ภาษา/, '');
@@ -13,7 +13,16 @@ export function when(t) {
   return `${verb}อีก ${d} วัน`;
 }
 
+/** เตือนรายงาน (slot 't:<id>@<เวลา>' จากปุ่มนาฬิกาในหน้าโน้ตงาน): ชื่องานเป็นหัว · แตะ = เปิดหน้าโน้ตของงานนั้น */
+function composeTask(row) {
+  const t = (row.tasks || [])[0];
+  if (!t || !t.title) return null;
+  const bits = [row.subject ? short(row.subject) : '', t.days == null ? '' : when(t), t.status === 'doing' ? 'ทำต่อจากที่ค้างไว้' : 'แตะเพื่อเริ่มทำ'].filter(Boolean);
+  return { title: `ถึงเวลาทำ ${t.title}`, body: bits.join(' · '), tag: `sabaii-task-${t.id}`, url: `#/note/${t.id}` };
+}
+
 export function compose(row) {
+  if (String(row?.slot || '').startsWith('t:')) return composeTask(row);
   const list = (row?.tasks || []).filter(t => t && t.title);
   if (!list.length) return null;
   const name = row.subject ? short(row.subject) : 'งานไม่มีวิชา';

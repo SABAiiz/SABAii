@@ -1,5 +1,5 @@
 // SABAii: แจ้งเตือนรายวิชา (Web Push · 0.16)
-//   • pg_cron ทุก 5 นาที → POST พร้อม x-cron-key → push_due() = วิชาที่ถึงเวลา + งาน + เครื่อง → ส่ง → push_mark_sent()
+//   • pg_cron ทุก 5 นาที → POST พร้อม x-cron-key → push_due() = วิชาที่ถึงเวลา / งานที่ตั้งเตือนไว้ (0.22) + เครื่อง → ส่ง → push_mark_sent()
 //   • ปุ่ม "ส่งแจ้งเตือนทดสอบ" ในแอป → POST { test: true } พร้อม token ผู้ใช้ → ส่งไปทุกเครื่องของคนนั้น
 //   กุญแจทั้งหมดอยู่ใน Vault (push_config) · ครั้งแรกสร้างกุญแจ VAPID เอง
 // deploy: verify_jwt = false (ฟังก์ชันตรวจสิทธิ์เอง: cron key หรือ token ผู้ใช้)

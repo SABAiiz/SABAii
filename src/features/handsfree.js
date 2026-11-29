@@ -1,6 +1,6 @@
 // โหมดโบกมือในชั้นโน้ต — มือเลอะ/ถือปากกาอยู่ก็เปลี่ยนโน้ตได้ไม่ต้องแตะจอ
 //   ทิศเหมือนนิ้วลาก: มือไปขวา = เนื้อหาไปขวา (โน้ตก่อนหน้า) · มือไปซ้าย = โน้ตถัดไป · มือขึ้น = งานถัดไป · มือลง = งานก่อนหน้า
-//   ปุ่มมือมุมขวาบน (เฉพาะตอนดูโน้ต) · ออกจากโหมดโน้ต/ปิดแอป = กล้องดับทันที · ภาพไม่ออกจากเครื่อง
+//   (0.22 ไม่มีปุ่มในหน้าโน้ตแล้ว) · ออกจากโหมดโน้ต/ปิดแอป = กล้องดับทันที · ภาพไม่ออกจากเครื่อง
 import { h, ic, toast, $ } from '../ui/kit.js';
 import { app } from './shared.js';
 
@@ -9,8 +9,7 @@ let session = null, ui = null, nav = null, seenHint = false;
 /** nav = { note(d), task(d) } จากหน้าแรก */
 export function initHandsfree(navigation) {
   nav = navigation;
-  const btn = h('button.fab', { id: 'note-hand', 'aria-label': 'โหมดโบกมือ', 'aria-pressed': 'false', html: ic('hand'), onclick: () => (session || ui ? stopHandsfree() : startHandsfree()) });
-  $('#note-ui').append(btn);
+  // 0.22: ปุ่มมือเอาออกจากหน้าโน้ต (เจ้าของขอให้เป็นปุ่มนาฬิกาตั้งเตือนแทน) · โหมดโบกมือยังเรียกได้จาก startHandsfree()
   addEventListener('pagehide', stopHandsfree);
 }
 
