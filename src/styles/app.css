@@ -1812,3 +1812,16 @@ body.ns-3 .fpane { padding: 8px 18px 0; }
 .nstamp b { display: block; font-size: 24px; font-weight: 800; }
 .nstamp small { font: 700 10.5px Inter, system-ui, sans-serif; letter-spacing: .04em; }
 @keyframes fstamp { from { transform: translateX(-30%) rotate(-12deg) scale(1.8); opacity: 0 } }
+
+/* 0.18 แม่แบบหน้า + สติกเกอร์ (เมนู ⋯ ของสมุด) */
+.sk-tpls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+.sk-tpl { display: flex; flex-direction: column; gap: 3px; padding: 12px 10px; border-radius: 14px; background: var(--surface); text-align: left; }
+.sk-tpl:active { background: var(--blue-light); }
+.sk-tpl b { font: 700 14px var(--disp); color: var(--text); }
+.sk-tpl small { font: 500 11.5px var(--disp); color: var(--text-2); }
+.sk-sub { margin: 8px 2px 4px; font: 700 12px var(--disp); color: var(--text-2); }
+.sk-stk { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.sk-stk button { aspect-ratio: 1; border-radius: 12px; font-size: 24px; line-height: 1; }
+.sk-stk button:active { background: var(--blue-light); }
+.sk-stk.txt { grid-template-columns: repeat(2, 1fr); }
+.sk-stk.txt button { aspect-ratio: auto; padding: 9px 6px; font: 700 13.5px var(--disp); color: var(--red, #E45465); background: var(--surface); }

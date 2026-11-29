@@ -6,6 +6,7 @@ import { app, S, subj } from './shared.js';
 import { pickImage, prepareImage } from './images.js';
 import { relDay, toYMD, MONTH_SHORT, beYear } from '../domain/dates.js';
 import * as G from '../domain/pages.js';
+import { TEMPLATES, applyTemplate, STICKERS, stickerText } from '../domain/templates.js';
 import { SUBJECT_COLORS } from '../data/store.js';
 
 const { PAGE_W: PW, PAGE_H: PH } = G;
@@ -1264,6 +1265,8 @@ function toggleMenu() {
   put(ed.menu,
     h('p.sk-mh', 'กระดาษหน้านี้'),
     h('div.sk-papers', Object.entries(G.PAPERS).map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(ed.page.paper === k), onclick: () => setPaper(k) }, h('i.pp.pp-' + k), h('span', l)))),
+    h('button.sk-mi', { type: 'button', onclick: () => templateMenu(), html: si('select') + '<span>ใช้แม่แบบหน้า</span>' }),
+    h('button.sk-mi', { type: 'button', onclick: () => stickerMenu(), html: si('plus') + '<span>สติกเกอร์</span>' }),
     h('button.sk-mi', { type: 'button', onclick: () => { ed.menu.hidden = true; addAfter(); }, html: si('plus') + '<span>แทรกหน้าใหม่ถัดจากหน้านี้</span>' }),
     h('button.sk-mi', { type: 'button', onclick: () => sendToTask(), html: si('send') + '<span>ส่งไปโน้ตของงาน</span>' }),
     h('button.sk-mi', { type: 'button', onclick: () => { ed.menu.hidden = true; dupPage(); }, html: si('dup') + '<span>ทำสำเนาหน้านี้</span>' }),
@@ -1287,6 +1290,34 @@ function sendToTask() {
       } }, h('i', { style: { background: s.color || '#69778F' } }), h('span', h('b', t.title), h('small', [s.id ? s.name : '', t.due_date ? relDay(t.due_date, toYMD(new Date())) : 'ไม่มีกำหนดส่ง'].filter(Boolean).join(' · '))), linked(t.id) ? h('em', '✓ แล้ว') : '');
     }) : h('p.sk-empty', 'ยังไม่มีงานค้าง'));
   ed.menu.hidden = false;
+}
+/** เมนู ⋯ → "ใช้แม่แบบหน้า": หน้าว่างเปลี่ยนกระดาษตามแม่แบบ · หน้ามีของแล้วเติมต่อ ไม่ทับ (เลิกทำได้) */
+function templateMenu() {
+  put(ed.menu,
+    h('p.sk-mh', 'เลือกแม่แบบ · แตะกล่องไหนก็แก้ข้อความได้'),
+    h('div.sk-tpls', TEMPLATES.map(t => h('button.sk-tpl', { type: 'button', onclick: () => useTemplate(t) }, h('b', t.name), h('small', t.hint)))),
+    h('button.sk-mi', { type: 'button', onclick: toggleMenu, html: '<span>‹ กลับ</span>' }));
+}
+function useTemplate(t) {
+  const blank = G.isBlank(ed.page);
+  remember(); ed.page = applyTemplate(ed.page, t.id, blank);
+  if (blank) app.store.updateBook(ed.book.id, { paper: ed.page.paper }).catch(() => {});
+  ed.menu.hidden = true; fitH(); setView(1, 0, 0); changed();
+  toast(blank ? `ใช้แม่แบบ "${t.name}" แล้ว` : `เติมแม่แบบ "${t.name}" ต่อท้ายหน้าแล้ว`, { label: 'เลิกทำ', run: undo });
+}
+/** เมนู ⋯ → "สติกเกอร์": แตะแล้ววางกลางจอที่เห็น + เลือกให้ย้าย/ย่อขยายต่อได้เลย */
+function stickerMenu() {
+  put(ed.menu,
+    h('p.sk-mh', 'สติกเกอร์'),
+    STICKERS.map(g => [h('p.sk-sub', g.name), h('div.sk-stk' + (g.text ? '.txt' : ''), g.items.map(v => h('button', { type: 'button', 'aria-label': v, onclick: () => addSticker(v, !!g.text) }, v)))]),
+    h('button.sk-mi', { type: 'button', onclick: toggleMenu, html: '<span>‹ กลับ</span>' }));
+}
+function addSticker(v, isLabel) {
+  const cy = (ed.sh / 2 - ed.vy) / sc(), cx = PW / 2;
+  const t = stickerText(v, cx, cy, isLabel);
+  remember(); ed.page = { ...ed.page, texts: [...ed.page.texts, t] };
+  ed.menu.hidden = true; grow(t.y + t.s * 1.5); changed();
+  setSel({ ...G.emptySel(), texts: [t.id] });
 }
 function setPaper(k) {
   ed.page = { ...ed.page, paper: k };

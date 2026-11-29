@@ -283,8 +283,25 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const nTask = await page.locator('.sk-task').count();
   await page.locator('.sk-task:not(:has(em))').first().click(); await wait(500);
   check('0.11.1 เมนู ⋯ "ส่งไปโน้ตของงาน" = ผูกหน้านี้กับงานอื่น', nTask >= 2 && await page.evaluate(pid => window.__sabaii.state.attachments.filter(a => a.kind === 'page' && a.page_id === pid).length >= 2, newPg.page_id));
+  // 0.18 แม่แบบหน้า + สติกเกอร์ (หน้าใหม่ว่าง → ใช้แม่แบบ → เติมสติกเกอร์)
+  await page.locator('.sk-ib[aria-label="ตั้งค่าหน้า"]').click(); await wait(200);
+  await page.locator('.sk-mi', { hasText: 'แทรกหน้าใหม่ถัดจากหน้านี้' }).click(); await wait(900);
+  await page.locator('.sk-ib[aria-label="ตั้งค่าหน้า"]').click(); await wait(200);
+  await page.locator('.sk-mi', { hasText: 'ใช้แม่แบบหน้า' }).click(); await wait(200);
+  check('0.18 เมนูแม่แบบมีครบ 6 แบบ', await page.locator('.sk-tpl').count() === 6);
+  await page.locator('.sk-tpl', { hasText: 'แผนผังความคิด' }).click(); await wait(500);
+  const tpl18 = await cur();
+  check('0.18 ใช้แม่แบบ "แผนผังความคิด" = มีรูปทรง 5 + เส้นเชื่อม 4 + กระดาษจุด', tpl18.shapes.length === 5 && tpl18.lines.length === 4 && tpl18.paper === 'dots');
+  await shot('18-template-mindmap');
+  await page.locator('.sk-ib[aria-label="ตั้งค่าหน้า"]').click(); await wait(200);
+  await page.locator('.sk-mi', { hasText: 'สติกเกอร์' }).click(); await wait(200);
+  await page.locator('.sk-stk button', { hasText: '⭐' }).click(); await wait(400);
+  const stk18 = await cur();
+  check('0.18 สติกเกอร์ ⭐ วางบนหน้าแล้วถูกเลือกไว้ (ย้าย/ย่อขยายต่อได้)', stk18.texts.some(t => t.v === '⭐') && await page.locator('.sk-selbar, .sk-sel').count() > 0);
+  await shot('18-sticker');
   await page.locator('.sk-close').click(); await page.waitForSelector('#sk', { state: 'detached' }); await wait(300);
   await page.locator('#note-back').click(); await wait(300);
+
 
   // ---------- นิ้วจริง (CDP): นิ้วเดียวเขียน · ถ่างสองนิ้ว = ซูม · ปัดสองนิ้ว = พลิกหน้า ----------
   const tctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
