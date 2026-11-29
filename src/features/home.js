@@ -4,7 +4,7 @@
 //                        แผ่นเหลือการ์ดงาน: เพิ่มโน้ต รูป/ข้อความ/เสียง + ทำเลย (จับเวลา) → เสร็จแล้ว
 import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, $, onBack, pushBack, dropBack, modalOpen } from '../ui/kit.js';
 import { daysBetween } from '../domain/dates.js';
-import { focusElapsed, focusPlan } from '../domain/tasks.js';
+import { focusElapsed, focusPlan, durText } from '../domain/tasks.js';
 import { toneOf } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
 import { app, S, subj, task, ranked, today, dueLine, fullTitle, notesOf, urlOf } from './shared.js';
@@ -313,11 +313,11 @@ function syncNote() {
   $('#note-peek').innerHTML = ic(nxt ? 'up' : 'reset');
   $('#note-peek').append(nxt ? `ปัดขึ้น · ${shortOf(subj(nxt.subject_id))}` : 'กลับงานแรก');
   const timer = h('span.timer'), ticks = [];
-  const upd = () => { const sec = focusElapsed(t); timer.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; ticks.forEach(f => f(sec)); };
+  const upd = () => { const sec = focusElapsed(t); timer.textContent = durText(sec); ticks.forEach(f => f(sec)); };
   paneNote.style.setProperty('--sc', s.color || '#69778F'); sheet.style.setProperty('--fsc', (coverOf(t.id) && toneReady.get(coverOf(t.id).id)) || s.color || '#0A6CF1');
   const nx = t.status === 'done' ? ranked().find(x => x.id !== t.id) : task(pages[cur + 1]);
   paneNote.replaceChildren(...notePane(t, s, notesOf(t.id), timer, {
-    edit: () => editTask(t.id), add: kind => addNote(t.id, kind), start: () => start(t.id), finish: () => finish(t.id),
+    edit: () => editTask(t.id), add: kind => addNote(t.id, kind), start: () => start(t.id), finish: () => finish(t.id), finishAt: sec => finish(t.id, sec),
     elapsed: () => focusElapsed(t), plan: focusPlan(t), onTick: f => ticks.push(f),
     pause: () => app.store.patchTask(t.id, { paused_at: new Date().toISOString() }),
     resume: () => app.store.patchTask(t.id, { paused_at: null, paused_ms: (t.paused_ms || 0) + Math.max(0, Date.now() - Date.parse(t.paused_at)) }),
@@ -328,11 +328,11 @@ function syncNote() {
   if (t.status === 'doing') { upd(); if (!t.paused_at) tick = setInterval(upd, 1000); }
 }
 async function start(id) { await app.store.patchTask(id, { status: 'doing', started_at: new Date().toISOString(), paused_at: null, paused_ms: 0 }); toast('เริ่มจับเวลาแล้ว · สู้ ๆ'); }
-export async function finish(id) {
+export async function finish(id, spent) {
   const t = task(id), prev = { status: t.status, started_at: t.started_at || null, paused_at: t.paused_at || null, paused_ms: t.paused_ms || 0 };
   // ตอนดูโน้ตอยู่: ค้างงานนี้ไว้ในชั้นโน้ตเพื่อโชว์ตราปั๊ม + สรุป (ออกจากหน้าโน้ตแล้วหายไปเอง)
   if (isNoteMode() && pages.includes(id)) extra = id;
-  await app.store.patchTask(id, { status: 'done', spent_sec: t.started_at ? focusElapsed(t) : null, paused_at: null });
+  await app.store.patchTask(id, { status: 'done', spent_sec: Number.isFinite(spent) ? spent : t.started_at ? focusElapsed(t) : null, paused_at: null });
   if (isNoteMode()) confetti();
   toast('เยี่ยม! ทำเสร็จแล้ว', { label: 'เลิกทำ', run: () => { if (extra === id) extra = null; return app.store.patchTask(id, prev); } });
 }

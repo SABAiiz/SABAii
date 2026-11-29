@@ -276,3 +276,17 @@ test('0.17 สีจากรูปโน้ต: ดึงสีเด่น ไ
   assert.ok(r < 180, t);                            // มืดพอให้ตัวหนังสือขาวอ่านได้
   assert.equal(toneOf(px([[255, 255, 255], 50], [[0, 0, 0], 50], [[128, 128, 128], 20])), null);
 });
+
+test('durText / minText: เวลาอ่านง่ายแบบคนทั่วไป · forgotTimer', async () => {
+  const { durText, minText, forgotTimer } = await import('../src/domain/tasks.js');
+  assert.equal(durText(45), '45 วินาที');
+  assert.equal(durText(12 * 60 + 5), '12:05');
+  assert.equal(durText(358 * 60 + 29), '5 ชม. 58 นาที');   // เดิมขึ้น 358:29
+  assert.equal(durText(2 * 3600), '2 ชม.');
+  assert.equal(minText(25 * 60), '25 นาที');
+  assert.equal(minText(90 * 60), '1 ชม. 30 นาที');
+  assert.equal(minText(10), '1 นาที');
+  assert.equal(forgotTimer(40 * 60, 25 * 60), false);
+  assert.equal(forgotTimer(56 * 60, 25 * 60), true);       // เลยมา 31 นาที และเกิน 2 เท่า
+  assert.equal(forgotTimer(100 * 60, 60 * 60), false);     // ยังไม่ถึง 2 เท่า
+});

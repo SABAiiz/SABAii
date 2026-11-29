@@ -133,5 +133,20 @@ export function focusElapsed(t, now = Date.now()) {
   const end = t.paused_at ? Date.parse(t.paused_at) : now;
   return Math.max(0, Math.floor((end - Date.parse(t.started_at) - (t.paused_ms || 0)) / 1000));
 }
+/** เวลาที่คนทั่วไปอ่านออกทันที: ไม่ถึงนาที = "45 วินาที" · ไม่ถึงชั่วโมง = "12:05" (เห็นวินาทีเดิน) · ชั่วโมงขึ้นไป = "1 ชม. 20 นาที" */
+export function durText(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  if (h) return m ? `${h} ชม. ${m} นาที` : `${h} ชม.`;
+  if (m) return `${m}:${String(s).padStart(2, '0')}`;
+  return `${s} วินาที`;
+}
+/** เวลาแบบไม่มีวินาที (ตั้งไว้ / ใช้เวลา): "25 นาที" · "1 ชม. 30 นาที" */
+export function minText(sec) {
+  const min = Math.max(1, Math.round(sec / 60)), h = Math.floor(min / 60), m = min % 60;
+  return h ? (m ? `${h} ชม. ${m} นาที` : `${h} ชม.`) : `${m} นาที`;
+}
+/** น่าจะลืมกดหยุด: ทำไปเกิน 2 เท่าของเวลาที่ตั้ง (อย่างน้อยเลยมา 30 นาที) */
+export const forgotTimer = (sec, plan) => sec >= Math.max(plan * 2, plan + 30 * 60);
 /** เวลาที่ตั้งไว้ต่องาน (วินาที) — ไม่ได้ระบุเวลาทำ = 25 นาที */
 export const focusPlan = t => (Number.isFinite(t.est_min) && t.est_min > 0 ? t.est_min : 25) * 60;

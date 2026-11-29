@@ -5,6 +5,7 @@
 // ปุ่ม "รูป" ไม่บังคับกล้อง — มือถือจะถามเองว่าถ่ายใหม่หรือเลือกจากคลัง
 import { h, ic, nameOf } from '../ui/kit.js';
 import { S, dueInfo } from './shared.js';
+import { durText, minText, forgotTimer } from '../domain/tasks.js';
 
 export const NOTE_THEMES = [
   { id: 'clean', name: 'เรียบ', desc: 'พื้นสว่างอมสีรูปโน้ต แผ่นขาว ปุ่มฟ้า' },
@@ -25,11 +26,13 @@ export function applyNoteTheme() {
   for (const x of NOTE_THEMES) document.body.classList.toggle('nt-' + x.id, x.id === v);
 }
 
-const mmss = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 const hhmm = iso => { const d = new Date(iso); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
+/** งานที่ตอบแล้วว่า "ยังทำอยู่" (ไม่ถามซ้ำ) */
+const asked = new Set();
+
 /** เนื้อในแผ่นล่างตอนดูโน้ต
- *  act = { edit, add(kind), start, finish, pause, resume, elapsed(), plan, onTick(fn), doneToday, next{title,go}, home } */
+ *  act = { edit, add(kind), start, finish, finishAt(sec), pause, resume, elapsed(), plan, onTick(fn), doneToday, next{title,go}, home } */
 export function notePane(t, s, notes, timer, act) {
   const doing = t.status === 'doing', done = t.status === 'done', todo = !doing && !done;
   const paused = doing && !!t.paused_at, plan = act.plan, due = dueInfo(t);
@@ -47,18 +50,28 @@ export function notePane(t, s, notes, timer, act) {
   const fill = h('i.ffill'), el = h('span'), left = h('span');
   const draw = sec => {
     const rem = plan - sec;
-    el.textContent = todo ? 'ยังไม่เริ่ม' : mmss(sec);
-    left.textContent = todo ? `ตั้งไว้ ${Math.round(plan / 60)} นาที` : doing ? (rem >= 0 ? 'เหลือ ' + mmss(rem) : 'เกิน ' + mmss(-rem)) : 'เสร็จ ' + (t.completed_at ? hhmm(t.completed_at) : '');
+    el.textContent = todo ? 'ยังไม่เริ่ม' : doing ? `ตั้งไว้ ${minText(plan)}` : `ใช้เวลา ${minText(sec)}`;
+    left.textContent = todo ? `ตั้งไว้ ${minText(plan)}` : doing ? (rem >= 0 ? 'เหลืออีก ' + durText(rem) : 'เลยเวลามา ' + durText(-rem)) : 'เสร็จ ' + (t.completed_at ? hhmm(t.completed_at) : '');
     left.classList.toggle('over', doing && rem < 0);
+    fill.classList.toggle('over', doing && rem < 0);
     fill.style.width = (todo ? 0 : doing ? Math.min(100, sec / plan * 100) : 100).toFixed(2) + '%';
+    // ลืมกดหยุด? ถามครั้งเดียวต่องาน (กด "ยังทำอยู่" แล้วไม่ถามอีกจนปิดแอป)
+    ask.hidden = !(doing && !paused && !asked.has(t.id) && forgotTimer(sec, plan));
+    if (!ask.hidden) askMsg.textContent = `จับเวลามา ${minText(sec)} แล้ว (ตั้งไว้ ${minText(plan)})`;
   };
+  const askMsg = h('small');
+  const ask = h('div.fask', { hidden: true, role: 'alert' },
+    h('div.fasktx', h('b', 'ยังทำงานนี้อยู่ไหม?'), askMsg),
+    h('div.faskbt',
+      h('button', { onclick: () => { asked.add(t.id); ask.hidden = true; } }, 'ยังทำอยู่'),
+      h('button.pri', { onclick: () => act.finishAt(plan) }, `เสร็จแล้ว นับ ${minText(plan)}`)));
   if (doing) act.onTick(draw);
   draw(act.elapsed());
-  const bar = h('div.fprog', h('div.fbar', { 'aria-hidden': 'true' }, fill), h('div.ftimes', el, left));
+  const bar = h('div.fprog', h('div.fbar', { 'aria-hidden': 'true' }, fill), h('div.ftimes', el, left), ask);
 
   // ปุ่มหลัก (ตำแหน่งเดียวกันทุกสถานะ)
   const ctl = todo
-    ? h('div.fctl.one', h('button.fstart', { onclick: act.start, html: ic('play') + `<span>เริ่มทำ</span><small>${Math.round(plan / 60)} นาที</small>` }))
+    ? h('div.fctl.one', h('button.fstart', { onclick: act.start, html: ic('play') + `<span>เริ่มทำ</span><small>${minText(plan)}</small>` }))
     : doing
       ? h('div.fctl',
           h('button.fplay', { onclick: paused ? act.resume : act.pause, 'aria-label': paused ? 'ทำต่อ' : 'พัก', html: ic(paused ? 'play' : 'pause') + `<span>${paused ? 'ทำต่อ' : 'พัก'}</span>` }),
@@ -75,7 +88,7 @@ export function notePane(t, s, notes, timer, act) {
   const tools = h('span.ftools', tool('text', 'text', 'ข้อความ'), tool('photo', 'camera', 'รูป'), tool('voice', 'mic', 'เสียง'), tool('book', 'notebook', 'สมุด'));
   const paper = done
     ? h('div.fpaper', h('header', h('span', 'สรุปงานนี้')),
-        h('p', `ใช้เวลา ${t.started_at ? Math.max(1, Math.round(act.elapsed() / 60)) : '–'} นาที`), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`))
+        h('p', `ใช้เวลา ${t.started_at ? minText(act.elapsed()) : '–'}`), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`))
     : h('div.fpaper', h('header', h('span', `โน้ตของงานนี้${notes.length ? ` · ${notes.length}` : ''}`), tools),
         texts.length ? texts.slice(0, 4).map(x => h('p', x)) : h('p.dim', notes.length ? 'ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน' : 'ยังไม่มีโน้ต · ถ่ายกระดานหรือจดสิ่งที่ครูบอกไว้ได้เลย'));
 
