@@ -1887,3 +1887,58 @@ body.ns-3 .fpane { padding: 8px 18px 0; }
 .sk-ins-imgs b { font: 700 15px var(--disp); } .sk-ins-imgs small { font: 500 12px var(--disp); color: var(--text-2); }
 .sk-ta::placeholder { color: rgba(11,27,77,.32); }
 .sk-ins-grab, .sk-ins-tabs { flex-shrink: 0; }
+
+/* 0.20 โหมดท่องจำ */
+.sk-memochip { position: absolute; z-index: 6; right: 12px; top: calc(70px + env(safe-area-inset-top, 0px)); display: flex; align-items: center; gap: 6px; padding: 7px 12px 7px 10px; border-radius: 999px;
+  font: 700 13px var(--disp); color: #5B21B6; background: rgba(255,255,255,.94); box-shadow: inset 0 0 0 1.5px rgba(139,92,246,.35), 0 10px 20px -12px rgba(91,33,182,.6); animation: skpop .3s cubic-bezier(.3,1.4,.5,1); }
+.sk-memochip svg { width: 18px; height: 18px; }
+.sk-memochip[hidden], .sk-memo[hidden] { display: none; }
+.sk.memo-on .sk-tools, .sk.memo-on .sk-opts, .sk.memo-on .sk-tplchip, .sk.memo-on .sk-selbar { display: none !important; }
+.sk-memo { width: min(560px, calc(100vw - 20px)); padding: 12px 14px 14px; border-radius: 24px; background: #0B1B4D; color: #fff;
+  box-shadow: 0 26px 50px -20px rgba(11,27,77,.7); animation: skins2 .3s cubic-bezier(.2,.9,.25,1); display: flex; flex-direction: column; gap: 10px; }
+@keyframes skins2 { from { opacity: 0; transform: translateY(20px); } }
+.sk-memo-exam { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; background: #FFF1F1; color: #7A1F24; }
+.sk-memo-exam > b { display: grid; place-items: center; min-width: 40px; height: 40px; border-radius: 12px; background: #E5484D; color: #fff; font: 800 18px/1 var(--disp); }
+.sk-memo-exam > b small { display: block; font: 600 9.5px/1 var(--disp); }
+.sk-memo-exam span { display: flex; flex-direction: column; } .sk-memo-exam strong { font: 700 14px var(--disp); } .sk-memo-exam span small { font: 500 12px var(--disp); opacity: .8; }
+.sk-memo-head { display: flex; align-items: center; gap: 10px; font: 600 13px var(--disp); }
+.sk-memo-head > span { display: flex; align-items: center; gap: 6px; font-size: 14.5px; } .sk-memo-head svg { width: 19px; height: 19px; color: #C4B5FD; }
+.sk-memo-head em { font-style: normal; opacity: .75; } .sk-memo-head strong { color: #7CF2B4; }
+.sk-memo-x { margin-left: auto; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,.1); color: #fff; }
+.sk-memo-x svg { width: 18px; height: 18px; }
+.sk-memo-bar { position: relative; height: 6px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; display: flex; }
+.sk-memo-bar i { height: 100%; background: #16B76A; transition: width .35s; } .sk-memo-bar i.open { background: #74C0FC; }
+.sk-memo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sk-memo-btns button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 48px; border-radius: 16px; font: 700 15.5px var(--disp); color: #fff; background: rgba(255,255,255,.12); }
+.sk-memo-btns button svg { width: 18px; height: 18px; }
+.sk-memo-btns button.ok { background: #FFD43B; color: #0B1B4D; } .sk-memo-btns button.again { background: #2A3A6E; }
+.sk-memo-btns button:active { transform: scale(.97); }
+.sk-memo-tip { margin: -2px 2px 0; font: 500 12px var(--disp); opacity: .7; text-align: center; }
+
+/* 0.20 จดตอนครูสอน (การ์ดลอยเหนือแถบเครื่องมือ — เขียนไปฟังไปได้) */
+.sk-class { width: min(560px, calc(100vw - 20px)); padding: 12px 12px 12px; border-radius: 24px; background: #fff; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 0 0 1px rgba(11,27,77,.07), 0 24px 48px -20px rgba(11,27,77,.55); animation: skins2 .3s cubic-bezier(.2,.9,.25,1); }
+.sk-class[hidden] { display: none; }
+.sk.class-on .sk-opts, .sk.class-on .sk-tplchip { display: none; }
+.sk-class-head { display: flex; align-items: center; gap: 10px; }
+.sk-class-head > span { display: flex; flex-direction: column; min-width: 0; }
+.sk-class-head b { font: 700 13.5px var(--disp); color: #E5484D; } .sk-class-head small { font: 600 12px var(--disp); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.sk-class-mic { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: #9AA5BB; }
+.sk-class-mic.on { background: #E5484D; box-shadow: 0 0 0 0 rgba(229,72,77,.5); animation: skmic 1.6s infinite; }
+@keyframes skmic { 70% { box-shadow: 0 0 0 12px rgba(229,72,77,0); } 100% { box-shadow: 0 0 0 0 rgba(229,72,77,0); } }
+.sk-class-mic svg { width: 22px; height: 22px; }
+.sk-class-wave { display: flex; align-items: center; gap: 3px; height: 26px; }
+.sk-class-wave i { width: 3.5px; height: 30%; border-radius: 2px; background: #0A6CF1; animation: skwave 1s ease-in-out infinite; }
+.sk-class-wave i:nth-child(2n) { animation-delay: -.3s; } .sk-class-wave i:nth-child(3n) { animation-delay: -.6s; } .sk-class-wave i:nth-child(5n) { animation-delay: -.15s; }
+@keyframes skwave { 50% { height: 100%; } }
+.sk-class .sk-memo-x { background: var(--surface); color: var(--text-2); }
+.sk-class-q { margin: 0; padding: 2px 4px; max-height: 4.6em; overflow: hidden; font: 600 15px/1.5 var(--disp); color: var(--ink); }
+.sk-class-q.empty { color: var(--text-2); font-weight: 500; }
+.sk-class-btns { display: grid; grid-template-columns: 1fr 1fr 48px; gap: 8px; }
+.sk-class-btns button { height: 46px; border-radius: 15px; font: 700 14.5px var(--disp); }
+.sk-class-btns .place { background: #0B1B4D; color: #fff; } .sk-class-btns .task { background: var(--blue-light); color: var(--blue); }
+.sk-class-btns .cam { display: grid; place-items: center; background: var(--surface); color: var(--ink); } .sk-class-btns .cam svg { width: 22px; height: 22px; }
+.sk-class-btns button:active { transform: scale(.97); }
+.sk-ins-imgs button.cls svg { color: #E5484D; }
+.sk-ins-tip.sm { margin-top: 10px; font-size: 11px; }
+@media (max-width: 400px) { .sk-ins-tabs button { padding: 7px 7px; font-size: 11px; } }

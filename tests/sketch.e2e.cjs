@@ -343,6 +343,58 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('0.19 ถือปากกา กดค้างที่ชิ้นงานแล้วลาก = ย้ายชิ้นนั้น (ไม่เกิดเส้น)', star19b.x > star19.x + 20 && (await cur()).strokes.length === nStroke19, `${star19.x}→${star19b.x} เส้น ${nStroke19}→${(await cur()).strokes.length}`);
   await shot('19-after');
 
+  // 0.20 โหมดท่องจำ: ไฮไลต์ = แถบปิด → แตะเปิด → จำได้ ✓
+  await page.locator('.sk-tool[data-tool="hl"]').click(); await wait(200);
+  const [h20x, h20y] = await toScr19(120, 1300);
+  await page.mouse.move(h20x, h20y); await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(h20x + i * 14, h20y);
+  await page.mouse.up(); await wait(800);
+  check('0.20 มีไฮไลต์ = ปุ่ม "ท่องจำ" โผล่บอกจำนวนแถบ', await page.locator('.sk-memochip').isVisible() && /ท่องจำ · \d+/.test(await page.locator('.sk-memochip').textContent()));
+  const nCov = Number((await page.locator('.sk-memochip').textContent()).match(/\d+/)[0]);
+  await page.locator('.sk-memochip').click(); await wait(400);
+  check('0.20 เข้าโหมดท่องจำ: แผงท่องจำขึ้น · แถบเครื่องมือหาย', await page.locator('.sk-memo').isVisible() && await page.locator('.sk-tools').isHidden() && (await page.locator('.sk-memo').textContent()).includes(`เปิดแล้ว 0 / ${nCov}`));
+  await page.mouse.move(sb19.x + sb19.width / 2, sb19.y + 300); await page.mouse.wheel(0, 900); await wait(400); // เลื่อนให้แถบพ้นแผงท่องจำ
+  const [m20x, m20y] = await toScr19(200, 1300), mbTop = (await page.locator('.sk-memo').boundingBox()).y;
+  check('0.20 เลื่อนท้ายหน้าขึ้นมาพ้นแผงท่องจำได้', m20y < mbTop - 10, `${m20y} < ${mbTop}`);
+  await shot('20-memo-covered');
+  const nStroke20 = (await cur()).strokes.length;
+  await page.mouse.click(m20x, m20y); await wait(300);
+  check('0.20 แตะแถบ = เปิดคำตอบ (ไม่เกิดเส้น) + ปุ่มจำได้/ยังไม่ได้', (await page.locator('.sk-memo').textContent()).includes(`เปิดแล้ว 1 / ${nCov}`) && await page.locator('.sk-memo-btns .ok').isVisible() && (await cur()).strokes.length === nStroke20);
+  await shot('20-memo-open');
+  await page.locator('.sk-memo-btns .ok').click(); await wait(300);
+  check('0.20 กด "จำได้ ✓" = นับจำได้ 1', (await page.locator('.sk-memo').textContent()).includes('จำได้ 1'));
+  await page.locator('.sk-memo .sk-memo-x').click(); await wait(300);
+  check('0.20 ออกจากโหมดท่องจำ = แถบเครื่องมือกลับมา', await page.locator('.sk-memo').isHidden() && await page.locator('.sk-tools').isVisible());
+
+  // 0.20 จดตอนครูสอน (จำลองไมค์: ครูพูดประโยคเดียว)
+  await page.evaluate(() => {
+    window.webkitSpeechRecognition = window.SpeechRecognition = class {
+      start() { setTimeout(() => { const r = [{ isFinal: true, 0: { transcript: 'วันนี้เรียนเรื่องไกลโคไลซิสเกิดในไซโทพลาซึม การบ้านทำรายงานระบบหายใจส่งวันศุกร์' } }]; this.onresult?.({ results: r }); }, 150); }
+      stop() { setTimeout(() => this.onend?.(), 10); } abort() {}
+    };
+  });
+  await page.locator('.sk-tool[data-tool="add"]').click(); await wait(300);
+  await page.locator('.sk-ins-tabs button', { hasText: 'ฟังครู' }).click(); await wait(200);
+  await shot('20-class-tab');
+  await page.locator('.sk-ins-imgs button', { hasText: 'เริ่มฟังครู' }).click(); await wait(700);
+  check('0.20 เริ่มฟังครู = การ์ดลอย + ข้อความที่ครูพูดขึ้นสด ๆ', await page.locator('.sk-class').isVisible() && (await page.locator('.sk-class-q').textContent()).includes('ไกลโคไลซิส'));
+  await shot('20-class-listening');
+  await page.locator('.sk-class-btns .place').click(); await wait(800);
+  const pg20 = await cur();
+  check('0.20 "วางลงหน้า" = หัว "ครูพูด · เวลา" + ข้อความลงท้ายหน้า', pg20.texts.some(t => t.v.startsWith('🎙 ครูพูด')) && pg20.texts.some(t => t.v.includes('ไกลโคไลซิส')));
+  const nTask20 = await page.evaluate(() => window.__sabaii.state.tasks.length);
+  await page.locator('.sk-class-btns .task').click(); await wait(1000);
+  const t20 = await page.evaluate(() => window.__sabaii.state.tasks.at(-1));
+  check('0.20 "+ เป็นงาน" = เพิ่มงานที่ครูสั่ง (วิชาของสมุด) + ป้ายงานใหม่บนหน้า', (await page.evaluate(() => window.__sabaii.state.tasks.length)) === nTask20 + 1 && t20.title === 'ทำรายงานระบบหายใจ' && !!t20.subject_id && (await cur()).shapes.some(o => (o.v || '').startsWith('📌 งานใหม่')), JSON.stringify({ title: t20.title, due: t20.due_date }));
+  const fc20 = page.waitForEvent('filechooser');
+  await page.locator('.sk-class-btns .cam').click();
+  await (await fc20).setFiles(path.join(ROOT, 'assets/landing/note-photo.jpg')); await wait(1500);
+  const pol20 = (await cur()).imgs.find(o => o.pol);
+  check('0.20 ถ่ายกระดาน = รูปโพลารอยด์ต่อท้ายหน้า พร้อมเวลา', !!pol20 && /^กระดาน \d/.test(pol20.pol), pol20?.pol);
+  await shot('20-class-placed');
+  await page.locator('.sk-class .sk-memo-x').click(); await wait(300);
+  check('0.20 เลิกฟังครู = การ์ดปิด', await page.locator('.sk-class').isHidden());
+
   await page.locator('.sk-close').click(); await page.waitForSelector('#sk', { state: 'detached' }); await wait(300);
   await page.locator('#note-back').click(); await wait(300);
 

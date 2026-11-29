@@ -5,6 +5,9 @@ import { h, put, toast, confirmBox, openModal, closeModal, onBack, pushBack, dro
 import { app, S, subj } from './shared.js';
 import { pickImage, prepareImage } from './images.js';
 import { relDay, toYMD, MONTH_SHORT, beYear } from '../domain/dates.js';
+import { startListening, speechEngine } from './voice.js';
+import { tasksFromLecture } from '../domain/speech.js';
+import { memoCovers, coverAt, coverColor, nextExam } from '../domain/memo.js';
 import * as G from '../domain/pages.js';
 import { TEMPLATES, applyTemplate, buildTemplate, STICKERS, stickerText, TEXT_PRESETS } from '../domain/templates.js';
 import { SUBJECT_COLORS } from '../data/store.js';
@@ -48,6 +51,9 @@ const P = {
   tbg: '<rect x="3" y="5" width="18" height="14" rx="4" fill="currentColor" fill-opacity=".28"/><path d="M8 15l4-8 4 8M9.5 12.5h5"/>',
   tdn: '<path d="M4 18l4-11 4 11M5.5 14h5"/><path d="M15 12h6"/>', tup: '<path d="M4 18l4-11 4 11M5.5 14h5"/><path d="M15 12h6M18 9v6"/>',
   add: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8v8M8 12h8"/>', tpl: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9h17M10 9v11.5"/>',
+  memo: '<path d="M9.5 4.5a3 3 0 00-3 3 3 3 0 00-2 5.2A3.2 3.2 0 007.7 18a2.8 2.8 0 004.3 1.6V5.6a2.6 2.6 0 00-2.5-1.1z"/><path d="M14.5 4.5a3 3 0 013 3 3 3 0 012 5.2 3.2 3.2 0 01-3.2 5.3 2.8 2.8 0 01-4.3 1.6"/><path d="M12 9.5h2.5M12 14h3"/>',
+  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/>',
   sticker: '<path d="M20.5 12A8.5 8.5 0 1112 3.5h8.5z"/><path d="M8.5 13.5s1.2 1.8 3.5 1.8 3.5-1.8 3.5-1.8M9 9.5h.01M15 9.5h.01"/>',
   camera: '<path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.4"/>', fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 };
@@ -293,10 +299,21 @@ export function drawLine(ctx, page, l) {
   if (l.hd === 2) head(p[0], p[1], p[2], p[3]);
   ctx.restore();
 }
+/** 0.20 รูปกระดาน (pol = คำบรรยาย) = กรอบโพลารอยด์ขาว + เทปแปะ · กล่องของรูป = ทั้งกรอบ */
+export const polPad = w => ({ p: w * .045, cap: w * .12 });
 function drawImg(ctx, o, onImg) {
   const el = imgEl(o, onImg);
   ctx.save(); spin(ctx, o.x + o.w / 2, o.y + o.h / 2, o.r);
-  if (el) ctx.drawImage(el, o.x, o.y, o.w, o.h); else { ctx.fillStyle = '#EEF1F6'; ctx.fillRect(o.x, o.y, o.w, o.h); }
+  let { x, y, w, h: hh } = o;
+  if (o.pol != null) {
+    const { p, cap } = polPad(o.w);
+    ctx.save(); ctx.shadowColor = 'rgba(11,27,77,.28)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6; ctx.fillStyle = '#fff'; ctx.fillRect(o.x, o.y, o.w, o.h); ctx.restore();
+    ctx.fillStyle = '#69778F'; ctx.font = `600 ${Math.round(cap * .36)}px ${FONT}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.fillText(o.pol, o.x + p, o.y + o.h - cap / 2);
+    x += p; y += p; w -= p * 2; hh -= p + cap;
+  }
+  if (el) ctx.drawImage(el, x, y, w, hh); else { ctx.fillStyle = '#EEF1F6'; ctx.fillRect(x, y, w, hh); }
+  if (o.pol != null) { ctx.fillStyle = 'rgba(255,214,102,.78)'; ctx.translate(o.x + o.w / 2, o.y); ctx.rotate(-.06); ctx.fillRect(-o.w * .14, -o.w * .03, o.w * .28, o.w * .06); }
   ctx.restore();
 }
 function drawText(ctx, t) {
@@ -351,6 +368,8 @@ const bag = t => t !== 'hl' && isDark() ? ed.dcolor : ed.color;
 const col = t => bag(t)[t === 'shape' ? 'shape' : t];
 const DESK = '#E4E9F1';
 const BOTTOM_ROOM = 150; // เลื่อนท้ายหน้าพ้นแถบเครื่องมือได้
+/** แผงท่องจำ/การ์ดฟังครูสูงกว่าแถบเครื่องมือ → เลื่อนท้ายหน้าขึ้นมาพ้นแผงได้ */
+const botRoom = () => ed.memo || ed.cl ? Math.max(BOTTOM_ROOM, (ed.root?.querySelector('.sk-bottom')?.offsetHeight || 0) + 20) : BOTTOM_ROOM;
 
 /** opts.stay = เปิดจากที่อื่น (เช่นโน้ตหน้างานในหน้าหลัก) → ปิดแล้วอยู่ที่เดิม ไม่พาไปหน้าวิชา/โปรเจกต์ */
 export async function openSketch(bookId, pageId = null, fromEl = null, opts = {}) {
@@ -408,6 +427,9 @@ function build() {
   ed.tools = h('div.sk-tools', { role: 'toolbar', 'aria-label': 'เครื่องมือ' }, Object.entries(TOOLS).map(([k, l]) =>
     h('button.sk-tool', { type: 'button', 'aria-label': l, title: l, 'data-tool': k, onclick: () => pickTool(k), html: si(TOOL_ICON[k] || k) + `<span>${TOOL_SHORT[k]}</span>` })));
   ed.ins = h('div.sk-ins', { hidden: true, role: 'dialog', 'aria-label': 'เพิ่มลงหน้า', onpointerdown: e => e.stopPropagation() });
+  ed.clsCard = h('div.sk-class', { hidden: true, role: 'region', 'aria-label': 'จดตอนครูสอน', onpointerdown: e => e.stopPropagation() });
+  ed.memoBar = h('div.sk-memo', { hidden: true, role: 'region', 'aria-label': 'โหมดท่องจำ' });
+  ed.memoChip = h('button.sk-memochip', { type: 'button', hidden: true, onclick: () => enterMemo() });
   ed.tplChip = h('button.sk-tplchip', { type: 'button', hidden: true, onclick: () => openInsert('tpl'), html: si('tpl') + '<span>หน้าว่าง · เริ่มจากแม่แบบ</span>' });
   ed.menu = h('div.sk-menu', { hidden: true });
   ed.root = h('div.sk', { id: 'sk', role: 'dialog', 'aria-label': 'สมุด ' + ed.book.title, style: { '--c': ed.book.color } },
@@ -417,7 +439,7 @@ function build() {
       h('div.sk-pages', ed.prevB, h('button.sk-name', { type: 'button', 'aria-label': 'เลือกหน้า', onclick: () => wide() ? toggleSide() : toggleStrip() }, ed.count, h('i', { html: si('down') })), ed.nextB),
       h('span.sk-gap'),
       ed.undoB, ed.redoB, b('sk-ib', 'more', 'ตั้งค่าหน้า', toggleMenu)),
-    h('div.sk-bottom', ed.strip, ed.tplChip, ed.opts, ed.tools),
+    h('div.sk-bottom', ed.strip, ed.tplChip, ed.memoBar, ed.clsCard, ed.opts, ed.tools), ed.memoChip,
     ed.menu, ed.ins);
   document.body.append(ed.root);
   bindPointer();
@@ -428,7 +450,7 @@ function build() {
     if (ed.editing && e.key !== 'Escape') return;
     const mod = e.ctrlKey || e.metaKey;
     const key = e.key.toLowerCase();
-    if (e.key === 'Escape') { if (ed.editing) ed.editing.ta.blur(); else if (!ed.ins.hidden) closeInsert(); else if (!ed.menu.hidden) toggleMenu(); else if (!ed.strip.hidden) toggleStrip(); else if (ed.sel) setSel(null); else if (Math.abs(ed.z - 1) > .02) resetZoom(); else closeSketch(); e.preventDefault(); }
+    if (e.key === 'Escape') { if (ed.editing) ed.editing.ta.blur(); else if (ed.memo) exitMemo(); else if (!ed.ins.hidden) closeInsert(); else if (!ed.menu.hidden) toggleMenu(); else if (!ed.strip.hidden) toggleStrip(); else if (ed.sel) setSel(null); else if (Math.abs(ed.z - 1) > .02) resetZoom(); else closeSketch(); e.preventDefault(); }
     else if (mod && key === 'z') { e.shiftKey ? redo() : undo(); e.preventDefault(); }
     else if (mod && key === 'y') { redo(); e.preventDefault(); }
     else if (mod && key === 'c' && ed.sel) { clip = { items: G.copyItems(ed.page, ed.sel), n: 0 }; toast('คัดลอกแล้ว'); e.preventDefault(); }
@@ -474,7 +496,7 @@ function clampView(z, vx, vy) {
   const s = ed.k * z, pw = PW * s, ph = ed.H * s, L = ed.lpad || 0, aw = ed.sw - L;
   vx = pw <= aw ? L + (aw - pw) / 2 : Math.max(ed.sw - pw, Math.min(L, vx));
   // ซูมออก (ต่ำกว่า 100%) = เห็นทั้งหน้าลอยบนโต๊ะ มีที่ว่างพ้นแถบปุ่มบน/ล่าง
-  const top = z < .999 ? 76 : 0, bot = z < .999 ? 104 : BOTTOM_ROOM;
+  const top = z < .999 ? 76 : 0, bot = z < .999 ? 104 : botRoom();
   vy = ph + top + bot <= ed.sh ? Math.max(top, (ed.sh - ph) / 2) : Math.max(ed.sh - ph - bot, Math.min(top, vy));
   return [vx, vy];
 }
@@ -545,6 +567,7 @@ function redraw() {
   }
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, PW, ed.H); ctx.clip();
   drawPage(ctx, ed.page, 1 / sc(), { hide: ed.editing?.id, onImg: requestRedraw, H: ed.H, view: [-ed.vy / sc() - 60, (ed.sh - ed.vy) / sc() + 60] });
+  if (ed.memo) drawMemo(ctx);
   ctx.restore();
 }
 function clearInk() { const ctx = ed.ink.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ed.ink.width, ed.ink.height); return setT(ctx); }
@@ -571,6 +594,7 @@ function paintChrome() {
   ed.tplChip.hidden = !G.isBlank(ed.page) || !!ed.page.cover || !ed.ins.hidden;
   ed.tools.style.setProperty('--pen', col('pen')); ed.tools.style.setProperty('--hl', ed.color.hl);
   ed.root.classList.toggle('dark-paper', isDark());
+  paintMemoChip();
   if (!ed.strip.hidden) paintStrip();
   paintSide();
   paintToc();
@@ -727,6 +751,7 @@ function bindPointer() {
       if (Math.hypot(vx, vy) > 2) ed.flingR = requestAnimationFrame(f);
     }
     if (t.mode === 'pen-swipe') return;
+    if (!t.mode && ed.memo && t.n === 1) { memoTap((t.c0x - t.rl - ed.vx) / sc(), (t.c0y - t.rt - ed.vy) / sc()); return; }
     // นิ้วเดียวตอนใช้สไตลัส: ปัดแรง ๆ ซ้ายขวา = เปลี่ยนหน้า
     if (t.n === 1 && ed.z <= 1.001 && t.last) { const dx = t.last.cx - t.c0x, dy = t.last.cy - t.c0y; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) turn(dx < 0 ? 1 : -1); }
   }
@@ -742,6 +767,7 @@ function bindPointer() {
     cancelAnimationFrame(ed.flingR);
     if (ptrs.size === 2) { cancel(); panStart(); return; }
     if (ptrs.size > 2) return;
+    if (ed.memo) { panStart(); return; } // โหมดท่องจำ: นิ้วเดียว = เลื่อน · แตะ = เปิด/ปิดแถบ (ตอนปล่อย)
     if (ed.penSeen && e.pointerType === 'touch') { panStart(); return; }
     if (ed.editing) { commitText(); if (ed.tool === 'text') return; }
     e.preventDefault();
@@ -1273,7 +1299,7 @@ function commitText() {
 }
 
 /* ---------- รูป ---------- */
-async function insertImage(camera = false) {
+async function insertImage(camera = false, pol = null) {
   const file = await pickImage({ camera });
   if (!file || !ed.open) return;
   let blob;
@@ -1283,11 +1309,16 @@ async function insertImage(camera = false) {
   const r = el.naturalHeight / el.naturalWidth;
   let w = 640, hh = w * r; if (hh > 820) { hh = 820; w = hh / r; }
   const cy = (ed.sh * .42 - ed.vy) / sc(); // กลางจอที่กำลังดูอยู่
-  const o = { id: G.pid('i'), x: Math.round((PW - w) / 2), y: Math.round(Math.max(40, cy - hh / 2)), w: Math.round(w), h: Math.round(hh), blob };
+  let o = { id: G.pid('i'), x: Math.round((PW - w) / 2), y: Math.round(Math.max(40, cy - hh / 2)), w: Math.round(w), h: Math.round(hh), blob };
+  if (pol != null) { // กระดานจากโหมดจดตอนครูสอน: โพลารอยด์ต่อท้ายหน้า เอียงนิด ๆ
+    const fw = 620, { p, cap } = polPad(fw), iw = fw - p * 2, ih = Math.min(640, iw * r), y = contentEnd() + 50;
+    o = { ...o, x: Math.round((PW - fw) / 2), y: Math.round(y), w: fw, h: Math.round(ih + p + cap), r: -.025, pol };
+  }
   imgs.set(o.id, { el, ready: true, wait: new Set() });
   remember();
   ed.page = { ...ed.page, imgs: [...ed.page.imgs, o] };
   grow(o.y + o.h);
+  if (pol != null) { changed(); showAt(o.y); toast('แปะรูปกระดานลงหน้าแล้ว'); return; }
   ed.tool = 'lasso'; changed(); setSel({ ...G.emptySel(), imgs: [o.id] });
   toast('ลากเพื่อย้าย · จับมุมย่อขยาย · จับ ⟳ หมุน');
 }
@@ -1342,6 +1373,7 @@ function toggleMenu() {
   put(ed.menu,
     h('p.sk-mh', 'กระดาษหน้านี้'),
     h('div.sk-papers', Object.entries(G.PAPERS).map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(ed.page.paper === k), onclick: () => setPaper(k) }, h('i.pp.pp-' + k), h('span', l)))),
+    h('button.sk-mi', { type: 'button', onclick: () => { ed.menu.hidden = true; enterMemo(); }, html: si('memo') + '<span>โหมดท่องจำ (ปิดคำที่ไฮไลต์)</span>' }),
     h('button.sk-mi', { type: 'button', onclick: () => { ed.menu.hidden = true; openInsert('tpl'); }, html: si('tpl') + '<span>ใช้แม่แบบหน้า</span>' }),
     h('button.sk-mi', { type: 'button', onclick: () => { ed.menu.hidden = true; addAfter(); }, html: si('plus') + '<span>แทรกหน้าใหม่ถัดจากหน้านี้</span>' }),
     h('button.sk-mi', { type: 'button', onclick: () => sendToTask(), html: si('send') + '<span>ส่งไปโน้ตของงาน</span>' }),
@@ -1369,7 +1401,7 @@ function sendToTask() {
 }
 /* ---------- 0.19 แผง "+ เพิ่ม" แบบ Canva: แม่แบบ · ข้อความ · รูปทรง · สติกเกอร์ · รูป ----------
    ทุกอย่างที่เพิ่ม = วางกลางจอที่กำลังดู + เลือกไว้ให้ (เครื่องมือเป็น "เลือก") → ลากย้าย/ย่อขยาย/แต่งต่อได้ทันที */
-const INS_TABS = [['tpl', 'แม่แบบ', 'tpl'], ['text', 'ข้อความ', 'text'], ['shape', 'รูปทรง', 'shape'], ['stk', 'สติกเกอร์', 'sticker'], ['img', 'รูปภาพ', 'img']];
+const INS_TABS = [['tpl', 'แม่แบบ', 'tpl'], ['text', 'ข้อความ', 'text'], ['shape', 'รูปทรง', 'shape'], ['stk', 'สติกเกอร์', 'sticker'], ['img', 'รูปภาพ', 'img'], ['class', 'ฟังครู', 'mic']];
 function openInsert(tab = ed.insTab || 'tpl') {
   if (ed.editing) commitText();
   ed.menu.hidden = true; ed.strip.hidden = true; ed.root.classList.remove('strip-on');
@@ -1401,6 +1433,12 @@ function paintInsert() {
       h('div.sk-ins-shapes', Object.entries(SHAPES).map(([k, l]) => h('button', { type: 'button', 'aria-label': l, title: l, onclick: () => addShapeKind(k), html: si(k) + `<span>${l}</span>` })))];
   } else if (tab === 'stk') {
     body = STICKERS.map(g => [h('p.sk-sub', g.name), h('div.sk-stk' + (g.text ? '.txt' : ''), g.items.map(v => h('button', { type: 'button', 'aria-label': v, onclick: () => addSticker(v, !!g.text) }, v)))]);
+  } else if (tab === 'class') {
+    body = [h('p.sk-ins-tip', 'ในห้องเรียน: ครูพูดอะไรก็กลายเป็นข้อความ · ครูสั่งงาน = เพิ่มเป็นงานพร้อมกำหนดส่ง'),
+      h('div.sk-ins-imgs',
+        h('button.cls', { type: 'button', onclick: () => { closeInsert(); startClass(); }, html: si('mic') + '<b>เริ่มฟังครู</b><small>ถอดเสียงเป็นข้อความสด ๆ · วางลงหน้าเมื่อไหร่ก็ได้</small>' }),
+        h('button', { type: 'button', onclick: () => { closeInsert(); boardPhoto(); }, html: si('camera') + '<b>ถ่ายกระดาน</b><small>แปะเป็นรูปโพลารอยด์ต่อท้ายหน้า พร้อมเวลา</small>' })),
+      h('p.sk-ins-tip.sm', 'ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้ (ต้องต่อเน็ต)')];
   } else {
     body = h('div.sk-ins-imgs',
       h('button', { type: 'button', onclick: () => { closeInsert(); insertImage(); }, html: si('img') + '<b>เลือกรูปจากเครื่อง</b><small>รูปกระดาน · สไลด์ครู · ภาพประกอบ</small>' }),
@@ -1449,6 +1487,193 @@ function addTextPreset(p) {
   const c = viewCenter(), w = Math.min(PW - 80, p.w || 700);
   const t = { id: G.pid('t'), x: Math.round(Math.max(30, Math.min(PW - w - 30, c.x - w / 2))), y: Math.round(c.y - p.s * .7), w, s: p.s, c: p.c || col('text'), v: '', ...(p.b ? { b: true } : {}), ...(p.al ? { al: p.al } : {}), ...(p.bg ? { bg: p.bg } : {}) };
   editText(t, true, p.label);
+}
+/* ---------- 0.20 โหมดท่องจำ: ที่ไฮไลต์ไว้ = แถบปิดคำตอบ · แตะเพื่อเปิด · จำได้/ยังไม่ได้ · ผูกกับสอบที่ใกล้ที่สุด ---------- */
+const coversNow = () => memoCovers(ed.page, textH);
+function paintMemoChip() {
+  if (!ed.memoChip) return;
+  const n = ed.page.cover ? 0 : coversNow().length;
+  ed.memoChip.hidden = !n || !!ed.memo || !!ed.editing;
+  if (!ed.memoChip.hidden) ed.memoChip.innerHTML = si('memo') + `<span>ท่องจำ · ${n}</span>`;
+  if (ed.memo && ed.memo.page !== ed.page.id) { // พลิกหน้าระหว่างท่อง = เริ่มหน้าใหม่
+    if (n) { ed.memo = { page: ed.page.id, open: new Set(), ok: new Set(), again: new Set(), last: null }; paintMemo(); } else exitMemo();
+  }
+}
+function enterMemo() {
+  if (ed.editing) commitText();
+  if (!coversNow().length) { toast('ใช้ปากกาเน้นทับคำตอบ/คำสำคัญก่อน แล้วเข้าโหมดท่องจำ — ที่ไฮไลต์จะกลายเป็นแถบปิด'); return; }
+  closeInsert(); ed.menu.hidden = true; setSel(null);
+  ed.memo = { page: ed.page.id, open: new Set(), ok: new Set(), again: new Set(), last: null };
+  ed.root.classList.add('memo-on'); ed.memoBar.hidden = false;
+  paintMemo(); paintChrome(); setView(ed.z, ed.vx, ed.vy);
+}
+function exitMemo() {
+  if (!ed.memo) return;
+  ed.memo = null; ed.root.classList.remove('memo-on'); ed.memoBar.hidden = true;
+  paintChrome(); setView(ed.z, ed.vx, ed.vy);
+}
+function memoTap(x, y) {
+  const m = ed.memo, c = coverAt(coversNow(), x, y, 10 / sc());
+  if (!c) return;
+  if (m.open.has(c.id)) { m.open.delete(c.id); if (m.last === c.id) m.last = null; }
+  else { m.open.add(c.id); m.last = c.id; navigator.vibrate?.(8); }
+  paintMemo(); redraw();
+}
+function memoGrade(ok) {
+  const m = ed.memo, id = m.last; if (!id) return;
+  if (ok) { m.ok.add(id); m.again.delete(id); }
+  else { m.again.add(id); m.ok.delete(id); m.open.delete(id); }
+  m.last = null;
+  const n = coversNow().length;
+  if (ok && m.ok.size === n) toast(`จำได้ครบ ${n}/${n} แล้ว เก่งมาก! 🎉`);
+  paintMemo(); redraw();
+}
+function memoAll(open) {
+  const m = ed.memo, cs = coversNow();
+  m.open = new Set(open ? cs.map(c => c.id) : []); m.last = null;
+  if (!open) { m.ok.clear(); m.again.clear(); }
+  paintMemo(); redraw();
+}
+function paintMemo() {
+  const m = ed.memo; if (!m) return;
+  const n = coversNow().length, opened = m.open.size, ex = nextExam(S().tasks, ed.book.subject_id, toYMD(new Date()));
+  const exam = ex && h('div.sk-memo-exam', h('b', ex.days === 0 ? 'วันนี้' : String(ex.days), ex.days ? h('small', 'วัน') : ''),
+    h('span', h('strong', ex.task.title), h('small', ex.days === 0 ? 'สอบวันนี้ · ทวนรอบสุดท้าย' : ex.days === 1 ? 'สอบพรุ่งนี้' : `อีก ${ex.days} วันสอบ`)));
+  const bt = (cls, html, on, label) => h('button.' + cls, { type: 'button', onclick: on, html, 'aria-label': label || null });
+  put(ed.memoBar,
+    exam || '',
+    h('div.sk-memo-head', h('span', { html: si('memo') + '<b>โหมดท่องจำ</b>' }), h('em', `เปิดแล้ว ${opened} / ${n}`), m.ok.size ? h('strong', `จำได้ ${m.ok.size} ✓`) : '',
+      bt('sk-memo-x', si('close'), exitMemo, 'ออกจากโหมดท่องจำ')),
+    h('div.sk-memo-bar', h('i', { style: { width: (n ? m.ok.size / n * 100 : 0) + '%' } }), h('i.open', { style: { width: (n ? Math.max(0, opened - m.ok.size) / n * 100 : 0) + '%' } })),
+    m.last
+      ? h('div.sk-memo-btns', bt('again', '<span>ยังไม่ได้ ↺</span>', () => memoGrade(false)), bt('ok', '<span>จำได้ ✓</span>', () => memoGrade(true)))
+      : h('div.sk-memo-btns', bt('soft', '<span>ปิดทั้งหมด</span>', () => memoAll(false)), bt('soft', si('eye') + '<span>เปิดทั้งหมด</span>', () => memoAll(true))),
+    m.last ? '' : h('p.sk-memo-tip', m.again.size ? `แถบสีแดง = ยังจำไม่ได้ ${m.again.size} อัน · ลองอีกรอบ` : 'นึกคำตอบในใจก่อน แล้วแตะแถบเพื่อเปิดดู'));
+}
+function drawMemo(ctx) {
+  const m = ed.memo, S1 = 1 / sc();
+  for (const c of coversNow()) {
+    const w = c.x1 - c.x0, hh = c.y1 - c.y0, r = Math.min(14, hh / 3);
+    ctx.save();
+    if (!m.open.has(c.id)) {
+      ctx.fillStyle = m.again.has(c.id) ? '#E5484D' : coverColor(c.c);
+      ctx.shadowColor = 'rgba(11,27,77,.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+      ctx.beginPath(); ctx.roundRect?.(c.x0, c.y0, w, hh, r) ?? ctx.rect(c.x0, c.y0, w, hh); ctx.fill();
+      ctx.shadowColor = 'transparent';
+      const fs = Math.max(16, Math.min(30, hh * .42));
+      if (w > fs * 2.6) { ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.font = `700 ${fs}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(m.again.has(c.id) ? 'ลองอีกที ↺' : 'แตะดู', c.x0 + w / 2, c.y0 + hh / 2 + fs * .05); }
+    } else {
+      ctx.lineWidth = 3 * S1; ctx.strokeStyle = m.ok.has(c.id) ? '#16B76A' : '#0A6CF1';
+      if (!m.ok.has(c.id)) ctx.setLineDash([7 * S1, 5 * S1]);
+      ctx.beginPath(); ctx.roundRect?.(c.x0 - 4, c.y0 - 4, w + 8, hh + 8, r + 4) ?? ctx.rect(c.x0 - 4, c.y0 - 4, w + 8, hh + 8); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+/* ---------- 0.20 จดตอนครูสอน: ฟังครู → ข้อความสด · วางลงหน้า · ครูสั่งงาน → เป็นงาน · ถ่ายกระดาน → โพลารอยด์ ---------- */
+const FATAL_MIC = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'start-failed', 'language-not-supported', 'unsupported', 'not_granted', 'unavailable', 'dismissed', 'no_gesture', 'rate_limited', 'upstream_error', 'invalid_argument']);
+const hhmm = () => new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+/** ท้ายสุดของของบนหน้า (หน่วยหน้า) — ของจากห้องเรียนต่อท้ายเหมือนจดลงสมุดจริง */
+function contentEnd() {
+  const all = {}; for (const k of G.KINDS) all[k] = (ed.page[k] || []).map(o => o.id);
+  return Math.max(150, G.selBox(ed.page, all, textH)?.y1 || 0);
+}
+function showAt(y) { glide(ed.z, ed.vx, Math.min(0, ed.sh * .3 - y * sc()), 320); }
+/** ต้องเรียกจากการแตะโดยตรง (ไมค์ต้องเริ่มจากการแตะ) */
+function startClass() {
+  if (ed.memo) exitMemo();
+  if (!speechEngine()) { toast('เครื่องนี้ฟังเสียงไม่ได้ — ใช้ "ถ่ายกระดาน" หรือพิมพ์แทนนะ'); return; }
+  ed.cl ||= { text: '', cur: '', placed: 0, taskFrom: 0, t0: Date.now(), on: false, err: '' };
+  ed.cl.on = true; ed.cl.err = '';
+  ed.clsCard.hidden = false; ed.root.classList.add('class-on');
+  clearInterval(ed.cl.tick); ed.cl.tick = setInterval(paintClassTime, 1000);
+  listenLoop(); paintClass();
+}
+function listenLoop() {
+  const cl = ed.cl; if (!cl?.on) return;
+  const base = cl.text;
+  cl.rec = startListening({
+    onText: v => { if (ed.cl !== cl) return; cl.cur = (base ? base + ' ' : '') + v; paintClassText(); },
+    onEnd: (v, err) => {
+      if (ed.cl !== cl) return;
+      cl.text = ((base ? base + ' ' : '') + (v || '')).trim(); cl.cur = cl.text;
+      if (!cl.on) { paintClass(); return; }
+      if (err && FATAL_MIC.has(err)) { cl.on = false; cl.err = err === 'not-allowed' || err === 'not_granted' ? 'ไม่ได้อนุญาตไมโครโฟน' : 'ฟังต่อไม่ได้ตอนนี้'; paintClass(); return; }
+      setTimeout(listenLoop, 250); // เบราว์เซอร์หยุดเองตอนครูเงียบ → ฟังต่อให้
+    },
+  });
+}
+function pauseClass() { const cl = ed.cl; if (!cl) return; if (cl.on) { cl.on = false; cl.rec?.stop(); paintClass(); } else startClass(); }
+function stopClass(silent = false) {
+  const cl = ed.cl; if (!cl) return;
+  cl.on = false; clearInterval(cl.tick); try { cl.rec?.abort(); } catch {}
+  ed.cl = null; ed.clsCard.hidden = true; ed.root.classList.remove('class-on');
+  if (!silent) paintChrome();
+}
+const classText = () => (ed.cl?.cur || ed.cl?.text || '').trim();
+/** วางส่วนที่ครูพูดซึ่งยังไม่ได้วางลงท้ายหน้า: หัวเล็ก "ครูพูด · เวลา" + ข้อความ */
+function placeClass(quiet = false) {
+  const cl = ed.cl; if (!cl) return;
+  const all = classText(), part = all.slice(cl.placed).trim();
+  if (!part) { if (!quiet) toast('ยังไม่มีข้อความใหม่ให้วาง'); return; }
+  const y = contentEnd() + 40;
+  const head = { id: G.pid('t'), x: 60, y, w: 880, s: 26, c: '#69778F', v: `🎙 ครูพูด · ${hhmm()}` };
+  const body = { id: G.pid('t'), x: 60, y: y + 44, w: 880, s: 34, c: col('text'), v: part };
+  remember(); ed.page = { ...ed.page, texts: [...ed.page.texts, head, body] };
+  cl.placed = all.length;
+  grow(body.y + textH(body)); changed();
+  if (!quiet) { showAt(y); toast('วางลงหน้าแล้ว · ไฮไลต์คำสำคัญไว้ท่องจำได้'); }
+  paintClass();
+}
+/** ครูสั่งงาน → แยกเป็นงาน (วิชาของสมุดนี้ถ้าครูไม่ได้บอก) + ป้าย "งานใหม่" บนหน้า */
+async function classToTasks() {
+  const cl = ed.cl; if (!cl) return;
+  const all = classText(), part = all.slice(cl.taskFrom);
+  const ds = tasksFromLecture(part, { subjects: S().subjects });
+  if (!ds.length) { toast('ยังไม่ได้ยินครูสั่งงาน — เช่น "การบ้านแบบฝึกหัดหน้า 20 ส่งวันศุกร์"'); return; }
+  const sid = ed.book.subject_id || null, key = G.pid('cls');
+  const items = ds.map((d, i) => ({ title: d.title, subject_id: d.subject_id || sid, type: d.type || 'homework', due_date: d.due_date || null, due_time: d.due_time || null, source: 'teacher', draft_key: `${key}-${i}` }));
+  try {
+    const saved = await app.store.addTasks(items);
+    const when = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    for (const t of saved) { const d = ds[items.findIndex(x => x.draft_key === t.draft_key)]; if (d?.raw) await app.store.addAttachment(t.id, { kind: 'text', text: `ครูพูด · ${when}\n“${d.raw.slice(0, 1800)}”` }); }
+    cl.taskFrom = all.length;
+    if (!ed.open) return;
+    remember();
+    let y = contentEnd() + 30;
+    for (const t of saved) {
+      const due = t.due_date ? ' · ส่ง ' + relDay(t.due_date, toYMD(new Date())) : '';
+      addShape({ k: 'round', x: 60, y, w: 880, h: 84, c: '#16B76A', f: 'tint', sw: 3 }, false);
+      const sh = ed.page.shapes[ed.page.shapes.length - 1];
+      ed.page = { ...ed.page, shapes: ed.page.shapes.map(o => o.id === sh.id ? { ...o, v: `📌 งานใหม่: ${t.title}${due}`, s: 28 } : o) };
+      y += 100;
+    }
+    changed(); showAt(y - 100);
+    toast(`เพิ่ม ${saved.length} งานแล้ว · ดูได้ที่หน้าหลัก`);
+  } catch (e) { toast(e.message || 'เพิ่มงานไม่สำเร็จ'); }
+}
+function boardPhoto() { insertImage(true, `กระดาน ${hhmm()}`); }
+function paintClassTime() { const el = ed.clsCard?.querySelector('.sk-class-time'); if (el && ed.cl) { const s = Math.floor((Date.now() - ed.cl.t0) / 1000); el.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; } }
+function paintClassText() {
+  const el = ed.clsCard?.querySelector('.sk-class-q'); if (!el || !ed.cl) return;
+  const all = classText(), part = all.slice(ed.cl.placed).trim();
+  el.textContent = part ? '“' + (part.length > 150 ? '…' + part.slice(-150) : part) + '”' : (ed.cl.on ? 'ฟังอยู่… ครูพูดอะไรจะขึ้นตรงนี้' : 'หยุดฟังอยู่');
+  el.classList.toggle('empty', !part);
+}
+function paintClass() {
+  const cl = ed.cl; if (!cl) return;
+  put(ed.clsCard,
+    h('div.sk-class-head',
+      h('button.sk-class-mic' + (cl.on ? '.on' : ''), { type: 'button', 'aria-label': cl.on ? 'หยุดฟังชั่วคราว' : 'ฟังต่อ', onclick: pauseClass, html: si('mic') }),
+      h('span', h('b', cl.err || (cl.on ? 'กำลังฟังครู' : 'หยุดฟังอยู่ · แตะไมค์เพื่อฟังต่อ')), h('small.sk-class-time', '00:00')),
+      cl.on ? h('i.sk-class-wave', [0, 1, 2, 3, 4, 5, 6].map(() => h('i'))) : '',
+      h('button.sk-memo-x', { type: 'button', 'aria-label': 'เลิกฟังครู', onclick: () => { placeClass(true); stopClass(); }, html: si('close') })),
+    h('p.sk-class-q'),
+    h('div.sk-class-btns',
+      h('button.place', { type: 'button', onclick: () => placeClass() }, 'วางลงหน้า ↓'),
+      h('button.task', { type: 'button', onclick: () => classToTasks() }, '+ เป็นงาน'),
+      h('button.cam', { type: 'button', 'aria-label': 'ถ่ายกระดาน', onclick: boardPhoto, html: si('camera') })));
+  paintClassTime(); paintClassText();
 }
 function setPaper(k) {
   ed.page = { ...ed.page, paper: k };
@@ -1540,6 +1765,8 @@ export async function closeSketch(fromPop = false) {
   if (!ed.open || ed.closing) return;
   ed.closing = true;
   if (ed.editing) commitText();
+  ed.memo = null;
+  if (ed.cl) { placeClass(true); stopClass(true); }
   setSel(null);
   cancelAnimationFrame(ed.flingR); cancelAnimationFrame(ed.glideR);
   try { await flush(false); } catch {}
