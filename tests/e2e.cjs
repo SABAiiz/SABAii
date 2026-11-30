@@ -187,15 +187,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('06-tasks-month');
   // 0.9.9: แท็บสมุด — การ์ดวิชาแบบ B (ไอคอนวิชา) · ค้นในโน้ต · แตะการ์ด = หน้าวิชา
   await page.locator('#nav a[data-r="notebook"]').click();
-  await page.waitForSelector('.nb-cards');
+  await page.waitForSelector('.nb-start');
   const nVis = await page.evaluate(() => window.__sabaii.state.subjects.filter(s => !s.hidden).length);
-  check('0.9.9 สมุด: การ์ดวิชาครบทุกวิชาที่ไม่ได้ซ่อน + มีไอคอน', (await page.locator('.nb-card').count()) === nVis && (await page.locator('.nb-card .si').count()) === nVis, String(nVis));
+  check('0.24 สมุด (ยังไม่มีเล่ม): ปุ่มเริ่มสมุดครบทุกวิชาที่ไม่ได้ซ่อน + มีไอคอน', (await page.locator('.nb-chip:not(.nb-add)').count()) === nVis && (await page.locator('.nb-chip:not(.nb-add) .si').count()) === nVis, String(nVis));
   check('0.9.9 เมนูล่าง 4 ช่อง · อยู่ที่ "สมุด"', (await page.locator('#nav a').count()) === 4 && (await page.locator('#nav a[data-r="notebook"][aria-current="page"]').count()) === 1);
-  await page.locator('#nb-q').fill('4.1');
-  check('0.9.9 ค้นในสมุด → เจองานที่มีคำนั้น · การ์ดวิชาซ่อน', (await page.locator('.nb-hit').count()) >= 1 && !(await page.locator('.nb-grid').isVisible()));
+  check('0.24 ช่องค้นซ่อนไว้จนแตะปุ่มค้นหา', !(await page.locator('#nb-q').isVisible()));
+  await page.locator('.nb-sbtn').click(); await page.locator('#nb-q').fill('4.1');
+  check('0.9.9 ค้นในสมุด → เจองานที่มีคำนั้น · ชั้นสมุดซ่อน', (await page.locator('.nb-hit').count()) >= 1 && !(await page.locator('.nb-body').isVisible()));
   await page.locator('#nb-q').fill(''); await page.locator('#nb-q').dispatchEvent('input');
   await shot('06b-notebook');
-  await page.locator('.nb-card', { hasText: 'ฟิสิกส์' }).click();
+  await page.locator('.nb-chip', { hasText: 'ฟิสิกส์' }).click();
   await page.locator('.sv-tabs button', { hasText: 'งาน' }).click(); // 0.11: หน้าวิชาเปิดที่แท็บโน้ต
   await page.waitForSelector('#page .tcard');
   check('หน้าวิชาฟิสิกส์: ภาพย่อจากรูปที่ถ่าย', (await page.locator('.tcard .strip .mini').count()) >= 1 && (await page.locator('.tcard .strip .mini .nitem.photo').count()) === 1);

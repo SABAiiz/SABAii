@@ -26,8 +26,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.goto('http://sabaii.test/#/notebook');
   await page.waitForSelector('#ob-skip'); await page.locator('#ob-skip').click(); await wait(400);
   await page.waitForSelector('.nb-add');
-  check('0.11 หน้าสมุด: การ์ดวิชา + ปุ่ม "เพิ่ม วิชา/โปรเจกต์" + ชวนเริ่มโปรเจกต์แรก', await page.locator('.nb-add').isVisible() && (await page.locator('.nb-card').count()) >= 8 && await page.locator('.nb-proj.empty').isVisible());
-  check('0.11 วิชาที่ยังไม่มีสมุด = "แตะเพื่อเริ่มจด"', (await page.locator('.nb-card', { hasText: 'ฟิสิกส์' }).textContent()).includes('แตะเพื่อเริ่มจด'));
+  check('0.24 หน้าสมุดยังไม่มีเล่ม: ปุ่มเริ่มสมุดทุกวิชา + ปุ่ม "วิชา/โปรเจกต์" + คำชวน · ไม่มีเขียนต่อ/ชั้น', await page.locator('.nb-add').isVisible() && (await page.locator('.nb-chip:not(.nb-add)').count()) >= 8 && await page.locator('.nb-hint').isVisible() && !(await page.locator('.nb-hero, .nb-shelf').count()));
+  check('0.24 วิชาที่ยังไม่มีสมุด = ปุ่มเล็กในแถว "เริ่มเล่มแรก"', (await page.locator('.nb-chip', { hasText: 'ฟิสิกส์' }).count()) === 1);
 
   // สมุดของวิชาฟิสิกส์ (แบบเริ่มเขียนเลย ไม่มีหน้าปก)
   await page.locator('.nb-add').click(); await wait(400);
@@ -175,20 +175,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('08b-cover-toc');
   await page.locator('.sk-close').click(); await page.waitForSelector('#sk', { state: 'detached' }); await wait(300);
   check('0.11 ปิดโปรเจกต์ → หน้าโปรเจกต์ (ทุกหน้า)', await page.evaluate(() => location.hash.startsWith('#/book/')) && (await page.locator('.bk-thumb[data-id]').count()) === 2);
-  await page.locator('#nav a[data-r="notebook"]').click(); await page.waitForSelector('.nb-proj'); await wait(300);
-  check('0.11 หน้าสมุด: โปรเจกต์ 1 เล่ม · การ์ดฟิสิกส์มีหน้าโน้ตจริงซ้อนโผล่', (await page.locator('.nb-proj:not(.empty)').count()) === 1 && (await page.locator('.nb-card', { hasText: 'ฟิสิกส์' }).locator('.nb-peek canvas').count()) === 2);
+  await page.locator('#nav a[data-r="notebook"]').click(); await page.waitForSelector('.nb-hero'); await wait(300);
+  check('0.24 หน้าสมุด: เขียนต่อ = หน้าที่เพิ่งเขียน (โปรเจกต์) · ปกฟิสิกส์เห็นหน้าจริง · วิชาที่มีเล่มแล้วไม่อยู่ในปุ่มเริ่ม', (await page.locator('.nb-hero').textContent()).includes('Unit 5') && (await page.locator('.nb-cover', { hasText: 'ฟิสิกส์' }).locator('.nb-cv .pg canvas').count()) === 1 && (await page.locator('.nb-chip', { hasText: 'ฟิสิกส์' }).count()) === 0);
   await shot('08-shelf');
-  await page.locator('#nb-q').fill('นิวตัน');
+  await page.locator('.nb-sbtn').click(); await page.locator('#nb-q').fill('นิวตัน');
   check('ค้นในสมุดเจอข้อความที่พิมพ์ในหน้า', (await page.locator('.nb-hit', { hasText: 'หน้า 1' }).count()) === 1);
   await page.locator('#nb-q').fill('');  await page.locator('#nb-q').dispatchEvent('input');
 
   // เปิดใหม่ข้อมูลยังอยู่
-  await page.reload(); await page.waitForSelector('.nb-proj'); await wait(300);
+  await page.reload(); await page.waitForSelector('.nb-cover'); await wait(300);
   const kept = await page.evaluate(() => ({ b: window.__sabaii.state.books.length, p: window.__sabaii.state.pages.length, t: window.__sabaii.state.pages.flatMap(p => p.texts).map(t => t.v) }));
   check('เปิดแอปใหม่: สมุด/หน้า/ข้อความยังอยู่', kept.b === 2 && kept.p === 5 && kept.t.includes('กฎของนิวตัน'), JSON.stringify(kept));
 
   // ---------- 0.10.1 ยกระดับ ----------
-  await page.locator('.nb-card', { hasText: 'ฟิสิกส์' }).click(); await page.waitForSelector('.bk-go'); await wait(300);
+  await page.locator('.nb-cover', { hasText: 'ฟิสิกส์' }).click(); await page.waitForSelector('.bk-go'); await wait(300);
   await shot('09-subject');
   await page.locator('.bk-go').click(); await page.waitForSelector('#sk.in'); await wait(800);
   check('แตะการ์ดวิชา → หน้าวิชา → "เขียนต่อ" เปิดหน้าล่าสุด', await page.locator('#sk').isVisible() && (await page.locator('.sk-name b').textContent()) === '1 / 3');
@@ -246,8 +246,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('13-overview2');
 
   // วิชาที่ยังไม่มีสมุด → "เริ่มจด" ได้หน้าปก
-  await page.locator('#nav a[data-r="notebook"]').click(); await page.waitForSelector('.nb-card'); await wait(200);
-  await page.locator('.nb-card', { hasText: 'เคมี' }).click(); await page.waitForSelector('.sv-empty'); await wait(200);
+  await page.locator('#nav a[data-r="notebook"]').click(); await page.waitForSelector('.nb-chip'); await wait(200);
+  await page.locator('.nb-chip', { hasText: 'เคมี' }).click(); await page.waitForSelector('.sv-empty'); await wait(200);
   await shot('14-empty-subject');
   await page.locator('.sv-empty .btn').click(); await page.waitForSelector('#sk.in'); await wait(700);
   check('0.11 วิชาว่าง → "เริ่มจด" = สมุดวิชาพร้อมหน้าปก เปิดที่หน้าปก', (await page.locator('.sk-name b').textContent()) === '1 / 2' && await page.evaluate(() => window.__sabaii.state.pages.some(p => p.cover && window.__sabaii.state.books.find(b => b.id === p.book_id)?.title === 'เคมี')));

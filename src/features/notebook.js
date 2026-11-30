@@ -2,7 +2,8 @@
 // ภาพที่ใช้ตัดสินใจ: mockups/sabaii-notebook.jpg · mockups/sabaii-notebook-covers.jpg (เจ้าของเลือกแบบ B)
 // 0.11: วิชา = สมุด (แบบ ข ที่เจ้าของเลือก: การ์ดขาวเดิม + หน้าโน้ตจริงซ้อนโผล่มุมขวา · ป้ายสอบใกล้) · โปรเจกต์ของตัวเองเป็นการ์ดยาว · + เพิ่ม = วิชา/โปรเจกต์ใหม่
 // ภาพที่ใช้ตัดสินใจ: mockups/sabaii-notebook-subjects.jpg (แบบ ข + ข้อ 4–5)
-import { h, ic, put, subjIcon, nameOf, NONE } from '../ui/kit.js';
+// 0.24: แบบ A ที่เจ้าของเลือก (mockups/sabaii-notebook-options-0.24.jpg) — "เขียนต่อ" บนสุด · ชั้นสมุดปกใหญ่เห็นหน้าจริง · วิชาว่างย่อเป็นปุ่มเล็ก · ค้นหาเป็นปุ่มกลม
+import { h, ic, put, subjIcon, nameOf } from '../ui/kit.js';
 import { isLive } from '../domain/tasks.js';
 import { app, S, subj, notesOf, visibleSubjects } from './shared.js';
 import { searchNotes as search } from '../domain/notebook.js';
@@ -11,9 +12,8 @@ import { bookDialog, openSketch, si, thumb, subjectBook, projectBooks, bookFace 
 import { daysBetween } from '../domain/dates.js';
 import { today } from './shared.js';
 
-const nb = { q: '' };
+const nb = { q: '', open: false };
 const live = () => S().tasks.filter(isLive);
-const subjExists = id => !!id && S().subjects.some(s => s.id === id);
 
 
 function results(box) {
@@ -42,45 +42,85 @@ function examSoon(tasks) {
   const n = tasks.filter(t => t.type === 'exam' && t.status !== 'done' && t.due_date).map(t => daysBetween(today(), t.due_date)).filter(d => d >= 0 && d <= 7).sort((a, b) => a - b)[0];
   return n == null ? null : n === 0 ? 'สอบวันนี้' : n === 1 ? 'สอบพรุ่งนี้' : `สอบ ${n} วัน`;
 }
-/** หน้าโน้ตจริงล่าสุด 2 แผ่นซ้อนโผล่มุมการ์ด */
-const peeks = b => !b ? [] : app.store.pagesOf(b.id).filter(p => !p.cover && !isBlank(p))
-  .sort((a, c) => (c.updated_at || '').localeCompare(a.updated_at || '')).slice(0, 2).reverse()
-  .map((p, i, a) => h('span.nb-peek' + (a.length === 2 && i === 0 ? '.back' : ''), thumb(p, 96)));
+const byNew = (a, c) => (c.updated_at || '').localeCompare(a.updated_at || '');
+/** หน้าที่เขียนจริงล่าสุดของเล่ม (ไม่นับหน้าปก/หน้าว่าง) */
+const lastPage = b => app.store.pagesOf(b.id).filter(p => !p.cover && !isBlank(p)).sort(byNew)[0] || null;
+/** สมุดที่โชว์บนชั้น: เล่มของวิชาที่ไม่ได้ซ่อน + โปรเจกต์ · เขียนล่าสุดขึ้นก่อน */
+function shelfBooks() {
+  const vis = visibleSubjects().map(s => subjectBook(s.id)).filter(Boolean);
+  const at = b => lastPage(b)?.updated_at || '';
+  return [...vis, ...projectBooks()].sort((a, c) => !at(a) !== !at(c) ? (at(a) ? -1 : 1) : at(a) ? at(c).localeCompare(at(a)) : byNew(a, c)); // เล่มที่เขียนแล้วขึ้นก่อน
+}
+const ago = iso => {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return 'เมื่อสักครู่';
+  if (m < 60) return `${m} นาทีก่อน`;
+  if (m < 60 * 24 && iso.slice(0, 10) === new Date().toISOString().slice(0, 10)) return `${Math.round(m / 60)} ชม.ก่อน`;
+  return lastDay(iso);
+};
+/** เปิดเล่ม: สมุดวิชา → หน้าวิชา (แท็บโน้ต) · โปรเจกต์ → หน้าโปรเจกต์ */
+const openBook = (b, pageId) => {
+  const f = bookFace(b);
+  if (f.subject && subjectBook(f.subject.id)?.id === b.id) { app.svTab = 'notes'; location.hash = '#/subject/' + f.subject.id; }
+  else location.hash = '#/book/' + b.id;
+  if (pageId) setTimeout(() => openSketch(b.id, pageId), 30);
+};
+const pageTitle = p => (p.texts || []).map(t => (t.v || '').trim()).find(Boolean)?.split('\n')[0] || 'หน้าเขียน';
+
+/** 0.24 แบบ A: "เขียนต่อ" = หน้าที่เขียนค้างไว้ล่าสุด ใหญ่ ๆ บนสุด */
+function hero(books) {
+  const best = books.map(b => ({ b, p: lastPage(b) })).filter(x => x.p).sort((x, y) => byNew(x.p, y.p))[0];
+  if (!best) return null;
+  const { b, p } = best, f = bookFace(b), no = app.store.pagesOf(b.id).findIndex(x => x.id === p.id) + 1;
+  const name = f.subject ? nameOf(f.subject) : f.title;
+  return { book: b, el: h('button.nb-hero', { type: 'button', style: { '--c': f.color }, onclick: () => openBook(b, p.id), 'aria-label': `เขียนต่อ ${name} หน้า ${no}` },
+    h('span.nb-hero-pg', thumb(p, 240)),
+    h('span.tx',
+      h('span.k', f.subject ? h('span', { html: subjIcon(f.subject) }) : h('span.dot'), `${name} · หน้า ${no}`),
+      h('b', pageTitle(p)), h('small', 'แก้ล่าสุด ' + ago(p.updated_at || b.updated_at)),
+      h('span.go', { html: ic('edit') + 'เขียนต่อ' }))) };
+}
+
+function cover(b) {
+  const f = bookFace(b), n = app.store.pagesOf(b.id).length, last = lastPage(b);
+  const ex = f.subject ? examSoon(live().filter(t => t.subject_id === f.subject.id)) : null;
+  const name = f.subject ? nameOf(f.subject) : f.title;
+  const meta = f.subject ? `${n} หน้า` : `โปรเจกต์ · ${n} หน้า`;
+  return h('button.nb-cover', { type: 'button', style: { '--c': f.color }, onclick: () => openBook(b), 'aria-label': `${name} · ${meta}${ex ? ' · ' + ex : ''}` },
+    h('span.nb-cv' + (last ? '' : '.plain'), last ? h('span.pg', thumb(last, 200)) : h('span.lbl', name),
+      f.subject ? h('span.ico', { html: subjIcon(f.subject) }) : null),
+    h('b', name), ex ? h('small.ex', `${ex} · ${n} หน้า`) : h('small', meta));
+}
 
 export function notebookView(root) {
   const res = h('div.nb-results');
   const input = h('input', { id: 'nb-q', type: 'search', placeholder: 'ค้นในโน้ต สมุด และชื่องาน…', value: nb.q, 'aria-label': 'ค้นในสมุด', autocomplete: 'off',
-    oninput: e => { nb.q = e.target.value; results(res); grid.hidden = projWrap.hidden = !!nb.q.trim(); } });
+    oninput: e => { nb.q = e.target.value; results(res); body.hidden = !!nb.q.trim(); } });
+  const search = h('label.nb-search', { hidden: !nb.open && !nb.q.trim() }, h('span', { html: ic('search') }), input);
+  const toggle = () => {
+    nb.open = search.hidden;
+    if (nb.open) { search.hidden = false; input.focus(); }
+    else { nb.q = ''; input.value = ''; search.hidden = true; results(res); body.hidden = false; }
+    sbtn.setAttribute('aria-pressed', String(nb.open));
+  };
+  const sbtn = h('button.iconbtn.nb-sbtn', { type: 'button', 'aria-label': 'ค้นในสมุด', 'aria-pressed': String(!search.hidden), html: ic('search'), onclick: toggle });
 
-  const cards = [...visibleSubjects(), NONE].map(s => {
-    const tasks = live().filter(x => s.id ? x.subject_id === s.id : !subjExists(x.subject_id));
-    if (!s.id && !tasks.length) return null;
-    const open = tasks.filter(x => x.status !== 'done').length;
-    const b = s.id ? subjectBook(s.id) : null, n = b ? app.store.pagesOf(b.id).length : 0;
-    const name = nameOf(s) || 'ไม่ระบุวิชา', ex = examSoon(tasks); // มีป้ายสอบ = ตัดคำว่าค้างออก ไม่ให้ชนป้าย
-    const meta = b ? `${n} หน้า${open && !ex ? ` · ค้าง ${open}` : ''}` : open ? `ค้าง ${open} งาน` : s.id ? 'แตะเพื่อเริ่มจด' : '';
-    return h('button.nb-card', { onclick: () => { app.svTab = 'notes'; location.hash = '#/subject/' + (s.id || 'none'); }, 'aria-label': `${s.name || name} · ${meta}${ex ? ' · ' + ex : ''}`, style: { '--c': s.color || '#69778F' } },
-      peeks(b),
-      h('span.si-box', { html: subjIcon(s) }),
-      h('b', name), ex ? h('small.ex', [ex, b ? `${n} หน้า` : ''].filter(Boolean).join(' · ')) : h('small', meta));
-  }).filter(Boolean);
-  cards.push(h('button.nb-add', { type: 'button', onclick: () => bookDialog(), 'aria-label': 'เพิ่มวิชาหรือโปรเจกต์' },
-    h('span', { html: ic('plus') }), h('b', 'เพิ่ม'), h('small', 'วิชา/โปรเจกต์')));
-  const grid = h('section.nb-grid', { 'aria-label': 'วิชา', hidden: !!nb.q.trim() }, h('h2.sec2', 'วิชา'), h('div.nb-cards', cards));
-
-  const projs = projectBooks();
-  const projWrap = h('section.nb-projs', { 'aria-label': 'โปรเจกต์ของฉัน', hidden: !!nb.q.trim() },
-    h('h2.sec2', 'โปรเจกต์ของฉัน'),
-    projs.length ? projs.map(b => {
-      const f = bookFace(b), n = app.store.pagesOf(b.id).length;
-      return h('button.nb-proj', { type: 'button', onclick: () => { location.hash = '#/book/' + b.id; }, 'aria-label': `โปรเจกต์ ${f.title} · ${n} หน้า` },
-        h('span.nb-book', { style: { '--c': f.color } }), h('span.tx', h('b', f.title), h('small', `${n} หน้า · แก้ล่าสุด ${lastDay(b.updated_at)}`)), h('i', { html: ic('right') }));
-    }) : h('button.nb-proj.empty', { type: 'button', onclick: () => bookDialog() }, h('span.nb-book.ghost'), h('span.tx', h('b', 'เริ่มโปรเจกต์แรก'), h('small', 'งานกลุ่ม · ติวสอบ · ชมรม — เล่มของตัวเอง')), h('i', { html: ic('plus') })));
+  const books = shelfBooks(), top = hero(books);
+  const rest = books.filter(b => b !== top?.book);
+  const empty = visibleSubjects().filter(s => !subjectBook(s.id));
+  const body = h('div.nb-body', { hidden: !!nb.q.trim() },
+    top?.el,
+    rest.length ? h('section.nb-shelf', { 'aria-label': 'สมุดของฉัน' }, h('h2.sec2', 'สมุดของฉัน', h('small', `${books.length} เล่ม`)), h('div.nb-books', rest.map(cover))) : null,
+    h('section.nb-start', { 'aria-label': 'เริ่มเล่มใหม่' }, h('h2.sec2', books.length ? 'เริ่มเล่มใหม่' : 'เริ่มเล่มแรก'),
+      books.length ? null : h('p.nb-hint', 'แตะวิชาเพื่อเปิดสมุดของวิชานั้น หรือสร้างโปรเจกต์ของตัวเอง'),
+      h('div.nb-chips',
+        empty.map(s => h('button.nb-chip', { type: 'button', style: { '--c': s.color || '#69778F' }, onclick: () => { app.svTab = 'notes'; location.hash = '#/subject/' + s.id; }, 'aria-label': `เริ่มสมุด${s.name}` },
+          h('i', { html: subjIcon(s) }), nameOf(s))),
+        h('button.nb-chip.nb-add', { type: 'button', onclick: () => bookDialog(), 'aria-label': 'เพิ่มวิชาหรือโปรเจกต์' }, h('i', { html: ic('plus') }), 'วิชา/โปรเจกต์'))));
 
   put(root,
-    h('div.phead', h('h1', 'สมุด')),
-    h('label.nb-search', h('span', { html: ic('search') }), input),
-    res, grid, projWrap);
+    h('div.phead', h('h1', 'สมุด'), sbtn),
+    search, res, body);
   results(res);
 }
 const lastDay = iso => { const n = daysBetween(iso.slice(0, 10), today()); return n <= 0 ? 'วันนี้' : n === 1 ? 'เมื่อวาน' : `${n} วันก่อน`; };
