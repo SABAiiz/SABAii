@@ -82,6 +82,7 @@ export async function addTask(kind = 'text', preset = '') {
     saving = true; saveBtn.disabled = true;
     try {
       const saved = await app.store.addTasks(items);
+      if (saved[0]) app.showFresh?.(saved[0].id); // 0.22.8: งานใหม่ขึ้นชั้นแรกของหน้าแรกทันที
       if (img && saved[0]) await app.store.addAttachment(saved[0].id, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type });
       closeModal();
       toast(`บันทึก ${saved.length} งานแล้ว`, saved[0] ? { label: 'ดูโน้ต', run: () => app.openNotes(saved[0].id) } : null);

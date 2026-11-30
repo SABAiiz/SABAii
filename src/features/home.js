@@ -52,6 +52,19 @@ let snapIdx = 2, vis = 0;
 let pages = [], cur = 0;
 const hs = { q: '', when: 'all' };
 export const TOP = 3; // งานแนะนำไม่เกิน 3 งาน — ยาวกว่านี้นักเรียนก็ไม่รู้จะเริ่มอะไรอยู่ดี ที่เหลืออยู่หน้างาน
+/* 0.22.8 งานที่เพิ่งจด = ชั้นแรกของหน้าแรกทันที (เจ้าของ: "ภาพนั้นอยู่ด้านล่างสุด ทั้งที่ควรโผล่เลย และอยู่เลเยอร์แรก · โน้ตที่ไม่ใช่ภาพหายไป")
+   เดิม: งานใหม่ไปต่อตามอันดับ (มักเป็นหน้าสุดท้าย) + หน้าแรกค้างที่งานที่ดูล่าสุด (0.22.5) + งานใหม่ที่ติด 3 อันดับดันงานเดิม (เช่นงานที่มีแต่โน้ตข้อความ) หลุดออก
+   ตอนนี้: งานใหม่ขึ้นหน้าแรกสุดของชั้นโน้ตและบนสุดของ "ใกล้ส่ง" (ป้าย "ใหม่") · ชั้นโน้ตเลื่อนมาที่งานนั้นเลย · 3 งานเดิมยังอยู่ครบ
+   อยู่แบบนี้จนทำเสร็จ/ลบ/จดงานใหม่อีก/ปิดแอป แล้วกลับไปเรียงตามอันดับ */
+let fresh = null, freshJump = false, freshAt = '';
+const freshTask = () => { const t = fresh && task(fresh); if (!t || t.deleted_at) fresh = null; return fresh && t.status !== 'done' ? t : null; }; // เสร็จแล้ว = พักไว้ (กดเลิกทำ = กลับมาที่เดิม)
+/** 3 อันดับแรก + งานที่เพิ่งจดไว้หน้าสุด (ไม่ดันงานเดิมออก) */
+const topWithFresh = list => {
+  const f = freshTask(); if (!f) return list.slice(0, TOP);
+  const rest = list.filter(t => t.id !== f.id), pin = rest.filter(t => t.pinned_at && t.pinned_at >= freshAt); // ปักหมุดทีหลัง = ผู้ใช้เลือกเอง → อยู่เหนืองานใหม่
+  return [...pin, f, ...rest.filter(t => !pin.includes(t))].slice(0, TOP + 1);
+};
+export function showFresh(id) { if (!task(id)) return; fresh = id; freshJump = true; freshAt = new Date().toISOString(); saveLast(id); renderHomeAll(); }
 let extra = null;  // งานนอก 3 อันดับที่ผู้ใช้เปิดโน้ตเอง (จากหน้างาน/หน้าวิชา) — ใส่ไว้ในชั้นโน้ตชั่วคราว
 const WHEN = { all: 'ทั้งหมด', today: 'วันนี้', tomorrow: 'พรุ่งนี้', week: '7 วันนี้' };
 export const homeState = () => ({ snapIdx, cur, pages: [...pages], noteMode: document.body.classList.contains('note-mode') });
@@ -63,6 +76,7 @@ export function initHome() {
   onBack(() => { if (!isNoteMode() || modalOpen()) return false; setSnap(2, true); return true; });
   addEventListener('resize', () => { setLowVar(); setSnap(snapIdx); });
   app.openNotes = openNotes;
+  app.showFresh = showFresh;
   setSnap(2);
 }
 export function renderHomeAll() { renderHome(); renderStage(); }
@@ -202,9 +216,9 @@ const LAST = 'sabaii.stage.last';
 const lastId = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
 const saveLast = id => { try { id ? localStorage.setItem(LAST, id) : localStorage.removeItem(LAST); } catch {} };
 function renderStage() {
-  const keep = isNoteMode() && pages.length ? pages[cur] : lastId(), prevPages = pages; // นอกโหมดโน้ต = งานที่ดูล่าสุดในโหมดโน้ต (ไม่มี = งานอันดับ 1)
+  const keep = freshJump && freshTask() ? fresh : isNoteMode() && pages.length ? pages[cur] : lastId(), prevPages = pages; freshJump = false; // นอกโหมดโน้ต = งานที่ดูล่าสุดในโหมดโน้ต (ไม่มี = งานอันดับ 1)
   const rowX = new Map([...stage.querySelectorAll('.npage[data-id]')].map(pg => [pg.dataset.id, pg.querySelector('.nrow')?.scrollLeft || 0])); // โน้ตที่เลื่อนไว้ในแต่ละงาน
-  pages = ranked().slice(0, TOP).map(t => t.id);
+  pages = topWithFresh(ranked()).map(t => t.id);
   // งานนอกอันดับ (หรือเพิ่งทำเสร็จ) อยู่ตำแหน่งเดิมในชั้นโน้ต — ไม่กระโดดไปท้าย
   if (extra && task(extra) && !pages.includes(extra)) { const at = prevPages.indexOf(extra); at >= 0 ? pages.splice(at, 0, extra) : pages.push(extra); } else if (!task(extra)) extra = null;
   stage.replaceChildren(...pages.map((id, pageIndex) => {
@@ -380,7 +394,7 @@ function renderHome() {
   if (hs.when !== 'all') list = list.filter(t => { const n = t.due_date ? daysBetween(td, t.due_date) : 99; return hs.when === 'today' ? n <= 0 : hs.when === 'tomorrow' ? n === 1 : n <= 7; });
   if (q) list = list.filter(t => `${t.title} ${t.description || ''} ${subj(t.subject_id).name}`.toLowerCase().includes(q));
   const focus = !q && hs.when === 'all'; // ไม่ได้ค้นหา/กรอง = โชว์แค่ 3 งานแรก
-  const shown = focus ? list.slice(0, TOP) : list;
+  const shown = focus ? topWithFresh(list) : list;
   const name = S().prefs.display_name;
   const input = h('input', { id: 'home-q', type: 'search', placeholder: 'ค้นหางาน...', value: hs.q, 'aria-label': 'ค้นหางาน', autocomplete: 'off', oninput: e => { hs.q = e.target.value; renderHome(); } });
   const empty = !S().tasks.some(t => !t.deleted_at && t.status !== 'done');
@@ -398,7 +412,7 @@ function renderHome() {
     list.length ? h('ul.tlist', shown.map((t, i) => h('li.trow', { style: { '--c': subj(t.subject_id).color || '#69778F', '--k': i } },
       h('button.main', { onclick: () => openNotes(t.id) }, thumbOf(t, i < TOP) || badge(subj(t.subject_id)),
         h('div', h('b', t.pinned_at ? h('span', { html: ic('pin'), class: 'pinmark', 'aria-label': 'ปักหมุด' }) : '', fullTitle(t)),
-          h('small', dueLine(t), t.source === 'sample' ? h('span.tag', 'ตัวอย่าง') : t.source === 'teacher' ? h('span.tag.teach', 'ฟังครู') : ''))),
+          h('small', dueLine(t), t.id === fresh ? h('span.tag.new', 'ใหม่') : '', t.source === 'sample' ? h('span.tag', 'ตัวอย่าง') : t.source === 'teacher' ? h('span.tag.teach', 'ฟังครู') : ''))),
       h('button.go' + (t.status === 'doing' ? '.doing' : ''), { onclick: () => openNotes(t.id), 'aria-label': `${t.status === 'doing' ? 'กำลังทำ' : 'ทำเลย'} ${t.title}` }, t.status === 'doing' ? 'กำลังทำ' : h('i')))))
       : empty ? h('div.empty-note', h('b', 'วันนี้ยังไม่มีงานที่ต้องทำ'), h('p', 'เพิ่มงานด้วยปุ่มด้านบน'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('text') }, '+ เพิ่มงานใหม่'),
