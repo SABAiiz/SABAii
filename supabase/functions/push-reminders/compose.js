@@ -47,12 +47,13 @@ export function compose(row) {
  *  items = แถว items(kind='task') { id, data } · today = 'YYYY-MM-DD' ตามเวลาท้องถิ่นของผู้ใช้ */
 export function testMessage(items, today) {
   const day = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5 : null; };
-  const t0 = day(today);
+  const t0 = day(today), rank = t => t.days >= 0 ? t.days : 100 - t.days;
   const list = (items || []).map(r => ({ id: r.id, ...(r.data || {}) }))
     .filter(t => t.title && !t.deleted_at && t.status !== 'done' && day(t.due_date) != null)
     .map(t => ({ id: t.id, title: t.title, type: t.type, time: t.due_time, status: t.status, days: day(t.due_date) - t0 }))
     .filter(t => t.days >= -14)
-    .sort((a, b) => a.days - b.days || String(a.time || '99').localeCompare(String(b.time || '99')));
+    // ใกล้สุดที่ยังไม่เลย (วันนี้ก่อน) → ไม่มีค่อยเอางานค้างล่าสุด
+    .sort((a, b) => rank(a) - rank(b) || String(a.time || '99').localeCompare(String(b.time || '99')));
   const t = list[0];
   if (!t) return TEST_MESSAGE;
   return { title: line(t), body: '', tag: 'sabaii-test', url: `#/note/${t.id}` };
