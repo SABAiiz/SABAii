@@ -63,6 +63,8 @@ export function meView(root) {
         h('button.stat', { onclick: () => { location.hash = '#/tasks'; } }, h('b', String(sum.soon)), h('small', 'ใกล้ส่ง')),
         h('button.stat.r', { onclick: () => (exam ? app.openNotes(exam.id) : (location.hash = '#/tasks')) },
           h('b', exam ? String(Math.max(0, daysBetween(td, exam.due_date))) : '—'), h('small', exam ? `วันถึงสอบ${examSubj.id ? ' ' + examSubj.name.replace(/^ภาษา/, '') : ''}` : 'ยังไม่มีสอบ')))),
+    // 0.25 โปรไฟล์แบบไอจี (โน้ต · เพื่อน) อยู่หน้าของตัวเอง — หน้าฉันเพิ่มแค่แถวนี้แถวเดียว
+    app.cloud?.user() ? h('div.mlist.me-prof', row('users', 'blue', 'โปรไฟล์ของฉัน', null, () => { location.hash = '#/profile'; }, { sub: 'โน้ตทั้งหมด · แชร์ให้เพื่อน · แอดเพื่อน' })) : '',
     h('h2.msec', 'บัญชี'),
     h('div.mlist', accountRow(row)),
     h('h2.msec', 'ตั้งค่า'),

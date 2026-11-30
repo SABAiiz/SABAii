@@ -107,7 +107,7 @@ export function roomView(root) {
       h('button.iconbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'ชวนเพื่อนเข้าห้อง', html: ic('users') })),
     rm.err ? h('p.rm-err', rm.err) : '',
     h('div.rm-row', { role: 'list', 'aria-label': `สมาชิก ${v.members.length} คน` },
-      seenSort.slice(0, 12).map(m => h('button.rm-who', { role: 'listitem', onclick: membersSheet, 'aria-label': m.me ? 'ฉัน' : m.name }, face(m), h('span', m.me ? 'ฉัน' : m.name))),
+      seenSort.slice(0, 12).map(m => h('button.rm-who', { role: 'listitem', onclick: () => { location.hash = m.me ? '#/profile' : '#/profile/' + m.id; }, 'aria-label': m.me ? 'ฉัน' : m.name }, face(m), h('span', m.me ? 'ฉัน' : m.name))),
       h('button.rm-who.rm-more', { onclick: membersSheet, 'aria-label': 'ดูสมาชิกทั้งหมด' }, h('span.rm-face', { style: { '--s': '52px' } }, h('b', String(v.members.length))), h('span', 'ทั้งห้อง'))),
     h('div.rm-lanes', { role: 'tablist', 'aria-label': 'คอลัมน์' }, LANES.map(([k, label]) =>
       h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { rm.lane = k; rerender(); } }, label, h('sup', String(by[k].length))))),
@@ -189,7 +189,7 @@ function membersSheet() {
   const ago = m => { if (!m.seen) return 'ยังไม่เคยเปิดแอป'; const min = Math.round((Date.now() - Date.parse(m.seen)) / 60e3); return min < 60 ? `${min} นาทีที่แล้ว` : min < 1440 ? `${Math.round(min / 60)} ชม.ที่แล้ว` : `${Math.round(min / 1440)} วันที่แล้ว`; };
   openModal({ title: `สมาชิก ${v.members.length} คน`, body: h('div.rm-members', groups.filter(([, ms]) => ms.length).map(([label, ms]) => [
     h('p.rm-grp', `${label} · ${ms.length}`),
-    ms.map(m => h('div.rm-mem' + (label === 'ออฟไลน์' ? '.off' : ''), face(m, 40), h('span', h('b', m.me ? `${m.name} (ฉัน)` : m.name),
+    ms.map(m => h('button.rm-mem' + (label === 'ออฟไลน์' ? '.off' : ''), { onclick: () => { closeModal(); location.hash = m.me ? '#/profile' : '#/profile/' + m.id; } }, face(m, 40), h('span', h('b', m.me ? `${m.name} (ฉัน)` : m.name),
       h('small', doing.has(m.id) ? 'ทำ ' + (cardOf(m.id)?.title || 'งานของห้อง') : label === 'ออนไลน์' ? 'ออนไลน์' : ago(m)))))])) });
 }
 

@@ -12,12 +12,13 @@ import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.24.1';
-const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', room: 'ห้อง', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
+globalThis.SABAII_VERSION = '0.25.0';
+const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
   subject: [() => import('./features/tasks.js'), 'subjectView'],
   room: [() => import('./features/room.js'), 'roomView'],
+  profile: [() => import('./features/profile.js'), 'profileView'],
   notebook: [() => import('./features/notebook.js'), 'notebookView'],
   book: [() => import('./features/sketch.js'), 'bookView'],
   me: [() => import('./features/me.js'), 'meView'],
@@ -25,7 +26,7 @@ const PAGES = {
 
 /** รับทั้ง #home และ #/home (ลิงก์แบบ artifact ส่งต่อได้เฉพาะ #ชื่อ ธรรมดา) */
 export function route() {
-  const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
+  const [name, ...rest] = location.hash.replace(/^#\/?/, '').split('/'); let arg = rest.length ? rest.join('/') : undefined; try { if (arg) arg = decodeURIComponent(arg); } catch {}
   return Object.hasOwn(TITLES, name) ? { name, arg } : { name: 'home' };
 }
 
@@ -72,7 +73,7 @@ async function boot() {
   // เมนูล่างลอย: หลบเองตอนดูโน้ต และตอนเลื่อนรายการลง · โผล่กลับตอนเลื่อนขึ้น
   let navAway = false;
   app.updateNav = () => {
-    const r = route(), here = r.name === 'subject' || r.name === 'book' || r.name === 'notebook' ? 'me' : r.name;
+    const r = route(), here = r.name === 'subject' || r.name === 'book' || r.name === 'notebook' || (r.name === 'profile' && !r.arg) ? 'me' : r.name === 'profile' ? 'room' : r.name;
     nav.classList.toggle('away', navAway || (r.name === 'home' && document.body.classList.contains('note-mode')));
     nav.querySelectorAll('a').forEach(a => { if (a.dataset.r === here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   };
