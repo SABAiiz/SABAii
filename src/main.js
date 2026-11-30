@@ -12,7 +12,7 @@ import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.22.10';
+globalThis.SABAII_VERSION = '0.23.1';
 const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -121,7 +121,7 @@ async function boot() {
   const fromLanding = new URLSearchParams(location.search).get('from') === 'landing';
   if (location.search) history.replaceState(history.state, '', location.pathname + location.hash);
   if (needsOnboarding()) openOnboarding({ start: fromLanding || signedIn ? 1 : 0 }); // เพิ่งผ่านหน้าเข้าสู่ระบบ = ทักทายไปแล้ว
-  else setTimeout(askNotify, 1200); // 0.22.10 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
+  else setTimeout(askNotify, 1200); // 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(() => {});
   addEventListener('offline', () => toast(cloud.user() ? 'ออฟไลน์อยู่ — เพิ่มและแก้งานได้ตามปกติ ต่อเน็ตแล้วจะซิงก์เอง' : 'ออฟไลน์อยู่ — เพิ่มและแก้งานได้ตามปกติ ข้อมูลอยู่ในเครื่อง'));

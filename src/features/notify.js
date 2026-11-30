@@ -1,5 +1,5 @@
 // แจ้งเตือน (0.16) — Web Push · เด้งแม้ปิดแอป
-//   0.22.9 หน้าฉัน › การแจ้งเตือน = สวิตช์เปิด/ปิดอันเดียว + ลองส่ง (เจ้าของ: "เอาออกไปแล้วให้คนกดเปิดและปิดพอ เพราะตั้งแจ้งเตือนในโน้ตได้ สะดวกกว่า")
+//   0.23.1 หน้าฉัน › การแจ้งเตือน = สวิตช์เปิด/ปิดอันเดียว + ลองส่ง (เจ้าของ: "เอาออกไปแล้วให้คนกดเปิดและปิดพอ เพราะตั้งแจ้งเตือนในโน้ตได้ สะดวกกว่า")
 //   ตั้งเวลาเตือนรายงาน = ปุ่มนาฬิกาในหน้าโน้ตงาน (taskRemindModal) · เตือนรายวิชารายวันยังทำงานตามเวลาเดิมของวิชา (ค่าเริ่มต้น 19:00 · ไม่มีหน้าตั้งแล้ว)
 //   เปิด/ปิด = ของเครื่องนี้: ขออนุญาต → pushManager.subscribe (กุญแจจาก push_public_key) → push_subscribe (เขตเวลา)
 //   เซิร์ฟเวอร์ (supabase/functions/push-reminders) เช็กทุก 5 นาที → ถึงเวลาของวิชาไหน เตือนงานที่ยังไม่เสร็จของวิชานั้น
@@ -90,14 +90,14 @@ export async function refreshPush() {
   } catch {}
 }
 
-// ---------- 0.22.10 ถามครั้งแรก: กล่องหน้าตาแบบแจ้งเตือนของระบบ "อนุญาต / ไม่อนุญาต" ----------
+// ---------- 0.23.1 ถามครั้งแรก: กล่องหน้าตาแบบแจ้งเตือนของระบบ "อนุญาต / ไม่อนุญาต" ----------
 //   iOS ให้ขออนุญาตได้เฉพาะตอนผู้ใช้แตะ (เปิดแอปแล้วเด้งเองไม่ได้) และถ้ากด "ไม่อนุญาต" ที่ระบบ จะถามซ้ำไม่ได้อีก
 //   → กล่องของเราก่อน · แตะ "อนุญาต" = เรียกกล่องของระบบในการแตะเดียวกัน · ถามครั้งเดียวต่อเครื่อง (เปลี่ยนใจได้ที่หน้าฉัน)
 const ASKED_KEY = 'sabaii-push-asked';
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>';
 export const shouldAskNotify = () => !ls.get(ASKED_KEY) && support() === 'ok' && Notification.permission === 'default' && !notifyOn() && !!app.cloud?.user();
 export function askNotify() {
-  if (!shouldAskNotify() || document.querySelector('.pa')) return;
+  if (!shouldAskNotify() || document.querySelector('.pa, #onboard') || document.body.classList.contains('tour-on')) return; // ไม่ทับแบบสอบถาม/ทัวร์ (ทั้งคู่เรียกซ้ำตอนจบ)
   ls.set(ASKED_KEY, '1');
   const close = () => { wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 220); };
   const wrap = h('div.pa', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'pa-t' },
@@ -116,7 +116,7 @@ export function askNotify() {
   requestAnimationFrame(() => wrap.classList.add('show'));
 }
 
-/** 0.22.9 สวิตช์เดียว: เปิด/ปิดการแจ้งเตือนในเครื่องนี้ · เปิดอยู่ = มีปุ่มลองส่ง */
+/** 0.23.1 สวิตช์เดียว: เปิด/ปิดการแจ้งเตือนในเครื่องนี้ · เปิดอยู่ = มีปุ่มลองส่ง */
 export function notifyModal() {
   const body = h('div.nt-box'); // ฟอนต์ชุดเดียวกับหน้าฉัน (Anuphan)
   const done = () => { paint(); app.refresh?.(); };

@@ -1655,7 +1655,7 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 .rm-sw[aria-checked="true"] { background: var(--green); }
 .rm-sw[aria-checked="true"]::after { transform: translateX(20px); }
 .rm-note { font-size: 13.5px; line-height: 1.5; }
-/* 0.22.10 ถามเปิดแจ้งเตือนครั้งแรก: หน้าตาแบบกล่องของระบบ (กลางจอ · 2 ปุ่มแบ่งครึ่ง) */
+/* 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก: หน้าตาแบบกล่องของระบบ (กลางจอ · 2 ปุ่มแบ่งครึ่ง) */
 .pa { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 24px; background: rgba(11,27,77,.32); opacity: 0; transition: opacity .2s; }
 .pa.show { opacity: 1; }
 .pa-box { width: min(300px, 100%); border-radius: 18px; background: rgba(250,251,253,.96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); text-align: center; overflow: hidden;
@@ -1671,7 +1671,7 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 .pa-acts .pa-yes { font-weight: 700; }
 .pa-acts button:active { background: rgba(11,27,77,.06); }
 @media (prefers-reduced-motion: reduce) { .pa, .pa-box { transition: none; } }
-/* 0.22.9 การแจ้งเตือน = สวิตช์เดียว */
+/* 0.23.1 การแจ้งเตือน = สวิตช์เดียว */
 .nt-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); margin-bottom: 12px; }
 .nt-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .nt-txt b { font-size: 17px; color: var(--ink); }
@@ -2080,3 +2080,78 @@ body.nt-night #note-clock b, body.nt-photo #note-clock b { color: #1C1305; }
 .tr-warn { margin-top: 4px; text-align: left; }
 .tr-link { display: block; margin: 16px auto 2px; color: var(--green); font-weight: 600; font-size: 14.5px; }
 @media (prefers-reduced-motion: reduce) { .tr-mic.on { animation: none; } }
+
+/* ================= 0.23 สอนใช้งาน (ทัวร์ทับแอปจริง) =================
+   ช่องสว่าง = กล่องเดียว เงากว้างเต็มจอเป็นม่านมืด · ไหลระหว่างฉากด้วยสปริงเด้งนิด ๆ · ข้ามจอ = ไอริสปิดเป็นจุดแล้วเปิดใหม่ */
+.tour { --disp: "Anuphan", "Noto Sans Thai Looped", sans-serif; --spr: cubic-bezier(.3,1.32,.45,1); --ez: cubic-bezier(.2,.8,.2,1);
+  position: fixed; inset: 0; z-index: 62; overflow: hidden; font-family: var(--disp); opacity: 0; transition: opacity .3s var(--ez); }
+.tour.in { opacity: 1; }
+.tour.out { opacity: 0; transition-duration: .35s; }
+body.tour-on #toast { z-index: 63; }
+.tr-hole { position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); border-radius: var(--r); pointer-events: none;
+  transform: translate3d(var(--x), var(--y), 0);
+  box-shadow: 0 0 0 200vmax rgba(6, 12, 34, .8), 0 0 0 1.5px rgba(255,255,255,.85), 0 0 34px 6px rgba(120,170,255,.35);
+  transition: transform .62s var(--spr), width .62s var(--spr), height .62s var(--spr), border-radius .5s var(--ez), box-shadow .3s; }
+.tr-hole::after { content: ""; position: absolute; inset: -7px; border-radius: calc(var(--r) + 7px); border: 2px solid rgba(255,255,255,.55); animation: trring 1.9s var(--ez) .5s infinite; }
+.tr-hole.none::after, .tr-hole.iris::after { display: none; }
+.tr-hole.none { box-shadow: 0 0 0 200vmax rgba(6, 12, 34, .8); }
+.tr-hole.iris { transition: transform .28s cubic-bezier(.6,0,.8,.3), width .28s cubic-bezier(.6,0,.8,.3), height .28s cubic-bezier(.6,0,.8,.3), border-radius .2s; box-shadow: 0 0 0 200vmax rgba(6, 12, 34, .86); }
+@keyframes trring { 0% { opacity: .9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.06); } }
+
+.tr-skip { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px; height: 36px; padding: 0 14px; border-radius: 18px; z-index: 3;
+  font: 600 14px var(--disp); color: rgba(255,255,255,.86); background: rgba(255,255,255,.12); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.tour[data-scene="end"] .tr-skip { opacity: 0; pointer-events: none; }
+
+.tr-card { position: absolute; left: 50%; width: min(360px, calc(100vw - 32px)); margin-left: calc(min(360px, calc(100vw - 32px)) / -2); z-index: 2;
+  padding: 16px 16px 14px; border-radius: 24px; background: #fff; color: var(--ink); box-shadow: 0 24px 60px -18px rgba(0,0,0,.55);
+  animation: trin .52s var(--spr) both; }
+.tr-card.center { top: 50%; transform: translateY(-50%); padding: 22px 20px 16px; text-align: center; animation-name: trinc; }
+.tr-card.out { animation: trout .24s cubic-bezier(.5,0,.9,.4) forwards; pointer-events: none; }
+.tr-card.center.out { animation-name: troutc; }
+.tr-card.out.rev { animation-name: troutr; }
+@keyframes trin { from { opacity: 0; transform: translate3d(0, 22px, 0) scale(.94); filter: blur(8px); } }
+@keyframes trinc { from { opacity: 0; transform: translateY(-50%) scale(.86); filter: blur(10px); } }
+@keyframes trout { to { opacity: 0; transform: translate3d(0, -14px, 0) scale(.96); filter: blur(6px); } }
+@keyframes troutr { to { opacity: 0; transform: translate3d(0, 14px, 0) scale(.96); filter: blur(6px); } }
+@keyframes troutc { to { opacity: 0; transform: translateY(-50%) scale(.9); filter: blur(8px); } }
+.tr-dots { display: flex; gap: 4px; margin-bottom: 10px; }
+.tr-card.center .tr-dots { justify-content: center; }
+.tr-dots i { width: 6px; height: 6px; border-radius: 3px; background: #E1E7F2; transition: width .4s var(--spr), background .3s; }
+.tr-dots i.done { background: #B9CCF0; }
+.tr-dots i.on { width: 20px; background: var(--blue); }
+.tr-t { font: 700 21px/1.3 var(--disp); letter-spacing: -.02em; text-wrap: balance; }
+.tr-card.center .tr-t { font-size: 26px; }
+.tr-w { display: inline-block; animation: trword .6s var(--ez) both; animation-delay: calc(.12s + var(--k) * 45ms); }
+@keyframes trword { from { opacity: 0; transform: translateY(.45em); filter: blur(6px); } }
+.tr-s { margin-top: 4px; font: 500 14.5px/1.55 var(--disp); color: #5E6B85; animation: trword .6s var(--ez) .26s both; }
+.tr-act { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.tr-card.center .tr-act { justify-content: center; }
+.tr-card.center .tr-act > span:empty { display: none; }
+.tr-prev { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #F1F4FA; color: var(--ink); }
+.tr-next { height: 46px; padding: 0 18px 0 22px; border-radius: 23px; display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: #fff; font: 600 15.5px var(--disp); transition: transform .15s; }
+.tr-next:active { transform: scale(.96); }
+.tr-next .i { width: 18px; height: 18px; }
+.tr-card.center .tr-next { min-width: 180px; justify-content: center; }
+.tr-card.final .tr-next { background: var(--blue); padding: 0 26px; }
+.tr-badge { width: 54px; height: 54px; margin: -2px auto 12px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(140deg, #0A6CF1, #7C4DFF); box-shadow: 0 10px 24px -8px rgba(10,108,241,.7); animation: trpop .7s var(--spr) .1s both; }
+.tr-badge .i { width: 26px; height: 26px; stroke-width: 2.6; }
+.tr-badge.spark { background: linear-gradient(140deg, #FFB454, #FF6B5E); box-shadow: 0 10px 24px -8px rgba(255,107,94,.7); }
+@keyframes trpop { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+
+/* นิ้วผี: วงขาวโปร่ง ทำท่าให้ดู วนซ้ำ */
+.tr-ghost { position: absolute; left: var(--gx); top: var(--gy); width: 46px; height: 46px; margin: -23px 0 0 -23px; z-index: 1; pointer-events: none; opacity: 0; }
+.tr-ghost i { position: absolute; inset: 0; border-radius: 50%; background: rgba(255,255,255,.88); box-shadow: 0 0 0 8px rgba(255,255,255,.22), 0 8px 22px rgba(0,0,0,.35); }
+.tr-ghost.on { opacity: 1; transition: opacity .3s .35s; }
+.tr-ghost.g-down i { animation: trgdown 1.7s var(--ez) .5s infinite; }
+.tr-ghost.g-swipe i { animation: trgswipe 3s var(--ez) .5s infinite; }
+.tr-ghost.g-side i { animation: trgside 2s var(--ez) .5s infinite; }
+@keyframes trgdown { 0% { transform: translateY(-6px) scale(1.15); opacity: 0; } 15% { transform: translateY(0) scale(1); opacity: 1; } 70% { transform: translateY(150px) scale(1); opacity: 1; } 90%, 100% { transform: translateY(170px) scale(.8); opacity: 0; } }
+@keyframes trgswipe { 0% { transform: translate(0, 60px) scale(1.15); opacity: 0; } 8% { transform: translate(0, 60px); opacity: 1; } 36% { transform: translate(0, -90px); opacity: 1; } 44% { opacity: 0; transform: translate(0, -100px) scale(.8); }
+  52% { transform: translate(70px, 0) scale(1.15); opacity: 0; } 58% { transform: translate(70px, 0); opacity: 1; } 86% { transform: translate(-90px, 0); opacity: 1; } 94%, 100% { transform: translate(-100px, 0) scale(.8); opacity: 0; } }
+@keyframes trgside { 0% { transform: translateX(-90px) scale(1.15); opacity: 0; } 12% { transform: translateX(-90px); opacity: 1; } 75% { transform: translateX(90px); opacity: 1; } 90%, 100% { transform: translateX(100px) scale(.8); opacity: 0; } }
+
+.tr-burst { position: fixed; left: 50%; top: 46%; z-index: 64; pointer-events: none; }
+.tr-burst i { position: absolute; width: 8px; height: 12px; border-radius: 2px; background: var(--c); animation: trbits 1.3s cubic-bezier(.15,.7,.3,1) var(--d) forwards; }
+@keyframes trbits { from { transform: translate(0,0) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tr-hole, .tr-hole.iris { transition: none; } .tr-ghost i, .tr-hole::after { animation: none !important; } }

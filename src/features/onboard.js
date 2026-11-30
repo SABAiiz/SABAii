@@ -92,12 +92,13 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     const r = root; root = null;
     document.body.classList.remove('ob-open');
     setTimeout(() => r.remove(), 260);
-    if (!redo) setTimeout(() => import('./notify.js').then(m => m.askNotify()).catch(() => {}), 900); // 0.22.10 จบแบบสอบถาม = ถามเปิดแจ้งเตือน
   }
+  // 0.23.1 ถามเปิดแจ้งเตือนหลังจบแบบสอบถาม (มีทัวร์ต่อ = ถามตอนทัวร์จบแทน · tour.js)
+  const askLater = () => setTimeout(() => import('./notify.js').then(m => m.askNotify()).catch(() => {}), 900);
   async function skip() {
     if (!redo) await app.store.setPref('onboarded', true);
     close();
-    if (!redo) toast('ตั้งค่าทีหลังได้ที่หน้า "ฉัน"');
+    if (!redo) { toast('ตั้งค่าทีหลังได้ที่หน้า "ฉัน"'); askLater(); }
   }
   async function finish() {
     next.disabled = true;
@@ -111,7 +112,9 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     await st.setPref('onboarded', true);
     close();
     location.hash = '#/home';
-    toast(ans.name.trim() ? `ยินดีต้อนรับ ${ans.name.trim()}` : 'พร้อมแล้ว เพิ่มงานแรกได้เลย');
+    // 0.23: ทำครั้งแรกจบ → สอนใช้งานบนแอปจริงต่อเลย (ทักชื่อในการ์ดแรกแทน toast) · ทำใหม่จากหน้าฉัน = ไม่สอนซ้ำ
+    if (!redo && !S().prefs.toured) import('./tour.js').then(m => setTimeout(() => m.startTour({ name: ans.name.trim() }), 380)).catch(() => {});
+    else { toast(ans.name.trim() ? `ยินดีต้อนรับ ${ans.name.trim()}` : 'พร้อมแล้ว เพิ่มงานแรกได้เลย'); if (!redo) askLater(); }
   }
 
   // หัวข้อ: คำถามสั้นบรรทัดเดียว คำโผล่ทีละคำ (เบลอ → ชัด) · ไม่มีคำอธิบายรอง

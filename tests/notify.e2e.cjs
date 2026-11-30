@@ -77,7 +77,7 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
 
   check('หน้าฉัน: แถว "การแจ้งเตือน" = ปิด · ไม่มีการ์ด "เร็ว ๆ นี้" ของแจ้งเตือนแล้ว', (await rowValue(page)) === 'ปิด' && !(await page.locator('.soon-tile', { hasText: 'การแจ้งเตือน' }).count()));
   await openRow(page);
-  check('0.22.9 กล่อง = สวิตช์เดียว (ปิดอยู่) · ไม่มีรายการเวลาวิชาแล้ว · ไม่มีปุ่มลองส่ง', (await page.locator('#nt-sw').getAttribute('aria-checked')) === 'false'
+  check('0.23.1 กล่อง = สวิตช์เดียว (ปิดอยู่) · ไม่มีรายการเวลาวิชาแล้ว · ไม่มีปุ่มลองส่ง', (await page.locator('#nt-sw').getAttribute('aria-checked')) === 'false'
     && !(await page.locator('.rm-row').count()) && !(await page.locator('#nt-test').count()) && /ปุ่มนาฬิกา/.test(await page.locator('.rm-note').textContent()));
   await shot(page, 'nt-1-off');
   await page.click('#nt-sw'); await wait(800);
@@ -164,7 +164,7 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await page.goto(BASE + '#/note/' + tid); await wait(1800);
   check('ลิงก์จากแจ้งเตือน #/note/<id> → เปิดหน้าโน้ตของงานนั้น', await page.evaluate(() => document.body.classList.contains('note-mode')) && /ความทรงจำ/.test(await page.locator('#pane-note .ft h2').textContent()) && /#\/home$/.test(page.url()));
 
-  // ---- 0.22.10 ถามครั้งแรก: กล่องแบบระบบ "อนุญาต / ไม่อนุญาต" ----
+  // ---- 0.23.1 ถามครั้งแรก: กล่องแบบระบบ "อนุญาต / ไม่อนุญาต" ----
   const Q = await device(browser, {}, true);
   await wait(1800);
   check('เปิดแอปครั้งแรก → กล่อง "ให้ SABAii แจ้งเตือนไหม?" + ปุ่มไม่อนุญาต/อนุญาต', await Q.page.locator('.pa').isVisible() && await Q.page.locator('#pa-yes').isVisible() && await Q.page.locator('#pa-no').isVisible());
