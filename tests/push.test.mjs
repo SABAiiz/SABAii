@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { compose, when, TEST_MESSAGE } from '../supabase/functions/push-reminders/compose.js';
+import { compose, when, TEST_MESSAGE, testMessage } from '../supabase/functions/push-reminders/compose.js';
 
 test('ไม่มีงาน = ไม่ส่ง', () => {
   assert.equal(compose({ slot: 's1', subject: 'คณิตศาสตร์', tasks: [] }), null);
@@ -20,38 +20,52 @@ test('คำบอกวัน: วันนี้/พรุ่งนี้ (ม
   assert.equal(when({ days: -2, time: '08:00' }), 'เลยกำหนด 2 วัน');
 });
 
-test('งานเดียว: หัว = วิชา (ตัด "ภาษา") · แตะแล้วไปหน้าวิชานั้น · แยกแจ้งเตือนตามวิชา', () => {
+// 0.23.1 การ์ด = บรรทัดเดียว: หัว = ชื่องาน + กำหนด + อีโมจิความด่วน · ไม่มีเนื้อ
+test('งานเดียว (รายวิชา): "ชื่องาน กำหนด🔥" บรรทัดเดียว · แตะ = หน้าวิชา', () => {
   const m = compose({ slot: 's_th', subject: 'ภาษาไทย', tasks: [{ title: 'เรียงความ', type: 'homework', days: 1, time: '08:30:00' }] });
-  assert.equal(m.title, 'ไทย · มีงานต้องส่ง');
-  assert.equal(m.body, 'เรียงความ (ส่งพรุ่งนี้ 08:30)');
+  assert.equal(m.title, 'เรียงความ ส่งพรุ่งนี้ 08:30⏰');
+  assert.equal(m.body, '');
   assert.equal(m.url, '#/subject/s_th');
   assert.equal(m.tag, 'sabaii-s_th');
-  assert.equal(compose({ slot: 's', subject: 'เคมี', tasks: [{ title: 'รายงาน', days: -1 }] }).title, 'เคมี · งานค้าง');
-  assert.equal(compose({ slot: 's', subject: 'ฟิสิกส์', tasks: [{ title: 'สอบย่อย', type: 'exam', days: 3 }] }).title, 'ฟิสิกส์ · สอบอีก 3 วัน');
+  assert.equal(compose({ slot: 's', subject: 'เคมี', tasks: [{ title: 'รายงาน', days: -1 }] }).title, 'รายงาน เลยกำหนด 1 วัน🔥');
+  assert.equal(compose({ slot: 's', subject: 'ฟิสิกส์', tasks: [{ title: 'สอบย่อย', type: 'exam', days: 3 }] }).title, 'สอบย่อย สอบอีก 3 วัน');
 });
 
-test('หลายงาน: "ค้าง N งาน" · บรรทัดละงาน · เกิน 3 = "และอีก N งาน" · งานไม่มีวิชาไปหน้า none', () => {
-  const tasks = ['ก', 'ข', 'ค', 'ง', 'จ'].map((t, i) => ({ title: t, type: 'homework', days: i - 1 }));
+test('หลายงาน: "วิชา N งานรอทำ" + อีโมจิตามงานด่วนสุด · งานไม่มีวิชาไปหน้า none', () => {
+  const tasks = ['ค', 'ก', 'ข'].map((t, i) => ({ title: t, days: [1, -1, 0][i] }));
   const m = compose({ slot: '_none', subject: null, tasks });
-  assert.equal(m.title, 'งานไม่มีวิชา · ค้าง 5 งาน');
-  assert.equal(m.body, 'ก (เลยกำหนด 1 วัน)\nข (ส่งวันนี้)\nค (ส่งพรุ่งนี้)\nและอีก 2 งาน');
+  assert.equal(m.title, 'งานไม่มีวิชา 3 งานรอทำ🔥');
+  assert.equal(m.body, '');
   assert.equal(m.url, '#/subject/none');
+  assert.equal(compose({ slot: 's', subject: 'ภาษาอังกฤษ', tasks: [{ title: 'a', days: 2 }, { title: 'b', days: 1 }] }).title, 'อังกฤษ 2 งานรอทำ⏰');
 });
 
-test('เตือนรายงาน (ปุ่มนาฬิกา): หัวสั้นชวนกด + อีโมจิวิชา · เนื้อ = ชื่องาน + กำหนด + ประโยคชวนเริ่ม · แตะ = เปิดหน้าโน้ตของงาน', () => {
-  const m = compose({ slot: 't:t_abc@2026-11-29T13:00:00.000Z', subject: 'ภาษาไทย', tasks: [{ id: 't_abc', title: 'ความทรงจำ', type: 'homework', days: -1, status: 'todo' }] });
-  assert.equal(m.title, '📝 งานค้างอยู่ ยังทันเก็บ · ไทย');
-  assert.match(m.body, /^ความทรงจำ \(เลยกำหนด 1 วัน\)\n.+ 👉$/);
-  assert.equal(m.url, '#/note/t_abc');
-  assert.equal(m.tag, 'sabaii-task-t_abc');
-  const p = compose({ slot: 't:t_p@z', subject: 'ฟิสิกส์', tasks: [{ id: 't_p', title: 'แบบฝึกหัดบทที่ 3 ข้อ 1–12', days: 0, time: '20:00:00', status: 'doing' }] });
-  assert.equal(p.title, '🧲 โค้งสุดท้าย ส่งวันนี้ · ฟิสิกส์');
-  assert.match(p.body, /^แบบฝึกหัดบทที่ 3 ข้อ 1–12 \(ส่งวันนี้ 20:00\)\n/);
-  assert.equal(compose({ slot: 't:t_e@z', subject: 'เคมี', tasks: [{ id: 't_e', title: 'สอบย่อย', type: 'exam', days: 1 }] }).title, '🧪 พรุ่งนี้สอบ ทบทวนกันหน่อย · เคมี');
-  const d = compose({ slot: 't:t_x@z', subject: null, tasks: [{ id: 't_x', title: 'รายงาน', days: null, status: 'doing' }] });
-  assert.equal(d.title, '📚 กลับมาทำต่อกัน');
-  assert.match(d.body, /^รายงาน\n/);
+test('เตือนรายงาน (ปุ่มนาฬิกา): "Teacher karn ส่งวันนี้🔥" · ชื่อยาวตัด · แตะ = หน้าโน้ตของงาน', () => {
+  const k = compose({ slot: 't:t_k@z', subject: null, tasks: [{ id: 't_k', title: 'Teacher karn', days: 0, status: 'todo' }] });
+  assert.equal(k.title, 'Teacher karn ส่งวันนี้🔥');
+  assert.equal(k.body, '');
+  assert.equal(k.url, '#/note/t_k');
+  assert.equal(k.tag, 'sabaii-task-t_k');
+  const p = compose({ slot: 't:t_p@z', subject: 'ฟิสิกส์', tasks: [{ id: 't_p', title: 'แบบฝึกหัดบทที่ 3 ข้อ 1–12 และสรุปบทเรียนทั้งหมด', days: 0, time: '20:00:00' }] });
+  assert.equal(p.title, 'แบบฝึกหัดบทที่ 3 ข้อ… ส่งวันนี้ 20:00🔥');
+  assert.equal(compose({ slot: 't:t_e@z', subject: 'เคมี', tasks: [{ id: 't_e', title: 'สอบย่อย', type: 'exam', days: 1 }] }).title, 'สอบย่อย สอบพรุ่งนี้⏰');
+  assert.equal(compose({ slot: 't:t_x@z', subject: null, tasks: [{ id: 't_x', title: 'รายงาน', days: null }] }).title, 'รายงาน ถึงเวลาแล้ว⏰');
   assert.equal(compose({ slot: 't:t_y@z', tasks: [] }), null);
+});
+
+test('ปุ่มลองส่ง: หน้าตาจริงของงานที่ด่วนสุด · ข้ามงานเสร็จ/ลบ/ไม่มีกำหนด · ไม่มีงาน = ข้อความทดสอบ', () => {
+  const items = [
+    { id: 'a', data: { title: 'เรียงความ', due_date: '2026-12-01' } },
+    { id: 'b', data: { title: 'Teacher karn', due_date: '2026-11-30', due_time: '20:00' } },
+    { id: 'c', data: { title: 'เสร็จแล้ว', due_date: '2026-11-29', status: 'done' } },
+    { id: 'd', data: { title: 'ลบแล้ว', due_date: '2026-11-29', deleted_at: 'x' } },
+    { id: 'e', data: { title: 'ไม่มีกำหนด' } },
+    { id: 'f', data: { title: 'ค้างนาน', due_date: '2026-11-20' } },
+  ];
+  assert.deepEqual(testMessage(items, '2026-11-30'), { title: 'Teacher karn ส่งวันนี้ 20:00🔥', body: '', tag: 'sabaii-test', url: '#/note/b' });
+  assert.equal(testMessage([items[5], { id: 'g', data: { title: 'ค้างเมื่อวาน', due_date: '2026-11-29' } }], '2026-11-30').title, 'ค้างเมื่อวาน เลยกำหนด 1 วัน🔥');
+  assert.equal(testMessage([], '2026-11-30'), TEST_MESSAGE);
+  assert.equal(testMessage(null, '2026-11-30'), TEST_MESSAGE);
 });
 
 function loadSW() {

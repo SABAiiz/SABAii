@@ -122,6 +122,7 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
     setTimeout(() => r.remove(), 380);
     try { await app.store?.setPref('toured', true); } catch {}
     if (done) burst();
+    setTimeout(() => import('./notify.js').then(m => m.askNotify()).catch(() => {}), done ? 1400 : 700); // 0.23.1 ทัวร์จบ = ถามเปิดแจ้งเตือน (ครั้งเดียวต่อเครื่อง)
   }
 
   go(0).catch(() => end(false));

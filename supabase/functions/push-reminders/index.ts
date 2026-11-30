@@ -4,7 +4,7 @@
 //   กุญแจทั้งหมดอยู่ใน Vault (push_config) · ครั้งแรกสร้างกุญแจ VAPID เอง
 // deploy: verify_jwt = false (ฟังก์ชันตรวจสิทธิ์เอง: cron key หรือ token ผู้ใช้)
 import webpush from "npm:web-push@3.6.7";
-import { compose, TEST_MESSAGE } from "./compose.js";
+import { compose, testMessage } from "./compose.js";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -33,6 +33,18 @@ async function config() {
   return cfg;
 }
 
+// ปุ่มทดสอบ: งานของผู้ใช้ + วันนี้ตามเขตเวลาของเครื่องล่าสุด (ล้ม = ส่งข้อความทดสอบธรรมดา)
+async function rest(path: string) {
+  const r = await fetch(`${SB}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
+  return r.ok ? r.json() : [];
+}
+const myTasks = (id: string) => rest(`items?user_id=eq.${id}&kind=eq.task&deleted=eq.false&select=id,data`).catch(() => []);
+async function today(id: string) {
+  const [s] = await rest(`push_subs?user_id=eq.${id}&select=tz&order=updated_at.desc&limit=1`).catch(() => []);
+  try { return new Date().toLocaleDateString("en-CA", { timeZone: s?.tz || "Asia/Bangkok" }); }
+  catch { return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }); }
+}
+
 type Sub = { endpoint: string; p256dh: string; auth: string };
 async function send(sub: Sub, msg: unknown) {
   try {
@@ -58,7 +70,8 @@ Deno.serve(async (req) => {
     if (!token || !u.ok) return json({ error: "ต้องเข้าสู่ระบบ" }, 401);
     const { id } = await u.json();
     const subs: Sub[] = await rpc("push_subs_of", { p_user: id });
-    const results = await Promise.all(subs.map((s) => send(s, TEST_MESSAGE)));
+    const msg = testMessage(await myTasks(id), await today(id)); // 0.22.9: ส่งหน้าตาจริงของงานที่ด่วนสุด
+    const results = await Promise.all(subs.map((s) => send(s, msg)));
     const gone = subs.filter((_, i) => results[i] === "gone").map((s) => s.endpoint);
     if (gone.length) await rpc("push_drop", { p_endpoints: gone });
     return json({ devices: subs.length, sent: results.filter((r) => r === "sent").length, results });

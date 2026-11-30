@@ -15,10 +15,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const PUBLIC_KEY = 'B' + 'A'.repeat(86); // รูปแบบเดียวกับกุญแจ VAPID จริง (65 ไบต์)
 const calls = [];
 
-async function device(browser, opts = {}) {
+async function device(browser, opts = {}, ask = false) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block', ...opts });
   await ctx.grantPermissions(['notifications'], { origin: 'https://sabaii.test' });
   await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); } catch {} }, JSON.stringify(SESSION));
+  if (!ask) await ctx.addInitScript(() => { try { localStorage.setItem('sabaii-push-asked', '1'); } catch {} }); // ถามครั้งแรกไปแล้ว (เทสต์แยกด้านล่าง)
   // PushManager ปลอม: subscribe คืนเครื่องสมมติ · นับการยกเลิก
   await ctx.addInitScript(() => {
     const sub = { endpoint: 'https://push.example/dev1', toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'P256', auth: 'AUTH' } }; },
@@ -65,7 +66,6 @@ async function device(browser, opts = {}) {
 const rowValue = page => page.locator('.list-btn', { hasText: 'การแจ้งเตือน' }).locator('.lv').textContent();
 const openRow = async page => { await page.locator('.list-btn', { hasText: 'การแจ้งเตือน' }).click(); await wait(400); };
 const rowValueAt = page => page.evaluate(() => (localStorage.getItem('sabaii-push') === '1' ? 'เปิด' : 'ปิด'));
-const row = (page, name) => page.locator('.rm-row', { hasText: name });
 const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.screenshot({ path: `${SHOTS}/${n}.png` }); } };
 
 (async () => {
@@ -77,46 +77,29 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
 
   check('หน้าฉัน: แถว "การแจ้งเตือน" = ปิด · ไม่มีการ์ด "เร็ว ๆ นี้" ของแจ้งเตือนแล้ว', (await rowValue(page)) === 'ปิด' && !(await page.locator('.soon-tile', { hasText: 'การแจ้งเตือน' }).count()));
   await openRow(page);
-  const names = await page.locator('.rm-row .rm-name').allTextContents();
-  check('กล่อง: วิชาละบรรทัด (8 วิชาตั้งต้น + งานไม่มีวิชา) ทุกวิชา 19:00 · ปุ่มเปิด', names.length === 9 && names[0] === 'คณิตศาสตร์' && names.at(-1) === 'งานไม่มีวิชา'
-    && (await page.locator('.rm-time b').allTextContents()).every(t => t === '19:00') && await page.locator('#nt-on').isVisible(), names.join(','));
+  check('0.23.1 กล่อง = สวิตช์เดียว (ปิดอยู่) · ไม่มีรายการเวลาวิชาแล้ว · ไม่มีปุ่มลองส่ง', (await page.locator('#nt-sw').getAttribute('aria-checked')) === 'false'
+    && !(await page.locator('.rm-row').count()) && !(await page.locator('#nt-test').count()) && /ปุ่มนาฬิกา/.test(await page.locator('.rm-note').textContent()));
   await shot(page, 'nt-1-off');
-  await page.click('#nt-on'); await wait(800);
+  await page.click('#nt-sw'); await wait(800);
   const sub1 = calls.find(c => c.p === '/rest/v1/rpc/push_subscribe');
   check('เปิด → ขอกุญแจสาธารณะ → subscribe (65 ไบต์) → ส่งเครื่องขึ้นเซิร์ฟเวอร์ในนามผู้ใช้', calls.some(c => c.p === '/rest/v1/rpc/push_public_key') && (await page.evaluate(() => window.__keyBytes)) === 65
     && sub1 && sub1.body.p_endpoint === 'https://push.example/dev1' && sub1.body.p_p256dh === 'P256' && sub1.body.p_auth === 'AUTH' && sub1.body.p_tz === 'Asia/Bangkok' && /^Bearer /.test(sub1.auth), JSON.stringify(sub1));
-  check('เปิดแล้ว: ปุ่มเปิดหาย · มีปุ่มลองส่ง + ปิด', !(await page.locator('#nt-on').count()) && await page.locator('#nt-test').isVisible() && await page.locator('#nt-off').isVisible());
-
-  // คณิต 17:30 (ตัวเลือกเวลาของเครื่อง) · ปิดอังกฤษ (สวิตช์)
-  const math = row(page, 'คณิตศาสตร์');
-  await math.locator('input[type=time]').fill('17:30'); await math.locator('input[type=time]').dispatchEvent('change'); await wait(300);
-  await row(page, 'ภาษาอังกฤษ').locator('.rm-sw').click(); await wait(300);
-  check('คณิต = 17:30 · อังกฤษ = ปิด (สวิตช์ปิด) · วิชาอื่นยัง 19:00', (await row(page, 'คณิตศาสตร์').locator('.rm-time b').textContent()) === '17:30'
-    && (await row(page, 'ภาษาอังกฤษ').locator('.rm-time b').textContent()) === 'ปิด' && (await row(page, 'ภาษาอังกฤษ').locator('.rm-sw').getAttribute('aria-checked')) === 'false'
-    && (await row(page, 'ภาษาไทย').locator('.rm-time b').textContent()) === '19:00');
-  const st = await page.evaluate(() => Object.fromEntries(window.__sabaii.state.subjects.map(s => [s.name, s.remind_at ?? null])));
-  check('เก็บในวิชา: remind_at คณิต 17:30 · อังกฤษ off · วิชาที่ไม่แตะ = ไม่มีค่า (19:00)', st['คณิตศาสตร์'] === '17:30' && st['ภาษาอังกฤษ'] === 'off' && st['ภาษาไทย'] === null, JSON.stringify(st));
-  await row(page, 'งานไม่มีวิชา').locator('input[type=time]').fill('07:05'); await row(page, 'งานไม่มีวิชา').locator('input[type=time]').dispatchEvent('change'); await wait(2600);
-  const items = pushed();
-  check('ขึ้นบัญชี (sync): วิชาคณิต remind_at 17:30 · อังกฤษ off · pref remind_none 07:05', items.some(i => i.kind === 'subject' && i.data?.name === 'คณิตศาสตร์' && i.data.remind_at === '17:30')
-    && items.some(i => i.kind === 'subject' && i.data?.name === 'ภาษาอังกฤษ' && i.data.remind_at === 'off') && items.some(i => i.kind === 'pref' && i.id === 'remind_none' && i.data?.value === '07:05'));
+  check('เปิดแล้ว: สวิตช์ = เปิด · มีปุ่มลองส่ง', (await page.locator('#nt-sw').getAttribute('aria-checked')) === 'true' && await page.locator('#nt-test').isVisible());
   await shot(page, 'nt-2-on');
-  await row(page, 'ภาษาอังกฤษ').locator('.rm-sw').click(); await wait(300);
-  check('เปิดอังกฤษกลับ = 19:00', (await row(page, 'ภาษาอังกฤษ').locator('.rm-time b').textContent()) === '19:00');
 
   await page.click('#nt-test'); await wait(600);
   const t = calls.find(c => c.p === '/functions/v1/push-reminders');
   check('ลองส่ง → เรียก Edge Function พร้อม token ผู้ใช้ { test: true }', t && t.body.test === true && /^Bearer /.test(t.auth));
   await page.keyboard.press('Escape'); await wait(400);
-  check('หน้าฉัน: แถว = "เปิด · 8 วิชา"', (await rowValue(page)) === 'เปิด · 8 วิชา', await rowValue(page));
+  check('หน้าฉัน: แถว = "เปิด"', (await rowValue(page)) === 'เปิด', await rowValue(page));
 
   const before = calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length;
   await page.reload(); await page.waitForSelector('.mecard'); await wait(1200);
-  check('เปิดแอปใหม่ → ส่งข้อมูลเครื่องซ้ำเงียบ ๆ · ยังเปิดอยู่', calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length === before + 1 && (await rowValue(page)).startsWith('เปิด'));
+  check('เปิดแอปใหม่ → ส่งข้อมูลเครื่องซ้ำเงียบ ๆ · ยังเปิดอยู่', calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length === before + 1 && (await rowValue(page)) === 'เปิด');
   await openRow(page);
-  await page.click('#nt-off'); await wait(600);
-  check('ปิดในเครื่องนี้ → ลบเครื่องจากเซิร์ฟเวอร์ + ยกเลิกในเบราว์เซอร์ · ปุ่มเปิดกลับมา · เวลาของวิชายังอยู่', calls.some(c => c.p === '/rest/v1/rpc/push_unsubscribe' && c.body.p_endpoint === 'https://push.example/dev1')
-    && (await page.evaluate(() => window.__unsub)) === 1 && await page.locator('#nt-on').isVisible() && (await row(page, 'คณิตศาสตร์').locator('.rm-time b').textContent()) === '17:30');
+  await page.click('#nt-sw'); await wait(600);
+  check('ปิดสวิตช์ → ลบเครื่องจากเซิร์ฟเวอร์ + ยกเลิกในเบราว์เซอร์ · สวิตช์ปิด · ปุ่มลองส่งหาย', calls.some(c => c.p === '/rest/v1/rpc/push_unsubscribe' && c.body.p_endpoint === 'https://push.example/dev1')
+    && (await page.evaluate(() => window.__unsub)) === 1 && (await page.locator('#nt-sw').getAttribute('aria-checked')) === 'false' && !(await page.locator('#nt-test').count()));
   await page.keyboard.press('Escape'); await wait(400);
   check('แถว = ปิด', (await rowValue(page)) === 'ปิด');
 
@@ -181,14 +164,32 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await page.goto(BASE + '#/note/' + tid); await wait(1800);
   check('ลิงก์จากแจ้งเตือน #/note/<id> → เปิดหน้าโน้ตของงานนั้น', await page.evaluate(() => document.body.classList.contains('note-mode')) && /ความทรงจำ/.test(await page.locator('#pane-note .ft h2').textContent()) && /#\/home$/.test(page.url()));
 
+  // ---- 0.23.1 ถามครั้งแรก: กล่องแบบระบบ "อนุญาต / ไม่อนุญาต" ----
+  const Q = await device(browser, {}, true);
+  await wait(1800);
+  check('เปิดแอปครั้งแรก → กล่อง "ให้ SABAii แจ้งเตือนไหม?" + ปุ่มไม่อนุญาต/อนุญาต', await Q.page.locator('.pa').isVisible() && await Q.page.locator('#pa-yes').isVisible() && await Q.page.locator('#pa-no').isVisible());
+  await shot(Q.page, 'pa-1-ask');
+  const nSub = calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length;
+  await Q.page.click('#pa-yes'); await wait(900);
+  check('แตะ "อนุญาต" → ขออนุญาตของระบบ → ลงทะเบียนเครื่อง · กล่องหาย · แถว = เปิด', calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length === nSub + 1
+    && !(await Q.page.locator('.pa').count()) && (await rowValue(Q.page)) === 'เปิด');
+  await Q.page.reload(); await Q.page.waitForSelector('.mecard'); await wait(1800);
+  check('เปิดแอปครั้งต่อไป → ไม่ถามซ้ำ', !(await Q.page.locator('.pa').count()));
+  const R = await device(browser, {}, true);
+  await wait(1800); await R.page.click('#pa-no'); await wait(500);
+  check('แตะ "ไม่อนุญาต" → ปิดกล่อง ไม่ขออนุญาต · แถว = ปิด', !(await R.page.locator('.pa').count()) && (await R.page.evaluate(() => sessionStorage.getItem('fake-perm'))) === null && (await rowValue(R.page)) === 'ปิด');
+  await R.page.reload(); await R.page.waitForSelector('.mecard'); await wait(1800);
+  check('ไม่อนุญาตแล้ว → ไม่ถามซ้ำ (เปิดเองได้ที่หน้าฉัน)', !(await R.page.locator('.pa').count()));
+
   // iPhone (Safari ไม่ได้เพิ่มลงหน้าจอโฮม)
-  const I = await device(browser, { ...devices['iPhone 13'], serviceWorkers: 'block' });
+  const I = await device(browser, { ...devices['iPhone 13'], serviceWorkers: 'block' }, true);
   await openRow(I.page);
-  check('iPhone ยังไม่เพิ่มลงหน้าจอโฮม → บอกวิธีเพิ่ม 3 ขั้น ไม่มีปุ่มเปิด (ตั้งเวลาไว้ก่อนได้)', await I.page.locator('.nios').isVisible() && (await I.page.locator('.nios li').count()) === 3
-    && !(await I.page.locator('#nt-on').count()) && (await I.page.locator('.rm-row').count()) === 9);
+  check('iPhone ยังไม่เพิ่มลงหน้าจอโฮม → บอกวิธีเพิ่ม 3 ขั้น · สวิตช์กดไม่ได้', await I.page.locator('.nios').isVisible() && (await I.page.locator('.nios li').count()) === 3
+    && await I.page.locator('#nt-sw').isDisabled());
   await shot(I.page, 'nt-3-ios');
 
-  check('ไม่มี error ใน console', !A.errors.length && !I.errors.length, [...A.errors, ...I.errors].join(' | '));
+  check('ไม่มี error ใน console', !A.errors.length && !I.errors.length && !Q.errors.length && !R.errors.length, [...A.errors, ...I.errors, ...Q.errors, ...R.errors].join(' | '));
+  check('iPhone ที่ยังไม่เพิ่มลงหน้าจอโฮม → ไม่ถาม (ขออนุญาตไม่ได้)', !(await I.page.locator('.pa').count()));
   await browser.close();
   const ok = results.filter(Boolean).length;
   console.log(`\nรวม ${ok}/${results.length} ผ่าน`);

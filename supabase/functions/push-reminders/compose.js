@@ -13,47 +13,50 @@ export function when(t) {
   return `${verb}อีก ${d} วัน`;
 }
 
-// อีโมจิประจำวิชา: iOS web push ใส่รูปไม่ได้ → อีโมจิคือสีสันเดียวที่มีบนการ์ด
-const EMOJI = [[/คณิต/, '📐'], [/ฟิสิกส์/, '🧲'], [/เคมี/, '🧪'], [/ชีว/, '🧬'], [/ไทย/, '📝'], [/อังกฤษ|english/i, '🔤'],
-  [/สังคม|ประวัติ/, '🌏'], [/วิทย/, '🔬'], [/คอม|โปรแกรม/, '💻'], [/ศิลป|ดนตรี/, '🎨']];
-export const emojiOf = s => (EMOJI.find(([re]) => re.test(String(s || ''))) || [, '📚'])[1];
+// 0.22.9 การ์ดแจ้งเตือน = บรรทัดเดียว (เจ้าของ: "บรรทัดเยอะไป ไม่ควรเกิน 2" → แบบที่อยากได้: "Teacher karn ส่งวันนี้🔥")
+//   หัว = ชื่องาน + กำหนด + อีโมจิความด่วน · ไม่มีเนื้อ · (บรรทัด "from SABAii.com" iOS ใส่เอง ตัดไม่ได้)
+const MAX = 22; // ชื่องานยาว = ตัด ไม่ให้ดัน "ส่งวันนี้" ตกขอบ
+const cut = s => { const a = [...String(s || '').trim()]; return a.length > MAX ? a.slice(0, MAX - 1).join('').trim() + '…' : a.join(''); };
+const fire = d => d == null ? '⏰' : d <= 0 ? '🔥' : d === 1 ? '⏰' : '';
+/** "Teacher karn ส่งวันนี้🔥" · "เรียงความ ส่งพรุ่งนี้ 08:30⏰" · ไม่มีกำหนด = "รายงาน ถึงเวลาแล้ว⏰" */
+export function line(t) {
+  const d = t.days == null ? null : Number(t.days);
+  return `${cut(t.title)} ${d == null ? 'ถึงเวลาแล้ว' : when(t)}${fire(d)}`;
+}
 
-// ประโยคชวนเริ่ม: หมุนตามงาน+วันที่ (คงที่ในวันเดียวกัน ไม่ซ้ำทุกวัน) · เน้น "เริ่มนิดเดียว" ให้กดง่าย
-const START = ['เริ่มแค่ข้อแรกก่อน ที่เหลือจะง่ายขึ้นเอง', 'ขอแค่ 10 นาที แล้วค่อยว่ากันต่อ', 'ลุยเลย ทำเสร็จแล้วสบายใจ', 'เปิดดูแป๊บเดียว เดี๋ยวก็ติดลม'];
-const RESUME = ['ทำไว้แล้วส่วนนึง กลับไปต่อจากเดิมได้เลย', 'อีกนิดเดียว อย่าทิ้งไว้ครึ่งทาง', 'ต่อจากที่ค้างไว้ ไม่ต้องเริ่มใหม่'];
-const pick = (list, key) => list[[...String(key)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % list.length];
-
-/** เตือนรายงาน (slot 't:<id>@<เวลา>' จากปุ่มนาฬิกาในหน้าโน้ตงาน): หัวสั้นชวนกด · เนื้อ = ชื่องาน + กำหนด + ประโยคชวนเริ่ม · แตะ = เปิดหน้าโน้ตของงานนั้น */
+/** เตือนรายงาน (slot 't:<id>@<เวลา>' จากปุ่มนาฬิกาในหน้าโน้ตงาน) · แตะ = เปิดหน้าโน้ตของงานนั้น */
 function composeTask(row) {
   const t = (row.tasks || [])[0];
   if (!t || !t.title) return null;
-  const name = row.subject ? short(row.subject) : '', e = emojiOf(row.subject || t.title), doing = t.status === 'doing';
-  const d = t.days == null ? null : Number(t.days), exam = t.type === 'exam';
-  const head = d == null ? (doing ? 'กลับมาทำต่อกัน' : 'ถึงเวลาที่นัดไว้แล้ว')
-    : d < 0 ? 'งานค้างอยู่ ยังทันเก็บ'
-    : d === 0 ? (exam ? 'สอบวันนี้ ทบทวนรอบสุดท้าย' : doing ? 'โค้งสุดท้าย ส่งวันนี้' : 'วันนี้ต้องส่งแล้ว')
-    : d === 1 ? (exam ? 'พรุ่งนี้สอบ ทบทวนกันหน่อย' : 'พรุ่งนี้ส่ง ทำวันนี้สบายกว่า')
-    : doing ? 'กลับมาทำต่อกัน' : 'เริ่มก่อน ได้เปรียบ';
-  const title = `${e} ${head}${name ? ` · ${name}` : ''}`;
-  const meta = d == null ? '' : ` (${when(t)})`;
-  const key = String(row.slot || t.id);
-  const body = `${t.title}${meta}\n${doing ? pick(RESUME, key) : pick(START, key)} 👉`;
-  return { title, body, tag: `sabaii-task-${t.id}`, url: `#/note/${t.id}` };
+  return { title: line(t), body: '', tag: `sabaii-task-${t.id}`, url: `#/note/${t.id}` };
 }
 
+/** เตือนรายวิชา: งานเดียว = แบบเดียวกับเตือนรายงาน · หลายงาน = "คณิต 3 งานรอทำ🔥" · แตะ = หน้าวิชา */
 export function compose(row) {
   if (String(row?.slot || '').startsWith('t:')) return composeTask(row);
   const list = (row?.tasks || []).filter(t => t && t.title);
   if (!list.length) return null;
-  const name = row.subject ? short(row.subject) : 'งานไม่มีวิชา';
-  const exam = list.find(t => t.type === 'exam' && t.days >= 0);
-  const title = list.length === 1
-    ? (exam ? `${name} · ${when(exam)}` : `${name} · ${list[0].days < 0 ? 'งานค้าง' : 'มีงานต้องส่ง'}`)
-    : `${name} · ค้าง ${list.length} งาน`;
-  const lines = list.slice(0, 3).map(t => `${t.title} (${when(t)})`);
-  if (list.length > 3) lines.push(`และอีก ${list.length - 3} งาน`);
   const slot = row.slot && row.slot !== '_none' ? row.slot : 'none';
-  return { title, body: lines.join('\n'), tag: `sabaii-${slot}`, url: `#/subject/${slot}` };
+  const base = { body: '', tag: `sabaii-${slot}`, url: `#/subject/${slot}` };
+  if (list.length === 1) return { ...base, title: line(list[0]) };
+  const soon = Math.min(...list.map(t => t.days ?? 99));
+  return { ...base, title: `${row.subject ? short(row.subject) : 'งานไม่มีวิชา'} ${list.length} งานรอทำ${fire(soon)}` };
 }
 
-export const TEST_MESSAGE = { title: 'แจ้งเตือนของ SABAii ใช้ได้แล้ว', body: 'ถึงเวลาที่ตั้งไว้ของแต่ละวิชา เราจะเตือนงานที่ยังไม่เสร็จที่นี่', tag: 'sabaii-test', url: '#/me' };
+/** ปุ่ม "ลองส่ง" (0.22.9): ส่งหน้าตาจริง = งานที่ด่วนที่สุดของผู้ใช้ ("Teacher karn ส่งวันนี้🔥") · ไม่มีงาน = TEST_MESSAGE
+ *  items = แถว items(kind='task') { id, data } · today = 'YYYY-MM-DD' ตามเวลาท้องถิ่นของผู้ใช้ */
+export function testMessage(items, today) {
+  const day = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5 : null; };
+  const t0 = day(today), rank = t => t.days >= 0 ? t.days : 100 - t.days;
+  const list = (items || []).map(r => ({ id: r.id, ...(r.data || {}) }))
+    .filter(t => t.title && !t.deleted_at && t.status !== 'done' && day(t.due_date) != null)
+    .map(t => ({ id: t.id, title: t.title, type: t.type, time: t.due_time, status: t.status, days: day(t.due_date) - t0 }))
+    .filter(t => t.days >= -14)
+    // ใกล้สุดที่ยังไม่เลย (วันนี้ก่อน) → ไม่มีค่อยเอางานค้างล่าสุด
+    .sort((a, b) => rank(a) - rank(b) || String(a.time || '99').localeCompare(String(b.time || '99')));
+  const t = list[0];
+  if (!t) return TEST_MESSAGE;
+  return { title: line(t), body: '', tag: 'sabaii-test', url: `#/note/${t.id}` };
+}
+
+export const TEST_MESSAGE = { title: 'แจ้งเตือนของ SABAii พร้อมแล้ว✅', body: '', tag: 'sabaii-test', url: '#/me' };
