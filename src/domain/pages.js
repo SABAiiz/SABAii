@@ -37,6 +37,21 @@ export function ordered(page) {
   for (const k of KINDS) (page[k] || []).forEach((o, i) => out.push({ k, o, z: zOf(k, o, i) }));
   return out.sort((a, b) => a.z - b.z);
 }
+/** 0.22.7 ของใหม่ขึ้นชั้นบนสุดเสมอ (แบบ Canva) — เดิมชิ้นที่ยังไม่มี z ได้ชั้นตามชนิด (รูป = ล่างสุด)
+ *  → รูปที่เพิ่งแทรกไปอยู่ใต้ทุกอย่าง และหลังจัดชั้นแล้ว ข้อความ/รูปทรง/ลายมือที่เพิ่มใหม่ไปซ่อนอยู่ใต้รูป (เหมือนหายไป)
+ *  หน้าเก่าที่ยังไม่มี z เลย = ตรึงลำดับเดิมไว้ (ไม่ขยับของที่ผู้ใช้เห็นอยู่) · หน้าที่มี z บางชิ้น = ชิ้นที่ไม่มี z คือของใหม่ → ขึ้นบนสุด
+ *  ของใหม่หลายชิ้นพร้อมกัน (แม่แบบ) เรียงกันเองตามชนิดเหมือนเดิม (รูปใต้ข้อความ) */
+export function settleZ(page) {
+  const all = ordered(page);
+  const fresh = all.filter(x => x.o.z == null);
+  if (!fresh.length) return page;
+  const z = new Map();
+  if (fresh.length === all.length) all.forEach((x, i) => z.set(x.o.id, i));
+  else { let top = Math.max(...all.filter(x => x.o.z != null).map(x => x.o.z)); for (const x of fresh) z.set(x.o.id, ++top); }
+  const out = { ...page };
+  for (const k of KINDS) if (page[k]?.some(o => z.has(o.id))) out[k] = page[k].map(o => z.has(o.id) ? { ...o, z: z.get(o.id) } : o);
+  return out;
+}
 /** เอาไว้หน้าสุด / หลังสุด */
 export function restack(page, sel, front = true) {
   const all = ordered(page);
@@ -294,7 +309,8 @@ export function pasteItems(page, items, off = 30) {
   const mv = e => e.to ? { ...e, to: m.get(e.to) } : { x: r1(e.x + off), y: r1(e.y + off) };
   for (const k of ['strokes', 'texts', 'imgs', 'shapes', 'lines']) {
     const add = (items[k] || []).map(o0 => {
-      const o = o0.g ? { ...o0, g: ng(o0.g) } : o0, id = nid(o.id);
+      const { z: _z, ...o1 } = o0; // สำเนา/ของที่วาง = ของใหม่ → ขึ้นชั้นบนสุด (settleZ)
+      const o = o1.g ? { ...o1, g: ng(o1.g) } : o1, id = nid(o.id);
       if (k === 'strokes') return { ...o, id, p: o.p.map((v, i) => i % 3 === 2 ? v : r1(v + off)) };
       if (k === 'lines') return { ...o, id, a: mv(o.a), b: mv(o.b) };
       return { ...o, id, x: r1(o.x + off), y: r1(o.y + off) };
