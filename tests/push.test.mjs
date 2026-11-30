@@ -20,46 +20,36 @@ test('คำบอกวัน: วันนี้/พรุ่งนี้ (ม
   assert.equal(when({ days: -2, time: '08:00' }), 'เลยกำหนด 2 วัน');
 });
 
-// 0.22.9 การ์ด ≤ 2 บรรทัด: หัว = อีโมจิ + ชื่องาน · กำหนด · เนื้อ = บรรทัดเดียว (ไม่มี \n)
-const oneLine = m => assert.ok(!m.title.includes('\n') && !m.body.includes('\n'), JSON.stringify(m));
-
-test('งานเดียว (รายวิชา): หัว = ชื่องาน · กำหนด · เนื้อ = วิชา (ตัด "ภาษา") + ชวนเริ่ม · แตะ = หน้าวิชา', () => {
+// 0.22.9 การ์ด = บรรทัดเดียว: หัว = ชื่องาน + กำหนด + อีโมจิความด่วน · ไม่มีเนื้อ
+test('งานเดียว (รายวิชา): "ชื่องาน กำหนด🔥" บรรทัดเดียว · แตะ = หน้าวิชา', () => {
   const m = compose({ slot: 's_th', subject: 'ภาษาไทย', tasks: [{ title: 'เรียงความ', type: 'homework', days: 1, time: '08:30:00' }] });
-  oneLine(m);
-  assert.equal(m.title, '📝 เรียงความ · ส่งพรุ่งนี้ 08:30');
-  assert.match(m.body, /^ไทย · .+ 👉$/);
+  assert.equal(m.title, 'เรียงความ ส่งพรุ่งนี้ 08:30⏰');
+  assert.equal(m.body, '');
   assert.equal(m.url, '#/subject/s_th');
   assert.equal(m.tag, 'sabaii-s_th');
-  assert.equal(compose({ slot: 's', subject: 'เคมี', tasks: [{ title: 'รายงาน', days: -1 }] }).title, '🧪 รายงาน · เลยกำหนด 1 วัน');
-  assert.equal(compose({ slot: 's', subject: 'ฟิสิกส์', tasks: [{ title: 'สอบย่อย', type: 'exam', days: 3 }] }).title, '🧲 สอบย่อย · สอบอีก 3 วัน');
+  assert.equal(compose({ slot: 's', subject: 'เคมี', tasks: [{ title: 'รายงาน', days: -1 }] }).title, 'รายงาน เลยกำหนด 1 วัน🔥');
+  assert.equal(compose({ slot: 's', subject: 'ฟิสิกส์', tasks: [{ title: 'สอบย่อย', type: 'exam', days: 3 }] }).title, 'สอบย่อย สอบอีก 3 วัน');
 });
 
-test('หลายงาน: หัว = วิชา · N งานรอทำ · เนื้อ = งานด่วนสุดบรรทัดเดียว · งานไม่มีวิชาไปหน้า none', () => {
-  const tasks = ['ค', 'ก', 'ข', 'ง', 'จ'].map((t, i) => ({ title: t, type: 'homework', days: [1, -1, 0, 2, 3][i] }));
+test('หลายงาน: "วิชา N งานรอทำ" + อีโมจิตามงานด่วนสุด · งานไม่มีวิชาไปหน้า none', () => {
+  const tasks = ['ค', 'ก', 'ข'].map((t, i) => ({ title: t, days: [1, -1, 0][i] }));
   const m = compose({ slot: '_none', subject: null, tasks });
-  oneLine(m);
-  assert.equal(m.title, '📚 งานไม่มีวิชา · 5 งานรอทำ');
-  assert.equal(m.body, 'ก · เลยกำหนด 1 วัน 👉');
+  assert.equal(m.title, 'งานไม่มีวิชา 3 งานรอทำ🔥');
+  assert.equal(m.body, '');
   assert.equal(m.url, '#/subject/none');
+  assert.equal(compose({ slot: 's', subject: 'ภาษาอังกฤษ', tasks: [{ title: 'a', days: 2 }, { title: 'b', days: 1 }] }).title, 'อังกฤษ 2 งานรอทำ⏰');
 });
 
-test('เตือนรายงาน (ปุ่มนาฬิกา): หัว = อีโมจิวิชา + ชื่องาน · กำหนด · เนื้อ = ชวนเริ่มสั้น ๆ · แตะ = หน้าโน้ตของงาน', () => {
+test('เตือนรายงาน (ปุ่มนาฬิกา): "Teacher karn ส่งวันนี้🔥" · ชื่อยาวตัด · แตะ = หน้าโน้ตของงาน', () => {
   const k = compose({ slot: 't:t_k@z', subject: null, tasks: [{ id: 't_k', title: 'Teacher karn', days: 0, status: 'todo' }] });
-  oneLine(k);
-  assert.equal(k.title, '📚 Teacher karn · ส่งวันนี้');
-  assert.match(k.body, /^\S.{0,24} 👉$/);
-  const m = compose({ slot: 't:t_abc@2026-11-29T13:00:00.000Z', subject: 'ภาษาไทย', tasks: [{ id: 't_abc', title: 'ความทรงจำ', type: 'homework', days: -1, status: 'todo' }] });
-  oneLine(m);
-  assert.equal(m.title, '📝 ความทรงจำ · เลยกำหนด 1 วัน');
-  assert.match(m.body, /^ยังทันเก็บ .+ 👉$/);
-  assert.equal(m.url, '#/note/t_abc');
-  assert.equal(m.tag, 'sabaii-task-t_abc');
-  const p = compose({ slot: 't:t_p@z', subject: 'ฟิสิกส์', tasks: [{ id: 't_p', title: 'แบบฝึกหัดบทที่ 3 ข้อ 1–12 และสรุปบทเรียนทั้งหมด', days: 0, time: '20:00:00', status: 'doing' }] });
-  assert.equal(p.title, '🧲 แบบฝึกหัดบทที่ 3 ข้อ… · ส่งวันนี้ 20:00');
-  assert.equal(compose({ slot: 't:t_e@z', subject: 'เคมี', tasks: [{ id: 't_e', title: 'สอบย่อย', type: 'exam', days: 1 }] }).body, 'ทบทวนวันนี้ สบายกว่า 👉');
-  const d = compose({ slot: 't:t_x@z', subject: null, tasks: [{ id: 't_x', title: 'รายงาน', days: null, status: 'doing' }] });
-  assert.equal(d.title, '📚 รายงาน');
-  oneLine(d);
+  assert.equal(k.title, 'Teacher karn ส่งวันนี้🔥');
+  assert.equal(k.body, '');
+  assert.equal(k.url, '#/note/t_k');
+  assert.equal(k.tag, 'sabaii-task-t_k');
+  const p = compose({ slot: 't:t_p@z', subject: 'ฟิสิกส์', tasks: [{ id: 't_p', title: 'แบบฝึกหัดบทที่ 3 ข้อ 1–12 และสรุปบทเรียนทั้งหมด', days: 0, time: '20:00:00' }] });
+  assert.equal(p.title, 'แบบฝึกหัดบทที่ 3 ข้อ… ส่งวันนี้ 20:00🔥');
+  assert.equal(compose({ slot: 't:t_e@z', subject: 'เคมี', tasks: [{ id: 't_e', title: 'สอบย่อย', type: 'exam', days: 1 }] }).title, 'สอบย่อย สอบพรุ่งนี้⏰');
+  assert.equal(compose({ slot: 't:t_x@z', subject: null, tasks: [{ id: 't_x', title: 'รายงาน', days: null }] }).title, 'รายงาน ถึงเวลาแล้ว⏰');
   assert.equal(compose({ slot: 't:t_y@z', tasks: [] }), null);
 });
 
