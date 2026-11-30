@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { compose, when, TEST_MESSAGE } from '../supabase/functions/push-reminders/compose.js';
+import { compose, when, TEST_MESSAGE, testMessage } from '../supabase/functions/push-reminders/compose.js';
 
 test('ไม่มีงาน = ไม่ส่ง', () => {
   assert.equal(compose({ slot: 's1', subject: 'คณิตศาสตร์', tasks: [] }), null);
@@ -51,6 +51,19 @@ test('เตือนรายงาน (ปุ่มนาฬิกา): "Teach
   assert.equal(compose({ slot: 't:t_e@z', subject: 'เคมี', tasks: [{ id: 't_e', title: 'สอบย่อย', type: 'exam', days: 1 }] }).title, 'สอบย่อย สอบพรุ่งนี้⏰');
   assert.equal(compose({ slot: 't:t_x@z', subject: null, tasks: [{ id: 't_x', title: 'รายงาน', days: null }] }).title, 'รายงาน ถึงเวลาแล้ว⏰');
   assert.equal(compose({ slot: 't:t_y@z', tasks: [] }), null);
+});
+
+test('ปุ่มลองส่ง: หน้าตาจริงของงานที่ด่วนสุด · ข้ามงานเสร็จ/ลบ/ไม่มีกำหนด · ไม่มีงาน = ข้อความทดสอบ', () => {
+  const items = [
+    { id: 'a', data: { title: 'เรียงความ', due_date: '2026-12-01' } },
+    { id: 'b', data: { title: 'Teacher karn', due_date: '2026-11-30', due_time: '20:00' } },
+    { id: 'c', data: { title: 'เสร็จแล้ว', due_date: '2026-11-29', status: 'done' } },
+    { id: 'd', data: { title: 'ลบแล้ว', due_date: '2026-11-29', deleted_at: 'x' } },
+    { id: 'e', data: { title: 'ไม่มีกำหนด' } },
+  ];
+  assert.deepEqual(testMessage(items, '2026-11-30'), { title: 'Teacher karn ส่งวันนี้ 20:00🔥', body: '', tag: 'sabaii-test', url: '#/note/b' });
+  assert.equal(testMessage([], '2026-11-30'), TEST_MESSAGE);
+  assert.equal(testMessage(null, '2026-11-30'), TEST_MESSAGE);
 });
 
 function loadSW() {

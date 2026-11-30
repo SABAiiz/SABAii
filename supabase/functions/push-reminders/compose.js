@@ -43,4 +43,19 @@ export function compose(row) {
   return { ...base, title: `${row.subject ? short(row.subject) : 'งานไม่มีวิชา'} ${list.length} งานรอทำ${fire(soon)}` };
 }
 
-export const TEST_MESSAGE = { title: 'แจ้งเตือนของ SABAii ใช้ได้แล้ว', body: 'ถึงเวลาที่ตั้งไว้ของแต่ละวิชา เราจะเตือนงานที่ยังไม่เสร็จที่นี่', tag: 'sabaii-test', url: '#/me' };
+/** ปุ่ม "ลองส่ง" (0.22.9): ส่งหน้าตาจริง = งานที่ด่วนที่สุดของผู้ใช้ ("Teacher karn ส่งวันนี้🔥") · ไม่มีงาน = TEST_MESSAGE
+ *  items = แถว items(kind='task') { id, data } · today = 'YYYY-MM-DD' ตามเวลาท้องถิ่นของผู้ใช้ */
+export function testMessage(items, today) {
+  const day = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) / 864e5 : null; };
+  const t0 = day(today);
+  const list = (items || []).map(r => ({ id: r.id, ...(r.data || {}) }))
+    .filter(t => t.title && !t.deleted_at && t.status !== 'done' && day(t.due_date) != null)
+    .map(t => ({ id: t.id, title: t.title, type: t.type, time: t.due_time, status: t.status, days: day(t.due_date) - t0 }))
+    .filter(t => t.days >= -14)
+    .sort((a, b) => a.days - b.days || String(a.time || '99').localeCompare(String(b.time || '99')));
+  const t = list[0];
+  if (!t) return TEST_MESSAGE;
+  return { title: line(t), body: '', tag: 'sabaii-test', url: `#/note/${t.id}` };
+}
+
+export const TEST_MESSAGE = { title: 'แจ้งเตือนของ SABAii พร้อมแล้ว✅', body: '', tag: 'sabaii-test', url: '#/me' };
