@@ -450,6 +450,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.sk-ins-imgs button', { hasText: 'เลือกรูปจากเครื่อง' }).click();
   await (await fc21).setFiles(path.join(ROOT, 'assets/landing/note-photo.jpg')); await wait(1500);
   const im0 = (await cur()).imgs.at(-1);
+  { const pg = await cur(), zs = ['strokes', 'texts', 'imgs', 'shapes', 'lines'].flatMap(k => (pg[k] || []).filter(o => o.id !== im0.id).map(o => o.z));
+    check('0.22.7 รูปที่เพิ่งแทรก = ชั้นบนสุด (เดิมไปอยู่ล่างสุด) · ทุกชิ้นมีชั้นชัดเจน', im0.z != null && zs.every(z => z != null && z < im0.z), JSON.stringify({ img: im0.z, others: zs })); }
   await page.locator('.sk-selbar button[aria-label="ครอป"]').click(); await wait(300);
   const eh = await page.locator('.sk-selbox .sk-h[data-h="e"]').boundingBox();
   await page.mouse.move(eh.x + eh.width / 2, eh.y + eh.height / 2); await page.mouse.down();

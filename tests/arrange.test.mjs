@@ -58,3 +58,30 @@ test('ครอป: ขยับขอบแล้วภาพไม่เลื
   const c2 = G.cropTo(c1, { x: 0, y: 0, w: 900, h: 900 });
   assert.equal(c2.cr, undefined); assert.equal(c2.x, 100); assert.equal(c2.w, 400);
 });
+
+test('0.22.7 ของใหม่ขึ้นชั้นบนสุด: รูปที่แทรกไม่ไปอยู่ล่างสุด · ข้อความใหม่หลังจัดชั้นไม่หายไปใต้รูป', () => {
+  const order = q => G.ordered(q).map(x => x.o.id).join(',');
+  const txt = id => ({ id, x: 0, y: 0, w: 200, s: 30, c: '#000', v: id });
+  const img = id => ({ id, x: 0, y: 0, w: 300, h: 300 });
+  // หน้าเก่า (ไม่มี z เลย) = ลำดับเดิมไม่ขยับ
+  let p = G.settleZ({ ...G.blankPage('b', 0), texts: [txt('t1')], shapes: [box('s1', 0, 0)] });
+  assert.equal(order(p), 's1,t1');
+  // แทรกรูป → บนสุด (เดิมไปอยู่ล่างสุดเพราะรูป = ชั้น 0)
+  p = G.settleZ({ ...p, imgs: [img('i1')] });
+  assert.equal(order(p), 's1,t1,i1');
+  // จัดชั้น (ทุกชิ้นได้ z 0..n) แล้วเพิ่มข้อความใหม่ → ต้องอยู่บนรูป ไม่ซ่อนอยู่ข้างใต้
+  p = G.restackStep(p, { ...G.emptySel(), texts: ['t1'] }, true);
+  p = G.settleZ({ ...p, texts: [...p.texts, txt('t2')], strokes: [{ id: 'k1', c: '#000', w: 3, p: [0, 0, .5, 9, 9, .5] }] });
+  assert.deepEqual(order(p).split(',').slice(-2).sort(), ['k1', 't2']);
+  // หน้าที่ค้างอาการเดิม (ข้อความใหม่ไม่มี z ใต้รูป) เปิดแล้วข้อความกลับขึ้นมาบนรูป
+  const stuck = { ...G.blankPage('b', 0), imgs: [{ ...img('i1'), z: 6 }], texts: [{ ...txt('t1'), z: 0 }, txt('lost')], shapes: [{ ...box('s1', 0, 0), z: 1 }] };
+  assert.equal(order(stuck), 't1,s1,lost,i1'); // อาการเดิม: ข้อความใหม่ (ชั้น 4) อยู่ใต้รูป (ชั้น 6)
+  assert.equal(order(G.settleZ(stuck)), 't1,s1,i1,lost');
+  // ทำสำเนา = ชิ้นใหม่ขึ้นบนสุด (ไม่ซ้อนชั้นเดียวกับต้นฉบับ)
+  const d = G.duplicateSel(G.settleZ(stuck), { ...G.emptySel(), texts: ['t1'] });
+  const q = G.settleZ(d.page);
+  assert.equal(G.ordered(q).at(-1).o.id, d.sel.texts[0]);
+  // แม่แบบ (หลายชิ้นใหม่พร้อมกัน) ยังเรียงรูปใต้ข้อความเหมือนเดิม
+  const tpl = G.settleZ({ ...G.settleZ(stuck), imgs: [...stuck.imgs, img('i2')], texts: [...G.settleZ(stuck).texts, txt('t3')] });
+  assert.ok(G.ordered(tpl).findIndex(x => x.o.id === 'i2') < G.ordered(tpl).findIndex(x => x.o.id === 't3'));
+});

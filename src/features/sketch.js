@@ -395,7 +395,7 @@ export async function openSketch(bookId, pageId = null, fromEl = null, opts = {}
   const idx = Math.max(0, list.findIndex(p => p.id === (pageId || book.last_page)));
   const pr = pref();
   Object.assign(ed, {
-    open: true, closing: false, book, idx, page: G.norm(list[idx]), tool: pr.tool || 'pen', shape: SHAPES[pr.shape] ? pr.shape : 'rect',
+    open: true, closing: false, book, idx, page: G.settleZ(G.norm(list[idx])), tool: pr.tool || 'pen', shape: SHAPES[pr.shape] ? pr.shape : 'rect',
     fill: pr.fill ?? null, lstyle: pr.lstyle || 'straight', sideOpen: pr.side !== false, lpad: 0,
     color: { pen: G.INKS[0], hl: G.HIGHLIGHTS[0], shape: G.INKS[0], text: G.INKS[0], ...pr.color },
     dcolor: { pen: G.CHALKS[0], shape: G.CHALKS[0], text: G.CHALKS[0], ...pr.dcolor }, // สีชอล์กบนกระดานดำ
@@ -683,7 +683,7 @@ function step(from, to) {
   ed.page = { ...ed.page, ...hs[from].pop() };
   setSel(null); changed();
 }
-function changed() { redraw(); paintChrome(); queueSave(); }
+function changed() { ed.page = G.settleZ(ed.page); redraw(); paintChrome(); queueSave(); } // 0.22.7: ของใหม่ขึ้นชั้นบนสุด
 function queueSave() { clearTimeout(ed.saveT); ed.saveT = setTimeout(flush, 400); }
 async function flush(notify = false) {
   clearTimeout(ed.saveT);
@@ -1849,7 +1849,7 @@ async function delPage() {
   if (n === 1) { ed.page = { ...ed.page, strokes: [], texts: [], imgs: [], shapes: [], lines: [] }; ed.hist.delete(ed.page.id); await flush(); redraw(); paintChrome(); return; }
   await app.store.removePage(ed.page.id);
   ed.hist.delete(ed.page.id);
-  const list = pagesNow(); ed.idx = Math.min(ed.idx, list.length - 1); ed.page = G.norm(list[ed.idx]);
+  const list = pagesNow(); ed.idx = Math.min(ed.idx, list.length - 1); ed.page = G.settleZ(G.norm(list[ed.idx]));
   fitH(); setView(1, 0, 0);
   setSel(null); redraw(); paintChrome();
 }
@@ -1877,7 +1877,7 @@ async function turnTo(i, fresh = false) {
   const flipper = h('canvas.sk-flip', { width: ed.base.width, height: ed.base.height });
   const fx = flipper.getContext('2d');
   if (dir > 0) fx.drawImage(ed.base, 0, 0);
-  ed.idx = i; ed.page = G.norm(next); fitH();
+  ed.idx = i; ed.page = G.settleZ(G.norm(next)); fitH();
   Object.assign(ed, { z: 1, vx: 0, vy: 0 }); setView(1, 0, 0); redraw();
   if (dir < 0) { fx.drawImage(ed.base, 0, 0); } // หน้าก่อนหน้าพลิกกลับเข้ามา
   const shade = h('i.sk-shade');
