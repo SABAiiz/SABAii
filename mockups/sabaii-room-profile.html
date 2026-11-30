@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii ห้องและโปรไฟล์</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+<style>
+/* ภาพเสนอรอบ 5: ห้องเห็นหน้าเพื่อน + โปรไฟล์แบบไอจี (งานใช้แบบเดิม) ต่อจากรอบ 3: กระดานงาน (ของฉัน · ของห้อง) + อ่านด้วยกัน + คลังโน้ตในหน้าฉัน
+   หลักคิด: รูปโน้ตคือหน้าการ์ด · สีพื้นดึงจากรูป (ภาษาเดียวกับธีมโน้ต) · ตัวหนังสือใหญ่แทนกล่อง/เส้น */
+:root{--ink:#0B1B4D;--t2:#5E6B85;--t3:#98A2B8;--blue:#0A6CF1;--mist:#F1F4FA;--live:#22B573}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.an{font-family:Anuphan,"Noto Sans Thai Looped",sans-serif}
+.num{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1440px;margin:0 auto;padding:0 56px}
+
+/* page */
+.hero{padding:64px 0 40px;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:end}
+.hero h1{font:700 56px/1.12 Anuphan;letter-spacing:-.015em}
+.hero p{font-size:18px;color:var(--t2);margin-top:16px;max-width:34em}
+.map{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-radius:28px;background:var(--mist);padding:8px}
+.map div{padding:16px 16px 18px;border-radius:22px}
+.map .new{background:#fff;box-shadow:0 1px 0 rgba(11,27,77,.04),0 10px 30px -16px rgba(11,27,77,.25)}
+.map svg{width:24px;height:24px}
+.map b{display:block;font:700 19px Anuphan;margin:8px 0 2px}
+.map p{font-size:13.5px;color:var(--t2);margin:0;line-height:1.5}
+.map em{font-style:normal;display:inline-block;margin-top:8px;font:600 12px Anuphan;color:var(--blue)}
+
+.scene{display:grid;grid-template-columns:300px 1fr;gap:48px;padding:48px 0;border-top:1px solid #E8ECF4;align-items:start}
+.scene h2{font:700 34px/1.2 Anuphan;letter-spacing:-.01em}
+.scene .txt p{color:var(--t2);margin-top:10px;font-size:16px}
+.scene .txt ul{list-style:none;margin-top:18px;display:grid;gap:12px;font-size:15px}
+.scene .txt li{padding-left:18px;position:relative;color:var(--t2)}
+.scene .txt li:before{content:"";position:absolute;left:0;top:.7em;width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.scene .txt li b{color:var(--ink)}
+.phones{display:flex;gap:28px;align-items:flex-start}
+.cap{width:300px;margin-top:14px;font-size:13.5px;color:var(--t2);text-align:center}
+
+/* phone */
+.ph{width:300px;height:640px;border-radius:46px;background:#0A0D16;padding:7px;flex:none;box-shadow:0 30px 60px -30px rgba(11,27,77,.5)}
+.sc{width:100%;height:100%;border-radius:40px;overflow:hidden;position:relative;background:#fff}
+.sb{height:40px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0 30px;font:700 13.5px Inter;position:relative;z-index:3}
+.sb i{width:23px;height:11px;border:1.5px solid currentColor;border-radius:3.5px;opacity:.85}
+.bd{padding:2px 18px 0}
+.nav{position:absolute;z-index:5;left:12px;right:12px;bottom:12px;height:58px;border-radius:24px;background:rgba(255,255,255,.82);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 8px 26px rgba(11,27,77,.16);display:grid;grid-template-columns:repeat(4,1fr);padding:5px;font:600 10.5px Anuphan;color:#3A466A}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:19px}
+.nav svg{width:20px;height:20px}
+.nav .on{background:linear-gradient(115deg,#E7E0FF,#DCEAFF 50%,#FFE2EA);color:var(--ink);font-weight:700}
+.veil{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(rgba(255,255,255,0),#fff 70%);z-index:4;pointer-events:none}
+
+/* header in phone */
+.h{display:flex;justify-content:space-between;align-items:center;margin:6px 0 2px}
+.h h3{font:700 34px/1.1 Anuphan;letter-spacing:-.01em}
+.round{width:40px;height:40px;border-radius:50%;background:var(--mist);display:grid;place-items:center}
+.round svg{width:19px;height:19px}
+
+/* lanes as type */
+.lanes{display:flex;gap:18px;align-items:baseline;margin:12px 0 14px;white-space:nowrap}
+.lanes span{font:600 16px Anuphan;color:var(--t3);position:relative}
+.lanes span sup{font:700 11px Inter;margin-left:3px;vertical-align:6px}
+.lanes .on{font:700 22px Anuphan;color:var(--ink)}
+.lanes .on:after{content:"";position:absolute;left:0;right:10px;bottom:-6px;height:3px;border-radius:2px;background:var(--ink)}
+
+/* photo card */
+.pc{border-radius:24px;overflow:hidden;position:relative;background:var(--tint);color:#fff}
+.pc .img{height:var(--h,150px);background:var(--src) center/cover}
+.pc .img:after{content:"";position:absolute;left:0;right:0;top:calc(var(--h,150px) - 70px);height:70px;background:linear-gradient(rgba(0,0,0,0),var(--tint))}
+.pc .tx{padding:4px 14px 13px;position:relative}
+.pc b{font:700 16.5px/1.3 Anuphan;display:block}
+.pc small{font-size:12px;opacity:.75}
+.pc .due{position:absolute;top:10px;left:10px;font:700 11.5px Anuphan;color:var(--ink);background:rgba(255,255,255,.92);border-radius:999px;padding:3px 10px}
+.pc .due.hot{color:#C8352B}
+.pc .who{display:flex;align-items:center;gap:6px;margin-top:8px;font:600 11.5px Anuphan}
+.pc .who .d{width:7px;height:7px;border-radius:50%;background:#5BE39A;box-shadow:0 0 0 3px rgba(91,227,154,.25)}
+.avs{display:flex}.avs i{width:20px;height:20px;border-radius:50%;border:2px solid var(--bd,#fff);margin-left:-6px}.avs i:first-child{margin-left:0}
+.prog{height:4px;border-radius:2px;background:rgba(255,255,255,.22);margin-top:9px;overflow:hidden}.prog i{display:block;height:100%;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.two .pc b{font-size:14px}
+.tc{border-radius:24px;padding:14px;background:var(--bg);color:var(--fg)}
+.tc .g{font:700 26px Anuphan;opacity:.9}
+.tc b{font:700 14px/1.3 Anuphan;display:block;margin-top:14px}
+.tc small{font-size:12px;opacity:.7}
+
+/* photos */
+.p-chalk{--src:url(../assets/landing/photos/chalk.jpg);--tint:#4D3A2D}
+.p-sheet{--src:url(../assets/landing/photos/sheet.jpg);--tint:#333646}
+.p-sticky{--src:url(../assets/landing/photos/sticky.jpg);--tint:#553825}
+.p-notes{--src:url(../assets/landing/photos/notes.jpg);--tint:#483134}
+.p-math{--src:url(../assets/landing/photos/math.jpg);--tint:#2B2B2E}
+.p-desk{--src:url(../assets/landing/photos/desk.jpg);--tint:#473F33}
+.p-study{--src:url(../assets/landing/photos/study.jpg);--tint:#553D24}
+</style></head><body>
+
+<style>
+.av{display:block;border-radius:50%;overflow:hidden;flex:none}
+.avw{position:relative;display:inline-block;flex:none}
+.avw .on{position:absolute;right:-1px;bottom:-1px;width:30%;height:30%;border-radius:50%;background:#22B573;border:2.5px solid var(--ring,#fff)}
+.avw .rd{position:absolute;right:-1px;bottom:-1px;width:30%;height:30%;border-radius:50%;background:#0A6CF1;border:2.5px solid var(--ring,#fff)}
+.avw .off{position:absolute;right:-1px;bottom:-1px;width:30%;height:30%;border-radius:50%;background:#98A2B8;border:2.5px solid var(--ring,#fff)}
+.mem{display:flex;align-items:center;gap:10px;padding:7px 0}
+.mem b{font:700 14px Anuphan;display:block;line-height:1.25}
+.mem small{font-size:11.5px;color:var(--t2)}
+.grp{font:700 12.5px Anuphan;color:var(--t3);margin:14px 0 4px}
+.stat{text-align:center;flex:1}.stat b{font:800 18px Inter;display:block}.stat small{font-size:11.5px;color:var(--t2)}
+.pbtn{flex:1;height:36px;border-radius:12px;background:var(--mist);display:grid;place-items:center;font:700 13px Anuphan}
+.pbtn.p{background:var(--blue);color:#fff}
+.gtab{display:flex;border-bottom:1px solid #E8ECF4;margin:16px -18px 2px}
+.gtab span{flex:1;text-align:center;padding:9px 0;font:700 13px Anuphan;color:var(--t3)}
+.gtab .on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+.gr{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:0 -18px}
+.gr i{aspect-ratio:1;background-size:cover;background-position:center;position:relative}
+.set{background:#fff;border-radius:18px;padding:2px 14px}
+.set div{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #EEF1F7;font:600 14px Anuphan}
+.set div:last-child{border:0}
+.set .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:14px}
+.rule{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:20px}
+.rule div{background:var(--mist);border-radius:22px;padding:18px}
+.rule b{font:700 17px Anuphan;display:block;margin-bottom:4px}
+.rule p{font-size:14px;color:var(--t2)}
+</style>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3" stroke-linecap="round"/></symbol>
+<symbol id="me" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.4-2 3.3-3 5.5-3s4.1 1 5.5 3"/></symbol>
+<symbol id="room" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 2.9-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="16.5" cy="7.5" r="2.6"/><path d="M16 12.8c2.3 0 4 1.2 4.6 3.8"/></symbol>
+<symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" stroke-linecap="round"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+<section class="hero" style="grid-template-columns:1.1fr 1fr">
+  <div>
+    <h1>ห้องที่เห็นหน้าเพื่อน<br>และโปรไฟล์แบบไอจี</h1>
+    <p>หน้างานใช้แบบเดิมทุกอย่าง แท็บห้องใช้รูปโปรไฟล์จริงของเพื่อนที่ล็อกอินอยู่ มีจุดสถานะเหมือนในดิสคอร์ด ส่วนคลังโน้ตย้ายไปอยู่ในหน้าโปรไฟล์แยกต่างหาก หน้าฉันกับการตั้งค่าจึงไม่ถูกบัง</p>
+  </div>
+  <div class="map">
+    <div><svg><use href="#home"/></svg><b>หน้าหลัก</b><p>จดงาน</p><em>เหมือนเดิม</em></div>
+    <div><svg><use href="#doc"/></svg><b>งาน</b><p>รายการงานตามวัน</p><em>เหมือนเดิม</em></div>
+    <div class="new"><svg><use href="#room"/></svg><b>ห้อง</b><p>กระดานของห้อง เพื่อนที่ออนไลน์ และอ่านด้วยกัน</p><em>แทนสมุด</em></div>
+    <div class="new"><svg><use href="#me"/></svg><b>ฉัน</b><p>ตั้งค่าอยู่ที่เดิม เพิ่มแค่แถว “โปรไฟล์ของฉัน”</p><em>เพิ่ม 1 แถว</em></div>
+  </div>
+</section>
+
+<!-- ห้อง -->
+<section class="scene">
+  <div class="txt"><h2>ห้อง: เห็นหน้าเพื่อนที่ออนไลน์</h2>
+    <p>วงกลมทุกวงคือรูปโปรไฟล์ที่เพื่อนใช้ล็อกอิน (Google, Facebook หรือรูปที่ตั้งเอง) มุมล่างมีจุดบอกสถานะ</p>
+    <ul><li><b>จุดเขียว</b> ออนไลน์อยู่</li><li><b>จุดฟ้า</b> กำลังอ่านอยู่ในห้อง</li><li><b>จุดเทา</b> ออฟไลน์</li><li>แตะที่หน้าเพื่อน เปิดโปรไฟล์ของเพื่อนคนนั้น</li></ul></div>
+  <div><div class="phones">
+    <div><div class="ph"><div class="sc"><div class="sb">20:31<i></i></div><div class="bd">
+      <div class="h"><h3>ม.4/2</h3><span class="round"><svg><use href="#search"/></svg></span></div>
+      <div style="display:flex;gap:12px;margin:12px -18px 4px;padding:0 18px;overflow:hidden">
+        <div style="text-align:center;font:600 10.5px Anuphan;width:54px"><span class="avw" style="width:50px;height:50px"><svg class="av" width="50" height="50" viewBox="0 0 40 40"><rect width="40" height="40" fill="#FFE3D6"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#F08A5D"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#EDB98F"/><circle cx="20" cy="17.5" r="8" fill="#EDB98F"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="#1E1410"/></svg><i class="rd"></i></span><div style="margin-top:4px">มายด์</div></div>
+        <div style="text-align:center;font:600 10.5px Anuphan;width:54px"><span class="avw" style="width:50px;height:50px"><svg class="av" width="50" height="50" viewBox="0 0 40 40"><rect width="40" height="40" fill="#E2F6EC"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#1F8A5B"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#D9A27A"/><circle cx="20" cy="17.5" r="8" fill="#D9A27A"/><path d="M11.5 17c-.5-6.5 3.5-10 8.5-10s9 3.5 8.5 10c-1.5-3-4.5-4.5-8.5-4.5s-7 1.5-8.5 4.5z" fill="#1A1A1A"/></svg><i class="rd"></i></span><div style="margin-top:4px">ต้น</div></div>
+        <div style="text-align:center;font:600 10.5px Anuphan;width:54px"><span class="avw" style="width:50px;height:50px"><svg class="av" width="50" height="50" viewBox="0 0 40 40"><rect width="40" height="40" fill="#EEE8FF"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#8B7CF6"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#F5D0B0"/><circle cx="20" cy="17.5" r="8" fill="#F5D0B0"/><path d="M10.5 30V17c0-6.5 4-10.5 9.5-10.5S29.5 10.5 29.5 17v13c-1 .7-2.3.7-3.2 0V18.5c-1.8-2.6-4-4-6.3-4s-4.5 1.4-6.3 4V30c-.9.7-2.2.7-3.2 0z" fill="#3A2418"/></svg><i class="rd"></i></span><div style="margin-top:4px">น้ำ</div></div>
+        <div style="text-align:center;font:600 10.5px Anuphan;width:54px"><span class="avw" style="width:50px;height:50px"><svg class="av" width="50" height="50" viewBox="0 0 40 40"><rect width="40" height="40" fill="#FFF4D6"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#E0A800"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#C98E65"/><circle cx="20" cy="17.5" r="8" fill="#C98E65"/><path d="M11.5 16l1-5 2.5 2 1.5-4 2.5 3 2-4 2 4 2.5-3 1.5 4 2.5-2 1 5c-2-2.2-5-3.4-8.5-3.4s-6.5 1.2-8.5 3.4z" fill="#111"/></svg><i class="on"></i></span><div style="margin-top:4px">ปั้น</div></div>
+        <div style="text-align:center;font:600 10.5px Anuphan;width:54px"><span class="avw" style="width:50px;height:50px"><svg class="av" width="50" height="50" viewBox="0 0 40 40"><rect width="40" height="40" fill="#FDE2EC"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#E86FA0"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#F4C7A8"/><circle cx="20" cy="17.5" r="8" fill="#F4C7A8"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="#5A2E1A"/></svg><i class="on"></i></span><div style="margin-top:4px">จ๋า</div></div>
+      </div>
+      <div class="lanes" style="margin-top:16px"><span class="on">ต้องทำ<sup>3</sup></span><span>กำลังทำ<sup>1</sup></span><span>เสร็จ<sup>8</sup></span></div>
+      <div class="pc p-chalk" style="--h:132px"><div class="img"></div><span class="due">ส่ง จ. 7</span>
+        <div class="tx"><b>แบบฝึกหัด 3.2 ข้อ 1–10</b><small>ฟิสิกส์ · เสร็จแล้ว 21/38</small>
+        <div class="who"><span style="display:inline-flex;align-items:center"><span style="margin-left:0px;border-radius:50%;box-shadow:0 0 0 2px #4D3A2D;display:inline-flex"><svg class="av" width="20" height="20" viewBox="0 0 40 40"><rect width="40" height="40" fill="#E2F6EC"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#1F8A5B"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#D9A27A"/><circle cx="20" cy="17.5" r="8" fill="#D9A27A"/><path d="M11.5 17c-.5-6.5 3.5-10 8.5-10s9 3.5 8.5 10c-1.5-3-4.5-4.5-8.5-4.5s-7 1.5-8.5 4.5z" fill="#1A1A1A"/></svg></span><span style="margin-left:-7px;border-radius:50%;box-shadow:0 0 0 2px #4D3A2D;display:inline-flex"><svg class="av" width="20" height="20" viewBox="0 0 40 40"><rect width="40" height="40" fill="#EEE8FF"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#8B7CF6"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#F5D0B0"/><circle cx="20" cy="17.5" r="8" fill="#F5D0B0"/><path d="M10.5 30V17c0-6.5 4-10.5 9.5-10.5S29.5 10.5 29.5 17v13c-1 .7-2.3.7-3.2 0V18.5c-1.8-2.6-4-4-6.3-4s-4.5 1.4-6.3 4V30c-.9.7-2.2.7-3.2 0z" fill="#3A2418"/></svg></span></span> ต้นกับน้ำกำลังทำ</div></div></div>
+      </div><div class="veil"></div>
+      <div style="position:absolute;z-index:6;left:12px;right:12px;bottom:78px;height:50px;border-radius:18px;background:#0B1B4D;color:#fff;display:flex;align-items:center;gap:10px;padding:0 6px 0 10px;box-shadow:0 14px 30px -10px rgba(11,27,77,.6)">
+        <span style="display:inline-flex;align-items:center"><span style="margin-left:0px;border-radius:50%;box-shadow:0 0 0 2px #0B1B4D;display:inline-flex"><svg class="av" width="24" height="24" viewBox="0 0 40 40"><rect width="40" height="40" fill="#FFE3D6"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#F08A5D"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#EDB98F"/><circle cx="20" cy="17.5" r="8" fill="#EDB98F"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="#1E1410"/></svg></span><span style="margin-left:-7px;border-radius:50%;box-shadow:0 0 0 2px #0B1B4D;display:inline-flex"><svg class="av" width="24" height="24" viewBox="0 0 40 40"><rect width="40" height="40" fill="#E2F6EC"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#1F8A5B"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#D9A27A"/><circle cx="20" cy="17.5" r="8" fill="#D9A27A"/><path d="M11.5 17c-.5-6.5 3.5-10 8.5-10s9 3.5 8.5 10c-1.5-3-4.5-4.5-8.5-4.5s-7 1.5-8.5 4.5z" fill="#1A1A1A"/></svg></span><span style="margin-left:-7px;border-radius:50%;box-shadow:0 0 0 2px #0B1B4D;display:inline-flex"><svg class="av" width="24" height="24" viewBox="0 0 40 40"><rect width="40" height="40" fill="#EEE8FF"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#8B7CF6"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#F5D0B0"/><circle cx="20" cy="17.5" r="8" fill="#F5D0B0"/><path d="M10.5 30V17c0-6.5 4-10.5 9.5-10.5S29.5 10.5 29.5 17v13c-1 .7-2.3.7-3.2 0V18.5c-1.8-2.6-4-4-6.3-4s-4.5 1.4-6.3 4V30c-.9.7-2.2.7-3.2 0z" fill="#3A2418"/></svg></span></span>
+        <div style="flex:1;font:600 13px Anuphan;line-height:1.3">อ่านด้วยกัน<div style="font-size:11.5px;opacity:.65;font-weight:500">3 คนอยู่ในห้อง</div></div>
+        <span style="height:38px;padding:0 16px;border-radius:13px;background:#0A6CF1;display:grid;place-items:center;font:700 13px Anuphan">เข้าไปนั่ง</span></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#doc"/></svg>งาน</span><span class="on"><svg><use href="#room"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <div class="cap">แถวบนสุดเป็นหน้าเพื่อนที่ออนไลน์อยู่ ข้างล่างเป็นกระดานของห้อง</div></div>
+
+    <div><div class="ph"><div class="sc"><div class="sb">20:32<i></i></div><div class="bd">
+      <div style="font:600 13px Anuphan;color:var(--t2)">‹ ม.4/2</div>
+      <div class="an" style="font-size:26px;font-weight:700;margin:4px 0 2px">สมาชิก</div>
+      <div style="font-size:12.5px;color:var(--t2)">38 คน · ออนไลน์ 5</div>
+      <div class="grp">กำลังอ่าน · 3</div>
+      <div class="mem"><span class="avw" style="width:40px;height:40px"><svg class="av" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="#FFE3D6"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#F08A5D"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#EDB98F"/><circle cx="20" cy="17.5" r="8" fill="#EDB98F"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="#1E1410"/></svg><i class="rd"></i></span><div style="flex:1"><b>มายด์</b><small>อ่านฟิสิกส์ 51 นาที</small></div></div>
+      <div class="mem"><span class="avw" style="width:40px;height:40px"><svg class="av" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="#E2F6EC"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#1F8A5B"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#D9A27A"/><circle cx="20" cy="17.5" r="8" fill="#D9A27A"/><path d="M11.5 17c-.5-6.5 3.5-10 8.5-10s9 3.5 8.5 10c-1.5-3-4.5-4.5-8.5-4.5s-7 1.5-8.5 4.5z" fill="#1A1A1A"/></svg><i class="rd"></i></span><div style="flex:1"><b>ต้น</b><small>ทำแบบฝึกหัด 3.2 ติดข้อ 5</small></div></div>
+      <div class="mem"><span class="avw" style="width:40px;height:40px"><svg class="av" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="#EEE8FF"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#8B7CF6"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#F5D0B0"/><circle cx="20" cy="17.5" r="8" fill="#F5D0B0"/><path d="M10.5 30V17c0-6.5 4-10.5 9.5-10.5S29.5 10.5 29.5 17v13c-1 .7-2.3.7-3.2 0V18.5c-1.8-2.6-4-4-6.3-4s-4.5 1.4-6.3 4V30c-.9.7-2.2.7-3.2 0z" fill="#3A2418"/></svg><i class="rd"></i></span><div style="flex:1"><b>น้ำ</b><small>อ่านชีวะ 2 ชม.</small></div></div>
+      <div class="grp">ออนไลน์ · 2</div>
+      <div class="mem"><span class="avw" style="width:40px;height:40px"><svg class="av" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="#FFF4D6"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#E0A800"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#C98E65"/><circle cx="20" cy="17.5" r="8" fill="#C98E65"/><path d="M11.5 16l1-5 2.5 2 1.5-4 2.5 3 2-4 2 4 2.5-3 1.5 4 2.5-2 1 5c-2-2.2-5-3.4-8.5-3.4s-6.5 1.2-8.5 3.4z" fill="#111"/></svg><i class="on"></i></span><div style="flex:1"><b>ปั้น</b><small>เพิ่งส่งการ์ด Unit 5</small></div></div>
+      <div class="mem"><span class="avw" style="width:40px;height:40px"><svg class="av" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="#FDE2EC"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#E86FA0"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#F4C7A8"/><circle cx="20" cy="17.5" r="8" fill="#F4C7A8"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="#5A2E1A"/></svg><i class="on"></i></span><div style="flex:1"><b>จ๋า</b><small>ออนไลน์</small></div></div>
+      <div class="grp">ออฟไลน์ · 33</div>
+      <div class="mem" style="opacity:.5"><span class="avw" style="width:40px;height:40px"><svg class="av" width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="#E6EEF7"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#5E6B85"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#E2B08A"/><circle cx="20" cy="17.5" r="8" fill="#E2B08A"/><path d="M11.5 17c-.5-6.5 3.5-10 8.5-10s9 3.5 8.5 10c-1.5-3-4.5-4.5-8.5-4.5s-7 1.5-8.5 4.5z" fill="#222"/></svg><i class="off"></i></span><div style="flex:1"><b>ฟ้า</b><small>เมื่อ 2 ชม.</small></div></div>
+      </div><div class="veil"></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#doc"/></svg>งาน</span><span class="on"><svg><use href="#room"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <div class="cap">แตะแถวหน้าเพื่อน: เห็นทั้งห้อง แบ่งเป็นกำลังอ่าน ออนไลน์ และออฟไลน์</div></div>
+
+    <div><div class="ph"><div class="sc" style="background:#0B1B4D;color:#fff;--ring:#0B1B4D"><div class="sb" style="color:#fff">20:56<i></i></div><div class="bd">
+      <div style="display:flex;justify-content:space-between;font:600 13px Anuphan;opacity:.6"><span>ย่อ</span><span>อ่านด้วยกัน · 4 คน</span></div>
+      <div class="num" style="text-align:center;font-size:52px;font-weight:800;line-height:1;margin:16px 0 4px">24:10</div>
+      <div style="text-align:center;font:600 12.5px Anuphan;opacity:.65">แบบฝึกหัด 3.2</div>
+      <div style="position:relative;margin:22px auto 0;width:224px;height:300px">
+        <div style="position:absolute;left:68px;right:68px;top:0;bottom:0;border-radius:20px;background:linear-gradient(#22336B,#1A2858)"></div>
+        <div style="position:absolute;left:68px;right:68px;top:22px;display:grid;gap:42px;justify-items:center">
+          <i style="width:52px;height:34px;border-radius:7px;background:url(../assets/landing/photos/chalk.jpg) center/cover;opacity:.7"></i><i style="width:52px;height:34px;border-radius:7px;background:url(../assets/landing/photos/chalk.jpg) center/cover;opacity:.7"></i><i style="width:52px;height:34px;border-radius:7px;background:url(../assets/landing/photos/notes.jpg) center/cover;opacity:.7"></i></div>
+        <div style="position:absolute;left:0;top:8px;display:grid;gap:24px;text-align:center;font:600 10.5px Anuphan;justify-items:center">
+          <div><span class="avw" style="width:48px;height:48px;padding:3px;border-radius:50%;background:conic-gradient(#8B7CF6,#5BA8FF,#FF9DBB,#FFC47A,#8B7CF6)"><span style="display:block;border-radius:50%;padding:2px;background:#fff"><svg class="av" width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" fill="#DCEAFF"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#0A6CF1"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#F2C9A5"/><circle cx="20" cy="17.5" r="8" fill="#F2C9A5"/><path d="M10.5 30V17c0-6.5 4-10.5 9.5-10.5S29.5 10.5 29.5 17v13c-1 .7-2.3.7-3.2 0V18.5c-1.8-2.6-4-4-6.3-4s-4.5 1.4-6.3 4V30c-.9.7-2.2.7-3.2 0z" fill="#2B1B12"/></svg></span></span><div style="margin-top:4px">ฉัน ข้อ 6</div></div>
+          <div><span class="avw" style="width:48px;height:48px"><svg class="av" width="48" height="48" viewBox="0 0 40 40"><rect width="40" height="40" fill="#EEE8FF"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#8B7CF6"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#F5D0B0"/><circle cx="20" cy="17.5" r="8" fill="#F5D0B0"/><path d="M10.5 30V17c0-6.5 4-10.5 9.5-10.5S29.5 10.5 29.5 17v13c-1 .7-2.3.7-3.2 0V18.5c-1.8-2.6-4-4-6.3-4s-4.5 1.4-6.3 4V30c-.9.7-2.2.7-3.2 0z" fill="#3A2418"/></svg><i class="rd"></i></span><div style="margin-top:4px">น้ำ ชีวะ</div></div>
+          <div style="opacity:.6"><i style="display:block;width:48px;height:48px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.35)"></i><div style="margin-top:4px">ว่าง</div></div></div>
+        <div style="position:absolute;right:0;top:8px;display:grid;gap:24px;text-align:center;font:600 10.5px Anuphan;justify-items:center">
+          <div><span class="avw" style="width:48px;height:48px"><svg class="av" width="48" height="48" viewBox="0 0 40 40"><rect width="40" height="40" fill="#E2F6EC"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#1F8A5B"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#D9A27A"/><circle cx="20" cy="17.5" r="8" fill="#D9A27A"/><path d="M11.5 17c-.5-6.5 3.5-10 8.5-10s9 3.5 8.5 10c-1.5-3-4.5-4.5-8.5-4.5s-7 1.5-8.5 4.5z" fill="#1A1A1A"/></svg><i class="rd"></i></span><div style="margin-top:4px">ต้น ติดข้อ 5</div></div>
+          <div><span class="avw" style="width:48px;height:48px"><svg class="av" width="48" height="48" viewBox="0 0 40 40"><rect width="40" height="40" fill="#FFE3D6"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#F08A5D"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#EDB98F"/><circle cx="20" cy="17.5" r="8" fill="#EDB98F"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="#1E1410"/></svg><i class="rd"></i></span><div style="margin-top:4px">มายด์ 51 น.</div></div>
+          <div style="opacity:.6"><i style="display:block;width:48px;height:48px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.35)"></i><div style="margin-top:4px">ว่าง</div></div></div>
+      </div>
+      <div style="display:flex;gap:6px;justify-content:center;margin-top:16px">
+        <span style="background:rgba(255,255,255,.1);border-radius:999px;padding:5px 12px;font-size:14px">👏</span><span style="background:rgba(255,255,255,.1);border-radius:999px;padding:5px 12px;font-size:14px">🔥</span><span style="background:rgba(255,255,255,.1);border-radius:999px;padding:5px 12px;font-size:14px">💪</span></div>
+      </div></div></div>
+      <div class="cap">ห้องอ่าน: เพื่อนนั่งรอบโต๊ะด้วยรูปโปรไฟล์จริง</div></div>
+  </div></div>
+</section>
+
+<!-- โปรไฟล์ -->
+<section class="scene" style="grid-template-columns:1fr">
+  <div class="txt" style="display:grid;grid-template-columns:300px 1fr;gap:48px"><h2>โปรไฟล์ แบบไอจี</h2><div>
+    <p>คลังโน้ตไม่ได้ไปทับหน้าฉัน แต่มีหน้าของตัวเอง หน้าฉันเพิ่มแค่แถว “โปรไฟล์ของฉัน” แถวเดียว ตั้งค่าและบัญชีอยู่ที่เดิมทั้งหมด</p>
+    <ul><li><b>โปรไฟล์ของฉัน</b> มีรูป ชื่อ และตารางโน้ตทั้งหมดที่เคยเก็บ</li><li><b>โปรไฟล์เพื่อน</b> เห็นเฉพาะโน้ตที่เพื่อนเลือกแชร์ กด “เก็บไว้” แล้วโน้ตนั้นเข้าคลังของเราได้</li><li><b>แอดเพื่อน</b> ด้วย QR หรือชื่อผู้ใช้ คนในห้องเดียวกันแตะหน้าแล้วกดแอดได้เลย</li></ul></div></div>
+  <div><div class="phones" style="flex-wrap:wrap;row-gap:30px">
+    <div><div class="ph"><div class="sc" style="background:#F6F8FC"><div class="sb">21:10<i></i></div><div class="bd">
+      <div class="an" style="font-size:30px;font-weight:700;margin:6px 0 12px">ฉัน</div>
+      <div style="background:#fff;border-radius:22px;padding:14px;display:flex;align-items:center;gap:12px;box-shadow:0 0 0 2px #0A6CF1">
+        <span class="avw" style="width:52px;height:52px;padding:3px;border-radius:50%;background:conic-gradient(#8B7CF6,#5BA8FF,#FF9DBB,#FFC47A,#8B7CF6)"><span style="display:block;border-radius:50%;padding:2px;background:#fff"><svg class="av" width="42" height="42" viewBox="0 0 40 40"><rect width="40" height="40" fill="#DCEAFF"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#0A6CF1"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#F2C9A5"/><circle cx="20" cy="17.5" r="8" fill="#F2C9A5"/><path d="M10.5 30V17c0-6.5 4-10.5 9.5-10.5S29.5 10.5 29.5 17v13c-1 .7-2.3.7-3.2 0V18.5c-1.8-2.6-4-4-6.3-4s-4.5 1.4-6.3 4V30c-.9.7-2.2.7-3.2 0z" fill="#2B1B12"/></svg></span></span>
+        <div style="flex:1;line-height:1.35"><b class="an" style="font-size:17px">มินนี่</b><div style="font-size:12px;color:var(--t2)">โน้ต 128 · เพื่อน 24</div></div>
+        <span style="font:700 12.5px Anuphan;color:var(--blue)">โปรไฟล์ ›</span></div>
+      <div style="margin-top:12px;border-radius:22px;background:#0B1B4D;color:#fff;padding:14px;display:flex;justify-content:space-around;text-align:center">
+        <div><b class="num" style="font-size:20px">4</b><div style="font-size:11px;opacity:.7">งานค้าง</div></div><div><b class="num" style="font-size:20px">3</b><div style="font-size:11px;opacity:.7">ใกล้ส่ง</div></div><div><b class="num" style="font-size:20px">22</b><div style="font-size:11px;opacity:.7">วันติดกัน</div></div></div>
+      <div class="grp" style="margin-top:16px">ตั้งค่า</div>
+      <div class="set">
+        <div><span class="ic" style="background:#E7F0FE">🗒️</span><span style="flex:1">ธีมโน้ต</span><span style="color:var(--t3);font-weight:500">เรียบ ›</span></div>
+        <div><span class="ic" style="background:#FDECEE">🎙️</span><span style="flex:1">ปุ่มพูด เริ่มที่</span><span style="color:var(--t3);font-weight:500">พูดเอง ›</span></div>
+        <div><span class="ic" style="background:#FFF4D6">🔔</span><span style="flex:1">การแจ้งเตือน</span><span style="color:var(--t3);font-weight:500">เปิด ›</span></div>
+        <div><span class="ic" style="background:#E3F6EE">👤</span><span style="flex:1">บัญชี</span><span style="color:var(--t3);font-weight:500">›</span></div>
+      </div>
+      </div><div class="veil" style="background:linear-gradient(rgba(246,248,252,0),#F6F8FC 70%)"></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#room"/></svg>ห้อง</span><span class="on"><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <div class="cap">หน้าฉัน: เพิ่มแถวโปรไฟล์ (กรอบฟ้า) ส่วนที่เหลือเหมือนเดิม</div></div>
+
+    <div><div class="ph"><div class="sc"><div class="sb">21:11<i></i></div><div class="bd">
+      <div style="display:flex;justify-content:space-between;align-items:center;font:600 13px Anuphan;color:var(--t2)"><span>‹ ฉัน</span><span style="color:var(--ink);font-weight:700">@minnie.m4</span><span>⋯</span></div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:14px">
+        <span class="avw" style="width:78px;height:78px;padding:3px;border-radius:50%;background:conic-gradient(#8B7CF6,#5BA8FF,#FF9DBB,#FFC47A,#8B7CF6)"><span style="display:block;border-radius:50%;padding:2px;background:#fff"><svg class="av" width="68" height="68" viewBox="0 0 40 40"><rect width="40" height="40" fill="#DCEAFF"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#0A6CF1"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#F2C9A5"/><circle cx="20" cy="17.5" r="8" fill="#F2C9A5"/><path d="M10.5 30V17c0-6.5 4-10.5 9.5-10.5S29.5 10.5 29.5 17v13c-1 .7-2.3.7-3.2 0V18.5c-1.8-2.6-4-4-6.3-4s-4.5 1.4-6.3 4V30c-.9.7-2.2.7-3.2 0z" fill="#2B1B12"/></svg></span></span>
+        <div style="display:flex;flex:1"><div class="stat"><b>128</b><small>โน้ต</small></div><div class="stat"><b>24</b><small>เพื่อน</small></div><div class="stat"><b>22</b><small>วันติดกัน</small></div></div></div>
+      <div style="margin-top:10px;line-height:1.4"><b class="an" style="font-size:15px">มินนี่</b><div style="font-size:12.5px;color:var(--t2)">ม.4/2 · สายวิทย์ · อยากเข้าวิศวะ</div></div>
+      <div style="display:flex;gap:6px;margin-top:12px"><span class="pbtn">แก้โปรไฟล์</span><span class="pbtn">แชร์โปรไฟล์</span><span class="pbtn" style="flex:0 0 36px">+</span></div>
+      <div class="gtab"><span class="on">โน้ต</span><span>เก็บไว้</span><span>ผลงาน</span></div>
+      <div class="gr">
+        <i style="background-image:url(../assets/landing/photos/chalk.jpg)"></i><i style="background:#0A6CF1;color:#fff;font:600 10px Anuphan;font-style:normal;display:grid;place-items:center">🎙 ครูไทย 4:12</i><i style="background-image:url(../assets/landing/photos/sticky.jpg)"></i>
+        <i style="background-image:url(../assets/landing/photos/math.jpg)"></i><i style="background-image:url(../assets/landing/photos/notes.jpg)"></i><i style="background:#FFF4D6;color:#6B4E00;font:600 10px/1.35 Anuphan;font-style:normal;padding:6px">past perfect = had + V3</i>
+        <i style="background-image:url(../assets/landing/photos/sheet.jpg)"></i><i style="background-image:url(../assets/landing/photos/desk.jpg)"></i><i style="background-image:url(../assets/landing/photos/study.jpg)"></i>
+      </div>
+      </div><div class="veil"></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#room"/></svg>ห้อง</span><span class="on"><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <div class="cap">โปรไฟล์ของฉัน: แท็บโน้ต เก็บไว้ และผลงาน</div></div>
+
+    <div><div class="ph"><div class="sc"><div class="sb">21:14<i></i></div><div class="bd">
+      <div style="display:flex;justify-content:space-between;align-items:center;font:600 13px Anuphan;color:var(--t2)"><span>‹ ม.4/2</span><span style="color:var(--ink);font-weight:700">@mind.k</span><span>⋯</span></div>
+      <div style="display:flex;align-items:center;gap:14px;margin-top:14px">
+        <span class="avw" style="width:78px;height:78px"><svg class="av" width="78" height="78" viewBox="0 0 40 40"><rect width="40" height="40" fill="#FFE3D6"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#F08A5D"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#EDB98F"/><circle cx="20" cy="17.5" r="8" fill="#EDB98F"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="#1E1410"/></svg><i class="rd"></i></span>
+        <div style="display:flex;flex:1"><div class="stat"><b>96</b><small>โน้ต</small></div><div class="stat"><b>31</b><small>เพื่อน</small></div><div class="stat"><b>40</b><small>วันติดกัน</small></div></div></div>
+      <div style="margin-top:10px;line-height:1.4"><b class="an" style="font-size:15px">มายด์</b><div style="font-size:12.5px;color:#0A6CF1;font-weight:600">● กำลังอ่านฟิสิกส์ 51 นาที</div></div>
+      <div style="display:flex;gap:6px;margin-top:12px"><span class="pbtn">เพื่อนกัน ✓</span><span class="pbtn p">ไปนั่งอ่านด้วย</span></div>
+      <div class="gtab"><span class="on">โน้ตที่แชร์</span><span>ผลงาน</span></div>
+      <div class="gr">
+        <i style="background-image:url(../assets/landing/photos/math.jpg)"></i><i style="background-image:url(../assets/landing/photos/chalk.jpg)"><b style="position:absolute;right:5px;top:5px;background:rgba(255,255,255,.92);border-radius:8px;padding:2px 6px;font:700 10px Anuphan;color:var(--ink)">เก็บไว้ ✓</b></i><i style="background-image:url(../assets/landing/photos/desk.jpg)"></i>
+        <i style="background-image:url(../assets/landing/photos/notes.jpg)"></i><i style="background:#EEE8FF;color:#3D2C8D;font:600 10px/1.35 Anuphan;font-style:normal;padding:6px">สรุปบท 3 ชีวะ หน้า 1/4</i><i style="background-image:url(../assets/landing/photos/sticky.jpg)"></i>
+      </div>
+      </div><div class="veil"></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#doc"/></svg>งาน</span><span class="on"><svg><use href="#room"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <div class="cap">โปรไฟล์เพื่อน: เห็นเฉพาะที่แชร์ กดเก็บโน้ตของเพื่อนไว้ได้</div></div>
+
+    <div><div class="ph"><div class="sc" style="background:#0B1B4D;color:#fff"><div class="sb" style="color:#fff">21:16<i></i></div><div class="bd" style="text-align:center">
+      <div style="display:flex;justify-content:space-between;font:600 13px Anuphan;opacity:.6;text-align:left"><span>‹ ปิด</span><span>แอดเพื่อน</span><span></span></div>
+      <div style="margin:52px auto 0;width:210px;border-radius:28px;background:#fff;color:var(--ink);padding:18px 16px">
+        <div style="display:flex;justify-content:center;margin-top:-50px"><span class="avw" style="width:64px;height:64px;padding:3px;border-radius:50%;background:conic-gradient(#8B7CF6,#5BA8FF,#FF9DBB,#FFC47A,#8B7CF6)"><span style="display:block;border-radius:50%;padding:2px;background:#fff"><svg class="av" width="54" height="54" viewBox="0 0 40 40"><rect width="40" height="40" fill="#DCEAFF"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#0A6CF1"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#F2C9A5"/><circle cx="20" cy="17.5" r="8" fill="#F2C9A5"/><path d="M10.5 30V17c0-6.5 4-10.5 9.5-10.5S29.5 10.5 29.5 17v13c-1 .7-2.3.7-3.2 0V18.5c-1.8-2.6-4-4-6.3-4s-4.5 1.4-6.3 4V30c-.9.7-2.2.7-3.2 0z" fill="#2B1B12"/></svg></span></span></div>
+        <b class="an" style="display:block;font-size:17px;margin-top:6px">มินนี่</b><div style="font-size:12px;color:var(--t2)">@minnie.m4</div>
+        <div style="width:140px;height:140px;margin:12px auto 0;display:grid;grid-template-columns:repeat(11,1fr);gap:2px"><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i></i><i></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i></i><i></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i></i><i></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i></i><i></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i></i><i></i><i></i><i></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i><i></i><i></i><i></i><i></i><i style="background:#0B1B4D;border-radius:1.5px"></i></div></div>
+      <div style="font-size:12.5px;opacity:.7;margin-top:14px">ให้เพื่อนสแกน หรือค้นด้วยชื่อผู้ใช้</div>
+      <div style="height:44px;border-radius:15px;background:rgba(255,255,255,.1);display:flex;align-items:center;gap:8px;padding:0 14px;margin-top:14px;text-align:left;font-size:13px;opacity:.85"><svg style="width:16px;height:16px"><use href="#search"/></svg>ค้น @ชื่อผู้ใช้</div>
+      <div style="text-align:left;font:700 12.5px Anuphan;opacity:.6;margin:16px 0 6px">คนในห้องเดียวกัน</div>
+      <div style="display:flex;align-items:center;gap:10px;text-align:left;--ring:#0B1B4D"><span class="avw" style="width:36px;height:36px"><svg class="av" width="36" height="36" viewBox="0 0 40 40"><rect width="40" height="40" fill="#E6EEF7"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="#5E6B85"/><rect x="17" y="22" width="6" height="8" rx="3" fill="#E2B08A"/><circle cx="20" cy="17.5" r="8" fill="#E2B08A"/><path d="M11.5 17c-.5-6.5 3.5-10 8.5-10s9 3.5 8.5 10c-1.5-3-4.5-4.5-8.5-4.5s-7 1.5-8.5 4.5z" fill="#222"/></svg><i class="off"></i></span><span style="flex:1;font:600 13.5px Anuphan">ฟ้า</span><span style="background:#0A6CF1;border-radius:10px;padding:5px 12px;font:700 12px Anuphan">แอด</span></div>
+      </div></div></div>
+      <div class="cap">แอดเพื่อน: สแกน QR ค้นชื่อ หรือแอดจากคนในห้องเดียวกัน</div></div>
+  </div></div>
+</section>
+
+<section style="padding:40px 0 64px;border-top:1px solid #E8ECF4">
+  <h2 style="font:700 30px Anuphan">กันไม่ให้แอปยุ่งยาก</h2>
+  <div class="rule">
+    <div><b>เพิ่มแค่ 1 หน้า</b><p>ของใหม่มีหน้าโปรไฟล์หน้าเดียว ใช้หน้าตาเดียวกันทั้งของเราและของเพื่อน</p></div>
+    <div><b>โน้ตเป็นของเราก่อน</b><p>ทุกโน้ตเห็นได้แค่เราเอง ถ้าอยากแชร์ต้องกด “แชร์ลงโปรไฟล์” ทีละชิ้น</p></div>
+    <div><b>เพื่อนในห้อง = เจอกันง่าย</b><p>เข้าห้องเดียวกันแล้วเห็นหน้ากันเลย จะแอดเป็นเพื่อนหรือไม่ก็ได้</p></div>
+    <div><b>ไม่มีแชท ไม่มีฟีด</b><p>ไม่มีหน้าเลื่อนดูโพสต์ ไม่มีข้อความส่วนตัว มีแค่สติกเกอร์ในห้องอ่าน</p></div>
+  </div>
+</section>
+</div>
+</body></html>
