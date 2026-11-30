@@ -1,0 +1,185 @@
+// แท็บห้อง (0.24 · แทนสมุด) ในเบราว์เซอร์จริง — Supabase ปลอมที่ทำ room_* แบบในฐานข้อมูลจริง (supabase/migrations/20261130_0006_rooms.sql)
+//   node tests/room.e2e.cjs [โฟลเดอร์เก็บภาพ]
+// ยังไม่มีห้อง → สร้างห้อง → รหัสเชิญ → เพื่อนเข้า (รูปโปรไฟล์ + จุดสถานะ) → การ์ดของห้อง → ติ๊กกำลังทำ/เสร็จ → เพิ่มการ์ด → เพิ่มเข้างานของฉัน
+// → รหัสผิด → สมาชิก → ออกจากห้อง · สมุดยังเปิดได้จากหน้าฉัน
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const { SESSION } = require('./fake-login.cjs');
+const ROOT = path.join(__dirname, '..');
+const BASE = 'https://sabaii.test/';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
+const SHOTS = process.argv[2] || null;
+const results = [];
+const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 'ผ่าน' : 'ตก  '}  ${name}${extra ? '  — ' + extra : ''}`); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const ME = SESSION.user.id;
+
+// รูปโปรไฟล์ปลอม (แทนรูปจาก Google/Facebook)
+const face = (bg, hair, skin, shirt) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${bg}"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="${shirt}"/><rect x="17" y="22" width="6" height="8" rx="3" fill="${skin}"/><circle cx="20" cy="17.5" r="8" fill="${skin}"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="${hair}"/></svg>`);
+const now = () => new Date().toISOString(), ago = min => new Date(Date.now() - min * 60e3).toISOString();
+const ymd = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); };
+
+// ---------------------------------------------------------------- ฐานข้อมูลปลอม
+const db = { rooms: [], members: [], cards: [], status: [], profiles: {
+  [ME]: { name: 'มินนี่', avatar: face('#DCEAFF', '#2B1B12', '#F2C9A5', '#0A6CF1'), seen: now() },
+  f1: { name: 'มายด์', avatar: face('#FFE3D6', '#1E1410', '#EDB98F', '#F08A5D'), seen: ago(2) },
+  f2: { name: 'ต้น', avatar: face('#E2F6EC', '#1A1A1A', '#D9A27A', '#1F8A5B'), seen: ago(5) },
+  f3: { name: 'น้ำ', avatar: face('#EEE8FF', '#3A2418', '#F5D0B0', '#8B7CF6'), seen: ago(9) },
+  f4: { name: 'ปั้น', avatar: null, seen: ago(300) },
+  f5: { name: 'จ๋า', avatar: face('#FDE2EC', '#5A2E1A', '#F4C7A8', '#E86FA0'), seen: ago(1500) } } };
+let seq = 0;
+const id = () => 'id-' + (++seq);
+const err = (msg, code = 'P0001', status = 400) => ({ status, body: { code, message: msg } });
+function rpc(name, b, uid = ME) {
+  const member = rid => db.members.some(m => m.room === rid && m.user === uid);
+  const brief = r => ({ id: r.id, name: r.name, code: r.code, members: db.members.filter(m => m.room === r.id).length });
+  switch (name) {
+    case 'room_mine': return db.members.filter(m => m.user === uid).map(m => brief(db.rooms.find(r => r.id === m.room)));
+    case 'room_create': { const r = { id: id(), name: b.p_name.trim(), code: 'K4M2' + (seq % 10) + 'X' }; db.rooms.push(r); db.members.push({ room: r.id, user: uid }); return brief(r); }
+    case 'room_join': { const r = db.rooms.find(x => x.code === String(b.p_code).toUpperCase()); if (!r) return err('ไม่เจอห้องนี้ ลองเช็กรหัสอีกครั้ง', 'P0002');
+      if (!member(r.id)) db.members.push({ room: r.id, user: uid }); return brief(r); }
+    case 'room_leave': db.members = db.members.filter(m => !(m.room === b.p_room && m.user === uid)); return null;
+    case 'room_view': {
+      if (!member(b.p_room)) return err('ไม่ได้อยู่ในห้องนี้', '42501', 403);
+      const r = db.rooms.find(x => x.id === b.p_room), mem = db.members.filter(m => m.room === r.id);
+      return { room: { id: r.id, name: r.name, code: r.code },
+        members: mem.map(m => ({ id: m.user, name: db.profiles[m.user].name, avatar: db.profiles[m.user].avatar, me: m.user === uid, seen: db.profiles[m.user].seen })),
+        cards: db.cards.filter(c => c.room === r.id).map(c => ({ id: c.id, title: c.title, subject: c.subject, due_date: c.due, mine: c.by === uid, by: db.profiles[c.by]?.name,
+          done: db.status.filter(s => s.card === c.id && s.status === 'done').length, doing: db.status.filter(s => s.card === c.id && s.status === 'doing').map(s => s.user),
+          status: db.status.find(s => s.card === c.id && s.user === uid)?.status || 'todo' })) };
+    }
+    case 'room_card_add': { if (!member(b.p_room)) return err('ไม่ได้อยู่ในห้องนี้', '42501', 403); const c = { id: id(), room: b.p_room, by: uid, title: b.p_title, subject: b.p_subject, due: b.p_due }; db.cards.push(c); return c.id; }
+    case 'room_card_set': { db.status = db.status.filter(s => !(s.card === b.p_card && s.user === uid)); if (b.p_status !== 'todo') db.status.push({ card: b.p_card, user: uid, status: b.p_status }); return null; }
+    case 'room_card_delete': db.cards = db.cards.filter(c => !(c.id === b.p_card && c.by === uid)); return null;
+  }
+  return {};
+}
+
+async function main() {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
+  await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-push-asked', '1'); } catch {} }, JSON.stringify(SESSION));
+  await ctx.route('https://sabaii.test/**', r => {
+    let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
+    if (f.endsWith('/')) f += 'index.html';
+    if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
+    r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+  });
+  await ctx.route('https://*.supabase.co/**', route => {
+    const req = route.request(), p = new URL(req.url()).pathname;
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
+    const m = p.match(/^\/rest\/v1\/rpc\/(room_\w+)$/);
+    if (m) {
+      const out = rpc(m[1], req.postDataJSON() || {});
+      if (out && out.status && out.body) return route.fulfill({ status: out.status, contentType: 'application/json', headers: cors, body: JSON.stringify(out.body) });
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: out == null ? '' : JSON.stringify(out) });
+    }
+    const body = p === '/rest/v1/items' ? [] : p === '/rest/v1/rpc/sync_push' ? 0 : {};
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const shot = async name => { if (SHOTS) { await wait(450); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
+  const toastText = () => page.evaluate(() => document.querySelector('#toast.show')?.textContent || '');
+
+  await page.goto(BASE + '#/home');
+  await page.waitForFunction(() => window.__sabaii?.state);
+  await wait(600);
+  if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(400); }
+  await page.evaluate(() => window.__sabaii.addTasks([{ title: 'ตั้งวิชา', subject_name: 'ฟิสิกส์' }, { title: 'x', subject_name: 'ภาษาไทย' }, { title: 'y', subject_name: 'ภาษาอังกฤษ' }]));
+  check('เมนูล่าง: ช่องที่ 3 = ห้อง (ไม่มีสมุดแล้ว)', await page.locator('#nav a[data-r="room"]').innerText() === 'ห้อง' && await page.locator('#nav a[data-r="notebook"]').count() === 0);
+  await page.locator('#nav a[data-r="room"]').click();
+  await page.waitForSelector('.rm-hello');
+  check('ยังไม่มีห้อง → หน้าชวนสร้าง/เข้าห้อง', await page.locator('.rm-cta .btn').count() === 2 && await page.locator('#nav a[data-r="room"][aria-current="page"]').count() === 1);
+  await shot('room-1-empty');
+
+  // รหัสผิด
+  await page.locator('.rm-cta .btn.ghost').click(); await wait(350);
+  await page.fill('#rm-code', 'zzzzz9'); await page.click('#rm-join-go'); await wait(400);
+  check('รหัสผิด → บอกว่าไม่เจอห้อง (ตัวพิมพ์เล็กกลายเป็นใหญ่)', (await toastText()).includes('ไม่เจอห้องนี้') && await page.inputValue('#rm-code') === 'ZZZZZ9');
+  await page.keyboard.press('Escape'); await wait(350);
+
+  // สร้างห้อง
+  await page.locator('.rm-cta .btn.primary').click(); await wait(350);
+  await page.fill('#rm-name', 'ม.4/2'); await page.click('#rm-create-go'); await wait(700);
+  const code = await page.locator('.rm-code span').allInnerTexts();
+  check('สร้างห้อง → กล่องชวนเพื่อนโชว์รหัส 6 ตัว', code.join('').length === 6, code.join(''));
+  await shot('room-2-invite');
+  await page.keyboard.press('Escape'); await wait(400);
+  check('ห้องใหม่ยังไม่มีการ์ด → บอกให้เพิ่ม', (await page.locator('.rm-empty b').innerText()).includes('ยังไม่มีการ์ด'));
+
+  // เพื่อนเข้าห้อง + มีการ์ดจากเพื่อน (ทำในฐานข้อมูลปลอมแทนเครื่องเพื่อน)
+  const room = db.rooms[0];
+  for (const f of ['f1', 'f2', 'f3', 'f4', 'f5']) rpc('room_join', { p_code: room.code }, f);
+  const c1 = rpc('room_card_add', { p_room: room.id, p_title: 'แบบฝึกหัด 3.2 ข้อ 1–10', p_subject: 'ฟิสิกส์', p_due: ymd(1) }, 'f1');
+  rpc('room_card_add', { p_room: room.id, p_title: 'Unit 5 Workbook', p_subject: 'อังกฤษ', p_due: ymd(3) }, 'f4');
+  rpc('room_card_add', { p_room: room.id, p_title: 'เรียงความ ความทรงจำ', p_subject: 'ไทย', p_due: ymd(6) }, 'f5');
+  for (const [u, s] of [['f1', 'done'], ['f2', 'doing'], ['f3', 'doing'], ['f5', 'done']]) rpc('room_card_set', { p_card: c1, p_status: s }, u);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(900);
+  check('เพื่อนเข้าห้อง → แถวหน้าเพื่อน 6 คน (รูปโปรไฟล์จริง · ไม่มีรูป = ตัวอักษร)', await page.locator('.rm-row .rm-who:not(.rm-more)').count() === 6 && await page.locator('.rm-row img').count() === 5);
+  check('จุดสถานะ: ฟ้า 2 (กำลังทำ) · เขียว (ออนไลน์ใน 15 นาที) · เทา 2', await page.locator('.rm-row .rm-dot.doing').count() === 2 && await page.locator('.rm-row .rm-dot.off').count() === 2 && await page.locator('.rm-row .rm-dot.on').count() === 2);
+  const first = page.locator('.rm-card').first();
+  check('การ์ดของห้อง: ส่งพรุ่งนี้ (สีแดง) · วงแหวน 2/6 · "มายด์เพิ่ม"', await first.locator('.rm-due.hot').innerText() === 'ส่งพรุ่งนี้' && (await first.locator('.rm-ring').getAttribute('aria-label')).includes('2 จาก 6') && (await first.innerText()).includes('มายด์เพิ่ม'));
+  check('การ์ดบอกว่าใครกำลังทำ', (await first.locator('.rm-doing').innerText()).includes('ต้นกับน้ำกำลังทำ'));
+  await shot('room-3-board');
+
+  // ติ๊กของฉัน
+  await first.click(); await wait(400);
+  await shot('room-4-card');
+  await page.locator('.rm-seg button', { hasText: 'กำลังทำ' }).click(); await wait(800);
+  check('ติ๊ก "กำลังทำ" → การ์ดย้ายไปคอลัมน์กำลังทำ', db.status.some(s => s.user === ME && s.status === 'doing') && await page.locator('.rm-lanes button[aria-selected="true"]').innerText().then(t => t.startsWith('ต้องทำ')) && await page.locator('.rm-card').count() === 2);
+  await page.locator('.rm-lanes button', { hasText: 'กำลังทำ' }).click(); await wait(200);
+  await page.locator('.rm-card').first().click(); await wait(400);
+  await page.locator('.rm-seg button', { hasText: 'เสร็จ' }).click(); await wait(300);
+  check('ติ๊ก "เสร็จ" → บอกว่าห้องเสร็จแล้วกี่คน', (await toastText()).includes('เสร็จแล้ว! ห้องเสร็จ 3/6'));
+  await wait(700);
+  await page.locator('.rm-lanes button', { hasText: 'เสร็จ' }).click(); await wait(200);
+  check('คอลัมน์เสร็จมีการ์ดนั้น (ขีดฆ่า)', await page.locator('.rm-card.isdone').count() === 1);
+
+  // เพิ่มเข้างานของฉัน
+  await page.locator('.rm-card').first().click(); await wait(400);
+  await page.locator('.rm-sheet-actions .btn.ghost').click(); await wait(500);
+  const mine = await page.evaluate(id => window.__sabaii.state.tasks.filter(t => t.draft_key === 'room:' + id).map(t => t.title), c1);
+  check('เพิ่มเข้างานของฉัน → งานส่วนตัวพร้อมวิชาและกำหนดส่ง', mine.length === 1 && mine[0].startsWith('แบบฝึกหัด'));
+  await page.locator('.rm-card').first().click(); await wait(400);
+  check('เพิ่มแล้ว → ปุ่มบอกว่าอยู่ในงานของฉันแล้ว (ไม่ซ้ำ)', await page.locator('.rm-sheet-actions .btn.ghost').isDisabled());
+  await page.keyboard.press('Escape'); await wait(350);
+
+  // เพิ่มการ์ด
+  await page.locator('.rm-lanes button', { hasText: 'ต้องทำ' }).click(); await wait(200);
+  await page.locator('.rm-add').click(); await wait(350);
+  await page.fill('#rm-card-title', 'สอบย่อยบทที่ 4');
+  await page.locator('.rm-chips button', { hasText: 'ฟิสิกส์' }).click();
+  await page.fill('#rm-card-due', ymd(4));
+  await shot('room-5-add');
+  await page.click('#rm-card-go'); await wait(800);
+  check('เพิ่มการ์ดให้ทั้งห้อง → ขึ้นในต้องทำ', db.cards.some(c => c.title === 'สอบย่อยบทที่ 4' && c.subject === 'ฟิสิกส์' && c.by === ME) && (await page.locator('.rm-cards').innerText()).includes('สอบย่อยบทที่ 4'));
+
+  // สมาชิก
+  await page.locator('.rm-more').click(); await wait(400);
+  const groups = await page.locator('.rm-members .rm-grp').allInnerTexts();
+  check('สมาชิก: กำลังทำ · ออนไลน์ · ออฟไลน์', groups.join('|') === 'กำลังทำ · 2|ออนไลน์ · 2|ออฟไลน์ · 2', groups.join('|'));
+  await shot('room-6-members');
+  await page.keyboard.press('Escape'); await wait(350);
+
+  // สมุดยังอยู่ (เปิดจากหน้าฉัน)
+  await page.locator('#nav a[data-r="me"]').click(); await wait(500);
+  await page.locator('.list-btn', { hasText: 'สมุดและวิชา' }).click(); await wait(600);
+  check('หน้าฉัน › สมุดและวิชา → หน้าสมุดเดิม (เมนูล่างอยู่ที่ "ฉัน")', await page.evaluate(() => location.hash) === '#/notebook' && await page.locator('.nb-cards').count() === 1 && await page.locator('#nav a[data-r="me"][aria-current="page"]').count() === 1);
+
+  // ออกจากห้อง
+  await page.locator('#nav a[data-r="room"]').click(); await wait(600);
+  await page.locator('.rm-invite').click(); await wait(400);
+  await page.locator('.linkbtn.danger').click(); await wait(450);
+  await page.locator('.cbox .btn', { hasText: 'ออกจากห้อง' }).click(); await wait(900);
+  check('ออกจากห้อง → กลับหน้าชวนสร้าง/เข้าห้อง', await page.locator('.rm-hello').count() === 1 && !db.members.some(m => m.user === ME));
+
+  check('ไม่มีข้อผิดพลาดในหน้า', !errors.length, errors.join(' | '));
+  await browser.close();
+  const pass = results.filter(Boolean).length;
+  console.log(`\n${pass}/${results.length} ผ่าน`);
+  process.exit(pass === results.length ? 0 : 1);
+}
+main().catch(e => { console.error(e); process.exit(1); });

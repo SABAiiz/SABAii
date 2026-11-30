@@ -186,11 +186,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('E แตะวัน → เห็นงานของวันนั้น', await page.locator('.daylist', { hasText: 'หน้า 20' }).isVisible());
   await shot('06-tasks-month');
   // 0.9.9: แท็บสมุด — การ์ดวิชาแบบ B (ไอคอนวิชา) · ค้นในโน้ต · แตะการ์ด = หน้าวิชา
-  await page.locator('#nav a[data-r="notebook"]').click();
+  await page.evaluate(() => { location.hash = '#/notebook'; }); // 0.24: สมุดเปิดจากหน้าฉัน (ช่องที่ 3 = ห้อง)
   await page.waitForSelector('.nb-cards');
   const nVis = await page.evaluate(() => window.__sabaii.state.subjects.filter(s => !s.hidden).length);
   check('0.9.9 สมุด: การ์ดวิชาครบทุกวิชาที่ไม่ได้ซ่อน + มีไอคอน', (await page.locator('.nb-card').count()) === nVis && (await page.locator('.nb-card .si').count()) === nVis, String(nVis));
-  check('0.9.9 เมนูล่าง 4 ช่อง · อยู่ที่ "สมุด"', (await page.locator('#nav a').count()) === 4 && (await page.locator('#nav a[data-r="notebook"][aria-current="page"]').count()) === 1);
+  check('0.24 เมนูล่าง 4 ช่อง (ห้องแทนสมุด) · หน้าสมุดอยู่ใต้ "ฉัน"', (await page.locator('#nav a').count()) === 4 && (await page.locator('#nav a[data-r="room"]').count()) === 1 && (await page.locator('#nav a[data-r="me"][aria-current="page"]').count()) === 1);
   await page.locator('#nb-q').fill('4.1');
   check('0.9.9 ค้นในสมุด → เจองานที่มีคำนั้น · การ์ดวิชาซ่อน', (await page.locator('.nb-hit').count()) >= 1 && !(await page.locator('.nb-grid').isVisible()));
   await page.locator('#nb-q').fill(''); await page.locator('#nb-q').dispatchEvent('input');
@@ -308,9 +308,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const nb = await tp.locator('#nav').boundingBox(), ny = nb.y + nb.height / 2;
     await touch('touchStart', nb.x + nb.width / 8, ny);
     for (let i = 1; i <= 12; i++) { await touch('touchMove', nb.x + nb.width / 8 + nb.width * .5 * i / 12, ny); await wait(16); }
-    const midDrag = await tp.evaluate(() => document.getElementById('nav').classList.contains('drag') && document.querySelector('#nav a[data-r="notebook"]').classList.contains('over'));
+    const midDrag = await tp.evaluate(() => document.getElementById('nav').classList.contains('drag') && document.querySelector('#nav a[data-r="room"]').classList.contains('over'));
     await touch('touchEnd'); await wait(600);
-    check('นิ้ว: ลากบนเมนูล่างจากหน้าหลักไปช่อง "สมุด" → เม็ดตามนิ้ว ปล่อยแล้วไปหน้าสมุด', midDrag && await tp.evaluate(() => location.hash === '#/notebook'));
+    check('นิ้ว: ลากบนเมนูล่างจากหน้าหลักไปช่อง "ห้อง" → เม็ดตามนิ้ว ปล่อยแล้วไปหน้าห้อง', midDrag && await tp.evaluate(() => location.hash === '#/room'));
     await tp.locator('#nav a[data-r="tasks"]').tap(); await wait(500);
     check('นิ้ว: แตะเมนูเฉย ๆ ยังเปลี่ยนหน้าได้', await tp.evaluate(() => location.hash === '#/tasks'));
     await tctx.close();
@@ -319,9 +319,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // 0.4.2: หน้าฉัน — ดึงงานอัตโนมัติ (ยังไม่เปิด) + ปุ่มพูดเริ่มที่โหมดไหน
   await page.keyboard.press('Escape'); await wait(300);
   await page.evaluate(() => { location.hash = '#/me'; }); await wait(500);
-  check('ฉัน: Classroom · ห้องเรียน อยู่ในหมวด "เร็ว ๆ นี้" (ยังไม่เปิด)', await page.getByText('เร็ว ๆ นี้').isVisible()
+  check('ฉัน: Classroom อยู่ในหมวด "เร็ว ๆ นี้" (ยังไม่เปิด) · ห้องเรียนเปิดแล้ว (0.24) ไม่อยู่ในนั้น', await page.getByText('เร็ว ๆ นี้').isVisible()
     && (await page.locator('.soon-tile', { hasText: 'Google Classroom' }).textContent()).includes('ยังไม่เปิด')
-    && (await page.locator('.soon-tile', { hasText: 'ห้องเรียน' }).textContent()).includes('ยังไม่เปิด'));
+    && (await page.locator('.soon-tile', { hasText: 'ห้องเรียน' }).count()) === 0);
   await page.locator('.soon-tile', { hasText: 'Google Classroom' }).click(); await wait(300);
   check('ฉัน: แตะ Classroom → บอกว่ายังไม่เปิด ต้องมีบัญชี', await page.getByText(/ต้องมีบัญชีและเซิร์ฟเวอร์/).isVisible());
   await page.keyboard.press('Escape'); await wait(400);

@@ -175,7 +175,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('08b-cover-toc');
   await page.locator('.sk-close').click(); await page.waitForSelector('#sk', { state: 'detached' }); await wait(300);
   check('0.11 ปิดโปรเจกต์ → หน้าโปรเจกต์ (ทุกหน้า)', await page.evaluate(() => location.hash.startsWith('#/book/')) && (await page.locator('.bk-thumb[data-id]').count()) === 2);
-  await page.locator('#nav a[data-r="notebook"]').click(); await page.waitForSelector('.nb-proj'); await wait(300);
+  await page.evaluate(() => { location.hash = '#/notebook'; }); await page.waitForSelector('.nb-proj'); await wait(300);
   check('0.11 หน้าสมุด: โปรเจกต์ 1 เล่ม · การ์ดฟิสิกส์มีหน้าโน้ตจริงซ้อนโผล่', (await page.locator('.nb-proj:not(.empty)').count()) === 1 && (await page.locator('.nb-card', { hasText: 'ฟิสิกส์' }).locator('.nb-peek canvas').count()) === 2);
   await shot('08-shelf');
   await page.locator('#nb-q').fill('นิวตัน');
@@ -246,7 +246,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('13-overview2');
 
   // วิชาที่ยังไม่มีสมุด → "เริ่มจด" ได้หน้าปก
-  await page.locator('#nav a[data-r="notebook"]').click(); await page.waitForSelector('.nb-card'); await wait(200);
+  await page.evaluate(() => { location.hash = '#/notebook'; }); await page.waitForSelector('.nb-card'); await wait(200);
   await page.locator('.nb-card', { hasText: 'เคมี' }).click(); await page.waitForSelector('.sv-empty'); await wait(200);
   await shot('14-empty-subject');
   await page.locator('.sv-empty .btn').click(); await page.waitForSelector('#sk.in'); await wait(700);
