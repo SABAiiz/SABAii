@@ -1655,6 +1655,22 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 .rm-sw[aria-checked="true"] { background: var(--green); }
 .rm-sw[aria-checked="true"]::after { transform: translateX(20px); }
 .rm-note { font-size: 13.5px; line-height: 1.5; }
+/* 0.22.10 ถามเปิดแจ้งเตือนครั้งแรก: หน้าตาแบบกล่องของระบบ (กลางจอ · 2 ปุ่มแบ่งครึ่ง) */
+.pa { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 24px; background: rgba(11,27,77,.32); opacity: 0; transition: opacity .2s; }
+.pa.show { opacity: 1; }
+.pa-box { width: min(300px, 100%); border-radius: 18px; background: rgba(250,251,253,.96); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); text-align: center; overflow: hidden;
+  transform: scale(1.08); transition: transform .22s cubic-bezier(.2,.9,.3,1.2); font-family: var(--disp); box-shadow: 0 20px 50px -20px rgba(11,27,77,.45); }
+.pa.show .pa-box { transform: none; }
+.pa-ic { width: 52px; height: 52px; margin: 22px auto 10px; border-radius: 14px; display: grid; place-items: center; background: #0A6CF1; color: #fff; }
+.pa-ic svg { width: 28px; height: 28px; }
+.pa-box h2 { margin: 0 18px 4px; font-size: 17px; font-weight: 700; color: var(--ink); }
+.pa-box p { margin: 0 18px 18px; font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.pa-acts { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid rgba(11,27,77,.12); }
+.pa-acts button { height: 48px; font: 500 17px var(--disp); color: #0A6CF1; }
+.pa-acts button + button { border-left: 1px solid rgba(11,27,77,.12); }
+.pa-acts .pa-yes { font-weight: 700; }
+.pa-acts button:active { background: rgba(11,27,77,.06); }
+@media (prefers-reduced-motion: reduce) { .pa, .pa-box { transition: none; } }
 /* 0.22.9 การแจ้งเตือน = สวิตช์เดียว */
 .nt-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); margin-bottom: 12px; }
 .nt-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }

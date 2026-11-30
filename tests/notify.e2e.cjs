@@ -15,10 +15,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const PUBLIC_KEY = 'B' + 'A'.repeat(86); // รูปแบบเดียวกับกุญแจ VAPID จริง (65 ไบต์)
 const calls = [];
 
-async function device(browser, opts = {}) {
+async function device(browser, opts = {}, ask = false) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block', ...opts });
   await ctx.grantPermissions(['notifications'], { origin: 'https://sabaii.test' });
   await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); } catch {} }, JSON.stringify(SESSION));
+  if (!ask) await ctx.addInitScript(() => { try { localStorage.setItem('sabaii-push-asked', '1'); } catch {} }); // ถามครั้งแรกไปแล้ว (เทสต์แยกด้านล่าง)
   // PushManager ปลอม: subscribe คืนเครื่องสมมติ · นับการยกเลิก
   await ctx.addInitScript(() => {
     const sub = { endpoint: 'https://push.example/dev1', toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'P256', auth: 'AUTH' } }; },
@@ -163,14 +164,32 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await page.goto(BASE + '#/note/' + tid); await wait(1800);
   check('ลิงก์จากแจ้งเตือน #/note/<id> → เปิดหน้าโน้ตของงานนั้น', await page.evaluate(() => document.body.classList.contains('note-mode')) && /ความทรงจำ/.test(await page.locator('#pane-note .ft h2').textContent()) && /#\/home$/.test(page.url()));
 
+  // ---- 0.22.10 ถามครั้งแรก: กล่องแบบระบบ "อนุญาต / ไม่อนุญาต" ----
+  const Q = await device(browser, {}, true);
+  await wait(1800);
+  check('เปิดแอปครั้งแรก → กล่อง "ให้ SABAii แจ้งเตือนไหม?" + ปุ่มไม่อนุญาต/อนุญาต', await Q.page.locator('.pa').isVisible() && await Q.page.locator('#pa-yes').isVisible() && await Q.page.locator('#pa-no').isVisible());
+  await shot(Q.page, 'pa-1-ask');
+  const nSub = calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length;
+  await Q.page.click('#pa-yes'); await wait(900);
+  check('แตะ "อนุญาต" → ขออนุญาตของระบบ → ลงทะเบียนเครื่อง · กล่องหาย · แถว = เปิด', calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length === nSub + 1
+    && !(await Q.page.locator('.pa').count()) && (await rowValue(Q.page)) === 'เปิด');
+  await Q.page.reload(); await Q.page.waitForSelector('.mecard'); await wait(1800);
+  check('เปิดแอปครั้งต่อไป → ไม่ถามซ้ำ', !(await Q.page.locator('.pa').count()));
+  const R = await device(browser, {}, true);
+  await wait(1800); await R.page.click('#pa-no'); await wait(500);
+  check('แตะ "ไม่อนุญาต" → ปิดกล่อง ไม่ขออนุญาต · แถว = ปิด', !(await R.page.locator('.pa').count()) && (await R.page.evaluate(() => sessionStorage.getItem('fake-perm'))) === null && (await rowValue(R.page)) === 'ปิด');
+  await R.page.reload(); await R.page.waitForSelector('.mecard'); await wait(1800);
+  check('ไม่อนุญาตแล้ว → ไม่ถามซ้ำ (เปิดเองได้ที่หน้าฉัน)', !(await R.page.locator('.pa').count()));
+
   // iPhone (Safari ไม่ได้เพิ่มลงหน้าจอโฮม)
-  const I = await device(browser, { ...devices['iPhone 13'], serviceWorkers: 'block' });
+  const I = await device(browser, { ...devices['iPhone 13'], serviceWorkers: 'block' }, true);
   await openRow(I.page);
   check('iPhone ยังไม่เพิ่มลงหน้าจอโฮม → บอกวิธีเพิ่ม 3 ขั้น · สวิตช์กดไม่ได้', await I.page.locator('.nios').isVisible() && (await I.page.locator('.nios li').count()) === 3
     && await I.page.locator('#nt-sw').isDisabled());
   await shot(I.page, 'nt-3-ios');
 
-  check('ไม่มี error ใน console', !A.errors.length && !I.errors.length, [...A.errors, ...I.errors].join(' | '));
+  check('ไม่มี error ใน console', !A.errors.length && !I.errors.length && !Q.errors.length && !R.errors.length, [...A.errors, ...I.errors, ...Q.errors, ...R.errors].join(' | '));
+  check('iPhone ที่ยังไม่เพิ่มลงหน้าจอโฮม → ไม่ถาม (ขออนุญาตไม่ได้)', !(await I.page.locator('.pa').count()));
   await browser.close();
   const ok = results.filter(Boolean).length;
   console.log(`\nรวม ${ok}/${results.length} ผ่าน`);

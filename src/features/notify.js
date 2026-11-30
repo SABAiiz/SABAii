@@ -90,6 +90,32 @@ export async function refreshPush() {
   } catch {}
 }
 
+// ---------- 0.22.10 ถามครั้งแรก: กล่องหน้าตาแบบแจ้งเตือนของระบบ "อนุญาต / ไม่อนุญาต" ----------
+//   iOS ให้ขออนุญาตได้เฉพาะตอนผู้ใช้แตะ (เปิดแอปแล้วเด้งเองไม่ได้) และถ้ากด "ไม่อนุญาต" ที่ระบบ จะถามซ้ำไม่ได้อีก
+//   → กล่องของเราก่อน · แตะ "อนุญาต" = เรียกกล่องของระบบในการแตะเดียวกัน · ถามครั้งเดียวต่อเครื่อง (เปลี่ยนใจได้ที่หน้าฉัน)
+const ASKED_KEY = 'sabaii-push-asked';
+const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>';
+export const shouldAskNotify = () => !ls.get(ASKED_KEY) && support() === 'ok' && Notification.permission === 'default' && !notifyOn() && !!app.cloud?.user();
+export function askNotify() {
+  if (!shouldAskNotify() || document.querySelector('.pa')) return;
+  ls.set(ASKED_KEY, '1');
+  const close = () => { wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 220); };
+  const wrap = h('div.pa', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'pa-t' },
+    h('div.pa-box',
+      h('div.pa-ic', { html: BELL }),
+      h('h2', { id: 'pa-t' }, 'ให้ SABAii แจ้งเตือนไหม?'),
+      h('p', 'เตือนก่อนถึงกำหนดส่ง แม้ปิดแอปอยู่'),
+      h('div.pa-acts',
+        h('button', { type: 'button', id: 'pa-no', onclick: () => { close(); toast('เปิดทีหลังได้ที่หน้าฉัน › การแจ้งเตือน'); } }, 'ไม่อนุญาต'),
+        h('button.pa-yes', { type: 'button', id: 'pa-yes', onclick: async () => {
+          close(); // ปิดกล่องเราก่อน กล่องของระบบจะขึ้นต่อทันที
+          try { await enable(); toast('เปิดการแจ้งเตือนแล้ว'); app.refresh?.(); }
+          catch (e) { toast(e.offline ? 'ต้องต่อเน็ตก่อน · เปิดทีหลังได้ที่หน้าฉัน' : e.message); }
+        } }, 'อนุญาต'))));
+  document.body.append(wrap);
+  requestAnimationFrame(() => wrap.classList.add('show'));
+}
+
 /** 0.22.9 สวิตช์เดียว: เปิด/ปิดการแจ้งเตือนในเครื่องนี้ · เปิดอยู่ = มีปุ่มลองส่ง */
 export function notifyModal() {
   const body = h('div.nt-box'); // ฟอนต์ชุดเดียวกับหน้าฉัน (Anuphan)

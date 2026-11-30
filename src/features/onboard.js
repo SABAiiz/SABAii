@@ -92,6 +92,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     const r = root; root = null;
     document.body.classList.remove('ob-open');
     setTimeout(() => r.remove(), 260);
+    if (!redo) setTimeout(() => import('./notify.js').then(m => m.askNotify()).catch(() => {}), 900); // 0.22.10 จบแบบสอบถาม = ถามเปิดแจ้งเตือน
   }
   async function skip() {
     if (!redo) await app.store.setPref('onboarded', true);
