@@ -110,7 +110,9 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     await st.setPref('onboarded', true);
     close();
     location.hash = '#/home';
-    toast(ans.name.trim() ? `ยินดีต้อนรับ ${ans.name.trim()}` : 'พร้อมแล้ว เพิ่มงานแรกได้เลย');
+    // 0.23: ทำครั้งแรกจบ → สอนใช้งานบนแอปจริงต่อเลย (ทักชื่อในการ์ดแรกแทน toast) · ทำใหม่จากหน้าฉัน = ไม่สอนซ้ำ
+    if (!redo && !S().prefs.toured) import('./tour.js').then(m => setTimeout(() => m.startTour({ name: ans.name.trim() }), 380)).catch(() => {});
+    else toast(ans.name.trim() ? `ยินดีต้อนรับ ${ans.name.trim()}` : 'พร้อมแล้ว เพิ่มงานแรกได้เลย');
   }
 
   // หัวข้อ: คำถามสั้นบรรทัดเดียว คำโผล่ทีละคำ (เบลอ → ชัด) · ไม่มีคำอธิบายรอง
