@@ -69,6 +69,15 @@ test('only explicit shell paths and versioned public images are handled by the w
   await installed;
   assert.equal(added, stored.size);
   assert.equal(stored.has(base), false);
+  for (const key of stored.keys()) {
+    const path = key.slice(base.length);
+    if (!path.startsWith('src/') || !path.endsWith('.js')) continue;
+    const source = await readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+    for (const [, dependency] of source.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)['"](\.{1,2}\/[^'"\s]+)['"]/g)) {
+      const resolved = new URL(dependency, key).href;
+      assert.ok(stored.has(resolved), `${path} depends on ${dependency}, which is unavailable offline`);
+    }
+  }
   const publicImage = [...stored.keys()].find(key => key.includes('/assets/previews/'));
   assert.ok(publicImage);
   const visit = (url, options) => {

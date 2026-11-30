@@ -8,7 +8,7 @@ import { createSync } from './data/sync.js';
 import { showLogin } from './features/login.js';
 import { refreshPush, askNotify } from './features/notify.js';
 import { app, gcUrls } from './features/shared.js';
-import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/home.js';
+import { initHome, renderHomeAll, homeState, setSnap, goPage, syncHomeInteraction } from './features/home.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
@@ -16,7 +16,7 @@ globalThis.SABAII_VERSION = '0.23.1';
 const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
-  subject: [() => import('./features/tasks.js'), 'subjectView'],
+  subject: [() => import('./features/subject.js'), 'subjectView'],
   notebook: [() => import('./features/notebook.js'), 'notebookView'],
   book: [() => import('./features/sketch.js'), 'bookView'],
   me: [() => import('./features/me.js'), 'meView'],
@@ -45,11 +45,26 @@ async function boot() {
     document.documentElement.classList.remove('booting');
     return;
   }
-  // หลุดจากระบบกลางทาง (token ใช้ไม่ได้แล้ว / ลบบัญชี) → หน้าเข้าสู่ระบบทับแอป ข้อมูลในเครื่องยังอยู่
+  // หลุดจากระบบกลางทางหรือออกจากอีกแท็บ → ซ่อนแอป ข้อมูลในเครื่องยังอยู่
   cloud.onChange(u => { if (!u && !app.leaving) showLogin(cloud, { again: true }); });
+  addEventListener('storage', event => {
+    if (event.key === 'sabaii-auth' || event.key === null) cloud.checkStoredSession();
+  });
   try {
     const db = await openBestDB();
     sync = createSync({ db, cloud });
+    app.cloud = cloud; app.sync = sync; app.closeDB = () => db.close?.();
+    const owner = cloud.user();
+    if (!owner || !(await sync.claimOwner(owner.id))) {
+      document.documentElement.classList.add('gated');
+      document.documentElement.classList.remove('booting');
+      if (owner) {
+        const { afterSignIn } = await import('./features/account.js');
+        await afterSignIn(owner);
+      }
+      return;
+    }
+    if (cloud.user()?.id !== owner.id) { document.documentElement.classList.remove('booting'); return; }
     store = createStore(sync.trackedDB);
     sync.attach(store);
     await store.load();
@@ -60,7 +75,7 @@ async function boot() {
     document.body.append(h('div.fatal', h('b', 'เปิดข้อมูลในเครื่องไม่ได้'), h('p', String(e.message || e))));
     return;
   }
-  app.store = store; app.cloud = cloud; app.sync = sync;
+  app.store = store;
   document.documentElement.dataset.theme = 'light';
   if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', 'เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) — งานจะหายเมื่อปิดหน้า'));
 
@@ -79,15 +94,33 @@ async function boot() {
   autoHide(page); autoHide($('#pane-home'));
   navDrag(nav);
 
-  let last = null;
+  let last = null, openingNote = null;
   const views = new Map(), loading = new Set();
+  async function openNoteLink(request, encodedId) {
+    let id;
+    try { id = decodeURIComponent(encodedId); } catch {}
+    const hasTask = () => store.state.tasks.some(task => task.id === id && !task.deleted_at);
+    if (id && !hasTask() && cloud.user()) {
+      try { await sync.syncNow(); } catch {}
+    }
+    if (openingNote !== request || location.hash !== request.hash || !cloud.user()) return;
+    history.replaceState(history.state, '', location.pathname + '#/home');
+    renderPage();
+    if (id && hasTask()) app.openNotes(id);
+    else toast('ไม่พบงานของการแจ้งเตือนนี้');
+  }
   function renderPage() {
     // 0.22: แตะแจ้งเตือน "ถึงเวลาทำ …" → #/note/<id งาน> = เปิดหน้าโน้ตของงานนั้น
-    const deep = location.hash.match(/^#\/?note\/(.+)$/);
-    if (deep) { history.replaceState(history.state, '', location.pathname + '#/home'); setTimeout(() => app.openNotes(decodeURIComponent(deep[1])), 60); }
+    const hash = location.hash, deep = hash.match(/^#\/?note\/(.+)$/);
+    if (deep && openingNote?.hash !== hash) {
+      const request = openingNote = { hash };
+      setTimeout(() => { if (openingNote === request) openNoteLink(request, deep[1]); }, 60);
+    } else if (!deep) openingNote = null;
     const r = route(), key = r.name + '/' + (r.arg || '');
     const y = key === last ? page.scrollTop : 0;
+    if (r.name === 'home' && !page.hidden) page.replaceChildren();
     page.hidden = r.name === 'home';
+    if (key !== last) syncHomeInteraction();
     const entry = PAGES[r.name];
     if (views.has(r.name)) views.get(r.name)(page, r.arg);
     else if (entry && !loading.has(r.name)) {

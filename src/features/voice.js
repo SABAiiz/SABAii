@@ -10,6 +10,8 @@ try { globalThis.claude?.use?.('dictation')?.then(d => { dict = d || null; }, ()
 export const speechSupported = () => !!dict || !!SR();
 /** ทางที่จะใช้: 'dictation' · 'web' · null */
 export const speechEngine = () => (dict ? 'dictation' : SR() ? 'web' : null);
+/** เริ่มรอบใหม่เองเฉพาะเมื่อ Web Speech หยุดตามปกติหรือไม่ได้ยินเสียง */
+export const canRestartSpeech = (engine, error) => engine === 'web' && (!error || error === 'no-speech');
 
 /** onText(ข้อความของรอบนี้ทั้งหมด) · onEnd(ข้อความ, รหัสผิดพลาด|null) · คืน { stop, abort, engine } */
 export function startListening({ onText, onEnd, lang = 'th-TH' }) {
@@ -19,24 +21,35 @@ export function startListening({ onText, onEnd, lang = 'th-TH' }) {
 function viaWeb({ onText, onEnd, lang }) {
   const C = SR();
   if (!C) { queueMicrotask(() => onEnd?.('', 'unsupported')); return { stop() {}, abort() {}, engine: null }; }
-  const rec = new C();
-  rec.lang = lang;
-  rec.interimResults = true;
-  rec.continuous = true;
+  let rec;
   let text = '', error = null, ended = false;
-  rec.onresult = e => {
-    let finals = '', interim = '';
-    for (const r of e.results) (r.isFinal ? (finals += r[0].transcript + ' ') : (interim += r[0].transcript));
-    text = (finals + interim).trim();
-    onText?.(text, !interim);
-  };
-  rec.onerror = e => { error = e.error; };
-  rec.onend = () => { if (ended) return; ended = true; onEnd?.(text, error && !text ? error : null); };
-  try { rec.start(); } catch (e) { ended = true; queueMicrotask(() => onEnd?.('', 'start-failed')); }
+  function finish() {
+    if (ended) return false;
+    ended = true;
+    if (rec) rec.onresult = rec.onerror = rec.onend = null;
+    return true;
+  }
+  try {
+    rec = new C();
+    rec.lang = lang;
+    rec.interimResults = true;
+    rec.continuous = true;
+    rec.onresult = e => {
+      if (ended) return;
+      const results = Array.from(e.results);
+      text = results.map(r => r[0].transcript.trim()).filter(Boolean).join(' ');
+      onText?.(text, results.every(r => r.isFinal));
+    };
+    rec.onerror = e => { error = e.error; };
+    rec.onend = () => { if (finish()) onEnd?.(text, error); };
+    rec.start();
+  } catch {
+    if (finish()) queueMicrotask(() => onEnd?.('', 'start-failed'));
+  }
   return {
     engine: 'web',
-    stop: () => { try { rec.stop(); } catch {} },
-    abort: () => { ended = true; try { rec.abort(); } catch {} },
+    stop: () => { if (!ended) { try { rec.stop(); } catch {} } },
+    abort: () => { if (finish()) { try { rec.abort(); } catch {} } },
   };
 }
 
@@ -44,7 +57,7 @@ function viaWeb({ onText, onEnd, lang }) {
 const CLEAN_END = new Set(['stopped', 'viewer_stopped', 'hidden', 'time_limit']);
 function viaDictation(d, { onText, onEnd, lang }) {
   let finals = '', partial = '', ended = false, sawStart = false;
-  const emit = () => onText?.((finals + (partial ? ' ' + partial : '')).trim(), !partial);
+  const emit = () => { if (!ended) onText?.((finals + (partial ? ' ' + partial : '')).trim(), !partial); };
   const offs = [
     d.onPartial(({ text }) => { partial = text || ''; emit(); }),
     d.onFinal(({ text }) => { finals += finals ? text : (text || '').trimStart(); partial = ''; emit(); }),
@@ -53,16 +66,15 @@ function viaDictation(d, { onText, onEnd, lang }) {
       if (sawStart) finish(reason && !CLEAN_END.has(reason) ? reason : null);
     }),
   ];
-  function finish(err) {
+  function finish(err, report = true) {
     if (ended) return; ended = true;
     offs.forEach(f => { try { f(); } catch {} });
-    const text = (finals + (partial ? ' ' + partial : '')).trim();
-    onEnd?.(text, err && !text ? err : null);
+    if (report) onEnd?.((finals + (partial ? ' ' + partial : '')).trim(), err);
   }
   d.start({ language: lang.slice(0, 2) }).catch(e => finish(e?.code === 'stopped' ? null : e?.code || 'upstream_error'));
   return {
     engine: 'dictation',
     stop: () => { d.stop().catch(() => {}); },
-    abort: () => { d.stop().catch(() => {}); finish(null); },
+    abort: () => { if (!ended) { finish(null, false); d.stop().catch(() => {}); } },
   };
 }

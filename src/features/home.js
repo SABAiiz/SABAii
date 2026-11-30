@@ -78,11 +78,23 @@ export function initHome() {
   app.openNotes = openNotes;
   app.showFresh = showFresh;
   setSnap(2);
+  syncHomeInteraction();
 }
-export function renderHomeAll() { renderHome(); renderStage(); }
+export function renderHomeAll() {
+  const list = ranked();
+  renderHome(list);
+  renderStage(list);
+}
 
 /* ---------------- แผ่นล่าง ---------------- */
 const isNoteMode = () => document.body.classList.contains('note-mode');
+export function syncHomeInteraction() {
+  const onHome = $('#page').hidden, note = isNoteMode();
+  sheet.inert = !onHome;
+  paneHome.inert = note;
+  paneNote.inert = !note;
+  stage.inert = noteUi.inert = !onHome || !note;
+}
 /* ความลึกตอนดึงแผ่น (0.9.2): โน้ตด้านหลังย่อ + มืดตอนแผ่นเต็มจอ → ค่อย ๆ ขยาย/สว่างตามนิ้วจนเต็มเมื่อดึงลงสุด
    ที่จับเปลี่ยนเป็น "ปล่อยเพื่อดูโน้ต" เมื่อเลยจุดเข้าโหมดโน้ต · เข้าระดับแล้วสั่นเบา ๆ (Android) · ดันขึ้นเกินจอ = ยืดแล้วเด้งกลับ */
 // ลื่นตอนลาก (0.15.2): แผ่นสูงเต็มจอตลอด แล้วเลื่อนด้วย transform (ไม่เปลี่ยน height = ไม่จัดหน้าใหม่ทุกเฟรม)
@@ -113,9 +125,14 @@ function setVis(v) {
   const nm = v < (snapPx()[0] + snapPx()[1]) / 2;
   if (nm !== isNoteMode()) {
     document.body.classList.toggle('note-mode', nm);
+    syncHomeInteraction();
     app.updateNav?.();
     if (nm) { syncNote(); if (!history.state?.note) pushBack({ note: 1 }); } // 0.22.5: เปิดกลับมา = ค้างที่งาน/โน้ตเดิม (ไม่รีเซ็ตไปงานแรก)
-    else { stopHandsfree(); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = ปิดกล้อง + เอางานที่เปิดชั่วคราวออก
+    else {
+      clearInterval(tick);
+      stopHandsfree();
+      if (extra) { extra = null; renderStage(); }
+    }
   }
 }
 export function setSnap(i, fromBack = false, felt = false) {
@@ -173,8 +190,11 @@ function initSheetDrag() {
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
   sheet.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
   $('.grab').addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setSnap(snapIdx - 1); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); setSnap(snapIdx + 1); }
+    if (!['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'ArrowDown') setSnap(snapIdx - 1);
+    else if (e.key === 'ArrowUp') setSnap(snapIdx + 1);
+    else setSnap(isNoteMode() ? 2 : 0);
   });
 
   // แผ่นเต็มจอ + รายการเลื่อนอยู่บนสุด + นิ้วดึงลง → แผ่นลงตามนิ้ว (เหมือน Bolt) · นอกนั้นเลื่อนรายการตามปกติ
@@ -215,10 +235,10 @@ const stampDate = iso => { const d = new Date(iso || Date.now()); return `${d.ge
 const LAST = 'sabaii.stage.last';
 const lastId = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
 const saveLast = id => { try { id ? localStorage.setItem(LAST, id) : localStorage.removeItem(LAST); } catch {} };
-function renderStage() {
+function renderStage(list = ranked()) {
   const keep = freshJump && freshTask() ? fresh : isNoteMode() && pages.length ? pages[cur] : lastId(), prevPages = pages; freshJump = false; // นอกโหมดโน้ต = งานที่ดูล่าสุดในโหมดโน้ต (ไม่มี = งานอันดับ 1)
   const rowX = new Map([...stage.querySelectorAll('.npage[data-id]')].map(pg => [pg.dataset.id, pg.querySelector('.nrow')?.scrollLeft || 0])); // โน้ตที่เลื่อนไว้ในแต่ละงาน
-  pages = topWithFresh(ranked()).map(t => t.id);
+  pages = topWithFresh(list).map(t => t.id);
   // งานนอกอันดับ (หรือเพิ่งทำเสร็จ) อยู่ตำแหน่งเดิมในชั้นโน้ต — ไม่กระโดดไปท้าย
   if (extra && task(extra) && !pages.includes(extra)) { const at = prevPages.indexOf(extra); at >= 0 ? pages.splice(at, 0, extra) : pages.push(extra); } else if (!task(extra)) extra = null;
   stage.replaceChildren(...pages.map((id, pageIndex) => {
@@ -319,8 +339,10 @@ let tick;
 function syncNote() {
   clearInterval(tick);
   const t = task(pages[cur]);
-  if (t && isNoteMode() && t.id !== extra) saveLast(t.id);
   setFocus(!!t); // 0.18: หน้าปก + แผ่นสูงใช้ทุกสถานะ · 0.22.2: ตอนแบ่งครึ่งจอก็ใช้หน้าปกธีมเดียวกับตอนดึงลง
+  // ชั้นหลังยังเห็นได้ตอนดึงแผ่นครึ่งจอ แต่แผ่นโน้ตและนาฬิกาเริ่มทำงานเมื่อเข้าโหมดโน้ตเท่านั้น
+  if (!isNoteMode()) return;
+  if (t && t.id !== extra) saveLast(t.id);
   if (!t) {
     paneNote.replaceChildren(h('div.empty-note', h('b', 'ไม่มีงานค้าง'), h('p', 'เพิ่มงานจากหน้าแรกได้เลย')), h('button.cta', { onclick: () => setSnap(2) }, 'กลับหน้าแรก'));
     $('#note-chip').replaceChildren(); $('#note-pager').replaceChildren(); $('#note-peek').hidden = true; if ($('#note-clock')) $('#note-clock').hidden = true; return;
@@ -383,14 +405,15 @@ export function openNotes(id) {
   if (!$('#page').hidden) location.hash = '#/home';
   if (!pages.includes(id)) { extra = id; renderStage(); }
   const i = pages.indexOf(id);
-  setSnap(0); goPage(i < 0 ? 0 : i, true);
+  // เปิดงานที่เลือกก่อนเผยปุ่มแก้ไข เพื่อไม่ให้ปุ่มชี้ไปที่งานอื่นระหว่างเลื่อน
+  goPage(i < 0 ? 0 : i, false);
+  setSnap(0);
 }
 
 /* ---------------- หน้าแรก (ในแผ่นล่าง) ---------------- */
-function renderHome() {
+function renderHome(list = ranked()) {
   const keepFocus = document.activeElement?.id === 'home-q';
   const q = hs.q.trim().toLowerCase(), td = today();
-  let list = ranked();
   if (hs.when !== 'all') list = list.filter(t => { const n = t.due_date ? daysBetween(td, t.due_date) : 99; return hs.when === 'today' ? n <= 0 : hs.when === 'tomorrow' ? n === 1 : n <= 7; });
   if (q) list = list.filter(t => `${t.title} ${t.description || ''} ${subj(t.subject_id).name}`.toLowerCase().includes(q));
   const focus = !q && hs.when === 'all'; // ไม่ได้ค้นหา/กรอง = โชว์แค่ 3 งานแรก

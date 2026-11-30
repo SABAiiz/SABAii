@@ -4,21 +4,19 @@
 //                    แยกงานด้วย tasksFromSpeech · ทุกงานเก็บประโยคที่ครูพูดจริงเป็นโน้ต
 // ไม่เก็บไฟล์เสียง — Web Speech ของเบราว์เซอร์ถอดเสียงให้ (บน Chrome ส่งเสียงไปถอดที่เซิร์ฟเวอร์ของผู้ผลิตเบราว์เซอร์)
 import { h, toast, openModal, closeModal, badge } from '../ui/kit.js';
-import { draftsFromText } from '../domain/parse.js';
-import { tasksFromSpeech } from '../domain/speech.js';
+import { draftsFromSpokenText, tasksFromSpeech } from '../domain/speech.js';
 import { newId } from '../domain/tasks.js';
-import { startListening, speechEngine } from './voice.js';
+import { startListening, speechEngine, canRestartSpeech } from './voice.js';
 import { app, S, subj } from './shared.js';
 import { subjChips, dayChips, dueText, sane } from './add.js';
 
 export const MODES = { self: 'ฉันพูดเอง', teacher: 'ครูกำลังสั่งงาน' };
 export const listenMode = () => (S().prefs.listen_mode === 'teacher' ? 'teacher' : 'self');
-// ฟังต่อไม่ได้แน่ ๆ (ไม่ต้องลองใหม่เอง)
-const FATAL = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'start-failed', 'language-not-supported', 'unsupported',
-  'not_granted', 'unavailable', 'dismissed', 'no_gesture', 'rate_limited', 'upstream_error', 'invalid_argument']);
 const WHY = {
   'not-allowed': 'ไม่ได้อนุญาตให้ใช้ไมโครโฟน', not_granted: 'ไม่ได้อนุญาตให้ใช้ไมโครโฟน', dismissed: 'ยังไม่ได้อนุญาตไมโครโฟน — แตะ "ฟังต่อ" เพื่อลองใหม่',
   'no-speech': 'ไม่ได้ยินเสียง', rate_limited: 'ตอนนี้ฟังไม่ได้ ลองใหม่อีกสักครู่', 'audio-capture': 'เปิดไมโครโฟนไม่ได้',
+  network: 'การเชื่อมต่อถอดเสียงขาดหาย — แตะ “ฟังต่อ” เมื่อเชื่อมต่อแล้ว',
+  no_gesture: 'แตะ “ฟังต่อ” เพื่อเปิดไมโครโฟน',
 };
 const whyText = err => WHY[err] || 'เครื่องนี้ฟังเสียงไม่ได้';
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
@@ -30,17 +28,19 @@ export function listenTask() {
   const status = h('div.lstatus', { 'aria-live': 'polite' });
   const toggleBtn = h('button.btn.ghost.lbtn', { type: 'button', id: 'listen-toggle', onclick: () => (listening ? stop() : listen()) });
   const preview = h('div.qpreview', { 'aria-live': 'polite' });
+  const editor = h('div', segBox, h('div.lbar', status, toggleBtn), ta, preview);
   const saveBtn = h('button.btn.primary', { id: 'add-save', onclick: () => save() }, 'บันทึก');
   const key = newId('d');
   const ov = { subject_id: undefined, due_date: undefined }; // ฉันพูดเอง: ชิปที่แตะเอง (งานเดียว)
   let classSubj = null;     // ครูพูด: วิชาของคาบนี้ ใช้กับทุกงาน
   const off = new Set();    // ครูพูด: งานที่ติ๊กออก (จำด้วยประโยคดิบ)
-  let rec = null, listening = false, userStop = false, prefix = '', startedAt = 0, tick = null, saving = false, restarts = 0, failed = speechEngine() ? '' : 'unsupported';
+  let rec = null, listening = false, startedAt = 0, tick = null, saving = false, restarts = 0, failed = speechEngine() ? '' : 'unsupported';
+  let pending = null;
 
   function current() {
     const opts = { now: new Date(), subjects: S().subjects };
     if (mode === 'teacher') return tasksFromSpeech(ta.value, opts).map(d => ({ ...d, subject_id: classSubj || d.subject_id }));
-    const ds = draftsFromText(ta.value, opts);
+    const ds = draftsFromSpokenText(ta.value, opts);
     return ds.map(d => (ds.length === 1 ? { ...d,
       subject_id: ov.subject_id !== undefined ? ov.subject_id : d.subject_id,
       due_date: ov.due_date !== undefined ? ov.due_date : d.due_date } : d));
@@ -52,6 +52,7 @@ export function listenTask() {
     status.replaceChildren(listening ? h('i.ldot') : '', listening ? `กำลังฟัง ${mmss(Date.now() - startedAt)}`
       : failed ? `${whyText(failed)} · พิมพ์หรือวางสิ่งที่ได้ยินแทนได้` : 'หยุดฟังแล้ว');
     toggleBtn.textContent = listening ? 'หยุดฟัง' : 'ฟังต่อ';
+    toggleBtn.disabled = !!rec && !listening;
     toggleBtn.hidden = !listening && (failed === 'unsupported' || failed === 'unavailable' || failed === 'not_granted' || failed === 'not-allowed');
   }
   function paint() {
@@ -83,57 +84,83 @@ export function listenTask() {
     saveBtn.textContent = n > 1 ? `บันทึก ${n} งาน` : 'บันทึก';
   }
 
-  function listen() {
+  function listen(retrying = false) {
+    if (rec || saving) return;
     if (!speechEngine()) { failed = 'unsupported'; paintStatus(); return; }
-    userStop = false; listening = true; failed = ''; prefix = ta.value.trim();
+    if (!retrying) restarts = 0;
+    listening = true; failed = '';
+    const prefix = ta.value.trim();
     if (!startedAt) startedAt = Date.now();
     clearInterval(tick); tick = setInterval(paintStatus, 1000);
     const r = startListening({
       onText: t => { ta.value = (prefix ? prefix + ' ' : '') + t; paint(); },
       onEnd: (t, err) => {
         rec = null;
-        if (userStop || saving) return;
+        if (!listening || saving) { paintStatus(); return; }
         // ครูพูด + เสียงของเบราว์เซอร์: หยุดเองเมื่อเงียบ → ฟังต่อ (dictation ของ claude.ai ฟังยาวได้เอง ไม่ต้องเริ่มใหม่)
-        if (mode === 'teacher' && r.engine === 'web' && !(err && FATAL.has(err)) && restarts < 60) { restarts++; return listen(); }
+        if (mode === 'teacher' && canRestartSpeech(r.engine, err) && restarts < 60) { restarts++; return listen(true); }
         listening = false; clearInterval(tick);
-        if (err && !ta.value.trim()) { failed = err; setTimeout(() => ta.focus(), 50); }
+        if (err) { failed = err; if (!ta.value.trim()) ta.focus(); }
         paintStatus();
       },
     });
     rec = r;
     paintStatus();
   }
-  function stop() { userStop = true; listening = false; clearInterval(tick); rec?.stop(); paintStatus(); }
-
-  async function save() {
-    const list = chosen(current());
-    const items = list.map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework',
-      due_date: sane(d.due_date), due_time: d.due_time || null, source: mode === 'teacher' ? 'teacher' : 'voice', draft_key: `${key}-${i}` }));
-    if (!items.length || saving) return;
-    saving = true; saveBtn.disabled = true; stop();
-    try {
-      const saved = await app.store.addTasks(items);
-      if (saved[0]) app.showFresh?.(saved[0].id); // 0.22.8: งานใหม่ขึ้นชั้นแรกของหน้าแรกทันที
-      if (mode === 'teacher') {
-        const when = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-        for (const t of saved) {
-          const d = list[items.findIndex(x => x.draft_key === t.draft_key)];
-          if (d?.raw) await app.store.addAttachment(t.id, { kind: 'text', text: `ครูพูด · ${when}\n“${d.raw.slice(0, 1800)}”` });
-        }
-      }
-      closeModal(true);
-      toast(`บันทึก ${saved.length} งานแล้ว`, saved[0] ? { label: 'ดูโน้ต', run: () => app.openNotes(saved[0].id) } : null);
-    } catch (e) { saving = false; saveBtn.disabled = false; toast(e.message || 'บันทึกไม่สำเร็จ'); }
+  function stop(abort = false) {
+    listening = false;
+    clearInterval(tick);
+    if (abort) { rec?.abort(); rec = null; } else rec?.stop();
+    paintStatus();
   }
 
-  ta.addEventListener('input', () => { if (!listening) prefix = ta.value.trim(); paint(); });
+  async function save() {
+    if (saving) return;
+    if (!pending) {
+      const list = chosen(current());
+      if (!list.length) return;
+      const teacher = mode === 'teacher';
+      const items = list.map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework',
+        due_date: sane(d.due_date), due_time: d.due_time || null, source: teacher ? 'teacher' : 'voice', draft_key: `${key}-${i}` }));
+      const when = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const notes = teacher ? list.map(d => `ครูพูด · ${when}\n“${d.raw.slice(0, 1800)}”`) : [];
+      pending = { items, notes, nextNote: 0 };
+      editor.inert = true;
+    }
+    saving = true; saveBtn.disabled = true; stop(true);
+    try {
+      if (!pending.saved) {
+        await app.store.addTasks(pending.items);
+        const byDraft = new Map(S().tasks.filter(t => t.draft_key && !t.deleted_at).map(t => [t.draft_key, t]));
+        const saved = pending.items.map(item => byDraft.get(item.draft_key));
+        if (saved.some(t => !t)) throw new Error('ยังบันทึกงานไม่ครบ');
+        pending.saved = saved;
+      }
+      const { saved, notes } = pending;
+      while (pending.nextNote < notes.length) {
+        const i = pending.nextNote;
+        await app.store.addAttachment(saved[i].id, { kind: 'text', text: notes[i] });
+        pending.nextNote++;
+      }
+      app.showFresh?.(saved[0].id);
+      closeModal(true);
+      const msg = S().dbKind === 'memory' ? 'เก็บงานไว้ชั่วคราวในหน้านี้' : `บันทึก ${saved.length} งานแล้ว`;
+      toast(msg, { label: 'ดูโน้ต', run: () => app.openNotes(saved[0].id) });
+    } catch (e) {
+      saving = false; saveBtn.disabled = false;
+      saveBtn.textContent = pending.saved ? 'บันทึกโน้ตอีกครั้ง' : 'ลองบันทึกอีกครั้ง';
+      toast(pending.saved ? 'บันทึกงานแล้ว · ยังบันทึกข้อความครูไม่ครบ' : e.message || 'บันทึกไม่สำเร็จ');
+    }
+  }
+
+  ta.addEventListener('input', () => { if (rec) stop(true); paint(); });
   openModal({
     title: 'พูดงาน',
-    body: h('div', segBox, h('div.lbar', status, toggleBtn), ta, preview,
-      h('p.lnote', 'ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้ (ต้องต่อเน็ต)')),
+    body: h('div', editor,
+      h('p.lnote', 'ระบบถอดเสียงผ่านอินเทอร์เน็ต · ขออนุญาตก่อนฟังครู · SABAii เก็บเฉพาะข้อความที่บันทึก')),
     foot: saveBtn,
     isDirty: () => !saving && !!ta.value.trim(),
-    onClose: () => { userStop = true; listening = false; clearInterval(tick); rec?.abort(); },
+    onClose: () => stop(true),
   });
   paint();
   listen();

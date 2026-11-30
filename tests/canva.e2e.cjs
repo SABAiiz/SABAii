@@ -129,7 +129,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('c04-selbar');
   await page.locator('.sk-selbar button[aria-label="เอาไว้หน้าสุด"]').click(); await wait(80);
   p = await cur();
-  check('เอาไว้หน้าสุด = ชั้นบนสุด (เหนือเส้นเชื่อม)', p.shapes[0].z > 3);
+  check('เอาไว้หน้าสุด = ชั้นบนสุด (เหนือเส้นเชื่อม)', p.shapes[0].z > p.lines[0].z && p.shapes[0].z > p.shapes[1].z);
 
   // เส้นเชื่อม: แตะเส้น → เปลี่ยนแบบเส้น · หัวลูกศร
   await page.keyboard.press('Escape'); await wait(80);

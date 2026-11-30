@@ -1,14 +1,14 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.23.1';
+const CACHE = 'sabaii-v0.23.1-audit1';
 const IMAGE_PATHS = ["./assets/previews/board.785a55d02e.webp","./assets/previews/chalk.1846127782.webp","./assets/previews/notes.ca6a900c26.webp","./assets/previews/sticky.c2acd3635f.webp"];
 const SHELL = [
   './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png',
   './src/styles/app.css', './src/main.js', './src/ui/kit.js',
   './src/ui/load-art.js',
   './src/data/db.js', './src/data/store.js', './src/data/cloud.js', './src/data/profile.js', './src/data/sync.js',
-  './src/domain/dates.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/ui/subject-icon.js',
-  './src/features/shared.js', './src/features/home.js', './src/features/add.js', './src/features/tasks.js', './src/features/notebook.js', './src/features/sketch.js', './src/features/me.js',
+  './src/domain/dates.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/remind-parse.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/ui/subject-icon.js',
+  './src/features/shared.js', './src/features/home.js', './src/features/add.js', './src/features/tasks.js', './src/features/subject.js', './src/features/notebook.js', './src/features/sketch.js', './src/features/me.js',
   './src/features/voice.js', './src/features/listen.js', './src/features/images.js',
   './src/features/account.js', './src/features/login.js', './src/features/notify.js', './src/features/notestyle.js', './src/features/onboard.js', './src/features/tour.js', './src/features/handsfree.js', './src/gesture/hand.js',
   ...['clean', 'photo', 'book', 'night'].map(t => `./assets/note-styles/nt-${t}.jpg`), './assets/landing/note-photo.jpg',
@@ -66,7 +66,7 @@ self.addEventListener('fetch', e => {
 // แจ้งเตือนรายวิชา (0.16): เซิร์ฟเวอร์ส่ง { title, body, tag, url } → แสดง · แตะ = เปิดแอปหน้าวิชานั้น (มีหน้าต่างอยู่แล้วใช้อันเดิม)
 self.addEventListener('push', e => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data?.text() }; }
+  try { d = e.data?.json() || {}; } catch { d = { body: e.data?.text() }; }
   e.waitUntil(self.registration.showNotification(d.title || 'SABAii', {
     body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || 'sabaii', renotify: true, lang: 'th',
     data: { url: d.url || '#/tasks' },
@@ -74,10 +74,18 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL(e.notification.data?.url || '#/tasks', self.registration.scope).href;
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
-    const w = ws.find(w => w.url.startsWith(self.registration.scope));
-    if (w) { w.navigate?.(url).catch(() => {}); return w.focus(); }
-    return self.clients.openWindow(url);
-  }));
+  const scope = self.registration.scope;
+  const fallback = new URL('#/tasks', scope).href;
+  let url = fallback;
+  try {
+    const target = new URL(e.notification.data?.url || '#/tasks', scope).href;
+    if (target.startsWith(scope)) url = target;
+  } catch {}
+  e.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const current = windows.find(w => w.url.startsWith(scope));
+    if (current?.url === url) return current.focus();
+    const navigated = await current?.navigate?.(url).catch(() => null);
+    return navigated ? navigated.focus() : self.clients.openWindow(url);
+  })());
 });

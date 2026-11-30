@@ -1,13 +1,11 @@
 // หน้า "งาน" (0.9.9) — แถบสัปดาห์ (ขยายเป็นทั้งเดือนได้) → งานเรียงตามวัน (รูปย่อจากโน้ตจริง ไม่มีรูป = ไอคอนวิชา · สอบเป็นการ์ดแดงนับถอยหลัง)
 // การ์ดวิชาย้ายไปแท็บ "สมุด" แล้ว (features/notebook.js)
-// หน้าวิชา — ทุกงานของวิชา + แถบโน้ต (ภาพย่อจากโน้ตจริง) + เพิ่มโน้ต/งาน · ย้อนกลับไปสมุด
-import { h, ic, put, nameOf, subjIcon, NONE } from '../ui/kit.js';
-import { toYMD, fromYMD, addDaysYMD, daysBetween, dueSortKey, relDay, DOW_SHORT, DOW_LONG, MONTH_SHORT, MONTH_LONG, beYear } from '../domain/dates.js';
+import { h, ic, put, nameOf, subjIcon } from '../ui/kit.js';
+import { toYMD, fromYMD, addDaysYMD, daysBetween, compareDueOf, relDay, DOW_SHORT, DOW_LONG, MONTH_SHORT, MONTH_LONG, beYear } from '../domain/dates.js';
 import { isLive } from '../domain/tasks.js';
-import { app, S, subj, today, dueInfo, dueLine, fullTitle, notesOf, urlOf } from './shared.js';
-import { addTask, addNote, editTask, miniOf } from './add.js';
-import { finish, focusSearch } from './home.js';
-import { notesPanel, subjectBook } from './sketch.js';
+import { app, S, subj, today, dueLine, notesOf, urlOf } from './shared.js';
+import { editTask } from './add.js';
+import { focusSearch } from './home.js';
 
 const tv = { calOpen: false, cursor: null, sel: null, filter: 'all' };
 const FILTERS = { all: 'ทั้งหมด', soon: 'ใกล้ส่ง', exam: 'สอบ', done: 'เสร็จแล้ว' };
@@ -55,7 +53,8 @@ export function tasksView(root) {
     : tv.filter === 'exam' ? x.type === 'exam' && x.status !== 'done' : x.status !== 'done' && x.due_date && daysBetween(t, x.due_date) <= 3;
 
   // งานเรียงตามวัน (แตะวันในปฏิทิน = เฉพาะวันนั้น)
-  const items = live().filter(x => tv.sel ? x.due_date === tv.sel : pick(x)).sort((a, b) => dueSortKey(a) - dueSortKey(b));
+  const items = live().filter(x => tv.sel ? x.due_date === tv.sel : pick(x));
+  items.sort(compareDueOf(items));
   const groups = new Map();
   for (const x of items) { const k = x.due_date || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
   const dayHead = k => !k ? 'ไม่มีกำหนดส่ง' : (() => { const n = daysBetween(t, k), d = fromYMD(k);
@@ -84,38 +83,5 @@ export function tasksView(root) {
     cal,
     h('div.filters', Object.entries(FILTERS).map(([k, v]) => h('button', { 'aria-pressed': String(tv.filter === k), onclick: () => { tv.filter = k; tv.sel = null; app.refresh(); } }, v))),
     items.length ? timeline : h('div.empty-note', tv.sel ? 'วันนี้ว่าง ไม่มีงาน' : tv.filter === 'done' ? 'ยังไม่มีงานที่เสร็จ' : tv.filter === 'all' ? 'ยังไม่มีงาน เพิ่มจากหน้าแรกได้เลย' : 'ไม่มีงานในหมวดนี้'),
-  );
-}
-const subjExists = id => !!id && S().subjects.some(s => s.id === id);
-
-export function subjectView(root, id) {
-  const sid = id === 'none' ? '' : id, s = sid ? subj(sid) : NONE;
-  const list = live().filter(x => sid ? x.subject_id === sid : !subjExists(x.subject_id))
-    .sort((a, b) => (a.status === 'done') - (b.status === 'done') || dueSortKey(a) - dueSortKey(b));
-  // 0.11: หน้าวิชา = สมุดของวิชา — หัววิชา + ตัวเลข · แท็บ "โน้ต" (ทุกหน้าของสมุด) / "งาน" (ของเดิม)
-  const open = list.filter(x => x.status !== 'done');
-  const book = sid ? subjectBook(sid) : null, nPages = book ? app.store.pagesOf(book.id).length : 0;
-  const exam = open.filter(x => x.type === 'exam' && x.due_date && daysBetween(today(), x.due_date) >= 0).sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
-  const tab = sid ? (app.svTab || 'notes') : 'tasks';
-  const setTab = k => { app.svTab = k; app.refresh(); };
-  const exLabel = exam && (() => { const n = daysBetween(today(), exam.due_date); return n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : `${n} วัน`; })();
-  put(root,
-    h('div.phead', h('button.iconbtn', { 'aria-label': 'กลับสมุด', html: ic('back'), onclick: () => { location.hash = '#/notebook'; } })),
-    h('div.sv-hero', h('span.si-box.lg', { style: { '--c': s.color || '#69778F' }, html: subjIcon(s) }),
-      h('div', h('small', sid ? 'วิชา' : 'งานที่ยังไม่ได้ระบุวิชา'), h('h1', s.name))),
-    h('div.sv-stats',
-      sid ? h('span', h('b', String(nPages)), 'หน้าโน้ต') : '',
-      h('span', h('b', String(open.length)), 'งานค้าง'),
-      exam ? h('span.ex', h('b', exLabel), exam.title) : ''),
-    sid ? h('div.sv-tabs', { role: 'tablist' }, [['notes', `โน้ต${nPages ? ' ' + nPages : ''}`], ['tasks', `งาน${list.length ? ' ' + list.length : ''}`]].map(([k, l]) =>
-      h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === k), onclick: () => setTab(k) }, l))) : '',
-    tab === 'notes' ? notesPanel(sid) : h('div.board', list.map(t => h('article.tcard' + (t.status === 'done' ? '.done' : ''),
-      h('div.top', h('div', h('b', t.title), h('small.muted.block', t.status === 'done' ? 'เสร็จแล้ว' : dueLine(t))),
-        h('button.iconbtn', { 'aria-label': `แก้ไข ${t.title}`, html: ic('edit'), onclick: () => editTask(t.id) })),
-      h('div.strip', notesOf(t.id).map(a => miniOf(a)), t.status !== 'done' ? h('button.s-add', { 'aria-label': 'เพิ่มโน้ต', onclick: () => addNote(t.id, 'pick') }, '+') : ''),
-      t.status !== 'done'
-        ? h('div.row-actions', h('button', { onclick: () => app.openNotes(t.id) }, 'เปิดโน้ตเต็มจอ'), h('button', { onclick: () => finish(t.id) }, 'ทำเสร็จแล้ว'))
-        : h('div.row-actions', h('button', { onclick: () => app.store.patchTask(t.id, { status: 'todo' }) }, 'ยังไม่เสร็จ')))),
-      h('button.proj.new.slim', { onclick: () => addTask('text', sid ? nameOf(s) + ' ' : '') }, sid ? '+ เพิ่มงานวิชานี้' : '+ เพิ่มงาน')),
   );
 }

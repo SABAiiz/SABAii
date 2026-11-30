@@ -3,7 +3,7 @@
 //   ข้ามจอ (หน้าแรก ↔ หน้าโน้ต) = ม่านปิดเป็นจุด แอปเลื่อนเอง แล้วม่านเปิดที่ของชิ้นใหม่ (ไอริส)
 //   ท่าทาง (ดึงลง / ปัด / ลากเมนู) มีนิ้วผีทำให้ดู · ข้ามได้ทุกเมื่อ · Esc = ข้าม · ← → / Enter = ย้อน / ต่อไป
 //   เปิดเองหลังทำแบบสอบถามเสร็จ · ดูใหม่ได้ที่หน้าฉัน · prefs.toured = ดูจบหรือกดข้ามแล้ว
-import { h, ic } from '../ui/kit.js';
+import { h, ic, focusDialog } from '../ui/kit.js';
 import { app, S } from './shared.js';
 import { setSnap, homeState } from './home.js';
 
@@ -37,17 +37,17 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
   const hole = h('div.tr-hole', { 'aria-hidden': 'true' });
   const ghost = h('div.tr-ghost', { 'aria-hidden': 'true' }, h('i'));
   const skipBtn = h('button.tr-skip', { id: 'tour-skip', onclick: () => end(false) }, 'ข้าม');
-  root = h('div.tour', { id: 'tour', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'สอนใช้งาน SABAii' }, hole, ghost, skipBtn);
-  document.body.append(root);
+  const tour = root = h('div.tour', { id: 'tour', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'สอนใช้งาน SABAii' }, hole, ghost, skipBtn);
+  document.body.append(tour);
+  const releaseFocus = focusDialog(tour, skipBtn, () => end(false));
   document.body.classList.add('tour-on');
   // เริ่มจากจุดเดียวกลางจอ (มืดทั้งจอ) แล้วค่อยเฉลยฉากแรก
   place(hole, centerDot());
-  requestAnimationFrame(() => root.classList.add('in'));
+  requestAnimationFrame(() => { if (root === tour) tour.classList.add('in'); });
 
   const keys = e => {
-    if (!root || busy) return;
-    if (e.key === 'Escape') { e.preventDefault(); end(false); }
-    else if (e.key === 'ArrowRight' || e.key === 'Enter') { if (e.target.closest?.('button')) return; e.preventDefault(); go(i + 1); }
+    if (root !== tour || busy) return;
+    if (e.key === 'ArrowRight' || e.key === 'Enter') { if (e.target.closest?.('button')) return; e.preventDefault(); go(i + 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); }
   };
   const onResize = () => { if (root && !busy) show(scenes[i], true); };
@@ -60,7 +60,10 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
     busy = true;
     const to = scenes[n], dir = n < i ? -1 : 1;
     i = n;
-    card?.classList.add('out', dir < 0 ? 'rev' : 'fwd');
+    if (card) {
+      card.classList.add('out', dir < 0 ? 'rev' : 'fwd');
+      card.inert = true;
+    }
     const old = card; setTimeout(() => old?.remove(), 260);
     ghost.className = 'tr-ghost';
     // เปลี่ยนจอ = ไอริส: ปิดช่องเป็นจุดก่อน ให้แอปเลื่อนใต้ม่านมืด แล้วเปิดที่ใหม่
@@ -69,9 +72,12 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
       hole.classList.add('iris');
       place(hole, dotOf(hole));
       await wait(280);
+      if (root !== tour) return;
     }
     await stageFor(to);
+    if (root !== tour) return;
     if (cut) { place(hole, dotAt(targetRect(to))); await wait(30); hole.classList.remove('iris'); }
+    if (root !== tour) return;
     show(to);
     busy = false;
   }
@@ -113,9 +119,10 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
   }
 
   async function end(done) {
-    if (!root) return;
+    if (root !== tour) return;
     removeEventListener('keydown', keys); removeEventListener('resize', onResize);
     const r = root; root = null;
+    releaseFocus();
     r.classList.add('out');
     document.body.classList.remove('tour-on');
     if (where !== 'home') setSnap(2);

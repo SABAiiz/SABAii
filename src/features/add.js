@@ -1,7 +1,7 @@
 // เพิ่มงาน 4 แบบ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป) → หน้าตรวจสอบ → บันทึก
 // + เพิ่มโน้ตให้งาน · แก้ไขงาน · ดูรูปเต็มจอ
 // กฎ: ไม่เดาเวลาเมื่อผู้ใช้ไม่ได้บอก (สเปก 3.1) · กดบันทึกซ้ำต้องไม่ได้งานซ้ำ · ข้อความที่พิมพ์ค้างต้องถามก่อนทิ้ง (สเปก 3)
-import { h, ic, toast, openModal, closeModal, confirmBox } from '../ui/kit.js';
+import { h, ic, toast, openModal, closeModal, confirmBox, focusDialog } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
 import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, prepareImage } from './images.js';
@@ -57,7 +57,7 @@ export async function addTask(kind = 'text', preset = '') {
   const ov = { subject_id: undefined, due_date: undefined }; // ที่ผู้ใช้แตะชิปเลือกเอง (ใช้กับงานเดียว)
   const preview = h('div.qpreview', { 'aria-live': 'polite' });
   const key = newId('d');
-  let drafts = [], saving = false;
+  let drafts = [], saving = false, pending = null;
   const saveBtn = h('button.btn.primary', { id: 'add-save', onclick: () => save() }, 'บันทึก');
 
   const current = () => drafts.map((d, i) => drafts.length === 1 ? { ...d,
@@ -76,17 +76,30 @@ export async function addTask(kind = 'text', preset = '') {
     saveBtn.textContent = list.length > 1 ? `บันทึก ${list.length} งาน` : 'บันทึก';
   }
   async function save() {
-    const items = current().filter(d => d.title).map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework',
+    const items = pending || current().filter(d => d.title).map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework',
       due_date: sane(d.due_date), due_time: d.due_time || null, source: img ? 'photo' : 'text', draft_key: `${key}-${i}` }));
     if (!items.length || saving) return;
-    saving = true; saveBtn.disabled = true;
+    saving = true; saveBtn.disabled = true; ta.disabled = true; preview.inert = true;
+    const first = () => S().tasks.find(t => t.draft_key === items[0].draft_key && !t.deleted_at);
     try {
-      const saved = await app.store.addTasks(items);
-      if (saved[0]) app.showFresh?.(saved[0].id); // 0.22.8: งานใหม่ขึ้นชั้นแรกของหน้าแรกทันที
-      if (img && saved[0]) await app.store.addAttachment(saved[0].id, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type });
+      await app.store.addTasks(items);
+      const saved = first();
+      if (img) await app.store.addAttachment(saved.id, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type });
+      if (saved) app.showFresh?.(saved.id);
       closeModal();
-      toast(`บันทึก ${saved.length} งานแล้ว`, saved[0] ? { label: 'ดูโน้ต', run: () => app.openNotes(saved[0].id) } : null);
-    } catch (e) { saving = false; saveBtn.disabled = false; toast(e.message || 'บันทึกไม่สำเร็จ'); }
+      const message = S().dbKind === 'memory' ? 'เก็บงานไว้ชั่วคราวในหน้านี้' : `บันทึก ${items.length} งานแล้ว`;
+      toast(message, saved ? { label: 'ดูโน้ต', run: () => app.openNotes(saved.id) } : null);
+    } catch (e) {
+      saving = false; saveBtn.disabled = false;
+      if (first()) {
+        pending = items;
+        saveBtn.textContent = 'ลองบันทึกอีกครั้ง';
+        toast('บันทึกได้บางส่วน ลองอีกครั้งเพื่อบันทึกส่วนที่เหลือ');
+      } else {
+        ta.disabled = false; preview.inert = false;
+        toast(e.message || 'บันทึกไม่สำเร็จ');
+      }
+    }
   }
   ta.addEventListener('input', paint);
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); } });
@@ -165,10 +178,16 @@ export function editTask(id) {
   const place = h('input.field', { id: 'e-place', value: t.place || '', placeholder: 'เช่น ห้อง 412' });
   const est = h('input.field', { type: 'number', id: 'e-est', min: 5, step: 5, value: t.est_min ? String(t.est_min) : '', placeholder: 'ไม่ระบุ' });
   const desc = h('textarea.field.short', { id: 'e-desc', placeholder: 'รายละเอียด' }); desc.value = t.description || '';
+  const draft = () => ({
+    title: title.value.trim(), subject_id: st.subject_id || null, type: type.value,
+    due_date: sane(st.due_date), due_time: time.value || null, place: place.value.trim(),
+    est_min: Number(est.value) || null, description: desc.value.trim(),
+  });
+  const initial = draft();
   const lab = (id2, txt, el) => h('div', h('label.flabel', { for: id2 }, txt), el);
   const notes = notesOf(id);
-  openModal({
-    title: 'แก้ไขงาน', isDirty: () => title.value.trim() !== t.title,
+  const api = openModal({
+    title: 'แก้ไขงาน', isDirty: () => Object.entries(draft()).some(([key, value]) => value !== initial[key]),
     body: h('div', title,
       h('div.flabel', 'วิชา'), subjBox,
       h('div.flabel', 'วันส่ง'), dayBox,
@@ -187,10 +206,19 @@ export function editTask(id) {
         if (!await confirmBox({ title: 'ลบงานนี้?', body: 'กู้คืนได้ทันทีจากปุ่ม "เลิกทำ" หลังลบ', ok: 'ลบงาน', danger: true })) return;
         await app.store.removeTask(id); closeModal(); toast('ลบงานแล้ว', { label: 'เลิกทำ', run: () => app.store.restoreTask(id) });
       } }, 'ลบ'),
-      h('button.btn.primary', { onclick: async () => {
-        if (!title.value.trim()) return toast('ต้องมีชื่องาน');
-        await app.store.patchTask(id, { title: title.value.trim(), subject_id: st.subject_id || null, type: type.value, due_date: sane(st.due_date), due_time: time.value || null, place: place.value.trim(), est_min: +est.value || null, description: desc.value.trim() });
-        closeModal(); toast('บันทึกแล้ว');
+      h('button.btn.primary', { onclick: async e => {
+        const changes = draft();
+        if (!changes.title) return toast('ต้องมีชื่องาน');
+        const button = e.currentTarget;
+        button.disabled = true;
+        try {
+          await app.store.patchTask(id, changes);
+          api.close(true); toast('บันทึกแล้ว');
+        } catch {
+          toast('แก้ไขงานไม่สำเร็จ ลองอีกครั้ง');
+        } finally {
+          button.disabled = false;
+        }
       } }, 'บันทึก')],
   });
 }
@@ -221,14 +249,14 @@ export function noteEl(a, i = 0, all = null, eager = false) {
 }
 export function miniOf(a, w = 96, hgt = 128, cls = '') {
   const k = w / MINI_W;
-  return h('div.mini' + cls, { style: { width: w + 'px', height: hgt + 'px' }, 'aria-hidden': 'true' },
+  return h('div.mini' + cls, { style: { width: w + 'px', height: hgt + 'px' }, inert: true },
     h('div.mini-in', { style: { width: MINI_W + 'px', height: Math.round(hgt / k) + 'px', transform: `scale(${k})` } }, noteEl(a)));
 }
 export function viewPhoto(src) {
-  const box = h('div.viewer', { role: 'dialog', 'aria-label': 'รูปเต็มจอ', onclick: () => close() },
-    h('img', { src, alt: 'รูปโน้ตของงาน' }), h('button.fab', { 'aria-label': 'ปิด', html: ic('close') }));
-  const onKey = e => { if (e.key === 'Escape') close(); };
-  const close = () => { box.remove(); removeEventListener('keydown', onKey); };
-  addEventListener('keydown', onKey);
+  const closeBtn = h('button.fab', { 'aria-label': 'ปิด', html: ic('close') });
+  const box = h('div.viewer', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'รูปเต็มจอ', onclick: () => close() },
+    h('img', { src, alt: 'รูปโน้ตของงาน' }), closeBtn);
+  const close = () => { releaseFocus(); box.remove(); };
   document.body.append(box);
+  const releaseFocus = focusDialog(box, closeBtn, close);
 }

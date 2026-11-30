@@ -5,8 +5,9 @@ import { h, put, toast, confirmBox, openModal, closeModal, onBack, pushBack, dro
 import { app, S, subj } from './shared.js';
 import { pickImage, prepareImage } from './images.js';
 import { relDay, toYMD, MONTH_SHORT, beYear } from '../domain/dates.js';
-import { startListening, speechEngine } from './voice.js';
+import { startListening, speechEngine, canRestartSpeech } from './voice.js';
 import { tasksFromLecture } from '../domain/speech.js';
+import { dueText } from './add.js';
 import { memoCovers, coverAt, coverColor, nextExam } from '../domain/memo.js';
 import * as G from '../domain/pages.js';
 import { TEMPLATES, applyTemplate, buildTemplate, STICKERS, stickerText, TEXT_PRESETS } from '../domain/templates.js';
@@ -1592,7 +1593,7 @@ function paintInsert() {
       h('div.sk-ins-imgs',
         h('button.cls', { type: 'button', onclick: () => { closeInsert(); startClass(); }, html: si('mic') + '<b>เริ่มฟังครู</b><small>ถอดเสียงเป็นข้อความสด ๆ · วางลงหน้าเมื่อไหร่ก็ได้</small>' }),
         h('button', { type: 'button', onclick: () => { closeInsert(); boardPhoto(); }, html: si('camera') + '<b>ถ่ายกระดาน</b><small>แปะเป็นรูปโพลารอยด์ต่อท้ายหน้า พร้อมเวลา</small>' })),
-      h('p.sk-ins-tip.sm', 'ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้ (ต้องต่อเน็ต)')];
+      h('p.sk-ins-tip.sm', 'ขออนุญาตก่อนฟังครู · ถอดเสียงผ่านอินเทอร์เน็ต · เมื่อปิดโหมด ข้อความที่เหลือจะลงสมุดอัตโนมัติ')];
   } else {
     body = h('div.sk-ins-imgs',
       h('button', { type: 'button', onclick: () => { closeInsert(); insertImage(); }, html: si('img') + '<b>เลือกรูปจากเครื่อง</b><small>รูปกระดาน · สไลด์ครู · ภาพประกอบ</small>' }),
@@ -1725,7 +1726,6 @@ function drawMemo(ctx) {
   }
 }
 /* ---------- 0.20 จดตอนครูสอน: ฟังครู → ข้อความสด · วางลงหน้า · ครูสั่งงาน → เป็นงาน · ถ่ายกระดาน → โพลารอยด์ ---------- */
-const FATAL_MIC = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'start-failed', 'language-not-supported', 'unsupported', 'not_granted', 'unavailable', 'dismissed', 'no_gesture', 'rate_limited', 'upstream_error', 'invalid_argument']);
 const hhmm = () => new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
 /** ท้ายสุดของของบนหน้า (หน่วยหน้า) — ของจากห้องเรียนต่อท้ายเหมือนจดลงสมุดจริง */
 function contentEnd() {
@@ -1735,32 +1735,46 @@ function contentEnd() {
 function showAt(y) { glide(ed.z, ed.vx, Math.min(0, ed.sh * .3 - y * sc()), 320); }
 /** ต้องเรียกจากการแตะโดยตรง (ไมค์ต้องเริ่มจากการแตะ) */
 function startClass() {
+  if (ed.cl?.rec) return;
   if (ed.memo) exitMemo();
   if (!speechEngine()) { toast('เครื่องนี้ฟังเสียงไม่ได้ — ใช้ "ถ่ายกระดาน" หรือพิมพ์แทนนะ'); return; }
-  ed.cl ||= { text: '', cur: '', placed: 0, taskFrom: 0, t0: Date.now(), on: false, err: '' };
+  ed.cl ||= { id: G.pid('cls'), text: '', cur: '', placed: 0, taskFrom: 0, t0: Date.now(), on: false, err: '' };
   ed.cl.on = true; ed.cl.err = '';
   ed.clsCard.hidden = false; ed.root.classList.add('class-on');
   clearInterval(ed.cl.tick); ed.cl.tick = setInterval(paintClassTime, 1000);
-  listenLoop(); paintClass();
+  listenLoop(ed.cl); paintClass();
 }
-function listenLoop() {
-  const cl = ed.cl; if (!cl?.on) return;
+function listenLoop(cl) {
+  if (ed.cl !== cl || !cl.on || cl.rec) return;
   const base = cl.text;
-  cl.rec = startListening({
+  const session = startListening({
     onText: v => { if (ed.cl !== cl) return; cl.cur = (base ? base + ' ' : '') + v; paintClassText(); },
     onEnd: (v, err) => {
       if (ed.cl !== cl) return;
+      cl.rec = null;
       cl.text = ((base ? base + ' ' : '') + (v || '')).trim(); cl.cur = cl.text;
       if (!cl.on) { paintClass(); return; }
-      if (err && FATAL_MIC.has(err)) { cl.on = false; cl.err = err === 'not-allowed' || err === 'not_granted' ? 'ไม่ได้อนุญาตไมโครโฟน' : 'ฟังต่อไม่ได้ตอนนี้'; paintClass(); return; }
-      setTimeout(listenLoop, 250); // เบราว์เซอร์หยุดเองตอนครูเงียบ → ฟังต่อให้
+      if (canRestartSpeech(session.engine, err)) { cl.retry = setTimeout(() => listenLoop(cl), 250); return; }
+      cl.on = false;
+      if (err === 'network') cl.err = 'การเชื่อมต่อถอดเสียงขาดหาย · แตะไมค์เพื่อฟังต่อ';
+      else if (err === 'not-allowed' || err === 'not_granted') cl.err = 'ไม่ได้อนุญาตไมโครโฟน';
+      else if (err) cl.err = 'ฟังต่อไม่ได้ตอนนี้';
+      paintClass();
     },
   });
+  cl.rec = session;
 }
-function pauseClass() { const cl = ed.cl; if (!cl) return; if (cl.on) { cl.on = false; cl.rec?.stop(); paintClass(); } else startClass(); }
+function pauseClass() {
+  const cl = ed.cl; if (!cl) return;
+  if (!cl.on) { startClass(); return; }
+  cl.on = false;
+  clearTimeout(cl.retry);
+  cl.rec?.stop();
+  paintClass();
+}
 function stopClass(silent = false) {
   const cl = ed.cl; if (!cl) return;
-  cl.on = false; clearInterval(cl.tick); try { cl.rec?.abort(); } catch {}
+  cl.on = false; clearInterval(cl.tick); clearTimeout(cl.retry); cl.rec?.abort();
   ed.cl = null; ed.clsCard.hidden = true; ed.root.classList.remove('class-on');
   if (!silent) paintChrome();
 }
@@ -1781,18 +1795,34 @@ function placeClass(quiet = false) {
 }
 /** ครูสั่งงาน → แยกเป็นงาน (วิชาของสมุดนี้ถ้าครูไม่ได้บอก) + ป้าย "งานใหม่" บนหน้า */
 async function classToTasks() {
-  const cl = ed.cl; if (!cl) return;
+  const cl = ed.cl; if (!cl || cl.saving) return;
   const all = classText(), part = all.slice(cl.taskFrom);
   const ds = tasksFromLecture(part, { subjects: S().subjects });
   if (!ds.length) { toast('ยังไม่ได้ยินครูสั่งงาน — เช่น "การบ้านแบบฝึกหัดหน้า 20 ส่งวันศุกร์"'); return; }
-  const sid = ed.book.subject_id || null, key = G.pid('cls');
+  const sid = ed.book.subject_id || null, key = `${cl.id}-${cl.taskFrom}`;
   const items = ds.map((d, i) => ({ title: d.title, subject_id: d.subject_id || sid, type: d.type || 'homework', due_date: d.due_date || null, due_time: d.due_time || null, source: 'teacher', draft_key: `${key}-${i}` }));
+  cl.saving = true;
   try {
-    const saved = await app.store.addTasks(items);
-    const when = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    for (const t of saved) { const d = ds[items.findIndex(x => x.draft_key === t.draft_key)]; if (d?.raw) await app.store.addAttachment(t.id, { kind: 'text', text: `ครูพูด · ${when}\n“${d.raw.slice(0, 1800)}”` }); }
+    const keep = items.map(item => h('input', { type: 'checkbox', checked: true }));
+    const preview = h('span', { style: { display: 'block', maxHeight: '35dvh', overflow: 'auto' } },
+      items.map((item, i) => h('label', { style: { display: 'block' } }, keep[i], ' ',
+        h('b', item.title), h('small', { style: { display: 'block' } }, `${subj(item.subject_id)?.name || 'ไม่ระบุวิชา'} · ${dueText(item)}`))));
+    const ok = await confirmBox({ title: 'ตรวจงานที่ได้ยิน', body: preview, ok: 'บันทึกงาน' });
+    if (!ok || ed.cl !== cl) return;
+    const selected = items.filter((_, i) => keep[i].checked);
+    if (!selected.length) return;
+    const pageId = ed.page.id;
+    const saved = await app.store.addTasks(selected);
     cl.taskFrom = all.length;
-    if (!ed.open) return;
+    const when = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    let failedNote = false;
+    for (const t of saved) {
+      const d = ds[items.findIndex(x => x.draft_key === t.draft_key)];
+      if (!d?.raw) continue;
+      try { await app.store.addAttachment(t.id, { kind: 'text', text: `ครูพูด · ${when}\n“${d.raw.slice(0, 1800)}”` }); }
+      catch { failedNote = true; }
+    }
+    if (ed.cl !== cl || ed.page.id !== pageId) return;
     remember();
     let y = contentEnd() + 30;
     for (const t of saved) {
@@ -1803,8 +1833,10 @@ async function classToTasks() {
       y += 100;
     }
     changed(); showAt(y - 100);
-    toast(`เพิ่ม ${saved.length} งานแล้ว · ดูได้ที่หน้าหลัก`);
+    const msg = S().dbKind === 'memory' ? 'เก็บงานไว้ชั่วคราวในหน้านี้' : `เพิ่ม ${saved.length} งานแล้ว · ดูได้ที่หน้าหลัก`;
+    toast(failedNote ? `${msg} · บันทึกข้อความประกอบบางงานไม่สำเร็จ` : msg);
   } catch (e) { toast(e.message || 'เพิ่มงานไม่สำเร็จ'); }
+  finally { cl.saving = false; }
 }
 function boardPhoto() { insertImage(true, `กระดาน ${hhmm()}`); }
 function paintClassTime() { const el = ed.clsCard?.querySelector('.sk-class-time'); if (el && ed.cl) { const s = Math.floor((Date.now() - ed.cl.t0) / 1000); el.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; } }
@@ -1818,7 +1850,7 @@ function paintClass() {
   const cl = ed.cl; if (!cl) return;
   put(ed.clsCard,
     h('div.sk-class-head',
-      h('button.sk-class-mic' + (cl.on ? '.on' : ''), { type: 'button', 'aria-label': cl.on ? 'หยุดฟังชั่วคราว' : 'ฟังต่อ', onclick: pauseClass, html: si('mic') }),
+      h('button.sk-class-mic' + (cl.on ? '.on' : ''), { type: 'button', disabled: !cl.on && !!cl.rec, 'aria-label': cl.on ? 'หยุดฟังชั่วคราว' : 'ฟังต่อ', onclick: pauseClass, html: si('mic') }),
       h('span', h('b', cl.err || (cl.on ? 'กำลังฟังครู' : 'หยุดฟังอยู่ · แตะไมค์เพื่อฟังต่อ')), h('small.sk-class-time', '00:00')),
       cl.on ? h('i.sk-class-wave', [0, 1, 2, 3, 4, 5, 6].map(() => h('i'))) : '',
       h('button.sk-memo-x', { type: 'button', 'aria-label': 'เลิกฟังครู', onclick: () => { placeClass(true); stopClass(); }, html: si('close') })),

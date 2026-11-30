@@ -1,7 +1,7 @@
 // ครูพูดยาว ๆ → หลายงาน (src/domain/speech.js) · รัน: node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tasksFromSpeech, splitSpeech } from '../src/domain/speech.js';
+import { draftsFromSpokenText, tasksFromSpeech, splitSpeech, tasksFromLecture, assignmentPart } from '../src/domain/speech.js';
 
 const NOW = new Date(2026, 10, 18, 11, 48); // พ. 18 พ.ย. 2569
 const SUBJ = [{ id: 's_phy', name: 'ฟิสิกส์', aliases: ['ฟิสิก'] }, { id: 's_math', name: 'คณิตศาสตร์', aliases: ['คณิต', 'เลข'] }];
@@ -42,7 +42,6 @@ test('splitSpeech ตัดที่คำเชื่อม', () => {
 });
 
 // 0.20 จดตอนครูสอน: เนื้อหาที่ครูสอนไม่กลายเป็นงาน · เก็บเฉพาะท่อนสั่งงาน
-import { tasksFromLecture, assignmentPart } from '../src/domain/speech.js';
 test('ฟังครูทั้งคาบ → เฉพาะงานที่ครูสั่ง', () => {
   const now = new Date('2026-11-29T10:00:00+07:00');
   assert.deepEqual(tasksFromLecture('ไมโทคอนเดรียเป็นแหล่งสร้างพลังงานของเซลล์', { now }), []);
@@ -53,4 +52,39 @@ test('ฟังครูทั้งคาบ → เฉพาะงานที
   assert.equal(a[0].due_date, '2026-12-04');
   const b = tasksFromLecture('โอเคทุกคน การบ้านแบบฝึกหัดหน้า 20 ส่งพรุ่งนี้ แล้วก็สอบย่อยบทที่ 3', { now });
   assert.deepEqual(b.map(d => d.type), ['homework', 'exam']);
+});
+
+test('คำอธิบายในห้องและการยกเลิกงานไม่กลายเป็นร่างงาน', () => {
+  const opts = { now: NOW, subjects: SUBJ };
+  const phrases = [
+    'วันนี้จะอธิบายวิธีเขียนรายงานทางวิทยาศาสตร์ แล้วก็สอบถามข้อสงสัย',
+    'วันนี้จะทำแบบฝึกหัดตัวอย่างไปพร้อมกันในห้อง',
+    'เซลล์พืชทำหน้าที่สังเคราะห์แสง',
+    'วันนี้ไม่มีการบ้านนะครับ',
+    'วันนี้ไม่ต้องส่งใบงาน 7',
+  ];
+  for (const text of phrases) {
+    assert.deepEqual(tasksFromLecture(text, opts), [], text);
+    assert.deepEqual(run(text), [], text);
+  }
+  const homework = tasksFromLecture('วันนี้ไม่มีการบ้านคณิต แล้วก็การบ้านฟิสิกส์ทำใบงาน 7 ส่งศุกร์', opts);
+  assert.equal(homework.length, 1);
+  assert.equal(homework[0].subject_id, 's_phy');
+  assert.equal(homework[0].due_date, '2026-11-20');
+});
+
+test('ท่อนสอบที่ระบุแค่วันยังเป็นร่างข้อสอบแยกจากงานก่อนหน้า', () => {
+  const result = run('คณิต ทำใบงาน 7 ส่งพรุ่งนี้ แล้วก็สอบวันศุกร์');
+  assert.deepEqual(result.map(d => [d.type, d.due_date]), [['homework', '2026-11-19'], ['exam', '2026-11-20']]);
+});
+
+test('โหมดพูดเองแยกสองวิชาจากประโยคเดียว แต่คงส่วนขยายของงานเดียว', () => {
+  const opts = { now: NOW, subjects: SUBJ };
+  const tasks = draftsFromSpokenText('คณิต ใบงาน 7 ส่งศุกร์ แล้วก็ฟิสิกส์ ทำแบบฝึก 8 ส่งจันทร์', opts);
+  assert.deepEqual(tasks.map(d => [d.title, d.subject_id, d.due_date]), [
+    ['ใบงาน 7', 's_math', '2026-11-20'], ['ทำแบบฝึก 8', 's_phy', '2026-11-23'],
+  ]);
+  const draft = draftsFromSpokenText('คณิต ใบงาน 7 แล้วก็ส่งศุกร์', opts);
+  assert.equal(draft.length, 1);
+  assert.equal(draft[0].due_date, '2026-11-20');
 });

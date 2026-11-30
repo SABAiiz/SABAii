@@ -5,8 +5,15 @@ export function searchNotes(q, tasks, notes) {
   if (!k) return [];
   const out = [];
   for (const t of tasks) {
-    for (const n of notes(t.id)) if (n.kind === 'text' && (n.text || '').toLowerCase().includes(k)) out.push({ task: t, note: n });
-    if ((t.title || '').toLowerCase().includes(k)) out.push({ task: t, note: null });
+    for (const n of notes(t.id)) {
+      if (n.kind !== 'text' || !(n.text || '').toLowerCase().includes(k)) continue;
+      out.push({ task: t, note: n });
+      if (out.length === 30) return out;
+    }
+    if ((t.title || '').toLowerCase().includes(k)) {
+      out.push({ task: t, note: null });
+      if (out.length === 30) return out;
+    }
   }
-  return out.slice(0, 30);
+  return out;
 }
