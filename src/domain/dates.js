@@ -43,6 +43,15 @@ export function dueSortKey(task) {
   return d.getTime();
 }
 
+/** คำนวณวันส่งครั้งเดียวต่องานก่อนเรียง เพื่อให้ตัวเทียบไม่ต้องสร้าง Date ซ้ำ */
+export function compareDueOf(tasks) {
+  const keys = new Map();
+  for (const task of tasks) if (task.due_date) keys.set(task, dueSortKey(task));
+  if (!keys.size) return () => 0;
+  const undated = Number.POSITIVE_INFINITY;
+  return (a, b) => (keys.get(a) ?? undated) - (keys.get(b) ?? undated);
+}
+
 /** ปี พ.ศ. */
 export const beYear = y => y + 543;
 

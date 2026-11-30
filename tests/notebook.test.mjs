@@ -17,6 +17,18 @@ test('ไม่สนตัวพิมพ์เล็ก/ใหญ่ · คำ
   assert.equal(find('VOCAB').length, 1);
   assert.deepEqual(find('   '), []);
 });
+test('ผลค้นหา 30 รายการแรกเรียงโน้ตก่อนชื่องานและหยุดอ่านเมื่อครบ', () => {
+  const textNotes = Array.from({ length: 29 }, (_, index) => ({ kind: 'text', text: `คำค้น ${index}` }));
+  const first = { id: 'first', title: 'คำค้นชื่องาน' };
+  const next = { id: 'next', title: 'คำค้นงานถัดไป' };
+  const visited = [];
+  const hits = searchNotes('คำค้น', [first, next], id => {
+    visited.push(id);
+    return id === first.id ? textNotes : [];
+  });
+  assert.deepEqual(hits, [...textNotes.map(note => ({ task: first, note })), { task: first, note: null }]);
+  assert.deepEqual(visited, [first.id]);
+});
 test('ไอคอนวิชาเดาจากชื่อ · ไม่รู้จัก = ตัวอักษรแรก (กันอักขระพิเศษ)', () => {
   assert.match(subjIcon({ name: 'ฟิสิกส์' }), /ellipse/);
   assert.match(subjIcon({ name: 'คณิตศาสตร์' }), /M17 5H7/);

@@ -12,10 +12,18 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&family=Mali:wght@500;600;700&display=swap">
+  <script>
+  // ขอ CSS ฟอนต์พร้อมกับไฟล์แอป แล้วใช้เมื่อโหลดเสร็จ เพื่อให้ฟอนต์สำรองแสดงได้ทันที
+  const webFonts = document.createElement('link');
+  webFonts.rel = 'preload';
+  webFonts.as = 'style';
+  webFonts.href = 'https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&family=Mali:wght@500;600;700&display=swap';
+  webFonts.addEventListener('load', () => { webFonts.rel = 'stylesheet'; }, { once: true });
+  document.head.append(webFonts);
+  // มาจากหน้าแนะนำ → เริ่มด้วยพื้นขาวเดียวกันแล้วค่อยจางเข้าแบบสอบถาม
+  if (/[?&]from=landing/.test(location.search)) document.documentElement.classList.add('arrive');
+  </script>
   <link rel="stylesheet" href="src/styles/app.css">
-  <script>/* มาจากหน้าแนะนำ (วงขาวขยายเต็มจอ) → เริ่มด้วยพื้นขาวเดียวกัน แล้วค่อยจางเข้าแบบสอบถาม ไม่มีกระพริบ */
-  if (/[?&]from=landing/.test(location.search)) document.documentElement.classList.add('arrive');</script>
   <script type="module" src="src/main.js"></script>
 </head>
 <body>

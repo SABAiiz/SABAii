@@ -70,7 +70,7 @@ test('ปุ่มลองส่ง: หน้าตาจริงของง
 
 function loadSW() {
   const on = {}, shown = [], opened = [], focused = [];
-  const win = { url: 'https://sabaii.test/app/#/home', navigate: async u => { win.url = u; }, focus: async () => { focused.push(win.url); } };
+  const win = { url: 'https://sabaii.test/app/#/home', navigate: async u => { win.url = u; return win; }, focus: async () => { focused.push(win.url); } };
   let windows = [];
   const self = {
     location: new URL('https://sabaii.test/app/sw.js'),
@@ -106,4 +106,29 @@ test('service worker: แตะแจ้งเตือน → ใช้หน�
   sw.setWindows([]);
   await sw.fire('notificationclick', { notification: { close() {}, data: {} } });
   assert.deepEqual(sw.opened, ['https://sabaii.test/app/#/tasks']);
+});
+
+test('service worker: รอเปิดหน้าโน้ตให้เสร็จก่อนโฟกัสหน้าต่าง', async () => {
+  const sw = loadSW();
+  let finishNavigation;
+  sw.win.navigate = url => new Promise(resolve => {
+    finishNavigation = () => { sw.win.url = url; resolve(sw.win); };
+  });
+  sw.setWindows([sw.win]);
+  const click = sw.fire('notificationclick', { notification: { close() {}, data: { url: '#/note/t_abc' } } });
+  await new Promise(resolve => setImmediate(resolve));
+  const focusedWhileNavigating = sw.focused.length;
+  finishNavigation();
+  await click;
+  assert.equal(focusedWhileNavigating, 0);
+  assert.deepEqual(sw.focused, ['https://sabaii.test/app/#/note/t_abc']);
+});
+
+test('service worker: เปิดหน้าโน้ตในหน้าต่างใหม่เมื่อหน้าต่างเดิมนำทางไม่สำเร็จ', async () => {
+  const sw = loadSW();
+  sw.win.navigate = async () => null;
+  sw.setWindows([sw.win]);
+  await sw.fire('notificationclick', { notification: { close() {}, data: { url: '#/note/t_abc' } } });
+  assert.deepEqual(sw.opened, ['https://sabaii.test/app/#/note/t_abc']);
+  assert.deepEqual(sw.focused, []);
 });

@@ -73,6 +73,46 @@ test('refresh token ใช้ไม่ได้แล้ว → ออกจา�
   assert.equal(bad.user(), null);
 });
 
+test('ออกจากระบบระหว่างต่ออายุ: ผลตอบกลับที่มาทีหลังไม่เปิดบัญชีเดิมอีก', async () => {
+  const storage = mem();
+  storage.setItem('sabaii-auth', JSON.stringify({ access_token: 'old', refresh_token: 'r', expires_at: 0, user: { id: 'u1' } }));
+  let finishRefresh;
+  const refresh = new Promise(resolve => { finishRefresh = resolve; });
+  const c = createCloud({ storage, url: 'https://x', fetchFn: async url => url.includes('refresh_token') ? refresh : res(204, null) });
+  const pull = c.pull();
+  const rejected = assert.rejects(pull);
+  await c.signOut();
+  finishRefresh(res(200, { access_token: 'new', refresh_token: 'r2', user: { id: 'u1' } }));
+  await rejected;
+  assert.equal(c.user(), null);
+  assert.equal(storage.getItem('sabaii-auth'), null);
+});
+
+test('บัญชีเปลี่ยนในแท็บอื่นระหว่างเรียก API: ไม่ลองส่งข้อมูลเดิมด้วยบัญชีใหม่', async () => {
+  const storage = mem();
+  const makeAuth = id => JSON.stringify({ access_token: id, refresh_token: id, expires_at: 4_102_444_800_000, user: { id } });
+  storage.setItem('sabaii-auth', makeAuth('first'));
+  let failPush, calls = 0;
+  const respond = new Promise(resolve => { failPush = resolve; });
+  const c = createCloud({ storage, url: 'https://x', fetchFn: async () => { calls++; return respond; } });
+  const push = c.push([{ id: 'local-task' }]);
+  const rejected = assert.rejects(push);
+  storage.setItem('sabaii-auth', makeAuth('second'));
+  failPush(res(401, { message: 'JWT expired' }));
+  await rejected;
+  assert.equal(calls, 1);
+  assert.equal(c.user(), null);
+  assert.equal(storage.getItem('sabaii-auth'), makeAuth('second'));
+});
+
+test('ต่ออายุถูกจำกัดชั่วคราว: เก็บเซสชันไว้ให้ผู้ใช้ทำงานในเครื่องต่อ', async () => {
+  const storage = mem();
+  storage.setItem('sabaii-auth', JSON.stringify({ access_token: 'old', refresh_token: 'r', expires_at: 0, user: { id: 'u1' } }));
+  const c = createCloud({ storage, url: 'https://x', fetchFn: async () => res(429, {}) });
+  await assert.rejects(c.pull(), { status: 429 });
+  assert.equal(c.user()?.id, 'u1');
+});
+
 test('ข้อผิดพลาดจากเซิร์ฟเวอร์เป็นภาษาไทย', async () => {
   const storage = mem(); storage.setItem('sabaii-pkce', 'v'.repeat(50));
   const c = createCloud({ storage, url: 'https://x', fetchFn: async () => res(429, { error_code: 'over_request_rate_limit', msg: 'rate' }) });

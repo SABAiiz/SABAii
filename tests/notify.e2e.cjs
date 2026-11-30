@@ -164,6 +164,27 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await page.goto(BASE + '#/note/' + tid); await wait(1800);
   check('ลิงก์จากแจ้งเตือน #/note/<id> → เปิดหน้าโน้ตของงานนั้น', await page.evaluate(() => document.body.classList.contains('note-mode')) && /ความทรงจำ/.test(await page.locator('#pane-note .ft h2').textContent()) && /#\/home$/.test(page.url()));
 
+  await page.click('#note-clock');
+  await page.fill('#tr-text', 'อีก 30 นาที');
+  await page.evaluate(() => {
+    const store = window.__sabaii, patchTask = store.patchTask;
+    store.patchTask = async (...args) => {
+      store.patchTask = patchTask;
+      throw new DOMException('Test storage quota', 'QuotaExceededError');
+    };
+  });
+  await page.click('#tr-set'); await wait(250);
+  check('บันทึกเตือนลงเครื่องล้มเหลว → แจ้งข้อผิดพลาดและพิมพ์ใหม่ได้', /บันทึกเวลาเตือนไม่สำเร็จ/.test(await page.locator('.tr-st').textContent())
+    && !(await page.locator('#tr-ok').count()) && await remindOfTask() === null);
+  await page.click('#tr-set'); await wait(350);
+  check('ลองบันทึกอีกครั้ง → เวลาเตือนถูกจัดเก็บ', await page.locator('#tr-ok').isVisible() && !!await remindOfTask());
+
+  await page.goto(BASE + '#/me'); await page.waitForSelector('.mecard');
+  await page.evaluate(() => { location.hash = '#/note/missing-test-task'; });
+  await wait(800);
+  check('ลิงก์แจ้งเตือนที่ไม่พบงาน → แจ้งสถานะและไม่เปิดโน้ตงานอื่น', /ไม่พบงานของการแจ้งเตือนนี้/.test(await page.locator('#toast').textContent({ timeout: 1000 }).catch(() => ''))
+    && !await page.evaluate(() => document.body.classList.contains('note-mode')));
+
   // ---- 0.23.1 ถามครั้งแรก: กล่องแบบระบบ "อนุญาต / ไม่อนุญาต" ----
   const Q = await device(browser, {}, true);
   await wait(1800);

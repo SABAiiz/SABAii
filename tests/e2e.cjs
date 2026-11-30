@@ -33,6 +33,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await wait(400);
   // 0.5: ครั้งแรกมีแบบสอบถามก่อนเข้าแอป — ข้ามได้ (เทสต์ส่วนใหญ่ใช้ค่าตั้งต้น · ทดสอบแบบสอบถามเต็มท้ายไฟล์)
   check('0.5 ครั้งแรก: มีแบบสอบถามก่อนเข้าแอป + ปุ่มข้าม', await page.locator('#onboard').isVisible() && await page.locator('#ob-skip').isVisible());
+  await page.locator('#ob-next').focus(); await page.keyboard.press('Tab');
+  check('แบบสอบถาม: Tab จากปุ่มเริ่มวนไปปุ่มข้ามในกล่อง', await page.locator('#ob-skip').evaluate(el => document.activeElement === el));
   await page.locator('#ob-skip').click(); await wait(400);
   check('0.5 ข้ามแล้ว: เข้าแอปได้ · ธีมโน้ต "เรียบ"', (await page.locator('#onboard').count()) === 0 && await page.evaluate(() => window.__sabaii.state.prefs.onboarded === true && document.body.classList.contains('nt-clean')));
   const shot = async n => { if (!SHOTS) return; await page.evaluate(() => document.getElementById('toast')?.classList.remove('show')); await wait(300); await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
@@ -44,6 +46,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // หน้าแรกว่าง
   check('หน้าแรกว่าง: "วันนี้ยังไม่มีงานที่ต้องทำ" + ปุ่มเพิ่ม', await page.getByText('วันนี้ยังไม่มีงานที่ต้องทำ').isVisible() && await page.getByRole('button', { name: '+ เพิ่มงานใหม่' }).isVisible());
   check('ปุ่มเพิ่มงานครบ 4 แบบตามภาพวาด', (await page.locator('.tile b').allTextContents()).join(',') === 'พูด,แนบรูป,พิมพ์,ถ่ายรูป');
+  await page.locator('.grab').focus(); await page.keyboard.press('Enter');
+  check('แป้นพิมพ์: Enter ที่จับแผ่น → เปิดโน้ตและปิดทางโฟกัสหน้าแรก', (await ui()).noteMode && await page.locator('#pane-home').evaluate(el => el.inert));
+  await page.keyboard.press('Space');
+  check('แป้นพิมพ์: Space ที่จับแผ่น → กลับหน้าแรกและข้ามปุ่มโน้ตที่ซ่อน', !(await ui()).noteMode && await page.locator('#note-ui').evaluate(el => el.inert));
   await shot('01-home-empty');
 
   // A: พิมพ์งานเดียว
@@ -82,10 +88,17 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // H: พิมพ์ค้างแล้วกดย้อนกลับ ต้องถามก่อนทิ้ง
   await page.locator('.tile', { hasText: 'พิมพ์' }).click();
   await page.fill('#add-text', 'ข้อความที่ยังไม่บันทึก');
+  await wait(350);
+  await page.locator('#add-save').focus(); await page.keyboard.press('Tab');
+  check('H แป้นพิมพ์: Tab จากท้ายกล่องกลับมาที่ปุ่มปิด', await page.locator('.modal .mhead button').evaluate(el => document.activeElement === el));
+  await page.keyboard.press('Shift+Tab');
+  check('H แป้นพิมพ์: Shift+Tab จากปุ่มปิดวนกลับมาที่บันทึก', await page.locator('#add-save').evaluate(el => document.activeElement === el));
+  await page.locator('#add-text').focus();
   await page.goBack(); await wait(250);
   check('H กดย้อนกลับตอนพิมพ์ค้าง → ถามก่อนทิ้ง', await page.getByText('ทิ้งข้อความที่พิมพ์ไว้?').isVisible());
+  check('H แป้นพิมพ์: คำเตือนทิ้งร่างโฟกัสที่ปุ่มกลับไปแก้ต่อ', await page.getByRole('button', { name: 'กลับไปแก้ต่อ' }).evaluate(el => document.activeElement === el));
   await page.getByRole('button', { name: 'กลับไปแก้ต่อ' }).click();
-  check('H เลือกแก้ต่อ → ข้อความยังอยู่', (await page.inputValue('#add-text')) === 'ข้อความที่ยังไม่บันทึก');
+  check('H เลือกแก้ต่อ → ข้อความยังอยู่และโฟกัสกลับที่ช่องข้อความ', (await page.inputValue('#add-text')) === 'ข้อความที่ยังไม่บันทึก' && await page.locator('#add-text').evaluate(el => document.activeElement === el));
   await page.locator('.modal').getByRole('button', { name: 'ปิด' }).click();
   await page.getByRole('button', { name: 'ทิ้ง', exact: true }).click();
   await wait(400);
@@ -160,6 +173,19 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('ปักหมุด → ขึ้นบนสุดของงานแนะนำ', /ศัพท์/.test(await page.locator('.pane-home .trow b').first().textContent()));
   await page.evaluate(id => window.__ui.openNotes(id), eng.id); await wait(600);
   await page.getByRole('button', { name: 'แก้ไขงาน' }).click();
+  const initialTime = await page.inputValue('#e-time');
+  await page.fill('#e-time', '12:34'); await page.keyboard.press('Escape');
+  const keepEdit = page.getByRole('button', { name: 'กลับไปแก้ต่อ' });
+  const asked = await keepEdit.isVisible();
+  check('แก้เฉพาะเวลาส่ง: Esc ถามก่อนทิ้ง', asked);
+  if (asked) {
+    await keepEdit.click();
+    check('แก้เฉพาะเวลาส่ง: กลับไปแก้ต่อแล้วเวลาและโฟกัสยังอยู่', await page.inputValue('#e-time') === '12:34' && await page.locator('#e-time').evaluate(el => document.activeElement === el));
+    await page.fill('#e-time', initialTime);
+  } else {
+    await wait(350);
+    await page.getByRole('button', { name: 'แก้ไขงาน' }).click();
+  }
   await page.locator('.modal').getByRole('button', { name: 'ลบ', exact: true }).click();
   await page.getByRole('button', { name: 'ลบงาน' }).click(); await wait(300);
   check('ลบงาน → หายจากรายการ', !(await tasks()).some(t => t.id === eng.id));
@@ -170,6 +196,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // E: หน้างาน + ปฏิทิน
   await page.locator('#nav a[data-r="tasks"]').click();
   await page.waitForSelector('.cal');
+  check('E แป้นพิมพ์: หน้างานข้ามชั้นหน้าแรกที่อยู่ด้านหลัง', await page.locator('#sheet').evaluate(el => el.inert));
   check('E ปฏิทินย่อ = สัปดาห์เดียว (7 วัน)', (await page.locator('.day').count()) === 7);
   check('0.9.9 หน้างาน: งานเรียงตามวัน · ไม่มีการ์ดวิชาแล้ว (ย้ายไปสมุด)', (await page.locator('.proj:not(.new)').count()) === 0 && (await page.locator('.tl .ti').count()) >= 5);
   await shot('05-tasks');
@@ -204,7 +231,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('เปิดโน้ตเต็มจอ → หน้าแรกโหมดโน้ตที่งานนั้น', (await ui()).noteMode && /4\.1/.test(await page.locator('.pane-note h2').textContent()));
   await page.locator('.npage .nitem.photo .zoom').first().click({ force: true });
   check('แตะรูป → ดูเต็มจอ', await page.locator('.viewer').isVisible());
-  await page.locator('.viewer').click();
+  check('ดูรูปเต็มจอ: โฟกัสที่ปุ่มปิด', await page.locator('.viewer button').evaluate(el => document.activeElement === el));
+  await page.keyboard.press('Tab');
+  check('ดูรูปเต็มจอ: Tab อยู่ในกล่องรูป', await page.locator('.viewer button').evaluate(el => document.activeElement === el));
+  await page.keyboard.press('Escape');
+  check('ดูรูปเต็มจอ: Esc ปิดและคืนโฟกัสให้รูปโน้ต', await page.locator('.viewer').count() === 0 && await page.locator('.npage .nitem.photo .zoom').first().evaluate(el => document.activeElement === el));
   await page.locator('#note-back').click(); await wait(400);
 
   // หน้าฉัน
@@ -275,7 +306,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     check('ค้นหา → เจองานที่อยู่นอก 3 อันดับได้', (await tp.locator('.pane-home .trow').count()) === 1 && await tp.getByText('ผลการค้นหา').isVisible());
     await tp.fill('#home-q', ''); await tp.locator('#home-q').blur();
     const late = await tp.evaluate(() => window.__sabaii.state.tasks.find(t => /ขุนช้าง/.test(t.title)).id);
-    await tp.evaluate(id => window.__ui.openNotes(id), late); await wait(600);
+    const selected = await tp.evaluate(id => {
+      window.__ui.openNotes(id);
+      const { cur, pages, noteMode } = window.__ui.homeState();
+      return noteMode && pages[cur] === id && Math.abs(document.querySelector('#stage').scrollTop - cur * innerHeight) < 1;
+    }, late);
+    check('เปิดงานจากรายการ → ชั้นโน้ตอยู่ที่งานที่เลือกทันที', selected);
+    await wait(600);
     check('เปิดโน้ตงานนอก 3 อันดับ (จากหน้าวิชา) → เปิดได้ แล้วกลับหน้าแรกหายไป', /ขุนช้าง/.test(await tp.locator('.pane-note h2').textContent()) && await tp.evaluate(() => { window.__ui.setSnap(2); return window.__ui.homeState().pages.length; }) === 3);
     await wait(400);
     const cdp = await tctx.newCDPSession(tp);
@@ -357,6 +394,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('12-listen-teacher');
   await page.locator('.qchips .qchip').first().click(); await wait(200);
   const cls = await page.locator('.qchips .qchip[aria-pressed="true"]').textContent();
+  await page.evaluate(async () => {
+    const { app } = await import(new URL('src/features/shared.js', location.href));
+    const addAttachment = app.store.addAttachment;
+    let writes = 0;
+    app.store.addAttachment = (...args) => {
+      if (++writes === 2) throw new DOMException('test storage failure', 'QuotaExceededError');
+      return addAttachment(...args);
+    };
+  });
+  await page.locator('#add-save').click();
+  await page.getByRole('button', { name: 'บันทึกโน้ตอีกครั้ง' }).waitFor();
+  const teacherTasks = (await tasks()).filter(t => t.source === 'teacher');
+  check('ฟังครู: เก็บงานแล้ว แต่โน้ตเขียนไม่ครบ → แสดงปุ่มลองเขียนโน้ตซ้ำ', teacherTasks.length === 2 &&
+    (await page.locator('#toast').textContent()).includes('ยังบันทึกข้อความครูไม่ครบ'));
   await page.locator('#add-save').click(); await wait(700);
   const tt = (await tasks()).filter(t => t.source === 'teacher');
   const att = await page.evaluate(ids => window.__sabaii.state.attachments.filter(a => ids.includes(a.task_id) && a.kind === 'text').map(a => a.text), tt.map(t => t.id));
@@ -364,10 +415,31 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('ฟังครู: บันทึก 2 งาน วัน/เวลาถูก · วิชาของคาบใช้กับทุกงาน', tt.length === 2 && hw?.due_date === '2026-11-20' && hw?.due_time === '08:00' && ex?.due_date === '2026-11-24'
     && tt.every(t => t.subject_id && t.subject_id === tt[0].subject_id), `${cls} · ${tt.map(t => `${t.title}/${t.due_date}`).join(' | ')}`);
   check('ฟังครู: ทุกงานมีโน้ต "ครูพูด" เก็บประโยคจริง', att.length === 2 && att.every(a => a.startsWith('ครูพูด')) && att.some(a => a.includes('ไม่ต้องทำข้อ 9')));
+  check('ฟังครู: ลองบันทึกโน้ตซ้ำ → งานเดิมสองชิ้นและไม่มีโน้ตซ้ำ', tt.every(t => teacherTasks.some(old => old.id === t.id)) && new Set(att).size === 2);
   check('ฟังครู: ปิดแล้วหยุดฟัง (ไม่ฟังค้าง)', await page.evaluate(() => { const n = window.__fakeSR.starts; return new Promise(r => setTimeout(() => r(window.__fakeSR.starts === n), 600)); }));
   await page.fill('#home-q', 'แบบฝึกหัด 4.3'); await wait(300);
   check('หน้าแรก: งานจากฟังครูมีป้าย "ฟังครู"', (await page.locator('.pane-home .trow .tag.teach').count()) >= 1);
   await page.fill('#home-q', ''); await wait(200);
+
+  await page.evaluate(() => {
+    window.__fakeSR.starts = 0;
+    const Interrupted = class {
+      start() {
+        window.__fakeSR.starts++;
+        setTimeout(() => this.onresult?.({ results: [{ isFinal: true, 0: { transcript: 'การบ้านทำใบงาน 8 ส่งพรุ่งนี้' } }] }), 30);
+        setTimeout(() => { this.onerror?.({ error: 'network' }); this.onend?.(); }, 80);
+      }
+      abort() {}
+    };
+    window.SpeechRecognition = window.webkitSpeechRecognition = Interrupted;
+  });
+  await page.locator('.tile', { hasText: 'พูด' }).click();
+  await page.locator('.lstatus', { hasText: /การเชื่อมต่อถอดเสียงขาดหาย/ }).waitFor();
+  await wait(400);
+  check('ฟังครู: เน็ตหลุดหลังได้ข้อความ → เก็บร่างและรอแตะฟังต่อ', (await page.locator('#add-text').inputValue()).includes('ใบงาน 8')
+    && (await page.evaluate(() => window.__fakeSR.starts)) === 1 && await page.locator('#listen-toggle').isEnabled());
+  await page.locator('.modal.show .mhead button[aria-label="ปิด"]').click();
+  await page.getByRole('button', { name: 'ทิ้ง', exact: true }).click();
 
   // 0.5: แบบสอบถามเต็ม (เครื่องใหม่) → ค่าที่ตอบลงข้อมูลจริงของแอป · หน้าโน้ต 6 แบบ
   {
@@ -399,6 +471,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       && got.p.listen_mode !== 'teacher' && got.p.note_theme === 'book' && got.book && got.samples === 6 && got.p.onboarded === true, JSON.stringify(got));
     // 0.23 สอนใช้งาน: ทำแบบสอบถามจบ → ทัวร์ทับแอปจริง · ส่องของจริงทีละฉาก · ฉากโน้ตดึงแผ่นลงเอง · จบแล้วกลับหน้าแรก ไม่โผล่ซ้ำ
     await op.waitForSelector('#tour .tr-card'); await wait(900);
+    await op.locator('#tour-next').focus();
+    await op.keyboard.press('Tab');
+    check('ทัวร์สอนใช้: Tab จากปุ่มสุดท้ายวนกลับไปปุ่มข้าม', await op.evaluate(() => document.activeElement?.id === 'tour-skip'));
     const scenes = await op.locator('.tr-dots i').count(), seen = [];
     for (let k = 0; k < scenes; k++) {
       seen.push(await op.evaluate(() => [document.getElementById('tour').dataset.scene, document.body.classList.contains('note-mode')].join(':')));

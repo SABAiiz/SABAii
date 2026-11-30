@@ -83,43 +83,82 @@ export function pushBack(state) { try { history.pushState(state, ''); return tru
 /** ถอยประวัติที่เราใส่เองไว้ โดยไม่ให้ตัวรับปุ่มย้อนกลับทำงาน */
 export function dropBack(key) { if (history.state?.[key]) { skipPop++; history.back(); } }
 
+/* ---------- คีย์บอร์ดและโฟกัสของกล่องซ้อนกัน ---------- */
+const dialogs = [];
+const tabStops = 'button, input, textarea, select, a[href], summary, [tabindex], [contenteditable="true"]';
+export function focusDialog(box, initial, onEscape) {
+  const previous = document.activeElement;
+  const active = () => dialogs.at(-1) === box;
+  const focus = el => el?.focus({ preventScroll: true });
+  const onFocus = e => { if (active() && !box.contains(e.target)) focus(initial); };
+  const onKey = e => {
+    if (!active()) return;
+    if (e.key === 'Escape' && !e.isComposing && onEscape) {
+      e.preventDefault(); e.stopPropagation(); onEscape();
+    }
+    if (e.key !== 'Tab') return;
+    const stops = [...box.querySelectorAll(tabStops)].filter(el => el.tabIndex >= 0 && !el.matches(':disabled') &&
+      !el.closest('[inert]') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+    const index = stops.indexOf(document.activeElement);
+    if (index < 0 || (e.shiftKey ? index === 0 : index === stops.length - 1)) {
+      e.preventDefault(); focus((e.shiftKey ? stops.at(-1) : stops[0]) || initial);
+    }
+  };
+  dialogs.push(box);
+  document.addEventListener('focusin', onFocus);
+  document.addEventListener('keydown', onKey, true);
+  focus(initial);
+  return () => {
+    const restore = active();
+    dialogs.splice(dialogs.indexOf(box), 1);
+    document.removeEventListener('focusin', onFocus);
+    document.removeEventListener('keydown', onKey, true);
+    box.inert = true;
+    if (restore && previous?.isConnected) focus(previous);
+  };
+}
+
 /* ---------- กล่องล่าง (modal): ปิดด้วยปุ่มปิด · แตะพื้นหลัง · Esc · ปุ่มย้อนกลับ — ถ้ายังมีข้อความค้างจะถามก่อน ---------- */
 let cur = null;
-export const modalOpen = () => !!cur;
+export const modalOpen = () => dialogs.length > 0;
 export function openModal({ title, body, foot, isDirty = () => false, onClose, label }) {
-  if (cur) cur.close(true);
+  const keepHistory = !!cur && !!history.state?.modal;
+  if (cur) cur.close(true, keepHistory);
   const scrim = h('div.mscrim');
   const box = h('section.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': label || title });
-  const prevFocus = document.activeElement;
-  let closed = false;
+  let closed = false, confirming = false, releaseFocus;
   const api = {
     box, setDirty: fn => { isDirty = fn; },
     close: async (force = false, fromPop = false) => {
       if (closed) return true;
       if (!force && isDirty()) {
-        if (fromPop) pushBack({ modal: 1 });
+        if (fromPop && !history.state?.modal) pushBack({ modal: 1 });
+        if (confirming) return false;
+        confirming = true;
         const ok = await confirmBox({ title: 'ทิ้งข้อความที่พิมพ์ไว้?', body: 'ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อความจะหาย', ok: 'ทิ้ง', cancel: 'กลับไปแก้ต่อ', danger: true });
+        confirming = false;
         if (!ok) return false;
+        if (closed) return true;
+        fromPop = false;
       }
       closed = true; if (cur === api) cur = null;
       if (!fromPop) dropBack('modal');
       box.classList.remove('show'); scrim.classList.remove('show');
       setTimeout(() => { box.remove(); scrim.remove(); }, 300);
-      document.removeEventListener('keydown', onKey);
-      prevFocus?.focus?.({ preventScroll: true });
+      releaseFocus();
       onClose?.();
       return true;
     },
   };
-  const onKey = e => { if (e.key === 'Escape' && cur === api && !$('.confirm')) api.close(); };
-  box.append(h('div.mhead', h('h2', title), h('button.iconbtn', { 'aria-label': 'ปิด', onclick: () => api.close(), html: ic('close') })),
+  const closeBtn = h('button.iconbtn', { 'aria-label': 'ปิด', onclick: () => api.close(), html: ic('close') });
+  box.append(h('div.mhead', h('h2', title), closeBtn),
     h('div.mbody', body), foot ? h('div.mfoot', foot) : '');
   scrim.onclick = () => api.close();
   document.body.append(scrim, box);
-  document.addEventListener('keydown', onKey);
-  requestAnimationFrame(() => { box.classList.add('show'); scrim.classList.add('show'); });
-  pushBack({ modal: 1 });
+  requestAnimationFrame(() => { if (!closed) { box.classList.add('show'); scrim.classList.add('show'); } });
+  if (!keepHistory) pushBack({ modal: 1 });
   cur = api;
+  releaseFocus = focusDialog(box, closeBtn, () => api.close());
   return api;
 }
 export const closeModal = (force = true) => cur?.close(force);
@@ -128,14 +167,13 @@ onBack(() => { if (!cur) return false; cur.close(false, true); return true; });
 /* ---------- กล่องยืนยัน ---------- */
 export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยกเลิก', danger = false }) {
   return new Promise(resolve => {
-    const done = v => { wrap.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
-    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+    const done = v => { releaseFocus(); wrap.remove(); resolve(v); };
+    const cancelBtn = h('button.btn.ghost', { onclick: () => done(false) }, cancel);
     const okBtn = h('button.btn' + (danger ? '.danger' : '.primary'), { onclick: () => done(true) }, ok);
-    const wrap = h('div.confirm', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'cf-t', onclick: e => { if (e.target === wrap) done(false); } },
-      h('div.cbox', h('h3', { id: 'cf-t' }, title), body ? h('p', body) : '', h('div.row2', h('button.btn.ghost', { onclick: () => done(false) }, cancel), okBtn)));
+    const wrap = h('div.confirm', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': title, onclick: e => { if (e.target === wrap) done(false); } },
+      h('div.cbox', h('h3', title), body ? h('p', body) : '', h('div.row2', cancelBtn, okBtn)));
     document.body.append(wrap);
-    document.addEventListener('keydown', onKey, true);
-    okBtn.focus();
+    const releaseFocus = focusDialog(wrap, danger ? cancelBtn : okBtn, () => done(false));
   });
 }
 

@@ -5,7 +5,7 @@
 //   4 งานตัวอย่าง           → store.addSamples()   (ติดป้าย "ตัวอย่าง" ลบได้ทีเดียว)
 // ข้ามได้ทุกเมื่อ (ค่าเดิมไม่เปลี่ยน) · ทำใหม่ได้จากหน้าฉัน
 // 0.22.6: เอาข้อ "ครูสั่งงานยังไง?" ออก (เจ้าของ: ไม่ต้องมี) — โหมดปุ่มพูดเริ่มที่ "ฉันพูดเอง" เปลี่ยนได้ที่หน้าฉัน/หน้าฟัง
-import { h, ic, toast } from '../ui/kit.js';
+import { h, ic, toast, focusDialog } from '../ui/kit.js';
 import { app, S } from './shared.js';
 import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js';
 
@@ -76,9 +76,10 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
   const skipBtn = h('button.ob-skip', { id: 'ob-skip', onclick: skip }, 'ข้าม');
   const body = h('div.ob-body');
   const next = h('button.cta.ob-next', { id: 'ob-next', onclick: () => onNext() });
-  root = h('div.ob', { id: 'onboard', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'ตั้งค่าก่อนเริ่มใช้ SABAii' },
+  root = h('div.ob', { id: 'onboard', role: 'dialog', tabindex: '-1', 'aria-modal': 'true', 'aria-label': 'ตั้งค่าก่อนเริ่มใช้ SABAii' },
     h('div.ob-top', backBtn, prog, skipBtn), body, h('div.ob-foot', next));
   document.body.append(root);
+  const releaseFocus = focusDialog(root, root);
   document.body.classList.add('ob-open');
   let onNext = () => go(step + 1);
 
@@ -88,6 +89,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     render();
   }
   function close() {
+    releaseFocus();
     root.classList.add('out');
     const r = root; root = null;
     document.body.classList.remove('ob-open');

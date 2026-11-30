@@ -35,6 +35,7 @@ function fakeServer() {
           }
           return n;
         },
+        async record(kind, id) { chk(); return structuredClone(rows.get(`${uid}|${kind}|${id}`)) || null; },
         async upload(id, blob) { chk(); files.set(`${uid}/${id}`, blob); },
         async download(id) { chk(); const b = files.get(`${uid}/${id}`); if (!b) throw new Error('404'); return b; },
         async removeFiles(ids) { chk(); ids.forEach(id => files.delete(`${uid}/${id}`)); },
@@ -49,10 +50,9 @@ let clock = Date.parse('2026-11-24T10:00:00Z');
 const now = () => new Date(clock += 1000);
 const noTimers = { setTimeout: () => 0, clearTimeout: () => {} };
 
-async function device(cloud) {
-  const db = memoryDB();
-  const sync = createSync({ db, cloud, now, timers: noTimers });
-  const store = createStore(sync.trackedDB, { now });
+async function device(cloud, { db = memoryDB(), clock = now } = {}) {
+  const sync = createSync({ db, cloud, now: clock, timers: noTimers });
+  const store = createStore(sync.trackedDB, { now: clock });
   sync.attach(store);
   await store.load();
   return { db, sync, store, cloud };
@@ -131,6 +131,23 @@ test('ออฟไลน์: งานค้างในคิว ไม่ห�
   assert.equal([...srv.rows.values()].filter(r => r.kind === 'task').length, 2);
 });
 
+test('first sync preserves a customized default subject and its notebook association', async () => {
+  const srv = fakeServer();
+  const first = await device(srv.cloudFor('u1'));
+  await first.sync.syncNow();
+  const second = await device(srv.cloudFor('u1'));
+  const subject = second.store.state.subjects.find(s => s.name === 'คณิตศาสตร์');
+  const book = await second.store.addBook({ title: 'สมุดเลข', subject_id: subject.id });
+  await second.store.updateSubject(subject.id, { remind_at: '20:00' });
+
+  await second.sync.syncNow();
+  await first.sync.syncNow();
+
+  assert.equal(first.store.state.books.find(b => b.id === book.id).subject_id, subject.id);
+  assert.equal(first.store.state.subjects.find(s => s.id === subject.id)?.remind_at, '20:00');
+  assert.equal(first.store.state.subjects.length, 8);
+});
+
 test('รูปแนบ: อัปขึ้น Storage แล้วเครื่องอื่นโหลดตาม · แถวไม่มีไฟล์รูปติดไป', async () => {
   const srv = fakeServer();
   const A = await device(srv.cloudFor('u1'));
@@ -176,6 +193,64 @@ test('บัญชีคนอื่นไม่เห็นข้อมูล�
   assert.deepEqual(live(C.store), []);
   assert.equal(await A.sync.ownerConflict('u2'), true);
   assert.equal(await A.sync.ownerConflict('u1'), false);
+});
+
+test('sync never sends pending rows from a device owned by a different account', async () => {
+  const srv = fakeServer();
+  const first = await device(srv.cloudFor('owner'));
+  await first.sync.syncNow();
+  const [task] = await first.store.addTasks([{ title: 'Private pending work' }]);
+
+  const second = await device(srv.cloudFor('other'), { db: first.db });
+  await second.sync.syncNow();
+
+  assert.equal(srv.rows.has(`other|task|${task.id}`), false);
+  assert.equal(await second.sync.ownerConflict('other'), true);
+  assert.equal(await second.sync.pendingCount(), 1);
+});
+
+test('pull preserves a local edit saved while an older remote response is in flight', async () => {
+  const srv = fakeServer();
+  const first = await device(srv.cloudFor('u1'));
+  const [task] = await first.store.addTasks([{ title: 'Initial' }]);
+  await first.sync.syncNow();
+  const second = await device(srv.cloudFor('u1'));
+  await second.sync.syncNow();
+  await first.store.patchTask(task.id, { title: 'Remote edit' });
+  await first.sync.syncNow();
+
+  const pull = second.cloud.pull;
+  second.cloud.pull = async (...args) => {
+    const remote = await pull(...args);
+    await second.store.patchTask(task.id, { title: 'Newer local edit' });
+    return remote;
+  };
+  await second.sync.syncNow();
+  await second.store.load();
+
+  assert.equal(second.store.state.tasks.find(t => t.id === task.id).title, 'Newer local edit');
+  assert.equal(srv.rows.get(`u1|task|${task.id}`).data.title, 'Newer local edit');
+});
+
+test('push acknowledgements preserve a replacement outbox entry from the same millisecond', async () => {
+  const srv = fakeServer();
+  const d = await device(srv.cloudFor('u1'), { clock: () => new Date('2026-11-24T10:00:00Z') });
+  const [task] = await d.store.addTasks([{ title: 'Initial' }]);
+  await d.sync.syncNow();
+  await d.sync.syncNow();
+  await d.store.patchTask(task.id, { title: 'First edit' });
+
+  const push = d.cloud.push;
+  d.cloud.push = async items => {
+    d.cloud.push = push;
+    await d.store.patchTask(task.id, { title: 'Second edit' });
+    return push(items);
+  };
+  await d.sync.syncNow();
+  await d.sync.syncNow();
+
+  assert.equal(srv.rows.get(`u1|task|${task.id}`).data.title, 'Second edit');
+  assert.equal(await d.sync.pendingCount(), 0);
 });
 
 test('ซิงก์ซ้ำไม่ทำให้จอวาดใหม่เมื่อไม่มีอะไรเปลี่ยน', async () => {
@@ -233,6 +308,54 @@ test('สมุดจด: เล่ม + หน้า (เส้น ข้อค
   assert.equal(srv.files.has(`u1/page-${p0.id}.json`), false);
 });
 
+test('an older concurrent upload cannot replace the body referenced by the accepted page', async () => {
+  const srv = fakeServer();
+  const first = await device(srv.cloudFor('u1'));
+  const book = await first.store.addBook({ title: 'Shared notebook' });
+  const [page] = first.store.pagesOf(book.id);
+  await first.sync.syncNow();
+  const second = await device(srv.cloudFor('u1'));
+  await second.sync.syncNow();
+
+  await first.store.savePage({ ...page, texts: [{ v: 'older body' }] });
+  await first.store.addTasks([{ title: 'another row in the same batch' }]);
+  const upload = first.cloud.uploadJSON;
+  first.cloud.uploadJSON = async (name, body) => {
+    first.cloud.uploadJSON = upload;
+    await second.store.savePage({ ...second.store.pagesOf(book.id)[0], texts: [{ v: 'newer body' }] });
+    await second.sync.syncNow();
+    return upload(name, body);
+  };
+  await first.sync.syncNow();
+
+  const third = await device(srv.cloudFor('u1'));
+  await third.sync.syncNow();
+  assert.equal(third.store.pagesOf(book.id)[0].texts[0].v, 'newer body');
+  const ref = srv.rows.get(`u1|page|${page.id}`).data.body_ref;
+  assert.equal(JSON.parse(srv.files.get(`u1/${ref.file}`)).texts[0].v, 'newer body');
+  assert.equal(JSON.parse(srv.files.get(`u1/page-${page.id}.json`)).texts[0].v, 'newer body');
+  assert.deepEqual(live(third.store), ['another row in the same batch']);
+});
+
+test('a newer edit from a previous client can still use the original page filename', async () => {
+  const srv = fakeServer();
+  const first = await device(srv.cloudFor('u1'));
+  const book = await first.store.addBook({ title: 'Older app install' });
+  const [page] = first.store.pagesOf(book.id);
+  await first.store.savePage({ ...page, texts: [{ v: 'new-format edit' }] });
+  await first.sync.syncNow();
+
+  const legacy = srv.cloudFor('u1');
+  const head = srv.rows.get(`u1|page|${page.id}`).data;
+  assert.equal((await legacy.downloadJSON(`page-${page.id}.json`)).texts[0].v, 'new-format edit');
+  await legacy.uploadJSON(`page-${page.id}.json`, { texts: [{ v: 'previous-client edit' }] });
+  const updated_at = now().toISOString();
+  // Previous clients preserve unrecognized metadata when they write a new head.
+  await legacy.push([{ kind: 'page', id: page.id, data: { ...head, updated_at }, updated_at }]);
+  await first.sync.syncNow();
+  assert.equal(first.store.pagesOf(book.id)[0].texts[0].v, 'previous-client edit');
+});
+
 test('หน้าที่ยังโหลดเนื้อหาไม่เสร็จ: ย้ายลำดับไม่เอาหน้าว่างไปทับ · เขียนเองระหว่างรอ = ของในเครื่องชนะ', async () => {
   const srv = fakeServer();
   const A = await device(srv.cloudFor('u1'));
@@ -249,6 +372,27 @@ test('หน้าที่ยังโหลดเนื้อหาไม่�
   bc.downloadJSON = realDl;
   await B.sync.syncNow();
   assert.equal(B.store.state.pages.find(x => x.id === p0.id).strokes.length, 1);
+});
+
+test('a notebook page retries images that failed to download', async () => {
+  const srv = fakeServer();
+  const first = await device(srv.cloudFor('u1'));
+  const book = await first.store.addBook({ title: 'Photo notes' });
+  const [page] = first.store.pagesOf(book.id);
+  const photo = new Blob(['image bytes'], { type: 'image/png' });
+  await first.store.savePage({ ...page, imgs: [{ id: 'photo', blob: photo }] });
+  await first.sync.syncNow();
+
+  const second = await device(srv.cloudFor('u1'));
+  const download = second.cloud.download;
+  second.cloud.download = async () => { throw new Error('temporary storage failure'); };
+  await second.sync.syncNow();
+  assert.equal(second.store.pagesOf(book.id)[0].need_body, true);
+
+  second.cloud.download = download;
+  await second.sync.syncNow();
+  assert.equal(await second.store.pagesOf(book.id)[0].imgs[0].blob.text(), 'image bytes');
+  assert.equal(second.store.pagesOf(book.id)[0].need_body, undefined);
 });
 
 test('ข้อมูลที่มีก่อนรุ่นที่มีบัญชี (ไม่เคยเข้าคิว) ขึ้นบัญชีตอนเข้าสู่ระบบครั้งแรก', async () => {

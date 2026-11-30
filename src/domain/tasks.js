@@ -1,5 +1,5 @@
 // กฎของงานล้วน ๆ (ไม่แตะ DOM ไม่แตะฐานข้อมูล) — เทสต์ด้วย node ได้ตรง ๆ
-import { dueSortKey, daysBetween, addDaysYMD } from './dates.js';
+import { compareDueOf, daysBetween, addDaysYMD } from './dates.js';
 
 export const TYPES = {
   homework: 'การบ้าน',
@@ -58,8 +58,10 @@ export const isOpen = t => isLive(t) && t.status !== 'done';
 export function recommend(tasks) {
   const open = tasks.filter(isOpen);
   const pinned = open.filter(t => t.pinned_at).sort((a, b) => a.pinned_at.localeCompare(b.pinned_at));
-  const rest = open.filter(t => !t.pinned_at).sort((a, b) =>
-    (dueSortKey(a) - dueSortKey(b)) ||
+  const rest = open.filter(t => !t.pinned_at);
+  const compareDue = compareDueOf(rest);
+  rest.sort((a, b) =>
+    compareDue(a, b) ||
     ((b.status === 'doing') - (a.status === 'doing')) ||
     a.created_at.localeCompare(b.created_at));
   return pinned.concat(rest);

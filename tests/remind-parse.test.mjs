@@ -40,3 +40,16 @@ test('บอกวันแล้วเวลาผ่านไปแล้ว =
   assert.equal(at('อะไรก็ได้'), 'unknown');
   assert.equal(at(''), 'unknown');
 });
+
+test('เที่ยงคืนข้ามวันเป็น 00:00 และเวลาแบบตัวเลขผิดช่วงไม่ใช้ค่าเริ่มต้น', () => {
+  assert.equal(at('เที่ยงคืน'), '30/11 00:00');
+  assert.equal(at('คืนนี้เที่ยงคืน'), '30/11 00:00');
+  assert.equal(at('พรุ่งนี้เที่ยงคืน'), '30/11 00:00');
+  assert.equal(at('พรุ่งนี้ 25:75'), 'unknown');
+  assert.equal(at('พรุ่งนี้ 25.75'), 'unknown');
+  assert.equal(at('วันนี้ 20:3'), 'unknown');
+  const now = new Date('2026-11-30T16:59:59.000Z');
+  if (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Bangkok') {
+    assert.equal(parseRemind('เที่ยงคืน', now).at.toISOString(), '2026-11-30T17:00:00.000Z');
+  }
+});
