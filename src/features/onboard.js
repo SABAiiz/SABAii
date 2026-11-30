@@ -1,17 +1,17 @@
 // แบบสอบถามก่อนเข้าแอปครั้งแรก — ถามเฉพาะข้อมูลที่แอปใช้จริง ทุกคำตอบเก็บในเครื่องนี้เท่านั้น
 //   1 ชื่อเล่น             → prefs.display_name   (หน้าฉัน)
 //   2 วิชาที่เรียนเทอมนี้     → subjects[].hidden     (ชิปวิชาตอนเพิ่มงาน · การ์ดวิชา · เดาวิชาจากคำพูด) + เพิ่มวิชาเอง
-//   3 ครูสั่งงานแบบไหน      → prefs.listen_mode    (ปุ่มพูดเริ่มที่ "ฟังครู" หรือ "ฉันพูดเอง")
-//   4 ธีมหน้าโน้ตงาน       → prefs.note_theme     (4 ธีม ดู features/notestyle.js)
-//   5 งานตัวอย่าง           → store.addSamples()   (ติดป้าย "ตัวอย่าง" ลบได้ทีเดียว)
+//   3 ธีมหน้าโน้ตงาน       → prefs.note_theme     (4 ธีม ดู features/notestyle.js)
+//   4 งานตัวอย่าง           → store.addSamples()   (ติดป้าย "ตัวอย่าง" ลบได้ทีเดียว)
 // ข้ามได้ทุกเมื่อ (ค่าเดิมไม่เปลี่ยน) · ทำใหม่ได้จากหน้าฉัน
+// 0.22.6: เอาข้อ "ครูสั่งงานยังไง?" ออก (เจ้าของ: ไม่ต้องมี) — โหมดปุ่มพูดเริ่มที่ "ฉันพูดเอง" เปลี่ยนได้ที่หน้าฉัน/หน้าฟัง
 import { h, ic, toast } from '../ui/kit.js';
 import { app, S } from './shared.js';
 import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js';
 
 export const needsOnboarding = () => !S().prefs.onboarded;
-const QUESTIONS = 5;
-const STEPS = ['welcome', 'name', 'subjects', 'listen', 'style', 'samples', 'done'];
+const QUESTIONS = 4;
+const STEPS = ['welcome', 'name', 'subjects', 'style', 'samples', 'done'];
 
 let root = null;
 
@@ -66,7 +66,6 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
   const ans = {
     name: s.prefs.display_name || '',
     subj: new Set(s.subjects.filter(x => !x.hidden).map(x => x.id)),
-    listen: redo ? (s.prefs.listen_mode === 'teacher' ? 'teacher' : 'self') : null,
     style: noteTheme(),
     samples: redo ? hasSamples : null,
   };
@@ -104,7 +103,6 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     const st = app.store;
     await st.setPref('display_name', ans.name.trim().slice(0, 40), false);
     for (const sj of S().subjects) { const hidden = !ans.subj.has(sj.id); if (!!sj.hidden !== hidden) await st.updateSubject(sj.id, { hidden }); }
-    await st.setPref('listen_mode', ans.listen || 'self', false);
     await st.setPref('note_theme', ans.style, false);
     const has = S().tasks.some(t => t.source === 'sample');
     if (ans.samples && !has) await st.addSamples(); else if (!ans.samples && has) await st.removeSamples();
@@ -178,24 +176,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
       paint();
     }
 
-    // 3 · ครูสั่งงานแบบไหน: การ์ดภาพใหญ่ 2 ใบ
-    if (name === 'listen') {
-      const box = h('div.ob-pair');
-      const paint = () => box.replaceChildren(
-        h('button.ob-opt.ob-big.dark', { 'aria-pressed': String(ans.listen === 'teacher'), onclick: () => { ans.listen = 'teacher'; paint(); next.disabled = false; } },
-          h('span.ob-art.talk', h('span.ob-mic', { html: ic('mic') }), h('span.ob-bars', Array.from({ length: 14 }, (_, k) => h('i', { style: { '--k': k } })))),
-          h('span.ob-ot', h('b', 'ครูพูดในห้อง')), tick()),
-        h('button.ob-opt.ob-big', { 'aria-pressed': String(ans.listen === 'self'), onclick: () => { ans.listen = 'self'; paint(); next.disabled = false; } },
-          h('span.ob-art.board', h('span', 'การบ้าน'), h('span', 'แบบฝึกหัด หน้า 20'), h('span.r', 'ส่ง ศ.!')),
-          h('span.ob-ot', h('b', 'เขียนกระดาน / โพสต์กลุ่ม')), tick()));
-      paint();
-      next.disabled = !ans.listen;
-      stage.append(box);
-      view.append(head('ครูสั่งงานยังไง?'), stage);
-      next.textContent = 'ต่อไป';
-    }
-
-    // 4 · ธีมโน้ต: ปัดดูภาพจอ 4 ธีม ภาพใหญ่ ชื่ออยู่ใต้ภาพ
+    // 3 · ธีมโน้ต: ปัดดูภาพจอ 4 ธีม ภาพใหญ่ ชื่ออยู่ใต้ภาพ
     if (name === 'style') {
       const strip = h('div.ob-styles', { role: 'radiogroup', 'aria-label': 'หน้าตาหน้าโน้ตงาน' });
       const cards = NOTE_THEMES.map(st => h('button.ob-style', { role: 'radio', 'data-id': st.id, onclick: () => pick(st.id, true) },
@@ -221,7 +202,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
       requestAnimationFrame(() => { const c = cards[Math.max(0, NOTE_THEMES.findIndex(x => x.id === ans.style))]; strip.scrollLeft = c.offsetLeft + c.offsetWidth / 2 - strip.clientWidth / 2; });
     }
 
-    // 5 · งานตัวอย่าง: การ์ดภาพ 2 ใบ (กองงาน / หน้าว่าง)
+    // 4 · งานตัวอย่าง: การ์ดภาพ 2 ใบ (กองงาน / หน้าว่าง)
     if (name === 'samples') {
       const had = S().tasks.some(t => t.source === 'sample'), box = h('div.ob-pair.side');
       const row = (c, w) => h('i', { style: { '--c': c, '--w': w } });

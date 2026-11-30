@@ -382,20 +382,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await op.locator('.ob-chip', { hasText: 'เคมี' }).click();
     await op.locator('.ob-addbtn').click(); await op.fill('#ob-newsubj', 'ประวัติศาสตร์'); await op.press('#ob-newsubj', 'Enter'); await wait(200);
     check('แบบสอบถาม: เพิ่มวิชาเองได้ · เลือกแล้ว 8 วิชา', (await op.locator('.ob-chip[aria-pressed="true"]').count()) === 8 && (await nextBtn.textContent()) === 'ต่อไป · 8 วิชา');
-    await nextBtn.click(); await wait(350);
-    check('แบบสอบถาม: ต้องเลือกก่อนถึงไปต่อได้', await nextBtn.isDisabled());
-    await op.locator('.ob-opt', { hasText: 'ครูพูดในห้อง' }).click(); await nextBtn.click(); await wait(450);
+    await nextBtn.click(); await wait(450);
+    check('แบบสอบถาม: ไม่มีข้อ "ครูสั่งงานยังไง?" แล้ว · วิชา → ธีมโน้ตเลย', (await op.locator('.ob-opt', { hasText: 'ครูพูดในห้อง' }).count()) === 0 && (await op.locator('.ob-style').count()) === 4);
     await op.locator('.ob-style').nth(2).click(); await wait(700);
     check('แบบสอบถาม: เลือกธีมโน้ตจากภาพตัวอย่าง 4 ธีม', (await op.locator('.ob-style').count()) === 4 && (await nextBtn.textContent()) === 'ใช้ธีม "สมุด"'
       && await op.locator('.ob-style img').first().evaluate(i => i.complete && i.naturalWidth > 0));
     await nextBtn.click(); await wait(350);
+    check('แบบสอบถาม: ต้องเลือกก่อนถึงไปต่อได้', await nextBtn.isDisabled());
     await op.locator('.ob-opt', { hasText: 'ใส่งานตัวอย่าง' }).click(); await nextBtn.click(); await wait(350);
     check('แบบสอบถาม: หน้าสรุปก่อนเข้าแอป (ภาพหน้าโน้ตที่เลือก + วิชา)', /พร้อมแล้ว มิ้นท์/.test(await op.locator('.ob-q').textContent()) && (await op.locator('.ob-fchip').count()) === 6
       && /nt-book\.jpg$/.test(await op.locator('.ob-phone img').getAttribute('src')));
     await nextBtn.click(); await wait(700);
     const got = await op.evaluate(() => { const s = window.__sabaii.state; return { p: s.prefs, hidden: s.subjects.filter(x => x.hidden).map(x => x.name), extra: s.subjects.some(x => x.name === 'ประวัติศาสตร์' && !x.hidden), samples: s.tasks.filter(t => t.source === 'sample').length, book: document.body.classList.contains('nt-book') }; });
-    check('แบบสอบถาม: คำตอบลงข้อมูลจริง (ชื่อ · ซ่อนวิชา · ปุ่มพูด · ธีมโน้ต · งานตัวอย่าง)', got.p.display_name === 'มิ้นท์' && got.hidden.join() === 'เคมี' && got.extra
-      && got.p.listen_mode === 'teacher' && got.p.note_theme === 'book' && got.book && got.samples === 6 && got.p.onboarded === true, JSON.stringify(got));
+    check('แบบสอบถาม: คำตอบลงข้อมูลจริง (ชื่อ · ซ่อนวิชา · ธีมโน้ต · งานตัวอย่าง · ปุ่มพูดเริ่มที่ "ฉันพูดเอง")', got.p.display_name === 'มิ้นท์' && got.hidden.join() === 'เคมี' && got.extra
+      && got.p.listen_mode !== 'teacher' && got.p.note_theme === 'book' && got.book && got.samples === 6 && got.p.onboarded === true, JSON.stringify(got));
     // ทุกธีม × ทุกสถานะ: ชื่องาน + ปุ่มอยู่ในแผ่นล่างครบ ไม่ล้น (จอ 320 และ 390)
     await op.evaluate(() => window.__ui.setSnap(0)); await wait(700);
     const tid = await op.evaluate(() => window.__ui.homeState().pages[0]);
