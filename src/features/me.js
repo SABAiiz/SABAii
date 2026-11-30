@@ -75,6 +75,7 @@ export function meView(root) {
       row('book', 'green', 'วิชาของฉัน', `${nSubj} วิชา`, subjectsModal),
       row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(s), notifyModal, { sub: 'ตั้งเวลาเตือนของแต่ละวิชา' }),
       row('spark', 'yellow', 'งานตัวอย่าง', hasSamples ? 'ลบออก' : 'ลองใส่', toggleSamples),
+      row('spark', 'blue', 'ดูวิธีใช้แอป', '30 วิ', () => { location.hash = '#/home'; import('./tour.js').then(m => setTimeout(() => m.startTour(), 350)); }),
       row('reset', 'purple', 'ตอบแบบสอบถามเริ่มต้นใหม่', null, () => openOnboarding({ redo: true }))),
     h('h2.msec', 'ข้อมูลของฉัน'),
     h('div.mlist',
