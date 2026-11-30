@@ -73,7 +73,7 @@ export function meView(root) {
         h('span.mi', { style: { '--mb': TINT.pink[0], '--mc': TINT.pink[1] }, html: ic('mic') }), h('span.lk', 'ปุ่มพูด เริ่มที่'),
         h('span.mseg', ['self', 'teacher'].map(m => h('button', { 'aria-pressed': String(m === mode), 'aria-label': MODES[m], onclick: setMode(m) }, m === 'self' ? 'พูดเอง' : 'ฟังครู')))),
       row('book', 'green', 'วิชาของฉัน', `${nSubj} วิชา`, subjectsModal),
-      row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(s), notifyModal, { sub: 'ตั้งเวลาเตือนของแต่ละวิชา' }),
+      row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal, { sub: 'เปิด/ปิด · ตั้งเวลาในหน้าโน้ตงาน' }),
       row('spark', 'yellow', 'งานตัวอย่าง', hasSamples ? 'ลบออก' : 'ลองใส่', toggleSamples),
       row('reset', 'purple', 'ตอบแบบสอบถามเริ่มต้นใหม่', null, () => openOnboarding({ redo: true }))),
     h('h2.msec', 'ข้อมูลของฉัน'),

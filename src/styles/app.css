@@ -1655,6 +1655,16 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 .rm-sw[aria-checked="true"] { background: var(--green); }
 .rm-sw[aria-checked="true"]::after { transform: translateX(20px); }
 .rm-note { font-size: 13.5px; line-height: 1.5; }
+/* 0.22.9 การแจ้งเตือน = สวิตช์เดียว */
+.nt-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); margin-bottom: 12px; }
+.nt-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.nt-txt b { font-size: 17px; color: var(--ink); }
+.nt-txt span { font-size: 14px; color: var(--text-2); }
+.nt-row .rm-sw { width: 52px; height: 30px; border-radius: 15px; }
+.nt-row .rm-sw::after { width: 24px; height: 24px; }
+.nt-row .rm-sw[aria-checked="true"]::after { transform: translateX(22px); }
+.rm-sw:disabled { opacity: .45; }
+.nt-box #nt-test { margin-top: 12px; }
 .nacts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .nt-off { color: var(--error); }
 .nwarn { padding: 12px 14px; border-radius: 12px; background: #FFF4D1; color: #6B4A00; font-size: 14.5px; line-height: 1.5; }

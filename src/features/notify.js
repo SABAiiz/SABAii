@@ -1,6 +1,6 @@
-// แจ้งเตือนรายวิชา (0.16) — Web Push · เด้งแม้ปิดแอป · เจ้าของขอ "ง่ายที่สุด บอกเวลาแล้วเตือนตามนั้น แยกแต่ละวิชา"
-//   หน้าฉัน › การแจ้งเตือน: วิชาละบรรทัด = เวลา (แตะเพื่อเปลี่ยน) + สวิตช์เปิด/ปิด · ค่าเริ่มต้น 19:00
-//   เวลาเก็บในข้อมูลของบัญชี (ซิงก์ไปทุกเครื่อง): วิชา.remind_at · งานไม่มีวิชา = prefs.remind_none · 'off' = ไม่เตือน
+// แจ้งเตือน (0.16) — Web Push · เด้งแม้ปิดแอป
+//   0.22.9 หน้าฉัน › การแจ้งเตือน = สวิตช์เปิด/ปิดอันเดียว + ลองส่ง (เจ้าของ: "เอาออกไปแล้วให้คนกดเปิดและปิดพอ เพราะตั้งแจ้งเตือนในโน้ตได้ สะดวกกว่า")
+//   ตั้งเวลาเตือนรายงาน = ปุ่มนาฬิกาในหน้าโน้ตงาน (taskRemindModal) · เตือนรายวิชารายวันยังทำงานตามเวลาเดิมของวิชา (ค่าเริ่มต้น 19:00 · ไม่มีหน้าตั้งแล้ว)
 //   เปิด/ปิด = ของเครื่องนี้: ขออนุญาต → pushManager.subscribe (กุญแจจาก push_public_key) → push_subscribe (เขตเวลา)
 //   เซิร์ฟเวอร์ (supabase/functions/push-reminders) เช็กทุก 5 นาที → ถึงเวลาของวิชาไหน เตือนงานที่ยังไม่เสร็จของวิชานั้น
 //   iPhone ต้องเพิ่มลงหน้าจอโฮมก่อน (iOS 16.4+)
@@ -10,23 +10,10 @@ import { parseRemind } from '../domain/remind-parse.js';
 import { startListening, speechSupported } from './voice.js';
 
 const ON_KEY = 'sabaii-push';
-export const DEFAULT_TIME = '19:00';
-export const NONE = '_none';
 const ls = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
 };
-const valid = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t || '');
-/** เวลาเตือนของวิชา (หรือ NONE = งานไม่มีวิชา): 'HH:MM' | 'off' */
-export function remindOf(slot, s = S()) {
-  const v = slot === NONE ? s.prefs.remind_none : s.subjects.find(x => x.id === slot)?.remind_at;
-  return v === 'off' || valid(v) ? v : DEFAULT_TIME;
-}
-async function setRemind(slot, v) {
-  if (slot === NONE) await app.store.setPref('remind_none', v);
-  else await app.store.updateSubject(slot, { remind_at: v });
-}
-const shownSubjects = (s = S()) => [...s.subjects].filter(x => !x.hidden).sort((a, b) => a.order - b.order);
 
 const MSG = {
   unsupported: 'เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือน ลองเปิด SABAii ด้วย Chrome หรือ Safari รุ่นใหม่',
@@ -47,11 +34,7 @@ export function support() {
 }
 export const notifyOn = () => ls.get(ON_KEY) === '1' && support() === 'ok' && Notification.permission === 'granted';
 /** ค่าที่แสดงในแถวของหน้าฉัน */
-export function notifyLabel(s = S()) {
-  if (!notifyOn()) return 'ปิด';
-  const n = shownSubjects(s).filter(x => remindOf(x.id, s) !== 'off').length;
-  return n ? `เปิด · ${n} วิชา` : 'เปิด';
-}
+export const notifyLabel = () => (notifyOn() ? 'เปิด' : 'ปิด');
 
 const b64 = s => { const t = s.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(t + '='.repeat((4 - t.length % 4) % 4)), c => c.charCodeAt(0)); };
 /** service worker ที่ลงทะเบียนแล้ว (ไม่มี = ไม่พร้อม · ไม่รอนานเกิน 6 วินาที) */
@@ -81,7 +64,7 @@ export async function enable() {
   }
   await save(sub);
   ls.set(ON_KEY, '1');
-  app.sync?.syncNow?.(); // เวลาของแต่ละวิชาต้องขึ้นบัญชีก่อน เซิร์ฟเวอร์จึงรู้
+  app.sync?.syncNow?.(); // เวลาเตือนของงานต้องขึ้นบัญชีก่อน เซิร์ฟเวอร์จึงรู้
 }
 
 /** ปิดในเครื่องนี้ (ใช้ตอนออกจากระบบ/ลบบัญชีด้วย) — ล้มบางส่วนก็ไม่เป็นไร */
@@ -107,37 +90,23 @@ export async function refreshPush() {
   } catch {}
 }
 
+/** 0.22.9 สวิตช์เดียว: เปิด/ปิดการแจ้งเตือนในเครื่องนี้ · เปิดอยู่ = มีปุ่มลองส่ง */
 export function notifyModal() {
   const body = h('div.nt-box'); // ฟอนต์ชุดเดียวกับหน้าฉัน (Anuphan)
   const done = () => { paint(); app.refresh?.(); };
 
-  // แถวของ 1 วิชา: จุดสี · ชื่อ · เวลา (แตะ = ตัวเลือกเวลาของเครื่อง) · สวิตช์
-  const line = (slot, name, color) => {
-    const v = remindOf(slot), off = v === 'off';
-    const apply = async t => {
-      if (t === remindOf(slot)) return;
-      await setRemind(slot, t); done();
-      toast(t === 'off' ? `ไม่เตือน${name}แล้ว` : `${name} เตือน ${t} ทุกวัน`);
-    };
-    const native = h('input', { type: 'time', value: off ? DEFAULT_TIME : v, 'aria-label': `เวลาเตือน ${name}`,
-      onchange: e => { if (valid(e.target.value)) apply(e.target.value); } });
-    return h('div.rm-row' + (off ? '.off' : ''), { 'data-slot': slot },
-      h('i.rm-dot', { style: { '--c': color || '#94A0B8' } }),
-      h('span.rm-name', name),
-      h('label.rm-time', { onclick: () => { try { native.showPicker?.(); } catch {} } }, h('b', off ? 'ปิด' : v), native),
-      h('button.rm-sw', { type: 'button', role: 'switch', 'aria-checked': String(!off), 'aria-label': `เตือน ${name}`,
-        onclick: () => apply(off ? DEFAULT_TIME : 'off') }));
-  };
-
   const paint = () => {
-    const st = support(), on = notifyOn(), signed = !!app.cloud?.user();
+    const st = support(), on = notifyOn(), signed = !!app.cloud?.user(), can = st === 'ok' && signed;
     const err = h('p.ferr', { role: 'alert' });
-    const turnOn = h('button.btn.primary.full', { id: 'nt-on', onclick: async () => {
-      turnOn.disabled = true; turnOn.textContent = 'รอสักครู่…'; err.textContent = '';
-      try { await enable(); toast('เปิดการแจ้งเตือนแล้ว'); done(); }
-      catch (e) { err.textContent = e.offline ? 'ต้องต่อเน็ตก่อนจึงจะเปิดได้' : e.message; turnOn.disabled = false; turnOn.textContent = 'เปิดการแจ้งเตือน'; }
-    } }, 'เปิดการแจ้งเตือน');
-    const test = h('button.btn.ghost', { id: 'nt-test', onclick: async () => {
+    const sw = h('button.rm-sw', { type: 'button', id: 'nt-sw', role: 'switch', 'aria-checked': String(on), 'aria-label': 'การแจ้งเตือน', disabled: !can && !on,
+      onclick: async () => {
+        sw.disabled = true; err.textContent = '';
+        if (on) { await disable(); toast('ปิดการแจ้งเตือนแล้ว'); return done(); }
+        sw.setAttribute('aria-checked', 'true');
+        try { await enable(); toast('เปิดการแจ้งเตือนแล้ว'); done(); }
+        catch (e) { sw.setAttribute('aria-checked', 'false'); sw.disabled = false; err.textContent = e.offline ? 'ต้องต่อเน็ตก่อนจึงจะเปิดได้' : e.message; }
+      } });
+    const test = h('button.btn.ghost.full', { id: 'nt-test', onclick: async () => {
       test.disabled = true; err.textContent = '';
       try {
         const r = await app.cloud.fn('push-reminders', { test: true });
@@ -146,18 +115,15 @@ export function notifyModal() {
       } catch (e) { err.textContent = e.offline ? 'ต้องต่อเน็ตก่อนจึงจะทดสอบได้' : e.message; }
       setTimeout(() => { test.disabled = false; }, 4000);
     } }, 'ลองส่ง');
-    const off = h('button.btn.ghost.nt-off', { id: 'nt-off', onclick: async () => { await disable(); toast('ปิดการแจ้งเตือนในเครื่องนี้แล้ว'); done(); } }, 'ปิดในเครื่องนี้');
 
     put(body,
-      h('p', 'ตั้งเวลาให้แต่ละวิชา ถึงเวลาแล้ว SABAii จะเตือนงานที่ยังไม่เสร็จของวิชานั้น แม้ปิดแอปอยู่'),
+      h('div.nt-row', h('div.nt-txt', h('b', 'แจ้งเตือนงาน'), h('span', on ? 'เปิดอยู่ · เด้งแม้ปิดแอป' : 'ปิดอยู่')), sw),
       st === 'ios-install' ? iosHelp()
         : st !== 'ok' ? h('p.nwarn', MSG[st])
-        : !signed ? h('p.nwarn', MSG.signedOut)
-        : on ? '' : [turnOn, err],
-      h('p.flabel', 'เตือนกี่โมง · แตะเวลาเพื่อเปลี่ยน'),
-      h('div.rm-list', shownSubjects().map(sj => line(sj.id, sj.name, sj.color)), line(NONE, 'งานไม่มีวิชา')),
-      h('p.muted.rm-note', 'เตือนงานที่เลยกำหนด ส่งวันนี้หรือพรุ่งนี้ และสอบภายใน 3 วัน · วันไหนวิชานั้นไม่มีงาน ก็ไม่เตือน'),
-      on ? [err, h('div.nacts', test, off)] : '');
+        : !signed ? h('p.nwarn', MSG.signedOut) : '',
+      h('p.muted.rm-note', 'ตั้งเวลาเตือนแต่ละงานได้ที่ปุ่มนาฬิกาในหน้าโน้ตงาน'),
+      err,
+      on ? test : '');
   };
   openModal({ title: 'การแจ้งเตือน', body });
   paint();
@@ -169,7 +135,7 @@ function iosHelp() {
     h('ol',
       h('li', 'เปิด SABAii ใน Safari แล้วแตะปุ่มแชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น)'),
       h('li', 'เลือก "เพิ่มไปยังหน้าจอโฮม"'),
-      h('li', 'เปิด SABAii จากไอคอนบนหน้าจอโฮม แล้วกลับมาเปิดการแจ้งเตือนที่นี่')),
+      h('li', 'เปิด SABAii จากไอคอนบนหน้าจอโฮม แล้วกลับมาเปิดสวิตช์ที่นี่')),
     h('p.muted', 'ต้องเป็น iOS 16.4 ขึ้นไป'));
 }
 
@@ -265,8 +231,7 @@ export function taskRemindModal(t) {
         stop(); await app.store.patchTask(t.id, { remind_at: null }); api?.close(true); app.sync?.syncNow?.(); toast('ยกเลิกเตือนงานนี้แล้ว'); } }, 'ไม่เตือนงานนี้')) : '',
       mic, st, heard,
       h('div.tr-ex', EXAMPLES.map(x => h('button', { type: 'button', onclick: () => apply(x, true) }, x))),
-      h('div.tr-type', input, h('button.btn.primary', { type: 'button', id: 'tr-set', onclick: () => apply(input.value, true) }, 'ตั้ง')),
-      h('button.tr-link', { type: 'button', onclick: () => { stop(); api?.close(true); setTimeout(notifyModal, 320); } }, 'ตั้งเวลาเตือนของแต่ละวิชา ›'));
+      h('div.tr-type', input, h('button.btn.primary', { type: 'button', id: 'tr-set', onclick: () => apply(input.value, true) }, 'ตั้ง')));
   }
   paint();
   api = openModal({ title: 'จะให้เตือนตอนไหน', body, onClose: stop });
