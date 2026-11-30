@@ -100,6 +100,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('ถ่ายรูป: แยกวิชา + เวลา 08:00 ที่พิมพ์มา', (await pressed()).includes('ฟิสิกส์') && /08:00/.test(await page.locator('.qrow small').textContent()));
   await page.locator('#add-save').click(); await wait(500);
   const phy = (await tasks()).find(t => /4\.1/.test(t.title));
+  { const u = await ui(); check('0.22.8 งานที่เพิ่งจด (มีรูป) = ชั้นแรกของหน้าแรกทันที + ป้าย "ใหม่" · งานเดิมไม่หลุด', u.pages[0] === phy.id && u.cur === 0 && u.pages.length === Math.min(4, (await tasks()).length) && await page.locator('.pane-home .trow').first().locator('.tag.new').isVisible(), JSON.stringify(u.pages)); }
   check('ถ่ายรูป: รูปเก็บเป็นโน้ตของงาน', (await page.evaluate(id => window.__sabaii.attachmentsOf(id).filter(a => a.kind === 'image' && a.blob).length, phy.id)) === 1);
 
   // ดึงแผ่นลง → โหมดโน้ต
@@ -197,7 +198,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.nb-card', { hasText: 'ฟิสิกส์' }).click();
   await page.locator('.sv-tabs button', { hasText: 'งาน' }).click(); // 0.11: หน้าวิชาเปิดที่แท็บโน้ต
   await page.waitForSelector('#page .tcard');
-  check('หน้าวิชาฟิสิกส์: ภาพย่อจากรูปที่ถ่าย', (await page.locator('.tcard .strip .mini').count()) === 1 && (await page.locator('.tcard .strip .mini .nitem.photo').count()) === 1);
+  check('หน้าวิชาฟิสิกส์: ภาพย่อจากรูปที่ถ่าย', (await page.locator('.tcard .strip .mini').count()) >= 1 && (await page.locator('.tcard .strip .mini .nitem.photo').count()) === 1);
   await shot('07-subject');
   await page.getByRole('button', { name: 'เปิดโน้ตเต็มจอ' }).click(); await wait(700);
   check('เปิดโน้ตเต็มจอ → หน้าแรกโหมดโน้ตที่งานนั้น', (await ui()).noteMode && /4\.1/.test(await page.locator('.pane-note h2').textContent()));

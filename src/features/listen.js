@@ -113,6 +113,7 @@ export function listenTask() {
     saving = true; saveBtn.disabled = true; stop();
     try {
       const saved = await app.store.addTasks(items);
+      if (saved[0]) app.showFresh?.(saved[0].id); // 0.22.8: งานใหม่ขึ้นชั้นแรกของหน้าแรกทันที
       if (mode === 'teacher') {
         const when = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         for (const t of saved) {
