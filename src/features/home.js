@@ -223,9 +223,8 @@ function renderStage() {
   if (extra && task(extra) && !pages.includes(extra)) { const at = prevPages.indexOf(extra); at >= 0 ? pages.splice(at, 0, extra) : pages.push(extra); } else if (!task(extra)) extra = null;
   stage.replaceChildren(...pages.map((id, pageIndex) => {
     const t = task(id), s = subj(t.subject_id), notes = notesOf(id);
-    const row = h('div.nrow', notes.length ? notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0)) : h('div.nitem.empty',
-      h('div', h('b', 'ยังไม่มีโน้ตของงานนี้'), h('p.muted', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอกไว้ตรงนี้'),
-        h('button.go', { onclick: () => addNote(id, 'camera') }, '+ ถ่ายรูป'))));
+    // ท้ายแถวมีการ์ด "เพิ่ม" เสมอ (ปัดไปสุดแล้วเจอ) · ทุกการ์ดมีปุ่มถังขยะเล็ก ๆ มุมซ้ายบน (ลบทันที + เลิกทำได้)
+    const row = h('div.nrow', notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0, { del: true })), addCard(id, !notes.length));
     const img = notes.find(a => a.kind === 'image' && a.blob);
     const sec = h('section.npage', { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
       h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), row,
@@ -236,6 +235,17 @@ function renderStage() {
   if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div', h('b', 'ยังไม่มีงาน'), h('p.muted', 'เพิ่มงานแล้วรูปกระดาน ใบงาน และโน้ตจะมาอยู่ตรงนี้'))))));
   for (const pg of stage.querySelectorAll('.npage[data-id]')) { const x = rowX.get(pg.dataset.id); if (x) pg.querySelector('.nrow')?.scrollTo({ left: x, behavior: 'instant' }); }
   goPage(Math.max(0, pages.indexOf(keep)), false);
+  // เพิ่งเพิ่ม/กู้รูปหรือโน้ต → เลื่อนแถวไปที่ชิ้นล่าสุดให้เห็นทันที (ไม่ต้องปัดหาเอง)
+  const sn = app.showNote; app.showNote = null;
+  const pg = sn && stage.querySelector(`.npage[data-id="${CSS.escape(sn)}"] .nrow`), items = pg?.querySelectorAll('.nitem:not(.addcard)');
+  if (items?.length) requestAnimationFrame(() => { const it = items[items.length - 1]; pg.scrollTo({ left: it.offsetLeft - (pg.clientWidth - it.offsetWidth) / 2, behavior: 'smooth' }); });
+}
+/** การ์ดท้ายแถว: ถ่ายรูป · เลือกรูป (ได้หลายรูป) · จดข้อความ — ไม่มีโน้ตเลย = การ์ดใหญ่พร้อมคำอธิบาย */
+function addCard(id, empty) {
+  const b = (kind, icon, label) => h('button.addbtn', { onclick: () => addNote(id, kind), html: ic(icon) + `<span>${label}</span>` });
+  return h('div.nitem.empty.addcard', h('div',
+    empty ? [h('b', 'ยังไม่มีโน้ตของงานนี้'), h('p.muted', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอกไว้ตรงนี้')] : h('b', 'เพิ่มโน้ต'),
+    h('div.addbtns', b('camera', 'camera', 'ถ่ายรูป'), b('photo', 'img', 'เลือกรูป'), b('text', 'text', 'จดข้อความ'))));
 }
 let landT = 0;
 export function goPage(i, smooth = true) {

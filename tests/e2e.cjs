@@ -112,7 +112,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('โหมดโน้ต: เมนูล่างหลบ + ปุ่ม "เริ่มทำ" · โครงเดียวกันตั้งแต่ก่อนเริ่ม (หน้าปก + กล่องโน้ต)', (await page.locator('#nav.away').count()) === 1 && await page.locator('.pane-note .fstart').isVisible() && await page.locator('.pane-note .fpane.is-todo .fpaper').isVisible());
   await page.locator('.pane-note .fstart').click(); await wait(300);
   check('"ทำเลย" = เริ่มทำ (จับเวลา) ไม่ติ๊กเสร็จ', (await tasks()).filter(t => t.status === 'done').length === 0 && (await tasks()).filter(t => t.status === 'doing').length === 1 && await page.locator('.pane-note .timer').isVisible());
-  await page.getByRole('button', { name: 'ข้อความ' }).click();
+  await page.getByRole('button', { name: 'เพิ่มโน้ตข้อความ' }).click();
   await page.fill('#note-text', 'ครูบอกทำแค่ข้อคี่');
   await page.getByRole('button', { name: 'บันทึกโน้ต' }).click(); await wait(400);
   check('จดโน้ต → ขึ้นในชั้นโน้ต', await page.locator('.npage').first().locator('.nitem.sticky', { hasText: 'ครูบอกทำแค่ข้อคี่' }).isVisible());
@@ -204,7 +204,25 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('เปิดโน้ตเต็มจอ → หน้าแรกโหมดโน้ตที่งานนั้น', (await ui()).noteMode && /4\.1/.test(await page.locator('.pane-note h2').textContent()));
   await page.locator('.npage .nitem.photo .zoom').first().click({ force: true });
   check('แตะรูป → ดูเต็มจอ', await page.locator('.viewer').isVisible());
-  await page.locator('.viewer').click();
+  // 0.23.2 เพิ่ม/ลบรูปง่ายขึ้น: ลบจากหน้ารูปเต็มจอ/ถังขยะบนการ์ด (ไม่ต้องยืนยัน + เลิกทำได้) · การ์ด "เพิ่มโน้ต" ท้ายแถว · เลือกได้หลายรูป
+  const pid = await page.evaluate(() => window.__ui.homeState().pages[window.__ui.homeState().cur]);
+  const nOf = () => page.evaluate(id => window.__sabaii.state.attachments.filter(a => a.task_id === id).length, pid);
+  const n0 = await nOf();
+  check('0.23.2 รูปเต็มจอมีปุ่ม "ลบรูปนี้"', await page.locator('.viewer .vdel').isVisible());
+  await page.locator('.viewer .vdel').click(); await wait(400);
+  check('0.23.2 ลบรูปทันที (ไม่มีกล่องยืนยัน) + ปุ่มเลิกทำ', (await nOf()) === n0 - 1 && !(await page.locator('.modal').count()) && await page.locator('#toast button', { hasText: 'เลิกทำ' }).isVisible());
+  await page.locator('#toast button').click(); await wait(500);
+  check('0.23.2 เลิกทำ → รูปกลับมา', (await nOf()) === n0 && (await page.locator(`.npage[data-id="${pid}"] .nitem.photo`).count()) === 1);
+  const pg = page.locator(`.npage[data-id="${pid}"]`);
+  check('0.23.2 ทุกการ์ดโน้ตมีถังขยะ · ท้ายแถวมีการ์ดเพิ่มโน้ต 3 ปุ่ม', (await pg.locator('.nitem .ndel').count()) === n0 && (await pg.locator('.addcard .addbtn').allTextContents()).join(',') === 'ถ่ายรูป,เลือกรูป,จดข้อความ');
+  const png = require('fs').readFileSync(path.join(ROOT, 'icon-192.png'));
+  const [mfc] = await Promise.all([page.waitForEvent('filechooser'), pg.locator('.addbtn', { hasText: 'เลือกรูป' }).click()]);
+  check('0.23.2 เลือกรูปจากอัลบั้มได้หลายรูป', mfc.isMultiple());
+  await mfc.setFiles([{ name: 'a.png', mimeType: 'image/png', buffer: png }, { name: 'b.png', mimeType: 'image/png', buffer: png }]); await wait(1500);
+  check('0.23.2 เพิ่ม 2 รูปทีเดียว', (await nOf()) === n0 + 2 && /เพิ่ม 2 รูปแล้ว/.test(await page.locator('#toast').textContent()));
+  await pg.locator('.nitem.photo .ndel').last().click(); await wait(300);
+  await pg.locator('.nitem.photo .ndel').last().click(); await wait(300);
+  check('0.23.2 ถังขยะบนการ์ดลบได้เลย', (await nOf()) === n0);
   await page.locator('#note-back').click(); await wait(400);
 
   // หน้าฉัน

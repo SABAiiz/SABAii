@@ -3,16 +3,18 @@ export const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
 export const MAX_INPUT_BYTES = 15 * 1024 * 1024;
 const MAX_SIDE = 1600;
 
-/** เปิดตัวเลือกไฟล์ (camera = เปิดกล้องหลังบนมือถือ) · ผู้ใช้กดยกเลิก = คืน null */
-export function pickImage({ camera = false } = {}) {
+/** เปิดตัวเลือกไฟล์ (camera = เปิดกล้องหลังบนมือถือ) · ผู้ใช้กดยกเลิก = คืน null · multiple = เลือกหลายรูป → คืนอาร์เรย์ (ยกเลิก = []) */
+export function pickImage({ camera = false, multiple = false } = {}) {
   return new Promise(resolve => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = ALLOWED.join(',');
     if (camera) input.capture = 'environment';
+    if (multiple && !camera) input.multiple = true;
     input.style.display = 'none';
-    input.onchange = () => { resolve(input.files?.[0] || null); input.remove(); };
-    input.oncancel = () => { resolve(null); input.remove(); };
+    const many = multiple && !camera;
+    input.onchange = () => { resolve(many ? [...(input.files || [])] : input.files?.[0] || null); input.remove(); };
+    input.oncancel = () => { resolve(many ? [] : null); input.remove(); };
     document.body.append(input);
     input.click();
   });

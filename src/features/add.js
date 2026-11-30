@@ -127,12 +127,22 @@ export async function addNote(id, kind) {
   }
   if (kind === 'photo' || kind === 'camera') {
     closeModal();
-    const img = await getImage(kind === 'camera'); if (!img) return;
-    try {
-      await app.store.addAttachment(id, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type });
-      toast('เพิ่มรูปแล้ว');
-    } catch (e) { toast(e.message || 'บันทึกรูปไม่สำเร็จ'); }
-    finally { URL.revokeObjectURL(img.url); }
+    // อัลบั้ม = เลือกได้หลายรูปทีเดียว · กล้อง = ทีละรูป · เพิ่มแล้วแถวโน้ตเลื่อนไปที่รูปใหม่ให้เห็นทันที
+    const files = kind === 'camera' ? [await pickImage({ camera: true })].filter(Boolean) : await pickImage({ multiple: true });
+    if (!files.length) return;
+    let ok = 0, err = '';
+    if (files.length > 1) toast(`กำลังเพิ่ม ${files.length} รูป…`);
+    for (const f of files.slice(0, 20)) {
+      let img;
+      try { img = await prepareImage(f, { withThumbnail: true }); } catch (e) { err = e.message; continue; }
+      try {
+        app.showNote = id; // ให้หน้าโน้ตเลื่อนไปรูปล่าสุดของงานนี้
+        await app.store.addAttachment(id, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type });
+        ok++;
+      } catch (e) { err = e.message || 'บันทึกรูปไม่สำเร็จ'; }
+      finally { URL.revokeObjectURL(img.url); }
+    }
+    toast(ok ? (ok > 1 ? `เพิ่ม ${ok} รูปแล้ว` : 'เพิ่มรูปแล้ว') + (err ? ` · บางรูปเพิ่มไม่ได้` : '') : err || 'บันทึกรูปไม่สำเร็จ');
     return;
   }
   if (kind === 'voice' && !speechSupported()) { toast('เครื่องนี้ใช้พูดไม่ได้ — จดแทนนะ'); kind = 'text'; }
@@ -142,7 +152,7 @@ export async function addNote(id, kind) {
     title: `โน้ต · ${fullTitle(t)}`, body: h('div', kind === 'voice' ? micBlock('กำลังฟัง…') : '', ta),
     foot: h('button.btn.primary', { onclick: async () => {
       rec?.stop(); const v = ta.value.trim(); if (!v) return toast('ยังว่างอยู่');
-      await app.store.addAttachment(id, { kind: 'text', text: v.slice(0, 2000) }); closeModal(); toast('จดโน้ตแล้ว');
+      app.showNote = id; await app.store.addAttachment(id, { kind: 'text', text: v.slice(0, 2000) }); closeModal(); toast('จดโน้ตแล้ว');
     } }, 'บันทึกโน้ต'),
     isDirty: () => !!ta.value.trim(), onClose: () => rec?.abort(),
   });
@@ -177,11 +187,8 @@ export function editTask(id) {
         h('div.frow', lab('e-type', 'ประเภท', type), lab('e-place', 'สถานที่', place)),
         lab('e-est', 'ใช้เวลาประมาณ (นาที)', est), lab('e-desc', 'รายละเอียด', desc)),
       h('button.list-btn', { onclick: async () => { await app.store.patchTask(id, { pinned_at: t.pinned_at ? null : new Date().toISOString() }); closeModal(); toast(t.pinned_at ? 'เลิกปักหมุดแล้ว' : 'ปักไว้บนสุดแล้ว'); }, html: ic('pin') + `<span>${t.pinned_at ? 'เลิกปักหมุด' : 'ปักไว้บนสุดของงานแนะนำ'}</span>` }),
-      notes.length ? h('div', h('label.flabel', `โน้ต ${notes.length} รายการ`), h('div.strip', notes.map(a => h('div.notewrap', miniOf(a),
-        h('button.del', { 'aria-label': 'ลบโน้ตนี้', html: ic('trash'), onclick: async () => {
-          if (!await confirmBox({ title: 'ลบโน้ตนี้?', ok: 'ลบ', danger: true })) return;
-          await app.store.removeAttachment(a.id); closeModal(); editTask(id);
-        } }))))) : ''),
+      notes.length ? h('div', h('label.flabel', `โน้ต ${notes.length} รายการ`), h('div.strip', notes.map(a => { const w = h('div.notewrap', miniOf(a),
+        h('button.del', { 'aria-label': 'ลบโน้ตนี้', html: ic('trash'), onclick: () => { w.remove(); removeNote(a); } })); return w; }))) : ''),
     foot: [
       h('button.btn.danger', { onclick: async () => {
         if (!await confirmBox({ title: 'ลบงานนี้?', body: 'กู้คืนได้ทันทีจากปุ่ม "เลิกทำ" หลังลบ', ok: 'ลบงาน', danger: true })) return;
@@ -195,16 +202,29 @@ export function editTask(id) {
   });
 }
 
+/** ลบรูป/โน้ตของงานทันที (ไม่ต้องยืนยัน) + ปุ่ม "เลิกทำ" ในแจ้งเตือน · หน้าสมุด = แค่เอาออกจากงาน หน้าในสมุดยังอยู่ */
+export async function removeNote(a) {
+  if (!a) return;
+  await app.store.removeAttachment(a.id);
+  const msg = a.kind === 'image' ? 'ลบรูปแล้ว' : a.kind === 'page' ? 'เอาหน้าสมุดออกจากงานแล้ว' : 'ลบโน้ตแล้ว';
+  toast(msg, { label: 'เลิกทำ', run: () => { app.showNote = a.task_id; return app.store.restoreAttachment(a); } });
+}
+const delBtn = a => h('button.ndel', { 'aria-label': a.kind === 'image' ? 'ลบรูปนี้' : a.kind === 'page' ? 'เอาหน้าสมุดนี้ออกจากงาน' : 'ลบโน้ตนี้', html: ic('trash'),
+  onclick: e => { e.stopPropagation(); removeNote(a); } });
+
 /** ภาพย่อโน้ตแบบ Canva: วาดโน้ตจริงขนาดเต็ม (กว้าง 300) แล้วย่อทั้งแผ่น */
 const MINI_W = 300;
 /** การ์ดโน้ต 1 ใบ · ใช้กับ notes.map(noteEl) ได้ตรง ๆ (all = โน้ตทั้งหมดของงาน → ป้ายบอก "1/3") */
-export function noteEl(a, i = 0, all = null, eager = false) {
+export function noteEl(a, i = 0, all = null, eager = false, { del = false } = {}) {
   const tilt = i % 2 ? 'tilt-r' : 'tilt-l';
   if (a.kind === 'page') {
-    const holder = h('div.nitem.empty.' + tilt, h('p.muted', 'กำลังเปิดหน้าในสมุด…'));
+    const holder = h('div.nitem.empty.' + tilt, h('p.muted', 'กำลังเปิดหน้าในสมุด…'), del ? delBtn(a) : '');
     import('./sketch.js').then(({ pageNoteEl }) => {
-      if (holder.isConnected) holder.replaceWith(pageNoteEl(a, tilt, all?.length > 1 ? h('b.ncount', `${i + 1}/${all.length}`) : null));
-    }, () => { holder.textContent = 'เปิดหน้าในสมุดไม่ได้'; });
+      if (!holder.isConnected) return;
+      const el = pageNoteEl(a, tilt, all?.length > 1 ? h('b.ncount', `${i + 1}/${all.length}`) : null);
+      if (del) el.append(delBtn(a));
+      holder.replaceWith(el);
+    }, () => { holder.firstChild.textContent = 'เปิดหน้าในสมุดไม่ได้'; });
     return holder;
   }
   const d = new Date(a.created_at);
@@ -215,18 +235,20 @@ export function noteEl(a, i = 0, all = null, eager = false) {
     // รูปเต็มกรอบ (ตัดขอบส่วนเกิน · เจ้าของสั่ง 26 พ.ย.) — แตะเพื่อดูทั้งใบไม่ตัดขอบ
     const src = urlOf(a, true);
     return h('div.nitem.photo.' + tilt, { style: { '--src': `url("${src}")` } },
-      h('button.zoom', { 'aria-label': 'ดูรูปเต็มจอ', onclick: () => viewPhoto(urlOf(a)) }, h('img', { src, alt: 'รูปโน้ตของงาน', loading: eager ? 'eager' : 'lazy', decoding: 'async' }), h('span.nexp', { 'aria-hidden': 'true', html: ic('expand') })), when);
+      h('button.zoom', { 'aria-label': 'ดูรูปเต็มจอ', onclick: () => viewPhoto(urlOf(a), del ? a : null) }, h('img', { src, alt: 'รูปโน้ตของงาน', loading: eager ? 'eager' : 'lazy', decoding: 'async' }), h('span.nexp', { 'aria-hidden': 'true', html: ic('expand') })), when, del ? delBtn(a) : '');
   }
-  return h('div.nitem.sticky.' + tilt, a.text, when);
+  return h('div.nitem.sticky.' + tilt, a.text, when, del ? delBtn(a) : '');
 }
 export function miniOf(a, w = 96, hgt = 128, cls = '') {
   const k = w / MINI_W;
   return h('div.mini' + cls, { style: { width: w + 'px', height: hgt + 'px' }, 'aria-hidden': 'true' },
     h('div.mini-in', { style: { width: MINI_W + 'px', height: Math.round(hgt / k) + 'px', transform: `scale(${k})` } }, noteEl(a)));
 }
-export function viewPhoto(src) {
+/** ดูรูปเต็มจอ · a = โน้ตรูป → มีปุ่ม "ลบรูปนี้" ด้านล่าง */
+export function viewPhoto(src, a = null) {
   const box = h('div.viewer', { role: 'dialog', 'aria-label': 'รูปเต็มจอ', onclick: () => close() },
-    h('img', { src, alt: 'รูปโน้ตของงาน' }), h('button.fab', { 'aria-label': 'ปิด', html: ic('close') }));
+    h('img', { src, alt: 'รูปโน้ตของงาน' }), h('button.fab', { 'aria-label': 'ปิด', html: ic('close') }),
+    a ? h('button.vdel', { onclick: e => { e.stopPropagation(); close(); removeNote(a); }, html: ic('trash') + '<span>ลบรูปนี้</span>' }) : '');
   const onKey = e => { if (e.key === 'Escape') close(); };
   const close = () => { box.remove(); removeEventListener('keydown', onKey); };
   addEventListener('keydown', onKey);

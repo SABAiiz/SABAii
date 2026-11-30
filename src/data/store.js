@@ -137,6 +137,12 @@ export function createStore(db, { now = () => new Date() } = {}) {
   async function unlinkPages(ids) {
     for (const a of state.attachments.filter(a => a.kind === 'page' && ids.includes(a.page_id))) await removeAttachment(a.id, false);
   }
+  /** เลิกลบโน้ต (ปุ่ม "เลิกทำ" หลังลบรูป/โน้ต) — ใส่กลับด้วย id เดิม · มีอยู่แล้ว = ไม่ซ้ำ */
+  async function restoreAttachment(a) {
+    if (!a || state.attachments.some(x => x.id === a.id)) return;
+    await putAttachment(a);
+    emit();
+  }
   async function removeAttachment(id, notify = true) {
     await db.del('attachments', id);
     state.attachments = state.attachments.filter(a => a.id !== id);
@@ -288,7 +294,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
   return {
     state, load, applyRemote, subscribe: fn => (listeners.add(fn), () => listeners.delete(fn)),
     addTasks, patchTask, removeTask, restoreTask, purgeTask,
-    addAttachment, removeAttachment, linkPage, attachmentsOf,
+    addAttachment, removeAttachment, restoreAttachment, linkPage, attachmentsOf,
     ensureSubject, updateSubject, deleteSubject,
     addBook, updateBook, deleteBook, pagesOf, savePage, addPage, duplicatePage, removePage, setPref, exportJSON, restoreBackup, addSamples, removeSamples,
     subjectsById: () => Object.fromEntries(state.subjects.map(s => [s.id, s])),
