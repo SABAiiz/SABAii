@@ -12,7 +12,7 @@ import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.24.0';
+globalThis.SABAII_VERSION = '0.24.1';
 const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', room: 'ห้อง', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -136,6 +136,7 @@ async function boot() {
   }).catch(() => toast('เตรียมบัญชีไม่สำเร็จ กรุณาเปิดแอปใหม่'));
   else requestAnimationFrame(() => setTimeout(syncIfIn, 0));
   profile.start();
+  setTimeout(() => import('./features/room.js').then(m => m.startLive()).catch(() => {}), 1500); // 0.24.1 ช่องสดของห้อง: เพื่อนเห็นว่าออนไลน์
   refreshPush(); // เปิดแจ้งเตือนไว้ = บอกเซิร์ฟเวอร์ซ้ำว่าเครื่องนี้ยังรับอยู่ (endpoint อาจเปลี่ยน)
   globalThis.__sabaii = store; // ใช้ตอนทดสอบเท่านั้น
   globalThis.__ui = { homeState, setSnap, goPage, openNotes: id => app.openNotes(id), startHandsfree: () => import('./features/handsfree.js').then(m => m.startHandsfree()), handSwipe: d => app.handsfree?.swipe(d) };

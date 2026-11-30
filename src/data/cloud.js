@@ -187,6 +187,8 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     },
     /** เรียก Edge Function ในนามผู้ใช้ */
     async fn(name, body = {}) { return (await api(`/functions/v1/${name}`, { method: 'POST', body })).json(); },
+    /** ที่อยู่ช่องสด (Supabase Realtime) + token ของผู้ใช้ — ใช้ใน data/live.js */
+    async liveInfo() { return { url: url.replace(/^http/, 'ws') + `/realtime/v1/websocket?apikey=${encodeURIComponent(key)}&vsn=1.0.0`, token: await token() }; },
     async touch() { try { await api('/rest/v1/rpc/touch_last_seen', { method: 'POST', body: {} }); } catch {} },
     /** ประวัติบัญชีล่าสุด (สมัคร · เข้าสู่ระบบ · ผูกวิธีเข้าใหม่) */
     async accountEvents(limit = 20) {

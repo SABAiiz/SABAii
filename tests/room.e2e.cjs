@@ -70,6 +70,7 @@ async function main() {
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
     const m = p.match(/^\/rest\/v1\/rpc\/(room_\w+)$/);
+    if (m && m[1] === 'room_view') views++;
     if (m) {
       const out = rpc(m[1], req.postDataJSON() || {});
       if (out && out.status && out.body) return route.fulfill({ status: out.status, contentType: 'application/json', headers: cors, body: JSON.stringify(out.body) });
@@ -78,6 +79,24 @@ async function main() {
     const body = p === '/rest/v1/items' ? [] : p === '/rest/v1/rpc/sync_push' ? 0 : {};
     return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
   });
+  // ช่องสดปลอม (Supabase Realtime · Phoenix JSON): ตอบ join · ส่งรายชื่อคนออนไลน์ · จดสิ่งที่แอปส่งมา
+  const rt = { sock: null, topic: null, joins: [], tracks: 0, casts: 0, closed: 0, present: [ME, 'f1', 'f2', 'f3'] };
+  const meta = () => ({ metas: [{ phx_ref: 'x' }] });
+  await ctx.routeWebSocket(/\/realtime\/v1\/websocket/, ws => {
+    rt.sock = ws;
+    ws.onMessage(raw => {
+      const m = JSON.parse(raw);
+      if (m.event === 'phx_join') {
+        rt.topic = m.topic; rt.joins.push(m);
+        ws.send(JSON.stringify({ topic: m.topic, event: 'phx_reply', ref: m.ref, payload: { status: 'ok', response: {} } }));
+        ws.send(JSON.stringify({ topic: m.topic, event: 'presence_state', payload: Object.fromEntries(rt.present.map(k => [k, meta()])) }));
+      } else if (m.event === 'presence' && m.payload?.event === 'track') rt.tracks++;
+      else if (m.event === 'broadcast' && m.payload?.event === 'cards') rt.casts++;
+    });
+    ws.onClose(() => { rt.closed++; });
+  });
+  const push = (event, payload) => rt.sock.send(JSON.stringify({ topic: rt.topic, event, payload }));
+  let views = 0;
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -157,10 +176,30 @@ async function main() {
   await page.click('#rm-card-go'); await wait(800);
   check('เพิ่มการ์ดให้ทั้งห้อง → ขึ้นในต้องทำ', db.cards.some(c => c.title === 'สอบย่อยบทที่ 4' && c.subject === 'ฟิสิกส์' && c.by === ME) && (await page.locator('.rm-cards').innerText()).includes('สอบย่อยบทที่ 4'));
 
+  // 0.24.1 ช่องสด
+  const join = rt.joins.at(-1);
+  check('ช่องสด: ต่อช่องของห้อง ใช้ token ผู้ใช้ · presence key = id ของฉัน · บอกว่าออนไลน์ (track)', !!join && join.topic === 'realtime:sabaii-room-' + room.id && join.payload.access_token === SESSION.access_token && join.payload.config.presence.key === ME && rt.tracks >= 1);
+  check('ช่องสด: เพิ่ม/ติ๊กการ์ด → บอกเพื่อนในห้อง (broadcast cards)', rt.casts >= 3, String(rt.casts));
+  push('presence_diff', { joins: { f4: meta() }, leaves: { f1: meta() } }); await wait(300);
+  const dot = name => page.locator('.rm-who', { hasText: name }).locator('.rm-dot').getAttribute('class');
+  check('ช่องสด: ปั้นเปิดแอป → เขียวทันที (ทั้งที่เข้าล่าสุด 5 ชม.ก่อน) · มายด์ปิดแอป → เทาทันที', (await dot('ปั้น')).includes('on') && (await dot('มายด์')).includes('off'));
+  rpc('room_card_add', { p_room: room.id, p_title: 'ใบงานเคมี', p_subject: 'เคมี', p_due: ymd(2) }, 'f2');
+  const before = views; push('broadcast', { type: 'broadcast', event: 'cards', payload: {} }); await wait(700);
+  check('ช่องสด: เพื่อนเพิ่มการ์ด → ขึ้นทันทีไม่ต้องรอ 30 วิ', views > before && (await page.locator('.rm-cards').innerText()).includes('ใบงานเคมี'));
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); }); await wait(300);
+  const closedHidden = rt.closed;
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); }); await wait(900);
+  check('ช่องสด: สลับไปแอปอื่น → ปิดช่อง (เพื่อนเห็นเทา) · กลับมา → ต่อใหม่', closedHidden >= 1 && rt.joins.length >= 2);
+  await page.locator('#nav a[data-r="tasks"]').click(); await wait(400);
+  push('presence_diff', { joins: { f5: meta() }, leaves: {} }); push('broadcast', { type: 'broadcast', event: 'cards', payload: {} }); await wait(800);
+  check('อยู่หน้าอื่น → ห้องไม่ไปวาดทับหน้านั้น', await page.locator('.rm-cards').count() === 0 && await page.evaluate(() => location.hash) === '#/tasks');
+  await page.locator('#nav a[data-r="room"]').click(); await wait(600);
+  await shot('room-7-live');
+
   // สมาชิก
   await page.locator('.rm-more').click(); await wait(400);
   const groups = await page.locator('.rm-members .rm-grp').allInnerTexts();
-  check('สมาชิก: กำลังทำ · ออนไลน์ · ออฟไลน์', groups.join('|') === 'กำลังทำ · 2|ออนไลน์ · 2|ออฟไลน์ · 2', groups.join('|'));
+  check('สมาชิก: กำลังทำ · ออนไลน์ · ออฟไลน์ (ตามช่องสด)', groups.join('|') === 'กำลังทำ · 2|ออนไลน์ · 3|ออฟไลน์ · 1', groups.join('|'));
   await shot('room-6-members');
   await page.keyboard.press('Escape'); await wait(350);
 

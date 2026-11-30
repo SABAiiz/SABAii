@@ -2,44 +2,58 @@
 //   หน้าตาจาก mockups/sabaii-room-profile.html (รอบ 5 ที่เจ้าของเลือก): แถวหน้าเพื่อน (รูปโปรไฟล์ที่ใช้ล็อกอิน + จุดสถานะ) ·
 //   ชื่อคอลัมน์ตัวใหญ่เป็นแท็บ (ต้องทำ / กำลังทำ / เสร็จ — ของใครของมัน) · การ์ดบอกว่าห้องเสร็จแล้วกี่คน และใครกำลังทำ
 //   หลังบ้าน: supabase/migrations/20261130_0006_rooms.sql (room_mine · room_create · room_join · room_view · room_card_*)
-//   ยังไม่มี (ขั้นถัดไป): สถานะออนไลน์แบบสด · หน้าโปรไฟล์ · อ่านด้วยกัน — ตอนนี้ "ออนไลน์" = เปิดแอปภายใน 15 นาที
+//   0.24.1 ออนไลน์แบบสด: data/live.js (Supabase Realtime presence) — เปิดแอปอยู่ = จุดเขียวทันที ปิดแอป = เทา · มีคนเพิ่ม/ติ๊กการ์ด = เพื่อนเห็นทันที
+//   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · ยังไม่มี (ขั้นถัดไป): หน้าโปรไฟล์ · อ่านด้วยกัน
 import { h, ic, put, toast, openModal, closeModal, confirmBox, subjIcon } from '../ui/kit.js';
+import { createLive } from '../data/live.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { app, S, today, visibleSubjects } from './shared.js';
 
 const LANES = [['todo', 'ต้องทำ'], ['doing', 'กำลังทำ'], ['done', 'เสร็จ']];
 const ONLINE_MS = 15 * 60e3;
 const rm = { rooms: null, cur: null, view: null, lane: 'todo', loading: false, err: '', at: 0, root: null };
+let live = null;
+const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => rerender(), onState: () => rerender(), onCards: () => { rm.at = 0; load(true); } });
+/** เปิดแอป (main.js) → ต่อช่องสดของห้องที่อยู่ เพื่อนเห็นว่าเราออนไลน์แม้ไม่ได้เปิดแท็บห้อง */
+export function startLive() { if (cloud()?.user() && !rm.rooms) load(true); }
+document.addEventListener('visibilitychange', () => { if (!live) return; document.visibilityState === 'visible' ? live.resume() : live.pause(); });
 
 /* ---------------------------------------------------------------- ข้อมูล */
 const cloud = () => app.cloud;
-function rerender() { if (rm.root?.isConnected) roomView(rm.root); }
+const onRoom = () => /^#\/?room(\/|$)/.test(location.hash) && !!rm.root?.isConnected; // #page ใช้ร่วมกันทุกหน้า → วาดใหม่เฉพาะตอนอยู่หน้าห้อง
+function rerender() { if (onRoom()) roomView(rm.root); }
 async function load(force = false) {
   if (rm.loading || (!force && Date.now() - rm.at < 20e3)) return;
   if (!cloud()?.user()) { rm.err = 'ต้องเข้าสู่ระบบก่อน'; rerender(); return; }
   rm.loading = true;
   try {
-    rm.rooms = await cloud().rpc('room_mine') || [];
+    const mine = await cloud().rpc('room_mine'); rm.rooms = Array.isArray(mine) ? mine : [];
     let id = rm.cur && rm.rooms.some(r => r.id === rm.cur) ? rm.cur : S().prefs.room_id;
     if (!rm.rooms.some(r => r.id === id)) id = rm.rooms[0]?.id || null;
     rm.cur = id;
+    getLive().room(id);
     rm.view = id ? await cloud().rpc('room_view', { p_room: id }) : null;
     rm.err = ''; rm.at = Date.now();
   } catch (e) { rm.err = e.offline ? 'ออฟไลน์อยู่ — ต่อเน็ตแล้วห้องจะโหลดเอง' : (e.message || 'โหลดห้องไม่ได้'); }
   finally { rm.loading = false; rerender(); }
 }
 // กลับมาที่แอป / ทุก 30 วิที่เปิดหน้าห้องอยู่ = โหลดใหม่ (เห็นเพื่อนติ๊กเสร็จโดยไม่ต้องกดอะไร)
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && rm.root?.isConnected) load(true); });
-setInterval(() => { if (document.visibilityState === 'visible' && rm.root?.isConnected) load(true); }, 30e3);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && onRoom()) load(true); });
+setInterval(() => { if (document.visibilityState === 'visible' && onRoom()) load(true); }, 30e3);
 
 async function call(name, body, okMsg) {
-  try { const r = await cloud().rpc(name, body); if (okMsg) toast(okMsg); return r ?? true; }
+  try {
+    const r = await cloud().rpc(name, body);
+    if (okMsg) toast(okMsg);
+    if (name.startsWith('room_card_')) live?.cardsChanged(); // เพื่อนในห้องโหลดใหม่ทันที
+    return r ?? true;
+  }
   catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'ทำไม่สำเร็จ ลองอีกครั้ง'); return null; }
 }
 const pickRoom = async id => { rm.cur = id; rm.view = null; rerender(); await app.store.setPref('room_id', id); load(true); };
 
 /* ---------------------------------------------------------------- ชิ้นส่วน */
-const online = m => m.me || (m.seen && Date.now() - Date.parse(m.seen) < ONLINE_MS);
+const online = m => m.me || (live?.connected() ? live.online().has(m.id) : !!m.seen && Date.now() - Date.parse(m.seen) < ONLINE_MS);
 const doingIds = () => new Set((rm.view?.cards || []).flatMap(c => c.doing || []));
 /** รูปโปรไฟล์ที่เพื่อนใช้ล็อกอิน (ไม่มี/รูปเสีย = ตัวอักษรแรกบนสีประจำคน) + จุดสถานะ: ฟ้า กำลังทำ · เขียว ออนไลน์ · เทา ออฟไลน์ */
 function face(m, size = 52, dot = true) {
