@@ -57,7 +57,7 @@ export async function addTask(kind = 'text', preset = '') {
   const ov = { subject_id: undefined, due_date: undefined }; // ที่ผู้ใช้แตะชิปเลือกเอง (ใช้กับงานเดียว)
   const preview = h('div.qpreview', { 'aria-live': 'polite' });
   const key = newId('d');
-  let drafts = [], saving = false;
+  let drafts = [], saving = false, pending = null;
   const saveBtn = h('button.btn.primary', { id: 'add-save', onclick: () => save() }, 'บันทึก');
 
   const current = () => drafts.map((d, i) => drafts.length === 1 ? { ...d,
@@ -76,17 +76,30 @@ export async function addTask(kind = 'text', preset = '') {
     saveBtn.textContent = list.length > 1 ? `บันทึก ${list.length} งาน` : 'บันทึก';
   }
   async function save() {
-    const items = current().filter(d => d.title).map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework',
+    const items = pending || current().filter(d => d.title).map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework',
       due_date: sane(d.due_date), due_time: d.due_time || null, source: img ? 'photo' : 'text', draft_key: `${key}-${i}` }));
     if (!items.length || saving) return;
-    saving = true; saveBtn.disabled = true;
+    saving = true; saveBtn.disabled = true; ta.disabled = true; preview.inert = true;
+    const first = () => S().tasks.find(t => t.draft_key === items[0].draft_key && !t.deleted_at);
     try {
-      const saved = await app.store.addTasks(items);
-      if (saved[0]) app.showFresh?.(saved[0].id); // 0.22.8: งานใหม่ขึ้นชั้นแรกของหน้าแรกทันที
-      if (img && saved[0]) await app.store.addAttachment(saved[0].id, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type });
+      await app.store.addTasks(items);
+      const saved = first();
+      if (img) await app.store.addAttachment(saved.id, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type });
+      if (saved) app.showFresh?.(saved.id);
       closeModal();
-      toast(`บันทึก ${saved.length} งานแล้ว`, saved[0] ? { label: 'ดูโน้ต', run: () => app.openNotes(saved[0].id) } : null);
-    } catch (e) { saving = false; saveBtn.disabled = false; toast(e.message || 'บันทึกไม่สำเร็จ'); }
+      const message = S().dbKind === 'memory' ? 'เก็บงานไว้ชั่วคราวในหน้านี้' : `บันทึก ${items.length} งานแล้ว`;
+      toast(message, saved ? { label: 'ดูโน้ต', run: () => app.openNotes(saved.id) } : null);
+    } catch (e) {
+      saving = false; saveBtn.disabled = false;
+      if (first()) {
+        pending = items;
+        saveBtn.textContent = 'ลองบันทึกอีกครั้ง';
+        toast('บันทึกได้บางส่วน ลองอีกครั้งเพื่อบันทึกส่วนที่เหลือ');
+      } else {
+        ta.disabled = false; preview.inert = false;
+        toast(e.message || 'บันทึกไม่สำเร็จ');
+      }
+    }
   }
   ta.addEventListener('input', paint);
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); } });
