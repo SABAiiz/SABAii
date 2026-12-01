@@ -49,38 +49,57 @@ document.addEventListener('visibilitychange', () => { if (!live) return; documen
 const cloud = () => app.cloud;
 const onRoom = () => /^#\/?room(\/|$)/.test(location.hash) && !!rm.root?.isConnected; // #page ใช้ร่วมกันทุกหน้า → วาดใหม่เฉพาะตอนอยู่หน้าห้อง
 function rerender() { if (onRoom()) roomView(rm.root); }
-// 0.33 จำห้องล่าสุดไว้ในเครื่อง → แตะแท็บห้องแล้วเห็นกระดานทันที แล้วค่อยอัปเดตจากเซิร์ฟเวอร์เบื้องหลัง (แยกตามบัญชี)
+// 0.33 จำทุกห้องที่เคยเปิดไว้ในเครื่อง → แตะแท็บห้อง/สลับชิปห้องแล้วเห็นกระดานทันที แล้วค่อยอัปเดตจากเซิร์ฟเวอร์เบื้องหลัง (แยกตามบัญชี)
 const KEEP = 'sabaii-room-last';
+const seenViews = new Map(); // id ห้อง → กระดานล่าสุดที่โหลดได้
 function restore() {
   if (rm.rooms) return;
   try {
     const k = JSON.parse(localStorage.getItem(KEEP) || 'null');
     if (!k || k.user !== cloud()?.user()?.id || !Array.isArray(k.rooms)) return;
-    rm.rooms = k.rooms; rm.cur = k.cur; rm.view = k.view?.room?.id === k.cur ? k.view : null;
+    for (const [id, v] of Object.entries(k.views || {})) if (v?.room?.id === id) seenViews.set(id, v);
+    const pref = S().prefs.room_id, cur = k.rooms.some(r => r.id === pref) ? pref : k.cur; // ห้องที่เลือกล่าสุด (บันทึกทันทีตอนแตะชิป)
+    rm.rooms = k.rooms; rm.cur = cur; rm.view = seenViews.get(cur) || null;
     applyKind();
   } catch {}
 }
 function keep() {
-  try { localStorage.setItem(KEEP, JSON.stringify({ user: cloud()?.user()?.id, rooms: rm.rooms, cur: rm.cur, view: rm.view })); } catch {}
+  for (const id of seenViews.keys()) if (!rm.rooms.some(r => r.id === id)) seenViews.delete(id); // ออกจากห้องแล้ว ไม่ต้องจำ
+  try { localStorage.setItem(KEEP, JSON.stringify({ user: cloud()?.user()?.id, rooms: rm.rooms, cur: rm.cur, views: Object.fromEntries(seenViews) })); } catch {}
+  prunePhotos();
 }
+/** สลับไปห้องอื่น: ใช้กระดานที่จำไว้ทันที (ไม่มี = "กำลังเปิดห้อง…") แล้วโหลดของใหม่ */
+function showRoom(id) { rm.cur = id; rm.view = seenViews.get(id) || null; if (rm.view) applyKind(); }
 async function load(force = false) {
-  if (rm.loading || (!force && Date.now() - rm.at < 20e3)) return;
+  // กำลังโหลดอยู่ + มีคนสั่งโหลดใหม่ (เช่น แตะชิปห้องอื่น) → โหลดอีกรอบทันทีที่รอบนี้จบ ไม่ทิ้งคำสั่ง
+  if (rm.loading) { if (force) rm.again = true; return; }
+  if (!force && Date.now() - rm.at < 20e3) return;
   if (!cloud()?.user()) { rm.err = 'ต้องเข้าสู่ระบบก่อน'; rerender(); return; }
-  rm.loading = true;
+  rm.loading = true; rm.again = false;
   try {
-    const mine = await cloud().rpc('room_mine'); rm.rooms = Array.isArray(mine) ? mine : [];
-    let id = rm.cur && rm.rooms.some(r => r.id === rm.cur) ? rm.cur : S().prefs.room_id;
+    // รู้ห้องที่จะเปิดอยู่แล้ว → ขอรายชื่อห้องกับกระดานพร้อมกัน (รอเซิร์ฟเวอร์รอบเดียว แทนสองรอบต่อกัน)
+    const want = rm.cur || S().prefs.room_id;
+    const [mine, early] = await Promise.all([cloud().rpc('room_mine'), want ? cloud().rpc('room_view', { p_room: want }).catch(() => null) : null]);
+    rm.rooms = Array.isArray(mine) ? mine : [];
+    let id = rm.cur && rm.rooms.some(r => r.id === rm.cur) ? rm.cur : S().prefs.room_id; // rm.cur ณ ตอนนี้ = ห้องที่ผู้ใช้เลือกล่าสุด
     if (!rm.rooms.some(r => r.id === id)) id = rm.rooms[0]?.id || null;
-    rm.cur = id;
+    if (id !== rm.cur) showRoom(id);
     getLive().room(id);
-    rm.view = id ? await cloud().rpc('room_view', { p_room: id }) : null;
+    const v = !id ? null : early?.room?.id === id ? early : await cloud().rpc('room_view', { p_room: id });
+    if (id) seenViews.set(id, v);
+    if (rm.cur !== id) { rm.again = true; return; } // ระหว่างรอ ผู้ใช้สลับไปห้องอื่นแล้ว → ไม่ทับ โหลดห้องใหม่ต่อ
+    rm.view = v;
     rm.err = ''; rm.at = Date.now();
     applyKind(); markSeen(); keep();
     if (rm.view) attachStudy({ live: getLive, view: () => rm.view, me: () => cloud().user()?.id, face,
       setCard: async (c, status) => { if (await call('room_card_set', { p_card: c.id, p_status: status }, status === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน` : null)) load(true); } });
     studyChanged();
   } catch (e) { rm.err = e.offline ? 'ออฟไลน์อยู่ — ต่อเน็ตแล้วห้องจะโหลดเอง' : (e.message || 'โหลดห้องไม่ได้'); }
-  finally { rm.loading = false; rerender(); navDot(); }
+  finally {
+    rm.loading = false;
+    if (rm.again) { rm.again = false; load(true); }
+    rerender(); navDot();
+  }
 }
 /** 0.32 เปิดห้องอยู่ = เห็นของใหม่ของห้องนั้นแล้ว (เลขแดงบนชิปห้องหาย) */
 function markSeen() {
@@ -108,7 +127,7 @@ async function call(name, body, okMsg) {
   }
   catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'ทำไม่สำเร็จ ลองอีกครั้ง'); return null; }
 }
-const pickRoom = async id => { rm.cur = id; rm.view = null; rerender(); await app.store.setPref('room_id', id); load(true); };
+const pickRoom = async id => { showRoom(id); rerender(); await app.store.setPref('room_id', id); load(true); };
 
 /* ---------------------------------------------------------------- ชิ้นส่วน */
 const online = m => m.me || (live?.connected() ? live.online().has(m.id) : !!m.seen && Date.now() - Date.parse(m.seen) < ONLINE_MS);
@@ -172,9 +191,26 @@ function photoInto(el, path) {
   if (u) { el.style.backgroundImage = `url("${u}")`; return el; }
   if (u === undefined) {
     photos.set(path, '');
-    cloud().downloadRoomPhoto(path).then(b => { photos.set(path, URL.createObjectURL(b)); rerender(); }).catch(() => setTimeout(() => photos.delete(path), 60e3));
+    photoBlob(path).then(b => { photos.set(path, URL.createObjectURL(b)); rerender(); }).catch(() => setTimeout(() => photos.delete(path), 60e3));
   }
   return el;
+}
+// 0.33 รูปกระดานเก็บในเครื่อง (ชื่อไฟล์ไม่ซ้ำ ไม่เปลี่ยน) → เปิดแอปใหม่ไม่ต้องโหลดซ้ำ · ล้างตอนออกจากระบบ (account.js)
+const PHOTO_CACHE = 'room-photos';
+const photoKey = p => new URL('/__room-photo/' + p, location.origin).href;
+async function photoBlob(path) {
+  try { const hit = await (await caches.open(PHOTO_CACHE)).match(photoKey(path)); if (hit) return await hit.blob(); } catch {}
+  const b = await cloud().downloadRoomPhoto(path);
+  try { await (await caches.open(PHOTO_CACHE)).put(photoKey(path), new Response(b, { headers: { 'content-type': b.type || 'image/jpeg' } })); } catch {}
+  return b;
+}
+/** ลบรูปที่ไม่มีการ์ดไหนใช้แล้ว (การ์ดถูกลบ/ออกจากห้อง) */
+async function prunePhotos() {
+  try {
+    const used = new Set([...seenViews.values()].flatMap(v => v?.cards || []).map(c => c.photo && photoKey(c.photo)).filter(Boolean));
+    const c = await caches.open(PHOTO_CACHE);
+    for (const req of await c.keys()) if (!used.has(req.url)) c.delete(req);
+  } catch {}
 }
 /** สีพื้นจากรูป (ครึ่งล่าง) ทำให้เข้มพอให้ตัวหนังสือขาวอ่านได้ — ภาษาเดียวกับธีมโน้ต "ภาพ" */
 async function tintOf(blob) {
@@ -282,7 +318,7 @@ function hero(c, v) {
 export function roomView(root, arg) {
   rm.root = root;
   // 0.32 #/room/<id ห้อง> (แตะแจ้งเตือนของห้อง) → เปิดห้องนั้น แล้วกลับเป็น #/room
-  if (arg) { history.replaceState(history.state, '', '#/room'); if (arg !== rm.cur) { rm.cur = arg; rm.view = null; app.store.setPref('room_id', arg); load(true); } }
+  if (arg) { history.replaceState(history.state, '', '#/room'); if (arg !== rm.cur) { showRoom(arg); app.store.setPref('room_id', arg); load(true); } }
   document.body.dataset.rv = S().prefs.room_style || 'a'; document.body.dataset.rc = S().prefs.room_card || 'card'; // 0.30 หน้าตาห้อง (ก เรียบตามแอป · ข สีสดแบบหน้าแรก · ค มืดแบบ Discord) — เลือกได้ในกล่องชวนเพื่อน
   restore();
   if (!rm.rooms && !rm.err) { put(root, h('div.phead', h('h1', 'ห้อง')), h('p.muted', { role: 'status' }, 'กำลังเปิดห้อง…')); load(true); return; }
