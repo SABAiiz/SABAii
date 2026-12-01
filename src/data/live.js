@@ -3,19 +3,19 @@
 //   broadcast "cards": มีคนเพิ่ม/ติ๊กการ์ด → เพื่อนในห้องโหลดใหม่ทันที (ไม่ต้องรอ 30 วิ)
 //   ต่อไม่ได้ / หลุด → ลองใหม่ช้าลงเรื่อย ๆ (2 → 4 → … สูงสุด 60 วิ) · ระหว่างนั้นแอปใช้ "เปิดแอปภายใน 15 นาที" แทน
 //   ปิดแอป/สลับไปแอปอื่น → ปิดช่อง (เพื่อนเห็นเป็นออฟไลน์) · กลับมา → ต่อใหม่
-export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () => {}, onCards = () => {}, onState = () => {} } = {}) {
+export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () => {}, onCards = () => {}, onState = () => {}, onCast = () => {} } = {}) {
   let ws = null, room = null, ref = 0, joinRef = null, beat = null, retry = 0, retryT = null, wantOpen = false;
-  let online = new Set(), connected = false;
+  let online = new Map(), connected = false, mine = {}; // online: id ผู้ใช้ → meta ล่าสุด (0.26 อ่านด้วยกัน: { study: { what, since, paused } })
   const topic = () => 'realtime:sabaii-room-' + room;
   const send = (event, payload, t = topic()) => { if (ws?.readyState === 1) ws.send(JSON.stringify({ topic: t, event, payload, ref: String(++ref), join_ref: t === 'phoenix' ? undefined : joinRef })); };
   const setConnected = v => { if (v !== connected) { connected = v; onState(v); } };
-  const keysOf = state => Object.keys(state || {});
+  const lastMeta = v => { const m = v?.metas?.at(-1) || {}; const { phx_ref, phx_ref_prev, ...rest } = m; return rest; };
 
   function close() {
     clearInterval(beat); beat = null;
     if (ws) { ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch {} }
     ws = null; joinRef = null;
-    if (online.size) { online = new Set(); onPresence(online); }
+    if (online.size) { online = new Map(); onPresence(online); }
     setConnected(false);
   }
   function later() {
@@ -43,14 +43,15 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
       if (m.event === 'phx_reply' && m.ref === joinRef) {
         if (m.payload?.status !== 'ok') { close(); return later(); }
         retry = 0; setConnected(true);
-        send('presence', { type: 'presence', event: 'track', payload: { at: Date.now() } });
+        send('presence', { type: 'presence', event: 'track', payload: { at: Date.now(), ...mine } });
       } else if (m.event === 'presence_state') {
-        online = new Set(keysOf(m.payload)); onPresence(online);
+        online = new Map(Object.entries(m.payload || {}).map(([k, v]) => [k, lastMeta(v)])); onPresence(online);
       } else if (m.event === 'presence_diff') {
-        keysOf(m.payload?.joins).forEach(k => online.add(k));
-        keysOf(m.payload?.leaves).forEach(k => { if (!m.payload.joins?.[k]) online.delete(k); });
+        Object.keys(m.payload?.leaves || {}).forEach(k => { if (!m.payload.joins?.[k]) online.delete(k); });
+        Object.entries(m.payload?.joins || {}).forEach(([k, v]) => online.set(k, lastMeta(v))); // อัปเดต meta = ออกแล้วเข้าใหม่ในข้อความเดียว
         onPresence(online);
       } else if (m.event === 'broadcast' && m.payload?.event === 'cards') onCards();
+      else if (m.event === 'broadcast' && m.payload?.event) onCast(m.payload.event, m.payload.payload || {});
       else if (m.event === 'phx_error' || m.event === 'phx_close') { close(); later(); }
     };
     ws.onerror = () => {};
@@ -64,6 +65,10 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
     resume() { if (!room || ws) return; wantOpen = true; retry = 0; open(); },
     /** บอกเพื่อนในห้องว่าการ์ดเปลี่ยน */
     cardsChanged() { send('broadcast', { type: 'broadcast', event: 'cards', payload: {} }); },
+    /** ส่งเหตุการณ์อื่นให้เพื่อนในห้อง (เช่น สติกเกอร์) */
+    cast(event, payload = {}) { send('broadcast', { type: 'broadcast', event, payload }); },
+    /** เปลี่ยนสิ่งที่เพื่อนเห็นเกี่ยวกับเรา (กำลังอ่านอะไร · พักอยู่) — ต่ออยู่ = ส่งทันที · ยังไม่ต่อ = ส่งตอนต่อได้ */
+    track(meta) { mine = meta || {}; if (connected) send('presence', { type: 'presence', event: 'track', payload: { at: Date.now(), ...mine } }); },
     online: () => online, connected: () => connected,
   };
 }

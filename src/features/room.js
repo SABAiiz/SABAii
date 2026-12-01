@@ -3,9 +3,10 @@
 //   ชื่อคอลัมน์ตัวใหญ่เป็นแท็บ (ต้องทำ / กำลังทำ / เสร็จ — ของใครของมัน) · การ์ดบอกว่าห้องเสร็จแล้วกี่คน และใครกำลังทำ
 //   หลังบ้าน: supabase/migrations/20261130_0006_rooms.sql (room_mine · room_create · room_join · room_view · room_card_*)
 //   0.24.1 ออนไลน์แบบสด: data/live.js (Supabase Realtime presence) — เปิดแอปอยู่ = จุดเขียวทันที ปิดแอป = เทา · มีคนเพิ่ม/ติ๊กการ์ด = เพื่อนเห็นทันที
-//   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · ยังไม่มี (ขั้นถัดไป): หน้าโปรไฟล์ · อ่านด้วยกัน
+//   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · 0.25 หน้าโปรไฟล์ (features/profile.js) · 0.26 อ่านด้วยกัน (features/study.js)
 import { h, ic, put, toast, openModal, closeModal, confirmBox, subjIcon } from '../ui/kit.js';
 import { createLive } from '../data/live.js';
+import { attachStudy, studyChanged, studyCast } from './study.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { app, S, today, visibleSubjects } from './shared.js';
 
@@ -13,7 +14,7 @@ const LANES = [['todo', 'ต้องทำ'], ['doing', 'กำลังทำ'
 const ONLINE_MS = 15 * 60e3;
 const rm = { rooms: null, cur: null, view: null, lane: 'todo', loading: false, err: '', at: 0, root: null };
 let live = null;
-const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => rerender(), onState: () => rerender(), onCards: () => { rm.at = 0; load(true); } });
+const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => { rerender(); studyChanged(); }, onState: () => rerender(), onCards: () => { rm.at = 0; load(true); }, onCast: (e, p) => studyCast(e, p) });
 /** เปิดแอป (main.js) → ต่อช่องสดของห้องที่อยู่ เพื่อนเห็นว่าเราออนไลน์แม้ไม่ได้เปิดแท็บห้อง */
 export function startLive() { if (cloud()?.user() && !rm.rooms) load(true); }
 document.addEventListener('visibilitychange', () => { if (!live) return; document.visibilityState === 'visible' ? live.resume() : live.pause(); });
@@ -34,6 +35,9 @@ async function load(force = false) {
     getLive().room(id);
     rm.view = id ? await cloud().rpc('room_view', { p_room: id }) : null;
     rm.err = ''; rm.at = Date.now();
+    if (rm.view) attachStudy({ live: getLive, view: () => rm.view, me: () => cloud().user()?.id, face,
+      setCard: async (c, status) => { if (await call('room_card_set', { p_card: c.id, p_status: status }, status === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน` : null)) load(true); } });
+    studyChanged();
   } catch (e) { rm.err = e.offline ? 'ออฟไลน์อยู่ — ต่อเน็ตแล้วห้องจะโหลดเอง' : (e.message || 'โหลดห้องไม่ได้'); }
   finally { rm.loading = false; rerender(); }
 }
@@ -54,7 +58,7 @@ const pickRoom = async id => { rm.cur = id; rm.view = null; rerender(); await ap
 
 /* ---------------------------------------------------------------- ชิ้นส่วน */
 const online = m => m.me || (live?.connected() ? live.online().has(m.id) : !!m.seen && Date.now() - Date.parse(m.seen) < ONLINE_MS);
-const doingIds = () => new Set((rm.view?.cards || []).flatMap(c => c.doing || []));
+const doingIds = () => new Set([...(rm.view?.cards || []).flatMap(c => c.doing || []), ...[...(live?.online() || [])].filter(([, m]) => m?.study).map(([id]) => id)]); // กำลังทำการ์ด หรือนั่งอยู่ในห้องอ่าน
 /** รูปโปรไฟล์ที่เพื่อนใช้ล็อกอิน (ไม่มี/รูปเสีย = ตัวอักษรแรกบนสีประจำคน) + จุดสถานะ: ฟ้า กำลังทำ · เขียว ออนไลน์ · เทา ออฟไลน์ */
 function face(m, size = 52, dot = true) {
   const hue = [...String(m.id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
@@ -190,7 +194,7 @@ function membersSheet() {
   openModal({ title: `สมาชิก ${v.members.length} คน`, body: h('div.rm-members', groups.filter(([, ms]) => ms.length).map(([label, ms]) => [
     h('p.rm-grp', `${label} · ${ms.length}`),
     ms.map(m => h('button.rm-mem' + (label === 'ออฟไลน์' ? '.off' : ''), { onclick: () => { closeModal(); location.hash = m.me ? '#/profile' : '#/profile/' + m.id; } }, face(m, 40), h('span', h('b', m.me ? `${m.name} (ฉัน)` : m.name),
-      h('small', doing.has(m.id) ? 'ทำ ' + (cardOf(m.id)?.title || 'งานของห้อง') : label === 'ออนไลน์' ? 'ออนไลน์' : ago(m)))))])) });
+      h('small', doing.has(m.id) ? (live?.online().get(m.id)?.study ? 'นั่งอ่าน · ' + (live.online().get(m.id).study.what || 'อ่านทบทวน') : 'ทำ ' + (cardOf(m.id)?.title || 'งานของห้อง')) : label === 'ออนไลน์' ? 'ออนไลน์' : ago(m)))))])) });
 }
 
 function cardSheet(c) {

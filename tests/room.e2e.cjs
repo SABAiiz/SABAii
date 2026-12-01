@@ -80,7 +80,7 @@ async function main() {
     return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
   });
   // ช่องสดปลอม (Supabase Realtime · Phoenix JSON): ตอบ join · ส่งรายชื่อคนออนไลน์ · จดสิ่งที่แอปส่งมา
-  const rt = { sock: null, topic: null, joins: [], tracks: 0, casts: 0, closed: 0, present: [ME, 'f1', 'f2', 'f3'] };
+  const rt = { sock: null, topic: null, joins: [], tracks: 0, track: null, casts: 0, cheers: [], closed: 0, present: [ME, 'f1', 'f2', 'f3'] };
   const meta = () => ({ metas: [{ phx_ref: 'x' }] });
   await ctx.routeWebSocket(/\/realtime\/v1\/websocket/, ws => {
     rt.sock = ws;
@@ -90,8 +90,9 @@ async function main() {
         rt.topic = m.topic; rt.joins.push(m);
         ws.send(JSON.stringify({ topic: m.topic, event: 'phx_reply', ref: m.ref, payload: { status: 'ok', response: {} } }));
         ws.send(JSON.stringify({ topic: m.topic, event: 'presence_state', payload: Object.fromEntries(rt.present.map(k => [k, meta()])) }));
-      } else if (m.event === 'presence' && m.payload?.event === 'track') rt.tracks++;
+      } else if (m.event === 'presence' && m.payload?.event === 'track') { rt.tracks++; rt.track = m.payload.payload; }
       else if (m.event === 'broadcast' && m.payload?.event === 'cards') rt.casts++;
+      else if (m.event === 'broadcast' && m.payload?.event === 'cheer') rt.cheers.push(m.payload.payload);
     });
     ws.onClose(() => { rt.closed++; });
   });
@@ -202,6 +203,38 @@ async function main() {
   check('สมาชิก: กำลังทำ · ออนไลน์ · ออฟไลน์ (ตามช่องสด)', groups.join('|') === 'กำลังทำ · 2|ออนไลน์ · 3|ออฟไลน์ · 1', groups.join('|'));
   await shot('room-6-members');
   await page.keyboard.press('Escape'); await wait(350);
+
+  // 0.26 อ่านด้วยกัน
+  await page.locator('#nav a[data-r="room"]').click(); await wait(500);
+  check('อ่านด้วยกัน: แถบเหนือเมนูล่าง (ยังไม่มีใครนั่ง → ชวนเป็นคนแรก)', await page.locator('#study-bar').isVisible() && (await page.locator('#study-bar').innerText()).includes('ยังไม่มีใครนั่ง'));
+  push('presence_diff', { joins: { f1: { metas: [{ phx_ref: 'y', study: { what: 'ใบงานเคมี', subject: 'เคมี', since: Date.now() - 31 * 60e3, paused: false } }] } }, leaves: {} }); await wait(400);
+  check('มายด์นั่งอ่าน → แถบบอก "1 คนนั่งอ่านอยู่" + รูปมายด์ · จุดมายด์เป็นสีฟ้า', (await page.locator('#study-bar').innerText()).includes('1 คนนั่งอ่านอยู่') && await page.locator('#study-bar .rm-face img').count() === 1 && (await dot('มายด์')).includes('doing'));
+  await shot('room-8-studybar');
+  await page.locator('#study-bar .sb-go').click(); await wait(400);
+  await page.locator('.sb-pick .list-btn', { hasText: 'Unit 5 Workbook' }).click(); await page.waitForSelector('#study.show'); await wait(500);
+  const myCard = db.cards.find(c => c.title === 'Unit 5 Workbook');
+  check('เลือกงาน → ห้องอ่านเปิด · ส่งให้เพื่อนเห็นว่ากำลังทำ Unit 5 · การ์ดขึ้น "กำลังทำ"', rt.track?.study?.what === 'Unit 5 Workbook' && rt.track.study.paused === false && db.status.some(x => x.card === myCard.id && x.user === ME && x.status === 'doing'));
+  check('โต๊ะยาว: ฉัน + มายด์ (รูปจริง · "31 น." · ทำอะไรอยู่) + ที่ว่าง', await page.locator('#study .st-seat:not(.empty)').count() === 2 && (await page.locator('#study .st-seat', { hasText: 'มายด์' }).innerText()).includes('31 น.') && (await page.locator('#study .st-seat', { hasText: 'มายด์' }).innerText()).includes('ใบงานเคมี') && await page.locator('#study .st-seat.empty').count() >= 2);
+  const clk = await page.locator('#st-clock').innerText(); await wait(1200);
+  check('นาฬิกาเดิน', clk !== await page.locator('#st-clock').innerText(), clk);
+  await page.locator('.st-cheer button').first().click(); await wait(200);
+  check('ส่งสติกเกอร์ 👏 → เพื่อนในห้องได้รับ (ลอยขึ้นที่ที่นั่งเรา)', rt.cheers.some(c => c.e === '👏' && c.from === ME) && await page.locator('.st-float').count() >= 1);
+  push('broadcast', { type: 'broadcast', event: 'cheer', payload: { from: 'f1', e: '🔥' } }); await wait(150);
+  check('มายด์ส่ง 🔥 → ลอยขึ้นที่ที่นั่งมายด์', await page.locator('.st-float', { hasText: '🔥' }).count() === 1);
+  await shot('room-9-study');
+  await page.locator('.st-btns .st-b', { hasText: 'พัก' }).click(); await wait(300);
+  check('พัก → เพื่อนเห็นว่าพัก · ที่นั่งเราจาง', rt.track.study.paused === true && await page.locator('#study .st-seat.me.paused').count() === 1 && await page.locator('#st-clock').innerText() === 'พักอยู่');
+  await page.locator('.st-btns .st-b', { hasText: 'อ่านต่อ' }).click(); await wait(200);
+  await page.locator('.st-min').click(); await wait(500);
+  check('ย่อ → แถบกลายเป็นตัวจับเวลา "อ่านอยู่กับเพื่อน 1 คน"', await page.locator('#study').count() === 0 && (await page.locator('#study-bar').innerText()).includes('อ่านอยู่กับเพื่อน 1 คน'));
+  await page.locator('#nav a[data-r="tasks"]').click(); await wait(400);
+  check('ไปหน้างาน → แถบจับเวลายังอยู่ (เวลาเดินต่อ)', await page.locator('#study-bar').isVisible() && await page.locator('#study-bar .sb-ring').count() === 1);
+  await shot('room-10-mini');
+  await page.locator('#study-bar .sb-main').click(); await page.waitForSelector('#study.show'); await wait(300);
+  await page.locator('.st-btns .st-b.p').click(); await wait(900);
+  check('เสร็จแล้ว → การ์ดขึ้น "เสร็จ" · ลุกจากโต๊ะ (เพื่อนไม่เห็นเราแล้ว) · บอกเวลาที่นั่ง', db.status.some(x => x.card === myCard.id && x.user === ME && x.status === 'done') && !rt.track.study && (await toastText()).includes('เก่งมาก'));
+  await page.locator('#nav a[data-r="room"]').click(); await wait(500);
+  check('กลับหน้าห้อง → แถบกลับเป็นชวนเข้าไปนั่ง', (await page.locator('#study-bar').innerText()).includes('เข้าไปนั่ง'));
 
   // สมุดยังอยู่ (เปิดจากหน้าฉัน)
   await page.locator('#nav a[data-r="me"]').click(); await wait(500);
