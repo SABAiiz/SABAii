@@ -1,5 +1,6 @@
 // SABAii: แจ้งเตือนรายวิชา (Web Push · 0.16)
 //   • pg_cron ทุก 5 นาที → POST พร้อม x-cron-key → push_due() = วิชาที่ถึงเวลา / งานที่ตั้งเตือนไว้ (0.22) + เครื่อง → ส่ง → push_mark_sent()
+//   • 0.32 + push_room_due() = แจ้งเตือนของห้อง (งาน/นัดใหม่ rn: · มอบงาน ra: · พรุ่งนี้ส่ง/นัด rd:) ส่งรอบเดียวกัน
 //   • ปุ่ม "ส่งแจ้งเตือนทดสอบ" ในแอป → POST { test: true } พร้อม token ผู้ใช้ → ส่งไปทุกเครื่องของคนนั้น
 //   กุญแจทั้งหมดอยู่ใน Vault (push_config) · ครั้งแรกสร้างกุญแจ VAPID เอง
 // deploy: verify_jwt = false (ฟังก์ชันตรวจสิทธิ์เอง: cron key หรือ token ผู้ใช้)
@@ -80,7 +81,8 @@ Deno.serve(async (req) => {
   // ---- รอบเวลา (pg_cron) ----
   if (req.headers.get("x-cron-key") !== cfg.cron_key) return json({ error: "forbidden" }, 403);
   type Row = { user_id: string; slot: string; subject: string | null; local_date: string; tasks: unknown[]; subs: Sub[] | null };
-  const due: Row[] = await rpc("push_due");
+  // 0.32 + แจ้งเตือนของห้อง (งาน/นัดใหม่ · มอบงาน · พรุ่งนี้ส่ง) — ล้ม = ยังส่งเตือนรายวิชาได้ตามปกติ
+  const due: Row[] = [...await rpc("push_due"), ...await rpc("push_room_due").catch((e) => { console.error(e); return []; })];
   const marked: { user_id: string; slot: string; local_date: string }[] = [], gone = new Set<string>(), errors: string[] = [];
   let sent = 0;
   await Promise.all(due.map(async (d) => {

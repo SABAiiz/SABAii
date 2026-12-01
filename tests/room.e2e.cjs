@@ -34,13 +34,19 @@ const isHead = (rid, uid) => db.rooms.find(r => r.id === rid)?.head === uid;
 const mrec = (rid, uid) => db.members.find(m => m.room === rid && m.user === uid);
 const roleIn = (rid, uid) => !mrec(rid, uid) ? null : isHead(rid, uid) ? 'head' : mrec(rid, uid).role || 'member';
 const modIn = (rid, uid) => ['head', 'mod'].includes(roleIn(rid, uid));
-db.votes = [];
+db.votes = []; db.clock = 0;
 function rpc(name, b, uid = ME) {
   const member = rid => db.members.some(m => m.room === rid && m.user === uid);
   const brief = r => ({ id: r.id, name: r.name, code: r.code, members: db.members.filter(m => m.room === r.id).length });
   switch (name) {
-    case 'room_mine': return db.members.filter(m => m.user === uid).map(m => brief(db.rooms.find(r => r.id === m.room)));
-    case 'room_create': { const r = { id: id(), name: b.p_name.trim(), code: 'K4M2' + (seq % 10) + 'X', head: uid }; db.rooms.push(r); db.members.push({ room: r.id, user: uid }); return brief(r); }
+    case 'room_mine': return db.members.filter(m => m.user === uid).map(m => { const r = db.rooms.find(x => x.id === m.room);
+      const fresh = db.cards.filter(c => c.room === r.id && c.by !== uid && c.state !== 'hidden' && (c.at || 0) > (m.seen || 0)).length;
+      return { ...brief(r), kind: r.kind || 'class', notify: m.notify || 'all', fresh }; });
+    case 'room_seen': { const m = mrec(b.p_room, uid); if (m) m.seen = ++db.clock; db.seenCalls = (db.seenCalls || 0) + 1; return null; }
+    case 'room_create': { const r = { id: id(), name: b.p_name.trim(), code: 'K4M2' + (seq % 10) + 'X', head: uid, kind: b.p_kind || 'class' }; db.rooms.push(r); db.members.push({ room: r.id, user: uid, seen: ++db.clock }); return brief(r); }
+    case 'room_set_kind': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.rooms.find(r => r.id === b.p_room).kind = b.p_kind; return null;
+    case 'room_notify_set': mrec(b.p_room, uid).notify = b.p_level; return null;
+    case 'room_card_own': { const c = db.cards.find(x => x.id === b.p_card); c.owners = (c.owners || []).filter(u => u !== uid); if (b.p_on) c.owners.push(uid); return null; }
     case 'room_join': { const r = db.rooms.find(x => x.code === String(b.p_code).toUpperCase()); if (!r) return err('ไม่เจอห้องนี้ ลองเช็กรหัสอีกครั้ง', 'P0002');
       if (!member(r.id)) db.members.push({ room: r.id, user: uid }); return brief(r); }
     case 'room_leave': db.members = db.members.filter(m => !(m.room === b.p_room && m.user === uid)); return null;
@@ -49,17 +55,23 @@ function rpc(name, b, uid = ME) {
       const r = db.rooms.find(x => x.id === b.p_room), mem = db.members.filter(m => m.room === r.id);
       const hd = mem.some(m => m.user === r.head) ? r.head : mem[0]?.user;
       const me = mrec(r.id, uid);
-      return { room: { id: r.id, name: r.name, code: r.code, head: hd, is_head: hd === uid, my_role: roleIn(r.id, uid), muted_until: me.muted ? '2099-01-01T00:00:00Z' : null },
+      return { room: { id: r.id, name: r.name, code: r.code, kind: r.kind || 'class', my_notify: mrec(r.id, uid).notify || 'all', head: hd, is_head: hd === uid, my_role: roleIn(r.id, uid), muted_until: me.muted ? '2099-01-01T00:00:00Z' : null },
         members: mem.map(m => ({ id: m.user, name: db.profiles[m.user].name, avatar: db.profiles[m.user].avatar, me: m.user === uid, head: m.user === hd, role: m.user === hd ? 'head' : m.role || 'member', muted: !!m.muted, seen: db.profiles[m.user].seen })),
         cards: db.cards.filter(c => c.room === r.id && (c.state !== 'hidden' || modIn(r.id, uid))).map(c => ({ id: c.id, title: c.title, subject: c.subject, due_date: c.due, mine: c.by === uid, by: db.profiles[c.by]?.name,
           state: c.state, source: c.source || null, yes: db.votes.filter(v => v.card === c.id && v.vote === 'yes').map(v => v.user), no: db.votes.filter(v => v.card === c.id && v.vote === 'no').length,
           my_vote: db.votes.find(v => v.card === c.id && v.user === uid)?.vote || null,
+          kind: c.kind || 'task', at_time: c.time || null, place: c.place || null, owners: c.owners || [], created_at: c.created_at || null,
+          going: db.status.filter(x => x.card === c.id && x.status === 'going').map(x => x.user), cant: db.status.filter(x => x.card === c.id && x.status === 'cant').length,
           photo: c.photo || null, tint: c.tint || null, done_by: db.status.filter(x => x.card === c.id && x.status === 'done').map(x => x.user),
           done: db.status.filter(s => s.card === c.id && s.status === 'done').length, doing: db.status.filter(s => s.card === c.id && s.status === 'doing').map(s => s.user),
           status: db.status.find(s => s.card === c.id && s.user === uid)?.status || 'todo' })) };
     }
     case 'room_card_add': { if (!member(b.p_room)) return err('ไม่ได้อยู่ในห้องนี้', '42501', 403); if (mrec(b.p_room, uid).muted) return err('ตอนนี้ยังเพิ่มการ์ดไม่ได้ (ถูกปิดสิทธิ์ชั่วคราว)');
-      const c = { id: id(), room: b.p_room, by: uid, title: b.p_title, subject: b.p_subject, due: b.p_due, source: b.p_source, photo: b.p_photo || null, tint: b.p_tint || null, state: ['head', 'mod', 'scribe'].includes(roleIn(b.p_room, uid)) ? 'live' : 'pending' }; db.cards.push(c); return c.id; }
+      if (b.p_kind === 'event' && !b.p_due) return err('นัดต้องมีวัน');
+      const grp = db.rooms.find(r => r.id === b.p_room).kind === 'group';
+      const c = { id: id(), room: b.p_room, by: uid, title: b.p_title, subject: b.p_subject, due: b.p_due, source: b.p_source, photo: b.p_photo || null, tint: b.p_tint || null,
+        kind: b.p_kind || 'task', time: b.p_time || null, place: b.p_place || null, owners: (b.p_owners || []).filter(u => mrec(b.p_room, u)), at: ++db.clock,
+        state: grp || ['head', 'mod', 'scribe'].includes(roleIn(b.p_room, uid)) ? 'live' : 'pending' }; db.cards.push(c); return c.id; }
     case 'room_card_vote': {
       const c = db.cards.find(x => x.id === b.p_card); if (c.by === uid) return err('โหวตการ์ดที่ตัวเองเพิ่มไม่ได้');
       db.votes = db.votes.filter(v => !(v.card === c.id && v.user === uid)); if (b.p_vote) db.votes.push({ card: c.id, user: uid, vote: b.p_vote });
@@ -71,7 +83,7 @@ function rpc(name, b, uid = ME) {
     }
     case 'room_set_role': if (!modIn(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้องและผู้ดูแล', '42501', 403); mrec(b.p_room, b.p_user).role = b.p_role; return null;
     case 'room_mute': if (!modIn(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้องและผู้ดูแล', '42501', 403); mrec(b.p_room, b.p_user).muted = b.p_days > 0; return null;
-    case 'room_card_set': { db.status = db.status.filter(s => !(s.card === b.p_card && s.user === uid)); if (b.p_status !== 'todo') db.status.push({ card: b.p_card, user: uid, status: b.p_status }); return null; }
+    case 'room_card_set': { const ck = db.cards.find(x => x.id === b.p_card); if ((ck.kind === 'event') !== ['todo', 'going', 'cant'].includes(b.p_status) && b.p_status !== 'todo') return err('สถานะไม่ถูกต้อง'); db.status = db.status.filter(s => !(s.card === b.p_card && s.user === uid)); if (b.p_status !== 'todo') db.status.push({ card: b.p_card, user: uid, status: b.p_status }); return null; }
     case 'room_card_delete': { const c = db.cards.find(x => x.id === b.p_card); if (c && (c.by === uid || modIn(c.room, uid))) db.cards = db.cards.filter(x => x !== c); return null; }
     case 'room_rename': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.rooms.find(r => r.id === b.p_room).name = b.p_name; return null;
     case 'room_code_reset': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); return (db.rooms.find(r => r.id === b.p_room).code = 'NEW7CD');
@@ -211,7 +223,7 @@ async function main() {
   // 0.31 ถ่ายรูปกระดาน → หน้าการ์ดของทั้งห้อง
   await page.locator('.rm-add').click(); await wait(400);
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#rm-card-photo')]);
-  await chooser.setFiles(path.join(ROOT, 'assets/landing/photos/chalk.jpg')); await wait(700);
+  await chooser.setFiles(path.join(ROOT, 'assets/landing/photos/chalk.jpg')); await page.waitForSelector('.rm-shot-img', { timeout: 5000 }).catch(() => {}); await wait(300);
   check('ถ่ายรูปกระดานในกล่องเพิ่มการ์ด → เห็นรูปย่อ · ที่มาเปลี่ยนเป็นกระดาน', await page.locator('.rm-shot-img').count() === 1 && await page.locator('.rm-srcs [data-src="board"][aria-pressed="true"]').count() === 1);
   await page.fill('#rm-card-title', 'สรุปบทชีวะ'); await page.click('#rm-card-go'); await wait(1200);
   const pc0 = db.cards.find(c => c.title === 'สรุปบทชีวะ');
@@ -279,13 +291,13 @@ async function main() {
   // 0.27 หัวห้อง
   check('หัวห้อง: คนสร้าง = หัวห้อง (ป้ายข้างชื่อห้อง)', await page.locator('.rm-headtag').innerText() === '👑 หัวห้อง');
   await page.locator('.rm-invite').click(); await wait(400);
-  check('กล่องชวนเพื่อน: หัวห้องเห็น เปลี่ยนชื่อ · เปลี่ยนรหัส · จัดการสมาชิก', await page.locator('.rm-manage .list-btn').count() === 3);
+  check('กล่องชวนเพื่อน: หัวห้องเห็น ประเภทห้อง · เปลี่ยนชื่อ · เปลี่ยนรหัส · จัดการสมาชิก · แจ้งเตือนของห้องนี้', await page.locator('.rm-manage .list-btn').count() === 4 && await page.locator('.rm-notify button').count() === 3);
   await page.locator('.rm-manage .list-btn', { hasText: 'เปลี่ยนรหัสเชิญ' }).click(); await wait(400);
   await page.locator('.cbox .btn', { hasText: 'เปลี่ยนรหัส' }).click(); await wait(800);
   check('เปลี่ยนรหัสเชิญ → รหัสใหม่ขึ้นในกล่อง', (await page.locator('.rm-code span').allInnerTexts()).join('') === 'NEW7CD' && room.code === 'NEW7CD');
   await page.locator('.rm-manage .list-btn', { hasText: 'เปลี่ยนชื่อห้อง' }).click(); await wait(400);
   await page.fill('#rm-rename', 'ม.4/2 ห้องคิง'); await page.click('#rm-rename-go'); await wait(800);
-  check('เปลี่ยนชื่อห้อง', room.name === 'ม.4/2 ห้องคิง' && (await page.locator('.rm-title h1').innerText()) === 'ม.4/2 ห้องคิง');
+  check('เปลี่ยนชื่อห้อง', room.name === 'ม.4/2 ห้องคิง' && (await page.locator('.rm-title h1').innerText()).endsWith('ม.4/2 ห้องคิง'));
   await page.locator('.rm-more').click(); await wait(400);
   check('รายชื่อสมาชิก: ฉันมีป้ายหัวห้อง · คนอื่นมีปุ่ม ⋯ จัดการ', (await page.locator('.rm-memrow', { hasText: '(ฉัน)' }).innerText()).includes('หัวห้อง') && await page.locator('.rm-memmore').count() === 5);
   await page.locator('.rm-memrow', { hasText: 'จ๋า' }).locator('.rm-memmore').click(); await wait(500);
@@ -343,6 +355,63 @@ async function main() {
   await page.locator('.linkbtn.danger').click(); await wait(450);
   await page.locator('.cbox .btn', { hasText: 'ออกจากห้อง' }).click(); await wait(900);
   check('ออกจากห้อง → กลับหน้าชวนสร้าง/เข้าห้อง', await page.locator('.rm-hello').count() === 1 && !db.members.some(m => m.user === ME));
+
+  // 0.32 หลายห้อง (แถบห้อง A) · ชมรม (นัด + ไปแน่/ไปไม่ได้) · กลุ่ม (ใครทำส่วนไหน) · แจ้งเตือนของห้อง
+  await page.locator('.rm-cta .btn.primary').click(); await wait(400);
+  check('สร้างห้อง: เลือกได้ 3 แบบ ห้องเรียน · ชมรม · กลุ่ม (ค่าเริ่มต้นห้องเรียน)', await page.locator('.rm-type').count() === 3 && await page.locator('.rm-type[data-kind="class"][aria-checked="true"]').count() === 1);
+  await page.click('.rm-type[data-kind="club"]'); await page.fill('#rm-name', 'ชมรมดนตรี'); await shot('room-20-kinds');
+  await page.click('#rm-create-go'); await wait(700); await page.keyboard.press('Escape'); await wait(400);
+  const club = db.rooms.find(r => r.name === 'ชมรมดนตรี');
+  check('สร้างชมรม → ห้องเป็นแบบชมรม · มีห้องเดียว = ไม่มีแถบห้อง · ไม่มีแถบอ่านด้วยกัน', club?.kind === 'club' && await page.locator('.rm-pills').count() === 0 && await page.locator('#study-bar').isHidden());
+  await page.locator('.rm-invite').click(); await wait(400);
+  await page.locator('.linkbtn', { hasText: 'สร้างห้องใหม่' }).click(); await wait(450);
+  await page.click('.rm-type[data-kind="group"]'); await page.fill('#rm-name', 'โปรเจกต์ฟิสิกส์'); await page.click('#rm-create-go'); await wait(700); await page.keyboard.press('Escape'); await wait(400);
+  const grp = db.rooms.find(r => r.name === 'โปรเจกต์ฟิสิกส์');
+  check('มี 2 ห้อง → แถบห้องบนสุด (ห้องที่อยู่เป็นสีเข้ม) + ปุ่ม +', await page.locator('.rm-pill:not(.add)').count() === 2 && (await page.locator('.rm-pill.on').innerText()).includes('โปรเจกต์ฟิสิกส์') && await page.locator('.rm-pill.add').count() === 1);
+  for (const f of ['f1', 'f2']) { rpc('room_join', { p_code: club.code }, f); rpc('room_join', { p_code: grp.code }, f); }
+  rpc('room_set_role', { p_room: club.id, p_user: 'f1', p_role: 'mod' });
+  const ev = rpc('room_card_add', { p_room: club.id, p_title: 'ซ้อมใหญ่ก่อนงานกีฬาสี', p_due: ymd(2), p_kind: 'event', p_time: '16:00', p_place: 'ห้องดนตรี ตึก 3' }, 'f1');
+  rpc('room_card_add', { p_room: club.id, p_title: 'ส่งคลิปซ้อมเพลงที่ 2', p_due: ymd(1) }, 'f1');
+  push('broadcast', { type: 'broadcast', event: 'cards', payload: {} }); await wait(900);
+  const clubPill = page.locator(`.rm-pill[data-room="${club.id}"]`);
+  check('เพื่อนเพิ่มของในชมรม → ชิปชมรมมีเลขแดง 2 · จุดแดงที่แท็บห้อง', (await clubPill.locator('.rm-pn').innerText().catch(() => '')) === '2' && await page.locator('#nav a[data-r="room"].has-dot').count() === 1);
+  await shot('room-21-pills');
+  const seen0 = db.seenCalls || 0;
+  await clubPill.click(); await wait(900);
+  check('แตะชิปชมรม → สลับทันที · เลขแดงหาย (บอกเซิร์ฟเวอร์ว่าเห็นแล้ว) · จุดแดงหาย', (await page.locator('.rm-pill.on').innerText()).includes('ชมรมดนตรี') && await clubPill.locator('.rm-pn').count() === 0 && (db.seenCalls || 0) > seen0 && await page.locator('#nav a[data-r="room"].has-dot').count() === 0);
+  check('ชมรม: นัดที่ใกล้สุดเป็นการ์ดใหญ่ (วัน เวลา ที่ไหน) + ปุ่มไปแน่/ไปไม่ได้', (await page.locator('.rm-ev').innerText()).includes('ซ้อมใหญ่ก่อนงานกีฬาสี') && (await page.locator('.rm-ev').innerText()).includes('16:00 · ห้องดนตรี ตึก 3') && await page.locator('.rm-ev .rm-rsvp button').count() === 2);
+  await page.locator('.rm-ev .rm-rsvp .go').click(); await wait(800);
+  check('กด "ไปแน่" → บันทึก · ปุ่มเป็นสีเขียว', db.status.some(x => x.card === ev && x.user === ME && x.status === 'going') && await page.locator('.rm-ev .go[aria-pressed="true"]').count() === 1);
+  await shot('room-22-club');
+  await page.locator('.rm-add').click(); await wait(400);
+  check('ชมรม: กล่องเพิ่มมี งาน/นัด · ไม่มีวิชาและ "รู้มาจากไหน"', await page.locator('.rm-ckind button').count() === 2 && await page.locator('.rm-srcs').count() === 0 && (await page.locator('.modal-title, .sheet h2, h2').first().innerText().catch(() => '')).length >= 0);
+  await page.click('.rm-ckind [data-ck="event"]'); await page.fill('#rm-card-title', 'ประชุมชมรม'); await page.fill('#rm-card-due', ymd(4)); await page.fill('#rm-card-time', '12:30'); await page.fill('#rm-card-place', 'ใต้ตึก 2');
+  await shot('room-23-add-event');
+  await page.click('#rm-card-go'); await wait(800);
+  const pe = db.cards.find(c => c.title === 'ประชุมชมรม');
+  check('เพิ่มนัด → การ์ดนัด (วัน เวลา ที่ไหน) ขึ้นทันที (ประธาน)', pe?.kind === 'event' && pe.time === '12:30' && pe.place === 'ใต้ตึก 2' && pe.state === 'live' && (await page.locator('.rm-card.event', { hasText: 'ประชุมชมรม' }).innerText()).includes('12:30'));
+  await page.locator('.rm-invite').click(); await wait(400);
+  await page.click('.rm-notify [data-n="near"]'); await wait(600);
+  check('แจ้งเตือนของห้องนี้ → ใกล้ส่ง (ของฉันคนเดียว)', mrec(club.id, ME).notify === 'near' && await page.locator('.rm-notify [data-n="near"][aria-pressed="true"]').count() === 1);
+  await page.keyboard.press('Escape'); await wait(400);
+  // กลุ่ม
+  await page.locator(`.rm-pill[data-room="${grp.id}"]`).click(); await wait(900);
+  await page.locator('.rm-add').click(); await wait(400);
+  check('กลุ่ม: กล่องเพิ่มมี "ใครทำ" (สมาชิกทุกคน)', await page.locator('.rm-owners-pick button').count() === 3);
+  await page.fill('#rm-card-title', 'ทำการทดลอง + ถ่ายรูป'); await page.fill('#rm-card-due', ymd(9));
+  await page.locator('.rm-owners-pick button', { hasText: 'ต้น' }).click();
+  await page.click('#rm-card-go'); await wait(800);
+  const gc = db.cards.find(c => c.title === 'ทำการทดลอง + ถ่ายรูป');
+  check('กลุ่ม: การ์ดขึ้นทันที (ไม่ต้องโหวต) · มีชื่อคนทำบนการ์ด', gc?.state === 'live' && gc.owners.join() === 'f2' && (await page.locator('.rm-card', { hasText: 'ทำการทดลอง' }).locator('.rm-own').innerText()) === 'ต้น');
+  const fc2 = rpc('room_card_add', { p_room: grp.id, p_title: 'เขียนบทนำ', p_due: ymd(8) }, 'f1');
+  push('broadcast', { type: 'broadcast', event: 'cards', payload: {} }); await wait(900);
+  check('กลุ่ม: สมาชิกธรรมดาเพิ่ม → ขึ้นเลย ไม่มีรอยืนยัน', db.cards.find(c => c.id === fc2).state === 'live' && await page.locator('.rm-card.pending').count() === 0);
+  await page.locator('.rm-card', { hasText: 'เขียนบทนำ' }).click(); await wait(450);
+  await page.click('#rm-own'); await wait(800);
+  check('"ฉันทำส่วนนี้" → ชื่อฉันขึ้นบนการ์ด', db.cards.find(c => c.id === fc2).owners.includes(ME) && (await page.locator('.rm-card', { hasText: 'เขียนบทนำ' }).locator('.rm-own').innerText()) === 'ฉัน');
+  await shot('room-24-group');
+  await page.evaluate(id => { location.hash = '#/room/' + id; }, club.id); await wait(1000);
+  check('แตะแจ้งเตือน (#/room/<id>) → เปิดห้องนั้น', (await page.locator('.rm-pill.on').innerText()).includes('ชมรมดนตรี') && await page.evaluate(() => location.hash) === '#/room');
 
   check('ไม่มีข้อผิดพลาดในหน้า', !errors.length, errors.join(' | '));
   await browser.close();

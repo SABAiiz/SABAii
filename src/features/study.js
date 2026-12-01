@@ -47,7 +47,7 @@ const others = () => people().filter(p => !p.me);
 function paint() {
   if (!bar || !ctx) return;
   const onRoom = /^#\/?room(\/|$)/.test(location.hash), noteMode = document.body.classList.contains('note-mode');
-  const show = !!ctx.view() && !noteMode && !open && (st || onRoom);
+  const show = !!ctx.view() && !noteMode && !open && (st || (onRoom && ctx.view().room?.kind !== 'club')); // 0.32 ชมรมไม่มีอ่านด้วยกัน
   bar.hidden = !show;
   document.body.classList.toggle('has-study-bar', show);
   if (!show) return;

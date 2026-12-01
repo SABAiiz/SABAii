@@ -2609,3 +2609,54 @@ body:has(#page:not([hidden])) #stage, body:has(#page:not([hidden])) #stage-dim,
 body:has(#sheet.full):not(.note-mode) #stage-dim { visibility: hidden; }
 /* ชื่อห้องเป็นตัวเลขล้วน (4/16) ดูลอย → นำด้วยคำว่า "ห้อง" สีจาง ให้อ่านเป็นหัวเรื่อง */
 .rm-pre { color: #A3ADC2; font-weight: 600; margin-right: .28em; }
+
+/* ---------------------------------------------------------------- 0.32 หลายห้อง (แถบห้อง A) · ชมรม/กลุ่ม · แจ้งเตือนของห้อง — mockups/sabaii-rooms-many.html */
+.rm-pills { display: flex; gap: 7px; overflow-x: auto; margin: 0 -16px 10px; padding: 4px 16px 2px; scrollbar-width: none; }
+.rm-pills::-webkit-scrollbar { display: none; }
+.rm-pill { flex: none; position: relative; display: flex; align-items: center; gap: 6px; height: 36px; border-radius: 999px; padding: 0 13px 0 5px; max-width: 190px;
+  font: 700 13.5px var(--disp); color: var(--text-2); background: var(--surface); transition: background .15s, color .15s; }
+.rm-pill > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-pill i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; background: var(--c); flex: none; }
+.rm-pill.on { background: var(--ink); color: #fff; }
+.rm-pill.add { padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1.5px #D7DEEA; color: var(--blue, #0A6CF1); font-size: 17px; }
+.rm-pn { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #E5483B; color: #fff;
+  font: 800 10.5px Inter, sans-serif; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
+#nav a.has-dot::after { content: ""; position: absolute; top: 9px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: #E5483B; box-shadow: 0 0 0 2px #fff; }
+/* ประเภทห้อง (สร้างห้อง · หัวห้องเปลี่ยนได้) */
+.rm-types { display: grid; gap: 8px; margin-bottom: 6px; }
+.rm-type { display: grid; grid-template-columns: 44px 1fr; gap: 11px; align-items: center; text-align: left; border-radius: 18px; padding: 10px; box-shadow: inset 0 0 0 1.5px #E3E8F0; background: #fff; }
+.rm-type[aria-checked="true"] { box-shadow: inset 0 0 0 2.5px var(--blue, #0A6CF1); background: #F5F9FF; }
+.rm-type i { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; font-style: normal; background: var(--c); }
+.rm-type b { display: block; font: 700 15px/1.3 var(--disp); color: var(--ink); }
+.rm-type small { display: block; font: 500 12px/1.45 var(--disp); color: var(--text-2); }
+/* นัด (ชมรม) */
+.rm-ev { display: block; border-radius: 26px; padding: 16px; margin: 4px 0 6px; color: #fff; text-align: left; cursor: pointer;
+  background: radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.16), transparent 55%), linear-gradient(150deg, #6A3FD6, #3B2A8E); box-shadow: 0 18px 34px -22px rgba(59,42,142,.8); }
+.rm-evlab { display: inline-block; font: 700 11.5px var(--disp); background: rgba(255,255,255,.95); color: #5A2FC0; border-radius: 999px; padding: 3px 10px; }
+.rm-ev > b { display: block; font: 700 20px/1.3 var(--disp); margin-top: 9px; }
+.rm-ev > small { display: block; font: 500 13px var(--disp); opacity: .88; }
+.rm-ev .rm-evn { margin-top: 4px; opacity: .75; font-size: 12px; }
+.rm-rsvp { display: flex; gap: 8px; margin-top: 6px; }
+.rm-rsvp button { flex: 1; height: 44px; border-radius: 14px; font: 700 14px var(--disp); background: var(--surface); color: var(--ink); }
+.rm-rsvp .go[aria-pressed="true"] { background: #1F8A5B; color: #fff; }
+.rm-rsvp .no[aria-pressed="true"] { background: #FDE7E5; color: #C8352B; }
+.rm-rsvp.hero { margin-top: 12px; }
+.rm-rsvp.hero button { height: 40px; background: rgba(255,255,255,.16); color: #fff; }
+.rm-rsvp.hero .go { background: #fff; color: #4B2BB0; }
+.rm-rsvp.hero .go[aria-pressed="true"] { background: #5BE39A; color: #0B3B24; }
+.rm-rsvp.hero .no[aria-pressed="true"] { background: rgba(255,255,255,.32); color: #fff; }
+.rm-evic { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 21px; background: #F1EAFF; flex: none; }
+.rm-card.event { --c: #6A3FD6; align-items: center; }
+.rm-going { flex: none; align-self: center; font: 700 12px var(--disp); border-radius: 999px; padding: 4px 10px; background: #F1EAFF; color: #5A2FC0; }
+.rm-going.me { background: #1F8A5B; color: #fff; } .rm-going.no { background: #FDE7E5; color: #C8352B; }
+/* กลุ่ม: คนรับผิดชอบ */
+.rm-own { font: 700 11px var(--disp); background: #EAF7F0; color: #1F7A50; border-radius: 999px; padding: 1px 8px; margin-left: 6px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-owners { margin: 2px 0 4px; }
+.rm-ownrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rm-ownchip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; background: #EAF7F0; font: 700 13px var(--disp); color: #1F7A50; }
+.rm-ownme { height: 34px; padding: 0 14px; margin-left: auto; }
+.rm-owners-pick button { display: inline-flex; align-items: center; gap: 6px; padding-left: 4px; }
+.rm-evbox .row2 { grid-template-columns: 120px 1fr; }
+.rm-ckind { margin-bottom: 10px; }
+.rm-nbox { margin-top: 14px; }
+.rm-evic.task { background: var(--surface); }

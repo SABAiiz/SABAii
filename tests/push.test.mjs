@@ -107,3 +107,19 @@ test('service worker: แตะแจ้งเตือน → ใช้หน�
   await sw.fire('notificationclick', { notification: { close() {}, data: {} } });
   assert.deepEqual(sw.opened, ['https://sabaii.test/app/#/tasks']);
 });
+
+// 0.32 แจ้งเตือนของห้อง (push_room_due): "ชื่อห้อง · เรื่อง" บรรทัดเดียว · แตะ = เปิดห้องนั้น
+test('ห้อง: งานใหม่ · นัดใหม่ · มอบงาน · พรุ่งนี้ส่ง (หนึ่ง/หลายอย่าง)', () => {
+  const R = 'room-1';
+  const nw = compose({ slot: 'rn:c1', subject: '4/16', tasks: [{ type: 'new', room: R, card: 'c1', title: 'แบบฝึกหัด 3.2', kind: 'task', days: 2 }] });
+  assert.equal(nw.title, 'ห้อง 4/16 · งานใหม่ แบบฝึกหัด 3.2 ส่งอีก 2 วัน');
+  assert.equal(nw.url, '#/room/room-1');
+  assert.equal(nw.tag, 'sabaii-room-rn:c1');
+  assert.equal(compose({ slot: 'rn:c2', subject: 'ชมรมดนตรี', tasks: [{ room: R, title: 'ซ้อมใหญ่', kind: 'event', time: '16:00', days: 3 }] }).title, 'ชมรมดนตรี · นัดใหม่ ซ้อมใหญ่ อีก 3 วัน 16:00');
+  assert.equal(compose({ slot: 'rn:c3', subject: 'ชมรมดนตรี', tasks: [{ room: R, title: 'ค่าเสื้อ', kind: 'task', days: null }] }).title, 'ชมรมดนตรี · งานใหม่ ค่าเสื้อ');
+  assert.equal(compose({ slot: 'ra:c4', subject: 'โปรเจกต์ฟิสิกส์', tasks: [{ room: R, title: 'เขียนบทนำ', by: 'ต้น', days: 1 }] }).title, 'โปรเจกต์ฟิสิกส์ · ต้นให้คุณทำ เขียนบทนำ ส่งพรุ่งนี้');
+  assert.equal(compose({ slot: 'rd:' + R, subject: 'ม.4/2', tasks: [{ room: R, title: 'รายงานชีวะ', kind: 'task', days: 1 }] }).title, 'ห้อง ม.4/2 · รายงานชีวะ ส่งพรุ่งนี้⏰');
+  assert.equal(compose({ slot: 'rd:' + R, subject: 'ชมรมดนตรี', tasks: [{ room: R, title: 'ซ้อมใหญ่', kind: 'event', time: '16:00', days: 1 }] }).title, 'ชมรมดนตรี · ซ้อมใหญ่ นัดพรุ่งนี้ 16:00⏰');
+  assert.equal(compose({ slot: 'rd:' + R, subject: '4/16', tasks: [{ room: R, title: 'ก', days: 1 }, { room: R, title: 'ข', days: 1 }] }).title, 'ห้อง 4/16 · พรุ่งนี้มี 2 อย่าง⏰');
+  assert.equal(compose({ slot: 'rd:' + R, subject: '4/16', tasks: [] }), null);
+});

@@ -74,7 +74,7 @@ export function meView(root) {
       app.cloud?.user() ? h('div.mh2-btns',
         h('button.pbtn.me-prof', { onclick: openProfile }, 'ดูโปรไฟล์'),
         h('button.pbtn.p', { onclick: () => { location.hash = '#/profile'; setTimeout(() => document.querySelector('.pf-addf')?.click(), 700); } }, social.card?.incoming ? `คำขอเป็นเพื่อน ${social.card.incoming}` : 'แอดเพื่อน')) : '',
-      app.cloud?.user() ? h('div.mh2-rooms', (social.rooms || []).map(r => h('button.mh2-room', { onclick: async () => { await app.store.setPref('room_id', r.id); location.hash = '#/room'; } }, r.head ? '👑 ' : '', r.name, h('small', ` · ${r.members} คน`))),
+      app.cloud?.user() ? h('div.mh2-rooms', (social.rooms || []).map(r => h('button.mh2-room', { onclick: async () => { await app.store.setPref('room_id', r.id); location.hash = '#/room/' + r.id; } }, r.head ? '👑 ' : '', { club: '🎸 ', group: '👥 ' }[r.kind] || '', r.name, h('small', ` · ${r.members} คน`))),
         h('button.mh2-room.add', { onclick: () => { location.hash = '#/room'; } }, social.rooms?.length ? '+ ห้อง' : '+ เข้าห้องเรียน')) : ''),
     // การ์ดกรมท่าใบเดียว: ความคืบหน้า 7 วัน · กราฟ · ตัวเลขจากงานจริง (แตะตัวเลขไปหน้างาน)
     h('section.mecard', { 'aria-label': 'สรุปงาน' },
