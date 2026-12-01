@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii ปุ่มลัด</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+<style>
+/* ภาพเสนอ (1 ธ.ค. 69): ปุ่มลัดบนหน้าจอมือถือ
+   เจ้าของถาม: "อยากทำปุ่มลัดเพิ่มงานได้เลยอะ หรืออื่นๆที่คุณคิดว่าดี" */
+:root{--ink:#0B1B4D;--t2:#5E6B85;--t3:#98A2B8;--blue:#0A6CF1;--mist:#F1F4FA;--red:#E5483B;--sheet-bg:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.num{font-family:Inter,sans-serif}
+.wrap{max-width:1400px;margin:0 auto;padding:0 40px 40px}
+.hero{padding:44px 0 24px}
+.hero h1{font:700 44px/1.15 Anuphan}
+.hero p{font-size:17px;color:var(--t2);margin-top:8px;max-width:62em}
+.scene{padding:30px 0 34px;border-top:1px solid #E8ECF4}
+.dir{border-radius:30px;padding:24px 26px 28px;background:#F3F5FA}
+.dir.best{background:#EEF4FF;outline:3px solid var(--blue);outline-offset:-3px}
+.dir .k{font:800 14px Inter;color:var(--t3)}
+.dir h3{font:700 27px Anuphan;margin:2px 0 4px}
+.dir>p{font-size:15.5px;color:var(--t2);max-width:70em}
+.flag{display:inline-block;background:var(--blue);color:#fff;font:700 12.5px Anuphan;padding:3px 11px;border-radius:999px;margin-left:8px;vertical-align:5px}
+.os{display:inline-block;background:#fff;color:var(--t2);font:600 12.5px Anuphan;padding:3px 11px;border-radius:999px;margin-left:6px;vertical-align:5px;box-shadow:0 0 0 1px #DDE3EE inset}
+.phones{display:flex;gap:26px;justify-content:center;margin-top:20px;flex-wrap:wrap;align-items:flex-start}
+.col{display:flex;flex-direction:column;align-items:center}
+.cap{width:290px;margin-top:12px;font-size:14px;color:var(--t2);text-align:center}
+.cap b{color:var(--ink);font-family:Anuphan}
+.arrow{align-self:center;font:700 34px Inter;color:#B8C2D6;margin-top:-40px}
+
+.ph{width:290px;height:610px;border-radius:44px;background:#0A0D16;padding:7px;flex:none;box-shadow:0 30px 60px -30px rgba(11,27,77,.5)}
+.sc{width:100%;height:100%;border-radius:38px;overflow:hidden;position:relative;background:#fff}
+.sb{height:38px;display:flex;justify-content:space-between;align-items:center;padding:4px 24px 0 28px;font:700 13px Inter;position:relative;z-index:3}
+.sb i{width:22px;height:11px;border:1.5px solid currentColor;border-radius:3.5px;opacity:.85}
+
+/* หน้าจอโฮม */
+.home{background:linear-gradient(165deg,#C9D8FF 0%,#E9E2FF 45%,#FFE6EF 100%);color:#fff}
+.home .sb{color:#0B1B4D}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 0;padding:22px 14px 0}
+.app{display:flex;flex-direction:column;align-items:center;gap:5px;font:500 10.5px Anuphan;color:#1D2848;position:relative}
+.app .ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;box-shadow:0 4px 10px rgba(11,27,77,.12)}
+.app .ico svg{width:26px;height:26px}
+.app .ico.sab{background:#fff;padding:5px}
+.app .ico.sab img{width:100%;height:100%}
+.ios .app .ico{border-radius:14px}
+.dock{position:absolute;left:12px;right:12px;bottom:14px;height:78px;border-radius:30px;background:rgba(255,255,255,.4);backdrop-filter:blur(12px);display:grid;grid-template-columns:repeat(4,1fr);place-items:center}
+.dock .ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center}
+.dock svg{width:26px;height:26px}
+.dim{position:absolute;inset:0;background:rgba(15,20,40,.28);backdrop-filter:blur(3px);z-index:4}
+.lift{position:absolute;z-index:6}
+.lift .app{color:#fff}
+.lift .ico{transform:scale(1.08);box-shadow:0 10px 24px rgba(0,0,0,.25)}
+
+/* เมนูกดค้าง (Android) */
+.menu{position:absolute;z-index:6;left:16px;right:16px;background:#fff;border-radius:26px;padding:8px;box-shadow:0 18px 40px rgba(11,27,77,.3);color:var(--ink)}
+.menu .row{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:18px;font:600 15px Anuphan}
+.menu .row small{display:block;font:400 11.5px "Noto Sans Thai Looped";color:var(--t2);margin-top:-2px}
+.menu .row .ci{width:40px;height:40px;border-radius:14px;background:#F1F4FA;display:grid;place-items:center;flex:none;color:var(--ink)}
+.menu .row .ci svg{width:26px;height:26px}
+.menu .row.on{background:#EAF2FF}
+.menu .sys{display:flex;justify-content:space-around;border-top:1px solid #EEF1F6;margin-top:4px;padding:8px 0 2px;font:500 11.5px Anuphan;color:var(--t2)}
+.finger{position:absolute;z-index:7;width:44px;height:44px;border-radius:50%;background:rgba(10,108,241,.22);box-shadow:0 0 0 8px rgba(10,108,241,.12)}
+
+/* กล้อง */
+.cam{background:#111;color:#fff}
+.cam .sb{color:#fff}
+.vf{position:absolute;left:0;right:0;top:86px;bottom:150px;background:linear-gradient(180deg,#5B5348,#3A342C);overflow:hidden}
+.board{position:absolute;left:18px;right:22px;top:46px;bottom:70px;background:#ECEFEA;border-radius:6px;transform:rotate(-2deg);box-shadow:0 0 0 7px #8A6B4A;padding:18px 16px;color:#2B4A8B;font:600 17px/1.55 "Noto Sans Thai Looped"}
+.board .hl{color:#C0392B}
+.corner{position:absolute;width:30px;height:30px;border:3px solid #fff;opacity:.9}
+.camtop{position:absolute;top:46px;left:0;right:0;text-align:center;font:600 13px Anuphan}
+.camtop span{background:rgba(255,255,255,.16);padding:5px 14px;border-radius:999px}
+.shut{position:absolute;bottom:44px;left:50%;margin-left:-36px;width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:0 0 0 4px #111 inset}
+.camside{position:absolute;bottom:62px;font:600 12px Anuphan;color:#cfd5e2}
+
+/* ไอคอนลัดที่ลากออกมา */
+.mini{position:absolute;right:-5px;top:-5px;width:22px;height:22px;border-radius:7px;background:#fff;padding:2px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.mini img{width:100%;height:100%}
+.app .ico{position:relative}
+.newpin{outline:3px dashed rgba(10,108,241,.8);outline-offset:5px;border-radius:18px}
+
+/* แชท */
+.chat{background:#EEF1F7}
+.chead{display:flex;align-items:center;gap:10px;padding:6px 16px 10px;background:#fff;font:700 15px Anuphan;border-bottom:1px solid #E6EAF2}
+.chead .av{width:32px;height:32px;border-radius:50%;background:#FFD7A8;display:grid;place-items:center;font-size:14px}
+.chead small{display:block;font:400 11px "Noto Sans Thai Looped";color:var(--t2);margin-top:-3px}
+.msgs{padding:12px 12px 0;display:flex;flex-direction:column;gap:8px}
+.bub{max-width:78%;background:#fff;border-radius:18px;padding:7px 12px;font-size:13.5px;line-height:1.45}
+.bub small{display:block;font:600 10.5px Anuphan;color:var(--t3)}
+.pic{width:170px;height:150px;border-radius:16px;background:#F7F5EE;box-shadow:0 0 0 3px #fff;padding:12px;font:600 10.5px/1.5 "Noto Sans Thai Looped";color:#333;position:relative;transform:rotate(1deg)}
+.pic .ln{height:5px;background:#D7D3C7;border-radius:3px;margin:6px 0}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;padding:10px 14px 22px;box-shadow:0 -12px 30px rgba(11,27,77,.18);z-index:6}
+.grab{width:38px;height:4px;border-radius:2px;background:#D5DBE6;margin:0 auto 10px}
+.sheet h4{font:700 14px Anuphan;margin-bottom:10px}
+.shapps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 0}
+.shapps .app{color:var(--ink)}
+.shapps .ico{width:50px;height:50px;border-radius:50%}
+.shapps .ico.sab{border-radius:16px;box-shadow:0 0 0 3px var(--blue),0 6px 14px rgba(10,108,241,.3)}
+
+/* แผ่นเพิ่มงานของ SABAii */
+.app2{background:#fff}
+.bgfake{padding:6px 18px;opacity:.35}
+.bgfake h1{font:700 26px/1.2 Anuphan}
+.sheet2{position:absolute;left:0;right:0;bottom:0;top:118px;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -14px 40px rgba(11,27,77,.22);padding:12px 16px;z-index:6}
+.sheet2 .t{font:700 18px Anuphan;margin:2px 0 10px}
+.ph2{display:flex;gap:10px;align-items:flex-start}
+.thumb{width:84px;height:100px;border-radius:14px;background:#F7F5EE;flex:none;padding:8px;box-shadow:0 0 0 1px #E6E2D6 inset;transform:rotate(-2deg)}
+.thumb .ln{height:4px;background:#D7D3C7;border-radius:2px;margin:6px 0}
+.from{font:600 11px Anuphan;color:var(--t2);background:var(--mist);border-radius:999px;padding:2px 10px;display:inline-block}
+.field{margin-top:12px;border-radius:16px;background:var(--mist);padding:11px 13px;font-size:15px;min-height:58px}
+.field .cur{display:inline-block;width:2px;height:17px;background:var(--blue);vertical-align:-3px;margin-left:1px}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.chip{font:600 12.5px Anuphan;padding:5px 12px;border-radius:999px;background:#EEF4FF;color:var(--blue)}
+.chip.s{background:#FFF1E2;color:#C46A12}
+.save{position:absolute;left:16px;right:16px;bottom:24px;height:50px;border-radius:18px;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 16px Anuphan}
+
+/* ตัวเลขบนไอคอน */
+.badge{position:absolute;top:-6px;right:4px;min-width:22px;height:22px;border-radius:11px;background:#FF3B30;color:#fff;font:700 12.5px Inter;display:grid;place-items:center;padding:0 6px;box-shadow:0 0 0 2px rgba(255,255,255,.0)}
+.ring{outline:3px dashed rgba(229,72,59,.75);outline-offset:6px;border-radius:18px}
+.choose{width:330px;background:#fff;border-radius:24px;padding:18px 18px 14px;box-shadow:0 10px 30px -18px rgba(11,27,77,.4);align-self:center}
+.choose h4{font:700 17px Anuphan;margin-bottom:4px}
+.choose p{font-size:13.5px;color:var(--t2);margin-bottom:10px}
+.opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;font:600 14.5px Anuphan;margin-bottom:6px;background:var(--mist)}
+.opt small{display:block;font:400 12px "Noto Sans Thai Looped";color:var(--t2)}
+.opt .rd{width:18px;height:18px;border-radius:50%;border:2px solid #B9C3D6;flex:none}
+.opt.on{background:#EEF4FF}
+.opt.on .rd{border:5px solid var(--blue)}
+.note{margin-top:22px;border-radius:24px;background:#FFF8EC;padding:16px 20px;font-size:15px;color:#6B5323}
+.note b{font-family:Anuphan;color:#4A3812}
+</style></head><body><div class="wrap">
+
+<div class="hero">
+  <h1>ปุ่มลัด · เพิ่มงานโดยไม่ต้องเข้าหน้าหลัก</h1>
+  <p>3 อย่างที่ทำได้จริงกับ SABAii ที่ติดตั้งลงหน้าจอโฮมแล้ว ทั้งหมดใช้ทางลัดเพิ่มงาน 4 แบบเดิมที่มีอยู่ (พูด · แนบรูป · พิมพ์ · ถ่ายรูป) ไม่มีหน้าใหม่ในแอป</p>
+</div>
+
+<!-- ===== A ===== -->
+<div class="scene"><div class="dir best">
+  <div class="k">A</div>
+  <h3>กดค้างไอคอน → เลือกวิธีเพิ่มงาน <span class="flag">แนะนำ</span><span class="os">Android</span></h3>
+  <p>กดค้างที่ไอคอน SABAii แล้วเมนูขึ้นมาเลย แตะ "ถ่ายรูปกระดาน" แล้วกล้องเปิดทันที ลากเมนูไหนออกมาวางบนหน้าจอโฮม ก็กลายเป็นปุ่มของมันเอง (กดครั้งเดียว)</p>
+  <div class="phones">
+    <div class="col"><div class="ph"><div class="sc home">
+      <div class="sb"><span>07:12</span><i></i></div>
+      <div class="grid">
+        <div class="app"><div class="ico" style="background:#FFB547"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div>นาฬิกา</div>
+        <div class="app"><div class="ico" style="background:#5AC8A8"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M5 17l5-5 4 4 2-2 3 3"/></svg></div>รูปภาพ</div>
+        <div class="app"><div class="ico" style="background:#7C8CF8"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></div>ปฏิทิน</div>
+        <div class="app"><div class="ico" style="background:#F57C9B"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg></div>เพลง</div>
+        <div class="app"><div class="ico" style="background:#4FB3F6"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-6-6-11a6 6 0 0112 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></div>แผนที่</div>
+        <div class="app" style="visibility:hidden"><div class="ico"></div>.</div>
+        <div class="app"><div class="ico" style="background:#9AA7C0"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></div>ตั้งค่า</div>
+        <div class="app"><div class="ico" style="background:#43C66B"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14a1 1 0 011 1v8a1 1 0 01-1 1h-8l-4 3v-3H5a1 1 0 01-1-1V7a1 1 0 011-1z"/></svg></div>แชท</div>
+      </div>
+      <div class="dim"></div>
+      <div class="menu" style="top:206px">
+        <div class="row on"><span class="ci"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15h8l3-5h14l3 5h8v25H6z" fill="currentColor"/><circle cx="24" cy="27" r="9" style="fill:var(--sheet-bg)"/><circle cx="24" cy="27" r="5.5" fill="#0A6CF1"/><rect x="36" y="18" width="4" height="3" rx="1" style="fill:var(--sheet-bg)"/></svg></span><div>ถ่ายรูปกระดาน<small>ใบงาน · กระดาน · สมุดเพื่อน</small></div></div>
+        <div class="row"><span class="ci"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="4" width="14" height="26" rx="7" fill="#0A6CF1"/><rect x="20" y="9" width="8" height="3" rx="1.5" fill="#fff" opacity=".5"/><path d="M11 22a13 13 0 0026 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M24 35v7M17 43h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><div>พูดเพิ่มงาน<small>พูดเอง หรือฟังครู</small></div></div>
+        <div class="row"><span class="ci"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="14" width="40" height="24" rx="5" style="fill:var(--sheet-bg)" stroke="currentColor" stroke-width="3"/><g fill="currentColor"><rect x="10" y="20" width="4" height="4" rx="1"/><rect x="17" y="20" width="4" height="4" rx="1"/><rect x="24" y="20" width="4" height="4" rx="1"/><rect x="31" y="20" width="4" height="4" rx="1"/><rect x="14" y="28" width="20" height="4" rx="1"/></g><rect x="14" y="5" width="20" height="7" rx="3.5" fill="#0A6CF1"/></svg></span><div>พิมพ์งาน</div></div>
+        <div class="row"><span class="ci" style="color:#E5483B"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span><div>ใกล้ส่ง<small>3 งาน · พรุ่งนี้ 1</small></div></div>
+        <div class="sys"><span>ข้อมูลแอป</span><span>วิดเจ็ต</span></div>
+      </div>
+      <div class="lift" style="left:83px;top:138px"><div class="app"><div class="ico sab"><img src="../icon-192.png"></div>SABAii</div></div>
+      <div class="finger" style="left:52px;top:220px"></div>
+    </div></div><div class="cap"><b>กดค้างไอคอน</b> เมนูโผล่ 4 อย่าง</div></div>
+
+    <div class="arrow">→</div>
+
+    <div class="col"><div class="ph"><div class="sc cam">
+      <div class="sb"><span>07:12</span><i style="border-color:#fff"></i></div>
+      <div class="camtop"><span>ถ่ายกระดาน · ใบงาน</span></div>
+      <div class="vf">
+        <div class="board">ฟิสิกส์ ม.4/2<br>แบบฝึก 4.1 ข้อ 1–10<br><span class="hl">ส่งวันศุกร์ 4 ธ.ค.</span></div>
+        <span class="corner" style="left:12px;top:36px;border-right:0;border-bottom:0"></span>
+        <span class="corner" style="right:12px;top:36px;border-left:0;border-bottom:0"></span>
+        <span class="corner" style="left:12px;bottom:60px;border-right:0;border-top:0"></span>
+        <span class="corner" style="right:12px;bottom:60px;border-left:0;border-top:0"></span>
+      </div>
+      <span class="camside" style="left:30px">ยกเลิก</span>
+      <div class="shut"></div>
+      <span class="camside" style="right:30px">อัลบั้ม</span>
+    </div></div><div class="cap"><b>กล้องเปิดทันที</b> ถ่ายแล้ว SABAii อ่านวิชา·วันส่งให้ เหมือนปุ่มถ่ายรูปในหน้าหลัก</div></div>
+
+    <div class="arrow">+</div>
+
+    <div class="col"><div class="ph"><div class="sc home">
+      <div class="sb"><span>07:12</span><i></i></div>
+      <div class="grid">
+        <div class="app"><div class="ico" style="background:#FFB547"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div>นาฬิกา</div>
+        <div class="app"><div class="ico" style="background:#5AC8A8"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M5 17l5-5 4 4 2-2 3 3"/></svg></div>รูปภาพ</div>
+        <div class="app"><div class="ico" style="background:#7C8CF8"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></div>ปฏิทิน</div>
+        <div class="app"><div class="ico" style="background:#F57C9B"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg></div>เพลง</div>
+        <div class="app"><div class="ico" style="background:#4FB3F6"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-6-6-11a6 6 0 0112 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></div>แผนที่</div>
+        <div class="app"><div class="ico sab"><img src="../icon-192.png"></div>SABAii</div>
+        <div class="app"><div class="ico" style="background:#9AA7C0"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></div>ตั้งค่า</div>
+        <div class="app"><div class="ico" style="background:#43C66B"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14a1 1 0 011 1v8a1 1 0 01-1 1h-8l-4 3v-3H5a1 1 0 01-1-1V7a1 1 0 011-1z"/></svg></div>แชท</div>
+        <div class="app"><div class="ico newpin" style="background:#fff;color:var(--ink)"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 15h8l3-5h14l3 5h8v25H6z" fill="currentColor"/><circle cx="24" cy="27" r="9" style="fill:var(--sheet-bg)"/><circle cx="24" cy="27" r="5.5" fill="#0A6CF1"/><rect x="36" y="18" width="4" height="3" rx="1" style="fill:var(--sheet-bg)"/></svg><span class="mini"><img src="../icon-192.png"></span></div>ถ่ายกระดาน</div>
+        <div class="app"><div class="ico" style="background:#fff;color:var(--ink)"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="4" width="14" height="26" rx="7" fill="#0A6CF1"/><rect x="20" y="9" width="8" height="3" rx="1.5" fill="#fff" opacity=".5"/><path d="M11 22a13 13 0 0026 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M24 35v7M17 43h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span class="mini"><img src="../icon-192.png"></span></div>พูดงาน</div>
+      </div>
+      <div class="dock">
+        <div class="ico" style="background:#43C66B"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l3 4-2 2a10 10 0 006 6l2-2 4 3-2 3C10 20 4 14 3 6z"/></svg></div><div class="ico" style="background:#4FB3F6"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l8 6 8-6"/><rect x="4" y="6" width="16" height="12" rx="2"/></svg></div><div class="ico" style="background:#fff;color:#0B1B4D"><svg viewBox="0 0 24 24" fill="none" stroke="#0A6CF1" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5l-1.5 4-4 1.5 1.5-4z" fill="#0A6CF1"/></svg></div><div class="ico" style="background:#F2994A"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="3"/><circle cx="12" cy="13" r="3"/><path d="M8 7l1.5-2h5L16 7"/></svg></div>
+      </div>
+    </div></div><div class="cap"><b>ลากออกมาเป็นปุ่มเอง</b> "ถ่ายกระดาน" กดครั้งเดียวเข้ากล้อง (ใครอยากได้ก็ลาก ไม่บังคับ)</div></div>
+  </div>
+</div></div>
+
+<!-- ===== B ===== -->
+<div class="scene"><div class="dir">
+  <div class="k">B</div>
+  <h3>แชร์รูปจากแชทเข้า SABAii <span class="os">Android</span></h3>
+  <p>ครูหรือเพื่อนส่งรูปใบงานในกลุ่มแชท ให้กดแชร์แล้วเลือก SABAii แอปจะเปิดแผ่นเพิ่มงานพร้อมรูปนั้น อ่านวิชาและวันส่งให้ แตะบันทึกครั้งเดียวก็เสร็จ ไม่ต้องเซฟรูปลงเครื่องแล้วกลับมาแนบเอง</p>
+  <div class="phones">
+    <div class="col"><div class="ph"><div class="sc chat">
+      <div class="sb"><span>16:40</span><i></i></div>
+      <div class="chead"><span class="av">4/2</span><div>ห้อง ม.4/2<small>38 คน</small></div></div>
+      <div class="msgs">
+        <div class="bub"><small>ครูวรรณา</small>การบ้านฟิสิกส์นะคะ ส่งวันศุกร์</div>
+        <div class="pic">แบบฝึกหัด 4.1 · การเคลื่อนที่<div class="ln" style="width:90%"></div><div class="ln" style="width:70%"></div><div class="ln" style="width:84%"></div><div class="ln" style="width:60%"></div><div class="ln" style="width:76%"></div></div>
+        <div class="bub" style="align-self:flex-end;background:#D9F7D9">รับทราบครับ</div>
+      </div>
+      <div class="dim" style="background:rgba(15,20,40,.18);backdrop-filter:none"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <h4>แชร์ไปที่</h4>
+        <div class="shapps">
+          <div class="app"><div class="ico sab"><img src="../icon-192.png" style="width:100%;padding:4px"></div>SABAii</div>
+          <div class="app"><div class="ico" style="background:#43C66B"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14a1 1 0 011 1v8a1 1 0 01-1 1h-8l-4 3v-3H5a1 1 0 01-1-1V7a1 1 0 011-1z"/></svg></div>แชท</div>
+          <div class="app"><div class="ico" style="background:#5AC8A8"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M5 17l5-5 4 4 2-2 3 3"/></svg></div>รูปภาพ</div>
+          <div class="app"><div class="ico" style="background:#9AA7C0"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg></div>อื่น ๆ</div>
+        </div>
+      </div>
+    </div></div><div class="cap"><b>กดค้างรูป → แชร์ → SABAii</b></div></div>
+
+    <div class="arrow">→</div>
+
+    <div class="col"><div class="ph"><div class="sc app2">
+      <div class="sb"><span>16:40</span><i></i></div>
+      <div class="bgfake"><h1>จดงานอะไรดี?</h1></div>
+      <div class="dim" style="background:rgba(15,20,40,.22);backdrop-filter:none"></div>
+      <div class="sheet2">
+        <div class="grab"></div>
+        <div class="t">เพิ่มงานจากรูป</div>
+        <div class="ph2">
+          <div class="thumb"><div class="ln" style="width:90%"></div><div class="ln" style="width:70%"></div><div class="ln" style="width:84%"></div><div class="ln" style="width:60%"></div><div class="ln"></div></div>
+          <div><span class="from">มาจากแชท · ห้อง ม.4/2</span><p style="font-size:12.5px;color:var(--t2);margin-top:8px;line-height:1.5">อ่านจากรูปแล้ว แก้ข้อความได้ถ้าไม่ตรง</p></div>
+        </div>
+        <div class="field">ฟิสิกส์ แบบฝึก 4.1 ส่งศ.<span class="cur"></span></div>
+        <div class="chips"><span class="chip s">ฟิสิกส์</span><span class="chip">ส่ง ศ. 4 ธ.ค.</span><span class="chip" style="background:#F1F4FA;color:var(--t2)">+ แจ้งเตือน</span></div>
+        <div class="save">บันทึกงาน</div>
+      </div>
+    </div></div><div class="cap"><b>เปิดแผ่นเพิ่มงานพร้อมรูป</b> แผ่นเดียวกับปุ่ม "แนบรูป" ในหน้าหลัก</div></div>
+  </div>
+</div></div>
+
+<!-- ===== C ===== -->
+<div class="scene"><div class="dir">
+  <div class="k">C</div>
+  <h3>ตัวเลขบนไอคอน · รู้ว่าใกล้ส่งกี่งานโดยไม่ต้องเปิดแอป <span class="os">iPhone</span><span class="os">Android (บางรุ่น)</span></h3>
+  <p>เลขแดงมุมไอคอน SABAii บอกจำนวนงานที่ต้องส่งวันนี้หรือพรุ่งนี้ ทำงานเสร็จแล้วเลขลดลงเอง แบบนี้ใช้ได้บน iPhone ด้วย (iOS 16.4 ขึ้นไป ต้องเปิดการแจ้งเตือนก่อน)</p>
+  <div class="phones">
+    <div class="col"><div class="ph"><div class="sc home ios">
+      <div class="sb"><span>07:12</span><i></i></div>
+      <div class="grid">
+        <div class="app"><div class="ico" style="background:#FFB547"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div>นาฬิกา</div>
+        <div class="app"><div class="ico" style="background:#5AC8A8"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M5 17l5-5 4 4 2-2 3 3"/></svg></div>รูปภาพ</div>
+        <div class="app"><div class="ico" style="background:#7C8CF8"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></div>ปฏิทิน</div>
+        <div class="app"><div class="ico" style="background:#F57C9B"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg></div>เพลง</div>
+        <div class="app"><div class="ico" style="background:#4FB3F6"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-6-6-11a6 6 0 0112 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg></div>แผนที่</div>
+        <div class="app"><div class="ico sab ring"><img src="../icon-192.png"></div><span class="badge">2</span>SABAii</div>
+        <div class="app"><div class="ico" style="background:#9AA7C0"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></div>ตั้งค่า</div>
+        <div class="app"><div class="ico" style="background:#43C66B"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14a1 1 0 011 1v8a1 1 0 01-1 1h-8l-4 3v-3H5a1 1 0 01-1-1V7a1 1 0 011-1z"/></svg></div>แชท</div>
+      </div>
+      <div class="dock">
+        <div class="ico" style="background:#43C66B"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l3 4-2 2a10 10 0 006 6l2-2 4 3-2 3C10 20 4 14 3 6z"/></svg></div><div class="ico" style="background:#4FB3F6"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l8 6 8-6"/><rect x="4" y="6" width="16" height="12" rx="2"/></svg></div><div class="ico" style="background:#fff;color:#0B1B4D"><svg viewBox="0 0 24 24" fill="none" stroke="#0A6CF1" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5l-1.5 4-4 1.5 1.5-4z" fill="#0A6CF1"/></svg></div><div class="ico" style="background:#F2994A"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="3"/><circle cx="12" cy="13" r="3"/><path d="M8 7l1.5-2h5L16 7"/></svg></div>
+      </div>
+    </div></div><div class="cap"><b>2</b> = ฟิสิกส์ส่งพรุ่งนี้ · คณิตส่งวันนี้</div></div>
+
+    <div class="choose">
+      <h4>ตัวเลขบนไอคอน</h4>
+      <p>อยู่ในหน้าฉัน › การแจ้งเตือน เลือกได้ว่าจะนับอะไร</p>
+      <div class="opt on"><span class="rd"></span><div>ส่งวันนี้ + พรุ่งนี้<small>ค่าเริ่มต้น · เลขไม่เยอะจนเครียด</small></div></div>
+      <div class="opt"><span class="rd"></span><div>งานที่ยังไม่เสร็จทั้งหมด</div></div>
+      <div class="opt"><span class="rd"></span><div>ไม่ต้องแสดง</div></div>
+    </div>
+  </div>
+  <div class="note"><b>เรื่อง iPhone ตรง ๆ:</b> Apple ยังไม่ให้เว็บแอปที่เพิ่มลงหน้าจอโฮมมีเมนูกดค้าง (A) และรับรูปที่แชร์มา (B) ถ้ากดค้างไอคอนบน iPhone จะเห็นแค่เมนูของระบบ คนใช้ iPhone เลยได้แบบ C กับปุ่ม 4 ปุ่มในหน้าหลักที่มีอยู่แล้ว ส่วนคนใช้ Android ได้ครบทั้ง 3 แบบ</div>
+</div></div>
+
+</div></body></html>
