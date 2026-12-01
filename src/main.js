@@ -96,12 +96,28 @@ async function boot() {
   autoHide(page); autoHide($('#pane-home'));
   navDrag(nav);
 
-  let last = null;
+  let last = null, openingNote = null;
   const views = new Map(), loading = new Set();
+  async function openNoteLink(request, encodedId) {
+    let id;
+    try { id = decodeURIComponent(encodedId); } catch {}
+    const hasTask = () => store.state.tasks.some(task => task.id === id && !task.deleted_at);
+    if (id && !hasTask() && cloud.user()) {
+      try { await sync.syncNow(); } catch {}
+    }
+    if (openingNote !== request || location.hash !== request.hash || !cloud.user()) return;
+    history.replaceState(history.state, '', location.pathname + '#/home');
+    renderPage();
+    if (id && hasTask()) app.openNotes(id);
+    else toast('ไม่พบงานของการแจ้งเตือนนี้');
+  }
   function renderPage() {
     // 0.22: แตะแจ้งเตือน "ถึงเวลาทำ …" → #/note/<id งาน> = เปิดหน้าโน้ตของงานนั้น
-    const deep = location.hash.match(/^#\/?note\/(.+)$/);
-    if (deep) { history.replaceState(history.state, '', location.pathname + '#/home'); setTimeout(() => app.openNotes(decodeURIComponent(deep[1])), 60); }
+    const hash = location.hash, deep = hash.match(/^#\/?note\/(.+)$/);
+    if (deep && openingNote?.hash !== hash) {
+      const request = openingNote = { hash };
+      setTimeout(() => { if (openingNote === request) openNoteLink(request, deep[1]); }, 60);
+    } else if (!deep) openingNote = null;
     const r = route(), key = r.name + '/' + (r.arg || '');
     const y = key === last ? page.scrollTop : 0;
     page.hidden = r.name === 'home';
