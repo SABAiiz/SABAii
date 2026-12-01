@@ -1,13 +1,14 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.32.0';
+const CACHE = 'sabaii-v0.33.0';
+const FONTS = 'sabaii-fonts'; // ฟอนต์ Google เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
 const IMAGE_PATHS = ["./assets/previews/board.785a55d02e.webp","./assets/previews/chalk.1846127782.webp","./assets/previews/notes.ca6a900c26.webp","./assets/previews/sticky.c2acd3635f.webp"];
 const SHELL = [
   './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png',
   './src/styles/app.css', './src/main.js', './src/ui/kit.js',
   './src/ui/load-art.js',
   './src/data/db.js', './src/data/store.js', './src/data/cloud.js', './src/data/profile.js', './src/data/sync.js', './src/data/live.js',
-  './src/domain/dates.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/ui/subject-icon.js',
+  './src/domain/dates.js', './src/domain/remind-parse.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/ui/subject-icon.js',
   './src/features/shared.js', './src/features/home.js', './src/features/add.js', './src/features/tasks.js', './src/features/notebook.js', './src/features/room.js', './src/features/profile.js', './src/features/study.js', './src/features/sketch.js', './src/features/me.js',
   './src/features/voice.js', './src/features/listen.js', './src/features/images.js',
   './src/features/account.js', './src/features/login.js', './src/features/notify.js', './src/features/notestyle.js', './src/features/onboard.js', './src/features/tour.js', './src/features/handsfree.js', './src/gesture/hand.js',
@@ -28,12 +29,22 @@ self.addEventListener('install', e => {
   ])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sabaii-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sabaii-') && k !== CACHE && k !== FONTS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const { request } = e;
   if (request.method !== 'GET' || request.headers.has('Authorization') || request.headers.has('Range') || request.cache === 'no-store') return;
   const url = new URL(request.url);
+  // 0.33 ฟอนต์ Google: ใช้ของที่เก็บไว้ทันที แล้วค่อยอัปเดตเบื้องหลัง — ไม่ต้องรอเน็ตก่อนวาดหน้า
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    const network = fetch(request).then(response => {
+      if (response.ok || response.type === 'opaque') { const copy = response.clone(); caches.open(FONTS).then(c => c.put(request, copy)).catch(() => {}); }
+      return response;
+    });
+    e.waitUntil(network.catch(() => {}));
+    e.respondWith(caches.open(FONTS).then(c => c.match(request)).catch(() => undefined).then(hit => hit || network));
+    return;
+  }
   const entry = request.mode === 'navigate' && url.origin === root.origin &&
     (url.pathname === root.pathname || url.pathname === new URL(index).pathname);
   const versionedImage = images.has(url.href);
@@ -42,10 +53,6 @@ self.addEventListener('fetch', e => {
   if (!entry && !versionedImage && !optionalModel && !shellUrls.has(url.href)) return;
 
   const cached = () => caches.open(CACHE).then(c => c.match(entry ? index : url.href)).catch(() => undefined);
-  if (versionedImage) {
-    e.respondWith(cached().then(response => response || fetch(request)));
-    return;
-  }
   if (optionalModel) {
     // Keep the public model available offline after first use, without downloading it at install.
     const network = fetch(request);
@@ -58,9 +65,9 @@ self.addEventListener('fetch', e => {
     e.respondWith(network.catch(async () => await cached() || Response.error()));
     return;
   }
-  // Navigation and unversioned modules still check for the current release. Cache only the install snapshot.
-  e.respondWith(fetch(request).then(async response => response.status >= 500 ? await cached() || response : response,
-    async () => await cached() || Response.error()));
+  // 0.33 เปิดทันทีแบบแอปทั่วไป: หน้าแอปและไฟล์ทุกไฟล์มาจากชุดที่ติดตั้งไว้ (รุ่นเดียวกันทั้งชุด) ไม่รอเน็ต
+  // รุ่นใหม่: เบราว์เซอร์เช็ก sw.js เองทุกครั้งที่เปิด (no-cache) → ติดตั้งชุดใหม่เบื้องหลัง → main.js โหลดใหม่ตอนผู้ใช้สลับออกจากแอป
+  e.respondWith(cached().then(response => response || fetch(request)));
 });
 
 // แจ้งเตือนรายวิชา (0.16): เซิร์ฟเวอร์ส่ง { title, body, tag, url } → แสดง · แตะ = เปิดแอปหน้าวิชานั้น (มีหน้าต่างอยู่แล้วใช้อันเดิม)

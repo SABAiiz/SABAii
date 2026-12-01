@@ -42,13 +42,27 @@ const rm = { rooms: null, cur: null, view: null, lane: 'todo', loading: false, e
 let live = null;
 const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => { rerender(); studyChanged(); }, onState: () => rerender(), onCards: () => { rm.at = 0; load(true); }, onCast: (e, p) => studyCast(e, p) });
 /** เปิดแอป (main.js) → ต่อช่องสดของห้องที่อยู่ เพื่อนเห็นว่าเราออนไลน์แม้ไม่ได้เปิดแท็บห้อง */
-export function startLive() { if (cloud()?.user() && !rm.rooms) load(true); }
+export function startLive() { if (cloud()?.user() && !rm.at) { restore(); load(true); } }
 document.addEventListener('visibilitychange', () => { if (!live) return; document.visibilityState === 'visible' ? live.resume() : live.pause(); });
 
 /* ---------------------------------------------------------------- ข้อมูล */
 const cloud = () => app.cloud;
 const onRoom = () => /^#\/?room(\/|$)/.test(location.hash) && !!rm.root?.isConnected; // #page ใช้ร่วมกันทุกหน้า → วาดใหม่เฉพาะตอนอยู่หน้าห้อง
 function rerender() { if (onRoom()) roomView(rm.root); }
+// 0.33 จำห้องล่าสุดไว้ในเครื่อง → แตะแท็บห้องแล้วเห็นกระดานทันที แล้วค่อยอัปเดตจากเซิร์ฟเวอร์เบื้องหลัง (แยกตามบัญชี)
+const KEEP = 'sabaii-room-last';
+function restore() {
+  if (rm.rooms) return;
+  try {
+    const k = JSON.parse(localStorage.getItem(KEEP) || 'null');
+    if (!k || k.user !== cloud()?.user()?.id || !Array.isArray(k.rooms)) return;
+    rm.rooms = k.rooms; rm.cur = k.cur; rm.view = k.view?.room?.id === k.cur ? k.view : null;
+    applyKind();
+  } catch {}
+}
+function keep() {
+  try { localStorage.setItem(KEEP, JSON.stringify({ user: cloud()?.user()?.id, rooms: rm.rooms, cur: rm.cur, view: rm.view })); } catch {}
+}
 async function load(force = false) {
   if (rm.loading || (!force && Date.now() - rm.at < 20e3)) return;
   if (!cloud()?.user()) { rm.err = 'ต้องเข้าสู่ระบบก่อน'; rerender(); return; }
@@ -61,7 +75,7 @@ async function load(force = false) {
     getLive().room(id);
     rm.view = id ? await cloud().rpc('room_view', { p_room: id }) : null;
     rm.err = ''; rm.at = Date.now();
-    applyKind(); markSeen();
+    applyKind(); markSeen(); keep();
     if (rm.view) attachStudy({ live: getLive, view: () => rm.view, me: () => cloud().user()?.id, face,
       setCard: async (c, status) => { if (await call('room_card_set', { p_card: c.id, p_status: status }, status === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน` : null)) load(true); } });
     studyChanged();
@@ -270,6 +284,7 @@ export function roomView(root, arg) {
   // 0.32 #/room/<id ห้อง> (แตะแจ้งเตือนของห้อง) → เปิดห้องนั้น แล้วกลับเป็น #/room
   if (arg) { history.replaceState(history.state, '', '#/room'); if (arg !== rm.cur) { rm.cur = arg; rm.view = null; app.store.setPref('room_id', arg); load(true); } }
   document.body.dataset.rv = S().prefs.room_style || 'a'; document.body.dataset.rc = S().prefs.room_card || 'card'; // 0.30 หน้าตาห้อง (ก เรียบตามแอป · ข สีสดแบบหน้าแรก · ค มืดแบบ Discord) — เลือกได้ในกล่องชวนเพื่อน
+  restore();
   if (!rm.rooms && !rm.err) { put(root, h('div.phead', h('h1', 'ห้อง')), h('p.muted', { role: 'status' }, 'กำลังเปิดห้อง…')); load(true); return; }
   load();
   if (!rm.rooms?.length) return put(root, emptyState());
