@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii หลายห้อง</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+<style>
+/* ภาพเสนอ (1 ธ.ค. 69): หลายห้อง · ห้องที่ไม่ใช่ห้องเรียน (ชมรม/กลุ่ม) · แจ้งเตือนของห้อง
+   เจ้าของถาม: "ถ้าเรามีหลายห้องล่ะทำยังไง หรือถ้าไม่ใช่เรื่องเรียน … ชมรมหรือกลุ่ม แจ้งเตือนด้วยนะ คล้าย ๆ แจ้งเตือนงาน" */
+:root{--ink:#0B1B4D;--t2:#5E6B85;--t3:#98A2B8;--blue:#0A6CF1;--mist:#F1F4FA;--live:#22B573;--red:#E5483B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.an{font-family:Anuphan,"Noto Sans Thai Looped",sans-serif}
+.num{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1400px;margin:0 auto;padding:0 40px}
+.hero{padding:48px 0 28px}
+.hero h1{font:700 46px/1.15 Anuphan;letter-spacing:-.01em}
+.hero p{font-size:17px;color:var(--t2);margin-top:10px;max-width:60em}
+.scene{padding:36px 0 44px;border-top:1px solid #E8ECF4}
+.scene>h2{font:700 32px/1.2 Anuphan}
+.scene>p.lead{color:var(--t2);margin-top:6px;max-width:70em}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px}
+.opts.one{grid-template-columns:1fr}
+.dir{border-radius:30px;padding:22px 22px 26px;background:#F3F5FA}
+.dir.best{background:#EEF4FF;outline:3px solid var(--blue);outline-offset:-3px}
+.dir .k{font:800 14px Inter;color:var(--t3)}
+.dir h3{font:700 25px Anuphan;margin:2px 0 4px}
+.dir>p{font-size:15px;color:var(--t2)}
+.flag{display:inline-block;background:var(--blue);color:#fff;font:700 12.5px Anuphan;padding:3px 11px;border-radius:999px;margin-left:8px;vertical-align:4px}
+.phones{display:flex;gap:22px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.cap{width:300px;margin-top:10px;font-size:13px;color:var(--t2);text-align:center}
+
+/* phone */
+.ph{width:300px;height:640px;border-radius:46px;background:#0A0D16;padding:7px;flex:none;box-shadow:0 30px 60px -30px rgba(11,27,77,.5)}
+.sc{width:100%;height:100%;border-radius:40px;overflow:hidden;position:relative;background:#fff}
+.sb{height:40px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0 30px;font:700 13.5px Inter;position:relative;z-index:3}
+.sb i{width:23px;height:11px;border:1.5px solid currentColor;border-radius:3.5px;opacity:.85}
+.bd{padding:2px 16px 0}
+.nav{position:absolute;z-index:5;left:12px;right:12px;bottom:12px;height:58px;border-radius:24px;background:rgba(255,255,255,.86);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 8px 26px rgba(11,27,77,.16);display:grid;grid-template-columns:repeat(4,1fr);padding:5px;font:600 10.5px Anuphan;color:#3A466A}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:19px;position:relative}
+.nav svg{width:20px;height:20px}
+.nav .on{background:linear-gradient(115deg,#E7E0FF,#DCEAFF 50%,#FFE2EA);color:var(--ink);font-weight:700}
+.nav .rd{position:absolute;top:6px;left:calc(50% + 6px);width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #fff}
+.veil{position:absolute;left:0;right:0;bottom:0;height:110px;background:linear-gradient(rgba(255,255,255,0),#fff 70%);z-index:4;pointer-events:none}
+
+/* room bits */
+.rt{display:flex;align-items:center;justify-content:space-between;margin:4px 0 2px}
+.rt h4{font:700 26px/1.15 Anuphan;display:flex;align-items:center;gap:6px}
+.rt h4 small{font:600 13px Anuphan;color:var(--t3)}
+.round{width:38px;height:38px;border-radius:50%;background:var(--mist);display:grid;place-items:center}
+.round svg{width:18px;height:18px}
+.sub{font:600 12px Anuphan;color:var(--t2);display:flex;gap:8px;align-items:center}
+.sub .d{width:7px;height:7px;border-radius:50%;background:var(--live)}
+.tag{font:700 10.5px Anuphan;border-radius:999px;padding:1px 8px;background:#FFF4D6;color:#8A5A00}
+.faces{display:flex;gap:10px;margin:12px 0 10px}
+.fc{display:flex;flex-direction:column;align-items:center;gap:3px;font:600 10.5px Anuphan;color:var(--t2)}
+.fa{width:44px;height:44px;border-radius:50%;background:hsl(var(--h) 55% 62%);display:grid;place-items:center;color:#fff;font:700 16px Anuphan;position:relative}
+.fa:after{content:"";position:absolute;right:0;bottom:0;width:11px;height:11px;border-radius:50%;background:var(--s,#22B573);box-shadow:0 0 0 2.5px #fff}
+.lc{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;background:#fff;border-radius:18px;padding:8px 10px 8px 8px;box-shadow:inset 0 0 0 1px #E8ECF4;margin-bottom:7px}
+.lc .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:20px;background:var(--bg,#EEF3FF)}
+.lc b{font:700 13.5px/1.25 Anuphan;display:block}.lc small{font-size:10.5px;color:var(--t2)}
+.lc .who{font:700 10px Anuphan;background:#EAF7F0;color:#1F7A50;border-radius:999px;padding:1px 7px;margin-left:4px}
+.mr{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:800 9.5px Inter;background:conic-gradient(var(--rc,#1F8A5B) 0 var(--p,40%),#E8ECF4 0)}.mr span{width:24px;height:24px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.sec{font:700 11.5px Anuphan;color:var(--t2);margin:10px 2px 6px}.sec.red{color:#C8352B}
+.lanes{display:flex;gap:16px;align-items:baseline;margin:8px 0 6px}
+.lanes span{font:600 15px Anuphan;color:var(--t3)}.lanes .on{font:700 20px Anuphan;color:var(--ink)}
+
+/* A: room pills */
+.pills{display:flex;gap:7px;margin:2px -16px 8px;padding:0 16px;overflow:hidden}
+.pill{display:flex;align-items:center;gap:6px;flex:none;border-radius:999px;padding:5px 12px 5px 5px;font:700 12.5px Anuphan;background:var(--mist);color:var(--t2);position:relative}
+.pill i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;background:var(--c)}
+.pill.on{background:var(--ink);color:#fff}
+.pill .n{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;border-radius:9px;background:var(--red);color:#fff;font:800 10px Inter;display:grid;place-items:center;padding:0 4px;box-shadow:0 0 0 2px #fff}
+.pill.add{padding:5px 12px;background:#fff;box-shadow:inset 0 0 0 1.5px #D7DEEA;color:var(--blue)}
+
+/* B: room list sheet */
+.dim{position:absolute;inset:0;background:rgba(11,27,77,.38);z-index:6}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:7;background:#fff;border-radius:28px 28px 0 0;padding:10px 16px 22px}
+.sheet .gr{width:40px;height:5px;border-radius:3px;background:#D7DEEA;margin:0 auto 10px}
+.sheet h5{font:700 19px Anuphan;margin-bottom:8px}
+.rr{display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;padding:9px 6px;border-radius:16px}
+.rr.on{background:#EEF4FF}
+.rr .av{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:22px;background:var(--c)}
+.rr b{font:700 14.5px Anuphan;display:block;line-height:1.3}
+.rr small{font-size:11px;color:var(--t2)}
+.rr small em{font-style:normal;color:#C8352B;font-weight:700}
+.rr .n{min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font:800 11px Inter;display:grid;place-items:center;padding:0 5px}
+.rr .ck{color:var(--blue);font:800 16px Inter}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.btn{height:44px;border-radius:15px;display:grid;place-items:center;font:700 13.5px Anuphan;background:var(--mist);color:var(--ink)}
+.btn.p{background:var(--blue);color:#fff}
+
+/* create: type */
+.types{display:grid;gap:8px;margin:6px 0 10px}
+.ty{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;border-radius:18px;padding:10px;box-shadow:inset 0 0 0 1.5px #E3E8F0}
+.ty.on{box-shadow:inset 0 0 0 2.5px var(--blue);background:#F5F9FF}
+.ty .av{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:var(--c)}
+.ty b{font:700 14.5px Anuphan;display:block;line-height:1.3}.ty small{font-size:11px;color:var(--t2);line-height:1.4;display:block}
+.inp{height:44px;border-radius:14px;background:var(--mist);display:flex;align-items:center;padding:0 14px;font:600 14px Anuphan;color:var(--ink);margin-bottom:8px}
+
+/* event card */
+.ev{border-radius:22px;padding:14px;color:#fff;background:linear-gradient(150deg,#6A3FD6,#3B2A8E);margin-top:6px}
+.ev .lab{display:inline-block;font:700 11px Anuphan;background:rgba(255,255,255,.95);color:#5A2FC0;border-radius:999px;padding:2px 9px}
+.ev b{font:700 18px/1.3 Anuphan;display:block;margin-top:8px}
+.ev small{font-size:12px;opacity:.85;display:block}
+.ev .hb{display:flex;gap:7px;margin-top:10px}.ev .hb span{flex:1;height:36px;border-radius:12px;display:grid;place-items:center;font:700 12.5px Anuphan;background:rgba(255,255,255,.16)}.ev .hb .w{background:#fff;color:#4B2BB0}
+
+/* lock screen */
+.lock{background:linear-gradient(170deg,#3A4C8F,#1B2556 55%,#2B1C4F);color:#fff}
+.clock{text-align:center;margin-top:30px}
+.clock small{font:600 14px Anuphan;opacity:.85}
+.clock b{display:block;font:700 72px/1 Inter;letter-spacing:-.02em;margin-top:2px}
+.nts{position:absolute;left:10px;right:10px;bottom:70px;display:grid;gap:7px}
+.nt{border-radius:20px;padding:10px 12px;background:rgba(255,255,255,.2);backdrop-filter:blur(16px);display:grid;grid-template-columns:30px 1fr;gap:9px;align-items:start}
+.nt .ap{width:30px;height:30px;border-radius:8px;background:#fff;display:grid;place-items:center;color:var(--blue);font:800 13px Inter}
+.nt .t{display:flex;justify-content:space-between;font:700 12.5px Anuphan}.nt .t em{font:500 11px Inter;font-style:normal;opacity:.7}
+.nt p{font-size:12px;line-height:1.45;opacity:.95}
+.nt p b{font-family:Anuphan}
+
+/* settings sheet */
+.set{margin-top:4px}
+.sr{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #EEF1F7}
+.sr .av{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:19px;background:var(--c)}
+.sr b{font:700 13.5px Anuphan;display:block}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--mist);border-radius:11px;padding:3px;margin-top:5px}
+.seg span{text-align:center;font:600 11px Anuphan;color:var(--t2);padding:4px 0;border-radius:8px}
+.seg .on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(11,27,77,.12)}
+.hint{font-size:11px;color:var(--t2);margin-top:10px;line-height:1.5}
+
+table.cmp{width:100%;border-collapse:separate;border-spacing:0;margin-top:20px;font-size:14.5px;background:#fff;border-radius:22px;overflow:hidden;box-shadow:inset 0 0 0 1px #E8ECF4}
+.cmp th,.cmp td{padding:11px 14px;text-align:left;border-bottom:1px solid #EEF1F7;vertical-align:top}
+.cmp th{font:700 15px Anuphan;background:#F7F9FC}
+.cmp td:first-child{font:700 14px Anuphan;color:var(--t2);width:170px}
+.cmp tr:last-child td{border-bottom:0}
+.ask{margin:8px 0 60px;border-radius:26px;background:var(--ink);color:#fff;padding:22px 26px}
+.ask h2{font:700 24px Anuphan}
+.ask ol{margin:10px 0 0 22px;display:grid;gap:6px;font-size:15.5px}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="doc" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM10 11h6M10 15h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20c.6-3.4 3-5 6-5s5.4 1.6 6 5M15 15.3c2.6-.4 5 .9 5.7 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="me" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 18.5c1.4-2.2 3.3-3.2 5.5-3.2s4.1 1 5.5 3.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="wrap">
+<header class="hero">
+  <h1>หลายห้อง · ห้องชมรม/กลุ่ม · แจ้งเตือนของห้อง</h1>
+  <p>ตอนนี้แอปรองรับหลายห้องอยู่แล้ว แต่ซ่อนอยู่ (ต้องแตะชื่อห้องถึงจะเห็นห้องอื่น) และทุกห้องเป็น "ห้องเรียน" เหมือนกันหมด ภาพนี้มีสามเรื่อง: 1) สลับห้องให้เห็นง่าย 2) สร้างห้องแบบชมรมหรือกลุ่มได้ 3) แจ้งเตือนของห้องที่ใช้ระบบเดียวกับแจ้งเตือนงาน</p>
+</header>
+
+<!-- ============ 1 หลายห้อง ============ -->
+<section class="scene">
+  <h2>1 · มีหลายห้อง สลับยังไง</h2>
+  <p class="lead">ทั้งสองแบบมีจุดแดงบอกว่าห้องไหนมีของใหม่ (การ์ดใหม่ / รอยืนยัน) และจุดแดงที่แท็บ "ห้อง" เมื่อห้องไหนก็ได้มีของใหม่</p>
+  <div class="opts">
+    <div class="dir best">
+      <div class="k">A</div>
+      <h3>แถบห้องบนสุด <span class="flag">แนะนำ</span></h3>
+      <p>ห้องทั้งหมดเป็นชิปเรียงแถวเดียว แตะครั้งเดียวสลับเลย เลื่อนซ้ายขวาได้ถ้ามีหลายห้อง ถ้ามีห้องเดียว แถบนี้หายไป หน้าเหมือนตอนนี้ทุกอย่าง</p>
+      <div class="phones">
+        <div><div class="ph"><div class="sc">
+          <div class="sb"><span>15:28</span><i></i></div>
+          <div class="bd">
+            <div class="pills">
+              <span class="pill on"><i style="--c:#FFE6B8">🏫</i>4/16</span>
+              <span class="pill"><i style="--c:#E7DDFF">🎸</i>ชมรมดนตรี<span class="n">2</span></span>
+              <span class="pill"><i style="--c:#D9F3E6">👥</i>โปรเจกต์ฟิสิกส์</span>
+              <span class="pill add">+</span>
+            </div>
+            <div class="rt"><h4>ห้อง 4/16 <span class="tag">👑 หัวห้อง</span></h4><span class="round"><svg><use href="#users"/></svg></span></div>
+            <div class="sub"><span class="d"></span>16 คน · ออนไลน์ 3</div>
+            <div class="faces">
+              <span class="fc"><span class="fa" style="--h:205">ม</span>มายด์</span>
+              <span class="fc"><span class="fa" style="--h:140;--s:#0A6CF1">ต</span>ต้น</span>
+              <span class="fc"><span class="fa" style="--h:330">น</span>น้ำ</span>
+              <span class="fc"><span class="fa" style="--h:40;--s:#B8C0D0">ป</span>ปุ๊ก</span>
+              <span class="fc"><span class="fa" style="--h:260;--s:#B8C0D0">จ</span>จูน</span>
+            </div>
+            <div class="lanes"><span class="on">ต้องทำ</span><span>กำลังทำ</span><span>เสร็จ</span></div>
+            <p class="sec red">ส่งพรุ่งนี้ · 1</p>
+            <div class="lc"><span class="ic" style="--bg:#E6F6EC">🧬</span><span><b>รายงานชีวะ บทที่ 4</b><small>ชีววิทยา · ต้น กำลังทำ</small></span><span class="mr" style="--p:30%"><span>5</span></span></div>
+            <p class="sec">7 วันนี้ · 2</p>
+            <div class="lc"><span class="ic">📐</span><span><b>แบบฝึกหัด 3.2</b><small>คณิต · ส่ง พฤ.</small></span><span class="mr" style="--p:60%"><span>9</span></span></div>
+            <div class="lc"><span class="ic" style="--bg:#FFF1E2">📖</span><span><b>อ่านบทที่ 5</b><small>ไทย · ส่ง ศ.</small></span><span class="mr" style="--p:12%"><span>2</span></span></div>
+          </div>
+          <div class="veil"></div>
+          <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#doc"/></svg>งาน</span><span class="on"><svg><use href="#users"/></svg>ห้อง<i class="rd"></i></span><span><svg><use href="#me"/></svg>ฉัน</span></div>
+        </div></div><p class="cap">แตะ 🎸 ชมรมดนตรี = สลับทันที · เลข 2 = มีของใหม่ 2 อย่าง</p></div>
+      </div>
+    </div>
+
+    <div class="dir">
+      <div class="k">B</div>
+      <h3>แตะชื่อห้อง → รายการห้อง</h3>
+      <p>หน้าห้องไม่มีอะไรเพิ่ม แตะชื่อห้อง (มีลูกศร ⌄) แล้วขึ้นรายการห้องทั้งหมด แต่ละห้องบอกเลยว่ามีอะไรรออยู่ เหมาะถ้าไม่อยากให้หน้าห้องมีแถวเพิ่ม แต่ต้องแตะสองครั้ง</p>
+      <div class="phones">
+        <div><div class="ph"><div class="sc">
+          <div class="sb"><span>15:28</span><i></i></div>
+          <div class="bd">
+            <div class="rt"><h4>ห้อง 4/16 <svg width="18" height="18"><use href="#down"/></svg></h4><span class="round"><svg><use href="#users"/></svg></span></div>
+            <div class="sub"><span class="d"></span>16 คน · ออนไลน์ 3</div>
+            <div class="faces">
+              <span class="fc"><span class="fa" style="--h:205">ม</span>มายด์</span>
+              <span class="fc"><span class="fa" style="--h:140">ต</span>ต้น</span>
+              <span class="fc"><span class="fa" style="--h:330">น</span>น้ำ</span>
+            </div>
+          </div>
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="gr"></div>
+            <h5>ห้องของฉัน</h5>
+            <div class="rr on"><span class="av" style="--c:#FFE6B8">🏫</span><span><b>ห้อง 4/16</b><small>ห้องเรียน · 16 คน · <em>ส่งพรุ่งนี้ 1</em></small></span><span class="ck">✓</span></div>
+            <div class="rr"><span class="av" style="--c:#E7DDFF">🎸</span><span><b>ชมรมดนตรี</b><small>ชมรม · 24 คน · นัดซ้อม ศ. 16:00</small></span><span class="n">2</span></div>
+            <div class="rr"><span class="av" style="--c:#D9F3E6">👥</span><span><b>โปรเจกต์ฟิสิกส์</b><small>กลุ่ม · 4 คน · ไม่มีอะไรค้าง</small></span><span></span></div>
+            <div class="row2"><span class="btn">เข้าด้วยรหัส</span><span class="btn p">สร้างห้อง</span></div>
+          </div>
+        </div></div><p class="cap">แบบตอนนี้ แต่บอกว่าแต่ละห้องมีอะไร และมีให้ดูเสมอแม้มีห้องเดียว</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 ชมรม/กลุ่ม ============ -->
+<section class="scene">
+  <h2>2 · ไม่ใช่ห้องเรียนก็ได้: ชมรม · กลุ่ม</h2>
+  <p class="lead">ตอนสร้างห้องให้เลือกก่อนว่าเป็นห้องแบบไหน หน้าตาและการ์ดเหมือนเดิมทั้งหมด เปลี่ยนแค่คำและกติกาให้เข้ากับการใช้งาน ไม่มีหน้าใหม่</p>
+  <div class="opts one"><div class="dir">
+    <div class="phones">
+      <div><div class="ph"><div class="sc">
+        <div class="sb"><span>15:28</span><i></i></div>
+        <div class="bd">
+          <div class="rt"><h4 style="font-size:22px">สร้างห้อง</h4></div>
+          <p class="sub" style="margin-bottom:8px">ห้องนี้ใช้ทำอะไร</p>
+          <div class="types">
+            <div class="ty"><span class="av" style="--c:#FFE6B8">🏫</span><span><b>ห้องเรียน</b><small>งานที่ครูสั่ง · เพื่อนช่วยยืนยันว่าครูสั่งจริง · ห้องอ่านด้วยกัน</small></span></div>
+            <div class="ty on"><span class="av" style="--c:#E7DDFF">🎸</span><span><b>ชมรม</b><small>ของที่ต้องส่ง + นัด (วัน เวลา ที่ไหน) · ประธานกับทีมงานเพิ่มการ์ด</small></span></div>
+            <div class="ty"><span class="av" style="--c:#D9F3E6">👥</span><span><b>กลุ่ม / โปรเจกต์</b><small>คนน้อย ใครก็เพิ่มได้ทันที · แบ่งงานว่าใครทำส่วนไหน</small></span></div>
+          </div>
+          <div class="inp">ชมรมดนตรี</div>
+          <div class="btn p">สร้างห้อง</div>
+        </div>
+      </div></div><p class="cap">เลือกครั้งเดียวตอนสร้าง · หัวห้องเปลี่ยนทีหลังได้</p></div>
+
+      <div><div class="ph"><div class="sc">
+        <div class="sb"><span>15:28</span><i></i></div>
+        <div class="bd">
+          <div class="pills">
+            <span class="pill"><i style="--c:#FFE6B8">🏫</i>4/16</span>
+            <span class="pill on"><i style="--c:#E7DDFF">🎸</i>ชมรมดนตรี</span>
+            <span class="pill"><i style="--c:#D9F3E6">👥</i>โปรเจกต์ฟิสิกส์</span>
+          </div>
+          <div class="rt"><h4>ชมรมดนตรี</h4><span class="round"><svg><use href="#users"/></svg></span></div>
+          <div class="sub"><span class="d"></span>24 คน · ออนไลน์ 5</div>
+          <div class="ev">
+            <span class="lab">📅 นัด · ศุกร์นี้</span>
+            <b>ซ้อมใหญ่ก่อนงานกีฬาสี</b>
+            <small>ศ. 16:00–18:00 · ห้องดนตรี ตึก 3</small>
+            <small style="margin-top:4px">ไปแน่ 14 · ยังไม่ตอบ 10</small>
+            <div class="hb"><span class="w">✓ ไปแน่</span><span>ไปไม่ได้</span></div>
+          </div>
+          <p class="sec">ต้องส่ง · 2</p>
+          <div class="lc"><span class="ic" style="--bg:#F1EAFF">🎧</span><span><b>คลิปซ้อมเพลงที่ 2</b><small>ส่งพรุ่งนี้ · จากประธาน</small></span><span class="mr" style="--p:45%;--rc:#6A3FD6"><span>11</span></span></div>
+          <div class="lc"><span class="ic" style="--bg:#FFF1E2">💸</span><span><b>ค่าเสื้อชมรม 250 บาท</b><small>ส่ง 10 ธ.ค.</small></span><span class="mr" style="--p:70%;--rc:#6A3FD6"><span>17</span></span></div>
+        </div>
+        <div class="veil"></div>
+        <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#doc"/></svg>งาน</span><span class="on"><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div>
+      </div></div><p class="cap">ชมรม: การ์ด "นัด" มีวัน เวลา ที่ไหน + ปุ่มไปแน่/ไปไม่ได้</p></div>
+
+      <div><div class="ph"><div class="sc">
+        <div class="sb"><span>15:28</span><i></i></div>
+        <div class="bd">
+          <div class="pills">
+            <span class="pill"><i style="--c:#FFE6B8">🏫</i>4/16</span>
+            <span class="pill"><i style="--c:#E7DDFF">🎸</i>ชมรมดนตรี</span>
+            <span class="pill on"><i style="--c:#D9F3E6">👥</i>โปรเจกต์ฟิสิกส์</span>
+          </div>
+          <div class="rt"><h4 style="font-size:23px">โปรเจกต์ฟิสิกส์</h4><span class="round"><svg><use href="#users"/></svg></span></div>
+          <div class="sub"><span class="d"></span>4 คน · ส่งงาน 15 ธ.ค.</div>
+          <div class="faces">
+            <span class="fc"><span class="fa" style="--h:205">ม</span>มายด์</span>
+            <span class="fc"><span class="fa" style="--h:140;--s:#0A6CF1">ต</span>ต้น</span>
+            <span class="fc"><span class="fa" style="--h:330;--s:#B8C0D0">น</span>น้ำ</span>
+            <span class="fc"><span class="fa" style="--h:100">ฉ</span>ฉัน</span>
+          </div>
+          <div class="lanes"><span class="on">ต้องทำ</span><span>กำลังทำ</span><span>เสร็จ</span></div>
+          <div class="lc"><span class="ic" style="--bg:#E6F6EC">🔬</span><span><b>ทำการทดลอง + ถ่ายรูป</b><small>ส่ง 8 ธ.ค.<span class="who">ต้น</span></small></span><span class="mr" style="--p:50%;--rc:#22B573"><span>½</span></span></div>
+          <div class="lc"><span class="ic">📝</span><span><b>เขียนบทนำ</b><small>ส่ง 10 ธ.ค.<span class="who">ฉัน</span></small></span><span class="mr" style="--p:0%;--rc:#22B573"><span>–</span></span></div>
+          <div class="lc"><span class="ic" style="--bg:#FFF1E2">🎞️</span><span><b>ทำสไลด์นำเสนอ</b><small>ส่ง 13 ธ.ค.<span class="who">มายด์ · น้ำ</span></small></span><span class="mr" style="--p:0%;--rc:#22B573"><span>–</span></span></div>
+        </div>
+        <div class="veil"></div>
+        <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#doc"/></svg>งาน</span><span class="on"><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div>
+      </div></div><p class="cap">กลุ่ม: การ์ดมีชื่อคนรับผิดชอบ · ขึ้นทันทีไม่ต้องโหวต</p></div>
+    </div>
+  </div></div>
+
+  <table class="cmp">
+    <tr><th></th><th>🏫 ห้องเรียน (แบบตอนนี้)</th><th>🎸 ชมรม</th><th>👥 กลุ่ม / โปรเจกต์</th></tr>
+    <tr><td>การ์ด</td><td>งานที่ครูสั่ง</td><td>ของที่ต้องส่ง + <b>นัด</b> (วัน เวลา ที่ไหน)</td><td>งานย่อย + <b>คนรับผิดชอบ</b></td></tr>
+    <tr><td>ใครเพิ่มได้</td><td>ทุกคน · เพื่อนยืนยัน 2 คน</td><td>ประธาน / ทีมงาน ขึ้นทันที · สมาชิกเสนอได้</td><td>ทุกคน ขึ้นทันที</td></tr>
+    <tr><td>ยศ</td><td>👑 หัวห้อง · 🛡️ ผู้ดูแล · ✏️ คนจด</td><td>👑 ประธาน · 🛡️ ทีมงาน</td><td>👑 หัวหน้ากลุ่ม</td></tr>
+    <tr><td>ปุ่มบนการ์ด</td><td>✓ ครูสั่งจริง / ไม่มีงานนี้</td><td>✓ ไปแน่ / ไปไม่ได้ (นัด)</td><td>ฉันทำส่วนนี้</td></tr>
+    <tr><td>อ่านด้วยกัน</td><td>มี</td><td>ไม่มี</td><td>มี (ทำงานด้วยกัน)</td></tr>
+  </table>
+</section>
+
+<!-- ============ 3 แจ้งเตือน ============ -->
+<section class="scene">
+  <h2>3 · แจ้งเตือนของห้อง (ระบบเดียวกับแจ้งเตือนงาน)</h2>
+  <p class="lead">ใช้สวิตช์แจ้งเตือนเดิมในหน้าฉัน ไม่ต้องขออนุญาตใหม่ เด้งแม้ปิดแอป บอกชื่อห้องทุกครั้ง แตะแล้วเปิดห้องนั้นที่การ์ดนั้นเลย ตั้งได้ทีละห้อง</p>
+  <div class="opts one"><div class="dir">
+    <div class="phones">
+      <div><div class="ph"><div class="sc lock">
+        <div class="sb"><span></span><i></i></div>
+        <div class="clock"><small>วันอังคารที่ 1 ธันวาคม</small><b>19:00</b></div>
+        <div class="nts">
+          <div class="nt"><span class="ap">S</span><span><span class="t">ห้อง 4/16 <em>19:00</em></span><p><b>ส่งพรุ่งนี้: รายงานชีวะ บทที่ 4</b> · ยังไม่ได้ติ๊กเสร็จ · ห้องเสร็จแล้ว 5/16</p></span></div>
+          <div class="nt"><span class="ap">S</span><span><span class="t">ชมรมดนตรี <em>17:42</em></span><p><b>นัดใหม่: ซ้อมใหญ่ ศ. 16:00</b> · ห้องดนตรี ตึก 3 · ไปไหม?</p></span></div>
+          <div class="nt"><span class="ap">S</span><span><span class="t">โปรเจกต์ฟิสิกส์ <em>16:10</em></span><p><b>ต้นให้คุณทำ "เขียนบทนำ"</b> · ส่ง 10 ธ.ค.</p></span></div>
+          <div class="nt"><span class="ap">S</span><span><span class="t">ห้อง 4/16 <em>12:05</em></span><p><b>มายด์เพิ่มงาน: แบบฝึกหัด 3.2</b> · คณิต · ส่ง พฤ. · ยืนยันครบแล้ว</p></span></div>
+        </div>
+      </div></div><p class="cap">ตัวอย่างสี่แบบในวันเดียว (ปกติจะไม่เยอะขนาดนี้)</p></div>
+
+      <div><div class="ph"><div class="sc">
+        <div class="sb"><span>15:28</span><i></i></div>
+        <div class="bd">
+          <div class="rt"><h4 style="font-size:22px">แจ้งเตือนของห้อง</h4></div>
+          <div class="set">
+            <div class="sr"><span class="av" style="--c:#FFE6B8">🏫</span><span><b>ห้อง 4/16</b><div class="seg"><span class="on">ทุกอย่าง</span><span>ใกล้ส่ง</span><span>ปิด</span></div></span></div>
+            <div class="sr"><span class="av" style="--c:#E7DDFF">🎸</span><span><b>ชมรมดนตรี</b><div class="seg"><span>ทุกอย่าง</span><span class="on">ใกล้ส่ง</span><span>ปิด</span></div></span></div>
+            <div class="sr"><span class="av" style="--c:#D9F3E6">👥</span><span><b>โปรเจกต์ฟิสิกส์</b><div class="seg"><span class="on">ทุกอย่าง</span><span>ใกล้ส่ง</span><span>ปิด</span></div></span></div>
+          </div>
+          <p class="hint"><b>ทุกอย่าง</b> = งาน/นัดใหม่ที่ขึ้นแล้ว · คนมอบงานให้คุณ · ใกล้ส่ง<br><b>ใกล้ส่ง</b> = เตือนคืนก่อนส่งตอน 19:00 เฉพาะการ์ดที่คุณยังไม่ติ๊กเสร็จ (นัด = เตือนก่อน 1 ชม.)<br>การ์ดที่กด "+ งานฉัน" แล้ว เตือนตามงานของฉันอย่างเดียว ไม่เด้งซ้ำ<br>การ์ดที่ยังรอยืนยัน ไม่เด้ง (กันงานปลอมเด้งทั้งห้อง)</p>
+          <p class="hint">เปิดหน้านี้ได้จาก: ปุ่ม 🔔 ในกล่องชวนเพื่อนของแต่ละห้อง · หน้าฉัน › การแจ้งเตือน</p>
+        </div>
+      </div></div><p class="cap">ค่าเริ่มต้นทุกห้อง = ทุกอย่าง · ห้องใหญ่ ๆ ลดเป็นใกล้ส่งได้</p></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="ask">
+  <h2>เลือกให้หน่อย</h2>
+  <ol>
+    <li>สลับห้อง: <b>A แถบห้องบนสุด</b> หรือ <b>B แตะชื่อห้อง → รายการห้อง</b></li>
+    <li>ประเภทห้อง: เอาครบสามแบบ (ห้องเรียน · ชมรม · กลุ่ม) หรือเริ่มจากบางแบบก่อน</li>
+    <li>แจ้งเตือน: ค่าเริ่มต้น "ทุกอย่าง" หรือ "ใกล้ส่ง" (เงียบกว่า)</li>
+  </ol>
+</section>
+</div>
+</body></html>
