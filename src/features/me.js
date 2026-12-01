@@ -17,8 +17,26 @@ import { notifyModal, notifyLabel } from './notify.js';
 const TINT = { blue: ['#E7F0FE', '#0A6CF1'], pink: ['#FCE8F1', '#C2255C'], green: ['#E3F6EC', '#1E8A52'], yellow: ['#FFF4D1', '#B07800'],
   purple: ['#F0EAFE', '#6B35C2'], teal: ['#E0F5F5', '#0E7C86'], slate: ['#EEF1F6', '#3B4A6B'] };
 
+// 0.28 ข้อมูลจากบัญชีสำหรับหัวหน้า: เพื่อน · คำขอ · @ชื่อ (profile_card) · ห้องของฉัน (room_mine) — โหลดใหม่ทุก 30 วิที่เปิดหน้าฉัน
+const social = { card: null, rooms: null, at: 0, busy: false, root: null };
+async function loadSocial() {
+  if (social.busy || !app.cloud?.user() || Date.now() - social.at < 30e3) return;
+  social.busy = true;
+  try {
+    const [card, rooms] = await Promise.all([app.cloud.rpc('profile_card'), app.cloud.rpc('room_mine')]);
+    social.card = card && typeof card === 'object' && 'friends' in card ? card : social.card;
+    social.rooms = Array.isArray(rooms) ? rooms : social.rooms;
+    social.at = Date.now();
+  } catch { social.at = Date.now() - 20e3; } // ออฟไลน์ = ลองใหม่อีก 10 วิ
+  finally { social.busy = false; if (/^#\/?me$/.test(location.hash) && social.root?.isConnected) meView(social.root); }
+}
+const openProfile = () => { location.hash = '#/profile'; };
+
 export function meView(root) {
+  social.root = root; loadSocial();
   const s = S(), td = today(), sum = summary(s.tasks, td);
+  const liveIds = new Set(s.tasks.filter(isLive).map(t => t.id));
+  const nNotes = s.attachments.filter(a => liveIds.has(a.task_id) && ((a.kind === 'image' && a.blob) || (a.kind === 'text' && a.text?.trim()))).length;
   const name = s.prefs.display_name || '';
   const hasSamples = s.tasks.some(t => t.source === 'sample');
   const exam = nextExam(s.tasks.filter(isLive), td);
@@ -41,12 +59,23 @@ export function meView(root) {
 
   put(root,
     // หัว: วงรุ้ง + ชื่อไล่สี (ชุดเดียวกับหน้าแรก) · ไฟต่อเนื่อง
-    h('section.mehero',
-      h('button.mavatar', { onclick: editName, 'aria-label': name ? 'แก้ชื่อ' : 'ตั้งชื่อ' }, withPhoto(h('span', (name || 'ฉ').slice(0, 1))), h('i', { html: ic('edit') })),
+    // 0.28 หัวหน้า = โปรไฟล์ (แบบ ก จาก mockups/sabaii-me-variants.html) — ตัวตนเหลือที่เดียว: รูป · ตัวเลข · ชื่อ @ชื่อ · ปุ่มโปรไฟล์/เพื่อน · ห้องของฉัน
+    h('section.mehero2',
+      h('div.mh2-top',
+        h('button.mavatar', { onclick: editName, 'aria-label': name ? 'แก้ชื่อ' : 'ตั้งชื่อ' }, withPhoto(h('span', (name || 'ฉ').slice(0, 1))), h('i', { html: ic('edit') })),
+        h('div.mh2-stats',
+          h('button', { onclick: openProfile }, h('b', String(nNotes)), h('small', 'โน้ต')),
+          h('button', { onclick: openProfile }, h('b', social.card ? String(social.card.friends) : '–'), h('small', 'เพื่อน')),
+          h('div.mh2-streak' + (streak ? '' : '.zero'), h('b', { html: (streak ? ic('flame') : '') + streak }), h('small', 'วันติดกัน')))),
       h('div.mh-t',
         h('button.mh-name' + (name ? '' : '.unset'), { onclick: editName }, name || 'ตั้งชื่อเล่น'),
-        h('small', `${nSubj} วิชา · ทำเสร็จแล้ว ${sum.done} งาน`),
-        h('span.streak' + (streak ? '' : '.zero'), { html: ic('flame') }, streak ? `ทำต่อเนื่อง ${streak} วัน` : 'ทำงานเสร็จสัก 1 งาน เริ่มนับวันแรก'))),
+        social.card?.username ? h('span.mh2-at', '@' + social.card.username) : '',
+        h('small', `${nSubj} วิชา · ทำเสร็จแล้ว ${sum.done} งาน`)),
+      app.cloud?.user() ? h('div.mh2-btns',
+        h('button.pbtn.me-prof', { onclick: openProfile }, 'ดูโปรไฟล์'),
+        h('button.pbtn.p', { onclick: () => { location.hash = '#/profile'; setTimeout(() => document.querySelector('.pf-addf')?.click(), 700); } }, social.card?.incoming ? `คำขอเป็นเพื่อน ${social.card.incoming}` : 'แอดเพื่อน')) : '',
+      app.cloud?.user() ? h('div.mh2-rooms', (social.rooms || []).map(r => h('button.mh2-room', { onclick: async () => { await app.store.setPref('room_id', r.id); location.hash = '#/room'; } }, r.head ? '👑 ' : '', r.name, h('small', ` · ${r.members} คน`))),
+        h('button.mh2-room.add', { onclick: () => { location.hash = '#/room'; } }, social.rooms?.length ? '+ ห้อง' : '+ เข้าห้องเรียน')) : ''),
     // การ์ดกรมท่าใบเดียว: ความคืบหน้า 7 วัน · กราฟ · ตัวเลขจากงานจริง (แตะตัวเลขไปหน้างาน)
     h('section.mecard', { 'aria-label': 'สรุปงาน' },
       h('div.mc-top',
@@ -63,28 +92,27 @@ export function meView(root) {
         h('button.stat', { onclick: () => { location.hash = '#/tasks'; } }, h('b', String(sum.soon)), h('small', 'ใกล้ส่ง')),
         h('button.stat.r', { onclick: () => (exam ? app.openNotes(exam.id) : (location.hash = '#/tasks')) },
           h('b', exam ? String(Math.max(0, daysBetween(td, exam.due_date))) : '—'), h('small', exam ? `วันถึงสอบ${examSubj.id ? ' ' + examSubj.name.replace(/^ภาษา/, '') : ''}` : 'ยังไม่มีสอบ')))),
-    // 0.25 โปรไฟล์แบบไอจี (โน้ต · เพื่อน) อยู่หน้าของตัวเอง — หน้าฉันเพิ่มแค่แถวนี้แถวเดียว
-    app.cloud?.user() ? h('div.mlist.me-prof', row('users', 'blue', 'โปรไฟล์ของฉัน', null, () => { location.hash = '#/profile'; }, { sub: 'โน้ตทั้งหมด · แชร์ให้เพื่อน · แอดเพื่อน' })) : '',
-    h('h2.msec', 'บัญชี'),
-    h('div.mlist', accountRow(row)),
-    h('h2.msec', 'ตั้งค่า'),
+    // ตั้งค่า 4 กลุ่มสั้น ๆ (เดิม 8 แถวเรียงยาว) · บัญชีย้ายไปท้ายสุดคู่กับออกจากระบบ
+    h('h2.msec', 'แอป'),
     h('div.mlist',
       row('layout', 'blue', 'ธีมโน้ต', themeName(noteTheme()), stylePicker, { extra: h('img.mthumb', { src: themePreview(noteTheme()), alt: '', width: 26, height: 44, loading: 'lazy', decoding: 'async' }) }),
       // โหมดปุ่มพูด: สลับในแถวเลย ไม่ต้องเปิดกล่อง
       h('div.list-btn.mrow-seg', { role: 'group', 'aria-label': 'ปุ่มพูด เริ่มที่' },
         h('span.mi', { style: { '--mb': TINT.pink[0], '--mc': TINT.pink[1] }, html: ic('mic') }), h('span.lk', 'ปุ่มพูด เริ่มที่'),
         h('span.mseg', ['self', 'teacher'].map(m => h('button', { 'aria-pressed': String(m === mode), 'aria-label': MODES[m], onclick: setMode(m) }, m === 'self' ? 'พูดเอง' : 'ฟังครู')))),
-      row('notebook', 'green', 'สมุดและวิชา', 'สมุดจด · โปรเจกต์', () => { location.hash = '#/notebook'; }),
-      row('book', 'green', 'วิชาของฉัน', `${nSubj} วิชา`, subjectsModal),
-      row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal, { sub: 'เปิด/ปิด · ตั้งเวลาในหน้าโน้ตงาน' }),
-      row('spark', 'yellow', 'งานตัวอย่าง', hasSamples ? 'ลบออก' : 'ลองใส่', toggleSamples),
-      row('spark', 'blue', 'ดูวิธีใช้แอป', '30 วิ', () => { location.hash = '#/home'; import('./tour.js').then(m => setTimeout(() => m.startTour(), 350)); }),
-      row('reset', 'purple', 'ตอบแบบสอบถามเริ่มต้นใหม่', null, () => openOnboarding({ redo: true }))),
-    h('h2.msec', 'ข้อมูลของฉัน'),
+      row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal, { sub: 'เปิด/ปิด · ตั้งเวลาในหน้าโน้ตงาน' })),
+    h('h2.msec', 'ของฉัน'),
     h('div.mlist',
+      row('book', 'green', 'วิชาของฉัน', `${nSubj} วิชา`, subjectsModal),
+      row('notebook', 'green', 'สมุดจด · โปรเจกต์', null, () => { location.hash = '#/notebook'; }),
       row('save', 'teal', 'สำรองข้อมูล', 'ไฟล์ JSON', exportData),
       row('restore', 'teal', 'กู้คืนจากไฟล์สำรอง', null, restoreModal),
       row('lock', 'slate', 'ข้อมูลและความเป็นส่วนตัว', app.cloud?.user() ? 'เครื่อง + บัญชี' : s.dbKind === 'indexeddb' ? 'เก็บในเครื่อง' : 'ชั่วคราว', privacyModal)),
+    h('h2.msec', 'ช่วยเหลือ'),
+    h('div.mlist',
+      row('spark', 'blue', 'ดูวิธีใช้แอป', '30 วิ', () => { location.hash = '#/home'; import('./tour.js').then(m => setTimeout(() => m.startTour(), 350)); }),
+      row('spark', 'yellow', 'งานตัวอย่าง', hasSamples ? 'ลบออก' : 'ลองใส่', toggleSamples),
+      row('reset', 'purple', 'ตอบแบบสอบถามเริ่มต้นใหม่', null, () => openOnboarding({ redo: true }))),
     // แบบสอบถาม "เสียงนักเรียน" (/study/) — เปิดเต็มจอในแอป ตอบเสร็จการ์ดเปลี่ยนเป็นขอบคุณ
     h('h2.msec', 'ช่วยเราหน่อย'),
     h('button.studycard' + (s.prefs.study_done ? '.done' : ''), { onclick: s.prefs.study_done ? shareStudy : openStudy },
@@ -96,8 +124,8 @@ export function meView(root) {
     h('h2.msec.msoon', 'เร็ว ๆ นี้'),
     h('div.soon-grid',
       soon('link', 'Google Classroom', () => notYet('Google Classroom', 'งานที่ครูโพสต์ใน Classroom จะเข้ามาในงานของคุณเอง และติ๊กเสร็จให้เมื่อส่งใน Classroom แล้ว'))),
-    app.cloud?.user() ? h('div.mlist.mout', h('button.list-btn.dangertext', { id: 'me-out', onclick: signOut },
-      h('span.mi', { style: { '--mb': '#FDECEC', '--mc': 'var(--error)' }, html: ic('logout') }), h('span.lk', 'ออกจากระบบ', h('small', 'งานยังอยู่ในบัญชี · เข้าใหม่งานกลับมาครบ')))) : '',
+    app.cloud?.user() ? [h('h2.msec', 'บัญชี'), h('div.mlist.mout', accountRow(row), h('button.list-btn.dangertext', { id: 'me-out', onclick: signOut },
+      h('span.mi', { style: { '--mb': '#FDECEC', '--mc': 'var(--error)' }, html: ic('logout') }), h('span.lk', 'ออกจากระบบ', h('small', 'งานยังอยู่ในบัญชี · เข้าใหม่งานกลับมาครบ'))))] : '',
     h('button.mfoot', { onclick: aboutModal, 'aria-label': 'เกี่ยวกับ SABAii.com' }, h('span', h('b', 'SABAii.com'), ` · รุ่น ${globalThis.SABAII_VERSION || ''}`), h('small', { html: ic('lock') + (app.cloud?.user() ? 'งานอยู่ในเครื่องนี้ + บัญชีของคุณ' : 'งานทั้งหมดอยู่ในเครื่องนี้เท่านั้น') })),
   );
 }
