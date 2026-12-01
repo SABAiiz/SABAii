@@ -31,8 +31,34 @@ function composeTask(row) {
   return { title: line(t), body: '', tag: `sabaii-task-${t.id}`, url: `#/note/${t.id}` };
 }
 
+/* 0.32 แจ้งเตือนของห้อง (push_room_due): บรรทัดเดียว "ชื่อห้อง · เรื่อง" · แตะ = เปิดห้องนั้น
+   rn: งาน/นัดใหม่ · ra: มีคนมอบงานให้ · rd: พรุ่งนี้ส่ง/นัด (19:00) */
+const ROOM_MAX = 16;
+/** "4/16" → "ห้อง 4/16" · ชื่ออื่นใช้ตามเดิม (ยาว = ตัด) */
+export function roomName(s) {
+  const n = String(s || '').trim(), a = [...n];
+  const short = a.length > ROOM_MAX ? a.slice(0, ROOM_MAX - 1).join('').trim() + '…' : n;
+  return /^[ม.\d/\s-]+$/.test(n) && /\d/.test(n) ? 'ห้อง ' + short : short || 'ห้อง';
+}
+const dayWord = d => d == null ? '' : d <= 0 ? 'วันนี้' : d === 1 ? 'พรุ่งนี้' : `อีก ${d} วัน`;
+const at = t => t.time ? ' ' + String(t.time).slice(0, 5) : '';
+function composeRoom(row) {
+  const list = (row.tasks || []).filter(t => t && t.title);
+  if (!list.length) return null;
+  const t = list[0], kind = String(row.slot).slice(0, 2), room = roomName(row.subject);
+  const d = t.days == null ? null : Number(t.days);
+  const base = { body: '', tag: `sabaii-room-${row.slot}`, url: `#/room/${t.room}` };
+  if (kind === 'rn') return { ...base, title: t.kind === 'event'
+    ? `${room} · นัดใหม่ ${cut(t.title)}${d == null ? '' : ' ' + dayWord(d)}${at(t)}`
+    : `${room} · งานใหม่ ${cut(t.title)}${d == null ? '' : ' ' + when({ days: d })}` };
+  if (kind === 'ra') return { ...base, title: `${room} · ${t.by || 'เพื่อน'}ให้คุณทำ ${cut(t.title)}${d == null ? '' : ' ' + when({ days: d })}` };
+  if (list.length > 1) return { ...base, title: `${room} · พรุ่งนี้มี ${list.length} อย่าง⏰` };
+  return { ...base, title: `${room} · ${cut(t.title)} ${t.kind === 'event' ? 'นัด' : 'ส่ง'}พรุ่งนี้${at(t)}⏰` };
+}
+
 /** เตือนรายวิชา: งานเดียว = แบบเดียวกับเตือนรายงาน · หลายงาน = "คณิต 3 งานรอทำ🔥" · แตะ = หน้าวิชา */
 export function compose(row) {
+  if (/^r[nad]:/.test(String(row?.slot || ''))) return composeRoom(row);
   if (String(row?.slot || '').startsWith('t:')) return composeTask(row);
   const list = (row?.tasks || []).filter(t => t && t.title);
   if (!list.length) return null;
