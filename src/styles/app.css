@@ -1647,7 +1647,7 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 .rm-name { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rm-row.off .rm-name { color: var(--text-2); font-weight: 500; }
 .rm-time { position: relative; flex: none; min-width: 78px; height: 40px; padding: 0 12px; border-radius: 12px; background: var(--surface); display: grid; place-items: center; cursor: pointer; }
-.rm-time b { font: 700 17px var(--disp, inherit); color: var(--ink); font-variant-numeric: tabular-nums; }
+.rm-time b { font: 700 17px "Anuphan", "Noto Sans Thai Looped", sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
 .rm-row.off .rm-time b { color: var(--text-2); font-weight: 600; font-size: 15px; }
 .rm-time input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .rm-sw { position: relative; flex: none; width: 48px; height: 28px; border-radius: 14px; background: #CBD3E1; transition: background .2s; }
@@ -2660,3 +2660,21 @@ body:has(#sheet.full):not(.note-mode) #stage-dim { visibility: hidden; }
 .rm-ckind { margin-bottom: 10px; }
 .rm-nbox { margin-top: 14px; }
 .rm-evic.task { background: var(--surface); }
+
+/* 0.34 กล้องในแอป (เปิดจากปุ่มลัด "ถ่ายรูปกระดาน") */
+.cam { position: fixed; inset: 0; z-index: 70; background: #000; color: #fff; }
+.cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam-top { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: 0; right: 0; text-align: center; font: 600 14px "Anuphan", "Noto Sans Thai Looped", sans-serif; }
+.cam-top span { background: rgba(0,0,0,.35); backdrop-filter: blur(8px); padding: 6px 16px; border-radius: 999px; }
+.cam-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 24px calc(28px + var(--safe-b)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; background: linear-gradient(transparent, rgba(0,0,0,.55)); }
+.cam-side { background: none; border: 0; color: #fff; font: 600 15px "Anuphan", "Noto Sans Thai Looped", sans-serif; display: flex; align-items: center; gap: 6px; padding: 10px 4px; }
+.cam-side:last-child { justify-self: end; }
+.cam-side:first-child { justify-self: start; }
+.cam-side .i { width: 22px; height: 22px; }
+.cam-shut { width: 76px; height: 76px; border-radius: 50%; border: 5px solid #fff; background: #fff; box-shadow: 0 0 0 4px #000 inset; }
+.cam-shut:active { transform: scale(.94); }
+.cam-shut:disabled { opacity: .35; }
+.cam-fallback { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+.cam-fallback[hidden] { display: none; }
+.cam-fallback p { color: #cfd5e2; }
+.cam-fallback .btn { flex: none; width: auto; height: auto; min-height: 52px; padding: 12px 28px; }

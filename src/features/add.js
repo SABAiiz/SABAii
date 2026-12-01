@@ -13,8 +13,9 @@ import { addDaysYMD, fromYMD, relDay, DOW_SHORT } from '../domain/dates.js';
 const typeOptions = sel => Object.entries(TYPES).map(([k, v]) => h('option', { value: k, selected: k === sel }, v));
 const micBlock = msg => h('div', { style: { textAlign: 'center' } }, h('div.mic', { html: ic('mic') }), h('p.muted', msg));
 
-async function getImage(camera) {
-  const f = await pickImage({ camera });
+async function getImage(camera, live = false) {
+  // 0.34 เปิดจากปุ่มลัด (ยังไม่มีการแตะหน้าจอ) → ช่องเลือกไฟล์เปิดเองไม่ได้ → กล้องในแอป
+  const f = live ? await (await import('./camera.js')).liveCamera() : await pickImage({ camera });
   if (!f) return null;
   try { return await prepareImage(f, { withThumbnail: true }); } catch (e) { toast(e.message); return null; }
 }
@@ -43,14 +44,14 @@ export const dueText = d => {
 /** ปีแปลก ๆ (เช่นพิมพ์ปีผิดในช่องวันที่) ไม่รับ */
 export const sane = ymd => !ymd || (ymd >= addDaysYMD(today(), -366) && ymd <= addDaysYMD(today(), 3 * 366)) ? ymd : null;
 
-/** เพิ่มงานแบบเร็ว: พิมพ์ → เห็นผลทันที → แตะชิปแก้ → บันทึก (ไม่มีหน้าตรวจสอบแยก) · kind: text · photo · camera · voice (→ listen.js) */
-export async function addTask(kind = 'text', preset = '') {
+/** เพิ่มงานแบบเร็ว: พิมพ์ → เห็นผลทันที → แตะชิปแก้ → บันทึก (ไม่มีหน้าตรวจสอบแยก) · kind: text · photo · camera · voice (→ listen.js) · shortcut: เปิดจากปุ่มลัดบนหน้าจอโฮม */
+export async function addTask(kind = 'text', preset = '', { shortcut = false } = {}) {
   if (kind === 'voice') {
     try { return (await import('./listen.js')).listenTask(); }
     catch { toast('เปิดตัวช่วยฟังเสียงไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
   }
   let img = null;
-  if (kind === 'photo' || kind === 'camera') { img =await getImage(kind === 'camera'); if (!img) return; }
+  if (kind === 'photo' || kind === 'camera') { img = await getImage(kind === 'camera', shortcut && kind === 'camera'); if (!img) return; }
   const ta = h('textarea.field.quick', { id: 'add-text', rows: 2, 'aria-label': 'งานที่ต้องทำ',
     placeholder: img ? 'งานในรูปคืออะไร? เช่น "ฟิสิกส์ แบบฝึก 4.1 ส่งศ."' : 'เช่น "คณิต ใบงาน 7 ส่งพน."' });
   ta.value = preset;
