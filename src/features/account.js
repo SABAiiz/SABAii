@@ -89,6 +89,7 @@ async function deleteAccount() {
 /** ล้างข้อมูลในเครื่องทั้งหมดแล้วเปิดแอปใหม่ (บัญชีบนคลาวด์ไม่ถูกแตะ) */
 async function wipeDevice() {
   closeModal();
+  try { localStorage.removeItem('sabaii-room-last'); await caches.delete('room-photos'); } catch {} // ห้องกับรูปกระดานที่จำไว้ (0.33) ไปกับบัญชี
   await new Promise(res => { const r = indexedDB.deleteDatabase('sabaii'); r.onsuccess = r.onerror = r.onblocked = () => res(); });
   location.hash = '#/me';
   location.reload();

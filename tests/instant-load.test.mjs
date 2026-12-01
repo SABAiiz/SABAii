@@ -82,9 +82,21 @@ test('only explicit shell paths and versioned public images are handled by the w
   assert.equal(visit(base + 'api/user/photos'), undefined);
   assert.equal(visit(base + 'assets/previews/arbitrary.jpg'), undefined);
   assert.equal(visit(base + 'src/main.js', { headers: new Headers({ Authorization: 'fixture' }) }), undefined);
-  assert.equal(await (await visit(base + '?code=fixture', { mode: 'navigate' })).text(), 'network');
+  // 0.33 เปิดทันที: หน้าแอปมาจากชุดที่ติดตั้งไว้ แม้ออนไลน์ (ไม่รอเน็ต)
+  assert.equal(await (await visit(base + '?code=fixture', { mode: 'navigate' })).text(), base + 'index.html');
+  assert.equal(await (await visit(base + 'src/main.js')).text(), base + 'src/main.js');
+  assert.equal(fetched, 0);
   online = false;
   assert.equal(await (await visit(base + '?code=fixture', { mode: 'navigate' })).text(), base + 'index.html');
   assert.equal(await (await visit(base + 'src/main.js')).text(), base + 'src/main.js');
   assert.equal(stored.has(base + '?code=fixture'), false);
+});
+
+test('0.33 every app module is in the installed set (the app opens from it without the network)', async () => {
+  const { readdir } = await import('node:fs/promises');
+  const sw = await readFile(new URL('../sw.js', import.meta.url), 'utf8');
+  const files = (await readdir(new URL('../src/', import.meta.url), { recursive: true }))
+    .filter(f => f.endsWith('.js') && !f.startsWith('landing')).map(f => './src/' + f.split('\\').join('/'));
+  assert.ok(files.length > 30);
+  for (const f of files) assert.ok(sw.includes(`'${f}'`), `${f} missing from sw.js SHELL`);
 });

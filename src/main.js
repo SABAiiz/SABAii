@@ -12,7 +12,7 @@ import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.32.0';
+globalThis.SABAII_VERSION = '0.33.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -23,6 +23,21 @@ const PAGES = {
   book: [() => import('./features/sketch.js'), 'bookView'],
   me: [() => import('./features/me.js'), 'meView'],
 };
+
+/** 0.33 service worker ให้แอปเปิดจากชุดในเครื่องทันที · รุ่นใหม่ติดตั้งเบื้องหลัง แล้วโหลดใหม่เงียบ ๆ ตอนผู้ใช้สลับออกจากแอป (ไม่สะดุดกลางการใช้) */
+function keepFresh() {
+  const sw = navigator.serviceWorker, hadOld = !!sw.controller;
+  let pending = false;
+  sw.register('./sw.js').then(reg => {
+    // ค้างแอปไว้นาน (มือถือไม่ปิดแอปจริง) → กลับมาที่แอปเมื่อไหร่ เช็กรุ่นใหม่ด้วย
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg?.update?.().catch?.(() => {}); });
+  }).catch(() => {});
+  sw.addEventListener('controllerchange', () => { if (hadOld) pending = true; });
+  // เปิดกล่อง/พิมพ์ค้าง/วาด/อ่านด้วยกันอยู่ = ยังไม่โหลดใหม่ (กันของหาย) · รอสลับออกรอบหน้า
+  const busy = () => route().name === 'book' || document.querySelector('.modal, #onboard, .mscrim, #study, body.has-study-bar, [contenteditable="true"]') ||
+    [...document.querySelectorAll('textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file])')].some(el => el.value);
+  document.addEventListener('visibilitychange', () => { if (pending && document.visibilityState === 'hidden' && !busy()) location.reload(); });
+}
 
 /** รับทั้ง #home และ #/home (ลิงก์แบบ artifact ส่งต่อได้เฉพาะ #ชื่อ ธรรมดา) */
 export function route() {
@@ -125,7 +140,10 @@ async function boot() {
   if (needsOnboarding()) openOnboarding({ start: fromLanding || signedIn ? 1 : 0 }); // เพิ่งผ่านหน้าเข้าสู่ระบบ = ทักทายไปแล้ว
   else setTimeout(askNotify, 1200); // 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') keepFresh();
+  // 0.33 เตรียมหน้าแท็บไว้ตอนว่าง → แตะแท็บแล้วขึ้นทันที ไม่มี "กำลังเปิด…"
+  const idle = globalThis.requestIdleCallback || (f => setTimeout(f, 300));
+  idle(() => { for (const [name, [load, fn]] of Object.entries(PAGES)) if (!views.has(name)) load().then(m => views.has(name) || views.set(name, m[fn])).catch(() => {}); }, { timeout: 1500 });
   addEventListener('offline', () => toast(cloud.user() ? 'ออฟไลน์อยู่ — เพิ่มและแก้งานได้ตามปกติ ต่อเน็ตแล้วจะซิงก์เอง' : 'ออฟไลน์อยู่ — เพิ่มและแก้งานได้ตามปกติ ข้อมูลอยู่ในเครื่อง'));
   // ซิงก์: ตอนเปิดแอป · ต่อเน็ตได้ · กลับมาที่แอป · ทุก 1 นาทีที่เปิดดูอยู่ (แก้งานแล้วส่งเองภายใน 2 วินาที)
   const syncIfIn = () => { if (cloud.user() && document.visibilityState === 'visible') sync.syncNow(); };
