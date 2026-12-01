@@ -2601,3 +2601,11 @@ body[data-rc="row"] .rm-sec { margin-top: 20px; }
 .rm-shot:has(.rm-shot-img) { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; background: var(--surface); }
 .rm-shot-img { width: 56px; height: 56px; border-radius: 12px; background: center/cover; flex: none; }
 .rm-shot:has(.rm-shot-img) > span:nth-child(2) { flex: 1; }
+/* ขอบจอบน (แถบสถานะ iPhone) = ขาว เมื่อเปิดหน้าแท็บ (งาน · ห้อง · ฉัน) หรือแผ่นหน้าแรกเต็มจอ
+   Safari เอาสีแถบบนจากชั้น fixed ที่อยู่ใต้ → ซ่อนโน้ตด้านหลัง + ม่านมืด ให้เหลือพื้นขาวล้วน */
+html:has(#page:not([hidden])), html:has(#page:not([hidden])) body,
+html:has(#sheet.full), html:has(#sheet.full) body { background: #fff; }
+body:has(#page:not([hidden])) #stage, body:has(#page:not([hidden])) #stage-dim,
+body:has(#sheet.full):not(.note-mode) #stage-dim { visibility: hidden; }
+/* ชื่อห้องเป็นตัวเลขล้วน (4/16) ดูลอย → นำด้วยคำว่า "ห้อง" สีจาง ให้อ่านเป็นหัวเรื่อง */
+.rm-pre { color: #A3ADC2; font-weight: 600; margin-right: .28em; }
