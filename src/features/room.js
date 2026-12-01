@@ -65,6 +65,7 @@ function face(m, size = 52, dot = true) {
   const el = h('span.rm-face', { style: { '--s': size + 'px', '--hue': hue } }, h('b', (m.name || '?').slice(0, 1).toUpperCase()));
   if (m.avatar) { const img = h('img', { src: m.avatar, alt: '', referrerpolicy: 'no-referrer', loading: 'lazy' }); img.onerror = () => img.remove(); el.append(img); }
   if (dot) el.append(h('i.rm-dot.' + (doingIds().has(m.id) ? 'doing' : online(m) ? 'on' : 'off')));
+  if (dot && m.head) el.append(h('i.rm-crown', { title: 'หัวห้อง', 'aria-label': 'หัวห้อง' }, '👑'));
   return el;
 }
 const memberById = id => rm.view?.members.find(m => m.id === id);
@@ -108,6 +109,7 @@ export function roomView(root) {
   put(root,
     h('div.phead.rm-head',
       h('button.rm-title', { onclick: () => (rm.rooms.length > 1 ? roomSwitch() : inviteSheet()), 'aria-label': 'ห้อง ' + v.room.name }, h('h1', v.room.name), rm.rooms.length > 1 ? h('span', { html: ic('down') }) : ''),
+      v.room.is_head ? h('span.rm-headtag', '👑 หัวห้อง') : '',
       h('button.iconbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'ชวนเพื่อนเข้าห้อง', html: ic('users') })),
     rm.err ? h('p.rm-err', rm.err) : '',
     h('div.rm-row', { role: 'list', 'aria-label': `สมาชิก ${v.members.length} คน` },
@@ -170,10 +172,46 @@ function inviteSheet(room = rm.view?.room) {
     h('div.row2',
       h('a.btn.primary', { href: 'https://line.me/R/share?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'ส่งทาง LINE'),
       h('button.btn.ghost', { onclick: async () => { try { await navigator.clipboard.writeText(room.code); toast('คัดลอกรหัสแล้ว'); } catch { toast('คัดลอกไม่ได้ จดรหัสไว้แทน'); } } }, 'คัดลอกรหัส')),
+    room.is_head ? h('div.rm-manage', h('p.rm-grp', '👑 คุณเป็นหัวห้อง'),
+      h('button.list-btn', { onclick: () => { closeModal(); setTimeout(renameSheet, 320); } }, h('span.lk', 'เปลี่ยนชื่อห้อง', h('small', room.name)), h('span.chev', { html: ic('right') })),
+      h('button.list-btn', { onclick: resetCode }, h('span.lk', 'เปลี่ยนรหัสเชิญ', h('small', 'รหัสเก่าใช้ไม่ได้ · กันคนนอกเข้าห้อง')), h('span.chev', { html: ic('right') })),
+      h('button.list-btn', { onclick: () => { closeModal(); setTimeout(membersSheet, 320); } }, h('span.lk', 'จัดการสมาชิก', h('small', 'เอาออกจากห้อง · ตั้งคนอื่นเป็นหัวห้อง')), h('span.chev', { html: ic('right') }))) : '',
     h('div.rm-more-actions',
       h('button.linkbtn', { onclick: () => { closeModal(); setTimeout(joinSheet, 320); } }, 'เข้าห้องอื่นด้วยรหัส'),
       h('button.linkbtn', { onclick: () => { closeModal(); setTimeout(createSheet, 320); } }, 'สร้างห้องใหม่'),
       h('button.linkbtn.danger', { onclick: leave }, 'ออกจากห้องนี้'))) });
+}
+function renameSheet() {
+  const room = rm.view?.room; if (!room) return;
+  const inp = h('input.field', { id: 'rm-rename', maxlength: 40, value: room.name, 'aria-label': 'ชื่อห้อง', autocomplete: 'off' });
+  const go = async () => { if (!inp.value.trim()) return inp.focus(); if (await call('room_rename', { p_room: room.id, p_name: inp.value.trim() }, 'เปลี่ยนชื่อห้องแล้ว')) { closeModal(); live?.cardsChanged(); load(true); } };
+  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  openModal({ title: 'เปลี่ยนชื่อห้อง', body: h('div', inp), foot: h('button.btn.primary', { id: 'rm-rename-go', onclick: go }, 'บันทึก') });
+  setTimeout(() => inp.select(), 300);
+}
+async function resetCode() {
+  const room = rm.view?.room; if (!room) return;
+  closeModal();
+  if (!await confirmBox({ title: 'เปลี่ยนรหัสเชิญ?', body: 'รหัสเดิมจะใช้เข้าห้องไม่ได้แล้ว · คนที่อยู่ในห้องยังอยู่เหมือนเดิม', ok: 'เปลี่ยนรหัส' })) return;
+  const code = await call('room_code_reset', { p_room: room.id }, 'ได้รหัสใหม่แล้ว');
+  if (code) { room.code = code; inviteSheet(room); load(true); }
+}
+/** หัวห้อง: แตะ ⋯ ที่สมาชิก → ตั้งเป็นหัวห้อง / เอาออกจากห้อง */
+function memberActions(m) {
+  const room = rm.view?.room; if (!room) return;
+  closeModal();
+  setTimeout(() => openModal({ title: m.name, label: 'จัดการสมาชิก', body: h('div.rm-sheet-actions',
+    h('button.btn.ghost', { onclick: () => { closeModal(); location.hash = '#/profile/' + m.id; } }, 'ดูโปรไฟล์'),
+    h('button.btn.ghost', { id: 'rm-make-head', onclick: async () => {
+      closeModal();
+      if (!await confirmBox({ title: `ให้ ${m.name} เป็นหัวห้อง?`, body: 'คุณจะเป็นสมาชิกธรรมดา · หัวห้องคนใหม่จัดการห้องแทน', ok: 'ตั้งเป็นหัวห้อง' })) return;
+      if (await call('room_head_transfer', { p_room: room.id, p_user: m.id }, `${m.name} เป็นหัวห้องแล้ว`)) { live?.cardsChanged(); load(true); }
+    } }, '👑 ตั้งเป็นหัวห้อง'),
+    h('button.btn.danger', { id: 'rm-kick', onclick: async () => {
+      closeModal();
+      if (!await confirmBox({ title: `เอา ${m.name} ออกจากห้อง?`, body: 'ถ้าเขายังมีรหัสเชิญ จะเข้าใหม่ได้ · เปลี่ยนรหัสเชิญได้ที่ปุ่มรูปคนมุมขวาบน', ok: 'เอาออก', danger: true })) return;
+      if (await call('room_kick', { p_room: room.id, p_user: m.id }, `เอา ${m.name} ออกจากห้องแล้ว`)) { live?.cardsChanged(); load(true); }
+    } }, 'เอาออกจากห้อง')) }), 320);
 }
 async function leave() {
   const room = rm.view?.room; if (!room) return;
@@ -193,8 +231,9 @@ function membersSheet() {
   const ago = m => { if (!m.seen) return 'ยังไม่เคยเปิดแอป'; const min = Math.round((Date.now() - Date.parse(m.seen)) / 60e3); return min < 60 ? `${min} นาทีที่แล้ว` : min < 1440 ? `${Math.round(min / 60)} ชม.ที่แล้ว` : `${Math.round(min / 1440)} วันที่แล้ว`; };
   openModal({ title: `สมาชิก ${v.members.length} คน`, body: h('div.rm-members', groups.filter(([, ms]) => ms.length).map(([label, ms]) => [
     h('p.rm-grp', `${label} · ${ms.length}`),
-    ms.map(m => h('button.rm-mem' + (label === 'ออฟไลน์' ? '.off' : ''), { onclick: () => { closeModal(); location.hash = m.me ? '#/profile' : '#/profile/' + m.id; } }, face(m, 40), h('span', h('b', m.me ? `${m.name} (ฉัน)` : m.name),
-      h('small', doing.has(m.id) ? (live?.online().get(m.id)?.study ? 'นั่งอ่าน · ' + (live.online().get(m.id).study.what || 'อ่านทบทวน') : 'ทำ ' + (cardOf(m.id)?.title || 'งานของห้อง')) : label === 'ออนไลน์' ? 'ออนไลน์' : ago(m)))))])) });
+    ms.map(m => h('div.rm-memrow', h('button.rm-mem' + (label === 'ออฟไลน์' ? '.off' : ''), { onclick: () => { closeModal(); location.hash = m.me ? '#/profile' : '#/profile/' + m.id; } }, face(m, 40), h('span', h('b', m.me ? `${m.name} (ฉัน)` : m.name, m.head ? h('em.rm-headmini', 'หัวห้อง') : ''),
+      h('small', doing.has(m.id) ? (live?.online().get(m.id)?.study ? 'นั่งอ่าน · ' + (live.online().get(m.id).study.what || 'อ่านทบทวน') : 'ทำ ' + (cardOf(m.id)?.title || 'งานของห้อง')) : label === 'ออนไลน์' ? 'ออนไลน์' : ago(m)))),
+      v.room.is_head && !m.me ? h('button.iconbtn.rm-memmore', { 'aria-label': 'จัดการ ' + m.name, onclick: () => memberActions(m) }, '⋯') : ''))])) });
 }
 
 function cardSheet(c) {
@@ -218,7 +257,7 @@ function cardSheet(c) {
         await app.store.addTasks([{ title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, draft_key: 'room:' + c.id }]);
         closeModal(); toast('เพิ่มเข้างานของฉันแล้ว ตั้งเตือนได้ในหน้าโน้ต');
       } }, mineAlready ? 'อยู่ในงานของฉันแล้ว' : 'เพิ่มเข้างานของฉัน'),
-      c.mine ? h('button.btn.danger', { onclick: async () => {
+      c.mine || rm.view.room.is_head ? h('button.btn.danger', { onclick: async () => {
         closeModal();
         if (!await confirmBox({ title: 'ลบการ์ดนี้ของห้อง?', body: 'เพื่อนทุกคนจะไม่เห็นการ์ดนี้แล้ว', ok: 'ลบการ์ด', danger: true })) return;
         if (await call('room_card_delete', { p_card: c.id }, 'ลบการ์ดแล้ว')) load(true);
