@@ -33,7 +33,15 @@ export function parseRemind(text, now = new Date()) {
     if (mins > 0 && mins <= 7 * 24 * 60) return { at: new Date(+now + mins * 60000) };
   }
 
+  const numeric = t.match(/(?<!\d)(\d+)[:.](\d+)(?!\d)/);
+  if (numeric && (numeric[1].length > 2 || numeric[2].length !== 2 || +numeric[1] > 23 || +numeric[2] > 59)) return { error: 'unknown' };
+
   const time = findTime(t), date = findDate(t, now);
+  if (time?.text === 'เที่ยงคืน') {
+    const at = date ? new Date(date.date) : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (!date || /คืนนี้/.test(t)) at.setDate(at.getDate() + 1);
+    return at > now ? { at } : { error: 'past' };
+  }
   let hm = time ? [time.hh, time.mm] : null;
   if (!hm) for (const [re, v] of PARTS) if (re.test(t)) { hm = v; break; }
   if (!hm && !date) return { error: 'unknown' };

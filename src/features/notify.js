@@ -10,6 +10,7 @@ import { parseRemind } from '../domain/remind-parse.js';
 import { startListening, speechSupported } from './voice.js';
 
 const ON_KEY = 'sabaii-push';
+const SAVE_ERROR = 'บันทึกเวลาเตือนไม่สำเร็จ · ลองอีกครั้ง';
 const ls = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
@@ -195,8 +196,14 @@ const MIC_ERR = { 'not-allowed': 'ยังไม่ได้อนุญาต�
 export function taskRemindModal(t) {
   if (!t) return;
   const body = h('div.nt-box.tr-box');
-  let api, rec = null, timer = 0, done = false;
-  const stop = () => { clearTimeout(timer); rec?.abort(); rec = null; mic.classList.remove('on'); };
+  let api, rec = null, timer = 0, done = false, closed = false;
+  const stop = () => {
+    clearTimeout(timer);
+    const active = rec;
+    rec = null;
+    active?.abort();
+    mic.classList.remove('on');
+  };
   const st = h('p.tr-st', { role: 'status', 'aria-live': 'polite' });
   const heard = h('div.tr-heard');
   const mic = h('button.tr-mic', { type: 'button', id: 'tr-mic', 'aria-label': 'แตะแล้วพูดเวลา', html: MIC, onclick: () => (rec ? (stop(), say('แตะไมค์แล้วพูดเวลา')) : listen()) });
@@ -204,6 +211,18 @@ export function taskRemindModal(t) {
   const input = h('input.field', { id: 'tr-text', placeholder: 'หรือพิมพ์ เช่น 6 โมงเย็น', 'aria-label': 'พิมพ์เวลาเตือน', enterkeyhint: 'done',
     onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); apply(input.value, true); } } });
 
+  async function saveTaskReminder(value) {
+    if (done || closed) return false;
+    done = true;
+    try { await app.store.patchTask(t.id, { remind_at: value }); }
+    catch {
+      done = false;
+      say(SAVE_ERROR, true);
+      return false;
+    }
+    app.sync?.syncNow?.();
+    return true;
+  }
   async function apply(text, gesture = false) {
     text = String(text || '').trim();
     if (!text || done) return;
@@ -211,11 +230,9 @@ export function taskRemindModal(t) {
     heard.replaceChildren(h('b', `“${text}”`));
     const r = parseRemind(text);
     if (!r.at) { say(r.error === 'past' ? 'เวลานั้นผ่านไปแล้ว · ลองบอกเวลาใหม่' : 'ยังไม่เข้าใจ · ลองพูดว่า "2 ทุ่ม" หรือแตะตัวอย่างด้านล่าง', true); return; }
-    done = true;
-    await app.store.patchTask(t.id, { remind_at: r.at.toISOString() });
-    app.sync?.syncNow?.();
+    if (!await saveTaskReminder(r.at.toISOString()) || closed) return;
     if (gesture && !notifyOn() && support() === 'ok' && app.cloud?.user()) { try { await enable(); } catch {} }
-    showDone(r.at);
+    if (!closed) showDone(r.at);
   }
   function showDone(at) {
     const on = notifyOn(), ok = support() === 'ok';
@@ -225,7 +242,9 @@ export function taskRemindModal(t) {
     put(body,
       h('p.tr-sub', t.title),
       heard,
-      h('p.tr-ok', { id: 'tr-ok' }, `✓ จะเตือน ${whenLabel(at)}`),
+      h('p.tr-ok', { id: 'tr-ok' }, navigator.onLine
+        ? `✓ จะเตือน ${whenLabel(at)}`
+        : `✓ บันทึกเวลา ${whenLabel(at)} ในเครื่องแล้ว · ต่อเน็ตเพื่อซิงก์การเตือน`),
       on ? h('button.btn.primary.full', { id: 'tr-done', onclick: () => api?.close(true) }, 'เรียบร้อย')
         : ok ? turnOn : h('p.nwarn.tr-warn', support() === 'ios-install' ? MSG['ios-install'] + ' แล้วเปิดการแจ้งเตือนที่หน้าฉัน' : MSG[support()]),
       st,
@@ -250,16 +269,20 @@ export function taskRemindModal(t) {
     timer = setTimeout(() => rec?.stop(), 8000); // พูดจบแล้วเงียบ = หยุดฟังเอง
   }
   function paint() {
-    const cur = taskRemindAt(t);
+    const cur = taskRemindAt(S().tasks.find(task => task.id === t.id));
     put(body,
       h('p.tr-sub', t.title),
       cur ? h('div.tr-cur', h('span', `ตอนนี้จะเตือน ${whenLabel(cur)}`), h('button', { type: 'button', id: 'tr-clear', onclick: async () => {
-        stop(); await app.store.patchTask(t.id, { remind_at: null }); api?.close(true); app.sync?.syncNow?.(); toast('ยกเลิกเตือนงานนี้แล้ว'); } }, 'ไม่เตือนงานนี้')) : '',
+        stop();
+        if (!await saveTaskReminder(null)) return;
+        api?.close(true);
+        toast(navigator.onLine ? 'ยกเลิกเตือนงานนี้แล้ว' : 'บันทึกการยกเลิกในเครื่องแล้ว · ต่อเน็ตเพื่อซิงก์');
+      } }, 'ไม่เตือนงานนี้')) : '',
       mic, st, heard,
       h('div.tr-ex', EXAMPLES.map(x => h('button', { type: 'button', onclick: () => apply(x, true) }, x))),
       h('div.tr-type', input, h('button.btn.primary', { type: 'button', id: 'tr-set', onclick: () => apply(input.value, true) }, 'ตั้ง')));
   }
   paint();
-  api = openModal({ title: 'จะให้เตือนตอนไหน', body, onClose: stop });
+  api = openModal({ title: 'จะให้เตือนตอนไหน', body, onClose: () => { closed = true; stop(); } });
   listen(); // แตะนาฬิกา = เริ่มฟังเลย (ต้องเริ่มในการแตะเดียวกัน)
 }
