@@ -6,6 +6,7 @@
 //   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · 0.25 หน้าโปรไฟล์ (features/profile.js) · 0.26 อ่านด้วยกัน (features/study.js)
 import { h, ic, put, toast, openModal, closeModal, confirmBox, subjIcon } from '../ui/kit.js';
 import { createLive } from '../data/live.js';
+import { smallPhoto } from '../data/cloud.js';
 import { attachStudy, studyChanged, studyCast, studyStart } from './study.js';
 import { pickImage, prepareImage } from './images.js';
 import { daysBetween, relDay } from '../domain/dates.js';
@@ -68,6 +69,20 @@ function keep() {
   try { localStorage.setItem(KEEP, JSON.stringify({ user: cloud()?.user()?.id, rooms: rm.rooms, cur: rm.cur, views: Object.fromEntries(seenViews) })); } catch {}
   prunePhotos();
 }
+/** ห้องอื่นที่ยังไม่เคยเปิดในเครื่องนี้ → โหลดกระดาน + รูปเตรียมไว้เบื้องหลัง (ทีละห้อง) แตะชิปครั้งแรกก็ขึ้นทันที */
+let warming = false;
+async function warmOthers() {
+  if (warming) return; warming = true;
+  try {
+    for (const r of rm.rooms || []) {
+      if (seenViews.has(r.id) || r.id === rm.cur) continue;
+      const v = await cloud().rpc('room_view', { p_room: r.id }).catch(() => null);
+      if (v?.room?.id !== r.id || seenViews.has(r.id)) continue;
+      seenViews.set(r.id, v); keep();
+      for (const c of v.cards || []) if (c.photo) warmPhoto(c.photo);
+    }
+  } finally { warming = false; }
+}
 /** สลับไปห้องอื่น: ใช้กระดานที่จำไว้ทันที (ไม่มี = "กำลังเปิดห้อง…") แล้วโหลดของใหม่ */
 function showRoom(id) { rm.cur = id; rm.view = seenViews.get(id) || null; if (rm.view) applyKind(); }
 async function load(force = false) {
@@ -91,6 +106,9 @@ async function load(force = false) {
     rm.view = v;
     rm.err = ''; rm.at = Date.now();
     applyKind(); markSeen(); keep();
+    // เตรียมรูปของห้องนี้ไว้ก่อน (เปิดแอป = โหลดตั้งแต่ยังไม่แตะแท็บห้อง) → แตะแล้วรูปขึ้นพร้อมกระดาน
+    Promise.all((v?.cards || []).filter(c => c.photo).map(c => warmPhoto(c.photo))).then(got => got.some(Boolean) && rerender());
+    warmOthers();
     if (rm.view) attachStudy({ live: getLive, view: () => rm.view, me: () => cloud().user()?.id, face,
       setCard: async (c, status) => { if (await call('room_card_set', { p_card: c.id, p_status: status }, status === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน` : null)) load(true); } });
     studyChanged();
@@ -136,7 +154,7 @@ const doingIds = () => new Set([...(rm.view?.cards || []).flatMap(c => c.doing |
 function face(m, size = 52, dot = true) {
   const hue = [...String(m.id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
   const el = h('span.rm-face', { style: { '--s': size + 'px', '--hue': hue } }, h('b', (m.name || '?').slice(0, 1).toUpperCase()));
-  if (m.avatar) { const img = h('img', { src: m.avatar, alt: '', referrerpolicy: 'no-referrer', loading: 'lazy' }); img.onerror = () => img.remove(); el.append(img); }
+  if (m.avatar) { const img = h('img', { src: m.avatar, alt: '', referrerpolicy: 'no-referrer', decoding: 'async' }); img.onerror = () => img.remove(); el.append(img); }
   if (dot) el.append(h('i.rm-dot.' + (doingIds().has(m.id) ? 'doing' : online(m) ? 'on' : 'off')));
   const r = roleOf(m);
   if (dot && r === 'head') el.append(h('i.rm-crown', { title: 'หัวห้อง', 'aria-label': 'หัวห้อง' }, '👑'));
@@ -184,30 +202,43 @@ async function addToMine(c) {
   toast('เพิ่มเข้างานของฉันแล้ว ตั้งเตือนได้ในหน้าโน้ต'); rerender();
 }
 /* ---- 0.31 รูปกระดานของการ์ด (บัคเก็ต room-photos) ---- */
-const photos = new Map(); // path → object URL ('' = กำลังโหลด/โหลดไม่ได้)
-function photoInto(el, path) {
+const photos = new Map(); // key → object URL ('' = กำลังโหลด/โหลดไม่ได้) · key = path (รูปเต็ม) หรือ path + '#s' (รูปย่อ)
+/** full = รูปเต็ม (การ์ดที่เปิดดู) · ปกติ = รูปย่อ 640px (กระดาน/การ์ดพระเอก) — ระหว่างรอรูปเต็มโชว์รูปย่อไปก่อน */
+function photoInto(el, path, full = false) {
   if (!path) return el;
-  const u = photos.get(path);
-  if (u) { el.style.backgroundImage = `url("${u}")`; return el; }
-  if (u === undefined) {
-    photos.set(path, '');
-    photoBlob(path).then(b => { photos.set(path, URL.createObjectURL(b)); rerender(); }).catch(() => setTimeout(() => photos.delete(path), 60e3));
-  }
+  const key = full ? path : path + '#s';
+  const u = photos.get(key) || (full && photos.get(path + '#s'));
+  if (u) el.style.backgroundImage = `url("${u}")`;
+  if (photos.get(key) === undefined) warmPhoto(path, full).then(ok => ok && rerender());
   return el;
+}
+/** โหลดรูปเข้าหน่วยความจำ (จากเครื่องก่อน ไม่มีค่อยโหลดจากเซิร์ฟเวอร์) · true = เพิ่งได้รูปใหม่ */
+function warmPhoto(path, full = false) {
+  const key = full ? path : path + '#s';
+  if (photos.has(key)) return Promise.resolve(false);
+  photos.set(key, '');
+  return photoBlob(path, full).then(b => { photos.set(key, URL.createObjectURL(b)); return true; },
+    () => { setTimeout(() => photos.delete(key), 60e3); return false; });
 }
 // 0.33 รูปกระดานเก็บในเครื่อง (ชื่อไฟล์ไม่ซ้ำ ไม่เปลี่ยน) → เปิดแอปใหม่ไม่ต้องโหลดซ้ำ · ล้างตอนออกจากระบบ (account.js)
 const PHOTO_CACHE = 'room-photos';
 const photoKey = p => new URL('/__room-photo/' + p, location.origin).href;
-async function photoBlob(path) {
-  try { const hit = await (await caches.open(PHOTO_CACHE)).match(photoKey(path)); if (hit) return await hit.blob(); } catch {}
-  const b = await cloud().downloadRoomPhoto(path);
-  try { await (await caches.open(PHOTO_CACHE)).put(photoKey(path), new Response(b, { headers: { 'content-type': b.type || 'image/jpeg' } })); } catch {}
+async function photoBlob(path, full = false) {
+  const name = full ? path : smallPhoto(path);
+  try { const hit = await (await caches.open(PHOTO_CACHE)).match(photoKey(name)); if (hit) return await hit.blob(); } catch {}
+  let b;
+  try { b = await cloud().downloadRoomPhoto(name); }
+  catch (e) {
+    if (full || e.offline) throw e;
+    b = await photoBlob(path, true); // รูปจากก่อน 0.33 ไม่มีรูปย่อ → ใช้รูปเต็ม
+  }
+  try { await (await caches.open(PHOTO_CACHE)).put(photoKey(name), new Response(b, { headers: { 'content-type': b.type || 'image/jpeg' } })); } catch {}
   return b;
 }
 /** ลบรูปที่ไม่มีการ์ดไหนใช้แล้ว (การ์ดถูกลบ/ออกจากห้อง) */
 async function prunePhotos() {
   try {
-    const used = new Set([...seenViews.values()].flatMap(v => v?.cards || []).map(c => c.photo && photoKey(c.photo)).filter(Boolean));
+    const used = new Set([...seenViews.values()].flatMap(v => v?.cards || []).flatMap(c => c.photo ? [photoKey(c.photo), photoKey(smallPhoto(c.photo))] : []));
     const c = await caches.open(PHOTO_CACHE);
     for (const req of await c.keys()) if (!used.has(req.url)) c.delete(req);
   } catch {}
@@ -551,7 +582,7 @@ function cardSheet(c) {
   };
   const mineAlready = S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
   openModal({ title: c.title, label: 'การ์ดของห้อง', body: h('div.rm-sheet', { style: { '--c': s?.color || '#5E6B85' } },
-    c.photo ? photoInto(h('div.rm-photo', { role: 'img', 'aria-label': 'รูปกระดาน' }), c.photo) : '',
+    c.photo ? photoInto(h('div.rm-photo', { role: 'img', 'aria-label': 'รูปกระดาน' }), c.photo, true) : '',
     h('p.rm-meta', h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) }), h('span', h('b', c.subject || (kindOf() === 'class' ? 'ไม่ระบุวิชา' : 'งาน')), h('small', `${due.text} · ${c.mine ? 'ฉันเพิ่ม' : (c.by || 'เพื่อน') + 'เพิ่ม'}`)), ring(c.done, all)),
     kindOf() === 'group' || (c.owners || []).length ? ownersRow(c) : '',
     h('p.rm-grp', 'ของฉันทำถึงไหนแล้ว'),
@@ -579,7 +610,7 @@ function ownersRow(c) {
 function eventSheet(c) {
   const going = (c.going || []).map(memberById).filter(Boolean);
   openModal({ title: c.title, label: 'นัดของห้อง', body: h('div.rm-sheet',
-    c.photo ? photoInto(h('div.rm-photo', { role: 'img', 'aria-label': 'รูปประกอบ' }), c.photo) : '',
+    c.photo ? photoInto(h('div.rm-photo', { role: 'img', 'aria-label': 'รูปประกอบ' }), c.photo, true) : '',
     h('p.rm-meta', h('span.rm-evic', '📅'), h('span', h('b', eventWhen(c) || 'ยังไม่บอกวัน'), h('small', [c.place, (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'นัด'].filter(Boolean).join(' · ')))),
     h('p.rm-grp', 'ไปไหม'), rsvpBtns(c),
     h('div.rm-yes', going.length ? h('span.rm-faces', going.slice(0, 6).map(m => face(m, 24, false))) : '', h('small', `ไปแน่ ${going.length} · ไปไม่ได้ ${c.cant || 0} · ยังไม่ตอบ ${Math.max(0, rm.view.members.length - going.length - (c.cant || 0))}`)),
@@ -596,7 +627,7 @@ function delBtn(c) {
 function pendingSheet(c, s, due) {
   const st = stateOf(c), yes = (c.yes || []).map(memberById).filter(Boolean);
   openModal({ title: c.title, label: st === 'pending' ? 'การ์ดรอยืนยัน' : 'การ์ดที่ซ่อนแล้ว', body: h('div.rm-sheet', { style: { '--c': s?.color || '#5E6B85' } },
-    c.photo ? photoInto(h('div.rm-photo', { role: 'img', 'aria-label': 'รูปกระดาน' }), c.photo) : '',
+    c.photo ? photoInto(h('div.rm-photo', { role: 'img', 'aria-label': 'รูปกระดาน' }), c.photo, true) : '',
     h('p.rm-meta', h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) }), h('span', h('b', c.subject || (isEvent(c) ? 'นัด' : kindOf() === 'class' ? 'ไม่ระบุวิชา' : 'งาน')), h('small', [isEvent(c) ? eventWhen(c, true) : due.text, (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'เพิ่ม', kindOf() === 'class' ? (c.source ? SRC[c.source] : 'ไม่บอกที่มา') : ''].filter(Boolean).join(' · ')))),
     h('div.rm-pstat', st === 'pending' ? h('span.rm-ptag', `รอยืนยัน ${yes.length}/2`) : h('span.rm-ptag.hid', 'ซ่อนแล้ว'), h('small', `${noWord()} ${c.no || 0}/3`)),
     yes.length ? h('div.rm-yes', h('span.rm-faces', yes.slice(0, 5).map(m => face(m, 24, false))), h('small', yes.map(m => m.name).join(', ') + ' ยืนยันแล้ว')) : '',
@@ -644,7 +675,7 @@ function addSheet() {
     ? [h('span.rm-shot-img', { style: { backgroundImage: `url("${shot.url}")` } }), h('span', h('b', 'มีรูปกระดานแล้ว'), h('small', 'เพื่อนเห็นรูปนี้เป็นหน้าการ์ด · ยืนยันง่ายขึ้น')), h('button.linkbtn', { type: 'button', onclick: () => { shot = null; paintShot(); } }, 'เอาออก')]
     : h('button.rm-shot-btn', { type: 'button', id: 'rm-card-photo', onclick: async () => {
         const file = await pickImage({ camera: true }); if (!file) return;
-        try { const p = await prepareImage(file); shot = { blob: p.blob, url: p.url }; paintShot();
+        try { const p = await prepareImage(file, { withThumbnail: true }); shot = { blob: p.blob, small: p.thumbnail, url: p.url }; paintShot();
           if (src !== 'board') srcs.querySelector('[data-src="board"]')?.click(); }
         catch (e) { toast(e.message || 'เปิดรูปไม่ได้'); }
       } }, h('span', { html: ic('camera') }), h('span', h('b', kind === 'class' ? 'ถ่ายรูปกระดาน' : 'ใส่รูป'), h('small', 'ไม่ใส่ก็ได้ · ใส่แล้วเป็นหน้าการ์ดของทั้งห้อง'))));
@@ -673,7 +704,7 @@ function addSheet() {
     try {
     let photo = null, tint = null;
     if (shot) {
-      try { [photo, tint] = await Promise.all([cloud().uploadRoomPhoto(room.id, shot.blob), tintOf(shot.blob)]); photos.set(photo, shot.url); }
+      try { [photo, tint] = await Promise.all([cloud().uploadRoomPhoto(room.id, shot.blob, shot.small), tintOf(shot.blob)]); photos.set(photo, shot.url); photos.set(photo + '#s', shot.url); }
       catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : 'อัปโหลดรูปไม่สำเร็จ ลองอีกครั้ง'); return; }
     }
     const body = { p_room: room.id, p_title: t, p_subject: picked || null, p_due: date.value || null, p_source: kind === 'class' ? src : null, p_photo: photo, p_tint: tint };

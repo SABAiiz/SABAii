@@ -1,5 +1,7 @@
 // คุยกับหลังบ้าน (Supabase โปรเจกต์ "sabaii") ด้วย fetch ล้วน — ไม่มีไลบรารี ไม่มีขั้นตอน build
 // บัญชี: โปรไฟล์ในตาราง profiles (สร้างเองตอนสมัคร) · เข้าสู่ระบบด้วย Google / Facebook / Apple (OAuth + PKCE) หรืออีเมล (รหัสทางอีเมล 6–8 หลัก) · ข้อมูล: ตาราง items + ฟังก์ชัน sync_push · รูป + เนื้อหาหน้าสมุด: Storage "attachments"
+/** ชื่อไฟล์รูปย่อของรูปกระดาน (0.33) */
+export const smallPhoto = name => name.replace(/\.jpg$/, '') + '.s.jpg';
 export const SUPABASE_URL = 'https://mojdvfzalfemenpxsoub.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_fEGsNd2FTZw-7mLK90Nlhg_rmulCvqC'; // คีย์สาธารณะ (ใส่ในแอปได้) — สิทธิ์จริงคุมด้วย RLS
 const AUTH_KEY = 'sabaii-auth', PKCE_KEY = 'sabaii-pkce';
@@ -159,9 +161,11 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       return r.blob();
     },
     /** 0.31 รูปกระดานของการ์ดห้อง (บัคเก็ต room-photos · คนในห้องเท่านั้น) — คืน path ไว้ส่งให้ room_card_add */
-    async uploadRoomPhoto(roomId, blob) {
+    /** small (0.33) = รูปย่อ 640px เก็บคู่กันที่ <ชื่อ>.s.jpg ไว้โชว์บนกระดาน (รูปเต็มเปิดตอนดูการ์ด) · อัปไม่ผ่านก็ไม่เป็นไร คนดูจะใช้รูปเต็มแทน */
+    async uploadRoomPhoto(roomId, blob, small = null) {
       const name = `${roomId}/${Date.now().toString(36)}-${b64url(randomBytes(6))}.jpg`;
-      await api(`/storage/v1/object/room-photos/${name}`, { method: 'POST', body: blob, json: false, headers: { 'Content-Type': blob.type || 'image/jpeg', 'cache-control': '31536000' } });
+      const up = (n, b) => api(`/storage/v1/object/room-photos/${n}`, { method: 'POST', body: b, json: false, headers: { 'Content-Type': b.type || 'image/jpeg', 'cache-control': '31536000' } });
+      await Promise.all([up(name, blob), small && up(smallPhoto(name), small).catch(() => {})]);
       return name;
     },
     async downloadRoomPhoto(name) { return (await api(`/storage/v1/object/authenticated/room-photos/${name.split('/').map(encodeURIComponent).join('/')}`)).blob(); },
