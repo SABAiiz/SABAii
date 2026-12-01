@@ -30,27 +30,33 @@ const db = { rooms: [], members: [], cards: [], status: [], profiles: {
 let seq = 0;
 const id = () => 'id-' + (++seq);
 const err = (msg, code = 'P0001', status = 400) => ({ status, body: { code, message: msg } });
+const isHead = (rid, uid) => db.rooms.find(r => r.id === rid)?.head === uid;
 function rpc(name, b, uid = ME) {
   const member = rid => db.members.some(m => m.room === rid && m.user === uid);
   const brief = r => ({ id: r.id, name: r.name, code: r.code, members: db.members.filter(m => m.room === r.id).length });
   switch (name) {
     case 'room_mine': return db.members.filter(m => m.user === uid).map(m => brief(db.rooms.find(r => r.id === m.room)));
-    case 'room_create': { const r = { id: id(), name: b.p_name.trim(), code: 'K4M2' + (seq % 10) + 'X' }; db.rooms.push(r); db.members.push({ room: r.id, user: uid }); return brief(r); }
+    case 'room_create': { const r = { id: id(), name: b.p_name.trim(), code: 'K4M2' + (seq % 10) + 'X', head: uid }; db.rooms.push(r); db.members.push({ room: r.id, user: uid }); return brief(r); }
     case 'room_join': { const r = db.rooms.find(x => x.code === String(b.p_code).toUpperCase()); if (!r) return err('ไม่เจอห้องนี้ ลองเช็กรหัสอีกครั้ง', 'P0002');
       if (!member(r.id)) db.members.push({ room: r.id, user: uid }); return brief(r); }
     case 'room_leave': db.members = db.members.filter(m => !(m.room === b.p_room && m.user === uid)); return null;
     case 'room_view': {
       if (!member(b.p_room)) return err('ไม่ได้อยู่ในห้องนี้', '42501', 403);
       const r = db.rooms.find(x => x.id === b.p_room), mem = db.members.filter(m => m.room === r.id);
-      return { room: { id: r.id, name: r.name, code: r.code },
-        members: mem.map(m => ({ id: m.user, name: db.profiles[m.user].name, avatar: db.profiles[m.user].avatar, me: m.user === uid, seen: db.profiles[m.user].seen })),
+      const hd = mem.some(m => m.user === r.head) ? r.head : mem[0]?.user;
+      return { room: { id: r.id, name: r.name, code: r.code, head: hd, is_head: hd === uid },
+        members: mem.map(m => ({ id: m.user, name: db.profiles[m.user].name, avatar: db.profiles[m.user].avatar, me: m.user === uid, head: m.user === hd, seen: db.profiles[m.user].seen })),
         cards: db.cards.filter(c => c.room === r.id).map(c => ({ id: c.id, title: c.title, subject: c.subject, due_date: c.due, mine: c.by === uid, by: db.profiles[c.by]?.name,
           done: db.status.filter(s => s.card === c.id && s.status === 'done').length, doing: db.status.filter(s => s.card === c.id && s.status === 'doing').map(s => s.user),
           status: db.status.find(s => s.card === c.id && s.user === uid)?.status || 'todo' })) };
     }
     case 'room_card_add': { if (!member(b.p_room)) return err('ไม่ได้อยู่ในห้องนี้', '42501', 403); const c = { id: id(), room: b.p_room, by: uid, title: b.p_title, subject: b.p_subject, due: b.p_due }; db.cards.push(c); return c.id; }
     case 'room_card_set': { db.status = db.status.filter(s => !(s.card === b.p_card && s.user === uid)); if (b.p_status !== 'todo') db.status.push({ card: b.p_card, user: uid, status: b.p_status }); return null; }
-    case 'room_card_delete': db.cards = db.cards.filter(c => !(c.id === b.p_card && c.by === uid)); return null;
+    case 'room_card_delete': { const c = db.cards.find(x => x.id === b.p_card); if (c && (c.by === uid || isHead(c.room, uid))) db.cards = db.cards.filter(x => x !== c); return null; }
+    case 'room_rename': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.rooms.find(r => r.id === b.p_room).name = b.p_name; return null;
+    case 'room_code_reset': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); return (db.rooms.find(r => r.id === b.p_room).code = 'NEW7CD');
+    case 'room_kick': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.members = db.members.filter(m => !(m.room === b.p_room && m.user === b.p_user)); return null;
+    case 'room_head_transfer': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.rooms.find(r => r.id === b.p_room).head = b.p_user; return null;
   }
   return {};
 }
@@ -235,6 +241,27 @@ async function main() {
   check('เสร็จแล้ว → การ์ดขึ้น "เสร็จ" · ลุกจากโต๊ะ (เพื่อนไม่เห็นเราแล้ว) · บอกเวลาที่นั่ง', db.status.some(x => x.card === myCard.id && x.user === ME && x.status === 'done') && !rt.track.study && (await toastText()).includes('เก่งมาก'));
   await page.locator('#nav a[data-r="room"]').click(); await wait(500);
   check('กลับหน้าห้อง → แถบกลับเป็นชวนเข้าไปนั่ง', (await page.locator('#study-bar').innerText()).includes('เข้าไปนั่ง'));
+
+  // 0.27 หัวห้อง
+  check('หัวห้อง: คนสร้าง = หัวห้อง (ป้ายข้างชื่อห้อง)', await page.locator('.rm-headtag').innerText() === '👑 หัวห้อง');
+  await page.locator('.rm-invite').click(); await wait(400);
+  check('กล่องชวนเพื่อน: หัวห้องเห็น เปลี่ยนชื่อ · เปลี่ยนรหัส · จัดการสมาชิก', await page.locator('.rm-manage .list-btn').count() === 3);
+  await page.locator('.rm-manage .list-btn', { hasText: 'เปลี่ยนรหัสเชิญ' }).click(); await wait(400);
+  await page.locator('.cbox .btn', { hasText: 'เปลี่ยนรหัส' }).click(); await wait(800);
+  check('เปลี่ยนรหัสเชิญ → รหัสใหม่ขึ้นในกล่อง', (await page.locator('.rm-code span').allInnerTexts()).join('') === 'NEW7CD' && room.code === 'NEW7CD');
+  await page.locator('.rm-manage .list-btn', { hasText: 'เปลี่ยนชื่อห้อง' }).click(); await wait(400);
+  await page.fill('#rm-rename', 'ม.4/2 ห้องคิง'); await page.click('#rm-rename-go'); await wait(800);
+  check('เปลี่ยนชื่อห้อง', room.name === 'ม.4/2 ห้องคิง' && (await page.locator('.rm-title h1').innerText()) === 'ม.4/2 ห้องคิง');
+  await page.locator('.rm-more').click(); await wait(400);
+  check('รายชื่อสมาชิก: ฉันมีป้ายหัวห้อง · คนอื่นมีปุ่ม ⋯ จัดการ', (await page.locator('.rm-memrow', { hasText: '(ฉัน)' }).innerText()).includes('หัวห้อง') && await page.locator('.rm-memmore').count() === 5);
+  await page.locator('.rm-memrow', { hasText: 'จ๋า' }).locator('.rm-memmore').click(); await wait(500);
+  await page.click('#rm-kick'); await wait(400); await page.locator('.cbox .btn', { hasText: 'เอาออก' }).click(); await wait(900);
+  check('เอาจ๋าออกจากห้อง', !db.members.some(m => m.user === 'f5') && await page.locator('.rm-who', { hasText: 'จ๋า' }).count() === 0);
+  await page.locator('.rm-more').click(); await wait(400);
+  await page.locator('.rm-memrow', { hasText: 'มายด์' }).locator('.rm-memmore').click(); await wait(500);
+  await page.click('#rm-make-head'); await wait(400); await page.locator('.cbox .btn', { hasText: 'ตั้งเป็นหัวห้อง' }).click(); await wait(900);
+  check('ตั้งมายด์เป็นหัวห้อง → ป้ายหัวห้องของฉันหายไป · มงกุฎอยู่ที่มายด์', room.head === 'f1' && await page.locator('.rm-headtag').count() === 0 && await page.locator('.rm-who', { hasText: 'มายด์' }).locator('.rm-crown').count() === 1);
+  await shot('room-11-head');
 
   // สมุดยังอยู่ (เปิดจากหน้าฉัน)
   await page.locator('#nav a[data-r="me"]').click(); await wait(500);

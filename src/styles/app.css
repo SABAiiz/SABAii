@@ -2358,3 +2358,13 @@ body.has-study-bar #page { padding-bottom: calc(210px + var(--safe-b)); }
 .st-leave { display: block; margin: 14px auto 0; font: 600 13.5px var(--disp); color: rgba(255,255,255,.6); }
 .st-float { position: fixed; z-index: 70; font-size: 30px; transform: translate(-50%, 0); pointer-events: none; animation: stUp 1.4s ease-out forwards; }
 @keyframes stUp { to { transform: translate(-50%, -90px) scale(1.3); opacity: 0; } }
+/* 0.27 หัวห้อง */
+.rm-crown { position: absolute; top: -9px; left: 50%; transform: translateX(-50%) rotate(-8deg); font-size: calc(var(--s) * .34); line-height: 1; font-style: normal; filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+.rm-headtag { flex: none; font: 700 12px var(--disp); color: #8A5A00; background: #FFF1CC; border-radius: 999px; padding: 4px 10px; }
+.rm-headmini { font: 700 11px var(--disp); font-style: normal; color: #8A5A00; background: #FFF1CC; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 2px; }
+.rm-memrow { display: flex; align-items: center; gap: 6px; }
+.rm-memrow .rm-mem { flex: 1; }
+.rm-memmore { font: 800 18px/1 Inter, sans-serif; letter-spacing: 1px; color: var(--text-2); }
+.rm-manage { margin-top: 18px; }
+.rm-manage .list-btn { padding: 12px 2px; }
+.rm-row { padding-top: 12px; margin-top: 4px; }
