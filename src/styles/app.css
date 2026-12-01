@@ -2368,3 +2368,59 @@ body.has-study-bar #page { padding-bottom: calc(210px + var(--safe-b)); }
 .rm-manage { margin-top: 18px; }
 .rm-manage .list-btn { padding: 12px 2px; }
 .rm-row { padding-top: 12px; margin-top: 4px; }
+
+/* ---------------------------------------------------------------- 0.28 ยศแบบ Discord + การ์ดรอยืนยัน */
+.rn-head { color: #B7791F; } .rn-mod { color: #7C3AED; } .rn-scribe { color: #0A6CF1; }
+.rm-badge { position: absolute; top: -4px; right: -4px; width: 22px; height: 22px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 12px; font-style: normal; box-shadow: 0 1px 4px rgba(11,27,77,.22); }
+.rm-headtag.rt-mod { color: #5B21B6; background: #EDE5FF; } .rm-headtag.rt-scribe { color: #0A4FB8; background: #E2EEFF; }
+.rm-grp.rg-head { color: #B7791F; } .rm-grp.rg-mod { color: #7C3AED; } .rm-grp.rg-scribe { color: #0A6CF1; }
+.rm-rolehelp { display: block; margin: 16px auto 0; }
+.rm-rolesinfo div { display: flex; flex-direction: column; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.rm-rolesinfo b { font: 700 15px var(--disp); } .rm-rolesinfo small { font: 500 13px var(--disp); color: var(--text-2); }
+.rm-rolesinfo .muted { margin-top: 12px; }
+.rm-tip { font: 500 12.5px var(--disp); color: var(--text-2); background: var(--surface); border-radius: 12px; padding: 8px 11px; margin-top: 10px; }
+.rm-act .rm-meta { margin-bottom: 4px; }
+.rm-roles button { font-size: 13.5px; }
+.rm-card.pending { background: #FFF8EC; box-shadow: inset 0 0 0 2px #F4C27A; border: 0; outline: 2px dashed #F4A340; outline-offset: -2px; cursor: pointer; }
+.rm-card.hidden { background: var(--surface); box-shadow: none; opacity: .62; cursor: pointer; }
+.rm-card.hidden .rm-ct b { text-decoration: line-through; }
+.rm-tags { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 4px; }
+.rm-tags .rm-due { margin: 0; }
+.rm-ptag { font: 700 11.5px var(--disp); color: #9A5B00; background: #FFE7C2; border-radius: 999px; padding: 2px 10px; }
+.rm-ptag.hid { color: #A33; background: #FDE3E3; }
+.rm-src { font: 600 11px var(--disp); color: var(--ink); background: #fff; border-radius: 999px; padding: 2px 9px; box-shadow: inset 0 0 0 1px #EADBC4; }
+.rm-vote { display: flex; gap: 6px; width: 100%; margin-top: 10px; }
+.rm-vbtn { flex: 1; min-height: 38px; border-radius: 12px; font: 700 13.5px var(--disp); background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px #EADBC4; }
+.rm-vbtn.yes[aria-pressed="true"] { background: #1F8A5B; color: #fff; box-shadow: none; }
+.rm-vbtn.no[aria-pressed="true"] { background: #FDE3E3; color: #A33; box-shadow: none; }
+.rm-vbtn.yes:not([aria-pressed="true"]) { background: #1F8A5B; color: #fff; box-shadow: none; opacity: .92; }
+.rm-wait { font: 600 12px var(--disp); color: #9A5B00; margin-top: 8px; }
+.rm-pstat { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.rm-pstat small { font: 600 12.5px var(--disp); color: var(--text-2); }
+.rm-yes { display: flex; align-items: center; gap: 8px; margin-top: 10px; font: 500 12.5px var(--disp); color: var(--text-2); }
+.rm-sheet .row2 { margin-top: 14px; }
+.rm-srcs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.rm-dup { margin-top: 12px; border-radius: 16px; background: #FFF4E5; padding: 12px; font: 600 13px var(--disp); color: #8A4B00; }
+.rm-dup .row2 { margin-top: 10px; }
+.rm-dup .btn { min-height: 44px; font-size: 14px; }
+
+/* ---------------------------------------------------------------- 0.28 หน้าฉัน: หัวหน้า = โปรไฟล์ (แบบ ก) */
+.mehero2 { padding-top: 6px; }
+.mh2-top { display: flex; align-items: center; gap: 18px; }
+.mh2-stats { flex: 1; display: flex; }
+.mh2-stats > * { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.mh2-stats b { font: 800 21px Inter, sans-serif; color: var(--ink); display: inline-flex; align-items: center; gap: 2px; }
+.mh2-stats b svg { width: 17px; height: 17px; color: #F0702A; fill: #FFB547; }
+.mh2-stats small { font: 500 12.5px var(--disp); color: var(--text-2); }
+.mh2-streak.zero b { color: #A3ACBF; }
+.mehero2 .mh-t { margin-top: 10px; gap: 1px; }
+.mehero2 .mh-name { font-size: 25px; }
+.mh2-at { font: 600 14px var(--disp); color: var(--text-2); }
+.mh2-btns { display: flex; gap: 8px; margin-top: 12px; }
+.mh2-rooms { display: flex; gap: 6px; margin: 12px -16px 0; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; }
+.mh2-rooms::-webkit-scrollbar { display: none; }
+.mh2-room { flex: none; height: 34px; border-radius: 999px; padding: 0 13px; background: #fff; box-shadow: inset 0 0 0 1.5px #E3E8F0; font: 700 13px var(--disp); color: var(--ink); display: inline-flex; align-items: center; }
+.mh2-room small { font: 500 12px var(--disp); color: var(--text-2); }
+.mh2-room.add { color: var(--blue); box-shadow: inset 0 0 0 1.5px #CFE0FD; background: var(--blue-light); }
+.mehero2 + .mecard { margin-top: 16px; }
+.mh2-room small { margin-left: 4px; }

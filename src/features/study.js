@@ -71,7 +71,7 @@ setInterval(() => { if (st && !st.pausedAt) { if (open) drawClock(); else paint(
 /* ---------------------------------------------------------------- เริ่ม / พัก / เสร็จ */
 function pickWhat() {
   const v = ctx.view(); if (!v) return;
-  const cards = v.cards.filter(c => c.status !== 'done');
+  const cards = v.cards.filter(c => (c.state || 'live') === 'live' && c.status !== 'done');
   const go = c => { closeModal(); setTimeout(() => start(c), 280); };
   openModal({ title: 'อ่านอะไรอยู่?', label: 'เลือกงานที่จะทำ', body: h('div.sb-pick',
     h('p.muted', 'เพื่อนในห้องจะเห็นว่าคุณนั่งทำอะไรอยู่ (ไม่มีกล้อง ไม่มีแชท)'),
