@@ -294,7 +294,7 @@ export function roomView(root, arg) {
     roomPills(),
     h('section.rm-banner.slim',
       h('div.rm-bn-top',
-        h('button.rm-title', { onclick: () => inviteSheet(), 'aria-label': `${KINDS[kindOf()].label} ${v.room.name}` }, h('h1', kindOf() !== 'class' || /^ห้อง/.test(v.room.name.trim()) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name)),
+        h('button.rm-title', { onclick: () => inviteSheet(), 'aria-label': `${KINDS[kindOf()].label} ${v.room.name}` }, h('h1', kindOf() !== 'class' || /ห้อง/.test(v.room.name) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name)),
         h('button.iconbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'ชวนเพื่อนเข้าห้อง', html: ic('users') })),
       h('div.rm-bn-sub', h('span.rm-livedot', `${v.members.length} คน · ออนไลน์ ${nOn}`), myRole() !== 'member' ? h('span.rm-headtag.rt-' + myRole(), ROLES[myRole()].join(' ')) : '')),
     rm.err ? h('p.rm-err', rm.err) : '',
@@ -600,7 +600,11 @@ function addSheet() {
   paintShot();
   const norm = t => String(t || '').toLowerCase().replace(/[\s\-–.,()/:]/g, '');
   const findDup = t => rm.view.cards.find(c => stateOf(c) !== 'hidden' && (c.subject || '') === (picked || '') && (c.due_date || '') === (date.value || '') && norm(c.title) && (norm(c.title).includes(norm(t)) || norm(t).includes(norm(c.title))));
+  let busy = false; // รูปกระดานอัปโหลดนาน → กดซ้ำระหว่างรอ = การ์ดซ้ำหลายใบ · กันไว้จนกว่าจะเสร็จ
+  const goBtn = h('button.btn.primary', { id: 'rm-card-go', onclick: () => go() }, 'เพิ่มการ์ด');
+  const setBusy = on => { busy = on; goBtn.disabled = on; goBtn.textContent = on ? 'กำลังเพิ่ม…' : 'เพิ่มการ์ด'; };
   const go = async () => {
+    if (busy) return;
     const t = title.value.trim();
     if (!t) { title.focus(); return; }
     const dup = !forced && findDup(t);
@@ -614,6 +618,8 @@ function addSheet() {
     }
     if (ckind === 'event' && !date.value) { toast('นัดต้องมีวัน'); date.focus(); return; }
     const pend = myRole() === 'member' && kind !== 'group';
+    setBusy(true);
+    try {
     let photo = null, tint = null;
     if (shot) {
       try { [photo, tint] = await Promise.all([cloud().uploadRoomPhoto(room.id, shot.blob), tintOf(shot.blob)]); photos.set(photo, shot.url); }
@@ -625,6 +631,7 @@ function addSheet() {
     const id = await call('room_card_add', body, pend ? 'เพิ่มแล้ว · รอเพื่อนยืนยัน 2 คน' : `เพิ่ม${ckind === 'event' ? 'นัด' : 'การ์ด'}ให้ ${room.name} แล้ว`);
     if (!id) return;
     closeModal(); rm.lane = 'todo'; load(true);
+    } finally { setBusy(false); }
   };
   title.onkeydown = e => { if (e.key === 'Enter') go(); };
   const tip = kind === 'group' ? 'การ์ดขึ้นให้ทั้งกลุ่มทันที · คนที่เลือกได้แจ้งเตือนว่าต้องทำส่วนนี้'
@@ -635,6 +642,6 @@ function addSheet() {
     kind === 'group' ? [h('p.rm-grp', 'ใครทำ (เลือกได้หลายคน · ไม่เลือกก็ได้)'), ownChips] : '',
     shotBox, kind === 'class' ? [h('p.rm-grp', 'รู้มาจากไหน'), srcs] : '', dupBox,
     h('p.rm-tip', tip)),
-    foot: h('button.btn.primary', { id: 'rm-card-go', onclick: go }, 'เพิ่มการ์ด') });
+    foot: goBtn });
   setTimeout(() => title.focus(), 300);
 }
