@@ -140,6 +140,7 @@ function card(c) {
 /* ---------------------------------------------------------------- หน้า */
 export function roomView(root) {
   rm.root = root;
+  document.body.dataset.rv = S().prefs.room_style || ''; // 0.30 หน้าตาห้อง (ก เรียบตามแอป · ข สีสดแบบหน้าแรก · ค มืดแบบ Discord) — เลือกได้ในกล่องชวนเพื่อน
   if (!rm.rooms && !rm.err) { put(root, h('div.phead', h('h1', 'ห้อง')), h('p.muted', { role: 'status' }, 'กำลังเปิดห้อง…')); load(true); return; }
   load();
   if (!rm.rooms?.length) return put(root, emptyState());

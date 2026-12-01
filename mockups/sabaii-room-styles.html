@@ -1,0 +1,28 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii หน้าตาห้อง</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=Noto+Sans+Thai+Looped:wght@400;500;600&display=swap">
+<style>
+/* ภาพจากแอปจริง (scripts/room-styles.cjs) · หน้าตาห้อง 3 แบบเทียบกับตอนนี้ ข้อมูลชุดเดียวกัน */
+:root{--ink:#0B1B4D;--t2:#5E6B85;--blue:#0A6CF1}
+*{box-sizing:border-box;margin:0}
+body{background:#fff;color:var(--ink);font:16px/1.55 "Noto Sans Thai Looped",sans-serif;padding:48px 40px 56px}
+h1{font:700 44px/1.15 Anuphan}
+.lead{color:var(--t2);margin-top:10px;max-width:70ch;font-size:17px}
+.cols{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:30px}
+.col{border-radius:28px;padding:18px 16px 20px;background:#F3F5FA}
+.col.best{background:#EEF4FF;outline:3px solid var(--blue);outline-offset:-3px}
+.col h2{font:700 22px Anuphan}
+.col .k{font:800 13px Anuphan;color:#98A2B8}
+.col p{font-size:14px;color:var(--t2);min-height:64px;margin:4px 0 12px}
+.col img{width:100%;border-radius:24px;display:block;box-shadow:0 14px 30px -18px rgba(11,27,77,.45);margin-top:12px}
+.flag{display:inline-block;background:var(--blue);color:#fff;font:700 12px Anuphan;padding:3px 10px;border-radius:999px;margin-left:6px;vertical-align:4px}
+</style></head><body>
+<h1>หน้าห้อง: เลือกหน้าตา</h1>
+<p class="lead">ข้อมูลชุดเดียวกันทุกช่อง ถ่ายจากแอปจริง แถวบน = เปิดเข้ามา · แถวล่าง = เลื่อนลง</p>
+<div class="cols">
+  <section class="col"><div class="k">ตอนนี้ (0.29)</div><h2>สีตามห้อง</h2><p>แบนเนอร์สีจัดเปลี่ยนตามห้อง การ์ดพื้นสีพาสเทลเต็มใบ · ไม่เข้ากับหน้าอื่น</p><img src="room-styles/now-1.jpg" alt=""><img src="room-styles/now-2.jpg" alt=""></section>
+  <section class="col best"><div class="k">ก</div><h2>เรียบตามแอป<span class="flag">แนะนำ</span></h2><p>แบนเนอร์กรมท่าแบบการ์ดหน้าฉัน · การ์ดขาวแบบหน้างาน · คอลัมน์เป็นชิปแบบตัวกรองหน้างาน · เข้ากับทั้งแอป</p><img src="room-styles/a-1.jpg" alt=""><img src="room-styles/a-2.jpg" alt=""></section>
+  <section class="col"><div class="k">ข</div><h2>สีสดแบบหน้าแรก</h2><p>ตัวเลขเป็นไทล์สีแบบปุ่มจดงาน (ฟ้า ม่วง ส้ม เขียว) · ไอคอนวิชาใหญ่สีเต็ม · สดใส เห็นวิชาชัด</p><img src="room-styles/b-1.jpg" alt=""><img src="room-styles/b-2.jpg" alt=""></section>
+  <section class="col"><div class="k">ค</div><h2>มืดแบบ Discord</h2><p>ทั้งหน้ามืด · การ์ดเข้มมีแสงสีวิชา · ยศและจุดออนไลน์เด่น · เป็น "ห้องของเพื่อน" ต่างจากหน้าส่วนตัว</p><img src="room-styles/c-1.jpg" alt=""><img src="room-styles/c-2.jpg" alt=""></section>
+</div>
+</body></html>
