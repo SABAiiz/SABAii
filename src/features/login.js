@@ -22,7 +22,11 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** เปิดหน้าเข้าสู่ระบบเต็มจอ · error = ข้อความจากรอบก่อน (กดยกเลิก ฯลฯ) · again = เคยเข้าแล้วแต่หลุด
     4 ทาง (แบบหน้าเข้าสู่ระบบของ fastwork): Google (ปุ่มหลักสีกรมท่า) · Facebook · Apple · อีเมล (รหัสทางอีเมล ไม่ต้องตั้งรหัสผ่าน) */
 export function showLogin(cloud, { error = '', again = false } = {}) {
-  if (document.getElementById('login')) return;
+  const existing = document.getElementById('login');
+  if (existing) {
+    if (error) existing.querySelector('.lg-err').textContent = error;
+    return;
+  }
   document.documentElement.classList.add('gated');
   const err = h('p.lg-err', { role: 'alert' }, error);
   const say = m => { err.textContent = m; };

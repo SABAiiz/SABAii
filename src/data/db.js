@@ -34,19 +34,43 @@ export async function openIDB(idb = globalThis.indexedDB) {
     for (const n of SYNC_STORES) if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath: 'key' });
   };
   const db = await req(r);
+  db.onversionchange = () => db.close();
+
+  // Apply related writes in a single transaction, optionally guarded by a current value.
+  function write(operations, condition) {
+    const stores = new Set(operations.map(o => o.store));
+    if (condition) stores.add(condition.store);
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction([...stores], 'readwrite');
+      let applied = false;
+      tx.oncomplete = () => resolve(applied);
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
+      function apply() {
+        try {
+          for (const { store, key, value } of operations) {
+            const target = tx.objectStore(store);
+            if (value === undefined) target.delete(key); else target.put(value);
+          }
+          applied = true;
+        } catch (error) {
+          tx.abort();
+          reject(error);
+        }
+      }
+      if (!condition) { apply(); return; }
+      const current = tx.objectStore(condition.store).get(condition.key);
+      current.onsuccess = () => { if (condition.matches(current.result)) apply(); };
+    });
+  }
+
   return {
     kind: 'indexeddb',
+    close: () => db.close(),
     async all(store) { return req(db.transaction(store).objectStore(store).getAll()); },
-    async put(store, value) {
-      const tx = db.transaction(store, 'readwrite');
-      tx.objectStore(store).put(value);
-      return new Promise((res, rej) => { tx.oncomplete = () => res(value); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
-    },
-    async del(store, key) {
-      const tx = db.transaction(store, 'readwrite');
-      tx.objectStore(store).delete(key);
-      return new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
-    },
+    async get(store, key) { return req(db.transaction(store).objectStore(store).get(key)); },
+    write,
+    async put(store, value) { await write([{ store, value }]); return value; },
+    async del(store, key) { await write([{ store, key }]); },
   };
 }
 
@@ -54,11 +78,23 @@ export async function openIDB(idb = globalThis.indexedDB) {
 export function memoryDB() {
   const data = Object.fromEntries([...STORES, ...SYNC_STORES].map(s => [s, new Map()]));
   const key = (store, v) => store === 'prefs' || SYNC_STORES.includes(store) ? v.key : v.id;
+  async function write(operations, condition) {
+    if (condition && !condition.matches(data[condition.store].get(condition.key))) return false;
+    const staged = operations.map(o => ({ ...o, value: structuredClone(o.value) }));
+    for (const op of staged) {
+      if (op.value === undefined) data[op.store].delete(op.key);
+      else data[op.store].set(key(op.store, op.value), op.value);
+    }
+    return true;
+  }
   return {
     kind: 'memory',
+    close() {},
     async all(store) { return [...data[store].values()].map(v => structuredClone(v)); },
-    async put(store, value) { data[store].set(key(store, value), structuredClone(value)); return value; },
-    async del(store, k) { data[store].delete(k); },
+    async get(store, k) { return structuredClone(data[store].get(k)); },
+    write,
+    async put(store, value) { await write([{ store, value }]); return value; },
+    async del(store, k) { await write([{ store, key: k }]); },
   };
 }
 

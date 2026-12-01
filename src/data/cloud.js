@@ -35,16 +35,40 @@ function safeStorage() { try { const s = globalThis.localStorage; s.getItem('x')
 
 export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = safeStorage(), fetchFn = (...a) => globalThis.fetch(...a), now = () => Date.now() } = {}) {
   const listeners = new Set();
-  let session = null;
-  try { session = JSON.parse(storage.getItem(AUTH_KEY) || 'null'); } catch { session = null; }
+  const parseSession = value => { try { return JSON.parse(value || 'null'); } catch { return null; } };
+  let storedAuth = null;
+  try { storedAuth = storage.getItem(AUTH_KEY); } catch {}
+  let session = parseSession(storedAuth), sessionEpoch = 0;
   let refreshing = null;
 
-  const save = s => {
+  const save = (s, replace = true) => {
+    if (replace) sessionEpoch++;
     session = s;
-    try { s ? storage.setItem(AUTH_KEY, JSON.stringify(s)) : storage.removeItem(AUTH_KEY); } catch {}
+    const next = s ? JSON.stringify(s) : null;
+    try {
+      if (next) storage.setItem(AUTH_KEY, next); else storage.removeItem(AUTH_KEY);
+      storedAuth = next;
+    } catch {}
     listeners.forEach(fn => fn(user()));
   };
   const user = () => session?.user ? { ...session.user } : null;
+  function checkStoredSession() {
+    let next;
+    try { next = storage.getItem(AUTH_KEY); } catch { return; }
+    if (next === storedAuth) return;
+    storedAuth = next;
+    const updated = parseSession(next);
+    if (!session) return;
+    if (session.user?.id && session.user.id === updated?.user?.id) { session = updated; return; }
+    session = null;
+    sessionEpoch++;
+    listeners.forEach(fn => fn(null));
+  }
+  function activeSession(epoch) {
+    checkStoredSession();
+    if (!session || epoch !== sessionEpoch) throw new CloudError('ต้องเข้าสู่ระบบอีกครั้ง', { status: 401 });
+    return session;
+  }
   /** ชื่อ/รูปจากผู้ให้บริการ (user_metadata) — เก็บแค่ที่ใช้แสดง */
   const person = u => u ? { id: u.id, email: u.email || '', name: u.user_metadata?.full_name || u.user_metadata?.name || '', avatar: u.user_metadata?.avatar_url || u.user_metadata?.picture || '' } : null;
   const fromAuth = j => ({
@@ -58,7 +82,7 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     if (token) h.Authorization = 'Bearer ' + token;
     if (body !== undefined && json) h['Content-Type'] = 'application/json';
     let r;
-    try { r = await fetchFn(url + path, { method, headers: h, body: body === undefined ? undefined : json ? JSON.stringify(body) : body }); }
+    try { r = await fetchFn(url + path, { method, headers: h, body: body === undefined ? undefined : json ? JSON.stringify(body) : body, signal: AbortSignal.timeout?.(15_000) }); }
     catch { throw new CloudError('ต่อเซิร์ฟเวอร์ไม่ได้ — ไม่มีเน็ตหรือเน็ตช้า', { offline: true }); }
     if (r.ok) return r;
     let j = {};
@@ -68,36 +92,43 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     throw new CloudError(msg, { status: r.status, code: String(code) });
   }
 
-  async function refresh() {
-    if (!session?.refresh_token) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
-    refreshing ||= (async () => {
+  async function refresh(epoch) {
+    const before = activeSession(epoch);
+    if (!before.refresh_token) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
+    if (refreshing?.epoch === epoch) return refreshing.promise;
+    const attempt = { epoch, promise: null };
+    refreshing = attempt;
+    attempt.promise = (async () => {
       try {
-        const r = await raw('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refresh_token } });
-        save(fromAuth(await r.json()));
+        const r = await raw('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: before.refresh_token } });
+        const next = fromAuth(await r.json());
+        if (activeSession(epoch) === before) save(next, false);
       } catch (e) {
-        if (!e.offline && e.status >= 400 && e.status < 500) save(null); // refresh token ใช้ไม่ได้แล้ว = ต้องเข้าสู่ระบบใหม่
+        if (activeSession(epoch) !== before) return; // แท็บอื่นต่ออายุบัญชีเดียวกันสำเร็จแล้ว
+        if ([400, 401, 403].includes(e.status)) save(null);
         throw e;
-      } finally { refreshing = null; }
+      } finally { if (refreshing === attempt) refreshing = null; }
     })();
-    return refreshing;
-  }
-  async function token() {
-    if (!session) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
-    if (session.expires_at - now() < 60_000) await refresh();
-    return session.access_token;
+    return attempt.promise;
   }
   /** เรียก API ในนามผู้ใช้ · token หมดอายุกลางทาง → ต่ออายุแล้วลองอีกครั้งเดียว */
   async function api(path, opts = {}) {
-    try { return await raw(path, { ...opts, token: await token() }); }
+    const epoch = sessionEpoch;
+    if (activeSession(epoch).expires_at - now() < 60_000) await refresh(epoch);
+    const token = activeSession(epoch).access_token;
+    let result;
+    try { result = await raw(path, { ...opts, token }); }
     catch (e) {
-      if (e.status !== 401 || !session) throw e;
-      await refresh();
-      return raw(path, { ...opts, token: session.access_token });
+      if (e.status !== 401) throw e;
+      if (activeSession(epoch).access_token === token) await refresh(epoch);
+      result = await raw(path, { ...opts, token: activeSession(epoch).access_token });
     }
+    activeSession(epoch);
+    return result;
   }
 
   return {
-    user, onChange: fn => (listeners.add(fn), () => listeners.delete(fn)),
+    user, checkStoredSession, onChange: fn => (listeners.add(fn), () => listeners.delete(fn)),
 
     /** ขั้น 1: ไปหน้าเลือกบัญชีของ Google / Facebook / Apple · PKCE — เก็บรหัสลับไว้ในเครื่อง ส่งไปแค่ค่าแฮช (ใครดักลิงก์กลับได้ก็ใช้แทนไม่ได้) */
     async oauthUrl(provider, returnTo) {
@@ -138,8 +169,11 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       return true;
     },
     async signOut() {
-      if (session) { try { await raw('/auth/v1/logout?scope=local', { method: 'POST', token: session.access_token }); } catch {} }
+      checkStoredSession();
+      if (!session) return;
+      const token = session.access_token;
       save(null);
+      try { await raw('/auth/v1/logout?scope=local', { method: 'POST', token }); } catch {}
     },
 
     /** แถวที่เปลี่ยนหลัง seq ที่เคยดึง เรียงตาม seq */
@@ -150,6 +184,10 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     async push(items) {
       const r = await api('/rest/v1/rpc/sync_push', { method: 'POST', body: { p_items: items } });
       return r.json();
+    },
+    async record(kind, id) {
+      const r = await api(`/rest/v1/items?select=data,deleted&kind=eq.${encodeURIComponent(kind)}&id=eq.${encodeURIComponent(id)}&limit=1`);
+      return (await r.json())[0] || null;
     },
 
     filePath: id => `${user()?.id}/${id}`,
@@ -204,7 +242,11 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     /** เรียก Edge Function ในนามผู้ใช้ */
     async fn(name, body = {}) { return (await api(`/functions/v1/${name}`, { method: 'POST', body })).json(); },
     /** ที่อยู่ช่องสด (Supabase Realtime) + token ของผู้ใช้ — ใช้ใน data/live.js */
-    async liveInfo() { return { url: url.replace(/^http/, 'ws') + `/realtime/v1/websocket?apikey=${encodeURIComponent(key)}&vsn=1.0.0`, token: await token() }; },
+    async liveInfo() {
+      const epoch = sessionEpoch;
+      if (activeSession(epoch).expires_at - now() < 60_000) await refresh(epoch);
+      return { url: url.replace(/^http/, 'ws') + `/realtime/v1/websocket?apikey=${encodeURIComponent(key)}&vsn=1.0.0`, token: activeSession(epoch).access_token };
+    },
     async touch() { try { await api('/rest/v1/rpc/touch_last_seen', { method: 'POST', body: {} }); } catch {} },
     /** ประวัติบัญชีล่าสุด (สมัคร · เข้าสู่ระบบ · ผูกวิธีเข้าใหม่) */
     async accountEvents(limit = 20) {
