@@ -105,6 +105,19 @@ async function vote(c, v) {
   toast(nv === 'yes' ? (st === 'live' ? 'ยืนยันครบ ขึ้นให้ทั้งห้องแล้ว' : `ยืนยันแล้ว ${Math.min(2, yes + 1)}/2`) : nv === 'no' ? (st === 'hidden' ? 'ซ่อนการ์ดนี้แล้ว' : 'บอกเพื่อนแล้วว่าไม่มีงานนี้') : 'ถอนโหวตแล้ว');
   load(true);
 }
+/** ต้องทำ/กำลังทำ: แบ่งตามวันส่ง (รอยืนยัน · เลยกำหนด · วันนี้ · พรุ่งนี้ · 7 วันนี้ · หลังจากนั้น · ไม่มีกำหนด · ซ่อนแล้ว) อ่านไล่ลงมาแล้วรู้เลยว่าอะไรด่วน */
+function grouped(list) {
+  const key = c => { const st = stateOf(c); if (st !== 'live') return st; if (!c.due_date) return 'none'; const n = daysBetween(today(), c.due_date); return n < 0 ? 'late' : n === 0 ? 'today' : n === 1 ? 'tmr' : n <= 7 ? 'week' : 'later'; };
+  const NAMES = { pending: 'รอยืนยัน · ช่วยกันกด "ครูสั่งจริง"', late: 'เลยกำหนด', today: 'ส่งวันนี้', tmr: 'ส่งพรุ่งนี้', week: '7 วันนี้', later: 'หลังจากนั้น', none: 'ไม่มีกำหนดส่ง', hidden: 'ซ่อนแล้ว (เห็นเฉพาะหัวห้อง/ผู้ดูแล)' };
+  return Object.keys(NAMES).map(k => { const cs = list.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, NAMES[k], h('span', String(cs.length))), cs.map(card)] : ''; });
+}
+const isNew = c => !c.mine && c.created_at && Date.now() - Date.parse(c.created_at) < 24 * 3600e3;
+const inMine = c => S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
+async function addToMine(c) {
+  if (inMine(c)) return toast('อยู่ในงานของฉันแล้ว');
+  await app.store.addTasks([{ title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, draft_key: 'room:' + c.id }]);
+  toast('เพิ่มเข้างานของฉันแล้ว ตั้งเตือนได้ในหน้าโน้ต'); rerender();
+}
 function card(c) {
   const s = subjectFor(c.subject), color = s?.color || '#5E6B85', due = dueText(c.due_date), all = rm.view.members.length, st = stateOf(c);
   const doing = (c.doing || []).map(memberById).filter(m => m && !m.me);
@@ -114,13 +127,14 @@ function card(c) {
       h('b', c.title),
       h('small', [c.subject || 'ไม่ระบุวิชา', c.mine ? 'ฉันเพิ่ม' : (c.by || 'เพื่อน') + 'เพิ่ม'].join(' · ')),
       st === 'pending' ? voteRow(c) : h('small.rm-wait', 'หัวห้อง/ผู้ดูแลเห็นเท่านั้น · แตะเพื่อคืนการ์ดหรือลบ')));
-  return h('button.rm-card' + (c.status === 'done' ? '.isdone' : ''), { style: { '--c': color }, onclick: () => cardSheet(c), 'aria-label': `${c.title} · ${c.subject || 'ไม่ระบุวิชา'} · ${due.text}` },
+  return h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { role: 'button', tabindex: '0', style: { '--c': color }, onclick: () => cardSheet(c), onkeydown: e => { if (e.key === 'Enter') cardSheet(c); }, 'aria-label': `${c.title} · ${c.subject || 'ไม่ระบุวิชา'} · ${due.text}` },
     h('span.rm-ct',
-      h('span.rm-due' + (due.hot && c.status !== 'done' ? '.hot' : ''), due.text),
+      h('span.rm-tags', h('span.rm-due' + (due.hot && c.status !== 'done' ? '.hot' : ''), due.text), isNew(c) ? h('span.rm-new', 'ใหม่') : ''),
       h('b', c.title),
       h('small', [c.subject || 'ไม่ระบุวิชา', c.mine ? 'ฉันเพิ่ม' : c.by ? c.by + 'เพิ่ม' : ''].filter(Boolean).join(' · ')),
       doing.length ? h('span.rm-doing', h('span.rm-faces', doing.slice(0, 3).map(m => face(m, 20, false))), `${doing.slice(0, 2).map(m => m.name).join('กับ')}${doing.length > 2 ? ` +${doing.length - 2}` : ''}กำลังทำ`) : ''),
-    h('span.rm-side', h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) }), ring(c.done, all)));
+    h('span.rm-side', h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) }), ring(c.done, all),
+      c.status !== 'done' ? h('button.rm-mine' + (inMine(c) ? '.on' : ''), { type: 'button', 'aria-label': inMine(c) ? 'อยู่ในงานของฉันแล้ว' : 'เพิ่มเข้างานของฉัน', title: inMine(c) ? 'อยู่ในงานของฉันแล้ว' : 'เพิ่มเข้างานของฉัน', html: ic(inMine(c) ? 'check' : 'plus'), onclick: e => { e.stopPropagation(); addToMine(c); } }) : ''));
 }
 
 /* ---------------------------------------------------------------- หน้า */
@@ -136,18 +150,31 @@ export function roomView(root) {
   by.todo = [...v.cards.filter(c => stateOf(c) === 'pending'), ...by.todo, ...v.cards.filter(c => stateOf(c) === 'hidden')]; // รอยืนยันอยู่บนสุดของ "ต้องทำ" ให้เพื่อนเห็นแล้วช่วยกดยืนยัน
   const seenSort = [...v.members].sort((a, b) => (a.me - b.me) || (doingIds().has(b.id) - doingIds().has(a.id)) || (online(b) - online(a))); // เพื่อนก่อน ตัวเองท้ายแถว
   const lane = by[rm.lane];
+  // 0.29 แบนเนอร์ห้อง (สีประจำห้อง) + ตัวเลขที่ใช้ตัดสินใจ: ส่งวันนี้ · 7 วันนี้ · รอยืนยัน · ห้องเสร็จกี่ %
+  const live = v.cards.filter(c => stateOf(c) === 'live'), nOn = v.members.filter(m => online(m) || doingIds().has(m.id)).length;
+  const dueIn = c => c.due_date ? daysBetween(today(), c.due_date) : null;
+  const todayN = live.filter(c => c.status !== 'done' && dueIn(c) !== null && dueIn(c) <= 0).length, weekN = live.filter(c => c.status !== 'done' && dueIn(c) !== null && dueIn(c) >= 0 && dueIn(c) <= 7).length;
+  const pct = live.length ? Math.round(live.reduce((a, c) => a + c.done, 0) / (live.length * v.members.length) * 100) : 0;
+  const hue = [...String(v.room.id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 211);
+  const stat = (n, label, on, hot) => h('button.rm-bstat' + (hot ? '.hot' : ''), { onclick: on }, h('b', String(n)), h('small', label));
   put(root,
-    h('div.phead.rm-head',
-      h('button.rm-title', { onclick: () => (rm.rooms.length > 1 ? roomSwitch() : inviteSheet()), 'aria-label': 'ห้อง ' + v.room.name }, h('h1', v.room.name), rm.rooms.length > 1 ? h('span', { html: ic('down') }) : ''),
-      myRole() !== 'member' ? h('span.rm-headtag.rt-' + myRole(), ROLES[myRole()].join(' ')) : '',
-      h('button.iconbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'ชวนเพื่อนเข้าห้อง', html: ic('users') })),
+    h('section.rm-banner', { style: { '--rh': hue } },
+      h('div.rm-bn-top',
+        h('button.rm-title', { onclick: () => (rm.rooms.length > 1 ? roomSwitch() : inviteSheet()), 'aria-label': 'ห้อง ' + v.room.name }, h('h1', v.room.name), rm.rooms.length > 1 ? h('span', { html: ic('down') }) : ''),
+        h('button.iconbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'ชวนเพื่อนเข้าห้อง', html: ic('users') })),
+      h('div.rm-bn-sub', h('span.rm-livedot', `ออนไลน์ ${nOn}`), h('span', `${v.members.length} คน`), myRole() !== 'member' ? h('span.rm-headtag.rt-' + myRole(), ROLES[myRole()].join(' ')) : ''),
+      h('div.rm-bn-stats',
+        stat(todayN, 'ส่งวันนี้', () => { rm.lane = 'todo'; rerender(); }, todayN > 0),
+        stat(weekN, '7 วันนี้', () => { rm.lane = 'todo'; rerender(); }),
+        stat(v.cards.filter(c => stateOf(c) === 'pending').length, 'รอยืนยัน', () => { rm.lane = 'todo'; rerender(); }),
+        stat(pct + '%', 'ห้องเสร็จ', () => { rm.lane = 'done'; rerender(); }))),
     rm.err ? h('p.rm-err', rm.err) : '',
     h('div.rm-row', { role: 'list', 'aria-label': `สมาชิก ${v.members.length} คน` },
       seenSort.slice(0, 12).map(m => h('button.rm-who', { role: 'listitem', onclick: () => { location.hash = m.me ? '#/profile' : '#/profile/' + m.id; }, 'aria-label': m.me ? 'ฉัน' : m.name }, face(m), h('span', m.me ? 'ฉัน' : m.name))),
       h('button.rm-who.rm-more', { onclick: membersSheet, 'aria-label': 'ดูสมาชิกทั้งหมด' }, h('span.rm-face', { style: { '--s': '52px' } }, h('b', String(v.members.length))), h('span', 'ทั้งห้อง'))),
     h('div.rm-lanes', { role: 'tablist', 'aria-label': 'คอลัมน์' }, LANES.map(([k, label]) =>
       h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { rm.lane = k; rerender(); } }, label, h('sup', String(by[k].length))))),
-    lane.length ? h('div.rm-cards', lane.map(card))
+    lane.length ? h('div.rm-cards', rm.lane === 'done' ? lane.map(card) : grouped(lane))
       : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? 'ไม่มีงานค้าง เก่งมาก' : 'ยังไม่มีการ์ดของห้อง') : rm.lane === 'doing' ? 'ยังไม่ได้เริ่มทำงานไหน' : 'ยังไม่มีงานที่เสร็จ'),
           h('small', rm.lane === 'todo' && !v.cards.length ? 'ครูสั่งงานอะไร เพิ่มเป็นการ์ดเดียว ทั้งห้องได้เห็นเหมือนกัน' : 'แตะการ์ดแล้วเลือกว่าทำถึงไหนแล้ว')),
     v.room.muted_until ? h('p.rm-err', `ถูกปิดสิทธิ์เพิ่มการ์ดถึง ${new Date(v.room.muted_until).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} · ยังยืนยันการ์ดของเพื่อนได้`)

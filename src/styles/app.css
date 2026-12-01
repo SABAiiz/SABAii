@@ -2424,3 +2424,36 @@ body.has-study-bar #page { padding-bottom: calc(210px + var(--safe-b)); }
 .mh2-room.add { color: var(--blue); box-shadow: inset 0 0 0 1.5px #CFE0FD; background: var(--blue-light); }
 .mehero2 + .mecard { margin-top: 16px; }
 .mh2-room small { margin-left: 4px; }
+
+/* ---------------------------------------------------------------- 0.29 หน้าห้องยกระดับ: แบนเนอร์ · แบ่งตามวันส่ง · ปุ่มเพิ่มเข้างานของฉันบนการ์ด */
+.rm-banner { position: relative; overflow: hidden; border-radius: 28px; padding: 16px 16px 14px 18px; margin: 2px 0 6px; color: #fff;
+  background: radial-gradient(120% 90% at 100% 0%, hsl(calc(var(--rh) + 40) 85% 66% / .9) 0%, transparent 55%), linear-gradient(140deg, hsl(var(--rh) 78% 48%), hsl(calc(var(--rh) + 28) 70% 38%));
+  box-shadow: 0 18px 34px -22px hsl(var(--rh) 70% 30%); }
+.rm-banner::after { content: ""; position: absolute; right: -46px; bottom: -60px; width: 170px; height: 170px; border-radius: 50%; border: 18px solid rgba(255,255,255,.08); pointer-events: none; }
+.rm-bn-top { display: flex; align-items: center; gap: 10px; }
+.rm-banner .rm-title h1 { color: #fff; font-size: 30px; }
+.rm-banner .rm-title span svg { color: rgba(255,255,255,.8); }
+.rm-banner .rm-invite { background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); color: #fff; position: relative; z-index: 1; }
+.rm-bn-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 4px; font: 600 13px var(--disp); color: rgba(255,255,255,.85); }
+.rm-livedot { display: inline-flex; align-items: center; gap: 6px; }
+.rm-livedot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #5BE39A; box-shadow: 0 0 0 3px rgba(91,227,154,.28); }
+.rm-banner .rm-headtag { background: rgba(255,255,255,.2); color: #fff; }
+.rm-bn-stats { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 14px; }
+.rm-bstat { border-radius: 16px; background: rgba(255,255,255,.14); padding: 8px 4px 7px; display: flex; flex-direction: column; align-items: center; color: #fff; line-height: 1.2; }
+.rm-bstat b { font: 800 19px Inter, sans-serif; }
+.rm-bstat small { font: 600 11px var(--disp); opacity: .85; }
+.rm-bstat.hot { background: #fff; color: #C8352B; } .rm-bstat.hot small { opacity: 1; color: #C8352B; }
+.rm-row { margin-top: 8px; }
+.rm-sec { display: flex; align-items: center; gap: 8px; font: 700 13px var(--disp); color: var(--text-2); margin: 14px 2px 2px; }
+.rm-sec:first-child { margin-top: 0; }
+.rm-sec span { font: 800 11px Inter, sans-serif; color: var(--text-2); background: var(--surface); border-radius: 999px; padding: 1px 7px; }
+.rm-sec.rs-late, .rm-sec.rs-today { color: #C8352B; } .rm-sec.rs-pending { color: #9A5B00; }
+.rm-card { text-align: left; cursor: pointer; position: relative; }
+.rm-card::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 4px 4px 0; background: var(--c); opacity: .8; }
+.rm-card.pending::before, .rm-card.hidden::before { display: none; }
+.rm-card:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.rm-new { font: 700 11px var(--disp); color: #fff; background: var(--blue); border-radius: 999px; padding: 2px 9px; }
+.rm-mine { width: 34px; height: 34px; border-radius: 12px; background: #fff; color: var(--blue); display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--blue) 30%, transparent); }
+.rm-mine svg { width: 17px; height: 17px; }
+.rm-mine.on { background: #E3F6EC; color: #1F8A5B; box-shadow: none; }
+.rm-side { gap: 8px; }
