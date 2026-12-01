@@ -1,5 +1,5 @@
 // ภาพเปรียบเทียบหน้าตาห้อง 0.30 (ตอนนี้ · ก เรียบตามแอป · ข สีสดแบบหน้าแรก · ค มืดแบบ Discord) บนแอปจริง ข้อมูลชุดเดียวกัน
-//   node scripts/room-styles.cjs [โฟลเดอร์ภาพย่อย]  → mockups/sabaii-room-styles.jpg   (Supabase + ช่องสดปลอม · ไม่แตะข้อมูลจริง)
+//   node scripts/room-styles.cjs [โฟลเดอร์ภาพ] [แบบ:การ์ด,…  เช่น a:card,a:row]   (Supabase + ช่องสดปลอม · ไม่แตะข้อมูลจริง)
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const { SESSION } = require('../tests/fake-login.cjs');
@@ -57,13 +57,14 @@ const VIEW = {
   if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(400); }
   await page.evaluate(() => document.querySelectorAll('#toast').forEach(e => e.remove()));
   const shots = [];
-  for (const v of ['', 'a', 'b', 'c']) {
-    await page.evaluate(v => window.__sabaii.setPref('room_style', v), v);
+  const CONF = (process.argv[3] || 'a:card,a:row').split(',').map(x => x.split(':'));
+  for (const [v, rc] of CONF) {
+    await page.evaluate(([v, rc]) => Promise.all([window.__sabaii.setPref('room_style', v), window.__sabaii.setPref('room_card', rc || 'card')]), [v, rc]);
     await page.evaluate(() => { location.hash = '#/room'; }); await page.waitForSelector('.rm-banner'); await wait(900);
     await page.evaluate(() => { document.querySelector('#toast')?.classList.remove('show'); document.querySelector('#page').scrollTop = 0; }); await wait(250);
-    const top = path.join(OUT, `rs-${v || 'now'}-1.png`); await page.screenshot({ path: top });
+    const top = path.join(OUT, `rs-${v}-${rc || 'card'}-1.png`); await page.screenshot({ path: top });
     await page.evaluate(() => { document.querySelector('#page').scrollTop = 560; }); await wait(350);
-    const low = path.join(OUT, `rs-${v || 'now'}-2.png`); await page.screenshot({ path: low });
+    const low = path.join(OUT, `rs-${v}-${rc || 'card'}-2.png`); await page.screenshot({ path: low });
     shots.push([v, top, low]);
     await page.evaluate(() => { location.hash = '#/tasks'; }); await wait(300);
   }
