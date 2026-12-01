@@ -19,9 +19,9 @@ const VIEW = {
   room: { id: 'room-m42', name: 'ม.4/2', code: 'K4M21X', head: ME, is_head: true, my_role: 'head', muted_until: null },
   members: P.map(([id, name, avatar, role, m]) => ({ id, name, avatar, username: null, me: id === ME, head: role === 'head', role, muted: false, seen: ago(m) })),
   cards: [
-    card('c0', 'ท่องกลอน 10 บท', 'ไทย', ymd(5), 'f3', { state: 'pending', source: 'teacher', yes: ['f2'] }),
-    card('c1', 'Unit 5 Workbook', 'อังกฤษ', ymd(0), 'f4', { done: 3 }),
-    card('c2', 'แบบฝึกหัด 3.2 ข้อ 1–10', 'ฟิสิกส์', ymd(1), 'f1', { done: 2, doing: ['f2', 'f3'] }),
+    card('c0', 'ท่องกลอน 10 บท', 'ไทย', ymd(5), 'f3', { state: 'pending', source: 'board', yes: ['f2'], photo: 'room-m42/board.jpg' }),
+    card('c1', 'Unit 5 Workbook', 'อังกฤษ', ymd(3), 'f4', { done: 3, photo: 'room-m42/sheet.jpg', tint: '#333646' }),
+    card('c2', 'แบบฝึกหัด 3.2 ข้อ 1–10', 'ฟิสิกส์', ymd(1), 'f1', { done: 2, doing: ['f2', 'f3'], done_by: ['f5', 'f4'], photo: 'room-m42/chalk.jpg', tint: '#4D3A2D' }),
     card('c3', 'สอบย่อยบทที่ 4', 'คณิต', ymd(4), 'f1', { created_at: ago(30) }),
     card('c4', 'โครงงานวิทย์ กลุ่ม 3', 'ชีวะ', null, 'f2', { done: 1 }),
   ],
@@ -47,6 +47,8 @@ const VIEW = {
     const req = route.request(), p = new URL(req.url()).pathname;
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
+    const ph = p.match(/^\/storage\/v1\/object\/authenticated\/room-photos\/room-m42\/(\w+\.jpg)$/);
+    if (ph) return route.fulfill({ status: 200, contentType: 'image/jpeg', headers: cors, body: fs.readFileSync(path.join(ROOT, 'assets/landing/photos', ph[1])) });
     const body = p === '/rest/v1/rpc/room_mine' ? [{ id: 'room-m42', name: 'ม.4/2', code: 'K4M21X', members: 6, head: true }] : p === '/rest/v1/rpc/room_view' ? VIEW
       : p === '/rest/v1/items' ? [] : p === '/rest/v1/rpc/sync_push' ? 0 : {};
     return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });

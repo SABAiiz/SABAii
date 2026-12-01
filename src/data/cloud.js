@@ -158,6 +158,13 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       const r = await api(`/storage/v1/object/authenticated/${BUCKET}/${user().id}/${encodeURIComponent(id)}`);
       return r.blob();
     },
+    /** 0.31 รูปกระดานของการ์ดห้อง (บัคเก็ต room-photos · คนในห้องเท่านั้น) — คืน path ไว้ส่งให้ room_card_add */
+    async uploadRoomPhoto(roomId, blob) {
+      const name = `${roomId}/${Date.now().toString(36)}-${b64url(randomBytes(6))}.jpg`;
+      await api(`/storage/v1/object/room-photos/${name}`, { method: 'POST', body: blob, json: false, headers: { 'Content-Type': blob.type || 'image/jpeg', 'cache-control': '31536000' } });
+      return name;
+    },
+    async downloadRoomPhoto(name) { return (await api(`/storage/v1/object/authenticated/room-photos/${name.split('/').map(encodeURIComponent).join('/')}`)).blob(); },
     /** 0.25 รูปที่เพื่อนแชร์ลงโปรไฟล์ (เปิดได้เฉพาะคนที่มีสิทธิ์เห็น — policy "attachments: read shared") */
     async downloadOf(owner, id) {
       const r = await api(`/storage/v1/object/authenticated/${BUCKET}/${encodeURIComponent(owner)}/${encodeURIComponent(id)}`);
