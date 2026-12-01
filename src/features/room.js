@@ -227,7 +227,7 @@ export function roomView(root) {
   put(root,
     h('section.rm-banner.slim',
       h('div.rm-bn-top',
-        h('button.rm-title', { onclick: () => (rm.rooms.length > 1 ? roomSwitch() : inviteSheet()), 'aria-label': 'ห้อง ' + v.room.name }, h('h1', v.room.name), rm.rooms.length > 1 ? h('span', { html: ic('down') }) : ''),
+        h('button.rm-title', { onclick: () => (rm.rooms.length > 1 ? roomSwitch() : inviteSheet()), 'aria-label': 'ห้อง ' + v.room.name }, h('h1', /^ห้อง/.test(v.room.name.trim()) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name), rm.rooms.length > 1 ? h('span', { html: ic('down') }) : ''),
         h('button.iconbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'ชวนเพื่อนเข้าห้อง', html: ic('users') })),
       h('div.rm-bn-sub', h('span.rm-livedot', `${v.members.length} คน · ออนไลน์ ${nOn}`), myRole() !== 'member' ? h('span.rm-headtag.rt-' + myRole(), ROLES[myRole()].join(' ')) : '')),
     rm.err ? h('p.rm-err', rm.err) : '',
