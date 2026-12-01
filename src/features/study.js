@@ -78,6 +78,8 @@ function pickWhat() {
     cards.map(c => h('button.list-btn', { onclick: () => go(c) }, h('span.lk', c.title, h('small', [c.subject || 'ไม่ระบุวิชา', c.status === 'doing' ? 'กำลังทำ' : ''].filter(Boolean).join(' · '))), h('span.chev', { html: ic('right') }))),
     h('button.list-btn', { onclick: () => go(null) }, h('span.lk', 'อ่านทบทวน / ไม่ระบุงาน'), h('span.chev', { html: ic('right') }))) });
 }
+/** 0.31 การ์ดพระเอก "ทำด้วยกัน" → เข้าห้องอ่านพร้อมงานนั้นเลย (นั่งอยู่แล้ว = เปิดห้องอ่าน) */
+export function studyStart(card) { if (!ctx) return; if (st) return openRoom(); start(card); }
 function start(card) {
   st = { room: ctx.view().room.id, card: card?.id || null, what: card?.title || 'อ่านทบทวน', subject: card?.subject || '', since: now(), pausedMs: 0, pausedAt: 0 };
   save(); ctx.live().track(meta());

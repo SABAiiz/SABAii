@@ -2561,3 +2561,43 @@ body[data-rc="row"] .rm-cards { gap: 0; }
 body[data-rc="row"] .rm-card { background: transparent !important; box-shadow: none !important; border-radius: 0; padding: 12px 2px; border-bottom: 1px solid #EEF1F7; }
 body[data-rc="row"] .rm-card.pending { background: #FFF8EC !important; border-radius: 18px; padding: 12px; border: 0; margin: 4px 0; box-shadow: inset 0 0 0 1.5px #F4C27A !important; }
 body[data-rc="row"] .rm-sec { margin-top: 20px; }
+
+/* ---------------------------------------------------------------- 0.31 ห้อง: การ์ดพระเอก + รูปกระดาน (mockups/sabaii-room-vibe.html แบบ 1+2) */
+.rm-banner.slim, body[data-rv] .rm-banner.slim { background: none; box-shadow: none; color: var(--ink); padding: 2px 0 0; border-radius: 0; overflow: visible; margin: 0; }
+.rm-banner.slim::after { display: none; }
+.rm-banner.slim .rm-title h1 { color: var(--ink); font-size: 30px; }
+.rm-banner.slim .rm-title span svg { color: var(--text-2); }
+.rm-banner.slim .rm-invite { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px #E3E8F0; }
+.rm-banner.slim .rm-bn-sub { color: var(--text-2); margin-top: 0; }
+.rm-banner.slim .rm-headtag { background: #FFF1CC; color: #8A5A00; }
+.rm-banner.slim .rm-headtag.rt-mod { background: #EDE5FF; color: #5B21B6; } .rm-banner.slim .rm-headtag.rt-scribe { background: #E2EEFF; color: #0A4FB8; }
+.rm-hero { position: relative; overflow: hidden; border-radius: 28px; margin: 12px 0 2px; background: var(--tint); color: #fff; cursor: pointer; box-shadow: 0 22px 40px -26px var(--tint); }
+.rm-hero:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.rh-img { height: 168px; background: center/cover no-repeat; position: relative; }
+.rh-img::after { content: ""; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(rgba(0,0,0,0), var(--tint)); }
+.rh-img.none { height: 92px; display: grid; place-items: center; color: rgba(255,255,255,.22); background: radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--c) 55%, transparent), transparent 60%), var(--tint); }
+.rh-img.none svg { width: 64px; height: 64px; }
+.rh-img.none::after { height: 40px; }
+.rh-lab { position: absolute; top: 12px; left: 12px; font: 700 12px var(--disp); color: #C8352B; background: rgba(255,255,255,.95); border-radius: 999px; padding: 4px 11px; }
+.rh-tx { position: relative; padding: 0 16px 16px; margin-top: -6px; }
+.rh-tx > b { display: block; font: 700 21px/1.25 var(--disp); }
+.rh-tx > small { font: 500 12.5px var(--disp); opacity: .78; }
+.rh-bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.2); overflow: hidden; margin: 12px 0 8px; }
+.rh-bar i { display: block; height: 100%; border-radius: 4px; background: #fff; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.rh-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rh-row b { font: 700 13px var(--disp); }
+.rh-row .rm-faces .rm-face { box-shadow: 0 0 0 2px var(--tint); }
+.rh-btns { display: flex; gap: 8px; margin-top: 12px; }
+.rh-go { flex: 1.4; height: 46px; border-radius: 16px; background: #fff; color: var(--tint); font: 700 15px var(--disp); }
+.rh-mine { flex: 1; height: 46px; border-radius: 16px; background: rgba(255,255,255,.16); color: #fff; font: 700 14px var(--disp); }
+.rh-mine.on { background: rgba(91,227,154,.22); color: #C9FFE2; }
+.rm-th { width: 44px; height: 44px; border-radius: 14px; background: var(--surface) center/cover no-repeat; box-shadow: 0 0 0 1px rgba(11,27,77,.06); }
+.rm-photo { height: 200px; border-radius: 20px; background: var(--surface) center/cover no-repeat; margin-bottom: 14px; }
+.rm-shot { margin-top: 12px; }
+.rm-shot-btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--blue-light); text-align: left; color: var(--ink); }
+.rm-shot-btn > span:first-child svg { width: 24px; height: 24px; color: var(--blue); }
+.rm-shot-btn > span:last-child, .rm-shot > span:nth-child(2) { display: flex; flex-direction: column; }
+.rm-shot b { font: 700 14.5px var(--disp); } .rm-shot small { font: 500 12px var(--disp); color: var(--text-2); }
+.rm-shot:has(.rm-shot-img) { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; background: var(--surface); }
+.rm-shot-img { width: 56px; height: 56px; border-radius: 12px; background: center/cover; flex: none; }
+.rm-shot:has(.rm-shot-img) > span:nth-child(2) { flex: 1; }
