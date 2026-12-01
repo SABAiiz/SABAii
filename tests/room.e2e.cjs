@@ -167,8 +167,8 @@ async function main() {
   check('เพื่อนเข้าห้อง → แถวหน้าเพื่อน 6 คน (รูปโปรไฟล์จริง · ไม่มีรูป = ตัวอักษร)', await page.locator('.rm-row .rm-who:not(.rm-more)').count() === 6 && await page.locator('.rm-row img').count() === 5);
   check('จุดสถานะ: ฟ้า 2 (กำลังทำ) · เขียว (ออนไลน์ใน 15 นาที) · เทา 2', await page.locator('.rm-row .rm-dot.doing').count() === 2 && await page.locator('.rm-row .rm-dot.off').count() === 2 && await page.locator('.rm-row .rm-dot.on').count() === 2);
   const first = page.locator('.rm-card').first();
-  check('การ์ดของห้อง: ส่งพรุ่งนี้ (สีแดง) · วงแหวน 2/6 · "มายด์เพิ่ม"', await first.locator('.rm-due.hot').innerText() === 'ส่งพรุ่งนี้' && (await first.locator('.rm-ring').getAttribute('aria-label')).includes('2 จาก 6') && (await first.innerText()).includes('มายด์เพิ่ม'));
-  check('การ์ดบอกว่าใครกำลังทำ', (await first.locator('.rm-doing').innerText()).includes('ต้นกับน้ำกำลังทำ'));
+  check('การ์ดของห้อง: อยู่ใต้หัวข้อ "ส่งพรุ่งนี้" (สีแดง) · วงแหวน 2/6 · ไม่มีป้ายวันซ้ำหัวข้อ', (await page.locator('.rm-sec').first().innerText()).startsWith('ส่งพรุ่งนี้') && (await first.locator('.rm-ring').getAttribute('aria-label')).includes('2 จาก 6') && !(await first.innerText()).includes('พรุ่งนี้'));
+  check('การ์ดบอกว่ามีคนกำลังทำ (รูป + จำนวน)', (await first.locator('.rm-doing').innerText()).includes('2 กำลังทำ') && await first.locator('.rm-doing .rm-face').count() === 2);
   await shot('room-3-board');
 
   // ติ๊กของฉัน
@@ -292,7 +292,7 @@ async function main() {
   push('broadcast', { type: 'broadcast', event: 'cards', payload: {} }); await wait(800);
   await page.locator('.rm-lanes button', { hasText: 'ต้องทำ' }).click(); await wait(200);
   check('สมาชิก (น้ำ) เพิ่ม → การ์ด "รอยืนยัน 0/2" อยู่บนสุด มีปุ่มครูสั่งจริง/ไม่มีงานนี้ · คนจด (ต้น) เพิ่ม → ขึ้นเลย', db.cards.find(c => c.id === pc).state === 'pending' && db.cards.find(c => c.id === sc).state === 'live'
-    && (await page.locator('.rm-card').first().getAttribute('class')).includes('pending') && (await page.locator('.rm-card.pending', { hasText: 'ท่องกลอน' }).locator('.rm-ptag').innerText()) === 'รอยืนยัน 0/2' && await page.locator('.rm-card.pending', { hasText: 'ท่องกลอน' }).locator('.rm-vbtn').count() === 2);
+    && (await page.locator('.rm-card').first().getAttribute('class')).includes('pending') && (await page.locator('.rm-card.pending', { hasText: 'ท่องกลอน' }).locator('.rm-ptag').innerText()) === 'ยืนยัน 0/2' && await page.locator('.rm-card.pending', { hasText: 'ท่องกลอน' }).locator('.rm-vbtn').count() === 2);
   await shot('room-13-pending');
   await page.locator('.rm-card.pending', { hasText: 'ท่องกลอน' }).locator('.rm-vbtn.yes').click(); await wait(800);
   check('หัวห้องกด "ครูสั่งจริง" ครั้งเดียว → การ์ดขึ้นให้ทั้งห้อง', db.cards.find(c => c.id === pc).state === 'live' && (await toastText()).includes('ขึ้นให้ทั้งห้อง') && await page.locator('.rm-card.pending', { hasText: 'ท่องกลอน' }).count() === 0);

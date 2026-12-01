@@ -1,0 +1,26 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii การ์ดห้อง</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=Noto+Sans+Thai+Looped:wght@400;500;600&display=swap">
+<style>
+/* ภาพจากแอปจริง (scripts/room-styles.cjs a:card,a:row) · แบบ ก ก่อน/หลังจัดลำดับการ์ดใหม่ */
+:root{--ink:#0B1B4D;--t2:#5E6B85;--blue:#0A6CF1}
+*{box-sizing:border-box;margin:0}
+body{background:#fff;color:var(--ink);font:16px/1.55 "Noto Sans Thai Looped",sans-serif;padding:44px 40px 52px}
+h1{font:700 40px/1.15 Anuphan}
+.lead{color:var(--t2);margin-top:10px;max-width:76ch;font-size:16.5px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:28px}
+.col{border-radius:28px;padding:18px 16px 20px;background:#F3F5FA}
+.col.new{background:#EEF4FF}
+.col h2{font:700 21px Anuphan}
+.col .k{font:800 13px Anuphan;color:#98A2B8}
+.col ul{font-size:14px;color:var(--t2);margin:6px 0 10px 18px;min-height:110px}
+.col img{width:100%;border-radius:24px;display:block;box-shadow:0 14px 30px -18px rgba(11,27,77,.45);margin-top:12px}
+</style></head><body>
+<h1>การ์ดห้อง: ลำดับใหม่ ตัดข้อความส่วนเกิน</h1>
+<p class="lead">ไอคอนวิชา → ชื่องานตัวใหญ่ → บรรทัดเดียว (วิชา · วันส่งเฉพาะหัวข้อที่ยังไม่บอกวัน · ใครกำลังทำ) → ความคืบหน้า · ภาพจากแอปจริง ข้อมูลชุดเดียวกัน</p>
+<div class="cols">
+  <section class="col"><div class="k">ก่อน</div><h2>แบบ ก รอบที่แล้ว</h2><ul><li>ป้าย "ส่งวันนี้" ซ้ำกับหัวข้อ</li><li>"ปั้นเพิ่ม" · ชื่อวิชา · ไอคอน · วง · ปุ่ม + ในใบเดียว</li><li>การ์ดรอยืนยันมีป้าย 3 อัน</li></ul><img src="room-styles/a-1.jpg" alt=""><img src="room-styles/a-2.jpg" alt=""></section>
+  <section class="col new"><div class="k">ใหม่ 1</div><h2>การ์ดใบ</h2><ul><li>ไอคอนซ้าย ชื่องานเด่นสุด ความคืบหน้าขวา</li><li>วันส่งขึ้นเฉพาะหัวข้อ "7 วันนี้ / หลังจากนั้น"</li><li>งานใหม่ = จุดฟ้าหลังชื่อ · แบนเนอร์เหลือ 3 ตัวเลข</li></ul><img src="room-styles/a2-card-1.jpg" alt=""><img src="room-styles/a2-card-2.jpg" alt=""></section>
+  <section class="col new"><div class="k">ใหม่ 2</div><h2>แถวบาง (แบบหน้างาน)</h2><ul><li>เหมือนรายการในหน้างาน ไม่มีกรอบการ์ด</li><li>เห็นงานได้มากขึ้นในจอเดียว</li><li>การ์ดรอยืนยันยังเป็นกล่องส้มให้เด่น</li></ul><img src="room-styles/a2-row-1.jpg" alt=""><img src="room-styles/a2-row-2.jpg" alt=""></section>
+</div>
+</body></html>
