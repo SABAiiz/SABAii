@@ -63,6 +63,8 @@ export function meView(root) {
         h('button.stat', { onclick: () => { location.hash = '#/tasks'; } }, h('b', String(sum.soon)), h('small', 'ใกล้ส่ง')),
         h('button.stat.r', { onclick: () => (exam ? app.openNotes(exam.id) : (location.hash = '#/tasks')) },
           h('b', exam ? String(Math.max(0, daysBetween(td, exam.due_date))) : '—'), h('small', exam ? `วันถึงสอบ${examSubj.id ? ' ' + examSubj.name.replace(/^ภาษา/, '') : ''}` : 'ยังไม่มีสอบ')))),
+    // 0.25 โปรไฟล์แบบไอจี (โน้ต · เพื่อน) อยู่หน้าของตัวเอง — หน้าฉันเพิ่มแค่แถวนี้แถวเดียว
+    app.cloud?.user() ? h('div.mlist.me-prof', row('users', 'blue', 'โปรไฟล์ของฉัน', null, () => { location.hash = '#/profile'; }, { sub: 'โน้ตทั้งหมด · แชร์ให้เพื่อน · แอดเพื่อน' })) : '',
     h('h2.msec', 'บัญชี'),
     h('div.mlist', accountRow(row)),
     h('h2.msec', 'ตั้งค่า'),
@@ -72,6 +74,7 @@ export function meView(root) {
       h('div.list-btn.mrow-seg', { role: 'group', 'aria-label': 'ปุ่มพูด เริ่มที่' },
         h('span.mi', { style: { '--mb': TINT.pink[0], '--mc': TINT.pink[1] }, html: ic('mic') }), h('span.lk', 'ปุ่มพูด เริ่มที่'),
         h('span.mseg', ['self', 'teacher'].map(m => h('button', { 'aria-pressed': String(m === mode), 'aria-label': MODES[m], onclick: setMode(m) }, m === 'self' ? 'พูดเอง' : 'ฟังครู')))),
+      row('notebook', 'green', 'สมุดและวิชา', 'สมุดจด · โปรเจกต์', () => { location.hash = '#/notebook'; }),
       row('book', 'green', 'วิชาของฉัน', `${nSubj} วิชา`, subjectsModal),
       row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal, { sub: 'เปิด/ปิด · ตั้งเวลาในหน้าโน้ตงาน' }),
       row('spark', 'yellow', 'งานตัวอย่าง', hasSamples ? 'ลบออก' : 'ลองใส่', toggleSamples),
@@ -92,8 +95,7 @@ export function meView(root) {
     // ยังไม่เปิด: การ์ดเล็ก 3 ใบ จาง ๆ
     h('h2.msec.msoon', 'เร็ว ๆ นี้'),
     h('div.soon-grid',
-      soon('link', 'Google Classroom', () => notYet('Google Classroom', 'งานที่ครูโพสต์ใน Classroom จะเข้ามาในงานของคุณเอง และติ๊กเสร็จให้เมื่อส่งใน Classroom แล้ว')),
-      soon('users', 'ห้องเรียน', () => notYet('ห้องเรียน', 'เพื่อนคนเดียวจดงาน ทั้งห้องได้งานครบ · ครูเลื่อนส่ง แก้ที่เดียวทุกคนได้'))),
+      soon('link', 'Google Classroom', () => notYet('Google Classroom', 'งานที่ครูโพสต์ใน Classroom จะเข้ามาในงานของคุณเอง และติ๊กเสร็จให้เมื่อส่งใน Classroom แล้ว'))),
     app.cloud?.user() ? h('div.mlist.mout', h('button.list-btn.dangertext', { id: 'me-out', onclick: signOut },
       h('span.mi', { style: { '--mb': '#FDECEC', '--mc': 'var(--error)' }, html: ic('logout') }), h('span.lk', 'ออกจากระบบ', h('small', 'งานยังอยู่ในบัญชี · เข้าใหม่งานกลับมาครบ')))) : '',
     h('button.mfoot', { onclick: aboutModal, 'aria-label': 'เกี่ยวกับ SABAii.com' }, h('span', h('b', 'SABAii.com'), ` · รุ่น ${globalThis.SABAII_VERSION || ''}`), h('small', { html: ic('lock') + (app.cloud?.user() ? 'งานอยู่ในเครื่องนี้ + บัญชีของคุณ' : 'งานทั้งหมดอยู่ในเครื่องนี้เท่านั้น') })),

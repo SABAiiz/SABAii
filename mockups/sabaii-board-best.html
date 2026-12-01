@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii แบบรวม</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+<style>
+/* ภาพเสนอรอบ 4 (แบบรวม) ต่อจากรอบ 3: กระดานงาน (ของฉัน · ของห้อง) + อ่านด้วยกัน + คลังโน้ตในหน้าฉัน
+   หลักคิด: รูปโน้ตคือหน้าการ์ด · สีพื้นดึงจากรูป (ภาษาเดียวกับธีมโน้ต) · ตัวหนังสือใหญ่แทนกล่อง/เส้น */
+:root{--ink:#0B1B4D;--t2:#5E6B85;--t3:#98A2B8;--blue:#0A6CF1;--mist:#F1F4FA;--live:#22B573}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.an{font-family:Anuphan,"Noto Sans Thai Looped",sans-serif}
+.num{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:1440px;margin:0 auto;padding:0 56px}
+
+/* page */
+.hero{padding:64px 0 40px;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:end}
+.hero h1{font:700 56px/1.12 Anuphan;letter-spacing:-.015em}
+.hero p{font-size:18px;color:var(--t2);margin-top:16px;max-width:34em}
+.map{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-radius:28px;background:var(--mist);padding:8px}
+.map div{padding:16px 16px 18px;border-radius:22px}
+.map .new{background:#fff;box-shadow:0 1px 0 rgba(11,27,77,.04),0 10px 30px -16px rgba(11,27,77,.25)}
+.map svg{width:24px;height:24px}
+.map b{display:block;font:700 19px Anuphan;margin:8px 0 2px}
+.map p{font-size:13.5px;color:var(--t2);margin:0;line-height:1.5}
+.map em{font-style:normal;display:inline-block;margin-top:8px;font:600 12px Anuphan;color:var(--blue)}
+
+.scene{display:grid;grid-template-columns:300px 1fr;gap:48px;padding:48px 0;border-top:1px solid #E8ECF4;align-items:start}
+.scene h2{font:700 34px/1.2 Anuphan;letter-spacing:-.01em}
+.scene .txt p{color:var(--t2);margin-top:10px;font-size:16px}
+.scene .txt ul{list-style:none;margin-top:18px;display:grid;gap:12px;font-size:15px}
+.scene .txt li{padding-left:18px;position:relative;color:var(--t2)}
+.scene .txt li:before{content:"";position:absolute;left:0;top:.7em;width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.scene .txt li b{color:var(--ink)}
+.phones{display:flex;gap:28px;align-items:flex-start}
+.cap{width:300px;margin-top:14px;font-size:13.5px;color:var(--t2);text-align:center}
+
+/* phone */
+.ph{width:300px;height:640px;border-radius:46px;background:#0A0D16;padding:7px;flex:none;box-shadow:0 30px 60px -30px rgba(11,27,77,.5)}
+.sc{width:100%;height:100%;border-radius:40px;overflow:hidden;position:relative;background:#fff}
+.sb{height:40px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0 30px;font:700 13.5px Inter;position:relative;z-index:3}
+.sb i{width:23px;height:11px;border:1.5px solid currentColor;border-radius:3.5px;opacity:.85}
+.bd{padding:2px 18px 0}
+.nav{position:absolute;z-index:5;left:12px;right:12px;bottom:12px;height:58px;border-radius:24px;background:rgba(255,255,255,.82);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 8px 26px rgba(11,27,77,.16);display:grid;grid-template-columns:repeat(4,1fr);padding:5px;font:600 10.5px Anuphan;color:#3A466A}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:19px}
+.nav svg{width:20px;height:20px}
+.nav .on{background:linear-gradient(115deg,#E7E0FF,#DCEAFF 50%,#FFE2EA);color:var(--ink);font-weight:700}
+.veil{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(rgba(255,255,255,0),#fff 70%);z-index:4;pointer-events:none}
+
+/* header in phone */
+.h{display:flex;justify-content:space-between;align-items:center;margin:6px 0 2px}
+.h h3{font:700 34px/1.1 Anuphan;letter-spacing:-.01em}
+.round{width:40px;height:40px;border-radius:50%;background:var(--mist);display:grid;place-items:center}
+.round svg{width:19px;height:19px}
+
+/* lanes as type */
+.lanes{display:flex;gap:18px;align-items:baseline;margin:12px 0 14px;white-space:nowrap}
+.lanes span{font:600 16px Anuphan;color:var(--t3);position:relative}
+.lanes span sup{font:700 11px Inter;margin-left:3px;vertical-align:6px}
+.lanes .on{font:700 22px Anuphan;color:var(--ink)}
+.lanes .on:after{content:"";position:absolute;left:0;right:10px;bottom:-6px;height:3px;border-radius:2px;background:var(--ink)}
+
+/* photo card */
+.pc{border-radius:24px;overflow:hidden;position:relative;background:var(--tint);color:#fff}
+.pc .img{height:var(--h,150px);background:var(--src) center/cover}
+.pc .img:after{content:"";position:absolute;left:0;right:0;top:calc(var(--h,150px) - 70px);height:70px;background:linear-gradient(rgba(0,0,0,0),var(--tint))}
+.pc .tx{padding:4px 14px 13px;position:relative}
+.pc b{font:700 16.5px/1.3 Anuphan;display:block}
+.pc small{font-size:12px;opacity:.75}
+.pc .due{position:absolute;top:10px;left:10px;font:700 11.5px Anuphan;color:var(--ink);background:rgba(255,255,255,.92);border-radius:999px;padding:3px 10px}
+.pc .due.hot{color:#C8352B}
+.pc .who{display:flex;align-items:center;gap:6px;margin-top:8px;font:600 11.5px Anuphan}
+.pc .who .d{width:7px;height:7px;border-radius:50%;background:#5BE39A;box-shadow:0 0 0 3px rgba(91,227,154,.25)}
+.avs{display:flex}.avs i{width:20px;height:20px;border-radius:50%;border:2px solid var(--bd,#fff);margin-left:-6px}.avs i:first-child{margin-left:0}
+.prog{height:4px;border-radius:2px;background:rgba(255,255,255,.22);margin-top:9px;overflow:hidden}.prog i{display:block;height:100%;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.two .pc b{font-size:14px}
+.tc{border-radius:24px;padding:14px;background:var(--bg);color:var(--fg)}
+.tc .g{font:700 26px Anuphan;opacity:.9}
+.tc b{font:700 14px/1.3 Anuphan;display:block;margin-top:14px}
+.tc small{font-size:12px;opacity:.7}
+
+/* photos */
+.p-chalk{--src:url(../assets/landing/photos/chalk.jpg);--tint:#4D3A2D}
+.p-sheet{--src:url(../assets/landing/photos/sheet.jpg);--tint:#333646}
+.p-sticky{--src:url(../assets/landing/photos/sticky.jpg);--tint:#553825}
+.p-notes{--src:url(../assets/landing/photos/notes.jpg);--tint:#483134}
+.p-math{--src:url(../assets/landing/photos/math.jpg);--tint:#2B2B2E}
+.p-desk{--src:url(../assets/landing/photos/desk.jpg);--tint:#473F33}
+.p-study{--src:url(../assets/landing/photos/study.jpg);--tint:#553D24}
+</style></head><body>
+
+<style>
+.ring{position:absolute;top:10px;right:10px;width:46px;height:46px;border-radius:50%;background:conic-gradient(#fff 0 55%,rgba(255,255,255,.28) 0);display:grid;place-items:center}
+.ring span{width:38px;height:38px;border-radius:50%;background:rgba(20,14,10,.55);backdrop-filter:blur(6px);display:grid;place-items:center;font:800 10.5px/1 Inter;color:#fff;text-align:center}
+.cf{position:absolute;width:7px;height:12px;border-radius:2px;z-index:7}
+.stamp{position:absolute;z-index:8;font:700 30px Anuphan;color:#fff;background:#1F9D5F;border:3px solid #fff;border-radius:16px;padding:2px 16px;transform:rotate(-9deg);box-shadow:0 12px 26px -8px rgba(10,60,30,.6)}
+.toast{position:absolute;z-index:8;left:14px;right:14px;bottom:80px;border-radius:20px;background:#0B1B4D;color:#fff;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 16px 30px -12px rgba(11,27,77,.6)}
+.tk{height:26px;border-radius:8px;display:grid;place-items:center;font:700 11px Inter}
+.shelf{display:flex;gap:8px;margin:0 -18px;padding:0 18px;overflow:hidden}
+.shelf i{flex:none;width:92px;height:120px;border-radius:16px;background-size:cover;background-position:center}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.pick{border-radius:28px;padding:22px;background:var(--mist)}
+.pick h4{font:700 20px Anuphan}
+.pick p{font-size:14.5px;color:var(--t2);margin:4px 0 16px}
+</style>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3" stroke-linecap="round"/></symbol>
+<symbol id="me" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.4-2 3.3-3 5.5-3s4.1 1 5.5 3"/></symbol>
+<symbol id="room" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.8-3 2.9-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="16.5" cy="7.5" r="2.6"/><path d="M16 12.8c2.3 0 4 1.2 4.6 3.8"/></symbol>
+<symbol id="search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" stroke-linecap="round"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+<section class="hero" style="grid-template-columns:1.1fr 1fr">
+  <div>
+    <h1>แบบรวม:<br>หยิบส่วนที่ดีที่สุดของทุกรอบ</h1>
+    <p>หน้าตาเอามาจากรอบ 3 เพราะใช้รูปโน้ตเป็นหน้าการ์ด ข้อมูลของห้องเอามาจากรอบ 2 คือเสร็จแล้วกี่คนและติ๊กทีละข้อ ส่วนจุดเขียวบอกว่าเพื่อนกำลังทำอยู่เอามาจากแบบ ค แล้วเพิ่มจุดเด่นใหม่อย่างเดียว คือ<b style="color:var(--ink)">ตอนลากงานไปที่ “เสร็จ”</b></p>
+  </div>
+  <div class="map" style="grid-template-columns:repeat(3,1fr)">
+    <div class="new"><b>หน้าตา</b><p>รูปโน้ตเป็นหน้าการ์ด สีพื้นดึงจากรูป ชื่อคอลัมน์ตัวใหญ่ใช้เป็นแท็บ</p><em>จากรอบ 3</em></div>
+    <div class="new"><b>ข้อมูลห้อง</b><p>วงแหวนบอกว่าเสร็จแล้ว 21 จาก 38 คน ติ๊กทีละข้อ ข้อที่เพื่อนติดเยอะมีป้ายบอก</p><em>จากรอบ 2</em></div>
+    <div class="new"><b>เพื่อนทำอยู่</b><p>จุดเขียวบนการ์ด “ต้นกับน้ำกำลังทำ” และมีแถบอ่านด้วยกันเหนือเมนูล่าง</p><em>จากแบบ ค + ข</em></div>
+  </div>
+</section>
+
+<!-- งาน -->
+<section class="scene">
+  <div class="txt"><h2>งาน</h2>
+    <p>งานของห้องกับงานที่จดเองอยู่บนกระดานเดียวกัน ถ้าเป็นการ์ดของห้อง จะมีวงแหวนบอกว่าเพื่อนเสร็จไปกี่คน และจุดเขียวบอกว่าใครกำลังทำอยู่</p>
+    <ul><li><b>ลากไปที่ “เสร็จ”</b> ตรายาง “เสร็จ!” จะประทับลงบนการ์ด มีพลุกระดาษชุดเดียวกับตอนทำงานเสร็จในหน้าโน้ต</li><li>ข้างล่างขึ้นสรุปสั้น ๆ ว่าส่งก่อนกำหนดกี่วัน และทำต่อเนื่องมากี่วันแล้ว</li></ul></div>
+  <div><div class="phones">
+    <div><div class="ph"><div class="sc"><div class="sb">19:05<i></i></div><div class="bd">
+      <div class="h"><h3>งาน</h3><span class="round"><svg><use href="#search"/></svg></span></div>
+      <div class="lanes"><span class="on">ต้องทำ<sup>4</sup></span><span>กำลังทำ<sup>1</sup></span><span>เสร็จ<sup>6</sup></span></div>
+      <div class="pc p-chalk" style="--h:160px"><div class="img"></div><span class="due hot">ส่งพรุ่งนี้</span><div class="ring"><span>21<br><small style="font-size:8px;opacity:.75">/38</small></span></div>
+        <div class="tx"><b>แบบฝึกหัด 3.2 ข้อ 1–10</b><small>ฟิสิกส์ · ม.4/2</small>
+        <div class="who"><i class="d"></i>ต้นกับน้ำกำลังทำ</div></div></div>
+      <div class="two">
+        <div class="pc p-sheet" style="--h:96px"><div class="img"></div><span class="due">พ. 9</span><div class="tx"><b>Unit 5 Workbook</b><small>อังกฤษ</small></div></div>
+        <div class="tc" style="--bg:#EEE8FF;--fg:#3D2C8D"><div class="g">∑</div><b>สอบย่อยบทที่ 4</b><small>คณิต ศุกร์ 4</small></div>
+      </div>
+      </div><div class="veil"></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#room"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <div class="cap">การ์ดของห้องมีวงแหวน 21/38 กับจุดเขียว งานที่จดเองไม่มี</div></div>
+
+    <div><div class="ph"><div class="sc"><div class="sb">20:12<i></i></div><div class="bd">
+      <div class="h"><h3>งาน</h3><span class="round"><svg><use href="#search"/></svg></span></div>
+      <div class="lanes"><span>ต้องทำ<sup>3</sup></span><span>กำลังทำ<sup>1</sup></span><span class="on" style="color:#1F9D5F">เสร็จ<sup>7</sup></span></div>
+      <div class="pc p-chalk" style="--h:160px;box-shadow:0 0 0 3px #fff,0 0 0 6px #1F9D5F"><div class="img" style="filter:saturate(.6)"></div><div class="tx"><b>แบบฝึกหัด 3.2 ข้อ 1–10</b><small>ฟิสิกส์ · เสร็จก่อนกำหนด 1 วัน</small><div class="prog"><i style="width:100%"></i></div></div></div>
+      <div class="pc p-desk" style="--h:70px;margin-top:10px;opacity:.6"><div class="img"></div><div class="tx"><b>Lab เคมี</b><small>เสร็จ อ. 1</small></div></div>
+      </div>
+      <div class="stamp" style="left:70px;top:178px">เสร็จ!</div>
+      <i class="cf" style="left:40px;top:190px;background:#FFC34D;transform:rotate(20deg)"></i><i class="cf" style="left:96px;top:166px;background:#0A6CF1;transform:rotate(-30deg)"></i><i class="cf" style="left:160px;top:180px;background:#FF7AA2;transform:rotate(50deg)"></i><i class="cf" style="left:220px;top:162px;background:#22B573;transform:rotate(-12deg)"></i><i class="cf" style="left:250px;top:220px;background:#8B7CF6;transform:rotate(70deg)"></i><i class="cf" style="left:30px;top:270px;background:#0A6CF1;transform:rotate(-60deg)"></i><i class="cf" style="left:236px;top:300px;background:#FFC34D;transform:rotate(35deg)"></i><i class="cf" style="left:130px;top:150px;background:#22B573;transform:rotate(80deg)"></i><i class="cf" style="left:190px;top:330px;background:#FF7AA2;transform:rotate(-40deg)"></i>
+      <div class="toast"><div style="width:38px;height:38px;border-radius:12px;background:#1F9D5F;display:grid;place-items:center;font:800 18px Inter">✓</div><div style="flex:1;line-height:1.35"><b class="an" style="font-size:14px">ส่งก่อนกำหนด 1 วัน</b><div style="font-size:12px;opacity:.7">ทำต่อเนื่อง 22 วัน · เพื่อนเสร็จแล้ว 22/38</div></div></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#room"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <div class="cap">จุดเด่น: ลากไปที่ “เสร็จ” แล้วมีตรายางประทับกับพลุกระดาษ</div></div>
+
+    <div><div class="ph"><div class="sc" style="background:#4D3A2D;color:#fff"><div style="position:absolute;inset:0 0 auto;height:250px;background:url(../assets/landing/photos/chalk.jpg) center/cover"></div><div style="position:absolute;inset:0 0 auto;height:250px;background:linear-gradient(rgba(77,58,45,0) 35%,#4D3A2D)"></div>
+      <div class="sb" style="color:#fff">19:07<i></i></div>
+      <div class="bd" style="position:relative;padding-top:128px">
+        <div style="font:600 13px Anuphan;opacity:.75">ฟิสิกส์ · ส่งพรุ่งนี้ · ม.4/2</div>
+        <div class="an" style="font-size:25px;font-weight:700;line-height:1.2;margin:4px 0 14px">แบบฝึกหัด 3.2<br>ข้อ 1–10</div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;font:600 13px Anuphan;opacity:.85"><span>ของฉัน</span><span class="num">6 / 10 ข้อ</span></div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px">
+          <i class="tk" style="background:#fff;color:#4D3A2D">1</i><i class="tk" style="background:#fff;color:#4D3A2D">2</i><i class="tk" style="background:#fff;color:#4D3A2D">3</i><i class="tk" style="background:#fff;color:#4D3A2D">4</i><i class="tk" style="background:#FFB4A8;color:#7A1F12;box-shadow:0 0 0 2px #FFB4A8">5</i>
+          <i class="tk" style="background:#fff;color:#4D3A2D">6</i><i class="tk" style="background:#fff;color:#4D3A2D">7</i><i class="tk" style="background:rgba(255,255,255,.15)">8</i><i class="tk" style="background:rgba(255,255,255,.15)">9</i><i class="tk" style="background:rgba(255,255,255,.15)">10</i></div>
+        <div style="margin-top:14px;border-radius:18px;background:rgba(255,255,255,.1);padding:12px">
+          <div style="display:flex;align-items:center;gap:8px"><div class="avs" style="--bd:#5A463A"><i style="background:#7FD3A6"></i><i style="background:#FFB98A"></i><i style="background:#7FB6FF"></i></div><span style="flex:1;font:600 12.5px Anuphan">ห้องเสร็จแล้ว 21 จาก 38 คน</span></div>
+          <div style="height:1px;background:rgba(255,255,255,.12);margin:10px 0"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font:600 12.5px Anuphan"><span>ข้อ 5 มีเพื่อนติด 9 คน</span><span style="background:#fff;color:#4D3A2D;border-radius:999px;padding:3px 10px;font-size:11.5px">ดูวิธีทำ</span></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <div style="flex:1;height:52px;border-radius:18px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;gap:6px;font:700 14px Anuphan"><i class="d" style="width:7px;height:7px;border-radius:50%;background:#5BE39A"></i>ทำด้วยกัน 2</div>
+          <div style="flex:1.3;height:52px;border-radius:18px;background:#fff;color:#4D3A2D;display:grid;place-items:center;font:700 16px Anuphan">ทำต่อ</div></div>
+      </div></div></div>
+      <div class="cap">เปิดการ์ด: ติ๊กทีละข้อ เห็นว่าเพื่อนติดข้อไหน กด “ทำด้วยกัน” แล้วเข้าห้องอ่าน</div></div>
+  </div></div>
+</section>
+
+<!-- ห้อง -->
+<section class="scene">
+  <div class="txt"><h2>ห้อง</h2>
+    <p>กระดานที่ทั้งห้องใช้ร่วมกันเป็นหน้าแรกของแท็บนี้ ส่วนอ่านด้วยกันเป็นแถบเดียวเหนือเมนูล่าง เข้าไปแล้วเห็นโต๊ะยาว แต่ละคนบอกว่าทำงานไหนอยู่</p>
+    <ul><li>ถ่ายกระดานจากหน้าหลัก กด “ส่งให้ทั้งห้อง” แล้วการ์ดจะมาโผล่ที่นี่</li><li>ในห้องอ่าน คนที่ทำงานเดียวกันได้นั่งใกล้กัน</li></ul></div>
+  <div><div class="phones">
+    <div><div class="ph"><div class="sc"><div class="sb">20:31<i></i></div><div class="bd">
+      <div class="h"><h3>ม.4/2</h3><div class="avs"><i style="background:#7FD3A6;width:26px;height:26px"></i><i style="background:#FFB98A;width:26px;height:26px"></i><i style="background:#B9A6FF;width:26px;height:26px"></i><i style="background:var(--mist);width:26px;height:26px;display:grid;place-items:center;font:700 9.5px Inter;color:var(--t2);font-style:normal">35</i></div></div>
+      <div class="lanes"><span class="on">ต้องทำ<sup>3</sup></span><span>กำลังทำ<sup>1</sup></span><span>เสร็จ<sup>8</sup></span></div>
+      <div class="pc p-chalk" style="--h:150px"><div class="img"></div><span class="due">ส่ง จ. 7</span><div class="ring"><span>21<br><small style="font-size:8px;opacity:.75">/38</small></span></div><div class="tx"><b>แบบฝึกหัด 3.2 ข้อ 1–10</b><small>ฟิสิกส์ · มายด์ถ่ายมา</small><div class="who"><i class="d"></i>ต้นกับน้ำกำลังทำ</div></div></div>
+      <div class="pc p-sheet" style="--h:74px;margin-top:10px"><div class="img"></div><div class="ring" style="width:38px;height:38px;background:conic-gradient(#fff 0 32%,rgba(255,255,255,.28) 0)"><span style="width:31px;height:31px;font-size:9.5px">12</span></div><div class="tx"><b>Unit 5 Workbook</b><small>อังกฤษ</small></div></div>
+      </div><div class="veil"></div>
+      <div style="position:absolute;z-index:6;left:12px;right:12px;bottom:78px;height:50px;border-radius:18px;background:#0B1B4D;color:#fff;display:flex;align-items:center;gap:10px;padding:0 6px 0 10px;box-shadow:0 14px 30px -10px rgba(11,27,77,.6)">
+        <div class="avs" style="--bd:#0B1B4D"><i style="background:#7FD3A6;width:24px;height:24px"></i><i style="background:#FFB98A;width:24px;height:24px"></i><i style="background:#7FB6FF;width:24px;height:24px"></i></div>
+        <div style="flex:1;font:600 13px Anuphan;line-height:1.3">อ่านด้วยกัน<div style="font-size:11.5px;opacity:.65;font-weight:500">6 คนอยู่ในห้อง</div></div>
+        <span style="height:38px;padding:0 16px;border-radius:13px;background:#0A6CF1;display:grid;place-items:center;font:700 13px Anuphan">เข้าไปนั่ง</span></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#doc"/></svg>งาน</span><span class="on"><svg><use href="#room"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <div class="cap">กระดานของห้อง: วงแหวนบอกว่าเสร็จแล้วกี่คน</div></div>
+
+    <div><div class="ph"><div class="sc" style="background:#0B1B4D;color:#fff"><div class="sb" style="color:#fff">20:56<i></i></div><div class="bd">
+      <div style="display:flex;justify-content:space-between;font:600 13px Anuphan;opacity:.6"><span>ย่อ</span><span>ม.4/2 · 6 คน</span></div>
+      <div style="display:flex;gap:10px;align-items:center;margin:16px 0 0;background:rgba(255,255,255,.07);border-radius:18px;padding:8px">
+        <i style="width:44px;height:44px;border-radius:12px;background:url(../assets/landing/photos/chalk.jpg) center/cover"></i>
+        <div style="flex:1;line-height:1.3"><b class="an" style="font-size:14px">แบบฝึกหัด 3.2</b><div style="font-size:11.5px;opacity:.6">ข้อ 6 จาก 10</div></div>
+        <span class="num" style="font-size:24px;font-weight:800">24:10</span></div>
+      <div style="position:relative;margin:24px auto 0;width:220px;height:300px">
+        <div style="position:absolute;left:66px;right:66px;top:0;bottom:0;border-radius:20px;background:linear-gradient(#22336B,#1A2858)"></div>
+        <div style="position:absolute;left:66px;right:66px;top:22px;display:grid;gap:40px;justify-items:center">
+          <i style="width:52px;height:34px;border-radius:7px;background:url(../assets/landing/photos/chalk.jpg) center/cover;opacity:.7"></i><i style="width:52px;height:34px;border-radius:7px;background:url(../assets/landing/photos/chalk.jpg) center/cover;opacity:.7"></i><i style="width:52px;height:34px;border-radius:7px;background:url(../assets/landing/photos/sheet.jpg) center/cover;opacity:.7"></i><i style="width:52px;height:34px;border-radius:7px;background:url(../assets/landing/photos/sticky.jpg) center/cover;opacity:.7"></i></div>
+        <div style="position:absolute;left:0;top:10px;display:grid;gap:26px;text-align:center;font:600 10.5px Anuphan">
+          <div><i style="display:block;width:42px;height:42px;border-radius:50%;background:#0A6CF1;margin:0 auto 3px;box-shadow:0 0 0 3px #0B1B4D,0 0 0 5px #6BA6FF"></i>ฉัน ข้อ 6</div>
+          <div><i style="display:block;width:42px;height:42px;border-radius:50%;background:#7FB6FF;margin:0 auto 3px"></i>น้ำ ข้อ 8</div>
+          <div style="opacity:.45"><i style="display:block;width:42px;height:42px;border-radius:50%;background:#B9A6FF;margin:0 auto 3px"></i>ปั้น พัก</div></div>
+        <div style="position:absolute;right:0;top:10px;display:grid;gap:26px;text-align:center;font:600 10.5px Anuphan">
+          <div><i style="display:block;width:42px;height:42px;border-radius:50%;background:#FFB98A;margin:0 auto 3px"></i>ต้น ติดข้อ 5</div>
+          <div><i style="display:block;width:42px;height:42px;border-radius:50%;background:#7FD3A6;margin:0 auto 3px"></i>มายด์ Unit 5</div>
+          <div><i style="display:block;width:42px;height:42px;border-radius:50%;background:#FFD66B;margin:0 auto 3px"></i>จ๋า เรียงความ</div></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:18px"><span style="flex:1;height:50px;border-radius:17px;background:rgba(255,255,255,.1);display:grid;place-items:center;font:700 15px Anuphan">พัก</span><span style="flex:1.4;height:50px;border-radius:17px;background:#fff;color:#0B1B4D;display:grid;place-items:center;font:700 15px Anuphan">ติ๊กข้อ 6</span></div>
+      </div></div></div>
+      <div class="cap">ห้องอ่าน: บนโต๊ะเป็นรูปงานที่แต่ละคนทำอยู่ คนที่ทำงานเดียวกันนั่งใกล้กัน</div></div>
+  </div></div>
+</section>
+
+<!-- คลัง -->
+<section class="scene">
+  <div class="txt"><h2>คลังโน้ต: 2 ที่ให้เทียบ</h2>
+    <p>หน้าตาข้างในเหมือนกัน รูปโน้ตเรียงกันเป็นแถวตามวิชา ต่างกันแค่ว่าเข้าจากหน้าไหน</p></div>
+  <div class="vs">
+    <div class="pick"><h4>แบบ 1 · อยู่ในหน้าฉัน</h4><p>ใต้ชื่อเราเป็นแถวโน้ตของแต่ละวิชา หน้างานไม่มีอะไรเพิ่ม</p>
+      <div class="ph" style="margin:0 auto"><div class="sc"><div class="sb">21:15<i></i></div><div class="bd">
+        <div class="h" style="align-items:flex-start;margin-top:10px">
+          <div style="display:flex;gap:12px;align-items:center">
+            <div style="width:54px;height:54px;border-radius:50%;padding:3px;background:conic-gradient(#8B7CF6,#5BA8FF,#FF9DBB,#FFC47A,#8B7CF6)"><div style="width:100%;height:100%;border-radius:50%;background:#fff;display:grid;place-items:center;font:700 20px Anuphan">ม</div></div>
+            <div><div class="an" style="font-size:21px;font-weight:700;background:linear-gradient(90deg,#6B5BEA,#E86FA0 60%,#F2A15C);-webkit-background-clip:text;color:transparent">มินนี่</div><div style="font-size:12px;color:var(--t2)">ทำต่อเนื่อง 22 วัน · โน้ต 128</div></div></div>
+          <span class="round"><svg><use href="#gear"/></svg></span></div>
+        <div style="display:flex;justify-content:space-between;margin:16px 0 8px;font:700 14px Anuphan"><span>ฟิสิกส์</span><span style="color:var(--t3);font-weight:600">24 ›</span></div><div class="shelf"><i style="background-image:url(../assets/landing/photos/chalk.jpg)"></i><i style="background-image:url(../assets/landing/photos/math.jpg)"></i><i style="background:#FFF4D6;color:#6B4E00;padding:8px;font:600 10.5px/1.4 Anuphan;font-style:normal">v = u + at<br>สรุปสูตร 3 ข้อ</i></div><div style="display:flex;justify-content:space-between;margin:16px 0 8px;font:700 14px Anuphan"><span>ไทย</span><span style="color:var(--t3);font-weight:600">18 ›</span></div><div class="shelf"><i style="background-image:url(../assets/landing/photos/notes.jpg)"></i><i style="background-image:url(../assets/landing/photos/sticky.jpg)"></i><i style="background:#0A6CF1;color:#fff;padding:8px;font:600 10.5px/1.4 Anuphan;font-style:normal">เสียงครูไทย 4:12</i></div><div style="display:flex;justify-content:space-between;margin:16px 0 8px;font:700 14px Anuphan"><span>อังกฤษ</span><span style="color:var(--t3);font-weight:600">11 ›</span></div><div class="shelf"><i style="background-image:url(../assets/landing/photos/sheet.jpg)"></i><i style="background-image:url(../assets/landing/photos/desk.jpg)"></i><i style="background-image:url(../assets/landing/photos/study.jpg)"></i></div>
+        </div><div class="veil"></div>
+        <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#room"/></svg>ห้อง</span><span class="on"><svg><use href="#me"/></svg>ฉัน</span></div></div></div></div>
+    <div class="pick"><h4>แบบ 2 · อยู่ในหน้างาน</h4><p>บนหน้างานมีปุ่มสลับ “กระดาน | โน้ต” เพราะโน้ตก็มาจากงานอยู่แล้ว</p>
+      <div class="ph" style="margin:0 auto"><div class="sc"><div class="sb">21:15<i></i></div><div class="bd">
+        <div class="h"><h3>งาน</h3><span class="round"><svg><use href="#search"/></svg></span></div>
+        <div style="display:flex;background:var(--mist);border-radius:14px;padding:4px;margin:12px 0 4px;font:700 13.5px Anuphan;text-align:center"><span style="flex:1;padding:7px 0;color:var(--t2)">กระดาน</span><span style="flex:1;padding:7px 0;background:#fff;border-radius:11px;box-shadow:0 1px 3px rgba(11,27,77,.12)">โน้ต 128</span></div>
+        <div style="display:flex;justify-content:space-between;margin:16px 0 8px;font:700 14px Anuphan"><span>ฟิสิกส์</span><span style="color:var(--t3);font-weight:600">24 ›</span></div><div class="shelf"><i style="background-image:url(../assets/landing/photos/chalk.jpg)"></i><i style="background-image:url(../assets/landing/photos/math.jpg)"></i><i style="background:#FFF4D6;color:#6B4E00;padding:8px;font:600 10.5px/1.4 Anuphan;font-style:normal">v = u + at<br>สรุปสูตร 3 ข้อ</i></div><div style="display:flex;justify-content:space-between;margin:16px 0 8px;font:700 14px Anuphan"><span>ไทย</span><span style="color:var(--t3);font-weight:600">18 ›</span></div><div class="shelf"><i style="background-image:url(../assets/landing/photos/notes.jpg)"></i><i style="background-image:url(../assets/landing/photos/sticky.jpg)"></i><i style="background:#0A6CF1;color:#fff;padding:8px;font:600 10.5px/1.4 Anuphan;font-style:normal">เสียงครูไทย 4:12</i></div><div style="display:flex;justify-content:space-between;margin:16px 0 8px;font:700 14px Anuphan"><span>อังกฤษ</span><span style="color:var(--t3);font-weight:600">11 ›</span></div><div class="shelf"><i style="background-image:url(../assets/landing/photos/sheet.jpg)"></i><i style="background-image:url(../assets/landing/photos/desk.jpg)"></i><i style="background-image:url(../assets/landing/photos/study.jpg)"></i></div>
+        </div><div class="veil"></div>
+        <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#room"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div></div>
+  </div>
+</section>
+</div>
+</body></html>

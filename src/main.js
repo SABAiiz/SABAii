@@ -1,4 +1,4 @@
-// จุดเริ่มแอป: เปิดที่เก็บข้อมูลในเครื่อง → หน้าแรก (ชั้นโน้ต + แผ่นล่าง) · หน้างาน · สมุด (+ สมุดจด #/book/<id>) · หน้าฉัน · หน้าวิชา
+// จุดเริ่มแอป: เปิดที่เก็บข้อมูลในเครื่อง → หน้าแรก (ชั้นโน้ต + แผ่นล่าง) · หน้างาน · ห้อง (0.24) · หน้าฉัน · สมุด (เปิดจากหน้าฉัน + สมุดจด #/book/<id>) · หน้าวิชา
 import { h, ic, toast, $ } from './ui/kit.js';
 import { openBestDB } from './data/db.js';
 import { createStore } from './data/store.js';
@@ -12,11 +12,13 @@ import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.23.1';
-const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
+globalThis.SABAII_VERSION = '0.26.0';
+const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
   subject: [() => import('./features/tasks.js'), 'subjectView'],
+  room: [() => import('./features/room.js'), 'roomView'],
+  profile: [() => import('./features/profile.js'), 'profileView'],
   notebook: [() => import('./features/notebook.js'), 'notebookView'],
   book: [() => import('./features/sketch.js'), 'bookView'],
   me: [() => import('./features/me.js'), 'meView'],
@@ -24,7 +26,7 @@ const PAGES = {
 
 /** รับทั้ง #home และ #/home (ลิงก์แบบ artifact ส่งต่อได้เฉพาะ #ชื่อ ธรรมดา) */
 export function route() {
-  const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
+  const [name, ...rest] = location.hash.replace(/^#\/?/, '').split('/'); let arg = rest.length ? rest.join('/') : undefined; try { if (arg) arg = decodeURIComponent(arg); } catch {}
   return Object.hasOwn(TITLES, name) ? { name, arg } : { name: 'home' };
 }
 
@@ -65,13 +67,13 @@ async function boot() {
   if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', 'เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) — งานจะหายเมื่อปิดหน้า'));
 
   const page = $('#page'), nav = $('#nav');
-  const NAV = { home: ['home', 'หน้าหลัก'], tasks: ['tasks', 'งาน'], notebook: ['notebook', 'สมุด'], me: ['me', 'ฉัน'] };
+  const NAV = { home: ['home', 'หน้าหลัก'], tasks: ['tasks', 'งาน'], room: ['users', 'ห้อง'], me: ['me', 'ฉัน'] }; // 0.24: ห้องแทนสมุด (สมุดเปิดจากหน้าฉัน)
   nav.querySelectorAll('a').forEach(a => { const [i, l] = NAV[a.dataset.r]; a.innerHTML = ic(i) + `<span>${l}</span>`; });
 
   // เมนูล่างลอย: หลบเองตอนดูโน้ต และตอนเลื่อนรายการลง · โผล่กลับตอนเลื่อนขึ้น
   let navAway = false;
   app.updateNav = () => {
-    const r = route(), here = r.name === 'subject' || r.name === 'book' ? 'notebook' : r.name;
+    const r = route(), here = r.name === 'subject' || r.name === 'book' || r.name === 'notebook' || (r.name === 'profile' && !r.arg) ? 'me' : r.name === 'profile' ? 'room' : r.name;
     nav.classList.toggle('away', navAway || (r.name === 'home' && document.body.classList.contains('note-mode')));
     nav.querySelectorAll('a').forEach(a => { if (a.dataset.r === here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   };
@@ -135,6 +137,7 @@ async function boot() {
   }).catch(() => toast('เตรียมบัญชีไม่สำเร็จ กรุณาเปิดแอปใหม่'));
   else requestAnimationFrame(() => setTimeout(syncIfIn, 0));
   profile.start();
+  setTimeout(() => import('./features/room.js').then(m => m.startLive()).catch(() => {}), 1500); // 0.24.1 ช่องสดของห้อง: เพื่อนเห็นว่าออนไลน์
   refreshPush(); // เปิดแจ้งเตือนไว้ = บอกเซิร์ฟเวอร์ซ้ำว่าเครื่องนี้ยังรับอยู่ (endpoint อาจเปลี่ยน)
   globalThis.__sabaii = store; // ใช้ตอนทดสอบเท่านั้น
   globalThis.__ui = { homeState, setSnap, goPage, openNotes: id => app.openNotes(id), startHandsfree: () => import('./features/handsfree.js').then(m => m.startHandsfree()), handSwipe: d => app.handsfree?.swipe(d) };

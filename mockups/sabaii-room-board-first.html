@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii กระดานก่อน</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+<style>
+/* ภาพเสนอ: แท็บห้อง (อ่านด้วยกัน + กระดานงาน) · ต่อจาก แท็บที่ 3 ไม่ใช่ "สมุด" ควรเป็นอะไร — 7 ทาง · ทุกทางมีหน้าจอ 2 จอแบบแอปจริง */
+:root{--ink:#0B1B4D;--t2:#5B6785;--t3:#8C96AE;--blue:#0A6CF1;--line:#E4E9F3;--sf:#F4F6FB;
+--lav:#EEE8FF;--lavd:#6B4FD8;--mint:#E2F6EC;--mintd:#1F8A5B;--peach:#FFEEDF;--peachd:#C46A1A;--sky:#E6EFFE;--rose:#FDEBEE;--rosed:#D2384F;--sun:#FFF5D6;--sund:#A67A00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font:16px/1.55 "Noto Sans Thai Looped","Inter",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.an{font-family:"Anuphan","Noto Sans Thai Looped",sans-serif;letter-spacing:-.01em;line-height:1.2}
+.wrap{max-width:1360px;margin:0 auto;padding:0 40px}
+header{padding:56px 0 34px;display:grid;grid-template-columns:1.25fr 1fr;gap:48px;align-items:center}
+h1{font-size:50px;font-weight:700}
+.lead{font-size:18px;color:var(--t2);margin-top:14px;max-width:60ch}
+.now{display:flex;gap:18px;align-items:center;background:var(--sf);border-radius:24px;padding:18px}
+.now img{width:150px;border-radius:18px;box-shadow:0 6px 18px rgba(11,27,77,.12)}
+.now b{font:700 18px Anuphan;display:block;margin-bottom:6px}
+.now p{font-size:14.5px;color:var(--t2)}
+.now ul{margin:8px 0 0 18px;font-size:14px;color:var(--t2)}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.quick span{background:var(--sf);border-radius:999px;padding:6px 14px;font:600 14.5px Anuphan}
+.quick span i{font-style:normal;color:var(--blue);font-family:Inter;font-weight:800;margin-right:6px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;padding-bottom:30px}
+.idea{border-radius:30px;padding:28px 28px 30px;display:grid;grid-template-columns:1fr;gap:20px;position:relative}
+.idea.best{outline:3px solid var(--blue);outline-offset:-3px}
+.idea .flag{position:absolute;top:22px;right:24px;background:var(--blue);color:#fff;font:700 13.5px Anuphan;padding:6px 12px;border-radius:999px}
+.idea .k{font:800 15px Inter;color:var(--t3)}
+.idea h2{font-size:30px;font-weight:700;margin:2px 0 6px}
+.idea .one{font-size:16px;color:var(--t2);max-width:52ch}
+.phones{display:flex;gap:22px;justify-content:center}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px}
+.meta div{background:rgba(255,255,255,.75);border-radius:16px;padding:12px 14px}
+.meta b{display:block;font:700 14px Anuphan;margin-bottom:3px}
+.meta p{color:var(--t2)}
+.dots{display:flex;gap:16px;font-size:13.5px;color:var(--t2);margin-top:2px}
+.dots span{display:flex;align-items:center;gap:6px}
+.dots i{display:inline-flex;gap:3px}.dots i:before,.dots i:after,.dots i b{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.25}
+.d1 i:before{opacity:1}.d2 i:before,.d2 i b{opacity:1}.d3 i:before,.d3 i b,.d3 i:after{opacity:1}
+.dots i b{display:inline-block}
+
+/* ---------- phone ---------- */
+.ph{width:290px;height:600px;border-radius:42px;background:#0B1020;padding:7px;flex:none;box-shadow:0 18px 40px -18px rgba(11,27,77,.45)}
+.sc{width:100%;height:100%;border-radius:36px;background:#fff;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.sb{height:34px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 24px 0 28px;font:700 13px Inter}
+.sb i{width:22px;height:11px;border:1.5px solid currentColor;border-radius:3px;opacity:.8}
+.bd{flex:1;padding:6px 16px 0;overflow:hidden;font-size:13px}
+.ttl{font:700 26px Anuphan;margin:4px 0 10px}
+.sub{font-size:12px;color:var(--t2)}
+.nav{position:absolute;left:12px;right:12px;bottom:12px;height:56px;border-radius:22px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);box-shadow:0 6px 22px rgba(11,27,77,.14);display:grid;grid-template-columns:repeat(var(--n,4),1fr);padding:4px;font:600 10.5px Anuphan;color:#33405F}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:18px}
+.nav svg{width:19px;height:19px}
+.nav .on{background:linear-gradient(120deg,#E9E3FF,#DDEBFF 45%,#FFE4EC);color:var(--ink);font-weight:700}
+.fade{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,#fff 60%)}
+.dark .fade{background:linear-gradient(transparent,#0E1530 60%)}
+.dark .nav{background:rgba(30,38,66,.9);color:#C5CCE0}.dark .nav .on{background:rgba(255,255,255,.14);color:#fff}
+
+/* shared bits */
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.row{display:flex;align-items:center;gap:10px}
+.ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font:700 12px Inter;flex:none}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:600 11.5px Anuphan;background:var(--sf)}
+.btn{display:flex;align-items:center;justify-content:center;height:42px;border-radius:14px;background:var(--ink);color:#fff;font:700 14px Anuphan;gap:6px}
+.btn.b{background:var(--blue)}
+.btn.g{background:var(--sf);color:var(--ink)}
+.red{color:var(--rosed);font-weight:600}
+.lbl{font:700 12.5px Anuphan;color:var(--t2);margin:12px 0 6px}
+.photo{background:url(../assets/landing/photos/notes.jpg) center/cover;border-radius:12px}
+.board{background:#22392E;border:4px solid #8B6A43;border-radius:10px;color:#EAF4EC;font:600 12px/1.5 "Mali","Anuphan",cursive;padding:8px 10px}
+.mono{font-family:Inter}
+.tag{position:absolute;top:44px;right:14px}
+/* ---- ห้อง ---- */
+.wrap{max-width:1440px}
+.phones{gap:16px}
+.part{display:grid;grid-template-columns:300px 1fr;gap:30px;align-items:start;border-radius:32px;padding:34px;margin-bottom:26px}
+.part h2{font-size:32px;margin:4px 0 10px}
+.part .one{font-size:16px;color:var(--t2)}
+.part ul{margin:14px 0 0 18px;font-size:14.5px;color:var(--t2);display:grid;gap:6px}
+.part ul b{color:var(--ink)}
+.cap{font:600 13px Anuphan;color:var(--t2);text-align:center;margin-top:10px;max-width:290px}
+.ph-col{display:flex;flex-direction:column;align-items:center}
+.desks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.desk{border-radius:14px;background:#1C2647;padding:8px 6px 7px;text-align:center;position:relative}
+.desk .av{width:30px;height:30px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;font:700 12px Anuphan;color:#0B1B4D}
+.desk .t{font:800 12.5px Inter;color:#fff}
+.desk .s{font:600 10px Anuphan;color:#9AA5C4}
+.desk.me{background:#0A6CF1}.desk.me .s{color:#DCE9FF}
+.desk.brk{opacity:.55}
+.desk.empty{background:transparent;border:1.5px dashed #2E3A63;min-height:76px;display:grid;place-items:center;color:#56618A;font:600 11px Anuphan}
+.live{display:inline-flex;align-items:center;gap:6px;font:700 11.5px Anuphan;color:#1F8A5B;background:var(--mint);border-radius:999px;padding:3px 10px}
+.live:before{content:"";width:7px;height:7px;border-radius:50%;background:#22B573}
+.cols{display:flex;gap:8px;margin-right:-16px}
+.col{width:176px;flex:none;background:var(--sf);border-radius:16px;padding:8px}
+.col h4{font:700 12.5px Anuphan;display:flex;justify-content:space-between;padding:2px 4px 8px}
+.col h4 span{color:var(--t3)}
+.kc{background:#fff;border-radius:12px;padding:8px;margin-bottom:6px;box-shadow:0 1px 2px rgba(11,27,77,.06);font-size:12px}
+.kc b{font:700 12.5px Anuphan;display:block;line-height:1.3}
+.kc .ft{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.avs{display:flex}.avs i{width:16px;height:16px;border-radius:50%;border:1.5px solid #fff;margin-left:-5px}.avs i:first-child{margin-left:0}
+.bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--mintd)}
+.lift{transform:rotate(-4deg);box-shadow:0 14px 28px rgba(11,27,77,.25);outline:2px solid var(--blue)}
+.why{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.why div{background:rgba(255,255,255,.08);border-radius:20px;padding:16px;font-size:14.5px}
+.why b{font:700 17px Anuphan;display:block;margin-bottom:4px}
+.quote{background:#15151A;color:#EDEDF2;border-radius:22px;padding:18px 20px;font-size:16px;line-height:1.6}
+.quote small{display:block;color:#8E8E99;font-size:12.5px;margin-bottom:6px}
+.quote em{font-style:normal;background:rgba(10,108,241,.35);border-radius:4px;padding:0 3px}
+</style></head><body>
+
+<style>
+.grid .idea{grid-template-columns:1fr}
+.mini{position:absolute;left:14px;right:14px;bottom:76px;height:50px;border-radius:18px;background:#0E1530;color:#fff;display:flex;align-items:center;gap:10px;padding:0 8px 0 12px;box-shadow:0 10px 24px rgba(11,27,77,.35)}
+.mini .mono{font-size:17px;font-weight:800}
+.mini .sub{color:#9AA5C4}
+.fab{position:absolute;right:16px;bottom:78px;height:44px;border-radius:999px;background:var(--ink);color:#fff;display:flex;align-items:center;gap:8px;padding:0 16px 0 8px;font:700 13px Anuphan;box-shadow:0 10px 24px rgba(11,27,77,.35)}
+.strip{display:flex;align-items:center;gap:8px;background:var(--mint);border-radius:14px;padding:7px 10px;margin-bottom:10px;font:600 12px Anuphan;color:#155E3E}
+.doing{display:flex;align-items:center;gap:5px;font:600 10.5px Anuphan;color:var(--mintd);margin-top:5px}
+.doing:before{content:"";width:6px;height:6px;border-radius:50%;background:#22B573}
+.seg{display:flex;background:var(--sf);border-radius:12px;padding:3px;margin-bottom:10px}
+.seg span{flex:1;text-align:center;font:700 12.5px Anuphan;padding:6px 0;border-radius:10px;color:var(--t2)}
+.seg .on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.seg i{font-style:normal;background:#22B573;color:#fff;border-radius:999px;padding:0 6px;font:800 10px Inter;margin-left:4px}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:62%;background:#0E1530;color:#fff;border-radius:26px 26px 0 0;padding:10px 16px;box-shadow:0 -10px 30px rgba(0,0,0,.3)}
+.scrim{position:absolute;inset:0;background:rgba(4,8,20,.45)}
+</style>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3" stroke-linecap="round"/></symbol>
+<symbol id="me" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.4-2 3.3-3 5.5-3s4.1 1 5.5 3"/></symbol>
+<symbol id="target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4" stroke-linecap="round"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="7" height="9" rx="2"/><rect x="13" y="4" width="7" height="6" rx="2"/><rect x="4" y="15" width="7" height="5" rx="2"/><rect x="13" y="12" width="7" height="8" rx="2"/></symbol>
+<symbol id="users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.8-3 2.9-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="16.5" cy="8" r="2.6"/><path d="M16 13.2c2.3 0 4 1.2 4.6 3.8"/></symbol>
+<symbol id="play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></symbol>
+<symbol id="star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol>
+<symbol id="room" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3.5" y="10" width="7" height="5" rx="1.5"/><rect x="13.5" y="10" width="7" height="5" rx="1.5"/><circle cx="7" cy="6" r="2"/><circle cx="17" cy="6" r="2"/><path d="M5 15v4M9 15v4M15 15v4M19 15v4" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+<header style="grid-template-columns:1.3fr 1fr">
+  <div>
+    <h1>ห้อง: <span style="color:var(--blue)">กระดานงานเป็นหลัก</span><br>อ่านด้วยกันเป็นตัวรอง</h1>
+    <p class="lead">เปิดแท็บห้องแล้วเจอกระดานงานทันที ส่วนอ่านด้วยกันไม่ได้มีหน้าของตัวเอง แต่โผล่ขึ้นมาเท่าที่จำเป็น มีให้เลือก 4 แบบ ทุกแบบใช้กระดานแบบเดียวกัน ต่างกันแค่ว่า “อ่านด้วยกัน” จะเข้ามาอยู่ตรงไหน</p>
+  </div>
+  <div class="now" style="flex-direction:column;align-items:stretch;gap:10px">
+    <b>ทุกแบบเหมือนกันตรงนี้</b>
+    <ul style="margin-top:0"><li>แท็บห้องเปิดมาเจอกระดานงานเสมอ</li><li>คอลัมน์ ต้องทำ / กำลังทำ / เสร็จ ลากการ์ดได้</li><li>ถ่ายกระดานแล้ว “ส่งให้ทั้งห้อง” ได้</li><li>อ่านด้วยกันใช้จับเวลาตัวเดียวกับโหมดลงมือทำ</li></ul>
+  </div>
+</header>
+
+<div class="grid">
+
+<!-- ก -->
+<section class="idea" style="background:#EAF7F0">
+  <div><div class="k">ก</div><h2>แถบสดบนกระดาน</h2><p class="one">ใต้ชื่อห้องมีแถบเขียวเส้นเดียว บอกว่าตอนนี้มีกี่คนกำลังอ่าน แตะแถบแล้วห้องอ่านขึ้นมาเป็นแผ่นครึ่งจอ โดยกระดานยังอยู่ข้างหลัง ถ้าไม่มีใครอ่านอยู่ แถบนี้ก็ซ่อนไป</p></div>
+  <div class="phones">
+    <div class="ph"><div class="sc"><div class="sb">20:31<i></i></div><div class="bd">
+      <div class="row" style="justify-content:space-between"><div class="ttl" style="margin-bottom:6px">ม.4/2</div><span class="chip">+ การ์ด</span></div>
+      <div class="strip"><div class="avs"><i style="background:#7FD3A6;border-color:var(--mint)"></i><i style="background:#FFB98A;border-color:var(--mint)"></i><i style="background:#B9A6FF;border-color:var(--mint)"></i></div><span style="flex:1">6 คนกำลังอ่าน</span><b>เข้าไปนั่ง ›</b></div>
+      <div class="cols">
+ <div class="col"><h4>ต้องทำ <span>3</span></h4>
+  <div class="kc"><div class="photo" style="height:50px;border-radius:8px;margin-bottom:6px"></div><span class="chip" style="background:var(--lav);color:var(--lavd);font-size:10px;padding:1px 7px">ฟิสิกส์</span><b style="margin-top:3px">แบบฝึกหัด 3.2 ข้อ 1–10</b><div class="ft"><span class="red" style="font-size:11px">ส่ง จ. 7</span><span style="font-size:11px;color:var(--t2)">21/38</span></div></div>
+  <div class="kc"><span class="chip" style="background:var(--sky);color:var(--blue);font-size:10px;padding:1px 7px">อังกฤษ</span><b style="margin-top:3px">Unit 5 Workbook</b><div class="ft"><span style="font-size:11px;color:var(--t2)">ส่ง พ. 9</span><span style="font-size:11px;color:var(--t2)">12/38</span></div></div>
+  <div class="kc"><span class="chip" style="background:var(--peach);color:var(--peachd);font-size:10px;padding:1px 7px">ของต้องเตรียม</span><b style="margin-top:3px">ค่าทัศนศึกษา 350</b></div>
+ </div>
+ <div class="col"><h4>กำลังทำ <span>1</span></h4>
+  <div class="kc"><span class="chip" style="background:var(--rose);color:var(--rosed);font-size:10px;padding:1px 7px">ไทย</span><b style="margin-top:3px">เรียงความ ความทรงจำ</b><div class="bar" style="margin-top:6px"><i style="width:60%"></i></div></div></div>
+</div>
+      </div><div class="fade"></div><div class="nav" style=""><span class=""><svg><use href="#home"/></svg>หน้าหลัก</span><span class=""><svg><use href="#doc"/></svg>งาน</span><span class="on"><svg><use href="#room"/></svg>ห้อง</span><span class=""><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+    <div class="ph"><div class="sc"><div class="sb">20:32<i></i></div><div class="bd">
+      <div class="ttl" style="margin-bottom:6px">ม.4/2</div>
+      <div class="cols">
+ <div class="col"><h4>ต้องทำ <span>3</span></h4>
+  <div class="kc"><div class="photo" style="height:50px;border-radius:8px;margin-bottom:6px"></div><span class="chip" style="background:var(--lav);color:var(--lavd);font-size:10px;padding:1px 7px">ฟิสิกส์</span><b style="margin-top:3px">แบบฝึกหัด 3.2 ข้อ 1–10</b><div class="ft"><span class="red" style="font-size:11px">ส่ง จ. 7</span><span style="font-size:11px;color:var(--t2)">21/38</span></div></div>
+  <div class="kc"><span class="chip" style="background:var(--sky);color:var(--blue);font-size:10px;padding:1px 7px">อังกฤษ</span><b style="margin-top:3px">Unit 5 Workbook</b><div class="ft"><span style="font-size:11px;color:var(--t2)">ส่ง พ. 9</span><span style="font-size:11px;color:var(--t2)">12/38</span></div></div>
+  <div class="kc"><span class="chip" style="background:var(--peach);color:var(--peachd);font-size:10px;padding:1px 7px">ของต้องเตรียม</span><b style="margin-top:3px">ค่าทัศนศึกษา 350</b></div>
+ </div>
+ <div class="col"><h4>กำลังทำ <span>1</span></h4>
+  <div class="kc"><span class="chip" style="background:var(--rose);color:var(--rosed);font-size:10px;padding:1px 7px">ไทย</span><b style="margin-top:3px">เรียงความ ความทรงจำ</b><div class="bar" style="margin-top:6px"><i style="width:60%"></i></div></div></div>
+</div>
+      </div><div class="scrim"></div>
+      <div class="sheet"><div style="width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin:0 auto 10px"></div>
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><b class="an" style="font-size:17px">อ่านด้วยกัน · 6 คน</b><span class="mono" style="font-weight:800;font-size:17px">00:00</span></div>
+        <div class="desks"><div class="desk "><div class="av" style="background:#7FD3A6">ม</div><div class="t">1:12</div><div class="s">คณิต</div></div><div class="desk "><div class="av" style="background:#FFB98A">ต</div><div class="t">0:47</div><div class="s">อังกฤษ</div></div><div class="desk brk"><div class="av" style="background:#B9A6FF">ป</div><div class="t">พัก</div><div class="s">เคมี</div></div><div class="desk "><div class="av" style="background:#7FB6FF">น</div><div class="t">2:05</div><div class="s">ชีวะ</div></div><div class="desk "><div class="av" style="background:#FFD66B">จ</div><div class="t">0:09</div><div class="s">ไทย</div></div><div class="desk empty">ที่ของฉัน</div></div>
+        <div class="btn b" style="margin-top:12px">เริ่มอ่าน · ใบงานฟิสิกส์</div></div></div></div>
+  </div>
+  <div class="dots"><span>กระดานเด่นแค่ไหน <b style="color:var(--ink)">●●●○</b></span><span>อ่านด้วยกันหาเจอง่าย <b style="color:var(--ink)">●●●○</b></span></div>
+</section>
+
+<!-- ข -->
+<section class="idea best" style="background:#EEF4FF">
+  <span class="flag">แนะนำ</span>
+  <div><div class="k">ข</div><h2>ปุ่มลอย → แถบจับเวลา</h2><p class="one">ตอนยังไม่อ่าน มีปุ่มเล็ก ๆ ลอยอยู่มุมขวาล่าง พอกดเข้าห้องแล้ว ปุ่มกลายเป็นแถบจับเวลาเตี้ย ๆ เหมือนตัวเล่นเพลงย่อ ยังลากการ์ดและติ๊กงานบนกระดานได้ตามปกติ</p></div>
+  <div class="phones">
+    <div class="ph"><div class="sc"><div class="sb">20:31<i></i></div><div class="bd">
+      <div class="row" style="justify-content:space-between"><div class="ttl" style="margin-bottom:10px">ม.4/2</div><span class="chip">+ การ์ด</span></div>
+      <div class="cols">
+ <div class="col"><h4>ต้องทำ <span>3</span></h4>
+  <div class="kc"><div class="photo" style="height:50px;border-radius:8px;margin-bottom:6px"></div><span class="chip" style="background:var(--lav);color:var(--lavd);font-size:10px;padding:1px 7px">ฟิสิกส์</span><b style="margin-top:3px">แบบฝึกหัด 3.2 ข้อ 1–10</b><div class="ft"><span class="red" style="font-size:11px">ส่ง จ. 7</span><span style="font-size:11px;color:var(--t2)">21/38</span></div></div>
+  <div class="kc"><span class="chip" style="background:var(--sky);color:var(--blue);font-size:10px;padding:1px 7px">อังกฤษ</span><b style="margin-top:3px">Unit 5 Workbook</b><div class="ft"><span style="font-size:11px;color:var(--t2)">ส่ง พ. 9</span><span style="font-size:11px;color:var(--t2)">12/38</span></div></div>
+  <div class="kc"><span class="chip" style="background:var(--peach);color:var(--peachd);font-size:10px;padding:1px 7px">ของต้องเตรียม</span><b style="margin-top:3px">ค่าทัศนศึกษา 350</b></div>
+ </div>
+ <div class="col"><h4>กำลังทำ <span>1</span></h4>
+  <div class="kc"><span class="chip" style="background:var(--rose);color:var(--rosed);font-size:10px;padding:1px 7px">ไทย</span><b style="margin-top:3px">เรียงความ ความทรงจำ</b><div class="bar" style="margin-top:6px"><i style="width:60%"></i></div></div></div>
+</div>
+      </div><div class="fade"></div>
+      <div class="fab"><div class="avs"><i style="background:#7FD3A6;border-color:var(--ink);width:24px;height:24px"></i><i style="background:#FFB98A;border-color:var(--ink);width:24px;height:24px"></i></div>อ่านด้วยกัน <span style="background:#22B573;border-radius:999px;padding:0 7px;font:800 11px Inter">6</span></div>
+      <div class="nav" style=""><span class=""><svg><use href="#home"/></svg>หน้าหลัก</span><span class=""><svg><use href="#doc"/></svg>งาน</span><span class="on"><svg><use href="#room"/></svg>ห้อง</span><span class=""><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+    <div class="ph"><div class="sc"><div class="sb">20:44<i></i></div><div class="bd">
+      <div class="row" style="justify-content:space-between"><div class="ttl" style="margin-bottom:10px">ม.4/2</div><span class="chip">+ การ์ด</span></div>
+      <div class="cols">
+ <div class="col"><h4>ต้องทำ <span>2</span></h4>
+  <div class="kc"><span class="chip" style="background:var(--sky);color:var(--blue);font-size:10px;padding:1px 7px">อังกฤษ</span><b style="margin-top:3px">Unit 5 Workbook</b><div class="ft"><span style="font-size:11px;color:var(--t2)">ส่ง พ. 9</span></div></div>
+  <div class="kc"><span class="chip" style="background:var(--peach);color:var(--peachd);font-size:10px;padding:1px 7px">ของต้องเตรียม</span><b style="margin-top:3px">ค่าทัศนศึกษา 350</b></div>
+ </div>
+ <div class="col"><h4>กำลังทำ <span>2</span></h4>
+  <div class="kc" style="outline:2px solid var(--blue)"><div class="photo" style="height:50px;border-radius:8px;margin-bottom:6px"></div><span class="chip" style="background:var(--lav);color:var(--lavd);font-size:10px;padding:1px 7px">ฟิสิกส์</span><b style="margin-top:3px">แบบฝึกหัด 3.2</b><div class="ft"><span style="font-size:11px;color:var(--blue);font-weight:700">กำลังอ่าน 0:24</span></div><div class="bar" style="margin-top:6px"><i style="width:60%;background:var(--blue)"></i></div></div>
+  <div class="kc"><span class="chip" style="background:var(--rose);color:var(--rosed);font-size:10px;padding:1px 7px">ไทย</span><b style="margin-top:3px">เรียงความ</b></div></div>
+</div>
+      </div><div class="fade"></div>
+      <div class="mini"><div style="width:30px;height:30px;border-radius:50%;background:conic-gradient(#6BA6FF 0 60%,rgba(255,255,255,.15) 0);display:grid;place-items:center"><i style="width:22px;height:22px;border-radius:50%;background:#0E1530"></i></div><div style="flex:1;line-height:1.25"><span class="mono">00:24:10</span><div class="sub" style="font-size:11px">ฟิสิกส์ · อ่านกับ 6 คน</div></div><span style="width:34px;height:34px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;font:800 12px Inter">II</span></div>
+      <div class="nav" style=""><span class=""><svg><use href="#home"/></svg>หน้าหลัก</span><span class=""><svg><use href="#doc"/></svg>งาน</span><span class="on"><svg><use href="#room"/></svg>ห้อง</span><span class=""><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+  </div>
+  <div class="dots"><span>กระดานเด่นแค่ไหน <b style="color:var(--ink)">●●●●</b></span><span>อ่านด้วยกันหาเจอง่าย <b style="color:var(--ink)">●●●○</b></span></div>
+</section>
+
+<!-- ค -->
+<section class="idea" style="background:#FFF6EC">
+  <div><div class="k">ค</div><h2>ทำด้วยกันบนการ์ด</h2><p class="one">ไม่มีห้องอ่านแยก บนการ์ดมีจุดเขียวบอกว่าเพื่อนคนไหนกำลังทำงานนี้อยู่ กด “ทำด้วยกัน” แล้วจะนั่งโต๊ะเดียวกับคนที่ทำงานเดียวกัน เห็นว่าใครทำไปถึงข้อไหนแล้ว</p></div>
+  <div class="phones">
+    <div class="ph"><div class="sc"><div class="sb">20:31<i></i></div><div class="bd">
+      <div class="row" style="justify-content:space-between"><div class="ttl" style="margin-bottom:10px">ม.4/2</div><span class="chip">+ การ์ด</span></div>
+      <div class="cols">
+        <div class="col"><h4>ต้องทำ <span>3</span></h4>
+          <div class="kc"><div class="photo" style="height:50px;border-radius:8px;margin-bottom:6px"></div><span class="chip" style="background:var(--lav);color:var(--lavd);font-size:10px;padding:1px 7px">ฟิสิกส์</span><b style="margin-top:3px">แบบฝึกหัด 3.2 ข้อ 1–10</b><div class="doing">มายด์ ต้น +2 กำลังทำ</div><div style="margin-top:6px;height:28px;border-radius:9px;background:var(--mintd);color:#fff;display:grid;place-items:center;font:700 11.5px Anuphan">ทำด้วยกัน</div></div>
+          <div class="kc"><span class="chip" style="background:var(--sky);color:var(--blue);font-size:10px;padding:1px 7px">อังกฤษ</span><b style="margin-top:3px">Unit 5 Workbook</b><div class="doing">น้ำ กำลังทำ</div></div>
+          <div class="kc"><span class="chip" style="background:var(--peach);color:var(--peachd);font-size:10px;padding:1px 7px">ของต้องเตรียม</span><b style="margin-top:3px">ค่าทัศนศึกษา 350</b></div>
+        </div>
+        <div class="col"><h4>กำลังทำ <span>1</span></h4>
+          <div class="kc"><span class="chip" style="background:var(--rose);color:var(--rosed);font-size:10px;padding:1px 7px">ไทย</span><b style="margin-top:3px">เรียงความ</b></div></div>
+      </div></div><div class="fade"></div><div class="nav" style=""><span class=""><svg><use href="#home"/></svg>หน้าหลัก</span><span class=""><svg><use href="#doc"/></svg>งาน</span><span class="on"><svg><use href="#room"/></svg>ห้อง</span><span class=""><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+    <div class="ph"><div class="sc" style="background:#0E1530;color:#fff"><div class="sb">20:33<i></i></div><div class="bd">
+      <div style="font-size:12px;opacity:.6">‹ กระดาน</div>
+      <div class="an" style="font-size:19px;font-weight:700;margin:6px 0 2px">แบบฝึกหัด 3.2 ข้อ 1–10</div>
+      <div style="font-size:12px;opacity:.6;margin-bottom:12px">ฟิสิกส์ · ทำด้วยกัน 4 คน</div>
+      <div style="display:grid;gap:7px">
+        <div class="row" style="background:#0A6CF1;border-radius:14px;padding:9px 10px"><i style="width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;font:700 12px Anuphan;color:var(--ink);font-style:normal">ฉ</i><span style="flex:1;font-weight:700">ฉัน</span><span style="font:700 12px Inter">ข้อ 6/10</span><span class="mono" style="font-weight:800;margin-left:8px">0:24</span></div>
+        <div class="row" style="background:#1C2647;border-radius:14px;padding:9px 10px"><i style="width:28px;height:28px;border-radius:50%;background:#7FD3A6"></i><span style="flex:1">มายด์</span><span style="font:700 12px Inter;color:#7FE3B0">ข้อ 9/10</span><span class="mono" style="font-weight:800;margin-left:8px">0:51</span></div>
+        <div class="row" style="background:#1C2647;border-radius:14px;padding:9px 10px"><i style="width:28px;height:28px;border-radius:50%;background:#FFB98A"></i><span style="flex:1">ต้น</span><span style="font:700 12px Inter;color:#FFB4B4">ติดข้อ 5</span><span class="mono" style="font-weight:800;margin-left:8px">0:30</span></div>
+        <div class="row" style="background:#1C2647;border-radius:14px;padding:9px 10px;opacity:.55"><i style="width:28px;height:28px;border-radius:50%;background:#B9A6FF"></i><span style="flex:1">ปั้น · พัก</span><span style="font:700 12px Inter">ข้อ 3/10</span></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:14px"><i style="height:24px;border-radius:8px;background:#22B573;color:#fff;font:700 11px Inter;display:grid;place-items:center;font-style:normal">1</i><i style="height:24px;border-radius:8px;background:#22B573;color:#fff;font:700 11px Inter;display:grid;place-items:center;font-style:normal">2</i><i style="height:24px;border-radius:8px;background:#22B573;color:#fff;font:700 11px Inter;display:grid;place-items:center;font-style:normal">3</i><i style="height:24px;border-radius:8px;background:#22B573;color:#fff;font:700 11px Inter;display:grid;place-items:center;font-style:normal">4</i><i style="height:24px;border-radius:8px;background:#22B573;color:#fff;font:700 11px Inter;display:grid;place-items:center;font-style:normal">5</i><i style="height:24px;border-radius:8px;background:#22B573;color:#fff;font:700 11px Inter;display:grid;place-items:center;font-style:normal">6</i><i style="height:24px;border-radius:8px;background:rgba(255,255,255,.08);color:#9AA5C4;font:700 11px Inter;display:grid;place-items:center;font-style:normal">7</i><i style="height:24px;border-radius:8px;background:rgba(255,255,255,.08);color:#9AA5C4;font:700 11px Inter;display:grid;place-items:center;font-style:normal">8</i><i style="height:24px;border-radius:8px;background:rgba(255,255,255,.08);color:#9AA5C4;font:700 11px Inter;display:grid;place-items:center;font-style:normal">9</i><i style="height:24px;border-radius:8px;background:rgba(255,255,255,.08);color:#9AA5C4;font:700 11px Inter;display:grid;place-items:center;font-style:normal">10</i></div>
+      <div class="row" style="gap:8px;margin-top:14px"><div class="btn" style="flex:1;background:rgba(255,255,255,.1)">พัก</div><div class="btn b" style="flex:1.3">ติ๊กข้อ 7</div></div>
+      </div></div></div>
+  </div>
+  <div class="dots"><span>กระดานเด่นแค่ไหน <b style="color:var(--ink)">●●●●</b></span><span>อ่านด้วยกันหาเจอง่าย <b style="color:var(--ink)">●●○○</b></span></div>
+</section>
+
+<!-- ง -->
+<section class="idea" style="background:#F2F0FB">
+  <div><div class="k">ง</div><h2>แท็บย่อย กระดานมาก่อน</h2><p class="one">แบบที่ตรงที่สุด ด้านบนมีปุ่มสลับสองฝั่ง “กระดานงาน | อ่านด้วยกัน” กระดานอยู่ซ้ายและเปิดเป็นหน้าแรกเสมอ ฝั่งอ่านด้วยกันมีตัวเลขสีเขียวบอกว่ามีกี่คนอ่านอยู่</p></div>
+  <div class="phones">
+    <div class="ph"><div class="sc"><div class="sb">20:31<i></i></div><div class="bd">
+      <div class="ttl" style="margin-bottom:8px">ม.4/2</div>
+      <div class="seg"><span class="on">กระดานงาน</span><span>อ่านด้วยกัน<i>6</i></span></div>
+      <div class="cols">
+ <div class="col"><h4>ต้องทำ <span>3</span></h4>
+  <div class="kc"><div class="photo" style="height:50px;border-radius:8px;margin-bottom:6px"></div><span class="chip" style="background:var(--lav);color:var(--lavd);font-size:10px;padding:1px 7px">ฟิสิกส์</span><b style="margin-top:3px">แบบฝึกหัด 3.2 ข้อ 1–10</b><div class="ft"><span class="red" style="font-size:11px">ส่ง จ. 7</span><span style="font-size:11px;color:var(--t2)">21/38</span></div></div>
+  <div class="kc"><span class="chip" style="background:var(--sky);color:var(--blue);font-size:10px;padding:1px 7px">อังกฤษ</span><b style="margin-top:3px">Unit 5 Workbook</b><div class="ft"><span style="font-size:11px;color:var(--t2)">ส่ง พ. 9</span><span style="font-size:11px;color:var(--t2)">12/38</span></div></div>
+  <div class="kc"><span class="chip" style="background:var(--peach);color:var(--peachd);font-size:10px;padding:1px 7px">ของต้องเตรียม</span><b style="margin-top:3px">ค่าทัศนศึกษา 350</b></div>
+ </div>
+ <div class="col"><h4>กำลังทำ <span>1</span></h4>
+  <div class="kc"><span class="chip" style="background:var(--rose);color:var(--rosed);font-size:10px;padding:1px 7px">ไทย</span><b style="margin-top:3px">เรียงความ ความทรงจำ</b><div class="bar" style="margin-top:6px"><i style="width:60%"></i></div></div></div>
+</div>
+      </div><div class="fade"></div><div class="nav" style=""><span class=""><svg><use href="#home"/></svg>หน้าหลัก</span><span class=""><svg><use href="#doc"/></svg>งาน</span><span class="on"><svg><use href="#room"/></svg>ห้อง</span><span class=""><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+    <div class="ph"><div class="sc" style="background:#0E1530;color:#fff"><div class="sb">20:32<i></i></div><div class="bd">
+      <div class="ttl" style="margin-bottom:8px;color:#fff">ม.4/2</div>
+      <div class="seg" style="background:rgba(255,255,255,.08)"><span style="color:#9AA5C4">กระดานงาน</span><span class="on" style="background:rgba(255,255,255,.16);color:#fff">อ่านด้วยกัน<i>6</i></span></div>
+      <div class="desks"><div class="desk "><div class="av" style="background:#7FD3A6">ม</div><div class="t">1:12</div><div class="s">คณิต</div></div><div class="desk "><div class="av" style="background:#FFB98A">ต</div><div class="t">0:47</div><div class="s">อังกฤษ</div></div><div class="desk brk"><div class="av" style="background:#B9A6FF">ป</div><div class="t">พัก</div><div class="s">เคมี</div></div><div class="desk "><div class="av" style="background:#7FB6FF">น</div><div class="t">2:05</div><div class="s">ชีวะ</div></div><div class="desk "><div class="av" style="background:#FFD66B">จ</div><div class="t">0:09</div><div class="s">ไทย</div></div><div class="desk empty">ที่ของฉัน</div></div>
+      <div class="btn b" style="margin-top:12px">เข้าไปนั่ง</div>
+      </div><div class="fade"></div><div class="nav" style="background:rgba(30,38,66,.92);color:#C5CCE0"><span class=""><svg><use href="#home"/></svg>หน้าหลัก</span><span class=""><svg><use href="#doc"/></svg>งาน</span><span class="on" style="background:rgba(255,255,255,.14);color:#fff"><svg><use href="#room"/></svg>ห้อง</span><span class=""><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+  </div>
+  <div class="dots"><span>กระดานเด่นแค่ไหน <b style="color:var(--ink)">●●●○</b></span><span>อ่านด้วยกันหาเจอง่าย <b style="color:var(--ink)">●●●●</b></span></div>
+</section>
+</div>
+
+<section style="background:var(--ink);color:#fff;border-radius:34px;padding:34px 40px;margin-bottom:56px">
+  <h2 style="font-size:28px">ถ้าให้เลือก: ข + จุดเขียวจาก ค</h2>
+  <p style="opacity:.82;margin-top:8px;max-width:90ch;font-size:16px">กระดานใช้ทั้งจอ อ่านด้วยกันเหลือแค่ปุ่มเดียว พอเริ่มอ่านก็ย่อเป็นแถบจับเวลา จึงไม่บังงาน และเพิ่มจุดเขียว “มายด์กำลังทำ” บนการ์ดจากแบบ ค ไว้ด้วย เพื่อให้รู้ว่ามีเพื่อนทำอยู่ ทำได้ทีละขั้น: <b>1)</b> กระดานส่วนตัวในหน้างาน <b>2)</b> แท็บห้อง + กระดานของห้อง <b>3)</b> ปุ่มอ่านด้วยกัน + แถบจับเวลา</p>
+</section>
+</div>
+</body></html>
