@@ -5,7 +5,7 @@
 //   คุยใต้การ์ดงาน (เลือก A จาก mockups/sabaii-room-talk.html): การ์ดแต่ละใบมีที่คุยของมันเอง · ❓ คำถาม + ✓ คำตอบที่ใช้ได้
 //   · ปุ่มถามสำเร็จรูป 1 แตะ · ถาม "ส่งวันไหน/ใครเสร็จ" → แอปตอบจากการ์ดให้เอง
 //   · อีโมจิใต้ข้อความ · ส่งรูป · แก้ไข/ลบ · "… กำลังพิมพ์" · เลขยังไม่อ่าน + เลข @ ถึงฉัน · หัวห้อง/ผู้ดูแลลบข้อความใครก็ได้ เพิ่ม/แก้ช่องได้
-//   หลังบ้าน: supabase/migrations/20261202_0013_room_chat.sql (room_chat_* · room_channel_*) · ส่งสดผ่านช่องเดียวกับห้อง (data/live.js: broadcast "chat" / "typing")
+//   หลังบ้าน: supabase/migrations/20261202_0014_room_chat.sql (room_chat_* · room_channel_*) · ส่งสดผ่านช่องเดียวกับห้อง (data/live.js: broadcast "chat" / "typing")
 import { h, ic, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack } from '../ui/kit.js';
 import { smallPhoto } from '../data/cloud.js';
 import { pickImage, prepareImage } from './images.js';
@@ -75,7 +75,7 @@ const cast = () => ctx.live()?.cast('chat', { ch: ch.cur });
 let castT = 0;
 /** เพื่อนในห้องส่ง/แก้/ลบ/กดอีโมจิ หรือกำลังพิมพ์ (room.js ส่งต่อมาจากช่องสด) */
 export function chatCast(event, p = {}) {
-  if (event === 'typing' && p.id && p.id !== me()) {
+  if (event === 'typing' && p.id && p.id !== me() && ctx?.view()?.members.some(m => m.id === p.id)) { // คนนอกห้องปลอมชื่อไม่ได้
     ch.typing.set(p.id, { ch: p.ch, until: Date.now() + 6e3 });
     if (ch.open && p.ch === ch.cur) drawTyping();
     setTimeout(() => ch.open && drawTyping(), 6200);

@@ -1,4 +1,4 @@
-// แชทของห้อง (0.35) ในเบราว์เซอร์จริง — Supabase + ช่องสดปลอมที่ทำ room_chat_* แบบในฐานข้อมูลจริง (supabase/migrations/20261202_0013_room_chat.sql)
+// แชทของห้อง (0.35) ในเบราว์เซอร์จริง — Supabase + ช่องสดปลอมที่ทำ room_chat_* แบบในฐานข้อมูลจริง (supabase/migrations/20261202_0014_room_chat.sql)
 //   node tests/chat.e2e.cjs [โฟลเดอร์เก็บภาพ]
 // หน้าห้องมีแถว "แชทของห้อง" (เลขยังไม่อ่าน/@) → เปิดแชท → ข้อความ @ถึงฉันเด่น → พิมพ์ @ เลือกเพื่อน → ส่ง → อีโมจิ → ตอบกลับ → แก้ → ลบ
 // → เพื่อนส่งมาสด ๆ (broadcast) + กำลังพิมพ์ → ช่องประกาศ 🔒 (สมาชิกพิมพ์ไม่ได้) → หัวห้องเพิ่มช่อง → ปุ่มย้อนกลับปิดแชท
@@ -8,6 +8,8 @@ const { SESSION } = require('./fake-login.cjs');
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
 const SHOTS = process.argv[2] || null;
+// นโยบายความปลอดภัยเดียวกับเว็บจริง (vercel.json) — แชทต้องทำงานได้ภายใต้ CSP แบบเข้ม
+const CSP = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8')).headers.flatMap(x => x.headers).find(x => x.key === 'Content-Security-Policy' && /wasm-unsafe-eval/.test(x.value)).value;
 const results = [];
 const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 'ผ่าน' : 'ตก  '}  ${name}${extra ? '  — ' + extra : ''}`); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -78,7 +80,7 @@ async function main() {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
     if (f.endsWith('/')) f += 'index.html';
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
-    r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+    r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f), headers: f.endsWith('.html') ? { 'content-security-policy': CSP } : {} });
   });
   let sock = null, topic = null; const casts = [];
   await ctx.routeWebSocket(/\/realtime\/v1\/websocket/, ws => { sock = ws; ws.onMessage(raw => {
@@ -103,7 +105,7 @@ async function main() {
     return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
   });
   const page = await ctx.newPage();
-  const errs = []; page.on('pageerror', e => errs.push(e.message));
+  const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) errs.push('CSP: ' + m.text().slice(0, 160)); });
   const shot = async name => { if (SHOTS) { await page.evaluate(() => document.querySelectorAll('#toast').forEach(e => e.classList.remove('show'))); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
