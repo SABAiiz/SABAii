@@ -21,8 +21,10 @@ const ROLE = process.env.CHAT_ROLE || 'head';
 const VIEW = () => ({
   room: { id: 'room-m42', name: 'ม.4/2', code: 'K4M21X', kind: 'class', head: ROLE === 'head' ? ME : 'f1', is_head: ROLE === 'head', my_role: ROLE, muted_until: null },
   members: P.map(([id, name, avatar, role, m]) => ({ id, name, avatar, me: id === ME, head: id === ME ? ROLE === 'head' : role === 'head', role: id === ME ? ROLE : role, muted: false, seen: ago(m) })),
-  cards: [],
+  cards: [{ id: 'c2', title: 'แบบฝึกหัด 3.2 ข้อ 1–10', subject: 'ฟิสิกส์', due_date: ymd(1), created_at: ago(3000), mine: false, by: 'มายด์', state: 'live', source: null, yes: [], no: 0, my_vote: null,
+    done: 2, done_by: ['f4', 'f3'], doing: ['f2'], status: db.cardStatus || 'todo', kind: 'task', owners: [] }],
 });
+const ymd = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); };
 
 // ---------------------------------------------------------------- แชทปลอม
 const db = { chans: [{ id: 'ch-gen', name: 'ทั่วไป', locked: false, pos: 0 }, { id: 'ch-hw', name: 'การบ้าน', locked: false, pos: 1 }, { id: 'ch-ann', name: 'ประกาศ', locked: true, pos: 2 }],
@@ -36,7 +38,7 @@ add('ch-gen', 'f3', '@มินนี่ ครูบอกเลื่อนส
 add('ch-hw', 'f2', 'อังกฤษ Unit 5 ส่งพรุ่งนี้');
 add('ch-ann', 'f1', 'พรุ่งนี้ใส่ชุดพละมานะทุกคน');
 db.reads[ME] = {};
-const json = m => ({ id: m.id, ch: m.ch, by: m.by, at: m.at, body: m.deleted ? null : m.body, photo: m.deleted ? null : m.photo, edited: m.edited, deleted: m.deleted, mentions: m.mentions,
+const json = m => ({ id: m.id, ch: m.ch, by: m.by, at: m.at, q: !!m.q, best: m.best || null, body: m.deleted ? null : m.body, photo: m.deleted ? null : m.photo, edited: m.edited, deleted: m.deleted, mentions: m.mentions,
   reply: m.reply_to ? (r => ({ id: r.id, by: r.by, body: r.deleted ? null : r.body.slice(0, 120), photo: !!r.photo }))(db.msgs.find(x => x.id === m.reply_to)) : null,
   reactions: [...new Set(db.reacts.filter(x => x.msg === m.id).map(x => x.e))].map(e => ({ e, n: db.reacts.filter(x => x.msg === m.id && x.e === e).length, me: db.reacts.some(x => x.msg === m.id && x.e === e && x.user === ME) })) });
 const unread = c => db.msgs.filter(m => m.ch === c.id && !m.deleted && m.by !== ME && m.at > (db.reads[ME][c.id] || '')).length;
@@ -46,18 +48,22 @@ function rpc(name, b) {
     case 'room_mine': return [{ id: 'room-m42', name: 'ม.4/2', code: 'K4M21X', members: P.length, kind: 'class', fresh: 0 }];
     case 'room_view': return VIEW();
     case 'room_chat_unread': return {};
-    case 'room_chat_channels': return db.chans.map(c => ({ ...c, unread: unread(c), mention: db.msgs.filter(m => m.ch === c.id && !m.deleted && m.by !== ME && m.at > (db.reads[ME][c.id] || '') && m.mentions.includes(ME)).length,
+    case 'room_chat_channels': return db.chans.map(c => ({ ...c, card: c.card || null,
+      ask: (q => q && { id: q.id, by: q.by, body: q.body, at: q.at, answers: db.msgs.filter(a => a.ch === c.id && a.at > q.at && a.by !== q.by).length })(db.msgs.filter(m => m.ch === c.id && m.q && !m.best && !m.deleted).at(-1)), unread: unread(c), mention: db.msgs.filter(m => m.ch === c.id && !m.deleted && m.by !== ME && m.at > (db.reads[ME][c.id] || '') && m.mentions.includes(ME)).length,
       last: (m => m && { by: m.by, body: m.body.slice(0, 80), photo: !!m.photo, at: m.at })(db.msgs.filter(m => m.ch === c.id && !m.deleted).at(-1)) }));
     case 'room_chat_list': return db.msgs.filter(m => m.ch === b.p_channel && (!b.p_before || m.at < b.p_before)).slice(-50).map(json);
     case 'room_chat_read': db.reads[ME][b.p_channel] = new Date().toISOString(); return null;
     case 'room_chat_send': {
       const c = db.chans.find(x => x.id === b.p_channel);
       if (c.locked && !['head', 'mod'].includes(ROLE)) return { status: 403, body: { code: '42501', message: 'ช่องนี้หัวห้องกับผู้ดูแลโพสต์ได้เท่านั้น' } };
-      clock = Date.now(); return json(add(b.p_channel, ME, b.p_body, { photo: b.p_photo, reply_to: b.p_reply, mentions: b.p_mentions || [] }));
+      clock = Math.max(clock, Date.now()); return json(add(b.p_channel, ME, b.p_body, { photo: b.p_photo, reply_to: b.p_reply, mentions: b.p_mentions || [], q: !!b.p_q }));
     }
     case 'room_chat_edit': Object.assign(db.msgs.find(m => m.id === b.p_msg), { body: b.p_body, edited: true }); return null;
     case 'room_chat_delete': Object.assign(db.msgs.find(m => m.id === b.p_msg), { deleted: true }); db.reacts = db.reacts.filter(x => x.msg !== b.p_msg); return null;
     case 'room_chat_react': db.reacts = db.reacts.filter(x => !(x.msg === b.p_msg && x.user === ME && x.e === b.p_emoji)); if (b.p_on) db.reacts.push({ msg: b.p_msg, user: ME, e: b.p_emoji }); return null;
+    case 'room_chat_card': { let c = db.chans.find(x => x.card === b.p_card); if (!c) { c = { id: 'ch-card-' + b.p_card, name: 'แบบฝึกหัด 3.2', locked: false, pos: 1000, card: b.p_card }; db.chans.push(c); } return c.id; }
+    case 'room_chat_best': db.msgs.find(m => m.id === b.p_q).best = b.p_answer; return null;
+    case 'room_card_set': db.cardStatus = b.p_status; return null;
     case 'room_channel_add': { const c = { id: 'ch-' + (++seq), name: b.p_name, locked: !!b.p_locked, pos: db.chans.length }; db.chans.push(c); return c.id; }
     case 'room_channel_edit': Object.assign(db.chans.find(c => c.id === b.p_channel), { name: b.p_name, locked: b.p_locked }); return null;
   }
@@ -104,7 +110,6 @@ async function main() {
   await page.goto('https://sabaii.test/#/home');
   await page.waitForFunction(() => window.__sabaii?.state); await wait(600);
   if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(400); }
-  await page.evaluate(v => window.__sabaii.setPref('chat_style', v), process.env.CHAT_STYLE || 'a');
   await page.evaluate(() => { location.hash = '#/room'; });
   await page.waitForSelector('#ch-open', { timeout: 8000 }); await wait(600);
   const row = await page.textContent('#ch-open');
@@ -175,7 +180,39 @@ async function main() {
   check('หัวข้อว่าง = ชวนคุย', /ยังไม่มีใครคุยเรื่องกีฬาสี/.test(await page.textContent('.ch-list')));
   await shot('8-newchan');
 
+  // ---------------- คุยใต้การ์ดงาน
   await page.goBack(); await wait(500);
+  check('ยังไม่มีใครคุยเรื่องการ์ด = ไม่มีบรรทัดใต้การ์ด (ไม่รก)', await page.locator('.ch-talk').count() === 0);
+  await page.locator('.rm-hero, .rm-card').first().click(); await page.waitForSelector('#rm-talk'); await wait(300);
+  await page.click('#rm-talk'); await page.waitForSelector('#chat.show .ch-chips'); await wait(600);
+  check('เปิดที่คุยของการ์ด: หัวเป็นชื่องาน ไม่มีแท็บหัวข้อ', /แบบฝึกหัด 3.2/.test(await page.textContent('.ch-top')) && await page.locator('.ch-tab').count() === 0);
+  check('ปุ่มถามสำเร็จรูป', await page.locator('.ch-chip').count() === 5);
+  await shot('9-card-empty');
+  await page.click('.ch-chip:has-text("ถามข้อ")'); await wait(300);
+  check('ถามข้อ = แถบ "กำลังถาม" + ข้อ…', /กำลังถาม/.test(await page.textContent('.ch-bar')) && (await page.inputValue('#ch-in')) === 'ข้อ ');
+  await page.type('#ch-in', '7 ทำยังไง หาความเร่งไม่ได้'); await page.keyboard.press('Enter'); await wait(700);
+  const q = db.msgs.at(-1);
+  check('ส่งเป็นคำถาม', q.q === true && q.body === 'ข้อ 7 ทำยังไง หาความเร่งไม่ได้' && await page.locator('.ch-msg.isq').count() === 1);
+  // เพื่อนตอบ
+  const ans = add(q.ch, 'f1', 'ใช้ v² = u² + 2as นะ', { at: new Date(clock + 7200e3).toISOString() });
+  castIn('chat', { ch: q.ch }); await wait(900);
+  await page.locator('.ch-msg:has-text("v²") .ch-text').click(); await page.waitForSelector('.list-btn.good'); await wait(300);
+  await shot('10-choose');
+  await page.click('.list-btn.good'); await wait(700);
+  check('เลือกคำตอบที่ใช้ได้ = เขียว', q.best === ans.id && await page.locator('.ch-msg.isbest').count() === 1);
+  await page.click('.ch-chip:has-text("ส่งวันไหน")'); await wait(700);
+  check('ถามส่งวันไหน = แอปตอบจากการ์ด', /SABAii ตอบจากการ์ด/.test(await page.textContent('.ch-auto')) && /ส่งพรุ่งนี้/.test(await page.textContent('.ch-auto')) && /เสร็จแล้ว 2\/5/.test(await page.textContent('.ch-auto')));
+  await shot('11-card-talk');
+  await page.click('.ch-chip:has-text("เสร็จแล้ว")'); await wait(900);
+  check('✅ เสร็จแล้ว = ติ๊กการ์ด + บอกเพื่อน', db.cardStatus === 'done' && db.msgs.at(-1).body === '✅ ทำเสร็จแล้ว');
+  await page.goBack(); await wait(800);
+  await page.click('.rm-lanes button:has-text("เสร็จ")'); await wait(400);
+  check('หน้าห้อง: บรรทัดคุยใต้การ์ด', await page.locator('.ch-talk').count() === 1);
+  await shot('12-room-talk');
+  // คำถามที่ยังไม่มีคำตอบ = เหลือง "รอคำตอบ"
+  add(q.ch, 'f2', 'ข้อ 9 ด้วย ใครทำได้บ้าง', { q: true, at: new Date(clock + 9000e3).toISOString() }); castIn('chat', { ch: q.ch }); await wait(1200);
+  check('คำถามรอคำตอบ = บรรทัดเหลืองใต้การ์ด', await page.locator('.ch-talk.q').count() === 1 && /รอคำตอบ|ตอบแล้ว/.test(await page.textContent('.ch-talk')));
+  await shot('13-room-ask');
   check('ปุ่มย้อนกลับปิดแชท กลับหน้าห้อง', await page.locator('#chat').count() === 0 && /#\/?room/.test(page.url()));
   check('ไม่มี error ในหน้า', !errs.length, errs.join(' | '));
   await browser.close();

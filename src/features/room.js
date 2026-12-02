@@ -8,7 +8,7 @@ import { h, ic, put, toast, openModal, closeModal, confirmBox, subjIcon } from '
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 import { attachStudy, studyChanged, studyCast, studyStart } from './study.js';
-import { attachChat, chatCast, chatRow } from './chat.js';
+import { attachChat, chatCast, chatRow, talkLine, openCardTalk } from './chat.js';
 import { pickImage, prepareImage } from './images.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { app, S, today, visibleSubjects } from './shared.js';
@@ -117,7 +117,8 @@ async function load(force = false) {
     if (rm.view) attachStudy({ live: getLive, view: () => rm.view, me: () => cloud().user()?.id, face,
       setCard: async (c, status) => { if (await call('room_card_set', { p_card: c.id, p_status: status }, status === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน` : null)) load(true); } });
     studyChanged();
-    if (rm.view) attachChat({ cloud: () => app.cloud, live: getLive, view: () => rm.view, face, myRole, roles: ROLES, style: () => S().prefs.chat_style || 'a', online: m => online(m) || doingIds().has(m.id), rerender });
+    if (rm.view) attachChat({ cloud: () => app.cloud, live: getLive, view: () => rm.view, face, myRole, roles: ROLES, dueText, cardIcon: c => c.photo ? photoInto(h('span.rm-th.ch-cic'), c.photo) : h('span.si-box.ch-cic', { html: subjIcon(subjectFor(c.subject) || { name: c.subject || '' }) }),
+      setDone: async c => { const ok = await call('room_card_set', { p_card: c.id, p_status: 'done' }, `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน`); if (ok) load(true); return ok; }, online: m => online(m) || doingIds().has(m.id), rerender });
   } catch (e) { rm.err = e.offline ? 'ออฟไลน์อยู่ — ต่อเน็ตแล้วห้องจะโหลดเอง' : (e.message || 'โหลดห้องไม่ได้'); }
   finally {
     rm.loading = false;
@@ -326,13 +327,15 @@ function card(c, showDate = true) {
       h('span.rm-m', subjName, dt ? [sep(), h('span', dt)] : '', sep(), h('span', (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'เพิ่ม'))),
     st === 'pending' ? h('span.rm-ptag', `ยืนยัน ${(c.yes || []).length}/2`) : h('span.rm-ptag.hid', 'ซ่อนแล้ว'),
     st === 'pending' ? voteRow(c) : '');
-  return h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { ...open, 'aria-label': `${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date).text : ''}` },
+  const talk = talkLine(c); // 0.35 คุยใต้การ์ดงาน: มีคนถาม/คุยอยู่ = บรรทัดใต้การ์ด
+  const el = h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { ...open, 'aria-label': `${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date).text : ''}` },
     icon,
     h('span.rm-ct', h('b', c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''),
       h('span.rm-m', subjName.textContent ? subjName : '', dt ? [subjName.textContent ? sep() : '', h('span' + (late ? '.late' : ''), dt)] : '',
         owners.length ? h('span.rm-own', owners.map(m => m.me ? 'ฉัน' : m.name).join(' · ')) : '',
         doing.length ? [sep(), h('span.rm-doing', h('span.rm-faces', doing.slice(0, 3).map(m => face(m, 18, false))), `${doing.length} กำลังทำ`)] : '')),
     ring(c.done, all));
+  return talk ? h('div.rm-cwrap', el, talk) : el;
 }
 
 /** การ์ดพระเอก: งานที่ห้อง "รีบที่สุด" (เลยกำหนด/ใกล้สุด ที่ฉันยังไม่เสร็จ) · หน้าปกเป็นรูปกระดาน สีพื้นจากรูป · หน้าเพื่อนที่เสร็จแล้ว · ทำด้วยกัน */
@@ -381,6 +384,7 @@ function hero(c, v) {
         (c.owners || []).length ? 'ทำโดย ' + c.owners.map(memberById).filter(Boolean).map(m => m.me ? 'ฉัน' : m.name).join(', ') : ''].filter(Boolean).join(' · ')),
       h('div.rh-bar', h('i', { style: { width: Math.round(c.done / Math.max(1, all) * 100) + '%' } })),
       h('div.rh-row', h('span.rm-faces', doneBy.slice(0, 5).map(m => face(m, 24, false))), h('b', `เสร็จแล้ว ${c.done}/${all}`)),
+      talkLine(c, true),
       h('div.rh-btns',
         kindOf() === 'club' ? '' : h('button.rh-go', { type: 'button', onclick: e => { e.stopPropagation(); studyStart(c); } }, together ? `ทำด้วยกัน · ${together} คน` : 'เริ่มทำด้วยกัน'),
         h('button.rh-mine' + (inMine(c) ? '.on' : ''), { type: 'button', onclick: e => { e.stopPropagation(); addToMine(c); } }, inMine(c) ? '✓ ในงานฉัน' : '+ งานฉัน'))));
@@ -629,6 +633,7 @@ function cardSheet(c) {
     kindOf() === 'group' || (c.owners || []).length ? ownersRow(c) : '',
     h('p.rm-grp', 'ของฉันทำถึงไหนแล้ว'),
     h('div.rm-seg', { role: 'group', 'aria-label': 'สถานะของฉัน' }, LANES.map(([k, label]) => h('button', { 'aria-pressed': String(c.status === k), onclick: () => set(k) }, label))),
+    h('button.btn.primary.wide.rm-talk', { id: 'rm-talk', onclick: () => { closeModal(); setTimeout(() => openCardTalk(c), 300); } }, h('span', { html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5z"/></svg>' }), 'ถาม/คุยเรื่องงานนี้'),
     h('div.rm-sheet-actions',
       h('button.btn.ghost', { disabled: mineAlready, onclick: async () => {
         closeModal(); await addToMine(c);

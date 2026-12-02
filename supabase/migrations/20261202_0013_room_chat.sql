@@ -5,6 +5,9 @@
 --                           ลบได้: คนเขียน หรือหัวห้อง/ผู้ดูแล (ข้อความหาย เหลือแค่ "ข้อความถูกลบ")
 --   room_message_reactions  อีโมจิใต้ข้อความ (คนละหลายอัน ข้อความละไม่เกิน 20 แบบ)
 --   room_channel_reads      อ่านถึงไหนแล้ว → เลขยังไม่อ่าน + เลข @ ถึงฉัน
+-- 2 ธ.ค. (เจ้าของ "ไม่ชอบแบบแชททั่ว ๆ ไป ต้องใช้งานง่ายที่สุด" → เลือก A จาก mockups/sabaii-room-talk.html): คุยใต้การ์ดงาน
+--   room_channels.card_id   ที่คุยของการ์ดงาน 1 ใบ (สร้างตอนมีคนเปิดครั้งแรก · ลบการ์ด = ที่คุยหายด้วย) · ไม่ขึ้นเป็นแท็บหัวข้อ
+--   room_messages.is_q      ข้อความนี้เป็น "คำถาม" (❓) · best = คำตอบที่คนถาม (หรือหัวห้อง/ผู้ดูแล) เลือกว่าใช้ได้
 -- กันสแปม/กันแกล้ง: ถูกปิดสิทธิ์ (muted_until) = ส่งข้อความไม่ได้ด้วย · คนละไม่เกิน 20 ข้อความ/นาที
 -- เหมือนตารางห้องอื่น: RLS เปิด ไม่มี policy ไม่มีสิทธิ์ตรง — ใช้ผ่านฟังก์ชัน room_chat_* / room_channel_* เท่านั้น
 
@@ -14,6 +17,7 @@ create table if not exists public.room_channels (
   name        text        not null check (char_length(btrim(name)) between 1 and 24),
   locked      boolean     not null default false,
   pos         int         not null default 0,
+  card_id     uuid        unique references public.room_cards (id) on delete cascade,
   created_at  timestamptz not null default now()
 );
 create index if not exists room_channels_room on public.room_channels (room_id, pos);
@@ -26,6 +30,8 @@ create table if not exists public.room_messages (
   photo       text        check (photo is null or char_length(photo) <= 200),
   reply_to    uuid        references public.room_messages (id) on delete set null,
   mentions    uuid[]      not null default '{}',
+  is_q        boolean     not null default false,
+  best        uuid        references public.room_messages (id) on delete set null,
   created_at  timestamptz not null default now(),
   edited_at   timestamptz,
   deleted_at  timestamptz
@@ -62,9 +68,9 @@ revoke all on public.room_channels, public.room_messages, public.room_message_re
 create or replace function private.room_chat_ensure(p_room uuid)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 begin
-  if exists (select 1 from public.room_channels where room_id = p_room) then return; end if;
+  if exists (select 1 from public.room_channels where room_id = p_room and card_id is null) then return; end if;
   perform pg_advisory_xact_lock(hashtext('room_chat_ensure:' || p_room::text));
-  if exists (select 1 from public.room_channels where room_id = p_room) then return; end if;
+  if exists (select 1 from public.room_channels where room_id = p_room and card_id is null) then return; end if;
   insert into public.room_channels (room_id, name, locked, pos) values
     (p_room, 'ทั่วไป', false, 0),
     (p_room, case (select kind from public.rooms where id = p_room) when 'club' then 'งานที่ต้องส่ง' when 'group' then 'แบ่งงาน' else 'การบ้าน' end, false, 1),
@@ -90,7 +96,7 @@ create or replace function private.room_chat_json(m public.room_messages)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', m.id, 'ch', m.channel_id, 'by', m.user_id, 'at', m.created_at,
     'body', case when m.deleted_at is null then m.body end, 'photo', case when m.deleted_at is null then m.photo end,
-    'edited', m.edited_at is not null, 'deleted', m.deleted_at is not null, 'mentions', to_jsonb(m.mentions),
+    'edited', m.edited_at is not null, 'deleted', m.deleted_at is not null, 'mentions', to_jsonb(m.mentions), 'q', m.is_q, 'best', m.best,
     'reply', (select jsonb_build_object('id', r.id, 'by', r.user_id, 'body', case when r.deleted_at is null then left(r.body, 120) end,
                 'photo', r.deleted_at is null and r.photo is not null) from public.room_messages r where r.id = m.reply_to),
     'reactions', (select coalesce(jsonb_agg(jsonb_build_object('e', x.emoji, 'n', x.n, 'me', x.me) order by x.first), '[]'::jsonb)
@@ -109,7 +115,11 @@ begin
   if not private.room_member(p_room) then raise exception 'ไม่ได้อยู่ในห้องนี้' using errcode = '42501'; end if;
   perform private.room_chat_ensure(p_room);
   select joined_at into since from public.room_members where room_id = p_room and user_id = me;
-  return (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'locked', c.locked, 'pos', c.pos,
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'name', c.name, 'locked', c.locked, 'pos', c.pos, 'card', c.card_id,
+      'ask', (select jsonb_build_object('id', m.id, 'by', m.user_id, 'body', left(m.body, 80), 'at', m.created_at,
+                'answers', (select count(*) from public.room_messages a where a.channel_id = c.id and a.created_at > m.created_at and a.deleted_at is null and a.user_id is distinct from m.user_id))
+              from public.room_messages m where m.channel_id = c.id and m.is_q and m.best is null and m.deleted_at is null
+              order by m.created_at desc limit 1),
       'unread', (select count(*) from public.room_messages m where m.channel_id = c.id and m.deleted_at is null and m.user_id is distinct from me
                    and m.created_at > coalesce((select r.read_at from public.room_channel_reads r where r.channel_id = c.id and r.user_id = me), since)),
       'mention', (select count(*) from public.room_messages m where m.channel_id = c.id and m.deleted_at is null and m.user_id is distinct from me
@@ -140,7 +150,7 @@ declare id uuid;
 begin
   perform private.room_need_mod(p_room);
   perform private.room_chat_ensure(p_room);
-  if (select count(*) from public.room_channels where room_id = p_room) >= 15 then raise exception 'ห้องหนึ่งมีได้ไม่เกิน 15 ช่อง' using errcode = 'P0001'; end if;
+  if (select count(*) from public.room_channels where room_id = p_room and card_id is null) >= 15 then raise exception 'ห้องหนึ่งมีได้ไม่เกิน 15 ช่อง' using errcode = 'P0001'; end if;
   insert into public.room_channels (room_id, name, locked, pos)
     values (p_room, btrim(regexp_replace(p_name, '^#+', '')), coalesce(p_locked, false),
             coalesce((select max(pos) + 1 from public.room_channels where room_id = p_room), 0))
@@ -161,7 +171,8 @@ returns void language plpgsql volatile security definer set search_path = '' as 
 declare rid uuid := private.room_chat_room(p_channel);
 begin
   perform private.room_need_mod(rid);
-  if (select count(*) from public.room_channels where room_id = rid) <= 1 then raise exception 'ต้องเหลืออย่างน้อย 1 ช่อง' using errcode = 'P0001'; end if;
+  if (select card_id from public.room_channels where id = p_channel) is null
+     and (select count(*) from public.room_channels where room_id = rid and card_id is null) <= 1 then raise exception 'ต้องเหลืออย่างน้อย 1 ช่อง' using errcode = 'P0001'; end if;
   delete from public.room_channels where id = p_channel;
 end $$;
 
@@ -176,7 +187,39 @@ begin
     order by m.created_at desc limit least(greatest(coalesce(p_limit, 50), 1), 100)) x);
 end $$;
 
-create or replace function public.room_chat_send(p_channel uuid, p_body text default '', p_photo text default null, p_reply uuid default null, p_mentions uuid[] default null)
+-- ที่คุยของการ์ดงาน (ยังไม่มี = สร้าง) → id ช่อง
+create or replace function public.room_chat_card(p_card uuid)
+returns uuid language plpgsql volatile security definer set search_path = '' as $$
+declare c public.room_cards; id uuid;
+begin
+  select * into c from public.room_cards where room_cards.id = p_card;
+  if c.id is null or c.state = 'hidden' then raise exception 'ไม่เจองานนี้' using errcode = 'P0002'; end if;
+  if not private.room_member(c.room_id) then raise exception 'ไม่ได้อยู่ในห้องนี้' using errcode = '42501'; end if;
+  select x.id into id from public.room_channels x where x.card_id = p_card;
+  if id is null then
+    insert into public.room_channels (room_id, name, card_id, pos) values (c.room_id, left(btrim(c.title), 24), p_card, 1000)
+      on conflict (card_id) do nothing returning room_channels.id into id;
+    if id is null then select x.id into id from public.room_channels x where x.card_id = p_card; end if;
+  end if;
+  return id;
+end $$;
+
+-- คำตอบที่ใช้ได้ของคำถาม (คนถาม หรือหัวห้อง/ผู้ดูแล) · p_answer null = ยกเลิก
+create or replace function public.room_chat_best(p_q uuid, p_answer uuid)
+returns void language plpgsql volatile security definer set search_path = '' as $$
+declare q public.room_messages; r text;
+begin
+  select * into q from public.room_messages where id = p_q;
+  if q.id is null or not q.is_q or q.deleted_at is not null then raise exception 'ไม่เจอคำถามนี้' using errcode = 'P0002'; end if;
+  r := private.room_role(q.room_id);
+  if r is null then raise exception 'ไม่ได้อยู่ในห้องนี้' using errcode = '42501'; end if;
+  if q.user_id is distinct from (select auth.uid()) and r not in ('head', 'mod') then raise exception 'เลือกได้เฉพาะคนถาม' using errcode = '42501'; end if;
+  if p_answer is not null and not exists (select 1 from public.room_messages a where a.id = p_answer and a.channel_id = q.channel_id and a.deleted_at is null and a.id <> q.id) then
+    raise exception 'ไม่เจอคำตอบนี้' using errcode = 'P0002'; end if;
+  update public.room_messages set best = p_answer where id = p_q;
+end $$;
+
+create or replace function public.room_chat_send(p_channel uuid, p_body text default '', p_photo text default null, p_reply uuid default null, p_mentions uuid[] default null, p_q boolean default false)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare me uuid := (select auth.uid()); rid uuid := private.room_chat_room(p_channel); r text := private.room_role(rid);
   b text := btrim(coalesce(p_body, '')); m public.room_messages;
@@ -192,8 +235,8 @@ begin
   if p_reply is not null and not exists (select 1 from public.room_messages where id = p_reply and channel_id = p_channel) then p_reply := null; end if;
   if (select count(*) from public.room_messages where user_id = me and created_at > now() - interval '1 minute') >= 20 then
     raise exception 'ส่งเร็วเกินไป รอแป๊บนึงนะ' using errcode = 'P0001'; end if;
-  insert into public.room_messages (room_id, channel_id, user_id, body, photo, reply_to, mentions)
-    values (rid, p_channel, me, b, p_photo, p_reply,
+  insert into public.room_messages (room_id, channel_id, user_id, body, photo, reply_to, is_q, mentions)
+    values (rid, p_channel, me, b, p_photo, p_reply, coalesce(p_q, false),
             coalesce((select array_agg(distinct u) from unnest(p_mentions) u
                       where u <> me and exists (select 1 from public.room_members x where x.room_id = rid and x.user_id = u)), '{}'))
     returning * into m;
@@ -255,9 +298,9 @@ end $$;
 
 revoke all on function public.room_chat_channels(uuid), public.room_chat_unread(), public.room_channel_add(uuid, text, boolean),
   public.room_channel_edit(uuid, text, boolean), public.room_channel_delete(uuid), public.room_chat_list(uuid, timestamptz, int),
-  public.room_chat_send(uuid, text, text, uuid, uuid[]), public.room_chat_edit(uuid, text), public.room_chat_delete(uuid),
+  public.room_chat_send(uuid, text, text, uuid, uuid[], boolean), public.room_chat_card(uuid), public.room_chat_best(uuid, uuid), public.room_chat_edit(uuid, text), public.room_chat_delete(uuid),
   public.room_chat_react(uuid, text, boolean), public.room_chat_read(uuid) from public, anon;
 grant execute on function public.room_chat_channels(uuid), public.room_chat_unread(), public.room_channel_add(uuid, text, boolean),
   public.room_channel_edit(uuid, text, boolean), public.room_channel_delete(uuid), public.room_chat_list(uuid, timestamptz, int),
-  public.room_chat_send(uuid, text, text, uuid, uuid[]), public.room_chat_edit(uuid, text), public.room_chat_delete(uuid),
+  public.room_chat_send(uuid, text, text, uuid, uuid[], boolean), public.room_chat_card(uuid), public.room_chat_best(uuid, uuid), public.room_chat_edit(uuid, text), public.room_chat_delete(uuid),
   public.room_chat_react(uuid, text, boolean), public.room_chat_read(uuid) to authenticated;
