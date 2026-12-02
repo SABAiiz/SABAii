@@ -30,12 +30,13 @@ const normalize = t => String(t || '')
 export function findTime(t) {
   t = normalize(t);
   const pats = [
-    [/(\d{1,2})[:.](\d{2})\s*(?:น\.|นาฬิกา)?/, m => [+m[1], +m[2]]],
+    [/(?<!(?:ข้อ|หน้า|แบบฝึกหัด|แบบฝึก|บทที่|บท|ใบงานที่|ใบงาน)\s?)(?<!\d)(\d{1,2})[:.](\d{2})\s*(?:น\.|นาฬิกา)?/, m => [+m[1], +m[2]]],
     [/เที่ยงคืน/, () => [23, 59]],
     [/เที่ยง(?:วัน)?(?!คืน)/, () => [12, 0]],
     [new RegExp(`บ่าย\\s?${NUM}(?:\\s?โมง)?(?:\\s?ครึ่ง)?`), m => [12 + (num(m[1]) % 12 || 1), /ครึ่ง/.test(m[0]) ? 30 : 0]],
-    [/บ่ายโมง/, () => [13, 0]],
+    [/บ่ายโมง(?:\s?ครึ่ง)?/, m => [13, /ครึ่ง/.test(m[0]) ? 30 : 0]],
     [new RegExp(`${NUM}\\s?ทุ่ม(?:\\s?ครึ่ง)?`), m => [18 + num(m[1]), /ครึ่ง/.test(m[0]) ? 30 : 0]],
+    [/(?<!(?:\d|หนึ่ง|นึง|สอง|สาม|สี่|ห้า|หก)\s?)ทุ่ม(?:นึง|หนึ่ง)?(?:\s?ครึ่ง)?/, m => [19, /ครึ่ง/.test(m[0]) ? 30 : 0]],
     [new RegExp(`(?:ตี)\\s?${NUM}(?:\\s?ครึ่ง)?`), m => [num(m[1]), /ครึ่ง/.test(m[0]) ? 30 : 0]],
     [new RegExp(`${NUM}\\s?โมง(?:เช้า|เย็น)?(?:\\s?ครึ่ง)?`), m => {
       let h = num(m[1]);
@@ -56,6 +57,9 @@ export function findTime(t) {
 /** หาวัน → { date: Date, text, fuzzy } หรือ null · now = เวลาปัจจุบันของเครื่อง */
 export function findDate(t, now = new Date()) {
   t = normalize(t);
+  // มีคำว่า ส่ง/สอบ/ภายใน → วันที่ตามหลังคำนั้นมาก่อน ("ครูสั่งวันนี้ ส่งวันศุกร์" = ศุกร์)
+  const cue = t.search(/(?:ส่ง|สอบ|ภายใน)(?!.*(?:ส่ง|สอบ|ภายใน))/);
+  if (cue > 0) { const r = findDate(t.slice(cue), now); if (r) return r; }
   const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const plus = n => { const d = new Date(base); d.setDate(d.getDate() + n); return d; };
 
@@ -65,13 +69,14 @@ export function findDate(t, now = new Date()) {
 
   // วันที่ 20 / 20 พ.ย. / 20/11 / 20 พฤศจิกายน 2569
   const monthAlt = MONTHS.map(([k]) => esc(k)).join('|');
-  let m = t.match(new RegExp(`(?:วันที่\\s?)?(\\d{1,2})\\s?(${monthAlt})(?:\\s?(\\d{2,4}))?`));
+  let m = t.match(new RegExp(`(?:วันที่\\s?)?(\\d{1,2})\\s?(${monthAlt})(?:\\s?(\\d{2,4})(?![\\d:]|\\.\\d|\\s?(?:โมง|ทุ่ม|น\\.|นาฬิกา)))?`));
   if (m) {
     const mon = MONTHS.find(([k]) => k === m[2])[1];
-    return { date: pickYear(+m[1], mon, m[3], base), text: m[0] };
+    const d = pickYear(+m[1], mon, m[3], base);
+    if (d) return { date: d, text: m[0] };
   }
-  m = t.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
-  if (m && +m[2] >= 1 && +m[2] <= 12) return { date: pickYear(+m[1], +m[2] - 1, m[3], base), text: m[0] };
+  m = t.match(/(?<![ก-ฮ]\.|\d)(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/); // ไม่ใช่ห้อง "ม.4/2"
+  if (m && +m[2] >= 1 && +m[2] <= 12) { const d = pickYear(+m[1], +m[2] - 1, m[3], base); if (d) return { date: d, text: m[0] }; }
   m = t.match(/วันที่\s?(\d{1,2})(?!\s?\d)/);
   if (m) {
     const day = +m[1];
@@ -87,7 +92,7 @@ export function findDate(t, now = new Date()) {
   // วันในสัปดาห์ (+ "หน้า" = สัปดาห์หน้า) — วันเดียวกับวันนี้ = สัปดาห์หน้า
   for (const [k, dow] of DOW) {
     const short = k.endsWith('.');
-    const re = new RegExp(`(?:วัน)?${esc(k)}(\\s?(?:หน้า|ถัดไป))?`);
+    const re = new RegExp(`(?:วัน)?(?<!ดาว|ดวง|พระ)${esc(k)}(\\s?(?:หน้า|ถัดไป))?`); // ดาวอังคาร ดวงจันทร์ พระอาทิตย์ ≠ วัน
     const mm = t.match(re);
     if (!mm) continue;
     // คำย่อ "จ." "อ." ใช้ได้เฉพาะเมื่ออยู่เดี่ยว ๆ หรือตามหลัง วัน/ส่ง/สอบ และตามด้วยช่องว่าง/ตัวเลข/"หน้า"/ท้ายข้อความ — กัน "อ.สมชาย"
@@ -106,11 +111,12 @@ function pickYear(day, mon, yearTxt, base) {
     let n = +yearTxt;
     if (n < 100) n += n >= 50 ? 2500 : 2000; // 69 → 2569 (พ.ศ.)
     y = n > 2400 ? n - 543 : n;
-    return new Date(y, mon, day);
+    const d = new Date(y, mon, day);
+    return d.getMonth() === mon ? d : null; // 31 พ.ย. / 30 ก.พ. = ไม่มีวันนั้น
   }
   let d = new Date(y, mon, day);
   if (d < new Date(base.getFullYear(), base.getMonth() - 1, base.getDate())) d = new Date(y + 1, mon, day); // ผ่านไปนานแล้ว = ปีหน้า
-  return d;
+  return d.getMonth() === mon ? d : null;
 }
 
 /** หาวิชาจากรายชื่อวิชาของผู้ใช้ (ชื่อ + ชื่อเล่น) — คำยาวก่อน กัน "ไทย" แย่ง "ภาษาไทย" */
