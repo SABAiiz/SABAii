@@ -1,0 +1,47 @@
+name: SABAii stable release regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/sabaii-stable-release.yml'
+      - 'index.html'
+      - 'sw.js'
+      - 'src/**'
+      - 'supabase/**'
+      - 'tests/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sabaii-stable-release-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Bangkok
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.x'
+      - name: Run Node tests
+        run: node --test tests/*.test.mjs
+      - name: Install Chromium for browser tests
+        run: |
+          test_runtime="$RUNNER_TEMP/sabaii-playwright"
+          npm install --prefix "$test_runtime" --no-audit --no-fund playwright@1.57.0
+          "$test_runtime/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+          echo "NODE_PATH=$test_runtime/node_modules" >> "$GITHUB_ENV"
+      - name: Verify local data, account boundaries and offline recovery
+        run: |
+          node --test tests/offline.e2e.cjs
+          node tests/account.e2e.cjs
+          node tests/shortcuts.e2e.cjs
