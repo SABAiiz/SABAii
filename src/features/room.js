@@ -8,6 +8,7 @@ import { h, ic, put, toast, openModal, closeModal, confirmBox, subjIcon } from '
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 import { attachStudy, studyChanged, studyCast, studyStart } from './study.js';
+import { attachChat, chatCast, chatRow } from './chat.js';
 import { pickImage, prepareImage } from './images.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { app, S, today, visibleSubjects } from './shared.js';
@@ -42,7 +43,7 @@ const stateOf = c => c.state || 'live';
 const ONLINE_MS = 15 * 60e3;
 const rm = { rooms: null, cur: null, view: null, lane: 'todo', loading: false, err: '', at: 0, root: null, seen: null };
 let live = null;
-const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => { rerender(); studyChanged(); }, onState: () => rerender(), onCards: () => { rm.at = 0; load(true); }, onCast: (e, p) => studyCast(e, p) });
+const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => { rerender(); studyChanged(); }, onState: () => rerender(), onCards: () => { rm.at = 0; load(true); }, onCast: (e, p) => { studyCast(e, p); chatCast(e, p); } });
 /** เปิดแอป (main.js) → ต่อช่องสดของห้องที่อยู่ เพื่อนเห็นว่าเราออนไลน์แม้ไม่ได้เปิดแท็บห้อง */
 export function startLive() { if (cloud()?.user() && !rm.at) { restore(); load(true); } }
 document.addEventListener('visibilitychange', () => { if (!live) return; document.visibilityState === 'visible' ? live.resume() : live.pause(); });
@@ -95,7 +96,9 @@ async function load(force = false) {
   try {
     // รู้ห้องที่จะเปิดอยู่แล้ว → ขอรายชื่อห้องกับกระดานพร้อมกัน (รอเซิร์ฟเวอร์รอบเดียว แทนสองรอบต่อกัน)
     const want = rm.cur || S().prefs.room_id;
-    const [mine, early] = await Promise.all([cloud().rpc('room_mine'), want ? cloud().rpc('room_view', { p_room: want }).catch(() => null) : null]);
+    const [mine, early, chatUn] = await Promise.all([cloud().rpc('room_mine'), want ? cloud().rpc('room_view', { p_room: want }).catch(() => null) : null,
+      cloud().rpc('room_chat_unread').catch(() => null)]); // 0.35 แชทที่ยังไม่อ่านของทุกห้อง (เลขบนชิปห้อง)
+    if (chatUn && typeof chatUn === 'object') rm.chatUn = chatUn;
     rm.rooms = Array.isArray(mine) ? mine : [];
     let id = rm.cur && rm.rooms.some(r => r.id === rm.cur) ? rm.cur : S().prefs.room_id; // rm.cur ณ ตอนนี้ = ห้องที่ผู้ใช้เลือกล่าสุด
     if (!rm.rooms.some(r => r.id === id)) id = rm.rooms[0]?.id || null;
@@ -114,6 +117,7 @@ async function load(force = false) {
     if (rm.view) attachStudy({ live: getLive, view: () => rm.view, me: () => cloud().user()?.id, face,
       setCard: async (c, status) => { if (await call('room_card_set', { p_card: c.id, p_status: status }, status === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน` : null)) load(true); } });
     studyChanged();
+    if (rm.view) attachChat({ cloud: () => app.cloud, live: getLive, view: () => rm.view, face, myRole, roles: ROLES, online: m => online(m) || doingIds().has(m.id), rerender });
   } catch (e) { rm.err = e.offline ? 'ออฟไลน์อยู่ — ต่อเน็ตแล้วห้องจะโหลดเอง' : (e.message || 'โหลดห้องไม่ได้'); }
   finally {
     rm.loading = false;
@@ -122,6 +126,8 @@ async function load(force = false) {
   }
 }
 /** 0.32 เปิดห้องอยู่ = เห็นของใหม่ของห้องนั้นแล้ว (เลขแดงบนชิปห้องหาย) */
+/** แชทที่ยังไม่อ่านของห้องนั้น (0.35) */
+const chatN = r => rm.chatUn?.[r.id]?.n || 0;
 function markSeen() {
   const r = rm.rooms?.find(x => x.id === rm.cur);
   if (!r || !onRoom() || (!r.fresh && rm.seen === r.id)) return;
@@ -130,7 +136,7 @@ function markSeen() {
 }
 /** จุดแดงที่แท็บ "ห้อง" = มีของใหม่ในห้องไหนก็ได้ (ไม่นับห้องที่เปิดดูอยู่) */
 function navDot() {
-  const n = (rm.rooms || []).reduce((a, r) => a + (onRoom() && r.id === rm.cur ? 0 : r.fresh || 0), 0);
+  const n = (rm.rooms || []).reduce((a, r) => a + (onRoom() && r.id === rm.cur ? 0 : (r.fresh || 0) + chatN(r)), 0);
   document.querySelector('#nav a[data-r="room"]')?.classList.toggle('has-dot', n > 0);
 }
 window.addEventListener('hashchange', () => { if (onRoom()) { markSeen(); navDot(); } });
@@ -418,13 +424,14 @@ export function roomView(root, arg) {
     h('div.rm-row', { role: 'list', 'aria-label': `สมาชิก ${v.members.length} คน` },
       seenSort.slice(0, 12).map(m => h('button.rm-who', { role: 'listitem', onclick: () => { location.hash = m.me ? '#/profile' : '#/profile/' + m.id; }, 'aria-label': m.me ? 'ฉัน' : m.name }, face(m), h('span', m.me ? 'ฉัน' : m.name))),
       h('button.rm-who.rm-more', { onclick: membersSheet, 'aria-label': 'ดูสมาชิกทั้งหมด' }, h('span.rm-face', { style: { '--s': '52px' } }, h('b', String(v.members.length))), h('span', 'ทั้งห้อง'))),
+    chatRow(),
     top ? (isEvent(top) ? eventHero(top, v) : hero(top, v)) : '',
     h('div.rm-lanes', { role: 'tablist', 'aria-label': 'คอลัมน์' }, LANES.map(([k, label]) =>
       h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { rm.lane = k; rerender(); } }, label, h('sup', String(by[k].length))))),
     lane.length ? h('div.rm-cards', rm.lane === 'done' ? lane.map(c => card(c, false)) : grouped(lane))
       : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? 'ไม่มีงานค้าง เก่งมาก' : 'ยังไม่มีการ์ดของห้อง') : rm.lane === 'doing' ? 'ยังไม่ได้เริ่มทำงานไหน' : 'ยังไม่มีงานที่เสร็จ'),
           h('small', rm.lane === 'todo' && !v.cards.length ? { class: 'ครูสั่งงานอะไร เพิ่มเป็นการ์ดเดียว ทั้งห้องได้เห็นเหมือนกัน', club: 'มีอะไรต้องส่ง หรือนัดซ้อม/ประชุม เพิ่มเป็นการ์ด ทุกคนได้เห็นและได้แจ้งเตือน', group: 'แบ่งงานเป็นการ์ดย่อย แล้วเลือกว่าใครทำส่วนไหน' }[kindOf()] : 'แตะการ์ดแล้วเลือกว่าทำถึงไหนแล้ว')),
-    v.room.muted_until ? h('p.rm-err', `ถูกปิดสิทธิ์เพิ่มการ์ดถึง ${new Date(v.room.muted_until).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} · ยังยืนยันการ์ดของเพื่อนได้`)
+    v.room.muted_until ? h('p.rm-err', `ถูกปิดสิทธิ์โพสต์ (การ์ด + แชท) ถึง ${new Date(v.room.muted_until).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} · ยังยืนยันการ์ดของเพื่อนได้`)
       : h('button.btn.primary.wide.rm-add', { onclick: addSheet }, h('span', { html: ic('plus') }), kindOf() === 'class' ? 'เพิ่มการ์ดให้ทั้งห้อง' : kindOf() === 'club' ? 'เพิ่มงานหรือนัด' : 'เพิ่มงานของกลุ่ม'));
 }
 
@@ -439,7 +446,7 @@ function emptyState() {
       h('div.rm-cta',
         h('button.btn.primary', { onclick: createSheet }, 'สร้างห้อง'),
         h('button.btn.ghost', { onclick: joinSheet }, 'เข้าห้องด้วยรหัส')),
-      h('small.rm-note', { html: ic('lock') + 'เห็นกันแค่ชื่อเล่นกับรูปโปรไฟล์ · ไม่มีแชท · งานส่วนตัวของคุณไม่ถูกแชร์' }))];
+      h('small.rm-note', { html: ic('lock') + 'เห็นกันแค่ชื่อเล่นกับรูปโปรไฟล์ · แชทเห็นเฉพาะคนในห้อง · งานส่วนตัวของคุณไม่ถูกแชร์' }))];
 }
 
 /* ---------------------------------------------------------------- กล่องต่าง ๆ */
@@ -534,14 +541,14 @@ function memberActions(m) {
   const head = myRole() === 'head', after = () => { live?.cardsChanged(); load(true); };
   const roles = (head ? ['mod', 'scribe', 'member'] : ['scribe', 'member']);
   const setRole = async r => { closeModal(); if (await call('room_set_role', { p_room: room.id, p_user: m.id, p_role: r }, r === 'member' ? `${m.name} เป็นสมาชิกแล้ว` : `${m.name} เป็น${ROLES[r][1]}แล้ว ${ROLES[r][0]}`)) after(); };
-  const mute = async d => { closeModal(); if (await call('room_mute', { p_room: room.id, p_user: m.id, p_days: d }, d ? `ปิดสิทธิ์เพิ่มการ์ดของ ${m.name} ${d} วัน` : `เปิดสิทธิ์ให้ ${m.name} แล้ว`)) after(); };
+  const mute = async d => { closeModal(); if (await call('room_mute', { p_room: room.id, p_user: m.id, p_days: d }, d ? `ปิดสิทธิ์โพสต์ของ ${m.name} ${d} วัน (การ์ด + แชท)` : `เปิดสิทธิ์ให้ ${m.name} แล้ว`)) after(); };
   closeModal();
   setTimeout(() => openModal({ title: m.name, label: 'จัดการสมาชิก', body: h('div.rm-act',
     h('p.rm-meta', face(m, 44, false), h('span', h('b.rn-' + roleOf(m), m.name), h('small', [ROLES[roleOf(m)][1], m.username ? '@' + m.username : '', m.muted ? '🔇 ปิดสิทธิ์อยู่' : ''].filter(Boolean).join(' · ')))),
     h('p.rm-grp', 'ยศ'),
     h('div.rm-seg.rm-roles', { role: 'group', 'aria-label': 'ยศ' }, roles.map(r => h('button', { id: 'rm-role-' + r, 'aria-pressed': String(roleOf(m) === r), onclick: () => roleOf(m) !== r && setRole(r) }, (ROLES[r][0] ? ROLES[r][0] + ' ' : '') + ROLES[r][1]))),
     h('p.rm-tip', ROLE_TIPS[roleOf(m) === 'head' ? 'head' : roleOf(m)]),
-    ['scribe', 'member'].includes(roleOf(m)) ? [h('p.rm-grp', 'ปิดสิทธิ์เพิ่มการ์ด'), m.muted
+    ['scribe', 'member'].includes(roleOf(m)) ? [h('p.rm-grp', 'ปิดสิทธิ์โพสต์ (การ์ด + แชท)'), m.muted
       ? h('button.btn.ghost', { id: 'rm-unmute', onclick: () => mute(0) }, 'เปิดสิทธิ์คืน')
       : h('div.row2', h('button.btn.ghost', { id: 'rm-mute-1', onclick: () => mute(1) }, '1 วัน'), h('button.btn.ghost', { id: 'rm-mute-7', onclick: () => mute(7) }, '7 วัน'))] : '',
     h('div.rm-sheet-actions',
@@ -569,9 +576,9 @@ function roomPills() {
   if ((rm.rooms?.length || 0) < 2) return '';
   const el = h('div.rm-pills', { role: 'tablist', 'aria-label': 'ห้องของฉัน' },
     rm.rooms.map(r => h('button.rm-pill' + (r.id === rm.cur ? '.on' : ''), { role: 'tab', 'aria-selected': String(r.id === rm.cur), 'data-room': r.id,
-      onclick: () => { if (r.id !== rm.cur) { rm.lane = 'todo'; pickRoom(r.id); } }, 'aria-label': `${KINDS[kindOf(r)].label} ${r.name}${r.fresh && r.id !== rm.cur ? ` · ของใหม่ ${r.fresh}` : ''}` },
+      onclick: () => { if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; pickRoom(r.id); } }, 'aria-label': `${KINDS[kindOf(r)].label} ${r.name}${(r.fresh || chatN(r)) && r.id !== rm.cur ? ` · ของใหม่ ${(r.fresh || 0) + chatN(r)}` : ''}` },
       h('i', { style: { '--c': KINDS[kindOf(r)].bg } }, KINDS[kindOf(r)].icon), h('span', r.name),
-      r.fresh && r.id !== rm.cur ? h('b.rm-pn', String(Math.min(r.fresh, 99))) : '')),
+      (r.fresh || chatN(r)) && r.id !== rm.cur ? h('b.rm-pn', String(Math.min((r.fresh || 0) + chatN(r), 99))) : '')),
     h('button.rm-pill.add', { onclick: addRoomSheet, 'aria-label': 'สร้างหรือเข้าห้องอื่น' }, '+'));
   requestAnimationFrame(() => el.querySelector('.rm-pill.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   return el;
