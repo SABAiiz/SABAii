@@ -238,11 +238,78 @@ export function miniOf(a, w = 96, hgt = 128, cls = '') {
   return h('div.mini' + cls, { style: { width: w + 'px', height: hgt + 'px' }, 'aria-hidden': 'true' },
     h('div.mini-in', { style: { width: MINI_W + 'px', height: Math.round(hgt / k) + 'px', transform: `scale(${k})` } }, noteEl(a)));
 }
-export function viewPhoto(src) {
-  const box = h('div.viewer', { role: 'dialog', 'aria-label': 'รูปเต็มจอ', onclick: () => close() },
-    h('img', { src, alt: 'รูปโน้ตของงาน' }), h('button.fab', { 'aria-label': 'ปิด', html: ic('close') }));
-  const onKey = e => { if (e.key === 'Escape') close(); };
-  const close = () => { box.remove(); removeEventListener('keydown', onKey); };
-  addEventListener('keydown', onKey);
+/** รูปเต็มจอ + ซูม (0.34.1 · เพื่อนบอก "ซูมไม่ได้"): สองนิ้วถ่าง/หุบ · แตะสองครั้ง = ซูม/คืน · ซูมแล้วลากเลื่อนดู · ล้อเมาส์ · +/-
+ *  แตะครั้งเดียวตอนไม่ได้ซูม = ปิด · คืน img (เปลี่ยน src เป็นรูปเต็มทีหลังได้) */
+export function viewPhoto(src, alt = 'รูปโน้ตของงาน') {
+  const img = h('img', { src, alt, draggable: 'false' });
+  const box = h('div.viewer', { role: 'dialog', 'aria-label': 'รูปเต็มจอ · ใช้สองนิ้วซูม' }, img,
+    h('button.fab', { 'aria-label': 'ปิด', html: ic('close'), onclick: e => { e.stopPropagation(); close(); } }));
+  const MAX = 6;
+  let z = 1, x = 0, y = 0;
+  const pts = new Map();
+  let g = null, lastTap = 0, tapTimer = 0;
+  const center = (cx, cy) => [cx - innerWidth / 2, cy - innerHeight / 2];
+  const apply = (anim = false) => {
+    if (z <= 1.01) { z = 1; x = 0; y = 0; }
+    const ex = Math.max(0, (img.offsetWidth * z - innerWidth) / 2), ey = Math.max(0, (img.offsetHeight * z - innerHeight) / 2);
+    x = Math.max(-ex, Math.min(ex, x)); y = Math.max(-ey, Math.min(ey, y));
+    img.style.transition = anim ? 'transform .22s ease-out' : 'none';
+    img.style.transform = `translate(${x}px, ${y}px) scale(${z})`;
+    box.classList.toggle('zoomed', z > 1);
+  };
+  const zoomAt = (nz, cx, cy, anim) => {
+    nz = Math.max(1, Math.min(MAX, nz));
+    const [px, py] = center(cx, cy);
+    x = px - (px - x) * nz / z; y = py - (py - y) * nz / z; z = nz;
+    apply(anim);
+  };
+  const two = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
+  box.addEventListener('pointerdown', e => {
+    if (e.target.closest('.fab')) return;
+    try { box.setPointerCapture(e.pointerId); } catch {}
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) { const t = two(); g = { kind: 'pinch', d0: t.d, z0: z, p: center(t.mx, t.my).map((c, i) => (c - (i ? y : x)) / z) }; }
+    else if (pts.size === 1) g = { kind: 'pan', sx: e.clientX, sy: e.clientY, x0: x, y0: y, t: Date.now(), moved: false };
+  });
+  box.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (g?.kind === 'pinch' && pts.size >= 2) {
+      const t = two(), [cx, cy] = center(t.mx, t.my);
+      z = Math.max(1, Math.min(MAX, g.z0 * t.d / g.d0)); x = cx - z * g.p[0]; y = cy - z * g.p[1];
+      apply();
+    } else if (g?.kind === 'pan') {
+      const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+      if (Math.hypot(dx, dy) > 8) g.moved = true;
+      if (z > 1 && g.moved) { x = g.x0 + dx; y = g.y0 + dy; apply(); }
+    }
+  });
+  const up = e => {
+    if (!pts.delete(e.pointerId)) return;
+    if (g?.kind === 'pinch') { if (pts.size === 1) { const [p] = pts.values(); g = { kind: 'pan', sx: p.x, sy: p.y, x0: x, y0: y, t: 0, moved: true }; } else g = null; apply(true); return; }
+    if (g?.kind !== 'pan' || pts.size) return;
+    const tap = !g.moved && Date.now() - g.t < 350; g = null;
+    if (!tap || e.type === 'pointercancel') return;
+    if (Date.now() - lastTap < 300) { // แตะสองครั้ง
+      clearTimeout(tapTimer); lastTap = 0;
+      if (z > 1) { z = 1; apply(true); } else zoomAt(2.5, e.clientX, e.clientY, true);
+      return;
+    }
+    lastTap = Date.now();
+    if (z === 1) tapTimer = setTimeout(close, 300); // รอดูว่าจะแตะซ้ำไหม
+  };
+  box.addEventListener('pointerup', up);
+  box.addEventListener('pointercancel', up);
+  box.addEventListener('wheel', e => { e.preventDefault(); zoomAt(z * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY); }, { passive: false });
+  const onKey = e => {
+    if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    else if (e.key === '+' || e.key === '=') zoomAt(z * 1.5, innerWidth / 2, innerHeight / 2, true);
+    else if (e.key === '-') zoomAt(z / 1.5, innerWidth / 2, innerHeight / 2, true);
+  };
+  const onResize = () => apply();
+  const close = () => { clearTimeout(tapTimer); box.remove(); document.removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize); };
+  document.addEventListener('keydown', onKey, true);
+  addEventListener('resize', onResize);
   document.body.append(box);
+  return img;
 }

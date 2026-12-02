@@ -65,8 +65,9 @@ button, a { cursor: pointer; border: 0; background: none; text-decoration: none;
 .nexp svg { width: 15px; height: 15px; }
 .mini-in .nexp { display: none; }
 .ntag .ncount { font-weight: 700; margin-left: 4px; opacity: .8; }
-.viewer { position: fixed; inset: 0; z-index: 70; background: rgba(5,10,30,.94); display: grid; place-items: center; cursor: zoom-out; }
-.viewer img { max-width: 100vw; max-height: 100dvh; object-fit: contain; }
+.viewer { position: fixed; inset: 0; z-index: 70; background: rgba(5,10,30,.94); display: grid; place-items: center; cursor: zoom-in; touch-action: none; overflow: hidden; overscroll-behavior: contain; -webkit-user-select: none; user-select: none; }
+.viewer.zoomed { cursor: grab; }
+.viewer img { max-width: 100vw; max-height: 100dvh; object-fit: contain; transform-origin: center; will-change: transform; -webkit-user-drag: none; pointer-events: none; }
 .viewer .fab { position: fixed; right: 16px; top: calc(12px + env(safe-area-inset-top, 0px)); }
 .nitem.empty { background: transparent; box-shadow: none; border: 2px dashed rgba(0,0,0,.18); display: grid; place-items: center; text-align: center; color: var(--text-2); padding: 20px; }
 .nitem.empty button { margin-top: 12px; }
@@ -2592,7 +2593,7 @@ body[data-rc="row"] .rm-sec { margin-top: 20px; }
 .rh-mine { flex: 1; height: 46px; border-radius: 16px; background: rgba(255,255,255,.16); color: #fff; font: 700 14px var(--disp); }
 .rh-mine.on { background: rgba(91,227,154,.22); color: #C9FFE2; }
 .rm-th { width: 44px; height: 44px; border-radius: 14px; background: var(--surface) center/cover no-repeat; box-shadow: 0 0 0 1px rgba(11,27,77,.06); }
-.rm-photo { height: 200px; border-radius: 20px; background: var(--surface) center/cover no-repeat; margin-bottom: 14px; }
+.rm-photo { display: block; position: relative; width: 100%; height: 200px; border: 0; padding: 0; border-radius: 20px; background: var(--surface) center/cover no-repeat; margin-bottom: 14px; cursor: zoom-in; }
 .rm-shot { margin-top: 12px; }
 .rm-shot-btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--blue-light); text-align: left; color: var(--ink); }
 .rm-shot-btn > span:first-child svg { width: 24px; height: 24px; color: var(--blue); }
