@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii คุยในห้อง</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+<style>
+/* ภาพเสนอ (2 ธ.ค. 69): เจ้าของ "ไม่ค่อยชอบแบบเป็นแชททั่ว ๆ ไป มันต้องมีอะไรที่ทำให้ใช้งานง่ายที่สุดจริง ๆ"
+   ไม่ใช่แชทลอย ๆ — คุยติดกับงานของห้อง: ถามเรื่องงานไหน คุยใต้การ์ดงานนั้น · กดถามสำเร็จรูปได้ · แอปตอบเรื่องที่รู้อยู่แล้วให้เอง */
+:root{--ink:#0B1B4D;--t2:#5E6B85;--t3:#98A2B8;--blue:#0A6CF1;--mist:#F1F4FA;--line:#E8ECF4;--live:#22B573;--red:#E5483B;--yel:#F5B33B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1500px;margin:0 auto;padding:0 40px 50px}
+.hero{padding:44px 0 16px}
+.hero h1{font:700 44px/1.15 Anuphan}
+.hero p{font-size:17px;color:var(--t2);margin-top:8px;max-width:66em}
+.dir{border-radius:30px;padding:22px 24px 28px;background:#F3F5FA;margin-top:22px}
+.dir.best{background:#EEF4FF;outline:3px solid var(--blue);outline-offset:-3px}
+.dir .k{font:800 14px Inter;color:var(--t3)}
+.dir h3{font:700 26px Anuphan;margin:2px 0 4px}
+.dir>p{font-size:15px;color:var(--t2);max-width:74em}
+.flag{display:inline-block;background:var(--blue);color:#fff;font:700 12.5px Anuphan;padding:3px 11px;border-radius:999px;margin-left:8px;vertical-align:5px}
+.phones{display:flex;gap:26px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;align-items:center}
+.cap{width:310px;margin-top:10px;font-size:13.5px;color:var(--t2);text-align:center}
+.cap b{color:var(--ink);font-family:Anuphan}
+.ph{width:310px;height:670px;border-radius:46px;background:#06080F;padding:7px;flex:none;box-shadow:0 30px 60px -30px rgba(11,27,77,.5)}
+.sc{width:100%;height:100%;border-radius:40px;overflow:hidden;position:relative;background:#fff}
+.sb{height:38px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0 30px;font:700 13.5px Inter;position:relative;z-index:3}
+.sb i{width:23px;height:11px;border:1.5px solid currentColor;border-radius:3.5px;opacity:.85}
+.bd{padding:0 14px}
+.nav{position:absolute;z-index:6;left:12px;right:12px;bottom:12px;height:56px;border-radius:24px;background:rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 8px 26px rgba(11,27,77,.16);display:grid;grid-template-columns:repeat(4,1fr);padding:5px;font:600 10.5px Anuphan;color:#3A466A}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:19px}
+.nav svg{width:19px;height:19px}
+.nav .on{background:linear-gradient(115deg,#E7E0FF,#DCEAFF 50%,#FFE2EA);color:var(--ink);font-weight:700}
+.veil{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(rgba(255,255,255,0),#fff 60%);z-index:4}
+.av{--s:30px;width:var(--s);height:var(--s);border-radius:50%;flex:none;position:relative;background:#8E99B8;display:grid;place-items:center;color:#fff;font:700 calc(var(--s)*.4) Anuphan}
+.av img{width:100%;height:100%;border-radius:50%;display:block}
+.stack{display:flex}.stack .av{margin-left:-7px;box-shadow:0 0 0 2px #fff}.stack .av:first-child{margin-left:0}
+.app{width:var(--s,30px);height:var(--s,30px);border-radius:10px;background:linear-gradient(140deg,#0A6CF1,#7C5CFF);display:grid;place-items:center;color:#fff;flex:none}
+.app svg{width:60%;height:60%}
+
+/* room page */
+.ttl{display:flex;align-items:center;justify-content:space-between;margin:6px 0 2px}
+.ttl h2{font:700 27px/1.15 Anuphan}.ttl h2 span{color:#A0A9BC}
+.round{width:38px;height:38px;border-radius:50%;background:var(--mist);display:grid;place-items:center}.round svg{width:18px;height:18px}
+.sub{font:600 12px Anuphan;color:var(--t2)}
+.faces{display:flex;gap:10px;margin:12px 0 4px}
+.fc{display:flex;flex-direction:column;align-items:center;gap:3px;font:600 10.5px Anuphan;color:var(--t2)}
+.fc .av{--s:46px}
+.lanes{display:flex;gap:16px;margin:12px 0 8px;font:600 16px Anuphan;color:#A0A9BC}.lanes b{color:var(--ink)}
+.sec{font:700 12px Anuphan;color:var(--t2);margin:10px 0 6px}
+.card{border-radius:20px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);padding:11px 12px;margin-bottom:8px}
+.crow{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center}
+.si{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--bgs,#EEF3FF);color:var(--fgs,#0A6CF1);font:700 18px Inter;background-size:cover;background-position:center}
+.crow b{font:700 14.5px/1.25 Anuphan;display:block}
+.crow .m{font:600 11px Anuphan;color:var(--t2)}
+.ringn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:800 11.5px Inter;background:conic-gradient(#22B573 calc(var(--p)*1%),#E8ECF4 0);position:relative}
+.ringn:before{content:"";position:absolute;inset:4px;border-radius:50%;background:#fff}.ringn span{position:relative}
+.talk{display:flex;align-items:center;gap:8px;margin-top:9px;padding:7px 9px;border-radius:14px;background:var(--mist);font:600 12px Anuphan;color:var(--t2)}
+.talk .av{--s:22px}
+.talk b{color:var(--ink)}
+.talk .n{margin-left:auto;min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font:800 11px/20px Inter;text-align:center;padding:0 6px}
+.talk.q{background:#FFF6DD;color:#7A4B00}
+.talk.q b{color:#7A4B00}
+.talk .ok{margin-left:auto;font:700 11px Anuphan;color:#167A4A;background:#E3F6EC;border-radius:999px;padding:1px 8px}
+.talk .wait{margin-left:auto;font:700 11px Anuphan;color:#9A5B00;background:#FFE9B8;border-radius:999px;padding:1px 8px}
+
+/* card thread (sheet) */
+.dim{position:absolute;inset:0;background:rgba(11,27,77,.35);z-index:7}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:8;background:#fff;border-radius:28px 28px 0 0;height:88%;display:flex;flex-direction:column}
+.grab{width:40px;height:5px;border-radius:3px;background:#D5DBE6;margin:8px auto 6px}
+.th{display:flex;gap:11px;align-items:center;padding:4px 16px 10px;border-bottom:1px solid var(--line)}
+.th .si{width:48px;height:48px;border-radius:14px}
+.th b{font:700 16px/1.25 Anuphan;display:block}
+.th small{font:600 11.5px Anuphan;color:var(--t2)}
+.th small em{font-style:normal;color:#C8352B;font-weight:700}
+.feed{flex:1;overflow:hidden;padding:10px 14px 0;background:#F6F8FC;display:flex;flex-direction:column;gap:8px}
+.msg{display:flex;gap:7px;align-items:flex-end}
+.msg.me{justify-content:flex-end}
+.msg .av{--s:26px}
+.bub{max-width:76%;background:#fff;border-radius:18px 18px 18px 6px;padding:7px 11px;font-size:13px;line-height:1.45;box-shadow:0 1px 2px rgba(11,27,77,.06)}
+.bub .nm{display:block;font:700 10.5px Anuphan;color:var(--t2)}
+.msg.me .bub{background:var(--blue);color:#fff;border-radius:18px 18px 6px 18px}
+.bub.pic{padding:4px}.bub.pic span{display:block;width:150px;height:110px;border-radius:14px;background:url(../assets/landing/photos/notes.jpg) center/cover}
+.bub.q{box-shadow:inset 0 0 0 2px var(--yel);background:#FFFAEB}
+.bub.q .tag{display:inline-block;font:700 9.5px Anuphan;background:var(--yel);color:#fff;border-radius:999px;padding:0 7px;margin-bottom:2px}
+.bub.best{box-shadow:inset 0 0 0 2px #22B573;background:#F0FBF5}
+.bub.best .tag{display:inline-block;font:700 9.5px Anuphan;background:#22B573;color:#fff;border-radius:999px;padding:0 7px;margin-bottom:2px}
+.auto{display:flex;gap:7px;align-items:flex-start}
+.auto .app{--s:26px;border-radius:9px}
+.auto .box{flex:1;background:#fff;border-radius:16px;padding:8px 11px;box-shadow:inset 0 0 0 1.5px #D9E4FF}
+.auto .box small{display:block;font:700 10px Anuphan;color:var(--blue)}
+.auto .box b{font:700 13px Anuphan;display:block}
+.auto .box .rw{display:flex;align-items:center;gap:6px;font:600 11.5px Anuphan;color:var(--t2);margin-top:3px}
+.auto .box .rw .av{--s:18px}
+.reac{display:flex;gap:4px;margin:-4px 0 0 34px}
+.reac span{height:22px;border-radius:999px;background:#fff;box-shadow:0 1px 4px rgba(11,27,77,.14);font-size:11px;padding:0 7px;display:flex;align-items:center;gap:3px;font-family:Inter;font-weight:700;color:var(--t2)}
+.chips{display:flex;gap:6px;overflow:hidden;padding:8px 12px 6px;background:#fff;border-top:1px solid var(--line)}
+.chips span{flex:none;height:32px;border-radius:999px;padding:0 11px;display:flex;align-items:center;gap:4px;font:700 12px Anuphan;background:var(--mist);color:var(--ink)}
+.chips span.y{background:#FFF1CC;color:#7A4B00}
+.chips span.g{background:#E3F6EC;color:#167A4A}
+.comp{display:flex;gap:7px;align-items:center;padding:4px 12px 16px;background:#fff}
+.comp .in{flex:1;height:40px;border-radius:20px;background:var(--mist);display:flex;align-items:center;padding:0 14px;font:600 12.5px Anuphan;color:var(--t3)}
+.comp i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--mist);color:var(--t2);font-style:normal}
+.comp i.s{background:var(--blue);color:#fff}
+.comp svg{width:18px;height:18px}
+
+/* B: question board */
+.askbtn{display:flex;align-items:center;gap:10px;margin:12px 0 8px;padding:12px 14px;border-radius:20px;background:linear-gradient(115deg,#E7E0FF,#DCEAFF 55%,#FFE2EA)}
+.askbtn .app{--s:38px;border-radius:13px}
+.askbtn b{font:700 15px Anuphan;display:block;line-height:1.2}
+.askbtn small{font:600 11.5px Anuphan;color:var(--t2)}
+.qtabs{display:flex;gap:6px;margin:4px 0 8px}
+.qtabs span{height:30px;border-radius:999px;padding:0 12px;display:flex;align-items:center;font:700 12px Anuphan;color:var(--t2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.qtabs span.on{background:var(--ink);color:#fff;box-shadow:none}
+.qc{border-radius:20px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);padding:11px 12px;margin-bottom:8px}
+.qc.wait{box-shadow:inset 0 0 0 1.5px #F5C26B;background:#FFFCF3}
+.qh{display:flex;align-items:center;gap:7px;font:600 11px Anuphan;color:var(--t2)}
+.qh .av{--s:22px}
+.qh b{color:var(--ink)}
+.qh .st{margin-left:auto;font:700 10.5px Anuphan;border-radius:999px;padding:1px 8px}
+.st.w{background:#FFE9B8;color:#9A5B00}.st.ok{background:#E3F6EC;color:#167A4A}
+.qc p{font:700 14px/1.35 Anuphan;margin:6px 0 4px}
+.qc .lk{display:inline-flex;align-items:center;gap:5px;font:700 10.5px Anuphan;color:var(--blue);background:#EEF3FF;border-radius:8px;padding:1px 7px}
+.qc .ans{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font:600 11.5px Anuphan;color:var(--t2)}
+.qc .ans .av{--s:18px}
+.qc .ans .go{margin-left:auto;font:700 12px Anuphan;color:#fff;background:var(--blue);border-radius:10px;padding:3px 10px}
+.pick{padding:0 16px}
+.pick h4{font:700 19px Anuphan;margin:2px 0 8px}
+.pick .lb{font:700 11.5px Anuphan;color:var(--t2);margin:12px 0 6px}
+.cardpick{display:flex;gap:7px;flex-wrap:wrap}
+.cardpick span{height:34px;border-radius:12px;padding:0 10px;display:flex;align-items:center;gap:6px;font:700 12px Anuphan;box-shadow:inset 0 0 0 1.5px var(--line)}
+.cardpick span.on{box-shadow:inset 0 0 0 2px var(--blue);background:#EEF3FF;color:#0A4FB8}
+.qq{display:flex;flex-direction:column;gap:6px}
+.qq span{border-radius:14px;padding:9px 12px;background:var(--mist);font:700 13px Anuphan;display:flex;align-items:center;gap:8px}
+.qq span em{font-style:normal;white-space:nowrap;margin-left:auto;font:600 10.5px Anuphan;color:var(--blue)}
+.qq span.on{background:#EEF3FF;box-shadow:inset 0 0 0 2px var(--blue)}
+.big{height:46px;border-radius:16px;background:var(--blue);color:#fff;display:grid;place-items:center;font:700 14px Anuphan;margin-top:12px}
+
+.why{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.why div{background:#fff;border-radius:18px;padding:13px 15px;font-size:13.5px;color:var(--t2)}
+.why b{display:block;color:var(--ink);font:700 15px Anuphan;margin-bottom:2px}
+</style></head>
+<body><div class="wrap">
+<div class="hero">
+  <h1>คุยในห้อง: ไม่ใช่แชททั่วไป</h1>
+  <p>ในห้องเรียน เด็กคุยกันแทบทั้งหมดเรื่อง <b>"งานนี้ทำยังไง · ส่งเมื่อไหร่ · ใครเสร็จแล้ว"</b> — เลยผูกการคุยไว้กับการ์ดงานเลย ไม่ต้องเลือกช่อง ไม่ต้องเลื่อนหาข้อความเก่า · <b>กดถามสำเร็จรูปได้ 1 แตะ</b> · <b>แอปตอบเรื่องที่รู้อยู่แล้วให้เอง</b> (วันส่ง · ใครเสร็จ · รูปกระดาน) เพื่อนไม่ต้องตอบซ้ำ</p>
+</div>
+
+<section class="dir best">
+  <div class="k">A</div>
+  <h3>คุยใต้การ์ดงาน<span class="flag">แนะนำ</span></h3>
+  <p>ทุกการ์ดงานมีที่คุยของมันเอง · หน้าห้องเห็นเลยว่างานไหนมีคนถามอยู่ · ข้อความไม่ปนกันระหว่างวิชา · คนตอบกด "✓ ใช่ อันนี้แหละ" ให้คำตอบที่ถูกเด่นขึ้นมา</p>
+  <div class="phones" id="A"></div>
+</section>
+
+<section class="dir">
+  <div class="k">B</div>
+  <h3>กระดานถาม-ตอบ</h3>
+  <p>แทนแชท เป็นปุ่มใหญ่ "ถามเพื่อน" · เลือกงาน → เลือกคำถามสำเร็จรูป (หรือพิมพ์เอง) → ขึ้นเป็นการ์ดคำถาม "รอคำตอบ" · ได้คำตอบแล้วการ์ดเปลี่ยนเป็นสีเขียว</p>
+  <div class="phones" id="B"></div>
+</section>
+
+<div class="why">
+  <div><b>1 แตะ ถามได้เลย</b>"ข้อไหนยาก?" "ส่งรูปให้ดูหน่อย" "ใครว่างติว?" "เสร็จแล้ว ✅" — ไม่ต้องพิมพ์</div>
+  <div><b>แอปตอบให้เอง</b>มีคนถาม "ส่งวันไหน" "ใครเสร็จแล้ว" "ครูสั่งอะไร" → แอปดึงจากการ์ดมาตอบทันที</div>
+  <div><b>ยังคุยเล่นได้</b>มีกล่อง "ทั่วไป" ของห้องไว้คุยเรื่องอื่น · ตอบกลับ · @แท็ก · อีโมจิ · ส่งรูป ยังอยู่ครบ</div>
+</div>
+</div>
+
+<script>
+const face=(bg,hair,skin,shirt)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${bg}"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="${shirt}"/><rect x="17" y="22" width="6" height="8" rx="3" fill="${skin}"/><circle cx="20" cy="17.5" r="8" fill="${skin}"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="${hair}"/></svg>`);
+const F={me:face('#DCEAFF','#2B1B12','#F2C9A5','#0A6CF1'),may:face('#FFE3D6','#1E1410','#EDB98F','#F08A5D'),ton:face('#E2F6EC','#1A1A1A','#D9A27A','#1F8A5B'),nam:face('#EEE8FF','#3A2418','#F5D0B0','#8B7CF6'),ja:face('#FDE2EC','#5A2E1A','#F4C7A8','#E86FA0')};
+const av=k=>`<span class="av">${k==='pan'?'ป':`<img src="${F[k]}">`}</span>`;
+const SP='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c1 3.8 3.7 6.5 7.5 7.5-3.8 1-6.5 3.7-7.5 7.5-1-3.8-3.7-6.5-7.5-7.5 3.8-1 6.5-3.7 7.5-7.5z"/></svg>';
+const app=`<span class="app">${SP}</span>`;
+const I={home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',ppl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M17 14.5c2.4 0 4 1.5 4.5 4.5"/></svg>',me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.3-2 3.2-3 5.5-3s4.2 1 5.5 3"/></svg>',img:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>',send:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6l.1 6.5L15 12 3.5 13.9z"/></svg>'};
+const nav=`<div class="nav"><span>${I.home}หน้าหลัก</span><span>${I.task}งาน</span><span class="on">${I.ppl}ห้อง</span><span>${I.me}ฉัน</span></div>`;
+const sb=`<div class="sb"><span>9:41</span><i></i></div>`;
+const head=`<div class="ttl"><h2><span>ห้อง</span> ม.4/2</h2><span class="round">${I.ppl}</span></div><div class="sub">🟢 6 คน · ออนไลน์ 4</div>
+<div class="faces"><div class="fc">${av('may').replace('class="av"','class="av" style="--s:46px"')}มายด์</div><div class="fc">${av('ton').replace('class="av"','class="av" style="--s:46px"')}ต้น</div><div class="fc">${av('nam').replace('class="av"','class="av" style="--s:46px"')}น้ำ</div><div class="fc"><span class="av" style="--s:46px">ป</span>ปั้น</div><div class="fc">${av('ja').replace('class="av"','class="av" style="--s:46px"')}จ๋า</div></div>`;
+
+// ---------------- A
+const A1=`<div class="ph"><div class="sc">${sb}<div class="bd">${head}
+<div class="lanes"><b>ต้องทำ⁴</b><span>กำลังทำ</span><span>เสร็จ</span></div>
+<div class="sec">ส่งพรุ่งนี้</div>
+<div class="card"><div class="crow"><span class="si" style="background-image:url(../assets/landing/photos/chalk.jpg)"></span><div><b>แบบฝึกหัด 3.2 ข้อ 1–10</b><span class="m">ฟิสิกส์ · พฤ. 3 ธ.ค.</span></div><span class="ringn" style="--p:33"><span>2/6</span></span></div>
+ <div class="talk q">${av('ton')}<span><b>ต้น:</b> ข้อ 7 ทำยังไง</span><span class="wait">รอคำตอบ</span></div></div>
+<div class="sec">7 วันนี้</div>
+<div class="card"><div class="crow"><span class="si" style="background-image:url(../assets/landing/photos/sheet.jpg)"></span><div><b>Unit 5 Workbook</b><span class="m">อังกฤษ · ส. 5 ธ.ค.</span></div><span class="ringn" style="--p:50"><span>3/6</span></span></div>
+ <div class="talk">${av('may')}<span><b>มายด์:</b> ส่งรูปหน้า 42 ให้แล้ว</span><span class="n">2</span></div></div>
+<div class="card"><div class="crow"><span class="si" style="--bgs:#EEF1F6;--fgs:#4A5675">Σ</span><div><b>สอบย่อยบทที่ 4</b><span class="m">คณิต · อา. 6 ธ.ค.</span></div><span class="ringn" style="--p:0"><span>0/6</span></span></div>
+ <div class="talk">${app.replace('class="app"','class="app" style="--s:22px;border-radius:7px"')}<span>ยังไม่มีใครถาม · <b>แตะเพื่อถาม</b></span></div></div>
+</div><div class="veil"></div>${nav}</div></div>`;
+
+const A2=`<div class="ph"><div class="sc">${sb}<div class="dim"></div><div class="sheet"><div class="grab"></div>
+<div class="th"><span class="si" style="background-image:url(../assets/landing/photos/chalk.jpg)"></span><div><b>แบบฝึกหัด 3.2 ข้อ 1–10</b><small>ฟิสิกส์ · <em>ส่งพรุ่งนี้</em> · เสร็จแล้ว 2/6</small></div></div>
+<div class="feed">
+ <div class="msg">${av('ton')}<div class="bub q"><span class="tag">❓ คำถาม</span><span class="nm">ต้น</span>ข้อ 7 ทำยังไง หาความเร่งไม่ได้</div></div>
+ <div class="msg">${av('may')}<div class="bub best"><span class="tag">✓ ใช้ได้ · ต้นเลือก</span><span class="nm">มายด์</span>ใช้ v² = u² + 2as นะ ดูรูปที่ส่งให้</div></div>
+ <div class="reac"><span>🙏 3</span><span>🔥 1</span></div>
+ <div class="msg">${av('nam')}<div class="bub"><span class="nm">น้ำ</span>ส่งวันไหนนะ</div></div>
+ <div class="auto">${app}<div class="box"><small>SABAii ตอบจากการ์ด</small><b>📅 ส่งพรุ่งนี้ พฤ. 3 ธ.ค.</b><div class="rw"><span class="stack">${av('ja')}${av('pan')}</span>เสร็จแล้ว 2 คน · ต้น น้ำ กำลังทำ</div></div></div>
+</div>
+<div class="chips"><span class="y">❓ ข้อไหนยาก?</span><span>📷 ขอดูรูปหน่อย</span><span class="g">✅ เสร็จแล้ว</span><span>📖 ใครว่างติว</span></div>
+<div class="comp"><i>${I.img}</i><span class="in">ถามหรือตอบเรื่องงานนี้…</span><i class="s">${I.send}</i></div>
+</div></div></div>`;
+
+const A3=`<div class="ph"><div class="sc">${sb}<div class="dim"></div><div class="sheet" style="height:62%"><div class="grab"></div>
+<div class="pick"><h4>ถามเรื่อง สอบย่อยบทที่ 4</h4>
+ <div class="lb">แตะเดียว ส่งเลย</div>
+ <div class="qq"><span class="on">❓ ข้อไหนยาก / สอบเรื่องอะไรบ้าง?<em>ถามเพื่อน</em></span><span>📅 สอบวันไหน?<em>แอปตอบทันที</em></span><span>📷 ใครมีสรุปขอดูหน่อย<em>ถามเพื่อน</em></span><span>📖 ใครว่างติวด้วยกัน?<em>ชวนเข้าโต๊ะยาว</em></span></div>
+ <div class="big">ส่งคำถาม</div>
+</div></div></div></div>`;
+
+// ---------------- B
+const B1=`<div class="ph"><div class="sc">${sb}<div class="bd">${head}
+<div class="askbtn">${app}<div><b>ถามเพื่อนในห้อง</b><small>รอคำตอบอยู่ 2 · ได้คำตอบแล้ว 5</small></div></div>
+<div class="qtabs"><span class="on">รอคำตอบ 2</span><span>ได้คำตอบแล้ว</span><span>ทั่วไป</span></div>
+<div class="qc wait"><div class="qh">${av('ton')}<b>ต้น</b> · 5 นาที<span class="st w">รอคำตอบ</span></div><p>ข้อ 7 ทำยังไง หาความเร่งไม่ได้</p><span class="lk">📎 แบบฝึกหัด 3.2 · ฟิสิกส์</span><div class="ans"><span>ยังไม่มีใครตอบ</span><span class="go">ตอบ</span></div></div>
+<div class="qc wait"><div class="qh">${av('ja')}<b>จ๋า</b> · 1 ชม.<span class="st w">รอคำตอบ</span></div><p>ใครมีสรุปบท 4 ขอดูหน่อย</p><span class="lk">📎 สอบย่อยบทที่ 4 · คณิต</span><div class="ans"><span class="stack">${av('nam')}</span><span>น้ำกำลังพิมพ์…</span><span class="go">ตอบ</span></div></div>
+</div><div class="veil"></div>${nav}</div></div>`;
+
+const B2=`<div class="ph"><div class="sc">${sb}<div class="dim"></div><div class="sheet" style="height:74%"><div class="grab"></div>
+<div class="pick"><h4>ถามเพื่อน</h4>
+ <div class="lb">เรื่องงานไหน</div>
+ <div class="cardpick"><span class="on">⚛️ แบบฝึกหัด 3.2</span><span>🔤 Unit 5</span><span>Σ สอบย่อย 4</span><span>💬 อื่น ๆ</span></div>
+ <div class="lb">ถามอะไร</div>
+ <div class="qq"><span class="on">❓ ข้อนี้ทำยังไง…<em>พิมพ์เลขข้อ</em></span><span>📅 ส่งวันไหน?<em>แอปตอบทันที</em></span><span>✅ ใครเสร็จแล้วบ้าง?<em>แอปตอบทันที</em></span><span>📷 ขอดูรูปหน่อย<em>ถามเพื่อน</em></span></div>
+ <div class="big">ส่งคำถาม</div>
+</div></div></div></div>`;
+
+const B3=`<div class="ph"><div class="sc">${sb}<div class="dim"></div><div class="sheet"><div class="grab"></div>
+<div class="th"><span class="si" style="--bgs:#FFF1CC;--fgs:#7A4B00">❓</span><div><b>ข้อ 7 ทำยังไง หาความเร่งไม่ได้</b><small>ต้นถาม · แบบฝึกหัด 3.2 · ฟิสิกส์</small></div></div>
+<div class="feed">
+ <div class="msg">${av('may')}<div class="bub best"><span class="tag">✓ คำตอบที่ใช้ได้</span><span class="nm">มายด์</span>ใช้ v² = u² + 2as นะ ดูรูปที่ส่งให้</div></div>
+ <div class="reac"><span>🙏 3</span></div>
+ <div class="msg">${av('may')}<div class="bub pic"><span></span></div></div>
+ <div class="msg">${av('nam')}<div class="bub"><span class="nm">น้ำ</span>ขอบคุณ ได้แล้ว</div></div>
+ <div class="msg me"><div class="bub">ข้อ 8 ใช้สูตรเดียวกันไหม</div></div>
+</div>
+<div class="chips"><span class="g">✓ เลือกเป็นคำตอบ</span><span>🙏 ขอบคุณ</span><span>📷 ส่งรูปวิธีทำ</span></div>
+<div class="comp"><i>${I.img}</i><span class="in">ตอบ…</span><i class="s">${I.send}</i></div>
+</div></div></div>`;
+
+const capA=[['หน้าห้อง','การ์ดบอกเลยว่ามีคนถามอะไร · รอคำตอบ / ข้อความใหม่'],['แตะการ์ด','คุยเฉพาะงานนี้ · คำตอบที่ใช้ได้เด่นสีเขียว · แอปตอบวันส่งให้เอง'],['แตะ "ถาม"','คำถามสำเร็จรูป 1 แตะ · บางอันแอปตอบทันที']];
+const capB=[['หน้าห้อง','ปุ่มใหญ่ "ถามเพื่อน" · คำถามที่ยังไม่มีคนตอบขึ้นก่อน'],['ถามเพื่อน','เลือกงาน → เลือกคำถาม → ส่ง'],['แตะคำถาม','คำตอบที่ใช้ได้อยู่บนสุด · ตอบด้วยรูปได้']];
+[A1,A2,A3].forEach((s,i)=>document.getElementById('A').insertAdjacentHTML('beforeend',`<div class="col">${s}<div class="cap"><b>${capA[i][0]}</b> — ${capA[i][1]}</div></div>`));
+[B1,B2,B3].forEach((s,i)=>document.getElementById('B').insertAdjacentHTML('beforeend',`<div class="col">${s}<div class="cap"><b>${capB[i][0]}</b> — ${capB[i][1]}</div></div>`));
+</script>
+</body></html>
