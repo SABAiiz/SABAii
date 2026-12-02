@@ -81,7 +81,9 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL(e.notification.data?.url || '#/tasks', self.registration.scope).href;
+  // url จาก push payload = ข้อมูลจากเซิร์ฟเวอร์ · บังคับให้อยู่ใน scope ของแอปเท่านั้น (กันเปิดเว็บนอกถ้า push ถูกปลอม/ยึด)
+  let url = new URL(e.notification.data?.url || '#/tasks', self.registration.scope).href;
+  if (!url.startsWith(self.registration.scope)) url = self.registration.scope + '#/tasks';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
     const w = ws.find(w => w.url.startsWith(self.registration.scope));
     if (w) { w.navigate?.(url).catch(() => {}); return w.focus(); }

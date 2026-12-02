@@ -62,6 +62,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { /* ว่างได้ */ }
+  // ตัดคำขอที่ไม่มีสิทธิ์ใด ๆ (ไม่ใช่ test ของผู้ใช้ และไม่มี cron key) ทิ้งก่อนแตะฐานข้อมูล — กันยิงถี่ ๆ ให้เรียก service-role เปล่า ๆ
+  if (!body.test && !req.headers.get("x-cron-key")) return json({ error: "forbidden" }, 403);
   const cfg = await config();
 
   // ---- ทดสอบจากแอป: ต้องเป็นผู้ใช้ที่เข้าสู่ระบบ ----

@@ -102,11 +102,13 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     /** ขั้น 1: ไปหน้าเลือกบัญชีของ Google / Facebook / Apple · PKCE — เก็บรหัสลับไว้ในเครื่อง ส่งไปแค่ค่าแฮช (ใครดักลิงก์กลับได้ก็ใช้แทนไม่ได้) */
     async oauthUrl(provider, returnTo) {
       const verifier = b64url(randomBytes(48));
-      try { storage.setItem(PKCE_KEY, verifier); } catch {}
-      // crypto.subtle มีเฉพาะหน้า https/localhost — เปิดผ่าน http (ลองในวง LAN) ใช้แบบ plain แทน
+      // crypto.subtle มีเฉพาะหน้า https/localhost — เปิดผ่าน http (เช่นลองในวง LAN) เข้าสู่ระบบไม่ได้
+      //   เดิมใช้ code_challenge_method=plain แทน แต่แบบนั้นส่งรหัสลับ (verifier) ไปในลิงก์ตรง ๆ = ไม่มีการป้องกันการดักลิงก์ จึงไม่ยอมดาวน์เกรด
       const sha = globalThis.crypto?.subtle;
-      const challenge = sha ? b64url(new Uint8Array(await sha.digest('SHA-256', new TextEncoder().encode(verifier)))) : verifier;
-      const q = new URLSearchParams({ provider, redirect_to: returnTo, code_challenge: challenge, code_challenge_method: sha ? 's256' : 'plain' });
+      if (!sha) throw new CloudError('เข้าสู่ระบบต้องเปิดผ่าน https (ที่อยู่ขึ้นต้น https://) เพื่อความปลอดภัย');
+      try { storage.setItem(PKCE_KEY, verifier); } catch {}
+      const challenge = b64url(new Uint8Array(await sha.digest('SHA-256', new TextEncoder().encode(verifier))));
+      const q = new URLSearchParams({ provider, redirect_to: returnTo, code_challenge: challenge, code_challenge_method: 's256' });
       return `${url}/auth/v1/authorize?${q}`;
     },
     googleUrl(returnTo) { return this.oauthUrl('google', returnTo); },
