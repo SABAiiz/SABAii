@@ -9,8 +9,7 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta name="sabaii-app" content="index.html?from=landing">
 <meta name="sabaii-hand" content="src/gesture/hand.js">
-<script>/* เปิดจากไอคอนแอปบนหน้าจอโฮม (ติดตั้งไว้ตั้งแต่รุ่นก่อน) → เข้าแอปเลย ไม่ต้องผ่านหน้าแนะนำ */
-if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) location.replace(document.querySelector('meta[name="sabaii-app"]').content.split('?')[0] + location.hash);</script>
+<script src="src/landing/standalone.js"></script>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
