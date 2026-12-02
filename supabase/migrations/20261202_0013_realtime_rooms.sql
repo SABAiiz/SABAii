@@ -11,18 +11,18 @@
 --
 -- ⚠️ ลำดับการ deploy สำคัญ: ต้อง apply migration นี้ "ก่อน" ปล่อยฝั่ง client ที่ตั้ง private:true
 --    ถ้า client private:true แต่ DB ยังไม่มี policy นี้ → เข้าช่องไม่ได้ = จุดเขียว/อัปเดตสดของห้องจะไม่ทำงาน
---    ควรทดสอบบน Supabase branch/preview ก่อนขึ้นจริง (เข้าห้องด้วย 2 บัญชี เห็นจุดเขียวกัน = ผ่าน)
+--    apply แล้ว 2 ธ.ค. 2026 · ทดสอบใน DB จริงแบบ rollback: สมาชิก=ผ่าน · คนนอก=ถูกปฏิเสธ (42501) · topic ผิดรูป=ไม่ผ่าน ไม่ error
 
-alter table realtime.messages enable row level security;
+-- realtime.messages เปิด RLS ไว้แล้วโดย Supabase (และ migration แก้ตารางนี้ไม่ได้ — ไม่ใช่เจ้าของตาราง) จึงสร้างแค่ policy
 
--- ดึง uuid ของห้องจากชื่อ topic "sabaii-room-<uuid>" (topic อื่น/รูปแบบผิด → null → ไม่ผ่าน)
+-- ดึง uuid ของห้องจากชื่อ topic "sabaii-room-<uuid>" (topic อื่น/ไม่ใช่ uuid → null → ไม่ผ่าน ไม่ error)
 -- รับข้อความในช่อง (presence_state · broadcast cards/สติกเกอร์) — เฉพาะสมาชิกห้องนั้น
 drop policy if exists "sabaii room members read" on realtime.messages;
 create policy "sabaii room members read"
   on realtime.messages for select to authenticated
   using (
     realtime.topic() like 'sabaii-room-%'
-    and private.room_member(nullif(substring(realtime.topic() from '^sabaii-room-(.*)$'), '')::uuid)
+    and private.room_member(nullif(substring(realtime.topic() from '^sabaii-room-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$'), '')::uuid)
   );
 
 -- ส่งข้อความในช่อง (track presence · broadcast) — เฉพาะสมาชิกห้องนั้น
@@ -31,5 +31,5 @@ create policy "sabaii room members write"
   on realtime.messages for insert to authenticated
   with check (
     realtime.topic() like 'sabaii-room-%'
-    and private.room_member(nullif(substring(realtime.topic() from '^sabaii-room-(.*)$'), '')::uuid)
+    and private.room_member(nullif(substring(realtime.topic() from '^sabaii-room-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$'), '')::uuid)
   );
