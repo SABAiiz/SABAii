@@ -63,11 +63,26 @@ async function boot() {
     document.documentElement.classList.remove('booting');
     return;
   }
-  // หลุดจากระบบกลางทาง (token ใช้ไม่ได้แล้ว / ลบบัญชี) → หน้าเข้าสู่ระบบทับแอป ข้อมูลในเครื่องยังอยู่
+  // หลุดจากระบบกลางทางหรือออกจากอีกแท็บ → ซ่อนแอป ข้อมูลในเครื่องยังอยู่
   cloud.onChange(u => { if (!u && !app.leaving) showLogin(cloud, { again: true }); });
+  addEventListener('storage', event => {
+    if (event.key === 'sabaii-auth' || event.key === null) cloud.checkStoredSession();
+  });
   try {
     const db = await openBestDB();
     sync = createSync({ db, cloud });
+    app.cloud = cloud; app.sync = sync; app.closeDB = () => db.close?.();
+    const owner = cloud.user();
+    if (!owner || !(await sync.claimOwner(owner.id))) {
+      document.documentElement.classList.add('gated');
+      document.documentElement.classList.remove('booting');
+      if (owner) {
+        const { afterSignIn } = await import('./features/account.js');
+        await afterSignIn(owner);
+      }
+      return;
+    }
+    if (cloud.user()?.id !== owner.id) { document.documentElement.classList.remove('booting'); return; }
     store = createStore(sync.trackedDB);
     sync.attach(store);
     await store.load();
@@ -78,7 +93,7 @@ async function boot() {
     document.body.append(h('div.fatal', h('b', 'เปิดข้อมูลในเครื่องไม่ได้'), h('p', String(e.message || e))));
     return;
   }
-  app.store = store; app.cloud = cloud; app.sync = sync;
+  app.store = store;
   document.documentElement.dataset.theme = 'light';
   if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', 'เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) — งานจะหายเมื่อปิดหน้า'));
 

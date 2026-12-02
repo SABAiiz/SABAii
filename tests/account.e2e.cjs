@@ -15,6 +15,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- Supabase ปลอม ----------
 const UID = '11111111-2222-3333-4444-555555555555', EMAIL = 'mint@example.com', NAME = 'มิ้นท์ ทดสอบ';
+const UNSYNCED_TITLE = 'ตรวจบนเครื่องก่อนซิงก์';
 const rows = new Map(), files = new Map(); let seq = 0; const calls = []; const profilePatches = []; let denyNext = false, lastVerifier = null, refreshDead = false;
 async function supa(route) {
   const req = route.request(), u = new URL(req.url()), p = u.pathname;
@@ -57,6 +58,7 @@ async function supa(route) {
     return json(200, [...rows.values()].filter(r => r.seq > after).sort((a, b) => a.seq - b.seq));
   }
   if (p === '/rest/v1/rpc/sync_push') {
+    if (body.p_items.some(item => item.data?.title === UNSYNCED_TITLE)) return json(503, { message: 'Fixture backend unavailable' });
     let n = 0;
     for (const it of body.p_items) {
       const k = it.kind + ':' + it.id, cur = rows.get(k);
@@ -162,6 +164,9 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   refreshDead = false;
 
   // B ออกจากระบบ → ล้างเครื่อง → หน้าเข้าสู่ระบบ
+  const B2 = await B.ctx.newPage();
+  await B2.goto(BASE);
+  await B2.waitForFunction(() => !!window.__sabaii);
   check('หน้าฉันมีปุ่มออกจากระบบให้เห็นเลย (ไม่ต้องเปิดกล่องบัญชี)', await B.page.locator('#me-out').isVisible());
   await B.page.locator('#me-out').scrollIntoViewIfNeeded(); await shot(B.page, 'acc-5b-me-signout');
   await B.page.click('#me-out'); await wait(600);
@@ -173,6 +178,9 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   await B.page.locator('.confirm button').last().click();
   await B.page.waitForLoadState('load'); await B.page.waitForSelector('#login', { timeout: 8000 }).catch(() => {});
   check('ออกจากระบบ → เครื่องถูกล้าง · กลับมาหน้าเข้าสู่ระบบ', await gated(B.page) && await B.page.evaluate(() => !localStorage.getItem('sabaii-auth') && !window.__sabaii));
+  await B2.waitForSelector('#login', { timeout: 2500 }).catch(() => {});
+  check('ออกจากระบบแท็บหนึ่งแล้วอีกแท็บซ่อนข้อมูลของบัญชีเดียวกัน', await gated(B2));
+  await B2.close();
 
   // ----- เครื่อง C: เข้าด้วยอีเมล (รหัส 8 หลัก) -----
   const C = await newDevice(browser);
@@ -202,6 +210,34 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   await D.page.click('#acc-facebook'); await fbBack;
   await D.page.waitForLoadState('load'); await D.page.waitForSelector('#onboard, #nav'); await wait(500);
   check('Facebook → ไปหน้า authorize (provider=facebook) → กลับมาเข้าแอปได้', !(await D.page.locator('#login').count()) && await D.page.evaluate(() => !!localStorage.getItem('sabaii-auth')));
+
+  await D.page.locator('#ob-skip').click();
+  const sameAccount = await D.page.evaluate(async title => {
+    await window.__sabaii.addTasks([{ title }]);
+    localStorage.setItem('sabaii-room-last', JSON.stringify({ rooms: [] }));
+    await (await caches.open('room-photos')).put('/__room-photo/fixture', new Response('fixture'));
+    return localStorage.getItem('sabaii-auth');
+  }, UNSYNCED_TITLE);
+  await D.page.goto(BASE + '#/me');
+  await D.page.locator('#me-out').click();
+  await D.page.locator('.confirm').waitFor();
+  check('หลังบ้านยังไม่รับงาน → ออกจากระบบแล้วระบบบอกว่าจะเก็บไว้', /เก็บไว้/.test(await D.page.locator('.confirm').textContent()));
+  await D.page.locator('.confirm button').last().click();
+  await D.page.locator('#login').waitFor();
+  check('ออกจากระบบขณะมีงานค้าง → ล้างแคชห้อง แต่เก็บงานค้างของบัญชีเดิม', await D.page.evaluate(async () =>
+    !localStorage.getItem('sabaii-room-last') && !await caches.has('room-photos')));
+  await D.page.evaluate(auth => {
+    const changed = JSON.parse(auth);
+    changed.user.id = 'different-account-fixture';
+    localStorage.setItem('sabaii-auth', JSON.stringify(changed));
+  }, sameAccount);
+  await D.page.reload();
+  await D.page.locator('.lg-err').getByText(/เข้าบัญชีเดิม/).waitFor({ timeout: 3000 }).catch(() => {});
+  check('เปิดด้วยอีกบัญชี → ไม่โหลดข้อมูลเดิมและไม่ส่งงานค้างไปบัญชีใหม่', await gated(D.page) && await D.page.evaluate(() => !window.__sabaii));
+  await D.page.evaluate(auth => localStorage.setItem('sabaii-auth', auth), sameAccount);
+  await D.page.reload();
+  await D.page.waitForFunction(() => !!window.__sabaii);
+  check('กลับเข้าบัญชีเดิม → งานที่ยังไม่ซิงก์อยู่ครบ', (await liveTitles(D.page)).filter(title => title === UNSYNCED_TITLE).length === 1);
 
   check('ไม่มี error ใน console', !A.errors.length && !B.errors.length && !C.errors.length && !D.errors.length, [...A.errors, ...B.errors, ...C.errors, ...D.errors].join(' | '));
   await browser.close();

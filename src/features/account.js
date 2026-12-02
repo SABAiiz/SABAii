@@ -22,8 +22,18 @@ export function openAccount() { app.cloud.user() ? accountModal() : showLogin(ap
 /** หลังเข้าสู่ระบบ: เครื่องนี้เคยเป็นของบัญชีอื่น → ล้างเครื่องก่อน (ไม่ให้งานของคนอื่นปนเข้าบัญชีนี้) · ไม่งั้นซิงก์เลย */
 export async function afterSignIn(u) {
   if (await app.sync.ownerConflict(u.id)) {
+    const keepUnsynced = async () => {
+      if (!(await app.sync.pendingCount())) return false;
+      const signingOut = app.cloud.signOut();
+      showLogin(app.cloud, { error: 'เครื่องนี้มีข้อมูลที่ยังไม่ซิงก์ กรุณาเข้าบัญชีเดิมเพื่อซิงก์ก่อนเปลี่ยนบัญชี' });
+      await signingOut;
+      return true;
+    };
+    if (await keepUnsynced()) return;
     const ok = await confirmBox({ title: 'เครื่องนี้มีงานของบัญชีอื่น', body: `ต้องล้างงานในเครื่องก่อนจึงจะใช้บัญชี ${u.email || u.name} ได้ (งานของบัญชีเดิมยังอยู่ในบัญชีนั้น)`, ok: 'ล้างแล้วใช้บัญชีนี้', danger: true });
+    if (app.cloud.user()?.id !== u.id) return;
     if (!ok) { await app.cloud.signOut(); return; }
+    if (await keepUnsynced()) return;
     await wipeDevice();
     return;
   }
@@ -46,7 +56,7 @@ function accountModal() {
     line,
     h('button.btn.ghost.full', { id: 'acc-sync', onclick: () => app.sync.syncNow() }, h('span', { html: ic('cloud') }), ' ซิงก์ตอนนี้'),
     h('div.mlist',
-      h('button.list-btn', { id: 'acc-out', onclick: signOut }, h('span.mi', { html: ic('logout') }), h('span.lk', 'ออกจากระบบ', h('small', 'งานในเครื่องนี้จะถูกล้าง · ยังอยู่ในบัญชี'))),
+    h('button.list-btn', { id: 'acc-out', onclick: signOut }, h('span.mi', { html: ic('logout') }), h('span.lk', 'ออกจากระบบ', h('small', 'เก็บงานที่ยังไม่ได้ซิงก์ไว้ให้บัญชีนี้'))),
       h('button.list-btn.dangertext', { id: 'acc-del', onclick: deleteAccount }, h('span.mi', { html: ic('trash') }), h('span.lk', 'ลบบัญชี', h('small', 'ลบบัญชี งาน และรูปบนคลาวด์ถาวร'))))) });
 }
 
@@ -61,19 +71,27 @@ export function withPhoto(el, u = app.cloud?.user()) {
   return el;
 }
 
-/** ออกจากระบบ (ใช้ทั้งในกล่องบัญชีและปุ่มท้ายหน้าฉัน): ซิงก์ก่อน → ยืนยัน → ออก → ล้างเครื่อง → หน้าเข้าสู่ระบบ */
+/** ออกจากระบบหลังยืนยัน เก็บข้อมูลที่ยังไม่ซิงก์สำหรับบัญชีเดิม */
 export async function signOut() {
-  if (!app.cloud?.user()) return;
+  const user = app.cloud?.user();
+  if (!user || app.leaving) return;
   await app.sync.syncNow();
   const pending = await app.sync.pendingCount();
   const ok = await confirmBox({ title: 'ออกจากระบบ?',
-    body: pending ? `ยังมี ${pending} รายการที่ยังไม่ได้ขึ้นบัญชี (ไม่มีเน็ต?) ถ้าออกตอนนี้รายการเหล่านี้จะหาย` : 'งานทั้งหมดอยู่ในบัญชีแล้ว · เครื่องนี้จะถูกล้าง เข้าสู่ระบบอีกครั้งงานจะกลับมา',
-    ok: 'ออกจากระบบ', danger: !!pending });
-  if (!ok) return;
+    body: pending ? `มี ${pending} รายการที่ยังไม่ได้ซิงก์ เครื่องนี้จะเก็บไว้ให้ซิงก์เมื่อเข้าบัญชีเดิมอีกครั้ง` : 'งานทั้งหมดอยู่ในบัญชีแล้ว · เครื่องนี้จะถูกล้าง เข้าสู่ระบบอีกครั้งงานจะกลับมา',
+    ok: 'ออกจากระบบ' });
+  if (!ok || app.cloud.user()?.id !== user.id || app.leaving) return;
+  app.leaving = true;
+  closeModal();
+  document.documentElement.classList.add('gated');
   await pushOff(); // เครื่องนี้เลิกรับแจ้งเตือนของบัญชีนี้
-  app.leaving = true; // ออกเอง ไม่ใช่หลุด → ไม่ต้องโชว์ "เข้าสู่ระบบอีกครั้ง" ระหว่างล้างเครื่อง
+  const keepLocal = pending || await app.sync.pendingCount();
   await app.cloud.signOut();
-  await wipeDevice();
+  if (keepLocal) {
+    await clearRoomCache();
+    location.reload();
+  }
+  else await wipeDevice();
 }
 
 async function deleteAccount() {
@@ -86,10 +104,16 @@ async function deleteAccount() {
   await wipeDevice();
 }
 
+async function clearRoomCache() {
+  try { localStorage.removeItem('sabaii-room-last'); } catch {}
+  try { await caches.delete('room-photos'); } catch {}
+}
+
 /** ล้างข้อมูลในเครื่องทั้งหมดแล้วเปิดแอปใหม่ (บัญชีบนคลาวด์ไม่ถูกแตะ) */
 async function wipeDevice() {
   closeModal();
-  try { localStorage.removeItem('sabaii-room-last'); await caches.delete('room-photos'); } catch {} // ห้องกับรูปกระดานที่จำไว้ (0.33) ไปกับบัญชี
+  await clearRoomCache();
+  app.closeDB?.();
   await new Promise(res => { const r = indexedDB.deleteDatabase('sabaii'); r.onsuccess = r.onerror = r.onblocked = () => res(); });
   location.hash = '#/me';
   location.reload();
