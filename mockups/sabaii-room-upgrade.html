@@ -70,13 +70,12 @@ body{background:#fff;color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",Inte
 .rbt{display:flex;gap:6px}
 
 /* faces with activity */
-.faces{display:flex;gap:6px;margin:14px -14px 4px;padding:0 14px;overflow:hidden}
+.faces{display:flex;gap:9px;margin:14px -14px 4px;padding:0 14px;overflow:hidden}
 .fc{display:flex;flex-direction:column;align-items:center;width:54px;flex:none}
-.fc .av{--s:48px}
+.fc .av{--s:50px}
 .fc b{font:700 11.5px/1.3 Anuphan;margin-top:6px}
-.fc small{font:700 9.5px/1.2 Anuphan;color:var(--t2);background:var(--mist);border-radius:7px;padding:1px 6px;margin-top:2px;white-space:nowrap}
-.fc small.f{background:#FFE9E8;color:#C8352B}
-.fc small.w{background:#E6F7EE;color:#167A4A}
+.fc{position:relative}
+.fc i.rb{position:absolute;top:-3px;right:0;width:20px;height:20px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:10.5px;font-style:normal;box-shadow:0 2px 6px rgba(11,27,77,.15)}
 .fc.off{opacity:.5}
 
 /* hero */
@@ -182,7 +181,7 @@ body{background:#fff;color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",Inte
 
 <div class="legend">
   <div class="lg"><b>① ไอคอนห้อง</b>ชิปชื่อห้องกลายเป็นไอคอนสี่เหลี่ยมมน มีเลขแดงบอกของใหม่ · ห้องที่เปิดอยู่มีขอบฟ้า</div>
-  <div class="lg"><b>② หน้าเพื่อน + กำลังทำอะไร</b>ใต้ชื่อบอก "โฟกัส" "ฟิสิกส์" "ว่าง" · ขอบสีตามยศ ทอง=หัวห้อง ม่วง=ผู้ดูแล ฟ้า=คนจด</div>
+  <div class="lg"><b>② หน้าเพื่อน</b>เหมือนเดิม: รูป · ชื่อ · จุดออนไลน์ · ป้ายยศเล็ก ๆ — ใครทำอะไรอยู่ ดูได้ในรายชื่อ (แตะไอคอนคน)</div>
   <div class="lg"><b>③ การ์ดบอกคนเพิ่ม</b>รูป+ชื่อ (สีตามยศ) · ตอบด้วยชิป ✅ เสร็จ ✏️ กำลังทำ มีหน้าเพื่อนในชิป · บรรทัด "ล่าสุดในห้อง"</div>
   <div class="lg"><b>④ อ่านด้วยกัน</b>แถบล่างเห็นหน้าคนที่นั่งอยู่ + เวลาโฟกัส · แตะไอคอนคนได้รายชื่อแยกตามยศ</div>
 </div>
@@ -212,11 +211,11 @@ const rooms=`<div class="rooms">
 const s1=`<div class="ph"><div class="sc">${sb}${rooms}<div class="bd">
  <div class="ttl"><div><h2>ม.4/2</h2><div class="sub"><i></i>ออนไลน์ 4 · 6 คน <span class="tag">👑 หัวห้อง</span></div></div><div class="rbt"><span class="round">${I.bell}</span><span class="round">${I.ppl}</span></div></div>
  <div class="faces">
-  <div class="fc">${av('may','focus','ring-mod')}<b>มายด์</b><small class="f">โฟกัส</small></div>
-  <div class="fc">${av('ton','focus','ring-scr')}<b>ต้น</b><small class="f">โฟกัส</small></div>
-  <div class="fc">${av('nam','idle')}<b>น้ำ</b><small class="w">✏️ ฟิสิกส์</small></div>
-  <div class="fc off">${av('pan','off')}<b>ปั้น</b><small>5 ชม.</small></div>
-  <div class="fc off">${av('ja','off')}<b>จ๋า</b><small>เมื่อวาน</small></div>
+  <div class="fc">${av('may','on')}<i class="rb">🛡️</i><b>มายด์</b></div>
+  <div class="fc">${av('ton','on')}<i class="rb">✏️</i><b>ต้น</b></div>
+  <div class="fc">${av('nam','on')}<b>น้ำ</b></div>
+  <div class="fc">${av('pan','off')}<b>ปั้น</b></div>
+  <div class="fc">${av('ja','off')}<b>จ๋า</b></div>
  </div>
  <div class="hcard"><div class="im"><span class="pill">รีบที่สุด · ส่งพรุ่งนี้</span></div><div class="in">
   <h5>แบบฝึกหัด 3.2 ข้อ 1–10</h5>
@@ -254,7 +253,7 @@ const s3=`<div class="ph"><div class="sc">${sb}${rooms}<div class="bd"><div clas
   ${mr('ja','off','จ๋า',null,'เมื่อวาน',1)}
  </div></div></div>`;
 
-const caps=[['เปิดเข้ามา','ไอคอนห้อง · เพื่อนทำอะไรอยู่ · การ์ดบอกใครเพิ่ม · ชิป ✅ ✏️'],['เลื่อนลง','"ล่าสุดในห้อง" · การ์ดมีคนเพิ่ม + หน้าคนที่เสร็จแล้ว'],['แตะไอคอนคน','รายชื่อแยกออนไลน์/ไม่ได้เปิด · ป้ายยศสี · รหัสชวนอยู่บนสุด']];
+const caps=[['เปิดเข้ามา','ไอคอนห้อง · หน้าเพื่อนแบบเดิม · การ์ดบอกใครเพิ่ม · ชิป ✅ ✏️'],['เลื่อนลง','"ล่าสุดในห้อง" · การ์ดมีคนเพิ่ม + หน้าคนที่เสร็จแล้ว'],['แตะไอคอนคน','รายชื่อแยกออนไลน์/ไม่ได้เปิด · ป้ายยศสี · รหัสชวนอยู่บนสุด']];
 [s1,s2,s3].forEach((s,i)=>document.getElementById('N').insertAdjacentHTML('beforeend',`<div class="col">${s}<div class="cap"><b>${caps[i][0]}</b> — ${caps[i][1]}</div></div>`));
 </script>
 </body></html>
