@@ -34,7 +34,7 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
     ws.onopen = () => {
       joinRef = String(++ref);
       ws.send(JSON.stringify({ topic: topic(), event: 'phx_join', ref: joinRef, join_ref: joinRef,
-        payload: { config: { broadcast: { self: false, ack: false }, presence: { key: me }, postgres_changes: [], private: false }, access_token: info.token } }));
+        payload: { config: { broadcast: { self: false, ack: false }, presence: { key: me }, postgres_changes: [], private: true }, access_token: info.token } }));
       beat = setInterval(() => send('heartbeat', {}, 'phoenix'), 25e3);
     };
     ws.onmessage = e => {

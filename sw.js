@@ -5,7 +5,7 @@ const FONTS = 'sabaii-fonts'; // ฟอนต์ Google เก็บแยก �
 const IMAGE_PATHS = ["./assets/previews/board.785a55d02e.webp","./assets/previews/chalk.1846127782.webp","./assets/previews/notes.ca6a900c26.webp","./assets/previews/sticky.c2acd3635f.webp"];
 const SHELL = [
   './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png',
-  './src/styles/app.css', './src/main.js', './src/ui/kit.js',
+  './src/styles/app.css', './src/arrive.js', './src/main.js', './src/ui/kit.js',
   './src/ui/load-art.js',
   './src/data/db.js', './src/data/store.js', './src/data/cloud.js', './src/data/profile.js', './src/data/sync.js', './src/data/live.js',
   './src/domain/dates.js', './src/domain/remind-parse.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/ui/subject-icon.js',
@@ -81,7 +81,9 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL(e.notification.data?.url || '#/tasks', self.registration.scope).href;
+  // url จาก push payload = ข้อมูลจากเซิร์ฟเวอร์ · บังคับให้อยู่ใน scope ของแอปเท่านั้น (กันเปิดเว็บนอกถ้า push ถูกปลอม/ยึด)
+  let url = new URL(e.notification.data?.url || '#/tasks', self.registration.scope).href;
+  if (!url.startsWith(self.registration.scope)) url = self.registration.scope + '#/tasks';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
     const w = ws.find(w => w.url.startsWith(self.registration.scope));
     if (w) { w.navigate?.(url).catch(() => {}); return w.focus(); }

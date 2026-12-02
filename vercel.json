@@ -1,13 +1,71 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": { "deploymentEnabled": { "perf/instant-validation": false } },
+  "git": {
+    "deploymentEnabled": {
+      "perf/instant-validation": false
+    }
+  },
   "framework": null,
   "installCommand": "",
   "buildCommand": "sh scripts/build-site.sh",
   "outputDirectory": "dist",
   "trailingSlash": true,
   "headers": [
-    { "source": "/app/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }, { "key": "Service-Worker-Allowed", "value": "/app/" }] },
-    { "source": "/(.*)", "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }, { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }] }
+    {
+      "source": "/app/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/app/"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000; includeSubDomains"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(), browsing-topics=()"
+        }
+      ]
+    },
+    {
+      "source": "/((?!care/|study/).*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://mojdvfzalfemenpxsoub.supabase.co wss://mojdvfzalfemenpxsoub.supabase.co"
+        }
+      ]
+    },
+    {
+      "source": "/(care|study)/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; worker-src 'self' blob:; manifest-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://yunbytxtgghizrdqftvj.supabase.co"
+        }
+      ]
+    }
   ]
 }
