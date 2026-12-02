@@ -11,5 +11,11 @@
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "ถ่ายรูปกระดาน", "short_name": "ถ่ายกระดาน", "description": "ใบงาน · กระดาน · สมุดเพื่อน", "url": "./#/add/camera", "icons": [{ "src": "assets/shortcuts/camera.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "พูดเพิ่มงาน", "short_name": "พูดงาน", "description": "พูดเอง หรือฟังครู", "url": "./#/add/voice", "icons": [{ "src": "assets/shortcuts/voice.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "พิมพ์งาน", "short_name": "พิมพ์งาน", "url": "./#/add/text", "icons": [{ "src": "assets/shortcuts/text.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "ใกล้ส่ง", "short_name": "ใกล้ส่ง", "description": "งานที่ต้องส่งเร็ว ๆ นี้", "url": "./#/tasks", "icons": [{ "src": "assets/shortcuts/due.png", "sizes": "192x192", "type": "image/png" }] }
   ]
 }

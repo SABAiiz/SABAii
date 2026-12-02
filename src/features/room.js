@@ -11,6 +11,7 @@ import { attachStudy, studyChanged, studyCast, studyStart } from './study.js';
 import { pickImage, prepareImage } from './images.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { app, S, today, visibleSubjects } from './shared.js';
+import { viewPhoto } from './add.js';
 
 const LANES = [['todo', 'ต้องทำ'], ['doing', 'กำลังทำ'], ['done', 'เสร็จ']];
 // 0.28 ยศแบบ Discord (supabase/migrations/20261201_0009_room_roles.sql) — การ์ดของหัวห้อง/ผู้ดูแล/คนจด ขึ้นทันที · ของสมาชิกรอเพื่อนยืนยัน 2 คน
@@ -108,6 +109,7 @@ async function load(force = false) {
     applyKind(); markSeen(); keep();
     // เตรียมรูปของห้องนี้ไว้ก่อน (เปิดแอป = โหลดตั้งแต่ยังไม่แตะแท็บห้อง) → แตะแล้วรูปขึ้นพร้อมกระดาน
     Promise.all((v?.cards || []).filter(c => c.photo).map(c => warmPhoto(c.photo))).then(got => got.some(Boolean) && rerender());
+    fillMinePhotos(v);
     warmOthers();
     if (rm.view) attachStudy({ live: getLive, view: () => rm.view, me: () => cloud().user()?.id, face,
       setCard: async (c, status) => { if (await call('room_card_set', { p_card: c.id, p_status: status }, status === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน` : null)) load(true); } });
@@ -200,7 +202,40 @@ async function addToMine(c) {
   if (inMine(c)) return toast('อยู่ในงานของฉันแล้ว');
   await app.store.addTasks([{ title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, draft_key: 'room:' + c.id }]);
   toast('เพิ่มเข้างานของฉันแล้ว ตั้งเตือนได้ในหน้าโน้ต'); rerender();
+  if (c.photo) copyPhoto(c).then(ok => ok === false && toast('เพิ่มงานแล้ว · รูปกระดานยังโหลดไม่ได้ จะใส่ให้เองตอนต่อเน็ต'));
 }
+/* ---- 0.34.1 รูปกระดานตามไปในงานของฉัน (เพื่อน: "เพิ่มในงานแล้วไม่ขึ้นภาพในโน้ต") ----
+ *  ก๊อปรูปเต็ม + รูปย่อเป็นโน้ตรูปของงานนั้น (ดู/ซูมได้แม้ออฟไลน์) · งานที่เพิ่มไปก่อนรุ่นนี้ = เติมให้ตอนเปิดห้อง
+ *  จำว่าการ์ดไหนก๊อปแล้ว (ในเครื่อง) — ผู้ใช้ลบรูปออกเองจะไม่ใส่กลับ */
+const COPIED = 'sabaii-room-photo-copied';
+const copied = () => { try { return new Set(JSON.parse(localStorage.getItem(COPIED) || '[]')); } catch { return new Set(); } };
+const copying = new Set();
+async function copyPhoto(c) {
+  const t = S().tasks.find(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
+  if (!t || !c.photo || copying.has(c.id) || copied().has(c.id)) return null;
+  if (app.store.attachmentsOf(t.id).some(a => a.kind === 'image')) return null;
+  copying.add(c.id);
+  try {
+    const blob = await photoBlob(c.photo, true);
+    let thumbnail = null;
+    try { const s = await photoBlob(c.photo); if (s.size < blob.size) thumbnail = s; } catch {}
+    await app.store.addAttachment(t.id, { kind: 'image', blob, thumbnail, size: blob.size, mime_type: blob.type || 'image/jpeg' });
+    const done = copied(); done.add(c.id);
+    try { localStorage.setItem(COPIED, JSON.stringify([...done].slice(-300))); } catch {}
+    return true;
+  } catch { return false; }
+  finally { copying.delete(c.id); }
+}
+const fillMinePhotos = v => { for (const c of v?.cards || []) if (c.photo && inMine(c)) copyPhoto(c); };
+/** แตะรูปกระดาน = เต็มจอ ซูมได้ (โชว์รูปย่อก่อน รูปเต็มมาแล้วสลับให้) */
+function openPhoto(path) {
+  const u = photos.get(path) || photos.get(path + '#s');
+  if (!u) { warmPhoto(path, true).then(ok => ok && rerender()); return toast('กำลังโหลดรูป ลองแตะอีกครั้ง'); }
+  const img = viewPhoto(u, 'รูปกระดาน');
+  if (!photos.get(path)) warmPhoto(path, true).then(() => { const f = photos.get(path); if (f && img.isConnected) img.src = f; });
+}
+const photoBtn = (path, label) => photoInto(h('button.rm-photo', { type: 'button', 'aria-label': label + ' · แตะเพื่อดูเต็มจอและซูม', onclick: () => openPhoto(path) },
+  h('span.nexp', { 'aria-hidden': 'true', html: ic('expand') })), path, true);
 /* ---- 0.31 รูปกระดานของการ์ด (บัคเก็ต room-photos) ---- */
 const photos = new Map(); // key → object URL ('' = กำลังโหลด/โหลดไม่ได้) · key = path (รูปเต็ม) หรือ path + '#s' (รูปย่อ)
 /** full = รูปเต็ม (การ์ดที่เปิดดู) · ปกติ = รูปย่อ 640px (กระดาน/การ์ดพระเอก) — ระหว่างรอรูปเต็มโชว์รูปย่อไปก่อน */
@@ -582,15 +617,14 @@ function cardSheet(c) {
   };
   const mineAlready = S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
   openModal({ title: c.title, label: 'การ์ดของห้อง', body: h('div.rm-sheet', { style: { '--c': s?.color || '#5E6B85' } },
-    c.photo ? photoInto(h('div.rm-photo', { role: 'img', 'aria-label': 'รูปกระดาน' }), c.photo, true) : '',
+    c.photo ? photoBtn(c.photo, 'รูปกระดาน') : '',
     h('p.rm-meta', h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) }), h('span', h('b', c.subject || (kindOf() === 'class' ? 'ไม่ระบุวิชา' : 'งาน')), h('small', `${due.text} · ${c.mine ? 'ฉันเพิ่ม' : (c.by || 'เพื่อน') + 'เพิ่ม'}`)), ring(c.done, all)),
     kindOf() === 'group' || (c.owners || []).length ? ownersRow(c) : '',
     h('p.rm-grp', 'ของฉันทำถึงไหนแล้ว'),
     h('div.rm-seg', { role: 'group', 'aria-label': 'สถานะของฉัน' }, LANES.map(([k, label]) => h('button', { 'aria-pressed': String(c.status === k), onclick: () => set(k) }, label))),
     h('div.rm-sheet-actions',
       h('button.btn.ghost', { disabled: mineAlready, onclick: async () => {
-        await app.store.addTasks([{ title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, draft_key: 'room:' + c.id }]);
-        closeModal(); toast('เพิ่มเข้างานของฉันแล้ว ตั้งเตือนได้ในหน้าโน้ต');
+        closeModal(); await addToMine(c);
       } }, mineAlready ? 'อยู่ในงานของฉันแล้ว' : 'เพิ่มเข้างานของฉัน'),
       c.mine || isMod() ? h('button.btn.danger', { onclick: async () => {
         closeModal();
@@ -610,7 +644,7 @@ function ownersRow(c) {
 function eventSheet(c) {
   const going = (c.going || []).map(memberById).filter(Boolean);
   openModal({ title: c.title, label: 'นัดของห้อง', body: h('div.rm-sheet',
-    c.photo ? photoInto(h('div.rm-photo', { role: 'img', 'aria-label': 'รูปประกอบ' }), c.photo, true) : '',
+    c.photo ? photoBtn(c.photo, 'รูปประกอบ') : '',
     h('p.rm-meta', h('span.rm-evic', '📅'), h('span', h('b', eventWhen(c) || 'ยังไม่บอกวัน'), h('small', [c.place, (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'นัด'].filter(Boolean).join(' · ')))),
     h('p.rm-grp', 'ไปไหม'), rsvpBtns(c),
     h('div.rm-yes', going.length ? h('span.rm-faces', going.slice(0, 6).map(m => face(m, 24, false))) : '', h('small', `ไปแน่ ${going.length} · ไปไม่ได้ ${c.cant || 0} · ยังไม่ตอบ ${Math.max(0, rm.view.members.length - going.length - (c.cant || 0))}`)),
@@ -627,7 +661,7 @@ function delBtn(c) {
 function pendingSheet(c, s, due) {
   const st = stateOf(c), yes = (c.yes || []).map(memberById).filter(Boolean);
   openModal({ title: c.title, label: st === 'pending' ? 'การ์ดรอยืนยัน' : 'การ์ดที่ซ่อนแล้ว', body: h('div.rm-sheet', { style: { '--c': s?.color || '#5E6B85' } },
-    c.photo ? photoInto(h('div.rm-photo', { role: 'img', 'aria-label': 'รูปกระดาน' }), c.photo, true) : '',
+    c.photo ? photoBtn(c.photo, 'รูปกระดาน') : '',
     h('p.rm-meta', h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) }), h('span', h('b', c.subject || (isEvent(c) ? 'นัด' : kindOf() === 'class' ? 'ไม่ระบุวิชา' : 'งาน')), h('small', [isEvent(c) ? eventWhen(c, true) : due.text, (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'เพิ่ม', kindOf() === 'class' ? (c.source ? SRC[c.source] : 'ไม่บอกที่มา') : ''].filter(Boolean).join(' · ')))),
     h('div.rm-pstat', st === 'pending' ? h('span.rm-ptag', `รอยืนยัน ${yes.length}/2`) : h('span.rm-ptag.hid', 'ซ่อนแล้ว'), h('small', `${noWord()} ${c.no || 0}/3`)),
     yes.length ? h('div.rm-yes', h('span.rm-faces', yes.slice(0, 5).map(m => face(m, 24, false))), h('small', yes.map(m => m.name).join(', ') + ' ยืนยันแล้ว')) : '',
