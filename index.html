@@ -12,9 +12,16 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&family=Mali:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="src/styles/app.css">
-  <script>/* มาจากหน้าแนะนำ (วงขาวขยายเต็มจอ) → เริ่มด้วยพื้นขาวเดียวกัน แล้วค่อยจางเข้าแบบสอบถาม ไม่มีกระพริบ */
+  <script>
+  // Keep the app stylesheet ahead of the module graph. Font CSS can load and apply after the shell paints.
+  const fonts = document.createElement('link');
+  fonts.rel = 'preload';
+  fonts.as = 'style';
+  fonts.href = 'https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&family=Mali:wght@500;600;700&display=swap';
+  fonts.addEventListener('load', () => { fonts.rel = 'stylesheet'; }, { once: true });
+  document.head.append(fonts);
+  /* มาจากหน้าแนะนำ (วงขาวขยายเต็มจอ) → เริ่มด้วยพื้นขาวเดียวกัน แล้วค่อยจางเข้าแบบสอบถาม ไม่มีกระพริบ */
   if (/[?&]from=landing/.test(location.search)) document.documentElement.classList.add('arrive');</script>
   <script type="module" src="src/main.js"></script>
 </head>
