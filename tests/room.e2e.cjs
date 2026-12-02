@@ -229,6 +229,39 @@ async function main() {
   const pc0 = db.cards.find(c => c.title === 'สรุปบทชีวะ');
   check('อัปโหลดรูปไปโฟลเดอร์ของห้อง + สีพื้นจากรูป → การ์ดมีรูปย่อ', !!pc0 && pc0.photo?.startsWith(room.id + '/') && /^#[0-9a-f]{6}$/i.test(pc0.tint || '') && !!db.photos?.[pc0.photo] && await page.evaluate(() => [...document.querySelectorAll('.rm-th')].some(e => e.style.backgroundImage.includes('blob:'))));
 
+  // 0.34.1 แตะรูปกระดาน → เต็มจอ ซูมได้ · เพิ่มเข้างานของฉัน → รูปตามไปเป็นโน้ต
+  await page.locator('.rm-card', { hasText: 'สรุปบทชีวะ' }).first().click(); await wait(500);
+  await page.locator('.rm-sheet .rm-photo').click(); await wait(400);
+  check('แตะรูปกระดานในการ์ด → เปิดเต็มจอ', await page.locator('.viewer img').count() === 1 && (await page.locator('.viewer img').getAttribute('src')).startsWith('blob:'));
+  const vb = await page.locator('.viewer').boundingBox();
+  await page.mouse.dblclick(vb.x + vb.width / 2, vb.y + vb.height / 2); await wait(400);
+  const zs = () => page.evaluate(() => { const m = getComputedStyle(document.querySelector('.viewer img')).transform; return m === 'none' ? 1 : new DOMMatrix(m).a; });
+  check('แตะสองครั้ง → ซูมเข้า', await zs() > 2 && await page.locator('.viewer.zoomed').count() === 1, String(await zs()));
+  await page.mouse.dblclick(vb.x + vb.width / 2, vb.y + vb.height / 2); await wait(400);
+  await page.mouse.move(vb.x + vb.width / 2, vb.y + vb.height / 2); await page.mouse.wheel(0, -400); await wait(200);
+  check('แตะสองครั้งอีกที → คืนขนาด · ล้อเมาส์ซูมได้', await zs() > 1.5);
+  const z0 = await zs();
+  await page.evaluate(() => { // สองนิ้วถ่าง (pointer แบบ touch)
+    const v = document.querySelector('.viewer'), cx = innerWidth / 2, cy = innerHeight / 2;
+    const ev = (type, id, x) => v.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: cy, bubbles: true }));
+    ev('pointerdown', 11, cx - 40); ev('pointerdown', 12, cx + 40);
+    ev('pointermove', 11, cx - 80); ev('pointermove', 12, cx + 80);
+    ev('pointerup', 11, cx - 80); ev('pointerup', 12, cx + 80);
+  }); await wait(300);
+  check('สองนิ้วถ่าง → ซูมเพิ่ม (มือถือ)', await zs() > z0 * 1.6, `${z0.toFixed(2)} → ${(await zs()).toFixed(2)}`);
+  await page.keyboard.press('Escape'); await wait(300);
+  check('Esc → ปิดรูป กลับมาที่การ์ดเดิม', await page.locator('.viewer').count() === 0 && await page.locator('.rm-sheet').count() === 1);
+  await page.locator('.rm-sheet-actions .btn.ghost').click(); await wait(1200);
+  const pimg = await page.evaluate(id => { const s = window.__sabaii; const t = s.state.tasks.find(t => t.draft_key === 'room:' + id); return t ? s.state.attachments.filter(a => a.task_id === t.id && a.kind === 'image' && a.blob instanceof Blob).length : -1; }, pc0.id);
+  check('เพิ่มการ์ดมีรูปเข้างานของฉัน → รูปกระดานเป็นโน้ตของงานนั้น', pimg === 1, String(pimg));
+  // งานที่เพิ่มไปก่อนรุ่นนี้ (ไม่มีรูป) → เปิดห้องแล้วเติมรูปให้เอง ครั้งเดียว
+  rpc('room_card_add', { p_room: room.id, p_title: 'ใบงานภาพกระดาน', p_subject: 'ชีววิทยา', p_due: null, p_photo: pc0.photo }, 'f2');
+  const oldC = db.cards.find(c => c.title === 'ใบงานภาพกระดาน');
+  await page.evaluate(id => window.__sabaii.addTasks([{ title: 'ใบงานภาพกระดาน', subject_name: 'ชีววิทยา', draft_key: 'room:' + id }]), oldC.id);
+  push('broadcast', { type: 'broadcast', event: 'cards', payload: {} }); await wait(1500);
+  const oimg = await page.evaluate(id => { const s = window.__sabaii; const t = s.state.tasks.find(t => t.draft_key === 'room:' + id); return t ? s.state.attachments.filter(a => a.task_id === t.id && a.kind === 'image').length : -1; }, oldC.id);
+  check('งานจากห้องที่เพิ่มไว้ก่อนแล้วไม่มีรูป → เปิดห้องแล้วรูปกระดานขึ้นในโน้ต', oimg === 1, String(oimg));
+
   // 0.24.1 ช่องสด
   const join = rt.joins.at(-1);
   check('ช่องสด: ต่อช่องของห้อง ใช้ token ผู้ใช้ · presence key = id ของฉัน · บอกว่าออนไลน์ (track)', !!join && join.topic === 'realtime:sabaii-room-' + room.id && join.payload.access_token === SESSION.access_token && join.payload.config.presence.key === ME && rt.tracks >= 1);

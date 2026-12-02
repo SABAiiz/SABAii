@@ -1,6 +1,6 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.33.0-p2-sync1';
+const CACHE = 'sabaii-v0.34.1-sync1';
 const FONTS = 'sabaii-fonts'; // ฟอนต์ Google เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
 const IMAGE_PATHS = ["./assets/previews/board.785a55d02e.webp","./assets/previews/chalk.1846127782.webp","./assets/previews/notes.ca6a900c26.webp","./assets/previews/sticky.c2acd3635f.webp"];
 const SHELL = [
@@ -10,7 +10,7 @@ const SHELL = [
   './src/data/db.js', './src/data/store.js', './src/data/cloud.js', './src/data/profile.js', './src/data/sync.js', './src/data/live.js',
   './src/domain/dates.js', './src/domain/remind-parse.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/ui/subject-icon.js',
   './src/features/shared.js', './src/features/home.js', './src/features/add.js', './src/features/tasks.js', './src/features/notebook.js', './src/features/room.js', './src/features/profile.js', './src/features/study.js', './src/features/sketch.js', './src/features/me.js',
-  './src/features/voice.js', './src/features/listen.js', './src/features/images.js',
+  './src/features/voice.js', './src/features/listen.js', './src/features/images.js', './src/features/camera.js',
   './src/features/account.js', './src/features/login.js', './src/features/notify.js', './src/features/notestyle.js', './src/features/onboard.js', './src/features/tour.js', './src/features/handsfree.js', './src/gesture/hand.js',
   ...['clean', 'photo', 'book', 'night'].map(t => `./assets/note-styles/nt-${t}.jpg`), './assets/landing/note-photo.jpg',
   ...['board', 'chalk', 'notes', 'sticky'].map(n => `./assets/landing/photos/${n}.jpg`),
