@@ -104,6 +104,7 @@ async function main() {
   await page.goto('https://sabaii.test/#/home');
   await page.waitForFunction(() => window.__sabaii?.state); await wait(600);
   if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(400); }
+  await page.evaluate(v => window.__sabaii.setPref('chat_style', v), process.env.CHAT_STYLE || 'a');
   await page.evaluate(() => { location.hash = '#/room'; });
   await page.waitForSelector('#ch-open', { timeout: 8000 }); await wait(600);
   const row = await page.textContent('#ch-open');
@@ -113,11 +114,11 @@ async function main() {
   await shot('1-room');
 
   await page.click('#ch-open'); await page.waitForSelector('#chat.show .ch-msg'); await wait(500);
-  check('เปิดแชท: ช่อง #ทั่วไป', /ทั่วไป/.test(await page.textContent('.ch-title')));
+  check('เปิดแชท: หัวข้อ ทั่วไป', /ทั่วไป/.test(await page.textContent('.ch-tab.on')) && /ม.4\/2/.test(await page.textContent('.ch-title')));
   check('ข้อความของคนเดียวกันติดกัน = ก้อนเดียว', await page.locator('.ch-msg.join').count() >= 1);
   check('ข้อความที่ @ถึงฉัน เด่น', await page.locator('.ch-msg.atme').count() === 1 && await page.locator('.ch-at.me').count() === 1);
   check('ลิงก์กดได้', await page.locator('.ch-text a[href^="https://sabaii.app"]').count() === 1);
-  check('ชื่อสีตามยศ (ผู้ดูแล/คนจด)', await page.locator('.ch-head b.rn-mod').count() >= 1 && await page.locator('.ch-head b.rn-scribe').count() >= 1);
+  check('ป้ายยศข้างชื่อ (ผู้ดูแล/คนจด)', await page.locator('.ch-role').count() >= 2);
   check('อ่านแล้ว = room_chat_read', db.calls.some(c => c[0] === 'room_chat_read' && c[1].p_channel === 'ch-gen'));
   await shot('2-chat');
 
@@ -149,7 +150,7 @@ async function main() {
   await page.locator('.ch-msg').last().locator('.ch-text').click(); await page.waitForSelector('.ch-quick'); await wait(300);
   await page.click('.list-btn:has-text("แก้ไข")'); await wait(400);
   await page.fill('#ch-in', 'ใช่ ศุกร์นี้ 🙌'); await page.click('#ch-send'); await wait(500);
-  check('แก้ข้อความ = (แก้ไขแล้ว)', /แก้ไขแล้ว/.test(await page.locator('.ch-msg').last().textContent()) && db.msgs.at(-1).edited);
+  check('แก้ข้อความ = (แก้ไขแล้ว)', /แก้แล้ว/.test(await page.locator('.ch-msg').last().textContent()) && db.msgs.at(-1).edited);
   await page.locator('.ch-msg').last().locator('.ch-text').click(); await page.waitForSelector('.ch-quick'); await wait(300);
   await page.click('.list-btn:has-text("ลบข้อความ")'); await page.waitForSelector('.confirm'); await page.click('.confirm .btn.danger, .confirm button:has-text("ลบ")'); await wait(500);
   check('ลบ = "ข้อความถูกลบ"', /ข้อความถูกลบ/.test(await page.locator('.ch-msg').last().textContent()));
@@ -164,16 +165,14 @@ async function main() {
   check('ข้อความใหม่มา = แถบพิมพ์หาย', !/กำลังพิมพ์/.test(await page.textContent('.ch-typing')));
   await shot('6-live');
 
-  // ช่อง
-  await page.click('.ch-title'); await page.waitForSelector('.ch-chanlist'); await wait(300);
-  check('รายชื่อช่อง 3 ช่อง + ยังไม่อ่าน', await page.locator('.ch-chan').count() === 3 && await page.locator('.ch-chan.new').count() >= 1);
-  await shot('7-channels');
-  await page.click('.ch-cgo:has-text("ประกาศ")'); await wait(700);
-  check('ช่องประกาศ 🔒 (หัวห้องพิมพ์ได้)', /ประกาศ/.test(await page.textContent('.ch-title')) && await page.locator('#ch-in').count() === 1);
-  await page.click('.ch-title'); await page.waitForSelector('.ch-cadd'); await wait(300);
-  await page.click('.ch-cadd'); await page.waitForSelector('#ch-cname'); await page.fill('#ch-cname', '#กีฬาสี'); await page.click('#ch-cgo'); await wait(900);
-  check('หัวห้องเพิ่มช่อง #กีฬาสี แล้วเข้าไปเลย', db.chans.some(c => c.name === 'กีฬาสี') && /กีฬาสี/.test(await page.textContent('.ch-title')));
-  check('ช่องว่าง = ยินดีต้อนรับ', /ยินดีต้อนรับสู่ #กีฬาสี/.test(await page.textContent('.ch-list')));
+  // หัวข้อคุย
+  check('หัวข้อ 3 อัน + ยังไม่อ่าน', await page.locator('.ch-tab:not(.add)').count() === 3 && await page.locator('.ch-tab.new').count() >= 1);
+  await page.click('.ch-tab:has-text("ประกาศ")'); await wait(700);
+  check('หัวข้อประกาศ (หัวห้องพิมพ์ได้)', /ประกาศ/.test(await page.textContent('.ch-tab.on')) && await page.locator('#ch-in').count() === 1);
+  await shot('7-announce');
+  await page.click('.ch-tab.add'); await page.waitForSelector('#ch-cname'); await page.fill('#ch-cname', 'กีฬาสี'); await page.click('#ch-cgo'); await wait(900);
+  check('หัวห้องเพิ่มหัวข้อ กีฬาสี แล้วเข้าไปเลย', db.chans.some(c => c.name === 'กีฬาสี') && /กีฬาสี/.test(await page.textContent('.ch-tab.on')));
+  check('หัวข้อว่าง = ชวนคุย', /ยังไม่มีใครคุยเรื่องกีฬาสี/.test(await page.textContent('.ch-list')));
   await shot('8-newchan');
 
   await page.goBack(); await wait(500);
