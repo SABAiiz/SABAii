@@ -2906,3 +2906,58 @@ body[data-rv="c"] .rm-q { background: rgba(255,255,255,.06); color: #E8ECF7; } b
 .grab .hint { font-size: 12.5px; font-weight: 600; color: var(--ink); opacity: .72; }
 .grab .hint::before { content: "⌄ "; font-weight: 800; }
 .mrow-seg .lk small { display: block; }
+
+/* ================= 0.38 การ์ดโน้ตน่าใช้ขึ้น (เจ้าของ 3 ธ.ค.: "อยากให้มันน่าใช้มากกว่านี้") =================
+   1) ป้ายวันที่ไม่เป็นกล่องดำทึบแล้ว — ตัวหนังสือบนเงาไล่จางที่ก้นการ์ด · ลำดับ "1/2" แยกไปชิดขวา
+   2) โน้ตตัวอักษร: สั้น = ตัวใหญ่กลางการ์ด · กระดาษสีตามโทนงาน (--c0) แทนเหลืองเดียวทุกธีม · แต่ละธีมมีลายของตัวเอง
+   3) กดแล้วการ์ดยุบนิดนึง ให้รู้ว่าแตะได้ */
+#stage .nitem:not(.empty) .ntag { left: 0; right: 0; bottom: 0; border-radius: 0; padding: 34px 14px 12px; gap: 6px;
+  background: linear-gradient(180deg, transparent, rgba(8,10,18,.5)); -webkit-backdrop-filter: none; backdrop-filter: none;
+  font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.94); text-shadow: 0 1px 2px rgba(0,0,0,.3); pointer-events: none; }
+#stage .nitem:not(.empty) .ntag svg { width: 13px; height: 13px; opacity: .9; }
+#stage .nitem .ntag .ncount { margin-left: auto; opacity: 1; font: 700 11px/1 Inter, var(--disp), sans-serif; padding: 4px 8px; border-radius: 999px;
+  background: rgba(255,255,255,.22); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); text-shadow: none; }
+#stage .nitem .nexp { width: 32px; height: 32px; border-radius: 50%; background: rgba(8,10,18,.32); }
+#stage .nitem.photo .zoom, #stage .nitem.page .zoom { transition: transform .18s ease-out; }
+#stage .nitem.photo .zoom:active, #stage .nitem.page .zoom:active { transform: scale(.985); }
+
+/* ---- โน้ตตัวอักษร: ฐาน (ทุกธีม) ---- */
+#stage .nitem.sticky { --pp: oklch(from var(--c0, #F5C542) .965 .045 h); --pp-ink: #1B2440; --pp-sub: rgba(27,36,64,.5);
+  background: var(--pp); color: var(--pp-ink); padding: 0; display: flex; flex-direction: column; white-space: normal; }
+#stage .nitem.sticky::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 30px; pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--c0, #F5C542) 16%, transparent), transparent); }
+#stage .nitem.sticky .ntxt { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; white-space: pre-line; overflow-wrap: anywhere;
+  padding: 30px 24px 52px; font-family: var(--hand); font-size: 19px; line-height: 1.6; }
+#stage .nitem.sticky .ntxt::-webkit-scrollbar { display: none; }
+#stage .nitem.sticky.sz-s .ntxt { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 64px), transparent calc(100% - 30px)); mask-image: linear-gradient(180deg, #000 calc(100% - 64px), transparent calc(100% - 30px)); }
+#stage .nitem.sticky.sz-m .ntxt { display: flex; flex-direction: column; justify-content: center; font-size: 24px; line-height: 1.55; padding-bottom: 72px; }
+#stage .nitem.sticky.sz-l .ntxt { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 30px; line-height: 1.45; padding: 30px 26px 56px; }
+#stage .nitem.sticky .nline { margin: 0; max-width: 100%; }
+#stage .nitem.sticky.sz-l .nw { display: inline-block; max-width: 100%; } /* ห่อวลีไว้ ไม่ให้ขาดกลางคำ */
+#stage .nitem.sticky .ntag { background: none; color: var(--pp-sub); text-shadow: none; }
+#stage .nitem.sticky .ntag .ncount { background: color-mix(in oklab, var(--pp-ink) 8%, transparent); }
+
+/* เรียบ: กระดาษพาสเทลสีเดียวกับพื้น + ขอบขาวแบบการ์ดรูป */
+body.nt-clean #stage .nitem.sticky { --pp: oklch(from var(--c0, #F5C542) .975 .035 h); }
+/* ภาพเต็มจอ: กระจกฝ้าบนพื้นสีรูป ตัวขาว */
+body.nt-photo #stage .nitem.sticky { --pp: color-mix(in srgb, var(--c0, #0A6CF1) 30%, rgba(255,255,255,.2)); --pp-ink: #fff; --pp-sub: rgba(255,255,255,.62);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 24px 48px -14px rgba(0,0,0,.5); }
+body.nt-photo #stage .nitem.sticky::before { background: linear-gradient(180deg, rgba(255,255,255,.12), transparent); }
+/* สมุด: กระดาษมีเส้นบรรทัด + เส้นกั้นหน้าแดง · วันที่เขียนลายมือ */
+body.nt-book #stage .nitem.sticky { --pp: #FFFDF6; --pp-sub: #7A86A0; }
+body.nt-book #stage .nitem.sticky::before { display: none; }
+body.nt-book #stage .nitem.sticky .ntxt { line-height: 34px; padding: 30px 22px 20px 40px; background-attachment: local;
+  background-image: linear-gradient(90deg, transparent 28px, rgba(229,101,101,.4) 28px 30px, transparent 30px), repeating-linear-gradient(transparent 0 33px, #DCE5F3 33px 34px);
+  background-position: 0 0, 0 30px; }
+body.nt-book #stage .nitem.sticky.sz-m .ntxt { display: block; font-size: 22px; padding-bottom: 20px; }
+body.nt-book #stage .nitem.sticky.sz-s .ntxt { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent); }
+body.nt-book #stage .nitem.sticky.sz-l .ntxt { display: block; text-align: left; font-size: 26px; line-height: 34px; padding-top: 30px; }
+/* มืด: กระดาษกรมท่าเข้ม ตัวครีมอุ่น · แถบสีวิชาเรืองจาง ๆ ด้านบน */
+body.nt-night #stage .nitem.sticky { --pp: color-mix(in srgb, var(--c0, #7FB6FF) 10%, #141828); --pp-ink: #F3E9D2; --pp-sub: rgba(232,236,247,.42); filter: none !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 24px 44px -16px #000; }
+body.nt-night #stage .nitem.sticky::before { height: 3px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c0, #7FB6FF) 80%, #fff), transparent); opacity: .7; }
+
+/* สมุด (โพลารอยด์): ป้ายวันที่ย้ายไปอยู่ขอบขาวล่าง เขียนเหมือนลายมือ */
+body.focus-on.nt-book #stage .nitem:not(.empty) .ntag { bottom: -31px; padding: 0 4px; height: 28px; background: none; color: #5E6B85; text-shadow: none; font-family: var(--hand); font-size: 13px; font-weight: 500; }
+body.focus-on.nt-book #stage .nitem:not(.empty) .ntag .ncount { background: #EEF2F9; -webkit-backdrop-filter: none; backdrop-filter: none; color: #0B1B4D; }
+@media (prefers-reduced-motion: reduce) { #stage .nitem .zoom { transition: none; } }
