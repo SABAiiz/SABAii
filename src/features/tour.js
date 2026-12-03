@@ -5,7 +5,7 @@
 //   เปิดเองหลังทำแบบสอบถามเสร็จ · ดูใหม่ได้ที่หน้าฉัน · prefs.toured = ดูจบหรือกดข้ามแล้ว
 import { h, ic } from '../ui/kit.js';
 import { app, S } from './shared.js';
-import { setSnap, homeState, tourDetail } from './home.js';
+import { setSnap, homeState, tourDetail, libOn } from './home.js';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(r => setTimeout(r, calm() ? 0 : ms));
@@ -16,9 +16,10 @@ const SCENES = [
   { id: 'intro', at: null, on: 'home', t: 'สอนใช้ SABAii ใน 30 วิ', s: 'ดูของจริงทีละจุด ข้ามได้ทุกเมื่อ' },
   { id: 'add', at: '#pane-home .tiles', on: 'home', t: 'จดงานได้ 4 ทาง', s: 'พูด · แนบรูป · พิมพ์ · ถ่ายรูป แอปเดาวิชากับวันส่งให้เอง' },
   { id: 'list', at: '#pane-home .tlist', on: 'home', tasks: true, t: 'งานใกล้ส่งอยู่ตรงนี้', s: 'เรียงตามวันส่ง แตะงานเพื่อเปิดโน้ตของงานนั้น' },
-  { id: 'pull', at: '#sheet .grab', on: 'mid', g: 'down', card: 'above', tasks: true, t: 'ดึงแผ่นลง = ดูโน้ต', s: 'ลากลงจนสุด เห็นรูปโน้ตของงานทีละงาน ปัดขึ้นดูงานถัดไป' },
-  // 0.42 คลังโน้ต (ปุ่มที่ 2 ของหน้าโน้ต)
-  { id: 'lib', at: '#note-lib', on: 'note', tasks: true, t: 'คลังโน้ต', s: 'ทุกอย่างที่จดหรือถ่ายไว้ รวมไว้ที่นี่แบบบอร์ด แตะโน้ตเพื่อเปิดงานนั้น' },
+  { id: 'pull', at: '#sheet .grab', on: 'mid', g: 'down', card: 'above', tasks: true, t: 'ดึงแผ่นลง = ดูโน้ต', s: 'ลากลงจนสุด รูปโน้ตของงานจะเต็มจอ' },
+  { id: 'swipe', at: 'cover', on: 'note', g: 'swipe', tasks: true, nolib: true, t: 'ปัดดูให้ครบ', s: 'ปัดขึ้น = งานถัดไป · ปัดข้าง = โน้ตอื่นของงานนี้' },
+  // 0.42 คลังโน้ต (ปุ่มที่ 2 ของหน้าโน้ต · ยังทดลอง)
+  { id: 'lib', lib: true, at: '#note-lib', on: 'note', tasks: true, t: 'คลังโน้ต', s: 'ทุกอย่างที่จดหรือถ่ายไว้ รวมไว้ที่นี่แบบบอร์ด แตะโน้ตเพื่อเปิดงานนั้น' },
   { id: 'start', at: '#pane-note .fctl', on: 'detail', tasks: true, t: 'กดเริ่มทำ แอปจับเวลาให้', s: 'ทำเสร็จกดอีกที ได้ตราปั๊มเป็นรางวัล' },
   { id: 'clock', at: '#note-clock', on: 'detail', tasks: true, t: 'ตั้งเตือนแบบพูดเอา', s: 'แตะนาฬิกาแล้วพูด เช่น "หกโมงเย็น" หรือ "พรุ่งนี้เช้า"' },
   { id: 'nav', at: '#nav', on: 'home', g: 'side', t: 'เมนูลากได้', s: 'แตะ หรือวางนิ้วแล้วลากไปหน้างาน ห้อง และหน้าฉัน' },
@@ -32,7 +33,7 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
   if (root) return;
   if (!$home()) return;
   const hasTasks = homeState().pages.length > 0;
-  const scenes = SCENES.filter(x => !x.tasks || hasTasks);
+  const lib = libOn(), scenes = SCENES.filter(x => (!x.tasks || hasTasks) && !(lib ? x.nolib : x.lib));
   let i = 0, busy = false, where = null, card = null;
 
   const hole = h('div.tr-hole', { 'aria-hidden': 'true' });

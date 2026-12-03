@@ -3173,8 +3173,8 @@ body.wall-on #note-chip, body.wall-on #note-pager, body.wall-on #note-peek, body
 /* ปุ่มที่ 2 ของหน้าโน้ต: คลังโน้ต */
 #note-lib { left: 66px; top: calc(12px + env(safe-area-inset-top, 0px)); width: auto; height: 44px; border-radius: 22px; padding: 0 14px 0 11px; display: flex; align-items: center; gap: 6px; font: 700 14px var(--disp); color: var(--ink); }
 #note-lib svg { width: 19px; height: 19px; }
-body.note-mode:not(.wall-on) .subjchip { left: 152px; max-width: calc(100vw - 152px - 68px); overflow: hidden; white-space: nowrap; }
-@media (min-width: 600px) { #note-lib { left: calc(50% - 214px); } body.note-mode:not(.wall-on) .subjchip { left: calc(50% - 128px); max-width: 300px; } }
+body.note-mode.has-lib:not(.wall-on) .subjchip { left: 152px; max-width: calc(100vw - 152px - 68px); overflow: hidden; white-space: nowrap; }
+@media (min-width: 600px) { #note-lib { left: calc(50% - 214px); } body.note-mode.has-lib:not(.wall-on) .subjchip { left: calc(50% - 128px); max-width: 300px; } }
 .wall-top { display: flex; align-items: baseline; gap: 10px; min-height: 48px; padding-left: 60px; }
 .wall-top h2 { margin: 0; font: 800 24px var(--disp); color: var(--ink); line-height: 48px; }
 .wall-top small { color: var(--text-2); font: 600 13px var(--disp); }
