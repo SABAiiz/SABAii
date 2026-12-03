@@ -1,0 +1,37 @@
+name: SABAii launch verification
+on:
+  push:
+    branches:
+      - ci/launch-verification-100
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Unit tests
+        run: node --test --test-isolation=none tests/*.test.mjs
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Browser suites
+        shell: bash
+        run: |
+          result=0
+          for test in tests/e2e.cjs tests/*.e2e.cjs; do
+            echo "::group::$test"
+            if node "$test"; then
+              echo "PASS $test"
+            else
+              echo "::error::FAIL $test"
+              result=1
+            fi
+            echo "::endgroup::"
+          done
+          exit "$result"
