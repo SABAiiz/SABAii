@@ -97,6 +97,11 @@ function imgEl(o, onload) {
   if (c && !c.ready && onload) c.wait.add(onload);
   return c?.ready ? c.el : null;
 }
+/** ปิดสมุด → ทิ้งรูปที่ไม่อยู่ในหน้าไหนแล้ว (ลบรูป/หน้า/เล่ม) · เดิมเก็บรูปที่เคยวาดทุกรูปค้างไว้ทั้งเซสชัน (~8 MB/รูป) เสี่ยงแอปเด้งบน iOS */
+function pruneImgs() {
+  const used = new Set(S().pages.flatMap(p => (p.imgs || []).map(i => i.id)));
+  for (const [id, c] of imgs) if (!used.has(id)) { URL.revokeObjectURL(c.el.src); imgs.delete(id); }
+}
 
 function paper(ctx, kind, u, H = PH) {
   ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, PW, H);
@@ -147,6 +152,20 @@ function pathOf(ctx, p) {
   for (let i = 3; i < p.length - 3; i += 3) ctx.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 3]) / 2, (p[i + 1] + p[i + 4]) / 2);
   ctx.lineTo(p[p.length - 3], p[p.length - 2]);
 }
+const HAS_P2D = typeof Path2D !== 'undefined';
+const inkCache = new WeakMap();
+/** หมึก: เติมสีระหว่างขอบซ้าย/ขวา (หนา-บางตามแรงกด/ความเร็ว หัวท้ายเรียว) · t = ctx หรือ Path2D */
+function traceInk(t, { L, R, rad, P }) {
+  const n = L.length, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  t.moveTo(L[0][0], L[0][1]);
+  for (let i = 1; i < n - 1; i++) { const m = mid(L[i], L[i + 1]); t.quadraticCurveTo(L[i][0], L[i][1], m[0], m[1]); }
+  t.lineTo(L[n - 1][0], L[n - 1][1]);
+  t.arc(P[n - 1][0], P[n - 1][1], rad[n - 1], Math.atan2(L[n - 1][1] - P[n - 1][1], L[n - 1][0] - P[n - 1][0]), Math.atan2(R[n - 1][1] - P[n - 1][1], R[n - 1][0] - P[n - 1][0]), true);
+  for (let i = n - 2; i > 0; i--) { const m = mid(R[i], R[i - 1]); t.quadraticCurveTo(R[i][0], R[i][1], m[0], m[1]); }
+  t.lineTo(R[0][0], R[0][1]);
+  t.arc(P[0][0], P[0][1], rad[0], Math.atan2(R[0][1] - P[0][1], R[0][0] - P[0][0]), Math.atan2(L[0][1] - P[0][1], L[0][0] - P[0][0]), true);
+  return t;
+}
 export function drawStroke(ctx, s, dark = false) {
   const p = s.p;
   if (!p.length) return;
@@ -154,19 +173,17 @@ export function drawStroke(ctx, s, dark = false) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = ctx.fillStyle = s.c;
   if (s.t === 'hl') { ctx.globalAlpha = dark ? .5 : .42; ctx.globalCompositeOperation = dark ? 'screen' : 'multiply'; ctx.lineCap = 'butt'; }
   if (p.length === 3) { ctx.beginPath(); ctx.arc(p[0], p[1], G.inkWidth(s.w, p[2]) / 2, 0, 7); ctx.fill(); ctx.restore(); return; }
-  const o = s.t === 'pen' && !s.sh && G.inkOutline(p, s.w);
-  if (o) {
-    // หมึก: เติมสีระหว่างขอบซ้าย/ขวา (หนา-บางตามแรงกด/ความเร็ว หัวท้ายเรียว)
-    const { L, R, rad, P } = o, n = L.length, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]);
-    for (let i = 1; i < n - 1; i++) { const m = mid(L[i], L[i + 1]); ctx.quadraticCurveTo(L[i][0], L[i][1], m[0], m[1]); }
-    ctx.lineTo(L[n - 1][0], L[n - 1][1]);
-    ctx.arc(P[n - 1][0], P[n - 1][1], rad[n - 1], Math.atan2(L[n - 1][1] - P[n - 1][1], L[n - 1][0] - P[n - 1][0]), Math.atan2(R[n - 1][1] - P[n - 1][1], R[n - 1][0] - P[n - 1][0]), true);
-    for (let i = n - 2; i > 0; i--) { const m = mid(R[i], R[i - 1]); ctx.quadraticCurveTo(R[i][0], R[i][1], m[0], m[1]); }
-    ctx.lineTo(R[0][0], R[0][1]);
-    ctx.arc(P[0][0], P[0][1], rad[0], Math.atan2(R[0][1] - P[0][1], R[0][0] - P[0][0]), Math.atan2(L[0][1] - P[0][1], L[0][0] - P[0][0]), true);
-    ctx.fill();
-  } else if (s.sh) { // รูปทรง: มุมคม ไม่ปัดโค้ง
+  const ink = s.t === 'pen' && !s.sh;
+  // หมึกของเส้นที่เขียนเสร็จแล้วไม่เปลี่ยน → คำนวณขอบครั้งเดียวแล้วเก็บเป็น Path2D (หน้าที่มีหลายพันเส้นวาดใหม่เร็วขึ้นมาก)
+  //   เส้นที่กำลังเขียนอยู่จุดเพิ่มทุกครั้ง → จำนวนจุดไม่ตรง = คำนวณใหม่
+  if (ink && HAS_P2D) {
+    let c = inkCache.get(s);
+    if (!c || c.n !== p.length) { const o = G.inkOutline(p, s.w); c = { n: p.length, path: o ? traceInk(new Path2D(), o) : null }; inkCache.set(s, c); }
+    if (c.path) { ctx.fill(c.path); ctx.restore(); return; }
+  }
+  const o = ink && G.inkOutline(p, s.w);
+  if (o) { ctx.beginPath(); traceInk(ctx, o); ctx.fill(); }
+  else if (s.sh) { // รูปทรง: มุมคม ไม่ปัดโค้ง
     ctx.lineWidth = s.w; ctx.beginPath(); ctx.moveTo(p[0], p[1]);
     for (let i = 3; i < p.length; i += 3) ctx.lineTo(p[i], p[i + 1]);
     ctx.stroke();
@@ -404,6 +421,8 @@ export async function openSketch(bookId, pageId = null, fromEl = null, opts = {}
     sel: null, editing: null, hist: new Map(), saveT: 0, busy: false, penSeen: false, stay: !!opts.stay,
   });
   if (ed.tool === 'img' || ed.tool === 'add') ed.tool = 'pen';
+  ed.clean = ed.page; ed.dirtyAt = 0;
+  ed.unsub?.(); ed.unsub = app.store.subscribe(followRemote);
   build();
   pushBack({ sketch: 1 });
   document.body.classList.add('sk-on');
@@ -684,14 +703,31 @@ function step(from, to) {
   setSel(null); changed();
 }
 function changed() { ed.page = G.settleZ(ed.page); redraw(); paintChrome(); queueSave(); } // 0.22.7: ของใหม่ขึ้นชั้นบนสุด
-function queueSave() { clearTimeout(ed.saveT); ed.saveT = setTimeout(flush, 400); }
+// บันทึกหลังหยุดเขียน 400 มิลลิวินาที · เขียนต่อเนื่องไม่หยุด = บันทึกอย่างน้อยทุก 1.5 วินาที (เดิม: เขียนไม่หยุดเลย = ไม่บันทึกเลย)
+function queueSave() { clearTimeout(ed.saveT); ed.dirtyAt ||= Date.now(); ed.saveT = setTimeout(flush, Date.now() - ed.dirtyAt > 1500 ? 0 : 400); }
+/** ed.clean = หน้าตามที่โหลดมา/บันทึกล่าสุด · ทุกการแก้สร้าง object ใหม่ → ed.page !== ed.clean แปลว่ามีของยังไม่บันทึก */
+const setClean = p => { ed.page = ed.clean = p; ed.dirtyAt = 0; };
 async function flush(notify = false) {
   clearTimeout(ed.saveT);
-  if (!ed.page) return;
+  // ไม่ได้แก้อะไร = ไม่บันทึก (เดิม: เปิดแล้วปิดเฉย ๆ ก็บันทึก → สำเนาเก่าในเครื่องนี้ไปทับหน้าที่อีกเครื่องเพิ่งเขียน)
+  if (!ed.page || ed.page === ed.clean) return;
   const sent = ed.page;
+  ed.dirtyAt = 0;
   const v = await app.store.savePage(sent, notify);
-  if (ed.page === sent) ed.page = v; // ระหว่างบันทึกมีเส้นใหม่ → เก็บหน้าปัจจุบันไว้ (รอบบันทึกที่ต่อคิวอยู่จะเขียนเอง) ไม่ให้สำเนาเก่าทับจนเส้นหาย
+  if (ed.page === sent) setClean(v); // ระหว่างบันทึกมีเส้นใหม่ → เก็บหน้าปัจจุบันไว้ (รอบบันทึกที่ต่อคิวอยู่จะเขียนเอง) ไม่ให้สำเนาเก่าทับจนเส้นหาย
+  else ed.clean = v;
 }
+/** เครื่องอื่นแก้หน้านี้ (ซิงก์เข้ามา) ขณะเปิดค้างไว้แต่ยังไม่ได้แตะ → แสดงของใหม่ (เดิม: ค้างของเก่า แล้วบันทึกทับตอนปิด) */
+function followRemote() {
+  const st = app.store.state;
+  if (!ed.open || !ed.page || ed.page !== ed.clean) return;
+  const p = st.pages.find(x => x.id === ed.page.id);
+  if (!p || p === ed.clean || p.need_body || !(String(p.updated_at || '') > String(ed.clean.updated_at || ''))) return;
+  setClean(G.settleZ(G.norm(p))); redraw(); paintChrome();
+}
+// ซ่อนแอป/ปิดแท็บ (iOS อาจปิดแอปที่อยู่เบื้องหลังทิ้ง) → บันทึกทันที ไม่รอ 400 มิลลิวินาที
+document.addEventListener('visibilitychange', () => { if (ed.open && document.visibilityState === 'hidden') { if (ed.editing) commitText(); flush(); } });
+addEventListener('pagehide', () => { if (ed.open) flush(); });
 
 /* ---------- นิ้ว/ปากกา/เมาส์ ----------
    นิ้วเดียว/ปากกา/เมาส์ = ใช้เครื่องมือ · สองนิ้ว = เลื่อนขึ้นลง / ถ่างซูม / ปัดซ้ายขวาเปลี่ยนหน้า
@@ -789,6 +825,14 @@ function bindPointer() {
   el.addEventListener('pointerdown', e => {
     if (ed.busy || e.target.closest('.sk-ta, .sk-toc a')) return;
     if (e.pointerType === 'pen') ed.penSeen = true;
+    // กันฝ่ามือ: ปากกาแตะอยู่ → นิ้ว/ฝ่ามือที่แตะเพิ่มไม่นับ · ปากกาลงขณะฝ่ามือวางอยู่ → ทิ้งฝ่ามือ ให้ปากกาเขียน
+    //   (เดิม: ฝ่ามือนับเป็นนิ้วที่สอง → ตัดเส้นที่กำลังเขียน/กลายเป็นเลื่อนจอ/แตะสองนิ้ว = ย้อนกลับ)
+    if (e.pointerType === 'touch' && [...ptrs.values()].some(p => p.type === 'pen')) return;
+    if (e.pointerType === 'pen' && [...ptrs.values()].some(p => p.type === 'touch')) {
+      for (const [id, p] of ptrs) if (p.type === 'touch') ptrs.delete(id);
+      if (two) { two = null; el.style.removeProperty('--drag'); }
+      cancel();
+    }
     ed.gesture = true;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
     el.setPointerCapture?.(e.pointerId);
@@ -946,7 +990,7 @@ function bindPointer() {
       g.moved = true;
       [dx, dy, g.gx, g.gy] = snapMove(g, dx, dy, e.altKey);
       ed.page = G.transformSel(g.base, ed.sel, { dx, dy }, textH);
-      redraw(); showSel();
+      requestRedraw(); showSel();
     }
     else if (g.kind === 'size') {
       const f = g.f;
@@ -961,7 +1005,7 @@ function bindPointer() {
         const k = Math.max(.1, Math.min(8, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy || 1)));
         ed.page = G.transformSel(g.base, ed.sel, { k, ox: ax, oy: ay }, textH);
       }
-      g.moved = true; redraw(); showSel();
+      g.moved = true; requestRedraw(); showSel();
     }
     else if (g.kind === 'rot') {
       const f = g.f, q = Math.PI / 4;
@@ -969,7 +1013,7 @@ function bindPointer() {
       const nearQ = Math.round(tot / q) * q;
       if (Math.abs(tot - nearQ) < .06) { a += nearQ - tot; tot = nearQ; } // ดูดเข้ามุม 0/45/90°
       ed.page = G.transformSel(g.base, ed.sel, { rot: a, cx: f.cx, cy: f.cy }, textH);
-      g.moved = true; redraw(); showSel();
+      g.moved = true; requestRedraw(); showSel();
       badge(`${((Math.round(tot * 180 / Math.PI) % 360) + 360) % 360}°`, e);
     }
     else if (g.kind === 'end') {
@@ -978,7 +1022,7 @@ function bindPointer() {
       if (s && s.to === other.to && s.side === other.side) s = null;
       const ne = s ? { x: s.x, y: s.y, to: s.to, side: s.side } : { x, y };
       ed.page = { ...g.base, lines: g.base.lines.map(q => q.id === g.id ? { ...q, [g.w]: ne } : q) };
-      g.hot = s; g.px = x; g.py = y; g.moved = true; redraw(); showSel();
+      g.hot = s; g.px = x; g.py = y; g.moved = true; requestRedraw(); showSel();
     }
   }
   function eraseAt() {
@@ -986,7 +1030,7 @@ function bindPointer() {
     if (!ids.length) return;
     if (!g.saved) { remember(); g.saved = true; }
     ed.page = { ...ed.page, strokes: ed.page.strokes.filter(s => !ids.includes(s.id)) };
-    redraw();
+    requestRedraw(); // ลบทีละนิดระหว่างลาก → วาดใหม่ครั้งเดียวต่อเฟรม
   }
   function end([x, y], e) {
     const cur = g; g = null;
@@ -1458,7 +1502,7 @@ async function insertImage(camera = false, pol = null) {
   const file = await pickImage({ camera });
   if (!file || !ed.open) return;
   let blob;
-  try { ({ blob } = await prepareImage(file)); } catch (e) { toast(e.message); return; }
+  try { const r = await prepareImage(file); blob = r.blob; URL.revokeObjectURL(r.url); } catch (e) { toast(e.message); return; } // ใช้แค่ blob → คืนหน่วยความจำของ url
   const el = new Image(); el.src = URL.createObjectURL(blob);
   try { await el.decode(); } catch { toast('เปิดรูปนี้ไม่ได้'); return; }
   const r = el.naturalHeight / el.naturalWidth;
@@ -1851,7 +1895,7 @@ async function delPage() {
   if (n === 1) { ed.page = { ...ed.page, strokes: [], texts: [], imgs: [], shapes: [], lines: [] }; ed.hist.delete(ed.page.id); await flush(); redraw(); paintChrome(); return; }
   await app.store.removePage(ed.page.id);
   ed.hist.delete(ed.page.id);
-  const list = pagesNow(); ed.idx = Math.min(ed.idx, list.length - 1); ed.page = G.settleZ(G.norm(list[ed.idx]));
+  const list = pagesNow(); ed.idx = Math.min(ed.idx, list.length - 1); setClean(G.settleZ(G.norm(list[ed.idx])));
   fitH(); setView(1, 0, 0);
   setSel(null); redraw(); paintChrome();
 }
@@ -1861,8 +1905,9 @@ async function turn(d) {
   if (ed.busy) return;
   const n = pagesNow().length;
   if (d > 0 && ed.idx === n - 1) {
-    await flush();
-    const p = await app.store.addPage(ed.book.id);
+    ed.busy = true; // กันแตะ + สองครั้งเร็ว ๆ แล้วได้หน้าใหม่สองหน้า
+    let p;
+    try { await flush(); p = await app.store.addPage(ed.book.id); } finally { ed.busy = false; }
     return turnTo(pagesNow().findIndex(x => x.id === p.id), true);
   }
   turnTo(ed.idx + d);
@@ -1879,7 +1924,7 @@ async function turnTo(i, fresh = false) {
   const flipper = h('canvas.sk-flip', { width: ed.base.width, height: ed.base.height });
   const fx = flipper.getContext('2d');
   if (dir > 0) fx.drawImage(ed.base, 0, 0);
-  ed.idx = i; ed.page = G.settleZ(G.norm(next)); fitH();
+  ed.idx = i; setClean(G.settleZ(G.norm(next))); fitH();
   Object.assign(ed, { z: 1, vx: 0, vy: 0 }); setView(1, 0, 0); redraw();
   if (dir < 0) { fx.drawImage(ed.base, 0, 0); } // หน้าก่อนหน้าพลิกกลับเข้ามา
   const shade = h('i.sk-shade');
@@ -1927,6 +1972,8 @@ export async function closeSketch(fromPop = false) {
   setSel(null);
   cancelAnimationFrame(ed.flingR); cancelAnimationFrame(ed.glideR);
   try { await flush(false); } catch {}
+  ed.unsub?.(); ed.unsub = null;
+  pruneImgs();
   app.store.setPref('sketch', { tool: ed.tool, shape: ed.shape, fill: ed.fill, lstyle: ed.lstyle, side: ed.sideOpen, color: ed.color, dcolor: ed.dcolor, size: ed.size, tipped: true, tipped12: true, tipped19: true, tipped21: true }, false).catch(() => {});
   await app.store.updateBook(ed.book.id, { last_page: ed.page.id }).catch(() => {}); // แจ้งทั้งแอป → หน้า "ทุกหน้า" วาดภาพย่อใหม่
   if (!fromPop) dropBack('sketch');

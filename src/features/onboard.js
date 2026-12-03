@@ -5,7 +5,7 @@
 //   4 งานตัวอย่าง           → store.addSamples()   (ติดป้าย "ตัวอย่าง" ลบได้ทีเดียว)
 // ข้ามได้ทุกเมื่อ (ค่าเดิมไม่เปลี่ยน) · ทำใหม่ได้จากหน้าฉัน
 // 0.22.6: เอาข้อ "ครูสั่งงานยังไง?" ออก (เจ้าของ: ไม่ต้องมี) — โหมดปุ่มพูดเริ่มที่ "ฉันพูดเอง" เปลี่ยนได้ที่หน้าฉัน/หน้าฟัง
-import { h, ic, toast } from '../ui/kit.js';
+import { h, ic, toast, onBack, pushBack } from '../ui/kit.js';
 import { app, S } from './shared.js';
 import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js';
 
@@ -80,6 +80,13 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     h('div.ob-top', backBtn, prog, skipBtn), body, h('div.ob-foot', next));
   document.body.append(root);
   document.body.classList.add('ob-open');
+  // ปุ่มย้อนกลับของเครื่อง = ย้อนข้อ (เดิม: ออกจากแอป/กลับหน้าแนะนำ คำตอบหาย) · ข้อแรก = ปล่อยให้ย้อนออกได้ตามปกติ
+  pushBack({ ob: 1 });
+  onBack(() => {
+    if (!root || root.classList.contains('out')) return false;
+    if (step > 0) { pushBack({ ob: 1 }); go(step - 1); }
+    return true;
+  });
   let onNext = () => go(step + 1);
 
   function go(i) {
@@ -88,6 +95,8 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     render();
   }
   function close() {
+    // เอาประวัติของแบบสอบถามออกแบบทันที (ไม่ใช้ history.back ที่มาทีหลัง → ไปย้อนการเปลี่ยนหน้าไป #/home ใน finish)
+    if (history.state?.ob) history.replaceState(null, '');
     root.classList.add('out');
     const r = root; root = null;
     document.body.classList.remove('ob-open');

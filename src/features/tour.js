@@ -164,10 +164,13 @@ function place(el, r) {
 function placeCard(card, r, side) {
   card.style.top = card.style.bottom = '';
   if (!r) return;
-  const vh = innerHeight, gap = 18;
-  const below = side ? side === 'below' : r.y + r.h / 2 < vh * .5;
-  if (below) card.style.top = Math.min(r.y + r.h + gap, vh - 200) + 'px';
-  else card.style.bottom = Math.min(vh - r.y + gap, vh - 200) + 'px';
+  // ใช้ความสูงจริงของการ์ด (เดิมสมมติ 200 → จอเล็ก 320×568 การ์ดทับสิ่งที่ชี้อยู่) · ด้านที่เลือกไม่พอ = ไปด้านที่ที่ว่างมากกว่า
+  const vh = innerHeight, gap = 18, ch = card.offsetHeight || 200;
+  let below = side ? side === 'below' : r.y + r.h / 2 < vh * .5;
+  const roomBelow = vh - (r.y + r.h + gap), roomAbove = r.y - gap;
+  if (!side && (below ? roomBelow : roomAbove) < ch + 8) below = roomBelow >= roomAbove;
+  if (below) card.style.top = Math.max(8, Math.min(r.y + r.h + gap, vh - ch - 8)) + 'px';
+  else card.style.bottom = Math.max(8, Math.min(vh - r.y + gap, vh - ch - 8)) + 'px';
 }
 
 /** จบทัวร์: กระดาษสีกระจายเบา ๆ กลางจอ */

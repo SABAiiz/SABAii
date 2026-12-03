@@ -29,6 +29,9 @@ export function attachChat(c) {
   const rid = ctx.view()?.room.id;
   if (rid !== ch.room) {
     if (ch.open) closeChat();
+    // รูปของห้องเดิมไม่ใช้แล้ว → คืนหน่วยความจำ (เดิม: เก็บสะสมตลอดการใช้งาน)
+    for (const p of pics.values()) p.then(u => { if (typeof u === 'string' && u.startsWith('blob:')) URL.revokeObjectURL(u); }, () => {});
+    pics.clear();
     Object.assign(ch, { room: rid, chans: null, cur: null, msgs: new Map(), more: new Map(), typing: new Map(), reply: null, edit: null, shot: null, err: '' });
   }
   loadChans();
@@ -49,9 +52,11 @@ async function loadChans() {
   } catch (e) { ch.err = e.offline ? 'ออฟไลน์อยู่' : ''; }
   finally { chansBusy = false; }
 }
+/** คืน true = โหลดสำเร็จ (ใช้ตัดสินว่าจะบอกเซิร์ฟเวอร์ว่า "อ่านแล้ว" ได้ไหม — โหลดไม่ได้ = ยังไม่ได้เห็น) */
 async function loadMsgs(id = ch.cur, older = false) {
-  if (!id) return;
+  if (!id) return false;
   const have = ch.msgs.get(id) || [];
+  let ok = false;
   try {
     const list = await cloud().rpc('room_chat_list', { p_channel: id, p_before: older ? have[0]?.at : null, p_limit: 50 });
     if (!Array.isArray(list)) return;
@@ -61,9 +66,10 @@ async function loadMsgs(id = ch.cur, older = false) {
     const by = new Map((older ? have : have.filter(m => !m.pending && Date.parse(m.at) < Date.parse(list[0]?.at || 0))).map(m => [m.id, m]));
     for (const m of list) by.set(m.id, m);
     ch.msgs.set(id, [...by.values()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).concat(pend));
-    ch.err = '';
+    ch.err = ''; ok = true;
   } catch (e) { ch.err = e.offline ? 'ออฟไลน์อยู่ — ต่อเน็ตแล้วแชทจะโหลดเอง' : e.message || 'โหลดแชทไม่ได้'; }
   if (ch.open && id === ch.cur) draw(older ? 'keep' : undefined);
+  return ok;
 }
 function markRead(id = ch.cur) {
   const c = ch.chans?.find(x => x.id === id);
@@ -72,7 +78,7 @@ function markRead(id = ch.cur) {
   ctx.rerender();
 }
 const cast = () => ctx.live()?.cast('chat', { ch: ch.cur });
-let castT = 0;
+let castT = 0, msgT = 0;
 /** เพื่อนในห้องส่ง/แก้/ลบ/กดอีโมจิ หรือกำลังพิมพ์ (room.js ส่งต่อมาจากช่องสด) */
 export function chatCast(event, p = {}) {
   if (event === 'typing' && p.id && p.id !== me() && ctx?.view()?.members.some(m => m.id === p.id)) { // คนนอกห้องปลอมชื่อไม่ได้
@@ -83,7 +89,8 @@ export function chatCast(event, p = {}) {
   }
   if (event !== 'chat') return;
   for (const [id, t] of ch.typing) if (t.ch === p.ch) ch.typing.delete(id);
-  if (ch.open && p.ch === ch.cur) { loadMsgs(ch.cur).then(() => markRead()); }
+  // หลายคนส่งติด ๆ กัน / มีคนยิงสัญญาณซ้ำ ๆ → รวบเป็นโหลดครั้งเดียว (เดิม: ทุกสัญญาณ = เรียกเซิร์ฟเวอร์ 2 ครั้งต่อทุกเครื่องที่เปิดอยู่)
+  if (ch.open && p.ch === ch.cur) { clearTimeout(msgT); msgT = setTimeout(() => loadMsgs(ch.cur).then(ok => ok && markRead()), 400); }
   clearTimeout(castT); castT = setTimeout(loadChans, ch.open && p.ch === ch.cur ? 1500 : 300);
 }
 
@@ -153,16 +160,16 @@ onBack(() => { if (!ch.open) return false; closeChat(true); return true; });
 function enter(id) {
   ch.cur = id; ch.reply = ch.edit = null; ch.stick = true;
   draw();
-  loadMsgs(id).then(() => markRead(id));
+  loadMsgs(id).then(ok => ok && markRead(id));
 }
 // เปิดแชทค้างไว้: ช่องสดหลุด = ถามเซิร์ฟเวอร์ทุก 8 วิ · ต่ออยู่ = ทุก 45 วิ (กันพลาด)
 let pollN = 0;
 setInterval(() => {
   if (!ch.open || document.visibilityState !== 'visible') return;
   pollN++;
-  if (!ctx.live()?.connected() || pollN % 6 === 0) loadMsgs(ch.cur).then(() => markRead());
+  if (!ctx.live()?.connected() || pollN % 6 === 0) loadMsgs(ch.cur).then(ok => ok && markRead());
 }, 8e3);
-document.addEventListener('visibilitychange', () => { if (ch.open && document.visibilityState === 'visible') { loadMsgs(ch.cur).then(() => markRead()); loadChans(); } });
+document.addEventListener('visibilitychange', () => { if (ch.open && document.visibilityState === 'visible') { loadMsgs(ch.cur).then(ok => ok && markRead()); loadChans(); } });
 
 /* ---------------------------------------------------------------- วาด */
 function draw(scroll) {
@@ -410,7 +417,11 @@ async function deliver(msg) {
   } catch (e) {
     msg.failed = true;
     toast(e.offline ? 'ส่งไม่ได้ — ต่อเน็ตก่อนนะ' : e.message || 'ส่งไม่สำเร็จ');
-    if (!e.offline && e.status && e.status < 500) { const list = ch.msgs.get(msg.chan) || []; ch.msgs.set(msg.chan, list.filter(x => x !== msg)); } // ถูกปฏิเสธ (ช่องล็อก/ปิดสิทธิ์) = ไม่ต้องค้าง
+    if (!e.offline && e.status && e.status < 500) { // ถูกปฏิเสธ (ช่องล็อก/ปิดสิทธิ์/ส่งเร็วไป) = ไม่ต้องค้าง · คืนข้อความที่พิมพ์ไว้ ไม่ให้หายไปกับฟองข้อความ
+      const list = ch.msgs.get(msg.chan) || []; ch.msgs.set(msg.chan, list.filter(x => x !== msg));
+      const ta = ch.el?.querySelector('#ch-in');
+      if (ta && !ta.value && msg.body && msg.chan === ch.cur) { ta.value = msg.body; ta.oninput?.(); }
+    }
   }
   if (ch.open && msg.chan === ch.cur) draw();
 }
@@ -450,8 +461,11 @@ async function react(m, e, on) {
 }
 async function remove(m) {
   if (!await confirmBox({ title: 'ลบข้อความนี้?', body: m.by === me() ? 'ทุกคนในห้องจะเห็นว่า "ข้อความถูกลบ"' : `ลบข้อความของ ${nameOf(m.by)} · ทุกคนจะเห็นว่า "ข้อความถูกลบ"`, ok: 'ลบ', danger: true })) return;
+  const photo = m.photo;
   try { await cloud().rpc('room_chat_delete', { p_msg: m.id }); Object.assign(m, { deleted: true, body: null, photo: null, reactions: [] }); cast(); draw(); toast('ลบแล้ว'); }
-  catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'ลบไม่สำเร็จ'); }
+  catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'ลบไม่สำเร็จ'); return; }
+  // ลบไฟล์รูปด้วย (เดิม: ลบแค่ข้อความ ไฟล์ยังอยู่ คนในห้องยังเปิดดูได้) · ไฟล์ลบไม่สำเร็จไม่กระทบข้อความที่ลบแล้ว
+  if (photo) { pics.delete(photo); pics.delete(photo + '#s'); Promise.allSettled([photo, smallPhoto(photo)].map(p => cloud().deleteRoomPhoto(p))); }
 }
 
 /* ---------------------------------------------------------------- หัวข้อคุย (ช่อง) */

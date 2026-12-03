@@ -177,6 +177,8 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       await Promise.all([up(name, blob), small && up(smallPhoto(name), small).catch(() => {})]);
       return name;
     },
+    /** 0.35.1 ลบรูปในห้อง (เจ้าของรูป หรือหัวห้อง/ผู้ดูแล — ตามสิทธิ์ใน storage) · ใช้ตอนลบข้อความที่มีรูป */
+    async deleteRoomPhoto(name) { await api(`/storage/v1/object/room-photos/${name.split('/').map(encodeURIComponent).join('/')}`, { method: 'DELETE' }); },
     async downloadRoomPhoto(name) { return (await api(`/storage/v1/object/authenticated/room-photos/${name.split('/').map(encodeURIComponent).join('/')}`)).blob(); },
     /** 0.25 รูปที่เพื่อนแชร์ลงโปรไฟล์ (เปิดได้เฉพาะคนที่มีสิทธิ์เห็น — policy "attachments: read shared") */
     async downloadOf(owner, id) {
@@ -209,6 +211,11 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       const r = await api(`/rest/v1/rpc/${name}`, { method: 'POST', body });
       const t = await r.text?.();
       try { return t ? JSON.parse(t) : null; } catch { return t; }
+    },
+    /** 0.35.1 ส่ง error ที่เกิดบนเครื่องขึ้นไปเก็บ (ตาราง client_errors) · ยังไม่เข้าสู่ระบบก็ส่งได้ · ล้ม = ช่างมัน */
+    async logError(p) {
+      const t = session && session.expires_at - now() > 60_000 ? session.access_token : undefined;
+      await raw('/rest/v1/rpc/log_client_error', { method: 'POST', body: { p }, token: t });
     },
     /** เรียก Edge Function ในนามผู้ใช้ */
     async fn(name, body = {}) { return (await api(`/functions/v1/${name}`, { method: 'POST', body })).json(); },
