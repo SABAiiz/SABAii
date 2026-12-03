@@ -30,7 +30,7 @@ async function config() {
     await rpc("push_set_vapid", { p_public: k.publicKey, p_private: k.privateKey });
     cfg = await rpc("push_config");
   }
-  webpush.setVapidDetails("https://sabaii.vercel.app", cfg.vapid_public, cfg.vapid_private);
+  webpush.setVapidDetails("https://sabaii.app", cfg.vapid_public, cfg.vapid_private);
   return cfg;
 }
 
