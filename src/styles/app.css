@@ -1541,7 +1541,7 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 .lg-card h1 { margin: 0; font: 700 26px/1.25 var(--ui); letter-spacing: -.01em; }
 .lg-sub { margin: 8px 0 22px; color: var(--text-2); font-size: 14.5px; line-height: 1.55; }
 .lg-btn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 20px; border: 0; border-radius: 999px;
-  background: var(--ink); color: #fff; font: 600 16px var(--ui); white-space: nowrap; cursor: pointer; box-shadow: 0 10px 22px -12px rgba(11,27,77,.7); transition: background .15s, transform .12s; }
+  background: var(--ink); color: #fff; font: 600 16px/1.3 var(--ui); cursor: pointer; box-shadow: 0 10px 22px -12px rgba(11,27,77,.7); transition: background .15s, transform .12s; }
 .lg-btn:hover { background: #16296A; } .lg-btn:active { transform: scale(.985); } .lg-btn:disabled { opacity: .75; cursor: default; }
 .lg-btn:focus-visible { outline: 2.5px solid var(--blue); outline-offset: 3px; }
 .lg-ic { display: grid; place-items: center; width: 30px; height: 30px; margin-left: -10px; border-radius: 50%; background: #fff; flex: none; }
@@ -1561,7 +1561,7 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 /* ปุ่มที่ยังไม่เปิดใช้ (Apple) — จาง กดไม่ได้ มีป้าย "เร็ว ๆ นี้" */
 .lg-btn.soon, .lg-btn.soon:disabled { opacity: .45; cursor: not-allowed; }
 .lg-btn.soon:hover { background: #EEF0F4; } .lg-btn.soon:active { transform: none; }
-.lg-soon { padding: 3px 8px; border-radius: 999px; background: #D9DDE5; color: var(--text-2); font: 600 11.5px/1 var(--ui); }
+.lg-soon { padding: 3px 8px; border-radius: 999px; background: #D9DDE5; color: var(--text-2); font: 600 11.5px/1 var(--ui); white-space: nowrap; }
 .lg-in { width: 100%; min-height: 52px; padding: 0 18px; border: 1.5px solid #D9DDE5; border-radius: 14px; background: #fff; color: var(--ink);
   font: 500 16px var(--ui); text-align: center; }
 .lg-in:focus { outline: none; border-color: var(--ink); }
