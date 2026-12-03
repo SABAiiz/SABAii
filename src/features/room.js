@@ -198,6 +198,8 @@ function navDot() {
   document.querySelector('#nav a[data-r="room"]')?.classList.toggle('has-dot', n > 0);
 }
 window.addEventListener('hashchange', () => { if (onRoom()) { markSeen(); navDot(); } });
+// 0.40.1 ทำแบบสอบถามครั้งแรกเสร็จ/ข้าม → ถ้ามีรหัสจากลิงก์ชวนค้างอยู่ ให้กล่องเข้าห้องขึ้นตอนนี้
+window.addEventListener('sabaii:onboarded', () => setTimeout(() => { if (rm.rooms && onRoom()) joinPending(); }, 350));
 // กลับมาที่แอป / ทุก 30 วิที่เปิดหน้าห้องอยู่ = โหลดใหม่ (เห็นเพื่อนติ๊กเสร็จโดยไม่ต้องกดอะไร)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cloud()?.user()) (onRoom() ? load(true) : load()); });
 setInterval(() => { if (document.visibilityState === 'visible' && onRoom()) load(true); }, 30e3);
@@ -588,9 +590,12 @@ function inviteSheet(room = rm.view?.room) {
       h('button.btn.ghost', { onclick: async () => { try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์เข้าห้องแล้ว'); } catch { toast('คัดลอกไม่ได้ ให้เพื่อนสแกนคิวอาร์แทน'); } } }, 'คัดลอกลิงก์')),
   ) });
 }
-const joinLink = code => location.origin + location.pathname + '#/join/' + code; // แอปจริงอยู่ที่ /app/
+// แอปจริงอยู่ที่ /app/ · 0.40.1 ?openExternalBrowser=1 = กดจากแชท LINE แล้วเปิดใน Chrome/Safari (ในหน้าของ LINE เข้าด้วย Google ไม่ได้) · แอปลบ ?… ออกเอง
+const joinLink = code => location.origin + location.pathname + '?openExternalBrowser=1#/join/' + code;
 /** 0.36 เปิดจากคิวอาร์/ลิงก์ชวน (main.js เก็บรหัสไว้ตั้งแต่ก่อนเข้าระบบ) → อยู่ห้องนั้นแล้ว = เปิดห้อง · ยังไม่อยู่ = กล่องเข้าห้องที่ใส่รหัสให้แล้ว */
 function joinPending() {
+  // 0.40.1 เพื่อนใหม่ยังทำแบบสอบถามครั้งแรกอยู่ → ยังไม่หยิบรหัส (เดิมกล่องเปิดซ่อนใต้แบบสอบถาม แล้วหายตอนทำจบ = ไม่ได้เข้าห้อง)
+  if (document.querySelector('#onboard:not(.out)')) return;
   let code = null; try { code = localStorage.getItem('sabaii-join'); localStorage.removeItem('sabaii-join'); } catch {}
   if (!code || !/^[A-Z0-9]{6}$/.test(code)) return;
   const have = rm.rooms?.find(r => r.code === code);

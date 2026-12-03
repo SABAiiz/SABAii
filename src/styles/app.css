@@ -1546,6 +1546,7 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 .lg-btn:focus-visible { outline: 2.5px solid var(--blue); outline-offset: 3px; }
 .lg-ic { display: grid; place-items: center; width: 30px; height: 30px; margin-left: -10px; border-radius: 50%; background: #fff; flex: none; }
 .lg-ic svg { width: 18px; height: 18px; display: block; }
+.lg-inapp { margin: 0 0 14px; padding: 12px; border-radius: 14px; background: #FFF4D6; color: #6B4A00; font-size: 14px; line-height: 1.45; text-align: center; } .lg-inapp p { margin: 0 0 8px; } .lg-inapp .lg-btn { justify-content: center; text-decoration: none; }
 .lg-err { margin: 12px 0 0; color: var(--error); font-size: 14px; line-height: 1.45; } .lg-err:empty { display: none; }
 .lg-foot { margin: 14px 0 0; color: #8A94A8; font-size: 12.5px; line-height: 1.6; }
 .lg-back, .lg-space { margin-top: 32px; }

@@ -28,9 +28,12 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
   const say = m => { err.textContent = m; };
   const online = () => navigator.onLine || (say('ยังไม่ได้ต่อเน็ต ต่อเน็ตแล้วกดอีกครั้ง'), false);
 
+  // 0.40.1 เปิดลิงก์ในแอป LINE/Facebook/IG = เบราว์เซอร์ในแอป → Google ไม่ยอมให้เข้าสู่ระบบ (403 disallowed_useragent)
+  //   LINE: ใส่ ?openExternalBrowser=1 = LINE เปิดด้วย Chrome/Safari ให้เอง · พารหัสห้องที่ชวนไว้ไปด้วย
+  const ua = navigator.userAgent || '', inLine = /\bLine\//i.test(ua), inSocial = inLine || /FBAN|FBAV|FB_IAB|Instagram/i.test(ua);
   // ----- ปุ่มผู้ให้บริการ: ไปหน้าเลือกบัญชีของเขา แล้วเด้งกลับมาที่แอป -----
   const PROVIDERS = [
-    ['google', 'Google', G_LOGO, 'lg-btn'],
+    ['google', 'Google', G_LOGO, inSocial ? 'lg-btn.alt' : 'lg-btn'], // ในแอป LINE/FB: Google ใช้ไม่ได้ → ปุ่มหลักคือ "เปิดใน Chrome / Safari"
     ['facebook', 'Facebook', FB_LOGO, 'lg-btn.alt'],
     ['apple', 'Apple', APPLE_LOGO, 'lg-btn.alt', true], // soon: ยังไม่ได้เชื่อม Apple — ปุ่มจาง กดไม่ได้ (เชื่อมแล้วลบ true ออก)
   ];
@@ -58,6 +61,11 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
 
   // ----- อีเมล: กรอกอีเมล → ส่งรหัส → กรอกรหัส (อยู่ในหน้านี้ ไม่ต้องออกจากแอป) -----
   const choose = h('div.lg-choose', [...oauthBtns, mailBtn]);
+  let joinCode = ''; try { joinCode = localStorage.getItem('sabaii-join') || ''; } catch {}
+  const outside = returnUrl() + '?openExternalBrowser=1' + (/^[A-Z0-9]{6}$/.test(joinCode) ? '#/join/' + joinCode : '');
+  const inAppNote = !inSocial ? '' : h('div.lg-inapp', { role: 'note' },
+    h('p', `เปิดอยู่ในแอป${inLine ? ' LINE' : ''} — เข้าด้วย Google ในหน้านี้ไม่ได้`),
+    inLine ? h('a.lg-btn', { id: 'lg-external', href: outside }, 'เปิดใน Chrome / Safari') : h('p', 'กด ⋯ มุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์" หรือใช้อีเมลด้านล่าง'));
   const emailIn = h('input.lg-in', { id: 'acc-email-in', type: 'email', inputmode: 'email', autocomplete: 'email', placeholder: 'อีเมลของคุณ', 'aria-label': 'อีเมล', required: true });
   const codeIn = h('input.lg-in.code', { id: 'acc-code-in', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 8, placeholder: 'รหัสจากอีเมล', 'aria-label': 'รหัสจากอีเมล' });
   const sendBtn = h('button.lg-btn', { id: 'acc-send', type: 'submit' }, h('span.lg-lbl', 'ส่งรหัสไปที่อีเมล'));
@@ -125,7 +133,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
       h('div.lg-stack', { 'aria-hidden': 'true' }, PHOTOS.map((name, i) => h('img', { src: previewSrc(name), alt: '', width: 66, height: 66, decoding: 'async', style: { '--i': i, backgroundImage: previewBlur(name) } }))),
       h('h1', { id: 'lg-title' }, again ? 'เข้าสู่ระบบอีกครั้ง' : 'ยินดีต้อนรับสู่ SABAii'),
       h('p.lg-sub', again ? ['งานในเครื่องนี้ยังอยู่ครบ', h('br'), 'แค่ยืนยันว่าเป็นคุณ'] : ['เข้าสู่ระบบเพื่อเก็บงานไว้ในบัญชี', h('br'), 'เปิดได้ทุกเครื่อง']),
-      choose, mailBox, err,
+      inAppNote, choose, mailBox, err,
       h('p.lg-foot', 'ไม่ต้องตั้งรหัสผ่าน งานของคุณเห็นได้เฉพาะคุณ · ', h('a', { href: '../privacy/' }, 'นโยบายความเป็นส่วนตัว'))),
     inApp ? h('span.lg-space') : h('a.lg-back', { href: '../' }, 'ดู SABAii ก่อน')));
 }
