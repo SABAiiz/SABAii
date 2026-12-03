@@ -99,7 +99,11 @@ Deno.serve(async (req) => {
     // ส่งถึงสักเครื่อง หรือไม่เหลือเครื่องที่ใช้ได้ = จด · ล้มชั่วคราวทุกเครื่อง = ไม่จด รอบหน้าลองใหม่ (ภายใน 3 ชั่วโมง)
     if (ok || res.every((r) => r === "gone")) mark();
   }));
-  if (marked.length) await rpc("push_mark_sent", { p_rows: marked });
-  if (gone.size) await rpc("push_drop", { p_endpoints: [...gone] });
+  // จดว่าส่งแล้ว กับลบเครื่องที่เลิกรับ แยกกัน — อันหนึ่งล้มต้องไม่ทำให้อีกอันไม่ได้ทำ (เดิม: จดล้ม = ทุกคนได้เตือนซ้ำทุก 5 นาที)
+  const after = await Promise.allSettled([
+    marked.length ? rpc("push_mark_sent", { p_rows: marked }) : null,
+    gone.size ? rpc("push_drop", { p_endpoints: [...gone] }) : null,
+  ]);
+  after.forEach((r) => { if (r.status === "rejected") errors.push(String(r.reason)); });
   return json({ checked: due.length, sent, gone: gone.size, errors });
 });

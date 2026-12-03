@@ -13,14 +13,14 @@ export function profilePatch(prefs = {}, tz = '') {
   return p;
 }
 
-export function createProfileSync({ cloud, getPrefs, storage = globalThis.localStorage, tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } } }) {
+export function createProfileSync({ cloud, getPrefs, ready = async () => true, storage = globalThis.localStorage, tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } } }) {
   let timer = 0, running = null;
   const read = uid => { try { return JSON.parse(storage.getItem(KEY(uid)) || '{}'); } catch { return {}; } };
   const write = (uid, v) => { try { storage.setItem(KEY(uid), JSON.stringify(v)); } catch {} };
 
   async function push() {
     const uid = cloud.user()?.id;
-    if (!uid) return;
+    if (!uid || !(await ready())) return; // ready() = false: ค่าตั้งในเครื่องยังเป็นของบัญชีอื่น ห้ามส่งไปทับโปรไฟล์บัญชีนี้
     const want = profilePatch(getPrefs(), tz()), sent = read(uid);
     const diff = Object.fromEntries(Object.entries(want).filter(([k, v]) => sent[k] !== v));
     if (!Object.keys(diff).length) return;

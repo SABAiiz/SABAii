@@ -70,12 +70,19 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
 
   async function refresh() {
     if (!session?.refresh_token) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
+    // เปิดหลายแท็บ: refresh token ใช้ได้ครั้งเดียว — แท็บอื่นต่ออายุไปแล้ว = ใช้ของใหม่ใน storage แทนของเก่าในหน่วยความจำ
+    const newer = () => { try { const s = JSON.parse(storage.getItem(AUTH_KEY) || 'null'); return s?.refresh_token && s.user?.id === session?.user?.id && s.refresh_token !== session?.refresh_token ? s : null; } catch { return null; } };
     refreshing ||= (async () => {
+      let s = newer();
+      if (s) { session = s; if (s.expires_at - now() > 60_000) return; }
+      const used = session.refresh_token;
       try {
-        const r = await raw('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refresh_token } });
+        const r = await raw('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: used } });
         save(fromAuth(await r.json()));
       } catch (e) {
-        if (!e.offline && e.status >= 400 && e.status < 500) save(null); // refresh token ใช้ไม่ได้แล้ว = ต้องเข้าสู่ระบบใหม่
+        if ((s = newer())) { session = s; return; } // แท็บอื่นต่ออายุตัดหน้าไป — ไม่ใช่หลุดจากระบบ
+        // refresh token ใช้ไม่ได้แล้ว = ต้องเข้าสู่ระบบใหม่ · 429 (ขอบ่อยไป เช่นเน็ตโรงเรียนใช้ IP เดียวกัน) / 5xx = ลองใหม่ทีหลัง ไม่เตะออก
+        if (!e.offline && [400, 401, 403].includes(e.status)) save(null);
         throw e;
       } finally { refreshing = null; }
     })();

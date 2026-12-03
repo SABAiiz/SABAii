@@ -132,7 +132,7 @@ async function boot() {
   applyNoteTheme();
   initHome();
   // โปรไฟล์บนเซิร์ฟเวอร์: เปิดแอป = ยังใช้อยู่ · ชื่อเล่น / วันทำแบบสอบถาม / เขตเวลา ตามเครื่อง
-  const profile = createProfileSync({ cloud, getPrefs: () => store.state.prefs });
+  const profile = createProfileSync({ cloud, getPrefs: () => store.state.prefs, ready: async () => !(await sync.ownerConflict(cloud.user()?.id)) });
   store.subscribe(() => { gcUrls(); app.refresh(); profile.changed(); }); // changed(): รอ 3 วิ แล้วส่งเฉพาะที่ต่างจากที่เคยส่ง
   addEventListener('hashchange', renderPage);
   sync.onStatus(() => { if (route().name === 'me') renderPage(); });

@@ -23,7 +23,7 @@ export function splitSpeech(text) {
 function nextWeekDay(seg, now) {
   if (!NEXT_WEEK.test(seg)) return null;
   const rest = seg.replace(NEXT_WEEK, ' ');
-  const hit = WEEKDAYS.find(([k]) => new RegExp(`(?:วัน)?${k}(?!หน้า)`).test(rest) && !(k === 'อาทิตย์' && /อาทิตย์หน้า/.test(seg) && !/วันอาทิตย์/.test(rest)));
+  const hit = WEEKDAYS.find(([k]) => new RegExp(`(?:วัน)?(?<!ดาว|ดวง|พระ)${k}(?!หน้า)`).test(rest) && !(k === 'อาทิตย์' && /อาทิตย์หน้า/.test(seg) && !/วันอาทิตย์/.test(rest)));
   if (!hit) return null;
   const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const mon = new Date(base); mon.setDate(base.getDate() - ((base.getDay() + 6) % 7) + 7); // จันทร์สัปดาห์หน้า
@@ -48,7 +48,7 @@ export function tasksFromSpeech(text, { now = new Date(), subjects = [] } = {}) 
     const seg = raw.replace(FILLER_HEAD, '').trim();
     if (!seg || !TASK_WORD.test(seg)) continue;
     const nw = nextWeekDay(seg, now);
-    const forParse = nw ? seg.replace(NEXT_WEEK, ' ').replace(new RegExp(`(?:วัน)?${nw.word}`), ' ') : seg;
+    const forParse = nw ? seg.replace(NEXT_WEEK, ' ').replace(new RegExp(`(?:วัน)?(?<!ดาว|ดวง|พระ)${nw.word}`), ' ') : seg;
     const p = parseTask(forParse, { now, subjects });
     const title = tidy(p.title);
     const d = { title, subject_id: p.subject?.id || null, type: p.type, due_date: nw ? nw.ymd : p.due_date, due_time: p.due_time, raw: seg };

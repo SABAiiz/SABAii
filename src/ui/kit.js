@@ -72,14 +72,19 @@ export function toast(msg, action) {
 
 /* ---------- ประวัติของเบราว์เซอร์: ปุ่มย้อนกลับของเครื่องปิดกล่อง/ออกจากโหมดโน้ต ---------- */
 let skipPop = 0;
-const backHandlers = [];
+const backHandlers = [], afterPop = [];
 /** ลงทะเบียนตัวรับปุ่มย้อนกลับ — ตัวที่ลงทีหลังได้ก่อน · คืน true = จัดการแล้ว */
 export const onBack = fn => backHandlers.unshift(fn);
 window.addEventListener('popstate', e => {
-  if (skipPop) { skipPop--; return; }
+  if (skipPop) { skipPop--; if (!skipPop) afterPop.splice(0).forEach(f => f()); return; }
   for (const fn of backHandlers) if (fn(e)) return;
 });
-export function pushBack(state) { try { history.pushState(state, ''); return true; } catch { return false; } }
+/** ใส่ประวัติให้ปุ่มย้อนกลับ · ถ้ายังมี history.back() ของกล่องเดิมค้างคิว (ปิดกล่องหนึ่งแล้วเปิดอีกกล่องทันที)
+    ต้องรอให้ถอยเสร็จก่อน ไม่งั้นการถอยนั้นจะกินประวัติของกล่องใหม่ → กดย้อนกลับแล้วข้ามไปไกลเกิน */
+export function pushBack(state) {
+  if (skipPop) { afterPop.push(() => pushBack(state)); return true; }
+  try { history.pushState(state, ''); return true; } catch { return false; }
+}
 /** ถอยประวัติที่เราใส่เองไว้ โดยไม่ให้ตัวรับปุ่มย้อนกลับทำงาน */
 export function dropBack(key) { if (history.state?.[key]) { skipPop++; history.back(); } }
 

@@ -125,14 +125,17 @@ function relationButtons(c) {
 }
 
 /* ---------------------------------------------------------------- กล่อง */
+// โปรไฟล์ของตัวเองเปิดได้หลายทาง (#/profile · #/profile/<id ตัวเอง> · #/profile/@ชื่อตัวเอง) → ใช้การ์ดที่กำลังดูอยู่
+const myCard = () => (pf.cards.get(keyOf(pf.arg)) || pf.cards.get('me'))?.card;
 function editSheet() {
-  const c = pf.cards.get('me')?.card; if (!c) return;
+  const c = myCard(); if (!c) return;
   const user = h('input.field', { id: 'pf-user', value: c.username || '', maxlength: 20, placeholder: 'เช่น minnie.m4', 'aria-label': 'ชื่อผู้ใช้', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
     oninput: e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ''); } });
   const bio = h('input.field', { id: 'pf-bio', value: c.bio || '', maxlength: 80, placeholder: 'เช่น ม.4/2 · สายวิทย์', 'aria-label': 'แนะนำตัวสั้น ๆ', autocomplete: 'off' });
   const go = async () => {
     if (user.value.length < 3) { toast('ชื่อผู้ใช้ต้องยาว 3 ตัวขึ้นไป'); user.focus(); return; }
-    if (await call('profile_set', { p_username: user.value, p_bio: bio.value }, 'บันทึกโปรไฟล์แล้ว')) { closeModal(); refreshAll(); }
+    // เปิดอยู่ทาง @ชื่อเดิม → เปลี่ยนชื่อแล้วลิงก์เดิมใช้ไม่ได้ ("ไม่เจอผู้ใช้นี้") · กลับไปที่ #/profile
+    if (await call('profile_set', { p_username: user.value, p_bio: bio.value }, 'บันทึกโปรไฟล์แล้ว')) { closeModal(); if (pf.arg) location.hash = '#/profile'; refreshAll(); }
   };
   openModal({ title: 'แก้โปรไฟล์', body: h('div.pf-form', h('label.pf-at', h('span', '@'), user), h('p.muted', 'ใช้ได้ a-z 0-9 จุด และขีดล่าง · เพื่อนใช้ชื่อนี้ค้นหาคุณ'),
     bio, h('p.muted', 'ไม่ต้องใส่ชื่อจริง ไม่ต้องบอกโรงเรียน · ชื่อและรูปมาจากบัญชีที่ใช้เข้าสู่ระบบ')), foot: h('button.btn.primary', { id: 'pf-save', onclick: go }, 'บันทึก') });
@@ -140,7 +143,7 @@ function editSheet() {
 }
 
 async function friendsSheet() {
-  const c = pf.cards.get('me')?.card;
+  const c = myCard();
   const list = h('div.pf-flist', h('p.muted', 'กำลังโหลด…'));
   const found = h('div.pf-found');
   let t = null;
