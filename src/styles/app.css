@@ -2663,7 +2663,7 @@ body:has(#sheet.full):not(.note-mode) #stage-dim { visibility: hidden; }
 .rm-evic.task { background: var(--surface); }
 
 /* 0.34 กล้องในแอป (เปิดจากปุ่มลัด "ถ่ายรูปกระดาน") */
-.cam { position: fixed; inset: 0; z-index: 70; background: #000; color: #fff; }
+#cam { position: fixed; inset: 0; z-index: 70; background: #000; color: #fff; }
 .cam-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cam-top { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: 0; right: 0; text-align: center; font: 600 14px "Anuphan", "Noto Sans Thai Looped", sans-serif; }
 .cam-top span { background: rgba(0,0,0,.35); backdrop-filter: blur(8px); padding: 6px 16px; border-radius: 999px; }

@@ -31,6 +31,8 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   const setStatus = patch => { Object.assign(status, patch); listeners.forEach(fn => fn({ ...status })); };
   const iso = () => now().toISOString();
 
+  /** แถวที่แก้ระหว่างรอบดึงที่กำลังวิ่ง (คิวที่จำไว้ตอนเริ่มดึงไม่มีแถวพวกนี้) → ของในเครื่องต้องชนะ ไม่โดนของคลาวด์ทับ */
+  const dirty = new Map();
   async function mark(kind, id) {
     await db.put('outbox', { key: `${kind}:${id}`, kind, id, at: iso() });
     if (cloud.user()) schedule();
@@ -40,12 +42,14 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     kind: db.kind,
     all: s => db.all(s),
     async put(s, v) {
+      if (KIND[s]) dirty.set(`${KIND[s]}:${s === 'prefs' ? v.key : v.id}`, iso());
       const r = await db.put(s, v);
       const k = KIND[s], id = s === 'prefs' ? v.key : v.id;
       if (k && !(s === 'prefs' && LOCAL_PREFS.has(id))) await mark(k, id);
       return r;
     },
     async del(s, id) {
+      if (KIND[s]) dirty.set(`${KIND[s]}:${id}`, iso());
       await db.del(s, id);
       if (KIND[s] && !(s === 'prefs' && LOCAL_PREFS.has(id))) await mark(KIND[s], id);
     },
@@ -75,6 +79,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     const uid = cloud.user().id, curKey = `cursor:${uid}`;
     let cursor = (await meta(curKey)) || 0;
     const first = !cursor;
+    dirty.clear();
     const outbox = new Map((await db.all('outbox')).map(o => [o.key, o]));
     const remoteSubjects = new Set();
     for (;;) {
@@ -86,11 +91,9 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
         if (!table) continue;
         if (r.kind === 'subject' && !r.deleted) remoteSubjects.add(r.id);
         if (r.kind === 'pref' && LOCAL_PREFS.has(r.id)) continue;
-        const key = `${r.kind}:${r.id}`, pending = outbox.get(key);
-        if (pending) {
-          if (Date.parse(pending.at) > Date.parse(r.updated_at)) continue; // ในเครื่องแก้ทีหลัง → เครื่องชนะ จะส่งขึ้นไปทับ
-          await db.del('outbox', key); outbox.delete(key);
-        }
+        const key = `${r.kind}:${r.id}`, pending = outbox.get(key), at = dirty.get(key) || pending?.at;
+        if (at && Date.parse(at) > Date.parse(r.updated_at)) continue; // ในเครื่องแก้ทีหลัง (รวมแก้ระหว่างดึง) → เครื่องชนะ จะส่งขึ้นไปทับ
+        if (pending) { await db.del('outbox', key); outbox.delete(key); }
         if (r.deleted) {
           if (!localValue(r.kind, r.id)) continue;
           await db.del(table, r.id);
@@ -235,7 +238,10 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     if (!u) { setStatus({ state: 'signedout' }); return; }
     setStatus({ state: 'syncing', error: '' });
     try {
-      if (!(await meta('owner'))) await queueEverything();
+      // เครื่องนี้ยังเป็นของบัญชีอื่น (รอผู้ใช้ตัดสินใจล้างเครื่อง) → ห้ามซิงก์ ไม่งั้นงานของคนอื่นปนเข้าบัญชีนี้
+      const owner = await meta('owner');
+      if (owner && owner !== u.id) { setStatus({ state: 'error', error: 'เครื่องนี้มีงานของบัญชีอื่น', pending: (await db.all('outbox')).length }); return; }
+      if (!owner) await queueEverything();
       await setMeta('owner', u.id);
       await pull();
       await push();

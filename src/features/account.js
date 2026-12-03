@@ -22,7 +22,12 @@ export function openAccount() { app.cloud.user() ? accountModal() : showLogin(ap
 /** หลังเข้าสู่ระบบ: เครื่องนี้เคยเป็นของบัญชีอื่น → ล้างเครื่องก่อน (ไม่ให้งานของคนอื่นปนเข้าบัญชีนี้) · ไม่งั้นซิงก์เลย */
 export async function afterSignIn(u) {
   if (await app.sync.ownerConflict(u.id)) {
-    const ok = await confirmBox({ title: 'เครื่องนี้มีงานของบัญชีอื่น', body: `ต้องล้างงานในเครื่องก่อนจึงจะใช้บัญชี ${u.email || u.name} ได้ (งานของบัญชีเดิมยังอยู่ในบัญชีนั้น)`, ok: 'ล้างแล้วใช้บัญชีนี้', danger: true });
+    // งานของบัญชีเดิมที่ยังไม่ได้ส่งขึ้นบัญชีนั้น จะหายถ้าล้างตอนนี้ — บอกตรง ๆ
+    const unsent = await app.sync.pendingCount();
+    const body = unsent
+      ? `ต้องล้างงานในเครื่องก่อนจึงจะใช้บัญชี ${u.email || u.name} ได้ · มีงานของบัญชีเดิม ${unsent} รายการที่ยังไม่ได้ส่งขึ้นบัญชีนั้น ถ้าล้างตอนนี้จะหายถาวร — กดยกเลิก แล้วเข้าบัญชีเดิมเพื่อส่งขึ้นก่อน`
+      : `ต้องล้างงานในเครื่องก่อนจึงจะใช้บัญชี ${u.email || u.name} ได้ (งานของบัญชีเดิมยังอยู่ในบัญชีนั้น)`;
+    const ok = await confirmBox({ title: 'เครื่องนี้มีงานของบัญชีอื่น', body, ok: unsent ? `ล้าง (ทิ้ง ${unsent} รายการ) แล้วใช้บัญชีนี้` : 'ล้างแล้วใช้บัญชีนี้', danger: true });
     if (!ok) { await app.cloud.signOut(); return; }
     await wipeDevice();
     return;

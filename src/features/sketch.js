@@ -688,7 +688,9 @@ function queueSave() { clearTimeout(ed.saveT); ed.saveT = setTimeout(flush, 400)
 async function flush(notify = false) {
   clearTimeout(ed.saveT);
   if (!ed.page) return;
-  ed.page = await app.store.savePage(ed.page, notify);
+  const sent = ed.page;
+  const v = await app.store.savePage(sent, notify);
+  if (ed.page === sent) ed.page = v; // ระหว่างบันทึกมีเส้นใหม่ → เก็บหน้าปัจจุบันไว้ (รอบบันทึกที่ต่อคิวอยู่จะเขียนเอง) ไม่ให้สำเนาเก่าทับจนเส้นหาย
 }
 
 /* ---------- นิ้ว/ปากกา/เมาส์ ----------
@@ -1746,10 +1748,10 @@ function startClass() {
 function listenLoop() {
   const cl = ed.cl; if (!cl?.on) return;
   const base = cl.text;
-  cl.rec = startListening({
-    onText: v => { if (ed.cl !== cl) return; cl.cur = (base ? base + ' ' : '') + v; paintClassText(); },
+  const r = cl.rec = startListening({ // ตัวฟังเก่าที่หยุดแล้วส่ง onEnd มาทีหลัง → ไม่สน (กันฟังซ้อนสองตัว ไมค์ค้าง)
+    onText: v => { if (ed.cl !== cl || cl.rec !== r) return; cl.cur = (base ? base + ' ' : '') + v; paintClassText(); },
     onEnd: (v, err) => {
-      if (ed.cl !== cl) return;
+      if (ed.cl !== cl || cl.rec !== r) return;
       cl.text = ((base ? base + ' ' : '') + (v || '')).trim(); cl.cur = cl.text;
       if (!cl.on) { paintClass(); return; }
       if (err && FATAL_MIC.has(err)) { cl.on = false; cl.err = err === 'not-allowed' || err === 'not_granted' ? 'ไม่ได้อนุญาตไมโครโฟน' : 'ฟังต่อไม่ได้ตอนนี้'; paintClass(); return; }
@@ -1757,7 +1759,7 @@ function listenLoop() {
     },
   });
 }
-function pauseClass() { const cl = ed.cl; if (!cl) return; if (cl.on) { cl.on = false; cl.rec?.stop(); paintClass(); } else startClass(); }
+function pauseClass() { const cl = ed.cl; if (!cl) return; if (cl.on) { cl.on = false; cl.text = classText(); const r = cl.rec; cl.rec = null; r?.stop(); paintClass(); } else startClass(); }
 function stopClass(silent = false) {
   const cl = ed.cl; if (!cl) return;
   cl.on = false; clearInterval(cl.tick); try { cl.rec?.abort(); } catch {}

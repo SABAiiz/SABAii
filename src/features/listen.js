@@ -89,8 +89,10 @@ export function listenTask() {
     if (!startedAt) startedAt = Date.now();
     clearInterval(tick); tick = setInterval(paintStatus, 1000);
     const r = startListening({
-      onText: t => { ta.value = (prefix ? prefix + ' ' : '') + t; paint(); },
+      // ตัวฟังเก่าที่หยุดไปแล้ว (หยุด → ฟังต่อเร็ว ๆ) ส่ง onEnd มาทีหลังได้ → ไม่สนตัวเก่า ไม่งั้นทิ้งตัวใหม่ทั้งที่ไมค์ยังเปิด
+      onText: t => { if (rec !== r) return; ta.value = (prefix ? prefix + ' ' : '') + t; paint(); },
       onEnd: (t, err) => {
+        if (rec !== r) return;
         rec = null;
         if (userStop || saving) return;
         // ครูพูด + เสียงของเบราว์เซอร์: หยุดเองเมื่อเงียบ → ฟังต่อ (dictation ของ claude.ai ฟังยาวได้เอง ไม่ต้องเริ่มใหม่)

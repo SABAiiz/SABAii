@@ -34,6 +34,9 @@ export async function openIDB(idb = globalThis.indexedDB) {
     for (const n of SYNC_STORES) if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath: 'key' });
   };
   const db = await req(r);
+  // แท็บอื่นออกจากระบบ (ลบฐานข้อมูล) หรืออัปเกรดรุ่นฐานข้อมูล → ปิดของแท็บนี้แล้วโหลดใหม่ ไม่ขวางเขา
+  //   (ไม่งั้นแท็บที่ออกจากระบบค้างหน้าโหลด และแท็บนี้ยังโชว์งานของบัญชีเดิม)
+  db.onversionchange = () => { db.close(); globalThis.location?.reload(); };
   return {
     kind: 'indexeddb',
     async all(store) { return req(db.transaction(store).objectStore(store).getAll()); },

@@ -1,7 +1,7 @@
 // เพิ่มงาน 4 แบบ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป) → หน้าตรวจสอบ → บันทึก
 // + เพิ่มโน้ตให้งาน · แก้ไขงาน · ดูรูปเต็มจอ
 // กฎ: ไม่เดาเวลาเมื่อผู้ใช้ไม่ได้บอก (สเปก 3.1) · กดบันทึกซ้ำต้องไม่ได้งานซ้ำ · ข้อความที่พิมพ์ค้างต้องถามก่อนทิ้ง (สเปก 3)
-import { h, ic, toast, openModal, closeModal, confirmBox } from '../ui/kit.js';
+import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
 import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, prepareImage } from './images.js';
@@ -151,13 +151,17 @@ export async function addNote(id, kind) {
   }
   if (kind === 'voice' && !speechSupported()) { toast('เครื่องนี้ใช้พูดไม่ได้ — จดแทนนะ'); kind = 'text'; }
   const ta = h('textarea.field', { id: 'note-text', 'aria-label': 'ข้อความโน้ต', placeholder: 'ครูบอกอะไร? จำอะไรไว้? เช่น "ทำแค่ข้อคี่"' });
-  let rec = null;
+  let rec = null, saving = false; // กดบันทึกสองครั้งเร็ว ๆ = โน้ตซ้ำสองอัน
+  const save = h('button.btn.primary', { onclick: async () => {
+    if (saving) return;
+    rec?.stop(); const v = ta.value.trim(); if (!v) return toast('ยังว่างอยู่');
+    saving = true; save.disabled = true;
+    try { await app.store.addAttachment(id, { kind: 'text', text: v.slice(0, 2000) }); closeModal(); toast('จดโน้ตแล้ว'); }
+    catch (e) { saving = false; save.disabled = false; toast(e.message || 'บันทึกไม่สำเร็จ'); }
+  } }, 'บันทึกโน้ต');
   openModal({
     title: `โน้ต · ${fullTitle(t)}`, body: h('div', kind === 'voice' ? micBlock('กำลังฟัง…') : '', ta),
-    foot: h('button.btn.primary', { onclick: async () => {
-      rec?.stop(); const v = ta.value.trim(); if (!v) return toast('ยังว่างอยู่');
-      await app.store.addAttachment(id, { kind: 'text', text: v.slice(0, 2000) }); closeModal(); toast('จดโน้ตแล้ว');
-    } }, 'บันทึกโน้ต'),
+    foot: save,
     isDirty: () => !!ta.value.trim(), onClose: () => rec?.abort(),
   });
   if (kind === 'voice') rec = startListening({ onText: v => { ta.value = v; }, onEnd: () => {} }); else setTimeout(() => ta.focus(), 320);
@@ -307,9 +311,16 @@ export function viewPhoto(src, alt = 'รูปโน้ตของงาน') 
     else if (e.key === '-') zoomAt(z / 1.5, innerWidth / 2, innerHeight / 2, true);
   };
   const onResize = () => apply();
-  const close = () => { clearTimeout(tapTimer); box.remove(); document.removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize); };
+  // ปุ่มย้อนกลับของเครื่อง = ปิดรูป (ไม่ใช่ย้อนหน้าข้างใต้แล้วรูปค้างบนจอ)
+  const close = (fromPop = false) => {
+    if (!box.isConnected) return;
+    if (fromPop !== true) dropBack('viewer');
+    clearTimeout(tapTimer); box.remove(); document.removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize);
+  };
   document.addEventListener('keydown', onKey, true);
   addEventListener('resize', onResize);
   document.body.append(box);
+  pushBack({ viewer: 1 });
+  onBack(() => { if (!box.isConnected) return false; close(true); return true; });
   return img;
 }

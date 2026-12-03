@@ -182,8 +182,8 @@ function voteRow(c) {
   const b = (v, label) => h('button.rm-vbtn.' + v, { type: 'button', 'aria-pressed': String(c.my_vote === v), onclick: e => { e.stopPropagation(); vote(c, v); } }, label);
   return h('span.rm-vote', b('yes', yesWord()), b('no', noWord()));
 }
-async function vote(c, v) {
-  const nv = c.my_vote === v ? null : v, yes = (c.yes || []).length;
+async function vote(c, v, force = false) { // force: "คืนการ์ด" ต้องส่ง yes เสมอ แม้เคยยืนยันไว้แล้ว (ไม่ใช่ถอนโหวต)
+  const nv = !force && c.my_vote === v ? null : v, yes = (c.yes || []).length;
   const st = await call('room_card_vote', { p_card: c.id, p_vote: nv });
   if (st == null) return;
   toast(nv === 'yes' ? (st === 'live' ? 'ยืนยันครบ ขึ้นให้ทั้งห้องแล้ว' : `ยืนยันแล้ว ${Math.min(2, yes + 1)}/2`) : nv === 'no' ? (st === 'hidden' ? 'ซ่อนการ์ดนี้แล้ว' : 'บอกเพื่อนแล้วว่าไม่มีงานนี้') : 'ถอนโหวตแล้ว');
@@ -667,7 +667,7 @@ function pendingSheet(c, s, due) {
     yes.length ? h('div.rm-yes', h('span.rm-faces', yes.slice(0, 5).map(m => face(m, 24, false))), h('small', yes.map(m => m.name).join(', ') + ' ยืนยันแล้ว')) : '',
     h('p.rm-tip', isMod() ? `คุณเป็น${ROLES[myRole()][1]} กด "${yesWord().slice(2)}" ครั้งเดียวการ์ดขึ้นเลย · "${noWord()}" ครั้งเดียวซ่อนเลย` : `${yesWord().slice(2)} 2 คน = ขึ้นให้ทั้งห้อง · ${noWord()} 3 คน = ซ่อน`),
     c.mine ? h('p.muted', 'ยืนยันการ์ดตัวเองไม่ได้ · ชวนเพื่อนที่เห็นครูสั่งช่วยกดยืนยัน')
-      : h('div.row2', h('button.btn' + (c.my_vote === 'yes' ? '.primary' : '.ghost'), { id: 'rm-vote-yes', onclick: () => { closeModal(); vote(c, 'yes'); } }, st === 'hidden' ? 'คืนการ์ด' : yesWord()),
+      : h('div.row2', h('button.btn' + (c.my_vote === 'yes' ? '.primary' : '.ghost'), { id: 'rm-vote-yes', onclick: () => { closeModal(); vote(c, 'yes', st === 'hidden'); } }, st === 'hidden' ? 'คืนการ์ด' : yesWord()),
           st === 'pending' ? h('button.btn' + (c.my_vote === 'no' ? '.danger' : '.ghost'), { id: 'rm-vote-no', onclick: () => { closeModal(); vote(c, 'no'); } }, noWord()) : ''),
     h('div.rm-sheet-actions', delBtn(c))) });
 }
