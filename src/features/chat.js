@@ -10,6 +10,7 @@ import { h, ic, put, toast, openModal, closeModal, confirmBox, pushBack, dropBac
 import { smallPhoto } from '../data/cloud.js';
 import { pickImage, prepareImage } from './images.js';
 import { viewPhoto } from './add.js';
+import { reportSheet, setBlock, isBlocked, loadBlocks, onBlocks, ensureTerms } from './safety.js';
 
 const QUICK = ['👍', '❤️', '😂', '😮', '😢', '🔥', '✅', '🙏'];
 const GROUP_MS = 5 * 60e3; // ข้อความของคนเดียวกันห่างกันไม่เกิน 5 นาที = ก้อนเดียว
@@ -32,7 +33,9 @@ export function attachChat(c) {
     Object.assign(ch, { room: rid, chans: null, cur: null, msgs: new Map(), more: new Map(), typing: new Map(), reply: null, edit: null, shot: null, err: '' });
   }
   loadChans();
+  loadBlocks();
 }
+onBlocks(() => { if (ch.open) { ch.msgs.delete(ch.cur); loadMsgs(); } });
 
 /* ---------------------------------------------------------------- ข้อมูล */
 let chansAt = 0, chansBusy = false;
@@ -75,7 +78,7 @@ const cast = () => ctx.live()?.cast('chat', { ch: ch.cur });
 let castT = 0;
 /** เพื่อนในห้องส่ง/แก้/ลบ/กดอีโมจิ หรือกำลังพิมพ์ (room.js ส่งต่อมาจากช่องสด) */
 export function chatCast(event, p = {}) {
-  if (event === 'typing' && p.id && p.id !== me() && ctx?.view()?.members.some(m => m.id === p.id)) { // คนนอกห้องปลอมชื่อไม่ได้
+  if (event === 'typing' && p.id && p.id !== me() && !isBlocked(p.id) && ctx?.view()?.members.some(m => m.id === p.id)) { // คนนอกห้องปลอมชื่อไม่ได้
     ch.typing.set(p.id, { ch: p.ch, until: Date.now() + 6e3 });
     if (ch.open && p.ch === ch.cur) drawTyping();
     setTimeout(() => ch.open && drawTyping(), 6200);
@@ -236,6 +239,7 @@ function msgsView() {
   const card = cardNow(), autoAt = card ? list.findLast(m => !m.deleted && ASK_RE.test(m.body || '')) : null;
   let prev = null;
   for (const m of list) {
+    if (isBlocked(m.by)) continue; // บล็อกแล้ว (เซิร์ฟเวอร์กรองให้อยู่แล้ว · กันข้อความที่ค้างในเครื่อง)
     const d = new Date(m.at);
     if (!prev || new Date(prev.at).toDateString() !== d.toDateString()) { out.push(h('div.ch-day', h('span', dayLabel(d)))); prev = null; }
     const join = prev && prev.by === m.by && !m.reply && !prev.deleted && d - new Date(prev.at) < GROUP_MS;
@@ -263,7 +267,7 @@ function msgView(m, join, list = []) {
   const bub = [], chosenBy = list.find(q => q.q && q.best === m.id);
   if (m.q && !m.deleted) bub.push(h('span.ch-tag.q', m.best ? '❓ คำถาม · ได้คำตอบแล้ว' : '❓ คำถาม'));
   if (chosenBy && !m.deleted) bub.push(h('span.ch-tag.best', `✓ ใช้ได้ · ${nameOf(chosenBy.by)}เลือก`));
-  if (m.reply) bub.push(h('button.ch-quote', { onclick: e => { e.stopPropagation(); jump(m.reply.id); } },
+  if (m.reply && !isBlocked(m.reply.by)) bub.push(h('button.ch-quote', { onclick: e => { e.stopPropagation(); jump(m.reply.id); } },
     h('b', nameOf(m.reply.by)), h('span', m.reply.body ? m.reply.body : m.reply.photo ? '📷 รูป' : 'ข้อความถูกลบ')));
   if (m.deleted) bub.push(h('p.ch-gone', 'ข้อความถูกลบ'));
   else {
@@ -404,6 +408,7 @@ async function send(ta) {
     ch.edit = null; ta.value = ''; delete ta.dataset.edit; draw(); return;
   }
   if (!text && !ch.shot) return;
+  if (!await ensureTerms()) return; // 0.41 คนเดิมที่ยังไม่ได้ยอมรับข้อตกลง
   const msg = { id: 'tmp-' + Date.now().toString(36), by: me(), at: new Date().toISOString(), body: text, photo: ch.shot ? 'local' : null, local: ch.shot?.url,
     shot: ch.shot, reply: ch.reply && { id: ch.reply.id, by: ch.reply.by, body: ch.reply.body, photo: !!ch.reply.photo }, mentions: mentionsIn(text), q: ch.ask, reactions: [], pending: true, chan: ch.cur };
   ch.msgs.set(ch.cur, [...(ch.msgs.get(ch.cur) || []), msg]);
@@ -447,7 +452,9 @@ function actions(m) {
     btn('ตอบกลับ', 'back', () => { ch.reply = m; ch.edit = null; draw(); ch.el?.querySelector('#ch-in')?.focus(); }),
     m.body ? btn('คัดลอกข้อความ', 'copy', async () => { try { await navigator.clipboard.writeText(m.body); toast('คัดลอกแล้ว'); } catch { toast('คัดลอกไม่ได้'); } }) : '',
     mine ? btn('แก้ไข', 'edit', () => { ch.edit = m; ch.reply = null; draw(); const ta = ch.el?.querySelector('#ch-in'); if (ta) { ta.value = m.body || ''; ta.dataset.edit = '1'; ta.focus(); ta.oninput(); } }) : '',
-    mine || mod ? btn(mine ? 'ลบข้อความ' : 'ลบข้อความ (ผู้ดูแล)', 'trash', () => remove(m), '.danger') : '') });
+    mine || mod ? btn(mine ? 'ลบข้อความ' : 'ลบข้อความ (ผู้ดูแล)', 'trash', () => remove(m), '.danger') : '',
+    !mine && m.by ? btn('รายงานข้อความ', 'flag', () => reportSheet({ kind: 'message', id: m.id, who: { id: m.by, name: nameOf(m.by) }, onDone: r => { if (r?.hidden) loadMsgs(); } }), '.danger') : '',
+    !mine && m.by ? btn(`บล็อก ${nameOf(m.by)}`, 'block', () => setBlock({ id: m.by, name: nameOf(m.by) }, true), '.danger') : '') });
 }
 async function best(q, a) {
   const was = q.best; q.best = a?.id || null; draw();
