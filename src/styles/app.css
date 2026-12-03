@@ -3017,3 +3017,17 @@ body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-colo
 .rm-safe li + li { margin-top: 4px; }
 .ch-bell { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); flex: none; font-size: 18px; margin-left: 6px; }
 .ch-bell.off { background: #EEF1FF; }
+
+/* 0.41 รายงาน + บล็อก (features/safety.js) */
+.rp .muted { margin: 0 0 12px; font-size: 13.5px; }
+.rp-reasons { display: grid; gap: 6px; margin-bottom: 12px; }
+.rp-reason { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border-radius: 14px; background: var(--surface); font: 600 15px var(--disp); text-align: left; }
+.rp-reason i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #B8C1D3; flex: none; }
+.rp-reason[aria-checked="true"] { background: var(--error-light); color: var(--error); }
+.rp-reason[aria-checked="true"] i { border: 6px solid var(--error); }
+.rp-help { margin: 12px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--text-2); }
+.rp-brow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.rp-brow > span { flex: 1; min-width: 0; } .rp-brow small { display: block; color: var(--text-2); font-size: 12.5px; }
+.rp-brow .pbtn { flex: none; }
+.pf-more { font: 800 20px/1 var(--disp); letter-spacing: 1px; }
+.rm-report { justify-self: center; }

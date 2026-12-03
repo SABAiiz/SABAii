@@ -18,7 +18,7 @@ const calls = [];
 async function device(browser, opts = {}, ask = false) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block', ...opts });
   await ctx.grantPermissions(['notifications'], { origin: 'https://sabaii.test' });
-  await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); } catch {} }, JSON.stringify(SESSION));
+  await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); } catch {} }, JSON.stringify(SESSION));
   if (!ask) await ctx.addInitScript(() => { try { localStorage.setItem('sabaii-push-asked', '1'); } catch {} }); // ถามครั้งแรกไปแล้ว (เทสต์แยกด้านล่าง)
   // PushManager ปลอม: subscribe คืนเครื่องสมมติ · นับการยกเลิก
   await ctx.addInitScript(() => {
