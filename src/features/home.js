@@ -2,12 +2,14 @@
 //   แผ่นขึ้น (กลาง/บน) : เพิ่มงาน 4 แบบ · ค้นหา + ชิปวัน · งานแนะนำ (ปักหมุดก่อน แล้วเรียงตามกำหนดส่ง)
 //   แผ่นลง (ล่าง)      : ชั้นหลังคือ "โน้ตหน้างาน" 1 หน้า = 1 งาน · ปัดขึ้น/ลง = งานถัดไป · ปัดซ้าย/ขวา = โน้ตถัดไป
 //                        แผ่นเหลือการ์ดงาน: เพิ่มโน้ต รูป/ข้อความ/เสียง + ทำเลย (จับเวลา) → เสร็จแล้ว
-import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, $, onBack, pushBack, dropBack, modalOpen } from '../ui/kit.js';
+//   0.42 ดึงลง = "กำแพงโน้ต" แบบบอร์ด Pinterest (เจ้าของ: "จากที่เป็นโน้ตเดียวแล้วเลื่อน ลองทำสไตล์คล้าย pinterest")
+//        โน้ตทุกงานเรียง 2 คอลัมน์สูงไม่เท่ากันตามรูปจริง · กรองตามวิชา · แตะโน้ต = เปิดหน้างานนั้น (หน้าเดิม) · ย้อนกลับ = กลับกำแพง
+import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, modalOpen } from '../ui/kit.js';
 import { daysBetween } from '../domain/dates.js';
 import { focusElapsed, focusPlan, durText } from '../domain/tasks.js';
 import { toneOf } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
-import { app, S, subj, task, ranked, today, dueLine, fullTitle, notesOf, urlOf } from './shared.js';
+import { app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 import { addTask, addNote, editTask, noteEl } from './add.js';
 import { notePane } from './notestyle.js';
@@ -16,6 +18,7 @@ import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
 import { withPhoto } from './account.js';
 
 let sheet, paneHome, paneNote, stage;
+let wallOn = true, wallEl = null, fromWall = false, wantDetail = false, wallSubj = '';
 const LOW = 300;
 // มือถือที่มีแถบโฮมด้านล่าง: ยกแผ่นตอนดูโน้ตขึ้นเท่าแถบ ปุ่มจะไม่จมใต้แถบ
 let safeB = 0;
@@ -30,7 +33,8 @@ let focusOn = false;
 // 0.22.3: แผ่นเตี้ยคงที่ (ไม่ผูกกับความสูงจอ) → ดึงลงจากครึ่งจอแล้วแผ่นไหลลงไปไกล รู้สึกต่อเนื่อง · ถาม "ยังทำอยู่ไหม?" = แผ่นสูงขึ้นชั่วคราว (หน้าปกไม่ขยับ)
 const FLOW = 270, ASK = 0; // 0.22.4: กล่องถามไม่ดันแผ่นสูงขึ้นแล้ว (เคยบังรูป + ป้ายปัดขึ้นทับป้ายวันที่)
 let askOn = false;
-const lowNow = () => focusOn ? FLOW + (askOn ? ASK : 0) : LOW;
+const WALL_LOW = 74; // 0.42 กำแพงโน้ต: แผ่นเหลือแค่ที่จับ + บรรทัดเดียว
+const lowNow = () => wallOn ? WALL_LOW : focusOn ? FLOW + (askOn ? ASK : 0) : LOW;
 const setLowVar = () => {
   const lo = lowNow() + safeB, de = document.documentElement.style;
   de.setProperty('--low', lo + 'px');
@@ -67,19 +71,21 @@ const topWithFresh = list => {
 export function showFresh(id) { if (!task(id)) return; fresh = id; freshJump = true; freshAt = new Date().toISOString(); saveLast(id); renderHomeAll(); }
 let extra = null;  // งานนอก 3 อันดับที่ผู้ใช้เปิดโน้ตเอง (จากหน้างาน/หน้าวิชา) — ใส่ไว้ในชั้นโน้ตชั่วคราว
 const WHEN = { all: 'ทั้งหมด', today: 'วันนี้', tomorrow: 'พรุ่งนี้', week: '7 วันนี้' };
-export const homeState = () => ({ snapIdx, cur, pages: [...pages], noteMode: document.body.classList.contains('note-mode') });
+export const homeState = () => ({ snapIdx, cur, pages: [...pages], noteMode: document.body.classList.contains('note-mode'), wall: wallOn });
 
 export function initHome() {
   sheet = $('#sheet'); paneHome = $('#pane-home'); paneNote = $('#pane-note'); stage = $('#stage');
   measureSafe(); initSheetDrag(); initStage(); initNoteUi();
-  stage.after(h('div', { id: 'stage-dim', 'aria-hidden': 'true' }));
-  onBack(() => { if (!isNoteMode() || modalOpen()) return false; setSnap(2, true); return true; });
+  wallEl = h('div', { id: 'wall', 'aria-label': 'โน้ตทั้งหมด' }); stage.after(wallEl);
+  wallEl.after(h('div', { id: 'stage-dim', 'aria-hidden': 'true' }));
+  document.body.classList.add('wall-on');
+  onBack(() => { if (!isNoteMode() || modalOpen()) return false; if (!wallOn && fromWall) { backToWall(true); return true; } setSnap(2, true); return true; });
   addEventListener('resize', () => { setLowVar(); setSnap(snapIdx); });
   app.openNotes = openNotes;
   app.showFresh = showFresh;
   setSnap(2);
 }
-export function renderHomeAll() { renderHome(); renderStage(); }
+export function renderHomeAll() { renderHome(); renderStage(); renderWall(); }
 
 /* ---------------- แผ่นล่าง ---------------- */
 const isNoteMode = () => document.body.classList.contains('note-mode');
@@ -94,9 +100,10 @@ function pullDepth(v) {
   const [lo, , hi] = snapPx(), p = Math.max(0, Math.min(1, (hi - v) / Math.max(1, hi - lo)));
   stageDim ||= $('#stage-dim');
   if (stageDim) setOnce(stageDim, 'opacity', ((1 - p) * .32).toFixed(3));
-  setOnce(stage, 'transform', p > .995 || reduceMotion.matches ? 'none' : `scale(${(.9 + .1 * p).toFixed(4)})`);
+  const sc = p > .995 || reduceMotion.matches ? 'none' : `scale(${(.9 + .1 * p).toFixed(4)})`;
+  setOnce(stage, 'transform', sc); if (wallEl) setOnce(wallEl, 'transform', sc);
   hintEl ||= $('.grab .hint');
-  const hint = sheet.classList.contains('dragging') && v < snapPx()[1] - 12 ? 'ปล่อยเพื่อดูโน้ต' : 'ดึงลง ดูรูปโน้ตที่จดไว้';
+  const hint = sheet.classList.contains('dragging') && v < snapPx()[1] - 12 ? 'ปล่อยเพื่อดูโน้ต' : isNoteMode() && wallOn ? 'ดึงขึ้น กลับหน้าแรก' : 'ดึงลง ดูรูปโน้ตที่จดไว้';
   if (hintEl && hintEl.textContent !== hint) hintEl.textContent = hint;
 }
 function setVis(v) {
@@ -114,8 +121,8 @@ function setVis(v) {
   if (nm !== isNoteMode()) {
     document.body.classList.toggle('note-mode', nm);
     app.updateNav?.();
-    if (nm) { syncNote(); if (!history.state?.note) pushBack({ note: 1 }); } // 0.22.5: เปิดกลับมา = ค้างที่งาน/โน้ตเดิม (ไม่รีเซ็ตไปงานแรก)
-    else { stopHandsfree(); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = ปิดกล้อง + เอางานที่เปิดชั่วคราวออก
+    if (nm) { if (!wantDetail) setWall(true); wantDetail = false; syncNote(); if (!history.state?.note) pushBack({ note: 1 }); } // 0.22.5: เปิดกลับมา = ค้างที่งาน/โน้ตเดิม · 0.42 ดึงลงเอง = กำแพงโน้ต
+    else { stopHandsfree(); fromWall = false; setWall(true); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = ปิดกล้อง + เอางานที่เปิดชั่วคราวออก · ฉากหลังหน้าแรก = กำแพง
   }
 }
 export function setSnap(i, fromBack = false, felt = false) {
@@ -308,7 +315,7 @@ function initStage() {
 function initNoteUi() {
   $('#note-back').innerHTML = ic('back');
   $('#note-add').innerHTML = ic('plus');
-  $('#note-back').onclick = () => setSnap(2);
+  $('#note-back').onclick = () => (!wallOn && fromWall ? backToWall() : setSnap(2));
   $('#note-add').onclick = () => pages[cur] && addNote(pages[cur], 'pick');
   $('#note-peek').onclick = () => goPage(cur + 1 < pages.length ? cur + 1 : 0);
   // 0.22: ปุ่มนาฬิกามุมขวาบน (แทนปุ่มมือ) = ตั้งเตือนงานที่ดูอยู่ · ตั้งแล้วมีเวลาติดใต้ปุ่ม
@@ -322,6 +329,13 @@ function initNoteUi() {
 let tick;
 function syncNote() {
   clearInterval(tick);
+  if (wallOn) { // 0.42 กำแพงโน้ต: แผ่นเหลือบรรทัดเดียว
+    setFocus(false);
+    const n = wallNotes().length;
+    paneNote.replaceChildren(h('div.wall-bar', h('span', n ? `แตะโน้ตเพื่อเปิดงาน · ${n} โน้ต` : 'ยังไม่มีโน้ต'), h('button.wall-add', { onclick: () => addTask('camera'), html: ic('camera') + '<span>ถ่ายโน้ต</span>' })));
+    $('#note-chip').replaceChildren(); $('#note-pager').replaceChildren(); $('#note-peek').hidden = true; if ($('#note-clock')) $('#note-clock').hidden = true;
+    return;
+  }
   const t = task(pages[cur]);
   if (t && isNoteMode() && t.id !== extra) saveLast(t.id);
   setFocus(!!t); // 0.18: หน้าปก + แผ่นสูงใช้ทุกสถานะ · 0.22.2: ตอนแบ่งครึ่งจอก็ใช้หน้าปกธีมเดียวกับตอนดึงลง
@@ -385,6 +399,7 @@ function confetti() {
 /** เปิดโน้ตของงาน: ดึงแผ่นลง แล้วเลื่อนชั้นหลังไปหน้าของงานนั้น */
 export function openNotes(id) {
   if (!$('#page').hidden) location.hash = '#/home';
+  fromWall = false; wantDetail = true; setWall(false);
   if (!pages.includes(id)) { extra = id; renderStage(); }
   const i = pages.indexOf(id);
   setSnap(0); goPage(i < 0 ? 0 : i, true);
@@ -470,3 +485,88 @@ const thumbOf = (t, eager) => {
   return img ? h('img.thumb', { src: urlOf(img, true), alt: '', width: 50, height: 50, decoding: 'async', loading: eager ? 'eager' : 'lazy' }) : null;
 };
 export const focusSearch = () => { setSnap(2); setTimeout(() => $('#home-q')?.focus(), 350); };
+
+/* ---------------- 0.42 กำแพงโน้ตแบบบอร์ด (Pinterest) ---------------- */
+// ใช้หน้าตาของ SABAii เอง: การ์ดมุมมน · ชื่องานใต้รูป · จุดสีวิชา · กรองด้วยชิปวิชาแบบหน้าแรก (ไม่ลอกหน้าตา Pinterest)
+const aspect = new Map(); // id โน้ต → สูง/กว้าง ของรูปจริง (รู้แล้วจัดคอลัมน์ใหม่ให้สูงพอดี)
+function setWall(on) {
+  if (on === wallOn) return;
+  wallOn = on; document.body.classList.toggle('wall-on', on); setLowVar();
+  if (on) renderWall();
+  if (isNoteMode()) { syncNote(); if (snapIdx === 0) setVis(snapPx()[0]); }
+}
+/** โน้ตทั้งหมดบนกำแพง: งานที่ยังไม่เสร็จก่อน (โน้ตใหม่สุดก่อน) แล้วงานที่เสร็จใน 7 วัน */
+function wallNotes() {
+  const week = Date.now() - 7 * 864e5;
+  const ts = S().tasks.filter(t => !t.deleted_at && (t.status !== 'done' || Date.parse(t.completed_at || 0) > week));
+  const out = [];
+  for (const t of ts) for (const a of notesOf(t.id)) if ((a.kind === 'image' && a.blob) || (a.kind === 'text' && a.text?.trim()) || a.kind === 'page') out.push({ a, t });
+  return out.sort((x, y) => ((x.t.status === 'done') - (y.t.status === 'done')) || String(y.a.created_at).localeCompare(String(x.a.created_at)));
+}
+function pinEl({ a, t }) {
+  const s = subj(t.subject_id), c = s.color || '#69778F';
+  const cap = h('span.pin-cap', h('b', t.title), h('small', h('i', { style: { background: c } }), nameOf(s) || 'ไม่ระบุวิชา', t.status === 'done' ? ' · เสร็จแล้ว' : t.due_date ? [' · ', dueInfo(t).text] : ''));
+  const open = () => openPin(t.id, a.id);
+  if (a.kind === 'image') {
+    const img = h('img', { src: urlOf(a, true), alt: '', loading: 'lazy', decoding: 'async' });
+    const box = h('span.pin-img', { style: { aspectRatio: String(1 / (aspect.get(a.id) || 1.3)) } }, img);
+    img.onload = () => { const r = img.naturalHeight / img.naturalWidth; if (r && Math.abs((aspect.get(a.id) || 0) - r) > .02) { aspect.set(a.id, Math.min(1.9, Math.max(.6, r))); box.style.aspectRatio = String(1 / aspect.get(a.id)); relayout(); } };
+    return h('button.pin.ph' + (t.status === 'done' ? '.done' : ''), { 'data-id': t.id, 'data-note': a.id, onclick: open, 'aria-label': 'รูปโน้ต · ' + t.title }, box, cap);
+  }
+  if (a.kind === 'page') return h('button.pin.pg', { 'data-id': t.id, 'data-note': a.id, onclick: open, style: { '--c': c }, 'aria-label': 'หน้าสมุด · ' + t.title },
+    h('span.pin-paper', h('span', { html: ic('notebook') }), h('b', 'หน้าในสมุด')), cap);
+  const txt = a.text.trim();
+  return h('button.pin.tx' + (txt.length <= 40 ? '.big' : ''), { 'data-id': t.id, 'data-note': a.id, onclick: open, style: { '--c': c, '--tint': tintOf(s) }, 'aria-label': 'โน้ต · ' + t.title },
+    h('span.pin-note', txt), cap);
+}
+const estH = (el, w) => el.classList.contains('ph') ? w * (aspect.get(el.dataset.note) || 1.3) + 52 : el.classList.contains('pg') ? w * 1.1 + 52 : Math.min(300, 70 + el.textContent.length * 1.1) + 52;
+let layoutT = 0;
+function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => place(wallEl?.querySelector('.wall-cols')), 120); }
+/** วางทีละชิ้นลงคอลัมน์ที่เตี้ยกว่า → ใหม่สุดอยู่บนซ้าย-ขวา เหมือนบอร์ด */
+function place(cols) {
+  if (!cols) return;
+  const pins = [...cols.querySelectorAll('.pin')].sort((x, y) => x.dataset.k - y.dataset.k);
+  const [l, r] = cols.children, w = (innerWidth - 16 * 2 - 10) / 2;
+  let hl = 0, hr = 0;
+  for (const p of pins) { const e = estH(p, w); if (hl <= hr) { l.append(p); hl += e + 10; } else { r.append(p); hr += e + 10; } }
+}
+function renderWall() {
+  if (!wallEl) return;
+  const keep = wallEl.scrollTop;
+  const all = wallNotes();
+  const subs = [...new Map(all.map(({ t }) => subj(t.subject_id)).filter(s => s.id).map(s => [s.id, s])).values()];
+  if (wallSubj && !subs.some(s => s.id === wallSubj)) wallSubj = '';
+  const list = wallSubj ? all.filter(({ t }) => t.subject_id === wallSubj) : all;
+  const tasksN = new Set(list.map(x => x.t.id)).size;
+  const cols = h('div.wall-cols', h('div.wall-col'), h('div.wall-col'));
+  list.slice(0, 80).forEach((x, k) => { const p = pinEl(x); p.dataset.k = k; cols.firstChild.append(p); });
+  wallEl.replaceChildren(
+    h('div.wall-top', h('h2', 'โน้ตของฉัน'), h('small', all.length ? `${list.length} โน้ต · ${tasksN} งาน` : '')),
+    subs.length > 1 ? h('div.wall-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' },
+      [{ id: '', name: 'ทั้งหมด' }, ...subs].map(s => h('button.chip' + (s.id === wallSubj ? '.on' : ''), { 'aria-pressed': String(s.id === wallSubj), style: s.color ? { '--c': s.color } : {}, onclick: () => { wallSubj = s.id; renderWall(); wallEl.scrollTop = 0; } },
+        s.id ? h('i', { style: { background: s.color } }) : '', s.id ? nameOf(s) : s.name))) : '',
+    list.length ? cols : h('div.wall-empty', h('span', { html: ic('camera') }), h('b', 'ยังไม่มีโน้ต'), h('p', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอก แล้วจะมาเรียงเป็นบอร์ดตรงนี้'),
+      h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + 'ถ่ายรูป' }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + 'จดโน้ต' }))));
+  place(cols);
+  wallEl.scrollTop = keep;
+}
+/** แตะโน้ตบนกำแพง → หน้างานนั้น (หน้าเดิม: รูปใหญ่ + แผ่นงาน) ที่โน้ตชิ้นนั้น */
+export function openPin(id, noteId) {
+  if (!task(id)) return;
+  fromWall = true; setWall(false);
+  if (!pages.includes(id)) { extra = id; renderStage(); }
+  goPage(Math.max(0, pages.indexOf(id)), false);
+  const row = stage.children[cur]?.querySelector('.nrow'), i = notesOf(id).findIndex(a => a.id === noteId), it = row?.querySelector('.nitem');
+  if (row && it && i > 0) row.scrollTo({ left: i * (it.offsetWidth + 14), behavior: 'instant' });
+  pushBack({ pin: 1 });
+  setSnap(0, true);
+}
+function backToWall(fromBack = false) {
+  if (!fromBack) dropBack('pin');
+  fromWall = false;
+  if (extra) { extra = null; renderStage(); }
+  setWall(true);
+}
+/** ทัวร์สอนใช้ (tour.js): เปิดหน้างานของโน้ตแรกบนกำแพง / กลับกำแพง */
+export function tourDetail() { const x = wallNotes()[0]; if (x) openPin(x.t.id, x.a.id); else if (pages[0]) openNotes(pages[0]); }
+export function tourWall() { if (!wallOn) backToWall(); }

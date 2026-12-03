@@ -44,6 +44,7 @@ function rpc(name, b, uid = ME) {
       return { ...brief(r), kind: r.kind || 'class', notify: m.notify || 'all', fresh }; });
     case 'room_seen': { const m = mrec(b.p_room, uid); if (m) m.seen = ++db.clock; db.seenCalls = (db.seenCalls || 0) + 1; return null; }
     case 'room_create': { const r = { id: id(), name: b.p_name.trim(), code: 'K4M2' + (seq % 10) + 'X', head: uid, kind: b.p_kind || 'class' }; db.rooms.push(r); db.members.push({ room: r.id, user: uid, seen: ++db.clock }); return brief(r); }
+    case 'room_set_theme': if (!modIn(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้องหรือผู้ดูแล', '42501', 403); db.rooms.find(r => r.id === b.p_room).theme = { p: b.p_preset, photo: b.p_photo || null }; return { p: b.p_preset, photo: b.p_photo || null };
     case 'room_set_kind': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.rooms.find(r => r.id === b.p_room).kind = b.p_kind; return null;
     case 'room_notify_set': mrec(b.p_room, uid).notify = b.p_level; return null;
     case 'room_chat_notify_set': if (!['all', 'mention', 'off'].includes(b.p_level)) throw new Error('ค่าไม่ถูกต้อง'); mrec(b.p_room, uid).chat = b.p_level; return null;
@@ -57,7 +58,7 @@ function rpc(name, b, uid = ME) {
       const r = db.rooms.find(x => x.id === b.p_room), mem = db.members.filter(m => m.room === r.id);
       const hd = mem.some(m => m.user === r.head) ? r.head : mem[0]?.user;
       const me = mrec(r.id, uid);
-      return { room: { id: r.id, name: r.name, code: r.code, kind: r.kind || 'class', my_notify: mrec(r.id, uid).notify || 'all', my_chat_notify: mrec(r.id, uid).chat || 'mention', my_snooze: mrec(r.id, uid).snooze || null, head: hd, is_head: hd === uid, my_role: roleIn(r.id, uid), muted_until: me.muted ? '2099-01-01T00:00:00Z' : null },
+      return { room: { id: r.id, name: r.name, code: r.code, kind: r.kind || 'class', theme: r.theme || {}, my_notify: mrec(r.id, uid).notify || 'all', my_chat_notify: mrec(r.id, uid).chat || 'mention', my_snooze: mrec(r.id, uid).snooze || null, head: hd, is_head: hd === uid, my_role: roleIn(r.id, uid), muted_until: me.muted ? '2099-01-01T00:00:00Z' : null },
         members: mem.map(m => ({ id: m.user, name: db.profiles[m.user].name, avatar: db.profiles[m.user].avatar, me: m.user === uid, head: m.user === hd, role: m.user === hd ? 'head' : m.role || 'member', muted: !!m.muted, seen: db.profiles[m.user].seen })),
         cards: db.cards.filter(c => c.room === r.id && (c.state !== 'hidden' || modIn(r.id, uid))).map(c => ({ id: c.id, title: c.title, subject: c.subject, due_date: c.due, mine: c.by === uid, by: db.profiles[c.by]?.name,
           state: c.state, source: c.source || null, yes: db.votes.filter(v => v.card === c.id && v.vote === 'yes').map(v => v.user), no: db.votes.filter(v => v.card === c.id && v.vote === 'no').length,
@@ -169,7 +170,7 @@ async function main() {
   // สร้างห้อง
   await page.locator('.rm-cta .btn.primary').click(); await wait(350);
   await page.fill('#rm-name', 'ม.4/2'); await page.click('#rm-create-go'); await wait(700);
-  const code = await page.locator('.rm-code span').allInnerTexts();
+  const code = await page.locator('.qr-code span').allInnerTexts();
   check('สร้างห้อง → กล่องชวนเพื่อนโชว์รหัส 6 ตัว', code.join('').length === 6, code.join(''));
   await shot('room-2-invite');
   await page.keyboard.press('Escape'); await wait(400);
@@ -350,17 +351,39 @@ async function main() {
   // 0.27 หัวห้อง
   check('หัวห้อง: คนสร้าง = หัวห้อง (ป้ายข้างชื่อห้อง)', await page.locator('.rm-headtag').innerText() === '👑 หัวห้อง');
   await page.locator('.rm-invite').click(); await wait(400);
-  check('กล่องชวนเพื่อน: คิวอาร์ของห้อง (ลิงก์ #/join/รหัส) + รหัส · ไม่มีเมนูจัดการปนแล้ว', await page.locator('.rm-qr svg path').count() === 1 && await page.locator('.rm-manage').count() === 0);
+  check('กล่องชวนเพื่อน: คิวอาร์ของห้อง (ลิงก์ #/join/รหัส) + รหัส · ไม่มีเมนูจัดการปนแล้ว', await page.locator('.qr-art svg path').count() === 1 && /^แชร์ QR/.test(await page.locator('.rm-invite').innerText()) && await page.locator('.rm-manage').count() === 0);
   await page.keyboard.press('Escape'); await wait(400);
   await page.locator('.rm-set').click(); await wait(400);
-  check('ตั้งค่าห้อง: หัวห้องเห็น ประเภทห้อง · เปลี่ยนชื่อ · เปลี่ยนรหัส · จัดการสมาชิก · แจ้งเตือนของห้องนี้', await page.locator('.rm-manage .list-btn').count() === 4 && await page.locator('.rm-notify button').count() === 3);
+  check('ตั้งค่าห้อง: หัวห้องเห็น ประเภทห้อง · เปลี่ยนชื่อ · เปลี่ยนรหัส · จัดการสมาชิก · แจ้งเตือนของห้องนี้', await page.locator('.rm-manage .list-btn').count() === 5 && await page.locator('#rm-decor').count() === 1 && await page.locator('.rm-notify button').count() === 3);
   await page.locator('.rm-manage .list-btn', { hasText: 'เปลี่ยนรหัสเชิญ' }).click(); await wait(400);
   await page.locator('.cbox .btn', { hasText: 'เปลี่ยนรหัส' }).click(); await wait(800);
-  check('เปลี่ยนรหัสเชิญ → รหัสใหม่ขึ้นในกล่อง', (await page.locator('.rm-code span').allInnerTexts()).join('') === 'NEW7CD' && room.code === 'NEW7CD');
+  check('เปลี่ยนรหัสเชิญ → รหัสใหม่ขึ้นในกล่อง', (await page.locator('.qr-code span').allInnerTexts()).join('') === 'NEW7CD' && room.code === 'NEW7CD');
   await page.keyboard.press('Escape'); await wait(400); await page.locator('.rm-set').click(); await wait(400);
   await page.locator('.rm-manage .list-btn', { hasText: 'เปลี่ยนชื่อห้อง' }).click(); await wait(400);
   await page.fill('#rm-rename', 'ม.4/2 ห้องคิง'); await page.click('#rm-rename-go'); await wait(800);
   check('เปลี่ยนชื่อห้อง', room.name === 'ม.4/2 ห้องคิง' && (await page.locator('.rm-title h1').innerText()).endsWith('ม.4/2 ห้องคิง'));
+  // 0.42 ตกแต่งห้อง (แถบบน) + คิวอาร์สีตามธีม
+  check('0.42 ห้องที่ยังไม่ตกแต่ง = แถบบนแบบเดิม', await page.locator('.rm-banner.themed').count() === 0);
+  for (const th of ['sky', 'peach', 'mint', 'grape', 'night', 'paper', 'lemon']) {
+    await page.locator('.rm-set').click(); await wait(400); await page.click('#rm-decor'); await wait(450);
+    await page.click(`.rt-sw[data-theme="${th}"]`); await wait(150);
+    if (th === 'grape') await shot('room-30-decor');
+    await page.click('#rt-save'); await wait(700);
+    await shot('room-31-theme-' + th);
+  }
+  check('0.42 ตกแต่งห้อง → แถบบนเปลี่ยนตามชุด (ทุกคนเห็น: เก็บที่ห้อง)', room.theme?.p === 'lemon' && await page.locator('.rm-banner.themed.th-lemon.deco-dot').count() === 1);
+  await page.locator('.rm-invite').click(); await wait(500);
+  check('0.42 แชร์ QR: เต็มจอ · คิวอาร์สีตามธีม · ไอคอนห้องกลางคิวอาร์ · ปุ่มแชร์รูป/LINE/คัดลอก · หัวห้องเห็นปุ่มเปลี่ยนสี',
+    await page.locator('.qr-full .qr-art svg path[fill="#8A6A00"]').count() === 1 && await page.locator('.qr-art svg text').innerHTML() === '🏫' && await page.locator('.qr-acts > *').count() === 3 && await page.locator('.qr-deco').count() === 1);
+  await shot('room-32-qr-lemon');
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.click('#qr-share')]);
+  check('0.42 แชร์รูปคิวอาร์ → ได้ไฟล์รูป PNG ของห้อง', !!dl && /^SABAii-NEW7CD\.png$/.test(dl.suggestedFilename()));
+  if (dl && SHOTS) await dl.saveAs(`${SHOTS}/room-34-qr-share.png`);
+  await page.keyboard.press('Escape'); await wait(400);
+  await page.locator('.rm-set').click(); await wait(400); await page.click('#rm-decor'); await wait(450); await page.click('.rt-sw[data-theme="night"]'); await page.click('#rt-save'); await wait(700);
+  await page.locator('.rm-invite').click(); await wait(500);
+  await shot('room-33-qr-night');
+  check('0.42 กดย้อนกลับของเครื่อง = ปิดคิวอาร์', await page.goBack().then(() => wait(400)).then(() => page.locator('.qr-full').count()) === 0);
   await page.locator('.rm-more').click(); await wait(400);
   check('รายชื่อสมาชิก: ฉันมีป้ายหัวห้อง · คนอื่นมีปุ่ม ⋯ จัดการ', (await page.locator('.rm-memrow', { hasText: '(ฉัน)' }).innerText()).includes('หัวห้อง') && await page.locator('.rm-memmore').count() === 5);
   await page.locator('.rm-memrow', { hasText: 'จ๋า' }).locator('.rm-memmore').click(); await wait(500);

@@ -10,7 +10,7 @@ import { smallPhoto } from '../data/cloud.js';
 import { attachStudy, studyChanged, studyCast, studyStart, studyInfo, studyOpen } from './study.js';
 import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk } from './chat.js';
 import { pickImage, prepareImage } from './images.js';
-import { qrSvg } from '../ui/qr.js';
+import { bannerProps, themeSheet, qrSheet, themeOf } from './roomtheme.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { app, S, today, visibleSubjects } from './shared.js';
 import { viewPhoto } from './add.js';
@@ -341,7 +341,7 @@ async function photoBlob(path, full = false) {
 /** ลบรูปที่ไม่มีการ์ดไหนใช้แล้ว (การ์ดถูกลบ/ออกจากห้อง) */
 async function prunePhotos() {
   try {
-    const used = new Set([...seenViews.values()].flatMap(v => v?.cards || []).flatMap(c => c.photo ? [photoKey(c.photo), photoKey(smallPhoto(c.photo))] : []));
+    const used = new Set([...seenViews.values()].flatMap(v => [...(v?.cards || []), { photo: v?.room?.theme?.photo }]).flatMap(c => c.photo ? [photoKey(c.photo), photoKey(smallPhoto(c.photo))] : [])); // 0.42 + รูปของห้อง
     const c = await caches.open(PHOTO_CACHE);
     for (const req of await c.keys()) if (!used.has(req.url)) c.delete(req);
   } catch {}
@@ -490,14 +490,18 @@ export function roomView(root, arg) {
   const todayN = live.filter(c => c.status !== 'done' && dueIn(c) !== null && dueIn(c) <= 0).length, weekN = live.filter(c => c.status !== 'done' && dueIn(c) !== null && dueIn(c) >= 0 && dueIn(c) <= 7).length;
   const pct = live.length ? Math.round(live.reduce((a, c) => a + c.done, 0) / (live.length * v.members.length) * 100) : 0;
   const hue = [...String(v.room.id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 211);
+  // 0.42 แถบบนตามธีมของห้อง (rooms.theme) · ยังไม่ตกแต่ง = เหมือนเดิม
+  const th = themeOf(v.room); if (th?.photo && photos.get(th.photo + '#s') === undefined) warmPhoto(th.photo).then(ok => ok && rerender());
+  const bp = bannerProps(v.room, th?.photo ? themePhoto(th.photo) : '');
   const stat = (n, label, on, hot) => h('button.rm-bstat' + (hot ? '.hot' : ''), { onclick: on }, h('b', String(n)), h('small', label));
   put(root,
     roomPills(),
-    h('section.rm-banner.slim',
+    h('section.rm-banner.slim' + bp.cls, { style: bp.style },
       h('div.rm-bn-top',
         h('button.rm-title', { onclick: () => settingsSheet(), 'aria-label': `${KINDS[kindOf()].label} ${v.room.name}` }, h('h1', kindOf() !== 'class' || /ห้อง/.test(v.room.name) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name)),
         // 0.36 หัวห้องบอกชัดว่าปุ่มไหนทำอะไร: "ชวน" (มีคำกำกับ) แยกจาก ⚙ ตั้งค่าห้อง — เดิมไอคอนรูปคนเปิดทุกอย่างรวมกัน หาไม่เจอ
-        h('button.rm-hbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'ชวนเพื่อนเข้าห้อง' }, h('span', { html: ic('userplus') }), 'ชวน'),
+        // 0.42 "ชวน" → แชร์คิวอาร์ของห้อง (สีตามธีมห้อง)
+        h('button.rm-hbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'แชร์คิวอาร์ชวนเพื่อนเข้าห้อง' }, h('span', { html: ic('qr') }), 'แชร์ QR'),
         h('button.iconbtn.rm-set', { onclick: () => settingsSheet(), 'aria-label': 'ตั้งค่าห้อง', html: ic('gear') })),
       h('div.rm-bn-sub', h('span.rm-livedot', `${v.members.length} คน · ออนไลน์ ${nOn}`), myRole() !== 'member' ? h('span.rm-headtag.rt-' + myRole(), ROLES[myRole()].join(' ')) : '')),
     rm.err ? h('p.rm-err', rm.err) : '',
@@ -579,16 +583,24 @@ function joinSheet(pre = '') {
 function inviteSheet(room = rm.view?.room) {
   if (!room?.code) return;
   // 0.36 คิวอาร์ของห้อง: เพื่อนเปิดกล้องมือถือสแกน → เปิดแอปพร้อมกล่อง "เข้าห้อง" (ยังไม่ได้เข้าระบบ = เข้าระบบก่อน แล้วกล่องขึ้นต่อเอง)
+  // 0.42 เต็มจอแบบการ์ดโปรไฟล์: สีคิวอาร์ + พื้นตามธีมห้อง · ไอคอนห้องกลางคิวอาร์ · แชร์เป็นรูปได้
   const link = joinLink(room.code), msg = `มาเข้าห้อง ${room.name} ใน SABAii กัน กดลิงก์นี้เข้าห้องได้เลย\n${link}\n(หรือใส่รหัส ${room.code})`;
-  openModal({ title: 'ชวนเพื่อนเข้าห้อง', body: h('div.rm-invitebox',
-    h('div.rm-qr', { html: qrSvg(link) }),
-    h('p.rm-qrtip', 'ให้เพื่อนเปิดกล้องมือถือ สแกนแล้วเข้าห้องได้เลย'),
-    h('div.rm-code.sm', { 'aria-label': 'รหัสห้อง ' + room.code.split('').join(' ') }, room.code.split('').map(ch => h('span', ch))),
-    h('p.muted.rm-codetip', 'หรือให้เพื่อนใส่รหัสนี้ในหน้าห้อง'),
-    h('div.row2',
-      h('a.btn.primary', { href: 'https://line.me/R/share?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'ส่งทาง LINE'),
-      h('button.btn.ghost', { onclick: async () => { try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์เข้าห้องแล้ว'); } catch { toast('คัดลอกไม่ได้ ให้เพื่อนสแกนคิวอาร์แทน'); } } }, 'คัดลอกลิงก์')),
-  ) });
+  const here = rm.view?.room.id === room.id;
+  return qrSheet(here ? rm.view.room : room, { link, msg, photoUrl: themePhoto, warm: p => warmPhoto(p), members: here ? rm.view.members.length : room.members || 1,
+    canEdit: here && isMod(), decorate: () => decorSheet() });
+}
+const themePhoto = p => photos.get(p + '#s') || photos.get(p) || '';
+/** 0.42 ตกแต่งห้อง (หัวห้อง/ผู้ดูแล) — แถบบนของห้อง + สีคิวอาร์ */
+function decorSheet(room = rm.view?.room) {
+  if (!room || !isMod()) return;
+  themeSheet(room, { photoUrl: themePhoto, warm: p => warmPhoto(p),
+    upload: (blob, small) => cloud().uploadRoomPhoto(room.id, blob, small),
+    save: async (preset, photo) => {
+      const t = await call('room_set_theme', { p_room: room.id, p_preset: preset, p_photo: photo });
+      if (!t) return false;
+      if (rm.view?.room.id === room.id) rm.view.room.theme = typeof t === 'object' ? t : { p: preset, photo };
+      rerender(); load(true); return true;
+    } });
 }
 const joinLink = code => location.origin + location.pathname + '#/join/' + code; // แอปจริงอยู่ที่ /app/
 /** 0.36 เปิดจากคิวอาร์/ลิงก์ชวน (main.js เก็บรหัสไว้ตั้งแต่ก่อนเข้าระบบ) → อยู่ห้องนั้นแล้ว = เปิดห้อง · ยังไม่อยู่ = กล่องเข้าห้องที่ใส่รหัสให้แล้ว */
@@ -606,6 +618,7 @@ function settingsSheet(room = rm.view?.room) {
     h('p.muted', `${KINDS[kindOf(room)].icon} ${KINDS[kindOf(room)].label} ${room.name}`),
     room.id === rm.view?.room.id ? notifyBox(room) : '',
     isMod() ? h('div.rm-manage', h('p.rm-grp', `${ROLES[myRole()][0]} คุณเป็น${ROLES[myRole()][1]}`),
+      h('button.list-btn', { id: 'rm-decor', onclick: () => { closeModal(); setTimeout(decorSheet, 320); } }, h('span.lk', '🎨 ตกแต่งห้อง', h('small', themeOf(room) ? 'เปลี่ยนสีแถบบน · รูปของห้อง · สีคิวอาร์' : 'ยังเป็นแบบปกติ · เลือกสีหรือใส่รูปห้อง')), h('span.chev', { html: ic('right') })),
       myRole() === 'head' ? h('button.list-btn', { onclick: () => { closeModal(); setTimeout(kindSheet, 320); } }, h('span.lk', 'ประเภทห้อง', h('small', KINDS[kindOf()].icon + ' ' + KINDS[kindOf()].label)), h('span.chev', { html: ic('right') })) : '',
       myRole() === 'head' ? h('button.list-btn', { onclick: () => { closeModal(); setTimeout(renameSheet, 320); } }, h('span.lk', 'เปลี่ยนชื่อห้อง', h('small', room.name)), h('span.chev', { html: ic('right') })) : '',
       myRole() === 'head' ? h('button.list-btn', { onclick: resetCode }, h('span.lk', 'เปลี่ยนรหัสเชิญ', h('small', 'รหัสเก่าใช้ไม่ได้ · กันคนนอกเข้าห้อง')), h('span.chev', { html: ic('right') })) : '',

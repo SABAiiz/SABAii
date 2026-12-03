@@ -3031,3 +3031,118 @@ body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-colo
 .rp-brow .pbtn { flex: none; }
 .pf-more { font: 800 20px/1 var(--disp); letter-spacing: 1px; }
 .rm-report { justify-self: center; }
+
+/* ================= 0.42 ตกแต่งห้อง (features/roomtheme.js) — แถบบนเท่านั้น · ลายประจำชุดต่างกัน ================= */
+.rm-banner.slim.themed, body[data-rv] .rm-banner.slim.themed { position: relative; overflow: hidden; isolation: isolate; color: var(--tink); border-radius: 24px; padding: 16px 14px 14px 18px; margin: 2px 0 4px;
+  background: linear-gradient(135deg, var(--ta), var(--tb)); box-shadow: 0 16px 30px -24px var(--tb); }
+.rm-banner.slim.themed > * { position: relative; z-index: 1; }
+.rm-banner.slim.themed .rm-title h1, .rm-banner.slim.themed .rm-title .rm-pre { color: var(--tink); }
+.rm-banner.slim.themed .rm-pre { opacity: .7; }
+.rm-banner.slim.themed .rm-bn-sub { color: var(--tink); opacity: .86; }
+.rm-banner.slim.themed .rm-invite, .rm-banner.slim.themed .rm-set { background: rgba(255,255,255,.88); color: #0B1B4D; box-shadow: 0 4px 14px -8px rgba(0,0,0,.35); }
+.rm-banner.slim.themed .rm-headtag { background: rgba(255,255,255,.85); }
+.rm-banner.slim.themed::after { display: block; content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border: 0; width: auto; height: auto; border-radius: 0; right: 0; bottom: 0; }
+.deco-cloud::after { background: radial-gradient(42px 26px at 82% 22%, rgba(255,255,255,.45) 98%, transparent), radial-gradient(30px 20px at 72% 30%, rgba(255,255,255,.35) 98%, transparent), radial-gradient(56px 30px at 96% 92%, rgba(255,255,255,.3) 98%, transparent); }
+.deco-sun::after { background: radial-gradient(circle at 92% 8%, rgba(255,240,180,.95) 0 34px, rgba(255,240,180,.35) 35px 52px, transparent 53px); }
+.deco-leaf::after { background: repeating-linear-gradient(-35deg, rgba(255,255,255,.18) 0 10px, transparent 10px 26px); -webkit-mask: linear-gradient(90deg, transparent 45%, #000); mask: linear-gradient(90deg, transparent 45%, #000); }
+.deco-spark::after { background: radial-gradient(circle at 80% 24%, #fff 0 2px, transparent 3px), radial-gradient(circle at 90% 62%, rgba(255,255,255,.8) 0 3px, transparent 4px), radial-gradient(circle at 70% 78%, rgba(255,255,255,.6) 0 2px, transparent 3px), radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.28), transparent 55%); }
+.deco-star::after { background: radial-gradient(circle at 12% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 64% 18%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 86% 70%, rgba(255,255,255,.8) 0 1px, transparent 2px), radial-gradient(circle at 40% 86%, rgba(255,255,255,.7) 0 1px, transparent 2px), radial-gradient(circle at 93% 22%, #FFE9A8 0 14px, transparent 15px); }
+.deco-grid::after { background: linear-gradient(90deg, transparent 22px, rgba(232,90,90,.45) 22px 24px, transparent 24px), repeating-linear-gradient(0deg, rgba(27,42,85,.08) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(27,42,85,.08) 0 1px, transparent 1px 16px); }
+.deco-dot::after { background: radial-gradient(circle, rgba(255,255,255,.55) 0 4px, transparent 5px) 0 0 / 22px 22px; -webkit-mask: linear-gradient(90deg, transparent 40%, #000); mask: linear-gradient(90deg, transparent 40%, #000); }
+.rm-banner.slim.themed.has-ph { color: #fff; --tink: #fff; background: linear-gradient(180deg, rgba(0,0,0,.08), rgba(0,0,0,.55)), var(--tph, none) center/cover, linear-gradient(135deg, var(--ta), var(--tb)); }
+.rm-banner.slim.themed.has-ph::after { display: none; }
+.rm-banner.slim.themed.has-ph .rm-title h1 { text-shadow: 0 1px 10px rgba(0,0,0,.35); }
+
+.rt-box { display: flex; flex-direction: column; gap: 12px; }
+.rt-preview { display: flex; flex-direction: column; gap: 4px; min-height: 96px; justify-content: flex-end; border-radius: 22px; padding: 16px 18px; margin: 0;
+  color: var(--tink); background: linear-gradient(135deg, var(--ta), var(--tb)); position: relative; overflow: hidden; isolation: isolate; }
+.rt-preview.has-ph { --tink: #fff; background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.55)), var(--tph, none) center/cover, linear-gradient(135deg, var(--ta), var(--tb)); }
+.rt-preview::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+.rt-preview.has-ph::after { display: none; }
+.rt-preview b { font: 800 26px var(--disp); } .rt-preview small { font: 600 12.5px var(--disp); opacity: .85; }
+.rt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.rt-sw { position: relative; overflow: hidden; isolation: isolate; height: 58px; border-radius: 16px; background: linear-gradient(135deg, var(--ta), var(--tb)); color: var(--tink);
+  display: flex; align-items: flex-end; padding: 6px 9px; font: 700 13px var(--disp); box-shadow: inset 0 0 0 1px rgba(11,27,77,.06); }
+.rt-sw::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+.rt-sw[aria-checked="true"] { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--blue); }
+.rt-photo { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border-radius: 16px; background: var(--surface); }
+.rt-photo > span:first-child { width: 40px; height: 40px; border-radius: 12px; background: #fff; display: grid; place-items: center; color: var(--blue); flex: none; }
+.rt-photo > span:last-child { display: flex; flex-direction: column; } .rt-photo small { color: var(--text-2); font-size: 12.5px; }
+.rt-photo.on { box-shadow: inset 0 0 0 2px var(--blue); }
+
+/* คิวอาร์ของห้อง เต็มจอ (แบบการ์ดโปรไฟล์) */
+.qr-full { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; overflow-y: auto; color: #fff; opacity: 0; transform: translateY(16px); transition: opacity .2s, transform .22s; }
+.qr-full.in { opacity: 1; transform: none; }
+.qr-bg { position: fixed; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 30%, var(--tdeep) 62%), linear-gradient(135deg, var(--ta), var(--tb)); }
+.qr-bg.has-ph { background: linear-gradient(180deg, rgba(0,0,0,.1) 0%, transparent 25%, var(--tdeep) 60%), var(--tph, none) center top / 100% auto no-repeat, linear-gradient(135deg, var(--ta), var(--tb)); }
+.qr-bg::after { content: ""; position: absolute; inset: 0 0 50% 0; }
+.qr-bg.has-ph::after { display: none; }
+.qr-x { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px; width: 46px; height: 46px; border-radius: 50%; background: rgba(0,0,0,.32); color: #fff; display: grid; place-items: center; backdrop-filter: blur(8px); z-index: 2; }
+.qr-body { margin: auto 0; padding: calc(74px + env(safe-area-inset-top, 0px)) 22px calc(28px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.qr-card { width: min(72vw, 280px); aspect-ratio: 1; background: #fff; border-radius: 34px; padding: 8px; box-shadow: 0 24px 50px -20px rgba(0,0,0,.45); }
+.qr-art svg { display: block; width: 100%; height: 100%; border-radius: 26px; }
+.qr-name { margin: 22px 0 4px; font: 800 34px/1.15 var(--disp); color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.25); }
+.qr-sub { margin: 0; font: 600 14px var(--disp); color: rgba(255,255,255,.82); }
+.qr-code { display: flex; gap: 7px; margin: 16px 0 18px; }
+.qr-code span { width: 38px; height: 48px; border-radius: 12px; background: rgba(255,255,255,.16); display: grid; place-items: center; font: 800 22px Inter, sans-serif; color: #fff; }
+.qr-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 380px; }
+.qr-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 18px; background: rgba(255,255,255,.14); color: #fff; font: 700 13px var(--disp); text-decoration: none; }
+.qr-btn > span { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.2); display: grid; place-items: center; }
+.qr-btn svg { width: 20px; height: 20px; }
+.qr-btn.p { background: #fff; color: #0B1B4D; } .qr-btn.p > span { background: var(--blue); color: #fff; }
+.qr-line { font: 800 10px Inter, sans-serif; background: #06C755 !important; color: #fff; }
+.qr-deco { margin-top: 16px; font: 700 14px var(--disp); color: rgba(255,255,255,.9); padding: 10px 14px; border-radius: 999px; background: rgba(0,0,0,.18); }
+
+/* ใครพิมพ์ในหัวข้อนี้ได้ (แชทห้อง) */
+.ch-whobox { display: flex; flex-direction: column; gap: 8px; }
+.ch-whobox .rm-grp { margin: 0; }
+.ch-who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ch-who button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; border-radius: 14px; background: var(--surface); font: 700 14px var(--disp); color: var(--ink); text-align: left; }
+.ch-who button[aria-checked="true"] { background: #E8F1FF; box-shadow: inset 0 0 0 2px var(--blue); }
+.ch-who button:disabled { opacity: .55; }
+.ch-whotip { color: var(--text-2); font-size: 12.5px; }
+
+/* ================= 0.42 กำแพงโน้ต (บอร์ดแบบ Pinterest · หน้าตาของ SABAii) — features/home.js ================= */
+#wall { position: fixed; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--stage); transform-origin: 50% 32%; transition: transform .34s cubic-bezier(.2,.8,.2,1);
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(var(--low, 74px) + 24px); scrollbar-width: none; }
+#wall::-webkit-scrollbar { display: none; }
+body:not(.wall-on) #wall, body.wall-on #stage { visibility: hidden; }
+body:has(#page:not([hidden])) #wall { visibility: hidden; }
+body:has(#sheet.dragging) #wall { transition: none; }
+body.wall-on #note-chip, body.wall-on #note-pager, body.wall-on #note-peek, body.wall-on #note-add, body.wall-on #note-clock { display: none; }
+.wall-top { display: flex; align-items: baseline; gap: 10px; min-height: 48px; padding-left: 60px; }
+.wall-top h2 { margin: 0; font: 800 24px var(--disp); color: var(--ink); line-height: 48px; }
+.wall-top small { color: var(--text-2); font: 600 13px var(--disp); }
+.wall-chips { display: flex; gap: 7px; overflow-x: auto; margin: 6px -16px 12px; padding: 2px 16px 4px; scrollbar-width: none; }
+.wall-chips::-webkit-scrollbar { display: none; }
+.wall-chips .chip { font-family: var(--disp); border-radius: 999px; padding: 7px 13px; }
+.wall-chips .chip i { width: 8px; height: 8px; border-radius: 50%; }
+.wall-chips .chip.on { background: var(--ink); color: #fff; }
+.wall-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.wall-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pin { display: block; width: 100%; text-align: left; border-radius: 20px; background: #fff; overflow: hidden; box-shadow: 0 1px 2px rgba(11,27,77,.06), 0 10px 22px -16px rgba(11,27,77,.3);
+  animation: pin-in .36s cubic-bezier(.2,.8,.2,1) both; transition: transform .15s; }
+.pin:active { transform: scale(.97); }
+@keyframes pin-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .pin { animation: none; } #wall { transition: none; } }
+.pin-img { display: block; width: 100%; background: var(--surface); overflow: hidden; }
+.pin-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pin-cap { display: flex; flex-direction: column; gap: 2px; padding: 8px 11px 10px; }
+.pin-cap b { font: 700 13.5px/1.3 var(--disp); color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pin-cap small { display: flex; align-items: center; gap: 5px; font: 600 11.5px var(--disp); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pin-cap small i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.pin.done { opacity: .62; }
+
+.pin.tx { background: color-mix(in srgb, var(--c) 10%, #FFFDF5); }
+.pin-note { display: block; padding: 14px 13px 4px; font: 600 14px/1.5 var(--disp); color: color-mix(in srgb, var(--c) 45%, #1B2340); white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden; }
+.pin.tx.big .pin-note { font-size: 19px; line-height: 1.35; font-weight: 700; padding-top: 18px; }
+.pin.tx .pin-cap { border-top: 1px dashed color-mix(in srgb, var(--c) 25%, transparent); margin-top: 8px; }
+.pin-paper { display: grid; place-items: center; gap: 6px; aspect-ratio: 1 / 1.1; color: var(--c); background: repeating-linear-gradient(0deg, transparent 0 21px, color-mix(in srgb, var(--c) 18%, transparent) 21px 22px), #fff; font: 700 13px var(--disp); }
+.pin-paper svg { width: 28px; height: 28px; }
+.wall-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 48px 20px; color: var(--text-2); }
+.wall-empty > span { width: 56px; height: 56px; border-radius: 18px; background: #fff; display: grid; place-items: center; color: var(--blue); }
+.wall-empty b { margin-top: 12px; font: 800 18px var(--disp); color: var(--ink); } .wall-empty p { margin: 6px 0 0; font-size: 14px; }
+.wall-empty .nemp-btns button { height: 44px; padding: 0 16px 0 13px; border-radius: 22px; display: inline-flex; align-items: center; gap: 6px; font: 700 15px var(--disp); }
+.wall-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px; font: 600 13px var(--disp); color: var(--text-2); }
+.wall-add { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px; background: var(--ink); color: #fff; font: 700 13.5px var(--disp); }
+.wall-add svg { width: 17px; height: 17px; }
