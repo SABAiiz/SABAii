@@ -108,6 +108,7 @@ async function boot() {
     if (add) { history.replaceState(history.state, '', location.pathname + '#/home'); app.shortcut = add[1]; if (!needsOnboarding()) setTimeout(() => addTask(add[1], '', { shortcut: true }), 60); }
     const r = route(), key = r.name + '/' + (r.arg || '');
     const y = key === last ? page.scrollTop : 0;
+    if (r.name === 'home' && !page.hidden) page.replaceChildren();
     page.hidden = r.name === 'home';
     const entry = PAGES[r.name];
     if (views.has(r.name)) views.get(r.name)(page, r.arg);
