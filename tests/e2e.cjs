@@ -115,8 +115,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('04a-detail');
   await page.click('#note-lib'); await wait(600); st = await ui();
   check('0.42 กดคลัง → คลังโน้ต 2 คอลัมน์ · โน้ตใหม่สุด (รูปฟิสิกส์) อยู่บนซ้าย · ปุ่มคลังหลบ', st.wall && await page.locator('#wall .wall-col').count() === 2
-    && await page.locator('#wall .wall-col').first().locator('.pin').first().getAttribute('data-id') === phy.id && !(await page.locator('#note-lib').isVisible()) && await page.locator('#wall .wall-top h2', { hasText: 'คลังโน้ต' }).count() > 0);
+    && await page.locator('#wall .wall-col').first().locator('.pin').first().getAttribute('data-id') === phy.id && !(await page.locator('#note-lib').isVisible()) && await page.locator('#wall .lb-all', { hasText: 'คลังโน้ต' }).count() > 0);
   await shot('04a-wall');
+  await page.fill('#lb-q', 'ไม่มีคำนี้แน่ๆ'); await wait(200);
+  check('0.42 คลัง: ค้นหาไม่เจอ = บอกว่าไม่เจอ · ล้างคำค้นแล้วโน้ตกลับมา', await page.locator('#wall .lb-none').isVisible() && await page.locator('#wall .pin').count() === 0
+    && await page.click('#wall .lb-x').then(() => wait(200)).then(() => page.locator('#wall .pin').count()) > 0);
+  check('0.42 คลังเป็นหน้าแยก: ซ่อนแผ่นล่าง · มีแถบปุ่มลอย (กลับ · ค้นหา · ถ่ายโน้ต)', await page.locator('.lb-dock button').count() === 3 && !(await page.locator('#sheet').isVisible()));
   await page.locator(`#wall .pin[data-id="${phy.id}"]`).first().click(); await wait(700);
   st = await ui();
   check('0.42 แตะโน้ตในคลัง → หน้างานนั้น (รูปใหญ่ + แผ่นงาน)', !st.wall && st.pages[st.cur] === phy.id && await page.locator('.pane-note .fstart').isVisible());

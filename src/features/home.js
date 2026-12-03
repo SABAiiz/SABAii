@@ -18,7 +18,7 @@ import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
 import { withPhoto } from './account.js';
 
 let sheet, paneHome, paneNote, stage;
-let wallOn = false, wallEl = null, fromWall = false, wallSubj = ''; // 0.42 คลังโน้ต: เปิดจากปุ่มที่ 2 ของหน้าโน้ต (ดึงลง = หน้าโน้ตทีละงานแบบเดิม)
+let wallOn = false, wallEl = null, fromWall = false, wallSubj = '', wallQ = ''; // 0.42 คลังโน้ต: เปิดจากปุ่มที่ 2 ของหน้าโน้ต (ดึงลง = หน้าโน้ตทีละงานแบบเดิม)
 const LOW = 300;
 // มือถือที่มีแถบโฮมด้านล่าง: ยกแผ่นตอนดูโน้ตขึ้นเท่าแถบ ปุ่มจะไม่จมใต้แถบ
 let safeB = 0;
@@ -33,7 +33,7 @@ let focusOn = false;
 // 0.22.3: แผ่นเตี้ยคงที่ (ไม่ผูกกับความสูงจอ) → ดึงลงจากครึ่งจอแล้วแผ่นไหลลงไปไกล รู้สึกต่อเนื่อง · ถาม "ยังทำอยู่ไหม?" = แผ่นสูงขึ้นชั่วคราว (หน้าปกไม่ขยับ)
 const FLOW = 270, ASK = 0; // 0.22.4: กล่องถามไม่ดันแผ่นสูงขึ้นแล้ว (เคยบังรูป + ป้ายปัดขึ้นทับป้ายวันที่)
 let askOn = false;
-const WALL_LOW = 74; // 0.42 กำแพงโน้ต: แผ่นเหลือแค่ที่จับ + บรรทัดเดียว
+const WALL_LOW = 0; // คลังโน้ตเป็นหน้าแยกเต็มจอ (ซ่อนแผ่นล่าง · มีแถบปุ่มลอยของตัวเอง)
 const lowNow = () => wallOn ? WALL_LOW : focusOn ? FLOW + (askOn ? ASK : 0) : LOW;
 const setLowVar = () => {
   const lo = lowNow() + safeB, de = document.documentElement.style;
@@ -513,49 +513,80 @@ function wallNotes() {
 }
 function pinEl({ a, t }) {
   const s = subj(t.subject_id), c = s.color || '#69778F';
-  const cap = h('span.pin-cap', h('b', t.title), h('small', h('i', { style: { background: c } }), nameOf(s) || 'ไม่ระบุวิชา', t.status === 'done' ? ' · เสร็จแล้ว' : t.due_date ? [' · ', dueInfo(t).text] : ''));
+  const cap = h('span.pin-cap', h('b', t.title), h('small', h('i', { style: { background: c } }), nameOf(s) || 'ไม่ระบุวิชา', t.status === 'done' ? ' · เสร็จแล้ว ✓' : t.due_date ? [' · ', dueInfo(t).text] : ''));
   const open = () => openPin(t.id, a.id);
   if (a.kind === 'image') {
     const img = h('img', { src: urlOf(a, true), alt: '', loading: 'lazy', decoding: 'async' });
     const box = h('span.pin-img', { style: { aspectRatio: String(1 / (aspect.get(a.id) || 1.3)) } }, img);
     img.onload = () => { const r = img.naturalHeight / img.naturalWidth; if (r && Math.abs((aspect.get(a.id) || 0) - r) > .02) { aspect.set(a.id, Math.min(1.9, Math.max(.6, r))); box.style.aspectRatio = String(1 / aspect.get(a.id)); relayout(); } };
-    return h('button.pin.ph' + (t.status === 'done' ? '.done' : ''), { 'data-id': t.id, 'data-note': a.id, onclick: open, 'aria-label': 'รูปโน้ต · ' + t.title }, box, cap);
+    return h('button.pin.ph', { 'data-id': t.id, 'data-note': a.id, onclick: open, 'aria-label': 'รูปโน้ต · ' + t.title }, box, cap);
   }
   if (a.kind === 'page') return h('button.pin.pg', { 'data-id': t.id, 'data-note': a.id, onclick: open, style: { '--c': c }, 'aria-label': 'หน้าสมุด · ' + t.title },
     h('span.pin-paper', h('span', { html: ic('notebook') }), h('b', 'หน้าในสมุด')), cap);
   const txt = a.text.trim();
-  return h('button.pin.tx' + (txt.length <= 40 ? '.big' : ''), { 'data-id': t.id, 'data-note': a.id, onclick: open, style: { '--c': c, '--tint': tintOf(s) }, 'aria-label': 'โน้ต · ' + t.title },
+  return h('button.pin.tx' + (txt.length <= 40 ? '.big' : ''), { 'data-id': t.id, 'data-note': a.id, onclick: open, style: { '--c': c }, 'aria-label': 'โน้ต · ' + t.title },
     h('span.pin-note', txt), cap);
 }
-const estH = (el, w) => el.classList.contains('ph') ? w * (aspect.get(el.dataset.note) || 1.3) + 52 : el.classList.contains('pg') ? w * 1.1 + 52 : Math.min(300, 70 + el.textContent.length * 1.1) + 52;
+const estH = (el, w) => (el.classList.contains('ph') ? w * (aspect.get(el.dataset.note) || 1.3) : el.classList.contains('pg') ? w * 1.1 : Math.min(260, 64 + el.querySelector('.pin-note').textContent.length * 1.3)) + 46;
 let layoutT = 0;
 function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => place(wallEl?.querySelector('.wall-cols')), 120); }
 /** วางทีละชิ้นลงคอลัมน์ที่เตี้ยกว่า → ใหม่สุดอยู่บนซ้าย-ขวา เหมือนบอร์ด */
 function place(cols) {
   if (!cols) return;
   const pins = [...cols.querySelectorAll('.pin')].sort((x, y) => x.dataset.k - y.dataset.k);
-  const [l, r] = cols.children, w = (innerWidth - 16 * 2 - 10) / 2;
+  const [l, r] = cols.children, w = (Math.min(innerWidth, 560) - 8 * 2 - 8) / 2;
   let hl = 0, hr = 0;
-  for (const p of pins) { const e = estH(p, w); if (hl <= hr) { l.append(p); hl += e + 10; } else { r.append(p); hr += e + 10; } }
+  for (const p of pins) { const e = estH(p, w); if (hl <= hr) { l.append(p); hl += e + 8; } else { r.append(p); hr += e + 8; } }
+}
+const norm = x => String(x || '').toLowerCase();
+/** แถวบนสุด: งานใกล้ส่งที่มีรูปโน้ต (ยังไม่เสร็จ) — ปัดข้างดู */
+function soonRow(all) {
+  const seen = new Set(), out = [];
+  for (const x of [...all].filter(x => x.a.kind === 'image' && x.t.status !== 'done' && x.t.due_date).sort((p, q) => p.t.due_date.localeCompare(q.t.due_date)))
+    if (!seen.has(x.t.id) && out.length < 8) { seen.add(x.t.id); out.push(x); }
+  if (out.length < 2) return '';
+  return h('section.lb-sec',
+    h('div.lb-head', h('small', 'ใกล้ส่ง'), h('b', `${out.length} งานที่มีโน้ตรออยู่`)),
+    h('div.lb-strip', { role: 'list' }, out.map(({ a, t }) => { const s = subj(t.subject_id);
+      return h('button.lb-tile', { role: 'listitem', 'data-id': t.id, onclick: () => openPin(t.id, a.id), 'aria-label': `${t.title} · ${dueInfo(t).text}` },
+        h('img', { src: urlOf(a, true), alt: '', loading: 'lazy', decoding: 'async' }),
+        h('span', h('i', { style: { background: s.color || '#69778F' } }), dueInfo(t).text), h('b', t.title)); })));
 }
 function renderWall() {
   if (!wallEl) return;
   const keep = wallEl.scrollTop;
-  const all = wallNotes();
-  const subs = [...new Map(all.map(({ t }) => subj(t.subject_id)).filter(s => s.id).map(s => [s.id, s])).values()];
-  if (wallSubj && !subs.some(s => s.id === wallSubj)) wallSubj = '';
-  const list = wallSubj ? all.filter(({ t }) => t.subject_id === wallSubj) : all;
-  const tasksN = new Set(list.map(x => x.t.id)).size;
-  const cols = h('div.wall-cols', h('div.wall-col'), h('div.wall-col'));
-  list.slice(0, 160).forEach((x, k) => { const p = pinEl(x); p.dataset.k = k; cols.firstChild.append(p); });
+  const q = h('input', { id: 'lb-q', type: 'search', placeholder: 'ค้นหาในโน้ต · ชื่องาน · วิชา', value: wallQ, enterkeyhint: 'search', 'aria-label': 'ค้นหาในคลังโน้ต',
+    oninput: e => { wallQ = e.target.value; renderBody(); } });
+  const body = h('div.lb-body');
   wallEl.replaceChildren(
-    h('div.wall-top', h('h2', 'คลังโน้ต'), h('small', all.length ? `${list.length} โน้ต · ${tasksN} งาน` : '')),
-    subs.length > 1 ? h('div.wall-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' },
-      [{ id: '', name: 'ทั้งหมด' }, ...subs].map(s => h('button.chip' + (s.id === wallSubj ? '.on' : ''), { 'aria-pressed': String(s.id === wallSubj), style: s.color ? { '--c': s.color } : {}, onclick: () => { wallSubj = s.id; renderWall(); wallEl.scrollTop = 0; } },
-        s.id ? h('i', { style: { background: s.color } }) : '', s.id ? nameOf(s) : s.name))) : '',
-    list.length ? cols : h('div.wall-empty', h('span', { html: ic('camera') }), h('b', 'ยังไม่มีโน้ต'), h('p', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอก แล้วจะมาเรียงเป็นบอร์ดตรงนี้'),
-      h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + 'ถ่ายรูป' }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + 'จดโน้ต' }))));
-  place(cols);
+    h('div.lb-top', h('label.lb-search', h('span', { html: ic('search') }), q,
+      h('button.lb-x', { type: 'button', 'aria-label': 'ล้างคำค้น', onclick: () => { wallQ = ''; q.value = ''; renderBody(); q.focus(); }, html: ic('close') }))),
+    body,
+    h('nav.lb-dock', { 'aria-label': 'คลังโน้ต' },
+      h('button', { 'aria-label': 'กลับหน้าโน้ต', onclick: () => closeLib(), html: ic('back') }),
+      h('button', { 'aria-label': 'ค้นหา', onclick: () => { wallEl.scrollTo({ top: 0, behavior: 'smooth' }); q.focus({ preventScroll: true }); }, html: ic('search') }),
+      h('button.lb-shoot', { 'aria-label': 'ถ่ายโน้ต', onclick: () => addTask('camera'), html: ic('camera') })));
+  function renderBody() {
+    const all = wallNotes();
+    const subs = [...new Map(all.map(({ t }) => subj(t.subject_id)).filter(s => s.id).map(s => [s.id, s])).values()];
+    if (wallSubj && !subs.some(s => s.id === wallSubj)) wallSubj = '';
+    const k = norm(wallQ).trim();
+    let list = wallSubj ? all.filter(({ t }) => t.subject_id === wallSubj) : all;
+    if (k) list = list.filter(({ a, t }) => [a.text, t.title, nameOf(subj(t.subject_id))].some(v => norm(v).includes(k)));
+    wallEl.classList.toggle('lb-searching', !!k);
+    const cols = h('div.wall-cols', h('div.wall-col'), h('div.wall-col'));
+    list.slice(0, 160).forEach((x, i) => { const p = pinEl(x); p.dataset.k = i; cols.firstChild.append(p); });
+    body.replaceChildren(
+      k || wallSubj ? '' : soonRow(all),
+      all.length ? h('div.lb-head.lb-all', h('small', k ? `ค้นหา “${wallQ.trim()}”` : 'คลังโน้ต'), h('b', k ? `เจอ ${list.length} โน้ต` : `ทุกอย่างที่จดไว้ · ${list.length}`)) : '',
+      subs.length > 1 && !k ? h('div.wall-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' },
+        [{ id: '', name: 'ทั้งหมด' }, ...subs].map(s => h('button.chip' + (s.id === wallSubj ? '.on' : ''), { 'aria-pressed': String(s.id === wallSubj), onclick: () => { wallSubj = s.id; renderBody(); } },
+          s.id ? h('i', { style: { background: s.color } }) : '', s.id ? nameOf(s) : s.name))) : '',
+      list.length ? cols : k ? h('p.lb-none', 'ไม่เจอโน้ตที่มีคำนี้') : h('div.wall-empty', h('span', { html: ic('camera') }), h('b', 'ยังไม่มีโน้ต'), h('p', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอก แล้วจะมาเรียงเป็นบอร์ดตรงนี้'),
+        h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + 'ถ่ายรูป' }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + 'จดโน้ต' }))));
+    place(cols);
+  }
+  renderBody();
   wallEl.scrollTop = keep;
 }
 /** แตะโน้ตบนกำแพง → หน้างานนั้น (หน้าเดิม: รูปใหญ่ + แผ่นงาน) ที่โน้ตชิ้นนั้น */
