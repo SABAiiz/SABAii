@@ -362,6 +362,9 @@ textarea.field.quick { min-height: 64px; font-size: 18px; font-weight: 600; }
 .qrow > div { min-width: 0; } .qrow b { display: block; font-weight: 700; }
 .qrow small { color: var(--text-2); font-size: 13px; }
 .qrow .badge { width: 34px; height: 34px; border-radius: 10px; font-size: 11px; }
+.qrow > div { flex: 1; } .qrow .qx { margin-left: auto; width: 34px; height: 34px; flex: none; color: var(--text-2); }
+.qrow .qx svg { width: 16px; height: 16px; }
+.qcount { margin: 2px 2px 0; font-size: 13px; font-weight: 700; color: var(--text-2); }
 .qchips { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent); mask-image: linear-gradient(90deg, #000 92%, transparent); }
 .qchips::-webkit-scrollbar { display: none; }
 .qchip { flex: none; height: 38px; padding: 0 14px; border-radius: 19px; background: var(--surface); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; position: relative; white-space: nowrap; cursor: pointer; }
