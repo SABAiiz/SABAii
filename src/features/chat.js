@@ -23,6 +23,15 @@ const curChan = () => ch.chans?.find(c => c.id === ch.cur) || null;
 const member = id => ctx.view()?.members.find(m => m.id === id) || { id: id || 'gone', name: id ? 'คนที่ออกจากห้องแล้ว' : 'บัญชีที่ลบแล้ว', role: 'member' };
 const nameOf = id => id === me() ? 'ฉัน' : member(id).name;
 const roleOf = m => m.role || (m.head ? 'head' : 'member');
+/* 0.42 ยศเลือกได้ว่าใครพิมพ์ในหัวข้อไหนได้ (supabase/migrations/20261203_0020_room_theme_post_role.sql · room_channel_post_role)
+   all ทุกคน · scribe คนจดขึ้นไป · mod ผู้ดูแลขึ้นไป · head หัวห้องเท่านั้น — ทุกคนยังอ่านและกดอีโมจิได้ · หัวข้อของการ์ดงาน = ทุกคน */
+const RANK = { member: 0, scribe: 1, mod: 2, head: 3 }, NEED = { all: 0, scribe: 1, mod: 2, head: 3 };
+const POST = { all: ['💬', 'ทุกคน'], scribe: ['✏️', 'คนจดขึ้นไป'], mod: ['🛡️', 'ผู้ดูแลขึ้นไป'], head: ['👑', 'หัวห้องเท่านั้น'] };
+const postOf = c => c?.card ? 'all' : POST[c?.post_role] ? c.post_role : c?.locked ? 'mod' : 'all';
+const canPost = c => (RANK[ctx.myRole()] ?? 0) >= NEED[postOf(c)];
+/** ชื่อยศตามประเภทห้อง (ชมรม: ทีมงาน ฯลฯ) จาก room.js */
+const roleWord = r => ctx.roles?.[r]?.[1] || { head: 'หัวห้อง', mod: 'ผู้ดูแล', scribe: 'คนจด' }[r];
+const postLabel = k => k === 'all' ? 'ทุกคน' : k === 'head' ? `${roleWord('head')}เท่านั้น` : `${roleWord(k)}ขึ้นไป`;
 
 /** room.js เรียกตอนโหลดห้องเสร็จ — เปลี่ยนห้อง = ล้างของห้องเดิม */
 export function attachChat(c) {
@@ -216,9 +225,9 @@ function tabsView() {
   const mod = isMod();
   return h('nav.ch-tabs', { role: 'tablist', 'aria-label': 'หัวข้อคุย' },
     (ch.chans || []).filter(c => !c.card).map(c => h('button.ch-tab' + (c.id === ch.cur ? '.on' : '') + (c.unread ? '.new' : ''), { role: 'tab', 'aria-selected': String(c.id === ch.cur), 'data-ch': c.id,
-      'aria-label': c.name + (c.locked ? ' (ประกาศ)' : '') + (c.unread ? ` · ยังไม่อ่าน ${c.unread}` : ''),
+      'aria-label': c.name + (postOf(c) !== 'all' ? ` (พิมพ์ได้: ${postLabel(postOf(c))})` : '') + (c.unread ? ` · ยังไม่อ่าน ${c.unread}` : ''),
       onclick: () => c.id !== ch.cur ? enter(c.id) : mod && chanEdit(c) },
-      c.locked ? h('span.ch-lk', '📢') : '', c.name,
+      postOf(c) !== 'all' ? h('span.ch-lk', POST[postOf(c)][0]) : '', c.name,
       c.mention ? h('b.ch-badge.at', '@') : c.unread && c.id !== ch.cur ? h('b.ch-badge', String(Math.min(c.unread, 99))) : '')),
     mod ? h('button.ch-tab.add', { 'aria-label': 'เพิ่มหัวข้อคุย', onclick: () => chanEdit(null), html: ic('plus') }) : '');
 }
@@ -234,8 +243,8 @@ function msgsView() {
   if (!list) return h('p.ch-empty', ch.err || 'กำลังโหลดข้อความ…');
   const out = [];
   if (ch.more.get(ch.cur)) out.push(h('button.ch-older', { onclick: () => loadMsgs(ch.cur, true) }, 'ดูข้อความก่อนหน้า'));
-  if (!list.length) out.push(h('div.ch-hello', h('span', { html: BUBBLE }), h('b', cardNow() ? 'ยังไม่มีใครถามเรื่องงานนี้' : c.locked ? 'ยังไม่มีประกาศ' : `ยังไม่มีใครคุยเรื่อง${c.name}`),
-    h('small', cardNow() ? 'ติดตรงไหน แตะปุ่มด้านล่างถามเพื่อนได้เลย' : c.locked ? 'หัวห้องกับผู้ดูแลประกาศที่นี่ · ทุกคนกดอีโมจิได้' : 'พิมพ์ทักเพื่อนเป็นคนแรกได้เลย')));
+  if (!list.length) out.push(h('div.ch-hello', h('span', { html: BUBBLE }), h('b', cardNow() ? 'ยังไม่มีใครถามเรื่องงานนี้' : `ยังไม่มีใครคุยเรื่อง${c.name}`),
+    h('small', cardNow() ? 'ติดตรงไหน แตะปุ่มด้านล่างถามเพื่อนได้เลย' : postOf(c) !== 'all' ? `${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : 'พิมพ์ทักเพื่อนเป็นคนแรกได้เลย')));
   const card = cardNow(), autoAt = card ? list.findLast(m => !m.deleted && ASK_RE.test(m.body || '')) : null;
   let prev = null;
   for (const m of list) {
@@ -337,7 +346,7 @@ function composer(keep) {
   const c = curChan(), v = ctx.view();
   if (!c) return h('div.ch-compose.off');
   if (v.room.muted_until) return h('div.ch-compose.off', h('p', '🔇 ถูกปิดสิทธิ์โพสต์ชั่วคราว · ยังอ่านและกดอีโมจิได้'));
-  if (c.locked && !isMod()) return h('div.ch-compose.off', h('p', '📢 หัวข้อประกาศ · หัวห้องกับผู้ดูแลเขียนได้ · กดอีโมจิได้'));
+  if (!canPost(c)) return h('div.ch-compose.off', h('p', `${POST[postOf(c)][0]} หัวข้อนี้ให้${postLabel(postOf(c))}พิมพ์ · คุณอ่านและกดอีโมจิได้`));
   const ta = keep || h('textarea', { id: 'ch-in', rows: 1, maxlength: 2000, enterkeyhint: 'send', 'aria-label': 'พิมพ์ข้อความ' });
   const card = cardNow();
   ta.placeholder = ch.edit ? 'แก้ข้อความ' : ch.ask ? 'ข้อไหน ติดตรงไหน…' : card ? 'ถามหรือตอบเรื่องงานนี้…' : `คุยเรื่อง${c.name}…`;
@@ -478,19 +487,30 @@ async function remove(m) {
 /* ---------------------------------------------------------------- หัวข้อคุย (ช่อง) */
 function chanEdit(c) {
   const inp = h('input.field', { id: 'ch-cname', maxlength: 24, value: c?.name || '', placeholder: 'เช่น กีฬาสี', 'aria-label': 'ชื่อหัวข้อ', autocomplete: 'off' });
-  const lock = h('input', { type: 'checkbox', id: 'ch-clock', checked: !!c?.locked });
+  // 0.42 ใครพิมพ์ได้ (แทนติ๊ก "หัวข้อประกาศ") · ผู้ดูแลเลือก "หัวห้องเท่านั้น" ไม่ได้
+  let who = postOf(c);
+  const head = ctx.myRole() === 'head', fixed = !head && who === 'head';
+  const opts = Object.keys(POST).filter(k => head || k !== 'head');
+  const tip = h('small.ch-whotip');
+  const tipOf = k => k === 'all' ? 'ทุกคนในห้องพิมพ์ได้' : `${postLabel(k)}พิมพ์ได้ · คนอื่นอ่านและกดอีโมจิได้ (เหมาะกับหัวข้อประกาศ)`;
+  const seg = h('div.ch-who', { role: 'radiogroup', 'aria-label': 'ใครพิมพ์ในหัวข้อนี้ได้' }, opts.map(k => h('button', { type: 'button', role: 'radio', 'data-who': k, 'aria-checked': String(k === who), disabled: fixed,
+    onclick: e => { who = k; seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b === e.currentTarget))); tip.textContent = tipOf(k); } },
+    h('span', POST[k][0]), postLabel(k))));
+  tip.textContent = fixed ? `${roleWord('head')}ตั้งไว้ · แก้ได้เฉพาะ${roleWord('head')}` : tipOf(who);
   const go = async () => {
     const name = inp.value.replace(/^#+/, '').trim(); if (!name) return inp.focus();
     try {
-      if (c) await cloud().rpc('room_channel_edit', { p_channel: c.id, p_name: name, p_locked: lock.checked });
-      else { const id = await cloud().rpc('room_channel_add', { p_room: ch.room, p_name: name, p_locked: lock.checked }); if (id) ch.cur = id; }
-      closeModal(); toast(c ? 'แก้หัวข้อแล้ว' : `เพิ่มหัวข้อ ${name} แล้ว`); cast(); await loadChans(); if (!c) enter(ch.cur);
+      let id = c?.id;
+      if (c) await cloud().rpc('room_channel_edit', { p_channel: c.id, p_name: name, p_locked: null });
+      else { id = await cloud().rpc('room_channel_add', { p_room: ch.room, p_name: name, p_locked: false }); if (id) ch.cur = id; }
+      if (id && !fixed && who !== (c ? postOf(c) : 'all')) await cloud().rpc('room_channel_post_role', { p_channel: id, p_role: who });
+      closeModal(); toast(c ? 'แก้หัวข้อแล้ว' : `เพิ่มหัวข้อ ${name} แล้ว`); cast(); await loadChans(); if (!c) enter(ch.cur); else draw();
     } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'ทำไม่สำเร็จ'); }
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   openModal({ title: c ? `แก้หัวข้อ ${c.name}` : 'เพิ่มหัวข้อคุย', body: h('div.ch-cform',
     inp,
-    h('label.ch-lock', lock, h('span', h('b', '📢 หัวข้อประกาศ'), h('small', 'หัวห้องกับผู้ดูแลโพสต์ได้เท่านั้น · คนอื่นอ่านและกดอีโมจิได้'))),
+    h('div.ch-whobox', h('p.rm-grp', 'ใครพิมพ์ในหัวข้อนี้ได้'), seg, tip),
     c ? h('button.linkbtn.danger', { onclick: async () => {
       closeModal();
       if (!await confirmBox({ title: `ลบหัวข้อ ${c.name}?`, body: 'ข้อความทั้งหมดในหัวข้อนี้จะหายไปด้วย', ok: 'ลบหัวข้อ', danger: true })) return;

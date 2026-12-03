@@ -188,11 +188,11 @@ async function main() {
     let s = await state(page);
     check('ผู้ใช้เดิม: กล่องเข้าห้องใส่รหัสให้แล้ว', s.code === 'AB12CD', JSON.stringify(s));
     check('กด "เข้าห้อง" → เข้าห้องจริง (5)', await joinNow(page));
-    await page.evaluate(() => document.querySelector('.rm-invite, [aria-label*="ชวน"], button:has-text("ชวน")')?.click()).catch(() => {});
-    await page.locator('button', { hasText: 'ชวน' }).first().click({ timeout: 3000 }).catch(() => {}); await wait(600);
-    const line = await page.locator('.rm-invitebox a.btn.primary').getAttribute('href').catch(() => '');
+    await page.locator('[aria-label*="ชวนเพื่อน"]').first().click({ timeout: 3000 }).catch(() => {}); await wait(600); // 0.42 ปุ่มแชร์ QR
+    const line = await page.locator('.qr-acts a[href*="line.me"]').getAttribute('href').catch(() => '');
     const msg = decodeURIComponent((line || '').split('text=')[1] || '');
     check('ลิงก์ที่ส่งทาง LINE = …?openExternalBrowser=1#/join/AB12CD', msg.includes('?openExternalBrowser=1#/join/AB12CD'), msg.split('\n')[1]);
+    await page.keyboard.press('Escape'); await wait(300);
     await page.goto(BASE + '?openExternalBrowser=1#/join/AB12CD'); await wait(1800);
     s = await state(page);
     const tt = await page.evaluate(() => document.querySelector('#toast')?.textContent || '');

@@ -29,7 +29,7 @@ const VIEW = () => ({
 const ymd = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); };
 
 // ---------------------------------------------------------------- แชทปลอม
-const db = { chans: [{ id: 'ch-gen', name: 'ทั่วไป', locked: false, pos: 0 }, { id: 'ch-hw', name: 'การบ้าน', locked: false, pos: 1 }, { id: 'ch-ann', name: 'ประกาศ', locked: true, pos: 2 }],
+const db = { chans: [{ id: 'ch-gen', name: 'ทั่วไป', locked: false, pos: 0 }, { id: 'ch-hw', name: 'การบ้าน', locked: false, pos: 1 }, { id: 'ch-ann', name: 'ประกาศ', locked: true, post_role: 'mod', pos: 2 }],
   msgs: [], reacts: [], reads: {}, calls: [] };
 let seq = 0, clock = Date.now() - 3 * 3600e3;
 const add = (ch, by, body, extra = {}) => { const m = { id: 'm' + (++seq), ch, by, body, photo: null, reply_to: null, mentions: [], at: new Date(clock += 60e3).toISOString(), edited: false, deleted: false, ...extra }; db.msgs.push(m); return m; };
@@ -57,7 +57,8 @@ function rpc(name, b) {
     case 'room_chat_read': db.reads[ME][b.p_channel] = new Date().toISOString(); return null;
     case 'room_chat_send': {
       const c = db.chans.find(x => x.id === b.p_channel);
-      if (c.locked && !['head', 'mod'].includes(ROLE)) return { status: 403, body: { code: '42501', message: 'ช่องนี้หัวห้องกับผู้ดูแลโพสต์ได้เท่านั้น' } };
+      const RK = { member: 0, scribe: 1, mod: 2, head: 3 }, NEED = { all: 0, scribe: 1, mod: 2, head: 3 };
+      if (RK[ROLE] < NEED[c.post_role || (c.locked ? 'mod' : 'all')]) return { status: 403, body: { code: '42501', message: 'หัวข้อนี้ยศของคุณยังพิมพ์ไม่ได้ (อ่านและกดอีโมจิได้)' } };
       clock = Math.max(clock, Date.now()); return json(add(b.p_channel, ME, b.p_body, { photo: b.p_photo, reply_to: b.p_reply, mentions: b.p_mentions || [], q: !!b.p_q }));
     }
     case 'room_chat_edit': Object.assign(db.msgs.find(m => m.id === b.p_msg), { body: b.p_body, edited: true }); return null;
@@ -66,11 +67,14 @@ function rpc(name, b) {
     case 'room_chat_card': { let c = db.chans.find(x => x.card === b.p_card); if (!c) { c = { id: 'ch-card-' + b.p_card, name: 'แบบฝึกหัด 3.2', locked: false, pos: 1000, card: b.p_card }; db.chans.push(c); } return c.id; }
     case 'room_chat_best': db.msgs.find(m => m.id === b.p_q).best = b.p_answer; return null;
     case 'room_card_set': db.cardStatus = b.p_status; return null;
-    case 'room_channel_add': { const c = { id: 'ch-' + (++seq), name: b.p_name, locked: !!b.p_locked, pos: db.chans.length }; db.chans.push(c); return c.id; }
+    case 'room_channel_add': { const c = { id: 'ch-' + (++seq), name: b.p_name, locked: !!b.p_locked, post_role: b.p_locked ? 'mod' : 'all', pos: db.chans.length }; db.chans.push(c); return c.id; }
+    case 'room_channel_post_role': { const c = db.chans.find(x => x.id === b.p_channel);
+      if (ROLE !== 'head' && (b.p_role === 'head' || c.post_role === 'head')) return { status: 403, body: { code: '42501', message: 'ตั้ง "หัวห้องเท่านั้น" ได้เฉพาะหัวห้อง' } };
+      Object.assign(c, { post_role: b.p_role, locked: ['mod', 'head'].includes(b.p_role) }); return null; }
     case 'report_content': return { ok: true, user: db.msgs.find(m => m.id === b.p_id)?.by, hidden: false };
     case 'user_block': db.blocks = b.p_on ? [...new Set([...(db.blocks || []), b.p_user])] : (db.blocks || []).filter(x => x !== b.p_user); return null;
     case 'blocks_mine': return (db.blocks || []).map(id => ({ id, name: P.find(x => x[0] === id)?.[1] }));
-    case 'room_channel_edit': Object.assign(db.chans.find(c => c.id === b.p_channel), { name: b.p_name, locked: b.p_locked }); return null;
+    case 'room_channel_edit': { const c = db.chans.find(x => x.id === b.p_channel); c.name = b.p_name; if (b.p_locked != null) { c.locked = b.p_locked; c.post_role = b.p_locked ? 'mod' : 'all'; } return null; }
   }
   return {};
 }
@@ -178,12 +182,26 @@ async function main() {
   // หัวข้อคุย
   check('หัวข้อ 3 อัน + ยังไม่อ่าน', await page.locator('.ch-tab:not(.add)').count() === 3 && await page.locator('.ch-tab.new').count() >= 1);
   await page.click('.ch-tab:has-text("ประกาศ")'); await wait(700);
-  check('หัวข้อประกาศ (หัวห้องพิมพ์ได้)', /ประกาศ/.test(await page.textContent('.ch-tab.on')) && await page.locator('#ch-in').count() === 1);
+  check('หัวข้อประกาศ (หัวห้องพิมพ์ได้)', /ประกาศ/.test(await page.textContent('.ch-tab.on')) && await page.locator('#ch-in').count() === (ROLE === 'member' ? 0 : 1));
   await shot('7-announce');
-  await page.click('.ch-tab.add'); await page.waitForSelector('#ch-cname'); await page.fill('#ch-cname', 'กีฬาสี'); await page.click('#ch-cgo'); await wait(900);
+  // 0.42 ยศเลือกได้ว่าใครพิมพ์: แตะแท็บที่เปิดอยู่ซ้ำ → แก้หัวข้อ → "หัวห้องเท่านั้น"
+  if (ROLE === 'head' || ROLE === 'mod') {
+    await page.click('.ch-tab.on'); await page.waitForSelector('.ch-who'); await wait(300);
+    check('0.42 แก้หัวข้อ: เลือกได้ว่าใครพิมพ์ (ประกาศเดิม = ผู้ดูแลขึ้นไป)', await page.locator('.ch-who [data-who="mod"][aria-checked="true"]').count() === 1 && await page.locator('.ch-who button').count() === (ROLE === 'head' ? 4 : 3));
+    await shot('7b-who');
+    if (ROLE === 'head') { await page.click('.ch-who [data-who="head"]'); await page.click('#ch-cgo'); await wait(800);
+      check('0.42 ตั้ง "หัวห้องเท่านั้น" → เก็บที่หัวข้อ · แท็บมี 👑', db.chans.find(c => c.id === 'ch-ann').post_role === 'head' && /👑/.test(await page.textContent('.ch-tab.on'))); }
+    else { await page.keyboard.press('Escape'); await wait(350); }
+  } else {
+    check('0.42 สมาชิก: หัวข้อประกาศพิมพ์ไม่ได้ · บอกว่าใครพิมพ์ได้', await page.locator('#ch-in').count() === 0 && /ผู้ดูแลขึ้นไป/.test(await page.textContent('.ch-compose.off')));
+  }
+  if (ROLE !== 'member') {
+  await page.click('.ch-tab.add'); await page.waitForSelector('#ch-cname'); await page.fill('#ch-cname', 'กีฬาสี'); await page.click('.ch-who [data-who="scribe"]'); await page.click('#ch-cgo'); await wait(900);
+  check('0.42 หัวข้อใหม่ "คนจดขึ้นไป" พิมพ์ได้', db.chans.find(c => c.name === 'กีฬาสี')?.post_role === 'scribe');
   check('หัวห้องเพิ่มหัวข้อ กีฬาสี แล้วเข้าไปเลย', db.chans.some(c => c.name === 'กีฬาสี') && /กีฬาสี/.test(await page.textContent('.ch-tab.on')));
   check('หัวข้อว่าง = ชวนคุย', /ยังไม่มีใครคุยเรื่องกีฬาสี/.test(await page.textContent('.ch-list')));
   await shot('8-newchan');
+  } else check('สมาชิกไม่มีปุ่มเพิ่มหัวข้อ', await page.locator('.ch-tab.add').count() === 0);
 
   // ---------------- คุยใต้การ์ดงาน
   await page.goBack(); await wait(500);

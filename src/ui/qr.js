@@ -1,9 +1,11 @@
 // 0.36 คิวอาร์โค้ด (ทำในเครื่อง ไม่พึ่งเว็บอื่น — CSP ห้ามสคริปต์นอก) · โหมดไบต์ · แก้ผิดระดับ M · รุ่น 1–10 (พอสำหรับลิงก์ชวนเข้าห้อง)
 //   ดัดแปลงจากอัลกอริทึมของ Project Nayuki (MIT) แบบย่อ — qrSvg(text) → สตริง <svg>
-const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26]; // ระดับ M: จำนวน ecc ต่อบล็อก
-const BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];
+// 0.42 + ระดับ H (แก้ผิดได้ ~30%) สำหรับคิวอาร์ของห้องที่มีโลโก้ทับตรงกลาง
+const LEVELS = {
+  M: { bits: 0, ecc: [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], blocks: [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5] }, // จำนวน ecc ต่อบล็อก · จำนวนบล็อก
+  H: { bits: 2, ecc: [0, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28], blocks: [0, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8] },
+};
 const rawModules = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
-const dataCw = v => Math.floor(rawModules(v) / 8) - ECC[v] * BLOCKS[v];
 
 function rsDivisor(deg) {
   const r = new Array(deg).fill(0); r[deg - 1] = 1; let root = 1;
@@ -20,7 +22,9 @@ function rsRemainder(data, div) {
 }
 function mul(x, y) { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; }
 
-export function qrMatrix(text) {
+export function qrMatrix(text, level = 'M') {
+  const L = LEVELS[level] || LEVELS.M, ECC = L.ecc, BLOCKS = L.blocks;
+  const dataCw = v => Math.floor(rawModules(v) / 8) - ECC[v] * BLOCKS[v];
   const bytes = [...new TextEncoder().encode(text)];
   let ver = 1;
   for (; ver <= 10; ver++) if (4 + (ver < 10 ? 8 : 16) + bytes.length * 8 <= dataCw(ver) * 8) break;
@@ -50,7 +54,7 @@ export function qrMatrix(text) {
   align.forEach((ax, i) => align.forEach((ay, j) => { if ((i === 0 && j === 0) || (i === 0 && j === align.length - 1) || (i === align.length - 1 && j === 0)) return;
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }));
   const format = mask => {
-    const d = (0 << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    const d = (L.bits << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
     const b = ((d << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) !== 0;
     for (let i = 0; i <= 5; i++) set(8, i, g(i));
     set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8));
