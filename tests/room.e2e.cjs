@@ -46,6 +46,8 @@ function rpc(name, b, uid = ME) {
     case 'room_create': { const r = { id: id(), name: b.p_name.trim(), code: 'K4M2' + (seq % 10) + 'X', head: uid, kind: b.p_kind || 'class' }; db.rooms.push(r); db.members.push({ room: r.id, user: uid, seen: ++db.clock }); return brief(r); }
     case 'room_set_kind': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.rooms.find(r => r.id === b.p_room).kind = b.p_kind; return null;
     case 'room_notify_set': mrec(b.p_room, uid).notify = b.p_level; return null;
+    case 'room_chat_notify_set': if (!['all', 'mention', 'off'].includes(b.p_level)) throw new Error('ค่าไม่ถูกต้อง'); mrec(b.p_room, uid).chat = b.p_level; return null;
+    case 'room_snooze': { const t = b.p_minutes ? new Date(Date.now() + b.p_minutes * 60e3).toISOString() : null; mrec(b.p_room, uid).snooze = t; return t; }
     case 'room_card_own': { const c = db.cards.find(x => x.id === b.p_card); c.owners = (c.owners || []).filter(u => u !== uid); if (b.p_on) c.owners.push(uid); return null; }
     case 'room_join': { const r = db.rooms.find(x => x.code === String(b.p_code).toUpperCase()); if (!r) return err('ไม่เจอห้องนี้ ลองเช็กรหัสอีกครั้ง', 'P0002');
       if (!member(r.id)) db.members.push({ room: r.id, user: uid }); return brief(r); }
@@ -55,7 +57,7 @@ function rpc(name, b, uid = ME) {
       const r = db.rooms.find(x => x.id === b.p_room), mem = db.members.filter(m => m.room === r.id);
       const hd = mem.some(m => m.user === r.head) ? r.head : mem[0]?.user;
       const me = mrec(r.id, uid);
-      return { room: { id: r.id, name: r.name, code: r.code, kind: r.kind || 'class', my_notify: mrec(r.id, uid).notify || 'all', head: hd, is_head: hd === uid, my_role: roleIn(r.id, uid), muted_until: me.muted ? '2099-01-01T00:00:00Z' : null },
+      return { room: { id: r.id, name: r.name, code: r.code, kind: r.kind || 'class', my_notify: mrec(r.id, uid).notify || 'all', my_chat_notify: mrec(r.id, uid).chat || 'mention', my_snooze: mrec(r.id, uid).snooze || null, head: hd, is_head: hd === uid, my_role: roleIn(r.id, uid), muted_until: me.muted ? '2099-01-01T00:00:00Z' : null },
         members: mem.map(m => ({ id: m.user, name: db.profiles[m.user].name, avatar: db.profiles[m.user].avatar, me: m.user === uid, head: m.user === hd, role: m.user === hd ? 'head' : m.role || 'member', muted: !!m.muted, seen: db.profiles[m.user].seen })),
         cards: db.cards.filter(c => c.room === r.id && (c.state !== 'hidden' || modIn(r.id, uid))).map(c => ({ id: c.id, title: c.title, subject: c.subject, due_date: c.due, mine: c.by === uid, by: db.profiles[c.by]?.name,
           state: c.state, source: c.source || null, yes: db.votes.filter(v => v.card === c.id && v.vote === 'yes').map(v => v.user), no: db.votes.filter(v => v.card === c.id && v.vote === 'no').length,
@@ -444,6 +446,18 @@ async function main() {
   await page.locator('.rm-set').click(); await wait(400);
   await page.click('.rm-notify [data-n="near"]'); await wait(600);
   check('แจ้งเตือนของห้องนี้ → ใกล้ส่ง (ของฉันคนเดียว)', mrec(club.id, ME).notify === 'near' && await page.locator('.rm-notify [data-n="near"][aria-pressed="true"]').count() === 1);
+  // 0.39 แจ้งเตือนแชท + พักห้อง + กันปั่น
+  check('แชท: ค่าเริ่มต้น = เรียกฉัน (ไม่เด้งทุกข้อความ)', await page.locator('.rm-cnotify [data-n="mention"][aria-pressed="true"]').count() === 1);
+  check('มีคำอธิบาย "กันคนมาปั่นยังไง"', (await page.locator('.rm-safe').textContent()).includes('ไม่โชว์ข้อความแชท'));
+  await page.click('.rm-cnotify [data-n="off"]'); await wait(500);
+  check('ปิดแชทของห้องนี้ได้ (ของฉันคนเดียว)', mrec(club.id, ME).chat === 'off' && await page.locator('.rm-cnotify [data-n="off"][aria-pressed="true"]').count() === 1);
+  await page.click('#rm-snz1'); await wait(600);
+  const snz = mrec(club.id, ME).snooze;
+  check('พักห้องนี้ 1 ชม. → ขึ้น "พักอยู่ถึง …" + ปุ่มเลิกพัก', !!snz && Math.abs(new Date(snz) - Date.now() - 3600e3) < 60e3 && (await page.locator('.rm-snz.on').innerText()).includes('พักห้องนี้อยู่ถึง'));
+  await page.click('.rm-safe summary'); await page.locator('.rm-safe').scrollIntoViewIfNeeded();
+  await shot('room-25-notify');
+  await page.click('#rm-unsnooze'); await wait(600);
+  check('เลิกพัก → กลับมาเด้งตามปกติ', mrec(club.id, ME).snooze === null && await page.locator('#rm-snz2').count() === 1);
   await page.keyboard.press('Escape'); await wait(400);
   // กลุ่ม
   await page.locator(`.rm-pill[data-room="${grp.id}"]`).click(); await wait(900);
@@ -463,6 +477,14 @@ async function main() {
   await shot('room-24-group');
   await page.evaluate(id => { location.hash = '#/room/' + id; }, club.id); await wait(1000);
   check('แตะแจ้งเตือน (#/room/<id>) → เปิดห้องนั้น', (await page.locator('.rm-pill.on').innerText()).includes('ชมรมดนตรี') && await page.evaluate(() => location.hash) === '#/room');
+  await page.locator(`.rm-pill[data-room="${grp.id}"]`).click(); await wait(900);
+  await page.evaluate(id => { location.hash = '#/room/' + id + '/chat'; }, club.id); await wait(1400);
+  check('แตะแจ้งเตือนแชท (#/room/<id>/chat) → เปิดห้องนั้น + เปิดแชท', (await page.locator('.rm-pill.on').innerText()).includes('ชมรมดนตรี') && await page.locator('#chat.show').count() === 1);
+  check('หัวแชทมีกระดิ่ง · ปิดแชทห้องนี้อยู่ = 🔕', (await page.locator('#ch-bell').innerText()) === '🔕');
+  await page.click('#ch-bell'); await wait(450);
+  await page.click('.rm-cnotify [data-n="mention"]'); await wait(500);
+  check('กดกระดิ่งในแชท → ตั้งได้ตรงนั้น · กระดิ่งเปลี่ยนเป็น 🔔', mrec(club.id, ME).chat === 'mention' && (await page.locator('#ch-bell').innerText()) === '🔔');
+  await shot('room-26-chat-bell');
 
   check('ไม่มีข้อผิดพลาดในหน้า', !errors.length, errors.join(' | '));
   await browser.close();

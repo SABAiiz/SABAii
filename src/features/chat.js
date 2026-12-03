@@ -172,6 +172,13 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => { if (ch.open && document.visibilityState === 'visible') { loadMsgs(ch.cur).then(() => markRead()); loadChans(); } });
 
 /* ---------------------------------------------------------------- วาด */
+/** 0.39 กระดิ่ง: ตั้งแจ้งเตือนแชทของห้องนี้ได้จากในแชทเลย (เปิด/เรียกฉัน/ปิด · พัก) */
+function bellBtn() {
+  if (!ctx.notify) return '';
+  const st = ctx.bell?.() || 'on';
+  return h('button.ch-bell' + (st !== 'on' ? '.off' : ''), { id: 'ch-bell', onclick: () => ctx.notify(),
+    'aria-label': st === 'snooze' ? 'แจ้งเตือนห้องนี้: พักอยู่' : st === 'off' ? 'แจ้งเตือนแชท: ปิดอยู่' : 'ตั้งแจ้งเตือนแชท' }, st === 'on' ? '🔔' : '🔕');
+}
 function draw(scroll) {
   const el = ch.el; if (!el) return;
   const v = ctx.view(), c = curChan();
@@ -185,11 +192,11 @@ function draw(scroll) {
     card ? h('header.ch-top.card',
       h('button.ch-back', { onclick: () => closeChat(), 'aria-label': 'กลับไปหน้าห้อง', html: ic('back') }),
       ctx.cardIcon(card),
-      h('div.ch-title', h('b', card.title), h('small.nodot', [card.subject, ctx.dueText(card.due_date).text, `เสร็จแล้ว ${card.done}/${v.members.length}`].filter(Boolean).join(' · '))))
+      h('div.ch-title', h('b', card.title), h('small.nodot', [card.subject, ctx.dueText(card.due_date).text, `เสร็จแล้ว ${card.done}/${v.members.length}`].filter(Boolean).join(' · '))), bellBtn())
     : h('header.ch-top',
       h('button.ch-back', { onclick: () => closeChat(), 'aria-label': 'กลับไปหน้าห้อง', html: ic('back') }),
       h('div.ch-title', h('b', v.room.name), h('small', on.length ? `ออนไลน์ ${on.length + 1} คน` : `${v.members.length} คน`)),
-      h('span.ch-on', { 'aria-hidden': 'true' }, on.slice(0, 3).map(m => ctx.face(m, 30, false)))),
+      h('span.ch-on', { 'aria-hidden': 'true' }, on.slice(0, 3).map(m => ctx.face(m, 30, false))), bellBtn()),
     tabs, list,
     h('div.ch-typing', { 'aria-live': 'polite' }),
     composer(keepInput));
