@@ -9,6 +9,7 @@ import { speechSupported, startListening } from './voice.js';
 import { app, S, subj, task, today, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 import { badge } from '../ui/kit.js';
 import { addDaysYMD, fromYMD, relDay, DOW_SHORT } from '../domain/dates.js';
+import { targetRow, sendToRoom, shareExisting } from './share.js';
 
 const typeOptions = sel => Object.entries(TYPES).map(([k, v]) => h('option', { value: k, selected: k === sel }, v));
 const micBlock = msg => h('div', { style: { textAlign: 'center' } }, h('div.mic', { html: ic('mic') }), h('p.muted', msg));
@@ -45,9 +46,9 @@ export const dueText = d => {
 export const sane = ymd => !ymd || (ymd >= addDaysYMD(today(), -366) && ymd <= addDaysYMD(today(), 3 * 366)) ? ymd : null;
 
 /** เพิ่มงานแบบเร็ว: พิมพ์ → เห็นผลทันที → แตะชิปแก้ → บันทึก (ไม่มีหน้าตรวจสอบแยก) · kind: text · photo · camera · voice (→ listen.js) · shortcut: เปิดจากปุ่มลัดบนหน้าจอโฮม */
-export async function addTask(kind = 'text', preset = '', { shortcut = false } = {}) {
+export async function addTask(kind = 'text', preset = '', { shortcut = false, room = null } = {}) {
   if (kind === 'voice') {
-    try { return (await import('./listen.js')).listenTask(); }
+    try { return (await import('./listen.js')).listenTask({ room }); }
     catch { toast('เปิดตัวช่วยฟังเสียงไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
   }
   let img = null;
@@ -60,6 +61,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false } =
   const key = newId('d');
   let drafts = [], saving = false, pending = null;
   const saveBtn = h('button.btn.primary', { id: 'add-save', onclick: () => save() }, 'บันทึก');
+  let tg = null; tg = await targetRow({ room, onChange: () => tg && paint() }); // 0.38 บันทึกไปที่ งานฉัน / ห้อง
 
   const current = () => drafts.map((d, i) => drafts.length === 1 ? { ...d,
     subject_id: ov.subject_id !== undefined ? ov.subject_id : d.subject_id,
@@ -74,7 +76,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false } =
       subjChips(list[0].subject_id, id => { ov.subject_id = id; paint(); }),
       dayChips(list[0].due_date, d => { ov.due_date = d; paint(); }));
     saveBtn.disabled = !list.length;
-    saveBtn.textContent = list.length > 1 ? `บันทึก ${list.length} งาน` : 'บันทึก';
+    saveBtn.textContent = tg.label(list.length);
   }
   async function save() {
     const items = pending || current().filter(d => d.title).map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework',
@@ -82,14 +84,17 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false } =
     if (!items.length || saving) return;
     saving = true; saveBtn.disabled = true; ta.disabled = true; preview.inert = true;
     const first = () => S().tasks.find(t => t.draft_key === items[0].draft_key && !t.deleted_at);
+    const roomId = tg.room(), photo = img ? { blob: img.blob, small: img.thumbnail || img.blob } : null;
     try {
+      if (!tg.mine()) { closeModal(); toast(`กำลังส่งให้ ${tg.roomName()}…`); return sendToRoom(roomId, items, { photo }); }
       await app.store.addTasks(items);
       const saved = first();
       if (img) await app.store.addAttachment(saved.id, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type });
       if (saved) app.showFresh?.(saved.id);
       closeModal();
       const message = S().dbKind === 'memory' ? 'เก็บงานไว้ชั่วคราวในหน้านี้' : `บันทึก ${items.length} งานแล้ว`;
-      toast(message, saved ? { label: 'ดูโน้ต', run: () => app.openNotes(saved.id) } : null);
+      toast(roomId ? `${message} · กำลังส่งให้ ${tg.roomName()}…` : message, saved && !roomId ? { label: 'ดูโน้ต', run: () => app.openNotes(saved.id) } : null);
+      if (roomId) sendToRoom(roomId, items, { photo, tasks: items.map(it => S().tasks.find(t => t.draft_key === it.draft_key && !t.deleted_at)) });
     } catch (e) {
       saving = false; saveBtn.disabled = false;
       if (first()) {
@@ -105,8 +110,8 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false } =
   ta.addEventListener('input', paint);
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); } });
   openModal({
-    title: img ? 'งานจากรูป' : 'พิมพ์งาน',
-    body: h('div', img ? h('img.preview.small', { src: img.url, alt: 'รูปที่เลือก' }) : '', ta, preview),
+    title: (img ? 'งานจากรูป' : 'พิมพ์งาน') + (room && tg.room() ? ` · ${tg.roomName()}` : ''),
+    body: h('div', img ? h('img.preview.small', { src: img.url, alt: 'รูปที่เลือก' }) : '', ta, preview, tg.el),
     foot: saveBtn,
     isDirty: () => !saving && (!!ta.value.trim() || !!img),
     onClose: () => { if (img) URL.revokeObjectURL(img.url); },
@@ -195,6 +200,11 @@ export function editTask(id) {
         h('div.frow', lab('e-type', 'ประเภท', type), lab('e-place', 'สถานที่', place)),
         lab('e-est', 'ใช้เวลาประมาณ (นาที)', est), lab('e-desc', 'รายละเอียด', desc)),
       h('button.list-btn', { onclick: async () => { await app.store.patchTask(id, { pinned_at: t.pinned_at ? null : new Date().toISOString() }); closeModal(); toast(t.pinned_at ? 'เลิกปักหมุดแล้ว' : 'ปักไว้บนสุดแล้ว'); }, html: ic('pin') + `<span>${t.pinned_at ? 'เลิกปักหมุด' : 'ปักไว้บนสุดของงานแนะนำ'}</span>` }),
+      // 0.38 งานที่จดไว้แล้ว → ส่งให้ห้อง (การ์ดผูกกับงานนี้ ไม่ซ้ำ)
+      app.cloud?.user() ? (String(t.draft_key || '').startsWith('room:') ? h('p.muted.sh-in', '✓ งานนี้อยู่ในห้องแล้ว')
+        : h('button.list-btn', { id: 'e-share', onclick: () => { closeModal(); setTimeout(() => shareExisting(t, (opts, go) => openModal({ title: 'ส่งให้ห้องไหน',
+          body: h('div.sh-pick', opts.map(([rid, label]) => h('button.list-btn', { onclick: () => { closeModal(); go(rid); } }, h('span.lk', label)))) })), 320); },
+          html: ic('users') + '<span>ส่งให้เพื่อนในห้อง</span>' })) : '',
       notes.length ? h('div', h('label.flabel', `โน้ต ${notes.length} รายการ`), h('div.strip', notes.map(a => h('div.notewrap', miniOf(a),
         h('button.del', { 'aria-label': 'ลบโน้ตนี้', html: ic('trash'), onclick: async () => {
           if (!await confirmBox({ title: 'ลบโน้ตนี้?', ok: 'ลบ', danger: true })) return;

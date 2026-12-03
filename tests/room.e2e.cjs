@@ -213,15 +213,29 @@ async function main() {
 
   // เพิ่มการ์ด
   await page.locator('.rm-lanes button', { hasText: 'ต้องทำ' }).click(); await wait(200);
-  await page.locator('.rm-add').click(); await wait(350);
+  await page.locator('.rm-add').click(); await wait(350); await page.click('#rm-add-detail'); await wait(400);
   await page.fill('#rm-card-title', 'สอบย่อยบทที่ 4');
   await page.locator('.rm-chips button', { hasText: 'ฟิสิกส์' }).click();
   await page.fill('#rm-card-due', ymd(4));
   await shot('room-5-add');
   await page.click('#rm-card-go'); await wait(800);
   check('เพิ่มการ์ดให้ทั้งห้อง → ขึ้นในต้องทำ', db.cards.some(c => c.title === 'สอบย่อยบทที่ 4' && c.subject === 'ฟิสิกส์' && c.by === ME) && (await page.locator('.rm-cards').innerText()).includes('สอบย่อยบทที่ 4'));
-  // 0.31 ถ่ายรูปกระดาน → หน้าการ์ดของทั้งห้อง
+  // 0.38 จดครั้งเดียว ได้ทั้งงานฉันและห้อง: ปุ่มเพิ่มการ์ด → 4 แบบเหมือนหน้าแรก → พิมพ์ภาษาพูด → การ์ดของห้อง + งานของฉัน ผูกกัน
   await page.locator('.rm-add').click(); await wait(400);
+  check('เพิ่มการ์ด → เลือกจดได้ 4 แบบ (ถ่ายรูปกระดาน · พูด · พิมพ์ · แนบรูป) + แบบละเอียด', await page.locator('.rm-pk').count() === 4 && await page.locator('#rm-add-detail').count() === 1);
+  await page.locator('.rm-pk.pk-txt').click(); await page.waitForSelector('#add-text'); await wait(500);
+  check('กล่องพิมพ์งาน: บันทึกไปที่ งานฉัน + ห้องนี้ (เลือกไว้แล้ว)', await page.locator('.sh-chip.on').count() === 2 && (await page.locator('#add-save').innerText()).includes('ส่งให้ห้อง'));
+  await page.fill('#add-text', 'เคมี ใบงานเรื่องโมล ส่งพรุ่งนี้'); await wait(300);
+  await page.click('#add-save'); await wait(1500);
+  const shc = db.cards.find(c => c.title === 'ใบงานเรื่องโมล');
+  const smine = await page.evaluate(() => window.__sabaii.state.tasks.filter(t => t.title === 'ใบงานเรื่องโมล').map(t => t.draft_key));
+  check('ส่งแล้ว → การ์ดของห้อง (วิชา + วันส่งจากที่พิมพ์) + งานของฉันผูกกับการ์ด', !!shc && shc.subject === 'เคมี' && shc.due === ymd(1) && smine.length === 1 && smine[0] === 'room:' + shc?.id, JSON.stringify(smine));
+  await page.locator('.rm-add').click(); await wait(400); await page.locator('.rm-pk.pk-txt').click(); await page.waitForSelector('#add-text'); await wait(500);
+  await page.locator('.sh-chip[data-t="mine"]').click(); await wait(200);
+  await page.fill('#add-text', 'เคมี ใบงานเรื่องโมล ส่งพรุ่งนี้'); await page.click('#add-save'); await wait(1500);
+  check('ส่งงานเดิมซ้ำ (ไม่ใส่งานฉัน) → ห้องไม่ได้การ์ดซ้ำ', db.cards.filter(c => c.title === 'ใบงานเรื่องโมล').length === 1);
+  // 0.31 ถ่ายรูปกระดาน → หน้าการ์ดของทั้งห้อง
+  await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#rm-card-photo')]);
   await chooser.setFiles(path.join(ROOT, 'assets/landing/photos/chalk.jpg')); await page.waitForSelector('.rm-shot-img', { timeout: 5000 }).catch(() => {}); await wait(300);
   check('ถ่ายรูปกระดานในกล่องเพิ่มการ์ด → เห็นรูปย่อ · ที่มาเปลี่ยนเป็นกระดาน', await page.locator('.rm-shot-img').count() === 1 && await page.locator('.rm-srcs [data-src="board"][aria-pressed="true"]').count() === 1);
@@ -368,7 +382,7 @@ async function main() {
   await page.locator('.rm-memrow', { hasText: 'ปั้น' }).locator('.rm-memmore').click(); await wait(500);
   await page.click('#rm-mute-7'); await wait(800);
   check('ปิดสิทธิ์เพิ่มการ์ดของปั้น 7 วัน', mrec(room.id, 'f4').muted === true);
-  await page.locator('.rm-add').click(); await wait(400);
+  await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
   await page.fill('#rm-card-title', 'แบบฝึกหัด 3.2'); await page.locator('.rm-form .rm-chips:not(.rm-srcs) button', { hasText: 'ฟิสิกส์' }).click(); await page.fill('#rm-card-due', ymd(1));
   await page.click('#rm-card-go'); await wait(400);
   check('เพิ่มซ้ำ → บอกว่ามีการ์ดคล้ายกันแล้ว (ไม่เพิ่ม)', await page.locator('.rm-dup:not([hidden])').count() === 1 && (await page.locator('.rm-dup').innerText()).includes('แบบฝึกหัด 3.2 ข้อ 1–10') && !db.cards.some(c => c.title === 'แบบฝึกหัด 3.2'));
@@ -420,7 +434,7 @@ async function main() {
   await page.locator('.rm-ev .rm-rsvp .go').click(); await wait(800);
   check('กด "ไปแน่" → บันทึก · ปุ่มเป็นสีเขียว', db.status.some(x => x.card === ev && x.user === ME && x.status === 'going') && await page.locator('.rm-ev .go[aria-pressed="true"]').count() === 1);
   await shot('room-22-club');
-  await page.locator('.rm-add').click(); await wait(400);
+  await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
   check('ชมรม: กล่องเพิ่มมี งาน/นัด · ไม่มีวิชาและ "รู้มาจากไหน"', await page.locator('.rm-ckind button').count() === 2 && await page.locator('.rm-srcs').count() === 0 && (await page.locator('.modal-title, .sheet h2, h2').first().innerText().catch(() => '')).length >= 0);
   await page.click('.rm-ckind [data-ck="event"]'); await page.fill('#rm-card-title', 'ประชุมชมรม'); await page.fill('#rm-card-due', ymd(4)); await page.fill('#rm-card-time', '12:30'); await page.fill('#rm-card-place', 'ใต้ตึก 2');
   await shot('room-23-add-event');
@@ -433,7 +447,7 @@ async function main() {
   await page.keyboard.press('Escape'); await wait(400);
   // กลุ่ม
   await page.locator(`.rm-pill[data-room="${grp.id}"]`).click(); await wait(900);
-  await page.locator('.rm-add').click(); await wait(400);
+  await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
   check('กลุ่ม: กล่องเพิ่มมี "ใครทำ" (สมาชิกทุกคน)', await page.locator('.rm-owners-pick button').count() === 3);
   await page.fill('#rm-card-title', 'ทำการทดลอง + ถ่ายรูป'); await page.fill('#rm-card-due', ymd(9));
   await page.locator('.rm-owners-pick button', { hasText: 'ต้น' }).click();
