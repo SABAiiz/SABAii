@@ -9,7 +9,7 @@ import { daysBetween } from '../domain/dates.js';
 import { focusElapsed, focusPlan, durText } from '../domain/tasks.js';
 import { toneOf } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
-import { app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf } from './shared.js';
+import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 import { addTask, addNote, editTask, noteEl } from './add.js';
 import { notePane } from './notestyle.js';
@@ -320,10 +320,13 @@ function initNoteUi() {
   $('#note-back').onclick = () => (wallOn ? closeLib() : fromWall ? backToWall() : setSnap(2));
   // 0.42 ปุ่มที่ 2 ของหน้าโน้ต = คลังโน้ต (ทุกอย่างที่จด/ถ่ายไว้ เรียงแบบบอร์ด)
   // เจ้าของ: "หน้าโน้ตยังไม่ต้อง ลองเอาตอนโน้ตเยอะๆก่อน" → ยังปิดไว้ · เปิดลองบนเครื่องตัวเองด้วย ?lib=1 (ปิด ?lib=0)
-  if (libOn()) {
-    document.body.classList.add('has-lib');
-    $('#note-back').after(h('button.fab', { id: 'note-lib', 'aria-label': 'คลังโน้ต · ทุกอย่างที่จดไว้', onclick: openLib, html: ic('grid') + '<span>คลัง</span>' }));
-  }
+  // เปิด/ปิดได้จากหน้า "ฉัน" (แถว คลังโน้ต · ทดลอง) → เหตุการณ์ sabaii-lib
+  const libBtn = () => {
+    const on = libOn(); document.body.classList.toggle('has-lib', on);
+    if (on && !$('#note-lib')) $('#note-back').after(h('button.fab', { id: 'note-lib', 'aria-label': 'คลังโน้ต · ทุกอย่างที่จดไว้', onclick: openLib, html: ic('grid') + '<span>คลัง</span>' }));
+    if (!on) { $('#note-lib')?.remove(); if (wallOn) closeLib(); }
+  };
+  libBtn(); addEventListener('sabaii-lib', libBtn);
   $('#note-add').onclick = () => pages[cur] && addNote(pages[cur], 'pick');
   $('#note-peek').onclick = () => goPage(cur + 1 < pages.length ? cur + 1 : 0);
   // 0.22: ปุ่มนาฬิกามุมขวาบน (แทนปุ่มมือ) = ตั้งเตือนงานที่ดูอยู่ · ตั้งแล้วมีเวลาติดใต้ปุ่ม
@@ -601,14 +604,6 @@ export function openPin(id, noteId) {
   setSnap(0, true);
 }
 /** เปิด/ปิดคลังโน้ต (ปุ่มย้อนกลับของเครื่อง = กลับหน้าโน้ตที่ดูอยู่) */
-/** คลังโน้ต (ทดลอง) เปิดอยู่ไหม · ?lib=1 / ?lib=0 จำไว้ในเครื่องนี้ */
-export function libOn() {
-  try {
-    const q = new URLSearchParams(location.search).get('lib');
-    if (q === '1') localStorage.setItem('sabaii.lib', '1'); else if (q === '0') localStorage.removeItem('sabaii.lib');
-    return localStorage.getItem('sabaii.lib') === '1';
-  } catch { return false; }
-}
 function openLib() { if (wallOn) return; pushBack({ lib: 1 }); setWall(true); wallEl.scrollTop = 0; }
 function closeLib(fromBack = false) { if (!wallOn) return; if (!fromBack) dropBack('lib'); setWall(false); }
 function backToWall(fromBack = false) {

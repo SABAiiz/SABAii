@@ -4,7 +4,7 @@ import { h, ic, put, toast, openModal, closeModal, confirmBox, onBack, pushBack,
 import { toYMD, fromYMD, addDaysYMD, daysBetween, DOW_SHORT } from '../domain/dates.js';
 import { summary, isLive, nextExam, streakOf } from '../domain/tasks.js';
 import { SUBJECT_COLORS } from '../data/store.js';
-import { app, S, subj, today } from './shared.js';
+import { app, S, subj, today, libOn, setLib } from './shared.js';
 import { MODES, listenMode } from './listen.js';
 import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js';
 import { openOnboarding } from './onboard.js';
@@ -95,7 +95,13 @@ export function meView(root) {
     h('h2.msec', 'ของฉัน'),
     h('div.mlist',
       row('book', 'green', 'วิชาของฉัน', `${nSubj} วิชา`, subjectsModal),
-      row('notebook', 'green', 'สมุดจด · โปรเจกต์', null, () => { location.hash = '#/notebook'; })),
+      row('notebook', 'green', 'สมุดจด · โปรเจกต์', null, () => { location.hash = '#/notebook'; }),
+      // คลังโน้ต (ทดลอง): เปิดเองได้ตรงนี้ ไม่ต้องใช้ลิงก์ ?lib=1 (แอปที่ติดตั้งบน iPhone แยกข้อมูลจาก Safari)
+      row('grid', 'blue', 'คลังโน้ต · ทดลอง', libOn() ? 'เปิดอยู่' : 'ปิดอยู่', e => {
+        const on = !libOn(); setLib(on);
+        const lv = e.currentTarget.querySelector('.lv'); if (lv) lv.textContent = on ? 'เปิดอยู่' : 'ปิดอยู่';
+        toast(on ? 'เปิดคลังโน้ตแล้ว · หน้าแรก ดึงแผ่นลง แล้วกดปุ่ม "คลัง" มุมซ้ายบน' : 'ปิดคลังโน้ตแล้ว');
+      }, { sub: 'บอร์ดรวมทุกโน้ตที่จดไว้ · ปุ่ม "คลัง" ในหน้าโน้ต' })),
     h('h2.msec', 'ตั้งค่า'),
     h('div.mlist',
       row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal, { sub: 'เตือนก่อนส่งงาน' }),
