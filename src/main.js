@@ -151,8 +151,11 @@ async function boot() {
   const shared = [qs.get('share_text'), qs.get('share_url')].filter(Boolean).join('\n').trim() || (qs.get('share_title') || '').trim();
   if (location.search) history.replaceState(history.state, '', location.pathname + (shared ? '#/home' : location.hash));
   if (shared) { app.shortcut = 'share'; if (!needsOnboarding()) setTimeout(() => addTask('text', shared.slice(0, 4000), { shortcut: true, room: 'auto' }), 60); }
-  if (needsOnboarding()) openOnboarding({ start: fromLanding || signedIn ? 1 : 0 }); // เพิ่งผ่านหน้าเข้าสู่ระบบ = ทักทายไปแล้ว
-  else if (!app.shortcut) setTimeout(askNotify, 1200); // มาจากปุ่มลัด = ตั้งใจเพิ่มงาน ไม่ถามแทรก // 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
+  // เครื่องใหม่/เพิ่งเข้าระบบใหม่: ค่าในเครื่องยังว่าง → ดึงของบัญชีจากคลาวด์ก่อน (ชื่อ · ทำแบบสอบถามแล้ว) ไม่งั้นบัญชีเดิมโดนถามเหมือนสมัครใหม่
+  (needsOnboarding() ? restoreOnboarded(cloud, sync, store) : Promise.resolve()).then(() => {
+    if (needsOnboarding()) openOnboarding({ start: fromLanding || signedIn ? 1 : 0 }); // เพิ่งผ่านหน้าเข้าสู่ระบบ = ทักทายไปแล้ว
+    else if (!app.shortcut) setTimeout(askNotify, 1200);
+  }); // มาจากปุ่มลัด = ตั้งใจเพิ่มงาน ไม่ถามแทรก // 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') keepFresh();
   // 0.33 เตรียมหน้าแท็บไว้ตอนว่าง → แตะแท็บแล้วขึ้นทันที ไม่มี "กำลังเปิด…"
@@ -175,6 +178,25 @@ async function boot() {
   globalThis.__ui = { homeState, setSnap, goPage, openNotes: id => app.openNotes(id), startHandsfree: () => import('./features/handsfree.js').then(m => m.startHandsfree()), handSwipe: d => app.handsfree?.swipe(d) };
 }
 boot();
+
+/** บัญชีที่เคยทำแบบสอบถามแล้ว แต่เครื่องนี้ยังไม่รู้ (เครื่องใหม่ / ออกแล้วเข้าใหม่ = เครื่องถูกล้าง)
+    1) ซิงก์ก่อน — prefs (onboarded ชื่อเล่น ธีม) ซิงก์ขึ้นคลาวด์อยู่แล้ว · 2) ยังไม่มี → ดู profiles.onboarded_at บนเซิร์ฟเวอร์
+    รอไม่เกิน ~6 วิ · ออฟไลน์/ล้ม = ถามแบบสอบถามตามเดิม · เครื่องเป็นของบัญชีอื่น = ไม่แตะ (afterSignIn จะล้างเครื่องก่อน) */
+async function restoreOnboarded(cloud, sync, store) {
+  const uid = cloud.user()?.id;
+  if (!uid || !navigator.onLine) return;
+  try { if (await sync.ownerConflict(uid)) return; } catch { return; }
+  const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+  try { await within(sync.syncNow(), 6000); } catch {}
+  if (store.state.prefs.onboarded) return;
+  try {
+    const p = await within(cloud.profile(), 3000);
+    if (!p?.onboarded_at) return;
+    if (!store.state.prefs.display_name && p.display_name) await store.setPref('display_name', String(p.display_name).slice(0, 40), false);
+    await store.setPref('onboarded_at', p.onboarded_at, false);
+    await store.setPref('onboarded', true);
+  } catch {}
+}
 
 /** เมนูล่าง: วางนิ้วแล้วลากซ้ายขวา เม็ดกรมท่าเลื่อนตามนิ้ว ปล่อยตรงไหนไปหน้านั้น (แตะเฉย ๆ ยังใช้ได้เหมือนเดิม)
     ข้ามช่องแล้วสั่นเบา ๆ (Android) · ลากเกิน 6px ถึงนับว่าลาก ไม่ให้แตะพลาด */
