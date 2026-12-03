@@ -49,8 +49,7 @@ let clock = Date.parse('2026-11-24T10:00:00Z');
 const now = () => new Date(clock += 1000);
 const noTimers = { setTimeout: () => 0, clearTimeout: () => {} };
 
-async function device(cloud) {
-  const db = memoryDB();
+async function device(cloud, db = memoryDB()) {
   const sync = createSync({ db, cloud, now, timers: noTimers });
   const store = createStore(sync.trackedDB, { now });
   sync.attach(store);
@@ -249,6 +248,70 @@ test('หน้าที่ยังโหลดเนื้อหาไม่�
   bc.downloadJSON = realDl;
   await B.sync.syncNow();
   assert.equal(B.store.state.pages.find(x => x.id === p0.id).strokes.length, 1);
+});
+
+async function editNotebookTogether(mode) {
+  const srv = fakeServer(), uid = 'notebook-user';
+  const a = await device(srv.cloudFor(uid));
+  const book = await a.store.addBook({ title: 'สมุดทดสอบการซิงก์' });
+  const page = a.store.pagesOf(book.id)[0];
+  const start = { ...page, texts: [{ id: 'text', v: 'original' }] };
+  await a.store.savePage(start);
+  await a.sync.syncNow();
+
+  const cloudB = srv.cloudFor(uid);
+  const b = await device(cloudB);
+  await b.sync.syncNow();
+  const displayed = b.store.state.pages.find(x => x.id === page.id);
+  await a.store.savePage({ ...start, strokes: [{ id: 'from-a' }] });
+  await a.sync.syncNow();
+
+  const download = cloudB.downloadJSON;
+  if (mode === 'stale-editor') await b.sync.syncNow();
+  else if (mode !== 'offline-before-pull') {
+    cloudB.downloadJSON = async () => { throw new Error('temporary page download failure'); };
+    await b.sync.syncNow();
+    assert.equal(b.store.state.pages.find(x => x.id === page.id).need_body, true);
+  }
+
+  const edit = mode === 'two-strokes' ? { strokes: [{ id: 'from-b' }] }
+    : mode === 'delete' ? { texts: [] } : { texts: [{ id: 'text', v: 'edited on B' }] };
+  await b.store.savePage({ ...displayed, ...edit }, false, displayed);
+
+  if (mode === 'delete') {
+    await b.sync.syncNow();
+    const cloudPage = JSON.parse(srv.files.get(`${uid}/page-${page.id}.json`));
+    assert.equal(cloudPage.texts[0].v, 'original');
+  }
+  cloudB.downloadJSON = download;
+  const restarted = await device(cloudB, b.db);
+  await restarted.sync.syncNow();
+  assert.equal(restarted.sync.status().pending, 0);
+  const row = srv.rows.get(`${uid}|page|${page.id}`);
+  assert.ok(!('body_base' in row.data));
+  assert.ok(!('body_base' in restarted.store.state.pages.find(x => x.id === page.id)));
+  const c = await device(srv.cloudFor(uid));
+  await c.sync.syncNow();
+  return c.store.state.pages.find(x => x.id === page.id);
+}
+
+test('รวมเส้นใหม่ของทั้งสองเครื่องเมื่อหน้าโหลดช้า', async () => {
+  const page = await editNotebookTogether('two-strokes');
+  assert.deepEqual(page.strokes.map(stroke => stroke.id), ['from-a', 'from-b']);
+});
+
+for (const mode of ['delayed-download', 'stale-editor', 'offline-before-pull']) {
+  test(`รวมข้อความที่แก้กับเส้นจากอีกเครื่อง (${mode})`, async () => {
+    const page = await editNotebookTogether(mode);
+    assert.equal(page.texts[0].v, 'edited on B');
+    assert.deepEqual(page.strokes.map(stroke => stroke.id), ['from-a']);
+  });
+}
+
+test('เก็บการลบชิ้นงานข้ามการลองซิงก์ใหม่และรีสตาร์ต โดยไม่ลบเส้นจากอีกเครื่อง', async () => {
+  const page = await editNotebookTogether('delete');
+  assert.deepEqual(page.texts, []);
+  assert.deepEqual(page.strokes.map(stroke => stroke.id), ['from-a']);
 });
 
 test('ข้อมูลที่มีก่อนรุ่นที่มีบัญชี (ไม่เคยเข้าคิว) ขึ้นบัญชีตอนเข้าสู่ระบบครั้งแรก', async () => {
