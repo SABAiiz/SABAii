@@ -10,6 +10,7 @@ import { smallPhoto } from '../data/cloud.js';
 import { attachStudy, studyChanged, studyCast, studyStart, studyInfo, studyOpen } from './study.js';
 import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk } from './chat.js';
 import { pickImage, prepareImage } from './images.js';
+import { qrSvg } from '../ui/qr.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { app, S, today, visibleSubjects } from './shared.js';
 import { viewPhoto } from './add.js';
@@ -124,6 +125,7 @@ async function load(force = false) {
     rm.loading = false;
     if (rm.again) { rm.again = false; load(true); }
     rerender(); navDot();
+    if (rm.rooms && onRoom()) joinPending();
   }
 }
 /** 0.32 เปิดห้องอยู่ = เห็นของใหม่ของห้องนั้นแล้ว (เลขแดงบนชิปห้องหาย) */
@@ -208,7 +210,7 @@ const inMine = c => S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.del
 async function addToMine(c) {
   if (inMine(c)) return toast('อยู่ในงานของฉันแล้ว');
   await app.store.addTasks([{ title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, draft_key: 'room:' + c.id }]);
-  toast('เพิ่มเข้างานของฉันแล้ว ตั้งเตือนได้ในหน้าโน้ต'); rerender();
+  toast('ใส่ในงานฉันแล้ว ดูได้ที่แท็บงาน'); rerender();
   if (c.photo) copyPhoto(c).then(ok => ok === false && toast('เพิ่มงานแล้ว · รูปกระดานยังโหลดไม่ได้ จะใส่ให้เองตอนต่อเน็ต'));
 }
 /* ---- 0.34.1 รูปกระดานตามไปในงานของฉัน (เพื่อน: "เพิ่มในงานแล้วไม่ขึ้นภาพในโน้ต") ----
@@ -386,7 +388,7 @@ function hero(c, v) {
       h('div.rh-row', h('span.rm-faces', doneBy.slice(0, 5).map(m => face(m, 24, false))), h('b', `เสร็จแล้ว ${c.done}/${all}`)),
       talkLine(c, true),
       h('div.rh-btns',
-        kindOf() === 'club' ? '' : h('button.rh-go', { type: 'button', onclick: e => { e.stopPropagation(); studyStart(c); } }, together ? `ทำด้วยกัน · ${together} คน` : 'เริ่มทำด้วยกัน'),
+        kindOf() === 'club' ? '' : h('button.rh-go', { type: 'button', onclick: e => { e.stopPropagation(); studyStart(c); } }, together ? `อ่านด้วยกัน · ${together} คน` : 'เริ่มอ่านด้วยกัน'),
         h('button.rh-mine' + (inMine(c) ? '.on' : ''), { type: 'button', onclick: e => { e.stopPropagation(); addToMine(c); } }, inMine(c) ? '✓ อยู่ในงานฉัน' : '+ ใส่งานฉัน'))));
 }
 
@@ -489,8 +491,8 @@ function createSheet() {
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   openModal({ title: 'สร้างห้อง', body: h('div', h('p.rm-grp', 'ห้องนี้ใช้ทำอะไร'), types, h('p.rm-grp', 'ชื่อห้อง'), inp, h('p.muted', 'สร้างแล้วส่งรหัสให้เพื่อนในกลุ่ม LINE')), foot: h('button.btn.primary', { id: 'rm-create-go', onclick: go }, 'สร้างห้อง') });
 }
-function joinSheet() {
-  const inp = h('input.field.rm-code-in', { id: 'rm-code', maxlength: 6, placeholder: 'รหัส 6 ตัว', 'aria-label': 'รหัสห้อง', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
+function joinSheet(pre = '') {
+  const inp = h('input.field.rm-code-in', { id: 'rm-code', value: pre, maxlength: 6, placeholder: 'รหัส 6 ตัว', 'aria-label': 'รหัสห้อง', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
     oninput: e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); } });
   const go = async () => {
     if (inp.value.length !== 6) { toast('รหัสห้องมี 6 ตัว'); inp.focus(); return; }
@@ -499,19 +501,31 @@ function joinSheet() {
     closeModal(); toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; pickRoom(r.id);
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  openModal({ title: 'เข้าห้องด้วยรหัส', body: h('div', inp, h('p.muted', 'ขอรหัสจากเพื่อนที่สร้างห้อง (ดูได้ที่ปุ่มรูปคนมุมขวาบนของห้อง)')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
-  setTimeout(() => inp.focus(), 300);
+  openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', inp, h('p.muted', pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (ปุ่ม "ชวน" มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
+  if (!pre) setTimeout(() => inp.focus(), 300);
 }
 function inviteSheet(room = rm.view?.room) {
   if (!room?.code) return;
-  const msg = `มาเข้าห้อง ${room.name} ใน SABAii กัน ใส่รหัส ${room.code}\n${new URL('/app/', location.origin).href}`;
+  // 0.36 คิวอาร์ของห้อง: เพื่อนเปิดกล้องมือถือสแกน → เปิดแอปพร้อมกล่อง "เข้าห้อง" (ยังไม่ได้เข้าระบบ = เข้าระบบก่อน แล้วกล่องขึ้นต่อเอง)
+  const link = joinLink(room.code), msg = `มาเข้าห้อง ${room.name} ใน SABAii กัน กดลิงก์นี้เข้าห้องได้เลย\n${link}\n(หรือใส่รหัส ${room.code})`;
   openModal({ title: 'ชวนเพื่อนเข้าห้อง', body: h('div.rm-invitebox',
-    h('p.muted', `ห้อง ${room.name} · ให้เพื่อนกด "เข้าห้องด้วยรหัส" แล้วใส่`),
-    h('div.rm-code', { 'aria-label': 'รหัสห้อง ' + room.code.split('').join(' ') }, room.code.split('').map(ch => h('span', ch))),
+    h('div.rm-qr', { html: qrSvg(link) }),
+    h('p.rm-qrtip', 'ให้เพื่อนเปิดกล้องมือถือ สแกนแล้วเข้าห้องได้เลย'),
+    h('div.rm-code.sm', { 'aria-label': 'รหัสห้อง ' + room.code.split('').join(' ') }, room.code.split('').map(ch => h('span', ch))),
+    h('p.muted.rm-codetip', 'หรือให้เพื่อนใส่รหัสนี้ในหน้าห้อง'),
     h('div.row2',
       h('a.btn.primary', { href: 'https://line.me/R/share?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'ส่งทาง LINE'),
-      h('button.btn.ghost', { onclick: async () => { try { await navigator.clipboard.writeText(room.code); toast('คัดลอกรหัสแล้ว'); } catch { toast('คัดลอกไม่ได้ จดรหัสไว้แทน'); } } }, 'คัดลอกรหัส')),
+      h('button.btn.ghost', { onclick: async () => { try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์เข้าห้องแล้ว'); } catch { toast('คัดลอกไม่ได้ ให้เพื่อนสแกนคิวอาร์แทน'); } } }, 'คัดลอกลิงก์')),
   ) });
+}
+const joinLink = code => location.origin + location.pathname + '#/join/' + code; // แอปจริงอยู่ที่ /app/
+/** 0.36 เปิดจากคิวอาร์/ลิงก์ชวน (main.js เก็บรหัสไว้ตั้งแต่ก่อนเข้าระบบ) → อยู่ห้องนั้นแล้ว = เปิดห้อง · ยังไม่อยู่ = กล่องเข้าห้องที่ใส่รหัสให้แล้ว */
+function joinPending() {
+  let code = null; try { code = localStorage.getItem('sabaii-join'); localStorage.removeItem('sabaii-join'); } catch {}
+  if (!code || !/^[A-Z0-9]{6}$/.test(code)) return;
+  const have = rm.rooms?.find(r => r.code === code);
+  if (have) { toast(`อยู่ในห้อง ${have.name} แล้ว`); if (have.id !== rm.cur) pickRoom(have.id); return; }
+  setTimeout(() => joinSheet(code), 200);
 }
 /** 0.36 ตั้งค่าห้อง (แยกจากชวนเพื่อน): แจ้งเตือนของห้องนี้ · จัดการห้อง (หัวห้อง/ผู้ดูแล) · ห้องอื่น / ออกจากห้อง */
 function settingsSheet(room = rm.view?.room) {
@@ -662,7 +676,7 @@ function cardSheet(c) {
     h('div.rm-sheet-actions',
       h('button.btn.ghost', { disabled: mineAlready, onclick: async () => {
         closeModal(); await addToMine(c);
-      } }, mineAlready ? 'อยู่ในงานของฉันแล้ว' : 'เพิ่มเข้างานของฉัน'),
+      } }, mineAlready ? '✓ อยู่ในงานฉันแล้ว' : '+ ใส่งานฉัน'),
       c.mine || isMod() ? h('button.btn.danger', { onclick: async () => {
         closeModal();
         if (!await confirmBox({ title: 'ลบการ์ดนี้ของห้อง?', body: 'เพื่อนทุกคนจะไม่เห็นการ์ดนี้แล้ว', ok: 'ลบการ์ด', danger: true })) return;

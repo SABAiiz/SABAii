@@ -2892,3 +2892,8 @@ body:has(#sheet.full):not(.note-mode) #stage-dim { visibility: hidden; }
 .rm-q.rm-add { margin: 0; } .rm-q.rm-add .rm-qi { background: var(--ink); color: #fff; } .rm-q.rm-add.off { opacity: .5; }
 .rm-sec { font: 700 13px var(--disp); color: var(--text-2); margin: 22px 0 -8px; letter-spacing: .01em; }
 body[data-rv="c"] .rm-q { background: rgba(255,255,255,.06); color: #E8ECF7; } body[data-rv="c"] .rm-qi { background: rgba(255,255,255,.1); }
+.rm-qr { width: 210px; margin: 4px auto 0; padding: 8px; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1.5px #E3E8F0; }
+.rm-qr svg { display: block; width: 100%; height: auto; border-radius: 14px; }
+.rm-qrtip { text-align: center; font: 700 15px var(--disp); margin: 10px 0 2px; }
+.rm-code.sm { margin: 8px 0 2px; gap: 6px; } .rm-code.sm span { width: 36px; height: 44px; font-size: 20px; border-radius: 12px; }
+.rm-codetip { text-align: center; font-size: 12.5px; margin-bottom: 12px; }

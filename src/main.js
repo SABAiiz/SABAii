@@ -13,7 +13,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.35.0';
+globalThis.SABAII_VERSION = '0.36.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -57,6 +57,12 @@ async function boot() {
   }
   // เข้าด้วยอีเมล (กรอกรหัสในหน้าเข้าสู่ระบบ แล้วเปิดแอปใหม่) = เหมือนเพิ่งกลับจาก Google
   try { if (sessionStorage.getItem('sabaii-just-in')) { sessionStorage.removeItem('sabaii-just-in'); signedIn = !!cloud.user(); } } catch {}
+  // 0.36 เปิดจากคิวอาร์/ลิงก์ชวนเข้าห้อง (#/join/รหัส) → จำรหัสไว้ก่อน (รอดผ่านหน้าเข้าสู่ระบบ/Google) แล้วไปหน้าห้อง
+  try {
+    const jm = location.hash.match(/^#\/?join\/([A-Za-z0-9]{6})$/);
+    if (jm) { localStorage.setItem('sabaii-join', jm[1].toUpperCase()); history.replaceState(history.state, '', location.pathname + '#/room'); }
+    else if (localStorage.getItem('sabaii-join')) history.replaceState(history.state, '', location.pathname + '#/room');
+  } catch {}
   // ต้องเข้าสู่ระบบก่อนทุกครั้ง: ยังไม่เข้า → หน้าเข้าสู่ระบบอย่างเดียว ไม่เปิดแอป
   if (!cloud.user()) {
     showLogin(cloud, { error: signInErr });

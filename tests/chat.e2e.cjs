@@ -115,7 +115,7 @@ async function main() {
   await page.evaluate(() => { location.hash = '#/room'; });
   await page.waitForSelector('#ch-open', { timeout: 8000 }); await wait(600);
   const row = await page.textContent('#ch-open');
-  check('หน้าห้องมีแถว "แชทของห้อง" + ข้อความล่าสุด', /แชทของห้อง/.test(row) && /มายด์|น้ำ|ต้น/.test(row), row.replace(/\s+/g, ' ').slice(0, 80));
+  check('หน้าห้องมีปุ่ม "แชท" ในแถวทางลัด + ข้อความล่าสุด', /แชท/.test(row) && /มายด์|น้ำ|ต้น/.test(row), row.replace(/\s+/g, ' ').slice(0, 80));
   check('มีคนแท็กฉัน = ป้าย @', await page.locator('#ch-open .ch-badge.at').count() === 1);
   check('หน้าห้องเดิมยังอยู่ (หน้าเพื่อน + ปุ่มเพิ่มการ์ด)', await page.locator('.rm-who').count() >= 4 && await page.locator('.rm-add').count() === 1);
   await shot('1-room');
