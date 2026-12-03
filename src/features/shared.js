@@ -45,3 +45,16 @@ export function gcUrls() {
     urls.delete(id);
   }
 }
+
+/** คลังโน้ต (ทดลอง) เปิดอยู่ไหม · เปิด/ปิดได้ที่หน้าฉัน หรือ ?lib=1 / ?lib=0 · จำไว้ในเครื่องนี้ */
+export function libOn() {
+  try {
+    const q = new URLSearchParams(location.search).get('lib');
+    if (q === '1') localStorage.setItem('sabaii.lib', '1'); else if (q === '0') localStorage.removeItem('sabaii.lib');
+    return localStorage.getItem('sabaii.lib') === '1';
+  } catch { return false; }
+}
+export function setLib(on) {
+  try { on ? localStorage.setItem('sabaii.lib', '1') : localStorage.removeItem('sabaii.lib'); } catch {}
+  dispatchEvent(new Event('sabaii-lib'));
+}

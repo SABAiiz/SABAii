@@ -1,1 +1,0 @@
-  console.log(await page.evaluate(() => { const i = document.getElementById("lb-q"), c = getComputedStyle(i); const ch = document.querySelector("

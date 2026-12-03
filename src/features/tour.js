@@ -4,8 +4,8 @@
 //   ท่าทาง (ดึงลง / ปัด / ลากเมนู) มีนิ้วผีทำให้ดู · ข้ามได้ทุกเมื่อ · Esc = ข้าม · ← → / Enter = ย้อน / ต่อไป
 //   เปิดเองหลังทำแบบสอบถามเสร็จ · ดูใหม่ได้ที่หน้าฉัน · prefs.toured = ดูจบหรือกดข้ามแล้ว
 import { h, ic } from '../ui/kit.js';
-import { app, S } from './shared.js';
-import { setSnap, homeState, tourDetail, libOn } from './home.js';
+import { app, S, libOn } from './shared.js';
+import { setSnap, homeState, tourDetail } from './home.js';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(r => setTimeout(r, calm() ? 0 : ms));

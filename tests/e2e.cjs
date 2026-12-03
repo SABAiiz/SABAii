@@ -278,6 +278,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const bg = await page.evaluate(() => getComputedStyle(document.getElementById('page')).backgroundColor);
   check('ธีมสว่างอย่างเดียว (เครื่องโหมดมืด + เคยเลือกมืด → ยังพื้นขาว) · ไม่มีเมนูธีมสี', bg === 'rgb(255, 255, 255)' && (await page.locator('.list-btn', { hasText: 'ธีมสี' }).count()) === 0, bg);
   await page.emulateMedia({ colorScheme: 'light' });
+  { const r = page.locator('.list-btn', { hasText: 'คลังโน้ต' });
+    const a = await r.locator('.lv').innerText(); await r.click(); await wait(200);
+    const off = await r.locator('.lv').innerText(), gone = await page.locator('#note-lib').count() === 0 && await page.evaluate(() => !document.body.classList.contains('has-lib'));
+    await r.click(); await wait(200);
+    check('หน้าฉัน: สวิตช์ "คลังโน้ต · ทดลอง" เปิด/ปิดได้เลย (ปุ่มคลังหาย/กลับมา)', a === 'เปิดอยู่' && off === 'ปิดอยู่' && gone && await page.locator('#note-lib').count() === 1 && await r.locator('.lv').innerText() === 'เปิดอยู่', [a, off, gone].join()); }
 
   // นิ้ว (จอสัมผัสจริงผ่าน CDP): แผ่นตามนิ้ว · แตะเฉย ๆ ไม่ขยับ · ดันขึ้นสุดชิดขอบจอบน · เต็มจอแล้วดึงลงจากรายการได้
   {
