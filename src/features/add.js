@@ -236,8 +236,9 @@ export function noteEl(a, i = 0, all = null, eager = false) {
     return holder;
   }
   const d = new Date(a.created_at);
-  const when = h('span.ntag', { html: ic(a.kind === 'text' ? 'text' : 'camera') },
-    `${a.kind === 'text' ? 'จดเมื่อ' : 'ถ่ายเมื่อ'} ${d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' })} ${d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`,
+  // ป้ายวันที่สั้นลง (0.38): ไอคอนบอกอยู่แล้วว่าจด/ถ่าย → เหลือ "28 พ.ย. · 19:40"
+  const when = h('span.ntag', { html: ic(a.kind === 'text' ? 'text' : 'camera'), title: `${a.kind === 'text' ? 'จดเมื่อ' : 'ถ่ายเมื่อ'} ${d.toLocaleString('th-TH')}` },
+    `${d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`,
     all?.length > 1 ? h('b.ncount', `${i + 1}/${all.length}`) : '');
   if (a.kind === 'image') {
     // รูปเต็มกรอบ (ตัดขอบส่วนเกิน · เจ้าของสั่ง 26 พ.ย.) — แตะเพื่อดูทั้งใบไม่ตัดขอบ
@@ -245,7 +246,12 @@ export function noteEl(a, i = 0, all = null, eager = false) {
     return h('div.nitem.photo.' + tilt, { style: { '--src': `url("${src}")` } },
       h('button.zoom', { 'aria-label': 'ดูรูปเต็มจอ', onclick: () => viewPhoto(urlOf(a)) }, h('img', { src, alt: 'รูปโน้ตของงาน', loading: eager ? 'eager' : 'lazy', decoding: 'async' }), h('span.nexp', { 'aria-hidden': 'true', html: ic('expand') })), when);
   }
-  return h('div.nitem.sticky.' + tilt, a.text, when);
+  // โน้ตตัวอักษร (0.38): สั้น = ตัวใหญ่กลางการ์ดแบบโพสต์ข้อความ · ยาว = ตัวเล็กลงอ่านสบาย
+  const txt = (a.text || '').trim(), lines = txt.split('\n').length;
+  const size = txt.length <= 36 && lines <= 2 ? 'sz-l' : txt.length <= 110 && lines <= 4 ? 'sz-m' : 'sz-s';
+  // ข้อความสั้นตัวใหญ่: ตัดบรรทัดตรงช่องว่างเท่านั้น (เบราว์เซอร์ตัดคำไทยกลางวลี เช่น "อย่า / ลืม")
+  const body = size === 'sz-l' ? txt.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : h('span.nw', w)) : txt;
+  return h('div.nitem.sticky.' + tilt + '.' + size, h('div.ntxt', size === 'sz-l' ? h('p.nline', body) : body), when);
 }
 export function miniOf(a, w = 96, hgt = 128, cls = '') {
   const k = w / MINI_W;
