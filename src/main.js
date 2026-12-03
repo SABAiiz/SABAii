@@ -13,7 +13,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.42.3';
+globalThis.SABAII_VERSION = '0.43.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],

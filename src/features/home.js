@@ -319,14 +319,12 @@ function initNoteUi() {
   $('#note-add').innerHTML = ic('plus');
   $('#note-back').onclick = () => (wallOn ? closeLib() : fromWall ? backToWall() : setSnap(2));
   // 0.42 ปุ่มที่ 2 ของหน้าโน้ต = คลังโน้ต (ทุกอย่างที่จด/ถ่ายไว้ เรียงแบบบอร์ด)
-  // เจ้าของ: "หน้าโน้ตยังไม่ต้อง ลองเอาตอนโน้ตเยอะๆก่อน" → ยังปิดไว้ · เปิดลองบนเครื่องตัวเองด้วย ?lib=1 (ปิด ?lib=0)
-  // เปิด/ปิดได้จากหน้า "ฉัน" (แถว คลังโน้ต · ทดลอง) → เหตุการณ์ sabaii-lib
   const libBtn = () => {
     const on = libOn(); document.body.classList.toggle('has-lib', on);
     if (on && !$('#note-lib')) $('#note-back').after(h('button.fab', { id: 'note-lib', 'aria-label': 'คลังโน้ต · ทุกอย่างที่จดไว้', onclick: openLib, html: ic('grid') + '<span>คลัง</span>' }));
     if (!on) { $('#note-lib')?.remove(); if (wallOn) closeLib(); }
   };
-  libBtn(); addEventListener('sabaii-lib', libBtn);
+  libBtn();
   $('#note-add').onclick = () => pages[cur] && addNote(pages[cur], 'pick');
   $('#note-peek').onclick = () => goPage(cur + 1 < pages.length ? cur + 1 : 0);
   // 0.22: ปุ่มนาฬิกามุมขวาบน (แทนปุ่มมือ) = ตั้งเตือนงานที่ดูอยู่ · ตั้งแล้วมีเวลาติดใต้ปุ่ม
