@@ -224,8 +224,12 @@ function renderStage() {
   stage.replaceChildren(...pages.map((id, pageIndex) => {
     const t = task(id), s = subj(t.subject_id), notes = notesOf(id);
     const row = h('div.nrow', notes.length ? notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0)) : h('div.nitem.empty',
-      h('div', h('b', 'ยังไม่มีโน้ตของงานนี้'), h('p.muted', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอกไว้ตรงนี้'),
-        h('button.go', { onclick: () => addNote(id, 'camera') }, '+ ถ่ายรูป'))));
+      // การ์ดว่าง (0.38): สี/ตัวอักษรตามธีม (เดิมเทาบนพื้นสีรูป อ่านไม่ออก) · ถ่ายรูปหรือจดก็ได้
+      h('div.nempty', h('span.nemp-ic', { 'aria-hidden': 'true', html: ic('camera') }),
+        h('b', 'ยังไม่มีโน้ตของงานนี้'), h('p', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอกไว้'),
+        h('div.nemp-btns',
+          h('button.nemp-1', { onclick: () => addNote(id, 'camera'), html: ic('camera') + 'ถ่ายรูป' }),
+          h('button.nemp-2', { onclick: () => addNote(id, 'text'), html: ic('text') + 'จดโน้ต' })))));
     const img = notes.find(a => a.kind === 'image' && a.blob);
     const sec = h('section.npage', { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
       h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), row,
