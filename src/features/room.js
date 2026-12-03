@@ -203,7 +203,9 @@ function grouped(list) {
   const key = c => { const st = stateOf(c); if (st !== 'live') return st; if (!c.due_date) return 'none'; const n = daysBetween(today(), c.due_date); return n < 0 ? 'late' : n === 0 ? 'today' : n === 1 ? 'tmr' : n <= 7 ? 'week' : 'later'; };
   const NAMES = { pending: 'รอยืนยัน', late: 'เลยกำหนด', today: 'ส่งวันนี้', tmr: 'ส่งพรุ่งนี้', week: '7 วันนี้', later: 'หลังจากนั้น', none: 'ไม่มีกำหนดส่ง', hidden: 'ซ่อนแล้ว' };
   const DATED = new Set(['pending', 'late', 'week', 'later', 'hidden']); // หัวข้อที่ยังไม่บอกวัน → การ์ดบอกวันเอง
-  return Object.keys(NAMES).map(k => { const cs = list.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, NAMES[k], h('span', String(cs.length))), cs.map(c => card(c, DATED.has(k)))] : ''; });
+  // 0.37 รอยืนยัน: บอกสั้น ๆ ว่าทำไมต้องกด (คนใหม่ไม่รู้)
+  const tip = k => k === 'pending' ? h('p.rm-ptip', kindOf() === 'class' ? 'เพื่อนเพิ่มงานนี้ ถ้าครูสั่งจริงช่วยกด ✓ · ครบ 2 คน การ์ดขึ้นให้ทั้งห้อง' : 'เพื่อนเพิ่มงานนี้ ช่วยกด ✓ ยืนยัน · ครบ 2 คน การ์ดขึ้นให้ทุกคน') : '';
+  return Object.keys(NAMES).map(k => { const cs = list.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, NAMES[k], h('span', String(cs.length))), tip(k), cs.map(c => card(c, DATED.has(k)))] : ''; });
 }
 const isNew = c => !c.mine && c.created_at && Date.now() - Date.parse(c.created_at) < 24 * 3600e3;
 const inMine = c => S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
