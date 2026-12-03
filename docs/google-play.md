@@ -4,13 +4,24 @@
 
 ## 0. ต้องทำก่อนส่งตรวจ
 
-| # | เรื่อง | ทำไม |
+| # | เรื่อง | สถานะ |
 |---|---|---|
-| 1 | **ใส่ SHA-256 ใน `.well-known/assetlinks.json`** แทน `REPLACE_WITH_PLAY_APP_SIGNING_KEY_SHA256` | ถ้าไม่ตรง แอปจะเปิดพร้อมแถบ URL ของ Chrome ด้านบน |
-| 2 | **ปุ่มรายงานและบล็อกผู้ใช้** ในแชทห้อง โน้ตที่แชร์ และโปรไฟล์ | ตามนโยบาย User Generated Content ของ Play แอปที่ให้ผู้ใช้ส่งข้อความหรือรูปถึงกันต้องมีทั้งสองอย่าง (ห้องจะเป็นแบบใช้รหัสเชิญก็ยังนับ) ตอนนี้ยังไม่มี จึงเสี่ยงโดนปฏิเสธมากที่สุด |
-| 3 | **แก้นโยบายความเป็นส่วนตัว** (`/privacy/`) | ตอนนี้เขียนว่า "งานของคุณเห็นได้เฉพาะคุณ" แต่มีห้อง แชท เพื่อน โน้ตที่แชร์ และการแจ้งเตือนแล้ว Google เทียบหน้านี้กับคำตอบ Data safety ถ้าไม่ตรงกันจะโดนปฏิเสธ |
-| 4 | **ลบบัญชีให้ลบของในห้องด้วย** หรือเขียนบอกว่าเก็บอะไรไว้ | `delete_my_account` ลบงาน โปรไฟล์ และรูปส่วนตัวแล้ว แต่**ข้อความแชท การ์ดห้อง และรูปในบัคเก็ต `room-photos` ยังอยู่** (เปลี่ยนแค่ผู้เขียนเป็น null) ขณะที่หน้า `/data-deletion/` บอกว่าลบ "รูปทั้งหมดที่อัปโหลด" |
-| 5 | **บัญชีทดสอบสำหรับผู้ตรวจ** (Play Console › App content › App access) | แอปต้องเข้าสู่ระบบก่อนใช้ และผู้ตรวจรับรหัสทางอีเมลของเราไม่ได้ เตรียมบัญชี Google สำหรับทดสอบ หรือบัญชีอีเมลที่ผู้ตรวจรับรหัสได้ พร้อมห้องตัวอย่างที่มีแชทอยู่แล้ว |
+| 1 | ใส่ SHA-256 ใน `.well-known/assetlinks.json` แทน `REPLACE_WITH_PLAY_APP_SIGNING_KEY_SHA256` | **รอเจ้าของ** ถ้าไม่ตรง แอปจะเปิดพร้อมแถบ URL ของ Chrome |
+| 2 | รายงานและบล็อกผู้ใช้ (นโยบาย User Generated Content) | **เสร็จ 0.41** มีปุ่มรายงานที่ข้อความแชท การ์ดห้อง โน้ตที่แชร์ และโปรไฟล์ · บล็อกจากแชทหรือโปรไฟล์ · ดูรายชื่อที่บล็อกได้ที่ ฉัน › บัญชี › คนที่บล็อก · ถูกรายงานครบ 3 คนซ่อนทันที |
+| 3 | ข้อตกลงการใช้งานที่ผู้ใช้ต้องยอมรับก่อนโพสต์ | **เสร็จ 0.41** หน้า `/terms/` · หน้าเข้าสู่ระบบบอกว่า "เข้าสู่ระบบ = ยอมรับ" · ผู้ใช้เดิมถูกถามครั้งเดียวก่อนโพสต์ครั้งแรก · บันทึกรุ่นที่ยอมรับไว้ที่ `profiles.terms_version` |
+| 4 | นโยบายความเป็นส่วนตัวตรงกับแอปจริง | **เสร็จ 0.41** เพิ่มเรื่องห้อง แชท เพื่อน โน้ตที่แชร์ การแจ้งเตือน รายงาน/บล็อก และ error log |
+| 5 | ลบบัญชีแล้วลบให้หมด | **เสร็จ 0.41** ลบข้อความแชทและรูปในห้องด้วย การ์ดห้องยังอยู่แต่ไม่มีชื่อและรูป · `/data-deletion/` บอกครบแล้วว่าอะไรถูกลบและอะไรยังอยู่ |
+| 6 | บัญชีทดสอบสำหรับผู้ตรวจ (App content › App access) | **รอเจ้าของ** ต้องเข้าสู่ระบบก่อนใช้ ผู้ตรวจรับรหัสทางอีเมลของเราไม่ได้ เตรียมบัญชี Google สำหรับทดสอบพร้อมห้องตัวอย่างที่มีแชท |
+| 7 | ผู้ตรวจรายงาน | **ต้องทำประจำ** เปิด Supabase › Table Editor › `content_reports` (filter `status = open`) อย่างน้อยวันละครั้ง ตามที่หน้าแอปบอกว่า "ตรวจภายใน 24 ชั่วโมง" · จัดการแล้วตั้ง `status` เป็น `actioned` หรือ `dismissed` และ `handled_at` |
+
+### ตรวจรายงาน (ผู้ดูแลระบบ)
+```sql
+select id, created_at, kind, reason, details, snapshot, target_user, room_id
+from public.content_reports where status = 'open' order by created_at;
+-- ลบข้อความ: update public.room_messages set deleted_at = now() where id = '<target_id>';
+-- คืนข้อความที่ถูกซ่อนเพราะโดนรายงาน 3 คนแต่ไม่ผิด: update public.room_messages set deleted_at = null where id = '<target_id>';
+-- ปิดรายงาน: update public.content_reports set status = 'actioned', handled_at = now() where id = <id>;
+```
 
 ## 1. Manifest (`manifest.webmanifest`) — แก้แล้ว
 
@@ -158,8 +169,9 @@ Policy: https://sabaii.app/privacy/
 | Personal info › **User IDs** | รหัสบัญชี Supabase และรหัสบัญชีของ Google/Facebook/Apple | บังคับ | Account management, App functionality |
 | Photos and videos › **Photos** | รูปที่แนบในงาน รูปในห้อง/แชท และรูปโปรไฟล์จากผู้ให้บริการ login | เลือกได้ | App functionality |
 | Messages › **Other in-app messages** | แชทห้อง (`room_messages`), reaction | เลือกได้ | App functionality |
-| App activity › **Other user-generated content** | งาน วิชา โน้ต สมุดจด การ์ดห้อง โน้ตที่แชร์ คำตอบตอนเริ่มใช้ | เลือกได้ | App functionality |
-| App activity › **App interactions** | `sign_in_count`, `last_seen_at`, `account_events` (เก็บ 180 วัน), สถิติรวมของผู้ดูแล | บังคับ | Account management, Analytics |
+| App activity › **Other user-generated content** | งาน วิชา โน้ต สมุดจด การ์ดห้อง โน้ตที่แชร์ คำตอบตอนเริ่มใช้ รายงานที่ส่ง (เหตุผล + รายละเอียด) | เลือกได้ | App functionality, Fraud prevention/security (รายงาน) |
+| App activity › **App interactions** | `sign_in_count`, `last_seen_at`, `account_events` (เก็บ 180 วัน), สถิติรวมของผู้ดูแล, รายการคนที่บล็อก | บังคับ | Account management, Analytics, App functionality |
+| App info and performance › **Crash logs** / **Diagnostics** | `client_errors` (ข้อความ error, รุ่นแอป, user agent · เก็บ 7 วัน) | บังคับ | Analytics (แก้บั๊ก) |
 | Device or other IDs | endpoint และกุญแจ Web Push (`push_subs`) | เลือกได้ | App functionality (การแจ้งเตือน) |
 
 ทุกประเภท: เก็บแบบ **ไม่ ephemeral** · ผู้ใช้ **ขอลบได้**
@@ -180,6 +192,12 @@ Policy: https://sabaii.app/privacy/
 - มีเนื้อหาที่ไม่ได้กรองจากอินเทอร์เน็ตไหม → ไม่ (เฉพาะที่ผู้ใช้ในห้องเดียวกันโพสต์)
 
 ผลที่น่าจะได้: **Everyone / PEGI 3 / IARC 3+** พร้อมป้าย **"Users Interact"**
+
+### Child safety standards (App content)
+แอปที่ผู้ใช้คุยกันได้ต้องประกาศมาตรฐานป้องกันการล่วงละเมิดเด็ก ให้ตอบดังนี้:
+- URL มาตรฐานที่เผยแพร่: `https://sabaii.app/terms/` (ข้อ 2 ห้ามเนื้อหาล่วงละเมิดเด็กเด็ดขาด และข้อ 4 แจ้งเจ้าหน้าที่)
+- มีวิธีให้ผู้ใช้รายงานในแอป: **มี** (รายงาน → "เนื้อหาทางเพศ หรือไม่เหมาะกับนักเรียน")
+- ผู้ติดต่อเรื่องนี้: brutalprojectee@gmail.com
 
 ### กลุ่มเป้าหมาย (Target audience) — เรื่องที่เจ้าของต้องเลือก
 แนะนำให้เลือก **13–15, 16–17, 18+** โดยไม่เลือกช่วงอายุต่ำกว่า 13 เพราะถ้าเลือก จะเข้าโปรแกรม Families ซึ่งมีข้อกำหนดเพิ่มเรื่องแชทระหว่างผู้ใช้ การเข้าสู่ระบบด้วย Facebook และการรีวิว ถ้าต้องการให้เด็ก ป.ปลาย ใช้ ต้องวางแผนเรื่องนี้แยกต่างหาก

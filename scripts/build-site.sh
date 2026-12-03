@@ -22,5 +22,6 @@ cp -R care dist/care   # แบบสอบถาม "เสียงคนด�
 cp -R study dist/study   # แบบสอบถาม "เสียงนักเรียน" (SABAii) → /study/
 cp -R privacy dist/privacy   # นโยบายความเป็นส่วนตัว → /privacy/ (ใส่ใน Meta/Google)
 cp -R data-deletion dist/data-deletion   # วิธีลบบัญชี → /data-deletion/ (ใส่ใน Meta)
+cp -R terms dist/terms   # ข้อตกลงการใช้งาน (กติกาห้อง/แชท) → /terms/ (Google Play: User Generated Content)
 cp -R .well-known dist/.well-known   # Digital Asset Links → แอป Android (TWA) บน Google Play เปิดเต็มจอ ไม่มีแถบ URL
 echo "built dist/ ($(find dist -type f | wc -l | tr -d ' ') files)"
