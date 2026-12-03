@@ -24,7 +24,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });
-  await ctx.addInitScript(() => { try { localStorage.setItem('sabaii.lib', '1'); } catch {} }); // คลังโน้ต (ทดลอง) เปิดในชุดนี้
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -278,17 +277,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const bg = await page.evaluate(() => getComputedStyle(document.getElementById('page')).backgroundColor);
   check('ธีมสว่างอย่างเดียว (เครื่องโหมดมืด + เคยเลือกมืด → ยังพื้นขาว) · ไม่มีเมนูธีมสี', bg === 'rgb(255, 255, 255)' && (await page.locator('.list-btn', { hasText: 'ธีมสี' }).count()) === 0, bg);
   await page.emulateMedia({ colorScheme: 'light' });
-  { const r = page.locator('.list-btn', { hasText: 'คลังโน้ต' });
-    const a = await r.locator('.lv').innerText(); await r.click(); await wait(200);
-    const off = await r.locator('.lv').innerText(), gone = await page.locator('#note-lib').count() === 0 && await page.evaluate(() => !document.body.classList.contains('has-lib'));
-    await r.click(); await wait(200);
-    check('หน้าฉัน: สวิตช์ "คลังโน้ต · ทดลอง" เปิด/ปิดได้เลย (ปุ่มคลังหาย/กลับมา)', a === 'เปิดอยู่' && off === 'ปิดอยู่' && gone && await page.locator('#note-lib').count() === 1 && await r.locator('.lv').innerText() === 'เปิดอยู่', [a, off, gone].join()); }
 
   // นิ้ว (จอสัมผัสจริงผ่าน CDP): แผ่นตามนิ้ว · แตะเฉย ๆ ไม่ขยับ · ดันขึ้นสุดชิดขอบจอบน · เต็มจอแล้วดึงลงจากรายการได้
   {
     const tctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
     if (!REAL) await tctx.route('http://sabaii.test/**', r => { let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
-    await tctx.addInitScript(() => { try { localStorage.setItem('sabaii.lib', '1'); } catch {} });
     const tp = await tctx.newPage();
     tp.on('pageerror', e => errors.push('touch: ' + e.message));
     await tp.goto(BASE + '#/home'); await tp.waitForSelector('.tiles');
@@ -431,9 +424,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       seen.push(await op.evaluate(() => [document.getElementById('tour').dataset.scene, document.body.classList.contains('note-mode')].join(':')));
       await op.click('#tour-next'); await wait(k === scenes - 1 ? 500 : 950);
     }
-    check('สอนใช้งาน: 9 ฉาก · คลังโน้ตยังปิด (ไม่มีปุ่มคลัง) (มีงานตัวอย่าง) · ฉากโน้ตอยู่ในหน้าโน้ตจริง · จบแล้วปิดเอง กลับหน้าแรก · จำว่าดูแล้ว', scenes === 9
-      && seen.join() === 'intro:false,add:false,list:false,pull:false,swipe:true,start:true,clock:true,nav:false,end:false'
-      && !(await op.locator('#note-lib').count()) && !(await op.locator('#tour').count()) && await op.evaluate(() => window.__sabaii.state.prefs.toured === true && !window.__ui.homeState().noteMode), seen.join());
+    check('สอนใช้งาน: 9 ฉาก · มีฉากปุ่มคลังโน้ต (มีงานตัวอย่าง) · ฉากโน้ตอยู่ในหน้าโน้ตจริง · จบแล้วปิดเอง กลับหน้าแรก · จำว่าดูแล้ว', scenes === 9
+      && seen.join() === 'intro:false,add:false,list:false,pull:false,lib:true,start:true,clock:true,nav:false,end:false'
+      && !(await op.locator('#tour').count()) && await op.evaluate(() => window.__sabaii.state.prefs.toured === true && !window.__ui.homeState().noteMode), seen.join());
     // ทุกธีม × ทุกสถานะ: ชื่องาน + ปุ่มอยู่ในแผ่นล่างครบ ไม่ล้น (จอ 320 และ 390)
     await op.evaluate(() => window.__ui.setSnap(0)); await wait(700);
     const tid = await op.evaluate(() => window.__ui.homeState().pages[0]);
