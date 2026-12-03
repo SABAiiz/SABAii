@@ -319,11 +319,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // 0.4.2: หน้าฉัน — ดึงงานอัตโนมัติ (ยังไม่เปิด) + ปุ่มพูดเริ่มที่โหมดไหน
   await page.keyboard.press('Escape'); await wait(300);
   await page.evaluate(() => { location.hash = '#/me'; }); await wait(500);
-  check('ฉัน: Classroom อยู่ในหมวด "เร็ว ๆ นี้" (ยังไม่เปิด) · ห้องเรียนเปิดแล้ว (0.24) ไม่อยู่ในนั้น', await page.getByText('เร็ว ๆ นี้').isVisible()
-    && (await page.locator('.soon-tile', { hasText: 'Google Classroom' }).textContent()).includes('ยังไม่เปิด')
-    && (await page.locator('.soon-tile', { hasText: 'ห้องเรียน' }).count()) === 0);
-  await page.locator('.soon-tile', { hasText: 'Google Classroom' }).click(); await wait(300);
-  check('ฉัน: แตะ Classroom → บอกว่ายังไม่เปิด ต้องมีบัญชี', await page.getByText(/ต้องมีบัญชีและเซิร์ฟเวอร์/).isVisible());
+  check('ฉัน: ไม่มีของที่ยังใช้ไม่ได้ ("เร็ว ๆ นี้") ให้รก · ข้อมูลของฉันรวมสำรอง/กู้คืน/ความเป็นส่วนตัวไว้กล่องเดียว', await page.locator('.soon-tile').count() === 0 && await page.locator('.list-btn', { hasText: 'ข้อมูลของฉัน' }).count() === 1);
+  await page.locator('.list-btn', { hasText: 'ข้อมูลของฉัน' }).click(); await wait(400);
+  check('ข้อมูลของฉัน: สำรอง · กู้คืน · ความเป็นส่วนตัว · แบบสอบถามเริ่มต้น', await page.locator('.mdata .list-btn').count() === 4);
   await page.keyboard.press('Escape'); await wait(400);
   const segOn = () => page.locator('.mseg button[aria-pressed="true"]').getAttribute('aria-label');
   const modeBefore = await segOn();
@@ -436,7 +434,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     check('ฉัน: "ดูวิธีใช้แอป" เปิดทัวร์ที่หน้าแรก · Esc = ข้าม', await op.evaluate(() => location.hash === '#/home')
       && await op.keyboard.press('Escape').then(() => wait(500)).then(() => op.locator('#tour').count()) === 0);
     await op.evaluate(() => { location.hash = '#/me'; }); await wait(500);
-    await op.locator('.list-btn', { hasText: 'ตอบแบบสอบถามเริ่มต้นใหม่' }).click(); await wait(400);
+    await op.locator('.list-btn', { hasText: 'ข้อมูลของฉัน' }).click(); await wait(450);
+    await op.locator('.list-btn', { hasText: 'ตอบแบบสอบถามเริ่มต้นใหม่' }).click(); await wait(700);
     await op.locator('#ob-next').click(); await wait(350);
     check('ฉัน: ทำแบบสอบถามใหม่ → ชื่อเดิมเติมไว้ · ข้าม = ไม่เปลี่ยนอะไร', (await op.inputValue('#ob-name')) === 'มิ้นท์'
       && await op.locator('#ob-skip').click().then(() => wait(400)).then(() => op.evaluate(() => !document.getElementById('onboard') && window.__sabaii.state.prefs.note_theme === 'night')));

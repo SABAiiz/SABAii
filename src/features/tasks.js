@@ -1,7 +1,7 @@
 // หน้า "งาน" (0.9.9) — แถบสัปดาห์ (ขยายเป็นทั้งเดือนได้) → งานเรียงตามวัน (รูปย่อจากโน้ตจริง ไม่มีรูป = ไอคอนวิชา · สอบเป็นการ์ดแดงนับถอยหลัง)
 // การ์ดวิชาย้ายไปแท็บ "สมุด" แล้ว (features/notebook.js)
 // หน้าวิชา — ทุกงานของวิชา + แถบโน้ต (ภาพย่อจากโน้ตจริง) + เพิ่มโน้ต/งาน · ย้อนกลับไปสมุด
-import { h, ic, put, nameOf, subjIcon, NONE } from '../ui/kit.js';
+import { h, ic, put, toast, nameOf, subjIcon, NONE } from '../ui/kit.js';
 import { toYMD, fromYMD, addDaysYMD, daysBetween, dueSortKey, relDay, DOW_SHORT, DOW_LONG, MONTH_SHORT, MONTH_LONG, beYear } from '../domain/dates.js';
 import { isLive } from '../domain/tasks.js';
 import { app, S, subj, today, dueInfo, dueLine, fullTitle, notesOf, urlOf } from './shared.js';
@@ -83,7 +83,12 @@ export function tasksView(root) {
       h('button.iconbtn', { 'aria-label': 'ค้นหางาน', html: ic('search'), onclick: () => { location.hash = '#/home'; focusSearch(); } })),
     cal,
     h('div.filters', Object.entries(FILTERS).map(([k, v]) => h('button', { 'aria-pressed': String(tv.filter === k), onclick: () => { tv.filter = k; tv.sel = null; app.refresh(); } }, v))),
-    items.length ? timeline : h('div.empty-note', tv.sel ? 'วันนี้ว่าง ไม่มีงาน' : tv.filter === 'done' ? 'ยังไม่มีงานที่เสร็จ' : tv.filter === 'all' ? 'ยังไม่มีงาน เพิ่มจากหน้าแรกได้เลย' : 'ไม่มีงานในหมวดนี้'),
+    items.length ? timeline : !S().tasks.some(isLive) && !tv.sel
+      // 0.37 ยังไม่มีงานเลย → เพิ่มได้จากตรงนี้ (เดิมบอกให้ย้อนไปหน้าแรกเอง)
+      ? h('div.tk-empty', h('b', 'ยังไม่มีงาน'), h('small', 'ครูสั่งอะไร จดไว้ตรงนี้ แอปเตือนก่อนส่งให้เอง'),
+        h('div.row2', h('button.btn.primary', { onclick: () => addTask('text') }, '+ เพิ่มงาน'),
+          h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
+      : h('div.empty-note', tv.sel ? 'วันนี้ว่าง ไม่มีงาน' : tv.filter === 'done' ? 'ยังไม่มีงานที่เสร็จ' : 'ไม่มีงานในหมวดนี้'),
   );
 }
 const subjExists = id => !!id && S().subjects.some(s => s.id === id);

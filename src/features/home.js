@@ -96,7 +96,7 @@ function pullDepth(v) {
   if (stageDim) setOnce(stageDim, 'opacity', ((1 - p) * .32).toFixed(3));
   setOnce(stage, 'transform', p > .995 || reduceMotion.matches ? 'none' : `scale(${(.9 + .1 * p).toFixed(4)})`);
   hintEl ||= $('.grab .hint');
-  const hint = sheet.classList.contains('dragging') && v < snapPx()[1] - 12 ? 'ปล่อยเพื่อดูโน้ต' : 'ดึงลงเพื่อดูโน้ตหน้างาน';
+  const hint = sheet.classList.contains('dragging') && v < snapPx()[1] - 12 ? 'ปล่อยเพื่อดูโน้ต' : 'ดึงลง ดูรูปโน้ตที่จดไว้';
   if (hintEl && hintEl.textContent !== hint) hintEl.textContent = hint;
 }
 function setVis(v) {
