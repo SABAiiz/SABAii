@@ -1,6 +1,6 @@
 // 0.38 จดครั้งเดียว ได้ทั้งของฉันและของห้อง — แถว "บันทึกไปที่" ใต้ช่องจดงานทุกแบบ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป)
 //   ชิป [ฉัน] [🏫 ห้อง…] เลือกได้หลายที่ (ต้องมีอย่างน้อย 1) · จากหน้าแรก = ฉันอย่างเดียว (ไม่ส่งให้ใครโดยไม่ตั้งใจ)
-//   จากปุ่ม "เพิ่มการ์ด" ในห้อง = ฉัน + ห้องนั้น · การ์ดในห้องกับงานของฉันผูกกัน (draft_key room:<การ์ด>) ไม่ซ้ำ
+//   จากปุ่ม "เพิ่มการ์ด" ในห้อง = ฉัน + ห้องนั้น · 0.39.1 แชร์จาก LINE = ฉัน + ห้องล่าสุด (การบ้านจากกลุ่มห้อง) · การ์ดในห้องกับงานของฉันผูกกัน (draft_key room:<การ์ด>) ไม่ซ้ำ
 import { h, put, toast } from '../ui/kit.js';
 import { app, S, subj } from './shared.js';
 
@@ -12,6 +12,8 @@ const loadRoom = async () => { try { roomMod ||= await import('./room.js'); } ca
 export async function targetRow({ room = null, onChange = () => {} } = {}) {
   const mod = app.cloud?.user() ? await loadRoom() : null;
   const rooms = mod?.shareRooms() || [];
+  // room: 'auto' = แชร์มาจาก LINE (กลุ่มห้องเรียน) → ห้องที่ใช้ล่าสุด
+  if (room === 'auto') room = (rooms.find(r => r.id === S().prefs.room_id) || rooms.find(r => r.cur) || rooms[0])?.id || null;
   const st = { mine: true, room: rooms.some(r => r.id === room) ? room : null };
   const el = h('div.sh-row', { role: 'group', 'aria-label': 'บันทึกไปที่' });
   const chip = (on, label, fn, attrs = {}) => h('button.sh-chip' + (on ? '.on' : ''), { type: 'button', 'aria-pressed': String(on), onclick: fn, ...attrs }, on ? '✓ ' : '', label);
