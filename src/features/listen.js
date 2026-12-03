@@ -10,6 +10,7 @@ import { newId } from '../domain/tasks.js';
 import { startListening, speechEngine } from './voice.js';
 import { app, S, subj } from './shared.js';
 import { subjChips, dayChips, dueText, sane } from './add.js';
+import { targetRow, sendToRoom } from './share.js';
 
 export const MODES = { self: 'ฉันพูดเอง', teacher: 'ครูกำลังสั่งงาน' };
 export const listenMode = () => (S().prefs.listen_mode === 'teacher' ? 'teacher' : 'self');
@@ -23,7 +24,7 @@ const WHY = {
 const whyText = err => WHY[err] || 'เครื่องนี้ฟังเสียงไม่ได้';
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
-export function listenTask() {
+export async function listenTask({ room = null } = {}) {
   let mode = listenMode();
   const ta = h('textarea.field.quick', { id: 'add-text', 'aria-label': 'ข้อความที่ได้ยิน · แก้ได้' });
   const segBox = h('div.seg.lmode', { role: 'group', 'aria-label': 'ใครพูด' });
@@ -31,6 +32,7 @@ export function listenTask() {
   const toggleBtn = h('button.btn.ghost.lbtn', { type: 'button', id: 'listen-toggle', onclick: () => (listening ? stop() : listen()) });
   const preview = h('div.qpreview', { 'aria-live': 'polite' });
   const saveBtn = h('button.btn.primary', { id: 'add-save', onclick: () => save() }, 'บันทึก');
+  let tg = null; tg = await targetRow({ room, onChange: () => tg && paint() }); // 0.38 บันทึกไปที่ งานฉัน / ห้อง
   const key = newId('d');
   const ov = { subject_id: undefined, due_date: undefined }; // ฉันพูดเอง: ชิปที่แตะเอง (งานเดียว)
   let classSubj = null;     // ครูพูด: วิชาของคาบนี้ ใช้กับทุกงาน
@@ -80,7 +82,7 @@ export function listenTask() {
     }
     const n = chosen(list).length;
     saveBtn.disabled = !n;
-    saveBtn.textContent = n > 1 ? `บันทึก ${n} งาน` : 'บันทึก';
+    saveBtn.textContent = tg.label(n);
   }
 
   function listen() {
@@ -113,7 +115,9 @@ export function listenTask() {
       due_date: sane(d.due_date), due_time: d.due_time || null, source: mode === 'teacher' ? 'teacher' : 'voice', draft_key: `${key}-${i}` }));
     if (!items.length || saving) return;
     saving = true; saveBtn.disabled = true; stop();
+    const roomId = tg.room();
     try {
+      if (!tg.mine()) { closeModal(true); toast(`กำลังส่งให้ ${tg.roomName()}…`); return sendToRoom(roomId, items); }
       const saved = await app.store.addTasks(items);
       if (saved[0]) app.showFresh?.(saved[0].id); // 0.22.8: งานใหม่ขึ้นชั้นแรกของหน้าแรกทันที
       if (mode === 'teacher') {
@@ -124,14 +128,15 @@ export function listenTask() {
         }
       }
       closeModal(true);
-      toast(`บันทึก ${saved.length} งานแล้ว`, saved[0] ? { label: 'ดูโน้ต', run: () => app.openNotes(saved[0].id) } : null);
+      toast(`บันทึก ${saved.length} งานแล้ว${roomId ? ` · กำลังส่งให้ ${tg.roomName()}…` : ''}`, saved[0] && !roomId ? { label: 'ดูโน้ต', run: () => app.openNotes(saved[0].id) } : null);
+      if (roomId) sendToRoom(roomId, items, { tasks: items.map(it => saved.find(t => t.draft_key === it.draft_key)) });
     } catch (e) { saving = false; saveBtn.disabled = false; toast(e.message || 'บันทึกไม่สำเร็จ'); }
   }
 
   ta.addEventListener('input', () => { if (!listening) prefix = ta.value.trim(); paint(); });
   openModal({
     title: 'พูดงาน',
-    body: h('div', segBox, h('div.lbar', status, toggleBtn), ta, preview,
+    body: h('div', segBox, h('div.lbar', status, toggleBtn), ta, preview, tg.el,
       h('p.lnote', 'ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้ (ต้องต่อเน็ต)')),
     foot: saveBtn,
     isDirty: () => !saving && !!ta.value.trim(),

@@ -2906,3 +2906,19 @@ body[data-rv="c"] .rm-q { background: rgba(255,255,255,.06); color: #E8ECF7; } b
 .grab .hint { font-size: 12.5px; font-weight: 600; color: var(--ink); opacity: .72; }
 .grab .hint::before { content: "⌄ "; font-weight: 800; }
 .mrow-seg .lk small { display: block; }
+
+/* ---------------------------------------------------------------- 0.38 จดครั้งเดียว ได้ทั้งงานฉันและห้อง */
+.sh-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border, #E8ECF4); }
+.sh-lab { font: 700 13px var(--disp); color: var(--text-2); margin-right: 2px; width: 100%; }
+.sh-chip { height: 36px; padding: 0 14px; border-radius: 18px; background: #fff; color: var(--ink); font: 600 14px var(--disp); box-shadow: inset 0 0 0 1.5px #E3E8F0; }
+.sh-chip.on { background: var(--blue); color: #fff; box-shadow: none; }
+.sh-in { margin: 6px 0; }
+.rm-pkgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.rm-pk { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px; border-radius: 22px; background: var(--surface); color: var(--ink); text-align: left; min-height: 118px; }
+.rm-pk:active { transform: scale(.97); }
+.rm-pki { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: #fff; color: var(--blue); margin-bottom: 8px; }
+.rm-pki svg { width: 22px; height: 22px; }
+.rm-pk > b { font: 700 16px var(--disp); } .rm-pk > small { font-size: 12px; color: var(--text-2); }
+.rm-pk.pk-cam { background: #0B1B4D; color: #fff; } .rm-pk.pk-cam .rm-pki { background: rgba(255,255,255,.14); color: #fff; } .rm-pk.pk-cam > small { color: rgba(255,255,255,.7); }
+.rm-pk.pk-mic .rm-pki { color: #E5487B; } .rm-pk.pk-txt .rm-pki { color: #1F8A5B; } .rm-pk.pk-img .rm-pki { color: #7C3AED; }
+.rm-pkmore { display: block; margin: 14px auto 2px; }

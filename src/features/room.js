@@ -46,6 +46,61 @@ const rm = { rooms: null, cur: null, view: null, lane: 'todo', loading: false, e
 let live = null;
 const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => { rerender(); studyChanged(); }, onState: () => rerender(), onCards: () => { rm.at = 0; load(true); }, onCast: (e, p) => { studyCast(e, p); chatCast(e, p); } });
 /** เปิดแอป (main.js) → ต่อช่องสดของห้องที่อยู่ เพื่อนเห็นว่าเราออนไลน์แม้ไม่ได้เปิดแท็บห้อง */
+/* ---------------------------------------------------------------- 0.38 จดครั้งเดียว ได้ทั้งของฉันและของห้อง (features/share.js)
+   จดงานแบบไหนก็ได้ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป) → เลือก "บันทึกไปที่ ฉัน / ห้อง" → งานส่วนตัว + การ์ดของห้อง ผูกกันด้วย draft_key room:<การ์ด> */
+/** ห้องที่ส่งได้ (โหลดจากที่เก็บในเครื่องได้ทันที) */
+export function shareRooms() { restore(); return (rm.rooms || []).map(r => ({ id: r.id, name: r.name, kind: kindOf(r), cur: r.id === rm.cur })); }
+const normT = t => String(t || '').toLowerCase().replace(/[\s\-–.,()/:]/g, '');
+/** ส่งงานเป็นการ์ดของห้อง · items: [{ title, subject, due, photo: { blob, small } | null, taskId }] → จำนวนที่เพิ่ม/ซ้ำ */
+export async function addCardsToRoom(roomId, items) {
+  const r = rm.rooms?.find(x => x.id === roomId); if (!r) return null;
+  const here = roomId === rm.cur && rm.view?.room.id === roomId ? rm.view : null;
+  if (here?.room.muted_until) { toast('ถูกปิดสิทธิ์เพิ่มการ์ดในห้องนี้อยู่'); return null; }
+  let added = 0, dup = 0;
+  for (const it of items) {
+    const same = here?.cards.find(c => stateOf(c) !== 'hidden' && normT(c.title) && normT(c.title) === normT(it.title) && (c.due_date || '') === (it.due || ''));
+    if (same) { // ห้องมีงานนี้แล้ว → ไม่เพิ่มซ้ำ · ผูกกับงานของฉัน · ยังรอยืนยัน = นับว่าเรายืนยันด้วย
+      dup++;
+      if (it.taskId) await app.store.patchTask(it.taskId, { draft_key: 'room:' + same.id }).catch(() => {});
+      if (stateOf(same) === 'pending' && !same.mine && same.my_vote !== 'yes') await cloud().rpc('room_card_vote', { p_card: same.id, p_vote: 'yes' }).catch(() => {});
+      continue;
+    }
+    let photo = null, tint = null;
+    if (it.photo) {
+      try { [photo, tint] = await Promise.all([cloud().uploadRoomPhoto(roomId, it.photo.blob, it.photo.small), tintOf(it.photo.blob)]); photos.set(photo, URL.createObjectURL(it.photo.blob)); }
+      catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วส่งให้ห้องอีกครั้ง' : 'อัปโหลดรูปไม่สำเร็จ · ส่งการ์ดแบบไม่มีรูป'); }
+    }
+    const id = await call('room_card_add', { p_room: roomId, p_title: it.title.slice(0, 120), p_subject: it.subject || null, p_due: it.due || null,
+      p_source: kindOf(r) === 'class' ? (it.photo ? 'board' : it.src || 'teacher') : null, p_photo: photo, p_tint: tint });
+    if (!id) break;
+    added++;
+    if (it.taskId) await app.store.patchTask(it.taskId, { draft_key: 'room:' + id }).catch(() => {});
+  }
+  if (roomId === rm.cur) { rm.lane = 'todo'; load(true); } else { r.fresh = r.fresh || 0; rm.at = 0; }
+  const pend = roomId === rm.cur && myRole() === 'member' && kindOf(r) !== 'group';
+  return { added, dup, name: r.name, pend };
+}
+/** ข้อความสรุปหลังส่ง */
+export function shareText(res) {
+  if (!res) return '';
+  return [res.added ? `ส่งให้ ${res.name} ${res.added} งาน${res.pend ? ' · รอเพื่อนยืนยัน 2 คน' : ''}` : '', res.dup ? `${res.dup} งานห้องมีอยู่แล้ว ไม่ส่งซ้ำ` : ''].filter(Boolean).join(' · ');
+}
+/** 0.38 ปุ่ม "เพิ่มการ์ด" ในห้อง → จดได้ 4 แบบเหมือนหน้าแรก (ส่งเข้าห้องนี้ + ใส่งานฉันด้วย) · แบบละเอียด (นัด · ใครทำ · รู้มาจากไหน) ยังอยู่ */
+function addPick() {
+  const room = rm.view?.room; if (!room) return;
+  const go = kind => async () => { closeModal(); const { addTask } = await import('./add.js'); setTimeout(() => addTask(kind, '', { room: room.id }), 300); };
+  const tile = (cls, icon, label, sub, fn) => h('button.rm-pk' + cls, { onclick: fn }, h('span.rm-pki', { html: ic(icon) }), h('b', label), h('small', sub));
+  openModal({ title: `เพิ่มงานให้ ${room.name}`, body: h('div.rm-pick',
+    h('p.muted', 'จดแบบไหนก็ได้ · เข้าห้องนี้ และใส่ในงานฉันด้วย'),
+    h('div.rm-pkgrid',
+      tile('.pk-cam', 'camera', kindOf() === 'class' ? 'ถ่ายรูปกระดาน' : 'ถ่ายรูป', 'เร็วที่สุด', go('camera')),
+      tile('.pk-mic', 'mic', 'พูด', 'พูดเอง หรือฟังครู', go('voice')),
+      tile('.pk-txt', 'text', 'พิมพ์', 'เช่น "คณิต ใบงาน 7 ส่งศ."', go('text')),
+      tile('.pk-img', 'img', 'แนบรูป', 'จากอัลบั้ม · แชท', go('photo'))),
+    h('button.linkbtn.rm-pkmore', { id: 'rm-add-detail', onclick: () => { closeModal(); setTimeout(addSheet, 320); } },
+      kindOf() === 'class' ? 'แบบละเอียด (เลือกว่ารู้มาจากไหน)' : kindOf() === 'club' ? 'เพิ่มนัด · แบบละเอียด' : 'แบ่งว่าใครทำ · แบบละเอียด')) });
+}
+
 export function startLive() { if (cloud()?.user() && !rm.at) { restore(); load(true); } }
 document.addEventListener('visibilitychange', () => { if (!live) return; document.visibilityState === 'visible' ? live.resume() : live.pause(); });
 
@@ -456,7 +511,7 @@ function quickRow() {
       CHAT_IC, 'แชท', c?.line || 'ยังไม่มีใครคุย',
       c?.at ? h('b.ch-badge.at', '@' + (c.at > 1 ? c.at : '')) : c?.unread ? h('b.ch-badge', String(Math.min(c.unread, 99))) : ''),
     s ? tile('.study' + (s.me || s.n ? '.on' : ''), { onclick: studyOpen, 'aria-label': 'อ่านด้วยกัน' }, ic('clock'), 'อ่านด้วยกัน', s.me ? 'นั่งอยู่' : s.n ? `${s.n} คนนั่งอยู่` : 'ยังว่าง') : '',
-    tile('.rm-add' + (muted ? '.off' : ''), { onclick: () => muted ? toast('ถูกปิดสิทธิ์เพิ่มการ์ดอยู่') : addSheet(), 'aria-label': 'เพิ่มการ์ด' }, ic('plus'),
+    tile('.rm-add' + (muted ? '.off' : ''), { onclick: () => muted ? toast('ถูกปิดสิทธิ์เพิ่มการ์ดอยู่') : addPick(), 'aria-label': 'เพิ่มการ์ด' }, ic('plus'),
       kindOf() === 'club' ? 'เพิ่มงาน/นัด' : 'เพิ่มการ์ด', kindOf() === 'class' ? 'งานที่ครูสั่ง' : kindOf() === 'club' ? 'ให้ทั้งชมรม' : 'ให้ทั้งกลุ่ม'));
 }
 const CHAT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>';
