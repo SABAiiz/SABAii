@@ -236,6 +236,16 @@ async function main() {
   await page.locator('.sh-chip[data-t="mine"]').click(); await wait(200);
   await page.fill('#add-text', 'เคมี ใบงานเรื่องโมล ส่งพรุ่งนี้'); await page.click('#add-save'); await wait(1500);
   check('ส่งงานเดิมซ้ำ (ไม่ใส่งานฉัน) → ห้องไม่ได้การ์ดซ้ำ', db.cards.filter(c => c.title === 'ใบงานเรื่องโมล').length === 1);
+  // 0.39.1 แชร์การบ้านจาก LINE → งานฉัน + ห้องล่าสุด เลือกไว้ให้แล้ว → ได้การ์ดทุกข้อ
+  await page.goto(BASE + '?share_text=' + encodeURIComponent('📢 แจ้งการบ้าน\n1️⃣ คณิต ใบงาน 9 ส่งพรุ่งนี้\n2️⃣ ไทย อ่านบทที่ 6 สรุป ส่งพรุ่งนี้'));
+  await page.waitForSelector('#add-text', { timeout: 8000 }).catch(() => {}); await wait(800);
+  check('แชร์จาก LINE: เลือกงานฉัน + ห้องไว้แล้ว · แยก 2 งาน', await page.locator(`.sh-chip.on[data-room="${room.id}"]`).count() === 1 && await page.locator('.sh-chip.on[data-t="mine"]').count() === 1
+    && await page.locator('.qpreview .qrow').count() === 2 && (await page.locator('#add-save').innerText()).includes('ส่งให้ห้อง'));
+  await shot('room-5c-share-line');
+  await page.click('#add-save'); await wait(1800);
+  check('แชร์จาก LINE → การ์ดในห้องครบ 2 ใบ + งานฉัน 2 งาน', ['ใบงาน 9', 'อ่านบทที่ 6 สรุป'].every(t => db.cards.some(c => c.title === t && c.room === room.id))
+    && (await page.evaluate(() => window.__sabaii.state.tasks.filter(t => /ใบงาน 9|อ่านบทที่ 6/.test(t.title) && !t.deleted_at).length)) === 2, JSON.stringify(db.cards.map(c => c.title)));
+  await page.goto(BASE + '#/room'); await wait(1200);
   // 0.31 ถ่ายรูปกระดาน → หน้าการ์ดของทั้งห้อง
   await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#rm-card-photo')]);
@@ -446,7 +456,7 @@ async function main() {
   await page.locator('.rm-set').click(); await wait(400);
   await page.click('.rm-notify [data-n="near"]'); await wait(600);
   check('แจ้งเตือนของห้องนี้ → ใกล้ส่ง (ของฉันคนเดียว)', mrec(club.id, ME).notify === 'near' && await page.locator('.rm-notify [data-n="near"][aria-pressed="true"]').count() === 1);
-  // 0.39 แจ้งเตือนแชท + พักห้อง + กันปั่น
+  // 0.40 แจ้งเตือนแชท + พักห้อง + กันปั่น
   check('แชท: ค่าเริ่มต้น = เรียกฉัน (ไม่เด้งทุกข้อความ)', await page.locator('.rm-cnotify [data-n="mention"][aria-pressed="true"]').count() === 1);
   check('มีคำอธิบาย "กันคนมาปั่นยังไง"', (await page.locator('.rm-safe').textContent()).includes('ไม่โชว์ข้อความแชท'));
   await page.click('.rm-cnotify [data-n="off"]'); await wait(500);

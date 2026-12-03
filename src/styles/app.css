@@ -362,6 +362,9 @@ textarea.field.quick { min-height: 64px; font-size: 18px; font-weight: 600; }
 .qrow > div { min-width: 0; } .qrow b { display: block; font-weight: 700; }
 .qrow small { color: var(--text-2); font-size: 13px; }
 .qrow .badge { width: 34px; height: 34px; border-radius: 10px; font-size: 11px; }
+.qrow > div { flex: 1; } .qrow .qx { margin-left: auto; width: 34px; height: 34px; flex: none; color: var(--text-2); }
+.qrow .qx svg { width: 16px; height: 16px; }
+.qcount { margin: 2px 2px 0; font-size: 13px; font-weight: 700; color: var(--text-2); }
 .qchips { display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent); mask-image: linear-gradient(90deg, #000 92%, transparent); }
 .qchips::-webkit-scrollbar { display: none; }
 .qchip { flex: none; height: 38px; padding: 0 14px; border-radius: 19px; background: var(--surface); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; position: relative; white-space: nowrap; cursor: pointer; }
@@ -2995,7 +2998,7 @@ body.focus-on.nt-book #stage .nitem:not(.empty) .ntag .ncount { background: #EEF
 body.nt-book #stage .nitem.empty .nemp-2 { box-shadow: inset 0 0 0 2px var(--n-2bd), var(--n-btn-sh); }
 body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-color: #9AA8C2; }
 
-/* ---- 0.39 แจ้งเตือนของห้อง: งาน · แชท · พักห้อง · กันปั่น ---- */
+/* ---- 0.40 แจ้งเตือนของห้อง: งาน · แชท · พักห้อง · กันปั่น ---- */
 .rm-nbox .rm-grp { margin: 14px 0 8px; }
 .rm-nbox .rm-grp:first-of-type { margin-top: 4px; }
 .rm-nbox .rm-tip { margin: 6px 2px 0; }

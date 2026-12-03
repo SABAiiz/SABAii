@@ -453,7 +453,7 @@ function hero(c, v) {
 export function roomView(root, arg) {
   rm.root = root;
   // 0.32 #/room/<id ห้อง> (แตะแจ้งเตือนของห้อง) → เปิดห้องนั้น แล้วกลับเป็น #/room
-  // 0.39 แตะแจ้งเตือนแชท: #/room/<ห้อง>/chat/<ช่อง> · #/room/<ห้อง>/talk/<การ์ด> → เปิดห้อง แล้วเปิดแชทช่องนั้นต่อ
+  // 0.40 แตะแจ้งเตือนแชท: #/room/<ห้อง>/chat/<ช่อง> · #/room/<ห้อง>/talk/<การ์ด> → เปิดห้อง แล้วเปิดแชทช่องนั้นต่อ
   if (arg) {
     const [rid, what, id] = arg.split('/');
     history.replaceState(history.state, '', '#/room');
@@ -613,7 +613,7 @@ function settingsSheet(room = rm.view?.room) {
       h('button.linkbtn', { onclick: () => { closeModal(); setTimeout(createSheet, 320); } }, 'สร้างห้องใหม่'),
       h('button.linkbtn.danger', { onclick: leave }, 'ออกจากห้องนี้'))) });
 }
-/** 0.32 แจ้งเตือนของห้องนี้ (ของฉันคนเดียว) · 0.39 + แชท · พักห้องนี้ · บอกว่ากันปั่นยังไง (เจ้าของ: "กลัวคนมาปั่น ต้องปิดได้") */
+/** 0.32 แจ้งเตือนของห้องนี้ (ของฉันคนเดียว) · 0.40 + แชท · พักห้องนี้ · บอกว่ากันปั่นยังไง (เจ้าของ: "กลัวคนมาปั่น ต้องปิดได้") */
 const NOTIFY = [['all', 'ทุกอย่าง'], ['near', 'ใกล้ส่ง'], ['off', 'ปิด']];
 const NOTIFY_TIP = { all: 'งาน/นัดใหม่ · มีคนให้คุณทำ · คืนก่อนส่ง 19:00', near: 'เตือนคืนก่อนส่ง/ก่อนนัด 19:00 เฉพาะที่ยังไม่เสร็จ', off: 'ไม่เด้งเรื่องงานของห้องนี้' };
 const CHAT_NOTIFY = [['all', 'ทุกข้อความ'], ['mention', 'เรียกฉัน'], ['off', 'ปิด']];
@@ -676,7 +676,7 @@ function bellSync() {
   const b = document.getElementById('ch-bell'); if (!b) return;
   const st = chatBell(); b.textContent = st === 'on' ? '🔔' : '🔕'; b.classList.toggle('off', st !== 'on');
 }
-/** 0.39 กระดิ่งในแชท → ตั้งแจ้งเตือนของห้องนี้ตรงนั้นเลย */
+/** 0.40 กระดิ่งในแชท → ตั้งแจ้งเตือนของห้องนี้ตรงนั้นเลย */
 export function notifySheet() {
   const room = rm.view?.room; if (!room) return;
   openModal({ title: '🔔 แจ้งเตือนของห้องนี้', body: h('div.rm-invitebox', h('p.muted', `${KINDS[kindOf(room)].icon} ${room.name} · ตั้งของคุณคนเดียว`), notifyBox(room)) });

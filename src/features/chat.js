@@ -172,7 +172,7 @@ setInterval(() => {
 document.addEventListener('visibilitychange', () => { if (ch.open && document.visibilityState === 'visible') { loadMsgs(ch.cur).then(() => markRead()); loadChans(); } });
 
 /* ---------------------------------------------------------------- วาด */
-/** 0.39 กระดิ่ง: ตั้งแจ้งเตือนแชทของห้องนี้ได้จากในแชทเลย (เปิด/เรียกฉัน/ปิด · พัก) */
+/** 0.40 กระดิ่ง: ตั้งแจ้งเตือนแชทของห้องนี้ได้จากในแชทเลย (เปิด/เรียกฉัน/ปิด · พัก) */
 function bellBtn() {
   if (!ctx.notify) return '';
   const st = ctx.bell?.() || 'on';

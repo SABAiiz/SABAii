@@ -54,24 +54,28 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   let img = null;
   if (kind === 'photo' || kind === 'camera') { img = await getImage(kind === 'camera', shortcut && kind === 'camera'); if (!img) return; }
   const ta = h('textarea.field.quick', { id: 'add-text', rows: 2, 'aria-label': 'งานที่ต้องทำ',
-    placeholder: img ? 'งานในรูปคืออะไร? เช่น "ฟิสิกส์ แบบฝึก 4.1 ส่งศ."' : 'เช่น "คณิต ใบงาน 7 ส่งพน."' });
+    placeholder: img ? 'งานในรูปคืออะไร? เช่น "ฟิสิกส์ แบบฝึก 4.1 ส่งศ."' : 'เช่น "คณิต ใบงาน 7 ส่งพน."\nวางการบ้านทั้งก้อนจาก LINE ก็ได้ แยกเป็นงานให้เอง' });
   ta.value = preset;
   const ov = { subject_id: undefined, due_date: undefined }; // ที่ผู้ใช้แตะชิปเลือกเอง (ใช้กับงานเดียว)
   const preview = h('div.qpreview', { 'aria-live': 'polite' });
   const key = newId('d');
   let drafts = [], saving = false, pending = null;
+  const skip = new Set(); // 0.39 แยกได้หลายงาน แตะ ✕ ตัดข้อที่ไม่ใช่งานออก (พิมพ์ต่อ = เริ่มใหม่)
   const saveBtn = h('button.btn.primary', { id: 'add-save', onclick: () => save() }, 'บันทึก');
   let tg = null; tg = await targetRow({ room, onChange: () => tg && paint() }); // 0.38 บันทึกไปที่ งานฉัน / ห้อง
 
-  const current = () => drafts.map((d, i) => drafts.length === 1 ? { ...d,
-    subject_id: ov.subject_id !== undefined ? ov.subject_id : d.subject_id,
-    due_date: ov.due_date !== undefined ? ov.due_date : d.due_date } : d);
+  const current = () => drafts.length === 1 ? [{ ...drafts[0],
+    subject_id: ov.subject_id !== undefined ? ov.subject_id : drafts[0].subject_id,
+    due_date: ov.due_date !== undefined ? ov.due_date : drafts[0].due_date }] : drafts.filter((d, i) => !skip.has(i));
   function paint() {
     drafts = draftsFromText(ta.value, { now: new Date(), subjects: S().subjects });
     if (!drafts.length && img) drafts = [{ title: 'งานจากรูป', subject_id: null, type: 'homework', due_date: null, due_time: null }];
-    const list = current();
-    preview.replaceChildren(...list.map(d => h('div.qrow', badge(subj(d.subject_id)),
-      h('div', h('b', d.title), h('small', dueText(d))))));
+    const list = current(), many = drafts.length > 1;
+    preview.replaceChildren(
+      ...(many ? [h('p.qcount', `แยกได้ ${list.length} งาน` + (skip.size ? ` · ตัดออก ${skip.size}` : ''))] : []),
+      ...drafts.map((d, i) => skip.has(i) && many ? null : h('div.qrow', badge(subj(d.subject_id)),
+        h('div', h('b', d.title), h('small', dueText(d))),
+        many ? h('button.iconbtn.qx', { 'aria-label': `ไม่เอา "${d.title}"`, html: ic('close'), onclick: () => { skip.add(i); paint(); } }) : '')).filter(Boolean));
     if (list.length === 1) preview.append(
       subjChips(list[0].subject_id, id => { ov.subject_id = id; paint(); }),
       dayChips(list[0].due_date, d => { ov.due_date = d; paint(); }));
@@ -107,7 +111,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
       }
     }
   }
-  ta.addEventListener('input', paint);
+  ta.addEventListener('input', () => { skip.clear(); paint(); });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); } });
   openModal({
     title: (img ? 'งานจากรูป' : 'พิมพ์งาน') + (room && tg.room() ? ` · ${tg.roomName()}` : ''),

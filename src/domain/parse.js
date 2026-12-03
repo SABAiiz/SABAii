@@ -19,5 +19,5 @@ export function draftFromText(text, { now = new Date(), subjects = [] } = {}) {
 /** หลายบรรทัด = หลายงาน (หัวเรื่องแบบ "การบ้านประจำสัปดาห์" ไม่นับเป็นงาน) */
 export function draftsFromText(text, opts = {}) {
   if (!String(text || '').trim()) return [];
-  return splitLines(text).map(s => draftFromText(s, opts));
+  return splitLines(text, opts.subjects || []).map(s => draftFromText(s, opts));
 }
