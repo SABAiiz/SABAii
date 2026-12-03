@@ -13,7 +13,30 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.35.0';
+globalThis.SABAII_VERSION = '0.35.1';
+
+/** 0.35.1 error ที่ไม่มีใครจับบนเครื่องผู้ใช้ → ส่งขึ้นไปให้ทีมเห็น (เดิมพังบนเครื่องใคร ไม่มีทางรู้)
+ *  ส่งแค่ข้อความ error · ตำแหน่งในโค้ด · ชื่อหน้า (ไม่มี id) · รุ่น · เบราว์เซอร์ — ไม่ส่งเนื้อหางาน
+ *  ต่อการเปิดแอป: ข้อความละครั้ง ไม่เกิน 5 รายการ · ไม่ส่ง error ปกติของการเชื่อมต่อ (ออฟไลน์ / เซิร์ฟเวอร์ปฏิเสธ) */
+function reportErrors(cloud) {
+  const seen = new Set();
+  const send = (msg, stack) => {
+    msg = String(msg || '').trim().slice(0, 300);
+    if (!msg || seen.has(msg) || seen.size >= 5) return;
+    seen.add(msg);
+    let where = 'home'; try { where = route().name || 'home'; } catch {}
+    cloud.logError({ v: globalThis.SABAII_VERSION, route: where, msg, stack: String(stack || '').slice(0, 1000), ua: navigator.userAgent.slice(0, 200), online: navigator.onLine }).catch(() => {});
+  };
+  addEventListener('error', e => {
+    if (!e.message || (e.filename && !e.filename.startsWith(location.origin))) return; // รูป/ไฟล์โหลดไม่ขึ้น หรือสคริปต์จากที่อื่น
+    send(e.message, e.error?.stack || `${e.filename}:${e.lineno}:${e.colno}`);
+  });
+  addEventListener('unhandledrejection', e => {
+    const r = e.reason;
+    if (r?.offline || (r?.name === 'CloudError' || r?.constructor?.name === 'CloudError') && r.status) return;
+    send(r?.message || String(r), r?.stack);
+  });
+}
 const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -27,15 +50,17 @@ const PAGES = {
 
 /** 0.33 service worker ให้แอปเปิดจากชุดในเครื่องทันที · รุ่นใหม่ติดตั้งเบื้องหลัง แล้วโหลดใหม่เงียบ ๆ ตอนผู้ใช้สลับออกจากแอป (ไม่สะดุดกลางการใช้) */
 function keepFresh() {
-  const sw = navigator.serviceWorker, hadOld = !!sw.controller;
+  const sw = navigator.serviceWorker; let hadCtl = !!sw.controller;
   let pending = false;
   sw.register('./sw.js').then(reg => {
     // ค้างแอปไว้นาน (มือถือไม่ปิดแอปจริง) → กลับมาที่แอปเมื่อไหร่ เช็กรุ่นใหม่ด้วย
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg?.update?.().catch?.(() => {}); });
   }).catch(() => {});
-  sw.addEventListener('controllerchange', () => { if (hadOld) pending = true; });
+  // มีตัวคุมอยู่แล้วแล้วเปลี่ยน = รุ่นใหม่ → โหลดใหม่ตอนสลับออก · เปิดครั้งแรก (ยังไม่มีตัวคุม) ตัวแรกที่ติดตั้งไม่นับ แต่รุ่นถัดไปนับ
+  //   (เดิม: เปิดครั้งแรกแล้วค้างแท็บไว้ = ไม่ได้รุ่นใหม่เลย และไฟล์ที่โหลดทีหลังมาจากรุ่นใหม่ปนกับรุ่นเก่า)
+  sw.addEventListener('controllerchange', () => { if (hadCtl) pending = true; hadCtl = true; });
   // เปิดกล่อง/พิมพ์ค้าง/วาด/อ่านด้วยกันอยู่ = ยังไม่โหลดใหม่ (กันของหาย) · รอสลับออกรอบหน้า
-  const busy = () => route().name === 'book' || document.querySelector('.modal, #onboard, .mscrim, #study, #chat, body.has-study-bar, [contenteditable="true"]') ||
+  const busy = () => route().name === 'book' || document.body.classList.contains('sk-on') || document.querySelector('.modal, #onboard, .mscrim, #study, #chat, body.has-study-bar, [contenteditable="true"]') ||
     [...document.querySelectorAll('textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file])')].some(el => el.value);
   document.addEventListener('visibilitychange', () => { if (pending && document.visibilityState === 'hidden' && !busy()) location.reload(); });
 }
@@ -49,6 +74,7 @@ export function route() {
 async function boot() {
   let store, sync;
   const cloud = createCloud();
+  reportErrors(cloud);
   // กลับมาจาก Google: ?code=… (หรือ ?error=… ถ้ากดยกเลิก) → แลกเป็นการเข้าสู่ระบบ แล้วลบออกจากแถบที่อยู่ ไปหน้าฉัน
   let signedIn = false, signInErr = '';
   if (/[?&](code|error)=/.test(location.search) || /[#&]error=/.test(location.hash)) {

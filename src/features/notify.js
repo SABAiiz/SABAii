@@ -39,7 +39,10 @@ export const notifyLabel = () => (notifyOn() ? 'เปิด' : 'ปิด');
 const b64 = s => { const t = s.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(t + '='.repeat((4 - t.length % 4) % 4)), c => c.charCodeAt(0)); };
 /** service worker ที่ลงทะเบียนแล้ว (ไม่มี = ไม่พร้อม · ไม่รอนานเกิน 6 วินาที) */
 async function registration() {
-  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 6000))]);
+  // เปิดแอปครั้งแรก service worker ยังติดตั้งอยู่ (เน็ตช้า = นานเกิน 6 วิ) → รอได้นานขึ้น ไม่งั้นกดอนุญาตครั้งแรกแล้วล้ม และไม่ถามอีกเลย
+  const cur = await navigator.serviceWorker.getRegistration().catch(() => null);
+  const limit = cur?.installing || cur?.waiting || !cur?.active ? 45000 : 6000;
+  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), limit))]);
   if (!reg) throw new Error(MSG.notReady);
   return reg;
 }

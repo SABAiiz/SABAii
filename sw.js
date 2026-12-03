@@ -24,7 +24,8 @@ const handModel = new Set([
 ].map(file => new URL('./assets/vendor/mediapipe/' + file, root).href));
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll([
-    ...[...shellUrls].map(url => new Request(url, { cache: 'reload', credentials: 'omit' })),
+    // no-cache = ถามเซิร์ฟเวอร์ก่อน ไฟล์ไม่เปลี่ยนได้ 304 (เดิม reload = โหลดทุกไฟล์ใหม่หมดทุกครั้งที่ขึ้นรุ่น ~1.7 MB)
+    ...[...shellUrls].map(url => new Request(url, { cache: 'no-cache', credentials: 'omit' })),
     ...[...images].map(url => new Request(url, { credentials: 'omit' })),
   ])).then(() => self.skipWaiting()));
 });

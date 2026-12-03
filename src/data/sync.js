@@ -66,7 +66,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   /** แถวที่ส่งขึ้นคลาวด์: รูปไม่ไปกับแถว (ไปทาง Storage) แค่บอกว่ามีรูป */
   function wire(kind, v) {
     if (kind === 'page') {
-      const { strokes, texts, imgs, shapes, lines, need_body, ...head } = v;
+      const { strokes, texts, imgs, shapes, lines, need_body, edited, ...head } = v; // need_body/edited = สถานะในเครื่องนี้เท่านั้น
       return { ...head, has_body: true };
     }
     if (kind !== 'attachment') return v;
@@ -113,7 +113,8 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
         if (r.kind === 'page') {
           // หัวหน้ามาก่อน · เนื้อหาเดิมในเครื่องยังแสดงไปก่อน จนโหลดของใหม่เสร็จ (fetchBodies)
           const { has_body, ...head } = v;
-          v = { strokes: [], texts: [], imgs: [], shapes: [], lines: [], ...pick(mineNow, BODY), ...head, need_body: !!has_body };
+          v = { strokes: [], texts: [], imgs: [], shapes: [], lines: [], ...pick(mineNow, BODY), ...head, need_body: !!has_body || !!mineNow?.need_body };
+          if (mineNow?.edited) v.edited = true; // แก้ในเครื่องค้างอยู่ระหว่างรอโหลด → ยังต้องรวมตอนโหลดเสร็จ
         }
         await db.put(table, v);
         changes.push({ store: table, key: r.kind === 'pref' ? r.id : v.id, value: v });
@@ -206,16 +207,22 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       try { body = await cloud.downloadJSON(bodyFile(p.id)); } catch (e) { if (e.offline) throw e; continue; }
       const mine = new Map((p.imgs || []).filter(i => i.blob).map(i => [i.id, i.blob]));
       const imgs = [];
+      let missing = false; // รูปโหลดไม่สำเร็จชั่วคราว (5xx/429) → ยังไม่ปิดงาน รอบหน้าลองใหม่ (เดิม: เป็นกล่องเทาถาวร) · 404 = ไม่มีไฟล์จริง เลิกรอ
       for (const i of body.imgs || []) {
         let blob = mine.get(i.id) || null;
-        if (!blob) { try { blob = await cloud.download(i.id); } catch (e) { if (e.offline) throw e; } }
+        if (!blob) { try { blob = await cloud.download(i.id); } catch (e) { if (e.offline) throw e; if (e.status !== 404) missing = true; } }
         imgs.push({ ...i, blob });
       }
       const cur = store.state.pages.find(x => x.id === p.id);
-      if (!cur?.need_body) continue; // ผู้ใช้เขียนหน้านี้ระหว่างโหลด → ของในเครื่องชนะ
-      const v = { ...cur, strokes: body.strokes || [], texts: body.texts || [], imgs, shapes: body.shapes || [], lines: body.lines || [] };
-      delete v.need_body;
+      if (!cur?.need_body) continue;
+      // ผู้ใช้เขียนหน้านี้ระหว่างรอโหลด (edited) → รวมสองฝั่งตาม id ชิ้น: ของเครื่องอื่น + ของที่เครื่องนี้มีเพิ่ม แล้วส่งขึ้นไป
+      //   (เดิม: ของในเครื่องชนะ → ส่งหน้าเก่า+เส้นใหม่ทับไฟล์บนคลาวด์ งานที่เขียนจากเครื่องอื่นหายทุกเครื่อง)
+      const merge = (remote, local) => { const ids = new Set(remote.map(o => o.id)); return [...remote, ...local.filter(o => !ids.has(o.id))]; };
+      const v = { ...cur };
+      for (const k of BODY) { const remote = k === 'imgs' ? imgs : body[k] || []; v[k] = cur.edited ? merge(remote, cur[k] || []) : remote; }
+      if (missing) v.need_body = true; else { delete v.need_body; delete v.edited; }
       await db.put('pages', v);
+      if (cur.edited && !missing) await mark('page', v.id);
       store.applyRemote([{ store: 'pages', key: v.id, value: v }]);
     }
   }

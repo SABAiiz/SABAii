@@ -173,7 +173,10 @@ export function createStore(db, { now = () => new Date() } = {}) {
   /** บันทึกหน้า — ระหว่างเขียนไม่ต้องวาดทั้งแอปใหม่ (notify=false) แจ้งทีเดียวตอนออกจากหน้าเขียน */
   async function savePage(p, notify = true) {
     const v = { ...p, updated_at: iso() };
-    delete v.need_body; // ซิงก์: เขียนหน้านี้ในเครื่องแล้ว = ไม่เอาเนื้อหาจากคลาวด์มาทับ
+    // เนื้อหาจากเครื่องอื่นยังโหลดไม่เสร็จ (need_body) แต่ผู้ใช้เขียนหน้านี้แล้ว → ยังรอโหลดต่อ + จดว่าแก้แล้ว
+    //   โหลดเสร็จเมื่อไหร่ sync รวมสองฝั่งให้ (ไม่ใช่ของในเครื่องทับของเครื่องอื่นจนหาย) · เช็กจากสำเนาในที่เก็บ เพราะหน้าที่เปิดค้างไว้ไม่รู้ว่าเพิ่งมีของใหม่
+    const stored = state.pages.find(x => x.id === p.id);
+    if (stored?.need_body || p.need_body) { v.need_body = true; v.edited = true; } else { delete v.need_body; delete v.edited; }
     await db.put('pages', v);
     const i = state.pages.findIndex(x => x.id === v.id);
     if (i >= 0) state.pages[i] = v; else state.pages.push(v);
