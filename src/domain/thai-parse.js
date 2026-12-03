@@ -139,7 +139,7 @@ export function parseTask(text, { now = new Date(), subjects = [] } = {}) {
   // ชื่องาน = ข้อความที่เหลือหลังตัดวิชา วัน เวลา และคำเชื่อม
   let title = t;
   for (const piece of [time?.text, date?.text].filter(Boolean)) title = title.replace(piece, ' ');
-  if (subj) title = title.replace(new RegExp(`^\\s*(?:วิชา|การบ้าน|งาน)?\\s*${esc(subj.text)}`, 'i'), ' ');
+  if (subj) title = title.replace(new RegExp(`^\\s*(?:ส่ง\\s*)?(?:วิชา|การบ้าน|งาน)?\\s*${esc(subj.text)}`, 'i'), ' ');
   title = title
     .replace(/(?:ส่ง|ภายใน|กำหนดส่ง|ก่อน|ตอน|เวลา|วัน)\s*$/g, ' ')
     .replace(/(?:^|\s)(?:ส่ง|ภายใน|กำหนดส่ง|เวลา)(?=\s|$)/g, ' ')
@@ -159,21 +159,96 @@ export function parseTask(text, { now = new Date(), subjects = [] } = {}) {
   };
 }
 
-const HEADER = /^(?:การบ้าน|งาน|รายการ)(?:ประจำ)?(?:สัปดาห์|วัน|เดือน)|^สรุปงาน|^งานที่ต้องส่ง/;
-const BULLET = /^[\s\-–—•·*▪◦●○➤>+~]+|^\(?\d{1,2}[.)\]]\s+/;
+const HEADER = /^(?:📢|📌|✏️|📝|\s)*(?:(?:การบ้าน|งาน|รายการ)(?:ประจำ)?(?:สัปดาห์|วัน|เดือน)|สรุป(?:งาน|การบ้าน)|งานที่ต้องส่ง|แจ้ง(?:การบ้าน|งาน)|อัปเดต(?:งาน|การบ้าน))/;
+// ขีด จุด ตัวเลขข้อ (1. 1) ๑. 1️⃣ ①) และอีโมจินำหน้าที่คนชอบใช้ใน LINE
+const BULLET = /^(?:[\s\-–—•·*▪◦●○➤>+~]|[\u2460-\u2473]|\d\uFE0F?\u20E3|\p{Extended_Pictographic}\uFE0F?)+\s*|^\(?[\d๐-๙]{1,2}[.)\]]\s*(?=\S)/u;
+// ก๊อปหลายข้อความจาก LINE มาทั้งก้อน: "10:32<tab>ชื่อเพื่อน<tab>ข้อความ" · หัววัน "2026.12.03 Thursday" · "[LINE] ..."
+const LINE_STAMP = /^\d{1,2}:\d{2}\t[^\t]*\t/;
+const LINE_NOISE = /^(?:\[LINE\].*|Saved on:.*|บันทึกเมื่อ.*|\d{4}[./]\d{1,2}[./]\d{1,2}(?:\s*\(?[A-Za-zก-๙]+\.?\)?)?|(?:วัน)?(?:จันทร์|อังคาร|พุธ|พฤหัสบดี|ศุกร์|เสาร์|อาทิตย์),?\s*\d{1,2}\/\d{1,2}\/\d{2,4})$/;
 
-/** ข้อความหลายบรรทัด → หลายท่อน · บรรทัดหัวเรื่องไม่นับเป็นงาน · บรรทัดต่อที่ไม่มีขีดนำหน้า (ในรายการมีขีด) = ต่อข้อก่อน */
-export function splitLines(text) {
-  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n').map(l => l.trim()).filter(Boolean);
+// ชื่อวิชาที่ใช้ตัดประโยคยาว ๆ เป็นหลายงาน (นอกจากวิชาของผู้ใช้เอง) · [คำ, กลุ่ม]
+const COMMON_SUBJECTS = [
+  ['คณิตศาสตร์', 'math'], ['คณิต', 'math'], ['เลข', 'math'], ['ภาษาไทย', 'thai'], ['ไทย', 'thai'],
+  ['ภาษาอังกฤษ', 'eng'], ['อังกฤษ', 'eng'], ['อิ้ง', 'eng'], ['วิทยาศาสตร์', 'sci'], ['วิทย์', 'sci'],
+  ['ฟิสิกส์', 'phy'], ['ฟิสิก', 'phy'], ['เคมี', 'chem'], ['ชีววิทยา', 'bio'], ['ชีวะ', 'bio'],
+  ['สังคมศึกษา', 'soc'], ['สังคม', 'soc'], ['ประวัติศาสตร์', 'hist'], ['ประวัติ', 'hist'], ['ภูมิศาสตร์', 'geo'],
+  ['พระพุทธศาสนา', 'bud'], ['พุทธ', 'bud'], ['หน้าที่พลเมือง', 'civ'], ['ศิลปะ', 'art'], ['ดนตรี', 'music'],
+  ['นาฏศิลป์', 'dance'], ['พละ', 'pe'], ['สุขศึกษา', 'health'], ['การงาน', 'work'], ['คอมพิวเตอร์', 'com'],
+  ['คอม', 'com'], ['ภาษาจีน', 'cn'], ['จีน', 'cn'], ['ญี่ปุ่น', 'jp'], ['เกาหลี', 'kr'], ['ฝรั่งเศส', 'fr'],
+];
+const LEAD = 'การบ้าน|วิชา|งาน';
+const JOIN_TAIL = /(?:[\s,;/]|และก็|แล้วก็|และ|กับ|ส่วน|ก็|อีกอัน)+$/;
+
+function subjectHits(t, subjects) {
+  const keys = [
+    ...subjects.flatMap(s => [s.name, ...(s.aliases || [])].map(k => ({ k: String(k).toLowerCase(), g: 'u:' + s.id }))),
+    ...COMMON_SUBJECTS.map(([k, g]) => ({ k, g: 'c:' + g })),
+  ].filter(x => x.k.length >= 3).sort((a, b) => b.k.length - a.k.length);
+  // ชื่อเดียวกันที่อยู่ทั้งในวิชาผู้ใช้และรายการกลาง = กลุ่มเดียวกัน
+  const groupOf = new Map();
+  for (const x of keys) { if (!groupOf.has(x.k)) groupOf.set(x.k, x.g); }
+  const low = t.toLowerCase();
+  const taken = new Array(low.length).fill(false), hits = [];
+  for (const { k } of keys) {
+    let i = low.indexOf(k);
+    while (i >= 0) {
+      if (!taken.slice(i, i + k.length).some(Boolean)) {
+        for (let j = i; j < i + k.length; j++) taken[j] = true;
+        hits.push({ i, k, g: groupOf.get(k) });
+      }
+      i = low.indexOf(k, i + 1);
+    }
+  }
+  return hits.sort((a, b) => a.i - b.i);
+}
+
+/** "พรุ่งนี้ส่งคณิตหน้า 20 ไทยเขียนเรียงความส่งศุกร์ แล้วก็อังกฤษท่องศัพท์" → 3 ท่อน (ตัดตรงชื่อวิชาที่ต่างกัน)
+ *  กันตัดผิด: ชื่อวิชาต้องขึ้นต้นคำ (หลังช่องว่าง/ตัวเลข/การบ้าน/วิชา) · ไม่ใช่ "เรื่องอังกฤษ" · ท่อนใหม่ต้องมีเนื้องาน */
+export function splitRunOn(seg, subjects = []) {
+  const t = String(seg || '').replace(/\s+/g, ' ').trim();
+  const hits = subjectHits(t, subjects).filter(x => {
+    const before = t.slice(0, x.i), after = t.slice(x.i + x.k.length);
+    if (x.k === 'เลข' && /^(?:คี่|คู่|ที่|หน้า|ข้อ)/.test(after)) return false;
+    if (/[a-z]/i.test(x.k) && (/[a-z]$/i.test(before) || /^[a-z]/i.test(after))) return false;
+    if (/(?:เรื่อง|เกี่ยวกับ|แปล|เป็น|ของ)\s*$/.test(before)) return false;
+    return !before || new RegExp(`(?:[\\s\\d,;:.)(/]|${LEAD}|แล้วก็|และก็|และ|กับ|ส่วน|ก็)$`).test(before);
+  });
+  const cuts = [];
+  let lastG = null;
+  for (const x of hits) {
+    if (lastG && x.g !== lastG) {
+      let at = x.i;
+      const lead = t.slice(0, at).match(new RegExp(`(?:${LEAD})\\s?$`));
+      if (lead) at -= lead[0].length;
+      cuts.push(at);
+    }
+    lastG = x.g;
+  }
+  if (!cuts.length) return [t];
+  const pieces = [0, ...cuts].map((a, i) => t.slice(a, cuts[i] ?? t.length).replace(JOIN_TAIL, '').trim());
+  // ท่อนที่มีแค่ชื่อวิชา (ไม่มีเนื้องาน) = ตัดผิด → ไม่ตัดเลย
+  if (pieces.some(p => !/[ก-๙a-z0-9]{2,}/i.test(hits.reduce((s, x) => s.replace(x.k, ''), p).replace(new RegExp(LEAD, 'g'), '')))) return [t];
+  // วันที่นำหน้าก่อนวิชาแรก ("พรุ่งนี้ส่ง คณิต… ไทย…") ใช้กับทุกท่อนที่ไม่ได้บอกวันเอง
+  const head = t.slice(0, hits[0].i);
+  const shared = head && findDate(head);
+  return pieces.filter(Boolean).map((p, i) => i > 0 && shared && !findDate(p) ? `${p} ${shared.text}` : p);
+}
+
+/** ข้อความหลายบรรทัด → หลายท่อน · บรรทัดหัวเรื่องไม่นับเป็นงาน · บรรทัดต่อที่ไม่มีขีดนำหน้า (ในรายการมีขีด) = ต่อข้อก่อน
+ *  · ประโยคยาวที่มีหลายวิชาติดกัน = หลายงาน (splitRunOn) */
+export function splitLines(text, subjects = []) {
+  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n')
+    .map(l => l.replace(LINE_STAMP, '').trim()).filter(l => l && !LINE_NOISE.test(l));
   const bulleted = lines.filter(l => BULLET.test(l)).length >= 2;
   const out = [];
   for (const l of lines) {
     const hasBullet = BULLET.test(l);
     const clean = l.replace(BULLET, '').trim();
-    if (!clean) continue;
-    if (!out.length && HEADER.test(clean)) continue;
+    if (!/[ก-๙a-z0-9]/i.test(clean)) continue; // อีโมจิล้วน
+    if (!out.length && HEADER.test(clean) && !/\d/.test(clean) && clean.length <= 40 && !subjectHits(clean, subjects).length) continue;
     if (bulleted && !hasBullet) { if (out.length) out[out.length - 1] += ' ' + clean; continue; }
     out.push(clean);
   }
-  return out.length ? out : lines.slice(0, 1);
+  const segs = out.length ? out : lines.slice(0, 1);
+  return segs.flatMap(s => splitRunOn(s, subjects));
 }

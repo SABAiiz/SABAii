@@ -13,7 +13,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.38.0';
+globalThis.SABAII_VERSION = '0.39.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -145,8 +145,12 @@ async function boot() {
   app.refresh();
   document.documentElement.classList.remove('booting');
   // ครั้งแรก: แบบสอบถามก่อนเข้าแอป · กดมาจากหน้าแนะนำ (?from=landing) ข้ามหน้าต้อนรับไปข้อ 1 เลย
-  const fromLanding = new URLSearchParams(location.search).get('from') === 'landing';
-  if (location.search) history.replaceState(history.state, '', location.pathname + location.hash);
+  const qs = new URLSearchParams(location.search);
+  const fromLanding = qs.get('from') === 'landing';
+  // 0.39 แชร์จากแอปอื่น (LINE: กดค้างข้อความ → แชร์ → SABAii) → เปิดช่องพิมพ์งานพร้อมข้อความ ให้แอปแยกเป็นหลายงาน · ยังไม่บันทึกจนกว่าผู้ใช้กด
+  const shared = [qs.get('share_text'), qs.get('share_url')].filter(Boolean).join('\n').trim() || (qs.get('share_title') || '').trim();
+  if (location.search) history.replaceState(history.state, '', location.pathname + (shared ? '#/home' : location.hash));
+  if (shared) { app.shortcut = 'share'; if (!needsOnboarding()) setTimeout(() => addTask('text', shared.slice(0, 4000), { shortcut: true }), 60); }
   if (needsOnboarding()) openOnboarding({ start: fromLanding || signedIn ? 1 : 0 }); // เพิ่งผ่านหน้าเข้าสู่ระบบ = ทักทายไปแล้ว
   else if (!app.shortcut) setTimeout(askNotify, 1200); // มาจากปุ่มลัด = ตั้งใจเพิ่มงาน ไม่ถามแทรก // 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
 

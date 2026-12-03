@@ -58,3 +58,32 @@ test('speech: "อาทิตย์หน้า" + ดาวอังคาร 
   const [t] = tasksFromSpeech('อาทิตย์หน้า ส่งรายงานดาวอังคาร วันศุกร์', { now: NOW });
   assert.equal(t.due_date, '2026-12-11');
 });
+
+// 0.39 วางข้อความจาก LINE: ประโยคยาวหลายวิชา = หลายงาน · ข้อแบบอีโมจิ · ก๊อปทั้งแชต
+import { draftsFromText } from '../src/domain/parse.js';
+const SUBJ = [['s1', 'คณิตศาสตร์', ['คณิต', 'เลข']], ['s2', 'ภาษาไทย', ['ไทย']], ['s3', 'ภาษาอังกฤษ', ['อังกฤษ']], ['s4', 'วิทยาศาสตร์', ['วิทย์']], ['s8', 'สังคมศึกษา', ['สังคม']]]
+  .map(([id, name, aliases]) => ({ id, name, aliases }));
+const L = s => draftsFromText(s, { now: NOW, subjects: SUBJ }).map(d => [d.title, d.subject_id, d.due_date]);
+
+test('LINE: one run-on sentence with three subjects = three tasks', () => {
+  assert.deepEqual(L('พรุ่งนี้ส่งการบ้านคณิตหน้า 20 ไทยเขียนเรียงความ 1 หน้าส่งศุกร์ แล้วก็อังกฤษท่องศัพท์ 20 คำสอบจันทร์'), [
+    ['หน้า 20', 's1', '2026-12-03'], ['เขียนเรียงความ 1 หน้า', 's2', '2026-12-04'], ['ท่องศัพท์ 20 คำสอบ', 's3', '2026-12-07']]);
+});
+test('LINE: a leading due day applies to every task that has none', () => {
+  assert.deepEqual(L('พรุ่งนี้ส่ง คณิตหน้า 20 ไทยใบงาน 3'), [['หน้า 20', 's1', '2026-12-03'], ['ใบงาน 3', 's2', '2026-12-03']]);
+});
+test('LINE: emoji bullets and a header line', () => {
+  assert.deepEqual(L('📢 แจ้งการบ้าน\n1️⃣ คณิต ใบงาน 7 ส่งพน.\n2️⃣ สังคม ทำแผนที่ ส่งศุกร์\n📌 วิทย์ สอบย่อยบท 2 วันจันทร์').map(x => x[0]),
+    ['ใบงาน 7', 'ทำแผนที่', 'สอบย่อยบท 2']);
+});
+test('LINE: copied chat log drops time and sender', () => {
+  assert.deepEqual(L('2026.12.02 Wednesday\n10:32\tมิ้นท์\tการบ้านคณิตหน้า 45 ส่งพรุ่งนี้\n10:33\tมิ้นท์\tไทยอ่านบท 5 ส่งศุกร์'),
+    [['หน้า 45', 's1', '2026-12-03'], ['อ่านบท 5', 's2', '2026-12-04']]);
+});
+test('LINE: a subject word inside a task is not a new task', () => {
+  assert.equal(L('อังกฤษ แปลบทความเรื่องอาหารไทย ส่งศุกร์').length, 1);
+  assert.equal(L('คณิต ทำข้อ 1-10 เฉพาะเลขคี่ ส่งพรุ่งนี้').length, 1);
+  assert.equal(L('อังกฤษ เขียนเรียงความเกี่ยวกับสังคมไทย ส่งศุกร์').length, 1);
+  assert.equal(L('ไทย อ่านหนังสือ คณิต').length, 1);
+  assert.deepEqual(L('การบ้านวันนี้ คณิตหน้า 20').map(x => x[0]), ['หน้า 20']);
+});
