@@ -91,7 +91,7 @@ async function google(page) {
   const back = page.waitForEvent('framenavigated', { predicate: f => f === page.mainFrame() && /[?&](code|error)=/.test(f.url()) });
   await page.click('#acc-google');
   await Promise.race([back, wait(5000).then(async () => { throw new Error('ไม่ได้ไป Google: ' + await page.evaluate(() => document.querySelector('.ferr')?.textContent + ' | ' + location.href + ' | ' + navigator.onLine) + ' | ' + calls.join(',')); })]);
-  await page.waitForLoadState('load'); await page.waitForSelector('#login, #onboard');
+  await page.waitForLoadState('load'); await page.waitForFunction(() => document.querySelector('#login, #onboard') || (window.__sabaii && getComputedStyle(document.querySelector('#nav')).visibility !== 'hidden'));
 }
 const gated = page => page.evaluate(() => !!document.querySelector('#login') && getComputedStyle(document.querySelector('#nav')).visibility === 'hidden');
 const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.screenshot({ path: `${SHOTS}/${n}.png` }); } };
@@ -117,6 +117,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   await google(A.page); await wait(800);
   check('เข้าสู่ระบบแล้ว → แบบสอบถามเริ่มที่ข้อ 1 · หน้าเข้าสู่ระบบหายไป', await A.page.locator('#onboard').isVisible() && !(await A.page.locator('#login').count()));
   await A.page.locator('#ob-skip').click(); await wait(400);
+  await A.page.evaluate(() => window.__sabaii.setPref('display_name', 'มิ้นท์'));
   await A.page.evaluate(async () => { const s = window.__sabaii; await s.addTasks([{ title: 'ทำการบ้านเลขบทที่ 3', subject_name: 'คณิตศาสตร์' }]);
     const b = await s.addBook({ title: 'สมุดฟิสิกส์' }); const p = s.pagesOf(b.id)[0];
     await s.savePage({ ...p, strokes: [{ id: 'k1', t: 'pen', c: '#0B1B4D', w: 6, p: [100, 100, .5, 400, 300, .5] }], texts: [{ id: 'k2', x: 80, y: 500, w: 600, s: 40, c: '#0B1B4D', v: 'F = ma' }] }); });
@@ -137,12 +138,13 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   await A.page.evaluate(() => { const t = window.__sabaii.state.tasks.find(t => t.title.startsWith('ทำการบ้าน')); return window.__sabaii.patchTask(t.id, { status: 'done' }); });
   await wait(2500);
   check('แก้งานแล้วส่งขึ้นบัญชีเองภายในไม่กี่วินาที', [...rows.values()].some(r => r.kind === 'task' && r.data.status === 'done'));
-  check('เปิดแอป → บอกเซิร์ฟเวอร์ว่ายังใช้อยู่ · โปรไฟล์ได้เขตเวลาของเครื่อง (ส่งครั้งเดียว ไม่ส่ง role)', calls.includes('POST /rest/v1/rpc/touch_last_seen') && profilePatches.length === 1 && profilePatches[0].timezone === 'Asia/Bangkok' && !('role' in profilePatches[0]), JSON.stringify(profilePatches));
+  check('เปิดแอป → บอกเซิร์ฟเวอร์ว่ายังใช้อยู่ · โปรไฟล์ได้เขตเวลาของเครื่อง (ส่งครั้งเดียว ไม่ส่ง role)', calls.includes('POST /rest/v1/rpc/touch_last_seen') && profilePatches.filter(x => 'timezone' in x).length === 1 && profilePatches[0].timezone === 'Asia/Bangkok' && !profilePatches.some(x => 'role' in x), JSON.stringify(profilePatches));
 
   // ----- เครื่อง B -----
   const B = await newDevice(browser);
   await B.page.goto(BASE); await B.page.waitForSelector('#login');
-  await google(B.page); await B.page.locator('#ob-skip').click(); await wait(2000);
+  await google(B.page); await wait(2000);
+  check('เครื่อง B = บัญชีเดิม → ไม่ถามแบบสอบถามซ้ำ · ได้ชื่อเล่นเดิม', !(await B.page.locator('#onboard').count()) && await B.page.evaluate(() => window.__sabaii.state.prefs.onboarded === true && window.__sabaii.state.prefs.display_name === 'มิ้นท์'));
   const bt = await B.page.evaluate(() => window.__sabaii.state.tasks.filter(t => !t.deleted_at).map(t => ({ title: t.title, status: t.status, subj: window.__sabaii.state.subjects.find(s => s.id === t.subject_id)?.name })));
   check('เครื่อง B เข้าบัญชีเดียวกัน → เห็นงาน (สถานะ + วิชาตรง)', bt.length === 1 && bt[0].title === 'ทำการบ้านเลขบทที่ 3' && bt[0].status === 'done' && bt[0].subj === 'คณิตศาสตร์', JSON.stringify(bt));
   const subjCount = await B.page.evaluate(() => window.__sabaii.state.subjects.length);
