@@ -7,8 +7,8 @@
 import { h, ic, put, toast, openModal, closeModal, confirmBox, subjIcon } from '../ui/kit.js';
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
-import { attachStudy, studyChanged, studyCast, studyStart } from './study.js';
-import { attachChat, chatCast, chatRow, talkLine, openCardTalk } from './chat.js';
+import { attachStudy, studyChanged, studyCast, studyStart, studyInfo, studyOpen } from './study.js';
+import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk } from './chat.js';
 import { pickImage, prepareImage } from './images.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { app, S, today, visibleSubjects } from './shared.js';
@@ -387,7 +387,7 @@ function hero(c, v) {
       talkLine(c, true),
       h('div.rh-btns',
         kindOf() === 'club' ? '' : h('button.rh-go', { type: 'button', onclick: e => { e.stopPropagation(); studyStart(c); } }, together ? `ทำด้วยกัน · ${together} คน` : 'เริ่มทำด้วยกัน'),
-        h('button.rh-mine' + (inMine(c) ? '.on' : ''), { type: 'button', onclick: e => { e.stopPropagation(); addToMine(c); } }, inMine(c) ? '✓ ในงานฉัน' : '+ งานฉัน'))));
+        h('button.rh-mine' + (inMine(c) ? '.on' : ''), { type: 'button', onclick: e => { e.stopPropagation(); addToMine(c); } }, inMine(c) ? '✓ อยู่ในงานฉัน' : '+ ใส่งานฉัน'))));
 }
 
 /* ---------------------------------------------------------------- หน้า */
@@ -421,23 +421,41 @@ export function roomView(root, arg) {
     roomPills(),
     h('section.rm-banner.slim',
       h('div.rm-bn-top',
-        h('button.rm-title', { onclick: () => inviteSheet(), 'aria-label': `${KINDS[kindOf()].label} ${v.room.name}` }, h('h1', kindOf() !== 'class' || /ห้อง/.test(v.room.name) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name)),
-        h('button.iconbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'ชวนเพื่อนเข้าห้อง', html: ic('users') })),
+        h('button.rm-title', { onclick: () => settingsSheet(), 'aria-label': `${KINDS[kindOf()].label} ${v.room.name}` }, h('h1', kindOf() !== 'class' || /ห้อง/.test(v.room.name) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name)),
+        // 0.36 หัวห้องบอกชัดว่าปุ่มไหนทำอะไร: "ชวน" (มีคำกำกับ) แยกจาก ⚙ ตั้งค่าห้อง — เดิมไอคอนรูปคนเปิดทุกอย่างรวมกัน หาไม่เจอ
+        h('button.rm-hbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'ชวนเพื่อนเข้าห้อง' }, h('span', { html: ic('userplus') }), 'ชวน'),
+        h('button.iconbtn.rm-set', { onclick: () => settingsSheet(), 'aria-label': 'ตั้งค่าห้อง', html: ic('gear') })),
       h('div.rm-bn-sub', h('span.rm-livedot', `${v.members.length} คน · ออนไลน์ ${nOn}`), myRole() !== 'member' ? h('span.rm-headtag.rt-' + myRole(), ROLES[myRole()].join(' ')) : '')),
     rm.err ? h('p.rm-err', rm.err) : '',
     h('div.rm-row', { role: 'list', 'aria-label': `สมาชิก ${v.members.length} คน` },
       seenSort.slice(0, 12).map(m => h('button.rm-who', { role: 'listitem', onclick: () => { location.hash = m.me ? '#/profile' : '#/profile/' + m.id; }, 'aria-label': m.me ? 'ฉัน' : m.name }, face(m), h('span', m.me ? 'ฉัน' : m.name))),
       h('button.rm-who.rm-more', { onclick: membersSheet, 'aria-label': 'ดูสมาชิกทั้งหมด' }, h('span.rm-face', { style: { '--s': '52px' } }, h('b', String(v.members.length))), h('span', 'ทั้งห้อง'))),
-    chatRow(),
+    quickRow(),
     top ? (isEvent(top) ? eventHero(top, v) : hero(top, v)) : '',
+    h('p.rm-sec', kindOf() === 'class' ? 'งานของห้อง' : kindOf() === 'club' ? 'งานและนัดของชมรม' : 'งานของกลุ่ม'),
     h('div.rm-lanes', { role: 'tablist', 'aria-label': 'คอลัมน์' }, LANES.map(([k, label]) =>
       h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { rm.lane = k; rerender(); } }, label, h('sup', String(by[k].length))))),
     lane.length ? h('div.rm-cards', rm.lane === 'done' ? lane.map(c => card(c, false)) : grouped(lane))
       : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? 'ไม่มีงานค้าง เก่งมาก' : 'ยังไม่มีการ์ดของห้อง') : rm.lane === 'doing' ? 'ยังไม่ได้เริ่มทำงานไหน' : 'ยังไม่มีงานที่เสร็จ'),
           h('small', rm.lane === 'todo' && !v.cards.length ? { class: 'ครูสั่งงานอะไร เพิ่มเป็นการ์ดเดียว ทั้งห้องได้เห็นเหมือนกัน', club: 'มีอะไรต้องส่ง หรือนัดซ้อม/ประชุม เพิ่มเป็นการ์ด ทุกคนได้เห็นและได้แจ้งเตือน', group: 'แบ่งงานเป็นการ์ดย่อย แล้วเลือกว่าใครทำส่วนไหน' }[kindOf()] : 'แตะการ์ดแล้วเลือกว่าทำถึงไหนแล้ว')),
     v.room.muted_until ? h('p.rm-err', `ถูกปิดสิทธิ์โพสต์ (การ์ด + แชท) ถึง ${new Date(v.room.muted_until).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} · ยังยืนยันการ์ดของเพื่อนได้`)
-      : h('button.btn.primary.wide.rm-add', { onclick: addSheet }, h('span', { html: ic('plus') }), kindOf() === 'class' ? 'เพิ่มการ์ดให้ทั้งห้อง' : kindOf() === 'club' ? 'เพิ่มงานหรือนัด' : 'เพิ่มงานของกลุ่ม'));
+      : '');
 }
+
+/** 0.36 แถวทางลัดของห้อง — 3 ปุ่มมีคำกำกับ ใช้บ่อยที่สุด อยู่ที่เดียว: แชท · อ่านด้วยกัน · เพิ่มการ์ด
+    (เดิม: แชทเป็นแถวยาว · อ่านด้วยกันลอยทับการ์ด · ปุ่มเพิ่มการ์ดอยู่ล่างสุดต้องเลื่อนหา) */
+function quickRow() {
+  const c = chatInfo(), s = kindOf() === 'club' ? null : studyInfo(), muted = !!rm.view.room.muted_until;
+  const tile = (cls, attrs, icon, label, sub, badge) => h('button.rm-q' + cls, attrs, h('span.rm-qi', { html: icon }, badge || ''), h('b', label), h('small', sub));
+  return h('div.rm-quick' + (s ? '' : '.two'),
+    tile('.chat' + (c?.unread ? '.new' : ''), { id: 'ch-open', onclick: () => openChat(), 'aria-label': `แชทของห้อง${c?.unread ? ` · ยังไม่อ่าน ${c.unread}` : ''}${c?.at ? ` · มีคนแท็กคุณ ${c.at}` : ''}` },
+      CHAT_IC, 'แชท', c?.line || 'ยังไม่มีใครคุย',
+      c?.at ? h('b.ch-badge.at', '@' + (c.at > 1 ? c.at : '')) : c?.unread ? h('b.ch-badge', String(Math.min(c.unread, 99))) : ''),
+    s ? tile('.study' + (s.me || s.n ? '.on' : ''), { onclick: studyOpen, 'aria-label': 'อ่านด้วยกัน' }, ic('clock'), 'อ่านด้วยกัน', s.me ? 'นั่งอยู่' : s.n ? `${s.n} คนนั่งอยู่` : 'ยังว่าง') : '',
+    tile('.rm-add' + (muted ? '.off' : ''), { onclick: () => muted ? toast('ถูกปิดสิทธิ์เพิ่มการ์ดอยู่') : addSheet(), 'aria-label': 'เพิ่มการ์ด' }, ic('plus'),
+      kindOf() === 'club' ? 'เพิ่มงาน/นัด' : 'เพิ่มการ์ด', kindOf() === 'class' ? 'งานที่ครูสั่ง' : kindOf() === 'club' ? 'ให้ทั้งชมรม' : 'ให้ทั้งกลุ่ม'));
+}
+const CHAT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>';
 
 function emptyState() {
   const demo = [['ม', 205], ['ต', 140], ['น', 260], ['ป', 40], ['จ', 330]];
@@ -493,6 +511,13 @@ function inviteSheet(room = rm.view?.room) {
     h('div.row2',
       h('a.btn.primary', { href: 'https://line.me/R/share?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'ส่งทาง LINE'),
       h('button.btn.ghost', { onclick: async () => { try { await navigator.clipboard.writeText(room.code); toast('คัดลอกรหัสแล้ว'); } catch { toast('คัดลอกไม่ได้ จดรหัสไว้แทน'); } } }, 'คัดลอกรหัส')),
+  ) });
+}
+/** 0.36 ตั้งค่าห้อง (แยกจากชวนเพื่อน): แจ้งเตือนของห้องนี้ · จัดการห้อง (หัวห้อง/ผู้ดูแล) · ห้องอื่น / ออกจากห้อง */
+function settingsSheet(room = rm.view?.room) {
+  if (!room) return;
+  openModal({ title: 'ตั้งค่าห้อง', body: h('div.rm-invitebox',
+    h('p.muted', `${KINDS[kindOf(room)].icon} ${KINDS[kindOf(room)].label} ${room.name}`),
     room.id === rm.view?.room.id ? notifyBox(room) : '',
     isMod() ? h('div.rm-manage', h('p.rm-grp', `${ROLES[myRole()][0]} คุณเป็น${ROLES[myRole()][1]}`),
       myRole() === 'head' ? h('button.list-btn', { onclick: () => { closeModal(); setTimeout(kindSheet, 320); } }, h('span.lk', 'ประเภทห้อง', h('small', KINDS[kindOf()].icon + ' ' + KINDS[kindOf()].label)), h('span.chev', { html: ic('right') })) : '',

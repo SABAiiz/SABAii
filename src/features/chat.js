@@ -101,6 +101,13 @@ export function chatRow() {
     at ? h('b.ch-badge.at', '@' + (at > 1 ? at : '')) : unread ? h('b.ch-badge', String(Math.min(unread, 99))) : h('span.chev', { html: ic('right') }));
 }
 /** บรรทัดใต้การ์ดงานในหน้าห้อง: มีคำถามรอคำตอบ (เหลือง) / ข้อความล่าสุด + เลขยังไม่อ่าน · ยังไม่มีใครคุย = ไม่แสดง (ไม่รก) */
+/** 0.36 ปุ่ม "แชท" ในแถวทางลัดของห้อง: ยังไม่อ่านกี่ข้อความ · มีคนแท็กไหม · ข้อความล่าสุดสั้น ๆ */
+export function chatInfo() {
+  if (!ctx || !ch.chans) return null;
+  const room = ch.chans.filter(c => !c.card);
+  const last = room.map(c => c.last).filter(Boolean).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  return { unread: room.reduce((a, c) => a + (c.unread || 0), 0), at: room.reduce((a, c) => a + (c.mention || 0), 0), line: last ? `${nameOf(last.by)}: ${last.body || (last.photo ? 'ส่งรูป' : '')}` : '' };
+}
 export function talkLine(card, dark = false) {
   const c = ch.chans?.find(x => x.card === card.id);
   if (!c || (!c.ask && !c.last)) return '';
