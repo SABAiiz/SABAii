@@ -2869,3 +2869,31 @@ body:has(#sheet.full):not(.note-mode) #stage-dim { visibility: hidden; }
 .ch-chip.g { background: #E3F6EC; color: #167A4A; }
 .ch-bar.ask { background: #FFF6DD; border-left-color: #F5B33B; }
 .list-btn.good { color: #167A4A; font-weight: 700; }
+
+/* ---------------------------------------------------------------- 0.36 ห้องใช้ง่ายขึ้น: ปุ่มหัวห้องมีคำ · แถวทางลัด 3 ปุ่ม · หัวข้อ "งานของห้อง" */
+.rm-hbtn { height: 42px; padding: 0 14px 0 11px; border-radius: 21px; display: inline-flex; align-items: center; gap: 6px; flex: none;
+  background: var(--blue); color: #fff; font: 700 14.5px var(--disp); position: relative; z-index: 1; }
+.rm-hbtn span { display: grid; } .rm-hbtn svg { width: 19px; height: 19px; }
+.rm-banner .rm-hbtn, .rm-banner.slim .rm-hbtn { background: var(--blue); color: #fff; box-shadow: none; }
+.rm-banner .rm-set { position: relative; z-index: 1; } .rm-banner.slim .rm-set { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px #E3E8F0; }
+.rm-set svg { width: 21px; height: 21px; }
+.rm-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 4px; }
+.rm-quick.two { grid-template-columns: repeat(2, 1fr); }
+.rm-q { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 11px 11px 10px; border-radius: 20px;
+  background: var(--surface); color: var(--ink); text-align: left; min-width: 0; }
+.rm-q:active { transform: scale(.97); }
+.rm-qi { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: #fff; color: var(--blue); margin-bottom: 6px; box-shadow: 0 1px 0 rgba(11,27,77,.04); }
+.rm-qi svg { width: 20px; height: 20px; }
+.rm-q > b { font: 700 14.5px/1.25 var(--disp); }
+.rm-q > small { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rm-q .ch-badge { position: absolute; top: 8px; right: 8px; }
+.rm-q.new .rm-qi { background: var(--blue); color: #fff; } .rm-q.new > small { color: var(--ink); font-weight: 600; }
+.rm-q.study .rm-qi { color: #1F8A5B; } .rm-q.study.on .rm-qi { background: #22B573; color: #fff; } .rm-q.study.on > small { color: #1F8A5B; font-weight: 600; }
+.rm-q.rm-add { margin: 0; } .rm-q.rm-add .rm-qi { background: var(--ink); color: #fff; } .rm-q.rm-add.off { opacity: .5; }
+.rm-sec { font: 700 13px var(--disp); color: var(--text-2); margin: 22px 0 -8px; letter-spacing: .01em; }
+body[data-rv="c"] .rm-q { background: rgba(255,255,255,.06); color: #E8ECF7; } body[data-rv="c"] .rm-qi { background: rgba(255,255,255,.1); }
+.rm-qr { width: 210px; margin: 4px auto 0; padding: 8px; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1.5px #E3E8F0; }
+.rm-qr svg { display: block; width: 100%; height: auto; border-radius: 14px; }
+.rm-qrtip { text-align: center; font: 700 15px var(--disp); margin: 10px 0 2px; }
+.rm-code.sm { margin: 8px 0 2px; gap: 6px; } .rm-code.sm span { width: 36px; height: 44px; font-size: 20px; border-radius: 12px; }
+.rm-codetip { text-align: center; font-size: 12.5px; margin-bottom: 12px; }

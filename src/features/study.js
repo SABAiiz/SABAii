@@ -47,7 +47,8 @@ const others = () => people().filter(p => !p.me);
 function paint() {
   if (!bar || !ctx) return;
   const onRoom = /^#\/?room(\/|$)/.test(location.hash), noteMode = document.body.classList.contains('note-mode');
-  const show = !!ctx.view() && !noteMode && !open && (st || (onRoom && ctx.view().room?.kind !== 'club')); // 0.32 ชมรมไม่มีอ่านด้วยกัน
+  // 0.36 แถบลอยขึ้นเฉพาะตอน "มีคนนั่งอยู่จริง" (ฉันนั่ง หรือเพื่อนนั่งในหน้าห้อง) — ตอนว่างใช้ปุ่ม "อ่านด้วยกัน" ในแถวทางลัดของห้องแทน ไม่ลอยทับการ์ด
+  const show = !!ctx.view() && !noteMode && !open && (st || (onRoom && ctx.view().room?.kind !== 'club' && others().length > 0)); // 0.32 ชมรมไม่มีอ่านด้วยกัน
   bar.hidden = !show;
   document.body.classList.toggle('has-study-bar', show);
   if (!show) return;
@@ -78,6 +79,9 @@ function pickWhat() {
     cards.map(c => h('button.list-btn', { onclick: () => go(c) }, h('span.lk', c.title, h('small', [c.subject || 'ไม่ระบุวิชา', c.status === 'doing' ? 'กำลังทำ' : ''].filter(Boolean).join(' · '))), h('span.chev', { html: ic('right') }))),
     h('button.list-btn', { onclick: () => go(null) }, h('span.lk', 'อ่านทบทวน / ไม่ระบุงาน'), h('span.chev', { html: ic('right') }))) });
 }
+/** 0.36 ปุ่มในแถวทางลัดของห้อง: นั่งอยู่กี่คน · ฉันนั่งอยู่ไหม */
+export function studyInfo() { return { me: !!st, n: ctx ? others().length : 0 }; }
+export function studyOpen() { if (!ctx) return; if (st) return openRoom(); pickWhat(); }
 /** 0.31 การ์ดพระเอก "ทำด้วยกัน" → เข้าห้องอ่านพร้อมงานนั้นเลย (นั่งอยู่แล้ว = เปิดห้องอ่าน) */
 export function studyStart(card) { if (!ctx) return; if (st) return openRoom(); start(card); }
 function start(card) {
