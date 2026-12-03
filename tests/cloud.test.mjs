@@ -6,6 +6,23 @@ import { createCloud } from '../src/data/cloud.js';
 function mem() { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }; }
 const res = (status, body) => ({ ok: status < 300, status, json: async () => body, blob: async () => body });
 
+test('mutable notebook bodies bypass the browser cache without changing image caching', async () => {
+  const storage = mem(), calls = [];
+  storage.setItem('sabaii-auth', JSON.stringify({ access_token: 'AT', expires_at: 4102444800000, user: { id: 'u1' } }));
+  const c = createCloud({ storage, url: 'https://x', now: () => 0, fetchFn: async (url, options) => {
+    calls.push(options);
+    return res(200, new Blob(['{"strokes":[]}']));
+  } });
+  await c.uploadJSON('page-test.json', { strokes: [] });
+  assert.deepEqual(await c.downloadJSON('page-test.json'), { strokes: [] });
+  await c.upload('image-id', new Blob(['bytes'], { type: 'image/jpeg' }));
+  await c.download('image-id');
+  assert.equal(calls[0].headers['cache-control'], '0');
+  assert.equal(calls[1].cache, 'no-store');
+  assert.equal(calls[2].headers['cache-control'], '31536000');
+  assert.equal(calls[3].cache, undefined);
+});
+
 test('Google: ไปหน้า authorize พร้อม PKCE → กลับมาด้วย ?code → แลกเป็นการเข้าสู่ระบบ · จำบัญชีไว้หลังเปิดใหม่', async () => {
   const calls = [], storage = mem();
   const fetchFn = async (url, o) => {

@@ -3,6 +3,28 @@ import { makeTask, updateTask, newId, isLive } from '../domain/tasks.js';
 import { toYMD } from '../domain/dates.js';
 import { blankPage } from '../domain/pages.js';
 
+export const PAGE_BODY = ['strokes', 'texts', 'imgs', 'shapes', 'lines'];
+export const pageBody = page => Object.fromEntries(PAGE_BODY.map(key => [key, page?.[key] || []]));
+const sameItem = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+/** Replay the changes made to the displayed page on top of the latest copy. */
+export function mergePageBody(base, draft, latest) {
+  return Object.fromEntries(PAGE_BODY.map(key => {
+    const before = base[key] || [], after = draft[key] || [], current = latest[key] || [];
+    if (before === current || before === after) return [key, before === current ? after : current];
+    const original = new Map(before.map(item => [item.id, item]));
+    const edited = new Map(after.map(item => [item.id, item]));
+    const merged = new Map();
+    for (const item of current) {
+      if (edited.has(item.id) || !original.has(item.id)) merged.set(item.id, item);
+    }
+    for (const item of after) {
+      if (!sameItem(original.get(item.id), item)) merged.set(item.id, item);
+    }
+    return [key, [...merged.values()]];
+  }));
+}
+
 export const SUBJECT_COLORS = ['#1769D2', '#E45465', '#16B76A', '#F4A340', '#8B5CF6', '#0EA5B7', '#D9468F', '#64748B'];
 
 // วิชาตั้งต้น — ลบ/ซ่อน/เปลี่ยนชื่อได้ทั้งหมดในหน้า "ฉัน"
@@ -23,6 +45,13 @@ export function createStore(db, { now = () => new Date() } = {}) {
   let attachmentIndex;
   const iso = () => now().toISOString();
   const emit = () => listeners.forEach(fn => fn(state));
+  const pageWrites = new Map();
+  async function withPage(id, write) {
+    const previous = pageWrites.get(id);
+    const next = (previous ? previous.catch(() => {}) : Promise.resolve()).then(write);
+    pageWrites.set(id, next);
+    try { return await next; } finally { if (pageWrites.get(id) === next) pageWrites.delete(id); }
+  }
 
   async function load() {
     const [tasks, subjects, attachments, books, pages, prefs] =
@@ -171,12 +200,27 @@ export function createStore(db, { now = () => new Date() } = {}) {
     emit();
   }
   /** บันทึกหน้า — ระหว่างเขียนไม่ต้องวาดทั้งแอปใหม่ (notify=false) แจ้งทีเดียวตอนออกจากหน้าเขียน */
-  async function savePage(p, notify = true) {
-    const v = { ...p, updated_at: iso() };
-    delete v.need_body; // ซิงก์: เขียนหน้านี้ในเครื่องแล้ว = ไม่เอาเนื้อหาจากคลาวด์มาทับ
-    await db.put('pages', v);
-    const i = state.pages.findIndex(x => x.id === v.id);
-    if (i >= 0) state.pages[i] = v; else state.pages.push(v);
+  async function savePage(p, notify = true, displayed = null) {
+    const v = await withPage(p.id, async () => {
+      const stored = state.pages.find(x => x.id === p.id);
+      const { need_body, body_base, ...head } = p;
+      if (stored && displayed) {
+        // Preserve page metadata changed by sync or reordering while the editor was open.
+        for (const key of ['paper', 'h', 'order', 'cover']) {
+          if (head[key] === displayed[key]) head[key] = stored[key];
+        }
+      }
+      const body = displayed && stored ? mergePageBody(displayed, p, stored) : pageBody(p);
+      const at = iso();
+      const page = { ...head, ...body, updated_at: stored?.updated_at > at ? stored.updated_at : at };
+      if (stored?.need_body || (!stored && need_body)) page.need_body = true;
+      if (stored?.body_base) page.body_base = stored.body_base;
+      else if (stored && PAGE_BODY.some(key => !sameItem(stored[key] || [], body[key]))) page.body_base = pageBody(stored);
+      await db.put('pages', page);
+      const i = state.pages.findIndex(x => x.id === page.id);
+      if (i >= 0) state.pages[i] = page; else state.pages.push(page);
+      return page;
+    });
     const b = state.books.find(x => x.id === v.book_id);
     if (b) { b.updated_at = v.updated_at; await db.put('books', b); }
     if (notify) emit();
@@ -222,7 +266,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
       app: 'SABAii.com', version: 1, exported_at: iso(),
       tasks: state.tasks, subjects: state.subjects, prefs: state.prefs,
       notes: state.attachments.filter(a => a.kind === 'text' || a.kind === 'page').map(({ blob, ...a }) => a),
-      books: state.books, pages: state.pages.map(p => ({ ...p, imgs: [] })),
+      books: state.books, pages: state.pages.map(({ body_base, ...p }) => ({ ...p, imgs: [] })),
     }, null, 2);
   }
 
@@ -275,18 +319,18 @@ export function createStore(db, { now = () => new Date() } = {}) {
   }
 
   /** ระบบซิงก์เขียนลงเครื่องเองแล้ว (ไม่ผ่านที่นี่ จะได้ไม่วนกลับไปเข้าคิวส่ง) — อัปเดตสถานะในหน่วยความจำแล้วแจ้งจอครั้งเดียว */
-  function applyRemote(changes) {
+  function applyRemote(changes, notify = changes.length > 0) {
     for (const { store: name, key, value } of changes) {
       if (name === 'prefs') { if (value) state.prefs[key] = value.value; else delete state.prefs[key]; continue; }
       const list = state[name], i = list.findIndex(x => x.id === key);
       if (value) { if (i >= 0) list[i] = value; else list.push(value); } else if (i >= 0) list.splice(i, 1);
       if (name === 'attachments') attachmentIndex = null;
     }
-    if (changes.length) emit();
+    if (notify) emit();
   }
 
   return {
-    state, load, applyRemote, subscribe: fn => (listeners.add(fn), () => listeners.delete(fn)),
+    state, load, applyRemote, withPage, subscribe: fn => (listeners.add(fn), () => listeners.delete(fn)),
     addTasks, patchTask, removeTask, restoreTask, purgeTask,
     addAttachment, removeAttachment, linkPage, attachmentsOf,
     ensureSubject, updateSubject, deleteSubject,
