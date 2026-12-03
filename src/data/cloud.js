@@ -231,6 +231,10 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
         await api(`/storage/v1/object/${BUCKET}`, { method: 'DELETE', body: { prefixes: files.map(f => `${uid}/${f.name}`) } });
         if (files.length < 1000) break;
       }
+      // 0.41 รูปที่ฉันอัปโหลดในห้อง (การ์ด + แชท · บัคเก็ต room-photos) — ลบให้หมดก่อน ไม่งั้นค้างอยู่ในห้องหลังลบบัญชี
+      const roomPics = await (await api('/rest/v1/rpc/my_room_photos', { method: 'POST', body: {} })).json();
+      for (let i = 0; Array.isArray(roomPics) && i < roomPics.length; i += 500)
+        await api('/storage/v1/object/room-photos', { method: 'DELETE', body: { prefixes: roomPics.slice(i, i + 500) } });
       await api('/rest/v1/rpc/delete_my_account', { method: 'POST', body: reason ? { p_reason: String(reason).slice(0, 500) } : {} });
       save(null);
     },

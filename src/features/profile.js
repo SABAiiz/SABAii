@@ -8,6 +8,7 @@ import { h, ic, put, toast, openModal, closeModal, confirmBox } from '../ui/kit.
 import { toYMD } from '../domain/dates.js';
 import { isLive, streakOf } from '../domain/tasks.js';
 import { app, S, today, subj, urlOf } from './shared.js';
+import { reportSheet, profileMenu, setBlock, ensureTerms } from './safety.js';
 
 const pf = { cards: new Map(), saved: null, tab: 'notes', root: null, arg: '', busy: new Set() };
 const blobs = new Map(); // รูปของเพื่อน: owner/id → object URL
@@ -87,6 +88,8 @@ export function profileView(root, arg = '') {
   } else if (me) {
     grid = local.length ? h('div.pf-grid', local.map(({ a, t }) => tile({ kind: a.kind, body: a.text, url: a.kind === 'image' ? urlOf(a, true) : '', title: t.title }, '', () => mySheet(a, t, sharedIds.get(a.id)), { shared: sharedIds.has(a.id) })))
       : h('div.pf-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้'));
+  } else if (c.blocked) {
+    grid = h('div.pf-empty', h('span.pf-lock', { html: ic('block') }), h('b', 'คุณบล็อก ' + c.name + ' อยู่'), h('small', 'ไม่เห็นข้อความแชทและโน้ตของกันและกัน · เลิกบล็อกได้ที่ปุ่มด้านบน'));
   } else if (!c.can_view) {
     grid = h('div.pf-empty', h('span.pf-lock', { html: ic('lock') }), h('b', 'โน้ตของ ' + c.name + ' เห็นได้เฉพาะเพื่อน'), h('small', 'เป็นเพื่อนกัน หรืออยู่ห้องเดียวกัน ถึงจะเห็นโน้ตที่แชร์'));
   } else {
@@ -95,7 +98,8 @@ export function profileView(root, arg = '') {
   }
 
   put(root,
-    h('div.phead.pf-head', back, h('h1', c.username ? '@' + c.username : me ? 'โปรไฟล์ของฉัน' : c.name), me ? h('button.iconbtn.pf-addf', { 'aria-label': 'แอดเพื่อน', onclick: friendsSheet, html: ic('users') }, c.incoming ? h('i.pf-badge', String(c.incoming)) : '') : ''),
+    h('div.phead.pf-head', back, h('h1', c.username ? '@' + c.username : me ? 'โปรไฟล์ของฉัน' : c.name), me ? h('button.iconbtn.pf-addf', { 'aria-label': 'แอดเพื่อน', onclick: friendsSheet, html: ic('users') }, c.incoming ? h('i.pf-badge', String(c.incoming)) : '')
+      : h('button.iconbtn.pf-more', { id: 'pf-more', 'aria-label': 'ตัวเลือก รายงาน หรือบล็อก', onclick: () => profileMenu(c, refreshAll) }, '⋯')),
     st.err ? h('p.rm-err', st.err) : '',
     h('section.pf-top',
       face(c, 84, me),
@@ -104,7 +108,7 @@ export function profileView(root, arg = '') {
     me && !c.username ? h('button.pf-nudge', { onclick: editSheet }, h('span', { html: ic('spark') }), h('span', h('b', 'ตั้ง @ชื่อผู้ใช้'), h('small', 'ให้เพื่อนค้นเจอและแอดคุณได้')), h('i', { html: ic('right') })) : '',
     h('div.pf-btns', me
       ? [h('button.pbtn', { onclick: editSheet }, 'แก้โปรไฟล์'), h('button.pbtn', { onclick: friendsSheet }, c.incoming ? `คำขอเป็นเพื่อน ${c.incoming}` : 'แอดเพื่อน')]
-      : relationButtons(c)),
+      : c.blocked ? [h('button.pbtn', { id: 'pf-unblock', onclick: async () => { if (await setBlock(c, false)) refreshAll(); } }, 'เลิกบล็อก')] : relationButtons(c)),
     h('div.pf-tabs', { role: 'tablist' }, (me ? [['notes', 'โน้ต'], ['saved', 'เก็บไว้']] : [['notes', 'โน้ตที่แชร์']]).map(([t, l]) =>
       h('button', { role: 'tab', 'aria-selected': String(pf.tab === t || !me), onclick: () => { pf.tab = t; if (t === 'saved') loadSaved(true); rerender(); } }, l))),
     me && pf.tab === 'notes' && local.length ? h('p.pf-hint', 'แตะโน้ตเพื่อแชร์ลงโปรไฟล์ · เพื่อนและคนในห้องเดียวกันจะเห็นเฉพาะชิ้นที่แชร์') : '',
@@ -181,6 +185,7 @@ function mySheet(a, t, shared) {
   const toggle = async () => {
     closeModal();
     if (shared) { if (await call('note_unshare', { p_attachment: a.id }, 'เลิกแชร์แล้ว')) refreshAll(); return; }
+    if (!await ensureTerms()) return;
     try { if (a.kind === 'image') await cloud().upload(a.id, a.blob); } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : 'อัปโหลดรูปไม่สำเร็จ'); return; }
     if (await call('note_share', { p_attachment: a.id, p_kind: a.kind, p_body: a.kind === 'text' ? a.text : null, p_subject: s.id ? s.name : null, p_title: t.title }, 'แชร์ลงโปรไฟล์แล้ว · เพื่อนและคนในห้องเห็นได้')) refreshAll();
   };
@@ -200,5 +205,6 @@ function noteSheet(n, owner) {
     h('div.rm-sheet-actions', h('button.btn' + (n.saved ? '.ghost' : '.primary'), { id: 'pf-save-note', onclick: async () => {
       closeModal();
       if (await call('note_save', { p_note: n.id, p_on: !n.saved }, n.saved ? 'เอาออกจากที่เก็บไว้แล้ว' : 'เก็บไว้แล้ว · ดูได้ที่โปรไฟล์ของฉัน › เก็บไว้')) { n.saved = !n.saved; pf.saved = null; refreshAll(); }
-    } }, n.saved ? 'เก็บไว้แล้ว · เอาออก' : 'เก็บไว้'))) });
+    } }, n.saved ? 'เก็บไว้แล้ว · เอาออก' : 'เก็บไว้'),
+      h('button.linkbtn.danger', { id: 'pf-report-note', onclick: () => { closeModal(); setTimeout(() => reportSheet({ kind: 'note', id: n.id, who: owner, onDone: refreshAll }), 300); } }, 'รายงานโน้ตนี้'))) });
 }
