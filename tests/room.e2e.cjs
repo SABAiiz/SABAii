@@ -44,7 +44,7 @@ function rpc(name, b, uid = ME) {
       return { ...brief(r), kind: r.kind || 'class', theme: r.theme || {}, notify: m.notify || 'all', fresh }; });
     case 'room_seen': { const m = mrec(b.p_room, uid); if (m) m.seen = ++db.clock; db.seenCalls = (db.seenCalls || 0) + 1; return null; }
     case 'room_create': { const r = { id: id(), name: b.p_name.trim(), code: 'K4M2' + (seq % 10) + 'X', head: uid, kind: b.p_kind || 'class' }; db.rooms.push(r); db.members.push({ room: r.id, user: uid, seen: ++db.clock }); return brief(r); }
-    case 'room_set_theme': if (!modIn(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้องหรือผู้ดูแล', '42501', 403); if (b.p_emoji && /[\x01-\x7f]/.test(b.p_emoji)) return err('อีโมจิไม่ถูกต้อง', '22023', 400); { const t = { p: b.p_preset, photo: b.p_photo || null, logo: b.p_logo || null, emoji: b.p_emoji || null }; db.rooms.find(r => r.id === b.p_room).theme = t; return t; }
+    case 'room_set_theme': if (roleIn(b.p_room, uid) !== 'head') return err('ตกแต่งห้องได้เฉพาะหัวห้อง', '42501', 403); if (b.p_emoji && /[\x01-\x7f]/.test(b.p_emoji)) return err('อีโมจิไม่ถูกต้อง', '22023', 400); { const t = { p: b.p_preset, photo: b.p_photo || null, logo: b.p_logo || null, emoji: b.p_emoji || null }; db.rooms.find(r => r.id === b.p_room).theme = t; return t; }
     case 'room_set_kind': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.rooms.find(r => r.id === b.p_room).kind = b.p_kind; return null;
     case 'room_notify_set': mrec(b.p_room, uid).notify = b.p_level; return null;
     case 'room_chat_notify_set': if (!['all', 'mention', 'off'].includes(b.p_level)) throw new Error('ค่าไม่ถูกต้อง'); mrec(b.p_room, uid).chat = b.p_level; return null;

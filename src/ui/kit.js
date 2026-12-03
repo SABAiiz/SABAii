@@ -93,6 +93,8 @@ export function pushBack(state) {
 }
 /** ถอยประวัติที่เราใส่เองไว้ โดยไม่ให้ตัวรับปุ่มย้อนกลับทำงาน */
 export function dropBack(key) { if (history.state?.[key]) { skipPop++; history.back(); } }
+/** ถอยหลายชั้นทีเดียว (n ชั้นที่เราใส่เอง) โดยไม่ให้ตัวรับปุ่มย้อนกลับทำงาน */
+export function dropBackN(n) { if (n > 0) { skipPop++; history.go(-n); } }
 
 /* ---------- กล่องล่าง (modal): ปิดด้วยปุ่มปิด · แตะพื้นหลัง · Esc · ปุ่มย้อนกลับ — ถ้ายังมีข้อความค้างจะถามก่อน ---------- */
 let cur = null;

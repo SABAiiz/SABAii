@@ -109,13 +109,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await wait(600);
   let st = await ui();
   check('ดึงแผ่นลง → โหมดโน้ต', st.noteMode && st.snapIdx === 0);
-  // 0.42 ดึงลง = กำแพงโน้ตแบบบอร์ด (เจ้าของ: "ลองทำสไตล์คล้าย ๆ pinterest") → แตะโน้ต = หน้างานเดิม
-  check('0.42 ดึงลง = กำแพงโน้ต 2 คอลัมน์ · โน้ตใหม่สุด (รูปฟิสิกส์) อยู่บนซ้าย · แผ่นเหลือบรรทัดเดียว', st.wall && await page.locator('#wall .wall-col').count() === 2
-    && await page.locator('#wall .wall-col').first().locator('.pin').first().getAttribute('data-id') === phy.id && await page.locator('.pane-note .wall-bar').isVisible());
+  // 0.42 ดึงลง = หน้างานทีละงานเหมือนเดิม · ปุ่มที่ 2 "คลัง" = คลังโน้ตแบบบอร์ด (เจ้าของ: "ให้เป็นปุ่มที่2ของหน้าโน้ตแบบเป็นคลัง")
+  check('0.42 ดึงลง = หน้างาน (ไม่ใช่คลัง) · มีปุ่มคลังข้างปุ่มย้อนกลับ', !st.wall && await page.locator('.pane-note .fstart').isVisible() && await page.locator('#note-lib').isVisible());
+  await shot('04a-detail');
+  await page.click('#note-lib'); await wait(600); st = await ui();
+  check('0.42 กดคลัง → คลังโน้ต 2 คอลัมน์ · โน้ตใหม่สุด (รูปฟิสิกส์) อยู่บนซ้าย · ปุ่มคลังหลบ', st.wall && await page.locator('#wall .wall-col').count() === 2
+    && await page.locator('#wall .wall-col').first().locator('.pin').first().getAttribute('data-id') === phy.id && !(await page.locator('#note-lib').isVisible()) && await page.locator('#wall .wall-top h2', { hasText: 'คลังโน้ต' }).count() > 0);
   await shot('04a-wall');
   await page.locator(`#wall .pin[data-id="${phy.id}"]`).first().click(); await wait(700);
   st = await ui();
-  check('0.42 แตะโน้ตบนกำแพง → หน้างานนั้น (รูปใหญ่ + แผ่นงาน)', !st.wall && st.pages[st.cur] === phy.id && await page.locator('.pane-note .fstart').isVisible());
+  check('0.42 แตะโน้ตในคลัง → หน้างานนั้น (รูปใหญ่ + แผ่นงาน)', !st.wall && st.pages[st.cur] === phy.id && await page.locator('.pane-note .fstart').isVisible());
   check('โหมดโน้ต: เมนูล่างหลบ + ปุ่ม "เริ่มทำ" · โครงเดียวกันตั้งแต่ก่อนเริ่ม (หน้าปก + กล่องโน้ต)', (await page.locator('#nav.away').count()) === 1 && await page.locator('.pane-note .fstart').isVisible() && await page.locator('.pane-note .fpane.is-todo .fpaper').isVisible());
   await page.locator('.pane-note .fstart').click(); await wait(300);
   check('"ทำเลย" = เริ่มทำ (จับเวลา) ไม่ติ๊กเสร็จ', (await tasks()).filter(t => t.status === 'done').length === 0 && (await tasks()).filter(t => t.status === 'doing').length === 1 && await page.locator('.pane-note .timer').isVisible());
@@ -144,7 +147,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('ปัดขึ้น → งานที่ 2 · แผ่นล่างเปลี่ยนตาม', st.cur === 1 && (await page.locator('.pane-note h2').textContent()) !== '', await page.locator('.pane-note h2').textContent());
   // ย้อนกลับของเครื่อง = ออกจากโหมดโน้ต
   await page.goBack(); await wait(500);
-  check('0.42 ย้อนกลับจากหน้างานที่เปิดจากกำแพง → กลับกำแพงโน้ต', (await ui()).noteMode && (await ui()).wall);
+  check('0.42 ย้อนกลับจากหน้างานที่เปิดจากคลัง → กลับคลังโน้ต', (await ui()).noteMode && (await ui()).wall);
+  await page.goBack(); await wait(500);
+  check('0.42 ย้อนกลับจากคลัง → หน้างาน (ยังอยู่โหมดโน้ต)', (await ui()).noteMode && !(await ui()).wall);
   await page.goBack(); await wait(500);
   check('ปุ่มย้อนกลับของเครื่อง → แผ่นขึ้น เมนูล่างกลับมา', !(await ui()).noteMode && (await page.locator('#nav.away').count()) === 0);
 
@@ -304,10 +309,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     check('นิ้ว: ลากที่จับลง แผ่นตามนิ้วระหว่างลาก', follow && Math.abs(follow[1] - (follow[0] - 8)) <= 12, follow?.join(' → '));
     check('นิ้ว: ลากลงสุด → โหมดโน้ต', (await tst()).noteMode);
     await tp.screenshot({ path: SHOTS ? `${SHOTS}/10-touch-notes.png` : '/dev/null' }).catch(() => {});
-    check('0.42 นิ้ว: ลากลงสุด = กำแพงโน้ต', (await tst()).wall && await tp.locator('#wall .pin').count() > 0);
+    check('0.42 นิ้ว: ลากลงสุด = หน้างาน · แตะปุ่มคลัง = คลังโน้ต', !(await tst()).wall && await (async () => { for (let k = 0; k < 2 && !(await tst()).wall; k++) { const b = await tp.locator('#note-lib').boundingBox(); await touch('touchStart', b.x + b.width / 2, b.y + b.height / 2); await touch('touchEnd'); await wait(600); } return (await tst()).wall && await tp.locator('#wall .pin').count() > 0; })());
     // แตะแรกหลังปัดด้วย CDP: Chrome ยังนับว่ามีการเลื่อนค้าง (fling) → แตะแรก = หยุดเลื่อน ไม่เกิด click (เหมือนแตะหยุดรายการที่กำลังไหลบนมือถือ) → แตะซ้ำได้
     for (let k = 0; k < 2 && (await tst()).wall; k++) { const b = await tp.locator('#wall .pin').first().boundingBox(); await touch('touchStart', b.x + b.width / 2, b.y + 30); await touch('touchEnd'); await wait(700); }
-    check('0.42 นิ้ว: แตะโน้ตบนกำแพง → หน้างาน', !(await tst()).wall && await tp.locator('.pane-note .fctl').isVisible());
+    check('0.42 นิ้ว: แตะโน้ตในคลัง → หน้างาน', !(await tst()).wall && await tp.locator('.pane-note .fctl').isVisible());
     const cta = await tp.locator('.pane-note .fctl button').first().boundingBox();
     await swipe(195, cta.y + 20, 4, { steps: 18 });
     const top = await sheetTop();
@@ -416,7 +421,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       await op.click('#tour-next'); await wait(k === scenes - 1 ? 500 : 950);
     }
     check('สอนใช้งาน: 9 ฉาก (มีงานตัวอย่าง) · ฉากโน้ตอยู่ในหน้าโน้ตจริง · จบแล้วปิดเอง กลับหน้าแรก · จำว่าดูแล้ว', scenes === 9
-      && seen.join() === 'intro:false,add:false,list:false,pull:false,board:true,start:true,clock:true,nav:false,end:false'
+      && seen.join() === 'intro:false,add:false,list:false,pull:false,lib:true,start:true,clock:true,nav:false,end:false'
       && !(await op.locator('#tour').count()) && await op.evaluate(() => window.__sabaii.state.prefs.toured === true && !window.__ui.homeState().noteMode), seen.join());
     // ทุกธีม × ทุกสถานะ: ชื่องาน + ปุ่มอยู่ในแผ่นล่างครบ ไม่ล้น (จอ 320 และ 390)
     await op.evaluate(() => window.__ui.setSnap(0)); await wait(700);

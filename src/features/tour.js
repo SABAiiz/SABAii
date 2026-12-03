@@ -5,7 +5,7 @@
 //   เปิดเองหลังทำแบบสอบถามเสร็จ · ดูใหม่ได้ที่หน้าฉัน · prefs.toured = ดูจบหรือกดข้ามแล้ว
 import { h, ic } from '../ui/kit.js';
 import { app, S } from './shared.js';
-import { setSnap, homeState, tourDetail, tourWall } from './home.js';
+import { setSnap, homeState, tourDetail } from './home.js';
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const wait = ms => new Promise(r => setTimeout(r, calm() ? 0 : ms));
@@ -16,9 +16,9 @@ const SCENES = [
   { id: 'intro', at: null, on: 'home', t: 'สอนใช้ SABAii ใน 30 วิ', s: 'ดูของจริงทีละจุด ข้ามได้ทุกเมื่อ' },
   { id: 'add', at: '#pane-home .tiles', on: 'home', t: 'จดงานได้ 4 ทาง', s: 'พูด · แนบรูป · พิมพ์ · ถ่ายรูป แอปเดาวิชากับวันส่งให้เอง' },
   { id: 'list', at: '#pane-home .tlist', on: 'home', tasks: true, t: 'งานใกล้ส่งอยู่ตรงนี้', s: 'เรียงตามวันส่ง แตะงานเพื่อเปิดโน้ตของงานนั้น' },
-  { id: 'pull', at: '#sheet .grab', on: 'mid', g: 'down', card: 'above', tasks: true, t: 'ดึงแผ่นลง = ดูโน้ต', s: 'ลากลงจนสุด โน้ตทุกงานเรียงเป็นบอร์ด' },
-  // 0.42 กำแพงโน้ต (แทนฉาก "ปัดดูให้ครบ")
-  { id: 'board', at: 'cover', on: 'note', tasks: true, t: 'โน้ตทุกงานอยู่บนบอร์ด', s: 'รูปกระดาน ใบงาน และที่จดไว้ เรียงใหม่สุดก่อน · แตะโน้ตเพื่อเปิดงานนั้น' },
+  { id: 'pull', at: '#sheet .grab', on: 'mid', g: 'down', card: 'above', tasks: true, t: 'ดึงแผ่นลง = ดูโน้ต', s: 'ลากลงจนสุด เห็นรูปโน้ตของงานทีละงาน ปัดขึ้นดูงานถัดไป' },
+  // 0.42 คลังโน้ต (ปุ่มที่ 2 ของหน้าโน้ต)
+  { id: 'lib', at: '#note-lib', on: 'note', tasks: true, t: 'คลังโน้ต', s: 'ทุกอย่างที่จดหรือถ่ายไว้ รวมไว้ที่นี่แบบบอร์ด แตะโน้ตเพื่อเปิดงานนั้น' },
   { id: 'start', at: '#pane-note .fctl', on: 'detail', tasks: true, t: 'กดเริ่มทำ แอปจับเวลาให้', s: 'ทำเสร็จกดอีกที ได้ตราปั๊มเป็นรางวัล' },
   { id: 'clock', at: '#note-clock', on: 'detail', tasks: true, t: 'ตั้งเตือนแบบพูดเอา', s: 'แตะนาฬิกาแล้วพูด เช่น "หกโมงเย็น" หรือ "พรุ่งนี้เช้า"' },
   { id: 'nav', at: '#nav', on: 'home', g: 'side', t: 'เมนูลากได้', s: 'แตะ หรือวางนิ้วแล้วลากไปหน้างาน ห้อง และหน้าฉัน' },
@@ -80,8 +80,7 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
   async function stageFor(sc) {
     if (sc.on === where) return;
     const prev = where; where = sc.on;
-    if (sc.on === 'note') { if (!document.body.classList.contains('note-mode')) { setSnap(0); await wait(560); } else if (prev === 'detail') { tourWall(); await wait(480); } }
-    else if (sc.on === 'detail') { if (!document.body.classList.contains('note-mode')) { setSnap(0); await wait(400); } tourDetail(); await wait(620); }
+    if (sc.on === 'note' || sc.on === 'detail') { if (!document.body.classList.contains('note-mode')) { setSnap(0); await wait(560); } tourDetail(); }
     else { setSnap(sc.on === 'mid' ? 1 : 2); await wait(prev ? 480 : 60); }
   }
 

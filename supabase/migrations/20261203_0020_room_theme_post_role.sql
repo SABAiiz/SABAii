@@ -1,7 +1,7 @@
 -- SABAii 0.42: ตกแต่งห้อง + ยศเลือกได้ว่าใครพิมพ์ในหัวข้อคุยได้
 --   rooms.theme               หน้าตาแถบบนของห้อง (เหมือนกันทุกคนในห้อง)
 --                             {"p": "<ชุดสี>", "photo": "<ห้อง>/<ไฟล์>.jpg" | null, "logo": "<ห้อง>/<ไฟล์>.jpg" | null, "emoji": "🏫" | null}
---                             เปลี่ยนได้เฉพาะหัวห้อง/ผู้ดูแล (room_set_theme) · รูปต้องอยู่ในโฟลเดอร์ของห้องในบัคเก็ต room-photos
+--                             เปลี่ยนได้เฉพาะหัวห้อง (room_set_theme) · รูปต้องอยู่ในโฟลเดอร์ของห้องในบัคเก็ต room-photos
 --   room_channels.post_role   ใครพิมพ์ในหัวข้อนี้ได้: all ทุกคน · scribe คนจดขึ้นไป · mod ผู้ดูแลขึ้นไป · head หัวห้องเท่านั้น
 --                             (ทุกคนยังอ่านและกดอีโมจิได้) · locked เดิม = mod · ทริกเกอร์ทำให้ locked ตรงกับ post_role เสมอ
 --                             (แอปรุ่นเก่าที่ส่ง p_locked ยังใช้ได้ · แจ้งเตือนแชทยังดู locked = หัวข้อประกาศ)
@@ -66,7 +66,7 @@ create or replace function public.room_set_theme(p_room uuid, p_preset text, p_p
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare t jsonb;
 begin
-  perform private.room_need_mod(p_room);
+  if (select auth.uid()) is null or private.room_head_id(p_room) is distinct from (select auth.uid()) then raise exception 'ตกแต่งห้องได้เฉพาะหัวห้อง' using errcode = '42501'; end if;
   if p_preset is null or p_preset !~ '^[a-z0-9-]{1,16}$' then raise exception 'ชุดสีไม่ถูกต้อง' using errcode = '22023'; end if;
   if not private.room_photo_ok(p_room, p_photo) or not private.room_photo_ok(p_room, p_logo) then raise exception 'รูปไม่ถูกต้อง' using errcode = '22023'; end if;
   -- อีโมจิ: 1–8 ตัวอักษร ไม่มีตัวอักษร ASCII เลย (กันแท็ก/สคริปต์ — แอปก็ไม่ใส่เป็น HTML อยู่แล้ว)
