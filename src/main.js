@@ -13,7 +13,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.34.1';
+globalThis.SABAII_VERSION = '0.35.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -35,7 +35,7 @@ function keepFresh() {
   }).catch(() => {});
   sw.addEventListener('controllerchange', () => { if (hadOld) pending = true; });
   // เปิดกล่อง/พิมพ์ค้าง/วาด/อ่านด้วยกันอยู่ = ยังไม่โหลดใหม่ (กันของหาย) · รอสลับออกรอบหน้า
-  const busy = () => route().name === 'book' || document.querySelector('.modal, #onboard, .mscrim, #study, body.has-study-bar, [contenteditable="true"]') ||
+  const busy = () => route().name === 'book' || document.querySelector('.modal, #onboard, .mscrim, #study, #chat, body.has-study-bar, [contenteditable="true"]') ||
     [...document.querySelectorAll('textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file])')].some(el => el.value);
   document.addEventListener('visibilitychange', () => { if (pending && document.visibilityState === 'hidden' && !busy()) location.reload(); });
 }

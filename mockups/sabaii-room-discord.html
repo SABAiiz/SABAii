@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii ห้องแบบ Discord</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+<style>
+/* ภาพเสนอ (2 ธ.ค. 69): เจ้าของ "ไอห้องที่เขาไปอะ อยากให้ทำเหมือน discord ได้ ขอแบบคล้ายๆเลย"
+   โครงแบบ Discord: แถบห้องซ้าย (เหมือนเซิร์ฟเวอร์) · ช่อง # ในห้อง · อ่านด้วยกัน = ช่องเสียง (เห็นหน้าคนที่นั่งอยู่) · รายชื่อแยกตามยศ สีชื่อตามยศ
+   การ์ดงาน = ข้อความในช่อง #การบ้าน (ไม่มีแชทอิสระ — ช่องพิมพ์ด้านล่าง = เพิ่มการ์ด) */
+:root{--ink:#0B1B4D;--t2:#5E6B85;--t3:#98A2B8;--blue:#0A6CF1;--live:#23C27A;--idle:#F5B33B;--off:#7C849C;--red:#F0474B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1500px;margin:0 auto;padding:0 40px 50px}
+.hero{padding:44px 0 20px}
+.hero h1{font:700 44px/1.15 Anuphan}
+.hero p{font-size:17px;color:var(--t2);margin-top:8px;max-width:64em}
+.dir{border-radius:30px;padding:22px 24px 28px;background:#F3F5FA;margin-top:22px}
+.dir.best{background:#EEF1FF;outline:3px solid #5865F2;outline-offset:-3px}
+.dir .k{font:800 14px Inter;color:var(--t3)}
+.dir h3{font:700 26px Anuphan;margin:2px 0 4px}
+.dir>p{font-size:15px;color:var(--t2);max-width:70em}
+.flag{display:inline-block;background:#5865F2;color:#fff;font:700 12.5px Anuphan;padding:3px 11px;border-radius:999px;margin-left:8px;vertical-align:5px}
+.phones{display:flex;gap:26px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;align-items:center}
+.cap{width:310px;margin-top:10px;font-size:13.5px;color:var(--t2);text-align:center}
+.cap b{color:var(--ink);font-family:Anuphan}
+
+/* phone */
+.ph{width:310px;height:660px;border-radius:46px;background:#06080F;padding:7px;flex:none;box-shadow:0 30px 60px -30px rgba(11,27,77,.55)}
+.sc{width:100%;height:100%;border-radius:40px;overflow:hidden;position:relative;background:var(--bg);color:var(--fg)}
+.sb{height:38px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0 30px;font:700 13.5px Inter;position:relative;z-index:3}
+.sb i{width:23px;height:11px;border:1.5px solid currentColor;border-radius:3.5px;opacity:.85}
+.nav{position:absolute;z-index:6;left:12px;right:12px;bottom:12px;height:56px;border-radius:24px;display:grid;grid-template-columns:repeat(4,1fr);padding:5px;font:600 10.5px Anuphan;background:var(--navbg);color:var(--navfg);box-shadow:var(--navsh);backdrop-filter:blur(14px)}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:19px}
+.nav svg{width:19px;height:19px}
+.nav .on{background:var(--navon);color:var(--navonfg);font-weight:700}
+
+/* themes */
+.dark{--bg:#1C1F2B;--fg:#E6E9F2;--rail:#13151E;--pane:#1C1F2B;--card:#262A38;--card2:#2E3344;--mut:#9AA1B5;--mut2:#6E7690;--line:rgba(255,255,255,.06);--hov:#2A2F40;--accent:#6C78FF;
+  --navbg:rgba(19,21,30,.92);--navfg:#9AA1B5;--navon:#2E3344;--navonfg:#fff;--navsh:0 0 0 1px rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.5);--ring:#1C1F2B;--railring:#13151E}
+.light{--bg:#fff;--fg:#0B1B4D;--rail:#EEF2F9;--pane:#fff;--card:#F5F7FB;--card2:#EAEFF7;--mut:#5E6B85;--mut2:#98A2B8;--line:#E8ECF4;--hov:#EEF3FF;--accent:#0A6CF1;
+  --navbg:rgba(255,255,255,.9);--navfg:#3A466A;--navon:linear-gradient(115deg,#E7E0FF,#DCEAFF 50%,#FFE2EA);--navonfg:#0B1B4D;--navsh:0 0 0 1px rgba(255,255,255,.7) inset,0 8px 26px rgba(11,27,77,.16);--ring:#fff;--railring:#EEF2F9}
+
+/* role colours (ชื่อสีตามยศ แบบ Discord) */
+.r-head{color:#F5B33B}.r-mod{color:#A78BFA}.r-scribe{color:#4FA3FF}.r-mem{color:var(--fg)}
+.light .r-head{color:#B7791F}.light .r-mod{color:#7C3AED}.light .r-scribe{color:#0A6CF1}
+
+/* avatar */
+.av{width:var(--s,32px);height:var(--s,32px);border-radius:50%;flex:none;position:relative;background:var(--c,#556);display:grid;place-items:center;color:#fff;font:700 13px Anuphan}
+.av img{width:100%;height:100%;border-radius:50%;display:block}
+.av[data-st]:after{content:"";position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 3px var(--ring)}
+.av[data-st=on]:after{background:var(--live)}.av[data-st=idle]:after{background:var(--idle)}.av[data-st=off]:after{background:var(--off)}
+.av[data-st=focus]:after{background:var(--red)}
+
+/* layout 1: rail + channels */
+.split{position:absolute;top:38px;bottom:0;left:0;right:0;display:grid;grid-template-columns:68px 1fr}
+.rail{background:var(--rail);padding:8px 0 90px;display:flex;flex-direction:column;align-items:center;gap:9px}
+.srv{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 14px Anuphan;color:#fff;position:relative;transition:.2s}
+.srv.on{border-radius:16px}
+.srv.on:before{content:"";position:absolute;left:-11px;top:6px;bottom:6px;width:5px;border-radius:0 4px 4px 0;background:var(--fg)}
+.srv.un:before{content:"";position:absolute;left:-11px;top:18px;height:10px;width:5px;border-radius:0 4px 4px 0;background:var(--fg)}
+.srv .bd{position:absolute;right:-3px;bottom:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font:800 11px/19px Inter;text-align:center;box-shadow:0 0 0 3px var(--railring)}
+.srv.me{background:var(--card2);color:var(--accent)}
+.srv.add{background:var(--card2);color:var(--live);font:400 26px/1 Inter}
+.srv.find{background:var(--card2);color:var(--live)}
+.srv svg{width:22px;height:22px}
+.rsep{width:30px;height:2px;border-radius:2px;background:var(--line)}
+.chan{background:var(--pane);border-radius:16px 0 0 0;overflow:hidden;position:relative}
+.ban{height:86px;background:var(--banimg);position:relative}
+.ban:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,var(--pane))}
+.rh{padding:0 14px;margin-top:-26px;position:relative;z-index:1}
+.rh h4{font:700 21px/1.2 Anuphan;display:flex;align-items:center;gap:6px}
+.rh h4 svg{width:15px;height:15px;opacity:.7}
+.rh .meta{font:600 11.5px Anuphan;color:var(--mut);display:flex;gap:10px;align-items:center;margin-top:3px}
+.rh .meta i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.rbtns{display:flex;gap:7px;margin:10px 14px 4px}
+.rbtns span{flex:1;height:32px;border-radius:10px;background:var(--card2);display:flex;align-items:center;justify-content:center;gap:5px;font:700 11.5px Anuphan}
+.rbtns span.p{background:var(--accent);color:#fff}
+.rbtns svg{width:14px;height:14px}
+.cat{font:700 10.5px Anuphan;color:var(--mut2);letter-spacing:.04em;margin:12px 14px 3px;display:flex;justify-content:space-between}
+.ch{display:flex;align-items:center;gap:7px;margin:1px 8px;padding:5px 8px;border-radius:9px;font:600 13.5px Anuphan;color:var(--mut)}
+.ch .h{font:500 19px/1 Inter;width:16px;text-align:center;opacity:.7}
+.ch svg{width:16px;height:16px;opacity:.75}
+.ch.un{color:var(--fg);font-weight:700}
+.ch.on{background:var(--hov);color:var(--fg)}
+.ch .n{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font:800 10.5px/18px Inter;text-align:center}
+.ch .lock{margin-left:auto;font-size:11px;opacity:.6}
+.vc{margin:0 8px 0 33px;display:flex;flex-direction:column;gap:3px;padding:2px 0 4px}
+.vc div{display:flex;align-items:center;gap:7px;font:600 12px Anuphan;color:var(--mut)}
+.vc .av{--s:22px;font-size:10px}
+.vc em{font:700 9.5px Inter;font-style:normal;margin-left:auto;padding:1px 6px;border-radius:6px;background:rgba(240,71,75,.16);color:#FF7A7D}
+.light .vc em{background:#FFE7E8;color:#D3343A}
+.vc .bar{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--live) 62%,var(--card2) 0);width:60px;margin-left:auto}
+
+/* layout 2: channel view */
+.top{display:flex;align-items:center;gap:8px;padding:4px 14px 10px;border-bottom:1px solid var(--line)}
+.top .bk{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card)}
+.top .bk svg{width:16px;height:16px}
+.top b{font:700 17px Anuphan;display:flex;align-items:center;gap:5px}
+.top b span{font:500 22px/1 Inter;opacity:.55}
+.top small{display:block;font:600 10.5px Anuphan;color:var(--mut);margin-top:-2px}
+.top .rt{margin-left:auto;display:flex;gap:6px}
+.top .rt i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card)}
+.top .rt svg{width:16px;height:16px}
+.feed{padding:4px 12px 140px;overflow:hidden;height:calc(100% - 90px);-webkit-mask:linear-gradient(#000 78%,transparent 90%)}
+.day{display:flex;align-items:center;gap:8px;font:700 10.5px Anuphan;color:var(--mut2);margin:10px 0 4px}
+.day:before,.day:after{content:"";flex:1;height:1px;background:var(--line)}
+.msg{display:grid;grid-template-columns:36px 1fr;gap:9px;margin-top:10px}
+.msg .av{--s:36px}
+.who{font:700 13.5px/1.2 Anuphan;display:flex;align-items:center;gap:5px}
+.who small{font:500 10px Inter;color:var(--mut2)}
+.who .tg{font:700 9px Anuphan;padding:0 5px;border-radius:5px;background:var(--card2);color:var(--mut)}
+.txt{font-size:12.5px;color:var(--mut);margin-top:1px}
+.emb{margin-top:5px;border-radius:10px;background:var(--card);border-left:4px solid var(--sc,#6C78FF);padding:8px 10px 9px;position:relative}
+.emb .s{font:700 10.5px Anuphan;color:var(--sc)}
+.emb .t{font:700 14px/1.3 Anuphan;color:var(--fg);margin-top:1px}
+.emb .d{font:600 11px Anuphan;color:var(--mut);margin-top:2px;display:flex;gap:8px;align-items:center}
+.emb .d .due{color:#FF7A7D}
+.light .emb .d .due{color:#D3343A}
+.emb .ph2{position:absolute;right:9px;top:9px;width:50px;height:50px;border-radius:8px;background:var(--pimg) center/cover}
+.emb.pend{border-left-color:var(--idle);background:linear-gradient(90deg,rgba(245,179,59,.12),var(--card) 60%)}
+.reac{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.reac>span{height:24px;border-radius:8px;padding:0 7px;display:flex;align-items:center;gap:4px;background:var(--card);font:700 11px Inter;color:var(--mut);box-shadow:inset 0 0 0 1px var(--line)}
+.reac>span.me{background:rgba(108,120,255,.18);box-shadow:inset 0 0 0 1px var(--accent);color:var(--fg)}
+.light .reac>span.me{background:#E6EFFF}
+.reac>span.add{padding:0 8px}
+.reac .mini{display:flex}
+.reac .mini .av{--s:16px;margin-left:-5px;box-shadow:0 0 0 2px var(--card)}
+.reac .mini .av:first-child{margin-left:0}
+.sys{display:flex;align-items:center;gap:8px;font:600 11.5px Anuphan;color:var(--mut);margin:12px 0 0 4px}
+.sys b{color:var(--fg)}
+.sys .ar{color:var(--live);font:700 15px Inter}
+.comp{position:absolute;left:12px;right:12px;bottom:78px;height:42px;border-radius:14px;background:var(--card);display:flex;align-items:center;gap:9px;padding:0 6px 0 6px;font:600 12.5px Anuphan;color:var(--mut2);z-index:5;box-shadow:0 -14px 20px var(--bg)}
+.comp .pl{width:30px;height:30px;border-radius:50%;background:var(--card2);display:grid;place-items:center;color:var(--fg);font:400 20px/1 Inter}
+.comp .cam{margin-left:auto;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:#fff}
+.comp svg{width:16px;height:16px}
+
+/* layout 3: members */
+.mem{padding:2px 14px 120px}
+.srch{height:34px;border-radius:10px;background:var(--card);display:flex;align-items:center;gap:7px;padding:0 10px;font:600 12px Anuphan;color:var(--mut2);margin:6px 0 4px}
+.srch svg{width:14px;height:14px}
+.inv{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--card);margin:8px 0 2px}
+.inv .ic{width:34px;height:34px;border-radius:50%;background:var(--accent);display:grid;place-items:center;color:#fff}
+.inv .ic svg{width:17px;height:17px}
+.inv b{font:700 13px Anuphan;display:block;line-height:1.2}
+.inv small{font:700 11px Inter;color:var(--mut);letter-spacing:.08em}
+.grp{font:700 10.5px Anuphan;color:var(--mut2);margin:13px 0 3px;letter-spacing:.03em}
+.mr{display:flex;align-items:center;gap:10px;padding:5px 4px}
+.mr .av{--s:36px}
+.mr b{font:700 13.5px/1.2 Anuphan;display:flex;align-items:center;gap:4px}
+.mr small{display:block;font:600 11px/1.3 Anuphan;color:var(--mut)}
+.mr.off{opacity:.45}
+.mr .act{display:flex;align-items:center;gap:4px}
+.mr .act svg{width:12px;height:12px}
+
+/* small notes under options */
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+.note{background:#fff;border-radius:18px;padding:14px 16px;font-size:14px;color:var(--t2)}
+.note b{display:block;color:var(--ink);font:700 15.5px Anuphan;margin-bottom:2px}
+</style></head>
+<body><div class="wrap">
+<div class="hero">
+  <h1>ห้องแบบ Discord</h1>
+  <p>โครงเหมือน Discord: แถบห้องด้านซ้ายแทนเซิร์ฟเวอร์ · ในห้องมีช่อง # แยกเรื่อง · <b>อ่านด้วยกัน = ช่องเสียง</b> เห็นหน้าคนที่นั่งอยู่ · รายชื่อแยกตามยศ ชื่อสีตามยศ จุดสถานะ · การ์ดงานโผล่เป็น "ข้อความ" ในช่อง กดอีโมจิ ✅ ✏️ แทนปุ่ม<br>ยังไม่มีแชทอิสระ — ช่องพิมพ์ล่างสุดคือ <b>เพิ่มการ์ด</b> (ถ้าอยากให้คุยได้ด้วย บอกได้ เพิ่มช่อง #คุยเล่น ได้ทีหลัง)</p>
+</div>
+
+<!-- ============ A dark -->
+<section class="dir best">
+  <div class="k">A</div>
+  <h3>มืดแบบ Discord เลย<span class="flag">คล้ายสุด</span></h3>
+  <p>พื้นมืดทั้งห้อง แถบห้องซ้ายมือ ห้องที่มีของใหม่มีขีดขาวกับเลขแดง · เข้าห้องอื่นแค่แตะไอคอน · ปุ่มนำทางล่างของแอปยังอยู่เหมือนเดิม</p>
+  <div class="phones" id="A"></div>
+</section>
+
+<!-- ============ B light -->
+<section class="dir">
+  <div class="k">B</div>
+  <h3>โครง Discord แต่สีของ SABAii</h3>
+  <p>โครงเดียวกันทุกอย่าง แต่พื้นขาว ปุ่มฟ้าแบบแอป เข้ากับหน้าอื่น ไม่สะดุดตอนสลับแท็บ</p>
+  <div class="phones" id="B"></div>
+</section>
+
+<div class="notes">
+  <div class="note"><b>ช่องในห้อง</b>#การบ้าน · #สอบ · #ประกาศ (หัวห้อง/ผู้ดูแลโพสต์ได้เท่านั้น 🔒) · หัวห้องเพิ่มช่องเองได้ เช่น #กีฬาสี</div>
+  <div class="note"><b>โต๊ะอ่านหนังสือ</b>แตะเพื่อนั่งด้วยกัน — เห็นหน้าใครนั่งอยู่ จับเวลาโฟกัสด้วยกัน (จุดแดง = ห้ามกวน) ไม่มีเสียงจริง</div>
+  <div class="note"><b>ของเดิมยังอยู่ครบ</b>ยศ 👑🛡️✏️ · ยืนยันการ์ด 2 คน · รูปกระดาน · ใครกำลังทำ · เพิ่มเข้างานฉัน · แจ้งเตือนของแต่ละห้อง</div>
+</div>
+</div>
+
+<script>
+const face=(bg,hair,skin,shirt)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${bg}"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="${shirt}"/><rect x="17" y="22" width="6" height="8" rx="3" fill="${skin}"/><circle cx="20" cy="17.5" r="8" fill="${skin}"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="${hair}"/></svg>`);
+const F={me:face('#DCEAFF','#2B1B12','#F2C9A5','#0A6CF1'),may:face('#FFE3D6','#1E1410','#EDB98F','#F08A5D'),ton:face('#E2F6EC','#1A1A1A','#D9A27A','#1F8A5B'),nam:face('#EEE8FF','#3A2418','#F5D0B0','#8B7CF6'),ja:face('#FDE2EC','#5A2E1A','#F4C7A8','#E86FA0'),bo:face('#FFF1CC','#2A1A10','#E9B48C','#C08A1E')};
+const av=(k,st,s)=>`<span class="av" ${st?`data-st="${st}"`:''} style="${s?`--s:${s}px;`:''}${k==='pan'?'--c:#7A86A8':''}">${k==='pan'?'ป':`<img src="${F[k]}">`}</span>`;
+const I={
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+ task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+ ppl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M17 14.5c2.4 0 4 1.5 4.5 4.5"/></svg>',
+ me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.3-2 3.2-3 5.5-3s4.2 1 5.5 3"/></svg>',
+ down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5 8 12l7 7"/></svg>',
+ bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+ invite:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5 1.6 0 3 .4 4.1 1.2M19 14v6M16 17h6"/></svg>',
+ search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg>',
+ cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+ table:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9h18M5 9v10M19 9v10M7 5h10"/></svg>',
+ compass:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
+ sab:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c1 3.8 3.7 6.5 7.5 7.5-3.8 1-6.5 3.7-7.5 7.5-1-3.8-3.7-6.5-7.5-7.5 3.8-1 6.5-3.7 7.5-7.5z"/></svg>',
+ pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+};
+const nav=`<div class="nav"><span>${I.home}หน้าหลัก</span><span>${I.task}งาน</span><span class="on">${I.ppl}ห้อง</span><span>${I.me}ฉัน</span></div>`;
+const sb=`<div class="sb"><span>9:41</span><i></i></div>`;
+const banA='radial-gradient(120% 120% at 90% 0%,rgba(124,92,255,.85),transparent 60%),radial-gradient(90% 100% at 0% 100%,rgba(35,194,122,.55),transparent 60%),linear-gradient(140deg,#2B2F7A,#171C45)';
+const banB='radial-gradient(120% 120% at 90% 0%,rgba(107,140,255,.6),transparent 60%),radial-gradient(90% 100% at 0% 100%,rgba(255,170,200,.6),transparent 60%),linear-gradient(140deg,#CFDDFF,#EDE6FF)';
+
+function screen1(ban){return `<div class="ph"><div class="sc">${sb}
+<div class="split">
+ <div class="rail">
+  <div class="srv me">${I.sab}</div>
+  <div class="rsep"></div>
+  <div class="srv on" style="background:linear-gradient(140deg,#5865F2,#8B5CF6)">ม.4/2</div>
+  <div class="srv un" style="background:#E8833A">ดนตรี<span class="bd">2</span></div>
+  <div class="srv" style="background:#1F9D63">โครง<br></div>
+  <div class="srv" style="background:#D6457A;font-size:12px">ติวเข้ม</div>
+  <div class="srv add">+</div>
+  <div class="srv find">${I.compass}</div>
+ </div>
+ <div class="chan" style="--banimg:${ban}">
+  <div class="ban"></div>
+  <div class="rh"><h4>ม.4/2 ${I.down}</h4>
+   <div class="meta"><span><i style="background:var(--live)"></i>ออนไลน์ 4</span><span><i style="background:var(--off)"></i>สมาชิก 6</span></div></div>
+  <div class="rbtns"><span class="p">${I.invite}ชวนเพื่อน</span><span>${I.bell}แจ้งเตือน</span></div>
+  <div class="cat"><span>งานของห้อง</span><span>+</span></div>
+  <div class="ch un on"><span class="h">#</span>การบ้าน<span class="n">3</span></div>
+  <div class="ch un"><span class="h">#</span>สอบ<span class="n">1</span></div>
+  <div class="ch"><span class="h">#</span>ประกาศ<span class="lock">🔒</span></div>
+  <div class="ch"><span class="h">#</span>กีฬาสี</div>
+  <div class="cat"><span>อ่านด้วยกัน</span><span>+</span></div>
+  <div class="ch un">${I.table}โต๊ะยาว 1</div>
+  <div class="vc"><div>${av('may','focus')}มายด์<em>25:00</em></div><div>${av('ton','focus')}ต้น<em>25:00</em></div></div>
+  <div class="ch">${I.table}โต๊ะยาว 2</div>
+ </div>
+</div>${nav}</div></div>`}
+
+function screen2(){return `<div class="ph"><div class="sc">${sb}
+<div class="top"><span class="bk">${I.back}</span><div><b><span>#</span>การบ้าน</b><small>ม.4/2 · การ์ดงานของทั้งห้อง</small></div><div class="rt"><i>${I.search}</i><i>${I.ppl}</i></div></div>
+<div class="feed">
+ <div class="day">เมื่อวาน</div>
+ <div class="msg">${av('pan','off')}<div><div class="who r-mem">ปั้น <small>16:40</small></div>
+  <div class="emb" style="--sc:#2FB574;--pimg:url(../assets/landing/photos/sheet.jpg)"><div class="s">อังกฤษ</div><div class="t">Unit 5 Workbook</div><div class="d"><span class="due">ส่งวันนี้</span></div><span class="ph2"></span></div>
+  <div class="reac"><span class="me">✅ 3</span><span>✏️ 1</span><span class="add">＋ งานฉัน</span></div></div></div>
+ <div class="day">วันนี้</div>
+ <div class="msg">${av('may','on')}<div><div class="who r-mod">มายด์ <span class="tg">🛡️ ผู้ดูแล</span> <small>08:12</small></div>
+  <div class="txt">ครูเขียนบนกระดานคาบแรก</div>
+  <div class="emb" style="--sc:#8B7CF6;--pimg:url(../assets/landing/photos/chalk.jpg)"><div class="s">ฟิสิกส์</div><div class="t">แบบฝึกหัด 3.2<br>ข้อ 1–10</div><div class="d"><span class="due">ส่งพรุ่งนี้</span></div><span class="ph2"></span></div>
+  <div class="reac"><span>✅ 2</span><span class="me"><span class="mini">${av('ton')}${av('nam')}${av('me')}</span>✏️ 3</span></div></div></div>
+ <div class="sys"><span class="ar">→</span><span><b>น้ำ</b> เริ่มทำ แบบฝึกหัด 3.2</span></div>
+ <div class="msg">${av('nam','idle')}<div><div class="who r-mem">น้ำ <small>09:30</small></div>
+  <div class="emb pend" style="--sc:#F5B33B"><div class="s">ไทย · รอยืนยัน 1/2</div><div class="t">ท่องกลอน 10 บท</div><div class="d">🗣️ ครูพูดในห้อง · ส่ง อา. 6 ธ.ค.</div></div>
+  <div class="reac"><span class="me">👍 ครูสั่งจริง 1</span><span>👎 ไม่มีงานนี้</span></div></div></div>
+</div>
+<div class="comp"><span class="pl">+</span>เพิ่มการ์ดใน #การบ้าน<span class="cam">${I.cam}</span></div>
+${nav}</div></div>`}
+
+function screen3(){
+ const row=(k,st,n,cls,act,off)=>`<div class="mr${off?' off':''}">${av(k,st)}<div><b class="${cls}">${n}</b><small class="act">${act}</small></div></div>`;
+ return `<div class="ph"><div class="sc">${sb}
+<div class="top"><span class="bk">${I.back}</span><div><b>สมาชิก</b><small>ม.4/2 · 6 คน</small></div></div>
+<div class="mem">
+ <div class="srch">${I.search}ค้นหาเพื่อน</div>
+ <div class="inv"><span class="ic">${I.invite}</span><div><b>ชวนเพื่อนเข้าห้อง</b><small>K4M21X</small></div></div>
+ <div class="grp">👑 หัวห้อง — 1</div>
+ ${row('me','on','มินนี่ (ฉัน)','r-head','ออนไลน์')}
+ <div class="grp">🛡️ ผู้ดูแล — 1</div>
+ ${row('may','focus','มายด์','r-mod',`${I.table} โต๊ะยาว 1 · โฟกัสอยู่`)}
+ <div class="grp">✏️ คนจด — 1</div>
+ ${row('ton','focus','ต้น','r-scribe',`${I.table} โต๊ะยาว 1 · โฟกัสอยู่`)}
+ <div class="grp">ออนไลน์ — 1</div>
+ ${row('nam','idle','น้ำ','r-mem',`${I.pen} กำลังทำ ฟิสิกส์ 3.2`)}
+ <div class="grp">ออฟไลน์ — 2</div>
+ ${row('pan','off','ปั้น','r-mem','เข้าล่าสุด 5 ชม.ที่แล้ว',1)}
+ ${row('ja','off','จ๋า','r-mem','เข้าล่าสุดเมื่อวาน',1)}
+</div>${nav}</div></div>`}
+
+const caps=[['แตะแท็บห้อง','แถบห้องซ้าย · ช่อง # · โต๊ะอ่านหนังสือเห็นหน้าคนนั่ง'],['แตะ #การบ้าน','การ์ด = ข้อความ · กด ✅ เสร็จ / ✏️ กำลังทำ เหมือนกดอีโมจิ'],['แตะไอคอนคน','รายชื่อแยกยศ · ชื่อสีตามยศ · บอกว่าเพื่อนทำอะไรอยู่']];
+for(const [id,cls,ban] of [['A','dark',banA],['B','light',banB]]){
+ const el=document.getElementById(id);
+ [screen1(ban),screen2(),screen3()].forEach((s,i)=>{el.insertAdjacentHTML('beforeend',`<div class="col ${cls}">${s}<div class="cap"><b>${caps[i][0]}</b> — ${caps[i][1]}</div></div>`)});
+}
+</script>
+</body></html>

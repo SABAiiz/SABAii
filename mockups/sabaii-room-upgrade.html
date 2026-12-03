@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii ห้องยกระดับ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+<style>
+/* ภาพเสนอ (2 ธ.ค. 69): เจ้าของดู sabaii-room-discord แล้วว่า "เหมือนเกิน … ทำให้เป็นแอปเรา เอาคล้ายๆของเก่าแต่ยกระดับ"
+   โครงเดิมของห้อง (ชื่อห้อง · แถวหน้าเพื่อน · การ์ดรีบที่สุด · แท็บ ต้องทำ/กำลังทำ/เสร็จ · แถบอ่านด้วยกัน) — หยิบไอเดียดี ๆ ของ Discord มาทำแบบ SABAii */
+:root{--ink:#0B1B4D;--t2:#5E6B85;--t3:#98A2B8;--blue:#0A6CF1;--mist:#F1F4FA;--line:#E8ECF4;--live:#22B573;--idle:#F5A524;--off:#B5BCCB;--red:#E5483B;
+  --gold:#C98A0B;--mod:#7C3AED;--scr:#0A6CF1}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.an{font-family:Anuphan,"Noto Sans Thai Looped",sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:0 40px 50px}
+.hero{padding:44px 0 18px}
+.hero h1{font:700 44px/1.15 Anuphan}
+.hero p{font-size:17px;color:var(--t2);margin-top:8px;max-width:66em}
+.dir{border-radius:30px;padding:22px 24px 28px;background:#F3F5FA;margin-top:22px}
+.dir.best{background:#EEF4FF;outline:3px solid var(--blue);outline-offset:-3px}
+.dir .k{font:800 14px Inter;color:var(--t3)}
+.dir h3{font:700 26px Anuphan;margin:2px 0 4px}
+.dir>p{font-size:15px;color:var(--t2);max-width:72em}
+.flag{display:inline-block;background:var(--blue);color:#fff;font:700 12.5px Anuphan;padding:3px 11px;border-radius:999px;margin-left:8px;vertical-align:5px}
+.phones{display:flex;gap:26px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;align-items:center}
+.cap{width:310px;margin-top:10px;font-size:13.5px;color:var(--t2);text-align:center}
+.cap b{color:var(--ink);font-family:Anuphan}
+.ph{width:310px;height:670px;border-radius:46px;background:#06080F;padding:7px;flex:none;box-shadow:0 30px 60px -30px rgba(11,27,77,.5)}
+.sc{width:100%;height:100%;border-radius:40px;overflow:hidden;position:relative;background:#fff}
+.sc>img{width:100%;display:block}
+.sb{height:38px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0 30px;font:700 13.5px Inter}
+.sb i{width:23px;height:11px;border:1.5px solid currentColor;border-radius:3.5px;opacity:.85}
+.bd{padding:0 14px}
+.nav{position:absolute;z-index:6;left:12px;right:12px;bottom:12px;height:56px;border-radius:24px;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(255,255,255,.7) inset,0 8px 26px rgba(11,27,77,.16);display:grid;grid-template-columns:repeat(4,1fr);padding:5px;font:600 10.5px Anuphan;color:#3A466A}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:19px}
+.nav svg{width:19px;height:19px}
+.nav .on{background:linear-gradient(115deg,#E7E0FF,#DCEAFF 50%,#FFE2EA);color:var(--ink);font-weight:700}
+.veil{position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(rgba(255,255,255,0),#fff 55%);z-index:4;pointer-events:none}
+
+/* avatar */
+.av{--s:30px;width:var(--s);height:var(--s);border-radius:50%;flex:none;position:relative;background:#8E99B8;display:grid;place-items:center;color:#fff;font:700 calc(var(--s)*.4) Anuphan}
+.av img{width:100%;height:100%;border-radius:50%;display:block}
+.av[data-st]:after{content:"";position:absolute;right:0;bottom:0;width:calc(var(--s)*.26);height:calc(var(--s)*.26);border-radius:50%;box-shadow:0 0 0 2.5px #fff}
+.av[data-st=on]:after{background:var(--live)}.av[data-st=idle]:after{background:var(--idle)}.av[data-st=off]:after{background:var(--off)}
+.av[data-st=focus]:after{background:var(--red)}
+.ring-head{box-shadow:0 0 0 2.5px #fff,0 0 0 4.5px #F3B636}
+.ring-mod{box-shadow:0 0 0 2.5px #fff,0 0 0 4.5px #A78BFA}
+.ring-scr{box-shadow:0 0 0 2.5px #fff,0 0 0 4.5px #6BA6FF}
+.stack{display:flex}.stack .av{margin-left:-7px;box-shadow:0 0 0 2px var(--bgc,#fff)}.stack .av:first-child{margin-left:0}
+.c-head{color:var(--gold)}.c-mod{color:var(--mod)}.c-scr{color:var(--scr)}
+
+/* room switcher (ไอคอนห้องแทนชิป) */
+.rooms{display:flex;gap:12px;padding:4px 14px 2px;overflow:hidden}
+.ri{display:flex;flex-direction:column;align-items:center;gap:3px;font:600 10.5px Anuphan;color:var(--t2);width:50px}
+.ri .ic{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;color:#fff;font:700 13.5px Anuphan;position:relative;background:var(--g)}
+.ri.on{color:var(--ink);font-weight:700}
+.ri.on .ic{box-shadow:0 0 0 2.5px #fff,0 0 0 4.5px var(--blue)}
+.ri .n{position:absolute;right:-5px;top:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font:800 11px/19px Inter;box-shadow:0 0 0 2.5px #fff}
+.ri .dt{position:absolute;right:-3px;top:-3px;width:11px;height:11px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2.5px #fff}
+.ri.add .ic{background:var(--mist);color:var(--t2);font:400 24px Inter}
+
+/* title */
+.ttl{display:flex;align-items:flex-start;justify-content:space-between;margin-top:10px}
+.ttl h2{font:700 28px/1.15 Anuphan}
+.ttl .sub{font:600 12px Anuphan;color:var(--t2);display:flex;gap:7px;align-items:center;margin-top:3px}
+.ttl .sub i{width:7px;height:7px;border-radius:50%;background:var(--live)}
+.tag{font:700 10.5px Anuphan;border-radius:999px;padding:1px 8px;background:#FFF4D6;color:#8A5A00}
+.round{width:38px;height:38px;border-radius:50%;background:var(--mist);display:grid;place-items:center}
+.round svg{width:18px;height:18px}
+.rbt{display:flex;gap:6px}
+
+/* faces with activity */
+.faces{display:flex;gap:9px;margin:14px -14px 4px;padding:0 14px;overflow:hidden}
+.fc{display:flex;flex-direction:column;align-items:center;width:54px;flex:none}
+.fc .av{--s:50px}
+.fc b{font:700 11.5px/1.3 Anuphan;margin-top:6px}
+.fc{position:relative}
+.fc i.rb{position:absolute;top:-3px;right:0;width:20px;height:20px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:10.5px;font-style:normal;box-shadow:0 2px 6px rgba(11,27,77,.15)}
+.fc.off{opacity:.5}
+
+/* hero */
+.hcard{position:relative;border-radius:26px;overflow:hidden;margin:12px 0 0;color:#fff;background:#4D3A2D;box-shadow:0 22px 40px -26px #4D3A2D}
+.hcard .im{height:118px;background:url(../assets/landing/photos/chalk.jpg) center/cover;position:relative}
+.hcard .im:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(77,58,45,0) 30%,#4D3A2D)}
+.hcard .pill{position:absolute;left:12px;top:12px;z-index:1;font:700 11px Anuphan;background:#fff;color:#C8352B;padding:2px 9px;border-radius:999px}
+.hcard .in{padding:0 14px 14px;margin-top:-26px;position:relative}
+.hcard h5{font:700 19px/1.25 Anuphan}
+.by{display:flex;align-items:center;gap:6px;font:600 11.5px Anuphan;color:rgba(255,255,255,.78);margin-top:4px}
+.by .av{--s:20px}
+.by b{color:#E3D4FF}
+.chips{display:flex;gap:6px;margin-top:11px;flex-wrap:wrap}
+.ch{height:32px;border-radius:12px;padding:0 10px;display:flex;align-items:center;gap:6px;font:700 12px Anuphan;background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.ch .stack .av{--s:18px;box-shadow:0 0 0 2px #5E4A3C}
+.ch.pri{background:#fff;color:var(--ink);box-shadow:none;margin-left:auto}
+.ch .num{font-family:Inter}
+
+/* study bar with seats */
+.study{position:absolute;left:12px;right:12px;bottom:76px;z-index:5;height:54px;border-radius:20px;background:#0B1B4D;color:#fff;display:flex;align-items:center;gap:10px;padding:0 7px 0 10px;box-shadow:0 12px 26px -12px rgba(11,27,77,.6)}
+.study .stack{--bgc:#0B1B4D}.study .stack .av{--s:30px}
+.study b{font:700 12.5px/1.2 Anuphan;display:block;white-space:nowrap}
+.study small{font:600 10.5px Anuphan;color:#AFC0E8;display:flex;align-items:center;gap:5px}
+.study small i{width:7px;height:7px;border-radius:50%;background:#FF6B6B;box-shadow:0 0 0 3px rgba(255,107,107,.25)}
+.study .go{margin-left:auto;height:38px;border-radius:14px;background:var(--blue);font:700 12.5px Anuphan;display:grid;place-items:center;padding:0 13px;white-space:nowrap}
+
+/* lists */
+.tabs{display:flex;gap:6px;margin:4px 0 8px}
+.tabs>span{height:32px;border-radius:999px;padding:0 13px;display:flex;align-items:center;gap:5px;font:700 12.5px Anuphan;color:var(--t2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.tabs>span.on{background:var(--ink);color:#fff;box-shadow:none}
+.tabs .num{font:700 11px Inter;opacity:.7}
+.sec{font:700 12px Anuphan;color:var(--t2);margin:12px 0 6px;display:flex;align-items:center;gap:6px}
+.sec.pend{color:#9A5B00}
+.sec .c{font:700 10px Inter;background:var(--mist);border-radius:6px;padding:0 6px;color:var(--t2)}
+.act{display:flex;align-items:center;gap:8px;font:600 11.5px Anuphan;color:var(--t2);padding:7px 10px;border-radius:14px;background:var(--mist);margin-bottom:6px}
+.act .av{--s:22px}
+.act b{color:var(--ink)}
+.act time{margin-left:auto;font:600 10px Inter;color:var(--t3)}
+.card{border-radius:20px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);padding:11px 12px;margin-bottom:8px}
+.card.pend{box-shadow:inset 0 0 0 1.5px #F5C26B;background:#FFFCF3}
+.crow{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center}
+.si{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--bgs,#EEF3FF);color:var(--fgs,#0A6CF1);font:700 18px Inter;background-size:cover;background-position:center}
+.crow b{font:700 14.5px/1.25 Anuphan;display:block}
+.crow .m{font:600 11px Anuphan;color:var(--t2);display:flex;align-items:center;gap:5px;margin-top:1px}
+.crow .m .s{color:var(--fgs)}
+.ringn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:800 12px Inter;background:conic-gradient(var(--rc,#22B573) calc(var(--p)*1%),#E8ECF4 0);position:relative}
+.ringn:before{content:"";position:absolute;inset:4px;border-radius:50%;background:#fff}
+.ringn span{position:relative}.ringn small{font-size:9px;color:var(--t3)}
+.foot{display:flex;align-items:center;gap:7px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font:600 11px Anuphan;color:var(--t2)}
+.foot .av{--s:18px}
+.foot .stack .av{--s:18px}
+.foot .doing{color:var(--live);font-weight:700}
+.vote{display:flex;gap:6px;margin-top:9px}
+.vote>span{flex:1;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font:700 12.5px Anuphan}
+.vote .y{background:#22A06B;color:#fff}.vote .n{box-shadow:inset 0 0 0 1.5px var(--line);background:#fff}
+.vote .stack .av{--s:18px;box-shadow:0 0 0 2px #22A06B}
+.addc{height:46px;border-radius:16px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;font:700 14px Anuphan;margin-top:12px}
+
+/* member sheet */
+.dim{position:absolute;inset:0;background:rgba(11,27,77,.35);z-index:7}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:8;background:#fff;border-radius:30px 30px 0 0;padding:8px 16px 20px;height:78%}
+.grab{width:40px;height:5px;border-radius:3px;background:#D5DBE6;margin:0 auto 10px}
+.sheet h4{font:700 20px Anuphan;display:flex;align-items:center;justify-content:space-between}
+.code{display:flex;align-items:center;gap:10px;border-radius:16px;background:linear-gradient(115deg,#E7E0FF,#DCEAFF 55%,#FFE2EA);padding:9px 10px 9px 12px;margin:8px 0 4px}
+.code b{font:800 17px Inter;letter-spacing:.14em;display:block;line-height:1.2}
+.code small{font:600 11px Anuphan;color:var(--t2)}
+.code span{margin-left:auto;height:34px;border-radius:12px;background:var(--ink);color:#fff;font:700 12px Anuphan;display:grid;place-items:center;padding:0 12px}
+.grp{font:700 11px Anuphan;color:var(--t3);margin:12px 0 2px}
+.mr{display:flex;align-items:center;gap:10px;padding:5px 0}
+.mr .av{--s:38px}
+.mr b{font:700 14px/1.2 Anuphan;display:flex;align-items:center;gap:5px}
+.mr b em{font:700 10px Anuphan;font-style:normal;border-radius:6px;padding:0 6px}
+.mr small{display:block;font:600 11px/1.35 Anuphan;color:var(--t2)}
+.mr.off{opacity:.5}
+.e-head{background:#FFF4D6;color:#8A5A00}.e-mod{background:#F1EAFF;color:#5B21B6}.e-scr{background:#E6EFFF;color:#0A4FB8}
+
+.legend{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+.lg{background:#fff;border-radius:18px;padding:13px 15px;font-size:13.5px;color:var(--t2)}
+.lg b{display:block;color:var(--ink);font:700 15px Anuphan;margin-bottom:2px}
+</style></head>
+<body><div class="wrap">
+<div class="hero">
+  <h1>ห้อง: โครงเดิม ยกระดับ</h1>
+  <p>ยังเป็นหน้าห้องแบบเดิม (ชื่อห้อง · หน้าเพื่อน · การ์ดรีบที่สุด · ต้องทำ/กำลังทำ/เสร็จ · อ่านด้วยกัน) แต่หยิบของดีจาก Discord มาทำแบบแอปเรา: <b>เห็นว่าเพื่อนทำอะไรอยู่</b> · <b>ยศเห็นด้วยสี</b> · <b>ใครเพิ่มการ์ด</b> · <b>กดตอบการ์ดแบบชิป</b> · <b>อ่านด้วยกันเห็นหน้าคนนั่ง</b></p>
+</div>
+
+<section class="dir">
+  <div class="k">ตอนนี้ (0.34)</div>
+  <h3>หน้าห้องตอนนี้</h3>
+  <p>ถ่ายจากแอปจริง — ไว้เทียบ</p>
+  <div class="phones">
+    <div class="col"><div class="ph"><div class="sc"><img src="room-styles/up-now-1.jpg"></div></div><div class="cap">เปิดเข้ามา</div></div>
+    <div class="col"><div class="ph"><div class="sc"><img src="room-styles/up-now-2.jpg"></div></div><div class="cap">เลื่อนลง</div></div>
+  </div>
+</section>
+
+<section class="dir best">
+  <div class="k">ใหม่</div>
+  <h3>โครงเดิม ยกระดับ<span class="flag">เสนอ</span></h3>
+  <p>ทุกอย่างอยู่ที่เดิม หน้าตาเป็น SABAii — เพิ่มแค่ข้อมูลที่ทำให้ห้อง "มีชีวิต" ไม่เพิ่มหน้าใหม่</p>
+  <div class="phones" id="N"></div>
+</section>
+
+<div class="legend">
+  <div class="lg"><b>① ไอคอนห้อง</b>ชิปชื่อห้องกลายเป็นไอคอนสี่เหลี่ยมมน มีเลขแดงบอกของใหม่ · ห้องที่เปิดอยู่มีขอบฟ้า</div>
+  <div class="lg"><b>② หน้าเพื่อน</b>เหมือนเดิม: รูป · ชื่อ · จุดออนไลน์ · ป้ายยศเล็ก ๆ — ใครทำอะไรอยู่ ดูได้ในรายชื่อ (แตะไอคอนคน)</div>
+  <div class="lg"><b>③ การ์ดบอกคนเพิ่ม</b>รูป+ชื่อ (สีตามยศ) · ตอบด้วยชิป ✅ เสร็จ ✏️ กำลังทำ มีหน้าเพื่อนในชิป · บรรทัด "ล่าสุดในห้อง"</div>
+  <div class="lg"><b>④ อ่านด้วยกัน</b>แถบล่างเห็นหน้าคนที่นั่งอยู่ + เวลาโฟกัส · แตะไอคอนคนได้รายชื่อแยกตามยศ</div>
+</div>
+</div>
+
+<script>
+const face=(bg,hair,skin,shirt)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${bg}"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="${shirt}"/><rect x="17" y="22" width="6" height="8" rx="3" fill="${skin}"/><circle cx="20" cy="17.5" r="8" fill="${skin}"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="${hair}"/></svg>`);
+const F={me:face('#DCEAFF','#2B1B12','#F2C9A5','#0A6CF1'),may:face('#FFE3D6','#1E1410','#EDB98F','#F08A5D'),ton:face('#E2F6EC','#1A1A1A','#D9A27A','#1F8A5B'),nam:face('#EEE8FF','#3A2418','#F5D0B0','#8B7CF6'),ja:face('#FDE2EC','#5A2E1A','#F4C7A8','#E86FA0')};
+const av=(k,st,cls='')=>`<span class="av ${cls}" ${st?`data-st="${st}"`:''}>${k==='pan'?'ป':`<img src="${F[k]}">`}</span>`;
+const I={
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+ task:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>',
+ ppl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M17 14.5c2.4 0 4 1.5 4.5 4.5"/></svg>',
+ me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.3-2 3.2-3 5.5-3s4.2 1 5.5 3"/></svg>',
+ bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+};
+const nav=`<div class="nav"><span>${I.home}หน้าหลัก</span><span>${I.task}งาน</span><span class="on">${I.ppl}ห้อง</span><span>${I.me}ฉัน</span></div>`;
+const sb=`<div class="sb"><span>9:41</span><i></i></div>`;
+const study=`<div class="study"><div class="stack">${av('may')}${av('ton')}</div><div><b>อ่านด้วยกัน · โต๊ะ 1</b><small><i></i>2 คนโฟกัสอยู่ · 18:42</small></div><span class="go">นั่งด้วย</span></div>`;
+const rooms=`<div class="rooms">
+ <div class="ri on"><span class="ic" style="--g:linear-gradient(140deg,#1B2C6B,#3A4FC4)">ม.4/2</span>ม.4/2</div>
+ <div class="ri"><span class="ic" style="--g:linear-gradient(140deg,#F08A5D,#E8833A)">🎸<span class="n">2</span></span>ดนตรี</div>
+ <div class="ri"><span class="ic" style="--g:linear-gradient(140deg,#1F8A5B,#3CC48A)">🧪<span class="dt"></span></span>โครงงาน</div>
+ <div class="ri"><span class="ic" style="--g:linear-gradient(140deg,#D6457A,#F08AB0)">ติว</span>ติวเข้ม</div>
+ <div class="ri add"><span class="ic">+</span>เพิ่ม</div></div>`;
+
+const s1=`<div class="ph"><div class="sc">${sb}${rooms}<div class="bd">
+ <div class="ttl"><div><h2>ม.4/2</h2><div class="sub"><i></i>ออนไลน์ 4 · 6 คน <span class="tag">👑 หัวห้อง</span></div></div><div class="rbt"><span class="round">${I.bell}</span><span class="round">${I.ppl}</span></div></div>
+ <div class="faces">
+  <div class="fc">${av('may','on')}<i class="rb">🛡️</i><b>มายด์</b></div>
+  <div class="fc">${av('ton','on')}<i class="rb">✏️</i><b>ต้น</b></div>
+  <div class="fc">${av('nam','on')}<b>น้ำ</b></div>
+  <div class="fc">${av('pan','off')}<b>ปั้น</b></div>
+  <div class="fc">${av('ja','off')}<b>จ๋า</b></div>
+ </div>
+ <div class="hcard"><div class="im"><span class="pill">รีบที่สุด · ส่งพรุ่งนี้</span></div><div class="in">
+  <h5>แบบฝึกหัด 3.2 ข้อ 1–10</h5>
+  <div class="by">${av('may')}<b>มายด์</b> ถ่ายกระดาน · ฟิสิกส์ · 08:12</div>
+  <div class="chips"><span class="ch">✅ <span class="num">2</span></span><span class="ch">✏️ <span class="stack">${av('ton')}${av('nam')}</span></span><span class="ch pri">+ งานฉัน</span></div>
+ </div></div>
+</div><div class="veil"></div>${study}${nav}</div></div>`;
+
+const s2=`<div class="ph"><div class="sc">${sb}<div class="bd" style="padding-top:4px">
+ <div class="tabs"><span class="on">ต้องทำ <span class="num">4</span></span><span>กำลังทำ <span class="num">1</span></span><span>เสร็จ <span class="num">0</span></span></div>
+ <div class="act">${av('nam')}<span><b>น้ำ</b> เริ่มทำ ฟิสิกส์ 3.2</span><time>2 นาที</time></div>
+ <div class="sec pend">รอยืนยัน · ช่วยกันกด <span class="c">1</span></div>
+ <div class="card pend"><div class="crow"><span class="si" style="--bgs:#FFF0D6;--fgs:#B7791F">ก</span><div><b>ท่องกลอน 10 บท</b><div class="m"><span class="s">ไทย</span>· จ. 7 ธ.ค. · 🗣️ ครูพูด</div></div><span class="tag">1/2</span></div>
+  <div class="foot">${av('nam')}<span>น้ำเพิ่ม · 09:30</span></div>
+  <div class="vote"><span class="y">✓ ครูสั่งจริง <span class="stack">${av('ton')}</span></span><span class="n">ไม่มีงานนี้</span></div></div>
+ <div class="sec">7 วันนี้ <span class="c">2</span></div>
+ <div class="card"><div class="crow"><span class="si" style="background-image:url(../assets/landing/photos/sheet.jpg)"></span><div><b>Unit 5 Workbook</b><div class="m"><span class="s" style="color:#1F8A5B">อังกฤษ</span>· ส. 5 ธ.ค.</div></div><span class="ringn" style="--p:50"><span>3<small>/6</small></span></span></div>
+  <div class="foot">${av('pan')}<span>ปั้นเพิ่ม</span><span style="margin-left:auto" class="stack">${av('me')}${av('may')}${av('ja')}</span><span class="doing">เสร็จแล้ว</span></div></div>
+ <div class="card"><div class="crow"><span class="si" style="--bgs:#EEF1F6;--fgs:#4A5675">Σ</span><div><b>สอบย่อยบทที่ 4</b><div class="m"><span class="s">คณิต</span>· อา. 6 ธ.ค.</div></div><span class="ringn" style="--p:0"><span>0<small>/6</small></span></span></div>
+  <div class="foot">${av('may')}<span><b class="c-mod">มายด์</b> เพิ่ม · ใหม่</span></div></div>
+</div><div class="veil"></div>${study}${nav}</div></div>`;
+
+const mr=(k,st,n,role,line,off)=>`<div class="mr${off?' off':''}">${av(k,st)}<div><b>${n}${role?`<em class="e-${role[0]}">${role[1]}</em>`:''}</b><small>${line}</small></div></div>`;
+const s3=`<div class="ph"><div class="sc">${sb}${rooms}<div class="bd"><div class="ttl"><div><h2>ม.4/2</h2></div></div></div>
+ <div class="dim"></div><div class="sheet"><div class="grab"></div>
+  <h4>คนในห้อง · 6</h4>
+  <div class="code"><div><small>รหัสชวนเพื่อน</small><b>K4M21X</b></div><span>แชร์</span></div>
+  <div class="grp">ออนไลน์ · 4</div>
+  ${mr('me','on','มินนี่ (ฉัน)',['head','👑 หัวห้อง'],'ดูห้องอยู่')}
+  ${mr('may','focus','มายด์',['mod','🛡️ ผู้ดูแล'],'โต๊ะ 1 · โฟกัสอีก 18 นาที')}
+  ${mr('ton','focus','ต้น',['scr','✏️ คนจด'],'โต๊ะ 1 · โฟกัสอีก 18 นาที')}
+  ${mr('nam','idle','น้ำ',null,'กำลังทำ ฟิสิกส์ 3.2')}
+  <div class="grp">ไม่ได้เปิดแอป · 2</div>
+  ${mr('pan','off','ปั้น',null,'5 ชม.ที่แล้ว',1)}
+  ${mr('ja','off','จ๋า',null,'เมื่อวาน',1)}
+ </div></div></div>`;
+
+const caps=[['เปิดเข้ามา','ไอคอนห้อง · หน้าเพื่อนแบบเดิม · การ์ดบอกใครเพิ่ม · ชิป ✅ ✏️'],['เลื่อนลง','"ล่าสุดในห้อง" · การ์ดมีคนเพิ่ม + หน้าคนที่เสร็จแล้ว'],['แตะไอคอนคน','รายชื่อแยกออนไลน์/ไม่ได้เปิด · ป้ายยศสี · รหัสชวนอยู่บนสุด']];
+[s1,s2,s3].forEach((s,i)=>document.getElementById('N').insertAdjacentHTML('beforeend',`<div class="col">${s}<div class="cap"><b>${caps[i][0]}</b> — ${caps[i][1]}</div></div>`));
+</script>
+</body></html>
