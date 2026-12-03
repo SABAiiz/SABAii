@@ -68,3 +68,19 @@ export async function prepareImage(file, { withThumbnail = false } = {}) {
   }
   return { blob, thumbnail, url: URL.createObjectURL(blob), rotated: deg => draw(bmp, deg) };
 }
+
+/** 0.42 โลโก้ห้อง: ตัดกลางรูปเป็นสี่เหลี่ยมจัตุรัส → { blob (512px), small (192px), url } */
+export async function squareImage(file) {
+  const err = checkFile(file);
+  if (err) throw new Error(err);
+  let bmp;
+  try { bmp = await loadBitmap(file); } catch { throw new Error('เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
+  const cut = (side, q) => {
+    const c = document.createElement('canvas'), s = Math.min(bmp.width, bmp.height);
+    c.width = c.height = Math.min(side, s);
+    c.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, c.width, c.height);
+    return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('ย่อรูปไม่สำเร็จ')), 'image/jpeg', q));
+  };
+  const blob = await cut(512, .88), small = await cut(192, .82).catch(() => null);
+  return { blob, small, url: URL.createObjectURL(blob) };
+}

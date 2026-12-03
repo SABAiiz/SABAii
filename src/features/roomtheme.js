@@ -1,33 +1,42 @@
-// 0.42 ตกแต่งห้อง + คิวอาร์ของห้อง
+// 0.42 หน้าตาของห้อง: แถบบนเต็มจอ (ปก) + โลโก้ห้อง + คิวอาร์ของห้อง
 //   เจ้าของ (3 ธ.ค.): "หน้าห้องตกแต่งพื้นหลังหรือธีมได้ ให้แล้วแต่ห้องเลย แถบด้านบน ๆ พอ ไม่ต้องด้านล่าง"
 //                    "เปลี่ยนเชิญเพื่อนเป็นแชร์ qr code แล้ว qr code จะมีสีสวยเฉพาะตามพื้นหลังและ profile ห้องนั้น ๆ"
-//   ธีมเก็บที่ rooms.theme (เหมือนกันทุกคนในห้อง · หัวห้อง/ผู้ดูแลเปลี่ยนได้ — room_set_theme) = { p: ชุดสี, photo: รูปของห้อง | null }
-//   แต่ละชุดต่างกันที่ลายประจำตัว (ไม่ใช่แค่สี): เมฆ · พระอาทิตย์ · ใบไม้ · ประกาย · ดาว · กระดาษกราฟ · จุด · รูปของห้อง
-//   คิวอาร์: สีจุดตามธีม · ตรงกลางเป็นไอคอนห้อง · พื้นการ์ดเป็นแถบห้องเดียวกัน · บันทึก/แชร์เป็นรูปได้ (วาดเองบน canvas)
+//                    "ไม่ใช่การ์ด มันคือแถบบนเลย · ยกระดับ qr ให้สวยที่สุด คุณภาพที่สุด · มีโลโก้ห้อง แก้ไขโลโก้กับพื้นหลังได้"
+//   เก็บที่ rooms.theme (เหมือนกันทุกคนในห้อง · หัวห้อง/ผู้ดูแลเปลี่ยนได้ — room_set_theme)
+//     = { p: ชุดสี, photo: รูปพื้นหลัง | null, logo: รูปโลโก้ | null, emoji: อีโมจิโลโก้ | null }
+//   แต่ละชุดต่างกันที่ลายประจำตัว (ไม่ใช่แค่สี): ฟ้าอ่อน · เมฆ · พระอาทิตย์ · ใบไม้ · ประกาย · ดาว · กระดาษกราฟ · จุด
+//   คิวอาร์: แก้ผิดระดับ H (โลโก้ทับกลางได้) · จุดต่อกันมน · ไล่สีตามธีม · มุมสามมุมสีเข้ม · แชร์เป็นรูปสตอรี่ 1080×1920
 import { h, ic, toast, openModal, closeModal, onBack, pushBack, dropBack } from '../ui/kit.js';
 import { qrMatrix } from '../ui/qr.js';
 import { toneOf } from '../domain/tone.js';
-import { pickImage, prepareImage } from './images.js';
+import { pickImage, prepareImage, squareImage } from './images.js';
 
 export const THEMES = {
-  sky:   { name: 'ฟ้า',     a: '#7DB8FF', b: '#0A6CF1', ink: '#fff',    qr: '#0A4FB8', deep: '#08357A', deco: 'cloud' },
-  peach: { name: 'พีช',     a: '#FFD9BF', b: '#FF8FA3', ink: '#5A1E2C', qr: '#C2405E', deep: '#7A2238', deco: 'sun' },
-  mint:  { name: 'มิ้นต์',   a: '#D4F5E3', b: '#4CC392', ink: '#0E4A33', qr: '#12795A', deep: '#0B4533', deco: 'leaf' },
-  grape: { name: 'องุ่น',   a: '#C3B2FF', b: '#6A43E8', ink: '#fff',    qr: '#5131C4', deep: '#2E1A7A', deco: 'spark' },
-  night: { name: 'กลางคืน', a: '#2A3270', b: '#0E1638', ink: '#fff',    qr: '#1E2766', deep: '#0A1030', deco: 'star' },
-  paper: { name: 'สมุด',    a: '#FFFDF6', b: '#FFF6DE', ink: '#1B2A55', qr: '#1B2A55', deep: '#2A3A66', deco: 'grid' },
-  lemon: { name: 'มะนาว',   a: '#FFF3A3', b: '#FFD43B', ink: '#4A3B00', qr: '#8A6A00', deep: '#5C4700', deco: 'dot' },
+  base:  { name: 'ปกติ',     a: '#F3F7FF', b: '#D9E7FF', ink: '#0B1B4D', qr: '#0A5BD6', deep: '#0B1B4D', deco: 'soft' },
+  sky:   { name: 'ฟ้า',      a: '#8CC2FF', b: '#0A6CF1', ink: '#fff',    qr: '#0A5BD6', deep: '#08357A', deco: 'cloud' },
+  peach: { name: 'พีช',      a: '#FFE1CC', b: '#FF8FA3', ink: '#5A1E2C', qr: '#D24A6A', deep: '#7A2238', deco: 'sun' },
+  mint:  { name: 'มิ้นต์',    a: '#DDF7E9', b: '#4CC392', ink: '#0E4A33', qr: '#14845F', deep: '#0B4533', deco: 'leaf' },
+  grape: { name: 'องุ่น',    a: '#CDBEFF', b: '#6A43E8', ink: '#fff',    qr: '#6A43E8', deep: '#2E1A7A', deco: 'spark' },
+  night: { name: 'กลางคืน',  a: '#323C82', b: '#0E1638', ink: '#fff',    qr: '#2B3A9E', deep: '#0A1030', deco: 'star' },
+  paper: { name: 'สมุด',     a: '#FFFDF6', b: '#FFF3D6', ink: '#1B2A55', qr: '#C2410C', deep: '#1B2A55', deco: 'grid' },
+  lemon: { name: 'มะนาว',    a: '#FFF6B8', b: '#FFD43B', ink: '#4A3B00', qr: '#A16207', deep: '#5C4700', deco: 'dot' },
 };
-export const DEFAULT_THEME = 'sky';
-const KIND_ICON = { class: '🏫', club: '🎸', group: '👥' };
+export const DEFAULT_THEME = 'base';
+export const KIND_ICON = { class: '🏫', club: '🎸', group: '👥' };
+const EMOJIS = ['🏫', '📚', '✏️', '🧪', '🧮', '🌏', '🎨', '🎸', '🎵', '⚽', '🏀', '🎮', '⭐', '🔥', '🌈', '🍀', '🐱', '🚀'];
 
-/** ธีมของห้อง · ยังไม่เคยตกแต่ง = null (หน้าห้องเหมือนเดิม) */
+/** ห้องนี้เคยตกแต่งแล้วไหม · ยังไม่เคย = null */
 export function themeOf(room) {
   const t = room?.theme;
-  if (!t || (!THEMES[t.p] && !t.photo)) return null;
-  return { id: THEMES[t.p] ? t.p : DEFAULT_THEME, photo: t.photo || null, ...THEMES[THEMES[t.p] ? t.p : DEFAULT_THEME] };
+  return t && (THEMES[t.p] || t.photo || t.logo || t.emoji) ? lookOf(room) : null;
 }
-/** สีคิวอาร์ของรูปห้อง (สีเด่นของรูป) — จำไว้ต่อรูป */
+/** หน้าตาของห้อง (ยังไม่ตกแต่ง = ชุดปกติ + อีโมจิตามประเภทห้อง) */
+export function lookOf(room) {
+  const t = room?.theme || {}, id = THEMES[t.p] ? t.p : DEFAULT_THEME;
+  return { ...THEMES[id], id, photo: t.photo || null, logo: t.logo || null, emoji: t.emoji || KIND_ICON[room?.kind] || '🏫' };
+}
+
+/** สีเด่นของรูป (ใช้เป็นสีคิวอาร์ของห้องที่ใช้รูปพื้นหลัง) — จำไว้ต่อรูป */
 const photoTones = new Map();
 function photoTone(url) {
   if (!photoTones.has(url)) photoTones.set(url, new Promise(res => {
@@ -38,101 +47,157 @@ function photoTone(url) {
   return photoTones.get(url);
 }
 
-/** แถบบนของห้อง: คลาส + สไตล์ (ใส่ที่ section.rm-banner) */
-export function bannerProps(room, photoUrl) {
-  const t = themeOf(room);
-  if (!t) return { cls: '', style: {} };
-  const style = { '--ta': t.a, '--tb': t.b, '--tink': t.ink };
-  if (t.photo && photoUrl) style['--tph'] = `url("${photoUrl}")`;
-  return { cls: `.themed.th-${t.id}.deco-${t.deco}${t.photo ? '.has-ph' : ''}`, style };
+/** แถบบน (ปก) ของห้อง: คลาส + ตัวแปรสี */
+export function coverProps(room, photoUrl = '') {
+  const t = lookOf(room), ph = t.photo && photoUrl;
+  const style = { '--ta': t.a, '--tb': t.b, '--tink': ph ? '#fff' : t.ink };
+  if (ph) style['--tph'] = `url("${photoUrl}")`;
+  return { cls: `.th-${t.id}.deco-${t.deco}${t.photo ? '.has-ph' : ''}${ph || t.ink === '#fff' ? '.dk' : ''}`, style, look: t };
+}
+/** โลโก้ห้อง: รูป (ตัดเป็นสี่เหลี่ยมแล้ว) หรืออีโมจิบนพื้นสีของห้อง · อีโมจิเป็นข้อความเสมอ (ไม่ใส่เป็น HTML) */
+export function roomLogo(room, photoUrl = () => '', tag = 'span.rlogo', attrs = {}) {
+  const t = lookOf(room), url = t.logo ? photoUrl(t.logo) : '';
+  return h(tag + (url ? '.ph' : ''), { ...attrs, style: { '--ta': t.a, '--tb': t.b } }, url ? h('img', { src: url, alt: '' }) : h('i', { 'aria-hidden': 'true' }, t.emoji));
 }
 
 /* ---------------------------------------------------------------- ตกแต่งห้อง */
-/** deps: { photoUrl(path) → url | '', warm(path) → Promise, upload(blob, small) → path, save(preset, photo) → theme | null } */
+/** deps: { photoUrl(path) → url | '', warm(path) → Promise, upload(blob, small) → path, save({ preset, photo, logo, emoji }) → bool, faces: [url|''] } */
 export function themeSheet(room, deps) {
-  const cur = themeOf(room);
-  let pick = cur?.id || DEFAULT_THEME, photo = cur?.photo || null, localUrl = '';
-  const preview = h('div.rt-preview');
+  const cur = lookOf(room);
+  const st = { preset: cur.id, photo: cur.photo, logo: cur.logo, emoji: room.theme?.emoji || null };
+  const local = { photo: '', logo: '' };
+  const url = k => local[k] || (st[k] && deps.photoUrl(st[k])) || '';
+  const fake = () => ({ ...room, theme: { p: st.preset, photo: st.photo, logo: st.logo, emoji: st.emoji } });
+
+  const preview = h('div.rt-cover');
   const paint = () => {
-    const fake = { ...room, theme: { p: pick, photo } };
-    const p = bannerProps(fake, localUrl || (photo && deps.photoUrl(photo)));
-    preview.className = 'rt-preview' + p.cls.replace(/\./g, ' ');
+    const p = coverProps(fake(), url('photo'));
+    preview.className = 'rt-cover' + p.cls.replace(/\./g, ' ');
     preview.removeAttribute('style'); Object.entries(p.style).forEach(([k, v]) => preview.style.setProperty(k, v));
-    preview.replaceChildren(h('b', room.name), h('small', `${KIND_ICON[room.kind] || '🏫'} แถบบนของห้อง · ทุกคนในห้องเห็นเหมือนกัน`));
-    grid.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.theme === pick)));
-    phBtn.classList.toggle('on', !!photo);
-    phBtn.querySelector('small').textContent = photo ? 'แตะเพื่อเปลี่ยนรูป' : 'รูปห้อง ทริป หรือรูปกลุ่ม';
-    rmPh.hidden = !photo;
+    const lg = local.logo || (st.logo && url('logo'));
+    preview.replaceChildren(h('div.rt-cv-bg'),
+      h('div.rt-cv-id', lg ? h('span.rlogo.big.ph', h('img', { src: lg, alt: '' })) : roomLogo(fake(), () => '', 'span.rlogo.big'),
+        h('span', h('b', room.name), h('small', 'ทุกคนในห้องเห็นแบบนี้'))),
+      h('div.rt-cv-faces', (deps.faces || []).slice(0, 5).map(f => h('i', f ? { style: { backgroundImage: `url("${f}")` } } : {}))));
+    sw.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-checked', String(!st.photo && !local.photo && b.dataset.theme === st.preset)));
+    em.querySelectorAll('[data-emoji]').forEach(b => b.setAttribute('aria-checked', String(!lg && b.dataset.emoji === lookOf(fake()).emoji)));
+    const hasBg = !!(st.photo || local.photo);
+    bgPh.classList.toggle('on', hasBg); bgPh.querySelector('small').textContent = hasBg ? 'แตะเพื่อเปลี่ยนรูป' : 'รูปห้อง ทริป หรือรูปกลุ่ม';
+    lgPh.classList.toggle('on', !!lg);
+    lgPh.replaceChildren(lg ? h('img', { src: lg, alt: '' }) : h('span', { html: ic('camera') }), h('small', lg ? 'เปลี่ยน' : 'ใช้รูป'));
+    rmBg.hidden = !hasBg; rmLg.hidden = !lg;
   };
-  const grid = h('div.rt-grid', { role: 'radiogroup', 'aria-label': 'ชุดสีของห้อง' }, Object.entries(THEMES).map(([k, t]) =>
-    h('button.rt-sw.deco-' + t.deco, { type: 'button', role: 'radio', 'data-theme': k, style: { '--ta': t.a, '--tb': t.b, '--tink': t.ink }, onclick: () => { pick = k; paint(); } }, h('span', t.name))));
-  const phBtn = h('button.rt-photo', { type: 'button', onclick: async () => {
+  const upload = async (key, btn, prep) => {
     const file = await pickImage(); if (!file) return;
     try {
-      const p = await prepareImage(file, { withThumbnail: true });
-      localUrl = p.url; paint();
-      phBtn.disabled = true; phBtn.querySelector('b').textContent = 'กำลังอัปโหลด…';
-      photo = await deps.upload(p.blob, p.thumbnail);
-      phBtn.querySelector('b').textContent = 'ใช้รูปของห้อง';
-    } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'อัปโหลดรูปไม่สำเร็จ'); localUrl = ''; phBtn.querySelector('b').textContent = 'ใช้รูปของห้อง'; }
-    finally { phBtn.disabled = false; paint(); }
-  } }, h('span', { html: ic('camera') }), h('span', h('b', 'ใช้รูปของห้อง'), h('small', '')));
-  const rmPh = h('button.linkbtn', { type: 'button', onclick: () => { photo = null; localUrl = ''; paint(); } }, 'เอารูปออก ใช้แค่สี');
-  if (photo && !deps.photoUrl(photo)) deps.warm(photo).then(() => paint());
+      const p = await prep(file);
+      st[key] = null; local[key] = p.url; paint();
+      btn.disabled = true; btn.classList.add('busy');
+      st[key] = await deps.upload(p.blob, p.small || p.thumbnail);
+    } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'อัปโหลดรูปไม่สำเร็จ'); local[key] = ''; st[key] = null; }
+    finally { btn.disabled = false; btn.classList.remove('busy'); paint(); }
+  };
+  // โลโก้: อีโมจิ หรือ รูป
+  const em = h('div.rt-emojis', { role: 'radiogroup', 'aria-label': 'โลโก้ห้อง' },
+    EMOJIS.map(e => h('button', { type: 'button', role: 'radio', 'data-emoji': e, 'aria-label': 'โลโก้ ' + e, onclick: () => { st.emoji = e; st.logo = null; local.logo = ''; paint(); } }, e)));
+  const lgPh = h('button.rt-lgph', { type: 'button', id: 'rt-logo-photo', 'aria-label': 'ใช้รูปเป็นโลโก้ห้อง', onclick: () => upload('logo', lgPh, squareImage) });
+  em.append(lgPh);
+  const rmLg = h('button.linkbtn', { type: 'button', onclick: () => { st.logo = null; local.logo = ''; paint(); } }, 'เอารูปโลโก้ออก ใช้อีโมจิ');
+  // พื้นหลัง: ชุดสี หรือ รูป
+  const sw = h('div.rt-grid', { role: 'radiogroup', 'aria-label': 'พื้นหลังของห้อง' }, Object.entries(THEMES).map(([k, t]) =>
+    h('button.rt-sw.deco-' + t.deco, { type: 'button', role: 'radio', 'data-theme': k, style: { '--ta': t.a, '--tb': t.b, '--tink': t.ink }, onclick: () => { st.preset = k; st.photo = null; local.photo = ''; paint(); } }, h('span', t.name))));
+  const bgPh = h('button.rt-photo', { type: 'button', id: 'rt-bg-photo', onclick: () => upload('photo', bgPh, f => prepareImage(f, { withThumbnail: true })) },
+    h('span', { html: ic('camera') }), h('span', h('b', 'ใช้รูปเป็นพื้นหลัง'), h('small', '')));
+  const rmBg = h('button.linkbtn', { type: 'button', onclick: () => { st.photo = null; local.photo = ''; paint(); } }, 'เอารูปพื้นหลังออก ใช้แค่สี');
+  [st.photo, st.logo].forEach(p => { if (p && !deps.photoUrl(p)) deps.warm(p).then(() => paint()); });
   paint();
-  openModal({ title: '🎨 ตกแต่งห้อง', body: h('div.rt-box', preview, h('p.rm-grp', 'ชุดสี'), grid, phBtn, rmPh,
-    h('p.muted', 'เปลี่ยนแค่แถบด้านบนของห้องกับสีคิวอาร์ชวนเพื่อน · หัวห้องกับผู้ดูแลเปลี่ยนได้')),
-    foot: h('button.btn.primary', { id: 'rt-save', onclick: async () => { if (await deps.save(pick, photo)) { closeModal(); toast('ตกแต่งห้องแล้ว · ทุกคนในห้องเห็นเหมือนกัน'); } } }, 'ใช้แบบนี้') });
+  openModal({ title: '🎨 ตกแต่งห้อง', body: h('div.rt-box', preview,
+      h('p.rm-grp', 'โลโก้ห้อง'), em, rmLg,
+      h('p.rm-grp', 'พื้นหลัง'), sw, bgPh, rmBg,
+      h('p.muted', 'เปลี่ยนแถบด้านบนของห้อง โลโก้ และสีคิวอาร์ชวนเพื่อน · หัวห้องกับผู้ดูแลเปลี่ยนได้')),
+    foot: h('button.btn.primary', { id: 'rt-save', onclick: async e => {
+      if ([lgPh, bgPh].some(b => b.disabled)) return toast('รออัปโหลดรูปเสร็จก่อนนะ');
+      const b = e.currentTarget; b.disabled = true;
+      const ok = await deps.save({ preset: st.preset, photo: st.photo, logo: st.logo, emoji: st.emoji }).catch(() => false);
+      b.disabled = false;
+      if (ok) { closeModal(); toast('ตกแต่งห้องแล้ว · ทุกคนในห้องเห็นเหมือนกัน'); }
+    } }, 'ใช้แบบนี้') });
 }
 
 /* ---------------------------------------------------------------- คิวอาร์ของห้อง */
-function qrPath(m, q = 0) {
+const hex = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c); if (m) return [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)); const r = /rgb\((\d+),\s*(\d+),\s*(\d+)/.exec(c); return r ? r.slice(1, 4).map(Number) : [11, 27, 77]; };
+const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+const css = ([r, g, b]) => `rgb(${r}, ${g}, ${b})`;
+/** สีคิวอาร์ต้องเข้มพอให้กล้องอ่านบนพื้นขาว (คอนทราสต์ ≥ ~4.5:1) → สีหลัก + สีเข้ม (ไล่สี) */
+export function qrInk(color) {
+  let c = hex(color);
+  for (let i = 0; i < 12 && lum(c) > .17; i++) c = c.map(v => Math.round(v * .85));
+  return { a: css(c), b: css(c.map(v => Math.round(v * .55))) };
+}
+/** ทางเดินของจุดคิวอาร์: สี่เหลี่ยมมุมมนแยกเม็ด (เต็มช่อง 88%) — ดูเรียบและสะอาด กล้องอ่านง่าย (ทดสอบด้วยตัวอ่านคิวอาร์แล้ว) */
+function qrPath(m, q, skip) {
+  const n = m.length, z = .88, r = .3, o = (1 - z) / 2, w = z - r * 2;
   let d = '';
-  const n = m.length, c = (n - 1) / 2, hole = Math.ceil(n * .09); // เว้นกลางไว้ใส่ไอคอนห้อง
-  const finder = (x, y) => (x < 8 && y < 8) || (x >= n - 8 && y < 8) || (x < 8 && y >= n - 8);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    if (!m[y][x] || finder(x, y) || (Math.abs(x - c) <= hole && Math.abs(y - c) <= hole)) continue;
-    d += `M${x + q + .25} ${y + q + .05}h.5a.2 .2 0 0 1 .2 .2v.5a.2 .2 0 0 1-.2 .2h-.5a.2 .2 0 0 1-.2-.2v-.5a.2 .2 0 0 1 .2-.2z`; // สี่เหลี่ยมมุมมน (จุดกลมสแกนพลาดบ่อย — ทดสอบด้วยตัวอ่านคิวอาร์แล้ว)
+    if (!m[y][x] || skip(x, y)) continue;
+    d += `M${+(x + q + o + r).toFixed(2)} ${+(y + q + o).toFixed(2)}h${w}a${r} ${r} 0 0 1 ${r} ${r}v${w}a${r} ${r} 0 0 1-${r} ${r}h-${w}a${r} ${r} 0 0 1-${r}-${r}v-${w}a${r} ${r} 0 0 1 ${r}-${r}z`;
   }
   return d;
 }
-/** คิวอาร์สีตามธีม: จุดมุมมน · มุมสามมุมโค้ง · ไอคอนห้องตรงกลาง */
-export function qrArt(text, color, icon) {
-  const m = qrMatrix(text), n = m.length, q = 4, s = n + q * 2; // ขอบขาว 4 ช่องตามมาตรฐาน
-  const eye = (x, y) => `<rect x="${x + q + .5}" y="${y + q + .5}" width="6" height="6" rx="1.8" fill="none" stroke="${color}" stroke-width="1"/><rect x="${x + q + 2}" y="${y + q + 2}" width="3" height="3" rx=".9" fill="${color}"/>`;
-  const box = Math.ceil(n * .09) * 2 + 1, b0 = q + (n - box) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" role="img" aria-label="คิวอาร์โค้ดเข้าห้อง"><rect width="100%" height="100%" fill="#fff"/><path d="${qrPath(m, q)}" fill="${color}"/>${eye(0, 0)}${eye(n - 7, 0)}${eye(0, n - 7)}<rect x="${b0 + .3}" y="${b0 + .3}" width="${box - .6}" height="${box - .6}" rx="${box * .28}" fill="${color}"/><text x="${s / 2}" y="${s / 2}" font-size="${box * .62}" text-anchor="middle" dominant-baseline="central">${icon}</text></svg>`;
+/** คิวอาร์สวย: { svg, hole (สัดส่วนช่องกลางสำหรับโลโก้ ต่อความกว้างทั้งรูป), ink } */
+export function qrArt(text, color) {
+  const m = qrMatrix(text, 'H'), n = m.length, q = 3, s = n + q * 2, c = (n - 1) / 2, k = Math.ceil(n * .13);
+  const finder = (x, y) => (x < 8 && y < 8) || (x >= n - 8 && y < 8) || (x < 8 && y >= n - 8);
+  const skip = (x, y) => finder(x, y) || (Math.abs(x - c) <= k && Math.abs(y - c) <= k);
+  const ink = qrInk(color), id = 'qg' + Math.random().toString(36).slice(2, 8);
+  const eye = (x, y) => { const X = x + q, Y = y + q;
+    return `<path fill-rule="evenodd" d="M${X + 2.3} ${Y}h2.4a2.3 2.3 0 0 1 2.3 2.3v2.4a2.3 2.3 0 0 1-2.3 2.3h-2.4a2.3 2.3 0 0 1-2.3-2.3v-2.4a2.3 2.3 0 0 1 2.3-2.3zM${X + 2.4} ${Y + 1}h2.2a1.4 1.4 0 0 1 1.4 1.4v2.2a1.4 1.4 0 0 1-1.4 1.4h-2.2a1.4 1.4 0 0 1-1.4-1.4v-2.2a1.4 1.4 0 0 1 1.4-1.4z"/>`
+      + `<rect x="${X + 2}" y="${Y + 2}" width="3" height="3" rx="1.05"/>`; };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" role="img" aria-label="คิวอาร์โค้ดเข้าห้อง">`
+    + `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${ink.a}"/><stop offset="1" stop-color="${ink.b}"/></linearGradient></defs>`
+    + `<rect width="100%" height="100%" fill="#fff"/><path d="${qrPath(m, q, skip)}" fill="url(#${id})"/>`
+    + `<g fill="${ink.b}">${eye(0, 0)}${eye(n - 7, 0)}${eye(0, n - 7)}</g></svg>`;
+  return { svg, hole: (k * 2 + 1) / s, ink };
 }
 
 let backReady = false, openBox = null;
-/** หน้าคิวอาร์เต็มจอ (แทนกล่อง "ชวน" เดิม) · deps: { link, msg, photoUrl, warm, members, canEdit, decorate() } */
+const KIND_NAME = { class: 'ห้องเรียน', club: 'ชมรม', group: 'กลุ่ม' };
+/** หน้าคิวอาร์เต็มจอ (บัตรห้อง) · deps: { link, msg, photoUrl, warm, members, canEdit, decorate() } */
 export function qrSheet(room, deps) {
-  const t = themeOf(room) || { id: DEFAULT_THEME, ...THEMES[DEFAULT_THEME], photo: null };
-  const icon = KIND_ICON[room.kind] || '🏫';
+  const t = lookOf(room);
   let color = t.qr;
-  const art = h('div.qr-art');
-  const drawArt = () => { art.innerHTML = qrArt(deps.link, color, icon); };
+  const art = h('div.qr-art'), mid = h('div.qr-mid');
+  const card = h('div.qr-pass');
+  const drawArt = () => {
+    const qr = qrArt(deps.link, color); art.innerHTML = qr.svg; art.append(mid);
+    mid.style.setProperty('--hole', (qr.hole * 100).toFixed(2) + '%'); box?.style.setProperty('--qa', qr.ink.a); card.style.setProperty('--qb', qr.ink.b);
+  };
+  let topLogo = roomLogo(room, deps.photoUrl, 'span.rlogo.qr-logo');
+  const paintLogo = () => { mid.replaceChildren(roomLogo(room, deps.photoUrl)); const n = roomLogo(room, deps.photoUrl, 'span.rlogo.qr-logo'); topLogo.replaceWith(n); topLogo = n; };
   const bg = h('div.qr-bg' + (t.photo ? '.has-ph' : '') + '.deco-' + t.deco, { style: { '--ta': t.a, '--tb': t.b, '--tdeep': t.deep } });
-  const setPhoto = url => { if (!url) return; bg.style.setProperty('--tph', `url("${url}")`); photoTone(url).then(c => { if (c) { color = c; drawArt(); bg.style.setProperty('--tdeep', c); } }); };
+  const setPhoto = url => { if (!url) return; bg.style.setProperty('--tph', `url("${url}")`); photoTone(url).then(c => { if (c) { color = c; drawArt(); bg.style.setProperty('--tdeep', qrInk(c).b); } }); };
+  card.append(h('div.qr-top', topLogo, h('h2.qr-name', room.name), h('p.qr-sub', `${KIND_NAME[room.kind] || 'ห้องเรียน'} · ${deps.members} คน`)),
+    h('div.qr-card', art),
+    h('div.qr-code', { 'aria-label': 'รหัสห้อง ' + room.code.split('').join(' ') }, room.code.split('').map(ch => h('span', ch))),
+    h('small.qr-hint', 'เปิดกล้องมือถือสแกน หรือใส่รหัสในแท็บห้อง'));
+  let box = null;
+  drawArt(); paintLogo();
   if (t.photo) { const u = deps.photoUrl(t.photo); if (u) setPhoto(u); else deps.warm(t.photo).then(() => setPhoto(deps.photoUrl(t.photo))); }
-  drawArt();
+  if (t.logo && !deps.photoUrl(t.logo)) deps.warm(t.logo).then(paintLogo);
   let open = true;
   const close = (fromBack = false) => { if (!open) return; open = false; box.classList.remove('in'); setTimeout(() => box.remove(), 220); removeEventListener('keydown', esc); if (!fromBack) dropBack('qr'); };
   const esc = e => { if (e.key === 'Escape') { openBox = null; close(); } };
   const btn = (cls, attrs, icn, label) => h('button.qr-btn' + cls, attrs, h('span', { html: icn }), label);
-  const box = h('div.qr-full', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'คิวอาร์ชวนเพื่อนเข้าห้อง ' + room.name, style: { '--tink': t.ink } },
+  box = h('div.qr-full', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'คิวอาร์ชวนเพื่อนเข้าห้อง ' + room.name },
     bg,
     h('button.qr-x', { 'aria-label': 'ปิด', onclick: () => { openBox = null; close(); }, html: ic('close') }),
-    h('div.qr-body',
-      h('div.qr-card', art),
-      h('h2.qr-name', room.name),
-      h('p.qr-sub', `${icon} ${({ class: 'ห้องเรียน', club: 'ชมรม', group: 'กลุ่ม' })[room.kind] || 'ห้องเรียน'} · ${deps.members} คน · สแกนเข้าห้องใน SABAii`),
-      h('div.qr-code', { 'aria-label': 'รหัสห้อง ' + room.code.split('').join(' ') }, room.code.split('').map(ch => h('span', ch))),
+    h('div.qr-body', card,
       h('div.qr-acts',
-        btn('.p', { id: 'qr-share', onclick: () => shareImage(room, t, color, icon, deps, bg) }, ic('share'), 'แชร์รูปคิวอาร์'),
+        btn('.p', { id: 'qr-share', onclick: e => shareImage(room, t, color, deps, bg, e.currentTarget) }, ic('share'), 'แชร์รูป'),
         h('a.qr-btn', { href: 'https://line.me/R/share?text=' + encodeURIComponent(deps.msg), target: '_blank', rel: 'noopener' }, h('span.qr-line', 'LINE'), 'ส่ง LINE'),
         btn('', { onclick: async () => { try { await navigator.clipboard.writeText(deps.link); toast('คัดลอกลิงก์เข้าห้องแล้ว'); } catch { toast('คัดลอกไม่ได้ ให้เพื่อนสแกนคิวอาร์แทน'); } } }, ic('link'), 'คัดลอกลิงก์')),
-      deps.canEdit ? h('button.qr-deco', { onclick: () => { openBox = null; close(); setTimeout(deps.decorate, 240); } }, '🎨 เปลี่ยนสีห้อง / ใส่รูปห้อง') : ''));
+      deps.canEdit ? h('button.qr-deco', { onclick: () => { openBox = null; close(); setTimeout(deps.decorate, 240); } }, '🎨 เปลี่ยนโลโก้ / พื้นหลังห้อง') : ''));
+  box.style.setProperty('--qa', qrInk(color).a);
   document.body.append(box);
   addEventListener('keydown', esc);
   pushBack({ qr: 1 }); // ปุ่มย้อนกลับของเครื่อง = ปิดคิวอาร์
@@ -142,45 +207,67 @@ export function qrSheet(room, deps) {
   return box;
 }
 
-/* ---- วาดการ์ดคิวอาร์เป็นรูป (1080×1500) แล้วแชร์/บันทึก ---- */
-async function shareImage(room, t, color, icon, deps, bg) {
-  const W = 1080, H = 1500, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d');
-  const deep = bg.style.getPropertyValue('--tdeep') || t.deep;
-  // พื้น: แถบห้องด้านบน ไล่ลงสีเข้มของธีม
-  let g = x.createLinearGradient(0, 0, W, 640); g.addColorStop(0, t.a); g.addColorStop(1, t.b);
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  const ph = t.photo && deps.photoUrl(t.photo);
-  if (ph) {
-    try {
-      const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = ph; });
-      const k = Math.max(W / im.width, 760 / im.height);
-      x.save(); x.filter = 'blur(2px)'; x.drawImage(im, (W - im.width * k) / 2, 0, im.width * k, im.height * k); x.restore();
-    } catch {}
-  }
-  g = x.createLinearGradient(0, 380, 0, 900); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, deep);
-  x.fillStyle = g; x.fillRect(0, 380, W, 520); x.fillStyle = deep; x.fillRect(0, 899, W, H - 899);
-  // การ์ดขาว + คิวอาร์
-  const cs = 600, cx = (W - cs) / 2, cy = 260;
-  x.save(); x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = 50; x.shadowOffsetY = 18; x.fillStyle = '#fff'; round(x, cx, cy, cs, cs, 70); x.fill(); x.restore();
-  const img = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qrArt(deps.link, color, '')); });
-  if (img) x.drawImage(img, cx + 40, cy + 40, cs - 80, cs - 80);
-  x.font = '110px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(icon, W / 2, cy + cs / 2 + 6);
-  // ชื่อห้อง · คำชวน · รหัส
-  x.fillStyle = '#fff'; x.font = '800 92px Anuphan, "Noto Sans Thai", sans-serif'; x.fillText(room.name.slice(0, 22), W / 2, 1000);
-  x.fillStyle = 'rgba(255,255,255,.82)'; x.font = '600 44px Anuphan, "Noto Sans Thai", sans-serif'; x.fillText('สแกนเพื่อเข้าห้องใน SABAii', W / 2, 1100);
-  x.font = '800 64px Inter, sans-serif'; x.fillStyle = '#fff';
-  const chs = room.code.split(''), bw = 96, gap = 16, x0 = (W - (chs.length * bw + (chs.length - 1) * gap)) / 2;
-  chs.forEach((ch, i) => { x.fillStyle = 'rgba(255,255,255,.16)'; round(x, x0 + i * (bw + gap), 1190, bw, 120, 26); x.fill(); x.fillStyle = '#fff'; x.fillText(ch, x0 + i * (bw + gap) + bw / 2, 1253); });
-  x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '600 36px Inter, sans-serif'; x.fillText('sabaii.app', W / 2, 1420);
-  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
-  if (!blob) return toast('ทำรูปไม่สำเร็จ');
-  const file = new File([blob], `SABAii-${room.code}.png`, { type: 'image/png' });
+/* ---- วาดบัตรห้องเป็นรูปสตอรี่ (1080×1920 · คมพอสำหรับ IG/LINE) แล้วแชร์/บันทึก ---- */
+const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+async function shareImage(room, t, color, deps, bg, btnEl) {
+  if (btnEl.disabled) return;
+  btnEl.disabled = true;
   try {
-    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: deps.msg }); return; }
-  } catch (e) { if (e?.name === 'AbortError') return; }
-  const a = h('a', { href: URL.createObjectURL(blob), download: file.name }); document.body.append(a); a.click(); a.remove();
-  toast('บันทึกรูปคิวอาร์แล้ว · ส่งให้เพื่อนในกลุ่มได้เลย');
+    await document.fonts?.ready;
+    const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), FONT = 'Anuphan, "Noto Sans Thai", sans-serif';
+    const ink = qrInk(color), deep = bg.style.getPropertyValue('--tdeep') || t.deep;
+    // พื้น: สีห้อง (หรือรูป) ด้านบน ไล่ลงสีเข้ม
+    let g = x.createLinearGradient(0, 0, W, 900); g.addColorStop(0, t.a); g.addColorStop(1, t.b);
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const ph = await loadImg(t.photo && deps.photoUrl(t.photo));
+    if (ph) { const k = Math.max(W / ph.width, 1100 / ph.height); x.drawImage(ph, (W - ph.width * k) / 2, 0, ph.width * k, ph.height * k); }
+    const dc = hex(deep).join(', '); // ไล่จากสีเข้มแบบโปร่ง (ไม่ใช่ดำโปร่ง — กันแถบเทาขุ่น)
+    g = x.createLinearGradient(0, ph ? 520 : 760, 0, 1400); g.addColorStop(0, `rgba(${dc}, 0)`); g.addColorStop(1, `rgb(${dc})`);
+    x.fillStyle = g; x.fillRect(0, 0, W, 1400); x.fillStyle = `rgb(${dc})`; x.fillRect(0, 1399, W, H - 1399);
+    // บัตรขาว
+    const cw = 860, cx = (W - cw) / 2, cy = 330, chh = 1150;
+    x.save(); x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 70; x.shadowOffsetY = 28; x.fillStyle = '#fff'; round(x, cx, cy, cw, chh, 72); x.fill(); x.restore();
+    // โลโก้ห้อง (ครึ่งบนล้นบัตร)
+    const ls = 200, lx = (W - ls) / 2, ly = cy - ls / 2;
+    x.save(); x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = 30; x.shadowOffsetY = 10; x.fillStyle = '#fff'; round(x, lx - 10, ly - 10, ls + 20, ls + 20, 64); x.fill(); x.restore();
+    await drawLogo(x, t, deps, lx, ly, ls, 56);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = '#0B1B4D'; x.font = `800 72px ${FONT}`; x.fillText(fit(x, room.name, cw - 120), W / 2, cy + 170);
+    x.fillStyle = '#5B6782'; x.font = `600 38px ${FONT}`; x.fillText(`${KIND_NAME[room.kind] || 'ห้องเรียน'} · ${deps.members} คน`, W / 2, cy + 244);
+    // คิวอาร์ (วาดจาก svg ที่ความละเอียดเต็ม)
+    const q = qrArt(deps.link, color), qs = 640, qx = (W - qs) / 2, qy = cy + 300;
+    const qi = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q.svg.replace('<svg ', `<svg width="${qs}" height="${qs}" `)));
+    if (qi) x.drawImage(qi, qx, qy, qs, qs);
+    const hs = qs * q.hole * .86, hx = (W - hs) / 2, hy = qy + (qs - hs) / 2;
+    await drawLogo(x, t, deps, hx, hy, hs, hs * .3);
+    // รหัสห้อง
+    const chs = room.code.split(''), bw = 92, gap = 14, x0 = (W - (chs.length * bw + (chs.length - 1) * gap)) / 2, by = qy + qs + 40;
+    x.font = '800 56px Inter, sans-serif';
+    chs.forEach((ch, i) => { x.fillStyle = '#EEF3FB'; round(x, x0 + i * (bw + gap), by, bw, 112, 24); x.fill(); x.fillStyle = ink.b; x.fillText(ch, x0 + i * (bw + gap) + bw / 2, by + 58); });
+    x.fillStyle = 'rgba(255,255,255,.92)'; x.font = `700 46px ${FONT}`; x.fillText('สแกนเพื่อเข้าห้องใน SABAii', W / 2, 1640);
+    x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '700 36px Inter, sans-serif'; x.fillText('sabaii.app', W / 2, 1712);
+    const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+    if (!blob) return toast('ทำรูปไม่สำเร็จ');
+    const file = new File([blob], `SABAii-${room.code}.png`, { type: 'image/png' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: deps.msg }); return; }
+    } catch (e) { if (e?.name === 'AbortError') return; }
+    const a = h('a', { href: URL.createObjectURL(blob), download: file.name }); document.body.append(a); a.click(); a.remove();
+    toast('บันทึกรูปคิวอาร์แล้ว · ส่งให้เพื่อนในกลุ่มได้เลย');
+  } finally { btnEl.disabled = false; }
 }
+async function drawLogo(x, t, deps, l, tp, s, r) {
+  const im = await loadImg(t.logo && deps.photoUrl(t.logo));
+  x.save(); round(x, l, tp, s, s, r); x.clip();
+  if (im) x.drawImage(im, l, tp, s, s);
+  else {
+    const g = x.createLinearGradient(l, tp, l + s, tp + s); g.addColorStop(0, t.a); g.addColorStop(1, t.b);
+    x.fillStyle = g; x.fillRect(l, tp, s, s);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${Math.round(s * .58)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    x.fillText(t.emoji, l + s / 2, tp + s / 2 + s * .04);
+  }
+  x.restore();
+}
+function fit(x, text, w) { let s = text; while (s.length > 1 && x.measureText(s).width > w) s = s.slice(0, -1); return s === text ? s : s.slice(0, -1) + '…'; }
 function round(x, l, t, w, hh, r) { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + hh, r); x.arcTo(l + w, t + hh, l, t + hh, r); x.arcTo(l, t + hh, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); }

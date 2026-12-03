@@ -41,10 +41,10 @@ function rpc(name, b, uid = ME) {
   switch (name) {
     case 'room_mine': return db.members.filter(m => m.user === uid).map(m => { const r = db.rooms.find(x => x.id === m.room);
       const fresh = db.cards.filter(c => c.room === r.id && c.by !== uid && c.state !== 'hidden' && (c.at || 0) > (m.seen || 0)).length;
-      return { ...brief(r), kind: r.kind || 'class', notify: m.notify || 'all', fresh }; });
+      return { ...brief(r), kind: r.kind || 'class', theme: r.theme || {}, notify: m.notify || 'all', fresh }; });
     case 'room_seen': { const m = mrec(b.p_room, uid); if (m) m.seen = ++db.clock; db.seenCalls = (db.seenCalls || 0) + 1; return null; }
     case 'room_create': { const r = { id: id(), name: b.p_name.trim(), code: 'K4M2' + (seq % 10) + 'X', head: uid, kind: b.p_kind || 'class' }; db.rooms.push(r); db.members.push({ room: r.id, user: uid, seen: ++db.clock }); return brief(r); }
-    case 'room_set_theme': if (!modIn(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้องหรือผู้ดูแล', '42501', 403); db.rooms.find(r => r.id === b.p_room).theme = { p: b.p_preset, photo: b.p_photo || null }; return { p: b.p_preset, photo: b.p_photo || null };
+    case 'room_set_theme': if (!modIn(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้องหรือผู้ดูแล', '42501', 403); if (b.p_emoji && /[\x01-\x7f]/.test(b.p_emoji)) return err('อีโมจิไม่ถูกต้อง', '22023', 400); { const t = { p: b.p_preset, photo: b.p_photo || null, logo: b.p_logo || null, emoji: b.p_emoji || null }; db.rooms.find(r => r.id === b.p_room).theme = t; return t; }
     case 'room_set_kind': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.rooms.find(r => r.id === b.p_room).kind = b.p_kind; return null;
     case 'room_notify_set': mrec(b.p_room, uid).notify = b.p_level; return null;
     case 'room_chat_notify_set': if (!['all', 'mention', 'off'].includes(b.p_level)) throw new Error('ค่าไม่ถูกต้อง'); mrec(b.p_room, uid).chat = b.p_level; return null;
@@ -351,7 +351,7 @@ async function main() {
   // 0.27 หัวห้อง
   check('หัวห้อง: คนสร้าง = หัวห้อง (ป้ายข้างชื่อห้อง)', await page.locator('.rm-headtag').innerText() === '👑 หัวห้อง');
   await page.locator('.rm-invite').click(); await wait(400);
-  check('กล่องชวนเพื่อน: คิวอาร์ของห้อง (ลิงก์ #/join/รหัส) + รหัส · ไม่มีเมนูจัดการปนแล้ว', await page.locator('.qr-art svg path').count() === 1 && /^แชร์ QR/.test(await page.locator('.rm-invite').innerText()) && await page.locator('.rm-manage').count() === 0);
+  check('กล่องชวนเพื่อน: คิวอาร์ของห้อง (ลิงก์ #/join/รหัส) + รหัส · ไม่มีเมนูจัดการปนแล้ว', await page.locator('.qr-art svg path').count() === 4 && /^แชร์ QR/.test(await page.locator('.rm-invite').innerText()) && await page.locator('.rm-manage').count() === 0);
   await page.keyboard.press('Escape'); await wait(400);
   await page.locator('.rm-set').click(); await wait(400);
   check('ตั้งค่าห้อง: หัวห้องเห็น ประเภทห้อง · เปลี่ยนชื่อ · เปลี่ยนรหัส · จัดการสมาชิก · แจ้งเตือนของห้องนี้', await page.locator('.rm-manage .list-btn').count() === 5 && await page.locator('#rm-decor').count() === 1 && await page.locator('.rm-notify button').count() === 3);
@@ -363,7 +363,10 @@ async function main() {
   await page.fill('#rm-rename', 'ม.4/2 ห้องคิง'); await page.click('#rm-rename-go'); await wait(800);
   check('เปลี่ยนชื่อห้อง', room.name === 'ม.4/2 ห้องคิง' && (await page.locator('.rm-title h1').innerText()).endsWith('ม.4/2 ห้องคิง'));
   // 0.42 ตกแต่งห้อง (แถบบน) + คิวอาร์สีตามธีม
-  check('0.42 ห้องที่ยังไม่ตกแต่ง = แถบบนแบบเดิม', await page.locator('.rm-banner.themed').count() === 0);
+  check('0.42 แถบบนเต็มจอ (ไม่ใช่การ์ด) · ยังไม่ตกแต่ง = ชุดปกติ + โลโก้ตามประเภทห้อง', await page.locator('.rm-cover.th-base .rm-row').count() === 1 && await page.locator('.rm-logo').innerText() === '🏫'
+    && await page.evaluate(() => { const r = document.querySelector('.rm-cover').getBoundingClientRect(); return r.left <= 0 && r.right >= innerWidth && r.top <= 0; }));
+  await shot('room-29-cover-base');
+  if (process.env.ROOM_DEV) { await require(path.resolve(process.env.ROOM_DEV))({ page, db, room, wait, shot, SHOTS, check }); await browser.close(); return; }
   for (const th of ['sky', 'peach', 'mint', 'grape', 'night', 'paper', 'lemon']) {
     await page.locator('.rm-set').click(); await wait(400); await page.click('#rm-decor'); await wait(450);
     await page.click(`.rt-sw[data-theme="${th}"]`); await wait(150);
@@ -371,10 +374,19 @@ async function main() {
     await page.click('#rt-save'); await wait(700);
     await shot('room-31-theme-' + th);
   }
-  check('0.42 ตกแต่งห้อง → แถบบนเปลี่ยนตามชุด (ทุกคนเห็น: เก็บที่ห้อง)', room.theme?.p === 'lemon' && await page.locator('.rm-banner.themed.th-lemon.deco-dot').count() === 1);
+  check('0.42 ตกแต่งห้อง → แถบบนเปลี่ยนตามชุด (ทุกคนเห็น: เก็บที่ห้อง)', room.theme?.p === 'lemon' && await page.locator('.rm-cover.th-lemon.deco-dot').count() === 1);
+  // โลโก้ห้อง: อีโมจิ → รูป (ตัดเป็นสี่เหลี่ยม อัปโหลดเข้าโฟลเดอร์ของห้อง)
+  await page.locator('.rm-logo').click(); await wait(450);
+  await page.click('.rt-emojis [data-emoji="🚀"]'); await page.click('#rt-save'); await wait(700);
+  check('0.42 เปลี่ยนโลโก้ห้องเป็นอีโมจิ (แตะโลโก้ = ตกแต่งสำหรับหัวห้อง)', room.theme?.emoji === '🚀' && room.theme?.p === 'lemon' && await page.locator('.rm-logo').innerText() === '🚀');
+  await page.locator('.rm-logo').click(); await wait(450);
+  const [lgc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#rt-logo-photo')]);
+  await lgc.setFiles(path.join(ROOT, 'assets/landing/note-photo.jpg')); await wait(1200);
+  await page.click('#rt-save'); await wait(900);
+  check('0.42 โลโก้ห้องเป็นรูป → อยู่ในโฟลเดอร์ของห้อง · แถบบนใช้รูป', String(room.theme?.logo || '').startsWith(room.id + '/') && await page.locator('.rm-logo.ph img').count() === 1);
   await page.locator('.rm-invite').click(); await wait(500);
   check('0.42 แชร์ QR: เต็มจอ · คิวอาร์สีตามธีม · ไอคอนห้องกลางคิวอาร์ · ปุ่มแชร์รูป/LINE/คัดลอก · หัวห้องเห็นปุ่มเปลี่ยนสี',
-    await page.locator('.qr-full .qr-art svg path[fill="#8A6A00"]').count() === 1 && await page.locator('.qr-art svg text').innerHTML() === '🏫' && await page.locator('.qr-acts > *').count() === 3 && await page.locator('.qr-deco').count() === 1);
+    await page.locator('.qr-full .qr-art svg linearGradient').count() === 1 && await page.locator('.qr-mid .rlogo.ph img').count() === 1 && await page.locator('.qr-pass .qr-logo').count() === 1 && await page.locator('.qr-acts > *').count() === 3 && await page.locator('.qr-deco').count() === 1);
   await shot('room-32-qr-lemon');
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.click('#qr-share')]);
   check('0.42 แชร์รูปคิวอาร์ → ได้ไฟล์รูป PNG ของห้อง', !!dl && /^SABAii-NEW7CD\.png$/.test(dl.suggestedFilename()));

@@ -1,5 +1,6 @@
 -- SABAii 0.42: ตกแต่งห้อง + ยศเลือกได้ว่าใครพิมพ์ในหัวข้อคุยได้
---   rooms.theme               หน้าตาแถบบนของห้อง (เหมือนกันทุกคนในห้อง) {"p": "<ชุดสี>", "photo": "<ห้อง>/<ไฟล์>.jpg" | null}
+--   rooms.theme               หน้าตาแถบบนของห้อง (เหมือนกันทุกคนในห้อง)
+--                             {"p": "<ชุดสี>", "photo": "<ห้อง>/<ไฟล์>.jpg" | null, "logo": "<ห้อง>/<ไฟล์>.jpg" | null, "emoji": "🏫" | null}
 --                             เปลี่ยนได้เฉพาะหัวห้อง/ผู้ดูแล (room_set_theme) · รูปต้องอยู่ในโฟลเดอร์ของห้องในบัคเก็ต room-photos
 --   room_channels.post_role   ใครพิมพ์ในหัวข้อนี้ได้: all ทุกคน · scribe คนจดขึ้นไป · mod ผู้ดูแลขึ้นไป · head หัวห้องเท่านั้น
 --                             (ทุกคนยังอ่านและกดอีโมจิได้) · locked เดิม = mod · ทริกเกอร์ทำให้ locked ตรงกับ post_role เสมอ
@@ -8,7 +9,7 @@
 
 alter table public.rooms add column if not exists theme jsonb not null default '{}'::jsonb;
 alter table public.rooms drop constraint if exists rooms_theme_ok;
-alter table public.rooms add constraint rooms_theme_ok check (pg_column_size(theme) < 600);
+alter table public.rooms add constraint rooms_theme_ok check (pg_column_size(theme) < 900);
 
 alter table public.room_channels add column if not exists post_role text not null default 'all';
 alter table public.room_channels drop constraint if exists room_channels_post_role_ok;
@@ -52,20 +53,30 @@ end $$;
 revoke all on function public.room_channel_post_role(uuid, text) from public, anon;
 grant execute on function public.room_channel_post_role(uuid, text) to authenticated;
 
-create or replace function public.room_set_theme(p_room uuid, p_preset text, p_photo text default null)
+-- รูปของห้อง (พื้นหลัง) + โลโก้ห้อง (รูปหรืออีโมจิ) · รูปต้องอยู่ในโฟลเดอร์ของห้องนั้นในบัคเก็ต room-photos
+create or replace function private.room_photo_ok(p_room uuid, p_path text)
+returns boolean language sql immutable set search_path = '' as $$
+  select p_path is null or (char_length(p_path) <= 200 and split_part(p_path, '/', 1) = p_room::text
+                            and p_path ~ '^[0-9a-f-]{36}/[A-Za-z0-9._-]{1,120}$' and p_path !~ '\.\.');
+$$;
+revoke all on function private.room_photo_ok(uuid, text) from public, anon, authenticated;
+
+drop function if exists public.room_set_theme(uuid, text, text);
+create or replace function public.room_set_theme(p_room uuid, p_preset text, p_photo text default null, p_logo text default null, p_emoji text default null)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare t jsonb;
 begin
   perform private.room_need_mod(p_room);
   if p_preset is null or p_preset !~ '^[a-z0-9-]{1,16}$' then raise exception 'ชุดสีไม่ถูกต้อง' using errcode = '22023'; end if;
-  if p_photo is not null and (split_part(p_photo, '/', 1) <> p_room::text or char_length(p_photo) > 200 or p_photo !~ '^[0-9a-f-]{36}/[A-Za-z0-9._-]{1,120}$') then
-    raise exception 'รูปไม่ถูกต้อง' using errcode = '22023'; end if;
-  t := jsonb_build_object('p', p_preset, 'photo', p_photo);
+  if not private.room_photo_ok(p_room, p_photo) or not private.room_photo_ok(p_room, p_logo) then raise exception 'รูปไม่ถูกต้อง' using errcode = '22023'; end if;
+  -- อีโมจิ: 1–8 ตัวอักษร ไม่มีตัวอักษร ASCII เลย (กันแท็ก/สคริปต์ — แอปก็ไม่ใส่เป็น HTML อยู่แล้ว)
+  if p_emoji is not null and (char_length(p_emoji) > 8 or p_emoji !~ '^[^\x01-\x7f]+$') then raise exception 'อีโมจิไม่ถูกต้อง' using errcode = '22023'; end if;
+  t := jsonb_build_object('p', p_preset, 'photo', p_photo, 'logo', p_logo, 'emoji', p_emoji);
   update public.rooms set theme = t where id = p_room;
   return t;
 end $$;
-revoke all on function public.room_set_theme(uuid, text, text) from public, anon;
-grant execute on function public.room_set_theme(uuid, text, text) to authenticated;
+revoke all on function public.room_set_theme(uuid, text, text, text, text) from public, anon;
+grant execute on function public.room_set_theme(uuid, text, text, text, text) to authenticated;
 
 -- ---------------------------------------------------------------- แก้เฉพาะจุด (หาข้อความเดิมไม่เจอ = หยุด migration)
 do $mig$
@@ -74,6 +85,9 @@ declare
     ['public.room_view(uuid)',
      $o$'kind', r.kind, 'head', hd,$o$,
      $n$'kind', r.kind, 'theme', r.theme, 'head', hd,$n$],
+    ['public.room_mine()',
+     $o$'kind', r.kind, 'notify', m.notify,$o$,
+     $n$'kind', r.kind, 'theme', r.theme, 'notify', m.notify,$n$],
     ['public.room_chat_channels(uuid)',
      $o$'locked', c.locked,$o$,
      $n$'locked', c.locked, 'post_role', c.post_role,$n$],
