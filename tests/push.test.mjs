@@ -123,3 +123,37 @@ test('ห้อง: งานใหม่ · นัดใหม่ · มอบ�
   assert.equal(compose({ slot: 'rd:' + R, subject: '4/16', tasks: [{ room: R, title: 'ก', days: 1 }, { room: R, title: 'ข', days: 1 }] }).title, 'ห้อง 4/16 · พรุ่งนี้มี 2 อย่าง⏰');
   assert.equal(compose({ slot: 'rd:' + R, subject: '4/16', tasks: [] }), null);
 });
+
+// 0.40 แจ้งเตือนแชท + งานใหม่รวมต่อห้อง (กันปั่น) · ไม่มีเนื้อข้อความในแจ้งเตือน
+test('ห้อง: งานใหม่หลายใบ = เด้งเดียว · tag ต่อห้อง', () => {
+  const R = 'room-1', slot = `rn:${R}@1796296775`;
+  const one = compose({ slot, subject: '4/16', tasks: [{ room: R, title: 'ใบงาน 7', kind: 'task', days: 1 }] });
+  assert.equal(one.title, 'ห้อง 4/16 · งานใหม่ ใบงาน 7 ส่งพรุ่งนี้');
+  assert.equal(one.tag, `sabaii-room-rn:${R}`);
+  const many = Array.from({ length: 20 }, (_, i) => ({ room: R, title: 'สแปม ' + i, kind: 'task' }));
+  assert.equal(compose({ slot, subject: '4/16', tasks: many }).title, 'ห้อง 4/16 · งานใหม่ 20 อย่าง');
+  assert.equal(compose({ slot, subject: 'ชมรม', tasks: [{ room: R, title: 'ก', kind: 'event' }, { room: R, title: 'ข', kind: 'event' }] }).title, 'ชมรม · นัดใหม่ 2 อย่าง');
+  assert.equal(compose({ slot, subject: 'ชมรม', tasks: [{ room: R, title: 'ก', kind: 'event' }, { room: R, title: 'ข', kind: 'task' }] }).title, 'ชมรม · ของใหม่ 2 อย่าง');
+});
+
+test('แชท: เรียกฉัน · ตอบฉัน · ประกาศ · หลายข้อความ · คุยใต้งาน · ไม่มีเนื้อข้อความ', () => {
+  const R = 'room-1', C = 'ch-1', slot = `rc:${R}@1796296775`;
+  const m = (t) => compose({ slot, subject: '4/16', tasks: [{ type: 'chat', room: R, chan: C, chan_name: 'ทั่วไป', by: 'ต้น', n: 1, nchan: 1, ...t }] });
+  const at = m({ why: 'at', body: 'คำหยาบ' });
+  assert.equal(at.title, 'ห้อง 4/16 · ต้น เรียกคุณใน #ทั่วไป');
+  assert.equal(at.body, '');
+  assert.ok(!JSON.stringify(at).includes('คำหยาบ'));
+  assert.equal(at.url, `#/room/${R}/chat/${C}`);
+  assert.equal(at.tag, `sabaii-chat-${R}`);
+  assert.equal(m({ why: 're' }).title, 'ห้อง 4/16 · ต้น ตอบคุณใน #ทั่วไป');
+  assert.equal(m({ why: 'ann', chan_name: 'ประกาศ' }).title, 'ห้อง 4/16 · 📢 ประกาศใหม่ใน #ประกาศ');
+  assert.equal(m({}).title, 'ห้อง 4/16 · ต้น ส่งข้อความใน #ทั่วไป');
+  assert.equal(m({ n: 37 }).title, 'ห้อง 4/16 · 37 ข้อความใหม่ใน #ทั่วไป');
+  const multi = m({ n: 5, nchan: 3 });
+  assert.equal(multi.title, 'ห้อง 4/16 · 5 ข้อความใหม่');
+  assert.equal(multi.url, `#/room/${R}/chat`);
+  const card = m({ why: 'at', card: 'k1', card_title: 'ใบงาน 7' });
+  assert.equal(card.title, 'ห้อง 4/16 · ต้น เรียกคุณใน งาน ใบงาน 7');
+  assert.equal(card.url, `#/room/${R}/talk/k1`);
+  assert.equal(m({ why: 'at', by: 'ชื่อยาวมากเกินไปสำหรับแจ้งเตือน' }).title, 'ห้อง 4/16 · ชื่อยาวมากเ… เรียกคุณใน #ทั่วไป');
+});

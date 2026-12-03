@@ -174,7 +174,7 @@ async function load(force = false) {
       setCard: async (c, status) => { if (await call('room_card_set', { p_card: c.id, p_status: status }, status === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน` : null)) load(true); } });
     studyChanged();
     if (rm.view) attachChat({ cloud: () => app.cloud, live: getLive, view: () => rm.view, face, myRole, roles: ROLES, dueText, cardIcon: c => c.photo ? photoInto(h('span.rm-th.ch-cic'), c.photo) : h('span.si-box.ch-cic', { html: subjIcon(subjectFor(c.subject) || { name: c.subject || '' }) }),
-      setDone: async c => { const ok = await call('room_card_set', { p_card: c.id, p_status: 'done' }, `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน`); if (ok) load(true); return ok; }, online: m => online(m) || doingIds().has(m.id), rerender });
+      setDone: async c => { const ok = await call('room_card_set', { p_card: c.id, p_status: 'done' }, `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน`); if (ok) load(true); return ok; }, online: m => online(m) || doingIds().has(m.id), rerender, notify: notifySheet, bell: chatBell });
   } catch (e) { rm.err = e.offline ? 'ออฟไลน์อยู่ — ต่อเน็ตแล้วห้องจะโหลดเอง' : (e.message || 'โหลดห้องไม่ได้'); }
   finally {
     rm.loading = false;
@@ -453,7 +453,13 @@ function hero(c, v) {
 export function roomView(root, arg) {
   rm.root = root;
   // 0.32 #/room/<id ห้อง> (แตะแจ้งเตือนของห้อง) → เปิดห้องนั้น แล้วกลับเป็น #/room
-  if (arg) { history.replaceState(history.state, '', '#/room'); if (arg !== rm.cur) { showRoom(arg); app.store.setPref('room_id', arg); load(true); } }
+  // 0.40 แตะแจ้งเตือนแชท: #/room/<ห้อง>/chat/<ช่อง> · #/room/<ห้อง>/talk/<การ์ด> → เปิดห้อง แล้วเปิดแชทช่องนั้นต่อ
+  if (arg) {
+    const [rid, what, id] = arg.split('/');
+    history.replaceState(history.state, '', '#/room');
+    if (what === 'chat' || what === 'talk') rm.after = { room: rid, what, id: id || null };
+    if (rid !== rm.cur) { showRoom(rid); app.store.setPref('room_id', rid); load(true); }
+  }
   document.body.dataset.rv = S().prefs.room_style || 'a'; document.body.dataset.rc = S().prefs.room_card || 'card'; // 0.30 หน้าตาห้อง (ก เรียบตามแอป · ข สีสดแบบหน้าแรก · ค มืดแบบ Discord) — เลือกได้ในกล่องชวนเพื่อน
   restore();
   if (!rm.rooms && !rm.err) { put(root, h('div.phead', h('h1', 'ห้อง')), h('p.muted', { role: 'status' }, 'กำลังเปิดห้อง…')); load(true); return; }
@@ -463,6 +469,13 @@ export function roomView(root, arg) {
   if (!rm.view) return put(root, h('div.phead', h('h1', r?.name || 'ห้อง')), h('p.muted', { role: 'status' }, rm.err || 'กำลังเปิดห้อง…'));
   const v = rm.view;
   markSeen(); navDot();
+  if (rm.after && rm.after.room === v.room.id && !rm.loading) { // ห้องจากแจ้งเตือนโหลดเสร็จแล้ว → เปิดแชทต่อ
+    const go = rm.after; rm.after = null;
+    setTimeout(() => {
+      if (go.what === 'talk') { const c = v.cards.find(x => x.id === go.id); if (c) return openCardTalk(c); }
+      openChat(go.what === 'chat' ? go.id : null);
+    }, 60);
+  }
   const by = Object.fromEntries(LANES.map(([k]) => [k, v.cards.filter(c => stateOf(c) === 'live' && laneOf(c) === k)]));
   by.todo = [...v.cards.filter(c => stateOf(c) === 'pending'), ...by.todo, ...v.cards.filter(c => stateOf(c) === 'hidden')]; // รอยืนยันอยู่บนสุดของ "ต้องทำ" ให้เพื่อนเห็นแล้วช่วยกดยืนยัน
   const seenSort = [...v.members].sort((a, b) => (a.me - b.me) || (doingIds().has(b.id) - doingIds().has(a.id)) || (online(b) - online(a))); // เพื่อนก่อน ตัวเองท้ายแถว
@@ -600,18 +613,79 @@ function settingsSheet(room = rm.view?.room) {
       h('button.linkbtn', { onclick: () => { closeModal(); setTimeout(createSheet, 320); } }, 'สร้างห้องใหม่'),
       h('button.linkbtn.danger', { onclick: leave }, 'ออกจากห้องนี้'))) });
 }
-/** 0.32 แจ้งเตือนของห้องนี้ (ของฉันคนเดียว) — ใช้สวิตช์แจ้งเตือนเดิมในหน้าฉัน */
+/** 0.32 แจ้งเตือนของห้องนี้ (ของฉันคนเดียว) · 0.40 + แชท · พักห้องนี้ · บอกว่ากันปั่นยังไง (เจ้าของ: "กลัวคนมาปั่น ต้องปิดได้") */
 const NOTIFY = [['all', 'ทุกอย่าง'], ['near', 'ใกล้ส่ง'], ['off', 'ปิด']];
-const NOTIFY_TIP = { all: 'งาน/นัดใหม่ · มีคนให้คุณทำ · คืนก่อนส่ง 19:00', near: 'เตือนคืนก่อนส่ง/ก่อนนัด 19:00 เฉพาะที่ยังไม่เสร็จ', off: 'ไม่เด้งเรื่องของห้องนี้' };
+const NOTIFY_TIP = { all: 'งาน/นัดใหม่ · มีคนให้คุณทำ · คืนก่อนส่ง 19:00', near: 'เตือนคืนก่อนส่ง/ก่อนนัด 19:00 เฉพาะที่ยังไม่เสร็จ', off: 'ไม่เด้งเรื่องงานของห้องนี้' };
+const CHAT_NOTIFY = [['all', 'ทุกข้อความ'], ['mention', 'เรียกฉัน'], ['off', 'ปิด']];
+const CHAT_TIP = { all: 'รวมเป็นเด้งเดียวต่อห้อง ไม่เกิน 1 ครั้ง / 10 นาที', mention: 'เด้งเมื่อมีคน @ เรียก ตอบข้อความเรา หรือมีประกาศ', off: 'ไม่เด้งเรื่องแชทของห้องนี้ (ยังเห็นเลขแดงในแอป)' };
+const hhmm = t => new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+/** นาทีจากตอนนี้ถึง 07:00 เช้าวันถัดไป (หลังเที่ยงคืนแล้ว = 07:00 วันนี้) */
+const untilMorning = (now = new Date()) => { const t = new Date(now); t.setHours(7, 0, 0, 0); if (t <= now) t.setDate(t.getDate() + 1); return Math.ceil((t - now) / 60e3); };
+function segOf(cls, opts, cur, label, pick) {
+  const seg = h('div.rm-seg.' + cls, { role: 'group', 'aria-label': label }, opts.map(([k, txt]) => h('button', { 'data-n': k, 'aria-pressed': String(cur === k), onclick: async e => {
+    const btn = e.currentTarget; if (btn.getAttribute('aria-pressed') === 'true') return;
+    if (!await pick(k)) return;
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  } }, txt)));
+  return seg;
+}
 function notifyBox(room) {
-  const cur = rm.view?.room.my_notify || 'all', tip = h('p.rm-tip', NOTIFY_TIP[cur]);
-  const seg = h('div.rm-seg.rm-notify', { role: 'group', 'aria-label': 'แจ้งเตือนของห้องนี้' }, NOTIFY.map(([k, label]) => h('button', { 'data-n': k, 'aria-pressed': String(cur === k), onclick: async e => {
-    const btn = e.currentTarget;
-    if (!await call('room_notify_set', { p_room: room.id, p_level: k })) return;
-    rm.view.room.my_notify = k; const r = rm.rooms?.find(x => x.id === room.id); if (r) r.notify = k;
-    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn))); tip.textContent = NOTIFY_TIP[k];
-  } }, label)));
-  return h('div.rm-nbox', h('p.rm-grp', '🔔 แจ้งเตือนของห้องนี้'), seg, tip);
+  const r = rm.view.room, box = h('div.rm-nbox');
+  const sync = (k, v) => { r[k] = v; };
+  const paint = () => {
+    const tip = h('p.rm-tip', NOTIFY_TIP[r.my_notify || 'all']), ctip = h('p.rm-tip', CHAT_TIP[r.my_chat_notify || 'mention']);
+    const snoozed = r.my_snooze && new Date(r.my_snooze) > new Date();
+    const snooze = async min => {
+      const until = await call('room_snooze', { p_room: room.id, p_minutes: min }, min ? null : 'เปิดแจ้งเตือนห้องนี้แล้ว');
+      if (until === null) return;
+      sync('my_snooze', min ? until : null); if (min) toast(`พักห้องนี้ถึง ${hhmm(until)} · ไม่เด้งอะไรเลย`);
+      paint(); bellSync();
+    };
+    put(box,
+      deviceOff ? h('div.rm-noff', h('span', '📵 เครื่องนี้ยังไม่ได้เปิดแจ้งเตือน'), h('button.btn.primary.sm', { id: 'rm-noff', onclick: async () => {
+        try { const m = await import('./notify.js'); await m.enable(); deviceOff = false; toast('เปิดการแจ้งเตือนแล้ว'); paint(); }
+        catch (e) { toast(e.offline ? 'ต้องต่อเน็ตก่อนจึงจะเปิดได้' : e.message); }
+      } }, 'เปิด')) : '',
+      snoozed ? h('div.rm-snz.on', h('span', `💤 พักห้องนี้อยู่ถึง ${hhmm(r.my_snooze)}`), h('button.linkbtn', { id: 'rm-unsnooze', onclick: () => snooze(0) }, 'เลิกพัก')) : '',
+      h('p.rm-grp', '📌 งานและนัดของห้อง'),
+      segOf('rm-notify', NOTIFY, r.my_notify || 'all', 'แจ้งเตือนงานของห้องนี้', async k => {
+        if (!await call('room_notify_set', { p_room: room.id, p_level: k })) return false;
+        sync('my_notify', k); const x = rm.rooms?.find(x => x.id === room.id); if (x) x.notify = k; tip.textContent = NOTIFY_TIP[k]; return true;
+      }), tip,
+      h('p.rm-grp', '💬 แชทของห้อง'),
+      segOf('rm-cnotify', CHAT_NOTIFY, r.my_chat_notify || 'mention', 'แจ้งเตือนแชทของห้องนี้', async k => {
+        if (!await call('room_chat_notify_set', { p_room: room.id, p_level: k })) return false;
+        sync('my_chat_notify', k); ctip.textContent = CHAT_TIP[k]; bellSync(); return true;
+      }), ctip,
+      snoozed ? '' : h('div.rm-snz', h('span', '💤 พักห้องนี้'),
+        h('button.rm-snzb', { id: 'rm-snz1', onclick: () => snooze(60) }, '1 ชั่วโมง'),
+        h('button.rm-snzb', { id: 'rm-snz2', onclick: () => snooze(untilMorning()) }, 'ถึง 7 โมงเช้า')),
+      h('details.rm-safe', h('summary', '🛡️ กันคนมาปั่นยังไง'), h('ul',
+        h('li', 'แจ้งเตือนไม่โชว์ข้อความแชท บอกแค่ว่าใครเรียก คำหยาบหรือข้อความแกล้งไม่ขึ้นหน้าจอล็อก'),
+        h('li', 'ส่งรัวแค่ไหน ห้องละเด้งไม่เกิน 1 ครั้ง / 10 นาที (เรียกชื่อ 5 นาที) · งานใหม่หลายใบรวมเป็นเด้งเดียว'),
+        h('li', '22:00–07:00 แชทกับงานใหม่ไม่เด้ง ให้นอนเต็มที่'),
+        h('li', 'ส่งผิดแล้วลบภายใน 1 นาที = ไม่เด้ง · อ่านแล้วไม่เด้งซ้ำ'),
+        h('li', 'คนที่ถูกปิดสิทธิ์หรือเอาออกจากห้อง ข้อความที่ค้างไม่เด้ง · @ ได้ไม่เกิน 10 คนต่อข้อความ'))));
+  };
+  let deviceOff = false;
+  import('./notify.js').then(m => { if (!m.notifyOn() && m.support() === 'ok') { deviceOff = true; paint(); } }).catch(() => {});
+  paint();
+  return box;
+}
+function bellSync() {
+  const b = document.getElementById('ch-bell'); if (!b) return;
+  const st = chatBell(); b.textContent = st === 'on' ? '🔔' : '🔕'; b.classList.toggle('off', st !== 'on');
+}
+/** 0.40 กระดิ่งในแชท → ตั้งแจ้งเตือนของห้องนี้ตรงนั้นเลย */
+export function notifySheet() {
+  const room = rm.view?.room; if (!room) return;
+  openModal({ title: '🔔 แจ้งเตือนของห้องนี้', body: h('div.rm-invitebox', h('p.muted', `${KINDS[kindOf(room)].icon} ${room.name} · ตั้งของคุณคนเดียว`), notifyBox(room)) });
+}
+/** สถานะกระดิ่งของห้องนี้ (ไว้โชว์ในหัวแชท) */
+export function chatBell() {
+  const r = rm.view?.room; if (!r) return 'on';
+  if (r.my_snooze && new Date(r.my_snooze) > new Date()) return 'snooze';
+  return r.my_chat_notify === 'off' ? 'off' : 'on';
 }
 function kindSheet() {
   const room = rm.view?.room; if (!room) return;

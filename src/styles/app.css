@@ -2997,3 +2997,23 @@ body.focus-on.nt-book #stage .nitem:not(.empty) .ntag .ncount { background: #EEF
 .nemp-2 { background: var(--n-2bg, #F1F4F9); color: var(--n-2ink, #0B1B4D); box-shadow: inset 0 0 0 1.5px var(--n-2bd, transparent); }
 body.nt-book #stage .nitem.empty .nemp-2 { box-shadow: inset 0 0 0 2px var(--n-2bd), var(--n-btn-sh); }
 body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-color: #9AA8C2; }
+
+/* ---- 0.40 แจ้งเตือนของห้อง: งาน · แชท · พักห้อง · กันปั่น ---- */
+.rm-nbox .rm-grp { margin: 14px 0 8px; }
+.rm-nbox .rm-grp:first-of-type { margin-top: 4px; }
+.rm-nbox .rm-tip { margin: 6px 2px 0; }
+.rm-noff { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 10px 10px 10px 14px; border-radius: 16px; background: #FFF4E0; color: #7A4B00; font: 700 14px var(--disp); margin-bottom: 6px; }
+.rm-noff .btn.sm { height: 36px; padding: 0 16px; border-radius: 18px; }
+.rm-snz { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; font: 700 14px var(--disp); color: var(--text-2); }
+.rm-snz > span { margin-right: 2px; }
+.rm-snzb { height: 38px; padding: 0 14px; border-radius: 19px; background: var(--surface); font: 700 14px var(--disp); color: var(--ink); }
+.rm-snz.on { justify-content: space-between; padding: 10px 14px; border-radius: 16px; background: #EEF1FF; color: #3A3F9E; margin: 0 0 6px; }
+.rm-safe { margin-top: 16px; border-radius: 16px; background: #EFF8F3; padding: 2px 14px; }
+.rm-safe summary { cursor: pointer; padding: 10px 0; font: 700 14px var(--disp); color: #1F7A50; list-style: none; }
+.rm-safe summary::-webkit-details-marker { display: none; }
+.rm-safe summary::after { content: ' ›'; }
+.rm-safe[open] summary::after { content: ' ⌄'; }
+.rm-safe ul { margin: 0 0 12px; padding-left: 18px; font-size: 13.5px; line-height: 1.55; color: #2F5E46; }
+.rm-safe li + li { margin-top: 4px; }
+.ch-bell { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); flex: none; font-size: 18px; margin-left: 6px; }
+.ch-bell.off { background: #EEF1FF; }

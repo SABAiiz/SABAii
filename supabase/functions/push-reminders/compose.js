@@ -43,11 +43,17 @@ export function roomName(s) {
 const dayWord = d => d == null ? '' : d <= 0 ? 'วันนี้' : d === 1 ? 'พรุ่งนี้' : `อีก ${d} วัน`;
 const at = t => t.time ? ' ' + String(t.time).slice(0, 5) : '';
 function composeRoom(row) {
+  if (String(row.slot).startsWith('rc:')) { const c = (row.tasks || [])[0]; return c && c.room ? composeChat(row, c, roomName(row.subject)) : null; }
   const list = (row.tasks || []).filter(t => t && t.title);
   if (!list.length) return null;
   const t = list[0], kind = String(row.slot).slice(0, 2), room = roomName(row.subject);
   const d = t.days == null ? null : Number(t.days);
-  const base = { body: '', tag: `sabaii-room-${row.slot}`, url: `#/room/${t.room}` };
+  // 0.39 slot "rn:<ห้อง>@<เวลา>" = รวมทั้งห้อง → tag ต่อห้อง (เด้งใหม่ทับอันเก่า ไม่กองเต็มจอ)
+  const base = { body: '', tag: `sabaii-room-${String(row.slot).split('@')[0]}`, url: `#/room/${t.room}` };
+  if (kind === 'rn' && list.length > 1) {
+    const ev = list.filter(x => x.kind === 'event').length, what = !ev ? 'งานใหม่' : ev === list.length ? 'นัดใหม่' : 'ของใหม่';
+    return { ...base, title: `${room} · ${what} ${list.length} อย่าง` };
+  }
   if (kind === 'rn') return { ...base, title: t.kind === 'event'
     ? `${room} · นัดใหม่ ${cut(t.title)}${d == null ? '' : ' ' + dayWord(d)}${at(t)}`
     : `${room} · งานใหม่ ${cut(t.title)}${d == null ? '' : ' ' + when({ days: d })}` };
@@ -56,9 +62,27 @@ function composeRoom(row) {
   return { ...base, title: `${room} · ${cut(t.title)} ${t.kind === 'event' ? 'นัด' : 'ส่ง'}พรุ่งนี้${at(t)}⏰` };
 }
 
+/* 0.39 แจ้งเตือนแชท (push_chat_due · slot rc:<ห้อง>@<เวลา>) — รวมเป็นอันเดียวต่อห้อง
+   ไม่ใส่เนื้อข้อความ (คำหยาบ/ข้อความแกล้งไม่ขึ้นหน้าจอล็อก) บอกแค่ใครเรียก/กี่ข้อความ · แตะ = เปิดแชทช่องนั้น */
+const NAME_MAX = 12;
+const nameOf = s => { const a = [...String(s || 'เพื่อน').trim()]; return a.length > NAME_MAX ? a.slice(0, NAME_MAX - 1).join('') + '…' : a.join('') || 'เพื่อน'; };
+const CHAN_MAX = 14;
+const chanOf = s => { const a = [...String(s || '').trim()]; return '#' + (a.length > CHAN_MAX ? a.slice(0, CHAN_MAX - 1).join('') + '…' : a.join('')); };
+function composeChat(row, t, room) {
+  const n = Math.max(1, Number(t.n) || 1), by = nameOf(t.by);
+  const where = t.card ? `งาน ${cut(t.card_title || '')}`.trim() : chanOf(t.chan_name);
+  const url = t.card ? `#/room/${t.room}/talk/${t.card}` : `#/room/${t.room}/chat/${t.chan}`;
+  const base = { body: '', tag: `sabaii-chat-${t.room}`, url };
+  if (t.why === 'at') return { ...base, title: `${room} · ${by} เรียกคุณใน ${where}` };
+  if (t.why === 're') return { ...base, title: `${room} · ${by} ตอบคุณใน ${where}` };
+  if (t.why === 'ann') return { ...base, title: `${room} · 📢 ประกาศใหม่ใน ${where}` };
+  if (n === 1) return { ...base, title: `${room} · ${by} ส่งข้อความใน ${where}` };
+  return { ...base, title: Number(t.nchan) > 1 ? `${room} · ${n} ข้อความใหม่` : `${room} · ${n} ข้อความใหม่ใน ${where}`, url: Number(t.nchan) > 1 ? `#/room/${t.room}/chat` : url };
+}
+
 /** เตือนรายวิชา: งานเดียว = แบบเดียวกับเตือนรายงาน · หลายงาน = "คณิต 3 งานรอทำ🔥" · แตะ = หน้าวิชา */
 export function compose(row) {
-  if (/^r[nad]:/.test(String(row?.slot || ''))) return composeRoom(row);
+  if (/^r[nadc]:/.test(String(row?.slot || ''))) return composeRoom(row);
   if (String(row?.slot || '').startsWith('t:')) return composeTask(row);
   const list = (row?.tasks || []).filter(t => t && t.title);
   if (!list.length) return null;
