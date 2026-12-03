@@ -319,8 +319,11 @@ function initNoteUi() {
   $('#note-add').innerHTML = ic('plus');
   $('#note-back').onclick = () => (wallOn ? closeLib() : fromWall ? backToWall() : setSnap(2));
   // 0.42 ปุ่มที่ 2 ของหน้าโน้ต = คลังโน้ต (ทุกอย่างที่จด/ถ่ายไว้ เรียงแบบบอร์ด)
-  const lib = h('button.fab', { id: 'note-lib', 'aria-label': 'คลังโน้ต · ทุกอย่างที่จดไว้', onclick: openLib, html: ic('grid') + '<span>คลัง</span>' });
-  $('#note-back').after(lib);
+  // เจ้าของ: "หน้าโน้ตยังไม่ต้อง ลองเอาตอนโน้ตเยอะๆก่อน" → ยังปิดไว้ · เปิดลองบนเครื่องตัวเองด้วย ?lib=1 (ปิด ?lib=0)
+  if (libOn()) {
+    document.body.classList.add('has-lib');
+    $('#note-back').after(h('button.fab', { id: 'note-lib', 'aria-label': 'คลังโน้ต · ทุกอย่างที่จดไว้', onclick: openLib, html: ic('grid') + '<span>คลัง</span>' }));
+  }
   $('#note-add').onclick = () => pages[cur] && addNote(pages[cur], 'pick');
   $('#note-peek').onclick = () => goPage(cur + 1 < pages.length ? cur + 1 : 0);
   // 0.22: ปุ่มนาฬิกามุมขวาบน (แทนปุ่มมือ) = ตั้งเตือนงานที่ดูอยู่ · ตั้งแล้วมีเวลาติดใต้ปุ่ม
@@ -567,6 +570,14 @@ export function openPin(id, noteId) {
   setSnap(0, true);
 }
 /** เปิด/ปิดคลังโน้ต (ปุ่มย้อนกลับของเครื่อง = กลับหน้าโน้ตที่ดูอยู่) */
+/** คลังโน้ต (ทดลอง) เปิดอยู่ไหม · ?lib=1 / ?lib=0 จำไว้ในเครื่องนี้ */
+export function libOn() {
+  try {
+    const q = new URLSearchParams(location.search).get('lib');
+    if (q === '1') localStorage.setItem('sabaii.lib', '1'); else if (q === '0') localStorage.removeItem('sabaii.lib');
+    return localStorage.getItem('sabaii.lib') === '1';
+  } catch { return false; }
+}
 function openLib() { if (wallOn) return; pushBack({ lib: 1 }); setWall(true); wallEl.scrollTop = 0; }
 function closeLib(fromBack = false) { if (!wallOn) return; if (!fromBack) dropBack('lib'); setWall(false); }
 function backToWall(fromBack = false) {

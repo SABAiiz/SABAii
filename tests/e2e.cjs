@@ -24,6 +24,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });
+  await ctx.addInitScript(() => { try { localStorage.setItem('sabaii.lib', '1'); } catch {} }); // คลังโน้ต (ทดลอง) เปิดในชุดนี้
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -278,6 +279,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   {
     const tctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
     if (!REAL) await tctx.route('http://sabaii.test/**', r => { let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
+    await tctx.addInitScript(() => { try { localStorage.setItem('sabaii.lib', '1'); } catch {} });
     const tp = await tctx.newPage();
     tp.on('pageerror', e => errors.push('touch: ' + e.message));
     await tp.goto(BASE + '#/home'); await tp.waitForSelector('.tiles');
@@ -420,9 +422,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       seen.push(await op.evaluate(() => [document.getElementById('tour').dataset.scene, document.body.classList.contains('note-mode')].join(':')));
       await op.click('#tour-next'); await wait(k === scenes - 1 ? 500 : 950);
     }
-    check('สอนใช้งาน: 9 ฉาก (มีงานตัวอย่าง) · ฉากโน้ตอยู่ในหน้าโน้ตจริง · จบแล้วปิดเอง กลับหน้าแรก · จำว่าดูแล้ว', scenes === 9
-      && seen.join() === 'intro:false,add:false,list:false,pull:false,lib:true,start:true,clock:true,nav:false,end:false'
-      && !(await op.locator('#tour').count()) && await op.evaluate(() => window.__sabaii.state.prefs.toured === true && !window.__ui.homeState().noteMode), seen.join());
+    check('สอนใช้งาน: 9 ฉาก · คลังโน้ตยังปิด (ไม่มีปุ่มคลัง) (มีงานตัวอย่าง) · ฉากโน้ตอยู่ในหน้าโน้ตจริง · จบแล้วปิดเอง กลับหน้าแรก · จำว่าดูแล้ว', scenes === 9
+      && seen.join() === 'intro:false,add:false,list:false,pull:false,swipe:true,start:true,clock:true,nav:false,end:false'
+      && !(await op.locator('#note-lib').count()) && !(await op.locator('#tour').count()) && await op.evaluate(() => window.__sabaii.state.prefs.toured === true && !window.__ui.homeState().noteMode), seen.join());
     // ทุกธีม × ทุกสถานะ: ชื่องาน + ปุ่มอยู่ในแผ่นล่างครบ ไม่ล้น (จอ 320 และ 390)
     await op.evaluate(() => window.__ui.setSnap(0)); await wait(700);
     const tid = await op.evaluate(() => window.__ui.homeState().pages[0]);
