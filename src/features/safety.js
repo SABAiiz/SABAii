@@ -57,7 +57,7 @@ export function reportSheet({ kind, id, who = null, onDone } = {}) {
       if (target && target !== app.cloud.user()?.id && !isBlocked(target)) {
         setTimeout(async () => {
           if (await confirmBox({ title: 'ส่งรายงานแล้ว ขอบคุณนะ', body: `บล็อก ${who?.name || 'คนนี้'} ด้วยไหม? จะไม่เห็นข้อความและโน้ตของกันและกันอีก`, ok: 'บล็อก', cancel: 'ไม่ต้อง', danger: true }))
-            setBlock({ id: target, name: who?.name }, true, { ask: false });
+            if (await setBlock({ id: target, name: who?.name }, true, { ask: false })) onDone?.(r); // วาดหน้าใหม่ให้เห็นสถานะบล็อก
         }, 320);
       } else toast(r?.hidden ? 'ส่งรายงานแล้ว · ซ่อนไว้ก่อนแล้วเพราะมีหลายคนรายงาน' : 'ส่งรายงานแล้ว ขอบคุณที่ช่วยดูแลห้อง');
     } catch (e) {
