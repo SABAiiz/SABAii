@@ -2961,3 +2961,20 @@ body.nt-night #stage .nitem.sticky::before { height: 3px; background: linear-gra
 body.focus-on.nt-book #stage .nitem:not(.empty) .ntag { bottom: -31px; padding: 0 4px; height: 28px; background: none; color: #5E6B85; text-shadow: none; font-family: var(--hand); font-size: 13px; font-weight: 500; }
 body.focus-on.nt-book #stage .nitem:not(.empty) .ntag .ncount { background: #EEF2F9; -webkit-backdrop-filter: none; backdrop-filter: none; color: #0B1B4D; }
 @media (prefers-reduced-motion: reduce) { #stage .nitem .zoom { transition: none; } }
+
+/* ---- การ์ดว่าง "ยังไม่มีโน้ต" (เจ้าของ 3 ธ.ค.: สีกับฟอนต์แปลก ไม่ชัด) — ใช้สีของธีมแทนเทาคงที่ ---- */
+#stage .nitem.empty { border: 1.5px dashed color-mix(in srgb, var(--n-ink, #0B1B4D) 28%, transparent); border-radius: 22px; color: var(--n-ink, #0B1B4D);
+  background: color-mix(in srgb, var(--n-ink, #0B1B4D) 5%, transparent); }
+.nempty { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 270px; font-family: var(--disp); }
+.nemp-ic { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 8px;
+  background: color-mix(in srgb, var(--n-ink, #0B1B4D) 10%, transparent); color: var(--n-ink, #0B1B4D); }
+.nemp-ic svg { width: 28px; height: 28px; }
+.nempty b { font-size: 19px; font-weight: 800; color: var(--n-ink, #0B1B4D); line-height: 1.35; }
+.nempty p { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--n-sub, #5E6B85); }
+.nemp-btns { display: flex; gap: 8px; margin-top: 16px; }
+#stage .nitem.empty .nemp-btns button { margin: 0; height: 44px; padding: 0 16px 0 13px; border-radius: 22px; display: inline-flex; align-items: center; gap: 6px; font: 700 15px var(--disp); white-space: nowrap; }
+.nemp-btns svg { width: 18px; height: 18px; }
+.nemp-1 { background: var(--n-1bg, #0A6CF1); color: var(--n-1ink, #fff); box-shadow: var(--n-btn-sh, none); }
+.nemp-2 { background: var(--n-2bg, #F1F4F9); color: var(--n-2ink, #0B1B4D); box-shadow: inset 0 0 0 1.5px var(--n-2bd, transparent); }
+body.nt-book #stage .nitem.empty .nemp-2 { box-shadow: inset 0 0 0 2px var(--n-2bd), var(--n-btn-sh); }
+body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-color: #9AA8C2; }
