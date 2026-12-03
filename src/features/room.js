@@ -14,6 +14,7 @@ import { qrSvg } from '../ui/qr.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { app, S, today, visibleSubjects } from './shared.js';
 import { viewPhoto } from './add.js';
+import { reportSheet, ensureTerms } from './safety.js';
 
 const LANES = [['todo', 'ต้องทำ'], ['doing', 'กำลังทำ'], ['done', 'เสร็จ']];
 // 0.28 ยศแบบ Discord (supabase/migrations/20261201_0009_room_roles.sql) — การ์ดของหัวห้อง/ผู้ดูแล/คนจด ขึ้นทันที · ของสมาชิกรอเพื่อนยืนยัน 2 คน
@@ -56,6 +57,7 @@ export async function addCardsToRoom(roomId, items) {
   const r = rm.rooms?.find(x => x.id === roomId); if (!r) return null;
   const here = roomId === rm.cur && rm.view?.room.id === roomId ? rm.view : null;
   if (here?.room.muted_until) { toast('ถูกปิดสิทธิ์เพิ่มการ์ดในห้องนี้อยู่'); return null; }
+  if (!await ensureTerms()) return null;
   let added = 0, dup = 0;
   for (const it of items) {
     const same = here?.cards.find(c => stateOf(c) !== 'hidden' && normT(c.title) && normT(c.title) === normT(it.title) && (c.due_date || '') === (it.due || ''));
@@ -198,7 +200,7 @@ function navDot() {
   document.querySelector('#nav a[data-r="room"]')?.classList.toggle('has-dot', n > 0);
 }
 window.addEventListener('hashchange', () => { if (onRoom()) { markSeen(); navDot(); } });
-// 0.40.1 ทำแบบสอบถามครั้งแรกเสร็จ/ข้าม → ถ้ามีรหัสจากลิงก์ชวนค้างอยู่ ให้กล่องเข้าห้องขึ้นตอนนี้
+// 0.41.3 ทำแบบสอบถามครั้งแรกเสร็จ/ข้าม → ถ้ามีรหัสจากลิงก์ชวนค้างอยู่ ให้กล่องเข้าห้องขึ้นตอนนี้
 window.addEventListener('sabaii:onboarded', () => setTimeout(() => { if (rm.rooms && onRoom()) joinPending(); }, 350));
 // กลับมาที่แอป / ทุก 30 วิที่เปิดหน้าห้องอยู่ = โหลดใหม่ (เห็นเพื่อนติ๊กเสร็จโดยไม่ต้องกดอะไร)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cloud()?.user()) (onRoom() ? load(true) : load()); });
@@ -590,12 +592,13 @@ function inviteSheet(room = rm.view?.room) {
       h('button.btn.ghost', { onclick: async () => { try { await navigator.clipboard.writeText(link); toast('คัดลอกลิงก์เข้าห้องแล้ว'); } catch { toast('คัดลอกไม่ได้ ให้เพื่อนสแกนคิวอาร์แทน'); } } }, 'คัดลอกลิงก์')),
   ) });
 }
-// แอปจริงอยู่ที่ /app/ · 0.40.1 ?openExternalBrowser=1 = กดจากแชท LINE แล้วเปิดใน Chrome/Safari (ในหน้าของ LINE เข้าด้วย Google ไม่ได้) · แอปลบ ?… ออกเอง
+// แอปจริงอยู่ที่ /app/ · 0.41.3 ?openExternalBrowser=1 = กดจากแชท LINE แล้วเปิดใน Chrome/Safari (ในหน้าของ LINE เข้าด้วย Google ไม่ได้) · แอปลบ ?… ออกเอง
 const joinLink = code => location.origin + location.pathname + '?openExternalBrowser=1#/join/' + code;
 /** 0.36 เปิดจากคิวอาร์/ลิงก์ชวน (main.js เก็บรหัสไว้ตั้งแต่ก่อนเข้าระบบ) → อยู่ห้องนั้นแล้ว = เปิดห้อง · ยังไม่อยู่ = กล่องเข้าห้องที่ใส่รหัสให้แล้ว */
 function joinPending() {
-  // 0.40.1 เพื่อนใหม่ยังทำแบบสอบถามครั้งแรกอยู่ → ยังไม่หยิบรหัส (เดิมกล่องเปิดซ่อนใต้แบบสอบถาม แล้วหายตอนทำจบ = ไม่ได้เข้าห้อง)
-  if (document.querySelector('#onboard:not(.out)')) return;
+  // 0.41.3 เพื่อนใหม่ยังทำแบบสอบถามครั้งแรกอยู่ → ยังไม่หยิบรหัส (เดิมกล่องเปิดซ่อนใต้แบบสอบถาม แล้วหายตอนทำจบ = ไม่ได้เข้าห้อง)
+  //   0.41 แบบสอบถามขึ้นช้าได้ (รอดูว่าบัญชีเคยทำแล้วไหม) → ยังไม่ onboarded = รอ (main.js/onboard.js ส่ง sabaii:onboarded มาเรียกใหม่)
+  if (!S().prefs.onboarded || document.querySelector('#onboard:not(.out)')) return;
   let code = null; try { code = localStorage.getItem('sabaii-join'); localStorage.removeItem('sabaii-join'); } catch {}
   if (!code || !/^[A-Z0-9]{6}$/.test(code)) return;
   const have = rm.rooms?.find(r => r.code === code);
@@ -817,7 +820,7 @@ function cardSheet(c) {
         closeModal();
         if (!await confirmBox({ title: 'ลบการ์ดนี้ของห้อง?', body: 'เพื่อนทุกคนจะไม่เห็นการ์ดนี้แล้ว', ok: 'ลบการ์ด', danger: true })) return;
         if (await call('room_card_delete', { p_card: c.id }, 'ลบการ์ดแล้ว')) load(true);
-      } }, 'ลบการ์ด') : '')) });
+      } }, 'ลบการ์ด') : '', reportBtn(c))) });
 }
 
 /** 0.32 กลุ่ม: ใครรับผิดชอบการ์ดนี้ + "ฉันทำส่วนนี้" / ถอนตัว */
@@ -835,7 +838,11 @@ function eventSheet(c) {
     h('p.rm-meta', h('span.rm-evic', '📅'), h('span', h('b', eventWhen(c) || 'ยังไม่บอกวัน'), h('small', [c.place, (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'นัด'].filter(Boolean).join(' · ')))),
     h('p.rm-grp', 'ไปไหม'), rsvpBtns(c),
     h('div.rm-yes', going.length ? h('span.rm-faces', going.slice(0, 6).map(m => face(m, 24, false))) : '', h('small', `ไปแน่ ${going.length} · ไปไม่ได้ ${c.cant || 0} · ยังไม่ตอบ ${Math.max(0, rm.view.members.length - going.length - (c.cant || 0))}`)),
-    h('div.rm-sheet-actions', delBtn(c))) });
+    h('div.rm-sheet-actions', delBtn(c), reportBtn(c))) });
+}
+/** 0.41 รายงานการ์ดของคนอื่น (ครบ 3 คน = ซ่อนเอง) */
+function reportBtn(c) {
+  return c.mine ? '' : h('button.linkbtn.danger.rm-report', { onclick: () => { closeModal(); setTimeout(() => reportSheet({ kind: 'card', id: c.id, who: c.by_id ? { id: c.by_id, name: c.by } : null, onDone: () => load(true) }), 300); } }, 'รายงานการ์ดนี้');
 }
 function delBtn(c) {
   return c.mine || isMod() ? h('button.btn.danger', { onclick: async () => {
@@ -856,7 +863,7 @@ function pendingSheet(c, s, due) {
     c.mine ? h('p.muted', 'ยืนยันการ์ดตัวเองไม่ได้ · ชวนเพื่อนที่เห็นครูสั่งช่วยกดยืนยัน')
       : h('div.row2', h('button.btn' + (c.my_vote === 'yes' ? '.primary' : '.ghost'), { id: 'rm-vote-yes', onclick: () => { closeModal(); vote(c, 'yes', st === 'hidden'); } }, st === 'hidden' ? 'คืนการ์ด' : yesWord()),
           st === 'pending' ? h('button.btn' + (c.my_vote === 'no' ? '.danger' : '.ghost'), { id: 'rm-vote-no', onclick: () => { closeModal(); vote(c, 'no'); } }, noWord()) : ''),
-    h('div.rm-sheet-actions', delBtn(c))) });
+    h('div.rm-sheet-actions', delBtn(c), reportBtn(c))) });
 }
 
 function addSheet() {
@@ -921,6 +928,7 @@ function addSheet() {
     }
     if (ckind === 'event' && !date.value) { toast('นัดต้องมีวัน'); date.focus(); return; }
     const pend = myRole() === 'member' && kind !== 'group';
+    if (!await ensureTerms()) return; // 0.41 ยังไม่ยอมรับข้อตกลง = ยังโพสต์ไม่ได้
     setBusy(true);
     try {
     let photo = null, tint = null;

@@ -67,6 +67,9 @@ function rpc(name, b) {
     case 'room_chat_best': db.msgs.find(m => m.id === b.p_q).best = b.p_answer; return null;
     case 'room_card_set': db.cardStatus = b.p_status; return null;
     case 'room_channel_add': { const c = { id: 'ch-' + (++seq), name: b.p_name, locked: !!b.p_locked, pos: db.chans.length }; db.chans.push(c); return c.id; }
+    case 'report_content': return { ok: true, user: db.msgs.find(m => m.id === b.p_id)?.by, hidden: false };
+    case 'user_block': db.blocks = b.p_on ? [...new Set([...(db.blocks || []), b.p_user])] : (db.blocks || []).filter(x => x !== b.p_user); return null;
+    case 'blocks_mine': return (db.blocks || []).map(id => ({ id, name: P.find(x => x[0] === id)?.[1] }));
     case 'room_channel_edit': Object.assign(db.chans.find(c => c.id === b.p_channel), { name: b.p_name, locked: b.p_locked }); return null;
   }
   return {};
@@ -75,7 +78,7 @@ function rpc(name, b) {
 async function main() {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block', hasTouch: true });
-  await ctx.addInitScript(s => { try { localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-push-asked', '1'); localStorage.setItem('sabaii-tour-done', '1'); } catch {} }, JSON.stringify(SESSION));
+  await ctx.addInitScript(s => { try { localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); localStorage.setItem('sabaii-tour-done', '1'); } catch {} }, JSON.stringify(SESSION));
   await ctx.route('https://sabaii.test/**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
     if (f.endsWith('/')) f += 'index.html';
@@ -95,7 +98,7 @@ async function main() {
     const req = route.request(), p = new URL(req.url()).pathname;
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
-    const m = p.match(/^\/rest\/v1\/rpc\/(room_\w+)$/);
+    const m = p.match(/^\/rest\/v1\/rpc\/(room_\w+|report_content|user_block|blocks_mine)$/);
     if (m) {
       const out = rpc(m[1], req.postDataJSON() || {});
       if (out && out.status && out.body) return route.fulfill({ status: out.status, contentType: 'application/json', headers: cors, body: JSON.stringify(out.body) });
@@ -216,6 +219,23 @@ async function main() {
   check('คำถามรอคำตอบ = บรรทัดเหลืองใต้การ์ด', await page.locator('.ch-talk.q').count() === 1 && /รอคำตอบ|ตอบแล้ว/.test(await page.textContent('.ch-talk')));
   await shot('13-room-ask');
   check('ปุ่มย้อนกลับปิดแชท กลับหน้าห้อง', await page.locator('#chat').count() === 0 && /#\/?room/.test(page.url()));
+  // 0.41 รายงาน + บล็อก (Google Play: User Generated Content)
+  await page.click('#ch-open'); await page.waitForSelector('#chat.show .ch-msg'); await wait(500);
+  await page.locator('.ch-msg:has-text("ข้อ 7 งงมาก") .ch-text').click(); await page.waitForSelector('.ch-acts'); await wait(300);
+  check('เมนูข้อความของเพื่อน: มีรายงาน + บล็อก', await page.locator('.ch-acts .list-btn:has-text("รายงานข้อความ")').count() === 1 && await page.locator('.ch-acts .list-btn:has-text("บล็อก ต้น")').count() === 1);
+  await page.click('.ch-acts .list-btn:has-text("รายงานข้อความ")'); await page.waitForSelector('.rp-reason'); await wait(400);
+  check('กล่องรายงาน: ต้องเลือกเหตุผลก่อนส่ง', await page.locator('#rp-send').isDisabled() && await page.locator('.rp-reason').count() === 7);
+  await page.click('.rp-reason[data-k="bully"]'); await page.fill('#rp-more', 'ด่าเพื่อนในห้อง');
+  await shot('14-report');
+  await page.click('#rp-send'); await page.waitForSelector('.confirm'); await wait(300);
+  const rep = db.calls.filter(c => c[0] === 'report_content').at(-1)?.[1];
+  const target = db.msgs.find(m => m.body === 'ข้อ 7 งงมาก');
+  check('ส่งรายงานข้อความ + เหตุผล + รายละเอียด', rep?.p_kind === 'message' && rep?.p_id === target.id && rep?.p_reason === 'bully' && rep?.p_details === 'ด่าเพื่อนในห้อง', JSON.stringify(rep));
+  check('รายงานแล้วถามต่อว่าจะบล็อกไหม', /บล็อก ต้น/.test(await page.textContent('.confirm')));
+  await page.click('.confirm .btn.danger'); await wait(900);
+  check('บล็อกแล้ว = user_block + ข้อความของต้นหายจากแชท', (db.blocks || []).includes('f2') && await page.locator('.ch-msg:has-text("ข้อ 7 งงมาก")').count() === 0);
+  check('ข้อความของฉันไม่มีปุ่มรายงาน', await (async () => { await page.locator('.ch-msg.mine .ch-text').first().click(); await page.waitForSelector('.ch-acts'); const n = await page.locator('.ch-acts .list-btn:has-text("รายงาน")').count(); await page.keyboard.press('Escape'); await wait(300); return n === 0; })());
+  await page.goBack(); await wait(500);
   check('ไม่มี error ในหน้า', !errs.length, errs.join(' | '));
   await browser.close();
   const bad = results.filter(x => !x).length;

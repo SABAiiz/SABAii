@@ -28,7 +28,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
   const say = m => { err.textContent = m; };
   const online = () => navigator.onLine || (say('ยังไม่ได้ต่อเน็ต ต่อเน็ตแล้วกดอีกครั้ง'), false);
 
-  // 0.40.1 เปิดลิงก์ในแอป LINE/Facebook/IG = เบราว์เซอร์ในแอป → Google ไม่ยอมให้เข้าสู่ระบบ (403 disallowed_useragent)
+  // 0.41.3 เปิดลิงก์ในแอป LINE/Facebook/IG = เบราว์เซอร์ในแอป → Google ไม่ยอมให้เข้าสู่ระบบ (403 disallowed_useragent)
   //   LINE: ใส่ ?openExternalBrowser=1 = LINE เปิดด้วย Chrome/Safari ให้เอง · พารหัสห้องที่ชวนไว้ไปด้วย
   const ua = navigator.userAgent || '', inLine = /\bLine\//i.test(ua), inSocial = inLine || /FBAN|FBAV|FB_IAB|Instagram/i.test(ua);
   // ----- ปุ่มผู้ให้บริการ: ไปหน้าเลือกบัญชีของเขา แล้วเด้งกลับมาที่แอป -----
@@ -134,7 +134,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
       h('h1', { id: 'lg-title' }, again ? 'เข้าสู่ระบบอีกครั้ง' : 'ยินดีต้อนรับสู่ SABAii'),
       h('p.lg-sub', again ? ['งานในเครื่องนี้ยังอยู่ครบ', h('br'), 'แค่ยืนยันว่าเป็นคุณ'] : ['เข้าสู่ระบบเพื่อเก็บงานไว้ในบัญชี', h('br'), 'เปิดได้ทุกเครื่อง']),
       inAppNote, choose, mailBox, err,
-      h('p.lg-foot', 'ไม่ต้องตั้งรหัสผ่าน งานของคุณเห็นได้เฉพาะคุณ · ', h('a', { href: '../privacy/' }, 'นโยบายความเป็นส่วนตัว'))),
+      h('p.lg-foot', 'ไม่ต้องตั้งรหัสผ่าน · เข้าสู่ระบบ = ยอมรับ', ' ', h('a', { href: '../terms/' }, 'ข้อตกลงการใช้งาน'), ' และ ', h('a', { href: '../privacy/' }, 'นโยบายความเป็นส่วนตัว'))),
     inApp ? h('span.lg-space') : h('a.lg-back', { href: '../' }, 'ดู SABAii ก่อน')));
 }
 
