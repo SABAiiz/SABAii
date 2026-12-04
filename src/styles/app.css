@@ -3091,7 +3091,7 @@ body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-colo
 .rm-cover .rm-face { box-shadow: 0 0 0 2.5px rgba(255,255,255,.9); }
 .rm-cover + .rm-err, .rm-cover + .rm-quick { margin-top: 0; }
 
-/* 0.43.1 แถบบนแบบใหม่ (เจ้าของเลือกแบบ C, 4 ธ.ค.): ไม่มีลาย ไม่มีไล่จาง · ชิปห้องเต็มแถว · ปุ่มใหญ่ 2 ปุ่มใต้ชื่อห้อง
+/* 0.43.2 แถบบนแบบใหม่ (เจ้าของเลือกแบบ C, 4 ธ.ค.): ไม่มีลาย ไม่มีไล่จาง · ชิปห้องเต็มแถว · ปุ่มใหญ่ 2 ปุ่มใต้ชื่อห้อง
    · หน้าเพื่อนอยู่บนแผ่นขาวขอบมนที่เลื่อนขึ้นมาทับปก */
 #page > .rm-cover { padding-bottom: 0; }
 .rm-cover::after { display: none; }
@@ -3260,4 +3260,4 @@ body.wall-on { background: #0C0F1D; }
 .wall-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px; font: 600 13px var(--disp); color: var(--text-2); }
 .wall-add { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px; background: var(--ink); color: #fff; font: 700 13.5px var(--disp); }
 .wall-add svg { width: 17px; height: 17px; }
-.rt-cover::after { display: none; } /* 0.43.1 ตัวอย่างในกล่องตกแต่ง = ปกจริง (ไม่มีลาย) */
+.rt-cover::after { display: none; } /* 0.43.2 ตัวอย่างในกล่องตกแต่ง = ปกจริง (ไม่มีลาย) */

@@ -501,7 +501,7 @@ export function roomView(root, arg) {
   put(root,
     h('header.rm-cover' + cp.cls, { style: cp.style },
       h('div.rm-cv-bg', { 'aria-hidden': 'true' }),
-      // 0.43.1 แถวบนสุดเป็นของชิปห้องเต็มความกว้าง (เดิมปุ่มแชร์ QR + ⚙ เบียดจนเห็นห้องอื่นแค่ 1–2 ห้อง)
+      // 0.43.2 แถวบนสุดเป็นของชิปห้องเต็มความกว้าง (เดิมปุ่มแชร์ QR + ⚙ เบียดจนเห็นห้องอื่นแค่ 1–2 ห้อง)
       roomPills() || '',
       h('div.rm-cv-id',
         roomLogo(v.room, themePhoto, 'button.rlogo.rm-logo', { type: 'button', onclick: () => isHead() ? decorSheet() : inviteSheet(), 'aria-label': isHead() ? 'เปลี่ยนโลโก้และพื้นหลังห้อง' : 'คิวอาร์ของห้อง' }),
