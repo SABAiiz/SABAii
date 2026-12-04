@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii ช่องที่ 2 ไอเดียใหม่</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+<style>
+/* ภาพเสนอ: ช่องที่ 2 ที่ไม่ใช่ลิสต์งาน แต่ทำให้ส่งได้มากขึ้น · ส่งงาน · ช่วยทำ · กล่องรับงาน · ถาม */
+:root{--ink:#0B1B4D;--t2:#5B6785;--t3:#8C96AE;--blue:#0A6CF1;--line:#E4E9F3;--sf:#F4F6FB;
+--lav:#EEE8FF;--lavd:#6B4FD8;--mint:#E2F6EC;--mintd:#1F8A5B;--peach:#FFEEDF;--peachd:#C46A1A;--sky:#E6EFFE;--rose:#FDEBEE;--rosed:#D2384F;--sun:#FFF5D6;--sund:#A67A00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font:16px/1.55 "Noto Sans Thai Looped","Inter",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.an{font-family:"Anuphan","Noto Sans Thai Looped",sans-serif;letter-spacing:-.01em;line-height:1.2}
+.wrap{max-width:1360px;margin:0 auto;padding:0 40px}
+header{padding:56px 0 34px;display:grid;grid-template-columns:1.25fr 1fr;gap:48px;align-items:center}
+h1{font-size:50px;font-weight:700}
+.lead{font-size:18px;color:var(--t2);margin-top:14px;max-width:60ch}
+.now{display:flex;gap:18px;align-items:center;background:var(--sf);border-radius:24px;padding:18px}
+.now img{width:150px;border-radius:18px;box-shadow:0 6px 18px rgba(11,27,77,.12)}
+.now b{font:700 18px Anuphan;display:block;margin-bottom:6px}
+.now p{font-size:14.5px;color:var(--t2)}
+.now ul{margin:8px 0 0 18px;font-size:14px;color:var(--t2)}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.quick span{background:var(--sf);border-radius:999px;padding:6px 14px;font:600 14.5px Anuphan}
+.quick span i{font-style:normal;color:var(--blue);font-family:Inter;font-weight:800;margin-right:6px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;padding-bottom:30px}
+.idea{border-radius:30px;padding:28px 28px 30px;display:grid;grid-template-columns:1fr;gap:20px;position:relative}
+.idea.best{outline:3px solid var(--blue);outline-offset:-3px}
+.idea .flag{position:absolute;top:22px;right:24px;background:var(--blue);color:#fff;font:700 13.5px Anuphan;padding:6px 12px;border-radius:999px}
+.idea .k{font:800 15px Inter;color:var(--t3)}
+.idea h2{font-size:30px;font-weight:700;margin:2px 0 6px}
+.idea .one{font-size:16px;color:var(--t2);max-width:52ch}
+.phones{display:flex;gap:22px;justify-content:center}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px}
+.meta div{background:rgba(255,255,255,.75);border-radius:16px;padding:12px 14px}
+.meta b{display:block;font:700 14px Anuphan;margin-bottom:3px}
+.meta p{color:var(--t2)}
+.dots{display:flex;gap:16px;font-size:13.5px;color:var(--t2);margin-top:2px}
+.dots span{display:flex;align-items:center;gap:6px}
+.dots i{display:inline-flex;gap:3px}.dots i:before,.dots i:after,.dots i b{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.25}
+.d1 i:before{opacity:1}.d2 i:before,.d2 i b{opacity:1}.d3 i:before,.d3 i b,.d3 i:after{opacity:1}
+.dots i b{display:inline-block}
+
+/* ---------- phone ---------- */
+.ph{width:290px;height:600px;border-radius:42px;background:#0B1020;padding:7px;flex:none;box-shadow:0 18px 40px -18px rgba(11,27,77,.45)}
+.sc{width:100%;height:100%;border-radius:36px;background:#fff;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.sb{height:34px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 24px 0 28px;font:700 13px Inter}
+.sb i{width:22px;height:11px;border:1.5px solid currentColor;border-radius:3px;opacity:.8}
+.bd{flex:1;padding:6px 16px 0;overflow:hidden;font-size:13px}
+.ttl{font:700 26px Anuphan;margin:4px 0 10px}
+.sub{font-size:12px;color:var(--t2)}
+.nav{position:absolute;left:12px;right:12px;bottom:12px;height:56px;border-radius:22px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);box-shadow:0 6px 22px rgba(11,27,77,.14);display:grid;grid-template-columns:repeat(var(--n,4),1fr);padding:4px;font:600 10.5px Anuphan;color:#33405F}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:18px}
+.nav svg{width:19px;height:19px}
+.nav .on{background:linear-gradient(120deg,#E9E3FF,#DDEBFF 45%,#FFE4EC);color:var(--ink);font-weight:700}
+.fade{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,#fff 60%)}
+.dark .fade{background:linear-gradient(transparent,#0E1530 60%)}
+.dark .nav{background:rgba(30,38,66,.9);color:#C5CCE0}.dark .nav .on{background:rgba(255,255,255,.14);color:#fff}
+
+/* shared bits */
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.row{display:flex;align-items:center;gap:10px}
+.ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font:700 12px Inter;flex:none}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:600 11.5px Anuphan;background:var(--sf)}
+.btn{display:flex;align-items:center;justify-content:center;height:42px;border-radius:14px;background:var(--ink);color:#fff;font:700 14px Anuphan;gap:6px}
+.btn.b{background:var(--blue)}
+.btn.g{background:var(--sf);color:var(--ink)}
+.red{color:var(--rosed);font-weight:600}
+.lbl{font:700 12.5px Anuphan;color:var(--t2);margin:12px 0 6px}
+.photo{background:url(../assets/landing/photos/notes.jpg) center/cover;border-radius:12px}
+.board{background:#22392E;border:4px solid #8B6A43;border-radius:10px;color:#EAF4EC;font:600 12px/1.5 "Mali","Anuphan",cursive;padding:8px 10px}
+.mono{font-family:Inter}
+.tag{position:absolute;top:44px;right:14px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3" stroke-linecap="round"/></symbol>
+<symbol id="me" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.4-2 3.3-3 5.5-3s4.1 1 5.5 3"/></symbol>
+<symbol id="target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4" stroke-linecap="round"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="7" height="9" rx="2"/><rect x="13" y="4" width="7" height="6" rx="2"/><rect x="4" y="15" width="7" height="5" rx="2"/><rect x="13" y="12" width="7" height="8" rx="2"/></symbol>
+<symbol id="users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.8-3 2.9-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="16.5" cy="8" r="2.6"/><path d="M16 13.2c2.3 0 4 1.2 4.6 3.8"/></symbol>
+<symbol id="play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></symbol>
+<symbol id="star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol>
+</defs></svg>
+
+<style>
+.wrap{max-width:1560px}
+.g4{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-bottom:26px}
+.v{border-radius:30px;padding:24px 22px 26px;position:relative;display:flex;flex-direction:column;gap:16px}
+.v.best{outline:3px solid var(--blue);outline-offset:-3px}
+.v .flag{position:absolute;top:-13px;left:24px;background:var(--blue);color:#fff;font:700 13.5px Anuphan;padding:6px 12px;border-radius:999px}
+.v h2{font-size:27px;margin-top:2px}
+.v .k{font:800 15px Inter;color:var(--t3)}
+.v .one{font-size:15px;color:var(--t2);margin-top:4px}
+.why{background:#fff;border-radius:16px;padding:11px 14px;font-size:13.5px;color:var(--t2)}
+.why b{display:block;font:700 13.5px Anuphan;color:var(--rosed);margin-bottom:2px}
+.goal{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}
+.goal div{background:rgba(255,255,255,.8);border-radius:14px;padding:10px 12px;color:var(--t2)}
+.goal b{display:block;font:700 13px Anuphan;color:var(--ink);margin-bottom:2px}
+.cap{text-align:center;font:600 13px Anuphan;color:var(--t2);margin-top:8px;max-width:290px}
+.col{display:flex;flex-direction:column;align-items:center}
+.t{display:flex;gap:9px;align-items:center;padding:6px 0}
+.t .x{flex:1;min-width:0}.t b{font:700 12.5px Anuphan;display:block}.t .sub{font-size:10.5px}
+.pill{border-radius:999px;padding:4px 10px;font:700 10.5px Anuphan;white-space:nowrap;flex:none}
+.bub{border-radius:16px;padding:9px 11px;font-size:12px;margin-bottom:7px;max-width:88%}
+.lineg{background:#8CABD9;border-radius:14px;padding:8px}
+.lmsg{background:#fff;border-radius:12px;padding:6px 9px;font-size:11px;margin-bottom:5px;width:fit-content;max-width:90%}
+.hl{background:#FFF1A8;border-radius:3px;padding:0 2px}
+</style>
+<div class="wrap">
+<header style="grid-template-columns:1.3fr 1fr">
+  <div>
+    <h1>ช่องที่ 2 ที่ไม่ใช่ลิสต์งาน<br>แต่ทำให้ส่งงานได้มากขึ้น</h1>
+    <p class="lead">ลิสต์งานย้ายไปอยู่หน้าหลัก ส่วนช่องที่ 2 แก้ “เหตุที่เด็กไม่ได้ส่งงาน” ไปทีละข้อ ผมเริ่มคิดจากเหตุก่อน แล้วค่อยหาฟีเจอร์ที่แก้เหตุนั้น มี 4 แบบให้ดู ส่วนคลังโน้ตที่ผ่านรอบแล้ว ยังใส่รวมไว้ในแบบไหนก็ได้</p>
+    <div class="quick"><span><i>1</i>ส่งงาน</span><span><i>2</i>ช่วยทำ</span><span><i>3</i>กล่องรับงาน</span><span><i>4</i>ถาม</span></div>
+  </div>
+  <div class="now" style="align-items:flex-start;font-size:14.5px;color:var(--t2)"><div>
+    <b style="font:700 18px Anuphan;color:var(--ink);display:block;margin-bottom:8px">ทำไมเด็กไม่ได้ส่งงาน</b>
+    <div style="display:grid;gap:6px">
+      <div>① <b style="display:inline;color:var(--ink)">ส่งยุ่ง</b> ครูให้ส่งทาง LINE หรือ Classroom ต้องสแกน ตั้งชื่อไฟล์ แล้วส่งเอง → แบบ 1</div>
+      <div>② <b style="display:inline;color:var(--ink)">ทำไม่เป็น</b> ติดข้อเดียวก็ปิดสมุดเลิกทำ → แบบ 2</div>
+      <div>③ <b style="display:inline;color:var(--ink)">ไม่รู้ว่ามีงาน</b> ครูประกาศในกลุ่ม LINE แล้วข้อความจมหายไป → แบบ 3</div>
+      <div>④ <b style="display:inline;color:var(--ink)">ไม่กล้าถาม</b> ไม่เข้าใจโจทย์ แต่ไม่กล้าถามครูหรือถามในกลุ่ม → แบบ 4</div>
+    </div></div></div>
+</header>
+
+<section class="v best" style="background:#EEF4FF;margin:14px 0 26px">
+  <span class="flag">แนะนำ</span>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:end">
+    <div><div class="k">01</div><h2>ส่งงาน</h2><p class="one">ถ่ายรูปงานที่ทำเสร็จ แอปทำให้เป็นไฟล์สแกนที่ตรงและคมชัด ตั้งชื่อไฟล์ “ชั้น เลขที่ ชื่อ” ตามที่ครูกำหนดให้เอง แล้วกดเดียวก็ส่งเข้า LINE ครู, Classroom หรืออีเมลได้ แอปจะจำไว้ว่าส่งแล้ว และเก็บรูปไว้เป็นหลักฐาน</p></div>
+    <div class="why"><b>แก้เหตุ ①</b>ทุกวันนี้ครูไทยให้ส่งงานเป็นรูปหรือ PDF ผ่าน LINE หรือ Classroom มากขึ้นเรื่อยๆ เด็กหลายคนทำงานเสร็จแล้ว แต่ไม่ได้ส่ง เพราะขั้นตอนส่งยุ่งเกินไป</div>
+  </div>
+  <div class="phones" style="gap:26px">
+    <div class="col"><div class="ph"><div class="sc" style="background:#0B0F1C;color:#fff"><div class="sb">20:31<i></i></div><div class="bd" style="padding:0">
+      <div style="position:absolute;inset:34px 0 0;background:url(../assets/landing/photos/sheet.jpg) center/cover;filter:brightness(.8)"></div>
+      <div style="position:absolute;left:34px;right:30px;top:96px;bottom:200px;border:2.5px solid #4EA1FF;border-radius:6px;transform:perspective(500px) rotateX(6deg);box-shadow:0 0 0 999px rgba(0,0,0,.35)"></div>
+      <div style="position:absolute;top:48px;left:0;right:0;text-align:center"><span class="chip" style="background:rgba(0,0,0,.6);color:#fff">เจอขอบกระดาษแล้ว · หน้า 1</span></div>
+      <div style="position:absolute;left:0;right:0;bottom:0;height:170px;background:linear-gradient(transparent,#0B0F1C 45%);display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 28px">
+        <div style="width:44px;height:56px;border-radius:8px;background:url(../assets/landing/photos/math.jpg) center/cover;border:2px solid #fff"></div>
+        <div style="width:66px;height:66px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center"><i style="width:52px;height:52px;border-radius:50%;background:#fff"></i></div>
+        <span style="font:700 13px Anuphan;background:#0A6CF1;padding:9px 13px;border-radius:12px">เสร็จ 2 ›</span>
+      </div></div></div></div>
+      <div class="cap">ถ่ายทีละหน้า แอปตัดขอบและปรับให้ตรงเอง</div></div>
+    <div class="col"><div class="ph"><div class="sc"><div class="sb">20:32<i></i></div><div class="bd">
+      <div class="ttl" style="margin-bottom:6px">ส่งงาน</div>
+      <div class="t" style="padding-top:0"><div class="ic" style="background:var(--sky);color:var(--blue)">Σ</div><div class="x"><b>ใบงานลำดับเลขคณิต</b><div class="sub">คณิต · ส่ง จ. 7 ธ.ค.</div></div></div>
+      <div style="display:flex;gap:7px;margin:6px 0 10px"><div style="flex:1;height:120px;border-radius:10px;background:#fff url(../assets/landing/photos/sheet.jpg) center/cover;box-shadow:0 2px 8px rgba(0,0,0,.12);filter:grayscale(.6) contrast(1.2)"></div><div style="flex:1;height:120px;border-radius:10px;background:#fff url(../assets/landing/photos/math.jpg) center/cover;box-shadow:0 2px 8px rgba(0,0,0,.12);filter:grayscale(.6) contrast(1.2)"></div></div>
+      <div class="card" style="font-size:12px;padding:8px 10px"><div class="sub">ชื่อไฟล์ (ตั้งให้แล้ว)</div><b class="mono" style="font-size:12px">ม.4-2_เลขที่12_มินนี่_ใบงานลำดับ.pdf</b></div>
+      <div class="lbl">ส่งไปที่</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font:700 11px Anuphan">
+        <div style="background:#06C755;color:#fff;border-radius:14px;padding:11px 0">LINE ครู</div><div style="background:var(--sf);border-radius:14px;padding:11px 0">Classroom</div><div style="background:var(--sf);border-radius:14px;padding:11px 0">อีเมล</div></div>
+      <div class="sub" style="text-align:center;margin-top:10px">ครูใช้ช่องทางไหน แอปจำไว้ให้ ครั้งหน้ากดเดียว</div>
+      </div><div class="fade"></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>ส่งงาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <div class="cap">ได้ไฟล์ PDF ชื่อไฟล์ตั้งให้แล้ว กดส่งได้ทันที</div></div>
+    <div class="col"><div class="ph"><div class="sc"><div class="sb">20:40<i></i></div><div class="bd">
+      <div class="ttl" style="margin-bottom:6px">ส่งงาน</div>
+      <div style="background:var(--ink);color:#fff;border-radius:18px;padding:12px 14px;margin-bottom:10px"><div style="font-size:11.5px;opacity:.7">รอส่ง</div><b class="an" style="font-size:15px">ทำเสร็จแล้ว แต่ยังไม่ได้ส่ง 2 ชิ้น</b>
+        <div class="row" style="gap:6px;margin-top:8px"><span class="pill" style="background:rgba(255,255,255,.14);color:#fff">สรุปขุนช้างฯ</span><span class="pill" style="background:rgba(255,255,255,.14);color:#fff">Workbook U5</span></div></div>
+      <div class="btn b">📷 ถ่ายงานแล้วส่ง</div>
+      <div class="lbl">ส่งแล้ว (หลักฐาน)</div>
+      <div class="t"><div class="ic photo" style="width:38px;height:38px"></div><div class="x"><b>ใบงานลำดับเลขคณิต</b><div class="sub">LINE ครูสมศรี · วันนี้ 20:32</div></div><span class="pill" style="background:var(--mint);color:var(--mintd)">✓</span></div>
+      <div class="t"><div class="ic" style="width:38px;height:38px;background:url(../assets/landing/photos/notes.jpg) center/cover"></div><div class="x"><b>รายงานระบบหายใจ</b><div class="sub">Classroom · 2 ธ.ค. 21:10</div></div><span class="pill" style="background:var(--mint);color:var(--mintd)">✓</span></div>
+      <div class="t"><div class="ic" style="width:38px;height:38px;background:url(../assets/landing/photos/hands.jpg) center/cover"></div><div class="x"><b>ท่องศัพท์ Unit 4</b><div class="sub">ส่งกับมือ · 28 พ.ย.</div></div><span class="pill" style="background:var(--mint);color:var(--mintd)">✓</span></div>
+      </div><div class="fade"></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>ส่งงาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <div class="cap">หน้าแท็บ: งานที่รอส่งอยู่บนสุด ข้างล่างเป็นงานที่ส่งแล้วพร้อมหลักฐาน</div></div>
+  </div>
+  <div class="goal" style="grid-template-columns:repeat(3,1fr)"><div><b>ส่งได้มากขึ้น</b>ตรงที่สุด ลดขั้นตอนส่งงานจาก 5 ขั้นเหลือ 2 ขั้น</div><div><b>ทำได้ไหม</b>ตัดขอบกระดาษทำในเครื่องได้ ส่วนการส่งใช้ปุ่มแชร์ของมือถือเอง ไม่ต้องทำหลังบ้าน</div><div><b>ข้อจำกัด</b>ส่งเข้า LINE ได้ผ่านปุ่มแชร์ แต่แอปส่งเองโดยอัตโนมัติไม่ได้ ส่วน Classroom ต้องขออนุญาตจาก Google</div></div>
+</section>
+
+<div class="g4">
+<section class="v" style="background:#EEF6F1">
+  <div><div class="k">02</div><h2>ช่วยทำ</h2><p class="one">ติดโจทย์ข้อไหน ก็ถ่ายรูปข้อนั้นมา แอปบอกใบ้ทีละขั้น ไม่เฉลยคำตอบให้ทันที จนเด็กทำต่อเองได้</p></div>
+  <div class="why"><b>แก้เหตุ ②</b>เด็กติดข้อเดียวแล้วเลิกทำทั้งชุด ถ้ามีคนใบ้ให้ในจังหวะนั้น งานก็ไปต่อได้</div>
+  <div class="phones"><div class="ph"><div class="sc"><div class="sb">21:15<i></i></div><div class="bd">
+    <div class="ttl" style="margin-bottom:8px">ช่วยทำ</div>
+    <div style="height:90px;border-radius:14px;background:url(../assets/landing/photos/math.jpg) center/cover;margin-bottom:8px"></div>
+    <div class="card" style="font-size:12px;margin-bottom:8px"><b class="an">ข้อ 3</b> ลำดับเลขคณิต 4, 7, 10, … พจน์ที่ 20 คือเท่าไร</div>
+    <div class="bub" style="background:var(--mint)"><b class="an" style="font-size:12px">ใบ้ 1</b> แต่ละตัวห่างกันเท่าไร ลองเอา 7 − 4 ดู</div>
+    <div class="bub" style="background:var(--sky);margin-left:auto">ห่างกัน 3</div>
+    <div class="bub" style="background:var(--mint)"><b class="an" style="font-size:12px">ใบ้ 2</b> ถูกแล้ว ทีนี้ใช้สูตร aₙ = a₁ + (n−1)d ลองแทนค่าดู</div>
+    <div class="row" style="gap:6px;margin-top:6px"><span class="pill" style="background:var(--sf)">ขอใบ้อีก</span><span class="pill" style="background:var(--sf)">ตอบแล้ว ตรวจให้หน่อย</span></div>
+    </div><div class="fade"></div>
+    <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#star"/></svg>ช่วยทำ</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div></div>
+  <div class="goal"><div><b>ส่งได้มากขึ้น</b>ตรงมาก เพราะ “ทำไม่เป็น” เป็นเหตุใหญ่ที่สุด</div><div><b>ข้อจำกัด</b>ต้องใช้ AI ซึ่งมีค่าใช้จ่าย และต้องส่งรูปโจทย์ออกไปนอกแอป คุณยังไม่ได้ตัดสินใจเรื่องนี้</div></div>
+</section>
+
+<section class="v" style="background:#F4F1FB">
+  <div><div class="k">03</div><h2>กล่องรับงาน</h2><p class="one">แชร์ข้อความจากกลุ่ม LINE เข้ามาได้เลย แอปไฮไลต์ให้ว่าประโยคไหนคืองาน แล้วถามทีละอันว่าจะเพิ่มเป็นงานไหม</p></div>
+  <div class="why"><b>แก้เหตุ ③</b>ครูประกาศงานในกลุ่ม LINE ที่มีคน 40 คน ข้อความเลยจมหายไปใต้สติกเกอร์ ต่อยอดจากการแชร์จาก LINE ที่มีอยู่แล้ว (0.39)</div>
+  <div class="phones"><div class="ph"><div class="sc"><div class="sb">19:02<i></i></div><div class="bd">
+    <div class="ttl" style="margin-bottom:8px">กล่องรับงาน</div>
+    <div class="sub" style="margin-bottom:6px">จากกลุ่ม LINE “ม.4/2 ห้องเรา” · 3 ข้อความ</div>
+    <div class="lineg">
+      <div class="lmsg">ครูฝากบอก <span class="hl">ส่งใบงานลำดับ วันจันทร์</span> นะ</div>
+      <div class="lmsg">55555 🤣</div>
+      <div class="lmsg"><span class="hl">พรุ่งนี้เอาชุดลูกเสือ</span> ด้วยย</div>
+    </div>
+    <div class="lbl">เจองาน 2 อย่าง</div>
+    <div class="t" style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:7px 9px;margin-bottom:6px"><div class="x"><b>ส่งใบงานลำดับ</b><div class="sub">คณิต · จ. 7 ธ.ค.</div></div><span class="pill" style="background:var(--lavd);color:#fff">+ เพิ่ม</span></div>
+    <div class="t" style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:7px 9px"><div class="x"><b>เอาชุดลูกเสือ</b><div class="sub">ของที่ต้องเอาไป · ส. 5 ธ.ค.</div></div><span class="pill" style="background:var(--lavd);color:#fff">+ เพิ่ม</span></div>
+    </div><div class="fade"></div>
+    <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>รับงาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div></div>
+  <div class="goal"><div><b>จดไม่ลืม</b>ตรงมาก ช่วยจับงานที่หลุดมาจาก LINE</div><div><b>ข้อจำกัด</b>อ่านกลุ่ม LINE เองไม่ได้ เด็กต้องแชร์ข้อความเข้ามาเอง และเหมาะจะเป็นปุ่มมากกว่าเป็นแท็บ</div></div>
+</section>
+
+<section class="v" style="background:#FFF1F3">
+  <div><div class="k">04</div><h2>ถาม</h2><p class="one">ถามเรื่องงานได้โดยไม่ต้องบอกชื่อ เพื่อนในห้องหรือรุ่นพี่ที่เคยทำงานนี้มาเป็นคนตอบ คำตอบที่ดีที่สุดถูกปักไว้ให้คนอื่นเห็นด้วย</p></div>
+  <div class="why"><b>แก้เหตุ ④</b>เด็กไทยหลายคนไม่กล้าถามครู และไม่กล้าถามในกลุ่มใหญ่ เพราะกลัวถูกมองว่าไม่รู้เรื่อง</div>
+  <div class="phones"><div class="ph"><div class="sc"><div class="sb">20:05<i></i></div><div class="bd">
+    <div class="ttl" style="margin-bottom:8px">ถาม</div>
+    <div class="card" style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><span class="pill" style="background:var(--sky);color:var(--blue)">คณิต · ใบงานลำดับ</span><span class="sub">ไม่บอกชื่อ</span></div>
+      <b class="an" style="font-size:13px;display:block;margin:6px 0 4px">ข้อ 5 ที่ให้หา d จาก a₃ กับ a₇ ทำยังไง</b>
+      <div style="background:var(--mint);border-radius:12px;padding:7px 9px;font-size:11.5px"><b class="an" style="color:var(--mintd)">✓ คำตอบที่ปักไว้ · พี่ ม.5</b><br>เอา a₇ − a₃ แล้วหาร 4 ได้ d เลย</div>
+      <div class="sub" style="margin-top:5px">มีคนถามข้อนี้เหมือนกันอีก 6 คน</div></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><span class="pill" style="background:var(--mint);color:var(--mintd)">ชีวะ · รายงาน</span><span class="sub">มายด์</span></div>
+      <b class="an" style="font-size:13px;display:block;margin:6px 0 2px">ต้องมีบรรณานุกรมไหม</b><div class="sub">รอคำตอบ · 2 คนกดว่าอยากรู้ด้วย</div></div>
+    <div class="btn" style="margin-top:10px;background:#D2384F">ถามเรื่องงาน</div>
+    </div><div class="fade"></div>
+    <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#play"/></svg>ถาม</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div></div>
+  <div class="goal"><div><b>ส่งได้มากขึ้น</b>ช่วยเด็กที่ติดโจทย์ โดยไม่ต้องใช้ AI</div><div><b>ข้อจำกัด</b>ซ้อนกับ ❓ ในการ์ดห้องที่มีอยู่แล้ว และต้องมีคนช่วยดูแลความปลอดภัย</div></div>
+</section>
+</div>
+
+<section style="background:var(--ink);color:#fff;border-radius:34px;padding:36px 40px;margin-bottom:56px">
+  <h2 style="font-size:30px">ถ้าให้เลือก</h2>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px;font-size:15px">
+    <div style="background:rgba(255,255,255,.08);border-radius:20px;padding:18px"><b class="an" style="font-size:19px">ช่องที่ 2: 1 ส่งงาน</b><p style="opacity:.8;margin-top:6px">แก้ขั้นสุดท้ายที่งานหายมากที่สุด ทำในเครื่องได้ ไม่มีค่า AI และเชื่อมกับคลังโน้ตได้ทันที เพราะรูปงานที่ส่งแล้วไปอยู่ในคลังเลย</p></div>
+    <div style="background:rgba(255,255,255,.08);border-radius:20px;padding:18px"><b class="an" style="font-size:19px">ใส่เป็นปุ่ม: 3 กล่องรับงาน</b><p style="opacity:.8;margin-top:6px">การแชร์จาก LINE มีอยู่แล้ว เพิ่มแค่การไฮไลต์ประโยคที่เป็นงาน ไม่ต้องมีแท็บแยก</p></div>
+    <div style="background:rgba(255,255,255,.08);border-radius:20px;padding:18px"><b class="an" style="font-size:19px">ตัดสินใจทีหลัง: 2 ช่วยทำ</b><p style="opacity:.8;margin-top:6px">น่าจะแรงที่สุดแต่ต้องใช้ AI ซึ่งรอคุณตัดสินใจเรื่องค่าใช้จ่ายและความเป็นส่วนตัวอยู่ ส่วน 4 ถาม ใช้ ❓ ในห้องที่มีอยู่ขยายต่อได้</p></div>
+  </div>
+</section>
+</div>
+</body></html>
