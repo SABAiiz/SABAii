@@ -501,16 +501,17 @@ export function roomView(root, arg) {
   put(root,
     h('header.rm-cover' + cp.cls, { style: cp.style },
       h('div.rm-cv-bg', { 'aria-hidden': 'true' }),
-      h('div.rm-cv-bar', roomPills() || h('span.rm-cv-sp'),
-        h('div.rm-cv-acts',
-          // 0.36 "ชวน" มีคำกำกับ แยกจาก ⚙ ตั้งค่าห้อง · 0.42 → แชร์คิวอาร์ของห้อง (สีตามห้อง + โลโก้ห้อง)
-          h('button.rm-hbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'แชร์คิวอาร์ชวนเพื่อนเข้าห้อง' }, h('span', { html: ic('qr') }), 'แชร์ QR'),
-          h('button.iconbtn.rm-set', { onclick: () => settingsSheet(), 'aria-label': 'ตั้งค่าห้อง', html: ic('gear') }))),
+      // 0.43.2 แถวบนสุดเป็นของชิปห้องเต็มความกว้าง (เดิมปุ่มแชร์ QR + ⚙ เบียดจนเห็นห้องอื่นแค่ 1–2 ห้อง)
+      roomPills() || '',
       h('div.rm-cv-id',
         roomLogo(v.room, themePhoto, 'button.rlogo.rm-logo', { type: 'button', onclick: () => isHead() ? decorSheet() : inviteSheet(), 'aria-label': isHead() ? 'เปลี่ยนโลโก้และพื้นหลังห้อง' : 'คิวอาร์ของห้อง' }),
         h('div.rm-cv-txt',
           h('button.rm-title', { onclick: () => settingsSheet(), 'aria-label': `${KINDS[kindOf()].label} ${v.room.name}` }, h('h1', kindOf() !== 'class' || /ห้อง/.test(v.room.name) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name)),
           h('div.rm-bn-sub', h('span.rm-livedot', `${v.members.length} คน · ออนไลน์ ${nOn}`), myRole() !== 'member' ? h('span.rm-headtag.rt-' + myRole(), ROLES[myRole()].join(' ')) : ''))),
+      h('div.rm-cv-acts',
+        // 0.36 "ชวน" แยกจาก ⚙ ตั้งค่าห้อง · 0.42 → แชร์คิวอาร์ของห้อง
+        h('button.rm-hbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'แชร์ QR ชวนเพื่อนเข้าห้อง' }, h('span', { html: ic('qr') }), h('b', 'แชร์ QR')),
+        h('button.rm-hbtn.rm-set', { onclick: () => settingsSheet(), 'aria-label': 'ตั้งค่าห้อง' }, h('span', { html: ic('gear') }), h('b', 'ตั้งค่าห้อง'))),
       h('div.rm-row', { role: 'list', 'aria-label': `สมาชิก ${v.members.length} คน` },
         seenSort.slice(0, 12).map(m => h('button.rm-who', { role: 'listitem', onclick: () => { location.hash = m.me ? '#/profile' : '#/profile/' + m.id; }, 'aria-label': m.me ? 'ฉัน' : m.name }, face(m), h('span', m.me ? 'ฉัน' : m.name))),
         h('button.rm-who.rm-more', { onclick: membersSheet, 'aria-label': 'ดูสมาชิกทั้งหมด' }, h('span.rm-face', { style: { '--s': '52px' } }, h('b', String(v.members.length))), h('span', 'ทั้งห้อง')))),

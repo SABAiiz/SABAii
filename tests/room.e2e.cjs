@@ -351,7 +351,7 @@ async function main() {
   // 0.27 หัวห้อง
   check('หัวห้อง: คนสร้าง = หัวห้อง (ป้ายข้างชื่อห้อง)', await page.locator('.rm-headtag').innerText() === '👑 หัวห้อง');
   await page.locator('.rm-invite').click(); await wait(400);
-  check('กล่องชวนเพื่อน: คิวอาร์ของห้อง (ลิงก์ #/join/รหัส) + รหัส · ไม่มีเมนูจัดการปนแล้ว', await page.locator('.qr-art svg path').count() === 4 && /^แชร์ QR/.test(await page.locator('.rm-invite').innerText()) && await page.locator('.rm-manage').count() === 0);
+  check('กล่องชวนเพื่อน: คิวอาร์ของห้อง (ลิงก์ #/join/รหัส) + รหัส · ไม่มีเมนูจัดการปนแล้ว', await page.locator('.qr-art svg path').count() === 4 && /^แชร์ QR/.test(await page.locator('.rm-invite').getAttribute('aria-label')) && await page.locator('.rm-manage').count() === 0);
   await page.keyboard.press('Escape'); await wait(400);
   await page.locator('.rm-set').click(); await wait(400);
   check('ตั้งค่าห้อง: หัวห้องเห็น ประเภทห้อง · เปลี่ยนชื่อ · เปลี่ยนรหัส · จัดการสมาชิก · แจ้งเตือนของห้องนี้', await page.locator('.rm-manage .list-btn').count() === 5 && await page.locator('#rm-decor').count() === 1 && await page.locator('.rm-notify button').count() === 3);
