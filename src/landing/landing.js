@@ -83,7 +83,7 @@
     H = pos(hero); S = pos(story); F = pos(fin); N = pos(notesSec); P = pos(painSec); R = pos(relief); X = pos(featSec);
     for (const c of heroCards) { const r = c.el.getBoundingClientRect(); c.side = (r.left + r.width / 2) < vw / 2 ? -1 : 1; }
     for (const f of fxs) { const t = f.el.style.transform; f.el.style.transform = 'none'; f.top = pos(f.el).top; f.el.style.transform = t; }
-    for (const b of belts) { const t = b.el.style.transform; b.el.style.transform = 'none'; const r = pos(b.el); b.el.style.transform = t; b.top = r.top; b.h = r.h; b.shift = Math.max(160, b.el.scrollWidth - vw + 40); }
+    for (const b of belts) { const t = b.el.style.transform; b.el.style.transform = 'none'; const r = pos(b.el); b.el.style.transform = t; b.top = r.top; b.h = r.h; b.shift = b.el.scrollWidth > vw ? b.el.scrollWidth - vw + 40 : 0; }
     sizeRot();
   }
 
