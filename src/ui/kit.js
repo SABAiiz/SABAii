@@ -73,7 +73,7 @@ export function toast(msg, action) {
   if (!el) { el = h('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.append(el); }
   put(el, h('span', msg), action ? h('button', { onclick: () => { el.classList.remove('show'); action.run(); } }, action.label) : null);
   el.classList.add('show'); clearTimeout(toastT);
-  toastT = setTimeout(() => el.classList.remove('show'), action ? 6000 : 2600);
+  toastT = setTimeout(() => el.classList.remove('show'), action ? 6000 : Math.max(2600, Math.min(6000, String(msg).length * 70))); // 0.45 ข้อความยาว (เด้งบอกเพื่อนกี่คน) อยู่นานขึ้นให้อ่านทัน
 }
 
 /* ---------- ประวัติของเบราว์เซอร์: ปุ่มย้อนกลับของเครื่องปิดกล่อง/ออกจากโหมดโน้ต ---------- */
