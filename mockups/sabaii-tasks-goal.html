@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii หน้างาน ตามเป้า</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+<style>
+/* ภาพเสนอ: หน้างานแบบใหม่ ตามเป้า "ส่งได้มากขึ้น จดไม่ลืม" · ตอนนี้ + 4 แบบ */
+:root{--ink:#0B1B4D;--t2:#5B6785;--t3:#8C96AE;--blue:#0A6CF1;--line:#E4E9F3;--sf:#F4F6FB;
+--lav:#EEE8FF;--lavd:#6B4FD8;--mint:#E2F6EC;--mintd:#1F8A5B;--peach:#FFEEDF;--peachd:#C46A1A;--sky:#E6EFFE;--rose:#FDEBEE;--rosed:#D2384F;--sun:#FFF5D6;--sund:#A67A00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font:16px/1.55 "Noto Sans Thai Looped","Inter",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.an{font-family:"Anuphan","Noto Sans Thai Looped",sans-serif;letter-spacing:-.01em;line-height:1.2}
+.wrap{max-width:1360px;margin:0 auto;padding:0 40px}
+header{padding:56px 0 34px;display:grid;grid-template-columns:1.25fr 1fr;gap:48px;align-items:center}
+h1{font-size:50px;font-weight:700}
+.lead{font-size:18px;color:var(--t2);margin-top:14px;max-width:60ch}
+.now{display:flex;gap:18px;align-items:center;background:var(--sf);border-radius:24px;padding:18px}
+.now img{width:150px;border-radius:18px;box-shadow:0 6px 18px rgba(11,27,77,.12)}
+.now b{font:700 18px Anuphan;display:block;margin-bottom:6px}
+.now p{font-size:14.5px;color:var(--t2)}
+.now ul{margin:8px 0 0 18px;font-size:14px;color:var(--t2)}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.quick span{background:var(--sf);border-radius:999px;padding:6px 14px;font:600 14.5px Anuphan}
+.quick span i{font-style:normal;color:var(--blue);font-family:Inter;font-weight:800;margin-right:6px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;padding-bottom:30px}
+.idea{border-radius:30px;padding:28px 28px 30px;display:grid;grid-template-columns:1fr;gap:20px;position:relative}
+.idea.best{outline:3px solid var(--blue);outline-offset:-3px}
+.idea .flag{position:absolute;top:22px;right:24px;background:var(--blue);color:#fff;font:700 13.5px Anuphan;padding:6px 12px;border-radius:999px}
+.idea .k{font:800 15px Inter;color:var(--t3)}
+.idea h2{font-size:30px;font-weight:700;margin:2px 0 6px}
+.idea .one{font-size:16px;color:var(--t2);max-width:52ch}
+.phones{display:flex;gap:22px;justify-content:center}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px}
+.meta div{background:rgba(255,255,255,.75);border-radius:16px;padding:12px 14px}
+.meta b{display:block;font:700 14px Anuphan;margin-bottom:3px}
+.meta p{color:var(--t2)}
+.dots{display:flex;gap:16px;font-size:13.5px;color:var(--t2);margin-top:2px}
+.dots span{display:flex;align-items:center;gap:6px}
+.dots i{display:inline-flex;gap:3px}.dots i:before,.dots i:after,.dots i b{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.25}
+.d1 i:before{opacity:1}.d2 i:before,.d2 i b{opacity:1}.d3 i:before,.d3 i b,.d3 i:after{opacity:1}
+.dots i b{display:inline-block}
+
+/* ---------- phone ---------- */
+.ph{width:290px;height:600px;border-radius:42px;background:#0B1020;padding:7px;flex:none;box-shadow:0 18px 40px -18px rgba(11,27,77,.45)}
+.sc{width:100%;height:100%;border-radius:36px;background:#fff;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.sb{height:34px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 24px 0 28px;font:700 13px Inter}
+.sb i{width:22px;height:11px;border:1.5px solid currentColor;border-radius:3px;opacity:.8}
+.bd{flex:1;padding:6px 16px 0;overflow:hidden;font-size:13px}
+.ttl{font:700 26px Anuphan;margin:4px 0 10px}
+.sub{font-size:12px;color:var(--t2)}
+.nav{position:absolute;left:12px;right:12px;bottom:12px;height:56px;border-radius:22px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);box-shadow:0 6px 22px rgba(11,27,77,.14);display:grid;grid-template-columns:repeat(var(--n,4),1fr);padding:4px;font:600 10.5px Anuphan;color:#33405F}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:18px}
+.nav svg{width:19px;height:19px}
+.nav .on{background:linear-gradient(120deg,#E9E3FF,#DDEBFF 45%,#FFE4EC);color:var(--ink);font-weight:700}
+.fade{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,#fff 60%)}
+.dark .fade{background:linear-gradient(transparent,#0E1530 60%)}
+.dark .nav{background:rgba(30,38,66,.9);color:#C5CCE0}.dark .nav .on{background:rgba(255,255,255,.14);color:#fff}
+
+/* shared bits */
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.row{display:flex;align-items:center;gap:10px}
+.ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font:700 12px Inter;flex:none}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:600 11.5px Anuphan;background:var(--sf)}
+.btn{display:flex;align-items:center;justify-content:center;height:42px;border-radius:14px;background:var(--ink);color:#fff;font:700 14px Anuphan;gap:6px}
+.btn.b{background:var(--blue)}
+.btn.g{background:var(--sf);color:var(--ink)}
+.red{color:var(--rosed);font-weight:600}
+.lbl{font:700 12.5px Anuphan;color:var(--t2);margin:12px 0 6px}
+.photo{background:url(../assets/landing/photos/notes.jpg) center/cover;border-radius:12px}
+.board{background:#22392E;border:4px solid #8B6A43;border-radius:10px;color:#EAF4EC;font:600 12px/1.5 "Mali","Anuphan",cursive;padding:8px 10px}
+.mono{font-family:Inter}
+.tag{position:absolute;top:44px;right:14px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3" stroke-linecap="round"/></symbol>
+<symbol id="me" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.4-2 3.3-3 5.5-3s4.1 1 5.5 3"/></symbol>
+<symbol id="target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4" stroke-linecap="round"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="7" height="9" rx="2"/><rect x="13" y="4" width="7" height="6" rx="2"/><rect x="4" y="15" width="7" height="5" rx="2"/><rect x="13" y="12" width="7" height="8" rx="2"/></symbol>
+<symbol id="users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.8-3 2.9-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="16.5" cy="8" r="2.6"/><path d="M16 13.2c2.3 0 4 1.2 4.6 3.8"/></symbol>
+<symbol id="play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></symbol>
+<symbol id="star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol>
+</defs></svg>
+
+<style>
+.wrap{max-width:1560px}
+.g3{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-bottom:26px}
+.v{border-radius:30px;padding:24px 22px 26px;position:relative;display:flex;flex-direction:column;gap:16px}
+.v.best{outline:3px solid var(--blue);outline-offset:-3px}
+.v .flag{position:absolute;top:-13px;left:24px;background:var(--blue);color:#fff;font:700 13.5px Anuphan;padding:6px 12px;border-radius:999px}
+.v h2{font-size:26px;margin-top:2px}
+.v .k{font:800 15px Inter;color:var(--t3)}
+.v .one{font-size:15px;color:var(--t2);margin-top:4px}
+.goal{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}
+.goal div{background:rgba(255,255,255,.8);border-radius:14px;padding:10px 12px;color:var(--t2)}
+.goal b{display:block;font:700 13px Anuphan;color:var(--ink);margin-bottom:2px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin:2px 0 8px}
+.hd .ttl{margin:0}
+.hd .r{display:flex;gap:6px}
+.hd .r span{height:28px;border:1px solid var(--line);border-radius:999px;padding:0 10px;display:flex;align-items:center;font:700 11px Anuphan}
+.hd .r .s{width:28px;padding:0;justify-content:center}
+.wd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font:600 9.5px Anuphan;color:var(--t3);margin-bottom:8px}
+.wd b{display:block;font:700 13px Inter;color:var(--ink);margin:2px auto 0;width:30px;height:30px;line-height:30px;border-radius:10px}
+.wd .on b{background:var(--ink);color:#fff}
+.wd i{display:block;width:4px;height:4px;border-radius:50%;background:var(--blue);margin:2px auto 0}
+.wd i.done{background:var(--mintd)}
+.chips{display:flex;gap:5px;margin-bottom:9px;flex-wrap:nowrap}
+.chips span{border:1px solid var(--line);border-radius:999px;padding:3px 9px;font:600 10.5px Anuphan;white-space:nowrap}
+.chips .on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips em{font-style:normal;opacity:.6;margin-left:3px}
+.dh{font:700 10.5px Anuphan;color:var(--t3);margin:8px 0 2px;display:flex;align-items:center;gap:8px}
+.dh:after{content:"";flex:1;height:1px;background:var(--line)}
+.t{display:flex;gap:9px;align-items:center;padding:6px 0}
+.t .ic{width:32px;height:32px;border-radius:10px;font-size:11px}
+.t .x{flex:1;min-width:0}
+.t b{font:700 12.5px Anuphan;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t .sub{font-size:10.5px}
+.pill{border-radius:999px;padding:4px 9px;font:700 10.5px Anuphan;white-space:nowrap;flex:none}
+.box{border-radius:16px;padding:9px 11px;margin-bottom:8px}
+.box b{font:700 12.5px Anuphan}
+.st{display:flex;height:6px;border-radius:3px;overflow:hidden;gap:2px;margin-top:7px}
+.st i{display:block;height:100%}
+.av{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid #fff}
+</style>
+
+<div class="wrap">
+<header style="grid-template-columns:1.3fr 1fr">
+  <div>
+    <h1>หน้างาน<br>ที่ทำให้ส่งได้มากขึ้น</h1>
+    <p class="lead">หน้างานยังเป็นหน้าเดิม ยังเป็นช่องที่ 2 มีแถบสัปดาห์ ตัวกรอง และลิสต์ที่เรียงตามวันส่งเหมือนเดิม ที่เปลี่ยนคือหน้านี้คอยช่วยให้งานไปถึงมือครู และช่วยให้ไม่ลืมจด มี 4 แบบให้ดู</p>
+    <div class="quick"><span><i>A</i>ทำแล้ว ≠ ส่งแล้ว</span><span><i>B</i>นับว่าส่งได้กี่ชิ้น</span><span><i>C</i>เช็กว่าจดครบไหม</span><span><i>D</i>รวมทั้งหมด</span></div>
+  </div>
+  <div class="now" style="align-items:flex-start">
+    <div style="font-size:14.5px;color:var(--t2)"><b style="font:700 18px Anuphan;color:var(--ink);display:block;margin-bottom:6px">เป้าของแอป</b>
+      “ทำให้เด็กไทย<b style="display:inline;color:var(--blue)">ส่งการบ้านได้มากขึ้น</b> และ<b style="display:inline;color:var(--blue)">จดงานไม่ลืม</b>”
+      <ul style="margin-top:10px"><li>หน้างานตอนนี้รู้แค่ว่างานเสร็จหรือยัง ไม่รู้ว่าส่งถึงครูแล้วหรือยัง</li><li>งานที่เลยกำหนดแดงเต็มจอ เด็กเลยไม่อยากเปิด</li><li>ไม่มีตรงไหนบอกว่าวันนี้ลืมจดอะไรไปหรือเปล่า</li></ul></div>
+  </div>
+</header>
+
+<div class="g3">
+
+<!-- now -->
+<section class="v" style="background:#F4F5F8">
+  <div><div class="k">ตอนนี้</div><h2>หน้างานเดิม</h2><p class="one">อ้างอิงจากภาพที่คุณส่งมา</p></div>
+  <div class="phones"><div class="ph"><div class="sc"><div class="sb">16:20<i></i></div><div class="bd">
+    <div class="hd"><div class="ttl">งาน</div><div class="r"><span>ธ.ค. ⌄</span><span class="s">🔍</span></div></div>
+    <div class="wd"><div>อา<b>29</b><i></i></div><div>จ<b>30</b><i></i></div><div>อ<b>1</b><i></i></div><div>พ<b>2</b><i></i></div><div>พฤ<b>3</b></div><div class="on">ศ<b>4</b></div><div>ส<b>5</b></div></div>
+    <div class="chips"><span class="on">ทั้งหมด</span><span>ใกล้ส่ง</span><span>สอบ</span><span>เสร็จแล้ว</span></div>
+    <div class="dh">เลยกำหนด · ส. 21 พ.ย.</div>
+    <div class="t"><div class="ic photo"></div><div class="x"><b>ท่องศัพท์ Unit 5 (20 คำ)</b><div class="sub">อังกฤษ · <span class="red">เลยกำหนด ส. 21 พ.ย.</span></div></div></div>
+    <div class="dh">เลยกำหนด · อา. 22 พ.ย.</div>
+    <div class="t" style="background:#FFF1EE;border-radius:12px;padding:6px"><div class="ic" style="background:var(--rosed);color:#fff">วันนี้</div><div class="x"><b>สอบย่อยไฟฟ้า</b><div class="sub">ฟิสิกส์ · 10:00</div></div></div>
+    <div class="dh">เลยกำหนด · จ. 23 พ.ย.</div>
+    <div class="t"><div class="ic" style="background:var(--sky);color:var(--blue)">Σ</div><div class="x"><b>ใบงานลำดับเลขคณิต</b><div class="sub">คณิต · <span class="red">เลยกำหนด จ. 23 พ.ย.</span></div></div></div>
+    <div class="dh">เลยกำหนด · ศ. 27 พ.ย.</div>
+    <div class="t"><div class="ic" style="background:var(--rose);color:var(--rosed)">ก</div><div class="x"><b>สรุปเรื่องขุนช้างขุนแผน</b><div class="sub">ไทย · <span class="red">เลยกำหนด ศ. 27 พ.ย.</span></div></div></div>
+    <div class="dh">เลยกำหนด · อา. 29 พ.ย.</div>
+    <div class="t"><div class="ic" style="background:#FCE4EF;color:#C2387A">ชว</div><div class="x"><b>รายงานกลุ่มระบบหายใจ</b><div class="sub">ชีวะ · <span class="red">เลยกำหนด อา. 29 พ.ย.</span></div></div></div>
+    </div><div class="fade"></div>
+    <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div></div>
+  <div class="goal"><div><b>ส่งได้มากขึ้น</b>ไม่ช่วย เห็นแต่สีแดง</div><div><b>จดไม่ลืม</b>ไม่ช่วย</div></div>
+</section>
+
+<!-- A -->
+<section class="v" style="background:#EEF4FF">
+  <div><div class="k">A</div><h2>ทำแล้ว ≠ ส่งแล้ว</h2><p class="one">งานมี 3 ขั้นคือ ต้องทำ → รอส่ง → ส่งแล้ว เพราะงานที่ทำเสร็จแล้วแต่ลืมเอาไปส่ง ก็ได้ 0 เหมือนงานที่ไม่ได้ทำ</p></div>
+  <div class="phones"><div class="ph"><div class="sc"><div class="sb">20:40<i></i></div><div class="bd">
+    <div class="hd"><div class="ttl">งาน</div><div class="r"><span>ธ.ค. ⌄</span><span class="s">🔍</span></div></div>
+    <div class="chips"><span class="on">ต้องทำ<em>5</em></span><span style="border-color:#F4C86A;background:var(--sun)">รอส่ง<em>2</em></span><span>ส่งแล้ว<em>14</em></span><span>สอบ</span></div>
+    <div class="box" style="background:var(--sun)">
+      <div class="row" style="justify-content:space-between"><b style="color:var(--sund)">🎒 ทำเสร็จแล้ว รอเอาไปส่ง 2 ชิ้น</b></div>
+      <div class="t" style="padding:7px 0 2px"><div class="ic" style="background:#fff;color:var(--blue)">Σ</div><div class="x"><b>ใบงานลำดับเลขคณิต</b><div class="sub">คณิต · ส่งพรุ่งนี้</div></div><span class="pill" style="background:var(--ink);color:#fff">ส่งแล้ว</span></div>
+      <div class="t" style="padding:4px 0 0"><div class="ic" style="background:#fff;color:var(--rosed)">ก</div><div class="x"><b>สรุปขุนช้างขุนแผน</b><div class="sub">ไทย · เลยมา 7 วัน</div></div><span class="pill" style="background:var(--ink);color:#fff">ส่งแล้ว</span></div>
+    </div>
+    <div class="dh">ต้องทำ · จ. 7 ธ.ค.</div>
+    <div class="t"><div class="ic" style="background:var(--sky);color:var(--blue)">EN</div><div class="x"><b>Unit 5 Workbook</b><div class="sub">อังกฤษ · อีก 3 วัน</div></div><span class="pill" style="background:var(--sf)">ทำเสร็จ</span></div>
+    <div class="t"><div class="ic" style="background:#FCE4EF;color:#C2387A">ชว</div><div class="x"><b>รายงานกลุ่มระบบหายใจ</b><div class="sub">ชีวะ · อีก 3 วัน</div></div><span class="pill" style="background:var(--sf)">ทำเสร็จ</span></div>
+    <div class="dh">ต้องทำ · พ. 9 ธ.ค.</div>
+    <div class="t"><div class="ic" style="background:var(--peach);color:var(--peachd)">คม</div><div class="x"><b>สอบย่อยเคมี บท 2</b><div class="sub">เคมี · สอบ</div></div></div>
+    </div><div class="fade"></div>
+    <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div></div>
+  <div class="goal"><div><b>ส่งได้มากขึ้น</b>ตรงมาก กล่องเหลือง “รอส่ง” ทำหน้าที่เหมือนเช็กลิสต์จัดกระเป๋า</div><div><b>จดไม่ลืม</b>ไม่ได้ช่วยเรื่องนี้</div></div>
+</section>
+
+<!-- B -->
+<section class="v" style="background:#EEF6F1">
+  <div><div class="k">B</div><h2>นับว่าส่งได้กี่ชิ้น</h2><p class="one">บนสุดบอกว่าสัปดาห์นี้ส่งไปแล้วกี่ชิ้น งานที่เลยกำหนดพับรวมเป็นแถวเดียว และแถบวันเริ่มที่วันนี้</p></div>
+  <div class="phones"><div class="ph"><div class="sc"><div class="sb">16:20<i></i></div><div class="bd">
+    <div class="hd"><div class="ttl">งาน</div><div class="r"><span>ธ.ค. ⌄</span><span class="s">🔍</span></div></div>
+    <div class="box" style="background:var(--mint);padding:11px 12px">
+      <div class="row" style="justify-content:space-between"><b>สัปดาห์นี้ส่งแล้ว <span class="mono" style="font-size:16px;color:var(--mintd)">5</span> จาก 8</b><span class="sub" style="color:var(--mintd);font-weight:700">+2 จากสัปดาห์ก่อน</span></div>
+      <div class="st"><i style="flex:5;background:var(--mintd)"></i><i style="flex:3;background:#BFE3CF"></i></div>
+    </div>
+    <div class="wd"><div class="on">ศ<b>4</b></div><div>ส<b>5</b></div><div>อา<b>6</b></div><div>จ<b>7</b><i></i></div><div>อ<b>8</b></div><div>พ<b>9</b><i></i></div><div>พฤ<b>10</b></div></div>
+    <div class="box" style="background:#FFF1EE;display:flex;align-items:center;gap:9px"><div class="ic" style="width:30px;height:30px;background:#FFDCD4;color:var(--rosed);font-size:13px">6</div><div style="flex:1"><b>ค้างอยู่ 6 ชิ้น</b><div class="sub">ส่งช้ายังดีกว่าไม่ส่ง</div></div><span class="pill" style="background:var(--rosed);color:#fff">เคลียร์ทีละชิ้น</span></div>
+    <div class="dh">จ. 7 ธ.ค.</div>
+    <div class="t"><div class="ic" style="background:var(--sky);color:var(--blue)">EN</div><div class="x"><b>Unit 5 Workbook</b><div class="sub">อังกฤษ · อีก 3 วัน</div></div></div>
+    <div class="t"><div class="ic" style="background:#FCE4EF;color:#C2387A">ชว</div><div class="x"><b>รายงานกลุ่มระบบหายใจ</b><div class="sub">ชีวะ · อีก 3 วัน</div></div></div>
+    <div class="dh">พ. 9 ธ.ค.</div>
+    <div class="t"><div class="ic" style="background:var(--peach);color:var(--peachd)">คม</div><div class="x"><b>สอบย่อยเคมี บท 2</b><div class="sub">เคมี · สอบ</div></div></div>
+    </div><div class="fade"></div>
+    <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div></div>
+  <div class="goal"><div><b>ส่งได้มากขึ้น</b>ตรง เห็นตัวเลขว่าดีขึ้น และงานค้างก็ไม่น่ากลัว</div><div><b>จดไม่ลืม</b>ไม่ได้ช่วยเรื่องนี้</div></div>
+</section>
+
+<!-- C -->
+<section class="v" style="background:#F4F1FB">
+  <div><div class="k">C</div><h2>เช็กว่าจดครบไหม</h2><p class="one">บนสุดของหน้างานถามว่า “วันนี้ครูสั่งงานอะไรไหม” และโชว์งานที่เพื่อนในห้องจดไว้ แต่เรายังไม่มี</p></div>
+  <div class="phones"><div class="ph"><div class="sc"><div class="sb">15:40<i></i></div><div class="bd">
+    <div class="hd"><div class="ttl">งาน</div><div class="r"><span>ธ.ค. ⌄</span><span class="s">🔍</span></div></div>
+    <div class="box" style="background:var(--lav);padding:11px 12px">
+      <b style="font-size:13.5px">วันนี้ครูสั่งงานอะไรไหม</b>
+      <div class="sub" style="margin:2px 0 8px">ม.4/2 จดไว้แล้ว 2 งานที่คุณยังไม่มี</div>
+      <div class="t" style="background:#fff;border-radius:12px;padding:6px 8px;margin-bottom:5px"><span class="av" style="background:#E2F6EC"></span><div class="x"><b>ใบงานลำดับเลขคณิต</b><div class="sub">ต้นจด · ส่ง จ. 7</div></div><span class="pill" style="background:var(--lavd);color:#fff">+ เพิ่ม</span></div>
+      <div class="t" style="background:#fff;border-radius:12px;padding:6px 8px"><span class="av" style="background:#FFE3D6"></span><div class="x"><b>สรุปบทที่ 3 ครึ่งหน้า</b><div class="sub">มายด์จด · ส่ง อ. 8</div></div><span class="pill" style="background:var(--lavd);color:#fff">+ เพิ่ม</span></div>
+      <div class="row" style="gap:6px;margin-top:8px"><span class="pill" style="flex:1;text-align:center;background:#fff">มีอีก จดเอง</span><span class="pill" style="flex:1;text-align:center;background:#fff">ไม่มีแล้ว ✓</span></div>
+    </div>
+    <div class="chips"><span class="on">ทั้งหมด</span><span>ใกล้ส่ง</span><span>สอบ</span><span>เสร็จแล้ว</span></div>
+    <div class="dh">จ. 7 ธ.ค.</div>
+    <div class="t"><div class="ic" style="background:var(--sky);color:var(--blue)">EN</div><div class="x"><b>Unit 5 Workbook</b><div class="sub">อังกฤษ · อีก 3 วัน</div></div></div>
+    <div class="t"><div class="ic" style="background:#FCE4EF;color:#C2387A">ชว</div><div class="x"><b>รายงานกลุ่มระบบหายใจ</b><div class="sub">ชีวะ · อีก 3 วัน</div></div></div>
+    </div><div class="fade"></div>
+    <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div></div>
+  <div class="goal"><div><b>ส่งได้มากขึ้น</b>อ้อมๆ ได้งานที่ตัวเองพลาดไปจากเพื่อน</div><div><b>จดไม่ลืม</b>ตรงที่สุด กล่องหายไปเองเมื่อตอบแล้ว</div></div>
+</section>
+
+<!-- D -->
+<section class="v best" style="background:#EEF4FF;grid-column:1/-1;margin-top:14px">
+  <span class="flag">แนะนำ</span>
+  <div><div class="k">D</div><h2>รวม A + B + C ไว้หน้าเดียว แต่ไม่ให้รก</h2><p class="one">แต่ละช่วงของวันโชว์กล่องแค่กล่องเดียว ช่วงเลิกเรียนเป็นกล่องเช็กว่าจดครบไหม ช่วงค่ำเป็นกล่องรอส่ง ส่วนแถวงานค้างกับตัวเลขส่งได้อยู่ประจำแบบเล็กๆ ลิสต์ข้างล่างยังเหมือนหน้าเดิม</p></div>
+  <div class="phones" style="gap:30px">
+    <div class="col" style="display:flex;flex-direction:column;align-items:center"><div class="ph"><div class="sc"><div class="sb">15:40<i></i></div><div class="bd">
+      <div class="hd"><div class="ttl">งาน</div><div class="r"><span style="background:var(--mint);border-color:transparent;color:var(--mintd)">ส่งแล้ว 5/8</span><span class="s">🔍</span></div></div>
+      <div class="wd"><div class="on">ศ<b>4</b></div><div>ส<b>5</b></div><div>อา<b>6</b></div><div>จ<b>7</b><i></i></div><div>อ<b>8</b></div><div>พ<b>9</b><i></i></div><div>พฤ<b>10</b></div></div>
+      <div class="box" style="background:var(--lav)"><b>วันนี้ครูสั่งงานอะไรไหม</b><div class="sub" style="margin:1px 0 7px">เพื่อนใน ม.4/2 จดไว้แล้ว 2 งาน</div>
+        <div class="row" style="gap:6px"><span class="pill" style="flex:1.3;text-align:center;background:var(--lavd);color:#fff">ดู 2 งานจากเพื่อน</span><span class="pill" style="flex:1;text-align:center;background:#fff">ไม่มี ✓</span></div></div>
+      <div class="box" style="background:#FFF1EE;display:flex;align-items:center;gap:9px;padding:7px 10px"><div class="ic" style="width:26px;height:26px;background:#FFDCD4;color:var(--rosed);font-size:12px;border-radius:8px">6</div><b style="flex:1">ค้างอยู่ 6 ชิ้น</b><span style="color:var(--rosed);font:700 11px Anuphan">เคลียร์ ›</span></div>
+      <div class="chips"><span class="on">ต้องทำ<em>5</em></span><span>รอส่ง<em>2</em></span><span>ส่งแล้ว<em>14</em></span><span>สอบ</span></div>
+      <div class="dh">จ. 7 ธ.ค.</div>
+      <div class="t"><div class="ic" style="background:var(--sky);color:var(--blue)">EN</div><div class="x"><b>Unit 5 Workbook</b><div class="sub">อังกฤษ · อีก 3 วัน</div></div></div>
+      <div class="t"><div class="ic" style="background:#FCE4EF;color:#C2387A">ชว</div><div class="x"><b>รายงานกลุ่มระบบหายใจ</b><div class="sub">ชีวะ · อีก 3 วัน</div></div></div>
+      </div><div class="fade"></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <p style="font:600 13.5px Anuphan;color:var(--t2);margin-top:10px;text-align:center">หลังเลิกเรียน: กล่องเช็กว่าจดครบไหม</p></div>
+
+    <div class="col" style="display:flex;flex-direction:column;align-items:center"><div class="ph"><div class="sc"><div class="sb">20:40<i></i></div><div class="bd">
+      <div class="hd"><div class="ttl">งาน</div><div class="r"><span style="background:var(--mint);border-color:transparent;color:var(--mintd)">ส่งแล้ว 5/8</span><span class="s">🔍</span></div></div>
+      <div class="wd"><div class="on">ศ<b>4</b></div><div>ส<b>5</b></div><div>อา<b>6</b></div><div>จ<b>7</b><i></i></div><div>อ<b>8</b></div><div>พ<b>9</b><i></i></div><div>พฤ<b>10</b></div></div>
+      <div class="box" style="background:var(--sun)"><b style="color:var(--sund)">🎒 พรุ่งนี้เอาไปส่ง 2 ชิ้น</b>
+        <div class="t" style="padding:6px 0 2px"><div class="ic" style="background:#fff;color:var(--blue)">Σ</div><div class="x"><b>ใบงานลำดับเลขคณิต</b><div class="sub">ทำเสร็จแล้ว</div></div><span class="pill" style="background:var(--ink);color:#fff">ใส่กระเป๋าแล้ว</span></div>
+        <div class="t" style="padding:3px 0 0"><div class="ic" style="background:#fff;color:var(--rosed)">ก</div><div class="x"><b>สรุปขุนช้างขุนแผน</b><div class="sub">ทำเสร็จแล้ว · ส่งช้า</div></div><span class="pill" style="background:var(--ink);color:#fff">ใส่กระเป๋าแล้ว</span></div></div>
+      <div class="box" style="background:#FFF1EE;display:flex;align-items:center;gap:9px;padding:7px 10px"><div class="ic" style="width:26px;height:26px;background:#FFDCD4;color:var(--rosed);font-size:12px;border-radius:8px">4</div><b style="flex:1">ค้างอยู่ 4 ชิ้น</b><span style="color:var(--rosed);font:700 11px Anuphan">เคลียร์ ›</span></div>
+      <div class="chips"><span class="on">ต้องทำ<em>3</em></span><span>รอส่ง<em>2</em></span><span>ส่งแล้ว<em>14</em></span><span>สอบ</span></div>
+      <div class="dh">จ. 7 ธ.ค.</div>
+      <div class="t"><div class="ic" style="background:var(--sky);color:var(--blue)">EN</div><div class="x"><b>Unit 5 Workbook</b><div class="sub">อังกฤษ · อีก 3 วัน</div></div></div>
+      </div><div class="fade"></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <p style="font:600 13.5px Anuphan;color:var(--t2);margin-top:10px;text-align:center">ตอนค่ำ: กล่องรอส่ง เหมือนเช็กลิสต์จัดกระเป๋า</p></div>
+
+    <div class="col" style="display:flex;flex-direction:column;align-items:center"><div class="ph"><div class="sc"><div class="sb">10:15<i></i></div><div class="bd">
+      <div class="hd"><div class="ttl">งาน</div><div class="r"><span style="background:var(--mint);border-color:transparent;color:var(--mintd)">ส่งแล้ว 7/8</span><span class="s">🔍</span></div></div>
+      <div class="wd"><div class="on">จ<b>7</b><i class="done"></i></div><div>อ<b>8</b></div><div>พ<b>9</b><i></i></div><div>พฤ<b>10</b></div><div>ศ<b>11</b></div><div>ส<b>12</b></div><div>อา<b>13</b></div></div>
+      <div class="box" style="background:var(--mint);display:flex;align-items:center;gap:9px"><div class="ic" style="width:30px;height:30px;background:var(--mintd);color:#fff;font-size:15px">✓</div><div style="flex:1"><b>ส่งไปแล้ว 2 ชิ้นเมื่อเช้า</b><div class="sub">เหลือค้างอีก 4 ชิ้น ส่งช้ายังดีกว่าไม่ส่ง</div></div></div>
+      <div class="chips"><span class="on">ต้องทำ<em>3</em></span><span>รอส่ง<em>0</em></span><span>ส่งแล้ว<em>16</em></span><span>สอบ</span></div>
+      <div class="dh">วันนี้</div>
+      <div class="t"><div class="ic" style="background:var(--sky);color:var(--blue)">EN</div><div class="x"><b>Unit 5 Workbook</b><div class="sub">อังกฤษ · ส่งวันนี้คาบบ่าย</div></div><span class="pill" style="background:var(--sf)">ทำเสร็จ</span></div>
+      <div class="dh">พ. 9 ธ.ค.</div>
+      <div class="t"><div class="ic" style="background:var(--peach);color:var(--peachd)">คม</div><div class="x"><b>สอบย่อยเคมี บท 2</b><div class="sub">เคมี · สอบ</div></div></div>
+      </div><div class="fade"></div>
+      <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div>
+      <p style="font:600 13.5px Anuphan;color:var(--t2);margin-top:10px;text-align:center">เช้าวันส่ง: กดส่งแล้ว ได้คำชม ตัวเลขขึ้น</p></div>
+  </div>
+  <div class="goal" style="grid-template-columns:1fr 1fr 1fr"><div><b>ส่งได้มากขึ้น</b>มีทั้งกล่องรอส่ง แถวงานค้าง และตัวเลขส่งได้</div><div><b>จดไม่ลืม</b>มีกล่องเช็กว่าจดครบไหม และได้งานจากเพื่อนในห้อง</div><div><b>ไม่รก</b>มีกล่องใหญ่แค่ช่วงละ 1 กล่อง ที่เหลือเป็นหน้าเดิม</div></div>
+</section>
+</div>
+</div>
+</body></html>
