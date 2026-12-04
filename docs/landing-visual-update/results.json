@@ -1,0 +1,436 @@
+{
+  "browser": "158.0.8127.0",
+  "version": "local",
+  "viewports": {
+    "before": [
+      {
+        "width": 320,
+        "height": 640,
+        "documentWidth": 320,
+        "stages": [
+          0,
+          1,
+          2
+        ],
+        "requests": 28,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "documentWidth": 390,
+        "stages": [
+          0,
+          1,
+          2
+        ],
+        "requests": 28,
+        "errors": []
+      },
+      {
+        "width": 430,
+        "height": 932,
+        "documentWidth": 430,
+        "stages": [
+          0,
+          1,
+          2
+        ],
+        "requests": 28,
+        "errors": []
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "documentWidth": 768,
+        "stages": [
+          0,
+          1,
+          2
+        ],
+        "requests": 28,
+        "errors": []
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "documentWidth": 1053,
+        "stages": [
+          0,
+          1,
+          2
+        ],
+        "requests": 28,
+        "errors": []
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "documentWidth": 1440,
+        "stages": [
+          0,
+          1,
+          2
+        ],
+        "requests": 28,
+        "errors": []
+      }
+    ],
+    "after": [
+      {
+        "width": 320,
+        "height": 640,
+        "documentWidth": 320,
+        "stages": [
+          0,
+          1,
+          2
+        ],
+        "requests": 34,
+        "errors": []
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "documentWidth": 390,
+        "stages": [
+          0,
+          1,
+          2
+        ],
+        "requests": 34,
+        "errors": []
+      },
+      {
+        "width": 430,
+        "height": 932,
+        "documentWidth": 430,
+        "stages": [
+          0,
+          1,
+          2
+        ],
+        "requests": 34,
+        "errors": []
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "documentWidth": 768,
+        "stages": [
+          0,
+          1,
+          2
+        ],
+        "requests": 34,
+        "errors": []
+      },
+      {
+        "width": 1024,
+        "height": 768,
+        "documentWidth": 1024,
+        "stages": [
+          0,
+          1,
+          2
+        ],
+        "requests": 34,
+        "errors": []
+      },
+      {
+        "width": 1440,
+        "height": 900,
+        "documentWidth": 1440,
+        "stages": [
+          0,
+          1,
+          2
+        ],
+        "requests": 34,
+        "errors": []
+      }
+    ]
+  },
+  "links": {
+    "anchors": [
+      [
+        "#hero",
+        true
+      ],
+      [
+        "#story",
+        true
+      ],
+      [
+        "#notes",
+        true
+      ],
+      [
+        "#why",
+        true
+      ],
+      [
+        "#story",
+        true
+      ],
+      [
+        "#story",
+        true
+      ],
+      [
+        "#story",
+        true
+      ]
+    ],
+    "statuses": [
+      [
+        "http://127.0.0.1:8765/repo/dist/app/?from=landing",
+        200
+      ],
+      [
+        "http://127.0.0.1:8765/repo/dist/privacy/",
+        200
+      ],
+      [
+        "http://127.0.0.1:8765/repo/dist/data-deletion/",
+        200
+      ]
+    ],
+    "share": 200,
+    "cta": "http://127.0.0.1:8765/repo/dist/app/?from=landing"
+  },
+  "performance": {
+    "390": {
+      "before": [
+        {
+          "lcp": 5028,
+          "cls": 0,
+          "lcpTag": "IMG",
+          "fcp": 2224,
+          "requests": 24,
+          "imageRequests": 12,
+          "totalRequests": 28,
+          "imageTotal": 16,
+          "errors": []
+        },
+        {
+          "lcp": 5028,
+          "cls": 0,
+          "lcpTag": "IMG",
+          "fcp": 2200,
+          "requests": 24,
+          "imageRequests": 12,
+          "totalRequests": 28,
+          "imageTotal": 16,
+          "errors": []
+        },
+        {
+          "lcp": 5016,
+          "cls": 0,
+          "lcpTag": "IMG",
+          "fcp": 2236,
+          "requests": 24,
+          "imageRequests": 12,
+          "totalRequests": 28,
+          "imageTotal": 16,
+          "errors": []
+        },
+        {
+          "lcp": 5000,
+          "cls": 0,
+          "lcpTag": "IMG",
+          "fcp": 2176,
+          "requests": 24,
+          "imageRequests": 12,
+          "totalRequests": 28,
+          "imageTotal": 16,
+          "errors": []
+        },
+        {
+          "lcp": 5032,
+          "cls": 0,
+          "lcpTag": "IMG",
+          "fcp": 2204,
+          "requests": 24,
+          "imageRequests": 12,
+          "totalRequests": 28,
+          "imageTotal": 16,
+          "errors": []
+        }
+      ],
+      "after": [
+        {
+          "lcp": 1376,
+          "cls": 0,
+          "lcpTag": "IMG",
+          "fcp": 1376,
+          "requests": 22,
+          "imageRequests": 12,
+          "totalRequests": 34,
+          "imageTotal": 24,
+          "errors": []
+        },
+        {
+          "lcp": 1456,
+          "cls": 0,
+          "lcpTag": "IMG",
+          "fcp": 1456,
+          "requests": 22,
+          "imageRequests": 12,
+          "totalRequests": 34,
+          "imageTotal": 24,
+          "errors": []
+        },
+        {
+          "lcp": 1428,
+          "cls": 0,
+          "lcpTag": "IMG",
+          "fcp": 1428,
+          "requests": 22,
+          "imageRequests": 12,
+          "totalRequests": 34,
+          "imageTotal": 24,
+          "errors": []
+        },
+        {
+          "lcp": 1324,
+          "cls": 0,
+          "lcpTag": "IMG",
+          "fcp": 1324,
+          "requests": 22,
+          "imageRequests": 12,
+          "totalRequests": 34,
+          "imageTotal": 24,
+          "errors": []
+        },
+        {
+          "lcp": 1368,
+          "cls": 0,
+          "lcpTag": "IMG",
+          "fcp": 1368,
+          "requests": 22,
+          "imageRequests": 12,
+          "totalRequests": 34,
+          "imageTotal": 24,
+          "errors": []
+        }
+      ]
+    },
+    "1440": {
+      "before": [
+        {
+          "lcp": 2072,
+          "cls": 0.004,
+          "lcpTag": "SPAN",
+          "fcp": 2072,
+          "requests": 24,
+          "imageRequests": 12,
+          "totalRequests": 28,
+          "imageTotal": 16,
+          "errors": []
+        },
+        {
+          "lcp": 2148,
+          "cls": 0.004,
+          "lcpTag": "SPAN",
+          "fcp": 2148,
+          "requests": 24,
+          "imageRequests": 12,
+          "totalRequests": 28,
+          "imageTotal": 16,
+          "errors": []
+        },
+        {
+          "lcp": 2108,
+          "cls": 0.004,
+          "lcpTag": "SPAN",
+          "fcp": 2108,
+          "requests": 24,
+          "imageRequests": 12,
+          "totalRequests": 28,
+          "imageTotal": 16,
+          "errors": []
+        },
+        {
+          "lcp": 2168,
+          "cls": 0.004,
+          "lcpTag": "SPAN",
+          "fcp": 2168,
+          "requests": 24,
+          "imageRequests": 12,
+          "totalRequests": 28,
+          "imageTotal": 16,
+          "errors": []
+        },
+        {
+          "lcp": 2300,
+          "cls": 0.004,
+          "lcpTag": "SPAN",
+          "fcp": 2300,
+          "requests": 24,
+          "imageRequests": 12,
+          "totalRequests": 28,
+          "imageTotal": 16,
+          "errors": []
+        }
+      ],
+      "after": [
+        {
+          "lcp": 1556,
+          "cls": 0.003,
+          "lcpTag": "SPAN",
+          "fcp": 1556,
+          "requests": 22,
+          "imageRequests": 12,
+          "totalRequests": 34,
+          "imageTotal": 24,
+          "errors": []
+        },
+        {
+          "lcp": 1384,
+          "cls": 0.003,
+          "lcpTag": "SPAN",
+          "fcp": 1384,
+          "requests": 22,
+          "imageRequests": 12,
+          "totalRequests": 34,
+          "imageTotal": 24,
+          "errors": []
+        },
+        {
+          "lcp": 1568,
+          "cls": 0.003,
+          "lcpTag": "SPAN",
+          "fcp": 1568,
+          "requests": 22,
+          "imageRequests": 12,
+          "totalRequests": 34,
+          "imageTotal": 24,
+          "errors": []
+        },
+        {
+          "lcp": 1428,
+          "cls": 0.003,
+          "lcpTag": "SPAN",
+          "fcp": 1428,
+          "requests": 22,
+          "imageRequests": 12,
+          "totalRequests": 34,
+          "imageTotal": 24,
+          "errors": []
+        },
+        {
+          "lcp": 1436,
+          "cls": 0.004,
+          "lcpTag": "SPAN",
+          "fcp": 1436,
+          "requests": 22,
+          "imageRequests": 12,
+          "totalRequests": 34,
+          "imageTotal": 24,
+          "errors": []
+        }
+      ]
+    }
+  }
+}

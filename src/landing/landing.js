@@ -51,27 +51,6 @@
   const autoWord = () => { clearInterval(wordTimer); if (!reduce) wordTimer = setInterval(() => { if (!document.hidden) word(1); }, 3000); };
   autoWord();
 
-  /* นาฬิกาจับเวลาบนการ์ด */
-  for (const el of $$('[data-clock]')) {
-    let s = +el.dataset.clock;
-    setInterval(() => { s++; el.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }, 1000);
-  }
-
-  /* พิมพ์ภาษาครู → ชิปวิชา/วัน · ครูพูด → ได้ 2 งาน (เริ่มเมื่อกล่องโผล่ · วนใหม่เรื่อย ๆ) */
-  for (const [typer, out, text] of [[$('.typer'), $('.typer .ttext'), [...($('.typer .ttext')?.dataset.type || '')]], [$('.talk'), $('.talk .said'), [...($('.talk .said')?.dataset.say || '')]]]) {
-    if (!typer || !out) continue;
-    const run = () => {
-      typer.classList.remove('done'); out.textContent = '';
-      if (reduce) { out.textContent = text.join(''); out.classList.add('done'); typer.classList.add('done'); return; }
-      let i = 0; out.classList.remove('done');
-      const t = setInterval(() => {
-        out.textContent += text[i++];
-        if (i >= text.length) { clearInterval(t); out.classList.add('done'); setTimeout(() => typer.classList.add('done'), 250); setTimeout(run, 5200); }
-      }, 55);
-    };
-    if ('IntersectionObserver' in window) { const o = new IntersectionObserver(es => { if (es[0].isIntersecting) { o.disconnect(); run(); } }, { threshold: .4 }); o.observe(typer); } else run();
-  }
-
   /* ---------------- เครื่องยนต์ความลึก ----------------
      ฉากแรกเป็นพื้นที่ 3 มิติจริง: การ์ดแต่ละใบอยู่ห่างจากผู้ดูไม่เท่ากัน (data-depth → translateZ)
      เลื่อนลง = กล้องพุ่งทะลุฝูงการ์ด (การ์ดเข้าหาผู้ดูแล้วกระจายออกเองตามมุมมอง) · หัวเรื่องถอยลึก
