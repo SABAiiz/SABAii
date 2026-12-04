@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii หน้างาน ยกระดับ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&display=swap">
+<style>
+/* ภาพเสนอ: หน้างานยกระดับเต็ม · ต้องทำ/รอส่ง/ส่งแล้ว · งานค้างพับ · ถ่ายงานแล้วส่ง · ส่งแล้ว x/y · แถบวันเริ่มวันนี้ */
+:root{--ink:#0B1B4D;--t2:#5B6785;--t3:#8C96AE;--blue:#0A6CF1;--line:#E4E9F3;--sf:#F4F6FB;
+--lav:#EEE8FF;--lavd:#6B4FD8;--mint:#E2F6EC;--mintd:#1F8A5B;--peach:#FFEEDF;--peachd:#C46A1A;--sky:#E6EFFE;--rose:#FDEBEE;--rosed:#D2384F;--sun:#FFF5D6;--sund:#A67A00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font:16px/1.55 "Noto Sans Thai Looped","Inter",sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.an{font-family:"Anuphan","Noto Sans Thai Looped",sans-serif;letter-spacing:-.01em;line-height:1.2}
+.wrap{max-width:1360px;margin:0 auto;padding:0 40px}
+header{padding:56px 0 34px;display:grid;grid-template-columns:1.25fr 1fr;gap:48px;align-items:center}
+h1{font-size:50px;font-weight:700}
+.lead{font-size:18px;color:var(--t2);margin-top:14px;max-width:60ch}
+.now{display:flex;gap:18px;align-items:center;background:var(--sf);border-radius:24px;padding:18px}
+.now img{width:150px;border-radius:18px;box-shadow:0 6px 18px rgba(11,27,77,.12)}
+.now b{font:700 18px Anuphan;display:block;margin-bottom:6px}
+.now p{font-size:14.5px;color:var(--t2)}
+.now ul{margin:8px 0 0 18px;font-size:14px;color:var(--t2)}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.quick span{background:var(--sf);border-radius:999px;padding:6px 14px;font:600 14.5px Anuphan}
+.quick span i{font-style:normal;color:var(--blue);font-family:Inter;font-weight:800;margin-right:6px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;padding-bottom:30px}
+.idea{border-radius:30px;padding:28px 28px 30px;display:grid;grid-template-columns:1fr;gap:20px;position:relative}
+.idea.best{outline:3px solid var(--blue);outline-offset:-3px}
+.idea .flag{position:absolute;top:22px;right:24px;background:var(--blue);color:#fff;font:700 13.5px Anuphan;padding:6px 12px;border-radius:999px}
+.idea .k{font:800 15px Inter;color:var(--t3)}
+.idea h2{font-size:30px;font-weight:700;margin:2px 0 6px}
+.idea .one{font-size:16px;color:var(--t2);max-width:52ch}
+.phones{display:flex;gap:22px;justify-content:center}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px}
+.meta div{background:rgba(255,255,255,.75);border-radius:16px;padding:12px 14px}
+.meta b{display:block;font:700 14px Anuphan;margin-bottom:3px}
+.meta p{color:var(--t2)}
+.dots{display:flex;gap:16px;font-size:13.5px;color:var(--t2);margin-top:2px}
+.dots span{display:flex;align-items:center;gap:6px}
+.dots i{display:inline-flex;gap:3px}.dots i:before,.dots i:after,.dots i b{content:"";width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.25}
+.d1 i:before{opacity:1}.d2 i:before,.d2 i b{opacity:1}.d3 i:before,.d3 i b,.d3 i:after{opacity:1}
+.dots i b{display:inline-block}
+
+/* ---------- phone ---------- */
+.ph{width:290px;height:600px;border-radius:42px;background:#0B1020;padding:7px;flex:none;box-shadow:0 18px 40px -18px rgba(11,27,77,.45)}
+.sc{width:100%;height:100%;border-radius:36px;background:#fff;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.sb{height:34px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 24px 0 28px;font:700 13px Inter}
+.sb i{width:22px;height:11px;border:1.5px solid currentColor;border-radius:3px;opacity:.8}
+.bd{flex:1;padding:6px 16px 0;overflow:hidden;font-size:13px}
+.ttl{font:700 26px Anuphan;margin:4px 0 10px}
+.sub{font-size:12px;color:var(--t2)}
+.nav{position:absolute;left:12px;right:12px;bottom:12px;height:56px;border-radius:22px;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);box-shadow:0 6px 22px rgba(11,27,77,.14);display:grid;grid-template-columns:repeat(var(--n,4),1fr);padding:4px;font:600 10.5px Anuphan;color:#33405F}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:18px}
+.nav svg{width:19px;height:19px}
+.nav .on{background:linear-gradient(120deg,#E9E3FF,#DDEBFF 45%,#FFE4EC);color:var(--ink);font-weight:700}
+.fade{position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,#fff 60%)}
+.dark .fade{background:linear-gradient(transparent,#0E1530 60%)}
+.dark .nav{background:rgba(30,38,66,.9);color:#C5CCE0}.dark .nav .on{background:rgba(255,255,255,.14);color:#fff}
+
+/* shared bits */
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.row{display:flex;align-items:center;gap:10px}
+.ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font:700 12px Inter;flex:none}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:600 11.5px Anuphan;background:var(--sf)}
+.btn{display:flex;align-items:center;justify-content:center;height:42px;border-radius:14px;background:var(--ink);color:#fff;font:700 14px Anuphan;gap:6px}
+.btn.b{background:var(--blue)}
+.btn.g{background:var(--sf);color:var(--ink)}
+.red{color:var(--rosed);font-weight:600}
+.lbl{font:700 12.5px Anuphan;color:var(--t2);margin:12px 0 6px}
+.photo{background:url(../assets/landing/photos/notes.jpg) center/cover;border-radius:12px}
+.board{background:#22392E;border:4px solid #8B6A43;border-radius:10px;color:#EAF4EC;font:600 12px/1.5 "Mali","Anuphan",cursive;padding:8px 10px}
+.mono{font-family:Inter}
+.tag{position:absolute;top:44px;right:14px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3" stroke-linecap="round"/></symbol>
+<symbol id="me" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.4-2 3.3-3 5.5-3s4.1 1 5.5 3"/></symbol>
+<symbol id="target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4" stroke-linecap="round"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="7" height="9" rx="2"/><rect x="13" y="4" width="7" height="6" rx="2"/><rect x="4" y="15" width="7" height="5" rx="2"/><rect x="13" y="12" width="7" height="8" rx="2"/></symbol>
+<symbol id="users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.8-3 2.9-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="16.5" cy="8" r="2.6"/><path d="M16 13.2c2.3 0 4 1.2 4.6 3.8"/></symbol>
+<symbol id="play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></symbol>
+<symbol id="star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol>
+</defs></svg>
+
+<style>
+.wrap{max-width:1560px}
+.g3{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-bottom:26px}
+.v{border-radius:30px;padding:24px 22px 26px;position:relative;display:flex;flex-direction:column;gap:16px}
+.v.best{outline:3px solid var(--blue);outline-offset:-3px}
+.v .flag{position:absolute;top:-13px;left:24px;background:var(--blue);color:#fff;font:700 13.5px Anuphan;padding:6px 12px;border-radius:999px}
+.v h2{font-size:26px;margin-top:2px}
+.v .k{font:800 15px Inter;color:var(--t3)}
+.v .one{font-size:15px;color:var(--t2);margin-top:4px}
+.goal{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px}
+.goal div{background:rgba(255,255,255,.8);border-radius:14px;padding:10px 12px;color:var(--t2)}
+.goal b{display:block;font:700 13px Anuphan;color:var(--ink);margin-bottom:2px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin:2px 0 8px}
+.hd .ttl{margin:0}
+.hd .r{display:flex;gap:6px}
+.hd .r span{height:28px;border:1px solid var(--line);border-radius:999px;padding:0 10px;display:flex;align-items:center;font:700 11px Anuphan}
+.hd .r .s{width:28px;padding:0;justify-content:center}
+.wd{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font:600 9.5px Anuphan;color:var(--t3);margin-bottom:8px}
+.wd b{display:block;font:700 13px Inter;color:var(--ink);margin:2px auto 0;width:30px;height:30px;line-height:30px;border-radius:10px}
+.wd .on b{background:var(--ink);color:#fff}
+.wd i{display:block;width:4px;height:4px;border-radius:50%;background:var(--blue);margin:2px auto 0}
+.wd i.done{background:var(--mintd)}
+.chips{display:flex;gap:5px;margin-bottom:9px;flex-wrap:nowrap}
+.chips span{border:1px solid var(--line);border-radius:999px;padding:3px 9px;font:600 10.5px Anuphan;white-space:nowrap}
+.chips .on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips em{font-style:normal;opacity:.6;margin-left:3px}
+.dh{font:700 10.5px Anuphan;color:var(--t3);margin:8px 0 2px;display:flex;align-items:center;gap:8px}
+.dh:after{content:"";flex:1;height:1px;background:var(--line)}
+.t{display:flex;gap:9px;align-items:center;padding:6px 0}
+.t .ic{width:32px;height:32px;border-radius:10px;font-size:11px}
+.t .x{flex:1;min-width:0}
+.t b{font:700 12.5px Anuphan;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t .sub{font-size:10.5px}
+.pill{border-radius:999px;padding:4px 9px;font:700 10.5px Anuphan;white-space:nowrap;flex:none}
+.box{border-radius:16px;padding:9px 11px;margin-bottom:8px}
+.box b{font:700 12.5px Anuphan}
+.st{display:flex;height:6px;border-radius:3px;overflow:hidden;gap:2px;margin-top:7px}
+.st i{display:block;height:100%}
+.av{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid #fff}
+</style>
+<style>
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-bottom:22px}
+.step{border-radius:30px;padding:22px 20px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--sf)}
+.step .h{align-self:stretch;display:flex;gap:12px;align-items:flex-start}
+.step .n{width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:800 15px Inter;flex:none}
+.step h3{font:700 20px Anuphan}
+.step p{font-size:14px;color:var(--t2);margin-top:2px}
+.tg{display:inline-flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.tg span{font:700 11.5px Anuphan;border-radius:999px;padding:2px 9px;background:#fff;color:var(--blue)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;padding:10px 16px 20px;box-shadow:0 -10px 30px rgba(11,27,77,.2)}
+.grab{width:40px;height:5px;border-radius:3px;background:#DDE3EE;margin:0 auto 10px}
+.optn{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:7px}
+.optn .ic{width:36px;height:36px;font-size:17px}
+.optn b{font:700 13.5px Anuphan;display:block}
+.chg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:6px 0 26px}
+.chg div{background:var(--sf);border-radius:18px;padding:14px;font-size:13.5px;color:var(--t2)}
+.chg b{display:block;font:700 15px Anuphan;color:var(--ink);margin:4px 0 2px}
+.chg i{font:800 12px Inter;font-style:normal;color:var(--blue)}
+.dim{opacity:.35}
+</style>
+<div class="wrap">
+<header style="grid-template-columns:1.25fr 1fr;padding-bottom:18px">
+  <div>
+    <h1>หน้างาน แบบยกระดับ</h1>
+    <p class="lead">ยังเป็นหน้างานเดิม ชื่อเดิม ที่เดิม ลิสต์ยังเรียงตามวันส่ง แต่หน้านี้ดูแลงานไปจนถึงมือครู ไม่ได้หยุดแค่ “เสร็จแล้ว” 6 จอข้างล่างเรียงตามที่เด็กใช้จริงในหนึ่งวัน</p>
+  </div>
+  <div class="now" style="font-size:14.5px;color:var(--t2);display:block">
+    <b style="font:700 17px Anuphan;color:var(--ink);display:block;margin-bottom:6px">วัดด้วยเป้าของแอป</b>
+    <div><b style="display:inline;color:var(--blue)">ส่งได้มากขึ้น</b> งานที่ทำเสร็จแล้วแต่ยังไม่ได้ส่งจะไม่หายไป งานค้างไม่น่ากลัว และส่งออนไลน์ได้ในแตะเดียว</div>
+    <div style="margin-top:6px"><b style="display:inline;color:var(--blue)">จดไม่ลืม</b> หน้าหลักยังดูแลเรื่องนี้ ส่วนหน้านี้ไม่ทำให้รกเพิ่ม</div>
+  </div>
+</header>
+
+<div class="chg">
+  <div><i>1</i><b>ต้องทำ · รอส่ง · ส่งแล้ว</b>แยกงานที่ทำเสร็จออกจากงานที่ส่งแล้ว</div>
+  <div><i>2</i><b>งานค้างพับเป็นแถวเดียว</b>แทนสีแดงเต็มจอ และเคลียร์ได้ทีละชิ้น</div>
+  <div><i>3</i><b>ถ่ายงานแล้วส่ง</b>ได้ PDF ที่ตั้งชื่อให้แล้ว ส่งเข้า LINE หรือ Classroom</div>
+  <div><i>4</i><b>ส่งแล้ว 5/8</b>ตัวเลขเล็กๆ ที่มุมบน</div>
+  <div><i>5</i><b>แถบวันเริ่มที่วันนี้</b>ไม่ย้อนไปดูวันที่ผ่านไปแล้ว</div>
+</div>
+
+<div class="row3">
+<!-- 1 main -->
+<div class="step"><div class="h"><span class="n">1</span><div><h3>เปิดหน้างาน</h3><p>เห็นงานที่ต้องทำต่อ งานค้างพับเหลือแถวเดียว ตัวเลขส่งแล้วอยู่มุมบน</p><div class="tg"><span>1</span><span>2</span><span>4</span><span>5</span></div></div></div>
+  <div class="ph"><div class="sc"><div class="sb">16:20<i></i></div><div class="bd">
+    <div class="hd"><div class="ttl">งาน</div><div class="r"><span style="background:var(--mint);border-color:transparent;color:var(--mintd)">ส่งแล้ว 5/8</span><span class="s">🔍</span></div></div>
+    <div class="wd"><div class="on">ศ<b>4</b></div><div>ส<b>5</b></div><div>อา<b>6</b></div><div>จ<b>7</b><i></i></div><div>อ<b>8</b><i></i></div><div>พ<b>9</b><i></i></div><div>พฤ<b>10</b></div></div>
+    <div class="chips"><span class="on">ต้องทำ<em>5</em></span><span>รอส่ง<em>2</em></span><span>ส่งแล้ว<em>14</em></span><span>สอบ<em>1</em></span></div>
+    <div class="box" style="background:#FFF1EE;display:flex;align-items:center;gap:9px;padding:8px 10px"><div class="ic" style="width:28px;height:28px;background:#FFDCD4;color:var(--rosed);font-size:12px;border-radius:8px">6</div><div style="flex:1"><b>ค้างอยู่ 6 ชิ้น</b><div class="sub">ส่งช้ายังดีกว่าไม่ส่ง</div></div><span style="color:var(--rosed);font:700 11px Anuphan">เคลียร์ทีละชิ้น ›</span></div>
+    <div class="dh">จ. 7 ธ.ค. · อีก 3 วัน</div>
+    <div class="t"><div class="ic" style="background:var(--sky);color:var(--blue)">EN</div><div class="x"><b>Unit 5 Workbook</b><div class="sub">อังกฤษ</div></div><span class="pill" style="background:var(--sf)">ทำเสร็จ</span></div>
+    <div class="t"><div class="ic" style="background:#FCE4EF;color:#C2387A">ชว</div><div class="x"><b>รายงานกลุ่มระบบหายใจ</b><div class="sub">ชีวะ · กลุ่ม 3</div></div><span class="pill" style="background:var(--sf)">ทำเสร็จ</span></div>
+    <div class="dh">อ. 8 ธ.ค.</div>
+    <div class="t"><div class="ic" style="background:var(--sun);color:var(--sund)">สค</div><div class="x"><b>สรุปบทที่ 3 ครึ่งหน้า</b><div class="sub">สังคม</div></div><span class="pill" style="background:var(--sf)">ทำเสร็จ</span></div>
+    <div class="dh">พ. 9 ธ.ค.</div>
+    <div class="t"><div class="ic" style="background:var(--peach);color:var(--peachd)">คม</div><div class="x"><b>สอบย่อยเคมี บท 2</b><div class="sub">เคมี · สอบ</div></div></div>
+    </div><div class="fade"></div>
+    <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div></div>
+
+<!-- 2 done -> how to submit -->
+<div class="step"><div class="h"><span class="n">2</span><div><h3>กด “ทำเสร็จ”</h3><p>แอปถามต่อว่าจะส่งยังไง งานไม่หายไปจากหน้า แต่ย้ายไปอยู่ “รอส่ง” จนกว่าจะส่งจริง</p><div class="tg"><span>1</span><span>3</span></div></div></div>
+  <div class="ph"><div class="sc"><div class="sb">20:30<i></i></div><div class="bd dim">
+    <div class="hd"><div class="ttl">งาน</div></div><div class="chips"><span class="on">ต้องทำ<em>5</em></span><span>รอส่ง<em>2</em></span></div>
+    <div class="t"><div class="ic" style="background:var(--sky);color:var(--blue)">EN</div><div class="x"><b>Unit 5 Workbook</b></div></div></div>
+    <div class="sheet"><div class="grab"></div>
+      <div class="row" style="gap:10px;margin-bottom:12px"><div class="ic" style="background:var(--mint);color:var(--mintd);font-size:16px">✓</div><div><b class="an" style="font-size:16px">ทำเสร็จแล้ว เก่งมาก</b><div class="sub">Unit 5 Workbook · ส่ง จ. 7 ธ.ค.</div></div></div>
+      <div class="lbl" style="margin-top:0">ครูให้ส่งยังไง</div>
+      <div class="optn" style="border-color:var(--blue);background:#F3F8FF"><div class="ic" style="background:#06C755;color:#fff">L</div><div style="flex:1"><b>ส่งออนไลน์</b><div class="sub">ถ่ายเป็น PDF แล้วส่ง LINE หรือ Classroom</div></div><span style="color:var(--blue)">›</span></div>
+      <div class="optn"><div class="ic" style="background:var(--sun)">🎒</div><div style="flex:1"><b>ส่งกับมือ</b><div class="sub">เก็บไว้ใน “รอส่ง” แล้วเตือนตอนเช้า</div></div></div>
+      <div class="optn"><div class="ic" style="background:var(--mint);color:var(--mintd)">✓</div><div style="flex:1"><b>ส่งไปแล้ว</b><div class="sub">ทำเสร็จและส่งเลย</div></div></div>
+      <div class="sub" style="text-align:center;margin-top:4px">แอปจำไว้ว่าวิชานี้ส่งแบบไหน ครั้งหน้าไม่ต้องถาม</div>
+    </div></div></div></div>
+
+<!-- 3 scan & send -->
+<div class="step"><div class="h"><span class="n">3</span><div><h3>ถ่ายงานแล้วส่ง</h3><p>ถ่ายทีละหน้า แอปตัดขอบให้ รวมเป็น PDF ตั้งชื่อไฟล์ตามแบบที่ครูกำหนด แล้วกดส่งได้เลย</p><div class="tg"><span>3</span></div></div></div>
+  <div class="ph"><div class="sc"><div class="sb">20:32<i></i></div><div class="bd">
+    <div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="sub">‹ กลับ</span><span class="sub">2 หน้า</span></div>
+    <div class="ttl" style="font-size:22px;margin-bottom:8px">ส่ง Unit 5 Workbook</div>
+    <div style="display:flex;gap:7px;margin-bottom:10px"><div style="flex:1;height:150px;border-radius:10px;background:#fff url(../assets/landing/photos/sheet.jpg) center/cover;box-shadow:0 2px 8px rgba(0,0,0,.14);filter:grayscale(.7) contrast(1.25) brightness(1.1)"></div><div style="flex:1;height:150px;border-radius:10px;background:#fff url(../assets/landing/photos/math.jpg) center/cover;box-shadow:0 2px 8px rgba(0,0,0,.14);filter:grayscale(.7) contrast(1.25) brightness(1.1)"></div><div style="width:40px;border-radius:10px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--t3);font-size:20px">+</div></div>
+    <div class="card" style="padding:8px 10px;margin-bottom:10px"><div class="sub">ชื่อไฟล์ · แตะเพื่อแก้</div><b class="mono" style="font-size:11.5px">ม.4-2_เลขที่12_มินนี่_Unit5.pdf</b></div>
+    <div class="lbl" style="margin-top:0">ส่งไปที่</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font:700 11px Anuphan">
+      <div style="background:#06C755;color:#fff;border-radius:14px;padding:11px 0">LINE ครูกานต์</div><div style="background:var(--sf);border-radius:14px;padding:11px 0">Classroom</div><div style="background:var(--sf);border-radius:14px;padding:11px 0">อื่นๆ</div></div>
+    <div class="box" style="background:var(--mint);margin-top:12px;display:flex;gap:8px;align-items:center"><span style="font-size:15px">📎</span><span style="font-size:11.5px;color:#1B5E3F">รูปนี้จะเก็บไว้เป็นหลักฐานว่าส่งแล้ว อยู่ในคลังโน้ตด้วย</span></div>
+    </div></div></div></div>
+</div>
+
+<div class="row3">
+<!-- 4 รอส่ง evening -->
+<div class="step"><div class="h"><span class="n">4</span><div><h3>ตอนค่ำ · รอส่ง</h3><p>งานที่ต้องเอาไปส่งกับมือ กลายเป็นเช็กลิสต์จัดกระเป๋า ส่วนเช้าวันส่ง แอปเตือนอีกครั้ง</p><div class="tg"><span>1</span></div></div></div>
+  <div class="ph"><div class="sc"><div class="sb">21:10<i></i></div><div class="bd">
+    <div class="hd"><div class="ttl">งาน</div><div class="r"><span style="background:var(--mint);border-color:transparent;color:var(--mintd)">ส่งแล้ว 5/8</span><span class="s">🔍</span></div></div>
+    <div class="chips"><span>ต้องทำ<em>3</em></span><span class="on">รอส่ง<em>2</em></span><span>ส่งแล้ว<em>14</em></span><span>สอบ<em>1</em></span></div>
+    <div class="box" style="background:var(--sun);padding:12px">
+      <b style="color:var(--sund);font-size:14px">🎒 พรุ่งนี้เอาไปส่ง</b>
+      <div class="t" style="padding:9px 0 3px"><span style="width:22px;height:22px;border-radius:7px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12px;flex:none">✓</span><div class="x"><b>Unit 5 Workbook</b><div class="sub">อังกฤษ · คาบ 1 · ใส่กระเป๋าแล้ว</div></div></div>
+      <div class="t" style="padding:3px 0 0"><span style="width:22px;height:22px;border-radius:7px;border:2px solid #D9B95A;flex:none"></span><div class="x"><b>สรุปขุนช้างขุนแผน</b><div class="sub">ไทย · ส่งช้า 7 วัน · ครูวิไลยังรับ</div></div></div>
+    </div>
+    <div class="dh">ส่งออนไลน์ · ยังไม่ได้ส่ง</div>
+    <div class="t"><div class="ic" style="background:#FCE4EF;color:#C2387A">ชว</div><div class="x"><b>รายงานกลุ่มระบบหายใจ</b><div class="sub">Classroom · ส่ง จ. 7</div></div><span class="pill" style="background:var(--blue);color:#fff">ส่งเลย</span></div>
+    <div class="sub" style="text-align:center;margin-top:16px">พรุ่งนี้ 07:00 แอปจะเตือนว่ามีของต้องเอาไปส่ง</div>
+    </div><div class="fade"></div>
+    <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div></div>
+
+<!-- 5 clear one by one -->
+<div class="step"><div class="h"><span class="n">5</span><div><h3>เคลียร์งานค้างทีละชิ้น</h3><p>แตะแถวงานค้าง แล้วเห็นทีละชิ้น งานที่ครูไม่รับแล้วก็เอาออกได้ ไม่ต้องค้างแดงอยู่ตลอด</p><div class="tg"><span>2</span></div></div></div>
+  <div class="ph"><div class="sc" style="background:#FFF8F5"><div class="sb">16:21<i></i></div><div class="bd">
+    <div class="row" style="justify-content:space-between"><span class="sub">งานค้าง · ชิ้นที่ 1 จาก 6</span><span class="sub">✕</span></div>
+    <div style="display:flex;gap:3px;margin:8px 0 14px"><i style="flex:1;height:5px;border-radius:3px;background:var(--rosed)"></i><i style="flex:1;height:5px;border-radius:3px;background:#F1DCD6"></i><i style="flex:1;height:5px;border-radius:3px;background:#F1DCD6"></i><i style="flex:1;height:5px;border-radius:3px;background:#F1DCD6"></i><i style="flex:1;height:5px;border-radius:3px;background:#F1DCD6"></i><i style="flex:1;height:5px;border-radius:3px;background:#F1DCD6"></i></div>
+    <div class="photo" style="height:160px;border-radius:20px"></div>
+    <div class="an" style="font-size:20px;font-weight:700;margin:12px 0 2px">ท่องศัพท์ Unit 5</div>
+    <div class="sub">อังกฤษ · ครูกานต์ · เลยมา 13 วัน</div>
+    <div class="btn" style="margin-top:14px">ทำเสร็จแล้ว</div>
+    <div class="row" style="gap:7px;margin-top:7px"><div class="btn g" style="flex:1;background:#fff;font-size:12.5px">ไว้ทีหลัง</div><div class="btn g" style="flex:1;background:#fff;font-size:12.5px">ส่งไปแล้ว</div><div class="btn g" style="flex:1;background:#fff;font-size:12.5px">ครูไม่รับแล้ว</div></div>
+    <div class="sub" style="text-align:center;margin-top:10px">ทำได้ 1 ชิ้นต่อวันก็ถือว่าดีแล้ว</div>
+    </div></div></div></div>
+
+<!-- 6 ส่งแล้ว -->
+<div class="step"><div class="h"><span class="n">6</span><div><h3>ส่งแล้ว · หลักฐาน</h3><p>งานที่ส่งแล้วมีรูปกับเวลาส่งกำกับไว้ ถ้าครูบอกว่าไม่ได้ส่ง ก็เปิดรูปให้ดูได้ทันที</p><div class="tg"><span>1</span><span>3</span><span>4</span></div></div></div>
+  <div class="ph"><div class="sc"><div class="sb">18:00<i></i></div><div class="bd">
+    <div class="hd"><div class="ttl">งาน</div><div class="r"><span style="background:var(--mint);border-color:transparent;color:var(--mintd)">ส่งแล้ว 6/8</span><span class="s">🔍</span></div></div>
+    <div class="chips"><span>ต้องทำ<em>3</em></span><span>รอส่ง<em>1</em></span><span class="on">ส่งแล้ว<em>15</em></span><span>สอบ<em>1</em></span></div>
+    <div class="box" style="background:var(--mint);padding:11px 12px"><div class="row" style="justify-content:space-between"><b>สัปดาห์นี้ส่ง <span class="mono" style="color:var(--mintd);font-size:15px">6</span> จาก 8</b><span class="sub" style="color:var(--mintd);font-weight:700">+3 จากสัปดาห์ก่อน</span></div><div class="st"><i style="flex:6;background:var(--mintd)"></i><i style="flex:2;background:#BFE3CF"></i></div></div>
+    <div class="dh">วันนี้</div>
+    <div class="t"><div class="ic" style="width:38px;height:38px;background:url(../assets/landing/photos/sheet.jpg) center/cover"></div><div class="x"><b>Unit 5 Workbook</b><div class="sub">LINE ครูกานต์ · 20:32 · PDF 2 หน้า</div></div><span class="pill" style="background:var(--mint);color:var(--mintd)">✓</span></div>
+    <div class="t"><div class="ic" style="width:38px;height:38px;background:url(../assets/landing/photos/hands.jpg) center/cover"></div><div class="x"><b>ใบงานลำดับเลขคณิต</b><div class="sub">ส่งกับมือ · 08:12</div></div><span class="pill" style="background:var(--mint);color:var(--mintd)">✓</span></div>
+    <div class="dh">พ. 2 ธ.ค.</div>
+    <div class="t"><div class="ic" style="width:38px;height:38px;background:url(../assets/landing/photos/notes.jpg) center/cover"></div><div class="x"><b>รายงานระบบหายใจ</b><div class="sub">Classroom · 21:10</div></div><span class="pill" style="background:var(--mint);color:var(--mintd)">✓</span></div>
+    <div class="sub" style="text-align:center;margin-top:10px;color:var(--blue);font-weight:700">ดูรูปทั้งหมดในคลังโน้ต ›</div>
+    </div><div class="fade"></div>
+    <div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span class="on"><svg><use href="#doc"/></svg>งาน</span><span><svg><use href="#users"/></svg>ห้อง</span><span><svg><use href="#me"/></svg>ฉัน</span></div></div></div></div>
+</div>
+
+<section style="background:var(--ink);color:#fff;border-radius:34px;padding:36px 40px;margin:4px 0 56px">
+  <h2 style="font-size:30px">ต้องทำอะไรบ้าง</h2>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px;font-size:15px">
+    <div style="background:rgba(255,255,255,.08);border-radius:20px;padding:18px"><b class="an" style="font-size:19px">รอบ 1 · จอ 1, 2, 4, 5</b><p style="opacity:.8;margin-top:6px">เพิ่มสถานะ “รอส่ง” กับ “ส่งแล้ว” และวิธีส่งของแต่ละวิชา ทำตัวกรองใหม่ แถวงานค้าง เคลียร์ทีละชิ้น แถบวันเริ่มที่วันนี้ และเตือนตอนเช้า ต้องเพิ่มคอลัมน์ในฐานข้อมูลงาน 1–2 คอลัมน์</p></div>
+    <div style="background:rgba(255,255,255,.08);border-radius:20px;padding:18px"><b class="an" style="font-size:19px">รอบ 2 · จอ 3, 6</b><p style="opacity:.8;margin-top:6px">ตัดขอบกระดาษ รวมเป็น PDF และตั้งชื่อไฟล์ ทั้งหมดทำในเครื่อง ส่งผ่านปุ่มแชร์ของมือถือ รูปหลักฐานต่อเข้าคลังโน้ต และตัวเลขส่งแล้วประจำสัปดาห์</p></div>
+    <div style="background:rgba(255,255,255,.08);border-radius:20px;padding:18px"><b class="an" style="font-size:19px">ข้อจำกัด</b><p style="opacity:.8;margin-top:6px">แอปส่งเข้า LINE ได้ผ่านปุ่มแชร์ แต่ส่งเองโดยอัตโนมัติไม่ได้ การส่งเข้า Classroom ตรงๆ ต้องขออนุญาตจาก Google ช่วงแรกจึงให้ใช้ปุ่มแชร์ก่อน</p></div>
+  </div>
+</section>
+</div>
+</body></html>
