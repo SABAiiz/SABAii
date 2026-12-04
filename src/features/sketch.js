@@ -13,7 +13,7 @@ import { TEMPLATES, applyTemplate, buildTemplate, STICKERS, stickerText, TEXT_PR
 import { SUBJECT_COLORS } from '../data/store.js';
 
 const { PAGE_W: PW, PAGE_H: PH } = G;
-const FONT = '"Anuphan", "Noto Sans Thai Looped", sans-serif';
+const FONT = '"Anuphan", sans-serif';
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- ไอคอนเครื่องมือ ---------- */

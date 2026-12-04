@@ -4,7 +4,7 @@
 :root {
   --bg: #FFFFFF; --ink: #0B1B4D; --sub: #5E6B85; --mute: #A3ACBF; --blue: #0A6CF1; --red: #E2453A; --card: #FFFFFF;
   --night: #0A1233; --night2: #121C45; --line: rgba(11, 27, 77, .08); --surface: #F1F4F9;
-  --f-display: "Anuphan", "Noto Sans Thai Looped", system-ui, sans-serif;
+  --f-display: "Anuphan", system-ui, sans-serif;
   --f-ui: "Inter", "Anuphan", "Thonburi", "Leelawadee UI", Tahoma, sans-serif;
   --f-hand: "Mali", "Anuphan", cursive;
   --ease: cubic-bezier(.2, .8, .2, 1);
