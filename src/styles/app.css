@@ -3037,10 +3037,6 @@ body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-colo
 /* ลายประจำชุด (ใช้ทั้งปกห้อง ตัวเลือกสี และพื้นหลังคิวอาร์) */
 .deco-soft::after { background: radial-gradient(60% 80% at 100% 0%, rgba(255,255,255,.9), transparent 60%), radial-gradient(40% 60% at 0% 100%, rgba(10,108,241,.08), transparent 70%); }
 .deco-cloud::after { background: radial-gradient(circle at 78% 30%, rgba(255,255,255,.55) 0 9%, transparent 9.5%), radial-gradient(circle at 87% 24%, rgba(255,255,255,.55) 0 12%, transparent 12.5%), radial-gradient(circle at 95% 32%, rgba(255,255,255,.55) 0 8%, transparent 8.5%), radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.22), transparent 55%); }
-/* 0.43.1 ปกห้อง: เมฆเป็นก้อนเมฆจริง จาง ๆ มุมขวาบน (เดิมเป็นวงรีขาวใหญ่ทับปุ่ม ⚙ และหน้าเพื่อน ดูเหมือนรอยเปื้อน) */
-.rm-cover.deco-cloud::after { opacity: .5;
-  background: radial-gradient(circle 15px at calc(100% - 92px) 46px, #fff 96%, transparent), radial-gradient(circle 22px at calc(100% - 66px) 36px, #fff 96%, transparent), radial-gradient(circle 14px at calc(100% - 40px) 48px, #fff 96%, transparent), radial-gradient(38px 10px at calc(100% - 66px) 54px, #fff 96%, transparent),
-    radial-gradient(circle 9px at calc(100% - 176px) 92px, #fff 96%, transparent), radial-gradient(circle 12px at calc(100% - 162px) 86px, #fff 96%, transparent), radial-gradient(circle 8px at calc(100% - 148px) 94px, #fff 96%, transparent), radial-gradient(22px 6px at calc(100% - 162px) 97px, #fff 96%, transparent); }
 .deco-sun::after { background: radial-gradient(circle at 96% 46%, rgba(255,240,180,.95) 0 34px, rgba(255,240,180,.35) 35px 54px, transparent 55px); }
 .deco-leaf::after { background: repeating-linear-gradient(-35deg, rgba(255,255,255,.2) 0 10px, transparent 10px 26px); -webkit-mask: linear-gradient(90deg, transparent 45%, #000); mask: linear-gradient(90deg, transparent 45%, #000); }
 .deco-spark::after { background: radial-gradient(circle at 80% 22%, #fff 0 2px, transparent 3px), radial-gradient(circle at 90% 52%, rgba(255,255,255,.8) 0 3px, transparent 4px), radial-gradient(circle at 66% 64%, rgba(255,255,255,.6) 0 2px, transparent 3px), radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.28), transparent 55%); }
@@ -3075,8 +3071,7 @@ body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-colo
 .rm-cover.dk .rm-pill.on { background: #fff; color: var(--ink); }
 .rm-cover .rm-pill.add { background: rgba(255,255,255,.62); box-shadow: none; }
 .rm-cover.dk .rm-pill.add { background: rgba(255,255,255,.2); color: #fff; }
-.rm-cv-acts { display: flex; gap: 8px; flex: none; align-self: flex-start; margin-top: 2px; }
-.rm-cover .rm-invite { width: 42px; padding: 0; justify-content: center; }
+.rm-cv-acts { display: flex; gap: 8px; }
 .rm-cover .rm-hbtn, .rm-cover .rm-set { background: rgba(255,255,255,.8); color: var(--ink); box-shadow: 0 6px 16px -10px rgba(11,27,77,.5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .rm-cover .rm-set { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; }
 .rm-cover.dk .rm-hbtn, .rm-cover.dk .rm-set { background: rgba(255,255,255,.2); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
@@ -3095,6 +3090,39 @@ body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-colo
 .rm-cover.dk .rm-more .rm-face { background: rgba(255,255,255,.2); color: #fff; }
 .rm-cover .rm-face { box-shadow: 0 0 0 2.5px rgba(255,255,255,.9); }
 .rm-cover + .rm-err, .rm-cover + .rm-quick { margin-top: 0; }
+
+/* 0.43.1 แถบบนแบบใหม่: ไม่มีลาย ไม่มีไล่จาง · ขอบล่างมน · ชิปห้องเต็มแถว · ปุ่มไม่เบียดชื่อห้อง */
+#page > .rm-cover { padding-bottom: 20px; }
+.rm-cover::after { display: none; }
+.rm-cv-bg { -webkit-mask: none; mask: none; border-radius: 0 0 30px 30px; }
+.rm-cover .rm-hbtn { gap: 7px; font: 700 14px var(--disp); }
+.rm-cover .rm-hbtn svg { width: 18px; height: 18px; }
+.rm-cover .rm-title h1 { font-size: 26px; -webkit-line-clamp: 1; overflow: hidden; }
+.rlogo.rm-logo { width: 64px; height: 64px; border-radius: 21px; font-size: 34px; box-shadow: 0 0 0 3px rgba(255,255,255,.9); }
+.rm-cover .rm-row { margin-top: 16px; }
+/* A: ปุ่มสองปุ่มเต็มแถวใต้ชื่อห้อง */
+.cv-a .rm-cv-acts, .cv-c .rm-cv-acts { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; }
+.rm-cover .rm-hbtn.rm-set { display: inline-flex; align-items: center; width: auto; }
+.cv-a .rm-hbtn, .cv-c .rm-hbtn, .cv-a .rm-hbtn.rm-set, .cv-c .rm-hbtn.rm-set { width: 100%; height: 40px; border-radius: 14px; justify-content: center; padding: 0 12px; }
+/* B: โลโก้กับชื่ออยู่กลาง · ปุ่มกลมเล็กมุมขวา */
+.cv-b .rm-cv-acts { position: absolute; z-index: 1; right: max(16px, calc(50% - 280px)); top: calc(16px + env(safe-area-inset-top, 0px)); }
+.cv-b:has(> .rm-pills) .rm-cv-acts { top: calc(66px + env(safe-area-inset-top, 0px)); }
+.cv-b .rm-hbtn, .cv-b .rm-hbtn.rm-set { width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+.cv-b .rm-hbtn b { display: none; }
+.cv-b .rm-cv-id { flex-direction: column; gap: 10px; text-align: center; margin-top: 8px; }
+.cv-b .rlogo.rm-logo { width: 76px; height: 76px; border-radius: 25px; font-size: 40px; }
+.cv-b .rm-cv-txt { width: 100%; }
+.cv-b .rm-bn-sub { justify-content: center; }
+.cv-b .rm-title { margin: 0 auto; }
+.cv-b .rm-row { justify-content: safe center; }
+/* C: เหมือน A แต่หน้าเพื่อนอยู่บนแผ่นขาวที่เลื่อนขึ้นมาทับปก */
+#page > .rm-cover.cv-c { padding-bottom: 0; }
+.cv-c .rm-cv-bg { border-radius: 0; }
+.cv-c .rm-row { background: var(--bg, #fff); border-radius: 28px 28px 0 0; margin: 18px -16px 0; padding: 16px 16px 4px; }
+.cv-c .rm-who { color: var(--ink); }
+.rm-cover.cv-c .rm-who > span:last-child { text-shadow: none; }
+.cv-c .rm-face { box-shadow: 0 0 0 2.5px #E6ECF7; }
+.cv-c .rm-more .rm-face, .rm-cover.dk.cv-c .rm-more .rm-face { background: #EEF3FB; color: var(--ink); }
 
 /* ตกแต่งห้อง */
 .rt-box { display: flex; flex-direction: column; gap: 12px; }

@@ -499,7 +499,7 @@ export function roomView(root, arg) {
   const cp = coverProps(v.room, lk.photo ? (photos.get(lk.photo) || photos.get(lk.photo + '#s') || '') : '');
   const stat = (n, label, on, hot) => h('button.rm-bstat' + (hot ? '.hot' : ''), { onclick: on }, h('b', String(n)), h('small', label));
   put(root,
-    h('header.rm-cover' + cp.cls, { style: cp.style },
+    h('header.rm-cover' + cp.cls + '.cv-' + CV(), { style: cp.style },
       h('div.rm-cv-bg', { 'aria-hidden': 'true' }),
       // 0.43.1 แถวบนสุดเป็นของชิปห้องเต็มความกว้าง (เดิมปุ่มแชร์ QR + ⚙ เบียดจนเห็นห้องอื่นแค่ 1–2 ห้อง)
       roomPills() || '',
@@ -507,11 +507,11 @@ export function roomView(root, arg) {
         roomLogo(v.room, themePhoto, 'button.rlogo.rm-logo', { type: 'button', onclick: () => isHead() ? decorSheet() : inviteSheet(), 'aria-label': isHead() ? 'เปลี่ยนโลโก้และพื้นหลังห้อง' : 'คิวอาร์ของห้อง' }),
         h('div.rm-cv-txt',
           h('button.rm-title', { onclick: () => settingsSheet(), 'aria-label': `${KINDS[kindOf()].label} ${v.room.name}` }, h('h1', kindOf() !== 'class' || /ห้อง/.test(v.room.name) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name)),
-          h('div.rm-bn-sub', h('span.rm-livedot', `${v.members.length} คน · ออนไลน์ ${nOn}`), myRole() !== 'member' ? h('span.rm-headtag.rt-' + myRole(), ROLES[myRole()].join(' ')) : '')),
-        h('div.rm-cv-acts',
-          // 0.36 "ชวน" แยกจาก ⚙ ตั้งค่าห้อง · 0.42 → แชร์คิวอาร์ของห้อง · 0.43.1 ย้ายมาข้างชื่อห้อง เป็นปุ่มกลมคู่กัน
-          h('button.rm-hbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'แชร์ QR ชวนเพื่อนเข้าห้อง', title: 'แชร์ QR', html: ic('qr') }),
-          h('button.iconbtn.rm-set', { onclick: () => settingsSheet(), 'aria-label': 'ตั้งค่าห้อง', title: 'ตั้งค่าห้อง', html: ic('gear') }))),
+          h('div.rm-bn-sub', h('span.rm-livedot', `${v.members.length} คน · ออนไลน์ ${nOn}`), myRole() !== 'member' ? h('span.rm-headtag.rt-' + myRole(), ROLES[myRole()].join(' ')) : ''))),
+      h('div.rm-cv-acts',
+        // 0.36 "ชวน" แยกจาก ⚙ ตั้งค่าห้อง · 0.42 → แชร์คิวอาร์ของห้อง
+        h('button.rm-hbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'แชร์ QR ชวนเพื่อนเข้าห้อง' }, h('span', { html: ic('qr') }), h('b', 'แชร์ QR')),
+        h('button.rm-hbtn.rm-set', { onclick: () => settingsSheet(), 'aria-label': 'ตั้งค่าห้อง' }, h('span', { html: ic('gear') }), h('b', 'ตั้งค่าห้อง'))),
       h('div.rm-row', { role: 'list', 'aria-label': `สมาชิก ${v.members.length} คน` },
         seenSort.slice(0, 12).map(m => h('button.rm-who', { role: 'listitem', onclick: () => { location.hash = m.me ? '#/profile' : '#/profile/' + m.id; }, 'aria-label': m.me ? 'ฉัน' : m.name }, face(m), h('span', m.me ? 'ฉัน' : m.name))),
         h('button.rm-who.rm-more', { onclick: membersSheet, 'aria-label': 'ดูสมาชิกทั้งหมด' }, h('span.rm-face', { style: { '--s': '52px' } }, h('b', String(v.members.length))), h('span', 'ทั้งห้อง')))),
@@ -776,6 +776,8 @@ async function leave() {
 }
 /** 0.32 แถบห้องบนสุด (แบบ A): ชิปห้องเรียงแถวเดียว แตะ = สลับทันที · เลขแดง = ของใหม่ที่ยังไม่เห็น · + = สร้าง/เข้าห้อง
     มีห้องเดียว = ไม่มีแถบ (หน้าเหมือนเดิม) */
+/** ทดลองหน้าตาแถบบน (ชั่วคราว ให้เจ้าของเลือก) */
+const CV = () => { try { return localStorage.getItem('sabaii.cv') || 'a'; } catch { return 'a'; } };
 function roomPills() {
   if ((rm.rooms?.length || 0) < 2) return '';
   const el = h('div.rm-pills', { role: 'tablist', 'aria-label': 'ห้องของฉัน' },
