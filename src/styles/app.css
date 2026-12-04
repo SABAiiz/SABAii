@@ -3279,3 +3279,15 @@ body.wall-on { background: #0C0F1D; }
 .rm-offer .muted { margin: 10px 0 0; font-size: 12.5px; }
 .rm-edit { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .rm-edit span { display: inline-flex; width: 18px; height: 18px; } .rm-edit svg { width: 18px; height: 18px; }
+
+/* 0.47 หน้างาน: ติ๊กเสร็จจากรายการ · สรุปใต้หัว · กลุ่มเลยกำหนดสีแดง */
+.tk-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: -6px 0 6px; font: 500 14px var(--disp); color: var(--text-2); }
+.tk-sub .late { color: var(--error); font-weight: 600; }
+.tl-day.late { color: var(--error); } .tl-day.late::after { background: #FBD3CD; }
+.tir { display: flex; align-items: center; gap: 4px; transition: opacity .22s, transform .22s; }
+.tir > .ti { flex: 1; min-width: 0; width: auto; }
+.tir.going { opacity: 0; transform: translateX(24px); }
+.tick { width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
+.tick svg { width: 26px; height: 26px; box-sizing: border-box; padding: 5px; border-radius: 50%; border: 2px solid #C9D3E3; color: transparent; transition: .15s; }
+.tick:active svg { background: var(--blue, #0A6CF1); border-color: var(--blue, #0A6CF1); color: #fff; }
+@media (hover: hover) { .tick:hover svg { border-color: var(--blue, #0A6CF1); color: var(--blue, #0A6CF1); } }

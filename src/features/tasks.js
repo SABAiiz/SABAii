@@ -63,24 +63,33 @@ export function tasksView(root) {
   const open = x => x.status === 'done' ? editTask(x.id) : app.openNotes(x.id);
   const timeline = h('section' + (tv.sel ? '.daylist' : '.tl'), { 'aria-label': 'งานเรียงตามวัน' },
     tv.sel ? h('h3', `${relDay(tv.sel, t)} · ${items.length ? items.length + ' งาน' : 'ว่าง'}`) : '',
-    [...groups].map(([k, list], groupIndex) => [tv.sel ? '' : h('p.tl-day', dayHead(k)), list.map((x, i) => {
+    [...groups].map(([k, list], groupIndex) => [tv.sel ? '' : h('p.tl-day' + (k && daysBetween(t, k) < 0 ? '.late' : ''), dayHead(k)), list.map((x, i) => {
       const s = subj(x.subject_id), img = notesOf(x.id).find(n => n.kind === 'image' && n.blob);
       if (x.type === 'exam' && x.status !== 'done' && x.due_date) {
         const n = Math.max(0, daysBetween(t, x.due_date));
         return h('button.ti.exam', { onclick: () => open(x) }, h('span.cd', n === 0 ? h('b', 'วันนี้') : [h('b', String(n)), 'วัน']),
           h('span.tx', h('b', x.title), h('small', [nameOf(s), x.due_time, x.location].filter(Boolean).join(' · ') || 'สอบ')));
       }
-      return h('button.ti' + (x.status === 'done' ? '.done' : ''), { onclick: () => open(x) },
+      const row = h('div.tir' + (x.status === 'done' ? '.done' : ''), h('button.ti' + (x.status === 'done' ? '.done' : ''), { onclick: () => open(x) },
         img ? h('img.th', { src: urlOf(img, true), alt: '', width: 48, height: 48, decoding: 'async', loading: groupIndex === 0 && i < 3 ? 'eager' : 'lazy' })
           : h('span.th.sub', { style: { '--c': s.color || '#69778F' }, html: subjIcon(s) }),
-        h('span.tx', h('b', x.title), h('small', x.status === 'done' ? 'เสร็จแล้ว' : [nameOf(s) ? nameOf(s) + ' · ' : '', ...dueLine(x)])));
+        h('span.tx', h('b', x.title), h('small', x.status === 'done' ? 'เสร็จแล้ว' : [nameOf(s) ? nameOf(s) + ' · ' : '', ...dueLine(x)]))),
+        // 0.47: ติ๊กทำเสร็จได้จากรายการเลย (ไม่ต้องเปิดโน้ต) · กดพลาดมีปุ่มเลิกทำ
+        x.status === 'done' ? '' : h('button.tick', { 'aria-label': `ทำ ${x.title} เสร็จแล้ว`, html: ic('check'),
+          onclick: e => { e.stopPropagation(); row.classList.add('going'); setTimeout(() => finish(x.id), 220); } }));
+      return row;
     })]));
+  const due = live().filter(x => x.status !== 'done'), late = due.filter(x => x.due_date && daysBetween(t, x.due_date) < 0).length,
+    now = due.filter(x => x.due_date === t).length;
+  const sub = !due.length ? (S().tasks.some(isLive) ? 'เคลียร์หมดแล้ว 🎉' : '')
+    : [now ? `วันนี้ต้องส่ง ${now}` : 'วันนี้ไม่มีส่ง', late ? `เลยกำหนด ${late}` : '', `ค้างทั้งหมด ${due.length}`].filter(Boolean);
 
 
   put(root,
     h('div.phead', h('h1', 'งาน'),
       h('button.monthchip', { onclick: toggleCal, 'aria-expanded': String(tv.calOpen), html: `<span>${MONTH_SHORT[curM.getMonth()]}</span>` + ic(tv.calOpen ? 'up' : 'down') }),
       h('button.iconbtn', { 'aria-label': 'ค้นหางาน', html: ic('search'), onclick: () => { location.hash = '#/home'; focusSearch(); } })),
+    sub ? h('p.tk-sub', Array.isArray(sub) ? sub.map(v => h('span' + (v.startsWith('เลย') ? '.late' : ''), v)) : sub) : '',
     cal,
     h('div.filters', Object.entries(FILTERS).map(([k, v]) => h('button', { 'aria-pressed': String(tv.filter === k), onclick: () => { tv.filter = k; tv.sel = null; app.refresh(); } }, v))),
     items.length ? timeline : !S().tasks.some(isLive) && !tv.sel
