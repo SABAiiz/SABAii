@@ -18,7 +18,6 @@
 <meta property="og:image:alt" content="ภาพตัวอย่างกระดานเรียน สรุปชีววิทยา และใบงานที่เก็บกับงานใน SABAii">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="sabaii-app" content="index.html?from=landing">
-<meta name="sabaii-hand" content="src/gesture/hand.js">
 <script src="src/landing/standalone.js"></script>
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -68,7 +67,15 @@
 
 <!-- ================= 2 · คำโปรย + มือถือติดจอ เปลี่ยนตามการเลื่อน ================= -->
 <section class="say">
-  <h2 class="say-h rv">จดงานได้หลายแบบ <span class="wpill" aria-hidden="true"><i class="dot"></i><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span> ในแอปเดียว</h2>
+  <h2 class="say-h rv">จดงานได้หลายแบบในแอปเดียว</h2>
+  <div class="voice-preview rv" aria-hidden="true">
+    <span class="voice-rec"><i></i>0:07</span>
+    <span class="voice-mic"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span>
+    <span class="voice-wave"><svg viewBox="0 0 360 30"><path d="M0 11.6v6.9M5 9.8v10.5M10 6.4v17.2M15 2.3v25.4M20 5.4v19.2M25 8.7v12.5M30 4.3v21.3M35 7.2v15.6M40 11.0v7.9M45 12.6v4.8M50 12.8v4.3M55 10.5v8.9M60 5.9v18.2M65 1.0v28.0M70 3.8v22.3M75 8.0v14.1M80 4.9v20.3M85 9.0v12.0M90 11.8v6.4M95 10.0v10.0M100 6.9v16.2M105 3.3v23.4M110 6.2v17.7M115 9.5v11.0M120 12.3v5.3M125 12.8v4.3M130 12.6v4.8M135 8.2v13.6M140 4.6v20.8M145 6.7v16.7M150 2.5v24.9M155 7.4v15.1M160 10.3v9.5M165 8.5v13.1M170 11.3v7.4M175 12.6v4.8"/><path d="M0 11.6v6.9M5 9.8v10.5M10 6.4v17.2M15 2.3v25.4M20 5.4v19.2M25 8.7v12.5M30 4.3v21.3M35 7.2v15.6M40 11.0v7.9M45 12.6v4.8M50 12.8v4.3M55 10.5v8.9M60 5.9v18.2M65 1.0v28.0M70 3.8v22.3M75 8.0v14.1M80 4.9v20.3M85 9.0v12.0M90 11.8v6.4M95 10.0v10.0M100 6.9v16.2M105 3.3v23.4M110 6.2v17.7M115 9.5v11.0M120 12.3v5.3M125 12.8v4.3M130 12.6v4.8M135 8.2v13.6M140 4.6v20.8M145 6.7v16.7M150 2.5v24.9M155 7.4v15.1M160 10.3v9.5M165 8.5v13.1M170 11.3v7.4M175 12.6v4.8" transform="translate(180 0)"/></svg></span>
+    <i class="voice-head"></i>
+    <b>พูด</b>
+    <small>พูดเอง หรือฟังครู</small>
+  </div>
   <p class="sub rv" style="--i:1">พิมพ์ พูด แนบรูป หรือถ่ายรูป แล้วเก็บไว้กับงานที่ต้องส่ง</p>
 </section>
 
@@ -243,8 +250,6 @@
 
 <!-- ปุ่มลอยล่างจอ (โผล่หลังพ้นฉากแรก) -->
 <div class="dock" aria-hidden="true"><span class="dots"><i style="--c:#7C4DFF"></i><i style="--c:#F08A24"></i><i style="--c:#1769D2"></i><i style="--c:#14A06A"></i></span><span class="dk-t">เข้าสู่ระบบเพื่อเริ่มจัดการงาน</span><a class="btn sm dark app-link" href="index.html" tabindex="-1">ลองใช้เลย</a></div>
-
-<button class="handbtn" type="button" aria-pressed="false" aria-label="ลองโบกมือ (เปิดกล้องหน้า ภาพไม่ออกจากเครื่อง)"><svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 00-4 0v5M14 10V4a2 2 0 00-4 0v6M10 10.5V6a2 2 0 00-4 0v8"/><path d="M18 8a2 2 0 114 0v6a8 8 0 01-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 012.8-2.8L7 15"/></svg><span>โบกมือ</span></button>
 
 <script src="src/landing/landing.js"></script>
 </body>

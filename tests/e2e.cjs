@@ -499,12 +499,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     check('โบกมือ: ขึ้น = งานถัดไป · ลง = งานก่อนหน้า · ซ้าย = โน้ตถัดไป', up && down && left, `${up} ${down} ${left}`);
     await hp.evaluate(() => window.__ui.setSnap(2)); await wait(500);
     check('โบกมือ: ออกจากหน้าโน้ต = กล้องดับ', await hp.evaluate(() => !document.querySelector('.hf') && !document.body.classList.contains('hf-on')));
-    // หน้าแนะนำ: ปุ่มโบกมือ → ตัวตามมือพร้อม → ปิดได้
-    await hp.goto('https://sabaii-hand.test/landing.html'); await wait(800);
-    await hp.locator('.handbtn').click();
-    const ls = await hp.waitForSelector('.hb[data-state="ready"], .hb[data-state="unsupported"], .hb[data-state="denied"]', { timeout: 90000 }).then(e => e.getAttribute('data-state')).catch(() => 'timeout');
-    await hp.locator('.handbtn').click(); await wait(400);
-    check('หน้าแนะนำ: ปุ่มโบกมือเปิดกล้อง พร้อมใช้ แล้วปิดได้', ls === 'ready' && await hp.evaluate(() => !document.querySelector('.hb')), ls);
+    await hp.goto('https://sabaii-hand.test/landing.html');
+    check('หน้าแนะนำ: มีการ์ดพูดตกแต่งและไม่มีปุ่มโบกมือ', await hp.locator('.voice-preview[aria-hidden="true"]').count() === 1
+      && (await hp.locator('.handbtn, meta[name="sabaii-hand"]').count()) === 0);
     await hctx.close();
   }
 
