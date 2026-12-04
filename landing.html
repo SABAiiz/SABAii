@@ -3,9 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SABAii.com</title>
+<title>SABAii — จัดการงานและวันสอบ</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="SABAii จดงานจากเสียงครู รูปกระดาน หรือพิมพ์สั้น ๆ แล้วบอกว่าวันนี้ต้องทำอะไรก่อน">
+<meta name="description" content="พิมพ์งาน แนบรูปหรือพูดเพื่อเพิ่มงาน ดูกำหนดส่งและวันสอบ และเก็บโน้ตไว้กับงานใน SABAii">
+<link rel="canonical" href="https://www.sabaii.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SABAii">
+<meta property="og:title" content="SABAii — จัดการงานและวันสอบ">
+<meta property="og:description" content="พิมพ์งาน แนบรูปหรือพูดเพื่อเพิ่มงาน ดูกำหนดส่งและวันสอบ และเก็บโน้ตไว้กับงานใน SABAii">
+<meta property="og:url" content="https://www.sabaii.app/">
+<meta property="og:image" content="https://www.sabaii.app/src/landing/screens-v0.43.2/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ภาพหน้าหลัก เพิ่มงาน และปฏิทินในแอป SABAii">
 <meta name="theme-color" content="#FFFFFF">
 <meta name="sabaii-app" content="index.html?from=landing">
 <meta name="sabaii-hand" content="src/gesture/hand.js">
@@ -18,10 +28,6 @@
 <link rel="stylesheet" href="src/landing/landing.css">
 </head>
 <body>
-<!-- หน้าแนะนำ SABAii 0.8 — แนวเดียวกับ fastwork.com/selling: การ์ดรูปถ่ายจริงรอบหัวเรื่อง · คำในหัวเรื่องสลายเป็นจุดแล้วกลายเป็นคำใหม่
-     · ส่วนมืดมีโพสต์อิทหล่นทีละใบ แล้วแผ่นขาวเลื่อนขึ้นมาทับ · การ์ดจุดเด่นซิกแซก · ปิดท้ายด้วยกรอบมืดพื้นรูปจริง
-     การเคลื่อนไหวความลึกแบบ 0.6 ยังอยู่ครบ (กล้องพุ่งทะลุการ์ด · เมาส์/เอียงเครื่องหมุนฉาก · มือถือลอยขึ้น · สายพานเอียง · วงขาวเข้าแอป · โบกมือ) -->
-
 <header class="top" id="top">
   <div class="top-in">
     <a class="logo" href="#hero" aria-label="SABAii หน้าแรก"><img src="icon-192.png" alt="" width="28" height="28"><span>SABA<b>ii</b></span></a>
@@ -31,30 +37,30 @@
 </header>
 
 <main>
-<!-- ================= 1 · HERO: หัวเรื่องกลาง + การ์ดรูปถ่ายจริงรอบ ๆ (ฉาก 3 มิติ) ================= -->
+<!-- ================= 1 · HERO: หัวเรื่องกลาง + การ์ดภาพจากแอป (ฉาก 3 มิติ) ================= -->
 <section class="hero" id="hero">
   <div class="cards" aria-hidden="true">
     <div class="fc k1" data-depth="1.15" style="--i:0"><div class="fl"><figure class="card pc" style="--r:-4deg">
-      <img src="assets/landing/photos/board.jpg" alt=""><figcaption><span class="bdg" style="--c:#7C4DFF">ฟิส</span><span><b>แบบฝึกหัด 4.3</b><small>ฟิสิกส์ · ส่งศุกร์</small></span></figcaption></figure></div></div>
+      <img src="src/landing/screens-v0.43.2/tasks-card.webp" width="440" height="440" alt="" decoding="async"><figcaption><span class="bdg" style="--c:#1769D2">งาน</span><span><b>งานทั้งหมด</b><small>เรียงตามวันส่ง</small></span></figcaption></figure></div></div>
     <div class="fc k2" data-depth=".75" style="--i:1"><div class="fl"><figure class="card pc" style="--r:3deg">
-      <img src="assets/landing/photos/notes.jpg" alt=""><figcaption><span class="bdg" style="--c:#14A06A">ชีวะ</span><span><b>สรุปบทที่ 2</b><small>ชีววิทยา · ส่งพรุ่งนี้</small></span></figcaption></figure></div></div>
+      <img src="src/landing/screens-v0.43.2/attach-card.webp" width="440" height="440" alt="" decoding="async"><figcaption><span class="bdg" style="--c:#14A06A">รูป</span><span><b>แนบรูป</b><small>เก็บไว้กับงาน</small></span></figcaption></figure></div></div>
     <div class="fc k3" data-depth="1.45" style="--i:2"><div class="fl"><figure class="card pc" style="--r:-2deg">
-      <img src="assets/landing/photos/chalk.jpg" alt=""><figcaption><span class="bdg" style="--c:#1769D2">คณิต</span><span><b>สอบย่อยบทที่ 4</b><small class="red">อีก 3 วัน</small></span></figcaption></figure></div></div>
+      <img src="src/landing/screens-v0.43.2/calendar-card.webp" width="440" height="440" alt="" decoding="async"><figcaption><span class="bdg" style="--c:#1769D2">สอบ</span><span><b>ปฏิทิน</b><small>กำหนดส่งและวันสอบ</small></span></figcaption></figure></div></div>
     <div class="fc k4" data-depth=".9" style="--i:3"><div class="fl"><figure class="card pc" style="--r:4deg">
-      <img src="assets/landing/photos/sheet.jpg" alt=""><figcaption><span class="bdg" style="--c:#1769D2">คณิต</span><span><b>แบบทดสอบบทที่ 3</b><small>คณิต · ส่งพุธ</small></span></figcaption></figure></div></div>
+      <img src="src/landing/screens-v0.43.2/add-card.webp" width="440" height="440" alt="" decoding="async"><figcaption><span class="bdg" style="--c:#1769D2">จด</span><span><b>พิมพ์งาน</b><small>เพิ่มหลายงานพร้อมกัน</small></span></figcaption></figure></div></div>
     <div class="fc k5" data-depth="1.3" style="--i:4"><div class="fl"><figure class="card pc" style="--r:3deg">
-      <img src="assets/landing/note-photo.jpg" alt=""><figcaption><span class="bdg" style="--c:#F08A24">วิทย์</span><span><b>Mind mapping</b><small class="red">ส่งวันนี้</small></span></figcaption></figure></div></div>
+      <img src="src/landing/screens-v0.43.2/note-card.webp" width="440" height="440" alt="" decoding="async"><figcaption><span class="bdg" style="--c:#14A06A">ชีวะ</span><span><b>สรุปบทที่ 2</b><small>โน้ตของงาน</small></span></figcaption></figure></div></div>
     <div class="fc k6" data-depth=".7" style="--i:5"><div class="fl"><figure class="card pc" style="--r:-3deg">
-      <img src="assets/landing/photos/sticky.jpg" alt=""><figcaption><span class="bdg" style="--c:#E0457B">อังกฤษ</span><span><b>ท่องศัพท์ Unit 5</b><small>อังกฤษ · 20 คำ</small></span></figcaption></figure></div></div>
+      <img src="src/landing/screens-v0.43.2/home-card.webp" width="440" height="440" alt="" decoding="async"><figcaption><span class="bdg" style="--c:#E0457B">วันนี้</span><span><b>หน้าหลัก</b><small>งานที่ต้องทำ</small></span></figcaption></figure></div></div>
     <div class="fc k7" data-depth="1.05" style="--i:6"><div class="fl"><figure class="card pc" style="--r:2deg">
-      <img src="assets/landing/photos/class.jpg" alt=""><figcaption><span class="bdg" style="--c:#D9741A">สังคม</span><span><b>รายงานกลุ่ม</b><small>สังคม · ส่งจันทร์</small></span></figcaption></figure></div></div>
+      <img src="src/landing/screens-v0.43.2/library-card.webp" width="440" height="440" alt="" decoding="async"><figcaption><span class="bdg" style="--c:#D9741A">คลัง</span><span><b>คลังโน้ต</b><small>ค้นจากชื่องานและวิชา</small></span></figcaption></figure></div></div>
     <div class="fc k8" data-depth="1.6" style="--i:7"><div class="fl"><figure class="card pc" style="--r:-4deg">
-      <img src="assets/landing/photos/desk.jpg" alt=""><figcaption><span class="bdg" style="--c:#C2410C">ไทย</span><span><b>ขุนช้างขุนแผน</b><small>ไทย · สรุป 1 หน้า</small></span></figcaption></figure></div></div>
+      <img src="src/landing/screens-v0.43.2/focus-card.webp" width="440" height="440" alt="" decoding="async"><figcaption><span class="bdg" style="--c:#7C4DFF">เวลา</span><span><b>จับเวลา</b><small>ตอนลงมือทำ</small></span></figcaption></figure></div></div>
   </div>
 
   <div class="hero-in" data-hero-text>
     <h1><span class="ln">เรียนหนักพอแล้ว</span><span class="ln">อย่าให้<span class="morph" aria-live="polite"><span class="mw">การบ้าน</span><span class="mdots" aria-hidden="true"><i></i><i></i><i></i></span></span>หลุด</span></h1>
-    <p class="lead">SABAii จดงานจากเสียงครู รูปกระดาน หรือพิมพ์สั้น ๆ แล้วบอกว่าวันนี้ต้องทำอะไรก่อน</p>
+    <p class="lead">รวมการบ้าน วันสอบ และโน้ตไว้ด้วยกัน เปิดดูได้ว่างานไหนใกล้ส่ง</p>
     <div class="ctas"><a class="btn dark app-link" href="index.html">ลองใช้เลย</a><a class="btn ghost" href="#story">ดูว่าทำงานยังไง</a></div>
   </div>
   <a class="scroll" href="#story" aria-label="เลื่อนลง">เลื่อนลง<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6M6 4l6 6 6-6" opacity=".5"/></svg></a>
@@ -62,50 +68,30 @@
 
 <!-- ================= 2 · คำโปรย + มือถือติดจอ เปลี่ยนตามการเลื่อน ================= -->
 <section class="say">
-  <h2 class="say-h rv">ครูพูดครั้งเดียว <span class="wpill" aria-hidden="true"><i class="dot"></i><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></span> ได้งานครบ</h2>
-  <p class="sub rv" style="--i:1">ไม่ต้องรีบจดให้ทัน ไม่ต้องไล่หารูปในแกลเลอรี่ งานทุกชิ้นมาอยู่ในที่เดียว พร้อมวันส่ง</p>
+  <h2 class="say-h rv">จดงานได้หลายแบบ <span class="wpill" aria-hidden="true"><i class="dot"></i><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span> ในแอปเดียว</h2>
+  <p class="sub rv" style="--i:1">พิมพ์ พูด แนบรูป หรือถ่ายรูป แล้วเก็บไว้กับงานที่ต้องส่ง</p>
 </section>
 
 <section class="story" id="story">
   <div class="pin" data-step="0">
     <div class="steps">
       <ol>
-        <li data-s="0"><b>ครูพูด แอปฟัง</b><span>กด "ฟังครู" ครั้งเดียว แอปฟังยาวจนกดหยุด ไม่ต้องรีบจดให้ทัน และไม่เก็บไฟล์เสียง</span></li>
-        <li data-s="1"><b>แยกเป็นงานให้เอง</b><span>ประโยคเดียวได้หลายงาน วันส่ง เวลา และสิ่งที่ครูย้ำ ถูกแยกออกมาครบ แตะเอาออกได้ถ้าไม่ใช่</span></li>
-        <li data-s="2"><b>รู้ว่าทำอะไรก่อน</b><span>หน้าแรกโชว์แค่ 3 งานที่ควรทำตอนนี้ กด "ทำเลย" แล้วแอปจับเวลาให้</span></li>
+        <li data-s="0"><b>เพิ่มงานจากรูป</b><span>เลือกรูปใบงาน แล้วพิมพ์ชื่องาน วิชา และวันส่ง</span></li>
+        <li data-s="1"><b>พิมพ์หลายงานพร้อมกัน</b><span>ตรวจรายการที่แอปแยกให้ก่อนบันทึก แตะเอางานที่ไม่ต้องการออกได้</span></li>
+        <li data-s="2"><b>ดูงานที่ต้องทำ</b><span>กลับมาดูงานและกำหนดส่งจากหน้าหลัก แล้วแตะงานเพื่อเปิดโน้ต</span></li>
       </ol>
       <div class="sbar" aria-hidden="true"><i></i></div>
     </div>
 
     <div class="stage">
-      <div class="float-chip fcp1" data-sdepth="1.2"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>ไม่เก็บไฟล์เสียง</div>
-      <div class="float-chip fcp2" data-sdepth="-.9"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>ศ. 20 พ.ย. · 08:00</div>
-      <div class="float-chip fcp3" data-sdepth="1.5"><span class="q">“</span>ไม่ต้องทำข้อ 9 นะ</div>
-      <div class="float-chip fcp4" data-sdepth="-1.3"><i class="pulse"></i>กำลังทำ 00:12</div>
+      <div class="float-chip fcp1" data-sdepth="1.2"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>แนบรูปใบงาน</div>
+      <div class="float-chip fcp2" data-sdepth="-.9"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>ส่งพรุ่งนี้ · 20:00</div>
+      <div class="float-chip fcp3" data-sdepth="1.5">แยกได้ 3 งาน</div>
+      <div class="float-chip fcp4" data-sdepth="-1.3"><i class="pulse"></i>งานใกล้ส่ง</div>
       <div class="phone">
-        <div class="scr s0">
-          <div class="seg"><span>ฉันพูดเอง</span><span class="on">ครูกำลังสั่งงาน</span></div>
-          <div class="micbig"><i></i><i></i><span><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span></div>
-          <p class="lstat"><i class="pulse"></i>กำลังฟัง · 00:42</p>
-          <p class="quote">“…โอเค การบ้านนะ <mark>แบบฝึกหัด 4.3 ข้อ 1 ถึง 15</mark> ไม่ต้องทำข้อ 9 ส่ง<mark>วันศุกร์ก่อนแปดโมง</mark> แล้วก็อาทิตย์หน้า<mark>สอบย่อยบทที่ 4</mark> วันอังคาร…”</p>
-          <div class="pbtn dark">หยุดฟัง</div>
-        </div>
-        <div class="scr s1">
-          <p class="ph-h">ได้ 2 งาน</p>
-          <p class="ph-sub">วิชาของคาบนี้</p>
-          <div class="qchips"><span class="on">ฟิสิกส์</span><span>คณิต</span><span>เคมี</span></div>
-          <div class="prow"><div><b>แบบฝึกหัด 4.3 ข้อ 1–15</b><small>ส่ง ศ. 20 พ.ย. · 08:00</small><em>“ไม่ต้องทำข้อ 9 นะ”</em></div><span class="ok">✓</span></div>
-          <div class="prow"><div><b>สอบย่อยบทที่ 4</b><small class="r">สอบ อ. 24 พ.ย.</small><em>“ออกเรื่องโพรเจกไทล์กับวงกลม”</em></div><span class="ok">✓</span></div>
-          <div class="pbtn">บันทึก 2 งาน</div>
-        </div>
-        <div class="scr s2">
-          <div class="ph-brand"><b>SABA<i>ii</i></b><span class="av">ม</span></div>
-          <p class="ph-h big">วันนี้ทำ 3 งานนี้ก่อน</p>
-          <div class="trow"><span class="bdg" style="--c:#7C4DFF">ฟิส</span><div><b>แบบฝึกหัด 4.3 ข้อ 1–15</b><small><em>ส่งพรุ่งนี้ 08:00</em></small></div><span class="go doing">00:12</span></div>
-          <div class="trow"><span class="bdg" style="--c:#F08A24">วิทย์</span><div><b>Mind mapping</b><small><em>ส่งวันนี้</em></small></div><span class="go">ทำเลย</span></div>
-          <div class="trow"><span class="bdg" style="--c:#7C4DFF">ฟิส</span><div><b>สอบย่อยบทที่ 4</b><small>สอบอังคารหน้า</small></div><span class="go">ทำเลย</span></div>
-          <div class="ph-nav"><span class="on">หน้าหลัก</span><span>งาน</span><span>ฉัน</span></div>
-        </div>
+        <div class="scr s0"><img src="src/landing/screens-v0.43.2/attach.webp" width="624" height="1350" alt="หน้าสร้างงานจากรูปใบงานชีววิทยา" loading="lazy" decoding="async"></div>
+        <div class="scr s1"><img src="src/landing/screens-v0.43.2/add.webp" width="624" height="1350" alt="หน้าพิมพ์งานที่แยกออกเป็น 3 รายการ" loading="lazy" decoding="async"></div>
+        <div class="scr s2"><img src="src/landing/screens-v0.43.2/home.webp" width="624" height="1350" alt="หน้าหลักที่แสดงปุ่มเพิ่มงานและรายการงาน" loading="lazy" decoding="async"></div>
       </div>
     </div>
   </div>
@@ -130,63 +116,51 @@
 
   <div class="relief">
     <div class="wrap">
-      <h2 class="rel-h rv"><span class="g">แอปจดงานทั่วไป ให้คุณพิมพ์เองทุกตัว</span><span>SABAii ฟัง ดู แล้ว<span class="uline">จดให้<svg viewBox="0 0 200 24" preserveAspectRatio="none"><path d="M4 16 C 50 6, 120 6, 196 12 M 30 21 C 80 14, 140 14, 180 18"/></svg></span></span></h2>
+      <h2 class="rel-h rv"><span class="g">เก็บงานจากหลายวิชาไว้ที่เดียว</span><span>SABAii ช่วยให้<span class="uline">จดได้ไว<svg viewBox="0 0 200 24" preserveAspectRatio="none"><path d="M4 16 C 50 6, 120 6, 196 12 M 30 21 C 80 14, 140 14, 180 18"/></svg></span></span></h2>
 
       <div class="rows">
         <article class="row rv">
-          <div class="vis talk">
-            <div class="bubble"><span class="who">ครู</span><p class="said" data-say="การบ้านแบบฝึกหัด 4.3 ส่งศุกร์ แล้วอังคารหน้าสอบย่อยนะ"></p></div>
-            <svg class="arrow" viewBox="0 0 120 70"><path d="M6 8 C 30 56, 70 64, 108 50"/><path d="M92 40 L 110 50 L 94 62"/></svg>
-            <div class="gets"><span class="tc" style="--c:#7C4DFF">แบบฝึกหัด 4.3 · ศ.</span><span class="tc" style="--c:#E2453A">สอบย่อย · อ.</span></div>
-          </div>
-          <div class="txt"><h3>ครูพูดรัว ๆ<br><b>แยกเป็นงานให้เอง</b></h3><p>ประโยคเดียวได้หลายงาน พร้อมวันส่ง แตะเอาออกได้ถ้าไม่ใช่</p></div>
+          <div class="vis"><img src="src/landing/screens-v0.43.2/add-detail.webp" width="780" height="630" alt="หน้าพิมพ์งานที่แยกได้ 3 รายการ" class="detail-shot" loading="lazy" decoding="async"></div>
+          <div class="txt"><h3>พิมพ์หลายงาน<br><b>แยกเป็นรายการให้</b></h3><p>ตรวจชื่องานและกำหนดส่งที่แอปอ่านได้ก่อนกดบันทึก</p></div>
         </article>
         <article class="row rv">
-          <div class="vis typer">
-            <div class="tin"><span class="ttext" data-type="คณิต ทำแบบฝึกหัดหน้า 20 ส่งศ."></span><i class="caret"></i></div>
-            <div class="tout"><span class="tc" style="--c:#1769D2">คณิตศาสตร์</span><span class="tc dark">ศ. 20 พ.ย.</span><span class="tc ghost">ไม่เดาเวลา</span></div>
-          </div>
-          <div class="txt"><h3>พิมพ์ภาษาครู<br><b>แอปอ่านออก</b></h3><p>"พน." "ส่งศ." "จ.หน้า" แอปเลือกวิชากับวันให้ทันที</p></div>
+          <div class="vis"><img src="src/landing/screens-v0.43.2/attach-detail.webp" width="780" height="630" alt="ใบงานชีววิทยาที่แนบในหน้าสร้างงาน" class="detail-shot" loading="lazy" decoding="async"></div>
+          <div class="txt"><h3>แนบรูปใบงาน<br><b>เก็บไว้กับงาน</b></h3><p>เลือกรูปจากอัลบั้ม หรือถ่ายรูปแล้วใส่รายละเอียดงาน</p></div>
         </article>
         <article class="row rv">
-          <div class="vis snap">
-            <figure class="polar"><img src="assets/landing/photos/board.jpg" alt="" loading="lazy"><figcaption>ถ่ายเมื่อ 08:54</figcaption></figure>
-            <svg class="arrow" viewBox="0 0 120 70"><path d="M6 30 C 40 6, 80 10, 108 34"/><path d="M90 30 L 110 36 L 100 18"/></svg>
-            <div class="mtask"><span class="bdg" style="--c:#7C4DFF">ฟิส</span><span><b>แบบฝึกหัด 4.3</b><small>โน้ต 1 รูป</small></span></div>
-          </div>
-          <div class="txt"><h3>ถ่ายรูปกระดาน<br><b>รูปอยู่กับงานนั้นเลย</b></h3><p>ดึงหน้าแรกลงก็เห็นโน้ตของทุกงาน ไม่ต้องไล่หาในแกลเลอรี่</p></div>
+          <div class="vis"><img src="src/landing/screens-v0.43.2/note-detail.webp" width="780" height="630" alt="โน้ตข้อความและรูปของงานสรุปบทที่ 2" class="detail-shot" loading="lazy" decoding="async"></div>
+          <div class="txt"><h3>จดเพิ่มได้<br><b>ในหน้างานเดียวกัน</b></h3><p>แตะงานเพื่อเปิดรูปหรือจดข้อความเพิ่มเติมไว้กับงานนั้น</p></div>
         </article>
       </div>
     </div>
 
-    <!-- สายพานโน้ต (รูปจริง) + หน้าตา 6 แบบ -->
+    <!-- สายพานภาพคลังโน้ตและธีมจากแอป -->
     <div class="notes" id="notes">
       <div class="wrap head">
-        <h2 class="rv">ดึงหน้าแรกลง<br>เห็นโน้ตของทุกงาน</h2>
+        <h2 class="rv">เปิดคลังโน้ต<br>หาสิ่งที่จดไว้ได้ในที่เดียว</h2>
       </div>
       <div class="belt" data-belt="-1" aria-hidden="true">
-        <div class="nc photo"><img src="assets/landing/photos/board.jpg" alt="" loading="lazy"><span class="ntag">ฟิสิกส์ · ถ่ายเมื่อ 08:54</span></div>
-        <div class="nc photo"><img src="assets/landing/photos/notes.jpg" alt="" loading="lazy"><span class="ntag">ชีวะ · ถ่ายเมื่อ 10:20</span></div>
-        <div class="nc sticky">ครูบอกทำแค่ข้อคี่<br>ส่งในห้อง<span class="ntag">ฟิสิกส์</span></div>
-        <div class="nc photo"><img src="assets/landing/photos/chalk.jpg" alt="" loading="lazy"><span class="ntag">คณิต · ถ่ายเมื่อ 13:05</span></div>
-        <div class="nc photo"><img src="assets/landing/note-photo.jpg" alt="" loading="lazy"><span class="ntag">วิทย์ · ถ่ายเมื่อ 08:55</span></div>
-        <div class="nc photo"><img src="assets/landing/photos/study.jpg" alt="" loading="lazy"><span class="ntag">ไทย · จดเมื่อ 19:30</span></div>
-        <div class="nc sticky blue">ท่องศัพท์ Unit 5<br>20 คำ<span class="ntag">อังกฤษ</span></div>
-        <div class="nc photo"><img src="assets/landing/photos/hands.jpg" alt="" loading="lazy"><span class="ntag">สังคม · ถ่ายเมื่อ 14:40</span></div>
-        <div class="nc photo"><img src="assets/landing/photos/math.jpg" alt="" loading="lazy"><span class="ntag">คณิต · สูตรท้ายบท</span></div>
+        <figure class="nc photo"><img src="src/landing/screens-v0.43.2/library-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async"><figcaption class="ntag">ค้นในคลังโน้ต</figcaption></figure>
+        <figure class="nc photo"><img src="src/landing/screens-v0.43.2/note-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async"><figcaption class="ntag">โน้ตของงาน</figcaption></figure>
+        <figure class="nc photo"><img src="src/landing/screens-v0.43.2/attach-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async"><figcaption class="ntag">แนบรูปใบงาน</figcaption></figure>
+        <figure class="nc photo"><img src="src/landing/screens-v0.43.2/notebook-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async"><figcaption class="ntag">สมุดรายวิชา</figcaption></figure>
+        <figure class="nc photo"><img src="src/landing/screens-v0.43.2/library-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async"><figcaption class="ntag">ค้นในคลังโน้ต</figcaption></figure>
+        <figure class="nc photo"><img src="src/landing/screens-v0.43.2/note-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async"><figcaption class="ntag">โน้ตของงาน</figcaption></figure>
+        <figure class="nc photo"><img src="src/landing/screens-v0.43.2/attach-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async"><figcaption class="ntag">แนบรูปใบงาน</figcaption></figure>
+        <figure class="nc photo"><img src="src/landing/screens-v0.43.2/notebook-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async"><figcaption class="ntag">สมุดรายวิชา</figcaption></figure>
       </div>
       <div class="wrap head2">
-        <h3 class="rv">ธีมโน้ตแบบไหนก็ได้ เลือกเองตอนเริ่มใช้</h3>
+        <h3 class="rv">เลือกธีมหน้าโน้ตได้ในหน้าฉัน</h3>
       </div>
       <div class="belt styles" data-belt="1" aria-hidden="true">
-        <figure><img src="assets/note-styles/nt-clean.jpg" alt="" loading="lazy"><figcaption>เรียบ</figcaption></figure>
-        <figure><img src="assets/note-styles/nt-photo.jpg" alt="" loading="lazy"><figcaption>ภาพ</figcaption></figure>
-        <figure><img src="assets/note-styles/nt-book.jpg" alt="" loading="lazy"><figcaption>สมุด</figcaption></figure>
-        <figure><img src="assets/note-styles/nt-night.jpg" alt="" loading="lazy"><figcaption>กลางคืน</figcaption></figure>
-        <figure><img src="assets/note-styles/nt-clean.jpg" alt="" loading="lazy"><figcaption>เรียบ</figcaption></figure>
-        <figure><img src="assets/note-styles/nt-photo.jpg" alt="" loading="lazy"><figcaption>ภาพ</figcaption></figure>
-        <figure><img src="assets/note-styles/nt-book.jpg" alt="" loading="lazy"><figcaption>สมุด</figcaption></figure>
-        <figure><img src="assets/note-styles/nt-night.jpg" alt="" loading="lazy"><figcaption>กลางคืน</figcaption></figure>
+        <figure><img src="src/landing/screens-v0.43.2/clean.webp" width="624" height="1350" alt="" loading="lazy" decoding="async"><figcaption>เรียบ</figcaption></figure>
+        <figure><img src="src/landing/screens-v0.43.2/photo.webp" width="624" height="1350" alt="" loading="lazy" decoding="async"><figcaption>ภาพ</figcaption></figure>
+        <figure><img src="src/landing/screens-v0.43.2/book.webp" width="624" height="1350" alt="" loading="lazy" decoding="async"><figcaption>สมุด</figcaption></figure>
+        <figure><img src="src/landing/screens-v0.43.2/night.webp" width="624" height="1350" alt="" loading="lazy" decoding="async"><figcaption>กลางคืน</figcaption></figure>
+        <figure><img src="src/landing/screens-v0.43.2/clean.webp" width="624" height="1350" alt="" loading="lazy" decoding="async"><figcaption>เรียบ</figcaption></figure>
+        <figure><img src="src/landing/screens-v0.43.2/photo.webp" width="624" height="1350" alt="" loading="lazy" decoding="async"><figcaption>ภาพ</figcaption></figure>
+        <figure><img src="src/landing/screens-v0.43.2/book.webp" width="624" height="1350" alt="" loading="lazy" decoding="async"><figcaption>สมุด</figcaption></figure>
+        <figure><img src="src/landing/screens-v0.43.2/night.webp" width="624" height="1350" alt="" loading="lazy" decoding="async"><figcaption>กลางคืน</figcaption></figure>
       </div>
     </div>
   </div>
@@ -198,63 +172,56 @@
   <div class="flist">
     <article class="fx" data-fx>
       <div class="fcard g1">
-        <div class="mini today">
-          <p class="mh">วันนี้ทำ 3 งานนี้ก่อน</p>
-          <div class="trow"><span class="bdg" style="--c:#7C4DFF">ฟิส</span><div><b>แบบฝึกหัด 4.3</b><small><em>ส่งพรุ่งนี้</em></small></div><span class="go">ทำเลย</span></div>
-          <div class="trow"><span class="bdg" style="--c:#F08A24">วิทย์</span><div><b>Mind mapping</b><small><em>ส่งวันนี้</em></small></div><span class="go">ทำเลย</span></div>
-          <div class="trow"><span class="bdg" style="--c:#1769D2">คณิต</span><div><b>ใบงานลำดับ</b><small>ส่งพุธ</small></div><span class="go">ทำเลย</span></div>
-        </div>
+        <img src="src/landing/screens-v0.43.2/home-detail.webp" width="780" height="630" alt="รายการงานในหน้าหลัก" class="detail-shot" loading="lazy" decoding="async">
       </div>
-      <div class="ftxt"><h3><span class="gw">รู้</span>ว่าวันนี้ทำอะไรก่อน</h3><p>หน้าแรกโชว์ไม่เกิน 3 งาน ปักหมุดก่อน แล้วเรียงตามวันส่ง</p></div>
+      <div class="ftxt"><h3><span class="gw">เห็น</span>งานใกล้ส่ง</h3><p>เปิดหน้าหลักเพื่อดูงานที่ปักหมุดและงานที่ใกล้ถึงกำหนด</p></div>
     </article>
     <article class="fx alt" data-fx>
       <div class="fcard g2">
-        <div class="mini timer"><div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="on" cx="60" cy="60" r="52"/></svg><b class="mono" data-clock="760">12:40</b></div><p>กำลังทำ · แบบฝึกหัด 4.3</p><span class="pbtn">ทำเสร็จแล้ว</span></div>
+        <img src="src/landing/screens-v0.43.2/focus-detail.webp" width="780" height="630" alt="แถบจับเวลาในหน้างาน พร้อมปุ่มพักและทำเสร็จ" class="detail-shot" loading="lazy" decoding="async">
       </div>
-      <div class="ftxt"><h3><span class="gw">จับเวลา</span>ตอนลงมือทำ</h3><p>กด "ทำเลย" แล้วแอปนับให้ ทำเสร็จก็ติ๊ก เลิกทำได้ถ้ากดพลาด</p></div>
+      <div class="ftxt"><h3><span class="gw">จับเวลา</span>ตอนลงมือทำ</h3><p>เปิดงานแล้วกด “เริ่มทำ” เพื่อจับเวลา กดพักหรือทำเครื่องหมายเสร็จได้</p></div>
     </article>
     <article class="fx" data-fx>
       <div class="fcard g3">
-        <div class="mini cal">
-          <p class="mh">พฤศจิกายน</p>
-          <div class="days"><i>จ</i><i>อ</i><i>พ</i><i>พฤ</i><i>ศ</i><i>ส</i><i>อา</i>
-            <span>16</span><span>17</span><span>18</span><span class="now">19</span><span class="dot b">20</span><span>21</span><span>22</span>
-            <span class="dot b">23</span><span class="dot r">24</span><span>25</span><span class="dot b">26</span><span>27</span><span>28</span><span>29</span></div>
-          <p class="legend"><i class="r"></i>สอบ <i class="b"></i>งานส่ง</p>
-        </div>
+        <img src="src/landing/screens-v0.43.2/calendar-detail.webp" width="780" height="630" alt="ปฏิทินรายเดือนบนหน้างาน" class="detail-shot" loading="lazy" decoding="async">
       </div>
-      <div class="ftxt"><h3><span class="gw">ไม่พลาด</span>วันสอบ</h3><p>ปฏิทินสองสัปดาห์ จุดแดงคือวันสอบ แตะวันไหนก็เห็นงานของวันนั้น</p></div>
+      <div class="ftxt"><h3><span class="gw">เห็น</span>วันส่งและวันสอบ</h3><p>ปฏิทินเปิดดูได้ทั้งสัปดาห์และทั้งเดือน แตะวันที่เพื่อดูรายการของวันนั้น</p></div>
     </article>
     <article class="fx alt" data-fx>
       <div class="fcard g4">
-        <div class="mini off"><div class="offrow"><span class="plane"><svg viewBox="0 0 24 24"><path d="M10 14L3 11l1-2 8 1 4-6h2l-2 7 4 1 1-2h1.5l-.5 4.5.5 4.5H21l-1-2-4 1 2 7h-2l-4-6-8 1-1-2 7-3"/></svg></span><b>โหมดเครื่องบิน</b><i class="tog"></i></div>
-          <div class="trow done"><span class="bdg" style="--c:#14A06A">ชีวะ</span><div><b>สรุปบทที่ 2</b><small>ทำเสร็จแล้ว</small></div><span class="ok">✓</span></div>
-          <p class="lockline"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>เก็บในเครื่องนี้ ไม่ส่งขึ้นเซิร์ฟเวอร์</p></div>
+        <img src="src/landing/screens-v0.43.2/notebook-detail.webp" width="780" height="630" alt="หน้าสมุดที่รวมรายวิชา" class="detail-shot" loading="lazy" decoding="async">
       </div>
-      <div class="ftxt"><h3><span class="gw">ใช้ได้</span>แม้ไม่มีเน็ต</h3><p>เพิ่ม แก้ ติ๊กเสร็จได้ตอนออฟไลน์ ข้อมูลเป็นของคุณ สำรองเป็นไฟล์เก็บเองได้</p></div>
+      <div class="ftxt"><h3><span class="gw">แยกสมุด</span>ตามรายวิชา</h3><p>เปิดสมุดจากหน้าฉันเพื่อดูโน้ตตามรายวิชาและเริ่มจดหน้าใหม่</p></div>
     </article>
   </div>
 </section>
 
-<!-- ================= 5 · ปิดท้าย: กรอบมืด พื้นเป็นรูปจริงเบลอ ================= -->
+<!-- ================= 5 · ปิดท้าย: กรอบมืด พื้นเป็นภาพจากแอปเบลอ ================= -->
 <section class="final" id="start">
   <div class="frame">
     <div class="mosaic" aria-hidden="true">
-      <img src="assets/landing/photos/board.jpg" alt=""><img src="assets/landing/photos/hands.jpg" alt=""><img src="assets/landing/photos/chalk.jpg" alt=""><img src="assets/landing/photos/notes.jpg" alt="">
-      <img src="assets/landing/photos/study.jpg" alt=""><img src="assets/landing/note-photo.jpg" alt=""><img src="assets/landing/photos/math.jpg" alt=""><img src="assets/landing/photos/class.jpg" alt="">
+      <img src="src/landing/screens-v0.43.2/tasks-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async">
+      <img src="src/landing/screens-v0.43.2/attach-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async">
+      <img src="src/landing/screens-v0.43.2/calendar-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async">
+      <img src="src/landing/screens-v0.43.2/add-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async">
+      <img src="src/landing/screens-v0.43.2/note-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async">
+      <img src="src/landing/screens-v0.43.2/home-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async">
+      <img src="src/landing/screens-v0.43.2/library-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async">
+      <img src="src/landing/screens-v0.43.2/focus-card.webp" width="440" height="440" alt="" loading="lazy" decoding="async">
     </div>
     <div class="fin">
       <h2 class="rv">คาบหน้า<br>ไม่ต้องกลัวลืมอะไร</h2>
-      <p class="rv" style="--i:1">ตอบ 5 ข้อ ใช้เวลาไม่ถึง 1 นาที แล้วเริ่มจดงานแรกได้เลย</p>
+      <p class="rv" style="--i:1">เปิด SABAii แล้วเริ่มจดงานแรกของคุณ</p>
       <div class="ctas rv" style="--i:2"><a class="btn light app-link" href="index.html">เปิด SABAii</a><a class="btn line" href="#story">ดูว่าทำงานยังไง</a></div>
     </div>
-    <footer class="foot"><span>SABAii.com · รุ่นทดลอง 0.8</span><span>งานทั้งหมดเก็บในเครื่องของคุณ</span><a href="privacy/">ความเป็นส่วนตัว</a><a href="data-deletion/">ลบข้อมูล</a><span class="credit">รูปถ่ายจาก <a href="assets/landing/photos/CREDITS.txt">Unsplash</a></span></footer>
+    <footer class="foot"><span>SABAii · sabaii.app</span><a href="privacy/">ความเป็นส่วนตัว</a><a href="data-deletion/">ลบข้อมูล</a></footer>
   </div>
 </section>
 </main>
 
 <!-- ปุ่มลอยล่างจอ (โผล่หลังพ้นฉากแรก) -->
-<div class="dock" aria-hidden="true"><span class="dots"><i style="--c:#7C4DFF"></i><i style="--c:#F08A24"></i><i style="--c:#1769D2"></i><i style="--c:#14A06A"></i></span><span class="dk-t">เข้าด้วย Google ครั้งเดียว ใช้ได้ทุกเครื่อง</span><a class="btn sm dark app-link" href="index.html" tabindex="-1">ลองใช้เลย</a></div>
+<div class="dock" aria-hidden="true"><span class="dots"><i style="--c:#7C4DFF"></i><i style="--c:#F08A24"></i><i style="--c:#1769D2"></i><i style="--c:#14A06A"></i></span><span class="dk-t">เข้าสู่ระบบเพื่อเริ่มจัดการงาน</span><a class="btn sm dark app-link" href="index.html" tabindex="-1">ลองใช้เลย</a></div>
 
 <button class="handbtn" type="button" aria-pressed="false" aria-label="ลองโบกมือ (เปิดกล้องหน้า ภาพไม่ออกจากเครื่อง)"><svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 00-4 0v5M14 10V4a2 2 0 00-4 0v6M10 10.5V6a2 2 0 00-4 0v8"/><path d="M18 8a2 2 0 114 0v6a8 8 0 01-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 012.8-2.8L7 15"/></svg><span>โบกมือ</span></button>
 
