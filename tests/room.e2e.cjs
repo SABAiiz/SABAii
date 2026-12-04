@@ -515,7 +515,7 @@ async function main() {
   await page.fill('#rm-card-title', 'ทำการทดลอง + ถ่ายรูป'); await page.fill('#rm-card-due', ymd(9));
   await page.locator('.rm-owners-pick button', { hasText: 'ต้น' }).click();
   await page.click('#rm-card-go'); await wait(800);
-  const reachToast = await toastText();
+  const reachToast = await toastText(); await shot('room-reach');
   check('กลุ่ม: เพิ่มแล้วบอกว่าเด้งบอกเพื่อนกี่คน + ใครยังไม่เปิดแจ้งเตือน', reachToast.includes('เด้งบอกเพื่อน 1 คน') && reachToast.includes('มายด์ ยังไม่เปิดแจ้งเตือน'), reachToast);
   const gc = db.cards.find(c => c.title === 'ทำการทดลอง + ถ่ายรูป');
   check('กลุ่ม: การ์ดขึ้นทันที (ไม่ต้องโหวต) · มีชื่อคนทำบนการ์ด', gc?.state === 'live' && gc.owners.join() === 'f2' && (await page.locator('.rm-card', { hasText: 'ทำการทดลอง' }).locator('.rm-own').innerText()) === 'ต้น');
