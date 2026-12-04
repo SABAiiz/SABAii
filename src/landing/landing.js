@@ -217,7 +217,7 @@
     portal.className = 'portal';
     portal.style.setProperty('--cx', (r.left + r.width / 2).toFixed(0) + 'px'); portal.style.setProperty('--cy', (r.top + r.height / 2).toFixed(0) + 'px');
     document.body.append(portal);
-    root.classList.add('leaving'); handStop();
+    root.classList.add('leaving');
     requestAnimationFrame(() => requestAnimationFrame(() => portal.classList.add('open')));
     setTimeout(() => { location.href = a.href; }, 640);
   });
