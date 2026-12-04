@@ -27,7 +27,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.waitForSelector('#ob-skip'); await page.locator('#ob-skip').click(); await wait(400);
   await page.waitForSelector('.nb-add');
   check('0.11 หน้าสมุด: การ์ดวิชา + ปุ่ม "เพิ่ม วิชา/โปรเจกต์" + ชวนเริ่มโปรเจกต์แรก', await page.locator('.nb-add').isVisible() && (await page.locator('.nb-card').count()) >= 8 && await page.locator('.nb-proj.empty').isVisible());
-  check('0.11 วิชาที่ยังไม่มีสมุด = "แตะเพื่อเริ่มจด"', (await page.locator('.nb-card', { hasText: 'ฟิสิกส์' }).textContent()).includes('แตะเพื่อเริ่มจด'));
+  const physics = page.getByRole('button', { name: 'ฟิสิกส์', exact: true });
+  check('วิชาที่ยังไม่มีสมุดแสดงชื่อวิชาและกดเปิดได้', await physics.isVisible() && await physics.isEnabled());
 
   // สมุดของวิชาฟิสิกส์ (แบบเริ่มเขียนเลย ไม่มีหน้าปก)
   await page.locator('.nb-add').click(); await wait(400);

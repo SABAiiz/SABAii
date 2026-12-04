@@ -58,11 +58,11 @@ export function notebookView(root) {
     const open = tasks.filter(x => x.status !== 'done').length;
     const b = s.id ? subjectBook(s.id) : null, n = b ? app.store.pagesOf(b.id).length : 0;
     const name = nameOf(s) || 'ไม่ระบุวิชา', ex = examSoon(tasks); // มีป้ายสอบ = ตัดคำว่าค้างออก ไม่ให้ชนป้าย
-    const meta = b ? `${n} หน้า${open && !ex ? ` · ค้าง ${open}` : ''}` : open ? `ค้าง ${open} งาน` : s.id ? 'แตะเพื่อเริ่มจด' : '';
-    return h('button.nb-card', { onclick: () => { app.svTab = 'notes'; location.hash = '#/subject/' + (s.id || 'none'); }, 'aria-label': `${s.name || name} · ${meta}${ex ? ' · ' + ex : ''}`, style: { '--c': s.color || '#69778F' } },
+    const meta = b ? `${n} หน้า${open && !ex ? ` · ค้าง ${open}` : ''}` : open ? `ค้าง ${open} งาน` : '';
+    return h('button.nb-card', { onclick: () => { app.svTab = 'notes'; location.hash = '#/subject/' + (s.id || 'none'); }, 'aria-label': [s.name || name, ex, meta].filter(Boolean).join(' · '), style: { '--c': s.color || '#69778F' } },
       peeks(b),
       h('span.si-box', { html: subjIcon(s) }),
-      h('b', name), ex ? h('small.ex', [ex, b ? `${n} หน้า` : ''].filter(Boolean).join(' · ')) : h('small', meta));
+      h('b', name), ex ? h('small.ex', [ex, b ? `${n} หน้า` : ''].filter(Boolean).join(' · ')) : meta ? h('small', meta) : null);
   }).filter(Boolean);
   cards.push(h('button.nb-add', { type: 'button', onclick: () => bookDialog(), 'aria-label': 'เพิ่มวิชาหรือโปรเจกต์' },
     h('span', { html: ic('plus') }), h('b', 'เพิ่ม'), h('small', 'วิชา/โปรเจกต์')));

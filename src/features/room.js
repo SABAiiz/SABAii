@@ -569,12 +569,11 @@ function quickRow() {
 const CHAT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>';
 
 function emptyState() {
-  const demo = [['ม', 205], ['ต', 140], ['น', 260], ['ป', 40], ['จ', 330]];
   return [h('div.phead', h('h1', 'ห้อง')),
     h('section.rm-hello',
-      h('div.rm-demo', { 'aria-hidden': 'true' }, demo.map(([l, hue], i) => h('span.rm-face', { style: { '--s': '54px', '--hue': hue, '--i': i } }, h('b', l), h('i.rm-dot.' + (i < 2 ? 'doing' : i < 4 ? 'on' : 'off'))))),
+      h('span.rm-hello-icon', { html: ic('users') }),
       h('h2', 'ห้องเรียน ชมรม หรือกลุ่ม'),
-      h('p', 'ทุกคนในห้องเห็นงานชุดเดียวกัน คนเดียวเพิ่มการ์ด ทั้งห้องได้ แต่ละคนติ๊กของตัวเองว่าทำถึงไหน มีงานหรือนัดใหม่ก็แจ้งเตือน'),
+      h('p', 'แชร์งานและนัดหมายในห้อง แล้วเช็กความคืบหน้าของตัวเอง'),
       rm.err ? h('p.rm-err', rm.err) : '',
       h('div.rm-cta',
         h('button.btn.primary', { onclick: createSheet }, 'สร้างห้อง'),

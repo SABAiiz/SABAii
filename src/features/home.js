@@ -4,12 +4,11 @@
 //                        แผ่นเหลือการ์ดงาน: เพิ่มโน้ต รูป/ข้อความ/เสียง + ทำเลย (จับเวลา) → เสร็จแล้ว
 //   0.42 ดึงลง = "กำแพงโน้ต" แบบบอร์ด Pinterest (เจ้าของ: "จากที่เป็นโน้ตเดียวแล้วเลื่อน ลองทำสไตล์คล้าย pinterest")
 //        โน้ตทุกงานเรียง 2 คอลัมน์สูงไม่เท่ากันตามรูปจริง · กรองตามวิชา · แตะโน้ต = เปิดหน้างานนั้น (หน้าเดิม) · ย้อนกลับ = กลับกำแพง
-import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen } from '../ui/kit.js';
+import { h, ic, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen } from '../ui/kit.js';
 import { daysBetween } from '../domain/dates.js';
 import { focusElapsed, focusPlan, durText } from '../domain/tasks.js';
 import { toneOf } from '../domain/tone.js';
-import { previewBackground } from '../ui/load-art.js';
-import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf } from './shared.js';
+import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, notesOf, urlOf } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 import { addTask, addNote, editTask, noteEl } from './add.js';
 import { notePane } from './notestyle.js';
@@ -429,66 +428,29 @@ function renderHome() {
   const empty = !S().tasks.some(t => !t.deleted_at && t.status !== 'done');
   paneHome.replaceChildren(
     h('div.brandrow', h('span.hdate', (d => `${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`)(new Date())), withPhoto(h('a.avatar.grad', { href: '#/me', 'aria-label': 'หน้าฉัน' }, (name || 'ฉ').slice(0, 1)))),
-    h('h1.big', name ? [h('span.g', `${name},`), h('br')] : '', 'จดงานอะไรดี?'),
+    h('h1.big', 'จดงานอะไรดี?'),
     h('div.tiles',
-      tile('speak', 'พูด', 'พูดเอง หรือฟังครู', () => addTask('voice')),
-      tile('attach', 'แนบรูป', 'จากอัลบั้ม/แชท', () => addTask('photo')),
-      tile('type', 'พิมพ์', 'พิมพ์สั้นๆ ก็รู้เรื่อง', () => addTask('text')),
-      tile('shoot', 'ถ่ายรูป', 'กระดาน · ใบงาน', () => addTask('camera'))),
+      tile('speak', 'พูด', 'mic', () => addTask('voice'), 'พูดเอง หรือฟังครู'),
+      tile('attach', 'แนบรูป', 'img', () => addTask('photo')),
+      tile('type', 'พิมพ์', 'text', () => addTask('text')),
+      tile('shoot', 'ถ่ายรูป', 'camera', () => addTask('camera'))),
     h('label.search', h('span', { html: ic('search') }), input,
       h('button.chip', { type: 'button', 'aria-label': `กรองตามวัน: ${WHEN[hs.when]}`, onclick: () => { const ks = Object.keys(WHEN); hs.when = ks[(ks.indexOf(hs.when) + 1) % ks.length]; renderHome(); }, html: ic('cal') + `<span>${WHEN[hs.when]}</span>` })),
     h('div.sec', h('h2', !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), h('span', !focus && list.length ? `${list.length} งาน` : '')),
     list.length ? h('ul.tlist', shown.map((t, i) => h('li.trow', { style: { '--c': subj(t.subject_id).color || '#69778F', '--k': i } },
       h('button.main', { onclick: () => openNotes(t.id) }, thumbOf(t, i < TOP) || badge(subj(t.subject_id)),
-        h('div', h('b', t.pinned_at ? h('span', { html: ic('pin'), class: 'pinmark', 'aria-label': 'ปักหมุด' }) : '', fullTitle(t)),
-          h('small', dueLine(t), t.id === fresh ? h('span.tag.new', 'ใหม่') : '', t.source === 'sample' ? h('span.tag', 'ตัวอย่าง') : t.source === 'teacher' ? h('span.tag.teach', 'ฟังครู') : ''))),
+        h('div', h('b', t.pinned_at ? h('span', { html: ic('pin'), class: 'pinmark', 'aria-label': 'ปักหมุด' }) : '', t.title),
+          h('small', nameOf(subj(t.subject_id)) ? nameOf(subj(t.subject_id)) + ' · ' : '', dueLine(t), t.id === fresh ? h('span.tag.new', 'ใหม่') : '', t.source === 'sample' ? h('span.tag', 'ตัวอย่าง') : t.source === 'teacher' ? h('span.tag.teach', 'ฟังครู') : ''))),
       h('button.go' + (t.status === 'doing' ? '.doing' : ''), { onclick: () => openNotes(t.id), 'aria-label': `${t.status === 'doing' ? 'กำลังทำ' : 'ทำเลย'} ${t.title}` }, t.status === 'doing' ? 'กำลังทำ' : h('i')))))
-      : empty ? h('div.empty-note', h('b', 'วันนี้ยังไม่มีงานที่ต้องทำ'), h('p', 'เพิ่มงานด้วยปุ่มด้านบน'),
+      : empty ? h('div.empty-note', h('b', 'วันนี้ยังไม่มีงานที่ต้องทำ'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('text') }, '+ เพิ่มงานใหม่'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
       : h('div.empty-note', 'ไม่พบงานที่ตรงกับที่ค้นหา'),
   );
   if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
 }
-/* ปุ่มเพิ่มงาน 4 แบบ (0.9.3): แต่ละกล่องมีภาพเล่าเรื่องของตัวเอง แบบหน้าแนะนำ
-   พูด = กรมท่า คลื่นเสียงขยับ (ทางลัดที่เร็วสุด) · แนบรูป = รูปตัวอย่าง 3 ใบซ้อนกัน · พิมพ์ = ประโยคตัวอย่างพิมพ์เอง · ถ่ายรูป = ช่องเล็งกล้องบนรูปกระดาน */
-const TYPE_EX = ['คณิต ใบงาน 7 ส่งพน.', 'ฟิสิกส์ สอบย่อย อ.หน้า', 'อังกฤษ ท่องศัพท์ ส่งศ.'];
-let typeTimer = 0, recTimer = 0;
-/** ความดังของเสียงพูดหนึ่งช่วง (พยางค์ขึ้นลง + เว้นหายใจ) ใช้วาดคลื่นในกล่อง "พูด" */
-const VOICE = [.18, .32, .58, .9, .66, .4, .74, .52, .22, .1, .08, .26, .62, 1, .78, .46, .7, .38, .16, .3, .54, .82, .6, .34, .12, .08, .1, .44, .72, .56, .88, .5, .28, .42, .2, .1];
-/** รูปตัวอย่างในกล่อง "แนบรูป" — ใช้รูปชุดเดียวกับหน้าแนะนำเสมอ (ไม่ดึงโน้ตที่ผู้ใช้บันทึกไว้มาโชว์ — เจ้าของสั่ง) */
-function tileArt(art) {
-  if (art === 'speak') {
-    // แบบเครื่องอัดเสียง: จุดแดง + เวลาเดิน · คลื่นเสียงเส้นบางรูปทรงคำพูดจริง (มีช่วงเงียบ) ไหลเข้าหัวอ่าน — ไม่ใช่แท่งเท่า ๆ กันเรืองแสง
-    const bars = () => VOICE.map(a => h('i', { style: { '--a': a } }));
-    const clock = h('span.ta-clock', '0:07');
-    clearInterval(recTimer);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { let sec = 7; recTimer = setInterval(() => {
-      if (!clock.isConnected) return clearInterval(recTimer);
-      if (document.hidden || isNoteMode() || !$('#page').hidden) return;
-      sec = sec >= 24 ? 3 : sec + 1; clock.textContent = `0:${String(sec).padStart(2, '0')}`;
-    }, 1000); }
-    return h('span.ta.ta-speak', h('span.ta-rec', h('i'), clock), h('span.ti-ic', { html: ic('mic') }),
-      h('span.ta-wave', h('span.ta-strip', bars(), bars())), h('i.ta-head'));
-  }
-  if (art === 'attach') return h('span.ta.ta-attach', ['board', 'notes', 'chalk'].map((name, i) => h('i', { style: { backgroundImage: previewBackground(name), '--k': i } })));
-  if (art === 'type') {
-    const out = h('span.ta-txt'), wrap = h('span.ta.ta-type', h('span.ta-in', out, h('i.ta-caret')));
-    clearInterval(typeTimer);
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (calm) out.textContent = TYPE_EX[0];
-    else { let e = 0, c = 0; typeTimer = setInterval(() => {
-      if (!out.isConnected) return clearInterval(typeTimer);
-      if (document.hidden || isNoteMode() || !$('#page').hidden) return;
-      const w = [...TYPE_EX[e]];
-      if (c <= w.length) out.textContent = w.slice(0, c++).join('');
-      else if (c++ > w.length + 18) { c = 0; e = (e + 1) % TYPE_EX.length; }
-    }, 90); }
-    return wrap;
-  }
-  return h('span.ta.ta-shoot', { style: { backgroundImage: previewBackground('chalk') } }, h('span.ta-vf'), h('span.ti-ic', { html: ic('camera') }));
-}
-const tile = (art, name, sub, onclick) => h('button.tile', { onclick, 'data-art': art, 'aria-label': `${name} — ${sub}` }, tileArt(art), h('b', name), h('small', sub));
+const tile = (art, name, icon, onclick, hint = '') => h('button.tile', { onclick, 'data-art': art },
+  h('span.tile-icon', { html: ic(icon) }), h('b', name), hint ? h('small', hint) : null);
 /** รูปย่อจากรูปโน้ตล่าสุดของงาน (ไม่มีรูป = ใช้ป้ายวิชาเดิม) */
 const thumbOf = (t, eager) => {
   const img = notesOf(t.id).findLast(n => n.kind === 'image' && n.blob);
