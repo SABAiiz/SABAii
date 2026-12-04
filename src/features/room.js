@@ -183,6 +183,7 @@ async function load(force = false) {
     // เตรียมรูปของห้องนี้ไว้ก่อน (เปิดแอป = โหลดตั้งแต่ยังไม่แตะแท็บห้อง) → แตะแล้วรูปขึ้นพร้อมกระดาน
     Promise.all((v?.cards || []).filter(c => c.photo).map(c => warmPhoto(c.photo))).then(got => got.some(Boolean) && rerender());
     fillMinePhotos(v);
+    syncMine(v);
     warmOthers();
     if (rm.view) attachStudy({ live: getLive, view: () => rm.view, me: () => cloud().user()?.id, face,
       setCard: async (c, status) => { if (await call('room_card_set', { p_card: c.id, p_status: status }, status === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน` : null)) load(true); } });
@@ -195,6 +196,7 @@ async function load(force = false) {
     if (rm.again) { rm.again = false; load(true); }
     rerender(); navDot();
     if (rm.rooms && onRoom()) joinPending();
+    if (rm.offer && rm.view?.room.id === rm.offer && !rm.loading) { rm.offer = null; setTimeout(offerUpcoming, 500); }
   }
 }
 /** 0.32 เปิดห้องอยู่ = เห็นของใหม่ของห้องนั้นแล้ว (เลขแดงบนชิปห้องหาย) */
@@ -276,7 +278,19 @@ function grouped(list) {
   const DATED = new Set(['pending', 'late', 'week', 'later', 'hidden']); // หัวข้อที่ยังไม่บอกวัน → การ์ดบอกวันเอง
   // 0.37 รอยืนยัน: บอกสั้น ๆ ว่าทำไมต้องกด (คนใหม่ไม่รู้)
   const tip = k => k === 'pending' ? h('p.rm-ptip', kindOf() === 'class' ? 'เพื่อนเพิ่มงานนี้ ถ้าครูสั่งจริงช่วยกด ✓ · ครบ 2 คน การ์ดขึ้นให้ทั้งห้อง' : 'เพื่อนเพิ่มงานนี้ ช่วยกด ✓ ยืนยัน · ครบ 2 คน การ์ดขึ้นให้ทุกคน') : '';
-  return Object.keys(NAMES).map(k => { const cs = list.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, NAMES[k], h('span', String(cs.length))), tip(k), cs.map(c => card(c, DATED.has(k)))] : ''; });
+  // 0.46 คนเพิ่งเข้าห้อง: งานที่เลยกำหนดไปแล้วตั้งแต่ก่อนฉันเข้า ไม่ใช่งานที่ฉันค้าง → พับเป็นแถวเดียวไว้ท้ายสุด (เดิมขึ้นแดงเป็นกองบนสุด คนใหม่ตกใจ)
+  const old = list.filter(beforeMe), rest = list.filter(c => !beforeMe(c));
+  const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, NAMES[k], h('span', String(cs.length))), tip(k), cs.map(c => card(c, DATED.has(k)))] : ''; });
+  if (!old.length) return groups;
+  return [...groups, h('button.rm-old', { type: 'button', id: 'rm-old', 'aria-expanded': String(!!rm.showOld), onclick: () => { rm.showOld = !rm.showOld; rerender(); } },
+      h('span', h('b', `งานก่อนคุณเข้าห้อง ${old.length} งาน`), h('small', 'เลยกำหนดไปแล้วตั้งแต่ก่อนคุณเข้ามา · ไม่ต้องตกใจ')), h('i', { 'aria-hidden': 'true' }, rm.showOld ? '▴' : '▾')),
+    rm.showOld ? old.map(c => card(c, true)) : ''];
+}
+/** การ์ดที่เลยกำหนดไปแล้ว และเพิ่มก่อนฉันเข้าห้อง (ไม่ใช่งานค้างของฉัน) */
+function beforeMe(c) {
+  const j = rm.view?.room.joined_at;
+  return !!j && stateOf(c) === 'live' && !isEvent(c) && c.status !== 'done' && !!c.due_date && daysBetween(today(), c.due_date) < 0
+    && !!c.created_at && Date.parse(c.created_at) < Date.parse(j);
 }
 const isNew = c => !c.mine && c.created_at && Date.now() - Date.parse(c.created_at) < 24 * 3600e3;
 const inMine = c => S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
@@ -415,7 +429,7 @@ function card(c, showDate = true) {
 
 /** การ์ดพระเอก: งานที่ห้อง "รีบที่สุด" (เลยกำหนด/ใกล้สุด ที่ฉันยังไม่เสร็จ) · หน้าปกเป็นรูปกระดาน สีพื้นจากรูป · หน้าเพื่อนที่เสร็จแล้ว · ทำด้วยกัน */
 function heroOf(v) {
-  const cs = v.cards.filter(c => stateOf(c) === 'live' && c.due_date && daysBetween(today(), c.due_date) <= 7
+  const cs = v.cards.filter(c => stateOf(c) === 'live' && c.due_date && daysBetween(today(), c.due_date) <= 7 && !beforeMe(c)
       && (isEvent(c) ? daysBetween(today(), c.due_date) >= 0 && c.status !== 'cant' : c.status !== 'done'))
     .sort((a, b) => a.due_date.localeCompare(b.due_date) || (a.at_time || '99').localeCompare(b.at_time || '99'));
   return cs.find(isEvent) || cs[0] || null; // ชมรม: นัดที่ใกล้สุดเป็นพระเอกก่อน
@@ -593,7 +607,7 @@ function joinSheet(pre = '') {
     if (inp.value.length !== 6) { toast('รหัสห้องมี 6 ตัว'); inp.focus(); return; }
     const r = await call('room_join', { p_code: inp.value });
     if (!r) return;
-    closeModal(); toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; pickRoom(r.id);
+    closeModal(); toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id);
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', inp, h('p.muted', pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (ปุ่ม "ชวน" มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
@@ -840,7 +854,7 @@ function cardSheet(c) {
   const mineAlready = S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
   openModal({ title: c.title, label: 'การ์ดของห้อง', body: h('div.rm-sheet', { style: { '--c': s?.color || '#5E6B85' } },
     c.photo ? photoBtn(c.photo, 'รูปกระดาน') : '',
-    h('p.rm-meta', h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) }), h('span', h('b', c.subject || (kindOf() === 'class' ? 'ไม่ระบุวิชา' : 'งาน')), h('small', `${due.text} · ${c.mine ? 'ฉันเพิ่ม' : (c.by || 'เพื่อน') + 'เพิ่ม'}`)), ring(c.done, all)),
+    h('p.rm-meta', h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) }), h('span', h('b', c.subject || (kindOf() === 'class' ? 'ไม่ระบุวิชา' : 'งาน')), h('small', `${due.text} · ${c.mine ? 'ฉันเพิ่ม' : (c.by || 'เพื่อน') + 'เพิ่ม'}${c.edited_at ? ' · แก้แล้ว' : ''}`)), ring(c.done, all)),
     kindOf() === 'group' || (c.owners || []).length ? ownersRow(c) : '',
     h('p.rm-grp', 'ของฉันทำถึงไหนแล้ว'),
     h('div.rm-seg', { role: 'group', 'aria-label': 'สถานะของฉัน' }, LANES.map(([k, label]) => h('button', { 'aria-pressed': String(c.status === k), onclick: () => set(k) }, label))),
@@ -849,6 +863,7 @@ function cardSheet(c) {
       h('button.btn.ghost', { disabled: mineAlready, onclick: async () => {
         closeModal(); await addToMine(c);
       } }, mineAlready ? '✓ อยู่ในงานฉันแล้ว' : '+ ใส่งานฉัน'),
+      editBtn(c),
       c.mine || isMod() ? h('button.btn.danger', { onclick: async () => {
         closeModal();
         if (!await confirmBox({ title: 'ลบการ์ดนี้ของห้อง?', body: 'เพื่อนทุกคนจะไม่เห็นการ์ดนี้แล้ว', ok: 'ลบการ์ด', danger: true })) return;
@@ -871,7 +886,7 @@ function eventSheet(c) {
     h('p.rm-meta', h('span.rm-evic', '📅'), h('span', h('b', eventWhen(c) || 'ยังไม่บอกวัน'), h('small', [c.place, (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'นัด'].filter(Boolean).join(' · ')))),
     h('p.rm-grp', 'ไปไหม'), rsvpBtns(c),
     h('div.rm-yes', going.length ? h('span.rm-faces', going.slice(0, 6).map(m => face(m, 24, false))) : '', h('small', `ไปแน่ ${going.length} · ไปไม่ได้ ${c.cant || 0} · ยังไม่ตอบ ${Math.max(0, rm.view.members.length - going.length - (c.cant || 0))}`)),
-    h('div.rm-sheet-actions', delBtn(c), reportBtn(c))) });
+    h('div.rm-sheet-actions', editBtn(c), delBtn(c), reportBtn(c))) });
 }
 /** 0.41 รายงานการ์ดของคนอื่น (ครบ 3 คน = ซ่อนเอง) */
 function reportBtn(c) {
@@ -883,6 +898,96 @@ function delBtn(c) {
     if (!await confirmBox({ title: 'ลบการ์ดนี้ของห้อง?', body: 'เพื่อนทุกคนจะไม่เห็นการ์ดนี้แล้ว', ok: 'ลบการ์ด', danger: true })) return;
     if (await call('room_card_delete', { p_card: c.id }, 'ลบการ์ดแล้ว')) load(true);
   } }, 'ลบการ์ด') : '';
+}
+/* ---- 0.46 แก้การ์ดของห้อง (คนเพิ่ม · หัวห้อง/ผู้ดูแล) แทน "ลบแล้วเพิ่มใหม่" — งานของฉันที่ผูกกับการ์ดตามไปเอง (syncMine) ---- */
+const canEdit = c => (c.mine || isMod()) && !(rm.view?.room.muted_until && !isMod());
+function editBtn(c) {
+  return canEdit(c) ? h('button.btn.ghost.rm-edit', { id: 'rm-edit', onclick: () => { closeModal(); setTimeout(() => editSheet(c), 300); } }, h('span', { html: ic('edit') }), 'แก้ไข') : '';
+}
+function editSheet(c) {
+  const ev = isEvent(c), kind = kindOf();
+  let picked = c.subject || '';
+  const title = h('input.field', { id: 'rm-edit-title', value: c.title, maxlength: 120, 'aria-label': ev ? 'ชื่อนัด' : 'ชื่องาน', autocomplete: 'off' });
+  const date = h('input.field', { id: 'rm-edit-due', type: 'date', value: c.due_date || '', 'aria-label': ev ? 'วันนัด' : 'กำหนดส่ง' });
+  const timeIn = h('input.field', { id: 'rm-edit-time', type: 'time', value: c.at_time || '', 'aria-label': 'เวลา' });
+  const placeIn = h('input.field', { id: 'rm-edit-place', value: c.place || '', maxlength: 60, placeholder: 'ที่ไหน', 'aria-label': 'ที่ไหน', autocomplete: 'off' });
+  const subs = visibleSubjects();
+  if (picked && !subs.some(s => s.name === picked)) subs.push({ name: picked, color: '#5E6B85' }); // วิชาที่เพื่อนตั้ง แต่เครื่องเราไม่มี
+  const chips = h('div.rm-chips', { role: 'group', 'aria-label': 'วิชา' }, subs.map(s => h('button', { type: 'button', style: { '--c': s.color }, 'aria-pressed': String(s.name === picked), onclick: e => {
+    picked = picked === s.name ? '' : s.name;
+    chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget && !!picked)));
+  } }, s.name.replace(/^ภาษา/, ''))));
+  const dirty = () => title.value.trim() !== c.title || (date.value || '') !== (c.due_date || '') || picked !== (c.subject || '')
+    || (ev && ((timeIn.value || '') !== (c.at_time || '') || placeIn.value.trim() !== (c.place || '')));
+  const go = async () => {
+    const t = title.value.trim();
+    if (!t) { title.focus(); return; }
+    if (ev && !date.value) { toast('นัดต้องมีวัน'); date.focus(); return; }
+    if (!dirty()) { closeModal(true); return; }
+    const ok = await call('room_card_edit', { p_card: c.id, p_title: t, p_subject: picked || null, p_due: date.value || null,
+      p_time: ev ? timeIn.value || null : null, p_place: ev ? placeIn.value.trim() || null : null });
+    if (!ok) return;
+    Object.assign(c, { title: t, subject: picked || null, due_date: date.value || null, edited_at: new Date().toISOString() });
+    closeModal(true);
+    const synced = await syncCard(c);
+    toast(synced ? 'แก้การ์ดแล้ว · งานในงานฉันเปลี่ยนตามด้วย' : 'แก้การ์ดแล้ว เพื่อนเห็นของใหม่ทันที');
+    load(true);
+  };
+  title.onkeydown = e => { if (e.key === 'Enter') go(); };
+  const pendNote = stateOf(c) === 'pending' && !isMod() && (c.yes || []).length ? h('p.rm-tip', 'แก้ชื่อหรือวันส่ง = เพื่อนต้องยืนยันใหม่ (ยืนยันของเดิมไว้)') : '';
+  openModal({ title: ev ? 'แก้นัด' : 'แก้การ์ด', isDirty: dirty, body: h('div.rm-form',
+    title,
+    kind === 'class' && !ev ? [h('p.rm-grp', 'วิชา'), chips] : '',
+    h('p.rm-grp', ev ? 'วันนัด' : 'กำหนดส่ง'), date,
+    ev ? [h('p.rm-grp', 'เวลา · ที่ไหน'), h('div.row2', timeIn, placeIn)] : '',
+    pendNote,
+    h('p.rm-tip', c.mine ? 'เพื่อนในห้องเห็นการ์ดที่แก้ทันที' : `คุณเป็น${ROLES[myRole()][1]} แก้การ์ดของ${c.by || 'เพื่อน'}ได้ · การ์ดจะบอกว่าแก้แล้ว`)),
+    foot: h('button.btn.primary', { id: 'rm-edit-go', onclick: go }, 'บันทึก') });
+  setTimeout(() => title.focus(), 300);
+}
+/** การ์ดถูกแก้ → งานของฉันที่ใส่จากการ์ดนี้เปลี่ยนตาม (ชื่อ · วันส่ง · วิชา) · จำว่าตามการ์ดรุ่นไหนแล้ว (room_edit) จะได้ไม่ทับซ้ำ */
+async function syncCard(c) {
+  const t = S().tasks.find(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
+  if (!t || !c.edited_at || t.room_edit === c.edited_at) return false;
+  const patch = { room_edit: c.edited_at };
+  if (c.title && c.title !== t.title) patch.title = c.title;
+  if ((c.due_date || null) !== (t.due_date || null)) patch.due_date = c.due_date || null;
+  const s = subjectFor(c.subject); if (s && s.id && s.id !== t.subject_id) patch.subject_id = s.id;
+  await app.store.patchTask(t.id, patch);
+  return Object.keys(patch).length > 1;
+}
+async function syncMine(v) {
+  const changed = [];
+  for (const c of v?.cards || []) if (c.edited_at && !c.mine) try { if (await syncCard(c)) changed.push(c); } catch {}
+  for (const c of v?.cards || []) if (c.edited_at && c.mine) try { await syncCard(c); } catch {}
+  if (changed.length) toast(changed.length === 1 ? `เพื่อนแก้ “${changed[0].title}” · งานของฉันเปลี่ยนตามแล้ว` : `เพื่อนแก้การ์ด ${changed.length} ใบ · งานของฉันเปลี่ยนตามแล้ว`);
+}
+/* ---- 0.46 เพิ่งเข้าห้อง → ถามครั้งเดียว: ใส่งานที่ยังไม่ถึงกำหนดเข้างานฉันเลยไหม (เดิมแท็บงานว่าง ต้องกดใส่ทีละใบ) ---- */
+function offerUpcoming() {
+  const v = rm.view; if (!v || document.querySelector('.modal.show')) return;
+  const list = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c) && c.status !== 'done' && c.due_date && daysBetween(today(), c.due_date) >= 0 && !inMine(c))
+    .sort((a, b) => a.due_date.localeCompare(b.due_date)).slice(0, 20);
+  if (!list.length) return;
+  const pick = new Set(list.map(c => c.id));
+  const goBtn = h('button.btn.primary', { id: 'rm-offer-go' });
+  const paint = () => { goBtn.textContent = pick.size ? `ใส่ ${pick.size} งานเข้างานฉัน` : 'ไม่ใส่ตอนนี้'; };
+  const rows = list.map(c => h('label.rm-offrow',
+    h('input', { type: 'checkbox', checked: true, onchange: e => { e.target.checked ? pick.add(c.id) : pick.delete(c.id); paint(); } }),
+    h('span', h('b', c.title), h('small', [c.subject, dueText(c.due_date).text].filter(Boolean).join(' · ')))));
+  goBtn.onclick = async () => {
+    const cs = list.filter(c => pick.has(c.id));
+    closeModal(true);
+    if (!cs.length) return toast('ไว้ใส่ทีหลังได้ · แตะการ์ดแล้วกด "+ ใส่งานฉัน"');
+    await app.store.addTasks(cs.map(c => ({ title: c.title, subject_name: c.subject || '', due_date: c.due_date, draft_key: 'room:' + c.id })));
+    toast(`ใส่ ${cs.length} งานแล้ว · ดูได้ที่แท็บงาน`); rerender();
+    for (const c of cs) if (c.photo) copyPhoto(c);
+  };
+  paint();
+  openModal({ title: 'ใส่งานของห้องเข้างานฉันไหม', label: 'งานของห้องที่ยังไม่ถึงกำหนด', body: h('div.rm-offer',
+    h('p', `${v.room.name} มี ${list.length} งานที่ยังไม่ถึงกำหนด ใส่เข้าแท็บงานแล้วจะเตือนคุณเองด้วย`),
+    h('div.rm-offlist', rows),
+    v.cards.some(beforeMe) ? h('p.muted', 'งานที่เลยกำหนดไปก่อนคุณเข้าห้องไม่ได้ใส่ให้') : ''),
+    foot: goBtn });
 }
 /** การ์ดรอยืนยัน / ซ่อนแล้ว: ใครเพิ่ม · ที่มา · ใครยืนยัน · ปุ่มโหวต (หัวห้อง/ผู้ดูแลกดครั้งเดียวมีผลเลย) */
 function pendingSheet(c, s, due) {
@@ -896,7 +1001,7 @@ function pendingSheet(c, s, due) {
     c.mine ? h('p.muted', 'ยืนยันการ์ดตัวเองไม่ได้ · ชวนเพื่อนที่เห็นครูสั่งช่วยกดยืนยัน')
       : h('div.row2', h('button.btn' + (c.my_vote === 'yes' ? '.primary' : '.ghost'), { id: 'rm-vote-yes', onclick: () => { closeModal(); vote(c, 'yes', st === 'hidden'); } }, st === 'hidden' ? 'คืนการ์ด' : yesWord()),
           st === 'pending' ? h('button.btn' + (c.my_vote === 'no' ? '.danger' : '.ghost'), { id: 'rm-vote-no', onclick: () => { closeModal(); vote(c, 'no'); } }, noWord()) : ''),
-    h('div.rm-sheet-actions', delBtn(c), reportBtn(c))) });
+    h('div.rm-sheet-actions', editBtn(c), delBtn(c), reportBtn(c))) });
 }
 
 function addSheet() {

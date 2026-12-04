@@ -212,8 +212,10 @@ const loadImg = src => new Promise(res => { if (!src) return res(null); const i 
 async function shareImage(room, t, color, deps, bg, btnEl) {
   if (btnEl.disabled) return;
   btnEl.disabled = true;
+  t = { ...t, roomName: room.name };
   try {
     await document.fonts?.ready;
+    if (t.logo && !deps.photoUrl(t.logo)) await deps.warm(t.logo); // 0.46 รูปโลโก้ยังไม่โหลด → รอก่อน (เดิมได้ช่องว่าง)
     const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'), FONT = 'Anuphan, "Noto Sans Thai", sans-serif';
     const ink = qrInk(color), deep = bg.style.getPropertyValue('--tdeep') || t.deep;
@@ -264,10 +266,28 @@ async function drawLogo(x, t, deps, l, tp, s, r) {
   else {
     const g = x.createLinearGradient(l, tp, l + s, tp + s); g.addColorStop(0, t.a); g.addColorStop(1, t.b);
     x.fillStyle = g; x.fillRect(l, tp, s, s);
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${Math.round(s * .58)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-    x.fillText(t.emoji, l + s / 2, tp + s / 2 + s * .04);
+    // 0.46 อีโมจิวาดบน canvas ไม่ขึ้นในบางเครื่อง (ไม่มีฟอนต์อีโมจิสี / วาดด้วยสีเดียวกับพื้น) → เดิมได้สี่เหลี่ยมว่าง
+    //   วาดอีโมจิสีขาวบนผืนแยกก่อน ดูว่ามีพิกเซลจริงไหม · ไม่มี = ใช้ตัวอักษรแรกของชื่อห้องแทน
+    const em = emojiTile(t.emoji, Math.round(s));
+    if (em) x.drawImage(em, l, tp, s, s);
+    else { const lum = [t.a, t.b].map(c => hex(c)).flat().reduce((m, v, i) => m + v * [.299, .587, .114][i % 3], 0) / 2; x.fillStyle = lum > 160 ? '#0B1B4D' : '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${Math.round(s * .46)}px Anuphan, "Noto Sans Thai", sans-serif`; x.fillText(initialOf(t.roomName), l + s / 2, tp + s / 2 + s * .03); }
   }
   x.restore();
 }
+function emojiTile(emoji, s) {
+  if (!emoji) return null;
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = s;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `${Math.round(s * .58)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    x.fillText(emoji, s / 2, s / 2 + s * .04);
+    const d = x.getImageData(0, 0, s, s).data; let n = 0, col = 0;
+    for (let i = 3; i < d.length; i += 16) if (d[i] > 40) { n++; if (Math.abs(d[i - 3] - d[i - 1]) > 24 || Math.abs(d[i - 2] - d[i - 1]) > 24) col++; }
+    // ไม่มีอะไรเลย = ไม่มีฟอนต์ · ขาวล้วนเป็นกรอบ (กล่องเต้าหู้) = ก็ไม่มีฟอนต์ — เอาเฉพาะอีโมจิที่มีสีจริง
+    return n > 20 && col > n * .15 ? c : null;
+  } catch { return null; }
+}
+const initialOf = name => [...String(name || '').replace(/^(ห้อง|ชมรม|กลุ่ม)\s*/, '').trim()][0]?.toUpperCase() || '★';
 function fit(x, text, w) { let s = text; while (s.length > 1 && x.measureText(s).width > w) s = s.slice(0, -1); return s === text ? s : s.slice(0, -1) + '…'; }
 function round(x, l, t, w, hh, r) { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + hh, r); x.arcTo(l + w, t + hh, l, t + hh, r); x.arcTo(l, t + hh, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); }
