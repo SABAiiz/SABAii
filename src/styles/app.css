@@ -3226,6 +3226,7 @@ body.wall-on { background: #0C0F1D; }
   --daily-surface: #F5F7FB;
   --daily-divider: #E1E7F0;
   --daily-secondary: #53627C;
+  --daily-urgent: #B92D28;
   --daily-gap: 12px;
   --daily-section-gap: 24px;
   --daily-radius: 16px;
@@ -3261,6 +3262,7 @@ body.wall-on { background: #0C0F1D; }
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   line-height: 1.4; white-space: normal; overflow-wrap: anywhere;
 }
+.pane-home .trow small em, .ti small em, .nb-card small.ex { color: var(--daily-urgent); }
 #nav { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 0 0 1px var(--daily-divider), 0 8px 24px rgba(11,27,77,.09); }
 #nav::before { background: var(--daily-tint); border: 0; box-shadow: none; }
 #nav a { text-shadow: none; }
@@ -3275,9 +3277,11 @@ body.wall-on { background: #0C0F1D; }
 .filters button { padding-inline: clamp(10px, 3vw, 15px); }
 .tl-day { margin-top: 18px; color: var(--daily-secondary); }
 .ti.exam { background: #FFF5F3; box-shadow: none; border-radius: var(--daily-radius); }
+.ti.exam .cd { background: var(--daily-urgent); }
 .qpreview { margin-top: 16px; }
 .qrow { padding-block: 10px; }
 .qrow b { line-height: 1.4; overflow-wrap: anywhere; }
+.qrow .qx { width: var(--daily-control); height: var(--daily-control); }
 .qchip[aria-pressed="true"] { background: var(--daily-primary); }
 
 .rm-hello { padding-top: 16px; }
@@ -3292,4 +3296,3 @@ body.wall-on { background: #0C0F1D; }
 .nb-card { background: var(--daily-surface); box-shadow: none; }
 .nb-card b { white-space: normal; overflow-wrap: anywhere; }
 .nb-card small { color: var(--daily-secondary); }
-.nb-card small.ex { color: var(--error); }
