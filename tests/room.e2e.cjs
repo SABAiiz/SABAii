@@ -46,6 +46,10 @@ function rpc(name, b, uid = ME) {
     case 'room_create': { const r = { id: id(), name: b.p_name.trim(), code: 'K4M2' + (seq % 10) + 'X', head: uid, kind: b.p_kind || 'class' }; db.rooms.push(r); db.members.push({ room: r.id, user: uid, seen: ++db.clock }); return brief(r); }
     case 'room_set_theme': if (roleIn(b.p_room, uid) !== 'head') return err('ตกแต่งห้องได้เฉพาะหัวห้อง', '42501', 403); if (b.p_emoji && /[\x01-\x7f]/.test(b.p_emoji)) return err('อีโมจิไม่ถูกต้อง', '22023', 400); { const t = { p: b.p_preset, photo: b.p_photo || null, logo: b.p_logo || null, emoji: b.p_emoji || null }; db.rooms.find(r => r.id === b.p_room).theme = t; return t; }
     case 'room_set_kind': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.rooms.find(r => r.id === b.p_room).kind = b.p_kind; return null;
+    // 0.45 แจ้งเตือนถึงเพื่อนกี่คน: ในเทสต์ = f2 เปิดไว้ · f1 ยังไม่เปิด (ชื่อ) · คนอื่นไม่นับ
+    case 'room_card_reach': { const c = db.cards.find(x => x.id === b.p_card); if (!c || c.state !== 'live' || !member(c.room)) return null;
+      const others = db.members.filter(m => m.room === c.room && m.user !== c.by && m.user !== uid).map(m => m.user);
+      return { now: others.filter(u => u === 'f2').length, quiet: 0, off: others.filter(u => u === 'f1').map(u => db.profiles[u].name) }; }
     case 'room_notify_set': mrec(b.p_room, uid).notify = b.p_level; return null;
     case 'room_chat_notify_set': if (!['all', 'mention', 'off'].includes(b.p_level)) throw new Error('ค่าไม่ถูกต้อง'); mrec(b.p_room, uid).chat = b.p_level; return null;
     case 'room_snooze': { const t = b.p_minutes ? new Date(Date.now() + b.p_minutes * 60e3).toISOString() : null; mrec(b.p_room, uid).snooze = t; return t; }
@@ -511,6 +515,8 @@ async function main() {
   await page.fill('#rm-card-title', 'ทำการทดลอง + ถ่ายรูป'); await page.fill('#rm-card-due', ymd(9));
   await page.locator('.rm-owners-pick button', { hasText: 'ต้น' }).click();
   await page.click('#rm-card-go'); await wait(800);
+  const reachToast = await toastText();
+  check('กลุ่ม: เพิ่มแล้วบอกว่าเด้งบอกเพื่อนกี่คน + ใครยังไม่เปิดแจ้งเตือน', reachToast.includes('เด้งบอกเพื่อน 1 คน') && reachToast.includes('มายด์ ยังไม่เปิดแจ้งเตือน'), reachToast);
   const gc = db.cards.find(c => c.title === 'ทำการทดลอง + ถ่ายรูป');
   check('กลุ่ม: การ์ดขึ้นทันที (ไม่ต้องโหวต) · มีชื่อคนทำบนการ์ด', gc?.state === 'live' && gc.owners.join() === 'f2' && (await page.locator('.rm-card', { hasText: 'ทำการทดลอง' }).locator('.rm-own').innerText()) === 'ต้น');
   const fc2 = rpc('room_card_add', { p_room: grp.id, p_title: 'เขียนบทนำ', p_due: ymd(8) }, 'f1');

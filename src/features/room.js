@@ -59,7 +59,7 @@ export async function addCardsToRoom(roomId, items) {
   const here = roomId === rm.cur && rm.view?.room.id === roomId ? rm.view : null;
   if (here?.room.muted_until) { toast('ถูกปิดสิทธิ์เพิ่มการ์ดในห้องนี้อยู่'); return null; }
   if (!await ensureTerms()) return null;
-  let added = 0, dup = 0;
+  let added = 0, dup = 0, lastId = null;
   for (const it of items) {
     const same = here?.cards.find(c => stateOf(c) !== 'hidden' && normT(c.title) && normT(c.title) === normT(it.title) && (c.due_date || '') === (it.due || ''));
     if (same) { // ห้องมีงานนี้แล้ว → ไม่เพิ่มซ้ำ · ผูกกับงานของฉัน · ยังรอยืนยัน = นับว่าเรายืนยันด้วย
@@ -76,17 +76,28 @@ export async function addCardsToRoom(roomId, items) {
     const id = await call('room_card_add', { p_room: roomId, p_title: it.title.slice(0, 120), p_subject: it.subject || null, p_due: it.due || null,
       p_source: kindOf(r) === 'class' ? (it.photo ? 'board' : it.src || 'teacher') : null, p_photo: photo, p_tint: tint });
     if (!id) break;
-    added++;
+    added++; lastId = id;
     if (it.taskId) await app.store.patchTask(it.taskId, { draft_key: 'room:' + id }).catch(() => {});
   }
   if (roomId === rm.cur) { rm.lane = 'todo'; load(true); } else { r.fresh = r.fresh || 0; rm.at = 0; }
   const pend = roomId === rm.cur && myRole() === 'member' && kindOf(r) !== 'group';
-  return { added, dup, name: r.name, pend };
+  return { added, dup, name: r.name, pend, reach: lastId && !pend ? await reachText(lastId) : '' };
+}
+/** 0.45 หลังเพิ่มการ์ด: บอกคนเพิ่มว่าแจ้งเตือนถึงเพื่อนกี่คน · ใครยังไม่เปิดแจ้งเตือน (room_card_reach) · ล้ม/ยังรอยืนยัน = ไม่บอก */
+export async function reachText(cardId) {
+  const r = await cloud()?.rpc('room_card_reach', { p_card: cardId }).catch(() => null);
+  return r ? reachLine(r) : '';
+}
+export function reachLine(r) {
+  const off = Array.isArray(r.off) ? r.off : [], now = Number(r.now) || 0, quiet = Number(r.quiet) || 0;
+  const names = off.length > 2 ? `${off.slice(0, 2).join(', ')} และอีก ${off.length - 2} คน` : off.join(', ');
+  return [now ? `เด้งบอกเพื่อน ${now} คน` : '', quiet ? `${quiet} คนพักแจ้งเตือนอยู่` : '',
+    off.length ? `${names} ยังไม่เปิดแจ้งเตือน` : ''].filter(Boolean).join(' · ');
 }
 /** ข้อความสรุปหลังส่ง */
 export function shareText(res) {
   if (!res) return '';
-  return [res.added ? `ส่งให้ ${res.name} ${res.added} งาน${res.pend ? ' · รอเพื่อนยืนยัน 2 คน' : ''}` : '', res.dup ? `${res.dup} งานห้องมีอยู่แล้ว ไม่ส่งซ้ำ` : ''].filter(Boolean).join(' · ');
+  return [res.added ? `ส่งให้ ${res.name} ${res.added} งาน${res.pend ? ' · รอเพื่อนยืนยัน 2 คน' : ''}` : '', res.reach || '', res.dup ? `${res.dup} งานห้องมีอยู่แล้ว ไม่ส่งซ้ำ` : ''].filter(Boolean).join(' · ');
 }
 /** 0.38 ปุ่ม "เพิ่มการ์ด" ในห้อง → จดได้ 4 แบบเหมือนหน้าแรก (ส่งเข้าห้องนี้ + ใส่งานฉันด้วย) · แบบละเอียด (นัด · ใครทำ · รู้มาจากไหน) ยังอยู่ */
 function addPick() {
@@ -961,9 +972,10 @@ function addSheet() {
     const body = { p_room: room.id, p_title: t, p_subject: picked || null, p_due: date.value || null, p_source: kind === 'class' ? src : null, p_photo: photo, p_tint: tint };
     if (ckind === 'event') Object.assign(body, { p_kind: 'event', p_time: timeIn.value || null, p_place: placeIn.value.trim() || null });
     if (owners.size) body.p_owners = [...owners];
-    const id = await call('room_card_add', body, pend ? 'เพิ่มแล้ว · รอเพื่อนยืนยัน 2 คน' : `เพิ่ม${ckind === 'event' ? 'นัด' : 'การ์ด'}ให้ ${room.name} แล้ว`);
+    const id = await call('room_card_add', body, pend ? 'เพิ่มแล้ว · รอเพื่อนยืนยัน 2 คน' : null);
     if (!id) return;
     closeModal(); rm.lane = 'todo'; load(true);
+    if (!pend) { const done = `เพิ่ม${ckind === 'event' ? 'นัด' : 'การ์ด'}ให้ ${room.name} แล้ว`, rt = await reachText(id); toast(rt ? `${done} · ${rt}` : done); }
     } finally { setBusy(false); }
   };
   title.onkeydown = e => { if (e.key === 'Enter') go(); };
