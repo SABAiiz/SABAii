@@ -499,7 +499,7 @@ export function roomView(root, arg) {
   const cp = coverProps(v.room, lk.photo ? (photos.get(lk.photo) || photos.get(lk.photo + '#s') || '') : '');
   const stat = (n, label, on, hot) => h('button.rm-bstat' + (hot ? '.hot' : ''), { onclick: on }, h('b', String(n)), h('small', label));
   put(root,
-    h('header.rm-cover' + cp.cls + '.cv-' + CV(), { style: cp.style },
+    h('header.rm-cover' + cp.cls, { style: cp.style },
       h('div.rm-cv-bg', { 'aria-hidden': 'true' }),
       // 0.43.1 แถวบนสุดเป็นของชิปห้องเต็มความกว้าง (เดิมปุ่มแชร์ QR + ⚙ เบียดจนเห็นห้องอื่นแค่ 1–2 ห้อง)
       roomPills() || '',
@@ -776,8 +776,6 @@ async function leave() {
 }
 /** 0.32 แถบห้องบนสุด (แบบ A): ชิปห้องเรียงแถวเดียว แตะ = สลับทันที · เลขแดง = ของใหม่ที่ยังไม่เห็น · + = สร้าง/เข้าห้อง
     มีห้องเดียว = ไม่มีแถบ (หน้าเหมือนเดิม) */
-/** ทดลองหน้าตาแถบบน (ชั่วคราว ให้เจ้าของเลือก) */
-const CV = () => { try { return localStorage.getItem('sabaii.cv') || 'a'; } catch { return 'a'; } };
 function roomPills() {
   if ((rm.rooms?.length || 0) < 2) return '';
   const el = h('div.rm-pills', { role: 'tablist', 'aria-label': 'ห้องของฉัน' },

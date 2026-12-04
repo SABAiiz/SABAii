@@ -3091,38 +3091,21 @@ body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-colo
 .rm-cover .rm-face { box-shadow: 0 0 0 2.5px rgba(255,255,255,.9); }
 .rm-cover + .rm-err, .rm-cover + .rm-quick { margin-top: 0; }
 
-/* 0.43.1 แถบบนแบบใหม่: ไม่มีลาย ไม่มีไล่จาง · ขอบล่างมน · ชิปห้องเต็มแถว · ปุ่มไม่เบียดชื่อห้อง */
-#page > .rm-cover { padding-bottom: 20px; }
+/* 0.43.1 แถบบนแบบใหม่ (เจ้าของเลือกแบบ C, 4 ธ.ค.): ไม่มีลาย ไม่มีไล่จาง · ชิปห้องเต็มแถว · ปุ่มใหญ่ 2 ปุ่มใต้ชื่อห้อง
+   · หน้าเพื่อนอยู่บนแผ่นขาวขอบมนที่เลื่อนขึ้นมาทับปก */
+#page > .rm-cover { padding-bottom: 0; }
 .rm-cover::after { display: none; }
-.rm-cv-bg { -webkit-mask: none; mask: none; border-radius: 0 0 30px 30px; }
-.rm-cover .rm-hbtn { gap: 7px; font: 700 14px var(--disp); }
-.rm-cover .rm-hbtn svg { width: 18px; height: 18px; }
+.rm-cv-bg { -webkit-mask: none; mask: none; }
 .rm-cover .rm-title h1 { font-size: 26px; -webkit-line-clamp: 1; overflow: hidden; }
 .rlogo.rm-logo { width: 64px; height: 64px; border-radius: 21px; font-size: 34px; box-shadow: 0 0 0 3px rgba(255,255,255,.9); }
-.rm-cover .rm-row { margin-top: 16px; }
-/* A: ปุ่มสองปุ่มเต็มแถวใต้ชื่อห้อง */
-.cv-a .rm-cv-acts, .cv-c .rm-cv-acts { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; }
-.rm-cover .rm-hbtn.rm-set { display: inline-flex; align-items: center; width: auto; }
-.cv-a .rm-hbtn, .cv-c .rm-hbtn, .cv-a .rm-hbtn.rm-set, .cv-c .rm-hbtn.rm-set { width: 100%; height: 40px; border-radius: 14px; justify-content: center; padding: 0 12px; }
-/* B: โลโก้กับชื่ออยู่กลาง · ปุ่มกลมเล็กมุมขวา */
-.cv-b .rm-cv-acts { position: absolute; z-index: 1; right: max(16px, calc(50% - 280px)); top: calc(16px + env(safe-area-inset-top, 0px)); }
-.cv-b:has(> .rm-pills) .rm-cv-acts { top: calc(66px + env(safe-area-inset-top, 0px)); }
-.cv-b .rm-hbtn, .cv-b .rm-hbtn.rm-set { width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
-.cv-b .rm-hbtn b { display: none; }
-.cv-b .rm-cv-id { flex-direction: column; gap: 10px; text-align: center; margin-top: 8px; }
-.cv-b .rlogo.rm-logo { width: 76px; height: 76px; border-radius: 25px; font-size: 40px; }
-.cv-b .rm-cv-txt { width: 100%; }
-.cv-b .rm-bn-sub { justify-content: center; }
-.cv-b .rm-title { margin: 0 auto; }
-.cv-b .rm-row { justify-content: safe center; }
-/* C: เหมือน A แต่หน้าเพื่อนอยู่บนแผ่นขาวที่เลื่อนขึ้นมาทับปก */
-#page > .rm-cover.cv-c { padding-bottom: 0; }
-.cv-c .rm-cv-bg { border-radius: 0; }
-.cv-c .rm-row { background: var(--bg, #fff); border-radius: 28px 28px 0 0; margin: 18px -16px 0; padding: 16px 16px 4px; }
-.cv-c .rm-who { color: var(--ink); }
-.rm-cover.cv-c .rm-who > span:last-child { text-shadow: none; }
-.cv-c .rm-face { box-shadow: 0 0 0 2.5px #E6ECF7; }
-.cv-c .rm-more .rm-face, .rm-cover.dk.cv-c .rm-more .rm-face { background: #EEF3FB; color: var(--ink); }
+.rm-cover .rm-cv-acts { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; }
+.rm-cover .rm-hbtn, .rm-cover .rm-hbtn.rm-set { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; height: 40px; border-radius: 14px; padding: 0 12px; font: 700 14px var(--disp); }
+.rm-cover .rm-hbtn svg { width: 18px; height: 18px; }
+.rm-cover .rm-row { background: var(--bg, #fff); border-radius: 28px 28px 0 0; margin: 18px -16px 0; padding: 16px 16px 4px; }
+.rm-cover .rm-who { color: var(--ink); }
+.rm-cover.has-ph .rm-who > span:last-child { text-shadow: none; }
+.rm-cover .rm-face { box-shadow: 0 0 0 2.5px #E6ECF7; }
+.rm-cover .rm-more .rm-face, .rm-cover.dk .rm-more .rm-face { background: #EEF3FB; color: var(--ink); }
 
 /* ตกแต่งห้อง */
 .rt-box { display: flex; flex-direction: column; gap: 12px; }
@@ -3277,3 +3260,4 @@ body.wall-on { background: #0C0F1D; }
 .wall-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px; font: 600 13px var(--disp); color: var(--text-2); }
 .wall-add { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px; background: var(--ink); color: #fff; font: 700 13.5px var(--disp); }
 .wall-add svg { width: 17px; height: 17px; }
+.rt-cover::after { display: none; } /* 0.43.1 ตัวอย่างในกล่องตกแต่ง = ปกจริง (ไม่มีลาย) */
