@@ -33,7 +33,13 @@ export function dayChips(sel, onPick) {
   const td = today(), days = Array.from({ length: 7 }, (_, i) => addDaysYMD(td, i));
   const label = (d, i) => i === 0 ? 'วันนี้' : i === 1 ? 'พรุ่งนี้' : `${DOW_SHORT[fromYMD(d).getDay()]} ${fromYMD(d).getDate()}`;
   const other = sel && !days.includes(sel);
-  const pick = h('input.qdate', { type: 'date', min: td, max: addDaysYMD(td, 365), value: other ? sel : '', 'aria-label': 'เลือกวันอื่น', onchange: e => { if (e.target.value) onPick(e.target.value); } });
+  // iPhone: เปิดปฏิทินแล้วเครื่องใส่ "วันนี้" ให้เอง + ยิง change ทุกครั้งที่แตะวัน → ถ้าวาดชิปใหม่ทันที ปฏิทินปิดก่อนได้เลื่อนไปสัปดาห์อื่น
+  // จึงจำค่าไว้ก่อน แล้วค่อยใช้ตอนปฏิทินปิด (blur) · เบราว์เซอร์ที่ปิดตัวเลือกแล้ว (ไม่ focus) ใช้ทันที
+  let picked = null;
+  const commit = () => { const v = picked; picked = null; if (v && v !== sel) onPick(v); };
+  const pick = h('input.qdate', { type: 'date', min: td, max: addDaysYMD(td, 365), value: other ? sel : '', 'aria-label': 'เลือกวันอื่น',
+    onchange: e => { picked = e.target.value || null; if (document.activeElement !== e.target) commit(); },
+    onblur: commit });
   return h('div.qchips', { role: 'group', 'aria-label': 'วันส่ง' },
     days.map((d, i) => h('button.qchip', { type: 'button', 'aria-pressed': String(d === sel), onclick: () => onPick(d === sel ? null : d) }, label(d, i))),
     h('label.qchip.qpick', { 'aria-pressed': String(!!other) }, h('span', { html: ic('cal') }), other ? relDay(sel, td) : 'วันอื่น', pick));

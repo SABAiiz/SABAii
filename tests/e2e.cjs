@@ -74,6 +74,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.qchip', { hasText: /^ไทย$/ }).click();
   check('แตะชิปวิชาไทย → เปลี่ยนวิชา', (await pressed()).includes('ไทย'));
   await shot('02b-quick-add');
+  // ปฏิทิน "วันอื่น" แบบ iPhone: เปิดแล้วเครื่องใส่วันนี้ให้เอง (change) → ปฏิทินต้องยังเปิดอยู่ เลื่อนไปสัปดาห์อื่นได้ → ปิดแล้วค่อยใช้วันที่เลือก
+  await page.locator('input.qdate').evaluate(el => { el.focus(); el.value = '2026-11-16'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+  const stillOpen = await page.evaluate(() => document.activeElement?.matches('input.qdate') && document.activeElement.isConnected);
+  await page.locator('input.qdate').evaluate(el => { el.value = '2026-11-30'; el.dispatchEvent(new Event('change', { bubbles: true })); el.blur(); });
+  check('ปฏิทินวันอื่น (iPhone): change ระหว่างเปิดไม่ปิดปฏิทิน · ปิดแล้วได้วันสัปดาห์หน้า', stillOpen && (await pressed()).some(x => /30/.test(x)), (await pressed()).join(','));
+  await page.locator('.qchip', { hasText: /^พรุ่งนี้$/ }).click();
   await page.locator('#add-save').click(); await wait(400);
   const q7 = (await tasks()).find(t => t.title === 'ใบงาน 7');
   check('บันทึกด้วยปุ่มเดียว · วิชา/วันตามชิป', !!q7 && q7.due_date === '2026-11-17' && (await page.evaluate(id => window.__sabaii.state.subjects.find(s => s.id === id)?.name, q7.subject_id)) === 'ภาษาไทย');
