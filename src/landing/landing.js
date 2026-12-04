@@ -1,6 +1,6 @@
 // SABAii หน้าแนะนำ 0.8 — เครื่องยนต์การเคลื่อนไหว (ไม่ใช้ไลบรารี)
 //   แนว fastwork.com/selling: คำในหัวเรื่องสลายเป็นจุด · หัวเรื่องเบลอตอนออก · โพสต์อิทหล่นทีละใบ · แผ่นขาวทับส่วนมืด · การ์ดจุดเด่นลอยขึ้น
-//   ของเดิม 0.6 อยู่ครบ: กล้องพุ่งทะลุการ์ด · เมาส์/เอียงเครื่องหมุนฉาก · มือถือลอยขึ้น · สายพานเอียง · วงขาวเข้าแอป · โบกมือ
+//   ของเดิม 0.6 อยู่ครบ: กล้องพุ่งทะลุการ์ด · เมาส์/เอียงเครื่องหมุนฉาก · มือถือลอยขึ้น · สายพานเอียง · วงขาวเข้าแอป
 //   • Parallax: แต่ละชั้นขยับตามการเลื่อนด้วยความเร็วต่างกัน (data-depth) + ตามเมาส์เล็กน้อยบนคอม
 //   • ค่าทุกตัววิ่งเข้าหาเป้าแบบนุ่ม (lerp) ใน requestAnimationFrame เดียว — หยุดเองเมื่อนิ่ง ไม่กินแบตตอนไม่ได้เลื่อน
 //   • ไม่ยึด/ไม่หน่วงการเลื่อนของผู้ใช้ · ใช้แค่ transform / opacity (ลื่นบนมือถือ)
@@ -35,10 +35,10 @@
   const meas = document.createElement('span'); meas.className = 'mmeas'; meas.setAttribute('aria-hidden', 'true'); morph.append(meas);
   const sizeRot = () => { meas.textContent = WORDS[wi][0]; morph.style.width = meas.offsetWidth + 'px'; };
   paint(); document.fonts?.ready.then(sizeRot); sizeRot();
-  const word = (d = 1) => {
+  const word = () => {
     if (busy) return; busy = true;
     morph.classList.add('melt');
-    setTimeout(() => { wi = (wi + d + WORDS.length) % WORDS.length; sizeRot(); }, 260);   // ช่องว่างเปลี่ยนขนาดระหว่างเป็นจุด
+    setTimeout(() => { wi = (wi + 1) % WORDS.length; sizeRot(); }, 260);   // ช่องว่างเปลี่ยนขนาดระหว่างเป็นจุด
     setTimeout(() => {
       morph.classList.add('form'); mw.textContent = WORDS[wi][0]; paint();
       setTimeout(() => {
@@ -47,9 +47,7 @@
       }, 380);
     }, 520);
   };
-  let wordTimer = 0;
-  const autoWord = () => { clearInterval(wordTimer); if (!reduce) wordTimer = setInterval(() => { if (!document.hidden) word(1); }, 3000); };
-  autoWord();
+  if (!reduce) setInterval(() => { if (!document.hidden) word(); }, 3000);
 
   /* ---------------- เครื่องยนต์ความลึก ----------------
      ฉากแรกเป็นพื้นที่ 3 มิติจริง: การ์ดแต่ละใบอยู่ห่างจากผู้ดูไม่เท่ากัน (data-depth → translateZ)
@@ -75,7 +73,7 @@
   const ph = { ry: -8, rx: 5, q: 0 };
   const cam = { rx: 0, ry: 0, s: 1, ty: 0, o: 1 };
   let H = { top: 0, h: 1 }, S = { top: 0, h: 1 }, F = { top: 0, h: 1 }, N = { top: 0, h: 1 }, P = { top: 0, h: 1 }, R = { top: 0, h: 1 }, X = { top: 0, h: 1 }, vh = innerHeight, vw = innerWidth;
-  let mx = 0, my = 0, tmx = 0, tmy = 0, handOn = false;
+  let mx = 0, my = 0, tmx = 0, tmy = 0;
 
   const pos = el => ({ top: el.getBoundingClientRect().top + scrollY, h: el.offsetHeight || 1 });
   function measure() {
@@ -197,70 +195,18 @@
     measure(); chrome(); reduce ? reducedTick() : kick();
   });
   if (!reduce) {
-    if (fine) addEventListener('pointermove', e => { if (handOn) return; tmx = e.clientX / vw - .5; tmy = e.clientY / vh - .5; kick(); }, { passive: true });
+    if (fine) addEventListener('pointermove', e => { tmx = e.clientX / vw - .5; tmy = e.clientY / vh - .5; kick(); }, { passive: true });
     // เอียงเครื่อง (Android · iOS ต้องขออนุญาตก่อน เลยไม่ใช้) — มุมแรกที่ถือ = จุดกลาง
     else if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
       let b0 = null;
       addEventListener('deviceorientation', e => {
-        if (e.gamma == null || handOn) return;
+        if (e.gamma == null) return;
         if (b0 == null) b0 = e.beta;
         tmx = clamp(e.gamma / 50, -.5, .5); tmy = clamp((e.beta - b0) / 50, -.5, .5); kick();
       }, { passive: true });
     }
   }
 
-
-  /* โหมดโบกมือ: กล้องหน้า → ฉากหมุนตามมือ · ปัดขึ้น/ลง = เลื่อนไปส่วนถัดไป/ก่อนหน้า · ปัดซ้าย/ขวา = เปลี่ยนคำในหัวเรื่อง
-     ภาพไม่ออกจากเครื่อง · โหลดตัวตามมือเฉพาะตอนกด */
-  const handBtn = $('.handbtn');
-  let hand = null;
-  async function handStart() {
-    const video = document.createElement('video');
-    const st = document.createElement('span'); st.className = 'hb-st'; st.textContent = 'กำลังเปิดกล้อง…';
-    const cam = document.createElement('div'); cam.className = 'hb-cam'; cam.append(video);
-    const box = document.createElement('div'); box.className = 'hb'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); box.append(cam, st);
-    const dot = document.createElement('div'); dot.className = 'hb-dot';
-    document.body.append(box, dot);
-    const me = hand = { box, dot, s: null };
-    handBtn.setAttribute('aria-pressed', 'true');
-    const say = { loading: 'กำลังเตรียม…', ready: 'โบกมือได้เลย', denied: 'ยังไม่ได้อนุญาตกล้อง', unsupported: 'เครื่องนี้ยังใช้ไม่ได้' };
-    let mod;
-    // ที่อยู่ของตัวตามมืออิงหน้าเว็บ (import ในสคริปต์ธรรมดาจะอิงที่อยู่ของไฟล์สคริปต์)
-    try { mod = await import(new URL($('meta[name="sabaii-hand"]').content, location.href).href); } catch { st.textContent = say.unsupported; setTimeout(handStop, 2600); return; }
-    const s = await mod.startHands({
-      video,
-      onState: k => { if (hand !== me) return; box.dataset.state = k; st.textContent = say[k] || ''; if (k === 'ready') { handOn = true; clearInterval(wordTimer); } if (k === 'denied' || k === 'unsupported') setTimeout(() => hand === me && handStop(), 2600); },
-      onPoint: p => {
-        if (hand !== me) return;
-        dot.classList.toggle('on', !!p);
-        if (!p) return;
-        dot.style.transform = `translate3d(${(p.x * vw).toFixed(0)}px,${(p.y * vh).toFixed(0)}px,0)`;
-        tmx = (p.x - .5) * 1.2; tmy = (p.y - .5) * 1.2; kick();
-      },
-      onSwipe: d => {
-        if (hand !== me) return;
-        if (d === 'up') scrollBy({ top: vh * .85, behavior: 'smooth' });
-        else if (d === 'down') scrollBy({ top: -vh * .85, behavior: 'smooth' });
-        else word(d === 'left' ? 1 : -1);
-        dot.classList.remove('hit'); void dot.offsetWidth; dot.classList.add('hit');
-        if (navigator.vibrate) navigator.vibrate(8);
-      },
-    });
-    if (hand !== me) { s?.stop(); return; }
-    me.s = s;
-  }
-  function handStop() {
-    if (!hand) return;
-    const h = hand; hand = null; handOn = false;
-    h.s?.stop(); h.dot.remove(); h.box.classList.add('out'); setTimeout(() => h.box.remove(), 250);
-    handBtn.setAttribute('aria-pressed', 'false');
-    tmx = tmy = 0; kick(); autoWord();
-  }
-  if (handBtn) {
-    if (!navigator.mediaDevices?.getUserMedia) handBtn.hidden = true;
-    handBtn.addEventListener('click', () => (hand ? handStop() : handStart()));
-    addEventListener('pagehide', handStop);
-  }
 
   /* เข้าแอป: วงขาวขยายจากปุ่มจนเต็มจอ แล้วแบบสอบถามค่อย ๆ โผล่ (แท็บเดิม) */
   for (const a of $$('.app-link')) a.addEventListener('click', e => {
