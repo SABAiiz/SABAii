@@ -3261,3 +3261,21 @@ body.wall-on { background: #0C0F1D; }
 .wall-add { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 11px; border-radius: 18px; background: var(--ink); color: #fff; font: 700 13.5px var(--disp); }
 .wall-add svg { width: 17px; height: 17px; }
 .rt-cover::after { display: none; } /* 0.43.2 ตัวอย่างในกล่องตกแต่ง = ปกจริง (ไม่มีลาย) */
+
+/* 0.46 คนเพิ่งเข้าห้อง: งานเก่าที่เลยกำหนดก่อนฉันเข้า พับไว้ท้าย · ถามใส่งานที่ยังไม่ถึงกำหนด · ปุ่มแก้การ์ด */
+.rm-old { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin-top: 18px; padding: 12px 16px; border-radius: 18px;
+  background: var(--surface); color: var(--text-2); }
+.rm-old > span { flex: 1; display: flex; flex-direction: column; line-height: 1.35; }
+.rm-old b { font: 700 14px var(--disp); color: var(--ink); } .rm-old small { font: 500 12.5px var(--disp); }
+.rm-old i { font-style: normal; font-size: 14px; }
+.rm-old[aria-expanded="true"] ~ .rm-card, .rm-old[aria-expanded="true"] ~ .rm-cwrap { opacity: .72; }
+.rm-offer > p:first-child { margin: 0 0 12px; line-height: 1.5; }
+.rm-offlist { display: grid; gap: 6px; max-height: 46vh; overflow: auto; }
+.rm-offrow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface); cursor: pointer; }
+.rm-offrow input { width: 20px; height: 20px; accent-color: var(--blue); flex: none; }
+.rm-offrow > span { display: flex; flex-direction: column; line-height: 1.35; min-width: 0; }
+.rm-offrow b { font: 700 14.5px var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-offrow small { font: 500 12.5px var(--disp); color: var(--text-2); }
+.rm-offer .muted { margin: 10px 0 0; font-size: 12.5px; }
+.rm-edit { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.rm-edit span { display: inline-flex; width: 18px; height: 18px; } .rm-edit svg { width: 18px; height: 18px; }

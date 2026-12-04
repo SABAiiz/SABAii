@@ -211,11 +211,11 @@ async function main() {
 
   // เพิ่มเข้างานของฉัน
   await page.locator('.rm-card').first().click(); await wait(400);
-  await page.locator('.rm-sheet-actions .btn.ghost').click(); await wait(500);
+  await page.locator('.rm-sheet-actions .btn.ghost:not(.rm-edit)').click(); await wait(500);
   const mine = await page.evaluate(id => window.__sabaii.state.tasks.filter(t => t.draft_key === 'room:' + id).map(t => t.title), c1);
   check('เพิ่มเข้างานของฉัน → งานส่วนตัวพร้อมวิชาและกำหนดส่ง', mine.length === 1 && mine[0].startsWith('แบบฝึกหัด'));
   await page.locator('.rm-card').first().click(); await wait(400);
-  check('เพิ่มแล้ว → ปุ่มบอกว่าอยู่ในงานของฉันแล้ว (ไม่ซ้ำ)', await page.locator('.rm-sheet-actions .btn.ghost').isDisabled());
+  check('เพิ่มแล้ว → ปุ่มบอกว่าอยู่ในงานของฉันแล้ว (ไม่ซ้ำ)', await page.locator('.rm-sheet-actions .btn.ghost:not(.rm-edit)').isDisabled());
   await page.keyboard.press('Escape'); await wait(350);
 
   // เพิ่มการ์ด
@@ -282,7 +282,7 @@ async function main() {
   check('สองนิ้วถ่าง → ซูมเพิ่ม (มือถือ)', await zs() > z0 * 1.6, `${z0.toFixed(2)} → ${(await zs()).toFixed(2)}`);
   await page.keyboard.press('Escape'); await wait(300);
   check('Esc → ปิดรูป กลับมาที่การ์ดเดิม', await page.locator('.viewer').count() === 0 && await page.locator('.rm-sheet').count() === 1);
-  await page.locator('.rm-sheet-actions .btn.ghost').click(); await wait(1200);
+  await page.locator('.rm-sheet-actions .btn.ghost:not(.rm-edit)').click(); await wait(1200);
   const pimg = await page.evaluate(id => { const s = window.__sabaii; const t = s.state.tasks.find(t => t.draft_key === 'room:' + id); return t ? s.state.attachments.filter(a => a.task_id === t.id && a.kind === 'image' && a.blob instanceof Blob).length : -1; }, pc0.id);
   check('เพิ่มการ์ดมีรูปเข้างานของฉัน → รูปกระดานเป็นโน้ตของงานนั้น', pimg === 1, String(pimg));
   // งานที่เพิ่มไปก่อนรุ่นนี้ (ไม่มีรูป) → เปิดห้องแล้วเติมรูปให้เอง ครั้งเดียว
