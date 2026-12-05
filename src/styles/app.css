@@ -3498,3 +3498,5 @@ body.wall-on { background: #0C0F1D; }
 @keyframes kl-fill { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .kl-dots i.on::after { animation: none; } }
 .kl-slide-bar b .nw { white-space: nowrap; }
+/* 0.49.3 ภาพประกาศเป็นหน้าจอแอปจริง (พื้นพาสเทล) → เงาล่างเป็นสีของสไลด์เอง ไม่ใช่ดำ (ดำทำให้หม่น) */
+.kl-slide-open::after { background: linear-gradient(180deg, rgba(255,255,255,0) 40%, color-mix(in srgb, var(--c) 55%, #0B1B4D) 100%); opacity: .92; }
