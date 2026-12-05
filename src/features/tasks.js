@@ -3,14 +3,14 @@
 // หน้าวิชา (subjectView) ยังอยู่ท้ายไฟล์เหมือนเดิม
 import { h, ic, put, toast, nameOf, subjIcon, NONE } from '../ui/kit.js';
 import { fromYMD, daysBetween, dueSortKey, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
-import { isLive } from '../domain/tasks.js';
+import { isLive, TYPES } from '../domain/tasks.js';
 import { app, S, subj, today, dueLine, notesOf, urlOf } from './shared.js';
-import { addTask, addNote, editTask, miniOf } from './add.js';
+import { addTask, addNote, editTask, miniOf, viewPhoto } from './add.js';
 import { finish } from './home.js';
 import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 
-const tv = { filter: 'all', subj: '', q: '' };
+const tv = { filter: 'all', subj: '', q: '', y: 0, back: false };
 const live = () => S().tasks.filter(isLive);
 const norm = x => String(x || '').toLowerCase();
 const aspect = new Map(); // id โน้ต → สูง/กว้างของรูปจริง (รู้แล้วจัดคอลัมน์ใหม่ให้พอดี)
@@ -63,6 +63,23 @@ async function toggleDone(x, el) {
 /** การ์ดไม่มีรูป: ทรงคงที่ต่องาน (จัตุรัส · 4:5 · 3:4 · 2:3) ให้บอร์ดดูหลากหลายแบบ Pinterest */
 const SHAPES = [1, 1.25, 1.333, 1.5];
 const shapeOf = id => { let n = 0; for (const ch of String(id)) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return SHAPES[n % SHAPES.length]; };
+const rotOf = id => ((shapeOf(id) * 7) % 5 - 2) * .6;
+/** วันที่เหลือถึงวันสอบ (-1 = ไม่ใช่สอบ / ส่งแล้ว / สอบไปแล้ว → ไม่นับถอยหลัง) */
+const examLeft = (x, t) => x.type === 'exam' && x.status !== 'done' && x.due_date ? Math.max(-1, daysBetween(t, x.due_date)) : -1;
+/** แผ่นโน้ตลายมือ (การ์ด + หน้างาน) */
+function sheet(x, t, lines) {
+  const n = examLeft(x, t);
+  return h('span.kl-sheet',
+    n >= 0 ? h('span.kl-cd', n === 0 ? h('b', 'สอบวันนี้!') : [h('small', 'อีก'), h('b', String(n)), h('small', 'วันสอบ')]) : '',
+    h('span.kl-ttl' + (x.title.length > 34 ? '.sm' : ''), x.title),
+    lines.map(l => h('span.kl-quote', l)));
+}
+/** แตะการ์ด = เปิดหน้าของงานนั้นจริง ๆ (เจ้าของ: "กดเข้าไปก็คือสิ่งนั้นจริงๆ ไม่ใช่พาไปโน้ตตลอด") · จำตำแหน่งบอร์ดไว้ กลับมาที่เดิม */
+function openTask(id) {
+  const pg = document.getElementById('page');
+  if (location.hash.startsWith('#/tasks')) { tv.y = pg?.scrollTop || 0; tv.back = true; }
+  location.hash = '#/task/' + encodeURIComponent(id);
+}
 /** การ์ดงาน — มีรูปโน้ต = รูปเป็นหน้าการ์ด · ไม่มีรูป = การ์ดตัวหนังสือสีวิชา (ชื่องานอยู่ในการ์ดเลย) */
 function card(x, t, first) {
   const s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
@@ -79,14 +96,10 @@ function card(x, t, first) {
   } else {
     // 0.49.1 เจ้าของ "ชอบรูปมาก ๆ ไม่ชอบการ์ดข้อความ" → งานที่ไม่มีรูปก็เป็น "ภาพ" โน้ตลายมือ (กระดาษสมุด / โพสต์อิทบนโต๊ะ) ไม่ใช่กล่องตัวหนังสือ
     // นับถอยหลังเฉพาะสอบที่ยังมาไม่ถึง (สอบที่เลยแล้วเคยขึ้น "วันนี้" ตัวโต ขัดกับป้าย "เลยมา N วัน")
-    const n = x.type === 'exam' && !done && x.due_date ? daysBetween(t, x.due_date) : -1, exam = n >= 0, rot = ((shapeOf(x.id) * 7) % 5 - 2) * .6;
-    media = h('span.kl-media.m-type' + (exam ? '.m-exam' : ''), { style: { '--c': c, '--rot': rot + 'deg', aspectRatio: '1 / ' + shapeOf(x.id) }, 'data-shape': shapeOf(x.id) }, chip,
-      h('span.kl-sheet',
-        exam ? h('span.kl-cd', n === 0 ? h('b', 'สอบวันนี้!') : [h('small', 'อีก'), h('b', String(n)), h('small', 'วันสอบ')]) : '',
-        h('span.kl-ttl' + (x.title.length > 34 ? '.sm' : ''), x.title),
-        txt ? h('span.kl-quote', txt.text.trim().slice(0, 90)) : ''));
+    media = h('span.kl-media.m-type' + (examLeft(x, t) >= 0 ? '.m-exam' : ''), { style: { '--c': c, '--rot': rotOf(x.id) + 'deg', aspectRatio: '1 / ' + shapeOf(x.id) }, 'data-shape': shapeOf(x.id) }, chip,
+      sheet(x, t, txt ? [txt.text.trim().slice(0, 90)] : []));
   }
-  const open = h('button.kl-open', { type: 'button', onclick: () => done ? editTask(x.id) : app.openNotes(x.id), 'aria-label': `${x.title} · ${ch.text}` },
+  const open = h('button.kl-open', { type: 'button', onclick: () => openTask(x.id), 'aria-label': `${x.title} · ${ch.text}` },
     media, h('span.kl-cap', img ? h('b', x.title) : '', h('small', h('i', { style: { background: c } }), sname)));
   const el = h('div.kl-card' + (done ? '.is-done' : ''), { 'data-id': x.id, 'data-tone': ch.tone });
   const late = ch.tone === 'late';
@@ -184,9 +197,58 @@ export function tasksView(root) {
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('camera') }, 'ถ่ายโน้ต'), h('button.btn.ghost', { onclick: () => addTask('text') }, 'พิมพ์'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
         : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : 'ส่งครบทุกงานแล้ว เก่งมาก'))));
-  requestAnimationFrame(() => lastCols.forEach(place));
+  requestAnimationFrame(() => { lastCols.forEach(place); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
 }
 const subjExists = id => !!id && S().subjects.some(s => s.id === id);
+
+/* ── หน้างาน (0.49.1) แบบเปิดพินใน Pinterest: ภาพใหญ่ → วันส่ง · ชื่องาน · วิชา → รายละเอียด/โน้ต → ส่งแล้ว / แก้ไข → งานวิชาเดียวกัน ── */
+export function taskView(root, id) {
+  const back = h('button.kp-back', { type: 'button', 'aria-label': 'กลับคลัง', html: ic('back'), onclick: () => { if (tv.back) history.back(); else location.hash = '#/tasks'; } });
+  const x = S().tasks.find(k => k.id === id && isLive(k));
+  const wrap = (...kids) => h('div.kl-wrap.kp', { 'data-art': localStorage.getItem('sabaii.klart') === 'sticky' ? 'sticky' : 'paper' }, ...kids);
+  if (!x) return put(root, wrap(h('div.kp-top', back), h('div.kl-none', h('b', 'ไม่เจองานนี้'), h('small', 'อาจถูกลบไปแล้ว'))));
+  const t = today(), s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
+  const notes = notesOf(x.id), photos = notes.filter(n => n.kind === 'image' && n.blob), texts = notes.filter(n => n.kind === 'text' && n.text?.trim()).map(n => n.text.trim());
+  if (x.description?.trim()) texts.unshift(x.description.trim());
+
+  let hero;
+  if (photos.length) {
+    const count = photos.length > 1 ? h('span.kp-count', `1/${photos.length}`) : '';
+    const row = h('div.kp-photos', photos.map((p, i) => h('button.kp-ph', { type: 'button', 'aria-label': `ดูรูปที่ ${i + 1} เต็มจอ`, onclick: () => viewPhoto(urlOf(p)) },
+      h('img', { src: urlOf(p), alt: '', decoding: 'async', style: { aspectRatio: String(1 / (aspect.get(p.id) || 1.25)) }, onload: e => { const im = e.target; im.style.aspectRatio = `${im.naturalWidth} / ${im.naturalHeight}`; } }))));
+    if (count) row.addEventListener('scroll', () => { count.textContent = `${Math.round(row.scrollLeft / row.clientWidth) + 1}/${photos.length}`; }, { passive: true });
+    hero = h('div.kp-hero', row, count);
+  } else hero = h('div.kp-hero', h('span.kl-media.m-type.kp-note' + (examLeft(x, t) >= 0 ? '.m-exam' : ''), { style: { '--c': c, '--rot': rotOf(x.id) + 'deg' } }, sheet(x, t, texts)));
+
+  const d = x.due_date ? fromYMD(x.due_date) : null;
+  const facts = [
+    ['cal', d ? `${x.type === 'exam' ? 'สอบ' : 'ส่ง'}วัน${DOW_LONG[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}${x.due_time ? ' · ' + x.due_time + ' น.' : ''}` : 'ยังไม่กำหนดวันส่ง'],
+    x.place ? ['pin', `ที่ ${/^\d/.test(x.place) ? 'ห้อง ' : ''}${x.place}`] : null,
+    TYPES[x.type] && x.type !== 'homework' ? ['grid', TYPES[x.type]] : null,
+  ].filter(Boolean);
+
+  const same = live().filter(k => k.id !== x.id && k.subject_id === x.subject_id && k.status !== 'done').sort((a, b) => dueSortKey(a) - dueSortKey(b)).slice(0, 8);
+  const cols = h('div.kl-cols', h('div.kl-col'), h('div.kl-col'));
+  same.forEach((k, i) => { const el = card(k, t, false); el.dataset.k = i; cols.firstChild.append(el); });
+  lastCols = [cols];
+
+  put(root, wrap(
+    h('div.kp-top', back, h('button.kp-edit', { type: 'button', onclick: () => editTask(x.id) }, h('span', { html: ic('edit') }), 'แก้ไข')),
+    hero,
+    h('section.kp-info',
+      h('div.kp-meta', h('span.kp-due.tn-' + ch.tone, ch.text), h('span.kp-subj', { style: { '--c': c } }, h('i', { html: subjIcon(s) }), nameOf(s) || 'ไม่ระบุวิชา')),
+      h('h1.kp-title', x.title),
+      h('ul.kp-facts', facts.map(([icn, txt]) => h('li', h('span', { html: ic(icn) }), txt))),
+      photos.length && texts.length ? h('div.kp-notes', texts.map(tx => h('p', tx))) : '',
+      h('div.kp-acts',
+        h('button.kp-done' + (done ? '.is-on' : ''), { type: 'button', onclick: async () => {
+          if (done) { await app.store.patchTask(x.id, { status: 'todo' }); toast('ย้ายกลับเป็นยังไม่ส่ง'); }
+          else { try { navigator.vibrate?.(14); } catch {} await finish(x.id); }
+        } }, h('span', { html: ic('check') }), done ? 'ส่งแล้ว · แตะเพื่อย้อน' : 'ส่งงานนี้แล้ว'),
+        h('button.kp-add', { type: 'button', 'aria-label': 'เพิ่มรูปหรือโน้ต', onclick: () => addNote(x.id, 'pick'), html: ic('camera') }))),
+    same.length ? h('section.kp-more', h('h2', `งาน${nameOf(s) ? 'วิชา' + nameOf(s) : ''}ที่ยังไม่ส่ง`), h('div.kl-board', cols)) : ''));
+  requestAnimationFrame(() => lastCols.forEach(place));
+}
 
 export function subjectView(root, id) {
   const sid = id === 'none' ? '' : id, s = sid ? subj(sid) : NONE;
