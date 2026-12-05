@@ -191,35 +191,29 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('เลิกทำ → งานกลับมา', (await tasks()).some(t => t.id === eng.id));
   await page.evaluate(() => window.__ui.setSnap(2)); await wait(300);
 
-  // E: หน้าคลัง (0.47 — แทนหน้างาน+ปฏิทิน) · บอร์ด Pinterest · ยังไม่ส่งขึ้นก่อน เรียงตามวันส่ง · ติ๊กส่งแล้วได้จากการ์ด
+  // E: หน้าคลัง (แทนหน้างาน+ปฏิทิน) · โครงแบบหน้าค้นหาของ Pinterest: แถบค้นหา + ภาพใหญ่ (งานสำคัญสุด) + หมวดเป็นแถวรูป · แตะหมวด = บอร์ด
   await page.locator('#nav a[data-r="tasks"]').click();
-  await page.waitForSelector('.kl-card');
-  const shown = async () => (await page.locator('.kl-card').count()) + (await page.locator('.kl-lead-main').count()); // งานด้านบน (ส่งถัดไป/เลยกำหนด) ไม่ซ้ำในบอร์ด
-  check('0.47 คลัง: มีการ์ดงานเป็นบอร์ด 2 คอลัมน์ + งานสำคัญสุดด้านบน · ไม่มีปฏิทินแล้ว', (await shown()) >= 5 && (await page.locator('.kl-lead').count()) === 1 && (await page.locator('.kl-col').count()) === 2 && (await page.locator('.cal').count()) === 0);
-  const sortedByDue = async () => { // ลำดับอ่านบอร์ด (ซ้าย-ขวา บน-ล่าง) = ลำดับวันส่ง: ยังไม่ส่งก่อน เรียงใกล้สุด · ส่งแล้วท้ายสุด
-    const rows = await page.locator('.kl-card').evaluateAll(els => els.map(e => ({ k: +e.dataset.k, id: e.dataset.id })).sort((a, b) => a.k - b.k));
-    const ts = await tasks(); const by = id => ts.find(t => t.id === id);
-    const seq = rows.map(r => by(r.id)); let doneSeen = false, last = '', ok = true;
-    for (const t of seq) { if (t.status === 'done') { doneSeen = true; continue; } if (doneSeen) ok = false; const d = t.due_date || '9999'; if (d < last) ok = false; last = d; }
-    return ok;
-  };
-  check('0.47 คลัง: ยังไม่ส่งเรียงตามวันส่ง (ใกล้สุดก่อน) · ส่งแล้วอยู่ท้าย', await sortedByDue());
-  check('0.47 คลัง: ทุกการ์ดมีป้ายวันส่งบนสุด', (await page.locator('.kl-card .kl-chip').count()) === (await page.locator('.kl-card').count()));
+  await page.waitForSelector('.kl-slide');
+  check('คลัง: มีแถบค้นหา + ภาพใหญ่ + หมวด · ไม่มีปฏิทินแล้ว', await page.locator('#kl-q').count() === 1 && await page.locator('.kl-sec').count() >= 1 && (await page.locator('.cal').count()) === 0);
+  const slideIds = await page.locator('.kl-slide[data-id]').evaluateAll(els => els.map(e => e.dataset.id));
+  const ts0 = await tasks(), openTs = ts0.filter(t => t.status !== 'done' && t.due_date).sort((a, b) => (a.due_date + (a.due_time || '')).localeCompare(b.due_date + (b.due_time || '')));
+  check('คลัง: ภาพใหญ่ = งานที่ใกล้ส่งที่สุด เรียงตามวันส่ง (ไม่เกิน 3)', slideIds.length >= 1 && slideIds.length <= 3 && slideIds.map(id => ts0.find(t => t.id === id).due_date).join() === openTs.slice(0, slideIds.length).map(t => t.due_date).join(), JSON.stringify(slideIds)); // วันเดียวกันสลับกันได้
+  const tileIds = await page.locator('.kl-tile').evaluateAll(els => els.map(e => e.dataset.id));
+  check('คลัง: งานในภาพใหญ่ไม่ซ้ำในหมวด · ทุกงานอยู่ที่ใดที่หนึ่ง', !tileIds.some(id => slideIds.includes(id)) && new Set([...slideIds, ...tileIds]).size === ts0.length);
   await shot('05-tasks');
-  const firstId = (await page.locator('.kl-card').evaluateAll(els => els.sort((a, b) => a.dataset.k - b.dataset.k).map(e => e.dataset.id)))[0];
-  await page.locator(`.kl-card[data-id="${firstId}"] .kl-chk`).click(); await wait(500);
-  check('0.47 คลัง: ติ๊ก ✓ ที่มุมการ์ด → งานเป็นส่งแล้ว · การ์ดย้ายไปท้าย', (await tasks()).find(t => t.id === firstId).status === 'done' && await page.locator(`.kl-card.is-done[data-id="${firstId}"]`).count() === 1 && await sortedByDue());
+  const firstId = slideIds[0];
+  await page.locator(`.kl-slide[data-id="${firstId}"] .kl-cta`).click(); await wait(800);
+  check('คลัง: กด "ส่งแล้ว" ที่ภาพใหญ่ → งานเป็นส่งแล้ว · ย้ายไปหมวดส่งแล้ว', (await tasks()).find(t => t.id === firstId).status === 'done' && await page.locator(`.kl-sec.g-done .kl-tile[data-id="${firstId}"]`).count() === 1);
   await page.locator('#toast button', { hasText: 'เลิกทำ' }).click(); await wait(400);
-  check('0.47 คลัง: เลิกทำ → งานกลับมายังไม่ส่ง', (await tasks()).find(t => t.id === firstId).status !== 'done');
-  await page.locator('.kl-filters button', { hasText: 'ส่งแล้ว' }).click(); await wait(200);
-  check('0.47 คลัง: แท็บ "ส่งแล้ว" ไม่มีงานค้างปนมา', await page.locator('.kl-card:not(.is-done)').count() === 0);
-  await page.locator('.kl-filters button', { hasText: 'ทั้งหมด' }).click(); await wait(200);
+  check('คลัง: เลิกทำ → งานกลับมายังไม่ส่ง', (await tasks()).find(t => t.id === firstId).status !== 'done');
+  await page.locator('.kl-sec-all').first().click(); await page.waitForSelector('.kl-card'); await wait(300);
+  check('คลัง: แตะปุ่มหมวด → บอร์ดเต็มของหมวดนั้น มีติ๊กส่งแล้วทุกการ์ด', await page.locator('.kl-col').count() === 2 && await page.locator('.kl-card .kl-chk').count() === await page.locator('.kl-card').count());
+  await page.locator('.kl-back').click(); await wait(300);
   const fri = (await tasks()).find(t => /หน้า 20/.test(t.title));
-  await page.locator('.kl-sbtn').click(); await wait(200);
   await page.locator('#kl-q').fill('หน้า 20'); await wait(500);
-  check('0.47 คลัง: ค้นหา → เหลือเฉพาะงานที่ตรง', await page.locator('.kl-card').count() === 1 && await page.locator(`.kl-card[data-id="${fri.id}"]`).count() === 1);
-  await page.locator('.kl-x').click(); await wait(300);
-  check('0.47 คลัง: ยกเลิกค้นหา → กลับมาครบ', (await shown()) >= 5 && await page.locator('.kl-sbtn').count() === 1);
+  check('คลัง: ค้นหา → เหลือเฉพาะงานที่ตรง', await page.locator('.kl-card').count() === 1 && await page.locator(`.kl-card[data-id="${fri.id}"]`).count() === 1);
+  await page.locator('.kl-sclear').click(); await wait(400);
+  check('คลัง: ล้างคำค้น → กลับหน้าหลักของคลัง', await page.locator('.kl-slide').count() >= 1);
   await shot('06-tasks-month');
   // 0.9.9: แท็บสมุด — การ์ดวิชาแบบ B (ไอคอนวิชา) · ค้นในโน้ต · แตะการ์ด = หน้าวิชา
   await page.evaluate(() => { location.hash = '#/notebook'; }); // 0.24: สมุดเปิดจากหน้าฉัน (ช่องที่ 3 = ห้อง)
