@@ -3282,7 +3282,7 @@ body.wall-on { background: #0C0F1D; }
 
 /* ───────── 0.47 หน้า "คลัง" — บอร์ดมืดแบบ Pinterest · หัวเตี้ย ติดบน · การ์ดรูป/การ์ดตัวหนังสือสีวิชา · ป้ายวันส่งบนสุด · ติ๊กส่งแล้วมีแอนิเมชัน · ช่องโฆษณา ───────── */
 #page:has(.kl-wrap) { background: #0A0A0C; --kl-ink: #F5F5F7; --kl-sub: #9B9BA5; --kl-surf: #1F1F23; --kl-line: rgba(255,255,255,.08); padding-left: 8px; padding-right: 8px; padding-top: 0; }
-#page:has(.kl-wrap)::after { background: linear-gradient(180deg, rgba(10,10,12,0) 0%, rgba(10,10,12,0) 50%, rgba(10,10,12,.85) 80%, #0A0A0C); margin-left: -8px; margin-right: -8px; }
+#page:has(.kl-wrap)::after { background: linear-gradient(180deg, rgba(10,10,12,0) 0%, rgba(10,10,12,0) calc(100% - 22px - var(--safe-b)), rgba(10,10,12,.9) calc(100% - 10px - var(--safe-b)), #0A0A0C); margin-left: -8px; margin-right: -8px; }
 body:has(#page:not([hidden]) .kl-wrap) #nav { background: rgba(28,28,32,.8); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 22px 44px -18px rgba(0,0,0,.9); }
 body:has(#page:not([hidden]) .kl-wrap) #nav a:not([aria-current]) { color: #B4B4BE; }
 .kl-wrap { color: var(--kl-ink); }
@@ -3332,7 +3332,7 @@ body:has(#page:not([hidden]) .kl-wrap) #nav a:not([aria-current]) { color: #B4B4
 .kl-chips .chip.on { background: var(--kl-ink); color: #0A0A0C; box-shadow: none; }
 .kl-filters { margin: 6px 8px 0; border-bottom: 1px solid var(--hair); }
 .kl-found { margin: 14px 8px 0; font: 500 13.5px var(--disp); color: var(--kl-sub); }
-.kl-media.m-type { min-height: 0; overflow: hidden; }
+
 /* บอร์ด */
 .kl-board { margin-top: 10px; }
 .kl-cols { display: flex; gap: 6px; align-items: flex-start; }
@@ -3398,3 +3398,6 @@ body:has(#page:not([hidden]) .kl-wrap) #nav a:not([aria-current]) { color: #B4B4
 .kl-none b { font: 800 18px var(--disp); color: var(--kl-ink); } .kl-none small { font: 500 13.5px var(--disp); color: var(--kl-sub); }
 #page:has(.kl-wrap) .tk-empty { background: var(--kl-surf); } #page:has(.kl-wrap) .tk-empty > b { color: var(--kl-ink); }
 @media (prefers-reduced-motion: reduce) { .kl-cols.enter .kl-card { animation: none; } .kl-card { transition: none; } }
+/* 0.48.2 การ์ดไม่มีรูป: ทรงตามที่สุ่มไว้เป็นขั้นต่ำ ถ้าข้อความยาวกว่าให้การ์ดยืด ไม่ตัดบรรทัดคำอธิบายทิ้ง (clip ไม่ใช่กล่องเลื่อน → ขยายตามเนื้อหาได้) */
+#page .kl-media.m-type { min-height: auto; overflow: clip; }
+#page .kl-media.m-type > * { flex-shrink: 0; }
