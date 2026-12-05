@@ -136,10 +136,10 @@ function place(cols) {
 
 /* ── บนสุด: แถบค้นหา + สไลด์ประกาศ (ของแอปเอง · โฆษณาจริงแทรกได้) · ล่าง: แท็บ + ชิปวิชา + บอร์ด 2 คอลัมน์ การ์ดสูงไม่เท่ากัน ── */
 const PROMOS = [
-  { id: 'room', from: 'จาก SABAii', title: 'ชวนเพื่อนมาทำการบ้าน', cta: 'ไปที่ห้อง', img: 'assets/promo/sticky.webp', color: '#4C6FFF', go: () => { location.hash = '#/room'; } },
+  { id: 'room', from: 'จาก SABAii', title: 'ชวนเพื่อน มาทำการบ้าน', cta: 'ไปที่ห้อง', img: 'assets/promo/sticky.webp', color: '#4C6FFF', go: () => { location.hash = '#/room'; } },
   { id: 'shoot', from: 'จาก SABAii', title: 'ถ่ายกระดาน แอปเตือนให้', cta: 'ถ่ายเลย', img: 'assets/promo/chalk.webp', color: '#2BB97E', go: () => addTask('camera') },
-  { id: 'notify', from: 'จาก SABAii', title: 'เปิดแจ้งเตือนวันส่ง', cta: 'ตั้งค่า', img: 'assets/promo/desk.webp', color: '#FF8A4C', go: () => { location.hash = '#/me'; } },
-  { id: 'book', from: 'จาก SABAii', title: 'สมุดโน้ตทุกวิชา', cta: 'เปิดสมุด', img: 'assets/promo/notes.webp', color: '#A35CFF', go: () => { location.hash = '#/notebook'; } },
+  { id: 'notify', from: 'จาก SABAii', title: 'เปิดแจ้งเตือน ก่อนวันส่ง', cta: 'ตั้งค่า', img: 'assets/promo/desk.webp', color: '#FF8A4C', go: () => { location.hash = '#/me'; } },
+  { id: 'book', from: 'จาก SABAii', title: 'สมุดโน้ต ทุกวิชา', cta: 'เปิดสมุด', img: 'assets/promo/notes.webp', color: '#A35CFF', go: () => { location.hash = '#/notebook'; } },
 ];
 function promoSlide(p) {
   const ext = !!p.url, attrs = ext ? { href: p.url, target: '_blank', rel: 'sponsored noopener noreferrer' } : { type: 'button', onclick: p.go };
@@ -147,15 +147,50 @@ function promoSlide(p) {
   return h('div.kl-slide' + (ext ? '.kl-slide-ad' : ''), { style: { '--c': p.color || '#3b4a6b' }, 'data-promo': p.id },
     h(tag + '.kl-slide-open', { ...attrs, 'aria-label': `${ext ? 'โฆษณา' : 'ประกาศ'} · ${p.title}` },
       p.img ? h('img', { src: p.img, alt: '', decoding: 'async', onerror: e => e.target.remove() }) : h('span.kl-slide-type', h('b', p.title))),
-    h('div.kl-slide-bar', h('div', h('small', ext ? `ได้รับการสนับสนุนจาก ${p.brand}` : p.from), h('b', p.title)),
+    h('div.kl-slide-bar', h('div', h('small', ext ? `ได้รับการสนับสนุนจาก ${p.brand}` : p.from), h('b', String(p.title).split(' ').flatMap((w, i) => [i ? ' ' : '', h('span.nw', w)]))),
       h(tag + '.kl-cta', { ...attrs }, p.cta || 'เยี่ยมชม')));
 }
+/* 0.49.2 สไลด์ประกาศเลื่อนเอง (เจ้าของ: "เลื่อนเองทุก 5 วิ ไปทางขวาตลอดไป")
+   ต่อท้ายด้วยสำเนาสไลด์แรก → เลื่อนถึงสำเนาแล้วกระโดดกลับสไลด์แรกเงียบ ๆ = วนขวาไม่มีวันจบ
+   นิ้วแตะอยู่ = หยุด · ปล่อยแล้วนับ 5 วิใหม่ · จุดที่เปิดอยู่ค่อย ๆ เติมเต็มใน 5 วิ (รู้ว่าอีกเดี๋ยวจะเลื่อน) · หน้าอัปเดตใหม่ = อยู่สไลด์เดิม */
+const PROMO_MS = 5000;
+let promoT = 0, promoAt = 0;
 function promos() {
-  const items = PROMOS.map(promoSlide), paid = adList();
-  paid.forEach((a, i) => items.splice(1 + i * 2, 0, promoSlide({ ...a, url: a.url })));
-  const dots = h('div.kl-dots', { 'aria-hidden': 'true' }, items.map((_, i) => h('i' + (i === 0 ? '.on' : ''))));
+  clearTimeout(promoT);
+  const list = [...PROMOS], paid = adList();
+  paid.forEach((a, i) => list.splice(1 + i * 2, 0, { ...a, url: a.url }));
+  const n = list.length, items = list.map(promoSlide);
+  const dots = h('div.kl-dots', { 'aria-hidden': 'true' }, items.map(() => h('i')));
   const row = h('div.kl-slides', { role: 'region', 'aria-label': 'ประกาศ' }, items);
-  row.addEventListener('scroll', () => { const w = row.firstChild?.offsetWidth + 10 || row.clientWidth, end = row.scrollLeft + row.clientWidth >= row.scrollWidth - 4, i = end ? items.length - 1 : Math.round(row.scrollLeft / w); [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+  if (n < 2) return h('section.kl-hero2', row);
+  const twin = promoSlide(list[0]); twin.inert = true; twin.setAttribute('aria-hidden', 'true'); twin.dataset.promo += '-loop';
+  row.append(twin);
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const step = () => (row.firstElementChild?.offsetWidth || row.clientWidth) + 10;
+  const at = () => Math.round(row.scrollLeft / step());
+  const jump = i => { row.style.scrollSnapType = 'none'; row.scrollLeft = i * step(); row.offsetWidth; row.style.scrollSnapType = ''; };
+  const mark = i => { promoAt = i % n; [...dots.children].forEach((d, k) => { d.classList.remove('on'); if (k === promoAt) { void d.offsetWidth; d.classList.add('on'); } }); };
+  let held = false, endT = 0;
+  const tick = () => {
+    if (!row.isConnected) return;
+    if (held || document.hidden) return schedule();
+    row.scrollTo({ left: (at() + 1) * step(), behavior: smooth ? 'smooth' : 'auto' });
+    schedule();
+  };
+  const schedule = () => { clearTimeout(promoT); promoT = setTimeout(tick, PROMO_MS); };
+  row.addEventListener('scroll', () => {
+    const i = at() % n; if (i !== promoAt) mark(i);
+    clearTimeout(endT); endT = setTimeout(() => { if (at() >= n) jump(at() - n); }, 140); // ถึงสำเนาแล้ว → กลับสไลด์แรก (ภาพเหมือนกันเป๊ะ มองไม่เห็นรอยต่อ)
+  }, { passive: true });
+  const hold = () => { held = true; dots.classList.add('hold'); clearTimeout(promoT); };
+  const free = () => { if (!held) return; held = false; dots.classList.remove('hold'); mark(at() % n); schedule(); };
+  row.addEventListener('pointerdown', hold); row.addEventListener('touchstart', hold, { passive: true });
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(e => row.addEventListener(e, free, { passive: true }));
+  requestAnimationFrame(() => {
+    // ให้สไลด์สุดท้าย (สำเนา) ชิดซ้ายได้เหมือนใบอื่น → ระยะเว้นท้ายแถว
+    row.style.paddingRight = Math.max(16, row.clientWidth - step() + 10 - 16) + 'px';
+    jump(promoAt); mark(promoAt); schedule();
+  });
   return h('section.kl-hero2', row, dots);
 }
 
