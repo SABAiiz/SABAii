@@ -60,10 +60,7 @@ async function toggleDone(x, el) {
   await finish(x.id);
 }
 
-/** การ์ดไม่มีรูป: ทรงคงที่ต่องาน (จัตุรัส · 4:5 · 3:4 · 2:3) ให้บอร์ดดูหลากหลายแบบ Pinterest */
-const SHAPES = [1, 1.25, 1.333, 1.5];
-const shapeOf = id => { let n = 0; for (const ch of String(id)) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return SHAPES[n % SHAPES.length]; };
-/** การ์ดงาน — มีรูปโน้ต = รูปเป็นหน้าการ์ด · ไม่มีรูป = การ์ดตัวหนังสือสีวิชา (ชื่องานอยู่ในการ์ดเลย) */
+/** การ์ดงาน — มีรูปโน้ต = รูปเป็นหน้าการ์ด · ไม่มีรูป = การ์ดตัวหนังสือสีวิชา สูงพอดีเนื้อหา (0.49.1: เลิกสุ่มทรงสูง ๆ ที่ว่างโล่ง) */
 function card(x, t, first) {
   const s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
   const notes = notesOf(x.id), img = notes.find(n => n.kind === 'image' && n.blob), txt = notes.find(n => n.kind === 'text' && n.text?.trim());
@@ -78,9 +75,10 @@ function card(x, t, first) {
     media.dataset.note = img.id;
   } else {
     cap = false;
-    const exam = x.type === 'exam' && !done && x.due_date, n = exam ? Math.max(0, daysBetween(t, x.due_date)) : 0;
-    media = h('span.kl-media.m-type' + (exam ? '.m-exam' : ''), { style: { '--c': c, aspectRatio: '1 / ' + shapeOf(x.id) }, 'data-shape': shapeOf(x.id) }, chip,
-      exam ? h('span.kl-cd', n === 0 ? h('b', 'วันนี้') : [h('b', String(n)), h('small', 'วัน')]) : '',
+    // นับถอยหลังเฉพาะสอบที่ยังมาไม่ถึง (สอบที่เลยไปแล้วเคยขึ้น "วันนี้" ตัวโต — ขัดกับป้าย "เลยมา N วัน")
+    const n = x.type === 'exam' && !done && x.due_date ? daysBetween(t, x.due_date) : -1, exam = n >= 0;
+    media = h('span.kl-media.m-type' + (exam ? '.m-exam' : ''), { style: { '--c': c } }, chip,
+      exam ? h('span.kl-cd', n === 0 ? h('b', 'สอบวันนี้') : [h('small', 'อีก'), h('b', String(n)), h('small', 'วัน')]) : '',
       h('span.kl-ttl' + (x.title.length > 34 ? '.sm' : ''), x.title),
       txt ? h('span.kl-quote', txt.text.trim().slice(0, 90)) : '',
       h('span.kl-sj', h('i', { html: subjIcon(s) }), sname));
@@ -108,7 +106,7 @@ const estH = (el, w) => {
   if (el.classList.contains('kl-ad')) return w * 1.2 + 52;
   const m = el.querySelector('.kl-media');
   if (m.classList.contains('m-ph')) return w * (aspect.get(m.dataset.note) || 1.25) + 52;
-  return w * (+m.dataset.shape || 1.25);
+  return el.offsetHeight || w; // การ์ดตัวหนังสือสูงตามเนื้อหา → วัดจริง (ทุกคอลัมน์กว้างเท่ากัน)
 };
 let layoutT = 0, lastCols = [];
 function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(place), 120); }
@@ -134,7 +132,7 @@ function promoSlide(p) {
     h(tag + '.kl-slide-open', { ...attrs, 'aria-label': `${ext ? 'โฆษณา' : 'ประกาศ'} · ${p.title}` },
       p.img ? h('img', { src: p.img, alt: '', decoding: 'async', onerror: e => e.target.remove() }) : h('span.kl-slide-type', h('b', p.title))),
     h('div.kl-slide-bar', h('div', h('small', ext ? `ได้รับการสนับสนุนจาก ${p.brand}` : p.from), h('b', p.title)),
-      h(tag + '.kl-cta', { ...attrs }, p.cta || 'เยี่ยมชม')));
+      h(tag + '.kl-cta', { ...attrs, 'aria-label': p.cta || 'เยี่ยมชม', html: ic('right') })));
 }
 function promos() {
   const items = PROMOS.map(promoSlide), paid = adList();

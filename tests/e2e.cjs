@@ -200,12 +200,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const firstDone = cardIds.findIndex(id => byId(id).status === 'done');
   const openDues = cardIds.filter(id => byId(id).status !== 'done' && byId(id).due_date).map(id => byId(id).due_date + (byId(id).due_time || '23:59'));
   check('คลัง: ยังไม่ส่งมาก่อน เรียงตามวันส่ง · ส่งแล้วอยู่ท้าย', cardIds.length === ts0.length && openDues.every((d, k) => !k || openDues[k - 1] <= d) && (firstDone < 0 || cardIds.slice(firstDone).every(id => byId(id).status === 'done')), cardIds.length + '/' + ts0.length);
-  const shapes = await page.locator('.kl-media.m-type').evaluateAll(els => [...new Set(els.map(e => e.dataset.shape))]);
+  // 0.49.1: การ์ดไม่มีรูปสูงพอดีเนื้อหา — ไม่มีที่ว่างโล่งใต้ชื่อวิชาเกิน 24px (เดิมสุ่มทรงสูงจนการ์ดว่างครึ่งใบ)
+  const roomy = await page.locator('.kl-media.m-type').evaluateAll(els => els.map(m => { const last = m.lastElementChild; return Math.round(m.clientHeight - (last.offsetTop + last.offsetHeight)); }).filter(g => g > 24));
   const promoImgs = await page.locator('.kl-slide img').evaluateAll(els => els.map(e => [e.getAttribute('src'), e.complete && e.naturalWidth > 0]));
   check('คลัง: รูปสไลด์ประกาศโหลดได้ · อยู่ใน assets/ (src/landing ไม่ถูกคัดไปที่ /app/)', promoImgs.length >= 3 && promoImgs.every(([src, ok]) => ok && src.startsWith('assets/')), JSON.stringify(promoImgs));
   const clipped = await page.locator('.kl-media.m-type').evaluateAll(els => els.filter(m => [...m.children].some(c => c.offsetHeight > 0 && c.offsetTop + c.offsetHeight > m.clientHeight + 1)).length);
   check('คลัง: การ์ดไม่มีรูปไม่ตัดเนื้อหา (ข้อความยาวแล้วการ์ดยืด)', clipped === 0, String(clipped));
-  check('คลัง: การ์ดไม่มีรูปมีทรงต่างกัน (สูงไม่เท่ากัน)', shapes.length >= 2, shapes.join(','));
+  check('คลัง: การ์ดไม่มีรูปสูงพอดีเนื้อหา (ไม่มีที่ว่างโล่ง)', roomy.length === 0, roomy.join(','));
   await shot('05-tasks');
   const firstId = cardIds[0];
   await page.locator(`.kl-card[data-id="${firstId}"] .kl-chk`).click(); await wait(900);
