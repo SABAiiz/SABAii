@@ -227,6 +227,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('คลัง: ปุ่มบนสไลด์ประกาศพาไปหน้าในแอป (สมุด)', /#\/notebook/.test(page.url()));
   await page.locator('#nav a[data-r="tasks"]').click(); await page.waitForSelector('.kl-card');
   await shot('06-tasks-month');
+  // 0.49.1 แตะการ์ด = หน้างานนั้นจริง ๆ (ไม่ใช่หน้าโน้ต) · ติ๊กส่งได้ในหน้า · กลับมาบอร์ดเดิม
+  const kp = cardIds.find(id => byId(id).status !== 'done');
+  await page.locator(`.kl-card[data-id="${kp}"] .kl-open`).click(); await wait(600);
+  check('0.49.1 คลัง: แตะการ์ด → หน้างาน (ภาพใหญ่ · ชื่องาน · ปุ่มส่งแล้ว) ไม่ใช่หน้าโน้ต', page.url().includes('#/task/') && await page.locator('.kp-title').textContent() === byId(kp).title && await page.locator('.kp-hero').isVisible() && !(await page.evaluate(() => document.body.classList.contains('note-mode'))));
+  await page.locator('.kp-done').click(); await wait(700);
+  check('0.49.1 หน้างาน: กด "ส่งงานนี้แล้ว" → ส่งแล้ว', (await tasks()).find(t => t.id === kp).status === 'done' && await page.locator('.kp-done.is-on').count() === 1);
+  await page.locator('.kp-done').click(); await wait(400);
+  await page.locator('.kp-back').click(); await wait(500);
+  check('0.49.1 หน้างาน: ปุ่มกลับ → บอร์ดคลัง · งานกลับเป็นยังไม่ส่ง', /#\/tasks/.test(page.url()) && await page.locator('.kl-card').count() > 0 && (await tasks()).find(t => t.id === kp).status !== 'done');
   // 0.9.9: แท็บสมุด — การ์ดวิชาแบบ B (ไอคอนวิชา) · ค้นในโน้ต · แตะการ์ด = หน้าวิชา
   await page.evaluate(() => { location.hash = '#/notebook'; }); // 0.24: สมุดเปิดจากหน้าฉัน (ช่องที่ 3 = ห้อง)
   await page.waitForSelector('.nb-cards');

@@ -13,11 +13,12 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.49.0';
-const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
+globalThis.SABAII_VERSION = '0.49.1';
+const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
   subject: [() => import('./features/tasks.js'), 'subjectView'],
+  task: [() => import('./features/tasks.js'), 'taskView'],
   room: [() => import('./features/room.js'), 'roomView'],
   profile: [() => import('./features/profile.js'), 'profileView'],
   notebook: [() => import('./features/notebook.js'), 'notebookView'],
@@ -95,7 +96,7 @@ async function boot() {
   // เมนูล่างลอย: หลบเองตอนดูโน้ต และตอนเลื่อนรายการลง · โผล่กลับตอนเลื่อนขึ้น
   let navAway = false;
   app.updateNav = () => {
-    const r = route(), here = r.name === 'subject' || r.name === 'book' || r.name === 'notebook' || (r.name === 'profile' && !r.arg) ? 'me' : r.name === 'profile' ? 'room' : r.name;
+    const r = route(), here = r.name === 'subject' || r.name === 'book' || r.name === 'notebook' || (r.name === 'profile' && !r.arg) ? 'me' : r.name === 'profile' ? 'room' : r.name === 'task' ? 'tasks' : r.name;
     nav.classList.toggle('away', navAway || (r.name === 'home' && document.body.classList.contains('note-mode')));
     nav.querySelectorAll('a').forEach(a => { if (a.dataset.r === here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   };
