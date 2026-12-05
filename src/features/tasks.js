@@ -122,17 +122,17 @@ function place(cols) {
 
 /* ── บนสุด: แถบค้นหา + สไลด์ประกาศ (ของแอปเอง · โฆษณาจริงแทรกได้) · ล่าง: แท็บ + ชิปวิชา + บอร์ด 2 คอลัมน์ การ์ดสูงไม่เท่ากัน ── */
 const PROMOS = [
-  { id: 'room', from: 'จาก SABAii', title: 'ชวนเพื่อนมาทำการบ้าน', cta: 'ไปที่ห้อง', img: 'src/landing/work-photos/sticky.webp', color: '#4C6FFF', go: () => { location.hash = '#/room'; } },
-  { id: 'shoot', from: 'จาก SABAii', title: 'ถ่ายกระดาน แอปเตือนให้', cta: 'ถ่ายเลย', img: 'src/landing/work-photos/chalk.webp', color: '#2BB97E', go: () => addTask('camera') },
-  { id: 'notify', from: 'จาก SABAii', title: 'เปิดแจ้งเตือนวันส่ง', cta: 'ตั้งค่า', img: 'src/landing/work-photos/desk.webp', color: '#FF8A4C', go: () => { location.hash = '#/me'; } },
-  { id: 'book', from: 'จาก SABAii', title: 'สมุดโน้ตทุกวิชา', cta: 'เปิดสมุด', img: 'src/landing/work-photos/notes.webp', color: '#A35CFF', go: () => { location.hash = '#/notebook'; } },
+  { id: 'room', from: 'จาก SABAii', title: 'ชวนเพื่อนมาทำการบ้าน', cta: 'ไปที่ห้อง', img: 'assets/promo/sticky.webp', color: '#4C6FFF', go: () => { location.hash = '#/room'; } },
+  { id: 'shoot', from: 'จาก SABAii', title: 'ถ่ายกระดาน แอปเตือนให้', cta: 'ถ่ายเลย', img: 'assets/promo/chalk.webp', color: '#2BB97E', go: () => addTask('camera') },
+  { id: 'notify', from: 'จาก SABAii', title: 'เปิดแจ้งเตือนวันส่ง', cta: 'ตั้งค่า', img: 'assets/promo/desk.webp', color: '#FF8A4C', go: () => { location.hash = '#/me'; } },
+  { id: 'book', from: 'จาก SABAii', title: 'สมุดโน้ตทุกวิชา', cta: 'เปิดสมุด', img: 'assets/promo/notes.webp', color: '#A35CFF', go: () => { location.hash = '#/notebook'; } },
 ];
 function promoSlide(p) {
   const ext = !!p.url, attrs = ext ? { href: p.url, target: '_blank', rel: 'sponsored noopener noreferrer' } : { type: 'button', onclick: p.go };
   const tag = ext ? 'a' : 'button';
   return h('div.kl-slide' + (ext ? '.kl-slide-ad' : ''), { style: { '--c': p.color || '#3b4a6b' }, 'data-promo': p.id },
     h(tag + '.kl-slide-open', { ...attrs, 'aria-label': `${ext ? 'โฆษณา' : 'ประกาศ'} · ${p.title}` },
-      p.img ? h('img', { src: p.img, alt: '', decoding: 'async' }) : h('span.kl-slide-type', h('b', p.title))),
+      p.img ? h('img', { src: p.img, alt: '', decoding: 'async', onerror: e => e.target.remove() }) : h('span.kl-slide-type', h('b', p.title))),
     h('div.kl-slide-bar', h('div', h('small', ext ? `ได้รับการสนับสนุนจาก ${p.brand}` : p.from), h('b', p.title)),
       h(tag + '.kl-cta', { ...attrs }, p.cta || 'เยี่ยมชม')));
 }
