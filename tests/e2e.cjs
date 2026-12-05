@@ -214,9 +214,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('0.47 คลัง: แท็บ "ส่งแล้ว" ไม่มีงานค้างปนมา', await page.locator('.kl-card:not(.is-done)').count() === 0);
   await page.locator('.kl-filters button', { hasText: 'ทั้งหมด' }).click(); await wait(200);
   const fri = (await tasks()).find(t => /หน้า 20/.test(t.title));
+  await page.locator('.kl-sbtn').click(); await wait(200);
   await page.locator('#kl-q').fill('หน้า 20'); await wait(500);
   check('0.47 คลัง: ค้นหา → เหลือเฉพาะงานที่ตรง', await page.locator('.kl-card').count() === 1 && await page.locator(`.kl-card[data-id="${fri.id}"]`).count() === 1);
-  await page.locator('#kl-q').fill(''); await wait(500);
+  await page.locator('.kl-x').click(); await wait(300);
+  check('0.47 คลัง: ยกเลิกค้นหา → กลับมาครบ · มีวงแหวนส่งสัปดาห์นี้', await page.locator('.kl-card').count() >= 5 && await page.locator('.kl-sbtn').count() === 1);
   await shot('06-tasks-month');
   // 0.9.9: แท็บสมุด — การ์ดวิชาแบบ B (ไอคอนวิชา) · ค้นในโน้ต · แตะการ์ด = หน้าวิชา
   await page.evaluate(() => { location.hash = '#/notebook'; }); // 0.24: สมุดเปิดจากหน้าฉัน (ช่องที่ 3 = ห้อง)
