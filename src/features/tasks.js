@@ -91,7 +91,7 @@ function card(x, t, first) {
   const late = ch.tone === 'late';
   const chk = h('button.kl-chk' + (done ? '.is-on' : '') + (late ? '.ask' : ''), { type: 'button', 'aria-pressed': String(done),
     'aria-label': done ? `${x.title} ส่งแล้ว (แตะเพื่อย้อนกลับ)` : `ส่ง ${x.title} แล้ว`,
-    html: ic('check') + (late ? '<span>ส่งแล้ว?</span>' : ''), onclick: e => { e.stopPropagation(); toggleDone(x, el); } });
+    html: ic('check'), onclick: e => { e.stopPropagation(); toggleDone(x, el); } });
   el.append(open, chk);
   return el;
 }

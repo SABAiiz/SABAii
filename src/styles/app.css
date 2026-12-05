@@ -3282,7 +3282,7 @@ body.wall-on { background: #0C0F1D; }
 
 /* ───────── 0.47 หน้า "คลัง" — บอร์ดมืดแบบ Pinterest · หัวเตี้ย ติดบน · การ์ดรูป/การ์ดตัวหนังสือสีวิชา · ป้ายวันส่งบนสุด · ติ๊กส่งแล้วมีแอนิเมชัน · ช่องโฆษณา ───────── */
 #page:has(.kl-wrap) { background: #0A0A0C; --kl-ink: #F5F5F7; --kl-sub: #9B9BA5; --kl-surf: #1F1F23; --kl-line: rgba(255,255,255,.08); padding-left: 8px; padding-right: 8px; padding-top: 0; }
-#page:has(.kl-wrap)::after { background: linear-gradient(180deg, rgba(10,10,12,0) 0%, rgba(10,10,12,0) calc(100% - 22px - var(--safe-b)), rgba(10,10,12,.9) calc(100% - 10px - var(--safe-b)), #0A0A0C); margin-left: -8px; margin-right: -8px; }
+#page:has(.kl-wrap)::after { background: none; margin-left: -8px; margin-right: -8px; }
 body:has(#page:not([hidden]) .kl-wrap) #nav { background: rgba(28,28,32,.8); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 22px 44px -18px rgba(0,0,0,.9); }
 /* 0.48.3 เมนูล่างบนหน้ามืด: ไม่มีเงาขาว (ทำให้ตัวหนังสือเบลอ) · พื้นทึบเกือบเต็ม ไม่เห็นการ์ดเบลอทะลุ · เม็ดเลือกเป็นสีเทาอ่อนเรียบ */
 body:has(#page:not([hidden]) .kl-wrap) #nav { background: #16161A; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 18px 40px -16px rgba(0,0,0,.95); }
@@ -3389,7 +3389,8 @@ body:has(#page:not([hidden]) .kl-wrap) #nav a.has-dot::after { box-shadow: 0 0 0
 /* ติ๊กส่งแล้ว (มุมขวาบน) · การ์ดเลยกำหนดถาม "ส่งแล้ว?" ชัด ๆ */
 .kl-chk { position: absolute; z-index: 3; right: 7px; top: 7px; height: 30px; min-width: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; gap: 4px; color: #fff; background: rgba(10,10,12,.5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5); transition: background .2s, transform .15s; }
 .kl-chk svg { width: 15px; height: 15px; stroke-width: 2.8; opacity: .6; }
-.kl-chk.ask { padding: 0 10px 0 8px; background: rgba(255,255,255,.95); color: #0A0A0C; box-shadow: none; font: 700 12px var(--disp); }
+/* งานเลยกำหนด: ปุ่มกลมขนาดเท่าใบอื่น (ไม่มีข้อความบังการ์ด) แต่เป็นพื้นขาว ติ๊กเขียว ให้เด่นกว่า */
+.kl-chk.ask { background: rgba(255,255,255,.95); box-shadow: 0 2px 8px -2px rgba(0,0,0,.5); }
 .kl-chk.ask svg { opacity: 1; stroke-width: 3; color: #1FA971; }
 .kl-chk:active { transform: scale(.88); }
 .kl-chk.is-on { background: #1FA971; box-shadow: none; } .kl-chk.is-on svg { opacity: 1; }
