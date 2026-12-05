@@ -191,23 +191,32 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('เลิกทำ → งานกลับมา', (await tasks()).some(t => t.id === eng.id));
   await page.evaluate(() => window.__ui.setSnap(2)); await wait(300);
 
-  // E: หน้างาน + ปฏิทิน
+  // E: หน้าคลัง (0.47 — แทนหน้างาน+ปฏิทิน) · บอร์ด Pinterest · ยังไม่ส่งขึ้นก่อน เรียงตามวันส่ง · ติ๊กส่งแล้วได้จากการ์ด
   await page.locator('#nav a[data-r="tasks"]').click();
-  await page.waitForSelector('.cal');
-  check('E ปฏิทินย่อ = สัปดาห์เดียว (7 วัน)', (await page.locator('.day').count()) === 7);
-  check('0.9.9 หน้างาน: งานเรียงตามวัน · ไม่มีการ์ดวิชาแล้ว (ย้ายไปสมุด)', (await page.locator('.proj:not(.new)').count()) === 0 && (await page.locator('.tl .ti').count()) >= 5);
+  await page.waitForSelector('.kl-card');
+  check('0.47 คลัง: มีการ์ดงานเป็นบอร์ด 2 คอลัมน์ · ไม่มีปฏิทินแล้ว', (await page.locator('.kl-card').count()) >= 5 && (await page.locator('.kl-col').count()) === 2 && (await page.locator('.cal').count()) === 0);
+  const sortedByDue = async () => { // ลำดับอ่านบอร์ด (ซ้าย-ขวา บน-ล่าง) = ลำดับวันส่ง: ยังไม่ส่งก่อน เรียงใกล้สุด · ส่งแล้วท้ายสุด
+    const rows = await page.locator('.kl-card').evaluateAll(els => els.map(e => ({ k: +e.dataset.k, id: e.dataset.id })).sort((a, b) => a.k - b.k));
+    const ts = await tasks(); const by = id => ts.find(t => t.id === id);
+    const seq = rows.map(r => by(r.id)); let doneSeen = false, last = '', ok = true;
+    for (const t of seq) { if (t.status === 'done') { doneSeen = true; continue; } if (doneSeen) ok = false; const d = t.due_date || '9999'; if (d < last) ok = false; last = d; }
+    return ok;
+  };
+  check('0.47 คลัง: ยังไม่ส่งเรียงตามวันส่ง (ใกล้สุดก่อน) · ส่งแล้วอยู่ท้าย', await sortedByDue());
+  check('0.47 คลัง: ทุกการ์ดมีป้ายวันส่งบนสุด', (await page.locator('.kl-card .kl-chip').count()) === (await page.locator('.kl-card').count()));
   await shot('05-tasks');
-  await page.locator('.monthchip').click();
-  const nDays = await page.locator('.day').count();
-  check('E แตะชิปเดือน → ทั้งเดือน', [28, 35, 42].includes(nDays), String(nDays));
-  const marked = () => page.locator('.day[aria-label*="งาน"]').count();
-  const before = await marked();
-  await page.getByRole('button', { name: 'เดือนถัดไป' }).click();
-  await page.getByRole('button', { name: 'เดือนก่อนหน้า' }).click();
-  check('E เปลี่ยนเดือนแล้วย้อนกลับ งานยังอยู่วันเดิม', before > 0 && (await marked()) === before, `${before} วัน`);
-  const fri = (await tasks()).find(t => /หน้า 20/.test(t.title)).due_date;
-  await page.locator(`.day:not(.out)`, { hasText: new RegExp(`^${+fri.slice(8)}$`) }).first().click();
-  check('E แตะวัน → เห็นงานของวันนั้น', await page.locator('.daylist', { hasText: 'หน้า 20' }).isVisible());
+  const firstId = (await page.locator('.kl-card').evaluateAll(els => els.sort((a, b) => a.dataset.k - b.dataset.k).map(e => e.dataset.id)))[0];
+  await page.locator(`.kl-card[data-id="${firstId}"] .kl-chk`).click(); await wait(500);
+  check('0.47 คลัง: ติ๊ก ✓ ที่มุมการ์ด → งานเป็นส่งแล้ว · การ์ดย้ายไปท้าย', (await tasks()).find(t => t.id === firstId).status === 'done' && await page.locator(`.kl-card.is-done[data-id="${firstId}"]`).count() === 1 && await sortedByDue());
+  await page.locator('#toast button', { hasText: 'เลิกทำ' }).click(); await wait(400);
+  check('0.47 คลัง: เลิกทำ → งานกลับมายังไม่ส่ง', (await tasks()).find(t => t.id === firstId).status !== 'done');
+  await page.locator('.kl-filters button', { hasText: 'ส่งแล้ว' }).click(); await wait(200);
+  check('0.47 คลัง: แท็บ "ส่งแล้ว" ไม่มีงานค้างปนมา', await page.locator('.kl-card:not(.is-done)').count() === 0);
+  await page.locator('.kl-filters button', { hasText: 'ทั้งหมด' }).click(); await wait(200);
+  const fri = (await tasks()).find(t => /หน้า 20/.test(t.title));
+  await page.locator('#kl-q').fill('หน้า 20'); await wait(500);
+  check('0.47 คลัง: ค้นหา → เหลือเฉพาะงานที่ตรง', await page.locator('.kl-card').count() === 1 && await page.locator(`.kl-card[data-id="${fri.id}"]`).count() === 1);
+  await page.locator('#kl-q').fill(''); await wait(500);
   await shot('06-tasks-month');
   // 0.9.9: แท็บสมุด — การ์ดวิชาแบบ B (ไอคอนวิชา) · ค้นในโน้ต · แตะการ์ด = หน้าวิชา
   await page.evaluate(() => { location.hash = '#/notebook'; }); // 0.24: สมุดเปิดจากหน้าฉัน (ช่องที่ 3 = ห้อง)

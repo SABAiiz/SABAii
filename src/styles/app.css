@@ -3279,3 +3279,70 @@ body.wall-on { background: #0C0F1D; }
 .rm-offer .muted { margin: 10px 0 0; font-size: 12.5px; }
 .rm-edit { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .rm-edit span { display: inline-flex; width: 18px; height: 18px; } .rm-edit svg { width: 18px; height: 18px; }
+
+/* ───────── 0.47/0.48 หน้า "คลัง" — บอร์ดมืดแบบ Pinterest: รูปชิดกัน ตัวหนังสือเล็ก ปุ่มโปร่งแสง · ป้ายวันส่งบนสุดของการ์ด · มีช่องโฆษณาแทรก ───────── */
+#page:has(.kl-wrap) { background: #0B0B0D; --kl-ink: #F4F4F6; --kl-sub: #9C9CA6; --kl-surf: #232327; padding-left: 8px; padding-right: 8px; }
+.kl-wrap { color: var(--kl-ink); }
+.kl-phead { display: flex; align-items: baseline; gap: 10px; margin: 2px 8px 0; }
+.kl-phead h1 { font: 800 28px/1.2 var(--disp); letter-spacing: -.02em; flex: none; color: var(--kl-ink); }
+.kl-sum { margin: 2px 8px 12px; font: 500 13.5px var(--disp); color: var(--kl-sub); }
+.kl-sum b { color: var(--kl-ink); font-weight: 700; } .kl-sum.s-late b { color: #FF6B5E; } .kl-sum.s-ok b { color: #4FD69C; }
+.kl-search { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; margin: 0 4px; border-radius: 23px; background: var(--kl-surf); }
+.kl-search > span { display: grid; color: var(--kl-sub); } .kl-search svg { width: 19px; height: 19px; }
+.kl-search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--kl-ink); font: 500 15px var(--disp); outline: none; }
+.kl-search input::placeholder { color: var(--kl-sub); } .kl-search input::-webkit-search-cancel-button { display: none; }
+.kl-search:focus-within { box-shadow: inset 0 0 0 2px #4C8DFF; }
+.kl-filters { display: flex; gap: 22px; margin: 6px 12px 0; overflow-x: auto; scrollbar-width: none; }
+.kl-filters button { position: relative; padding: 10px 0 9px; background: none !important; box-shadow: none !important; color: var(--kl-sub) !important; font: 700 15px var(--disp) !important; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; border-radius: 0 !important; }
+.kl-filters button[aria-pressed="true"] { color: var(--kl-ink) !important; }
+.kl-filters button[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 2px; background: var(--kl-ink); }
+.kl-filters em { font: 600 12px Inter, sans-serif; font-style: normal; opacity: .6; }
+.kl-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 8px 4px 0; }
+.kl-chips::-webkit-scrollbar, .kl-filters::-webkit-scrollbar { display: none; }
+.kl-chips .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: 16px; background: var(--kl-surf); color: var(--kl-ink); box-shadow: none; font: 600 13px var(--disp); white-space: nowrap; }
+.kl-chips .chip i { width: 8px; height: 8px; border-radius: 50%; }
+.kl-chips .chip.on { background: var(--kl-ink); color: #0B0B0D; }
+.kl-board { margin-top: 12px; }
+.kl-cols { display: flex; gap: 6px; align-items: flex-start; }
+.kl-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.kl-card { position: relative; }
+.kl-open { display: block; width: 100%; text-align: left; border-radius: 16px; color: inherit; text-decoration: none; }
+.kl-open:active { transform: scale(.985); transition: transform .12s; }
+.kl-media { position: relative; display: block; border-radius: 16px; overflow: hidden; background: var(--kl-surf); }
+.kl-media.m-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.kl-media.m-sub, .kl-media.m-tx { min-height: 108px; background: color-mix(in srgb, var(--c) 26%, #17171A); }
+.kl-media.m-sub { display: grid; place-items: center; padding: 42px 0 18px; color: color-mix(in srgb, var(--c) 70%, #fff); }
+.kl-ico svg { width: 38px; height: 38px; }
+.kl-media.m-tx { padding: 46px 14px 14px; }
+.kl-quote { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font: 600 14px/1.45 var(--disp); color: color-mix(in srgb, var(--c) 35%, #fff); }
+.kl-media.m-exam { min-height: 132px; padding: 44px 14px 14px; background: linear-gradient(145deg, #E2483A, #8E1E16); color: #fff; display: flex; align-items: flex-end; }
+.kl-media.m-exam .cd { display: flex; align-items: baseline; gap: 5px; }
+.kl-media.m-exam .cd b { font: 800 46px/1 Inter, sans-serif; letter-spacing: -.03em; } .kl-media.m-exam .cd small { font: 700 14px var(--disp); opacity: .9; }
+.kl-media.m-ad { aspect-ratio: 1 / 1.1; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 80%, #fff), color-mix(in srgb, var(--c) 55%, #000)); }
+.kl-media.m-ad img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.kl-adtag { position: absolute; left: 8px; top: 8px; z-index: 2; height: 22px; padding: 0 9px; display: inline-flex; align-items: center; border-radius: 11px; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font: 600 11px var(--disp); }
+.kl-adcta { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; height: 34px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; border-radius: 17px; background: rgba(255,255,255,.95); color: #0B0B0D; font: 700 13px var(--disp); }
+.kl-adcta i { display: grid; } .kl-adcta svg { width: 15px; height: 15px; }
+/* ป้ายวันส่ง = บนสุดของการ์ดเสมอ (เล็ก โปร่งแสง · สีเฉพาะเมื่อด่วน) */
+.kl-chip { position: absolute; z-index: 2; left: 8px; top: 8px; display: inline-flex; align-items: center; gap: 4px; max-width: calc(100% - 52px); height: 24px; padding: 0 10px; border-radius: 12px; font: 700 11.5px var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: rgba(10,10,12,.58); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; }
+.kl-chip.tn-late { background: #E5362B; } .kl-chip.tn-today { background: #FF6A3D; } .kl-chip.tn-soon { background: #F5C62E; color: #231B00; }
+.kl-chip.tn-none { color: #D2D2D8; font-weight: 600; } .kl-chip.tn-done { background: #1FA971; } .kl-chip.tn-done span { display: inline-grid; } .kl-chip.tn-done svg { width: 12px; height: 12px; stroke-width: 3; }
+.kl-cap { display: block; padding: 7px 4px 8px; }
+.kl-cap b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 600 13px/1.35 var(--disp); color: var(--kl-ink); }
+.kl-cap small { display: flex; align-items: center; gap: 5px; margin-top: 2px; font: 500 11.5px var(--disp); color: var(--kl-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kl-cap small i { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+/* ติ๊กส่งแล้ว (มุมขวาบน · โปร่งแสง) */
+.kl-chk { position: absolute; z-index: 3; right: 7px; top: 7px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(10,10,12,.58); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.55); }
+.kl-chk svg { width: 15px; height: 15px; stroke-width: 2.8; opacity: .55; } .kl-chk:active { transform: scale(.9); }
+.kl-chk.is-on { background: #1FA971; box-shadow: none; } .kl-chk.is-on svg { opacity: 1; }
+.kl-card.is-done .kl-media { filter: saturate(.3); opacity: .5; } .kl-card.is-done .kl-chip { filter: none; }
+.kl-card.is-done .kl-cap b { color: var(--kl-sub); }
+.kl-more { display: block; width: calc(100% - 8px); margin: 14px 4px 0; height: 44px; border-radius: 22px; background: var(--kl-surf); color: var(--kl-ink); font: 700 14px var(--disp); }
+.kl-fab { position: fixed; z-index: 30; right: max(18px, calc(50% - 262px)); bottom: calc(96px + var(--safe-b)); width: 56px; height: 56px; border-radius: 28px; display: grid; place-items: center; background: #F4F4F6; color: #0B0B0D; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.kl-fab svg { width: 24px; height: 24px; } .kl-fab:active { transform: scale(.94); }
+#page:has(.kl-wrap) .tk-empty { background: var(--kl-surf); } #page:has(.kl-wrap) .tk-empty > b { color: var(--kl-ink); } #page:has(.kl-wrap) .empty-note { color: var(--kl-sub); }
+#page:has(.kl-wrap)::after { background: linear-gradient(180deg, rgba(11,11,13,0) 0%, rgba(11,11,13,0) 50%, rgba(11,11,13,.85) 80%, #0B0B0D); }
+#page:has(.kl-wrap)::after { margin-left: -8px; margin-right: -8px; }
+body:has(#page:not([hidden]) .kl-wrap) #nav { background: rgba(30,30,34,.8); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 22px 44px -18px rgba(0,0,0,.9); }
+body:has(#page:not([hidden]) .kl-wrap) #nav a:not([aria-current]) { color: #B4B4BE; }

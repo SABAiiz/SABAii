@@ -13,8 +13,8 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.46.0';
-const TITLES = { home: 'หน้าหลัก', tasks: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
+globalThis.SABAII_VERSION = '0.47.0';
+const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
   subject: [() => import('./features/tasks.js'), 'subjectView'],
@@ -89,7 +89,7 @@ async function boot() {
   if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', 'เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) — งานจะหายเมื่อปิดหน้า'));
 
   const page = $('#page'), nav = $('#nav');
-  const NAV = { home: ['home', 'หน้าหลัก'], tasks: ['tasks', 'งาน'], room: ['users', 'ห้อง'], me: ['me', 'ฉัน'] }; // 0.24: ห้องแทนสมุด (สมุดเปิดจากหน้าฉัน)
+  const NAV = { home: ['home', 'หน้าหลัก'], tasks: ['grid', 'คลัง'], room: ['users', 'ห้อง'], me: ['me', 'ฉัน'] }; // 0.24: ห้องแทนสมุด (สมุดเปิดจากหน้าฉัน)
   nav.querySelectorAll('a').forEach(a => { const [i, l] = NAV[a.dataset.r]; a.innerHTML = ic(i) + `<span>${l}</span>`; });
 
   // เมนูล่างลอย: หลบเองตอนดูโน้ต และตอนเลื่อนรายการลง · โผล่กลับตอนเลื่อนขึ้น
@@ -147,6 +147,7 @@ async function boot() {
   // ครั้งแรก: แบบสอบถามก่อนเข้าแอป · กดมาจากหน้าแนะนำ (?from=landing) ข้ามหน้าต้อนรับไปข้อ 1 เลย
   const qs = new URLSearchParams(location.search);
   const fromLanding = qs.get('from') === 'landing';
+  if (qs.has('ads')) try { sessionStorage.setItem('sabaii.ads', qs.get('ads')); } catch {} // 0.48 ?ads=demo = ดูหน้าตาช่องโฆษณาในคลัง (เฉพาะแท็บนี้)
   // 0.39 แชร์จากแอปอื่น (LINE: กดค้างข้อความ → แชร์ → SABAii) → เปิดช่องพิมพ์งานพร้อมข้อความ ให้แอปแยกเป็นหลายงาน · ยังไม่บันทึกจนกว่าผู้ใช้กด
   const shared = [qs.get('share_text'), qs.get('share_url')].filter(Boolean).join('\n').trim() || (qs.get('share_title') || '').trim();
   if (location.search) history.replaceState(history.state, '', location.pathname + (shared ? '#/home' : location.hash));
