@@ -122,10 +122,10 @@ function place(cols) {
 
 /* ── บนสุด: แถบค้นหา + สไลด์ประกาศ (ของแอปเอง · โฆษณาจริงแทรกได้) · ล่าง: แท็บ + ชิปวิชา + บอร์ด 2 คอลัมน์ การ์ดสูงไม่เท่ากัน ── */
 const PROMOS = [
-  { id: 'room', from: 'จาก SABAii', title: 'ชวนเพื่อนมาทำการบ้านด้วยกัน', cta: 'ไปที่ห้อง', img: 'src/landing/work-photos/sticky.webp', color: '#4C6FFF', go: () => { location.hash = '#/room'; } },
-  { id: 'shoot', from: 'จาก SABAii', title: 'ถ่ายกระดาน แอปเตือนก่อนส่ง', cta: 'ถ่ายเลย', img: 'src/landing/work-photos/chalk.webp', color: '#2BB97E', go: () => addTask('camera') },
-  { id: 'notify', from: 'จาก SABAii', title: 'เปิดแจ้งเตือน ไม่พลาดวันส่ง', cta: 'ตั้งค่า', img: 'src/landing/work-photos/desk.webp', color: '#FF8A4C', go: () => { location.hash = '#/me'; } },
-  { id: 'book', from: 'จาก SABAii', title: 'สมุดโน้ตทุกวิชาในที่เดียว', cta: 'เปิดสมุด', img: 'src/landing/work-photos/notes.webp', color: '#A35CFF', go: () => { location.hash = '#/notebook'; } },
+  { id: 'room', from: 'จาก SABAii', title: 'ชวนเพื่อนมาทำการบ้าน', cta: 'ไปที่ห้อง', img: 'src/landing/work-photos/sticky.webp', color: '#4C6FFF', go: () => { location.hash = '#/room'; } },
+  { id: 'shoot', from: 'จาก SABAii', title: 'ถ่ายกระดาน แอปเตือนให้', cta: 'ถ่ายเลย', img: 'src/landing/work-photos/chalk.webp', color: '#2BB97E', go: () => addTask('camera') },
+  { id: 'notify', from: 'จาก SABAii', title: 'เปิดแจ้งเตือนวันส่ง', cta: 'ตั้งค่า', img: 'src/landing/work-photos/desk.webp', color: '#FF8A4C', go: () => { location.hash = '#/me'; } },
+  { id: 'book', from: 'จาก SABAii', title: 'สมุดโน้ตทุกวิชา', cta: 'เปิดสมุด', img: 'src/landing/work-photos/notes.webp', color: '#A35CFF', go: () => { location.hash = '#/notebook'; } },
 ];
 function promoSlide(p) {
   const ext = !!p.url, attrs = ext ? { href: p.url, target: '_blank', rel: 'sponsored noopener noreferrer' } : { type: 'button', onclick: p.go };
@@ -141,7 +141,7 @@ function promos() {
   paid.forEach((a, i) => items.splice(1 + i * 2, 0, promoSlide({ ...a, url: a.url })));
   const dots = h('div.kl-dots', { 'aria-hidden': 'true' }, items.map((_, i) => h('i' + (i === 0 ? '.on' : ''))));
   const row = h('div.kl-slides', { role: 'region', 'aria-label': 'ประกาศ' }, items);
-  row.addEventListener('scroll', () => { const i = Math.round(row.scrollLeft / row.clientWidth); [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+  row.addEventListener('scroll', () => { const w = row.firstChild?.offsetWidth + 10 || row.clientWidth, end = row.scrollLeft + row.clientWidth >= row.scrollWidth - 4, i = end ? items.length - 1 : Math.round(row.scrollLeft / w); [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
   return h('section.kl-hero2', row, dots);
 }
 
