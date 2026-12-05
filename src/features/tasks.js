@@ -142,6 +142,69 @@ function weekStrip(all, t) {
     })));
 }
 
+/* ── ส่วนบน 5 แบบให้เจ้าของเลือก (เลือกแล้วจะเหลือแบบเดียว) · สลับด้วย /app/?hero=A..E ── */
+const HEROES = ['A', 'B', 'C', 'D', 'E'];
+const heroKind = () => { try { const v = sessionStorage.getItem('sabaii.klhero'); return HEROES.includes(v) ? v : 'A'; } catch { return 'A'; } };
+const photoOf = x => notesOf(x.id).find(n => n.kind === 'image' && n.blob);
+const upcoming = (unsent, t) => unsent.filter(x => x.due_date).sort((a, b) => dueSortKey(a) - dueSortKey(b));
+const dayLabel = (d, t) => d === t ? 'วันนี้' : DOW_SHORT[fromYMD(d).getDay()].replace('.', '');
+const pickDay = d => { tv.day = tv.day === d ? '' : d; app.refresh(); };
+function heroBody(all, unsent, t) {
+  const k = heroKind();
+  return k === 'B' ? heroB(all, unsent, t) : k === 'C' ? heroC(all, unsent, t) : k === 'D' ? heroD(unsent, t) : k === 'E' ? heroE(all, unsent, t) : weekStrip(all, t);
+}
+/** B: ตัวเลขใหญ่ + วงแหวน + งานถัดไป */
+function heroB(all, unsent, t) {
+  const st = weekStat(all, t), next = upcoming(unsent, t)[0], R = 30, C = 2 * Math.PI * R, pct = st.total ? st.done / st.total : 0;
+  const d = fromYMD(t);
+  return h('div.kl-hb',
+    h('div.kl-hb-top',
+      h('div', h('small', `วัน${DOW_LONG[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`), h('div.kl-hb-big', h('b', String(unsent.length)), h('span', 'งาน', h('br'), 'รอส่ง'))),
+      h('div.kl-hb-ring', { html: `<svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="${R}" class="bg"/><circle cx="36" cy="36" r="${R}" class="fg" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg><span><b>${st.done}/${st.total}</b><small>7 วันนี้</small></span>` })),
+    next ? h('button.kl-hb-next', { type: 'button', onclick: () => app.openNotes(next.id) },
+      photoOf(next) ? h('img', { src: urlOf(photoOf(next), true), alt: '' }) : h('i', { style: { background: subj(next.subject_id).color || '#69778F' }, html: subjIcon(subj(next.subject_id)) }),
+      h('span', h('small', 'ถัดไป · ' + dueChip(next, t).text), h('b', next.title)), h('em', { html: ic('right') })) : '');
+}
+/** C: วงกลมแบบสตอรี่ — วงสีบอกส่งแล้วกี่ส่วน · ในวงเป็นรูปโน้ตของวันนั้น */
+function heroC(all, unsent, t) {
+  const lateN = unsent.filter(x => groupOf(x, t) === 'late');
+  const ringBg = (done, total, late) => !total ? 'conic-gradient(rgba(255,255,255,.18) 0 100%)' : late ? 'conic-gradient(#FF4D3F 0 100%)'
+    : `conic-gradient(#3CCB8E 0 ${done / total * 100}%, #fff ${done / total * 100}% 100%)`;
+  const bubble = (key, label, ts, late, sel, onclick) => {
+    const ph = ts.map(photoOf).find(Boolean), open = ts.filter(x => x.status !== 'done').length, s0 = ts[0] && subj(ts[0].subject_id);
+    return h('button.kl-st' + (sel ? '.sel' : '') + (!ts.length ? '.free' : ''), { type: 'button', onclick, 'aria-label': `${label} · ${ts.length ? `ยังไม่ส่ง ${open} งาน` : 'ไม่มีงาน'}` },
+      h('span.ring', { style: { background: ringBg(ts.length - open, ts.length, late) } },
+        h('span.in', ph ? h('img', { src: urlOf(ph, true), alt: '' }) : ts.length ? h('span.fill', { style: { background: s0?.color || '#69778F' } }, String(ts.length)) : h('span.fill.none', '–'),
+          open && !late && ts.length ? h('i.n', String(open)) : '')),
+      h('small', label));
+  };
+  return h('div.kl-stories', { role: 'group', 'aria-label': 'งานแต่ละวัน' },
+    lateN.length ? bubble('late', 'เลยกำหนด', lateN, true, tv.day === 'late', () => pickDay('late')) : '',
+    next7(t).map(d => bubble(d, d === t ? 'วันนี้' : `${dayLabel(d, t)} ${fromYMD(d).getDate()}`, all.filter(x => x.due_date === d), false, tv.day === d, () => pickDay(d))));
+}
+/** D: การ์ดใหญ่ "ใกล้ส่งที่สุด" ปัดข้าง */
+function heroD(unsent, t) {
+  const list = upcoming(unsent, t).slice(0, 6);
+  if (!list.length) return h('div.kl-hd-empty', 'ไม่มีงานค้าง ส่งครบแล้ว');
+  return h('section.kl-hd', h('div.kl-hd-h', h('b', 'ใกล้ส่งที่สุด'), h('small', `${list.length} งาน · ปัดดู`)),
+    h('div.kl-hd-row', list.map(x => { const ph = photoOf(x), s = subj(x.subject_id), ch = dueChip(x, t);
+      return h('button.kl-hd-card.tn-' + ch.tone, { type: 'button', onclick: () => app.openNotes(x.id), style: { '--c': s.color || '#69778F' } },
+        ph ? h('img', { src: urlOf(ph, true), alt: '' }) : '', h('span.when', ch.text), h('span.ttl', x.title), h('small', nameOf(s) || 'ไม่ระบุวิชา')); })));
+}
+/** E: หัววันที่ใหญ่ + กราฟแท่ง 14 วัน (สูง = งานเยอะ) */
+function heroE(all, unsent, t) {
+  const d = fromYMD(t), days = Array.from({ length: 14 }, (_, i) => { const x = fromYMD(t); x.setDate(x.getDate() + i); return toYMD(x); });
+  const tom = days[1], nTom = unsent.filter(x => x.due_date === tom).length, nToday = unsent.filter(x => x.due_date === t).length;
+  const line = nToday ? `วันนี้ต้องส่ง ${nToday} งาน` : nTom ? `พรุ่งนี้ต้องส่ง ${nTom} งาน` : 'วันนี้กับพรุ่งนี้ว่าง';
+  const max = Math.max(1, ...days.map(x => all.filter(y => y.due_date === x).length));
+  return h('div.kl-he',
+    h('small', `วัน${DOW_LONG[d.getDay()]}`), h('b.kl-he-date', `${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`), h('p', line),
+    h('div.kl-he-bars', days.map(x => { const ts = all.filter(y => y.due_date === x), open = ts.filter(y => y.status !== 'done').length;
+      return h('button' + (x === t ? '.now' : '') + (tv.day === x ? '.sel' : ''), { type: 'button', onclick: () => pickDay(x), 'aria-label': `${fromYMD(x).getDate()} · ${ts.length} งาน` },
+        h('span.bar', h('i', { style: { height: ts.length ? (24 + ts.length / max * 76) + '%' : '8%', background: !ts.length ? 'rgba(255,255,255,.12)' : !open ? '#3CCB8E' : x === t || x === tom ? '#FF8A4C' : '#fff' } })),
+        h('small', String(fromYMD(x).getDate()))); })));
+}
+
 export function tasksView(root) {
   const t = today(), all = live(), k = norm(tv.q).trim(), fresh = !root.querySelector('.kl-wrap');
   const unsent = all.filter(x => x.status !== 'done'), sent = all.filter(x => x.status === 'done');
@@ -152,7 +215,7 @@ export function tasksView(root) {
   const subs = [...new Map(all.map(x => subj(x.subject_id)).filter(s => s.id).map(s => [s.id, s])).values()];
   if (tv.subj && !subs.some(s => s.id === tv.subj)) tv.subj = '';
 
-  let list = all.filter(x => (!tv.subj || x.subject_id === tv.subj) && (!tv.day || x.due_date === tv.day) && matches(x, k));
+  let list = all.filter(x => (!tv.subj || x.subject_id === tv.subj) && (!tv.day || (tv.day === 'late' ? groupOf(x, t) === 'late' : x.due_date === tv.day)) && matches(x, k));
   list = list.filter(x => tv.filter === 'all' ? true : tv.filter === 'todo' ? x.status !== 'done' : x.status === 'done');
   // ยังไม่ส่งก่อน (เลยกำหนด → วันนี้ → พรุ่งนี้ → … → ไม่มีกำหนด) · ส่งแล้วท้ายสุด
   const order = GROUPS.map(g => g.k), rank = x => order.indexOf(groupOf(x, t));
@@ -179,7 +242,7 @@ export function tasksView(root) {
         searching
           ? h('label.kl-search', h('span', { html: ic('search') }), q, h('button.kl-x', { type: 'button', 'aria-label': 'ปิดการค้นหา', onclick: closeSearch }, 'ยกเลิก'))
           : [h('h1', 'คลัง'), h('button.kl-sbtn', { type: 'button', 'aria-label': 'ค้นหาในคลัง', html: ic('search'), onclick: () => { tv.searchOpen = true; app.refresh(); requestAnimationFrame(() => document.getElementById('kl-q')?.focus()); } })]),
-      all.length ? weekStrip(all, t) : ''),
+      all.length ? heroBody(all, unsent, t) : ''),
     h('header.kl-top',
       h('nav.kl-filters', { 'aria-label': 'สถานะงาน' }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { tv.filter = key; app.refresh(); } },
         label, h('em', String(n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : '')))),

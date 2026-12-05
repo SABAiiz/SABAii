@@ -147,6 +147,7 @@ async function boot() {
   // ครั้งแรก: แบบสอบถามก่อนเข้าแอป · กดมาจากหน้าแนะนำ (?from=landing) ข้ามหน้าต้อนรับไปข้อ 1 เลย
   const qs = new URLSearchParams(location.search);
   const fromLanding = qs.get('from') === 'landing';
+  if (qs.has('hero')) try { sessionStorage.setItem('sabaii.klhero', qs.get('hero').toUpperCase()); } catch {} // ส่วนบนของคลัง แบบ A–E (ให้เจ้าของเลือก)
   if (qs.has('ads')) try { sessionStorage.setItem('sabaii.ads', qs.get('ads')); } catch {} // 0.48 ?ads=demo = ดูหน้าตาช่องโฆษณาในคลัง (เฉพาะแท็บนี้)
   // 0.39 แชร์จากแอปอื่น (LINE: กดค้างข้อความ → แชร์ → SABAii) → เปิดช่องพิมพ์งานพร้อมข้อความ ให้แอปแยกเป็นหลายงาน · ยังไม่บันทึกจนกว่าผู้ใช้กด
   const shared = [qs.get('share_text'), qs.get('share_url')].filter(Boolean).join('\n').trim() || (qs.get('share_title') || '').trim();
