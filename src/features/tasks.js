@@ -60,13 +60,16 @@ async function toggleDone(x, el) {
   await finish(x.id);
 }
 
-/** การ์ดงาน — มีรูปโน้ต = รูปเป็นหน้าการ์ด · ไม่มีรูป = การ์ดตัวหนังสือสีวิชา สูงพอดีเนื้อหา (0.49.1: เลิกสุ่มทรงสูง ๆ ที่ว่างโล่ง) */
+/** การ์ดไม่มีรูป: ทรงคงที่ต่องาน (จัตุรัส · 4:5 · 3:4 · 2:3) ให้บอร์ดดูหลากหลายแบบ Pinterest */
+const SHAPES = [1, 1.25, 1.333, 1.5];
+const shapeOf = id => { let n = 0; for (const ch of String(id)) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return SHAPES[n % SHAPES.length]; };
+/** การ์ดงาน — มีรูปโน้ต = รูปเป็นหน้าการ์ด · ไม่มีรูป = การ์ดตัวหนังสือสีวิชา (ชื่องานอยู่ในการ์ดเลย) */
 function card(x, t, first) {
   const s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
   const notes = notesOf(x.id), img = notes.find(n => n.kind === 'image' && n.blob), txt = notes.find(n => n.kind === 'text' && n.text?.trim());
   const chip = h('span.kl-chip.tn-' + ch.tone, ch.tone === 'done' ? [h('span', { html: ic('check') }), ch.text] : ch.text);
   const sname = nameOf(s) || 'ไม่ระบุวิชา', photos = notes.filter(n => n.kind === 'image').length;
-  let media, cap = true;
+  let media;
   if (img) {
     const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
     media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im, chip, photos > 1 ? h('span.kl-count', String(photos)) : '');
@@ -74,18 +77,18 @@ function card(x, t, first) {
     if (im.complete) im.classList.add('in');
     media.dataset.note = img.id;
   } else {
-    cap = false;
-    // นับถอยหลังเฉพาะสอบที่ยังมาไม่ถึง (สอบที่เลยไปแล้วเคยขึ้น "วันนี้" ตัวโต — ขัดกับป้าย "เลยมา N วัน")
-    const n = x.type === 'exam' && !done && x.due_date ? daysBetween(t, x.due_date) : -1, exam = n >= 0;
-    media = h('span.kl-media.m-type' + (exam ? '.m-exam' : ''), { style: { '--c': c } }, chip,
-      exam ? h('span.kl-cd', n === 0 ? h('b', 'สอบวันนี้') : [h('small', 'อีก'), h('b', String(n)), h('small', 'วัน')]) : '',
-      h('span.kl-ttl' + (x.title.length > 34 ? '.sm' : ''), x.title),
-      txt ? h('span.kl-quote', txt.text.trim().slice(0, 90)) : '',
-      h('span.kl-sj', h('i', { html: subjIcon(s) }), sname));
+    // 0.49.1 เจ้าของ "ชอบรูปมาก ๆ ไม่ชอบการ์ดข้อความ" → งานที่ไม่มีรูปก็เป็น "ภาพ" โน้ตลายมือ (กระดาษสมุด / โพสต์อิทบนโต๊ะ) ไม่ใช่กล่องตัวหนังสือ
+    // นับถอยหลังเฉพาะสอบที่ยังมาไม่ถึง (สอบที่เลยแล้วเคยขึ้น "วันนี้" ตัวโต ขัดกับป้าย "เลยมา N วัน")
+    const n = x.type === 'exam' && !done && x.due_date ? daysBetween(t, x.due_date) : -1, exam = n >= 0, rot = ((shapeOf(x.id) * 7) % 5 - 2) * .6;
+    media = h('span.kl-media.m-type' + (exam ? '.m-exam' : ''), { style: { '--c': c, '--rot': rot + 'deg', aspectRatio: '1 / ' + shapeOf(x.id) }, 'data-shape': shapeOf(x.id) }, chip,
+      h('span.kl-sheet',
+        exam ? h('span.kl-cd', n === 0 ? h('b', 'สอบวันนี้!') : [h('small', 'อีก'), h('b', String(n)), h('small', 'วันสอบ')]) : '',
+        h('span.kl-ttl' + (x.title.length > 34 ? '.sm' : ''), x.title),
+        txt ? h('span.kl-quote', txt.text.trim().slice(0, 90)) : ''));
   }
   const open = h('button.kl-open', { type: 'button', onclick: () => done ? editTask(x.id) : app.openNotes(x.id), 'aria-label': `${x.title} · ${ch.text}` },
-    media, cap ? h('span.kl-cap', h('b', x.title), h('small', h('i', { style: { background: c } }), sname)) : '');
-  const el = h('div.kl-card' + (done ? '.is-done' : '') + (cap ? '' : '.no-cap'), { 'data-id': x.id, 'data-tone': ch.tone });
+    media, h('span.kl-cap', img ? h('b', x.title) : '', h('small', h('i', { style: { background: c } }), sname)));
+  const el = h('div.kl-card' + (done ? '.is-done' : ''), { 'data-id': x.id, 'data-tone': ch.tone });
   const late = ch.tone === 'late';
   const chk = h('button.kl-chk' + (done ? '.is-on' : '') + (late ? '.ask' : ''), { type: 'button', 'aria-pressed': String(done),
     'aria-label': done ? `${x.title} ส่งแล้ว (แตะเพื่อย้อนกลับ)` : `ส่ง ${x.title} แล้ว`,
@@ -106,7 +109,7 @@ const estH = (el, w) => {
   if (el.classList.contains('kl-ad')) return w * 1.2 + 52;
   const m = el.querySelector('.kl-media');
   if (m.classList.contains('m-ph')) return w * (aspect.get(m.dataset.note) || 1.25) + 52;
-  return el.offsetHeight || w; // การ์ดตัวหนังสือสูงตามเนื้อหา → วัดจริง (ทุกคอลัมน์กว้างเท่ากัน)
+  return w * (+m.dataset.shape || 1.25) + 30; // + บรรทัดชื่อวิชาใต้ภาพ
 };
 let layoutT = 0, lastCols = [];
 function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(place), 120); }
@@ -132,7 +135,7 @@ function promoSlide(p) {
     h(tag + '.kl-slide-open', { ...attrs, 'aria-label': `${ext ? 'โฆษณา' : 'ประกาศ'} · ${p.title}` },
       p.img ? h('img', { src: p.img, alt: '', decoding: 'async', onerror: e => e.target.remove() }) : h('span.kl-slide-type', h('b', p.title))),
     h('div.kl-slide-bar', h('div', h('small', ext ? `ได้รับการสนับสนุนจาก ${p.brand}` : p.from), h('b', p.title)),
-      h(tag + '.kl-cta', { ...attrs, 'aria-label': p.cta || 'เยี่ยมชม', html: ic('right') })));
+      h(tag + '.kl-cta', { ...attrs }, p.cta || 'เยี่ยมชม')));
 }
 function promos() {
   const items = PROMOS.map(promoSlide), paid = adList();
@@ -167,7 +170,7 @@ export function tasksView(root) {
     tv.q ? h('button.kl-sclear', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { tv.q = ''; app.refresh(); } })
       : h('button.kl-scam', { type: 'button', 'aria-label': 'ถ่ายโน้ตใหม่', html: ic('camera'), onclick: () => addTask('camera') })));
 
-  put(root, h('div.kl-wrap', bar,
+  put(root, h('div.kl-wrap', { 'data-art': localStorage.getItem('sabaii.klart') === 'sticky' ? 'sticky' : 'paper' }, bar,
     k ? '' : promos(),
     h('nav.kl-filters', { 'aria-label': 'สถานะงาน' }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { tv.filter = key; app.refresh(); } },
       label, h('em', String(n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
