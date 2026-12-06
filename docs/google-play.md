@@ -1,6 +1,6 @@
 # SABAii บน Google Play (TWA)
 
-ร่างวันที่ 3 ธ.ค. 2569 · แอปเปิด `https://sabaii.app/app/` ในแอปเปลือก Android (Trusted Web Activity)
+ร่างวันที่ 3 ธ.ค. 2569 · แอปเปิด `https://www.sabaii.app/app/` ในแอปเปลือก Android (Trusted Web Activity)
 
 ## 0. ต้องทำก่อนส่งตรวจ
 
@@ -40,7 +40,7 @@ from public.content_reports where status = 'open' order by created_at;
 
 ## 2. Digital Asset Links
 
-- ไฟล์ `.well-known/assetlinks.json` ใน repo จะถูก `scripts/build-site.sh` คัดลอกไปที่ `dist/.well-known/` เสิร์ฟที่ `https://sabaii.app/.well-known/assetlinks.json`
+- ไฟล์ `.well-known/assetlinks.json` ใน repo จะถูก `scripts/build-site.sh` คัดลอกไปที่ `dist/.well-known/` เสิร์ฟที่ `https://www.sabaii.app/.well-known/assetlinks.json` (**ต้องเป็น www** เพราะ `sabaii.app` เด้งไป www ด้วย 308 และ Google ไม่ตามการเด้งตอนยืนยันโดเมน)
 - `vercel.json` ตั้ง `Content-Type: application/json` และ cache 5 นาที ไฟล์มีนามสกุล `.json` จึงไม่โดน `trailingSlash` redirect (ไฟล์ manifest ก็ใช้แบบเดียวกันอยู่)
 - **package name: `app.sabaii`** (เจ้าของเลือกเมื่อ 6 ธ.ค. 2569 แทน `app.sabaii.twa` ที่ Bubblewrap เสนอ) ต้องตรงกับใน Bubblewrap และ**เปลี่ยนไม่ได้หลังอัปโหลดขึ้น Play ครั้งแรก** ตอน `bubblewrap init` ต้องแก้ช่อง Package ID เอง เพราะค่าเริ่มต้นจะเป็น `app.sabaii.twa`
 - SHA-256 ที่ต้องใส่:
@@ -49,16 +49,11 @@ from public.content_reports where status = 'open' order by created_at;
 
   ใส่ได้หลายค่าใน `sha256_cert_fingerprints` รูปแบบ `AA:BB:…` ตัวพิมพ์ใหญ่
 - หลัง deploy ให้ตรวจด้วย:
-  `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://sabaii.app&relation=delegate_permission/common.handle_all_urls`
+  `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://www.sabaii.app&relation=delegate_permission/common.handle_all_urls`
 
-### สร้างแอปด้วย Bubblewrap (ทำในเครื่องที่มี JDK 17)
-```bash
-npx @bubblewrap/cli init --manifest https://sabaii.app/app/manifest.webmanifest
-```
-ตอนตอบคำถาม: Package ID `app.sabaii` · Application name `SABAii` · Display `standalone` · **Notification delegation: Yes** (Android 13 ขึ้นไปต้องขอสิทธิ์แจ้งเตือน และต้องเปิดตัวนี้ Web Push ถึงเด้งเป็นการแจ้งเตือนของแอป SABAii) · Status bar color `#FFFFFF`
-```bash
-npx @bubblewrap/cli build
-```
+### สร้างแอปด้วย Bubblewrap
+ใช้ `android/twa-manifest.json` ที่ตั้งค่าไว้แล้ว ทำตาม `android/README.md` ไม่ต้องรัน `init` เอง (ถ้ารัน `init` เอง ค่าเริ่มต้นจะได้ package ผิด)
+ค่าที่ตั้งไว้: Package ID `app.sabaii` · โดเมน `www.sabaii.app` · ชื่อ `SABAii` · `standalone` · **Notification delegation: เปิด** (Android 13 ขึ้นไปต้องขอสิทธิ์แจ้งเตือน และต้องเปิดตัวนี้ Web Push ถึงเด้งเป็นการแจ้งเตือนของแอป SABAii) · สีแถบสถานะและแถบนำทาง `#FFFFFF`
 ได้ `app-release-bundle.aab` สำหรับอัปโหลด และควรเปิด Play App Signing
 
 ## 3. ข้อความร้านค้า

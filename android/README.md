@@ -1,0 +1,26 @@
+# แอป Android (TWA) ของ SABAii
+
+ไฟล์ `twa-manifest.json` ตั้งค่าครบแล้ว (ตรวจด้วย `@bubblewrap/core` 1.28.1 และสร้างโปรเจกต์ได้ปกติ):
+package `app.sabaii` · โดเมน **`www.sabaii.app`** (`sabaii.app` เด้งไป www ด้วย 308 ถ้าใช้โดเมนที่ไม่มี www แอปจะยืนยันโดเมนไม่ผ่าน) · เปิด `/app/#home` · แจ้งเตือนผ่านแอป (notification delegation) · ปุ่มลัด 4 อัน · รับแชร์จากแอปอื่น
+
+## สร้างไฟล์ .aab (บนคอมที่มี Node 18 ขึ้นไป)
+```bash
+cd android
+```
+สร้างกุญแจอัปโหลด ทำครั้งเดียวเท่านั้น ตั้งรหัสผ่านแล้วจดเก็บไว้ ถ้ากุญแจหรือรหัสหาย จะอัปเดตแอปไม่ได้จนกว่าจะขอ Google รีเซ็ต
+```bash
+keytool -genkeypair -v -keystore android.keystore -alias sabaii -keyalg RSA -keysize 2048 -validity 10000
+```
+สร้างโปรเจกต์ Android จากไฟล์ตั้งค่า (ครั้งแรก Bubblewrap จะถามว่าจะให้ติดตั้ง JDK และ Android SDK ให้ไหม ตอบ Yes)
+```bash
+npx @bubblewrap/cli update --skipVersionUpgrade
+```
+```bash
+npx @bubblewrap/cli build
+```
+ได้ `app-release-bundle.aab` สำหรับอัปโหลดขึ้น Play Console
+
+**ห้าม commit** `android.keystore` และไฟล์ที่สร้างขึ้น (`.gitignore` กันไว้แล้ว) เก็บกุญแจสำรองไว้นอกเครื่องอีกที่หนึ่ง
+
+## อัปเดตรุ่นถัดไป
+เนื้อหาแอปอัปเดตผ่านเว็บเอง ไม่ต้องส่ง Play ใหม่ ส่งใหม่เฉพาะตอนเปลี่ยนไอคอน ชื่อ สี หรือปุ่มลัด: เพิ่ม `appVersionCode` ทีละ 1 แล้วรัน `update` กับ `build` อีกรอบ
