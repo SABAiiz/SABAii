@@ -482,6 +482,7 @@ function hero(c, v) {
 /* ---------------------------------------------------------------- หน้า */
 export function roomView(root, arg) {
   rm.root = root;
+  if (inSettings()) { restore(); if (!rm.view) load(true); return settingsView(root); } // 0.51 หน้าตั้งค่าห้อง
   // 0.32 #/room/<id ห้อง> (แตะแจ้งเตือนของห้อง) → เปิดห้องนั้น แล้วกลับเป็น #/room
   // 0.40 แตะแจ้งเตือนแชท: #/room/<ห้อง>/chat/<ช่อง> · #/room/<ห้อง>/talk/<การ์ด> → เปิดห้อง แล้วเปิดแชทช่องนั้นต่อ
   if (arg) {
@@ -595,7 +596,7 @@ function createSheet() {
     if (!inp.value.trim()) { inp.focus(); return; }
     const r = await call('room_create', { p_name: inp.value.trim(), p_kind: kind });
     if (!r) return;
-    closeModal(); rm.lane = 'todo'; await pickRoom(r.id); inviteSheet(r);
+    closeModal(); await exitSettings(); rm.lane = 'todo'; await pickRoom(r.id); inviteSheet(r);
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   openModal({ title: 'สร้างห้อง', body: h('div', h('p.rm-grp', 'ห้องนี้ใช้ทำอะไร'), types, h('p.rm-grp', 'ชื่อห้อง'), inp, h('p.muted', 'สร้างแล้วส่งรหัสให้เพื่อนในกลุ่ม LINE')), foot: h('button.btn.primary', { id: 'rm-create-go', onclick: go }, 'สร้างห้อง') });
@@ -607,7 +608,7 @@ function joinSheet(pre = '') {
     if (inp.value.length !== 6) { toast('รหัสห้องมี 6 ตัว'); inp.focus(); return; }
     const r = await call('room_join', { p_code: inp.value });
     if (!r) return;
-    closeModal(); toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id);
+    closeModal(); await exitSettings(); toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id);
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', inp, h('p.muted', pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (ปุ่ม "ชวน" มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
@@ -651,22 +652,62 @@ function joinPending() {
   if (have) { toast(`อยู่ในห้อง ${have.name} แล้ว`); if (have.id !== rm.cur) pickRoom(have.id); return; }
   setTimeout(() => joinSheet(code), 200);
 }
-/** 0.36 ตั้งค่าห้อง (แยกจากชวนเพื่อน): แจ้งเตือนของห้องนี้ · จัดการห้อง (หัวห้อง/ผู้ดูแล) · ห้องอื่น / ออกจากห้อง */
-function settingsSheet(room = rm.view?.room) {
-  if (!room) return;
-  openModal({ title: 'ตั้งค่าห้อง', body: h('div.rm-invitebox',
-    h('p.muted', `${KINDS[kindOf(room)].icon} ${KINDS[kindOf(room)].label} ${room.name}`),
-    room.id === rm.view?.room.id ? notifyBox(room) : '',
-    isMod() ? h('div.rm-manage', h('p.rm-grp', `${ROLES[myRole()][0]} คุณเป็น${ROLES[myRole()][1]}`),
-      myRole() === 'head' ? h('button.list-btn', { id: 'rm-decor', onclick: () => { closeModal(); setTimeout(decorSheet, 320); } }, h('span.lk', '🎨 ตกแต่งห้อง', h('small', themeOf(room) ? 'โลโก้ · พื้นหลังแถบบน · สีคิวอาร์' : 'ยังเป็นแบบปกติ · ใส่โลโก้และพื้นหลังของห้อง')), h('span.chev', { html: ic('right') })) : '',
-      myRole() === 'head' ? h('button.list-btn', { onclick: () => { closeModal(); setTimeout(kindSheet, 320); } }, h('span.lk', 'ประเภทห้อง', h('small', KINDS[kindOf()].icon + ' ' + KINDS[kindOf()].label)), h('span.chev', { html: ic('right') })) : '',
-      myRole() === 'head' ? h('button.list-btn', { onclick: () => { closeModal(); setTimeout(renameSheet, 320); } }, h('span.lk', 'เปลี่ยนชื่อห้อง', h('small', room.name)), h('span.chev', { html: ic('right') })) : '',
-      myRole() === 'head' ? h('button.list-btn', { onclick: resetCode }, h('span.lk', 'เปลี่ยนรหัสเชิญ', h('small', 'รหัสเก่าใช้ไม่ได้ · กันคนนอกเข้าห้อง')), h('span.chev', { html: ic('right') })) : '',
-      h('button.list-btn', { onclick: () => { closeModal(); setTimeout(membersSheet, 320); } }, h('span.lk', 'จัดการสมาชิกและยศ', h('small', myRole() === 'head' ? 'ผู้ดูแล · คนจด · ปิดสิทธิ์ · เอาออก · โอนหัวห้อง' : 'คนจด · ปิดสิทธิ์ · เอาออก')), h('span.chev', { html: ic('right') }))) : '',
-    h('div.rm-more-actions',
-      h('button.linkbtn', { onclick: () => { closeModal(); setTimeout(joinSheet, 320); } }, 'เข้าห้องอื่นด้วยรหัส'),
-      h('button.linkbtn', { onclick: () => { closeModal(); setTimeout(createSheet, 320); } }, 'สร้างห้องใหม่'),
-      h('button.linkbtn.danger', { onclick: leave }, 'ออกจากห้องนี้'))) });
+/** 0.36 ตั้งค่าห้อง · 0.51 เป็นหน้าเต็ม #/room/set (เจ้าของเลือกแบบ A, 6 ธ.ค.: "ตั้งค่าห้องยังใช้งานยากอยู่มากๆ")
+ *  เดิมแผ่นเดียวยาว แจ้งเตือนกินครึ่งบน ของหัวห้องอยู่ล่าง แตะแล้วปิด-เปิดแผ่นใหม่ซ้อน · ตอนนี้: หัวห้อง (โลโก้ ชื่อ) → ปุ่มลัด 4 ปุ่ม
+ *  → ของฉัน (แจ้งเตือนแถวเดียว · พักห้อง) → ห้อง (เฉพาะหัวห้อง: ชื่อ ประเภท รหัส) → ห้องอื่น → ออกจากห้อง · ย้อนกลับ = กลับห้อง */
+function settingsSheet() { if (!rm.view?.room) return; history.pushState({ rmset: 1 }, '', '#/room/set'); dispatchEvent(new HashChangeEvent('hashchange')); }
+const inSettings = () => /^#\/?room\/set$/.test(location.hash);
+/** ออกจากหน้าตั้งค่ากลับห้อง · รอกล่องที่เพิ่งปิดถอยประวัติของมันก่อน (ไม่งั้นถอยซ้อนกันมั่ว) แล้วรอจนกลับถึงห้องจริง */
+async function exitSettings() {
+  if (!inSettings()) return;
+  for (let i = 0; i < 10 && history.state?.modal; i++) await new Promise(r => setTimeout(r, 50));
+  if (!inSettings()) return;
+  const got = new Promise(r => { addEventListener('hashchange', r, { once: true }); setTimeout(r, 600); });
+  if (history.state?.rmset) history.back(); else location.hash = '#/room';
+  await got;
+}
+const NOTIFY_SHORT = { all: 'ทุกอย่าง', near: 'ใกล้ส่ง', off: 'ปิด' }, CHAT_SHORT = { all: 'ทุกข้อความ', mention: 'เรียกฉัน', off: 'ปิด' };
+function settingsView(root) {
+  const v = rm.view, room = v?.room;
+  const back = exitSettings;
+  if (!room) return put(root, h('div.phead', h('button.rs-back', { 'aria-label': 'กลับ', onclick: back, html: ic('left') }), h('h1', 'ตั้งค่าห้อง')), h('p.muted', { role: 'status' }, rm.err || 'กำลังเปิดห้อง…'));
+  const head = isHead(), cp = coverProps(room, ''), role = myRole();
+  const snoozed = room.my_snooze && new Date(room.my_snooze) > new Date();
+  const row = (icon, title, sub, val, on, attrs = {}) => h('button.rs-it', { type: 'button', onclick: on, ...attrs },
+    h('span.rs-i', { 'aria-hidden': 'true' }, icon), h('span.rs-tx', h('b', title), sub ? h('small', sub) : ''), val ?? h('span.rs-v'));
+  const tile = (icon, label, on, id) => h('button.rs-tile', { type: 'button', onclick: on, id }, h('i', { 'aria-hidden': 'true' }, icon), label);
+  const snooze = async () => {
+    const min = snoozed ? 0 : untilMorning();
+    const until = await call('room_snooze', { p_room: room.id, p_minutes: min }, min ? null : 'เปิดแจ้งเตือนห้องนี้แล้ว');
+    if (until === null) return;
+    room.my_snooze = min ? until : null; if (min) toast(`พักห้องนี้ถึง ${hhmm(until)} · ไม่เด้งอะไรเลย`);
+    rerender();
+  };
+  put(root,
+    h('header.rs-hd' + cp.cls, { style: cp.style },
+      h('div.rs-bar', h('button.rs-back', { type: 'button', 'aria-label': 'กลับไปห้อง', onclick: back, html: ic('left') }), h('h1', 'ตั้งค่าห้อง')),
+      h('div.rs-logo', roomLogo(room, themePhoto, 'button.rlogo.rs-lg', { type: 'button', onclick: () => head ? decorSheet() : inviteSheet(), 'aria-label': head ? 'เปลี่ยนโลโก้ห้อง' : 'คิวอาร์ของห้อง' }),
+        head ? h('span.rs-pen', { 'aria-hidden': 'true', html: ic('edit') }) : ''),
+      head ? h('button.rs-name', { type: 'button', onclick: renameSheet, 'aria-label': 'เปลี่ยนชื่อห้อง ' + room.name }, room.name) : h('h2.rs-name', room.name),
+      h('p.rs-sub', `${KINDS[kindOf()].icon} ${KINDS[kindOf()].label} · ${v.members.length} คน`, role !== 'member' ? h('span.rm-headtag.rt-' + role, ROLES[role].join(' ')) : '')),
+    h('div.rs-tiles' + (head ? '' : '.three'),
+      tile('🔔', 'แจ้งเตือน', notifySheet, 'rs-t-notify'),
+      tile('👥', 'สมาชิก', membersSheet, 'rs-t-members'),
+      head ? tile('🎨', 'ตกแต่ง', () => decorSheet(), 'rm-decor') : '',
+      tile('🔗', 'แชร์ QR', () => inviteSheet(), 'rs-t-qr')),
+    h('p.rs-grp', 'ของฉัน'),
+    h('div.rs-list',
+      row('🔔', 'แจ้งเตือนห้องนี้', `งาน: ${NOTIFY_SHORT[room.my_notify || 'all']} · แชท: ${CHAT_SHORT[room.my_chat_notify || 'mention']}`, null, notifySheet, { id: 'rs-notify' }),
+      row('💤', 'พักห้องนี้', snoozed ? `ไม่เด้งอะไรเลยถึง ${hhmm(room.my_snooze)}` : 'ไม่เด้งอะไรเลยถึง 7 โมงเช้า', h('span.rs-sw' + (snoozed ? '.on' : '')), snooze,
+        { id: 'rs-snooze', role: 'switch', 'aria-checked': String(!!snoozed) })),
+    head ? [h('p.rs-grp', 'ห้อง · เฉพาะหัวห้อง'), h('div.rs-list',
+      row('✏️', 'ชื่อห้อง', null, h('span.rs-v', room.name), renameSheet, { id: 'rs-rename' }),
+      row('🏷️', 'ประเภท', null, h('span.rs-v', KINDS[kindOf()].label), kindSheet, { id: 'rs-kind' }),
+      row('🔑', 'รหัสเชิญ', 'แตะเพื่อเปลี่ยน · รหัสเก่าจะใช้ไม่ได้', h('span.rs-code', { 'aria-label': 'รหัส ' + room.code.split('').join(' ') }, room.code.split('').map(c => h('span', c))), resetCode, { id: 'rs-code' }))]
+      : role === 'mod' ? [h('p.rs-grp', 'ดูแลห้อง'), h('div.rs-list', row('🛡️', 'สมาชิกและยศ', 'ตั้งคนจด · ปิดสิทธิ์ · เอาออก', null, membersSheet))] : '',
+    h('p.rs-grp', 'ห้องอื่น'),
+    h('div.rs-list', row('➕', 'เข้าห้องอื่น / สร้างห้องใหม่', `อยู่ได้สูงสุด 10 ห้อง · ตอนนี้ ${rm.rooms?.length || 1} ห้อง`, null, addRoomSheet, { id: 'rs-add' })),
+    h('div.rs-list.rs-out', row('🚪', h('span.danger', 'ออกจากห้องนี้'), null, '', leave, { id: 'rs-leave' })));
 }
 /** 0.32 แจ้งเตือนของห้องนี้ (ของฉันคนเดียว) · 0.40 + แชท · พักห้องนี้ · บอกว่ากันปั่นยังไง (เจ้าของ: "กลัวคนมาปั่น ต้องปิดได้") */
 const NOTIFY = [['all', 'ทุกอย่าง'], ['near', 'ใกล้ส่ง'], ['off', 'ปิด']];
@@ -734,7 +775,7 @@ function bellSync() {
 /** 0.40 กระดิ่งในแชท → ตั้งแจ้งเตือนของห้องนี้ตรงนั้นเลย */
 export function notifySheet() {
   const room = rm.view?.room; if (!room) return;
-  openModal({ title: '🔔 แจ้งเตือนของห้องนี้', body: h('div.rm-invitebox', h('p.muted', `${KINDS[kindOf(room)].icon} ${room.name} · ตั้งของคุณคนเดียว`), notifyBox(room)) });
+  openModal({ title: '🔔 แจ้งเตือนของห้องนี้', body: h('div.rm-invitebox', h('p.muted', `${KINDS[kindOf(room)].icon} ${room.name} · ตั้งของคุณคนเดียว`), notifyBox(room)), onClose: () => setTimeout(rerender, 0) });
 }
 /** สถานะกระดิ่งของห้องนี้ (ไว้โชว์ในหัวแชท) */
 export function chatBell() {
@@ -789,7 +830,7 @@ function memberActions(m) {
       } }, '👑 ตั้งเป็นหัวห้อง') : '',
       h('button.btn.danger', { id: 'rm-kick', onclick: async () => {
         closeModal();
-        if (!await confirmBox({ title: `เอา ${m.name} ออกจากห้อง?`, body: 'ถ้าเขายังมีรหัสเชิญ จะเข้าใหม่ได้ · เปลี่ยนรหัสเชิญได้ที่ปุ่มรูปคนมุมขวาบน', ok: 'เอาออก', danger: true })) return;
+        if (!await confirmBox({ title: `เอา ${m.name} ออกจากห้อง?`, body: 'ถ้าเขายังมีรหัสเชิญ จะเข้าใหม่ได้ · เปลี่ยนรหัสเชิญได้ที่ ตั้งค่าห้อง', ok: 'เอาออก', danger: true })) return;
         if (await call('room_kick', { p_room: room.id, p_user: m.id }, `เอา ${m.name} ออกจากห้องแล้ว`)) after();
       } }, 'เอาออกจากห้อง'))) }), 320);
 }
@@ -797,7 +838,7 @@ async function leave() {
   const room = rm.view?.room; if (!room) return;
   closeModal();
   if (!await confirmBox({ title: `ออกจากห้อง ${room.name}?`, body: 'การ์ดของห้องยังอยู่กับเพื่อน · เข้าใหม่ได้ด้วยรหัสเดิม', ok: 'ออกจากห้อง', danger: true })) return;
-  if (await call('room_leave', { p_room: room.id }, `ออกจากห้อง ${room.name} แล้ว`)) { rm.cur = null; rm.view = null; load(true); }
+  if (await call('room_leave', { p_room: room.id }, `ออกจากห้อง ${room.name} แล้ว`)) { rm.cur = null; rm.view = null; await exitSettings(); load(true); rerender(); }
 }
 /** 0.32 แถบห้องบนสุด (แบบ A): ชิปห้องเรียงแถวเดียว แตะ = สลับทันที · เลขแดง = ของใหม่ที่ยังไม่เห็น · + = สร้าง/เข้าห้อง
     มีห้องเดียว = ไม่มีแถบ (หน้าเหมือนเดิม) */

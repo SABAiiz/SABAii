@@ -46,7 +46,8 @@ const others = () => people().filter(p => !p.me);
 /* ---------------------------------------------------------------- แถบเหนือเมนูล่าง */
 function paint() {
   if (!bar || !ctx) return;
-  const onRoom = /^#\/?room(\/|$)/.test(location.hash), noteMode = document.body.classList.contains('note-mode');
+  const onRoom = /^#\/?room(\/|$)/.test(location.hash) && !/^#\/?room\/set$/.test(location.hash), // 0.51 หน้าตั้งค่าห้องไม่ต้องมีแถบชวนนั่ง
+    noteMode = document.body.classList.contains('note-mode');
   // 0.36 แถบลอยขึ้นเฉพาะตอน "มีคนนั่งอยู่จริง" (ฉันนั่ง หรือเพื่อนนั่งในหน้าห้อง) — ตอนว่างใช้ปุ่ม "อ่านด้วยกัน" ในแถวทางลัดของห้องแทน ไม่ลอยทับการ์ด
   const show = !!ctx.view() && !noteMode && !open && (st || (onRoom && ctx.view().room?.kind !== 'club' && others().length > 0)); // 0.32 ชมรมไม่มีอ่านด้วยกัน
   bar.hidden = !show;

@@ -149,6 +149,9 @@ async function main() {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  // 0.51 ตั้งค่าห้องเป็นหน้าเต็ม #/room/set
+  const openSet = async () => { if (!await page.locator('.rs-hd').count()) { await page.locator('.rm-set').click(); await wait(500); } };
+  const closeSet = async () => { if (await page.locator('.rs-hd').count()) { await page.goBack(); await wait(500); } };
   const shot = async name => { if (SHOTS) { await wait(450); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
   const toastText = () => page.evaluate(() => document.querySelector('#toast.show')?.textContent || '');
   // เมนูล่างหลบตอนเลื่อนลง → เลื่อนกลับบนสุดก่อนแตะ (เหมือนผู้ใช้จริง)
@@ -357,14 +360,19 @@ async function main() {
   await page.locator('.rm-invite').click(); await wait(400);
   check('กล่องชวนเพื่อน: คิวอาร์ของห้อง (ลิงก์ #/join/รหัส) + รหัส · ไม่มีเมนูจัดการปนแล้ว', await page.locator('.qr-art svg path').count() === 4 && /^แชร์ QR/.test(await page.locator('.rm-invite').getAttribute('aria-label')) && await page.locator('.rm-manage').count() === 0);
   await page.keyboard.press('Escape'); await wait(400);
-  await page.locator('.rm-set').click(); await wait(400);
-  check('ตั้งค่าห้อง: หัวห้องเห็น ประเภทห้อง · เปลี่ยนชื่อ · เปลี่ยนรหัส · จัดการสมาชิก · แจ้งเตือนของห้องนี้', await page.locator('.rm-manage .list-btn').count() === 5 && await page.locator('#rm-decor').count() === 1 && await page.locator('.rm-notify button').count() === 3);
-  await page.locator('.rm-manage .list-btn', { hasText: 'เปลี่ยนรหัสเชิญ' }).click(); await wait(400);
+  await openSet();
+  check('0.51 ตั้งค่าห้องเป็นหน้าเต็ม: โลโก้+ชื่อบนสุด · ปุ่มลัด 4 (แจ้งเตือน สมาชิก ตกแต่ง แชร์ QR) · ชื่อ ประเภท รหัส (หัวห้อง) · ออกจากห้อง',
+    page.url().endsWith('#/room/set') && await page.locator('.rs-tile').count() === 4 && await page.locator('#rm-decor').count() === 1 && await page.locator('#rs-rename, #rs-kind, #rs-code').count() === 3 && await page.locator('#rs-leave').count() === 1 && await page.locator('#nav').isVisible());
+  await shot('room-36-settings');
+  await page.click('#rs-code'); await wait(400);
   await page.locator('.cbox .btn', { hasText: 'เปลี่ยนรหัส' }).click(); await wait(800);
   check('เปลี่ยนรหัสเชิญ → รหัสใหม่ขึ้นในกล่อง', (await page.locator('.qr-code span').allInnerTexts()).join('') === 'NEW7CD' && room.code === 'NEW7CD');
-  await page.keyboard.press('Escape'); await wait(400); await page.locator('.rm-set').click(); await wait(400);
-  await page.locator('.rm-manage .list-btn', { hasText: 'เปลี่ยนชื่อห้อง' }).click(); await wait(400);
+  await page.keyboard.press('Escape'); await wait(400);
+  check('0.51 ปิดคิวอาร์ → ยังอยู่หน้าตั้งค่า รหัสใหม่ขึ้นแล้ว', (await page.locator('.rs-code span').allInnerTexts()).join('') === 'NEW7CD');
+  await page.click('#rs-rename'); await wait(400);
   await page.fill('#rm-rename', 'ม.4/2 ห้องคิง'); await page.click('#rm-rename-go'); await wait(800);
+  check('0.51 เปลี่ยนชื่อ → หัวหน้าตั้งค่าเปลี่ยนตาม', (await page.locator('.rs-name').innerText()) === 'ม.4/2 ห้องคิง');
+  await closeSet();
   check('เปลี่ยนชื่อห้อง', room.name === 'ม.4/2 ห้องคิง' && (await page.locator('.rm-title h1').innerText()).endsWith('ม.4/2 ห้องคิง'));
   // 0.42 ตกแต่งห้อง (แถบบน) + คิวอาร์สีตามธีม
   check('0.42 แถบบนเต็มจอ (ไม่ใช่การ์ด) · ยังไม่ตกแต่ง = ชุดปกติ + โลโก้ตามประเภทห้อง', await page.locator('.rm-cover.th-base .rm-row').count() === 1 && await page.locator('.rm-logo').innerText() === '🏫'
@@ -372,22 +380,22 @@ async function main() {
   await shot('room-29-cover-base');
   if (process.env.ROOM_DEV) { await require(path.resolve(process.env.ROOM_DEV))({ page, db, room, wait, shot, SHOTS, check }); await browser.close(); return; }
   for (const th of ['sky', 'peach', 'mint', 'grape', 'night', 'paper', 'lemon']) {
-    await page.locator('.rm-set').click(); await wait(400); await page.click('#rm-decor'); await wait(450);
+    await openSet(); await page.click('#rm-decor'); await wait(450);
     await page.click(`.rt-sw[data-theme="${th}"]`); await wait(150);
     if (th === 'grape') await shot('room-30-decor');
-    await page.click('#rt-save'); await wait(700);
+    await page.click('#rt-save'); await wait(700); await closeSet();
     await shot('room-31-theme-' + th);
   }
   check('0.42 ตกแต่งห้อง → แถบบนเปลี่ยนตามชุด (ทุกคนเห็น: เก็บที่ห้อง)', room.theme?.p === 'lemon' && await page.locator('.rm-cover.th-lemon.deco-dot').count() === 1);
   // โลโก้ห้อง: อีโมจิ → รูป (ตัดเป็นสี่เหลี่ยม อัปโหลดเข้าโฟลเดอร์ของห้อง)
   await page.locator('.rm-logo').click(); await wait(450);
-  await page.click('.rt-emojis [data-emoji="🚀"]'); await page.click('#rt-save'); await wait(700);
+  await page.click('.rt-emojis [data-emoji="🚀"]'); await page.click('#rt-save'); await wait(700); await closeSet();
   check('0.42 เปลี่ยนโลโก้ห้องเป็นอีโมจิ (แตะโลโก้ = ตกแต่งสำหรับหัวห้อง)', room.theme?.emoji === '🚀' && room.theme?.p === 'lemon' && await page.locator('.rm-logo').innerText() === '🚀');
   await page.locator('.rm-logo').click(); await wait(450);
   const [lgc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#rt-logo-photo')]);
   // 0.51 ตราโรงเรียนรูปสูง พื้นใส (เดิมโดนตัดกลาง ยอดกับแถบล่างหาย)
   await lgc.setFiles(path.join(__dirname, 'fixtures/tall-crest.png')); await wait(1200);
-  await page.click('#rt-save'); await wait(900);
+  await page.click('#rt-save'); await wait(900); await closeSet();
   const whole = await page.evaluate(async () => {
     const im = document.querySelector('.rm-logo.ph img'); if (!im) return null; await im.decode().catch(() => {});
     const c = document.createElement('canvas'), n = 100; c.width = c.height = n; const x = c.getContext('2d'); x.drawImage(im, 0, 0, n, n);
@@ -405,7 +413,7 @@ async function main() {
   check('0.42 แชร์รูปคิวอาร์ → ได้ไฟล์รูป PNG ของห้อง', !!dl && /^SABAii-NEW7CD\.png$/.test(dl.suggestedFilename()));
   if (dl && SHOTS) await dl.saveAs(`${SHOTS}/room-34-qr-share.png`);
   await page.keyboard.press('Escape'); await wait(400);
-  await page.locator('.rm-set').click(); await wait(400); await page.click('#rm-decor'); await wait(450); await page.click('.rt-sw[data-theme="night"]'); await page.click('#rt-save'); await wait(700);
+  await openSet(); await page.click('#rm-decor'); await wait(450); await page.click('.rt-sw[data-theme="night"]'); await page.click('#rt-save'); await wait(700); await closeSet();
   await page.locator('.rm-invite').click(); await wait(500);
   await shot('room-33-qr-night');
   check('0.42 กดย้อนกลับของเครื่อง = ปิดคิวอาร์', await page.goBack().then(() => wait(400)).then(() => page.locator('.qr-full').count()) === 0);
@@ -462,8 +470,8 @@ async function main() {
 
   // ออกจากห้อง
   await navTo('room'); await wait(600);
-  await page.locator('.rm-set').click(); await wait(400);
-  await page.locator('.linkbtn.danger').click(); await wait(450);
+  await openSet();
+  await page.click('#rs-leave'); await wait(450);
   await page.locator('.cbox .btn', { hasText: 'ออกจากห้อง' }).click(); await wait(900);
   check('ออกจากห้อง → กลับหน้าชวนสร้าง/เข้าห้อง', await page.locator('.rm-hello').count() === 1 && !db.members.some(m => m.user === ME));
 
@@ -474,8 +482,8 @@ async function main() {
   await page.click('#rm-create-go'); await wait(700); await page.keyboard.press('Escape'); await wait(400);
   const club = db.rooms.find(r => r.name === 'ชมรมดนตรี');
   check('สร้างชมรม → ห้องเป็นแบบชมรม · มีห้องเดียว = ไม่มีแถบห้อง · ไม่มีแถบอ่านด้วยกัน', club?.kind === 'club' && await page.locator('.rm-pills').count() === 0 && await page.locator('#study-bar').isHidden());
-  await page.locator('.rm-set').click(); await wait(400);
-  await page.locator('.linkbtn', { hasText: 'สร้างห้องใหม่' }).click(); await wait(450);
+  await openSet();
+  await page.click('#rs-add'); await wait(450); await page.locator('.rm-switch .btn.primary').click(); await wait(450);
   await page.click('.rm-type[data-kind="group"]'); await page.fill('#rm-name', 'โปรเจกต์ฟิสิกส์'); await page.click('#rm-create-go'); await wait(700); await page.keyboard.press('Escape'); await wait(400);
   const grp = db.rooms.find(r => r.name === 'โปรเจกต์ฟิสิกส์');
   check('มี 2 ห้อง → แถบห้องบนสุด (ห้องที่อยู่เป็นสีเข้ม) + ปุ่ม +', await page.locator('.rm-pill:not(.add)').count() === 2 && (await page.locator('.rm-pill.on').innerText()).includes('โปรเจกต์ฟิสิกส์') && await page.locator('.rm-pill.add').count() === 1);
@@ -501,7 +509,7 @@ async function main() {
   await page.click('#rm-card-go'); await wait(800);
   const pe = db.cards.find(c => c.title === 'ประชุมชมรม');
   check('เพิ่มนัด → การ์ดนัด (วัน เวลา ที่ไหน) ขึ้นทันที (ประธาน)', pe?.kind === 'event' && pe.time === '12:30' && pe.place === 'ใต้ตึก 2' && pe.state === 'live' && (await page.locator('.rm-card.event', { hasText: 'ประชุมชมรม' }).innerText()).includes('12:30'));
-  await page.locator('.rm-set').click(); await wait(400);
+  await openSet(); await page.click('#rs-notify'); await wait(450);
   await page.click('.rm-notify [data-n="near"]'); await wait(600);
   check('แจ้งเตือนของห้องนี้ → ใกล้ส่ง (ของฉันคนเดียว)', mrec(club.id, ME).notify === 'near' && await page.locator('.rm-notify [data-n="near"][aria-pressed="true"]').count() === 1);
   // 0.40 แจ้งเตือนแชท + พักห้อง + กันปั่น
@@ -516,7 +524,14 @@ async function main() {
   await shot('room-25-notify');
   await page.click('#rm-unsnooze'); await wait(600);
   check('เลิกพัก → กลับมาเด้งตามปกติ', mrec(club.id, ME).snooze === null && await page.locator('#rm-snz2').count() === 1);
-  await page.keyboard.press('Escape'); await wait(400);
+  await page.keyboard.press('Escape'); await wait(500);
+  check('0.51 ปิดกล่องแจ้งเตือน → แถวสรุปในหน้าตั้งค่าอัปเดต (งาน: ใกล้ส่ง · แชท: ปิด)', (await page.locator('#rs-notify small').innerText()) === 'งาน: ใกล้ส่ง · แชท: ปิด');
+  await page.click('#rs-snooze'); await wait(600);
+  check('0.51 สวิตช์พักห้องนี้ → พักถึง 7 โมงเช้า · กดอีกที = เลิกพัก', !!mrec(club.id, ME).snooze && await page.locator('#rs-snooze[aria-checked="true"]').count() === 1);
+  await page.click('#rs-snooze'); await wait(600);
+  check('0.51 เลิกพักจากสวิตช์', mrec(club.id, ME).snooze === null && await page.locator('#rs-snooze[aria-checked="false"]').count() === 1);
+  await closeSet();
+  check('0.51 ย้อนกลับจากตั้งค่า → กลับหน้าห้อง', await page.locator('.rm-cover').count() === 1);
   // กลุ่ม
   await page.locator(`.rm-pill[data-room="${grp.id}"]`).click(); await wait(900);
   await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);

@@ -232,6 +232,14 @@ async function main() {
   check('การ์ดที่ถูกแก้บอกว่า "แก้แล้ว"', (await page.locator('.rm-meta > span > small').innerText()).includes('แก้แล้ว'));
   await page.keyboard.press('Escape'); await wait(350);
 
+  // 0.51 หน้าตั้งค่าห้องของสมาชิกธรรมดา: ไม่มีตกแต่ง/ชื่อ/ประเภท/รหัส · มีแจ้งเตือน สมาชิก แชร์ QR · ออกจากห้อง · ไม่มีแถบชวนนั่ง
+  await page.locator('.rm-set').click(); await wait(500);
+  check('สมาชิกธรรมดา: ตั้งค่าห้องเห็นแค่ของตัวเอง (ปุ่มลัด 3 · ไม่มีเมนูหัวห้อง) + ออกจากห้อง',
+    await page.locator('.rs-tile').count() === 3 && await page.locator('#rm-decor, #rs-rename, #rs-kind, #rs-code').count() === 0 && await page.locator('#rs-leave').count() === 1 && !(await page.locator('.rs-pen').count()));
+  await shot('n9-settings-member');
+  await page.goBack(); await wait(500);
+  check('ย้อนกลับ → หน้าห้อง', await page.locator('.rm-cover').count() === 1);
+
   // แชร์รูปคิวอาร์: โลโก้ต้องไม่ว่าง (เครื่องทดสอบไม่มีฟอนต์อีโมจิ → ใช้ตัวอักษรแรกของชื่อห้อง)
   await page.evaluate(() => { window.__dl = null; const o = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__dl = this.href; else o.call(this); }; navigator.canShare = () => false; });
   await page.locator('.rm-invite').click(); await wait(600);
