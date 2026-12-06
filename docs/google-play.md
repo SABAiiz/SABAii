@@ -42,7 +42,7 @@ from public.content_reports where status = 'open' order by created_at;
 
 - ไฟล์ `.well-known/assetlinks.json` ใน repo จะถูก `scripts/build-site.sh` คัดลอกไปที่ `dist/.well-known/` เสิร์ฟที่ `https://sabaii.app/.well-known/assetlinks.json`
 - `vercel.json` ตั้ง `Content-Type: application/json` และ cache 5 นาที ไฟล์มีนามสกุล `.json` จึงไม่โดน `trailingSlash` redirect (ไฟล์ manifest ก็ใช้แบบเดียวกันอยู่)
-- **package name ที่ใส่ไว้: `app.sabaii.twa`** (ค่าที่ Bubblewrap ตั้งให้เองจากโดเมน) ต้องตรงกับใน Bubblewrap และ**เปลี่ยนไม่ได้หลังอัปโหลดขึ้น Play ครั้งแรก** ถ้าอยากได้ชื่ออื่น เช่น `app.sabaii` ต้องเปลี่ยนก่อน
+- **package name: `app.sabaii`** (เจ้าของเลือกเมื่อ 6 ธ.ค. 2569 แทน `app.sabaii.twa` ที่ Bubblewrap เสนอ) ต้องตรงกับใน Bubblewrap และ**เปลี่ยนไม่ได้หลังอัปโหลดขึ้น Play ครั้งแรก** ตอน `bubblewrap init` ต้องแก้ช่อง Package ID เอง เพราะค่าเริ่มต้นจะเป็น `app.sabaii.twa`
 - SHA-256 ที่ต้องใส่:
   1. Play Console › Setup › App integrity › **App signing key certificate** (ตัวนี้ต้องมี เพราะเป็นกุญแจที่ใช้เซ็น APK ที่ผู้ใช้ดาวน์โหลด)
   2. **Upload key certificate** (ใส่ด้วยถ้าจะติดตั้ง APK ที่ build เองลงเครื่องเพื่อทดสอบ)
@@ -55,7 +55,7 @@ from public.content_reports where status = 'open' order by created_at;
 ```bash
 npx @bubblewrap/cli init --manifest https://sabaii.app/app/manifest.webmanifest
 ```
-ตอนตอบคำถาม: Package ID `app.sabaii.twa` · Application name `SABAii` · Display `standalone` · **Notification delegation: Yes** (Android 13 ขึ้นไปต้องขอสิทธิ์แจ้งเตือน และต้องเปิดตัวนี้ Web Push ถึงเด้งเป็นการแจ้งเตือนของแอป SABAii) · Status bar color `#FFFFFF`
+ตอนตอบคำถาม: Package ID `app.sabaii` · Application name `SABAii` · Display `standalone` · **Notification delegation: Yes** (Android 13 ขึ้นไปต้องขอสิทธิ์แจ้งเตือน และต้องเปิดตัวนี้ Web Push ถึงเด้งเป็นการแจ้งเตือนของแอป SABAii) · Status bar color `#FFFFFF`
 ```bash
 npx @bubblewrap/cli build
 ```
