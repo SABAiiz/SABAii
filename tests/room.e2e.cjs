@@ -317,7 +317,7 @@ async function main() {
   await shot('room-7-live');
 
   // สมาชิก
-  await page.locator('.rm-more').click(); await wait(400);
+  await page.locator('.rm-online').click(); await wait(400);
   const groups = await page.locator('.rm-members .rm-grp').allInnerTexts();
   check('สมาชิกแบบ Discord: ออนไลน์แยกตามยศ แล้วต่อด้วยออฟไลน์ (ตามช่องสด)', groups.join('|') === '👑 หัวห้อง — 1|สมาชิก — 4|ออฟไลน์ — 1', groups.join('|'));
   await shot('room-6-members');
@@ -325,7 +325,7 @@ async function main() {
 
   // 0.26 อ่านด้วยกัน
   await navTo('room'); await wait(500);
-  check('อ่านด้วยกัน: ยังไม่มีใครนั่ง → ไม่มีแถบลอย · ปุ่มในแถวทางลัดบอก "ยังว่าง"', await page.locator('#study-bar').isHidden() && (await page.locator('.rm-q.study').innerText()).includes('ยังว่าง'));
+  check('อ่านด้วยกัน: ยังไม่มีใครนั่ง → ไม่มีแถบลอย · ปุ่มในแถวทางลัดชวน "กดเริ่ม ชวนเพื่อน"', await page.locator('#study-bar').isHidden() && (await page.locator('.rm-q.study').innerText()).includes('กดเริ่ม ชวนเพื่อน'));
   push('presence_diff', { joins: { f1: { metas: [{ phx_ref: 'y', study: { what: 'ใบงานเคมี', subject: 'เคมี', since: Date.now() - 31 * 60e3, paused: false } }] } }, leaves: {} }); await wait(400);
   check('มายด์นั่งอ่าน → แถบบอก "1 คนนั่งอ่านอยู่" + รูปมายด์ · จุดมายด์เป็นสีฟ้า', (await page.locator('#study-bar').innerText()).includes('1 คนนั่งอ่านอยู่') && await page.locator('#study-bar .rm-face img').count() === 1 && (await dot('มายด์')).includes('doing'));
   await shot('room-8-studybar');
@@ -356,7 +356,7 @@ async function main() {
   check('กลับหน้าห้อง → มายด์ยังนั่ง แถบกลับเป็นชวนเข้าไปนั่ง', (await page.locator('#study-bar').innerText()).includes('เข้าไปนั่ง'));
 
   // 0.27 หัวห้อง
-  check('หัวห้อง: คนสร้าง = หัวห้อง (ป้ายข้างชื่อห้อง)', await page.locator('.rm-headtag').innerText() === '👑 หัวห้อง');
+  check('หัวห้อง: คนสร้าง = หัวห้อง (มงกุฎบนหน้าฉัน + "หัวห้อง" ใต้ชื่อ · 0.52 ไม่มีป้ายใหญ่ข้างชื่อห้อง)', await page.locator('.rm-headtag').count() === 0 && await page.locator('.rm-who', { hasText: 'ฉัน' }).locator('.rm-crown').count() === 1 && (await page.locator('.rm-who', { hasText: 'ฉัน' }).locator('.rm-seen').innerText()) === 'หัวห้อง');
   await page.locator('.rm-invite').click(); await wait(400);
   check('กล่องชวนเพื่อน: คิวอาร์ของห้อง (ลิงก์ #/join/รหัส) + รหัส · ไม่มีเมนูจัดการปนแล้ว', await page.locator('.qr-art svg path').count() === 4 && /^แชร์ QR/.test(await page.locator('.rm-invite').getAttribute('aria-label')) && await page.locator('.rm-manage').count() === 0);
   await page.keyboard.press('Escape'); await wait(400);
@@ -417,17 +417,17 @@ async function main() {
   await page.locator('.rm-invite').click(); await wait(500);
   await shot('room-33-qr-night');
   check('0.42 กดย้อนกลับของเครื่อง = ปิดคิวอาร์', await page.goBack().then(() => wait(400)).then(() => page.locator('.qr-full').count()) === 0);
-  await page.locator('.rm-more').click(); await wait(400);
+  await page.locator('.rm-online').click(); await wait(400);
   check('รายชื่อสมาชิก: ฉันมีป้ายหัวห้อง · คนอื่นมีปุ่ม ⋯ จัดการ', (await page.locator('.rm-memrow', { hasText: '(ฉัน)' }).innerText()).includes('หัวห้อง') && await page.locator('.rm-memmore').count() === 5);
   await page.locator('.rm-memrow', { hasText: 'จ๋า' }).locator('.rm-memmore').click(); await wait(500);
   await page.click('#rm-kick'); await wait(400); await page.locator('.cbox .btn', { hasText: 'เอาออก' }).click(); await wait(900);
   check('เอาจ๋าออกจากห้อง', !db.members.some(m => m.user === 'f5') && await page.locator('.rm-who', { hasText: 'จ๋า' }).count() === 0);
   // 0.28 ยศแบบ Discord + การ์ดรอยืนยัน
-  const setRoleVia = async (name, r) => { await page.locator('.rm-more').click(); await wait(400); await page.locator('.rm-memrow', { hasText: name }).locator('.rm-memmore').click(); await wait(500); await page.click('#rm-role-' + r); await wait(800); };
+  const setRoleVia = async (name, r) => { await page.locator('.rm-online').click(); await wait(400); await page.locator('.rm-memrow', { hasText: name }).locator('.rm-memmore').click(); await wait(500); await page.click('#rm-role-' + r); await wait(800); };
   await setRoleVia('มายด์', 'mod');
   await setRoleVia('ต้น', 'scribe');
   check('ตั้งยศ: มายด์ = ผู้ดูแล 🛡️ · ต้น = คนจด ✏️ (ป้ายบนรูป)', mrec(room.id, 'f1').role === 'mod' && mrec(room.id, 'f2').role === 'scribe' && (await page.locator('.rm-who', { hasText: 'มายด์' }).locator('.rm-badge').innerText()) === '🛡️' && (await page.locator('.rm-who', { hasText: 'ต้น' }).locator('.rm-badge').innerText()) === '✏️');
-  await page.locator('.rm-more').click(); await wait(400);
+  await page.locator('.rm-online').click(); await wait(400);
   const g2 = await page.locator('.rm-members .rm-grp').allInnerTexts();
   check('รายชื่อแยกกลุ่มตามยศ: หัวห้อง · ผู้ดูแล · คนจด · สมาชิก · ออฟไลน์', g2.join('|') === '👑 หัวห้อง — 1|🛡️ ผู้ดูแล — 1|✏️ คนจด — 1|สมาชิก — 1|ออฟไลน์ — 1', g2.join('|'));
   await shot('room-12-roles');
@@ -446,7 +446,7 @@ async function main() {
   await page.locator('.rm-card.pending', { hasText: 'ส่งรายงาน' }).click(); await wait(400);
   await page.click('#rm-vote-no'); await wait(800);
   check('งานปลอม: หัวห้องกด "ไม่มีงานนี้" → ซ่อน (หัวห้อง/ผู้ดูแลยังเห็นแบบจาง)', db.cards.find(c => c.id === fc).state === 'hidden' && await page.locator('.rm-card.hidden').count() === 1);
-  await page.locator('.rm-more').click(); await wait(400);
+  await page.locator('.rm-online').click(); await wait(400);
   await page.locator('.rm-memrow', { hasText: 'ปั้น' }).locator('.rm-memmore').click(); await wait(500);
   await page.click('#rm-mute-7'); await wait(800);
   check('ปิดสิทธิ์เพิ่มการ์ดของปั้น 7 วัน', mrec(room.id, 'f4').muted === true);
@@ -457,10 +457,10 @@ async function main() {
   await shot('room-14-dup');
   await page.keyboard.press('Escape'); await wait(350);
 
-  await page.locator('.rm-more').click(); await wait(400);
+  await page.locator('.rm-online').click(); await wait(400);
   await page.locator('.rm-memrow', { hasText: 'มายด์' }).locator('.rm-memmore').click(); await wait(500);
   await page.click('#rm-make-head'); await wait(400); await page.locator('.cbox .btn', { hasText: 'ตั้งเป็นหัวห้อง' }).click(); await wait(900);
-  check('ตั้งมายด์เป็นหัวห้อง → ป้ายหัวห้องของฉันหายไป · มงกุฎอยู่ที่มายด์', room.head === 'f1' && await page.locator('.rm-headtag').count() === 0 && await page.locator('.rm-who', { hasText: 'มายด์' }).locator('.rm-crown').count() === 1);
+  check('ตั้งมายด์เป็นหัวห้อง → ป้ายหัวห้องของฉันหายไป · มงกุฎอยู่ที่มายด์', room.head === 'f1' && await page.locator('.rm-who', { hasText: 'ฉัน' }).locator('.rm-crown').count() === 0 && await page.locator('.rm-who', { hasText: 'มายด์' }).locator('.rm-crown').count() === 1);
   await shot('room-11-head');
 
   // สมุดยังอยู่ (เปิดจากหน้าฉัน)
