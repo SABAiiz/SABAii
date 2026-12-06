@@ -86,4 +86,4 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: adb root && adb wait-for-device && adb shell pm path com.android.chrome && timeout 150s node .github/notebook-qa/browser.cjs
+          script: adb root && adb wait-for-device && adb shell pm path com.android.chrome && timeout --kill-after=10s 125s node .github/notebook-qa/browser.cjs

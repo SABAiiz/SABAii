@@ -39,7 +39,7 @@ async function eventually(check) {
   assert.fail('condition did not become true');
 }
 
-test('the previous PWA updates with a queued legacy notebook edit via PostgREST', { timeout: 120000 }, async t => {
+test('the previous PWA updates with a queued legacy notebook edit via PostgREST', { timeout: 100000 }, async t => {
   let root = path.resolve(process.env.QA_OLD_DIST);
   const newRoot = path.resolve('dist');
   const files = new Map();
@@ -54,10 +54,10 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
     } catch { res.writeHead(404).end(); }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise(resolve => server.close(resolve)));
+  t.after(() => { server.close(); server.closeAllConnections(); });
   const appURL = 'http://127.0.0.1:' + server.address().port + '/app/';
   const browser = await chromium.launch();
-  t.after(() => browser.close());
+  t.after(() => Promise.race([browser.close(), new Promise(resolve => setTimeout(resolve, 2000))]));
   let android;
   if (process.env.QA_ANDROID === '1') {
     console.log('Connecting to Android over adb');
@@ -67,7 +67,7 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
     execFileSync('adb', ['reverse', port, port]);
     await android.shell('am force-stop com.android.chrome');
     console.log('Android Chrome is ready to launch');
-    t.after(() => android.close());
+    t.after(() => Promise.race([android.close(), new Promise(resolve => setTimeout(resolve, 2000))]));
   }
   async function device(label) {
     const mobile = label === 'A' && android
@@ -116,6 +116,7 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
   }
   const a = await device('A');
   let pageA = await a.open();
+  console.log('Old PWA opened on device A');
   const cacheOld = await pageA.evaluate(async () => (await caches.keys()).find(name => name.startsWith('sabaii-v')));
   assert.ok(cacheOld);
   const id = await pageA.evaluate(async first => {
@@ -126,6 +127,7 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
     return page.id;
   }, stroke('first'));
   await eventually(async () => files.size > 0 && (await latest(id))?.data?.has_body === true);
+  console.log('Legacy page synced');
   a.block(true);
   await a.offline(true);
   await pageA.close();
@@ -139,6 +141,7 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
   assert.deepEqual(await pageA.evaluate(id => window.__sabaii.state.pages.find(p => p.id === id).strokes.map(s => s.id), id), ['first', 'offline-A']);
   await pageA.evaluate(() => { window.previousController = navigator.serviceWorker.controller; });
 
+  console.log('Offline edit survived restart');
   root = newRoot;
   const b = await device('B');
   const pageB = await b.open();
@@ -158,6 +161,7 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
   await pageA.evaluate(() => window.dispatchEvent(new Event('online')));
   await eventually(() => apiJournal.filter(([label, endpoint]) => label === 'A' && endpoint === '/rest/v1/items').length > legacyPullsBefore);
   assert.deepEqual(await pageA.evaluate(id => window.__sabaii.state.pages.find(p => p.id === id).strokes.map(s => s.id), id), ['first', 'offline-A']);
+  console.log('New cloud revision committed and the old client kept its pending edit');
   const cacheNew = (await readFile(path.join(newRoot, 'app/sw.js'), 'utf8')).match(/const CACHE = '([^']+)'/)[1];
   await pageA.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
   await pageA.waitForFunction(async expectedCache => {
@@ -191,6 +195,7 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
     }, { id, cacheNew }));
     throw error;
   }
+  console.log('The upgraded client published the queued edit');
   const remote = await latest(id);
   assert.deepEqual({ strokes: remote.body.strokes.map(s => s.id).sort(), text: remote.body.texts[0].v }, expected);
   const c = await device('C');
