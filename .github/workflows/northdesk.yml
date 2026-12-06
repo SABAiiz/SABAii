@@ -1,0 +1,23 @@
+name: Northdesk tests
+on:
+  pull_request:
+    paths: ['northdesk/**', '.github/workflows/northdesk.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: northdesk
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: northdesk/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:browser

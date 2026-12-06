@@ -1,0 +1,31 @@
+# Northdesk
+
+Private console for report triage, service checks and review history. Deploy it as its own Vercel project with `northdesk` as the root directory and a separate registered domain. The public SABAii build does not include this directory.
+
+## Run the checks
+
+Run `npm ci` and `npm test` in this directory using Node 24. The integration test runs PostgreSQL in-process via PGlite and signs synthetic staff tokens. Run `npx playwright install chromium` and `npm run test:browser` to check the interface on desktop and mobile viewports. Both checks use synthetic data.
+
+## Set up a separate environment
+
+1. Start with a PostgreSQL environment containing the SABAii schema and the pg_cron tables. Run `db/install.sql` as the database owner. It does not run as part of the SABAii application deployment.
+2. Provision a strongly generated password for `northdesk_gateway` and enable login through your database administration channel. The install grants this role only the Northdesk functions. Do not grant it membership in application or elevated roles. Set a small connection limit. Use a TLS-verified direct or session-pooler connection. Confirm the role cannot read the personal application tables directly.
+3. Protect the entire registered domain with a Cloudflare Access self-hosted application. Allow only staff identities and require MFA in the identity provider policy. Keep sessions short. The API verifies the Access token signature, issuer, audience, expiry and staff email every time. Protect any hosting-provider aliases and do not link this domain from the student app.
+4. Configure these server-side variables in the separate Vercel project. The database connection and staff list belong in deployment settings.
+
+| Variable | Value |
+| --- | --- |
+| `NORTHDESK_ORIGIN` | Exact HTTPS origin of the staff domain, without a trailing slash |
+| `NORTHDESK_ACCESS_ISSUER` | Exact Cloudflare Access team origin |
+| `NORTHDESK_ACCESS_AUDIENCE` | Access application audience tag |
+| `NORTHDESK_STAFF` | Comma-separated `email:viewer` and `email:moderator` entries |
+| `NORTHDESK_DATABASE_URL` | PostgreSQL URL using the dedicated login, with no query parameters |
+| `NORTHDESK_DATABASE_CA` | CA certificate in PEM format if the database endpoint requires a custom CA |
+
+## Data and permissions
+
+- Viewer sees aggregate counts, service signals and basic queue rows without report text or account IDs.
+- Moderator can open the text excerpt and report details, record the outcome and see review history. Review records the status only. It does not hide content, change a profile or otherwise moderate underlying data.
+- Each status change and its history entry commit together. The API rejects stale reviews if a newer report replaces the record. The history keeps the report ID, staff email, result and time.
+- Database connectivity, notebook RPC availability and the latest scheduler run indicate distinct states. They do not establish delivery of push notifications or successful account sync.
+- Existing SABAii report policies remain in place. Before retiring any separately provisioned legacy report access, confirm who relies on it and migrate their workflows.
