@@ -75,6 +75,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         if: matrix.profile == 'android'
+        timeout-minutes: 8
         env:
           QA_OLD_DIST: ${{ runner.temp }}/old-sabaii/dist
           QA_JWT_SECRET: notebook-local-ci-no-production-secret-0001
@@ -85,7 +86,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: adb shell pm path com.android.chrome && node .github/notebook-qa/browser.cjs
+          script: adb shell pm path com.android.chrome && timeout 150s node .github/notebook-qa/browser.cjs
   node:
     runs-on: ubuntu-latest
     steps:

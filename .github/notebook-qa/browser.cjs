@@ -85,7 +85,7 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
           body: req.postData() ?? undefined,
         });
         const body = await response.text();
-        apiJournal.push([label, endpoint, response.status, response.ok ? undefined : body.slice(0, 350)]);
+        apiJournal.push([label, endpoint, response.status, response.ok ? undefined : body.slice(0, 350), req.headers()['x-client-info']]);
         return route.fulfill({ status: response.status, headers: { ...cors, 'content-type': 'application/json' }, body });
       }
       if (endpoint.startsWith('/storage/v1/object/')) {
@@ -134,6 +134,7 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
   await pageA.close();
   pageA = await a.open();
   assert.deepEqual(await pageA.evaluate(id => window.__sabaii.state.pages.find(p => p.id === id).strokes.map(s => s.id), id), ['first', 'offline-A']);
+  await pageA.evaluate(() => { window.previousController = navigator.serviceWorker.controller; });
 
   root = newRoot;
   const b = await device('B');
@@ -156,15 +157,19 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
   assert.deepEqual(await pageA.evaluate(id => window.__sabaii.state.pages.find(p => p.id === id).strokes.map(s => s.id), id), ['first', 'offline-A']);
   const cacheNew = (await readFile(path.join(newRoot, 'app/sw.js'), 'utf8')).match(/const CACHE = '([^']+)'/)[1];
   await pageA.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
-  await pageA.waitForFunction(async expectedCache => (await caches.keys()).includes(expectedCache), cacheNew);
+  await pageA.waitForFunction(async expectedCache => {
+    const sw = navigator.serviceWorker, active = (await sw.getRegistration())?.active;
+    return active?.state === 'activated' && sw.controller === active && sw.controller !== window.previousController
+      && (await caches.keys()).includes(expectedCache);
+  }, cacheNew);
   await pageA.close();
   a.block(false);
   pageA = await a.open();
   await pageA.bringToFront();
-  await pageA.waitForFunction(async () => !!(await import('/app/src/data/cloud.js')).createCloud().readPage);
   await pageA.evaluate(() => window.dispatchEvent(new Event('online')));
   try {
     await eventually(async () => (await latest(id))?.body?.strokes.length === 2);
+    assert.ok(apiJournal.some(([label, endpoint, , , protocol]) => label === 'A' && endpoint === '/rest/v1/items' && protocol === 'sabaii-notebook-v2'));
   } catch (error) {
     console.log('Gateway', JSON.stringify(apiJournal.slice(-24)));
     console.log('Device A', await pageA.evaluate(async id => {
