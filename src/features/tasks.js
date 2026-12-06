@@ -141,27 +141,12 @@ const PROMOS = [
   { id: 'notify', from: 'จาก SABAii', title: 'เปิดแจ้งเตือน ก่อนวันส่ง', cta: 'ตั้งค่า', img: 'assets/promo/app-notify.webp', color: '#FF8A4C', go: () => { location.hash = '#/me'; } },
   { id: 'book', from: 'จาก SABAii', title: 'สมุดโน้ต ทุกวิชา', cta: 'เปิดสมุด', img: 'assets/promo/app-book.webp', color: '#A35CFF', go: () => { location.hash = '#/notebook'; } },
 ];
-/* 0.49.6 แถบใต้ภาพ = สีขอบล่างของภาพเอง → ภาพไหลต่อลงแถบ ไม่มีขอบขาวคั่น (จำไว้ต่อภาพ ไม่ต้องอ่านซ้ำ) */
-const tints = new Map();
-function edgeTint(e) {
-  const img = e.target, slide = img.closest('.kl-slide'), src = img.getAttribute('src');
-  let c = tints.get(src);
-  if (!c) try {
-    const W = 24, cv = document.createElement('canvas'); cv.width = W; cv.height = 1;
-    const x = cv.getContext('2d', { willReadFrequently: true });
-    x.drawImage(img, 0, img.naturalHeight - 2, img.naturalWidth * .4, 2, 0, 0, W, 1); // ซ้าย 40% = พื้นหลัง (ขวาเป็นมือถือสีเข้ม)
-    const d = x.getImageData(0, 0, W, 1).data; let r = 0, g = 0, b = 0;
-    for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
-    tints.set(src, c = `rgb(${Math.round(r / W)} ${Math.round(g / W)} ${Math.round(b / W)})`);
-  } catch { return; } // ภาพจากเว็บอื่น (โฆษณา) อ่านสีไม่ได้ → ใช้สีของสไลด์แทน
-  slide?.style.setProperty('--bar', c);
-}
 function promoSlide(p) {
   const ext = !!p.url, attrs = ext ? { href: p.url, target: '_blank', rel: 'sponsored noopener noreferrer' } : { type: 'button', onclick: p.go };
   const tag = ext ? 'a' : 'button';
   return h('div.kl-slide' + (ext ? '.kl-slide-ad' : ''), { style: { '--c': p.color || '#3b4a6b' }, 'data-promo': p.id },
     h(tag + '.kl-slide-open', { ...attrs, 'aria-label': `${ext ? 'โฆษณา' : 'ประกาศ'} · ${p.title}` },
-      p.img ? h('img', { src: p.img, alt: '', decoding: 'async', onload: edgeTint, onerror: e => e.target.remove() }) : h('span.kl-slide-type', h('b', p.title))),
+      p.img ? h('img', { src: p.img, alt: '', decoding: 'async', onerror: e => e.target.remove() }) : h('span.kl-slide-type', h('b', p.title))),
     h('div.kl-slide-bar', h('div', h('small', ext ? `ได้รับการสนับสนุนจาก ${p.brand}` : p.from), h('b', String(p.title).split(' ').flatMap((w, i) => [i ? ' ' : '', h('span.nw', w)]))),
       h(tag + '.kl-cta', { ...attrs }, p.cta || 'เยี่ยมชม')));
 }
