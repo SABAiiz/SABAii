@@ -223,7 +223,7 @@ export function tasksView(root) {
   put(root, h('div.kl-wrap', { 'data-art': localStorage.getItem('sabaii.klart') === 'sticky' ? 'sticky' : 'paper' }, bar,
     k ? '' : promos(),
     /* 0.49.8 แถวเดียว: สถานะเป็นปุ่มเม็ดยาเล็ก (ซ้าย) + วิชาเลื่อนต่อท้าย · แตะวิชาที่เลือกอยู่อีกที = ทุกวิชา (ไม่ต้องมีชิป "ทุกวิชา") */
-    h('div.kl-row', { role: 'toolbar', 'aria-label': 'กรองงาน', 'data-v': localStorage.getItem('sabaii.klrow') || 'pill' },
+    h('div.kl-row', { role: 'toolbar', 'aria-label': 'กรองงาน' },
       h('nav.kl-filters', { 'aria-label': 'สถานะงาน' }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { tv.filter = key; app.refresh(); } },
         label, n ? h('em', String(n)) : '', key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
       subs.length > 1 ? h('div.kl-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' }, subs.map(s => {

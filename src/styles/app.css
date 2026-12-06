@@ -3543,15 +3543,8 @@ body.wall-on { background: #0C0F1D; }
 .kl-row .kl-chips .chip.on { background: var(--kl-ink); color: #fff; }
 .kl-row .kl-chips .chip .x { display: grid; margin-right: -4px; opacity: .7; } .kl-row .kl-chips .chip .x svg { width: 14px; height: 14px; }
 .kl-row + .kl-board, .kl-row ~ .kl-board { margin-top: 10px; }
-/* ทดลองแบบแถวกรอง (data-v) */
-.kl-row[data-v="uni"] .kl-filters { padding: 0; gap: 6px; background: none; }
-.kl-row[data-v="uni"] .kl-filters button { height: 34px; padding: 0 12px; border-radius: 17px; background: var(--kl-surf); box-shadow: none; }
-.kl-row[data-v="uni"] .kl-filters button[aria-pressed="true"] { background: var(--kl-ink); color: #fff; box-shadow: none; }
-.kl-row[data-v="uni"] .kl-filters button[aria-pressed="true"] em { color: #fff; opacity: .7; }
-.kl-row[data-v="uni"] .kl-filters::after { content: ""; flex: none; width: 1px; height: 20px; margin: 0 2px 0 4px; align-self: center; background: var(--hair); }
-.kl-row[data-v="text"] .kl-filters { padding: 0; gap: 14px; background: none; margin-right: 6px; }
-.kl-row[data-v="text"] .kl-filters button { height: 34px; padding: 0; background: none; box-shadow: none; font-size: 14px; }
-.kl-row[data-v="text"] .kl-filters button[aria-pressed="true"] { background: none; box-shadow: none; color: var(--kl-ink); font-weight: 800; }
-.kl-row[data-v="text"] .kl-filters button[aria-pressed="true"]::after { display: block; left: 30%; right: 30%; bottom: 2px; height: 3px; border-radius: 2px; background: var(--kl-rainbow, #7C4DFF); }
-.kl-row[data-v="text"] .kl-chips .chip:not(.on) { background: none; box-shadow: inset 0 0 0 1px #E1E7F2; }
+/* 0.49.8 กล่องสถานะสีต่างจากชิปวิชา (เจ้าของเลือกแบบ A): พื้นลาเวนเดอร์ โทนเดียวกับแถบประกาศ · ช่องที่เลือก = ขาวลอย ตัวม่วงเข้ม */
+.kl-row .kl-filters { background: #EEE8FF; }
+.kl-row .kl-filters button { color: #6B5BA8; }
+.kl-row .kl-filters button[aria-pressed="true"] { color: #2A1B6E; box-shadow: 0 1px 4px rgba(91,33,182,.18); }
 .kl-wrap { --kl-rainbow: linear-gradient(110deg, #0A6CF1, #7C4DFF 38%, #B44BEF 60%, #E0457B 85%, #F08A24); }
