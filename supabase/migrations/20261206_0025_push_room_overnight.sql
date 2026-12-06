@@ -29,7 +29,7 @@ begin
   for i in 1 .. array_length(edits, 1) loop
     fn := edits[i][1];
     def := coalesce(defs->>fn, pg_get_functiondef(fn::regprocedure));
-    if position(edits[i][2] in def) = 0 then raise exception 'migration 0024: ไม่เจอข้อความเดิมใน % (แก้ข้อ %)', fn, i; end if;
+    if position(edits[i][2] in def) = 0 then raise exception 'migration 0025: ไม่เจอข้อความเดิมใน % (แก้ข้อ %)', fn, i; end if;
     defs := defs || jsonb_build_object(fn, replace(def, edits[i][2], edits[i][3]));
   end loop;
   for fn in select jsonb_object_keys(defs) loop execute defs->>fn; end loop;
