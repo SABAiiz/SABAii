@@ -166,18 +166,26 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
   a.block(false);
   pageA = await a.open();
   await pageA.bringToFront();
+  // A normal reload after the new worker takes control clears the open
+  // document's previous module graph without clearing site data.
+  await pageA.reload({ waitUntil: 'domcontentloaded' });
+  await pageA.locator('button.tile').first().waitFor();
   await pageA.evaluate(() => window.dispatchEvent(new Event('online')));
   try {
     await eventually(async () => (await latest(id))?.body?.strokes.length === 2);
     assert.ok(apiJournal.some(([label, endpoint, , , protocol]) => label === 'A' && endpoint === '/rest/v1/items' && protocol === 'sabaii-notebook-v2'));
   } catch (error) {
     console.log('Gateway', JSON.stringify(apiJournal.slice(-24)));
-    console.log('Device A', await pageA.evaluate(async id => {
+    console.log('Device A', await pageA.evaluate(async ({ id, cacheNew }) => {
       const db = await new Promise(resolve => { const request = indexedDB.open('sabaii'); request.onsuccess = () => resolve(request.result); });
       const pending = await new Promise(resolve => { const request = db.transaction('outbox').objectStore('outbox').get('page:' + id); request.onsuccess = () => resolve(request.result); });
       db.close();
-      return { visibility: document.visibilityState, caches: await caches.keys(), pending, strokes: window.__sabaii?.state.pages.find(p => p.id === id)?.strokes.map(s => s.id) };
-    }, id));
+      const cache = await caches.open(cacheNew);
+      const js = await cache.match('/app/src/data/sync.js');
+      const fromCache = (await js?.text())?.includes('readPage');
+      const fromFetch = (await (await fetch('/app/src/data/sync.js')).text()).includes('readPage');
+      return { visibility: document.visibilityState, version: globalThis.SABAII_VERSION, fromCache, fromFetch, caches: await caches.keys(), pending, strokes: window.__sabaii?.state.pages.find(p => p.id === id)?.strokes.map(s => s.id) };
+    }, { id, cacheNew }));
     throw error;
   }
   const remote = await latest(id);
