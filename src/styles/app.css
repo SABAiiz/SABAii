@@ -3627,7 +3627,16 @@ body.wall-on { background: #0C0F1D; }
 .rm-hero.lt .rh-bar i { background: #22B573; }
 .rm-hero.lt .rh-row b { color: #1F8A5B; font-size: 13px; white-space: nowrap; }
 .rm-hero.lt .rh-row .rm-faces .rm-face { box-shadow: 0 0 0 2px #fff; }
-.rh-ghost { display: flex; } .rh-ghost i { width: 20px; height: 20px; margin-left: -5px; border-radius: 50%; border: 2px dashed #C9D1DF; background: #fff; } .rh-ghost i:first-child { margin-left: 0; }
+.rm-hero.lt:not(.ph) .rh-tx { padding: 16px 16px 14px; }
+.rh-top { display: flex; align-items: center; gap: 14px; }
+.rh-top > div { min-width: 0; }
+.rh-top .rh-lab { position: static; display: block; padding: 0; background: none; border-radius: 0; font: 700 12.5px var(--disp); color: #C8352B; margin-bottom: 2px; }
+.rh-top b { display: block; font: 700 19px/1.25 var(--disp); }
+.rh-cal { flex: none; width: 54px; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1.5px #E3E8F1; text-align: center; }
+.rh-cal i { display: block; font: 700 11px/20px var(--disp); font-style: normal; color: #fff; background: var(--ink); }
+.rh-cal.hot i { background: #E2483D; }
+.rh-cal b { display: block; font: 700 24px/34px var(--disp); color: var(--ink); }
+.rm-hero.lt .rh-row.first { margin-top: 10px; font-weight: 500; color: #8A93A6; }
 .rm-online { font: inherit; color: inherit; padding: 0; background: none; }
 .rm-more .rm-face b { font: 800 17px Inter, sans-serif; letter-spacing: -.3px; }
 .rm-cover .rm-row { overflow-x: visible; justify-content: flex-start; }

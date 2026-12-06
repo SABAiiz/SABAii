@@ -467,6 +467,12 @@ function eventHero(c, v) {
     h('small.rm-evn', `ไปแน่ ${going} · ยังไม่ตอบ ${wait}`),
     rsvpBtns(c, 'rm-rsvp.hero'));
 }
+/** ใบปฏิทินเล็ก: วัน (จ. อ. …) + วันที่ · หัวแดงถ้าส่งวันนี้/พรุ่งนี้/เลยแล้ว */
+function dateTile(d, n) {
+  if (!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  return h('span.rh-cal' + (n !== null && n <= 1 ? '.hot' : ''), { 'aria-hidden': 'true' }, h('i', DOW[dt.getDay()]), h('b', String(dt.getDate())));
+}
 function hero(c, v) {
   const all = v.members.length, due = dueText(c.due_date), s = subjectFor(c.subject);
   const tint = c.tint || (c.photo ? '#3A3530' : '#13235E');
@@ -480,17 +486,21 @@ function hero(c, v) {
   const subj = kindOf() === 'class' ? (c.subject || 'ไม่ระบุวิชา').replace(/^ภาษา/, '') : c.subject;
   const owners = (c.owners || []).map(memberById).filter(Boolean);
   return h('section.rm-hero.lt' + (c.photo ? '.ph' : ''), { role: 'button', tabindex: '0', style: { '--tint': tint, '--c': s?.color || '#6B8CFF' }, onclick: () => cardSheet(c), onkeydown: e => { if (e.key === 'Enter') cardSheet(c); }, 'aria-label': 'รีบที่สุด · ' + c.title },
-    c.photo ? photoInto(h('div.rh-img'), c.photo) : h('div.rh-img.none', { html: subjIcon(s || { name: c.subject || '' }) }),
-    h('span.rh-lab', 'รีบที่สุด · ' + due.text.replace(/^ส่ง/, 'ส่ง')),
+    c.photo ? photoInto(h('div.rh-img'), c.photo) : '',
+    c.photo ? h('span.rh-lab', 'รีบที่สุด · ' + due.text.replace(/^ส่ง/, 'ส่ง')) : '',
     c.photo ? h('span.rh-who', { html: ic('camera') }, h('span', who)) : '',
     h('div.rh-tx',
-      h('b', c.title),
-      h('div.rh-meta', subj ? h('span.rh-sj', subj) : '', [left, c.photo ? '' : who, owners.length ? 'ทำโดย ' + owners.map(m => m.me ? 'ฉัน' : m.name).join(', ') : ''].filter(Boolean).map(t => h('span', t))),
+      // 0.52.1 ไม่มีรูป: ไม่มีแถบสีว่าง ๆ กับตัวอักษรจาง ๆ แล้ว · ใช้ใบปฏิทินเล็ก ๆ บอกวันส่งจริงแทน
+      ...(() => {
+        const meta = h('div.rh-meta', subj ? h('span.rh-sj', subj) : '', [c.photo ? '' : who, owners.length ? 'ทำโดย ' + owners.map(m => m.me ? 'ฉัน' : m.name).join(', ') : ''].filter(Boolean).map(t => h('span', t)));
+        return c.photo ? [h('b', c.title), meta] : [h('div.rh-top', dateTile(c.due_date, n),
+          h('div', h('span.rh-lab', 'รีบที่สุด · ' + due.text.replace(/^ส่ง/, 'ส่ง')), h('b', c.title), meta))];
+      })(),
       h('div.rh-btns',
         h('button.rh-mine' + (inMine(c) ? '.on' : ''), { type: 'button', onclick: e => { e.stopPropagation(); addToMine(c); } }, inMine(c) ? '✓ อยู่ในงานฉัน' : '+ ใส่งานฉัน'),
         kindOf() === 'club' ? '' : h('button.rh-go', { type: 'button', onclick: e => { e.stopPropagation(); studyStart(c); } }, together ? `อ่านด้วยกัน · ${together} คน` : 'อ่านด้วยกัน')),
       c.done ? h('div.rh-row', h('div.rh-bar', h('i', { style: { width: Math.round(c.done / Math.max(1, all) * 100) + '%' } })), h('span.rm-faces', doneBy.slice(0, 5).map(m => face(m, 22, false))), h('b', `เสร็จแล้ว ${c.done}/${all}`))
-        : h('div.rh-row.first', h('span.rh-ghost', h('i'), h('i'), h('i')), h('span', 'ยังไม่มีใครเสร็จ · เป็นคนแรกเลย')),
+        : h('div.rh-row.first', h('span', 'ยังไม่มีใครทำเสร็จ')),
       talkLine(c)));
 }
 
