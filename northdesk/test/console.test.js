@@ -11,6 +11,7 @@ const issuer = 'https://northdesk-test.cloudflareaccess.com';
 const audience = 'northdesk-test-audience';
 const reviewer = 'reviewer@example.test';
 const viewer = 'viewer@example.test';
+const formerWriter = 'former@example.test';
 const time = '2026-12-06T12:30:00.123456Z';
 const sql = await readFile(new URL('../db/install.sql', import.meta.url), 'utf8');
 
@@ -50,11 +51,18 @@ test('report API enforces signed staff identity, scoped data and audited review'
 
   const { publicKey, privateKey } = await generateKeyPair('RS256');
   const keys = createLocalJWKSet({ keys: [{ ...await exportJWK(publicKey), kid: 'test' }] });
-  const authenticate = createAccess({ issuer, audience, staff: reviewer + ':moderator,' + viewer + ':viewer', keys });
+  const writers = new Set(['staff-reviewer', 'staff-viewer']);
+  const authenticate = createAccess({
+    issuer, audience, keys,
+    staff: reviewer + ':staff-reviewer:101:moderator,' + viewer + ':staff-viewer:102:viewer,' + formerWriter + ':staff-former:103:moderator',
+    canWrite: async ({ login }) => writers.has(login)
+  });
   const token = (email, aud = audience, expiry = '5m', iss = issuer) => new SignJWT({ email })
     .setProtectedHeader({ alg: 'RS256', kid: 'test' }).setSubject('local-test-id')
     .setIssuer(iss).setAudience(aud).setExpirationTime(expiry).sign(privateKey);
-  const handle = createConsole({ origin, authenticate, db: databaseApi(database.query.bind(database)) });
+  const handle = createConsole({
+    origin, authenticate, db: databaseApi(database.query.bind(database)), loadPage: async () => '<title>Northdesk</title>'
+  });
   const moderatorToken = await token(reviewer);
   const viewerToken = await token(viewer);
   const get = (params, jwt = moderatorToken, host = origin) => handle(new Request(host + '/api/console?' + params, {
@@ -66,7 +74,15 @@ test('report API enforces signed staff identity, scoped data and audited review'
   }));
 
   assert.equal((await get('action=overview', null)).status, 401);
+  assert.equal((await get('', null)).status, 401);
+  const pageResponse = await get('');
+  assert.equal(pageResponse.status, 200);
+  assert.equal(await pageResponse.text(), '<title>Northdesk</title>');
   assert.equal((await get('action=overview', await token('outsider@example.test'))).status, 401);
+  assert.equal((await get('', await token(formerWriter))).status, 401);
+  writers.delete('staff-viewer');
+  assert.equal((await get('action=overview', viewerToken)).status, 401);
+  writers.add('staff-viewer');
   assert.equal((await get('action=overview', await token(reviewer, 'other-audience'))).status, 401);
   assert.equal((await get('action=overview', await token(reviewer, audience, '5m', 'https://other.cloudflareaccess.com'))).status, 401);
   assert.equal((await get('action=overview', await token(reviewer, audience, 1))).status, 401);
@@ -101,4 +117,7 @@ test('report API enforces signed staff identity, scoped data and audited review'
   assert.equal(audit.items[0].actor, reviewer);
   assert.equal(audit.items[0].report_id, '1');
   assert.equal((await (await get('action=overview')).json()).reviewed, 1);
+  writers.delete('staff-reviewer');
+  assert.equal((await get('action=audit', moderatorToken)).status, 401);
+  assert.equal((await review(input, moderatorToken)).status, 401);
 });

@@ -4,15 +4,15 @@ import { createServer } from 'node:http';
 import { chromium } from 'playwright';
 
 const assets = {
-  '/': ['index.html', 'text/html; charset=utf-8'],
-  '/app.css': ['app.css', 'text/css'],
-  '/app.js': ['app.js', 'application/javascript']
+  '/': ['lib/page.html', 'text/html; charset=utf-8'],
+  '/app.css': ['public/app.css', 'text/css'],
+  '/app.js': ['public/app.js', 'application/javascript']
 };
 const server = createServer(async (request, response) => {
   const asset = assets[request.url];
   if (!asset) return response.writeHead(404).end();
   const [name, type] = asset;
-  const body = await readFile(new URL('../public/' + name, import.meta.url));
+  const body = await readFile(new URL('../' + name, import.meta.url));
   response.writeHead(200, { 'content-type': type }).end(body);
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));

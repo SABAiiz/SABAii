@@ -2,6 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "outputDirectory": "public",
+  "functions": { "api/console.js": { "includeFiles": "lib/page.html" } },
+  "rewrites": [{ "source": "/", "destination": "/api/console" }],
   "headers": [
     {
       "source": "/(.*)",

@@ -10,15 +10,19 @@ Run `npm ci` and `npm test` in this directory using Node 24. The integration tes
 
 1. Start with a PostgreSQL environment containing the SABAii schema and the pg_cron tables. Run `db/install.sql` as the database owner. It does not run as part of the SABAii application deployment.
 2. Provision a strongly generated password for `northdesk_gateway` and enable login through your database administration channel. The install grants this role only the Northdesk functions. Do not grant it membership in application or elevated roles. Set a small connection limit. Use a TLS-verified direct or session-pooler connection. Confirm the role cannot read the personal application tables directly.
-3. Protect the entire registered domain with a Cloudflare Access self-hosted application. Allow only staff identities and require MFA in the identity provider policy. Keep sessions short. The API verifies the Access token signature, issuer, audience, expiry and staff email every time. Protect any hosting-provider aliases and do not link this domain from the student app.
-4. Configure these server-side variables in the separate Vercel project. The database connection and staff list belong in deployment settings.
+3. Protect the entire registered domain with a Cloudflare Access self-hosted application. Allow only staff identities and require MFA in the identity provider policy. Keep sessions short. Protect hosting-provider aliases and keep the staff domain separate from the student app.
+4. Install a private GitHub App with read-only Metadata permission for the single repository `SABAiiz/SABAii`. Verify each staff email maps to the intended GitHub username and numeric account ID. Northdesk checks this mapping and the current repository permission on every page and API request. Accounts need a base `write` or `admin` grant. A revoked grant, missing account or GitHub error blocks access even with an active Access session.
+5. Configure these server-side variables in the separate Vercel project. Keep the database connection, GitHub key and staff list in deployment settings.
 
 | Variable | Value |
 | --- | --- |
 | `NORTHDESK_ORIGIN` | Exact HTTPS origin of the staff domain, without a trailing slash |
 | `NORTHDESK_ACCESS_ISSUER` | Exact Cloudflare Access team origin |
 | `NORTHDESK_ACCESS_AUDIENCE` | Access application audience tag |
-| `NORTHDESK_STAFF` | Comma-separated `email:viewer` and `email:moderator` entries |
+| `NORTHDESK_STAFF` | Comma-separated `email:github-login:github-account-id:viewer` or `email:github-login:github-account-id:moderator` entries |
+| `NORTHDESK_GITHUB_APP_ID` | Numeric ID of the GitHub App |
+| `NORTHDESK_GITHUB_INSTALLATION_ID` | Numeric ID of the single-repository installation |
+| `NORTHDESK_GITHUB_PRIVATE_KEY` | GitHub App private key as multiline PEM |
 | `NORTHDESK_DATABASE_URL` | PostgreSQL URL using the dedicated login, with no query parameters |
 | `NORTHDESK_DATABASE_CA` | CA certificate in PEM format if the database endpoint requires a custom CA |
 

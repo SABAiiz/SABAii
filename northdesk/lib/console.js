@@ -40,7 +40,7 @@ async function readReview(request) {
   }
 }
 
-export function createConsole({ origin, authenticate, db }) {
+export function createConsole({ origin, authenticate, db, loadPage }) {
   const address = new URL(origin);
   if (address.protocol !== 'https:' || address.origin !== origin || address.port
       || /(^|\.)sabaii\.(?:app|com)\.?$/.test(address.hostname)) {
@@ -76,6 +76,16 @@ export function createConsole({ origin, authenticate, db }) {
       }
 
       if (request.method !== 'GET') return reply(405, { error: 'method_not_allowed' });
+      if (action === null && loadPage) return new Response(await loadPage(), {
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'private, no-store',
+          'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+          'x-content-type-options': 'nosniff',
+          'referrer-policy': 'no-referrer',
+          'x-robots-tag': 'noindex, nofollow'
+        }
+      });
       const cursor = url.searchParams.get('before');
       if (cursor !== null && !validId(cursor)) return reply(400, { error: 'invalid_cursor' });
       if (action === 'overview') {
