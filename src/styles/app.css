@@ -3523,3 +3523,28 @@ body.wall-on { background: #0C0F1D; }
 .kl-slide-bar { box-shadow: none; }
 .kl-slide-bar small { color: #6B5BA8; }
 .kl-slide-bar b { color: #2A1B6E; }
+/* 0.49.7 ระยะใต้สไลด์ประกาศกระชับขึ้น (เจ้าของ: ช่วงจุด → แท็บ → ชิปวิชา โล่งเกิน) */
+.kl-dots { padding: 10px 0 0; }
+.kl-filters { margin-top: 0; }
+.kl-filters button { padding: 8px 0 9px; }
+.kl-chips { margin-top: 10px; }
+/* 0.49.8 แท็บสถานะ + ชิปวิชา รวมเป็นแถวเดียว (เจ้าของ: สองแถวนี้เปลืองที่ ไม่ได้สำคัญขนาดนั้น)
+   ซ้าย: ปุ่มเม็ดยา 3 ช่อง (ช่องที่เลือก = พื้นขาวลอย) · ขวา: วิชาเลื่อนได้ ชิปเตี้ยลง ไม่มีกรอบ */
+.kl-row { display: flex; align-items: center; gap: 8px; margin: 12px -8px 0; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+.kl-row::-webkit-scrollbar { display: none; }
+.kl-row .kl-filters { flex: none; margin: 0; padding: 3px; gap: 2px; border: 0; border-radius: 17px; background: var(--kl-surf); overflow: visible; }
+.kl-row .kl-filters button { height: 28px; padding: 0 11px; border-radius: 14px; gap: 5px; font: 600 13px var(--disp); letter-spacing: 0; color: var(--kl-sub); }
+.kl-row .kl-filters button[aria-pressed="true"] { background: #fff; color: var(--kl-ink); box-shadow: 0 1px 3px rgba(11,27,77,.12); }
+.kl-row .kl-filters button[aria-pressed="true"]::after { display: none; }
+.kl-row .kl-filters em { font-size: 11.5px; }
+.kl-row .kl-filters .kl-dot { width: 6px; height: 6px; }
+.kl-row .kl-chips { flex: none; display: flex; gap: 6px; margin: 0; padding: 0; overflow: visible; }
+.kl-row .kl-chips .chip { height: 34px; padding: 0 12px; border-radius: 17px; box-shadow: none; background: var(--kl-surf); font-size: 13px; }
+.kl-row .kl-chips .chip.on { background: var(--kl-ink); color: #fff; }
+.kl-row .kl-chips .chip .x { display: grid; margin-right: -4px; opacity: .7; } .kl-row .kl-chips .chip .x svg { width: 14px; height: 14px; }
+.kl-row + .kl-board, .kl-row ~ .kl-board { margin-top: 10px; }
+/* 0.49.8 กล่องสถานะสีต่างจากชิปวิชา (เจ้าของเลือกแบบ A): พื้นลาเวนเดอร์ โทนเดียวกับแถบประกาศ · ช่องที่เลือก = ขาวลอย ตัวม่วงเข้ม */
+.kl-row .kl-filters { background: #EEE8FF; }
+.kl-row .kl-filters button { color: #6B5BA8; }
+.kl-row .kl-filters button[aria-pressed="true"] { color: #2A1B6E; box-shadow: 0 1px 4px rgba(91,33,182,.18); }
+.kl-wrap { --kl-rainbow: linear-gradient(110deg, #0A6CF1, #7C4DFF 38%, #B44BEF 60%, #E0457B 85%, #F08A24); }
