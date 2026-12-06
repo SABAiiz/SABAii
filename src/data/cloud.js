@@ -20,6 +20,7 @@ const THAI = {
   provider_disabled: 'ยังเปิดวิธีเข้าสู่ระบบนี้ไม่ได้ (ผู้ดูแลต้องตั้งค่าในเซิร์ฟเวอร์ก่อน)',
   validation_failed: 'ยังเปิดวิธีเข้าสู่ระบบนี้ไม่ได้ (ผู้ดูแลต้องตั้งค่าในเซิร์ฟเวอร์ก่อน)',
   otp_expired: 'รหัสหมดอายุหรือไม่ถูกต้อง ลองขอรหัสใหม่',
+  invalid_credentials: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
   email_address_invalid: 'อีเมลนี้ใช้ไม่ได้ ตรวจตัวสะกดอีกครั้ง',
   email_provider_disabled: 'ยังเปิดเข้าสู่ระบบด้วยอีเมลไม่ได้ (ผู้ดูแลต้องตั้งค่าในเซิร์ฟเวอร์ก่อน)',
   over_email_send_rate_limit: 'ขอรหัสบ่อยเกินไป รอสักครู่แล้วลองใหม่',
@@ -125,6 +126,12 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     },
     async verifyEmailCode(email, code) {
       const r = await raw('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: String(email).trim(), token: String(code).replace(/\D/g, '').slice(0, 8) } });
+      save(fromAuth(await r.json()));
+    },
+    /** บัญชีผู้ตรวจแอปของ Google Play เท่านั้น (REVIEW_EMAIL ใน login.js) — ผู้ตรวจรับรหัสทางอีเมลของเราไม่ได้
+        ผู้ใช้ทั่วไปไม่มีรหัสผ่านในระบบ ทางนี้จึงใช้ได้กับบัญชีนั้นบัญชีเดียว */
+    async signInPassword(email, password) {
+      const r = await raw('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: String(email).trim(), password: String(password) } });
       save(fromAuth(await r.json()));
     },
     /** ขั้น 2: ผู้ให้บริการส่งกลับมาที่แอปพร้อม ?code=… → แลกเป็นการเข้าสู่ระบบ · คืน true ถ้าเป็นลิงก์กลับจากการเข้าสู่ระบบ

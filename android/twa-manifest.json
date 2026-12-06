@@ -1,0 +1,81 @@
+{
+  "packageId": "app.sabaii",
+  "host": "www.sabaii.app",
+  "name": "SABAii",
+  "launcherName": "SABAii",
+  "display": "standalone",
+  "themeColor": "#FFFFFF",
+  "themeColorDark": "#FFFFFF",
+  "navigationColor": "#FFFFFF",
+  "navigationColorDark": "#FFFFFF",
+  "navigationDividerColor": "#FFFFFF",
+  "navigationDividerColorDark": "#FFFFFF",
+  "backgroundColor": "#FFFFFF",
+  "enableNotifications": true,
+  "startUrl": "/app/#home",
+  "iconUrl": "https://www.sabaii.app/app/icon-512.png",
+  "maskableIconUrl": "https://www.sabaii.app/app/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "sabaii"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "ถ่ายรูปกระดาน",
+      "shortName": "ถ่ายกระดาน",
+      "url": "https://www.sabaii.app/app/#/add/camera",
+      "chosenIconUrl": "https://www.sabaii.app/app/assets/shortcuts/camera.png"
+    },
+    {
+      "name": "พูดเพิ่มงาน",
+      "shortName": "พูดงาน",
+      "url": "https://www.sabaii.app/app/#/add/voice",
+      "chosenIconUrl": "https://www.sabaii.app/app/assets/shortcuts/voice.png"
+    },
+    {
+      "name": "พิมพ์งาน",
+      "shortName": "พิมพ์งาน",
+      "url": "https://www.sabaii.app/app/#/add/text",
+      "chosenIconUrl": "https://www.sabaii.app/app/assets/shortcuts/text.png"
+    },
+    {
+      "name": "ใกล้ส่ง",
+      "shortName": "ใกล้ส่ง",
+      "url": "https://www.sabaii.app/app/#/tasks",
+      "chosenIconUrl": "https://www.sabaii.app/app/assets/shortcuts/due.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://www.sabaii.app/app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://www.sabaii.app/app/",
+  "minSdkVersion": 24,
+  "shareTarget": {
+    "action": "https://www.sabaii.app/app/",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  },
+  "orientation": "default",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}

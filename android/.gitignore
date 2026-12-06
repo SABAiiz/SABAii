@@ -1,0 +1,5 @@
+# เก็บเฉพาะ twa-manifest.json และ README.md · ที่เหลือสร้างใหม่ได้ด้วย bubblewrap update
+*
+!.gitignore
+!twa-manifest.json
+!README.md

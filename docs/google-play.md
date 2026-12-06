@@ -1,6 +1,6 @@
 # SABAii บน Google Play (TWA)
 
-ร่างวันที่ 3 ธ.ค. 2569 · แอปเปิด `https://sabaii.app/app/` ในแอปเปลือก Android (Trusted Web Activity)
+ร่างวันที่ 3 ธ.ค. 2569 · แอปเปิด `https://www.sabaii.app/app/` ในแอปเปลือก Android (Trusted Web Activity)
 
 ## 0. ต้องทำก่อนส่งตรวจ
 
@@ -11,7 +11,7 @@
 | 3 | ข้อตกลงการใช้งานที่ผู้ใช้ต้องยอมรับก่อนโพสต์ | **เสร็จ 0.41** หน้า `/terms/` · หน้าเข้าสู่ระบบบอกว่า "เข้าสู่ระบบ = ยอมรับ" · ผู้ใช้เดิมถูกถามครั้งเดียวก่อนโพสต์ครั้งแรก · บันทึกรุ่นที่ยอมรับไว้ที่ `profiles.terms_version` |
 | 4 | นโยบายความเป็นส่วนตัวตรงกับแอปจริง | **เสร็จ 0.41** เพิ่มเรื่องห้อง แชท เพื่อน โน้ตที่แชร์ การแจ้งเตือน รายงาน/บล็อก และ error log |
 | 5 | ลบบัญชีแล้วลบให้หมด | **เสร็จ 0.41** ลบข้อความแชทและรูปในห้องด้วย การ์ดห้องยังอยู่แต่ไม่มีชื่อและรูป · `/data-deletion/` บอกครบแล้วว่าอะไรถูกลบและอะไรยังอยู่ |
-| 6 | บัญชีทดสอบสำหรับผู้ตรวจ (App content › App access) | **รอเจ้าของ** ต้องเข้าสู่ระบบก่อนใช้ ผู้ตรวจรับรหัสทางอีเมลของเราไม่ได้ เตรียมบัญชี Google สำหรับทดสอบพร้อมห้องตัวอย่างที่มีแชท |
+| 6 | บัญชีทดสอบสำหรับผู้ตรวจ (App content › App access) | **เสร็จ 6 ธ.ค.** อีเมล `play-review@sabaii.app` · รหัสผ่านอยู่กับเจ้าของ (ไม่เก็บใน repo) · หน้าเข้าสู่ระบบ: ดำเนินการต่อด้วยอีเมล → ใส่อีเมลนี้ → ช่องรหัสผ่านขึ้นแทนการส่งรหัส (เฉพาะอีเมลนี้ · บัญชีอื่นไม่มีรหัสผ่านในระบบ) · มีงาน 11 ชิ้น ห้องตัวอย่าง การ์ด 3 ใบ และแชทพร้อมคำถาม/คำตอบที่เลือก · **ต้อง deploy โค้ดหน้าเข้าสู่ระบบก่อนส่งตรวจ** |
 | 7 | ผู้ตรวจรายงาน | **ต้องทำประจำ** เปิด Supabase › Table Editor › `content_reports` (filter `status = open`) อย่างน้อยวันละครั้ง ตามที่หน้าแอปบอกว่า "ตรวจภายใน 24 ชั่วโมง" · จัดการแล้วตั้ง `status` เป็น `actioned` หรือ `dismissed` และ `handled_at` |
 
 ### ตรวจรายงาน (ผู้ดูแลระบบ)
@@ -40,25 +40,20 @@ from public.content_reports where status = 'open' order by created_at;
 
 ## 2. Digital Asset Links
 
-- ไฟล์ `.well-known/assetlinks.json` ใน repo จะถูก `scripts/build-site.sh` คัดลอกไปที่ `dist/.well-known/` เสิร์ฟที่ `https://sabaii.app/.well-known/assetlinks.json`
+- ไฟล์ `.well-known/assetlinks.json` ใน repo จะถูก `scripts/build-site.sh` คัดลอกไปที่ `dist/.well-known/` เสิร์ฟที่ `https://www.sabaii.app/.well-known/assetlinks.json` (**ต้องเป็น www** เพราะ `sabaii.app` เด้งไป www ด้วย 308 และ Google ไม่ตามการเด้งตอนยืนยันโดเมน)
 - `vercel.json` ตั้ง `Content-Type: application/json` และ cache 5 นาที ไฟล์มีนามสกุล `.json` จึงไม่โดน `trailingSlash` redirect (ไฟล์ manifest ก็ใช้แบบเดียวกันอยู่)
-- **package name ที่ใส่ไว้: `app.sabaii.twa`** (ค่าที่ Bubblewrap ตั้งให้เองจากโดเมน) ต้องตรงกับใน Bubblewrap และ**เปลี่ยนไม่ได้หลังอัปโหลดขึ้น Play ครั้งแรก** ถ้าอยากได้ชื่ออื่น เช่น `app.sabaii` ต้องเปลี่ยนก่อน
+- **package name: `app.sabaii`** (เจ้าของเลือกเมื่อ 6 ธ.ค. 2569 แทน `app.sabaii.twa` ที่ Bubblewrap เสนอ) ต้องตรงกับใน Bubblewrap และ**เปลี่ยนไม่ได้หลังอัปโหลดขึ้น Play ครั้งแรก** ตอน `bubblewrap init` ต้องแก้ช่อง Package ID เอง เพราะค่าเริ่มต้นจะเป็น `app.sabaii.twa`
 - SHA-256 ที่ต้องใส่:
   1. Play Console › Setup › App integrity › **App signing key certificate** (ตัวนี้ต้องมี เพราะเป็นกุญแจที่ใช้เซ็น APK ที่ผู้ใช้ดาวน์โหลด)
   2. **Upload key certificate** (ใส่ด้วยถ้าจะติดตั้ง APK ที่ build เองลงเครื่องเพื่อทดสอบ)
 
   ใส่ได้หลายค่าใน `sha256_cert_fingerprints` รูปแบบ `AA:BB:…` ตัวพิมพ์ใหญ่
 - หลัง deploy ให้ตรวจด้วย:
-  `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://sabaii.app&relation=delegate_permission/common.handle_all_urls`
+  `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://www.sabaii.app&relation=delegate_permission/common.handle_all_urls`
 
-### สร้างแอปด้วย Bubblewrap (ทำในเครื่องที่มี JDK 17)
-```bash
-npx @bubblewrap/cli init --manifest https://sabaii.app/app/manifest.webmanifest
-```
-ตอนตอบคำถาม: Package ID `app.sabaii.twa` · Application name `SABAii` · Display `standalone` · **Notification delegation: Yes** (Android 13 ขึ้นไปต้องขอสิทธิ์แจ้งเตือน และต้องเปิดตัวนี้ Web Push ถึงเด้งเป็นการแจ้งเตือนของแอป SABAii) · Status bar color `#FFFFFF`
-```bash
-npx @bubblewrap/cli build
-```
+### สร้างแอปด้วย Bubblewrap
+ใช้ `android/twa-manifest.json` ที่ตั้งค่าไว้แล้ว ทำตาม `android/README.md` ไม่ต้องรัน `init` เอง (ถ้ารัน `init` เอง ค่าเริ่มต้นจะได้ package ผิด)
+ค่าที่ตั้งไว้: Package ID `app.sabaii` · โดเมน `www.sabaii.app` · ชื่อ `SABAii` · `standalone` · **Notification delegation: เปิด** (Android 13 ขึ้นไปต้องขอสิทธิ์แจ้งเตือน และต้องเปิดตัวนี้ Web Push ถึงเด้งเป็นการแจ้งเตือนของแอป SABAii) · สีแถบสถานะและแถบนำทาง `#FFFFFF`
 ได้ `app-release-bundle.aab` สำหรับอัปโหลด และควรเปิด Play App Signing
 
 ## 3. ข้อความร้านค้า
@@ -132,6 +127,8 @@ Policy: https://sabaii.app/privacy/
 ข้อมูลอื่นในหน้าร้าน: หมวด **Education** · อีเมลติดต่อ brutalprojectee@gmail.com · เว็บไซต์ https://sabaii.app · นโยบาย https://sabaii.app/privacy/
 
 ## 4. ภาพที่ต้องเตรียม
+
+**ทำแล้ว 6 ธ.ค. 2569:** `docs/play-store/th/` และ `docs/play-store/en/` (1080×1920 อย่างละ 8 ภาพ) + `docs/play-store/feature-graphic.jpg` (1024×500) · ทำใหม่ได้ด้วย `node scripts/play-shots.cjs <raw>` แล้ว `node scripts/play-compose.cjs <raw> docs/play-store` (ได้ PNG แปลงเป็น JPG เอง) · ข้อมูลตัวอย่าง บัญชีปลอม ไม่มีหน้าคนจริง
 
 | ภาพ | ขนาด | จำนวน |
 |---|---|---|
