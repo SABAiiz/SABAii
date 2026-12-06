@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii ตั้งค่าห้อง — 3 แบบ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700;800&family=Inter:wght@500;600;700;800&display=swap">
+<style>
+/* ภาพเสนอ (6 ธ.ค. 69): เจ้าของ "พัฒนาตรงตั้งค่าห้องหน่อย เหมือนยังใช้งานยากอยู่มากๆ"
+   ของเดิม: แผ่นเดียวยาว แจ้งเตือนกินครึ่งบน · ของหัวห้องอยู่ล่าง · แตะแล้วปิด-เปิดแผ่นใหม่ซ้อน ๆ · ลิงก์ออกจากห้องตัวเล็ก */
+:root{--ink:#0B1B4D;--t2:#5E6B85;--t3:#98A2B8;--blue:#0A6CF1;--mist:#F3F6FB;--line:#E8ECF4;--red:#E5483B;--ta:#FFF6B8;--tb:#FFD43B;--deep:#5C4700;--qb:#6B4A00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#EEF1F6;color:var(--ink);font:15px/1.5 Anuphan,sans-serif;-webkit-font-smoothing:antialiased;padding:28px}
+h1{font-size:26px;font-weight:800;margin-bottom:4px}.sub{color:var(--t2);margin-bottom:22px}
+.row{display:flex;gap:26px;align-items:flex-start}
+.col{width:390px}.lab{font-weight:800;font-size:20px;margin-bottom:2px}.lab small{font-weight:600;color:var(--t2);font-size:14px;display:block}
+.ph{width:390px;height:844px;background:#fff;border-radius:42px;overflow:hidden;position:relative;box-shadow:0 30px 60px -30px rgba(11,27,77,.35);margin-top:10px}
+.bar{height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;font-weight:800;font-size:18px}
+.back{width:38px;height:38px;border-radius:50%;background:var(--mist);display:grid;place-items:center;font-size:18px}
+.logo{width:76px;height:76px;border-radius:24px;background:#fff;display:grid;place-items:center;font-size:42px;box-shadow:0 0 0 3px #fff,0 10px 20px -12px rgba(0,0,0,.4);position:relative}
+.logo .pen,.pen{position:absolute;right:-6px;bottom:-6px;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;display:grid;place-items:center;box-shadow:0 0 0 3px #fff}
+.grp{font-size:13px;font-weight:700;color:var(--t2);margin:16px 18px 6px}
+.list{margin:0 14px;background:var(--mist);border-radius:18px;overflow:hidden}
+.it{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #E6EBF3}.it:first-child{border-top:0}
+.it .i{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:17px;background:#fff;flex:none}
+.it b{display:block;font-size:15px}.it small{display:block;color:var(--t2);font-size:12.5px;line-height:1.35}
+.it .v{margin-left:auto;color:var(--t2);font-size:13px;font-weight:600;white-space:nowrap}.it .v:after{content:" ›";color:var(--t3);font-size:17px}
+.it .tx{flex:1;min-width:0}
+.sw{margin-left:auto;width:46px;height:28px;border-radius:99px;background:#22B573;position:relative;flex:none}.sw:after{content:"";position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff}
+.sw.off{background:#CBD2DE}.sw.off:after{right:auto;left:3px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:6px 12px;border-radius:99px;background:#fff;font-weight:700;font-size:13px;box-shadow:inset 0 0 0 1.5px var(--line)}.chip.on{background:var(--ink);color:#fff;box-shadow:none}
+.danger{color:var(--red);font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 14px 0}
+.tile{background:var(--mist);border-radius:16px;padding:10px 4px;text-align:center;font-size:12.5px;font-weight:700}.tile i{display:block;font-style:normal;font-size:22px;margin-bottom:2px}
+.code{display:inline-flex;gap:4px}.code span{width:24px;height:30px;border-radius:8px;background:#fff;display:grid;place-items:center;font:800 14px Inter;color:var(--qb)}
+.input{background:#fff;border-radius:12px;padding:8px 12px;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--line);flex:1}
+.note{font-size:12px;color:var(--t2);margin:6px 18px 0}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:1px 8px;border-radius:99px;background:#FFF1C2;color:#8A5A00;margin-left:6px;vertical-align:2px}
+/* A */
+.hdA{background:linear-gradient(165deg,var(--ta),var(--tb));padding:6px 0 20px;text-align:center}
+.hdA .logo{margin:6px auto 8px}.hdA h2{font-size:22px;color:var(--deep)}.hdA p{color:var(--deep);opacity:.8;font-size:13px;font-weight:600}
+/* B */
+.tabs{display:flex;margin:4px 14px 0;background:var(--mist);border-radius:14px;padding:4px}
+.tabs span{flex:1;text-align:center;padding:8px;border-radius:11px;font-weight:800;font-size:14px;color:var(--t2)}.tabs span.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(11,27,77,.08)}
+.sheet{position:absolute;inset:auto 0 0 0;top:70px;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -10px 30px rgba(11,27,77,.15)}
+.dim{position:absolute;inset:0;background:linear-gradient(165deg,var(--ta),var(--tb))}
+.dim:after{content:"";position:absolute;inset:0;background:rgba(11,27,77,.35)}
+.grab{width:40px;height:5px;border-radius:9px;background:#D5DBE6;margin:8px auto 2px}
+/* C */
+.hdC{display:flex;gap:14px;align-items:center;margin:6px 16px 0;padding:14px;border-radius:22px;background:linear-gradient(165deg,var(--ta),var(--tb))}
+.hdC .logo{width:64px;height:64px;font-size:34px;border-radius:20px}
+.why{background:#fff;border-radius:22px;padding:18px 18px 14px;margin-top:14px;font-size:13.5px;line-height:1.55;box-shadow:0 10px 30px -20px rgba(11,27,77,.3)}
+.why b{color:var(--ink)}.why li{margin-left:18px}
+.foot{position:absolute;left:14px;right:14px;bottom:18px}
+</style></head><body>
+<h1>ตั้งค่าห้อง — 3 แบบให้เลือก</h1>
+<p class="sub">ทุกแบบ: แยก “ของฉัน” ออกจาก “ของห้อง” · แจ้งเตือนเหลือแถวเดียว (แตะดูละเอียด) · ชื่อ/ประเภท/รหัส แก้ตรงนั้นได้เลย ไม่ต้องเด้งแผ่นซ้อน · ออกจากห้องเห็นชัด</p>
+<div class="row">
+
+<!-- A -->
+<div class="col"><div class="lab">A · หน้าห้องของเรา <small>เปิดเป็นหน้าเต็ม แบบหน้าโปรไฟล์กลุ่มใน LINE · โลโก้กับชื่ออยู่บนสุด แตะแก้ได้</small></div>
+<div class="ph">
+  <div class="bar"><span class="back">‹</span>ตั้งค่าห้อง</div>
+  <div class="hdA"><div class="logo">🏫<span class="pen">✎</span></div><h2>ม.4/2 ห้องคิง</h2><p>🏫 ห้องเรียน · 6 คน · <span class="tag">👑 หัวห้อง</span></p></div>
+  <div class="tiles"><div class="tile"><i>🔔</i>แจ้งเตือน</div><div class="tile"><i>👥</i>สมาชิก</div><div class="tile"><i>🎨</i>ตกแต่ง</div><div class="tile"><i>🔗</i>แชร์ QR</div></div>
+  <div class="grp">ของฉัน</div>
+  <div class="list">
+    <div class="it"><span class="i">🔔</span><span class="tx"><b>แจ้งเตือนห้องนี้</b><small>งาน: ทุกอย่าง · แชท: เรียกฉัน</small></span><span class="v"></span></div>
+    <div class="it"><span class="i">💤</span><span class="tx"><b>พักห้องนี้</b><small>ไม่เด้งอะไรเลยชั่วคราว</small></span><span class="sw off"></span></div>
+  </div>
+  <div class="grp">ห้อง · เฉพาะหัวห้อง</div>
+  <div class="list">
+    <div class="it"><span class="i">✏️</span><span class="tx"><b>ชื่อห้อง</b></span><span class="v">ม.4/2 ห้องคิง</span></div>
+    <div class="it"><span class="i">🏷️</span><span class="tx"><b>ประเภท</b></span><span class="v">ห้องเรียน</span></div>
+    <div class="it"><span class="i">🔑</span><span class="tx"><b>รหัสเชิญ</b></span><span class="code"><span>N</span><span>E</span><span>W</span><span>7</span><span>C</span><span>D</span></span></div>
+  </div>
+  <div class="list" style="margin-top:14px"><div class="it"><span class="i">🚪</span><span class="tx"><b class="danger">ออกจากห้องนี้</b></span></div></div>
+</div></div>
+
+<!-- B -->
+<div class="col"><div class="lab">B · สองแท็บ <small>ยังเป็นแผ่นเลื่อนขึ้นเหมือนเดิม แต่แบ่ง “ของฉัน” กับ “ห้อง” คนละแท็บ — สั้น ไม่ต้องเลื่อน</small></div>
+<div class="ph"><div class="dim"></div>
+  <div class="sheet"><div class="grab"></div>
+    <div class="bar" style="justify-content:space-between">ตั้งค่าห้อง <span class="back">✕</span></div>
+    <div class="tabs"><span>🙋 ของฉัน</span><span class="on">🏫 ห้อง</span></div>
+    <div style="display:flex;gap:12px;align-items:center;margin:16px 16px 4px"><div class="logo" style="width:60px;height:60px;font-size:32px;border-radius:19px;background:linear-gradient(165deg,var(--ta),var(--tb))">🏫<span class="pen">✎</span></div>
+      <div class="input">ม.4/2 ห้องคิง</div></div>
+    <div class="grp">ประเภท</div>
+    <div style="margin:0 16px" class="chips"><span class="chip on">🏫 ห้องเรียน</span><span class="chip">🎸 ชมรม</span><span class="chip">👥 กลุ่มงาน</span></div>
+    <div class="grp">หน้าตาห้อง</div>
+    <div class="list"><div class="it"><span class="i">🎨</span><span class="tx"><b>โลโก้ · พื้นหลัง · สีคิวอาร์</b><small>มะนาว · โลโก้ 🏫</small></span><span class="v"></span></div></div>
+    <div class="grp">คน</div>
+    <div class="list">
+      <div class="it"><span class="i">👥</span><span class="tx"><b>สมาชิกและยศ</b><small>6 คน · ผู้ดูแล 1 · คนจด 1</small></span><span class="v"></span></div>
+      <div class="it"><span class="i">🔑</span><span class="tx"><b>รหัสเชิญ NEW7CD</b><small>เปลี่ยนรหัส = รหัสเก่าใช้ไม่ได้</small></span><span class="v">เปลี่ยน</span></div>
+    </div>
+    <div class="foot"><div class="list"><div class="it"><span class="i">🚪</span><span class="tx"><b class="danger">ออกจากห้องนี้</b></span></div></div></div>
+  </div>
+</div></div>
+
+<!-- C -->
+<div class="col"><div class="lab">C · ถามว่าอยากทำอะไร <small>ง่ายสุดสำหรับเด็ก: ปุ่มใหญ่เป็นคำพูด แตะแล้วทำตรงนั้น · ของละเอียดพับไว้ข้างล่าง</small></div>
+<div class="ph">
+  <div class="bar"><span class="back">‹</span>ตั้งค่าห้อง</div>
+  <div class="hdC"><div class="logo" style="position:relative">🏫<span class="pen">✎</span></div><div><b style="font-size:19px;color:var(--deep)">ม.4/2 ห้องคิง</b><div style="font-size:13px;color:var(--deep);font-weight:600">ห้องเรียน · 6 คน · 👑 คุณเป็นหัวห้อง</div></div></div>
+  <div class="grp">อยากทำอะไร</div>
+  <div class="list">
+    <div class="it"><span class="i">🔕</span><span class="tx"><b>ห้องนี้เด้งเยอะไป</b><small>เลือกเด้งเฉพาะงานใกล้ส่ง / พัก 1 ชม.</small></span><span class="v"></span></div>
+    <div class="it"><span class="i">🎨</span><span class="tx"><b>เปลี่ยนโลโก้ / สีห้อง</b><small>ทุกคนในห้องเห็นเหมือนกัน</small></span><span class="v"></span></div>
+    <div class="it"><span class="i">✏️</span><span class="tx"><b>เปลี่ยนชื่อห้อง</b><small>ม.4/2 ห้องคิง</small></span><span class="v"></span></div>
+    <div class="it"><span class="i">🧑‍🤝‍🧑</span><span class="tx"><b>ให้เพื่อนช่วยดูแลห้อง</b><small>ตั้งผู้ดูแล · คนจดงาน</small></span><span class="v"></span></div>
+    <div class="it"><span class="i">🚫</span><span class="tx"><b>มีคนแปลกหน้าเข้ามา</b><small>เอาออก + เปลี่ยนรหัสเชิญ ในทีเดียว</small></span><span class="v"></span></div>
+  </div>
+  <div class="grp">อื่น ๆ</div>
+  <div class="list">
+    <div class="it"><span class="i">🏷️</span><span class="tx"><b>ประเภทห้อง</b></span><span class="v">ห้องเรียน</span></div>
+    <div class="it"><span class="i">👑</span><span class="tx"><b>ส่งต่อหัวห้อง</b></span><span class="v"></span></div>
+    <div class="it"><span class="i">🚪</span><span class="tx"><b class="danger">ออกจากห้องนี้</b></span></div>
+  </div>
+</div></div>
+
+</div>
+<div class="why" style="max-width:1222px"><b>แตะแล้วไปไหน:</b> ทุกแบบแตะแล้วแก้ในหน้านั้นต่อเลย (ปุ่ม ‹ กลับมาที่เดิม) ไม่ต้องปิดแล้วเด้งแผ่นใหม่ซ้อนกันแบบตอนนี้ ·
+<b>เพื่อนที่ไม่ใช่หัวห้อง</b> เห็นแค่ส่วน “ของฉัน” + สมาชิก + ออกจากห้อง · <b>“เข้าห้องอื่น / สร้างห้องใหม่”</b> ย้ายไปอยู่ที่ปุ่ม + ในแถวชิปห้องด้านบน (มีอยู่แล้ว) ไม่ต้องอยู่ในตั้งค่าห้อง</div>
+</body></html>

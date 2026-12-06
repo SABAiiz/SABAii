@@ -3573,3 +3573,44 @@ body.wall-on { background: #0C0F1D; }
 @media (min-width: 700px) {
   .rm-cv-bg { -webkit-mask: linear-gradient(180deg, #000 calc(100% - 90px), transparent); mask: linear-gradient(180deg, #000 calc(100% - 90px), transparent); }
 }
+/* 0.51 หน้าตั้งค่าห้อง (#/room/set · แบบ A): แถบสีห้องบนสุด (โลโก้ + ชื่อ แตะแก้ได้) → ปุ่มลัด → ของฉัน → ห้อง → ออก */
+#page:has(> .rs-hd) { overflow-x: hidden; padding-bottom: 120px; }
+#page > .rs-hd { position: relative; isolation: isolate; text-align: center; color: var(--tink);
+  margin: calc(-14px - env(safe-area-inset-top, 0px)) -16px 0; padding: calc(8px + env(safe-area-inset-top, 0px)) max(16px, calc(50% - 280px)) 22px;
+  background: linear-gradient(165deg, var(--ta), var(--tb)); }
+.rs-hd.has-ph { background: linear-gradient(165deg, var(--ta), var(--tb)); }
+.rs-bar { display: flex; align-items: center; gap: 10px; height: 48px; text-align: left; }
+.rs-bar h1 { font: 800 19px var(--disp); color: var(--tdeep, var(--ink)); }
+.rs-hd.dk .rs-bar h1 { color: #fff; }
+.rs-back { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.7); color: var(--tdeep, var(--ink)); flex: none; }
+.rs-hd.dk .rs-back { background: rgba(255,255,255,.2); color: #fff; }
+.rs-back svg { width: 20px; height: 20px; }
+.rs-logo { position: relative; width: 80px; margin: 4px auto 10px; }
+.rlogo.rs-lg { width: 80px; height: 80px; border-radius: 26px; font-size: 42px; box-shadow: 0 0 0 3px #fff, 0 12px 24px -14px rgba(0,0,0,.5); }
+.rs-pen { position: absolute; right: -6px; bottom: -6px; width: 28px; height: 28px; border-radius: 50%; background: var(--tdeep, var(--ink)); color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 3px #fff; pointer-events: none; }
+.rs-pen svg { width: 14px; height: 14px; }
+.rs-name { display: block; margin: 0 auto; max-width: 100%; font: 800 23px/1.25 var(--disp); color: var(--tdeep, var(--ink)); overflow-wrap: anywhere; }
+.rs-hd.dk .rs-name, .rs-hd.dk .rs-sub { color: #fff; }
+.rs-sub { margin: 4px 0 0; font: 600 13.5px var(--disp); color: var(--tdeep, var(--ink)); opacity: .9; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.rs-sub .rm-headtag { background: rgba(255,255,255,.75); }
+.rs-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0 0; }
+.rs-tiles.three { grid-template-columns: repeat(3, 1fr); }
+.rs-tile { background: var(--surface, #F3F6FB); border-radius: 18px; padding: 12px 4px 10px; font: 700 13px var(--disp); color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rs-tile i { font-style: normal; font-size: 24px; line-height: 1.1; }
+.rs-grp { font: 700 13px var(--disp); color: var(--text-2); margin: 20px 4px 7px; }
+.rs-list { background: var(--surface, #F3F6FB); border-radius: 20px; overflow: hidden; }
+.rs-list.rs-out { margin-top: 16px; }
+.rs-it { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; text-align: left; color: var(--ink); }
+.rs-it + .rs-it { border-top: 1px solid var(--border, #E6EBF3); }
+.rs-i { width: 36px; height: 36px; border-radius: 12px; background: var(--bg, #fff); display: grid; place-items: center; font-size: 18px; flex: none; }
+.rs-tx { flex: 1; min-width: 0; }
+.rs-tx b { display: block; font: 700 15px var(--disp); }
+.rs-tx small { display: block; font-size: 12.5px; line-height: 1.4; color: var(--text-2); font-weight: 500; }
+.rs-tx .danger { color: var(--red, #E5483B); }
+.rs-v { margin-left: auto; color: var(--text-2); font: 600 13px var(--disp); white-space: nowrap; max-width: 46%; overflow: hidden; text-overflow: ellipsis; }
+.rs-v::after { content: " ›"; color: var(--text-3, #98A2B8); font-size: 18px; }
+.rs-code { display: inline-flex; gap: 3px; flex: none; }
+.rs-code span { width: 22px; height: 28px; border-radius: 7px; background: var(--bg, #fff); display: grid; place-items: center; font: 800 13px Inter, sans-serif; color: var(--ink); }
+.rs-sw { width: 46px; height: 28px; border-radius: 99px; background: #CBD2DE; position: relative; flex: none; transition: background .2s; }
+.rs-sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.rs-sw.on { background: #22B573; } .rs-sw.on::after { transform: translateX(18px); }
