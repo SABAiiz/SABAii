@@ -1,6 +1,6 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.51.0';
+const CACHE = 'sabaii-v0.51.1';
 const FONTS = 'sabaii-fonts'; // ฟอนต์ Google เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
 const IMAGE_PATHS = ["./assets/previews/board.785a55d02e.webp","./assets/previews/chalk.1846127782.webp","./assets/previews/notes.ca6a900c26.webp","./assets/previews/sticky.c2acd3635f.webp"];
 const SHELL = [
@@ -11,7 +11,7 @@ const SHELL = [
   './src/domain/dates.js', './src/domain/remind-parse.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/ui/subject-icon.js',
   './src/features/shared.js', './src/features/home.js', './src/features/add.js', './src/features/tasks.js', './src/features/ads.js', './src/features/notebook.js', './src/features/room.js', './src/features/profile.js', './src/features/study.js', './src/features/chat.js', './src/features/roomtheme.js', './src/features/safety.js', './src/features/sketch.js', './src/features/me.js',
   './src/features/voice.js', './src/features/listen.js', './src/features/images.js', './src/features/camera.js',
-  './src/features/account.js', './src/features/login.js', './src/features/notify.js', './src/features/notestyle.js', './src/features/onboard.js', './src/features/tour.js', './src/features/handsfree.js', './src/gesture/hand.js',
+  './src/features/account.js', './src/features/login.js', './src/features/notify.js', './src/features/notestyle.js', './src/features/onboard.js', './src/features/tour.js',
   ...['clean', 'photo', 'book', 'night'].map(t => `./assets/note-styles/nt-${t}.jpg`), './assets/landing/note-photo.jpg',
   ...['room', 'shoot', 'notify', 'book'].map(n => `./assets/promo/app-${n}.webp`),
   ...['board', 'chalk', 'notes', 'sticky'].map(n => `./assets/landing/photos/${n}.jpg`),
@@ -20,9 +20,6 @@ const root = new URL('./', self.location.href);
 const index = new URL('./index.html', root).href;
 const shellUrls = new Set(SHELL.map(path => new URL(path, root).href));
 const images = new Set(IMAGE_PATHS.map(path => new URL(path, root).href));
-const handModel = new Set([
-  'hand_landmarker.task', 'vision_bundle.mjs', 'vision_wasm_internal.js', 'vision_wasm_internal.wasm',
-].map(file => new URL('./assets/vendor/mediapipe/' + file, root).href));
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll([
     ...[...shellUrls].map(url => new Request(url, { cache: 'reload', credentials: 'omit' })),
@@ -49,23 +46,10 @@ self.addEventListener('fetch', e => {
   const entry = request.mode === 'navigate' && url.origin === root.origin &&
     (url.pathname === root.pathname || url.pathname === new URL(index).pathname);
   const versionedImage = images.has(url.href);
-  const optionalModel = handModel.has(url.href);
   // Any API, storage or user URL outside this exact public asset set bypasses Cache Storage.
-  if (!entry && !versionedImage && !optionalModel && !shellUrls.has(url.href)) return;
+  if (!entry && !versionedImage && !shellUrls.has(url.href)) return;
 
   const cached = () => caches.open(CACHE).then(c => c.match(entry ? index : url.href)).catch(() => undefined);
-  if (optionalModel) {
-    // Keep the public model available offline after first use, without downloading it at install.
-    const network = fetch(request);
-    e.waitUntil(network.then(response => {
-      if (!response.ok || response.status === 206 || response.redirected ||
-          /\b(?:private|no-store)\b/i.test(response.headers.get('Cache-Control') || '')) return;
-      const copy = response.clone();
-      return caches.open(CACHE).then(cache => cache.put(url.href, copy));
-    }).catch(() => {}));
-    e.respondWith(network.catch(async () => await cached() || Response.error()));
-    return;
-  }
   // 0.33 เปิดทันทีแบบแอปทั่วไป: หน้าแอปและไฟล์ทุกไฟล์มาจากชุดที่ติดตั้งไว้ (รุ่นเดียวกันทั้งชุด) ไม่รอเน็ต
   // รุ่นใหม่: เบราว์เซอร์เช็ก sw.js เองทุกครั้งที่เปิด (no-cache) → ติดตั้งชุดใหม่เบื้องหลัง → main.js โหลดใหม่ตอนผู้ใช้สลับออกจากแอป
   e.respondWith(cached().then(response => response || fetch(request)));

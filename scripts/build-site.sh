@@ -6,17 +6,15 @@
 set -e
 cd "$(dirname "$0")/.."
 rm -rf dist && mkdir -p dist/app dist/src
-sed -e 's|<meta name="sabaii-app" content="[^"]*">|<meta name="sabaii-app" content="app/?from=landing">|' \
-    -e 's|<meta name="sabaii-hand" content="[^"]*">|<meta name="sabaii-hand" content="app/src/gesture/hand.js">|' landing.html > dist/index.html
+sed -e 's|<meta name="sabaii-app" content="[^"]*">|<meta name="sabaii-app" content="app/?from=landing">|' landing.html > dist/index.html
 cp -R src/landing dist/src/landing
 cp -R assets icon-192.png icon-512.png apple-touch-icon.png favicon.png dist/
-rm -rf dist/assets/vendor   # ตัวตามมือ (~17MB) มีชุดเดียวที่ /app/ — หน้าแนะนำโหลดจากที่นั่น
 cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png icon-maskable-192.png icon-maskable-512.png apple-touch-icon.png favicon.png dist/app/
 cp -R src assets dist/app/
 rm -rf dist/app/src/landing
 # 0.33 แอปเปิดจากชุดที่เก็บในเครื่อง (ไม่รอเน็ต) → ไฟล์ไหนเปลี่ยน ต้องให้ sw.js เปลี่ยนด้วย ไม่งั้นผู้ใช้ไม่ได้รุ่นใหม่
 #   ต่อท้ายชื่อแคชด้วยลายนิ้วมือของไฟล์ทั้งชุด กันลืมขึ้นเลข CACHE
-stamp=$(cd dist/app && find . -type f ! -name sw.js ! -path './assets/vendor/*' | LC_ALL=C sort | xargs cat | cksum | cut -d' ' -f1)
+stamp=$(cd dist/app && find . -type f ! -name sw.js | LC_ALL=C sort | xargs cat | cksum | cut -d' ' -f1)
 sed -i.bak "s|^const CACHE = '\([^']*\)';|const CACHE = '\1-$stamp';|" dist/app/sw.js && rm dist/app/sw.js.bak
 cp -R care dist/care   # แบบสอบถาม "เสียงคนดูแล" (SPU AI Hackathon) → /care/
 cp -R study dist/study   # แบบสอบถาม "เสียงนักเรียน" (SABAii) → /study/
