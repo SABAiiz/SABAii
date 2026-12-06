@@ -168,12 +168,12 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       return r.json();
     },
 
-    async readPage(id, mutation = null) {
-      return (await api('/rest/v1/rpc/sync_page_read', { method: 'POST', body: { p_id: id, p_mutation: mutation } })).json();
+    async readPage(id, mutation = null, includeLegacy = false) {
+      return (await api('/rest/v1/rpc/sync_page_read', { method: 'POST', body: { p_id: id, p_mutation: mutation, p_include_legacy: includeLegacy } })).json();
     },
-    async writePage(id, expected, mutation, data, body) {
+    async writePage(id, expected, mutation, data, body, legacyBody = null) {
       return (await api('/rest/v1/rpc/sync_page_write', {
-        method: 'POST', body: { p_id: id, p_expected: expected, p_mutation: mutation, p_data: data, p_body: body },
+        method: 'POST', body: { p_id: id, p_expected: expected, p_mutation: mutation, p_data: data, p_body: body, p_legacy_body: legacyBody },
       })).json();
     },
 

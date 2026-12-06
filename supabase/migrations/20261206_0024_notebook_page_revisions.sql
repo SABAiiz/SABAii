@@ -4,6 +4,7 @@ create table private.notebook_page_bodies (
   user_id uuid not null references auth.users(id) on delete cascade,
   page_id text not null check (char_length(page_id) between 1 and 80),
   body jsonb not null check (jsonb_typeof(body) = 'object'),
+  legacy_body jsonb check (jsonb_typeof(legacy_body) = 'object'),
   primary key (user_id, page_id)
 );
 alter table private.notebook_page_bodies enable row level security;
@@ -19,11 +20,12 @@ create table private.notebook_page_receipts (
 alter table private.notebook_page_receipts enable row level security;
 revoke all on private.notebook_page_receipts from public, anon, authenticated;
 
-create function public.sync_page_read(p_id text, p_mutation uuid)
+create function public.sync_page_read(p_id text, p_mutation uuid, p_include_legacy boolean default false)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'seq', i.seq::text, 'data', i.data, 'deleted', i.deleted, 'body', b.body,
-    'acknowledged', r.mutation is not null
+    'acknowledged', r.mutation is not null,
+    'legacy_body', case when p_include_legacy then b.legacy_body end
   )
   from public.items i
   left join private.notebook_page_bodies b on b.user_id = i.user_id and b.page_id = i.id
@@ -33,12 +35,13 @@ returns jsonb language sql stable security definer set search_path = '' as $$
 $$;
 
 create function public.sync_page_write(
-  p_id text, p_expected bigint, p_mutation uuid, p_data jsonb, p_body jsonb
+  p_id text, p_expected bigint, p_mutation uuid, p_data jsonb, p_body jsonb, p_legacy_body jsonb default null
 )
 returns text language plpgsql security definer set search_path = '' as $$
 declare
   uid uuid := auth.uid();
   current_seq bigint;
+  current_data jsonb;
   acknowledged_seq bigint;
   next_seq bigint;
   header jsonb;
@@ -59,7 +62,7 @@ begin
   select r.revision into acknowledged_seq from private.notebook_page_receipts r
   where r.user_id = uid and r.mutation = p_mutation and r.page_id = p_id;
   if acknowledged_seq is not null then return acknowledged_seq::text; end if;
-  select i.seq into current_seq from public.items i
+  select i.seq, i.data into current_seq, current_data from public.items i
   where i.user_id = uid and i.kind = 'page' and i.id = p_id;
   if current_seq is distinct from p_expected then return null; end if;
 
@@ -75,7 +78,10 @@ begin
   if p_body is null then
     delete from private.notebook_page_bodies where user_id = uid and page_id = p_id;
   else
-    insert into private.notebook_page_bodies (user_id, page_id, body) values (uid, p_id, p_body)
+    -- Freeze the legacy snapshot so a cached client's later upload cannot change
+    -- the baseline used to recover its queued edits after upgrading.
+    insert into private.notebook_page_bodies (user_id, page_id, body, legacy_body)
+    values (uid, p_id, p_body, case when current_data ? 'body_revision' then null else p_legacy_body end)
     on conflict (user_id, page_id) do update set body = excluded.body;
   end if;
   insert into private.notebook_page_receipts (user_id, mutation, page_id, revision)
@@ -84,10 +90,10 @@ begin
 end;
 $$;
 
-revoke all on function public.sync_page_read(text, uuid) from public, anon, authenticated;
-revoke all on function public.sync_page_write(text, bigint, uuid, jsonb, jsonb) from public, anon, authenticated;
-grant execute on function public.sync_page_read(text, uuid) to authenticated;
-grant execute on function public.sync_page_write(text, bigint, uuid, jsonb, jsonb) to authenticated;
+revoke all on function public.sync_page_read(text, uuid, boolean) from public, anon, authenticated;
+revoke all on function public.sync_page_write(text, bigint, uuid, jsonb, jsonb, jsonb) from public, anon, authenticated;
+grant execute on function public.sync_page_read(text, uuid, boolean) to authenticated;
+grant execute on function public.sync_page_write(text, bigint, uuid, jsonb, jsonb, jsonb) to authenticated;
 
 -- Keep the existing API for all other records and for pages not yet converted.
 CREATE OR REPLACE FUNCTION public.sync_push(p_items jsonb)

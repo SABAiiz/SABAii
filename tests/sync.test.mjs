@@ -8,7 +8,7 @@ import { createSync } from '../src/data/sync.js';
 
 function fakeServer() {
   const rows = new Map(); // `${uid}|${kind}|${id}` → row
-  const files = new Map(), bodies = new Map(), receipts = new Map();
+  const files = new Map(), bodies = new Map(), legacyBodies = new Map(), receipts = new Map();
   let seq = 0;
   return {
     rows, files, bodies,
@@ -38,12 +38,12 @@ function fakeServer() {
         async upload(id, blob) { chk(); files.set(`${uid}/${id}`, blob); },
         async download(id) { chk(); const b = files.get(`${uid}/${id}`); if (!b) throw new Error('404'); return b; },
         async removeFiles(ids) { chk(); ids.forEach(id => files.delete(`${uid}/${id}`)); },
-        async readPage(id, mutation) {
+        async readPage(id, mutation, includeLegacy) {
           chk();
           const key = `${uid}|page|${id}`, row = rows.get(key);
-          return row ? { ...structuredClone(row), seq: String(row.seq), body: structuredClone(bodies.get(key)), acknowledged: receipts.has(`${key}|${mutation}`) } : null;
+          return row ? { ...structuredClone(row), seq: String(row.seq), body: structuredClone(bodies.get(key)), legacy_body: includeLegacy ? structuredClone(legacyBodies.get(key)) : null, acknowledged: receipts.has(`${key}|${mutation}`) } : null;
         },
-        async writePage(id, expected, mutation, data, body) {
+        async writePage(id, expected, mutation, data, body, legacyBody) {
           chk();
           const key = `${uid}|page|${id}`, previous = rows.get(key);
           if (receipts.has(`${key}|${mutation}`)) return receipts.get(`${key}|${mutation}`);
@@ -54,6 +54,7 @@ function fakeServer() {
             updated_at: new Date().toISOString(),
             data: { ...data, body_revision: String(revision), has_body: !!body },
           });
+          if (!previous?.data?.body_revision && legacyBody) legacyBodies.set(key, structuredClone(legacyBody));
           if (body) bodies.set(key, JSON.parse(JSON.stringify(body))); else bodies.delete(key);
           receipts.set(`${key}|${mutation}`, String(revision));
           return String(revision);
@@ -458,4 +459,31 @@ test('a second tab publishes the pending page from the shared local database', a
   await b.sync.syncNow();
   assert.equal(await staleTab.pendingCount(), 0);
   assert.deepEqual(strokeIds(b.store.pagesOf(book.id)[0]), ['newer']);
+});
+
+test('upgrading a legacy offline edit preserves later text and the queued stroke', async () => {
+  const srv = fakeServer();
+  const cloud = srv.cloudFor('u');
+  const original = { strokes: [{ id: 'before' }], texts: [{ id: 'text', v: 'before' }], imgs: [], shapes: [], lines: [] };
+  await cloud.push([
+    { kind: 'book', id: 'legacy-book', data: { id: 'legacy-book', title: 'Legacy' }, updated_at: now().toISOString() },
+    { kind: 'page', id: 'legacy-page', data: { id: 'legacy-page', book_id: 'legacy-book', has_body: true }, updated_at: now().toISOString() },
+  ]);
+  srv.files.set('u/page-legacy-page.json', JSON.stringify(original));
+  const a = await device(srv.cloudFor('u')), b = await device(srv.cloudFor('u'));
+  await a.sync.syncNow(); await b.sync.syncNow();
+  const originalA = a.store.pagesOf('legacy-book')[0];
+  await a.db.put('pages', { ...originalA, strokes: [...original.strokes, { id: 'offline-A' }] });
+  await a.db.put('outbox', { key: 'page:legacy-page', kind: 'page', id: 'legacy-page', at: now().toISOString() });
+  await b.store.savePage({ ...b.store.pagesOf('legacy-book')[0], texts: [{ id: 'text', v: 'new-B' }] });
+  await b.sync.syncNow();
+  srv.files.set('u/page-legacy-page.json', JSON.stringify({ ...original, texts: [{ id: 'text', v: 'stale-legacy-upload' }] }));
+  await a.store.load();
+  await a.sync.syncNow();
+  const c = await device(srv.cloudFor('u'));
+  await c.sync.syncNow();
+  const result = c.store.pagesOf('legacy-book')[0];
+  assert.deepEqual(strokeIds(result), ['before', 'offline-A']);
+  assert.equal(result.texts[0].v, 'new-B');
+  assert.equal(await a.sync.pendingCount(), 0);
 });
