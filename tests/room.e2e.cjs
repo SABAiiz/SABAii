@@ -192,8 +192,8 @@ async function main() {
   db.cards.forEach(c => { c.state = 'live'; }); // การ์ดของเพื่อนที่ยืนยันกันไปแล้ว
   for (const [u, s] of [['f1', 'done'], ['f2', 'doing'], ['f3', 'doing'], ['f5', 'done']]) rpc('room_card_set', { p_card: c1, p_status: s }, u);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(900);
-  check('เพื่อนเข้าห้อง → แถวหน้าเพื่อน 6 คน (รูปโปรไฟล์จริง · ไม่มีรูป = ตัวอักษร)', await page.locator('.rm-row .rm-who:not(.rm-more)').count() === 6 && await page.locator('.rm-row img').count() === 5);
-  check('จุดสถานะ: ฟ้า 2 (กำลังทำ) · เขียว (ออนไลน์ใน 15 นาที) · เทา 2', await page.locator('.rm-row .rm-dot.doing').count() === 2 && await page.locator('.rm-row .rm-dot.off').count() === 2 && await page.locator('.rm-row .rm-dot.on').count() === 2);
+  check('เพื่อนเข้าห้อง 6 คน → แถวพอดีจอ: เพื่อน 3 คน + ฉัน + วง "+2" (รูปโปรไฟล์จริง · ไม่มีรูป = ตัวอักษร)', await page.locator('.rm-row .rm-who:not(.rm-more)').count() === 4 && (await page.locator('.rm-more .rm-face').innerText()) === '+2' && await page.locator('.rm-row img').count() >= 3);
+  check('จุดสถานะ: กำลังทำ 2 · ออนไลน์ 2 (มายด์ + ฉัน) · คนออฟไลน์ 2 คนอยู่ใน "+2" ไม่ใช่ในแถว', await page.locator('.rm-row .rm-dot.doing').count() === 2 && await page.locator('.rm-row .rm-dot.off').count() === 0 && await page.locator('.rm-row .rm-dot.on').count() === 2 && (await page.locator('.rm-row .rm-who', { hasText: 'ต้น' }).locator('.rm-seen').innerText()) === 'กำลังทำ');
   const first = page.locator('.rm-hero');
   check('การ์ดพระเอก: งานที่รีบที่สุด (ส่งพรุ่งนี้) · เสร็จแล้ว 2/6 + หน้าคนที่เสร็จ · ทำด้วยกัน 2 คน', (await first.innerText()).includes('แบบฝึกหัด 3.2') && (await first.locator('.rh-lab').innerText()).includes('ส่งพรุ่งนี้') && (await first.innerText()).includes('เสร็จแล้ว 2/6') && await first.locator('.rh-row .rm-face').count() === 2 && (await first.locator('.rh-go').innerText()) === 'อ่านด้วยกัน · 2 คน');
   check('พระเอกไม่ซ้ำในรายการต้องทำ', !(await page.locator('.rm-cards').innerText()).includes('แบบฝึกหัด 3.2'));
@@ -302,7 +302,7 @@ async function main() {
   check('ช่องสด: เพิ่ม/ติ๊กการ์ด → บอกเพื่อนในห้อง (broadcast cards)', rt.casts >= 3, String(rt.casts));
   push('presence_diff', { joins: { f4: meta() }, leaves: { f1: meta() } }); await wait(300);
   const dot = name => page.locator('.rm-who', { hasText: name }).locator('.rm-dot').getAttribute('class');
-  check('ช่องสด: ปั้นเปิดแอป → เขียวทันที (ทั้งที่เข้าล่าสุด 5 ชม.ก่อน) · มายด์ปิดแอป → เทาทันที', (await dot('ปั้น')).includes('on') && (await dot('มายด์')).includes('off'));
+  check('ช่องสด: ปั้นเปิดแอป → เขียวทันที (ทั้งที่เข้าล่าสุด 5 ชม.ก่อน) · มายด์ปิดแอป → เทาทันที', (await dot('ปั้น')).includes('on') && (await page.locator('.rm-row .rm-who', { hasText: 'มายด์' }).count() === 0 || (await dot('มายด์')).includes('off'))); // 0.52 ห้องเกิน 5 คน: แถวโชว์คนที่อยู่ตอนนี้ก่อน คนออฟไลน์ไปอยู่ใน "+N"
   rpc('room_card_add', { p_room: room.id, p_title: 'ใบงานเคมี', p_subject: 'เคมี', p_due: ymd(2) }, 'f2');
   const before = views; push('broadcast', { type: 'broadcast', event: 'cards', payload: {} }); await wait(700);
   check('ช่องสด: เพื่อนเพิ่มการ์ด → ขึ้นทันทีไม่ต้องรอ 30 วิ', views > before && (await page.locator('.rm-cards').innerText()).includes('ใบงานเคมี'));

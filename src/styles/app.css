@@ -3629,3 +3629,5 @@ body.wall-on { background: #0C0F1D; }
 .rm-hero.lt .rh-row .rm-faces .rm-face { box-shadow: 0 0 0 2px #fff; }
 .rh-ghost { display: flex; } .rh-ghost i { width: 20px; height: 20px; margin-left: -5px; border-radius: 50%; border: 2px dashed #C9D1DF; background: #fff; } .rh-ghost i:first-child { margin-left: 0; }
 .rm-online { font: inherit; color: inherit; padding: 0; background: none; }
+.rm-more .rm-face b { font: 800 17px Inter, sans-serif; letter-spacing: -.3px; }
+.rm-cover .rm-row { overflow-x: visible; justify-content: flex-start; }
