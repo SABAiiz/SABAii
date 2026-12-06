@@ -132,4 +132,4 @@ begin
   select count(*) into n from up;
   return n;
 end;
-$function$
+$function$;
