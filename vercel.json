@@ -2,7 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "git": {
     "deploymentEnabled": {
-      "perf/instant-validation": false
+      "perf/instant-validation": false,
+      "qa/*": false,
+      "fix/*": false
     }
   },
   "framework": null,

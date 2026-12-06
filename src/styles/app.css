@@ -764,30 +764,7 @@ html.arrive .ob { animation: arrive-in .6s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes arrive-in { from { opacity: 0; transform: scale(.985); } }
 @media (prefers-reduced-motion: reduce) { html.arrive body::after { animation-duration: .01s; animation-delay: 0s; } }
 
-/* ================= โหมดโบกมือ (features/handsfree.js · gesture/hand.js) ================= */
-#note-hand, #note-clock { right: 16px; top: calc(12px + env(safe-area-inset-top, 0px)); }
-#note-hand[aria-pressed="true"] { background: var(--blue) !important; color: #fff !important; border-color: var(--blue) !important; }
-body.hf-on .pager { top: calc(160px + env(safe-area-inset-top, 0px)); }
-.hf { position: fixed; z-index: 16; right: 14px; top: calc(64px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; align-items: center; gap: 6px; animation: hfin .4s cubic-bezier(.2,.8,.2,1) both; }
-.hf.out { opacity: 0; transform: scale(.8); transition: opacity .2s, transform .25s; }
-@keyframes hfin { from { opacity: 0; transform: translateY(-8px) scale(.85); } }
-.hf-cam { position: relative; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; border: 3px solid #fff; background: #0B1B4D; box-shadow: 0 10px 24px -8px rgba(11,27,77,.5); }
-.hf-cam video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
-.hf[data-state="loading"] .hf-cam::after, .hf:not([data-state]) .hf-cam::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--blue); animation: hfspin .9s linear infinite; }
-@keyframes hfspin { to { transform: rotate(360deg); } }
-.hf[data-state="ready"] .hf-cam { border-color: var(--blue); }
-.hf-st { font-size: 11px; font-weight: 700; background: rgba(11,27,77,.78); color: #fff; border-radius: 999px; padding: 3px 9px; white-space: nowrap; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.hf-dot { position: fixed; z-index: 17; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; pointer-events: none; opacity: 0;
-  background: radial-gradient(circle, #fff 0 22%, rgba(10,108,241,.95) 26% 48%, rgba(10,108,241,0) 72%); transition: opacity .2s, transform .09s linear; }
-.hf-dot.on { opacity: 1; }
-.hf-flash { position: fixed; z-index: 17; left: 50%; top: 38%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%; pointer-events: none; opacity: 0;
-  background: rgba(11,27,77,.5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); --tx: 0px; --ty: 0px; --r: -45deg; }
-.hf-flash::before { content: ""; position: absolute; inset: 0; margin: auto; width: 24px; height: 24px; border-right: 5px solid #fff; border-bottom: 5px solid #fff; border-radius: 3px; transform: translate(-3px, 0) rotate(var(--r)); }
-.hf-flash[data-dir="right"] { --tx: 34px; --r: -45deg; } .hf-flash[data-dir="left"] { --tx: -34px; --r: 135deg; }
-.hf-flash[data-dir="up"] { --ty: -34px; --r: -135deg; } .hf-flash[data-dir="down"] { --ty: 34px; --r: 45deg; }
-.hf-flash.go { animation: hfflash .55s cubic-bezier(.2,.8,.2,1); }
-@keyframes hfflash { 0% { opacity: 0; transform: scale(.7); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(.95); } }
-@media (prefers-reduced-motion: reduce) { .hf-flash.go { animation-duration: .3s; } .hf-dot { transition: opacity .2s; } }
+#note-clock { right: 16px; top: calc(12px + env(safe-area-inset-top, 0px)); }
 
 /* ================= 0.9 หน้างาน + หน้าฉัน — ชุดเดียวกับหน้าแนะนำ/แบบสอบถาม (Anuphan · กรมท่า · รูปจริง · ข้อความน้อย) ================= */
 :root { --disp: "Anuphan", sans-serif; }
@@ -1744,8 +1721,8 @@ body.focus-on.nt-night .npage { background: radial-gradient(90% 55% at 50% 22%, 
 body.focus-on.nt-night #stage .nitem:not(.empty) { border-radius: 18px; filter: brightness(.88); box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 24px 44px -16px #000; }
 
 /* ---------- ปุ่มบน / จุดบอกหน้า / ป้ายปัดขึ้น ---------- */
-body.note-mode.focus-on :is(#note-back, #note-lib, #note-hand, #note-clock, #note-chip) { background: var(--n-chrome); color: var(--n-chrome-ink); border: 1.5px solid var(--n-chrome-bd); box-shadow: 0 4px 14px -8px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-body.note-mode.nt-book.focus-on :is(#note-back, #note-lib, #note-hand, #note-clock, #note-chip) { border-width: 2px; box-shadow: 3px 3px 0 #0B1B4D; }
+body.note-mode.focus-on :is(#note-back, #note-lib, #note-clock, #note-chip) { background: var(--n-chrome); color: var(--n-chrome-ink); border: 1.5px solid var(--n-chrome-bd); box-shadow: 0 4px 14px -8px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+body.note-mode.nt-book.focus-on :is(#note-back, #note-lib, #note-clock, #note-chip) { border-width: 2px; box-shadow: 3px 3px 0 #0B1B4D; }
 body.note-mode.focus-on #note-chip .sib { background: transparent; color: inherit; }
 body.note-mode.focus-on .pager i { background: var(--n-dot-off); }
 body.note-mode.focus-on .pager i.on { background: var(--n-dot); }

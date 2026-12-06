@@ -76,6 +76,20 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
     if (label === 'A' && android) console.log('Android Chrome browser context opened');
     let apiBlocked = false;
     await mobile.addInitScript(value => { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', value); }, JSON.stringify(session));
+    if (label === 'A' && android) {
+      // CDP on Android can omit Blob request bodies. Keep the JSON bytes visible
+      // to the Storage fixture while leaving the app's URL and headers intact.
+      await mobile.addInitScript(origin => {
+        const fetchRequest = window.fetch.bind(window);
+        window.fetch = async (input, init) => {
+          if (typeof input === 'string' && input.startsWith(origin + '/storage/v1/object/')
+              && init?.method === 'POST' && init.body instanceof Blob) {
+            return fetchRequest(input, { ...init, body: await init.body.text() });
+          }
+          return fetchRequest(input, init);
+        };
+      }, supabase);
+    }
     await mobile.route(supabase + '/**', async route => {
       if (apiBlocked) return route.abort('internetdisconnected');
       const req = route.request(), loc = new URL(req.url()), endpoint = loc.pathname;
@@ -93,7 +107,13 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
       }
       if (endpoint.startsWith('/storage/v1/object/')) {
         const key = endpoint.replace('/authenticated/', '/');
-        if (req.method() === 'POST') { files.set(key, req.postData()); return json({ Key: key }); }
+        if (req.method() === 'POST') {
+          const body = req.postData();
+          assert.equal(typeof body, 'string', 'Storage fixture must capture the uploaded notebook JSON');
+          JSON.parse(body);
+          files.set(key, body);
+          return json({ Key: key });
+        }
         if (req.method() === 'GET' && files.has(key)) return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: files.get(key) });
         return json({}, 404);
       }
