@@ -133,6 +133,8 @@ Policy: https://sabaii.app/privacy/
 
 ## 4. ภาพที่ต้องเตรียม
 
+**ทำแล้ว 6 ธ.ค. 2569:** `docs/play-store/th/` และ `docs/play-store/en/` (1080×1920 อย่างละ 8 ภาพ) + `docs/play-store/feature-graphic.jpg` (1024×500) · ทำใหม่ได้ด้วย `node scripts/play-shots.cjs <raw>` แล้ว `node scripts/play-compose.cjs <raw> docs/play-store` (ได้ PNG แปลงเป็น JPG เอง) · ข้อมูลตัวอย่าง บัญชีปลอม ไม่มีหน้าคนจริง
+
 | ภาพ | ขนาด | จำนวน |
 |---|---|---|
 | ไอคอนแอป | 512×512 PNG ไม่เกิน 1 MB (ใช้ `icon-512.png` ได้เลย Play จะตัดมุมโค้งให้เอง) | 1 |
