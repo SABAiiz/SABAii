@@ -236,9 +236,8 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     for (const item of entries) {
       try {
         const draft = await store.withPage(item.id, async () => {
-          const current = await pendingPage(item.id);
+          const { page, entry: current } = await db.pageSnapshot(item.id);
           if (entryVersion(current) !== entryVersion(item)) return null;
-          const page = localValue('page', item.id);
           if (item.mutation) return { entry: item, page };
           // Pending writes from older installed versions gain a stable ID before any request.
           const entry = pageEntry(item.id, item.at);
@@ -275,8 +274,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       if (revision === null) continue;
 
       await store.withPage(id, async () => {
-        const queued = await pendingPage(id);
-        const current = localValue('page', id);
+        const { page: current, entry: queued } = await db.pageSnapshot(id);
         let value = null, remaining = null;
         if (entryVersion(queued) === mutation) {
           if (body) {

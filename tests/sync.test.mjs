@@ -441,3 +441,21 @@ test('editing a previous display while its page refreshes keeps the new remote s
   assert.deepEqual(strokeIds(final), ['A']);
   assert.equal(final.texts[0].v, 'edited');
 });
+
+test('a second tab publishes the pending page from the shared local database', async () => {
+  const srv = fakeServer(), cloud = srv.cloudFor('u');
+  const a = await device(cloud);
+  const book = await a.store.addBook({ title: 'Notebook' });
+  await a.sync.syncNow();
+  const staleTab = createSync({ db: a.db, cloud, now, timers: noTimers });
+  const tabStore = createStore(staleTab.trackedDB, { now });
+  await tabStore.load();
+  staleTab.attach(tabStore);
+  const page = a.store.pagesOf(book.id)[0];
+  await a.store.savePage({ ...page, strokes: [{ id: 'newer' }] });
+  await staleTab.syncNow();
+  const b = await device(srv.cloudFor('u'));
+  await b.sync.syncNow();
+  assert.equal(await staleTab.pendingCount(), 0);
+  assert.deepEqual(strokeIds(b.store.pagesOf(book.id)[0]), ['newer']);
+});

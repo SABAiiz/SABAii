@@ -41,6 +41,13 @@ export async function openIDB(idb = globalThis.indexedDB) {
     kind: 'indexeddb',
     async all(store) { return req(db.transaction(store).objectStore(store).getAll()); },
     outboxEntry: key => req(db.transaction('outbox').objectStore('outbox').get(key)),
+    async pageSnapshot(id) {
+      const tx = db.transaction(['pages', 'outbox']);
+      const [page, entry] = await Promise.all([
+        req(tx.objectStore('pages').get(id)), req(tx.objectStore('outbox').get(`page:${id}`)),
+      ]);
+      return { page, entry };
+    },
     pageChange(id, page, pending, expected) {
       const tx = db.transaction(['pages', 'outbox'], 'readwrite');
       const pages = tx.objectStore('pages'), outbox = tx.objectStore('outbox');
@@ -85,6 +92,9 @@ export function memoryDB() {
   return {
     kind: 'memory',
     async outboxEntry(key) { return structuredClone(data.outbox.get(key)); },
+    async pageSnapshot(id) {
+      return structuredClone({ page: data.pages.get(id), entry: data.outbox.get(`page:${id}`) });
+    },
     async pageChange(id, page, pending, expected) {
       const key = `page:${id}`, current = data.outbox.get(key);
       if (expected !== undefined && (current?.mutation ?? current?.at ?? null) !== expected) return false;
