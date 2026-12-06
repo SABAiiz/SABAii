@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>SABAii · การ์ดรีบที่สุด 3 แบบ</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Mali:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* หน้าห้องช่วงล่าง (หน้าเพื่อน · ปุ่ม 3 ช่อง · การ์ดรีบที่สุด · รายการ) — 3 แบบของการ์ด สีหน้าเรียบลงทั้งหน้า */
+:root { --ink:#0B1B4D; --t2:#5E6B85; --t3:#97A0B3; --line:#E6EBF3; --surf:#F3F5FA; --blue:#0A6CF1; --bl:#E7F0FE; --c:#6B4FD8; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:Anuphan, sans-serif; background:#E9EDF4; color:var(--ink); padding:36px 32px 40px; }
+h1 { font-size:30px; } .sub { color:var(--t2); font-size:16px; margin:6px 0 26px; }
+.row { display:flex; gap:28px; align-items:flex-start; }
+.col { width:390px; } .col > h2 { font-size:21px; margin-bottom:4px; } .col > p { font-size:14px; color:var(--t2); min-height:62px; margin-bottom:12px; line-height:1.45; }
+.ph { width:390px; height:760px; background:#fff; border-radius:34px; overflow:hidden; padding:18px 16px 0; box-shadow:0 30px 60px -40px rgba(11,27,77,.45); }
+
+/* หน้าเพื่อน */
+.faces { display:flex; justify-content:space-between; padding:0 4px; }
+.f { width:62px; text-align:center; font-size:13px; font-weight:600; }
+.av { width:56px; height:56px; border-radius:50%; margin:0 auto 5px; position:relative; display:grid; place-items:center; font-weight:700; font-size:19px; }
+.av i { position:absolute; right:0; bottom:1px; width:14px; height:14px; border-radius:50%; background:#22B573; border:2.5px solid #fff; }
+.av i.off { background:#C3CAD8; }
+.f small { display:block; font-size:11.5px; font-weight:500; color:var(--t3); } .f small.on { color:#1F8A5B; }
+
+/* ปุ่ม 3 ช่อง: พื้นเดียวกันหมด สีเน้นสีเดียว */
+.tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0 14px; }
+.t { border-radius:18px; background:var(--surf); padding:12px 12px 11px; }
+.t svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.t b { display:block; font-size:15px; margin-top:8px; } .t small { display:block; font-size:12px; color:var(--t2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.t.add { background:var(--bl); } .t.add svg { stroke:var(--blue); } .t.add b { color:var(--blue); }
+
+/* รายการด้านล่าง */
+.lh { font-size:14px; font-weight:700; color:var(--t2); margin:20px 2px 10px; }
+.li { display:flex; gap:12px; align-items:center; padding:12px; border:1px solid var(--line); border-radius:18px; }
+.li .ic { width:46px; height:46px; border-radius:13px; background:#E4F6EC; color:#1F8A5B; display:grid; place-items:center; font-weight:700; }
+.li b { display:block; font-size:16px; } .li small { font-size:13px; color:var(--t2); }
+
+/* ---------- A พาสสีวิชา ---------- */
+.a { border-radius:26px; background:var(--c); color:#fff; padding:16px 16px 14px; position:relative; overflow:hidden; }
+.a::before { content:""; position:absolute; right:-40px; top:-60px; width:190px; height:190px; border-radius:50%; background:rgba(255,255,255,.08); }
+.a .top { display:flex; justify-content:space-between; font-size:13px; font-weight:700; opacity:.9; position:relative; }
+.a .when { font-size:40px; font-weight:700; line-height:1.35; margin-top:4px; letter-spacing:-.5px; }
+.a .date { font-size:13.5px; opacity:.75; }
+.a .ttl { font-size:19px; font-weight:700; margin-top:10px; line-height:1.3; }
+.a .who { display:flex; align-items:center; gap:8px; font-size:13px; margin-top:10px; opacity:.92; }
+.mini { display:flex; } .mini span { width:24px; height:24px; border-radius:50%; margin-left:-6px; display:grid; place-items:center; font-size:11px; font-weight:700; box-shadow:0 0 0 2px var(--rim,#fff); } .mini span:first-child { margin-left:0; }
+.a .mini span { --rim:var(--c); }
+.a .btns { display:flex; gap:8px; margin-top:14px; }
+.a .btns button { font:700 15px Anuphan; border:0; height:46px; border-radius:15px; }
+.a .b1 { flex:1.3; background:#fff; color:var(--c); } .a .b2 { flex:1; background:rgba(255,255,255,.17); color:#fff; }
+
+/* ---------- B นับถอยหลัง ---------- */
+.b { border-radius:24px; border:1px solid var(--line); padding:16px; box-shadow:0 16px 30px -26px rgba(11,27,77,.5); }
+.b .lab { font-size:12.5px; font-weight:700; color:var(--t3); letter-spacing:.2px; }
+.b .main { display:flex; gap:14px; align-items:center; margin-top:8px; }
+.b .cd { width:74px; height:80px; border-radius:18px; background:#FFF0EE; color:#D93A2F; text-align:center; flex:none; padding-top:6px; }
+.b .cd b { display:block; font-size:38px; line-height:42px; } .b .cd small { font-size:12.5px; font-weight:700; }
+.b .ttl { font-size:18px; font-weight:700; line-height:1.3; } .b .meta { font-size:13px; color:var(--t2); margin-top:3px; } .b .meta em { font-style:normal; color:var(--c); font-weight:700; }
+.b .seg { display:flex; gap:4px; margin-top:14px; } .b .seg i { flex:1; height:6px; border-radius:3px; background:#EDF0F5; } .b .seg i.d { background:#22B573; }
+.b .done { display:flex; justify-content:space-between; font-size:12.5px; color:var(--t2); margin-top:7px; } .b .done b { color:#1F8A5B; }
+.b .btns { display:flex; gap:8px; margin-top:14px; }
+.b .btns button { flex:1; font:700 15px Anuphan; border:0; height:46px; border-radius:15px; }
+.b .b1 { background:var(--blue); color:#fff; } .b .b2 { background:var(--surf); color:var(--ink); }
+
+/* ---------- C กระดาษสมุด ---------- */
+.c { border-radius:22px; overflow:hidden; box-shadow:0 0 0 1px #ECE6D6, 0 16px 30px -24px rgba(60,45,10,.45); }
+.c .paper { position:relative; padding:14px 18px 14px 52px; background:
+  linear-gradient(90deg, transparent 38px, #F2A9A2 38px, #F2A9A2 39.5px, transparent 39.5px),
+  repeating-linear-gradient(#FFFDF5 0 31px, #DCE6F5 31px 32px); background-color:#FFFDF5; }
+.c .hole { position:absolute; left:14px; width:12px; height:12px; border-radius:50%; background:#E9EDF4; box-shadow:inset 0 1px 2px rgba(0,0,0,.15); }
+.c .sj { font:600 14px/32px Mali; color:var(--c); padding-right:110px; }
+.c .mini span { font-family:Anuphan; }
+.c .ttl { font:600 21px/32px Mali; color:#1B3A8C; }
+.c .stamp { position:absolute; right:16px; top:16px; transform:rotate(-7deg); border:2.5px solid #D93A2F; color:#D93A2F; border-radius:9px; padding:1px 9px; font:700 15px Anuphan; background:rgba(255,253,245,.85); }
+.c .note { font:500 14px/32px Mali; color:#5B6B8C; display:flex; align-items:center; gap:8px; }
+.c .note .mini span { --rim:#FFFDF5; }
+.c .foot { display:flex; gap:8px; padding:12px; background:#fff; border-top:1px solid #EFE9DA; }
+.c .foot button { flex:1; font:700 15px Anuphan; border:0; height:46px; border-radius:15px; }
+.c .b1 { background:var(--ink); color:#fff; } .c .b2 { background:var(--surf); color:var(--ink); }
+</style></head><body>
+<h1>การ์ด "รีบที่สุด" · 3 แบบ</h1>
+<p class="sub">ทั้ง 3 แบบใช้หน้าตาส่วนอื่นชุดใหม่เหมือนกัน: ปุ่ม 3 ช่องพื้นเดียวกัน · สีเน้นมีสีเดียว (ฟ้า) · ไม่มีก้อนกรมท่าทึบ · การ์ดเป็นจุดเด่นที่เดียวของหน้า</p>
+<div class="row" id="row"></div>
+<template id="top">
+  <div class="faces">
+    <div class="f"><div class="av" style="background:#E2F6EC;color:#1F8A5B">ต<i></i></div>ต้น<small class="on">กำลังทำ</small></div>
+    <div class="f"><div class="av" style="background:#EEE8FF;color:#6B4FD8">น<i></i></div>น้ำ<small class="on">กำลังทำ</small></div>
+    <div class="f"><div class="av" style="background:#FFE9DE;color:#D96A3B">ม<i></i></div>มายด์<small>ออนไลน์</small></div>
+    <div class="f"><div class="av" style="background:#E7F0FE;color:#0A6CF1">ฉ<i></i></div>ฉัน<small>หัวห้อง</small></div>
+    <div class="f"><div class="av" style="background:var(--surf);color:var(--t2);font-size:17px">+2</div>ทั้งห้อง<small>6 คน</small></div>
+  </div>
+  <div class="tiles">
+    <div class="t"><svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4z"/></svg><b>แชท</b><small>ต้น: พรุ่งนี้ส่งไหม</small></div>
+    <div class="t"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><b>อ่านด้วยกัน</b><small>กดเริ่ม ชวนเพื่อน</small></div>
+    <div class="t add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><b>เพิ่มการ์ด</b><small>งานที่ครูสั่ง</small></div>
+  </div>
+</template>
+<template id="bottom">
+  <div class="lh">ต้องทำ · 2</div>
+  <div class="li"><div class="ic">Aa</div><div><b>Unit 5 Workbook</b><small>อังกฤษ · พ. 9 ธ.ค.</small></div></div>
+</template>
+
+<div hidden id="cards">
+<div data-h="A · พาสสีวิชา" data-p="ทั้งใบเป็นสีของวิชา เหมือนบัตร · คำว่า “พรุ่งนี้” ตัวใหญ่สุด อ่านแวบเดียวรู้ · ปุ่มหลักขาวปุ่มเดียว">
+  <section class="a"><div class="top"><span>รีบที่สุด</span><span>ฟิสิกส์</span></div>
+    <div class="when">พรุ่งนี้</div><div class="date">จันทร์ 7 ธ.ค.</div>
+    <div class="ttl">แบบฝึกหัด 3.2 ข้อ 1–10</div>
+    <div class="who"><span class="mini"><span style="background:#FFE9DE;color:#D96A3B">ม</span><span style="background:#E2F6EC;color:#1F8A5B">ต</span></span>มายด์ ต้น เสร็จแล้ว · อีก 4 คน</div>
+    <div class="btns"><button class="b1">+ ใส่งานฉัน</button><button class="b2">อ่านด้วยกัน · 2</button></div></section>
+</div>
+<div data-h="B · นับถอยหลัง" data-p="การ์ดขาวเรียบ ตัวเลขวันที่เหลือเด่นที่สุด · แถบเป็นช่องละคน เห็นว่าเสร็จกี่คน · ปุ่มฟ้าปุ่มเดียว">
+  <section class="b"><div class="lab">รีบที่สุดตอนนี้</div>
+    <div class="main"><div class="cd"><b>1</b><small>วัน</small></div>
+      <div><div class="ttl">แบบฝึกหัด 3.2 ข้อ 1–10</div><div class="meta"><em>ฟิสิกส์</em> · ส่ง จ. 7 ธ.ค. · มายด์เพิ่ม</div></div></div>
+    <div class="seg"><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i></div>
+    <div class="done"><span><b>เสร็จแล้ว 2</b> จาก 6 คน</span><span>มายด์ · ต้น</span></div>
+    <div class="btns"><button class="b1">+ ใส่งานฉัน</button><button class="b2">อ่านด้วยกัน · 2</button></div></section>
+</div>
+<div data-h="C · หน้าสมุด" data-p="เหมือนหน้าสมุดจดการบ้านจริง ลายมือปากกา ตราประทับ “ส่งพรุ่งนี้” · เข้าชุดกับรูปโน้ตลายมือในหน้าคลัง">
+  <section class="c"><div class="paper"><span class="hole" style="top:22px"></span><span class="hole" style="top:86px"></span>
+      <div class="stamp">ส่งพรุ่งนี้</div>
+      <div class="sj">ฟิสิกส์ · จ. 7 ธ.ค.</div>
+      <div class="ttl">แบบฝึกหัด 3.2 ข้อ 1–10</div>
+      <div class="note"><span class="mini"><span style="background:#FFE9DE;color:#D96A3B">ม</span><span style="background:#E2F6EC;color:#1F8A5B">ต</span></span>มายด์ ต้น ทำเสร็จแล้ว ✓</div></div>
+    <div class="foot"><button class="b1">+ ใส่งานฉัน</button><button class="b2">อ่านด้วยกัน · 2</button></div></section>
+</div>
+</div>
+<script>
+const row = document.getElementById("row"), TOP = document.getElementById('top').innerHTML, bot = document.getElementById('bottom').innerHTML;
+for (const d of document.querySelectorAll('#cards > div')) {
+  const col = document.createElement('div'); col.className = 'col';
+  col.innerHTML = `<h2>${d.dataset.h}</h2><p>${d.dataset.p}</p><div class="ph">${TOP}${d.innerHTML}${bot}</div>`;
+  row.appendChild(col);
+}
+</script>
+</body></html>
