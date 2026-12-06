@@ -166,7 +166,8 @@ function promos() {
   const twin = promoSlide(list[0]); twin.inert = true; twin.setAttribute('aria-hidden', 'true'); twin.dataset.promo += '-loop';
   row.append(twin);
   const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const step = () => (row.firstElementChild?.offsetWidth || row.clientWidth) + 10;
+  const gap = () => parseFloat(getComputedStyle(row).columnGap) || 0;
+  const step = () => (row.firstElementChild?.offsetWidth || row.clientWidth) + gap();
   const at = () => Math.round(row.scrollLeft / step());
   const jump = i => { row.style.scrollSnapType = 'none'; row.scrollLeft = i * step(); row.offsetWidth; row.style.scrollSnapType = ''; };
   const mark = i => { promoAt = i % n; [...dots.children].forEach((d, k) => { d.classList.remove('on'); if (k === promoAt) { void d.offsetWidth; d.classList.add('on'); } }); };
@@ -188,7 +189,8 @@ function promos() {
   ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(e => row.addEventListener(e, free, { passive: true }));
   requestAnimationFrame(() => {
     // ให้สไลด์สุดท้าย (สำเนา) ชิดซ้ายได้เหมือนใบอื่น → ระยะเว้นท้ายแถว
-    row.style.paddingRight = Math.max(16, row.clientWidth - step() + 10 - 16) + 'px';
+    const pl = parseFloat(getComputedStyle(row).paddingLeft) || 0;
+    row.style.paddingRight = Math.max(pl, row.clientWidth - step() + gap() - pl) + 'px';
     jump(promoAt); mark(promoAt); schedule();
   });
   return h('section.kl-hero2', row, dots);

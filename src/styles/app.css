@@ -3500,3 +3500,13 @@ body.wall-on { background: #0C0F1D; }
 .kl-slide-bar b .nw { white-space: nowrap; }
 /* 0.49.3 ภาพประกาศเป็นหน้าจอแอปจริง (พื้นพาสเทล) → เงาล่างเป็นสีของสไลด์เอง ไม่ใช่ดำ (ดำทำให้หม่น) */
 .kl-slide-open::after { background: linear-gradient(180deg, rgba(255,255,255,0) 40%, color-mix(in srgb, var(--c) 55%, #0B1B4D) 100%); opacity: .92; }
+/* 0.49.4 สไลด์ประกาศแบบเต็มจอ (เจ้าของเลือกแบบ 2): ภาพชนขอบซ้าย-ขวา ไม่มีใบถัดไปโผล่ ไม่มีมุมโค้ง
+   ภาพอยู่บน · แถบสีเข้มของสไลด์อยู่ใต้ภาพ (ชื่อ + ปุ่ม) ไม่ทับภาพ */
+.kl-slides { gap: 0; padding: 0; scroll-padding: 0; }
+.kl-slide { flex: 0 0 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; background: color-mix(in srgb, var(--c) 32%, #0B1B4D); }
+.kl-slide-open { position: relative; inset: auto; width: 100%; aspect-ratio: 16 / 9; }
+.kl-slide-open img { transform: none; }
+.kl-slide-open::after { display: none; }
+.kl-slide-bar { position: static; flex: none; padding: 14px 16px 14px 20px; background: none; pointer-events: auto; }
+.kl-slide-bar b { font: 800 18px/1.3 var(--disp); text-shadow: none; }
+.kl-cta { height: 40px; padding: 0 18px; border-radius: 14px; font-size: 14.5px; box-shadow: none; }
