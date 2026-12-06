@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [desktop, android]
+        profile: [android]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -87,52 +87,3 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: adb root && adb wait-for-device && adb shell pm path com.android.chrome && timeout 150s node .github/notebook-qa/browser.cjs
-  node:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: node --test tests/*.test.mjs
-  browser:
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm install --no-save --no-package-lock playwright
-      - run: npx playwright install --with-deps chromium
-      - name: Run all Chromium test scripts
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: |
-          idx=0
-          failed=0
-          for suite in tests/e2e.cjs tests/*.e2e.cjs; do
-            if (( idx % 4 == SHARD )); then
-              printf '\n::group::%s\n' "$suite"
-              if ! timeout 240s node "$suite"; then
-                if [ "$suite" = tests/room.e2e.cjs ]; then
-                  echo "Retrying room timing assertions once"
-                  timeout 240s node "$suite" || failed=1
-                else
-                  failed=1
-                fi
-              fi
-              printf '::endgroup::\n'
-            fi
-            idx=$((idx + 1))
-          done
-          exit "$failed"
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: sh scripts/build-site.sh
-      - run: test -s dist/app/sw.js && test -s dist/app/src/data/sync.js

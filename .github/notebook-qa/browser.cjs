@@ -93,8 +93,8 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
       }
       if (endpoint.startsWith('/storage/v1/object/')) {
         const key = endpoint.replace('/authenticated/', '/');
-        if (req.method() === 'POST') { files.set(key, req.postDataBuffer()); return json({ Key: key }); }
-        if (req.method() === 'GET' && files.has(key)) return route.fulfill({ status: 200, headers: cors, body: files.get(key) });
+        if (req.method() === 'POST') { files.set(key, req.postData()); return json({ Key: key }); }
+        if (req.method() === 'GET' && files.has(key)) return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: files.get(key) });
         return json({}, 404);
       }
       if (endpoint === '/rest/v1/profiles') return json([]);
