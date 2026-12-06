@@ -3591,3 +3591,43 @@ body.wall-on { background: #0C0F1D; }
 .rs-sw { width: 46px; height: 28px; border-radius: 99px; background: #CBD2DE; position: relative; flex: none; transition: background .2s; }
 .rs-sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
 .rs-sw.on { background: #22B573; } .rs-sw.on::after { transform: translateX(18px); }
+
+/* ---- 0.52 หน้าห้อง: โครงเดิม แก้เฉพาะจุดที่ไม่ดี ---- */
+.rm-cover .rm-pre { opacity: 1; }
+.rm-who { width: 60px; gap: 3px; }
+.rm-who .rm-wn { max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-seen { display: block; max-width: 62px; margin-top: -3px; font: 600 10.5px var(--disp); color: #9AA4B8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rm-seen.on { color: #1F9A62; font-weight: 700; }
+.rm-cover .rm-row .rm-dot.doing { background: #22B573; } /* จุดเขียว = อยู่ตอนนี้ ทุกที่ · "กำลังทำ" บอกด้วยตัวหนังสือใต้ชื่อ */
+.rm-quick .rm-qi { color: var(--tdeep, var(--ink)); }
+.rm-quick .rm-q.new .rm-qi, .rm-quick .rm-q.study.on .rm-qi { color: #fff; }
+.rm-quick .rm-q.rm-add { background: var(--tdeep, var(--ink)); color: #fff; }
+.rm-quick .rm-q.rm-add .rm-qi { background: rgba(255,255,255,.16); color: #fff; box-shadow: none; }
+.rm-quick .rm-q.rm-add > small { color: rgba(255,255,255,.75); }
+/* การ์ดรีบที่สุด: พื้นขาว รูปตามจริง ไม่มีสีทับ */
+.rm-hero.lt { background: #fff; color: var(--ink); border-radius: 24px; box-shadow: inset 0 0 0 1px #E8ECF4, 0 16px 30px -24px rgba(11,27,77,.5); }
+.rm-hero.lt .rh-img { height: 132px; }
+.rm-hero.lt .rh-img::after { display: none; }
+.rm-hero.lt .rh-img.none { height: 76px; background: color-mix(in srgb, var(--c) 13%, #fff); color: color-mix(in srgb, var(--c) 55%, #fff); }
+.rm-hero.lt .rh-img.none svg { width: 44px; height: 44px; }
+.rh-who { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 5px; max-width: 46%; padding: 4px 10px 4px 8px; border-radius: 999px; background: rgba(11,27,77,.55); color: #fff; font: 700 12px var(--disp); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.rh-who svg { width: 14px; height: 14px; flex: none; } .rh-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-hero.lt .rh-tx { padding: 12px 14px 14px; margin-top: 0; }
+.rm-hero.lt .rh-tx > b { font-size: 19px; }
+.rh-meta { display: flex; flex-wrap: wrap; gap: 2px 0; margin-top: 2px; font: 500 13px var(--disp); color: var(--text-2); }
+.rh-meta > span + span::before { content: "·"; margin: 0 7px; color: #B5BDCC; }
+.rh-sj { color: color-mix(in srgb, var(--c) 78%, #0B1B4D); font-weight: 700; }
+.rm-hero.lt .rh-btns { margin-top: 12px; }
+.rm-hero.lt .rh-mine, .rm-hero.lt .rh-go { flex: 1; height: 44px; border-radius: 14px; font: 700 14.5px var(--disp); }
+.rm-hero.lt .rh-mine { background: var(--ink); color: #fff; }
+.rm-hero.lt .rh-mine.on { background: #E6F7EE; color: #1F8A5B; }
+.rm-hero.lt .rh-go { background: var(--surface); color: var(--ink); }
+.rm-hero.lt .rh-row { justify-content: flex-start; gap: 10px; margin-top: 12px; font: 600 13px var(--disp); color: var(--text-2); }
+.rm-hero.lt .rh-bar { flex: 1; height: 6px; margin: 0; background: #EEF1F6; }
+.rm-hero.lt .rh-bar i { background: #22B573; }
+.rm-hero.lt .rh-row b { color: #1F8A5B; font-size: 13px; white-space: nowrap; }
+.rm-hero.lt .rh-row .rm-faces .rm-face { box-shadow: 0 0 0 2px #fff; }
+.rh-ghost { display: flex; } .rh-ghost i { width: 20px; height: 20px; margin-left: -5px; border-radius: 50%; border: 2px dashed #C9D1DF; background: #fff; } .rh-ghost i:first-child { margin-left: 0; }
+.rm-online { font: inherit; color: inherit; padding: 0; background: none; }
+.rm-more .rm-face b { font: 800 17px Inter, sans-serif; letter-spacing: -.3px; }
+.rm-cover .rm-row { overflow-x: visible; justify-content: flex-start; }
