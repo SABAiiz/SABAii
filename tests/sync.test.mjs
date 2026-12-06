@@ -54,7 +54,12 @@ function fakeServer() {
             updated_at: new Date().toISOString(),
             data: { ...data, body_revision: String(revision), has_body: !!body },
           });
-          if (!previous?.data?.body_revision && legacyBody) legacyBodies.set(key, structuredClone(legacyBody));
+          if (!previous?.data?.body_revision && legacyBody) {
+            const normalized = structuredClone(legacyBody);
+            // Postgres jsonb can return the same object with a different key order.
+            normalized.texts = normalized.texts.map(item => Object.fromEntries(Object.entries(item).reverse()));
+            legacyBodies.set(key, normalized);
+          }
           if (body) bodies.set(key, JSON.parse(JSON.stringify(body))); else bodies.delete(key);
           receipts.set(`${key}|${mutation}`, String(revision));
           return String(revision);

@@ -19,8 +19,11 @@ export function mergePageHead(base, draft, latest) {
   return merged;
 }
 const itemContent = ({ blob, ...item }) => item;
-const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
-const sameItem = (a, b) => a === b || (a && b && sameValue(itemContent(a), itemContent(b)));
+/** เทียบ JSON แบบไม่สนลำดับคีย์ (Postgres jsonb เรียงคีย์ใหม่) */
+export const stableJSON = v => v && typeof v === 'object' && !Array.isArray(v)
+  ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stableJSON(v[k])).join(',') + '}'
+  : Array.isArray(v) ? '[' + v.map(stableJSON).join(',') + ']' : JSON.stringify(v ?? null);
+const sameItem = (a, b) => a === b || (a && b && stableJSON(itemContent(a)) === stableJSON(itemContent(b)));
 
 /** Replay only changed IDs, keeping unrelated remote edits and intentional deletions. */
 export function mergePageBody(base, draft, latest) {
