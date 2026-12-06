@@ -41,6 +41,15 @@ try {
           return route.fulfill({ json: { items: [status, 'all'].includes(params.get('status')) ? [{ ...report, status }] : [], next: null } });
         case 'health':
           return route.fulfill({ json: health });
+        case 'analytics': {
+          const span = Number(params.get('days'));
+          const points = Array.from({ length: span }, (_, index) => ({
+            day: new Date(Date.parse(date) - (span - 1 - index) * 86400000).toISOString().slice(0, 10),
+            active: index > 1 ? index + 1 : null,
+            signins: index % 5
+          }));
+          return route.fulfill({ json: { since: points[2].day, points } });
+        }
         case 'detail':
           assert.equal(role, 'moderator');
           return route.fulfill({ json: { ...report, status, excerpt } });
@@ -77,6 +86,12 @@ try {
     }
     await page.getByRole('button', { name: 'สถานะบริการ' }).click();
     await page.getByText('รอบล่าสุดล้มเหลว').waitFor();
+    await page.getByRole('button', { name: 'สถิติการใช้งาน' }).click();
+    await page.getByRole('img', { name: 'กราฟการใช้งานและการเข้าสู่ระบบรายวัน' }).waitFor();
+    await page.getByRole('button', { name: '7 วัน' }).click();
+    await page.getByText('ดูตัวเลขรายวัน', { exact: true }).click();
+    assert.equal(await page.locator('.usage-table tbody tr').count(), 7);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.deepEqual(errors, []);
     await page.close();
     console.log('Passed', role, width + 'px');

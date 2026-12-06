@@ -32,6 +32,19 @@ button:disabled { cursor: wait; opacity: .68; }
 .row p, .muted { color: var(--muted); font-size: 13px; }
 .pill { justify-self: start; border: 1px solid var(--line); border-radius: 100px; padding: 3px 9px; font-size: 12px; }
 .filters, .controls { display: flex; flex-wrap: wrap; gap: 6px; margin: 9px 0; }
+.chart-legend { display: flex; gap: 15px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; }
+.chart-legend span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--series); }
+.active { --series: #08776a; }
+.signins { --series: #a24f1b; }
+.usage-chart { display: block; width: min(100%, 850px); height: auto; overflow: visible; margin-block: 6px; }
+.usage-chart text { fill: var(--muted); font-size: 12px; }
+.chart-grid { stroke: var(--line); }
+.chart-line { fill: none; stroke: var(--series); stroke-width: 2.5; }
+.chart-dot { fill: var(--series); }
+.usage-table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 8px; }
+.usage-table th, .usage-table td { padding: 6px; border-bottom: 1px solid var(--line); }
+details { margin-top: 12px; }
+summary { cursor: pointer; }
 dialog { width: min(565px, calc(100% - 24px)); padding: 16px; border: 1px solid var(--line); border-radius: 10px; color: inherit; }
 dialog::backdrop { background: #0b2928aa; }
 dialog p { margin: 10px 0; white-space: pre-wrap; overflow-wrap: anywhere; }

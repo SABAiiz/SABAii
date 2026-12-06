@@ -9,6 +9,7 @@ export function databaseApi(query) {
   return {
     overview: () => read('select northdesk.overview() as result'),
     health: () => read('select northdesk.health() as result'),
+    analytics: days => read('select northdesk.analytics($1) as result', [days]),
     audit: cursor => read('select northdesk.history($1) as result', [cursor]),
     reports: (status, cursor) => read('select northdesk.reports($1, $2) as result', [status, cursor]),
     detail: id => read('select northdesk.report_detail($1) as result', [id]),
@@ -95,6 +96,11 @@ export function createConsole({ origin, authenticate, db, loadPage }) {
         return reply(200, { ...summary, role: staff.role, recent: history?.items.slice(0, 5) });
       }
       if (action === 'health') return reply(200, await db.health());
+      if (action === 'analytics') {
+        const days = url.searchParams.get('days') ?? '30';
+        if (!['7', '30'].includes(days)) return reply(400, { error: 'invalid_period' });
+        return reply(200, await db.analytics(Number(days)));
+      }
       if (action === 'audit') {
         if (staff.role !== 'moderator') return reply(403, { error: 'forbidden' });
         return reply(200, await db.audit(cursor));

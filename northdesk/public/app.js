@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const dialog = $('dialog');
-const titles = { overview: 'ภาพรวม', reports: 'คิวรายงาน', health: 'สถานะบริการ', audit: 'ประวัติการจัดการ' };
+const titles = { overview: 'ภาพรวม', reports: 'คิวรายงาน', analytics: 'สถิติการใช้งาน', health: 'สถานะบริการ', audit: 'ประวัติการจัดการ' };
 const types = { message: 'ข้อความในห้อง', card: 'การ์ดในห้อง', note: 'โน้ตที่แชร์', profile: 'โปรไฟล์' };
 const reasons = { spam: 'สแปม', bully: 'กลั่นแกล้ง', sexual: 'เนื้อหาทางเพศ', violence: 'ความรุนแรง', hate: 'ข้อความเกลียดชัง', self_harm: 'ทำร้ายตัวเอง', other: 'อื่น ๆ' };
 const statuses = { open: 'รอตรวจ', actioned: 'จัดการแล้ว', dismissed: 'ยุติรายงาน', all: 'ทั้งหมด' };
@@ -16,6 +16,7 @@ const date = value => value ? format.format(new Date(value)) : '—';
 let view = 'overview';
 let filter = 'open';
 let cursor = null;
+let days = '30';
 let role;
 let currentLoad;
 let currentDetail;
@@ -37,6 +38,80 @@ function button(text, click, className) {
 function panel(title) {
   const section = node('section', undefined, 'panel');
   section.append(node('h2', title));
+  return section;
+}
+
+function renderAnalytics(data) {
+  const section = panel('จำนวนบัญชีรายวัน');
+  const controls = node('div', undefined, 'filters');
+  for (const period of ['7', '30']) {
+    const control = button(period + ' วัน', () => { days = period; navigate('analytics'); });
+    control.setAttribute('aria-pressed', days === period);
+    controls.append(control);
+  }
+  section.append(controls, node('p', 'นับหนึ่งครั้งต่อบัญชีต่อวัน · เวลาไทย', 'muted'));
+  const series = [
+    { key: 'active', name: 'ใช้งานแอป' },
+    { key: 'signins', name: 'เข้าสู่ระบบ' }
+  ];
+  const legend = node('div', undefined, 'chart-legend');
+  for (const item of series) legend.append(node('span', item.name, item.key));
+  section.append(legend);
+  const points = data.points;
+  const step = Math.max(1, Math.ceil(Math.max(0, ...points.flatMap(point => [point.active, point.signins])) / 4));
+  const svg = (tag, attributes = {}, value) => {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, attribute] of Object.entries(attributes)) element.setAttribute(name, attribute);
+    if (value !== undefined) element.textContent = value;
+    return element;
+  };
+  const chart = svg('svg', { viewBox: '0 0 560 216', class: 'usage-chart', role: 'img', 'aria-label': 'กราฟการใช้งานและการเข้าสู่ระบบรายวัน' });
+  const x = index => 42 + 496 * index / Math.max(1, points.length - 1);
+  const y = value => 176 - 152 * value / (step * 4);
+  const shortDate = day => day.slice(8) + '/' + day.slice(5, 7);
+  for (let tick = 0; tick <= 4; tick++) {
+    const value = tick * step;
+    chart.append(svg('line', { x1: 42, x2: 538, y1: y(value), y2: y(value), class: 'chart-grid' }));
+    chart.append(svg('text', { x: 34, y: y(value) + 4, 'text-anchor': 'end' }, value));
+  }
+  points.forEach((point, index) => {
+    if (index === 0 || index === points.length - 1 || index % Math.ceil(points.length / 5) === 0 && index < points.length - 2) {
+      chart.append(svg('text', { x: x(index), y: 199, 'text-anchor': 'middle' }, shortDate(point.day)));
+    }
+  });
+  for (const { key, name } of series) {
+    let connect = false;
+    const commands = [];
+    points.forEach((point, index) => {
+      const value = point[key];
+      if (value == null) { connect = false; return; }
+      commands.push((connect ? 'L' : 'M') + x(index) + ' ' + y(value));
+      connect = true;
+    });
+    chart.append(svg('path', { d: commands.join(' '), class: key + ' chart-line' }));
+    points.forEach((point, index) => {
+      if (point[key] == null) return;
+      const dot = svg('circle', { cx: x(index), cy: y(point[key]), r: 3, class: key + ' chart-dot' });
+      dot.append(svg('title', {}, shortDate(point.day) + ' · ' + name + ' ' + point[key]));
+      chart.append(dot);
+    });
+  }
+  section.append(chart);
+  if (data.since && points.some(point => point.active == null)) {
+    section.append(node('p', 'ข้อมูลใช้งานเริ่มเก็บวันที่ ' + shortDate(data.since) + ' · ช่วงก่อนหน้านั้นมีเฉพาะข้อมูลเข้าสู่ระบบ', 'muted'));
+  }
+  const details = node('details');
+  details.append(node('summary', 'ดูตัวเลขรายวัน'));
+  const table = node('table', undefined, 'usage-table');
+  const header = table.createTHead().insertRow();
+  for (const label of ['วันที่', ...series.map(item => item.name)]) header.append(node('th', label));
+  const body = table.createTBody();
+  for (const point of [...points].reverse()) {
+    const row = body.insertRow();
+    for (const value of [shortDate(point.day), point.active ?? '—', point.signins]) row.append(node('td', value));
+  }
+  details.append(table);
+  section.append(details);
   return section;
 }
 
@@ -196,9 +271,10 @@ async function navigate(destination, nextCursor = null, notice = '') {
       content.append(metrics, renderReports(queue, true), renderHealth(summary.health));
       if (summary.recent) content.append(renderAudit({ items: summary.recent }, true));
     } else {
-      const data = await api(view, view === 'reports' ? { status: filter, ...page } : page, options);
+      const params = view === 'reports' ? { status: filter, ...page } : view === 'analytics' ? { days } : page;
+      const data = await api(view, params, options);
       if (signal.aborted) return;
-      const render = { reports: renderReports, health: renderHealth, audit: renderAudit }[view];
+      const render = { reports: renderReports, analytics: renderAnalytics, health: renderHealth, audit: renderAudit }[view];
       content.append(render(data));
     }
     $('feedback').textContent = notice;
