@@ -3518,3 +3518,7 @@ body.wall-on { background: #0C0F1D; }
 .kl-slide-bar b { color: var(--kl-ink); }
 .kl-cta { background: var(--kl-rainbow); color: #fff; box-shadow: 0 8px 18px -10px rgba(124,77,255,.75); }
 .kl-dots i.on::after { background: var(--kl-rainbow); }
+/* 0.49.6 แถบใต้ภาพไม่ขาวแล้ว: สีขอบล่างของภาพ (อ่านจากภาพตอนโหลด) · ยังโหลดไม่เสร็จ = พาสเทลของสีสไลด์ */
+.kl-slide, .kl-slide-bar { background: var(--bar, color-mix(in srgb, var(--c) 16%, #fff)); }
+.kl-slide-bar { box-shadow: none; transition: background-color .3s; }
+.kl-slide-bar small { color: color-mix(in srgb, var(--kl-ink) 62%, transparent); }
