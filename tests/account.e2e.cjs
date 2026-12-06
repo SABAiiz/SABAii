@@ -15,7 +15,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- Supabase ปลอม ----------
 const UID = '11111111-2222-3333-4444-555555555555', EMAIL = 'mint@example.com', NAME = 'มิ้นท์ ทดสอบ';
-const rows = new Map(), files = new Map(); let seq = 0; const calls = []; const profilePatches = []; let denyNext = false, lastVerifier = null, refreshDead = false;
+const rows = new Map(), files = new Map(), notebookBodies = new Map(), pageReceipts = new Map(); let seq = 0; const calls = []; const profilePatches = []; let denyNext = false, lastVerifier = null, refreshDead = false;
 async function supa(route) {
   const req = route.request(), u = new URL(req.url()), p = u.pathname;
   calls.push(req.method() + ' ' + p);
@@ -58,6 +58,26 @@ async function supa(route) {
   if (p === '/rest/v1/items') {
     const after = Number(u.searchParams.get('seq').replace('gt.', ''));
     return json(200, [...rows.values()].filter(r => r.seq > after).sort((a, b) => a.seq - b.seq));
+  }
+  if (p === '/rest/v1/rpc/sync_page_read') {
+    const row = rows.get('page:' + body.p_id);
+    return json(200, row ? {
+      ...row, seq: String(row.seq), body: notebookBodies.get(body.p_id),
+      acknowledged: pageReceipts.has(body.p_mutation),
+    } : null);
+  }
+  if (p === '/rest/v1/rpc/sync_page_write') {
+    const key = 'page:' + body.p_id, previous = rows.get(key);
+    if (pageReceipts.has(body.p_mutation)) return json(200, pageReceipts.get(body.p_mutation));
+    if ((previous ? String(previous.seq) : null) !== body.p_expected) return json(200, null);
+    const body_revision = String(++seq);
+    rows.set(key, {
+      kind: 'page', id: body.p_id, data: { ...body.p_data, body_revision, has_body: !!body.p_body },
+      deleted: !body.p_body, updated_at: new Date().toISOString(), seq,
+    });
+    if (body.p_body) notebookBodies.set(body.p_id, body.p_body); else notebookBodies.delete(body.p_id);
+    pageReceipts.set(body.p_mutation, body_revision);
+    return json(200, body_revision);
   }
   if (p === '/rest/v1/rpc/sync_push') {
     let n = 0;
@@ -128,7 +148,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   await A.page.goto(BASE + '#/me'); await wait(800);
   check('ส่งรหัสลับ PKCE ตอนแลก code (ไม่ได้อยู่ในลิงก์)', !!lastVerifier && !calls.some(c => c.includes(lastVerifier)));
   check('งานที่เพิ่มขึ้นบัญชีเอง', [...rows.values()].some(r => r.kind === 'task' && r.data.title === 'ทำการบ้านเลขบทที่ 3'));
-  check('สมุด: เล่ม + หัวหน้าเป็นแถว · เนื้อหาเป็นไฟล์', [...rows.values()].some(r => r.kind === 'book' && r.data.title === 'สมุดฟิสิกส์') && [...files.keys()].some(k => /^[\w-]+\/page-.+\.json$/.test(k)));
+  check('สมุด: เล่ม + หัวหน้าเป็นแถว · เนื้อหาบันทึกแยก', [...rows.values()].some(r => r.kind === 'book' && r.data.title === 'สมุดฟิสิกส์') && notebookBodies.size > 0);
   check('แถวบัญชีแสดงชื่อ + อีเมล + "ซิงก์แล้ว"', /ซิงก์แล้ว/.test(await A.page.locator('#me-sync').textContent()) && await A.page.getByText(EMAIL).isVisible() && await A.page.getByText(NAME).first().isVisible());
   await shot(A.page, 'acc-4-signed-in');
   await A.page.getByText(NAME).first().click(); await wait(400);
