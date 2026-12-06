@@ -403,6 +403,7 @@ export async function openSketch(bookId, pageId = null, fromEl = null, opts = {}
     size: { pen: 1, hl: 1, text: 1, eraser: 1, shape: 1, ...pr.size },
     sel: null, editing: null, hist: new Map(), saveT: 0, busy: false, penSeen: false, stay: !!opts.stay,
   });
+  ed.savedPage = ed.page;
   if (ed.tool === 'img' || ed.tool === 'add') ed.tool = 'pen';
   build();
   pushBack({ sketch: 1 });
@@ -687,10 +688,16 @@ function changed() { ed.page = G.settleZ(ed.page); redraw(); paintChrome(); queu
 function queueSave() { clearTimeout(ed.saveT); ed.saveT = setTimeout(flush, 400); }
 async function flush(notify = false) {
   clearTimeout(ed.saveT);
-  if (!ed.page) return;
+  while (ed.saving) await ed.saving;
+  if (!ed.page || ed.page === ed.savedPage) return;
   const sent = ed.page;
-  const v = await app.store.savePage(sent, notify);
-  if (ed.page === sent) ed.page = v; // ระหว่างบันทึกมีเส้นใหม่ → เก็บหน้าปัจจุบันไว้ (รอบบันทึกที่ต่อคิวอยู่จะเขียนเอง) ไม่ให้สำเนาเก่าทับจนเส้นหาย
+  ed.saving = app.store.savePage(sent, notify, ed.savedPage);
+  try {
+    const saved = await ed.saving;
+    // Keep the displayed version as the baseline if the user drew again during the save.
+    ed.savedPage = ed.page === sent ? saved : sent;
+    if (ed.page === sent) ed.page = saved;
+  } finally { ed.saving = null; }
 }
 
 /* ---------- นิ้ว/ปากกา/เมาส์ ----------
@@ -1851,7 +1858,7 @@ async function delPage() {
   if (n === 1) { ed.page = { ...ed.page, strokes: [], texts: [], imgs: [], shapes: [], lines: [] }; ed.hist.delete(ed.page.id); await flush(); redraw(); paintChrome(); return; }
   await app.store.removePage(ed.page.id);
   ed.hist.delete(ed.page.id);
-  const list = pagesNow(); ed.idx = Math.min(ed.idx, list.length - 1); ed.page = G.settleZ(G.norm(list[ed.idx]));
+  const list = pagesNow(); ed.idx = Math.min(ed.idx, list.length - 1); ed.savedPage = ed.page = G.settleZ(G.norm(list[ed.idx]));
   fitH(); setView(1, 0, 0);
   setSel(null); redraw(); paintChrome();
 }
@@ -1879,7 +1886,7 @@ async function turnTo(i, fresh = false) {
   const flipper = h('canvas.sk-flip', { width: ed.base.width, height: ed.base.height });
   const fx = flipper.getContext('2d');
   if (dir > 0) fx.drawImage(ed.base, 0, 0);
-  ed.idx = i; ed.page = G.settleZ(G.norm(next)); fitH();
+  ed.idx = i; ed.savedPage = ed.page = G.settleZ(G.norm(next)); fitH();
   Object.assign(ed, { z: 1, vx: 0, vy: 0 }); setView(1, 0, 0); redraw();
   if (dir < 0) { fx.drawImage(ed.base, 0, 0); } // หน้าก่อนหน้าพลิกกลับเข้ามา
   const shade = h('i.sk-shade');
