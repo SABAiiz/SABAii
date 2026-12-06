@@ -60,17 +60,20 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
   t.after(() => browser.close());
   let android;
   if (process.env.QA_ANDROID === '1') {
+    console.log('Connecting to Android over adb');
     [android] = await _android.devices();
     assert.ok(android, 'Android emulator must be available');
     const port = 'tcp:' + server.address().port;
     execFileSync('adb', ['reverse', port, port]);
     await android.shell('am force-stop com.android.chrome');
+    console.log('Android Chrome is ready to launch');
     t.after(() => android.close());
   }
   async function device(label) {
     const mobile = label === 'A' && android
-      ? await android.launchBrowser()
+      ? await android.launchBrowser({ args: ['--no-first-run', '--no-default-browser-check'] })
       : await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'allow', locale: 'th-TH' });
+    if (label === 'A' && android) console.log('Android Chrome browser context opened');
     let apiBlocked = false;
     await mobile.addInitScript(value => { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', value); }, JSON.stringify(session));
     await mobile.route(supabase + '/**', async route => {

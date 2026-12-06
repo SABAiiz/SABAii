@@ -5,7 +5,7 @@
 // 3) งานและรายการทั่วไปใช้เวลาที่แก้ล่าสุด · หน้าสมุดรวมการแก้ตาม ID แล้วเช็ก revision ก่อนบันทึก
 // 4) รูปอัปขึ้น Storage ก่อนส่งแถว · เนื้อหาหน้าสมุดบันทึกพร้อม revision หลังบ้าน
 // 5) วิชาชื่อซ้ำกัน (เครื่องใหม่สร้างวิชาตั้งต้นเอง) → รวมเหลืออันเดียว ทุกเครื่องเลือกอันเดียวกัน (id น้อยสุด)
-import { DEFAULT_SUBJECTS, mergePageBody, mergePageHead, pageBody } from './store.js';
+import { DEFAULT_SUBJECTS, mergePageBody, mergePageHead, pageBody, stableJSON } from './store.js';
 
 export const KIND = { tasks: 'task', subjects: 'subject', attachments: 'attachment', prefs: 'pref', books: 'book', pages: 'page' };
 const bodyFile = id => `page-${id}.json`;
@@ -25,10 +25,7 @@ function mutationId() {
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
 }
 const DEFAULT_NAMES = new Set(DEFAULT_SUBJECTS.map(([n]) => n));
-/** เทียบ JSON แบบไม่สนลำดับคีย์ (Postgres jsonb เรียงคีย์ใหม่) */
-const stable = v => v && typeof v === 'object' && !Array.isArray(v)
-  ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}'
-  : Array.isArray(v) ? '[' + v.map(stable).join(',') + ']' : JSON.stringify(v ?? null);
+
 
 export function createSync({ db, cloud, now = () => new Date(), debounceMs = 1500, timers = globalThis }) {
   let store = null;
@@ -114,7 +111,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
             if (await pendingPage(r.id) || (!r.data && !r.deleted)) return;
             if (!r.deleted && (local?.body_revision
               ? local.body_revision === r.data.body_revision
-              : local && stable(wire('page', local)) === stable(r.data))) return;
+              : local && stableJSON(wire('page', local)) === stableJSON(r.data))) return;
             if (r.deleted && !local) return;
             const { has_body, ...head } = r.data || {};
             const value = r.deleted ? null : { ...head, ...pageBody(local), need_body: !!has_body };
@@ -139,7 +136,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
         let v = r.data;
         if (!v) continue;
         const mineNow = localValue(r.kind, r.id);
-        if (mineNow && stable(wire(r.kind, mineNow)) === stable(v)) continue; // แถวที่เครื่องนี้เพิ่งส่งขึ้นไปเอง
+        if (mineNow && stableJSON(wire(r.kind, mineNow)) === stableJSON(v)) continue; // แถวที่เครื่องนี้เพิ่งส่งขึ้นไปเอง
         if (r.kind === 'attachment') {
           const mine = localValue('attachment', r.id);
           v = { ...v, blob: mine?.blob || null };
