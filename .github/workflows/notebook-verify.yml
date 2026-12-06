@@ -6,6 +6,10 @@ permissions:
   contents: read
 jobs:
   postgres:
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [desktop, android]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -62,10 +66,30 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Upgrade the offline PWA on a mobile Chromium profile
+        if: matrix.profile == 'desktop'
         env:
           QA_OLD_DIST: ${{ runner.temp }}/old-sabaii/dist
           QA_JWT_SECRET: notebook-local-ci-no-production-secret-0001
         run: node .github/notebook-qa/browser.cjs
+      - name: Enable KVM for the Android emulator
+        if: matrix.profile == 'android'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-sabaii-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: matrix.profile == 'android'
+        env:
+          QA_OLD_DIST: ${{ runner.temp }}/old-sabaii/dist
+          QA_JWT_SECRET: notebook-local-ci-no-production-secret-0001
+          QA_ANDROID: '1'
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: adb shell pm path com.android.chrome && node .github/notebook-qa/browser.cjs
   node:
     runs-on: ubuntu-latest
     steps:

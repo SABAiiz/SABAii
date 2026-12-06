@@ -14,6 +14,16 @@ const TABLE = Object.fromEntries(Object.entries(KIND).map(([t, k]) => [k, t]));
 /** ค่าตั้งที่เป็นของเครื่องนี้เท่านั้น ไม่ส่งขึ้นบัญชี */
 export const LOCAL_PREFS = new Set(['seeded']);
 const PAGE = 500, BATCH = 200;
+
+function mutationId() {
+  // getRandomValues also works on non-HTTPS development hosts.
+  if (globalThis.crypto.randomUUID) return globalThis.crypto.randomUUID();
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
 const DEFAULT_NAMES = new Set(DEFAULT_SUBJECTS.map(([n]) => n));
 /** เทียบ JSON แบบไม่สนลำดับคีย์ (Postgres jsonb เรียงคีย์ใหม่) */
 const stable = v => v && typeof v === 'object' && !Array.isArray(v)
@@ -37,7 +47,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   const pageKey = id => `page:${id}`;
   const entryVersion = entry => entry?.mutation ?? entry?.at ?? null;
   const pendingPage = async id => db.outboxEntry(pageKey(id));
-  const pageEntry = (id, at = iso()) => ({ key: pageKey(id), kind: 'page', id, at, mutation: globalThis.crypto.randomUUID() });
+  const pageEntry = (id, at = iso()) => ({ key: pageKey(id), kind: 'page', id, at, mutation: mutationId() });
   async function writeLocalPage(id, page) {
     await db.pageChange(id, page, pageEntry(id));
     if (cloud.user()) schedule();

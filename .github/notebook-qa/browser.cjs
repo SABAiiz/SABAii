@@ -1,10 +1,11 @@
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 const { createHmac } = require('node:crypto');
 const { readFile } = require('node:fs/promises');
 const { createServer } = require('node:http');
 const path = require('node:path');
 const test = require('node:test');
-const { chromium, devices } = require('playwright');
+const { chromium, devices, _android } = require('playwright');
 const { SESSION } = require('../../tests/fake-login.cjs');
 
 const uid = '00000000-0000-0000-0000-000000000001';
@@ -42,6 +43,7 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
   let root = path.resolve(process.env.QA_OLD_DIST);
   const newRoot = path.resolve('dist');
   const files = new Map();
+  const apiJournal = [];
   const server = createServer(async (req, res) => {
     const pathname = new URL(req.url, 'http://localhost').pathname;
     const file = path.resolve(root, '.' + (pathname === '/app/' ? '/app/index.html' : pathname));
@@ -56,8 +58,19 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
   const appURL = 'http://127.0.0.1:' + server.address().port + '/app/';
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  async function device() {
-    const mobile = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'allow', locale: 'th-TH' });
+  let android;
+  if (process.env.QA_ANDROID === '1') {
+    [android] = await _android.devices();
+    assert.ok(android, 'Android emulator must be available');
+    const port = 'tcp:' + server.address().port;
+    execFileSync('adb', ['reverse', port, port]);
+    await android.shell('am force-stop com.android.chrome');
+    t.after(() => android.close());
+  }
+  async function device(label) {
+    const mobile = label === 'A' && android
+      ? await android.launchBrowser()
+      : await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'allow', locale: 'th-TH' });
     let apiBlocked = false;
     await mobile.addInitScript(value => { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', value); }, JSON.stringify(session));
     await mobile.route(supabase + '/**', async route => {
@@ -71,7 +84,9 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
           headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
           body: req.postData() ?? undefined,
         });
-        return route.fulfill({ status: response.status, headers: { ...cors, 'content-type': 'application/json' }, body: await response.text() });
+        const body = await response.text();
+        apiJournal.push([label, endpoint, response.status, response.ok ? undefined : body.slice(0, 350)]);
+        return route.fulfill({ status: response.status, headers: { ...cors, 'content-type': 'application/json' }, body });
       }
       if (endpoint.startsWith('/storage/v1/object/')) {
         const key = endpoint.replace('/authenticated/', '/');
@@ -96,7 +111,7 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
       },
     };
   }
-  const a = await device();
+  const a = await device('A');
   let pageA = await a.open();
   const cacheOld = await pageA.evaluate(async () => (await caches.keys()).find(name => name.startsWith('sabaii-v')));
   assert.ok(cacheOld);
@@ -121,7 +136,7 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
   assert.deepEqual(await pageA.evaluate(id => window.__sabaii.state.pages.find(p => p.id === id).strokes.map(s => s.id), id), ['first', 'offline-A']);
 
   root = newRoot;
-  const b = await device();
+  const b = await device('B');
   const pageB = await b.open();
   await pageB.waitForFunction(id => window.__sabaii?.state.pages.find(p => p.id === id)?.texts?.[0]?.v === 'before', id);
   await pageB.evaluate(async id => {
@@ -137,13 +152,25 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
     return names.some(name => name.startsWith('sabaii-v') && name !== old) && !names.includes(old);
   }, cacheOld);
   await pageA.close();
-  pageA = await a.open();
   a.block(false);
+  pageA = await a.open();
+  await pageA.bringToFront();
   await pageA.evaluate(() => window.dispatchEvent(new Event('online')));
-  await eventually(async () => (await latest(id))?.body?.strokes.length === 2);
+  try {
+    await eventually(async () => (await latest(id))?.body?.strokes.length === 2);
+  } catch (error) {
+    console.log('Gateway', JSON.stringify(apiJournal.slice(-24)));
+    console.log('Device A', await pageA.evaluate(async id => {
+      const db = await new Promise(resolve => { const request = indexedDB.open('sabaii'); request.onsuccess = () => resolve(request.result); });
+      const pending = await new Promise(resolve => { const request = db.transaction('outbox').objectStore('outbox').get('page:' + id); request.onsuccess = () => resolve(request.result); });
+      db.close();
+      return { visibility: document.visibilityState, caches: await caches.keys(), pending, strokes: window.__sabaii?.state.pages.find(p => p.id === id)?.strokes.map(s => s.id) };
+    }, id));
+    throw error;
+  }
   const remote = await latest(id);
   assert.deepEqual({ strokes: remote.body.strokes.map(s => s.id).sort(), text: remote.body.texts[0].v }, expected);
-  const c = await device();
+  const c = await device('C');
   const pageC = await c.open();
   await pageC.waitForFunction(id => window.__sabaii?.state.pages.find(p => p.id === id)?.texts?.[0]?.v === 'updated-B', id);
   const fresh = await pageC.evaluate(id => {
