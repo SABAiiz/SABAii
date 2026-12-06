@@ -69,18 +69,46 @@ export async function prepareImage(file, { withThumbnail = false } = {}) {
   return { blob, thumbnail, url: URL.createObjectURL(blob), rotated: deg => draw(bmp, deg) };
 }
 
-/** 0.42 โลโก้ห้อง: ตัดกลางรูปเป็นสี่เหลี่ยมจัตุรัส → { blob (512px), small (192px), url } */
+/** 0.42 โลโก้ห้อง → สี่เหลี่ยมจัตุรัส → { blob (512px), small (192px), url }
+ *  0.51 เจ้าของ: "โลโก้ไม่เต็มรูปที่เราใส่" — เดิมตัดกลางรูป ตราโรงเรียน (รูปสูง) โดนตัดยอดกับแถบล่างหาย
+ *  ตอนนี้: รูปเกือบจัตุรัส (รูปคน/วิว) ยังตัดกลางให้เต็มกรอบ · รูปยาว/สูง (โลโก้ ตรา) ใส่ทั้งรูป
+ *  แล้วเติมขอบด้วยสีขอบรูปเอง (ตราพื้นขาว → ขาว · PNG พื้นใส → ขาว) เว้นที่ไว้นิดกันมุมมนกินโลโก้ */
 export async function squareImage(file) {
   const err = checkFile(file);
   if (err) throw new Error(err);
   let bmp;
   try { bmp = await loadBitmap(file); } catch { throw new Error('เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
+  const W = bmp.width, H = bmp.height, whole = Math.max(W, H) / Math.min(W, H) > 1.08;
+  const fill = whole ? edgeColor(bmp) : null;
   const cut = (side, q) => {
-    const c = document.createElement('canvas'), s = Math.min(bmp.width, bmp.height);
-    c.width = c.height = Math.min(side, s);
-    c.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, c.width, c.height);
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    if (!whole) {
+      const s = Math.min(W, H);
+      c.width = c.height = Math.min(side, s);
+      x.drawImage(bmp, (W - s) / 2, (H - s) / 2, s, s, 0, 0, c.width, c.height);
+    } else {
+      c.width = c.height = Math.min(side, Math.max(W, H));
+      x.fillStyle = fill; x.fillRect(0, 0, c.width, c.height);
+      const k = c.width * .88 / Math.max(W, H), w = W * k, hh = H * k;
+      x.drawImage(bmp, (c.width - w) / 2, (c.height - hh) / 2, w, hh);
+    }
     return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('ย่อรูปไม่สำเร็จ')), 'image/jpeg', q));
   };
   const blob = await cut(512, .88), small = await cut(192, .82).catch(() => null);
   return { blob, small, url: URL.createObjectURL(blob) };
+}
+/** สีขอบรูป (เฉลี่ยพิกเซลรอบกรอบ) · ขอบใส = ขาว */
+function edgeColor(bmp) {
+  try {
+    const n = 48, c = document.createElement('canvas'); c.width = c.height = n;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, n, n);
+    const d = x.getImageData(0, 0, n, n).data; let r = 0, g = 0, b = 0, k = 0;
+    for (let i = 0; i < n * n; i++) {
+      const px = i % n, py = (i / n) | 0;
+      if (px > 1 && px < n - 2 && py > 1 && py < n - 2) continue;
+      const a = d[i * 4 + 3] / 255; // พื้นใส → ผสมกับขาว
+      r += d[i * 4] * a + 255 * (1 - a); g += d[i * 4 + 1] * a + 255 * (1 - a); b += d[i * 4 + 2] * a + 255 * (1 - a); k++;
+    }
+    return `rgb(${Math.round(r / k)}, ${Math.round(g / k)}, ${Math.round(b / k)})`;
+  } catch { return '#fff'; }
 }

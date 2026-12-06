@@ -385,9 +385,18 @@ async function main() {
   check('0.42 เปลี่ยนโลโก้ห้องเป็นอีโมจิ (แตะโลโก้ = ตกแต่งสำหรับหัวห้อง)', room.theme?.emoji === '🚀' && room.theme?.p === 'lemon' && await page.locator('.rm-logo').innerText() === '🚀');
   await page.locator('.rm-logo').click(); await wait(450);
   const [lgc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#rt-logo-photo')]);
-  await lgc.setFiles(path.join(ROOT, 'assets/landing/note-photo.jpg')); await wait(1200);
+  // 0.51 ตราโรงเรียนรูปสูง พื้นใส (เดิมโดนตัดกลาง ยอดกับแถบล่างหาย)
+  await lgc.setFiles(path.join(__dirname, 'fixtures/tall-crest.png')); await wait(1200);
   await page.click('#rt-save'); await wait(900);
+  const whole = await page.evaluate(async () => {
+    const im = document.querySelector('.rm-logo.ph img'); if (!im) return null; await im.decode().catch(() => {});
+    const c = document.createElement('canvas'), n = 100; c.width = c.height = n; const x = c.getContext('2d'); x.drawImage(im, 0, 0, n, n);
+    const row = y => { const d = x.getImageData(0, y, n, 1).data; let ink = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 2] < 150) ink++; return ink; };
+    return { top: row(2), mid: row(50), low: row(90), corner: [...x.getImageData(1, 1, 1, 1).data].slice(0, 3) };
+  });
+  check('0.51 โลโก้รูปสูง → ได้ทั้งรูป (ไม่ตัดยอด/ฐาน) · ขอบที่เหลือเติมสีขาว (พื้นใส)', !!whole && whole.top === 0 && whole.mid > 10 && whole.low > 30 && whole.corner.every(v => v > 225), JSON.stringify(whole));
   check('0.42 โลโก้ห้องเป็นรูป → อยู่ในโฟลเดอร์ของห้อง · แถบบนใช้รูป', String(room.theme?.logo || '').startsWith(room.id + '/') && await page.locator('.rm-logo.ph img').count() === 1);
+  if (SHOTS) { await page.setViewportSize({ width: 1280, height: 800 }); await shot('room-35-wide-logo'); await page.setViewportSize({ width: 390, height: 844 }); await wait(300); }
   await page.locator('.rm-invite').click(); await wait(500);
   check('0.42 แชร์ QR: เต็มจอ · คิวอาร์สีตามธีม · ไอคอนห้องกลางคิวอาร์ · ปุ่มแชร์รูป/LINE/คัดลอก · หัวห้องเห็นปุ่มเปลี่ยนสี',
     await page.locator('.qr-full .qr-art svg linearGradient').count() === 1 && await page.locator('.qr-mid .rlogo.ph img').count() === 1 && await page.locator('.qr-pass .qr-logo').count() === 1 && await page.locator('.qr-acts > *').count() === 3 && await page.locator('.qr-deco').count() === 1);

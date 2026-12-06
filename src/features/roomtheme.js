@@ -50,7 +50,7 @@ function photoTone(url) {
 /** แถบบน (ปก) ของห้อง: คลาส + ตัวแปรสี */
 export function coverProps(room, photoUrl = '') {
   const t = lookOf(room), ph = t.photo && photoUrl;
-  const style = { '--ta': t.a, '--tb': t.b, '--tink': ph ? '#fff' : t.ink };
+  const style = { '--ta': t.a, '--tb': t.b, '--tink': ph ? '#fff' : t.ink, '--tdeep': t.deep };
   if (ph) style['--tph'] = `url("${photoUrl}")`;
   return { cls: `.th-${t.id}.deco-${t.deco}${t.photo ? '.has-ph' : ''}${ph || t.ink === '#fff' ? '.dk' : ''}`, style, look: t };
 }
@@ -170,7 +170,7 @@ export function qrSheet(room, deps) {
   const card = h('div.qr-pass');
   const drawArt = () => {
     const qr = qrArt(deps.link, color); art.innerHTML = qr.svg; art.append(mid);
-    mid.style.setProperty('--hole', (qr.hole * 100).toFixed(2) + '%'); box?.style.setProperty('--qa', qr.ink.a); card.style.setProperty('--qb', qr.ink.b);
+    mid.style.setProperty('--hole', (qr.hole * 100).toFixed(2) + '%'); box?.style.setProperty('--qa', qr.ink.a); box?.style.setProperty('--qb', qr.ink.b); card.style.setProperty('--qb', qr.ink.b);
   };
   let topLogo = roomLogo(room, deps.photoUrl, 'span.rlogo.qr-logo');
   const paintLogo = () => { mid.replaceChildren(roomLogo(room, deps.photoUrl)); const n = roomLogo(room, deps.photoUrl, 'span.rlogo.qr-logo'); topLogo.replaceWith(n); topLogo = n; };
@@ -188,7 +188,8 @@ export function qrSheet(room, deps) {
   const close = (fromBack = false) => { if (!open) return; open = false; box.classList.remove('in'); setTimeout(() => box.remove(), 220); removeEventListener('keydown', esc); if (!fromBack) dropBack('qr'); };
   const esc = e => { if (e.key === 'Escape') { openBox = null; close(); } };
   const btn = (cls, attrs, icn, label) => h('button.qr-btn' + cls, attrs, h('span', { html: icn }), label);
-  box = h('div.qr-full', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'คิวอาร์ชวนเพื่อนเข้าห้อง ' + room.name },
+  // 0.51 ชุดสีอ่อน (ไม่มีรูปพื้นหลัง): พื้นสีห้องทั้งจอ ไม่ไล่ลงสีเข้มขุ่น · ปุ่มขาวตัวหนังสือสีห้อง
+  box = h('div.qr-full' + (!t.photo && t.ink !== '#fff' ? '.lite' : ''), { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'คิวอาร์ชวนเพื่อนเข้าห้อง ' + room.name },
     bg,
     h('button.qr-x', { 'aria-label': 'ปิด', onclick: () => { openBox = null; close(); }, html: ic('close') }),
     h('div.qr-body', card,
@@ -197,7 +198,7 @@ export function qrSheet(room, deps) {
         h('a.qr-btn', { href: 'https://line.me/R/share?text=' + encodeURIComponent(deps.msg), target: '_blank', rel: 'noopener' }, h('span.qr-line', 'LINE'), 'ส่ง LINE'),
         btn('', { onclick: async () => { try { await navigator.clipboard.writeText(deps.link); toast('คัดลอกลิงก์เข้าห้องแล้ว'); } catch { toast('คัดลอกไม่ได้ ให้เพื่อนสแกนคิวอาร์แทน'); } } }, ic('link'), 'คัดลอกลิงก์')),
       deps.canEdit ? h('button.qr-deco', { onclick: () => { openBox = null; close(); setTimeout(deps.decorate, 240); } }, '🎨 เปลี่ยนโลโก้ / พื้นหลังห้อง') : ''));
-  box.style.setProperty('--qa', qrInk(color).a);
+  box.style.setProperty('--qa', qrInk(color).a); box.style.setProperty('--qb', qrInk(color).b);
   document.body.append(box);
   addEventListener('keydown', esc);
   pushBack({ qr: 1 }); // ปุ่มย้อนกลับของเครื่อง = ปิดคิวอาร์
@@ -224,9 +225,15 @@ async function shareImage(room, t, color, deps, bg, btnEl) {
     x.fillStyle = g; x.fillRect(0, 0, W, H);
     const ph = await loadImg(t.photo && deps.photoUrl(t.photo));
     if (ph) { const k = Math.max(W / ph.width, 1100 / ph.height); x.drawImage(ph, (W - ph.width * k) / 2, 0, ph.width * k, ph.height * k); }
-    const dc = hex(deep).join(', '); // ไล่จากสีเข้มแบบโปร่ง (ไม่ใช่ดำโปร่ง — กันแถบเทาขุ่น)
-    g = x.createLinearGradient(0, ph ? 520 : 760, 0, 1400); g.addColorStop(0, `rgba(${dc}, 0)`); g.addColorStop(1, `rgb(${dc})`);
-    x.fillStyle = g; x.fillRect(0, 0, W, 1400); x.fillStyle = `rgb(${dc})`; x.fillRect(0, 1399, W, H - 1399);
+    const lite = !ph && t.ink !== '#fff'; // 0.51 ชุดสีอ่อน: ไม่ไล่ลงสีเข้ม (เดิมเหลือง → น้ำตาลขี้ม้า)
+    if (lite) {
+      g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(.05, t.a); g.addColorStop(1, t.b); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      g = x.createRadialGradient(W / 2, 0, 0, W / 2, 0, 1100); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    } else {
+      const dc = hex(deep).join(', '); // ไล่จากสีเข้มแบบโปร่ง (ไม่ใช่ดำโปร่ง — กันแถบเทาขุ่น)
+      g = x.createLinearGradient(0, ph ? 520 : 760, 0, 1400); g.addColorStop(0, `rgba(${dc}, 0)`); g.addColorStop(1, `rgb(${dc})`);
+      x.fillStyle = g; x.fillRect(0, 0, W, 1400); x.fillStyle = `rgb(${dc})`; x.fillRect(0, 1399, W, H - 1399);
+    }
     // บัตรขาว
     const cw = 860, cx = (W - cw) / 2, cy = 330, chh = 1150;
     x.save(); x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 70; x.shadowOffsetY = 28; x.fillStyle = '#fff'; round(x, cx, cy, cw, chh, 72); x.fill(); x.restore();
@@ -235,8 +242,8 @@ async function shareImage(room, t, color, deps, bg, btnEl) {
     x.save(); x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = 30; x.shadowOffsetY = 10; x.fillStyle = '#fff'; round(x, lx - 10, ly - 10, ls + 20, ls + 20, 64); x.fill(); x.restore();
     await drawLogo(x, t, deps, lx, ly, ls, 56);
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = '#0B1B4D'; x.font = `800 72px ${FONT}`; x.fillText(fit(x, room.name, cw - 120), W / 2, cy + 170);
-    x.fillStyle = '#5B6782'; x.font = `600 38px ${FONT}`; x.fillText(`${KIND_NAME[room.kind] || 'ห้องเรียน'} · ${deps.members} คน`, W / 2, cy + 244);
+    x.fillStyle = ink.b; x.font = `800 72px ${FONT}`; x.fillText(fit(x, room.name, cw - 120), W / 2, cy + 170);
+    x.fillStyle = `rgb(${hex(ink.b).map((v, i) => Math.round(v * .55 + [138, 147, 166][i] * .45)).join(', ')})`; x.font = `600 38px ${FONT}`; x.fillText(`${KIND_NAME[room.kind] || 'ห้องเรียน'} · ${deps.members} คน`, W / 2, cy + 244);
     // คิวอาร์ (วาดจาก svg ที่ความละเอียดเต็ม)
     const q = qrArt(deps.link, color), qs = 640, qx = (W - qs) / 2, qy = cy + 300;
     const qi = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q.svg.replace('<svg ', `<svg width="${qs}" height="${qs}" `)));
@@ -246,9 +253,10 @@ async function shareImage(room, t, color, deps, bg, btnEl) {
     // รหัสห้อง
     const chs = room.code.split(''), bw = 92, gap = 14, x0 = (W - (chs.length * bw + (chs.length - 1) * gap)) / 2, by = qy + qs + 40;
     x.font = '800 56px Inter, sans-serif';
-    chs.forEach((ch, i) => { x.fillStyle = '#EEF3FB'; round(x, x0 + i * (bw + gap), by, bw, 112, 24); x.fill(); x.fillStyle = ink.b; x.fillText(ch, x0 + i * (bw + gap) + bw / 2, by + 58); });
-    x.fillStyle = 'rgba(255,255,255,.92)'; x.font = `700 46px ${FONT}`; x.fillText('สแกนเพื่อเข้าห้องใน SABAii', W / 2, 1640);
-    x.fillStyle = 'rgba(255,255,255,.6)'; x.font = '700 36px Inter, sans-serif'; x.fillText('sabaii.app', W / 2, 1712);
+    const chip = `rgb(${hex(ink.b).map(v => Math.round(v * .08 + 255 * .92)).join(', ')})`;
+    chs.forEach((ch, i) => { x.fillStyle = chip; round(x, x0 + i * (bw + gap), by, bw, 112, 24); x.fill(); x.fillStyle = ink.b; x.fillText(ch, x0 + i * (bw + gap) + bw / 2, by + 58); });
+    x.fillStyle = lite ? ink.b : 'rgba(255,255,255,.92)'; x.font = `700 46px ${FONT}`; x.fillText('สแกนเพื่อเข้าห้องใน SABAii', W / 2, 1640);
+    x.fillStyle = lite ? ink.a : 'rgba(255,255,255,.6)'; x.font = '700 36px Inter, sans-serif'; x.fillText('sabaii.app', W / 2, 1712);
     const blob = await new Promise(res => c.toBlob(res, 'image/png'));
     if (!blob) return toast('ทำรูปไม่สำเร็จ');
     const file = new File([blob], `SABAii-${room.code}.png`, { type: 'image/png' });
