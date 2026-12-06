@@ -60,7 +60,8 @@ async function device(browser, opts = {}, ask = false) {
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.goto(BASE + '#/me');
   await page.waitForSelector('.mecard');
-  if (await page.locator('#ob-skip').count()) { await page.locator('#ob-skip').click(); await wait(300); }
+  await page.locator('#ob-skip').click();
+  await page.locator('#onboard').waitFor({ state: 'hidden' });
   return { ctx, page, errors };
 }
 const rowValue = page => page.locator('.list-btn', { hasText: 'การแจ้งเตือน' }).locator('.lv').textContent();

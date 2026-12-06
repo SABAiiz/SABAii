@@ -54,12 +54,12 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     user: j.user ? person(j.user) : session?.user || null,
   });
 
-  async function raw(path, { method = 'GET', body, headers = {}, token, json = true } = {}) {
+  async function raw(path, { method = 'GET', body, headers = {}, token, json = true, cache } = {}) {
     const h = { apikey: key, ...headers };
     if (token) h.Authorization = 'Bearer ' + token;
     if (body !== undefined && json) h['Content-Type'] = 'application/json';
     let r;
-    try { r = await fetchFn(url + path, { method, headers: h, body: body === undefined ? undefined : json ? JSON.stringify(body) : body }); }
+    try { r = await fetchFn(url + path, { method, headers: h, cache, body: body === undefined ? undefined : json ? JSON.stringify(body) : body }); }
     catch { throw new CloudError('ต่อเซิร์ฟเวอร์ไม่ได้ — ไม่มีเน็ตหรือเน็ตช้า', { offline: true }); }
     if (r.ok) return r;
     let j = {};
@@ -160,7 +160,8 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
 
     /** แถวที่เปลี่ยนหลัง seq ที่เคยดึง เรียงตาม seq */
     async pull(after = 0, limit = 500) {
-      const r = await api(`/rest/v1/items?select=kind,id,data,deleted,updated_at,seq&seq=gt.${Number(after) || 0}&order=seq.asc&limit=${limit}`);
+      const r = await api(`/rest/v1/items?select=kind,id,data,deleted,updated_at,seq&seq=gt.${Number(after) || 0}&order=seq.asc&limit=${limit}`,
+        { headers: { 'X-Client-Info': 'sabaii-notebook-v2' } });
       return r.json();
     },
     async push(items) {
@@ -168,12 +169,21 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       return r.json();
     },
 
+    async readPage(id, mutation = null, includeLegacy = false) {
+      return (await api('/rest/v1/rpc/sync_page_read', { method: 'POST', body: { p_id: id, p_mutation: mutation, p_include_legacy: includeLegacy } })).json();
+    },
+    async writePage(id, expected, mutation, data, body, legacyBody = null) {
+      return (await api('/rest/v1/rpc/sync_page_write', {
+        method: 'POST', body: { p_id: id, p_expected: expected, p_mutation: mutation, p_data: data, p_body: body, p_legacy_body: legacyBody },
+      })).json();
+    },
+
     filePath: id => `${user()?.id}/${id}`,
     async upload(id, blob) {
       await api(`/storage/v1/object/${BUCKET}/${user().id}/${encodeURIComponent(id)}`, { method: 'POST', body: blob, json: false, headers: { 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'true', 'cache-control': '31536000' } });
     },
-    async download(id) {
-      const r = await api(`/storage/v1/object/authenticated/${BUCKET}/${user().id}/${encodeURIComponent(id)}`);
+    async download(id, cache) {
+      const r = await api(`/storage/v1/object/authenticated/${BUCKET}/${user().id}/${encodeURIComponent(id)}`, { cache });
       return r.blob();
     },
     /** 0.31 รูปกระดานของการ์ดห้อง (บัคเก็ต room-photos · คนในห้องเท่านั้น) — คืน path ไว้ส่งให้ room_card_add */
@@ -191,8 +201,7 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       return r.blob();
     },
     /** เนื้อหาหน้าสมุด (เส้น ข้อความ ตำแหน่งรูป) เป็นไฟล์ JSON — ใหญ่เกินเก็บในแถว */
-    async uploadJSON(name, obj) { await this.upload(name, new Blob([JSON.stringify(obj)], { type: 'application/json' })); },
-    async downloadJSON(name) { return JSON.parse(await (await this.download(name)).text()); },
+    async downloadJSON(name) { return JSON.parse(await (await this.download(name, 'no-store')).text()); },
     async removeFiles(ids) {
       if (!ids.length) return;
       await api(`/storage/v1/object/${BUCKET}`, { method: 'DELETE', body: { prefixes: ids.map(id => `${user().id}/${id}`) } });
