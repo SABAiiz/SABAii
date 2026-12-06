@@ -94,7 +94,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
 
   // ---------- ดึง ----------
   async function pull() {
-    const uid = cloud.user().id, curKey = `cursor:${uid}`;
+    const uid = cloud.user().id, curKey = `cursor:v2:${uid}`;
     let cursor = (await meta(curKey)) || 0;
     const first = !cursor;
     dirty.clear();
