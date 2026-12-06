@@ -18,6 +18,7 @@ const FB_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2
 const APPLE_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M16.4 12.7c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>';
 const MAIL_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const REVIEW_EMAIL = 'play-review@sabaii.app'; // บัญชีผู้ตรวจของ Google Play (มีรหัสผ่าน) — ดู docs/google-play.md ข้อ 0.6
 
 /** เปิดหน้าเข้าสู่ระบบเต็มจอ · error = ข้อความจากรอบก่อน (กดยกเลิก ฯลฯ) · again = เคยเข้าแล้วแต่หลุด
     4 ทาง (แบบหน้าเข้าสู่ระบบของ fastwork): Google (ปุ่มหลักสีกรมท่า) · Facebook · Apple · อีเมล (รหัสทางอีเมล ไม่ต้องตั้งรหัสผ่าน) */
@@ -68,6 +69,10 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
     inLine ? h('a.lg-btn', { id: 'lg-external', href: outside }, 'เปิดใน Chrome / Safari') : h('p', 'กด ⋯ มุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์" หรือใช้อีเมลด้านล่าง'));
   const emailIn = h('input.lg-in', { id: 'acc-email-in', type: 'email', inputmode: 'email', autocomplete: 'email', placeholder: 'อีเมลของคุณ', 'aria-label': 'อีเมล', required: true });
   const codeIn = h('input.lg-in.code', { id: 'acc-code-in', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 8, placeholder: 'รหัสจากอีเมล', 'aria-label': 'รหัสจากอีเมล' });
+  // บัญชีผู้ตรวจของ Google Play: อีเมลนี้ = กรอกรหัสผ่านแทนการส่งรหัสทางอีเมล (ผู้ตรวจเปิดอีเมลของเราไม่ได้)
+  const passIn = h('input.lg-in', { id: 'acc-pass-in', type: 'password', autocomplete: 'current-password', placeholder: 'รหัสผ่าน', 'aria-label': 'รหัสผ่าน' });
+  const passBtn = h('button.lg-btn', { id: 'acc-pass', type: 'submit' }, h('span.lg-lbl', 'เข้าสู่ระบบ'));
+  const stepPass = h('form.lg-form', { novalidate: true, hidden: true }, passIn, passBtn);
   const sendBtn = h('button.lg-btn', { id: 'acc-send', type: 'submit' }, h('span.lg-lbl', 'ส่งรหัสไปที่อีเมล'));
   const okBtn = h('button.lg-btn', { id: 'acc-verify', type: 'submit' }, h('span.lg-lbl', 'ยืนยัน'));
   const sentTo = h('p.lg-note');
@@ -75,7 +80,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
   const resend = h('button.lg-link', { type: 'button' }, 'ส่งรหัสอีกครั้ง');
   const stepEmail = h('form.lg-form', { novalidate: true }, emailIn, sendBtn);
   const stepCode = h('form.lg-form', { novalidate: true, hidden: true }, sentTo, codeIn, okBtn);
-  const mailBox = h('div.lg-mail', { hidden: true }, stepEmail, stepCode, h('div.lg-links', back, resend));
+  const mailBox = h('div.lg-mail', { hidden: true }, stepEmail, stepCode, stepPass, h('div.lg-links', back, resend));
   const busyBtn = (b, on, text) => { b.disabled = on; b.firstChild.textContent = text; };
 
   const show = which => {
@@ -84,11 +89,12 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
     mailBox.hidden = which === 'choose';
     stepEmail.hidden = which !== 'email';
     stepCode.hidden = which !== 'code';
+    stepPass.hidden = which !== 'pass';
     resend.hidden = which !== 'code';
-    (which === 'email' ? emailIn : which === 'code' ? codeIn : null)?.focus();
+    (which === 'email' ? emailIn : which === 'code' ? codeIn : which === 'pass' ? passIn : null)?.focus();
   };
   mailBtn.onclick = () => show('email');
-  back.onclick = () => show(stepCode.hidden ? 'choose' : 'email');
+  back.onclick = () => show(stepCode.hidden && stepPass.hidden ? 'choose' : 'email');
 
   const send = async () => {
     const email = emailIn.value.trim();
@@ -101,6 +107,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
   };
   stepEmail.onsubmit = async e => {
     e.preventDefault(); say('');
+    if (emailIn.value.trim().toLowerCase() === REVIEW_EMAIL) { passIn.value = ''; show('pass'); return; }
     busyBtn(sendBtn, true, 'กำลังส่งรหัส…');
     const ok = await send();
     busyBtn(sendBtn, false, 'ส่งรหัสไปที่อีเมล');
@@ -124,6 +131,19 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
       history.replaceState(null, '', returnUrl() + '#/home');
       location.reload();
     } catch (e2) { say(e2.message); busyBtn(okBtn, false, 'ยืนยัน'); codeIn.select(); }
+  };
+
+  stepPass.onsubmit = async e => {
+    e.preventDefault(); say('');
+    if (!passIn.value) { passIn.focus(); return; }
+    if (!online()) return;
+    busyBtn(passBtn, true, 'กำลังเข้าสู่ระบบ…');
+    try {
+      await cloud.signInPassword(emailIn.value, passIn.value);
+      try { sessionStorage.setItem('sabaii-just-in', '1'); } catch {}
+      history.replaceState(null, '', returnUrl() + '#/home');
+      location.reload();
+    } catch (e2) { say(e2.message); busyBtn(passBtn, false, 'เข้าสู่ระบบ'); passIn.select(); }
   };
 
   const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone;

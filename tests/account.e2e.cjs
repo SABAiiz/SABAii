@@ -39,6 +39,9 @@ async function supa(route) {
     return json(200, { access_token: 'AT', refresh_token: 'RT', expires_in: 3600, user: { id: UID, email: EMAIL, user_metadata: { full_name: NAME } } });
   }
   // อีเมล: ขอรหัส → กรอกรหัส (รหัสที่ถูกคือ 12345678 — Supabase ตั้ง 8 หลัก · แอปรับ 6–8)
+  if (p === '/auth/v1/token' && u.searchParams.get('grant_type') === 'password') // บัญชีผู้ตรวจ Google Play
+    return body.email === 'play-review@sabaii.app' && body.password === 'REVIEW-PASS' ? json(200, { access_token: 'AT', refresh_token: 'RT', expires_in: 3600, user: { id: UID, email: body.email, user_metadata: {} } })
+      : json(400, { error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
   if (p === '/auth/v1/otp') return body.email && body.create_user ? json(200, {}) : json(400, { error_code: 'validation_failed' });
   if (p === '/auth/v1/verify') return body.type === 'email' && body.token === '12345678'
     ? json(200, { access_token: 'AT', refresh_token: 'RT', expires_in: 3600, user: { id: UID, email: body.email, user_metadata: {} } })
@@ -185,8 +188,17 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   await C.page.click('#acc-email');
   await C.page.fill('#acc-email-in', 'mind@'); await C.page.click('#acc-send');
   check('อีเมลผิดรูปแบบ → บอกให้แก้ ไม่ยิงไปเซิร์ฟเวอร์', /ใส่อีเมลให้ถูก/.test(await C.page.locator('.lg-err').textContent()) && !calls.includes('POST /auth/v1/otp'));
+  // บัญชีผู้ตรวจของ Google Play: อีเมลนี้ → ช่องรหัสผ่าน ไม่ส่งรหัสทางอีเมล
+  await C.page.fill('#acc-email-in', 'Play-Review@sabaii.app'); await C.page.click('#acc-send');
+  await C.page.waitForSelector('#acc-pass-in', { state: 'visible' });
+  check('ผู้ตรวจ Play: อีเมลผู้ตรวจ → ช่องรหัสผ่าน · ไม่ขอรหัสทางอีเมล', !calls.includes('POST /auth/v1/otp') && !(await C.page.locator('#acc-code-in').isVisible()));
+  await C.page.fill('#acc-pass-in', 'wrong'); await C.page.click('#acc-pass'); await wait(500);
+  check('ผู้ตรวจ Play: รหัสผ่านผิด → ข้อความไทย · ยังไม่เข้า', /รหัสผ่านไม่ถูกต้อง/.test(await C.page.locator('.lg-err').textContent()) && await gated(C.page));
+  await C.page.click('.lg-links .lg-link'); await C.page.waitForSelector('#acc-email-in', { state: 'visible' });
+  check('ผู้ตรวจ Play: ย้อนกลับ → กลับมาช่องอีเมล', !(await C.page.locator('#acc-pass-in').isVisible()));
   await C.page.fill('#acc-email-in', 'mind@school.ac.th'); await C.page.click('#acc-send');
   await C.page.waitForSelector('#acc-code-in', { state: 'visible' });
+  check('อีเมลทั่วไป → ส่งรหัสทางอีเมลตามเดิม (ไม่มีช่องรหัสผ่าน)', calls.includes('POST /auth/v1/otp') && !(await C.page.locator('#acc-pass-in').isVisible()));
   check('ช่องรหัสไม่ตัดที่ 6 (เก็บ 7 หลักได้) · ตัวอักษรไม่เข้า', await C.page.locator('#acc-code-in').evaluate(e => { e.value = '12ab34567'; e.dispatchEvent(new Event('input')); return e.value === '1234567'; }));
   await C.page.fill('#acc-code-in', '');
   check('ส่งรหัสแล้ว → ช่องกรอกรหัส + บอกอีเมลที่ส่งไป', /mind@school\.ac\.th/.test(await C.page.locator('.lg-note').textContent()));
