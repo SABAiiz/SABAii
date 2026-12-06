@@ -3548,3 +3548,28 @@ body.wall-on { background: #0C0F1D; }
 .kl-row .kl-filters button { color: #6B5BA8; }
 .kl-row .kl-filters button[aria-pressed="true"] { color: #2A1B6E; box-shadow: 0 1px 4px rgba(91,33,182,.18); }
 .kl-wrap { --kl-rainbow: linear-gradient(110deg, #0A6CF1, #7C4DFF 38%, #B44BEF 60%, #E0457B 85%, #F08A24); }
+
+/* 0.51 เจ้าของ: "สีองค์ประกอบบางอันแปลกๆ" — ทุกอย่างบนหน้าห้อง/หน้าคิวอาร์ใช้สีของห้องเอง ไม่ปนกรมท่า/ฟ้าของแอป
+   · หน้าคิวอาร์ชุดสีอ่อน: พื้นสีห้องทั้งจอ (เดิมไล่ลงสีเข้มจนเป็นน้ำตาลขี้ม้า) · ปุ่มขาวตัวหนังสือสีห้อง
+   · ช่องรหัส/ชื่อห้องสีเดียวกับคิวอาร์ (เดิมช่องรหัสฟ้าบนห้องสีเหลือง) */
+.qr-full.lite .qr-bg { background: radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,.55), transparent 60%), linear-gradient(175deg, var(--ta) 10%, var(--tb)); }
+.qr-full.lite .qr-x { background: rgba(255,255,255,.6); color: var(--qb); }
+.qr-full.lite .qr-btn { background: rgba(255,255,255,.58); color: var(--qb); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); }
+.qr-full.lite .qr-btn > span { background: #fff; color: var(--qb); }
+.qr-full.lite .qr-btn.p { background: #fff; color: var(--qb); box-shadow: 0 12px 24px -16px rgba(0,0,0,.4); }
+.qr-full.lite .qr-btn.p > span { background: var(--qa); color: #fff; }
+.qr-full.lite .qr-deco { background: rgba(255,255,255,.5); color: var(--qb); }
+.qr-full.lite .qr-pass { box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--qb) 60%, transparent); }
+.qr-name { color: var(--qb, var(--ink)); }
+.qr-code span { background: #EEF3FB; background: color-mix(in srgb, var(--qb, #0B1B4D) 8%, #fff); }
+.qr-sub, .qr-hint { color: color-mix(in srgb, var(--qb, #0B1B4D) 55%, #8A93A6); }
+
+/* หน้าห้อง: ชิปห้องที่เลือก · ปุ่มแชร์ QR/ตั้งค่า · คำว่า "ห้อง" · วง "ทั้งห้อง" = สีเข้มของห้อง (ชุดอ่อน) */
+.rm-cover:not(.dk) .rm-pill.on { background: var(--tdeep, var(--ink)); }
+.rm-cover:not(.dk) .rm-pill:not(.on), .rm-cover:not(.dk) .rm-pill.add { color: var(--tdeep, var(--ink)); }
+.rm-cover:not(.dk) .rm-hbtn { color: var(--tdeep, var(--ink)); }
+.rm-cover .rm-more .rm-face, .rm-cover.dk .rm-more .rm-face { background: color-mix(in srgb, var(--ta) 55%, #fff); color: var(--tdeep, var(--ink)); }
+/* จอกว้าง (คอม/แท็บเล็ต): ปกเต็มจอแต่แผ่นขาวกว้างแค่กลาง → ข้าง ๆ เคยตัดเป็นขอบตรงแข็ง ๆ ให้จางลงแทน */
+@media (min-width: 700px) {
+  .rm-cv-bg { -webkit-mask: linear-gradient(180deg, #000 calc(100% - 90px), transparent); mask: linear-gradient(180deg, #000 calc(100% - 90px), transparent); }
+}
