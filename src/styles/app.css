@@ -3523,3 +3523,8 @@ body.wall-on { background: #0C0F1D; }
 .kl-slide-bar { box-shadow: none; }
 .kl-slide-bar small { color: #6B5BA8; }
 .kl-slide-bar b { color: #2A1B6E; }
+/* 0.49.7 ระยะใต้สไลด์ประกาศกระชับขึ้น (เจ้าของ: ช่วงจุด → แท็บ → ชิปวิชา โล่งเกิน) */
+.kl-dots { padding: 10px 0 0; }
+.kl-filters { margin-top: 0; }
+.kl-filters button { padding: 8px 0 9px; }
+.kl-chips { margin-top: 10px; }
