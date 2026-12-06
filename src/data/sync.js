@@ -9,6 +9,7 @@ import { DEFAULT_SUBJECTS, mergePageBody, mergePageHead, pageBody } from './stor
 
 export const KIND = { tasks: 'task', subjects: 'subject', attachments: 'attachment', prefs: 'pref', books: 'book', pages: 'page' };
 const bodyFile = id => `page-${id}.json`;
+const wirePageBody = body => body && { ...body, imgs: body.imgs.map(({ blob, ...image }) => image) };
 const TABLE = Object.fromEntries(Object.entries(KIND).map(([t, k]) => [k, t]));
 /** ค่าตั้งที่เป็นของเครื่องนี้เท่านั้น ไม่ส่งขึ้นบัญชี */
 export const LOCAL_PREFS = new Set(['seeded']);
@@ -240,7 +241,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
           if (entryVersion(current) !== entryVersion(item)) return null;
           if (item.mutation) return { entry: item, page };
           // Pending writes from older installed versions gain a stable ID before any request.
-          const entry = pageEntry(item.id, item.at);
+          const entry = { ...pageEntry(item.id, item.at), legacy: true };
           return await db.pageChange(item.id, page, entry, entryVersion(item)) ? { entry, page } : null;
         });
         if (draft) await publishPage(draft, uploaded, filesKey);
@@ -255,12 +256,14 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   async function publishPage({ entry, page }, uploaded, filesKey) {
     const { id, mutation } = entry;
     for (let attempt = 0; attempt < 4; attempt++) {
-      const remote = await cloud.readPage(id, mutation);
+      const remote = await cloud.readPage(id, mutation, entry.legacy === true);
       const alreadySaved = remote?.acknowledged === true;
       if (page && remote?.deleted && !alreadySaved) throw new Error('หน้านี้ถูกลบจากอีกเครื่อง ยังเก็บฉบับที่แก้ไว้ในเครื่อง');
       const latest = page ? await loadPageBody(id, remote, page) : null;
+      const legacy = page && remote?.data?.has_body && !remote.data.body_revision ? latest : null;
+      const base = page?.body_base || (entry.legacy ? remote?.legacy_body : null);
       const body = !page || (alreadySaved && remote.deleted) ? null : alreadySaved ? latest
-        : page.need_body && !page.body_base ? latest : mergePageBody(page.body_base, page, latest);
+        : page.need_body && !page.body_base ? latest : mergePageBody(base, page, latest);
       const data = body ? (alreadySaved ? remote.data : mergePageHead(page.head_base, wire('page', page), remote?.data)) : null;
       for (const image of body?.imgs || []) {
         if (image.blob && !uploaded.has(image.id)) {
@@ -269,8 +272,9 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
           await setMeta(filesKey, [...uploaded]);
         }
       }
-      const payload = body && { ...body, imgs: body.imgs.map(({ blob, ...image }) => image) };
-      const revision = alreadySaved ? remote.seq : await cloud.writePage(id, remote?.seq ?? null, mutation, data, payload);
+      const revision = alreadySaved ? remote.seq : await cloud.writePage(
+        id, remote?.seq ?? null, mutation, data, wirePageBody(body), wirePageBody(legacy),
+      );
       if (revision === null) continue;
 
       await store.withPage(id, async () => {

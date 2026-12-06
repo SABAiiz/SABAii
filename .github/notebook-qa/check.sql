@@ -11,7 +11,7 @@ declare
   revision bigint;
 begin
   if public.sync_page_read('p', null) #>> '{seq}' is distinct from '1' then raise exception 'legacy snapshot missing'; end if;
-  revision := public.sync_page_write('p', 1, first_op, header, body_a)::bigint;
+  revision := public.sync_page_write('p', 1, first_op, header, body_a, body_a)::bigint;
   if revision is distinct from 2 then raise exception 'first write failed'; end if;
   if public.sync_page_write('p', 1, second_op, header, body_ab) is not null then raise exception 'stale write succeeded'; end if;
   if public.sync_page_read('p', null) -> 'body' is distinct from body_a then raise exception 'stale write modified body'; end if;
@@ -19,6 +19,7 @@ begin
   if revision is distinct from 3 then raise exception 'retry failed'; end if;
   if public.sync_page_write('p', revision, first_op, header, body_a) is distinct from '2' then raise exception 'receipt missing'; end if;
   if public.sync_page_read('p', first_op) ->> 'acknowledged' is distinct from 'true' then raise exception 'receipt not visible'; end if;
+  if public.sync_page_read('p', null, true) -> 'legacy_body' is distinct from body_a then raise exception 'legacy snapshot was not retained'; end if;
   if public.sync_page_read('p', null) -> 'body' is distinct from body_ab then raise exception 'retry did not preserve current body'; end if;
   begin
     perform public.sync_push('[{"kind":"page","id":"p","data":{"id":"p"},"updated_at":"2026-01-01T00:00:00Z"}]');
@@ -38,8 +39,8 @@ $$;
 reset role;
 do $$
 begin
-  if has_function_privilege('anon','public.sync_page_write(text,bigint,uuid,jsonb,jsonb)','EXECUTE') then raise exception 'anon write grant'; end if;
-  if has_function_privilege('anon','public.sync_page_read(text,uuid)','EXECUTE') then raise exception 'anon read grant'; end if;
+  if has_function_privilege('anon','public.sync_page_write(text,bigint,uuid,jsonb,jsonb,jsonb)','EXECUTE') then raise exception 'anon write grant'; end if;
+  if has_function_privilege('anon','public.sync_page_read(text,uuid,boolean)','EXECUTE') then raise exception 'anon read grant'; end if;
 end;
 $$;
 select 'Notebook migration checks passed' as result;

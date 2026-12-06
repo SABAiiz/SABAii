@@ -1,0 +1,154 @@
+const assert = require('node:assert/strict');
+const { createHmac } = require('node:crypto');
+const { readFile } = require('node:fs/promises');
+const { createServer } = require('node:http');
+const path = require('node:path');
+const test = require('node:test');
+const { chromium, devices } = require('playwright');
+const { SESSION } = require('../../tests/fake-login.cjs');
+
+const uid = '00000000-0000-0000-0000-000000000001';
+const encoding = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+const message = encoding({ alg: 'HS256', typ: 'JWT' }) + '.' + encoding({
+  role: 'authenticated', sub: uid, exp: Math.floor(Date.now() / 1000) + 3600,
+});
+const token = message + '.' + createHmac('sha256', process.env.QA_JWT_SECRET).update(message).digest('base64url');
+const session = { ...SESSION, access_token: token, user: { ...SESSION.user, id: uid } };
+const rest = 'http://127.0.0.1:3000';
+const supabase = 'https://mojdvfzalfemenpxsoub.supabase.co';
+const expected = { strokes: ['first', 'offline-A'], text: 'updated-B' };
+const stroke = id => ({ id, t: 'pen', c: '#000000', w: 3, p: [15, 15, 0.5, 20, 20, 0.5] });
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+
+async function latest(id) {
+  const response = await fetch(rest + '/rpc/sync_page_read', {
+    method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+    body: JSON.stringify({ p_id: id, p_mutation: null }),
+  });
+  assert.equal(response.status, 200, await response.clone().text());
+  return await response.json();
+}
+
+async function eventually(check) {
+  for (let attempt = 0; attempt < 120; attempt++) {
+    if (await check()) return;
+    await new Promise(resolve => setTimeout(resolve, 250));
+  }
+  assert.fail('condition did not become true');
+}
+
+test('the previous PWA updates with a queued legacy notebook edit via PostgREST', { timeout: 120000 }, async t => {
+  let root = path.resolve(process.env.QA_OLD_DIST);
+  const newRoot = path.resolve('dist');
+  const files = new Map();
+  const server = createServer(async (req, res) => {
+    const pathname = new URL(req.url, 'http://localhost').pathname;
+    const file = path.resolve(root, '.' + (pathname === '/app/' ? '/app/index.html' : pathname));
+    if (!file.startsWith(root + path.sep)) return res.writeHead(404).end();
+    try {
+      const body = await readFile(file);
+      res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body);
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const appURL = 'http://127.0.0.1:' + server.address().port + '/app/';
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  async function device() {
+    const mobile = await browser.newContext({ ...devices['Pixel 7'], serviceWorkers: 'allow', locale: 'th-TH' });
+    let apiBlocked = false;
+    await mobile.addInitScript(value => { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', value); }, JSON.stringify(session));
+    await mobile.route(supabase + '/**', async route => {
+      if (apiBlocked) return route.abort('internetdisconnected');
+      const req = route.request(), loc = new URL(req.url()), endpoint = loc.pathname;
+      const json = (value, status = 200) => route.fulfill({ status, headers: cors, json: value });
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (endpoint === '/rest/v1/items' || /^\/rest\/v1\/rpc\/sync_(push|page_read|page_write)$/.test(endpoint)) {
+        const response = await fetch(rest + endpoint.slice('/rest/v1'.length) + loc.search, {
+          method: req.method(),
+          headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+          body: req.postData() ?? undefined,
+        });
+        return route.fulfill({ status: response.status, headers: { ...cors, 'content-type': 'application/json' }, body: await response.text() });
+      }
+      if (endpoint.startsWith('/storage/v1/object/')) {
+        const key = endpoint.replace('/authenticated/', '/');
+        if (req.method() === 'POST') { files.set(key, req.postDataBuffer()); return json({ Key: key }); }
+        if (req.method() === 'GET' && files.has(key)) return route.fulfill({ status: 200, headers: cors, body: files.get(key) });
+        return json({}, 404);
+      }
+      if (endpoint === '/rest/v1/profiles') return json([]);
+      return json({});
+    });
+    return {
+      block: value => { apiBlocked = value; },
+      offline: value => mobile.setOffline(value),
+      async open() {
+        const page = await mobile.newPage();
+        await page.goto(appURL, { waitUntil: 'domcontentloaded' });
+        const skip = page.locator('#ob-skip');
+        if (await skip.waitFor({ timeout: 3000 }).then(() => true, () => false)) await skip.click();
+        await page.locator('button.tile').first().waitFor();
+        await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+        return page;
+      },
+    };
+  }
+  const a = await device();
+  let pageA = await a.open();
+  const cacheOld = await pageA.evaluate(async () => (await caches.keys()).find(name => name.startsWith('sabaii-v')));
+  assert.ok(cacheOld);
+  const id = await pageA.evaluate(async first => {
+    const store = window.__sabaii;
+    const book = await store.addBook({ title: 'Upgrade fixture' });
+    const page = store.pagesOf(book.id)[0];
+    await store.savePage({ ...page, strokes: [first], texts: [{ id: 'text', v: 'before', x: 20, y: 30, w: 100, s: 16, c: '#000' }] });
+    return page.id;
+  }, stroke('first'));
+  await eventually(async () => files.size > 0 && (await latest(id))?.data?.has_body === true);
+  a.block(true);
+  await a.offline(true);
+  await pageA.close();
+  pageA = await a.open();
+  await pageA.evaluate(async ({ id, queued }) => {
+    const store = window.__sabaii, page = store.state.pages.find(p => p.id === id);
+    await store.savePage({ ...page, strokes: [...page.strokes, queued] });
+  }, { id, queued: stroke('offline-A') });
+  await pageA.close();
+  pageA = await a.open();
+  assert.deepEqual(await pageA.evaluate(id => window.__sabaii.state.pages.find(p => p.id === id).strokes.map(s => s.id), id), ['first', 'offline-A']);
+
+  root = newRoot;
+  const b = await device();
+  const pageB = await b.open();
+  await pageB.waitForFunction(id => window.__sabaii?.state.pages.find(p => p.id === id)?.texts?.[0]?.v === 'before', id);
+  await pageB.evaluate(async id => {
+    const store = window.__sabaii, page = store.state.pages.find(p => p.id === id);
+    await store.savePage({ ...page, texts: page.texts.map(v => ({ ...v, v: 'updated-B' })) });
+  }, id);
+  await eventually(async () => (await latest(id))?.body?.texts[0]?.v === 'updated-B');
+
+  await a.offline(false);
+  await pageA.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+  await pageA.waitForFunction(async old => {
+    const names = await caches.keys();
+    return names.some(name => name.startsWith('sabaii-v') && name !== old) && !names.includes(old);
+  }, cacheOld);
+  await pageA.close();
+  pageA = await a.open();
+  a.block(false);
+  await pageA.evaluate(() => window.dispatchEvent(new Event('online')));
+  await eventually(async () => (await latest(id))?.body?.strokes.length === 2);
+  const remote = await latest(id);
+  assert.deepEqual({ strokes: remote.body.strokes.map(s => s.id).sort(), text: remote.body.texts[0].v }, expected);
+  const c = await device();
+  const pageC = await c.open();
+  await pageC.waitForFunction(id => window.__sabaii?.state.pages.find(p => p.id === id)?.texts?.[0]?.v === 'updated-B', id);
+  const fresh = await pageC.evaluate(id => {
+    const p = window.__sabaii.state.pages.find(p => p.id === id);
+    return { strokes: p.strokes.map(s => s.id).sort(), text: p.texts[0].v };
+  }, id);
+  assert.deepEqual(fresh, expected);
+});
