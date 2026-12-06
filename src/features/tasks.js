@@ -222,11 +222,15 @@ export function tasksView(root) {
 
   put(root, h('div.kl-wrap', { 'data-art': localStorage.getItem('sabaii.klart') === 'sticky' ? 'sticky' : 'paper' }, bar,
     k ? '' : promos(),
-    h('nav.kl-filters', { 'aria-label': 'สถานะงาน' }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { tv.filter = key; app.refresh(); } },
-      label, h('em', String(n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
-    subs.length > 1 ? h('div.kl-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' }, [{ id: '', name: 'ทุกวิชา' }, ...subs].map(s =>
-      h('button.chip' + (s.id === tv.subj ? '.on' : ''), { type: 'button', 'aria-pressed': String(s.id === tv.subj), onclick: () => { tv.subj = s.id; app.refresh(); } },
-        s.id ? h('i', { style: { background: s.color || '#69778F' } }) : '', s.id ? nameOf(s) : s.name))) : '',
+    /* 0.49.8 แถวเดียว: สถานะเป็นปุ่มเม็ดยาเล็ก (ซ้าย) + วิชาเลื่อนต่อท้าย · แตะวิชาที่เลือกอยู่อีกที = ทุกวิชา (ไม่ต้องมีชิป "ทุกวิชา") */
+    h('div.kl-row', { role: 'toolbar', 'aria-label': 'กรองงาน' },
+      h('nav.kl-filters', { 'aria-label': 'สถานะงาน' }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { tv.filter = key; app.refresh(); } },
+        label, n ? h('em', String(n)) : '', key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
+      subs.length > 1 ? h('div.kl-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' }, subs.map(s => {
+        const on = s.id === tv.subj;
+        return h('button.chip' + (on ? '.on' : ''), { type: 'button', 'aria-pressed': String(on), 'aria-label': on ? `${nameOf(s)} · แตะอีกครั้งเพื่อดูทุกวิชา` : nameOf(s), onclick: () => { tv.subj = on ? '' : s.id; app.refresh(); } },
+          h('i', { style: { background: s.color || '#69778F' } }), nameOf(s), on ? h('span.x', { html: ic('close') }) : '');
+      })) : ''),
     k ? h('p.kl-found', `เจอ ${list.length} งาน สำหรับ “${tv.q.trim()}”`) : '',
     list.length ? h('section.kl-board', { 'aria-label': 'งานเรียงตามวันส่ง' }, cols)
       : !all.length
@@ -234,6 +238,10 @@ export function tasksView(root) {
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('camera') }, 'ถ่ายโน้ต'), h('button.btn.ghost', { onclick: () => addTask('text') }, 'พิมพ์'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
         : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : 'ส่งครบทุกงานแล้ว เก่งมาก'))));
+  requestAnimationFrame(() => {
+    const on = root.querySelector('.kl-row .chip.on'), row = on?.closest('.kl-row'); // วิชาที่เลือกอยู่ขวาสุด → เลื่อนแถวให้เห็นเสมอ
+    if (on && on.offsetLeft + on.offsetWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2;
+  });
   requestAnimationFrame(() => { lastCols.forEach(place); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
 }
 const subjExists = id => !!id && S().subjects.some(s => s.id === id);
