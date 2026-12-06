@@ -160,7 +160,8 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
 
     /** แถวที่เปลี่ยนหลัง seq ที่เคยดึง เรียงตาม seq */
     async pull(after = 0, limit = 500) {
-      const r = await api(`/rest/v1/items?select=kind,id,data,deleted,updated_at,seq&seq=gt.${Number(after) || 0}&order=seq.asc&limit=${limit}`);
+      const r = await api(`/rest/v1/items?select=kind,id,data,deleted,updated_at,seq&seq=gt.${Number(after) || 0}&order=seq.asc&limit=${limit}`,
+        { headers: { 'X-Client-Info': 'sabaii-notebook-v2' } });
       return r.json();
     },
     async push(items) {

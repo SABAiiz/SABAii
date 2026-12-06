@@ -17,6 +17,10 @@ create table public.items (
   seq bigint not null,
   primary key (user_id, kind, id)
 );
+grant usage on schema auth to authenticated;
+grant select on public.items to authenticated;
+alter table public.items enable row level security;
+create policy "items: read own" on public.items for select to authenticated using (user_id = auth.uid());
 insert into auth.users values ('00000000-0000-0000-0000-000000000001'), ('00000000-0000-0000-0000-000000000002');
 insert into public.items values (
   '00000000-0000-0000-0000-000000000001', 'page', 'p', '{"id":"p","has_body":true}', false,

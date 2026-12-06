@@ -487,3 +487,18 @@ test('upgrading a legacy offline edit preserves later text and the queued stroke
   assert.equal(result.texts[0].v, 'new-B');
   assert.equal(await a.sync.pendingCount(), 0);
 });
+
+test('the first upload preserves all edits made while the new page was offline', async () => {
+  const srv = fakeServer(), cloud = srv.cloudFor('u');
+  const a = await device(cloud);
+  cloud.setOffline(true);
+  const book = await a.store.addBook({ title: 'Offline notebook' });
+  const [page] = a.store.pagesOf(book.id);
+  const first = await a.store.savePage({ ...page, strokes: [{ id: 'first' }] });
+  await a.store.savePage({ ...first, strokes: [...first.strokes, { id: 'second' }] });
+  cloud.setOffline(false);
+  await a.sync.syncNow();
+  const b = await device(srv.cloudFor('u'));
+  await b.sync.syncNow();
+  assert.deepEqual(strokeIds(b.store.pagesOf(book.id)[0]), ['first', 'second']);
+});

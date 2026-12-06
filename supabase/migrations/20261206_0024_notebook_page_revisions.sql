@@ -139,3 +139,14 @@ begin
   return n;
 end;
 $function$;
+
+-- A cached client can discard its local outbox on pull before it ever calls
+-- sync_push. Only revision-aware clients may consume converted page rows.
+alter policy "items: read own" on public.items
+using (
+  user_id = (select auth.uid())
+  and (
+    kind <> 'page' or not (coalesce(data, '{}'::jsonb) ? 'body_revision')
+    or nullif(current_setting('request.headers', true), '')::jsonb ->> 'x-client-info' = 'sabaii-notebook-v2'
+  )
+);

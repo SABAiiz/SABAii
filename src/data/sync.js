@@ -94,7 +94,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
 
   // ---------- ดึง ----------
   async function pull() {
-    const uid = cloud.user().id, curKey = `cursor:${uid}`;
+    const uid = cloud.user().id, curKey = `cursor:v2:${uid}`;
     let cursor = (await meta(curKey)) || 0;
     const first = !cursor;
     dirty.clear();
@@ -272,8 +272,10 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       const latest = page ? await loadPageBody(id, remote, page) : null;
       const legacy = page && remote?.data?.has_body && !remote.data.body_revision ? latest : null;
       const base = page?.body_base || (entry.legacy ? remote?.legacy_body : null);
-      const body = !page || (alreadySaved && remote.deleted) ? null : alreadySaved ? latest
-        : page.need_body && !page.body_base ? latest : mergePageBody(base, page, latest);
+      const body = !page || (alreadySaved && remote.deleted) ? null
+        : !remote ? pageBody(page)
+        : alreadySaved || (page.need_body && !page.body_base) ? latest
+        : mergePageBody(base, page, latest);
       const data = body ? (alreadySaved ? remote.data : mergePageHead(page.head_base, wire('page', page), remote?.data)) : null;
       for (const image of body?.imgs || []) {
         if (image.blob && !uploaded.has(image.id)) {

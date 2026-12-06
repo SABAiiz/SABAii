@@ -42,10 +42,6 @@ jobs:
           docker exec -i "$PG_CONTAINER" psql -U postgres -X -v ON_ERROR_STOP=1 <<'SQL'
           create role qa_authenticator noinherit login password 'local-gateway-ci';
           grant anon, authenticated to qa_authenticator;
-          grant usage on schema auth to authenticated;
-          grant select on public.items to authenticated;
-          alter table public.items enable row level security;
-          create policy items_read_own on public.items for select to authenticated using (user_id = auth.uid());
           SQL
           docker run -d --name notebook-postgrest --network host \
             -e PGRST_DB_URI=postgresql://qa_authenticator:local-gateway-ci@127.0.0.1:5432/postgres \

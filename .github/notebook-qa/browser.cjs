@@ -81,7 +81,7 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
       if (endpoint === '/rest/v1/items' || /^\/rest\/v1\/rpc\/sync_(push|page_read|page_write)$/.test(endpoint)) {
         const response = await fetch(rest + endpoint.slice('/rest/v1'.length) + loc.search, {
           method: req.method(),
-          headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+          headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', 'x-client-info': req.headers()['x-client-info'] || '' },
           body: req.postData() ?? undefined,
         });
         const body = await response.text();
@@ -145,16 +145,23 @@ test('the previous PWA updates with a queued legacy notebook edit via PostgREST'
   }, id);
   await eventually(async () => (await latest(id))?.body?.texts[0]?.v === 'updated-B');
 
+  // An old app can resume while the new worker is still installing. Verify its
+  // pull cannot drop queued work after B published the converted page.
+  const legacyPullsBefore = apiJournal.filter(([label, endpoint]) => label === 'A' && endpoint === '/rest/v1/items').length;
+  a.block(false);
   await a.offline(false);
+  await pageA.bringToFront();
+  await pageA.evaluate(() => window.dispatchEvent(new Event('online')));
+  await eventually(() => apiJournal.filter(([label, endpoint]) => label === 'A' && endpoint === '/rest/v1/items').length > legacyPullsBefore);
+  assert.deepEqual(await pageA.evaluate(id => window.__sabaii.state.pages.find(p => p.id === id).strokes.map(s => s.id), id), ['first', 'offline-A']);
+  const cacheNew = (await readFile(path.join(newRoot, 'app/sw.js'), 'utf8')).match(/const CACHE = '([^']+)'/)[1];
   await pageA.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
-  await pageA.waitForFunction(async old => {
-    const names = await caches.keys();
-    return names.some(name => name.startsWith('sabaii-v') && name !== old) && !names.includes(old);
-  }, cacheOld);
+  await pageA.waitForFunction(async expectedCache => (await caches.keys()).includes(expectedCache), cacheNew);
   await pageA.close();
   a.block(false);
   pageA = await a.open();
   await pageA.bringToFront();
+  await pageA.waitForFunction(async () => !!(await import('/app/src/data/cloud.js')).createCloud().readPage);
   await pageA.evaluate(() => window.dispatchEvent(new Event('online')));
   try {
     await eventually(async () => (await latest(id))?.body?.strokes.length === 2);

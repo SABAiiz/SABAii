@@ -13,6 +13,10 @@ begin
   if public.sync_page_read('p', null) #>> '{seq}' is distinct from '1' then raise exception 'legacy snapshot missing'; end if;
   revision := public.sync_page_write('p', 1, first_op, header, body_a, body_a)::bigint;
   if revision is distinct from 2 then raise exception 'first write failed'; end if;
+  if exists (select 1 from public.items where id = 'p' and kind = 'page') then raise exception 'legacy pull saw a converted page'; end if;
+  perform set_config('request.headers', '{"x-client-info":"sabaii-notebook-v2"}', false);
+  if not exists (select 1 from public.items where id = 'p' and kind = 'page') then raise exception 'new client could not pull revision'; end if;
+  perform set_config('request.headers', '{}', false);
   if public.sync_page_write('p', 1, second_op, header, body_ab) is not null then raise exception 'stale write succeeded'; end if;
   if public.sync_page_read('p', null) -> 'body' is distinct from body_a then raise exception 'stale write modified body'; end if;
   revision := public.sync_page_write('p', revision, second_op, header, body_ab)::bigint;

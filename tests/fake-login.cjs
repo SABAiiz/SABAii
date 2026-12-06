@@ -4,11 +4,30 @@ const SESSION = { access_token: 'TEST', refresh_token: 'TEST', expires_at: 41024
 
 async function signedIn(ctx) {
   await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); } catch {} }, JSON.stringify(SESSION));
+  const pages = new Map();
+  let revision = 0;
   await ctx.route('https://*.supabase.co/**', route => {
     const req = route.request(), p = new URL(req.url()).pathname;
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
-    const body = p === '/rest/v1/items' ? [] : p === '/rest/v1/rpc/sync_push' ? 0 : {};
+    let body = p === '/rest/v1/items' ? [] : p === '/rest/v1/rpc/sync_push' ? 0 : {};
+    if (p === '/rest/v1/rpc/sync_page_read') {
+      const data = req.postDataJSON();
+      const page = pages.get(data.p_id);
+      body = page ? { ...page, acknowledged: page.mutation === data.p_mutation } : null;
+    }
+    if (p === '/rest/v1/rpc/sync_page_write') {
+      const data = req.postDataJSON();
+      const previous = pages.get(data.p_id);
+      if ((previous?.seq ?? null) !== data.p_expected) body = null;
+      else {
+        body = String(++revision);
+        pages.set(data.p_id, {
+          seq: body, mutation: data.p_mutation, deleted: data.p_body === null, body: data.p_body,
+          data: { ...data.p_data, body_revision: body, has_body: data.p_body !== null },
+        });
+      }
+    }
     return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
   });
   return ctx;
