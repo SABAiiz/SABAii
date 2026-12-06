@@ -13,7 +13,6 @@ import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, 
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 import { addTask, addNote, editTask, noteEl } from './add.js';
 import { notePane } from './notestyle.js';
-import { initHandsfree, stopHandsfree } from './handsfree.js';
 import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
 import { withPhoto } from './account.js';
 
@@ -121,7 +120,7 @@ function setVis(v) {
     document.body.classList.toggle('note-mode', nm);
     app.updateNav?.();
     if (nm) { syncNote(); if (!history.state?.note) pushBack({ note: 1 }); } // 0.22.5: เปิดกลับมา = ค้างที่งาน/โน้ตเดิม (ไม่รีเซ็ตไปงานแรก)
-    else { stopHandsfree(); fromWall = false; setWall(false); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = ปิดกล้อง + เอางานที่เปิดชั่วคราวออก + ปิดคลัง
+    else { fromWall = false; setWall(false); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = เอางานที่เปิดชั่วคราวออก + ปิดคลัง
   }
 }
 export function setSnap(i, fromBack = false, felt = false) {
@@ -327,13 +326,9 @@ function initNoteUi() {
   libBtn();
   $('#note-add').onclick = () => pages[cur] && addNote(pages[cur], 'pick');
   $('#note-peek').onclick = () => goPage(cur + 1 < pages.length ? cur + 1 : 0);
-  // 0.22: ปุ่มนาฬิกามุมขวาบน (แทนปุ่มมือ) = ตั้งเตือนงานที่ดูอยู่ · ตั้งแล้วมีเวลาติดใต้ปุ่ม
+  // 0.22: ปุ่มนาฬิกามุมขวาบน = ตั้งเตือนงานที่ดูอยู่ · ตั้งแล้วมีเวลาติดใต้ปุ่ม
   const clock = h('button.fab', { id: 'note-clock', 'aria-label': 'เตือนงานนี้', onclick: () => taskRemindModal(task(pages[cur])) });
   $('#note-ui').append(clock);
-  initHandsfree({
-    note: d => { const row = stage.children[cur]?.querySelector('.nrow'), it = row?.querySelector('.nitem'); if (it) row.scrollBy({ left: d * (it.offsetWidth + 14), behavior: 'smooth' }); },
-    task: d => goPage(cur + d),
-  });
 }
 let tick;
 function syncNote() {
