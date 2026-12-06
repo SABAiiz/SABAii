@@ -8,10 +8,10 @@ import { createSync } from '../src/data/sync.js';
 
 function fakeServer() {
   const rows = new Map(); // `${uid}|${kind}|${id}` → row
-  const files = new Map();
+  const files = new Map(), bodies = new Map(), receipts = new Map();
   let seq = 0;
   return {
-    rows, files,
+    rows, files, bodies,
     cloudFor(uid, email = uid + '@x.test') {
       let signedIn = true, offline = false;
       const chk = () => { if (offline) { const e = new Error('offline'); e.offline = true; throw e; } };
@@ -38,7 +38,26 @@ function fakeServer() {
         async upload(id, blob) { chk(); files.set(`${uid}/${id}`, blob); },
         async download(id) { chk(); const b = files.get(`${uid}/${id}`); if (!b) throw new Error('404'); return b; },
         async removeFiles(ids) { chk(); ids.forEach(id => files.delete(`${uid}/${id}`)); },
-        async uploadJSON(name, obj) { chk(); files.set(`${uid}/${name}`, JSON.stringify(obj)); },
+        async readPage(id, mutation) {
+          chk();
+          const key = `${uid}|page|${id}`, row = rows.get(key);
+          return row ? { ...structuredClone(row), seq: String(row.seq), body: structuredClone(bodies.get(key)), acknowledged: receipts.has(`${key}|${mutation}`) } : null;
+        },
+        async writePage(id, expected, mutation, data, body) {
+          chk();
+          const key = `${uid}|page|${id}`, previous = rows.get(key);
+          if (receipts.has(`${key}|${mutation}`)) return receipts.get(`${key}|${mutation}`);
+          if ((previous ? String(previous.seq) : null) !== expected) return null;
+          const revision = ++seq;
+          rows.set(key, {
+            user_id: uid, id, kind: 'page', seq: revision, deleted: !body,
+            updated_at: new Date().toISOString(),
+            data: { ...data, body_revision: String(revision), has_body: !!body },
+          });
+          if (body) bodies.set(key, JSON.parse(JSON.stringify(body))); else bodies.delete(key);
+          receipts.set(`${key}|${mutation}`, String(revision));
+          return String(revision);
+        },
         async downloadJSON(name) { chk(); const b = files.get(`${uid}/${name}`); if (!b) throw new Error('404'); return JSON.parse(b); },
       };
     },
@@ -189,7 +208,7 @@ test('ซิงก์ซ้ำไม่ทำให้จอวาดใหม�
   assert.equal(emits, 0);
 });
 
-test('สมุดจด: เล่ม + หน้า (เส้น ข้อความ รูปในหน้า) ไปอีกเครื่อง · เนื้อหาไม่อยู่ในแถว · ลบหน้าแล้วไฟล์หาย', async () => {
+test('สมุดจด: เล่ม + หน้าไปอีกเครื่อง · เนื้อหาแยกจากแถว · ลบหน้าแล้วเนื้อหาถูกลบ', async () => {
   const srv = fakeServer();
   const A = await device(srv.cloudFor('u1'));
   const b = await A.store.addBook({ title: 'สมุดคณิต' });
@@ -205,7 +224,7 @@ test('สมุดจด: เล่ม + หน้า (เส้น ข้อค
   assert.equal(row.data.has_body, true);
   assert.equal('strokes' in row.data, false);
   assert.equal('shapes' in row.data, false); // 0.14: รูปทรง/เส้นเชื่อมไปในไฟล์เนื้อหา ไม่ไปกับแถว
-  assert.ok(srv.files.has(`u1/page-${p0.id}.json`) && srv.files.has('u1/i1'));
+  assert.ok(srv.bodies.has(`u1|page|${p0.id}`) && srv.files.has('u1/i1'));
 
   const B = await device(srv.cloudFor('u1'));
   await B.sync.syncNow();
@@ -230,10 +249,10 @@ test('สมุดจด: เล่ม + หน้า (เส้น ข้อค
   await A.sync.syncNow(); await B.sync.syncNow();
   assert.equal(B.store.state.books.length, 0);
   assert.equal(B.store.state.pages.length, 0);
-  assert.equal(srv.files.has(`u1/page-${p0.id}.json`), false);
+  assert.equal(srv.bodies.has(`u1|page|${p0.id}`), false);
 });
 
-test('หน้าที่ยังโหลดเนื้อหาไม่เสร็จ: ย้ายลำดับไม่เอาหน้าว่างไปทับ · เขียนเองระหว่างรอ = ของในเครื่องชนะ', async () => {
+test('หน้าที่ยังโหลดเนื้อหาไม่เสร็จ: ดึงใหม่ได้โดยไม่เขียนทับข้อมูล', async () => {
   const srv = fakeServer();
   const A = await device(srv.cloudFor('u1'));
   const b = await A.store.addBook({ title: 'สมุด' });
@@ -241,12 +260,12 @@ test('หน้าที่ยังโหลดเนื้อหาไม่�
   await A.store.savePage({ ...p0, strokes: [{ id: 's1', t: 'pen', c: '#000', w: 6, p: [1, 1, 1] }] });
   await A.sync.syncNow();
   const bc = srv.cloudFor('u1'); const B = await device(bc);
-  const realDl = bc.downloadJSON; bc.downloadJSON = async () => { throw new Error('500'); }; // เนื้อหาโหลดไม่ได้ชั่วคราว
+  const realDl = bc.readPage; bc.readPage = async () => { throw new Error('500'); }; // เนื้อหาโหลดไม่ได้ชั่วคราว
   await B.sync.syncNow();
   assert.equal(B.store.state.pages.find(x => x.id === p0.id).need_body, true);
   await B.sync.syncNow();
-  assert.equal(JSON.parse(srv.files.get(`u1/page-${p0.id}.json`)).strokes.length, 1); // ไม่โดนทับด้วยหน้าว่าง
-  bc.downloadJSON = realDl;
+  assert.equal(srv.bodies.get(`u1|page|${p0.id}`).strokes.length, 1); // ไม่โดนทับด้วยหน้าว่าง
+  bc.readPage = realDl;
   await B.sync.syncNow();
   assert.equal(B.store.state.pages.find(x => x.id === p0.id).strokes.length, 1);
 });
@@ -264,4 +283,161 @@ test('ข้อมูลที่มีก่อนรุ่นที่มี�
   assert.ok(kinds.includes('task:งานเก่า') && kinds.includes('book:สมุดเก่า') && kinds.some(k => k === 'subject:เคมี'), kinds.join(' '));
   assert.ok(kinds.some(k => k.startsWith('page:')));
   assert.equal(srv.rows.has('u1|pref|seeded'), false);
+});
+
+function deferred() {
+  let resolve;
+  const promise = new Promise(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+const strokeIds = page => page.strokes.map(s => s.id).sort();
+
+test('two editors on the same revision retain additions, edits and deletions on a third device', { timeout: 3000 }, async () => {
+  const srv = fakeServer();
+  const a = await device(srv.cloudFor('u'));
+  const book = await a.store.addBook({ title: 'Notebook' });
+  const page = a.store.pagesOf(book.id)[0];
+  await a.store.savePage({ ...page, strokes: [{ id: 'erased' }], texts: [{ id: 'text', v: 'original' }] });
+  await a.sync.syncNow();
+  const b = await device(srv.cloudFor('u'));
+  await b.sync.syncNow();
+  const first = a.store.pagesOf(book.id)[0], second = b.store.pagesOf(book.id)[0];
+  await a.store.savePage({ ...first, strokes: [{ id: 'A' }] });
+  await b.store.savePage({ ...second, strokes: [...second.strokes, { id: 'B' }], texts: [{ id: 'text', v: 'edited' }] });
+
+  const bothWriting = deferred(), allowWrite = deferred();
+  let writes = 0, conflicts = 0;
+  for (const { cloud } of [a, b]) {
+    const writePage = cloud.writePage;
+    cloud.writePage = async (...args) => {
+      writes++;
+      if (writes === 2) bothWriting.resolve();
+      if (writes <= 2) await allowWrite.promise;
+      const result = await writePage(...args);
+      if (result === null) conflicts++;
+      return result;
+    };
+  }
+  const syncing = Promise.all([a.sync.syncNow(), b.sync.syncNow()]);
+  await bothWriting.promise;
+  allowWrite.resolve();
+  await syncing;
+  const c = await device(srv.cloudFor('u'));
+  await c.sync.syncNow();
+  assert.equal(conflicts, 1);
+  assert.equal(await a.sync.pendingCount(), 0);
+  assert.equal(await b.sync.pendingCount(), 0);
+  const merged = c.store.pagesOf(book.id)[0];
+  assert.deepEqual(strokeIds(merged), ['A', 'B']);
+  assert.equal(merged.texts[0].v, 'edited');
+});
+
+test('network failure after saving keeps the outbox and retries without rewriting the page', async () => {
+  const srv = fakeServer(), cloud = srv.cloudFor('u');
+  const a = await device(cloud);
+  const book = await a.store.addBook({ title: 'Notebook' });
+  const page = a.store.pagesOf(book.id)[0];
+  await a.store.savePage({ ...page, strokes: [{ id: 'A' }] });
+  const writePage = cloud.writePage;
+  let writes = 0;
+  cloud.writePage = async (...args) => {
+    writes++;
+    await writePage(...args);
+    throw Object.assign(new Error('connection interrupted'), { offline: true });
+  };
+  await a.sync.syncNow();
+  assert.equal(a.sync.status().state, 'offline');
+  assert.equal(await a.sync.pendingCount(), 1);
+  const restarted = createSync({ db: a.db, cloud, now, timers: noTimers });
+  const store = createStore(restarted.trackedDB, { now });
+  await store.load();
+  restarted.attach(store);
+  await restarted.syncNow();
+  assert.equal(restarted.status().state, 'idle');
+  assert.equal(await restarted.pendingCount(), 0);
+  assert.equal(writes, 1);
+  const b = await device(srv.cloudFor('u'));
+  await b.sync.syncNow();
+  assert.deepEqual(strokeIds(b.store.pagesOf(book.id)[0]), ['A']);
+});
+
+test('converting a legacy page preserves its Storage snapshot and unsynced objects', async () => {
+  const srv = fakeServer(), cloud = srv.cloudFor('u');
+  const a = await device(cloud);
+  const book = await a.store.addBook({ title: 'Notebook' });
+  const { id } = a.store.pagesOf(book.id)[0];
+  await a.sync.syncNow();
+  const key = `u|page|${id}`, row = srv.rows.get(key);
+  const { body_revision, ...legacyData } = row.data;
+  srv.rows.set(key, { ...row, data: legacyData });
+  srv.bodies.delete(key);
+  srv.files.set(`u/page-${id}.json`, JSON.stringify({ strokes: [{ id: 'legacy' }] }));
+  const b = await device(srv.cloudFor('u'));
+  await b.sync.syncNow();
+  const old = b.store.pagesOf(book.id)[0];
+  assert.deepEqual(strokeIds(old), ['legacy']);
+  await b.store.savePage({ ...old, strokes: [...old.strokes, { id: 'edited' }] });
+  await b.sync.syncNow();
+  const c = await device(srv.cloudFor('u'));
+  await c.sync.syncNow();
+  assert.deepEqual(strokeIds(c.store.pagesOf(book.id)[0]), ['edited', 'legacy']);
+  assert.ok(srv.files.has(`u/page-${id}.json`));
+});
+
+test('an acknowledged operation cannot restore an object that another device erased', async () => {
+  const srv = fakeServer(), cloud = srv.cloudFor('u');
+  const a = await device(cloud);
+  const book = await a.store.addBook({ title: 'Notebook' });
+  const page = a.store.pagesOf(book.id)[0];
+  await a.store.savePage({ ...page, strokes: [{ id: 'A' }] });
+  const writePage = cloud.writePage;
+  cloud.writePage = async (...args) => {
+    await writePage(...args);
+    throw Object.assign(new Error('connection interrupted'), { offline: true });
+  };
+  await a.sync.syncNow();
+  const b = await device(srv.cloudFor('u'));
+  await b.sync.syncNow();
+  await b.store.savePage({ ...b.store.pagesOf(book.id)[0], strokes: [{ id: 'kept' }] });
+  await b.sync.syncNow();
+  cloud.writePage = writePage;
+  await a.sync.syncNow();
+  assert.equal(await a.sync.pendingCount(), 0);
+  assert.deepEqual(strokeIds(a.store.pagesOf(book.id)[0]), ['kept']);
+  const c = await device(srv.cloudFor('u'));
+  await c.sync.syncNow();
+  assert.deepEqual(strokeIds(c.store.pagesOf(book.id)[0]), ['kept']);
+});
+
+test('editing a previous display while its page refreshes keeps the new remote stroke', async () => {
+  const srv = fakeServer();
+  const a = await device(srv.cloudFor('u'));
+  const book = await a.store.addBook({ title: 'Notebook' });
+  const original = a.store.pagesOf(book.id)[0];
+  await a.store.savePage({ ...original, texts: [{ id: 'text', v: 'original' }] });
+  await a.sync.syncNow();
+  const b = await device(srv.cloudFor('u'));
+  await b.sync.syncNow();
+  const displayed = b.store.pagesOf(book.id)[0];
+  await a.store.savePage({ ...a.store.pagesOf(book.id)[0], strokes: [{ id: 'A' }] });
+  await a.sync.syncNow();
+  const reached = deferred(), resume = deferred();
+  const readPage = b.cloud.readPage;
+  b.cloud.readPage = async (...args) => {
+    reached.resolve();
+    await resume.promise;
+    return readPage(...args);
+  };
+  const refresh = b.sync.syncNow();
+  await reached.promise;
+  await b.store.savePage({ ...displayed, texts: [{ id: 'text', v: 'edited' }] }, false, displayed);
+  resume.resolve();
+  await refresh;
+  await b.sync.syncNow();
+  const c = await device(srv.cloudFor('u'));
+  await c.sync.syncNow();
+  const final = c.store.pagesOf(book.id)[0];
+  assert.deepEqual(strokeIds(final), ['A']);
+  assert.equal(final.texts[0].v, 'edited');
 });

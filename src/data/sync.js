@@ -2,21 +2,17 @@
 //
 // 1) ทุกครั้งที่แอปเขียน/ลบ งาน วิชา โน้ต/รูป หรือค่าตั้ง → จดชื่อแถวลงคิว outbox (แม้ยังไม่เข้าสู่ระบบ — เข้าเมื่อไหร่ส่งขึ้นทีเดียว)
 // 2) ซิงก์ = ดึงแถวที่เปลี่ยนจากคลาวด์ (seq > ที่เคยดึง) → ส่งคิวขึ้นไป
-// 3) แก้ชนกัน: ใครแก้ทีหลังชนะ (เทียบเวลาที่แก้ของแถวนั้น) · ลบ = ส่ง "ลบแล้ว" ขึ้นไปให้เครื่องอื่นลบตาม
-// 4) รูปอัปขึ้น Storage ก่อนส่งแถว · เครื่องอื่นดาวน์โหลดตามทีหลัง (has_blob)
-//    หน้าสมุด: แถวมีแค่หัวหน้า (เล่ม ลำดับ กระดาษ) · เนื้อหา = ไฟล์ page-<id>.json · รูปในหน้า = ไฟล์รูปแยกตาม id รูป
-//    เครื่องอื่นได้หัวก่อน (need_body) แล้วโหลดเนื้อหาตาม · แก้หน้าในเครื่องเมื่อไหร่ = เนื้อหาในเครื่องชนะ
+// 3) งานและรายการทั่วไปใช้เวลาที่แก้ล่าสุด · หน้าสมุดรวมการแก้ตาม ID แล้วเช็ก revision ก่อนบันทึก
+// 4) รูปอัปขึ้น Storage ก่อนส่งแถว · เนื้อหาหน้าสมุดบันทึกพร้อม revision หลังบ้าน
 // 5) วิชาชื่อซ้ำกัน (เครื่องใหม่สร้างวิชาตั้งต้นเอง) → รวมเหลืออันเดียว ทุกเครื่องเลือกอันเดียวกัน (id น้อยสุด)
-import { DEFAULT_SUBJECTS } from './store.js';
+import { DEFAULT_SUBJECTS, mergePageBody, mergePageHead, pageBody } from './store.js';
 
 export const KIND = { tasks: 'task', subjects: 'subject', attachments: 'attachment', prefs: 'pref', books: 'book', pages: 'page' };
-const BODY = ['strokes', 'texts', 'imgs', 'shapes', 'lines'];
 const bodyFile = id => `page-${id}.json`;
 const TABLE = Object.fromEntries(Object.entries(KIND).map(([t, k]) => [k, t]));
 /** ค่าตั้งที่เป็นของเครื่องนี้เท่านั้น ไม่ส่งขึ้นบัญชี */
 export const LOCAL_PREFS = new Set(['seeded']);
 const PAGE = 500, BATCH = 200;
-const pick = (o, keys) => o ? Object.fromEntries(keys.filter(k => k in o).map(k => [k, o[k]])) : {};
 const DEFAULT_NAMES = new Set(DEFAULT_SUBJECTS.map(([n]) => n));
 /** เทียบ JSON แบบไม่สนลำดับคีย์ (Postgres jsonb เรียงคีย์ใหม่) */
 const stable = v => v && typeof v === 'object' && !Array.isArray(v)
@@ -37,11 +33,21 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     await db.put('outbox', { key: `${kind}:${id}`, kind, id, at: iso() });
     if (cloud.user()) schedule();
   }
+  const pageKey = id => `page:${id}`;
+  const entryVersion = entry => entry?.mutation ?? entry?.at ?? null;
+  const pendingPage = async id => db.outboxEntry(pageKey(id));
+  const pageEntry = (id, at = iso()) => ({ key: pageKey(id), kind: 'page', id, at, mutation: globalThis.crypto.randomUUID() });
+  async function writeLocalPage(id, page) {
+    await db.pageChange(id, page, pageEntry(id));
+    if (cloud.user()) schedule();
+    return page;
+  }
   /** ห่อที่เก็บข้อมูลให้ store ใช้: เขียน/ลบแถวไหน → เข้าคิวส่งเอง (ไม่ต้องแก้โค้ดจออื่นเลย) */
   const trackedDB = {
     kind: db.kind,
     all: s => db.all(s),
     async put(s, v) {
+      if (s === 'pages') return writeLocalPage(v.id, v);
       if (KIND[s]) dirty.set(`${KIND[s]}:${s === 'prefs' ? v.key : v.id}`, iso());
       const r = await db.put(s, v);
       const k = KIND[s], id = s === 'prefs' ? v.key : v.id;
@@ -49,6 +55,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       return r;
     },
     async del(s, id) {
+      if (s === 'pages') return writeLocalPage(id, null);
       if (KIND[s]) dirty.set(`${KIND[s]}:${id}`, iso());
       await db.del(s, id);
       if (KIND[s] && !(s === 'prefs' && LOCAL_PREFS.has(id))) await mark(KIND[s], id);
@@ -66,7 +73,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   /** แถวที่ส่งขึ้นคลาวด์: รูปไม่ไปกับแถว (ไปทาง Storage) แค่บอกว่ามีรูป */
   function wire(kind, v) {
     if (kind === 'page') {
-      const { strokes, texts, imgs, shapes, lines, need_body, ...head } = v;
+      const { strokes, texts, imgs, shapes, lines, need_body, body_base, head_base, body_revision, ...head } = v;
       return { ...head, has_body: true };
     }
     if (kind !== 'attachment') return v;
@@ -85,10 +92,28 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     for (;;) {
       const rows = await cloud.pull(cursor, PAGE);
       const changes = [];
+      let pagesChanged = false;
       for (const r of rows) {
         cursor = Math.max(cursor, Number(r.seq));
         const table = TABLE[r.kind];
         if (!table) continue;
+        if (r.kind === 'page') {
+          await store.withPage(r.id, async () => {
+            const local = localValue('page', r.id);
+            if (await pendingPage(r.id) || (!r.data && !r.deleted)) return;
+            if (!r.deleted && (local?.body_revision
+              ? local.body_revision === r.data.body_revision
+              : local && stable(wire('page', local)) === stable(r.data))) return;
+            if (r.deleted && !local) return;
+            const { has_body, ...head } = r.data || {};
+            const value = r.deleted ? null : { ...head, ...pageBody(local), need_body: !!has_body };
+            if (await db.pageChange(r.id, value, null, null)) {
+              store.applyRemote([{ store: table, key: r.id, value }], false);
+              pagesChanged = true;
+            }
+          });
+          continue;
+        }
         if (r.kind === 'subject' && !r.deleted) remoteSubjects.add(r.id);
         if (r.kind === 'pref' && LOCAL_PREFS.has(r.id)) continue;
         const key = `${r.kind}:${r.id}`, pending = outbox.get(key), at = dirty.get(key) || pending?.at;
@@ -110,15 +135,10 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
           delete v.thumbnail; // ภาพย่อมีเฉพาะในเครื่อง
           if (mine?.thumbnail) v.thumbnail = mine.thumbnail;
         }
-        if (r.kind === 'page') {
-          // หัวหน้ามาก่อน · เนื้อหาเดิมในเครื่องยังแสดงไปก่อน จนโหลดของใหม่เสร็จ (fetchBodies)
-          const { has_body, ...head } = v;
-          v = { strokes: [], texts: [], imgs: [], shapes: [], lines: [], ...pick(mineNow, BODY), ...head, need_body: !!has_body };
-        }
         await db.put(table, v);
         changes.push({ store: table, key: r.kind === 'pref' ? r.id : v.id, value: v });
       }
-      store.applyRemote(changes);
+      store.applyRemote(changes, pagesChanged || changes.length > 0);
       await setMeta(curKey, cursor);
       if (rows.length < PAGE) break;
     }
@@ -163,7 +183,8 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
         const id = table === 'prefs' ? v.key : v.id;
         if (table === 'prefs' && LOCAL_PREFS.has(id)) continue;
         if (have.has(`${kind}:${id}`)) continue;
-        await db.put('outbox', { key: `${kind}:${id}`, kind, id, at: v.updated_at || v.created_at || iso() });
+        const at = v.updated_at || v.created_at || iso();
+        await db.put('outbox', kind === 'page' ? pageEntry(id, at) : { key: `${kind}:${id}`, kind, id, at });
       }
     }
   }
@@ -171,14 +192,13 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   // ---------- ส่ง ----------
   async function push() {
     for (;;) {
-      const entries = (await db.all('outbox')).sort((a, b) => a.at.localeCompare(b.at)).slice(0, BATCH);
+      const entries = (await db.all('outbox')).filter(e => e.kind !== 'page').sort((a, b) => a.at.localeCompare(b.at)).slice(0, BATCH);
       if (!entries.length) return;
       const items = [], gone = [];
       for (const e of entries) {
         const v = localValue(e.kind, e.id);
-        if (!v) { items.push({ kind: e.kind, id: e.id, deleted: true, data: null, updated_at: e.at }); if (e.kind === 'attachment') gone.push(e.id); if (e.kind === 'page') gone.push(bodyFile(e.id)); continue; }
+        if (!v) { items.push({ kind: e.kind, id: e.id, deleted: true, data: null, updated_at: e.at }); if (e.kind === 'attachment') gone.push(e.id); continue; }
         if (e.kind === 'attachment' && v.blob) await cloud.upload(v.id, v.blob);
-        if (e.kind === 'page' && !v.need_body) await uploadPage(v); // ยังโหลดเนื้อหาไม่เสร็จ = ส่งแค่หัว ไม่เอาหน้าว่างไปทับไฟล์
         items.push({ kind: e.kind, id: e.id, deleted: false, data: wire(e.kind, v), updated_at: e.at });
       }
       await cloud.push(items);
@@ -190,33 +210,114 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     }
   }
 
-  /** รูปในหน้าที่อัปไปแล้ว (id รูปไม่เปลี่ยนเมื่อย้าย/ย่อ — อัปครั้งเดียวพอ) */
-  async function uploaded() { return new Set((await meta(`files:${cloud.user().id}`)) || []); }
-  async function uploadPage(p) {
-    const done = await uploaded();
-    let added = false;
-    for (const i of p.imgs || []) if (i.blob && !done.has(i.id)) { await cloud.upload(i.id, i.blob); done.add(i.id); added = true; }
-    if (added) await setMeta(`files:${cloud.user().id}`, [...done]);
-    await cloud.uploadJSON(bodyFile(p.id), { strokes: p.strokes || [], texts: p.texts || [], imgs: (p.imgs || []).map(({ blob, ...i }) => i), shapes: p.shapes || [], lines: p.lines || [] });
-  }
-  /** หน้าที่เครื่องอื่นเขียนไว้ → โหลดเนื้อหา + รูปในหน้า (ล้มก็ลองใหม่รอบหน้า · ผู้ใช้แก้หน้าระหว่างโหลด = ของในเครื่องชนะ) */
-  async function fetchBodies() {
-    for (const p of store.state.pages.filter(p => p.need_body)) {
-      let body;
-      try { body = await cloud.downloadJSON(bodyFile(p.id)); } catch (e) { if (e.offline) throw e; continue; }
-      const mine = new Map((p.imgs || []).filter(i => i.blob).map(i => [i.id, i.blob]));
-      const imgs = [];
-      for (const i of body.imgs || []) {
-        let blob = mine.get(i.id) || null;
-        if (!blob) { try { blob = await cloud.download(i.id); } catch (e) { if (e.offline) throw e; } }
-        imgs.push({ ...i, blob });
+  async function loadPageBody(id, remote, existing) {
+    if (!remote || remote.deleted) return pageBody();
+    const body = remote.data?.body_revision
+      ? remote.body
+      : remote.data?.has_body ? await cloud.downloadJSON(bodyFile(id)) : pageBody();
+    if (!body) throw new Error('โหลดเนื้อหาสมุดไม่สำเร็จ');
+    const cached = new Map((existing?.imgs || []).filter(image => image.blob).map(image => [image.id, image.blob]));
+    const imgs = [];
+    for (const image of body.imgs || []) {
+      let blob = cached.get(image.id) || null;
+      if (!blob) {
+        try { blob = await cloud.download(image.id); } catch (error) { if (error.offline) throw error; }
       }
-      const cur = store.state.pages.find(x => x.id === p.id);
-      if (!cur?.need_body) continue; // ผู้ใช้เขียนหน้านี้ระหว่างโหลด → ของในเครื่องชนะ
-      const v = { ...cur, strokes: body.strokes || [], texts: body.texts || [], imgs, shapes: body.shapes || [], lines: body.lines || [] };
-      delete v.need_body;
-      await db.put('pages', v);
-      store.applyRemote([{ store: 'pages', key: v.id, value: v }]);
+      imgs.push({ ...image, blob });
+    }
+    return pageBody({ ...body, imgs });
+  }
+
+  async function pushPages() {
+    const entries = (await db.all('outbox')).filter(e => e.kind === 'page');
+    const filesKey = `files:${cloud.user().id}`;
+    const uploaded = new Set((await meta(filesKey)) || []);
+    let pendingError;
+    for (const item of entries) {
+      try {
+        const draft = await store.withPage(item.id, async () => {
+          const current = await pendingPage(item.id);
+          if (entryVersion(current) !== entryVersion(item)) return null;
+          const page = localValue('page', item.id);
+          if (item.mutation) return { entry: item, page };
+          // Pending writes from older installed versions gain a stable ID before any request.
+          const entry = pageEntry(item.id, item.at);
+          return await db.pageChange(item.id, page, entry, entryVersion(item)) ? { entry, page } : null;
+        });
+        if (draft) await publishPage(draft, uploaded, filesKey);
+      } catch (error) {
+        if (error.offline || !cloud.user()) throw error;
+        pendingError ??= error;
+      }
+    }
+    return pendingError;
+  }
+
+  async function publishPage({ entry, page }, uploaded, filesKey) {
+    const { id, mutation } = entry;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const remote = await cloud.readPage(id, mutation);
+      const alreadySaved = remote?.acknowledged === true;
+      if (page && remote?.deleted && !alreadySaved) throw new Error('หน้านี้ถูกลบจากอีกเครื่อง ยังเก็บฉบับที่แก้ไว้ในเครื่อง');
+      const latest = page ? await loadPageBody(id, remote, page) : null;
+      const body = !page || (alreadySaved && remote.deleted) ? null : alreadySaved ? latest
+        : page.need_body && !page.body_base ? latest : mergePageBody(page.body_base, page, latest);
+      const data = body ? (alreadySaved ? remote.data : mergePageHead(page.head_base, wire('page', page), remote?.data)) : null;
+      for (const image of body?.imgs || []) {
+        if (image.blob && !uploaded.has(image.id)) {
+          await cloud.upload(image.id, image.blob);
+          uploaded.add(image.id);
+          await setMeta(filesKey, [...uploaded]);
+        }
+      }
+      const payload = body && { ...body, imgs: body.imgs.map(({ blob, ...image }) => image) };
+      const revision = alreadySaved ? remote.seq : await cloud.writePage(id, remote?.seq ?? null, mutation, data, payload);
+      if (revision === null) continue;
+
+      await store.withPage(id, async () => {
+        const queued = await pendingPage(id);
+        const current = localValue('page', id);
+        let value = null, remaining = null;
+        if (entryVersion(queued) === mutation) {
+          if (body) {
+            const { has_body, ...head } = data;
+            value = { ...head, ...body, body_revision: revision };
+          }
+        } else {
+          if (!queued || !current || !page || !body) return;
+          value = { ...mergePageHead(page, current, data), ...mergePageBody(page, current, body), body_base: body, head_base: data, body_revision: revision };
+          delete value.need_body;
+          remaining = queued;
+        }
+        if (await db.pageChange(id, value, remaining, entryVersion(queued))) {
+          store.applyRemote([{ store: 'pages', key: id, value }]);
+        }
+      });
+      if (!page) {
+        try { await cloud.removeFiles([bodyFile(id)]); } catch {}
+      }
+      return;
+    }
+    throw new Error('สมุดมีการแก้ไขพร้อมกันหลายครั้ง จะซิงก์อีกครั้งเมื่อเชื่อมต่อ');
+  }
+
+  async function fetchBodies() {
+    for (const page of store.state.pages.filter(p => p.need_body)) {
+      if (await pendingPage(page.id)) continue;
+      try {
+        const remote = await cloud.readPage(page.id);
+        if (!remote) continue;
+        const body = await loadPageBody(page.id, remote, page);
+        await store.withPage(page.id, async () => {
+          const current = localValue('page', page.id);
+          if (!current?.need_body) return;
+          const { has_body, ...head } = remote.data || {};
+          const value = remote.deleted ? null : { ...head, ...body };
+          if (await db.pageChange(page.id, value, null, null)) {
+            store.applyRemote([{ store: 'pages', key: page.id, value }]);
+          }
+        });
+      } catch (error) { if (error.offline) throw error; }
     }
   }
 
@@ -245,9 +346,10 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       await setMeta('owner', u.id);
       await pull();
       await push();
+      const pageError = await pushPages();
       await fetchBodies();
       await fetchBlobs();
-      await push(); // หน้าที่เพิ่งได้เนื้อหาครบแล้วและถูกแก้ระหว่างรอ
+      if (pageError) throw pageError;
       setStatus({ state: 'idle', last: iso(), pending: (await db.all('outbox')).length });
     } catch (e) {
       const pending = (await db.all('outbox')).length;

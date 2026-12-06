@@ -40,6 +40,31 @@ export async function openIDB(idb = globalThis.indexedDB) {
   return {
     kind: 'indexeddb',
     async all(store) { return req(db.transaction(store).objectStore(store).getAll()); },
+    outboxEntry: key => req(db.transaction('outbox').objectStore('outbox').get(key)),
+    pageChange(id, page, pending, expected) {
+      const tx = db.transaction(['pages', 'outbox'], 'readwrite');
+      const pages = tx.objectStore('pages'), outbox = tx.objectStore('outbox');
+      const key = `page:${id}`;
+      let applied = false;
+      function write() {
+        if (page) pages.put(page); else pages.delete(id);
+        if (pending) outbox.put(pending); else outbox.delete(key);
+        applied = true;
+      }
+      if (expected === undefined) write();
+      else {
+        const request = outbox.get(key);
+        request.onsuccess = () => {
+          const current = request.result;
+          if ((current?.mutation ?? current?.at ?? null) === expected) write();
+        };
+      }
+      return new Promise((resolve, reject) => {
+        tx.oncomplete = () => resolve(applied);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    },
     async put(store, value) {
       const tx = db.transaction(store, 'readwrite');
       tx.objectStore(store).put(value);
@@ -59,6 +84,14 @@ export function memoryDB() {
   const key = (store, v) => store === 'prefs' || SYNC_STORES.includes(store) ? v.key : v.id;
   return {
     kind: 'memory',
+    async outboxEntry(key) { return structuredClone(data.outbox.get(key)); },
+    async pageChange(id, page, pending, expected) {
+      const key = `page:${id}`, current = data.outbox.get(key);
+      if (expected !== undefined && (current?.mutation ?? current?.at ?? null) !== expected) return false;
+      if (page) data.pages.set(id, structuredClone(page)); else data.pages.delete(id);
+      if (pending) data.outbox.set(key, structuredClone(pending)); else data.outbox.delete(key);
+      return true;
+    },
     async all(store) { return [...data[store].values()].map(v => structuredClone(v)); },
     async put(store, value) { data[store].set(key(store, value), structuredClone(value)); return value; },
     async del(store, k) { data[store].delete(k); },
