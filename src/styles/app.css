@@ -640,7 +640,7 @@ body.ob-open #nav { opacity: 0; pointer-events: none; }
 @keyframes obfloat { 0%, 100% { transform: translate3d(0,0,0); } 40% { transform: translate3d(2px,-9px,0); } 75% { transform: translate3d(-2px,-3px,0); } }
 @keyframes obpop { from { opacity: 0; transform: translate3d(0,36px,0) scale(.86); } }
 .morph { position: relative; display: inline-flex; justify-content: center; margin: 0 .2em; transition: width .6s var(--ez); }
-.mw { display: inline-block; white-space: nowrap; padding: 0 .04em; color: var(--c1, #0A6CF1); transition: opacity .35s, filter .45s, transform .5s var(--ez); } /* สีทึบ: Safari iPhone ทำคำ background-clip:text หายตอนเบลอ */
+.mw { display: inline-block; white-space: nowrap; padding: 0 .04em; background: linear-gradient(100deg, var(--c1, #0A6CF1), var(--c2, #7C4DFF)); -webkit-background-clip: text; background-clip: text; color: transparent; transition: opacity .35s, filter .45s, transform .5s var(--ez); }
 .mdots { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .16em; pointer-events: none; }
 .mdots i { width: .13em; height: .13em; border-radius: 50%; background: var(--c1, var(--blue)); opacity: 0; transform: scale(.2); transition: opacity .25s, transform .35s var(--ez); }
 .morph.melt .mw { opacity: 0; filter: blur(14px); transform: scale(.35, .7); }

@@ -57,9 +57,8 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 .hero h1 { font: 600 clamp(42px, 6.6vw, 84px)/1.14 var(--f-display); letter-spacing: -.03em; }
 .hero h1 .ln { display: block; white-space: nowrap; }
 /* คำที่เปลี่ยน: สลายเป็นจุดสามจุด แล้วจุดรวมตัวเป็นคำใหม่ */
-.morph { position: relative; display: inline-flex; justify-content: center; vertical-align: baseline; margin: 0 .14em; transition: width .6s var(--ease); }
-/* สีทึบ ไม่ใช้ background-clip: text — Safari บน iPhone วาดคำหายไปทั้งคำตอนมี filter/transform (เห็นแต่จุดสามจุด) */
-.mw { display: inline-block; white-space: nowrap; color: var(--c1, #0A6CF1);
+.morph { position: relative; display: inline-flex; justify-content: center; vertical-align: baseline; margin: 0 .22em; transition: width .6s var(--ease); }
+.mw { display: inline-block; white-space: nowrap; background: linear-gradient(100deg, var(--c1, #0A6CF1), var(--c2, #7C4DFF)); -webkit-background-clip: text; background-clip: text; color: transparent;
   transition: opacity .35s, filter .45s, transform .5s var(--ease); padding: 0 .04em; }
 .mdots { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .16em; pointer-events: none; }
 .mdots i { width: .13em; height: .13em; border-radius: 50%; background: var(--c1, var(--blue)); opacity: 0; transform: scale(.2); transition: opacity .25s, transform .35s var(--ease); }
@@ -105,7 +104,6 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 /* ================= 2 · คำโปรย ================= */
 .say { padding: 150px 20px 30px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .say-h { font-size: clamp(34px, 5.4vw, 64px); }
-.say-h .ln { display: block; white-space: nowrap; }
 .wpill { display: inline-flex; align-items: center; gap: .14em; height: .92em; padding: 0 .3em 0 .22em; border-radius: 999px; vertical-align: -.1em; background: var(--ink); margin: 0 .06em; box-shadow: 0 .2em .4em -.2em rgba(11, 27, 77, .6); }
 .wpill .dot { width: .2em; height: .2em; border-radius: 50%; background: #FF5B52; box-shadow: 0 0 0 .07em rgba(255, 91, 82, .3); animation: rec 1.2s ease-in-out infinite; }
 @keyframes rec { 50% { opacity: .35; } }
@@ -359,7 +357,7 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
   .card.pc .bdg { width: 24px; height: 24px; font-size: 7.5px; }
   .card.pc b { font-size: 11.5px; } .card.pc small { font-size: 10px; }
   .scroll { display: none; }
-  .say { padding: 56px 20px 0; }
+  .say { padding: 110px 20px 10px; }
   .story { height: 320vh; }
   .pin { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 6px; padding-top: calc(80px + env(safe-area-inset-top, 0px)); }
   .steps { max-width: none; gap: 10px; }
