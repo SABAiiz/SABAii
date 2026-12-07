@@ -411,3 +411,7 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
   .uline path { stroke-dashoffset: 0; transition: none; }
 }
 .foot > a { color: inherit; text-decoration: underline; }
+
+/* ภาษาไทยไม่มีช่องว่างระหว่างคำ: กันคำสุดท้ายตกบรรทัดเดียวโดด ๆ (เช่น "...งานที่ต้อง / ส่ง") */
+.nw { white-space: nowrap; }
+main p, .steps li span { text-wrap: pretty; }
