@@ -18,15 +18,17 @@ let root = null;
 /** หน้าต้อนรับ (แนวเดียวกับหน้าแนะนำ 0.8): การ์ดรูปถ่ายจริงวางกองรอบ ๆ เข้าฉากทีละใบ · ลอยเบา ๆ · ขยับตามเมาส์บนคอม */
 function welcomeHero() {
   const P = 'assets/landing/photos/';
-  const card = (cls, depth, i, src, bdg, c, title, meta, red) => h('div.obf.' + cls, { style: { '--i': i }, 'data-depth': depth },
-    h('div.obf-fl', h('figure.obf-c', h('img', { src, alt: '' }),
-      h('figcaption', h('span.obf-b', { style: { '--c': c } }, bdg), h('span.obf-tt', h('b', title), h('small' + (red ? '.red' : ''), meta))))));
+  // ใต้รูป: ชื่องาน (ตัวหนา) + บรรทัดเล็ก "● วิชา · กำหนดส่ง" (สีวิชา · ส่งวันนี้ = แดง) — ไม่มีวงกลมตัวจิ๋วที่อ่านไม่ออก
+  const card = (cls, depth, i, src, c, subj, title, due, red) => h('div.obf.' + cls, { style: { '--i': i }, 'data-depth': depth },
+    h('div.obf-fl', h('figure.obf-c', h('img', { src, alt: '', decoding: 'async' }),
+      h('figcaption', h('b', title), h('small', h('span.obf-s', { style: { '--c': c } }, subj), ' · ', h('span' + (red ? '.red' : ''), due))))));
+  // แถวบน (o1 o2 o3) อยู่เหนือแถวล่าง → ป้ายใต้รูปทุกใบไม่โดนการ์ดอื่นทับ · ทุกใบอยู่ในจอ
   const hero = h('div.ob-hero', { 'aria-hidden': 'true' },
-    card('o1', 1.1, 0, P + 'board.jpg', 'ฟิส', '#7C4DFF', 'แบบฝึกหัด 4.3', 'ส่งศุกร์'),
-    card('o2', .8, 1, 'assets/landing/note-photo.jpg', 'วิทย์', '#F08A24', 'Mind mapping', 'ส่งวันนี้', true),
-    card('o3', 1.4, 2, P + 'chalk.jpg', 'คณิต', '#1769D2', 'สอบย่อยบทที่ 4', 'อีก 3 วัน', true),
-    card('o4', .9, 3, P + 'notes.jpg', 'ชีวะ', '#14A06A', 'สรุปบทที่ 2', 'ส่งพรุ่งนี้'),
-    card('o5', 1.25, 4, P + 'sticky.jpg', 'อังกฤษ', '#E0457B', 'ท่องศัพท์ Unit 5', '20 คำ'));
+    card('o1', 1.1, 0, P + 'board.jpg', '#7C4DFF', 'ฟิสิกส์', 'แบบฝึกหัด 4.3', 'ส่งศุกร์'),
+    card('o2', .8, 1, P + 'chalk.jpg', '#1769D2', 'คณิต', 'สอบย่อยบท 4', 'ส่งวันนี้', true),
+    card('o3', 1.4, 2, 'assets/landing/note-photo.jpg', '#F08A24', 'วิทย์', 'Mind map', 'อีก 3 วัน'),
+    card('o4', .9, 3, P + 'notes.jpg', '#14A06A', 'ชีวะ', 'สรุปบทที่ 2', 'พรุ่งนี้'),
+    card('o5', 1.25, 4, P + 'sticky.jpg', '#E0457B', 'อังกฤษ', 'ศัพท์ Unit 5', '20 คำ'));
   if (matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const items = [...hero.querySelectorAll('.obf')];
     let raf = 0, tx = 0, ty = 0, x = 0, y = 0;

@@ -122,15 +122,15 @@
     }
 
     // 2 · มือถือโผล่ขึ้นมาจากฉาก แล้วเอียงตามการเลื่อน · ขั้นตอนเปลี่ยนตามระยะ
-    if (y + vh > S.top && y < S.top + S.h) {
+    if (y + vh * 1.35 > S.top && y < S.top + S.h) {
       const sp = clamp((y - S.top) / (S.h - vh));
-      const q = clamp((y + vh - S.top) / vh);
+      const q = clamp((y + vh * 1.35 - S.top) / (vh * .8)); // โผล่ก่อนถึงส่วนนี้ ไม่ทิ้งที่ว่างโล่งใต้หัวข้อ
       setStep(sp);
       sbar.style.transform = `scaleX(${sp.toFixed(3)})`;
       ph.q = go(ph.q, q, .12, .001);
       ph.ry = go(ph.ry, (sp - .5) * -16 + mx * 10, .08, .01); ph.rx = go(ph.rx, 6 - sp * 8 - my * 6, .08, .01);
       const e = 1 - ph.q;
-      phone.style.transform = `perspective(1400px) translate3d(0,${(e * 200).toFixed(1)}px,0) rotateX(${(ph.rx + e * 26).toFixed(2)}deg) rotateY(${ph.ry.toFixed(2)}deg) scale(${(.84 + ph.q * .16).toFixed(4)})`;
+      phone.style.transform = `perspective(1400px) translate3d(0,${(e * 110).toFixed(1)}px,0) rotateX(${(ph.rx + e * 18).toFixed(2)}deg) rotateY(${ph.ry.toFixed(2)}deg) scale(${(.84 + ph.q * .16).toFixed(4)})`;
       for (const c of chips) { c.y = go(c.y, (sp - .5) * -150 * c.d, .14, .1); c.el.style.transform = `translate3d(0,${c.y.toFixed(1)}px,0)`; }
     }
 
