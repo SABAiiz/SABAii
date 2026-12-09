@@ -96,24 +96,27 @@ export async function refreshPush() {
 const ASKED_KEY = 'sabaii-push-asked';
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>';
 export const shouldAskNotify = () => !ls.get(ASKED_KEY) && support() === 'ok' && Notification.permission === 'default' && !notifyOn() && !!app.cloud?.user();
-export function askNotify() {
-  if (!shouldAskNotify() || document.querySelector('.pa, #onboard') || document.body.classList.contains('tour-on')) return; // ไม่ทับแบบสอบถาม/ทัวร์ (ทั้งคู่เรียกซ้ำตอนจบ)
+/** 0.50 ถามตอนเพิ่งบันทึกงานที่มีวันส่ง (add.js) — ตอนที่คำถามมีเหตุผล ไม่ใช่ตอนเปิดแอปครั้งแรก
+ *  หน้าตาของ SABAii เอง (การ์ดล่างจอ) ไม่เลียนกล่องระบบ iOS · ปุ่ม "เตือนฉัน" = แตะของผู้ใช้ → กล่องขออนุญาตของระบบขึ้นต่อได้ */
+export function askNotify({ title = '' } = {}) {
+  if (!shouldAskNotify() || document.querySelector('.pa, #onboard, .modal.show') || document.body.classList.contains('tour-on')) return; // ไม่ทับแบบสอบถาม/ทัวร์/กล่องอื่น
   ls.set(ASKED_KEY, '1');
   const close = () => { wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 220); };
-  const wrap = h('div.pa', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'pa-t' },
+  const name = title.length > 22 ? title.slice(0, 21) + '…' : title;
+  const wrap = h('div.pa', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'pa-t', onclick: e => { if (e.target === wrap) { close(); toast('เปิดทีหลังได้ที่หน้าฉัน › การแจ้งเตือน'); } } },
     h('div.pa-box',
       h('div.pa-ic', { html: BELL }),
-      h('h2', { id: 'pa-t' }, 'ให้ SABAii แจ้งเตือนไหม?'),
-      h('p', 'เตือนก่อนถึงกำหนดส่ง แม้ปิดแอปอยู่'),
+      h('h2', { id: 'pa-t' }, name ? `เตือนก่อนส่ง "${name}" ไหม?` : 'เตือนก่อนถึงวันส่งไหม?'),
+      h('p', 'SABAii จะเตือนก่อนถึงกำหนด แม้ปิดแอปอยู่ · ปิดได้ทุกเมื่อที่หน้าฉัน'),
       h('div.pa-acts',
-        h('button', { type: 'button', id: 'pa-no', onclick: () => { close(); toast('เปิดทีหลังได้ที่หน้าฉัน › การแจ้งเตือน'); } }, 'ไม่อนุญาต'),
-        h('button.pa-yes', { type: 'button', id: 'pa-yes', onclick: async () => {
+        h('button.btn.ghost', { type: 'button', id: 'pa-no', onclick: () => { close(); toast('เปิดทีหลังได้ที่หน้าฉัน › การแจ้งเตือน'); } }, 'ไว้ทีหลัง'),
+        h('button.btn.primary.pa-yes', { type: 'button', id: 'pa-yes', onclick: async () => {
           close(); // ปิดกล่องเราก่อน กล่องของระบบจะขึ้นต่อทันที
           try { await enable(); toast('เปิดการแจ้งเตือนแล้ว'); app.refresh?.(); }
           catch (e) { toast(e.offline ? 'ต้องต่อเน็ตก่อน · เปิดทีหลังได้ที่หน้าฉัน' : e.message); }
-        } }, 'อนุญาต'))));
+        } }, 'เตือนฉัน'))));
   document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add('show'));
+  requestAnimationFrame(() => { wrap.classList.add('show'); wrap.querySelector('#pa-yes')?.focus({ preventScroll: true }); });
 }
 
 /** 0.23.1 สวิตช์เดียว: เปิด/ปิดการแจ้งเตือนในเครื่องนี้ · เปิดอยู่ = มีปุ่มลองส่ง */

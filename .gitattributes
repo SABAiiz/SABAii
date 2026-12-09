@@ -1,0 +1,5 @@
+# ทุกไฟล์ข้อความใช้ LF เหมือนกันทุกเครื่อง (เดิมปน LF/CRLF → diff เต็มไปด้วยบรรทัดที่ไม่ได้แก้จริง)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary

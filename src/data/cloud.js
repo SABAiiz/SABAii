@@ -6,10 +6,17 @@ export const SUPABASE_URL = 'https://mojdvfzalfemenpxsoub.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_fEGsNd2FTZw-7mLK90Nlhg_rmulCvqC'; // คีย์สาธารณะ (ใส่ในแอปได้) — สิทธิ์จริงคุมด้วย RLS
 const AUTH_KEY = 'sabaii-auth', PKCE_KEY = 'sabaii-pkce';
 const BUCKET = 'attachments';
+/** 0.53.49 rpc ที่อ่านอย่างเดียวตอนเปิดหน้า → มีเวลารอสูงสุด (เขียน/อัปโหลด/เข้าสู่ระบบ ไม่ตัด กันทำซ้ำ) */
+const READS = new Set(['room_mine', 'room_view', 'room_chat_unread', 'room_chat_channels', 'room_chat_list', 'room_chat_reads', 'profile_card', 'friends_mine', 'notes_saved', 'blocks_mine']);
 
 /** ข้อผิดพลาดที่บอกผู้ใช้ได้ตรง ๆ · offline = ไม่มีเน็ต/ต่อเซิร์ฟเวอร์ไม่ได้ */
+// 0.53.61 รหัส Postgres ที่ชั่วคราว: คำสั่งช้าเกินถูกตัด (57014) · คนใช้พร้อมกันชนกัน (40001 serialization, 40P01 deadlock)
+const TRANSIENT = new Set(['57014', '40001', '40P01']);
 export class CloudError extends Error {
   constructor(message, { status = 0, code = '', offline = false } = {}) { super(message); this.status = status; this.code = code; this.offline = offline; }
+  /** 0.53.52 ลองใหม่แล้วอาจหาย: เน็ตหลุด/หมดเวลา · ถูกจำกัดความถี่ · เซิร์ฟเวอร์ล่มชั่วคราว (5xx ที่ไม่ได้มาจากฟังก์ชันในฐานข้อมูล)
+   *  ฐานข้อมูลตอบชัดเจน (มี code เช่น P0002 "ไม่เจอผู้ใช้นี้") / 4xx = ลองกี่ครั้งก็ได้คำตอบเดิม */
+  get retryable() { return this.offline || this.status === 429 || this.status >= 502 || (this.status >= 500 && !this.code) || TRANSIENT.has(this.code); }
 }
 
 const THAI = {
@@ -54,13 +61,16 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     user: j.user ? person(j.user) : session?.user || null,
   });
 
-  async function raw(path, { method = 'GET', body, headers = {}, token, json = true, cache } = {}) {
+  async function raw(path, { method = 'GET', body, headers = {}, token, json = true, cache, wait = 0 } = {}) {
     const h = { apikey: key, ...headers };
     if (token) h.Authorization = 'Bearer ' + token;
     if (body !== undefined && json) h['Content-Type'] = 'application/json';
     let r;
-    try { r = await fetchFn(url + path, { method, headers: h, cache, body: body === undefined ? undefined : json ? JSON.stringify(body) : body }); }
-    catch { throw new CloudError('ต่อเซิร์ฟเวอร์ไม่ได้ — ไม่มีเน็ตหรือเน็ตช้า', { offline: true }); }
+    // 0.53.49 อ่านอย่างเดียว (wait) รอนานเกิน = เลิกรอ ให้หน้าบอก "เน็ตช้า" พร้อมปุ่มลองใหม่ แทนโครงวิบวับค้างไม่จบ
+    const ac = wait && typeof AbortController === 'function' ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), wait) : 0;
+    try { r = await fetchFn(url + path, { method, headers: h, cache, body: body === undefined ? undefined : json ? JSON.stringify(body) : body, ...(ac ? { signal: ac.signal } : {}) }); }
+    catch { throw new CloudError(ac?.signal.aborted ? 'เน็ตช้ามาก รอนานเกินไป — ลองอีกครั้ง' : 'ต่อเซิร์ฟเวอร์ไม่ได้ — ไม่มีเน็ตหรือเน็ตช้า', { offline: true }); }
+    finally { clearTimeout(tm); }
     if (r.ok) return r;
     let j = {};
     try { j = await r.json(); } catch {}
@@ -222,9 +232,19 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     /** เปิดแอป = ยังใช้อยู่ (เซิร์ฟเวอร์เขียนจริงอย่างมาก 1 ครั้ง / 10 นาที) · ล้มก็ไม่เป็นไร */
     /** เรียกฟังก์ชันในฐานข้อมูล (rpc) ในนามผู้ใช้ */
     async rpc(name, body = {}) {
-      const r = await api(`/rest/v1/rpc/${name}`, { method: 'POST', body });
-      const t = await r.text?.();
-      try { return t ? JSON.parse(t) : null; } catch { return t; }
+      const wait = READS.has(name) ? 20e3 : 0;
+      const go = (async () => {
+        const r = await api(`/rest/v1/rpc/${name}`, { method: 'POST', body, wait });
+        const t = await r.text?.();
+        try { return t ? JSON.parse(t) : null; } catch { return t; }
+      })();
+      if (!wait) return go;
+      // 0.53.56 (รีวิว) เวลา 20 วิของการอ่านนับทั้งก้อน: ต่ออายุ token + รอหัวคำตอบ + รับเนื้อข้อมูล
+      //   ไม่ตัดการต่ออายุทิ้ง (Supabase หมุน refresh token — ตัดกลางทางอาจโดนจับว่าใช้ซ้ำแล้วหลุดจากระบบ) แค่เลิกรอ ปล่อยให้จบเองเบื้องหลัง
+      go.catch(() => {});
+      let tm;
+      const late = new Promise((_, no) => { tm = setTimeout(() => no(new CloudError('เน็ตช้ามาก รอนานเกินไป — ลองอีกครั้ง', { offline: true })), wait); });
+      try { return await Promise.race([go, late]); } finally { clearTimeout(tm); }
     },
     /** เรียก Edge Function ในนามผู้ใช้ */
     async fn(name, body = {}) { return (await api(`/functions/v1/${name}`, { method: 'POST', body })).json(); },

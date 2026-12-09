@@ -1,2 +1,23 @@
+# ความลับ — ห้ามขึ้น git (คีย์ publishable ใน src/data/cloud.js เป็นคีย์สาธารณะ ใส่ได้)
+.env
+.env.*
+*.pem
+*.key
+supabase/.temp/
+supabase/.branches/
+
+# ตั้งค่าเฉพาะเครื่อง
+.claude/settings.local.json
+.vscode/
+.idea/
+
+# ของที่ระบบสร้างเอง
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# จาก repo เดิม (SABAiiz/SABAii)
 dist/
 .vercel/

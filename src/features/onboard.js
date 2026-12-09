@@ -12,6 +12,8 @@ import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js'
 export const needsOnboarding = () => !S().prefs.onboarded;
 const QUESTIONS = 4;
 const STEPS = ['welcome', 'name', 'subjects', 'style', 'samples', 'done'];
+// 0.50 ครั้งแรกถามข้อเดียว (วิชา · ข้ามได้) แล้วเข้าหน้าแรกพร้อมจดเลย — ชื่อ/ธีม/งานตัวอย่าง ตั้งทีหลังได้ที่หน้าฉัน (ทำแบบสอบถามใหม่ = ครบทุกข้อเหมือนเดิม)
+const FIRST_STEPS = ['subjects'];
 
 let root = null;
 
@@ -71,7 +73,8 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     style: noteTheme(),
     samples: redo ? hasSamples : null,
   };
-  let step = start, back = 1; // มาจากหน้าแนะนำ = เห็นภาพรวมแล้ว เริ่มที่ข้อ 1 เลย
+  const steps = redo ? STEPS : FIRST_STEPS;
+  let step = redo ? start : 0, back = 1; // มาจากหน้าแนะนำ = เห็นภาพรวมแล้ว เริ่มที่ข้อ 1 เลย
 
   const prog = h('div.ob-prog', { 'aria-hidden': 'true' }, Array.from({ length: QUESTIONS }, () => h('i')));
   const backBtn = h('button.ob-back', { 'aria-label': 'ย้อนกลับ', html: ic('back'), onclick: () => go(step - 1) });
@@ -86,7 +89,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
 
   function go(i) {
     back = i < step ? -1 : 1;
-    step = Math.max(0, Math.min(STEPS.length - 1, i));
+    step = Math.max(0, Math.min(steps.length - 1, i));
     render();
   }
   function close() {
@@ -98,12 +101,12 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
   }
   /** 0.41.3 มาจากลิงก์ชวนเข้าห้อง (main.js เก็บรหัสไว้) → จบแบบสอบถามแล้วไปหน้าห้อง ไม่ใช่หน้าหลัก */
   const joining = () => { try { return !!localStorage.getItem('sabaii-join'); } catch { return false; } };
-  // 0.23.1 ถามเปิดแจ้งเตือนหลังจบแบบสอบถาม (มีทัวร์ต่อ = ถามตอนทัวร์จบแทน · tour.js)
-  const askLater = () => setTimeout(() => import('./notify.js').then(m => m.askNotify()).catch(() => {}), 900);
+  // 0.50 ไม่ถามแจ้งเตือนตอนจบแบบสอบถามแล้ว — ถามหลังบันทึกงานแรกที่มีวันส่ง (add.js)
+  const ready = () => toast('พร้อมแล้ว จดงานแรกได้เลย', { label: 'ดูวิธีใช้', run: () => import('./tour.js').then(m => m.startTour()).catch(() => {}) });
   async function skip() {
     if (!redo) await app.store.setPref('onboarded', true);
     close();
-    if (!redo) { toast('ตั้งค่าทีหลังได้ที่หน้า "ฉัน"'); if (!joining()) askLater(); }
+    if (!redo && !joining()) ready();
   }
   async function finish() {
     next.disabled = true;
@@ -112,7 +115,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     for (const sj of S().subjects) { const hidden = !ans.subj.has(sj.id); if (!!sj.hidden !== hidden) await st.updateSubject(sj.id, { hidden }); }
     await st.setPref('note_theme', ans.style, false);
     const has = S().tasks.some(t => t.source === 'sample');
-    if (ans.samples && !has) await st.addSamples(); else if (!ans.samples && has) await st.removeSamples();
+    if (ans.samples === true && !has) await st.addSamples(); else if (ans.samples === false && has) await st.removeSamples(); // ไม่ได้ถาม (ครั้งแรก) = ไม่แตะ
     await st.setPref('onboarded_at', new Date().toISOString(), false);
     await st.setPref('onboarded', true);
     const toRoom = !redo && joining();
@@ -120,9 +123,9 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     close();
     // 0.41.3 กำลังเข้าห้องที่เพื่อนชวน = ไม่สอนใช้งานทับกล่องเข้าห้อง (ดูทีหลังได้ที่หน้าฉัน)
     if (toRoom) { toast(ans.name.trim() ? `ยินดีต้อนรับ ${ans.name.trim()}` : 'พร้อมแล้ว'); return; } // ถามแจ้งเตือนรอบเปิดแอปครั้งหน้า (ไม่ทับกล่องเข้าห้อง)
-    // 0.23: ทำครั้งแรกจบ → สอนใช้งานบนแอปจริงต่อเลย (ทักชื่อในการ์ดแรกแทน toast) · ทำใหม่จากหน้าฉัน = ไม่สอนซ้ำ
-    if (!redo && !S().prefs.toured) import('./tour.js').then(m => setTimeout(() => m.startTour({ name: ans.name.trim() }), 380)).catch(() => {});
-    else { toast(ans.name.trim() ? `ยินดีต้อนรับ ${ans.name.trim()}` : 'พร้อมแล้ว เพิ่มงานแรกได้เลย'); if (!redo) askLater(); }
+    // 0.50 ครั้งแรก = เข้าหน้าแรกพร้อมจดเลย ไม่เปิดทัวร์ทับ (ทัวร์เปิดจากปุ่ม "ดูวิธีใช้" ในข้อความลอย หรือหน้าฉัน)
+    if (!redo) ready();
+    else toast(ans.name.trim() ? `ยินดีต้อนรับ ${ans.name.trim()}` : 'พร้อมแล้ว');
   }
 
   // หัวข้อ: คำถามสั้นบรรทัดเดียว คำโผล่ทีละคำ (เบลอ → ชัด) · ไม่มีคำอธิบายรอง
@@ -139,11 +142,11 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
   const grapheme = t => { try { return [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(t.trim())][0]?.segment || ''; } catch { return t.trim()[0] || ''; } };
 
   function render() {
-    const name = STEPS[step];
+    const name = steps[step], last = step === steps.length - 1 && name !== 'done';
     root.dataset.step = name;
     backBtn.hidden = step === 0 || name === 'done';
     skipBtn.hidden = name === 'done';
-    prog.hidden = step === 0 || name === 'done';
+    prog.hidden = step === 0 || name === 'done' || !redo;
     [...prog.children].forEach((el, i) => el.classList.toggle('on', i < step));
     next.disabled = false;
     onNext = () => go(step + 1);
@@ -181,7 +184,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
         grid.replaceChildren(...list.map((sj, k) => h('button.ob-chip.ob-tile', { 'aria-pressed': String(ans.subj.has(sj.id)), style: { '--c': sj.color, '--k': k },
           onclick: () => { ans.subj.has(sj.id) ? ans.subj.delete(sj.id) : ans.subj.add(sj.id); paint(); } }, h('i', { html: ic('check') }), h('span', sj.name))), addTile);
         next.disabled = ans.subj.size === 0;
-        next.textContent = ans.subj.size ? `ต่อไป · ${ans.subj.size} วิชา` : 'เลือกอย่างน้อย 1 วิชา';
+        next.textContent = ans.subj.size ? `${last ? 'เริ่มจดงาน' : 'ต่อไป'} · ${ans.subj.size} วิชา` : 'เลือกอย่างน้อย 1 วิชา';
       };
       stage.append(grid);
       view.append(head('เรียนวิชาอะไรบ้าง?'), stage);
@@ -244,6 +247,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
       onNext = finish;
     }
 
+    if (last) onNext = finish; // ข้อสุดท้ายของชุดนี้ (ครั้งแรก = ข้อวิชา) กดแล้วเข้าแอปเลย
     body.replaceChildren(view);
     body.scrollTop = 0;
     if (name !== 'name') requestAnimationFrame(() => view.querySelector('.ob-q')?.focus({ preventScroll: true }));

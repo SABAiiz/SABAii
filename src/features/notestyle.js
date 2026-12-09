@@ -30,6 +30,9 @@ const hhmm = iso => { const d = new Date(iso); return `${d.getHours()}:${String(
 
 /** งานที่ตอบแล้วว่า "ยังทำอยู่" (ไม่ถามซ้ำ) */
 const asked = new Set();
+/** 0.53.37 ตัวเลขนาทีเลื่อนขึ้น (+) / ลง (−) ตอนเปลี่ยน · วาดใหม่ค่าเดิม = นิ่ง */
+let lastPlan = null;
+const planDir = plan => { const d = lastPlan == null ? 0 : Math.sign(plan - lastPlan); lastPlan = plan; return d > 0 ? '.up' : d < 0 ? '.down' : ''; };
 
 /** เนื้อในแผ่นล่างตอนดูโน้ต
  *  act = { edit, add(kind), start, finish, finishAt(sec), pause, resume, elapsed(), plan, onTick(fn), doneToday, next{title,go}, home } */
@@ -72,7 +75,12 @@ export function notePane(t, s, notes, timer, act) {
 
   // ปุ่มหลัก (ตำแหน่งเดียวกันทุกสถานะ)
   const ctl = todo
-    ? h('div.fctl.one', h('button.fstart', { onclick: act.start, html: ic('play') + `<span>เริ่มทำ</span><small>${minText(plan)}</small>` }))
+    ? h('div.fctl.one.has-step', // 0.53 ตั้งเวลาโฟกัสก่อนเริ่ม − 25 + (ทีละ 5 นาที) แบบปุ่มเพิ่มลดในแดชบอร์ดกระจกเข้ม
+        act.setPlan ? h('div.fstep', { role: 'group', 'aria-label': 'เวลาโฟกัส' },
+          h('button', { onclick: () => act.setPlan(-5), disabled: plan <= 300, 'aria-label': 'ลด 5 นาที', html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>' }),
+          h('b' + planDir(plan), { 'aria-live': 'polite' }, String(Math.round(plan / 60)), h('small', 'นาที')),
+          h('button', { onclick: () => act.setPlan(5), disabled: plan >= 10800, 'aria-label': 'เพิ่ม 5 นาที', html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>' })) : '',
+        h('button.fstart', { onclick: act.start, html: ic('play') + `<span>เริ่มทำ</span>` + (act.setPlan ? '' : `<small>${minText(plan)}</small>`) }))
     : doing
       ? h('div.fctl',
           h('button.fplay', { onclick: paused ? act.resume : act.pause, 'aria-label': paused ? 'ทำต่อ' : 'พัก', html: ic(paused ? 'play' : 'pause') + `<span>${paused ? 'ทำต่อ' : 'พัก'}</span>` }),

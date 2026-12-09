@@ -125,8 +125,13 @@ export function findSubject(t, subjects) {
   const keys = subjects.flatMap(s => [s.name, ...(s.aliases || [])].map(k => ({ s, k: k.toLowerCase() })))
     .filter(x => x.k.length >= 2).sort((a, b) => b.k.length - a.k.length);
   const hit = keys.find(x => low.includes(x.k));
-  return hit ? { subject: hit.s, text: hit.k } : null;
+  if (hit) return { subject: hit.s, text: hit.k };
+  // 0.50 ไม่มีชื่อวิชาในประโยค แต่เป็นงานที่บอกวิชาได้ในตัว ("สอบคำศัพท์" = อังกฤษ) — ใช้เมื่อหาตรง ๆ ไม่เจอเท่านั้น ("ศัพท์จีน" ยังไปวิชาจีน)
+  const soft = SOFT_HINTS.find(([re]) => re.test(low));
+  const s = soft && subjects.find(x => !x.hidden && soft[1].test(x.name));
+  return s ? { subject: s, text: '' } : null; // text ว่าง = ไม่ตัดคำออกจากชื่องาน
 }
+const SOFT_HINTS = [[/ศัพท์|vocab|grammar|แกรมม่า/i, /อังกฤษ|english/i]];
 
 /** ข้อความ 1 งาน → ผลแกะ */
 export function parseTask(text, { now = new Date(), subjects = [] } = {}) {
@@ -139,7 +144,7 @@ export function parseTask(text, { now = new Date(), subjects = [] } = {}) {
   // ชื่องาน = ข้อความที่เหลือหลังตัดวิชา วัน เวลา และคำเชื่อม
   let title = t;
   for (const piece of [time?.text, date?.text].filter(Boolean)) title = title.replace(piece, ' ');
-  if (subj) title = title.replace(new RegExp(`^\\s*(?:ส่ง\\s*)?(?:วิชา|การบ้าน|งาน)?\\s*${esc(subj.text)}`, 'i'), ' ');
+  if (subj?.text) title = title.replace(new RegExp(`^\\s*(?:ส่ง\\s*)?(?:วิชา|การบ้าน|งาน)?\\s*${esc(subj.text)}`, 'i'), ' ');
   title = title
     .replace(/(?:ส่ง|ภายใน|กำหนดส่ง|ก่อน|ตอน|เวลา|วัน)\s*$/g, ' ')
     .replace(/(?:^|\s)(?:ส่ง|ภายใน|กำหนดส่ง|เวลา)(?=\s|$)/g, ' ')

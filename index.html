@@ -12,12 +12,22 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Mali:wght@500;600;700&family=Noto+Serif+Thai:wght@500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Mali:wght@500;600;700&family=Noto+Serif+Thai:wght@500;700&display=swap">
   <link rel="stylesheet" href="src/styles/app.css">
   <script src="src/arrive.js"></script>
+  <script src="src/boot.js" defer></script>
+  <noscript><style>#boot { display: none; }</style></noscript>
   <script type="module" src="src/main.js"></script>
 </head>
 <body>
+  <!-- 0.53.53 หน้าเปิดแอป (แบบ StudentOS) · สคริปต์ src/boot.js · แอปบูตข้างใต้ตามปกติ -->
+  <div id="boot" aria-hidden="true">
+    <div class="boot-mid">
+      <img class="boot-mark" src="icon-192.png" alt="" width="96" height="96" decoding="async">
+      <div class="bt-bar"><i class="bt-fill"></i></div>
+    </div>
+    <p class="boot-from">SABAii.com</p>
+  </div>
   <!-- ชั้นหลัง = โน้ตหน้างาน (1 หน้า = 1 งาน) · ปัดขึ้นลงเปลี่ยนงาน ปัดซ้ายขวาเปลี่ยนโน้ต -->
   <div id="stage" aria-label="โน้ตหน้างาน"></div>
   <div id="note-ui">

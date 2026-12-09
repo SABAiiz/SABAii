@@ -1,7 +1,7 @@
 // 0.34 กล้องในแอป: ใช้ตอนเปิดจากปุ่มลัด "ถ่ายรูปกระดาน" (กดค้างไอคอน) ซึ่งยังไม่มีการแตะหน้าจอ
 //   ช่องเลือกไฟล์ของเบราว์เซอร์ (กล้องของเครื่อง) เปิดเองไม่ได้ถ้าผู้ใช้ยังไม่แตะ → ใช้ภาพสดจากกล้องแทน กล้องขึ้นทันที
 //   เปิดกล้องไม่ได้ (ไม่ให้สิทธิ์ / ไม่มีกล้อง) → ปุ่มใหญ่ "แตะเพื่อเปิดกล้อง" = กล้องของเครื่องแบบเดิม (แตะเดียว)
-import { h, ic, onBack, pushBack, dropBack } from '../ui/kit.js';
+import { h, ic, onBack, pushBack, dropBack, spinner } from '../ui/kit.js';
 import { pickImage } from './images.js';
 
 /** เปิดกล้องเต็มจอ → คืนไฟล์รูป (File) หรือ null ถ้ายกเลิก */
@@ -11,12 +11,16 @@ export function liveCamera() {
     const video = h('video.cam-video', { autoplay: true, muted: true, playsinline: true });
     video.muted = true; video.playsInline = true;
     const shutter = h('button.cam-shut', { type: 'button', id: 'cam-shut', 'aria-label': 'ถ่ายรูป', disabled: true, onclick: () => snap() });
+    // 0.52 เต็มจอ: ระหว่างขออนุญาต/เปิดกล้อง (จอดำ 0.5–2 วิ) = วงหมุนกลางจอ · ภาพขึ้นหรือเปิดไม่ได้ = หาย
+    const wait = h('div.ld-full', { role: 'status' }, spinner(), 'กำลังเปิดกล้อง…');
+    video.addEventListener('playing', () => { wait.hidden = true; }, { once: true });
     const fallback = h('div.cam-fallback', { hidden: true },
       h('p', 'เปิดกล้องในแอปไม่ได้'),
       h('button.btn.primary', { type: 'button', id: 'cam-native', onclick: () => native(true) }, 'แตะเพื่อเปิดกล้อง'));
     const view = h('div.cam', { id: 'cam', role: 'dialog', 'aria-label': 'ถ่ายกระดาน · ใบงาน' },
       video,
       h('div.cam-top', h('span', 'ถ่ายกระดาน · ใบงาน')),
+      wait,
       fallback,
       h('div.cam-bar',
         h('button.cam-side', { type: 'button', id: 'cam-cancel', onclick: () => finish(null) }, 'ยกเลิก'),
@@ -59,7 +63,7 @@ export function liveCamera() {
         await video.play().catch(() => {});
         shutter.disabled = false;
       } catch {
-        stop(); shutter.disabled = true; fallback.hidden = false;
+        stop(); shutter.disabled = true; fallback.hidden = false; wait.hidden = true;
       }
     }
     document.body.append(view);

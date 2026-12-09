@@ -245,19 +245,19 @@ function drawCover(ctx, info, H) {
   }
   for (const r of L.rows) {
     const y = r.y + 30;
-    ctx.fillStyle = info.color; ctx.font = `700 26px Inter, ${FONT}`;
+    ctx.fillStyle = info.color; ctx.font = `700 26px Anuphan, ${FONT}`;
     ctx.fillText(String(r.n).padStart(2, '0'), 96, y);
     ctx.font = `500 32px ${FONT}`; ctx.fillStyle = r.title ? ink : mute;
     const t = fitText(ctx, r.title || `หน้า ${r.n}`, 560);
     ctx.fillText(t, 160, y);
     const tw = ctx.measureText(t).width;
-    ctx.fillStyle = mute; ctx.font = `600 26px Inter, ${FONT}`;
+    ctx.fillStyle = mute; ctx.font = `600 26px Anuphan, ${FONT}`;
     const num = String(r.n), nw = ctx.measureText(num).width;
     ctx.fillText(num, 904 - nw, y);
     ctx.fillStyle = 'rgba(11,27,77,.28)';
     for (let x = 160 + tw + 20; x < 904 - nw - 18; x += 14) { ctx.beginPath(); ctx.arc(x, y - 8, 2.2, 0, 7); ctx.fill(); }
   }
-  if (L.more > 0) { ctx.fillStyle = mute; ctx.font = `500 26px ${FONT}`; ctx.fillText(`และอีก ${L.more} หน้า — ดูได้ที่ "ทุกหน้า"`, 160, (L.rows.at(-1)?.y ?? L.head + 40) + COVER_ROW + 30); }
+  if (L.more > 0) { ctx.fillStyle = mute; ctx.font = `500 26px ${FONT}`; ctx.fillText(`และอีก ${L.more} หน้า ดูได้ที่ "ทุกหน้า"`, 160, (L.rows.at(-1)?.y ?? L.head + 40) + COVER_ROW + 30); }
   ctx.restore();
 }
 
@@ -1237,7 +1237,7 @@ function paintSelbar() {
     kids.push(h('div.sk-selpos',
       h('p', one ? 'จัดในหน้า' : 'จัดชิดกัน'),
       h('div', Object.entries(G.ALIGNS).filter(([k]) => !one || ['left', 'hcenter', 'right'].includes(k)).map(([k, l]) => L('a' + k, l.replace('กึ่งกลาง', 'กลาง'), () => selAction('align', k), { aria: l })),
-        one ? '' : [L('distx', 'เว้นเท่ากัน ↔', () => selAction('dist', 'x'), { aria: 'กระจายแนวนอนให้ห่างเท่ากัน' }), L('disty', 'เว้นเท่ากัน ↕', () => selAction('dist', 'y'), { aria: 'กระจายแนวตั้งให้ห่างเท่ากัน' })]),
+        one ? '' : [L('distx', 'เว้นแนวนอน', () => selAction('dist', 'x'), { aria: 'กระจายแนวนอนให้ห่างเท่ากัน' }), L('disty', 'เว้นแนวตั้ง', () => selAction('dist', 'y'), { aria: 'กระจายแนวตั้งให้ห่างเท่ากัน' })]),
       h('p', 'ชั้น'),
       h('div', L('up1', 'ขึ้น 1 ชั้น', () => selAction('up')), L('down1', 'ลง 1 ชั้น', () => selAction('down')), L('front', 'หน้าสุด', () => selAction('front')), L('back', 'หลังสุด', () => selAction('back')))));
   }
@@ -1664,7 +1664,7 @@ function paintMemoChip() {
 }
 function enterMemo() {
   if (ed.editing) commitText();
-  if (!coversNow().length) { toast('ใช้ปากกาเน้นทับคำตอบ/คำสำคัญก่อน แล้วเข้าโหมดท่องจำ — ที่ไฮไลต์จะกลายเป็นแถบปิด'); return; }
+  if (!coversNow().length) { toast('ใช้ปากกาเน้นทับคำตอบ/คำสำคัญก่อน แล้วเข้าโหมดท่องจำ ที่ไฮไลต์จะกลายเป็นแถบปิด'); return; }
   closeInsert(); ed.menu.hidden = true; setSel(null);
   ed.memo = { page: ed.page.id, open: new Set(), ok: new Set(), again: new Set(), last: null };
   ed.root.classList.add('memo-on'); ed.memoBar.hidden = false;
@@ -1688,7 +1688,7 @@ function memoGrade(ok) {
   else { m.again.add(id); m.ok.delete(id); m.open.delete(id); }
   m.last = null;
   const n = coversNow().length;
-  if (ok && m.ok.size === n) toast(`จำได้ครบ ${n}/${n} แล้ว เก่งมาก! 🎉`);
+  if (ok && m.ok.size === n) toast(`จำได้ครบ ${n}/${n} แล้ว เก่งมาก!`);
   paintMemo(); redraw();
 }
 function memoAll(open) {
@@ -1745,7 +1745,7 @@ function showAt(y) { glide(ed.z, ed.vx, Math.min(0, ed.sh * .3 - y * sc()), 320)
 /** ต้องเรียกจากการแตะโดยตรง (ไมค์ต้องเริ่มจากการแตะ) */
 function startClass() {
   if (ed.memo) exitMemo();
-  if (!speechEngine()) { toast('เครื่องนี้ฟังเสียงไม่ได้ — ใช้ "ถ่ายกระดาน" หรือพิมพ์แทนนะ'); return; }
+  if (!speechEngine()) { toast('เครื่องนี้ฟังเสียงไม่ได้ ใช้ "ถ่ายกระดาน" หรือพิมพ์แทนนะ'); return; }
   ed.cl ||= { text: '', cur: '', placed: 0, taskFrom: 0, t0: Date.now(), on: false, err: '' };
   ed.cl.on = true; ed.cl.err = '';
   ed.clsCard.hidden = false; ed.root.classList.add('class-on');
@@ -1780,7 +1780,7 @@ function placeClass(quiet = false) {
   const all = classText(), part = all.slice(cl.placed).trim();
   if (!part) { if (!quiet) toast('ยังไม่มีข้อความใหม่ให้วาง'); return; }
   const y = contentEnd() + 40;
-  const head = { id: G.pid('t'), x: 60, y, w: 880, s: 26, c: '#69778F', v: `🎙 ครูพูด · ${hhmm()}` };
+  const head = { id: G.pid('t'), x: 60, y, w: 880, s: 26, c: '#69778F', v: `ครูพูด · ${hhmm()}` };
   const body = { id: G.pid('t'), x: 60, y: y + 44, w: 880, s: 34, c: col('text'), v: part };
   remember(); ed.page = { ...ed.page, texts: [...ed.page.texts, head, body] };
   cl.placed = all.length;
@@ -1793,7 +1793,7 @@ async function classToTasks() {
   const cl = ed.cl; if (!cl) return;
   const all = classText(), part = all.slice(cl.taskFrom);
   const ds = tasksFromLecture(part, { subjects: S().subjects });
-  if (!ds.length) { toast('ยังไม่ได้ยินครูสั่งงาน — เช่น "การบ้านแบบฝึกหัดหน้า 20 ส่งวันศุกร์"'); return; }
+  if (!ds.length) { toast('ยังไม่ได้ยินครูสั่งงาน เช่น "การบ้านแบบฝึกหัดหน้า 20 ส่งวันศุกร์"'); return; }
   const sid = ed.book.subject_id || null, key = G.pid('cls');
   const items = ds.map((d, i) => ({ title: d.title, subject_id: d.subject_id || sid, type: d.type || 'homework', due_date: d.due_date || null, due_time: d.due_time || null, source: 'teacher', draft_key: `${key}-${i}` }));
   try {
@@ -1808,7 +1808,7 @@ async function classToTasks() {
       const due = t.due_date ? ' · ส่ง ' + relDay(t.due_date, toYMD(new Date())) : '';
       addShape({ k: 'round', x: 60, y, w: 880, h: 84, c: '#16B76A', f: 'tint', sw: 3 }, false);
       const sh = ed.page.shapes[ed.page.shapes.length - 1];
-      ed.page = { ...ed.page, shapes: ed.page.shapes.map(o => o.id === sh.id ? { ...o, v: `📌 งานใหม่: ${t.title}${due}`, s: 28 } : o) };
+      ed.page = { ...ed.page, shapes: ed.page.shapes.map(o => o.id === sh.id ? { ...o, v: `งานใหม่: ${t.title}${due}`, s: 28 } : o) };
       y += 100;
     }
     changed(); showAt(y - 100);
@@ -2115,7 +2115,7 @@ export async function writeForTask(t) {
 export function pickPageForTask(t) {
   const first = t.subject_id && subjectBook(t.subject_id);
   const books = [...(first ? [first] : []), ...S().books.filter(b => b !== first)].filter(b => app.store.pagesOf(b.id).some(p => !p.cover));
-  if (!books.length) { toast('ยังไม่มีหน้าในสมุด — ลอง "เขียนในสมุด" ก่อน'); return; }
+  if (!books.length) { toast('ยังไม่มีหน้าในสมุด ลอง "เขียนในสมุด" ก่อน'); return; }
   const done = new Set(S().attachments.filter(a => a.task_id === t.id && a.kind === 'page').map(a => a.page_id));
   openModal({
     title: 'เลือกหน้าจากสมุด', label: 'เลือกหน้าจากสมุด',

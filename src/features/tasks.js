@@ -11,6 +11,26 @@ import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 
 const tv = { filter: 'all', subj: '', q: '', y: 0, back: false };
+// 0.50.24 อนิเมชัน: reflow = เพิ่งกดชิปวิชา/ตัวกรอง → การ์ดชุดใหม่เด้งเข้าทีละใบ (ข้อมูลเปลี่ยนเฉย ๆ ไม่เล่น กันกระพริบ) · flip = งานที่เพิ่งติ๊ก/ย้อน → เล่นท่าจบบนการ์ดใบใหม่
+let reflow = false, flip = '';
+// 0.53.3 อนิเมชันแถบสถานะ + ชิปวิชา (เจ้าของวงสองแถวนี้ "สร้างอนิเมชั่นให้หน่อย"): ทั้งแถวสร้างใหม่ทุกครั้งที่กด
+//   จึงจำ "ตำแหน่งเดิม" ไว้ แล้วเล่นจากเดิม → ใหม่ หลังวาดเสร็จ · เม็ดสถานะเลื่อนเด้ง · วงชิปไหลไปชิปใหม่ (ยืดตามความกว้าง)
+let lastF = -1, chipPrev = null, chipScroll = 0;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** วงเลือกชิปวิชา: วางใต้ชิปที่เลือก · เพิ่งกดชิปอื่น = ไหลจากชิปเดิม · คงตำแหน่งเลื่อนแถวไว้ (เดิมเด้งกลับต้นแถวทุกครั้ง) */
+function chipGlide(box) {
+  const on = box.querySelector('.chip.on'); if (!on) { chipPrev = null; return; }
+  box.scrollLeft = chipScroll;
+  const to = { x: on.offsetLeft, w: on.offsetWidth }, ind = h('span.kl-chipind', { 'aria-hidden': 'true' });
+  ind.style.cssText = `left:${to.x}px;top:${on.offsetTop}px;width:${to.w}px;height:${on.offsetHeight}px`;
+  box.prepend(ind); box.classList.add('has-ind');
+  if (chipPrev && chipPrev.x !== to.x && !calm()) {
+    box.classList.add('glide');
+    ind.animate([{ transform: `translateX(${chipPrev.x - to.x}px)`, width: `${chipPrev.w}px` }, { transform: 'none', width: `${to.w}px` }], { duration: 460, easing: 'cubic-bezier(.3,1.3,.45,1)' });
+    on.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+  }
+  chipPrev = to;
+}
 const live = () => S().tasks.filter(isLive);
 const norm = x => String(x || '').toLowerCase();
 const aspect = new Map(); // id โน้ต → สูง/กว้างของรูปจริง (รู้แล้วจัดคอลัมน์ใหม่ให้พอดี)
@@ -50,13 +70,19 @@ function matches(x, k) {
 async function toggleDone(x, el) {
   if (x.status === 'done') {
     const prev = { status: 'done', completed_at: x.completed_at || null };
+    flip = x.id;
     await app.store.patchTask(x.id, { status: 'todo' });
     toast('ย้ายกลับเป็นยังไม่ส่ง', { label: 'เลิกทำ', run: () => app.store.patchTask(x.id, prev) });
     return;
   }
   try { navigator.vibrate?.(14); } catch {}
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (el && !reduce) { el.classList.add('is-ticking'); await new Promise(r => setTimeout(r, 420)); }
+  // ตราปั๊ม "ส่งแล้ว" กระแทกลงบนกระดาษ → การ์ดค่อยจาง แล้วค่อยบันทึก (การ์ดใบใหม่ที่วาดตามมาเล่นป้ายเด้งต่อ ดู .just-done)
+  if (el && !reduce) {
+    el.querySelector('.kl-media')?.append(h('span.kl-stamp', { 'aria-hidden': 'true' }, h('span', { html: ic('check') }), 'ส่งแล้ว'));
+    el.classList.add('is-ticking'); await new Promise(r => setTimeout(r, 640));
+  }
+  flip = x.id;
   await finish(x.id);
 }
 
@@ -100,8 +126,8 @@ function card(x, t, first) {
       sheet(x, t, txt ? [txt.text.trim().slice(0, 90)] : []));
   }
   const open = h('button.kl-open', { type: 'button', onclick: () => openTask(x.id), 'aria-label': `${x.title} · ${ch.text}` },
-    media, h('span.kl-cap', img ? h('b', x.title) : '', h('small', h('i', { style: { background: c } }), sname)));
-  const el = h('div.kl-card' + (done ? '.is-done' : ''), { 'data-id': x.id, 'data-tone': ch.tone });
+    media, h('span.kl-cap', img ? h('b', x.title) : '', h('small', { style: { '--c': c } }, h('i'), sname)));
+  const el = h('div.kl-card' + (done ? '.is-done' : '') + (x.id === flip ? (done ? '.just-done' : '.just-undone') : ''), { 'data-id': x.id, 'data-tone': ch.tone });
   const late = ch.tone === 'late';
   const chk = h('button.kl-chk' + (done ? '.is-on' : '') + (late ? '.ask' : ''), { type: 'button', 'aria-pressed': String(done),
     'aria-label': done ? `${x.title} ส่งแล้ว (แตะเพื่อย้อนกลับ)` : `ส่ง ${x.title} แล้ว`,
@@ -121,8 +147,8 @@ function adCard(a) {
 const estH = (el, w) => {
   if (el.classList.contains('kl-ad')) return w * 1.2 + 52;
   const m = el.querySelector('.kl-media');
-  if (m.classList.contains('m-ph')) return w * (aspect.get(m.dataset.note) || 1.25) + 52;
-  return w * (+m.dataset.shape || 1.25) + 30; // + บรรทัดชื่อวิชาใต้ภาพ
+  if (m.classList.contains('m-ph')) return w * (aspect.get(m.dataset.note) || 1.25) + 60;
+  return w * (+m.dataset.shape || 1.25) + 38; // + เม็ดชื่อวิชาใต้ภาพ (0.53.8 สูงขึ้นจาก 30)
 };
 let layoutT = 0, lastCols = [];
 function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(place), 120); }
@@ -153,24 +179,29 @@ function promoSlide(p) {
 /* 0.49.2 สไลด์ประกาศเลื่อนเอง (เจ้าของ: "เลื่อนเองทุก 5 วิ ไปทางขวาตลอดไป")
    ต่อท้ายด้วยสำเนาสไลด์แรก → เลื่อนถึงสำเนาแล้วกระโดดกลับสไลด์แรกเงียบ ๆ = วนขวาไม่มีวันจบ
    นิ้วแตะอยู่ = หยุด · ปล่อยแล้วนับ 5 วิใหม่ · จุดที่เปิดอยู่ค่อย ๆ เติมเต็มใน 5 วิ (รู้ว่าอีกเดี๋ยวจะเลื่อน) · หน้าอัปเดตใหม่ = อยู่สไลด์เดิม */
+const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>';
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>';
 const PROMO_MS = 5000;
-let promoT = 0, promoAt = 0;
+let promoT = 0, promoAt = 0, promoPaused = false; // 0.50 กดหยุดแล้ว = หยุดจนกว่าจะปิดแอป (WCAG 2.2.2 ของที่เลื่อนเองต้องหยุดได้)
 function promos() {
   clearTimeout(promoT);
   const list = [...PROMOS], paid = adList();
   paid.forEach((a, i) => list.splice(1 + i * 2, 0, { ...a, url: a.url }));
   const n = list.length, items = list.map(promoSlide);
-  const dots = h('div.kl-dots', { 'aria-hidden': 'true' }, items.map(() => h('i')));
+  // 0.53.8 จุดบอกสไลด์ = ปุ่มจริง (เจ้าของ: "ให้เลื่อนหรือกดได้ · เด่นและใหญ่กว่านี้") แตะจุด = ไปสไลด์นั้น · ลากนิ้วบนแถวจุด = ไล่ดูทีละใบ
+  const dots = h('div.kl-dots', { role: 'group', 'aria-label': 'เลือกประกาศ' }, list.map((p, k) => h('button', { type: 'button', 'aria-label': `ประกาศ ${k + 1} จาก ${n} · ${p.title}` }, h('i'))));
   const row = h('div.kl-slides', { role: 'region', 'aria-label': 'ประกาศ' }, items);
   if (n < 2) return h('section.kl-hero2', row);
   const twin = promoSlide(list[0]); twin.inert = true; twin.setAttribute('aria-hidden', 'true'); twin.dataset.promo += '-loop';
   row.append(twin);
+  // 0.50 ผู้ใช้ตั้งเครื่องให้ลดการเคลื่อนไหว = ไม่เลื่อนเองเลย (ปัดดูเองได้) · คนทั่วไปยังเลื่อนเองทุก 5 วิตามที่เจ้าของสั่ง แต่มีปุ่มหยุด
   const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const auto = () => smooth && !promoPaused;
   const gap = () => parseFloat(getComputedStyle(row).columnGap) || 0;
   const step = () => (row.firstElementChild?.offsetWidth || row.clientWidth) + gap();
   const at = () => Math.round(row.scrollLeft / step());
   const jump = i => { row.style.scrollSnapType = 'none'; row.scrollLeft = i * step(); row.offsetWidth; row.style.scrollSnapType = ''; };
-  const mark = i => { promoAt = i % n; [...dots.children].forEach((d, k) => { d.classList.remove('on'); if (k === promoAt) { void d.offsetWidth; d.classList.add('on'); } }); };
+  const mark = i => { promoAt = i % n; [...dots.children].forEach((d, k) => { d.classList.remove('on'); d.removeAttribute('aria-current'); if (k === promoAt) { void d.offsetWidth; d.classList.add('on'); d.setAttribute('aria-current', 'true'); } }); };
   let held = false, endT = 0;
   const tick = () => {
     if (!row.isConnected) return;
@@ -178,7 +209,8 @@ function promos() {
     row.scrollTo({ left: (at() + 1) * step(), behavior: smooth ? 'smooth' : 'auto' });
     schedule();
   };
-  const schedule = () => { clearTimeout(promoT); promoT = setTimeout(tick, PROMO_MS); };
+  const schedule = () => { clearTimeout(promoT); if (auto()) promoT = setTimeout(tick, PROMO_MS); };
+  const still = () => dots.classList.toggle('still', !auto());
   row.addEventListener('scroll', () => {
     const i = at() % n; if (i !== promoAt) mark(i);
     clearTimeout(endT); endT = setTimeout(() => { if (at() >= n) jump(at() - n); }, 140); // ถึงสำเนาแล้ว → กลับสไลด์แรก (ภาพเหมือนกันเป๊ะ มองไม่เห็นรอยต่อ)
@@ -187,13 +219,28 @@ function promos() {
   const free = () => { if (!held) return; held = false; dots.classList.remove('hold'); mark(at() % n); schedule(); };
   row.addEventListener('pointerdown', hold); row.addEventListener('touchstart', hold, { passive: true });
   ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(e => row.addEventListener(e, free, { passive: true }));
+  row.addEventListener('focusin', hold); row.addEventListener('focusout', free); // ใช้คีย์บอร์ด/โปรแกรมอ่านจอ: กำลังอ่านสไลด์ไหน สไลด์นั้นไม่หนี
+  // แตะจุด / ลากบนแถวจุด: จุดที่อยู่ใต้นิ้ว (ใกล้สุดตามแนวนอน) = สไลด์ที่จะไป · นับ 5 วิใหม่หลังปล่อย
+  const go = (k, fast) => { if (k === at() % n && Math.abs(row.scrollLeft - k * step()) < 2) return; mark(k); if (fast) jump(k); else row.scrollTo({ left: k * step(), behavior: smooth ? 'smooth' : 'auto' }); }; // ลากไล่ = กระโดดทันทีตามนิ้ว · แตะ = เลื่อนนุ่ม
+  const dotAt = x => { let best = 0, bd = Infinity; [...dots.children].forEach((d, k) => { const r = d.getBoundingClientRect(), dd = Math.abs(x - (r.left + r.width / 2)); if (dd < bd) { bd = dd; best = k; } }); return best; };
+  let scrub = false;
+  dots.addEventListener('pointerdown', e => { scrub = true; dots.setPointerCapture?.(e.pointerId); hold(); go(dotAt(e.clientX)); });
+  dots.addEventListener('pointermove', e => { if (scrub) go(dotAt(e.clientX), true); });
+  const endScrub = () => { if (!scrub) return; scrub = false; free(); };
+  dots.addEventListener('pointerup', endScrub); dots.addEventListener('pointercancel', endScrub);
+  dots.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail === 0) { go([...dots.children].indexOf(b)); schedule(); } }); // คีย์บอร์ด (Enter/Space ไม่มี pointer)
+  const pauseBtn = smooth ? h('button.kl-pause', { type: 'button', onclick: () => {
+    promoPaused = !promoPaused; paintPause(); still(); if (promoPaused) clearTimeout(promoT); else { mark(at() % n); schedule(); }
+  } }) : '';
+  const paintPause = () => { if (!pauseBtn) return; pauseBtn.setAttribute('aria-pressed', String(promoPaused)); pauseBtn.setAttribute('aria-label', promoPaused ? 'เลื่อนประกาศต่อ' : 'หยุดเลื่อนประกาศ'); pauseBtn.innerHTML = promoPaused ? PLAY : PAUSE; };
+  paintPause(); still();
   requestAnimationFrame(() => {
     // ให้สไลด์สุดท้าย (สำเนา) ชิดซ้ายได้เหมือนใบอื่น → ระยะเว้นท้ายแถว
     const pl = parseFloat(getComputedStyle(row).paddingLeft) || 0;
     row.style.paddingRight = Math.max(pl, row.clientWidth - step() + gap() - pl) + 'px';
     jump(promoAt); mark(promoAt); schedule();
   });
-  return h('section.kl-hero2', row, dots);
+  return h('section.kl-hero2', row, h('div.kl-dotrow', dots, pauseBtn));
 }
 
 export function tasksView(root) {
@@ -201,6 +248,7 @@ export function tasksView(root) {
   const unsent = all.filter(x => x.status !== 'done'), sent = all.filter(x => x.status === 'done');
   const late = count(unsent, x => groupOf(x, t) === 'late');
   const FILTERS = [['all', 'ทั้งหมด', all.length], ['todo', 'ยังไม่ส่ง', unsent.length], ['done', 'ส่งแล้ว', sent.length]];
+  const fIdx = Math.max(0, FILTERS.findIndex(f => f[0] === tv.filter));
   const subs = [...new Map(all.map(x => subj(x.subject_id)).filter(s => s.id).map(s => [s.id, s])).values()];
   if (tv.subj && !subs.some(s => s.id === tv.subj)) tv.subj = '';
 
@@ -210,9 +258,9 @@ export function tasksView(root) {
   const order = GROUPS.map(g => g.k), rank = x => order.indexOf(groupOf(x, t));
   list.sort((p, q2) => rank(p) - rank(q2) || (p.status === 'done' ? String(q2.completed_at || q2.updated_at).localeCompare(String(p.completed_at || p.updated_at)) : dueSortKey(p) - dueSortKey(q2)));
 
-  const cols = h('div.kl-cols' + (root.querySelector('.kl-wrap') ? '' : '.enter'), h('div.kl-col'), h('div.kl-col'));
+  const cols = h('div.kl-cols' + (!root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : ''), h('div.kl-col'), h('div.kl-col'));
   withAds(list).forEach((it, i) => { const c = it.ad ? adCard(it.ad) : card(it.x, t, i < 4); c.dataset.k = i; c.style.setProperty('--i', Math.min(i, 12)); cols.firstChild.append(c); });
-  lastCols = [cols];
+  lastCols = [cols]; reflow = false; flip = '';
 
   const q = h('input', { id: 'kl-q', type: 'search', placeholder: 'ค้นหาในคลัง', value: tv.q, enterkeyhint: 'search', 'aria-label': 'ค้นหาในคลัง',
     oninput: e => { tv.q = e.target.value; clearTimeout(q._t); q._t = setTimeout(() => { app.refresh(); const el = document.getElementById('kl-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 160); } });
@@ -222,15 +270,11 @@ export function tasksView(root) {
 
   put(root, h('div.kl-wrap', { 'data-art': localStorage.getItem('sabaii.klart') === 'sticky' ? 'sticky' : 'paper' }, bar,
     k ? '' : promos(),
-    /* 0.49.8 แถวเดียว: สถานะเป็นปุ่มเม็ดยาเล็ก (ซ้าย) + วิชาเลื่อนต่อท้าย · แตะวิชาที่เลือกอยู่อีกที = ทุกวิชา (ไม่ต้องมีชิป "ทุกวิชา") */
-    h('div.kl-row', { role: 'toolbar', 'aria-label': 'กรองงาน' },
-      h('nav.kl-filters', { 'aria-label': 'สถานะงาน' }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { tv.filter = key; app.refresh(); } },
-        label, n ? h('em', String(n)) : '', key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
-      subs.length > 1 ? h('div.kl-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' }, subs.map(s => {
-        const on = s.id === tv.subj;
-        return h('button.chip' + (on ? '.on' : ''), { type: 'button', 'aria-pressed': String(on), 'aria-label': on ? `${nameOf(s)} · แตะอีกครั้งเพื่อดูทุกวิชา` : nameOf(s), onclick: () => { tv.subj = on ? '' : s.id; app.refresh(); } },
-          h('i', { style: { background: s.color || '#69778F' } }), nameOf(s), on ? h('span.x', { html: ic('close') }) : '');
-      })) : ''),
+    h('nav.kl-filters' + (lastF >= 0 && lastF !== fIdx && !calm() ? '.slide' : ''), { 'aria-label': 'สถานะงาน', style: { '--to': fIdx, '--from': lastF < 0 ? fIdx : lastF } }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { if (tv.filter !== key) reflow = true; tv.filter = key; app.refresh(); } },
+      label, h('em', String(n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
+    subs.length > 1 ? h('div.kl-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' }, [{ id: '', name: 'ทุกวิชา' }, ...subs].map(s =>
+      h('button.chip' + (s.id === tv.subj ? '.on' : ''), { type: 'button', 'aria-pressed': String(s.id === tv.subj), onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (tv.subj !== s.id) reflow = true; tv.subj = s.id; app.refresh(); } },
+        s.id ? h('i', { style: { background: s.color || '#69778F' } }) : '', s.id ? nameOf(s) : s.name))) : '',
     k ? h('p.kl-found', `เจอ ${list.length} งาน สำหรับ “${tv.q.trim()}”`) : '',
     list.length ? h('section.kl-board', { 'aria-label': 'งานเรียงตามวันส่ง' }, cols)
       : !all.length
@@ -238,11 +282,9 @@ export function tasksView(root) {
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('camera') }, 'ถ่ายโน้ต'), h('button.btn.ghost', { onclick: () => addTask('text') }, 'พิมพ์'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
         : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : 'ส่งครบทุกงานแล้ว เก่งมาก'))));
-  requestAnimationFrame(() => {
-    const on = root.querySelector('.kl-row .chip.on'), row = on?.closest('.kl-row'); // วิชาที่เลือกอยู่ขวาสุด → เลื่อนแถวให้เห็นเสมอ
-    if (on && on.offsetLeft + on.offsetWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2;
-  });
-  requestAnimationFrame(() => { lastCols.forEach(place); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
+  lastF = fIdx;
+  const chipBox = root.querySelector('.kl-chips'); if (!chipBox) chipPrev = null;
+  requestAnimationFrame(() => { if (chipBox?.isConnected) chipGlide(chipBox); lastCols.forEach(place); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
 }
 const subjExists = id => !!id && S().subjects.some(s => s.id === id);
 

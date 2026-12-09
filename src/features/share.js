@@ -1,10 +1,10 @@
 // 0.38 จดครั้งเดียว ได้ทั้งของฉันและของห้อง — แถว "บันทึกไปที่" ใต้ช่องจดงานทุกแบบ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป)
 //   ชิป [ฉัน] [🏫 ห้อง…] เลือกได้หลายที่ (ต้องมีอย่างน้อย 1) · จากหน้าแรก = ฉันอย่างเดียว (ไม่ส่งให้ใครโดยไม่ตั้งใจ)
 //   จากปุ่ม "เพิ่มการ์ด" ในห้อง = ฉัน + ห้องนั้น · 0.39.1 แชร์จาก LINE = ฉัน + ห้องล่าสุด (การบ้านจากกลุ่มห้อง) · การ์ดในห้องกับงานของฉันผูกกัน (draft_key room:<การ์ด>) ไม่ซ้ำ
-import { h, put, toast } from '../ui/kit.js';
+import { h, icon, put, toast } from '../ui/kit.js';
 import { app, S, subj } from './shared.js';
 
-const ICON = { class: '🏫', club: '🎸', group: '👥' };
+const ICON = { class: 'school', club: 'music', group: 'users' }; // ชื่อไอคอนใน kit.js (0.50 เดิมเป็นอีโมจิ)
 let roomMod = null;
 const loadRoom = async () => { try { roomMod ||= await import('./room.js'); } catch {} return roomMod; };
 
@@ -20,7 +20,7 @@ export async function targetRow({ room = null, onChange = () => {} } = {}) {
   const paint = () => {
     put(el, h('span.sh-lab', 'บันทึกไปที่'),
       chip(st.mine, 'งานฉัน', () => { if (st.mine && !st.room) return toast('เลือกห้องก่อน ถ้าจะไม่ใส่งานฉัน'); st.mine = !st.mine; paint(); }, { 'data-t': 'mine' }),
-      rooms.map(r => chip(st.room === r.id, `${ICON[r.kind] || '🏫'} ${r.name}`, () => {
+      rooms.map(r => chip(st.room === r.id, [icon(ICON[r.kind] || 'school'), ' ' + r.name], () => {
         if (st.room === r.id) { if (!st.mine) st.mine = true; st.room = null; } else st.room = r.id;
         paint();
       }, { 'data-room': r.id })));
@@ -55,5 +55,5 @@ export async function shareExisting(t, pick) {
   const img = S().attachments.find(a => a.task_id === t.id && a.kind === 'image' && a.blob && !a.deleted_at);
   const go = roomId => sendToRoom(roomId, [t], { photo: img ? { blob: img.blob, small: img.thumbnail || img.blob } : null, tasks: [t] });
   if (rooms.length === 1) return go(rooms[0].id);
-  pick(rooms.map(r => [r.id, `${ICON[r.kind] || '🏫'} ${r.name}`]), go);
+  pick(rooms.map(r => [r.id, [icon(ICON[r.kind] || 'school'), ' ' + r.name]]), go);
 }

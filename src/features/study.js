@@ -2,7 +2,7 @@
 //   ไม่มีกล้อง ไม่มีแชท: เพื่อนเห็นแค่ว่าใครนั่งอยู่ (รูปโปรไฟล์จริง) ทำอะไรอยู่ อ่านมานานเท่าไร พักอยู่ไหม · ส่งได้แค่สติกเกอร์ 👏 🔥 💪
 //   ข้อมูลไปกับ presence ของช่องสด (data/live.js track) — ไม่เก็บลงฐานข้อมูล · ปิดแอป = ลุกจากโต๊ะ (เปิดกลับมาเวลายังเดินต่อจากในเครื่อง)
 //   เลือกการ์ดของห้องที่จะทำ → การ์ดนั้นขึ้น "กำลังทำ" · กด "เสร็จแล้ว" → การ์ดขึ้น "เสร็จ"
-import { h, ic, put, toast, openModal, closeModal, onBack, pushBack, dropBack } from '../ui/kit.js';
+import { h, ic, glyph, put, toast, openModal, closeModal, onBack, pushBack, dropBack } from '../ui/kit.js';
 
 const KEY = 'sabaii-study', STICKERS = ['👏', '🔥', '💪'];
 let ctx = null, st = read(), open = false, overlay = null, bar = null;
@@ -141,7 +141,7 @@ function drawRoom() {
     h('div.st-top', h('button.st-min', { onclick: () => closeRoom(), 'aria-label': 'ย่อ' }, h('span', { html: ic('down') }), 'ย่อ'), h('span', `${v.room.name} · ${ps.length} คน`)),
     h('div.st-head', h('small', [st.subject, st.what].filter(Boolean).join(' · ')), h('b.num', { id: 'st-clock' }, st.pausedAt ? 'พักอยู่' : clock(elapsed(st)))),
     h('div.st-table', h('div.st-side', left.map(seat)), h('div.st-desk', { 'aria-hidden': 'true' }, seats.map(() => h('i'))), h('div.st-side', right.map(seat))),
-    h('div.st-cheer', STICKERS.map(e => h('button', { 'aria-label': 'ส่ง ' + e, onclick: () => { ctx.live().cast('cheer', { from: ctx.me(), e }); float(ctx.me(), e); } }, e))),
+    h('div.st-cheer', STICKERS.map(e => h('button', { 'aria-label': 'ส่ง ' + e, onclick: () => { ctx.live().cast('cheer', { from: ctx.me(), e }); float(ctx.me(), e); } }, glyph(e, { tint: true })))),
     h('div.st-btns',
       h('button.st-b', { onclick: togglePause }, st.pausedAt ? 'อ่านต่อ' : 'พัก'),
       h('button.st-b.p', { onclick: () => finish(true) }, st.card ? 'เสร็จแล้ว' : 'เลิกอ่าน')),
@@ -152,6 +152,6 @@ function float(id, e) {
   if (!overlay) return;
   const at = overlay.querySelector(`.st-seat[data-id="${CSS.escape(id)}"]`) || overlay.querySelector('.st-cheer');
   const r = at.getBoundingClientRect();
-  const el = h('span.st-float', { style: { left: r.left + r.width / 2 + 'px', top: r.top + 'px' } }, e);
+  const el = h('span.st-float', { style: { left: r.left + r.width / 2 + 'px', top: r.top + 'px' } }, glyph(e, { tint: true }));
   overlay.append(el); setTimeout(() => el.remove(), 1400);
 }

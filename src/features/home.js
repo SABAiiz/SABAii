@@ -5,13 +5,14 @@
 //   0.42 ดึงลง = "กำแพงโน้ต" แบบบอร์ด Pinterest (เจ้าของ: "จากที่เป็นโน้ตเดียวแล้วเลื่อน ลองทำสไตล์คล้าย pinterest")
 //        โน้ตทุกงานเรียง 2 คอลัมน์สูงไม่เท่ากันตามรูปจริง · กรองตามวิชา · แตะโน้ต = เปิดหน้างานนั้น (หน้าเดิม) · ย้อนกลับ = กลับกำแพง
 import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen } from '../ui/kit.js';
-import { daysBetween } from '../domain/dates.js';
+import { daysBetween, monthGrid, MONTH_LONG, MONTH_SHORT, beYear } from '../domain/dates.js';
 import { focusElapsed, focusPlan, durText } from '../domain/tasks.js';
 import { toneOf } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
-import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf } from './shared.js';
+import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 import { addTask, addNote, editTask, noteEl } from './add.js';
+import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
 import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
 import { withPhoto } from './account.js';
@@ -53,7 +54,7 @@ function setFocus(on) {
 const snapPx = () => { const lo = lowNow() + safeB; return [lo, Math.max(Math.round(innerHeight * .58), lo + 120), innerHeight]; }; // บนสุด = ชิดขอบจอบน
 let snapIdx = 2, vis = 0;
 let pages = [], cur = 0;
-const hs = { q: '', when: 'all' };
+const hs = { q: '', day: '', cal: false, mon: '' }; // day = วันที่เลือกในปฏิทิน (YYYY-MM-DD) · mon = เดือนที่ปฏิทินเปิดอยู่ (YYYY-MM)
 export const TOP = 3; // งานแนะนำไม่เกิน 3 งาน — ยาวกว่านี้นักเรียนก็ไม่รู้จะเริ่มอะไรอยู่ดี ที่เหลืออยู่หน้างาน
 /* 0.22.8 งานที่เพิ่งจด = ชั้นแรกของหน้าแรกทันที (เจ้าของ: "ภาพนั้นอยู่ด้านล่างสุด ทั้งที่ควรโผล่เลย และอยู่เลเยอร์แรก · โน้ตที่ไม่ใช่ภาพหายไป")
    เดิม: งานใหม่ไปต่อตามอันดับ (มักเป็นหน้าสุดท้าย) + หน้าแรกค้างที่งานที่ดูล่าสุด (0.22.5) + งานใหม่ที่ติด 3 อันดับดันงานเดิม (เช่นงานที่มีแต่โน้ตข้อความ) หลุดออก
@@ -69,7 +70,6 @@ const topWithFresh = list => {
 };
 export function showFresh(id) { if (!task(id)) return; fresh = id; freshJump = true; freshAt = new Date().toISOString(); saveLast(id); renderHomeAll(); }
 let extra = null;  // งานนอก 3 อันดับที่ผู้ใช้เปิดโน้ตเอง (จากหน้างาน/หน้าวิชา) — ใส่ไว้ในชั้นโน้ตชั่วคราว
-const WHEN = { all: 'ทั้งหมด', today: 'วันนี้', tomorrow: 'พรุ่งนี้', week: '7 วันนี้' };
 export const homeState = () => ({ snapIdx, cur, pages: [...pages], noteMode: document.body.classList.contains('note-mode'), wall: wallOn });
 
 export function initHome() {
@@ -115,7 +115,7 @@ function setVis(v) {
   if (full !== sheet.classList.contains('full')) sheet.classList.toggle('full', full);
   const snap = ['low', 'mid', 'top'][snapIdx];
   if (sheet.dataset.snap !== snap) sheet.dataset.snap = snap;
-  const nm = v < (snapPx()[0] + snapPx()[1]) / 2;
+  const nm = v < Math.max((snapPx()[0] + snapPx()[1]) / 2, fitCache ? fitCache + 30 : 0); // 0.53.42 จุด "เห็นข้อมูลงานครบ" ยังนับเป็นโหมดโน้ต
   if (nm !== isNoteMode()) {
     document.body.classList.toggle('note-mode', nm);
     app.updateNav?.();
@@ -127,7 +127,7 @@ export function setSnap(i, fromBack = false, felt = false) {
   snapIdx = Math.max(0, Math.min(2, i));
   if (felt && snapIdx !== lastSnap) navigator.vibrate?.(8);
   lastSnap = snapIdx;
-  over(0);
+  over(0); paneFit(0);
   setVis(snapPx()[snapIdx]);
   if (snapIdx < 2) paneHome.scrollTop = 0;
   if (snapIdx > 0 && !fromBack) { // 0.42 ออกจากโหมดโน้ตตอนอยู่ในคลัง/โน้ตจากคลัง → ถอยประวัติที่ใส่ไว้ทั้งหมด
@@ -135,18 +135,36 @@ export function setSnap(i, fromBack = false, felt = false) {
     dropBackN(st.pin ? 3 : st.lib ? 2 : st.note ? 1 : 0);
   }
 }
+/** 0.53.42 ดูโน้ตอยู่ แล้วดันแผ่นขึ้น = หยุดที่ "เห็นข้อมูลงานครบถึงโน้ต/ปุ่มอันสุดท้าย" ก่อน · ดันต่อ (หรือปัดแรง) ถึงค่อยกลับหน้าแรก
+ *  (เจ้าของ: "ให้เลื่อนลงไปจนถึงข้อมูลหรือปุ่มท้ายก่อน ค่อยกลับไปหน้าหลัก") · คืน 0 = เนื้อหาพอดีแผ่นอยู่แล้ว ไม่ต้องมีจุดนี้ */
+let fitCache = 0, peekSwiped = false; // peekSwiped: เพิ่งปัดที่ป้าย "ปัดขึ้น · หน้าหลัก" → ไม่นับเป็นแตะ
+/** 0.53.42 ที่จุด fit กล่องโน้ตสูงตามแผ่นที่โผล่ → โน้ตยาวเห็นจนสุด (0 = กลับสูงเท่าตอนต่ำ) */
+function paneFit(px) { if (!paneNote) return; paneNote.classList.toggle('fit', px > 0); if (px > 0) setOnce(paneNote, '--pane-vis', Math.round(px) + 'px'); else { const p = paneNote.querySelector('.fpaper'); if (p) p.scrollTop = 0; } }
+function fitPx() {
+  if (!focusOn || wallOn || !isNoteMode()) return 0;
+  const fp = paneNote?.querySelector('.fpane'); if (!fp) return 0;
+  const s = snapPx(), top = fp.getBoundingClientRect().top - sheet.getBoundingClientRect().top;
+  let h = 0; [...fp.children].forEach((c, i) => { h += (c.classList.contains('fpaper') ? Math.max(c.scrollHeight, c.offsetHeight) : c.offsetHeight) + (i ? 12 : 0); });
+  const fit = Math.round(top + h + 16 + safeB);
+  return fit > s[0] + 40 ? Math.min(fit, s[1] - 70) : 0;
+}
 /** ปล่อยนิ้ว → ไปจุดที่ใกล้ที่สุด โดยนับแรงปัดด้วย (ปัดเร็วข้ามจุดได้) */
-function settle(hist) {
+function settle(hist, from = vis) {
   sheet.classList.remove('dragging');
   const [t0, y0] = hist[0], [t1, y1] = hist[hist.length - 1];
   const v = (y1 - y0) / Math.max(1, t1 - t0); // พิกเซล/มิลลิวินาที (+ = ลง)
   const target = vis - v * 180, s = snapPx();
-  let best = 0; s.forEach((x, i) => { if (Math.abs(x - target) < Math.abs(s[best] - target)) best = i; });
-  setSnap(best, false, true);
+  const stops = [[s[0], 0], ...(fitCache ? [[fitCache, 'fit']] : []), [s[1], 1], [s[2], 2]];
+  let best = stops[0]; stops.forEach(st => { if (Math.abs(st[0] - target) < Math.abs(best[0] - target)) best = st; });
+  if (fitCache && from < fitCache - 2 && target > fitCache) best = [fitCache, 'fit']; // 0.53.42 ปัดขึ้นจากด้านล่าง = หยุดที่ "เห็นข้อมูลครบ" ก่อนเสมอ ปัดอีกทีค่อยขึ้นหน้าหลัก
+  if (best[1] === 'fit') { over(0); if (snapIdx !== 0) snapIdx = 0; paneFit(fitCache); setVis(fitCache); navigator.vibrate?.(8); return; }
+  setSnap(best[1], false, true);
 }
 /** ดันแผ่นขึ้นเกินขอบจอ: ของในแผ่นยืดตามนิ้วแบบหนืด (ไม่เกิน 44px) แล้วเด้งกลับตอนปล่อย */
 function over(px) { setOnce(sheet, '--over', Math.min(44, Math.max(0, px * .3)).toFixed(1) + 'px'); }
 const clampVis = v => { over(v - innerHeight); return Math.max(LOW * .7, Math.min(innerHeight, v)); };
+/** กระดาษโน้ตที่จุด fit ที่ยังเลื่อนได้ (โน้ตยาวเกินที่แผ่นโผล่) — ไม่มี = null */
+const paperScroll = t => { const p = paneNote.classList.contains('fit') && t.closest?.('.fpaper'); return p && p.scrollHeight > p.clientHeight + 2 ? p : null; };
 function initSheetDrag() {
   // ลากได้ทั้งแผ่น (รวมบนปุ่ม) — แผ่นตามนิ้วทันที ไม่ต้องกด · แตะเฉย ๆ ไม่ขยับ
   let drag = null, suppress = false;
@@ -156,8 +174,10 @@ function initSheetDrag() {
   sheet.addEventListener('pointerdown', e => {
     if (e.button) return;
     const inBody = !!e.target.closest('.pane-home');
+    if (e.pointerType === 'touch' && paperScroll(e.target)) return; // 0.53.42 โน้ตยาวที่จุด fit: นิ้วเลื่อนโน้ตก่อน (ดูตัวรับ touch ด้านล่าง)
     if (e.pointerType === 'touch' && inBody && sheet.classList.contains('full')) return; // ตอนเต็มจอ นิ้วในรายการ = เลื่อนรายการ (ดูตัวรับ touch ด้านล่าง)
     drag = { y: e.clientY, vis, inBody, moved: false, hist: [[e.timeStamp, e.clientY]], id: e.pointerId };
+    fitCache = fitPx(); // วัดครั้งเดียวตอนเริ่มลาก (ไม่วัดทุกเฟรม)
   });
   addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -175,14 +195,21 @@ function initSheetDrag() {
     cancelAnimationFrame(raf); raf = 0;
     const d = drag; drag = null;
     if (!d.moved) return;
+    if (d.home) { peekSwiped = true; setTimeout(() => { peekSwiped = false; }, 0); setSnap(d.y - d.hist[d.hist.length - 1][1] > 24 ? 2 : 0, false, true); return; } // ปัดขึ้นเกิน 24px = กลับหน้าหลัก ไม่หยุดที่จุดข้อมูลงาน
     suppress = true; setTimeout(() => { suppress = false; }, 0);
-    settle(d.hist);
+    settle(d.hist, d.vis);
   };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  // 0.53.46 ป้าย "ปัดขึ้น · หน้าหลัก": ลากจากป้ายแล้วแผ่นตามนิ้ว ปล่อยแล้วขึ้นหน้าหลักเลย
+  $('#note-peek').addEventListener('pointerdown', e => {
+    if (e.button || !isNoteMode()) return;
+    drag = { y: e.clientY, vis, inBody: false, moved: false, hist: [[e.timeStamp, e.clientY]], id: e.pointerId, home: true };
+    fitCache = 0;
+  });
   sheet.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
   $('.grab').addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setSnap(snapIdx - 1); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); setSnap(snapIdx + 1); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); fitCache = fitPx(); if (fitCache && snapIdx === 0 && vis < fitCache - 2) { paneFit(fitCache); setVis(fitCache); return; } setSnap(snapIdx + 1); }
   });
 
   // แผ่นเต็มจอ + รายการเลื่อนอยู่บนสุด + นิ้วดึงลง → แผ่นลงตามนิ้ว (เหมือน Bolt) · นอกนั้นเลื่อนรายการตามปกติ
@@ -202,8 +229,30 @@ function initSheetDrag() {
     tp.hist.push([e.timeStamp, y]); if (tp.hist.length > 5) tp.hist.shift();
     follow(tp.vis - (y - tp.y0));
   }, { passive: false });
-  const tend = () => { cancelAnimationFrame(raf); raf = 0; const d = tp; tp = null; if (d?.active && d.hist.length) settle(d.hist); else sheet.classList.remove('dragging'); };
+  const tend = () => { cancelAnimationFrame(raf); raf = 0; const d = tp; tp = null; if (d?.active && d.hist.length) settle(d.hist, d.vis); else sheet.classList.remove('dragging'); };
   paneHome.addEventListener('touchend', tend); paneHome.addEventListener('touchcancel', tend);
+
+  // 0.53.42 โน้ตยาวที่จุด fit: เลื่อนโน้ตจนสุดก่อน · สุดแล้วปัดขึ้นอีก = ขึ้นหน้าหลัก · อยู่บนสุดแล้วดึงลง = แผ่นลง
+  let np = null;
+  paneNote.addEventListener('touchstart', e => {
+    const p = e.touches.length === 1 && paperScroll(e.target);
+    np = p ? { p, y0: e.touches[0].clientY, active: false, hist: [] } : null;
+  }, { passive: true });
+  paneNote.addEventListener('touchmove', e => {
+    if (!np) return;
+    const y = e.touches[0].clientY, dy = y - np.y0, p = np.p;
+    if (!np.active) {
+      if (Math.abs(dy) < 6) return;
+      const atEnd = p.scrollTop + p.clientHeight >= p.scrollHeight - 2;
+      if (dy < 0 ? !atEnd : p.scrollTop > 0) { np = null; return; } // ยังเลื่อนโน้ตได้ → ให้เลื่อนโน้ต
+      np.active = true; np.vis = vis; sheet.classList.add('dragging');
+    }
+    e.preventDefault();
+    np.hist.push([e.timeStamp, y]); if (np.hist.length > 5) np.hist.shift();
+    follow(np.vis - (y - np.y0));
+  }, { passive: false });
+  const nend = () => { cancelAnimationFrame(raf); raf = 0; const d = np; np = null; if (d?.active && d.hist.length) settle(d.hist, d.vis); else if (d) sheet.classList.remove('dragging'); };
+  paneNote.addEventListener('touchend', nend); paneNote.addEventListener('touchcancel', nend);
 }
 
 /* ---------------- ชั้นหลัง: โน้ตหน้างาน ---------------- */
@@ -325,7 +374,7 @@ function initNoteUi() {
   };
   libBtn();
   $('#note-add').onclick = () => pages[cur] && addNote(pages[cur], 'pick');
-  $('#note-peek').onclick = () => goPage(cur + 1 < pages.length ? cur + 1 : 0);
+  $('#note-peek').onclick = () => { if (!peekSwiped) setSnap(2); }; // 0.53.46 ป้ายล่างการ์ด = กลับหน้าหลัก (แตะหรือปัดขึ้น) · งานถัดไปยังปัดการ์ดซ้ายขวาได้
   // 0.22: ปุ่มนาฬิกามุมขวาบน = ตั้งเตือนงานที่ดูอยู่ · ตั้งแล้วมีเวลาติดใต้ปุ่ม
   const clock = h('button.fab', { id: 'note-clock', 'aria-label': 'เตือนงานนี้', onclick: () => taskRemindModal(task(pages[cur])) });
   $('#note-ui').append(clock);
@@ -359,10 +408,10 @@ function syncNote() {
     clk.innerHTML = ic('clock'); if (ra) clk.append(h('b', whenLabel(ra, new Date(), true)));
     clk.setAttribute('aria-label', ra ? `เตือนงานนี้ ${whenLabel(ra)} · แตะเพื่อเปลี่ยน` : 'เตือนงานนี้');
   }
-  const nxt = task(pages[cur + 1]);
-  $('#note-peek').hidden = pages.length < 2;
-  $('#note-peek').innerHTML = ic(nxt ? 'up' : 'reset');
-  $('#note-peek').append(nxt ? `ปัดขึ้น · ${shortOf(subj(nxt.subject_id))}` : 'กลับงานแรก');
+  $('#note-peek').hidden = false;
+  $('#note-peek').innerHTML = ic('up');
+  $('#note-peek').append('ปัดขึ้น · หน้าหลัก');
+  $('#note-peek').setAttribute('aria-label', 'กลับหน้าหลัก');
   const timer = h('span.timer'), ticks = [];
   const upd = () => { const sec = focusElapsed(t); timer.textContent = durText(sec); ticks.forEach(f => f(sec)); };
   paneNote.style.setProperty('--sc', s.color || '#69778F'); sheet.style.setProperty('--fsc', (coverOf(t.id) && toneReady.get(coverOf(t.id).id)) || s.color || '#0A6CF1');
@@ -371,13 +420,20 @@ function syncNote() {
   paneNote.replaceChildren(...notePane(t, s, notesOf(t.id), timer, {
     edit: () => editTask(t.id), add: kind => addNote(t.id, kind), start: () => start(t.id), finish: () => finish(t.id), finishAt: sec => finish(t.id, sec),
     elapsed: () => focusElapsed(t), plan: focusPlan(t), onTick: f => ticks.push(f), fit: fitAsk,
-    pause: () => app.store.patchTask(t.id, { paused_at: new Date().toISOString() }),
-    resume: () => app.store.patchTask(t.id, { paused_at: null, paused_ms: (t.paused_ms || 0) + Math.max(0, Date.now() - Date.parse(t.paused_at)) }),
+    pause: () => pauseTask(t.id), resume: () => resumeTask(t.id), setPlan: d => stepPlan(t.id, d),
     doneToday: S().tasks.filter(x => !x.deleted_at && x.status === 'done' && x.completed_at && new Date(x.completed_at).toDateString() === new Date().toDateString()).length,
     prev: cur > 0 ? () => goPage(cur - 1) : null,
     next: nx && { title: nx.title, go: () => { extra = null; renderStage(); goPage(Math.max(0, pages.indexOf(nx.id))); } },
     home: () => setSnap(2) }));
   if (t.status === 'doing') { upd(); if (!t.paused_at) tick = setInterval(upd, 1000); }
+}
+/** พัก/ทำต่อ — ใช้ทั้งหน้าโน้ตและการ์ด "กำลังทำ" หน้าแรก (สูตรรวมเวลาพักอยู่ที่เดียว ไม่นับซ้ำ) */
+const pauseTask = id => app.store.patchTask(id, { paused_at: new Date().toISOString() });
+const resumeTask = id => { const t = task(id); if (!t?.paused_at) return; return app.store.patchTask(id, { paused_at: null, paused_ms: (t.paused_ms || 0) + Math.max(0, Date.now() - Date.parse(t.paused_at)) }); };
+/** 0.53 ตัวเลือกเวลาโฟกัส − 25 +: ขยับทีละ 5 นาที (ค่าเดิมไม่ลงตัว 5 เช่น 12 = ปัดไปช่องถัดไป) · 5–180 นาที */
+function stepPlan(id, d) {
+  const cur = task(id)?.est_min || 25, next = d > 0 ? Math.floor(cur / 5) * 5 + 5 : Math.ceil(cur / 5) * 5 - 5;
+  return app.store.patchTask(id, { est_min: Math.min(180, Math.max(5, next)) });
 }
 async function start(id) { await app.store.patchTask(id, { status: 'doing', started_at: new Date().toISOString(), paused_at: null, paused_ms: 0 }); toast('เริ่มจับเวลาแล้ว · สู้ ๆ'); }
 export async function finish(id, spent) {
@@ -415,9 +471,10 @@ function renderHome() {
   const keepFocus = document.activeElement?.id === 'home-q';
   const q = hs.q.trim().toLowerCase(), td = today();
   let list = ranked();
-  if (hs.when !== 'all') list = list.filter(t => { const n = t.due_date ? daysBetween(td, t.due_date) : 99; return hs.when === 'today' ? n <= 0 : hs.when === 'tomorrow' ? n === 1 : n <= 7; });
+  const open = list;
+  if (hs.day) list = list.filter(t => t.due_date === hs.day);
   if (q) list = list.filter(t => `${t.title} ${t.description || ''} ${subj(t.subject_id).name}`.toLowerCase().includes(q));
-  const focus = !q && hs.when === 'all'; // ไม่ได้ค้นหา/กรอง = โชว์แค่ 3 งานแรก
+  const focus = !q && !hs.day; // ไม่ได้ค้นหา/กรอง = โชว์แค่ 3 งานแรก
   const shown = focus ? topWithFresh(list) : list;
   const name = S().prefs.display_name;
   const input = h('input', { id: 'home-q', type: 'search', placeholder: 'ค้นหางาน...', value: hs.q, 'aria-label': 'ค้นหางาน', autocomplete: 'off', oninput: e => { hs.q = e.target.value; renderHome(); } });
@@ -425,59 +482,124 @@ function renderHome() {
   paneHome.replaceChildren(
     h('div.brandrow', h('span.hdate', (d => `${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`)(new Date())), withPhoto(h('a.avatar.grad', { href: '#/me', 'aria-label': 'หน้าฉัน' }, (name || 'ฉ').slice(0, 1)))),
     h('h1.big', name ? [h('span.g', `${name},`), h('br')] : '', 'จดงานอะไรดี?'),
-    h('div.tiles',
+    nowPlaying(),
+    h('div.tiles', // 0.50.19 กลับเป็น 4 กล่อง 2×2 แบบเดิม · 0.50.21 เอาช่องจดล่างจอ (#qbar) ออก (เจ้าของสั่ง — ซ้ำกับกล่องพิมพ์)
       tile('speak', 'พูด', 'พูดเอง หรือฟังครู', () => addTask('voice')),
       tile('attach', 'แนบรูป', 'จากอัลบั้ม/แชท', () => addTask('photo')),
       tile('type', 'พิมพ์', 'พิมพ์สั้นๆ ก็รู้เรื่อง', () => addTask('text')),
       tile('shoot', 'ถ่ายรูป', 'กระดาน · ใบงาน', () => addTask('camera'))),
-    h('label.search', h('span', { html: ic('search') }), input,
-      h('button.chip', { type: 'button', 'aria-label': `กรองตามวัน: ${WHEN[hs.when]}`, onclick: () => { const ks = Object.keys(WHEN); hs.when = ks[(ks.indexOf(hs.when) + 1) % ks.length]; renderHome(); }, html: ic('cal') + `<span>${WHEN[hs.when]}</span>` })),
-    h('div.sec', h('h2', !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), h('span', !focus && list.length ? `${list.length} งาน` : '')),
-    list.length ? h('ul.tlist', shown.map((t, i) => h('li.trow', { style: { '--c': subj(t.subject_id).color || '#69778F', '--k': i } },
-      h('button.main', { onclick: () => openNotes(t.id) }, thumbOf(t, i < TOP) || badge(subj(t.subject_id)),
-        h('div', h('b', t.pinned_at ? h('span', { html: ic('pin'), class: 'pinmark', 'aria-label': 'ปักหมุด' }) : '', fullTitle(t)),
-          h('small', dueLine(t), t.id === fresh ? h('span.tag.new', 'ใหม่') : '', t.source === 'sample' ? h('span.tag', 'ตัวอย่าง') : t.source === 'teacher' ? h('span.tag.teach', 'ฟังครู') : ''))),
-      h('button.go' + (t.status === 'doing' ? '.doing' : ''), { onclick: () => openNotes(t.id), 'aria-label': `${t.status === 'doing' ? 'กำลังทำ' : 'ทำเลย'} ${t.title}` }, t.status === 'doing' ? 'กำลังทำ' : h('i')))))
+    h('div.srow', // 0.53.1 ปุ่มปฏิทินแยกออกจากช่องค้นหา เป็นปุ่มสีของตัวเอง (เจ้าของ: "ทำให้มันดูเด่นและแยกกว่านี้")
+      h('label.search', h('span', { html: ic('search') }), input),
+      h('button.chip.cal-btn', { type: 'button', 'aria-expanded': String(hs.cal), 'aria-label': `ปฏิทินวันส่ง: ${hs.day ? dayText(hs.day) : 'ทั้งหมด'}`, onclick: () => { hs.cal = !hs.cal; renderHome(); }, html: ic('cal') + `<span>${hs.day ? dayText(hs.day) : 'ทั้งหมด'}</span>` })),
+    hs.cal ? dueCal(open, td) : '',
+    h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), h('span', !focus && list.length ? `${list.length} งาน` : '')),
+    list.length ? h('ul.tlist', shown.map((t, i) => taskRow(t, i)))
       : empty ? h('div.empty-note', h('b', 'วันนี้ยังไม่มีงานที่ต้องทำ'), h('p', 'เพิ่มงานด้วยปุ่มด้านบน'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('text') }, '+ เพิ่มงานใหม่'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
-      : h('div.empty-note', 'ไม่พบงานที่ตรงกับที่ค้นหา'),
+      : h('div.empty-note', hs.day && !q ? 'วันนี้ไม่มีงานต้องส่ง' : 'ไม่พบงานที่ตรงกับที่ค้นหา'),
   );
   if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
 }
-/* ปุ่มเพิ่มงาน 4 แบบ (0.9.3): แต่ละกล่องมีภาพเล่าเรื่องของตัวเอง แบบหน้าแนะนำ
-   พูด = กรมท่า คลื่นเสียงขยับ (ทางลัดที่เร็วสุด) · แนบรูป = รูปตัวอย่าง 3 ใบซ้อนกัน · พิมพ์ = ประโยคตัวอย่างพิมพ์เอง · ถ่ายรูป = ช่องเล็งกล้องบนรูปกระดาน */
-const TYPE_EX = ['คณิต ใบงาน 7 ส่งพน.', 'ฟิสิกส์ สอบย่อย อ.หน้า', 'อังกฤษ ท่องศัพท์ ส่งศ.'];
-let typeTimer = 0, recTimer = 0;
+/* ---------------- 0.53 กระจกเข้ม: การ์ด "กำลังทำ" แบบเครื่องเล่นเพลง + ปฏิทินวันส่ง ----------------
+   เจ้าของส่งภาพแดชบอร์ดกระจกเข้ม เลือกทำเฉพาะบางชิ้น (แอปทั้งแอปยังสว่าง) */
+let npTimer = 0;
+const dayText = ymd => { const [, m, d] = ymd.split('-').map(Number); return ` ${d} ${MONTH_SHORT[m - 1]}`.trim(); };
+/** งานที่กำลังจับเวลาอยู่ (หลายงาน = งานที่เริ่มล่าสุด) → การ์ดเครื่องเล่น: ปกวิชา · เวลาเดิน · พัก/ทำต่อ · เสร็จ */
+function nowPlaying() {
+  clearInterval(npTimer);
+  const t = S().tasks.filter(x => !x.deleted_at && x.status === 'doing').sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)))[0];
+  if (!t) return '';
+  const s = subj(t.subject_id), plan = focusPlan(t), paused = !!t.paused_at;
+  const fill = h('i'), el = h('span'), left = h('span');
+  const upd = () => {
+    const sec = focusElapsed(t), over = sec > plan;
+    fill.style.width = `${Math.min(100, sec / plan * 100).toFixed(1)}%`;
+    el.textContent = durText(sec); left.textContent = over ? `เกิน ${durText(sec - plan)}` : `-${durText(plan - sec)}`;
+  };
+  upd();
+  const card = h('section.np.dg', { 'aria-label': 'งานที่กำลังทำ', style: { '--c': s.color || '#5B7CFA' } },
+    h('button.np-open', { onclick: () => openNotes(t.id), 'aria-label': `เปิดโน้ต ${fullTitle(t)}` },
+      h('span.np-art', { html: s.id ? subjIcon(s) : ic('notebook') }),
+      h('span.np-tx', h('small', paused ? 'พักอยู่' : 'กำลังทำ', nameOf(s) ? ` · ${nameOf(s)}` : ''), h('b', t.title))),
+    h('div.np-bar', { role: 'progressbar', 'aria-label': 'เวลาที่ทำไป', 'aria-valuemin': 0, 'aria-valuemax': Math.round(plan / 60), 'aria-valuenow': Math.min(Math.round(plan / 60), Math.round(focusElapsed(t) / 60)) }, fill),
+    h('div.np-times', el, left),
+    h('div.np-ctl',
+      h('button.np-btn', { onclick: () => openNotes(t.id), 'aria-label': 'เปิดโน้ตงานนี้', html: ic('notebook') }),
+      h('button.np-btn.big', { onclick: () => (paused ? resumeTask(t.id) : pauseTask(t.id)), 'aria-label': paused ? 'ทำต่อ' : 'พัก', html: ic(paused ? 'play' : 'pause') }),
+      h('button.np-btn', { onclick: () => finish(t.id), 'aria-label': `ทำเสร็จแล้ว ${fullTitle(t)}`, html: ic('check') })));
+  if (!paused) npTimer = setInterval(() => {
+    if (!card.isConnected) return clearInterval(npTimer);
+    if (!document.hidden && !isNoteMode()) upd();
+  }, 1000);
+  return card;
+}
+/** ปฏิทินเดือน: จุด = มีงานค้างส่งวันนั้น · แตะวัน = ดูเฉพาะงานส่งวันนั้น · แตะซ้ำ/"ทั้งหมด" = เลิกกรอง */
+function dueCal(open, td) {
+  const mon = hs.mon || td.slice(0, 7), [y, m] = mon.split('-').map(Number);
+  const due = new Map();
+  for (const t of open) if (t.due_date) due.set(t.due_date, (due.get(t.due_date) || 0) + 1);
+  let cells = monthGrid(y, m - 1);
+  if (!cells.slice(35).some(c => c.inMonth)) cells = cells.slice(0, 35); // เดือนที่จบใน 5 แถว ไม่ต้องมีแถวว่าง
+  const go = n => () => { const d = new Date(y, m - 1 + n, 1); hs.mon = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; renderHome(); };
+  const pick = ymd => () => { hs.day = hs.day === ymd ? '' : ymd; renderHome(); };
+  return h('section.cal.dg', { 'aria-label': 'ปฏิทินวันส่งงาน' },
+    h('div.cal-head',
+      h('b', `${MONTH_LONG[m - 1]} ${beYear(y)}`),
+      hs.day ? h('button.cal-all', { onclick: () => { hs.day = ''; renderHome(); } }, 'ทั้งหมด') : '',
+      h('button.cal-nav', { onclick: go(-1), 'aria-label': 'เดือนก่อน', html: ic('left') }),
+      h('button.cal-nav', { onclick: go(1), 'aria-label': 'เดือนถัดไป', html: ic('right') })),
+    h('div.cal-grid',
+      ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map(d => h('span.cal-dow', { 'aria-hidden': 'true' }, d)),
+      cells.map(c => {
+        const n = due.get(c.ymd) || 0;
+        return h('button.cal-d' + (c.inMonth ? '' : '.out') + (c.ymd === td ? '.today' : '') + (n ? '.has' : ''), {
+          'aria-pressed': String(c.ymd === hs.day), onclick: pick(c.ymd),
+          'aria-label': `${c.day} ${MONTH_LONG[Number(c.ymd.slice(5, 7)) - 1]}${c.ymd === td ? ' วันนี้' : ''} · ${n ? `ส่ง ${n} งาน` : 'ไม่มีงานส่ง'}` },
+          String(c.day), n ? h('i', { 'aria-hidden': 'true' }, Array.from({ length: Math.min(3, n) }, () => h('em'))) : '');
+      })));
+}
+/** 0.50 แถวงานหน้าแรก: ป้ายบอกวิชาแล้ว ชื่องานจึงไม่ขึ้นต้นด้วยวิชาซ้ำ (เดิม "ฟิส | ฟิสิกส์ · …" ชื่อจริงโดนตัดเร็ว)
+ *  มีรูปโน้ตแทนป้าย = บอกวิชาในบรรทัดเล็กแทน · ปุ่มขวา = ลูกศรเปิดงาน (เดิมสามเหลี่ยมคล้ายปุ่มเล่นวิดีโอ) */
+function taskRow(t, i) {
+  const s = subj(t.subject_id), th = thumbOf(t, i < TOP), doing = t.status === 'doing';
+  return h('li.trow', { style: { '--c': s.color || '#69778F', '--k': i } },
+    h('button.main', { onclick: () => openNotes(t.id) }, th || badge(s),
+      h('div', h('b', t.pinned_at ? h('span', { html: ic('pin'), class: 'pinmark', 'aria-label': 'ปักหมุด' }) : '', t.title),
+        h('small', th && nameOf(s) ? h('span.trs', nameOf(s) + ' · ') : '', dueLine(t), doing ? h('span.tag.doing', 'กำลังทำ') : '',
+          t.id === fresh ? h('span.tag.new', 'ใหม่') : '', t.source === 'sample' ? h('span.tag', 'ตัวอย่าง') : t.source === 'teacher' ? h('span.tag.teach', 'ฟังครู') : ''))),
+    // 0.50.17 ปุ่มขวา = ติ๊กเสร็จทันทีแบบ StudentOS (เดิม › เปิดโน้ตซ้ำกับการแตะแถว) · วงเต็มก่อนแล้วค่อยหายจากรายการ · เลิกทำได้จากข้อความลอย
+    h('button.tdone', { 'aria-label': `ทำเสร็จแล้ว ${fullTitle(t)}`, onclick: e => {
+      const b = e.currentTarget; if (b.classList.contains('on')) return;
+      b.classList.add('on'); b.closest('.trow')?.classList.add('leaving');
+      setTimeout(() => finish(t.id), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320);
+    }, html: ic('check') }));
+}
+
+
+/* ปุ่มเพิ่มงาน (0.9.3 · 0.50.19 กลับเป็น 4 กล่อง): แต่ละกล่องมีภาพเล่าเรื่องของตัวเอง แบบหน้าแนะนำ
+   พูด = กรมท่า คลื่นเสียงนิ่ง · แนบรูป = รูปตัวอย่าง 3 ใบซ้อนกัน · พิมพ์ = ช่องพิมพ์ที่พิมพ์ตัวอย่างเอง · ถ่ายรูป = ช่องเล็งกล้องบนรูปกระดาน */
 /** ความดังของเสียงพูดหนึ่งช่วง (พยางค์ขึ้นลง + เว้นหายใจ) ใช้วาดคลื่นในกล่อง "พูด" */
-const VOICE = [.18, .32, .58, .9, .66, .4, .74, .52, .22, .1, .08, .26, .62, 1, .78, .46, .7, .38, .16, .3, .54, .82, .6, .34, .12, .08, .1, .44, .72, .56, .88, .5, .28, .42, .2, .1];
+const TYPE_EX = ['ฟิสิกส์ สอบย่อย อ.หน้า', 'อังกฤษ ท่องศัพท์ ส่งศ.', 'คณิต ใบงาน 7 ส่งพน.'];
+let typeTimer = 0;
+const VOICE = [.18, .32, .58, .9, .66, .4, .74, .52, .22, .1, .26, .62, 1, .78, .46, .7, .38, .16];
 /** รูปตัวอย่างในกล่อง "แนบรูป" — ใช้รูปชุดเดียวกับหน้าแนะนำเสมอ (ไม่ดึงโน้ตที่ผู้ใช้บันทึกไว้มาโชว์ — เจ้าของสั่ง) */
 function tileArt(art) {
-  if (art === 'speak') {
-    // แบบเครื่องอัดเสียง: จุดแดง + เวลาเดิน · คลื่นเสียงเส้นบางรูปทรงคำพูดจริง (มีช่วงเงียบ) ไหลเข้าหัวอ่าน — ไม่ใช่แท่งเท่า ๆ กันเรืองแสง
-    const bars = () => VOICE.map(a => h('i', { style: { '--a': a } }));
-    const clock = h('span.ta-clock', '0:07');
-    clearInterval(recTimer);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { let sec = 7; recTimer = setInterval(() => {
-      if (!clock.isConnected) return clearInterval(recTimer);
-      if (document.hidden || isNoteMode() || !$('#page').hidden) return;
-      sec = sec >= 24 ? 3 : sec + 1; clock.textContent = `0:${String(sec).padStart(2, '0')}`;
-    }, 1000); }
-    return h('span.ta.ta-speak', h('span.ta-rec', h('i'), clock), h('span.ti-ic', { html: ic('mic') }),
-      h('span.ta-wave', h('span.ta-strip', bars(), bars())), h('i.ta-head'));
-  }
+  // 0.50 คลื่นนิ่ง ไม่มีจุดแดง/เวลาเดิน — กล่องนี้ไม่ได้อัดเสียงอยู่ จึงห้ามทำท่าเหมือนกำลังอัด (ไฟอัดจริงอยู่ใน listen.js)
+  if (art === 'speak') return h('span.ta.ta-speak', h('span.ti-ic', { html: ic('mic') }), h('span.ta-wave', VOICE.map(a => h('i', { style: { '--a': a } }))));
   if (art === 'attach') return h('span.ta.ta-attach', ['board', 'notes', 'chalk'].map((name, i) => h('i', { style: { backgroundImage: previewBackground(name), '--k': i } })));
+  // พิมพ์: ช่องพิมพ์จำลองที่พิมพ์ตัวอย่างเองทีละตัว (สอนว่าพิมพ์สั้น ๆ ก็พอ) · หยุดตอนจอซ่อน/อยู่หน้าอื่น · ลดการเคลื่อนไหว = ขึ้นข้อความเต็มนิ่ง ๆ
   if (art === 'type') {
     const out = h('span.ta-txt'), wrap = h('span.ta.ta-type', h('span.ta-in', out, h('i.ta-caret')));
     clearInterval(typeTimer);
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (calm) out.textContent = TYPE_EX[0];
+    const ex = [exampleLine(visibleSubjects()).replace(/^เช่น /, ''), ...TYPE_EX]; // ประโยคแรกใช้วิชาของนักเรียนเอง (กฎอยู่ที่ domain/parse.js เทสต์ได้)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) out.textContent = ex[0];
     else { let e = 0, c = 0; typeTimer = setInterval(() => {
       if (!out.isConnected) return clearInterval(typeTimer);
       if (document.hidden || isNoteMode() || !$('#page').hidden) return;
-      const w = [...TYPE_EX[e]];
+      const w = [...ex[e]];
       if (c <= w.length) out.textContent = w.slice(0, c++).join('');
-      else if (c++ > w.length + 18) { c = 0; e = (e + 1) % TYPE_EX.length; }
+      else if (c++ > w.length + 18) { c = 0; e = (e + 1) % ex.length; }
     }, 90); }
     return wrap;
   }
@@ -509,7 +631,7 @@ function wallNotes() {
 }
 function pinEl({ a, t }) {
   const s = subj(t.subject_id), c = s.color || '#69778F';
-  const cap = h('span.pin-cap', h('b', t.title), h('small', h('i', { style: { background: c } }), nameOf(s) || 'ไม่ระบุวิชา', t.status === 'done' ? ' · เสร็จแล้ว ✓' : t.due_date ? [' · ', dueInfo(t).text] : ''));
+  const cap = h('span.pin-cap', h('b', t.title), h('small', { style: { '--c': c } }, h('i'), nameOf(s) || 'ไม่ระบุวิชา', t.status === 'done' ? ' · เสร็จแล้ว ✓' : t.due_date ? [' · ', dueInfo(t).text] : ''));
   const open = () => openPin(t.id, a.id);
   if (a.kind === 'image') {
     const img = h('img', { src: urlOf(a, true), alt: '', loading: 'lazy', decoding: 'async' });
@@ -521,7 +643,7 @@ function pinEl({ a, t }) {
     h('span.pin-paper', h('span', { html: ic('notebook') }), h('b', 'หน้าในสมุด')), cap);
   const txt = a.text.trim();
   return h('button.pin.tx' + (txt.length <= 40 ? '.big' : ''), { 'data-id': t.id, 'data-note': a.id, onclick: open, style: { '--c': c }, 'aria-label': 'โน้ต · ' + t.title },
-    h('span.pin-note', txt), cap);
+    h('span.pin-note', { style: { '--rot': ([...String(a.id)].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 5 - 2) * .6 + 'deg' } }, txt), cap); // 0.53.13 เอียงนิดต่างกันทีละใบ เหมือนกระดาษโน้ตแปะบอร์ด
 }
 const estH = (el, w) => (el.classList.contains('ph') ? w * (aspect.get(el.dataset.note) || 1.3) : el.classList.contains('pg') ? w * 1.1 : Math.min(260, 64 + el.querySelector('.pin-note').textContent.length * 1.3)) + 46;
 let layoutT = 0;
@@ -530,7 +652,8 @@ function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => place(wa
 function place(cols) {
   if (!cols) return;
   const pins = [...cols.querySelectorAll('.pin')].sort((x, y) => x.dataset.k - y.dataset.k);
-  const [l, r] = cols.children, w = (Math.min(innerWidth, 560) - 8 * 2 - 8) / 2;
+  const appW = document.getElementById('wall')?.clientWidth || innerWidth; // 0.50.13 ความกว้างจริงของคลังโน้ต (มือถือ 430 · ไอแพดเต็มจอ ตาม --app-w)
+  const [l, r] = cols.children, w = (Math.min(innerWidth, appW) - 8 * 2 - 8) / 2;
   let hl = 0, hr = 0;
   for (const p of pins) { const e = estH(p, w); if (hl <= hr) { l.append(p); hl += e + 8; } else { r.append(p); hr += e + 8; } }
 }

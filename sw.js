@@ -1,11 +1,11 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.52.1';
+const CACHE = 'sabaii-v0.53.62';
 const FONTS = 'sabaii-fonts'; // ฟอนต์ Google เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
 const IMAGE_PATHS = ["./assets/previews/board.785a55d02e.webp","./assets/previews/chalk.1846127782.webp","./assets/previews/notes.ca6a900c26.webp","./assets/previews/sticky.c2acd3635f.webp"];
 const SHELL = [
   './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png',
-  './src/styles/app.css', './src/arrive.js', './src/main.js', './src/ui/kit.js', './src/ui/qr.js', './src/features/share.js',
+  './src/styles/app.css', './src/arrive.js', './src/boot.js', './src/main.js', './src/ui/glass.js', './src/ui/kit.js', './src/ui/qr.js', './src/features/share.js',
   './src/ui/load-art.js',
   './src/data/db.js', './src/data/store.js', './src/data/cloud.js', './src/data/profile.js', './src/data/sync.js', './src/data/live.js',
   './src/domain/dates.js', './src/domain/remind-parse.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/ui/subject-icon.js',
@@ -59,8 +59,10 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data?.text() }; }
+  // 0.53.57 ไม่ใส่ badge: Android ใช้แค่ความทึบของรูป → ไอคอนพื้นขาวกลายเป็นก้อนสี่เหลี่ยมขาว · ไม่ใส่ = ใช้ไอคอนของเบราว์เซอร์
+  if (!d || typeof d !== 'object') d = { body: String(d ?? '') };
   e.waitUntil(self.registration.showNotification(d.title || 'SABAii', {
-    body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || 'sabaii', renotify: true, lang: 'th',
+    body: d.body || '', icon: 'icon-192.png', tag: d.tag || 'sabaii', renotify: true, lang: 'th',
     data: { url: d.url || '#/tasks' },
   }));
 });
@@ -71,7 +73,8 @@ self.addEventListener('notificationclick', e => {
   if (!url.startsWith(self.registration.scope)) url = self.registration.scope + '#/tasks';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
     const w = ws.find(w => w.url.startsWith(self.registration.scope));
-    if (w) { w.navigate?.(url).catch(() => {}); return w.focus(); }
+    // 0.53.57 หน้าต่างที่ไม่ได้อยู่ใต้ sw ตัวนี้ navigate ไม่ได้ (โยน error) → เปิดหน้าต่างใหม่แทน ไม่ทิ้งลิงก์งานไปเฉย ๆ
+    if (w) return Promise.resolve().then(() => w.navigate(url)).then(c => (c || w).focus(), () => self.clients.openWindow(url));
     return self.clients.openWindow(url);
   }));
 });
