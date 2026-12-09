@@ -15,6 +15,7 @@ const wait = ms => new Promise(r => setTimeout(r, calm() ? 0 : ms));
 const SCENES = [
   { id: 'intro', at: null, on: 'home', t: 'สอนใช้ SABAii ใน 30 วิ', s: 'ดูของจริงทีละจุด ข้ามได้ทุกเมื่อ' },
   { id: 'add', at: '#pane-home .tiles', on: 'home', t: 'จดงานได้ 4 ทาง', s: 'พูด · แนบรูป · พิมพ์ · ถ่ายรูป แอปเดาวิชากับวันส่งให้เอง' },
+  { id: 'add2', at: '#pane-home .tiles', on: 'home', t: 'หรือพูด แนบรูป ถ่ายรูป', s: 'ครูพูดเร็ว ใช้ "พูด" · รูปกระดานหรือใบงาน ใช้ "ถ่ายรูป"' },
   { id: 'list', at: '#pane-home .tlist', on: 'home', tasks: true, t: 'งานใกล้ส่งอยู่ตรงนี้', s: 'เรียงตามวันส่ง แตะงานเพื่อเปิดโน้ตของงานนั้น' },
   { id: 'pull', at: '#sheet .grab', on: 'mid', g: 'down', card: 'above', tasks: true, t: 'ดึงแผ่นลง = ดูโน้ต', s: 'ลากลงจนสุด รูปโน้ตของงานจะเต็มจอ' },
   { id: 'swipe', at: 'cover', on: 'note', g: 'swipe', tasks: true, nolib: true, t: 'ปัดดูให้ครบ', s: 'ปัดขึ้น = งานถัดไป · ปัดข้าง = โน้ตอื่นของงานนี้' },
@@ -124,7 +125,6 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
     setTimeout(() => r.remove(), 380);
     try { await app.store?.setPref('toured', true); } catch {}
     if (done) burst();
-    setTimeout(() => import('./notify.js').then(m => m.askNotify()).catch(() => {}), done ? 1400 : 700); // 0.23.1 ทัวร์จบ = ถามเปิดแจ้งเตือน (ครั้งเดียวต่อเครื่อง)
   }
 
   go(0).catch(() => end(false));

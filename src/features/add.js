@@ -1,7 +1,7 @@
 // เพิ่มงาน 4 แบบ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป) → หน้าตรวจสอบ → บันทึก
 // + เพิ่มโน้ตให้งาน · แก้ไขงาน · ดูรูปเต็มจอ
 // กฎ: ไม่เดาเวลาเมื่อผู้ใช้ไม่ได้บอก (สเปก 3.1) · กดบันทึกซ้ำต้องไม่ได้งานซ้ำ · ข้อความที่พิมพ์ค้างต้องถามก่อนทิ้ง (สเปก 3)
-import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack } from '../ui/kit.js';
+import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
 import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, prepareImage } from './images.js';
@@ -51,40 +51,60 @@ export const dueText = d => {
 /** ปีแปลก ๆ (เช่นพิมพ์ปีผิดในช่องวันที่) ไม่รับ */
 export const sane = ymd => !ymd || (ymd >= addDaysYMD(today(), -366) && ymd <= addDaysYMD(today(), 3 * 366)) ? ymd : null;
 
+/** 0.50 iPhone ยกคีย์บอร์ดให้เฉพาะ focus ที่เกิด "ในจังหวะแตะ" — แต่กล่องพิมพ์สร้างหลัง await จึงพลาดจังหวะ (ต้องแตะซ้ำ)
+ *  ทางแก้: focus ช่องชั่วคราวทันทีตอนแตะ (คีย์บอร์ดขึ้นแล้ว) แล้วค่อยย้าย focus ไปช่องจริง — iPhone ยอมให้ย้ายระหว่างช่องพิมพ์โดยคีย์บอร์ดไม่ลง
+ *  ต้องเรียกก่อน await แรกเสมอ · คืนฟังก์ชันส่งต่อ focus + ลบช่องชั่วคราว */
+function holdKeyboard() {
+  const tmp = h('input', { 'aria-hidden': 'true', tabindex: '-1', autocomplete: 'off',
+    style: { position: 'fixed', left: '0', bottom: '0', width: '1px', height: '1px', opacity: '0', border: '0', padding: '0', fontSize: '16px' } }); // 16px = iPhone ไม่ซูมหน้า
+  document.body.append(tmp);
+  tmp.focus({ preventScroll: true });
+  return el => { if (el?.isConnected && document.activeElement === tmp) el.focus({ preventScroll: true }); tmp.remove(); };
+}
+
 /** เพิ่มงานแบบเร็ว: พิมพ์ → เห็นผลทันที → แตะชิปแก้ → บันทึก (ไม่มีหน้าตรวจสอบแยก) · kind: text · photo · camera · voice (→ listen.js) · shortcut: เปิดจากปุ่มลัดบนหน้าจอโฮม */
 export async function addTask(kind = 'text', preset = '', { shortcut = false, room = null } = {}) {
+  const handOff = kind === 'text' && !shortcut ? holdKeyboard() : null; // ปุ่มลัดไม่มีการแตะ → ยกคีย์บอร์ดเองไม่ได้อยู่แล้ว
   if (kind === 'voice') {
     try { return (await import('./listen.js')).listenTask({ room }); }
     catch { toast('เปิดตัวช่วยฟังเสียงไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
   }
   let img = null;
   if (kind === 'photo' || kind === 'camera') { img = await getImage(kind === 'camera', shortcut && kind === 'camera'); if (!img) return; }
-  const ta = h('textarea.field.quick', { id: 'add-text', rows: 2, 'aria-label': 'งานที่ต้องทำ',
+  const ta = h('textarea.field.quick', { id: 'add-text', rows: img ? 2 : 3, 'aria-label': 'งานที่ต้องทำ', // 0.53.11 พิมพ์งาน 3 บรรทัด: ตัวอย่าง 2 บรรทัด (บรรทัดสองยาว ขึ้นบรรทัดใหม่) เห็นครบ ไม่โดนตัด
     placeholder: img ? 'งานในรูปคืออะไร? เช่น "ฟิสิกส์ แบบฝึก 4.1 ส่งศ."' : 'เช่น "คณิต ใบงาน 7 ส่งพน."\nวางการบ้านทั้งก้อนจาก LINE ก็ได้ แยกเป็นงานให้เอง' });
   ta.value = preset;
-  const ov = { subject_id: undefined, due_date: undefined }; // ที่ผู้ใช้แตะชิปเลือกเอง (ใช้กับงานเดียว)
+  // 0.50 ชิปที่ผู้ใช้แตะเลือกเอง แยกตามงาน (ใช้ชื่องานเป็นกุญแจ → พิมพ์บรรทัดอื่นต่อ ค่าที่เลือกไว้ไม่หาย)
+  const ov = new Map();
   const preview = h('div.qpreview', { 'aria-live': 'polite' });
   const key = newId('d');
-  let drafts = [], saving = false, pending = null;
+  let drafts = [], saving = false, pending = null, open = null; // open = ชื่องานที่กางชิปอยู่ (แยกได้หลายงาน กางได้ทีละงาน)
   const skip = new Set(); // 0.39 แยกได้หลายงาน แตะ ✕ ตัดข้อที่ไม่ใช่งานออก (พิมพ์ต่อ = เริ่มใหม่)
   const saveBtn = h('button.btn.primary', { id: 'add-save', onclick: () => save() }, 'บันทึก');
-  let tg = null; tg = await targetRow({ room, onChange: () => tg && paint() }); // 0.38 บันทึกไปที่ งานฉัน / ห้อง
+  let tg = null;
+  try { tg = await targetRow({ room, onChange: () => tg && paint() }); } // 0.38 บันทึกไปที่ งานฉัน / ห้อง
+  catch (e) { handOff?.(null); throw e; } // เปิดกล่องไม่ได้ = อย่าทิ้งช่องชั่วคราวค้างไว้
 
-  const current = () => drafts.length === 1 ? [{ ...drafts[0],
-    subject_id: ov.subject_id !== undefined ? ov.subject_id : drafts[0].subject_id,
-    due_date: ov.due_date !== undefined ? ov.due_date : drafts[0].due_date }] : drafts.filter((d, i) => !skip.has(i));
+  const merged = d => { const o = ov.get(d.title) || {}; return { ...d, subject_id: o.subject_id !== undefined ? o.subject_id : d.subject_id, due_date: o.due_date !== undefined ? o.due_date : d.due_date }; };
+  const pickFor = (title, field, v) => { ov.set(title, { ...ov.get(title), [field]: v }); paint(); };
+  const current = () => drafts.filter((d, i) => drafts.length === 1 || !skip.has(i)).map(merged);
   function paint() {
     drafts = draftsFromText(ta.value, { now: new Date(), subjects: S().subjects });
     if (!drafts.length && img) drafts = [{ title: 'งานจากรูป', subject_id: null, type: 'homework', due_date: null, due_time: null }];
     const list = current(), many = drafts.length > 1;
+    if (!many) open = drafts[0]?.title ?? null; // งานเดียว = กางชิปไว้ตลอด (แบบเดิม)
+    else if (!list.some(d => d.title === open)) open = null;
     preview.replaceChildren(
-      ...(many ? [h('p.qcount', `แยกได้ ${list.length} งาน` + (skip.size ? ` · ตัดออก ${skip.size}` : ''))] : []),
-      ...drafts.map((d, i) => skip.has(i) && many ? null : h('div.qrow', badge(subj(d.subject_id)),
-        h('div', h('b', d.title), h('small', dueText(d))),
-        many ? h('button.iconbtn.qx', { 'aria-label': `ไม่เอา "${d.title}"`, html: ic('close'), onclick: () => { skip.add(i); paint(); } }) : '')).filter(Boolean));
-    if (list.length === 1) preview.append(
-      subjChips(list[0].subject_id, id => { ov.subject_id = id; paint(); }),
-      dayChips(list[0].due_date, d => { ov.due_date = d; paint(); }));
+      ...(many ? [h('p.qcount', `แยกได้ ${list.length} งาน` + (skip.size ? ` · ตัดออก ${skip.size}` : '') + ' · แตะงานเพื่อแก้วิชา/วันส่ง')] : []),
+      ...drafts.map((raw, i) => {
+        if (skip.has(i) && many) return null;
+        const d = merged(raw), isOpen = d.title === open;
+        const info = [badge(subj(d.subject_id)), h('div', h('b', d.title), h('small', dueText(d), !d.subject_id ? h('span.qneed', 'เลือกวิชา') : ''))];
+        return h('div.qrow' + (isOpen && many ? '.open' : ''),
+          many ? h('button.qmain', { type: 'button', 'aria-expanded': String(isOpen), 'aria-label': `แก้วิชาหรือวันส่งของ "${d.title}"`, onclick: () => { open = isOpen ? null : d.title; paint(); } }, info) : h('div.qmain', info),
+          many ? h('button.iconbtn.qx', { 'aria-label': `ไม่เอา "${d.title}"`, html: ic('close'), onclick: () => { skip.add(i); paint(); } }) : '',
+          isOpen ? h('div.qedit', subjChips(d.subject_id, id => pickFor(d.title, 'subject_id', id)), dayChips(d.due_date, v => pickFor(d.title, 'due_date', v))) : '');
+      }).filter(Boolean));
     saveBtn.disabled = !list.length;
     saveBtn.textContent = tg.label(list.length);
   }
@@ -92,7 +112,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     const items = pending || current().filter(d => d.title).map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework',
       due_date: sane(d.due_date), due_time: d.due_time || null, source: img ? 'photo' : 'text', draft_key: `${key}-${i}` }));
     if (!items.length || saving) return;
-    saving = true; saveBtn.disabled = true; ta.disabled = true; preview.inert = true;
+    saving = true; busy(saveBtn, true); ta.disabled = true; preview.inert = true; // 0.52 วงหมุนโผล่ถ้ารอเกิน 0.2 วิ (มีรูป/ส่งเข้าห้อง)
     const first = () => S().tasks.find(t => t.draft_key === items[0].draft_key && !t.deleted_at);
     const roomId = tg.room(), photo = img ? { blob: img.blob, small: img.thumbnail || img.blob } : null;
     try {
@@ -105,8 +125,11 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
       const message = S().dbKind === 'memory' ? 'เก็บงานไว้ชั่วคราวในหน้านี้' : `บันทึก ${items.length} งานแล้ว`;
       toast(roomId ? `${message} · กำลังส่งให้ ${tg.roomName()}…` : message, saved && !roomId ? { label: 'ดูโน้ต', run: () => app.openNotes(saved.id) } : null);
       if (roomId) sendToRoom(roomId, items, { photo, tasks: items.map(it => S().tasks.find(t => t.draft_key === it.draft_key && !t.deleted_at)) });
+      // 0.50 เพิ่งจดงานที่มีวันส่ง = จังหวะที่ "เตือนก่อนส่ง" มีเหตุผล → ถามแจ้งเตือนตอนนี้ (ครั้งเดียวต่อเครื่อง · รอข้อความลอยแสดงก่อน)
+      const dated = items.find(it => it.due_date);
+      if (dated) setTimeout(() => import('./notify.js').then(m => m.askNotify({ title: dated.title })).catch(() => {}), 1500);
     } catch (e) {
-      saving = false; saveBtn.disabled = false;
+      saving = false; busy(saveBtn, false);
       if (first()) {
         pending = items;
         saveBtn.textContent = 'ลองบันทึกอีกครั้ง';
@@ -127,7 +150,8 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     onClose: () => { if (img) URL.revokeObjectURL(img.url); },
   });
   paint();
-  setTimeout(() => ta.focus(), 320);
+  if (handOff) handOff(ta); // คีย์บอร์ดค้างอยู่จากตอนแตะ → ย้ายไปช่องจริงทันที ไม่ต้องรอกล่องเลื่อนขึ้นเสร็จ
+  else setTimeout(() => ta.focus(), 320);
 }
 
 /** เพิ่มโน้ตให้งาน: photo · camera · text · voice · pick (ให้เลือก) */
@@ -164,7 +188,7 @@ export async function addNote(id, kind) {
     finally { URL.revokeObjectURL(img.url); }
     return;
   }
-  if (kind === 'voice' && !speechSupported()) { toast('เครื่องนี้ใช้พูดไม่ได้ — จดแทนนะ'); kind = 'text'; }
+  if (kind === 'voice' && !speechSupported()) { toast('เครื่องนี้ใช้พูดไม่ได้ พิมพ์แทนนะ'); kind = 'text'; }
   const ta = h('textarea.field', { id: 'note-text', 'aria-label': 'ข้อความโน้ต', placeholder: 'ครูบอกอะไร? จำอะไรไว้? เช่น "ทำแค่ข้อคี่"' });
   let rec = null, saving = false; // กดบันทึกสองครั้งเร็ว ๆ = โน้ตซ้ำสองอัน
   const save = h('button.btn.primary', { onclick: async () => {

@@ -4,7 +4,13 @@
 //   ของฉัน: แท็บ "โน้ต" = โน้ตทุกชิ้นในเครื่อง (รูป · ข้อความ) แตะแล้วเลือกแชร์ลงโปรไฟล์ได้ทีละชิ้น · แท็บ "เก็บไว้" = โน้ตของเพื่อนที่กดเก็บ
 //   ของคนอื่น: เห็นเฉพาะที่เขาแชร์ (ถ้ามีสิทธิ์) · ปุ่มเพื่อน: แอดเพื่อน → ส่งคำขอแล้ว → (อีกฝ่าย) ยอมรับ → เพื่อนกัน
 //   หลังบ้าน: supabase/migrations/20261201_0007_profiles_social.sql
-import { h, ic, put, toast, openModal, closeModal, confirmBox } from '../ui/kit.js';
+import { h, ic, put, toast, openModal, closeModal, confirmBox, skeleton, bone, pageSkeleton, netFail, onNet } from '../ui/kit.js';
+/** 0.52 โครงระหว่างรอ: หัวโปรไฟล์ (รูป + ชื่อ + ตัวเลข) แล้วตารางโน้ต · แถวเพื่อน */
+const gridBones = n => h('div.ld-grid', Array.from({ length: n }, () => bone('auto', 0)));
+const profileSkeleton = () => pageSkeleton('กำลังเปิดโปรไฟล์',
+  h('div.ld-row', bone(84, 84, '.c'), h('div.ld-row', { style: { flex: 1, justifyContent: 'space-around' } }, [0, 1, 2].map(() => h('div.ld-col', { style: { flex: 'none', alignItems: 'center' } }, bone(28, 22), bone(44, 12))))),
+  bone('46%', 24), bone('30%', 13), h('div.ld-row', bone('50%', 44, '.r'), bone('50%', 44, '.r')), gridBones(6));
+const friendBones = () => skeleton('กำลังโหลดรายชื่อเพื่อน', ...[0, 1, 2, 3].map(() => h('div.ld-row', bone(42, 42, '.c'), h('div.ld-col', bone('48%', 15), bone('30%', 12)))));
 import { toYMD } from '../domain/dates.js';
 import { isLive, streakOf } from '../domain/tasks.js';
 import { app, S, today, subj, urlOf } from './shared.js';
@@ -27,7 +33,7 @@ async function load(arg, force = false) {
   pf.busy.add(k);
   const body = !arg ? {} : arg.startsWith('@') ? { p_username: arg } : { p_user: arg };
   try { pf.cards.set(k, { card: await cloud().rpc('profile_card', body), at: Date.now(), err: '' }); }
-  catch (e) { pf.cards.set(k, { card: cur?.card || null, at: Date.now(), err: e.offline ? 'ออฟไลน์อยู่ — ต่อเน็ตแล้วลองอีกครั้ง' : e.message || 'เปิดโปรไฟล์ไม่ได้' }); }
+  catch (e) { pf.cards.set(k, { card: cur?.card || null, at: Date.now(), off: !!e.offline, retry: !!e.retryable, err: e.offline ? 'ออฟไลน์อยู่ ต่อเน็ตแล้วลองอีกครั้ง' : e.message || 'เปิดโปรไฟล์ไม่ได้' }); }
   finally { pf.busy.delete(k); rerender(); }
 }
 async function loadSaved(force = false) {
@@ -36,6 +42,13 @@ async function loadSaved(force = false) {
   rerender();
 }
 const refreshAll = () => { for (const k of pf.cards.keys()) pf.cards.get(k).at = 0; load(pf.arg, true); };
+// 0.53.49 เน็ตกลับมาขณะโปรไฟล์โหลดไม่ขึ้น → ลองใหม่เอง
+const failedRetryable = () => [...pf.cards.values()].some(c => c.err && c.retry);
+onNet(up => { if (up && failedRetryable()) refreshAll(); });
+// 0.53.57 (รีวิว) กลับเข้าแอปจากพื้นหลัง: มือถือมักไม่ยิง online ตอนนั้น → ลองใหม่เองตอนกลับมา (เฉพาะที่ค้างอยู่หน้าโปรไฟล์ + ล้มแบบลองใหม่ได้)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && /^#\/?profile/.test(location.hash) && failedRetryable()) refreshAll();
+});
 
 /* ---------------------------------------------------------------- ชิ้นส่วน */
 function face(p, size, ring = false) {
@@ -72,7 +85,8 @@ export function profileView(root, arg = '') {
   if (!cloud()?.user()) return put(root, h('div.phead', h('h1', 'โปรไฟล์')), h('p.empty-note', 'ต้องเข้าสู่ระบบก่อน'));
   load(pf.arg);
   const back = h('button.iconbtn', { 'aria-label': 'กลับ', html: ic('back'), onclick: () => (history.length > 1 ? history.back() : (location.hash = pf.arg ? '#/room' : '#/me')) });
-  if (!st?.card) return put(root, h('div.phead.pf-head', back, h('h1', 'โปรไฟล์')), h('p.muted', { role: 'status' }, st?.err || 'กำลังเปิดโปรไฟล์…'));
+  // 0.50 การ์ดที่ไม่มีชื่อ = ยังโหลดไม่ครบ/เซิร์ฟเวอร์ตอบไม่ครบ → ถือว่ายังเปิดไม่ได้ (เดิมขึ้นคำว่า "undefined" ทั้งชื่อและตัวเลข)
+  if (!st?.card || !st.card.name) return put(root, h('div.phead.pf-head', back, h('h1', 'โปรไฟล์')), st?.err ? netFail({ off: st.off, what: 'โปรไฟล์', msg: st.err, retry: st.retry ? () => load(pf.arg, true) : null }) : profileSkeleton());
   const c = st.card, me = c.relation === 'self';
   const sharedIds = new Map((me ? c.notes : []).map(n => [n.attachment_id, n]));
   const local = me ? myNotes() : [];
@@ -82,7 +96,7 @@ export function profileView(root, arg = '') {
   let grid;
   if (me && pf.tab === 'saved') {
     if (!pf.saved) loadSaved();
-    grid = !pf.saved ? h('p.muted.center', 'กำลังเปิด…') : pf.saved.length
+    grid = !pf.saved ? skeleton('กำลังเปิดโน้ตที่เก็บไว้', gridBones(6)) : pf.saved.length
       ? h('div.pf-grid', pf.saved.map(n => tile(n, n.owner.id, () => noteSheet(n, n.owner))))
       : h('div.pf-empty', h('b', 'ยังไม่ได้เก็บโน้ตของใคร'), h('small', 'เปิดโปรไฟล์เพื่อน แตะโน้ตที่แชร์ แล้วกด "เก็บไว้"'));
   } else if (me) {
@@ -99,11 +113,11 @@ export function profileView(root, arg = '') {
 
   put(root,
     h('div.phead.pf-head', back, h('h1', c.username ? '@' + c.username : me ? 'โปรไฟล์ของฉัน' : c.name), me ? h('button.iconbtn.pf-addf', { 'aria-label': 'แอดเพื่อน', onclick: friendsSheet, html: ic('users') }, c.incoming ? h('i.pf-badge', String(c.incoming)) : '')
-      : h('button.iconbtn.pf-more', { id: 'pf-more', 'aria-label': 'ตัวเลือก รายงาน หรือบล็อก', onclick: () => profileMenu(c, refreshAll) }, '⋯')),
+      : h('button.iconbtn.pf-more', { id: 'pf-more', 'aria-label': 'ตัวเลือก รายงาน หรือบล็อก', onclick: () => profileMenu(c, refreshAll), html: ic('more') })),
     st.err ? h('p.rm-err', st.err) : '',
     h('section.pf-top',
       face(c, 84, me),
-      h('div.pf-stats', stats.map(([n, l]) => h('div', h('b', String(n)), h('small', l))))),
+      h('div.pf-stats', stats.map(([n, l]) => h('div', h('b', n == null ? '–' : String(n)), h('small', l))))),
     h('div.pf-who', h('b', c.name), c.bio ? h('p', c.bio) : ''),
     me && !c.username ? h('button.pf-nudge', { onclick: editSheet }, h('span', { html: ic('spark') }), h('span', h('b', 'ตั้ง @ชื่อผู้ใช้'), h('small', 'ให้เพื่อนค้นเจอและแอดคุณได้')), h('i', { html: ic('right') })) : '',
     h('div.pf-btns', me
@@ -148,12 +162,12 @@ function editSheet() {
 
 async function friendsSheet() {
   const c = myCard();
-  const list = h('div.pf-flist', h('p.muted', 'กำลังโหลด…'));
+  const list = h('div.pf-flist', friendBones());
   const found = h('div.pf-found');
   let t = null;
   const row = (p, extra) => h('div.pf-frow', h('button.pf-fwho', { onclick: () => { closeModal(); location.hash = '#/profile/' + p.id; } }, face(p, 42), h('span', h('b', p.name), h('small', p.username ? '@' + p.username : 'ยังไม่ตั้งชื่อผู้ใช้'))), extra || '');
   const reload = async () => {
-    let m; try { m = await cloud().rpc('friends_mine'); } catch (e) { put(list, h('p.rm-err', e.offline ? 'ออฟไลน์อยู่' : e.message)); return; }
+    let m; try { m = await cloud().rpc('friends_mine'); } catch (e) { put(list, netFail({ off: !!e.offline, what: 'รายชื่อเพื่อน', msg: e.message, retry: e.retryable ? reload : null, small: true })); return; }
     put(list,
       m.incoming.length ? [h('p.rm-grp', `คำขอเป็นเพื่อน · ${m.incoming.length}`), m.incoming.map(p => row(p, h('span.pf-fact',
         h('button.pbtn.p', { onclick: async () => { if (await call('friend_respond', { p_user: p.id, p_accept: true }, `เป็นเพื่อนกับ ${p.name} แล้ว`)) { reload(); refreshAll(); } } }, 'ยอมรับ'),

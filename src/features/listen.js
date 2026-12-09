@@ -18,7 +18,7 @@ export const listenMode = () => (S().prefs.listen_mode === 'teacher' ? 'teacher'
 const FATAL = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'start-failed', 'language-not-supported', 'unsupported',
   'not_granted', 'unavailable', 'dismissed', 'no_gesture', 'rate_limited', 'upstream_error', 'invalid_argument']);
 const WHY = {
-  'not-allowed': 'ไม่ได้อนุญาตให้ใช้ไมโครโฟน', not_granted: 'ไม่ได้อนุญาตให้ใช้ไมโครโฟน', dismissed: 'ยังไม่ได้อนุญาตไมโครโฟน — แตะ "ฟังต่อ" เพื่อลองใหม่',
+  'not-allowed': 'ไม่ได้อนุญาตให้ใช้ไมโครโฟน', not_granted: 'ไม่ได้อนุญาตให้ใช้ไมโครโฟน', dismissed: 'ยังไม่ได้อนุญาตไมโครโฟน แตะ "ฟังต่อ" เพื่อลองใหม่',
   'no-speech': 'ไม่ได้ยินเสียง', rate_limited: 'ตอนนี้ฟังไม่ได้ ลองใหม่อีกสักครู่', 'audio-capture': 'เปิดไมโครโฟนไม่ได้',
 };
 const whyText = err => WHY[err] || 'เครื่องนี้ฟังเสียงไม่ได้';
@@ -67,7 +67,7 @@ export async function listenTask({ room = null } = {}) {
     const list = current();
     if (mode === 'teacher') {
       preview.replaceChildren(
-        h('div.lsec', list.length ? `ได้ ${list.length} งาน` : ta.value.trim() ? 'ยังไม่เจองาน — รอครูพูดต่อ หรือแก้ข้อความด้านบน' : 'ยังไม่ได้ยินงาน'),
+        h('div.lsec', list.length ? `ได้ ${list.length} งาน` : ta.value.trim() ? 'ยังไม่เจองาน รอครูพูดต่อ หรือแก้ข้อความด้านบน' : 'ยังไม่ได้ยินงาน'),
         ...list.map(d => h('label.qrow.lrow' + (off.has(d.raw) ? '.off' : ''),
           h('input', { type: 'checkbox', checked: !off.has(d.raw), 'aria-label': `เก็บงาน ${d.title}`, onchange: e => { e.target.checked ? off.delete(d.raw) : off.add(d.raw); paint(); } }),
           badge(subj(d.subject_id)),

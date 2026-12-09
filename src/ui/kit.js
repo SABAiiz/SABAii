@@ -37,10 +37,10 @@ const P = {
   notebook: '<path d="M3.5 5.5c2.7-1 5.6-1 8.5.6v13.4c-2.9-1.6-5.8-1.6-8.5-.6zM20.5 5.5c-2.7-1-5.6-1-8.5.6v13.4c2.9-1.6 5.8-1.6 8.5-.6z"/>',
   pin: '<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>', book: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5"/>',
   save: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>', restore: '<path d="M12 21V9M7 14l5-5 5 5"/><path d="M4 7V4h16v3"/>',
-  spark: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  spark: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 015 .9c0 1.8-2.5 2.3-2.5 4"/><path d="M12 17.3h.01"/>', // 0.53.21 วงกลม + ? = วิธีใช้ lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
   flag: '<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>', block: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
-  cloud: '<path d="M7 18a5 5 0 01-.6-10A6 6 0 0118 9a4.5 4.5 0 01-.5 9z"/>', logout: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
+  cloud: '<path d="M7 18a5 5 0 01-.6-10A6 6 0 0118 9a4.5 4.5 0 01-.5 9z"/>', cloudoff: '<path d="M7 18a5 5 0 01-.6-10 6 6 0 011.4-2.6M11 5.2A6 6 0 0118 9a4.5 4.5 0 012.3 8"/><path d="M17 18H9.5M3 3l18 18"/>', logout: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>', pause: '<path d="M9 5v14M15 5v14"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   share: '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>',
   qr: '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.6"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.6"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.6"/><path d="M14 14h2.5v2.5M20.5 14v.01M14 20.5h.01M17.5 18v2.5h3v-3"/>',
@@ -52,10 +52,56 @@ const P = {
   users: '<circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0111 0M15 15.5a4.5 4.5 0 016 3.5"/>',
   link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>', bell: '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', eyeoff: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0112 6c6 0 10 6 10 6a17 17 0 01-3.2 3.8M6.6 7.6A17 17 0 002 12s4 7 10 7a9.6 9.6 0 004.4-1"/>',
+  // 0.50 แทนอีโมจิทั้งแอป (กดตอบ · ยศ · ประเภทห้อง · โลโก้ห้อง · สติกเกอร์ห้องอ่าน) — เส้นแบบเดียวกับชุดเดิม
+  thumb: '<path d="M7 11v9H4v-9z"/><path d="M7 11l4-7a2 2 0 013 2l-1 4h6a2 2 0 012 2.3l-1.2 6A2 2 0 0117.8 20H7"/>',
+  heart: '<path d="M12 20s-7.5-4.6-9.2-9.3A4.8 4.8 0 0112 6.6a4.8 4.8 0 019.2 4.1C19.5 15.4 12 20 12 20z"/>',
+  laugh: '<circle cx="12" cy="12" r="9"/><path d="M7.5 13.5h9a4.5 4.5 0 01-9 0zM8 9.5l1.5-1 1.5 1M13 9.5l1.5-1 1.5 1"/>',
+  wow: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="15.5" r="2"/><path d="M9 9.5v.5M15 9.5v.5"/>',
+  sad: '<circle cx="12" cy="12" r="9"/><path d="M8.5 16.5a4.5 4.5 0 017 0M9 10v.5M15 10v.5"/>',
+  fire: '<path d="M12 21a6.5 6.5 0 01-6.5-6.5c0-3.2 2.3-5.4 3.5-8 .6 1.8 1.4 2.8 2.6 3.4.3-2.6 1.5-5 3.4-6.9.2 3.3 3.5 5.6 3.5 10.5A6.5 6.5 0 0112 21z"/><path d="M12 21a2.8 2.8 0 01-2.8-2.8c0-1.6 1.4-2.6 2.8-4.2 1.4 1.6 2.8 2.6 2.8 4.2A2.8 2.8 0 0112 21z"/>',
+  thanks: '<path d="M12 4v13M12 4c-1.5 1-3 3.5-3 6.5v3.5l-3.5 3.5L8 20l4-3M12 4c1.5 1 3 3.5 3 6.5v3.5l3.5 3.5L16 20l-4-3"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  shield: '<path d="M12 3l8 3v5.5c0 4.6-3.3 8-8 9.5-4.7-1.5-8-4.9-8-9.5V6z"/>',
+  crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
+  school: '<path d="M3 21h18M5 21V11l7-4 7 4v10M12 7V3h4M10 21v-5h4v5"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  flask: '<path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 006 21h12a1.7 1.7 0 001.5-2.5L14 9V3M7.5 15h9"/>',
+  calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+  palette: '<path d="M12 3a9 9 0 000 18c1.4 0 2-1 1.4-2.2-.7-1.4.3-2.8 1.8-2.8H18a3 3 0 003-3c0-5.5-4-10-9-10z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01"/>',
+  ball: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5l4 2.9-1.5 4.6h-5L8 10.4zM12 7.5V3M16 10.4l4.2-1.4M14.5 15l2.6 3.6M9.5 15l-2.6 3.6M8 10.4L3.8 9"/>',
+  hoop: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6a9 9 0 010 12.8M18.4 5.6a9 9 0 000 12.8"/>',
+  game: '<path d="M7 7h10a5 5 0 014.8 6.4l-1 3.4a2.5 2.5 0 01-4.3.9L14.5 16h-5l-2 1.7a2.5 2.5 0 01-4.3-.9l-1-3.4A5 5 0 017 7z"/><path d="M8 10v3M6.5 11.5h3M15.5 11h.01M17.5 13h.01"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  rainbow: '<path d="M2.5 18a9.5 9.5 0 0119 0M6 18a6 6 0 0112 0M9.5 18a2.5 2.5 0 015 0"/>',
+  leaf: '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19c3-4 6-6.5 9.5-8"/>',
+  cat: '<path d="M5 11V4l4 3.5h6L19 4v7a7 7 0 01-14 0z"/><path d="M9.5 12v.5M14.5 12v.5M10.5 15.5h3"/>',
+  rocket: '<path d="M12 15l-3-3c1.5-4.5 4.6-8 10-9 -1 5.4-4.5 8.5-9 10"/><path d="M9 12H5l2.5-3.5H11M12 15v4l3.5-2.5V13M6.5 17.5L4 20"/><circle cx="15" cy="9" r="1.5"/>',
+  bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+  devices: '<rect x="3" y="4" width="13" height="16" rx="2"/><rect x="14" y="9" width="7" height="11" rx="1.6"/><path d="M8 17h3"/>',
+  more: '<circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
 };
 export const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 
-export { subjIcon } from './subject-icon.js';
+/** 0.50 อีโมจิที่เก็บในข้อมูล (กดตอบในแชท · โลโก้ห้อง · สติกเกอร์ห้องอ่าน) → ไอคอนของแอป ตอนแสดงผล
+ *  ค่าที่บันทึกยังเป็นอีโมจิเดิม (ข้อมูลเก่า/เครื่องรุ่นเก่ายังอ่านได้) · ไม่รู้จัก = แสดงตัวเดิม · tint = สีประจำไอคอน (สดตามแอป) */
+export const EMOJI_ICON = {
+  '👍': ['thumb', '#1450D8'], '❤️': ['heart', '#E5484D'], '😂': ['laugh', '#E8A21A'], '😮': ['wow', '#E8A21A'], '😢': ['sad', '#3B82C4'],
+  '🔥': ['fire', '#F06A1D'], '✅': ['check', '#12A150'], '🙏': ['thanks', '#7C4DFF'], '👏': ['spark', '#E8A21A'], '💪': ['bolt', '#F06A1D'],
+  '💬': ['chat'], '✏️': ['edit'], '🛡️': ['shield'], '👑': ['crown'], '🏫': ['school'], '🎸': ['music'], '🎵': ['music'], '👥': ['users'],
+  '📚': ['notebook'], '🧪': ['flask'], '🧮': ['calc'], '🌏': ['globe'], '🎨': ['palette'], '⚽': ['ball'], '🏀': ['hoop'], '🎮': ['game'],
+  '⭐': ['star'], '🌈': ['rainbow'], '🍀': ['leaf'], '🐱': ['cat'], '🚀': ['rocket'],
+};
+export const iconOf = e => EMOJI_ICON[e]?.[0] || null;
+/** ไอคอนแทนอีโมจิหนึ่งตัว · tint: true = ใช้สีประจำไอคอน */
+export const glyph = (e, { tint = false } = {}) => {
+  const m = EMOJI_ICON[e];
+  return m ? h('span.gl', { 'aria-hidden': 'true', html: ic(m[0]), style: tint && m[1] ? { color: m[1] } : {} }) : h('span.gl.txt', { 'aria-hidden': 'true' }, e);
+};
+/** ไอคอนตามชื่อ (ยศ · ประเภทห้อง) เป็นชิ้นใส่ในข้อความ */
+export const icon = name => name ? h('span.gl', { 'aria-hidden': 'true', html: ic(name) }) : '';
+
+export { subjIcon, subjHit } from './subject-icon.js';
 
 // ภาพประกอบปุ่มเพิ่มงาน 4 แบบ · เส้นเข้ม = สีตัวอักษร พื้นขาว = สีแผ่น (ธีมมืดจะไม่หาย)
 const W = 'style="fill:var(--sheet-bg)" stroke="currentColor"';
@@ -70,7 +116,7 @@ export const ART = {
 let toastT;
 export function toast(msg, action) {
   let el = $('#toast');
-  if (!el) { el = h('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.append(el); }
+  if (!el) { el = h('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.append(el); void el.offsetWidth; } // 0.53.36 ครั้งแรกก็เลื่อนเข้า (ให้เบราว์เซอร์เห็นสถานะซ่อนก่อน)
   put(el, h('span', msg), action ? h('button', { onclick: () => { el.classList.remove('show'); action.run(); } }, action.label) : null);
   el.classList.add('show'); clearTimeout(toastT);
   toastT = setTimeout(() => el.classList.remove('show'), action ? 6000 : Math.max(2600, Math.min(6000, String(msg).length * 70))); // 0.45 ข้อความยาว (เด้งบอกเพื่อนกี่คน) อยู่นานขึ้นให้อ่านทัน
@@ -144,11 +190,12 @@ export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยก�
     const done = v => { wrap.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
     const okBtn = h('button.btn' + (danger ? '.danger' : '.primary'), { onclick: () => done(true) }, ok);
+    const noBtn = h('button.btn.ghost', { onclick: () => done(false) }, cancel);
     const wrap = h('div.confirm', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'cf-t', onclick: e => { if (e.target === wrap) done(false); } },
-      h('div.cbox', h('h3', { id: 'cf-t' }, title), body ? h('p', body) : '', h('div.row2', h('button.btn.ghost', { onclick: () => done(false) }, cancel), okBtn)));
+      h('div.cbox', h('h3', { id: 'cf-t' }, title), body ? h('p', body) : '', h('div.row2', noBtn, okBtn)));
     document.body.append(wrap);
     document.addEventListener('keydown', onKey, true);
-    okBtn.focus();
+    (danger ? noBtn : okBtn).focus(); // 0.50 ทำแล้วย้อนไม่ได้ (ทิ้ง/ลบ) = โฟกัสปุ่มถอยไว้ก่อน กด Enter พลาดก็ไม่เสียของ
   });
 }
 
@@ -164,4 +211,137 @@ export function shortOf(s) {
 }
 export const nameOf = s => s?.id ? s.name.replace(/^ภาษา/, '') : '';
 export const tintOf = s => (s?.color || '#69778F') + '1F'; // สีวิชาโปร่ง 12%
-export const badge = s => h('span.badge', { style: { background: tintOf(s), color: s?.color || '#69778F' }, 'aria-hidden': 'true' }, shortOf(s));
+
+/** 0.50 สีตัวหนังสือบนป้ายวิชา: สีวิชาเดิมบางสี (เขียว ม่วงอ่อน) จางเกินบนพื้นสีอ่อนของตัวเอง (Eng 2.3:1 · ฟิส 3.6:1)
+ *  → คืนสีโทนเดียวกันที่เข้มพอให้อ่านได้ ≥4.5:1 บนพื้น tintOf (สีวิชา 12% บนขาว) · สีที่ผ่านอยู่แล้วคืนเดิม · ผู้ใช้เลือกสีวิชาเองได้ จึงต้องคำนวณ ไม่ใช่จดตาราง */
+const hexRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const lum = rgb => { const [r, g, b] = rgb.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const toHex = rgb => '#' + rgb.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+export function inkOf(color = '#69778F') {
+  const c = hexRgb(color), bg = c.map(v => v * .12 + 255 * .88); // พื้นป้ายจริง: สีวิชา 12% ผสมขาว
+  if (ratio(c, bg) >= 4.5) return color;
+  // คูณทุกช่องด้วยตัวเลขเดียวกัน = โทนสีเดิมแค่มืดลง (ลบค่าคงที่จะเพี้ยนไปทางเทา) · k ถึง 0 = ดำ ผ่านแน่นอน วนไม่เกิน 20 รอบ
+  for (let k = .95; k > 0; k -= .05) { const ink = c.map(v => v * k); if (ratio(ink, bg) >= 4.5) return toHex(ink); }
+  return '#000000';
+}
+export const badge = s => h('span.badge', { style: { background: tintOf(s), color: inkOf(s?.color || '#69778F') }, 'aria-hidden': 'true' }, shortOf(s));
+
+/* ---------- 0.52 ตัวบอก "กำลังรอ" ชุดเดียวทั้งแอป (เจ้าของส่งภาพ 8 แบบมา) ----------
+   ใช้เฉพาะที่แอปรอของจริง (เครือข่าย กล้อง การซิงก์) · ทุกแบบมีข้อความให้โปรแกรมอ่านจอ · ลดการเคลื่อนไหว = นิ่ง */
+/** วงหมุนเล็ก (ใส่ในปุ่ม/แถว) */
+export const spinner = (cls = '') => h('span.ld-spin' + cls, { 'aria-hidden': 'true' });
+/** จุดสามจุดกะพริบไล่กัน (รอส่ง) */
+export const dots = () => h('span.ld-dots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
+/** โครงหน้ากำลังโหลด: กล่องเทาวิบวับตามรูปทรงของหน้าจริง + ข้อความซ่อนให้โปรแกรมอ่านจอ */
+export const skeleton = (label, ...parts) => h('div.ld-skel', { role: 'status' }, h('span.ld-sr', label), ...parts);
+/** ชิ้นเทาหนึ่งชิ้นในโครง · w กว้าง (เช่น '60%') · hgt สูง px · cls เช่น '.c' = วงกลม */
+export const bone = (w = '100%', hgt = 14, cls = '') => h('i.ld-b' + cls, { style: { width: typeof w === 'number' ? w + 'px' : w, height: hgt + 'px' } });
+
+/** ปุ่มกำลังทำงาน: กดซ้ำไม่ได้ + วงหมุนหน้าข้อความ + aria-busy · ล็อกความกว้างไว้ ปุ่มไม่หดตอนข้อความเปลี่ยน */
+export function busy(btn, on) {
+  if (!btn) return;
+  btn.disabled = on;
+  btn.setAttribute('aria-busy', String(on));
+  btn.classList.toggle('is-busy', on);
+  if (on) { btn.style.minWidth = btn.offsetWidth + 'px'; if (!btn.querySelector(':scope > .ld-spin')) btn.prepend(spinner()); }
+  else { btn.style.minWidth = ''; btn.querySelector(':scope > .ld-spin')?.remove(); }
+}
+
+/** แถบบางบนสุดของจอ = กำลังโหลดของใหม่ทั้งที่หน้ายังโชว์ของเดิมอยู่ (นับซ้อนได้ · โผล่หลังรอ 0.3 วิ ไม่กะพริบตอนโหลดเร็ว) */
+let topN = 0, topEl = null;
+export function topBusy(on) {
+  topN = Math.max(0, topN + (on ? 1 : -1));
+  if (!topEl) { topEl = h('div.ld-top', { role: 'progressbar', 'aria-label': 'กำลังโหลด', hidden: true }); document.body.append(topEl); }
+  topEl.hidden = !topN;
+}
+
+/* ---------- 0.53.49 เน็ตหลุด / เน็ตช้า (ต่อจากชุดตัวบอก "กำลังรอ" 0.52) ----------
+   ป้ายเล็กเหนือเมนูล่างตอนเครื่องออฟไลน์ · กลับมาออนไลน์ = ป้ายเขียวสั้น ๆ แล้วหน้าที่โหลดไม่ขึ้นลองใหม่เอง
+   (ป้ายดูแค่เน็ตของเครื่อง · เซิร์ฟเวอร์ตอบช้า/ล้ม = บอกในหน้านั้นพร้อมปุ่มลองอีกครั้ง) */
+export const net = { online: navigator.onLine !== false };
+const netFns = new Set();
+/** ฟังตอนเน็ตกลับมา fn(true) / หลุด fn(false) · คืนตัวเลิกฟัง */
+export const onNet = fn => (netFns.add(fn), () => netFns.delete(fn));
+let chipEl = null, chipT = 0;
+function paintNet(back) {
+  if (!chipEl) { chipEl = h('div.net-chip', { role: 'status', 'aria-live': 'polite', hidden: true }); document.body.append(chipEl); }
+  clearTimeout(chipT);
+  if (!net.online) {
+    chipEl.className = 'net-chip off';
+    chipEl.innerHTML = ic('cloudoff') + '<span>ออฟไลน์อยู่</span><small>งานในเครื่องใช้ได้ปกติ</small>';
+    chipEl.hidden = false;
+  } else if (back) {
+    chipEl.className = 'net-chip back';
+    chipEl.innerHTML = ic('check') + '<span>กลับมาออนไลน์แล้ว</span>';
+    chipEl.hidden = false;
+    chipT = setTimeout(() => { chipEl.classList.add('bye'); chipT = setTimeout(() => { chipEl.hidden = true; }, 260); }, 2200);
+  } else chipEl.hidden = true;
+}
+function setOnline(v) {
+  if (v === net.online) return;
+  net.online = v; paintNet(v);
+  netFns.forEach(f => { try { f(v); } catch {} });
+}
+addEventListener('online', () => setOnline(true));
+addEventListener('offline', () => setOnline(false));
+if (!net.online) queueMicrotask(() => paintNet(false)); // เปิดแอปตอนไม่มีเน็ต (เปิดจากชุดในเครื่อง)
+
+/** โครงหน้าระดับทั้งหน้า: เหมือน skeleton() + รอเกิน 5 วิ มีบรรทัด "เน็ตช้า · ยังโหลดอยู่" โผล่ใต้โครง
+ *  วาดโครงซ้ำ (หน้าอัปเดตระหว่างรอ) นับเวลาต่อจากโครงเดิม ไม่เริ่มนับใหม่ */
+export function pageSkeleton(label, ...parts) {
+  const old = [...document.querySelectorAll('.ld-skel[data-since]')].find(el => el.dataset.label === label);
+  // 0.53.56 (รีวิว) โครงเก่าที่ค้างอยู่นานเกินนาที (เช่นในหน้าที่ซ่อนไว้) ไม่นับต่อ — ไม่งั้นโหลดรอบใหม่ขึ้น "เน็ตช้า" ทันที
+  const prev = old ? Number(old.dataset.since) : 0, since = prev && Date.now() - prev < 60e3 ? prev : Date.now();
+  const hint = h('p.ld-slow', h('span', 'เน็ตช้ากว่าปกติ · ยังโหลดอยู่'), dots());
+  // โผล่ด้วยตัวจับเวลา ไม่ใช่ animation-delay: คนที่ปิดการเคลื่อนไหว กฎรวมตัด animation ทิ้ง → เคยเห็น "เน็ตช้า" ทันทีแม้เน็ตเร็ว
+  setTimeout(() => hint.classList.add('on'), Math.max(0, 5000 - (Date.now() - since)));
+  const el = skeleton(label, ...parts, hint);
+  el.dataset.since = since; el.dataset.label = label;
+  return el;
+}
+
+/** หน้าโหลดไม่ขึ้น: ไอคอน + เหตุผล + ปุ่ม "ลองอีกครั้ง" · off = ล้มเพราะเน็ต (ต่อไม่ได้/ช้าจนหมดเวลา)
+ *  what = ชื่อสิ่งที่จะโหลดเองตอนเน็ตกลับ (เช่น 'ห้อง') · small = ใส่ในกล่อง/แผ่น ไม่ใช่ทั้งหน้า */
+export function netFail({ off = true, what = 'หน้านี้', msg = '', retry, small = false } = {}) {
+  const offline = off && !net.online, fixed = !off && !retry; // fixed = คำตอบแน่นอน (เช่น ไม่เจอผู้ใช้นี้) ลองใหม่ไม่ช่วย → ไม่มีปุ่ม
+  const btn = retry ? h('button.net-retry', { type: 'button' }, h('span.net-ri', { html: ic('reset') }), 'ลองอีกครั้ง') : '';
+  if (btn) btn.onclick = async () => { busy(btn, true); try { await retry(); } catch {} finally { busy(btn, false); } };
+  return h('div.net-fail' + (small ? '.sm' : '') + (fixed ? '.fixed' : ''), { role: 'status' },
+    h('span.net-ic', { html: ic(off ? 'cloudoff' : 'info') }),
+    h('b', offline ? 'ออฟไลน์อยู่' : off ? 'เน็ตช้าหรือต่อไม่ติด' : fixed ? (msg || 'เปิดไม่ได้') : 'โหลดไม่สำเร็จ'),
+    fixed ? '' : h('p', offline ? `${what}จะโหลดเองเมื่อกลับมาออนไลน์ · งานและโน้ตในเครื่องยังใช้ได้ปกติ`
+      : off ? 'เน็ตช้ามากหรือเซิร์ฟเวอร์ยังไม่ตอบ · ลองอีกครั้งได้เลย' : (msg || 'ลองอีกครั้งนะ')),
+    btn);
+}
+
+/** ดึงลงเพื่อโหลดใหม่ (เฉพาะนิ้ว · เฉพาะตอนอยู่บนสุดของหน้า) · when() = หน้านี้ให้ดึงได้ไหม · run() = โหลด (คืน Promise) */
+export function pullToRefresh(el, { when, run }) {
+  const T = 64, MAX = 96;
+  const ind = h('div.ld-ptr', { 'aria-hidden': 'true' }, h('i'));
+  const say = h('span.ld-sr', { role: 'status' });
+  document.body.append(ind, say);
+  let y0 = null, x0 = 0, d = 0, busyNow = false;
+  const set = v => { d = v; ind.style.setProperty('--d', v + 'px'); ind.style.setProperty('--p', Math.min(1, v / T).toFixed(3)); ind.classList.toggle('ready', v >= T); ind.classList.toggle('show', v > 4); };
+  el.addEventListener('touchstart', e => {
+    y0 = null;
+    if (busyNow || e.touches.length !== 1 || el.scrollTop > 0 || !when()) return;
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX;
+  }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (y0 == null) return;
+    const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
+    if (d === 0 && (dy <= 0 || Math.abs(dx) > Math.abs(dy))) { y0 = null; return; } // เลื่อนขึ้น/ปัดข้าง (ชิปห้อง) = ไม่ใช่ดึงลง
+    if (el.scrollTop > 0) { y0 = null; set(0); return; }
+    set(Math.min(MAX, dy * .5));
+  }, { passive: true });
+  const end = async () => {
+    if (y0 == null) return;
+    y0 = null;
+    if (d < T) { set(0); return; }
+    busyNow = true; ind.classList.add('on'); set(T); say.textContent = 'กำลังโหลดใหม่';
+    try { await run(); } catch {} finally { busyNow = false; ind.classList.remove('on'); set(0); say.textContent = ''; }
+  };
+  el.addEventListener('touchend', end);
+  el.addEventListener('touchcancel', () => { y0 = null; if (!busyNow) set(0); });
+}

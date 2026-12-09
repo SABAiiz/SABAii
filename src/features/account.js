@@ -11,7 +11,7 @@ const hhmm = iso => new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit',
 export function syncLabel(st = app.sync?.status()) {
   if (!app.cloud?.user()) return 'ยังไม่เข้าสู่ระบบ';
   if (!st) return '';
-  if (st.state === 'syncing') return 'กำลังซิงก์…';
+  if (st.state === 'syncing') return st.total >= 3 ? `กำลังซิงก์ ${st.sent}/${st.total}` : 'กำลังซิงก์…';
   if (st.state === 'offline') return st.pending ? `ออฟไลน์ · รอส่ง ${st.pending}` : 'ออฟไลน์';
   if (st.state === 'error') return 'ซิงก์ไม่สำเร็จ';
   if (st.state === 'signedout') return 'ต้องเข้าสู่ระบบใหม่';
@@ -26,7 +26,7 @@ export async function afterSignIn(u) {
     // งานของบัญชีเดิมที่ยังไม่ได้ส่งขึ้นบัญชีนั้น จะหายถ้าล้างตอนนี้ — บอกตรง ๆ
     const unsent = await app.sync.pendingCount();
     const body = unsent
-      ? `ต้องล้างงานในเครื่องก่อนจึงจะใช้บัญชี ${u.email || u.name} ได้ · มีงานของบัญชีเดิม ${unsent} รายการที่ยังไม่ได้ส่งขึ้นบัญชีนั้น ถ้าล้างตอนนี้จะหายถาวร — กดยกเลิก แล้วเข้าบัญชีเดิมเพื่อส่งขึ้นก่อน`
+      ? `ต้องล้างงานในเครื่องก่อนจึงจะใช้บัญชี ${u.email || u.name} ได้ · มีงานของบัญชีเดิม ${unsent} รายการที่ยังไม่ได้ส่งขึ้นบัญชีนั้น ถ้าล้างตอนนี้จะหายถาวร กดยกเลิก แล้วเข้าบัญชีเดิมเพื่อส่งขึ้นก่อน`
       : `ต้องล้างงานในเครื่องก่อนจึงจะใช้บัญชี ${u.email || u.name} ได้ (งานของบัญชีเดิมยังอยู่ในบัญชีนั้น)`;
     const ok = await confirmBox({ title: 'เครื่องนี้มีงานของบัญชีอื่น', body, ok: unsent ? `ล้าง (ทิ้ง ${unsent} รายการ) แล้วใช้บัญชีนี้` : 'ล้างแล้วใช้บัญชีนี้', danger: true });
     if (!ok) { await app.cloud.signOut(); return; }
@@ -44,7 +44,9 @@ function accountModal() {
   const u = app.cloud.user();
   const line = h('p.accsync', { 'aria-live': 'polite' });
   const paint = st => put(line, h('span.dot.' + (st.state === 'idle' ? 'ok' : st.state === 'syncing' ? 'busy' : 'warn')), syncLabel(st),
-    st.error && st.state !== 'idle' ? h('small', st.error) : '');
+    st.error && st.state !== 'idle' ? h('small', st.error) : '',
+    // 0.52 ส่งงานค้างหลายรายการ (เข้าบัญชีครั้งแรก / ออฟไลน์นาน) = แถบความคืบหน้าจริง
+    st.state === 'syncing' && st.total >= 3 ? h('span.ld-prog', { role: 'progressbar', 'aria-label': 'ส่งงานขึ้นบัญชี', 'aria-valuemin': '0', 'aria-valuemax': String(st.total), 'aria-valuenow': String(st.sent), style: { '--v': Math.round(st.sent / st.total * 100) + '%' } }, h('i')) : '');
   const off = app.sync.onStatus(paint);
   paint(app.sync.status());
 

@@ -1,19 +1,20 @@
 // จุดเริ่มแอป: เปิดที่เก็บข้อมูลในเครื่อง → หน้าแรก (ชั้นโน้ต + แผ่นล่าง) · หน้างาน · ห้อง (0.24) · หน้าฉัน · สมุด (เปิดจากหน้าฉัน + สมุดจด #/book/<id>) · หน้าวิชา
-import { h, ic, toast, $ } from './ui/kit.js';
+import { h, ic, toast, $, pullToRefresh, pageSkeleton, bone, netFail, onNet } from './ui/kit.js';
 import { openBestDB } from './data/db.js';
 import { createStore } from './data/store.js';
 import { createCloud } from './data/cloud.js';
 import { createProfileSync } from './data/profile.js';
 import { createSync } from './data/sync.js';
 import { showLogin } from './features/login.js';
-import { refreshPush, askNotify } from './features/notify.js';
+import { refreshPush } from './features/notify.js';
 import { app, gcUrls } from './features/shared.js';
+import { liquidGlass } from './ui/glass.js';
 import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/home.js';
 import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.49.3';
+globalThis.SABAII_VERSION = '0.53.61';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -47,6 +48,12 @@ export function route() {
   return Object.hasOwn(TITLES, name) ? { name, arg } : { name: 'home' };
 }
 
+// 0.53.56 (รีวิว) หน้าแรกพร้อม · boot.js ไม่ได้ทำงานเลย (โหลดไม่ขึ้น/ล้มทั้งไฟล์) = ถอดหน้าเปิดเอง
+//   ไม่งั้นคนที่ปิดการเคลื่อนไหวไว้ ทางหนีไฟของ CSS ไม่ทำงาน หน้าขาวบังแอปไปตลอด
+function unboot() {
+  document.documentElement.classList.remove('booting');
+  if (typeof window.bootStep !== 'function') document.getElementById('boot')?.remove();
+}
 async function boot() {
   let store, sync;
   const cloud = createCloud();
@@ -67,27 +74,30 @@ async function boot() {
   // ต้องเข้าสู่ระบบก่อนทุกครั้ง: ยังไม่เข้า → หน้าเข้าสู่ระบบอย่างเดียว ไม่เปิดแอป
   if (!cloud.user()) {
     showLogin(cloud, { error: signInErr });
-    document.documentElement.classList.remove('booting');
+    unboot();
     return;
   }
   // หลุดจากระบบกลางทาง (token ใช้ไม่ได้แล้ว / ลบบัญชี) → หน้าเข้าสู่ระบบทับแอป ข้อมูลในเครื่องยังอยู่
   cloud.onChange(u => { if (!u && !app.leaving) showLogin(cloud, { again: true }); });
   try {
+    window.bootStep?.('auth'); // 0.53.54 แถบหน้าเปิดเดินตามข้อมูลจริง (src/boot.js)
     const db = await openBestDB();
+    window.bootStep?.('db');
     sync = createSync({ db, cloud });
     store = createStore(sync.trackedDB);
     sync.attach(store);
     await store.load();
+    window.bootStep?.('data');
   }
   catch (e) {
     $('#pane-home').replaceChildren();
-    document.documentElement.classList.remove('booting');
+    unboot();
     document.body.append(h('div.fatal', h('b', 'เปิดข้อมูลในเครื่องไม่ได้'), h('p', String(e.message || e))));
     return;
   }
   app.store = store; app.cloud = cloud; app.sync = sync;
   document.documentElement.dataset.theme = 'light';
-  if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', 'เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) — งานจะหายเมื่อปิดหน้า'));
+  if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', 'เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) งานจะหายเมื่อปิดหน้า'));
 
   const page = $('#page'), nav = $('#nav');
   const NAV = { home: ['home', 'หน้าหลัก'], tasks: ['grid', 'คลัง'], room: ['users', 'ห้อง'], me: ['me', 'ฉัน'] }; // 0.24: ห้องแทนสมุด (สมุดเปิดจากหน้าฉัน)
@@ -97,15 +107,25 @@ async function boot() {
   let navAway = false;
   app.updateNav = () => {
     const r = route(), here = r.name === 'subject' || r.name === 'book' || r.name === 'notebook' || (r.name === 'profile' && !r.arg) ? 'me' : r.name === 'profile' ? 'room' : r.name === 'task' ? 'tasks' : r.name;
-    nav.classList.toggle('away', navAway || (r.name === 'home' && document.body.classList.contains('note-mode')));
+    const noteMode = r.name === 'home' && document.body.classList.contains('note-mode');
+    // 0.50.23 แถบเมนูด้านข้าง (ไอแพดจอกว้าง) ไม่บังเนื้อหา → ไม่ต้องหลบตอนเลื่อน (เดิมไอคอนหายเหลือแถบขาวเปล่า) · หลบเฉพาะตอนดูโน้ตเต็มจอ
+    const side = document.documentElement.dataset.size === 'tablet' && matchMedia('(min-width: 700px)').matches;
+    nav.classList.toggle('away', (navAway && !side) || noteMode);
     nav.querySelectorAll('a').forEach(a => { if (a.dataset.r === here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   };
   const autoHide = el => { let last = 0; el.addEventListener('scroll', () => { const y = el.scrollTop, dy = y - last; last = y; if (Math.abs(dy) < 4) return; const away = dy > 0 && y > 40; if (away !== navAway) { navAway = away; app.updateNav(); } }, { passive: true }); };
   autoHide(page); autoHide($('#pane-home'));
   navDrag(nav);
 
-  let last = null;
+  let last = null, failed = null;
   const views = new Map(), loading = new Set();
+  // 0.53.49 เปิดหน้าครั้งแรก = โครงหน้า (รอนานมีบรรทัดเน็ตช้า) · โหลดไม่ขึ้น = เหตุผล + ปุ่มลองใหม่ · เน็ตกลับมาลองเอง
+  const waitPage = name => page.replaceChildren(h('div.phead', h('h1', TITLES[name])), pageSkeleton('กำลังเปิด' + TITLES[name],
+    bone('100%', 46, '.p'), bone('100%', 150, '.r'), h('div.ld-row', bone('50%', 110, '.r'), bone('50%', 110, '.r')), bone('100%', 88, '.r')));
+  // 0.53.56 (รีวิว) หน้าโหลดไม่ขึ้น = โหลดแอปใหม่ทั้งหน้า ไม่ใช่ import() ซ้ำ: เบราว์เซอร์จำ module ที่ล้มไว้ (ลองซ้ำก็ล้มเดิม)
+  //   และกรณีเวอร์ชันชนกันหลังอัปเดต (ไฟล์ใหม่เรียกของที่ kit.js เก่าในหน่วยความจำไม่มี) ลองซ้ำไม่มีวันหาย
+  const retryPage = () => (navigator.onLine ? location.reload() : renderPage());
+  onNet(up => { if (up && failed && failed === route().name && document.visibilityState === 'visible') location.reload(); });
   function renderPage() {
     // 0.22: แตะแจ้งเตือน "ถึงเวลาทำ …" → #/note/<id งาน> = เปิดหน้าโน้ตของงานนั้น
     const deep = location.hash.match(/^#\/?note\/(.+)$/);
@@ -120,17 +140,23 @@ async function boot() {
     if (views.has(r.name)) views.get(r.name)(page, r.arg);
     else if (entry && !loading.has(r.name)) {
       loading.add(r.name);
-      page.replaceChildren(h('div.phead', h('h1', TITLES[r.name])), h('p.muted', { role: 'status' }, 'กำลังเปิด…'));
+      waitPage(r.name);
       entry[0]().then(module => {
+        if (failed === r.name) failed = null;
         views.set(r.name, module[entry[1]]);
         if (route().name === r.name) renderPage();
       }, () => {
-        if (route().name === r.name) page.replaceChildren(h('p.empty-note', 'เปิดหน้านี้ไม่ได้ ลองเปิดใหม่อีกครั้ง'));
+        failed = r.name;
+        if (route().name === r.name) page.replaceChildren(h('div.phead', h('h1', TITLES[r.name])), netFail({ off: true, what: 'หน้านี้', retry: retryPage }));
       }).finally(() => loading.delete(r.name));
     } else if (entry && key !== last) {
-      page.replaceChildren(h('div.phead', h('h1', TITLES[r.name])), h('p.muted', { role: 'status' }, 'กำลังเปิด…'));
+      waitPage(r.name);
     }
-    if (key !== last) { navAway = false; document.title = `${TITLES[r.name]} · SABAii.com`; }
+    if (key !== last) {
+      navAway = false; document.title = `${TITLES[r.name]} · SABAii.com`;
+      // 0.50 เปลี่ยนหน้า = เนื้อหาลอยขึ้นสั้น ๆ (ภาษาเดียวกับ StudentOS) · เฉพาะตอนเปลี่ยนหน้าจริง ข้อมูลอัปเดตในหน้าเดิมไม่กระตุก
+      if (r.name !== 'home') { page.classList.remove('enter'); void page.offsetWidth; page.classList.add('enter'); clearTimeout(page._enterT); page._enterT = setTimeout(() => page.classList.remove('enter'), 520); }
+    }
     page.scrollTop = y;
     last = key;
     app.updateNav();
@@ -142,9 +168,12 @@ async function boot() {
   const profile = createProfileSync({ cloud, getPrefs: () => store.state.prefs, ready: async () => !(await sync.ownerConflict(cloud.user()?.id)) });
   store.subscribe(() => { gcUrls(); app.refresh(); profile.changed(); }); // changed(): รอ 3 วิ แล้วส่งเฉพาะที่ต่างจากที่เคยส่ง
   addEventListener('hashchange', renderPage);
+  // 0.52 หน้าห้อง: ดึงลงจากบนสุด = โหลดห้องใหม่ (ข้อมูลมาจากเพื่อน ๆ บนเซิร์ฟเวอร์ · หน้าอื่นเป็นของในเครื่อง ไม่ต้องดึง)
+  liquidGlass($('#nav'), { strength: 26 }); // 0.53 เมนูล่างเป็นแก้วจริง: ดัดภาพที่อยู่ข้างหลังตรงขอบ (Chrome/Android) · Safari ได้ชั้นแสงจาก CSS
+  pullToRefresh($('#page'), { when: () => route().name === 'room' && !!cloud.user(), run: () => import('./features/room.js').then(m => m.refreshRoom()) });
   sync.onStatus(() => { if (route().name === 'me') renderPage(); });
   app.refresh();
-  document.documentElement.classList.remove('booting');
+  unboot();
   // ครั้งแรก: แบบสอบถามก่อนเข้าแอป · กดมาจากหน้าแนะนำ (?from=landing) ข้ามหน้าต้อนรับไปข้อ 1 เลย
   const qs = new URLSearchParams(location.search);
   const fromLanding = qs.get('from') === 'landing';
@@ -156,14 +185,14 @@ async function boot() {
   // เครื่องใหม่/เพิ่งเข้าระบบใหม่: ค่าในเครื่องยังว่าง → ดึงของบัญชีจากคลาวด์ก่อน (ชื่อ · ทำแบบสอบถามแล้ว) ไม่งั้นบัญชีเดิมโดนถามเหมือนสมัครใหม่
   (needsOnboarding() ? restoreOnboarded(cloud, sync, store) : Promise.resolve()).then(() => {
     if (needsOnboarding()) openOnboarding({ start: fromLanding || signedIn ? 1 : 0 }); // เพิ่งผ่านหน้าเข้าสู่ระบบ = ทักทายไปแล้ว
-    else { dispatchEvent(new Event('sabaii:onboarded')); if (!app.shortcut && !(() => { try { return localStorage.getItem('sabaii-join'); } catch { return null; } })()) setTimeout(askNotify, 1200); } // 0.41.3 มีลิงก์ชวนค้าง = กล่องเข้าห้องก่อน ไม่ถามแจ้งเตือนทับ
+    else dispatchEvent(new Event('sabaii:onboarded')); // 0.50 ไม่ถามแจ้งเตือนตอนเปิดแอปแล้ว — ถามหลังบันทึกงานแรกที่มีวันส่ง (add.js)
   }); // มาจากปุ่มลัด = ตั้งใจเพิ่มงาน ไม่ถามแทรก // 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') keepFresh();
   // 0.33 เตรียมหน้าแท็บไว้ตอนว่าง → แตะแท็บแล้วขึ้นทันที ไม่มี "กำลังเปิด…"
   const idle = globalThis.requestIdleCallback || (f => setTimeout(f, 300));
   idle(() => { for (const [name, [load, fn]] of Object.entries(PAGES)) if (!views.has(name)) load().then(m => views.has(name) || views.set(name, m[fn])).catch(() => {}); }, { timeout: 1500 });
-  addEventListener('offline', () => toast(cloud.user() ? 'ออฟไลน์อยู่ — เพิ่มและแก้งานได้ตามปกติ ต่อเน็ตแล้วจะซิงก์เอง' : 'ออฟไลน์อยู่ — เพิ่มและแก้งานได้ตามปกติ ข้อมูลอยู่ในเครื่อง'));
+  // 0.53.56 (รีวิว) ตอนออฟไลน์มีชิป "ออฟไลน์อยู่" ค้างบนจอแล้ว (kit.js) — เอา toast ซ้ำออก (เคยทับกันตอนเปิดแผ่น/โหมดอ่าน)
   // ซิงก์: ตอนเปิดแอป · ต่อเน็ตได้ · กลับมาที่แอป · ทุก 1 นาทีที่เปิดดูอยู่ (แก้งานแล้วส่งเองภายใน 2 วินาที)
   const syncIfIn = () => { if (cloud.user() && document.visibilityState === 'visible') sync.syncNow(); };
   addEventListener('online', syncIfIn);
@@ -207,8 +236,10 @@ function navDrag(nav) {
   let d = null, suppress = false;
   const slot = () => (nav.clientWidth - 12) / links.length;
   const idxAt = x => Math.max(0, Math.min(links.length - 1, Math.round(x / slot())));
+  // 0.50.15 จอกว้างโหมดไอแพด = เมนูเป็นแถบแนวตั้ง (app.css) → ลากซ้ายขวาไม่มีความหมาย ใช้แตะอย่างเดียว
+  const rail = () => document.documentElement.dataset.size === 'tablet' && matchMedia('(min-width: 700px)').matches;
   nav.addEventListener('pointerdown', e => {
-    if (e.button) return;
+    if (e.button || rail()) return;
     const cur = Math.max(0, links.findIndex(a => a.hasAttribute('aria-current')));
     d = { x0: e.clientX, start: cur * slot(), moved: false, at: cur, id: e.pointerId };
   });

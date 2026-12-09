@@ -12,12 +12,15 @@ export const ranked = () => recommend(S().tasks);
 export const notesOf = id => app.store.attachmentsOf(id).sort((a, b) => a.created_at.localeCompare(b.created_at));
 export const visibleSubjects = () => [...S().subjects].filter(s => !s.hidden).sort((a, b) => a.order - b.order);
 
-/** "ส่งพรุ่งนี้ 08:00" · "สอบจันทร์" · "ส่งศุกร์หน้า" · "เลยกำหนด จ. 10 พ.ย." */
+/** "ส่งพรุ่งนี้ 08:00" · "สอบจันทร์" · "ส่งศุกร์หน้า" · "เลยกำหนด 3 วัน" · "สอบไปแล้ว 2 วัน" */
 export function dueInfo(t) {
   if (!t.due_date) return { text: 'ไม่มีกำหนดส่ง', urgent: false, n: null };
   const n = daysBetween(today(), t.due_date), d = fromYMD(t.due_date);
   const pre = t.type === 'exam' ? 'สอบ' : 'ส่ง';
-  const day = n < 0 ? `เลยกำหนด ${relDay(t.due_date, today())}` : n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้'
+  // 0.50 เลยมาแล้ว = บอกจำนวนวัน ไม่ใช่วันที่ (อ่านแวบเดียวรู้ว่าค้างนานแค่ไหน · แบบเดียวกับแจ้งเตือนบนเครื่อง) · ไม่บอกเวลาแล้ว
+  //      สอบที่ผ่านไปแล้วไม่ใช่ "เลยกำหนด" และไม่ต้องแดง
+  if (n < 0) return t.type === 'exam' ? { text: `สอบไปแล้ว ${-n} วัน`, urgent: false, n } : { text: `เลยกำหนด ${-n} วัน`, urgent: true, n };
+  const day = n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้'
     : n < 7 ? DOW_LONG[d.getDay()] : n < 14 ? DOW_LONG[d.getDay()] + 'หน้า' : relDay(t.due_date, today());
   return { text: `${n < 0 ? '' : pre}${day}${t.due_time ? ' ' + t.due_time : ''}`, urgent: n <= 1, n };
 }

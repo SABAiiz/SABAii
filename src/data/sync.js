@@ -170,16 +170,22 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
 
   // ---------- ส่ง ----------
   async function push() {
+    // 0.52 นับความคืบหน้าจริง (ส่งไปแล้วกี่รายการจากที่ค้าง) → แถบความคืบหน้าในกล่องบัญชี · แจ้งไม่ถี่เกิน 4 ครั้ง/วิ (หน้าฉันวาดใหม่ทุกครั้ง)
+    const total = (await db.all('outbox')).length;
+    let sent = 0, told = 0;
+    const tell = (force = false) => { if (total < 3 || (!force && Date.now() - told < 250)) return; told = Date.now(); setStatus({ sent: Math.min(sent, total), total }); };
+    tell(true);
     for (;;) {
       const entries = (await db.all('outbox')).sort((a, b) => a.at.localeCompare(b.at)).slice(0, BATCH);
       if (!entries.length) return;
       const items = [], gone = [];
       for (const e of entries) {
         const v = localValue(e.kind, e.id);
-        if (!v) { items.push({ kind: e.kind, id: e.id, deleted: true, data: null, updated_at: e.at }); if (e.kind === 'attachment') gone.push(e.id); if (e.kind === 'page') gone.push(bodyFile(e.id)); continue; }
+        if (!v) { items.push({ kind: e.kind, id: e.id, deleted: true, data: null, updated_at: e.at }); if (e.kind === 'attachment') gone.push(e.id); if (e.kind === 'page') gone.push(bodyFile(e.id)); sent++; continue; }
         if (e.kind === 'attachment' && v.blob) await cloud.upload(v.id, v.blob);
         if (e.kind === 'page' && !v.need_body) await uploadPage(v); // ยังโหลดเนื้อหาไม่เสร็จ = ส่งแค่หัว ไม่เอาหน้าว่างไปทับไฟล์
         items.push({ kind: e.kind, id: e.id, deleted: false, data: wire(e.kind, v), updated_at: e.at });
+        sent++; tell();
       }
       await cloud.push(items);
       if (gone.length) { try { await cloud.removeFiles(gone); } catch {} } // รูปค้างบนคลาวด์ไม่ทำให้ข้อมูลผิด ลบไม่ได้ก็ข้าม
@@ -236,7 +242,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   async function run() {
     const u = cloud.user();
     if (!u) { setStatus({ state: 'signedout' }); return; }
-    setStatus({ state: 'syncing', error: '' });
+    setStatus({ state: 'syncing', error: '', sent: 0, total: 0 });
     try {
       // เครื่องนี้ยังเป็นของบัญชีอื่น (รอผู้ใช้ตัดสินใจล้างเครื่อง) → ห้ามซิงก์ ไม่งั้นงานของคนอื่นปนเข้าบัญชีนี้
       const owner = await meta('owner');
@@ -248,7 +254,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       await fetchBodies();
       await fetchBlobs();
       await push(); // หน้าที่เพิ่งได้เนื้อหาครบแล้วและถูกแก้ระหว่างรอ
-      setStatus({ state: 'idle', last: iso(), pending: (await db.all('outbox')).length });
+      setStatus({ state: 'idle', last: iso(), pending: (await db.all('outbox')).length, sent: 0, total: 0 });
     } catch (e) {
       const pending = (await db.all('outbox')).length;
       if (!cloud.user()) setStatus({ state: 'signedout', pending, error: 'หมดเวลาเข้าสู่ระบบ เข้าใหม่อีกครั้ง' });

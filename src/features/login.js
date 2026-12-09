@@ -5,7 +5,7 @@
 //   0.15.1: รหัสอีเมลรับ 6–8 หลัก (Supabase ตั้งความยาวได้ — ค่าตอนนี้ 8) · ครบ 8 ส่งเอง · 6–7 กดยืนยัน
 //   หน้าแนะนำ → "ลองใช้เลย" → หน้านี้ → Google/Facebook/Apple/อีเมล → แบบสอบถาม (ครั้งแรก) → แอป
 //   หลุดจากระบบกลางทาง → หน้านี้ (แบบ "อีกครั้ง") ทับแอป ข้อมูลในเครื่องยังอยู่
-import { h } from '../ui/kit.js';
+import { h, busy } from '../ui/kit.js';
 import { previewBlur, previewSrc } from '../ui/load-art.js';
 
 const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
@@ -38,7 +38,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
     ['apple', 'Apple', APPLE_LOGO, 'lg-btn.alt', true], // soon: ยังไม่ได้เชื่อม Apple — ปุ่มจาง กดไม่ได้ (เชื่อมแล้วลบ true ออก)
   ];
   const oauthBtns = PROVIDERS.map(([id, name, logo, cls, soon]) => {
-    const label = h('span.lg-lbl', `ดำเนินการต่อด้วย ${name}`);
+    const label = h('span.lg-lbl', `เข้าด้วย ${name}`);
     if (soon) return h('button.' + cls + '.soon', { id: 'acc-' + id, type: 'button', disabled: true, 'aria-disabled': 'true', title: 'เร็ว ๆ นี้' },
       h('span.lg-ic', { html: logo }), label, h('span.lg-soon', 'เร็ว ๆ นี้'));
     const b = h('button.' + cls, { id: 'acc-' + id, type: 'button' }, h('span.lg-ic', { html: logo }), label);
@@ -50,10 +50,10 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
       try { location.assign(await cloud.oauthUrl(id, returnUrl())); }
       catch (e) { say(e.message); reset(); }
     };
-    b._reset = () => { label.textContent = `ดำเนินการต่อด้วย ${name}`; };
+    b._reset = () => { label.textContent = `เข้าด้วย ${name}`; };
     return b;
   });
-  const mailBtn = h('button.lg-btn.alt', { id: 'acc-email', type: 'button' }, h('span.lg-ic', { html: MAIL_LOGO }), h('span.lg-lbl', 'ดำเนินการต่อด้วยอีเมล'));
+  const mailBtn = h('button.lg-btn.alt', { id: 'acc-email', type: 'button' }, h('span.lg-ic', { html: MAIL_LOGO }), h('span.lg-lbl', 'เข้าด้วยอีเมล'));
   const all = [...oauthBtns.filter(b => !b.classList.contains('soon')), mailBtn];
   const reset = () => all.forEach(x => { x.disabled = false; x._reset?.(); });
   // กดย้อนกลับจากหน้าผู้ให้บริการ (หน้าเก่าจากแคชของเบราว์เซอร์) → ปุ่มต้องกดได้อีก
@@ -64,7 +64,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
   let joinCode = ''; try { joinCode = localStorage.getItem('sabaii-join') || ''; } catch {}
   const outside = returnUrl() + '?openExternalBrowser=1' + (/^[A-Z0-9]{6}$/.test(joinCode) ? '#/join/' + joinCode : '');
   const inAppNote = !inSocial ? '' : h('div.lg-inapp', { role: 'note' },
-    h('p', `เปิดอยู่ในแอป${inLine ? ' LINE' : ''} — เข้าด้วย Google ในหน้านี้ไม่ได้`),
+    h('p', `เปิดอยู่ในแอป${inLine ? ' LINE' : ''} จึงเข้าด้วย Google จากหน้านี้ไม่ได้`),
     inLine ? h('a.lg-btn', { id: 'lg-external', href: outside }, 'เปิดใน Chrome / Safari') : h('p', 'กด ⋯ มุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์" หรือใช้อีเมลด้านล่าง'));
   const emailIn = h('input.lg-in', { id: 'acc-email-in', type: 'email', inputmode: 'email', autocomplete: 'email', placeholder: 'อีเมลของคุณ', 'aria-label': 'อีเมล', required: true });
   const codeIn = h('input.lg-in.code', { id: 'acc-code-in', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 8, placeholder: 'รหัสจากอีเมล', 'aria-label': 'รหัสจากอีเมล' });
@@ -76,7 +76,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
   const stepEmail = h('form.lg-form', { novalidate: true }, emailIn, sendBtn);
   const stepCode = h('form.lg-form', { novalidate: true, hidden: true }, sentTo, codeIn, okBtn);
   const mailBox = h('div.lg-mail', { hidden: true }, stepEmail, stepCode, h('div.lg-links', back, resend));
-  const busyBtn = (b, on, text) => { b.disabled = on; b.firstChild.textContent = text; };
+  const busyBtn = (b, on, text) => { busy(b, on); b.querySelector('.lg-lbl').textContent = text; }; // 0.52 วงหมุนหน้าข้อความ
 
   const show = which => {
     say('');

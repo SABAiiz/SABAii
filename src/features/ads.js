@@ -8,8 +8,8 @@ const FEED = [];
 
 /** ตัวอย่างสำหรับดูหน้าตาเท่านั้น: เปิดด้วย /app/?ads=demo (ไม่ใช่โฆษณาจริง ไม่ถูกเก็บ) */
 const DEMO = [
-  { id: 'demo1', brand: 'ร้านเครื่องเขียนตัวอย่าง', title: 'สมุดโน้ตลายใหม่ ลด 20% ทั้งร้าน', cta: 'ดูร้าน', url: 'https://sabaii.com/', color: '#2b6cff', img: 'assets/promo/study.webp' },
-  { id: 'demo2', brand: 'สถาบันติวตัวอย่าง', title: 'ติวสอบเข้า ม.4 ฟรี 7 วัน', cta: 'ลองเรียน', url: 'https://sabaii.com/', color: '#ff6b3d', img: 'assets/promo/desk.webp' },
+  { id: 'demo1', brand: 'ร้านเครื่องเขียนตัวอย่าง', title: 'สมุดโน้ตลายใหม่ ลด 20% ทั้งร้าน', cta: 'ดูร้าน', url: 'https://sabaii.com/', color: '#2b6cff', img: 'assets/landing/photos/notes.jpg' },
+  { id: 'demo2', brand: 'สถาบันติวตัวอย่าง', title: 'ติวสอบเข้า ม.4 ฟรี 7 วัน', cta: 'ลองเรียน', url: 'https://sabaii.com/', color: '#ff6b3d', img: 'assets/landing/photos/board.jpg' },
 ];
 const wantDemo = () => { try { return sessionStorage.getItem('sabaii.ads') === 'demo'; } catch { return false; } };
 
