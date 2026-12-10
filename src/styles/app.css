@@ -2609,6 +2609,7 @@ body:has(#sheet.full):not(.note-mode) #stage-dim { visibility: hidden; }
 .rm-pill i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; background: var(--c); flex: none; }
 .rm-pill.on { background: var(--ink); color: #fff; }
 .rm-pill.add { padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1.5px #D7DEEA; color: var(--blue, #0A6CF1); font-size: 17px; }
+.rm-pill.add.lbl { font-size: 14px; font-weight: 700; }
 .rm-pn { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #E5483B; color: #fff;
   font: 800 10.5px "Anuphan", sans-serif; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
 #nav a.has-dot::after { content: ""; position: absolute; top: 9px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: #E5483B; box-shadow: 0 0 0 2px #fff; }
