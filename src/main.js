@@ -13,7 +13,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.52.1';
+globalThis.SABAII_VERSION = '0.53.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -156,7 +156,8 @@ async function boot() {
   // เครื่องใหม่/เพิ่งเข้าระบบใหม่: ค่าในเครื่องยังว่าง → ดึงของบัญชีจากคลาวด์ก่อน (ชื่อ · ทำแบบสอบถามแล้ว) ไม่งั้นบัญชีเดิมโดนถามเหมือนสมัครใหม่
   (needsOnboarding() ? restoreOnboarded(cloud, sync, store) : Promise.resolve()).then(() => {
     if (needsOnboarding()) openOnboarding({ start: fromLanding || signedIn ? 1 : 0 }); // เพิ่งผ่านหน้าเข้าสู่ระบบ = ทักทายไปแล้ว
-    else { dispatchEvent(new Event('sabaii:onboarded')); if (!app.shortcut && !(() => { try { return localStorage.getItem('sabaii-join'); } catch { return null; } })()) setTimeout(askNotify, 1200); } // 0.41.3 มีลิงก์ชวนค้าง = กล่องเข้าห้องก่อน ไม่ถามแจ้งเตือนทับ
+    else { dispatchEvent(new Event('sabaii:onboarded')); setTimeout(() => import('./features/notice.js').then(m => m.showNotice(cloud)).catch(() => {}), 2500); // 0.53 ประกาศจาก Hub
+      if (!app.shortcut && !(() => { try { return localStorage.getItem('sabaii-join'); } catch { return null; } })()) setTimeout(askNotify, 1200); } // 0.41.3 มีลิงก์ชวนค้าง = กล่องเข้าห้องก่อน ไม่ถามแจ้งเตือนทับ
   }); // มาจากปุ่มลัด = ตั้งใจเพิ่มงาน ไม่ถามแทรก // 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
 
   if ('serviceWorker' in navigator && location.protocol !== 'file:') keepFresh();
