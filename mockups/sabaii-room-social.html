@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii ห้องแบบ social — งาน · เพื่อน · สังคม</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@500;600;700;800&family=Noto+Sans+Thai+Looped:wght@400;500;600;700&family=Mali:wght@500;600&display=swap">
+<style>
+/* ภาพไอเดีย: ห้องแบบ social หลายเลเยอร์ (ได้แรงบันดาลใจจาก LINE / Telegram แต่หน้าตาเป็น SABAii)
+   แกน: งาน → เพื่อน → สังคม · 4 เลเยอร์ × 3 แบบ */
+:root{--ink:#0B1B4D;--t2:#5E6B85;--t3:#98A2B8;--blue:#0A6CF1;--bl:#E7F0FE;--mist:#F1F4FA;--line:#E4E9F2;--live:#22B573;--red:#E2453A;--warn:#F4A340}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;color:var(--ink);font:16px/1.6 "Noto Sans Thai Looped",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.an{font-family:Anuphan,"Noto Sans Thai Looped",sans-serif}
+.num{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
+.hand{font-family:Mali,cursive}
+.wrap{max-width:1440px;margin:0 auto;padding:0 56px}
+
+.top{padding:60px 0 34px}
+.top h1{font:700 52px/1.12 Anuphan;letter-spacing:-.015em}
+.top h1 em{font-style:normal;color:var(--blue)}
+.top p{font-size:18px;color:var(--t2);margin-top:14px;max-width:46em}
+
+/* layer map */
+.map{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:30px;position:relative}
+.map div{background:var(--mist);border-radius:22px;padding:18px 18px 20px;position:relative}
+.map div:not(:last-child):after{content:"";position:absolute;right:-12px;top:50%;width:10px;height:10px;border-top:2.5px solid var(--t3);border-right:2.5px solid var(--t3);transform:translateY(-50%) rotate(45deg);z-index:2}
+.map .k{font:800 12px Inter;letter-spacing:.08em;color:var(--blue)}
+.map b{display:block;font:700 21px Anuphan;margin:4px 0 4px}
+.map p{font-size:14px;color:var(--t2);line-height:1.55}
+.map i{font-style:normal;display:inline-block;margin:10px 6px 0 0;font:600 12px Anuphan;background:#fff;border-radius:99px;padding:3px 10px}
+
+.layer{padding:46px 0 40px;border-top:1px solid #E8ECF4;margin-top:46px}
+.lh{display:flex;align-items:baseline;gap:18px;margin-bottom:6px}
+.lh .k{font:800 13px Inter;letter-spacing:.08em;color:var(--blue)}
+.lh h2{font:700 36px/1.2 Anuphan;letter-spacing:-.01em}
+.ld{color:var(--t2);font-size:16.5px;max-width:60em}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:28px}
+.opt{display:flex;flex-direction:column;align-items:center}
+.opt .lab{align-self:stretch;margin-top:16px}
+.lab>b{font:700 20px Anuphan;display:flex;gap:10px;align-items:center}
+.lab>b span{font:800 13px Inter;background:var(--ink);color:#fff;border-radius:8px;padding:2px 8px}
+.lab>b small{font:600 12px Anuphan;color:var(--t2);background:var(--mist);border-radius:99px;padding:2px 10px;margin-left:auto}
+.lab p{font-size:14.5px;color:var(--t2);margin-top:6px;line-height:1.6}
+.lab .pick{color:var(--blue);font-weight:600}
+.rec{outline:3px solid var(--blue);outline-offset:8px}
+
+/* phone */
+.ph{width:320px;height:680px;border-radius:48px;background:#0A0D16;padding:7px;flex:none;box-shadow:0 30px 60px -30px rgba(11,27,77,.5)}
+.sc{width:100%;height:100%;border-radius:41px;overflow:hidden;position:relative;background:#fff;font-size:13px;line-height:1.45}
+.sb{height:38px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0 30px;font:700 13px Inter;position:relative;z-index:3}
+.sb i{width:23px;height:11px;border:1.5px solid currentColor;border-radius:3.5px;opacity:.85}
+.bd{padding:0 16px}
+.nav{position:absolute;z-index:6;left:12px;right:12px;bottom:12px;height:56px;border-radius:22px;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);box-shadow:0 0 0 1px rgba(11,27,77,.05) inset,0 8px 26px rgba(11,27,77,.16);display:grid;grid-template-columns:repeat(4,1fr);padding:5px;font:600 10px Anuphan;color:#3A466A}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:18px;position:relative}
+.nav svg{width:19px;height:19px}
+.nav .on{background:linear-gradient(115deg,#E7E0FF,#DCEAFF 50%,#FFE2EA);color:var(--ink);font-weight:700}
+.nav em{position:absolute;top:3px;right:16px;font:700 9px Inter;background:var(--red);color:#fff;border-radius:99px;padding:0 5px;font-style:normal}
+.veil{position:absolute;left:0;right:0;bottom:0;height:110px;background:linear-gradient(rgba(255,255,255,0),#fff 72%);z-index:5;pointer-events:none}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* bits */
+.hd{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
+.hd h3{font:700 28px/1.1 Anuphan;margin-right:auto}
+.rb{width:36px;height:36px;border-radius:50%;background:var(--mist);display:grid;place-items:center;color:var(--ink)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 14px Anuphan;color:#fff;position:relative;flex:none}
+.av.s{width:26px;height:26px;font-size:11px}
+.av.xs{width:20px;height:20px;font-size:9px;border:2px solid #fff;margin-left:-6px}
+.av.xs:first-child{margin-left:0}
+.av.l{width:58px;height:58px;font-size:22px}
+.av .d{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--live);border:2px solid #fff}
+.c1{background:#F28C6B}.c2{background:#6B8CF2}.c3{background:#3FB58E}.c4{background:#B07BE8}.c5{background:#F2B33D}.c6{background:#E86B9A}.c7{background:#4BB6D6}.c8{background:#8A94A8}
+.faces{display:flex;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 11px Anuphan;border-radius:99px;padding:2px 9px;background:var(--mist);color:var(--ink);white-space:nowrap}
+.chip.r{background:#FDECEC;color:#B42D24}.chip.o{background:#FFF1DE;color:#9A5A06}.chip.b{background:var(--bl);color:#0756C2}.chip.g{background:#E3F6EC;color:#16784B}
+.sub{color:var(--t2);font-size:12px}
+.sm{font-size:11.5px;color:var(--t3)}
+.badge{font:700 10.5px Inter;background:var(--blue);color:#fff;border-radius:99px;min-width:19px;height:19px;display:grid;place-items:center;padding:0 5px}
+.badge.g{background:#C6CEDC}
+.sec{font:700 12px Anuphan;color:var(--t2);margin:12px 0 6px;display:flex;justify-content:space-between}
+.sec a{color:var(--blue);font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;font:700 13px Anuphan;border-radius:14px;height:38px;background:var(--blue);color:#fff}
+.btn.w{background:var(--mist);color:var(--ink)}
+.bar{height:6px;border-radius:9px;background:#E3E8F1;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:9px}
+.seg{display:flex;gap:4px;background:var(--mist);border-radius:12px;padding:3px;font:600 12px Anuphan;margin-bottom:10px}
+.seg span{flex:1;text-align:center;padding:5px 0;border-radius:9px;color:var(--t2);white-space:nowrap}
+.seg .on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(11,27,77,.1)}
+
+/* board photo (chalkboard) & note paper */
+.board{background:#2F4A3C;border:5px solid #A8794B;border-radius:8px;color:#EEF2E8;font-family:Mali;padding:8px 10px;font-size:12px;line-height:1.5;position:relative;overflow:hidden}
+.board:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.08),transparent 60%)}
+.paper{background:#FFFDF6 repeating-linear-gradient(#FFFDF6 0 17px,#D9E4F5 17px 18px);font-family:Mali;color:#2A3550;padding:6px 8px;font-size:10.5px;line-height:18px;border-radius:6px;box-shadow:0 2px 8px rgba(11,27,77,.12);border-left:3px solid #F2A0A0}
+
+/* list rows */
+.li{display:flex;gap:11px;padding:9px 0;align-items:flex-start;border-bottom:1px solid #F0F3F8}
+.li .m{flex:1;min-width:0}
+.li .t{display:flex;align-items:center;gap:6px}
+.li .t b{font:700 14px Anuphan;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .t .sm{margin-left:auto}
+.li .p{color:var(--t2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ri{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;font-size:21px;flex:none;position:relative}
+.task{margin-top:5px;display:flex;align-items:center;gap:6px;background:#F6F8FC;border-radius:10px;padding:4px 8px;font-size:11.5px}
+.task b{font:600 11.5px Anuphan}
+.task .num{margin-left:auto;color:var(--t2);font-size:10.5px}
+
+/* chat */
+.chat{padding:0 12px}
+.msg{display:flex;gap:7px;margin:8px 0;align-items:flex-end}
+.msg .bb{background:var(--mist);border-radius:16px 16px 16px 5px;padding:7px 11px;max-width:210px}
+.msg .nm{font:600 10.5px Anuphan;color:var(--t2);margin:0 0 2px 4px}
+.msg.me{justify-content:flex-end}
+.msg.me .bb{background:var(--blue);color:#fff;border-radius:16px 16px 5px 16px}
+.sys{text-align:center;margin:8px 0}
+.sys span{font:600 11px Anuphan;background:#E3F6EC;color:#16784B;border-radius:99px;padding:3px 11px}
+.tcard{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;width:228px;box-shadow:0 6px 18px -10px rgba(11,27,77,.3)}
+.tcard .board{border-width:0;border-radius:0;height:76px;font-size:11px}
+.tcard .in{padding:8px 10px}
+.tcard .in b{font:700 13.5px Anuphan;display:block}
+.tcard .acts{display:flex;gap:6px;margin-top:7px}
+.tcard .acts .btn{height:30px;font-size:11.5px;flex:1;border-radius:10px}
+.pin{margin:0 12px 6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:7px 10px;display:flex;gap:9px;align-items:center;box-shadow:0 6px 16px -12px rgba(11,27,77,.35)}
+.pin .ic{width:30px;height:30px;border-radius:9px;background:#FDECEC;display:grid;place-items:center;font-size:15px}
+.pin b{font:700 12.5px Anuphan;display:block}
+.compose{position:absolute;left:10px;right:10px;bottom:12px;display:flex;gap:7px;align-items:center;z-index:6}
+.compose .f{flex:1;height:40px;border-radius:20px;background:var(--mist);display:flex;align-items:center;padding:0 14px;color:var(--t3);font-size:12.5px}
+.compose .plus{width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
+.tray{position:absolute;left:10px;right:10px;bottom:60px;z-index:6;background:#fff;border-radius:18px;box-shadow:0 14px 34px -10px rgba(11,27,77,.35);padding:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font:600 10.5px Anuphan;text-align:center}
+.tray span{display:flex;flex-direction:column;align-items:center;gap:4px}
+.tray i{font-style:normal;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:19px;background:var(--mist)}
+
+/* misc */
+.story{display:flex;gap:11px;overflow:hidden;margin:2px 0 6px}
+.story div{display:flex;flex-direction:column;align-items:center;gap:3px;font:600 10.5px Anuphan;width:50px;text-align:center}
+.story .ring{padding:2.5px;border-radius:50%;background:conic-gradient(var(--blue),#8AB8FF,var(--blue))}
+.story .ring.off{background:#E3E8F1}
+.story .ring .av{border:2.5px solid #fff;width:42px;height:42px}
+.story small{font:500 9.5px Anuphan;color:var(--t3);margin-top:-4px;white-space:nowrap}
+.folders{display:flex;gap:6px;margin:0 0 6px;overflow:hidden}
+.folders span{font:600 12px Anuphan;padding:5px 11px;border-radius:99px;background:var(--mist);white-space:nowrap;display:flex;gap:5px;align-items:center}
+.folders .on{background:var(--ink);color:#fff}
+.folders em{font:700 10px Inter;font-style:normal;opacity:.7}
+.due{display:flex;gap:8px;overflow:hidden;margin-bottom:4px}
+.due div{flex:none;width:122px;border-radius:14px;padding:8px 10px;background:var(--mist)}
+.due b{font:700 12.5px Anuphan;display:block;line-height:1.3;margin:3px 0}
+.card{border-radius:18px;background:#fff;border:1px solid var(--line);padding:10px 11px;margin-bottom:9px;box-shadow:0 6px 18px -14px rgba(11,27,77,.4)}
+.card .who{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--t2)}
+.card .who b{color:var(--ink);font:700 12px Anuphan}
+.card h4{font:700 14px Anuphan;margin:6px 0 4px}
+.steps{position:relative;margin-left:4px}
+.st{display:flex;gap:10px;padding:0 0 12px;position:relative}
+.st:before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:#E3E8F1}
+.st:last-child:before{display:none}
+.st .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:800 12px Inter;flex:none;background:var(--mist);color:var(--t2);z-index:1}
+.st.done .n{background:var(--live);color:#fff}
+.st.now .n{background:var(--blue);color:#fff;box-shadow:0 0 0 4px var(--bl)}
+.st .m{flex:1}
+.st b{font:700 13px Anuphan}
+.st.now .box{background:var(--bl);border-radius:14px;padding:8px 10px;margin-top:4px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.grid3 div{aspect-ratio:3/4;border-radius:6px;overflow:hidden}
+.grid3 .paper{border-radius:6px;font-size:8.5px;line-height:13px;background:#FFFDF6 repeating-linear-gradient(#FFFDF6 0 12px,#D9E4F5 12px 13px);padding:4px 5px}
+.grid3 .board{border-width:3px;font-size:8.5px;padding:4px 5px;border-radius:6px}
+.topic{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:15px;margin-bottom:6px;background:#fff;border:1px solid var(--line)}
+.topic .ri{width:38px;height:38px;border-radius:12px;font-size:17px}
+.topic b{font:700 13.5px Anuphan}
+.note{margin-top:22px;background:var(--mist);border-radius:24px;padding:22px 26px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.note h4{font:700 18px Anuphan;margin-bottom:6px}
+.note p,.note li{font-size:14.5px;color:var(--t2)}
+.note ul{padding-left:18px}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:7;background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -10px 40px rgba(11,27,77,.2);padding:10px 16px 20px}
+.dim{position:absolute;inset:0;background:rgba(11,27,77,.38);z-index:6}
+.grab{width:40px;height:5px;border-radius:9px;background:#D5DCE8;margin:0 auto 10px}
+.tog{width:38px;height:22px;border-radius:99px;background:var(--blue);position:relative;flex:none}
+.tog:after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+ <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></symbol>
+ <symbol id="i-room" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 15.2c3 0 5.5 2 6 4.8"/></symbol>
+ <symbol id="i-me" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+ <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+ <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+ <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+ <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7M19 8v6M16 11h6"/></symbol>
+</svg>
+
+<div class="wrap">
+<section class="top">
+ <h1>ห้อง = ที่ที่ <em>งาน</em> เจอ <em>เพื่อน</em> แล้วกลายเป็น <em>สังคม</em></h1>
+ <p>ไอเดียโครงสร้างหน้าห้องใหม่แบบ social หลายเลเยอร์ เอาแนวคิดจาก LINE (กล่องแชทรวม · โน้ต/อัลบั้มของกลุ่ม · ข้อความปักหมุด) และ Telegram (โฟลเดอร์ · แยกเรื่องคุย · คอมเมนต์ใต้โพสต์) มาใช้ แต่หน้าตายังเป็น SABAii · ทุกเลเยอร์มี 3 แบบให้เลือก ผสมข้ามกันได้</p>
+ <div class="map">
+  <div><span class="k">LAYER 1</span><b>หน้ารวมห้อง</b><p>เปิดแท็บห้องแล้วเห็นอะไรก่อน — ห้องทั้งหมด · แชทกับเพื่อน · งานด่วนจากทุกห้อง</p><i>เหมือนรายการแชท LINE</i><i>โฟลเดอร์ Telegram</i></div>
+  <div><span class="k">LAYER 2</span><b>ในห้อง</b><p>คุยกันเป็นกลุ่ม แต่งานไม่จม — งานปักหมุดด้านบน การ์ดงานเป็นข้อความพิเศษในแชท</p><i>ปักหมุด</i><i>แยกเรื่องตามวิชา</i></div>
+  <div><span class="k">LAYER 3</span><b>งานชิ้นเดียว / กลุ่มย่อย</b><p>คุยเฉพาะงานนี้ · ใครส่งแล้ว · งานกลุ่มแบ่งส่วน แล้ว<b style="display:inline;font-size:14px">ส่งต่อตามลำดับ</b></p><i>คอมเมนต์ใต้งาน</i><i>ลำดับงาน 1→2→3</i></div>
+  <div><span class="k">LAYER 4</span><b>เพื่อน · สังคม</b><p>โปรไฟล์เพื่อน · ทักเดี่ยว · ชวนอ่านด้วยกัน · สรุปห้องเราประจำสัปดาห์</p><i>โปรไฟล์แบบ IG</i><i>ไม่จัดอันดับคนส่งช้า</i></div>
+ </div>
+</section>
+
+<!-- ======================= LAYER 1 ======================= -->
+<section class="layer">
+ <div class="lh"><span class="k">LAYER 1</span><h2>เปิดแท็บ "ห้อง" แล้วเจออะไร</h2></div>
+ <p class="ld">ตอนนี้แท็บห้องพาเข้าห้องเดียวทันที ถ้าจะเป็น social ต้องมี "หน้ารวม" ก่อน — เห็นทุกห้อง + เพื่อนที่คุยเดี่ยว + งานที่ใกล้ส่ง ในจอเดียว</p>
+ <div class="row">
+
+  <!-- 1A inbox -->
+  <div class="opt">
+   <div class="ph rec"><div class="sc">
+    <div class="sb"><span>20:41</span><i></i></div>
+    <div class="bd">
+     <div class="hd"><h3>ห้อง</h3><span class="rb"><svg class="i"><use href="#i-search"/></svg></span><span class="rb"><svg class="i"><use href="#i-user-plus"/></svg></span></div>
+     <div class="story">
+      <div><span class="ring"><span class="av c1">ม<span class="d"></span></span></span>มิ้นท์<small>ทำคณิต</small></div>
+      <div><span class="ring"><span class="av c3">ป<span class="d"></span></span></span>ปลื้ม<small>อ่านอยู่</small></div>
+      <div><span class="ring"><span class="av c4">ต<span class="d"></span></span></span>ต้นข้าว<small>ออนไลน์</small></div>
+      <div><span class="ring off"><span class="av c5">บ</span></span>บีม<small>1 ชม.</small></div>
+      <div><span class="ring off"><span class="av c7">น</span></span>น้ำ<small>เมื่อวาน</small></div>
+     </div>
+     <div class="li"><span class="ri" style="background:#E7F0FE">🏫</span><div class="m"><div class="t"><b>ม.4/2</b><span class="sm num">20:38</span></div><div class="t"><span class="p">มิ้นท์: ข้อ 3 ใช้สูตรไหนอะ</span><span class="badge" style="margin-left:auto">12</span></div>
+      <div class="task">📌 <b>ฟิสิกส์ 4.2</b><span class="chip r" style="padding:0 7px">พรุ่งนี้</span><span class="num">ส่งแล้ว 18/32</span></div></div></div>
+     <div class="li"><span class="ri" style="background:#E3F6EC">🧪</span><div class="m"><div class="t"><b>โครงงานวิทย์ (กลุ่ม 3)</b><span class="sm num">19:02</span></div><div class="t"><span class="p">ปลื้ม: ส่วนที่ 1 เสร็จแล้ว ต่อคิวเธอนะ</span><span class="badge" style="margin-left:auto">3</span></div>
+      <div class="task">➡️ <b>ถึงคิวคุณ: ทำสไลด์</b><span class="num">ส่ง 15 ธ.ค.</span></div></div></div>
+     <div class="li"><span class="av c4">ต<span class="d"></span></span><div class="m" style="margin-left:4px"><div class="t"><b>ต้นข้าว</b><span class="sm num">18:20</span></div><div class="t"><span class="p">ส่งรูปข้อ 5 ให้หน่อยดิ 🙏</span><span class="badge" style="margin-left:auto">1</span></div></div></div>
+     <div class="li"><span class="ri" style="background:#FFF1DE">🎸</span><div class="m"><div class="t"><b>ชมรมดนตรี</b><span class="sm num">อ.</span></div><div class="t"><span class="p">📅 ซ้อมวันศุกร์ · ไป 9 · ไม่ไป 2</span><span class="badge g" style="margin-left:auto">5</span></div></div></div>
+     <div class="li"><span class="av c3">ป<span class="d"></span></span><div class="m" style="margin-left:4px"><div class="t"><b>ปลื้ม</b><span class="sm num">จ.</span></div><div class="t"><span class="p">คุณ: ขอบใจมาก ๆ</span></div></div></div>
+    </div>
+    <div class="veil"></div>
+    <div class="nav"><span><svg class="i"><use href="#i-home"/></svg>หน้าแรก</span><span><svg class="i"><use href="#i-grid"/></svg>คลัง</span><span class="on"><svg class="i"><use href="#i-room"/></svg>ห้อง<em>16</em></span><span><svg class="i"><use href="#i-me"/></svg>ฉัน</span></div>
+   </div></div>
+   <div class="lab"><b><span>1A</span>กล่องห้อง <small>แนว LINE</small></b><p>รายการห้อง + แชทเดี่ยวรวมกัน เรียงตามล่าสุด ทุกแถว<span class="pick">มีงานที่ใกล้ส่งที่สุดติดอยู่ใต้ชื่อ</span> แถวบนคือเพื่อนที่ออนไลน์และกำลังทำอะไร — กดหน้าเพื่อน = ทักหรือไปนั่งอ่านด้วย</p></div>
+  </div>
+
+  <!-- 1B folders -->
+  <div class="opt">
+   <div class="ph"><div class="sc">
+    <div class="sb"><span>20:41</span><i></i></div>
+    <div class="bd">
+     <div class="hd"><h3>ห้อง</h3><span class="rb"><svg class="i"><use href="#i-search"/></svg></span><span class="rb"><svg class="i"><use href="#i-plus"/></svg></span></div>
+     <div class="folders"><span class="on">ทั้งหมด <em>16</em></span><span>ห้องเรียน</span><span>งานกลุ่ม <em>3</em></span><span>เพื่อน <em>1</em></span><span>ชมรม</span></div>
+     <div class="sec" style="margin-top:8px">งานจากทุกห้อง · ใกล้ส่ง <a>ดูหมด</a></div>
+     <div class="due">
+      <div style="background:#FDECEC"><span class="chip r" style="background:#fff">พรุ่งนี้ 8:00</span><b>ฟิสิกส์ แบบฝึก 4.2</b><span class="sm">ม.4/2 · ส่ง 18/32</span></div>
+      <div style="background:#FFF1DE"><span class="chip o" style="background:#fff">ศุกร์</span><b>เรียงความ ภาษาไทย</b><span class="sm">ม.4/2 · ส่ง 4/32</span></div>
+      <div><span class="chip" style="background:#fff">15 ธ.ค.</span><b>สไลด์โครงงาน</b><span class="sm">กลุ่ม 3</span></div>
+     </div>
+     <div class="sec">ปักหมุด</div>
+     <div class="li"><span class="ri" style="background:#E7F0FE">🏫</span><div class="m"><div class="t"><b>ม.4/2</b><span class="sm num">20:38</span></div><div class="t"><span class="p">💬 คุยฟิสิกส์ · มิ้นท์: ข้อ 3 ใช้สูตร…</span><span class="badge" style="margin-left:auto">12</span></div></div></div>
+     <div class="li"><span class="ri" style="background:#E3F6EC">🧪</span><div class="m"><div class="t"><b>โครงงานวิทย์ (กลุ่ม 3)</b><span class="sm num">19:02</span></div><div class="t"><span class="p">ปลื้ม: ส่วนที่ 1 เสร็จแล้ว</span><span class="badge" style="margin-left:auto">3</span></div></div></div>
+     <div class="sec">ล่าสุด</div>
+     <div class="li"><span class="av c4">ต<span class="d"></span></span><div class="m" style="margin-left:4px"><div class="t"><b>ต้นข้าว</b><span class="sm num">18:20</span></div><div class="t"><span class="p">ส่งรูปข้อ 5 ให้หน่อยดิ 🙏</span><span class="badge" style="margin-left:auto">1</span></div></div></div>
+     <div class="li"><span class="ri" style="background:#FFF1DE">🎸</span><div class="m"><div class="t"><b>ชมรมดนตรี</b><span class="sm num">อ.</span></div><div class="t"><span class="p">📅 ซ้อมวันศุกร์</span></div></div></div>
+    </div>
+    <div class="veil"></div>
+    <div class="nav"><span><svg class="i"><use href="#i-home"/></svg>หน้าแรก</span><span><svg class="i"><use href="#i-grid"/></svg>คลัง</span><span class="on"><svg class="i"><use href="#i-room"/></svg>ห้อง<em>16</em></span><span><svg class="i"><use href="#i-me"/></svg>ฉัน</span></div>
+   </div></div>
+   <div class="lab"><b><span>1B</span>โฟลเดอร์ + งานรวม <small>แนว Telegram</small></b><p>แยกห้องเป็นโฟลเดอร์ (ห้องเรียน / งานกลุ่ม / เพื่อน / ชมรม) ด้านบนสุดคือ<span class="pick">แถบงานจากทุกห้องที่ใกล้ส่ง</span> เลื่อนข้าง — คนที่อยู่หลายห้องไม่หลง</p></div>
+  </div>
+
+  <!-- 1C today feed -->
+  <div class="opt">
+   <div class="ph"><div class="sc" style="background:#F6F8FC">
+    <div class="sb"><span>20:41</span><i></i></div>
+    <div class="bd">
+     <div class="hd"><h3>วันนี้ในห้อง</h3><span class="rb" style="background:#fff"><svg class="i"><use href="#i-chat"/></svg></span></div>
+     <div class="card">
+      <div class="who"><span class="av s c2">ค</span><b>ครูสมศรี</b> สั่งงานใน ม.4/2 · 14:10</div>
+      <div class="board" style="margin-top:7px;height:70px">ฟิสิกส์ แบบฝึก 4.2<br>ข้อ 1–10 ส่งพฤ. 8.00 น.</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:7px"><div class="faces"><span class="av xs c1">ม</span><span class="av xs c3">ป</span><span class="av xs c4">ต</span></div><span class="sub">ส่งแล้ว 18/32</span><span class="chip r" style="margin-left:auto">พรุ่งนี้</span></div>
+     </div>
+     <div class="card" style="display:flex;gap:9px;align-items:center">
+      <div class="faces"><span class="av xs c5" style="width:28px;height:28px">บ</span><span class="av xs c6" style="width:28px;height:28px">ฝ</span><span class="av xs c7" style="width:28px;height:28px">น</span></div>
+      <div style="flex:1"><b class="an" style="font-size:13px">12 คนส่ง ภาษาไทย แล้ว</b><div class="sub">เหลือคุณกับอีก 19 คน · ส่งศุกร์</div></div>
+     </div>
+     <div class="card">
+      <div class="who"><span class="av s c3">ป</span><b>ปลื้ม</b> ใน โครงงานวิทย์ · 19:02</div>
+      <h4>ส่วนที่ 1 เสร็จ → ถึงคิวคุณแล้ว</h4>
+      <div class="btn" style="height:32px;font-size:12px">ไปทำส่วนของฉัน</div>
+     </div>
+     <div class="card" style="display:flex;gap:9px;align-items:center">
+      <span class="av c4">ต<span class="d"></span></span>
+      <div style="flex:1"><b class="an" style="font-size:13px">ต้นข้าวกำลังอ่าน ชีวะ</b><div class="sub">โต๊ะ ม.4/2 · นั่งมา 25 นาที</div></div>
+      <span class="chip b">นั่งด้วย</span>
+     </div>
+    </div>
+    <div class="veil" style="background:linear-gradient(rgba(246,248,252,0),#F6F8FC 72%)"></div>
+    <div class="nav"><span><svg class="i"><use href="#i-home"/></svg>หน้าแรก</span><span><svg class="i"><use href="#i-grid"/></svg>คลัง</span><span class="on"><svg class="i"><use href="#i-room"/></svg>ห้อง</span><span><svg class="i"><use href="#i-me"/></svg>ฉัน</span></div>
+   </div></div>
+   <div class="lab"><b><span>1C</span>ฟีด "วันนี้ในห้อง" <small>แนวไทม์ไลน์</small></b><p>ไม่ใช่รายการห้อง แต่เป็น<span class="pick">เรื่องที่เกิดขึ้นวันนี้</span>จากทุกห้อง: ครูสั่งงาน · เพื่อนส่งแล้วกี่คน · ถึงคิวคุณในงานกลุ่ม · ใครกำลังอ่าน ปุ่มแชทอยู่มุมขวา</p></div>
+  </div>
+ </div>
+</section>
+
+<!-- ======================= LAYER 2 ======================= -->
+<section class="layer">
+ <div class="lh"><span class="k">LAYER 2</span><h2>เข้าไปในห้อง: คุยกัน แต่งานไม่จม</h2></div>
+ <p class="ld">ปัญหาของกลุ่ม LINE ห้องเรียนจริง ๆ คือ "การบ้านจมแชท" — ทั้ง 3 แบบแก้ปัญหานี้คนละวิธี</p>
+ <div class="row">
+
+  <!-- 2A chat + pin -->
+  <div class="opt">
+   <div class="ph rec"><div class="sc">
+    <div class="sb"><span>20:41</span><i></i></div>
+    <div class="bd" style="display:flex;align-items:center;gap:9px;padding-bottom:8px;border-bottom:1px solid #F0F3F8">
+     <svg class="i"><use href="#i-back"/></svg><span class="ri" style="background:#E7F0FE;width:34px;height:34px;font-size:16px;border-radius:11px">🏫</span>
+     <div style="flex:1"><b class="an" style="font-size:15px">ม.4/2</b><div class="sm" style="margin-top:-2px">32 คน · <span style="color:var(--live)">●</span> ออนไลน์ 9</div></div>
+     <span class="rb" style="width:32px;height:32px"><svg class="i" style="width:16px"><use href="#i-dots"/></svg></span>
+    </div>
+    <div class="pin" style="margin-top:8px"><span class="ic">📌</span><div style="flex:1"><b>ฟิสิกส์ 4.2 · พรุ่งนี้ 8:00</b><div class="bar" style="margin-top:4px"><i style="width:56%"></i></div></div><span class="chip g">ส่งแล้ว ✓</span></div>
+    <div class="sm" style="text-align:center;margin-bottom:-2px">+ อีก 2 งานปักหมุด</div>
+    <div class="chat">
+     <div class="msg"><span class="av s c2">ค</span><div><div class="nm">ครูสมศรี · ส่งการ์ดงาน</div>
+      <div class="tcard"><div class="board">ฟิสิกส์ แบบฝึก 4.2<br>ข้อ 1–10 ส่งพฤ. 8.00 น.</div><div class="in"><b>ฟิสิกส์ แบบฝึก 4.2</b><span class="sub">ส่งพรุ่งนี้ · อยู่ในงานฉันแล้ว</span>
+       <div class="acts"><span class="btn w">💬 คุย 7</span><span class="btn">ส่งแล้ว ✓</span></div></div></div></div></div>
+     <div class="sys"><span>✓ ปลื้ม กับอีก 3 คนส่งฟิสิกส์แล้ว</span></div>
+     <div class="msg"><span class="av s c1">ม</span><div><div class="nm">มิ้นท์</div><div class="bb">ข้อ 3 ใช้สูตรไหนอะ 😭</div></div></div>
+     <div class="msg me"><div class="bb">v = u + at เลย</div></div>
+    </div>
+    <div class="tray"><span><i style="background:#FDECEC">📌</i>การ์ดงาน</span><span><i>📷</i>รูปกระดาน</span><span><i>🗳️</i>โหวต</span><span><i>📖</i>นัดอ่าน</span></div>
+    <div class="compose"><span class="plus" style="background:var(--blue)"><svg class="i" style="transform:rotate(45deg)"><use href="#i-plus"/></svg></span><span class="f">พิมพ์ข้อความ…</span></div>
+   </div></div>
+   <div class="lab"><b><span>2A</span>แชท + งานปักหมุด <small>แนว LINE</small></b><p>หน้าในห้องคือแชทเลย แต่<span class="pick">งานที่ใกล้ส่งปักไว้บนสุดเสมอ</span> มีแถบคนส่งแล้ว กด ✓ ได้จากตรงนั้น · การ์ดงานเป็นข้อความพิเศษ ไม่ใช่ข้อความธรรมดา · ปุ่ม + มีการ์ดงาน รูปกระดาน โหวต นัดอ่าน</p></div>
+  </div>
+
+  <!-- 2B room home with tabs -->
+  <div class="opt">
+   <div class="ph"><div class="sc">
+    <div style="background:linear-gradient(160deg,#0A6CF1,#3E8BFF);color:#fff;padding-bottom:14px">
+     <div class="sb" style="color:#fff"><span>20:41</span><i></i></div>
+     <div class="bd" style="display:flex;align-items:center;gap:10px">
+      <svg class="i"><use href="#i-back"/></svg>
+      <span class="ri" style="background:#fff;width:46px;height:46px">🏫</span>
+      <div style="flex:1"><b class="an" style="font-size:19px">ม.4/2</b><div style="font-size:11.5px;opacity:.85">ห้องเรียน · 32 คน · ออนไลน์ 9</div></div>
+     </div>
+    </div>
+    <div class="bd" style="margin-top:-2px;padding-top:10px">
+     <div class="seg"><span>แชท <b style="color:var(--blue)">12</b></span><span class="on">งาน</span><span>โน้ต</span><span>อัลบั้ม</span><span>นัด</span></div>
+     <div class="sec" style="margin-top:2px">พรุ่งนี้ · พฤ.</div>
+     <div class="li" style="align-items:center"><div class="board" style="width:46px;height:46px;border-width:3px;padding:2px;font-size:7px">ฟิสิกส์ 4.2</div><div class="m"><b class="an" style="font-size:13.5px">ฟิสิกส์ แบบฝึก 4.2</b><div style="display:flex;gap:6px;align-items:center"><div class="bar" style="flex:1"><i style="width:56%"></i></div><span class="sm num">18/32</span></div></div><span class="chip g">✓</span></div>
+     <div class="sec">ศุกร์</div>
+     <div class="li" style="align-items:center"><div class="paper" style="width:46px;height:46px;font-size:7px;line-height:10px;padding:3px">เรียงความ<br>1 หน้า</div><div class="m"><b class="an" style="font-size:13.5px">เรียงความ "ฝันของฉัน"</b><div style="display:flex;gap:6px;align-items:center"><div class="bar" style="flex:1"><i style="width:12%"></i></div><span class="sm num">4/32</span></div></div><span class="chip">ยัง</span></div>
+     <div class="sec">สัปดาห์หน้า</div>
+     <div class="li" style="align-items:center"><div class="paper" style="width:46px;height:46px;font-size:7px;line-height:10px;padding:3px">คณิต<br>บท 5</div><div class="m"><b class="an" style="font-size:13.5px">สอบย่อย คณิต บท 5</b><div class="sub">อ. 15 ธ.ค. · 💬 4 คำถาม</div></div><span class="chip">สอบ</span></div>
+     <div class="sec">ส่งไปแล้ว (6) <a>ดู</a></div>
+    </div>
+    <div class="veil"></div>
+    <div class="compose" style="bottom:14px"><span class="f" style="justify-content:center;background:var(--ink);color:#fff;font:700 13px Anuphan">+ เพิ่มงานเข้าห้อง</span></div>
+   </div></div>
+   <div class="lab"><b><span>2B</span>หน้าห้องมีแท็บ <small>แนว LINE กลุ่ม</small></b><p>หัวห้องเป็นตัวตนของห้อง ใต้ลงมาเป็นแท็บ <b>แชท · งาน · โน้ต · อัลบั้ม · นัด</b> — เปิดเข้ามา<span class="pick">เจอแท็บงานก่อน</span> เรียงตามวันส่ง แชทมีตัวเลขบอกว่ามีข้อความใหม่</p></div>
+  </div>
+
+  <!-- 2C topics per subject -->
+  <div class="opt">
+   <div class="ph"><div class="sc">
+    <div class="sb"><span>20:41</span><i></i></div>
+    <div class="bd">
+     <div style="display:flex;align-items:center;gap:9px;margin-bottom:10px"><svg class="i"><use href="#i-back"/></svg><b class="an" style="font-size:20px;flex:1">ม.4/2</b><div class="faces"><span class="av xs c1">ม</span><span class="av xs c3">ป</span><span class="av xs c4">ต</span></div><span class="sm">+29</span></div>
+     <div class="topic" style="background:#FFF7E8;border-color:#FBE3B8"><span class="ri" style="background:#fff">📣</span><div style="flex:1"><b>ประกาศ</b><div class="sub">หัวห้อง: พรุ่งนี้ใส่ชุดพละ</div></div><span class="badge">1</span></div>
+     <div class="topic"><span class="ri" style="background:#E7F0FE">⚛️</span><div style="flex:1"><div style="display:flex;gap:6px;align-items:center"><b>ฟิสิกส์</b><span class="chip r" style="padding:0 7px">พรุ่งนี้</span></div><div class="sub">มิ้นท์: ข้อ 3 ใช้สูตรไหนอะ</div></div><span class="badge">7</span></div>
+     <div class="topic"><span class="ri" style="background:#FDE9EF">📝</span><div style="flex:1"><div style="display:flex;gap:6px;align-items:center"><b>ภาษาไทย</b><span class="chip o" style="padding:0 7px">ศุกร์</span></div><div class="sub">บีม: ต้องกี่บรรทัด</div></div><span class="badge">2</span></div>
+     <div class="topic"><span class="ri" style="background:#E3F6EC">➗</span><div style="flex:1"><div style="display:flex;gap:6px;align-items:center"><b>คณิต</b><span class="chip" style="padding:0 7px">15 ธ.ค.</span></div><div class="sub">📎 สรุปบท 5 (รูป)</div></div></div>
+     <div class="topic"><span class="ri" style="background:#F1EAFD">🧬</span><div style="flex:1"><b>ชีวะ</b><div class="sub">ไม่มีงานค้าง</div></div></div>
+     <div class="topic"><span class="ri" style="background:var(--mist)">😆</span><div style="flex:1"><b>คุยเล่น</b><div class="sub">ต้นข้าว: 555555</div></div><span class="badge g">24</span></div>
+    </div>
+    <div class="veil"></div>
+    <div class="nav"><span><svg class="i"><use href="#i-home"/></svg>หน้าแรก</span><span><svg class="i"><use href="#i-grid"/></svg>คลัง</span><span class="on"><svg class="i"><use href="#i-room"/></svg>ห้อง</span><span><svg class="i"><use href="#i-me"/></svg>ฉัน</span></div>
+   </div></div>
+   <div class="lab"><b><span>2C</span>แยกเรื่องคุยตามวิชา <small>แนว Telegram Topics</small></b><p>หนึ่งห้องมีหลาย "เรื่อง" สร้างให้อัตโนมัติตามวิชาที่มีงาน <span class="pick">คุยฟิสิกส์ไม่ปนคุยเล่น</span> แต่ละเรื่องโชว์วันส่งของวิชานั้น · ตัวเลขคุยเล่นเป็นสีเทา ไม่เร่ง</p></div>
+  </div>
+ </div>
+</section>
+
+<!-- ======================= LAYER 3 ======================= -->
+<section class="layer">
+ <div class="lh"><span class="k">LAYER 3</span><h2>งานชิ้นเดียว · งานกลุ่มแบบลำดับงาน</h2></div>
+ <p class="ld">เลเยอร์ที่ทำให้ "ส่งงานมากขึ้น" จริง — คุยเฉพาะงานนี้ · เห็นว่าเพื่อนส่งแล้ว · งานกลุ่มรู้ว่าตอนนี้ถึงคิวใคร</p>
+ <div class="row">
+
+  <!-- 3A task thread -->
+  <div class="opt">
+   <div class="ph rec"><div class="sc">
+    <div class="board" style="height:200px;border-width:0;border-radius:0;padding:84px 18px 0;font-size:15px">ฟิสิกส์ แบบฝึก 4.2<br>ข้อ 1–10 (หน้า 84)<br>ส่ง พฤ. 8.00 น. ที่โต๊ะครู</div>
+    <div style="position:absolute;top:44px;left:14px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.9);display:grid;place-items:center;z-index:3"><svg class="i"><use href="#i-back"/></svg></div>
+    <div class="bd" style="background:#fff;border-radius:22px 22px 0 0;margin-top:-18px;position:relative;padding-top:12px">
+     <div style="display:flex;gap:6px"><span class="chip r">ส่งพรุ่งนี้ 8:00</span><span class="chip">ฟิสิกส์</span><span class="chip">ม.4/2</span></div>
+     <b class="an" style="font-size:18px;display:block;margin-top:5px">ฟิสิกส์ แบบฝึก 4.2</b>
+     <div style="display:flex;align-items:center;gap:7px;margin-top:4px"><div class="faces"><span class="av xs c1">ม</span><span class="av xs c3">ป</span><span class="av xs c4">ต</span><span class="av xs c6">ฝ</span></div><span class="sub"><b style="color:var(--ink)">ส่งแล้ว 18</b> จาก 32 · คุณยัง</span></div>
+     <div class="seg" style="margin-top:10px"><span class="on">คุยงานนี้ 7</span><span>❓ ถาม 2</span><span>รูปเฉลยเพื่อน</span></div>
+     <div class="msg" style="margin:4px 0"><span class="av s c1">ม</span><div><div class="nm">มิ้นท์ · ❓ คำถาม</div><div class="bb">ข้อ 3 ใช้สูตรไหนอะ</div></div></div>
+     <div style="margin:-2px 0 4px 33px;background:#E3F6EC;border-radius:12px;padding:5px 9px;font-size:11.5px"><b class="an" style="color:#16784B">✓ คำตอบที่ช่วยได้ · ปลื้ม</b><br>v = u + at แล้วแทน t = 4</div>
+     <div style="display:flex;gap:5px;margin-top:6px"><span class="chip">ข้อไหนบ้าง?</span><span class="chip">ส่งที่ไหน?</span><span class="chip">ใช้สมุดเล่มไหน?</span></div>
+    </div>
+    <div class="compose" style="bottom:14px"><span class="f">ถามเพื่อนเรื่องงานนี้…</span><span class="btn" style="width:104px;height:40px;border-radius:20px;background:var(--live)">ส่งแล้ว ✓</span></div>
+   </div></div>
+   <div class="lab"><b><span>3A</span>หน้างาน + คุยใต้งาน <small>แนวคอมเมนต์ Telegram</small></b><p>กดการ์ดงานจากที่ไหนก็มาที่นี่ รูปกระดานเต็ม · <span class="pick">เห็นหน้าเพื่อนที่ส่งแล้ว</span> · คำถามที่มีคนตอบถูกถูกเลือกขึ้นมาเป็น "คำตอบที่ช่วยได้" · ปุ่มส่งแล้วอยู่ล่างตลอด</p></div>
+  </div>
+
+  <!-- 3B group queue -->
+  <div class="opt">
+   <div class="ph"><div class="sc">
+    <div class="sb"><span>20:41</span><i></i></div>
+    <div class="bd">
+     <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px"><svg class="i"><use href="#i-back"/></svg><div style="flex:1"><b class="an" style="font-size:17px">โครงงานวิทย์ · กลุ่ม 3</b><div class="sm" style="margin-top:-2px">ส่งครู อ. 20 ธ.ค. · 4 คน</div></div></div>
+     <div class="seg"><span class="on">ลำดับงาน</span><span>คุยกลุ่ม 3</span><span>ไฟล์</span></div>
+     <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px"><div class="bar" style="flex:1"><i style="width:35%"></i></div><span class="sm num">1/4 ขั้น</span></div>
+     <div class="steps">
+      <div class="st done"><span class="n">✓</span><div class="m"><b>หาข้อมูล</b><div class="sub" style="display:flex;gap:5px;align-items:center"><span class="av xs c3" style="margin:0">ป</span>ปลื้ม · เสร็จเมื่อวาน · 📎 2 ไฟล์</div></div></div>
+      <div class="st now"><span class="n">2</span><div class="m"><b>ทำสไลด์</b> <span class="chip b">ถึงคิวคุณ</span>
+       <div class="box"><div class="sub">ใช้ข้อมูลของปลื้ม · ทำให้เสร็จก่อน <b style="color:var(--ink)">จ. 15 ธ.ค.</b></div>
+        <div style="display:flex;gap:6px;margin-top:6px"><span class="btn w" style="flex:1;height:30px;font-size:11.5px;background:#fff">เปิดไฟล์ปลื้ม</span><span class="btn" style="flex:1;height:30px;font-size:11.5px">เสร็จ → ส่งต่อ</span></div></div></div></div>
+      <div class="st"><span class="n">3</span><div class="m"><b>ซ้อมพูด</b><div class="sub" style="display:flex;gap:5px;align-items:center"><span class="av xs c4" style="margin:0">ต</span>ต้นข้าว · รอคุณ</div></div></div>
+      <div class="st"><span class="n">4</span><div class="m"><b>ส่งครู</b><div class="sub" style="display:flex;gap:5px;align-items:center"><div class="faces"><span class="av xs c3">ป</span><span class="av xs c1">ม</span><span class="av xs c4">ต</span><span class="av xs c5">บ</span></div>ทุกคน · 20 ธ.ค.</div></div></div>
+     </div>
+    </div>
+    <div class="veil"></div>
+    <div class="nav"><span><svg class="i"><use href="#i-home"/></svg>หน้าแรก</span><span><svg class="i"><use href="#i-grid"/></svg>คลัง</span><span class="on"><svg class="i"><use href="#i-room"/></svg>ห้อง</span><span><svg class="i"><use href="#i-me"/></svg>ฉัน</span></div>
+   </div></div>
+   <div class="lab"><b><span>3B</span>งานกลุ่มแบบส่งต่อ <small>ไอเดียของ SABAii เอง</small></b><p>งานกลุ่มแบ่งเป็นขั้น มีเจ้าของ มีวันเสร็จของแต่ละขั้น · <span class="pick">กด "เสร็จ → ส่งต่อ" แล้วคนถัดไปได้แจ้งเตือนว่าถึงคิว</span> · ไม่มีใครต้องถามในแชทว่า "ถึงไหนแล้ว"</p></div>
+  </div>
+
+  <!-- 3C submit moment -->
+  <div class="opt">
+   <div class="ph"><div class="sc">
+    <div class="sb"><span>20:41</span><i></i></div>
+    <div class="chat" style="opacity:.9">
+     <div class="pin"><span class="ic">📌</span><div style="flex:1"><b>ฟิสิกส์ 4.2 · พรุ่งนี้ 8:00</b><div class="bar" style="margin-top:4px"><i style="width:56%"></i></div></div></div>
+     <div class="msg"><span class="av s c1">ม</span><div><div class="nm">มิ้นท์</div><div class="bb">ข้อ 3 ใช้สูตรไหนอะ 😭</div></div></div>
+     <div class="msg me"><div class="bb">v = u + at เลย</div></div>
+    </div>
+    <div class="dim"></div>
+    <div class="sheet">
+     <div class="grab"></div>
+     <div style="text-align:center"><div style="font-size:38px;line-height:1.2">🎉</div><b class="an" style="font-size:19px">ส่งฟิสิกส์ 4.2 แล้ว!</b><div class="sub">คุณเป็นคนที่ 19 จาก 32 · ก่อนเวลา 11 ชม.</div></div>
+     <div class="bar" style="margin:12px 0 4px;height:8px"><i style="width:59%;background:var(--live)"></i></div>
+     <div class="sm" style="text-align:right">ห้องเราส่งแล้ว 59%</div>
+     <div style="display:flex;gap:10px;align-items:center;margin-top:12px;padding:10px;border-radius:14px;background:var(--mist)"><span class="ri" style="width:38px;height:38px;background:#fff">📷</span><div style="flex:1"><b class="an" style="font-size:13px">แนบรูปงานที่ส่ง</b><div class="sub">ไม่บังคับ · เก็บไว้ในคลังของคุณ</div></div></div>
+     <div style="display:flex;gap:10px;align-items:center;margin-top:8px;padding:10px;border-radius:14px;background:var(--mist)"><span class="ri" style="width:38px;height:38px;background:#fff">📣</span><div style="flex:1"><b class="an" style="font-size:13px">บอกเพื่อนในห้อง</b><div class="sub">"มิ้นท์ส่งแล้ว ✓" ขึ้นในแชท</div></div><span class="tog"></span></div>
+     <div class="btn" style="margin-top:12px;height:44px">เสร็จ</div>
+    </div>
+   </div></div>
+   <div class="lab"><b><span>3C</span>ช่วงเวลา "ส่งแล้ว" <small>ทำให้การส่งมีความหมาย</small></b><p>กดส่งแล้วได้ฉลองเล็ก ๆ + เห็นว่าทั้งห้องไปถึงไหน · <span class="pick">เลือกได้ว่าจะบอกเพื่อนไหม</span> · แนบรูปเก็บเป็นหลักฐานในคลัง — เพื่อนเห็นว่ามีคนส่งแล้ว = แรงกระตุ้นให้ส่งตาม</p></div>
+  </div>
+ </div>
+</section>
+
+<!-- ======================= LAYER 4 ======================= -->
+<section class="layer">
+ <div class="lh"><span class="k">LAYER 4</span><h2>เพื่อน · สังคม</h2></div>
+ <p class="ld">ส่วนที่ทำให้อยากเปิดแอปแม้ไม่มีงาน — แต่ยังพากลับมาที่งานเสมอ และไม่มีการประจานคนส่งช้า</p>
+ <div class="row">
+
+  <!-- 4A friends -->
+  <div class="opt">
+   <div class="ph rec"><div class="sc">
+    <div class="sb"><span>20:41</span><i></i></div>
+    <div class="bd">
+     <div class="hd"><svg class="i"><use href="#i-back"/></svg><h3 style="font-size:24px;margin-left:4px">เพื่อน</h3><span class="rb"><svg class="i"><use href="#i-user-plus"/></svg></span></div>
+     <div class="seg"><span class="on">ออนไลน์ 3</span><span>ทั้งหมด 41</span><span>คำขอ <b style="color:var(--red)">2</b></span></div>
+     <div class="li" style="align-items:center"><span class="av c1">ม<span class="d"></span></span><div class="m"><b class="an" style="font-size:14px">มิ้นท์</b><div class="sub">✏️ กำลังทำ คณิต 4.1 · 25 นาที</div></div><span class="rb" style="width:32px;height:32px"><svg class="i" style="width:16px"><use href="#i-chat"/></svg></span></div>
+     <div class="li" style="align-items:center"><span class="av c3">ป<span class="d"></span></span><div class="m"><b class="an" style="font-size:14px">ปลื้ม</b><div class="sub">📖 อ่านอยู่ที่โต๊ะ ม.4/2</div></div><span class="chip b">นั่งด้วย</span></div>
+     <div class="li" style="align-items:center"><span class="av c4">ต<span class="d"></span></span><div class="m"><b class="an" style="font-size:14px">ต้นข้าว</b><div class="sub">✓ เพิ่งส่ง ฟิสิกส์ 4.2</div></div><span class="chip">👏</span></div>
+     <div class="sec" style="margin-top:14px">ทักเรื่องงาน · กดครั้งเดียว</div>
+     <div style="display:flex;flex-wrap:wrap;gap:6px"><span class="chip" style="padding:5px 11px">📷 ขอรูปกระดานหน่อย</span><span class="chip" style="padding:5px 11px">❓ ข้อนี้ทำยังไง</span><span class="chip" style="padding:5px 11px">📖 มาอ่านด้วยกันไหม</span></div>
+     <div class="sec" style="margin-top:14px">คนที่คุณอาจรู้จัก</div>
+     <div class="li" style="align-items:center;border:0"><span class="av c6">ฝ</span><div class="m"><b class="an" style="font-size:14px">ฝน @fonfon</b><div class="sub">อยู่ห้อง ม.4/2 เหมือนกัน</div></div><span class="btn" style="height:30px;padding:0 12px;font-size:12px">เพิ่ม</span></div>
+    </div>
+    <div class="veil"></div>
+    <div class="nav"><span><svg class="i"><use href="#i-home"/></svg>หน้าแรก</span><span><svg class="i"><use href="#i-grid"/></svg>คลัง</span><span class="on"><svg class="i"><use href="#i-room"/></svg>ห้อง</span><span><svg class="i"><use href="#i-me"/></svg>ฉัน</span></div>
+   </div></div>
+   <div class="lab"><b><span>4A</span>เพื่อน = กำลังทำอะไรอยู่ <small>สถานะแบบงาน</small></b><p>สถานะเพื่อนไม่ใช่แค่ออนไลน์ แต่<span class="pick">บอกว่ากำลังทำงานอะไร</span> · ปุ่มทักสำเร็จรูป 3 อัน ใช้ได้กับเด็กที่ไม่กล้าทัก · เพิ่มเพื่อนต้องให้อีกฝ่ายกดรับ (ตามที่ตกลงไว้)</p></div>
+  </div>
+
+  <!-- 4B profile -->
+  <div class="opt">
+   <div class="ph"><div class="sc">
+    <div class="sb"><span>20:41</span><i></i></div>
+    <div class="bd">
+     <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><svg class="i"><use href="#i-back"/></svg><b class="num" style="flex:1;font-size:14px">@mint.m42</b><svg class="i"><use href="#i-dots"/></svg></div>
+     <div style="display:flex;align-items:center;gap:16px"><span class="av l c1">ม<span class="d" style="width:15px;height:15px"></span></span>
+      <div style="display:flex;gap:16px;text-align:center;flex:1;justify-content:space-around"><div><b class="num" style="font-size:17px">48</b><div class="sm">โน้ต</div></div><div><b class="num" style="font-size:17px">41</b><div class="sm">เพื่อน</div></div><div><b class="num" style="font-size:17px">9</b><div class="sm">ตอบช่วย</div></div></div></div>
+     <b class="an" style="font-size:15px;display:block;margin-top:8px">มิ้นท์</b>
+     <div class="sub">ม.4/2 · ชมรมดนตรี · ชอบคณิต ➗</div>
+     <div style="display:flex;gap:6px;margin:10px 0"><span class="btn w" style="flex:1;height:34px">เพื่อนกัน ✓</span><span class="btn" style="flex:1;height:34px">ทักแชท</span><span class="btn w" style="width:44px;height:34px">📖</span></div>
+     <div class="sec" style="margin-top:4px">ห้องที่อยู่ด้วยกัน</div>
+     <div style="display:flex;gap:6px;margin-bottom:8px"><span class="chip" style="padding:4px 10px">🏫 ม.4/2</span><span class="chip" style="padding:4px 10px">🎸 ชมรมดนตรี</span></div>
+     <div class="grid3">
+      <div class="paper">คณิต 4.1<br>สูตรกำลังสอง<br>(a+b)² = …</div>
+      <div class="board">ฟิสิกส์<br>v = u + at</div>
+      <div class="paper" style="border-left-color:#9AD0B5">ชีวะ<br>เซลล์พืช<br>vs สัตว์</div>
+      <div class="board" style="background:#1F2F4A">อังกฤษ<br>past simple</div>
+      <div class="paper">ไทย<br>ร้อยแก้ว<br>ร้อยกรอง</div>
+      <div class="paper" style="border-left-color:#B9A2F0">เคมี<br>ตารางธาตุ</div>
+     </div>
+    </div>
+    <div class="veil"></div>
+    <div class="nav"><span><svg class="i"><use href="#i-home"/></svg>หน้าแรก</span><span><svg class="i"><use href="#i-grid"/></svg>คลัง</span><span class="on"><svg class="i"><use href="#i-room"/></svg>ห้อง</span><span><svg class="i"><use href="#i-me"/></svg>ฉัน</span></div>
+   </div></div>
+   <div class="lab"><b><span>4B</span>โปรไฟล์เพื่อน <small>แนว IG ตามที่ตกลงไว้</small></b><p>ตัวเลขที่โชว์คือ <span class="pick">โน้ต · เพื่อน · ครั้งที่ช่วยตอบ</span> (ไม่ใช่ยอดไลก์หรือคะแนน) · ตารางโน้ตที่เพื่อนแชร์ — เห็นเฉพาะเพื่อนที่รับแล้วกับคนห้องเดียวกัน</p></div>
+  </div>
+
+  <!-- 4C weekly wrap -->
+  <div class="opt">
+   <div class="ph"><div class="sc" style="background:linear-gradient(170deg,#0B1B4D 0%,#1B3A8C 55%,#2E62D9 100%);color:#fff">
+    <div class="sb" style="color:#fff"><span>20:41</span><i></i></div>
+    <div class="bd">
+     <div style="display:flex;align-items:center;gap:8px"><svg class="i"><use href="#i-back"/></svg><span style="font:600 12px Anuphan;opacity:.8;flex:1">ม.4/2 · สัปดาห์นี้</span><span style="font:600 12px Anuphan;opacity:.8">1/4</span></div>
+     <div style="display:flex;gap:4px;margin:8px 0 18px"><i style="flex:1;height:3px;border-radius:9px;background:#fff"></i><i style="flex:1;height:3px;border-radius:9px;background:rgba(255,255,255,.3)"></i><i style="flex:1;height:3px;border-radius:9px;background:rgba(255,255,255,.3)"></i><i style="flex:1;height:3px;border-radius:9px;background:rgba(255,255,255,.3)"></i></div>
+     <div style="font:600 14px Anuphan;opacity:.8">ห้องเราส่งงานไปแล้ว</div>
+     <div class="num" style="font-size:76px;font-weight:800;line-height:1;margin:4px 0">87%</div>
+     <div style="font:600 14px Anuphan;opacity:.85">มากกว่าสัปดาห์ที่แล้ว 12% 📈</div>
+     <div style="margin-top:22px;background:rgba(255,255,255,.12);border-radius:18px;padding:12px">
+      <div style="font:700 13px Anuphan;margin-bottom:8px">🏅 คนที่ช่วยห้องมากที่สุด</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="av s c3" style="border:2px solid #fff">ป</span><b class="an" style="flex:1;font-size:13px">ปลื้ม</b><span style="font-size:11.5px;opacity:.85">ตอบคำถาม 9 ครั้ง</span></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="av s c1" style="border:2px solid #fff">ม</span><b class="an" style="flex:1;font-size:13px">มิ้นท์</b><span style="font-size:11.5px;opacity:.85">แชร์รูปกระดาน 6</span></div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="av s c4" style="border:2px solid #fff">ต</span><b class="an" style="flex:1;font-size:13px">ต้นข้าว</b><span style="font-size:11.5px;opacity:.85">นั่งอ่าน 3 ชม.</span></div>
+     </div>
+     <div style="margin-top:10px;background:rgba(255,255,255,.12);border-radius:18px;padding:12px;display:flex;gap:10px;align-items:center"><span style="font-size:24px">🎯</span><div style="flex:1"><b class="an" style="font-size:13px">เป้าห้อง: ส่งครบทุกคน 1 งาน</b><div style="font-size:11.5px;opacity:.8">ภาษาไทย เหลืออีก 3 คน</div></div></div>
+     <div class="btn" style="margin-top:14px;background:#fff;color:var(--ink);height:42px">แชร์ลงห้อง</div>
+    </div>
+   </div></div>
+   <div class="lab"><b><span>4C</span>สรุปห้องเราประจำสัปดาห์ <small>สังคมแบบบวก</small></b><p>เหมือนสตอรี่สรุปทุกวันศุกร์ · <span class="pick">ฉลองเป็นห้อง ไม่จัดอันดับรายคน</span> · ชมคนที่ช่วยเพื่อน (ตอบคำถาม แชร์รูป นั่งอ่าน) แทนคนที่เก่ง · เป้าร่วมกันของทั้งห้อง</p></div>
+  </div>
+ </div>
+
+ <div class="note">
+  <div><h4>ถ้าให้เลือก (กรอบสีฟ้า)</h4><p><b>1A</b> กล่องห้อง → <b>2A</b> แชท + งานปักหมุด → <b>3A</b> หน้างาน / <b>3B</b> งานกลุ่มส่งต่อ → <b>4A</b> เพื่อนกำลังทำอะไร · ที่เหลือค่อยเติมทีหลัง (2C แยกเรื่องตามวิชา เหมาะกับห้องที่คุยเยอะ)</p></div>
+  <div><h4>ของเดิมที่ใช้ต่อได้</h4><ul><li>แชทห้อง / คุยใต้การ์ด / ❓✓ คำตอบ มีแล้ว</li><li>บทบาท หัวห้อง·mod, ธีมห้อง, QR ชวน</li><li>อ่านด้วยกัน + สถานะออนไลน์ realtime</li><li>ห้องแบบ ห้องเรียน / ชมรม / กลุ่ม</li></ul></div>
+  <div><h4>ที่ต้องสร้างใหม่</h4><ul><li>หน้ารวมห้อง + แชทเดี่ยวกับเพื่อน (DM)</li><li>ลำดับงานกลุ่ม + แจ้งเตือน "ถึงคิวคุณ"</li><li>สถานะ "กำลังทำงานอะไร" · สรุปสัปดาห์</li><li>ความปลอดภัย: DM เฉพาะเพื่อนที่รับแล้ว · รายงาน/บล็อก</li></ul></div>
+ </div>
+</section>
+<div style="height:60px"></div>
+</div>
+</body></html>
