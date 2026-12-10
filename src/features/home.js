@@ -83,7 +83,8 @@ export function initHome() {
   app.showFresh = showFresh;
   setSnap(2);
 }
-export function renderHomeAll() { renderHome(); renderStage(); renderWall(); }
+// 0.53.64 คลังโน้ตปิดอยู่ = ไม่วาด (เดิมวาดทุกครั้งที่ข้อมูลเปลี่ยน + โหลดรูปทั้งคลังทิ้งไว้) · เปิดเมื่อไหร่ setWall วาดใหม่เอง
+export function renderHomeAll() { renderHome(); renderStage(); if (wallOn) renderWall(); }
 
 /* ---------------- แผ่นล่าง ---------------- */
 const isNoteMode = () => document.body.classList.contains('note-mode');
