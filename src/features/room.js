@@ -786,10 +786,16 @@ function settingsView(root) {
   const row = (name, title, sub, val, on, attrs = {}) => h('button.rs-it', { type: 'button', onclick: on, ...attrs },
     h('span.rs-i', { 'aria-hidden': 'true', html: ic(name) }), h('span.rs-tx', h('b', title), sub ? h('small', sub) : ''), val ?? h('span.rs-v'));
   const tile = (name, label, on, id) => h('button.rs-tile', { type: 'button', onclick: on, id }, h('i', { 'aria-hidden': 'true', html: ic(name) }), label);
-  const snooze = async () => {
+  const snooze = async e => {
     const min = snoozed ? 0 : untilMorning();
+    // 0.53.63 เลื่อนปุ่มสลับก่อน (ปุ่มเดิมยังอยู่ = เห็นอนิเมชัน) · รอให้เลื่อนจบก่อนวาดหน้าใหม่ · ส่งไม่ผ่าน = เลื่อนกลับ
+    const btn = e?.currentTarget, sw = btn?.querySelector('.rs-sw');
+    const flip = on => { sw?.classList.toggle('on', on); btn?.setAttribute('aria-checked', String(on)); };
+    flip(!snoozed);
+    const settle = new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320));
     const until = await call('room_snooze', { p_room: room.id, p_minutes: min }, min ? null : 'เปิดแจ้งเตือนห้องนี้แล้ว');
-    if (until === null) return;
+    await settle;
+    if (until === null) return flip(!!snoozed);
     room.my_snooze = min ? until : null; if (min) toast(`พักห้องนี้ถึง ${hhmm(until)} · ไม่เด้งอะไรเลย`);
     rerender();
   };
