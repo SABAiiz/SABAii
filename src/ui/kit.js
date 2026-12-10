@@ -15,6 +15,8 @@ export function h(tag, props, ...kids) {
     else if (k in el && typeof v !== 'string') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
+  // 0.53.64 รูปทุกรูปถอดรหัสนอกเธรดหลัก (ไม่ได้ตั้งเอง) → เลื่อนรายการ/เปิดหน้าที่มีรูปเยอะไม่กระตุก
+  if (name === 'img' && !el.hasAttribute('decoding')) el.decoding = 'async';
   append(el, kids);
   return el;
 }

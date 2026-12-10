@@ -14,7 +14,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.53.63';
+globalThis.SABAII_VERSION = '0.53.64';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -188,7 +188,11 @@ async function boot() {
     else dispatchEvent(new Event('sabaii:onboarded')); // 0.50 ไม่ถามแจ้งเตือนตอนเปิดแอปแล้ว — ถามหลังบันทึกงานแรกที่มีวันส่ง (add.js)
   }); // มาจากปุ่มลัด = ตั้งใจเพิ่มงาน ไม่ถามแทรก // 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') keepFresh();
+  // 0.53.64 เปิดครั้งแรก (ยังไม่มีชุดในเครื่อง): ลงทะเบียนหลังหน้าโหลดรูปครบ — ชุดออฟไลน์ (~1MB) ไม่แย่งเน็ตกับหน้าแรก
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    if (navigator.serviceWorker.controller || document.readyState === 'complete') keepFresh();
+    else addEventListener('load', () => setTimeout(keepFresh, 400), { once: true });
+  }
   // 0.33 เตรียมหน้าแท็บไว้ตอนว่าง → แตะแท็บแล้วขึ้นทันที ไม่มี "กำลังเปิด…"
   const idle = globalThis.requestIdleCallback || (f => setTimeout(f, 300));
   idle(() => { for (const [name, [load, fn]] of Object.entries(PAGES)) if (!views.has(name)) load().then(m => views.has(name) || views.set(name, m[fn])).catch(() => {}); }, { timeout: 1500 });
