@@ -59,7 +59,7 @@ async function context(browser, signedIn) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, serviceWorkers: 'block' });
   await ctx.route('https://sabaii.test/**', serve);
   await ctx.route('https://*.supabase.co/**', supa);
-  await ctx.route('https://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+  if (!SHOTS) await ctx.route('https://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' })); // เก็บภาพ = ใช้ฟอนต์จริง
   if (signedIn) await ctx.addInitScript(s => { try { localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); } catch {} }, JSON.stringify(SESSION));
   return ctx;
 }
@@ -85,7 +85,7 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(BASE + 'hub/');
   await page.waitForSelector('.gate h1');
-  check('ไม่ใช่แอดมิน = ไม่เห็นตัวเลข', (await page.textContent('.gate h1')).includes('ยังไม่ใช่ผู้ดูแล') && !(await page.$('.hero')));
+  check('ไม่ใช่แอดมิน = ไม่เห็นตัวเลข', (await page.textContent('.gate h1')).includes('ยังไม่ใช่ผู้ดูแล') && !(await page.$('.lead')));
   check('ไม่ใช่แอดมิน = ไม่โชว์แท็บ', await page.isHidden('#tabs'));
   await shot(page, 'hub-0-not-admin');
   await ctx.close();
@@ -95,21 +95,22 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
   ctx = await context(browser, true); page = await ctx.newPage();
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(BASE + 'hub/');
-  await page.waitForSelector('.hero .big');
-  check('ภาพรวม: % ส่งทันกำหนด (10/44 = 23%)', (await page.textContent('.hero .big')).replace(/\s/g, '') === '23%');
-  check('ภาพรวม: เตือนรายงานค้าง', (await page.textContent('.alerts')).includes('ถูกรายงาน 2 ชิ้น'));
-  check('ภาพรวม: กราฟ 14 วัน', (await page.$$('.chart .col')).length === 14);
+  await page.waitForSelector('.lead .ans');
+  check('ภาพรวม: ส่งทัน 10 จาก 44 งาน = 44 ช่อง เต็ม 10', (await page.textContent('.lead .ans')).replace(/\s/g, '') === '10จาก44งาน' && (await page.$$('.cells i')).length === 44 && (await page.$$('.cells i.on')).length === 10);
+  check('ภาพรวม: เตือนรายงานค้าง', (await page.textContent('.todo')).includes('ถูกรายงาน 2 ชิ้น'));
+  check('ภาพรวม: กราฟ 14 วัน', (await page.$$('.bars > div')).length === 14);
   check('แท็บรายงานมีตัวเลขค้าง', (await page.textContent('#badge')) === '2' && await page.isVisible('#badge'));
-  await page.waitForFunction(() => /\d+\.\d+\.\d+/.test(document.querySelector('[data-k=ver] b')?.textContent || ''));
-  check('ภาพรวม: รุ่นที่ออนไลน์อยู่อ่านจาก sw.js', (await page.textContent('[data-k=ver] b')) === '0.53.0');
+  await page.waitForFunction(() => /\d+\.\d+\.\d+/.test(document.querySelector('#sys div:first-child b')?.textContent || ''));
+  check('ภาพรวม: รุ่นที่ออนไลน์อยู่อ่านจาก sw.js', (await page.textContent('#sys div:first-child b')) === '0.53.0');
+  await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(1200);
   await shot(page, 'hub-1-overview');
 
   await page.click('a[data-t=reports]');
-  await page.waitForSelector('.item');
-  check('รายงาน: 2 ชิ้น', (await page.$$('.item')).length === 2);
-  check('รายงาน: การ์ดที่ซ่อนอยู่มีปุ่มคืน', (await page.$$eval('.item:nth-child(2) button', b => b.map(x => x.textContent))).includes('คืนให้เห็นเหมือนเดิม'));
+  await page.waitForSelector('.rep');
+  check('รายงาน: 2 ชิ้น', (await page.$$('.rep')).length === 2);
+  check('รายงาน: การ์ดที่ซ่อนอยู่มีปุ่มคืน', (await page.$$eval('.rep:nth-child(2) button', b => b.map(x => x.textContent))).includes('คืนให้ทุกคนเห็น'));
   await shot(page, 'hub-2-reports');
-  await page.click('.item:first-child .btn.bad');
+  await page.click('.rep:first-child .btn.red');
   await page.waitForFunction(() => document.querySelector('#toast')?.classList.contains('show'));
   const act = calls.find(([p]) => p.endsWith('hub_report_act'));
   check('ซ่อนข้อความ = เรียก hub_report_act ถูกชิ้น', act && act[1].p_kind === 'message' && act[1].p_target === 'm1' && act[1].p_action === 'hide');
@@ -117,18 +118,20 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
   await page.click('a[data-t=notice]');
   await page.waitForSelector('textarea');
   await page.fill('textarea', 'คืนนี้ 20:00 ปิดปรับปรุง 10 นาที งานที่จดไว้ไม่หาย');
-  await page.click('.seg button:nth-child(2)');
-  check('ประกาศ: ตัวอย่างโชว์ตามที่พิมพ์', (await page.textContent('.preview .notice p')).includes('ปิดปรับปรุง') && await page.$('.preview .notice.warn'));
+  await page.click('.switch button:nth-child(2)');
+  check('ประกาศ: ตัวอย่างโชว์ตามที่พิมพ์', (await page.textContent('.phone .notice p')).includes('ปิดปรับปรุง') && await page.$('.phone .notice.warn'));
   await shot(page, 'hub-3-notice');
-  await page.click('.btn.main');
-  await page.waitForSelector('.chip.good');
+  await page.click('.btn.ink');
+  await page.waitForSelector('.state.live');
   const set = calls.find(([p]) => p.endsWith('hub_notice_set'));
   check('ประกาศ: บันทึกข้อความ + แบบสำคัญ', set && set[1].p_tone === 'warn' && set[1].p_body.includes('ปิดปรับปรุง'));
 
   await page.click('a[data-t=log]');
-  await page.waitForSelector('.log');
+  await page.waitForSelector('.timeline');
   check('บันทึก: เหตุผลที่ลบบัญชี', (await page.textContent('main')).includes('ใช้ไม่เป็น'));
   await shot(page, 'hub-4-log');
+  await page.click('a[data-t=home]');
+  await page.waitForSelector('.lead');
 
   // แอป: เห็นประกาศ 1 ครั้ง ปิดแล้วไม่เด้งซ้ำ
   const app = await ctx.newPage();
