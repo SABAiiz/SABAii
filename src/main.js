@@ -50,6 +50,7 @@ export function route() {
 async function boot() {
   let store, sync;
   const cloud = createCloud();
+  import('./features/errors.js').then(m => m.watchErrors(cloud)).catch(() => {}); // 0.53 ปัญหาในเครื่อง → Hub
   // กลับมาจาก Google: ?code=… (หรือ ?error=… ถ้ากดยกเลิก) → แลกเป็นการเข้าสู่ระบบ แล้วลบออกจากแถบที่อยู่ ไปหน้าฉัน
   let signedIn = false, signInErr = '';
   if (/[?&](code|error)=/.test(location.search) || /[#&]error=/.test(location.hash)) {

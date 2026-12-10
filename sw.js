@@ -11,7 +11,7 @@ const SHELL = [
   './src/domain/dates.js', './src/domain/remind-parse.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/ui/subject-icon.js',
   './src/features/shared.js', './src/features/home.js', './src/features/add.js', './src/features/tasks.js', './src/features/ads.js', './src/features/notebook.js', './src/features/room.js', './src/features/profile.js', './src/features/study.js', './src/features/chat.js', './src/features/roomtheme.js', './src/features/safety.js', './src/features/sketch.js', './src/features/me.js',
   './src/features/voice.js', './src/features/listen.js', './src/features/images.js', './src/features/camera.js',
-  './src/features/account.js', './src/features/login.js', './src/features/notify.js', './src/features/notestyle.js', './src/features/onboard.js', './src/features/tour.js', './src/features/notice.js',
+  './src/features/account.js', './src/features/login.js', './src/features/notify.js', './src/features/notestyle.js', './src/features/onboard.js', './src/features/tour.js', './src/features/notice.js', './src/features/errors.js',
   ...['clean', 'photo', 'book', 'night'].map(t => `./assets/note-styles/nt-${t}.jpg`), './assets/landing/note-photo.jpg',
   ...['room', 'shoot', 'notify', 'book'].map(n => `./assets/promo/app-${n}.webp`),
   ...['board', 'chalk', 'notes', 'sticky'].map(n => `./assets/landing/photos/${n}.jpg`),

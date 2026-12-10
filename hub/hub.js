@@ -63,7 +63,8 @@ function gate(kind) {
 }
 
 /* ---------- หน้า ---------- */
-const TABS = { '': home, reports, notice, log };
+const TABS = { '': home, reports, users, control, log, errors };
+const NAV_OF = { errors: 'log' }; // หน้าย่อย → ไฮไลต์แท็บไหน
 let data = null, liveVersion = null, played = false;
 
 async function load() {
@@ -77,11 +78,14 @@ setInterval(stampTime, 30_000);
 async function route() {
   const key = location.hash.replace(/^#\/?/, '');
   const page = TABS[key] ? key : '';
-  document.querySelectorAll('#tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#/' + page));
+  const nav = NAV_OF[page] ?? page;
+  document.querySelectorAll('#tabs a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#/' + nav));
   try { if (!data) await load(); await TABS[page](); }
   catch (e) { if (e.status !== 401 && e.code !== '42501' && !/admin only/.test(e.message)) put(main, h('p', { class: 'empty' }, 'โหลดไม่สำเร็จ: ' + e.message + ' — กด "โหลดใหม่" ด้านบน')); }
 }
-const row = (label, v, extra) => h('div', h('span', label), h('b', { class: extra?.cls }, typeof v === 'number' ? n(v) : v, extra?.small ? h('small', extra.small) : null));
+const row = (label, v, extra) => h(extra?.href ? 'a' : 'div', { href: extra?.href, class: extra?.href ? 'go' : null }, h('span', label),
+  h('b', { class: extra?.cls }, typeof v === 'number' ? n(v) : v, extra?.small ? h('small', extra.small) : null));
+const intro = text => h('p', { class: 'intro' }, text);
 function trendOf(now, prev) {
   if (!prev) return null;
   const p = Math.round(((now - prev) / prev) * 100);
@@ -101,6 +105,12 @@ async function home() {
   if (data.push.devices && pushAge > 30) todo.push(['red', `แจ้งเตือนไม่ได้ส่งเลยมา ${Number.isFinite(pushAge) ? Math.floor(pushAge) + ' ชม.' : 'นาน'} อาจเสีย บอก Claude ให้ตรวจ`]);
   if (g.kids_overdue) todo.push(['amber', `เด็ก ${n(g.kids_overdue)} คนมีงานเลยกำหนดค้าง รวม ${n(g.overdue_now)} งานในเดือนนี้`]);
   if (data.leaving.d30) todo.push(['amber', `${n(data.leaving.d30)} คนลบบัญชีในเดือนนี้`, '#/log', 'ดูเหตุผล']);
+  const er = data.errors || {};
+  if (er.new_24h) todo.push(['red', `แอปมีปัญหาใหม่ ${n(er.new_24h)} เรื่องในเครื่องเด็ก ${n(er.people_24h)} คน`, '#/errors', 'ดู']);
+  else if (er.open) todo.push(['amber', `ปัญหาในเครื่องเด็กที่ยังไม่แก้ ${n(er.open)} เรื่อง`, '#/errors', 'ดู']);
+  const sw = data.switches || {};
+  if (sw.chat && !sw.chat.on) todo.push(['amber', 'แชทปิดอยู่ทั้งแอป', '#/control', 'เปิด']);
+  if (sw.rooms_new && !sw.rooms_new.on) todo.push(['amber', 'การสร้างห้องใหม่ปิดอยู่', '#/control', 'เปิด']);
   const nt = data.notice;
   if (nt?.body && (!nt.until_at || new Date(nt.until_at) > new Date())) todo.push(['ok', 'ประกาศกำลังขึ้นบนแอปของทุกคน', '#/notice', 'แก้']);
 
@@ -139,7 +149,7 @@ async function home() {
         row('เด็กที่จดงานสัปดาห์นี้', g.kids_noting_7d),
         row('งานที่ยังเปิดอยู่', g.open_now))),
       h('section', h('h2', 'คน'), h('div', { class: 'ledger' },
-        row('บัญชีทั้งหมด', u.total),
+        row('บัญชีทั้งหมด', u.total, { href: '#/users', small: data.suspended ? `ระงับ ${n(data.suspended)}` : null }),
         row('เปิดแอปวันนี้', u.active_1d),
         row('เปิดแอปใน 7 วัน', u.active_7d),
         row('สมัครใหม่ 7 วัน', u.new_7d))),
@@ -150,6 +160,7 @@ async function home() {
         row('ข้อความแชท 7 วัน', data.rooms.msgs_7d))),
       h('section', h('h2', 'ระบบ'), h('div', { class: 'ledger', id: 'sys' },
         row('รุ่นที่ออนไลน์', liveVersion || '…'),
+        row('ปัญหาในเครื่องเด็ก', er.open ? `${n(er.open)} เรื่อง` : 'ไม่มี', { href: '#/errors' }),
         row('คนเปิดแจ้งเตือน', data.push.people, { small: `${n(data.push.devices)} เครื่อง` }),
         row('แจ้งเตือนที่ส่ง 24 ชม.', data.push.sent_24h),
         row('ส่งแจ้งเตือนล่าสุด', when(data.push.last_sent))))),
@@ -204,6 +215,28 @@ function reportItem(r) {
       r.hidden && (r.kind === 'message' || r.kind === 'card') && h('button', { class: 'btn', onclick: act('restore', null, 'คืนให้ทุกคนเห็นแล้ว') }, 'คืนให้ทุกคนเห็น')));
 }
 
+/* ควบคุม — สวิตช์ฉุกเฉิน + ประกาศถึงทุกคน */
+const SWITCH = {
+  chat: ['แชทในห้อง', 'ปิดแล้วเด็กส่งข้อความในห้องไม่ได้ (อ่านของเก่าได้) ใช้ตอนแชทมีเรื่องวุ่นวาย'],
+  rooms_new: ['สร้างห้องใหม่', 'ปิดแล้วสร้างห้องใหม่ไม่ได้ ห้องเดิมใช้ได้ตามปกติ ใช้ตอนมีคนสร้างห้องสแปม'],
+};
+function switches() {
+  const sw = data.switches || {};
+  return h('section', h('h2', 'สวิตช์ฉุกเฉิน', h('small', 'มีผลกับทุกคนทันที')),
+    h('div', { class: 'ledger switches' }, Object.entries(SWITCH).map(([k, [label, tip]]) => {
+      const on = sw[k]?.on !== false;
+      const btn = h('button', { class: 'toggle', role: 'switch', 'aria-checked': String(on), 'aria-label': label, onclick: async () => {
+        if (on && !confirm(`ปิด${label}ทั้งแอป? เด็กทุกคนจะใช้ไม่ได้จนกว่าคุณจะเปิดคืน`)) return;
+        btn.disabled = true;
+        try { await rpc('hub_switch_set', { p_key: k, p_on: !on }); toast(on ? `ปิด${label}แล้ว` : `เปิด${label}แล้ว`); data = null; await load(); control(); }
+        catch (e) { toast('ไม่สำเร็จ: ' + e.message); btn.disabled = false; }
+      } }, h('i'));
+      return h('div', { class: 'sw' }, h('span', h('b', label, on ? '' : h('em', ' ปิดอยู่')), h('small', tip)), btn);
+    })));
+}
+async function control() {
+  return notice();
+}
 /* ประกาศ — ข้อความเดียวที่ขึ้นบนแอปของทุกคน */
 async function notice() {
   const cur = data.notice || {};
@@ -223,10 +256,10 @@ async function notice() {
   ta.addEventListener('input', paint);
   const save = async (body, btn, done) => {
     btn.disabled = true;
-    try { await rpc('hub_notice_set', { p_body: body, p_tone: tone, p_hours: dur.value ? Number(dur.value) : null }); toast(done); data = null; await load(); notice(); }
+    try { await rpc('hub_notice_set', { p_body: body, p_tone: tone, p_hours: dur.value ? Number(dur.value) : null }); toast(done); data = null; await load(); control(); }
     catch (e) { toast('ไม่สำเร็จ: ' + e.message); btn.disabled = false; }
   };
-  put(main, h('section',
+  put(main, intro('คุมแอปทั้งแอปจากตรงนี้ ทุกอย่างมีผลทันทีและลงประวัติไว้'), switches(), h('section', h('h2', 'ประกาศถึงทุกคน'),
     h('div', { class: 'form' },
       h('div', { class: 'state' + (live ? ' live' : '') }, h('i'), live ? 'ประกาศอยู่บนแอป' : 'ยังไม่มีประกาศ',
         live && cur.until_at ? h('small', `ถึง ${new Date(cur.until_at).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`) : null),
@@ -242,14 +275,18 @@ async function notice() {
 }
 
 /* บันทึก — ทุกอย่างที่ทำจาก Hub + เหตุผลที่คนลบบัญชี */
-const ACTION = { notice_on: 'ตั้งประกาศ', notice_off: 'หยุดประกาศ', report_hide: 'ซ่อนเนื้อหาที่ถูกรายงาน', report_dismiss: 'ปิดรายงานว่าไม่ผิด', report_restore: 'คืนเนื้อหาให้ทุกคนเห็น' };
+const ACTION = { notice_on: 'ตั้งประกาศ', notice_off: 'หยุดประกาศ', report_hide: 'ซ่อนเนื้อหาที่ถูกรายงาน', report_dismiss: 'ปิดรายงานว่าไม่ผิด', report_restore: 'คืนเนื้อหาให้ทุกคนเห็น',
+  user_suspend: 'ระงับบัญชี', user_unsuspend: 'เลิกระงับบัญชี', user_make_admin: 'ตั้งเป็นผู้ดูแล', user_remove_admin: 'เลิกเป็นผู้ดูแล',
+  error_fixed: 'ทำเครื่องหมายว่าแก้ปัญหาแล้ว', error_ignored: 'ไม่สนปัญหา', error_open: 'เปิดปัญหาอีกครั้ง' };
+const actionText = x => x.action === 'switch' ? `${x.detail?.on ? 'เปิด' : 'ปิด'}${SWITCH[x.detail?.key]?.[0] || 'สวิตช์'}` : ACTION[x.action] || x.action;
 async function log() {
-  const L = data.leaving;
-  put(main,
+  const L = data.leaving, er = data.errors || {};
+  put(main, intro('ทุกอย่างที่ทำจาก Hub เก็บไว้ 1 ปี และเหตุผลที่คนเลิกใช้'),
+    h('section', h('a', { class: 'todo-link', href: '#/errors' }, h('span', h('b', 'ปัญหาในเครื่องเด็ก'), h('small', er.open ? `ยังไม่แก้ ${n(er.open)} เรื่อง` : 'ตอนนี้ไม่มีปัญหาค้าง')), h('em', 'ดู'))),
     h('section', h('h2', 'สิ่งที่ทำจาก Hub', h('small', '30 รายการล่าสุด')),
       data.log.length ? h('div', { class: 'timeline' }, data.log.map(x => h('div',
-        h('span', ACTION[x.action] || x.action, x.detail?.kind ? ` (${KIND[x.detail.kind] || x.detail.kind})` : ''), h('time', when(x.at)),
-        h('small', [x.detail?.body ? `“${x.detail.body}”` : null, `โดย ${x.who}`].filter(Boolean).join(' ')))))
+        h('span', actionText(x), x.detail?.name ? ` ${x.detail.name}` : '', x.detail?.kind ? ` (${KIND[x.detail.kind] || x.detail.kind})` : ''), h('time', when(x.at)),
+        h('small', [x.detail?.body ? `“${x.detail.body}”` : x.detail?.message ? `“${x.detail.message}”` : null, `โดย ${x.who}`].filter(Boolean).join(' ')))))
         : h('p', { class: 'empty' }, 'ยังไม่ได้ทำอะไรจาก Hub')),
     h('section', h('h2', 'คนที่ลบบัญชี', h('small', `ทั้งหมด ${n(L.total)} คน`)),
       L.recent.length ? h('div', { class: 'timeline' }, L.recent.map(x => h('div',
@@ -258,11 +295,107 @@ async function log() {
         : h('p', { class: 'empty' }, 'ยังไม่มีใครลบบัญชี')));
 }
 
+/* ผู้ใช้ — ค้นหา ดูสรุป ระงับ ตั้งผู้ดูแล (ไม่เปิดงาน/โน้ตส่วนตัว เห็นแค่จำนวน) */
+let userQ = '', userOpen = null, userTimer;
+const PROVIDER = { google: 'Google', facebook: 'Facebook', apple: 'Apple', email: 'อีเมล' };
+async function users() {
+  const box = h('input', { type: 'search', class: 'search', placeholder: 'ค้นชื่อ @ชื่อผู้ใช้ หรืออีเมล', value: userQ, 'aria-label': 'ค้นหาผู้ใช้', enterkeyhint: 'search' });
+  const list = h('div', { class: 'people' }, h('p', { class: 'empty' }, 'กำลังโหลด…'));
+  const chips = h('div', { class: 'chips' }, [['', 'เปิดแอปล่าสุด'], ['!', 'ถูกระงับ'], ['@admin', 'ผู้ดูแล']].map(([q, l]) =>
+    h('button', { 'aria-pressed': String(userQ === q), onclick: () => { userQ = q; users(); } }, l)));
+  const run = async () => {
+    const rows = await rpc('hub_users', { p_q: userQ });
+    put(list, rows.length ? rows.map(personRow) : h('p', { class: 'empty' }, userQ ? 'ไม่เจอใครที่ตรงกับคำนี้' : 'ยังไม่มีผู้ใช้'));
+  };
+  box.addEventListener('input', () => { userQ = box.value.trim(); clearTimeout(userTimer); userTimer = setTimeout(() => { chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false')); run(); }, 250); });
+  put(main, intro('แตะชื่อเพื่อดูสรุปและจัดการบัญชี เห็นแค่จำนวนงาน ไม่เห็นว่าเป็นงานอะไร'), h('section', box, chips, list));
+  await run();
+  if (userQ && document.activeElement !== box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+}
+function personRow(p) {
+  const open = userOpen === p.id;
+  const name = p.name || (p.username ? '@' + p.username : p.email || 'ไม่มีชื่อ');
+  const face = p.avatar ? h('img', { src: p.avatar, alt: '', referrerpolicy: 'no-referrer', loading: 'lazy' }) : h('span', [...name][0] || '?');
+  face.addEventListener?.('error', () => face.replaceWith(h('span', [...name][0] || '?')));
+  const head = h('button', { class: 'who', 'aria-expanded': String(open), onclick: () => { userOpen = open ? null : p.id; el.replaceWith(personRow(p)); } },
+    h('i', { class: 'face' }, face),
+    h('span', h('b', name, p.role === 'admin' ? h('em', { class: 'tag' }, 'ผู้ดูแล') : null, p.suspended ? h('em', { class: 'tag red' }, 'ระงับ') : null),
+      h('small', [p.username && p.name ? '@' + p.username : null, p.email].filter(Boolean).join('  ') || 'ไม่มีอีเมล')),
+    h('time', p.last_seen ? when(p.last_seen) : 'ยังไม่เปิด'));
+  const el = h('article', { class: 'person' + (open ? ' open' : '') }, head);
+  if (!open) return el;
+  const act = (action, ask, done) => async e => {
+    if (ask && !confirm(ask)) return;
+    e.currentTarget.disabled = true;
+    try { const np = await rpc('hub_user_set', { p_user: p.id, p_action: action }); toast(done); data = null; load().catch(() => {}); el.replaceWith(personRow(np)); }
+    catch (err) { toast('ไม่สำเร็จ: ' + err.message); e.currentTarget.disabled = false; }
+  };
+  el.append(h('div', { class: 'detail' },
+    h('div', { class: 'ledger' },
+      row('งานทั้งหมด', p.tasks, { small: p.tasks ? `เสร็จ ${n(p.done)}` : null }),
+      row('ห้อง', p.rooms), row('เพื่อน', p.friends),
+      row('โดนรายงาน', p.reported ? `${n(p.reported)} ครั้ง` : 'ไม่เคย'),
+      row('แจ้งเตือน', p.push ? 'เปิดอยู่' : 'ปิด'),
+      row('เข้าด้วย', (p.providers || []).map(x => PROVIDER[x] || x).join(', ') || '—'),
+      row('สมัครเมื่อ', new Date(p.created).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }))),
+    h('div', { class: 'acts' },
+      p.suspended
+        ? h('button', { class: 'btn ink', onclick: act('unsuspend', null, 'เลิกระงับแล้ว เข้าแอปได้อีกครั้ง') }, 'เลิกระงับ')
+        : p.role !== 'admin' && h('button', { class: 'btn red', onclick: act('suspend', `ระงับบัญชี ${name}? เขาจะเข้าแอปไม่ได้ หลุดจากทุกเครื่องภายใน 1 ชั่วโมง และไม่ได้รับแจ้งเตือน (เลิกระงับได้ทีหลัง ข้อมูลไม่หาย)`, 'ระงับแล้ว') }, 'ระงับบัญชี'),
+      !p.suspended && (p.role === 'admin'
+        ? h('button', { class: 'btn', onclick: act('remove_admin', `เอา ${name} ออกจากผู้ดูแล?`, 'เลิกเป็นผู้ดูแลแล้ว') }, 'เลิกเป็นผู้ดูแล')
+        : h('button', { class: 'btn', onclick: act('make_admin', `ให้ ${name} เป็นผู้ดูแล? เขาจะเปิด Hub นี้ได้และทำได้ทุกอย่างเหมือนคุณ`, 'ตั้งเป็นผู้ดูแลแล้ว') }, 'ตั้งเป็นผู้ดูแล')))));
+  return el;
+}
+
+/* ปัญหาในเครื่องเด็ก — แอปส่งมาเอง · คัดลอกไปให้ Claude แก้ได้ในปุ่มเดียว */
+let errMode = 'open';
+async function errors() {
+  const list = await rpc('hub_errors', { p_status: errMode });
+  put(main,
+    h('a', { class: 'back', href: '#/log' }, '‹ บันทึก'),
+    intro('แอปส่งปัญหามาเองเมื่อมีอะไรพังในเครื่องเด็ก กด "คัดลอกให้ Claude" แล้ววางในแชทกับ Claude เพื่อให้แก้'),
+    h('section',
+      h('div', { class: 'switch' }, [['open', 'ยังไม่แก้'], ['fixed', 'แก้แล้ว'], ['ignored', 'ไม่สนใจ']].map(([k, l]) =>
+        h('button', { 'aria-pressed': String(errMode === k), onclick: () => { errMode = k; errors(); } }, l))),
+      list.length ? h('div', { class: 'reports' }, list.map(errorItem))
+        : h('p', { class: 'empty' }, errMode === 'open' ? 'ไม่มีปัญหาค้าง แอปทำงานปกติ' : 'ยังไม่มีรายการ')));
+}
+function errorItem(x) {
+  const brief = [`ปัญหาในแอป SABAii (จาก Hub)`, `ข้อความ: ${x.message}`, `รุ่น ${x.version || '?'} · หน้า ${x.page || '?'} · ${x.ua || ''}`,
+    `เกิด ${x.count} ครั้ง กับเด็ก ${x.people} คน · ล่าสุด ${new Date(x.last).toLocaleString('th-TH')}`, x.stack ? `\n${x.stack}` : '', `\nช่วยหาสาเหตุและแก้ให้หน่อย`].join('\n');
+  const set = (status, done) => async e => {
+    e.currentTarget.disabled = true;
+    try { await rpc('hub_error_set', { p_fp: x.fp, p_status: status }); toast(done); data = null; await load(); errors(); }
+    catch (err) { toast('ไม่สำเร็จ: ' + err.message); e.currentTarget.disabled = false; }
+  };
+  return h('article', { class: 'rep' },
+    h('header', h('span', { class: 'tag ' + (x.people_7d > 2 ? 'red' : 'amber') }, `เด็ก ${n(x.people)} คน`), h('span', `${n(x.count)} ครั้ง ล่าสุด ${when(x.last)}`)),
+    h('blockquote', { class: 'code' }, x.message),
+    h('p', `รุ่น ${x.version || '?'} หน้า ${x.page || '?'} บน ${x.ua || 'ไม่ทราบ'}`),
+    h('div', { class: 'acts' },
+      h('button', { class: 'btn ink', onclick: async e => {
+        try { await navigator.clipboard.writeText(brief); toast('คัดลอกแล้ว วางในแชทกับ Claude ได้เลย'); }
+        catch { prompt('คัดลอกข้อความนี้ไปให้ Claude', brief); }
+      } }, 'คัดลอกให้ Claude'),
+      x.status !== 'fixed' && h('button', { class: 'btn', onclick: set('fixed', 'ทำเครื่องหมายว่าแก้แล้ว ถ้าเกิดอีกในรุ่นใหม่จะกลับมาเอง') }, 'แก้แล้ว'),
+      x.status === 'open' ? h('button', { class: 'btn', onclick: set('ignored', 'ย้ายไปไม่สนใจแล้ว') }, 'ไม่สนใจ')
+        : h('button', { class: 'btn', onclick: set('open', 'ย้ายกลับไปยังไม่แก้แล้ว') }, 'ย้ายกลับ')));
+}
+
 /* ---------- เริ่ม ---------- */
+// โหลดตัวเลขใหม่เองทุก 1 นาทีที่เปิดดูอยู่ (ไม่รบกวนตอนพิมพ์หรือเปิดรายละเอียดอยู่)
+setInterval(async () => {
+  if (document.visibilityState !== 'visible' || !data) return;
+  const typing = document.activeElement?.matches?.('input, textarea, select') || document.querySelector('textarea')?.value;
+  try { data = await rpc('hub_overview'); const b = $('#badge'); b.hidden = !data.reports.open_items; b.textContent = data.reports.open_items; stampTime(); } catch { return; }
+  const page = location.hash.replace(/^#\/?/, '');
+  if (!typing && (page === '' || page === 'log')) route();
+}, 60_000);
 $('#refresh').addEventListener('click', async e => {
   const b = e.currentTarget; b.classList.add('spin'); data = null; liveVersion = null;
   await route(); b.classList.remove('spin');
 });
-addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { $('#toast').classList.remove('show'); route(); scrollTo(0, 0); });
 if (!cloud.user()) gate('signin');
 else route();

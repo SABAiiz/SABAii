@@ -23,6 +23,8 @@ const OVERVIEW = {
   leaving: { d30: 1, total: 1, recent: [{ at: new Date(Date.now() - 2 * 864e5).toISOString(), age: 6, items: 4, reason: 'ใช้ไม่เป็น' }] },
   notice: { body: null, tone: 'info', until_at: null, updated_at: new Date().toISOString() },
   log: [],
+  switches: { chat: { on: true }, rooms_new: { on: true } },
+  errors: { open: 1, new_24h: 1, people_24h: 2 }, suspended: 0,
 };
 const REPORTS = [
   { kind: 'message', target: 'm1', count: 2, reasons: ['bully'], details: ['ด่าเพื่อนในห้อง'], snapshot: { body: 'แกมันโง่ที่สุดในห้อง' }, status: 'open', room: 'ม.2/3', author: { name: 'ต้น', username: 'ton', reported: 3 }, hidden: false, last: new Date().toISOString() },
@@ -30,6 +32,11 @@ const REPORTS = [
 ];
 
 let admin = true, notice = null; const calls = [];
+const USERS = [
+  { id: 'u1', name: 'มิ้นท์', username: 'mint', email: 'mint@example.com', avatar: null, role: 'user', providers: ['google'], created: '2026-11-28T10:00:00Z', last_seen: new Date(Date.now() - 600e3).toISOString(), suspended: false, tasks: 26, done: 13, rooms: 2, friends: 1, reported: 0, push: true, onboarded: true },
+  { id: 'u2', name: 'ต้น', username: 'ton', email: 'ton@example.com', avatar: null, role: 'user', providers: ['email'], created: '2026-12-01T10:00:00Z', last_seen: new Date(Date.now() - 2 * 864e5).toISOString(), suspended: false, tasks: 4, done: 0, rooms: 1, friends: 0, reported: 3, push: false, onboarded: true },
+];
+const ERRORS = [{ fp: 'f1', message: "TypeError: Cannot read properties of undefined (reading 'due_date')", stack: 'TypeError\n    at draw (home.js:10:5)', version: '0.53.0', page: '#/home', ua: 'Chrome Android (แอปที่ติดตั้ง)', count: 7, people: 2, people_7d: 2, first: new Date(Date.now() - 3600e3).toISOString(), last: new Date(Date.now() - 600e3).toISOString(), status: 'open' }];
 async function supa(route) {
   const req = route.request(), p = new URL(req.url()).pathname;
   const json = (status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
@@ -41,6 +48,12 @@ async function supa(route) {
   if (p === '/rest/v1/rpc/hub_reports') return json(200, body.p_status === 'open' ? REPORTS : []);
   if (p === '/rest/v1/rpc/hub_report_act') return json(200, { ok: true, reports: 2 });
   if (p === '/rest/v1/rpc/hub_notice_set') { notice = body.p_body ? { body: body.p_body, tone: body.p_tone, until_at: null, updated_at: new Date().toISOString() } : null; return json(200, notice || OVERVIEW.notice); }
+  if (p === '/rest/v1/rpc/hub_switch_set') { OVERVIEW.switches[body.p_key] = { on: body.p_on }; return json(200, OVERVIEW.switches); }
+  if (p === '/rest/v1/rpc/hub_users') return json(200, body.p_q === '!' ? USERS.filter(u => u.suspended) : USERS.filter(u => !body.p_q || (u.name + u.username + u.email).includes(body.p_q)));
+  if (p === '/rest/v1/rpc/hub_user_set') { const u = USERS.find(x => x.id === body.p_user); u.suspended = body.p_action === 'suspend'; return json(200, u); }
+  if (p === '/rest/v1/rpc/hub_errors') return json(200, ERRORS.filter(e => e.status === body.p_status));
+  if (p === '/rest/v1/rpc/hub_error_set') { ERRORS.find(e => e.fp === body.p_fp).status = body.p_status; return json(200, null); }
+  if (p === '/rest/v1/rpc/log_client_error') return json(200, null);
   if (p === '/rest/v1/rpc/app_notice_get') return json(200, notice ? { body: notice.body, tone: notice.tone, v: 42 } : null);
   if (p === '/rest/v1/items') return json(200, []);
   if (p === '/rest/v1/rpc/sync_push') return json(200, 0);
@@ -115,7 +128,28 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
   const act = calls.find(([p]) => p.endsWith('hub_report_act'));
   check('ซ่อนข้อความ = เรียก hub_report_act ถูกชิ้น', act && act[1].p_kind === 'message' && act[1].p_target === 'm1' && act[1].p_action === 'hide');
 
-  await page.click('a[data-t=notice]');
+  // ผู้ใช้: ค้นหา → แตะ → ระงับ
+  page.on('dialog', d => d.accept());
+  await page.click('a[data-t=users]');
+  await page.waitForSelector('.person');
+  check('ผู้ใช้: รายชื่อล่าสุด', (await page.$$('.person')).length === 2);
+  await page.fill('.search', 'ton');
+  await page.waitForFunction(() => document.querySelectorAll('.person').length === 1);
+  await page.click('.person .who');
+  await page.waitForSelector('.person.open .detail');
+  check('ผู้ใช้: เห็นสรุป (งาน/โดนรายงาน) ไม่เห็นเนื้อหางาน', (await page.textContent('.detail')).includes('3 ครั้ง'));
+  await shot(page, 'hub-5-users');
+  await page.click('.detail .btn.red');
+  await page.waitForSelector('.person .tag.red');
+  const us = calls.find(([p]) => p.endsWith('hub_user_set'));
+  check('ผู้ใช้: ระงับบัญชีถูกคน', us && us[1].p_user === 'u2' && us[1].p_action === 'suspend');
+
+  await page.click('a[data-t=control]');
+  await page.waitForSelector('.toggle');
+  await page.click('.sw:first-child .toggle');
+  await page.waitForSelector('.sw:first-child .toggle[aria-checked=false]');
+  const swc = calls.find(([p]) => p.endsWith('hub_switch_set'));
+  check('ควบคุม: ปิดแชททั้งแอป', swc && swc[1].p_key === 'chat' && swc[1].p_on === false);
   await page.waitForSelector('textarea');
   await page.fill('textarea', 'คืนนี้ 20:00 ปิดปรับปรุง 10 นาที งานที่จดไว้ไม่หาย');
   await page.click('.switch button:nth-child(2)');
@@ -130,6 +164,13 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
   await page.waitForSelector('.timeline');
   check('บันทึก: เหตุผลที่ลบบัญชี', (await page.textContent('main')).includes('ใช้ไม่เป็น'));
   await shot(page, 'hub-4-log');
+  await page.click('.todo-link');
+  await page.waitForSelector('.rep .code');
+  check('ปัญหา: เห็นปัญหาในเครื่องเด็ก', (await page.textContent('.rep .code')).includes('due_date'));
+  await shot(page, 'hub-6-errors');
+  await page.click('.rep .acts .btn:nth-child(2)');
+  await page.waitForSelector('.empty');
+  check('ปัญหา: ทำเครื่องหมายแก้แล้ว', calls.some(([p, b]) => p.endsWith('hub_error_set') && b.p_status === 'fixed'));
   await page.click('a[data-t=home]');
   await page.waitForSelector('.lead');
 
@@ -147,6 +188,12 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
     await app.waitForTimeout(4500);
     check('แอป: ปิดแล้วไม่เด้งซ้ำ', !(await app.$('#app-notice')));
   }
+  // แอปส่งปัญหาในเครื่องไป Hub เอง (ไม่ส่งรหัสงานในที่อยู่)
+  await app.evaluate(() => { location.hash = '#/task/0f3c2a1b-1111-2222-3333-444455556666'; setTimeout(() => { throw new Error('ทดสอบพังในเครื่อง'); }); });
+  await app.waitForTimeout(800);
+  const le = calls.find(([p]) => p.endsWith('log_client_error'));
+  check('แอป: ส่งปัญหาไป Hub (รุ่น + หน้า ไม่มีรหัส)', le && le[1].p_message.includes('ทดสอบพังในเครื่อง') && le[1].p_version === '0.53.0' && !/[0-9a-f]{16}/.test(le[1].p_page));
+  errors.splice(errors.findIndex(e => e.includes('ทดสอบพังในเครื่อง')) >>> 0, 1);
   check('ไม่มี error ในหน้า', !errors.length, errors.join(' | '));
   await browser.close();
   const ok = results.every(Boolean);
