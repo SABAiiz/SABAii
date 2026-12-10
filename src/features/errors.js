@@ -19,10 +19,12 @@ export function watchErrors(cloud) {
       if (!message || NOISE.test(message) || err?.offline || err?.name === 'CloudError' || sent.size >= 5 || sent.has(message)) return;
       if (!cloud.user() || !navigator.onLine) return;
       sent.add(message);
+      // ข้อความ error บางอันมีข้อมูลผู้ใช้ติดมา (อีเมล เบอร์ ตัวเลขยาว) — ตัดออกก่อนส่ง
+      const clean = t => String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[อีเมล]').replace(/\d{6,}/g, '#');
       const page = (location.hash || '#/home').replace(/[0-9a-f-]{16,}/gi, ':id').slice(0, 80); // ไม่ส่งรหัสงาน/ห้อง
       cloud.rpc('log_client_error', {
-        p_message: (err?.name && !message.startsWith(err.name) ? err.name + ': ' : '') + message,
-        p_stack: String(err?.stack || '').slice(0, 2000) || null,
+        p_message: clean((err?.name && !message.startsWith(err.name) ? err.name + ': ' : '') + message),
+        p_stack: clean(String(err?.stack || '').slice(0, 2000)) || null,
         p_version: globalThis.SABAII_VERSION || null, p_page: page, p_ua: browser(),
       }).catch(() => {});
     } catch {}

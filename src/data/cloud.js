@@ -220,6 +220,23 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       return (await r.json())[0] || null;
     },
     /** เปิดแอป = ยังใช้อยู่ (เซิร์ฟเวอร์เขียนจริงอย่างมาก 1 ครั้ง / 10 นาที) · ล้มก็ไม่เป็นไร */
+    /** 0.53 รหัส 2 ชั้น (แอป Authenticator) — SABAii Hub บังคับใช้ ผู้ใช้ทั่วไปไม่เกี่ยว
+        mfaLevel: 'aal2' = ยืนยันรหัส 2 ชั้นในเครื่องนี้แล้ว · factors: วิธีที่ตั้งไว้ (status verified/unverified) */
+    async mfaLevel() {
+      const t = await token();
+      try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).aal || 'aal1'; } catch { return 'aal1'; }
+    },
+    async mfaFactors() { return ((await (await api('/auth/v1/user')).json()).factors || []).filter(f => f.factor_type === 'totp'); },
+    /** เริ่มตั้ง: คืน { id, totp: { qr_code, secret, uri } } — ยังไม่มีผลจนกว่าจะ mfaVerify ด้วยรหัสจากแอป */
+    async mfaEnroll(name) { return (await api('/auth/v1/factors', { method: 'POST', body: { factor_type: 'totp', friendly_name: name, issuer: 'SABAii' } })).json(); },
+    async mfaRemove(id) { await api(`/auth/v1/factors/${encodeURIComponent(id)}`, { method: 'DELETE' }); },
+    /** ส่งรหัส 6 หลัก → เซิร์ฟเวอร์ออกการเข้าสู่ระบบใหม่ระดับ aal2 (เก็บแทนของเดิม) */
+    async mfaVerify(id, code) {
+      const f = encodeURIComponent(id);
+      const ch = await (await api(`/auth/v1/factors/${f}/challenge`, { method: 'POST', body: {} })).json();
+      const r = await api(`/auth/v1/factors/${f}/verify`, { method: 'POST', body: { challenge_id: ch.id, code: String(code).replace(/\D/g, '').slice(0, 6) } });
+      save(fromAuth(await r.json()));
+    },
     /** เรียกฟังก์ชันในฐานข้อมูล (rpc) ในนามผู้ใช้ */
     async rpc(name, body = {}) {
       const r = await api(`/rest/v1/rpc/${name}`, { method: 'POST', body });

@@ -32,6 +32,9 @@ const REPORTS = [
 ];
 
 let admin = true, notice = null; const calls = [];
+// รหัส 2 ชั้นปลอม: token ระดับ aal1 ตอนเริ่ม · ยืนยันรหัส 123456 แล้วได้ token aal2
+const jwt = aal => 'h.' + Buffer.from(JSON.stringify({ sub: SESSION.user.id, aal })).toString('base64url') + '.s';
+let factors = [];
 const USERS = [
   { id: 'u1', name: 'มิ้นท์', username: 'mint', email: 'mint@example.com', avatar: null, role: 'user', providers: ['google'], created: '2026-11-28T10:00:00Z', last_seen: new Date(Date.now() - 600e3).toISOString(), suspended: false, tasks: 26, done: 13, rooms: 2, friends: 1, reported: 0, push: true, onboarded: true },
   { id: 'u2', name: 'ต้น', username: 'ton', email: 'ton@example.com', avatar: null, role: 'user', providers: ['email'], created: '2026-12-01T10:00:00Z', last_seen: new Date(Date.now() - 2 * 864e5).toISOString(), suspended: false, tasks: 4, done: 0, rooms: 1, friends: 0, reported: 3, push: false, onboarded: true },
@@ -43,7 +46,17 @@ async function supa(route) {
   if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
   const body = req.postData() ? JSON.parse(req.postData()) : null;
   calls.push([p, body]);
+  const aal2 = (req.headers()['authorization'] || '').includes(jwt('aal2').split('.')[1]);
   if (p.startsWith('/rest/v1/rpc/hub_') && !admin) return json(403, { code: '42501', message: 'admin only' });
+  if (p.startsWith('/rest/v1/rpc/hub_') && !aal2) return json(403, { code: '42501', message: 'mfa required' });
+  if (p === '/auth/v1/user') return json(200, { id: SESSION.user.id, factors });
+  if (p === '/auth/v1/factors' && req.method() === 'POST') { factors = [{ id: 'fac1', factor_type: 'totp', status: 'unverified' }]; return json(200, { id: 'fac1', type: 'totp', totp: { qr_code: 'data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="4" height="4"/><rect x="6" y="6" width="4" height="4"/></svg>', secret: 'ABCDEFGHIJKL', uri: 'otpauth://totp/SABAii:test?secret=ABCDEFGHIJKL' } }); }
+  if (p === '/auth/v1/factors/fac1/challenge') return json(200, { id: 'ch1' });
+  if (p === '/auth/v1/factors/fac1/verify') {
+    if (body.code !== '123456') return json(422, { error_code: 'mfa_verification_failed', msg: 'Invalid TOTP code entered' });
+    factors = [{ id: 'fac1', factor_type: 'totp', status: 'verified' }];
+    return json(200, { access_token: jwt('aal2'), refresh_token: 'RT2', expires_in: 3600, user: { id: SESSION.user.id, email: SESSION.user.email } });
+  }
   if (p === '/rest/v1/rpc/hub_overview') return json(200, { ...OVERVIEW, notice: notice ? { ...notice } : OVERVIEW.notice });
   if (p === '/rest/v1/rpc/hub_reports') return json(200, body.p_status === 'open' ? REPORTS : []);
   if (p === '/rest/v1/rpc/hub_report_act') return json(200, { ok: true, reports: 2 });
@@ -57,7 +70,7 @@ async function supa(route) {
   if (p === '/rest/v1/rpc/app_notice_get') return json(200, notice ? { body: notice.body, tone: notice.tone, v: 42 } : null);
   if (p === '/rest/v1/items') return json(200, []);
   if (p === '/rest/v1/rpc/sync_push') return json(200, 0);
-  if (p === '/rest/v1/profiles') return json(200, [{ id: SESSION.user.id, onboarded_at: '2026-12-01T00:00:00Z', display_name: 'ทดสอบ' }]);
+  if (p === '/rest/v1/profiles') return json(200, [{ id: SESSION.user.id, onboarded_at: '2026-12-01T00:00:00Z', display_name: 'ทดสอบ', role: admin ? 'admin' : 'user' }]);
   return json(200, {});
 }
 async function serve(route) {
@@ -73,7 +86,7 @@ async function context(browser, signedIn) {
   await ctx.route('https://sabaii.test/**', serve);
   await ctx.route('https://*.supabase.co/**', supa);
   if (!SHOTS) await ctx.route('https://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' })); // เก็บภาพ = ใช้ฟอนต์จริง
-  if (signedIn) await ctx.addInitScript(s => { try { localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); } catch {} }, JSON.stringify(SESSION));
+  if (signedIn) await ctx.addInitScript(s => { try { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('sabaii-auth', s); sessionStorage.setItem('seeded', '1'); } } catch {} }, JSON.stringify({ ...SESSION, access_token: jwt('aal1') }));
   return ctx;
 }
 const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true }); } };
@@ -100,6 +113,7 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
   await page.waitForSelector('.gate h1');
   check('ไม่ใช่แอดมิน = ไม่เห็นตัวเลข', (await page.textContent('.gate h1')).includes('ยังไม่ใช่ผู้ดูแล') && !(await page.$('.lead')));
   check('ไม่ใช่แอดมิน = ไม่โชว์แท็บ', await page.isHidden('#tabs'));
+  check('ไม่ใช่แอดมิน = ไม่ถูกชวนตั้งรหัส 2 ชั้น', !calls.some(([p]) => p.startsWith('/auth/v1/factors')));
   await shot(page, 'hub-0-not-admin');
   await ctx.close();
 
@@ -108,6 +122,15 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
   ctx = await context(browser, true); page = await ctx.newPage();
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(BASE + 'hub/');
+  // รหัส 2 ชั้น: ยังไม่เคยตั้ง → หน้าตั้งค่า (QR + ปุ่มเพิ่มในแอป) → รหัสผิด → รหัสถูก → เข้า Hub
+  await page.waitForSelector('.gate.setup');
+  check('2 ชั้น: แอดมินที่ยังไม่ยืนยัน = ต้องตั้งก่อน ไม่เห็นตัวเลข', !(await page.$('.lead')) && !calls.some(([p]) => p === '/rest/v1/rpc/hub_overview'));
+  check('2 ชั้น: มี QR และปุ่มเปิดแอป Authenticator', !!(await page.$('.qr')) && (await page.getAttribute('a[href^="otpauth:"]', 'href')).startsWith('otpauth://'));
+  await shot(page, 'hub-7-mfa-setup');
+  await page.fill('.otp', '000000'); await page.click('.gate > .acts .btn.ink');
+  await page.waitForFunction(() => document.querySelector('.err')?.textContent);
+  check('2 ชั้น: รหัสผิด = บอกชัด ไม่เข้า', (await page.textContent('.err')).includes('รหัสไม่ถูก') && !(await page.$('.lead')));
+  await page.fill('.otp', '123456'); await page.click('.gate > .acts .btn.ink');
   await page.waitForSelector('.lead .ans');
   check('ภาพรวม: ส่งทัน 10 จาก 44 งาน = 44 ช่อง เต็ม 10', (await page.textContent('.lead .ans')).replace(/\s/g, '') === '10จาก44งาน' && (await page.$$('.cells i')).length === 44 && (await page.$$('.cells i.on')).length === 10);
   check('ภาพรวม: เตือนรายงานค้าง', (await page.textContent('.todo')).includes('ถูกรายงาน 2 ชิ้น'));
@@ -194,6 +217,17 @@ const shot = async (page, name) => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursiv
   const le = calls.find(([p]) => p.endsWith('log_client_error'));
   check('แอป: ส่งปัญหาไป Hub (รุ่น + หน้า ไม่มีรหัส)', le && le[1].p_message.includes('ทดสอบพังในเครื่อง') && le[1].p_version === '0.53.0' && !/[0-9a-f]{16}/.test(le[1].p_page));
   errors.splice(errors.findIndex(e => e.includes('ทดสอบพังในเครื่อง')) >>> 0, 1);
+  // เครื่องใหม่ (ตั้งรหัส 2 ชั้นไว้แล้ว) → ถามรหัส 6 หลัก · ครบ 6 หลักแล้วยืนยันเอง
+  const ctx2 = await context(browser, true), p2 = await ctx2.newPage();
+  p2.on('pageerror', e => errors.push(e.message));
+  await p2.goto(BASE + 'hub/');
+  await p2.waitForSelector('.gate .otp');
+  check('2 ชั้น: เครื่องใหม่ถามรหัส', (await p2.textContent('.gate h1')).includes('ใส่รหัส 2 ชั้น'));
+  await shot(p2, 'hub-8-mfa-code');
+  await p2.type('.otp', '123456');
+  await p2.waitForSelector('.lead');
+  check('2 ชั้น: ใส่ครบ 6 หลักแล้วเข้า Hub เอง', true);
+  await ctx2.close();
   check('ไม่มี error ในหน้า', !errors.length, errors.join(' | '));
   await browser.close();
   const ok = results.every(Boolean);

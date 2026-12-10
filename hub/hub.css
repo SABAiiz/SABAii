@@ -230,3 +230,18 @@ textarea { min-height: 112px; resize: vertical; }
 .detail .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 #toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 @media (min-width: 760px) { #toast { bottom: max(22px, env(safe-area-inset-bottom)); } }
+
+/* ---------- รหัส 2 ชั้น ---------- */
+.otp { display: block; width: 100%; max-width: 260px; margin: 6px 0 4px; background: var(--sheet); border: 1.5px solid var(--rule); border-radius: 14px; padding: 14px 16px; font: 600 28px/1 var(--head); letter-spacing: .3em; font-variant-numeric: tabular-nums; text-align: center; }
+.otp::placeholder { color: #C3C9D6; }
+.otp:focus { border-color: var(--ink-2); outline: none; }
+.err { color: var(--red); font-size: 14px; min-height: 22px; margin: 4px 0 6px; }
+.gate .hint { margin-top: 26px; }
+.steps { list-style: none; counter-reset: s; display: grid; gap: 22px; margin: 6px 0 22px; }
+.steps li { counter-increment: s; display: grid; gap: 6px; padding-left: 40px; position: relative; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: -1px; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font: 700 14px/28px var(--head); text-align: center; }
+.steps b { font: 600 16px var(--head); }
+.steps span { font-size: 14.5px; color: var(--ink-2); }
+.qr { background: #fff; border-radius: 12px; padding: 10px; box-shadow: inset 0 0 0 1.5px var(--rule); margin-top: 6px; }
+.gate.setup { max-width: 520px; }
+.gate .acts { margin-top: 4px; }
