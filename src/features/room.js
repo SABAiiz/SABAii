@@ -963,9 +963,10 @@ async function leave() {
   if (await call('room_leave', { p_room: room.id }, `ออกจากห้อง ${room.name} แล้ว`)) { rm.cur = null; rm.view = null; await exitSettings(); load(true); rerender(); }
 }
 /** 0.32 แถบห้องบนสุด (แบบ A): ชิปห้องเรียงแถวเดียว แตะ = สลับทันที · เลขแดง = ของใหม่ที่ยังไม่เห็น · + = สร้าง/เข้าห้อง
-    มีห้องเดียว = ไม่มีแถบ (หน้าเหมือนเดิม) */
+    0.53.63 เจ้าของ: "ปุ่มบวกให้มันมีเสมอ" — เดิมมีห้องเดียวแล้วแถบหาย (ปุ่ม + หายไปด้วย ไม่ว่าเป็นหัวห้องหรือสมาชิก)
+    ตอนนี้มีห้องอย่างน้อย 1 ห้อง = แสดงแถบ + ปุ่ม + เสมอ */
 function roomPills() {
-  if ((rm.rooms?.length || 0) < 2) return '';
+  if (!rm.rooms?.length) return '';
   const el = h('div.rm-pills', { role: 'tablist', 'aria-label': 'ห้องของฉัน' },
     rm.rooms.map(r => h('button.rm-pill' + (r.id === rm.cur ? '.on' : ''), { role: 'tab', 'aria-selected': String(r.id === rm.cur), 'data-room': r.id,
       onclick: () => { if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; pickRoom(r.id); } }, 'aria-label': `${KINDS[kindOf(r)].label} ${r.name}${(r.fresh || chatN(r)) && r.id !== rm.cur ? ` · ของใหม่ ${(r.fresh || 0) + chatN(r)}` : ''}` },

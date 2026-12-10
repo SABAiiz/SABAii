@@ -5398,3 +5398,30 @@ body.note-mode.focus-on:not(.nt-book) #note-chip { font-weight: 700; }
 body.note-mode.focus-on:not(.nt-book) #note-chip :is(.cn, .ct, small, span) { color: inherit; opacity: 1; }
 body.note-mode.focus-on:not(.nt-book) #note-chip .cn::after { opacity: .4; }
 body.note-mode.focus-on:not(.nt-book).has-lib:not(.wall-on) #note-back { box-shadow: 0 6px 18px -8px rgba(0,0,0,.38), inset -1px 0 0 rgba(11,27,77,.1); }
+/* ---- 0.53.63 เจ้าของ: แถบชิปห้องบนสุด "ปรับให้เห็นชัด ไม่ใช้สีนี้" (ห้องที่เลือกเคยเป็นกรมท่าเข้ม/สีธีมห้อง)
+   ห้องที่เลือก = ฟ้าแอป (แบบเดียวกับแท็บ "ต้องทำ") · ห้องอื่น = ขาวทึบ ขอบเทาอ่อน ตัวหนังสือกรมท่า · + = ขาว เครื่องหมายฟ้า
+   คลาสซ้ำ (.rm-pill.rm-pill) = ชนะกฎสีธีมห้องเดิม (.rm-cover:not(.dk) ...) โดยไม่ต้องใช้ !important */
+.rm-pills .rm-pill.rm-pill:not(.on) { background: #fff; color: #0B1B4D; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 0 0 0 1.5px #DCE3EE, 0 3px 8px -5px rgba(11,27,77,.25); font-weight: 700; }
+.rm-pills .rm-pill.rm-pill.on { background: #0A6CF1; color: #fff; font-weight: 800; box-shadow: 0 6px 14px -8px rgba(10,108,241,.75); }
+.rm-pills .rm-pill.rm-pill.on i { box-shadow: 0 0 0 2px #fff; }
+.rm-pills .rm-pill.rm-pill.add { color: #0A6CF1; font-size: 20px; font-weight: 800; min-width: 40px; justify-content: center; padding: 0 12px; }
+.rm-pills .rm-pill.rm-pill:not(.on):active { transform: scale(.96); }
+/* ---- 0.53.63 เจ้าของ: กล่องตกแต่งห้อง "ทำอนิเมชั่นหน่อย"
+   ตัวอย่าง: พื้นหลังเดิมจางออกทับของใหม่ (สำเนาที่ JS วางไว้ .rt-ghost) · โลโก้ใหม่เด้งขึ้น (.rt-pop)
+   ปุ่มเลือก: กดยุบ · ที่เลือกใหม่เด้งนิด ๆ แล้วขอบฟ้าค่อย ๆ ขึ้น (ไม่เด้งตอนเปิดกล่อง เพราะ animation ผูกกับการเปลี่ยนค่า aria-checked ผ่าน transition) */
+.rt-cover > .rt-ghost { position: absolute; inset: 0; margin: 0; z-index: 5; pointer-events: none; animation: rtGhost .42s ease forwards; }
+@keyframes rtGhost { to { opacity: 0; } }
+.rt-cover .rlogo.rt-pop { animation: rtPop .46s cubic-bezier(.3,1.5,.45,1); }
+@keyframes rtPop { 0% { transform: scale(.55) rotate(-8deg); opacity: .2; } 100% { transform: none; opacity: 1; } }
+.rt-emojis > button, .rt-sw { transition: transform .32s cubic-bezier(.3,1.45,.45,1), box-shadow .22s ease, background-color .22s ease; }
+.rt-emojis > button > *, .rt-sw > span { transition: transform .32s cubic-bezier(.3,1.45,.45,1); }
+.rt-emojis > button:active, .rt-sw:active { transform: scale(.92); transition-duration: .1s; }
+.rt-emojis > button[aria-checked="true"] > :first-child { transform: scale(1.14); }
+.rt-sw[aria-checked="true"] > span { transform: translateY(-2px); }
+.rt-photo, .rt-lgph { transition: transform .25s cubic-bezier(.3,1.45,.45,1); }
+.rt-photo:active, .rt-lgph:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .rt-cover > .rt-ghost { display: none; } .rt-cover .rlogo.rt-pop { animation: none; }
+  .rt-emojis > button, .rt-sw, .rt-emojis > button > *, .rt-sw > span, .rt-photo, .rt-lgph { transition: none; }
+}

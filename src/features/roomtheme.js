@@ -86,15 +86,30 @@ export function themeSheet(room, deps) {
   const fake = () => ({ ...room, theme: { p: st.preset, photo: st.photo, logo: st.logo, emoji: st.emoji } });
 
   const preview = h('div.rt-cover');
+  // 0.53.63 เจ้าของ: "ทำอนิเมชั่นหน่อย" — paint() สร้างของในตัวอย่างใหม่ทุกครั้ง (ไม่มีอะไรให้เลื่อน) จึงทำเองตรงนี้:
+  //  เปลี่ยนพื้นหลัง = เก็บสำเนาหน้าตาเดิมวางทับแล้วจางออก (ค่อย ๆ เปลี่ยนสี) · เปลี่ยนโลโก้ = โลโก้ใหม่เด้งขึ้นมา
+  let lastBg = null, lastLg = null;
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const paint = () => {
+    const lgNow = local.logo || (st.logo && url('logo')) || '';
+    const bgKey = (local.photo || st.photo || '') + '|' + st.preset, lgKey = lgNow + '|' + (st.emoji || '');
+    const ghost = lastBg !== null && bgKey !== lastBg && !calm() ? preview.cloneNode(true) : null;
+    const pop = lastLg !== null && lgKey !== lastLg && !calm();
+    lastBg = bgKey; lastLg = lgKey;
     const p = coverProps(fake(), url('photo'));
     preview.className = 'rt-cover' + p.cls.replace(/\./g, ' ');
     preview.removeAttribute('style'); Object.entries(p.style).forEach(([k, v]) => preview.style.setProperty(k, v));
     const lg = local.logo || (st.logo && url('logo'));
-    preview.replaceChildren(h('div.rt-cv-bg'),
+    // ลบของเดิมทีละชิ้นแต่เก็บสำเนาที่กำลังจางไว้ (ถ้าลบ/ย้ายมัน อนิเมชันจะเริ่มใหม่หรือหายกลางทาง)
+    [...preview.children].forEach(c => { if (!c.classList.contains('rt-ghost')) c.remove(); });
+    preview.prepend(h('div.rt-cv-bg'),
       h('div.rt-cv-id', lg ? h('span.rlogo.big.ph', h('img', { src: lg, alt: '' })) : roomLogo(fake(), () => '', 'span.rlogo.big'),
         h('span', h('b', room.name), h('small', 'ทุกคนในห้องเห็นแบบนี้'))),
       h('div.rt-cv-faces', (deps.faces || []).slice(0, 5).map(f => h('i', f ? { style: { backgroundImage: `url("${f}")` } } : {}))));
+    if (ghost) { // แตะรัว ๆ: ไม่ซ้อนสำเนาในสำเนา · animationend ของลูกลอยขึ้นมาถึงได้ → นับเฉพาะของตัวเอง
+      ghost.querySelectorAll('.rt-ghost').forEach(g => g.remove()); ghost.classList.add('rt-ghost'); ghost.setAttribute('aria-hidden', 'true');
+      ghost.addEventListener('animationend', e => { if (e.target === ghost) ghost.remove(); }); preview.append(ghost); }
+    if (pop) preview.querySelector('.rt-cv-id > .rlogo')?.classList.add('rt-pop');
     sw.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-checked', String(!st.photo && !local.photo && b.dataset.theme === st.preset)));
     em.querySelectorAll('[data-emoji]').forEach(b => b.setAttribute('aria-checked', String(!lg && b.dataset.emoji === (lookOf(fake()).emoji || ''))));
     const hasBg = !!(st.photo || local.photo);
