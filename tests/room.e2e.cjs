@@ -481,7 +481,7 @@ async function main() {
   await page.click('.rm-type[data-kind="club"]'); await page.fill('#rm-name', 'ชมรมดนตรี'); await shot('room-20-kinds');
   await page.click('#rm-create-go'); await wait(700); await page.keyboard.press('Escape'); await wait(400);
   const club = db.rooms.find(r => r.name === 'ชมรมดนตรี');
-  check('สร้างชมรม → ห้องเป็นแบบชมรม · มีห้องเดียว = ไม่มีแถบห้อง · ไม่มีแถบอ่านด้วยกัน', club?.kind === 'club' && await page.locator('.rm-pills').count() === 0 && await page.locator('#study-bar').isHidden());
+  check('สร้างชมรม → ห้องเป็นแบบชมรม · มีห้องเดียว = แถบห้องมีปุ่ม "+ ห้องใหม่" ให้เห็นเลย · ไม่มีแถบอ่านด้วยกัน', club?.kind === 'club' && await page.locator('.rm-pill:not(.add)').count() === 1 && (await page.locator('.rm-pill.add').innerText()).includes('ห้องใหม่') && await page.locator('#study-bar').isHidden());
   await openSet();
   await page.click('#rs-add'); await wait(450); await page.locator('.rm-switch .btn.primary').click(); await wait(450);
   await page.click('.rm-type[data-kind="group"]'); await page.fill('#rm-name', 'โปรเจกต์ฟิสิกส์'); await page.click('#rm-create-go'); await wait(700); await page.keyboard.press('Escape'); await wait(400);
