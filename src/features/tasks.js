@@ -150,7 +150,7 @@ const estH = (el, w) => {
   if (m.classList.contains('m-ph')) return w * (aspect.get(m.dataset.note) || 1.25) + 60;
   return w * (+m.dataset.shape || 1.25) + 38; // + เม็ดชื่อวิชาใต้ภาพ (0.53.8 สูงขึ้นจาก 30)
 };
-let layoutT = 0, lastCols = [];
+let layoutT = 0, lastCols = [], drawTok = 0;
 function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(place), 120); }
 /** วางทีละใบลงคอลัมน์ที่เตี้ยกว่า → ลำดับอ่านจากบนลงล่าง ซ้าย-ขวา ยังเรียงตามวันส่ง */
 function place(cols) {
@@ -259,7 +259,13 @@ export function tasksView(root) {
   list.sort((p, q2) => rank(p) - rank(q2) || (p.status === 'done' ? String(q2.completed_at || q2.updated_at).localeCompare(String(p.completed_at || p.updated_at)) : dueSortKey(p) - dueSortKey(q2)));
 
   const cols = h('div.kl-cols' + (!root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : ''), h('div.kl-col'), h('div.kl-col'));
-  withAds(list).forEach((it, i) => { const c = it.ad ? adCard(it.ad) : card(it.x, t, i < 4); c.dataset.k = i; c.style.setProperty('--i', Math.min(i, 12)); cols.firstChild.append(c); });
+  // 0.53.65 เล่นท่าเข้าเฉพาะการ์ดจอแรก (10 ใบแรก) · ใบที่อยู่นอกจอไม่เล่น (มองไม่เห็นอยู่แล้ว) — เดิมทุกใบเล่นพร้อมกัน งานเยอะ = เปิดหน้าคลังช้า
+  const items = withAds(list), tok = ++drawTok;
+  const mk = (it, i) => { const c = it.ad ? adCard(it.ad) : card(it.x, t, i < 4); c.dataset.k = i; if (i < 10) c.style.setProperty('--i', i); else c.classList.add('kl-still'); return c; };
+  // 0.53.65 เพิ่งแตะเข้าหน้าคลัง (ไม่ใช่กลับจากหน้างาน/ข้อมูลเปลี่ยน) = วาด 12 ใบแรกก่อน (เต็มจอแล้ว) · ที่เหลือทยอยต่อทีละ 24 ใบหลังจอขึ้น
+  //   เดิมสร้าง + จัดหน้าการ์ดทุกใบก่อนจอขึ้น งานร้อยกว่างาน = แตะแล้วค้างเกือบวินาที
+  const firstN = !root.querySelector('.kl-wrap') && !tv.back && items.length > 16 ? 12 : items.length;
+  items.slice(0, firstN).forEach((it, i) => cols.firstChild.append(mk(it, i)));
   lastCols = [cols]; reflow = false; flip = '';
 
   const q = h('input', { id: 'kl-q', type: 'search', placeholder: 'ค้นหาในคลัง', value: tv.q, enterkeyhint: 'search', 'aria-label': 'ค้นหาในคลัง',
@@ -285,6 +291,14 @@ export function tasksView(root) {
   lastF = fIdx;
   const chipBox = root.querySelector('.kl-chips'); if (!chipBox) chipPrev = null;
   requestAnimationFrame(() => { if (chipBox?.isConnected) chipGlide(chipBox); lastCols.forEach(place); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
+  let i = firstN;
+  const more = () => {
+    if (tok !== drawTok || !cols.isConnected) return; // วาดหน้าใหม่ไปแล้ว / ออกจากหน้า = เลิก
+    for (const end = Math.min(items.length, i + 24); i < end; i++) cols.firstChild.append(mk(items[i], i));
+    place(cols);
+    if (i < items.length) setTimeout(more, 0);
+  };
+  if (i < items.length) requestAnimationFrame(() => setTimeout(more, 0));
 }
 const subjExists = id => !!id && S().subjects.some(s => s.id === id);
 
