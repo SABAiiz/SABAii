@@ -5335,3 +5335,44 @@ html[data-size="tablet"] body.note-mode #note-peek { font-size: 16px; }
   #nav a { gap: 1px; font-size: 11.5px; }
   #nav a svg { width: 20px; height: 20px; }
 }
+
+/* ดูงานของห้องทีละชิ้น */
+.rm-review-open {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin: 12px auto;
+  padding: 9px 12px; text-align: left; border: 1px solid #D9E6FC; border-radius: 16px;
+  background: #EFF5FF; color: #152956;
+}
+.rm-review-open b, .rm-review-open small { display: block; }
+.rm-review-open small { margin-top: 1px; color: #455C82; font-size: 13px; }
+.rr-open-icon { display: grid; place-items: center; flex: 0 0 36px; height: 36px; border-radius: 11px; background: #FFF; color: #1F57C5; }
+.rr-open-icon svg { width: 20px; height: 20px; }
+.rr-open-go { margin-left: auto; padding: 7px 10px; border-radius: 10px; color: #1B4BB2; font-weight: 700; white-space: nowrap; }
+.rm-review-modal {
+  inset: 0; width: 100%; height: 100dvh; max-height: none; max-width: 540px;
+  box-sizing: border-box; padding-top: max(12px, env(safe-area-inset-top)); border-radius: 0;
+}
+.rm-review-modal .mhead { flex: none; padding: 8px 16px 6px; }
+.rm-review-modal .mbody { min-height: 0; overflow: hidden; padding: 0; display: flex; }
+.rm-review { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.rr-room { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 16px 12px; color: var(--text-2); border-bottom: 1px solid var(--border); }
+.rr-room span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.rr-room span:last-child { flex-shrink: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
+.rr-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 18px 16px; }
+.rr-title { margin: 0 0 14px; font-size: clamp(21px, 5vw, 27px); overflow-wrap: anywhere; }
+.rr-title:focus { outline: none; }
+.rr-photo .rm-photo {
+  display: block; position: relative; width: 100%; height: clamp(148px, 37dvh, 360px);
+  margin: 0 0 14px; border: 1px solid var(--border); background-size: contain;
+  background-position: center; background-repeat: no-repeat; background-color: #111A2D;
+}
+.rr-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.rr-meta span, .rr-summary small { border-radius: 8px; padding: 3px 8px; background: #EAF0FA; color: #304A75; font-size: 13px; font-weight: 650; }
+.rr-meta .hot { background: #FCECE6; color: #922F22; }
+.rr-meta .assigned { background: #DFF7E8; color: #186443; }
+.rr-actions, .rr-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rr-actions .btn, .rr-controls .btn { min-height: 44px; }
+.rr-controls { flex: none; padding: 10px 16px max(12px, var(--safe-b)); border-top: 1px solid var(--border); }
+.rr-summary { list-style: none; margin: 0; padding: 0; }
+.rr-summary button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 8px 0; text-align: left; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: inherit; }
+.rr-summary button span { min-width: 0; overflow-wrap: anywhere; }
+.rr-summary small { flex-shrink: 0; }
