@@ -5319,3 +5319,19 @@ body.note-mode #note-peek { font-size: 15px; gap: 7px; }
 body.note-mode #note-peek svg { width: 17px; height: 17px; }
 body.note-mode.focus-on #note-peek { height: 34px; }
 html[data-size="tablet"] body.note-mode #note-peek { font-size: 16px; }
+
+/* ---- 0.53.66 หน้าแรก: รูปโปรไฟล์โดนตัดขอบบน + เมนูล่างสูงเกิน (เจ้าของ: "รูปเราไม่เต็ม ดันแปลกๆ · 4 ปุ่มล่างใหญ่และสูงเกิน") ----
+   0.53.5 ขยายป้าย "ดึงลง ดูรูปโน้ต" → แถบจับสูง ~53px (พื้นทึบ z-index 2) แต่แผ่นหน้าแรกยังเริ่มที่ 34px → แถบทับแถววันที่/รูปโปรไฟล์ ~19px
+   เลื่อนหน้าแรกลงให้เริ่มใต้แถบพอดี · เมนูล่างบนมือถือเตี้ยลง 66 → 58px (แท็บเล็ตแนวตั้งคงเดิม) */
+.pane-home { top: 54px; }
+#sheet.full .pane-home { top: calc(54px + env(safe-area-inset-top, 0px)); }
+@media (max-height: 700px) {
+  .pane-home { top: 50px; }
+  #sheet.full .pane-home { top: calc(50px + env(safe-area-inset-top, 0px)); }
+}
+@media not ((min-width: 700px)) {
+  #nav { height: 58px; border-radius: 29px; }
+  #nav::before { border-radius: 23px; }
+  #nav a { gap: 1px; font-size: 11.5px; }
+  #nav a svg { width: 20px; height: 20px; }
+}
