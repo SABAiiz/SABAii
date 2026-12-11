@@ -14,7 +14,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.53.64';
+globalThis.SABAII_VERSION = '0.53.65';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -207,7 +207,8 @@ async function boot() {
   }).catch(() => toast('เตรียมบัญชีไม่สำเร็จ กรุณาเปิดแอปใหม่'));
   else requestAnimationFrame(() => setTimeout(syncIfIn, 0));
   profile.start();
-  setTimeout(() => import('./features/room.js').then(m => m.startLive()).catch(() => {}), 1500); // 0.24.1 ช่องสดของห้อง: เพื่อนเห็นว่าออนไลน์
+  setTimeout(() => import('./features/room.js').then(m => m.startLive()).catch(() => {}), 1500);
+  setTimeout(() => import('./features/images.js').then(m => m.backfillThumbnails(store)).catch(() => {}), 4000); // 0.53.65 ภาพย่อให้รูปที่ยังไม่มี // 0.24.1 ช่องสดของห้อง: เพื่อนเห็นว่าออนไลน์
   refreshPush(); // เปิดแจ้งเตือนไว้ = บอกเซิร์ฟเวอร์ซ้ำว่าเครื่องนี้ยังรับอยู่ (endpoint อาจเปลี่ยน)
   globalThis.__sabaii = store; // ใช้ตอนทดสอบเท่านั้น
   globalThis.__ui = { homeState, setSnap, goPage, openNotes: id => app.openNotes(id) };

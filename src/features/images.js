@@ -52,6 +52,25 @@ function draw(src, rotation = 0, maxSide = MAX_SIDE, quality = 0.82) {
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('ย่อรูปไม่สำเร็จ')), 'image/jpeg', quality));
 }
 
+/** 0.53.65 รูปโน้ตที่ยังไม่มีภาพย่อ (มาจากเครื่องอื่น / รุ่นเก่า) → ทำภาพย่อ 640px ทีละรูปตอนเครื่องว่าง
+ *  หน้าคลัง/หน้าแรก/คลังโน้ตเลยถอดรหัสรูปเล็ก แทนรูปเต็ม 1600px ทุกใบ (เปิดหน้าไวขึ้น เลื่อนไม่กระตุก กินแรมน้อยลง) */
+export async function backfillThumbnails(store, { max = 300 } = {}) {
+  const idle = () => new Promise(r => (globalThis.requestIdleCallback || (f => setTimeout(f, 200)))(r, { timeout: 2000 }));
+  let done = 0;
+  for (const a of store.state.attachments.filter(x => x.kind === 'image' && x.blob instanceof Blob && !x.thumbnail && x.blob.size > 60_000)) {
+    if (done >= max) break;
+    await idle();
+    if (document.hidden) await new Promise(r => document.addEventListener('visibilitychange', r, { once: true }));
+    try {
+      const bmp = await loadBitmap(a.blob);
+      const small = await draw(bmp, 0, 640, 0.76);
+      bmp.close?.();
+      if (small.size < a.blob.size && await store.setThumbnail(a.id, small)) done++;
+    } catch {}
+  }
+  return done;
+}
+
 /** คืน { blob, url, rotated(deg) } */
 export async function prepareImage(file, { withThumbnail = false } = {}) {
   const err = checkFile(file);
