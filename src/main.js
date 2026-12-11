@@ -14,7 +14,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.53.66';
+globalThis.SABAII_VERSION = '0.53.67';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -235,7 +235,7 @@ async function restoreOnboarded(cloud, sync, store) {
 }
 
 /** เมนูล่าง: วางนิ้วแล้วลากซ้ายขวา เม็ดกรมท่าเลื่อนตามนิ้ว ปล่อยตรงไหนไปหน้านั้น (แตะเฉย ๆ ยังใช้ได้เหมือนเดิม)
-    ข้ามช่องแล้วสั่นเบา ๆ (Android) · ลากเกิน 6px ถึงนับว่าลาก ไม่ให้แตะพลาด */
+    ข้ามช่องแล้วสั่นเบา ๆ (Android) · ลากเกิน 12px ถึงนับว่าลาก · เม็ดอยู่ใต้นิ้วเสมอ ไม่ให้แตะพลาด */
 function navDrag(nav) {
   const links = [...nav.querySelectorAll('a')];
   let d = null, suppress = false;
@@ -245,14 +245,17 @@ function navDrag(nav) {
   const rail = () => document.documentElement.dataset.size === 'tablet' && matchMedia('(min-width: 700px)').matches;
   nav.addEventListener('pointerdown', e => {
     if (e.button || rail()) return;
+    // 0.53.67 (เจ้าของ: "ชอบบั๊คปุ่มล่าง") เดิมเม็ดเริ่มลากจากช่องที่อยู่ตอนนี้ + ขยับ 6px ก็นับว่าลาก
+    //   → แตะช่องอื่นแล้วนิ้วไหลนิดเดียว = ปล่อยกลับช่องเดิม (แตะไม่ติด/ไปผิดหน้า) · ตอนนี้เม็ดอยู่ใต้นิ้วเสมอ + ลากต้องเกิน 12px
     const cur = Math.max(0, links.findIndex(a => a.hasAttribute('aria-current')));
-    d = { x0: e.clientX, start: cur * slot(), moved: false, at: cur, id: e.pointerId };
+    d = { x0: e.clientX, moved: false, at: cur, id: e.pointerId };
   });
   nav.addEventListener('pointermove', e => {
     if (!d || e.pointerId !== d.id) return;
     const dx = e.clientX - d.x0;
-    if (!d.moved) { if (Math.abs(dx) < 6) return; d.moved = true; nav.classList.add('drag'); nav.setPointerCapture?.(e.pointerId); }
-    const x = Math.max(0, Math.min(slot() * (links.length - 1), d.start + dx));
+    if (!d.moved) { if (Math.abs(dx) < 12) return; d.moved = true; nav.classList.add('drag'); nav.setPointerCapture?.(e.pointerId); }
+    const left = nav.getBoundingClientRect().left + 6; // ขอบในของแถบ (padding 6px)
+    const x = Math.max(0, Math.min(slot() * (links.length - 1), e.clientX - left - slot() / 2));
     nav.style.setProperty('--nx', x.toFixed(1) + 'px');
     const i = idxAt(x);
     if (i !== d.at) { d.at = i; navigator.vibrate?.(6); }
@@ -263,12 +266,13 @@ function navDrag(nav) {
     const done = d; d = null;
     links.forEach(a => a.classList.remove('over'));
     if (!done.moved) return;
-    suppress = true; setTimeout(() => { suppress = false; }, 0);
+    // กัน click ที่ตามมาหลังปล่อยนิ้ว (บางเครื่องส่ง click ช้ากว่า 1 รอบ → setTimeout 0 กันไม่ทัน)
+    suppress = true; clearTimeout(nav._supT); nav._supT = setTimeout(() => { suppress = false; }, 400);
     nav.classList.remove('drag');
     location.hash = links[done.at].getAttribute('href');
     app.updateNav?.();
   };
   nav.addEventListener('pointerup', end); nav.addEventListener('pointercancel', end);
-  nav.addEventListener('click', e => { if (suppress) { e.preventDefault(); e.stopPropagation(); } }, true);
+  nav.addEventListener('click', e => { if (suppress) { suppress = false; e.preventDefault(); e.stopPropagation(); } }, true);
 }
 
