@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Northdesk</title>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside class="rail">
+    <a class="brand" href="/" aria-label="Northdesk หน้าหลัก">Northdesk</a>
+    <nav aria-label="เมนูผู้ดูแล" hidden>
+      <button type="button" data-view="overview" aria-current="page">ภาพรวม</button>
+      <button type="button" data-view="reports">คิวรายงาน</button>
+      <button type="button" data-view="analytics">สถิติการใช้งาน</button>
+      <button type="button" data-view="health">สถานะบริการ</button>
+      <button type="button" data-view="audit" hidden>ประวัติการจัดการ</button>
+    </nav>
+  </aside>
+  <main>
+    <header><h1 id="heading">ภาพรวม</h1><button type="button" id="refresh">รีเฟรช</button></header>
+    <p id="feedback" role="status">กำลังตรวจสิทธิ์…</p>
+    <div id="content" aria-busy="true"></div>
+  </main>
+  <dialog aria-labelledby="report-title" id="dialog">
+    <header><h2 id="report-title">รายละเอียดรายงาน</h2><button type="button" id="close">ปิด</button></header>
+    <div id="report"></div>
+  </dialog>
+</body>
+</html>
