@@ -1,5 +1,5 @@
 // จุดเริ่มแอป: เปิดที่เก็บข้อมูลในเครื่อง → หน้าแรก (ชั้นโน้ต + แผ่นล่าง) · หน้างาน · ห้อง (0.24) · หน้าฉัน · สมุด (เปิดจากหน้าฉัน + สมุดจด #/book/<id>) · หน้าวิชา
-import { h, ic, toast, $, pullToRefresh, pageSkeleton, bone, netFail, onNet } from './ui/kit.js';
+import { h, ic, toast, $, pullToRefresh, pageSkeleton, bone, netFail, onNet, quietly } from './ui/kit.js';
 import { openBestDB } from './data/db.js';
 import { createStore } from './data/store.js';
 import { createCloud } from './data/cloud.js';
@@ -14,7 +14,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.53.65';
+globalThis.SABAII_VERSION = '0.53.66';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -166,7 +166,7 @@ async function boot() {
   initHome();
   // โปรไฟล์บนเซิร์ฟเวอร์: เปิดแอป = ยังใช้อยู่ · ชื่อเล่น / วันทำแบบสอบถาม / เขตเวลา ตามเครื่อง
   const profile = createProfileSync({ cloud, getPrefs: () => store.state.prefs, ready: async () => !(await sync.ownerConflict(cloud.user()?.id)) });
-  store.subscribe(() => { gcUrls(); app.refresh(); profile.changed(); }); // changed(): รอ 3 วิ แล้วส่งเฉพาะที่ต่างจากที่เคยส่ง
+  store.subscribe(() => { gcUrls(); quietly(app.refresh); profile.changed(); }); // changed(): รอ 3 วิ แล้วส่งเฉพาะที่ต่างจากที่เคยส่ง
   addEventListener('hashchange', renderPage);
   // 0.52 หน้าห้อง: ดึงลงจากบนสุด = โหลดห้องใหม่ (ข้อมูลมาจากเพื่อน ๆ บนเซิร์ฟเวอร์ · หน้าอื่นเป็นของในเครื่อง ไม่ต้องดึง)
   liquidGlass($('#nav'), { strength: 26 }); // 0.53 เมนูล่างเป็นแก้วจริง: ดัดภาพที่อยู่ข้างหลังตรงขอบ (Chrome/Android) · Safari ได้ชั้นแสงจาก CSS

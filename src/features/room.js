@@ -4,7 +4,7 @@
 //   หลังบ้าน: supabase/migrations/20261130_0006_rooms.sql (room_mine · room_create · room_join · room_view · room_card_*)
 //   0.24.1 ออนไลน์แบบสด: data/live.js (Supabase Realtime presence) — เปิดแอปอยู่ = จุดเขียวทันที ปิดแอป = เทา · มีคนเพิ่ม/ติ๊กการ์ด = เพื่อนเห็นทันที
 //   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · 0.25 หน้าโปรไฟล์ (features/profile.js) · 0.26 อ่านด้วยกัน (features/study.js)
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, quietly } from '../ui/kit.js';
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 import { attachStudy, studyChanged, studyCast, studyStart, studyInfo, studyOpen } from './study.js';
@@ -177,7 +177,10 @@ async function load(force = false) {
   // 0.53.56 (รีวิว) บอกครั้งเดียวพอ — เดิมวาดใหม่ทุกครั้ง: วาด → load → วาด … วนจนสแต็กล้น
   if (!cloud()?.user()) { if (rm.err !== 'ต้องเข้าสู่ระบบก่อน') { rm.err = 'ต้องเข้าสู่ระบบก่อน'; rm.off = rm.retry = false; rerender(); } return; }
   rm.loading = true; rm.again = false;
-  const bar = !!rm.view && onRoom(); // 0.52 หน้าห้องโชว์ของเดิมอยู่ → แถบบางบนสุดบอกว่ากำลังโหลดของใหม่
+  // 0.52 หน้าห้องโชว์ของเดิมอยู่ → แถบบางบนสุดบอกว่ากำลังโหลดของใหม่
+  // 0.53.66 เฉพาะตอนผู้ใช้สั่งโหลดเอง (สลับห้อง/ดึงลง) · แตะแท็บห้องแล้วโหลดเบื้องหลัง = เงียบ ไม่มีแถบ (เจ้าของ: "อยากให้มันรีหลังบ้าน")
+  const bar = force && !!rm.view && onRoom();
+  const seen = () => JSON.stringify([rm.rooms, rm.cur, rm.view, rm.chatUn, rm.err, rm.off, rm.retry]), before = seen();
   if (bar) topBusy(true);
   try {
     // รู้ห้องที่จะเปิดอยู่แล้ว → ขอรายชื่อห้องกับกระดานพร้อมกัน (รอเซิร์ฟเวอร์รอบเดียว แทนสองรอบต่อกัน)
@@ -197,7 +200,7 @@ async function load(force = false) {
     rm.err = ''; rm.off = false; rm.at = Date.now();
     applyKind(); markSeen(); keep();
     // เตรียมรูปของห้องนี้ไว้ก่อน (เปิดแอป = โหลดตั้งแต่ยังไม่แตะแท็บห้อง) → แตะแล้วรูปขึ้นพร้อมกระดาน
-    Promise.all((v?.cards || []).filter(c => c.photo).map(c => warmPhoto(c.photo))).then(got => got.some(Boolean) && rerender());
+    Promise.all((v?.cards || []).filter(c => c.photo).map(c => warmPhoto(c.photo))).then(got => got.some(Boolean) && quietly(rerender));
     fillMinePhotos(v);
     syncMine(v);
     warmOthers();
@@ -213,7 +216,9 @@ async function load(force = false) {
     if (bar) topBusy(false);
     rm.loading = false;
     if (rm.again) { rm.again = false; load(true); }
-    rerender(); navDot();
+    // 0.53.66 โหลดมาแล้วเหมือนที่โชว์อยู่ = ไม่วาดหน้าใหม่เลย · ต่างกัน = วาดแบบเงียบ (ไม่เล่นท่าเข้าซ้ำ)
+    if (rm.loading || rm.after || seen() !== before) quietly(rerender);
+    navDot();
     if (rm.rooms && onRoom()) joinPending();
     if (rm.offer && rm.view?.room.id === rm.offer && !rm.loading) { rm.offer = null; setTimeout(offerUpcoming, 500); }
   }

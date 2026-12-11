@@ -25,6 +25,14 @@ export function append(el, kids) {
   return el;
 }
 export const put = (el, ...kids) => { el.replaceChildren(); return append(el, kids); };
+/** 0.53.66 วาดหน้าใหม่เพราะข้อมูลเปลี่ยนเบื้องหลัง (ซิงก์/ห้องโหลดของใหม่) = ไม่เล่นท่า "เข้า" ซ้ำ (ลอยขึ้น/เด้งเข้า) ให้ดูเหมือนหน้ารีโหลด
+ *  ข้ามไปท่าจบทันทีก่อนจอวาดเฟรมถัดไป · ท่าตอบสนองสิ่งที่ผู้ใช้เพิ่งทำ (ติ๊กส่งแล้ว ฯลฯ) ไม่อยู่ในรายการ ยังเล่นตามปกติ */
+const ENTRANCE = new Set(['pin-in', 'kl-in', 'os-rise', 'rmIn']);
+export function quietly(fn) {
+  const out = fn();
+  try { for (const a of document.getAnimations()) if (ENTRANCE.has(a.animationName) && (a.currentTime ?? 0) < 60) a.finish(); } catch {}
+  return out;
+}
 export const $ = s => document.querySelector(s);
 
 const P = {

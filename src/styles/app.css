@@ -4369,7 +4369,7 @@ body.nt-night .fstep button { background: rgba(255,255,255,.14); box-shadow: ins
 .kl-dots button.on { width: 46px; }
 .kl-dots button i, .kl-dots button.on i { position: relative; overflow: hidden; width: 10px; height: 10px; border-radius: 5px; background: rgba(11,27,77,.24); transform: none; transition: width .3s ease, background .2s; }
 .kl-dots button.on i { width: 34px; background: rgba(11,27,77,.14); }
-.kl-dots button.on i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--seg-on, #0A6CF1); transform-origin: left; animation: kl-fill 5s linear both; }
+.kl-dots button.on i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--seg-on, #0A6CF1); transform-origin: left; animation: kl-fill 5s linear both; animation-delay: var(--fill-d, 0s); }
 .kl-dots.hold button.on i::after { animation-play-state: paused; }
 .kl-dots.still button.on i::after { animation: none; }
 .kl-dots button:not(.on):active i { background: rgba(11,27,77,.45); }

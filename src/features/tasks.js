@@ -114,9 +114,11 @@ function card(x, t, first) {
   const sname = nameOf(s) || 'ไม่ระบุวิชา', photos = notes.filter(n => n.kind === 'image').length;
   let media;
   if (img) {
-    const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
+    const src = urlOf(img, true);
+    // 0.53.66 รูปที่เคยโหลดแล้ว (วาดหน้าใหม่เบื้องหลัง) = ขึ้นทันที ไม่จางเข้าใหม่ให้ดูกระพริบ
+    const im = h('img' + (shown.has(src) ? '.in' : ''), { src, alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
     media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im, chip, photos > 1 ? h('span.kl-count', String(photos)) : '');
-    im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.6, Math.max(.56, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
+    im.onload = () => { shown.add(src); im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.6, Math.max(.56, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
     if (im.complete) im.classList.add('in');
     media.dataset.note = img.id;
   } else {
@@ -151,6 +153,7 @@ const estH = (el, w) => {
   return w * (+m.dataset.shape || 1.25) + 38; // + เม็ดชื่อวิชาใต้ภาพ (0.53.8 สูงขึ้นจาก 30)
 };
 let layoutT = 0, lastCols = [], drawTok = 0;
+const shown = new Set(); // 0.53.66 รูปการ์ดที่โหลดขึ้นจอแล้ว
 function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(place), 120); }
 /** วางทีละใบลงคอลัมน์ที่เตี้ยกว่า → ลำดับอ่านจากบนลงล่าง ซ้าย-ขวา ยังเรียงตามวันส่ง */
 function place(cols) {
@@ -182,14 +185,17 @@ function promoSlide(p) {
 const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>';
 const PROMO_MS = 5000;
-let promoT = 0, promoAt = 0, promoPaused = false; // 0.50 กดหยุดแล้ว = หยุดจนกว่าจะปิดแอป (WCAG 2.2.2 ของที่เลื่อนเองต้องหยุดได้)
+let promoT = 0, promoAt = 0, promoPaused = false, promoStart = 0; // promoStart = เวลาที่สไลด์ปัจจุบันเริ่ม (0.53.66 วาดหน้าใหม่แล้วแถบเดินต่อจากเดิม ไม่เริ่มนับใหม่) // 0.50 กดหยุดแล้ว = หยุดจนกว่าจะปิดแอป (WCAG 2.2.2 ของที่เลื่อนเองต้องหยุดได้)
 function promos() {
   clearTimeout(promoT);
   const list = [...PROMOS], paid = adList();
   paid.forEach((a, i) => list.splice(1 + i * 2, 0, { ...a, url: a.url }));
   const n = list.length, items = list.map(promoSlide);
   // 0.53.8 จุดบอกสไลด์ = ปุ่มจริง (เจ้าของ: "ให้เลื่อนหรือกดได้ · เด่นและใหญ่กว่านี้") แตะจุด = ไปสไลด์นั้น · ลากนิ้วบนแถวจุด = ไล่ดูทีละใบ
-  const dots = h('div.kl-dots', { role: 'group', 'aria-label': 'เลือกประกาศ' }, list.map((p, k) => h('button', { type: 'button', 'aria-label': `ประกาศ ${k + 1} จาก ${n} · ${p.title}` }, h('i'))));
+  // 0.53.66 ข้อมูลเปลี่ยนเบื้องหลัง → หน้าคลังวาดใหม่ทั้งหน้า: จุดของสไลด์ที่ดูอยู่ "on" ตั้งแต่สร้าง + แถบเดินต่อจากที่ค้างไว้ (เดิมจุดยืดใหม่ แถบเริ่มจากศูนย์ทุกครั้ง)
+  promoAt %= n || 1;
+  const fillAt = () => `${-Math.min(PROMO_MS, promoStart ? Date.now() - promoStart : 0)}ms`;
+  const dots = h('div.kl-dots', { role: 'group', 'aria-label': 'เลือกประกาศ' }, list.map((p, k) => h('button' + (k === promoAt ? '.on' : ''), { type: 'button', 'aria-label': `ประกาศ ${k + 1} จาก ${n} · ${p.title}`, ...(k === promoAt ? { 'aria-current': 'true', style: { '--fill-d': fillAt() } } : {}) }, h('i'))));
   const row = h('div.kl-slides', { role: 'region', 'aria-label': 'ประกาศ' }, items);
   if (n < 2) return h('section.kl-hero2', row);
   const twin = promoSlide(list[0]); twin.inert = true; twin.setAttribute('aria-hidden', 'true'); twin.dataset.promo += '-loop';
@@ -201,7 +207,7 @@ function promos() {
   const step = () => (row.firstElementChild?.offsetWidth || row.clientWidth) + gap();
   const at = () => Math.round(row.scrollLeft / step());
   const jump = i => { row.style.scrollSnapType = 'none'; row.scrollLeft = i * step(); row.offsetWidth; row.style.scrollSnapType = ''; };
-  const mark = i => { promoAt = i % n; [...dots.children].forEach((d, k) => { d.classList.remove('on'); d.removeAttribute('aria-current'); if (k === promoAt) { void d.offsetWidth; d.classList.add('on'); d.setAttribute('aria-current', 'true'); } }); };
+  const mark = i => { promoAt = i % n; promoStart = Date.now(); [...dots.children].forEach((d, k) => { d.classList.remove('on'); d.removeAttribute('aria-current'); d.style.removeProperty('--fill-d'); if (k === promoAt) { void d.offsetWidth; d.classList.add('on'); d.setAttribute('aria-current', 'true'); } }); };
   let held = false, endT = 0;
   const tick = () => {
     if (!row.isConnected) return;
@@ -209,7 +215,7 @@ function promos() {
     row.scrollTo({ left: (at() + 1) * step(), behavior: smooth ? 'smooth' : 'auto' });
     schedule();
   };
-  const schedule = () => { clearTimeout(promoT); if (auto()) promoT = setTimeout(tick, PROMO_MS); };
+  const schedule = (ms = PROMO_MS) => { clearTimeout(promoT); if (auto()) promoT = setTimeout(tick, ms); };
   const still = () => dots.classList.toggle('still', !auto());
   row.addEventListener('scroll', () => {
     const i = at() % n; if (i !== promoAt) mark(i);
@@ -238,7 +244,8 @@ function promos() {
     // ให้สไลด์สุดท้าย (สำเนา) ชิดซ้ายได้เหมือนใบอื่น → ระยะเว้นท้ายแถว
     const pl = parseFloat(getComputedStyle(row).paddingLeft) || 0;
     row.style.paddingRight = Math.max(pl, row.clientWidth - step() + gap() - pl) + 'px';
-    jump(promoAt); mark(promoAt); schedule();
+    jump(promoAt);
+    if (!promoStart) { mark(promoAt); schedule(); } else schedule(Math.max(300, PROMO_MS - (Date.now() - promoStart))); // วาดใหม่ = นับต่อจากเดิม
   });
   return h('section.kl-hero2', row, h('div.kl-dotrow', dots, pauseBtn));
 }
