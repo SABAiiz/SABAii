@@ -199,7 +199,7 @@ async function main() {
   await page.locator('#nav a[data-r="room"]').click(); await page.waitForSelector('.rm2-tabs'); await wait(400);
   await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="people"]')?.click()); await wait(300);
   await page.locator('.rm2-people .rm-mem', { hasText: 'ต้น' }).click(); await page.waitForSelector('.rmc'); await wait(400);
-  check('0.54.1 ห้อง › แตะหน้าต้น → การ์ดเรื่องงาน (ส่งแล้ว · ยังไม่ส่ง · การ์ดที่เพิ่ม) · ไม่ไปหน้าโปรไฟล์', await page.evaluate(() => location.hash) === '#/room' && await page.locator('.rmc-nums span').count() === 3 && await page.locator('#rmc-at').count() === 1 && !(await page.locator('.rmc').innerText()).includes('แอดเพื่อน'));
+  check('0.54.1 ห้อง › แตะหน้าต้น → การ์ดเรื่องงาน (ส่งแล้ว · ยังไม่ส่ง · การ์ดที่เพิ่ม) · ไม่ไปหน้าโปรไฟล์', await page.evaluate(() => location.hash) === '#/room' && await page.locator('.rmc-nums span').count() === 3 && !(await page.locator('.rmc').innerText()).includes('แชทห้อง') && !(await page.locator('.rmc').innerText()).includes('แอดเพื่อน'));
   await shot('pf-7b-room-friend');
   await page.keyboard.press('Escape'); await wait(400);
   await page.locator('.rm2-people .rm-mem', { hasText: '(ฉัน)' }).click(); await wait(600);

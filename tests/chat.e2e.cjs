@@ -121,21 +121,22 @@ async function main() {
   const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) errs.push('CSP: ' + m.text().slice(0, 160)); });
   const shot = async name => { if (SHOTS) { await page.evaluate(() => document.querySelectorAll('#toast').forEach(e => e.classList.remove('show'))); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+  // 0.55 ไม่มีปุ่มแชทบนหน้าห้องแล้ว · แชทห้องยังเปิดได้จากลิงก์แจ้งเตือนเก่า (#/room/<ห้อง>/chat)
+  const openRoomChat = async id => { await page.evaluate(r => { location.hash = '#/room/' + r + '/chat'; }, id); };
 
   await page.goto('https://sabaii.test/#/home');
   await page.waitForFunction(() => window.__sabaii?.state); await wait(600);
   if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(400); }
   await page.evaluate(() => { location.hash = '#/room'; });
-  await page.waitForSelector('#ch-open', { timeout: 8000 }); await wait(600);
-  const row = await page.textContent('#ch-open');
-  check('หน้าห้องมีปุ่ม "แชท" ในแถวทางลัด (0.54 ปุ่มแคปซูล: ข้อความใหม่บอกด้วยป้าย)', /แชท/.test(row) && /ยังไม่อ่าน|แท็ก/.test(await page.getAttribute('#ch-open', 'aria-label')), row.replace(/\s+/g, ' ').slice(0, 80));
-  check('มีคนแท็กฉัน = ป้าย @', await page.locator('#ch-open .ch-badge.at').count() === 1);
+  await page.waitForSelector('.rm2-tabs', { timeout: 8000 }); await wait(600);
+  // 0.55 เจ้าของ: "ไม่ต้องใช้ chat แล้ว เหมือน X พิมพ์ใต้เรื่อง" → ไม่มีปุ่มแชทบนหน้าห้อง · ใต้โพสต์ในฟีดมี "ตอบกลับ" เสมอ
+  check('0.55 หน้าห้องไม่มีปุ่มแชทแล้ว (อ่านด้วยกัน + โพสต์)', await page.locator('#ch-open').count() === 0 && await page.locator('.rm2-acts .rm-q').count() === 2);
   check('หน้าห้องเดิมยังอยู่ (แท็บ ฟีด/งาน/คน/ไฟล์ + ปุ่มโพสต์)', await page.locator('.rm2-tabs button').count() === 4 && await page.locator('.rm-add').count() === 1);
   await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="tasks"]')?.click()); await wait(300);
   await shot('1-room');
 
-  await page.click('#ch-open'); await page.waitForSelector('#chat.show .ch-msg'); await wait(500);
-  check('เปิดแชท: หัวข้อ ทั่วไป', /ทั่วไป/.test(await page.textContent('.ch-tab.on')) && /ม.4\/2/.test(await page.textContent('.ch-title')));
+  await openRoomChat('room-m42'); await page.waitForSelector('#chat.show .ch-msg'); await wait(500);
+  check('เปิดแชท (จากลิงก์แจ้งเตือนเก่า): หัวข้อ ทั่วไป', /ทั่วไป/.test(await page.textContent('.ch-tab.on')) && /ม.4\/2/.test(await page.textContent('.ch-title')));
   check('ข้อความของคนเดียวกันติดกัน = ก้อนเดียว', await page.locator('.ch-msg.join').count() >= 1);
   check('ข้อความที่ @ถึงฉัน เด่น', await page.locator('.ch-msg.atme').count() === 1 && await page.locator('.ch-at.me').count() === 1);
   check('ลิงก์กดได้', await page.locator('.ch-text a[href^="https://sabaii.app"]').count() === 1);
@@ -217,7 +218,7 @@ async function main() {
   check('ยังไม่มีใครคุยเรื่องการ์ด = ไม่มีบรรทัดใต้การ์ด (ไม่รก)', await page.locator('.ch-talk').count() === 0);
   await page.locator('.rm-hero, .rm-card').first().click(); await page.waitForSelector('#rm-talk'); await wait(300);
   await page.click('#rm-talk'); await page.waitForSelector('#chat.show .ch-chips'); await wait(600);
-  check('เปิดที่คุยของการ์ด: หัวเป็นชื่องาน ไม่มีแท็บหัวข้อ', /แบบฝึกหัด 3.2/.test(await page.textContent('.ch-top')) && await page.locator('.ch-tab').count() === 0);
+  check('เปิดที่คุยของการ์ด (0.55 แบบ X): งานเป็นโพสต์ด้านบน ไม่มีแท็บหัวข้อ', /แบบฝึกหัด 3.2/.test(await page.textContent('.chx-post .chx-title')) && await page.locator('.ch-tab').count() === 0);
   check('ปุ่มถามสำเร็จรูป', await page.locator('.ch-chip').count() === 5);
   await shot('9-card-empty');
   await page.click('.ch-chip:has-text("ถามข้อ")'); await wait(300);
@@ -247,7 +248,7 @@ async function main() {
   await shot('13-room-ask');
   check('ปุ่มย้อนกลับปิดแชท กลับหน้าห้อง', await page.locator('#chat').count() === 0 && /#\/?room/.test(page.url()));
   // 0.41 รายงาน + บล็อก (Google Play: User Generated Content)
-  await page.click('#ch-open'); await page.waitForSelector('#chat.show .ch-msg'); await wait(500);
+  await openRoomChat('room-m42'); await page.waitForSelector('#chat.show .ch-msg'); await wait(500);
   await page.locator('.ch-msg:has-text("ข้อ 7 งงมาก") .ch-text').click(); await page.waitForSelector('.ch-mlist'); await wait(300);
   check('เมนูข้อความของเพื่อน: มีรายงาน + บล็อก', await page.locator('.ch-mlist .ch-mi:has-text("รายงาน")').count() === 1 && await page.locator('.ch-mlist .ch-mi:has-text("บล็อก ต้น")').count() === 1);
   await page.click('.ch-mlist .ch-mi:has-text("รายงาน")'); await page.waitForSelector('.rp-reason'); await wait(400);
@@ -285,7 +286,7 @@ async function main() {
   await toRoom('room-m42');
   await toRoom('room-b');
   ga.open(); await wait(600);
-  await page.click('#ch-open'); await page.waitForSelector('#chat.show'); await wait(600);
+  await openRoomChat('room-b'); await page.waitForSelector('#chat.show'); await wait(600);
   await page.fill('#ch-in', 'ห้องชมรม'); await page.click('#ch-send'); await wait(700);
   const lastSend = db.calls.filter(c => c[0] === 'room_chat_send').at(-1)?.[1];
   check('สลับห้อง A→B→A→B เร็ว ๆ → แชทเป็นของห้อง B · ส่งเข้าห้อง B', lastSend?.p_channel === 'chB-gen' && /ชมรมดนตรี/.test(await page.textContent('.ch-title')), JSON.stringify(lastSend));
