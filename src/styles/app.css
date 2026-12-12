@@ -5042,7 +5042,7 @@ body .rm-lanes.seg3 button sup { vertical-align: baseline; margin: 0; font: 700 
 #toast.show { transform: translate(-50%, 0); opacity: 1; }
 #toast:not(.show) { transition-duration: .15s; }
 /* 0.53.68 ลงมาใต้แถบบน (เดิมทับปุ่มย้อนกลับ/คลัง/นาฬิกา) · ปุ่มไม่ตัดกลางคำ ("ดูวิธี / ใช้" บน iPhone SE) */
-#toast { top: calc(68px + env(safe-area-inset-top, 0px)); }
+#toast { top: calc(68px + env(safe-area-inset-top, 0px)); width: max-content; } /* left:50% เดิมทำให้กว้างได้แค่ครึ่งจอ → ตัดบรรทัดเร็ว */
 #toast > span { min-width: 0; }
 #toast button { flex: none; white-space: nowrap; }
 /* เปลี่ยนหน้า (แท็บล่าง): จางเข้า + ลอยขึ้น 4px ใน .18s ไม่ไล่ทีละชิ้น — กดแท็บบ่อยที่สุดในแอป ต้องรู้สึกทันที */
@@ -5352,6 +5352,15 @@ html[data-size="tablet"] body.note-mode #note-peek { font-size: 16px; }
   .nemp-btns { gap: 6px; margin-top: 10px; }
   #stage .nitem.empty .nemp-btns button { height: 38px; padding: 0 12px 0 10px; font-size: 14px; }
 }
+/* การ์ดเตี้ยมาก (iPhone SE ตอนแผ่นล่างเปิด ~131×160) = เหลือหัวข้อ + ปุ่มเรียงลง ไม่ตัดปุ่มทิ้ง */
+#stage .nitem.empty { container-type: size; }
+@container (max-height: 230px) {
+  .nemp-ic, .nempty p { display: none; }
+  .nempty b { font-size: 14.5px; line-height: 1.3; }
+  .nemp-btns { flex-direction: column; align-items: stretch; gap: 6px; margin-top: 8px; }
+  #stage .nitem.empty .nemp-btns button { height: 34px; padding: 0 10px; font-size: 13.5px; justify-content: center; }
+}
+@container (max-height: 230px) and (min-width: 190px) { .nemp-btns { flex-direction: row; } }
 /* 0.53.68 iPhone SE: หัว "โน้ตของงานนี้ · 1" ไม่ขึ้นสองบรรทัด · วันเวลาใต้รูปไม่ถูกตัด ("18:4") */
 .fpaper header > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .fpaper header .ftools { flex: none; }
@@ -5367,7 +5376,6 @@ html[data-size="tablet"] body.note-mode #note-peek { font-size: 16px; }
 @media (orientation: landscape) and (max-height: 500px) {
   #nav { height: 52px; padding: 4px; border-radius: 26px; bottom: calc(6px + var(--safe-b)); }
   .pane-home { padding-bottom: calc(76px + var(--safe-b)); }
-  #sheet.full .pane-home, .pane-home { overflow-y: auto; touch-action: pan-y; }
   #page { padding-bottom: calc(90px + var(--safe-b)); }
 }
 /* 0.53.68 โลโก้บนชิปห้อง: ".rm-pill i" (background: var(--c)) ทับพื้นไล่สีของ .rlogo → พื้นใส = สีชิป · ไอคอนกรมท่าบนชิปที่เลือก (กรมท่า) มองไม่เห็น
