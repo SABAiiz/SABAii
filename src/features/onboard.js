@@ -16,6 +16,13 @@ const STEPS = ['welcome', 'name', 'subjects', 'style', 'samples', 'done'];
 const FIRST_STEPS = ['subjects'];
 
 let root = null;
+// 0.53.68 เปลี่ยนหน้า (แท็บ/ลิงก์) = เก็บข้อความลอยที่ค้างจากหน้าเดิม (เดิม "บันทึกแล้ว · ดูโน้ต" ค้างทับหน้าใหม่ 6 วิ)
+//   ข้อความที่เพิ่งขึ้นพร้อมการเปลี่ยนหน้า (เช่น "พร้อมแล้ว · ดูวิธีใช้" หลังแบบสอบถาม) ไม่เก็บ · toast อยู่ใน kit.js — ไฟล์นี้โหลดตั้งแต่เปิดแอป
+let toastAt = 0;
+const toastSeen = new MutationObserver(() => { toastAt = Date.now(); });
+const toastWait = new MutationObserver(() => { const t = document.getElementById('toast'); if (!t) return; toastAt = Date.now(); toastWait.disconnect(); toastSeen.observe(t, { childList: true, attributeFilter: ['class'] }); });
+if (document.body) toastWait.observe(document.body, { childList: true });
+addEventListener('hashchange', () => { const t = document.getElementById('toast'); if (t?.classList.contains('show') && Date.now() - toastAt > 700) t.classList.remove('show'); });
 
 /** หน้าต้อนรับ (แนวเดียวกับหน้าแนะนำ 0.8): การ์ดรูปถ่ายจริงวางกองรอบ ๆ เข้าฉากทีละใบ · ลอยเบา ๆ · ขยับตามเมาส์บนคอม */
 function welcomeHero() {

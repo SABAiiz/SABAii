@@ -2799,9 +2799,6 @@ body:has(#sheet.full):not(.note-mode) #stage-dim { visibility: hidden; }
 .ch-mention button { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; text-align: left; }
 .ch-mention button:first-child { background: var(--surface); }
 .ch-mention b { font: 700 14px var(--disp); color: var(--ink); }
-.ch-acts .ch-quick { display: flex; justify-content: space-between; gap: 4px; margin-bottom: 10px; }
-.ch-quick button { width: 40px; height: 40px; border-radius: 50%; background: var(--surface); font-size: 20px; display: grid; place-items: center; }
-.ch-quick button[aria-pressed="true"] { background: #E7F0FE; box-shadow: inset 0 0 0 1.5px var(--blue); }
 .ch-prev { display: flex; gap: 6px; font-size: 13px; color: var(--text-2); margin: 0 2px 6px; }
 .ch-prev b { flex: none; font-family: var(--disp); color: var(--ink); }
 .ch-prev span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3658,7 +3655,7 @@ body.wall-on { background: #0C0F1D; }
 .gl { display: inline-grid; place-items: center; vertical-align: -.16em; line-height: 1; }
 .gl .i { width: 1.15em; height: 1.15em; }
 .gl.txt { vertical-align: baseline; }
-.rm-crown .i, .rm-badge .i, .ch-lk .i, .rlogo i .i, .rm-evic .i, i[style*="--c"] > .i, .ch-quick .gl .i, .st-cheer .gl .i, .st-float .gl .i { width: 1em; height: 1em; }
+.rm-crown .i, .rm-badge .i, .ch-lk .i, .rlogo i .i, .rm-evic .i, i[style*="--c"] > .i, .st-cheer .gl .i, .st-float .gl .i { width: 1em; height: 1em; }
 .rm-crown { color: #E8A21A; }
 .rm-badge { color: var(--ink); }
 .rm-evic { color: #7C4DFF; } .rm-evic.task { color: var(--ink); }
@@ -5044,6 +5041,10 @@ body .rm-lanes.seg3 button sup { vertical-align: baseline; margin: 0; font: 700 
 #toast { transform: translate(-50%, -12px); opacity: 0; transition: transform .26s var(--ease-out), opacity .2s var(--ease-out); }
 #toast.show { transform: translate(-50%, 0); opacity: 1; }
 #toast:not(.show) { transition-duration: .15s; }
+/* 0.53.68 ลงมาใต้แถบบน (เดิมทับปุ่มย้อนกลับ/คลัง/นาฬิกา) · ปุ่มไม่ตัดกลางคำ ("ดูวิธี / ใช้" บน iPhone SE) */
+#toast { top: calc(68px + env(safe-area-inset-top, 0px)); }
+#toast > span { min-width: 0; }
+#toast button { flex: none; white-space: nowrap; }
 /* เปลี่ยนหน้า (แท็บล่าง): จางเข้า + ลอยขึ้น 4px ใน .18s ไม่ไล่ทีละชิ้น — กดแท็บบ่อยที่สุดในแอป ต้องรู้สึกทันที */
 @keyframes os-rise { from { opacity: 0; transform: translate3d(0, 4px, 0); } }
 #page.enter > *, #page.enter > :nth-child(n) { animation: os-rise .18s var(--ease-out) both; animation-delay: 0s; }
@@ -5336,3 +5337,41 @@ html[data-size="tablet"] body.note-mode #note-peek { font-size: 16px; }
   #nav a { gap: 1px; font-size: 11.5px; }
   #nav a svg { width: 20px; height: 20px; }
 }
+
+/* 0.53.68 จอแคบ/เตี้ย (iPhone SE 320 · iPhone 13 ตอนแผ่นล่างเปิด): การ์ด "ยังไม่มีโน้ต" เดิมตัดข้อความกับปุ่ม "จดโน้ต"
+   (ปุ่มสองปุ่ม nowrap กว้าง ~200px ในการ์ด ~209px) → ปุ่มขึ้นบรรทัดใหม่ได้ · ข้อความตัดคำได้ · ไอคอนเล็กลงเมื่อเตี้ย */
+.nempty { max-width: min(270px, 100%); min-width: 0; }
+.nempty p { overflow-wrap: anywhere; }
+.nemp-btns { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+#stage .nitem.empty { padding: 14px; overflow: hidden; }
+@media (max-width: 400px), (max-height: 760px) {
+  .nemp-ic { width: 46px; height: 46px; margin-bottom: 2px; }
+  .nemp-ic svg { width: 22px; height: 22px; }
+  .nempty b { font-size: 16.5px; }
+  .nempty p { font-size: 13px; line-height: 1.4; }
+  .nemp-btns { gap: 6px; margin-top: 10px; }
+  #stage .nitem.empty .nemp-btns button { height: 38px; padding: 0 12px 0 10px; font-size: 14px; }
+}
+/* 0.53.68 iPhone SE: หัว "โน้ตของงานนี้ · 1" ไม่ขึ้นสองบรรทัด · วันเวลาใต้รูปไม่ถูกตัด ("18:4") */
+.fpaper header > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fpaper header .ftools { flex: none; }
+@media (max-width: 360px) {
+  .fpaper header { gap: 4px; }
+  .ftools { gap: 0; }
+  .ftool { width: 31px; }
+  body.note-mode #stage .nitem:not(.empty) .ntag { font-size: 12.5px; gap: 5px; padding-left: 10px; padding-right: 10px; }
+  body.note-mode #stage .nitem:not(.empty) .ntag svg { width: 13px; height: 13px; }
+  body.note-mode #stage .nitem .ntag .ncount { font-size: 12px; padding: 4px 8px; }
+}
+/* 0.53.68 จอแนวนอนเตี้ย (664×390): เมนูล่างลอยทับไทล์หน้าแรก → เมนูเตี้ยลง + เว้นที่ด้านล่างให้เลื่อนพ้นเมนู */
+@media (orientation: landscape) and (max-height: 500px) {
+  #nav { height: 52px; padding: 4px; border-radius: 26px; bottom: calc(6px + var(--safe-b)); }
+  .pane-home { padding-bottom: calc(76px + var(--safe-b)); }
+  #sheet.full .pane-home, .pane-home { overflow-y: auto; touch-action: pan-y; }
+  #page { padding-bottom: calc(90px + var(--safe-b)); }
+}
+/* 0.53.68 โลโก้บนชิปห้อง: ".rm-pill i" (background: var(--c)) ทับพื้นไล่สีของ .rlogo → พื้นใส = สีชิป · ไอคอนกรมท่าบนชิปที่เลือก (กรมท่า) มองไม่เห็น
+   คืนพื้นสีห้องให้โลโก้ · <i> ตัวในของโลโก้ไม่ใช่วงกลมของชิป · ไอคอนประเภทห้อง (ไม่มีธีม) เส้นกรมท่าเสมอ ไม่ขาวตามชิป */
+.rm-pill i.rlogo.pill { background: linear-gradient(135deg, var(--ta, #F3F7FF), var(--tb, #D9E7FF)); }
+.rm-pill i.rlogo.pill i { width: auto; height: auto; background: none; border-radius: 0; }
+.rm-pill i[style*="--c"] { color: #0B1B4D; }

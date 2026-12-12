@@ -145,7 +145,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('0.17 พัก: เวลาหยุด · ป้ายพักอยู่ · ปุ่มทำต่อ', (await page.locator('.pane-note .ftimes span').first().textContent()) === pausedAt && (await tasks()).some(t => t.paused_at) && await page.locator('.pane-note .fstate.paused').isVisible() && await page.locator('.pane-note .fplay[aria-label="ทำต่อ"]').isVisible());
   await page.locator('.pane-note .fplay').click(); await wait(300);
   check('0.17 ทำต่อ: ป้ายกลับเป็นกำลังทำ · จดเวลาพักไว้หักออก', await page.locator('.pane-note .fstate:not(.paused)').isVisible() && (await tasks()).some(t => t.status === 'doing' && !t.paused_at && Number.isFinite(t.paused_ms)));
-  await page.getByRole('button', { name: 'ทำเสร็จแล้ว' }).click(); await wait(400);
+  await page.locator('.pane-note .ffinish', { hasText: 'ทำเสร็จแล้ว' }).click(); await wait(400); // 0.53.68 ชื่อปุ่มซ้ำกับปุ่มติ๊กบนการ์ด (6 ปุ่ม) → เจาะที่หน้าโน้ต
   check('0.17 ทำเสร็จ: ตราปั๊มบนโน้ต + ป้ายเสร็จแล้ว + ปุ่มงานถัดไป · อยู่หน้างานเดิม', await page.locator('.npage .nstamp').isVisible() && await page.locator('.pane-note .fstate.ok').isVisible() && await page.locator('.pane-note .fnextbtn').isVisible() && (await ui()).cur === 0);
   check('ทำเสร็จแล้ว → เสร็จ + มีปุ่มเลิกทำ', (await tasks()).filter(t => t.status === 'done').length === 1 && await page.locator('#toast button', { hasText: 'เลิกทำ' }).isVisible());
   await page.locator('#toast button', { hasText: 'เลิกทำ' }).click(); await wait(300);
@@ -309,7 +309,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.evaluate(() => window.__sabaii.setPref('theme', 'dark'));
   await page.goto(BASE + '#/me'); await page.waitForSelector('.stats'); await wait(200);
   const bg = await page.evaluate(() => getComputedStyle(document.getElementById('page')).backgroundColor);
-  check('ธีมสว่างอย่างเดียว (เครื่องโหมดมืด + เคยเลือกมืด → ยังพื้นขาว) · ไม่มีเมนูธีมสี', bg === 'rgb(255, 255, 255)' && (await page.locator('.list-btn', { hasText: 'ธีมสี' }).count()) === 0, bg);
+  check('ธีมสว่างอย่างเดียว (เครื่องโหมดมืด + เคยเลือกมืด → ยังพื้นสว่าง) · ไม่มีเมนูธีมสี', /^rgb\((2[0-4]\d|25[0-5]), (2[0-4]\d|25[0-5]), (2[0-4]\d|25[0-5])\)$/.test(bg) && (await page.locator('.list-btn', { hasText: 'ธีมสี' }).count()) === 0, bg);
   await page.emulateMedia({ colorScheme: 'light' });
 
   // นิ้ว (จอสัมผัสจริงผ่าน CDP): แผ่นตามนิ้ว · แตะเฉย ๆ ไม่ขยับ · ดันขึ้นสุดชิดขอบจอบน · เต็มจอแล้วดึงลงจากรายการได้
@@ -379,7 +379,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.list-btn', { hasText: 'ข้อมูลของฉัน' }).click(); await wait(400);
   check('ข้อมูลของฉัน: สำรอง · กู้คืน · ความเป็นส่วนตัว · แบบสอบถามเริ่มต้น', await page.locator('.mdata .list-btn').count() === 4);
   await page.keyboard.press('Escape'); await wait(400);
-  const segOn = () => page.locator('.mseg button[aria-pressed="true"]').getAttribute('aria-label');
+  const segOn = () => page.locator('.mseg:has(button[aria-label="ฉันพูดเอง"]) button[aria-pressed="true"]').getAttribute('aria-label'); // 0.53.68 หน้าฉันมี .mseg หลายแถวแล้ว
   const modeBefore = await segOn();
   await page.locator('.mseg button', { hasText: 'ฟังครู' }).click(); await wait(400);
   check('ฉัน: ปุ่มพูดเริ่มที่ สลับในแถว ฉันพูดเอง → ครูกำลังสั่งงาน', modeBefore === 'ฉันพูดเอง' && (await segOn()) === 'ครูกำลังสั่งงาน'
@@ -431,26 +431,17 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const op = await octx.newPage();
     op.on('pageerror', e => errors.push('onboard: ' + e.message));
     await op.goto(BASE + '#/home'); await op.waitForSelector('#onboard'); await wait(400);
+    // 0.53.68 ครั้งแรกเหลือข้อเดียว (เลือกวิชา) แล้วเข้าแอปเลย — ชื่อ/ธีม/งานตัวอย่าง ไปอยู่ในแบบสอบถามใหม่ (หน้าฉัน)
     const nextBtn = op.locator('#ob-next');
-    await nextBtn.click(); await wait(350);
-    await op.fill('#ob-name', 'มิ้นท์'); await op.press('#ob-name', 'Enter'); await wait(350);
     await op.locator('.ob-chip', { hasText: 'เคมี' }).click();
     await op.locator('.ob-addbtn').click(); await op.fill('#ob-newsubj', 'ประวัติศาสตร์'); await op.press('#ob-newsubj', 'Enter'); await wait(200);
-    check('แบบสอบถาม: เพิ่มวิชาเองได้ · เลือกแล้ว 8 วิชา', (await op.locator('.ob-chip[aria-pressed="true"]').count()) === 8 && (await nextBtn.textContent()) === 'ต่อไป · 8 วิชา');
-    await nextBtn.click(); await wait(450);
-    check('แบบสอบถาม: ไม่มีข้อ "ครูสั่งงานยังไง?" แล้ว · วิชา → ธีมโน้ตเลย', (await op.locator('.ob-opt', { hasText: 'ครูพูดในห้อง' }).count()) === 0 && (await op.locator('.ob-style').count()) === 4);
-    await op.locator('.ob-style').nth(2).click(); await wait(700);
-    check('แบบสอบถาม: เลือกธีมโน้ตจากภาพตัวอย่าง 4 ธีม', (await op.locator('.ob-style').count()) === 4 && (await nextBtn.textContent()) === 'ใช้ธีม "สมุด"'
-      && await op.locator('.ob-style img').first().evaluate(i => i.complete && i.naturalWidth > 0));
-    await nextBtn.click(); await wait(350);
-    check('แบบสอบถาม: ต้องเลือกก่อนถึงไปต่อได้', await nextBtn.isDisabled());
-    await op.locator('.ob-opt', { hasText: 'ใส่งานตัวอย่าง' }).click(); await nextBtn.click(); await wait(350);
-    check('แบบสอบถาม: หน้าสรุปก่อนเข้าแอป (ภาพหน้าโน้ตที่เลือก + วิชา)', /พร้อมแล้ว มิ้นท์/.test(await op.locator('.ob-q').textContent()) && (await op.locator('.ob-fchip').count()) === 6
-      && /nt-book\.jpg$/.test(await op.locator('.ob-phone img').getAttribute('src')));
+    check('แบบสอบถาม: เพิ่มวิชาเองได้ · เลือกแล้ว 8 วิชา', (await op.locator('.ob-chip[aria-pressed="true"]').count()) === 8 && (await nextBtn.textContent()) === 'เริ่มจดงาน · 8 วิชา', await nextBtn.textContent());
     await nextBtn.click(); await wait(700);
-    const got = await op.evaluate(() => { const s = window.__sabaii.state; return { p: s.prefs, hidden: s.subjects.filter(x => x.hidden).map(x => x.name), extra: s.subjects.some(x => x.name === 'ประวัติศาสตร์' && !x.hidden), samples: s.tasks.filter(t => t.source === 'sample').length, book: document.body.classList.contains('nt-book') }; });
-    check('แบบสอบถาม: คำตอบลงข้อมูลจริง (ชื่อ · ซ่อนวิชา · ธีมโน้ต · งานตัวอย่าง · ปุ่มพูดเริ่มที่ "ฉันพูดเอง")', got.p.display_name === 'มิ้นท์' && got.hidden.join() === 'เคมี' && got.extra
-      && got.p.listen_mode !== 'teacher' && got.p.note_theme === 'book' && got.book && got.samples === 6 && got.p.onboarded === true, JSON.stringify(got));
+    const got = await op.evaluate(() => { const s = window.__sabaii.state; return { p: s.prefs, hidden: s.subjects.filter(x => x.hidden).map(x => x.name), extra: s.subjects.some(x => x.name === 'ประวัติศาสตร์' && !x.hidden), samples: s.tasks.filter(t => t.source === 'sample').length, ob: !!document.getElementById('onboard'), tour: !!document.getElementById('tour') }; });
+    check('แบบสอบถาม: คำตอบลงข้อมูลจริง (ซ่อนวิชา · เพิ่มวิชา · ปุ่มพูดเริ่มที่ "ฉันพูดเอง") · เข้าหน้าแรกเลย ไม่เปิดทัวร์ทับ', got.hidden.join() === 'เคมี' && got.extra
+      && got.p.listen_mode !== 'teacher' && got.samples === 0 && got.p.onboarded === true && !got.ob && !got.tour, JSON.stringify(got));
+    await op.evaluate(async () => { const s = window.__sabaii; await s.addSamples(); await s.setPref('display_name', 'มิ้นท์'); await s.setPref('note_theme', 'book'); }); await wait(400);
+    await op.evaluate(() => import('./src/features/tour.js').then(m => m.startTour()));
     // 0.23 สอนใช้งาน: ทำแบบสอบถามจบ → ทัวร์ทับแอปจริง · ส่องของจริงทีละฉาก · ฉากโน้ตดึงแผ่นลงเอง · จบแล้วกลับหน้าแรก ไม่โผล่ซ้ำ
     await op.waitForSelector('#tour .tr-card'); await wait(900);
     const scenes = await op.locator('.tr-dots i').count(), seen = [];

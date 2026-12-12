@@ -4,9 +4,12 @@
 //   • 0.32 + push_room_due() = แจ้งเตือนของห้อง (งาน/นัดใหม่ rn: · มอบงาน ra: · พรุ่งนี้ส่ง/นัด rd:) ส่งรอบเดียวกัน
 //   • ปุ่ม "ส่งแจ้งเตือนทดสอบ" ในแอป → POST { test: true } พร้อม token ผู้ใช้ → ส่งไปทุกเครื่องของคนนั้น
 //   กุญแจทั้งหมดอยู่ใน Vault (push_config) · ครั้งแรกสร้างกุญแจ VAPID เอง
+//   • 0.53.x (ตรวจ 11 ธ.ค. 2026): ส่งแต่ละเครื่องมี timeout 10 วิ · ส่งพร้อมกันทีละ 8 แถว · จด "ส่งแล้ว" ทีละชุดระหว่างทาง
+//     (เดิม Promise.all ทั้งรอบแล้วจดตอนจบ = เครื่องเดียวค้าง → ทั้งรอบค้าง ไม่มีใครถูกจด → เด้งซ้ำทุก 5 นาที)
+//   • ปุ่มทดสอบ: ตรวจ token ผู้ใช้ก่อนแตะ push_config (service role)
 // deploy: verify_jwt = false (ฟังก์ชันตรวจสิทธิ์เอง: cron key หรือ token ผู้ใช้)
 import webpush from "npm:web-push@3.6.7";
-import { compose, testMessage } from "./compose.js";
+import { compose, deliver, testMessage, withTimeout } from "./compose.js";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -48,9 +51,12 @@ async function today(id: string) {
 }
 
 type Sub = { endpoint: string; p256dh: string; auth: string };
+const SEND_TIMEOUT = 10_000;
 async function send(sub: Sub, msg: unknown) {
   try {
-    await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(msg), { TTL: 6 * 3600, urgency: "normal" });
+    // timeout ของ web-push (ต่อ socket) + ตัดซ้ำอีกชั้น เผื่อบริการ push ตอบช้าแบบหยดทีละนิด
+    await withTimeout(webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(msg),
+      { TTL: 6 * 3600, urgency: "normal", timeout: SEND_TIMEOUT }), SEND_TIMEOUT + 2_000, "push timeout");
     return "sent";
   } catch (e) {
     const code = (e as { statusCode?: number }).statusCode;
@@ -65,15 +71,17 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { /* ว่างได้ */ }
   // ตัดคำขอที่ไม่มีสิทธิ์ใด ๆ (ไม่ใช่ test ของผู้ใช้ และไม่มี cron key) ทิ้งก่อนแตะฐานข้อมูล — กันยิงถี่ ๆ ให้เรียก service-role เปล่า ๆ
   if (!body.test && !req.headers.get("x-cron-key")) return json({ error: "forbidden" }, 403);
-  const cfg = await config();
 
-  // ---- ทดสอบจากแอป: ต้องเป็นผู้ใช้ที่เข้าสู่ระบบ ----
+  // ---- ทดสอบจากแอป: ต้องเป็นผู้ใช้ที่เข้าสู่ระบบ — ตรวจ token ก่อน แล้วค่อยแตะ push_config (service role) ----
   if (body.test) {
     const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-    const u = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: KEY, Authorization: `Bearer ${token}` } });
-    if (!token || !u.ok) return json({ error: "ต้องเข้าสู่ระบบ" }, 401);
+    if (!token || token === KEY) return json({ error: "ต้องเข้าสู่ระบบ" }, 401);
+    const u = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: KEY, Authorization: `Bearer ${token}` } }).catch(() => null);
+    if (!u?.ok) return json({ error: "ต้องเข้าสู่ระบบ" }, 401);
     const { id } = await u.json();
-    const subs: Sub[] = await rpc("push_subs_of", { p_user: id });
+    if (!id) return json({ error: "ต้องเข้าสู่ระบบ" }, 401);
+    await config();
+    const subs: Sub[] = (await rpc("push_subs_of", { p_user: id }) || []).slice(0, 10);
     const msg = testMessage(await myTasks(id), await today(id)); // 0.22.9: ส่งหน้าตาจริงของงานที่ด่วนสุด
     const results = await Promise.all(subs.map((s) => send(s, msg)));
     const gone = subs.filter((_, i) => results[i] === "gone").map((s) => s.endpoint);
@@ -82,31 +90,18 @@ Deno.serve(async (req) => {
   }
 
   // ---- รอบเวลา (pg_cron) ----
-  if (req.headers.get("x-cron-key") !== cfg.cron_key) return json({ error: "forbidden" }, 403);
+  const cfg = await config();
+  if (!cfg.cron_key || req.headers.get("x-cron-key") !== cfg.cron_key) return json({ error: "forbidden" }, 403);
   type Row = { user_id: string; slot: string; subject: string | null; local_date: string; tasks: unknown[]; subs: Sub[] | null };
   // 0.32 + แจ้งเตือนของห้อง (งาน/นัดใหม่ · มอบงาน · พรุ่งนี้ส่ง) — ล้ม = ยังส่งเตือนรายวิชาได้ตามปกติ
   // 0.39 + แจ้งเตือนแชท (push_chat_due · รวมต่อห้อง กันปั่น) — ล้มแยกกัน ไม่ลากอันอื่น
   const due: Row[] = [...await rpc("push_due"), ...await rpc("push_room_due").catch((e) => { console.error(e); return []; }),
     ...await rpc("push_chat_due").catch((e) => { console.error(e); return []; })];
-  const marked: { user_id: string; slot: string; local_date: string }[] = [], gone = new Set<string>(), errors: string[] = [];
-  let sent = 0;
-  await Promise.all(due.map(async (d) => {
-    const mark = () => marked.push({ user_id: d.user_id, slot: d.slot, local_date: d.local_date });
-    const msg = compose(d as never);
-    if (!msg) return mark(); // ไม่มีงานของวิชานี้ = ไม่รบกวน แต่นับว่าวันนี้เช็กแล้ว
-    const subs = d.subs || [];
-    const res = await Promise.all(subs.map((s) => send(s, msg)));
-    res.forEach((r, i) => { if (r === "gone") gone.add(subs[i].endpoint); else if (r !== "sent") errors.push(r); });
-    const ok = res.filter((r) => r === "sent").length;
-    sent += ok;
-    // ส่งถึงสักเครื่อง หรือไม่เหลือเครื่องที่ใช้ได้ = จด · ล้มชั่วคราวทุกเครื่อง = ไม่จด รอบหน้าลองใหม่ (ภายใน 3 ชั่วโมง)
-    if (ok || res.every((r) => r === "gone")) mark();
-  }));
-  // จดว่าส่งแล้ว กับลบเครื่องที่เลิกรับ แยกกัน — อันหนึ่งล้มต้องไม่ทำให้อีกอันไม่ได้ทำ (เดิม: จดล้ม = ทุกคนได้เตือนซ้ำทุก 5 นาที)
-  const after = await Promise.allSettled([
-    marked.length ? rpc("push_mark_sent", { p_rows: marked }) : null,
-    gone.size ? rpc("push_drop", { p_endpoints: [...gone] }) : null,
-  ]);
-  after.forEach((r) => { if (r.status === "rejected") errors.push(String(r.reason)); });
-  return json({ checked: due.length, sent, gone: gone.size, errors });
+  // ส่งพร้อมกันทีละ 8 แถว · จด "ส่งแล้ว"/ลบเครื่องที่เลิกรับทีละชุดระหว่างทาง · ใกล้หมดเวลา (~100 วิ) = หยุดเริ่มแถวใหม่ รอบหน้าค่อยส่งต่อ
+  const out = await deliver(due, {
+    send, compose: compose as never, concurrency: 8, batch: 25, deadline: Date.now() + 100_000,
+    mark: (rows: unknown[]) => rpc("push_mark_sent", { p_rows: rows }),
+    drop: (endpoints: string[]) => rpc("push_drop", { p_endpoints: endpoints }),
+  });
+  return json(out);
 });

@@ -187,7 +187,7 @@ async function main() {
 
   // งานเก่าพับไว้
   const txt = await page.locator('.rm-cards').innerText();
-  check('งานเลยกำหนดก่อนเข้าห้องไม่ขึ้นแดงด้านบน · พับเป็นแถว "งานก่อนคุณเข้าห้อง 3 งาน"', !await page.locator('.rm-sec.rs-late').count() && (await page.locator('#rm-old').innerText()).includes('งานก่อนคุณเข้าห้อง 3 งาน') && !txt.includes('รายงานบทที่ 1'));
+  check('งานเลยกำหนดก่อนเข้าห้องไม่ขึ้นแดงด้านบน · พับเป็นแถว "งานก่อนคุณเข้าห้อง · 3"', !await page.locator('.rm-sec.rs-late').count() && (await page.locator('#rm-old').innerText()).includes('งานก่อนคุณเข้าห้อง · 3') && !txt.includes('รายงานบทที่ 1'));
   check('การ์ดพระเอกเป็นงานที่ยังทัน ไม่ใช่งานเก่า', (await page.locator('.rm-hero').innerText()).includes('แบบฝึกหัด 3.2'));
   await top(); await shot('n3-board-top');
   await bottom(); await shot('n4-board-folded');

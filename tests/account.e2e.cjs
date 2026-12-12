@@ -166,7 +166,12 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   // ----- เครื่อง B -----
   const B = await newDevice(browser);
   await B.page.goto(BASE); await B.page.waitForSelector('#login');
-  await google(B.page); await wait(2000);
+  await google(B.page);
+  // รอจนซิงก์ครบจริง (งาน + สมุด + เนื้อหาหน้า) แทนรอเวลาตายตัว — เครื่องช้า 2 วิไม่พอ
+  await B.page.waitForFunction(() => { const s = window.__sabaii?.state; if (!s || s.prefs.onboarded !== true) return false;
+    const b = s.books.find(b => b.title === 'สมุดฟิสิกส์'), p = b && s.pages.find(p => p.book_id === b.id);
+    return s.tasks.some(t => t.title === 'ทำการบ้านเลขบทที่ 3' && t.status === 'done') && p && !p.need_body && p.strokes.length === 1; }, null, { timeout: 15000 }).catch(() => {});
+  await wait(300);
   check('เครื่อง B = บัญชีเดิม → ไม่ถามแบบสอบถามซ้ำ · ได้ชื่อเล่นเดิม', !(await B.page.locator('#onboard').count()) && await B.page.evaluate(() => window.__sabaii.state.prefs.onboarded === true && window.__sabaii.state.prefs.display_name === 'มิ้นท์'));
   const bt = await B.page.evaluate(() => window.__sabaii.state.tasks.filter(t => !t.deleted_at).map(t => ({ title: t.title, status: t.status, subj: window.__sabaii.state.subjects.find(s => s.id === t.subject_id)?.name })));
   check('เครื่อง B เข้าบัญชีเดียวกัน → เห็นงาน (สถานะ + วิชาตรง)', bt.length === 1 && bt[0].title === 'ทำการบ้านเลขบทที่ 3' && bt[0].status === 'done' && bt[0].subj === 'คณิตศาสตร์', JSON.stringify(bt));
