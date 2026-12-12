@@ -694,11 +694,13 @@ export function roomView(root, arg) {
     h('header.rm-cover' + cp.cls, { style: cp.style },
       h('div.rm-cv-bg', { 'aria-hidden': 'true' }),
       // 0.43.2 แถวบนสุดเป็นของชิปห้องเต็มความกว้าง (เดิมปุ่มแชร์ QR + ⚙ เบียดจนเห็นห้องอื่นแค่ 1–2 ห้อง)
-      roomPills() || '',
       h('div.rm-cv-id',
         h('button.rm-logo-btn', { type: 'button', onclick: () => groupSheet(), 'aria-label': 'โปรไฟล์กลุ่ม' + (isHead() ? ' · เปลี่ยนรูปและชื่อ' : '') }, roomLogo(v.room, themePhoto, 'span.rlogo.rm-logo'), isHead() ? h('i.rm-logo-cam', { 'aria-hidden': 'true', html: ic('camera') }) : ''), // 0.53.23 โลโก้ = ปุ่มเปิดโปรไฟล์กลุ่ม
         h('div.rm-cv-txt',
-          h('button.rm-title', { onclick: () => settingsSheet(), 'aria-label': `${KINDS[kindOf()].label} ${v.room.name}` }, h('h1', kindOf() !== 'class' || /ห้อง/.test(v.room.name) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name)),
+          // ALT · ชื่อห้อง ⌄ = แผ่นสลับห้อง (แบบ 4 จาก mockups/sabaii-room-switch.html) แทนแถวชิปห้องบนสุด · จุดแดงบอกว่าห้องอื่นมีของใหม่
+          h('button.rm-title.rm-switch-open', { onclick: switchSheet, 'aria-haspopup': 'dialog', 'aria-label': `${KINDS[kindOf()].label} ${v.room.name} · สลับห้อง${otherNews() ? ` · ห้องอื่นมีของใหม่ ${otherNews()}` : ''}` },
+            h('h1', kindOf() !== 'class' || /ห้อง/.test(v.room.name) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name),
+            h('span.rm-dd', { 'aria-hidden': 'true', html: ic('down') }, otherNews() ? h('b.rm-ddn', String(Math.min(otherNews(), 99))) : '')),
           h('div.rm-bn-sub', h('button.rm-livedot.rm-online', { type: 'button', onclick: membersSheet, 'aria-label': `ออนไลน์ ${nOn} จาก ${v.members.length} คน · ดูสมาชิกทั้งหมด` }, `ออนไลน์ ${nOn} จาก ${v.members.length} คน`)))),
       h('div.rm-cv-acts',
         // 0.36 "ชวน" แยกจาก ⚙ ตั้งค่าห้อง · 0.42 → แชร์คิวอาร์ของห้อง
@@ -1060,18 +1062,27 @@ async function leave() {
   if (!await confirmBox({ title: `ออกจากห้อง ${room.name}?`, body: 'การ์ดของห้องยังอยู่กับเพื่อน · เข้าใหม่ได้ด้วยรหัสเดิม', ok: 'ออกจากห้อง', danger: true })) return;
   if (await call('room_leave', { p_room: room.id }, `ออกจากห้อง ${room.name} แล้ว`)) { rm.cur = null; rm.view = null; await exitSettings(); load(true); rerender(); }
 }
-/** 0.32 แถบห้องบนสุด (แบบ A): ชิปห้องเรียงแถวเดียว แตะ = สลับทันที · เลขแดง = ของใหม่ที่ยังไม่เห็น · + = สร้าง/เข้าห้อง
-    0.53.63 มีห้องเดียวก็โชว์แถบ + ปุ่ม "+ ห้องใหม่" (เพื่อนที่เข้าห้องจากคิวอาร์หาที่สร้างห้องตัวเองไม่เจอ — เดิมซ่อนอยู่ท้ายหน้าตั้งค่าห้อง ใต้เมนูล่าง) */
-function roomPills() {
-  if (!rm.rooms?.length) return '';
-  const el = h('div.rm-pills', { role: 'tablist', 'aria-label': 'ห้องของฉัน' },
-    rm.rooms.map(r => h('button.rm-pill' + (r.id === rm.cur ? '.on' : ''), { role: 'tab', 'aria-selected': String(r.id === rm.cur), 'data-room': r.id,
-      onclick: () => { if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; pickRoom(r.id); } }, 'aria-label': `${KINDS[kindOf(r)].label} ${r.name}${(r.fresh || chatN(r)) && r.id !== rm.cur ? ` · ของใหม่ ${(r.fresh || 0) + chatN(r)}` : ''}` },
-      r.theme ? roomLogo(r, themePhoto, 'i.rlogo.pill') : h('i', { style: { '--c': KINDS[kindOf(r)].bg }, html: ic(KINDS[kindOf(r)].icon) }), h('span', r.name),
-      (r.fresh || chatN(r)) && r.id !== rm.cur ? h('b.rm-pn', String(Math.min((r.fresh || 0) + chatN(r), 99))) : '')),
-    h('button.rm-pill.add' + (rm.rooms.length < 2 ? '.lbl' : ''), { onclick: addRoomSheet, 'aria-label': 'สร้างห้องใหม่ หรือเข้าห้องอื่น' }, rm.rooms.length < 2 ? '+ ห้องใหม่' : '+'));
-  requestAnimationFrame(() => el.querySelector('.rm-pill.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
-  return el;
+/** ALT · ของใหม่ในห้องอื่นรวมกัน (การ์ดใหม่ + แชทที่ยังไม่อ่าน) */
+const otherNews = () => (rm.rooms || []).reduce((a, r) => a + (r.id === rm.cur ? 0 : (r.fresh || 0) + chatN(r)), 0);
+/** ALT · แผ่นสลับห้อง: แต่ละห้องมีแค่โลโก้ ชื่อ และเรื่องเดียวที่สำคัญ (ไม่มีปก ไม่มีฟีด = ไม่ซ้ำกับหน้าห้อง)
+    ห้องที่มีของใหม่ขึ้นก่อน · ห้องที่อยู่ตอนนี้มีขีดถูก · ท้ายสุด = สร้างห้อง / เข้าด้วยรหัส */
+function switchSheet() {
+  const news = r => (r.fresh || 0) + chatN(r);
+  const list = [...(rm.rooms || [])].sort((a, b) => (b.id === rm.cur) - (a.id === rm.cur) || news(b) - news(a));
+  const line = r => r.id === rm.cur ? h('span.rsw-st.cur', 'อยู่ห้องนี้')
+    : r.fresh ? h('span.rsw-st.b', `งานใหม่ ${r.fresh}`) : chatN(r) ? h('span.rsw-st.b', `ข้อความใหม่ ${chatN(r)}`)
+    : h('span.rsw-st', `${KINDS[kindOf(r)].label} · ${r.members || 1} คน`);
+  const row = r => h('button.rsw-row' + (r.id === rm.cur ? '.cur' : ''), { 'data-room': r.id, 'aria-current': r.id === rm.cur ? 'true' : null,
+    onclick: () => { closeModal(); if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; pickRoom(r.id); } } },
+    r.theme ? roomLogo(r, themePhoto, 'span.rlogo.rsw-logo') : h('span.rsw-logo.rsw-ic', { style: { '--c': KINDS[kindOf(r)].bg }, html: ic(KINDS[kindOf(r)].icon) }),
+    h('span.rsw-tx', h('b', r.name), line(r)),
+    r.id === rm.cur ? h('span.rsw-ck', { 'aria-hidden': 'true', html: ic('check') }) : news(r) ? h('b.rsw-n', String(Math.min(news(r), 99))) : h('span.rsw-go', { 'aria-hidden': 'true', html: ic('right') }));
+  openModal({ title: 'สลับห้อง', label: 'สลับห้อง', body: h('div.rsw',
+    h('p.rsw-sub', `${list.length} ห้อง · อยู่ได้สูงสุด 10 ห้อง`),
+    h('div.rsw-list', list.map(row)),
+    h('div.rsw-add',
+      h('button.btn.ghost', { onclick: () => { closeModal(); setTimeout(joinSheet, 320); } }, 'เข้าห้องด้วยรหัส'),
+      h('button.btn.primary', { onclick: () => { closeModal(); setTimeout(createSheet, 320); } }, '+ สร้างห้อง'))) });
 }
 function addRoomSheet() {
   openModal({ title: 'เพิ่มห้อง', body: h('div.rm-switch',

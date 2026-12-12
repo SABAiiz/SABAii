@@ -5376,3 +5376,66 @@ html[data-size="tablet"] body.note-mode #note-peek { font-size: 16px; }
 .rr-summary button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 8px 0; text-align: left; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: inherit; }
 .rr-summary button span { min-width: 0; overflow-wrap: anywhere; }
 .rr-summary small { flex-shrink: 0; }
+
+/* ALT · ชื่อห้อง ⌄ + แผ่นสลับห้อง (แบบ 4) — แทนแถวชิปห้องบนสุด */
+.rm-cover > .rm-cv-bg + .rm-cv-id { margin-top: 8px; }
+.rm-switch-open { gap: 8px; }
+.rm-dd { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--tink, #0B1B4D) 9%, transparent); }
+.rm-cover .rm-title .rm-dd svg { width: 18px; height: 18px; color: var(--tink, var(--ink)); }
+.rm-ddn { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--error, #E2453A); color: #fff; font: 800 10.5px/18px Inter, sans-serif; text-align: center; border: 2px solid #fff; }
+.rsw-sub { margin: -4px 0 10px; color: var(--text-2); font-size: 13px; }
+.rsw-list { display: flex; flex-direction: column; gap: 2px; }
+.rsw-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; margin: 0 -10px; width: calc(100% + 20px); border-radius: 16px; text-align: left; background: none; }
+.rsw-row:active { background: var(--mist, #F1F4FA); }
+.rsw-row.cur { background: #E7F0FE; }
+.rsw-logo { width: 44px; height: 44px; border-radius: 14px; flex: none; }
+.rsw-row .rlogo.rsw-logo { --s: 44px; width: 44px; height: 44px; border-radius: 14px; font-size: 20px; }
+.rsw-ic { display: grid; place-items: center; background: var(--c); color: var(--ink); }
+.rsw-ic svg { width: 22px; height: 22px; }
+.rsw-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.rsw-tx b { font: 700 15px/1.25 Anuphan, sans-serif; color: var(--ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rsw-st { font: 600 12px/1.3 Anuphan, sans-serif; color: var(--text-2); }
+.rsw-st.b { color: #0756C2; }
+.rsw-st.cur { color: #0A6CF1; }
+.rsw-ck svg { width: 20px; height: 20px; color: #0A6CF1; }
+.rsw-go svg { width: 18px; height: 18px; color: var(--text-3, #98A2B8); }
+.rsw-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--error, #E2453A); color: #fff; font: 800 11.5px/22px Inter, sans-serif; text-align: center; }
+.rsw-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+
+/* ALT · หน้าฉัน = โปรไฟล์ของฉัน (ภาษาเดียวกับหน้าห้อง) — ปก · รูปล้นขอบปก · ชื่อ · ตัวเลข · ปุ่ม 3 อัน · แถบงาน · แท็บ โน้ต/เก็บไว้/สรุปงาน */
+#page > .me3-cover { position: relative; max-width: none; height: calc(128px + env(safe-area-inset-top, 0px));
+  margin: calc(-14px - env(safe-area-inset-top, 0px)) -16px 0;
+  background: linear-gradient(120deg, #DCEAFF, #EEE8FF 55%, #FFE3EA); background-size: cover; background-position: center 40%; }
+.me3-cover.ph { background-color: #DDE3EE; }
+.me3 { position: relative; }
+.me3-id { display: flex; align-items: flex-start; gap: 12px; }
+.me3-id .me3-av { margin-top: -40px; }
+.me3-av { position: relative; flex: none; width: 84px; height: 84px; border-radius: 28px; overflow: hidden; border: 4px solid #fff; background: linear-gradient(135deg, #CFE0FF, #E9DFFF);
+  box-shadow: 0 8px 20px -10px rgba(11,27,77,.45); display: grid; place-items: center; font: 700 32px var(--disp); color: var(--ink); }
+.me3-av span { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
+.me3-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.me3-who { min-width: 0; flex: 1; padding-top: 8px; display: flex; flex-direction: column; align-items: flex-start; }
+.me3-name { font: 700 24px/1.2 var(--disp); color: var(--ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; letter-spacing: -.2px; }
+.me3-name.unset { color: var(--text-2); }
+.me3-who small { color: var(--text-2); font-size: 13px; }
+.me3-stats { display: flex; gap: 8px; margin-top: 14px; }
+.me3-stats > * { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 0; border-radius: 16px; background: var(--mist, #F1F4FA); }
+.me3-stats b { font: 800 19px/1.2 Inter, var(--disp); color: var(--ink); display: flex; align-items: center; gap: 2px; }
+.me3-stats b svg { width: 17px; height: 17px; color: #F06A1D; }
+.me3-stats small { font: 600 12px var(--disp); color: var(--text-2); }
+.me3-btns { display: flex; gap: 6px; margin-top: 10px; }
+.me3-b { flex: 1; height: 42px; border-radius: 14px; background: var(--mist, #F1F4FA); font: 700 13.5px var(--disp); color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.me3-b.hot { background: #E7F0FE; color: #0756C2; }
+.me3-b.p { flex: none; width: 48px; background: var(--ink); color: #fff; }
+.me3-b.p svg { width: 20px; height: 20px; }
+.me3-bar { display: flex; align-items: center; gap: 11px; width: 100%; margin-top: 10px; padding: 9px 10px; border-radius: 18px; background: #E7F0FE; text-align: left; }
+.me3-bi { width: 38px; height: 38px; border-radius: 12px; background: #fff; display: grid; place-items: center; color: #0A6CF1; flex: none; }
+.me3-bi svg { width: 20px; height: 20px; }
+.me3-bt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.me3-bt b { font: 700 14.5px/1.3 var(--disp); color: #0756C2; }
+.me3-bt small { font-size: 12px; color: #3A6BB8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me3-go { flex: none; height: 32px; padding: 0 13px; border-radius: 99px; background: #0A6CF1; color: #fff; font: 700 12.5px/32px var(--disp); }
+.me3-tabs { margin-top: 14px; }
+.me3-grid .pf-hint { margin-top: 10px; }
+#page > .mecard { margin-top: 14px; }
+.me3-sethead { position: sticky; top: 0; }

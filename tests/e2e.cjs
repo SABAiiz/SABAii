@@ -261,9 +261,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // หน้าฉัน
   await page.locator('#nav a[data-r="me"]').click();
+  await page.waitForSelector('.me3-tabs'); await page.locator('.me3-tabs button', { hasText: 'สรุปงาน' }).click(); // ALT · สรุปงานเป็นแท็บในหน้าฉัน
   await page.waitForSelector('.stats');
   const stats = await page.locator('.stats b').allTextContents();
   check('หน้าฉันนับจากงานจริง (ค้าง 5 · ใกล้กำหนด 1 = ไทยพรุ่งนี้)', stats.slice(0, 2).join('/') === '5/1', stats.join('/'));
+  check('ALT หน้าฉัน: แถบงานบอกยังไม่ส่ง 5 · ใกล้ส่ง 1', (await page.locator('.me3-bar').innerText()).includes('ยังไม่ส่ง 5 งาน') && (await page.locator('.me3-bar').innerText()).includes('ใกล้ส่ง 1'));
+  await page.click('#me-set'); await page.waitForSelector('.mlist');
   await page.locator('.list-btn', { hasText: 'งานตัวอย่าง' }).click(); await wait(300);
   check('ใส่งานตัวอย่าง 6 งาน', (await tasks()).filter(t => t.source === 'sample').length === 6);
   await page.locator('.list-btn', { hasText: 'งานตัวอย่าง' }).click();
@@ -307,7 +310,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // ธีมสว่างอย่างเดียว: เครื่องตั้งโหมดมืด หรือเคยเลือกธีมมืดไว้ ก็ยังสว่าง · ไม่มีเมนูธีมสี
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.evaluate(() => window.__sabaii.setPref('theme', 'dark'));
-  await page.goto(BASE + '#/me'); await page.waitForSelector('.stats'); await wait(200);
+  await page.goto(BASE + '#/me/set'); await page.waitForSelector('.mlist'); await wait(200);
   const bg = await page.evaluate(() => getComputedStyle(document.getElementById('page')).backgroundColor);
   check('ธีมสว่างอย่างเดียว (เครื่องโหมดมืด + เคยเลือกมืด → ยังพื้นขาว) · ไม่มีเมนูธีมสี', bg === 'rgb(255, 255, 255)' && (await page.locator('.list-btn', { hasText: 'ธีมสี' }).count()) === 0, bg);
   await page.emulateMedia({ colorScheme: 'light' });
@@ -374,7 +377,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // 0.4.2: หน้าฉัน — ดึงงานอัตโนมัติ (ยังไม่เปิด) + ปุ่มพูดเริ่มที่โหมดไหน
   await page.keyboard.press('Escape'); await wait(300);
-  await page.evaluate(() => { location.hash = '#/me'; }); await wait(500);
+  await page.evaluate(() => { location.hash = '#/me/set'; }); await wait(500);
   check('ฉัน: ไม่มีของที่ยังใช้ไม่ได้ ("เร็ว ๆ นี้") ให้รก · ข้อมูลของฉันรวมสำรอง/กู้คืน/ความเป็นส่วนตัวไว้กล่องเดียว', await page.locator('.soon-tile').count() === 0 && await page.locator('.list-btn', { hasText: 'ข้อมูลของฉัน' }).count() === 1);
   await page.locator('.list-btn', { hasText: 'ข้อมูลของฉัน' }).click(); await wait(400);
   check('ข้อมูลของฉัน: สำรอง · กู้คืน · ความเป็นส่วนตัว · แบบสอบถามเริ่มต้น', await page.locator('.mdata .list-btn').count() === 4);
@@ -482,14 +485,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await op.setViewportSize({ width: 390, height: 844 });
     // หน้าฉัน: เปลี่ยนหน้าโน้ตได้ · ทำแบบสอบถามใหม่ได้ (ค่าเดิมเติมไว้ให้)
     await op.evaluate(() => window.__ui.setSnap(2)); await wait(500);
-    await op.evaluate(() => { location.hash = '#/me'; }); await wait(500);
+    await op.evaluate(() => { location.hash = '#/me/set'; }); await wait(500);
     await op.locator('.list-btn', { hasText: 'ธีมโน้ต' }).click(); await wait(400);
     await op.locator('.stylepick', { hasText: 'กลางคืน' }).click(); await wait(400);
     check('ฉัน: เปลี่ยนธีมโน้ตเป็น "กลางคืน"', await op.evaluate(() => window.__sabaii.state.prefs.note_theme === 'night' && document.body.classList.contains('nt-night')));
     await op.locator('.list-btn', { hasText: 'ดูวิธีใช้แอป' }).click(); await op.waitForSelector('#tour .tr-card'); await wait(700);
     check('ฉัน: "ดูวิธีใช้แอป" เปิดทัวร์ที่หน้าแรก · Esc = ข้าม', await op.evaluate(() => location.hash === '#/home')
       && await op.keyboard.press('Escape').then(() => wait(500)).then(() => op.locator('#tour').count()) === 0);
-    await op.evaluate(() => { location.hash = '#/me'; }); await wait(500);
+    await op.evaluate(() => { location.hash = '#/me/set'; }); await wait(500);
     await op.locator('.list-btn', { hasText: 'ข้อมูลของฉัน' }).click(); await wait(450);
     await op.locator('.list-btn', { hasText: 'ตอบแบบสอบถามเริ่มต้นใหม่' }).click(); await wait(700);
     await op.locator('#ob-next').click(); await wait(350);

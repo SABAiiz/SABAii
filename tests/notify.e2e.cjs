@@ -58,8 +58,8 @@ async function device(browser, opts = {}, ask = false) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
-  await page.goto(BASE + '#/me');
-  await page.waitForSelector('.mecard');
+  await page.goto(BASE + '#/me/set');
+  await page.waitForSelector('.mlist');
   await page.locator('#ob-skip').click();
   await page.locator('#onboard').waitFor({ state: 'hidden' });
   return { ctx, page, errors };
@@ -95,7 +95,7 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   check('หน้าฉัน: แถว = "เปิด"', (await rowValue(page)) === 'เปิด', await rowValue(page));
 
   const before = calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length;
-  await page.reload(); await page.waitForSelector('.mecard'); await wait(1200);
+  await page.reload(); await page.waitForSelector('.mlist'); await wait(1200);
   check('เปิดแอปใหม่ → ส่งข้อมูลเครื่องซ้ำเงียบ ๆ · ยังเปิดอยู่', calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length === before + 1 && (await rowValue(page)) === 'เปิด');
   await openRow(page);
   await page.click('#nt-sw'); await wait(600);
@@ -161,7 +161,7 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await page.click('#tr-clear'); await wait(600);
   check('ไม่เตือนงานนี้ → remind_at ว่าง · เวลาบนปุ่มหาย', (await remindOfTask()) === null && !(await page.locator('#note-clock b').count()));
   // แตะแจ้งเตือน "ถึงเวลาทำ …" → #/note/<id> = เปิดหน้าโน้ตงานนั้น
-  await page.goto(BASE + '#/me'); await page.waitForSelector('.mecard'); await wait(300);
+  await page.goto(BASE + '#/me/set'); await page.waitForSelector('.mlist'); await wait(300);
   await page.goto(BASE + '#/note/' + tid); await wait(1800);
   check('ลิงก์จากแจ้งเตือน #/note/<id> → เปิดหน้าโน้ตของงานนั้น', await page.evaluate(() => document.body.classList.contains('note-mode')) && /ความทรงจำ/.test(await page.locator('#pane-note .ft h2').textContent()) && /#\/home$/.test(page.url()));
 
@@ -174,12 +174,12 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await Q.page.click('#pa-yes'); await wait(900);
   check('แตะ "อนุญาต" → ขออนุญาตของระบบ → ลงทะเบียนเครื่อง · กล่องหาย · แถว = เปิด', calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length === nSub + 1
     && !(await Q.page.locator('.pa').count()) && (await rowValue(Q.page)) === 'เปิด');
-  await Q.page.reload(); await Q.page.waitForSelector('.mecard'); await wait(1800);
+  await Q.page.reload(); await Q.page.waitForSelector('.mlist'); await wait(1800);
   check('เปิดแอปครั้งต่อไป → ไม่ถามซ้ำ', !(await Q.page.locator('.pa').count()));
   const R = await device(browser, {}, true);
   await wait(1800); await R.page.click('#pa-no'); await wait(500);
   check('แตะ "ไม่อนุญาต" → ปิดกล่อง ไม่ขออนุญาต · แถว = ปิด', !(await R.page.locator('.pa').count()) && (await R.page.evaluate(() => sessionStorage.getItem('fake-perm'))) === null && (await rowValue(R.page)) === 'ปิด');
-  await R.page.reload(); await R.page.waitForSelector('.mecard'); await wait(1800);
+  await R.page.reload(); await R.page.waitForSelector('.mlist'); await wait(1800);
   check('ไม่อนุญาตแล้ว → ไม่ถามซ้ำ (เปิดเองได้ที่หน้าฉัน)', !(await R.page.locator('.pa').count()));
 
   // iPhone (Safari ไม่ได้เพิ่มลงหน้าจอโฮม)

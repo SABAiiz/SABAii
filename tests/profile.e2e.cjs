@@ -138,7 +138,7 @@ async function main() {
   });
 
   await page.locator('#nav a[data-r="me"]').click(); await wait(500);
-  await page.locator('.me-prof').click(); await page.waitForSelector('.pf-top');
+  await page.evaluate(() => { location.hash = '#/profile'; }); await page.waitForSelector('.pf-top'); // ALT · หน้าฉันคือโปรไฟล์แล้ว (ไม่มีปุ่ม "ดูโปรไฟล์") · #/profile ยังเปิดได้
   check('หน้าฉัน › โปรไฟล์ของฉัน → หน้าโปรไฟล์ (เมนูล่างอยู่ที่ "ฉัน") · ยังไม่ตั้งชื่อ = ชวนตั้ง @ชื่อ', await page.evaluate(() => location.hash) === '#/profile' && await page.locator('#nav a[data-r="me"][aria-current="page"]').count() === 1 && await page.locator('.pf-nudge').count() === 1);
   check('ตารางโน้ต = โน้ตในเครื่องทุกชิ้น (รูป 2 · ข้อความ 1) · สถิติ โน้ต 3', await page.locator('.pf-grid .pf-tile').count() === 3 && await page.locator('.pf-grid .pf-tile.txt').count() === 1 && (await page.locator('.pf-stats div').first().innerText()).startsWith('3'));
   await shot('pf-1-mine-new');
@@ -201,8 +201,18 @@ async function main() {
   check('ห้อง › แตะหน้าต้น → โปรไฟล์ต้น · ไม่ใช่เพื่อนแต่อยู่ห้องเดียวกัน = เห็นโน้ตที่แชร์', await page.evaluate(() => location.hash) === '#/profile/f2' && await page.locator('.pf-grid .pf-tile').count() === 1 && (await page.locator('.pf-btns .pbtn.p').innerText()) === 'แอดเพื่อน');
 
   // 0.28 หน้าฉัน: หัวหน้า = โปรไฟล์ (@ชื่อ · เพื่อน · คำขอ · ห้องของฉัน)
-  await page.evaluate(() => { location.hash = '#/me'; }); await page.reload(); await page.waitForSelector('.mehero2'); await wait(1200);
-  check('หน้าฉัน: หัวหน้าเป็นโปรไฟล์ — @ชื่อ · เพื่อน 2 · ห้อง 👑/สมาชิก (แตะไปห้องได้)', (await page.locator('.mh2-at').innerText()) === '@minnie.m4' && (await page.locator('.mh2-stats button').nth(1).innerText()).startsWith('2') && (await page.locator('.mh2-room').first().innerText()).includes('ม.4/2'));
+  await page.evaluate(() => { location.hash = '#/me'; }); await page.reload(); await page.waitForSelector('.me3'); await wait(1200);
+  check('ALT หน้าฉัน = โปรไฟล์ของฉัน: ชื่อ @ชื่อ · เพื่อน 2 · ตารางโน้ตอยู่ในหน้าฉันเลย · ไม่มีแถวห้องแล้ว (ย้ายไปแผ่นสลับห้อง)', (await page.locator('.me3-who small').innerText()).includes('@minnie.m4') && (await page.locator('.me3-stats button').innerText()).startsWith('2') && await page.locator('.me3-grid .pf-tile').count() === 3 && await page.locator('.mh2-room').count() === 0);
+  await page.locator('.me3-tabs button', { hasText: 'เก็บไว้' }).click(); await wait(800);
+  check('ALT แท็บ "เก็บไว้" ในหน้าฉัน = โน้ตเพื่อนที่เก็บไว้', await page.locator('.me3-tabs button[aria-selected="true"]', { hasText: 'เก็บไว้' }).count() === 1);
+  await page.locator('.me3-tabs button', { hasText: 'สรุปงาน' }).click(); await wait(600);
+  check('ALT แท็บ "สรุปงาน" = การ์ดสรุปงานเดิม', await page.locator('.mecard').count() === 1); await shot('pf-8b-me-stats');
+  await page.locator('.me3-tabs button', { hasText: 'โน้ต' }).first().click(); await wait(400);
+  await page.click('#me-set'); await wait(600);
+  check('ALT ปุ่มเฟือง → หน้าตั้งค่า #/me/set (ตั้งค่าเดิมครบ · เมนูล่างยังอยู่ที่ "ฉัน")', await page.evaluate(() => location.hash) === '#/me/set' && await page.locator('.mlist').count() >= 3 && await page.locator('#nav a[data-r="me"][aria-current="page"]').count() === 1);
+  await shot('pf-9-settings');
+  await page.locator('.me3-sethead .iconbtn').click(); await wait(600);
+  check('ALT กลับจากตั้งค่า → หน้าฉัน', await page.locator('.me3').count() === 1);
   await shot('pf-8-me');
   check('ไม่มีข้อผิดพลาดในหน้า', !errors.length, errors.join(' | '));
   await browser.close();
