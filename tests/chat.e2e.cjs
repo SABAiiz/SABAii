@@ -207,7 +207,7 @@ async function main() {
   await page.click('.ch-tab.add'); await page.waitForSelector('#ch-cname'); await page.fill('#ch-cname', 'กีฬาสี'); await page.click('.ch-who [data-who="scribe"]'); await page.click('#ch-cgo'); await wait(900);
   check('0.42 หัวข้อใหม่ "คนจดขึ้นไป" พิมพ์ได้', db.chans.find(c => c.name === 'กีฬาสี')?.post_role === 'scribe');
   check('หัวห้องเพิ่มหัวข้อ กีฬาสี แล้วเข้าไปเลย', db.chans.some(c => c.name === 'กีฬาสี') && /กีฬาสี/.test(await page.textContent('.ch-tab.on')));
-  check('หัวข้อว่าง = ชวนคุย', /ยังไม่มีใครคุย/.test(await page.textContent('.ch-list')));
+  check('หัวข้อว่าง (คนจดขึ้นไป) = บอกว่าใครพิมพ์ได้', /คนจดขึ้นไปพิมพ์ที่นี่/.test(await page.textContent('.ch-list')), (await page.textContent('.ch-list')).slice(0, 120));
   await shot('8-newchan');
   } else check('สมาชิกไม่มีปุ่มเพิ่มหัวข้อ', await page.locator('.ch-tab.add').count() === 0);
 

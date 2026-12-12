@@ -189,6 +189,25 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('ลบงาน → หายจากรายการ', !(await tasks()).some(t => t.id === eng.id));
   await page.locator('#toast button', { hasText: 'เลิกทำ' }).click(); await wait(300);
   check('เลิกทำ → งานกลับมา', (await tasks()).some(t => t.id === eng.id));
+  // 0.53.68 แก้แค่เวลา (ไม่แตะชื่อ) แล้วกดย้อนกลับ → ต้องถามก่อนทิ้ง · แก้ต่อแล้วค่ายังอยู่
+  await page.evaluate(id => window.__ui.openNotes(id), eng.id); await wait(600);
+  await page.getByRole('button', { name: 'แก้ไขงาน' }).click(); await wait(300);
+  await page.fill('#e-time', '19:30');
+  await page.goBack(); await wait(300);
+  check('0.53.68 แก้ไขงาน: แก้เวลาอย่างเดียวแล้วย้อนกลับ → ถามก่อนทิ้ง', await page.getByText('ทิ้งข้อความที่พิมพ์ไว้?').isVisible());
+  await page.getByRole('button', { name: 'กลับไปแก้ต่อ' }).click(); await wait(200);
+  check('0.53.68 แก้ไขงาน: เลือกแก้ต่อ → เวลาที่แก้ยังอยู่', (await page.inputValue('#e-time')) === '19:30');
+  await page.locator('.modal').getByRole('button', { name: 'ปิด' }).click();
+  await page.getByRole('button', { name: 'ทิ้ง', exact: true }).click(); await wait(400);
+  check('0.53.68 แก้ไขงาน: ทิ้ง → เวลาเดิมไม่เปลี่ยน', (await tasks()).find(t => t.id === eng.id).due_time !== '19:30' && (await page.locator('.modal').count()) === 0);
+  // 0.53.68 พิมพ์ 2 งานชื่อเดียวกัน → กางชิปทีละงาน ไม่กางคู่ (เดิมใช้ชื่องานเป็นกุญแจ)
+  await page.evaluate(() => window.__ui.setSnap(2)); await wait(300);
+  await page.locator('.tile', { hasText: 'พิมพ์' }).click(); await page.fill('#add-text', 'คณิต การบ้าน ส่งพรุ่งนี้\nไทย การบ้าน ส่งศุกร์'); await wait(300);
+  const qn = await page.locator('.qrow').count();
+  if (qn === 2) await page.locator('.qrow .qmain').first().click(); await wait(200);
+  check('0.53.68 เพิ่มเร็ว: 2 งานชื่อซ้ำ → แตะงานแรก กางแค่งานแรก', qn === 2 && (await page.locator('.qrow.open').count()) === 1 && (await page.locator('.qrow').first().getAttribute('class')).includes('open'), `${qn} แถว`);
+  await page.locator('.modal').getByRole('button', { name: 'ปิด' }).click();
+  await page.getByRole('button', { name: 'ทิ้ง', exact: true }).click(); await wait(400);
   await page.evaluate(() => window.__ui.setSnap(2)); await wait(300);
 
   // E: หน้าคลัง · บน: แถบค้นหา + สไลด์ประกาศของแอป (ไม่ใช่งาน) · ล่าง: แท็บ + ชิปวิชา + บอร์ด 2 คอลัมน์ การ์ดสูงไม่เท่ากัน
