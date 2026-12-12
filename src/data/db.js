@@ -10,9 +10,9 @@ function req(r) {
   return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 }
 
-export async function openIDB(idb = globalThis.indexedDB) {
+export async function openIDB(idb = globalThis.indexedDB, name = DB_NAME) {
   if (!idb) throw new Error('no-indexeddb');
-  const r = idb.open(DB_NAME, DB_VERSION);
+  const r = idb.open(name, DB_VERSION);
   r.onupgradeneeded = () => {
     const db = r.result;
     if (!db.objectStoreNames.contains('tasks')) {
@@ -108,6 +108,6 @@ export function memoryDB() {
   };
 }
 
-export async function openBestDB() {
-  try { return await openIDB(); } catch { return memoryDB(); }
+export async function openBestDB(name = DB_NAME) {
+  try { return await openIDB(globalThis.indexedDB, name); } catch { return memoryDB(); }
 }

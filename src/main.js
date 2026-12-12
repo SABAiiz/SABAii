@@ -54,8 +54,16 @@ function unboot() {
   document.documentElement.classList.remove('booting');
   if (typeof window.bootStep !== 'function') document.getElementById('boot')?.remove();
 }
-async function boot() {
-  let store, sync;
+// Only the ALT preview build emits this marker. Never enable guest mode via query or storage.
+const localPreview = location.origin === 'https://sabaii-git-alt-sabaiiz.vercel.app' &&
+  !!document.getElementById('sabaii-alt');
+
+async function startSession() {
+  if (localPreview) {
+    // Never read account tokens, process OAuth callbacks or stage a pending room invitation.
+    if (/^#\/?join\//.test(location.hash)) history.replaceState(null, '', location.pathname + '#/room');
+    return { cloud: { user: () => null }, signedIn: false };
+  }
   const cloud = createCloud();
   // กลับมาจาก Google: ?code=… (หรือ ?error=… ถ้ากดยกเลิก) → แลกเป็นการเข้าสู่ระบบ แล้วลบออกจากแถบที่อยู่ ไปหน้าฉัน
   let signedIn = false, signInErr = '';
@@ -79,14 +87,23 @@ async function boot() {
   }
   // หลุดจากระบบกลางทาง (token ใช้ไม่ได้แล้ว / ลบบัญชี) → หน้าเข้าสู่ระบบทับแอป ข้อมูลในเครื่องยังอยู่
   cloud.onChange(u => { if (!u && !app.leaving) showLogin(cloud, { again: true }); });
+  return { cloud, signedIn };
+}
+
+async function boot() {
+  const session = await startSession();
+  if (!session) return;
+  const { cloud, signedIn } = session;
+  let store, sync;
   try {
     window.bootStep?.('auth'); // 0.53.54 แถบหน้าเปิดเดินตามข้อมูลจริง (src/boot.js)
-    const db = await openBestDB();
+    const db = await openBestDB(localPreview ? 'sabaii-alt-guest' : undefined);
     window.bootStep?.('db');
-    sync = createSync({ db, cloud });
-    store = createStore(sync.trackedDB);
-    sync.attach(store);
+    if (!localPreview) sync = createSync({ db, cloud });
+    store = createStore(sync ? sync.trackedDB : db);
+    sync?.attach(store);
     await store.load();
+    if (localPreview && !store.state.prefs.onboarded) await store.setPref('onboarded', true, false);
     window.bootStep?.('data');
   }
   catch (e) {
@@ -137,7 +154,11 @@ async function boot() {
     const y = key === last ? page.scrollTop : 0;
     page.hidden = r.name === 'home';
     const entry = PAGES[r.name];
-    if (views.has(r.name)) views.get(r.name)(page, r.arg);
+    if (localPreview && (r.name === 'room' || r.name === 'profile')) {
+      page.replaceChildren(h('div.phead', h('h1', TITLES[r.name])),
+        h('p.empty-note', 'โหมดทดลองเก็บงานในเครื่องนี้เท่านั้น ห้องและโปรไฟล์เพื่อนต้องใช้บัญชี'),
+        h('a.btn.primary', { href: '#/home' }, 'กลับหน้าหลัก'));
+    } else if (views.has(r.name)) views.get(r.name)(page, r.arg);
     else if (entry && !loading.has(r.name)) {
       loading.add(r.name);
       waitPage(r.name);
@@ -165,13 +186,13 @@ async function boot() {
   applyNoteTheme();
   initHome();
   // โปรไฟล์บนเซิร์ฟเวอร์: เปิดแอป = ยังใช้อยู่ · ชื่อเล่น / วันทำแบบสอบถาม / เขตเวลา ตามเครื่อง
-  const profile = createProfileSync({ cloud, getPrefs: () => store.state.prefs, ready: async () => !(await sync.ownerConflict(cloud.user()?.id)) });
-  store.subscribe(() => { gcUrls(); app.refresh(); profile.changed(); }); // changed(): รอ 3 วิ แล้วส่งเฉพาะที่ต่างจากที่เคยส่ง
+  const profile = localPreview ? null : createProfileSync({ cloud, getPrefs: () => store.state.prefs, ready: async () => !(await sync.ownerConflict(cloud.user()?.id)) });
+  store.subscribe(() => { gcUrls(); app.refresh(); profile?.changed(); }); // changed(): รอ 3 วิ แล้วส่งเฉพาะที่ต่างจากที่เคยส่ง
   addEventListener('hashchange', renderPage);
   // 0.52 หน้าห้อง: ดึงลงจากบนสุด = โหลดห้องใหม่ (ข้อมูลมาจากเพื่อน ๆ บนเซิร์ฟเวอร์ · หน้าอื่นเป็นของในเครื่อง ไม่ต้องดึง)
   liquidGlass($('#nav'), { strength: 26 }); // 0.53 เมนูล่างเป็นแก้วจริง: ดัดภาพที่อยู่ข้างหลังตรงขอบ (Chrome/Android) · Safari ได้ชั้นแสงจาก CSS
   pullToRefresh($('#page'), { when: () => route().name === 'room' && !!cloud.user(), run: () => import('./features/room.js').then(m => m.refreshRoom()) });
-  sync.onStatus(() => { if (route().name === 'me') renderPage(); });
+  sync?.onStatus(() => { if (route().name === 'me') renderPage(); });
   app.refresh();
   unboot();
   // ครั้งแรก: แบบสอบถามก่อนเข้าแอป · กดมาจากหน้าแนะนำ (?from=landing) ข้ามหน้าต้อนรับไปข้อ 1 เลย
@@ -195,9 +216,13 @@ async function boot() {
   }
   // 0.33 เตรียมหน้าแท็บไว้ตอนว่าง → แตะแท็บแล้วขึ้นทันที ไม่มี "กำลังเปิด…"
   const idle = globalThis.requestIdleCallback || (f => setTimeout(f, 300));
-  idle(() => { for (const [name, [load, fn]] of Object.entries(PAGES)) if (!views.has(name)) load().then(m => views.has(name) || views.set(name, m[fn])).catch(() => {}); }, { timeout: 1500 });
+  idle(() => { for (const [name, [load, fn]] of Object.entries(PAGES)) if (!(localPreview && (name === 'room' || name === 'profile')) && !views.has(name)) load().then(m => views.has(name) || views.set(name, m[fn])).catch(() => {}); }, { timeout: 1500 });
   // 0.53.56 (รีวิว) ตอนออฟไลน์มีชิป "ออฟไลน์อยู่" ค้างบนจอแล้ว (kit.js) — เอา toast ซ้ำออก (เคยทับกันตอนเปิดแผ่น/โหมดอ่าน)
   // ซิงก์: ตอนเปิดแอป · ต่อเน็ตได้ · กลับมาที่แอป · ทุก 1 นาทีที่เปิดดูอยู่ (แก้งานแล้วส่งเองภายใน 2 วินาที)
+  setTimeout(() => import('./features/images.js').then(m => m.backfillThumbnails(store)).catch(() => {}), 4000);
+  globalThis.__sabaii = store;
+  globalThis.__ui = { homeState, setSnap, goPage, openNotes: id => app.openNotes(id) };
+  if (localPreview) return;
   const syncIfIn = () => { if (cloud.user() && document.visibilityState === 'visible') sync.syncNow(); };
   addEventListener('online', syncIfIn);
   document.addEventListener('visibilitychange', syncIfIn);
@@ -208,10 +233,7 @@ async function boot() {
   else requestAnimationFrame(() => setTimeout(syncIfIn, 0));
   profile.start();
   setTimeout(() => import('./features/room.js').then(m => m.startLive()).catch(() => {}), 1500);
-  setTimeout(() => import('./features/images.js').then(m => m.backfillThumbnails(store)).catch(() => {}), 4000); // 0.53.65 ภาพย่อให้รูปที่ยังไม่มี // 0.24.1 ช่องสดของห้อง: เพื่อนเห็นว่าออนไลน์
   refreshPush(); // เปิดแจ้งเตือนไว้ = บอกเซิร์ฟเวอร์ซ้ำว่าเครื่องนี้ยังรับอยู่ (endpoint อาจเปลี่ยน)
-  globalThis.__sabaii = store; // ใช้ตอนทดสอบเท่านั้น
-  globalThis.__ui = { homeState, setSnap, goPage, openNotes: id => app.openNotes(id) };
 }
 boot();
 
