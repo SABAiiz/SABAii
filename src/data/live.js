@@ -5,6 +5,8 @@
 //   ปิดแอป/สลับไปแอปอื่น → ปิดช่อง (เพื่อนเห็นเป็นออฟไลน์) · กลับมา → ต่อใหม่
 export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () => {}, onCards = () => {}, onState = () => {}, onCast = () => {} } = {}) {
   let ws = null, room = null, ref = 0, joinRef = null, beat = null, retry = 0, retryT = null, wantOpen = false;
+  // 0.53.68 open() รอ liveInfo อยู่ = ยังไม่มี ws → room()/resume() ซ้อนเปิดซ้ำได้ · นับรอบ: รอบที่ถูกแซงทิ้งตัวเอง ไม่สร้าง socket ซ้อน
+  let attempt = 0, opening = false;
   let online = new Map(), connected = false, mine = {}; // online: id ผู้ใช้ → meta ล่าสุด (0.26 อ่านด้วยกัน: { study: { what, since, paused } })
   const topic = () => 'realtime:sabaii-room-' + room;
   const send = (event, payload, t = topic()) => { if (ws?.readyState === 1) ws.send(JSON.stringify({ topic: t, event, payload, ref: String(++ref), join_ref: t === 'phoenix' ? undefined : joinRef })); };
@@ -12,6 +14,7 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
   const lastMeta = v => { const m = v?.metas?.at(-1) || {}; const { phx_ref, phx_ref_prev, ...rest } = m; return rest; };
 
   function close() {
+    attempt++; opening = false;
     clearInterval(beat); beat = null;
     if (ws) { ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch {} }
     ws = null; joinRef = null;
@@ -26,18 +29,26 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
   async function open() {
     close();
     if (!wantOpen || !room || !WS || !cloud?.user()) return;
+    const mine = attempt; opening = true;
     let info;
-    try { info = await cloud.liveInfo(); } catch { return later(); }
-    if (!wantOpen) return;
+    try { info = await cloud.liveInfo(); } catch { if (mine === attempt) { opening = false; later(); } return; }
+    if (mine !== attempt) return; // มีรอบใหม่/ปิดไปแล้วระหว่างรอ
+    opening = false;
+    if (!wantOpen || !cloud.user()) return;
     const me = cloud.user().id;
-    try { ws = new WS(info.url); } catch { return later(); }
+    let sock;
+    try { sock = ws = new WS(info.url); } catch { ws = null; return later(); }
+    const live = () => ws === sock; // ข้อความ/ปิดจาก socket เก่าที่ถูกแทนแล้ว ไม่แตะของที่ใช้อยู่
     ws.onopen = () => {
+      if (!live()) return;
+      clearInterval(beat);
       joinRef = String(++ref);
       ws.send(JSON.stringify({ topic: topic(), event: 'phx_join', ref: joinRef, join_ref: joinRef,
         payload: { config: { broadcast: { self: false, ack: false }, presence: { key: me }, postgres_changes: [], private: true }, access_token: info.token } }));
       beat = setInterval(() => send('heartbeat', {}, 'phoenix'), 25e3);
     };
     ws.onmessage = e => {
+      if (!live()) return;
       let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m.topic !== topic()) return;
       if (m.event === 'phx_reply' && m.ref === joinRef) {
@@ -55,14 +66,14 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
       else if (m.event === 'phx_error' || m.event === 'phx_close') { close(); later(); }
     };
     ws.onerror = () => {};
-    ws.onclose = () => { ws = null; close(); later(); };
+    ws.onclose = () => { if (!live()) return; ws = null; close(); later(); };
   }
 
   return {
     /** ต่อช่องของห้องนี้ (เปลี่ยนห้อง = ออกจากห้องเดิมก่อน) · null = ปิด */
-    room(id) { if (id === room && (ws || retryT)) return; room = id || null; wantOpen = !!room; retry = 0; clearTimeout(retryT); retryT = null; room ? open() : close(); },
+    room(id) { if (id === room && (ws || retryT || opening)) return; room = id || null; wantOpen = !!room; retry = 0; clearTimeout(retryT); retryT = null; room ? open() : close(); },
     pause() { wantOpen = false; clearTimeout(retryT); retryT = null; close(); },
-    resume() { if (!room || ws) return; wantOpen = true; retry = 0; open(); },
+    resume() { if (!room || ws || opening) return; wantOpen = true; retry = 0; open(); },
     /** บอกเพื่อนในห้องว่าการ์ดเปลี่ยน */
     cardsChanged() { send('broadcast', { type: 'broadcast', event: 'cards', payload: {} }); },
     /** ส่งเหตุการณ์อื่นให้เพื่อนในห้อง (เช่น สติกเกอร์) */

@@ -8,7 +8,7 @@ import { app, S, subj, notesOf, visibleSubjects } from './shared.js';
 import { searchNotes as search } from '../domain/notebook.js';
 import { searchPages, isBlank } from '../domain/pages.js';
 import { bookDialog, openSketch, si, thumb, subjectBook, projectBooks, bookFace } from './sketch.js';
-import { daysBetween } from '../domain/dates.js';
+import { daysBetween, toYMD } from '../domain/dates.js';
 import { today } from './shared.js';
 
 const nb = { q: '' };
@@ -83,4 +83,5 @@ export function notebookView(root) {
     res, grid, projWrap);
   results(res);
 }
-const lastDay = iso => { const n = daysBetween(iso.slice(0, 10), today()); return n <= 0 ? 'วันนี้' : n === 1 ? 'เมื่อวาน' : `${n} วันก่อน`; };
+const lastDay = iso => { const n = daysBetween(toYMD(new Date(iso)), today()); // 0.53.68 เวลาเครื่อง ไม่ใช่ UTC (แก้ตอน 6 โมงเช้า = "เมื่อวาน")
+  return n <= 0 ? 'วันนี้' : n === 1 ? 'เมื่อวาน' : `${n} วันก่อน`; };

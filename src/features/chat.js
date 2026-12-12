@@ -51,22 +51,30 @@ export function attachChat(c) {
 onBlocks(() => { if (ch.open) { ch.msgs.delete(ch.cur); loadMsgs(); } });
 
 /* ---------------------------------------------------------------- ข้อมูล */
-let chansAt = 0, chansBusy = false;
+let chansAt = 0;
+const chansBusy = new Map(); // 0.53.68 กันซ้อนต่อห้อง (เดิมตัวเดียวทั้งแอป: สลับห้องเร็ว = ห้องใหม่ไม่โหลด) · เรียกระหว่างวิ่ง = นัดอีกรอบหลังจบ
 /** 0.53.49 ลองโหลดแชทใหม่ (ปุ่ม "ลองอีกครั้ง" / เน็ตกลับมา) */
 async function chatRetry() { if (!ch.room) return; if (!curChan()) await loadChans(); await loadMsgs(); if (ch.open) draw(); }
 onNet(up => { if (up && ch.err && ch.retry) chatRetry(); });
-async function loadChans() {
-  if (!ch.room || chansBusy) return;
-  chansBusy = true;
+function loadChans() {
+  const rid = ch.room;
+  if (!rid) return Promise.resolve();
+  const run = chansBusy.get(rid);
+  if (run) return (run.next ||= run.p.then(() => rid === ch.room && loadChans()));
+  const me = { p: null, next: null };
+  chansBusy.set(rid, me);
+  me.p = fetchChans(rid).finally(() => { if (chansBusy.get(rid) === me) chansBusy.delete(rid); });
+  return me.p;
+}
+async function fetchChans(rid) {
   try {
-    const list = await cloud().rpc('room_chat_channels', { p_room: ch.room });
-    if (!Array.isArray(list)) return;
+    const list = await cloud().rpc('room_chat_channels', { p_room: rid });
+    if (rid !== ch.room || !Array.isArray(list)) return; // 0.53.68 สลับห้องระหว่างรอ = ทิ้งของห้องเก่า (เดิมเอาหัวข้อห้อง A มาใส่ห้อง B → ส่งข้อความผิดห้อง)
     ch.chans = list; chansAt = Date.now(); ch.err = ''; ch.off = false;
     if (!ch.cur || !list.some(c => c.id === ch.cur)) ch.cur = list.find(c => !c.card)?.id || null;
     if (ch.open) { const c = curChan(); if (c) c.unread = c.mention = 0; draw(); }
     ctx.rerender();
-  } catch (e) { ch.off = !!e.offline; ch.retry = !!e.retryable; ch.err = e.offline ? 'ออฟไลน์อยู่' : e.message || 'โหลดแชทไม่ได้'; if (ch.open) draw(); }
-  finally { chansBusy = false; }
+  } catch (e) { if (rid !== ch.room) return; ch.off = !!e.offline; ch.retry = !!e.retryable; ch.err = e.offline ? 'ออฟไลน์อยู่' : e.message || 'โหลดแชทไม่ได้'; if (ch.open) draw(); }
 }
 // 0.53.57 (รีวิว) ข้อความล่าสุดของหัวข้อเดียวกัน: วิ่งอยู่ได้ทีละรอบ + รอคิวได้อีกรอบเดียว
 //   เดิมเน็ตกระพริบ/กลับเข้าแอป/รอบเช็ก/ข้อความใหม่ ยิง room_chat_list ซ้อนกันหลายรอบ
@@ -89,8 +97,10 @@ async function fetchMsgs(id, older) {
     if (!Array.isArray(list)) return;
     if (older) { ch.more.set(id, list.length >= 50); list.forEach(m => ch.shown.add(m.id)); }
     else if (!ch.more.has(id)) ch.more.set(id, list.length >= 50);
-    const pend = have.filter(m => m.pending);
-    const by = new Map((older ? have : have.filter(m => !m.pending && Date.parse(m.at) < Date.parse(list[0]?.at || 0))).map(m => [m.id, m]));
+    // 0.53.68 อ่านของในเครื่องใหม่หลังรอ (เดิมใช้ `have` ก่อนรอ: ระหว่างนั้น deliver() สลับข้อความรอส่งเป็นแถวจริงแล้ว → ซ้ำ + "กำลังส่ง" ค้าง)
+    const cur = ch.msgs.get(id) || [], ids = new Set(list.map(m => m.id)), t0 = Date.parse(list[0]?.at || 0), t1 = Date.parse(list.at(-1)?.at || 0);
+    const pend = cur.filter(m => m.pending && !ids.has(m.id));
+    const by = new Map((older ? cur.filter(m => !m.pending) : cur.filter(m => !m.pending && (Date.parse(m.at) < t0 || list.length && Date.parse(m.at) > t1))).map(m => [m.id, m]));
     for (const m of list) by.set(m.id, m);
     ch.msgs.set(id, [...by.values()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).concat(pend));
     ch.err = ''; ch.off = false;
@@ -421,7 +431,7 @@ function msgView(m, join, list = [], fresh = null) {
   return h('article.ch-msg' + (mine ? '.mine' : '') + (join ? '.join' : '') + (atMe ? '.atme' : '') + (m.pending ? '.pend' : '') + (m.q && !m.deleted ? '.isq' : '') + (chosenBy && !m.deleted ? '.isbest' : '') + (m.photo && !m.body && !m.reply ? '.onlypic' : '') + (emojiOnly(m) ? '.emo' : '') + (fresh != null ? '.in' : ''), props,
     mine ? '' : h('button.ch-av' + (join ? '.j' : ''), { onclick: e => { e.stopPropagation(); if (who.id !== 'gone') location.hash = '#/profile/' + who.id; }, 'aria-label': who.name, tabindex: join ? '-1' : null }, ctx.face(who, 28, false)), // 0.53.14 รูปทุกข้อความ แต่โชว์เฉพาะข้อความสุดท้ายของกลุ่ม (CSS)
     h('div.ch-main',
-      mine || join ? '' : h('div.ch-head', h('b', { style: { color: `oklch(.47 .13 ${hueOf(who.id)})` } }, who.name) /* 0.53.30 ชื่อเพื่อนสีเดียวกับรูป */, r !== 'member' ? h('span.ch-role', ctx.roles[r][0] + ' ' + ctx.roles[r][1]) : ''),
+      mine || join ? '' : h('div.ch-head', h('b', { style: { color: `oklch(.47 .13 ${hueOf(who.id)})` } }, who.name) /* 0.53.30 ชื่อเพื่อนสีเดียวกับรูป */, r !== 'member' ? h('span.ch-role', ctx.roles[r][0] ? icon(ctx.roles[r][0]) : '', ' ' + ctx.roles[r][1]) /* 0.53.68 [0] เป็นชื่อไอคอนแล้ว (เดิมพิมพ์ "edit คนจด") */ : ''),
       h('div.ch-bub', bub),
       (m.reactions || []).length ? h('div.ch-reacts', m.reactions.map(x =>
         h('button.ch-rx' + (x.me ? '.me' : '') + (x.e === '❤️' ? '.love' : '') + rxState(m, x.e).cls, { 'data-e': x.e, style: rxState(m, x.e).style, 'aria-pressed': String(!!x.me), 'aria-label': `${x.e} ${x.n} คน`, onclick: e => { e.stopPropagation(); react(m, x.e, !x.me); } }, emj(x.e), x.n > 1 ? h('b', String(x.n)) : ''))) : '',

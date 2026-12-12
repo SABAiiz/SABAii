@@ -381,11 +381,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('20-class-listening');
   await page.locator('.sk-class-btns .place').click(); await wait(800);
   const pg20 = await cur();
-  check('0.20 "วางลงหน้า" = หัว "ครูพูด · เวลา" + ข้อความลงท้ายหน้า', pg20.texts.some(t => t.v.startsWith('🎙 ครูพูด')) && pg20.texts.some(t => t.v.includes('ไกลโคไลซิส')));
+  check('0.20 "วางลงหน้า" = หัว "ครูพูด · เวลา" + ข้อความลงท้ายหน้า', pg20.texts.some(t => t.v.startsWith('ครูพูด · ')) && pg20.texts.some(t => t.v.includes('ไกลโคไลซิส')));
   const nTask20 = await page.evaluate(() => window.__sabaii.state.tasks.length);
   await page.locator('.sk-class-btns .task').click(); await wait(1000);
   const t20 = await page.evaluate(() => window.__sabaii.state.tasks.at(-1));
-  check('0.20 "+ เป็นงาน" = เพิ่มงานที่ครูสั่ง (วิชาของสมุด) + ป้ายงานใหม่บนหน้า', (await page.evaluate(() => window.__sabaii.state.tasks.length)) === nTask20 + 1 && t20.title === 'ทำรายงานระบบหายใจ' && !!t20.subject_id && (await cur()).shapes.some(o => (o.v || '').startsWith('📌 งานใหม่')), JSON.stringify({ title: t20.title, due: t20.due_date }));
+  check('0.20 "+ เป็นงาน" = เพิ่มงานที่ครูสั่ง (วิชาของสมุด) + ป้ายงานใหม่บนหน้า', (await page.evaluate(() => window.__sabaii.state.tasks.length)) === nTask20 + 1 && t20.title === 'ทำรายงานระบบหายใจ' && !!t20.subject_id && (await cur()).shapes.some(o => (o.v || '').startsWith('งานใหม่: ')), JSON.stringify({ title: t20.title, due: t20.due_date }));
   const fc20 = page.waitForEvent('filechooser');
   await page.locator('.sk-class-btns .cam').click();
   await (await fc20).setFiles(path.join(ROOT, 'assets/landing/note-photo.jpg')); await wait(1500);
@@ -501,6 +501,74 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await touch('touchEnd', []); await wait(900);
   check('นิ้ว: ปัดสองนิ้วไปซ้ายที่หน้าสุดท้าย = หน้าใหม่ พลิกไป', (await tp.locator('.sk-name b').textContent()) === '2 / 2' && (await tStrokes()) === 1);
   await tctx.close();
+
+  // 0.53.68 ปากกา + ฝ่ามือ · ถ่างซูมแล้วยกนิ้วไม่พร้อมกัน · แตะ "+" รัว · บันทึกตอนสลับออก · บันทึกพลาดไม่แข็ง · ไอคอนกุญแจ
+  {
+    const pctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
+    await pctx.route('http://sabaii.test/**', r => {
+      let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
+      if (f.endsWith('/')) f += 'index.html';
+      if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
+      r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+    });
+    const pp = await pctx.newPage();
+    pp.on('pageerror', e => errors.push('[pen] ' + e.message));
+    await pp.goto('http://sabaii.test/#/notebook');
+    await pp.waitForSelector('#ob-skip'); await pp.locator('#ob-skip').click(); await wait(400);
+    await pp.locator('.nb-add').click(); await wait(400);
+    await pp.locator('.nb-seg button', { hasText: 'วิชาใหม่' }).click();
+    await pp.locator('.bk-in').fill('ฟิสิกส์');
+    await pp.locator('.nb-firsts button', { hasText: 'เริ่มเขียนเลย' }).click();
+    await pp.locator('.mfoot .btn.primary').click();
+    await pp.waitForSelector('#sk.in'); await wait(800);
+    await pp.locator('.sk-tool[data-tool="pen"]').click();
+    await pp.evaluate(() => { Element.prototype.setPointerCapture = function () {}; });
+    const pgs = () => pp.evaluate(() => { const b = window.__sabaii.state.books.at(-1); return window.__sabaii.pagesOf(b.id); });
+    const nStrokes = async () => (await pgs())[0].strokes.length;
+    const fire = (type, o) => pp.evaluate(([type, o]) => document.querySelector('.sk-stage').dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pressure: .5, isPrimary: o.pointerId === 1, ...o })), [type, o]);
+    const pen = (type, x, y) => fire(type, { pointerId: 1, pointerType: 'pen', clientX: x, clientY: y });
+    const palm = (type, x, y) => fire(type, { pointerId: 2, pointerType: 'touch', clientX: x, clientY: y });
+    const line = async y => { await pen('pointerdown', 80, y); for (let i = 1; i < 10; i++) await pen('pointermove', 80 + i * 15, y); await pen('pointerup', 230, y); };
+    await line(300); await wait(700);
+    const s0 = await nStrokes();
+    await pen('pointerdown', 80, 400); for (let i = 1; i < 5; i++) await pen('pointermove', 80 + i * 15, 400);
+    await palm('pointerdown', 300, 700);
+    for (let i = 5; i < 10; i++) await pen('pointermove', 80 + i * 15, 400);
+    await pen('pointerup', 230, 400); await palm('pointerup', 300, 700); await wait(700);
+    check('0.53.68 ปากกา: ฝ่ามือแตะจอกลางเส้น = เส้นไม่หาย', (await nStrokes()) === s0 + 1);
+    await palm('pointerdown', 300, 700); await line(500); await palm('pointerup', 300, 700); await wait(700);
+    check('0.53.68 ปากกา: ฝ่ามือวางค้างแล้วปากกาเขียน = ได้เส้น (ไม่กลายเป็นเลื่อน)', (await nStrokes()) === s0 + 2);
+    // บันทึกทันทีตอนสลับออกจากแอป (ไม่รอ 400 ms) แล้วโหลดใหม่ยังอยู่
+    await line(600); await wait(50);
+    await pp.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await wait(150);
+    check('0.53.68 สลับออกจากแอป = บันทึกเส้นทันที', (await nStrokes()) === s0 + 3);
+    await pp.evaluate(() => { delete document.visibilityState; });
+    // ถ่างซูมแล้วยกนิ้วทีละนิ้ว = ไม่เด้งกลับ 100%
+    const f2 = (type, id, x, y) => fire(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y });
+    await pp.evaluate(() => document.querySelector('.sk-zpct').click()); await wait(300);
+    await f2('pointerdown', 11, 165, 400); await f2('pointerdown', 12, 225, 400);
+    for (let i = 1; i <= 10; i++) { await f2('pointermove', 11, 165 - i * 9, 400); await f2('pointermove', 12, 225 + i * 9, 400); }
+    const zIn = parseInt(await pp.locator('.sk-zpct').textContent());
+    await f2('pointerup', 12, 315, 400); await f2('pointermove', 11, 76, 402); await f2('pointerup', 11, 76, 402); await wait(500);
+    const zOut = parseInt(await pp.locator('.sk-zpct').textContent());
+    check('0.53.68 ถ่างซูมแล้วยกนิ้วไม่พร้อมกัน = ซูมค้างไว้ ไม่เด้งกลับ', zIn > 150 && zOut === zIn, `${zIn}% → ${zOut}%`);
+    await pp.evaluate(() => document.querySelector('.sk-zpct').click()); await wait(400);
+    // บันทึกพลาด → แจ้ง + อยู่หน้าเดิม · หน้าเขียนไม่แข็ง
+    await pp.evaluate(() => { const s = window.__sabaii; s._save = s.savePage; s.savePage = () => Promise.reject(new Error('disk full')); });
+    await line(700); await wait(50);
+    await pp.evaluate(() => document.querySelector('.sk-pg:last-of-type').click()); await wait(700);
+    const failToast = await pp.locator('#toast', { hasText: 'บันทึกหน้านี้ไม่สำเร็จ' }).count();
+    check('0.53.68 บันทึกพลาด = แจ้งเตือน · อยู่หน้าเดิม', failToast > 0 && (await pp.locator('.sk-name b').textContent()) === '1 / 1', String(failToast));
+    await pp.evaluate(() => { const s = window.__sabaii; s.savePage = s._save; });
+    // แตะ "+" สองทีติด = ได้หน้าเดียว (และไม่ค้างจากรอบที่บันทึกพลาด)
+    await pp.evaluate(() => { const b = document.querySelector('.sk-pg:last-of-type'); b.click(); b.click(); }); await wait(1500);
+    check('0.53.68 แตะ "+" รัวสองที = เพิ่มหน้าเดียว', (await pgs()).length === 2 && (await pp.locator('.sk-name b').textContent()) === '2 / 2', String((await pgs()).length));
+    check('0.53.68 เส้นที่บันทึกพลาดรอบแรก บันทึกได้ตอนพลิกหน้า', (await nStrokes()) === s0 + 4);
+    const lock = await pp.evaluate(async () => (await import('/src/ui/kit.js')).ic('lock'));
+    check('0.53.68 ไอคอนกุญแจ (ic lock) มีเส้นจริง', lock.includes('<rect') && !lock.includes('undefined'));
+    await pctx.close();
+  }
 
   check('ไม่มีข้อผิดพลาดในหน้า', !errors.length, errors.join(' | '));
   console.log(`\nรวม ${results.filter(Boolean).length}/${results.length} ผ่าน`);

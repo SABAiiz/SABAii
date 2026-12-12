@@ -136,3 +136,38 @@ test('โปรไฟล์: อ่านของตัวเอง · แก�
   assert.deepEqual(calls.at(-1).slice(0, 3), ['/rest/v1/rpc/delete_my_account', 'POST', { p_reason: 'ไม่ได้ใช้แล้ว' }]);
   assert.equal(c.user(), null);
 });
+
+// 0.53.68 แท็บอื่นต่ออายุ token ไปแล้ว → แท็บนี้รับของใหม่แล้ว return ก่อน try เดิม refreshing ไม่ถูกล้าง → ต่ออายุครั้งต่อไปได้ promise เก่า → 401 ถาวร
+test('หลายแท็บ: รับ token ที่แท็บอื่นต่ออายุแล้ว → รอบหน้าต่ออายุเองได้ (ไม่ค้าง 401)', async () => {
+  const storage = mem(); let t = 1_000_000; const now = () => t;
+  const issued = { acc0: t }, refreshCalls = []; let n = 0;
+  const fetchFn = async (url, o) => {
+    if (url.includes('grant_type=refresh_token')) {
+      refreshCalls.push(JSON.parse(o.body).refresh_token); n++; issued['acc' + n] = t;
+      return res(200, { access_token: 'acc' + n, refresh_token: 'ref' + n, expires_in: 3600, user: { id: 'u' } });
+    }
+    const tok = o.headers.Authorization.slice(7);
+    return issued[tok] !== undefined && t - issued[tok] < 3600e3 ? res(200, []) : res(401, { message: 'JWT expired' });
+  };
+  storage.setItem('sabaii-auth', JSON.stringify({ access_token: 'acc0', refresh_token: 'ref0', expires_at: t + 3600e3, user: { id: 'u' } }));
+  const tabA = createCloud({ storage, fetchFn, now, url: 'https://x' }), tabB = createCloud({ storage, fetchFn, now, url: 'https://x' });
+  t += 3550e3;
+  await tabB.pull(0);           // แท็บ B ต่ออายุก่อน
+  await tabA.pull(0);           // แท็บ A รับของ B (ไม่ขอใหม่)
+  assert.deepEqual(refreshCalls, ['ref0']);
+  t += 3700e3;                  // ผ่านไปอีกชั่วโมง แท็บ B ปิดไปแล้ว
+  await tabA.pull(0);
+  assert.deepEqual(refreshCalls, ['ref0', 'ref1']);
+});
+
+test('items(): ขอแถวตาม kind + id (ใส่เครื่องหมายคำพูด) อ่านแบบรุ่นที่รู้จัก revision', async () => {
+  const storage = mem(), calls = [];
+  storage.setItem('sabaii-auth', JSON.stringify({ access_token: 'A', refresh_token: 'R', expires_at: Date.now() + 3600e3, user: { id: 'u' } }));
+  const fetchFn = async (url, o) => { calls.push([decodeURIComponent(url), o.headers['X-Client-Info']]); return res(200, [{ kind: 'task', id: 't1' }]); };
+  const c = createCloud({ storage, fetchFn, url: 'https://x' });
+  const rows = await c.items([{ kind: 'task', id: 't1' }, { kind: 'task', id: 't"2' }, { kind: 'pref', id: 'name' }]);
+  assert.equal(rows.length, 2);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0][0], /kind=eq\.task&id=in\.\("t1","t\\"2"\)/);
+  assert.equal(calls[0][1], 'sabaii-notebook-v2');
+});

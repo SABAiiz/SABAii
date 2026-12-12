@@ -290,3 +290,17 @@ test('durText / minText: เวลาอ่านง่ายแบบคนท�
   assert.equal(forgotTimer(56 * 60, 25 * 60), true);       // เลยมา 31 นาที และเกิน 2 เท่า
   assert.equal(forgotTimer(100 * 60, 60 * 60), false);     // ยังไม่ถึง 2 เท่า
 });
+
+import { dueGroup } from '../src/domain/tasks.js';
+test('0.53.68 dueGroup: "สัปดาห์นี้" จบวันอาทิตย์ (สัปดาห์เริ่มจันทร์) ไม่ใช่ 7 วัน', () => {
+  const fri = '2026-12-11';
+  assert.equal(dueGroup('2026-12-10', fri), 'late');
+  assert.equal(dueGroup(fri, fri), 'today');
+  assert.equal(dueGroup('2026-12-12', fri), 'tomorrow');
+  assert.equal(dueGroup('2026-12-13', fri), 'week');
+  assert.equal(dueGroup('2026-12-14', fri), 'later');
+  assert.equal(dueGroup('2026-12-17', fri), 'later');
+  assert.equal(dueGroup('2026-12-13', '2026-12-07'), 'week'); // จันทร์ → อาทิตย์เดียวกัน
+  assert.equal(dueGroup('2026-12-14', '2026-12-13'), 'tomorrow');
+  assert.equal(dueGroup('2026-12-15', '2026-12-13'), 'later');
+});

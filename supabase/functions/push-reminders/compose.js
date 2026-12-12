@@ -1,4 +1,4 @@
-// ข้อความแจ้งเตือนรายวิชา (0.16) + รายงาน (0.22 ปุ่มนาฬิกา) — ฟังก์ชันล้วน (เทสต์ใน Node: tests/push.test.mjs · ใช้ใน Edge Function index.ts)
+// ข้อความแจ้งเตือนรายวิชา (0.16) + รายงาน (0.22 ปุ่มนาฬิกา) + รอบส่ง deliver() — ฟังก์ชันล้วน (เทสต์ใน Node: tests/push.test.mjs · ใช้ใน Edge Function index.ts)
 // row = แถวจาก push_due(): { slot: id วิชา | '_none', subject: ชื่อวิชา | null, tasks: [{ title, type, time, days }] }
 //   days = วันกำหนดส่ง − วันนี้ (ติดลบ = เลยกำหนด) · ไม่มีงาน = null (ไม่ส่ง)
 const short = s => String(s || '').replace(/^ภาษา/, '');
@@ -110,3 +110,53 @@ export function testMessage(items, today) {
 }
 
 export const TEST_MESSAGE = { title: 'แจ้งเตือนของ SABAii พร้อมแล้ว✅', body: '', tag: 'sabaii-test', url: '#/me' };
+
+/** รอบส่ง (Edge Function index.ts ใช้ · เทสต์ใน Node ได้) — เครื่องเดียวช้า/ค้างต้องไม่ถ่วงคนอื่น
+ *  due = แถวจาก push_due/push_room_due/push_chat_due · send(sub, msg) → 'sent' | 'gone' | 'error …' (ต้องมี timeout ของตัวเอง)
+ *  mark(rows) / drop(endpoints) = บันทึก "ส่งแล้ว" / ลบเครื่องที่เลิกรับ — ทำเป็นชุดระหว่างทาง (ทุก batch แถว) ไม่รอจบรอบ
+ *  concurrency = ส่งพร้อมกันกี่แถว · deadline = เวลา (ms) ที่เลิกเริ่มแถวใหม่ (ที่เหลือรอบหน้าค่อยส่ง ยังไม่ถูกจด)
+ *  ส่งถึงสักเครื่อง หรือไม่เหลือเครื่องที่ใช้ได้ = จด · ล้มชั่วคราวทุกเครื่อง = ไม่จด รอบหน้าลองใหม่ */
+/** @param {any[]} due
+ *  @param {{ send: (sub: any, msg: any) => Promise<string> | string, mark: (rows: any[]) => Promise<unknown>, drop: (endpoints: string[]) => Promise<unknown>,
+ *            compose?: (row: any) => any, concurrency?: number, batch?: number, maxSubs?: number, deadline?: number, now?: () => number }} opts */
+export async function deliver(due, { send, mark, drop, compose: make = compose, concurrency = 8, batch = 25, maxSubs = 10, deadline = Infinity, now = () => Date.now() }) {
+  const rows = Array.isArray(due) ? due : [];
+  const out = { checked: rows.length, sent: 0, gone: 0, skipped: 0, errors: [] };
+  let marks = [], gone = [], chain = Promise.resolve(), next = 0;
+  const flush = (force = false) => {
+    if (!force && marks.length < batch && gone.length < batch) return chain;
+    const m = marks, g = gone; marks = []; gone = [];
+    // อันหนึ่งล้มต้องไม่ทำให้อีกอันไม่ได้ทำ · ทำต่อกันทีละชุด (ไม่ยิงพร้อมกันหลายชุด)
+    chain = chain.then(() => Promise.allSettled([m.length ? mark(m) : null, g.length ? drop(g) : null]))
+      .then(rs => rs.forEach(r => { if (r.status === 'rejected') out.errors.push(String(r.reason?.message || r.reason)); }));
+    return chain;
+  };
+  const one = async d => {
+    const row = { user_id: d.user_id, slot: d.slot, local_date: d.local_date };
+    let msg = null;
+    try { msg = make(d); } catch (e) { out.errors.push(`compose ${d.slot}: ${e?.message || e}`); return; }
+    if (!msg) { marks.push(row); return; } // ไม่มีอะไรต้องเตือน = ไม่รบกวน แต่นับว่าเช็กแล้ว
+    const subs = (d.subs || []).slice(0, maxSubs);
+    const res = await Promise.all(subs.map(s => Promise.resolve().then(() => send(s, msg)).catch(e => `error ${e?.message || e}`)));
+    let ok = 0;
+    res.forEach((r, i) => { if (r === 'sent') ok++; else if (r === 'gone') { gone.push(subs[i].endpoint); out.gone++; } else out.errors.push(String(r)); });
+    out.sent += ok;
+    if (ok || res.every(r => r === 'gone')) marks.push(row);
+  };
+  const worker = async () => {
+    while (next < rows.length) {
+      if (now() >= deadline) { out.skipped += rows.length - next; next = rows.length; break; }
+      await one(rows[next++]);
+      await flush();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(concurrency, rows.length)) }, worker));
+  await flush(true);
+  return out;
+}
+
+/** รอไม่เกิน ms แล้วตัดเป็น error (กันเครื่อง/บริการ push ที่ไม่ตอบ ค้างทั้งรอบ) */
+export function withTimeout(p, ms, label = 'timeout') {
+  let t;
+  return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(label)), ms); })]).finally(() => clearTimeout(t));
+}

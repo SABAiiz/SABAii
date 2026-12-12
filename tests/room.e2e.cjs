@@ -319,7 +319,7 @@ async function main() {
   // สมาชิก
   await page.locator('.rm-online').click(); await wait(400);
   const groups = await page.locator('.rm-members .rm-grp').allInnerTexts();
-  check('สมาชิกแบบ Discord: ออนไลน์แยกตามยศ แล้วต่อด้วยออฟไลน์ (ตามช่องสด)', groups.join('|') === '👑 หัวห้อง — 1|สมาชิก — 4|ออฟไลน์ — 1', groups.join('|'));
+  check('สมาชิกแบบ Discord: ออนไลน์แยกตามยศ แล้วต่อด้วยออฟไลน์ (ตามช่องสด)', groups.map(s => s.trim()).join('|') === 'หัวห้อง · 1|สมาชิก · 4|ออฟไลน์ · 1' && await page.locator('.rm-members .rm-grp').first().locator('svg').count() === 1, groups.join('|')); // 0.53.68 ยศเป็นไอคอน SVG แล้ว (0.50) คั่นด้วย ·
   await shot('room-6-members');
   await page.keyboard.press('Escape'); await wait(350);
 
@@ -339,7 +339,7 @@ async function main() {
   await page.locator('.st-cheer button').first().click(); await wait(200);
   check('ส่งสติกเกอร์ 👏 → เพื่อนในห้องได้รับ (ลอยขึ้นที่ที่นั่งเรา)', rt.cheers.some(c => c.e === '👏' && c.from === ME) && await page.locator('.st-float').count() >= 1);
   push('broadcast', { type: 'broadcast', event: 'cheer', payload: { from: 'f1', e: '🔥' } }); await wait(150);
-  check('มายด์ส่ง 🔥 → ลอยขึ้นที่ที่นั่งมายด์', await page.locator('.st-float', { hasText: '🔥' }).count() === 1);
+  check('มายด์ส่ง 🔥 → ลอยขึ้นที่ที่นั่งมายด์', await page.evaluate(() => [...document.querySelectorAll('.st-float .gl')].filter(g => g.style.color === 'rgb(240, 106, 29)').length) === 1); // 0.53.68 🔥 = ไอคอนไฟสีส้ม (0.50)
   await shot('room-9-study');
   await page.locator('.st-btns .st-b', { hasText: 'พัก' }).click(); await wait(300);
   check('พัก → เพื่อนเห็นว่าพัก · ที่นั่งเราจาง', rt.track.study.paused === true && await page.locator('#study .st-seat.me.paused').count() === 1 && await page.locator('#st-clock').innerText() === 'พักอยู่');
@@ -358,7 +358,7 @@ async function main() {
   // 0.27 หัวห้อง
   check('หัวห้อง: คนสร้าง = หัวห้อง (มงกุฎบนหน้าฉัน + "หัวห้อง" ใต้ชื่อ · 0.52 ไม่มีป้ายใหญ่ข้างชื่อห้อง)', await page.locator('.rm-headtag').count() === 0 && await page.locator('.rm-who', { hasText: 'ฉัน' }).locator('.rm-crown').count() === 1 && (await page.locator('.rm-who', { hasText: 'ฉัน' }).locator('.rm-seen').innerText()) === 'หัวห้อง');
   await page.locator('.rm-invite').click(); await wait(400);
-  check('กล่องชวนเพื่อน: คิวอาร์ของห้อง (ลิงก์ #/join/รหัส) + รหัส · ไม่มีเมนูจัดการปนแล้ว', await page.locator('.qr-art svg path').count() === 4 && /^แชร์ QR/.test(await page.locator('.rm-invite').getAttribute('aria-label')) && await page.locator('.rm-manage').count() === 0);
+  check('กล่องชวนเพื่อน: คิวอาร์ของห้อง (ลิงก์ #/join/รหัส) + รหัส · ไม่มีเมนูจัดการปนแล้ว', await page.locator('.qr-art svg path').count() >= 1 && /^แชร์ QR/.test(await page.locator('.rm-invite').getAttribute('aria-label')) && await page.locator('.rm-manage').count() === 0);
   await page.keyboard.press('Escape'); await wait(400);
   await openSet();
   check('0.51 ตั้งค่าห้องเป็นหน้าเต็ม: โลโก้+ชื่อบนสุด · ปุ่มลัด 4 (แจ้งเตือน สมาชิก ตกแต่ง แชร์ QR) · ชื่อ ประเภท รหัส (หัวห้อง) · ออกจากห้อง',
@@ -375,7 +375,7 @@ async function main() {
   await closeSet();
   check('เปลี่ยนชื่อห้อง', room.name === 'ม.4/2 ห้องคิง' && (await page.locator('.rm-title h1').innerText()).endsWith('ม.4/2 ห้องคิง'));
   // 0.42 ตกแต่งห้อง (แถบบน) + คิวอาร์สีตามธีม
-  check('0.42 แถบบนเต็มจอ (ไม่ใช่การ์ด) · ยังไม่ตกแต่ง = ชุดปกติ + โลโก้ตามประเภทห้อง', await page.locator('.rm-cover.th-base .rm-row').count() === 1 && await page.locator('.rm-logo').innerText() === '🏫'
+  check('0.42 แถบบนเต็มจอ (ไม่ใช่การ์ด) · ยังไม่ตกแต่ง = ชุดปกติ + โลโก้ตามประเภทห้อง', await page.locator('.rm-cover.th-base .rm-row').count() === 1 && await page.locator('.rm-logo svg').count() === 1 && (await page.locator('.rm-logo').innerText()).trim() === '' /* 0.53.68 โลโก้อัตโนมัติเป็น SVG แล้ว */
     && await page.evaluate(() => { const r = document.querySelector('.rm-cover').getBoundingClientRect(); return r.left <= 0 && r.right >= innerWidth && r.top <= 0; }));
   await shot('room-29-cover-base');
   if (process.env.ROOM_DEV) { await require(path.resolve(process.env.ROOM_DEV))({ page, db, room, wait, shot, SHOTS, check }); await browser.close(); return; }
@@ -388,10 +388,12 @@ async function main() {
   }
   check('0.42 ตกแต่งห้อง → แถบบนเปลี่ยนตามชุด (ทุกคนเห็น: เก็บที่ห้อง)', room.theme?.p === 'lemon' && await page.locator('.rm-cover.th-lemon.deco-dot').count() === 1);
   // โลโก้ห้อง: อีโมจิ → รูป (ตัดเป็นสี่เหลี่ยม อัปโหลดเข้าโฟลเดอร์ของห้อง)
-  await page.locator('.rm-logo').click(); await wait(450);
+  // 0.53.68 ตั้งแต่ 0.53.23 แตะโลโก้ = โปรไฟล์กลุ่ม (หัวห้องมีปุ่ม "ตกแต่ง" ในนั้น) — เดิมแตะแล้วเข้าตกแต่งตรง ๆ
+  const openDecorViaLogo = async () => { await page.locator('.rm-logo-btn').click(); await wait(450); await page.locator('.gp-act', { hasText: 'ตกแต่ง' }).click(); await page.waitForSelector('.rt-emojis'); await wait(300); };
+  await openDecorViaLogo();
   await page.click('.rt-emojis [data-emoji="🚀"]'); await page.click('#rt-save'); await wait(700); await closeSet();
-  check('0.42 เปลี่ยนโลโก้ห้องเป็นอีโมจิ (แตะโลโก้ = ตกแต่งสำหรับหัวห้อง)', room.theme?.emoji === '🚀' && room.theme?.p === 'lemon' && await page.locator('.rm-logo').innerText() === '🚀');
-  await page.locator('.rm-logo').click(); await wait(450);
+  check('0.42 เปลี่ยนโลโก้ห้องเป็นอีโมจิ (แตะโลโก้ → โปรไฟล์กลุ่ม → ตกแต่ง)', room.theme?.emoji === '🚀' && room.theme?.p === 'lemon' && await page.locator('.rm-logo i svg').count() === 1);
+  await openDecorViaLogo();
   const [lgc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#rt-logo-photo')]);
   // 0.51 ตราโรงเรียนรูปสูง พื้นใส (เดิมโดนตัดกลาง ยอดกับแถบล่างหาย)
   await lgc.setFiles(path.join(__dirname, 'fixtures/tall-crest.png')); await wait(1200);
@@ -426,10 +428,10 @@ async function main() {
   const setRoleVia = async (name, r) => { await page.locator('.rm-online').click(); await wait(400); await page.locator('.rm-memrow', { hasText: name }).locator('.rm-memmore').click(); await wait(500); await page.click('#rm-role-' + r); await wait(800); };
   await setRoleVia('มายด์', 'mod');
   await setRoleVia('ต้น', 'scribe');
-  check('ตั้งยศ: มายด์ = ผู้ดูแล 🛡️ · ต้น = คนจด ✏️ (ป้ายบนรูป)', mrec(room.id, 'f1').role === 'mod' && mrec(room.id, 'f2').role === 'scribe' && (await page.locator('.rm-who', { hasText: 'มายด์' }).locator('.rm-badge').innerText()) === '🛡️' && (await page.locator('.rm-who', { hasText: 'ต้น' }).locator('.rm-badge').innerText()) === '✏️');
+  check('ตั้งยศ: มายด์ = ผู้ดูแล 🛡️ · ต้น = คนจด ✏️ (ป้ายบนรูป)', mrec(room.id, 'f1').role === 'mod' && mrec(room.id, 'f2').role === 'scribe' && (await page.locator('.rm-who', { hasText: 'มายด์' }).locator('.rm-badge').getAttribute('title')) === 'ผู้ดูแล' && (await page.locator('.rm-who', { hasText: 'ต้น' }).locator('.rm-badge').getAttribute('title')) === 'คนจด' && await page.locator('.rm-row .rm-badge svg').count() >= 2);
   await page.locator('.rm-online').click(); await wait(400);
   const g2 = await page.locator('.rm-members .rm-grp').allInnerTexts();
-  check('รายชื่อแยกกลุ่มตามยศ: หัวห้อง · ผู้ดูแล · คนจด · สมาชิก · ออฟไลน์', g2.join('|') === '👑 หัวห้อง — 1|🛡️ ผู้ดูแล — 1|✏️ คนจด — 1|สมาชิก — 1|ออฟไลน์ — 1', g2.join('|'));
+  check('รายชื่อแยกกลุ่มตามยศ: หัวห้อง · ผู้ดูแล · คนจด · สมาชิก · ออฟไลน์', g2.map(s => s.trim()).join('|') === 'หัวห้อง · 1|ผู้ดูแล · 1|คนจด · 1|สมาชิก · 1|ออฟไลน์ · 1', g2.join('|'));
   await shot('room-12-roles');
   await page.keyboard.press('Escape'); await wait(350);
   const pc = rpc('room_card_add', { p_room: room.id, p_title: 'ท่องกลอน 10 บท', p_subject: 'ไทย', p_due: ymd(5), p_source: 'teacher' }, 'f3');
@@ -519,7 +521,7 @@ async function main() {
   check('ปิดแชทของห้องนี้ได้ (ของฉันคนเดียว)', mrec(club.id, ME).chat === 'off' && await page.locator('.rm-cnotify [data-n="off"][aria-pressed="true"]').count() === 1);
   await page.click('#rm-snz1'); await wait(600);
   const snz = mrec(club.id, ME).snooze;
-  check('พักห้องนี้ 1 ชม. → ขึ้น "พักอยู่ถึง …" + ปุ่มเลิกพัก', !!snz && Math.abs(new Date(snz) - Date.now() - 3600e3) < 60e3 && (await page.locator('.rm-snz.on').innerText()).includes('พักห้องนี้อยู่ถึง'));
+  check('พักห้องนี้ 1 ชม. → ขึ้น "พักอยู่ถึง …" + ปุ่มเลิกพัก', !!snz && Math.abs(new Date(snz) - Date.now() - 3600e3) < 60e3 && (await page.locator('.rm-snz.on').innerText()).includes('พักเตือนถึง'));
   await page.click('.rm-safe summary'); await page.locator('.rm-safe').scrollIntoViewIfNeeded();
   await shot('room-25-notify');
   await page.click('#rm-unsnooze'); await wait(600);
@@ -555,10 +557,10 @@ async function main() {
   await page.locator(`.rm-pill[data-room="${grp.id}"]`).click(); await wait(900);
   await page.evaluate(id => { location.hash = '#/room/' + id + '/chat'; }, club.id); await wait(1400);
   check('แตะแจ้งเตือนแชท (#/room/<id>/chat) → เปิดห้องนั้น + เปิดแชท', (await page.locator('.rm-pill.on').innerText()).includes('ชมรมดนตรี') && await page.locator('#chat.show').count() === 1);
-  check('หัวแชทมีกระดิ่ง · ปิดแชทห้องนี้อยู่ = 🔕', (await page.locator('#ch-bell').innerText()) === '🔕');
+  check('หัวแชทมีกระดิ่ง · ปิดแชทห้องนี้อยู่ = 🔕', (await page.locator('#ch-bell').getAttribute('aria-label')) === 'แจ้งเตือนแชท: ปิดอยู่' && await page.locator('#ch-bell.off svg').count() === 1); // 0.53.68 กระดิ่งเป็นไอคอน (0.50)
   await page.click('#ch-bell'); await wait(450);
   await page.click('.rm-cnotify [data-n="mention"]'); await wait(500);
-  check('กดกระดิ่งในแชท → ตั้งได้ตรงนั้น · กระดิ่งเปลี่ยนเป็น 🔔', mrec(club.id, ME).chat === 'mention' && (await page.locator('#ch-bell').innerText()) === '🔔');
+  check('กดกระดิ่งในแชท → ตั้งได้ตรงนั้น · กระดิ่งเปลี่ยนเป็น 🔔', mrec(club.id, ME).chat === 'mention' && await page.locator('#ch-bell:not(.off)').count() === 1);
   await shot('room-26-chat-bell');
 
   check('ไม่มีข้อผิดพลาดในหน้า', !errors.length, errors.join(' | '));

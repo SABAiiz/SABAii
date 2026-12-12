@@ -1,6 +1,6 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.53.67';
+const CACHE = 'sabaii-v0.53.68';
 const FONTS = 'sabaii-fonts'; // ฟอนต์ Google เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
 const IMAGE_PATHS = ["./assets/previews/board.785a55d02e.webp","./assets/previews/chalk.1846127782.webp","./assets/previews/notes.ca6a900c26.webp","./assets/previews/sticky.c2acd3635f.webp"];
 const SHELL = [
@@ -26,8 +26,23 @@ self.addEventListener('install', e => {
     ...[...images].map(url => new Request(url, { credentials: 'omit' })),
   ])).then(() => self.skipWaiting()));
 });
+// 0.53.68 หน้าที่เปิดค้างอยู่ตอนรุ่นใหม่ขึ้น (skipWaiting) ยังเป็นโค้ดรุ่นเก่า → import() ไฟล์ที่เหลือทีหลังต้องได้จากชุดเดิมของมัน
+//   ไม่งั้น main.js เก่า + sketch.js ใหม่ปนกันพัง · จำไว้ใน PINS ว่าหน้าไหนใช้ชุดไหน · ชุดเก่าลบเมื่อไม่มีหน้าไหนใช้แล้ว
+const PINS = 'sabaii-pins', PIN_URL = new URL('./__sw-pins', root).href;
+let pinned = null;
+const pins = () => pinned ||= caches.open(PINS).then(c => c.match(PIN_URL)).then(r => r ? r.json() : {}).catch(() => ({}));
+async function prune(extra = null) {
+  const ks = await caches.keys(), live = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const ids = new Set(live.map(c => c.id)), next = {};
+  for (const [id, k] of Object.entries(await pins())) if (ids.has(id) && ks.includes(k)) next[id] = k;
+  if (extra) for (const c of live) if (!next[c.id]) next[c.id] = extra;
+  const keep = new Set([CACHE, FONTS, PINS, ...Object.values(next)]);
+  await Promise.all(ks.filter(k => k.startsWith('sabaii-') && !keep.has(k)).map(k => caches.delete(k)));
+  pinned = Promise.resolve(next);
+  await caches.open(PINS).then(c => c.put(PIN_URL, new Response(JSON.stringify(next))));
+}
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sabaii-') && k !== CACHE && k !== FONTS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => prune(ks.filter(k => k.startsWith('sabaii-v') && k !== CACHE).pop() || null)).catch(() => {}).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const { request } = e;
@@ -49,7 +64,10 @@ self.addEventListener('fetch', e => {
   // Any API, storage or user URL outside this exact public asset set bypasses Cache Storage.
   if (!entry && !versionedImage && !shellUrls.has(url.href)) return;
 
-  const cached = () => caches.open(CACHE).then(c => c.match(entry ? index : url.href)).catch(() => undefined);
+  const from = k => caches.open(k).then(c => c.match(entry ? index : url.href)).catch(() => undefined);
+  // 0.53.68 หน้าเก่าที่ปักไว้กับชุดเดิม → เอาจากชุดนั้นก่อน · เปิดหน้าใหม่ (navigate) = ชุดล่าสุด แล้วเก็บกวาดชุดที่ไม่มีใครใช้
+  const cached = () => (!entry && e.clientId ? pins().then(p => p[e.clientId] && from(p[e.clientId])) : Promise.resolve()).then(r => r || from(CACHE));
+  if (entry) e.waitUntil?.(pins().then(p => Object.keys(p).length && prune()).catch(() => {}));
   // 0.33 เปิดทันทีแบบแอปทั่วไป: หน้าแอปและไฟล์ทุกไฟล์มาจากชุดที่ติดตั้งไว้ (รุ่นเดียวกันทั้งชุด) ไม่รอเน็ต
   // รุ่นใหม่: เบราว์เซอร์เช็ก sw.js เองทุกครั้งที่เปิด (no-cache) → ติดตั้งชุดใหม่เบื้องหลัง → main.js โหลดใหม่ตอนผู้ใช้สลับออกจากแอป
   e.respondWith(cached().then(response => response || fetch(request)));

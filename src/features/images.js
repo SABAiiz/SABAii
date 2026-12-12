@@ -71,21 +71,24 @@ export async function backfillThumbnails(store, { max = 300 } = {}) {
   return done;
 }
 
-/** คืน { blob, url, rotated(deg) } */
+/** คืน { blob, thumbnail, url } */
 export async function prepareImage(file, { withThumbnail = false } = {}) {
   const err = checkFile(file);
   if (err) throw new Error(err);
   let bmp;
   try { bmp = await loadBitmap(file); } catch { throw new Error('เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
-  const blob = await draw(bmp);
-  let thumbnail = null;
-  if (withThumbnail) {
-    try {
-      const small = await draw(bmp, 0, 640, 0.76);
-      if (small.size < blob.size) thumbnail = small;
-    } catch {} // A preview is optional even when the decoder is under memory pressure.
-  }
-  return { blob, thumbnail, url: URL.createObjectURL(blob), rotated: deg => draw(bmp, deg) };
+  // 0.53.68 ปิด ImageBitmap ทุกครั้ง (เดิมค้างไว้ในหน่วยความจำ · rotated ไม่มีใครใช้ จึงเอาออก)
+  try {
+    const blob = await draw(bmp);
+    let thumbnail = null;
+    if (withThumbnail) {
+      try {
+        const small = await draw(bmp, 0, 640, 0.76);
+        if (small.size < blob.size) thumbnail = small;
+      } catch {} // A preview is optional even when the decoder is under memory pressure.
+    }
+    return { blob, thumbnail, url: URL.createObjectURL(blob) };
+  } finally { bmp.close?.(); }
 }
 
 /** 0.42 โลโก้ห้อง → สี่เหลี่ยมจัตุรัส → { blob (512px), small (192px), url }

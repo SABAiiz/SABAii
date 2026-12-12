@@ -15,9 +15,11 @@ const THAI_DIGITS = '๐๑๒๓๔๕๖๗๘๙';
 const WORD_NUM = { 'หนึ่ง': 1, 'นึง': 1, 'สอง': 2, 'สาม': 3, 'สี่': 4, 'ห้า': 5, 'หก': 6, 'เจ็ด': 7, 'แปด': 8, 'เก้า': 9, 'สิบ': 10, 'สิบเอ็ด': 11, 'สิบสอง': 12 };
 const NUM = `(\\d{1,2}|${Object.keys(WORD_NUM).sort((a, b) => b.length - a.length).join('|')})`;
 const num = s => /^\d+$/.test(s) ? +s : WORD_NUM[s];
+const COUNTER = 'ข้อ|หน้า|คำ|บท|แผ่น|ชุด|เล่ม|ครั้ง|รอบ|ตัว|รูป|ภาพ|นาที|ชม|ชั่วโมง|คะแนน|บรรทัด|ประโยค|เรื่อง';
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export const EXAM_WORDS = /(สอบ|ควิซ|quiz|test|มิดเทอม|ไฟนอล|midterm|final)/i;
+// 0.53.68 สอบถาม ≠ สอบ · latest/contest/finally ≠ test/final (ต้องเป็นคำ)
+export const EXAM_WORDS = /(สอบ(?!ถาม)|ควิซ|\bquiz|\btests?\b|มิดเทอม|ไฟนอล|\bmidterms?\b|\bfinals?\b)/i;
 const PROJECT_WORDS = /(งานกลุ่ม|โครงงาน|โปรเจกต์|โปรเจค|project)/i;
 const ACTIVITY_WORDS = /(กิจกรรม|ประชุม|ซ้อม|แข่ง|ทัศนศึกษา)/i;
 
@@ -30,14 +32,14 @@ const normalize = t => String(t || '')
 export function findTime(t) {
   t = normalize(t);
   const pats = [
-    [/(?<!(?:ข้อ|หน้า|แบบฝึกหัด|แบบฝึก|บทที่|บท|ใบงานที่|ใบงาน)\s?)(?<!\d)(\d{1,2})[:.](\d{2})\s*(?:น\.|นาฬิกา)?/, m => [+m[1], +m[2]]],
+    [/(?<!(?:ข้อ|หน้า|แบบฝึกหัด|แบบฝึก|บทที่|บท|ใบงานที่|ใบงาน|\b(?:[Ee][Xx]|[Nn][Oo]|[Pp][Gg]?|[Pp]age))\.?\s?)(?<!\d)(\d{1,2})[:.](\d{2})\s*(?:น\.|นาฬิกา)?/, m => [+m[1], +m[2]]],
     [/เที่ยงคืน/, () => [23, 59]],
     [/เที่ยง(?:วัน)?(?!คืน)/, () => [12, 0]],
     [new RegExp(`บ่าย\\s?${NUM}(?:\\s?โมง)?(?:\\s?ครึ่ง)?`), m => [12 + (num(m[1]) % 12 || 1), /ครึ่ง/.test(m[0]) ? 30 : 0]],
     [/บ่ายโมง(?:\s?ครึ่ง)?/, m => [13, /ครึ่ง/.test(m[0]) ? 30 : 0]],
-    [new RegExp(`${NUM}\\s?ทุ่ม(?:\\s?ครึ่ง)?`), m => [18 + num(m[1]), /ครึ่ง/.test(m[0]) ? 30 : 0]],
+    [new RegExp(`${NUM}\\s?ทุ่ม(?:\\s?ครึ่ง)?`), m => num(m[1]) === 6 ? [23, 59] : [18 + num(m[1]), /ครึ่ง/.test(m[0]) ? 30 : 0]], // 0.53.68 หกทุ่ม = เที่ยงคืน → 23:59 วันเดียวกัน (เหมือน เที่ยงคืน)
     [/(?<!(?:\d|หนึ่ง|นึง|สอง|สาม|สี่|ห้า|หก)\s?)ทุ่ม(?:นึง|หนึ่ง)?(?:\s?ครึ่ง)?/, m => [19, /ครึ่ง/.test(m[0]) ? 30 : 0]],
-    [new RegExp(`(?:ตี)\\s?${NUM}(?:\\s?ครึ่ง)?`), m => [num(m[1]), /ครึ่ง/.test(m[0]) ? 30 : 0]],
+    [new RegExp(`(?:ตี)\\s?${NUM}(?:\\s?ครึ่ง)?`), m => [num(m[1]) % 12, /ครึ่ง/.test(m[0]) ? 30 : 0]], // 0.53.68 ตี 12 = 00:00 ไม่ใช่เที่ยง
     [new RegExp(`${NUM}\\s?โมง(?:เช้า|เย็น)?(?:\\s?ครึ่ง)?`), m => {
       let h = num(m[1]);
       if (/เย็น/.test(m[0]) && h < 12) h += 12;
@@ -58,7 +60,7 @@ export function findTime(t) {
 export function findDate(t, now = new Date()) {
   t = normalize(t);
   // มีคำว่า ส่ง/สอบ/ภายใน → วันที่ตามหลังคำนั้นมาก่อน ("ครูสั่งวันนี้ ส่งวันศุกร์" = ศุกร์)
-  const cue = t.search(/(?:ส่ง|สอบ|ภายใน)(?!.*(?:ส่ง|สอบ|ภายใน))/);
+  const cue = t.search(/(?:ส่ง|สอบ(?!ถาม)|ภายใน)(?!.*(?:ส่ง|สอบ(?!ถาม)|ภายใน))/);
   if (cue > 0) { const r = findDate(t.slice(cue), now); if (r) return r; }
   const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const plus = n => { const d = new Date(base); d.setDate(d.getDate() + n); return d; };
@@ -69,38 +71,41 @@ export function findDate(t, now = new Date()) {
 
   // วันที่ 20 / 20 พ.ย. / 20/11 / 20 พฤศจิกายน 2569
   const monthAlt = MONTHS.map(([k]) => esc(k)).join('|');
-  let m = t.match(new RegExp(`(?:วันที่\\s?)?(\\d{1,2})\\s?(${monthAlt})(?:\\s?(\\d{2,4})(?![\\d:]|\\.\\d|\\s?(?:โมง|ทุ่ม|น\\.|นาฬิกา)))?`));
+  let m = t.match(new RegExp(`(?:วันที่\\s?)?(\\d{1,2})\\s?(${monthAlt})(?:\\s?(25\\d\\d|20\\d\\d|[6-9]\\d)(?![\\d:]|\\.\\d|\\s?(?:โมง|ทุ่ม|น\\.|นาฬิกา|${COUNTER})))?`)); // 0.53.68 ปีต้องเป็น 60–99 (พ.ศ.) หรือ 25xx/20xx · "15 ธ.ค. 20 ข้อ" ≠ ปี 2020
   if (m) {
     const mon = MONTHS.find(([k]) => k === m[2])[1];
     const d = pickYear(+m[1], mon, m[3], base);
     if (d) return { date: d, text: m[0] };
   }
-  m = t.match(/(?<![ก-ฮ]\.|\d)(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/); // ไม่ใช่ห้อง "ม.4/2"
+  m = t.match(/(?<![ก-ฮ]\.|\d|(?:ข้อ|ห้อง|ม\.|ป\.)\s?)(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/); // ไม่ใช่ห้อง "ม.4/2" · 0.53.68 "ข้อ 1/2" "ห้อง 4/2" "ม. 4/2"
   if (m && +m[2] >= 1 && +m[2] <= 12) { const d = pickYear(+m[1], +m[2] - 1, m[3], base); if (d) return { date: d, text: m[0] }; }
   m = t.match(/วันที่\s?(\d{1,2})(?!\s?\d)/);
   if (m) {
+    // 0.53.68 ต้อง 1–31 · เดือนนี้เลยแล้ว/ไม่มีวันนั้น (31 ในเดือน 30 วัน) → เดือนถัดไปที่มีวันนั้น ไม่ล้นไปวันที่ 1
     const day = +m[1];
-    let d = new Date(base.getFullYear(), base.getMonth(), day);
-    if (d < base) d = new Date(base.getFullYear(), base.getMonth() + 1, day);
-    return { date: d, text: m[0] };
+    for (let k = 0; day >= 1 && day <= 31 && k < 12; k++) {
+      const d = new Date(base.getFullYear(), base.getMonth() + k, day);
+      if (d.getDate() === day && d >= base) return { date: d, text: m[0] };
+    }
   }
 
   // "อาทิตย์หน้า" (ไม่มีคำว่า วัน นำ) = สัปดาห์หน้า ไม่ใช่วันอาทิตย์
   m = t.match(/(?:สัปดาห์หน้า|(?<!วัน)อาทิตย์หน้า)/);
   if (m) return { date: plus(7), text: m[0], fuzzy: true };
 
-  // วันในสัปดาห์ (+ "หน้า" = สัปดาห์หน้า) — วันเดียวกับวันนี้ = สัปดาห์หน้า
+  // วันในสัปดาห์ — วันเดียวกับวันนี้ = สัปดาห์หน้า (same: true ให้ตัวตั้งเตือนใช้วันนี้ได้ถ้าเวลายังไม่ถึง)
+  // 0.53.68 "X หน้า" = วัน X ของสัปดาห์หน้า (สัปดาห์เริ่มจันทร์ เหมือน speech.js) · "X นี้" = สัปดาห์นี้ นับวันนี้ด้วย
   for (const [k, dow] of DOW) {
     const short = k.endsWith('.');
-    const re = new RegExp(`(?:วัน)?(?<!ดาว|ดวง|พระ)${esc(k)}(\\s?(?:หน้า|ถัดไป))?`); // ดาวอังคาร ดวงจันทร์ พระอาทิตย์ ≠ วัน
+    const re = new RegExp(`(?:วัน)?(?<!ดาว|ดวง|พระ)${esc(k)}(?:\\s?(หน้า(?!\\s?\\d+(?!\\d|\\s?(?:ทุ่ม|โมง|น\\.|นาฬิกา)|[:.]\\d))|ถัดไป)|(\\s?นี้))?`); // ดาวอังคาร ดวงจันทร์ พระอาทิตย์ ≠ วัน · "ศุกร์หน้า 20" = หน้าหนังสือ (แต่ "ศุกร์หน้า 2 ทุ่ม" = สัปดาห์หน้า)
     const mm = t.match(re);
     if (!mm) continue;
     // คำย่อ "จ." "อ." ใช้ได้เฉพาะเมื่ออยู่เดี่ยว ๆ หรือตามหลัง วัน/ส่ง/สอบ และตามด้วยช่องว่าง/ตัวเลข/"หน้า"/ท้ายข้อความ — กัน "อ.สมชาย"
-    if (short && !new RegExp(`(?:^|\\s|วัน|ส่ง|สอบ|ภายใน)${esc(k)}(?=\\s|\\d|หน้า|$)`).test(t)) continue;
-    let diff = (dow - base.getDay() + 7) % 7;
-    if (diff === 0) diff = 7;
-    if (mm[1] && diff < 7) diff += 7;
-    return { date: plus(diff), text: mm[0] };
+    if (short && !new RegExp(`(?:^|\\s|วัน|ส่ง|สอบ|ภายใน)${esc(k)}(?=\\s|\\d|หน้า|นี้|$)`).test(t)) continue;
+    if (mm[1]) return { date: plus(7 - (base.getDay() + 6) % 7 + (dow + 6) % 7), text: mm[0] };
+    const diff = (dow - base.getDay() + 7) % 7;
+    if (mm[2] || diff) return { date: plus(diff), text: mm[0] };
+    return { date: plus(7), text: mm[0], same: true };
   }
   return null;
 }
@@ -114,8 +119,12 @@ function pickYear(day, mon, yearTxt, base) {
     const d = new Date(y, mon, day);
     return d.getMonth() === mon ? d : null; // 31 พ.ย. / 30 ก.พ. = ไม่มีวันนั้น
   }
-  let d = new Date(y, mon, day);
-  if (d < new Date(base.getFullYear(), base.getMonth() - 1, base.getDate())) d = new Date(y + 1, mon, day); // ผ่านไปนานแล้ว = ปีหน้า
+  // 0.53.68 เลือกปี y-1 / y / y+1 ที่ใกล้วันนี้สุด: ย้อนไม่เกิน ~2 เดือน = ยังเป็นงานเลยกำหนด · เก่ากว่านั้น = ปีหน้า
+  // (ม.ค. พิมพ์ "28 ธ.ค." = ธ.ค. ที่เพิ่งผ่าน ไม่ใช่ ธ.ค. ปีหน้า)
+  const lim = new Date(base.getFullYear(), base.getMonth() - 2, 1), key = (yy, mm, dd) => yy * 400 + mm * 32 + dd;
+  const lk = key(lim.getFullYear(), lim.getMonth(), base.getDate());
+  y = [y - 1, y, y + 1].find(yy => key(yy, mon, day) >= lk);
+  const d = new Date(y, mon, day);
   return d.getMonth() === mon ? d : null;
 }
 

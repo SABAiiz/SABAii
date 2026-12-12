@@ -5,7 +5,7 @@ const SI = [
   [/เคมี|chem/i, '<path d="M9 3.5h6M10 3.5V9L5 18.3A1.5 1.5 0 006.3 20.5h11.4a1.5 1.5 0 001.3-2.2L14 9V3.5M7.4 15h9.2"/>'],
   [/ชีว|bio/i, '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14zM5 19l8-8"/>'],
   [/คณิต|math/i, '<path d="M17 5H7l5.5 7L7 19h10"/>'],
-  [/อังกฤษ|eng/i, '<text x="12" y="16.5" text-anchor="middle" font-family=""Anuphan", sans-serif" font-weight="700" font-size="12" fill="currentColor" stroke="none">Aa</text>'],
+  [/อังกฤษ|eng/i, '<text x="12" y="16.5" text-anchor="middle" font-family="Anuphan, sans-serif" font-weight="700" font-size="12" fill="currentColor" stroke="none">Aa</text>'],
   [/^ไทย|ภาษาไทย|thai/i, '<text x="12" y="17.5" text-anchor="middle" font-family="Anuphan,sans-serif" font-weight="700" font-size="15" fill="currentColor" stroke="none">ก</text>'],
   [/สังคม|ศาสนา|ประวัติ|soc|hist/i, '<circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/><path d="M3.5 12h17"/>'],
   [/คอม|วิทยาการ|comp|code/i, '<rect x="3.5" y="5" width="17" height="11" rx="2"/><path d="M9 20h6M12 16v4"/>'],
@@ -19,6 +19,6 @@ export const subjHit = name => SI.some(([re]) => re.test(String(name || '')));
 export function subjIcon(s) {
   const name = (s && s.name) || '';
   const hit = SI.find(([re]) => re.test(name));
-  const body = hit ? hit[1] : `<text x="12" y="17" text-anchor="middle" font-family="Anuphan,"Anuphan", sans-serif" font-weight="700" font-size="13" fill="currentColor" stroke="none">${esc(name.trim().slice(0, 1) || '?')}</text>`;
+  const body = hit ? hit[1] : `<text x="12" y="17" text-anchor="middle" font-family="Anuphan, sans-serif" font-weight="700" font-size="13" fill="currentColor" stroke="none">${esc(name.trim().slice(0, 1) || '?')}</text>`;
   return `<svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }

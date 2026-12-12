@@ -47,18 +47,20 @@ const unread = c => db.msgs.filter(m => m.ch === c.id && !m.deleted && m.by !== 
 function rpc(name, b) {
   db.calls.push([name, b]);
   switch (name) {
-    case 'room_mine': return [{ id: 'room-m42', name: 'ม.4/2', code: 'K4M21X', members: P.length, kind: 'class', fresh: 0 }];
-    case 'room_view': return VIEW();
+    case 'room_mine': return [{ id: 'room-m42', name: 'ม.4/2', code: 'K4M21X', members: P.length, kind: 'class', fresh: 0 }, ...(db.roomB ? [{ id: 'room-b', name: 'ชมรมดนตรี', code: 'MUS1CX', members: P.length, kind: 'club', fresh: 0 }] : [])];
+    case 'room_view': return b.p_room === 'room-b' ? (v => ({ ...v, room: { ...v.room, id: 'room-b', name: 'ชมรมดนตรี', code: 'MUS1CX', kind: 'club' }, cards: [] }))(VIEW()) : VIEW();
     case 'room_chat_unread': return {};
-    case 'room_chat_channels': return db.chans.map(c => ({ ...c, card: c.card || null,
+    case 'room_chat_channels': if (b.p_room === 'room-b') return [{ id: 'chB-gen', name: 'ทั่วไป', locked: false, pos: 0, card: null, unread: 0, mention: 0, last: null }];
+      return db.chans.map(c => ({ ...c, card: c.card || null,
       ask: (q => q && { id: q.id, by: q.by, body: q.body, at: q.at, answers: db.msgs.filter(a => a.ch === c.id && a.at > q.at && a.by !== q.by).length })(db.msgs.filter(m => m.ch === c.id && m.q && !m.best && !m.deleted).at(-1)), unread: unread(c), mention: db.msgs.filter(m => m.ch === c.id && !m.deleted && m.by !== ME && m.at > (db.reads[ME][c.id] || '') && m.mentions.includes(ME)).length,
       last: (m => m && { by: m.by, body: m.body.slice(0, 80), photo: !!m.photo, at: m.at })(db.msgs.filter(m => m.ch === c.id && !m.deleted).at(-1)) }));
     case 'room_chat_list': return db.msgs.filter(m => m.ch === b.p_channel && (!b.p_before || m.at < b.p_before)).slice(-50).map(json);
     case 'room_chat_read': db.reads[ME][b.p_channel] = new Date().toISOString(); return null;
     case 'room_chat_send': {
-      const c = db.chans.find(x => x.id === b.p_channel);
+      const c = db.chans.find(x => x.id === b.p_channel) || { post_role: 'all' };
       const RK = { member: 0, scribe: 1, mod: 2, head: 3 }, NEED = { all: 0, scribe: 1, mod: 2, head: 3 };
       if (RK[ROLE] < NEED[c.post_role || (c.locked ? 'mod' : 'all')]) return { status: 403, body: { code: '42501', message: 'หัวข้อนี้ยศของคุณยังพิมพ์ไม่ได้ (อ่านและกดอีโมจิได้)' } };
+      if (b.p_channel === 'chB-gen') db.sentB = (db.sentB || 0) + 1;
       clock = Math.max(clock, Date.now()); return json(add(b.p_channel, ME, b.p_body, { photo: b.p_photo, reply_to: b.p_reply, mentions: b.p_mentions || [], q: !!b.p_q }));
     }
     case 'room_chat_edit': Object.assign(db.msgs.find(m => m.id === b.p_msg), { body: b.p_body, edited: true }); return null;
@@ -98,13 +100,17 @@ async function main() {
     ws.send(JSON.stringify({ topic: m.topic, event: 'phx_reply', ref: m.ref, payload: { status: 'ok', response: {} } }));
     ws.send(JSON.stringify({ topic: m.topic, event: 'presence_state', payload: Object.fromEntries([ME, 'f1', 'f2', 'f3'].map(k => [k, { metas: [{ phx_ref: 'x' }] }])) }));
   }); });
-  await ctx.route('https://*.supabase.co/**', route => {
+  // 0.53.68 กั้นคำตอบไว้ก่อน (เทสต์ลำดับเวลาที่ชนกัน): hold[ชื่อ] = { open, late } · late = คิดคำตอบตอนปล่อย (ไม่ใช่ตอนขอ)
+  const hold = {}, gate = name => { let open; const p = new Promise(r => { open = r; }); hold[name] = { p, open, late: false }; return hold[name]; };
+  await ctx.route('https://*.supabase.co/**', async route => {
     const req = route.request(), p = new URL(req.url()).pathname;
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
     const m = p.match(/^\/rest\/v1\/rpc\/(room_\w+|report_content|user_block|blocks_mine)$/);
     if (m) {
-      const out = rpc(m[1], req.postDataJSON() || {});
+      const body = req.postDataJSON() || {}, key = m[1] === 'room_chat_channels' ? m[1] + ':' + body.p_room : m[1], g = hold[key];
+      let out = g?.late ? null : rpc(m[1], body);
+      if (g) { delete hold[key]; await g.p; if (g.late) out = rpc(m[1], body); }
       if (out && out.status && out.body) return route.fulfill({ status: out.status, contentType: 'application/json', headers: cors, body: JSON.stringify(out.body) });
       return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: out == null ? '' : JSON.stringify(out) });
     }
@@ -133,6 +139,8 @@ async function main() {
   check('ข้อความที่ @ถึงฉัน เด่น', await page.locator('.ch-msg.atme').count() === 1 && await page.locator('.ch-at.me').count() === 1);
   check('ลิงก์กดได้', await page.locator('.ch-text a[href^="https://sabaii.app"]').count() === 1);
   check('ป้ายยศข้างชื่อ (ผู้ดูแล/คนจด)', await page.locator('.ch-role').count() >= 2);
+  const roleTxt = await page.locator('.ch-role').allInnerTexts();
+  check('0.53.68 ป้ายยศ = ไอคอน + ชื่อยศ (ไม่พิมพ์ชื่อไอคอน "shield"/"edit" เป็นตัวหนังสือ)', roleTxt.some(t => t.trim() === 'ผู้ดูแล') && roleTxt.some(t => t.trim() === 'คนจด') && !roleTxt.some(t => /shield|edit|crown/.test(t)) && await page.locator('.ch-role svg').count() >= 2, roleTxt.join(','));
   check('อ่านแล้ว = room_chat_read', db.calls.some(c => c[0] === 'room_chat_read' && c[1].p_channel === 'ch-gen'));
   await shot('2-chat');
 
@@ -149,24 +157,24 @@ async function main() {
 
   // อีโมจิ + ตอบกลับ ข้อความของน้ำ
   const nam = page.locator('.ch-msg.atme');
-  await nam.locator('.ch-text').click(); await page.waitForSelector('.ch-quick'); await wait(300);
+  await nam.locator('.ch-text').click(); await page.waitForSelector('.ch-mbar'); await wait(300);
   await shot('4-actions');
-  await page.click('.ch-quick button[aria-label="ส่ง 👍"]'); await wait(500);
+  await page.click('.ch-mbar button[aria-label="ส่ง 👍"]'); await wait(500);
   check('กดอีโมจิ 👍 = ชิปใต้ข้อความ', await page.locator('.ch-msg.atme .ch-rx.me').count() === 1 && db.reacts.length === 1);
-  await page.locator('.ch-msg.atme .ch-text').click(); await page.waitForSelector('.ch-quick'); await wait(300);
-  await page.click('.list-btn:has-text("ตอบกลับ")'); await wait(400);
+  await page.locator('.ch-msg.atme .ch-text').click(); await page.waitForSelector('.ch-mbar'); await wait(300);
+  await page.click('.ch-mi:has-text("ตอบกลับ")'); await wait(400);
   check('ตอบกลับ = แถบ "ตอบ น้ำ"', /ตอบ\s*น้ำ/.test(await page.textContent('.ch-bar')));
   await page.fill('#ch-in', 'ใช่ ศุกร์นี้'); await page.keyboard.press('Enter'); await wait(700);
   check('ข้อความตอบกลับมีกล่องอ้างอิง', /น้ำ/.test(await page.locator('.ch-msg').last().locator('.ch-quote').textContent()) && db.msgs.at(-1).reply_to === nam_id());
   function nam_id() { return db.msgs.find(m => m.by === 'f3').id; }
 
   // แก้ + ลบ ของตัวเอง
-  await page.locator('.ch-msg').last().locator('.ch-text').click(); await page.waitForSelector('.ch-quick'); await wait(300);
-  await page.click('.list-btn:has-text("แก้ไข")'); await wait(400);
+  await page.locator('.ch-msg').last().locator('.ch-text').click(); await page.waitForSelector('.ch-mbar'); await wait(300);
+  await page.click('.ch-mi:has-text("แก้ไข")'); await wait(400);
   await page.fill('#ch-in', 'ใช่ ศุกร์นี้ 🙌'); await page.click('#ch-send'); await wait(500);
   check('แก้ข้อความ = (แก้ไขแล้ว)', /แก้แล้ว/.test(await page.locator('.ch-msg').last().textContent()) && db.msgs.at(-1).edited);
-  await page.locator('.ch-msg').last().locator('.ch-text').click(); await page.waitForSelector('.ch-quick'); await wait(300);
-  await page.click('.list-btn:has-text("ลบข้อความ")'); await page.waitForSelector('.confirm'); await page.click('.confirm .btn.danger, .confirm button:has-text("ลบ")'); await wait(500);
+  await page.locator('.ch-msg').last().locator('.ch-text').click(); await page.waitForSelector('.ch-mbar'); await wait(300);
+  await page.click('.ch-mi:has-text("ยกเลิกการส่ง")'); await page.waitForSelector('.confirm'); await page.click('.confirm .btn.danger, .confirm button:has-text("ลบ")'); await wait(500);
   check('ลบ = "ข้อความถูกลบ"', /ข้อความถูกลบ/.test(await page.locator('.ch-msg').last().textContent()));
 
   // เพื่อนพิมพ์ + ส่งมาสด ๆ
@@ -190,7 +198,7 @@ async function main() {
     check('0.42 แก้หัวข้อ: เลือกได้ว่าใครพิมพ์ (ประกาศเดิม = ผู้ดูแลขึ้นไป)', await page.locator('.ch-who [data-who="mod"][aria-checked="true"]').count() === 1 && await page.locator('.ch-who button').count() === (ROLE === 'head' ? 4 : 3));
     await shot('7b-who');
     if (ROLE === 'head') { await page.click('.ch-who [data-who="head"]'); await page.click('#ch-cgo'); await wait(800);
-      check('0.42 ตั้ง "หัวห้องเท่านั้น" → เก็บที่หัวข้อ · แท็บมี 👑', db.chans.find(c => c.id === 'ch-ann').post_role === 'head' && /👑/.test(await page.textContent('.ch-tab.on'))); }
+      check('0.42 ตั้ง "หัวห้องเท่านั้น" → เก็บที่หัวข้อ · แท็บมี 👑', db.chans.find(c => c.id === 'ch-ann').post_role === 'head' && /หัวห้อง/.test(await page.getAttribute('.ch-tab.on', 'aria-label')) && await page.locator('.ch-tab.on .ch-lk svg').count() === 1); } // 0.53.68 ไอคอนมงกุฎ SVG (0.50)
     else { await page.keyboard.press('Escape'); await wait(350); }
   } else {
     check('0.42 สมาชิก: หัวข้อประกาศพิมพ์ไม่ได้ · บอกว่าใครพิมพ์ได้', await page.locator('#ch-in').count() === 0 && /ผู้ดูแลขึ้นไป/.test(await page.textContent('.ch-compose.off')));
@@ -199,7 +207,7 @@ async function main() {
   await page.click('.ch-tab.add'); await page.waitForSelector('#ch-cname'); await page.fill('#ch-cname', 'กีฬาสี'); await page.click('.ch-who [data-who="scribe"]'); await page.click('#ch-cgo'); await wait(900);
   check('0.42 หัวข้อใหม่ "คนจดขึ้นไป" พิมพ์ได้', db.chans.find(c => c.name === 'กีฬาสี')?.post_role === 'scribe');
   check('หัวห้องเพิ่มหัวข้อ กีฬาสี แล้วเข้าไปเลย', db.chans.some(c => c.name === 'กีฬาสี') && /กีฬาสี/.test(await page.textContent('.ch-tab.on')));
-  check('หัวข้อว่าง = ชวนคุย', /ยังไม่มีใครคุยเรื่องกีฬาสี/.test(await page.textContent('.ch-list')));
+  check('หัวข้อว่าง (คนจดขึ้นไป) = บอกว่าใครพิมพ์ได้', /คนจดขึ้นไปพิมพ์ที่นี่/.test(await page.textContent('.ch-list')), (await page.textContent('.ch-list')).slice(0, 120));
   await shot('8-newchan');
   } else check('สมาชิกไม่มีปุ่มเพิ่มหัวข้อ', await page.locator('.ch-tab.add').count() === 0);
 
@@ -219,15 +227,15 @@ async function main() {
   // เพื่อนตอบ
   const ans = add(q.ch, 'f1', 'ใช้ v² = u² + 2as นะ', { at: new Date(clock + 7200e3).toISOString() });
   castIn('chat', { ch: q.ch }); await wait(900);
-  await page.locator('.ch-msg:has-text("v²") .ch-text').click(); await page.waitForSelector('.list-btn.good'); await wait(300);
+  await page.locator('.ch-msg:has-text("v²") .ch-text').click(); await page.waitForSelector('.ch-mi.good'); await wait(300);
   await shot('10-choose');
-  await page.click('.list-btn.good'); await wait(700);
+  await page.click('.ch-mi.good'); await wait(700);
   check('เลือกคำตอบที่ใช้ได้ = เขียว', q.best === ans.id && await page.locator('.ch-msg.isbest').count() === 1);
   await page.click('.ch-chip:has-text("ส่งวันไหน")'); await wait(700);
   check('ถามส่งวันไหน = แอปตอบจากการ์ด', /SABAii ตอบจากการ์ด/.test(await page.textContent('.ch-auto')) && /ส่งพรุ่งนี้/.test(await page.textContent('.ch-auto')) && /เสร็จแล้ว 2\/5/.test(await page.textContent('.ch-auto')));
   await shot('11-card-talk');
   await page.click('.ch-chip:has-text("เสร็จแล้ว")'); await wait(900);
-  check('✅ เสร็จแล้ว = ติ๊กการ์ด + บอกเพื่อน', db.cardStatus === 'done' && db.msgs.at(-1).body === '✅ ทำเสร็จแล้ว');
+  check('✅ เสร็จแล้ว = ติ๊กการ์ด + บอกเพื่อน', db.cardStatus === 'done' && db.msgs.at(-1).body === 'ทำเสร็จแล้ว');
   await page.goBack(); await wait(800);
   await page.click('.rm-lanes button:has-text("เสร็จ")'); await wait(400);
   check('หน้าห้อง: บรรทัดคุยใต้การ์ด', await page.locator('.ch-talk').count() === 1);
@@ -239,9 +247,9 @@ async function main() {
   check('ปุ่มย้อนกลับปิดแชท กลับหน้าห้อง', await page.locator('#chat').count() === 0 && /#\/?room/.test(page.url()));
   // 0.41 รายงาน + บล็อก (Google Play: User Generated Content)
   await page.click('#ch-open'); await page.waitForSelector('#chat.show .ch-msg'); await wait(500);
-  await page.locator('.ch-msg:has-text("ข้อ 7 งงมาก") .ch-text').click(); await page.waitForSelector('.ch-acts'); await wait(300);
-  check('เมนูข้อความของเพื่อน: มีรายงาน + บล็อก', await page.locator('.ch-acts .list-btn:has-text("รายงานข้อความ")').count() === 1 && await page.locator('.ch-acts .list-btn:has-text("บล็อก ต้น")').count() === 1);
-  await page.click('.ch-acts .list-btn:has-text("รายงานข้อความ")'); await page.waitForSelector('.rp-reason'); await wait(400);
+  await page.locator('.ch-msg:has-text("ข้อ 7 งงมาก") .ch-text').click(); await page.waitForSelector('.ch-mlist'); await wait(300);
+  check('เมนูข้อความของเพื่อน: มีรายงาน + บล็อก', await page.locator('.ch-mlist .ch-mi:has-text("รายงาน")').count() === 1 && await page.locator('.ch-mlist .ch-mi:has-text("บล็อก ต้น")').count() === 1);
+  await page.click('.ch-mlist .ch-mi:has-text("รายงาน")'); await page.waitForSelector('.rp-reason'); await wait(400);
   check('กล่องรายงาน: ต้องเลือกเหตุผลก่อนส่ง', await page.locator('#rp-send').isDisabled() && await page.locator('.rp-reason').count() === 7);
   await page.click('.rp-reason[data-k="bully"]'); await page.fill('#rp-more', 'ด่าเพื่อนในห้อง');
   await shot('14-report');
@@ -252,7 +260,32 @@ async function main() {
   check('รายงานแล้วถามต่อว่าจะบล็อกไหม', /บล็อก ต้น/.test(await page.textContent('.confirm')));
   await page.click('.confirm .btn.danger'); await wait(900);
   check('บล็อกแล้ว = user_block + ข้อความของต้นหายจากแชท', (db.blocks || []).includes('f2') && await page.locator('.ch-msg:has-text("ข้อ 7 งงมาก")').count() === 0);
-  check('ข้อความของฉันไม่มีปุ่มรายงาน', await (async () => { await page.locator('.ch-msg.mine .ch-text').first().click(); await page.waitForSelector('.ch-acts'); const n = await page.locator('.ch-acts .list-btn:has-text("รายงาน")').count(); await page.keyboard.press('Escape'); await wait(300); return n === 0; })());
+  check('ข้อความของฉันไม่มีปุ่มรายงาน', await (async () => { await page.locator('.ch-msg.mine .ch-text').first().click(); await page.waitForSelector('.ch-mlist'); const n = await page.locator('.ch-mlist .ch-mi:has-text("รายงาน")').count(); await page.keyboard.press('Escape'); await wait(300); return n === 0; })());
+  // 0.53.68 ส่งข้อความระหว่างที่รายการข้อความกำลังโหลด (deliver สลับข้อความรอส่งเป็นแถวจริงก่อนรายการกลับมา)
+  for (const late of [false, true]) {
+    const txt = late ? 'ชนกันรอบสอง' : 'ชนกันรอบแรก';
+    const gs = gate('room_chat_send');
+    await page.fill('#ch-in', txt); await page.click('#ch-send'); await wait(200);
+    const gl = gate('room_chat_list'); gl.late = late; // late = รายการคิดหลังส่งเสร็จ (มีข้อความนี้แล้ว) · ไม่ late = รายการก่อนส่ง
+    castIn('chat', { ch: 'ch-gen' }); await wait(300);
+    gs.open(); await wait(400); gl.open(); await wait(700);
+    const n = await page.locator('.ch-msg', { hasText: txt }).count(), pend = await page.locator('.ch-msg', { hasText: txt }).locator('.ch-pend').count();
+    check(`ส่งระหว่างรายการกำลังโหลด (${late ? 'รายการมีข้อความนี้แล้ว' : 'รายการก่อนส่ง'}) → ขึ้นครั้งเดียว ไม่ค้าง "กำลังส่ง"`, n === 1 && pend === 0, `${n} ข้อความ · ค้าง ${pend}`);
+  }
+  await page.goBack(); await wait(500);
+  // 0.53.68 สลับห้องเร็ว ๆ ระหว่างหัวข้อแชทห้องเดิมยังโหลดไม่เสร็จ → แชทต้องเป็นของห้องที่เปิดอยู่ (เดิมส่งข้อความเข้าห้องเก่า)
+  db.roomB = true;
+  await page.evaluate(() => import('./src/features/room.js').then(m => m.refreshRoom?.())); await wait(1200);
+  if (!await page.locator('.rm-pill[data-room="room-b"]').count()) { await page.evaluate(() => { location.hash = '#/home'; }); await wait(400); await page.evaluate(() => { location.hash = '#/room'; }); await wait(1200); }
+  await page.click('.rm-pill[data-room="room-b"]'); await wait(1200);
+  const ga = gate('room_chat_channels:room-m42');
+  await page.click('.rm-pill[data-room="room-m42"]'); await wait(1200);
+  await page.click('.rm-pill[data-room="room-b"]'); await wait(1200);
+  ga.open(); await wait(600);
+  await page.click('#ch-open'); await page.waitForSelector('#chat.show'); await wait(600);
+  await page.fill('#ch-in', 'ห้องชมรม'); await page.click('#ch-send'); await wait(700);
+  const lastSend = db.calls.filter(c => c[0] === 'room_chat_send').at(-1)?.[1];
+  check('สลับห้อง A→B→A→B เร็ว ๆ → แชทเป็นของห้อง B · ส่งเข้าห้อง B', lastSend?.p_channel === 'chB-gen' && /ชมรมดนตรี/.test(await page.textContent('.ch-title')), JSON.stringify(lastSend));
   await page.goBack(); await wait(500);
   check('ไม่มี error ในหน้า', !errs.length, errs.join(' | '));
   await browser.close();

@@ -177,7 +177,7 @@ async function friendsSheet() {
       m.sent.length ? [h('p.rm-grp', `รอยอมรับ · ${m.sent.length}`), m.sent.map(p => row(p, h('button.pbtn', { onclick: async () => { if (await call('friend_remove', { p_user: p.id })) reload(); } }, 'ยกเลิก')))] : '');
   };
   const q = h('input.field', { id: 'pf-q', type: 'search', placeholder: 'ค้น @ชื่อผู้ใช้ของเพื่อน', 'aria-label': 'ค้นชื่อผู้ใช้', autocomplete: 'off', autocapitalize: 'none',
-    oninput: e => { clearTimeout(t); const v = e.target.value.trim(); if (v.replace('@', '').length < 2) { put(found); return; }
+    oninput: e => { clearTimeout(t); const v = e.target.value.trim(); if (v.replace('@', '').length < 3) { /* 0.53.68 เซิร์ฟเวอร์ค้นตั้งแต่ 3 ตัวอักษร */ put(found); return; }
       t = setTimeout(async () => {
         let r; try { r = await cloud().rpc('user_find', { p_q: v }); } catch { return; }
         put(found, (r || []).length ? r.map(p => row(p, p.relation === 'self' ? h('small.muted', 'คุณ') : p.relation === 'friend' ? h('small.muted', 'เพื่อนกัน') : p.relation === 'sent' ? h('small.muted', 'ส่งคำขอแล้ว')
