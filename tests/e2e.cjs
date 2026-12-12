@@ -261,11 +261,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // หน้าฉัน
   await page.locator('#nav a[data-r="me"]').click();
-  await page.waitForSelector('.me3-tabs'); await page.locator('.me3-tabs button', { hasText: 'สรุปงาน' }).click(); // ALT · สรุปงานเป็นแท็บในหน้าฉัน
-  await page.waitForSelector('.stats');
-  const stats = await page.locator('.stats b').allTextContents();
-  check('หน้าฉันนับจากงานจริง (ค้าง 5 · ใกล้กำหนด 1 = ไทยพรุ่งนี้)', stats.slice(0, 2).join('/') === '5/1', stats.join('/'));
-  check('ALT หน้าฉัน: แถบงานบอกยังไม่ส่ง 5 · ใกล้ส่ง 1', (await page.locator('.me3-bar').innerText()).includes('ยังไม่ส่ง 5 งาน') && (await page.locator('.me3-bar').innerText()).includes('ใกล้ส่ง 1'));
+  await page.waitForSelector('.me4');
+  const keep = await page.locator('.me4-keep').innerText();
+  check('ALT หน้าฉัน: แถบงานถัดไปนับจากงานจริง (ยังไม่ส่ง 5 · ใกล้สุด ไทยพรุ่งนี้)', keep.includes('5 งาน') && keep.includes('พรุ่งนี้'), keep);
   await page.click('#me-set'); await page.waitForSelector('.mlist');
   await page.locator('.list-btn', { hasText: 'งานตัวอย่าง' }).click(); await wait(300);
   check('ใส่งานตัวอย่าง 6 งาน', (await tasks()).filter(t => t.source === 'sample').length === 6);

@@ -707,7 +707,7 @@ export function roomView(root, arg) {
         h('button.rm-hbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'แชร์ QR ชวนเพื่อนเข้าห้อง' }, h('span', { html: ic('qr') }), h('b', 'แชร์ QR')),
         h('button.rm-hbtn.rm-set', { onclick: () => settingsSheet(), 'aria-label': 'ตั้งค่าห้อง' }, h('span', { html: ic('gear') }), h('b', 'ตั้งค่าห้อง'))),
       h('div.rm-row', { role: 'list', 'aria-label': `สมาชิก ${v.members.length} คน` },
-        (v.members.length > 5 ? [...seenSort.filter(m => !m.me).slice(0, 3), ...seenSort.filter(m => m.me)] : seenSort).map(m => { const sl = seenLine(m); return h('button.rm-who', { role: 'listitem', onclick: () => { location.hash = m.me ? '#/profile' : '#/profile/' + m.id; }, 'aria-label': `${m.me ? 'ฉัน' : m.name} · ${sl}` },
+        (v.members.length > 5 ? [...seenSort.filter(m => !m.me).slice(0, 3), ...seenSort.filter(m => m.me)] : seenSort).map(m => { const sl = seenLine(m); return h('button.rm-who', { role: 'listitem', onclick: () => memberCard(m), 'aria-label': `${m.me ? 'ฉัน' : m.name} · ${sl}` },
           face(m), h('span.rm-wn', m.me ? 'ฉัน' : m.name), h('small.rm-seen' + (online(m) || doingIds().has(m.id) ? '.on' : ''), sl)); }),
         // 0.52 แถวพอดีจอเสมอ ไม่ต้องปัดข้าง: ไม่เกิน 5 คนโชว์ครบ · เกินนั้นโชว์เพื่อน 3 คนที่อยู่ตอนนี้ + ฉัน + วง "+N" (แตะ = รายชื่อทั้งหมด)
         v.members.length > 5 ? h('button.rm-who.rm-more', { onclick: membersSheet, 'aria-label': `ดูสมาชิกทั้งหมด ${v.members.length} คน` }, h('span.rm-face', { style: { '--s': '52px' } }, h('b', '+' + (v.members.length - 4))), h('span.rm-wn', 'ทั้งห้อง'), h('small.rm-seen', `${v.members.length} คน`)) : '')),
@@ -1044,7 +1044,6 @@ function memberActions(m) {
       ? h('button.btn.ghost', { id: 'rm-unmute', onclick: () => mute(0) }, 'เปิดสิทธิ์คืน')
       : h('div.row2', h('button.btn.ghost', { id: 'rm-mute-1', onclick: () => mute(1) }, '1 วัน'), h('button.btn.ghost', { id: 'rm-mute-7', onclick: () => mute(7) }, '7 วัน'))] : '',
     h('div.rm-sheet-actions',
-      h('button.btn.ghost', { onclick: () => { closeModal(); location.hash = '#/profile/' + m.id; } }, 'ดูโปรไฟล์'),
       head ? h('button.btn.ghost', { id: 'rm-make-head', onclick: async () => {
         closeModal();
         if (!await confirmBox({ title: `ให้ ${m.name} เป็นหัวห้อง?`, body: 'คุณจะเป็นสมาชิกธรรมดา · หัวห้องคนใหม่จัดการห้องแทน', ok: 'ตั้งเป็นหัวห้อง' })) return;
@@ -1089,6 +1088,34 @@ function addRoomSheet() {
     h('p.muted', `อยู่ได้สูงสุด 10 ห้อง · ตอนนี้ ${rm.rooms?.length || 0} ห้อง`),
     h('div.row2', h('button.btn.ghost', { onclick: () => { closeModal(); setTimeout(joinSheet, 320); } }, 'เข้าห้องด้วยรหัส'), h('button.btn.primary', { onclick: () => { closeModal(); setTimeout(createSheet, 320); } }, 'สร้างห้อง'))) });
 }
+/** ALT · แตะหน้าเพื่อนในห้อง = การ์ดเล็กเรื่องงานในห้องนี้เท่านั้น (ไม่มีหน้าโปรไฟล์ · social อยู่แค่ในห้อง) · แตะหน้าตัวเอง = ไปหน้าฉัน */
+function memberCard(m) {
+  const v = rm.view; if (!v || !m) return;
+  if (m.me) { location.hash = '#/me'; return; }
+  const open = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c));
+  const sent = open.filter(c => (c.done_by || []).includes(m.id)).length;
+  const posted = v.cards.filter(c => c.by_id === m.id).length;
+  const cur = v.cards.find(c => c.doing?.includes(m.id)), study = live?.online().get(m.id)?.study;
+  const on = online(m) || doingIds().has(m.id);
+  const status = cur ? 'กำลังทำงาน' : study ? 'นั่งอ่าน · ' + (study.what || 'อ่านทบทวน') : on ? 'ออนไลน์' : seenLine(m);
+  const go = fn => () => { closeModal(); setTimeout(fn, 320); };
+  openModal({ title: m.name, label: 'เพื่อนในห้อง', body: h('div.rmc',
+    h('div.rmc-who', face(m, 52), h('span', h('b.rn-' + roleOf(m), m.name), h('small' + (on ? '.on' : ''), [status, roleOf(m) !== 'member' ? ROLES[roleOf(m)][1] : ''].filter(Boolean).join(' · ')))),
+    cur ? h('button.rmc-now', { id: 'rmc-now', onclick: go(() => cardSheet(cur)) }, h('span.si-box', { html: subjIcon(subjectFor(cur.subject) || { name: cur.subject || '' }) }),
+      h('span', h('b', 'กำลังทำ ' + cur.title), h('small', dueText(cur.due_date).text + (cur.status === 'done' ? ' · คุณส่งแล้ว' : ' · คุณก็ยังไม่ส่ง')))) : '',
+    h('div.rmc-nums', h('span', h('b', String(sent)), 'ส่งแล้วในห้องนี้'), h('span', h('b', String(Math.max(0, open.length - sent))), 'ยังไม่ส่ง'), h('span', h('b', String(posted)), 'การ์ดที่เพิ่ม')),
+    h('div.rmc-acts',
+      h('button.btn.ghost', { id: 'rmc-at', onclick: go(() => mentionInChat(m.name)) }, '@ ในแชทห้อง'),
+      cur && cur.status !== 'done' ? h('button.btn.primary', { id: 'rmc-join', onclick: go(() => cardSheet(cur)) }, 'ทำงานนี้ด้วยกัน')
+        : canManage(m) ? h('button.btn.ghost', { id: 'rmc-manage', onclick: () => memberActions(m) }, 'จัดการ') : ''),
+    cur && cur.status !== 'done' && canManage(m) ? h('button.linkbtn.rmc-mg', { id: 'rmc-manage', onclick: () => memberActions(m) }, 'จัดการสมาชิก') : '',
+    h('p.rmc-note', 'ไม่มีหน้าโปรไฟล์ · เห็นแค่เรื่องงานในห้องเดียวกัน')) });
+}
+/** @ชื่อเพื่อน ในช่องพิมพ์ของแชทห้อง */
+function mentionInChat(name) {
+  if (!chatOpen()) openChat();
+  setTimeout(() => { const ta = document.querySelector('#ch-in'); if (!ta) return; const at = '@' + name + ' '; if (!ta.value.includes(at)) ta.value = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + at; ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; ta.oninput?.(); }, 380);
+}
 /** รายชื่อสมาชิกแบบ Discord: ออนไลน์แยกตามยศ (หัวห้อง · ผู้ดูแล · คนจด · สมาชิก) แล้วต่อด้วยออฟไลน์ */
 function membersSheet() {
   const v = rm.view; if (!v) return;
@@ -1100,7 +1127,7 @@ function membersSheet() {
   openModal({ title: `สมาชิก ${v.members.length} คน`, body: h('div.rm-members',
     groups.filter(([, ms]) => ms.length).map(([label, ms, r]) => [
       h('p.rm-grp.rg-' + r, r !== 'off' ? icon(ROLES[r][0]) : '', `${r !== 'off' && ROLES[r][0] ? ' ' : ''}${label} · ${ms.length}`),
-      ms.map(m => h('div.rm-memrow', h('button.rm-mem' + (r === 'off' ? '.off' : ''), { onclick: () => { closeModal(); location.hash = m.me ? '#/profile' : '#/profile/' + m.id; } }, face(m, 40),
+      ms.map(m => h('div.rm-memrow', h('button.rm-mem' + (r === 'off' ? '.off' : ''), { onclick: () => { closeModal(); setTimeout(() => memberCard(m), 320); } }, face(m, 40),
         h('span', h('b.rn-' + roleOf(m), m.me ? `${m.name} (ฉัน)` : m.name, m.head ? h('em.rm-headmini', 'หัวห้อง') : ''), h('small', status(m) + (m.muted ? ' · ปิดสิทธิ์เพิ่มการ์ด' : '')))),
         canManage(m) ? h('button.iconbtn.rm-memmore', { 'aria-label': 'จัดการ ' + m.name, onclick: () => memberActions(m) }, '⋯') : ''))]),
     h('button.linkbtn.rm-rolehelp', { onclick: () => { closeModal(); setTimeout(rolesInfo, 320); } }, 'ยศแต่ละแบบทำอะไรได้บ้าง')) });

@@ -419,7 +419,7 @@ function msgView(m, join, list = [], fresh = null) {
   } };
   hold(props, m);
   return h('article.ch-msg' + (mine ? '.mine' : '') + (join ? '.join' : '') + (atMe ? '.atme' : '') + (m.pending ? '.pend' : '') + (m.q && !m.deleted ? '.isq' : '') + (chosenBy && !m.deleted ? '.isbest' : '') + (m.photo && !m.body && !m.reply ? '.onlypic' : '') + (emojiOnly(m) ? '.emo' : '') + (fresh != null ? '.in' : ''), props,
-    mine ? '' : h('button.ch-av' + (join ? '.j' : ''), { onclick: e => { e.stopPropagation(); if (who.id !== 'gone') location.hash = '#/profile/' + who.id; }, 'aria-label': who.name, tabindex: join ? '-1' : null }, ctx.face(who, 28, false)), // 0.53.14 รูปทุกข้อความ แต่โชว์เฉพาะข้อความสุดท้ายของกลุ่ม (CSS)
+    mine ? '' : h('button.ch-av' + (join ? '.j' : ''), { onclick: e => { e.stopPropagation(); if (who.id === 'gone') return; const ta = ch.el?.querySelector('#ch-in'), at = '@' + who.name + ' '; if (ta && !ta.value.includes(at)) { ta.value = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + at; ta.focus(); ta.oninput?.(); } } /* ALT · ไม่มีหน้าโปรไฟล์ แตะรูป = @ชื่อ */, 'aria-label': who.name, tabindex: join ? '-1' : null }, ctx.face(who, 28, false)), // 0.53.14 รูปทุกข้อความ แต่โชว์เฉพาะข้อความสุดท้ายของกลุ่ม (CSS)
     h('div.ch-main',
       mine || join ? '' : h('div.ch-head', h('b', { style: { color: `oklch(.47 .13 ${hueOf(who.id)})` } }, who.name) /* 0.53.30 ชื่อเพื่อนสีเดียวกับรูป */, r !== 'member' ? h('span.ch-role', ctx.roles[r][0] + ' ' + ctx.roles[r][1]) : ''),
       h('div.ch-bub', bub),
