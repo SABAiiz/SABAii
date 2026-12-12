@@ -483,7 +483,7 @@ async function main() {
   await shot('room-11-head');
 
   // สมุดยังอยู่ (เปิดจากหน้าฉัน)
-  await navTo('me'); await wait(500);
+  await navTo('me'); await wait(500); await page.click('#me-set'); await wait(600); // 0.54.1 สมุดอยู่ในหน้าตั้งค่า (#/me/set)
   await page.locator('.list-btn', { hasText: 'สมุดจด · โปรเจกต์' }).click(); await wait(600);
   check('หน้าฉัน › สมุดจด · โปรเจกต์ → หน้าสมุดเดิม (เมนูล่างอยู่ที่ "ฉัน")', await page.evaluate(() => location.hash) === '#/notebook' && await page.locator('.nb-cards').count() === 1 && await page.locator('#nav a[data-r="me"][aria-current="page"]').count() === 1);
 

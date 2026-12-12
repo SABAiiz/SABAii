@@ -21,7 +21,8 @@ const blobs = new Map(); // รูปของเพื่อน: owner/id → o
 const cloud = () => app.cloud;
 const keyOf = arg => arg || 'me';
 const onProfile = () => /^#\/?profile(\/|$)/.test(location.hash) && !!pf.root?.isConnected;
-function rerender() { if (onProfile()) profileView(pf.root, pf.arg); }
+let outside = null; // ALT · หน้าฉันใช้ตารางโน้ตชุดเดียวกัน → โหลดเสร็จ/เปลี่ยนแท็บ ให้หน้าฉันวาดใหม่ด้วย
+function rerender() { if (onProfile()) profileView(pf.root, pf.arg); else outside?.(); }
 
 async function call(name, body, okMsg) {
   try { const r = await cloud().rpc(name, body); if (okMsg) toast(okMsg); return r ?? true; }
@@ -78,6 +79,34 @@ function tile(n, owner, onclick, { shared = false } = {}) {
 }
 
 /* ---------------------------------------------------------------- หน้า */
+/** ALT · การ์ดโปรไฟล์ของฉัน (ชื่อ @ชื่อ เพื่อน คำขอ) สำหรับหน้าฉัน · null = ยังไม่ได้เข้าสู่ระบบ/ยังโหลดไม่เสร็จ */
+export function myCardNow(onChange) {
+  outside = onChange;
+  if (!cloud()?.user()) return null;
+  load('');
+  return pf.cards.get('me')?.card || null;
+}
+/** ALT · ตารางโน้ตของฉัน (ย้ายมาจากหน้าโปรไฟล์ = หน้าฉันคือโปรไฟล์ของฉันเลย) · tab: 'notes' โน้ตในเครื่อง · 'saved' ของเพื่อนที่เก็บไว้ */
+export function myNotesGrid(tab, onChange) {
+  outside = onChange;
+  const user = !!cloud()?.user(), c = user ? pf.cards.get('me')?.card : null;
+  const sharedIds = new Map((c?.notes || []).map(n => [n.attachment_id, n]));
+  if (tab === 'saved' && user) {
+    if (!pf.saved) loadSaved();
+    return !pf.saved ? skeleton('กำลังเปิดโน้ตที่เก็บไว้', gridBones(6)) : pf.saved.length
+      ? h('div.pf-grid', pf.saved.map(n => tile(n, n.owner.id, () => noteSheet(n, n.owner))))
+      : h('div.pf-empty', h('b', 'ยังไม่ได้เก็บโน้ตของใคร'), h('small', 'เปิดโปรไฟล์เพื่อน แตะโน้ตที่แชร์ แล้วกด "เก็บไว้"'));
+  }
+  const local = myNotes();
+  return local.length ? [user ? h('p.pf-hint', 'แตะโน้ตเพื่อแชร์ลงโปรไฟล์ · เพื่อนและคนในห้องเดียวกันจะเห็นเฉพาะชิ้นที่แชร์') : '',
+    h('div.pf-grid', local.map(({ a, t }) => tile({ kind: a.kind, body: a.text, url: a.kind === 'image' ? urlOf(a, true) : '', title: t.title }, '',
+      () => (user ? mySheet(a, t, sharedIds.get(a.id)) : app.openNotes(t.id)), { shared: sharedIds.has(a.id) })))]
+    : h('div.pf-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้'));
+}
+export const refreshSaved = () => loadSaved(true);
+export const myNoteCount = () => myNotes().length;
+/** รูปโน้ตล่าสุดของฉัน (ใช้เป็นปกหน้าฉัน) · ไม่มี = '' */
+export function myLatestPhoto() { const n = myNotes().find(({ a }) => a.kind === 'image'); return n ? urlOf(n.a) : ''; }
 export function profileView(root, arg = '') {
   pf.root = root;
   if (pf.arg !== (arg || '')) { pf.arg = arg || ''; pf.tab = 'notes'; }
@@ -145,7 +174,7 @@ function relationButtons(c) {
 /* ---------------------------------------------------------------- กล่อง */
 // โปรไฟล์ของตัวเองเปิดได้หลายทาง (#/profile · #/profile/<id ตัวเอง> · #/profile/@ชื่อตัวเอง) → ใช้การ์ดที่กำลังดูอยู่
 const myCard = () => (pf.cards.get(keyOf(pf.arg)) || pf.cards.get('me'))?.card;
-function editSheet() {
+export function editSheet() {
   const c = myCard(); if (!c) return;
   const user = h('input.field', { id: 'pf-user', value: c.username || '', maxlength: 20, placeholder: 'เช่น minnie.m4', 'aria-label': 'ชื่อผู้ใช้', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
     oninput: e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ''); } });
@@ -160,7 +189,7 @@ function editSheet() {
   setTimeout(() => user.focus(), 300);
 }
 
-async function friendsSheet() {
+export async function friendsSheet() {
   const c = myCard();
   const list = h('div.pf-flist', friendBones());
   const found = h('div.pf-found');
