@@ -962,6 +962,14 @@ async function leave() {
   if (!await confirmBox({ title: `ออกจากห้อง ${room.name}?`, body: 'การ์ดของห้องยังอยู่กับเพื่อน · เข้าใหม่ได้ด้วยรหัสเดิม', ok: 'ออกจากห้อง', danger: true })) return;
   if (await call('room_leave', { p_room: room.id }, `ออกจากห้อง ${room.name} แล้ว`)) { rm.cur = null; rm.view = null; await exitSettings(); load(true); rerender(); }
 }
+/** 0.53.63 เจ้าของ: "ทำอนิเมชั่นในการกด" ชิปห้อง — สลับห้อง = วาดทั้งหน้าใหม่ (สีเปลี่ยนทันที ไม่มีอะไรให้เคลื่อน)
+    จึงย้ายสีฟ้าไปชิปที่แตะก่อน (ชิปเดิมค่อย ๆ จาง ชิปใหม่เด้ง) รอให้เห็นแล้วค่อยเปลี่ยนห้อง */
+function slidePill(btn, then) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  btn.parentElement.querySelectorAll('.rm-pill').forEach(p => { const on = p === btn; p.classList.toggle('on', on); p.setAttribute('aria-selected', String(on)); });
+  if (!calm) { btn.classList.remove('rm-pick'); void btn.offsetWidth; btn.classList.add('rm-pick'); }
+  setTimeout(then, calm ? 0 : 240);
+}
 /** 0.32 แถบห้องบนสุด (แบบ A): ชิปห้องเรียงแถวเดียว แตะ = สลับทันที · เลขแดง = ของใหม่ที่ยังไม่เห็น · + = สร้าง/เข้าห้อง
     0.53.63 เจ้าของ: "ปุ่มบวกให้มันมีเสมอ" — เดิมมีห้องเดียวแล้วแถบหาย (ปุ่ม + หายไปด้วย ไม่ว่าเป็นหัวห้องหรือสมาชิก)
     ตอนนี้มีห้องอย่างน้อย 1 ห้อง = แสดงแถบ + ปุ่ม + เสมอ */
@@ -969,7 +977,7 @@ function roomPills() {
   if (!rm.rooms?.length) return '';
   const el = h('div.rm-pills', { role: 'tablist', 'aria-label': 'ห้องของฉัน' },
     rm.rooms.map(r => h('button.rm-pill' + (r.id === rm.cur ? '.on' : ''), { role: 'tab', 'aria-selected': String(r.id === rm.cur), 'data-room': r.id,
-      onclick: () => { if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; pickRoom(r.id); } }, 'aria-label': `${KINDS[kindOf(r)].label} ${r.name}${(r.fresh || chatN(r)) && r.id !== rm.cur ? ` · ของใหม่ ${(r.fresh || 0) + chatN(r)}` : ''}` },
+      onclick: e => { if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; slidePill(e.currentTarget, () => pickRoom(r.id)); } }, 'aria-label': `${KINDS[kindOf(r)].label} ${r.name}${(r.fresh || chatN(r)) && r.id !== rm.cur ? ` · ของใหม่ ${(r.fresh || 0) + chatN(r)}` : ''}` },
       r.theme ? roomLogo(r, themePhoto, 'i.rlogo.pill') : h('i', { style: { '--c': KINDS[kindOf(r)].bg }, html: ic(KINDS[kindOf(r)].icon) }), h('span', r.name),
       (r.fresh || chatN(r)) && r.id !== rm.cur ? h('b.rm-pn', String(Math.min((r.fresh || 0) + chatN(r), 99))) : '')),
     h('button.rm-pill.add', { onclick: addRoomSheet, 'aria-label': 'สร้างหรือเข้าห้องอื่น' }, '+'));

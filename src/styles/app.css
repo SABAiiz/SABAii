@@ -5425,3 +5425,15 @@ body.note-mode.focus-on:not(.nt-book).has-lib:not(.wall-on) #note-back { box-sha
   .rt-cover > .rt-ghost { display: none; } .rt-cover .rlogo.rt-pop { animation: none; }
   .rt-emojis > button, .rt-sw, .rt-emojis > button > *, .rt-sw > span, .rt-photo, .rt-lgph { transition: none; }
 }
+/* ---- 0.53.63 เจ้าของ: ชิปห้อง "ทำอนิเมชั่นในการกด" — กดยุบ · สีฟ้าย้ายมาชิปใหม่แบบค่อย ๆ (ชิปเดิมจางเป็นขาว) · ชิปที่เลือกเด้งนิด ๆ */
+.rm-pills .rm-pill.rm-pill { transition: background-color .24s ease, color .24s ease, box-shadow .24s ease, transform .3s cubic-bezier(.3,1.45,.45,1); }
+.rm-pills .rm-pill.rm-pill:active { transform: scale(.93); transition-duration: .24s, .24s, .24s, .1s; }
+.rm-pills .rm-pill.rm-pill.rm-pick { animation: rmPick .42s cubic-bezier(.3,1.5,.45,1); }
+@keyframes rmPick { 0% { transform: scale(.9); } 55% { transform: scale(1.06); } 100% { transform: none; } }
+.rm-pills .rm-pill.rm-pill.add:active { transform: scale(.88) rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .rm-pills .rm-pill.rm-pill { transition: none; } .rm-pills .rm-pill.rm-pill.rm-pick { animation: none; } .rm-pills .rm-pill.rm-pill.add:active { transform: none; } }
+/* ---- 0.53.63 เจ้าของ: หน้าแชท "ปรับให้เต็ม" — เดิมทุกแถบในแชท (หัว · แท็บหัวข้อ · ข้อความ · ช่องพิมพ์) กว้างสุด 640px กลางจอ
+   ขอบสองข้างเหลือลายจุดว่าง ๆ · โหมดไอแพด: เต็มจอ (แชทคลุมทั้งจออยู่แล้ว รวมแถบเมนูซ้าย)
+   จอคอมกว้าง ๆ: ฟองข้อความกว้างสุด 620px ให้อ่านง่าย (ที่ 846px ฟองกว้าง ~600px อยู่แล้ว จึงไม่เปลี่ยน) · โหมดมือถือคงเดิม */
+html[data-size="tablet"] #chat > * { max-width: none; }
+html[data-size="tablet"] #chat .ch-main { max-width: min(74%, 620px); }
