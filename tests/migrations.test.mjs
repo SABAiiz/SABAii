@@ -144,3 +144,27 @@ test('a confirmed card cannot have its title/due date silently rewritten by a re
   assert.match(edit.body, /st = 'live' and r not in \('head', 'mod', 'scribe'\)/);
   assert.ok(edit.body.indexOf("st = 'live'") < edit.body.indexOf('update public.room_cards'), 'checked before the update');
 });
+
+// ---- รอบตรวจ 2 (ช่องโหว่ที่การแก้รอบแรกเปิดไว้) ----
+test('storage ceiling also covers overwrites (x-upsert), and room photos are limited per day, not for life', () => {
+  const writes = [...cat.policies.values()].filter(p => p.table === 'storage.objects' && (p.cmd === 'insert' || p.cmd === 'update'));
+  assert.ok(writes.some(p => p.cmd === 'update'), 'the app upserts attachments, so an update policy exists');
+  for (const p of writes) assert.match(p.check || '', /private\.storage_upload_ok/, p.name);
+  const quota = cat.fns.get('private.storage_upload_ok(text,text)').body;
+  assert.match(quota, /created_at > now\(\) - interval '1 day'/);
+});
+
+test('avatar URLs: only the profile-photo hosts that Google and Facebook sign-in return', () => {
+  const re = new RegExp(/u ~ '([^']+)'/.exec(cat.fns.get('private.meta_avatar(jsonb)').body)[1]);
+  for (const ok of ['https://lh3.googleusercontent.com/a/ACg8oc', 'https://platform-lookaside.fbsbx.com/platform/profilepic/?asid=1',
+    'https://scontent.fbkk5-1.fna.fbcdn.net/v/t1.jpg', 'https://graph.facebook.com/123/picture']) assert.match(ok, re);
+  for (const bad of ['https://images1-focus-opensocial.googleusercontent.com/gadgets/proxy?url=https://evil.example/p.gif',
+    'https://evil.example/x.jpg', 'https://lh3.googleusercontent.com.evil.example/x', 'http://lh3.googleusercontent.com/a',
+    'https://scontent.evil.example/.fbcdn.net/x']) assert.doesNotMatch(bad, re);
+});
+
+test('deleting the last member\'s account deletes the room; creating rooms shares the per-account join lock', () => {
+  const del = named('delete_my_account')[0].body;
+  assert.ok(del.indexOf('delete from public.rooms') > -1 && del.indexOf('delete from public.rooms') < del.indexOf('delete from auth.users'));
+  assert.match(named('room_create')[0].body, /pg_try_advisory_xact_lock\(hashtextextended\('room_join:'/);
+});

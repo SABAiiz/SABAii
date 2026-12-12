@@ -39,7 +39,7 @@ test('switching rooms while connecting keeps only the last room', async () => {
 test('a member spamming "cards"/"chat" broadcasts makes others reload at most once per window (+ one trailing)', async () => {
   const { WS, all } = fakeWS();
   let cards = 0; const casts = [];
-  const live = createLive({ cloud: cloud(0), WS, castGap: 40, onCards: () => cards++, onCast: (e, p) => casts.push([e, p.ch]) });
+  const live = createLive({ cloud: cloud(0), WS, castGap: 40, onCards: () => cards++, onCast: (e, p) => casts.push([e, p.ch, p.chs]) });
   live.room(ROOM);
   await new Promise(r => setTimeout(r, 5));
   const ws = all[0];
@@ -47,12 +47,16 @@ test('a member spamming "cards"/"chat" broadcasts makes others reload at most on
     ws.push({ event: 'broadcast', payload: { event: 'cards', payload: {} } });
     ws.push({ event: 'broadcast', payload: { event: 'chat', payload: { ch: 'a' } } });
   }
-  ws.push({ event: 'broadcast', payload: { event: 'chat', payload: { ch: 'b' } } }); // another channel is its own stream
+  ws.push({ event: 'broadcast', payload: { event: 'chat', payload: { ch: 'b' } } });
+  for (let i = 0; i < 100; i++) ws.push({ event: 'broadcast', payload: { event: 'chat', payload: { ch: 'rnd' + i } } }); // a made-up channel per event is not a way around it
   ws.push({ event: 'broadcast', payload: { event: 'typing', payload: { id: 'x', ch: 'a' } } }); // cheap events pass through
   assert.equal(cards, 1);
-  assert.deepEqual(casts, [['chat', 'a'], ['chat', 'b'], ['typing', 'a']]);
+  assert.deepEqual(casts, [['chat', 'a', ['a']], ['typing', 'a', undefined]]);
   await new Promise(r => setTimeout(r, 60));
   assert.equal(cards, 2, 'one trailing reload so the last change is not lost');
-  assert.deepEqual(casts.filter(c => c[0] === 'chat'), [['chat', 'a'], ['chat', 'b'], ['chat', 'a']]);
+  const chats = casts.filter(c => c[0] === 'chat');
+  assert.equal(chats.length, 2, 'one leading + one trailing call for every chat event in the window');
+  assert.deepEqual(chats[1][2].slice(0, 2), ['a', 'b'], 'the trailing call lists the channels that changed (a and b are not lost)');
+  assert.equal(chats[1][2].length, 16, 'capped');
   live.pause();
 });

@@ -11,15 +11,20 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
   const send = (event, payload, t = topic()) => { if (ws?.readyState === 1) ws.send(JSON.stringify({ topic: t, event, payload, ref: String(++ref), join_ref: t === 'phoenix' ? undefined : joinRef })); };
   const setConnected = v => { if (v !== connected) { connected = v; onState(v); } };
   // 0.53.64 เหตุการณ์ที่ทำให้เพื่อนทุกคนโหลดใหม่ (cards · chat · read) — ใครก็ส่งรัว ๆ ได้ (ช่องเปิดให้สมาชิกทุกคนส่ง)
-  //   → ต่อเหตุการณ์+หัวข้อ: ทำทันทีครั้งแรก แล้วรวบที่เหลือในช่วง castGap เป็นอีกครั้งเดียวตอนท้าย (ไม่พลาดของล่าสุด)
+  //   → ต่อเหตุการณ์: ทำทันทีครั้งแรก แล้วรวบที่เหลือในช่วง castGap เป็นอีกครั้งเดียวตอนท้าย พร้อมรายชื่อหัวข้อที่เปลี่ยน (ไม่พลาดหัวข้อที่เปิดอยู่)
+  //   ไม่แยกตามหัวข้อ: ชื่อหัวข้อคนส่งตั้งเองได้ — สุ่มชื่อใหม่ทุกครั้ง = หลบตัวรวบได้ (รอบตรวจ 2)
   const CALM = new Set(['cards', 'chat', 'read']), gate = new Map();
-  function calm(key, run) {
+  function calm(key, run, tag = '') {
     const g = gate.get(key);
-    if (g) { g.run = run; return; }
-    run();
-    const s = { run: null };
+    if (g) { g.run = run; if (g.tags.size < 16) g.tags.add(tag); return; }
+    run([tag]);
+    const s = { run: null, tags: new Set() };
     gate.set(key, s);
-    const done = () => { if (!s.run) return gate.delete(key); const r = s.run; s.run = null; r(); setTimeout(done, castGap); };
+    const done = () => {
+      if (!s.run) return gate.delete(key);
+      const r = s.run, t = [...s.tags]; s.run = null; s.tags = new Set();
+      r(t); setTimeout(done, castGap);
+    };
     setTimeout(done, castGap);
   }
   const lastMeta = v => { const m = v?.metas?.at(-1) || {}; const { phx_ref, phx_ref_prev, ...rest } = m; return rest; };
@@ -70,7 +75,7 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
       } else if (m.event === 'broadcast' && m.payload?.event === 'cards') calm('cards', onCards);
       else if (m.event === 'broadcast' && m.payload?.event) {
         const ev = String(m.payload.event), p = m.payload.payload || {};
-        if (CALM.has(ev)) calm(ev + ':' + (typeof p.ch === 'string' ? p.ch.slice(0, 64) : ''), () => onCast(ev, p));
+        if (CALM.has(ev)) calm(ev, chs => onCast(ev, { ...p, ch: chs.at(-1), chs }), typeof p.ch === 'string' ? p.ch.slice(0, 64) : '');
         else onCast(ev, p);
       }
       else if (m.event === 'phx_error' || m.event === 'phx_close') { close(); later(); }

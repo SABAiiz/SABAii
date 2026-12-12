@@ -18,8 +18,11 @@
 --  10) เดารหัสห้องได้ไม่จำกัด (สคริปต์ยิงรัว ๆ เจอห้องคนอื่น) → ผิด 10 ครั้ง/10 นาที/บัญชี · รหัสใหม่สุ่มแบบปลอดภัย · ห้องเกิน 80 คนไม่ได้แม้เข้าพร้อมกัน
 --  11) เครื่องรับแจ้งเตือนเป็น URL อะไรก็ได้ · ลบเครื่องของคนอื่นได้ถ้ารู้ endpoint → บริการ push จริงเท่านั้น · ลบได้แค่ของตัวเอง
 --  12) บล็อกแล้วยังโดนเด้งแจ้งเตือนจากการ์ดห้องของคนนั้นได้ → ไม่ส่ง
---  13) ไม่มีเพดานพื้นที่ต่อบัญชี (ไฟล์ · หน้าสมุด) → ไฟล์แนบ 500 MB · รูปห้อง 200 MB ต่อคน · หน้าสมุดละไม่เกิน 8 MB
+--  13) ไม่มีเพดานพื้นที่ต่อบัญชี (ไฟล์ · หน้าสมุด) → ไฟล์ของฉันรวม 500 MB (อัปใหม่ + เขียนทับ) · รูปห้อง 100 MB ต่อ 24 ชม. · หน้าสมุดละไม่เกิน 8 MB
 --      + รูปย่อของรูปที่คนอื่นอัปไว้ อัปทับไม่ได้
+--  14) การ์ดที่เพื่อนยืนยันแล้ว สมาชิกธรรมดาแก้ชื่อ/วันส่งเงียบ ๆ ได้ → เฉพาะหัวห้อง ผู้ดูแล คนจด (ห้องแบบกลุ่มไม่ต้องยืนยัน = แก้ได้ตามเดิม)
+--  15) ลบบัญชีตอนเป็นคนสุดท้ายในห้อง → ห้องค้างพร้อมรหัส คนถัดไปได้เป็นหัวห้อง → ลบห้องไปด้วย
+--  16) สร้างห้องพร้อมกันหลายคำขอ → เกินเพดาน 10 ห้อง → ใช้ล็อกเดียวกับเข้าห้อง
 --   คู่กับ supabase/functions/push-reminders (ต้อง deploy ใหม่): ส่งได้เฉพาะบริการ push จริง · ค้างเกิน 10 วิ = ข้าม · ปุ่มทดสอบเช็ก token ก่อนแตะกุญแจ
 
 -- 7) ตารางจำการเอาออก/ปิดสิทธิ์ (อยู่ใน private: ไม่มีใครอ่านผ่าน API · ห้อง/ผู้ใช้ถูกลบ = แถวหายตาม)
@@ -47,7 +50,10 @@ revoke all on function private.room_kick_until(uuid, uuid) from public, anon, au
 
 -- 8) รูปโปรไฟล์จากผู้ให้บริการล็อกอินเท่านั้น
 create or replace function private.meta_avatar(meta jsonb) returns text language sql immutable set search_path = '' as $$
-  select case when char_length(u) < 1000 and u ~ '^https://([a-z0-9-]+\.)*(googleusercontent\.com|fbcdn\.net|fbsbx\.com|facebook\.com)/' then u end
+  -- เฉพาะโฮสต์รูปโปรไฟล์ที่ Google/Facebook ส่งมาตอนล็อกอิน (lh3… · platform-lookaside · graph · scontent…)
+  -- ไม่รับ *.googleusercontent.com ทั้งหมด: มีตัวดึงรูปจากเว็บอื่น (…-opensocial…/gadgets/proxy?url=) = ติดตาม IP ได้อีก (รอบตรวจ 2)
+  select case when char_length(u) < 1000
+    and u ~ '^https://(lh[0-9]+\.googleusercontent\.com|platform-lookaside\.fbsbx\.com|graph\.facebook\.com|scontent[a-z0-9-]*(\.[a-z0-9-]+)*\.fbcdn\.net)/' then u end
   from (select coalesce(meta->>'avatar_url', meta->>'picture') as u) x;
 $$;
 revoke update (avatar_url) on public.profiles from authenticated;
@@ -72,21 +78,39 @@ $$;
 revoke all on function private.push_endpoint_ok(text) from public, anon, authenticated;
 
 -- 13) ที่เก็บไฟล์: กันบัญชีเดียวอัปจนเต็ม (เดิมไม่มีเพดาน — ไฟล์ละ 5 MB/3 MB แต่กี่ไฟล์ก็ได้)
+--     ไฟล์ของฉัน (attachments): รวมไม่เกิน 500 MB — แอปลบไฟล์ได้ = คืนพื้นที่ได้
+--     รูปในห้อง (room-photos): ไม่เกิน 100 MB ต่อ 24 ชม. — แอปไม่มีที่ลบรูปเก่า เพดานตลอดชีพ = สมาชิกที่ใช้บ่อยโดนล็อกถาวร (รอบตรวจ 2)
 --     + รูปย่อ "<ชื่อ>.s.jpg" ของรูปที่คนอื่นอัปไว้ อัปทับไม่ได้ (เดิมคนในห้องวางรูปย่อปลอมใต้ชื่อเพื่อนได้)
+--     ขนาดไฟล์ที่กำลังอัปยังไม่อยู่ในตารางตอนเช็ก → เกินเพดานได้อีกไม่เกิน 1 ไฟล์
 create or replace function private.storage_upload_ok(p_bucket text, p_name text) returns boolean language sql stable security definer set search_path = '' as $$
-  select coalesce(sum((o.metadata->>'size')::bigint), 0) < case p_bucket when 'attachments' then 500 else 200 end * 1024 * 1024
-     and (p_name !~ '\.s\.jpg$' or not exists (select 1 from storage.objects f where f.bucket_id = p_bucket
-            and f.name = regexp_replace(p_name, '\.s\.jpg$', '.jpg') and f.owner_id is distinct from (select auth.uid())::text))
-  from storage.objects o where o.bucket_id = p_bucket and o.owner_id = (select auth.uid())::text;
+  select case p_bucket
+    when 'attachments' then (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o
+      where o.bucket_id = 'attachments' and o.owner_id = (select auth.uid())::text) < 500 * 1024 * 1024
+    else (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o
+      where o.bucket_id = p_bucket and o.owner_id = (select auth.uid())::text and o.created_at > now() - interval '1 day') < 100 * 1024 * 1024
+  end
+  and (p_name !~ '\.s\.jpg$' or not exists (select 1 from storage.objects f where f.bucket_id = p_bucket
+         and f.name = regexp_replace(p_name, '\.s\.jpg$', '.jpg') and f.owner_id is distinct from (select auth.uid())::text));
 $$;
 revoke all on function private.storage_upload_ok(text, text) from public, anon;
 grant execute on function private.storage_upload_ok(text, text) to authenticated;
 drop policy if exists "attachments: insert own" on storage.objects;
 create policy "attachments: insert own" on storage.objects for insert to authenticated
   with check (bucket_id = 'attachments' and (storage.foldername(name))[1] = (select auth.uid())::text and private.storage_upload_ok(bucket_id, name));
+-- แอปอัปไฟล์ของฉันแบบ x-upsert (= update ได้) → เช็กเพดานตอนเขียนทับด้วย · เดิมอัปไฟล์ 1 ไบต์หลายพันไฟล์แล้วเขียนทับเป็น 5 MB = หลบเพดาน (รอบตรวจ 2)
+drop policy if exists "attachments: update own" on storage.objects;
+create policy "attachments: update own" on storage.objects for update to authenticated
+  using (bucket_id = 'attachments' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'attachments' and (storage.foldername(name))[1] = (select auth.uid())::text and private.storage_upload_ok(bucket_id, name));
 drop policy if exists "room-photos: upload members" on storage.objects;
 create policy "room-photos: upload members" on storage.objects for insert to authenticated
   with check (bucket_id = 'room-photos' and private.room_member_folder(name) and private.storage_upload_ok(bucket_id, name));
+-- index ให้นับพื้นที่ต่อบัญชีได้เร็ว · ตาราง storage เป็นของ Supabase — สร้างไม่ได้ (ไม่มีสิทธิ์) ก็ข้าม ไม่ล้มทั้งไฟล์
+do $idx$ begin
+  create index if not exists objects_owner_bucket_created on storage.objects (owner_id, bucket_id, created_at);
+exception when insufficient_privilege then
+  raise notice 'ข้าม index storage.objects (ไม่มีสิทธิ์) — เพดานยังทำงาน แค่ช้าลงเมื่อไฟล์เยอะมาก';
+end $idx$;
 
 do $mig$
 declare
@@ -219,7 +243,19 @@ declare
   end if;
   if pg_column_size(p_body) > 8 * 1024 * 1024 or pg_column_size(p_data) > 256 * 1024 then
     raise exception 'หน้านี้ใหญ่เกินไป' using errcode = '54000';
-  end if;$n$]
+  end if;$n$],
+    -- 15) ลบบัญชีตอนเป็นคนสุดท้ายในห้อง → ลบห้องด้วย (เดิมห้องค้างพร้อมรหัสเดิม คนถัดไปที่ใส่รหัสได้เป็นหัวห้องและเห็นประวัติทั้งหมด)
+    ['public.delete_my_account(text)',
+     $o$delete from auth.users where id = uid;$o$,
+     $n$delete from public.rooms r where exists (select 1 from public.room_members m where m.room_id = r.id and m.user_id = uid)
+    and not exists (select 1 from public.room_members m where m.room_id = r.id and m.user_id <> uid);
+  delete from auth.users where id = uid;$n$],
+    -- 16) สร้างห้องพร้อมกันหลายคำขอ = เกิน 10 ห้องได้ → ใช้ล็อกเดียวกับเข้าห้อง (นับเพดานเดียวกัน)
+    ['public.room_create(text,text)',
+     $o$if (select count(*) from public.room_members where user_id = me) >= 10 then$o$,
+     $n$if not pg_try_advisory_xact_lock(hashtextextended('room_join:' || me::text, 0)) then
+    raise exception 'กำลังเข้าห้องอยู่ ลองอีกครั้งในอีกสักครู่' using errcode = 'P0001'; end if;
+  if (select count(*) from public.room_members where user_id = me) >= 10 then$n$]
   ];
   defs jsonb := '{}';
   fn text; def text; i int;

@@ -205,17 +205,22 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     const tell = (force = false) => { if (total < 3 || (!force && Date.now() - told < 250)) return; told = Date.now(); setStatus({ sent: Math.min(sent, total), total }); };
     tell(true);
     // 0.53.64 แถวที่ใหญ่เกินที่เซิร์ฟเวอร์รับ (items.data < 64 KB) → ข้ามไว้ในคิว ไม่ส่ง · เดิมทั้งชุดล้มทุกรอบ = ไม่มีอะไรขึ้นบัญชีอีกเลย
-    const tooBig = new Set();
+    // + รูปที่อัปไม่ได้เพราะพื้นที่เต็ม (เพดานต่อบัญชีใน 0027) → ข้ามแถวนั้น (ไม่มีไฟล์ = เครื่องอื่นเปิดไม่ได้) เก็บไว้ในคิว แถวอื่นส่งต่อ
+    const tooBig = new Set(), noRoom = new Set(), held = k => tooBig.has(k) || noRoom.has(k);
+    const result = () => ({ big: tooBig.size, full: noRoom.size });
     for (;;) {
-      const entries = (await db.all('outbox')).filter(e => e.kind !== 'page' && !tooBig.has(e.key)).sort((a, b) => a.at.localeCompare(b.at)).slice(0, BATCH);
-      if (!entries.length) return tooBig.size;
+      const entries = (await db.all('outbox')).filter(e => e.kind !== 'page' && !held(e.key)).sort((a, b) => a.at.localeCompare(b.at)).slice(0, BATCH);
+      if (!entries.length) return result();
       const items = [], gone = [];
       for (const e of entries) {
         const v = localValue(e.kind, e.id);
         if (!v) { items.push({ kind: e.kind, id: e.id, deleted: true, data: null, updated_at: e.at }); if (e.kind === 'attachment') gone.push(e.id); sent++; continue; }
         const data = wire(e.kind, v);
         if (new TextEncoder().encode(JSON.stringify(data)).length > MAX_ROW) { tooBig.add(e.key); continue; }
-        if (e.kind === 'attachment' && v.blob) await cloud.upload(v.id, v.blob);
+        if (e.kind === 'attachment' && v.blob) {
+          try { await cloud.upload(v.id, v.blob); }
+          catch (err) { if (err.offline || err.retryable || err.status === 401 || !cloud.user()) throw err; noRoom.add(e.key); continue; }
+        }
         items.push({ kind: e.kind, id: e.id, deleted: false, data, updated_at: e.at });
         sent++; tell();
       }
@@ -223,8 +228,8 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       if (gone.length) { try { await cloud.removeFiles(gone); } catch {} } // รูปค้างบนคลาวด์ไม่ทำให้ข้อมูลผิด ลบไม่ได้ก็ข้าม
       // แก้ซ้ำระหว่างส่ง (at เปลี่ยน) → เก็บไว้ส่งรอบหน้า
       const now = new Map((await db.all('outbox')).map(o => [o.key, o]));
-      for (const e of entries) if (!tooBig.has(e.key) && now.get(e.key)?.at === e.at) await db.del('outbox', e.key);
-      if (entries.length < BATCH) return tooBig.size;
+      for (const e of entries) if (!held(e.key) && now.get(e.key)?.at === e.at) await db.del('outbox', e.key);
+      if (entries.length < BATCH) return result();
     }
   }
 
@@ -366,11 +371,12 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       if (!owner) await queueEverything();
       await setMeta('owner', u.id);
       await pull();
-      const big = await push();
+      const { big, full } = await push();
       const pageError = await pushPages();
       await fetchBodies();
       await fetchBlobs();
       if (pageError) throw pageError;
+      if (full) throw new Error(`มี ${full} รูปที่ยังส่งขึ้นบัญชีไม่ได้ — พื้นที่เก็บไฟล์ของบัญชีน่าจะเต็ม ลบรูปเก่าที่ไม่ใช้แล้ว แอปจะส่งต่อเอง`);
       if (big) throw new Error(`มี ${big} รายการยาวเกินไป ส่งขึ้นบัญชีไม่ได้ — ตัดข้อความให้สั้นลง`);
       setStatus({ state: 'idle', last: iso(), pending: (await db.all('outbox')).length, sent: 0, total: 0 });
     } catch (e) {

@@ -526,3 +526,22 @@ test('one oversized row does not block every other upload; it stays queued and t
   assert.match(A.sync.status().error, /ยาวเกินไป/);
   assert.equal(A.sync.status().pending, 1, 'the big one is kept, not dropped');
 });
+
+// 0.53.64 รอบ 2: พื้นที่เก็บไฟล์เต็ม (เพดานต่อบัญชีใน 0027) → อัปรูปไม่ได้ · เดิม error นี้ทำให้ทั้งรอบล้มทุกครั้ง = งาน/โน้ตอื่นไม่ขึ้นบัญชีอีกเลย
+test('a full storage quota skips only the photo; other rows still upload and the status says storage is full', async () => {
+  const srv = fakeServer();
+  const cloud = srv.cloudFor('u1');
+  cloud.upload = async () => { const e = new Error('new row violates row-level security policy'); e.status = 403; e.code = '403'; throw e; };
+  const A = await device(cloud);
+  const [task] = await A.store.addTasks([{ title: 'มีรูป' }]);
+  await A.store.addAttachment(task.id, { kind: 'image', blob: new Blob(['img']), thumbnail: new Blob(['t']) });
+  await A.store.addTasks([{ title: 'งานปกติ' }]);
+  await A.sync.syncNow();
+  const B = await device(srv.cloudFor('u1'));
+  await B.sync.syncNow();
+  assert.ok(live(B.store).includes('งานปกติ'), 'other tasks still reach the other device');
+  assert.equal(B.store.state.attachments.length, 0, 'no row for a photo whose file never uploaded');
+  assert.equal(A.sync.status().state, 'error');
+  assert.match(A.sync.status().error, /พื้นที่/);
+  assert.equal(A.sync.status().pending, 1, 'the photo stays queued for when space frees up');
+});

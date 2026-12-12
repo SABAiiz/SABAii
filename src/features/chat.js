@@ -128,11 +128,12 @@ export function chatCast(event, p = {}) {
     setTimeout(() => ch.open && drawTyping(), 6200);
     return;
   }
-  if (event === 'read') { if (ch.open && p.ch === ch.cur) { clearTimeout(readsT); readsT = setTimeout(() => loadReads(ch.cur), 500); } return; }
+  const chs = Array.isArray(p.chs) ? p.chs : [p.ch], here = ch.open && chs.includes(ch.cur); // live.js รวบหลายหัวข้อมาในครั้งเดียว
+  if (event === 'read') { if (here) { clearTimeout(readsT); readsT = setTimeout(() => loadReads(ch.cur), 500); } return; }
   if (event !== 'chat') return;
-  for (const [id, t] of ch.typing) if (t.ch === p.ch) ch.typing.delete(id);
-  if (ch.open && p.ch === ch.cur) { loadMsgs(ch.cur).then(() => { markRead(); loadReads(); }); }
-  clearTimeout(castT); castT = setTimeout(loadChans, ch.open && p.ch === ch.cur ? 1500 : 300);
+  for (const [id, t] of ch.typing) if (chs.includes(t.ch)) ch.typing.delete(id);
+  if (here) { loadMsgs(ch.cur).then(() => { markRead(); loadReads(); }); }
+  clearTimeout(castT); castT = setTimeout(loadChans, here ? 1500 : 300);
 }
 
 /* ---------------------------------------------------------------- แถวในหน้าห้อง */
