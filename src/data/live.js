@@ -16,13 +16,14 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
   const CALM = new Set(['cards', 'chat', 'read']), gate = new Map();
   function calm(key, run, tag = '') {
     const g = gate.get(key);
-    if (g) { g.run = run; if (g.tags.size < 16) g.tags.add(tag); return; }
+    // เกิน 16 หัวข้อ → ส่ง null = "หลายหัวข้อเปลี่ยน" (เก็บแค่ 16 ชื่อแรก = คนส่งชื่อมั่วก่อน ดันหัวข้อจริงหลุดได้)
+    if (g) { g.run = run; if (g.tags.size < 16) g.tags.add(tag); else if (!g.tags.has(tag)) g.over = true; return; }
     run([tag]);
-    const s = { run: null, tags: new Set() };
+    const s = { run: null, tags: new Set(), over: false };
     gate.set(key, s);
     const done = () => {
       if (!s.run) return gate.delete(key);
-      const r = s.run, t = [...s.tags]; s.run = null; s.tags = new Set();
+      const r = s.run, t = s.over ? null : [...s.tags]; s.run = null; s.tags = new Set(); s.over = false;
       r(t); setTimeout(done, castGap);
     };
     setTimeout(done, castGap);
@@ -75,7 +76,7 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
       } else if (m.event === 'broadcast' && m.payload?.event === 'cards') calm('cards', onCards);
       else if (m.event === 'broadcast' && m.payload?.event) {
         const ev = String(m.payload.event), p = m.payload.payload || {};
-        if (CALM.has(ev)) calm(ev, chs => onCast(ev, { ...p, ch: chs.at(-1), chs }), typeof p.ch === 'string' ? p.ch.slice(0, 64) : '');
+        if (CALM.has(ev)) calm(ev, chs => onCast(ev, { ...p, ch: chs ? chs.at(-1) : undefined, chs }), typeof p.ch === 'string' ? p.ch.slice(0, 64) : '');
         else onCast(ev, p);
       }
       else if (m.event === 'phx_error' || m.event === 'phx_close') { close(); later(); }

@@ -198,6 +198,14 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   }
 
   // ---------- ส่ง ----------
+  // 0.53.64 พื้นที่เก็บไฟล์ของบัญชีเต็ม (เพดานใน 0027 → Storage ตอบ "row-level security") ≠ ไฟล์ใหญ่/ชนิดไม่รับ (413/400 อื่น)
+  //   เต็มแล้ว → ไม่ส่งรูปอีก 10 นาที (ส่งไปก็โดนปฏิเสธ = เปลืองเน็ตมือถือ) · ลบรูปในแอปสำเร็จ = ลองใหม่ทันที
+  const spaceRefused = e => e.status === 403 || /row-level security/i.test(e.message || '');
+  const SPACE_MSG = 'พื้นที่เก็บไฟล์ของบัญชีเต็ม ลบรูปเก่าที่ไม่ใช้แล้ว แอปจะส่งต่อเอง';
+  const fullKey = () => `full:${cloud.user().id}`;
+  const spaceFull = async () => ((await meta(fullKey())) || 0) > now().getTime();
+  const markFull = () => setMeta(fullKey(), now().getTime() + 10 * 60e3);
+  const canRetryHere = e => e.offline || e.retryable || e.status === 401 || !cloud.user();
   async function push() {
     // 0.52 นับความคืบหน้าจริง (ส่งไปแล้วกี่รายการจากที่ค้าง) → แถบความคืบหน้าในกล่องบัญชี · แจ้งไม่ถี่เกิน 4 ครั้ง/วิ (หน้าฉันวาดใหม่ทุกครั้ง)
     const total = (await db.all('outbox')).length;
@@ -206,8 +214,9 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     tell(true);
     // 0.53.64 แถวที่ใหญ่เกินที่เซิร์ฟเวอร์รับ (items.data < 64 KB) → ข้ามไว้ในคิว ไม่ส่ง · เดิมทั้งชุดล้มทุกรอบ = ไม่มีอะไรขึ้นบัญชีอีกเลย
     // + รูปที่อัปไม่ได้เพราะพื้นที่เต็ม (เพดานต่อบัญชีใน 0027) → ข้ามแถวนั้น (ไม่มีไฟล์ = เครื่องอื่นเปิดไม่ได้) เก็บไว้ในคิว แถวอื่นส่งต่อ
-    const tooBig = new Set(), noRoom = new Set(), held = k => tooBig.has(k) || noRoom.has(k);
-    const result = () => ({ big: tooBig.size, full: noRoom.size });
+    const tooBig = new Set(), noRoom = new Set(), badFile = new Set(), held = k => tooBig.has(k) || noRoom.has(k) || badFile.has(k);
+    const result = () => ({ big: tooBig.size, full: noRoom.size, bad: badFile.size });
+    let full = await spaceFull();
     for (;;) {
       const entries = (await db.all('outbox')).filter(e => e.kind !== 'page' && !held(e.key)).sort((a, b) => a.at.localeCompare(b.at)).slice(0, BATCH);
       if (!entries.length) return result();
@@ -218,14 +227,19 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
         const data = wire(e.kind, v);
         if (new TextEncoder().encode(JSON.stringify(data)).length > MAX_ROW) { tooBig.add(e.key); continue; }
         if (e.kind === 'attachment' && v.blob) {
+          if (full) { noRoom.add(e.key); continue; }
           try { await cloud.upload(v.id, v.blob); }
-          catch (err) { if (err.offline || err.retryable || err.status === 401 || !cloud.user()) throw err; noRoom.add(e.key); continue; }
+          catch (err) {
+            if (canRetryHere(err)) throw err;
+            if (spaceRefused(err)) { full = true; await markFull(); noRoom.add(e.key); } else badFile.add(e.key);
+            continue;
+          }
         }
         items.push({ kind: e.kind, id: e.id, deleted: false, data, updated_at: e.at });
         sent++; tell();
       }
       if (items.length) await cloud.push(items);
-      if (gone.length) { try { await cloud.removeFiles(gone); } catch {} } // รูปค้างบนคลาวด์ไม่ทำให้ข้อมูลผิด ลบไม่ได้ก็ข้าม
+      if (gone.length) { try { await cloud.removeFiles(gone); await setMeta(fullKey(), 0); full = false; } catch {} } // รูปค้างบนคลาวด์ไม่ทำให้ข้อมูลผิด ลบไม่ได้ก็ข้าม
       // แก้ซ้ำระหว่างส่ง (at เปลี่ยน) → เก็บไว้ส่งรอบหน้า
       const now = new Map((await db.all('outbox')).map(o => [o.key, o]));
       for (const e of entries) if (!held(e.key) && now.get(e.key)?.at === e.at) await db.del('outbox', e.key);
@@ -255,6 +269,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     const entries = (await db.all('outbox')).filter(e => e.kind === 'page');
     const filesKey = `files:${cloud.user().id}`;
     const uploaded = new Set((await meta(filesKey)) || []);
+    const room = { full: await spaceFull() };
     let pendingError;
     for (const item of entries) {
       try {
@@ -266,7 +281,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
           const entry = { ...pageEntry(item.id, item.at), legacy: true };
           return await db.pageChange(item.id, page, entry, entryVersion(item)) ? { entry, page } : null;
         });
-        if (draft) await publishPage(draft, uploaded, filesKey);
+        if (draft) await publishPage(draft, uploaded, filesKey, room);
       } catch (error) {
         if (error.offline || !cloud.user()) throw error;
         pendingError ??= error;
@@ -275,7 +290,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     return pendingError;
   }
 
-  async function publishPage({ entry, page }, uploaded, filesKey) {
+  async function publishPage({ entry, page }, uploaded, filesKey, room = {}) {
     const { id, mutation } = entry;
     for (let attempt = 0; attempt < 4; attempt++) {
       const remote = await cloud.readPage(id, mutation, entry.legacy === true);
@@ -291,7 +306,13 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       const data = body ? (alreadySaved ? remote.data : mergePageHead(page.head_base, wire('page', page), remote?.data)) : null;
       for (const image of body?.imgs || []) {
         if (image.blob && !uploaded.has(image.id)) {
-          await cloud.upload(image.id, image.blob);
+          if (room.full) throw new Error('รูปในสมุดยังส่งขึ้นบัญชีไม่ได้ — ' + SPACE_MSG);
+          try { await cloud.upload(image.id, image.blob); }
+          catch (err) {
+            if (canRetryHere(err) || !spaceRefused(err)) throw err;
+            room.full = true; await markFull();
+            throw new Error('รูปในสมุดยังส่งขึ้นบัญชีไม่ได้ — ' + SPACE_MSG);
+          }
           uploaded.add(image.id);
           await setMeta(filesKey, [...uploaded]);
         }
@@ -371,12 +392,13 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       if (!owner) await queueEverything();
       await setMeta('owner', u.id);
       await pull();
-      const { big, full } = await push();
+      const { big, full, bad } = await push();
       const pageError = await pushPages();
       await fetchBodies();
       await fetchBlobs();
       if (pageError) throw pageError;
-      if (full) throw new Error(`มี ${full} รูปที่ยังส่งขึ้นบัญชีไม่ได้ — พื้นที่เก็บไฟล์ของบัญชีน่าจะเต็ม ลบรูปเก่าที่ไม่ใช้แล้ว แอปจะส่งต่อเอง`);
+      if (full) throw new Error(`มี ${full} รูปที่ยังส่งขึ้นบัญชีไม่ได้ — ${SPACE_MSG}`);
+      if (bad) throw new Error(`มี ${bad} รูปที่ส่งขึ้นบัญชีไม่ได้ (ไฟล์ใหญ่เกินหรือชนิดไฟล์ไม่รองรับ) — ลบรูปนั้นแล้วแนบใหม่`);
       if (big) throw new Error(`มี ${big} รายการยาวเกินไป ส่งขึ้นบัญชีไม่ได้ — ตัดข้อความให้สั้นลง`);
       setStatus({ state: 'idle', last: iso(), pending: (await db.all('outbox')).length, sent: 0, total: 0 });
     } catch (e) {

@@ -56,7 +56,24 @@ test('a member spamming "cards"/"chat" broadcasts makes others reload at most on
   assert.equal(cards, 2, 'one trailing reload so the last change is not lost');
   const chats = casts.filter(c => c[0] === 'chat');
   assert.equal(chats.length, 2, 'one leading + one trailing call for every chat event in the window');
-  assert.deepEqual(chats[1][2].slice(0, 2), ['a', 'b'], 'the trailing call lists the channels that changed (a and b are not lost)');
-  assert.equal(chats[1][2].length, 16, 'capped');
+  assert.equal(chats[1][2], null, 'too many channels → "many changed" (null), so the open channel still reloads');
+  live.pause();
+});
+
+test('a real chat change is not hidden behind made-up channel names', async () => {
+  const { WS, all } = fakeWS();
+  const casts = [];
+  const live = createLive({ cloud: cloud(0), WS, castGap: 40, onCast: (e, p) => casts.push([e, p.chs]) });
+  live.room(ROOM);
+  await new Promise(r => setTimeout(r, 5));
+  const ws = all[0];
+  ws.push({ event: 'broadcast', payload: { event: 'chat', payload: { ch: 'a' } } });
+  await new Promise(r => setTimeout(r, 60)); // one quiet window: the next burst starts fresh
+  for (let i = 0; i < 20; i++) ws.push({ event: 'broadcast', payload: { event: 'chat', payload: { ch: 'rnd' + i } } });
+  ws.push({ event: 'broadcast', payload: { event: 'chat', payload: { ch: 'a' } } }); // the real one arrives after the spam
+  await new Promise(r => setTimeout(r, 60));
+  const last = casts.at(-1)[1];
+  assert.ok(last === null || last.includes('a'), 'the trailing call either names a or says "many changed"');
+  assert.ok(casts.length <= 4, 'still bounded');
   live.pause();
 });

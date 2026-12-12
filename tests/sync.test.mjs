@@ -531,17 +531,34 @@ test('one oversized row does not block every other upload; it stays queued and t
 test('a full storage quota skips only the photo; other rows still upload and the status says storage is full', async () => {
   const srv = fakeServer();
   const cloud = srv.cloudFor('u1');
-  cloud.upload = async () => { const e = new Error('new row violates row-level security policy'); e.status = 403; e.code = '403'; throw e; };
+  let tries = 0;
+  cloud.upload = async () => { tries++; const e = new Error('new row violates row-level security policy'); e.status = 400; e.code = 'Unauthorized'; throw e; };
   const A = await device(cloud);
   const [task] = await A.store.addTasks([{ title: 'มีรูป' }]);
-  await A.store.addAttachment(task.id, { kind: 'image', blob: new Blob(['img']), thumbnail: new Blob(['t']) });
+  for (const n of [1, 2, 3]) await A.store.addAttachment(task.id, { kind: 'image', blob: new Blob(['img' + n]), thumbnail: new Blob(['t']) });
   await A.store.addTasks([{ title: 'งานปกติ' }]);
   await A.sync.syncNow();
+  assert.equal(tries, 1, 'after one refusal for space, the other photos are not sent just to be refused (mobile data)');
+  await A.sync.syncNow();
+  assert.equal(tries, 1, 'later runs wait a while before trying again');
   const B = await device(srv.cloudFor('u1'));
   await B.sync.syncNow();
   assert.ok(live(B.store).includes('งานปกติ'), 'other tasks still reach the other device');
   assert.equal(B.store.state.attachments.length, 0, 'no row for a photo whose file never uploaded');
   assert.equal(A.sync.status().state, 'error');
   assert.match(A.sync.status().error, /พื้นที่/);
-  assert.equal(A.sync.status().pending, 1, 'the photo stays queued for when space frees up');
+  assert.equal(A.sync.status().pending, 3, 'the photos stay queued for when space frees up');
+});
+
+test('a photo refused for its size or type is held with its own message (not "storage full")', async () => {
+  const srv = fakeServer();
+  const cloud = srv.cloudFor('u1');
+  cloud.upload = async () => { const e = new Error('The object exceeded the maximum allowed size'); e.status = 413; e.code = 'Payload too large'; throw e; };
+  const A = await device(cloud);
+  const [task] = await A.store.addTasks([{ title: 'มีรูป' }]);
+  await A.store.addAttachment(task.id, { kind: 'image', blob: new Blob(['img']), thumbnail: new Blob(['t']) });
+  await A.sync.syncNow();
+  assert.match(A.sync.status().error, /ใหญ่เกินหรือชนิดไฟล์/);
+  assert.doesNotMatch(A.sync.status().error, /ลบรูปเก่า/);
+  assert.equal(A.sync.status().pending, 1);
 });
