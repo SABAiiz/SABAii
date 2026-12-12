@@ -5043,6 +5043,8 @@ body .rm-lanes.seg3 button sup { vertical-align: baseline; margin: 0; font: 700 
 #toast:not(.show) { transition-duration: .15s; }
 /* 0.53.68 ลงมาใต้แถบบน (เดิมทับปุ่มย้อนกลับ/คลัง/นาฬิกา) · ปุ่มไม่ตัดกลางคำ ("ดูวิธี / ใช้" บน iPhone SE) */
 #toast { top: calc(68px + env(safe-area-inset-top, 0px)); width: max-content; } /* left:50% เดิมทำให้กว้างได้แค่ครึ่งจอ → ตัดบรรทัดเร็ว */
+#toast:not(.show) button { pointer-events: none; } /* 0.53.68 toast ที่ซ่อน (opacity 0) ยังกดปุ่ม "เลิกทำ" ได้ → บังปุ่มข้างใต้ */
+body.sk-on #toast { top: calc(16px + env(safe-area-inset-top, 0px)); } /* หน้าเขียน: แถบเครื่องมืออยู่ตรง 68px */
 #toast > span { min-width: 0; }
 #toast button { flex: none; white-space: nowrap; }
 /* เปลี่ยนหน้า (แท็บล่าง): จางเข้า + ลอยขึ้น 4px ใน .18s ไม่ไล่ทีละชิ้น — กดแท็บบ่อยที่สุดในแอป ต้องรู้สึกทันที */
