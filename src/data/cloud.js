@@ -1,6 +1,7 @@
 // คุยกับหลังบ้าน (Supabase โปรเจกต์ "sabaii") ด้วย fetch ล้วน — ไม่มีไลบรารี ไม่มีขั้นตอน build
 // บัญชี: โปรไฟล์ในตาราง profiles (สร้างเองตอนสมัคร) · เข้าสู่ระบบด้วย Google / Facebook / Apple (OAuth + PKCE) หรืออีเมล (รหัสทางอีเมล 6–8 หลัก) · ข้อมูล: ตาราง items + ฟังก์ชัน sync_push · รูป + เนื้อหาหน้าสมุด: Storage "attachments"
 /** ชื่อไฟล์รูปย่อของรูปกระดาน (0.33) */
+const ROOM_PHOTO = /^[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,120}$/;
 export const smallPhoto = name => name.replace(/\.jpg$/, '') + '.s.jpg';
 export const SUPABASE_URL = 'https://mojdvfzalfemenpxsoub.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_fEGsNd2FTZw-7mLK90Nlhg_rmulCvqC'; // คีย์สาธารณะ (ใส่ในแอปได้) — สิทธิ์จริงคุมด้วย RLS
@@ -152,7 +153,8 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       const err = q.get('error') || hq.get('error');
       if (err) {
         const code = q.get('error_code') || hq.get('error_code') || err;
-        throw new CloudError(THAI[code] || THAI[err] || q.get('error_description') || hq.get('error_description') || 'เข้าสู่ระบบไม่สำเร็จ', { code });
+        // 0.53.64 ไม่โชว์ error_description: มาจากลิงก์ ใครก็เขียนได้ (ข้อความหลอกบนหน้าเข้าสู่ระบบจริง)
+        throw new CloudError(THAI[code] || THAI[err] || 'เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง', { code });
       }
       const code = q.get('code');
       if (!code) return false;
@@ -204,7 +206,12 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       await Promise.all([up(name, blob), small && up(smallPhoto(name), small).catch(() => {})]);
       return name;
     },
-    async downloadRoomPhoto(name) { return (await api(`/storage/v1/object/authenticated/room-photos/${name.split('/').map(encodeURIComponent).join('/')}`)).blob(); },
+    /** 0.53.64 path มาจากการ์ด/ข้อความของเพื่อน → ต้องเป็น <ห้อง>/<ไฟล์> แบบเดียวกับ private.room_photo_ok เท่านั้น
+        ('..' = ให้เครื่องทุกคนในห้องส่งคำขอพร้อม token ของตัวเองไปที่อื่นใน Supabase) */
+    async downloadRoomPhoto(name) {
+      if (!ROOM_PHOTO.test(String(name)) || String(name).includes('..')) throw new CloudError('ที่อยู่รูปไม่ถูกต้อง', { code: 'bad_path' });
+      return (await api(`/storage/v1/object/authenticated/room-photos/${name}`)).blob();
+    },
     /** 0.25 รูปที่เพื่อนแชร์ลงโปรไฟล์ (เปิดได้เฉพาะคนที่มีสิทธิ์เห็น — policy "attachments: read shared") */
     async downloadOf(owner, id) {
       const r = await api(`/storage/v1/object/authenticated/${BUCKET}/${encodeURIComponent(owner)}/${encodeURIComponent(id)}`);

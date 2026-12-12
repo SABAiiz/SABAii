@@ -290,7 +290,7 @@ function renderDash(){
   $('reload').onclick=load;
   $('csv').onclick=()=>{
     const cols=Q.filter(q=>q.t!=='contact').map(q=>q.id);
-    const cell=v=>'"'+String(Array.isArray(v)?v.join('|'):v??'').replace(/"/g,'""')+'"';
+    const cell=v=>{const s=Array.isArray(v)?v.join('|'):v;return '"'+String(s??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"'};
     const txt='﻿'+['created_at','source',...cols,'contact'].join(',')+'\n'+s.map(r=>[r.created_at,r.source,...cols.map(c=>r.answers[c]),r.contact].map(cell).join(',')).join('\n');
     const url=URL.createObjectURL(new Blob([txt],{type:'text/csv'}));const l=document.createElement('a');l.href=url;l.download='study-survey.csv';l.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };

@@ -110,3 +110,13 @@ export function testMessage(items, today) {
 }
 
 export const TEST_MESSAGE = { title: 'แจ้งเตือนของ SABAii พร้อมแล้ว✅', body: '', tag: 'sabaii-test', url: '#/me' };
+
+// 0.53.64 ส่งได้เฉพาะบริการ push จริงของเบราว์เซอร์ — endpoint มาจากผู้ใช้ ห้ามให้เซิร์ฟเวอร์ยิงไปเว็บอื่น
+//   (รายชื่อเดียวกับ private.push_endpoint_ok ใน supabase/migrations/20261210_0027_hardening.sql)
+const PUSH_HOST = /^(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)$/;
+export function pushHostOk(endpoint) {
+  try {
+    const u = new URL(String(endpoint ?? ''));
+    return u.protocol === 'https:' && !u.username && !u.password && !u.port && PUSH_HOST.test(u.hostname) && String(endpoint).length <= 1000;
+  } catch { return false; }
+}

@@ -13,7 +13,7 @@ const wirePageBody = body => body && { ...body, imgs: body.imgs.map(({ blob, ...
 const TABLE = Object.fromEntries(Object.entries(KIND).map(([t, k]) => [k, t]));
 /** ค่าตั้งที่เป็นของเครื่องนี้เท่านั้น ไม่ส่งขึ้นบัญชี */
 export const LOCAL_PREFS = new Set(['seeded']);
-const PAGE = 500, BATCH = 200;
+const PAGE = 500, BATCH = 200, MAX_ROW = 60_000; // MAX_ROW: เผื่อจาก check (pg_column_size(data) < 65536) ของตาราง items
 
 function mutationId() {
   // getRandomValues also works on non-HTTPS development hosts.
@@ -204,23 +204,27 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     let sent = 0, told = 0;
     const tell = (force = false) => { if (total < 3 || (!force && Date.now() - told < 250)) return; told = Date.now(); setStatus({ sent: Math.min(sent, total), total }); };
     tell(true);
+    // 0.53.64 แถวที่ใหญ่เกินที่เซิร์ฟเวอร์รับ (items.data < 64 KB) → ข้ามไว้ในคิว ไม่ส่ง · เดิมทั้งชุดล้มทุกรอบ = ไม่มีอะไรขึ้นบัญชีอีกเลย
+    const tooBig = new Set();
     for (;;) {
-      const entries = (await db.all('outbox')).filter(e => e.kind !== 'page').sort((a, b) => a.at.localeCompare(b.at)).slice(0, BATCH);
-      if (!entries.length) return;
+      const entries = (await db.all('outbox')).filter(e => e.kind !== 'page' && !tooBig.has(e.key)).sort((a, b) => a.at.localeCompare(b.at)).slice(0, BATCH);
+      if (!entries.length) return tooBig.size;
       const items = [], gone = [];
       for (const e of entries) {
         const v = localValue(e.kind, e.id);
         if (!v) { items.push({ kind: e.kind, id: e.id, deleted: true, data: null, updated_at: e.at }); if (e.kind === 'attachment') gone.push(e.id); sent++; continue; }
+        const data = wire(e.kind, v);
+        if (new TextEncoder().encode(JSON.stringify(data)).length > MAX_ROW) { tooBig.add(e.key); continue; }
         if (e.kind === 'attachment' && v.blob) await cloud.upload(v.id, v.blob);
-        items.push({ kind: e.kind, id: e.id, deleted: false, data: wire(e.kind, v), updated_at: e.at });
+        items.push({ kind: e.kind, id: e.id, deleted: false, data, updated_at: e.at });
         sent++; tell();
       }
-      await cloud.push(items);
+      if (items.length) await cloud.push(items);
       if (gone.length) { try { await cloud.removeFiles(gone); } catch {} } // รูปค้างบนคลาวด์ไม่ทำให้ข้อมูลผิด ลบไม่ได้ก็ข้าม
       // แก้ซ้ำระหว่างส่ง (at เปลี่ยน) → เก็บไว้ส่งรอบหน้า
       const now = new Map((await db.all('outbox')).map(o => [o.key, o]));
-      for (const e of entries) if (now.get(e.key)?.at === e.at) await db.del('outbox', e.key);
-      if (entries.length < BATCH) return;
+      for (const e of entries) if (!tooBig.has(e.key) && now.get(e.key)?.at === e.at) await db.del('outbox', e.key);
+      if (entries.length < BATCH) return tooBig.size;
     }
   }
 
@@ -362,11 +366,12 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       if (!owner) await queueEverything();
       await setMeta('owner', u.id);
       await pull();
-      await push();
+      const big = await push();
       const pageError = await pushPages();
       await fetchBodies();
       await fetchBlobs();
       if (pageError) throw pageError;
+      if (big) throw new Error(`มี ${big} รายการยาวเกินไป ส่งขึ้นบัญชีไม่ได้ — ตัดข้อความให้สั้นลง`);
       setStatus({ state: 'idle', last: iso(), pending: (await db.all('outbox')).length, sent: 0, total: 0 });
     } catch (e) {
       const pending = (await db.all('outbox')).length;

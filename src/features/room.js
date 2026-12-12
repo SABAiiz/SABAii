@@ -1083,6 +1083,9 @@ function editSheet(c) {
   const date = h('input.field', { id: 'rm-edit-due', type: 'date', value: c.due_date || '', 'aria-label': ev ? 'วันนัด' : 'กำหนดส่ง' });
   const timeIn = h('input.field', { id: 'rm-edit-time', type: 'time', value: c.at_time || '', 'aria-label': 'เวลา' });
   const placeIn = h('input.field', { id: 'rm-edit-place', value: c.place || '', maxlength: 60, placeholder: 'ที่ไหน', 'aria-label': 'ที่ไหน', autocomplete: 'off' });
+  // 0.53.64 การ์ดที่เพื่อนยืนยันแล้ว: สมาชิกธรรมดาเปลี่ยนชื่อ/วันส่งไม่ได้ (เซิร์ฟเวอร์ปฏิเสธ — room_card_edit ใน 0027) → ล็อกช่องไว้ บอกเหตุผล แก้วิชา/เวลา/ที่ไหนได้ตามเดิม
+  const locked = stateOf(c) === 'live' && !['head', 'mod', 'scribe'].includes(myRole()) && kind !== 'group';
+  if (locked) { title.readOnly = true; date.disabled = true; }
   const subs = visibleSubjects();
   if (picked && !subs.some(s => s.name === picked)) subs.push({ name: picked, color: '#5E6B85' }); // วิชาที่เพื่อนตั้ง แต่เครื่องเราไม่มี
   const chips = h('div.rm-chips', { role: 'group', 'aria-label': 'วิชา' }, subs.map(s => h('button', { type: 'button', style: { '--c': s.color }, 'aria-pressed': String(s.name === picked), onclick: e => {
@@ -1113,9 +1116,10 @@ function editSheet(c) {
     h('p.rm-grp', ev ? 'วันนัด' : 'กำหนดส่ง'), date,
     ev ? [h('p.rm-grp', 'เวลา · ที่ไหน'), h('div.row2', timeIn, placeIn)] : '',
     pendNote,
+    locked ? h('p.rm-tip', 'การ์ดนี้เพื่อนยืนยันแล้ว เปลี่ยนชื่อหรือวันส่งได้เฉพาะหัวห้อง ผู้ดูแล หรือคนจด · ถ้าผิด บอกหัวห้องให้แก้ หรือเพิ่มการ์ดใหม่') : '',
     h('p.rm-tip', c.mine ? 'เพื่อนในห้องเห็นการ์ดที่แก้ทันที' : `คุณเป็น${ROLES[myRole()][1]} แก้การ์ดของ${c.by || 'เพื่อน'}ได้ · การ์ดจะบอกว่าแก้แล้ว`)),
     foot: h('button.btn.primary', { id: 'rm-edit-go', onclick: go }, 'บันทึก') });
-  setTimeout(() => title.focus(), 300);
+  if (!locked) setTimeout(() => title.focus(), 300);
 }
 /** การ์ดถูกแก้ → งานของฉันที่ใส่จากการ์ดนี้เปลี่ยนตาม (ชื่อ · วันส่ง · วิชา) · จำว่าตามการ์ดรุ่นไหนแล้ว (room_edit) จะได้ไม่ทับซ้ำ */
 async function syncCard(c) {

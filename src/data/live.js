@@ -3,12 +3,25 @@
 //   broadcast "cards": มีคนเพิ่ม/ติ๊กการ์ด → เพื่อนในห้องโหลดใหม่ทันที (ไม่ต้องรอ 30 วิ)
 //   ต่อไม่ได้ / หลุด → ลองใหม่ช้าลงเรื่อย ๆ (2 → 4 → … สูงสุด 60 วิ) · ระหว่างนั้นแอปใช้ "เปิดแอปภายใน 15 นาที" แทน
 //   ปิดแอป/สลับไปแอปอื่น → ปิดช่อง (เพื่อนเห็นเป็นออฟไลน์) · กลับมา → ต่อใหม่
-export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () => {}, onCards = () => {}, onState = () => {}, onCast = () => {} } = {}) {
+export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () => {}, onCards = () => {}, onState = () => {}, onCast = () => {}, castGap = 3e3 } = {}) {
   let ws = null, room = null, ref = 0, joinRef = null, beat = null, retry = 0, retryT = null, wantOpen = false;
+  let opening = 0, pending = false; // 0.53.64 open() ซ้อนกัน (load() เรียก room() ทุกรอบ) → ใช้แค่รอบล่าสุด · เดิมได้ 2 socket แล้วปิดกันเองวนไม่หยุด
   let online = new Map(), connected = false, mine = {}; // online: id ผู้ใช้ → meta ล่าสุด (0.26 อ่านด้วยกัน: { study: { what, since, paused } })
   const topic = () => 'realtime:sabaii-room-' + room;
   const send = (event, payload, t = topic()) => { if (ws?.readyState === 1) ws.send(JSON.stringify({ topic: t, event, payload, ref: String(++ref), join_ref: t === 'phoenix' ? undefined : joinRef })); };
   const setConnected = v => { if (v !== connected) { connected = v; onState(v); } };
+  // 0.53.64 เหตุการณ์ที่ทำให้เพื่อนทุกคนโหลดใหม่ (cards · chat · read) — ใครก็ส่งรัว ๆ ได้ (ช่องเปิดให้สมาชิกทุกคนส่ง)
+  //   → ต่อเหตุการณ์+หัวข้อ: ทำทันทีครั้งแรก แล้วรวบที่เหลือในช่วง castGap เป็นอีกครั้งเดียวตอนท้าย (ไม่พลาดของล่าสุด)
+  const CALM = new Set(['cards', 'chat', 'read']), gate = new Map();
+  function calm(key, run) {
+    const g = gate.get(key);
+    if (g) { g.run = run; return; }
+    run();
+    const s = { run: null };
+    gate.set(key, s);
+    const done = () => { if (!s.run) return gate.delete(key); const r = s.run; s.run = null; r(); setTimeout(done, castGap); };
+    setTimeout(done, castGap);
+  }
   const lastMeta = v => { const m = v?.metas?.at(-1) || {}; const { phx_ref, phx_ref_prev, ...rest } = m; return rest; };
 
   function close() {
@@ -25,9 +38,13 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
   }
   async function open() {
     close();
+    const gen = ++opening;
     if (!wantOpen || !room || !WS || !cloud?.user()) return;
     let info;
-    try { info = await cloud.liveInfo(); } catch { return later(); }
+    pending = true;
+    try { info = await cloud.liveInfo(); } catch { if (gen === opening) { pending = false; later(); } return; }
+    if (gen !== opening) return; // มีรอบใหม่กว่าเริ่มแล้ว (เปลี่ยนห้อง/ต่อใหม่) — รอบนั้นเป็นคนเปิด
+    pending = false;
     if (!wantOpen) return;
     const me = cloud.user().id;
     try { ws = new WS(info.url); } catch { return later(); }
@@ -50,8 +67,12 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
         Object.keys(m.payload?.leaves || {}).forEach(k => { if (!m.payload.joins?.[k]) online.delete(k); });
         Object.entries(m.payload?.joins || {}).forEach(([k, v]) => online.set(k, lastMeta(v))); // อัปเดต meta = ออกแล้วเข้าใหม่ในข้อความเดียว
         onPresence(online);
-      } else if (m.event === 'broadcast' && m.payload?.event === 'cards') onCards();
-      else if (m.event === 'broadcast' && m.payload?.event) onCast(m.payload.event, m.payload.payload || {});
+      } else if (m.event === 'broadcast' && m.payload?.event === 'cards') calm('cards', onCards);
+      else if (m.event === 'broadcast' && m.payload?.event) {
+        const ev = String(m.payload.event), p = m.payload.payload || {};
+        if (CALM.has(ev)) calm(ev + ':' + (typeof p.ch === 'string' ? p.ch.slice(0, 64) : ''), () => onCast(ev, p));
+        else onCast(ev, p);
+      }
       else if (m.event === 'phx_error' || m.event === 'phx_close') { close(); later(); }
     };
     ws.onerror = () => {};
@@ -60,9 +81,9 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
 
   return {
     /** ต่อช่องของห้องนี้ (เปลี่ยนห้อง = ออกจากห้องเดิมก่อน) · null = ปิด */
-    room(id) { if (id === room && (ws || retryT)) return; room = id || null; wantOpen = !!room; retry = 0; clearTimeout(retryT); retryT = null; room ? open() : close(); },
-    pause() { wantOpen = false; clearTimeout(retryT); retryT = null; close(); },
-    resume() { if (!room || ws) return; wantOpen = true; retry = 0; open(); },
+    room(id) { if (id === room && (ws || retryT || pending)) return; room = id || null; wantOpen = !!room; retry = 0; clearTimeout(retryT); retryT = null; room ? open() : close(); },
+    pause() { wantOpen = false; clearTimeout(retryT); retryT = null; opening++; pending = false; close(); },
+    resume() { if (!room || ws || pending) return; wantOpen = true; retry = 0; open(); },
     /** บอกเพื่อนในห้องว่าการ์ดเปลี่ยน */
     cardsChanged() { send('broadcast', { type: 'broadcast', event: 'cards', payload: {} }); },
     /** ส่งเหตุการณ์อื่นให้เพื่อนในห้อง (เช่น สติกเกอร์) */

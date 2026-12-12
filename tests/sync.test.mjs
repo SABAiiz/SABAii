@@ -507,3 +507,22 @@ test('the first upload preserves all edits made while the new page was offline',
   await b.sync.syncNow();
   assert.deepEqual(strokeIds(b.store.pagesOf(book.id)[0]), ['first', 'second']);
 });
+
+// 0.53.64 แถวเดียวที่เซิร์ฟเวอร์ไม่รับ (items: data < 64 KB) เคยทำให้ทั้งชุดล้ม → ไม่มีอะไรขึ้นบัญชีอีกเลยตลอดไป
+test('one oversized row does not block every other upload; it stays queued and the status says why', async () => {
+  const srv = fakeServer();
+  const cloud = srv.cloudFor('u1'), push = cloud.push;
+  cloud.push = async items => { // like the real check constraint: one bad row fails the whole call
+    if (items.some(it => it.data && new TextEncoder().encode(JSON.stringify(it.data)).length >= 65536)) { const e = new Error('new row violates check constraint'); e.code = '23514'; throw e; }
+    return push(items);
+  };
+  const A = await device(cloud);
+  await A.store.addTasks([{ title: 'ใหญ่มาก', place: 'ก'.repeat(30000) }, { title: 'งานปกติ' }]);
+  await A.sync.syncNow();
+  const B = await device(srv.cloudFor('u1'));
+  await B.sync.syncNow();
+  assert.ok(live(B.store).includes('งานปกติ'), 'the normal task still reaches the other device');
+  assert.equal(A.sync.status().state, 'error');
+  assert.match(A.sync.status().error, /ยาวเกินไป/);
+  assert.equal(A.sync.status().pending, 1, 'the big one is kept, not dropped');
+});

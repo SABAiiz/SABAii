@@ -14,7 +14,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.53.63';
+globalThis.SABAII_VERSION = '0.53.64';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -96,6 +96,14 @@ async function boot() {
     return;
   }
   app.store = store; app.cloud = cloud; app.sync = sync;
+  // 0.53.64 เครื่องที่ใช้ร่วมกัน: ข้อมูลในเครื่องยังเป็นของบัญชีก่อนหน้า → ถามล้างก่อนโชว์อะไรทั้งนั้น
+  //   (เดิมเช็กเฉพาะตอนเพิ่งกลับจากหน้าเข้าสู่ระบบ — รีโหลดครั้งเดียว = คนถัดไปเปิดดู/แก้งาน โน้ต สมุดของคนก่อนได้)
+  if (await sync.ownerConflict(cloud.user().id).catch(() => false)) {
+    unboot();
+    const { afterSignIn } = await import('./features/account.js');
+    await afterSignIn(cloud.user()); // ล้างแล้วเปิดใหม่ · หรือยกเลิก = ออกจากระบบ (หน้าเข้าสู่ระบบขึ้นแทน)
+    return;
+  }
   document.documentElement.dataset.theme = 'light';
   if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', 'เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) งานจะหายเมื่อปิดหน้า'));
 
