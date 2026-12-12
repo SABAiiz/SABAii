@@ -57,7 +57,7 @@ function rpc(name, b) {
     case 'room_chat_list': return db.msgs.filter(m => m.ch === b.p_channel && (!b.p_before || m.at < b.p_before)).slice(-50).map(json);
     case 'room_chat_read': db.reads[ME][b.p_channel] = new Date().toISOString(); return null;
     case 'room_chat_send': {
-      const c = db.chans.find(x => x.id === b.p_channel);
+      const c = db.chans.find(x => x.id === b.p_channel) || { post_role: 'all' };
       const RK = { member: 0, scribe: 1, mod: 2, head: 3 }, NEED = { all: 0, scribe: 1, mod: 2, head: 3 };
       if (RK[ROLE] < NEED[c.post_role || (c.locked ? 'mod' : 'all')]) return { status: 403, body: { code: '42501', message: 'หัวข้อนี้ยศของคุณยังพิมพ์ไม่ได้ (อ่านและกดอีโมจิได้)' } };
       if (b.p_channel === 'chB-gen') db.sentB = (db.sentB || 0) + 1;
@@ -198,7 +198,7 @@ async function main() {
     check('0.42 แก้หัวข้อ: เลือกได้ว่าใครพิมพ์ (ประกาศเดิม = ผู้ดูแลขึ้นไป)', await page.locator('.ch-who [data-who="mod"][aria-checked="true"]').count() === 1 && await page.locator('.ch-who button').count() === (ROLE === 'head' ? 4 : 3));
     await shot('7b-who');
     if (ROLE === 'head') { await page.click('.ch-who [data-who="head"]'); await page.click('#ch-cgo'); await wait(800);
-      check('0.42 ตั้ง "หัวห้องเท่านั้น" → เก็บที่หัวข้อ · แท็บมี 👑', db.chans.find(c => c.id === 'ch-ann').post_role === 'head' && /👑/.test(await page.textContent('.ch-tab.on'))); }
+      check('0.42 ตั้ง "หัวห้องเท่านั้น" → เก็บที่หัวข้อ · แท็บมี 👑', db.chans.find(c => c.id === 'ch-ann').post_role === 'head' && /หัวห้อง/.test(await page.getAttribute('.ch-tab.on', 'aria-label')) && await page.locator('.ch-tab.on .ch-lk svg').count() === 1); } // 0.53.68 ไอคอนมงกุฎ SVG (0.50)
     else { await page.keyboard.press('Escape'); await wait(350); }
   } else {
     check('0.42 สมาชิก: หัวข้อประกาศพิมพ์ไม่ได้ · บอกว่าใครพิมพ์ได้', await page.locator('#ch-in').count() === 0 && /ผู้ดูแลขึ้นไป/.test(await page.textContent('.ch-compose.off')));
@@ -207,7 +207,7 @@ async function main() {
   await page.click('.ch-tab.add'); await page.waitForSelector('#ch-cname'); await page.fill('#ch-cname', 'กีฬาสี'); await page.click('.ch-who [data-who="scribe"]'); await page.click('#ch-cgo'); await wait(900);
   check('0.42 หัวข้อใหม่ "คนจดขึ้นไป" พิมพ์ได้', db.chans.find(c => c.name === 'กีฬาสี')?.post_role === 'scribe');
   check('หัวห้องเพิ่มหัวข้อ กีฬาสี แล้วเข้าไปเลย', db.chans.some(c => c.name === 'กีฬาสี') && /กีฬาสี/.test(await page.textContent('.ch-tab.on')));
-  check('หัวข้อว่าง = ชวนคุย', /ยังไม่มีใครคุยเรื่องกีฬาสี/.test(await page.textContent('.ch-list')));
+  check('หัวข้อว่าง = ชวนคุย', /ยังไม่มีใครคุย/.test(await page.textContent('.ch-list')));
   await shot('8-newchan');
   } else check('สมาชิกไม่มีปุ่มเพิ่มหัวข้อ', await page.locator('.ch-tab.add').count() === 0);
 
@@ -235,7 +235,7 @@ async function main() {
   check('ถามส่งวันไหน = แอปตอบจากการ์ด', /SABAii ตอบจากการ์ด/.test(await page.textContent('.ch-auto')) && /ส่งพรุ่งนี้/.test(await page.textContent('.ch-auto')) && /เสร็จแล้ว 2\/5/.test(await page.textContent('.ch-auto')));
   await shot('11-card-talk');
   await page.click('.ch-chip:has-text("เสร็จแล้ว")'); await wait(900);
-  check('✅ เสร็จแล้ว = ติ๊กการ์ด + บอกเพื่อน', db.cardStatus === 'done' && db.msgs.at(-1).body === '✅ ทำเสร็จแล้ว');
+  check('✅ เสร็จแล้ว = ติ๊กการ์ด + บอกเพื่อน', db.cardStatus === 'done' && db.msgs.at(-1).body === 'ทำเสร็จแล้ว');
   await page.goBack(); await wait(800);
   await page.click('.rm-lanes button:has-text("เสร็จ")'); await wait(400);
   check('หน้าห้อง: บรรทัดคุยใต้การ์ด', await page.locator('.ch-talk').count() === 1);

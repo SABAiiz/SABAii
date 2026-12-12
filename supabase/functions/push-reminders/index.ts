@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
     ...await rpc("push_chat_due").catch((e) => { console.error(e); return []; })];
   // ส่งพร้อมกันทีละ 8 แถว · จด "ส่งแล้ว"/ลบเครื่องที่เลิกรับทีละชุดระหว่างทาง · ใกล้หมดเวลา (~100 วิ) = หยุดเริ่มแถวใหม่ รอบหน้าค่อยส่งต่อ
   const out = await deliver(due, {
-    send, compose: compose as never, concurrency: 8, batch: 25, deadline: Date.now() + 100_000,
+    send, compose, concurrency: 8, batch: 25, deadline: Date.now() + 100_000,
     mark: (rows: unknown[]) => rpc("push_mark_sent", { p_rows: rows }),
     drop: (endpoints: string[]) => rpc("push_drop", { p_endpoints: endpoints }),
   });

@@ -116,7 +116,10 @@ export const TEST_MESSAGE = { title: 'แจ้งเตือนของ SABAi
  *  mark(rows) / drop(endpoints) = บันทึก "ส่งแล้ว" / ลบเครื่องที่เลิกรับ — ทำเป็นชุดระหว่างทาง (ทุก batch แถว) ไม่รอจบรอบ
  *  concurrency = ส่งพร้อมกันกี่แถว · deadline = เวลา (ms) ที่เลิกเริ่มแถวใหม่ (ที่เหลือรอบหน้าค่อยส่ง ยังไม่ถูกจด)
  *  ส่งถึงสักเครื่อง หรือไม่เหลือเครื่องที่ใช้ได้ = จด · ล้มชั่วคราวทุกเครื่อง = ไม่จด รอบหน้าลองใหม่ */
-export async function deliver(due, { send, mark, drop, compose: make = compose, concurrency = 8, batch = 25, maxSubs = 10, deadline = Infinity, now = () => Date.now() } = {}) {
+/** @param {any[]} due
+ *  @param {{ send: (sub: any, msg: any) => Promise<string> | string, mark: (rows: any[]) => Promise<unknown>, drop: (endpoints: string[]) => Promise<unknown>,
+ *            compose?: (row: any) => any, concurrency?: number, batch?: number, maxSubs?: number, deadline?: number, now?: () => number }} opts */
+export async function deliver(due, { send, mark, drop, compose: make = compose, concurrency = 8, batch = 25, maxSubs = 10, deadline = Infinity, now = () => Date.now() }) {
   const rows = Array.isArray(due) ? due : [];
   const out = { checked: rows.length, sent: 0, gone: 0, skipped: 0, errors: [] };
   let marks = [], gone = [], chain = Promise.resolve(), next = 0;
