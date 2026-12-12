@@ -196,7 +196,8 @@ async function main() {
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(900);
   const tab = async k => { await page.evaluate(k => document.querySelector(`.rm2-tabs [data-tab="${k}"]`)?.click(), k); await wait(300); };
   const mem = name => page.locator('.rm2-people .rm-memrow', { hasText: name });
-  check('0.54 หน้าห้อง 2A: ปกรูป + ชื่อห้อง ⌄ + ปุ่มแชท/อ่านด้วยกัน/โพสต์ + แท็บ ฟีด งาน คน ไฟล์ (เริ่มที่ฟีด)', await page.locator('.rm-cover.rm2 .rm2-ph').count() === 1 && await page.locator('.rm2-acts .rm-q').count() === 3 && (await page.locator('.rm2-tabs button').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join() === 'ฟีด,งาน,คน,ไฟล์' && await page.locator('.rm2-tabs [data-tab="feed"][aria-selected="true"]').count() === 1);
+  check('0.54 หน้าห้อง 2A: ปกรูป + ชื่อห้อง ⌄ + ปุ่มอ่านด้วยกัน/โพสต์ (0.55 ไม่มีปุ่มแชท) + แท็บ ฟีด งาน คน ไฟล์ (เริ่มที่ฟีด)', await page.locator('.rm-cover.rm2 .rm2-ph').count() === 1 && await page.locator('.rm2-acts .rm-q').count() === 2 && await page.locator('#ch-open').count() === 0 && (await page.locator('.rm2-tabs button').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join() === 'ฟีด,งาน,คน,ไฟล์' && await page.locator('.rm2-tabs [data-tab="feed"][aria-selected="true"]').count() === 1);
+  check('0.55 ทุกโพสต์ในฟีดมี "ตอบกลับ" ใต้งาน (แบบ X)', await page.locator('.rm2-post').count() > 0 && await page.locator('.rm2-post .ch-talk').count() === await page.locator('.rm2-post').count(), `${await page.locator('.rm2-post .ch-talk').count()}/${await page.locator('.rm2-post').count()}`);
   check('0.54 ฟีด: งานที่รีบที่สุดอยู่บนสุด แล้วต่อด้วยโพสต์งานของเพื่อน', (await page.locator('.rm2-feed > .rm-hero').innerText()).includes('แบบฝึกหัด 3.2') && await page.locator('.rm2-post').count() === 2);
   check('0.54 แถบงานใหม่: เพื่อนเพิ่ม 3 งาน ยังไม่ได้ดู', (await page.locator('.rm2-new').innerText()).includes('งานใหม่ 3 ชิ้น'));
   check('0.54 แท็บงานมีเลขแดง = งานที่ฉันยังไม่เสร็จ 3', (await page.locator('.rm2-tabs [data-tab="tasks"] .rm2-tn').innerText()) === '3');
@@ -279,6 +280,29 @@ async function main() {
   await page.fill('#rm-card-title', 'สรุปบทชีวะ'); await page.click('#rm-card-go'); await wait(1200);
   const pc0 = db.cards.find(c => c.title === 'สรุปบทชีวะ');
   check('อัปโหลดรูปไปโฟลเดอร์ของห้อง + สีพื้นจากรูป → การ์ดมีรูปย่อ', !!pc0 && pc0.photo?.startsWith(room.id + '/') && /^#[0-9a-f]{6}$/i.test(pc0.tint || '') && !!db.photos?.[pc0.photo] && await page.evaluate(() => [...document.querySelectorAll('.rm-th')].some(e => e.style.backgroundImage.includes('blob:'))));
+
+  // 0.55 สถานะของฉัน: ห้องกับงานฉันเป็นอันเดียวกัน · ค้นหา/เลือกวิชา · ป้าย "ของฉัน" แยกจากวงแหวน "ทั้งห้อง"
+  const myTask = t => page.evaluate(x => window.__sabaii.state.tasks.find(k => k.title === x && !k.deleted_at && String(k.draft_key || '').startsWith('room:')), t);
+  check('0.55 เสร็จในห้องแล้ว → งานฉันที่ผูกไว้เป็น "เสร็จ" ตาม', (await myTask('แบบฝึกหัด 3.2 ข้อ 1–10'))?.status === 'done');
+  const mole = await myTask('ใบงานเรื่องโมล');
+  await page.evaluate(id => window.__sabaii.patchTask(id, { status: 'done' }), mole.id);
+  await page.evaluate(() => { location.hash = '#/home'; }); await wait(500); await page.evaluate(() => { location.hash = '#/room'; }); await wait(1800);
+  check('0.55 ติ๊กเสร็จใน "งานฉัน" → ในห้องฉันก็ส่งแล้ว (เพื่อนเห็นวงแหวนขึ้น)', db.status.some(x => x.card === shc.id && x.user === ME && x.status === 'done'));
+  await tab('tasks');
+  check('0.55 การ์ดมีป้าย "ของฉัน" + วงแหวนเขียนว่า "ทั้งห้อง"', await page.locator('.rm-card .rm-my').count() > 0 && await page.locator('.rm-rw small', { hasText: 'ทั้งห้อง' }).count() > 0);
+  check('0.55 ยังไม่อยู่ในงานฉัน = ปุ่ม "+ ใส่งานฉัน" บนการ์ด', await page.locator('.rm-card .rm-my.add').count() > 0);
+  await page.fill('#rm-q', 'สอบย่อย'); await wait(700);
+  check('0.55 ค้นหางานในห้อง → เหลือแค่ที่ตรง', (await page.locator('.rm-cards .rm-card').count()) === 1 && (await page.locator('.rm-cards').innerText()).includes('สอบย่อยบทที่ 4') && await page.locator('#rm-q:focus').count() === 1);
+  await page.fill('#rm-q', ''); await wait(700);
+  await page.locator('.rm-fchip', { hasText: 'ฟิสิกส์' }).click(); await wait(400);
+  check('0.55 เลือกวิชา → เหลือแค่การ์ดวิชานั้น', (await page.locator('.rm-cards .rm-card').allInnerTexts()).every(t => t.includes('ฟิสิกส์')) && await page.locator('.rm-cards .rm-card').count() >= 1);
+  await shot('room-55-find');
+  await page.locator('.rm-fchip', { hasText: 'ทุกวิชา' }).click(); await wait(300);
+  await page.locator('.rm-card', { hasText: 'สอบย่อยบทที่ 4' }).first().click(); await wait(450);
+  await page.locator('.rm-sheet-actions .btn.danger').click(); await wait(450);
+  check('0.55 ลบการ์ด → บอกว่างานในงานฉันของทุกคนยังอยู่', (await page.locator('.confirm .rm-keep').innerText()).includes('ยังอยู่'));
+  await shot('room-55-delete');
+  await page.locator('.confirm .btn.ghost').click(); await wait(300);
 
   // 0.34.1 แตะรูปกระดาน → เต็มจอ ซูมได้ · เพิ่มเข้างานของฉัน → รูปตามไปเป็นโน้ต
   await page.locator('.rm-card', { hasText: 'สรุปบทชีวะ' }).first().click(); await wait(500);

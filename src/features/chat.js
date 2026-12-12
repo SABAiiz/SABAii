@@ -166,8 +166,11 @@ export function chatInfo() {
   const last = room.map(c => c.last).filter(Boolean).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
   return { unread: room.reduce((a, c) => a + (c.unread || 0), 0), at: room.reduce((a, c) => a + (c.mention || 0), 0), line: last ? `${nameOf(last.by)}: ${last.body || (last.photo ? 'ส่งรูป' : '')}` : '' };
 }
-export function talkLine(card, dark = false) {
+export function talkLine(card, dark = false, always = false) {
   const c = ch.chans?.find(x => x.card === card.id);
+  // 0.55 แบบ X: ใต้โพสต์งานในฟีดมีปุ่ม "ตอบกลับ" เสมอ (ยังไม่มีใครคุยก็เห็นว่าพิมพ์ใต้งานนี้ได้)
+  if ((!c || (!c.ask && !c.last)) && always) return h('button.ch-talk.x0', { onclick: e => { e.stopPropagation(); openCardTalk(card); }, 'aria-label': `ตอบกลับใต้งาน ${card.title}` },
+    h('span.ch-tico', { html: BUBBLE }), h('span', 'ตอบกลับ · ถามเรื่องงานนี้'));
   if (!c || (!c.ask && !c.last)) return '';
   const q = c.ask, go = e => { e.stopPropagation(); openCardTalk(card); };
   const who = q ? q.by : c.last.by, text = q ? q.body : c.last.body || (c.last.photo ? 'ส่งรูป' : '');
@@ -259,11 +262,11 @@ function draw(scroll) {
     jumpBtn.hidden = ch.stick; if (ch.stick) { ch.below = false; jumpBtn.classList.remove('new'); } } }, msgsView(), jumpBtn);
   const card = cardNow();
   const tabs = card ? h('div.ch-tabs.none') : tabsView();
+  el.classList.toggle('x', !!card); // 0.55 คุยใต้งานแบบ X: งานเป็นโพสต์ด้านบน คำตอบเรียงใต้ ทุกแถวมีรูป ชื่อ เวลา
   put(el,
     card ? h('header.ch-top.card',
       h('button.ch-back', { onclick: () => closeChat(), 'aria-label': 'กลับไปหน้าห้อง', html: ic('back') }),
-      ctx.cardIcon(card),
-      h('div.ch-title', h('b', card.title), h('small.nodot', [card.subject, ctx.dueText(card.due_date).text, `เสร็จแล้ว ${card.done}/${v.members.length}`].filter(Boolean).join(' · '))), bellBtn())
+      h('div.ch-title', h('b', 'โพสต์'), h('small.nodot', v.room.name)), bellBtn())
     : h('header.ch-top',
       h('button.ch-back', { onclick: () => closeChat(), 'aria-label': 'กลับไปหน้าห้อง', html: ic('back') }),
       // 0.53.14 หัวแชทแบบแอปแชท: รูปห้องวงกลม (จุดเขียว = มีคนออนไลน์) · ชื่อ · สถานะ
@@ -331,7 +334,10 @@ function msgsView() {
       h('span.ch-ifaces', { 'aria-hidden': 'true' }, v.members.slice(0, 5).map(m => ctx.face(m, 32, false))),
       ctx.profile ? h('button.ch-iprof', { type: 'button', onclick: () => ctx.profile() }, 'ดูโปรไฟล์กลุ่ม') : '',
       list.length ? '' : h('p', postOf(c) !== 'all' ? `${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : 'ยังไม่มีใครคุย · พิมพ์ทักเพื่อนเป็นคนแรกได้เลย'))); }
-  if (!list.length && (cardNow() || !ctx.logo)) out.push(h('div.ch-hello', h('span', { html: BUBBLE }), h('b', cardNow() ? 'ยังไม่มีใครถามเรื่องงานนี้' : `ยังไม่มีใครคุยเรื่อง${c.name}`),
+  const xc = cardNow();
+  if (xc && !ch.more.get(ch.cur)) out.push(postHead(xc, list));
+  if (!list.length && xc) out.push(h('div.chx-none', h('b', 'ยังไม่มีใครตอบ'), h('small', 'ติดข้อไหน ถามใต้งานนี้ได้เลย · เพื่อนในห้องเห็นทุกคน')));
+  if (!list.length && !xc && !ctx.logo) out.push(h('div.ch-hello', h('span', { html: BUBBLE }), h('b', cardNow() ? 'ยังไม่มีใครถามเรื่องงานนี้' : `ยังไม่มีใครคุยเรื่อง${c.name}`),
     h('small', cardNow() ? 'ติดตรงไหน แตะปุ่มด้านล่างถามเพื่อนได้เลย' : postOf(c) !== 'all' ? `${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : 'พิมพ์ทักเพื่อนเป็นคนแรกได้เลย')));
   const card = cardNow(), autoAt = card ? list.findLast(m => !m.deleted && ASK_RE.test(m.body || '')) : null;
   const last = list.findLast(m => !isBlocked(m.by)), seenAt = seenMap(list);
@@ -340,15 +346,16 @@ function msgsView() {
     if (isBlocked(m.by)) continue; // บล็อกแล้ว (เซิร์ฟเวอร์กรองให้อยู่แล้ว · กันข้อความที่ค้างในเครื่อง)
     const d = new Date(m.at);
     const newDay = !prev || new Date(prev.at).toDateString() !== d.toDateString();
-    if (newDay || d - new Date(prev.at) >= GAP_MS) { out.push(h('div.ch-day', h('span', newDay ? `${dayLabel(d)} ${hm(d)}` : hm(d)))); prev = null; } // 0.53.23 เวลากลางจอ แทนเวลาในทุกฟอง
-    const join = prev && prev.by === m.by && !m.reply && !prev.deleted && d - new Date(prev.at) < GROUP_MS;
+    if (!xc && (newDay || d - new Date(prev.at) >= GAP_MS)) { out.push(h('div.ch-day', h('span', newDay ? `${dayLabel(d)} ${hm(d)}` : hm(d)))); prev = null; } // 0.53.23 เวลากลางจอ แทนเวลาในทุกฟอง
+    const join = !xc && prev && prev.by === m.by && !m.reply && !prev.deleted && d - new Date(prev.at) < GROUP_MS;
     // 0.53.29 ข้อความใหม่เลื่อนเข้า · วาดใหม่ระหว่างเล่น (เช่น "อ่านแล้ว" อัปเดต) = เล่นต่อจากจุดเดิม ไม่เริ่มใหม่/ไม่สะดุด
     if (ch.animOK && !ch.shown.has(m.id)) ch.freshAt.set(m.id, Date.now());
     ch.shown.add(m.id);
     const age = ch.freshAt.has(m.id) ? Date.now() - ch.freshAt.get(m.id) : Infinity;
     if (age > 1500) ch.freshAt.delete(m.id);
     out.push(msgView(m, join, list, age < IN_MS ? age : null));
-    if (m === last && m.by === me() && !m.pending && !m.deleted) out.push(receipt(m, seenAt.get(m.id) || []));
+    if (xc) { /* แบบ X ไม่มี "อ่านแล้ว" ใต้ข้อความ */ }
+    else if (m === last && m.by === me() && !m.pending && !m.deleted) out.push(receipt(m, seenAt.get(m.id) || []));
     else if (seenAt.get(m.id)?.length) out.push(seenRow(m, seenAt.get(m.id)));
     if (m === autoAt) out.push(autoAnswer(card));
     prev = m;
@@ -356,6 +363,18 @@ function msgsView() {
   ch.animOK = true; // 0.53.29 วาดรอบแรกของช่องนี้แล้ว · ข้อความที่มาหลังจากนี้ค่อยเลื่อนเข้ามา
   if (ch.err) out.push(h('p.ch-err', ch.err));
   return out;
+}
+/** 0.55 หัวโพสต์ของงาน (แบบ X): คนโพสต์ · งาน · วิชา/วันส่ง · รูปกระดาน · จำนวนคำตอบ + ห้องเสร็จกี่คน */
+const ago = at => { const m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60e3)); return m < 1 ? 'เมื่อกี้' : m < 60 ? `${m} นาที` : m < 1440 ? `${Math.floor(m / 60)} ชม.` : new Date(at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); };
+function postHead(card, list) {
+  const v = ctx.view(), by = card.by_id ? member(card.by_id) : null, n = list.filter(m => !m.deleted && !isBlocked(m.by)).length;
+  return h('article.chx-post',
+    h('div.chx-row', by ? ctx.face(by, 40, false) : ctx.cardIcon(card),
+      h('div.chx-who', h('b', card.mine ? 'ฉัน' : card.by || by?.name || 'เพื่อน'), h('small', [card.created_at ? ago(card.created_at) : '', 'โพสต์งานในห้อง'].filter(Boolean).join(' · ')))),
+    h('h2.chx-title', card.title),
+    h('p.chx-meta', [card.subject, ctx.dueText(card.due_date).text].filter(Boolean).join(' · ')),
+    ctx.cardPhoto ? ctx.cardPhoto(card) : '',
+    h('p.chx-stats', h('span', h('b', String(n)), ' ตอบกลับ'), h('span', h('b', `${card.done}/${v.members.length}`), ' คนส่งแล้ว')));
 }
 /* ---------------------------------------------------------------- อ่านแล้ว (0.53.26 แบบแอปแชท) */
 /** ข้อความ → เพื่อนที่อ่านถึงข้อความนั้นพอดี (ข้อความสุดท้ายที่อ่าน) · ไม่วางหน้าคนใต้ข้อความของตัวเอง (ส่งเอง = อ่านแล้วอยู่แล้ว) */
@@ -428,6 +447,7 @@ function msgView(m, join, list = [], fresh = null) {
     tapAt = Date.now(); tapT = setTimeout(() => { tapAt = 0; actions(m); }, 300);
   } };
   hold(props, m);
+  if (cardNow()) return xView(m, who, r, mine, atMe, bub, props, fresh, !!chosenBy && !m.deleted);
   return h('article.ch-msg' + (mine ? '.mine' : '') + (join ? '.join' : '') + (atMe ? '.atme' : '') + (m.pending ? '.pend' : '') + (m.q && !m.deleted ? '.isq' : '') + (chosenBy && !m.deleted ? '.isbest' : '') + (m.photo && !m.body && !m.reply ? '.onlypic' : '') + (emojiOnly(m) ? '.emo' : '') + (fresh != null ? '.in' : ''), props,
     mine ? '' : h('button.ch-av' + (join ? '.j' : ''), { onclick: e => { e.stopPropagation(); if (who.id === 'gone') return; const ta = ch.el?.querySelector('#ch-in'), at = '@' + who.name + ' '; if (ta && !ta.value.includes(at)) { ta.value = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + at; ta.focus(); ta.oninput?.(); } } /* 0.54.1 ไม่มีหน้าโปรไฟล์ แตะรูป = @ชื่อ */, 'aria-label': who.name, tabindex: join ? '-1' : null }, ctx.face(who, 28, false)), // 0.53.14 รูปทุกข้อความ แต่โชว์เฉพาะข้อความสุดท้ายของกลุ่ม (CSS)
     h('div.ch-main',
@@ -438,6 +458,20 @@ function msgView(m, join, list = [], fresh = null) {
       m.edited && !m.deleted ? h('small.ch-edited', 'แก้ไขแล้ว') : '',
       m.pending ? (m.failed ? h('small.ch-pend.bad', 'ส่งไม่ได้ · แตะเพื่อลองใหม่') : h('small.ch-pend', 'กำลังส่ง', dots())) : ''),
     stamp);
+}
+/** 0.55 คำตอบใต้โพสต์แบบ X: รูป · ชื่อ · เวลา ทุกแถว (ของฉันก็ชิดซ้าย) · ข้อความไม่อยู่ในฟอง · ปุ่ม ตอบ / ❤️ ใต้ข้อความ */
+function xView(m, who, r, mine, atMe, bub, props, fresh, best) {
+  const love = (m.reactions || []).find(x => x.e === '❤️'), others = (m.reactions || []).filter(x => x.e !== '❤️');
+  return h('article.ch-msg.chx' + (atMe ? '.atme' : '') + (m.pending ? '.pend' : '') + (m.q && !m.deleted ? '.isq' : '') + (best ? '.isbest' : '') + (fresh != null ? '.in' : ''), props,
+    h('span.ch-av', { 'aria-hidden': 'true' }, ctx.face(who, 36, false)),
+    h('div.ch-main',
+      h('div.ch-head', h('b', mine ? 'ฉัน' : who.name), r !== 'member' ? h('span.ch-role', ctx.roles[r][0] ? icon(ctx.roles[r][0]) : '', ' ' + ctx.roles[r][1]) : '', h('small', '· ' + ago(m.at))),
+      h('div.ch-bub', bub.slice(0, -1)),
+      others.length ? h('div.ch-reacts', others.map(x => h('button.ch-rx' + (x.me ? '.me' : ''), { 'data-e': x.e, 'aria-pressed': String(!!x.me), 'aria-label': `${x.e} ${x.n} คน`, onclick: e => { e.stopPropagation(); react(m, x.e, !x.me); } }, emj(x.e), x.n > 1 ? h('b', String(x.n)) : ''))) : '',
+      m.pending ? (m.failed ? h('small.ch-pend.bad', 'ส่งไม่ได้ · แตะเพื่อลองใหม่') : h('small.ch-pend', 'กำลังส่ง', dots()))
+        : m.deleted ? '' : h('div.chx-acts',
+          h('button', { type: 'button', 'aria-label': `ตอบ ${who.name}`, onclick: e => { e.stopPropagation(); ch.reply = m; ch.ask = false; draw(); ch.el?.querySelector('#ch-in')?.focus(); } }, h('span', { html: BUBBLE }), 'ตอบ'),
+          h('button' + (love?.me ? '.on' : ''), { type: 'button', 'aria-pressed': String(!!love?.me), 'aria-label': `ถูกใจ${love ? ` ${love.n} คน` : ''}`, onclick: e => { e.stopPropagation(); react(m, '❤️', !love?.me); } }, h('span', { html: HEART }), love ? String(love.n) : ''))));
 }
 /** กดค้าง = เมนูข้อความ (มือถือ) */
 function hold(props, m) {
@@ -592,7 +626,7 @@ function composer(keep) {
   if (!canPost(c)) return h('div.ch-compose.off', h('p', icon(POST[postOf(c)][0]), ` หัวข้อนี้ให้${postLabel(postOf(c))}พิมพ์ · คุณอ่านและกดตอบได้`));
   const ta = keep || h('textarea', { id: 'ch-in', rows: 1, maxlength: 2000, enterkeyhint: 'send', 'aria-label': 'พิมพ์ข้อความ' });
   const card = cardNow();
-  ta.placeholder = ch.edit ? 'แก้ข้อความ' : ch.ask ? 'ข้อไหน ติดตรงไหน…' : card ? 'ถามหรือตอบเรื่องงานนี้…' : 'ข้อความ…';
+  ta.placeholder = ch.edit ? 'แก้ข้อความ' : ch.ask ? 'ข้อไหน ติดตรงไหน…' : card ? 'ตอบกลับ…' : 'ข้อความ…';
   const pop = h('div.ch-mention', { hidden: true });
   const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 132) + 'px'; };
   let typedAt = 0;
