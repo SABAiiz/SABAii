@@ -54,6 +54,8 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   const trackedDB = {
     kind: db.kind,
     all: s => db.all(s),
+    // 0.53.65 เขียนเฉพาะในเครื่อง ไม่ส่งขึ้นคลาวด์ (ภาพย่อของรูปโน้ต — ภาพย่อมีเฉพาะในเครื่องอยู่แล้ว ดู wire())
+    local: (s, v) => db.put(s, v),
     async put(s, v) {
       if (s === 'pages') return writeLocalPage(v.id, v);
       if (KIND[s]) dirty.set(`${KIND[s]}:${s === 'prefs' ? v.key : v.id}`, iso());

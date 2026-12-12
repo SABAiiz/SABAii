@@ -971,8 +971,7 @@ function slidePill(btn, then) {
   setTimeout(then, calm ? 0 : 240);
 }
 /** 0.32 แถบห้องบนสุด (แบบ A): ชิปห้องเรียงแถวเดียว แตะ = สลับทันที · เลขแดง = ของใหม่ที่ยังไม่เห็น · + = สร้าง/เข้าห้อง
-    0.53.63 เจ้าของ: "ปุ่มบวกให้มันมีเสมอ" — เดิมมีห้องเดียวแล้วแถบหาย (ปุ่ม + หายไปด้วย ไม่ว่าเป็นหัวห้องหรือสมาชิก)
-    ตอนนี้มีห้องอย่างน้อย 1 ห้อง = แสดงแถบ + ปุ่ม + เสมอ */
+    0.53.63 มีห้องเดียวก็โชว์แถบ + ปุ่ม "+ ห้องใหม่" (เพื่อนที่เข้าห้องจากคิวอาร์หาที่สร้างห้องตัวเองไม่เจอ — เดิมซ่อนอยู่ท้ายหน้าตั้งค่าห้อง ใต้เมนูล่าง) */
 function roomPills() {
   if (!rm.rooms?.length) return '';
   const el = h('div.rm-pills', { role: 'tablist', 'aria-label': 'ห้องของฉัน' },
@@ -980,7 +979,7 @@ function roomPills() {
       onclick: e => { if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; slidePill(e.currentTarget, () => pickRoom(r.id)); } }, 'aria-label': `${KINDS[kindOf(r)].label} ${r.name}${(r.fresh || chatN(r)) && r.id !== rm.cur ? ` · ของใหม่ ${(r.fresh || 0) + chatN(r)}` : ''}` },
       r.theme ? roomLogo(r, themePhoto, 'i.rlogo.pill') : h('i', { style: { '--c': KINDS[kindOf(r)].bg }, html: ic(KINDS[kindOf(r)].icon) }), h('span', r.name),
       (r.fresh || chatN(r)) && r.id !== rm.cur ? h('b.rm-pn', String(Math.min((r.fresh || 0) + chatN(r), 99))) : '')),
-    h('button.rm-pill.add', { onclick: addRoomSheet, 'aria-label': 'สร้างหรือเข้าห้องอื่น' }, '+'));
+    h('button.rm-pill.add' + (rm.rooms.length < 2 ? '.lbl' : ''), { onclick: addRoomSheet, 'aria-label': 'สร้างห้องใหม่ หรือเข้าห้องอื่น' }, rm.rooms.length < 2 ? '+ ห้องใหม่' : '+'));
   requestAnimationFrame(() => el.querySelector('.rm-pill.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   return el;
 }

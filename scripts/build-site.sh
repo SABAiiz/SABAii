@@ -12,6 +12,8 @@ cp -R assets icon-192.png icon-512.png apple-touch-icon.png favicon.png dist/
 cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png icon-maskable-192.png icon-maskable-512.png apple-touch-icon.png favicon.png dist/app/
 cp -R src assets dist/app/
 rm -rf dist/app/src/landing
+# 0.53.64 เปิดแอปเร็วขึ้น: modulepreload + CSS เล็กลง (scripts/optimize-app.mjs) · ไม่มี node / ล้ม = ใช้ไฟล์เดิม เว็บไม่พัง
+if command -v node >/dev/null 2>&1; then node scripts/optimize-app.mjs dist/app || { echo 'optimize skipped'; cp index.html dist/app/index.html; cp src/styles/app.css dist/app/src/styles/app.css; }; fi
 # 0.33 แอปเปิดจากชุดที่เก็บในเครื่อง (ไม่รอเน็ต) → ไฟล์ไหนเปลี่ยน ต้องให้ sw.js เปลี่ยนด้วย ไม่งั้นผู้ใช้ไม่ได้รุ่นใหม่
 #   ต่อท้ายชื่อแคชด้วยลายนิ้วมือของไฟล์ทั้งชุด กันลืมขึ้นเลข CACHE
 stamp=$(cd dist/app && find . -type f ! -name sw.js | LC_ALL=C sort | xargs cat | cksum | cut -d' ' -f1)

@@ -2609,6 +2609,7 @@ body:has(#sheet.full):not(.note-mode) #stage-dim { visibility: hidden; }
 .rm-pill i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; background: var(--c); flex: none; }
 .rm-pill.on { background: var(--ink); color: #fff; }
 .rm-pill.add { padding: 0 14px; background: #fff; box-shadow: inset 0 0 0 1.5px #D7DEEA; color: var(--blue, #0A6CF1); font-size: 17px; }
+.rm-pill.add.lbl { font-size: 14px; font-weight: 700; }
 .rm-pn { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #E5483B; color: #fff;
   font: 800 10.5px "Anuphan", sans-serif; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
 #nav a.has-dot::after { content: ""; position: absolute; top: 9px; left: calc(50% + 8px); width: 8px; height: 8px; border-radius: 50%; background: #E5483B; box-shadow: 0 0 0 2px #fff; }
@@ -3324,6 +3325,7 @@ body.wall-on { background: #0C0F1D; }
 .kl-cols { display: flex; gap: 6px; align-items: flex-start; }
 .kl-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .kl-cols.enter .kl-card { animation: kl-in .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 35ms); }
+.kl-cols.enter .kl-card.kl-still { animation: none; } /* 0.53.65 การ์ดนอกจอแรกไม่เล่นท่าเข้า */
 @keyframes kl-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
 @keyframes kl-pop { from { opacity: 0; transform: scale(.96); } }
 .kl-card { position: relative; transition: transform .42s cubic-bezier(.5,0,.2,1), opacity .42s ease; }
@@ -5262,12 +5264,12 @@ body:has(#chat) .net-chip { bottom: auto; top: calc(112px + env(safe-area-inset-
    ทางหนีไฟ: สคริปต์ไม่ทำงานเลย → จางเองที่ 12 วิ (แอนิเมชัน CSS ไม่ต้องพึ่ง JS)
    ===================================================================================================== */
 #boot { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #fff;
-  transition: opacity .42s ease, visibility 0s linear .42s; animation: bt-bail .3s 12s forwards; }
+  transition: opacity .28s ease, visibility 0s linear .28s; animation: bt-bail .3s 12s forwards; }
 #boot.out { opacity: 0; visibility: hidden; pointer-events: none; }
 html.arrive #boot { display: none; }
 @keyframes bt-bail { to { opacity: 0; visibility: hidden; } }
 .boot-mid { display: grid; justify-items: center; gap: 40px; width: min(160px, 50vw); transform: translateY(-3vh); }
-.boot-mark { width: 96px; height: 96px; object-fit: contain; animation: bt-in .6s cubic-bezier(.22,1,.36,1) both; transition: transform .42s cubic-bezier(.22,1,.36,1); }
+.boot-mark { width: 96px; height: 96px; object-fit: contain; animation: bt-in .6s cubic-bezier(.22,1,.36,1) both; transition: transform .28s cubic-bezier(.22,1,.36,1); }
 #boot.out .boot-mark { transform: scale(1.08); }
 @keyframes bt-in { from { opacity: 0; transform: scale(.92); } }
 .bt-bar { width: 100%; height: 4px; border-radius: 999px; background: #E6EBF4; overflow: hidden; animation: bt-fade .5s .15s ease both; }
@@ -5285,7 +5287,7 @@ html.arrive #boot { display: none; }
   :root.boot-reveal :is(#pane-home, #page:not([hidden])) { animation: bt-fade .35s ease backwards; }
 }
 /* 0.53.54 แถบหน้าเปิดเดินตามข้อมูลจริง: ขยับด้วย transition (สคริปต์ตั้งปลายทาง · ไม่ต้องนับเฟรม) */
-.bt-fill { transition: transform .38s cubic-bezier(.22,1,.36,1); }
+.bt-fill { transition: transform .22s cubic-bezier(.22,1,.36,1); }
 @media (prefers-reduced-motion: reduce) { .bt-fill { transition-duration: .01s; } }
 /* 0.53.55 ป้าย "รีบที่สุด · ส่ง …" บนการ์ดห้อง ใหญ่ขึ้น (เจ้าของ: "เพิ่มขนาด") */
 .rh-lab { top: 14px; left: 14px; font-size: 14.5px; line-height: 1.25; padding: 6px 14px; }
@@ -5322,12 +5324,6 @@ html[data-size="tablet"] body.note-mode #note-peek { font-size: 16px; }
    เลื่อนด้วยนิ้ว/ล้อเมาส์ได้เหมือนเดิม · แบบเดียวกับ #stage และ #page ที่ซ่อนอยู่แล้ว */
 .pane-home, #page { scrollbar-width: none; }
 .pane-home::-webkit-scrollbar, #page::-webkit-scrollbar { display: none; }
-/* ---- 0.53.63 เจ้าของ: "ให้มันเห็นโปรไฟล์เต็ม" — แถบดึงแผ่น (.grab) สูงขึ้นเป็น ~53px ตั้งแต่ป้าย "ดึงลง…" เป็นเม็ด (0.53.x)
-   แต่หน้าแรกยังเริ่มที่ 34px → พื้นทึบของแถบดึงทับแถววันที่/รูปโปรไฟล์ไปครึ่งบน · เลื่อนเนื้อหาลงให้พ้นแถบ */
-.pane { top: 54px; }
-#sheet.full .pane { top: calc(54px + env(safe-area-inset-top, 0px)); }
-@media (max-height: 700px) { .pane { top: 50px; } #sheet.full .pane { top: calc(50px + env(safe-area-inset-top, 0px)); } }
-
 /* ---- 0.53.63 เจ้าของ: "ทำให้มันดูมองชัดหน่อย" — แถบบนการ์ดรีบที่สุด (ไม่มีรูป) จางจนดูว่างเปล่า
    พื้นสีวิชาเข้มขึ้น · ไอคอนอยู่ในช่องขาวสีวิชาเต็ม (แบบไอคอนแชท/อ่านด้วยกันข้างบน) · ป้ายรีบที่สุดมีเงาบาง ๆ แยกจากพื้น */
 .rm-hero.lt .rh-img.none { height: 84px; background: color-mix(in srgb, var(--c) 20%, #fff); color: color-mix(in srgb, var(--c) 82%, #0B1B4D); }
@@ -5405,7 +5401,7 @@ body.note-mode.focus-on:not(.nt-book).has-lib:not(.wall-on) #note-back { box-sha
   box-shadow: inset 0 0 0 1.5px #DCE3EE, 0 3px 8px -5px rgba(11,27,77,.25); font-weight: 700; }
 .rm-pills .rm-pill.rm-pill.on { background: #0A6CF1; color: #fff; font-weight: 800; box-shadow: 0 6px 14px -8px rgba(10,108,241,.75); }
 .rm-pills .rm-pill.rm-pill.on i { box-shadow: 0 0 0 2px #fff; }
-.rm-pills .rm-pill.rm-pill.add { color: #0A6CF1; font-size: 20px; font-weight: 800; min-width: 40px; justify-content: center; padding: 0 12px; }
+.rm-pills .rm-pill.rm-pill.add:not(.lbl) { color: #0A6CF1; font-size: 20px; font-weight: 800; min-width: 40px; justify-content: center; padding: 0 12px; }
 .rm-pills .rm-pill.rm-pill:not(.on):active { transform: scale(.96); }
 /* ---- 0.53.63 เจ้าของ: กล่องตกแต่งห้อง "ทำอนิเมชั่นหน่อย"
    ตัวอย่าง: พื้นหลังเดิมจางออกทับของใหม่ (สำเนาที่ JS วางไว้ .rt-ghost) · โลโก้ใหม่เด้งขึ้น (.rt-pop)
@@ -5430,10 +5426,25 @@ body.note-mode.focus-on:not(.nt-book).has-lib:not(.wall-on) #note-back { box-sha
 .rm-pills .rm-pill.rm-pill:active { transform: scale(.93); transition-duration: .24s, .24s, .24s, .1s; }
 .rm-pills .rm-pill.rm-pill.rm-pick { animation: rmPick .42s cubic-bezier(.3,1.5,.45,1); }
 @keyframes rmPick { 0% { transform: scale(.9); } 55% { transform: scale(1.06); } 100% { transform: none; } }
-.rm-pills .rm-pill.rm-pill.add:active { transform: scale(.88) rotate(90deg); }
+.rm-pills .rm-pill.rm-pill.add:not(.lbl):active { transform: scale(.88) rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { .rm-pills .rm-pill.rm-pill { transition: none; } .rm-pills .rm-pill.rm-pill.rm-pick { animation: none; } .rm-pills .rm-pill.rm-pill.add:active { transform: none; } }
 /* ---- 0.53.63 เจ้าของ: หน้าแชท "ปรับให้เต็ม" — เดิมทุกแถบในแชท (หัว · แท็บหัวข้อ · ข้อความ · ช่องพิมพ์) กว้างสุด 640px กลางจอ
    ขอบสองข้างเหลือลายจุดว่าง ๆ · โหมดไอแพด: เต็มจอ (แชทคลุมทั้งจออยู่แล้ว รวมแถบเมนูซ้าย)
    จอคอมกว้าง ๆ: ฟองข้อความกว้างสุด 620px ให้อ่านง่าย (ที่ 846px ฟองกว้าง ~600px อยู่แล้ว จึงไม่เปลี่ยน) · โหมดมือถือคงเดิม */
 html[data-size="tablet"] #chat > * { max-width: none; }
 html[data-size="tablet"] #chat .ch-main { max-width: min(74%, 620px); }
+/* ---- 0.53.66 หน้าแรก: รูปโปรไฟล์โดนตัดขอบบน + เมนูล่างสูงเกิน (เจ้าของ: "รูปเราไม่เต็ม ดันแปลกๆ · 4 ปุ่มล่างใหญ่และสูงเกิน") ----
+   0.53.5 ขยายป้าย "ดึงลง ดูรูปโน้ต" → แถบจับสูง ~53px (พื้นทึบ z-index 2) แต่แผ่นหน้าแรกยังเริ่มที่ 34px → แถบทับแถววันที่/รูปโปรไฟล์ ~19px
+   เลื่อนหน้าแรกลงให้เริ่มใต้แถบพอดี · เมนูล่างบนมือถือเตี้ยลง 66 → 58px (แท็บเล็ตแนวตั้งคงเดิม) */
+.pane-home { top: 54px; }
+#sheet.full .pane-home { top: calc(54px + env(safe-area-inset-top, 0px)); }
+@media (max-height: 700px) {
+  .pane-home { top: 50px; }
+  #sheet.full .pane-home { top: calc(50px + env(safe-area-inset-top, 0px)); }
+}
+@media not ((min-width: 700px)) {
+  #nav { height: 58px; border-radius: 29px; }
+  #nav::before { border-radius: 23px; }
+  #nav a { gap: 1px; font-size: 11.5px; }
+  #nav a svg { width: 20px; height: 20px; }
+}

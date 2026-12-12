@@ -15,8 +15,8 @@
   if (root.classList.contains('arrive')) { el.parentNode.removeChild(el); return; }
   var bar = el.querySelector('.bt-bar'), fill = el.querySelector('.bt-fill');
   var LEVEL = { dom: 30, auth: 35, db: 48, data: 62, render: 74, fonts: 82 };
-  var IMG_FROM = 82, IMG_WAIT = 3000, MIN_MS = 600;
-  var t0 = Date.now(), p = 4, has = {}, imgs = 0, imgsDone = 0, gone = false, ending = false, po = null;
+  var IMG_FROM = 82, IMG_WAIT = 2000, BAR_MS = 220; // 0.53.64 เร็วขึ้น: ไม่บังคับเปิดค้างขั้นต่ำ 0.6 วิแล้ว · รอแค่แถบวิ่งถึงปลาย (0.22 วิ) · รูปรอไม่เกิน 2 วิ
+  var p = 4, has = {}, imgs = 0, imgsDone = 0, gone = false, ending = false, po = null;
   // 0.53.56 (รีวิว) ทางหนีไฟตั้งก่อนอย่างอื่น — ขั้นไหนล้มกลางทาง ตัวจับเวลาก็ยังอยู่
   setTimeout(function () { paint(100); }, 9000);
   setTimeout(out, 10000);
@@ -94,12 +94,12 @@
   else new MutationObserver(function (_, mo) { if (booted()) { mo.disconnect(); step('dom'); step('render'); } })
     .observe(root, { attributes: true, attributeFilter: ['class'] });
 
-  // ครบ 100: รอให้แถบวิ่งถึงปลายก่อน (transition) และเปิดมาแล้วอย่างน้อย MIN_MS ให้เห็นแถบเต็ม แล้วเข้าแอป
+  // ครบ 100: รอให้แถบวิ่งถึงปลายก่อน (transition .22s ใน app.css) แล้วเข้าแอปทันที
   function finish() {
     if (ending) return;
     ending = true;
     try { performance.mark('boot:ready'); } catch (e) {}
-    setTimeout(out, Math.max(380, MIN_MS - (Date.now() - t0)));
+    setTimeout(out, BAR_MS);
   }
   function out() {
     if (gone) return;
@@ -107,7 +107,7 @@
     try { performance.mark('boot:out'); } catch (e) {}
     root.classList.add('boot-reveal');
     el.classList.add('out');
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 450);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 320);
     setTimeout(function () { root.classList.remove('boot-reveal'); }, 700);
   }
 })();

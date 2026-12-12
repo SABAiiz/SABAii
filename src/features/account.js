@@ -99,7 +99,7 @@ async function deleteAccount() {
 /** ล้างข้อมูลในเครื่องทั้งหมดแล้วเปิดแอปใหม่ (บัญชีบนคลาวด์ไม่ถูกแตะ) */
 async function wipeDevice() {
   closeModal();
-  try { localStorage.removeItem('sabaii-room-last'); await caches.delete('room-photos'); } catch {} // ห้องกับรูปกระดานที่จำไว้ (0.33) ไปกับบัญชี
+  try { localStorage.removeItem('sabaii-room-last'); await caches.delete('room-photos'); await caches.delete('chat-photos'); } catch {} // ห้องกับรูปกระดานที่จำไว้ (0.33) ไปกับบัญชี
   // 0.53.64 "กำลังอ่าน…" ของคนก่อน (เดิมค้างแล้วไปโชว์ในห้องของบัญชีถัดไป) · รูปที่คัดลอกจากห้อง
   try { ['sabaii-study', 'sabaii-room-photo-copied'].forEach(k => localStorage.removeItem(k)); } catch {}
   await new Promise(res => { const r = indexedDB.deleteDatabase('sabaii'); r.onsuccess = r.onerror = r.onblocked = () => res(); });

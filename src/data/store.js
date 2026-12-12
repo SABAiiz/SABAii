@@ -149,6 +149,15 @@ export function createStore(db, { now = () => new Date() } = {}) {
     attachmentIndex = null;
   }
 
+  /** 0.53.65 ใส่ภาพย่อให้รูปที่ยังไม่มี (รูปจากเครื่องอื่น/รุ่นเก่า) · เก็บในเครื่องอย่างเดียว ไม่ซิงก์ · ไม่วาดจอใหม่ (รอบหน้าใช้ภาพย่อเอง) */
+  async function setThumbnail(id, thumbnail) {
+    const a = state.attachments.find(x => x.id === id);
+    if (!a || a.kind !== 'image' || a.thumbnail || !a.blob || !(thumbnail instanceof Blob)) return false;
+    try { await (db.local ? db.local('attachments', { ...a, thumbnail }) : db.put('attachments', { ...a, thumbnail })); } catch { return false; }
+    a.thumbnail = thumbnail;
+    return true;
+  }
+
   function attachmentsOf(id) {
     if (!attachmentIndex) {
       attachmentIndex = new Map();
@@ -354,7 +363,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
   return {
     state, load, applyRemote, withPage, subscribe: fn => (listeners.add(fn), () => listeners.delete(fn)),
     addTasks, patchTask, removeTask, restoreTask, purgeTask,
-    addAttachment, removeAttachment, linkPage, attachmentsOf,
+    addAttachment, removeAttachment, linkPage, attachmentsOf, setThumbnail,
     ensureSubject, updateSubject, deleteSubject,
     addBook, updateBook, deleteBook, pagesOf, savePage, addPage, duplicatePage, removePage, setPref, exportJSON, restoreBackup, addSamples, removeSamples,
     subjectsById: () => Object.fromEntries(state.subjects.map(s => [s.id, s])),

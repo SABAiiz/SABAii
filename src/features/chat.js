@@ -530,10 +530,24 @@ function richText(s) {
 }
 // รูปในแชท: รูปย่อก่อน (เร็ว) แตะ = รูปเต็มซูมได้
 const pics = new Map();
+// 0.53.64 รูปในแชทเก็บในเครื่อง (ชื่อไฟล์ไม่ซ้ำ ไม่เปลี่ยน) → เปิดแชทครั้งต่อไปขึ้นทันที ไม่โหลดซ้ำ · เก็บล่าสุด 300 รูป · ออกจากระบบ = ลบ (account.js)
+const CHAT_PHOTO_CACHE = 'chat-photos';
+async function chatPhoto(name) {
+  const key = new URL('/__chat-photo/' + name, location.origin).href;
+  try { const hit = await (await caches.open(CHAT_PHOTO_CACHE)).match(key); if (hit) return await hit.blob(); } catch {}
+  const b = await cloud().downloadRoomPhoto(name);
+  (async () => {
+    const c = await caches.open(CHAT_PHOTO_CACHE);
+    await c.put(key, new Response(b, { headers: { 'content-type': b.type || 'image/jpeg' } }));
+    const ks = await c.keys();
+    for (const k of ks.slice(0, Math.max(0, ks.length - 300))) await c.delete(k);
+  })().catch(() => {});
+  return b;
+}
 function picSrc(path, full = false) {
   const key = full ? path : path + '#s';
-  if (!pics.has(key)) pics.set(key, cloud().downloadRoomPhoto(full ? path : smallPhoto(path))
-    .catch(() => full ? Promise.reject() : cloud().downloadRoomPhoto(path)).then(b => URL.createObjectURL(b)).catch(e => { pics.delete(key); throw e; }));
+  if (!pics.has(key)) pics.set(key, chatPhoto(full ? path : smallPhoto(path))
+    .catch(() => full ? Promise.reject() : chatPhoto(path)).then(b => URL.createObjectURL(b)).catch(e => { pics.delete(key); throw e; }));
   return pics.get(key);
 }
 function picView(m) {
