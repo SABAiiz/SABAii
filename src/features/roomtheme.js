@@ -197,7 +197,7 @@ export function qrSheet(room, deps) {
   card.append(h('div.qr-top', topLogo, h('h2.qr-name', room.name), h('p.qr-sub', `${KIND_NAME[room.kind] || 'ห้องเรียน'} · ${deps.members} คน`)),
     h('div.qr-card', art),
     h('div.qr-code', { 'aria-label': 'รหัสห้อง ' + room.code.split('').join(' ') }, room.code.split('').map(ch => h('span', ch))),
-    h('small.qr-hint', 'เปิดกล้องมือถือสแกน หรือใส่รหัสในแท็บห้อง'));
+    h('small.qr-hint', deps.simulated ? 'รหัสจำลอง · ใช้ได้เฉพาะในเบราว์เซอร์นี้' : 'เปิดกล้องมือถือสแกน หรือใส่รหัสในแท็บห้อง'));
   let box = null;
   drawArt(); paintLogo();
   if (t.photo) { const u = deps.photoUrl(t.photo); if (u) setPhoto(u); else deps.warm(t.photo).then(() => setPhoto(deps.photoUrl(t.photo))); }
@@ -211,7 +211,11 @@ export function qrSheet(room, deps) {
     bg,
     h('button.qr-x', { 'aria-label': 'ปิด', onclick: () => { openBox = null; close(); }, html: ic('close') }),
     h('div.qr-body', card,
-      h('div.qr-acts',
+      deps.simulated ? h('div.qr-acts',
+        btn('.p', { onclick: async () => {
+          try { await navigator.clipboard.writeText(room.code); toast('คัดลอกรหัสจำลองแล้ว'); }
+          catch { toast('รหัสจำลอง ' + room.code); }
+        } }, ic('link'), 'คัดลอกรหัส')) : h('div.qr-acts',
         btn('.p', { id: 'qr-share', onclick: e => shareImage(room, t, color, deps, bg, e.currentTarget) }, ic('share'), 'แชร์รูป'),
         h('a.qr-btn', { href: 'https://line.me/R/share?text=' + encodeURIComponent(deps.msg), target: '_blank', rel: 'noopener' }, h('span.qr-line', 'LINE'), 'ส่ง LINE'),
         btn('', { onclick: async () => { try { await navigator.clipboard.writeText(deps.link); toast('คัดลอกลิงก์เข้าห้องแล้ว'); } catch { toast('คัดลอกไม่ได้ ให้เพื่อนสแกนคิวอาร์แทน'); } } }, ic('link'), 'คัดลอกลิงก์')),

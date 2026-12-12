@@ -245,11 +245,15 @@ export async function createDemo() {
   }
   const update=(fn,write=true)=>access('world',item=>structuredClone(fn(item.state ||= fixtures())),write);
   const self=await update(s=>s.people[0]);
+  const roster = new Map();
   let active=null, cast=()=>{}, cardsChanged=()=>{}, members=[],blocked=[];
   const readOnly=new Set(['room_mine','room_view','room_card_reach','room_chat_list','room_chat_channels','room_chat_reads','room_chat_unread','profile_card','friends_mine','notes_saved','blocks_mine','user_find']);
   async function rpc(op,p={}) {
     const result=await update(s=>run(s,op,p),!readOnly.has(op));
-    if(op==='room_view' && p.p_room===active)members=result.members;
+    if(op==='room_view'){
+      roster.set(p.p_room,result.members);
+      if(p.p_room===active)members=result.members;
+    }
     if(op==='blocks_mine')blocked=result.map(x=>x.id);
     if(op==='user_block')blocked=change(blocked,p.p_user,p.p_on);
     if(op==='room_chat_send'){
@@ -295,7 +299,7 @@ export async function createDemo() {
       cast=onCast;cardsChanged=onCards;
       let mine={},paused=false;
       return {
-        room(key){if(active!==key)members=[];active=key;},
+        room(key){members=roster.get(key)||[];active=key;},
         connected:()=>!!active && !paused,
         pause(){paused=true;},resume(){paused=false;},
         online:()=>new Map(members.filter(m=>m.id!=='fah' && !blocked.includes(m.id)).map(m=>[m.id,m.me?mine:m.id==='ton'?{study:{what:'ทบทวนชีวะ',since,paused:false}}:{}])),

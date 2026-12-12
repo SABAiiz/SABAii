@@ -74,3 +74,13 @@ test('ALT: friends, notes, block and isolation between stores', async()=>{
   assert.equal((await (await createDemo()).rpc('blocks_mine')).length,0);
   await assert.rejects(rpc('unknown_operation'));
 });
+
+test('ALT: a restored room keeps presence even when the view arrives first', async()=>{
+  const demo=await createDemo();
+  const [room]=await demo.rpc('room_mine');
+  await demo.rpc('room_view',{p_room:room.id});
+  const live=demo.live({});
+  live.room(room.id);
+  assert.equal(live.online().size,3);
+  assert.equal(live.online().get('ton').study.what,'ทบทวนชีวะ');
+});

@@ -715,7 +715,9 @@ export function roomView(root, arg) {
     quickRow(cp.style['--tdeep']),
     cloud()?.simulated ? h('div.row2',
       h('button.btn.ghost', { onclick: () => { location.hash = '#/profile'; } }, 'เพื่อนจำลอง'),
-      h('button.btn.ghost', { onclick: () => joinSheet('ALT416') }, 'ลองเข้าชมรม')) : '',
+      rm.rooms.some(r => r.code === 'ALT416')
+        ? h('button.btn.ghost', { onclick: switchSheet }, 'จัดการห้อง')
+        : h('button.btn.ghost', { onclick: () => joinSheet('ALT416') }, 'ลองเข้าชมรม')) : '',
     review.length ? h('button.rm-review-open', { type: 'button', onclick: () => reviewRoomTasks(review, v.room) },
       h('span.rr-open-icon', { html: ic('tasks') }),
       h('span', h('b', 'ดูงานทีละชิ้น'), h('small', `งานที่ยังค้าง ${review.length} ชิ้น`)),
@@ -755,7 +757,7 @@ function emptyState() {
       rm.err ? h('p.rm-err', rm.err) : '',
       h('div.rm-cta',
         h('button.btn.primary', { onclick: createSheet }, 'สร้างห้อง'),
-        h('button.btn.ghost', { onclick: joinSheet }, 'เข้าห้องด้วยรหัส')),
+        h('button.btn.ghost', { onclick: () => joinSheet() }, 'เข้าห้องด้วยรหัส')),
       h('small.rm-note', { html: ic('lock') + 'เห็นกันแค่ชื่อเล่นกับรูปโปรไฟล์ · แชทเห็นเฉพาะคนในห้อง · งานส่วนตัวของคุณไม่ถูกแชร์' }))];
 }
 
@@ -775,7 +777,7 @@ function createSheet() {
     closeModal(); await exitSettings(); rm.lane = 'todo'; await pickRoom(r.id); inviteSheet(r);
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  openModal({ title: 'สร้างห้อง', body: h('div', h('p.rm-grp', 'ห้องนี้ใช้ทำอะไร'), types, h('p.rm-grp', 'ชื่อห้อง'), inp, h('p.muted', 'สร้างแล้วส่งรหัสให้เพื่อนในกลุ่ม LINE')), foot: h('button.btn.primary', { id: 'rm-create-go', onclick: go }, 'สร้างห้อง') });
+  openModal({ title: 'สร้างห้อง', body: h('div', h('p.rm-grp', 'ห้องนี้ใช้ทำอะไร'), types, h('p.rm-grp', 'ชื่อห้อง'), inp, h('p.muted', cloud()?.simulated ? 'ห้องพร้อมสมาชิกจำลอง · รหัสใช้ได้เฉพาะเบราว์เซอร์นี้' : 'สร้างแล้วส่งรหัสให้เพื่อนในกลุ่ม LINE')), foot: h('button.btn.primary', { id: 'rm-create-go', onclick: go }, 'สร้างห้อง') });
 }
 function joinSheet(pre = '') {
   const inp = h('input.field.rm-code-in', { id: 'rm-code', value: pre, maxlength: 6, placeholder: 'รหัส 6 ตัว', 'aria-label': 'รหัสห้อง', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
@@ -796,7 +798,7 @@ function inviteSheet(room = rm.view?.room) {
   // 0.42 เต็มจอแบบการ์ดโปรไฟล์: สีคิวอาร์ + พื้นตามธีมห้อง · ไอคอนห้องกลางคิวอาร์ · แชร์เป็นรูปได้
   const link = joinLink(room.code), msg = cloud()?.simulated ? `ห้องจำลอง ${room.name} · รหัส ${room.code} ใช้ในเครื่องที่สร้างเท่านั้น` : `มาเข้าห้อง ${room.name} ใน SABAii กัน กดลิงก์นี้เข้าห้องได้เลย\n${link}\n(หรือใส่รหัส ${room.code})`;
   const here = rm.view?.room.id === room.id;
-  return qrSheet(here ? rm.view.room : room, { link, msg, photoUrl: themePhoto, warm: p => warmPhoto(p), members: here ? rm.view.members.length : room.members || 1,
+  return qrSheet(here ? rm.view.room : room, { link, msg, simulated: cloud()?.simulated, photoUrl: themePhoto, warm: p => warmPhoto(p), members: here ? rm.view.members.length : room.members || 1,
     canEdit: here && isHead(), decorate: () => decorSheet() });
 }
 const themePhoto = p => photos.get(p + '#s') || photos.get(p) || '';

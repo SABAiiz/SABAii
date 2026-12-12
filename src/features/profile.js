@@ -194,7 +194,10 @@ export async function friendsSheet() {
   const list = h('div.pf-flist', friendBones());
   const found = h('div.pf-found');
   let t = null;
-  const row = (p, extra) => h('div.pf-frow', h('button.pf-fwho', { onclick: () => { closeModal(); location.hash = '#/profile/' + p.id; } }, face(p, 42), h('span', h('b', p.name), h('small', p.username ? '@' + p.username : 'ยังไม่ตั้งชื่อผู้ใช้'))), extra || '');
+  const row = (p, extra) => h('div.pf-frow', h('button.pf-fwho', { onclick: () => { const go = () => { location.hash = '#/profile/' + encodeURIComponent(p.id); };
+    if (history.state?.modal) window.addEventListener('popstate', go, { once: true });
+    else go();
+    closeModal(); } }, face(p, 42), h('span', h('b', p.name), h('small', p.username ? '@' + p.username : 'ยังไม่ตั้งชื่อผู้ใช้'))), extra || '');
   const reload = async () => {
     let m; try { m = await cloud().rpc('friends_mine'); } catch (e) { put(list, netFail({ off: !!e.offline, what: 'รายชื่อเพื่อน', msg: e.message, retry: e.retryable ? reload : null, small: true })); return; }
     put(list,
