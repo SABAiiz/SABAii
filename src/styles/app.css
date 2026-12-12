@@ -2091,6 +2091,7 @@ body.tour-on #toast { z-index: 63; }
 .tr-skip { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px; height: 36px; padding: 0 14px; border-radius: 18px; z-index: 3;
   font: 600 14px var(--disp); color: rgba(255,255,255,.86); background: rgba(255,255,255,.12); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .tour[data-scene="end"] .tr-skip { opacity: 0; pointer-events: none; }
+.tour.skip-low .tr-skip { top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); } /* 0.53.68 ฉากนาฬิกา: เดิมปุ่มทับของที่ส่อง */
 
 .tr-card { position: absolute; left: 50%; width: min(360px, calc(100vw - 32px)); margin-left: calc(min(360px, calc(100vw - 32px)) / -2); z-index: 2;
   padding: 16px 16px 14px; border-radius: 24px; background: #fff; color: var(--ink); box-shadow: 0 24px 60px -18px rgba(0,0,0,.55);

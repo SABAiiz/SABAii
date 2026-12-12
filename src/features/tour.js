@@ -2,7 +2,7 @@
 //   ฉากในจอเดียวกัน = ช่องสว่าง "ไหล" ไปที่ใหม่ (สปริงเด้งนิด ๆ)
 //   ข้ามจอ (หน้าแรก ↔ หน้าโน้ต) = ม่านปิดเป็นจุด แอปเลื่อนเอง แล้วม่านเปิดที่ของชิ้นใหม่ (ไอริส)
 //   ท่าทาง (ดึงลง / ปัด / ลากเมนู) มีนิ้วผีทำให้ดู · ข้ามได้ทุกเมื่อ · Esc = ข้าม · ← → / Enter = ย้อน / ต่อไป
-//   เปิดเองหลังทำแบบสอบถามเสร็จ · ดูใหม่ได้ที่หน้าฉัน · prefs.toured = ดูจบหรือกดข้ามแล้ว
+//   เปิดจากปุ่ม "ดูวิธีใช้" หลังทำแบบสอบถามเสร็จ (0.50) · ดูใหม่ได้ที่หน้าฉัน · prefs.toured = ดูจบหรือกดข้ามแล้ว
 import { h, ic } from '../ui/kit.js';
 import { app, S, libOn } from './shared.js';
 import { setSnap, homeState, tourDetail } from './home.js';
@@ -23,7 +23,7 @@ const SCENES = [
   { id: 'lib', lib: true, at: '#note-lib', on: 'note', tasks: true, t: 'คลังโน้ต', s: 'ทุกอย่างที่จดหรือถ่ายไว้ รวมไว้ที่นี่แบบบอร์ด แตะโน้ตเพื่อเปิดงานนั้น' },
   { id: 'start', at: '#pane-note .fctl', on: 'detail', tasks: true, t: 'กดเริ่มทำ แอปจับเวลาให้', s: 'ทำเสร็จกดอีกที ได้ตราปั๊มเป็นรางวัล' },
   { id: 'clock', at: '#note-clock', on: 'detail', tasks: true, t: 'ตั้งเตือนแบบพูดเอา', s: 'แตะนาฬิกาแล้วพูด เช่น "หกโมงเย็น" หรือ "พรุ่งนี้เช้า"' },
-  { id: 'nav', at: '#nav', on: 'home', g: 'side', t: 'เมนูลากได้', s: 'แตะ หรือวางนิ้วแล้วลากไปหน้างาน ห้อง และหน้าฉัน' },
+  { id: 'nav', at: '#nav', on: 'home', g: 'side', t: 'เมนูลากได้', s: 'แตะ หรือวางนิ้วแล้วลากไปหน้าหลัก คลัง ห้อง และหน้าฉัน' },
   { id: 'end', at: null, on: 'home', t: 'พร้อมลุยแล้ว!', s: 'ดูวิธีใช้อีกครั้งได้ที่หน้า "ฉัน"' },
 ];
 
@@ -91,6 +91,7 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
     root.dataset.scene = sc.id;
     hole.classList.toggle('none', !r);
     place(hole, r || centerDot());
+    root.classList.toggle('skip-low', !!r && r.y < 70 && r.x + r.w > innerWidth - 100); // 0.53.68 ของที่ส่องอยู่มุมขวาบน (นาฬิกา) = ย้าย "ข้าม" ลงล่าง ไม่ทับ
     // นิ้วผี: วางกลางช่องสว่าง · ฉากปัด = กลางรูปโน้ต
     if (sc.g && r) { ghost.style.setProperty('--gx', (r.x + r.w / 2) + 'px'); ghost.style.setProperty('--gy', (r.y + r.h / 2) + 'px'); ghost.className = 'tr-ghost on g-' + sc.g; }
     if (quiet && card) { placeCard(card, r, sc.card); return; }

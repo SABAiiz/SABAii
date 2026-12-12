@@ -1,5 +1,5 @@
 // กฎของงานล้วน ๆ (ไม่แตะ DOM ไม่แตะฐานข้อมูล) — เทสต์ด้วย node ได้ตรง ๆ
-import { dueSortKey, daysBetween, addDaysYMD } from './dates.js';
+import { dueSortKey, daysBetween, addDaysYMD, fromYMD } from './dates.js';
 
 export const TYPES = {
   homework: 'การบ้าน',
@@ -78,6 +78,15 @@ export function applyFilter(tasks, key, today) {
   const list = tasks.filter(t => f.test(t, today));
   if (key === 'done') return list.sort((a, b) => (b.completed_at || '').localeCompare(a.completed_at || ''));
   return recommend(list);
+}
+
+/** 0.53.68 หมวดตามวันส่ง: "สัปดาห์นี้" = ถึงอาทิตย์นี้ (สัปดาห์เริ่มจันทร์) — ไม่ใช่ 7 วัน (วันศุกร์จะกินไปถึงพฤหัสหน้า) */
+export function dueGroup(due, today) {
+  const n = daysBetween(today, due);
+  if (n < 0) return 'late';
+  if (n === 0) return 'today';
+  if (n === 1) return 'tomorrow';
+  return n < 7 - (fromYMD(today).getDay() + 6) % 7 ? 'week' : 'later';
 }
 
 /** ค้นหาจากชื่อวิชา ชื่องาน รายละเอียด — ไม่สนตัวพิมพ์เล็กใหญ่ ช่องว่างหลายคำต้องเจอครบทุกคำ */

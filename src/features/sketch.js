@@ -92,11 +92,15 @@ function imgEl(o, onload) {
     c = { el, ready: false, wait: new Set() };
     el.onload = () => { c.ready = true; c.wait.forEach(f => f()); c.wait.clear(); };
     el.src = URL.createObjectURL(o.blob);
-    imgs.set(o.id, c);
+    imgs.set(o.id, c); trimImgs();
   }
   if (c && !c.ready && onload) c.wait.add(onload);
   return c?.ready ? c.el : null;
 }
+// 0.53.68 รูปที่เคยวาดค้างใน Map ตลอด (Image + object URL) → จำกัดจำนวน · ปิดหน้าเขียนแล้วคืนหมด
+const IMG_MAX = 40;
+function dropImg(id) { const c = imgs.get(id); if (!c) return; imgs.delete(id); if (c.el.src.startsWith('blob:')) URL.revokeObjectURL(c.el.src); }
+function trimImgs() { for (const [id, c] of imgs) { if (imgs.size <= IMG_MAX) break; if (c.ready) dropImg(id); } }
 
 function paper(ctx, kind, u, H = PH) {
   ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, PW, H);
@@ -364,8 +368,10 @@ export function drawPage(ctx, page, u, { hide = null, onImg = null, H = pageH(pa
 
 /** ภาพย่อหน้ากระดาษ (canvas) */
 export function thumb(page, px = 300) {
-  const c = h('canvas.pg-thumb', { width: px, height: Math.round(px * PH / PW), 'aria-hidden': 'true' });
-  const go = () => { const ctx = c.getContext('2d'); const k = px / PW; ctx.setTransform(k, 0, 0, k, 0, 0); drawPage(ctx, page, 1 / k * (px / 120), { onImg: go }); };
+  // 0.53.68 วาดตามความละเอียดจอ (สูงสุด 2 เท่า · ไม่เกินขนาดหน้าจริง) → ภาพย่อคม ไม่เบลอบนมือถือ
+  const W = Math.round(Math.max(px, Math.min(px * Math.min(2, globalThis.devicePixelRatio || 1), PW)));
+  const c = h('canvas.pg-thumb', { width: W, height: Math.round(W * PH / PW), 'aria-hidden': 'true' });
+  const go = () => { const ctx = c.getContext('2d'); const k = W / PW; ctx.setTransform(k, 0, 0, k, 0, 0); drawPage(ctx, page, 1 / k * (W / 120), { onImg: go }); };
   go();
   return c;
 }
@@ -402,10 +408,13 @@ export async function openSketch(bookId, pageId = null, fromEl = null, opts = {}
     dcolor: { pen: G.CHALKS[0], shape: G.CHALKS[0], text: G.CHALKS[0], ...pr.dcolor }, // สีชอล์กบนกระดานดำ
     z: 1, vx: 0, vy: 0, H: pageH(list[idx]),
     size: { pen: 1, hl: 1, text: 1, eraser: 1, shape: 1, ...pr.size },
-    sel: null, editing: null, hist: new Map(), saveT: 0, busy: false, penSeen: false, stay: !!opts.stay,
+    sel: null, editing: null, hist: new Map(), saveT: 0, busy: false, adding: false, penSeen: false, stay: !!opts.stay,
   });
   ed.savedPage = ed.page;
   if (ed.tool === 'img' || ed.tool === 'add') ed.tool = 'pen';
+  // 0.53.68 สลับแอป/ปิดแท็บ/โหลดใหม่ ระหว่างรอบันทึก 400 ms → บันทึกทันที เส้นไม่หาย
+  ed.onHide = e => { if (e.type === 'pagehide' || document.visibilityState === 'hidden') flush(); };
+  document.addEventListener('visibilitychange', ed.onHide); addEventListener('pagehide', ed.onHide);
   build();
   pushBack({ sketch: 1 });
   document.body.classList.add('sk-on');
@@ -678,6 +687,7 @@ function remember() {
 function undo() { step('u', 'r'); }
 function redo() { step('r', 'u'); }
 function step(from, to) {
+  if (ed.crop) { endCrop(false); return; } // 0.53.68 เลิกทำตอนครอป = ยกเลิกครอปเฉย ๆ (ไม่ยุ่งกองเลิกทำ/ทำซ้ำ)
   if (ed.editing) commitText();
   const hs = ed.hist.get(ed.page.id);
   if (!hs?.[from].length) return;
@@ -687,16 +697,22 @@ function step(from, to) {
 }
 function changed() { ed.page = G.settleZ(ed.page); redraw(); paintChrome(); queueSave(); } // 0.22.7: ของใหม่ขึ้นชั้นบนสุด
 function queueSave() { clearTimeout(ed.saveT); ed.saveT = setTimeout(flush, 400); }
+// 0.53.68 บันทึกพลาด = แจ้ง + คืน false (ไม่โยนต่อ) → ไม่มี rejection ลอย ๆ จากตัวหน่วงเวลา · ของยังค้างในหน้า รอบันทึกรอบหน้า
 async function flush(notify = false) {
   clearTimeout(ed.saveT);
-  while (ed.saving) await ed.saving;
-  if (!ed.page || ed.page === ed.savedPage) return;
+  while (ed.saving) await ed.saving.catch(() => {});
+  if (!ed.page || ed.page === ed.savedPage) return true;
   const sent = ed.page;
   ed.saving = app.store.savePage(sent, notify, ed.savedPage);
   try {
     const saved = await ed.saving;
     ed.savedPage = ed.page === sent ? saved : sent;
     if (ed.page === sent) ed.page = saved;
+    return true;
+  } catch (e) {
+    console.warn('savePage', e);
+    if (ed.open) toast('บันทึกหน้านี้ไม่สำเร็จ · ลองอีกครั้ง');
+    return false;
   } finally { ed.saving = null; }
 }
 
@@ -796,6 +812,12 @@ function bindPointer() {
   el.addEventListener('pointerdown', e => {
     if (ed.busy || e.target.closest('.sk-ta, .sk-toc a')) return;
     if (e.pointerType === 'pen') ed.penSeen = true;
+    // 0.53.68 กันฝ่ามือ: ใช้ปากกาอยู่ นิ้ว/ฝ่ามือที่แตะตอนปากกาจิ้มจอ = ไม่นับ (ไม่ตัดเส้น) · ปากกาลงตอนฝ่ามือวางค้าง = ทิ้งฝ่ามือ ปากกาเขียนได้
+    if (ed.penSeen && e.pointerType === 'touch' && [...ptrs.values()].some(p => p.type === 'pen')) return;
+    if (e.pointerType === 'pen' && ptrs.size) {
+      for (const [id, p] of ptrs) if (p.type === 'touch') ptrs.delete(id);
+      if (two && !ptrs.size) { two = null; ed.stage.style.removeProperty('--drag'); }
+    }
     ed.gesture = true;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
     el.setPointerCapture?.(e.pointerId);
@@ -825,7 +847,8 @@ function bindPointer() {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.delete(e.pointerId);
     if (!ptrs.size) setTimeout(() => { ed.gesture = false; keepSelVisible(); }, 0);
-    if (two) { if (!ptrs.size) panEnd(); return; }
+    // 0.53.68 ถ่างซูมแล้วยกนิ้วไม่พร้อมกัน → ตั้งจุดเริ่มใหม่จากนิ้วที่เหลือ (ไม่เด้งกลับขนาดเดิม) · ปัดเปลี่ยนหน้าไม่ต้อง
+    if (two) { if (!ptrs.size) panEnd(); else if (two.mode !== 'swipe') { const { mode, n, t0, three } = two; panStart(); Object.assign(two, { mode, n, t0, three }); } return; }
     if (e.type === 'pointercancel') { cancel(); return; }
     if (g) end(at(e), e);
   };
@@ -1467,7 +1490,7 @@ async function insertImage(camera = false, pol = null) {
   let blob;
   try { ({ blob } = await prepareImage(file)); } catch (e) { toast(e.message); return; }
   const el = new Image(); el.src = URL.createObjectURL(blob);
-  try { await el.decode(); } catch { toast('เปิดรูปนี้ไม่ได้'); return; }
+  try { await el.decode(); } catch { URL.revokeObjectURL(el.src); toast('เปิดรูปนี้ไม่ได้'); return; } // 0.53.68 คืน URL ที่เปิดไม่ได้
   const r = el.naturalHeight / el.naturalWidth;
   let w = 640, hh = w * r; if (hh > 820) { hh = 820; w = hh / r; }
   const cy = (ed.sh * .42 - ed.vy) / sc(); // กลางจอที่กำลังดูอยู่
@@ -1497,7 +1520,7 @@ function paintStrip() {
   const list = pagesNow();
   put(ed.strip, list.map((p, i) => h('button.sk-film' + (i === ed.idx ? '.on' : ''), { type: 'button', role: 'option', 'aria-selected': String(i === ed.idx), 'aria-label': `หน้า ${i + 1}`,
     onclick: () => { toggleStrip(); turnTo(i); } }, thumb(p.id === ed.page.id ? ed.page : p, 120), h('span', String(i + 1)))),
-    h('button.sk-film.add', { type: 'button', 'aria-label': 'เพิ่มหน้าใหม่', onclick: async () => { toggleStrip(); await flush(); const p = await app.store.addPage(ed.book.id); turnTo(pagesNow().findIndex(x => x.id === p.id)); }, html: '<i>' + si('plus') + '</i><span>ใหม่</span>' }));
+    h('button.sk-film.add', { type: 'button', 'aria-label': 'เพิ่มหน้าใหม่', onclick: () => { if (!ed.adding) toggleStrip(); newPage(); }, html: '<i>' + si('plus') + '</i><span>ใหม่</span>' }));
   requestAnimationFrame(() => ed.strip.querySelector('.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }));
 }
 
@@ -1509,7 +1532,7 @@ function toggleSide() {
   ed.sideOpen = !ed.sideOpen; ed.sideKey = null;
   layout();
 }
-async function addPageEnd() { await flush(); const p = await app.store.addPage(ed.book.id); turnTo(pagesNow().findIndex(x => x.id === p.id)); }
+const addPageEnd = () => newPage();
 function paintSide() {
   if (!ed.side) return;
   const on = sideOn();
@@ -1849,7 +1872,7 @@ function clearPage() {
   toast('ล้างหน้าแล้ว', { label: 'เลิกทำ', run: undo });
 }
 async function dupPage() { await flush(); const p = await app.store.duplicatePage(ed.page.id); if (p) { await turnTo(pagesNow().findIndex(x => x.id === p.id)); toast('ทำสำเนาหน้าแล้ว'); } }
-async function addAfter() { await flush(); const p = await app.store.addPage(ed.book.id, ed.page.id); turnTo(pagesNow().findIndex(x => x.id === p.id)); }
+const addAfter = () => newPage(ed.page.id);
 async function delPage() {
   const n = pagesNow().length;
   const ok = await confirmBox({ title: n > 1 ? `ลบหน้า ${ed.idx + 1}?` : 'ล้างหน้าเดียวของสมุด?', body: 'ลบแล้วกู้คืนไม่ได้', ok: 'ลบ', danger: true });
@@ -1865,23 +1888,32 @@ async function delPage() {
 
 /* ---------- พลิกหน้า: ภาพหน้าเดิมพลิกออกทางซ้ายทั้งจอ ---------- */
 async function turn(d) {
-  if (ed.busy) return;
+  if (ed.busy || ed.adding) return;
   const n = pagesNow().length;
-  if (d > 0 && ed.idx === n - 1) {
-    await flush();
-    const p = await app.store.addPage(ed.book.id);
-    return turnTo(pagesNow().findIndex(x => x.id === p.id), true);
-  }
+  if (d > 0 && ed.idx === n - 1) return newPage();
   turnTo(ed.idx + d);
+}
+/** 0.53.68 เพิ่มหน้า (ท้ายเล่ม หรือถัดจาก after) — ตั้งธงก่อน await กันแตะ "+" รัว ๆ แล้วได้สองหน้า */
+async function newPage(after = null) {
+  if (ed.busy || ed.adding) return;
+  ed.adding = true;
+  try {
+    if (!await flush()) return;
+    const p = await app.store.addPage(ed.book.id, after);
+    if (ed.open) await turnTo(pagesNow().findIndex(x => x.id === p.id), true);
+  } finally { ed.adding = false; }
 }
 async function turnTo(i, fresh = false) {
   const list = pagesNow();
   if (i < 0 || i >= list.length || i === ed.idx || ed.busy) { if (fresh === false && i === ed.idx) paintChrome(); return; }
   ed.busy = true;
+  try { await flipTo(i); } finally { ed.busy = false; } // 0.53.68 บันทึกพลาด/โยนกลางทาง ต้องไม่ค้าง busy จนหน้าเขียนแข็ง
+}
+async function flipTo(i) {
   if (ed.editing) commitText();
   setSel(null);
   cancelAnimationFrame(ed.flingR); cancelAnimationFrame(ed.glideR);
-  await flush();
+  if (!await flush()) return; // บันทึกไม่ผ่าน = อยู่หน้าเดิม ของไม่หาย
   const dir = i > ed.idx ? 1 : -1, next = pagesNow()[i];
   const flipper = h('canvas.sk-flip', { width: ed.base.width, height: ed.base.height });
   const fx = flipper.getContext('2d');
@@ -1901,7 +1933,6 @@ async function turnTo(i, fresh = false) {
   shade.animate([{ opacity: dir > 0 ? 0 : .45 }, { opacity: .45, offset: .5 }, { opacity: dir > 0 ? .45 : 0 }], { duration: dur, fill: 'forwards' });
   try { await a.finished; } catch {}
   flipper.remove(); shade.remove();
-  ed.busy = false;
   app.store.updateBook(ed.book.id, { last_page: ed.page.id }).catch(() => {});
 }
 
@@ -1939,6 +1970,7 @@ export async function closeSketch(fromPop = false) {
   if (!fromPop) dropBack('sketch');
   const root = ed.root, pageId = ed.page.id;
   document.removeEventListener('keydown', ed.onKey);
+  document.removeEventListener('visibilitychange', ed.onHide); removeEventListener('pagehide', ed.onHide);
   ed.ro.disconnect();
   if (!ed.stay) { app.svTab = 'notes'; if (location.hash !== homeOf(ed.book)) location.hash = homeOf(ed.book); }
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -1958,6 +1990,7 @@ export async function closeSketch(fromPop = false) {
     await new Promise(r => setTimeout(r, 200));
   }
   root.remove();
+  for (const id of [...imgs.keys()]) if (imgs.get(id).ready) dropImg(id); // 0.53.68 คืนรูปที่ค้าง (ภาพย่อรอบหน้าโหลดใหม่เอง)
   Object.assign(ed, { open: false, closing: false, root: null });
 }
 

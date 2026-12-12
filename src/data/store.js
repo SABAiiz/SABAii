@@ -65,6 +65,24 @@ export function createStore(db, { now = () => new Date() } = {}) {
     try { return await next; } finally { if (pageWrites.get(id) === next) pageWrites.delete(id); }
   }
 
+  // 0.53.68 นับการเขียน — reload() อ่านฐานอยู่แล้วมีการเขียนแทรก = อ่านใหม่ (ไม่เอาของเก่าทับของที่เพิ่งแก้ในหน่วยความจำ)
+  let writes = 0;
+  const raw = db;
+  db = { ...raw, put: (s, v) => raw.put(s, v).finally(() => { writes++; }), del: (s, k) => raw.del(s, k).finally(() => { writes++; }) };
+  if (raw.local) db.local = (s, v) => raw.local(s, v).finally(() => { writes++; });
+  const readAll = () => Promise.all(['tasks', 'subjects', 'attachments', 'books', 'pages', 'prefs'].map(n => raw.all(n)));
+  /** 0.53.68 แท็บอื่นเขียนฐานเดียวกัน → โหลดสถานะในหน่วยความจำใหม่จากเครื่อง (ไม่สร้างวิชาตั้งต้น ไม่ลบอะไร) */
+  async function reload() {
+    for (let i = 0; i < 5; i++) {
+      const n = writes, [tasks, subjects, attachments, books, pages, prefs] = await readAll();
+      if (n !== writes && i < 4) continue;
+      Object.assign(state, { tasks, subjects, attachments, books, pages, prefs: Object.fromEntries(prefs.map(p => [p.key, p.value])) });
+      attachmentIndex = null;
+      emit();
+      return state;
+    }
+  }
+
   async function load() {
     const [tasks, subjects, attachments, books, pages, prefs] =
       await Promise.all(['tasks', 'subjects', 'attachments', 'books', 'pages', 'prefs'].map(n => db.all(n)));
@@ -104,15 +122,21 @@ export function createStore(db, { now = () => new Date() } = {}) {
   }
 
   /** บันทึกร่างงานหลายชิ้นพร้อมกัน — กันซ้ำด้วย draft_key (กดบันทึกสองทีต้องไม่ได้งานสองชุด) */
+  // 0.53.68 กดบันทึกสองทีติดกัน: สองรอบผ่านด่านเช็กก่อน await พร้อมกัน → จำ draft_key ที่กำลังบันทึกไว้ด้วย
+  const savingDrafts = new Set();
   async function addTasks(drafts) {
     const saved = [];
     for (const d of drafts) {
-      if (d.draft_key && state.tasks.some(t => t.draft_key === d.draft_key && isLive(t))) continue;
-      let subject_id = d.subject_id || null;
-      if (!subject_id && d.subject_name) subject_id = (await ensureSubject(d.subject_name)).id;
-      const t = makeTask({ ...d, subject_id }, iso());
-      if (d.draft_key) t.draft_key = d.draft_key;
-      saved.push(await putTask(t, false));
+      const k = d.draft_key;
+      if (k && (savingDrafts.has(k) || state.tasks.some(t => t.draft_key === k && isLive(t)))) continue;
+      if (k) savingDrafts.add(k);
+      try {
+        let subject_id = d.subject_id || null;
+        if (!subject_id && d.subject_name) subject_id = (await ensureSubject(d.subject_name)).id;
+        const t = makeTask({ ...d, subject_id }, iso());
+        if (k) t.draft_key = k;
+        saved.push(await putTask(t, false));
+      } finally { if (k) savingDrafts.delete(k); }
     }
     emit();
     return saved;
@@ -351,6 +375,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
 
   /** ระบบซิงก์เขียนลงเครื่องเองแล้ว (ไม่ผ่านที่นี่ จะได้ไม่วนกลับไปเข้าคิวส่ง) — อัปเดตสถานะในหน่วยความจำแล้วแจ้งจอครั้งเดียว */
   function applyRemote(changes, notify = changes.length > 0) {
+    if (changes.length) writes++;
     for (const { store: name, key, value } of changes) {
       if (name === 'prefs') { if (value) state.prefs[key] = value.value; else delete state.prefs[key]; continue; }
       const list = state[name], i = list.findIndex(x => x.id === key);
@@ -361,7 +386,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
   }
 
   return {
-    state, load, applyRemote, withPage, subscribe: fn => (listeners.add(fn), () => listeners.delete(fn)),
+    state, load, reload, applyRemote, withPage, subscribe: fn => (listeners.add(fn), () => listeners.delete(fn)),
     addTasks, patchTask, removeTask, restoreTask, purgeTask,
     addAttachment, removeAttachment, linkPage, attachmentsOf, setThumbnail,
     ensureSubject, updateSubject, deleteSubject,

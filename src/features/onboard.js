@@ -111,13 +111,15 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
   async function finish() {
     next.disabled = true;
     const st = app.store;
-    await st.setPref('display_name', ans.name.trim().slice(0, 40), false);
-    for (const sj of S().subjects) { const hidden = !ans.subj.has(sj.id); if (!!sj.hidden !== hidden) await st.updateSubject(sj.id, { hidden }); }
-    await st.setPref('note_theme', ans.style, false);
-    const has = S().tasks.some(t => t.source === 'sample');
-    if (ans.samples === true && !has) await st.addSamples(); else if (ans.samples === false && has) await st.removeSamples(); // ไม่ได้ถาม (ครั้งแรก) = ไม่แตะ
-    await st.setPref('onboarded_at', new Date().toISOString(), false);
-    await st.setPref('onboarded', true);
+    try {
+      await st.setPref('display_name', ans.name.trim().slice(0, 40), false);
+      for (const sj of S().subjects) { const hidden = !ans.subj.has(sj.id); if (!!sj.hidden !== hidden) await st.updateSubject(sj.id, { hidden }); }
+      await st.setPref('note_theme', ans.style, false);
+      const has = S().tasks.some(t => t.source === 'sample');
+      if (ans.samples === true && !has) await st.addSamples(); else if (ans.samples === false && has) await st.removeSamples(); // ไม่ได้ถาม (ครั้งแรก) = ไม่แตะ
+      await st.setPref('onboarded_at', new Date().toISOString(), false);
+      await st.setPref('onboarded', true);
+    } catch (e) { next.disabled = false; toast(e?.message ? `บันทึกไม่สำเร็จ · ${e.message}` : 'บันทึกไม่สำเร็จ ลองกดอีกครั้งนะ'); return; } // 0.53.68 เดิมล้ม = ปุ่มถัดไปค้างกดไม่ได้
     const toRoom = !redo && joining();
     location.hash = toRoom ? '#/room' : '#/home';
     close();

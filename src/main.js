@@ -37,7 +37,8 @@ function keepFresh() {
   }).catch(() => {});
   sw.addEventListener('controllerchange', () => { if (hadOld) pending = true; });
   // เปิดกล่อง/พิมพ์ค้าง/วาด/อ่านด้วยกันอยู่ = ยังไม่โหลดใหม่ (กันของหาย) · รอสลับออกรอบหน้า
-  const busy = () => route().name === 'book' || document.querySelector('.modal, #onboard, .mscrim, #study, #chat, body.has-study-bar, [contenteditable="true"]') ||
+  // 0.53.68 หน้าเขียน (#sk) เปิดได้จากหน้าวิชา/หน้าหลักด้วย ไม่ใช่แค่ #/book → นับเป็นไม่ว่างเสมอ
+  const busy = () => route().name === 'book' || document.querySelector('#sk, .modal, #onboard, .mscrim, #study, #chat, body.has-study-bar, [contenteditable="true"]') ||
     [...document.querySelectorAll('textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file])')].some(el => el.value);
   document.addEventListener('visibilitychange', () => { if (pending && document.visibilityState === 'hidden' && !busy()) location.reload(); });
 }
