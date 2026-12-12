@@ -1,0 +1,58 @@
+name: SABAii production audit
+
+"on":
+  push:
+    branches: [qa/production-check]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production:
+    name: Live app startup and headers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24.x"
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Measure a signed-out app with an empty and a reused cache
+        run: node validation/production-startup.cjs
+
+  policy:
+    name: Items policy regression on PostgreSQL 17
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24.x"
+      - name: Compare policy behavior and verify statement-level header lookup
+        env:
+          PGPASSWORD: fixture
+        run: psql -h 127.0.0.1 -U postgres -d postgres -X -v ON_ERROR_STOP=1 -f validation/items-read-policy.sql
+      - name: Run app unit tests
+        run: node --test --test-isolation=none tests/*.test.mjs
