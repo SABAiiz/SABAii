@@ -5385,3 +5385,29 @@ html[data-size="tablet"] body.note-mode #note-peek { font-size: 16px; }
 .rm-pill i.rlogo.pill { background: linear-gradient(135deg, var(--ta, #F3F7FF), var(--tb, #D9E7FF)); }
 .rm-pill i.rlogo.pill i { width: auto; height: auto; background: none; border-radius: 0; }
 .rm-pill i[style*="--c"] { color: #0B1B4D; }
+
+/* 0.53.69 ชื่อห้อง ⌄ + แผ่นสลับห้อง (แบบ 4) — แทนแถวชิปห้องบนสุด */
+.rm-cover > .rm-cv-bg + .rm-cv-id { margin-top: 8px; }
+.rm-switch-open { gap: 8px; }
+.rm-dd { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--tink, #0B1B4D) 9%, transparent); }
+.rm-cover .rm-title .rm-dd svg { width: 18px; height: 18px; color: var(--tink, var(--ink)); }
+.rm-ddn { position: absolute; top: -6px; right: -8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--error, #E2453A); color: #fff; font: 800 10.5px/18px Inter, sans-serif; text-align: center; border: 2px solid #fff; }
+.rsw-sub { margin: -4px 0 10px; color: var(--text-2); font-size: 13px; }
+.rsw-list { display: flex; flex-direction: column; gap: 2px; }
+.rsw-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; margin: 0 -10px; width: calc(100% + 20px); border-radius: 16px; text-align: left; background: none; }
+.rsw-row:active { background: var(--mist, #F1F4FA); }
+.rsw-row.cur { background: #E7F0FE; }
+.rsw-logo { width: 44px; height: 44px; border-radius: 14px; flex: none; }
+.rsw-row .rlogo.rsw-logo { --s: 44px; width: 44px; height: 44px; border-radius: 14px; font-size: 20px; }
+.rsw-ic { display: grid; place-items: center; background: var(--c); color: var(--ink); }
+.rsw-ic svg { width: 22px; height: 22px; }
+.rsw-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.rsw-tx b { font: 700 15px/1.25 Anuphan, sans-serif; color: var(--ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rsw-st { font: 600 12px/1.3 Anuphan, sans-serif; color: var(--text-2); }
+.rsw-st.b { color: #0756C2; }
+.rsw-st.cur { color: #0A6CF1; }
+.rsw-ck svg { width: 20px; height: 20px; color: #0A6CF1; }
+.rsw-go svg { width: 18px; height: 18px; color: var(--text-3, #98A2B8); }
+.rsw-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--error, #E2453A); color: #fff; font: 800 11.5px/22px Inter, sans-serif; text-align: center; }
+.rsw-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+
