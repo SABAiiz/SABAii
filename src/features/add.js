@@ -85,25 +85,27 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   try { tg = await targetRow({ room, onChange: () => tg && paint() }); } // 0.38 บันทึกไปที่ งานฉัน / ห้อง
   catch (e) { handOff?.(null); throw e; } // เปิดกล่องไม่ได้ = อย่าทิ้งช่องชั่วคราวค้างไว้
 
-  const merged = d => { const o = ov.get(d.title) || {}; return { ...d, subject_id: o.subject_id !== undefined ? o.subject_id : d.subject_id, due_date: o.due_date !== undefined ? o.due_date : d.due_date }; };
-  const pickFor = (title, field, v) => { ov.set(title, { ...ov.get(title), [field]: v }); paint(); };
-  const current = () => drafts.filter((d, i) => drafts.length === 1 || !skip.has(i)).map(merged);
+  // 0.53.68 กุญแจ = ชื่องาน + ลำดับที่ซ้ำ ("การบ้าน" 2 งาน = คนละกุญแจ ไม่แชร์ชิป/การกางกัน) · พิมพ์บรรทัดอื่นต่อ ค่าที่เลือกไว้ยังอยู่
+  const kOf = i => drafts[i].title + '#' + drafts.slice(0, i).filter(x => x.title === drafts[i].title).length;
+  const merged = (d, i) => { const o = ov.get(kOf(i)) || {}; return { ...d, subject_id: o.subject_id !== undefined ? o.subject_id : d.subject_id, due_date: o.due_date !== undefined ? o.due_date : d.due_date }; };
+  const pickFor = (k, field, v) => { ov.set(k, { ...ov.get(k), [field]: v }); paint(); };
+  const current = () => drafts.map(merged).filter((d, i) => drafts.length === 1 || !skip.has(i));
   function paint() {
     drafts = draftsFromText(ta.value, { now: new Date(), subjects: S().subjects });
     if (!drafts.length && img) drafts = [{ title: 'งานจากรูป', subject_id: null, type: 'homework', due_date: null, due_time: null }];
     const list = current(), many = drafts.length > 1;
-    if (!many) open = drafts[0]?.title ?? null; // งานเดียว = กางชิปไว้ตลอด (แบบเดิม)
-    else if (!list.some(d => d.title === open)) open = null;
+    if (!many) open = drafts.length ? kOf(0) : null; // งานเดียว = กางชิปไว้ตลอด (แบบเดิม)
+    else if (!drafts.some((d, i) => !skip.has(i) && kOf(i) === open)) open = null;
     preview.replaceChildren(
       ...(many ? [h('p.qcount', `แยกได้ ${list.length} งาน` + (skip.size ? ` · ตัดออก ${skip.size}` : '') + ' · แตะงานเพื่อแก้วิชา/วันส่ง')] : []),
       ...drafts.map((raw, i) => {
         if (skip.has(i) && many) return null;
-        const d = merged(raw), isOpen = d.title === open;
+        const k = kOf(i), d = merged(raw, i), isOpen = k === open;
         const info = [badge(subj(d.subject_id)), h('div', h('b', d.title), h('small', dueText(d), !d.subject_id ? h('span.qneed', 'เลือกวิชา') : ''))];
         return h('div.qrow' + (isOpen && many ? '.open' : ''),
-          many ? h('button.qmain', { type: 'button', 'aria-expanded': String(isOpen), 'aria-label': `แก้วิชาหรือวันส่งของ "${d.title}"`, onclick: () => { open = isOpen ? null : d.title; paint(); } }, info) : h('div.qmain', info),
+          many ? h('button.qmain', { type: 'button', 'aria-expanded': String(isOpen), 'aria-label': `แก้วิชาหรือวันส่งของ "${d.title}"`, onclick: () => { open = isOpen ? null : k; paint(); } }, info) : h('div.qmain', info),
           many ? h('button.iconbtn.qx', { 'aria-label': `ไม่เอา "${d.title}"`, html: ic('close'), onclick: () => { skip.add(i); paint(); } }) : '',
-          isOpen ? h('div.qedit', subjChips(d.subject_id, id => pickFor(d.title, 'subject_id', id)), dayChips(d.due_date, v => pickFor(d.title, 'due_date', v))) : '');
+          isOpen ? h('div.qedit', subjChips(d.subject_id, id => pickFor(k, 'subject_id', id)), dayChips(d.due_date, v => pickFor(k, 'due_date', v))) : '');
       }).filter(Boolean));
     saveBtn.disabled = !list.length;
     saveBtn.textContent = tg.label(list.length);
@@ -223,9 +225,19 @@ export function editTask(id) {
   const est = h('input.field', { type: 'number', id: 'e-est', min: 5, step: 5, value: t.est_min ? String(t.est_min) : '', placeholder: 'ไม่ระบุ' });
   const desc = h('textarea.field.short', { id: 'e-desc', placeholder: 'รายละเอียด' }); desc.value = t.description || '';
   const lab = (id2, txt, el) => h('div', h('label.flabel', { for: id2 }, txt), el);
-  const notes = notesOf(id);
+  // 0.53.68 ลบโน้ต = วาดแถบโน้ตใหม่อย่างเดียว (เดิมปิดแล้วเปิดใหม่ → ที่แก้ไว้หายหมด)
+  const notesBox = h('div');
+  const paintNotes = () => { const notes = notesOf(id); notesBox.replaceChildren(notes.length ? h('div', h('label.flabel', `โน้ต ${notes.length} รายการ`), h('div.strip', notes.map(a => h('div.notewrap', miniOf(a),
+    h('button.del', { 'aria-label': 'ลบโน้ตนี้', html: ic('trash'), onclick: async () => {
+      if (!await confirmBox({ title: 'ลบโน้ตนี้?', ok: 'ลบ', danger: true })) return;
+      await app.store.removeAttachment(a.id); paintNotes();
+    } }))))) : ''); };
+  paintNotes();
+  // 0.53.68 กดกลับ = ถามก่อนถ้าแก้ช่องไหนก็ตาม (เดิมดูแค่ชื่อ → แก้วัน/วิชา/เวลาแล้วหายเงียบ)
+  const vals = () => JSON.stringify([title.value.trim(), st.subject_id || null, st.due_date || null, time.value, type.value, place.value.trim(), est.value, desc.value.trim()]);
+  const v0 = vals(), dirty = () => vals() !== v0;
   openModal({
-    title: 'แก้ไขงาน', isDirty: () => title.value.trim() !== t.title,
+    title: 'แก้ไขงาน', isDirty: dirty,
     body: h('div', title,
       h('div.flabel', 'วิชา'), subjBox,
       h('div.flabel', 'วันส่ง'), dayBox,
@@ -239,11 +251,7 @@ export function editTask(id) {
         : h('button.list-btn', { id: 'e-share', onclick: () => { closeModal(); setTimeout(() => shareExisting(t, (opts, go) => openModal({ title: 'ส่งให้ห้องไหน',
           body: h('div.sh-pick', opts.map(([rid, label]) => h('button.list-btn', { onclick: () => { closeModal(); go(rid); } }, h('span.lk', label)))) })), 320); },
           html: ic('users') + '<span>ส่งให้เพื่อนในห้อง</span>' })) : '',
-      notes.length ? h('div', h('label.flabel', `โน้ต ${notes.length} รายการ`), h('div.strip', notes.map(a => h('div.notewrap', miniOf(a),
-        h('button.del', { 'aria-label': 'ลบโน้ตนี้', html: ic('trash'), onclick: async () => {
-          if (!await confirmBox({ title: 'ลบโน้ตนี้?', ok: 'ลบ', danger: true })) return;
-          await app.store.removeAttachment(a.id); closeModal(); editTask(id);
-        } }))))) : ''),
+      notesBox),
     foot: [
       h('button.btn.danger', { onclick: async () => {
         if (!await confirmBox({ title: 'ลบงานนี้?', body: 'กู้คืนได้ทันทีจากปุ่ม "เลิกทำ" หลังลบ', ok: 'ลบงาน', danger: true })) return;

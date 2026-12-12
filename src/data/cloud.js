@@ -83,6 +83,8 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     if (!session?.refresh_token) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
     // เปิดหลายแท็บ: refresh token ใช้ได้ครั้งเดียว — แท็บอื่นต่ออายุไปแล้ว = ใช้ของใหม่ใน storage แทนของเก่าในหน่วยความจำ
     const newer = () => { try { const s = JSON.parse(storage.getItem(AUTH_KEY) || 'null'); return s?.refresh_token && s.user?.id === session?.user?.id && s.refresh_token !== session?.refresh_token ? s : null; } catch { return null; } };
+    // 0.53.68 ล้าง refreshing ทุกทางออก (รวมทางรับ token ที่แท็บอื่นต่ออายุแล้ว return ก่อน try) — ไม่งั้นรอบหน้าได้ promise เก่าที่จบแล้ว → 401 ถาวร
+    //   .finally อยู่นอกตัวฟังก์ชัน = รันหลังกำหนดค่า refreshing เสมอ แม้ฟังก์ชันจบทันทีไม่มี await
     refreshing ||= (async () => {
       let s = newer();
       if (s) { session = s; if (s.expires_at - now() > 60_000) return; }
@@ -95,8 +97,8 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
         // refresh token ใช้ไม่ได้แล้ว = ต้องเข้าสู่ระบบใหม่ · 429 (ขอบ่อยไป เช่นเน็ตโรงเรียนใช้ IP เดียวกัน) / 5xx = ลองใหม่ทีหลัง ไม่เตะออก
         if (!e.offline && [400, 401, 403].includes(e.status)) save(null);
         throw e;
-      } finally { refreshing = null; }
-    })();
+      }
+    })().finally(() => { refreshing = null; });
     return refreshing;
   }
   async function token() {
@@ -177,6 +179,19 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     async push(items) {
       const r = await api('/rest/v1/rpc/sync_push', { method: 'POST', body: { p_items: items } });
       return r.json();
+    },
+    /** 0.53.68 แถวบนคลาวด์ตาม kind+id (ใช้ตอน sync_push ไม่รับบางแถวเพราะของคลาวด์ใหม่กว่า → เอาของคลาวด์มาแทน) */
+    async items(list) {
+      const byKind = new Map();
+      for (const { kind, id } of list) byKind.set(kind, [...(byKind.get(kind) || []), id]);
+      const out = [];
+      for (const [kind, ids] of byKind) {
+        const q = ids.map(id => '"' + String(id).replace(/["\\]/g, '\\$&') + '"').join(',');
+        const r = await api(`/rest/v1/items?select=kind,id,data,deleted,updated_at,seq&kind=eq.${encodeURIComponent(kind)}&id=in.(${encodeURIComponent(q)})`,
+          { headers: { 'X-Client-Info': 'sabaii-notebook-v2' } });
+        out.push(...await r.json());
+      }
+      return out;
     },
 
     async readPage(id, mutation = null, includeLegacy = false) {

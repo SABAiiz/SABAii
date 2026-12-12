@@ -145,7 +145,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
     const b = await s.addBook({ title: 'สมุดฟิสิกส์' }); const p = s.pagesOf(b.id)[0];
     await s.savePage({ ...p, strokes: [{ id: 'k1', t: 'pen', c: '#0B1B4D', w: 6, p: [100, 100, .5, 400, 300, .5] }], texts: [{ id: 'k2', x: 80, y: 500, w: 600, s: 40, c: '#0B1B4D', v: 'F = ma' }] }); });
   await wait(2500);
-  await A.page.goto(BASE + '#/me/set'); await wait(800);
+  await A.page.goto(BASE + '#/me'); await wait(800);
   check('ส่งรหัสลับ PKCE ตอนแลก code (ไม่ได้อยู่ในลิงก์)', !!lastVerifier && !calls.some(c => c.includes(lastVerifier)));
   check('งานที่เพิ่มขึ้นบัญชีเอง', [...rows.values()].some(r => r.kind === 'task' && r.data.title === 'ทำการบ้านเลขบทที่ 3'));
   check('สมุด: เล่ม + หัวหน้าเป็นแถว · เนื้อหาบันทึกแยก', [...rows.values()].some(r => r.kind === 'book' && r.data.title === 'สมุดฟิสิกส์') && notebookBodies.size > 0);
@@ -155,7 +155,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   check('กล่องบัญชี: อีเมล · สถานะ · ออกจากระบบ · ลบบัญชี', await A.page.locator('.accuser').getByText(EMAIL).isVisible() && await A.page.locator('#acc-out').isVisible() && await A.page.locator('#acc-del').isVisible());
   await shot(A.page, 'acc-5-account');
   await A.page.keyboard.press('Escape'); await wait(300);
-  await A.page.reload(); await A.page.waitForSelector('.mlist'); await wait(300);
+  await A.page.reload(); await A.page.waitForSelector('.mecard'); await wait(300);
   check('เปิดแอปใหม่ = ยังเข้าสู่ระบบอยู่ ไม่ต้องเข้าใหม่', !(await A.page.locator('#login').count()));
   // แก้งานแล้วซิงก์เอง (หน่วง ~1.5 วินาที)
   await A.page.evaluate(() => { const t = window.__sabaii.state.tasks.find(t => t.title.startsWith('ทำการบ้าน')); return window.__sabaii.patchTask(t.id, { status: 'done' }); });
@@ -166,7 +166,12 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   // ----- เครื่อง B -----
   const B = await newDevice(browser);
   await B.page.goto(BASE); await B.page.waitForSelector('#login');
-  await google(B.page); await wait(2000);
+  await google(B.page);
+  // รอจนซิงก์ครบจริง (งาน + สมุด + เนื้อหาหน้า) แทนรอเวลาตายตัว — เครื่องช้า 2 วิไม่พอ
+  await B.page.waitForFunction(() => { const s = window.__sabaii?.state; if (!s || s.prefs.onboarded !== true) return false;
+    const b = s.books.find(b => b.title === 'สมุดฟิสิกส์'), p = b && s.pages.find(p => p.book_id === b.id);
+    return s.tasks.some(t => t.title === 'ทำการบ้านเลขบทที่ 3' && t.status === 'done') && p && !p.need_body && p.strokes.length === 1; }, null, { timeout: 15000 }).catch(() => {});
+  await wait(300);
   check('เครื่อง B = บัญชีเดิม → ไม่ถามแบบสอบถามซ้ำ · ได้ชื่อเล่นเดิม', !(await B.page.locator('#onboard').count()) && await B.page.evaluate(() => window.__sabaii.state.prefs.onboarded === true && window.__sabaii.state.prefs.display_name === 'มิ้นท์'));
   const bt = await B.page.evaluate(() => window.__sabaii.state.tasks.filter(t => !t.deleted_at).map(t => ({ title: t.title, status: t.status, subj: window.__sabaii.state.subjects.find(s => s.id === t.subject_id)?.name })));
   check('เครื่อง B เข้าบัญชีเดียวกัน → เห็นงาน (สถานะ + วิชาตรง)', bt.length === 1 && bt[0].title === 'ทำการบ้านเลขบทที่ 3' && bt[0].status === 'done' && bt[0].subj === 'คณิตศาสตร์', JSON.stringify(bt));
@@ -176,7 +181,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   check('เครื่อง B เห็นสมุด + ลายมือ + ข้อความในหน้า', bp && bp.strokes === 1 && bp.text === 'F = ma' && !bp.need, JSON.stringify(bp));
   await B.page.goto(BASE + '#/notebook'); await wait(600);
   await shot(B.page, 'acc-7-b-notebook');
-  await B.page.goto(BASE + '#/me/set'); await wait(400);
+  await B.page.goto(BASE + '#/me'); await wait(400);
 
   // หลุดจากระบบกลางทาง (refresh token ใช้ไม่ได้แล้ว) → หน้าเข้าสู่ระบบทับแอป · งานในเครื่องยังอยู่
   refreshDead = true;
@@ -187,7 +192,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   refreshDead = false;
 
   // B ออกจากระบบ → ล้างเครื่อง → หน้าเข้าสู่ระบบ
-  check('ALT ตั้งค่า (#/me/set) มีปุ่มออกจากระบบให้เห็นเลย (ไม่ต้องเปิดกล่องบัญชี)', await B.page.locator('#me-out').isVisible());
+  check('หน้าฉันมีปุ่มออกจากระบบให้เห็นเลย (ไม่ต้องเปิดกล่องบัญชี)', await B.page.locator('#me-out').isVisible());
   await B.page.locator('#me-out').scrollIntoViewIfNeeded(); await shot(B.page, 'acc-5b-me-signout');
   await B.page.click('#me-out'); await wait(600);
   check('กดออกจากระบบ → ถามยืนยันก่อน ยังไม่ออก', await B.page.locator('.confirm').isVisible() && await B.page.evaluate(() => !!localStorage.getItem('sabaii-auth')));

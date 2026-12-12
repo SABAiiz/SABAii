@@ -5,9 +5,14 @@
 import { h, ic, glyph, put, toast, openModal, closeModal, onBack, pushBack, dropBack } from '../ui/kit.js';
 
 const KEY = 'sabaii-study', STICKERS = ['👏', '🔥', '💪'];
-let ctx = null, st = read(), open = false, overlay = null, bar = null;
+// 0.53.68 ที่เก็บในเครื่องผูกกับห้อง (held.room) · st = เฉพาะตอนห้องที่เปิดอยู่ตรงกัน → สลับห้องแล้วไม่ไปนั่งห้องอื่น/ไม่หาการ์ดผิดห้อง
+let ctx = null, held = read(), st = null, open = false, overlay = null, bar = null;
 function read() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } }
-function save() { try { st ? localStorage.setItem(KEY, JSON.stringify(st)) : localStorage.removeItem(KEY); } catch {} }
+const roomId = () => ctx?.view()?.room?.id || null;
+function save() {
+  held = st || (held && held.room !== roomId() ? held : null); // จบในห้องนี้ = ลบ · ของห้องอื่นยังเก็บไว้
+  try { held ? localStorage.setItem(KEY, JSON.stringify(held)) : localStorage.removeItem(KEY); } catch {}
+}
 
 const now = () => Date.now();
 const elapsed = s => Math.max(0, (s.pausedAt || now()) - s.since - (s.pausedMs || 0));
@@ -19,6 +24,9 @@ const short = ms => { const m = Math.floor(ms / 60e3); return m < 60 ? `${m} น
 /** room.js เรียกครั้งแรกที่มีห้อง: ช่องสด · ข้อมูลห้อง · ตัวช่วยเรียกหลังบ้าน */
 export function attachStudy(c) {
   ctx = c;
+  const id = roomId();
+  if (st && st.room !== id) { if (open) closeRoom(); st = null; }
+  if (!st && held?.room === id) st = held;
   if (!bar) {
     bar = h('div', { id: 'study-bar', hidden: true });
     document.body.append(bar);

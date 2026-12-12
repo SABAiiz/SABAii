@@ -37,6 +37,8 @@
       if (k === 'dom' && po) { po.disconnect(); po = null; }
       paint(LEVEL[k]);
       if (k === 'render') {
+        // หน้าเข้าสู่ระบบกดได้ทันทีเมื่อปุ่มพร้อม ฟอนต์และรูปตัวอย่างโหลดต่อได้
+        if (root.classList.contains('gated') && document.getElementById('login')) { paint(100); return; }
         // ฟอนต์ไทยใช้ display=swap — แอปใช้ได้ด้วยฟอนต์สำรองอยู่แล้ว รอไม่เกิน 1.5 วิ (เดิมรอได้ถึง 9 วิตอนเปิดครั้งแรกเน็ตช้า)
         var f = function () { step('fonts'); };
         setTimeout(f, 1500);

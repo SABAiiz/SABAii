@@ -27,7 +27,16 @@ function mutationId() {
 const DEFAULT_NAMES = new Set(DEFAULT_SUBJECTS.map(([n]) => n));
 
 
-export function createSync({ db, cloud, now = () => new Date(), debounceMs = 1500, timers = globalThis }) {
+// 0.53.68 หลายแท็บ/หน้าต่าง PWA ใช้ IndexedDB เดียวกัน: ซิงก์ทีละแท็บ (Web Locks) · เขียนแล้วบอกแท็บอื่นให้โหลดจากเครื่องใหม่ (BroadcastChannel)
+//   ฐานในหน่วยความจำ (memoryDB) ไม่มีแท็บอื่นเห็น → ไม่ต้องใช้ทั้งสองอย่าง
+const shared = db => db.kind === 'indexeddb';
+const defaultLocks = db => shared(db) ? globalThis.navigator?.locks || null : null;
+const defaultChannel = db => { try { return shared(db) && globalThis.BroadcastChannel ? new BroadcastChannel('sabaii-sync') : null; } catch { return null; } };
+/** อัปรูปไม่ผ่านแบบถาวร (4xx เช่นไฟล์ใหญ่เกิน) กี่ครั้งแล้วเลิกอัป ส่งแถวขึ้นไปโดยไม่มีรูป */
+const MAX_FAILS = 3;
+const permanent = e => !e?.offline && !e?.retryable && e?.status >= 400 && e.status < 500 && e.status !== 401;
+
+export function createSync({ db, cloud, now = () => new Date(), debounceMs = 1500, timers = globalThis, locks = defaultLocks(db), channel = defaultChannel(db) }) {
   let store = null;
   let running = null, again = false, timer = null;
   const status = { state: cloud.user() ? 'idle' : 'signedout', last: null, error: '', pending: 0 };
@@ -37,9 +46,28 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
 
   /** แถวที่แก้ระหว่างรอบดึงที่กำลังวิ่ง (คิวที่จำไว้ตอนเริ่มดึงไม่มีแถวพวกนี้) → ของในเครื่องต้องชนะ ไม่โดนของคลาวด์ทับ */
   const dirty = new Map();
+  // 0.53.68 นับครั้งที่แก้ต่อแถว — ของคลาวด์ที่เขียนลงเครื่องแล้ว แต่ผู้ใช้แก้แถวนั้นซ้ำก่อนอัปเดตหน่วยความจำ → ไม่เอาของคลาวด์ไปทับในหน่วยความจำ
+  const edits = new Map();
+  const touch = key => { dirty.set(key, iso()); edits.set(key, (edits.get(key) || 0) + 1); };
+  const ping = () => { try { channel?.postMessage('changed'); } catch {} };
   async function mark(kind, id) {
     await db.put('outbox', { key: `${kind}:${id}`, kind, id, at: iso() });
     if (cloud.user()) schedule();
+  }
+  /** เขียน/ลบแถว + คิวส่งพร้อมกัน (ธุรกรรมเดียวถ้าฐานรองรับ — แท็บอื่นจะไม่เห็นแถวใหม่ที่ยังไม่มีคิว) */
+  async function write(s, id, v) {
+    const k = KIND[s], queued = k && !(s === 'prefs' && LOCAL_PREFS.has(id));
+    if (k) touch(`${k}:${id}`);
+    let r = v;
+    if (queued && db.apply) {
+      await db.apply(s, id, v, `${k}:${id}`, { key: `${k}:${id}`, kind: k, id, at: iso() });
+      if (cloud.user()) schedule();
+    } else {
+      if (v) r = await db.put(s, v); else await db.del(s, id);
+      if (queued) await mark(k, id);
+    }
+    ping();
+    return v ? r : undefined;
   }
   const pageKey = id => `page:${id}`;
   const entryVersion = entry => entry?.mutation ?? entry?.at ?? null;
@@ -47,6 +75,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   const pageEntry = (id, at = iso()) => ({ key: pageKey(id), kind: 'page', id, at, mutation: mutationId() });
   async function writeLocalPage(id, page) {
     await db.pageChange(id, page, pageEntry(id));
+    ping();
     if (cloud.user()) schedule();
     return page;
   }
@@ -55,31 +84,38 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     kind: db.kind,
     all: s => db.all(s),
     // 0.53.65 เขียนเฉพาะในเครื่อง ไม่ส่งขึ้นคลาวด์ (ภาพย่อของรูปโน้ต — ภาพย่อมีเฉพาะในเครื่องอยู่แล้ว ดู wire())
-    local: (s, v) => db.put(s, v),
-    async put(s, v) {
-      if (s === 'pages') return writeLocalPage(v.id, v);
-      if (KIND[s]) dirty.set(`${KIND[s]}:${s === 'prefs' ? v.key : v.id}`, iso());
-      const r = await db.put(s, v);
-      const k = KIND[s], id = s === 'prefs' ? v.key : v.id;
-      if (k && !(s === 'prefs' && LOCAL_PREFS.has(id))) await mark(k, id);
-      return r;
-    },
-    async del(s, id) {
-      if (s === 'pages') return writeLocalPage(id, null);
-      if (KIND[s]) dirty.set(`${KIND[s]}:${id}`, iso());
-      await db.del(s, id);
-      if (KIND[s] && !(s === 'prefs' && LOCAL_PREFS.has(id))) await mark(KIND[s], id);
-    },
+    local: async (s, v) => { const r = await db.put(s, v); ping(); return r; },
+    put(s, v) { return s === 'pages' ? writeLocalPage(v.id, v) : write(s, s === 'prefs' ? v.key : v.id, v); },
+    del(s, id) { return s === 'pages' ? writeLocalPage(id, null) : write(s, id, null); },
   };
 
   const meta = async k => (await db.all('meta')).find(m => m.key === k)?.value;
   const setMeta = (k, value) => db.put('meta', { key: k, value });
 
-  function localValue(kind, id) {
-    const s = store.state;
-    if (kind === 'pref') return id in s.prefs ? { key: id, value: s.prefs[id] } : null;
-    return s[TABLE[kind]].find(x => x.id === id) || null;
+  /** 0.53.68 ค่าปัจจุบันในเครื่อง (IndexedDB) ไม่ใช่หน่วยความจำของแท็บนี้ — แท็บอื่นอาจแก้/สร้างแถวไปแล้ว
+   *  (เดิมอ่านจากหน่วยความจำ: แท็บเก่าส่งสำเนาเก่า/ส่ง "ลบ" ทับงานที่แท็บอื่นเพิ่งสร้าง ด้วยเวลาของแท็บนั้น → หายทั้งบัญชี) */
+  async function dbValue(kind, id) {
+    const table = TABLE[kind];
+    if (db.get) return (await db.get(table, id)) || null;
+    return (await db.all(table)).find(x => (kind === 'pref' ? x.key : x.id) === id) || null;
   }
+  const outboxGet = async key => db.outboxEntry ? db.outboxEntry(key) : (await db.all('outbox')).find(o => o.key === key);
+  /** เขียนของคลาวด์ลงเครื่อง — คิวเปลี่ยนจากที่เห็นตอนตัดสินใจ (แก้ระหว่างนั้น ทั้งแท็บนี้และแท็บอื่น) = ไม่เขียน */
+  async function adopt(table, id, value, key, pending) {
+    if (db.apply) return db.apply(table, id, value, key, pending ? null : undefined, pending?.at ?? null);
+    if ((await outboxGet(key))?.at !== pending?.at) return false;
+    if (value) await db.put(table, value); else await db.del(table, id);
+    if (pending) await db.del('outbox', key);
+    return true;
+  }
+  let touched = false;
+  /** อัปเดตหน่วยความจำ · แถวที่ผู้ใช้แก้ซ้ำหลังเราเขียนลงเครื่อง (edits เปลี่ยน) → ข้าม ไม่งั้นหน่วยความจำได้ของคลาวด์แต่เครื่องเก็บของที่แก้ */
+  function applyMem(changes, notify) {
+    const fresh = changes.filter(c => c.edits === undefined || (edits.get(c.okey) || 0) === c.edits);
+    if (fresh.length) touched = true;
+    store.applyRemote(fresh.map(({ store: s, key, value }) => ({ store: s, key, value })), notify ?? fresh.length > 0);
+  }
+
   /** แถวที่ส่งขึ้นคลาวด์: รูปไม่ไปกับแถว (ไปทาง Storage) แค่บอกว่ามีรูป */
   function wire(kind, v) {
     if (kind === 'page') {
@@ -97,10 +133,10 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     let cursor = (await meta(curKey)) || 0;
     const first = !cursor;
     dirty.clear();
-    const outbox = new Map((await db.all('outbox')).map(o => [o.key, o]));
     const remoteSubjects = new Set();
     for (;;) {
       const rows = await cloud.pull(cursor, PAGE);
+      const outbox = new Map((await db.all('outbox')).map(o => [o.key, o])); // อ่านใหม่ทุกชุด (แท็บอื่นอาจเพิ่มคิว)
       const changes = [];
       let pagesChanged = false;
       for (const r of rows) {
@@ -109,8 +145,8 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
         if (!table) continue;
         if (r.kind === 'page') {
           await store.withPage(r.id, async () => {
-            const local = localValue('page', r.id);
-            if (await pendingPage(r.id) || (!r.data && !r.deleted)) return;
+            const { page: local, entry } = await db.pageSnapshot(r.id);
+            if (entry || (!r.data && !r.deleted)) return;
             if (!r.deleted && (local?.body_revision
               ? local.body_revision === r.data.body_revision
               : local && stableJSON(wire('page', local)) === stableJSON(r.data))) return;
@@ -118,42 +154,46 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
             const { has_body, ...head } = r.data || {};
             const value = r.deleted ? null : { ...head, ...pageBody(local), need_body: !!has_body };
             if (await db.pageChange(r.id, value, null, null)) {
-              store.applyRemote([{ store: table, key: r.id, value }], false);
+              applyMem([{ store: table, key: r.id, value }], false);
               pagesChanged = true;
             }
           });
           continue;
         }
         if (r.kind === 'subject' && !r.deleted) remoteSubjects.add(r.id);
-        if (r.kind === 'pref' && LOCAL_PREFS.has(r.id)) continue;
-        const key = `${r.kind}:${r.id}`, pending = outbox.get(key), at = dirty.get(key) || pending?.at;
-        if (at && Date.parse(at) > Date.parse(r.updated_at)) continue; // ในเครื่องแก้ทีหลัง (รวมแก้ระหว่างดึง) → เครื่องชนะ จะส่งขึ้นไปทับ
-        if (pending) { await db.del('outbox', key); outbox.delete(key); }
-        if (r.deleted) {
-          if (!localValue(r.kind, r.id)) continue;
-          await db.del(table, r.id);
-          changes.push({ store: table, key: r.id, value: null });
-          continue;
-        }
-        let v = r.data;
-        if (!v) continue;
-        const mineNow = localValue(r.kind, r.id);
-        if (mineNow && stableJSON(wire(r.kind, mineNow)) === stableJSON(v)) continue; // แถวที่เครื่องนี้เพิ่งส่งขึ้นไปเอง
-        if (r.kind === 'attachment') {
-          const mine = localValue('attachment', r.id);
-          v = { ...v, blob: mine?.blob || null };
-          delete v.thumbnail; // ภาพย่อมีเฉพาะในเครื่อง
-          if (mine?.thumbnail) v.thumbnail = mine.thumbnail;
-        }
-        await db.put(table, v);
-        changes.push({ store: table, key: r.kind === 'pref' ? r.id : v.id, value: v });
+        const c = await pullRow(r, outbox);
+        if (c) changes.push(c);
       }
-      store.applyRemote(changes, pagesChanged || changes.length > 0);
+      applyMem(changes, pagesChanged || changes.length > 0);
       await setMeta(curKey, cursor);
       if (rows.length < PAGE) break;
     }
     if (first) await dropUnusedDefaults(remoteSubjects);
     await mergeSameNameSubjects();
+  }
+
+  /** แถวทั่วไป (ไม่ใช่หน้าสมุด) จากคลาวด์ → เขียนลงเครื่อง คืนรายการที่ต้องอัปเดตหน่วยความจำ */
+  async function pullRow(r, outbox) {
+    const table = TABLE[r.kind];
+    if (!table || r.kind === 'page' || (r.kind === 'pref' && LOCAL_PREFS.has(r.id))) return null;
+    const key = `${r.kind}:${r.id}`, pending = outbox.get(key), at = dirty.get(key) || pending?.at;
+    if (at && Date.parse(at) > Date.parse(r.updated_at)) return null; // ในเครื่องแก้ทีหลัง (รวมแก้ระหว่างดึง) → เครื่องชนะ จะส่งขึ้นไปทับ
+    const stamp = edits.get(key) || 0, mine = await dbValue(r.kind, r.id);
+    let v = r.deleted ? null : r.data;
+    if (!r.deleted && !v) return null;
+    if (r.deleted ? !mine : mine && stableJSON(wire(r.kind, mine)) === stableJSON(v)) { // ตรงกันอยู่แล้ว (เช่นแถวที่เครื่องนี้เพิ่งส่งขึ้นไปเอง) แค่เอาออกจากคิว
+      if (pending) await adopt(table, r.id, mine, key, pending);
+      outbox.delete(key);
+      return null;
+    }
+    if (v && r.kind === 'attachment') {
+      v = { ...v, blob: mine?.blob || null };
+      delete v.thumbnail; // ภาพย่อมีเฉพาะในเครื่อง
+      if (mine?.thumbnail) v.thumbnail = mine.thumbnail;
+    }
+    if (!await adopt(table, r.id, v, key, pending)) return null; // เพิ่งแก้ในเครื่อง (แท็บไหนก็ได้) → รอส่งขึ้นไป
+    outbox.delete(key);
+    return { store: table, key: r.id, value: v, okey: key, edits: stamp };
   }
 
   /** เครื่องใหม่เข้าบัญชีที่มีวิชาอยู่แล้ว: วิชาตั้งต้นที่เครื่องสร้างเองและยังไม่มีงานใช้ ทิ้งไป (ไม่ส่งขึ้น ไม่ทับวิชาในบัญชี) */
@@ -166,7 +206,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       await db.del('subjects', s.id); await db.del('outbox', `subject:${s.id}`);
       changes.push({ store: 'subjects', key: s.id, value: null });
     }
-    store.applyRemote(changes);
+    applyMem(changes);
   }
   /** วิชาชื่อเดียวกันหลายอัน → เก็บ id น้อยสุด ย้ายงานไปอันนั้น ลบที่เหลือ (ส่งขึ้นคลาวด์ตามปกติ) */
   async function mergeSameNameSubjects() {
@@ -209,21 +249,53 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     for (;;) {
       const entries = (await db.all('outbox')).filter(e => e.kind !== 'page').sort((a, b) => a.at.localeCompare(b.at)).slice(0, BATCH);
       if (!entries.length) return;
-      const items = [], gone = [];
+      const items = [], gone = [], done = [];
       for (const e of entries) {
-        const v = localValue(e.kind, e.id);
-        if (!v) { items.push({ kind: e.kind, id: e.id, deleted: true, data: null, updated_at: e.at }); if (e.kind === 'attachment') gone.push(e.id); sent++; continue; }
-        if (e.kind === 'attachment' && v.blob) await cloud.upload(v.id, v.blob);
-        items.push({ kind: e.kind, id: e.id, deleted: false, data: wire(e.kind, v), updated_at: e.at });
-        sent++; tell();
+        const v = await dbValue(e.kind, e.id); // 0.53.68 อ่านจากเครื่อง ไม่ใช่หน่วยความจำของแท็บนี้ (ดู dbValue)
+        if (!v) { items.push({ kind: e.kind, id: e.id, deleted: true, data: null, updated_at: e.at }); if (e.kind === 'attachment') gone.push(e.id); done.push(e); sent++; continue; }
+        let data = wire(e.kind, v);
+        if (e.kind === 'attachment' && v.blob) {
+          // 0.53.68 รูปเดียวอัปไม่ผ่านแบบถาวร (4xx) ต้องไม่ขวางทั้งคิว: ข้ามไว้ลองรอบหน้า · ครบ MAX_FAILS ส่งแถวขึ้นไปไม่มีรูป (รูปยังอยู่ในเครื่อง)
+          if ((e.fails || 0) < MAX_FAILS) {
+            try { await cloud.upload(v.id, v.blob); }
+            catch (err) {
+              if (!permanent(err) || !cloud.user()) throw err;
+              const cur = await outboxGet(e.key);
+              if (cur?.at === e.at) await db.put('outbox', { ...cur, fails: (cur.fails || 0) + 1 });
+              failed++; continue;
+            }
+          } else data = { ...data, has_blob: false };
+        }
+        items.push({ kind: e.kind, id: e.id, deleted: false, data, updated_at: e.at });
+        done.push(e); sent++; tell();
       }
-      await cloud.push(items);
+      if (items.length) {
+        const n = await cloud.push(items);
+        // 0.53.68 sync_push ไม่รับแถวที่คลาวด์มีของใหม่กว่า (นาฬิกาเครื่องนี้ช้า / อีกเครื่องแก้ทีหลัง) และคืนจำนวนที่รับจริง
+        //   รับไม่ครบ → ดึงแถวเหล่านั้นจากคลาวด์มาแทนของในเครื่อง ไม่งั้นเครื่องนี้คิดว่าซิงก์แล้วแต่ไม่ตรงกับบัญชีไปตลอด
+        if (typeof n === 'number' && n < items.length && cloud.items) await adoptRejected(items);
+      }
       if (gone.length) { try { await cloud.removeFiles(gone); } catch {} } // รูปค้างบนคลาวด์ไม่ทำให้ข้อมูลผิด ลบไม่ได้ก็ข้าม
       // แก้ซ้ำระหว่างส่ง (at เปลี่ยน) → เก็บไว้ส่งรอบหน้า
       const now = new Map((await db.all('outbox')).map(o => [o.key, o]));
-      for (const e of entries) if (now.get(e.key)?.at === e.at) await db.del('outbox', e.key);
-      if (entries.length < BATCH) return;
+      for (const e of done) if (now.get(e.key)?.at === e.at) await db.del('outbox', e.key);
+      if (entries.length < BATCH || !done.length) return;
     }
+  }
+  let failed = 0;
+  async function adoptRejected(items) {
+    const sentAt = new Map(items.map(i => [`${i.kind}:${i.id}`, i.updated_at]));
+    const rows = (await cloud.items(items.map(({ kind, id }) => ({ kind, id }))))
+      .filter(r => Date.parse(r.updated_at) > Date.parse(sentAt.get(`${r.kind}:${r.id}`)));
+    if (!rows.length) return;
+    const outbox = new Map((await db.all('outbox')).map(o => [o.key, o])), changes = [];
+    for (const r of rows) {
+      const key = `${r.kind}:${r.id}`;
+      dirty.delete(key); // การแก้ที่คลาวด์ไม่รับ ไม่นับว่าใหม่กว่า
+      const c = await pullRow(r, outbox);
+      if (c) changes.push(c);
+    }
+    applyMem(changes);
   }
 
   async function loadPageBody(id, remote, existing) {
@@ -273,7 +345,13 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     for (let attempt = 0; attempt < 4; attempt++) {
       const remote = await cloud.readPage(id, mutation, entry.legacy === true);
       const alreadySaved = remote?.acknowledged === true;
-      if (page && remote?.deleted && !alreadySaved) throw new Error('หน้านี้ถูกลบจากอีกเครื่อง ยังเก็บฉบับที่แก้ไว้ในเครื่อง');
+      if (page && remote?.deleted && !alreadySaved) {
+        // 0.53.68 หน้าถูกลบจากอีกเครื่องแล้ว: เดิมโยน error ทุกรอบไม่จบ (คิวค้าง ซิงก์ขึ้นแดงตลอด) → ลบตามคลาวด์ เอาออกจากคิว
+        await store.withPage(id, async () => {
+          if (await db.pageChange(id, null, null, mutation)) applyMem([{ store: 'pages', key: id, value: null }]);
+        });
+        return;
+      }
       const latest = page ? await loadPageBody(id, remote, page) : null;
       const legacy = page && remote?.data?.has_body && !remote.data.body_revision ? latest : null;
       const base = page?.body_base || (entry.legacy ? remote?.legacy_body : null);
@@ -309,7 +387,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
           remaining = queued;
         }
         if (await db.pageChange(id, value, remaining, entryVersion(queued))) {
-          store.applyRemote([{ store: 'pages', key: id, value }]);
+          applyMem([{ store: 'pages', key: id, value }]);
         }
       });
       if (!page) {
@@ -328,12 +406,12 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
         if (!remote) continue;
         const body = await loadPageBody(page.id, remote, page);
         await store.withPage(page.id, async () => {
-          const current = localValue('page', page.id);
-          if (!current?.need_body) return;
+          const { page: current, entry } = await db.pageSnapshot(page.id);
+          if (!current?.need_body || entry) return;
           const { has_body, ...head } = remote.data || {};
           const value = remote.deleted ? null : { ...head, ...body };
           if (await db.pageChange(page.id, value, null, null)) {
-            store.applyRemote([{ store: 'pages', key: page.id, value }]);
+            applyMem([{ store: 'pages', key: page.id, value }]);
           }
         });
       } catch (error) { if (error.offline) throw error; }
@@ -345,11 +423,11 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     for (const a of store.state.attachments.filter(a => a.has_blob && !a.blob)) {
       let blob;
       try { blob = await cloud.download(a.id); } catch (e) { if (e.offline) throw e; continue; }
-      const cur = store.state.attachments.find(x => x.id === a.id);
-      if (!cur) continue;
+      const cur = await dbValue('attachment', a.id); // จากเครื่อง ไม่ใช่หน่วยความจำ (แท็บอื่นอาจแก้ไปแล้ว)
+      if (!cur || cur.blob) continue;
       const v = { ...cur, blob };
       await db.put('attachments', v);
-      store.applyRemote([{ store: 'attachments', key: v.id, value: v }]);
+      applyMem([{ store: 'attachments', key: v.id, value: v }]);
     }
   }
 
@@ -357,7 +435,9 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     const u = cloud.user();
     if (!u) { setStatus({ state: 'signedout' }); return; }
     setStatus({ state: 'syncing', error: '', sent: 0, total: 0 });
+    touched = false; failed = 0;
     try {
+      await refresh(); // แท็บอื่นเพิ่งเขียน → หน่วยความจำต้องตรงกับเครื่องก่อนซิงก์
       // เครื่องนี้ยังเป็นของบัญชีอื่น (รอผู้ใช้ตัดสินใจล้างเครื่อง) → ห้ามซิงก์ ไม่งั้นงานของคนอื่นปนเข้าบัญชีนี้
       const owner = await meta('owner');
       if (owner && owner !== u.id) { setStatus({ state: 'error', error: 'เครื่องนี้มีงานของบัญชีอื่น', pending: (await db.all('outbox')).length }); return; }
@@ -369,21 +449,34 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       await fetchBodies();
       await fetchBlobs();
       if (pageError) throw pageError;
+      if (failed) throw new Error(`อัปรูป ${failed} รูปไม่สำเร็จ จะลองอีกครั้งรอบหน้า`);
       setStatus({ state: 'idle', last: iso(), pending: (await db.all('outbox')).length, sent: 0, total: 0 });
     } catch (e) {
       const pending = (await db.all('outbox')).length;
       if (!cloud.user()) setStatus({ state: 'signedout', pending, error: 'หมดเวลาเข้าสู่ระบบ เข้าใหม่อีกครั้ง' });
       else setStatus({ state: e.offline ? 'offline' : 'error', error: e.message || String(e), pending });
-    }
+    } finally { if (touched) ping(); }
   }
+
+  // ---------- หลายแท็บ ----------
+  let stale = false, reloading = null;
+  async function refresh() {
+    while (stale && store?.reload) { stale = false; await store.reload(); }
+  }
+  if (channel) {
+    channel.onmessage = () => { stale = true; reloading ||= Promise.resolve().then(refresh).catch(() => {}).finally(() => { reloading = null; }); };
+    channel.unref?.();
+  }
+  const exclusive = fn => locks ? locks.request('sabaii-sync', fn) : fn();
 
   /** ซิงก์ตอนนี้ · ถ้ากำลังซิงก์อยู่ รอบนี้จบแล้วจะซิงก์ต่ออีกรอบ (ไม่ซ้อนกัน) */
   function syncNow() {
     if (timer) { timers.clearTimeout(timer); timer = null; }
     if (running) { again = true; return running; }
     running = (async () => {
-      do { again = false; await run(); } while (again && cloud.user());
-      running = null;
+      // 0.53.68 finally: run() โยน error (เช่นฐานในเครื่องพัง) ต้องไม่ทำให้ running ค้าง = ไม่ซิงก์อีกเลย
+      try { do { again = false; await exclusive(run); } while (again && cloud.user()); }
+      finally { running = null; }
     })();
     return running;
   }

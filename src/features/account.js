@@ -29,6 +29,8 @@ export async function afterSignIn(u) {
       ? `ต้องล้างงานในเครื่องก่อนจึงจะใช้บัญชี ${u.email || u.name} ได้ · มีงานของบัญชีเดิม ${unsent} รายการที่ยังไม่ได้ส่งขึ้นบัญชีนั้น ถ้าล้างตอนนี้จะหายถาวร กดยกเลิก แล้วเข้าบัญชีเดิมเพื่อส่งขึ้นก่อน`
       : `ต้องล้างงานในเครื่องก่อนจึงจะใช้บัญชี ${u.email || u.name} ได้ (งานของบัญชีเดิมยังอยู่ในบัญชีนั้น)`;
     const ok = await confirmBox({ title: 'เครื่องนี้มีงานของบัญชีอื่น', body, ok: unsent ? `ล้าง (ทิ้ง ${unsent} รายการ) แล้วใช้บัญชีนี้` : 'ล้างแล้วใช้บัญชีนี้', danger: true });
+    // 0.53.68 เครื่องนี้ยังรับแจ้งเตือนของบัญชีเดิมอยู่ → ปิดก่อนทั้งตอนล้างและตอนยกเลิก (ไม่งั้นเด็กอีกคนได้แจ้งเตือนงานของเจ้าของเดิม)
+    await pushOff();
     if (!ok) { await app.cloud.signOut(); return; }
     await wipeDevice();
     return;
@@ -97,9 +99,14 @@ async function deleteAccount() {
 }
 
 /** ล้างข้อมูลในเครื่องทั้งหมดแล้วเปิดแอปใหม่ (บัญชีบนคลาวด์ไม่ถูกแตะ) */
+// 0.53.68 ค่าของเครื่อง (ไม่ใช่ข้อมูลผู้ใช้) ที่ล้างเครื่องแล้วยังเก็บไว้: ขนาดจอ · ลายกระดาษรายการงาน · เคยถามเรื่องแจ้งเตือนแล้ว ·
+//   การเข้าสู่ระบบ (ล้างตอนเข้าบัญชีใหม่ = ต้องอยู่ต่อ) · รหัสเข้าห้องจากลิงก์ที่ยังไม่ได้ใช้
+const DEVICE_KEYS = new Set(['sabaii.size', 'sabaii.klart', 'sabaii-push-asked', 'sabaii-auth', 'sabaii-pkce', 'sabaii-join']);
 async function wipeDevice() {
   closeModal();
-  try { localStorage.removeItem('sabaii-room-last'); await caches.delete('room-photos'); await caches.delete('chat-photos'); } catch {} // ห้องกับรูปกระดานที่จำไว้ (0.33) ไปกับบัญชี
+  // ห้องที่จำไว้ · ห้องอ่านด้วยกัน · โปรไฟล์ที่ส่งแล้ว · ข้อตกลง ฯลฯ ไปกับบัญชี (เดิมลบแค่ sabaii-room-last)
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith('sabaii') && !DEVICE_KEYS.has(k)) localStorage.removeItem(k); } catch {}
+  try { await caches.delete('room-photos'); await caches.delete('chat-photos'); } catch {} // รูปกระดานที่จำไว้ (0.33)
   await new Promise(res => { const r = indexedDB.deleteDatabase('sabaii'); r.onsuccess = r.onerror = r.onblocked = () => res(); });
   location.hash = '#/me';
   location.reload();

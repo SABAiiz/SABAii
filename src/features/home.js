@@ -82,6 +82,22 @@ export function initHome() {
   app.openNotes = openNotes;
   app.showFresh = showFresh;
   setSnap(2);
+  watchDay();
+}
+/** 0.53.68 ข้ามเที่ยงคืน (เปิดแอปค้างไว้ / พับจอข้ามคืน) → "วันนี้/พรุ่งนี้/เลยกำหนด" ต้องขยับตาม: วาดหน้าแรก+หน้างานใหม่เมื่อวันเปลี่ยน
+ *  เช็กตอนกลับมาที่แอป (visibilitychange/focus) + ตั้งเวลาถึงเที่ยงคืนถัดไป */
+let shownDay = null, dayTimer = 0;
+function watchDay() {
+  shownDay = today();
+  const check = () => {
+    clearTimeout(dayTimer);
+    if (today() !== shownDay) { shownDay = today(); (app.refresh || renderHomeAll)(); }
+    const n = new Date(), next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1, 0, 0, 5);
+    dayTimer = setTimeout(check, Math.min(next - n, 6 * 3600e3)); // ไม่เกิน 6 ชม. ต่อรอบ (เครื่องหลับ timer เลื่อน)
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  addEventListener('focus', check);
+  check();
 }
 // 0.53.64 คลังโน้ตปิดอยู่ = ไม่วาด (เดิมวาดทุกครั้งที่ข้อมูลเปลี่ยน + โหลดรูปทั้งคลังทิ้งไว้) · เปิดเมื่อไหร่ setWall วาดใหม่เอง
 export function renderHomeAll() { renderHome(); renderStage(); if (wallOn) renderWall(); }
@@ -438,7 +454,8 @@ function stepPlan(id, d) {
 }
 async function start(id) { await app.store.patchTask(id, { status: 'doing', started_at: new Date().toISOString(), paused_at: null, paused_ms: 0 }); toast('เริ่มจับเวลาแล้ว · สู้ ๆ'); }
 export async function finish(id, spent) {
-  const t = task(id), prev = { status: t.status, started_at: t.started_at || null, paused_at: t.paused_at || null, paused_ms: t.paused_ms || 0 };
+  const t = task(id); if (!t) return; // 0.53.68 งานโดนลบ (ซิงก์จากเครื่องอื่น) ระหว่างรอแอนิเมชัน 320ms
+  const prev = { status: t.status, started_at: t.started_at || null, paused_at: t.paused_at || null, paused_ms: t.paused_ms || 0 };
   // ตอนดูโน้ตอยู่: ค้างงานนี้ไว้ในชั้นโน้ตเพื่อโชว์ตราปั๊ม + สรุป (ออกจากหน้าโน้ตแล้วหายไปเอง)
   if (isNoteMode() && pages.includes(id)) extra = id;
   await app.store.patchTask(id, { status: 'done', spent_sec: Number.isFinite(spent) ? spent : t.started_at ? focusElapsed(t) : null, paused_at: null });

@@ -77,7 +77,7 @@ const find = (list, key) => list.find(v => v.id === key);
 const joined = s => s.rooms.filter(r => r.roles[ME]);
 const summary = r => {
   const {roles,channels,cards,muted,...info} = r;
-  return {...info, members:Object.keys(roles).length, my_role:roles[ME],is_head:roles[ME] === 'head'};
+  return {...info, members:Object.keys(roles).length, my_role:roles[ME],head:roles[ME] === 'head',is_head:roles[ME] === 'head'};
 };
 const newCode = s => {
   let code;
