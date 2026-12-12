@@ -215,7 +215,7 @@ export async function friendsSheet() {
       }, 300); } });
   const link = c?.username ? new URL('/app/#/profile/@' + c.username, location.origin).href : '';
   openModal({ title: 'เพื่อน', body: h('div.pf-friends',
-    c?.username ? h('div.pf-mycard', face(c, 56, true), h('span', h('b', '@' + c.username), h('small', 'ส่งชื่อนี้ให้เพื่อน แล้วให้เพื่อนกดแอด')),
+    cloud()?.simulated ? h('p.muted', 'ค้นหาเพื่อนจำลองด้วยชื่อ เช่น ฟ้า หรือ @mew_science') : c?.username ? h('div.pf-mycard', face(c, 56, true), h('span', h('b', '@' + c.username), h('small', 'ส่งชื่อนี้ให้เพื่อน แล้วให้เพื่อนกดแอด')),
       h('a.pbtn.p', { href: 'https://line.me/R/share?text=' + encodeURIComponent(`แอดเป็นเพื่อนใน SABAii นะ @${c.username}\n${link}`), target: '_blank', rel: 'noopener' }, 'ส่ง LINE'))
       : h('button.pf-nudge', { onclick: () => { closeModal(); setTimeout(editSheet, 320); } }, h('span', { html: ic('spark') }), h('span', h('b', 'ตั้ง @ชื่อผู้ใช้ก่อน'), h('small', 'เพื่อนจะค้นเจอคุณ')), h('i', { html: ic('right') })),
     q, found, list) });

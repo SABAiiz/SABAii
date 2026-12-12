@@ -27,12 +27,13 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || nav
 
 /** 'ok' | 'ios-install' | 'unsupported' | 'denied' */
 export function support() {
+  if (app.cloud?.simulated) return 'ok';
   if (isIOS() && !standalone()) return 'ios-install';
   if (!('serviceWorker' in navigator) || !('PushManager' in globalThis) || !('Notification' in globalThis)) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
   return 'ok';
 }
-export const notifyOn = () => ls.get(ON_KEY) === '1' && support() === 'ok' && Notification.permission === 'granted';
+export const notifyOn = () => app.cloud?.simulated ? ls.get('alt-reminders') === '1' : ls.get(ON_KEY) === '1' && support() === 'ok' && Notification.permission === 'granted';
 /** ค่าที่แสดงในแถวของหน้าฉัน */
 export const notifyLabel = () => (notifyOn() ? 'เปิด' : 'ปิด');
 
@@ -50,6 +51,7 @@ async function save(sub) {
 }
 
 export async function enable() {
+  if (app.cloud?.simulated) return ls.set('alt-reminders', '1');
   const st = support();
   if (st !== 'ok') throw new Error(MSG[st]);
   if (!app.cloud?.user()) throw new Error(MSG.signedOut);
@@ -69,6 +71,7 @@ export async function enable() {
 
 /** ปิดในเครื่องนี้ (ใช้ตอนออกจากระบบ/ลบบัญชีด้วย) — ล้มบางส่วนก็ไม่เป็นไร */
 export async function disable() {
+  if (app.cloud?.simulated) return ls.set('alt-reminders', null);
   const was = ls.get(ON_KEY) === '1';
   ls.set(ON_KEY, null);
   if (!was || !('serviceWorker' in navigator)) return;
@@ -95,7 +98,7 @@ export async function refreshPush() {
 //   → กล่องของเราก่อน · แตะ "อนุญาต" = เรียกกล่องของระบบในการแตะเดียวกัน · ถามครั้งเดียวต่อเครื่อง (เปลี่ยนใจได้ที่หน้าฉัน)
 const ASKED_KEY = 'sabaii-push-asked';
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>';
-export const shouldAskNotify = () => !ls.get(ASKED_KEY) && support() === 'ok' && Notification.permission === 'default' && !notifyOn() && !!app.cloud?.user();
+export const shouldAskNotify = () => !app.cloud?.simulated && !ls.get(ASKED_KEY) && support() === 'ok' && Notification.permission === 'default' && !notifyOn() && !!app.cloud?.user();
 /** 0.50 ถามตอนเพิ่งบันทึกงานที่มีวันส่ง (add.js) — ตอนที่คำถามมีเหตุผล ไม่ใช่ตอนเปิดแอปครั้งแรก
  *  หน้าตาของ SABAii เอง (การ์ดล่างจอ) ไม่เลียนกล่องระบบ iOS · ปุ่ม "เตือนฉัน" = แตะของผู้ใช้ → กล่องขออนุญาตของระบบขึ้นต่อได้ */
 export function askNotify({ title = '' } = {}) {
@@ -138,6 +141,7 @@ export function notifyModal() {
     const test = h('button.btn.ghost.full', { id: 'nt-test', onclick: async () => {
       test.disabled = true; err.textContent = '';
       try {
+        if (app.cloud.simulated) { test.disabled = false; return toast('ALT · ลองเตือนงานในแอปสำเร็จ'); }
         const r = await app.cloud.fn('push-reminders', { test: true });
         if (r?.sent) toast('ส่งแล้ว ดูที่แถบแจ้งเตือนของเครื่อง');
         else err.textContent = 'ส่งไม่ถึงเครื่องนี้ ลองปิดแล้วเปิดการแจ้งเตือนใหม่';
@@ -146,7 +150,7 @@ export function notifyModal() {
     } }, 'ลองส่ง');
 
     put(body,
-      h('div.nt-row', h('div.nt-txt', h('b', 'แจ้งเตือนงาน'), h('span', on ? 'เปิดอยู่ · เด้งแม้ปิดแอป' : 'ปิดอยู่')), sw),
+      h('div.nt-row', h('div.nt-txt', h('b', 'แจ้งเตือนงาน'), h('span', app.cloud?.simulated ? 'จำลองเฉพาะตอนเปิดแอป' : on ? 'เปิดอยู่ · เด้งแม้ปิดแอป' : 'ปิดอยู่')), sw),
       st === 'ios-install' ? iosHelp()
         : st !== 'ok' ? h('p.nwarn', MSG[st])
         : !signed ? h('p.nwarn', MSG.signedOut) : '',

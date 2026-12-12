@@ -6,7 +6,7 @@ import { createCloud } from './data/cloud.js';
 import { createProfileSync } from './data/profile.js';
 import { createSync } from './data/sync.js';
 import { showLogin } from './features/login.js';
-import { refreshPush } from './features/notify.js';
+import { refreshPush, notifyOn } from './features/notify.js';
 import { app, gcUrls } from './features/shared.js';
 import { liquidGlass } from './ui/glass.js';
 import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/home.js';
@@ -60,9 +60,21 @@ const localPreview = location.origin === 'https://sabaii-git-alt-sabaiiz.vercel.
 
 async function startSession() {
   if (localPreview) {
-    // Never read account tokens, process OAuth callbacks or stage a pending room invitation.
-    if (/^#\/?join\//.test(location.hash)) history.replaceState(null, '', location.pathname + '#/room');
-    return { cloud: { user: () => null }, signedIn: false };
+    // Only local invitation codes; never consume a real login or account token.
+    const invite = location.hash.match(/^#\/?join\/([a-z0-9]{6})$/i);
+    if (invite) {
+      try { sessionStorage.setItem('alt-join', invite[1].toUpperCase()); } catch {}
+      history.replaceState(null, '', location.pathname + '#/room');
+    }
+    try {
+      const { createDemo } = await import('./data/alt-demo.js');
+      return { cloud: await createDemo(), signedIn: false };
+    } catch {
+      unboot();
+      document.body.append(h('div.fatal', h('b', 'เปิดห้องจำลองไม่ได้'),
+        h('button.btn.primary', { onclick: () => location.reload() }, 'ลองโหลดอีกครั้ง')));
+      return;
+    }
   }
   const cloud = createCloud();
   // กลับมาจาก Google: ?code=… (หรือ ?error=… ถ้ากดยกเลิก) → แลกเป็นการเข้าสู่ระบบ แล้วลบออกจากแถบที่อยู่ ไปหน้าฉัน
@@ -154,11 +166,7 @@ async function boot() {
     const y = key === last ? page.scrollTop : 0;
     page.hidden = r.name === 'home';
     const entry = PAGES[r.name];
-    if (localPreview && (r.name === 'room' || r.name === 'profile')) {
-      page.replaceChildren(h('div.phead', h('h1', TITLES[r.name])),
-        h('p.empty-note', 'โหมดทดลองเก็บงานในเครื่องนี้เท่านั้น ห้องและโปรไฟล์เพื่อนต้องใช้บัญชี'),
-        h('a.btn.primary', { href: '#/home' }, 'กลับหน้าหลัก'));
-    } else if (views.has(r.name)) views.get(r.name)(page, r.arg);
+    if (views.has(r.name)) views.get(r.name)(page, r.arg);
     else if (entry && !loading.has(r.name)) {
       loading.add(r.name);
       waitPage(r.name);
@@ -204,7 +212,7 @@ async function boot() {
   if (location.search) history.replaceState(history.state, '', location.pathname + (shared ? '#/home' : location.hash));
   if (shared) { app.shortcut = 'share'; if (!needsOnboarding()) setTimeout(() => addTask('text', shared.slice(0, 4000), { shortcut: true, room: 'auto' }), 60); }
   // เครื่องใหม่/เพิ่งเข้าระบบใหม่: ค่าในเครื่องยังว่าง → ดึงของบัญชีจากคลาวด์ก่อน (ชื่อ · ทำแบบสอบถามแล้ว) ไม่งั้นบัญชีเดิมโดนถามเหมือนสมัครใหม่
-  (needsOnboarding() ? restoreOnboarded(cloud, sync, store) : Promise.resolve()).then(() => {
+  (!localPreview && needsOnboarding() ? restoreOnboarded(cloud, sync, store) : Promise.resolve()).then(() => {
     if (needsOnboarding()) openOnboarding({ start: fromLanding || signedIn ? 1 : 0 }); // เพิ่งผ่านหน้าเข้าสู่ระบบ = ทักทายไปแล้ว
     else dispatchEvent(new Event('sabaii:onboarded')); // 0.50 ไม่ถามแจ้งเตือนตอนเปิดแอปแล้ว — ถามหลังบันทึกงานแรกที่มีวันส่ง (add.js)
   }); // มาจากปุ่มลัด = ตั้งใจเพิ่มงาน ไม่ถามแทรก // 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
@@ -216,13 +224,26 @@ async function boot() {
   }
   // 0.33 เตรียมหน้าแท็บไว้ตอนว่าง → แตะแท็บแล้วขึ้นทันที ไม่มี "กำลังเปิด…"
   const idle = globalThis.requestIdleCallback || (f => setTimeout(f, 300));
-  idle(() => { for (const [name, [load, fn]] of Object.entries(PAGES)) if (!(localPreview && (name === 'room' || name === 'profile')) && !views.has(name)) load().then(m => views.has(name) || views.set(name, m[fn])).catch(() => {}); }, { timeout: 1500 });
+  idle(() => { for (const [name, [load, fn]] of Object.entries(PAGES)) if (!views.has(name)) load().then(m => views.has(name) || views.set(name, m[fn])).catch(() => {}); }, { timeout: 1500 });
   // 0.53.56 (รีวิว) ตอนออฟไลน์มีชิป "ออฟไลน์อยู่" ค้างบนจอแล้ว (kit.js) — เอา toast ซ้ำออก (เคยทับกันตอนเปิดแผ่น/โหมดอ่าน)
   // ซิงก์: ตอนเปิดแอป · ต่อเน็ตได้ · กลับมาที่แอป · ทุก 1 นาทีที่เปิดดูอยู่ (แก้งานแล้วส่งเองภายใน 2 วินาที)
   setTimeout(() => import('./features/images.js').then(m => m.backfillThumbnails(store)).catch(() => {}), 4000);
   globalThis.__sabaii = store;
   globalThis.__ui = { homeState, setSnap, goPage, openNotes: id => app.openNotes(id) };
-  if (localPreview) return;
+  if (localPreview) {
+    if (cloud.temporary) toast('ข้อมูลห้องจำลองจะหายเมื่อปิดหน้า');
+    import('./features/room.js').then(m => m.startLive()).catch(() => toast('เปิดแท็บห้องอีกครั้งเพื่อโหลดข้อมูล'));
+    const reminded = new Set();
+    const check = () => {
+      if (document.hidden || !notifyOn()) return;
+      const t = store.state.tasks.find(t => !t.deleted_at && t.status !== 'done' && t.remind_at &&
+        Date.parse(t.remind_at) <= Date.now() && !reminded.has(t.id + t.remind_at));
+      if (t) { reminded.add(t.id + t.remind_at); toast('เตือนจำลอง · ' + t.title); }
+    };
+    setInterval(check, 15000);
+    document.addEventListener('visibilitychange', check);
+    return;
+  }
   const syncIfIn = () => { if (cloud.user() && document.visibilityState === 'visible') sync.syncNow(); };
   addEventListener('online', syncIfIn);
   document.addEventListener('visibilitychange', syncIfIn);

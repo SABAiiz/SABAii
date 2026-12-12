@@ -50,7 +50,7 @@ const styles = `<style>
 const html = readFileSync(index, 'utf8')
   .replace('<title>SABAii.com</title>', '<title>SABAii ALT</title>')
   .replace('</head>', `  ${styles}\n</head>`)
-  .replace('<body>', `<body>\n  <div id="sabaii-alt">ALT · เก็บงานในเครื่อง · v${version}</div>`);
+  .replace('<body>', `<body>\n  <div id="sabaii-alt">ALT · จำลองในเครื่อง · v${version}</div>`);
 writeFileSync(index, html);
 ALT_BADGE
 fi

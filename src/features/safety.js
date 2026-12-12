@@ -56,10 +56,10 @@ export function reportSheet({ kind, id, who = null, onDone } = {}) {
       const target = who?.id || r?.user;
       if (target && target !== app.cloud.user()?.id && !isBlocked(target)) {
         setTimeout(async () => {
-          if (await confirmBox({ title: 'ส่งรายงานแล้ว ขอบคุณนะ', body: `บล็อก ${who?.name || 'คนนี้'} ด้วยไหม? จะไม่เห็นข้อความและโน้ตของกันและกันอีก`, ok: 'บล็อก', cancel: 'ไม่ต้อง', danger: true }))
+          if (await confirmBox({ title: app.cloud.simulated ? 'บันทึกรายงานจำลองในเครื่องแล้ว' : 'ส่งรายงานแล้ว ขอบคุณนะ', body: `บล็อก ${who?.name || 'คนนี้'} ด้วยไหม? จะไม่เห็นข้อความและโน้ตของกันและกันอีก`, ok: 'บล็อก', cancel: 'ไม่ต้อง', danger: true }))
             if (await setBlock({ id: target, name: who?.name }, true, { ask: false })) onDone?.(r); // วาดหน้าใหม่ให้เห็นสถานะบล็อก
         }, 320);
-      } else toast(r?.hidden ? 'ส่งรายงานแล้ว · ซ่อนไว้ก่อนแล้วเพราะมีหลายคนรายงาน' : 'ส่งรายงานแล้ว ขอบคุณที่ช่วยดูแลห้อง');
+      } else toast(app.cloud.simulated ? 'บันทึกในเครื่องเท่านั้น ไม่มีการส่งรายงานจริง' : r?.hidden ? 'ส่งรายงานแล้ว · ซ่อนไว้ก่อนแล้วเพราะมีหลายคนรายงาน' : 'ส่งรายงานแล้ว ขอบคุณที่ช่วยดูแลห้อง');
     } catch (e) {
       send.disabled = false; send.textContent = 'ส่งรายงาน';
       toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'ส่งรายงานไม่สำเร็จ');
@@ -116,7 +116,7 @@ async function recordTerms() {
 }
 /** silent = เพิ่งกดเข้าสู่ระบบจากหน้าที่บอกข้อตกลงแล้ว · คืน true ถ้ายอมรับแล้ว */
 export async function ensureTerms({ silent = false } = {}) {
-  if (!app.cloud?.user() || termsSeen()) return true;
+  if (app.cloud?.simulated || !app.cloud?.user() || termsSeen()) return true;
   try {
     const p = await app.cloud.profile();
     if (p?.terms_version === TERMS_VERSION) { try { localStorage.setItem(termsKey(), TERMS_VERSION); } catch {} return true; }

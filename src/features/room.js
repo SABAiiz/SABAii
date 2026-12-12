@@ -135,7 +135,7 @@ const cloud = () => app.cloud;
 const onRoom = () => /^#\/?room(\/|$)/.test(location.hash) && !!rm.root?.isConnected; // #page ใช้ร่วมกันทุกหน้า → วาดใหม่เฉพาะตอนอยู่หน้าห้อง
 function rerender() { if (onRoom()) roomView(rm.root); }
 // 0.33 จำทุกห้องที่เคยเปิดไว้ในเครื่อง → แตะแท็บห้อง/สลับชิปห้องแล้วเห็นกระดานทันที แล้วค่อยอัปเดตจากเซิร์ฟเวอร์เบื้องหลัง (แยกตามบัญชี)
-const KEEP = 'sabaii-room-last';
+const KEEP = app.cloud?.simulated ? 'alt-room-last' : 'sabaii-room-last';
 const seenViews = new Map(); // id ห้อง → กระดานล่าสุดที่โหลดได้
 function restore() {
   if (rm.rooms) return;
@@ -359,7 +359,7 @@ async function addToMine(c) {
 /* ---- 0.34.1 รูปกระดานตามไปในงานของฉัน (เพื่อน: "เพิ่มในงานแล้วไม่ขึ้นภาพในโน้ต") ----
  *  ก๊อปรูปเต็ม + รูปย่อเป็นโน้ตรูปของงานนั้น (ดู/ซูมได้แม้ออฟไลน์) · งานที่เพิ่มไปก่อนรุ่นนี้ = เติมให้ตอนเปิดห้อง
  *  จำว่าการ์ดไหนก๊อปแล้ว (ในเครื่อง) — ผู้ใช้ลบรูปออกเองจะไม่ใส่กลับ */
-const COPIED = 'sabaii-room-photo-copied';
+const COPIED = app.cloud?.simulated ? 'alt-room-copied' : 'sabaii-room-photo-copied';
 const copied = () => { try { return new Set(JSON.parse(localStorage.getItem(COPIED) || '[]')); } catch { return new Set(); } };
 const copying = new Set();
 async function copyPhoto(c) {
@@ -410,7 +410,7 @@ function warmPhoto(path, full = false) {
     () => { photoWait.delete(key); setTimeout(() => photos.delete(key), 60e3); if (onRoom()) rerender(); return false; });
 }
 // 0.33 รูปกระดานเก็บในเครื่อง (ชื่อไฟล์ไม่ซ้ำ ไม่เปลี่ยน) → เปิดแอปใหม่ไม่ต้องโหลดซ้ำ · ล้างตอนออกจากระบบ (account.js)
-const PHOTO_CACHE = 'room-photos';
+const PHOTO_CACHE = app.cloud?.simulated ? 'alt-room-photos' : 'room-photos';
 const photoKey = p => new URL('/__room-photo/' + p, location.origin).href;
 async function photoBlob(path, full = false) {
   const name = full ? path : smallPhoto(path);
@@ -713,6 +713,9 @@ export function roomView(root, arg) {
         v.members.length > 5 ? h('button.rm-who.rm-more', { onclick: membersSheet, 'aria-label': `ดูสมาชิกทั้งหมด ${v.members.length} คน` }, h('span.rm-face', { style: { '--s': '52px' } }, h('b', '+' + (v.members.length - 4))), h('span.rm-wn', 'ทั้งห้อง'), h('small.rm-seen', `${v.members.length} คน`)) : '')),
     rm.err ? h('p.rm-err', rm.err) : '',
     quickRow(cp.style['--tdeep']),
+    cloud()?.simulated ? h('div.row2',
+      h('button.btn.ghost', { onclick: () => { location.hash = '#/profile'; } }, 'เพื่อนจำลอง'),
+      h('button.btn.ghost', { onclick: () => joinSheet('ALT416') }, 'ลองเข้าชมรม')) : '',
     review.length ? h('button.rm-review-open', { type: 'button', onclick: () => reviewRoomTasks(review, v.room) },
       h('span.rr-open-icon', { html: ic('tasks') }),
       h('span', h('b', 'ดูงานทีละชิ้น'), h('small', `งานที่ยังค้าง ${review.length} ชิ้น`)),
@@ -784,14 +787,14 @@ function joinSheet(pre = '') {
     closeModal(); await exitSettings(); toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id);
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', inp, h('p.muted', pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (ปุ่ม "ชวน" มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
+  openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', inp, h('p.muted', cloud()?.simulated ? 'ลองรหัส ALT416 เพื่อเข้าชมรมวิทย์ · รหัสห้องที่สร้างเองใช้ได้เฉพาะเครื่องนี้' : pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (ปุ่ม "ชวน" มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
   if (!pre) setTimeout(() => inp.focus(), 300);
 }
 function inviteSheet(room = rm.view?.room) {
   if (!room?.code) return;
   // 0.36 คิวอาร์ของห้อง: เพื่อนเปิดกล้องมือถือสแกน → เปิดแอปพร้อมกล่อง "เข้าห้อง" (ยังไม่ได้เข้าระบบ = เข้าระบบก่อน แล้วกล่องขึ้นต่อเอง)
   // 0.42 เต็มจอแบบการ์ดโปรไฟล์: สีคิวอาร์ + พื้นตามธีมห้อง · ไอคอนห้องกลางคิวอาร์ · แชร์เป็นรูปได้
-  const link = joinLink(room.code), msg = `มาเข้าห้อง ${room.name} ใน SABAii กัน กดลิงก์นี้เข้าห้องได้เลย\n${link}\n(หรือใส่รหัส ${room.code})`;
+  const link = joinLink(room.code), msg = cloud()?.simulated ? `ห้องจำลอง ${room.name} · รหัส ${room.code} ใช้ในเครื่องที่สร้างเท่านั้น` : `มาเข้าห้อง ${room.name} ใน SABAii กัน กดลิงก์นี้เข้าห้องได้เลย\n${link}\n(หรือใส่รหัส ${room.code})`;
   const here = rm.view?.room.id === room.id;
   return qrSheet(here ? rm.view.room : room, { link, msg, photoUrl: themePhoto, warm: p => warmPhoto(p), members: here ? rm.view.members.length : room.members || 1,
     canEdit: here && isHead(), decorate: () => decorSheet() });
@@ -862,7 +865,7 @@ function joinPending() {
   // 0.41.3 เพื่อนใหม่ยังทำแบบสอบถามครั้งแรกอยู่ → ยังไม่หยิบรหัส (เดิมกล่องเปิดซ่อนใต้แบบสอบถาม แล้วหายตอนทำจบ = ไม่ได้เข้าห้อง)
   //   0.41 แบบสอบถามขึ้นช้าได้ (รอดูว่าบัญชีเคยทำแล้วไหม) → ยังไม่ onboarded = รอ (main.js/onboard.js ส่ง sabaii:onboarded มาเรียกใหม่)
   if (!S().prefs.onboarded || document.querySelector('#onboard:not(.out)')) return;
-  let code = null; try { code = localStorage.getItem('sabaii-join'); localStorage.removeItem('sabaii-join'); } catch {}
+  let code = null; try { if (cloud()?.simulated) { code = sessionStorage.getItem('alt-join'); sessionStorage.removeItem('alt-join'); } else { code = localStorage.getItem('sabaii-join'); localStorage.removeItem('sabaii-join'); } } catch {}
   if (!code || !/^[A-Z0-9]{6}$/.test(code)) return;
   const have = rm.rooms?.find(r => r.code === code);
   if (have) { toast(`อยู่ในห้อง ${have.name} แล้ว`); if (have.id !== rm.cur) pickRoom(have.id); return; }
