@@ -32,6 +32,13 @@ async function loadSocial() {
 }
 const openProfile = () => { location.hash = '#/profile'; };
 
+/** 0.53.63 ปุ่มสลับ (เม็ดเลื่อน .mseg): เลื่อนเม็ดไปปุ่มใหม่ก่อน (ปุ่มเดิมยังอยู่ = transition ทำงาน) แล้วค่อยบันทึก/วาดหน้าใหม่
+ *  เดิมบันทึกทันที → หน้าวาดใหม่ทั้งหน้า → ได้ปุ่มชุดใหม่ที่อยู่ตำแหน่งปลายทางแล้ว เม็ดเลยกระโดดไม่เลื่อน */
+const slideFirst = (e, then) => {
+  const btn = e.currentTarget;
+  btn.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  setTimeout(then, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300);
+};
 let statSpan = 'week'; // 0.53 การ์ดสถิติ: สัปดาห์ (7 แท่ง/วัน) หรือ เดือน (4 แท่ง/สัปดาห์)
 let statSwap = false; // 0.53.20 สลับสัปดาห์/เดือน → เม็ดเลื่อนก่อน แล้วการ์ดค่อยเปลี่ยน (ข้อความ/ป้ายแท่งโผล่ขึ้นมาใหม่)
 export function meView(root) {
@@ -60,7 +67,7 @@ export function meView(root) {
   const ringOn = h('span.rs', { html: `<svg viewBox="0 0 84 84"><defs><linearGradient id="me-rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9CC3FF"/><stop offset="1" stop-color="#4C8DFF"/></linearGradient></defs><circle cx="42" cy="42" r="36"/><circle class="on" cx="42" cy="42" r="36" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${C.toFixed(1)}"/></svg>` });
   requestAnimationFrame(() => requestAnimationFrame(() => ringOn.querySelector('.on')?.setAttribute('stroke-dashoffset', (C * (1 - pct)).toFixed(1)))); // วงค่อย ๆ เต็ม
   const mode = listenMode();
-  const setMode = m => async e => { e.stopPropagation(); if (m === listenMode()) return; await app.store.setPref('listen_mode', m); toast(`ปุ่มพูดจะเริ่มที่ "${MODES[m]}"`); };
+  const setMode = m => e => { e.stopPropagation(); if (m === listenMode()) return; slideFirst(e, async () => { await app.store.setPref('listen_mode', m); toast(`ปุ่มพูดจะเริ่มที่ "${MODES[m]}"`); }); };
   // 0.50.13 ขนาดหน้าจอ (จำแยกเครื่อง · ตัดสินก่อนวาดหน้าใน arrive.js): อัตโนมัติ = ไอแพดเต็มจอ เครื่องอื่นขนาดโทรศัพท์
   const SIZES = { auto: 'อัตโนมัติ', phone: 'มือถือ', tablet: 'ไอแพด' };
   const sizeRow = () => {
@@ -68,7 +75,7 @@ export function meView(root) {
     const sub = cur === 'auto' ? (sz?.isTablet() ? 'ตอนนี้: เต็มจอไอแพด' : 'ตอนนี้: ขนาดมือถือ') : cur === 'tablet' ? 'ขยายเต็มจอ เหมาะกับไอแพด' : 'กว้างเท่ามือถือทุกเครื่อง';
     const seg = h('span.mseg', { role: 'group', 'aria-label': 'ขนาดหน้าจอ' }, Object.entries(SIZES).map(([k, l]) => h('button', { 'aria-pressed': String(k === cur), onclick: e => {
       e.stopPropagation(); if (!sz || k === sz.pref()) return;
-      sz.apply(k); app.refresh?.(); toast(k === 'auto' ? 'ขนาดหน้าจอ: อัตโนมัติ' : `ขนาดหน้าจอ: ${l}`);
+      slideFirst(e, () => { sz.apply(k); app.refresh?.(); toast(k === 'auto' ? 'ขนาดหน้าจอ: อัตโนมัติ' : `ขนาดหน้าจอ: ${l}`); });
     } }, l)));
     return h('div.list-btn.mrow-seg.mrow-size', { role: 'group', 'aria-label': 'ขนาดหน้าจอ' },
       h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('devices') }), h('span.lk', 'ขนาดหน้าจอ', h('small', sub)), seg);

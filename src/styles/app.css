@@ -5320,6 +5320,119 @@ body.note-mode #note-peek svg { width: 17px; height: 17px; }
 body.note-mode.focus-on #note-peek { height: 34px; }
 html[data-size="tablet"] body.note-mode #note-peek { font-size: 16px; }
 
+/* ---- 0.53.63 เจ้าของ: "ลบตรงเลื่อนๆออก" — แถบเลื่อนเทาขวามือของหน้าแรก (#pane-home ตอนแผ่นงานกางเต็ม) ซ่อน
+   เลื่อนด้วยนิ้ว/ล้อเมาส์ได้เหมือนเดิม · แบบเดียวกับ #stage และ #page ที่ซ่อนอยู่แล้ว */
+.pane-home, #page { scrollbar-width: none; }
+.pane-home::-webkit-scrollbar, #page::-webkit-scrollbar { display: none; }
+/* ---- 0.53.63 เจ้าของ: "ทำให้มันดูมองชัดหน่อย" — แถบบนการ์ดรีบที่สุด (ไม่มีรูป) จางจนดูว่างเปล่า
+   พื้นสีวิชาเข้มขึ้น · ไอคอนอยู่ในช่องขาวสีวิชาเต็ม (แบบไอคอนแชท/อ่านด้วยกันข้างบน) · ป้ายรีบที่สุดมีเงาบาง ๆ แยกจากพื้น */
+.rm-hero.lt .rh-img.none { height: 84px; background: color-mix(in srgb, var(--c) 20%, #fff); color: color-mix(in srgb, var(--c) 82%, #0B1B4D); }
+.rm-hero.lt .rh-img.none svg { box-sizing: content-box; width: 30px; height: 30px; padding: 11px; border-radius: 16px; background: #fff;
+  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--c) 70%, #0B1B4D); }
+.rm-hero.lt .rh-lab { box-shadow: 0 4px 12px -6px rgba(200,53,43,.45), inset 0 0 0 1px rgba(200,53,43,.14); }
+@media (min-width: 700px) { .rm-hero.lt .rh-img.none { height: 96px; } }
+
+/* ---- 0.53.63 เจ้าของ: "ปรับหน้านี้หน่อย" (หน้าตั้งค่าห้อง #/room/set)
+   เดิม: ช่องสีเทาอ่อนบนพื้นเทาอ่อน (แยกไม่ออก) · ไอคอนเส้นเปล่า · ไอแพดยืดเต็มกว้าง
+   ตอนนี้: แบบเดียวกับหน้าฉัน — การ์ดขาวขอบบาง · ไอคอนในช่องสี · กว้างเท่าคอลัมน์หน้าอื่น */
+.rs-tiles { margin-top: 18px; gap: 10px; }
+.rs-tile { background: #fff; box-shadow: inset 0 0 0 1.5px #EDF0F5; border-radius: 20px; padding: 14px 4px 12px; gap: 8px; font-size: 13.5px; transition: scale .15s; }
+.rs-tile:active, .rs-it:active { scale: var(--press, .97); }
+.rs-tile i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: var(--mb, #E7F0FE); color: var(--mc, #0A6CF1); }
+.rs-tile i .i { width: 22px; height: 22px; }
+#rs-t-notify i { --mb: #FFF4D1; --mc: #B07800; }
+#rs-t-members i { --mb: #E7F0FE; --mc: #0A6CF1; }
+#rm-decor i { --mb: #FCE8F1; --mc: #C2255C; }
+#rs-t-qr i { --mb: #EEF1F6; --mc: #3B4A6B; }
+.rs-grp { margin-top: 22px; margin-bottom: 8px; padding: 0 6px; font-size: 13.5px; }
+.rs-list { background: #fff; box-shadow: inset 0 0 0 1.5px #EDF0F5; border-radius: 22px; padding: 0 14px; }
+.rs-list.rs-out { margin-top: 14px; }
+.rs-it { padding: 14px 0; gap: 14px; }
+.rs-it + .rs-it { border-top-color: #EEF1F6; }
+.rs-i { width: 40px; height: 40px; border-radius: 13px; background: var(--mb, #EEF1F6); color: var(--mc, #3B4A6B); }
+.rs-i .i { width: 21px; height: 21px; }
+#rs-notify .rs-i { --mb: #FFF4D1; --mc: #B07800; }
+#rs-snooze .rs-i { --mb: #F0EAFE; --mc: #6B35C2; }
+#rs-rename .rs-i, #rs-kind .rs-i, #rs-code .rs-i { --mb: #E7F0FE; --mc: #0A6CF1; }
+#rs-add .rs-i { --mb: #E3F6EC; --mc: #1E8A52; }
+#rs-leave .rs-i { --mb: #FDECEC; --mc: #D93A2F; }
+.rs-tx b { font-size: 15.5px; }
+.rs-tx small { margin-top: 2px; font-size: 13px; }
+.rs-it > .rs-v:empty::after, .rs-it > .rs-v::after { font-size: 20px; }
+.rs-code span { background: #F3F6FB; box-shadow: inset 0 0 0 1px #E6EBF3; }
+@media (min-width: 700px) {
+  .rs-tile { padding: 18px 6px 16px; font-size: 14.5px; }
+  .rs-tile i { width: 48px; height: 48px; border-radius: 16px; }
+  .rs-tx b { font-size: 16.5px; } .rs-tx small { font-size: 13.5px; }
+}
+
+/* ---- 0.53.63 เจ้าของ: ปุ่มย้อนกลับหน้าตั้งค่าห้อง "เพิ่มขนาดแล้วเลื่อน" (ไปซ้าย)
+   เดิม 38px พื้นขาวโปร่ง จางจนแทบไม่เห็น · อยู่ในกรอบกลาง 560px เลยลอยห่างขอบการ์ด
+   ตอนนี้ 46px พื้นขาวทึบมีเงา · แถบบนชิดซ้ายตรงกับขอบการ์ดด้านล่าง (ชื่อห้องยังอยู่กลาง กว้างไม่เกิน 560px) */
+#page > .rs-hd { padding-left: 16px; padding-right: 16px; }
+.rs-hd .rs-name, .rs-hd .rs-sub { max-width: 560px; margin-left: auto; margin-right: auto; }
+.rs-bar { height: 54px; gap: 12px; }
+.rs-back { width: 46px; height: 46px; background: #fff; color: var(--ink); box-shadow: 0 6px 16px -8px rgba(11,27,77,.35), inset 0 0 0 1px rgba(11,27,77,.06); transition: scale .15s; }
+.rs-back:active { scale: var(--press, .94); }
+.rs-back svg { width: 24px; height: 24px; stroke-width: 2.4; }
+.rs-hd.dk .rs-back { background: rgba(255,255,255,.92); color: var(--ink); }
+.rs-bar h1 { font-size: 20px; }
+/* ---- 0.53.63 เจ้าของ: "อนิเมชั่น" ปุ่มสลับพักห้อง — ปุ่มกลมเด้งเล็กน้อยตอนถึงปลายทาง · ระหว่างเลื่อนยืดออกนิด (แบบสวิตช์ iOS) */
+.rs-sw { transition: background .25s ease; }
+.rs-sw::after { transition: transform .32s var(--spring, cubic-bezier(.3,1.35,.45,1)), width .2s ease; }
+.rs-it:active .rs-sw::after { width: 27px; }
+.rs-it:active .rs-sw.on::after { transform: translateX(13px); }
+@media (prefers-reduced-motion: reduce) { .rs-sw, .rs-sw::after { transition: none; } }
+/* ---- 0.53.63 เจ้าของ: แถบบนหน้าโน้ต "ปรับให้ชัด อย่าตามสีเกินไป ให้เห็นข้อความชัดขึ้น"
+   เดิม (ธีมรูปถ่าย/กลางคืน): ขาวโปร่ง 16% + เบลอแบบเร่งสี (saturate 1.8) → ปุ่มกลายเป็นสีแดงตามพื้น ตัวหนังสือขาวจม
+   ตอนนี้: แก้วขาวขุ่นเกือบทึบ ไม่เร่งสี (แก้วไม่ย้อมสีตามที่เจ้าของวางไว้) · ตัวหนังสือกรมท่า อ่านชัดบนพื้นทุกสี */
+body.note-mode.focus-on:not(.nt-book) :is(#note-back, #note-lib, #note-hand, #note-clock, #note-chip) {
+  background: rgba(255,255,255,.9); color: #0B1B4D; border-color: rgba(255,255,255,.95);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 6px 18px -8px rgba(0,0,0,.38), inset 0 0 0 1px rgba(11,27,77,.06); }
+body.note-mode.focus-on:not(.nt-book) #note-chip { font-weight: 700; }
+body.note-mode.focus-on:not(.nt-book) #note-chip :is(.cn, .ct, small, span) { color: inherit; opacity: 1; }
+body.note-mode.focus-on:not(.nt-book) #note-chip .cn::after { opacity: .4; }
+body.note-mode.focus-on:not(.nt-book).has-lib:not(.wall-on) #note-back { box-shadow: 0 6px 18px -8px rgba(0,0,0,.38), inset -1px 0 0 rgba(11,27,77,.1); }
+/* ---- 0.53.63 เจ้าของ: แถบชิปห้องบนสุด "ปรับให้เห็นชัด ไม่ใช้สีนี้" (ห้องที่เลือกเคยเป็นกรมท่าเข้ม/สีธีมห้อง)
+   ห้องที่เลือก = ฟ้าแอป (แบบเดียวกับแท็บ "ต้องทำ") · ห้องอื่น = ขาวทึบ ขอบเทาอ่อน ตัวหนังสือกรมท่า · + = ขาว เครื่องหมายฟ้า
+   คลาสซ้ำ (.rm-pill.rm-pill) = ชนะกฎสีธีมห้องเดิม (.rm-cover:not(.dk) ...) โดยไม่ต้องใช้ !important */
+.rm-pills .rm-pill.rm-pill:not(.on) { background: #fff; color: #0B1B4D; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: inset 0 0 0 1.5px #DCE3EE, 0 3px 8px -5px rgba(11,27,77,.25); font-weight: 700; }
+.rm-pills .rm-pill.rm-pill.on { background: #0A6CF1; color: #fff; font-weight: 800; box-shadow: 0 6px 14px -8px rgba(10,108,241,.75); }
+.rm-pills .rm-pill.rm-pill.on i { box-shadow: 0 0 0 2px #fff; }
+.rm-pills .rm-pill.rm-pill.add:not(.lbl) { color: #0A6CF1; font-size: 20px; font-weight: 800; min-width: 40px; justify-content: center; padding: 0 12px; }
+.rm-pills .rm-pill.rm-pill:not(.on):active { transform: scale(.96); }
+/* ---- 0.53.63 เจ้าของ: กล่องตกแต่งห้อง "ทำอนิเมชั่นหน่อย"
+   ตัวอย่าง: พื้นหลังเดิมจางออกทับของใหม่ (สำเนาที่ JS วางไว้ .rt-ghost) · โลโก้ใหม่เด้งขึ้น (.rt-pop)
+   ปุ่มเลือก: กดยุบ · ที่เลือกใหม่เด้งนิด ๆ แล้วขอบฟ้าค่อย ๆ ขึ้น (ไม่เด้งตอนเปิดกล่อง เพราะ animation ผูกกับการเปลี่ยนค่า aria-checked ผ่าน transition) */
+.rt-cover > .rt-ghost { position: absolute; inset: 0; margin: 0; z-index: 5; pointer-events: none; animation: rtGhost .42s ease forwards; }
+@keyframes rtGhost { to { opacity: 0; } }
+.rt-cover .rlogo.rt-pop { animation: rtPop .46s cubic-bezier(.3,1.5,.45,1); }
+@keyframes rtPop { 0% { transform: scale(.55) rotate(-8deg); opacity: .2; } 100% { transform: none; opacity: 1; } }
+.rt-emojis > button, .rt-sw { transition: transform .32s cubic-bezier(.3,1.45,.45,1), box-shadow .22s ease, background-color .22s ease; }
+.rt-emojis > button > *, .rt-sw > span { transition: transform .32s cubic-bezier(.3,1.45,.45,1); }
+.rt-emojis > button:active, .rt-sw:active { transform: scale(.92); transition-duration: .1s; }
+.rt-emojis > button[aria-checked="true"] > :first-child { transform: scale(1.14); }
+.rt-sw[aria-checked="true"] > span { transform: translateY(-2px); }
+.rt-photo, .rt-lgph { transition: transform .25s cubic-bezier(.3,1.45,.45,1); }
+.rt-photo:active, .rt-lgph:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .rt-cover > .rt-ghost { display: none; } .rt-cover .rlogo.rt-pop { animation: none; }
+  .rt-emojis > button, .rt-sw, .rt-emojis > button > *, .rt-sw > span, .rt-photo, .rt-lgph { transition: none; }
+}
+/* ---- 0.53.63 เจ้าของ: ชิปห้อง "ทำอนิเมชั่นในการกด" — กดยุบ · สีฟ้าย้ายมาชิปใหม่แบบค่อย ๆ (ชิปเดิมจางเป็นขาว) · ชิปที่เลือกเด้งนิด ๆ */
+.rm-pills .rm-pill.rm-pill { transition: background-color .24s ease, color .24s ease, box-shadow .24s ease, transform .3s cubic-bezier(.3,1.45,.45,1); }
+.rm-pills .rm-pill.rm-pill:active { transform: scale(.93); transition-duration: .24s, .24s, .24s, .1s; }
+.rm-pills .rm-pill.rm-pill.rm-pick { animation: rmPick .42s cubic-bezier(.3,1.5,.45,1); }
+@keyframes rmPick { 0% { transform: scale(.9); } 55% { transform: scale(1.06); } 100% { transform: none; } }
+.rm-pills .rm-pill.rm-pill.add:not(.lbl):active { transform: scale(.88) rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .rm-pills .rm-pill.rm-pill { transition: none; } .rm-pills .rm-pill.rm-pill.rm-pick { animation: none; } .rm-pills .rm-pill.rm-pill.add:active { transform: none; } }
+/* ---- 0.53.63 เจ้าของ: หน้าแชท "ปรับให้เต็ม" — เดิมทุกแถบในแชท (หัว · แท็บหัวข้อ · ข้อความ · ช่องพิมพ์) กว้างสุด 640px กลางจอ
+   ขอบสองข้างเหลือลายจุดว่าง ๆ · โหมดไอแพด: เต็มจอ (แชทคลุมทั้งจออยู่แล้ว รวมแถบเมนูซ้าย)
+   จอคอมกว้าง ๆ: ฟองข้อความกว้างสุด 620px ให้อ่านง่าย (ที่ 846px ฟองกว้าง ~600px อยู่แล้ว จึงไม่เปลี่ยน) · โหมดมือถือคงเดิม */
+html[data-size="tablet"] #chat > * { max-width: none; }
+html[data-size="tablet"] #chat .ch-main { max-width: min(74%, 620px); }
 /* ---- 0.53.66 หน้าแรก: รูปโปรไฟล์โดนตัดขอบบน + เมนูล่างสูงเกิน (เจ้าของ: "รูปเราไม่เต็ม ดันแปลกๆ · 4 ปุ่มล่างใหญ่และสูงเกิน") ----
    0.53.5 ขยายป้าย "ดึงลง ดูรูปโน้ต" → แถบจับสูง ~53px (พื้นทึบ z-index 2) แต่แผ่นหน้าแรกยังเริ่มที่ 34px → แถบทับแถววันที่/รูปโปรไฟล์ ~19px
    เลื่อนหน้าแรกลงให้เริ่มใต้แถบพอดี · เมนูล่างบนมือถือเตี้ยลง 66 → 58px (แท็บเล็ตแนวตั้งคงเดิม) */

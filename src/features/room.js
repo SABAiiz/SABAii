@@ -786,10 +786,16 @@ function settingsView(root) {
   const row = (name, title, sub, val, on, attrs = {}) => h('button.rs-it', { type: 'button', onclick: on, ...attrs },
     h('span.rs-i', { 'aria-hidden': 'true', html: ic(name) }), h('span.rs-tx', h('b', title), sub ? h('small', sub) : ''), val ?? h('span.rs-v'));
   const tile = (name, label, on, id) => h('button.rs-tile', { type: 'button', onclick: on, id }, h('i', { 'aria-hidden': 'true', html: ic(name) }), label);
-  const snooze = async () => {
+  const snooze = async e => {
     const min = snoozed ? 0 : untilMorning();
+    // 0.53.63 เลื่อนปุ่มสลับก่อน (ปุ่มเดิมยังอยู่ = เห็นอนิเมชัน) · รอให้เลื่อนจบก่อนวาดหน้าใหม่ · ส่งไม่ผ่าน = เลื่อนกลับ
+    const btn = e?.currentTarget, sw = btn?.querySelector('.rs-sw');
+    const flip = on => { sw?.classList.toggle('on', on); btn?.setAttribute('aria-checked', String(on)); };
+    flip(!snoozed);
+    const settle = new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320));
     const until = await call('room_snooze', { p_room: room.id, p_minutes: min }, min ? null : 'เปิดแจ้งเตือนห้องนี้แล้ว');
-    if (until === null) return;
+    await settle;
+    if (until === null) return flip(!!snoozed);
     room.my_snooze = min ? until : null; if (min) toast(`พักห้องนี้ถึง ${hhmm(until)} · ไม่เด้งอะไรเลย`);
     rerender();
   };
@@ -956,13 +962,21 @@ async function leave() {
   if (!await confirmBox({ title: `ออกจากห้อง ${room.name}?`, body: 'การ์ดของห้องยังอยู่กับเพื่อน · เข้าใหม่ได้ด้วยรหัสเดิม', ok: 'ออกจากห้อง', danger: true })) return;
   if (await call('room_leave', { p_room: room.id }, `ออกจากห้อง ${room.name} แล้ว`)) { rm.cur = null; rm.view = null; await exitSettings(); load(true); rerender(); }
 }
+/** 0.53.63 เจ้าของ: "ทำอนิเมชั่นในการกด" ชิปห้อง — สลับห้อง = วาดทั้งหน้าใหม่ (สีเปลี่ยนทันที ไม่มีอะไรให้เคลื่อน)
+    จึงย้ายสีฟ้าไปชิปที่แตะก่อน (ชิปเดิมค่อย ๆ จาง ชิปใหม่เด้ง) รอให้เห็นแล้วค่อยเปลี่ยนห้อง */
+function slidePill(btn, then) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  btn.parentElement.querySelectorAll('.rm-pill').forEach(p => { const on = p === btn; p.classList.toggle('on', on); p.setAttribute('aria-selected', String(on)); });
+  if (!calm) { btn.classList.remove('rm-pick'); void btn.offsetWidth; btn.classList.add('rm-pick'); }
+  setTimeout(then, calm ? 0 : 240);
+}
 /** 0.32 แถบห้องบนสุด (แบบ A): ชิปห้องเรียงแถวเดียว แตะ = สลับทันที · เลขแดง = ของใหม่ที่ยังไม่เห็น · + = สร้าง/เข้าห้อง
     0.53.63 มีห้องเดียวก็โชว์แถบ + ปุ่ม "+ ห้องใหม่" (เพื่อนที่เข้าห้องจากคิวอาร์หาที่สร้างห้องตัวเองไม่เจอ — เดิมซ่อนอยู่ท้ายหน้าตั้งค่าห้อง ใต้เมนูล่าง) */
 function roomPills() {
   if (!rm.rooms?.length) return '';
   const el = h('div.rm-pills', { role: 'tablist', 'aria-label': 'ห้องของฉัน' },
     rm.rooms.map(r => h('button.rm-pill' + (r.id === rm.cur ? '.on' : ''), { role: 'tab', 'aria-selected': String(r.id === rm.cur), 'data-room': r.id,
-      onclick: () => { if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; pickRoom(r.id); } }, 'aria-label': `${KINDS[kindOf(r)].label} ${r.name}${(r.fresh || chatN(r)) && r.id !== rm.cur ? ` · ของใหม่ ${(r.fresh || 0) + chatN(r)}` : ''}` },
+      onclick: e => { if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; slidePill(e.currentTarget, () => pickRoom(r.id)); } }, 'aria-label': `${KINDS[kindOf(r)].label} ${r.name}${(r.fresh || chatN(r)) && r.id !== rm.cur ? ` · ของใหม่ ${(r.fresh || 0) + chatN(r)}` : ''}` },
       r.theme ? roomLogo(r, themePhoto, 'i.rlogo.pill') : h('i', { style: { '--c': KINDS[kindOf(r)].bg }, html: ic(KINDS[kindOf(r)].icon) }), h('span', r.name),
       (r.fresh || chatN(r)) && r.id !== rm.cur ? h('b.rm-pn', String(Math.min((r.fresh || 0) + chatN(r), 99))) : '')),
     h('button.rm-pill.add' + (rm.rooms.length < 2 ? '.lbl' : ''), { onclick: addRoomSheet, 'aria-label': 'สร้างห้องใหม่ หรือเข้าห้องอื่น' }, rm.rooms.length < 2 ? '+ ห้องใหม่' : '+'));
@@ -1068,6 +1082,9 @@ function editSheet(c) {
   const date = h('input.field', { id: 'rm-edit-due', type: 'date', value: c.due_date || '', 'aria-label': ev ? 'วันนัด' : 'กำหนดส่ง' });
   const timeIn = h('input.field', { id: 'rm-edit-time', type: 'time', value: c.at_time || '', 'aria-label': 'เวลา' });
   const placeIn = h('input.field', { id: 'rm-edit-place', value: c.place || '', maxlength: 60, placeholder: 'ที่ไหน', 'aria-label': 'ที่ไหน', autocomplete: 'off' });
+  // 0.53.64 การ์ดที่เพื่อนยืนยันแล้ว: สมาชิกธรรมดาเปลี่ยนชื่อ/วันส่งไม่ได้ (เซิร์ฟเวอร์ปฏิเสธ — room_card_edit ใน 0027) → ล็อกช่องไว้ บอกเหตุผล แก้วิชา/เวลา/ที่ไหนได้ตามเดิม
+  const locked = stateOf(c) === 'live' && !['head', 'mod', 'scribe'].includes(myRole()) && kind !== 'group';
+  if (locked) { title.readOnly = true; date.disabled = true; }
   const subs = visibleSubjects();
   if (picked && !subs.some(s => s.name === picked)) subs.push({ name: picked, color: '#5E6B85' }); // วิชาที่เพื่อนตั้ง แต่เครื่องเราไม่มี
   const chips = h('div.rm-chips', { role: 'group', 'aria-label': 'วิชา' }, subs.map(s => h('button', { type: 'button', style: { '--c': s.color }, 'aria-pressed': String(s.name === picked), onclick: e => {
@@ -1098,9 +1115,10 @@ function editSheet(c) {
     h('p.rm-grp', ev ? 'วันนัด' : 'กำหนดส่ง'), date,
     ev ? [h('p.rm-grp', 'เวลา · ที่ไหน'), h('div.row2', timeIn, placeIn)] : '',
     pendNote,
+    locked ? h('p.rm-tip', 'การ์ดนี้เพื่อนยืนยันแล้ว เปลี่ยนชื่อหรือวันส่งได้เฉพาะหัวห้อง ผู้ดูแล หรือคนจด · ถ้าผิด บอกหัวห้องให้แก้ หรือเพิ่มการ์ดใหม่') : '',
     h('p.rm-tip', c.mine ? 'เพื่อนในห้องเห็นการ์ดที่แก้ทันที' : `คุณเป็น${ROLES[myRole()][1]} แก้การ์ดของ${c.by || 'เพื่อน'}ได้ · การ์ดจะบอกว่าแก้แล้ว`)),
     foot: h('button.btn.primary', { id: 'rm-edit-go', onclick: go }, 'บันทึก') });
-  setTimeout(() => title.focus(), 300);
+  if (!locked) setTimeout(() => title.focus(), 300);
 }
 /** การ์ดถูกแก้ → งานของฉันที่ใส่จากการ์ดนี้เปลี่ยนตาม (ชื่อ · วันส่ง · วิชา) · จำว่าตามการ์ดรุ่นไหนแล้ว (room_edit) จะได้ไม่ทับซ้ำ */
 async function syncCard(c) {

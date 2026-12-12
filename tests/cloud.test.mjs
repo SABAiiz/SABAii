@@ -40,6 +40,8 @@ test('Google: กดยกเลิก / ลิงก์ที่ไม่ได
   await assert.rejects(c.finishRedirect('?error=access_denied&error_description=The+user+denied'), /ยกเลิก/);
   await assert.rejects(c.finishRedirect('', '#error=server_error&error_code=provider_disabled&error_description=x'), /ยังเปิดวิธีเข้าสู่ระบบนี้ไม่ได้/);
   await assert.rejects(c.finishRedirect('?code=STOLEN'), /ไม่ได้เริ่มจากเครื่องนี้/);
+  // 0.53.64 ลิงก์ที่คนอื่นทำขึ้นใส่ข้อความเองไม่ได้ (เดิมโชว์ error_description บนหน้าเข้าสู่ระบบจริง = ข้อความหลอกได้)
+  await assert.rejects(c.finishRedirect('?error=weird&error_description=บัญชีถูกระงับ+โทร+0812345678'), e => !/0812345678/.test(e.message) && /เข้าสู่ระบบไม่สำเร็จ/.test(e.message));
   assert.equal(c.user(), null);
 });
 
@@ -135,4 +137,19 @@ test('โปรไฟล์: อ่านของตัวเอง · แก�
   await c.deleteAccount('ไม่ได้ใช้แล้ว');
   assert.deepEqual(calls.at(-1).slice(0, 3), ['/rest/v1/rpc/delete_my_account', 'POST', { p_reason: 'ไม่ได้ใช้แล้ว' }]);
   assert.equal(c.user(), null);
+});
+
+// 0.53.64 path รูปห้องมาจากการ์ด/ข้อความของเพื่อน — ".." ทำให้เครื่องทุกคนที่เปิดห้องยิงคำขอที่มี token ไปที่อื่นใน Supabase ได้
+test('room photo paths from other users must stay inside room-photos/<room>/<file>', async () => {
+  const urls = [];
+  const storage = new Map(); storage.getItem = k => storage.get(k) ?? null; storage.setItem = (k, v) => storage.set(k, v); storage.removeItem = k => storage.delete(k);
+  storage.setItem('sabaii-auth', JSON.stringify({ access_token: 't', refresh_token: 'r', expires_at: Date.now() + 3600e3, user: { id: 'u1' } }));
+  const c = createCloud({ storage, url: 'https://x', fetchFn: async u => { urls.push(String(u)); return res(200, 'blob'); } });
+  const room = '0a1b2c3d-1111-2222-3333-444455556666';
+  for (const bad of [`${room}/../../../auth/v1/reauthenticate`, `${room}/..%2F..%2Fx`, `${room}/a/b.jpg`, '../x.jpg', 'x.jpg', `${room}/`, `${room}/a b.jpg`])
+    await assert.rejects(c.downloadRoomPhoto(bad), /รูป/, bad);
+  assert.deepEqual(urls, []);
+  await c.downloadRoomPhoto(`${room}/lq3x-AbC_d9.s.jpg`);
+  assert.equal(urls.length, 1);
+  assert.match(urls[0], /\/storage\/v1\/object\/authenticated\/room-photos\/0a1b2c3d-1111-2222-3333-444455556666\/lq3x-AbC_d9\.s\.jpg$/);
 });

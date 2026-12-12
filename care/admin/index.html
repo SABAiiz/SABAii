@@ -181,14 +181,14 @@ function render(){
   const v=visible();$('n').textContent=rows.length;
   $('count').textContent=v.length===rows.length?'':`แสดง ${v.length} จาก ${rows.length}`;
   const head=`<thead><tr><th class="num">#</th>${COLS.map(c=>`<th><button data-sort="${c.k}">${esc(c.l)}<span class="ar">${sortK===c.k?(sortDir>0?'▲':'▼'):''}</span></button></th>`).join('')}</tr></thead>`;
-  const body=v.length?v.map((r,i)=>`<tr data-id="${r.id}"><td class="num"><small>${v.length-i}</small><button data-edit="${r.id}" aria-label="แก้ไขแถว">แก้ไข</button></td>${COLS.map(c=>`<td>${cellHtml(r,c)}</td>`).join('')}</tr>`).join('')
+  const body=v.length?v.map((r,i)=>`<tr data-id="${esc(r.id)}"><td class="num"><small>${v.length-i}</small><button data-edit="${esc(r.id)}" aria-label="แก้ไขแถว">แก้ไข</button></td>${COLS.map(c=>`<td>${cellHtml(r,c)}</td>`).join('')}</tr>`).join('')
     :`<tr><td colspan="${COLS.length+1}"><div class="empty">${rows.length?'ไม่พบแถวที่ตรงกับตัวกรอง':'ยังไม่มีข้อมูล กด "+ เพิ่มข้อมูลสัมภาษณ์" หรือรอคำตอบจากแบบสอบถาม'}</div></td></tr>`;
   $('grid').innerHTML=head+'<tbody>'+body+'</tbody>';
 }
 const byId=id=>rows.find(r=>r.id===id);
 
 async function save(r,patch,flash=true){
-  const tr=document.querySelector(`tr[data-id="${r?.id}"]`);if(tr)tr.classList.add('saving');
+  const tr=document.querySelector(`tr[data-id="${CSS.escape(String(r?.id??''))}"]`);if(tr)tr.classList.add('saving');
   const next={...(r||{}),...patch.row,answers:{...(r?.answers||{}),...patch.ans}};
   Object.keys(next.answers).forEach(k=>{const v=next.answers[k];if(v===''||v==null||(Array.isArray(v)&&!v.length))delete next.answers[k]});
   if(!next.answers.v)next.answers.v=VERSION;
@@ -252,7 +252,7 @@ function openPanel(r){
     $('pSave').onclick=async()=>{collect();const row={};document.querySelectorAll('[data-r]').forEach(el=>row[el.dataset.r]=el.value.trim());
       const keep=new Set(['v','role',...ROLES[role].qs.map(q=>q.id)]);Object.keys(ans).forEach(k=>{if(!keep.has(k))delete ans[k]});
       ans.role=role;$('pSave').disabled=true;
-      try{const base=r?{...r,answers:{}}:null;const res=await save(base,{row,ans});close();render();const tr=document.querySelector(`tr[data-id="${res.id}"]`);if(tr){tr.classList.add('flash');tr.scrollIntoView({block:'nearest'});document.querySelector('.gridwrap').scrollLeft=0}}catch(_){ $('pSave').disabled=false}};
+      try{const base=r?{...r,answers:{}}:null;const res=await save(base,{row,ans});close();render();const tr=document.querySelector(`tr[data-id="${CSS.escape(String(res.id))}"]`);if(tr){tr.classList.add('flash');tr.scrollIntoView({block:'nearest'});document.querySelector('.gridwrap').scrollLeft=0}}catch(_){ $('pSave').disabled=false}};
     if(!isNew)$('pDel').onclick=()=>confirmDlg('ลบแถวนี้ถาวร? กู้คืนไม่ได้',async()=>{try{await rpc('care_survey_admin_delete',{p_code:code,p_id:r.id});rows=rows.filter(x=>x.id!==r.id);close();render();toast('ลบแล้ว')}catch(_){toast('ลบไม่สำเร็จ')}});
     setTimeout(()=>$('pRole').focus(),30);
   };
@@ -274,7 +274,7 @@ $('fTarget').onclick=()=>{onlyTarget=!onlyTarget;$('fTarget').setAttribute('aria
 $('add').onclick=()=>openPanel(null);
 $('reload').onclick=load;
 $('csv').onclick=()=>{
-  const v=visible(),qq=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+  const v=visible(),qq=s=>'"'+String(s??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
   const csv='﻿'+['id',...COLS.map(c=>c.l)].map(qq).join(',')+'\n'+v.map(r=>[r.id,...COLS.map(c=>plain(r,c))].map(qq).join(',')).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='siang-khon-doolae-'+new Date().toISOString().slice(0,10)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };

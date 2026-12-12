@@ -207,6 +207,23 @@ function initSheetDrag() {
     drag = { y: e.clientY, vis, inBody: false, moved: false, hist: [[e.timeStamp, e.clientY]], id: e.pointerId, home: true };
     fitCache = 0;
   });
+  // 0.53.63 ล้อเมาส์ (คอม/ไอแพดต่อเมาส์) — เดิมปัดได้แค่ด้วยนิ้ว/ลากเมาส์ ล้อเลยไปเลื่อนโน้ตข้างหลังแทน
+  //  ① ป้าย "ปัดขึ้น · หน้าหลัก": เลื่อนลง = กลับหน้าหลัก  ② แผ่นล่าง: เลื่อนลง = ดันขึ้นให้เห็นข้อมูลโน้ตครบ · เลื่อนขึ้น = กลับลงที่เดิม
+  //  ล้อ/ทัชแพดส่งหลายครั้งต่อการปัดเดียว → ล็อก 600ms ไม่ให้ข้ามขั้น
+  let wheelLock = 0;
+  const wheelGo = e => { e.preventDefault(); e.stopPropagation(); if (performance.now() < wheelLock) return false; wheelLock = performance.now() + 600; return true; };
+  $('#note-peek').addEventListener('wheel', e => {
+    if (!isNoteMode() || e.deltaY <= 0 || Math.abs(e.deltaX) > e.deltaY) return;
+    if (wheelGo(e)) setSnap(2, false, true);
+  }, { passive: false });
+  sheet.addEventListener('wheel', e => {
+    if (!isNoteMode() || sheet.classList.contains('full') || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const pap = paperScroll(e.target); if (pap && !(e.deltaY < 0 && pap.scrollTop <= 0)) return; // โน้ตยาว: ล้อเลื่อนอ่านโน้ตก่อน
+    if (e.deltaY > 0) {
+      fitCache = fitPx(); if (!fitCache || vis >= fitCache - 2) return;
+      if (wheelGo(e)) { over(0); if (snapIdx !== 0) snapIdx = 0; paneFit(fitCache); setVis(fitCache); navigator.vibrate?.(8); }
+    } else if (paneNote?.classList.contains('fit') && wheelGo(e)) setSnap(0);
+  }, { passive: false });
   sheet.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
   $('.grab').addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setSnap(snapIdx - 1); }
@@ -299,9 +316,9 @@ function renderStage() {
   for (const pg of stage.querySelectorAll('.npage[data-id]')) { const x = rowX.get(pg.dataset.id); if (x) pg.querySelector('.nrow')?.scrollTo({ left: x, behavior: 'instant' }); }
   goPage(Math.max(0, pages.indexOf(keep)), false);
 }
-let landT = 0;
+let landT = 0, arrived = 0; // arrived = เวลาที่เพิ่งมาถึงหน้าปัจจุบัน (กันวนกลับงานแรกเองจากแรงเลื่อนที่ยังค้าง)
 export function goPage(i, smooth = true) {
-  cur = Math.max(0, Math.min(pages.length - 1, i));
+  cur = Math.max(0, Math.min(pages.length - 1, i)); arrived = performance.now();
   stage.scrollTo({ top: cur * innerHeight, behavior: smooth ? 'smooth' : 'instant' });
   // เลื่อนแบบนุ่มบางทีหยุดก่อนถึงหน้า (scroll-snap/เครื่องช้า) → เช็กอีกครั้งแล้วพาไปให้ถึง
   clearTimeout(landT);
@@ -339,8 +356,24 @@ function initStage() {
   addEventListener('resize', depth);
   let t;
   // จดว่าอยู่หน้าไหนเมื่อเลื่อนหยุดตรงหน้าแล้วเท่านั้น (ถ้าเครื่องยุ่ง ตัวจับเวลาอาจมาก่อนเลื่อนเสร็จ — ยังไม่ตรงหน้าให้รอต่อ)
-  const settle = () => { const r = stage.scrollTop / innerHeight, i = Math.round(r); if (Math.abs(r - i) > .02) { t = setTimeout(settle, 60); return; } if (i !== cur) { cur = i; syncNote(); } };
+  const settle = () => { const r = stage.scrollTop / innerHeight, i = Math.round(r); if (Math.abs(r - i) > .02) { t = setTimeout(settle, 60); return; } if (i !== cur) { cur = i; arrived = performance.now(); syncNote(); } };
   stage.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(settle, 60); });
+  // 0.53.63 เจ้าของ: "ถึงอันสุดท้ายแล้วเลื่อนลง ให้กลับไปอันแรก" — วนกลับงานแรก (ล้อเมาส์ · นิ้วปัดขึ้น · ลากเมาส์ · ปุ่มลูกศร)
+  // ต้องหยุดอยู่ที่งานสุดท้ายก่อน (กันแรงเลื่อนที่พามาถึงงานสุดท้ายแล้วเลยไปวนต่อเอง)
+  let wrapAcc = 0, wrapT = 0, tt = null;
+  const atLast = () => isNoteMode() && pages.length > 1 && cur === pages.length - 1 && Math.abs(stage.scrollTop - cur * innerHeight) < 3 && performance.now() - arrived > 450;
+  const innerScroll = el => { const tx = el?.closest?.('.ntxt'); return tx && tx.scrollTop + tx.clientHeight < tx.scrollHeight - 1; };
+  stage.addEventListener('wheel', e => {
+    if (e.deltaY <= 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !atLast() || innerScroll(e.target)) { wrapAcc = 0; return; }
+    wrapAcc += e.deltaY; clearTimeout(wrapT); wrapT = setTimeout(() => { wrapAcc = 0; }, 260);
+    if (wrapAcc > 140) { wrapAcc = 0; goPage(0); }
+  }, { passive: true });
+  stage.addEventListener('touchstart', e => { const p = e.touches[0]; tt = e.touches.length === 1 && atLast() && !innerScroll(e.target) ? { x: p.clientX, y: p.clientY } : null; }, { passive: true });
+  stage.addEventListener('touchend', e => {
+    const s0 = tt; tt = null; if (!s0) return;
+    const p = e.changedTouches[0], up = s0.y - p.clientY, side = Math.abs(p.clientX - s0.x);
+    if (up > 70 && side < up / 2 && cur === pages.length - 1) goPage(0);
+  }, { passive: true });
   // เมาส์ลากได้เหมือนนิ้ว (นิ้วใช้การเลื่อนของเบราว์เซอร์)
   let d = null;
   stage.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button || e.target.closest('button')) return; const row = e.target.closest('.nrow'); d = { y: e.clientY, x: e.clientX, top: stage.scrollTop, row, left: row?.scrollLeft }; });
@@ -354,12 +387,12 @@ function initStage() {
   addEventListener('pointerup', e => {
     if (!d) return;
     const x = d; d = null; stage.classList.remove('free');
-    if (x.axis === 'y') { const dy = e.clientY - x.y; goPage(Math.round(x.top / innerHeight) + (dy < -50 ? 1 : dy > 50 ? -1 : 0)); }
+    if (x.axis === 'y') { const dy = e.clientY - x.y, from = Math.round(x.top / innerHeight); goPage(dy < -50 && from === pages.length - 1 && pages.length > 1 ? 0 : from + (dy < -50 ? 1 : dy > 50 ? -1 : 0)); }
     if (x.axis === 'x' && x.row) x.row.style.removeProperty('scroll-snap-type');
   });
   addEventListener('keydown', e => {
     if (!isNoteMode() || modalOpen() || $('.viewer') || !$('#page').hidden) return;
-    if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goPage(cur + 1); }
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goPage(cur + 1 < pages.length ? cur + 1 : 0); }
     if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goPage(cur - 1); }
   });
 }

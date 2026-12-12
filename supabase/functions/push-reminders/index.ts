@@ -6,7 +6,7 @@
 //   กุญแจทั้งหมดอยู่ใน Vault (push_config) · ครั้งแรกสร้างกุญแจ VAPID เอง
 // deploy: verify_jwt = false (ฟังก์ชันตรวจสิทธิ์เอง: cron key หรือ token ผู้ใช้)
 import webpush from "npm:web-push@3.6.7";
-import { compose, testMessage } from "./compose.js";
+import { compose, pushHostOk, testMessage } from "./compose.js";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -49,8 +49,11 @@ async function today(id: string) {
 
 type Sub = { endpoint: string; p256dh: string; auth: string };
 async function send(sub: Sub, msg: unknown) {
+  // 0.53.64 endpoint มาจากผู้ใช้: ไม่ใช่บริการ push จริง = ไม่ยิง + ลบทิ้ง (กันใช้เซิร์ฟเวอร์นี้ยิงเว็บอื่น)
+  if (!pushHostOk(sub.endpoint)) return "gone";
   try {
-    await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(msg), { TTL: 6 * 3600, urgency: "normal" });
+    // timeout: เครื่องเดียวค้าง ต้องไม่ลากรอบของทุกคนจนหมดเวลา (เดิม: ค้าง = ไม่มีใครถูกจดว่าส่งแล้ว = เด้งซ้ำทุก 5 นาที)
+    await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(msg), { TTL: 6 * 3600, urgency: "normal", timeout: 10_000 });
     return "sent";
   } catch (e) {
     const code = (e as { statusCode?: number }).statusCode;
@@ -65,14 +68,16 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { /* ว่างได้ */ }
   // ตัดคำขอที่ไม่มีสิทธิ์ใด ๆ (ไม่ใช่ test ของผู้ใช้ และไม่มี cron key) ทิ้งก่อนแตะฐานข้อมูล — กันยิงถี่ ๆ ให้เรียก service-role เปล่า ๆ
   if (!body.test && !req.headers.get("x-cron-key")) return json({ error: "forbidden" }, 403);
-  const cfg = await config();
 
   // ---- ทดสอบจากแอป: ต้องเป็นผู้ใช้ที่เข้าสู่ระบบ ----
   if (body.test) {
+    // 0.53.64 เช็ก token ก่อนเปิดกุญแจใน Vault (เดิมเปิดกุญแจก่อน = ใครยิงมาก็ทำให้เซิร์ฟเวอร์ถอดรหัสกุญแจทุกครั้ง)
     const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!token) return json({ error: "ต้องเข้าสู่ระบบ" }, 401);
     const u = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: KEY, Authorization: `Bearer ${token}` } });
-    if (!token || !u.ok) return json({ error: "ต้องเข้าสู่ระบบ" }, 401);
+    if (!u.ok) return json({ error: "ต้องเข้าสู่ระบบ" }, 401);
     const { id } = await u.json();
+    await config();
     const subs: Sub[] = await rpc("push_subs_of", { p_user: id });
     const msg = testMessage(await myTasks(id), await today(id)); // 0.22.9: ส่งหน้าตาจริงของงานที่ด่วนสุด
     const results = await Promise.all(subs.map((s) => send(s, msg)));
@@ -82,6 +87,7 @@ Deno.serve(async (req) => {
   }
 
   // ---- รอบเวลา (pg_cron) ----
+  const cfg = await config();
   if (req.headers.get("x-cron-key") !== cfg.cron_key) return json({ error: "forbidden" }, 403);
   type Row = { user_id: string; slot: string; subject: string | null; local_date: string; tasks: unknown[]; subs: Sub[] | null };
   // 0.32 + แจ้งเตือนของห้อง (งาน/นัดใหม่ · มอบงาน · พรุ่งนี้ส่ง) — ล้ม = ยังส่งเตือนรายวิชาได้ตามปกติ
