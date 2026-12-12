@@ -310,9 +310,9 @@ declare
     raise exception 'ตอนนี้ยังแก้ข้อความไม่ได้ (ถูกปิดสิทธิ์ชั่วคราว)' using errcode = 'P0001'; end if;$n$],
     -- 11) ต้องยอมรับข้อตกลงก่อนโพสต์
     ['public.room_chat_send(uuid,text,text,uuid,uuid[],boolean)',
-     $o$  if exists (select 1 from public.room_members where room_id = rid and user_id = me and muted_until > now()) then$o$,
+     $o$  if b = '' and p_photo is null then raise exception 'ยังไม่ได้พิมพ์อะไร' using errcode = 'P0001'; end if;$o$,
      $n$  if not private.terms_ok(me) then raise exception 'ยอมรับข้อตกลงการใช้งานก่อนโพสต์นะ' using errcode = 'P0001', hint = 'terms_required'; end if;
-  if exists (select 1 from public.room_members where room_id = rid and user_id = me and muted_until > now()) then$n$],
+  if b = '' and p_photo is null then raise exception 'ยังไม่ได้พิมพ์อะไร' using errcode = 'P0001'; end if;$n$],
     ['public.room_card_add(uuid,text,text,date,text,text,text,text,text,text,uuid[])',
      $o$  if r is null then raise exception 'ไม่ได้อยู่ในห้องนี้' using errcode = '42501'; end if;$o$,
      $n$  if r is null then raise exception 'ไม่ได้อยู่ในห้องนี้' using errcode = '42501'; end if;
