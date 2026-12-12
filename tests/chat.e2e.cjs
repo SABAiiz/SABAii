@@ -128,9 +128,10 @@ async function main() {
   await page.evaluate(() => { location.hash = '#/room'; });
   await page.waitForSelector('#ch-open', { timeout: 8000 }); await wait(600);
   const row = await page.textContent('#ch-open');
-  check('หน้าห้องมีปุ่ม "แชท" ในแถวทางลัด + ข้อความล่าสุด', /แชท/.test(row) && /มายด์|น้ำ|ต้น/.test(row), row.replace(/\s+/g, ' ').slice(0, 80));
+  check('หน้าห้องมีปุ่ม "แชท" ในแถวทางลัด (0.54 ปุ่มแคปซูล: ข้อความใหม่บอกด้วยป้าย)', /แชท/.test(row) && /ยังไม่อ่าน|แท็ก/.test(await page.getAttribute('#ch-open', 'aria-label')), row.replace(/\s+/g, ' ').slice(0, 80));
   check('มีคนแท็กฉัน = ป้าย @', await page.locator('#ch-open .ch-badge.at').count() === 1);
-  check('หน้าห้องเดิมยังอยู่ (หน้าเพื่อน + ปุ่มเพิ่มการ์ด)', await page.locator('.rm-who').count() >= 4 && await page.locator('.rm-add').count() === 1);
+  check('หน้าห้องเดิมยังอยู่ (แท็บ ฟีด/งาน/คน/ไฟล์ + ปุ่มโพสต์)', await page.locator('.rm2-tabs button').count() === 4 && await page.locator('.rm-add').count() === 1);
+  await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="tasks"]')?.click()); await wait(300);
   await shot('1-room');
 
   await page.click('#ch-open'); await page.waitForSelector('#chat.show .ch-msg'); await wait(500);
@@ -276,11 +277,13 @@ async function main() {
   // 0.53.68 สลับห้องเร็ว ๆ ระหว่างหัวข้อแชทห้องเดิมยังโหลดไม่เสร็จ → แชทต้องเป็นของห้องที่เปิดอยู่ (เดิมส่งข้อความเข้าห้องเก่า)
   db.roomB = true;
   await page.evaluate(() => import('./src/features/room.js').then(m => m.refreshRoom?.())); await wait(1200);
-  if (!await page.locator('.rm-pill[data-room="room-b"]').count()) { await page.evaluate(() => { location.hash = '#/home'; }); await wait(400); await page.evaluate(() => { location.hash = '#/room'; }); await wait(1200); }
-  await page.click('.rm-pill[data-room="room-b"]'); await wait(1200);
+  const toRoom = async id => { await page.click('.rm-switch-open'); await page.waitForSelector(`.rsw-row[data-room="${id}"]`); await page.click(`.rsw-row[data-room="${id}"]`); await wait(1200); };
+  await page.click('.rm-switch-open'); await wait(400); const hasB = await page.locator('.rsw-row[data-room="room-b"]').count(); await page.keyboard.press('Escape'); await wait(400);
+  if (!hasB) { await page.evaluate(() => { location.hash = '#/home'; }); await wait(400); await page.evaluate(() => { location.hash = '#/room'; }); await wait(1200); }
+  await toRoom('room-b');
   const ga = gate('room_chat_channels:room-m42');
-  await page.click('.rm-pill[data-room="room-m42"]'); await wait(1200);
-  await page.click('.rm-pill[data-room="room-b"]'); await wait(1200);
+  await toRoom('room-m42');
+  await toRoom('room-b');
   ga.open(); await wait(600);
   await page.click('#ch-open'); await page.waitForSelector('#chat.show'); await wait(600);
   await page.fill('#ch-in', 'ห้องชมรม'); await page.click('#ch-send'); await wait(700);

@@ -196,8 +196,9 @@ async function main() {
   await page.keyboard.press('Escape'); await wait(350);
 
   // ห้อง: แตะหน้าเพื่อน → โปรไฟล์ · อยู่ห้องเดียวกัน = เห็นโน้ตแม้ไม่ใช่เพื่อน
-  await page.locator('#nav a[data-r="room"]').click(); await page.waitForSelector('.rm-row'); await wait(400);
-  await page.locator('.rm-who', { hasText: 'ต้น' }).click(); await page.waitForSelector('.pf-top'); await wait(1000);
+  await page.locator('#nav a[data-r="room"]').click(); await page.waitForSelector('.rm2-tabs'); await wait(400);
+  await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="people"]')?.click()); await wait(300);
+  await page.locator('.rm2-people .rm-mem', { hasText: 'ต้น' }).click(); await page.waitForSelector('.pf-top'); await wait(1000);
   check('ห้อง › แตะหน้าต้น → โปรไฟล์ต้น · ไม่ใช่เพื่อนแต่อยู่ห้องเดียวกัน = เห็นโน้ตที่แชร์', await page.evaluate(() => location.hash) === '#/profile/f2' && await page.locator('.pf-grid .pf-tile').count() === 1 && (await page.locator('.pf-btns .pbtn.p').innerText()) === 'แอดเพื่อน');
 
   // 0.28 หน้าฉัน: หัวหน้า = โปรไฟล์ (@ชื่อ · เพื่อน · คำขอ · ห้องของฉัน)
