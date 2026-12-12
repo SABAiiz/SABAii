@@ -14,7 +14,9 @@ function observeStartup() {
   observe('largest-contentful-paint', entry => { metrics.lcp = entry.startTime; });
   const detect = () => {
     const action = document.querySelector('#login #acc-google');
-    if (action?.getClientRects().length && !document.documentElement.classList.contains('booting')) {
+    const cover = document.getElementById('boot');
+    if (action?.getClientRects().length && !document.documentElement.classList.contains('booting') &&
+        (!cover || cover.classList.contains('out'))) {
       metrics.ready = performance.now();
     } else requestAnimationFrame(detect);
   };
@@ -67,15 +69,9 @@ async function pair(browser, mode) {
       await cdp.send('Emulation.setCPUThrottlingRate', {rate: 4});
     }
     const cold = await collect(page, await page.goto(url, {waitUntil: 'domcontentloaded', timeout: 45_000}));
-    const workerReady = await page.evaluate(async () => {
-      if (!navigator.serviceWorker) return false;
-      return Promise.race([
-        navigator.serviceWorker.ready.then(() => true),
-        new Promise(resolve => setTimeout(() => resolve(false), 12_000))
-      ]);
-    });
+    // This signed-out entry does not install the PWA's service worker.
     const warm = await collect(page, await page.reload({waitUntil: 'domcontentloaded', timeout: 45_000}));
-    return {mode, cold, warm, workerReady};
+    return {mode, cold, warm};
   } finally {
     await context.close();
   }
@@ -119,7 +115,7 @@ async function main() {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
       '## SABAii public app startup', '', 'App version: ' + live.version, '',
       'Signed-out Chromium at 390 × 844. Slow profile: 150 ms latency, 1.6 Mb/s down, 0.752 Mb/s up, 4× CPU slowdown.',
-      'All values are medians. Warm reloads reuse their cold context. Metrics reflect this CI runner and route.', '',
+      'All values are medians. Warm reloads reuse their cold context. The readiness marker requires the sign-in action and the splash to stop blocking it. Metrics reflect this CI runner and route.', '',
       ...table, '', 'Live headers: ' + Object.entries(live.headers).map(([name, ok]) => name + '=' + ok).join(', '), ''
     ].join('\n'));
   }
