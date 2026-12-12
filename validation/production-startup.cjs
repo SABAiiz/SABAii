@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { chromium } = require('playwright');
+const { createHash } = require('node:crypto');
+const { chromium, request } = require('playwright');
 
 const url = 'https://www.sabaii.app/app/';
 const slow = {offline: false, latency: 150, downloadThroughput: 200_000, uploadThroughput: 94_000};
@@ -85,6 +86,23 @@ function summarize(samples) {
   }));
 }
 
+async function verifyBoot() {
+  const client = await request.newContext();
+  try {
+    const response = await client.get(new URL('src/boot.js', url).href, {
+      headers: {'cache-control': 'no-cache'},
+      timeout: 15_000
+    });
+    assert.ok(response.ok(), 'Could not read the live boot script');
+    const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+    const live = hash(await response.body());
+    assert.equal(live, hash(fs.readFileSync('src/boot.js')), 'Live boot script differs from the release');
+    console.log('BOOT_MATCH ' + live);
+  } finally {
+    await client.dispose();
+  }
+}
+
 async function main() {
   const browser = await chromium.launch();
   const pairs = [];
@@ -119,6 +137,7 @@ async function main() {
       ...table, '', 'Live headers: ' + Object.entries(live.headers).map(([name, ok]) => name + '=' + ok).join(', '), ''
     ].join('\n'));
   }
+  await verifyBoot();
   assert.ok(pairs.every(p => Object.values(p.cold.headers).every(Boolean)), 'A required live security header is missing');
 }
 
