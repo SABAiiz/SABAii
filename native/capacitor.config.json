@@ -1,0 +1,14 @@
+{
+  "appId": "app.sabaii",
+  "appName": "SABAii",
+  "webDir": "../dist/app",
+  "android": {
+    "path": "android"
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 0 }
+  }
+}
