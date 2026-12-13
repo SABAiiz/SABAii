@@ -1,0 +1,19 @@
+-- SABAii 0.53.71: แจ้งเตือนในแอป Android แท้ (Firebase Cloud Messaging)
+--   ต้องรันหลัง 20261210_0027_hardening.sql (ใช้ private.push_endpoint_ok ที่ 0027 สร้าง)
+--   เครื่องที่เป็นแอปแท้ = แถวเดิมใน push_subs แต่ endpoint = 'fcm:<token ของ FCM>' · p256dh/auth = '' (ไม่ใช้)
+--   → push_due / push_room_due / push_chat_due / push_subs_of / push_mark_sent / push_drop ใช้ได้เหมือนเดิมทั้งหมด
+--   Edge Function push-reminders เห็นคำนำหน้า fcm: แล้วส่งผ่าน FCM HTTP v1 (กุญแจ: secret FIREBASE_SERVICE_ACCOUNT)
+--   ไม่ได้เปิดช่องให้ยิง URL อื่น: token ของ FCM เป็นแค่ตัวอักษร ไม่ใช่ที่อยู่ · เซิร์ฟเวอร์ส่งไปที่ fcm.googleapis.com เสมอ
+
+-- token ของ FCM: ตัวอักษร ตัวเลข - _ : ยาวราว 150–250 ตัว
+alter table public.push_subs drop constraint if exists push_subs_endpoint_check;
+alter table public.push_subs add constraint push_subs_endpoint_check
+  check (char_length(endpoint) < 1000 and (endpoint like 'https://%' or endpoint ~ '^fcm:[A-Za-z0-9_:-]{20,400}$'));
+
+create or replace function private.push_endpoint_ok(p_endpoint text) returns boolean language sql immutable set search_path = '' as $$
+  select coalesce(char_length(p_endpoint) <= 1000 and (
+    p_endpoint ~ ('^https://(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com'
+      || '|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)/')
+    or p_endpoint ~ '^fcm:[A-Za-z0-9_:-]{20,400}$'), false);
+$$;
+revoke all on function private.push_endpoint_ok(text) from public, anon, authenticated;

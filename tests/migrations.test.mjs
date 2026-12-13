@@ -55,6 +55,12 @@ test('push, cron and auth-hook functions cannot be called by app users', () => {
 test('storage buckets are private and accept only images (+ JSON notebook pages)', () => {
   assert.ok(cat.buckets.size >= 2);
   for (const b of cat.buckets.values()) {
+    // 0.53.71 ข้อยกเว้นเดียว: รูปโปรไฟล์ (0029) public เพราะทุกจอโชว์ <img src=avatar_url> แบบรูป Google · ต้องเป็น JPEG เล็ก ๆ เท่านั้น
+    if (b.id === 'avatars') {
+      assert.match(String(b.allowed_mime_types), /^array\['image\/jpeg'\]$/, 'avatars: JPEG only');
+      assert.ok(Number(b.file_size_limit) <= 524288, 'avatars: 512 KB max');
+      continue;
+    }
     assert.equal(String(b.public).replace(/'/g, ''), 'false', `${b.id} must stay private`);
     assert.doesNotMatch(String(b.allowed_mime_types), /svg|html|javascript|xml/i, `${b.id} must not accept active content`);
   }
@@ -152,6 +158,21 @@ test('storage ceiling also covers overwrites (x-upsert), and room photos are lim
   for (const p of writes) assert.match(p.check || '', /private\.storage_upload_ok/, p.name);
   const quota = cat.fns.get('private.storage_upload_ok(text,text)').body;
   assert.match(quota, /created_at > now\(\) - interval '1 day'/);
+});
+
+test('own profile photo: only a file the caller uploaded into avatars/<own id>/, nobody can list others or overwrite avatars', () => {
+  const set = named('profile_set_avatar')[0];
+  assert.ok(canExec(set, 'authenticated') && !canExec(set, 'anon'));
+  assert.match(set.body, /private\.avatar_name_ok\(p_path\)/);
+  assert.match(set.body, /o\.bucket_id = 'avatars' and o\.name = p_path and o\.owner_id = me::text/);
+  assert.match(set.body, /v := private\.avatar_base\(\) \|\| p_path/);
+  assert.match(set.body, /private\.meta_avatar\(u\.raw_user_meta_data\)/, 'clearing falls back to the sign-in photo, still host-checked');
+  assert.match(cat.fns.get('private.avatar_name_ok(text)').body, /\(select auth\.uid\(\)\)::text \|\| '\/\[A-Za-z0-9_-\]\{6,60\}\\\.jpg\$'/);
+  assert.match(cat.fns.get('private.avatar_base()').body, /^\s*select 'https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/avatars\/'/);
+  const pol = [...cat.policies.values()].filter(p => p.table === 'storage.objects' && /'avatars'/.test(`${p.using} ${p.check}`));
+  assert.deepEqual(pol.map(p => p.cmd).sort(), ['delete', 'insert', 'select'], 'no update (overwrite) on avatars');
+  for (const p of pol.filter(x => x.cmd !== 'insert')) assert.match(p.using, /owner_id = \(select auth\.uid\(\)\)::text/, `${p.name}: own files only`);
+  assert.match(cat.fns.get('private.storage_upload_ok(text,text)').body, /when 'avatars' then \(select count\(\*\)/);
 });
 
 test('avatar URLs: only the profile-photo hosts that Google and Facebook sign-in return', () => {
