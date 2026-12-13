@@ -4,10 +4,11 @@
 //   เปิด/ปิด = ของเครื่องนี้: ขออนุญาต → pushManager.subscribe (กุญแจจาก push_public_key) → push_subscribe (เขตเวลา)
 //   เซิร์ฟเวอร์ (supabase/functions/push-reminders) เช็กทุก 5 นาที → ถึงเวลาเตือนรายงานที่ตั้งไว้ = ส่ง · แจ้งเตือนของห้อง
 //   iPhone ต้องเพิ่มลงหน้าจอโฮมก่อน (iOS 16.4+)
-import { h, put, toast, openModal } from '../ui/kit.js';
+import { h, put, toast, openModal, whileBusy } from '../ui/kit.js';
 import { app, S } from './shared.js';
 import { parseRemind } from '../domain/remind-parse.js';
 import { startListening, speechSupported } from './voice.js';
+import { isNative, fcmReady, pushPermission, pushToken, pushUnregister, FCM_PREFIX } from '../native.js';
 
 const ON_KEY = 'sabaii-push';
 const ls = {
@@ -16,6 +17,8 @@ const ls = {
 };
 
 const MSG = {
+  native: 'แอปรุ่นนี้ยังเตือนไม่ได้ · ระหว่างนี้เปิดการแจ้งเตือนที่ www.sabaii.app ใน Chrome ได้',
+  'native-denied': 'ปิดการแจ้งเตือนของ SABAii ไว้ที่เครื่อง เปิดได้ที่ ตั้งค่า › แอป › SABAii › การแจ้งเตือน',
   unsupported: 'เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือน ลองเปิด SABAii ด้วย Chrome หรือ Safari รุ่นใหม่',
   denied: 'เบราว์เซอร์บล็อกการแจ้งเตือนของ SABAii ไว้ เปิดได้ที่ตั้งค่าของเบราว์เซอร์ › การแจ้งเตือน แล้วกลับมากดอีกครั้ง',
   'ios-install': 'บน iPhone ต้องเพิ่ม SABAii ลงหน้าจอโฮมก่อน จึงจะแจ้งเตือนได้',
@@ -27,12 +30,16 @@ const standalone = () => matchMedia('(display-mode: standalone)').matches || nav
 
 /** 'ok' | 'ios-install' | 'unsupported' | 'denied' */
 export function support() {
+  // 0.53.71 แอป Android แท้: Firebase Cloud Messaging (native.js) · แอปที่ build ไม่มี Firebase = ยังเตือนไม่ได้
+  if (isNative) return !fcmReady ? 'native' : pushPermission() === 'denied' ? 'denied' : 'ok';
   if (isIOS() && !standalone()) return 'ios-install';
   if (!('serviceWorker' in navigator) || !('PushManager' in globalThis) || !('Notification' in globalThis)) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
   return 'ok';
 }
-export const notifyOn = () => ls.get(ON_KEY) === '1' && support() === 'ok' && Notification.permission === 'granted';
+/** สิทธิ์แจ้งเตือนของเครื่อง: เว็บ = Notification.permission · แอปแท้ = ของ Android (ใน WebView ไม่มี Notification) */
+const permission = () => (isNative ? pushPermission() : globalThis.Notification?.permission || 'default');
+export const notifyOn = () => ls.get(ON_KEY) === '1' && support() === 'ok' && permission() === 'granted';
 /** ค่าที่แสดงในแถวของหน้าฉัน */
 export const notifyLabel = () => (notifyOn() ? 'เปิด' : 'ปิด');
 
@@ -49,10 +56,13 @@ async function save(sub) {
     p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Bangkok' });
 }
 
-export async function enable() {
+/** 0.53.69 ปุ่ม "เปิดแจ้งเตือน" ที่แตะหมุนจนลงทะเบียนเสร็จ (ขอสิทธิ์ + รอ service worker + บันทึก ใช้เวลาหลายวิ) */
+export const enable = () => whileBusy(enableNow);
+async function enableNow() {
   const st = support();
   if (st !== 'ok') throw new Error(MSG[st]);
   if (!app.cloud?.user()) throw new Error(MSG.signedOut);
+  if (isNative) return enableNative();
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error(perm === 'denied' ? MSG.denied : 'ยังไม่ได้อนุญาตการแจ้งเตือน กดอีกครั้งแล้วเลือก "อนุญาต"');
   const reg = await registration();
@@ -67,10 +77,31 @@ export async function enable() {
   app.sync?.syncNow?.(); // เวลาเตือนของงานต้องขึ้นบัญชีก่อน เซิร์ฟเวอร์จึงรู้
 }
 
+/** 0.53.71 แอปแท้: สิทธิ์ของ Android → token ของ FCM → บันทึกเป็น endpoint 'fcm:<token>' (ช่อง p256dh/auth ไม่ใช้) */
+const TOKEN_KEY = 'sabaii-fcm';
+async function saveNative(token) {
+  await app.cloud.rpc('push_subscribe', { p_endpoint: FCM_PREFIX + token, p_p256dh: '', p_auth: '',
+    p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Bangkok' });
+  ls.set(TOKEN_KEY, token);
+}
+async function enableNative() {
+  const token = await pushToken();
+  if (!token) throw new Error(pushPermission() === 'denied' ? MSG['native-denied'] : 'ยังไม่ได้อนุญาตการแจ้งเตือน กดอีกครั้งแล้วเลือก "อนุญาต"');
+  await saveNative(token);
+  ls.set(ON_KEY, '1');
+  app.sync?.syncNow?.();
+}
+
 /** ปิดในเครื่องนี้ (ใช้ตอนออกจากระบบ/ลบบัญชีด้วย) — ล้มบางส่วนก็ไม่เป็นไร */
 export async function disable() {
   const was = ls.get(ON_KEY) === '1';
   ls.set(ON_KEY, null);
+  if (isNative) {
+    const token = ls.get(TOKEN_KEY); ls.set(TOKEN_KEY, null);
+    if (was && token) { try { await app.cloud.rpc('push_unsubscribe', { p_endpoint: FCM_PREFIX + token }); } catch {} }
+    await pushUnregister();
+    return;
+  }
   if (!was || !('serviceWorker' in navigator)) return;
   try {
     const reg = await registration();
@@ -84,6 +115,8 @@ export async function disable() {
 /** เปิดแอป: ส่งข้อมูลเครื่องซ้ำ (endpoint อาจเปลี่ยน · เข้าบัญชีใหม่ในเครื่องเดิม) — เงียบ ๆ */
 export async function refreshPush() {
   if (!notifyOn() || !app.cloud?.user()) return;
+  // แอปแท้: token ของ FCM เปลี่ยนได้ (ล้างข้อมูลแอป · Google หมุน) → ส่งของปัจจุบันซ้ำ · ไม่ขึ้นกล่องขอสิทธิ์
+  if (isNative) { try { const t = await pushToken({ ask: false }); if (t) await saveNative(t); else ls.set(ON_KEY, null); } catch {} return; }
   try {
     const sub = await (await registration()).pushManager.getSubscription();
     if (sub) await save(sub); else ls.set(ON_KEY, null);
@@ -95,7 +128,7 @@ export async function refreshPush() {
 //   → กล่องของเราก่อน · แตะ "อนุญาต" = เรียกกล่องของระบบในการแตะเดียวกัน · ถามครั้งเดียวต่อเครื่อง (เปลี่ยนใจได้ที่หน้าฉัน)
 const ASKED_KEY = 'sabaii-push-asked';
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>';
-export const shouldAskNotify = () => !ls.get(ASKED_KEY) && support() === 'ok' && Notification.permission === 'default' && !notifyOn() && !!app.cloud?.user();
+export const shouldAskNotify = () => !ls.get(ASKED_KEY) && support() === 'ok' && ['default', 'prompt'].includes(permission()) && !notifyOn() && !!app.cloud?.user();
 /** 0.50 ถามตอนเพิ่งบันทึกงานที่มีวันส่ง (add.js) — ตอนที่คำถามมีเหตุผล ไม่ใช่ตอนเปิดแอปครั้งแรก
  *  หน้าตาของ SABAii เอง (การ์ดล่างจอ) ไม่เลียนกล่องระบบ iOS · ปุ่ม "เตือนฉัน" = แตะของผู้ใช้ → กล่องขออนุญาตของระบบขึ้นต่อได้ */
 export function askNotify({ title = '' } = {}) {
@@ -148,7 +181,7 @@ export function notifyModal() {
     put(body,
       h('div.nt-row', h('div.nt-txt', h('b', 'แจ้งเตือนงาน'), h('span', on ? 'เปิดอยู่ · เด้งแม้ปิดแอป' : 'ปิดอยู่')), sw),
       st === 'ios-install' ? iosHelp()
-        : st !== 'ok' ? h('p.nwarn', MSG[st])
+        : st !== 'ok' ? h('p.nwarn', MSG[isNative && st === 'denied' ? 'native-denied' : st])
         : !signed ? h('p.nwarn', MSG.signedOut) : '',
       h('p.muted.rm-note', 'ตั้งเวลาเตือนแต่ละงานได้ที่ปุ่มนาฬิกาในหน้าโน้ตงาน'),
       err,
@@ -266,3 +299,6 @@ export function taskRemindModal(t) {
   api = openModal({ title: 'จะให้เตือนตอนไหน', body, onClose: stop });
   listen(); // แตะนาฬิกา = เริ่มฟังเลย (ต้องเริ่มในการแตะเดียวกัน)
 }
+
+// 0.53.71 แอปแท้เปิดอยู่ตอนแจ้งเตือนมา: Android ไม่เด้งเอง → แถบสั้น ๆ ในแอป (แตะแจ้งเตือนในแถบเครื่องจัดการที่ native.js)
+addEventListener('sabaii:push', e => { if (e.detail?.title) toast(e.detail.title); });

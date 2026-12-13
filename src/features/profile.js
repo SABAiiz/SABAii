@@ -4,7 +4,7 @@
 //   ของฉัน: แท็บ "โน้ต" = โน้ตทุกชิ้นในเครื่อง (รูป · ข้อความ) แตะแล้วเลือกแชร์ลงโปรไฟล์ได้ทีละชิ้น · แท็บ "เก็บไว้" = โน้ตของเพื่อนที่กดเก็บ
 //   ของคนอื่น: เห็นเฉพาะที่เขาแชร์ (ถ้ามีสิทธิ์) · ปุ่มเพื่อน: แอดเพื่อน → ส่งคำขอแล้ว → (อีกฝ่าย) ยอมรับ → เพื่อนกัน
 //   หลังบ้าน: supabase/migrations/20261201_0007_profiles_social.sql
-import { h, ic, put, toast, openModal, closeModal, confirmBox, skeleton, bone, pageSkeleton, netFail, onNet } from '../ui/kit.js';
+import { h, ic, put, toast, openModal, closeModal, confirmBox, skeleton, bone, topBusy, pageSkeleton, netFail, onNet } from '../ui/kit.js';
 /** 0.52 โครงระหว่างรอ: หัวโปรไฟล์ (รูป + ชื่อ + ตัวเลข) แล้วตารางโน้ต · แถวเพื่อน */
 const gridBones = n => h('div.ld-grid', Array.from({ length: n }, () => bone('auto', 0)));
 const profileSkeleton = () => pageSkeleton('กำลังเปิดโปรไฟล์',
@@ -31,10 +31,12 @@ async function load(arg, force = false) {
   const k = keyOf(arg), cur = pf.cards.get(k);
   if (pf.busy.has(k) || (!force && cur && Date.now() - cur.at < 20e3)) return;
   pf.busy.add(k);
+  const bar = !!cur?.card && onProfile(); // 0.53.69 โชว์ของเดิมอยู่ระหว่างโหลดใหม่ → แถบบางบนจอบอกว่ากำลังอัปเดต
+  if (bar) topBusy(true);
   const body = !arg ? {} : arg.startsWith('@') ? { p_username: arg } : { p_user: arg };
   try { pf.cards.set(k, { card: await cloud().rpc('profile_card', body), at: Date.now(), err: '' }); }
   catch (e) { pf.cards.set(k, { card: cur?.card || null, at: Date.now(), off: !!e.offline, retry: !!e.retryable, err: e.offline ? 'ออฟไลน์อยู่ ต่อเน็ตแล้วลองอีกครั้ง' : e.message || 'เปิดโปรไฟล์ไม่ได้' }); }
-  finally { pf.busy.delete(k); rerender(); }
+  finally { if (bar) topBusy(false); pf.busy.delete(k); rerender(); }
 }
 async function loadSaved(force = false) {
   if (pf.saved && !force) return;
@@ -91,8 +93,13 @@ export function profileView(root, arg = '') {
   const sharedIds = new Map((me ? c.notes : []).map(n => [n.attachment_id, n]));
   const local = me ? myNotes() : [];
   const doneDays = new Set(S().tasks.filter(t => isLive(t) && t.status === 'done' && t.completed_at).map(t => toYMD(new Date(t.completed_at))));
-  const stats = me ? [[local.length, 'โน้ต'], [c.friends, 'เพื่อน'], [streakOf(doneDays, today()), 'วันติดกัน']] : [[c.shared, 'แชร์'], [c.friends, 'เพื่อน']];
+  // 0.53.69 เจ้าของ: "กดอันไหนไปที่สิ่งนั้น" → โน้ต = แท็บโน้ต · เพื่อน = รายชื่อเพื่อน · วันติดกัน = หน้าฉัน (กล่องวันติดกัน)
+  const toNotes = () => { if (pf.tab !== 'notes') switchTab('notes'); requestAnimationFrame(() => root.querySelector('.pf-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); };
+  const toStreak = () => { location.hash = '#/me'; setTimeout(() => { const el = document.querySelector('.mh2-streak'); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('pf-flash'); void el.offsetWidth; el.classList.add('pf-flash'); }, 380); };
+  const stats = me ? [[local.length, 'โน้ต', toNotes], [c.friends, 'เพื่อน', friendsSheet], [streakOf(doneDays, today()), 'วันติดกัน', toStreak]]
+    : [[c.shared, 'โน้ตที่แชร์', c.can_view && !c.blocked ? toNotes : null], [c.friends, 'เพื่อน', null]];
 
+  const swapping = me && Date.now() - (pf.tabAt || 0) < 350;
   let grid;
   if (me && pf.tab === 'saved') {
     if (!pf.saved) loadSaved();
@@ -116,19 +123,31 @@ export function profileView(root, arg = '') {
       : h('button.iconbtn.pf-more', { id: 'pf-more', 'aria-label': 'ตัวเลือก รายงาน หรือบล็อก', onclick: () => profileMenu(c, refreshAll), html: ic('more') })),
     st.err ? h('p.rm-err', st.err) : '',
     h('section.pf-top',
-      face(c, 84, me),
-      h('div.pf-stats', stats.map(([n, l]) => h('div', h('b', n == null ? '–' : String(n)), h('small', l))))),
+      face(c, 84, true), // 0.53.69 เพื่อนก็มีวงขอบรูปแบบเดียวกับโปรไฟล์ของฉัน
+      h('div.pf-stats', stats.map(([n, l, go]) => h(go ? 'button.pf-stat' : 'div.pf-stat', go ? { type: 'button', onclick: go, 'aria-label': `${l} ${n ?? ''}` } : {}, h('b', n == null ? '–' : String(n)), h('small', l))))),
     h('div.pf-who', h('b', c.name), c.bio ? h('p', c.bio) : ''),
     me && !c.username ? h('button.pf-nudge', { onclick: editSheet }, h('span', { html: ic('spark') }), h('span', h('b', 'ตั้ง @ชื่อผู้ใช้'), h('small', 'ให้เพื่อนค้นเจอและแอดคุณได้')), h('i', { html: ic('right') })) : '',
     h('div.pf-btns', me
       ? [h('button.pbtn', { onclick: editSheet }, 'แก้โปรไฟล์'), h('button.pbtn', { onclick: friendsSheet }, c.incoming ? `คำขอเป็นเพื่อน ${c.incoming}` : 'แอดเพื่อน')]
-      : c.blocked ? [h('button.pbtn', { id: 'pf-unblock', onclick: async () => { if (await setBlock(c, false)) refreshAll(); } }, 'เลิกบล็อก')] : relationButtons(c)),
-    h('div.pf-tabs', { role: 'tablist' }, (me ? [['notes', 'โน้ต'], ['saved', 'เก็บไว้']] : [['notes', 'โน้ตที่แชร์']]).map(([t, l]) =>
-      h('button', { role: 'tab', 'aria-selected': String(pf.tab === t || !me), onclick: () => { pf.tab = t; if (t === 'saved') loadSaved(true); rerender(); } }, l))),
+      : c.blocked ? [h('button.pbtn', { id: 'pf-unblock', onclick: async () => { if (await setBlock(c, false)) refreshAll(); } }, 'เลิกบล็อก')] : [...relationButtons(c), shareBtn(c)]),
+    // 0.53.69 สลับแท็บ: เส้นใต้เลื่อนไปแท็บใหม่ · เนื้อหาเลื่อนเข้าจากฝั่งที่กด (เล่นเฉพาะตอนเพิ่งกด ไม่เล่นซ้ำตอนโหลดข้อมูลเสร็จ)
+    h('div.pf-tabs' + (me ? '.two' : '') + (swapping ? '.slide' : ''), { role: 'tablist', style: { '--ti': tabIdx(pf.tab), '--tf': tabIdx(pf.tabFrom) } }, (me ? [['notes', 'โน้ต'], ['saved', 'เก็บไว้']] : [['notes', 'โน้ตที่แชร์']]).map(([t, l]) =>
+      h('button', { role: 'tab', 'aria-selected': String(pf.tab === t || !me), onclick: () => { if (pf.tab !== t) switchTab(t); } }, l))),
     me && pf.tab === 'notes' && local.length ? h('p.pf-hint', 'แตะโน้ตเพื่อแชร์ลงโปรไฟล์ · เพื่อนและคนในห้องเดียวกันจะเห็นเฉพาะชิ้นที่แชร์') : '',
-    grid);
+    !me && !c.blocked && c.can_view && c.notes.length ? h('p.pf-hint', `แตะโน้ตเพื่อดู · กด "เก็บไว้" แล้วจะอยู่ในแท็บเก็บไว้ของคุณ`) : '',
+    swapping ? h('div.pf-swap' + (tabIdx(pf.tab) > tabIdx(pf.tabFrom) ? '.fwd' : '.back'), grid) : grid);
 }
+const tabIdx = t => t === 'saved' ? 1 : 0;
+function switchTab(t) { pf.tabFrom = pf.tab; pf.tab = t; pf.tabAt = Date.now(); if (t === 'saved') loadSaved(true); rerender(); pf.tabAt = 0; } // วาดซ้ำตอนโหลดเสร็จ = ไม่เล่นซ้ำ
 
+/** 0.53.69 ปุ่มคู่ที่สองของโปรไฟล์เพื่อน (ให้แถวปุ่มเป็น 2 ปุ่มเหมือนโปรไฟล์ของฉัน): ส่งลิงก์โปรไฟล์ให้คนอื่น */
+function shareBtn(c) {
+  const url = location.origin + location.pathname + '#/profile/' + (c.username ? '@' + c.username : c.id);
+  return h('button.pbtn', { id: 'pf-share', onclick: async () => {
+    try { if (navigator.share) await navigator.share({ title: c.name, url }); else { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์โปรไฟล์แล้ว'); } }
+    catch (e) { if (e?.name !== 'AbortError') toast('แชร์ไม่ได้ ลองใหม่อีกที'); }
+  } }, h('span', { html: ic('share') }), 'แชร์โปรไฟล์');
+}
 function relationButtons(c) {
   const act = async (name, body, ok) => { if (await call(name, body, ok)) { refreshAll(); } };
   switch (c.relation) {
@@ -155,8 +174,7 @@ function editSheet() {
     // เปิดอยู่ทาง @ชื่อเดิม → เปลี่ยนชื่อแล้วลิงก์เดิมใช้ไม่ได้ ("ไม่เจอผู้ใช้นี้") · กลับไปที่ #/profile
     if (await call('profile_set', { p_username: user.value, p_bio: bio.value }, 'บันทึกโปรไฟล์แล้ว')) { closeModal(); if (pf.arg) location.hash = '#/profile'; refreshAll(); }
   };
-  openModal({ title: 'แก้โปรไฟล์', body: h('div.pf-form', h('label.pf-at', h('span', '@'), user), h('p.muted', 'ใช้ได้ a-z 0-9 จุด และขีดล่าง · เพื่อนใช้ชื่อนี้ค้นหาคุณ'),
-    bio, h('p.muted', 'ไม่ต้องใส่ชื่อจริง ไม่ต้องบอกโรงเรียน · ชื่อและรูปมาจากบัญชีที่ใช้เข้าสู่ระบบ')), foot: h('button.btn.primary', { id: 'pf-save', onclick: go }, 'บันทึก') });
+  openModal({ title: 'แก้โปรไฟล์', body: h('div.pf-form', h('label.pf-at', h('span', '@'), user), bio), foot: h('button.btn.primary', { id: 'pf-save', onclick: go }, 'บันทึก') });
   setTimeout(() => user.focus(), 300);
 }
 
@@ -200,7 +218,7 @@ function mySheet(a, t, shared) {
     closeModal();
     if (shared) { if (await call('note_unshare', { p_attachment: a.id }, 'เลิกแชร์แล้ว')) refreshAll(); return; }
     if (!await ensureTerms()) return;
-    try { if (a.kind === 'image') await cloud().upload(a.id, a.blob); } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : 'อัปโหลดรูปไม่สำเร็จ'); return; }
+    try { if (a.kind === 'image') { topBusy(true); try { await cloud().upload(a.id, a.blob); } finally { topBusy(false); } } } /* 0.53.69 แถบบนจอระหว่างอัปโหลดรูป */ catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : 'อัปโหลดรูปไม่สำเร็จ'); return; }
     if (await call('note_share', { p_attachment: a.id, p_kind: a.kind, p_body: a.kind === 'text' ? a.text : null, p_subject: s.id ? s.name : null, p_title: t.title }, 'แชร์ลงโปรไฟล์แล้ว · เพื่อนและคนในห้องเห็นได้')) refreshAll();
   };
   openModal({ title: t.title, label: 'โน้ตของฉัน', body: h('div.pf-note',

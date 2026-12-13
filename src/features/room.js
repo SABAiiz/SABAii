@@ -9,7 +9,7 @@ import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 import { attachStudy, studyChanged, studyCast, studyStart, studyInfo, studyOpen } from './study.js';
 import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, chatOpen } from './chat.js';
-import { pickImage, prepareImage, squareImage } from './images.js';
+import { pickImage, prepareImage } from './images.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { app, S, today, visibleSubjects } from './shared.js';
@@ -213,6 +213,7 @@ async function load(force = false) {
     if (bar) topBusy(false);
     rm.loading = false;
     if (rm.again) { rm.again = false; load(true); }
+    else endSwitch();
     rerender(); navDot();
     if (rm.rooms && onRoom()) joinPending();
     if (rm.offer && rm.view?.room.id === rm.offer && !rm.loading) { rm.offer = null; setTimeout(offerUpcoming, 500); }
@@ -241,14 +242,18 @@ setInterval(() => { if (document.visibilityState === 'visible' && onRoom()) load
 
 async function call(name, body, okMsg) {
   try {
-    const r = await cloud().rpc(name, body);
+    const r = await cloud().rpc(name, body); // 0.53.69 ปุ่มที่แตะหมุน/ล็อกระหว่างรอ: ทำที่ cloud.rpc ให้ทั้งแอปแล้ว
     if (okMsg) toast(okMsg);
     if (name.startsWith('room_card_')) live?.cardsChanged(); // เพื่อนในห้องโหลดใหม่ทันที
     return r ?? true;
   }
   catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'ทำไม่สำเร็จ ลองอีกครั้ง'); return null; }
 }
-const pickRoom = async id => { showRoom(id); rerender(); await app.store.setPref('room_id', id); load(true); };
+// 0.53.69 เจ้าของ: "ระหว่างเปลี่ยนปุ่มทำให้มีการโหลด จะได้ไม่ค้าง" → เริ่มโหลดทันที (เดิมรอบันทึกค่าก่อน) · ชิปหมุน + กระดานเดิมจางและกดไม่ได้จนของใหม่มา
+const pickRoom = async id => { rm.switching = id; showRoom(id); rerender(); load(true); await app.store.setPref('room_id', id); };
+/** กำลังสลับห้อง (กระดานบนจอเป็นของที่จำไว้ ยังไม่ใช่ของล่าสุด) */
+const switching = () => !!rm.switching && rm.switching === rm.cur;
+function endSwitch() { if (!rm.switching) return; rm.switching = null; rm.root?.classList.remove('rm-stale'); rerender(); }
 
 /* ---------------------------------------------------------------- ชิ้นส่วน */
 const online = m => m.me || (live?.connected() ? live.online().has(m.id) : !!m.seen && Date.now() - Date.parse(m.seen) < ONLINE_MS);
@@ -339,8 +344,8 @@ function grouped(list) {
   const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, NAMES[k], h('span', String(cs.length))), tip(k), cs.map(c => card(c, DATED.has(k)))] : ''; });
   if (!old.length) return groups;
   return [...groups, h('button.rm-old', { type: 'button', id: 'rm-old', 'aria-expanded': String(!!rm.showOld), onclick: () => { rm.showOld = !rm.showOld; rm.oldAt = Date.now(); rerender(); } },
-      h('span', h('b', `งานก่อนคุณเข้าห้อง · ${old.length}`), h('small', 'เลยกำหนดก่อนคุณเข้ามา ไม่นับเป็นงานค้าง')), h('i' + (Date.now() - (rm.oldAt || 0) < 300 ? '.flip' : ''), { 'aria-hidden': 'true', html: ic(rm.showOld ? 'up' : 'down') })),
-    rm.showOld ? old.map(c => card(c, true)) : ''];
+      h('span', h('b', `งานก่อนคุณเข้าห้อง · ${old.length}`)), h('i' + (Date.now() - (rm.oldAt || 0) < 300 ? '.flip' : ''), { 'aria-hidden': 'true', html: ic(rm.showOld ? 'up' : 'down') })),
+    rm.showOld ? old.map((c, i) => { const el = card(c, true); if (Date.now() - (rm.oldAt || 0) < 400) { el.classList.add('rm-in'); el.style.setProperty('--i', i); } return el; }) : ''];
 }
 /** การ์ดที่เลยกำหนดไปแล้ว และเพิ่มก่อนฉันเข้าห้อง (ไม่ใช่งานค้างของฉัน) */
 function beforeMe(c) {
@@ -453,6 +458,12 @@ function dueShort(d) {
 }
 /** การ์ด 0.30: ไอคอนวิชาซ้าย → ชื่องานตัวใหญ่ → บรรทัดเดียว (วิชา · วันส่งถ้าหัวข้อยังไม่บอก · ใครกำลังทำ) → ความคืบหน้าขวา
     ไม่มี "ใครเพิ่ม" / ป้ายวันส่งซ้ำหัวข้อ / ปุ่มย่อย บนการ์ด — ดูได้ในการ์ดที่เปิด */
+/** 0.53.69 สีกรอบการ์ดตามเวลาที่เหลือ (เจ้าของ: "ให้มันเป็นกรอบสีตามเวลาที่จะถึง") · เสร็จแล้ว/ไม่มีวันส่ง = ไม่มีสี */
+function dueTone(c) {
+  if (!c.due_date || c.status === 'done' || isEvent(c)) return '';
+  const n = daysBetween(today(), c.due_date);
+  return n < 0 ? 'late' : n === 0 ? 'today' : n <= 2 ? 'soon' : n <= 7 ? 'week' : 'later';
+}
 function card(c, showDate = true) {
   const s = subjectFor(c.subject), color = s?.color || '#5E6B85', all = rm.view.members.length, st = stateOf(c);
   const doing = (c.doing || []).map(memberById).filter(m => m && !m.me);
@@ -475,7 +486,7 @@ function card(c, showDate = true) {
     st === 'pending' ? h('span.rm-ptag', `ยืนยัน ${(c.yes || []).length}/2`) : h('span.rm-ptag.hid', 'ซ่อนแล้ว'),
     st === 'pending' ? voteRow(c) : '');
   const talk = talkLine(c); // 0.35 คุยใต้การ์ดงาน: มีคนถาม/คุยอยู่ = บรรทัดใต้การ์ด
-  const el = h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { ...open, 'aria-label': `${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date).text : ''}` },
+  const el = h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { ...open, 'data-due': dueTone(c) || null, 'aria-label': `${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date).text : ''}` },
     icon,
     h('span.rm-ct', h('b', c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''),
       h('span.rm-m', subjName.textContent ? subjName : '', dt ? [subjName.textContent ? sep() : '', h('span' + (late ? '.late' : ''), dt)] : '',
@@ -517,30 +528,26 @@ function eventHero(c, v) {
     rsvpBtns(c, 'rm-rsvp.hero'));
 }
 function hero(c, v) {
-  const all = v.members.length, due = dueText(c.due_date), s = subjectFor(c.subject);
+  const all = v.members.length, s = subjectFor(c.subject);
   const tint = c.tint || (c.photo ? '#3A3530' : '#13235E');
-  const doneBy = (c.done_by || []).map(memberById).filter(Boolean), doing = (c.doing || []).map(memberById).filter(Boolean);
-  const studying = [...(live?.online() || [])].filter(([, m]) => m?.study?.card === c.id).length;
-  const together = Math.max(doing.length, studying);
-  // 0.52 การ์ดพื้นขาว: รูปกระดานตามจริง (ไม่ทับสี ไม่ปรับสี) · ปุ่มอยู่ใต้ชื่อเลย ไม่โดนแถบล่างบัง · ยังไม่มีใครเสร็จ = ไม่โชว์แถบว่าง
+  // 0.53.69 การ์ดรีบที่สุดแบบโล่ง (mockups/room-order.html): ป้ายวันส่ง + ชื่อ · วงแหวน "เสร็จกี่คน" มุมขวา (แบบเดียวกับการ์ดแถว) · ปุ่มเดียว
+  //   ตัดออก: แถบสี+ไอคอน (รูปกระดานยังโชว์) · "ส่ง… · ใครเพิ่ม · ทำโดย…" · ปุ่มอ่านด้วยกัน (ซ้ำช่องอ่านด้วยกัน) · แถบความคืบหน้าแถวล่าง (ซ้ำวงแหวน)
   const n = c.due_date ? daysBetween(today(), c.due_date) : null;
   const left = n === null ? '' : n < 0 ? 'เลยกำหนดแล้ว' : n === 0 ? 'ส่งวันนี้' : n === 1 ? 'ส่งพรุ่งนี้' : `อีก ${n} วัน`;
-  const who = (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + (c.photo ? 'ถ่ายกระดาน' : 'เพิ่ม');
-  const subj = kindOf() === 'class' ? (c.subject || 'ไม่ระบุวิชา').replace(/^ภาษา/, '') : c.subject;
-  const owners = (c.owners || []).map(memberById).filter(Boolean);
-  return h('section.rm-hero.lt' + (c.photo ? '.ph' : ''), { role: 'button', tabindex: '0', style: { '--tint': tint, '--c': s?.color || '#6B8CFF' }, onclick: () => cardSheet(c), onkeydown: e => { if (e.key === 'Enter') cardSheet(c); }, 'aria-label': 'รีบที่สุด · ' + c.title },
-    c.photo ? photoInto(h('div.rh-img'), c.photo) : h('div.rh-img.none', { html: s || c.subject?.trim() ? subjIcon(s || { name: c.subject }) : ic('users') }), // 0.53.9 ไม่มีวิชา (กลุ่ม/ชมรม) = ไอคอนกลุ่ม แทน "?" ที่ดูเหมือนรูปพัง
-    h('span.rh-lab', 'รีบที่สุด · ' + due.text.replace(/^ส่ง/, 'ส่ง')),
-    c.photo ? h('span.rh-who', { html: ic('camera') }, h('span', who)) : '',
+  return h('section.rm-hero.lt.slim' + (c.photo ? '.ph' : ''), { role: 'button', tabindex: '0', 'data-due': dueTone(c) || null, style: { '--tint': tint, '--c': s?.color || '#0A6CF1' }, onclick: () => cardSheet(c), onkeydown: e => { if (e.key === 'Enter') cardSheet(c); }, 'aria-label': 'รีบที่สุด · ' + c.title + (left ? ' · ' + left : '') },
+    c.photo ? photoInto(h('div.rh-img'), c.photo) : '',
     h('div.rh-tx',
-      h('b', c.title),
-      h('div.rh-meta', subj ? h('span.rh-sj', subj) : '', [left, c.photo ? '' : who, owners.length ? 'ทำโดย ' + owners.map(m => m.me ? 'ฉัน' : m.name).join(', ') : ''].filter(Boolean).map(t => h('span', t))),
+      h('div.rh-top',
+        h('div', left ? h('span.rh-due' + (n !== null && n <= 0 ? '.hot' : ''), h('i', { 'aria-hidden': 'true' }), left) : '', h('b', c.title)),
+        ring(c.done, all, c.id)),
       h('div.rh-btns',
-        h('button.rh-mine' + (inMine(c) ? '.on' : ''), { type: 'button', onclick: e => { e.stopPropagation(); addToMine(c); } }, inMine(c) ? '✓ อยู่ในงานฉัน' : '+ ใส่งานฉัน'),
-        kindOf() === 'club' ? '' : h('button.rh-go', { type: 'button', onclick: e => { e.stopPropagation(); studyStart(c); } }, together ? `อ่านด้วยกัน · ${together} คน` : 'อ่านด้วยกัน')),
-      c.done ? h('div.rh-row', h('div.rh-bar', h('i', { style: { width: Math.round(c.done / Math.max(1, all) * 100) + '%' } })), h('span.rm-faces', doneBy.slice(0, 5).map(m => face(m, 22, false))), h('b', `เสร็จแล้ว ${c.done}/${all}`))
-        : h('div.rh-row.first', h('span.rh-ghost', h('i'), h('i'), h('i')), h('span', 'ยังไม่มีใครเสร็จ · เป็นคนแรกเลย')),
+        h('button.rh-mine' + (inMine(c) ? '.on' : '') + (Date.now() - (rm.mineAt || 0) < 1200 ? '.pop' : ''), { type: 'button', onclick: e => { e.stopPropagation(); if (!inMine(c)) rm.mineAt = Date.now(); addToMine(c); } }, inMine(c) ? '✓ อยู่ในงานฉัน' : '+ ใส่งานฉัน')),
       talkLine(c)));
+}
+/** 0.53.69 งานด่วนถัดจากการ์ดรีบที่สุด (ส่งใน 7 วัน ยังไม่เสร็จ) — แบบกล่อง "ใกล้ถึงกำหนด" ของ Classroom: การ์ดใหญ่ 1 + แถวสั้นอีก 2 */
+function urgentOf(v) {
+  return v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c) && c.status !== 'done' && c.due_date && !beforeMe(c) && daysBetween(today(), c.due_date) <= 7)
+    .sort((a, b) => a.due_date.localeCompare(b.due_date));
 }
 
 /* ---------------------------------------------------------------- หน้า */
@@ -565,6 +572,7 @@ export function roomView(root, arg) {
   const r = rm.view?.room || rm.rooms.find(x => x.id === rm.cur);
   if (!rm.view) return rm.err ? put(root, h('div.phead', h('h1', r?.name || 'ห้อง')), roomFail()) : put(root, roomSkeleton());
   const v = rm.view;
+  root.classList.toggle('rm-stale', switching());
   markSeen(); navDot();
   if (rm.after && rm.after.room === v.room.id && !rm.loading) { // ห้องจากแจ้งเตือนโหลดเสร็จแล้ว → เปิดแชทต่อ
     const go = rm.after; rm.after = null;
@@ -577,7 +585,10 @@ export function roomView(root, arg) {
   by.todo = [...v.cards.filter(c => stateOf(c) === 'pending'), ...by.todo, ...v.cards.filter(c => stateOf(c) === 'hidden')]; // รอยืนยันอยู่บนสุดของ "ต้องทำ" ให้เพื่อนเห็นแล้วช่วยกดยืนยัน
   const seenSort = [...v.members].sort((a, b) => (a.me - b.me) || (doingIds().has(b.id) - doingIds().has(a.id)) || (online(b) - online(a))); // เพื่อนก่อน ตัวเองท้ายแถว
   const top = heroOf(v);
-  if (top) by.todo = by.todo.filter(c => c !== top); // พระเอกไม่ซ้ำในรายการต้องทำ (กำลังทำ/เสร็จ ยังเห็นตามปกติ)
+  // 0.53.69 ต้องรีบ: การ์ดใหญ่ + งานด่วนถัดไปอีก 2 แถว · ไม่ซ้ำในรายการต้องทำ (กำลังทำ/เสร็จ ยังเห็นตามปกติ)
+  const urgent = urgentOf(v), next = top && !isEvent(top) ? urgent.filter(c => c !== top).slice(0, 2) : [];
+  const urgentN = urgent.length + (top && isEvent(top) ? 1 : 0), shownN = (top ? 1 : 0) + next.length;
+  if (top) by.todo = by.todo.filter(c => c !== top && !next.includes(c));
   const lane = by[rm.lane];
   // 0.29 แบนเนอร์ห้อง (สีประจำห้อง) + ตัวเลขที่ใช้ตัดสินใจ: ส่งวันนี้ · 7 วันนี้ · รอยืนยัน · ห้องเสร็จกี่ %
   const live = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c)), nOn = v.members.filter(m => online(m) || doingIds().has(m.id)).length;
@@ -591,7 +602,7 @@ export function roomView(root, arg) {
   const cp = coverProps(v.room, lk.photo ? (photos.get(lk.photo) || photos.get(lk.photo + '#s') || '') : '');
   const stat = (n, label, on, hot) => h('button.rm-bstat' + (hot ? '.hot' : ''), { onclick: on }, h('b', String(n)), h('small', label));
   put(root,
-    h('header.rm-cover' + cp.cls, { style: cp.style },
+    h('header.rm-cover' + cp.cls + (top ? '.with-hero' : ''), { style: cp.style },
       h('div.rm-cv-bg', { 'aria-hidden': 'true' }),
       // 0.43.2 แถวบนสุดเป็นของชิปห้องเต็มความกว้าง (เดิมปุ่มแชร์ QR + ⚙ เบียดจนเห็นห้องอื่นแค่ 1–2 ห้อง)
       roomPills() || '',
@@ -599,24 +610,33 @@ export function roomView(root, arg) {
         h('button.rm-logo-btn', { type: 'button', onclick: () => groupSheet(), 'aria-label': 'โปรไฟล์กลุ่ม' + (isHead() ? ' · เปลี่ยนรูปและชื่อ' : '') }, roomLogo(v.room, themePhoto, 'span.rlogo.rm-logo'), isHead() ? h('i.rm-logo-cam', { 'aria-hidden': 'true', html: ic('camera') }) : ''), // 0.53.23 โลโก้ = ปุ่มเปิดโปรไฟล์กลุ่ม
         h('div.rm-cv-txt',
           h('button.rm-title', { onclick: () => settingsSheet(), 'aria-label': `${KINDS[kindOf()].label} ${v.room.name}` }, h('h1', kindOf() !== 'class' || /ห้อง/.test(v.room.name) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name)),
-          h('div.rm-bn-sub', h('button.rm-livedot.rm-online', { type: 'button', onclick: membersSheet, 'aria-label': `ออนไลน์ ${nOn} จาก ${v.members.length} คน · ดูสมาชิกทั้งหมด` }, `ออนไลน์ ${nOn} จาก ${v.members.length} คน`)))),
-      h('div.rm-cv-acts',
-        // 0.36 "ชวน" แยกจาก ⚙ ตั้งค่าห้อง · 0.42 → แชร์คิวอาร์ของห้อง
-        h('button.rm-hbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'แชร์ QR ชวนเพื่อนเข้าห้อง' }, h('span', { html: ic('qr') }), h('b', 'แชร์ QR')),
-        h('button.rm-hbtn.rm-set', { onclick: () => settingsSheet(), 'aria-label': 'ตั้งค่าห้อง' }, h('span', { html: ic('gear') }), h('b', 'ตั้งค่าห้อง'))),
-      h('div.rm-row', { role: 'list', 'aria-label': `สมาชิก ${v.members.length} คน` },
-        (v.members.length > 5 ? [...seenSort.filter(m => !m.me).slice(0, 3), ...seenSort.filter(m => m.me)] : seenSort).map(m => { const sl = seenLine(m); return h('button.rm-who', { role: 'listitem', onclick: () => { location.hash = m.me ? '#/profile' : '#/profile/' + m.id; }, 'aria-label': `${m.me ? 'ฉัน' : m.name} · ${sl}` },
-          face(m), h('span.rm-wn', m.me ? 'ฉัน' : m.name), h('small.rm-seen' + (online(m) || doingIds().has(m.id) ? '.on' : ''), sl)); }),
-        // 0.52 แถวพอดีจอเสมอ ไม่ต้องปัดข้าง: ไม่เกิน 5 คนโชว์ครบ · เกินนั้นโชว์เพื่อน 3 คนที่อยู่ตอนนี้ + ฉัน + วง "+N" (แตะ = รายชื่อทั้งหมด)
-        v.members.length > 5 ? h('button.rm-who.rm-more', { onclick: membersSheet, 'aria-label': `ดูสมาชิกทั้งหมด ${v.members.length} คน` }, h('span.rm-face', { style: { '--s': '52px' } }, h('b', '+' + (v.members.length - 4))), h('span.rm-wn', 'ทั้งห้อง'), h('small.rm-seen', `${v.members.length} คน`)) : '')),
+          // 0.53.69 เพื่อนที่อยู่ตอนนี้ = รูปซ้อน 3 รูปข้างคำว่าออนไลน์ (แถวเพื่อนเต็มย้ายลงไปใต้งาน — ไม่ซ่อนจนมิด ยังชำเลืองเห็นได้)
+          h('div.rm-bn-sub', h('button.rm-livedot.rm-online', { type: 'button', onclick: membersSheet, 'aria-label': `ออนไลน์ ${nOn} จาก ${v.members.length} คน · ดูสมาชิกทั้งหมด` },
+            h('span.rm-onfaces', { 'aria-hidden': 'true' }, seenSort.filter(m => online(m) || doingIds().has(m.id)).slice(0, 3).map(m => face(m, 24, false))),
+            `ออนไลน์ ${nOn} จาก ${v.members.length}`))),
+        // 0.53.69 แชร์ QR · ตั้งค่า = ปุ่มไอคอนข้างชื่อห้อง (นาน ๆ ใช้ที — เดิมกินแถวเต็มบนสุด)
+        h('div.rm-cv-acts.ic',
+          h('button.rm-hbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'แชร์ QR ชวนเพื่อนเข้าห้อง', title: 'แชร์ QR' }, h('span', { html: ic('qr') })),
+          h('button.rm-hbtn.rm-set', { onclick: () => settingsSheet(), 'aria-label': 'ตั้งค่าห้อง', title: 'ตั้งค่าห้อง' }, h('span', { html: ic('gear') })))),
+      // 0.53.69 ลำดับใหม่: ต้องรีบ (บนสุด) → แชท · อ่านด้วยกัน → งานของห้อง → เพื่อนในห้อง
+      //   หัวข้อ + การ์ดรีบที่สุดอยู่ "ในปก" (แทนแถวเพื่อนเดิม) → รูปปกยาวลงมาหลังการ์ดเท่าเดิม
+      top ? h('p.rm-sec.rm-h.first', 'ต้องรีบ', h('span', String(urgentN)),
+        urgentN > shownN ? h('button.rm-all', { type: 'button', onclick: () => { rm.lane = 'todo'; rerender(); requestAnimationFrame(() => document.querySelector('.rm-lanes')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); } }, 'ดูทั้งหมด') : '') : '',
+      top ? (isEvent(top) ? eventHero(top, v) : hero(top, v)) : ''),
     rm.err ? h('p.rm-err', rm.err) : '',
+    next.length ? h('div.rm-cards.rm-next', next.map(c => card(c, true))) : '',
     quickRow(cp.style['--tdeep']),
-    top ? (isEvent(top) ? eventHero(top, v) : hero(top, v)) : '',
-    h('p.rm-sec', kindOf() === 'class' ? 'งานของห้อง' : kindOf() === 'club' ? 'งานและนัดของชมรม' : 'งานของกลุ่ม'),
+    h('p.rm-sec.rm-h', kindOf() === 'class' ? 'งานของห้อง' : kindOf() === 'club' ? 'งานและนัดของชมรม' : 'งานของกลุ่ม', addBtn()),
     laneBar(LANES, by),
     lane.length ? h('div.rm-cards' + laneSwap().cls, { style: laneSwap().style }, rm.lane === 'done' ? lane.map(c => card(c, false)) : grouped(lane))
       : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? 'ไม่มีงานค้าง เก่งมาก' : 'ยังไม่มีการ์ดของห้อง') : rm.lane === 'doing' ? 'ยังไม่ได้เริ่มทำงานไหน' : 'ยังไม่มีงานที่เสร็จ'),
           h('small', rm.lane === 'todo' && !v.cards.length ? { class: 'ครูสั่งงานอะไร เพิ่มเป็นการ์ดเดียว ทั้งห้องได้เห็นเหมือนกัน', club: 'มีอะไรต้องส่ง หรือนัดซ้อม/ประชุม เพิ่มเป็นการ์ด ทุกคนได้เห็นและได้แจ้งเตือน', group: 'แบ่งงานเป็นการ์ดย่อย แล้วเลือกว่าใครทำส่วนไหน' }[kindOf()] : 'แตะการ์ดแล้วเลือกว่าทำถึงไหนแล้ว')),
+    // 0.53.69 แถวเพื่อนเต็ม ย้ายจากหัวห้องลงมาใต้งาน · 0.52 พอดีจอเสมอ: ไม่เกิน 5 คนโชว์ครบ · เกินนั้นโชว์เพื่อน 3 คนที่อยู่ตอนนี้ + ฉัน + วง "+N"
+    h('p.rm-sec.rm-h', 'เพื่อนในห้อง'),
+    h('div.rm-mem', h('div.rm-row', { role: 'list', 'aria-label': `สมาชิก ${v.members.length} คน` },
+      (v.members.length > 5 ? [...seenSort.filter(m => !m.me).slice(0, 3), ...seenSort.filter(m => m.me)] : seenSort).map(m => { const sl = seenLine(m); return h('button.rm-who', { role: 'listitem', onclick: () => { location.hash = m.me ? '#/profile' : '#/profile/' + m.id; }, 'aria-label': `${m.me ? 'ฉัน' : m.name} · ${sl}` },
+        face(m), h('span.rm-wn', m.me ? 'ฉัน' : m.name), h('small.rm-seen' + (online(m) || doingIds().has(m.id) ? '.on' : ''), sl)); }),
+      v.members.length > 5 ? h('button.rm-who.rm-more', { onclick: membersSheet, 'aria-label': `ดูสมาชิกทั้งหมด ${v.members.length} คน` }, h('span.rm-face', { style: { '--s': '52px' } }, h('b', '+' + (v.members.length - 4))), h('span.rm-wn', 'ทั้งห้อง'), h('small.rm-seen', `${v.members.length} คน`)) : '')),
     v.room.muted_until ? h('p.rm-err', `ถูกปิดสิทธิ์โพสต์ (การ์ด + แชท) ถึง ${new Date(v.room.muted_until).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} · ยังยืนยันการ์ดของเพื่อนได้`)
       : '');
 }
@@ -624,15 +644,26 @@ export function roomView(root, arg) {
 /** 0.36 แถวทางลัดของห้อง — 3 ปุ่มมีคำกำกับ ใช้บ่อยที่สุด อยู่ที่เดียว: แชท · อ่านด้วยกัน · เพิ่มการ์ด
     (เดิม: แชทเป็นแถวยาว · อ่านด้วยกันลอยทับการ์ด · ปุ่มเพิ่มการ์ดอยู่ล่างสุดต้องเลื่อนหา) */
 function quickRow(deep) {
-  const c = chatInfo(), s = kindOf() === 'club' ? null : studyInfo(), muted = !!rm.view.room.muted_until;
+  const c = chatInfo(), s = kindOf() === 'club' ? null : studyInfo();
   const tile = (cls, attrs, icon, label, sub, badge) => h('button.rm-q' + cls, attrs, h('span.rm-qi', { html: icon }, badge || ''), h('b', label), h('small', sub));
-  return h('div.rm-quick' + (s ? '' : '.two'), { style: deep ? { '--tdeep': deep } : {} },
+  // 0.53.69 อ่านด้วยกัน: บอกว่า "ใคร" นั่งอยู่ (รูป + ชื่อ) — เห็นเพื่อนอ่านอยู่จริง = อยากเข้าไปนั่งด้วย (แบบ YPT / Forest)
+  const sitters = [...(live?.online() || [])].filter(([, m]) => m?.study).map(([id]) => memberById(id)).filter(m => m && !m.me);
+  const names = sitters.length === 1 ? sitters[0].name : sitters.length === 2 ? `${sitters[0].name} กับ ${sitters[1].name}` : sitters.length ? `${sitters[0].name} และอีก ${sitters.length - 1} คน` : '';
+  const sub = !s ? '' : s.me ? (names ? `คุณกับ ${names}` : 'คุณนั่งอยู่') : names ? `${names} อ่านอยู่` : s.n ? `${s.n} คนอ่านอยู่` : 'กดเริ่ม ชวนเพื่อน';
+  return h('div.rm-quick' + (s ? '.two' : '.one'), { style: deep ? { '--tdeep': deep } : {} },
     tile('.chat' + (c?.unread ? '.new' : ''), { id: 'ch-open', onclick: () => openChat(), 'aria-label': `แชทของห้อง${c?.unread ? ` · ยังไม่อ่าน ${c.unread}` : ''}${c?.at ? ` · มีคนแท็กคุณ ${c.at}` : ''}` },
       CHAT_IC, 'แชท', c?.line || 'ยังไม่มีใครคุย',
       c?.at ? h('b.ch-badge.at', '@' + (c.at > 1 ? c.at : '')) : c?.unread ? h('b.ch-badge', String(Math.min(c.unread, 99))) : ''),
-    s ? tile('.study' + (s.me || s.n ? '.on' : ''), { onclick: studyOpen, 'aria-label': 'อ่านด้วยกัน' }, ic('clock'), 'อ่านด้วยกัน', s.me ? 'นั่งอยู่' : s.n ? `${s.n} คนนั่งอยู่` : 'กดเริ่ม ชวนเพื่อน') : '',
-    tile('.rm-add' + (muted ? '.off' : ''), { onclick: () => muted ? toast('ถูกปิดสิทธิ์เพิ่มการ์ดอยู่') : addPick(), 'aria-label': 'เพิ่มการ์ด' }, ic('plus'),
-      kindOf() === 'club' ? 'เพิ่มงาน/นัด' : 'เพิ่มการ์ด', kindOf() === 'class' ? 'งานที่ครูสั่ง' : kindOf() === 'club' ? 'ให้ทั้งชมรม' : 'ให้ทั้งกลุ่ม'));
+    s ? h('button.rm-q.study' + (s.me || s.n ? '.on' : ''), { onclick: studyOpen, 'aria-label': 'อ่านด้วยกัน' + (sub ? ' · ' + sub : '') },
+      h('span.rm-qi', { html: ic('clock') }),
+      sitters.length ? h('span.rm-onfaces', { 'aria-hidden': 'true' }, sitters.slice(0, 3).map(m => face(m, 24, false))) : '',
+      h('b', 'อ่านด้วยกัน'), h('small', sub)) : '');
+}
+/** 0.53.69 ปุ่มเพิ่มการ์ด ย้ายจากแถวทางลัด มาอยู่ข้างหัวข้องานของห้อง (การ์ดใหม่ไปโผล่ในรายการนั้น) */
+function addBtn() {
+  const muted = !!rm.view.room.muted_until;
+  return h('button.rm-addbtn' + (muted ? '.off' : ''), { type: 'button', onclick: () => muted ? toast('ถูกปิดสิทธิ์เพิ่มการ์ดอยู่') : addPick(), 'aria-label': kindOf() === 'club' ? 'เพิ่มงานหรือนัด' : 'เพิ่มการ์ด' },
+    h('span', { html: ic('plus'), 'aria-hidden': 'true' }), kindOf() === 'club' ? 'เพิ่มงาน/นัด' : 'เพิ่มการ์ด');
 }
 const CHAT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>';
 
@@ -722,7 +753,9 @@ function groupSheet() {
     busyNow ? h('span.gp-busy', { 'aria-hidden': 'true' }, dots()) : '');
   const changePhoto = async () => {
     const file = await pickImage(); if (!file) return;
-    let pic; try { pic = await squareImage(file); } catch (e) { return toast(e.message || 'เปิดรูปนี้ไม่ได้'); }
+    // 0.53.71 ปรับรูปก่อนใช้ (ลาก ซูม หมุน) แบบตั้งรูปโปรไฟล์ · ยกเลิก = ไม่เปลี่ยน
+    let pic; try { pic = await (await import('./crop.js')).cropSquare(file, { title: 'ปรับรูปกลุ่ม' }); } catch (e) { return toast(e.message || 'เปิดรูปนี้ไม่ได้'); }
+    if (!pic) return;
     paintAv(true); avBtn.disabled = true;
     try {
       const path = await uploadRoomPic(room, pic.blob, pic.small);
@@ -968,6 +1001,7 @@ function slidePill(btn, then) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   btn.parentElement.querySelectorAll('.rm-pill').forEach(p => { const on = p === btn; p.classList.toggle('on', on); p.setAttribute('aria-selected', String(on)); });
   if (!calm) { btn.classList.remove('rm-pick'); void btn.offsetWidth; btn.classList.add('rm-pick'); }
+  btn.classList.add('loading'); btn.setAttribute('aria-busy', 'true'); // หมุนตั้งแต่แตะ (ก่อนเริ่มโหลดจริง 240ms)
   setTimeout(then, calm ? 0 : 240);
 }
 /** 0.32 แถบห้องบนสุด (แบบ A): ชิปห้องเรียงแถวเดียว แตะ = สลับทันที · เลขแดง = ของใหม่ที่ยังไม่เห็น · + = สร้าง/เข้าห้อง
@@ -975,7 +1009,7 @@ function slidePill(btn, then) {
 function roomPills() {
   if (!rm.rooms?.length) return '';
   const el = h('div.rm-pills', { role: 'tablist', 'aria-label': 'ห้องของฉัน' },
-    rm.rooms.map(r => h('button.rm-pill' + (r.id === rm.cur ? '.on' : ''), { role: 'tab', 'aria-selected': String(r.id === rm.cur), 'data-room': r.id,
+    rm.rooms.map(r => h('button.rm-pill' + (r.id === rm.cur ? '.on' : '') + (r.id === rm.cur && switching() ? '.loading' : ''), { 'aria-busy': String(r.id === rm.cur && switching()), role: 'tab', 'aria-selected': String(r.id === rm.cur), 'data-room': r.id,
       onclick: e => { if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; slidePill(e.currentTarget, () => pickRoom(r.id)); } }, 'aria-label': `${KINDS[kindOf(r)].label} ${r.name}${(r.fresh || chatN(r)) && r.id !== rm.cur ? ` · ของใหม่ ${(r.fresh || 0) + chatN(r)}` : ''}` },
       r.theme ? roomLogo(r, themePhoto, 'i.rlogo.pill') : h('i', { style: { '--c': KINDS[kindOf(r)].bg }, html: ic(KINDS[kindOf(r)].icon) }), h('span', r.name),
       (r.fresh || chatN(r)) && r.id !== rm.cur ? h('b.rm-pn', String(Math.min((r.fresh || 0) + chatN(r), 99))) : '')),

@@ -6,7 +6,7 @@
 //   · ปุ่มถามสำเร็จรูป 1 แตะ · ถาม "ส่งวันไหน/ใครเสร็จ" → แอปตอบจากการ์ดให้เอง
 //   · อีโมจิใต้ข้อความ · ส่งรูป · แก้ไข/ลบ · "… กำลังพิมพ์" · เลขยังไม่อ่าน + เลข @ ถึงฉัน · หัวห้อง/ผู้ดูแลลบข้อความใครก็ได้ เพิ่ม/แก้ช่องได้
 //   หลังบ้าน: supabase/migrations/20261202_0014_room_chat.sql (room_chat_* · room_channel_*) · ส่งสดผ่านช่องเดียวกับห้อง (data/live.js: broadcast "chat" / "typing")
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, pageSkeleton, netFail, onNet } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet } from '../ui/kit.js';
 import { smallPhoto } from '../data/cloud.js';
 import { pickImage, prepareImage } from './images.js';
 import { viewPhoto } from './add.js';
@@ -779,9 +779,11 @@ function chanEdit(c) {
     const name = inp.value.replace(/^#+/, '').trim(); if (!name) return inp.focus();
     try {
       let id = c?.id;
-      if (c) await cloud().rpc('room_channel_edit', { p_channel: c.id, p_name: name, p_locked: null });
-      else { id = await cloud().rpc('room_channel_add', { p_room: ch.room, p_name: name, p_locked: false }); if (id) ch.cur = id; }
-      if (id && !fixed && who !== (c ? postOf(c) : 'all')) await cloud().rpc('room_channel_post_role', { p_channel: id, p_role: who });
+      await whileBusy(async () => { // 0.53.69 ปุ่มบันทึกหมุน/กดซ้ำไม่ได้ระหว่างรอ (2–3 คำสั่งต่อกัน)
+        if (c) await cloud().rpc('room_channel_edit', { p_channel: c.id, p_name: name, p_locked: null });
+        else { id = await cloud().rpc('room_channel_add', { p_room: ch.room, p_name: name, p_locked: false }); if (id) ch.cur = id; }
+        if (id && !fixed && who !== (c ? postOf(c) : 'all')) await cloud().rpc('room_channel_post_role', { p_channel: id, p_role: who });
+      });
       closeModal(); toast(c ? 'แก้หัวข้อแล้ว' : `เพิ่มหัวข้อ ${name} แล้ว`); cast(); await loadChans(); if (!c) enter(ch.cur); else draw();
     } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'ทำไม่สำเร็จ'); }
   };

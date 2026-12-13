@@ -1,6 +1,7 @@
 // หน้า "ฉัน" (0.9 · ยกระดับ 26 พ.ย.) — หัววงรุ้ง + ชื่อไล่สี + วันต่อเนื่อง · การ์ดกรมท่า (วง 7 วัน · กราฟ · ค้าง/ใกล้ส่ง/ถึงสอบ แตะได้)
 //   · ตั้งค่า (ไอคอนสี · สลับโหมดปุ่มพูดในแถว) · ข้อมูลของฉัน · "เร็ว ๆ นี้" เป็นการ์ดเล็ก · ท้ายหน้า = รุ่น + เกี่ยวกับ
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, topBusy, dots, whileBusy } from '../ui/kit.js';
+import { pickImage } from './images.js';
 import { toYMD, fromYMD, addDaysYMD, daysBetween, DOW_SHORT, MONTH_SHORT } from '../domain/dates.js';
 import { summary, isLive, nextExam, streakOf } from '../domain/tasks.js';
 import { SUBJECT_COLORS } from '../data/store.js';
@@ -10,6 +11,7 @@ import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js'
 import { openOnboarding } from './onboard.js';
 import { openAccount, syncLabel, avatarEl, withPhoto, signOut } from './account.js';
 import { notifyModal, notifyLabel } from './notify.js';
+import { isNative, openSheet, SITE } from '../native.js';
 
 /** แอปใช้ธีมสว่างอย่างเดียว — ค่าธีมเก่าที่เคยเลือกไว้ไม่มีผลแล้ว */
 
@@ -22,13 +24,15 @@ const social = { card: null, rooms: null, at: 0, busy: false, root: null };
 async function loadSocial() {
   if (social.busy || !app.cloud?.user() || Date.now() - social.at < 30e3) return;
   social.busy = true;
+  const bar = !!social.card && /^#\/?me$/.test(location.hash); // 0.53.69 โชว์ของเดิมอยู่ → แถบบางบนจอบอกว่ากำลังอัปเดต
+  if (bar) topBusy(true);
   try {
     const [card, rooms] = await Promise.all([app.cloud.rpc('profile_card'), app.cloud.rpc('room_mine')]);
     social.card = card && typeof card === 'object' && 'friends' in card ? card : social.card;
     social.rooms = Array.isArray(rooms) ? rooms : social.rooms;
     social.at = Date.now();
   } catch { social.at = Date.now() - 20e3; } // ออฟไลน์ = ลองใหม่อีก 10 วิ
-  finally { social.busy = false; if (/^#\/?me$/.test(location.hash) && social.root?.isConnected) meView(social.root); }
+  finally { if (bar) topBusy(false); social.busy = false; if (/^#\/?me$/.test(location.hash) && social.root?.isConnected) meView(social.root); }
 }
 const openProfile = () => { location.hash = '#/profile'; };
 
@@ -87,7 +91,7 @@ export function meView(root) {
     // 0.28 หัวหน้า = โปรไฟล์ (แบบ ก จาก mockups/sabaii-me-variants.html) — ตัวตนเหลือที่เดียว: รูป · ตัวเลข · ชื่อ @ชื่อ · ปุ่มโปรไฟล์/เพื่อน · ห้องของฉัน
     h('section.mehero2',
       h('div.mh2-top',
-        h('button.mavatar', { onclick: editName, 'aria-label': name ? 'แก้ชื่อ' : 'ตั้งชื่อ' }, withPhoto(h('span', (name || 'ฉ').slice(0, 1))), h('i', { html: ic('edit') })),
+        h('button.mavatar', { onclick: avatarSheet, 'aria-label': 'รูปโปรไฟล์และชื่อ' }, withPhoto(h('span', (name || 'ฉ').slice(0, 1))), h('i', { html: ic('edit') })),
         h('div.mh2-stats',
           h('button', { onclick: openProfile }, h('b', String(nNotes)), h('small', 'โน้ต')),
           h('button', { onclick: openProfile }, h('b', social.card ? String(social.card.friends) : '–'), h('small', 'เพื่อน')),
@@ -184,6 +188,7 @@ window.addEventListener('message', e => {
 });
 function openStudy() {
   if (!navigator.onLine) { toast('ต้องต่ออินเทอร์เน็ตก่อน แบบสอบถามถึงจะเปิดได้'); return; }
+  if (isNative) { openSheet(SITE + '/study/?src=app').catch(() => {}); return; } // 0.53.70 แอปแท้: แบบสอบถามไม่ได้อยู่ในตัวแอป
   if (studyEl) return;
   const src = new URL('/study/?src=app&embed=1', location.origin).href;
   studyEl = h('section.studysheet', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'แบบสอบถาม เสียงนักเรียน' },
@@ -218,6 +223,43 @@ function stylePicker() {
     h('div.stylegrid', NOTE_THEMES.map((st, i) => h('button.stylepick', { 'aria-pressed': String(st.id === cur), onclick: async () => {
       await app.store.setPref('note_theme', st.id); closeModal(); toast(`เปลี่ยนเป็นธีม "${st.name}" แล้ว`);
     } }, h('img', { src: themePreview(st.id), alt: '', width: 440, height: 951, loading: i < 2 ? 'eager' : 'lazy', decoding: 'async' }), h('b', st.name), h('small', st.desc))))) });
+}
+/** 0.53.71 รูปโปรไฟล์ (เจ้าของวงรูปที่หน้าฉัน: "อันนี้ด้วย" = ตั้งรูปเองได้ + ปรับรูปก่อนใช้ แบบแอปทั่วไป)
+ *  แบบเดียวกับโปรไฟล์กลุ่ม: รูปใหญ่ แตะเพื่อเปลี่ยน · เปลี่ยนรูป / ใช้รูปจาก Google · ชื่อ แตะดินสอแก้
+ *  ยังไม่เข้าระบบ = ไม่มีที่เก็บรูป → แก้ชื่ออย่างเดียวเหมือนเดิม */
+function avatarSheet() {
+  const cl = app.cloud;
+  if (!cl?.user()) return editName();
+  const name = S().prefs.display_name || '';
+  let busyNow = false;
+  const av = h('div.gp-av');
+  const paint = () => put(av, withPhoto(h('span.me-avbig', (name || cl.user().name || 'ฉ').slice(0, 1))),
+    h('i.gp-cam', { 'aria-hidden': 'true', html: ic('camera') }), busyNow ? h('span.gp-busy.round', { 'aria-hidden': 'true' }, dots()) : '');
+  const run = async (fn, done) => {
+    busyNow = true; paint(); [avBtn, ...links.children].forEach(b => { b.disabled = true; });
+    try { await whileBusy(fn); toast(done); app.refresh?.(); }
+    catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.status === 400 || e.status === 404 ? 'ตั้งรูปโปรไฟล์ยังไม่ได้ตอนนี้ · ลองใหม่ภายหลัง' : 'ตั้งรูปไม่สำเร็จ ลองใหม่อีกครั้ง'); }
+    busyNow = false; paint(); fill();
+  };
+  const change = async () => {
+    const file = await pickImage(); if (!file) return;
+    let out; try { out = await (await import('./crop.js')).cropSquare(file, { title: 'ปรับรูปโปรไฟล์', round: true }); } catch (e) { return toast(e.message || 'เปิดรูปนี้ไม่ได้'); }
+    if (!out) return; // ยกเลิกตอนปรับรูป
+    await run(() => cl.setAvatar(out.blob), 'เปลี่ยนรูปโปรไฟล์แล้ว · เพื่อนเห็นรูปใหม่');
+    URL.revokeObjectURL(out.url);
+  };
+  const reset = async () => {
+    if (!await confirmBox({ title: 'เอารูปนี้ออก?', body: 'กลับไปใช้รูปจากบัญชีที่ใช้เข้าสู่ระบบ', ok: 'เอาออก' })) return;
+    run(() => cl.clearAvatar(), 'กลับไปใช้รูปจากบัญชีแล้ว');
+  };
+  const avBtn = h('button.gp-avbtn', { type: 'button', 'aria-label': 'เปลี่ยนรูปโปรไฟล์', onclick: change }, av);
+  const links = h('div.gp-photo');
+  const fill = () => put(links, h('button.linkbtn', { type: 'button', onclick: change }, cl.hasOwnAvatar() ? 'เปลี่ยนรูป' : 'ใส่รูปของฉัน'),
+    cl.hasOwnAvatar() ? h('button.linkbtn.gp-rm', { type: 'button', onclick: reset }, 'ใช้รูปจากบัญชี') : '');
+  paint(); fill();
+  openModal({ title: 'รูปโปรไฟล์', body: h('div.gp', avBtn, links,
+    h('div.gp-name', h('h2', name || 'ยังไม่ได้ตั้งชื่อ'), h('button.gp-edit', { type: 'button', 'aria-label': 'แก้ชื่อที่แสดง', onclick: () => { closeModal(); setTimeout(editName, 320); }, html: ic('edit') })),
+    h('p.muted.gp-note', 'เพื่อนในห้องและเพื่อนของคุณเห็นรูปนี้ · ไม่ควรใช้รูปที่บอกชื่อจริงหรือโรงเรียน')) });
 }
 function editName() {
   const inp = h('input.field', { id: 'me-name', value: S().prefs.display_name || '', maxlength: 40, 'aria-label': 'ชื่อที่แสดง', placeholder: 'ชื่อเล่น' });

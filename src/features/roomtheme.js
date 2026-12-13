@@ -9,7 +9,7 @@
 import { h, ic, glyph, iconOf, subjIcon, subjHit, toast, openModal, closeModal, onBack, pushBack, dropBack } from '../ui/kit.js';
 import { qrMatrix } from '../ui/qr.js';
 import { toneOf } from '../domain/tone.js';
-import { pickImage, prepareImage, squareImage } from './images.js';
+import { pickImage, prepareImage } from './images.js';
 
 export const THEMES = {
   base:  { name: 'ปกติ',     a: '#F3F7FF', b: '#D9E7FF', ink: '#0B1B4D', qr: '#0A5BD6', deep: '#0B1B4D', deco: 'soft' },
@@ -122,6 +122,7 @@ export function themeSheet(room, deps) {
     const file = await pickImage(); if (!file) return;
     try {
       const p = await prep(file);
+      if (!p) return; // ปรับรูปแล้วกดยกเลิก
       st[key] = null; local[key] = p.url; paint();
       btn.disabled = true; btn.classList.add('busy');
       st[key] = await deps.upload(p.blob, p.small || p.thumbnail);
@@ -133,7 +134,7 @@ export function themeSheet(room, deps) {
   const auto = h('button.rt-auto', { type: 'button', role: 'radio', 'data-emoji': '', 'aria-label': 'โลโก้อัตโนมัติจากชื่อห้อง', onclick: () => { st.emoji = null; st.logo = null; local.logo = ''; paint(); } }, markEl(room, null), h('span', 'อัตโนมัติ'));
   const em = h('div.rt-emojis', { role: 'radiogroup', 'aria-label': 'โลโก้ห้อง' }, auto,
     EMOJIS.map(e => h('button', { type: 'button', role: 'radio', 'data-emoji': e, 'aria-label': 'โลโก้ ' + e, onclick: () => { st.emoji = e; st.logo = null; local.logo = ''; paint(); } }, glyph(e))));
-  const lgPh = h('button.rt-lgph', { type: 'button', id: 'rt-logo-photo', 'aria-label': 'ใช้รูปเป็นโลโก้ห้อง', onclick: () => upload('logo', lgPh, squareImage) });
+  const lgPh = h('button.rt-lgph', { type: 'button', id: 'rt-logo-photo', 'aria-label': 'ใช้รูปเป็นโลโก้ห้อง', onclick: () => upload('logo', lgPh, async f => (await import('./crop.js')).cropSquare(f, { title: 'ปรับรูปโลโก้' })) }); // 0.53.71 ปรับรูปก่อนใช้
   em.append(lgPh);
   const rmLg = h('button.linkbtn', { type: 'button', onclick: () => { st.logo = null; local.logo = ''; paint(); } }, 'เอารูปโลโก้ออก ใช้อีโมจิ');
   // พื้นหลัง: ชุดสี หรือ รูป

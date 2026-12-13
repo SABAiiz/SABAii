@@ -252,6 +252,25 @@ export function busy(btn, on) {
   else { btn.style.minWidth = ''; btn.querySelector(':scope > .ld-spin')?.remove(); }
 }
 
+/** 0.53.69 เจ้าของ: "ระหว่างกดให้มีการโหลด จะได้ไม่ค้าง/ไม่บัค" — ปุ่มที่เพิ่งแตะ (ภายใน 1.5 วิ) ระหว่างรอเซิร์ฟเวอร์:
+ *  กดซ้ำไม่ได้ (กันส่งซ้ำ) · ปุ่มใหญ่ (.btn/.pbtn) มีวงหมุน · ปุ่มเล็กจางลง · แถบบางบนจอวิ่ง · ใช้ครอบงานที่เรียกหลังบ้านจากการแตะ */
+let lastTap = null, lastTapAt = 0;
+document.addEventListener('pointerdown', e => { lastTap = e.target.closest?.('button, a.pbtn, [role="button"]') || null; lastTapAt = Date.now(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { lastTap = document.activeElement?.closest?.('button, [role="button"]') || null; lastTapAt = Date.now(); } }, true);
+globalThis.sabaiiBusy = run => whileBusy(run); // data/cloud.js เรียกผ่านตัวนี้ทุก rpc (ไม่ import ข้ามชั้น ui ↔ data)
+export async function whileBusy(run) {
+  const b = Date.now() - lastTapAt < 1500 && lastTap?.isConnected ? lastTap : null;
+  lastTap = null; // ใช้ครั้งเดียว · งานถัดไปที่ไม่ได้มาจากการแตะ ไม่ไปล็อกปุ่มเดิม
+  const big = b?.matches('.btn, .pbtn');
+  if (b) { if (big) busy(b, true); else { b.classList.add('is-wait'); b.setAttribute('aria-busy', 'true'); if ('disabled' in b) b.disabled = true; } }
+  topBusy(true);
+  try { return await run(); }
+  finally {
+    topBusy(false);
+    if (b) { if (big) busy(b, false); else { b.classList.remove('is-wait'); b.removeAttribute('aria-busy'); if ('disabled' in b) b.disabled = false; } }
+  }
+}
+
 /** แถบบางบนสุดของจอ = กำลังโหลดของใหม่ทั้งที่หน้ายังโชว์ของเดิมอยู่ (นับซ้อนได้ · โผล่หลังรอ 0.3 วิ ไม่กะพริบตอนโหลดเร็ว) */
 let topN = 0, topEl = null;
 export function topBusy(on) {

@@ -6,8 +6,13 @@ export const smallPhoto = name => name.replace(/\.jpg$/, '') + '.s.jpg';
 export const SUPABASE_URL = 'https://mojdvfzalfemenpxsoub.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_fEGsNd2FTZw-7mLK90Nlhg_rmulCvqC'; // คีย์สาธารณะ (ใส่ในแอปได้) — สิทธิ์จริงคุมด้วย RLS
 const AUTH_KEY = 'sabaii-auth', PKCE_KEY = 'sabaii-pkce';
+/** 0.53.71 รูปโปรไฟล์ที่ตั้งเอง (บัคเก็ต avatars · migration 0029) · จำไว้ในเครื่อง { id, url } — session จาก Google มีแต่รูป Google */
+const AVATAR_KEY = 'sabaii-avatar';
+const AVATAR_URL = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/avatars\/[0-9a-f-]{36}\/[A-Za-z0-9_-]{6,60}\.jpg$/;
 const BUCKET = 'attachments';
 /** 0.53.49 rpc ที่อ่านอย่างเดียวตอนเปิดหน้า → มีเวลารอสูงสุด (เขียน/อัปโหลด/เข้าสู่ระบบ ไม่ตัด กันทำซ้ำ) */
+/** 0.53.69 rpc ที่แอปเรียกเองเบื้องหลัง (ไม่ได้มาจากการแตะ) → ไม่โชว์แถบโหลด ไม่ล็อกปุ่ม · ที่เหลือทุกตัว = ปุ่มที่เพิ่งแตะหมุน/กดซ้ำไม่ได้จนเซิร์ฟเวอร์ตอบ (ui/kit.js whileBusy) */
+const QUIET = new Set(['room_seen', 'room_chat_read', 'room_card_reach', 'push_public_key', 'push_subscribe']); // push_subscribe: ส่งซ้ำเองตอนเปิดแอป (ตอนกดเปิดแจ้งเตือน ปุ่มหมุนจาก notify.js enable อยู่แล้ว)
 const READS = new Set(['room_mine', 'room_view', 'room_chat_unread', 'room_chat_channels', 'room_chat_list', 'room_chat_reads', 'profile_card', 'friends_mine', 'notes_saved', 'blocks_mine']);
 
 /** ข้อผิดพลาดที่บอกผู้ใช้ได้ตรง ๆ · offline = ไม่มีเน็ต/ต่อเซิร์ฟเวอร์ไม่ได้ */
@@ -53,7 +58,14 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     try { s ? storage.setItem(AUTH_KEY, JSON.stringify(s)) : storage.removeItem(AUTH_KEY); } catch {}
     listeners.forEach(fn => fn(user()));
   };
-  const user = () => session?.user ? { ...session.user } : null;
+  const ownAvatar = () => { try { const a = JSON.parse(storage.getItem(AVATAR_KEY) || 'null'); return a && a.id === session?.user?.id && AVATAR_URL.test(a.url) ? a.url : ''; } catch { return ''; } };
+  const user = () => session?.user ? { ...session.user, avatar: ownAvatar() || session.user.avatar } : null;
+  /** จำรูปโปรไฟล์ที่ตั้งเอง (url ของบัคเก็ต avatars) · ค่าอื่น/ว่าง = ใช้รูปจากผู้ให้บริการ */
+  const keepAvatar = v => {
+    const uid = session?.user?.id; if (!uid) return;
+    try { AVATAR_URL.test(v || '') ? storage.setItem(AVATAR_KEY, JSON.stringify({ id: uid, url: v })) : storage.removeItem(AVATAR_KEY); } catch {}
+    listeners.forEach(fn => fn(user()));
+  };
   /** ชื่อ/รูปจากผู้ให้บริการ (user_metadata) — เก็บแค่ที่ใช้แสดง */
   const person = u => u ? { id: u.id, email: u.email || '', name: u.user_metadata?.full_name || u.user_metadata?.name || '', avatar: u.user_metadata?.avatar_url || u.user_metadata?.picture || '' } : null;
   const fromAuth = j => ({
@@ -190,6 +202,28 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       })).json();
     },
 
+    /** 0.53.71 ตั้งรูปโปรไฟล์: อัปโหลด <uid>/<สุ่ม>.jpg → เซิร์ฟเวอร์ตรวจว่าเป็นไฟล์ของเราจริง แล้วเขียนลิงก์ให้ (แก้ avatar_url ตรงไม่ได้)
+        ลบรูปเก่าของตัวเองทิ้ง (ล้มก็ไม่เป็นไร) · คืน url ใหม่ */
+    async setAvatar(blob) {
+      const uid = user()?.id; if (!uid) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
+      const old = ownAvatar(), name = `${uid}/${Date.now().toString(36)}-${b64url(randomBytes(9))}.jpg`;
+      await api(`/storage/v1/object/avatars/${name}`, { method: 'POST', body: blob, json: false, headers: { 'Content-Type': 'image/jpeg', 'cache-control': '31536000' } });
+      const v = await (await api('/rest/v1/rpc/profile_set_avatar', { method: 'POST', body: { p_path: name } })).json();
+      keepAvatar(v);
+      if (old) api('/storage/v1/object/avatars', { method: 'DELETE', body: { prefixes: [old.split('/avatars/')[1]] } }).catch(() => {});
+      return v;
+    },
+    /** เอารูปที่ตั้งเองออก → กลับไปใช้รูปจาก Google/Facebook */
+    async clearAvatar() {
+      const old = ownAvatar();
+      await api('/rest/v1/rpc/profile_set_avatar', { method: 'POST', body: { p_path: null } });
+      keepAvatar('');
+      if (old) api('/storage/v1/object/avatars', { method: 'DELETE', body: { prefixes: [old.split('/avatars/')[1]] } }).catch(() => {});
+    },
+    /** รูปที่ตั้งจากเครื่องอื่น: เปิดแอปแล้วอ่าน profiles.avatar_url มาจำไว้ */
+    rememberAvatar: v => keepAvatar(v),
+    hasOwnAvatar: () => !!ownAvatar(),
+
     filePath: id => `${user()?.id}/${id}`,
     async upload(id, blob) {
       await api(`/storage/v1/object/${BUCKET}/${user().id}/${encodeURIComponent(id)}`, { method: 'POST', body: blob, json: false, headers: { 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'true', 'cache-control': '31536000' } });
@@ -239,6 +273,12 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     /** เปิดแอป = ยังใช้อยู่ (เซิร์ฟเวอร์เขียนจริงอย่างมาก 1 ครั้ง / 10 นาที) · ล้มก็ไม่เป็นไร */
     /** เรียกฟังก์ชันในฐานข้อมูล (rpc) ในนามผู้ใช้ */
     async rpc(name, body = {}) {
+      // 0.53.69 เจ้าของ: "ทำทั้งแอป" → ครอบที่ตัวเรียกเซิร์ฟเวอร์ตัวเดียว · การอ่านตอนเปิดหน้า (READS) มีโครงหน้า/แถบของหน้านั้นเองอยู่แล้ว
+      const hook = globalThis.sabaiiBusy;
+      if (hook && !READS.has(name) && !QUIET.has(name)) return hook(() => this.rpcNow(name, body));
+      return this.rpcNow(name, body);
+    },
+    async rpcNow(name, body = {}) {
       const wait = READS.has(name) ? 20e3 : 0;
       const go = (async () => {
         const r = await api(`/rest/v1/rpc/${name}`, { method: 'POST', body, wait });
@@ -278,6 +318,13 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       const roomPics = await (await api('/rest/v1/rpc/my_room_photos', { method: 'POST', body: {} })).json();
       for (let i = 0; Array.isArray(roomPics) && i < roomPics.length; i += 500)
         await api('/storage/v1/object/room-photos', { method: 'DELETE', body: { prefixes: roomPics.slice(i, i + 500) } });
+      // 0.53.71 รูปโปรไฟล์ที่ตั้งเอง (บัคเก็ต avatars เป็น public = ค้างไว้ก็ยังเปิดได้) · ยังไม่ได้รัน 0029 (ไม่มีบัคเก็ต) = ข้าม
+      try {
+        const r = await api(`/storage/v1/object/list/avatars`, { method: 'POST', body: { prefix: uid + '/', limit: 1000, offset: 0 } });
+        const pics = (await r.json()).filter(f => f.name).map(f => `${uid}/${f.name}`);
+        if (pics.length) await api('/storage/v1/object/avatars', { method: 'DELETE', body: { prefixes: pics } });
+      } catch (e) { if (e.offline || ![400, 404].includes(e.status)) throw e; }
+      try { storage.removeItem(AVATAR_KEY); } catch {}
       await api('/rest/v1/rpc/delete_my_account', { method: 'POST', body: reason ? { p_reason: String(reason).slice(0, 500) } : {} });
       save(null);
     },

@@ -7,6 +7,7 @@ import { createProfileSync } from './data/profile.js';
 import { createSync } from './data/sync.js';
 import { showLogin } from './features/login.js';
 import { refreshPush } from './features/notify.js';
+import { isNative, nativeReady } from './native.js'; // 0.53.70 แอป Android แท้: รับลิงก์กลับจาก Google · เปิดหน้าเว็บนอกแอป
 import { app, gcUrls } from './features/shared.js';
 import { liquidGlass } from './ui/glass.js';
 import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/home.js';
@@ -14,7 +15,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.53.68';
+globalThis.SABAII_VERSION = '0.53.71';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -55,6 +56,7 @@ function unboot() {
   if (typeof window.bootStep !== 'function') document.getElementById('boot')?.remove();
 }
 async function boot() {
+  await nativeReady; // 0.53.71 แอปแท้: รู้ก่อนว่าเครื่องนี้เปิดแจ้งเตือน Firebase ได้ไหม (บนเว็บเสร็จทันที)
   let store, sync;
   const cloud = createCloud();
   // กลับมาจาก Google: ?code=… (หรือ ?error=… ถ้ากดยกเลิก) → แลกเป็นการเข้าสู่ระบบ แล้วลบออกจากแถบที่อยู่ ไปหน้าฉัน
@@ -197,7 +199,7 @@ async function boot() {
   }); // มาจากปุ่มลัด = ตั้งใจเพิ่มงาน ไม่ถามแทรก // 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
 
   // 0.53.64 เปิดครั้งแรก (ยังไม่มีชุดในเครื่อง): ลงทะเบียนหลังหน้าโหลดรูปครบ — ชุดออฟไลน์ (~1MB) ไม่แย่งเน็ตกับหน้าแรก
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !isNative) { // แอปแท้: ไฟล์อยู่ในตัวแอปแล้ว ไม่ต้องมีแคช (แคชเก่าจะค้างรุ่นเดิม)
     if (navigator.serviceWorker.controller || document.readyState === 'complete') keepFresh();
     else addEventListener('load', () => setTimeout(keepFresh, 400), { once: true });
   }
@@ -232,9 +234,12 @@ async function restoreOnboarded(cloud, sync, store) {
   try { if (await sync.ownerConflict(uid)) return; } catch { return; }
   const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
   try { await within(sync.syncNow(), 6000); } catch {}
+  // 0.53.71 รูปโปรไฟล์ที่ตั้งเอง (อาจตั้งจากเครื่องอื่น) → จำไว้ให้หน้าฉัน/หน้าแรกโชว์ · ไม่รอ (เน็ตช้าไม่ทำให้เปิดแอปช้าลง)
+  const prof = cloud.profile();
+  prof.then(p => { if (p && 'avatar_url' in p) cloud.rememberAvatar(p.avatar_url || ''); }, () => {});
   if (store.state.prefs.onboarded) return;
   try {
-    const p = await within(cloud.profile(), 3000);
+    const p = await within(prof, 3000);
     if (!p?.onboarded_at) return;
     if (!store.state.prefs.display_name && p.display_name) await store.setPref('display_name', String(p.display_name).slice(0, 40), false);
     await store.setPref('onboarded_at', p.onboarded_at, false);
