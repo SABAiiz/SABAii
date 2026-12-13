@@ -10,6 +10,7 @@ import { app, S, subj, task, today, dueInfo, fullTitle, notesOf, urlOf, visibleS
 import { badge } from '../ui/kit.js';
 import { addDaysYMD, fromYMD, relDay, DOW_SHORT } from '../domain/dates.js';
 import { targetRow, sendToRoom, shareExisting } from './share.js';
+import { timeField } from './pickers.js';
 
 const typeOptions = sel => Object.entries(TYPES).map(([k, v]) => h('option', { value: k, selected: k === sel }, v));
 const micBlock = msg => h('div', { style: { textAlign: 'center' } }, h('div.mic', { html: ic('mic') }), h('p.muted', msg));
@@ -23,10 +24,34 @@ async function getImage(camera, live = false) {
 
 /* ---------- ชิปเลือกเร็ว (แทนช่องกรอก) ---------- */
 const nameShort = s => s.name.replace(/^ภาษา/, '');
-/** ชิปวิชา: แตะเลือก · แตะซ้ำ = ไม่ระบุ */
+/** 0.53.72 ชิปที่เพิ่งแตะ "เด้ง" (เจ้าของ: "ทำอนิเมชั่น") · ผู้เรียกวาดชิปใหม่ทั้งแถวทุกครั้ง → จำว่าแตะอันไหนไว้ แล้วใส่คลาสตอนวาดใหม่ */
+let lastTap = { key: '', at: 0 };
+const tapped = (key, fn) => () => { lastTap = { key, at: Date.now() }; fn(); };
+const popIf = key => (lastTap.key === key && Date.now() - lastTap.at < 600 ? '.pop' : '');
+/** ชิปวิชา: แตะเลือก · แตะซ้ำ = ไม่ระบุ · ท้ายแถว "+ วิชา" พิมพ์ชื่อวิชาใหม่ได้ทันที (เลือกให้เลย) */
 export function subjChips(sel, onPick) {
-  return h('div.qchips', { role: 'group', 'aria-label': 'วิชา' }, visibleSubjects().map(s =>
-    h('button.qchip', { type: 'button', 'aria-pressed': String(s.id === sel), style: { '--c': s.color }, onclick: () => onPick(s.id === sel ? null : s.id) }, nameShort(s))));
+  const row = h('div.qchips', { role: 'group', 'aria-label': 'วิชา' }, visibleSubjects().map(s =>
+    h('button.qchip' + popIf('s:' + s.id), { type: 'button', 'aria-pressed': String(s.id === sel), style: { '--c': s.color }, onclick: tapped('s:' + s.id, () => onPick(s.id === sel ? null : s.id)) }, nameShort(s))));
+  const add = h('button.qchip.qadd', { type: 'button', 'aria-label': 'เพิ่มวิชาใหม่' }, h('span', { html: ic('plus') }), 'วิชา');
+  add.onclick = () => {
+    const inp = h('input.qnew', { maxlength: 40, placeholder: 'ชื่อวิชา', 'aria-label': 'ชื่อวิชาใหม่', enterkeyhint: 'done' });
+    let done = false;
+    const finish = async ok => {
+      if (done) return; done = true;
+      const name = inp.value.trim();
+      if (!ok || !name) { box.replaceWith(add); return; }
+      let s = await app.store.ensureSubject(name);
+      if (s.hidden) s = await app.store.updateSubject(s.id, { hidden: false }) || s;
+      lastTap = { key: 's:' + s.id, at: Date.now() };
+      onPick(s.id);
+    };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } if (e.key === 'Escape') { e.stopPropagation(); finish(false); } };
+    inp.onblur = () => finish(true);
+    const box = h('span.qchip.qadding', inp, h('button.qok', { type: 'button', 'aria-label': 'เพิ่มวิชานี้', html: ic('check'), onpointerdown: e => e.preventDefault(), onclick: () => finish(true) }));
+    add.replaceWith(box); inp.focus();
+  };
+  row.append(add);
+  return row;
 }
 /** ชิปวัน: วันนี้ · พรุ่งนี้ · 5 วันถัดไป · เลือกวัน (ปฏิทิน) · ไม่มีวันส่ง */
 export function dayChips(sel, onPick) {
@@ -35,14 +60,15 @@ export function dayChips(sel, onPick) {
   const other = sel && !days.includes(sel);
   // iPhone: เปิดปฏิทินแล้วเครื่องใส่ "วันนี้" ให้เอง + ยิง change ทุกครั้งที่แตะวัน → ถ้าวาดชิปใหม่ทันที ปฏิทินปิดก่อนได้เลื่อนไปสัปดาห์อื่น
   // จึงจำค่าไว้ก่อน แล้วค่อยใช้ตอนปฏิทินปิด (blur) · เบราว์เซอร์ที่ปิดตัวเลือกแล้ว (ไม่ focus) ใช้ทันที
-  let picked = null;
-  const commit = () => { const v = picked; picked = null; if (v && v !== sel) onPick(v); };
-  const pick = h('input.qdate', { type: 'date', min: td, max: addDaysYMD(td, 365), value: other ? sel : '', 'aria-label': 'เลือกวันอื่น',
-    onchange: e => { picked = e.target.value || null; if (document.activeElement !== e.target) commit(); },
-    onblur: commit });
+  // 0.53.72 "วันอื่น" = ปฏิทินของแอปเอง (pickers.js) แทนช่องวันที่ของเบราว์เซอร์
+  const openCal = async () => {
+    const v = await (await import('./pickers.js')).pickDate({ value: other ? sel : '', min: td, max: addDaysYMD(td, 365) });
+    if (v && v !== sel) { lastTap = { key: 'd:other', at: Date.now() }; onPick(v); }
+  };
   return h('div.qchips', { role: 'group', 'aria-label': 'วันส่ง' },
-    days.map((d, i) => h('button.qchip', { type: 'button', 'aria-pressed': String(d === sel), onclick: () => onPick(d === sel ? null : d) }, label(d, i))),
-    h('label.qchip.qpick', { 'aria-pressed': String(!!other) }, h('span', { html: ic('cal') }), other ? relDay(sel, td) : 'วันอื่น', pick));
+    days.map((d, i) => h('button.qchip' + popIf('d:' + d), { type: 'button', 'aria-pressed': String(d === sel), onclick: tapped('d:' + d, () => onPick(d === sel ? null : d)) }, label(d, i))),
+    h('button.qchip.qpick' + popIf('d:other'), { type: 'button', 'aria-pressed': String(!!other), 'aria-label': other ? `วันส่ง ${relDay(sel, td)} · เปลี่ยนวัน` : 'เลือกวันอื่นจากปฏิทิน', onclick: openCal },
+      h('span', { html: ic('cal') }), other ? relDay(sel, td) : 'วันอื่น'));
 }
 export const dueText = d => {
   const t = { due_date: d.due_date, due_time: d.due_time, type: d.type };
@@ -206,6 +232,31 @@ export async function addNote(id, kind) {
   if (kind === 'voice') rec = startListening({ onText: v => { ta.value = v; }, onEnd: () => {} }); else setTimeout(() => ta.focus(), 320);
 }
 
+/** 0.53.72 "เพิ่มเติม" กาง/พับแบบลื่น (เดิม <details> โผล่ทันที) · ความสูงเลื่อนด้วย grid-template-rows 0fr → 1fr */
+function moreFields(...kids) {
+  const body = h('div.mf-body', { id: 'e-more', hidden: true }, h('div.mf-in', ...kids));
+  const btn = h('button.mf-btn', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'e-more', onclick: () => {
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) { body.hidden = false; void body.offsetHeight; body.classList.add('open'); } // บังคับวาดก่อน → transition ทำงาน (rAF ไม่วิ่งในแท็บพื้นหลัง)
+    else { body.classList.remove('open'); setTimeout(() => { if (btn.getAttribute('aria-expanded') === 'false') body.hidden = true; }, 320); }
+  } }, h('span.mf-chev', { 'aria-hidden': 'true' }), 'เพิ่มเติม');
+  return h('div.more-fields2', btn, body);
+}
+/** 0.53.72 ปักหมุด: แถวมีหมุดจริง + สวิตช์ · กดแล้วหมุด "ปัก" ลงทันที ไม่ปิดกล่อง (เจ้าของ: "ให้มีตัวปักหมุด") */
+function pinRow(id, t) {
+  let on = !!t.pinned_at;
+  const row = h('button.pin-row', { type: 'button', role: 'switch', 'aria-checked': String(on), onclick: async () => {
+    on = !on; row.setAttribute('aria-checked', String(on)); row.classList.remove('stick'); void row.offsetWidth; if (on) row.classList.add('stick');
+    sub.textContent = on ? 'อยู่บนสุดของงานแนะนำ' : 'แตะเพื่อปักไว้บนสุด';
+    try { await app.store.patchTask(id, { pinned_at: on ? new Date().toISOString() : null }); t.pinned_at = on ? 'x' : null; }
+    catch { on = !on; row.setAttribute('aria-checked', String(on)); toast('ปักหมุดไม่สำเร็จ'); }
+  } });
+  const sub = h('small', on ? 'อยู่บนสุดของงานแนะนำ' : 'แตะเพื่อปักไว้บนสุด');
+  row.append(h('span.pin-ic', { 'aria-hidden': 'true' }, h('span.pin-head', { html: ic('pin') }), h('i.pin-dot')),
+    h('span.pin-tx', h('b', 'ปักหมุดงานนี้'), sub), h('span.pin-sw', { 'aria-hidden': 'true' }, h('i')));
+  return row;
+}
 /** แก้ไขงาน: ชื่อ · วิชา · วัน · เวลา ก่อน — ที่เหลือพับไว้ใน "เพิ่มเติม" */
 export function editTask(id) {
   const t = task(id); if (!t) return;
@@ -217,7 +268,7 @@ export function editTask(id) {
     dayBox.replaceChildren(dayChips(st.due_date, v => { st.due_date = v; paintChips(); }));
   };
   paintChips();
-  const time = h('input.field', { type: 'time', id: 'e-time', value: t.due_time || '' });
+  const time = timeField({ id: 'e-time', value: t.due_time || '', label: 'เวลาส่ง' }); // 0.53.72 นาฬิกาของแอปเอง
   const type = h('select.field', { id: 'e-type' }, typeOptions(t.type));
   const place = h('input.field', { id: 'e-place', value: t.place || '', placeholder: 'เช่น ห้อง 412' });
   const est = h('input.field', { type: 'number', id: 'e-est', min: 5, step: 5, value: t.est_min ? String(t.est_min) : '', placeholder: 'ไม่ระบุ' });
@@ -230,12 +281,11 @@ export function editTask(id) {
       h('div.flabel', 'วิชา'), subjBox,
       h('div.flabel', 'วันส่ง'), dayBox,
       lab('e-time', 'เวลา (ไม่ใส่ก็ได้)', time),
-      h('details.more-fields', h('summary', 'เพิ่มเติม'),
-        h('div.frow', lab('e-type', 'ประเภท', type), lab('e-place', 'สถานที่', place)),
+      moreFields(h('div.frow', lab('e-type', 'ประเภท', type), lab('e-place', 'สถานที่', place)),
         lab('e-est', 'ใช้เวลาประมาณ (นาที)', est), lab('e-desc', 'รายละเอียด', desc)),
-      h('button.list-btn', { onclick: async () => { await app.store.patchTask(id, { pinned_at: t.pinned_at ? null : new Date().toISOString() }); closeModal(); toast(t.pinned_at ? 'เลิกปักหมุดแล้ว' : 'ปักไว้บนสุดแล้ว'); }, html: ic('pin') + `<span>${t.pinned_at ? 'เลิกปักหมุด' : 'ปักไว้บนสุดของงานแนะนำ'}</span>` }),
+      pinRow(id, t),
       // 0.38 งานที่จดไว้แล้ว → ส่งให้ห้อง (การ์ดผูกกับงานนี้ ไม่ซ้ำ)
-      app.cloud?.user() ? (String(t.draft_key || '').startsWith('room:') ? h('p.muted.sh-in', '✓ งานนี้อยู่ในห้องแล้ว')
+      app.cloud?.user() ? (String(t.draft_key || '').startsWith('room:') ? h('div.sh-in', { role: 'status' }, h('span', { html: ic('check') }), h('b', 'งานนี้อยู่ในห้องแล้ว'), h('small', 'เพื่อนในห้องเห็นงานนี้ด้วย'))
         : h('button.list-btn', { id: 'e-share', onclick: () => { closeModal(); setTimeout(() => shareExisting(t, (opts, go) => openModal({ title: 'ส่งให้ห้องไหน',
           body: h('div.sh-pick', opts.map(([rid, label]) => h('button.list-btn', { onclick: () => { closeModal(); go(rid); } }, h('span.lk', label)))) })), 320); },
           html: ic('users') + '<span>ส่งให้เพื่อนในห้อง</span>' })) : '',

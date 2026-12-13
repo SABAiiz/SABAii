@@ -10,6 +10,7 @@ import { smallPhoto } from '../data/cloud.js';
 import { attachStudy, studyChanged, studyCast, studyStart, studyInfo, studyOpen } from './study.js';
 import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, chatOpen } from './chat.js';
 import { pickImage, prepareImage } from './images.js';
+import { dateField, timeField } from './pickers.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { app, S, today, visibleSubjects } from './shared.js';
@@ -341,11 +342,18 @@ function grouped(list) {
   const tip = k => k === 'pending' ? h('p.rm-ptip', kindOf() === 'class' ? 'เพื่อนเพิ่มงานนี้ ถ้าครูสั่งจริงช่วยกด ✓ · ครบ 2 คน การ์ดขึ้นให้ทั้งห้อง' : 'เพื่อนเพิ่มงานนี้ ช่วยกด ✓ ยืนยัน · ครบ 2 คน การ์ดขึ้นให้ทุกคน') : '';
   // 0.46 คนเพิ่งเข้าห้อง: งานที่เลยกำหนดไปแล้วตั้งแต่ก่อนฉันเข้า ไม่ใช่งานที่ฉันค้าง → พับเป็นแถวเดียวไว้ท้ายสุด (เดิมขึ้นแดงเป็นกองบนสุด คนใหม่ตกใจ)
   const old = list.filter(beforeMe), rest = list.filter(c => !beforeMe(c));
-  const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, NAMES[k], h('span', String(cs.length))), tip(k), cs.map(c => card(c, DATED.has(k)))] : ''; });
+  const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, h('i', { 'aria-hidden': 'true' }), h('b', NAMES[k]), h('span', String(cs.length))), tip(k), cs.map(c => card(c, DATED.has(k)))] : ''; });
   if (!old.length) return groups;
-  return [...groups, h('button.rm-old', { type: 'button', id: 'rm-old', 'aria-expanded': String(!!rm.showOld), onclick: () => { rm.showOld = !rm.showOld; rm.oldAt = Date.now(); rerender(); } },
-      h('span', h('b', `งานก่อนคุณเข้าห้อง · ${old.length}`)), h('i' + (Date.now() - (rm.oldAt || 0) < 300 ? '.flip' : ''), { 'aria-hidden': 'true', html: ic(rm.showOld ? 'up' : 'down') })),
-    rm.showOld ? old.map((c, i) => { const el = card(c, true); if (Date.now() - (rm.oldAt || 0) < 400) { el.classList.add('rm-in'); el.style.setProperty('--i', i); } return el; }) : ''];
+  // 0.53.72 เจ้าของ: "ตอนกดให้สมูดกว่านี้ กับลบขอบสีส้ม" → กาง/พับในที่ (ไม่วาดหน้าใหม่ทั้งหน้า) ความสูงเลื่อนลื่น การ์ดไล่ลงทีละใบ
+  //   การ์ดในนี้ไม่มีกรอบแดง "เลยกำหนด" (ไม่ใช่งานค้างของฉัน) · กล่องหัวไม่มีกรอบแดงตอนกาง
+  const inner = h('div.rm-oldin', old.map((c, i) => { const el = card(c, true); el.classList.add('rm-oldc'); el.style.setProperty('--i', i); return el; }));
+  const box = h('div.rm-oldlist' + (rm.showOld ? '.open' : ''), { id: 'rm-oldlist', hidden: !rm.showOld }, inner);
+  const btn = h('button.rm-old', { type: 'button', id: 'rm-old', 'aria-expanded': String(!!rm.showOld), 'aria-controls': 'rm-oldlist', onclick: () => {
+    rm.showOld = !rm.showOld; btn.setAttribute('aria-expanded', String(rm.showOld));
+    if (rm.showOld) { box.hidden = false; void box.offsetHeight; box.classList.add('open'); }
+    else { box.classList.remove('open'); setTimeout(() => { if (!rm.showOld) box.hidden = true; }, 340); }
+  } }, h('span', h('b', `งานก่อนคุณเข้าห้อง · ${old.length}`), h('small', 'เลยกำหนดไปก่อนคุณเข้าห้อง ไม่นับเป็นงานค้าง')), h('i', { 'aria-hidden': 'true', html: ic('down') }));
+  return [...groups, btn, box];
 }
 /** การ์ดที่เลยกำหนดไปแล้ว และเพิ่มก่อนฉันเข้าห้อง (ไม่ใช่งานค้างของฉัน) */
 function beforeMe(c) {
@@ -1113,8 +1121,8 @@ function editSheet(c) {
   const ev = isEvent(c), kind = kindOf();
   let picked = c.subject || '';
   const title = h('input.field', { id: 'rm-edit-title', value: c.title, maxlength: 120, 'aria-label': ev ? 'ชื่อนัด' : 'ชื่องาน', autocomplete: 'off' });
-  const date = h('input.field', { id: 'rm-edit-due', type: 'date', value: c.due_date || '', 'aria-label': ev ? 'วันนัด' : 'กำหนดส่ง' });
-  const timeIn = h('input.field', { id: 'rm-edit-time', type: 'time', value: c.at_time || '', 'aria-label': 'เวลา' });
+  const date = dateField({ id: 'rm-edit-due', value: c.due_date || '', label: ev ? 'วันนัด' : 'กำหนดส่ง' }); // 0.53.72 ปฏิทิน/นาฬิกาของแอปเอง
+  const timeIn = timeField({ id: 'rm-edit-time', value: c.at_time || '', label: 'เวลา' });
   const placeIn = h('input.field', { id: 'rm-edit-place', value: c.place || '', maxlength: 60, placeholder: 'ที่ไหน', 'aria-label': 'ที่ไหน', autocomplete: 'off' });
   // 0.53.64 การ์ดที่เพื่อนยืนยันแล้ว: สมาชิกธรรมดาเปลี่ยนชื่อ/วันส่งไม่ได้ (เซิร์ฟเวอร์ปฏิเสธ — room_card_edit ใน 0027) → ล็อกช่องไว้ บอกเหตุผล แก้วิชา/เวลา/ที่ไหนได้ตามเดิม
   const locked = stateOf(c) === 'live' && !['head', 'mod', 'scribe'].includes(myRole()) && kind !== 'group';
@@ -1218,7 +1226,7 @@ function addSheet() {
   const subs = visibleSubjects();
   let picked = '';
   const title = h('input.field', { id: 'rm-card-title', maxlength: 120, placeholder: 'เช่น แบบฝึกหัด 3.2 ข้อ 1–10', 'aria-label': 'ชื่องาน', autocomplete: 'off' });
-  const date = h('input.field', { id: 'rm-card-due', type: 'date', 'aria-label': 'กำหนดส่ง', min: today() });
+  const date = dateField({ id: 'rm-card-due', label: 'กำหนดส่ง', min: today() });
   const chips = h('div.rm-chips', { role: 'group', 'aria-label': 'วิชา' }, subs.map(s => h('button', { type: 'button', style: { '--c': s.color }, 'aria-pressed': 'false', onclick: e => {
     picked = picked === s.name ? '' : s.name;
     chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget && !!picked)));
@@ -1226,7 +1234,7 @@ function addSheet() {
   const kind = kindOf();
   let src = 'teacher', forced = false, ckind = 'task';
   const owners = new Set();
-  const timeIn = h('input.field', { id: 'rm-card-time', type: 'time', 'aria-label': 'เวลา' });
+  const timeIn = timeField({ id: 'rm-card-time', label: 'เวลา' });
   const placeIn = h('input.field', { id: 'rm-card-place', maxlength: 60, placeholder: 'ที่ไหน เช่น ห้องดนตรี ตึก 3', 'aria-label': 'ที่ไหน', autocomplete: 'off' });
   const evBox = h('div.rm-evbox', { hidden: true }, h('p.rm-grp', 'เวลา · ที่ไหน'), h('div.row2', timeIn, placeIn));
   const dueLab = h('p.rm-grp', 'กำหนดส่ง');

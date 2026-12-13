@@ -92,6 +92,7 @@ const shapeOf = id => { let n = 0; for (const ch of String(id)) n = (n * 31 + ch
 const rotOf = id => ((shapeOf(id) * 7) % 5 - 2) * .6;
 /** วันที่เหลือถึงวันสอบ (-1 = ไม่ใช่สอบ / ส่งแล้ว / สอบไปแล้ว → ไม่นับถอยหลัง) */
 const examLeft = (x, t) => x.type === 'exam' && x.status !== 'done' && x.due_date ? Math.max(-1, daysBetween(t, x.due_date)) : -1;
+let kpJust = ''; // งานที่เพิ่งกดส่งในหน้างาน → ปุ่มที่วาดใหม่ "เด้ง" ต่ออีกจังหวะ
 /** แผ่นโน้ตลายมือ (การ์ด + หน้างาน) */
 function sheet(x, t, lines) {
   const n = examLeft(x, t);
@@ -112,21 +113,23 @@ function card(x, t, first) {
   const notes = notesOf(x.id), img = notes.find(n => n.kind === 'image' && n.blob), txt = notes.find(n => n.kind === 'text' && n.text?.trim());
   const chip = h('span.kl-chip.tn-' + ch.tone, ch.tone === 'done' ? [h('span', { html: ic('check') }), ch.text] : ch.text);
   const sname = nameOf(s) || 'ไม่ระบุวิชา', photos = notes.filter(n => n.kind === 'image').length;
+  // 0.53.72 เจ้าของ: วิชา "เลื่อนมาตรงนั้น" = ข้างป้ายสถานะบนหัวการ์ด (เดิมอยู่ใต้รูป) · ยาวไม่พอ = ขึ้นบรรทัดที่ 2 ใต้ป้าย
+  const tags = h('span.kl-tags', chip, nameOf(s) ? h('span.kl-subj', { style: { '--c': c } }, h('i'), sname) : '');
   let media;
   if (img) {
     const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
-    media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im, chip, photos > 1 ? h('span.kl-count', String(photos)) : '');
+    media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im, tags, photos > 1 ? h('span.kl-count', String(photos)) : '');
     im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.6, Math.max(.56, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
     if (im.complete) im.classList.add('in');
     media.dataset.note = img.id;
   } else {
     // 0.49.1 เจ้าของ "ชอบรูปมาก ๆ ไม่ชอบการ์ดข้อความ" → งานที่ไม่มีรูปก็เป็น "ภาพ" โน้ตลายมือ (กระดาษสมุด / โพสต์อิทบนโต๊ะ) ไม่ใช่กล่องตัวหนังสือ
     // นับถอยหลังเฉพาะสอบที่ยังมาไม่ถึง (สอบที่เลยแล้วเคยขึ้น "วันนี้" ตัวโต ขัดกับป้าย "เลยมา N วัน")
-    media = h('span.kl-media.m-type' + (examLeft(x, t) >= 0 ? '.m-exam' : ''), { style: { '--c': c, '--rot': rotOf(x.id) + 'deg', aspectRatio: '1 / ' + shapeOf(x.id) }, 'data-shape': shapeOf(x.id) }, chip,
+    media = h('span.kl-media.m-type' + (examLeft(x, t) >= 0 ? '.m-exam' : ''), { style: { '--c': c, '--rot': rotOf(x.id) + 'deg', aspectRatio: '1 / ' + shapeOf(x.id) }, 'data-shape': shapeOf(x.id) }, tags,
       sheet(x, t, txt ? [txt.text.trim().slice(0, 90)] : []));
   }
   const open = h('button.kl-open', { type: 'button', onclick: () => openTask(x.id), 'aria-label': `${x.title} · ${ch.text}` },
-    media, h('span.kl-cap', img ? h('b', x.title) : '', h('small', { style: { '--c': c } }, h('i'), sname)));
+    media, img ? h('span.kl-cap', h('b', x.title)) : '');
   const el = h('div.kl-card' + (done ? '.is-done' : '') + (x.id === flip ? (done ? '.just-done' : '.just-undone') : ''), { 'data-id': x.id, 'data-tone': ch.tone });
   const late = ch.tone === 'late';
   const chk = h('button.kl-chk' + (done ? '.is-on' : '') + (late ? '.ask' : ''), { type: 'button', 'aria-pressed': String(done),
@@ -342,10 +345,16 @@ export function taskView(root, id) {
       h('ul.kp-facts', facts.map(([icn, txt]) => h('li', h('span', { html: ic(icn) }), txt))),
       photos.length && texts.length ? h('div.kp-notes', texts.map(tx => h('p', tx))) : '',
       h('div.kp-acts',
-        h('button.kp-done' + (done ? '.is-on' : ''), { type: 'button', onclick: async () => {
-          if (done) { await app.store.patchTask(x.id, { status: 'todo' }); toast('ย้ายกลับเป็นยังไม่ส่ง'); }
-          else { try { navigator.vibrate?.(14); } catch {} await finish(x.id); }
-        } }, h('span', { html: ic('check') }), done ? 'ส่งแล้ว · แตะเพื่อย้อน' : 'ส่งงานนี้แล้ว'),
+        h('button.kp-done' + (done ? '.is-on' : '') + (kpJust === x.id ? '.just' : ''), { type: 'button', onclick: async e => {
+          const btn = e.currentTarget; if (btn.classList.contains('doing')) return;
+          if (done) { kpJust = ''; await app.store.patchTask(x.id, { status: 'todo' }); toast('ย้ายกลับเป็นยังไม่ส่ง'); return; }
+          // 0.53.72 เจ้าของ: "ทำอนิเมชั่นกดเสร็จงาน" → สีเขียวกวาดเต็มปุ่ม + ติ๊กวาดเส้น + จุดสีกระจาย แล้วค่อยบันทึก (หน้าวาดใหม่หลังบันทึก)
+          try { navigator.vibrate?.(14); } catch {}
+          btn.classList.add('doing'); btn.lastChild.textContent = 'ส่งแล้ว!';
+          btn.append(h('span.kp-burst', { 'aria-hidden': 'true' }, Array.from({ length: 12 }, (_, i) => h('i', { style: { '--a': (i * 30 + 8) + 'deg', '--d': (42 + (i % 3) * 14) + 'px', '--k': ['#12805C', '#0A6CF1', '#FFC21A'][i % 3] } }))));
+          await new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 560));
+          kpJust = x.id; setTimeout(() => { if (kpJust === x.id) kpJust = ''; }, 1500); await finish(x.id);
+        } }, h('span', { html: ic('check') }), document.createTextNode(done ? 'ส่งแล้ว · แตะเพื่อย้อน' : 'ส่งงานนี้แล้ว')),
         h('button.kp-add', { type: 'button', 'aria-label': 'เพิ่มรูปหรือโน้ต', onclick: () => addNote(x.id, 'pick'), html: ic('camera') }))),
     same.length ? h('section.kp-more', h('h2', `งาน${nameOf(s) ? 'วิชา' + nameOf(s) : ''}ที่ยังไม่ส่ง`), h('div.kl-board', cols)) : ''));
   requestAnimationFrame(() => lastCols.forEach(place));
