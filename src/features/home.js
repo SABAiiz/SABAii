@@ -198,8 +198,9 @@ function settle(hist, from = vis) {
   let best = stops[0]; stops.forEach(st => { if (Math.abs(st[0] - target) < Math.abs(best[0] - target)) best = st; });
   // 0.56.2 ปัดตั้งใจ (นับแรงปัดแล้วเกิน 60px) แต่จุดใกล้สุดยังเป็นจุดเดิม = ไปจุดถัดไปตามทิศนิ้ว (เดิมปัดสั้น ๆ แล้วเด้งกลับที่เดิม)
   const home = stops.reduce((a, st) => Math.abs(st[0] - from) < Math.abs(a[0] - from) ? st : a);
+  if (skipMid && target > innerHeight * .5) best = [s[2], 2]; // 0.56.3 ปัดขึ้นจากหน้าโน้ตแล้วปล่อยเลยกลางจอ = หน้าหลักเสมอ
   if (best === home && Math.abs(target - from) > 60) best = (target > from ? stops.find(st => st[0] > from + 2) : [...stops].reverse().find(st => st[0] < from - 2)) || best;
-  if (fitCache && from < fitCache - 2 && target > fitCache) best = [fitCache, 'fit']; // 0.53.42 ปัดขึ้นจากด้านล่าง = หยุดที่ "เห็นข้อมูลครบ" ก่อนเสมอ ปัดอีกทีค่อยขึ้นหน้าหลัก
+  if (fitCache && from < fitCache - 2 && target > fitCache && target < innerHeight * .5) best = [fitCache, 'fit']; // 0.56.3 ลากเลยกลางจอ = ขึ้นหน้าหลักเลย (เดิมลากเกือบสุดแล้วตกกลับมาที่จุดนี้ เจ้าของ: "ปักเกือบสุดมันยังลง") · 0.53.42 ปัดขึ้นจากด้านล่าง = หยุดที่ "เห็นข้อมูลครบ" ก่อนเสมอ ปัดอีกทีค่อยขึ้นหน้าหลัก
   if (best[1] === 'fit') { over(0); if (snapIdx !== 0) snapIdx = 0; paneFit(fitCache); setVis(fitCache); navigator.vibrate?.(8); return; }
   setSnap(best[1], false, true);
 }
