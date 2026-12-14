@@ -116,16 +116,17 @@ function pinCard(x, t, first) {
   const s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
   const notes = notesOf(x.id), img = notes.find(n => n.kind === 'image' && n.blob);
   const sname = nameOf(s) || 'ไม่ระบุวิชา';
+  const chip = () => h('span.kl-chip.tn-' + ch.tone, ch.tone === 'done' ? [h('span', { html: ic('check') }), ch.text] : ch.text); // เจ้าของ: "ขอแบบเดิมตรงป้ายส่งวัน"
   let media;
   if (img) {
     const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
-    media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im);
+    media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im, chip());
     im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.6, Math.max(.56, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
     if (im.complete) im.classList.add('in');
     media.dataset.note = img.id;
   } else {
     const shp = x.title.length > 26 ? 1.25 : 1.5;
-    media = h('span.kl-media.m-pin', { style: { aspectRatio: '1 / ' + shp }, 'data-shape': shp }, h('span.kl-pintx' + (x.title.length > 18 ? '.sm' : ''), x.title));
+    media = h('span.kl-media.m-pin', { style: { aspectRatio: '1 / ' + shp, '--c': c }, 'data-shape': shp }, chip(), h('span.kl-pintx' + (x.title.length > 18 ? '.sm' : ''), x.title));
   }
   const open = () => openTask(x.id);
   const el = h('div.kl-card.kl-pin' + (done ? '.is-done' : '') + (x.id === flip ? (done ? '.just-done' : '.just-undone') : ''), { 'data-id': x.id, 'data-tone': ch.tone });
@@ -133,7 +134,7 @@ function pinCard(x, t, first) {
     'aria-label': done ? `${x.title} ส่งแล้ว (แตะเพื่อย้อนกลับ)` : `ส่ง ${x.title} แล้ว`, html: ic('check'), onclick: e => { e.stopPropagation(); toggleDone(x, el); } });
   el.append(h('button.kl-open', { type: 'button', onclick: open, 'aria-label': `${x.title} · ${ch.text}` }, media),
     h('div.kl-pcap', h('button.kl-pmeta', { type: 'button', onclick: open, tabindex: '-1', 'aria-hidden': 'true' },
-      h('b', img ? x.title : sname), h('small', h('em.tn-' + ch.tone, ch.text), img ? [' · ', sname] : '')), chk));
+      h('b', img ? x.title : sname), img ? h('small', sname) : ''), chk));
   return el;
 }
 function card(x, t, first) {
@@ -305,7 +306,8 @@ export function tasksView(root) {
     tv.q ? h('button.kl-sclear', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { tv.q = ''; app.refresh(); } })
       : h('button.kl-scam', { type: 'button', 'aria-label': 'ถ่ายโน้ตใหม่', html: ic('camera'), onclick: () => addTask('camera') })));
 
-  put(root, h('div.kl-wrap' + (localStorage.getItem('sabaii.kldark') === '1' ? '.dk' : ''), { 'data-art': artOf() }, bar,
+  const tone = localStorage.getItem('sabaii.kldark');
+  put(root, h('div.kl-wrap' + (tone === '1' ? '.dk' : tone === 'w' ? '.wt' : tone === 't' ? '.wt.tint' : ''), { 'data-art': artOf() }, bar,
     k ? '' : promos(),
     h('nav.kl-filters' + (lastF >= 0 && lastF !== fIdx && !calm() ? '.slide' : ''), { 'aria-label': 'สถานะงาน', style: { '--to': fIdx, '--from': lastF < 0 ? fIdx : lastF } }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { if (tv.filter !== key) reflow = true; tv.filter = key; app.refresh(); } },
       label, h('em', String(n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
