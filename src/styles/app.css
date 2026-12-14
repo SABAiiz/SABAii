@@ -5888,3 +5888,7 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 .kl-wrap.kb .kl-media.m-note .kl-ntitle.fs-m { font-size: 24px; }
 .kl-wrap.kb .kl-media.m-note .kl-ntitle.fs-s { font-size: 20px; }
 .kl-wrap.kb .kl-media.m-note .kl-chip { position: absolute; }
+/* หัวคลัง = คำว่า SABAii ตัวใหญ่แบบชื่อ Pinterest · สีสายรุ้งเดียวกับคลิปคอนเทนต์ · ไม่มีไอคอน */
+.kl-htitle { display: flex; align-items: center; gap: 7px; }
+.kl-htitle span { font: 800 34px/1.1 var(--disp); letter-spacing: -.035em; padding: 0 .04em 2px;
+  background: linear-gradient(90deg, #6F7CF6 0%, #A07BF2 38%, #E58FB4 70%, #F2A97A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }

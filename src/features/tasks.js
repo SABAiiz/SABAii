@@ -346,7 +346,7 @@ export function tasksView(root) {
     ? h('header.kl-sbar', h('label.kl-sfield', h('span', { html: ic('search') }), q,
         tv.q ? h('button.kl-sclear', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { tv.q = ''; app.refresh(); } }) : ''),
       h('button.kl-scancel', { type: 'button', onclick: () => { tv.q = ''; tv.sopen = false; app.refresh(); } }, 'ยกเลิก'))
-    : h('header.kl-sbar.kl-head', h('h1.kl-htitle', 'คลัง'),
+    : h('header.kl-sbar.kl-head', h('h1.kl-htitle', { 'aria-label': 'SABAii · คลัง' }, h('span', 'SABAii')),
       h('button.kl-hbtn', { type: 'button', 'aria-label': 'ค้นหาในคลัง', html: ic('search'), onclick: () => { tv.sopen = true; app.refresh(); requestAnimationFrame(() => document.getElementById('kl-q')?.focus()); } }),
       h('button.kl-hbtn', { type: 'button', 'aria-label': 'สร้างใหม่', html: ic('plus'), onclick: createMenu }));
 
