@@ -213,7 +213,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // E: หน้าคลัง · บน: แถบค้นหา + สไลด์ประกาศของแอป (ไม่ใช่งาน) · ล่าง: แท็บ + ชิปวิชา + บอร์ด 2 คอลัมน์ การ์ดสูงไม่เท่ากัน
   await page.locator('#nav a[data-r="tasks"]').click();
   await page.waitForSelector('.kl-card');
-  check('คลัง: แถบค้นหา + แท็บ 3 อัน + บอร์ด 2 คอลัมน์ · ไม่มีสไลด์ประกาศ (0.57) · ไม่มีปฏิทิน', await page.locator('#kl-q').count() === 1 && await page.locator('.kl-slide[data-promo]').count() === 0 && await page.locator('.kl-slide[data-id]').count() === 0 && await page.locator('.kl-filters button').count() === 3 && await page.locator('.kl-col').count() === 2 && (await page.locator('.cal, .month').count()) === 0);
+  check('คลัง: แถบค้นหา + สไลด์ประกาศ + แท็บ 3 อัน + บอร์ด 2 คอลัมน์ · ไม่มีปฏิทิน', await page.locator('#kl-q').count() === 1 && await page.locator('.kl-slide[data-promo]').count() >= 3 && await page.locator('.kl-slide[data-id]').count() === 0 && await page.locator('.kl-filters button').count() === 3 && await page.locator('.kl-col').count() === 2 && (await page.locator('.cal, .month').count()) === 0);
   const cardIds = await page.locator('.kl-card').evaluateAll(els => els.sort((a, b) => a.dataset.k - b.dataset.k).map(e => e.dataset.id));
   const ts0 = await tasks(), byId = id => ts0.find(t => t.id === id);
   const firstDone = cardIds.findIndex(id => byId(id).status === 'done');
@@ -221,6 +221,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('คลัง: ยังไม่ส่งมาก่อน เรียงตามวันส่ง · ส่งแล้วอยู่ท้าย', cardIds.length === ts0.length && openDues.every((d, k) => !k || openDues[k - 1] <= d) && (firstDone < 0 || cardIds.slice(firstDone).every(id => byId(id).status === 'done')), cardIds.length + '/' + ts0.length);
   // ทรงสุ่มจาก id งาน (id สุ่มทุกรอบ) → การ์ดน้อยใบอาจได้ทรงเดียวกันหมดโดยบังเอิญ · เช็กว่าทรงถูกชุด และหลากหลายเมื่อมีตั้งแต่ 6 ใบ
   const shapeAll = await page.locator('.kl-media.m-type').evaluateAll(els => els.map(e => e.dataset.shape)), shapes = [...new Set(shapeAll)];
+  const promoImgs = await page.locator('.kl-slide img').evaluateAll(els => els.map(e => [e.getAttribute('src'), e.complete && e.naturalWidth > 0]));
+  check('คลัง: รูปสไลด์ประกาศโหลดได้ · อยู่ใน assets/ (src/landing ไม่ถูกคัดไปที่ /app/)', promoImgs.length >= 3 && promoImgs.every(([src, ok]) => ok && src.startsWith('assets/')), JSON.stringify(promoImgs));
   const clipped = await page.locator('.kl-media.m-type').evaluateAll(els => els.filter(m => [...m.children].some(c => c.offsetHeight > 0 && c.offsetTop + c.offsetHeight > m.clientHeight + 1)).length);
   check('คลัง: การ์ดไม่มีรูปไม่ตัดเนื้อหา (ข้อความยาวแล้วการ์ดยืด)', clipped === 0, String(clipped));
   check('คลัง: การ์ดไม่มีรูปมีทรงแบบ Pinterest (จัตุรัส · 4:5 · 3:4 · 2:3)', shapeAll.length > 0 && shapeAll.every(v => ['1', '1.25', '1.333', '1.5'].includes(v)) && (shapeAll.length < 6 || shapes.length >= 2), shapeAll.join(','));
@@ -240,6 +242,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('#kl-q').fill('หน้า 20'); await wait(500);
   check('คลัง: ค้นหา → เหลือเฉพาะงานที่ตรง · สไลด์ซ่อน', await page.locator('.kl-card').count() === 1 && await page.locator(`.kl-card[data-id="${fri.id}"]`).count() === 1 && await page.locator('.kl-slide').count() === 0);
   await page.locator('.kl-sclear').click(); await wait(400);
+  check('คลัง: ล้างคำค้น → สไลด์กลับมา', await page.locator('.kl-slide').count() >= 1);
+  await page.locator('.kl-slide[data-promo="book"] .kl-cta').click(); await wait(400);
+  check('คลัง: ปุ่มบนสไลด์ประกาศพาไปหน้าในแอป (สมุด)', /#\/notebook/.test(page.url()));
   await page.locator('#nav a[data-r="tasks"]').click(); await page.waitForSelector('.kl-card');
   await shot('06-tasks-month');
   // 0.49.1 แตะการ์ด = หน้างานนั้นจริง ๆ (ไม่ใช่หน้าโน้ต) · ติ๊กส่งได้ในหน้า · กลับมาบอร์ดเดิม
