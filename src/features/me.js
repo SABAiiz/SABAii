@@ -91,23 +91,23 @@ function privateTop(pref) {
   const goSet = () => { meBack = true; location.hash = '#/me/set'; };
   const fresh = recapNew();
   const late = nx.late[0];
-  return [h('section.me4' + (f.n ? '.lit' : ''),
+  return [h('section.me4.calm' + (f.n ? '.lit' : ''),
     h('header.me4-hd',
       h('button.me4-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, withPhoto(h('span', (name || 'ฉ').slice(0, 1)))),
       h('div.me4-who',
         h('button.me4-name' + (name ? '' : '.unset'), { onclick: editName, 'aria-label': 'แก้ชื่อเล่น' }, name || 'ตั้งชื่อเล่น'),
-        h('span.me4-lock', '🔒 เห็นคนเดียว')),
+        h('span.me4-lock', { html: ic('lock') + '<span>เห็นคนเดียว</span>' })),
       h('button.me4-set', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),
     h('div.me4-fire', { role: 'group', 'aria-label': `ไฟ: ส่งงานตรงเวลาติดกัน ${f.n} งาน` },
-      h('span.me4-fl', { 'aria-hidden': 'true' }, f.n ? '🔥' : '🪵'),
+      h('span.me4-fl', { 'aria-hidden': 'true', html: ic('flame') }),
       h('div.me4-ft',
-        h('div.me4-fn', h('b', String(f.n)), h('span', f.n ? 'งานที่ส่งตรงเวลาติดกัน' : 'ยังไม่มีไฟ · ส่งตรงเวลา 1 งานไฟก็ติด')),
+        h('div.me4-fn', h('b', String(f.n)), h('span', 'งานที่ส่งตรงเวลาติดกัน', f.n ? '' : h('small', 'ส่งงานถัดไปให้ทัน เริ่มนับ 1'))),
         h('div.me4-wk', { 'aria-label': 'สัปดาห์นี้' }, wk.map(d => h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), { title: d.d }, d.l))),
         f.best > f.n ? h('small.me4-best', `สถิติสูงสุด ${f.best} งาน`) : '')),
     late ? h('button.me4-keep.late', { onclick: () => app.openNotes(late.id) },
-      h('span.me4-kt', h('b', `${late.title} เลยกำหนดแล้ว`), h('small', nx.late.length > 1 ? `เลยกำหนดทั้งหมด ${nx.late.length} งาน · ส่งให้เสร็จแล้วไฟจะเริ่มใหม่` : 'ส่งให้เสร็จแล้วไฟจะเริ่มใหม่')), h('span.me4-go', 'เปิดงาน'))
+      h('span.me4-kt', h('em', nx.late.length > 1 ? `เลยกำหนด · ${nx.late.length} งาน` : 'เลยกำหนด'), h('b', late.title), h('small', 'ส่งให้เสร็จแล้วไฟจะเริ่มใหม่')), h('span.me4-go', 'เปิดงาน'))
       : nx.next ? h('button.me4-keep', { onclick: () => app.openNotes(nx.next.id) },
-        h('span.me4-kt', h('b', `${dueLabel(nx.next, td)} · ${nx.next.title}`), h('small', `ส่งทันแล้วไฟไม่ดับ${nx.open > 1 ? ` · ยังไม่ส่งทั้งหมด ${nx.open} งาน` : ''}`)), h('span.me4-go', 'เปิดงาน'))
+        h('span.me4-kt', h('em', dueLabel(nx.next, td)), h('b', nx.next.title), h('small', `ส่งทันแล้วไฟไม่ดับ${nx.open > 1 ? ` · ยังไม่ส่งทั้งหมด ${nx.open} งาน` : ''}`)), h('span.me4-go', 'เปิดงาน'))
       : h('div.me4-keep.ok', h('span.me4-kt', h('b', nx.open ? `ยังไม่ส่ง ${nx.open} งาน (ไม่มีกำหนดส่ง)` : 'ส่งครบทุกงานแล้ว'), h('small', 'งานใหม่ที่จดไว้จะมาโชว์ตรงนี้'))),
     h('div.me4-sec', h('b', 'โน้ตของฉัน'), nb.total ? h('small', `${nb.total} ชิ้น`) : ''),
     nb.groups.length ? h('div.me4-subj', nb.groups.map(g => {

@@ -181,6 +181,8 @@ function promoSlide(p) {
 const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>';
 const PROMO_MS = 5000;
+// 0.57 ปิดสไลด์ประกาศของแอปเองบนหัวคลัง (กินครึ่งจอแรก · เป็นโฆษณาแอปในแอป) · เปิดคืน = true
+const PROMO_ON = false;
 let promoT = 0, promoAt = 0, promoPaused = false; // 0.50 กดหยุดแล้ว = หยุดจนกว่าจะปิดแอป (WCAG 2.2.2 ของที่เลื่อนเองต้องหยุดได้)
 function promos() {
   clearTimeout(promoT);
@@ -273,8 +275,8 @@ export function tasksView(root) {
     tv.q ? h('button.kl-sclear', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { tv.q = ''; app.refresh(); } })
       : h('button.kl-scam', { type: 'button', 'aria-label': 'ถ่ายโน้ตใหม่', html: ic('camera'), onclick: () => addTask('camera') })));
 
-  put(root, h('div.kl-wrap', { 'data-art': localStorage.getItem('sabaii.klart') === 'sticky' ? 'sticky' : 'paper' }, bar,
-    k ? '' : promos(),
+  put(root, h('div.kl-wrap.calm', { 'data-art': localStorage.getItem('sabaii.klart') === 'sticky' ? 'sticky' : 'paper' }, bar,
+    k || !PROMO_ON ? '' : promos(),
     h('nav.kl-filters' + (lastF >= 0 && lastF !== fIdx && !calm() ? '.slide' : ''), { 'aria-label': 'สถานะงาน', style: { '--to': fIdx, '--from': lastF < 0 ? fIdx : lastF } }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { if (tv.filter !== key) reflow = true; tv.filter = key; app.refresh(); } },
       label, h('em', String(n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
     subs.length > 1 ? h('div.kl-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' }, [{ id: '', name: 'ทุกวิชา' }, ...subs].map(s =>
