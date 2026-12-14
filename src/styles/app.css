@@ -5933,3 +5933,30 @@ body:is(.note-mode, .mid-note).focus-on #sheet.dragging { transition: none; }
 .kl-wrap.hblur .kl-media.m-pin::before { inset: -40px; background: var(--phimg) center / cover; filter: blur(26px); transform: scale(1.2); }
 .kl-wrap.hblur .kl-pintx { text-shadow: 0 1px 14px rgba(0,0,0,.45), 0 0 2px rgba(0,0,0,.25); font-weight: 700; }
 /* hg: ม่วงเข้มของแบรนด์ + เกรนและแสงแบบรูปถ่าย */
+/* ── พื้นม่วงอ่อนมาก (สีเดียวกับรางแท็บ) + การ์ดข้อความแบบคนทำ: สีเรียบสีเดียว ตัวหนังสือธรรมดา ไม่มีไล่สี/เรือง/เกรน
+   sabaii.kldark = l1 หมึกม่วงเข้ม · l2 โน้ตขาวแบบแอปโน้ต · l3 สีวิชาเรียบ · l4 สีวิชาอ่อนเรียบ */
+.kl-pinbody { display: none; }
+#page:has(.kl-wrap.lav) { background: #F3F0FB; }
+.kl-wrap.lav .kl-sbar { background: linear-gradient(180deg, rgba(243,240,251,.97), rgba(243,240,251,.8) 70%, rgba(243,240,251,0)); }
+.kl-wrap.lav :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: #fff; box-shadow: none; }
+.kl-wrap.lav .kl-filters em { background: #EFEBFA; }
+.kl-wrap.lav[data-art="pin"] .kl-media { background: #E7E2F5; }
+.kl-wrap.lav .kl-media.m-pin { box-shadow: none; }
+/* l1: หมึกม่วงเข้มสีเดียว ตัวหนังสือขาวกลางภาพ (แบบภาพคำคม) */
+.kl-wrap.lav.f-ink[data-art="pin"] .kl-media.m-pin { background: #2B1C5C; }
+/* l2: โน้ตขาวแบบแคปหน้าจอแอปโน้ต — ชื่อหนาชิดซ้ายบน · ข้อความในโน้ตใต้ชื่อ · ไม่มีเส้น/เทป */
+.kl-wrap.lav.f-note[data-art="pin"] .kl-media.m-pin { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 8px; padding: 52px 16px 16px; background: #fff; }
+.kl-wrap.lav.f-note .kl-pintx { font: 700 17px/1.4 var(--disp); color: #16123A; text-align: left; letter-spacing: 0; }
+.kl-wrap.lav.f-note .kl-pintx.sm { font-size: 15.5px; }
+.kl-wrap.lav.f-note .kl-pinbody { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; font: 400 13.5px/1.55 var(--disp); color: #55506E; }
+.kl-wrap.lav.f-note .kl-media.m-pin .kl-chip.tn-none { background: #F1EEFA; color: #3A3560; }
+/* l3: สีวิชาเต็มเรียบ (เข้มลงให้ตัวขาวอ่านได้) */
+.kl-wrap.lav.f-subj[data-art="pin"] .kl-media.m-pin { background: color-mix(in srgb, var(--c) 78%, #1A1036); }
+.kl-wrap.lav.f-subj .kl-pintx { font: 700 18px/1.4 var(--disp); }
+.kl-wrap.lav.f-subj .kl-pintx.sm { font-size: 16px; }
+/* l4: สีวิชาอ่อนเรียบ ตัวหนังสือสีวิชาเข้ม */
+.kl-wrap.lav.f-pale[data-art="pin"] .kl-media.m-pin { background: color-mix(in srgb, var(--c) 20%, #fff); }
+.kl-wrap.lav.f-pale .kl-pintx { font: 700 18px/1.4 var(--disp); color: color-mix(in srgb, var(--c) 70%, #120C2C); }
+.kl-wrap.lav.f-pale .kl-pintx.sm { font-size: 16px; }
+.kl-wrap.lav.f-pale .kl-media.m-pin .kl-chip.tn-none { background: rgba(255,255,255,.7); color: #3A3560; }
+.kl-wrap.lav.f-note[data-art="pin"] .kl-media.m-pin { aspect-ratio: 1 / 1.05 !important; }
