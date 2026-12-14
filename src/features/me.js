@@ -1,7 +1,6 @@
 // หน้า "ฉัน" (0.9 · ยกระดับ 26 พ.ย.) — หัววงรุ้ง + ชื่อไล่สี + วันต่อเนื่อง · การ์ดกรมท่า (วง 7 วัน · กราฟ · ค้าง/ใกล้ส่ง/ถึงสอบ แตะได้)
 //   · ตั้งค่า (ไอคอนสี · สลับโหมดปุ่มพูดในแถว) · ข้อมูลของฉัน · "เร็ว ๆ นี้" เป็นการ์ดเล็ก · ท้ายหน้า = รุ่น + เกี่ยวกับ
 import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner } from '../ui/kit.js';
-import { dueLabel } from '../domain/dates.js';
 import { isLive } from '../domain/tasks.js';
 import { SUBJECT_COLORS } from '../data/store.js';
 import { app, S, today, urlOf } from './shared.js';
@@ -10,7 +9,7 @@ import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js'
 import { openOnboarding } from './onboard.js';
 import { openAccount, syncLabel, avatarEl, withPhoto, signOut } from './account.js';
 import { notifyModal, notifyLabel } from './notify.js';
-import { fireOf, weekMarks, nextToSend, notesBySubject, recapNew, openRecap } from './recap.js';
+import { fireOf, weekMarks, notesBySubject, recapNew, openRecap } from './recap.js';
 
 /** แอปใช้ธีมสว่างอย่างเดียว — ค่าธีมเก่าที่เคยเลือกไว้ไม่มีผลแล้ว */
 
@@ -78,37 +77,61 @@ export function meView(root, arg) {
   if (arg === 'set') return put(root,
     h('div.phead.me3-sethead', h('button.iconbtn', { 'aria-label': 'กลับ', html: ic('back'), onclick: () => (history.length > 1 && meBack ? history.back() : (location.hash = '#/me')) }), h('h1', 'ตั้งค่า')),
     ...settings);
+  if (arg === 'edit') return editView(root);
   put(root, ...privateTop(name));
 }
 
-/* ---------- 0.54.1 หน้าฉัน = ของเราคนเดียว (mockups/sabaii-me-private.html) ----------
-   ไม่มีเพื่อน ผู้ติดตาม @ชื่อ หรือโน้ตที่แชร์ (social อยู่แค่ในห้อง และเป็นเรื่องงาน) · มีแค่ ไฟ · งานที่ต้องส่งไฟถึงไม่ดับ · โน้ตของฉันแยกวิชา
-   รูปเรามีวงม่วง = สรุปสัปดาห์ (สตอรี่) ที่ยังไม่ได้ดู · แตะรูป = เปิดสตอรี่ */
+/* ---------- 0.58.0 หน้าฉัน สไตล์ Duo แบบกลาง ๆ (mockups/sabaii-me-duo-calm.html แบบ 4 ไม่มีเพื่อน) ----------
+   ยังเป็นของเราคนเดียว: เพื่อนอยู่ในห้องที่เดียว · ไม่มีภารกิจ แถบความคืบหน้า เหรียญล็อก
+   หัว = ตัวฉัน (การ์ตูน / รูป Google / ตัวอักษร) + ชื่อเล่น + "แก้โปรไฟล์" · ภาพรวม 3 ช่อง · สัปดาห์นี้ (วงส้ม = วันที่ส่งทัน) · โน้ตแยกวิชา
+   รูปเรายังเปิดสตอรี่สรุปสัปดาห์ (วงม่วง = ยังไม่ได้ดู) · แก้โปรไฟล์ = #/me/edit */
 let meBack = false;
+export const AV = {
+  skin: ['#FBE0C8', '#F6C9A0', '#E9B48A', '#D99A6C', '#B87449', '#8A5432'],
+  hair: ['#2B2118', '#5A3A22', '#C9A227', '#E5484D', '#8B5CF6', '#0A6CF1'],
+  bg: ['#E7F0FE', '#FFF4E8', '#E9F7EE', '#F3EEFF', '#FDECEE', '#F1F4FA'],
+  letter: ['#2F6FDB', '#E8590C', '#16A34A', '#7C3AED', '#DC2626', '#0B1B4D'],
+};
+const AV_DEF = { skin: AV.skin[1], hair: AV.hair[0], bg: AV.bg[0], glasses: false, color: AV.letter[0] };
+/** ตัวฉันที่ตั้งไว้ · ยังไม่ตั้ง = รูป Google ถ้ามี ไม่มี = ตัวการ์ตูน */
+export function avatarPref(prefs = S().prefs) {
+  const a = prefs.avatar && typeof prefs.avatar === 'object' ? prefs.avatar : {};
+  const g = !!app.cloud?.user()?.avatar;
+  const kind = a.kind === 'google' && !g ? 'toon' : (a.kind || (g ? 'google' : 'toon'));
+  return { ...AV_DEF, ...a, kind };
+}
+const myName = (pref = S().prefs.display_name) => pref || (app.cloud?.user()?.name || '').split(' ')[0];
+/** วาดตัวฉัน (ขนาดตาม font-size ของที่ใส่) */
+export function meAvatar(a = avatarPref(), name = myName()) {
+  const ch = (name || 'ฉ').trim().slice(0, 1).toUpperCase();
+  if (a.kind === 'google') return withPhoto(h('span.mav.ltr', { style: { '--lc': AV.letter[0] } }, h('span', ch)));
+  if (a.kind === 'letter') return h('span.mav.ltr', { style: { '--lc': a.color } }, h('span', ch));
+  return h('span.mav', { style: { '--bg': a.bg } }, h('span.toon', { style: { '--sk': a.skin, '--hr': a.hair } },
+    h('i.hr'), h('i.ey.l'), h('i.ey.r'), a.glasses ? [h('i.gl.l'), h('i.gl.r')] : '', h('i.mo')));
+}
+
 function privateTop(pref) {
-  const name = pref || (app.cloud?.user()?.name || '').split(' ')[0]; // ยังไม่ตั้งชื่อเล่น = ชื่อแรกของบัญชี (หน้านี้เห็นคนเดียว)
-  const td = today(), f = fireOf(), wk = weekMarks(), nx = nextToSend(), nb = notesBySubject();
+  const name = myName(pref);
+  const f = fireOf(), wk = weekMarks(), nb = notesBySubject();
+  const mine = S().tasks.filter(t => isLive(t) && t.source !== 'sample');
+  const sent = mine.filter(t => t.status === 'done' && t.type !== 'exam').length;
   const goSet = () => { meBack = true; location.hash = '#/me/set'; };
   const fresh = recapNew();
-  const late = nx.late[0];
-  return [h('section.me4' + (f.n ? '.lit' : ''),
-    h('header.me4-hd',
-      h('button.me4-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, withPhoto(h('span', (name || 'ฉ').slice(0, 1)))),
-      h('div.me4-who',
-        h('button.me4-name' + (name ? '' : '.unset'), { onclick: editName, 'aria-label': 'แก้ชื่อเล่น' }, name || 'ตั้งชื่อเล่น'),
-        h('span.me4-lock', '🔒 เห็นคนเดียว')),
-      h('button.me4-set', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),
-    h('div.me4-fire', { role: 'group', 'aria-label': `ไฟ: ส่งงานตรงเวลาติดกัน ${f.n} งาน` },
-      h('span.me4-fl', { 'aria-hidden': 'true' }, f.n ? '🔥' : '🪵'),
-      h('div.me4-ft',
-        h('div.me4-fn', h('b', String(f.n)), h('span', f.n ? 'งานที่ส่งตรงเวลาติดกัน' : 'ยังไม่มีไฟ · ส่งตรงเวลา 1 งานไฟก็ติด')),
-        h('div.me4-wk', { 'aria-label': 'สัปดาห์นี้' }, wk.map(d => h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), { title: d.d }, d.l))),
-        f.best > f.n ? h('small.me4-best', `สถิติสูงสุด ${f.best} งาน`) : '')),
-    late ? h('button.me4-keep.late', { onclick: () => app.openNotes(late.id) },
-      h('span.me4-kt', h('b', `${late.title} เลยกำหนดแล้ว`), h('small', nx.late.length > 1 ? `เลยกำหนดทั้งหมด ${nx.late.length} งาน · ส่งให้เสร็จแล้วไฟจะเริ่มใหม่` : 'ส่งให้เสร็จแล้วไฟจะเริ่มใหม่')), h('span.me4-go', 'เปิดงาน'))
-      : nx.next ? h('button.me4-keep', { onclick: () => app.openNotes(nx.next.id) },
-        h('span.me4-kt', h('b', `${dueLabel(nx.next, td)} · ${nx.next.title}`), h('small', `ส่งทันแล้วไฟไม่ดับ${nx.open > 1 ? ` · ยังไม่ส่งทั้งหมด ${nx.open} งาน` : ''}`)), h('span.me4-go', 'เปิดงาน'))
-      : h('div.me4-keep.ok', h('span.me4-kt', h('b', nx.open ? `ยังไม่ส่ง ${nx.open} งาน (ไม่มีกำหนดส่ง)` : 'ส่งครบทุกงานแล้ว'), h('small', 'งานใหม่ที่จดไว้จะมาโชว์ตรงนี้'))),
+  const tile = (n, label, cls = '', tip) => h('button.me5-tile' + cls, { onclick: tip ? () => toast(tip) : null, 'aria-label': `${label} ${n}` }, h('b', String(n)), h('small', label));
+  return [h('section.me5',
+    h('header.me5-top', h('h1', 'ฉัน'), h('button.me5-set', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),
+    h('div.me5-who',
+      h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
+      h('div.me5-id', h('b.me5-name' + (name ? '' : '.unset'), name || 'ยังไม่ตั้งชื่อเล่น'), h('small', '🔒 ไฟกับโน้ต เห็นคนเดียว'))),
+    h('button.me5-edit', { id: 'me-edit', onclick: () => { meBack = true; location.hash = '#/me/edit'; } }, 'แก้โปรไฟล์'),
+    h('h2.me5-h', 'ภาพรวม'),
+    h('div.me5-st',
+      tile(f.n, '🔥 ติดกัน', f.n ? '.fire' : '', `ไฟ = งานที่ส่งตรงเวลาติดกัน${f.best ? ` · สถิติสูงสุด ${f.best} งาน` : ' · ส่งตรงเวลา 1 งานไฟก็ติด'}`),
+      tile(sent, 'ส่งแล้ว'), tile(mine.length, 'งานที่จด')),
+    h('h2.me5-h', 'สัปดาห์นี้'),
+    h('div.me5-wk', { role: 'group', 'aria-label': 'สัปดาห์นี้ วันที่ส่งงานตรงเวลา' }, wk.map(d => h('div', d.l,
+      h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), { title: d.d }, String(+d.d.slice(8)))))),
+    h('p.me5-cap', 'วงส้ม = วันที่ส่งงานตรงเวลา'),
     h('div.me4-sec', h('b', 'โน้ตของฉัน'), nb.total ? h('small', `${nb.total} ชิ้น`) : ''),
     nb.groups.length ? h('div.me4-subj', nb.groups.map(g => {
       const c = g.cover, url = c.a.kind === 'image' ? urlOf(c.a, true) : '';
@@ -116,6 +139,41 @@ function privateTop(pref) {
         h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : { style: { '--sc': g.color } }, url ? '' : h('span', c.a.text.slice(0, 60)), h('b', String(g.items.length))),
         h('span', h('em', { style: { background: g.color } }), g.name));
     })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้ แยกตามวิชา')))];
+}
+
+/** #/me/edit แก้โปรไฟล์ = สร้างตัวฉัน + ชื่อเล่น · เก็บในเครื่อง (prefs) · ชื่อเล่นขึ้นบัญชีให้เพื่อนในห้องเห็น */
+function editView(root) {
+  const g = !!app.cloud?.user()?.avatar;
+  const a = { ...avatarPref() };
+  const nameIn = h('input.field.me5e-in', { id: 'me-name', value: S().prefs.display_name || '', maxlength: 20, 'aria-label': 'ชื่อเล่น', placeholder: 'ชื่อเล่น', oninput: () => draw() });
+  const prev = h('div.me5e-pv'), kinds = h('div.me5e-kinds'), opts = h('div.me5e-opts');
+  const KINDS = [g && ['google', 'รูป Google'], ['toon', 'ตัวการ์ตูน'], ['letter', 'ตัวอักษร']].filter(Boolean);
+  const sw = (key, list, round = true) => h('div.me5e-sw', { role: 'radiogroup' }, list.map(c => h('button' + (a[key] === c ? '.sel' : ''), { role: 'radio', 'aria-checked': String(a[key] === c), 'aria-label': c, onclick: () => { a[key] = c; draw(); } },
+    h('span', { style: { background: c, borderRadius: round ? '50%' : '50% 50% 6px 6px' } }))));
+  function draw() {
+    const nm = nameIn.value.trim() || myName('');
+    prev.replaceChildren(meAvatar(a, nm));
+    kinds.replaceChildren(...KINDS.map(([k, l]) => h('button' + (a.kind === k ? '.sel' : ''), { 'aria-pressed': String(a.kind === k), onclick: () => { a.kind = k; draw(); } },
+      h('span.me5e-k', meAvatar({ ...a, kind: k }, nm)), l)));
+    opts.replaceChildren(...(a.kind === 'toon' ? [
+      h('b', 'สีผิว'), sw('skin', AV.skin), h('b', 'ผม'), sw('hair', AV.hair, false),
+      h('b', 'แว่น'), h('div.me5e-seg', [[false, 'ไม่ใส่'], [true, 'ใส่แว่น']].map(([v, l]) => h('button' + (a.glasses === v ? '.sel' : ''), { 'aria-pressed': String(a.glasses === v), onclick: () => { a.glasses = v; draw(); } }, l))),
+      h('b', 'สีพื้น'), sw('bg', AV.bg)]
+      : a.kind === 'letter' ? [h('b', 'สี'), sw('color', AV.letter)]
+      : [h('p.me5e-note', 'ใช้รูปจากบัญชี Google · เปลี่ยนรูปได้ที่บัญชี Google')]));
+  }
+  const back = () => (history.length > 1 && meBack ? history.back() : (location.hash = '#/me'));
+  const save = async () => {
+    await app.store.setPref('avatar', { kind: a.kind, skin: a.skin, hair: a.hair, bg: a.bg, glasses: !!a.glasses, color: a.color });
+    await app.store.setPref('display_name', nameIn.value.trim());
+    toast('บันทึกโปรไฟล์แล้ว'); back();
+  };
+  draw();
+  put(root, h('section.me5e',
+    h('header.me5e-hd', h('button.me5e-x', { onclick: back }, 'ยกเลิก'), h('h1', 'แก้โปรไฟล์'), h('button.me5e-ok', { id: 'me-save', onclick: save }, 'บันทึก')),
+    prev, kinds, opts,
+    h('label.me5e-lb', { for: 'me-name' }, 'ชื่อเล่น'), nameIn,
+    h('p.me5e-note', '🔒 เพื่อนในห้องเห็นชื่อเล่นนี้ · ไฟ งาน และโน้ต ไม่มีใครเห็น · ไม่ต้องใส่ชื่อจริง')));
 }
 /** โน้ตทั้งหมดของวิชาเดียว · แตะ = เปิดงานของโน้ตนั้น */
 function subjectNotes(g) {
@@ -186,12 +244,6 @@ function stylePicker() {
     h('div.stylegrid', NOTE_THEMES.map((st, i) => h('button.stylepick', { 'aria-pressed': String(st.id === cur), onclick: async () => {
       await app.store.setPref('note_theme', st.id); closeModal(); toast(`เปลี่ยนเป็นธีม "${st.name}" แล้ว`);
     } }, h('img', { src: themePreview(st.id), alt: '', width: 440, height: 951, loading: i < 2 ? 'eager' : 'lazy', decoding: 'async' }), h('b', st.name), h('small', st.desc))))) });
-}
-function editName() {
-  const inp = h('input.field', { id: 'me-name', value: S().prefs.display_name || '', maxlength: 40, 'aria-label': 'ชื่อที่แสดง', placeholder: 'ชื่อเล่น' });
-  openModal({ title: 'ชื่อที่แสดง', body: h('div', inp, h('p.muted', 'ไม่ต้องใส่ชื่อจริง ไม่ต้องบอกโรงเรียน')),
-    foot: h('button.btn.primary', { onclick: async () => { await app.store.setPref('display_name', inp.value.trim()); closeModal(); } }, 'บันทึก') });
-  setTimeout(() => inp.focus(), 300);
 }
 async function toggleSamples() {
   if (S().tasks.some(t => t.source === 'sample')) {
