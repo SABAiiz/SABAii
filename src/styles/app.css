@@ -6709,3 +6709,9 @@ body { --n-1bg: #0A6CF1; } /* ปุ่มเริ่มทำ (ธีมโน
 .kl-pcap.top { padding: 14px 0 7px 4px; align-items: center; } /* ห่างการ์ดข้างบนมากกว่าห่างรูปตัวเอง = อ่านว่าเป็นของการ์ดนี้ */
 .kl-pcap.top .kl-pmeta b { font-weight: 700; }
 #page .kl-wrap .kl-pin .kl-pcap.top .kl-chk { margin-top: 0; }
+/* ---- 0.57.12 คลังโน้ต: ชื่องานบนสุดของโน้ต + ค้นหาลื่น (เจ้าของ: "ให้ตอนค้นหามีความสมูดหน่อย ให้อยู่ตรงนี้") ---- */
+.pin > .pin-cap { padding: 2px 6px 7px; }
+.pin.tx > .pin-cap, .pin.pg > .pin-cap { padding-top: 4px; }
+/* แถบค้นหา: พื้นทึบ ไม่ใช่ไล่จาง (ชิปวิชาโผล่ลาง ๆ ข้างหลังดูรก) */
+.lb-top { background: #F8FAFF; box-shadow: 0 1px 0 rgba(11,27,77,.06); }
+.lb-search { transition: box-shadow .2s; }

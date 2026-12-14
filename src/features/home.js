@@ -710,6 +710,14 @@ function wallNotes() {
   for (const t of ts) for (const a of notesOf(t.id)) if ((a.kind === 'image' && a.blob) || (a.kind === 'text' && a.text?.trim()) || a.kind === 'page') out.push({ a, t });
   return out.sort((x, y) => String(y.a.created_at).localeCompare(String(x.a.created_at)));
 }
+/** 0.57.12 ค้นหาลื่น: เก็บการ์ดที่วาดแล้วไว้ใช้ซ้ำ (รูปไม่โหลดใหม่ ไม่กระพริบ) · คีย์รวมสิ่งที่แสดงบนการ์ด แก้งานแล้วการ์ดวาดใหม่ */
+const pinCache = new Map();
+function pinFor(x) {
+  const { a, t } = x, key = [a.id, t.title, t.status, t.subject_id, t.due_date, a.kind === 'text' ? a.text : ''].join('|');
+  const got = pinCache.get(a.id);
+  if (got?.key === key) return got.el;
+  const el = pinEl(x); pinCache.set(a.id, { key, el }); return el;
+}
 function pinEl({ a, t }) {
   const s = subj(t.subject_id), c = s.color || '#69778F';
   const cap = h('span.pin-cap', h('b', t.title), h('small', { style: { '--c': c } }, h('i'), nameOf(s) || 'ไม่ระบุวิชา', t.status === 'done' ? ' · เสร็จแล้ว ✓' : t.due_date ? [' · ', dueInfo(t).text] : ''));
@@ -718,13 +726,14 @@ function pinEl({ a, t }) {
     const img = h('img', { src: urlOf(a, true), alt: '', loading: 'lazy', decoding: 'async' });
     const box = h('span.pin-img', { style: { aspectRatio: String(1 / (aspect.get(a.id) || 1.3)) } }, img);
     img.onload = () => { const r = img.naturalHeight / img.naturalWidth; if (r && Math.abs((aspect.get(a.id) || 0) - r) > .02) { aspect.set(a.id, Math.min(1.9, Math.max(.6, r))); box.style.aspectRatio = String(1 / aspect.get(a.id)); relayout(); } };
-    return h('button.pin.ph', { 'data-id': t.id, 'data-note': a.id, onclick: open, 'aria-label': 'รูปโน้ต · ' + t.title }, box, cap);
+    return h('button.pin.ph', { 'data-id': t.id, 'data-note': a.id, onclick: open, 'aria-label': 'รูปโน้ต · ' + t.title }, cap, box);
   }
   if (a.kind === 'page') return h('button.pin.pg', { 'data-id': t.id, 'data-note': a.id, onclick: open, style: { '--c': c }, 'aria-label': 'หน้าสมุด · ' + t.title },
-    h('span.pin-paper', h('span', { html: ic('notebook') }), h('b', 'หน้าในสมุด')), cap);
+    cap, h('span.pin-paper', h('span', { html: ic('notebook') }), h('b', 'หน้าในสมุด')));
   const txt = a.text.trim();
-  return h('button.pin.tx' + (txt.length <= 40 ? '.big' : ''), { 'data-id': t.id, 'data-note': a.id, onclick: open, style: { '--c': c }, 'aria-label': 'โน้ต · ' + t.title },
-    h('span.pin-note', { style: { '--rot': ([...String(a.id)].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 5 - 2) * .6 + 'deg' } }, txt), cap); // 0.53.13 เอียงนิดต่างกันทีละใบ เหมือนกระดาษโน้ตแปะบอร์ด
+  // 0.57.12 เจ้าของ: "ให้อยู่ตรงนี้" → ชื่องาน + วิชา อยู่บนสุดของโน้ตทุกแบบ (รูป · หน้าสมุด · ข้อความ)
+  return h('button.pin.tx' + (txt.length <= 40 ? '.big' : ''), { 'data-id': t.id, 'data-note': a.id, onclick: open, style: { '--c': c }, 'aria-label': 'โน้ต · ' + t.title }, cap,
+    h('span.pin-note', { style: { '--rot': ([...String(a.id)].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 5 - 2) * .6 + 'deg' } }, txt)); // 0.53.13 เอียงนิดต่างกันทีละใบ เหมือนกระดาษโน้ตแปะบอร์ด
 }
 const estH = (el, w) => (el.classList.contains('ph') ? w * (aspect.get(el.dataset.note) || 1.3) : el.classList.contains('pg') ? w * 1.1 : Math.min(260, 64 + el.querySelector('.pin-note').textContent.length * 1.3)) + 46;
 let layoutT = 0;
@@ -756,17 +765,21 @@ function renderWall() {
   if (!wallEl) return;
   const keep = wallEl.scrollTop;
   const q = h('input', { id: 'lb-q', type: 'search', placeholder: 'ค้นหาในโน้ต · ชื่องาน · วิชา', value: wallQ, enterkeyhint: 'search', 'aria-label': 'ค้นหาในคลังโน้ต',
-    oninput: e => { wallQ = e.target.value; renderBody(); } });
+    oninput: e => { wallQ = e.target.value; clearTimeout(qT); qT = setTimeout(() => renderBody(true), 110); } });
+  let qT = 0;
   const body = h('div.lb-body');
   wallEl.replaceChildren(
     h('div.lb-top', h('label.lb-search', h('span', { html: ic('search') }), q,
-      h('button.lb-x', { type: 'button', 'aria-label': 'ล้างคำค้น', onclick: () => { wallQ = ''; q.value = ''; renderBody(); q.focus(); }, html: ic('close') }))),
+      h('button.lb-x', { type: 'button', 'aria-label': 'ล้างคำค้น', onclick: () => { wallQ = ''; q.value = ''; renderBody(true); q.focus(); }, html: ic('close') }))),
     body,
     h('nav.lb-dock', { 'aria-label': 'คลังโน้ต' },
       h('button', { 'aria-label': 'กลับหน้าโน้ต', onclick: () => closeLib(), html: ic('back') }),
       h('button', { 'aria-label': 'ค้นหา', onclick: () => { wallEl.scrollTo({ top: 0, behavior: 'smooth' }); q.focus({ preventScroll: true }); }, html: ic('search') }),
       h('button.lb-shoot', { 'aria-label': 'ถ่ายโน้ต', onclick: () => addTask('camera'), html: ic('camera') })));
-  function renderBody() {
+  /** 0.57.12 เจ้าของ: "ให้ตอนค้นหามีความสมูดหน่อย" → การ์ดที่ยังอยู่เลื่อนไปที่ใหม่ (FLIP) · การ์ดที่เพิ่งโผล่จางเข้า */
+  function renderBody(anim = false) {
+    const move = anim && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const before = new Map(move ? [...body.querySelectorAll('.pin')].map(p => [p.dataset.note, p.getBoundingClientRect()]) : []);
     const all = wallNotes();
     const subs = [...new Map(all.map(({ t }) => subj(t.subject_id)).filter(s => s.id).map(s => [s.id, s])).values()];
     if (wallSubj && !subs.some(s => s.id === wallSubj)) wallSubj = '';
@@ -775,7 +788,7 @@ function renderWall() {
     if (k) list = list.filter(({ a, t }) => [a.text, t.title, nameOf(subj(t.subject_id))].some(v => norm(v).includes(k)));
     wallEl.classList.toggle('lb-searching', !!k);
     const cols = h('div.wall-cols', h('div.wall-col'), h('div.wall-col'));
-    list.slice(0, 160).forEach((x, i) => { const p = pinEl(x); p.dataset.k = i; cols.firstChild.append(p); });
+    list.slice(0, 160).forEach((x, i) => { const p = pinFor(x); p.dataset.k = i; cols.firstChild.append(p); });
     body.replaceChildren(
       k || wallSubj ? '' : soonRow(all),
       all.length ? h('div.lb-head.lb-all', h('small', k ? `ค้นหา “${wallQ.trim()}”` : 'คลังโน้ต'), h('b', k ? `เจอ ${list.length} โน้ต` : `ทุกอย่างที่จดไว้ · ${list.length}`)) : '',
@@ -785,6 +798,13 @@ function renderWall() {
       list.length ? cols : k ? h('p.lb-none', 'ไม่เจอโน้ตที่มีคำนี้') : h('div.wall-empty', h('span', { html: ic('camera') }), h('b', 'ยังไม่มีโน้ต'), h('p', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอก แล้วจะมาเรียงเป็นบอร์ดตรงนี้'),
         h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + 'ถ่ายรูป' }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + 'จดโน้ต' }))));
     place(cols);
+    if (!move) return;
+    for (const p of cols.querySelectorAll('.pin')) {
+      const was = before.get(p.dataset.note), now = p.getBoundingClientRect();
+      if (!was) { p.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)', delay: 60 + Math.min(+p.dataset.k, 8) * 18, fill: 'backwards' }); continue; }
+      const dx = was.left - now.left, dy = was.top - now.top;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) p.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
   }
   renderBody();
   wallEl.scrollTop = keep;
@@ -798,7 +818,8 @@ export function openPin(id, noteId) {
   const row = stage.children[cur]?.querySelector('.nrow'), i = notesOf(id).findIndex(a => a.id === noteId), it = row?.querySelector('.nitem');
   if (row && it && i > 0) row.scrollTo({ left: i * (it.offsetWidth + 14), behavior: 'instant' });
   pushBack({ pin: 1 });
-  setSnap(0, true);
+  // 0.57.12 เจ้าของ: "ให้กดเข้าไปแล้วจะเห็นรายละเอียดงาน" → แผ่นงานขึ้นมาครึ่งจอ เห็นชื่อ วิชา เวลา ปุ่ม สรุปงาน (เดิมแผ่นต่ำสุด เห็นแต่รูป)
+  setSnap(1, true);
 }
 /** เปิด/ปิดคลังโน้ต (ปุ่มย้อนกลับของเครื่อง = กลับหน้าโน้ตที่ดูอยู่) */
 function openLib() { if (wallOn) return; pushBack({ lib: 1 }); setWall(true); wallEl.scrollTop = 0; }
