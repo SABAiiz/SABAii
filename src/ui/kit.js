@@ -83,6 +83,11 @@ const P = {
   cat: '<path d="M5 11V4l4 3.5h6L19 4v7a7 7 0 01-14 0z"/><path d="M9.5 12v.5M14.5 12v.5M10.5 15.5h3"/>',
   rocket: '<path d="M12 15l-3-3c1.5-4.5 4.6-8 10-9 -1 5.4-4.5 8.5-9 10"/><path d="M9 12H5l2.5-3.5H11M12 15v4l3.5-2.5V13M6.5 17.5L4 20"/><circle cx="15" cy="9" r="1.5"/>',
   bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+  // 0.57.7 เจ้าของ: "อิโมจิปรับให้เป็นโลโก้" → ไอคอนเส้นแทน 🎉 😴 😡 🪵
+  party: '<path d="M4 20l4.6-11.2 6.6 6.6z"/><path d="M14.5 3.5v2M19 8h2M17.5 5l1.6-1.6M13 9.5c1.6-1.4 3.6-1.8 5.2-1.2"/>',
+  sleep: '<circle cx="11" cy="13" r="8"/><path d="M7.4 12.6h2.2M12.4 12.6h2.2M9.2 16.4h3.6M16.5 3h3.5l-3.5 4h3.5"/>',
+  angry: '<circle cx="12" cy="12" r="9"/><path d="M7.8 8.8l2.8 1.4M16.2 8.8l-2.8 1.4M9 16.6a4.4 4.4 0 016 0"/>',
+  log: '<ellipse cx="7" cy="14" rx="3" ry="5"/><path d="M7 9h10.5a3 5 0 010 10H7M7 12.6v2.8M12 9v2M15 19v-2"/>',
   devices: '<rect x="3" y="4" width="13" height="16" rx="2"/><rect x="14" y="9" width="7" height="11" rx="1.6"/><path d="M8 17h3"/>',
   more: '<circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
 };
@@ -92,9 +97,10 @@ export const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="c
  *  ค่าที่บันทึกยังเป็นอีโมจิเดิม (ข้อมูลเก่า/เครื่องรุ่นเก่ายังอ่านได้) · ไม่รู้จัก = แสดงตัวเดิม · tint = สีประจำไอคอน (สดตามแอป) */
 export const EMOJI_ICON = {
   '👍': ['thumb', '#1450D8'], '❤️': ['heart', '#E5484D'], '😂': ['laugh', '#E8A21A'], '😮': ['wow', '#E8A21A'], '😢': ['sad', '#3B82C4'],
-  '🔥': ['fire', '#F06A1D'], '✅': ['check', '#12A150'], '🙏': ['thanks', '#7C4DFF'], '👏': ['spark', '#E8A21A'], '💪': ['bolt', '#F06A1D'],
+  '🔥': ['fire', '#F06A1D'], '✅': ['check', '#12A150'], '🙏': ['thanks', '#12A150'], '👏': ['spark', '#E8A21A'], '💪': ['bolt', '#F06A1D'],
   '💬': ['chat'], '✏️': ['edit'], '🛡️': ['shield'], '👑': ['crown'], '🏫': ['school'], '🎸': ['music'], '🎵': ['music'], '👥': ['users'],
   '📚': ['notebook'], '🧪': ['flask'], '🧮': ['calc'], '🌏': ['globe'], '🎨': ['palette'], '⚽': ['ball'], '🏀': ['hoop'], '🎮': ['game'],
+  '🎉': ['party', '#E8A21A'], '😴': ['sleep', '#3B82C4'], '😡': ['angry', '#E2453A'],
   '⭐': ['star'], '🌈': ['rainbow'], '🍀': ['leaf'], '🐱': ['cat'], '🚀': ['rocket'],
 };
 export const iconOf = e => EMOJI_ICON[e]?.[0] || null;

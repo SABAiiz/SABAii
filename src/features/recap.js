@@ -127,7 +127,7 @@ function draw() {
       h('button.rcp-x', { 'aria-label': 'ปิด', onclick: e => { e.stopPropagation(); closeRecap(); }, html: ic('close') })),
     h('div.rcp-body', { 'aria-live': 'polite' },
       h('small.rcp-k', s.kicker),
-      s.fire ? h('div.rcp-fire' + (s.big === '0' ? '.off' : ''), { 'aria-hidden': 'true' }, '🔥') : '',
+      s.fire ? h('div.rcp-fire' + (s.big === '0' ? '.off' : ''), { 'aria-hidden': 'true', html: ic('fire') }) : '',
       h('div.rcp-big' + (s.bigText ? '.tx' : ''), s.color ? { style: { '--sc': s.color } } : {}, s.big),
       h('h2', s.title), s.sub ? h('p', s.sub) : '', s.chip ? h('span.rcp-chip', s.chip) : '',
       s.pics?.length ? h('div.rcp-fan', s.pics.map((u, k) => h('i', { style: { backgroundImage: `url("${u}")`, '--k': k } }))) : '',
@@ -143,13 +143,15 @@ function draw() {
 async function share(s) {
   clearTimeout(st?.timer);
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
-  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 1080, 1920);
-  g.addColorStop(0, '#1C3FE0'); g.addColorStop(.55, '#5B3BEA'); g.addColorStop(1, '#9B4DE8');
-  x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+  const x = c.getContext('2d');
+  x.fillStyle = '#0A6CF1'; x.fillRect(0, 0, 1080, 1920); // 0.57.7 ฟ้าแอปสีเดียว (เดิมไล่ฟ้า→ม่วง)
   try { await document.fonts?.load('800 80px Anuphan'); } catch { /* ใช้ฟอนต์เครื่อง */ }
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
   x.font = '600 46px Anuphan, sans-serif'; x.globalAlpha = .8; x.fillText(s.kicker, 96, 360); x.globalAlpha = 1;
-  if (s.fire) { x.font = '200px sans-serif'; x.fillText('🔥', 90, 640); }
+  if (s.fire) { // 0.57.7 วาดไอคอนไฟของแอป (เส้นเดียวกับ ic('fire')) แทนอีโมจิ 🔥
+    x.save(); x.translate(90, 450); x.scale(8.4, 8.4); x.strokeStyle = s.big === '0' ? 'rgba(255,255,255,.55)' : '#FF8A3D'; x.lineWidth = 2; x.lineJoin = x.lineCap = 'round';
+    for (const [, d] of ic('fire').matchAll(/ d="([^"]+)"/g)) x.stroke(new Path2D(d));
+    x.restore(); }
   x.font = `800 ${s.bigText ? 150 : 420}px Inter, Anuphan, sans-serif`; x.fillText(s.big, 80, s.fire ? 1000 : 820);
   x.font = '700 84px Anuphan, sans-serif'; x.fillText(s.title, 96, s.fire ? 1130 : 960);
   if (s.sub) { x.font = '500 50px Anuphan, sans-serif'; x.globalAlpha = .85; x.fillText(s.sub, 96, s.fire ? 1220 : 1050); x.globalAlpha = 1; }

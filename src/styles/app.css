@@ -6536,14 +6536,8 @@ body { --n-1bg: #0A6CF1; } /* ปุ่มเริ่มทำ (ธีมโน
 /* คลัง: แถบรุ้งคงไว้ (เจ้าของเลือก) แต่ไม่มีเงาเรืองม่วงใต้ปุ่ม/แท็บ */
 .kl-cta, .kl-wrap.kb .kl-filters::before { box-shadow: var(--flat-sh); }
 
-/* ---- 0.57.6 เจ้าของ: "เปลี่ยนเลย" (ต่อจาก 0.57.5) → เม็ดเมนูล่าง + ชื่อหน้าแรก + แถบรุ้งในคลัง เป็นฟ้าแอปสีเดียว
-   ชื่อกับเม็ดเมนูยังสีเดียวกันตามที่เจ้าของเคยสั่ง · คลังพื้นฟ้าอ่อนเหมือนหน้าอื่น แทนม่วงอ่อน ---- */
-:root { --name-grad: linear-gradient(#0A6CF1, #0A6CF1); }
-.pane-home h1.big .g { background: var(--name-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-#nav::before { background: var(--rg-spec), #0A6CF1;
-  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.45), 0 0 0 1px rgba(255,255,255,.5), var(--flat-sh); }
-#nav a[aria-current="page"] svg, #nav.drag a.over svg { filter: none; }
-#nav a[aria-current="page"] span, #nav.drag a.over span { text-shadow: none; }
+/* ---- 0.57.6 เจ้าของ: "เปลี่ยนเลย" (ต่อจาก 0.57.5) → แถบรุ้งในคลังเป็นฟ้าแอปสีเดียว · คลังพื้นฟ้าอ่อนเหมือนหน้าอื่น แทนม่วงอ่อน
+   0.57.7 เจ้าของวงเม็ดเมนูล่าง: "สีตรงนี้ไม่ต้องเปลี่ยน" → เม็ดเมนู + ชื่อหน้าแรก (--name-grad) กลับเป็นไล่สีม่วงชมพูเดิม (สองจุดสีเดียวกันตามเดิม) ---- */
 .kl-wrap, .kl-hero2 { --kl-rainbow: #0A6CF1; }
 .kl-wrap.kb { --rb: #0A6CF1; }
 .kl-slide, .kl-slide-bar { background: #fff; }
@@ -6559,3 +6553,17 @@ body { --n-1bg: #0A6CF1; } /* ปุ่มเริ่มทำ (ธีมโน
 /* หน้าแรกตอนเปิดแอปครั้งแรก: คำที่สลับไปมาใช้สีแรกของแต่ละคำแบบทึบ · รูปเราเป็นวงฟ้า */
 .mw { background: var(--c1, #0A6CF1); -webkit-background-clip: text; background-clip: text; }
 .ob-av { background: #0A6CF1; box-shadow: var(--flat-sh); }
+/* ---- 0.57.7 อิโมจิ → ไอคอนเส้นของแอป (เจ้าของ: "พวกอิโมจิด้วยปรับให้เป็นโลโก้") ---- */
+.me4-lock { display: inline-flex; align-items: center; gap: 4px; } .me4-lock .gl .i { width: 13px; height: 13px; stroke-width: 2.4; }
+.me4-fl { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #FFF1E6; color: #F06A1D; filter: none; }
+.me4-fl.off { background: #F3EEE8; color: #8A6A4F; }
+.me4-fl .i { width: 30px; height: 30px; stroke-width: 2.2; }
+.rcp-fire { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 28px; background: rgba(255,255,255,.14); color: #FF8A3D; }
+.rcp-fire .i { width: 60px; height: 60px; stroke-width: 2.2; }
+.rcp-fire.off { color: rgba(255,255,255,.6); filter: none; opacity: 1; }
+.st-cheer button { display: grid; place-items: center; }
+.st-cheer .gl .i { width: 22px; height: 22px; stroke-width: 2.2; }
+.st-float .e .gl .i { width: 34px; height: 34px; stroke-width: 2.4; }
+.st-float .e { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #fff; box-shadow: var(--flat-sh); }
+/* สรุปสัปดาห์: พื้นสีเดียวของแต่ละแผ่น (เดิมไล่ฟ้า→ม่วง / เขียว / ส้ม / กรมท่า) */
+.rcp { background: #0A6CF1; } .rcp.t-b { background: #139A5B; } .rcp.t-c { background: #E8670F; } .rcp.t-d { background: #0E1A4F; }
