@@ -114,16 +114,30 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const setOnce = (el, k, v) => { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); };
 /* 0.56 แผ่นครึ่งจอ = การ์ดของงานในรูปด้านบน (เจ้าของ: "ครึ่งนี้อยากให้เป็นหน้าโน้ต" → แผ่นล่างครึ่งจอเป็นของโน้ต)
    ชื่องาน · วันส่ง · ตั้งเวลา/เริ่มทำ · โน้ตของงาน · ปุ่มจดงานใหม่อยู่ตอนดันแผ่นขึ้นเต็มจอ · ไม่มีงานค้าง = แผ่นครึ่งจอแบบเดิม */
-const midNoteAt = v => !isNoteMode() && !wallOn && !!task(pages[cur]) && v < (snapPx()[1] + snapPx()[2]) / 2;
+const hasMidNote = () => !wallOn && !!task(pages[cur]);
+const midNoteAt = v => !isNoteMode() && hasMidNote() && v < (snapPx()[1] + snapPx()[2]) / 2;
+/* 0.56.1 ลื่นตอนลาก (เจ้าของ: "ติด ๆ ขัด ๆ"): หน้าจดงาน ↔ การ์ดงาน ค่อย ๆ จางสลับตามนิ้วระหว่างครึ่งจอกับเต็มจอ
+   (0.56.0 สลับทันทีที่กึ่งกลาง + ความลึกของรูปกระโดด) · โหมดโน้ต/ไม่มีงาน = ปล่อยให้ CSS คุมเหมือนเดิม */
+let paneMixOn = false;
+function paneMix(v) {
+  if (isNoteMode() || !hasMidNote()) {
+    if (paneMixOn) { paneMixOn = false; paneHome.style.removeProperty('opacity'); paneNote.style.removeProperty('opacity'); }
+    return;
+  }
+  const [, mid, hi] = snapPx(), q = Math.max(0, Math.min(1, (v - mid) / Math.max(1, hi - mid)));
+  const c = x => Math.max(0, Math.min(1, x)), qh = c((q - .5) / .2), qn = c((.5 - q) / .2); // อันหนึ่งจางออกหมดก่อนอีกอันขึ้น ไม่ซ้อนตัวหนังสือกัน
+  paneMixOn = true;
+  setOnce(paneHome, 'opacity', qh.toFixed(3)); setOnce(paneNote, 'opacity', qn.toFixed(3));
+}
 function pullDepth(v) {
-  const [lo, mid, hi] = snapPx(), mn = document.body.classList.contains('mid-note'), p = Math.max(0, Math.min(1, (hi - v) / Math.max(1, hi - (mn ? mid : lo)))); // ครึ่งจอที่เป็นโน้ต = รูปด้านบนสว่างเต็ม ไม่ย่อ
+  const [lo, mid, hi] = snapPx(), p = Math.max(0, Math.min(1, (hi - v) / Math.max(1, hi - (hasMidNote() ? mid : lo)))); // มีงาน: ครึ่งจอลงไป = รูปด้านบนสว่างเต็ม ไม่ย่อ (ต่อเนื่อง ไม่กระโดด)
   stageDim ||= $('#stage-dim');
   if (stageDim) setOnce(stageDim, 'opacity', ((1 - p) * .32).toFixed(3));
   const sc = p > .995 || reduceMotion.matches ? 'none' : `scale(${(.9 + .1 * p).toFixed(4)})`;
   setOnce(stage, 'transform', sc); if (wallEl) setOnce(wallEl, 'transform', sc);
   hintEl ||= $('.grab .hint');
-  const hint = sheet.classList.contains('dragging') && v < snapPx()[1] - 12 ? 'ปล่อยเพื่อดูโน้ต' : isNoteMode() ? 'ดึงขึ้น กลับหน้าแรก' : mn ? 'ดึงขึ้น · จดงานใหม่' : 'ดึงลง ดูรูปโน้ตที่จดไว้';
-  if (hintEl && hintEl.textContent !== hint) hintEl.textContent = hint;
+  const hint = sheet.classList.contains('dragging') && v < snapPx()[1] - 12 ? 'ปล่อยเพื่อดูโน้ต' : isNoteMode() ? 'ดึงขึ้น กลับหน้าแรก' : document.body.classList.contains('mid-note') ? 'ดึงขึ้น · จดงานใหม่' : 'ดึงลง ดูรูปโน้ตที่จดไว้';
+  if (hintEl && hintEl.textContent !== hint) { hintEl.textContent = hint; hintEl.classList.toggle('up', hint.startsWith('ดึงขึ้น')); } // 0.56.1 ลูกศรชี้ขึ้นเฉพาะคำใบ้ ดึงขึ้น
 }
 function setVis(v) {
   vis = v;
@@ -144,6 +158,7 @@ function setVis(v) {
   }
   const mn = midNoteAt(v); // 0.56 หลังสลับโหมดโน้ต (ขึ้นจากหน้าโน้ตมาครึ่งจอ = การ์ดงาน ไม่ใช่หน้าจดงาน)
   if (mn !== document.body.classList.contains('mid-note')) document.body.classList.toggle('mid-note', mn);
+  paneMix(v);
   pullDepth(v);
 }
 export function setSnap(i, fromBack = false, felt = false) {
@@ -329,7 +344,7 @@ export function goPage(i, smooth = true) {
   clearTimeout(landT);
   if (smooth) landT = setTimeout(() => { const want = cur * innerHeight; if (isNoteMode() && Math.abs(stage.scrollTop - want) > 1) stage.scrollTo({ top: want, behavior: 'instant' }); }, 900); // ให้ตรงหน้าพอดี (เคยค้างเหลื่อม 2px)
   syncNote();
-  if (sheet) document.body.classList.toggle('mid-note', midNoteAt(vis)); // 0.56 งานหมด/มีงานแรก ตอนแผ่นอยู่ครึ่งจอ
+  if (sheet) { document.body.classList.toggle('mid-note', midNoteAt(vis)); paneMix(vis); pullDepth(vis); } // 0.56 งานหมด/มีงานแรก ตอนแผ่นอยู่ครึ่งจอ
   depth();
 }
 /* ความลึกของชั้นโน้ต (ทำงานเฉพาะตอนดูโน้ต · ปิดเมื่อเครื่องตั้งลดการเคลื่อนไหว)
