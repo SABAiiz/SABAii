@@ -138,7 +138,7 @@ async function main() {
   });
 
   await page.locator('#nav a[data-r="me"]').click(); await wait(500);
-  await page.locator('.me-prof').click(); await page.waitForSelector('.pf-top');
+  await page.evaluate(() => { location.hash = '#/profile'; }); await page.waitForSelector('.pf-top'); // 0.54.1 หน้าฉันคือโปรไฟล์แล้ว (ไม่มีปุ่ม "ดูโปรไฟล์") · #/profile ยังเปิดได้
   check('หน้าฉัน › โปรไฟล์ของฉัน → หน้าโปรไฟล์ (เมนูล่างอยู่ที่ "ฉัน") · ยังไม่ตั้งชื่อ = ชวนตั้ง @ชื่อ', await page.evaluate(() => location.hash) === '#/profile' && await page.locator('#nav a[data-r="me"][aria-current="page"]').count() === 1 && await page.locator('.pf-nudge').count() === 1);
   check('ตารางโน้ต = โน้ตในเครื่องทุกชิ้น (รูป 2 · ข้อความ 1) · สถิติ โน้ต 3', await page.locator('.pf-grid .pf-tile').count() === 3 && await page.locator('.pf-grid .pf-tile.txt').count() === 1 && (await page.locator('.pf-stats div').first().innerText()).startsWith('3'));
   await shot('pf-1-mine-new');
@@ -195,15 +195,39 @@ async function main() {
   check('ยอมรับคำขอของน้ำ → เป็นเพื่อนกัน', rel(ME, 'f3') === 'friend' && (await page.locator('.pf-flist').innerText()).includes('เพื่อน · 2'));
   await page.keyboard.press('Escape'); await wait(350);
 
-  // ห้อง: แตะหน้าเพื่อน → โปรไฟล์ · อยู่ห้องเดียวกัน = เห็นโน้ตแม้ไม่ใช่เพื่อน
-  await page.locator('#nav a[data-r="room"]').click(); await page.waitForSelector('.rm-row'); await wait(400);
-  await page.locator('.rm-who', { hasText: 'ต้น' }).click(); await page.waitForSelector('.pf-top'); await wait(1000);
-  check('ห้อง › แตะหน้าต้น → โปรไฟล์ต้น · ไม่ใช่เพื่อนแต่อยู่ห้องเดียวกัน = เห็นโน้ตที่แชร์', await page.evaluate(() => location.hash) === '#/profile/f2' && await page.locator('.pf-grid .pf-tile').count() === 1 && (await page.locator('.pf-btns .pbtn.p').innerText()) === 'แอดเพื่อน');
+  // 0.54.1 ห้อง: แตะหน้าเพื่อน → การ์ดเล็กเรื่องงาน (ไม่มีหน้าโปรไฟล์แล้ว)
+  await page.locator('#nav a[data-r="room"]').click(); await page.waitForSelector('.rm2-tabs'); await wait(400);
+  await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="people"]')?.click()); await wait(300);
+  await page.locator('.rm2-people .rm-mem', { hasText: 'ต้น' }).click(); await page.waitForSelector('.rmc'); await wait(400);
+  check('0.54.1 ห้อง › แตะหน้าต้น → การ์ดเรื่องงาน (ส่งแล้ว · ยังไม่ส่ง · การ์ดที่เพิ่ม) · ไม่ไปหน้าโปรไฟล์', await page.evaluate(() => location.hash) === '#/room' && await page.locator('.rmc-nums span').count() === 3 && !(await page.locator('.rmc').innerText()).includes('แชทห้อง') && !(await page.locator('.rmc').innerText()).includes('แอดเพื่อน'));
+  await shot('pf-7b-room-friend');
+  await page.keyboard.press('Escape'); await wait(400);
+  await page.locator('.rm2-people .rm-mem', { hasText: '(ฉัน)' }).click(); await wait(600);
+  check('0.54.1 แตะหน้าตัวเองในห้อง → หน้าฉัน', await page.evaluate(() => location.hash) === '#/me');
 
-  // 0.28 หน้าฉัน: หัวหน้า = โปรไฟล์ (@ชื่อ · เพื่อน · คำขอ · ห้องของฉัน)
-  await page.evaluate(() => { location.hash = '#/me'; }); await page.reload(); await page.waitForSelector('.mehero2'); await wait(1200);
-  check('หน้าฉัน: หัวหน้าเป็นโปรไฟล์ — @ชื่อ · เพื่อน 2 · ห้อง 👑/สมาชิก (แตะไปห้องได้)', (await page.locator('.mh2-at').innerText()) === '@minnie.m4' && (await page.locator('.mh2-stats button').nth(1).innerText()).startsWith('2') && (await page.locator('.mh2-room').first().innerText()).includes('ม.4/2'));
+  // 0.54.1 หน้าฉัน = ของเราคนเดียว: ไม่มีเพื่อน @ชื่อ แอดเพื่อน · ไฟ · งานที่ต้องส่ง · โน้ตแยกวิชา · รูป = สตอรี่สรุปสัปดาห์
+  await page.evaluate(() => { location.hash = '#/me'; }); await page.reload(); await page.waitForSelector('.me4'); await wait(1000);
+  const meTx = await page.locator('.me4').innerText();
+  check('0.54.1 หน้าฉัน: ป้าย "เห็นคนเดียว" · ไม่มีเพื่อน/@ชื่อ/แอดเพื่อน', meTx.includes('เห็นคนเดียว') && !meTx.includes('@minnie') && !meTx.includes('แอดเพื่อน') && !/เพื่อน\s*\d|\d\s*เพื่อน/.test(meTx));
+  check('0.54.1 หน้าฉัน: มีไฟ (งานที่ส่งตรงเวลาติดกัน) + แถบ 7 วัน', await page.locator('.me4-fire').count() === 1 && await page.locator('.me4-wk i').count() === 7);
+  check('0.54.1 หน้าฉัน: โน้ตของฉันแยกวิชา (3 ชิ้น)', await page.locator('.me4-sj').count() >= 1 && (await page.locator('.me4-sec').innerText()).includes('3 ชิ้น'));
   await shot('pf-8-me');
+  await page.locator('.me4-sj').first().click(); await page.waitForSelector('.me4-notes'); await wait(300);
+  check('0.54.1 แตะวิชา → โน้ตทั้งวิชา', await page.locator('.me4-nt').count() >= 1);
+  await page.keyboard.press('Escape'); await wait(400);
+  await page.click('#me-story'); await page.waitForSelector('.rcp.show'); await wait(300);
+  check('0.54.1 แตะรูปเรา → สตอรี่สรุปสัปดาห์ 4 แผ่น', await page.locator('.rcp-bars i').count() === 4);
+  await shot('pf-8b-story');
+  await page.click('.rcp-tap.r'); await wait(300);
+  check('0.54.1 แตะขวา → แผ่นที่ 2 (วิชาที่ขยันที่สุด)', (await page.locator('.rcp-k').innerText()).includes('วิชาที่ขยันที่สุด'));
+  await page.click('.rcp-tap.r'); await wait(300); await shot('pf-8c-story-fire');
+  await page.click('.rcp-x'); await wait(400);
+  check('0.54.1 ปิดสตอรี่ → กลับหน้าฉัน', await page.locator('.rcp').count() === 0 && await page.locator('.me4').count() === 1);
+  await page.click('#me-set'); await wait(600);
+  check('0.54.1 ปุ่มเฟือง → หน้าตั้งค่า #/me/set (ตั้งค่าเดิมครบ · เมนูล่างยังอยู่ที่ "ฉัน")', await page.evaluate(() => location.hash) === '#/me/set' && await page.locator('.mlist').count() >= 3 && await page.locator('#nav a[data-r="me"][aria-current="page"]').count() === 1);
+  await shot('pf-9-settings');
+  await page.locator('.me3-sethead .iconbtn').click(); await wait(600);
+  check('0.54.1 กลับจากตั้งค่า → หน้าฉัน', await page.locator('.me4').count() === 1);
   check('ไม่มีข้อผิดพลาดในหน้า', !errors.length, errors.join(' | '));
   await browser.close();
   const pass = results.filter(Boolean).length;

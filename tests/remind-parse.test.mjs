@@ -40,3 +40,27 @@ test('บอกวันแล้วเวลาผ่านไปแล้ว =
   assert.equal(at('อะไรก็ได้'), 'unknown');
   assert.equal(at(''), 'unknown');
 });
+
+// 0.53.68 (ศ. 11 ธ.ค. 2569)
+const atN = (s, now) => { const r = parseRemind(s, now); return r.at ? `${r.at.getDate()}/${r.at.getMonth() + 1} ${String(r.at.getHours()).padStart(2, '0')}:${String(r.at.getMinutes()).padStart(2, '0')}` : r.error; };
+test('0.53.68 วันในสัปดาห์ตรงกับวันนี้ + เวลายังไม่ถึง = วันนี้', () => {
+  const fri10 = new Date(2026, 11, 11, 10, 0);
+  assert.equal(atN('ศุกร์ 6 โมงเย็น', fri10), '11/12 18:00');
+  assert.equal(atN('ศุกร์นี้ 2 ทุ่ม', fri10), '11/12 20:00');
+  assert.equal(atN('ศุกร์ 9 โมงเช้า', fri10), '18/12 09:00');
+  assert.equal(atN('ศุกร์หน้า 2 ทุ่ม', fri10), '18/12 20:00');
+  assert.equal(atN('จันทร์หน้า', fri10), '14/12 07:00');
+});
+test('0.53.68 "พรุ่งนี้เช้า" หลังเที่ยงคืน (ยังไม่นอน) = เช้าวันนี้', () => {
+  assert.equal(atN('พรุ่งนี้เช้า', new Date(2026, 11, 12, 0, 30)), '12/12 07:00');
+  assert.equal(atN('พรุ่งนี้ 9 โมง', new Date(2026, 11, 12, 2, 0)), '12/12 09:00');
+  assert.equal(atN('พรุ่งนี้เช้า', new Date(2026, 11, 11, 23, 30)), '12/12 07:00');
+  assert.equal(atN('พรุ่งนี้เช้า', new Date(2026, 11, 12, 6, 0)), '13/12 07:00');
+  assert.equal(atN('พรุ่งนี้ 3 ทุ่ม', new Date(2026, 11, 12, 1, 0)), '13/12 21:00');
+});
+test('0.53.68 "คืนนี้"/"เย็นนี้" พูดเลยเวลาแล้ว = อีก ~30 นาที (ไม่ใช่ past)', () => {
+  assert.equal(atN('คืนนี้', new Date(2026, 11, 11, 21, 0)), '11/12 21:30');
+  assert.equal(atN('เย็นนี้', new Date(2026, 11, 11, 19, 2)), '11/12 19:35');
+  assert.equal(atN('คืนนี้ 2 ทุ่ม', new Date(2026, 11, 11, 21, 0)), 'past');
+  assert.equal(atN('วันนี้ 2 ทุ่ม', new Date(2026, 11, 11, 21, 0)), 'past');
+});

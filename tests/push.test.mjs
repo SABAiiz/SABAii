@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { compose, when, TEST_MESSAGE, testMessage } from '../supabase/functions/push-reminders/compose.js';
+import { compose, when, TEST_MESSAGE, testMessage, deliver, withTimeout } from '../supabase/functions/push-reminders/compose.js';
 
 test('ไม่มีงาน = ไม่ส่ง', () => {
   assert.equal(compose({ slot: 's1', subject: 'คณิตศาสตร์', tasks: [] }), null);
@@ -167,7 +167,58 @@ test('pushHostOk: only real browser push services', async () => {
   for (const bad of ['http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.com/x', 'https://evil.com/fcm.googleapis.com/',
     'https://169.254.169.254/latest', 'https://localhost:5432/', 'https://push.apple.com.evil.io/', '', null, 'https://x.notify.windows.com@evil.com/'])
     assert.equal(pushHostOk(bad), false, String(bad));
-  const sql = readFileSync('supabase/migrations/20261210_0027_hardening.sql', 'utf8');
+  const sql = readFileSync('supabase/migrations/20261211_0026_security_hardening.sql', 'utf8');
   for (const host of ['fcm\\.googleapis\\.com', 'android\\.googleapis\\.com', 'updates\\.push\\.services\\.mozilla\\.com', 'push\\.apple\\.com', 'notify\\.windows\\.com'])
     assert.ok(sql.includes(host), `SQL allowlist has ${host}`);
+});
+
+// 11 ธ.ค. 2026: รอบส่งของ Edge Function — เครื่องเดียวค้าง/ล้มต้องไม่ถ่วงทั้งรอบ · จด "ส่งแล้ว" ทีละชุดระหว่างทาง
+const row = (i, subs = [{ endpoint: `e${i}` }]) => ({ user_id: `u${i}`, slot: `t:x${i}@z`, local_date: '2026-12-11', subs, tasks: [{ id: `x${i}`, title: `งาน ${i}`, days: 0 }] });
+
+test('deliver: ส่งได้ = จด · gone = ลบเครื่อง + จด · ล้มชั่วคราว = ไม่จด · ไม่มีอะไรเตือน = จด', async () => {
+  const marked = [], dropped = [];
+  const send = async s => ({ ok: 'sent', dead: 'gone', flaky: 'error 500 boom' })[s.endpoint];
+  const out = await deliver([row(1, [{ endpoint: 'ok' }, { endpoint: 'flaky' }]), row(2, [{ endpoint: 'dead' }]), row(3, [{ endpoint: 'flaky' }]),
+    { user_id: 'u4', slot: 't:y@z', local_date: '2026-12-11', tasks: [], subs: [{ endpoint: 'ok' }] }],
+    { send, mark: async r => { marked.push(...r); }, drop: async e => { dropped.push(...e); } });
+  assert.deepEqual(marked.map(r => r.user_id).sort(), ['u1', 'u2', 'u4']);
+  assert.deepEqual(dropped, ['dead']);
+  assert.equal(out.sent, 1); assert.equal(out.gone, 1); assert.equal(out.checked, 4);
+  assert.equal(out.errors.length, 2);
+});
+
+test('deliver: จดทีละชุดระหว่างทาง (ไม่รอจบรอบ) และ mark ล้มไม่ลาก drop', async () => {
+  const calls = [];
+  const rows = Array.from({ length: 7 }, (_, i) => row(i, [{ endpoint: i === 0 ? 'gone0' : `e${i}` }]));
+  const out = await deliver(rows, { batch: 3, concurrency: 2, send: async s => s.endpoint === 'gone0' ? 'gone' : 'sent',
+    mark: async r => { calls.push(['mark', r.length]); throw new Error('db down'); }, drop: async e => { calls.push(['drop', e.length]); } });
+  assert.ok(calls.filter(c => c[0] === 'mark').length >= 2, 'หลายชุด');
+  assert.equal(calls.filter(c => c[0] === 'mark').reduce((a, c) => a + c[1], 0), 7);
+  assert.deepEqual(calls.filter(c => c[0] === 'drop'), [['drop', 1]]);
+  assert.ok(out.errors.some(e => /db down/.test(e)));
+});
+
+test('deliver: เครื่องที่ค้าง (timeout) ไม่ถ่วงแถวอื่น · send ที่ throw = error ไม่ล้มทั้งรอบ', async () => {
+  const marked = [];
+  const send = s => s.endpoint === 'hang' ? withTimeout(new Promise(() => {}), 30, 'push timeout') : s.endpoint === 'throw' ? Promise.reject(new Error('x')) : Promise.resolve('sent');
+  const t0 = Date.now();
+  const out = await deliver([row(1, [{ endpoint: 'hang' }]), row(2), row(3, [{ endpoint: 'throw' }]), row(4)],
+    { send, concurrency: 2, mark: async r => { marked.push(...r.map(x => x.user_id)); }, drop: async () => {} });
+  assert.ok(Date.now() - t0 < 1000);
+  assert.deepEqual(marked.sort(), ['u2', 'u4']);
+  assert.ok(out.errors.some(e => /push timeout/.test(e)));
+});
+
+test('deliver: เลย deadline = ไม่เริ่มแถวใหม่ (ไม่จด รอบหน้าส่ง) · เครื่องเกิน 10 ต่อแถวไม่ส่ง', async () => {
+  let t = 0, n = 0;
+  const subs = Array.from({ length: 15 }, (_, i) => ({ endpoint: `e${i}` }));
+  const out = await deliver([row(1, subs), row(2), row(3)], { concurrency: 1, deadline: 2, now: () => t++,
+    send: async () => { n++; return 'sent'; }, mark: async () => {}, drop: async () => {} });
+  assert.equal(n, 10 + 1);
+  assert.equal(out.skipped, 1);
+});
+
+test('withTimeout: ผ่านค่าเดิมถ้าทัน', async () => {
+  assert.equal(await withTimeout(Promise.resolve('sent'), 50), 'sent');
+  await assert.rejects(withTimeout(new Promise(() => {}), 10, 'late'), /late/);
 });

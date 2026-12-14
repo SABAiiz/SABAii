@@ -87,3 +87,72 @@ test('LINE: a subject word inside a task is not a new task', () => {
   assert.equal(L('ไทย อ่านหนังสือ คณิต').length, 1);
   assert.deepEqual(L('การบ้านวันนี้ คณิตหน้า 20').map(x => x[0]), ['หน้า 20']);
 });
+
+// 0.53.68 วัน/เวลาที่เคยผิด (ศ. 11 ธ.ค. 2569 10:00)
+const FRI = new Date(2026, 11, 11, 10, 0);
+const DF = (s, now = FRI) => { const r = findDate(s, now); return r && toYMD(r.date); };
+test('0.53.68 "X หน้า" = วัน X ของสัปดาห์หน้า (สัปดาห์เริ่มจันทร์) · "X นี้" นับวันนี้', () => {
+  assert.equal(DF('ส่งจันทร์หน้า'), '2026-12-14');
+  assert.equal(DF('ส่งวันอังคารหน้า'), '2026-12-15');
+  assert.equal(DF('ส่งศุกร์หน้า'), '2026-12-18');
+  assert.equal(DF('ส่งจันทร์หน้า', new Date(2026, 11, 13)), '2026-12-14');
+  assert.equal(DF('ส่งพุธหน้า', new Date(2026, 11, 9)), '2026-12-16');
+  assert.equal(DF('ส่งวันศุกร์นี้'), '2026-12-11');
+  assert.equal(DF('เสาร์นี้'), '2026-12-12');
+  assert.equal(DF('ส่งศุกร์'), '2026-12-18'); // งานพิมพ์เฉย ๆ วันเดียวกับวันนี้ = สัปดาห์หน้า (เหมือนเดิม)
+  assert.equal(DF('ส่งศุกร์หน้า 20'), '2026-12-18');
+});
+test('0.53.68 ตัวเลขหลังเดือนไม่ใช่ปี ถ้าไม่ใช่ 60–99/25xx/20xx หรือตามด้วยลักษณนาม', () => {
+  assert.equal(DF('คณิต ส่ง 15 ธ.ค. 20 ข้อ'), '2026-12-15');
+  assert.equal(parseTask('คณิต ส่ง 15 ธ.ค. 20 ข้อ', { now: FRI }).due_date, '2026-12-15');
+  assert.equal(DF('ส่ง 15 ธ.ค. 70 ข้อ'), '2026-12-15');
+  assert.equal(DF('ส่ง 2 ม.ค. 70'), '2027-01-02');
+  assert.equal(DF('ส่ง 14 ธ.ค. 2569'), '2026-12-14');
+  assert.equal(DF('ส่ง 14 ธ.ค. 2027'), '2027-12-14');
+});
+test('0.53.68 ไม่บอกปี: ย้อนไม่เกิน ~2 เดือน = ปีนี้ (เลยกำหนด) · เก่ากว่านั้น = ปีหน้า', () => {
+  assert.equal(DF('ส่ง 28 ธ.ค.', new Date(2027, 0, 3)), '2026-12-28');
+  assert.equal(DF('ส่ง 2 ม.ค.', new Date(2026, 11, 28)), '2027-01-02');
+  assert.equal(DF('ส่ง 1 ต.ค.'), '2027-10-01');
+  assert.equal(DF('ส่ง 1 พ.ย.'), '2026-11-01');
+  assert.equal(DF('ส่ง 29 ก.พ.', new Date(2027, 0, 10)), null);
+});
+test('0.53.68 "วันที่ N": 1–31 · ไม่ล้นไปเดือนถัดไป', () => {
+  assert.equal(DF('ส่งวันที่ 31', new Date(2026, 10, 15)), '2026-12-31');
+  assert.equal(DF('ส่งวันที่ 30', new Date(2027, 1, 10)), '2027-03-30');
+  assert.equal(DF('ส่งวันที่ 5'), '2027-01-05');
+  assert.equal(DF('ส่งวันที่ 11'), '2026-12-11');
+  assert.equal(DF('ส่งวันที่ 0'), null);
+  assert.equal(DF('ส่งวันที่ 45'), null);
+});
+test('0.53.68 สอบถาม/latest/contest ไม่ใช่สอบ', () => {
+  assert.equal(parseTask('แบบฝึกหัด ถ้าไม่เข้าใจสอบถามครู ส่งพรุ่งนี้', { now: FRI }).type, 'homework');
+  assert.equal(parseTask('essay latest version ส่งพรุ่งนี้', { now: FRI }).type, 'homework');
+  assert.equal(parseTask('contest poster finally ส่งพรุ่งนี้', { now: FRI }).type, 'homework');
+  assert.equal(parseTask('สอบย่อย ส่งพรุ่งนี้', { now: FRI }).type, 'exam');
+  assert.equal(parseTask('English test พรุ่งนี้', { now: FRI }).type, 'exam');
+  assert.equal(parseTask('final exam พรุ่งนี้', { now: FRI }).type, 'exam');
+});
+test('0.53.68 "ข้อ 1/2" "ห้อง 4/2" "ม. 4/2" ไม่ใช่วันที่', () => {
+  assert.equal(DF('ทำข้อ 1/2 ถึง 5'), null);
+  assert.equal(DF('ทำข้อ1/2'), null);
+  assert.equal(DF('ห้อง 4/2 ทำแบบฝึกหัด'), null);
+  assert.equal(DF('ส่งที่ ม. 4/2'), null);
+  assert.equal(DF('ส่ง 18/12'), '2026-12-18');
+});
+test('0.53.68 เวลา: หกทุ่ม = 23:59 · ตี 12 = 00:00 · ex 3.15 ไม่ใช่เวลา', () => {
+  assert.equal(T('ส่ง 6 ทุ่ม'), '23:59');
+  assert.equal(T('หกทุ่ม'), '23:59');
+  assert.equal(T('ห้าทุ่มครึ่ง'), '23:30');
+  assert.equal(T('ตี 12'), '00:00');
+  assert.equal(T('ตีห้าครึ่ง'), '05:30');
+  assert.equal(T('คณิต ex 3.15 ส่งพรุ่งนี้'), null);
+  assert.equal(T('ทำ Ex.3.15'), null);
+  assert.equal(T('no. 2.10'), null);
+  assert.equal(T('p.4.12'), null);
+  assert.equal(T('stop 3.15'), '03:15');
+});
+test('0.53.68 "ศุกร์หน้า 2 ทุ่ม" = สัปดาห์หน้า ไม่ใช่หน้า 2', () => {
+  assert.equal(DF('ส่งศุกร์หน้า 2 ทุ่ม'), '2026-12-18');
+  assert.equal(DF('ส่งศุกร์หน้า 20:00'), '2026-12-18');
+});

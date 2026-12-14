@@ -45,7 +45,7 @@ const isHead = () => myRole() === 'head'; // ตกแต่งห้อง (โ
 const canManage = m => !m.me && (myRole() === 'head' || (myRole() === 'mod' && ['scribe', 'member'].includes(roleOf(m))));
 const stateOf = c => c.state || 'live';
 const ONLINE_MS = 15 * 60e3;
-const rm = { rooms: null, cur: null, view: null, lane: 'todo', loading: false, err: '', at: 0, root: null, seen: null };
+const rm = { rooms: null, cur: null, view: null, lane: 'todo', tab: (() => { try { return sessionStorage.getItem('sabaii.rmtab') || 'feed'; } catch { return 'feed'; } })(), loading: false, err: '', at: 0, root: null, seen: null };
 let live = null;
 const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => { rerender(); studyChanged(); }, onState: () => rerender(), onCards: () => { rm.at = 0; load(true); }, onCast: (e, p) => { studyCast(e, p); chatCast(e, p); } });
 /** เปิดแอป (main.js) → ต่อช่องสดของห้องที่อยู่ เพื่อนเห็นว่าเราออนไลน์แม้ไม่ได้เปิดแท็บห้อง */
@@ -81,7 +81,9 @@ export async function addCardsToRoom(roomId, items) {
     if (it.taskId) await app.store.patchTask(it.taskId, { draft_key: 'room:' + id }).catch(() => {});
   }
   if (roomId === rm.cur) { rm.lane = 'todo'; load(true); } else { r.fresh = r.fresh || 0; rm.at = 0; }
-  const pend = roomId === rm.cur && myRole() === 'member' && kindOf(r) !== 'group';
+  // 0.53.68 ยศของห้องปลายทาง (เดิมดูเฉพาะห้องที่เปิดอยู่ → ส่งไปห้องอื่นไม่บอก "รอยืนยัน") · ไม่มีกระดานในเครื่อง = ดูธงหัวห้องจาก room_mine
+  const sv = here?.room || seenViews.get(roomId)?.room, role = sv?.my_role || (sv?.is_head || r.head ? 'head' : 'member');
+  const pend = role === 'member' && kindOf(r) !== 'group';
   return { added, dup, name: r.name, pend, reach: lastId && !pend ? await reachText(lastId) : '' };
 }
 /** 0.45 หลังเพิ่มการ์ด: บอกคนเพิ่มว่าแจ้งเตือนถึงเพื่อนกี่คน · ใครยังไม่เปิดแจ้งเตือน (room_card_reach) · ล้ม/ยังรอยืนยัน = ไม่บอก */
@@ -206,6 +208,7 @@ async function load(force = false) {
       setCard: async (c, status) => { if (await call('room_card_set', { p_card: c.id, p_status: status }, status === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน` : null)) load(true); } });
     studyChanged();
     if (rm.view) attachChat({ cloud: () => app.cloud, live: getLive, view: () => rm.view, face, myRole, roles: ROLES, dueText, cardIcon: c => c.photo ? photoInto(h('span.rm-th.ch-cic'), c.photo) : h('span.si-box.ch-cic', { html: subjIcon(subjectFor(c.subject) || { name: c.subject || '' }) }),
+      cardPhoto: c => c.photo ? photoBtn(c.photo, c.title) : '', // 0.55 รูปกระดานบนหัวโพสต์ (คุยใต้งานแบบ X)
       logo: tag => roomLogo(rm.view.room, themePhoto, tag), // 0.53.14 รูปห้องบนหัวแชท + หน้าแนะนำตอนยังไม่มีใครคุย
       profile: () => groupSheet(), // 0.53.23 แตะหัวแชท = โปรไฟล์กลุ่ม (แบบแอปแชท)
       setDone: async c => { const ok = await call('room_card_set', { p_card: c.id, p_status: 'done' }, `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน`); if (ok) load(true); return ok; }, online: m => online(m) || doingIds().has(m.id), rerender, notify: notifySheet, bell: chatBell });
@@ -499,11 +502,19 @@ function card(c, showDate = true) {
     h('span.rm-ct', h('b', c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''),
       h('span.rm-m', subjName.textContent ? subjName : '', dt ? [subjName.textContent ? sep() : '', h('span' + (late ? '.late' : ''), dt)] : '',
         owners.length ? h('span.rm-own', owners.map(m => m.me ? 'ฉัน' : m.name).join(' · ')) : '',
-        doing.length ? [sep(), h('span.rm-doing', h('span.rm-faces', doing.slice(0, 3).map(m => face(m, 18, false))), `${doing.length} กำลังทำ`)] : '')),
-    ring(c.done, all, c.id));
+        doing.length ? [sep(), h('span.rm-doing', h('span.rm-faces', doing.slice(0, 3).map(m => face(m, 18, false))), `${doing.length} กำลังทำ`)] : ''),
+      myChip(c)),
+    h('span.rm-rw', ring(c.done, all, c.id), h('small', 'ทั้งห้อง')));
   return talk ? h('div.rm-cwrap', el, talk) : el;
 }
 
+/** 0.55 "ของฉัน" บนการ์ด แยกจากวงแหวน "ทั้งห้อง": ยังไม่ส่ง / กำลังทำ / ส่งแล้ว · ยังไม่อยู่ในงานฉัน = ปุ่ม + ใส่งานฉัน */
+function myChip(c) {
+  if (beforeMe(c)) return '';
+  const t = mineTask(c), st = c.status === 'done' || t?.status === 'done' ? 'done' : c.status === 'doing' || t?.status === 'doing' ? 'doing' : 'todo';
+  if (!t && st !== 'done') return h('button.rm-my.add', { type: 'button', onclick: e => { e.stopPropagation(); addToMine(c); }, 'aria-label': `ใส่ ${c.title} ในงานฉัน` }, '+ ใส่งานฉัน');
+  return h('span.rm-my.' + st, h('i', 'ของฉัน'), st === 'done' ? 'ส่งแล้ว ✓' : st === 'doing' ? 'กำลังทำ' : 'ยังไม่ส่ง');
+}
 /** การ์ดพระเอก: งานที่ห้อง "รีบที่สุด" (เลยกำหนด/ใกล้สุด ที่ฉันยังไม่เสร็จ) · หน้าปกเป็นรูปกระดาน สีพื้นจากรูป · หน้าเพื่อนที่เสร็จแล้ว · ทำด้วยกัน */
 function heroOf(v) {
   const cs = v.cards.filter(c => stateOf(c) === 'live' && c.due_date && daysBetween(today(), c.due_date) <= 7 && !beforeMe(c)
@@ -552,10 +563,68 @@ function hero(c, v) {
         h('button.rh-mine' + (inMine(c) ? '.on' : '') + (Date.now() - (rm.mineAt || 0) < 1200 ? '.pop' : ''), { type: 'button', onclick: e => { e.stopPropagation(); if (!inMine(c)) rm.mineAt = Date.now(); addToMine(c); } }, inMine(c) ? '✓ อยู่ในงานฉัน' : '+ ใส่งานฉัน')),
       talkLine(c)));
 }
-/** 0.53.69 งานด่วนถัดจากการ์ดรีบที่สุด (ส่งใน 7 วัน ยังไม่เสร็จ) — แบบกล่อง "ใกล้ถึงกำหนด" ของ Classroom: การ์ดใหญ่ 1 + แถวสั้นอีก 2 */
-function urgentOf(v) {
-  return v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c) && c.status !== 'done' && c.due_date && !beforeMe(c) && daysBetween(today(), c.due_date) <= 7)
-    .sort((a, b) => a.due_date.localeCompare(b.due_date));
+
+/** 0.54 ▶ ดูงานใหม่ทีละชิ้น (จาก "ดูงานทีละชิ้น" บน ALT ของทีม) — เปิดแล้วนับว่าดูแล้ว แถบงานใหม่หายไป */
+function newViewer(cards, room) {
+  markNewSeen(room.id, cards.map(c => c.id));
+  const body = h('div.rm-review');
+  const user = cloud()?.user()?.id;
+  const finished = new Set();
+  let index = 0, saving = false, closed = false;
+  const modal = openModal({ title: 'งานใหม่', body, onClose: () => { closed = true; rerender(); } });
+  modal.box.classList.add('rm-review-modal');
+  const current = id => {
+    if (rm.view?.room.id !== room.id || cloud()?.user()?.id !== user) return;
+    return rm.view.cards.find(c => c.id === id && stateOf(c) === 'live');
+  };
+  const done = (id, c) => finished.has(id) || c?.status === 'done';
+  const go = next => { if (saving || closed) return; index = next; render(); body.querySelector('.rr-title')?.focus({ preventScroll: true }); };
+  async function complete(id) {
+    const c = current(id);
+    if (!c || saving || done(id, c)) return;
+    saving = true; render();
+    const ok = await call('room_card_set', { p_card: id, p_status: 'done' });
+    saving = false;
+    if (ok) {
+      finished.add(id);
+      const u = current(id);
+      if (u && u.status !== 'done') { u.status = 'done'; u.done = (u.done || 0) + 1; }
+      load(true);
+    }
+    if (!closed) { render(); body.querySelector(ok ? '.rr-next' : '.rr-complete')?.focus({ preventScroll: true }); }
+  }
+  function reviewPhoto(path) {
+    const loading = warmPhoto(path, true), photo = photoBtn(path, 'รูปกระดาน');
+    loading.then(() => { if (!photo.isConnected) return; photoInto(photo, path, true); if (!photoWait.has(path)) photo.classList.remove('ld-img'); });
+    return h('div.rr-photo', photo);
+  }
+  function render() {
+    const summary = index === cards.length, id = cards[index]?.id, c = current(id), isDone = done(id, c);
+    const due = dueText(c?.due_date), mine = c?.owners?.includes(user);
+    const by = c && !summary ? (c.by || 'เพื่อน') + 'โพสต์' : '';
+    const heading = h('h3.rr-title', { tabindex: '-1' }, summary ? `ดูครบ ${cards.length} งานแล้ว` : c?.title || 'งานนี้ไม่อยู่ในห้องแล้ว');
+    const detail = summary ? h('ul.rr-summary', cards.map((e, i) => {
+        const f = current(e.id), label = done(e.id, f) ? 'เสร็จแล้ว' : f ? 'ยังเหลือ' : 'ไม่อยู่ในห้องแล้ว';
+        return h('li', h('button', { type: 'button', onclick: () => go(i) }, h('span', f?.title || e.title), h('small', label)));
+      }))
+      : c ? [
+        c.photo ? reviewPhoto(c.photo) : '',
+        h('div.rr-meta', h('span' + (due.hot ? '.hot' : ''), due.text), c.subject ? h('span', c.subject) : '', h('span', by), mine ? h('span.assigned', 'คุณรับผิดชอบ') : ''),
+        h('div.rr-actions',
+          h('button.btn.ghost', { type: 'button', disabled: saving, onclick: () => { modal.close(true); setTimeout(() => { const f = current(id); if (f) openCardTalk(f); }, 300); } }, 'ถามเพื่อน'),
+          h('button.btn.primary.rr-complete', { type: 'button', disabled: isDone || saving, onclick: () => complete(id) }, isDone ? '✓ ทำเสร็จแล้ว' : saving ? 'กำลังบันทึก…' : 'ทำเสร็จแล้ว'))
+      ] : [];
+    put(body,
+      h('div.rr-bars', { 'aria-hidden': 'true' }, cards.map((_, i) => h('i' + (i < index || summary ? '.on' : i === index ? '.cur' : '')))),
+      h('div.rr-room', h('span', room.name), h('span', { role: 'status' }, summary ? 'สรุป' : `${index + 1} จาก ${cards.length}`)),
+      h('div.rr-scroll', heading, detail),
+      h('div.rr-controls',
+        h('button.btn.ghost', { type: 'button', disabled: !index || saving, onclick: () => go(index - 1) }, 'ก่อนหน้า'),
+        h('button.btn.primary.rr-next', { type: 'button', disabled: saving, onclick: () => summary ? modal.close(true) : go(index + 1) },
+          summary ? 'กลับไปที่ห้อง' : index + 1 === cards.length ? 'ดูสรุป' : 'ถัดไป')));
+  }
+  render();
+  modal.box.querySelector('.mhead button')?.focus({ preventScroll: true });
 }
 
 /* ---------------------------------------------------------------- หน้า */
@@ -589,14 +658,13 @@ export function roomView(root, arg) {
       openChat(go.what === 'chat' ? go.id : null);
     }, 60);
   }
-  const by = Object.fromEntries(LANES.map(([k]) => [k, v.cards.filter(c => stateOf(c) === 'live' && laneOf(c) === k)]));
+  // 0.55 แท็บงาน: ค้นหา + เลือกวิชา (prompt: "Search and filtering")
+  const fil = rm.tab === 'tasks' && (rm.q || rm.subj), hit = c => (!rm.subj || (c.subject || '') === rm.subj) && (!rm.q || `${c.title} ${c.subject || ''} ${c.by || ''}`.toLowerCase().includes(rm.q.toLowerCase()));
+  const by = Object.fromEntries(LANES.map(([k]) => [k, v.cards.filter(c => stateOf(c) === 'live' && laneOf(c) === k && (!fil || hit(c)))]));
   by.todo = [...v.cards.filter(c => stateOf(c) === 'pending'), ...by.todo, ...v.cards.filter(c => stateOf(c) === 'hidden')]; // รอยืนยันอยู่บนสุดของ "ต้องทำ" ให้เพื่อนเห็นแล้วช่วยกดยืนยัน
   const seenSort = [...v.members].sort((a, b) => (a.me - b.me) || (doingIds().has(b.id) - doingIds().has(a.id)) || (online(b) - online(a))); // เพื่อนก่อน ตัวเองท้ายแถว
-  const top = heroOf(v);
-  // 0.53.69 ต้องรีบ: การ์ดใหญ่ + งานด่วนถัดไปอีก 2 แถว · ไม่ซ้ำในรายการต้องทำ (กำลังทำ/เสร็จ ยังเห็นตามปกติ)
-  const urgent = urgentOf(v), next = top && !isEvent(top) ? urgent.filter(c => c !== top).slice(0, 2) : [];
-  const urgentN = urgent.length + (top && isEvent(top) ? 1 : 0), shownN = (top ? 1 : 0) + next.length;
-  if (top) by.todo = by.todo.filter(c => c !== top && !next.includes(c));
+  const top = fil ? null : heroOf(v);
+  if (top) by.todo = by.todo.filter(c => c !== top); // พระเอกไม่ซ้ำในรายการต้องทำ (กำลังทำ/เสร็จ ยังเห็นตามปกติ)
   const lane = by[rm.lane];
   // 0.29 แบนเนอร์ห้อง (สีประจำห้อง) + ตัวเลขที่ใช้ตัดสินใจ: ส่งวันนี้ · 7 วันนี้ · รอยืนยัน · ห้องเสร็จกี่ %
   const live = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c)), nOn = v.members.filter(m => online(m) || doingIds().has(m.id)).length;
@@ -608,70 +676,137 @@ export function roomView(root, arg) {
   const lk = lookOf(v.room);
   for (const [p, full] of [[lk.photo, false], [lk.photo, true], [lk.logo, false]]) if (p && photos.get(full ? p : p + '#s') === undefined) warmPhoto(p, full).then(ok => ok && rerender());
   const cp = coverProps(v.room, lk.photo ? (photos.get(lk.photo) || photos.get(lk.photo + '#s') || '') : '');
-  const stat = (n, label, on, hot) => h('button.rm-bstat' + (hot ? '.hot' : ''), { onclick: on }, h('b', String(n)), h('small', label));
+  const fresh = newCards(v), mineOpen = live.filter(c => c.status !== 'done' && !beforeMe(c)).length;
+  const cover = lk.photo ? (photos.get(lk.photo) || photos.get(lk.photo + '#s') || '') : '';
+  const TABS = [['feed', 'ฟีด'], ['tasks', 'งาน', mineOpen], ['people', 'คน'], ['files', 'ไฟล์']];
+  const tab = TABS.some(([k]) => k === rm.tab) ? rm.tab : 'feed';
+  // 0.54 หน้าห้องแบบ 2A (mockups/sabaii-room-main.html ที่เจ้าของเลือก): ปกเป็นรูปจริง (ไม่ทับสี) + ปุ่มวงกลม QR/⚙ บนปก →
+  //   โลโก้ทับขอบปก + ชื่อห้อง ⌄ (สลับห้อง) → แชท · อ่านด้วยกัน · ＋โพสต์ → แถบงานใหม่ ▶ ดู → แท็บ ฟีด / งาน / คน / ไฟล์
   put(root,
-    h('header.rm-cover' + cp.cls + (top ? '.with-hero' : ''), { style: cp.style },
-      h('div.rm-cv-bg', { 'aria-hidden': 'true' }),
-      // 0.43.2 แถวบนสุดเป็นของชิปห้องเต็มความกว้าง (เดิมปุ่มแชร์ QR + ⚙ เบียดจนเห็นห้องอื่นแค่ 1–2 ห้อง)
-      roomPills() || '',
+    h('header.rm-cover.rm2' + cp.cls, { style: cp.style },
+      h('div.rm2-ph' + (cover ? '.has' : ''), cover ? h('img', { src: cover, alt: '', decoding: 'async' }) : h('div.rm-cv-bg', { 'aria-hidden': 'true' }),
+        h('div.rm2-cir',
+          h('button.rm2-c.rm-invite', { type: 'button', onclick: () => inviteSheet(), 'aria-label': 'แชร์ QR ชวนเพื่อนเข้าห้อง', html: ic('qr') }),
+          h('button.rm2-c.rm-set', { type: 'button', onclick: () => settingsSheet(), 'aria-label': 'ตั้งค่าห้อง', html: ic('gear') }))),
       h('div.rm-cv-id',
         h('button.rm-logo-btn', { type: 'button', onclick: () => groupSheet(), 'aria-label': 'โปรไฟล์กลุ่ม' + (isHead() ? ' · เปลี่ยนรูปและชื่อ' : '') }, roomLogo(v.room, themePhoto, 'span.rlogo.rm-logo'), isHead() ? h('i.rm-logo-cam', { 'aria-hidden': 'true', html: ic('camera') }) : ''), // 0.53.23 โลโก้ = ปุ่มเปิดโปรไฟล์กลุ่ม
         h('div.rm-cv-txt',
-          h('button.rm-title', { onclick: () => settingsSheet(), 'aria-label': `${KINDS[kindOf()].label} ${v.room.name}` }, h('h1', kindOf() !== 'class' || /ห้อง/.test(v.room.name) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name)),
-          // 0.53.69 เพื่อนที่อยู่ตอนนี้ = รูปซ้อน 3 รูปข้างคำว่าออนไลน์ (แถวเพื่อนเต็มย้ายลงไปใต้งาน — ไม่ซ่อนจนมิด ยังชำเลืองเห็นได้)
+          // 0.53.69 ชื่อห้อง ⌄ = แผ่นสลับห้อง · จุดแดงบอกว่าห้องอื่นมีของใหม่
+          h('button.rm-title.rm-switch-open', { onclick: switchSheet, 'aria-haspopup': 'dialog', 'aria-label': `${KINDS[kindOf()].label} ${v.room.name} · สลับห้อง${otherNews() ? ` · ห้องอื่นมีของใหม่ ${otherNews()}` : ''}` },
+            h('h1', kindOf() !== 'class' || /ห้อง/.test(v.room.name) ? '' : h('span.rm-pre', 'ห้อง'), v.room.name),
+            h('span.rm-dd', { 'aria-hidden': 'true', html: ic('down') }, otherNews() ? h('b.rm-ddn', String(Math.min(otherNews(), 99))) : '')),
           h('div.rm-bn-sub', h('button.rm-livedot.rm-online', { type: 'button', onclick: membersSheet, 'aria-label': `ออนไลน์ ${nOn} จาก ${v.members.length} คน · ดูสมาชิกทั้งหมด` },
-            h('span.rm-onfaces', { 'aria-hidden': 'true' }, seenSort.filter(m => online(m) || doingIds().has(m.id)).slice(0, 3).map(m => face(m, 24, false))),
-            `ออนไลน์ ${nOn} จาก ${v.members.length}`))),
-        // 0.53.69 แชร์ QR · ตั้งค่า = ปุ่มไอคอนข้างชื่อห้อง (นาน ๆ ใช้ที — เดิมกินแถวเต็มบนสุด)
-        h('div.rm-cv-acts.ic',
-          h('button.rm-hbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'แชร์ QR ชวนเพื่อนเข้าห้อง', title: 'แชร์ QR' }, h('span', { html: ic('qr') })),
-          h('button.rm-hbtn.rm-set', { onclick: () => settingsSheet(), 'aria-label': 'ตั้งค่าห้อง', title: 'ตั้งค่าห้อง' }, h('span', { html: ic('gear') })))),
-      // 0.53.69 ลำดับใหม่: ต้องรีบ (บนสุด) → แชท · อ่านด้วยกัน → งานของห้อง → เพื่อนในห้อง
-      //   หัวข้อ + การ์ดรีบที่สุดอยู่ "ในปก" (แทนแถวเพื่อนเดิม) → รูปปกยาวลงมาหลังการ์ดเท่าเดิม
-      top ? h('p.rm-sec.rm-h.first', 'ต้องรีบ', h('span', String(urgentN)),
-        urgentN > shownN ? h('button.rm-all', { type: 'button', onclick: () => { rm.lane = 'todo'; rerender(); requestAnimationFrame(() => document.querySelector('.rm-lanes')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); } }, 'ดูทั้งหมด') : '') : '',
-      top ? (isEvent(top) ? eventHero(top, v) : hero(top, v)) : ''),
+            `${KINDS[kindOf()].label.split(' ')[0]} · ${v.members.length} คน · `, h('span.on', `ออนไลน์ ${nOn}`)))))),
     rm.err ? h('p.rm-err', rm.err) : '',
     next.length ? h('div.rm-cards.rm-next', next.map(c => card(c, true))) : '',
     quickRow(cp.style['--tdeep']),
-    h('p.rm-sec.rm-h', kindOf() === 'class' ? 'งานของห้อง' : kindOf() === 'club' ? 'งานและนัดของชมรม' : 'งานของกลุ่ม', addBtn()),
-    laneBar(LANES, by),
-    lane.length ? h('div.rm-cards' + laneSwap().cls, { style: laneSwap().style }, rm.lane === 'done' ? lane.map(c => card(c, false)) : grouped(lane))
-      : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? 'ไม่มีงานค้าง เก่งมาก' : 'ยังไม่มีการ์ดของห้อง') : rm.lane === 'doing' ? 'ยังไม่ได้เริ่มทำงานไหน' : 'ยังไม่มีงานที่เสร็จ'),
-          h('small', rm.lane === 'todo' && !v.cards.length ? { class: 'ครูสั่งงานอะไร เพิ่มเป็นการ์ดเดียว ทั้งห้องได้เห็นเหมือนกัน', club: 'มีอะไรต้องส่ง หรือนัดซ้อม/ประชุม เพิ่มเป็นการ์ด ทุกคนได้เห็นและได้แจ้งเตือน', group: 'แบ่งงานเป็นการ์ดย่อย แล้วเลือกว่าใครทำส่วนไหน' }[kindOf()] : 'แตะการ์ดแล้วเลือกว่าทำถึงไหนแล้ว')),
-    // 0.53.69 แถวเพื่อนเต็ม ย้ายจากหัวห้องลงมาใต้งาน · 0.52 พอดีจอเสมอ: ไม่เกิน 5 คนโชว์ครบ · เกินนั้นโชว์เพื่อน 3 คนที่อยู่ตอนนี้ + ฉัน + วง "+N"
-    h('p.rm-sec.rm-h', 'เพื่อนในห้อง'),
-    h('div.rm-mem', h('div.rm-row', { role: 'list', 'aria-label': `สมาชิก ${v.members.length} คน` },
-      (v.members.length > 5 ? [...seenSort.filter(m => !m.me).slice(0, 3), ...seenSort.filter(m => m.me)] : seenSort).map(m => { const sl = seenLine(m); return h('button.rm-who', { role: 'listitem', onclick: () => { location.hash = m.me ? '#/profile' : '#/profile/' + m.id; }, 'aria-label': `${m.me ? 'ฉัน' : m.name} · ${sl}` },
-        face(m), h('span.rm-wn', m.me ? 'ฉัน' : m.name), h('small.rm-seen' + (online(m) || doingIds().has(m.id) ? '.on' : ''), sl)); }),
-      v.members.length > 5 ? h('button.rm-who.rm-more', { onclick: membersSheet, 'aria-label': `ดูสมาชิกทั้งหมด ${v.members.length} คน` }, h('span.rm-face', { style: { '--s': '52px' } }, h('b', '+' + (v.members.length - 4))), h('span.rm-wn', 'ทั้งห้อง'), h('small.rm-seen', `${v.members.length} คน`)) : '')),
+    fresh.length ? h('button.rm2-new', { type: 'button', onclick: () => newViewer(fresh, v.room), 'aria-label': `งานใหม่ ${fresh.length} ชิ้น ยังไม่ได้ดู · เปิดดูทีละชิ้น` },
+      h('span.rm2-nth', { 'aria-hidden': 'true' }, fresh.slice(0, 2).map(c => c.photo ? photoInto(h('i.ph'), c.photo) : h('i', { html: subjIcon(subjectFor(c.subject) || { name: c.subject || '' }) }))),
+      h('span.rm2-ntx', h('b', `งานใหม่ ${fresh.length} ชิ้น`), h('small', 'ยังไม่ได้ดู')),
+      h('span.rm2-ngo', { 'aria-hidden': 'true' }, '▶ ดู')) : '',
+    h('nav.rm2-tabs', { role: 'tablist', 'aria-label': 'ในห้อง' },
+      TABS.map(([k, label, n]) => h('button', { type: 'button', role: 'tab', 'data-tab': k, 'aria-selected': String(tab === k), onclick: () => setTab(k) },
+        label, n ? h('b.rm2-tn', { 'aria-label': `ยังไม่เสร็จ ${n}` }, String(Math.min(n, 99))) : ''))),
+    tab === 'feed' ? feedTab(v, top)
+      : tab === 'people' ? peopleTab(v)
+      : tab === 'files' ? filesTab(v)
+      : [findBar(v),
+        top ? (isEvent(top) ? eventHero(top, v) : hero(top, v)) : '',
+        laneBar(LANES, by),
+        lane.length ? h('div.rm-cards' + laneSwap().cls, { style: laneSwap().style }, rm.lane === 'done' ? lane.map(c => card(c, false)) : grouped(lane))
+          : fil ? h('div.rm-empty', h('b', 'ไม่เจองานที่ค้นหา'), h('small', 'ลองคำอื่น หรือแตะ "ทุกวิชา"'))
+          : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? 'ไม่มีงานค้าง เก่งมาก' : 'ยังไม่มีการ์ดของห้อง') : rm.lane === 'doing' ? 'ยังไม่ได้เริ่มทำงานไหน' : 'ยังไม่มีงานที่เสร็จ'),
+            h('small', rm.lane === 'todo' && !v.cards.length ? EMPTY_TIP[kindOf()] : 'แตะการ์ดแล้วเลือกว่าทำถึงไหนแล้ว'))],
     v.room.muted_until ? h('p.rm-err', `ถูกปิดสิทธิ์โพสต์ (การ์ด + แชท) ถึง ${new Date(v.room.muted_until).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} · ยังยืนยันการ์ดของเพื่อนได้`)
       : '');
+}
+const EMPTY_TIP = { class: 'ครูสั่งงานอะไร เพิ่มเป็นการ์ดเดียว ทั้งห้องได้เห็นเหมือนกัน', club: 'มีอะไรต้องส่ง หรือนัดซ้อม/ประชุม เพิ่มเป็นการ์ด ทุกคนได้เห็นและได้แจ้งเตือน', group: 'แบ่งงานเป็นการ์ดย่อย แล้วเลือกว่าใครทำส่วนไหน' };
+/** 0.55 ช่องค้นหา + ชิปวิชา (เฉพาะวิชาที่มีการ์ดในห้องนี้) · มีการ์ดน้อยกว่า 4 ใบไม่ต้องโชว์ (ไม่รก) */
+let findT = 0;
+function findBar(v) {
+  const live = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c));
+  if (live.length < 4 && !rm.q && !rm.subj) return '';
+  const subs = [...new Set(live.map(c => c.subject).filter(Boolean))];
+  if (rm.subj && !subs.includes(rm.subj)) rm.subj = '';
+  const inp = h('input', { id: 'rm-q', type: 'search', value: rm.q || '', placeholder: 'ค้นหางานในห้อง', 'aria-label': 'ค้นหางานในห้อง', enterkeyhint: 'search', autocomplete: 'off',
+    oninput: e => { const val = e.target.value; clearTimeout(findT); findT = setTimeout(() => { rm.q = val.trim(); rerender(); const n = document.getElementById('rm-q'); if (n) { n.focus(); n.selectionStart = n.selectionEnd = n.value.length; } }, 180); } });
+  const chip = (val, label) => h('button.rm-fchip', { type: 'button', 'aria-pressed': String((rm.subj || '') === val), onclick: () => { rm.subj = val; rerender(); } }, label);
+  return h('div.rm-find',
+    h('label.rm-search', h('span', { 'aria-hidden': 'true', html: ic('search') }), inp,
+      rm.q ? h('button', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { rm.q = ''; rerender(); } }) : ''),
+    subs.length > 1 ? h('div.rm-fchips', { role: 'group', 'aria-label': 'เลือกวิชา' }, chip('', 'ทุกวิชา'), subs.map(x => chip(x, x.replace(/^ภาษา/, '')))) : '');
+}
+function setTab(k) {
+  if (rm.tab === k) return;
+  rm.tab = k; try { sessionStorage.setItem('sabaii.rmtab', k); } catch {}
+  rerender();
+}
+
+/* ---- 0.54 แท็บ ฟีด: เกิดอะไรในห้อง — รอยืนยัน → งานที่รีบที่สุด → โพสต์งาน (ใหม่ก่อน) พร้อมว่าใครส่งแล้ว + คุยใต้โพสต์ ---- */
+function feedTab(v, top) {
+  const pend = v.cards.filter(c => stateOf(c) === 'pending');
+  const posts = v.cards.filter(c => stateOf(c) === 'live' && c !== top && !beforeMe(c) && !(isEvent(c) && c.due_date && daysBetween(today(), c.due_date) < 0))
+    .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  if (!pend.length && !top && !posts.length) return h('div.rm-empty', h('b', 'ยังไม่มีการ์ดของห้อง'), h('small', EMPTY_TIP[kindOf()]));
+  return h('div.rm2-feed',
+    pend.length ? h('div.rm-cards', pend.map(c => card(c))) : '',
+    top ? (isEvent(top) ? eventHero(top, v) : hero(top, v)) : '',
+    posts.map(c => post(c, v)));
+}
+function post(c, v) {
+  const all = v.members.length, s = subjectFor(c.subject), due = c.due_date ? dueShort(c.due_date) : '';
+  const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done';
+  const by = c.by_id ? memberById(c.by_id) : null;
+  const doneBy = (c.done_by || []).map(memberById).filter(Boolean);
+  const open = { role: 'button', tabindex: '0', onclick: () => cardSheet(c), onkeydown: e => { if (e.key === 'Enter') cardSheet(c); } };
+  const meta = [(c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'โพสต์', isEvent(c) ? eventWhen(c, true) : due && !c.photo ? (late ? 'เลยกำหนด' : 'ส่ง' + due.replace(/^ส่ง/, '')) : ''].filter(Boolean);
+  return h('article.rm2-post' + (c.status === 'done' ? '.isdone' : ''), { 'data-card': c.id, style: { '--c': s?.color || '#6B8CFF' } },
+    c.photo ? h('div.rm2-pimg', open, photoInto(h('span.rm2-pi'), c.photo), due ? h('span.rm2-due' + (late ? '.late' : ''), isEvent(c) ? eventWhen(c) : late ? 'เลยกำหนด' : 'ส่ง' + due) : '') : '',
+    h('div.rm2-prow', { ...open, 'aria-label': `${c.title}${c.subject ? ' · ' + c.subject : ''}` },
+      by ? face(by, 34, false) : h('span.rm2-pic' + (isEvent(c) ? '.ev' : ''), { 'aria-hidden': 'true', html: isEvent(c) ? ic('cal') : subjIcon(s || { name: c.subject || '' }) }),
+      h('span.rm2-ptx', h('b', c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''), h('small', meta.join(' · '))),
+      isEvent(c) ? h('span.rm-going' + (c.status === 'going' ? '.me' : c.status === 'cant' ? '.no' : ''), c.status === 'cant' ? 'ไม่ไป' : `ไป ${(c.going || []).length}`) : ring(c.done, all, 'p' + c.id)),
+    doneBy.length && !isEvent(c) ? h('p.rm2-act', h('span.rm-faces', doneBy.slice(0, 3).map(m => face(m, 22, false))),
+      h('span', `${doneBy.slice(0, 2).map(m => m.me ? 'ฉัน' : m.name).join(', ')}${doneBy.length > 2 ? ` และอีก ${doneBy.length - 2} คน` : ''} ส่งแล้ว ✓`)) : '',
+    talkLine(c, false, true));
+}
+
+/* ---- 0.54 แท็บ คน: รายชื่อทั้งห้องแยกตามยศ (แบบเดียวกับแผ่นสมาชิก) ---- */
+function peopleTab(v) {
+  return h('div.rm2-people', memberList(v, false));
+}
+/* ---- 0.54 แท็บ ไฟล์: รูปกระดาน/ใบงานทุกใบของห้อง แตะ = ดูเต็มจอ ---- */
+function filesTab(v) {
+  const ph = v.cards.filter(c => c.photo && stateOf(c) !== 'hidden').sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  if (!ph.length) return h('div.rm-empty', h('b', 'ยังไม่มีรูปในห้อง'), h('small', 'ถ่ายกระดานหรือใบงานตอนเพิ่มการ์ด รูปจะมารวมที่นี่'));
+  return h('div.rm2-files', ph.map(c => h('figure', photoBtn(c.photo, c.title), h('figcaption', c.title))));
+}
+
+/* ---- 0.54 งานใหม่ที่ฉันยังไม่ได้ดู (เพื่อนเพิ่มใน 7 วัน) → ▶ ดูทีละชิ้น ---- */
+const NEWSEEN = 'sabaii.rmnew';
+const newSeen = () => { try { return JSON.parse(localStorage.getItem(NEWSEEN) || '{}'); } catch { return {}; } };
+function newCards(v) {
+  const seen = new Set(newSeen()[v.room.id] || []);
+  return v.cards.filter(c => stateOf(c) === 'live' && !c.mine && !seen.has(c.id) && c.status !== 'done' && !beforeMe(c)
+    && c.created_at && Date.now() - Date.parse(c.created_at) < 7 * 864e5)
+    .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+}
+function markNewSeen(room, ids) {
+  const all = newSeen(), keep = new Set(rm.view?.cards.map(c => c.id) || []);
+  all[room] = [...new Set([...(all[room] || []).filter(id => keep.has(id)), ...ids])];
+  try { localStorage.setItem(NEWSEEN, JSON.stringify(all)); } catch {}
 }
 
 /** 0.36 แถวทางลัดของห้อง — 3 ปุ่มมีคำกำกับ ใช้บ่อยที่สุด อยู่ที่เดียว: แชท · อ่านด้วยกัน · เพิ่มการ์ด
     (เดิม: แชทเป็นแถวยาว · อ่านด้วยกันลอยทับการ์ด · ปุ่มเพิ่มการ์ดอยู่ล่างสุดต้องเลื่อนหา) */
 function quickRow(deep) {
-  const c = chatInfo(), s = kindOf() === 'club' ? null : studyInfo();
-  const tile = (cls, attrs, icon, label, sub, badge) => h('button.rm-q' + cls, attrs, h('span.rm-qi', { html: icon }, badge || ''), h('b', label), h('small', sub));
-  // 0.53.69 อ่านด้วยกัน: บอกว่า "ใคร" นั่งอยู่ (รูป + ชื่อ) — เห็นเพื่อนอ่านอยู่จริง = อยากเข้าไปนั่งด้วย (แบบ YPT / Forest)
-  const sitters = [...(live?.online() || [])].filter(([, m]) => m?.study).map(([id]) => memberById(id)).filter(m => m && !m.me);
-  const names = sitters.length === 1 ? sitters[0].name : sitters.length === 2 ? `${sitters[0].name} กับ ${sitters[1].name}` : sitters.length ? `${sitters[0].name} และอีก ${sitters.length - 1} คน` : '';
-  const sub = !s ? '' : s.me ? (names ? `คุณกับ ${names}` : 'คุณนั่งอยู่') : names ? `${names} อ่านอยู่` : s.n ? `${s.n} คนอ่านอยู่` : 'กดเริ่ม ชวนเพื่อน';
-  return h('div.rm-quick' + (s ? '.two' : '.one'), { style: deep ? { '--tdeep': deep } : {} },
-    tile('.chat' + (c?.unread ? '.new' : ''), { id: 'ch-open', onclick: () => openChat(), 'aria-label': `แชทของห้อง${c?.unread ? ` · ยังไม่อ่าน ${c.unread}` : ''}${c?.at ? ` · มีคนแท็กคุณ ${c.at}` : ''}` },
-      CHAT_IC, 'แชท', c?.line || 'ยังไม่มีใครคุย',
-      c?.at ? h('b.ch-badge.at', '@' + (c.at > 1 ? c.at : '')) : c?.unread ? h('b.ch-badge', String(Math.min(c.unread, 99))) : ''),
-    s ? h('button.rm-q.study' + (s.me || s.n ? '.on' : ''), { onclick: studyOpen, 'aria-label': 'อ่านด้วยกัน' + (sub ? ' · ' + sub : '') },
-      h('span.rm-qi', { html: ic('clock') }),
-      sitters.length ? h('span.rm-onfaces', { 'aria-hidden': 'true' }, sitters.slice(0, 3).map(m => face(m, 24, false))) : '',
-      h('b', 'อ่านด้วยกัน'), h('small', sub)) : '');
-}
-/** 0.53.69 ปุ่มเพิ่มการ์ด ย้ายจากแถวทางลัด มาอยู่ข้างหัวข้องานของห้อง (การ์ดใหม่ไปโผล่ในรายการนั้น) */
-function addBtn() {
-  const muted = !!rm.view.room.muted_until;
-  return h('button.rm-addbtn' + (muted ? '.off' : ''), { type: 'button', onclick: () => muted ? toast('ถูกปิดสิทธิ์เพิ่มการ์ดอยู่') : addPick(), 'aria-label': kindOf() === 'club' ? 'เพิ่มงานหรือนัด' : 'เพิ่มการ์ด' },
-    h('span', { html: ic('plus'), 'aria-hidden': 'true' }), kindOf() === 'club' ? 'เพิ่มงาน/นัด' : 'เพิ่มการ์ด');
+  // 0.54 แบบ 2A: ปุ่มแคปซูลแถวเดียว — อ่านด้วยกัน · ＋ โพสต์ (ปุ่มหลัก) · 0.55 ไม่มีปุ่มแชทแล้ว
+  const s = kindOf() === 'club' ? null : studyInfo(), muted = !!rm.view.room.muted_until;
+  const pill = (cls, attrs, icon, label, badge) => h('button.rm-q' + cls, { type: 'button', ...attrs }, h('span.rm-qi', { html: icon }), h('b', label), badge || '');
+  // 0.55 เจ้าของ: "เหมือน classroom ไม่ต้องใช้ chat แล้ว เหมือน X พิมพ์ใต้เรื่อง" → ไม่มีปุ่มแชทของห้อง คุยใต้การ์ดงานแต่ละใบแทน (โค้ดแชทยังอยู่ · ลิงก์แจ้งเตือนเก่ายังเปิดได้)
+  return h('div.rm-quick.rm2-acts' + (s ? '.two' : '.one'), { style: deep ? { '--tdeep': deep } : {} },
+    s ? pill('.study' + (s.me || s.n ? '.on' : ''), { onclick: studyOpen, 'aria-label': `อ่านด้วยกัน · ${s.me ? 'นั่งอยู่' : s.n ? `${s.n} คนนั่งอยู่` : 'กดเริ่ม ชวนเพื่อน'}` }, ic('clock'), 'อ่านด้วยกัน', s.n ? h('b.rm2-cnt', { 'aria-hidden': 'true' }, String(s.n)) : '') : '',
+    pill('.rm-add' + (muted ? '.off' : ''), { onclick: () => muted ? toast('ถูกปิดสิทธิ์เพิ่มการ์ดอยู่') : addPick(), 'aria-label': kindOf() === 'club' ? 'เพิ่มงานหรือนัด' : 'โพสต์งาน · เพิ่มการ์ด' }, ic('plus'), 'โพสต์'));
 }
 const CHAT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>';
 
@@ -781,7 +916,6 @@ function groupSheet() {
     h('div.gp-name', h('h2', room.name), head ? h('button.gp-edit', { type: 'button', 'aria-label': 'เปลี่ยนชื่อกลุ่ม', onclick: then(renameSheet), html: ic('edit') }) : ''),
     h('p.gp-sub', icon(KINDS[kindOf(room)].icon), ` ${KINDS[kindOf(room)].label} · ${v.members.length} คน`),
     h('div.gp-acts',
-      act('chat', 'แชท', () => { closeModal(); if (!chatOpen()) setTimeout(() => openChat(), 320); }),
       act('qr', 'คิวอาร์', then(() => inviteSheet())),
       act('users', 'สมาชิก', then(membersSheet)),
       head ? act('palette', 'ตกแต่ง', then(() => decorSheet())) : act('gear', 'ตั้งค่า', then(() => settingsSheet()))),
@@ -985,7 +1119,6 @@ function memberActions(m) {
       ? h('button.btn.ghost', { id: 'rm-unmute', onclick: () => mute(0) }, 'เปิดสิทธิ์คืน')
       : h('div.row2', h('button.btn.ghost', { id: 'rm-mute-1', onclick: () => mute(1) }, '1 วัน'), h('button.btn.ghost', { id: 'rm-mute-7', onclick: () => mute(7) }, '7 วัน'))] : '',
     h('div.rm-sheet-actions',
-      h('button.btn.ghost', { onclick: () => { closeModal(); location.hash = '#/profile/' + m.id; } }, 'ดูโปรไฟล์'),
       head ? h('button.btn.ghost', { id: 'rm-make-head', onclick: async () => {
         closeModal();
         if (!await confirmBox({ title: `ให้ ${m.name} เป็นหัวห้อง?`, body: 'คุณจะเป็นสมาชิกธรรมดา · หัวห้องคนใหม่จัดการห้องแทน', ok: 'ตั้งเป็นหัวห้อง' })) return;
@@ -1003,27 +1136,27 @@ async function leave() {
   if (!await confirmBox({ title: `ออกจากห้อง ${room.name}?`, body: 'การ์ดของห้องยังอยู่กับเพื่อน · เข้าใหม่ได้ด้วยรหัสเดิม', ok: 'ออกจากห้อง', danger: true })) return;
   if (await call('room_leave', { p_room: room.id }, `ออกจากห้อง ${room.name} แล้ว`)) { rm.cur = null; rm.view = null; await exitSettings(); load(true); rerender(); }
 }
-/** 0.53.63 เจ้าของ: "ทำอนิเมชั่นในการกด" ชิปห้อง — สลับห้อง = วาดทั้งหน้าใหม่ (สีเปลี่ยนทันที ไม่มีอะไรให้เคลื่อน)
-    จึงย้ายสีฟ้าไปชิปที่แตะก่อน (ชิปเดิมค่อย ๆ จาง ชิปใหม่เด้ง) รอให้เห็นแล้วค่อยเปลี่ยนห้อง */
-function slidePill(btn, then) {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  btn.parentElement.querySelectorAll('.rm-pill').forEach(p => { const on = p === btn; p.classList.toggle('on', on); p.setAttribute('aria-selected', String(on)); });
-  if (!calm) { btn.classList.remove('rm-pick'); void btn.offsetWidth; btn.classList.add('rm-pick'); }
-  btn.classList.add('loading'); btn.setAttribute('aria-busy', 'true'); // หมุนตั้งแต่แตะ (ก่อนเริ่มโหลดจริง 240ms)
-  setTimeout(then, calm ? 0 : 240);
-}
-/** 0.32 แถบห้องบนสุด (แบบ A): ชิปห้องเรียงแถวเดียว แตะ = สลับทันที · เลขแดง = ของใหม่ที่ยังไม่เห็น · + = สร้าง/เข้าห้อง
-    0.53.63 มีห้องเดียวก็โชว์แถบ + ปุ่ม "+ ห้องใหม่" (เพื่อนที่เข้าห้องจากคิวอาร์หาที่สร้างห้องตัวเองไม่เจอ — เดิมซ่อนอยู่ท้ายหน้าตั้งค่าห้อง ใต้เมนูล่าง) */
-function roomPills() {
-  if (!rm.rooms?.length) return '';
-  const el = h('div.rm-pills', { role: 'tablist', 'aria-label': 'ห้องของฉัน' },
-    rm.rooms.map(r => h('button.rm-pill' + (r.id === rm.cur ? '.on' : '') + (r.id === rm.cur && switching() ? '.loading' : ''), { 'aria-busy': String(r.id === rm.cur && switching()), role: 'tab', 'aria-selected': String(r.id === rm.cur), 'data-room': r.id,
-      onclick: e => { if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; slidePill(e.currentTarget, () => pickRoom(r.id)); } }, 'aria-label': `${KINDS[kindOf(r)].label} ${r.name}${(r.fresh || chatN(r)) && r.id !== rm.cur ? ` · ของใหม่ ${(r.fresh || 0) + chatN(r)}` : ''}` },
-      r.theme ? roomLogo(r, themePhoto, 'i.rlogo.pill') : h('i', { style: { '--c': KINDS[kindOf(r)].bg }, html: ic(KINDS[kindOf(r)].icon) }), h('span', r.name),
-      (r.fresh || chatN(r)) && r.id !== rm.cur ? h('b.rm-pn', String(Math.min((r.fresh || 0) + chatN(r), 99))) : '')),
-    h('button.rm-pill.add' + (rm.rooms.length < 2 ? '.lbl' : ''), { onclick: addRoomSheet, 'aria-label': 'สร้างห้องใหม่ หรือเข้าห้องอื่น' }, rm.rooms.length < 2 ? '+ ห้องใหม่' : '+'));
-  requestAnimationFrame(() => el.querySelector('.rm-pill.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
-  return el;
+/** 0.53.69 ของใหม่ในห้องอื่นรวมกัน (การ์ดใหม่ + แชทที่ยังไม่อ่าน) */
+const otherNews = () => (rm.rooms || []).reduce((a, r) => a + (r.id === rm.cur ? 0 : (r.fresh || 0) + chatN(r)), 0);
+/** 0.53.69 แผ่นสลับห้อง: แต่ละห้องมีแค่โลโก้ ชื่อ และเรื่องเดียวที่สำคัญ (ไม่มีปก ไม่มีฟีด = ไม่ซ้ำกับหน้าห้อง)
+    ห้องที่มีของใหม่ขึ้นก่อน · ห้องที่อยู่ตอนนี้มีขีดถูก · ท้ายสุด = สร้างห้อง / เข้าด้วยรหัส */
+function switchSheet() {
+  const news = r => (r.fresh || 0) + chatN(r);
+  const list = [...(rm.rooms || [])].sort((a, b) => (b.id === rm.cur) - (a.id === rm.cur) || news(b) - news(a));
+  const line = r => r.id === rm.cur ? h('span.rsw-st.cur', 'อยู่ห้องนี้')
+    : r.fresh ? h('span.rsw-st.b', `งานใหม่ ${r.fresh}`) : chatN(r) ? h('span.rsw-st.b', `ข้อความใหม่ ${chatN(r)}`)
+    : h('span.rsw-st', `${KINDS[kindOf(r)].label} · ${r.members || 1} คน`);
+  const row = r => h('button.rsw-row' + (r.id === rm.cur ? '.cur' : ''), { 'data-room': r.id, 'aria-current': r.id === rm.cur ? 'true' : null,
+    onclick: () => { closeModal(); if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; pickRoom(r.id); } } },
+    r.theme ? roomLogo(r, themePhoto, 'span.rlogo.rsw-logo') : h('span.rsw-logo.rsw-ic', { style: { '--c': KINDS[kindOf(r)].bg }, html: ic(KINDS[kindOf(r)].icon) }),
+    h('span.rsw-tx', h('b', r.name), line(r)),
+    r.id === rm.cur ? h('span.rsw-ck', { 'aria-hidden': 'true', html: ic('check') }) : news(r) ? h('b.rsw-n', String(Math.min(news(r), 99))) : h('span.rsw-go', { 'aria-hidden': 'true', html: ic('right') }));
+  openModal({ title: 'สลับห้อง', label: 'สลับห้อง', body: h('div.rsw',
+    h('p.rsw-sub', `${list.length} ห้อง · อยู่ได้สูงสุด 10 ห้อง`),
+    h('div.rsw-list', list.map(row)),
+    h('div.rsw-add',
+      h('button.btn.ghost', { onclick: () => { closeModal(); setTimeout(joinSheet, 320); } }, 'เข้าห้องด้วยรหัส'),
+      h('button.btn.primary', { onclick: () => { closeModal(); setTimeout(createSheet, 320); } }, '+ สร้างห้อง'))) });
 }
 function addRoomSheet() {
   openModal({ title: 'เพิ่มห้อง', body: h('div.rm-switch',
@@ -1031,20 +1164,53 @@ function addRoomSheet() {
     h('div.row2', h('button.btn.ghost', { onclick: () => { closeModal(); setTimeout(joinSheet, 320); } }, 'เข้าห้องด้วยรหัส'), h('button.btn.primary', { onclick: () => { closeModal(); setTimeout(createSheet, 320); } }, 'สร้างห้อง'))) });
 }
 /** รายชื่อสมาชิกแบบ Discord: ออนไลน์แยกตามยศ (หัวห้อง · ผู้ดูแล · คนจด · สมาชิก) แล้วต่อด้วยออฟไลน์ */
+/** 0.54.1 แตะหน้าเพื่อนในห้อง = การ์ดเล็กเรื่องงานในห้องนี้เท่านั้น (ไม่มีหน้าโปรไฟล์ · social อยู่แค่ในห้อง) · แตะหน้าตัวเอง = ไปหน้าฉัน */
+function memberCard(m) {
+  const v = rm.view; if (!v || !m) return;
+  if (m.me) { location.hash = '#/me'; return; }
+  const open = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c));
+  const sent = open.filter(c => (c.done_by || []).includes(m.id)).length;
+  const posted = v.cards.filter(c => c.by_id === m.id).length;
+  const cur = v.cards.find(c => c.doing?.includes(m.id)), study = live?.online().get(m.id)?.study;
+  const on = online(m) || doingIds().has(m.id);
+  const status = cur ? 'กำลังทำงาน' : study ? 'นั่งอ่าน · ' + (study.what || 'อ่านทบทวน') : on ? 'ออนไลน์' : seenLine(m);
+  const go = fn => () => { closeModal(); setTimeout(fn, 320); };
+  openModal({ title: m.name, label: 'เพื่อนในห้อง', body: h('div.rmc',
+    h('div.rmc-who', face(m, 52), h('span', h('b.rn-' + roleOf(m), m.name), h('small' + (on ? '.on' : ''), [status, roleOf(m) !== 'member' ? ROLES[roleOf(m)][1] : ''].filter(Boolean).join(' · ')))),
+    cur ? h('button.rmc-now', { id: 'rmc-now', onclick: go(() => cardSheet(cur)) }, h('span.si-box', { html: subjIcon(subjectFor(cur.subject) || { name: cur.subject || '' }) }),
+      h('span', h('b', 'กำลังทำ ' + cur.title), h('small', dueText(cur.due_date).text + (cur.status === 'done' ? ' · คุณส่งแล้ว' : ' · คุณก็ยังไม่ส่ง')))) : '',
+    h('div.rmc-nums', h('span', h('b', String(sent)), 'ส่งแล้วในห้องนี้'), h('span', h('b', String(Math.max(0, open.length - sent))), 'ยังไม่ส่ง'), h('span', h('b', String(posted)), 'การ์ดที่เพิ่ม')),
+    h('div.rmc-acts',
+      cur ? h('button.btn.ghost', { id: 'rmc-at', onclick: go(() => mentionInCard(cur, m.name)) }, '@ ถามใต้งานนี้') : '', // 0.55 ไม่มีแชทห้องแล้ว → @ ใต้งานที่เพื่อนกำลังทำ
+      cur && cur.status !== 'done' ? h('button.btn.primary', { id: 'rmc-join', onclick: go(() => cardSheet(cur)) }, 'ทำงานนี้ด้วยกัน')
+        : canManage(m) ? h('button.btn.ghost', { id: 'rmc-manage', onclick: () => memberActions(m) }, 'จัดการ') : ''),
+    cur && cur.status !== 'done' && canManage(m) ? h('button.linkbtn.rmc-mg', { id: 'rmc-manage', onclick: () => memberActions(m) }, 'จัดการสมาชิก') : '',
+    h('p.rmc-note', 'ไม่มีหน้าโปรไฟล์ · เห็นแค่เรื่องงานในห้องเดียวกัน')) });
+}
+/** @ชื่อเพื่อน ในช่องตอบใต้การ์ดงาน */
+async function mentionInCard(c, name) {
+  if (!chatOpen()) await openCardTalk(c);
+  setTimeout(() => { const ta = document.querySelector('#ch-in'); if (!ta) return; const at = '@' + name + ' '; if (!ta.value.includes(at)) ta.value = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + at; ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; ta.oninput?.(); }, 380);
+}
 function membersSheet() {
   const v = rm.view; if (!v) return;
+  openModal({ title: `สมาชิก ${v.members.length} คน`, body: memberList(v, true) });
+}
+/** 0.54 รายชื่อสมาชิก (ใช้ทั้งในแผ่นสมาชิกและแท็บ "คน") */
+function memberList(v, sheet) {
   const doing = doingIds(), cardOf = id => v.cards.find(c => c.doing?.includes(id));
   const on = v.members.filter(m => doing.has(m.id) || online(m)), off = v.members.filter(m => !on.includes(m));
   const groups = [...['head', 'mod', 'scribe', 'member'].map(r => [ROLES[r][1], on.filter(m => roleOf(m) === r), r]), ['ออฟไลน์', off, 'off']];
   const ago = m => { if (!m.seen) return 'ยังไม่เคยเปิดแอป'; const min = Math.round((Date.now() - Date.parse(m.seen)) / 60e3); return min < 1 ? 'เมื่อกี้' : min < 60 ? `${min} นาทีที่แล้ว` : min < 1440 ? `${Math.round(min / 60)} ชม.ที่แล้ว` : `${Math.round(min / 1440)} วันที่แล้ว`; };
   const status = m => doing.has(m.id) ? (live?.online().get(m.id)?.study ? 'นั่งอ่าน · ' + (live.online().get(m.id).study.what || 'อ่านทบทวน') : 'ทำ ' + (cardOf(m.id)?.title || 'งานของห้อง')) : online(m) ? 'ออนไลน์' : ago(m);
-  openModal({ title: `สมาชิก ${v.members.length} คน`, body: h('div.rm-members',
+  const go = m => { if (sheet) { closeModal(); setTimeout(() => memberCard(m), 320); } else memberCard(m); }; // 0.54.1 ไม่มีหน้าโปรไฟล์แล้ว
+  return h('div.rm-members',
     groups.filter(([, ms]) => ms.length).map(([label, ms, r]) => [
       h('p.rm-grp.rg-' + r, r !== 'off' ? icon(ROLES[r][0]) : '', `${r !== 'off' && ROLES[r][0] ? ' ' : ''}${label} · ${ms.length}`),
-      ms.map(m => h('div.rm-memrow', h('button.rm-mem' + (r === 'off' ? '.off' : ''), { onclick: () => { closeModal(); location.hash = m.me ? '#/profile' : '#/profile/' + m.id; } }, face(m, 40),
+      ms.map(m => h('div.rm-memrow', h('button.rm-mem' + (r === 'off' ? '.off' : ''), { onclick: () => go(m) }, face(m, 40),
         h('span', h('b.rn-' + roleOf(m), m.me ? `${m.name} (ฉัน)` : m.name, m.head ? h('em.rm-headmini', 'หัวห้อง') : ''), h('small', status(m) + (m.muted ? ' · ปิดสิทธิ์เพิ่มการ์ด' : '')))),
         canManage(m) ? h('button.iconbtn.rm-memmore', { 'aria-label': 'จัดการ ' + m.name, onclick: () => memberActions(m) }, '⋯') : ''))]),
-    h('button.linkbtn.rm-rolehelp', { onclick: () => { closeModal(); setTimeout(rolesInfo, 320); } }, 'ยศแต่ละแบบทำอะไรได้บ้าง')) });
+    h('button.linkbtn.rm-rolehelp', { onclick: () => { if (sheet) closeModal(); setTimeout(rolesInfo, sheet ? 320 : 0); } }, 'ยศแต่ละแบบทำอะไรได้บ้าง'));
 }
 function rolesInfo() {
   openModal({ title: 'ยศในห้อง', body: h('div.rm-rolesinfo', ['head', 'mod', 'scribe', 'member'].map(r => h('div', h('b.rn-' + r, icon(ROLES[r][0]), (ROLES[r][0] ? ' ' : '') + ROLES[r][1]), h('small', ROLE_TIPS[r]))),
@@ -1079,7 +1245,7 @@ function cardSheet(c) {
       editBtn(c),
       c.mine || isMod() ? h('button.btn.danger', { onclick: async () => {
         closeModal();
-        if (!await confirmBox({ title: 'ลบการ์ดนี้ของห้อง?', body: 'เพื่อนทุกคนจะไม่เห็นการ์ดนี้แล้ว', ok: 'ลบการ์ด', danger: true })) return;
+        if (!await confirmBox({ title: 'ลบการ์ดนี้ของห้อง?', body: keepNote(c), ok: 'ลบการ์ด', danger: true })) return;
         if (await call('room_card_delete', { p_card: c.id }, 'ลบการ์ดแล้ว')) load(true);
       } }, 'ลบการ์ด') : '', reportBtn(c))) });
 }
@@ -1105,10 +1271,12 @@ function eventSheet(c) {
 function reportBtn(c) {
   return c.mine ? '' : h('button.linkbtn.danger.rm-report', { onclick: () => { closeModal(); setTimeout(() => reportSheet({ kind: 'card', id: c.id, who: c.by_id ? { id: c.by_id, name: c.by } : null, onDone: () => load(true) }), 300); } }, 'รายงานการ์ดนี้');
 }
+/** 0.55 ลบการ์ดของห้อง = ลบแค่ของห้อง · งานฉันที่ผูกไว้ของทุกคนยังอยู่ (บอกให้ชัดก่อนกดลบ) */
+const keepNote = c => h('span', `เพื่อนทุกคนจะไม่เห็นการ์ด “${c.title}” ในห้องแล้ว`, h('span.rm-keep', 'งานนี้ใน “งานฉัน” ของทุกคนยังอยู่ ไม่หายไปด้วย'));
 function delBtn(c) {
   return c.mine || isMod() ? h('button.btn.danger', { onclick: async () => {
     closeModal();
-    if (!await confirmBox({ title: 'ลบการ์ดนี้ของห้อง?', body: 'เพื่อนทุกคนจะไม่เห็นการ์ดนี้แล้ว', ok: 'ลบการ์ด', danger: true })) return;
+    if (!await confirmBox({ title: 'ลบการ์ดนี้ของห้อง?', body: keepNote(c), ok: 'ลบการ์ด', danger: true })) return;
     if (await call('room_card_delete', { p_card: c.id }, 'ลบการ์ดแล้ว')) load(true);
   } }, 'ลบการ์ด') : '';
 }
@@ -1173,7 +1341,49 @@ async function syncCard(c) {
   await app.store.patchTask(t.id, patch);
   return Object.keys(patch).length > 1;
 }
+/* ---- 0.55 สถานะของฉัน = อันเดียวกันทั้งในห้องและใน "งานฉัน"
+ *  เดิมติ๊กเสร็จในงานฉัน แต่ในห้องยังขึ้นว่ายังไม่ส่ง (สองที่ไม่รู้จักกัน) → ฝั่งไหนเปลี่ยน อีกฝั่งเปลี่ยนตาม
+ *  จำคู่สถานะล่าสุดที่เห็นไว้ในเครื่อง เพื่อรู้ว่าฝั่งไหนเป็นคนเปลี่ยน (ไม่งั้นกดยกเลิกเสร็จในงานฉัน ห้องจะดึงกลับเป็นเสร็จ)
+ *  ของเพื่อนไม่เกี่ยว: room_card_set เปลี่ยนแค่สถานะของฉันในการ์ดนั้น */
+const PAIR = 'sabaii.rmpair', ST3 = new Set(['todo', 'doing', 'done']);
+const pairs = () => { try { return JSON.parse(localStorage.getItem(PAIR) || '{}'); } catch { return {}; } };
+export const mineTask = c => S().tasks.find(t => t.draft_key === 'room:' + c.id && !t.deleted_at) || null;
+let statusBusy = false, statusT = 0, statusSub = false;
+/** ติ๊กงานฉันที่หน้าไหนก็ได้ (หน้าแรก · คลัง) → ส่งขึ้นห้องเลย ไม่ต้องรอเปิดห้อง */
+function watchMine() {
+  if (statusSub || !app.store?.subscribe) return;
+  statusSub = true;
+  app.store.subscribe(() => { clearTimeout(statusT); statusT = setTimeout(() => { if (rm.view && cloud()?.user()) syncStatus(rm.view).then(m => m && load(true)).catch(() => {}); }, 500); });
+}
+async function syncStatus(v) {
+  if (!v || statusBusy) return false;
+  statusBusy = true;
+  try { return await syncStatusNow(v); } finally { statusBusy = false; }
+}
+async function syncStatusNow(v) {
+  const all = pairs(), seen = new Set(); let moved = false;
+  for (const c of v.cards || []) {
+    if (stateOf(c) !== 'live' || isEvent(c) || !ST3.has(c.status)) continue;
+    const t = mineTask(c); if (!t) continue;
+    seen.add(c.id);
+    const r = c.status, k = ST3.has(t.status) ? t.status : 'todo', was = all[c.id];
+    let toRoom = null, toMine = null;
+    if (!was) { if (k === 'done' && r !== 'done') toRoom = 'done'; else if (r === 'done' && k !== 'done') toMine = 'done'; }
+    else if (r !== was.r && k === was.t) toMine = r;
+    else if (k !== was.t && r === was.r) toRoom = k;
+    try {
+      if (toRoom) { await cloud().rpc('room_card_set', { p_card: c.id, p_status: toRoom }); moved = true; }
+      if (toMine) await app.store.patchTask(t.id, { status: toMine });
+      all[c.id] = { r: toRoom || r, t: toMine || k };
+    } catch { /* ออฟไลน์ = ลองใหม่รอบหน้า (ยังไม่จำคู่ใหม่) */ }
+  }
+  for (const id of Object.keys(all)) if (!seen.has(id) && v.cards?.some(c => c.id === id)) delete all[id];
+  try { localStorage.setItem(PAIR, JSON.stringify(all)); } catch {}
+  return moved;
+}
 async function syncMine(v) {
+  watchMine();
+  syncStatus(v).then(moved => moved && load(true)).catch(() => {});
   const changed = [];
   for (const c of v?.cards || []) if (c.edited_at && !c.mine) try { if (await syncCard(c)) changed.push(c); } catch {}
   for (const c of v?.cards || []) if (c.edited_at && c.mine) try { await syncCard(c); } catch {}

@@ -3,7 +3,7 @@
 // หน้าวิชา (subjectView) ยังอยู่ท้ายไฟล์เหมือนเดิม
 import { h, ic, put, toast, nameOf, subjIcon, NONE } from '../ui/kit.js';
 import { fromYMD, daysBetween, dueSortKey, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
-import { isLive, TYPES } from '../domain/tasks.js';
+import { isLive, TYPES, dueGroup } from '../domain/tasks.js';
 import { app, S, subj, today, dueLine, notesOf, urlOf } from './shared.js';
 import { addTask, addNote, editTask, miniOf, viewPhoto } from './add.js';
 import { finish } from './home.js';
@@ -56,8 +56,7 @@ const GROUPS = [
 export function groupOf(x, t = today()) {
   if (x.status === 'done') return 'done';
   if (!x.due_date) return 'none';
-  const n = daysBetween(t, x.due_date);
-  return n < 0 ? 'late' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? 'week' : 'later';
+  return dueGroup(x.due_date, t); // 0.53.68 "สัปดาห์นี้" = ถึงวันอาทิตย์นี้ (ไม่รวมจันทร์–พฤหัสหน้า)
 }
 const count = (list, f) => list.filter(f).length;
 

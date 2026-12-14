@@ -80,7 +80,24 @@ export async function openIDB(idb = globalThis.indexedDB) {
     async del(store, key) {
       const tx = db.transaction(store, 'readwrite');
       tx.objectStore(store).delete(key);
-      return new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+      return new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); // 0.53.68 tx ถูกยกเลิก (ที่เต็ม/ปิดฐาน) ต้องไม่ค้างรอตลอดไป
+    },
+    get: (store, key) => req(db.transaction(store).objectStore(store).get(key)),
+    /** 0.53.68 เขียนแถว + คิวส่งในธุรกรรมเดียว (หลายแท็บใช้ฐานเดียวกัน ห้ามเห็นข้อมูลใหม่ที่ยังไม่มีคิว)
+     *  value null = ลบ · pending: object = ใส่คิว, null = เอาออกจากคิว, undefined = ไม่แตะ
+     *  expected (ถ้าให้มา) = at ของคิวตอนตัดสินใจ — คิวเปลี่ยนไปแล้ว (แท็บอื่นเพิ่งแก้) = ไม่เขียน คืน false */
+    apply(store, key, value, okey, pending, expected) {
+      const tx = db.transaction([store, 'outbox'], 'readwrite');
+      const rows = tx.objectStore(store), outbox = tx.objectStore('outbox');
+      let applied = false;
+      function write() {
+        if (value) rows.put(value); else rows.delete(key);
+        if (pending) outbox.put(pending); else if (pending === null) outbox.delete(okey);
+        applied = true;
+      }
+      if (expected === undefined) write();
+      else { const r = outbox.get(okey); r.onsuccess = () => { if ((r.result?.at ?? null) === expected) write(); }; }
+      return new Promise((resolve, reject) => { tx.oncomplete = () => resolve(applied); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error); });
     },
   };
 }
@@ -105,6 +122,13 @@ export function memoryDB() {
     async all(store) { return [...data[store].values()].map(v => structuredClone(v)); },
     async put(store, value) { data[store].set(key(store, value), structuredClone(value)); return value; },
     async del(store, k) { data[store].delete(k); },
+    async get(store, k) { return structuredClone(data[store].get(k)); },
+    async apply(store, k, value, okey, pending, expected) {
+      if (expected !== undefined && (data.outbox.get(okey)?.at ?? null) !== expected) return false;
+      if (value) data[store].set(k, structuredClone(value)); else data[store].delete(k);
+      if (pending) data.outbox.set(okey, structuredClone(pending)); else if (pending === null) data.outbox.delete(okey);
+      return true;
+    },
   };
 }
 

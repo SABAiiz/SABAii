@@ -1,6 +1,6 @@
 // คำพูด/ข้อความ → เวลาเตือน (0.22 ปุ่มนาฬิกาแบบพูดบอก — เจ้าของเลือกแบบ 1 "เหมือน Grok") · ไม่ใช้ AI: กฎภาษาไทยล้วน ทำในเครื่อง
 //   "สองทุ่ม" · "อีก 30 นาที" · "อีกครึ่งชั่วโมง" · "พรุ่งนี้เช้า" · "ก่อนนอน" · "บ่าย 3 โมงครึ่ง" · "ศุกร์ 6 โมงเย็น" · "20:00"
-//   ไม่บอกวัน + เวลาผ่านไปแล้ววันนี้ = พรุ่งนี้ · บอกวันแล้วแต่ผ่านไปแล้ว = { error: 'past' } · ฟังไม่ออก = { error: 'unknown' }
+//   ไม่บอกวัน + เวลาผ่านไปแล้ววันนี้ = พรุ่งนี้ · บอกวันแล้วแต่ผ่านไปแล้ว (ยกเว้น คืนนี้/เย็นนี้ = อีก 30 นาที) = { error: 'past' } · ฟังไม่ออก = { error: 'unknown' }
 import { findTime, findDate } from './thai-parse.js';
 
 const THAI_DIGITS = '๐๑๒๓๔๕๖๗๘๙';
@@ -40,8 +40,15 @@ export function parseRemind(text, now = new Date()) {
   if (!hm) hm = [7, 0]; // บอกแค่วัน ("พรุ่งนี้") = เช้าวันนั้น
 
   const at = date ? new Date(date.date) : new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // 0.53.68 "ศุกร์ 6 โมงเย็น" พูดวันศุกร์ก่อน 6 โมง = วันนี้ (ไม่ใช่ศุกร์หน้า) · "พรุ่งนี้เช้า" ตอนตีหนึ่ง = เช้าวันนี้ (ยังไม่นอน)
+  if (date?.same || (/พรุ่งนี้|พรุ้งนี้|พน/.test(date?.text || '') && now.getHours() < 5 && hm[0] < 12)) {
+    const td = new Date(now); td.setHours(hm[0], hm[1], 0, 0);
+    if (td > now) return { at: td };
+  }
   at.setHours(hm[0], hm[1], 0, 0);
   if (at <= now) {
+    // 0.53.68 "คืนนี้"/"เย็นนี้" พูดหลังช่วงนั้นแล้ว (ไม่ได้บอกเวลา) = อีกสักครู่ (+30 นาที ปัดขึ้นทีละ 5 นาที) ไม่ใช่ error
+    if (date && !time && /คืนนี้|เย็นนี้/.test(date.text)) return { at: new Date(Math.ceil((+now + 30 * 60000) / 300000) * 300000) };
     if (date) return { error: 'past' };
     at.setDate(at.getDate() + 1);
   }

@@ -125,5 +125,8 @@ export async function ensureTerms({ silent = false } = {}) {
         h('a', { href: '../terms/', target: '_blank', rel: 'noopener' }, 'อ่านข้อตกลงเต็ม')] })) return false;
     await recordTerms();
     return true;
-  } catch { return true; } // ออฟไลน์/เซิร์ฟเวอร์ล่ม: ไม่ขวางการใช้งาน (เซิร์ฟเวอร์ยังกันได้ด้วยรายงาน/ปิดสิทธิ์)
+  } catch (e) { // 0.53.68 ปิดไว้ก่อน (เดิมล้ม = ให้โพสต์ได้) · ยอมรับในเครื่องแล้วผ่านตั้งแต่บรรทัดแรก ไม่ต้องถามเน็ต
+    if (!silent) toast(e?.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : 'เช็กข้อตกลงไม่สำเร็จ ลองอีกครั้งนะ');
+    return false;
+  }
 }
