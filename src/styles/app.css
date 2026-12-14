@@ -5873,3 +5873,23 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 .kl-wrap.kb[data-fx="p"] .kl-filters button[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; border-radius: 2px; background: var(--kl-ink); }
 .kl-wrap.kb[data-fx="p"] .kl-filters em, .kl-wrap.kb[data-fx="p"] .kl-filters button[aria-pressed="true"] em { background: none; color: inherit; padding: 0; opacity: .6; }
 .kl-wrap.kb[data-fx="p"] .kl-sec .kl-hero2 { margin-bottom: 18px; }
+/* P รอบ 2: แท็บที่เลือกมีเส้นใต้ชัด · ระยะห่างเป็นจังหวะเดียวกัน · ใต้การ์ดข้อความ = วิชาตัวเล็กเทาเหมือนการ์ดรูป · สไลด์เป็นแถบเตี้ยในขอบเดียวกับการ์ด */
+.kl-wrap.kb[data-fx="p"] .kl-filters { margin-top: 2px; }
+.kl-wrap.kb[data-fx="p"] .kl-filters button { padding: 8px 0; }
+.kl-wrap.kb[data-fx="p"] .kl-filters button[aria-pressed="true"] { box-shadow: inset 0 -2.5px 0 var(--kl-ink); }
+.kl-wrap.kb[data-fx="p"] .kl-chips { margin-top: 8px; }
+.kl-wrap.kb[data-fx="p"] .kl-board { margin-top: 22px; }
+.kl-wrap.kb[data-fx="p"] .kl-sec + .kl-sec { margin-top: 26px; }
+.kl-wrap.kb[data-fx="p"] .kl-pin:has(.m-note) .kl-pmeta b { font: 500 12px/1.35 var(--disp); color: #7A7F99; }
+.kl-wrap.kb[data-fx="p"] .kl-media.m-note .kl-ntitle { font-size: 16px; }
+.kl-wrap.kb[data-fx="p"] .kl-sec .kl-hero2 { margin: 26px 0 0; order: 9; }
+.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slides { padding: 0; scroll-padding: 0; }
+.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slide { flex: 0 0 100%; aspect-ratio: auto; height: 76px; display: flex; flex-direction: row; align-items: center; border-radius: 18px; background: #fff; box-shadow: none; }
+.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slide-open { position: relative; inset: auto; flex: 0 0 76px; height: 76px; }
+.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slide-open::after { display: none; }
+.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slide-bar { position: static; flex: 1; min-width: 0; padding: 0 10px 0 12px; pointer-events: auto; background: none; }
+.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slide-bar small { color: #7A7F99; }
+.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slide-bar b { font-size: 14.5px; color: var(--kl-ink); -webkit-line-clamp: 1; }
+.kl-wrap.kb[data-fx="p"] .kl-sec .kl-cta { padding: 8px 12px; font-size: 13px; }
+.kl-wrap.kb[data-fx="p"] .kl-sec .kl-dotrow { margin-top: 6px; transform: scale(.8); }
+.kl-wrap.kb[data-fx="p"] .kl-filters button { border-radius: 0; }
