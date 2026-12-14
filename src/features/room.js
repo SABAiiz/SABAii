@@ -255,6 +255,14 @@ async function call(name, body, okMsg) {
 }
 // 0.53.69 เจ้าของ: "ระหว่างเปลี่ยนปุ่มทำให้มีการโหลด จะได้ไม่ค้าง" → เริ่มโหลดทันที (เดิมรอบันทึกค่าก่อน) · ชิปหมุน + กระดานเดิมจางและกดไม่ได้จนของใหม่มา
 const pickRoom = async id => { rm.switching = id; showRoom(id); rerender(); load(true); await app.store.setPref('room_id', id); };
+/** 0.57.9 เจ้าของ: "ทำให้ตอนเปลี่ยนมันสมูดกว่านี้" → หน้าห้องใหม่ลอยขึ้นมาทีละชิ้นระหว่างแผ่นสลับห้องเลื่อนลง
+ *  (ไม่ใช้ View Transitions: ภาพหน้าห้องจะไปทับแผ่นที่กำลังปิด แผ่นกระพริบอยู่ข้างหลัง) */
+function swapRoom(id) {
+  pickRoom(id);
+  const r = rm.root; if (!r || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  r.classList.remove('rm-swap'); void r.offsetWidth; r.classList.add('rm-swap');
+  clearTimeout(swapRoom.t); swapRoom.t = setTimeout(() => r.classList.remove('rm-swap'), 600);
+}
 /** กำลังสลับห้อง (กระดานบนจอเป็นของที่จำไว้ ยังไม่ใช่ของล่าสุด) */
 const switching = () => !!rm.switching && rm.switching === rm.cur;
 function endSwitch() { if (!rm.switching) return; rm.switching = null; rm.root?.classList.remove('rm-stale'); rerender(); }
@@ -1166,7 +1174,15 @@ function switchSheet() {
     : r.fresh ? h('span.rsw-st.b', `งานใหม่ ${r.fresh}`) : chatN(r) ? h('span.rsw-st.b', `ข้อความใหม่ ${chatN(r)}`)
     : h('span.rsw-st', `${KINDS[kindOf(r)].label} · ${r.members || 1} คน`);
   const row = r => h('button.rsw-row' + (r.id === rm.cur ? '.cur' : ''), { 'data-room': r.id, 'aria-current': r.id === rm.cur ? 'true' : null,
-    onclick: () => { closeModal(); if (r.id !== rm.cur) { rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id]; pickRoom(r.id); } } },
+    // 0.57.9 แตะ = ติ๊กย้ายมาที่ห้องที่เลือกก่อน (เห็นว่ากดโดน) แล้วแผ่นค่อยปิด หน้าห้องเปลี่ยนแบบไหลต่อกัน
+    onclick: e => {
+      if (r.id === rm.cur) return closeModal();
+      const b = e.currentTarget, box = b.closest('.rsw'); if (box.classList.contains('busy')) return;
+      box.classList.add('busy'); rm.lane = 'todo'; if (rm.chatUn) delete rm.chatUn[r.id];
+      box.querySelectorAll('.rsw-row').forEach(x => x.classList.toggle('pick', x === b));
+      b.lastElementChild.replaceWith(h('span.rsw-ck.pop', { 'aria-hidden': 'true', html: ic('check') }));
+      setTimeout(() => { closeModal(); swapRoom(r.id); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 190);
+    } },
     r.theme ? roomLogo(r, themePhoto, 'span.rlogo.rsw-logo') : h('span.rsw-logo.rsw-ic', { style: { '--c': KINDS[kindOf(r)].bg }, html: ic(KINDS[kindOf(r)].icon) }),
     h('span.rsw-tx', h('b', r.name), line(r)),
     r.id === rm.cur ? h('span.rsw-ck', { 'aria-hidden': 'true', html: ic('check') }) : news(r) ? h('b.rsw-n', String(Math.min(news(r), 99))) : h('span.rsw-go', { 'aria-hidden': 'true', html: ic('right') }));

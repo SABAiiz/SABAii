@@ -6656,3 +6656,17 @@ body { --n-1bg: #0A6CF1; } /* ปุ่มเริ่มทำ (ธีมโน
   .me5-set.enter > *, .me5-set.enter > .me5-prof, .me4-set.spin svg { animation: none; }
   .me4-av, .me4-set, .me4-sj, .me5-pbtn { transition: none; }
 }
+/* ---- 0.57.9 สลับห้องให้ลื่น (เจ้าของ: "ทำให้ตอนเปลี่ยนมันสมูดกว่านี้") ---- */
+.rsw-row { transition: background-color .22s; }
+.rsw.busy .rsw-row.cur:not(.pick) { background: none; }
+.rsw.busy .rsw-row.cur:not(.pick) .rsw-ck { opacity: 0; transform: scale(.6); transition: opacity .15s, transform .15s; }
+.rsw.busy .rsw-row.cur:not(.pick) .rsw-st.cur { color: var(--text-2); }
+.rsw-row.pick { background: #E7F0FE; }
+.rsw-ck.pop svg { animation: rswPop .32s cubic-bezier(.3,1.6,.45,1) both; }
+@keyframes rswPop { from { transform: scale(.3); opacity: 0; } }
+.rsw.busy { pointer-events: none; }
+/* หน้าห้อง: ชิ้นต่าง ๆ ลอยขึ้นมาเหลื่อมกันนิด ๆ (หัวห้องก่อน แล้วงาน แล้วเพื่อน) */
+#page.rm-swap > * { animation: rmSwapIn .38s cubic-bezier(.2,.8,.2,1) both; }
+#page.rm-swap > :nth-child(2) { animation-delay: 40ms; } #page.rm-swap > :nth-child(3) { animation-delay: 80ms; } #page.rm-swap > :nth-child(n+4) { animation-delay: 110ms; }
+@keyframes rmSwapIn { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .rsw-ck.pop svg, #page.rm-swap > * { animation: none; } }
