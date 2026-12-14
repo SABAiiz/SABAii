@@ -211,6 +211,17 @@ export function createStore(db, { now = () => new Date() } = {}) {
   async function unlinkPages(ids) {
     for (const a of state.attachments.filter(a => a.kind === 'page' && ids.includes(a.page_id))) await removeAttachment(a.id, false);
   }
+  /** 0.56.4 แก้โน้ตที่มีอยู่ (ข้อความ) แทนการเพิ่มการ์ดใหม่ทุกครั้ง */
+  async function updateAttachment(id, patch) {
+    const i = state.attachments.findIndex(x => x.id === id);
+    if (i < 0) return null;
+    const a = { ...state.attachments[i], ...patch, updated_at: iso() };
+    await db.put('attachments', a);
+    state.attachments[i] = a;
+    attachmentIndex = null;
+    emit();
+    return a;
+  }
   async function removeAttachment(id, notify = true) {
     await db.del('attachments', id);
     state.attachments = state.attachments.filter(a => a.id !== id);
@@ -388,7 +399,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
   return {
     state, load, reload, applyRemote, withPage, subscribe: fn => (listeners.add(fn), () => listeners.delete(fn)),
     addTasks, patchTask, removeTask, restoreTask, purgeTask,
-    addAttachment, removeAttachment, linkPage, attachmentsOf, setThumbnail,
+    addAttachment, updateAttachment, removeAttachment, linkPage, attachmentsOf, setThumbnail,
     ensureSubject, updateSubject, deleteSubject,
     addBook, updateBook, deleteBook, pagesOf, savePage, addPage, duplicatePage, removePage, setPref, exportJSON, restoreBackup, addSamples, removeSamples,
     subjectsById: () => Object.fromEntries(state.subjects.map(s => [s.id, s])),

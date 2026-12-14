@@ -69,6 +69,10 @@ button, a { cursor: pointer; border: 0; background: none; text-decoration: none;
 .viewer.zoomed { cursor: grab; }
 .viewer img { max-width: 100vw; max-height: 100dvh; object-fit: contain; transform-origin: center; will-change: transform; -webkit-user-drag: none; pointer-events: none; }
 .viewer .fab { position: fixed; right: 16px; top: calc(12px + env(safe-area-inset-top, 0px)); }
+/* 0.56.4 รูปโน้ต: เปลี่ยนรูป · ลบ (ล่างจอ) */
+.viewer .vacts { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 10px; cursor: default; }
+.viewer .vacts button { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; font: inherit; font-size: 15px; font-weight: 600; }
+.viewer .vacts button svg { width: 18px; height: 18px; }
 .nitem.empty { background: transparent; box-shadow: none; border: 2px dashed rgba(0,0,0,.18); display: grid; place-items: center; text-align: center; color: var(--text-2); padding: 20px; }
 .nitem.empty button { margin-top: 12px; }
 

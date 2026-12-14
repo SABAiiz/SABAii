@@ -92,14 +92,15 @@ export function notePane(t, s, notes, timer, act) {
             : h('button.ffinish', { onclick: act.home }, 'ไม่มีงานค้างแล้ว'));
 
   // กระดาษโน้ต: โน้ตข้อความของงาน + ปุ่มจดเพิ่ม · เสร็จแล้ว = สรุป
-  const texts = notes.filter(n => n.kind === 'text' && n.text).map(n => n.text.trim());
-  const tool = (kind, icon, label) => h('button.ftool', { onclick: () => act.add(kind), 'aria-label': `เพิ่มโน้ต${label}`, title: label, html: ic(icon) });
-  const tools = h('span.ftools', tool('text', 'text', 'ข้อความ'), tool('photo', 'camera', 'รูป'), tool('voice', 'mic', 'เสียง'), tool('book', 'notebook', 'สมุด'));
+  const texts = notes.filter(n => n.kind === 'text' && n.text);
+  const tool = (kind, icon, label, verb = 'เพิ่มโน้ต') => h('button.ftool', { onclick: () => act.add(kind), 'aria-label': `${verb}${label}`, title: label, html: ic(icon) });
+  // 0.56.4 ดินสอ = เขียนต่อในโน้ตข้อความเดิม (ไม่สร้างหน้าใหม่) · แตะบรรทัดโน้ต = แก้โน้ตนั้น
+  const tools = h('span.ftools', tool('text', 'text', 'ข้อความ', texts.length ? 'เขียนต่อโน้ต' : 'เพิ่มโน้ต'), tool('photo', 'camera', 'รูป'), tool('voice', 'mic', 'เสียง'), tool('book', 'notebook', 'สมุด'));
   const paper = done
     ? h('div.fpaper', h('header', h('span', 'สรุปงานนี้')),
         h('p', `ใช้เวลา ${t.started_at ? minText(act.elapsed()) : '–'}`), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`))
     : h('div.fpaper', h('header', h('span', `โน้ตของงานนี้${notes.length ? ` · ${notes.length}` : ''}`), tools),
-        texts.length ? texts.slice(0, 4).map(x => h('p', x)) : h('p.dim', notes.length ? 'ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน' : 'ยังไม่มีโน้ต · ถ่ายกระดานหรือจดสิ่งที่ครูบอกไว้ได้เลย'));
+        texts.length ? texts.slice(0, 4).map(n => h('p', act.editNote ? { role: 'button', tabindex: '0', onclick: () => act.editNote(n), onkeydown: e => { if (e.key === 'Enter') act.editNote(n); } } : {}, n.text.trim())) : h('p.dim', notes.length ? 'ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน' : 'ยังไม่มีโน้ต · ถ่ายกระดานหรือจดสิ่งที่ครูบอกไว้ได้เลย'));
 
   return [h('div.fpane.' + (todo ? 'is-todo' : doing ? 'is-doing' : 'is-done'), head, bar, ctl, paper)];
 }

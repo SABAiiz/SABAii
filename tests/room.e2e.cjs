@@ -288,6 +288,10 @@ async function main() {
   await page.evaluate(id => window.__sabaii.patchTask(id, { status: 'done' }), mole.id);
   await page.evaluate(() => { location.hash = '#/home'; }); await wait(500); await page.evaluate(() => { location.hash = '#/room'; }); await wait(1800);
   check('0.55 ติ๊กเสร็จใน "งานฉัน" → ในห้องฉันก็ส่งแล้ว (เพื่อนเห็นวงแหวนขึ้น)', db.status.some(x => x.card === shc.id && x.user === ME && x.status === 'done'));
+  await tab('feed');
+  const feedTxt = await page.locator('.rm2-feed').innerText();
+  check('0.56.4 ฟีด: งานที่ฉันส่งแล้วไม่แสดง (ยังอยู่ในแท็บงาน › เสร็จ)', !feedTxt.includes('ใบงานเรื่องโมล') && !feedTxt.includes('แบบฝึกหัด 3.2') && await page.locator('.rm2-post').count() > 0);
+  await shot('room-feed-nodone');
   await tab('tasks');
   check('0.55 การ์ดมีป้าย "ของฉัน" + วงแหวนเขียนว่า "ทั้งห้อง"', await page.locator('.rm-card .rm-my').count() > 0 && await page.locator('.rm-rw small', { hasText: 'ทั้งห้อง' }).count() > 0);
   check('0.55 ยังไม่อยู่ในงานฉัน = ปุ่ม "+ ใส่งานฉัน" บนการ์ด', await page.locator('.rm-card .rm-my.add').count() > 0);
