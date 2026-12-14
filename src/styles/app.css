@@ -5431,6 +5431,9 @@ html[data-size="tablet"] body.note-mode #note-peek { font-size: 16px; }
 .rm-cover.rm2 .rm-title h1 { color: var(--ink); font-size: 25px; text-shadow: none; }
 .rm-cover.rm2 .rm-pre { color: var(--ink); }
 .rm-cover.rm2 .rm-dd { width: 26px; height: 26px; background: #EEF2F9; color: var(--text-2); }
+/* ปกมีรูป → roomtheme ตั้ง --tink: #fff แบบ inline ทับค่าของ rm2 → ลูกศรขาวบนวงเทาอ่อน (มองไม่เห็น) · ล็อกสีเองตรงนี้ */
+.rm-cover.rm2 .rm-title .rm-dd svg { color: var(--ink); }
+.rm-cover.rm2 .rm-switch-open:active .rm-dd { background: #E2E8F3; }
 .rm-cover.rm2 .rm-bn-sub { margin-top: 1px; color: var(--text-2); opacity: 1; font-weight: 500; text-shadow: none; }
 .rm-cover.rm2 .rm-online { color: var(--text-2); font: 500 13px var(--disp); background: none; padding: 0; }
 .rm-cover.rm2 .rm-online::before { display: none; }
