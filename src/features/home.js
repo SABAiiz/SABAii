@@ -184,7 +184,7 @@ function fitPx() {
   const s = snapPx(), top = fp.getBoundingClientRect().top - sheet.getBoundingClientRect().top;
   let h = 0; [...fp.children].forEach((c, i) => { h += (c.classList.contains('fpaper') ? Math.max(c.scrollHeight, c.offsetHeight) : c.offsetHeight) + (i ? 12 : 0); });
   const fit = Math.round(top + h + 16 + safeB);
-  return fit > s[0] + 40 ? Math.min(fit, s[1] - 70) : 0;
+  return fit > s[0] + 100 ? Math.min(fit, s[1] - 70) : 0; // 0.56.2 โผล่เพิ่มไม่ถึง 100px = ไม่ต้องหยุด (เดิม 40 → ปัดขึ้นแล้วขยับนิดเดียว ดูเหมือนติด)
 }
 /** ปล่อยนิ้ว → ไปจุดที่ใกล้ที่สุด โดยนับแรงปัดด้วย (ปัดเร็วข้ามจุดได้) */
 function settle(hist, from = vis) {
@@ -192,8 +192,13 @@ function settle(hist, from = vis) {
   const [t0, y0] = hist[0], [t1, y1] = hist[hist.length - 1];
   const v = (y1 - y0) / Math.max(1, t1 - t0); // พิกเซล/มิลลิวินาที (+ = ลง)
   const target = vis - v * 180, s = snapPx();
-  const stops = [[s[0], 0], ...(fitCache ? [[fitCache, 'fit']] : []), [s[1], 1], [s[2], 2]];
+  // 0.56.2 ปัดขึ้นจากหน้าโน้ต = ข้ามครึ่งจอ (ครึ่งจอเป็นการ์ดงานเดียวกันแล้ว · เดิมต้องปัด 3 ครั้งกว่าจะถึงหน้าหลัก เจ้าของ: "ปัดขึ้นยาก")
+  const skipMid = from < s[1] - 20 && target > from && hasMidNote();
+  const stops = [[s[0], 0], ...(fitCache ? [[fitCache, 'fit']] : []), ...(skipMid ? [] : [[s[1], 1]]), [s[2], 2]];
   let best = stops[0]; stops.forEach(st => { if (Math.abs(st[0] - target) < Math.abs(best[0] - target)) best = st; });
+  // 0.56.2 ปัดตั้งใจ (นับแรงปัดแล้วเกิน 60px) แต่จุดใกล้สุดยังเป็นจุดเดิม = ไปจุดถัดไปตามทิศนิ้ว (เดิมปัดสั้น ๆ แล้วเด้งกลับที่เดิม)
+  const home = stops.reduce((a, st) => Math.abs(st[0] - from) < Math.abs(a[0] - from) ? st : a);
+  if (best === home && Math.abs(target - from) > 60) best = (target > from ? stops.find(st => st[0] > from + 2) : [...stops].reverse().find(st => st[0] < from - 2)) || best;
   if (fitCache && from < fitCache - 2 && target > fitCache) best = [fitCache, 'fit']; // 0.53.42 ปัดขึ้นจากด้านล่าง = หยุดที่ "เห็นข้อมูลครบ" ก่อนเสมอ ปัดอีกทีค่อยขึ้นหน้าหลัก
   if (best[1] === 'fit') { over(0); if (snapIdx !== 0) snapIdx = 0; paneFit(fitCache); setVis(fitCache); navigator.vibrate?.(8); return; }
   setSnap(best[1], false, true);
@@ -247,7 +252,7 @@ function initSheetDrag() {
   sheet.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
   $('.grab').addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setSnap(snapIdx - 1); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); fitCache = fitPx(); if (fitCache && snapIdx === 0 && vis < fitCache - 2) { paneFit(fitCache); setVis(fitCache); return; } setSnap(snapIdx + 1); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); fitCache = fitPx(); if (fitCache && snapIdx === 0 && vis < fitCache - 2) { paneFit(fitCache); setVis(fitCache); return; } setSnap(snapIdx === 0 && hasMidNote() ? 2 : snapIdx + 1); }
   });
 
   // แผ่นเต็มจอ + รายการเลื่อนอยู่บนสุด + นิ้วดึงลง → แผ่นลงตามนิ้ว (เหมือน Bolt) · นอกนั้นเลื่อนรายการตามปกติ
