@@ -5772,3 +5772,37 @@ body:is(.note-mode, .mid-note).focus-on #sheet.dragging { transition: none; }
 .kl-wrap[data-art="post"] .kl-ttl.sm { font-size: 17px; }
 .kl-wrap[data-art="post"] .kl-quote { font: 500 13px/1.45 var(--disp); color: rgba(255,255,255,.72); margin-top: 6px; }
 .kl-wrap[data-art="post"] .kl-cd b, .kl-wrap[data-art="post"] .kl-cd small { color: #FFD3CC; }
+
+/* ── 0.57 คลังแบบ Pinterest (sabaii.klart = pin) · ภาพเปล่า ไม่มีอะไรทับ · ใต้ภาพ: ชื่อ + วงติ๊ก · วันส่ง · วิชา
+   โน้ตข้อความ = "ภาพ" พื้นเข้ม ตัวหนังสือเล็กกลางภาพ (แบบภาพคำคมใน Pinterest) */
+.kl-wrap[data-art="pin"] .kl-cols { gap: 8px; }
+.kl-wrap[data-art="pin"] .kl-col { gap: 4px; }
+.kl-wrap[data-art="pin"] .kl-media { border-radius: 18px; background: #E9ECF2; }
+.kl-wrap[data-art="pin"] .kl-media.m-pin { display: grid; place-items: center; padding: 18px 16px; background: #1E1E20; }
+.kl-pintx { font: 500 17px/1.5 "Noto Serif Thai", var(--disp); letter-spacing: .02em; color: #EDEDED; text-align: center; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.kl-pintx.sm { font-size: 15px; }
+.kl-wrap[data-art="pin"] .kl-open { border-radius: 18px; }
+.kl-pcap { display: flex; align-items: flex-start; gap: 4px; padding: 7px 0 10px 4px; }
+.kl-pmeta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; color: inherit; background: none; padding: 0; }
+.kl-pmeta b { font: 600 13.5px/1.35 var(--disp); color: var(--kl-ink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.kl-pmeta small { font: 500 12px/1.35 var(--disp); color: #6B7591; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kl-pmeta em { font-style: normal; font-weight: 600; }
+.kl-pmeta em.tn-late { color: #D92D20; } .kl-pmeta em:is(.tn-today, .tn-soon) { color: #D9600F; } .kl-pmeta em.tn-done { color: #1F8A5B; }
+#page .kl-wrap .kl-pin .kl-chk { position: static; flex: none; width: 30px; min-width: 30px; height: 30px; margin-top: -2px; border-radius: 50%; background: none;
+  color: #9AA3B8; box-shadow: inset 0 0 0 1.5px #C9CFDB !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#page .kl-wrap .kl-pin .kl-chk svg { opacity: 1; width: 15px; height: 15px; }
+#page .kl-wrap .kl-pin .kl-chk.is-on { background: #1FA971; color: #fff; box-shadow: none !important; }
+.kl-wrap[data-art="pin"] .kl-card.is-done .kl-media { opacity: .5; filter: none; }
+/* พื้นเข้มทั้งหน้า (sabaii.kldark = 1) */
+#page:has(.kl-wrap.dk) { background: #000; }
+.kl-wrap.dk { --kl-ink: #F2F2F2; }
+.kl-wrap.dk .kl-sbar { background: linear-gradient(180deg, rgba(0,0,0,.96), rgba(0,0,0,.75) 70%, rgba(0,0,0,0)); }
+.kl-wrap.dk .kl-sfield { background: #1E1E20; box-shadow: none; } .kl-wrap.dk .kl-sfield input { color: #F2F2F2; }
+.kl-wrap.dk .kl-filters { background: #1E1E20; box-shadow: none; } .kl-wrap.dk .kl-filters button:not([aria-pressed="true"]) { color: #B5B5BA; }
+.kl-wrap.dk .kl-filters em { background: #2C2C30; color: #D0D0D5; }
+.kl-wrap.dk .kl-chips .chip { background: #1E1E20; color: #D0D0D5; box-shadow: none; }
+.kl-wrap.dk .kl-chips .chip.on, .kl-wrap.dk .kl-chipind { background: #F2F2F2; color: #111; box-shadow: none; }
+.kl-wrap.dk .kl-pmeta small { color: #9A9AA2; }
+.kl-wrap.dk[data-art="pin"] .kl-media.m-pin { background: #1C1C1E; box-shadow: inset 0 0 0 1px #2A2A2E; }
+#page .kl-wrap.dk .kl-pin .kl-chk:not(.is-on) { color: #8E8E95; box-shadow: inset 0 0 0 1.5px #3A3A40 !important; }

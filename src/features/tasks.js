@@ -11,7 +11,7 @@ import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 
 // 0.57 หน้าตาการ์ดโน้ตข้อความ (จำแยกเครื่อง · ลองเทียบ): paper = กระดาษวาด (เดิม) · sticky · nb = เขียนบนรูปถ่ายสมุดจริง · post = การ์ดตัวหนังสือเข้มแบบโพสต์
-const ARTS = ['paper', 'sticky', 'nb', 'post'];
+const ARTS = ['paper', 'sticky', 'nb', 'post', 'pin'];
 const artOf = () => { const v = localStorage.getItem('sabaii.klart'); return ARTS.includes(v) ? v : 'paper'; };
 const NB_PHOTO = 'assets/notecard/notebook.jpg';
 const tv = { filter: 'all', subj: '', q: '', y: 0, back: false };
@@ -110,6 +110,32 @@ function openTask(id) {
   location.hash = '#/task/' + encodeURIComponent(id);
 }
 /** การ์ดงาน — มีรูปโน้ต = รูปเป็นหน้าการ์ด · ไม่มีรูป = การ์ดตัวหนังสือสีวิชา (ชื่องานอยู่ในการ์ดเลย) */
+/** 0.57 แบบ Pinterest (sabaii.klart = pin · เจ้าของส่งภาพ Pinterest: "ข้อความของเขาคือรูปเลย")
+ *  รูปเปล่า ไม่มีอะไรทับ · โน้ตข้อความ = ภาพพื้นเข้ม ตัวหนังสือเล็กกลางภาพ · ใต้ภาพ: ชื่อ + วงติ๊ก (ที่เดียวกับ ••• ของ Pinterest) · วันส่ง · วิชา */
+function pinCard(x, t, first) {
+  const s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
+  const notes = notesOf(x.id), img = notes.find(n => n.kind === 'image' && n.blob);
+  const sname = nameOf(s) || 'ไม่ระบุวิชา';
+  let media;
+  if (img) {
+    const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
+    media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im);
+    im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.6, Math.max(.56, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
+    if (im.complete) im.classList.add('in');
+    media.dataset.note = img.id;
+  } else {
+    const shp = x.title.length > 26 ? 1.25 : 1.5;
+    media = h('span.kl-media.m-pin', { style: { aspectRatio: '1 / ' + shp }, 'data-shape': shp }, h('span.kl-pintx' + (x.title.length > 18 ? '.sm' : ''), x.title));
+  }
+  const open = () => openTask(x.id);
+  const el = h('div.kl-card.kl-pin' + (done ? '.is-done' : '') + (x.id === flip ? (done ? '.just-done' : '.just-undone') : ''), { 'data-id': x.id, 'data-tone': ch.tone });
+  const chk = h('button.kl-chk' + (done ? '.is-on' : ''), { type: 'button', 'aria-pressed': String(done),
+    'aria-label': done ? `${x.title} ส่งแล้ว (แตะเพื่อย้อนกลับ)` : `ส่ง ${x.title} แล้ว`, html: ic('check'), onclick: e => { e.stopPropagation(); toggleDone(x, el); } });
+  el.append(h('button.kl-open', { type: 'button', onclick: open, 'aria-label': `${x.title} · ${ch.text}` }, media),
+    h('div.kl-pcap', h('button.kl-pmeta', { type: 'button', onclick: open, tabindex: '-1', 'aria-hidden': 'true' },
+      h('b', img ? x.title : sname), h('small', h('em.tn-' + ch.tone, ch.text), img ? [' · ', sname] : '')), chk));
+  return el;
+}
 function card(x, t, first) {
   const s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
   const notes = notesOf(x.id), img = notes.find(n => n.kind === 'image' && n.blob), txt = notes.find(n => n.kind === 'text' && n.text?.trim());
@@ -152,6 +178,7 @@ const estH = (el, w) => {
   if (el.classList.contains('kl-ad')) return w * 1.2 + 52;
   const m = el.querySelector('.kl-media');
   if (m.classList.contains('m-ph')) return w * (aspect.get(m.dataset.note) || 1.25) + 60;
+  if (m.classList.contains('m-pin')) return w * (+m.dataset.shape || 1.5) + 52;
   return w * (+m.dataset.shape || 1.25) + 38; // + เม็ดชื่อวิชาใต้ภาพ (0.53.8 สูงขึ้นจาก 30)
 };
 let layoutT = 0, lastCols = [], drawTok = 0;
@@ -265,7 +292,7 @@ export function tasksView(root) {
   const cols = h('div.kl-cols' + (!root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : ''), h('div.kl-col'), h('div.kl-col'));
   // 0.53.65 เล่นท่าเข้าเฉพาะการ์ดจอแรก (10 ใบแรก) · ใบที่อยู่นอกจอไม่เล่น (มองไม่เห็นอยู่แล้ว) — เดิมทุกใบเล่นพร้อมกัน งานเยอะ = เปิดหน้าคลังช้า
   const items = withAds(list), tok = ++drawTok;
-  const mk = (it, i) => { const c = it.ad ? adCard(it.ad) : card(it.x, t, i < 4); c.dataset.k = i; if (i < 10) c.style.setProperty('--i', i); else c.classList.add('kl-still'); return c; };
+  const mk = (it, i) => { const c = it.ad ? adCard(it.ad) : (artOf() === 'pin' ? pinCard : card)(it.x, t, i < 4); c.dataset.k = i; if (i < 10) c.style.setProperty('--i', i); else c.classList.add('kl-still'); return c; };
   // 0.53.65 เพิ่งแตะเข้าหน้าคลัง (ไม่ใช่กลับจากหน้างาน/ข้อมูลเปลี่ยน) = วาด 12 ใบแรกก่อน (เต็มจอแล้ว) · ที่เหลือทยอยต่อทีละ 24 ใบหลังจอขึ้น
   //   เดิมสร้าง + จัดหน้าการ์ดทุกใบก่อนจอขึ้น งานร้อยกว่างาน = แตะแล้วค้างเกือบวินาที
   const firstN = !root.querySelector('.kl-wrap') && !tv.back && items.length > 16 ? 12 : items.length;
@@ -278,7 +305,7 @@ export function tasksView(root) {
     tv.q ? h('button.kl-sclear', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { tv.q = ''; app.refresh(); } })
       : h('button.kl-scam', { type: 'button', 'aria-label': 'ถ่ายโน้ตใหม่', html: ic('camera'), onclick: () => addTask('camera') })));
 
-  put(root, h('div.kl-wrap', { 'data-art': artOf() }, bar,
+  put(root, h('div.kl-wrap' + (localStorage.getItem('sabaii.kldark') === '1' ? '.dk' : ''), { 'data-art': artOf() }, bar,
     k ? '' : promos(),
     h('nav.kl-filters' + (lastF >= 0 && lastF !== fIdx && !calm() ? '.slide' : ''), { 'aria-label': 'สถานะงาน', style: { '--to': fIdx, '--from': lastF < 0 ? fIdx : lastF } }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { if (tv.filter !== key) reflow = true; tv.filter = key; app.refresh(); } },
       label, h('em', String(n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
