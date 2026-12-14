@@ -1,7 +1,7 @@
 -- SABAii 0.53.71: รูปโปรไฟล์ของตัวเอง (เจ้าของ: ตั้งรูปโปรไฟล์ได้ + ปรับรูปก่อนใช้ แบบแอปทั่วไป)
--- ต้องรัน 0027 (hardening) และ 0028 ก่อน
+-- ต้องรันหลัง 0026 ของ main (avatar_ok: รับลิงก์ Storage ของโปรเจกต์นี้) และ 0028_hardening_followup (storage_upload_ok) · 0029 ก่อน
 --
--- 0027 ข้อ 8 ปิดไม่ให้ผู้ใช้แก้ avatar_url ตรง ๆ (ตั้งเป็นลิงก์เว็บไหนก็ได้ = ติดตาม IP คนที่เห็นรูป) — ยังปิดอยู่เหมือนเดิม
+-- 0028 ข้อ 8 ปิดไม่ให้ผู้ใช้แก้ avatar_url ตรง ๆ (ตั้งเป็นลิงก์เว็บไหนก็ได้ = ติดตาม IP คนที่เห็นรูป) — ยังปิดอยู่เหมือนเดิม
 -- ทางเดียวที่เปลี่ยนรูปได้คือ public.profile_set_avatar:
 --   รับแค่ path ในบัคเก็ต "avatars" ของตัวเอง ที่อัปโหลดไว้จริง → เขียนเป็นลิงก์ public ของโปรเจกต์นี้เท่านั้น
 --   p_path = null → กลับไปใช้รูปจาก Google/Facebook (ผ่าน private.meta_avatar ตัวเดิม)
@@ -27,7 +27,7 @@ grant execute on function private.avatar_name_ok(text) to authenticated;
 
 -- เพดาน: ใช้ private.storage_upload_ok ตัวเดียวกับทุกบัคเก็ต (tests/migrations.test.mjs บังคับ) · เพิ่มกรณี avatars:
 --   20 ไฟล์ / 24 ชม. / บัญชี — บัคเก็ตนี้ public จึงนับจำนวนไฟล์ ไม่ใช่ 100 MB ต่อวันแบบรูปในห้อง (กันใช้เป็นที่ฝากไฟล์ฟรี)
---   ส่วนอื่นเหมือน 0027 ทุกตัวอักษร
+--   ส่วนอื่นเหมือน 0028_hardening_followup ทุกตัวอักษร
 create or replace function private.storage_upload_ok(p_bucket text, p_name text) returns boolean language sql stable security definer set search_path = '' as $$
   select case p_bucket
     when 'attachments' then (select coalesce(sum((o.metadata->>'size')::bigint), 0) from storage.objects o

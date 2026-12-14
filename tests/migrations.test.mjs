@@ -109,10 +109,11 @@ test('every chat reaction the app offers is accepted by room_chat_react', () => 
 
 test('room codes cannot be brute-forced: one join attempt at a time per account, wrong codes are counted and capped, secure random codes', () => {
   const [join] = named('room_join');
-  assert.match(join.body, /pg_try_advisory_xact_lock\(hashtextextended\('room_join:'/);
-  assert.ok(join.body.indexOf('pg_try_advisory_xact_lock') < join.body.indexOf('from public.rooms where code'), 'lock before the code lookup');
+  // 0.55.1 กฎของ main (0026, apply แล้ว): ล็อกต่อบัญชีแบบรอคิว · ผิด 20 ครั้ง/ชม.
+  assert.match(join.body, /pg_advisory_xact_lock\(hashtext\('room_join:' \|\| me::text\)\)/);
+  assert.ok(join.body.indexOf("hashtext('room_join:'") < join.body.indexOf('from public.rooms where code'), 'lock before the code lookup');
   assert.doesNotMatch(join.body, /pg_sleep/, 'a sleeping call holds a pooled connection: free accounts could stall the app');
-  assert.match(join.body, /from private\.room_join_fails f where f\.user_id = me/);
+  assert.match(join.body, /from private\.room_join_fails where user_id = me and at > now\(\) - interval/);
   // the wrong-code path must RETURN (commit the recorded failure), not raise (which would roll it back)
   const miss = join.body.slice(join.body.indexOf('if r.id is null then'));
   assert.ok(miss.indexOf('insert into private.room_join_fails') < miss.indexOf('return jsonb_build_object'), 'records, then returns');
@@ -127,7 +128,9 @@ test('kicked users stay out and mutes survive leaving', () => {
   const [kick] = named('room_kick'), [join] = named('room_join'), [leave] = named('room_leave');
   assert.match(kick.body, /insert into private\.room_bans/);
   assert.match(join.body, /banned_until > now\(\)/);
-  assert.match(leave.body, /muted_until/);
+  // 0.55.1 ออกตอนถูกปิดสิทธิ์: ทริกเกอร์ของ 0026 เก็บเวลาที่เหลือไว้ใน private.room_mutes แล้วใส่คืนตอนเข้าใหม่ (ไม่ต้องแก้ room_leave)
+  assert.ok(leave, 'room_leave exists');
+  assert.ok(cat.fns.has('private.room_mute_stash()') && cat.fns.has('private.room_mute_restore()'), 'mute stash/restore triggers');
   assert.ok(cat.fns.get('private.room_kick_until(uuid,uuid)').body.includes('interval'), 'kick has a duration');
 });
 
@@ -142,7 +145,7 @@ test('storage uploads and notebook pages have a per-account ceiling', () => {
   const ins = [...cat.policies.values()].filter(p => p.table === 'storage.objects' && p.cmd === 'insert');
   assert.ok(ins.length >= 2);
   for (const p of ins) assert.match(p.check, /private\.storage_upload_ok/, p.name);
-  assert.match(named('sync_page_write')[0].body, /pg_column_size\(p_body\) >/);
+  assert.match(named('sync_page_write')[0].body, /octet_length\(p_body::text\) > 5242880/);
 });
 
 test('a confirmed card cannot have its title/due date silently rewritten by a regular member', () => {
@@ -176,7 +179,11 @@ test('own profile photo: only a file the caller uploaded into avatars/<own id>/,
 });
 
 test('avatar URLs: only the profile-photo hosts that Google and Facebook sign-in return', () => {
-  const re = new RegExp(/u ~ '([^']+)'/.exec(cat.fns.get('private.meta_avatar(jsonb)').body)[1]);
+  // 0.55.1 กฎของ main (0026): meta_avatar → private.avatar_ok (+ ลิงก์ Storage ของโปรเจกต์ = รูปที่ตั้งเอง) · ต่อ literal ที่ || กันไว้
+  assert.match(cat.fns.get('private.meta_avatar(jsonb)').body, /private\.avatar_ok\(u\)/);
+  const body = cat.fns.get('private.avatar_ok(text)').body;
+  const re = new RegExp(body.slice(body.indexOf('p ~ (')).match(/'([^']*)'/g).map(x => x.slice(1, -1)).join(''));
+  assert.match('https://mojdvfzalfemenpxsoub.supabase.co/storage/v1/object/public/avatars/u/abcdef.jpg', re, 'own photo URL from profile_set_avatar');
   for (const ok of ['https://lh3.googleusercontent.com/a/ACg8oc', 'https://platform-lookaside.fbsbx.com/platform/profilepic/?asid=1',
     'https://scontent.fbkk5-1.fna.fbcdn.net/v/t1.jpg', 'https://graph.facebook.com/123/picture']) assert.match(ok, re);
   for (const bad of ['https://images1-focus-opensocial.googleusercontent.com/gadgets/proxy?url=https://evil.example/p.gif',
@@ -187,5 +194,5 @@ test('avatar URLs: only the profile-photo hosts that Google and Facebook sign-in
 test('deleting the last member\'s account deletes the room; creating rooms shares the per-account join lock', () => {
   const del = named('delete_my_account')[0].body;
   assert.ok(del.indexOf('delete from public.rooms') > -1 && del.indexOf('delete from public.rooms') < del.indexOf('delete from auth.users'));
-  assert.match(named('room_create')[0].body, /pg_try_advisory_xact_lock\(hashtextextended\('room_join:'/);
+  assert.match(named('room_create')[0].body, /pg_advisory_xact_lock\(hashtext\('room_join:' \|\| me::text\)\)/);
 });

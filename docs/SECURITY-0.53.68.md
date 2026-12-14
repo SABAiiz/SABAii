@@ -10,7 +10,7 @@
    → คัดลอกผลลัพธ์ช่องเดียวไปเก็บนอก repo เช่น `prod-catalog.json` → `node scripts/db-drift.mjs prod-catalog.json`
    - คาดว่าจะเห็นแค่ "only in production": ฟังก์ชันของ Hub (0026 — ไฟล์อยู่ใน branch `claude/happy-faraday-e2adr2` ยังไม่เข้า main)
    - ถ้าเห็นอย่างอื่น (body differs ฯลฯ) = มีคนแก้ฐานข้อมูลตรง ๆ → ส่งผลให้ดูก่อนรันข้อ 2
-2. **วาง `supabase/migrations/20261210_0027_hardening.sql` ใน SQL editor → Run**
+2. **วาง `supabase/migrations/20261213_0028_hardening_followup.sql` ใน SQL editor → Run** (0.55.1: ไฟล์ 0027 เดิมถูกแทนด้วยไฟล์นี้ — ข้อที่ 0026 ของ main ทำแล้วตัดออก)
    - รันซ้ำได้ · ถ้าข้อความในฟังก์ชันไม่ตรงที่คาด จะหยุดทั้งไฟล์และไม่เปลี่ยนอะไรเลย
    - 0016_fk_indexes · 0017_client_errors · 0018_room_chat_fixes **ไม่ต้องรัน** (ขึ้นเซิร์ฟเวอร์แล้วตั้งแต่ 3 ธ.ค. แค่กู้ไฟล์กลับเข้า repo)
 3. **deploy Edge Function `push-reminders` ใหม่** (ไฟล์ `index.ts` + `compose.js` · `verify_jwt = false` เหมือนเดิม)

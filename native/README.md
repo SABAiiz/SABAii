@@ -34,7 +34,7 @@ npm run apk
 2. **กุญแจให้เซิร์ฟเวอร์ส่งแจ้งเตือน:** Firebase › Project settings › Service accounts › Generate new private key (ได้ไฟล์ JSON)
    Supabase › Edge Functions › Secrets › เพิ่ม `FIREBASE_SERVICE_ACCOUNT` = เนื้อไฟล์ JSON ทั้งไฟล์
    **ไฟล์นี้เป็นความลับ** ห้าม commit ห้ามส่งในแชท ลบจากเครื่องหลังใส่ใน Supabase แล้ว
-3. **ฐานข้อมูล:** รัน `supabase/migrations/20261213_0028_push_fcm.sql` (ต้องรัน 0027 ก่อน) แล้ว deploy `push-reminders` ใหม่
+3. **ฐานข้อมูล:** รัน `supabase/migrations/20261213_0029_push_fcm.sql` (ต้องรัน 0028_hardening_followup ก่อน) แล้ว deploy `push-reminders` ใหม่
    ตรวจหลังรัน: `select conname, pg_get_constraintdef(oid) from pg_constraint where conrelid = 'public.push_subs'::regclass;`
    ต้องเห็น `push_subs_endpoint_check` ที่มี `fcm:` และไม่มีเงื่อนไขอื่นบังคับ `endpoint like 'https://%'` อีก (ถ้ามี = เครื่องแอปบันทึกไม่ได้)
 4. **build แอปใหม่:** `npm run apk` จะขึ้น `FCM: เปิด` แล้วลงแอปใหม่ในมือถือ › ฉัน › การแจ้งเตือน › เปิดสวิตช์ › กด "ลองส่ง"
