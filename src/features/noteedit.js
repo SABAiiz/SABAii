@@ -1,0 +1,198 @@
+// 0.57 หน้าโน้ตเต็มจอ (แทนกล่องพิมพ์เล็ก ๆ): แบบแอปโน้ตทั่วไป — เขียนแล้วบันทึกเอง ไม่ต้องกดบันทึก
+//   บรรทัด = ข้อความ หรือ ช่องติ๊ก (☐/☑) · รูปของงานอยู่แถวบน (แตะ = ดู/เปลี่ยน/ลบ) · พูดเป็นข้อความ
+//   เก็บเป็นข้อความธรรมดา: บรรทัดติ๊กขึ้นต้น "☐ " / "☑ " → เครื่องรุ่นเก่า/ห้องก็ยังอ่านออก
+import { h, ic, toast, confirmBox, onBack, pushBack, dropBack } from '../ui/kit.js';
+import { app, S, task, subj, dueInfo, notesOf, urlOf } from './shared.js';
+import { pickImage, prepareImage } from './images.js';
+import { speechSupported, startListening } from './voice.js';
+import { viewPhoto, replacePhoto, deletePhoto } from './add.js';
+
+const CK = /^(☐|☑|-\s?\[\s?\]|-\s?\[x\])\s?/i;
+/** ข้อความโน้ต → บรรทัด { ck, on, text } */
+export function noteLines(text) {
+  return String(text || '').split('\n').map(l => {
+    const m = l.match(CK);
+    return m ? { ck: true, on: /☑|x/i.test(m[1]), text: l.slice(m[0].length) } : { ck: false, on: false, text: l };
+  });
+}
+export const linesText = ls => ls.map(l => (l.ck ? (l.on ? '☑ ' : '☐ ') : '') + l.text).join('\n').replace(/\s+$/, '');
+/** มีช่องติ๊กไหม → { n, done } */
+export function checkCount(text) {
+  const ls = noteLines(text).filter(l => l.ck && l.text.trim());
+  return ls.length ? { n: ls.length, done: ls.filter(l => l.on).length } : null;
+}
+/** ติ๊ก/เลิกติ๊กบรรทัดที่ i ของโน้ต (จากแผ่นล่าง/การ์ด) */
+export async function toggleLine(a, i) {
+  const ls = noteLines(a.text);
+  if (!ls[i]?.ck) return;
+  ls[i].on = !ls[i].on;
+  await app.store.updateAttachment(a.id, { text: linesText(ls) });
+}
+
+const PHOTO_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8.5 5l1.3-2h4.4l1.3 2"/></svg>';
+const CK_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="2"/><path d="M4.8 7.6l1.4 1.4 2.4-2.6M14 7.5h7M3 16.5h7M14 16.5h7"/></svg>';
+
+let open = null;
+/** เปิดโน้ตข้อความของงาน · a = โน้ตเดิม (null = โน้ตใหม่) · voice = เริ่มฟังเสียงทันที */
+export function openNoteEditor(taskId, a = null, { voice = false } = {}) {
+  const t = task(taskId); if (!t) return;
+  if (open) { open.page.remove(); open.close(); } // เปิดซ้อน = ปิดอันเก่าทันที (ไม่ค้างสองหน้า)
+  let note = a, saved = a ? linesText(noteLines(a.text)) : '', timer = 0, chain = Promise.resolve(), rec = null, closed = false;
+
+  // ---- บรรทัด ----
+  const body = h('div.ned-body');
+  const rows = () => [...body.children];
+  const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+  function row({ ck = false, on = false, text = '' } = {}) {
+    const ta = h('textarea.ned-t', { rows: 1, 'aria-label': ck ? 'รายการ' : 'โน้ต', enterkeyhint: 'enter' });
+    ta.value = text;
+    const box = h('button.ned-ck', { type: 'button', tabindex: '-1', 'aria-label': 'ติ๊ก', onclick: () => { r.classList.toggle('on'); box.setAttribute('aria-pressed', String(r.classList.contains('on'))); changed(); } });
+    const r = h('div.ned-r' + (ck ? '.ck' : '') + (on ? '.on' : ''), box, ta);
+    box.setAttribute('aria-pressed', String(on));
+    ta.addEventListener('input', () => onInput(r));
+    ta.addEventListener('keydown', e => { if (e.key === 'Backspace' && atStart(ta)) { if (joinUp(r)) e.preventDefault(); } });
+    ta.addEventListener('beforeinput', e => { if (e.inputType === 'deleteContentBackward' && atStart(ta) && joinUp(r)) e.preventDefault(); });
+    ta.addEventListener('focus', () => { cur = r; paintTools(); });
+    requestAnimationFrame(() => grow(ta));
+    return r;
+  }
+  const taOf = r => r.querySelector('textarea');
+  const isCk = r => r.classList.contains('ck');
+  const atStart = ta => ta.selectionStart === 0 && ta.selectionEnd === 0;
+  const focusAt = (r, pos) => { const ta = taOf(r); ta.focus({ preventScroll: false }); const p = pos == null ? ta.value.length : pos; ta.setSelectionRange(p, p); };
+  let cur = null;
+  /** พิมพ์ Enter / วางหลายบรรทัด → แยกเป็นหลายบรรทัด · Enter บนช่องติ๊กที่ว่าง = จบรายการ */
+  function onInput(r) {
+    const ta = taOf(r);
+    if (ta.value.includes('\n')) {
+      if (isCk(r) && ta.value.trim() === '') { ta.value = ''; r.classList.remove('ck', 'on'); grow(ta); changed(); return; }
+      const parts = ta.value.split('\n'), caret = ta.selectionStart;
+      ta.value = parts[0];
+      let after = r, last = r;
+      parts.slice(1).forEach(p => {
+        const m = p.match(CK);
+        const n = row(m ? { ck: true, on: /☑|x/i.test(m[1]), text: p.slice(m[0].length) } : { ck: isCk(r), text: p });
+        after.after(n); after = n; last = n;
+      });
+      grow(ta);
+      const tail = taOf(last); focusAt(last, parts.length === 2 && caret === parts[0].length + 1 ? 0 : tail.value.length);
+    } else grow(ta);
+    changed();
+  }
+  /** ลบที่ต้นบรรทัด: ช่องติ๊ก → บรรทัดธรรมดา · บรรทัดธรรมดา → ต่อท้ายบรรทัดบน */
+  function joinUp(r) {
+    if (isCk(r)) { r.classList.remove('ck', 'on'); changed(); return true; }
+    const prev = r.previousElementSibling; if (!prev) return false;
+    const pt = taOf(prev), at = pt.value.length;
+    pt.value += taOf(r).value; r.remove(); grow(pt); focusAt(prev, at); changed();
+    return true;
+  }
+  for (const l of a ? noteLines(a.text) : [{}]) body.append(row(l));
+
+  // ---- รูปของงาน ----
+  const strip = h('div.ned-ph');
+  function paintPhotos() {
+    const ims = notesOf(taskId).filter(x => x.kind === 'image' && x.blob);
+    strip.hidden = !ims.length;
+    strip.replaceChildren(...ims.map(x => h('button.ned-pi', { type: 'button', 'aria-label': 'ดูรูป · เปลี่ยนหรือลบได้', style: { backgroundImage: `url("${urlOf(x, true)}")` },
+      onclick: () => viewPhoto(urlOf(x), undefined, { actions: [
+        { label: 'เปลี่ยนรูป', icon: 'camera', run: async close => { close(); await replacePhoto(x); paintPhotos(); } },
+        { label: 'ลบ', icon: 'trash', run: async close => { if (await deletePhoto(x)) { close(); paintPhotos(); } } }] }) })),
+      h('button.ned-pi.add', { type: 'button', 'aria-label': 'เพิ่มรูป', onclick: addPhoto, html: ic('plus') }));
+  }
+  async function addPhoto() {
+    const f = await pickImage({}); if (!f) return;
+    let img; try { img = await prepareImage(f, { withThumbnail: true }); } catch (e) { return toast(e.message); }
+    try { await app.store.addAttachment(taskId, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type }); paintPhotos(); }
+    catch (e) { toast(e.message || 'บันทึกรูปไม่สำเร็จ'); }
+    finally { URL.revokeObjectURL(img.url); }
+  }
+
+  // ---- บันทึกเอง ----
+  const stamp = h('small.ned-saved');
+  const value = () => linesText(rows().map(r => ({ ck: isCk(r), on: r.classList.contains('on'), text: taOf(r).value })));
+  function changed() { clearTimeout(timer); timer = setTimeout(flush, 500); paintTools(); }
+  function flush() {
+    clearTimeout(timer);
+    const v = value().slice(0, 4000);
+    if (v === saved) return chain;
+    saved = v;
+    chain = chain.then(async () => {
+      if (!note && v.trim()) note = await app.store.addAttachment(taskId, { kind: 'text', text: v });
+      else if (note && v.trim()) note = await app.store.updateAttachment(note.id, { text: v }) || note;
+      else if (note && !v.trim()) { await app.store.removeAttachment(note.id); note = null; }
+      stamp.textContent = 'บันทึกแล้ว';
+    }).catch(e => { saved = null; toast(e.message || 'บันทึกไม่สำเร็จ'); });
+    return chain;
+  }
+
+  // ---- แถบเครื่องมือ ----
+  const ckBtn = h('button.ned-tool', { type: 'button', onpointerdown: e => e.preventDefault() /* ไม่ดึง focus = คีย์บอร์ดไม่ลง */, onclick: () => {
+    let r = cur && cur.isConnected ? cur : null;
+    if (!r) { const last = rows().at(-1); r = last && !taOf(last).value ? last : row(); if (!r.isConnected) body.append(r); }
+    r.classList.toggle('ck', !isCk(r)); if (!isCk(r)) r.classList.remove('on');
+    focusAt(r); changed();
+  }, html: CK_IC + '<span>รายการ</span>' });
+  const phBtn = h('button.ned-tool', { type: 'button', onclick: addPhoto, html: PHOTO_IC + '<span>รูป</span>' });
+  const micBtn = h('button.ned-tool', { type: 'button', onclick: () => rec ? stopMic() : startMic(), html: ic('mic') + '<span>พูด</span>' });
+  function paintTools() {
+    ckBtn.setAttribute('aria-pressed', String(!!(cur?.isConnected && isCk(cur))));
+    micBtn.setAttribute('aria-pressed', String(!!rec));
+    micBtn.querySelector('span').textContent = rec ? 'หยุดฟัง' : 'พูด';
+    const c = checkCount(value()); count.textContent = c ? `${c.done}/${c.n}` : ''; count.hidden = !c;
+  }
+  const count = h('b.ned-count', { hidden: true });
+  function startMic() {
+    if (!speechSupported()) return toast('เครื่องนี้ใช้พูดไม่ได้ พิมพ์แทนนะ');
+    let r = rows().at(-1);
+    if (taOf(r).value.trim()) { r = row(); body.append(r); }
+    const ta = taOf(r);
+    rec = startListening({ onText: v => { ta.value = v; grow(ta); changed(); }, onEnd: () => { rec = null; paintTools(); } });
+    paintTools();
+  }
+  function stopMic() { rec?.stop(); rec = null; paintTools(); }
+
+  // ---- หน้า ----
+  const s = subj(t.subject_id), due = t.due_date ? dueInfo(t).text : '';
+  const del = h('button.ned-ic', { type: 'button', 'aria-label': 'ลบโน้ตนี้', html: ic('trash'), onclick: async () => {
+    if (!value().trim() && !note) return close();
+    if (!await confirmBox({ title: 'ลบโน้ตนี้?', ok: 'ลบ', danger: true })) return;
+    rows().forEach(r => r.remove()); body.append(row()); await flush(); close(); toast('ลบโน้ตแล้ว');
+  } });
+  const page = h('div', { id: 'ned', role: 'dialog', 'aria-modal': 'true', 'aria-label': `โน้ต · ${t.title}` },
+    h('header.ned-top',
+      h('button.ned-ic', { type: 'button', 'aria-label': 'กลับ', html: ic('back'), onclick: () => close() }),
+      stamp, del,
+      h('button.ned-done', { type: 'button', onclick: () => close() }, 'เสร็จ')),
+    h('div.ned-scroll',
+      h('h1.ned-h', t.title),
+      h('p.ned-meta', [s?.id ? s.name : '', due].filter(Boolean).join(' · ')),
+      strip, body,
+      h('div.ned-tap', { 'aria-hidden': 'true', onclick: () => { const last = rows().at(-1); if (taOf(last).value) { const n = row({ ck: isCk(last) }); body.append(n); focusAt(n); } else focusAt(last); } })),
+    h('footer.ned-bar', ckBtn, phBtn, micBtn, count));
+
+  // คีย์บอร์ดขึ้น → แถบเครื่องมืออยู่เหนือคีย์บอร์ด
+  const vv = globalThis.visualViewport;
+  const kb = () => page.style.setProperty('--kb', vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px' : '0px');
+  vv?.addEventListener('resize', kb); vv?.addEventListener('scroll', kb);
+  const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.viewer, .confirm')) { e.preventDefault(); close(); } };
+  document.addEventListener('keydown', onKey);
+
+  async function close(fromPop = false) {
+    if (closed) return; closed = true;
+    if (fromPop !== true) dropBack('noteedit');
+    vv?.removeEventListener('resize', kb); vv?.removeEventListener('scroll', kb);
+    document.removeEventListener('keydown', onKey);
+    stopMic(); await flush();
+    page.classList.remove('in'); setTimeout(() => page.remove(), 220);
+    if (open?.page === page) open = null;
+  }
+  open = { page, close };
+  document.body.append(page);
+  pushBack({ noteedit: 1 });
+  onBack(() => { if (closed) return false; close(true); return true; });
+  paintPhotos(); paintTools(); kb();
+  requestAnimationFrame(() => page.classList.add('in'));
+  if (voice) startMic();
+  else { const last = rows().at(-1); if (last) { taOf(last).focus({ preventScroll: true }); const p = taOf(last).value.length; taOf(last).setSelectionRange(p, p); } } // ทันทีในจังหวะแตะ = iPhone ยกคีย์บอร์ดให้
+}
