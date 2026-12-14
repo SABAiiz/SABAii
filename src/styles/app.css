@@ -5733,3 +5733,10 @@ body.ob-open #nav { visibility: hidden; }
   html #nav { background: #fff; }
   html #nav > .nav-glass { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1.5px #0B1B4D; }
 }
+
+/* ---- 0.55.3 คลัง/ห้อง/ฉัน บน iPhone: แถบขาวจางลอยกลางจอเหนือเมนู ทับการ์ดแถวล่างจนดูเหมือนงาน "ไม่ขึ้น" ----
+   ม่าน #page::after เป็น sticky ที่ bottom ติดลบ (ตั้งใจให้เห็นแค่ขาวใต้แถบโฮมของ iPhone) · Chrome ซ่อนส่วนขาวไว้ใต้ขอบจอ
+   แต่ Safari ดึงขึ้นมาทั้งแผ่น → แถบขาวสูง ~100px ลอยเหนือขอบล่าง และมีเนื้อหาคมชัดโผล่ใต้แถบ
+   → เปลี่ยนเป็นชั้นตรึงที่ขอบล่างจอจริง สูงเท่าแถบโฮม (Chrome/Android ไม่มีแถบโฮม = ไม่เห็นอะไรเหมือนเดิม) */
+#page::after { position: fixed; left: 0; right: 0; bottom: 0; top: auto; margin: 0; height: var(--safe-b); z-index: 2; pointer-events: none;
+  background: linear-gradient(180deg, rgba(238,243,252,0), rgba(238,243,252,.9) 40%, #EEF3FC); }
