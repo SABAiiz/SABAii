@@ -18,20 +18,6 @@ let reflow = false, flip = '';
 //   จึงจำ "ตำแหน่งเดิม" ไว้ แล้วเล่นจากเดิม → ใหม่ หลังวาดเสร็จ · เม็ดสถานะเลื่อนเด้ง · วงชิปไหลไปชิปใหม่ (ยืดตามความกว้าง)
 let lastF = -1, chipPrev = null, chipScroll = 0;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** วงเลือกชิปวิชา: วางใต้ชิปที่เลือก · เพิ่งกดชิปอื่น = ไหลจากชิปเดิม · คงตำแหน่งเลื่อนแถวไว้ (เดิมเด้งกลับต้นแถวทุกครั้ง) */
-function chipGlide(box) {
-  const on = box.querySelector('.chip.on'); if (!on) { chipPrev = null; return; }
-  box.scrollLeft = chipScroll;
-  const to = { x: on.offsetLeft, w: on.offsetWidth }, ind = h('span.kl-chipind', { 'aria-hidden': 'true' });
-  ind.style.cssText = `left:${to.x}px;top:${on.offsetTop}px;width:${to.w}px;height:${on.offsetHeight}px`;
-  box.prepend(ind); box.classList.add('has-ind');
-  if (chipPrev && chipPrev.x !== to.x && !calm()) {
-    box.classList.add('glide');
-    ind.animate([{ transform: `translateX(${chipPrev.x - to.x}px)`, width: `${chipPrev.w}px` }, { transform: 'none', width: `${to.w}px` }], { duration: 460, easing: 'cubic-bezier(.3,1.3,.45,1)' });
-    on.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
-  }
-  chipPrev = to;
-}
 const live = () => S().tasks.filter(isLive);
 const norm = x => String(x || '').toLowerCase();
 const aspect = new Map(); // id โน้ต → สูง/กว้างของรูปจริง (รู้แล้วจัดคอลัมน์ใหม่ให้พอดี)
@@ -219,7 +205,7 @@ let layoutT = 0, lastCols = [], drawTok = 0;
 function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(place), 120); }
 /** วางทีละใบลงคอลัมน์ที่เตี้ยกว่า → ลำดับอ่านจากบนลงล่าง ซ้าย-ขวา ยังเรียงตามวันส่ง */
 function place(cols) {
-  if (!cols?.isConnected || cols.classList.contains('kl-hrow')) return;
+  if (!cols?.isConnected) return;
   const cards = [...cols.querySelectorAll('.kl-card')].sort((a, b) => a.dataset.k - b.dataset.k), [l, r] = cols.children, w = (Math.min(innerWidth, 560) - 10 - 4) / 2;
   let hl = 0, hr = 0;
   for (const c of cards) { const e = estH(c, w) + 6; if (hl <= hr) { l.append(c); hl += e; } else { r.append(c); hr += e; } }
@@ -231,82 +217,6 @@ const PROMOS = [
   { id: 'notify', from: 'จาก SABAii', title: 'เปิดแจ้งเตือน ก่อนวันส่ง', cta: 'ตั้งค่า', img: 'assets/promo/app-notify.webp', color: '#FF8A4C', go: () => { location.hash = '#/me'; } },
   { id: 'book', from: 'จาก SABAii', title: 'สมุดโน้ต ทุกวิชา', cta: 'เปิดสมุด', img: 'assets/promo/app-book.webp', color: '#A35CFF', go: () => { location.hash = '#/notebook'; } },
 ];
-function promoSlide(p) {
-  const ext = !!p.url, attrs = ext ? { href: p.url, target: '_blank', rel: 'sponsored noopener noreferrer' } : { type: 'button', onclick: p.go };
-  const tag = ext ? 'a' : 'button';
-  return h('div.kl-slide' + (ext ? '.kl-slide-ad' : ''), { style: { '--c': p.color || '#3b4a6b' }, 'data-promo': p.id },
-    h(tag + '.kl-slide-open', { ...attrs, 'aria-label': `${ext ? 'โฆษณา' : 'ประกาศ'} · ${p.title}` },
-      p.img ? h('img', { src: p.img, alt: '', decoding: 'async', onerror: e => e.target.remove() }) : h('span.kl-slide-type', h('b', p.title))),
-    h('div.kl-slide-bar', h('div', h('small', ext ? `ได้รับการสนับสนุนจาก ${p.brand}` : p.from), h('b', String(p.title).split(' ').flatMap((w, i) => [i ? ' ' : '', h('span.nw', w)]))),
-      h(tag + '.kl-cta', { ...attrs }, p.cta || 'เยี่ยมชม')));
-}
-/* 0.49.2 สไลด์ประกาศเลื่อนเอง (เจ้าของ: "เลื่อนเองทุก 5 วิ ไปทางขวาตลอดไป")
-   ต่อท้ายด้วยสำเนาสไลด์แรก → เลื่อนถึงสำเนาแล้วกระโดดกลับสไลด์แรกเงียบ ๆ = วนขวาไม่มีวันจบ
-   นิ้วแตะอยู่ = หยุด · ปล่อยแล้วนับ 5 วิใหม่ · จุดที่เปิดอยู่ค่อย ๆ เติมเต็มใน 5 วิ (รู้ว่าอีกเดี๋ยวจะเลื่อน) · หน้าอัปเดตใหม่ = อยู่สไลด์เดิม */
-const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>';
-const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>';
-const PROMO_MS = 5000;
-let promoT = 0, promoAt = 0, promoPaused = false; // 0.50 กดหยุดแล้ว = หยุดจนกว่าจะปิดแอป (WCAG 2.2.2 ของที่เลื่อนเองต้องหยุดได้)
-function promos() {
-  clearTimeout(promoT);
-  const list = [...PROMOS], paid = adList();
-  paid.forEach((a, i) => list.splice(1 + i * 2, 0, { ...a, url: a.url }));
-  const n = list.length, items = list.map(promoSlide);
-  // 0.53.8 จุดบอกสไลด์ = ปุ่มจริง (เจ้าของ: "ให้เลื่อนหรือกดได้ · เด่นและใหญ่กว่านี้") แตะจุด = ไปสไลด์นั้น · ลากนิ้วบนแถวจุด = ไล่ดูทีละใบ
-  const dots = h('div.kl-dots', { role: 'group', 'aria-label': 'เลือกประกาศ' }, list.map((p, k) => h('button', { type: 'button', 'aria-label': `ประกาศ ${k + 1} จาก ${n} · ${p.title}` }, h('i'))));
-  const row = h('div.kl-slides', { role: 'region', 'aria-label': 'ประกาศ' }, items);
-  if (n < 2) return h('section.kl-hero2', row);
-  const twin = promoSlide(list[0]); twin.inert = true; twin.setAttribute('aria-hidden', 'true'); twin.dataset.promo += '-loop';
-  row.append(twin);
-  // 0.50 ผู้ใช้ตั้งเครื่องให้ลดการเคลื่อนไหว = ไม่เลื่อนเองเลย (ปัดดูเองได้) · คนทั่วไปยังเลื่อนเองทุก 5 วิตามที่เจ้าของสั่ง แต่มีปุ่มหยุด
-  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const auto = () => smooth && !promoPaused;
-  const gap = () => parseFloat(getComputedStyle(row).columnGap) || 0;
-  const step = () => (row.firstElementChild?.offsetWidth || row.clientWidth) + gap();
-  const at = () => Math.round(row.scrollLeft / step());
-  const jump = i => { row.style.scrollSnapType = 'none'; row.scrollLeft = i * step(); row.offsetWidth; row.style.scrollSnapType = ''; };
-  const mark = i => { promoAt = i % n; [...dots.children].forEach((d, k) => { d.classList.remove('on'); d.removeAttribute('aria-current'); if (k === promoAt) { void d.offsetWidth; d.classList.add('on'); d.setAttribute('aria-current', 'true'); } }); };
-  let held = false, endT = 0;
-  const tick = () => {
-    if (!row.isConnected) return;
-    if (held || document.hidden) return schedule();
-    row.scrollTo({ left: (at() + 1) * step(), behavior: smooth ? 'smooth' : 'auto' });
-    schedule();
-  };
-  const schedule = () => { clearTimeout(promoT); if (auto()) promoT = setTimeout(tick, PROMO_MS); };
-  const still = () => dots.classList.toggle('still', !auto());
-  row.addEventListener('scroll', () => {
-    const i = at() % n; if (i !== promoAt) mark(i);
-    clearTimeout(endT); endT = setTimeout(() => { if (at() >= n) jump(at() - n); }, 140); // ถึงสำเนาแล้ว → กลับสไลด์แรก (ภาพเหมือนกันเป๊ะ มองไม่เห็นรอยต่อ)
-  }, { passive: true });
-  const hold = () => { held = true; dots.classList.add('hold'); clearTimeout(promoT); };
-  const free = () => { if (!held) return; held = false; dots.classList.remove('hold'); mark(at() % n); schedule(); };
-  row.addEventListener('pointerdown', hold); row.addEventListener('touchstart', hold, { passive: true });
-  ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(e => row.addEventListener(e, free, { passive: true }));
-  row.addEventListener('focusin', hold); row.addEventListener('focusout', free); // ใช้คีย์บอร์ด/โปรแกรมอ่านจอ: กำลังอ่านสไลด์ไหน สไลด์นั้นไม่หนี
-  // แตะจุด / ลากบนแถวจุด: จุดที่อยู่ใต้นิ้ว (ใกล้สุดตามแนวนอน) = สไลด์ที่จะไป · นับ 5 วิใหม่หลังปล่อย
-  const go = (k, fast) => { if (k === at() % n && Math.abs(row.scrollLeft - k * step()) < 2) return; mark(k); if (fast) jump(k); else row.scrollTo({ left: k * step(), behavior: smooth ? 'smooth' : 'auto' }); }; // ลากไล่ = กระโดดทันทีตามนิ้ว · แตะ = เลื่อนนุ่ม
-  const dotAt = x => { let best = 0, bd = Infinity; [...dots.children].forEach((d, k) => { const r = d.getBoundingClientRect(), dd = Math.abs(x - (r.left + r.width / 2)); if (dd < bd) { bd = dd; best = k; } }); return best; };
-  let scrub = false;
-  dots.addEventListener('pointerdown', e => { scrub = true; dots.setPointerCapture?.(e.pointerId); hold(); go(dotAt(e.clientX)); });
-  dots.addEventListener('pointermove', e => { if (scrub) go(dotAt(e.clientX), true); });
-  const endScrub = () => { if (!scrub) return; scrub = false; free(); };
-  dots.addEventListener('pointerup', endScrub); dots.addEventListener('pointercancel', endScrub);
-  dots.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail === 0) { go([...dots.children].indexOf(b)); schedule(); } }); // คีย์บอร์ด (Enter/Space ไม่มี pointer)
-  const pauseBtn = smooth ? h('button.kl-pause', { type: 'button', onclick: () => {
-    promoPaused = !promoPaused; paintPause(); still(); if (promoPaused) clearTimeout(promoT); else { mark(at() % n); schedule(); }
-  } }) : '';
-  const paintPause = () => { if (!pauseBtn) return; pauseBtn.setAttribute('aria-pressed', String(promoPaused)); pauseBtn.setAttribute('aria-label', promoPaused ? 'เลื่อนประกาศต่อ' : 'หยุดเลื่อนประกาศ'); pauseBtn.innerHTML = promoPaused ? PLAY : PAUSE; };
-  paintPause(); still();
-  requestAnimationFrame(() => {
-    // ให้สไลด์สุดท้าย (สำเนา) ชิดซ้ายได้เหมือนใบอื่น → ระยะเว้นท้ายแถว
-    const pl = parseFloat(getComputedStyle(row).paddingLeft) || 0;
-    row.style.paddingRight = Math.max(pl, row.clientWidth - step() + gap() - pl) + 'px';
-    jump(promoAt); mark(promoAt); schedule();
-  });
-  return h('section.kl-hero2', row, h('div.kl-dotrow', dots, pauseBtn));
-}
-
 export function tasksView(root) {
   const t = today(), all = live(), k = norm(tv.q).trim();
   const unsent = all.filter(x => x.status !== 'done'), sent = all.filter(x => x.status === 'done');
