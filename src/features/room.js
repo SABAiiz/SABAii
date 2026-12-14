@@ -698,7 +698,6 @@ export function roomView(root, arg) {
           h('div.rm-bn-sub', h('button.rm-livedot.rm-online', { type: 'button', onclick: membersSheet, 'aria-label': `ออนไลน์ ${nOn} จาก ${v.members.length} คน · ดูสมาชิกทั้งหมด` },
             `${KINDS[kindOf()].label.split(' ')[0]} · ${v.members.length} คน · `, h('span.on', `ออนไลน์ ${nOn}`)))))),
     rm.err ? h('p.rm-err', rm.err) : '',
-    next.length ? h('div.rm-cards.rm-next', next.map(c => card(c, true))) : '',
     quickRow(cp.style['--tdeep']),
     fresh.length ? h('button.rm2-new', { type: 'button', onclick: () => newViewer(fresh, v.room), 'aria-label': `งานใหม่ ${fresh.length} ชิ้น ยังไม่ได้ดู · เปิดดูทีละชิ้น` },
       h('span.rm2-nth', { 'aria-hidden': 'true' }, fresh.slice(0, 2).map(c => c.photo ? photoInto(h('i.ph'), c.photo) : h('i', { html: subjIcon(subjectFor(c.subject) || { name: c.subject || '' }) }))),
