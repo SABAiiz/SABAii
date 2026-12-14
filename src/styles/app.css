@@ -5837,3 +5837,17 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 #page .kl-wrap .kl-pin .kl-chk svg { opacity: 1; width: 15px; height: 15px; }
 #page .kl-wrap .kl-pin .kl-chk.is-on { background: #1FA971; color: #fff; box-shadow: none !important; }
 .kl-wrap.kb .kl-card.is-done .kl-media { opacity: .5; filter: none; }
+
+/* ── 0.58 คลังอ่านง่ายขึ้น (เจ้าของ: "ลายตา ไม่รู้จะโฟกัสอะไร")
+   1 หัวข้อหมวดบอกครั้งเดียวว่าเลยกำหนด/วันนี้/พรุ่งนี้ · 2 ชื่อวิชา + วงติ๊กอยู่ในการ์ดขาวใบเดียวกัน (เดิมลอยบนพื้นม่วง ตาเด้งไปมา)
+   สี ฟอนต์ ป้ายวันส่งเหมือนเดิม */
+.kl-sec + .kl-sec { margin-top: 18px; }
+.kl-sech { display: flex; align-items: center; gap: 8px; margin: 4px 4px 10px; font: 700 16px/1.3 var(--disp); color: var(--kl-ink); }
+.kl-sech em { font: 600 12px/1 var(--disp); font-style: normal; padding: 4px 8px; border-radius: 99px; background: #fff; color: #3A3560; }
+.kl-secmore { display: block; width: 100%; margin-top: 8px; padding: 12px; border-radius: 14px; background: #fff; color: #3A3560; font: 600 14px var(--disp); text-align: center; }
+.kl-wrap.kb .kl-pin { background: #fff; border-radius: 18px; overflow: hidden; }
+.kl-wrap.kb .kl-pin .kl-open, .kl-wrap.kb .kl-pin .kl-media { border-radius: 0; }
+.kl-wrap.kb .kl-pin .kl-media.m-note { padding-bottom: 4px; }
+.kl-wrap.kb .kl-pin .kl-pcap { padding: 8px 8px 10px 14px; align-items: center; }
+.kl-wrap.kb .kl-pin .kl-media.m-ph + .kl-pcap, .kl-wrap.kb .kl-pin .kl-open:has(.m-ph) + .kl-pcap { padding-top: 9px; }
+.kl-wrap.kb .kl-col { gap: 8px; }

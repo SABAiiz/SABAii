@@ -10,7 +10,7 @@ import { finish } from './home.js';
 import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 
-const tv = { filter: 'all', subj: '', q: '', y: 0, back: false };
+const tv = { filter: 'all', subj: '', q: '', y: 0, back: false, lateOpen: false };
 // 0.50.24 อนิเมชัน: reflow = เพิ่งกดชิปวิชา/ตัวกรอง → การ์ดชุดใหม่เด้งเข้าทีละใบ (ข้อมูลเปลี่ยนเฉย ๆ ไม่เล่น กันกระพริบ) · flip = งานที่เพิ่งติ๊ก/ย้อน → เล่นท่าจบบนการ์ดใบใหม่
 let reflow = false, flip = '';
 // 0.53.3 อนิเมชันแถบสถานะ + ชิปวิชา (เจ้าของวงสองแถวนี้ "สร้างอนิเมชั่นให้หน่อย"): ทั้งแถวสร้างใหม่ทุกครั้งที่กด
@@ -52,6 +52,13 @@ const GROUPS = [
   { k: 'today', t: 'วันนี้' }, { k: 'tomorrow', t: 'พรุ่งนี้' },
   { k: 'week', t: 'สัปดาห์นี้' }, { k: 'later', t: 'หลังจากนี้' },
   { k: 'none', t: 'ยังไม่กำหนดวันส่ง' }, { k: 'done', t: 'ส่งแล้ว' },
+];
+/** 0.58 หมวดบนบอร์ด (รวมหมวดเล็กให้เหลือ 4 · ป้ายบนการ์ดบอกวันละเอียดอยู่แล้ว) · ใกล้ส่งขึ้นก่อน = สิ่งที่ต้องโฟกัสตอนนี้ */
+const SECS = [
+  { k: 'soon', t: 'ใกล้ส่ง', of: ['today', 'tomorrow'] },
+  { k: 'late', t: 'เลยกำหนด', of: ['late'] },
+  { k: 'next', t: 'ถัดไป', of: ['week', 'later', 'none'] },
+  { k: 'done', t: 'ส่งแล้ว', of: ['done'] },
 ];
 export function groupOf(x, t = today()) {
   if (x.status === 'done') return 'done';
@@ -295,15 +302,32 @@ export function tasksView(root) {
   const order = GROUPS.map(g => g.k), rank = x => order.indexOf(groupOf(x, t));
   list.sort((p, q2) => rank(p) - rank(q2) || (p.status === 'done' ? String(q2.completed_at || q2.updated_at).localeCompare(String(p.completed_at || p.updated_at)) : dueSortKey(p) - dueSortKey(q2)));
 
-  const cols = h('div.kl-cols' + (!root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : ''), h('div.kl-col'), h('div.kl-col'));
+  // 0.58 เจ้าของ: "ยังอ่านยาก ลายตา ไม่รู้จะโฟกัสอะไร" → แบ่งเป็นหมวดมีหัวข้อ (เลยกำหนด / วันนี้ / พรุ่งนี้ …) แต่ละหมวดมีบอร์ด 2 คอลัมน์ของตัวเอง
+  //   หมวดเลยกำหนดพับไว้ เห็นแค่แถวแรก (ค้างล่าสุดก่อน = ยังทันตาม) → งานวันนี้/พรุ่งนี้ขึ้นมาในจอแรก · แตะ "ดูอีก N งาน" กางทั้งหมด
+  const enter = !root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : '';
+  const mkCols = () => h('div.kl-cols' + enter, h('div.kl-col'), h('div.kl-col'));
+  const secs = [];
+  if (k || tv.filter === 'done') secs.push({ list, cols: mkCols() });
+  else for (const g of SECS) {
+    let gl = list.filter(x => g.of.includes(groupOf(x, t))); if (!gl.length) continue;
+    let more = 0;
+    if (g.k === 'late') { gl = gl.reverse(); if (!tv.lateOpen && gl.length > 2 && list.length > gl.length) { more = gl.length - 2; gl = gl.slice(0, 2); } }
+    secs.push({ g, list: gl, more, n: gl.length + more, cols: mkCols() });
+  }
+  const cols = secs[0]?.cols || mkCols();
   // 0.53.65 เล่นท่าเข้าเฉพาะการ์ดจอแรก (10 ใบแรก) · ใบที่อยู่นอกจอไม่เล่น (มองไม่เห็นอยู่แล้ว) — เดิมทุกใบเล่นพร้อมกัน งานเยอะ = เปิดหน้าคลังช้า
-  const items = withAds(list), tok = ++drawTok;
+  const owner = new Map(); secs.forEach(sc => sc.list.forEach(x => owner.set(x, sc.cols)));
+  const items = withAds(secs.flatMap(sc => sc.list)), tok = ++drawTok;
+  { let last = cols; for (const it of items) it.cols = last = it.ad ? last : owner.get(it.x); }
   const mk = (it, i) => { const c = it.ad ? adCard(it.ad) : pinCard(it.x, t, i < 4); c.dataset.k = i; if (i < 10) c.style.setProperty('--i', i); else c.classList.add('kl-still'); return c; };
   // 0.53.65 เพิ่งแตะเข้าหน้าคลัง (ไม่ใช่กลับจากหน้างาน/ข้อมูลเปลี่ยน) = วาด 12 ใบแรกก่อน (เต็มจอแล้ว) · ที่เหลือทยอยต่อทีละ 24 ใบหลังจอขึ้น
   //   เดิมสร้าง + จัดหน้าการ์ดทุกใบก่อนจอขึ้น งานร้อยกว่างาน = แตะแล้วค้างเกือบวินาที
   const firstN = !root.querySelector('.kl-wrap') && !tv.back && items.length > 16 ? 12 : items.length;
-  items.slice(0, firstN).forEach((it, i) => cols.firstChild.append(mk(it, i)));
-  lastCols = [cols]; reflow = false; flip = '';
+  items.slice(0, firstN).forEach((it, i) => it.cols.firstChild.append(mk(it, i)));
+  lastCols = secs.map(sc => sc.cols); reflow = false; flip = '';
+  const board = secs.map(sc => sc.g ? h('section.kl-sec', { 'aria-label': sc.g.t },
+    h('h3.kl-sech', sc.g.t, h('em', String(sc.n))), sc.cols,
+    sc.more ? h('button.kl-secmore', { type: 'button', onclick: () => { tv.lateOpen = true; app.refresh(); } }, `ดูอีก ${sc.more} งานที่เลยกำหนด`) : '') : sc.cols);
 
   const q = h('input', { id: 'kl-q', type: 'search', placeholder: 'ค้นหาในคลัง', value: tv.q, enterkeyhint: 'search', 'aria-label': 'ค้นหาในคลัง',
     oninput: e => { tv.q = e.target.value; clearTimeout(q._t); q._t = setTimeout(() => { app.refresh(); const el = document.getElementById('kl-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 160); } });
@@ -319,7 +343,7 @@ export function tasksView(root) {
       h('button.chip' + (s.id === tv.subj ? '.on' : ''), { type: 'button', 'aria-pressed': String(s.id === tv.subj), onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (tv.subj !== s.id) reflow = true; tv.subj = s.id; app.refresh(); } },
         s.id ? h('i', { style: { background: s.color || '#69778F' } }) : '', s.id ? nameOf(s) : s.name))) : '',
     k ? h('p.kl-found', `เจอ ${list.length} งาน สำหรับ “${tv.q.trim()}”`) : '',
-    list.length ? h('section.kl-board', { 'aria-label': 'งานเรียงตามวันส่ง' }, cols)
+    list.length ? h('section.kl-board', { 'aria-label': 'งานเรียงตามวันส่ง' }, board)
       : !all.length
         ? h('div.tk-empty', h('b', 'คลังยังว่าง'), h('small', 'ครูสั่งอะไร ถ่ายหรือจดไว้ตรงนี้ แอปเตือนก่อนส่งให้เอง'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('camera') }, 'ถ่ายโน้ต'), h('button.btn.ghost', { onclick: () => addTask('text') }, 'พิมพ์'),
@@ -331,8 +355,8 @@ export function tasksView(root) {
   let i = firstN;
   const more = () => {
     if (tok !== drawTok || !cols.isConnected) return; // วาดหน้าใหม่ไปแล้ว / ออกจากหน้า = เลิก
-    for (const end = Math.min(items.length, i + 24); i < end; i++) cols.firstChild.append(mk(items[i], i));
-    place(cols);
+    for (const end = Math.min(items.length, i + 24); i < end; i++) items[i].cols.firstChild.append(mk(items[i], i));
+    lastCols.forEach(place);
     if (i < items.length) setTimeout(more, 0);
   };
   if (i < items.length) requestAnimationFrame(() => setTimeout(more, 0));
