@@ -1,7 +1,8 @@
 // หน้า "คลัง" (0.47) — แทนหน้า "งาน" เดิม · บอร์ด 2 คอลัมน์แบบ Pinterest ของ "งาน" ทุกชิ้น (รูปโน้ตจริงเป็นหน้าการ์ด)
 // เจ้าของ: "กลัวไม่รู้ว่าส่งหรือยัง · เอาอันที่ยังไม่ส่งขึ้นก่อน · ให้วันส่งอยู่ด้านบน" → ยังไม่ส่งเรียงใกล้สุดก่อน แบ่งหมวด เลยกำหนด/วันนี้/พรุ่งนี้… · ส่งแล้วอยู่ท้าย (จางลง + ✓) · ติ๊กส่งได้จากมุมการ์ดเลย
 // หน้าวิชา (subjectView) ยังอยู่ท้ายไฟล์เหมือนเดิม
-import { h, ic, put, toast, nameOf, subjIcon, NONE } from '../ui/kit.js';
+import { h, ic, put, toast, nameOf, subjIcon, NONE, openModal, closeModal } from '../ui/kit.js';
+import { openNoteEditor } from './noteedit.js';
 import { fromYMD, daysBetween, dueSortKey, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
 import { isLive, TYPES, dueGroup } from '../domain/tasks.js';
 import { app, S, subj, today, dueLine, notesOf, urlOf } from './shared.js';
@@ -10,27 +11,13 @@ import { finish } from './home.js';
 import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 
-const tv = { filter: 'all', subj: '', q: '', y: 0, back: false };
+const tv = { filter: 'all', subj: '', q: '', y: 0, back: false, lateOpen: false };
 // 0.50.24 อนิเมชัน: reflow = เพิ่งกดชิปวิชา/ตัวกรอง → การ์ดชุดใหม่เด้งเข้าทีละใบ (ข้อมูลเปลี่ยนเฉย ๆ ไม่เล่น กันกระพริบ) · flip = งานที่เพิ่งติ๊ก/ย้อน → เล่นท่าจบบนการ์ดใบใหม่
 let reflow = false, flip = '';
 // 0.53.3 อนิเมชันแถบสถานะ + ชิปวิชา (เจ้าของวงสองแถวนี้ "สร้างอนิเมชั่นให้หน่อย"): ทั้งแถวสร้างใหม่ทุกครั้งที่กด
 //   จึงจำ "ตำแหน่งเดิม" ไว้ แล้วเล่นจากเดิม → ใหม่ หลังวาดเสร็จ · เม็ดสถานะเลื่อนเด้ง · วงชิปไหลไปชิปใหม่ (ยืดตามความกว้าง)
 let lastF = -1, chipPrev = null, chipScroll = 0;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** วงเลือกชิปวิชา: วางใต้ชิปที่เลือก · เพิ่งกดชิปอื่น = ไหลจากชิปเดิม · คงตำแหน่งเลื่อนแถวไว้ (เดิมเด้งกลับต้นแถวทุกครั้ง) */
-function chipGlide(box) {
-  const on = box.querySelector('.chip.on'); if (!on) { chipPrev = null; return; }
-  box.scrollLeft = chipScroll;
-  const to = { x: on.offsetLeft, w: on.offsetWidth }, ind = h('span.kl-chipind', { 'aria-hidden': 'true' });
-  ind.style.cssText = `left:${to.x}px;top:${on.offsetTop}px;width:${to.w}px;height:${on.offsetHeight}px`;
-  box.prepend(ind); box.classList.add('has-ind');
-  if (chipPrev && chipPrev.x !== to.x && !calm()) {
-    box.classList.add('glide');
-    ind.animate([{ transform: `translateX(${chipPrev.x - to.x}px)`, width: `${chipPrev.w}px` }, { transform: 'none', width: `${to.w}px` }], { duration: 460, easing: 'cubic-bezier(.3,1.3,.45,1)' });
-    on.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
-  }
-  chipPrev = to;
-}
 const live = () => S().tasks.filter(isLive);
 const norm = x => String(x || '').toLowerCase();
 const aspect = new Map(); // id โน้ต → สูง/กว้างของรูปจริง (รู้แล้วจัดคอลัมน์ใหม่ให้พอดี)
@@ -52,6 +39,13 @@ const GROUPS = [
   { k: 'today', t: 'วันนี้' }, { k: 'tomorrow', t: 'พรุ่งนี้' },
   { k: 'week', t: 'สัปดาห์นี้' }, { k: 'later', t: 'หลังจากนี้' },
   { k: 'none', t: 'ยังไม่กำหนดวันส่ง' }, { k: 'done', t: 'ส่งแล้ว' },
+];
+/** 0.58 หมวดบนบอร์ด (รวมหมวดเล็กให้เหลือ 4 · ป้ายบนการ์ดบอกวันละเอียดอยู่แล้ว) · ใกล้ส่งขึ้นก่อน = สิ่งที่ต้องโฟกัสตอนนี้ */
+const SECS = [
+  { k: 'soon', t: 'ใกล้ส่ง', of: ['today', 'tomorrow'] },
+  { k: 'late', t: 'เลยกำหนด', of: ['late'] },
+  { k: 'next', t: 'ถัดไป', of: ['week', 'later', 'none'] },
+  { k: 'done', t: 'ส่งแล้ว', of: ['done'] },
 ];
 export function groupOf(x, t = today()) {
   if (x.status === 'done') return 'done';
@@ -88,6 +82,7 @@ async function toggleDone(x, el) {
 /** การ์ดไม่มีรูป: ทรงคงที่ต่องาน (จัตุรัส · 4:5 · 3:4 · 2:3) ให้บอร์ดดูหลากหลายแบบ Pinterest */
 const SHAPES = [1, 1.25, 1.333, 1.5];
 const shapeOf = id => { let n = 0; for (const ch of String(id)) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return SHAPES[n % SHAPES.length]; };
+const PIN_SHAPES = [1.08, 1.2, 1.3, 1.14];
 const rotOf = id => ((shapeOf(id) * 7) % 5 - 2) * .6;
 /** วันที่เหลือถึงวันสอบ (-1 = ไม่ใช่สอบ / ส่งแล้ว / สอบไปแล้ว → ไม่นับถอยหลัง) */
 const examLeft = (x, t) => x.type === 'exam' && x.status !== 'done' && x.due_date ? Math.max(-1, daysBetween(t, x.due_date)) : -1;
@@ -124,14 +119,17 @@ function pinCard(x, t, first) {
   let media;
   if (img) {
     const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
-    media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im, chip);
-    im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.6, Math.max(.56, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
+    media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.4)) } }, im, chip);
+    im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.75, Math.max(1.2, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
     if (im.complete) im.classList.add('in');
     media.dataset.note = img.id;
   } else {
     const pv = previewOf(x, notes), tl = Math.min(3, Math.ceil(x.title.length / 13));
-    media = h('span.kl-media.m-note', { 'data-lines': tl * 23 + (pv.text ? pv.n * 21 + 6 : 0) }, chip,
-      h('span.kl-ntitle', x.title), pv.text ? h('span.kl-nprev' + (pv.list ? '.list' : ''), pv.text) : '');
+    // 0.58 การ์ดทรงตั้งแบบพิน Pinterest (เจ้าของ: "การ์ดเราก็เท่าเดิม อยากได้แบบเขาเลย") · สูงต่างกันตามงาน ไม่เตี้ยแบนอีก
+    const sh = PIN_SHAPES[Math.round(shapeOf(x.id) * 7) % PIN_SHAPES.length] + (pv.n > 1 ? .18 : pv.text ? .1 : 0);
+    const fs = x.title.length <= 10 ? 'xl' : x.title.length <= 20 ? 'l' : x.title.length <= 34 ? 'm' : 's';
+    media = h('span.kl-media.m-note', { 'data-lines': tl * 23 + (pv.text ? pv.n * 21 + 6 : 0), 'data-shape': sh, style: { aspectRatio: String(1 / sh) } }, chip,
+      h('span.kl-ntitle.fs-' + fs, x.title), pv.text ? h('span.kl-nprev' + (pv.list ? '.list' : ''), pv.text) : '');
   }
   const nn = img ? notes.filter(n => n.kind === 'text' && n.text?.trim()).length : 0;
   const open = () => openTask(x.id);
@@ -152,7 +150,7 @@ function card(x, t, first) {
   if (img) {
     const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
     media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im, chip, photos > 1 ? h('span.kl-count', String(photos)) : '');
-    im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.6, Math.max(.56, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
+    im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.75, Math.max(1.2, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
     if (im.complete) im.classList.add('in');
     media.dataset.note = img.id;
   } else {
@@ -181,11 +179,26 @@ function adCard(a) {
         h('span.kl-adcta', a.cta || 'ดูเพิ่มเติม', h('i', { html: ic('right') }))),
       h('span.kl-cap', h('b', a.title), h('small.kl-adby', h('i.kl-adav', { style: { background: c } }, (a.brand || '?').slice(0, 1)), a.brand))));
 }
+/** ประกาศของแอปเป็นการ์ดในบอร์ด (0.58 · เดิมเป็นสไลด์ใหญ่บนสุด) */
+function promoCard(p) {
+  return h('div.kl-card.kl-pin.kl-promo', { 'data-promo': p.id },
+    h('button.kl-open', { type: 'button', onclick: p.go, 'aria-label': `ประกาศ · ${p.title}` },
+      h('span.kl-media.m-ph.m-promo', { style: { aspectRatio: String(1 / 1.45) } }, h('img.in', { src: p.img, alt: '', loading: 'lazy', decoding: 'async' }))),
+    h('div.kl-pcap', h('button.kl-pmeta', { type: 'button', onclick: p.go, tabindex: '-1', 'aria-hidden': 'true' }, h('b', p.title), h('small', p.from))));
+}
+/** ปุ่ม ＋ ในคลัง: เขียนโน้ตยาว · พิมพ์งาน · ถ่ายรูป */
+function createMenu() {
+  openModal({ title: 'สร้างในคลัง', body: h('div.pills.col',
+    h('button.pill', { onclick: async () => { closeModal(); const [x] = await app.store.addTasks([{ title: 'โน้ตใหม่', due_date: null, source: 'text', draft_key: 'note-' + Date.now() }]); if (x) openNoteEditor(x.id, null, { fresh: true }); }, html: ic('edit') + 'เขียนโน้ต' }),
+    h('button.pill', { onclick: () => { closeModal(); addTask('text'); }, html: ic('text') + 'พิมพ์งาน' }),
+    h('button.pill', { onclick: () => { closeModal(); addTask('camera'); }, html: ic('camera') + 'ถ่ายรูปงาน' })) });
+}
 const estH = (el, w) => {
   if (el.classList.contains('kl-ad')) return w * 1.2 + 52;
   const m = el.querySelector('.kl-media');
-  if (m.classList.contains('m-ph')) return w * (aspect.get(m.dataset.note) || 1.25) + 60;
-  if (m.classList.contains('m-note')) return 64 + (+m.dataset.lines || 46) + 52;
+  if (m.classList.contains('m-promo')) return w * 1.45 + 46;
+  if (m.classList.contains('m-ph')) return w * (aspect.get(m.dataset.note) || 1.4) + 46;
+  if (m.classList.contains('m-note')) return w * (+m.dataset.shape || 1.4) + 46;
   return w * (+m.dataset.shape || 1.25) + 38; // + เม็ดชื่อวิชาใต้ภาพ (0.53.8 สูงขึ้นจาก 30)
 };
 let layoutT = 0, lastCols = [], drawTok = 0;
@@ -193,7 +206,7 @@ function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols
 /** วางทีละใบลงคอลัมน์ที่เตี้ยกว่า → ลำดับอ่านจากบนลงล่าง ซ้าย-ขวา ยังเรียงตามวันส่ง */
 function place(cols) {
   if (!cols?.isConnected) return;
-  const cards = [...cols.querySelectorAll('.kl-card')].sort((a, b) => a.dataset.k - b.dataset.k), [l, r] = cols.children, w = (Math.min(innerWidth, 560) - 16 - 6) / 2;
+  const cards = [...cols.querySelectorAll('.kl-card')].sort((a, b) => a.dataset.k - b.dataset.k), [l, r] = cols.children, w = (Math.min(innerWidth, 560) - 10 - 4) / 2;
   let hl = 0, hr = 0;
   for (const c of cards) { const e = estH(c, w) + 6; if (hl <= hr) { l.append(c); hl += e; } else { r.append(c); hr += e; } }
 }
@@ -204,82 +217,6 @@ const PROMOS = [
   { id: 'notify', from: 'จาก SABAii', title: 'เปิดแจ้งเตือน ก่อนวันส่ง', cta: 'ตั้งค่า', img: 'assets/promo/app-notify.webp', color: '#FF8A4C', go: () => { location.hash = '#/me'; } },
   { id: 'book', from: 'จาก SABAii', title: 'สมุดโน้ต ทุกวิชา', cta: 'เปิดสมุด', img: 'assets/promo/app-book.webp', color: '#A35CFF', go: () => { location.hash = '#/notebook'; } },
 ];
-function promoSlide(p) {
-  const ext = !!p.url, attrs = ext ? { href: p.url, target: '_blank', rel: 'sponsored noopener noreferrer' } : { type: 'button', onclick: p.go };
-  const tag = ext ? 'a' : 'button';
-  return h('div.kl-slide' + (ext ? '.kl-slide-ad' : ''), { style: { '--c': p.color || '#3b4a6b' }, 'data-promo': p.id },
-    h(tag + '.kl-slide-open', { ...attrs, 'aria-label': `${ext ? 'โฆษณา' : 'ประกาศ'} · ${p.title}` },
-      p.img ? h('img', { src: p.img, alt: '', decoding: 'async', onerror: e => e.target.remove() }) : h('span.kl-slide-type', h('b', p.title))),
-    h('div.kl-slide-bar', h('div', h('small', ext ? `ได้รับการสนับสนุนจาก ${p.brand}` : p.from), h('b', String(p.title).split(' ').flatMap((w, i) => [i ? ' ' : '', h('span.nw', w)]))),
-      h(tag + '.kl-cta', { ...attrs }, p.cta || 'เยี่ยมชม')));
-}
-/* 0.49.2 สไลด์ประกาศเลื่อนเอง (เจ้าของ: "เลื่อนเองทุก 5 วิ ไปทางขวาตลอดไป")
-   ต่อท้ายด้วยสำเนาสไลด์แรก → เลื่อนถึงสำเนาแล้วกระโดดกลับสไลด์แรกเงียบ ๆ = วนขวาไม่มีวันจบ
-   นิ้วแตะอยู่ = หยุด · ปล่อยแล้วนับ 5 วิใหม่ · จุดที่เปิดอยู่ค่อย ๆ เติมเต็มใน 5 วิ (รู้ว่าอีกเดี๋ยวจะเลื่อน) · หน้าอัปเดตใหม่ = อยู่สไลด์เดิม */
-const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/></svg>';
-const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>';
-const PROMO_MS = 5000;
-let promoT = 0, promoAt = 0, promoPaused = false; // 0.50 กดหยุดแล้ว = หยุดจนกว่าจะปิดแอป (WCAG 2.2.2 ของที่เลื่อนเองต้องหยุดได้)
-function promos() {
-  clearTimeout(promoT);
-  const list = [...PROMOS], paid = adList();
-  paid.forEach((a, i) => list.splice(1 + i * 2, 0, { ...a, url: a.url }));
-  const n = list.length, items = list.map(promoSlide);
-  // 0.53.8 จุดบอกสไลด์ = ปุ่มจริง (เจ้าของ: "ให้เลื่อนหรือกดได้ · เด่นและใหญ่กว่านี้") แตะจุด = ไปสไลด์นั้น · ลากนิ้วบนแถวจุด = ไล่ดูทีละใบ
-  const dots = h('div.kl-dots', { role: 'group', 'aria-label': 'เลือกประกาศ' }, list.map((p, k) => h('button', { type: 'button', 'aria-label': `ประกาศ ${k + 1} จาก ${n} · ${p.title}` }, h('i'))));
-  const row = h('div.kl-slides', { role: 'region', 'aria-label': 'ประกาศ' }, items);
-  if (n < 2) return h('section.kl-hero2', row);
-  const twin = promoSlide(list[0]); twin.inert = true; twin.setAttribute('aria-hidden', 'true'); twin.dataset.promo += '-loop';
-  row.append(twin);
-  // 0.50 ผู้ใช้ตั้งเครื่องให้ลดการเคลื่อนไหว = ไม่เลื่อนเองเลย (ปัดดูเองได้) · คนทั่วไปยังเลื่อนเองทุก 5 วิตามที่เจ้าของสั่ง แต่มีปุ่มหยุด
-  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const auto = () => smooth && !promoPaused;
-  const gap = () => parseFloat(getComputedStyle(row).columnGap) || 0;
-  const step = () => (row.firstElementChild?.offsetWidth || row.clientWidth) + gap();
-  const at = () => Math.round(row.scrollLeft / step());
-  const jump = i => { row.style.scrollSnapType = 'none'; row.scrollLeft = i * step(); row.offsetWidth; row.style.scrollSnapType = ''; };
-  const mark = i => { promoAt = i % n; [...dots.children].forEach((d, k) => { d.classList.remove('on'); d.removeAttribute('aria-current'); if (k === promoAt) { void d.offsetWidth; d.classList.add('on'); d.setAttribute('aria-current', 'true'); } }); };
-  let held = false, endT = 0;
-  const tick = () => {
-    if (!row.isConnected) return;
-    if (held || document.hidden) return schedule();
-    row.scrollTo({ left: (at() + 1) * step(), behavior: smooth ? 'smooth' : 'auto' });
-    schedule();
-  };
-  const schedule = () => { clearTimeout(promoT); if (auto()) promoT = setTimeout(tick, PROMO_MS); };
-  const still = () => dots.classList.toggle('still', !auto());
-  row.addEventListener('scroll', () => {
-    const i = at() % n; if (i !== promoAt) mark(i);
-    clearTimeout(endT); endT = setTimeout(() => { if (at() >= n) jump(at() - n); }, 140); // ถึงสำเนาแล้ว → กลับสไลด์แรก (ภาพเหมือนกันเป๊ะ มองไม่เห็นรอยต่อ)
-  }, { passive: true });
-  const hold = () => { held = true; dots.classList.add('hold'); clearTimeout(promoT); };
-  const free = () => { if (!held) return; held = false; dots.classList.remove('hold'); mark(at() % n); schedule(); };
-  row.addEventListener('pointerdown', hold); row.addEventListener('touchstart', hold, { passive: true });
-  ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(e => row.addEventListener(e, free, { passive: true }));
-  row.addEventListener('focusin', hold); row.addEventListener('focusout', free); // ใช้คีย์บอร์ด/โปรแกรมอ่านจอ: กำลังอ่านสไลด์ไหน สไลด์นั้นไม่หนี
-  // แตะจุด / ลากบนแถวจุด: จุดที่อยู่ใต้นิ้ว (ใกล้สุดตามแนวนอน) = สไลด์ที่จะไป · นับ 5 วิใหม่หลังปล่อย
-  const go = (k, fast) => { if (k === at() % n && Math.abs(row.scrollLeft - k * step()) < 2) return; mark(k); if (fast) jump(k); else row.scrollTo({ left: k * step(), behavior: smooth ? 'smooth' : 'auto' }); }; // ลากไล่ = กระโดดทันทีตามนิ้ว · แตะ = เลื่อนนุ่ม
-  const dotAt = x => { let best = 0, bd = Infinity; [...dots.children].forEach((d, k) => { const r = d.getBoundingClientRect(), dd = Math.abs(x - (r.left + r.width / 2)); if (dd < bd) { bd = dd; best = k; } }); return best; };
-  let scrub = false;
-  dots.addEventListener('pointerdown', e => { scrub = true; dots.setPointerCapture?.(e.pointerId); hold(); go(dotAt(e.clientX)); });
-  dots.addEventListener('pointermove', e => { if (scrub) go(dotAt(e.clientX), true); });
-  const endScrub = () => { if (!scrub) return; scrub = false; free(); };
-  dots.addEventListener('pointerup', endScrub); dots.addEventListener('pointercancel', endScrub);
-  dots.addEventListener('click', e => { const b = e.target.closest('button'); if (b && e.detail === 0) { go([...dots.children].indexOf(b)); schedule(); } }); // คีย์บอร์ด (Enter/Space ไม่มี pointer)
-  const pauseBtn = smooth ? h('button.kl-pause', { type: 'button', onclick: () => {
-    promoPaused = !promoPaused; paintPause(); still(); if (promoPaused) clearTimeout(promoT); else { mark(at() % n); schedule(); }
-  } }) : '';
-  const paintPause = () => { if (!pauseBtn) return; pauseBtn.setAttribute('aria-pressed', String(promoPaused)); pauseBtn.setAttribute('aria-label', promoPaused ? 'เลื่อนประกาศต่อ' : 'หยุดเลื่อนประกาศ'); pauseBtn.innerHTML = promoPaused ? PLAY : PAUSE; };
-  paintPause(); still();
-  requestAnimationFrame(() => {
-    // ให้สไลด์สุดท้าย (สำเนา) ชิดซ้ายได้เหมือนใบอื่น → ระยะเว้นท้ายแถว
-    const pl = parseFloat(getComputedStyle(row).paddingLeft) || 0;
-    row.style.paddingRight = Math.max(pl, row.clientWidth - step() + gap() - pl) + 'px';
-    jump(promoAt); mark(promoAt); schedule();
-  });
-  return h('section.kl-hero2', row, h('div.kl-dotrow', dots, pauseBtn));
-}
-
 export function tasksView(root) {
   const t = today(), all = live(), k = norm(tv.q).trim();
   const unsent = all.filter(x => x.status !== 'done'), sent = all.filter(x => x.status === 'done');
@@ -295,10 +232,16 @@ export function tasksView(root) {
   const order = GROUPS.map(g => g.k), rank = x => order.indexOf(groupOf(x, t));
   list.sort((p, q2) => rank(p) - rank(q2) || (p.status === 'done' ? String(q2.completed_at || q2.updated_at).localeCompare(String(p.completed_at || p.updated_at)) : dueSortKey(p) - dueSortKey(q2)));
 
+  // 0.58 เจ้าของ: "ลายตา ไม่รู้จะโฟกัสอะไร" แล้ว "การ์ดห้ามทิ้งช่องว่าง ต้องเต็ม" (แบบ Pinterest)
+  //   → บอร์ดเดียวต่อกันไม่มีหัวหมวด ไม่มีแถบคั่น · ลำดับ = ใกล้ส่ง (วันนี้/พรุ่งนี้) → เลยกำหนด (เพิ่งเลยก่อน = ยังตามทัน) → ถัดไป → ส่งแล้ว
+  //   ประกาศของแอปเป็นการ์ดใบหนึ่งในบอร์ด (เดิมเป็นสไลด์ใหญ่ด้านบน)
+  const RANK = { today: 0, tomorrow: 1, late: 2, week: 3, later: 4, none: 5, done: 6 };
+  list.sort((p, q2) => RANK[groupOf(p, t)] - RANK[groupOf(q2, t)] || (groupOf(p, t) === 'late' ? dueSortKey(q2) - dueSortKey(p) : 0));
   const cols = h('div.kl-cols' + (!root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : ''), h('div.kl-col'), h('div.kl-col'));
   // 0.53.65 เล่นท่าเข้าเฉพาะการ์ดจอแรก (10 ใบแรก) · ใบที่อยู่นอกจอไม่เล่น (มองไม่เห็นอยู่แล้ว) — เดิมทุกใบเล่นพร้อมกัน งานเยอะ = เปิดหน้าคลังช้า
   const items = withAds(list), tok = ++drawTok;
-  const mk = (it, i) => { const c = it.ad ? adCard(it.ad) : pinCard(it.x, t, i < 4); c.dataset.k = i; if (i < 10) c.style.setProperty('--i', i); else c.classList.add('kl-still'); return c; };
+  if (!k && list.length) PROMOS.forEach((pr, j) => { const at = 3 + j * 8; if (at <= items.length) items.splice(at, 0, { promo: pr }); });
+  const mk = (it, i) => { const c = it.promo ? promoCard(it.promo) : it.ad ? adCard(it.ad) : pinCard(it.x, t, i < 4); c.dataset.k = i; if (i < 10) c.style.setProperty('--i', i); else c.classList.add('kl-still'); return c; };
   // 0.53.65 เพิ่งแตะเข้าหน้าคลัง (ไม่ใช่กลับจากหน้างาน/ข้อมูลเปลี่ยน) = วาด 12 ใบแรกก่อน (เต็มจอแล้ว) · ที่เหลือทยอยต่อทีละ 24 ใบหลังจอขึ้น
   //   เดิมสร้าง + จัดหน้าการ์ดทุกใบก่อนจอขึ้น งานร้อยกว่างาน = แตะแล้วค้างเกือบวินาที
   const firstN = !root.querySelector('.kl-wrap') && !tv.back && items.length > 16 ? 12 : items.length;
@@ -307,17 +250,22 @@ export function tasksView(root) {
 
   const q = h('input', { id: 'kl-q', type: 'search', placeholder: 'ค้นหาในคลัง', value: tv.q, enterkeyhint: 'search', 'aria-label': 'ค้นหาในคลัง',
     oninput: e => { tv.q = e.target.value; clearTimeout(q._t); q._t = setTimeout(() => { app.refresh(); const el = document.getElementById('kl-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 160); } });
-  const bar = h('header.kl-sbar', h('label.kl-sfield', h('span', { html: ic('search') }), q,
-    tv.q ? h('button.kl-sclear', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { tv.q = ''; app.refresh(); } })
-      : h('button.kl-scam', { type: 'button', 'aria-label': 'ถ่ายโน้ตใหม่', html: ic('camera'), onclick: () => addTask('camera') })));
+  // 0.58 หัวแบบ Pinterest: แถวเดียว ชื่อหน้า + ค้นหา + ＋ · แตะค้นหาค่อยมีช่องพิมพ์
+  const searching = tv.sopen || !!tv.q;
+  const bar = searching
+    ? h('header.kl-sbar', h('label.kl-sfield', h('span', { html: ic('search') }), q,
+        tv.q ? h('button.kl-sclear', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { tv.q = ''; app.refresh(); } }) : ''),
+      h('button.kl-scancel', { type: 'button', onclick: () => { tv.q = ''; tv.sopen = false; app.refresh(); } }, 'ยกเลิก'))
+    : h('header.kl-sbar.kl-head', h('h1.kl-htitle', { 'aria-label': 'SABAii · คลัง' }, h('span', 'SABAii')),
+      h('button.kl-hbtn', { type: 'button', 'aria-label': 'ค้นหาในคลัง', html: ic('search'), onclick: () => { tv.sopen = true; app.refresh(); requestAnimationFrame(() => document.getElementById('kl-q')?.focus()); } }),
+      h('button.kl-hbtn', { type: 'button', 'aria-label': 'สร้างใหม่', html: ic('plus'), onclick: createMenu }));
 
+  // 0.58 แถวเดียวบนสุด (เจ้าของวง "ด้านบนไม่สวย"): สถานะ + วิชา เป็นแท็บตัวหนังสือแถวเดียวกัน ขีดเส้นใต้อันที่เลือก · ไม่มีกล่อง ไม่มีตัวเลข ไม่มีไล่สี
+  const tabs = [...FILTERS.map(([key, label]) => ({ on: !tv.subj && tv.filter === key, label, go: () => { tv.filter = key; tv.subj = ''; } })),
+    ...subs.map(s2 => ({ on: tv.subj === s2.id, label: nameOf(s2), go: () => { tv.subj = s2.id; tv.filter = 'all'; } }))];
   put(root, h('div.kl-wrap.kb', { 'data-art': 'pin' }, bar,
-    k ? '' : promos(),
-    h('nav.kl-filters' + (lastF >= 0 && lastF !== fIdx && !calm() ? '.slide' : ''), { 'aria-label': 'สถานะงาน', style: { '--to': fIdx, '--from': lastF < 0 ? fIdx : lastF } }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { if (tv.filter !== key) reflow = true; tv.filter = key; app.refresh(); } },
-      label, h('em', String(n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
-    subs.length > 1 ? h('div.kl-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' }, [{ id: '', name: 'ทุกวิชา' }, ...subs].map(s =>
-      h('button.chip' + (s.id === tv.subj ? '.on' : ''), { type: 'button', 'aria-pressed': String(s.id === tv.subj), onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (tv.subj !== s.id) reflow = true; tv.subj = s.id; app.refresh(); } },
-        s.id ? h('i', { style: { background: s.color || '#69778F' } }) : '', s.id ? nameOf(s) : s.name))) : '',
+    h('nav.kl-tabs', { 'aria-label': 'กรองงาน' }, tabs.map(tb => h('button', { type: 'button', 'aria-pressed': String(tb.on),
+      onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (!tb.on) { reflow = true; tb.go(); app.refresh(); } } }, tb.label))),
     k ? h('p.kl-found', `เจอ ${list.length} งาน สำหรับ “${tv.q.trim()}”`) : '',
     list.length ? h('section.kl-board', { 'aria-label': 'งานเรียงตามวันส่ง' }, cols)
       : !all.length
@@ -326,8 +274,8 @@ export function tasksView(root) {
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
         : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : 'ส่งครบทุกงานแล้ว เก่งมาก'))));
   lastF = fIdx;
-  const chipBox = root.querySelector('.kl-chips'); if (!chipBox) chipPrev = null;
-  requestAnimationFrame(() => { if (chipBox?.isConnected) chipGlide(chipBox); lastCols.forEach(place); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
+  const tabBox = root.querySelector('.kl-tabs'); if (tabBox) tabBox.scrollLeft = chipScroll;
+  requestAnimationFrame(() => { tabBox?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); lastCols.forEach(place); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
   let i = firstN;
   const more = () => {
     if (tok !== drawTok || !cols.isConnected) return; // วาดหน้าใหม่ไปแล้ว / ออกจากหน้า = เลิก

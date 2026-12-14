@@ -216,17 +216,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.getByRole('button', { name: 'ทิ้ง', exact: true }).click(); await wait(400);
   await page.evaluate(() => window.__ui.setSnap(2)); await wait(300);
 
-  // E: หน้าคลัง · บน: แถบค้นหา + สไลด์ประกาศของแอป (ไม่ใช่งาน) · ล่าง: แท็บ + ชิปวิชา + บอร์ด 2 คอลัมน์ การ์ดสูงไม่เท่ากัน
+  // E: หน้าคลัง (0.58 แบบ Pinterest) · บน: SABAii + ค้นหา + ＋ แถวเดียว · แท็บตัวหนังสือแถวเดียว (สถานะ + วิชา) · บอร์ด 2 คอลัมน์ ประกาศเป็นการ์ดในบอร์ด
   await page.locator('#nav a[data-r="tasks"]').click();
   await page.waitForSelector('.kl-card');
-  check('คลัง: แถบค้นหา + สไลด์ประกาศ + แท็บ 3 อัน + บอร์ด 2 คอลัมน์ · ไม่มีปฏิทิน', await page.locator('#kl-q').count() === 1 && await page.locator('.kl-slide[data-promo]').count() >= 3 && await page.locator('.kl-slide[data-id]').count() === 0 && await page.locator('.kl-filters button').count() === 3 && await page.locator('.kl-col').count() === 2 && (await page.locator('.cal, .month').count()) === 0);
-  const cardIds = await page.locator('.kl-card').evaluateAll(els => els.sort((a, b) => a.dataset.k - b.dataset.k).map(e => e.dataset.id));
+  check('คลัง: หัว SABAii + ค้นหา + ＋ · แท็บสถานะ 3 อัน + วิชา แถวเดียว · บอร์ด 2 คอลัมน์ · ประกาศเป็นการ์ด · ไม่มีปฏิทิน', (await page.locator('.kl-htitle').textContent()) === 'SABAii' && await page.locator('.kl-hbtn').count() === 2 && await page.locator('.kl-tabs button').count() >= 3 && await page.locator('.kl-promo[data-promo]').count() >= 1 && await page.locator('.kl-col').count() === 2 && (await page.locator('.cal, .month').count()) === 0);
+  const cardIds = await page.locator('.kl-card:not(.kl-promo)').evaluateAll(els => els.sort((a, b) => a.dataset.k - b.dataset.k).map(e => e.dataset.id));
   const ts0 = await tasks(), byId = id => ts0.find(t => t.id === id);
   const firstDone = cardIds.findIndex(id => byId(id).status === 'done');
-  const openDues = cardIds.filter(id => byId(id).status !== 'done' && byId(id).due_date).map(id => byId(id).due_date + (byId(id).due_time || '23:59'));
-  check('คลัง: ยังไม่ส่งมาก่อน เรียงตามวันส่ง · ส่งแล้วอยู่ท้าย', cardIds.length === ts0.length && openDues.every((d, k) => !k || openDues[k - 1] <= d) && (firstDone < 0 || cardIds.slice(firstDone).every(id => byId(id).status === 'done')), cardIds.length + '/' + ts0.length);
-  const promoImgs = await page.locator('.kl-slide img').evaluateAll(els => els.map(e => [e.getAttribute('src'), e.complete && e.naturalWidth > 0]));
-  check('คลัง: รูปสไลด์ประกาศโหลดได้ · อยู่ใน assets/ (src/landing ไม่ถูกคัดไปที่ /app/)', promoImgs.length >= 3 && promoImgs.every(([src, ok]) => ok && src.startsWith('assets/')), JSON.stringify(promoImgs));
+  // 0.58 ลำดับ: ใกล้ส่ง (วันนี้/พรุ่งนี้) → เลยกำหนด (เพิ่งเลยก่อน) → ถัดไป → ส่งแล้ว
+  const td = await page.evaluate(() => new Date().toLocaleDateString('sv-SE')), tm = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toLocaleDateString('sv-SE'); });
+  const rk = t => t.status === 'done' ? 3 : !t.due_date ? 2 : t.due_date < td ? 1 : t.due_date <= tm ? 0 : 2;
+  const rks = cardIds.map(id => rk(byId(id))), lateDues = cardIds.filter(id => rk(byId(id)) === 1).map(id => byId(id).due_date);
+  check('คลัง: ใกล้ส่งก่อน → เลยกำหนด (ใหม่ก่อน) → ถัดไป → ส่งแล้วอยู่ท้าย', cardIds.length === ts0.length && rks.every((r, k) => !k || rks[k - 1] <= r) && lateDues.every((d, k) => !k || lateDues[k - 1] >= d) && (firstDone < 0 || cardIds.slice(firstDone).every(id => byId(id).status === 'done')), cardIds.length + '/' + ts0.length + ' ' + rks.join(''));
+  const promoImgs = await page.locator('.kl-promo img').evaluateAll(els => els.map(e => [e.getAttribute('src'), e.complete && e.naturalWidth > 0]));
+  check('คลัง: รูปการ์ดประกาศโหลดได้ · อยู่ใน assets/ (src/landing ไม่ถูกคัดไปที่ /app/)', promoImgs.length >= 1 && promoImgs.every(([src, ok]) => ok && src.startsWith('assets/')), JSON.stringify(promoImgs));
   // 0.57 การ์ดข้อความ = 3 ระดับ: ป้ายวันส่ง → ชื่อ → ตัวอย่าง ≤3 บรรทัด · ไม่มีติ๊ก/หัวข้อ/รูปบนหน้าการ์ด · ชื่อไม่ทับป้าย
   const notesF = await page.locator('.kl-media.m-note').evaluateAll(els => els.map(m => { const c = m.querySelector('.kl-chip'), t = m.querySelector('.kl-ntitle'), p = m.querySelector('.kl-nprev');
     const lh = p ? parseFloat(getComputedStyle(p).lineHeight) : 0;
@@ -241,16 +244,31 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator(`.kl-card[data-id="${firstId}"] .kl-chk`).click(); await wait(900);
   await page.locator(`.kl-card[data-id="${firstId}"] .kl-chk.is-on`).click(); await wait(400);
   check('คลัง: กดผิด → แตะติ๊กเขียวอีกที งานกลับเป็นยังไม่ส่ง', (await tasks()).find(t => t.id === firstId).status !== 'done' && await page.locator(`.kl-card[data-id="${firstId}"] .kl-chk.is-on`).count() === 0);
-  await page.locator('.kl-filters button', { hasText: 'ส่งแล้ว' }).click(); await wait(300);
+  await page.locator('.kl-tabs button', { hasText: 'ส่งแล้ว' }).click(); await wait(300);
   check('คลัง: แท็บส่งแล้ว → เหลือแต่งานที่ส่งแล้ว', (await page.locator('.kl-card').evaluateAll(els => els.map(e => e.dataset.id))).every(id => byId(id).status === 'done'));
-  await page.locator('.kl-filters button', { hasText: 'ทั้งหมด' }).click(); await wait(300);
+  await page.locator('.kl-tabs button', { hasText: 'ทั้งหมด' }).click(); await wait(300);
   const fri = (await tasks()).find(t => /หน้า 20/.test(t.title));
+  await page.locator('.kl-hbtn[aria-label="ค้นหาในคลัง"]').click(); await wait(300);
   await page.locator('#kl-q').fill('หน้า 20'); await wait(500);
-  check('คลัง: ค้นหา → เหลือเฉพาะงานที่ตรง · สไลด์ซ่อน', await page.locator('.kl-card').count() === 1 && await page.locator(`.kl-card[data-id="${fri.id}"]`).count() === 1 && await page.locator('.kl-slide').count() === 0);
-  await page.locator('.kl-sclear').click(); await wait(400);
-  check('คลัง: ล้างคำค้น → สไลด์กลับมา', await page.locator('.kl-slide').count() >= 1);
-  await page.locator('.kl-slide[data-promo="book"] .kl-cta').click(); await wait(400);
-  check('คลัง: ปุ่มบนสไลด์ประกาศพาไปหน้าในแอป (สมุด)', /#\/notebook/.test(page.url()));
+  check('คลัง: ค้นหา → เหลือเฉพาะงานที่ตรง · การ์ดประกาศซ่อน', await page.locator('.kl-card').count() === 1 && await page.locator(`.kl-card[data-id="${fri.id}"]`).count() === 1 && await page.locator('.kl-promo').count() === 0);
+  await page.locator('.kl-scancel').click(); await wait(400);
+  check('คลัง: ยกเลิกค้นหา → หัว SABAii + การ์ดประกาศกลับมา', await page.locator('.kl-htitle').count() === 1 && await page.locator('.kl-promo').count() >= 1);
+  await page.locator('.kl-promo[data-promo="room"] .kl-open').click(); await wait(400);
+  check('คลัง: แตะการ์ดประกาศพาไปหน้าในแอป (ห้อง)', /#\/room/.test(page.url()));
+  // 0.58 ปุ่ม ＋ ในคลัง → เขียนโน้ต: หน้าโน้ตเต็มจอ ตั้งหัวข้อได้ · ปิดโดยไม่เขียน = ไม่เหลือการ์ดเปล่า
+  await page.locator('#nav a[data-r="tasks"]').click(); await page.waitForSelector('.kl-card');
+  const nBefore = (await tasks()).length;
+  await page.locator('.kl-hbtn[aria-label="สร้างใหม่"]').click(); await wait(400);
+  await page.locator('.modal').getByRole('button', { name: 'เขียนโน้ต' }).click(); await page.waitForSelector('#ned .ned-ht'); await wait(300);
+  await page.locator('#ned .ned-done').click(); await wait(800);
+  check('0.58 คลัง: ＋ เขียนโน้ต แล้วปิดเลย → ไม่เหลือการ์ดเปล่า', (await tasks()).length === nBefore);
+  await page.locator('.kl-hbtn[aria-label="สร้างใหม่"]').click(); await wait(400);
+  await page.locator('.modal').getByRole('button', { name: 'เขียนโน้ต' }).click(); await page.waitForSelector('#ned .ned-ht'); await wait(300);
+  await page.keyboard.type('สูตรเคมี'); await page.keyboard.press('Enter'); await page.keyboard.type('n = m / M'); await wait(700);
+  await page.locator('#ned .ned-done').click(); await wait(900);
+  const made = (await tasks()).find(t => t.title === 'สูตรเคมี');
+  check('0.58 คลัง: ＋ เขียนโน้ต → การ์ดใหม่ชื่อ "สูตรเคมี" อยู่ในคลัง', !!made && await page.locator(`.kl-card[data-id="${made?.id}"]`).count() === 1);
+  if (made) await page.evaluate(id => window.__sabaii.removeTask(id), made.id);
   await page.locator('#nav a[data-r="tasks"]').click(); await page.waitForSelector('.kl-card');
   await shot('06-tasks-month');
   // 0.49.1 แตะการ์ด = หน้างานนั้นจริง ๆ (ไม่ใช่หน้าโน้ต) · ติ๊กส่งได้ในหน้า · กลับมาบอร์ดเดิม
