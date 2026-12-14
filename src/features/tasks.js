@@ -199,7 +199,7 @@ let layoutT = 0, lastCols = [], drawTok = 0;
 function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(place), 120); }
 /** วางทีละใบลงคอลัมน์ที่เตี้ยกว่า → ลำดับอ่านจากบนลงล่าง ซ้าย-ขวา ยังเรียงตามวันส่ง */
 function place(cols) {
-  if (!cols?.isConnected) return;
+  if (!cols?.isConnected || cols.classList.contains('kl-hrow')) return;
   const cards = [...cols.querySelectorAll('.kl-card')].sort((a, b) => a.dataset.k - b.dataset.k), [l, r] = cols.children, w = (Math.min(innerWidth, 560) - 16 - 6) / 2;
   let hl = 0, hr = 0;
   for (const c of cards) { const e = estH(c, w) + 6; if (hl <= hr) { l.append(c); hl += e; } else { r.append(c); hr += e; } }
@@ -305,13 +305,15 @@ export function tasksView(root) {
   // 0.58 เจ้าของ: "ยังอ่านยาก ลายตา ไม่รู้จะโฟกัสอะไร" → แบ่งเป็นหมวดมีหัวข้อ (เลยกำหนด / วันนี้ / พรุ่งนี้ …) แต่ละหมวดมีบอร์ด 2 คอลัมน์ของตัวเอง
   //   หมวดเลยกำหนดพับไว้ เห็นแค่แถวแรก (ค้างล่าสุดก่อน = ยังทันตาม) → งานวันนี้/พรุ่งนี้ขึ้นมาในจอแรก · แตะ "ดูอีก N งาน" กางทั้งหมด
   const enter = !root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : '';
-  const mkCols = () => h('div.kl-cols' + enter, h('div.kl-col'), h('div.kl-col'));
+  // ชั่วคราว (ให้เจ้าของเลือก): sabaii.klfx = f แถวเลื่อนข้างต่อหมวดแบบ fastwork · p หัวเบาแบบ Pinterest (สไลด์ย้ายลงใต้หมวดแรก)
+  const FX = (() => { try { return localStorage.getItem('sabaii.klfx') || ''; } catch { return ''; } })();
+  const mkCols = () => FX === 'f' && !(k || tv.filter === 'done') ? h('div.kl-hrow', h('div.kl-hin')) : h('div.kl-cols' + enter, h('div.kl-col'), h('div.kl-col'));
   const secs = [];
   if (k || tv.filter === 'done') secs.push({ list, cols: mkCols() });
   else for (const g of SECS) {
     let gl = list.filter(x => g.of.includes(groupOf(x, t))); if (!gl.length) continue;
     let more = 0;
-    if (g.k === 'late') { gl = gl.reverse(); if (!tv.lateOpen && gl.length > 2 && list.length > gl.length) { more = gl.length - 2; gl = gl.slice(0, 2); } }
+    if (g.k === 'late') { gl = gl.reverse(); if (FX !== 'f' && !tv.lateOpen && gl.length > 2 && list.length > gl.length) { more = gl.length - 2; gl = gl.slice(0, 2); } }
     secs.push({ g, list: gl, more, n: gl.length + more, cols: mkCols() });
   }
   const cols = secs[0]?.cols || mkCols();
@@ -325,7 +327,8 @@ export function tasksView(root) {
   const firstN = !root.querySelector('.kl-wrap') && !tv.back && items.length > 16 ? 12 : items.length;
   items.slice(0, firstN).forEach((it, i) => it.cols.firstChild.append(mk(it, i)));
   lastCols = secs.map(sc => sc.cols); reflow = false; flip = '';
-  const board = secs.map(sc => sc.g ? h('section.kl-sec', { 'aria-label': sc.g.t },
+  const board = secs.map((sc, si) => sc.g ? h('section.kl-sec', { 'aria-label': sc.g.t },
+    FX === 'p' && si === 1 && !k ? promos() : '',
     h('h3.kl-sech', sc.g.t, h('em', String(sc.n))), sc.cols,
     sc.more ? h('button.kl-secmore', { type: 'button', onclick: () => { tv.lateOpen = true; app.refresh(); } }, `ดูอีก ${sc.more} งานที่เลยกำหนด`) : '') : sc.cols);
 
@@ -335,8 +338,8 @@ export function tasksView(root) {
     tv.q ? h('button.kl-sclear', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { tv.q = ''; app.refresh(); } })
       : h('button.kl-scam', { type: 'button', 'aria-label': 'ถ่ายโน้ตใหม่', html: ic('camera'), onclick: () => addTask('camera') })));
 
-  put(root, h('div.kl-wrap.kb', { 'data-art': 'pin' }, bar,
-    k ? '' : promos(),
+  put(root, h('div.kl-wrap.kb', { 'data-art': 'pin', 'data-fx': FX }, bar,
+    k || (FX === 'p' && secs.length > 1) ? '' : promos(),
     h('nav.kl-filters' + (lastF >= 0 && lastF !== fIdx && !calm() ? '.slide' : ''), { 'aria-label': 'สถานะงาน', style: { '--to': fIdx, '--from': lastF < 0 ? fIdx : lastF } }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { if (tv.filter !== key) reflow = true; tv.filter = key; app.refresh(); } },
       label, h('em', String(n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
     subs.length > 1 ? h('div.kl-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' }, [{ id: '', name: 'ทุกวิชา' }, ...subs].map(s =>

@@ -5851,3 +5851,25 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 .kl-wrap.kb .kl-pin .kl-pcap { padding: 8px 8px 10px 14px; align-items: center; }
 .kl-wrap.kb .kl-pin .kl-media.m-ph + .kl-pcap, .kl-wrap.kb .kl-pin .kl-open:has(.m-ph) + .kl-pcap { padding-top: 9px; }
 .kl-wrap.kb .kl-col { gap: 8px; }
+
+/* ชั่วคราว 0.58 ตัวเลือก F (แถวเลื่อนข้างต่อหมวด · การ์ดขนาดเท่ากัน) */
+.kl-wrap.kb .kl-hrow { margin: 0 -16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding: 0 16px; }
+.kl-wrap.kb .kl-hrow::-webkit-scrollbar { display: none; }
+.kl-wrap.kb .kl-hin { display: flex; gap: 10px; padding: 0 16px 4px; width: max-content; }
+.kl-wrap.kb .kl-hin .kl-card { flex: none; width: 42vw; max-width: 200px; scroll-snap-align: start; display: flex; flex-direction: column; }
+.kl-wrap.kb .kl-hin .kl-open { display: block; }
+.kl-wrap.kb .kl-hin .kl-media { aspect-ratio: 1 / 1 !important; height: auto; }
+.kl-wrap.kb .kl-hin .kl-media.m-ph img { width: 100%; height: 100%; object-fit: cover; }
+.kl-wrap.kb .kl-hin .kl-media.m-note { padding-top: 48px; overflow: hidden; }
+.kl-wrap.kb .kl-hin .kl-media.m-note .kl-nprev { -webkit-line-clamp: 2; }
+.kl-wrap.kb .kl-hin .kl-pcap { margin-top: auto; }
+.kl-wrap.kb .kl-hin .kl-pmeta b { -webkit-line-clamp: 2; }
+.kl-wrap.kb[data-fx="f"] .kl-sec + .kl-sec { margin-top: 22px; }
+/* ตัวเลือก P (หัวเบาแบบ Pinterest: แท็บสถานะเป็นตัวหนังสือขีดเส้นใต้ · สไลด์อยู่ระหว่างหมวด) */
+.kl-wrap.kb[data-fx="p"] .kl-filters { background: none !important; box-shadow: none !important; gap: 22px; padding: 0 4px; border-radius: 0; }
+.kl-wrap.kb[data-fx="p"] .kl-filters::before { display: none; }
+.kl-wrap.kb[data-fx="p"] .kl-filters button { flex: none; padding: 12px 0 10px; color: #7A7694; background: none; }
+.kl-wrap.kb[data-fx="p"] .kl-filters button[aria-pressed="true"] { color: var(--kl-ink); }
+.kl-wrap.kb[data-fx="p"] .kl-filters button[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; border-radius: 2px; background: var(--kl-ink); }
+.kl-wrap.kb[data-fx="p"] .kl-filters em, .kl-wrap.kb[data-fx="p"] .kl-filters button[aria-pressed="true"] em { background: none; color: inherit; padding: 0; opacity: .6; }
+.kl-wrap.kb[data-fx="p"] .kl-sec .kl-hero2 { margin-bottom: 18px; }
