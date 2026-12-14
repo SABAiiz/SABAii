@@ -508,6 +508,8 @@ function card(c, showDate = true) {
   return talk ? h('div.rm-cwrap', el, talk) : el;
 }
 
+/** ฉันส่งงานนี้แล้ว (การ์ดของห้อง หรืองานในงานฉันที่ผูกไว้) */
+const myDone = c => c.status === 'done' || mineTask(c)?.status === 'done';
 /** 0.55 "ของฉัน" บนการ์ด แยกจากวงแหวน "ทั้งห้อง": ยังไม่ส่ง / กำลังทำ / ส่งแล้ว · ยังไม่อยู่ในงานฉัน = ปุ่ม + ใส่งานฉัน */
 function myChip(c) {
   if (beforeMe(c)) return '';
@@ -744,9 +746,12 @@ function setTab(k) {
 /* ---- 0.54 แท็บ ฟีด: เกิดอะไรในห้อง — รอยืนยัน → งานที่รีบที่สุด → โพสต์งาน (ใหม่ก่อน) พร้อมว่าใครส่งแล้ว + คุยใต้โพสต์ ---- */
 function feedTab(v, top) {
   const pend = v.cards.filter(c => stateOf(c) === 'pending');
-  const posts = v.cards.filter(c => stateOf(c) === 'live' && c !== top && !beforeMe(c) && !(isEvent(c) && c.due_date && daysBetween(today(), c.due_date) < 0))
+  // 0.56.4 เจ้าของ: "ฟีดที่เคยทำแล้วไม่ต้องแสดง" → งานที่ฉันส่งแล้วไม่อยู่ในฟีด (ยังดูได้ในแท็บ งาน › เสร็จ)
+  const posts = v.cards.filter(c => stateOf(c) === 'live' && c !== top && !beforeMe(c) && !(isEvent(c) && c.due_date && daysBetween(today(), c.due_date) < 0) && !(!isEvent(c) && myDone(c)))
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
-  if (!pend.length && !top && !posts.length) return h('div.rm-empty', h('b', 'ยังไม่มีการ์ดของห้อง'), h('small', EMPTY_TIP[kindOf()]));
+  if (!pend.length && !top && !posts.length) return v.cards.some(c => stateOf(c) === 'live')
+    ? h('div.rm-empty', h('b', 'ส่งครบทุกงานแล้ว'), h('small', 'งานที่ส่งแล้วอยู่ในแท็บ งาน › เสร็จ'))
+    : h('div.rm-empty', h('b', 'ยังไม่มีการ์ดของห้อง'), h('small', EMPTY_TIP[kindOf()]));
   return h('div.rm2-feed',
     pend.length ? h('div.rm-cards', pend.map(c => card(c))) : '',
     top ? (isEvent(top) ? eventHero(top, v) : hero(top, v)) : '',

@@ -11,7 +11,7 @@ import { toneOf } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
 import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-import { addTask, addNote, editTask, noteEl } from './add.js';
+import { addTask, addNote, editTask, editNote, noteEl } from './add.js';
 import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
 import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
@@ -39,6 +39,7 @@ const setLowVar = () => {
   const lo = lowNow() + safeB, de = document.documentElement.style;
   de.setProperty('--low', lo + 'px');
   de.setProperty('--rowlow', (focusOn ? FLOW : LOW) + safeB + 'px'); // แถวรูปไม่หดตอนกล่องถามขึ้น
+  de.setProperty('--midvis', snapPx()[1] + 'px'); // 0.56 แผ่นครึ่งจอ = การ์ดงานของโน้ตด้านบน
   de.setProperty('--fcover', Math.max(120, innerHeight - 64 - (FLOW + safeB) - 50 - 24) + 'px'); // ความสูงหน้าปก (แถวรูปสูงลบขอบบนล่าง 12+12)
 };
 function fitAsk(on) {
@@ -111,15 +112,32 @@ const isNoteMode = () => document.body.classList.contains('note-mode');
 let hintEl = null, lastSnap = 2, stageDim = null, noteUi = null, sheetH = 0;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const setOnce = (el, k, v) => { if (el.style.getPropertyValue(k) !== v) el.style.setProperty(k, v); };
+/* 0.56 แผ่นครึ่งจอ = การ์ดของงานในรูปด้านบน (เจ้าของ: "ครึ่งนี้อยากให้เป็นหน้าโน้ต" → แผ่นล่างครึ่งจอเป็นของโน้ต)
+   ชื่องาน · วันส่ง · ตั้งเวลา/เริ่มทำ · โน้ตของงาน · ปุ่มจดงานใหม่อยู่ตอนดันแผ่นขึ้นเต็มจอ · ไม่มีงานค้าง = แผ่นครึ่งจอแบบเดิม */
+const hasMidNote = () => !wallOn && !!task(pages[cur]);
+const midNoteAt = v => !isNoteMode() && hasMidNote() && v < (snapPx()[1] + snapPx()[2]) / 2;
+/* 0.56.1 ลื่นตอนลาก (เจ้าของ: "ติด ๆ ขัด ๆ"): หน้าจดงาน ↔ การ์ดงาน ค่อย ๆ จางสลับตามนิ้วระหว่างครึ่งจอกับเต็มจอ
+   (0.56.0 สลับทันทีที่กึ่งกลาง + ความลึกของรูปกระโดด) · โหมดโน้ต/ไม่มีงาน = ปล่อยให้ CSS คุมเหมือนเดิม */
+let paneMixOn = false;
+function paneMix(v) {
+  if (isNoteMode() || !hasMidNote()) {
+    if (paneMixOn) { paneMixOn = false; paneHome.style.removeProperty('opacity'); paneNote.style.removeProperty('opacity'); }
+    return;
+  }
+  const [, mid, hi] = snapPx(), q = Math.max(0, Math.min(1, (v - mid) / Math.max(1, hi - mid)));
+  const c = x => Math.max(0, Math.min(1, x)), qh = c((q - .5) / .2), qn = c((.5 - q) / .2); // อันหนึ่งจางออกหมดก่อนอีกอันขึ้น ไม่ซ้อนตัวหนังสือกัน
+  paneMixOn = true;
+  setOnce(paneHome, 'opacity', qh.toFixed(3)); setOnce(paneNote, 'opacity', qn.toFixed(3));
+}
 function pullDepth(v) {
-  const [lo, , hi] = snapPx(), p = Math.max(0, Math.min(1, (hi - v) / Math.max(1, hi - lo)));
+  const [lo, mid, hi] = snapPx(), p = Math.max(0, Math.min(1, (hi - v) / Math.max(1, hi - (hasMidNote() ? mid : lo)))); // มีงาน: ครึ่งจอลงไป = รูปด้านบนสว่างเต็ม ไม่ย่อ (ต่อเนื่อง ไม่กระโดด)
   stageDim ||= $('#stage-dim');
   if (stageDim) setOnce(stageDim, 'opacity', ((1 - p) * .32).toFixed(3));
   const sc = p > .995 || reduceMotion.matches ? 'none' : `scale(${(.9 + .1 * p).toFixed(4)})`;
   setOnce(stage, 'transform', sc); if (wallEl) setOnce(wallEl, 'transform', sc);
   hintEl ||= $('.grab .hint');
-  const hint = sheet.classList.contains('dragging') && v < snapPx()[1] - 12 ? 'ปล่อยเพื่อดูโน้ต' : isNoteMode() ? 'ดึงขึ้น กลับหน้าแรก' : 'ดึงลง ดูรูปโน้ตที่จดไว้';
-  if (hintEl && hintEl.textContent !== hint) hintEl.textContent = hint;
+  const hint = sheet.classList.contains('dragging') && v < snapPx()[1] - 12 ? 'ปล่อยเพื่อดูโน้ต' : isNoteMode() ? 'ดึงขึ้น กลับหน้าแรก' : document.body.classList.contains('mid-note') ? 'ดึงขึ้น · จดงานใหม่' : 'ดึงลง ดูรูปโน้ตที่จดไว้';
+  if (hintEl && hintEl.textContent !== hint) { hintEl.textContent = hint; hintEl.classList.toggle('up', hint.startsWith('ดึงขึ้น')); } // 0.56.1 ลูกศรชี้ขึ้นเฉพาะคำใบ้ ดึงขึ้น
 }
 function setVis(v) {
   vis = v;
@@ -127,7 +145,6 @@ function setVis(v) {
   setOnce(sheet, 'transform', `translate3d(0,${(sheetH - v).toFixed(1)}px,0)`);
   noteUi ||= $('#note-ui');
   if (isNoteMode() || v < snapPx()[1]) setOnce(noteUi, '--sheet-vis', Math.round(v) + 'px'); // ปุ่มลอยตามขอบแผ่น (เห็นเฉพาะตอนดูโน้ต)
-  pullDepth(v);
   const full = v >= snapPx()[2] - 2;
   if (full !== sheet.classList.contains('full')) sheet.classList.toggle('full', full);
   const snap = ['low', 'mid', 'top'][snapIdx];
@@ -139,6 +156,10 @@ function setVis(v) {
     if (nm) { syncNote(); if (!history.state?.note) pushBack({ note: 1 }); } // 0.22.5: เปิดกลับมา = ค้างที่งาน/โน้ตเดิม (ไม่รีเซ็ตไปงานแรก)
     else { fromWall = false; setWall(false); if (extra) { extra = null; renderStage(); } } // ออกจากโหมดโน้ต = เอางานที่เปิดชั่วคราวออก + ปิดคลัง
   }
+  const mn = midNoteAt(v); // 0.56 หลังสลับโหมดโน้ต (ขึ้นจากหน้าโน้ตมาครึ่งจอ = การ์ดงาน ไม่ใช่หน้าจดงาน)
+  if (mn !== document.body.classList.contains('mid-note')) document.body.classList.toggle('mid-note', mn);
+  paneMix(v);
+  pullDepth(v);
 }
 export function setSnap(i, fromBack = false, felt = false) {
   snapIdx = Math.max(0, Math.min(2, i));
@@ -163,7 +184,7 @@ function fitPx() {
   const s = snapPx(), top = fp.getBoundingClientRect().top - sheet.getBoundingClientRect().top;
   let h = 0; [...fp.children].forEach((c, i) => { h += (c.classList.contains('fpaper') ? Math.max(c.scrollHeight, c.offsetHeight) : c.offsetHeight) + (i ? 12 : 0); });
   const fit = Math.round(top + h + 16 + safeB);
-  return fit > s[0] + 40 ? Math.min(fit, s[1] - 70) : 0;
+  return fit > s[0] + 100 ? Math.min(fit, s[1] - 70) : 0; // 0.56.2 โผล่เพิ่มไม่ถึง 100px = ไม่ต้องหยุด (เดิม 40 → ปัดขึ้นแล้วขยับนิดเดียว ดูเหมือนติด)
 }
 /** ปล่อยนิ้ว → ไปจุดที่ใกล้ที่สุด โดยนับแรงปัดด้วย (ปัดเร็วข้ามจุดได้) */
 function settle(hist, from = vis) {
@@ -171,9 +192,15 @@ function settle(hist, from = vis) {
   const [t0, y0] = hist[0], [t1, y1] = hist[hist.length - 1];
   const v = (y1 - y0) / Math.max(1, t1 - t0); // พิกเซล/มิลลิวินาที (+ = ลง)
   const target = vis - v * 180, s = snapPx();
-  const stops = [[s[0], 0], ...(fitCache ? [[fitCache, 'fit']] : []), [s[1], 1], [s[2], 2]];
+  // 0.56.2 ปัดขึ้นจากหน้าโน้ต = ข้ามครึ่งจอ (ครึ่งจอเป็นการ์ดงานเดียวกันแล้ว · เดิมต้องปัด 3 ครั้งกว่าจะถึงหน้าหลัก เจ้าของ: "ปัดขึ้นยาก")
+  const skipMid = from < s[1] - 20 && target > from && hasMidNote();
+  const stops = [[s[0], 0], ...(fitCache ? [[fitCache, 'fit']] : []), ...(skipMid ? [] : [[s[1], 1]]), [s[2], 2]];
   let best = stops[0]; stops.forEach(st => { if (Math.abs(st[0] - target) < Math.abs(best[0] - target)) best = st; });
-  if (fitCache && from < fitCache - 2 && target > fitCache) best = [fitCache, 'fit']; // 0.53.42 ปัดขึ้นจากด้านล่าง = หยุดที่ "เห็นข้อมูลครบ" ก่อนเสมอ ปัดอีกทีค่อยขึ้นหน้าหลัก
+  // 0.56.2 ปัดตั้งใจ (นับแรงปัดแล้วเกิน 60px) แต่จุดใกล้สุดยังเป็นจุดเดิม = ไปจุดถัดไปตามทิศนิ้ว (เดิมปัดสั้น ๆ แล้วเด้งกลับที่เดิม)
+  const home = stops.reduce((a, st) => Math.abs(st[0] - from) < Math.abs(a[0] - from) ? st : a);
+  if (skipMid && target > innerHeight * .5) best = [s[2], 2]; // 0.56.3 ปัดขึ้นจากหน้าโน้ตแล้วปล่อยเลยกลางจอ = หน้าหลักเสมอ
+  if (best === home && Math.abs(target - from) > 60) best = (target > from ? stops.find(st => st[0] > from + 2) : [...stops].reverse().find(st => st[0] < from - 2)) || best;
+  if (fitCache && from < fitCache - 2 && target > fitCache && target < innerHeight * .5) best = [fitCache, 'fit']; // 0.56.3 ลากเลยกลางจอ = ขึ้นหน้าหลักเลย (เดิมลากเกือบสุดแล้วตกกลับมาที่จุดนี้ เจ้าของ: "ปักเกือบสุดมันยังลง") · 0.53.42 ปัดขึ้นจากด้านล่าง = หยุดที่ "เห็นข้อมูลครบ" ก่อนเสมอ ปัดอีกทีค่อยขึ้นหน้าหลัก
   if (best[1] === 'fit') { over(0); if (snapIdx !== 0) snapIdx = 0; paneFit(fitCache); setVis(fitCache); navigator.vibrate?.(8); return; }
   setSnap(best[1], false, true);
 }
@@ -243,7 +270,7 @@ function initSheetDrag() {
   sheet.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
   $('.grab').addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setSnap(snapIdx - 1); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); fitCache = fitPx(); if (fitCache && snapIdx === 0 && vis < fitCache - 2) { paneFit(fitCache); setVis(fitCache); return; } setSnap(snapIdx + 1); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); fitCache = fitPx(); if (fitCache && snapIdx === 0 && vis < fitCache - 2) { paneFit(fitCache); setVis(fitCache); return; } setSnap(snapIdx === 0 && hasMidNote() ? 2 : snapIdx + 1); }
   });
 
   // แผ่นเต็มจอ + รายการเลื่อนอยู่บนสุด + นิ้วดึงลง → แผ่นลงตามนิ้ว (เหมือน Bolt) · นอกนั้นเลื่อนรายการตามปกติ
@@ -340,6 +367,7 @@ export function goPage(i, smooth = true) {
   clearTimeout(landT);
   if (smooth) landT = setTimeout(() => { const want = cur * innerHeight; if (isNoteMode() && Math.abs(stage.scrollTop - want) > 1) stage.scrollTo({ top: want, behavior: 'instant' }); }, 900); // ให้ตรงหน้าพอดี (เคยค้างเหลื่อม 2px)
   syncNote();
+  if (sheet) { document.body.classList.toggle('mid-note', midNoteAt(vis)); paneMix(vis); pullDepth(vis); } // 0.56 งานหมด/มีงานแรก ตอนแผ่นอยู่ครึ่งจอ
   depth();
 }
 /* ความลึกของชั้นโน้ต (ทำงานเฉพาะตอนดูโน้ต · ปิดเมื่อเครื่องตั้งลดการเคลื่อนไหว)
@@ -468,7 +496,7 @@ function syncNote() {
   const nx = t.status === 'done' ? ranked().find(x => x.id !== t.id) : task(pages[cur + 1]);
   fitAsk(false);
   paneNote.replaceChildren(...notePane(t, s, notesOf(t.id), timer, {
-    edit: () => editTask(t.id), add: kind => addNote(t.id, kind), start: () => start(t.id), finish: () => finish(t.id), finishAt: sec => finish(t.id, sec),
+    edit: () => editTask(t.id), add: kind => addNote(t.id, kind), editNote, start: () => start(t.id), finish: () => finish(t.id), finishAt: sec => finish(t.id, sec),
     elapsed: () => focusElapsed(t), plan: focusPlan(t), onTick: f => ticks.push(f), fit: fitAsk,
     pause: () => pauseTask(t.id), resume: () => resumeTask(t.id), setPlan: d => stepPlan(t.id, d),
     doneToday: S().tasks.filter(x => !x.deleted_at && x.status === 'done' && x.completed_at && new Date(x.completed_at).toDateString() === new Date().toDateString()).length,
