@@ -6501,3 +6501,37 @@ body:is(.note-mode, .mid-note).focus-on #sheet.dragging { transition: none; }
 #page .kl-wrap .kl-pin .kl-chk svg { opacity: 1; width: 15px; height: 15px; }
 #page .kl-wrap .kl-pin .kl-chk.is-on { background: #1FA971; color: #fff; box-shadow: none !important; }
 .kl-wrap.kb .kl-card.is-done .kl-media { opacity: .5; filter: none; }
+
+/* ---- 0.57.5 เจ้าของ: "ตรวจสอบพวกสีหรืออะไรที่ดูเหมือน ai แล้วแก้มัน" → ใช้สีเรียบของแอป (#0A6CF1 ฟ้า · #0B1B4D กรมท่า · ขาว)
+   เอาออก: เงาเรืองสีฟ้า/ม่วง/เขียว/ส้มใต้ปุ่มและกล่อง (ใช้เงากรมท่าบาง ๆ แทน) · ไล่สีม่วง→ฟ้า · วงรูปโปรไฟล์สีรุ้ง · แสงมุมบนปก/ไทล์
+   · แสงขาวเคลือบปุ่มหลัก · พื้นไล่สีลาเวนเดอร์หน้าฉัน
+   คงไว้ (เจ้าของเลือกเอง): เม็ดเมนูล่าง + ชื่อหน้าแรก (--name-grad) · แถบรุ้งในคลัง · สีวิชา · สีบทบาทในห้อง · สีพาสเทลของไทล์ · เมนูแก้วเบลอ ---- */
+:root { --flat-sh: 0 6px 14px -10px rgba(11,27,77,.45); --seg-on-sh: var(--flat-sh); }
+.np-btn.big { box-shadow: var(--flat-sh); }
+/* ปุ่มหลัก: สีทึบ ไม่มีแสงเคลือบ */
+:is(.btn.primary, .pbtn.p, .cta, .ch-send, .rm-hbtn.p):not(:disabled) { background-image: none; box-shadow: var(--flat-sh); }
+.pane-note .cta:not(.doing):not(.slide) { background: #0A6CF1; box-shadow: var(--flat-sh); }
+body { --n-1bg: #0A6CF1; } /* ปุ่มเริ่มทำ (ธีมโน้ตแบบแรก): ฟ้าทึบ · ธีมอื่นตั้งค่าเองทับใน body.nt-* */
+.ob-done, .lb-dock .lb-shoot, .seg.lmode::before { box-shadow: var(--flat-sh); }
+.pane-home .search .chip[aria-expanded="true"], .cal-d[aria-pressed="true"] { box-shadow: none; }
+.pf-btns .pbtn.p, .pf-btns .pbtn.p:not(:disabled) { box-shadow: var(--flat-sh); }
+.tr-badge { background: #0A6CF1; box-shadow: var(--flat-sh); }
+.ch-app { background: #0A6CF1; }
+.sk-tool[data-tool="add"] { color: #0A6CF1; }
+.sk-tool[data-tool="add"][aria-pressed="true"] { background: #0A6CF1; }
+/* ไทล์หน้าแรก: สีพาสเทลเดิม แต่เป็นสีเดียวเรียบ ไม่มีแสงมุม · เงากรมท่าแทนเงาสี (ยังแยกจากพื้นชัดตาม 0.53.18) */
+.pane-home .tile[data-art="attach"] { background: #E4D8FF; box-shadow: inset 0 0 0 1px rgba(91,74,138,.18), 0 14px 24px -16px rgba(11,27,77,.5); }
+.pane-home .tile[data-art="type"] { background: #D8F3E4; box-shadow: inset 0 0 0 1px rgba(61,107,82,.18), 0 14px 24px -16px rgba(11,27,77,.5); }
+.pane-home .tile[data-art="speak"] { box-shadow: 0 14px 24px -16px rgba(11,27,77,.6); }
+/* รูปโปรไฟล์: วงสีเดียว (ฟ้าแอป) แทนวงรุ้ง */
+.avatar.grad { background: #0A6CF1; }
+.pf-ring { background: #0A6CF1; }
+.me4-av.new { background: #0A6CF1; }
+.me4-av > span { background: #DCE6FA; }
+/* หน้าฉัน: พื้นเรียบ ไม่ไล่สีลาเวนเดอร์ · การ์ดไฟใช้เงากรมท่า */
+#page > .me4, #page > .me4.lit { background: none; }
+.me4-fire { box-shadow: 0 12px 28px -18px rgba(11,27,77,.4); }
+/* ปกห้องที่ไม่มีรูป: ไม่มีแสงมุม */
+.deco-soft::after { background: none; }
+/* คลัง: แถบรุ้งคงไว้ (เจ้าของเลือก) แต่ไม่มีเงาเรืองม่วงใต้ปุ่ม/แท็บ */
+.kl-cta, .kl-wrap.kb .kl-filters::before { box-shadow: var(--flat-sh); }
