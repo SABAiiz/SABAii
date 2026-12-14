@@ -6705,3 +6705,7 @@ body { --n-1bg: #0A6CF1; } /* ปุ่มเริ่มทำ (ธีมโน
 .me4-card.late .me4-go { background: #E2453A; box-shadow: 0 4px 0 #B42D24; }
 .me4-card button.me4-keep:active .me4-go { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
 @media (prefers-reduced-motion: reduce) { .me4-card .me4-fl svg { animation: none; } .me4-card .me4-go { transition: none; } }
+/* ---- 0.57.11 คลัง: ชื่องาน + วิชาอยู่บนสุดของการ์ด เหนือรูป (เจ้าของ: "ให้พวกรายละเอียดชื่องานมาตรงนี้") ---- */
+.kl-pcap.top { padding: 14px 0 7px 4px; align-items: center; } /* ห่างการ์ดข้างบนมากกว่าห่างรูปตัวเอง = อ่านว่าเป็นของการ์ดนี้ */
+.kl-pcap.top .kl-pmeta b { font-weight: 700; }
+#page .kl-wrap .kl-pin .kl-pcap.top .kl-chk { margin-top: 0; }
