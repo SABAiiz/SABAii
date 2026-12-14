@@ -5875,3 +5875,16 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 .kl-wrap.kb .kl-tabs { margin-top: 0; }
 .ned-ht { display: block; width: 100%; resize: none; border: 0; outline: 0; padding: 0; background: none; color: inherit; font-family: inherit; overflow: hidden; }
 .ned-ht::placeholder { color: #B4B0C8; }
+/* พินทรงตั้ง: รูปเต็มการ์ด (ตัดขอบ ไม่ปรับสี) · การ์ดตัวหนังสือ ตัวใหญ่ เว้นที่ว่างล่างเป็นพื้นขาวของพิน */
+.kl-wrap.kb .kl-media.m-ph img { width: 100%; height: 100%; object-fit: cover; }
+.kl-wrap.kb .kl-media.m-note { justify-content: flex-start; overflow: hidden; padding: 56px 16px 18px; }
+.kl-wrap.kb .kl-media.m-note .kl-ntitle { font-size: 24px; line-height: 1.25; -webkit-line-clamp: 5; }
+.kl-wrap.kb .kl-media.m-note .kl-nprev { font-size: 15px; -webkit-line-clamp: 4; }
+/* การ์ดตัวหนังสือ: ไม่ทิ้งพื้นที่ว่าง · ตัวหนังสือกลางการ์ด ขนาดตามความยาวชื่อ (สั้น = ใหญ่) · ตัดบรรทัดตามคำไทย ไม่ตัดกลางคำ */
+.kl-wrap.kb .kl-media.m-note { justify-content: center; padding: 50px 16px 22px; }
+.kl-wrap.kb .kl-media.m-note .kl-ntitle { overflow-wrap: break-word; word-break: normal; line-height: 1.22; }
+.kl-wrap.kb .kl-media.m-note .kl-ntitle.fs-xl { font-size: 34px; }
+.kl-wrap.kb .kl-media.m-note .kl-ntitle.fs-l { font-size: 28px; }
+.kl-wrap.kb .kl-media.m-note .kl-ntitle.fs-m { font-size: 24px; }
+.kl-wrap.kb .kl-media.m-note .kl-ntitle.fs-s { font-size: 20px; }
+.kl-wrap.kb .kl-media.m-note .kl-chip { position: absolute; }

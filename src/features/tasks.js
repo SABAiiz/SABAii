@@ -96,6 +96,7 @@ async function toggleDone(x, el) {
 /** การ์ดไม่มีรูป: ทรงคงที่ต่องาน (จัตุรัส · 4:5 · 3:4 · 2:3) ให้บอร์ดดูหลากหลายแบบ Pinterest */
 const SHAPES = [1, 1.25, 1.333, 1.5];
 const shapeOf = id => { let n = 0; for (const ch of String(id)) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return SHAPES[n % SHAPES.length]; };
+const PIN_SHAPES = [1.08, 1.2, 1.3, 1.14];
 const rotOf = id => ((shapeOf(id) * 7) % 5 - 2) * .6;
 /** วันที่เหลือถึงวันสอบ (-1 = ไม่ใช่สอบ / ส่งแล้ว / สอบไปแล้ว → ไม่นับถอยหลัง) */
 const examLeft = (x, t) => x.type === 'exam' && x.status !== 'done' && x.due_date ? Math.max(-1, daysBetween(t, x.due_date)) : -1;
@@ -132,14 +133,17 @@ function pinCard(x, t, first) {
   let media;
   if (img) {
     const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
-    media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im, chip);
-    im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.6, Math.max(.56, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
+    media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.4)) } }, im, chip);
+    im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.75, Math.max(1.2, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
     if (im.complete) im.classList.add('in');
     media.dataset.note = img.id;
   } else {
     const pv = previewOf(x, notes), tl = Math.min(3, Math.ceil(x.title.length / 13));
-    media = h('span.kl-media.m-note', { 'data-lines': tl * 23 + (pv.text ? pv.n * 21 + 6 : 0) }, chip,
-      h('span.kl-ntitle', x.title), pv.text ? h('span.kl-nprev' + (pv.list ? '.list' : ''), pv.text) : '');
+    // 0.58 การ์ดทรงตั้งแบบพิน Pinterest (เจ้าของ: "การ์ดเราก็เท่าเดิม อยากได้แบบเขาเลย") · สูงต่างกันตามงาน ไม่เตี้ยแบนอีก
+    const sh = PIN_SHAPES[Math.round(shapeOf(x.id) * 7) % PIN_SHAPES.length] + (pv.n > 1 ? .18 : pv.text ? .1 : 0);
+    const fs = x.title.length <= 10 ? 'xl' : x.title.length <= 20 ? 'l' : x.title.length <= 34 ? 'm' : 's';
+    media = h('span.kl-media.m-note', { 'data-lines': tl * 23 + (pv.text ? pv.n * 21 + 6 : 0), 'data-shape': sh, style: { aspectRatio: String(1 / sh) } }, chip,
+      h('span.kl-ntitle.fs-' + fs, x.title), pv.text ? h('span.kl-nprev' + (pv.list ? '.list' : ''), pv.text) : '');
   }
   const nn = img ? notes.filter(n => n.kind === 'text' && n.text?.trim()).length : 0;
   const open = () => openTask(x.id);
@@ -160,7 +164,7 @@ function card(x, t, first) {
   if (img) {
     const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
     media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im, chip, photos > 1 ? h('span.kl-count', String(photos)) : '');
-    im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.6, Math.max(.56, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
+    im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.75, Math.max(1.2, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
     if (im.complete) im.classList.add('in');
     media.dataset.note = img.id;
   } else {
@@ -193,7 +197,7 @@ function adCard(a) {
 function promoCard(p) {
   return h('div.kl-card.kl-pin.kl-promo', { 'data-promo': p.id },
     h('button.kl-open', { type: 'button', onclick: p.go, 'aria-label': `ประกาศ · ${p.title}` },
-      h('span.kl-media.m-ph.m-promo', { style: { aspectRatio: '1' } }, h('img.in', { src: p.img, alt: '', loading: 'lazy', decoding: 'async' }))),
+      h('span.kl-media.m-ph.m-promo', { style: { aspectRatio: String(1 / 1.45) } }, h('img.in', { src: p.img, alt: '', loading: 'lazy', decoding: 'async' }))),
     h('div.kl-pcap', h('button.kl-pmeta', { type: 'button', onclick: p.go, tabindex: '-1', 'aria-hidden': 'true' }, h('b', p.title), h('small', p.from))));
 }
 /** ปุ่ม ＋ ในคลัง: เขียนโน้ตยาว · พิมพ์งาน · ถ่ายรูป */
@@ -206,9 +210,9 @@ function createMenu() {
 const estH = (el, w) => {
   if (el.classList.contains('kl-ad')) return w * 1.2 + 52;
   const m = el.querySelector('.kl-media');
-  if (m.classList.contains('m-promo')) return w + 62;
-  if (m.classList.contains('m-ph')) return w * (aspect.get(m.dataset.note) || 1.25) + 60;
-  if (m.classList.contains('m-note')) return 64 + (+m.dataset.lines || 46) + 52;
+  if (m.classList.contains('m-promo')) return w * 1.45 + 46;
+  if (m.classList.contains('m-ph')) return w * (aspect.get(m.dataset.note) || 1.4) + 46;
+  if (m.classList.contains('m-note')) return w * (+m.dataset.shape || 1.4) + 46;
   return w * (+m.dataset.shape || 1.25) + 38; // + เม็ดชื่อวิชาใต้ภาพ (0.53.8 สูงขึ้นจาก 30)
 };
 let layoutT = 0, lastCols = [], drawTok = 0;
