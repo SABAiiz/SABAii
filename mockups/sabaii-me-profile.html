@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SABAii หน้าฉัน · เปลี่ยนโปรไฟล์ได้</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@600;700;800&display=swap">
+<style>
+/* หน้าฉัน รอบนี้: เปลี่ยนโปรไฟล์ได้ (รูป + ชื่อเล่น) · 3 แบบหน้า + หน้าแก้โปรไฟล์
+   กติกาเดิม: หน้าฉันเป็นของเราคนเดียว · ไม่ใช้โครงหน้าห้อง (ปก/โลโก้ทับปก/แท็บขีดเส้น) · ไม่ซ้ำหน้าแรก/คลัง
+   ไม่มีไล่สี เรืองแสง เทป เอียง · รูปโน้ตไม่ปรับสี */
+:root{--ink:#0B1B4D;--t2:#5E6B85;--t3:#98A2B8;--blue:#0A6CF1;--line:#E3E8F0;--mist:#F1F4FA;--red:#C2362D;--live:#22B573;--plum:#5B3BEA}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#EDF1F8;color:var(--ink);font:15px/1.5 Anuphan,sans-serif;-webkit-font-smoothing:antialiased;padding:40px 36px 48px;width:2140px}
+.num{font-family:Inter,sans-serif;font-variant-numeric:tabular-nums}
+h1.top{font:700 40px/1.15 Anuphan;letter-spacing:-.02em}
+p.lead{color:var(--t2);font-size:17px;margin-top:8px;max-width:1300px}
+.row{display:flex;gap:28px;margin-top:30px;align-items:flex-start}
+.col{width:380px;flex:none}
+.cap{margin-bottom:12px;height:112px}
+.cap .tag{display:inline-block;font:700 13px Anuphan;padding:3px 10px;border-radius:99px;background:#fff;color:var(--t2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.cap .tag.rec{background:var(--ink);color:#fff;box-shadow:none}
+.cap h2{font:700 22px/1.25 Anuphan;margin-top:8px}
+.cap p{color:var(--t2);font-size:14px;margin-top:3px}
+.ph{width:380px;height:800px;border-radius:40px;background:#fff;overflow:hidden;position:relative;box-shadow:0 0 0 8px #0B1B4D,0 24px 50px -20px rgba(11,27,77,.45)}
+.sb{height:34px;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font:600 13px Inter}
+.pg{padding:6px 18px 0}
+.nav{position:absolute;left:14px;right:14px;bottom:14px;height:64px;border-radius:24px;background:#fff;box-shadow:0 8px 24px -8px rgba(11,27,77,.25),inset 0 0 0 1px var(--line);display:flex;justify-content:space-around;align-items:center;font:600 11.5px Anuphan;color:var(--t2)}
+.nav span{display:flex;flex-direction:column;align-items:center;gap:2px}
+.nav svg{width:22px;height:22px}
+.nav .on{color:var(--ink)}
+.notes{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic{width:20px;height:20px}
+
+/* avatar */
+.av{border-radius:50%;background:#DCE3EF;position:relative;flex:none;display:grid;place-items:center;font:700 22px Anuphan;color:#fff}
+.av .in{position:absolute;inset:3px;border-radius:50%;background:#fff;padding:2px}
+.av .in i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-style:normal;background:#2F6FDB;color:#fff;font:700 24px Anuphan}
+.av.ring{background:var(--plum)}
+.pen{position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 3px #fff}
+.pen svg{width:13px;height:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:99px;font:600 13.5px Anuphan;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink);white-space:nowrap}
+.pill.dk{background:var(--ink);color:#fff;box-shadow:none}
+.gear{width:42px;height:42px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;place-items:center;flex:none}
+.small{font-size:12.5px;color:var(--t2)}
+.eye{display:inline-flex;align-items:center;gap:4px;font:500 12.5px Anuphan;color:var(--t2)}
+.eye svg{width:14px;height:14px}
+
+/* streak */
+.fire{margin-top:16px;border-radius:22px;background:#FFF4E8;padding:14px 16px;display:flex;gap:14px;align-items:center}
+.fire .n{font:800 40px/1 Inter;color:#E8590C}
+.fire .t b{display:block;font:700 15px Anuphan}
+.wk{display:flex;gap:5px;margin-top:7px}
+.wk i{font-style:normal;width:30px;height:24px;border-radius:8px;background:#fff;display:grid;place-items:center;font:600 11.5px Anuphan;color:var(--t3)}
+.wk i.on{background:#E8590C;color:#fff}
+.wk i.td{box-shadow:inset 0 0 0 2px #E8590C;color:#E8590C}
+.keep{margin-top:10px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);padding:11px 12px 11px 14px;display:flex;align-items:center;gap:10px}
+.keep .d{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none}
+.keep b{display:block;font:700 14px/1.35 Anuphan}
+.keep small{color:var(--t2);font-size:12.5px}
+.keep .go{margin-left:auto;flex:none;height:32px;padding:0 13px;border-radius:99px;background:var(--ink);color:#fff;font:600 13px Anuphan;display:grid;place-items:center}
+
+/* notes by subject */
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 9px}
+.sec b{font:700 18px Anuphan}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile .im{aspect-ratio:3/4;border-radius:16px;background:#ddd center/cover;position:relative;overflow:hidden}
+.tile .im .c{position:absolute;right:6px;bottom:6px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:#fff;font:700 11.5px Inter;display:grid;place-items:center}
+.tile .im.tx{background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);padding:10px}
+.tile .im.tx b{font:700 12.5px/1.3 Anuphan;display:block}
+.tile .im.tx span{font-size:11px;color:var(--t3);display:block;margin-top:4px;line-height:1.4}
+.tile p{font:600 12.5px Anuphan;margin-top:4px;display:flex;align-items:center;gap:5px}
+.tile p i{width:7px;height:7px;border-radius:50%;flex:none}
+
+/* B: big identity */
+.idB{display:flex;gap:16px;align-items:center;margin-top:8px}
+.idB h3{font:700 26px/1.15 Anuphan;letter-spacing:-.01em}
+.statsB{display:flex;margin-top:16px;border-radius:18px;background:var(--mist);padding:12px 4px}
+.statsB div{flex:1;text-align:center}
+.statsB div+div{box-shadow:-1px 0 0 #DCE3EF}
+.statsB b{display:block;font:800 22px/1.1 Inter}
+.statsB small{font-size:12px;color:var(--t2)}
+
+/* C: name tag as seen in room */
+.tagC{margin-top:10px;border-radius:24px;background:var(--mist);padding:16px}
+.tagC .lab{font:600 12.5px Anuphan;color:var(--t2);display:flex;justify-content:space-between;align-items:center}
+.faces{display:flex;gap:12px;margin-top:12px;align-items:flex-start}
+.face{display:flex;flex-direction:column;align-items:center;gap:3px;width:56px;font:600 11.5px/1.25 Anuphan;text-align:center}
+.face .av{width:50px;height:50px}
+.face .dot{position:absolute;right:1px;bottom:1px;width:13px;height:13px;border-radius:50%;background:var(--live);box-shadow:0 0 0 2.5px var(--mist)}
+.face small{color:var(--t3);font-size:10.5px;font-weight:500}
+.face.me .av{box-shadow:0 0 0 2.5px var(--ink)}
+.face.ghost{opacity:.45}
+
+/* edit page */
+.eh{display:flex;align-items:center;justify-content:space-between;padding:2px 0 6px}
+.eh b{font:700 18px Anuphan}
+.eh .x{font:600 15px Anuphan;color:var(--t2)}
+.eh .ok{font:700 15px Anuphan;color:var(--blue)}
+.bigav{width:132px;height:132px;margin:14px auto 0}
+.bigav .in i{font-size:54px}
+.chg{display:block;text-align:center;font:700 14px Anuphan;color:var(--blue);margin-top:10px}
+.choose{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.choose div{border-radius:16px;background:var(--mist);padding:10px 4px 9px;text-align:center;font:600 11.5px/1.3 Anuphan}
+.choose div .s{width:34px;height:34px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;background:#fff}
+.choose div.sel{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}
+.letters{display:flex;gap:8px;margin-top:10px;justify-content:center}
+.letters i{width:30px;height:30px;border-radius:50%;font-style:normal;display:grid;place-items:center;color:#fff;font:700 13px Anuphan}
+.letters i.sel{box-shadow:0 0 0 2.5px #fff,0 0 0 4.5px var(--ink)}
+.fld{margin-top:16px}
+.fld label{font:600 13px Anuphan;color:var(--t2)}
+.fld .in{margin-top:5px;height:48px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line);display:flex;align-items:center;padding:0 14px;font:600 16px Anuphan;justify-content:space-between}
+.fld .in small{font:500 12px Inter;color:var(--t3)}
+.prev{margin-top:16px;border-radius:20px;background:var(--mist);padding:13px 14px}
+.prev .lab{font:600 12.5px Anuphan;color:var(--t2)}
+.prev .faces{margin-top:10px}
+.note{margin-top:12px;font-size:12.5px;color:var(--t2);display:flex;gap:6px;line-height:1.45}
+.note svg{width:15px;height:15px;flex:none;margin-top:2px}
+
+.why{margin-top:34px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.why div{background:#fff;border-radius:22px;padding:18px 20px}
+.why b{font:700 17px Anuphan;display:block}
+.why p{color:var(--t2);font-size:14px;margin-top:4px}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="pen" viewBox="0 0 24 24"><path class="notes" d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><circle class="notes" cx="12" cy="12" r="3"/><path class="notes" d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path class="notes" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="notes" cx="12" cy="12" r="3"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect class="notes" x="5" y="11" width="14" height="10" rx="2"/><path class="notes" d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><path class="notes" d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle class="notes" cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="img" viewBox="0 0 24 24"><rect class="notes" x="3" y="4" width="18" height="16" rx="2"/><circle class="notes" cx="9" cy="10" r="2"/><path class="notes" d="M21 16l-5-5-9 9"/></symbol>
+<symbol id="g" viewBox="0 0 24 24"><path d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.7h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4"/><path d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853"/><path d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z" fill="#FBBC05"/><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.8 9.4 6 12 6z" fill="#EA4335"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path class="notes" d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect class="notes" x="4" y="4" width="7" height="7" rx="2"/><rect class="notes" x="13" y="4" width="7" height="7" rx="2"/><rect class="notes" x="4" y="13" width="7" height="7" rx="2"/><rect class="notes" x="13" y="13" width="7" height="7" rx="2"/></symbol>
+<symbol id="ppl" viewBox="0 0 24 24"><circle class="notes" cx="9" cy="8" r="3.5"/><path class="notes" d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/></symbol>
+<symbol id="me" viewBox="0 0 24 24"><circle class="notes" cx="12" cy="12" r="9"/><circle class="notes" cx="12" cy="10" r="3"/><path class="notes" d="M6.5 18.5c1.2-2 3.2-3 5.5-3s4.3 1 5.5 3"/></symbol>
+</defs></svg>
+
+<h1 class="top">หน้าฉัน · เปลี่ยนโปรไฟล์ได้</h1>
+<p class="lead">ทุกแบบมีของเหมือนกัน: รูป + ชื่อเล่นที่แก้ได้ · ไฟส่งตรงเวลา · งานที่ต้องส่งให้ไฟไม่ดับ · โน้ตของฉันแยกวิชา · ⚙ ตั้งค่า. ต่างกันแค่ว่าโปรไฟล์เด่นแค่ไหน. รูปกับชื่อเล่นเป็นสิ่งเดียวบนหน้านี้ที่เพื่อนในห้องเห็น หน้าจึงบอกตรง ๆ ว่าส่วนไหนเพื่อนเห็น ส่วนไหนเห็นคนเดียว</p>
+
+<div class="row">
+
+<!-- A -->
+<div class="col">
+<div class="cap"><span class="tag rec">แนะนำ</span><h2>ก · แบบเดิม เพิ่มปุ่มแก้</h2><p>โครงเดิมทั้งหมด · ดินสอบนรูป + ชื่อ = แก้โปรไฟล์ · วงม่วงยังเป็นสรุปสัปดาห์</p></div>
+<div class="ph"><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="pg">
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="av ring" style="width:62px;height:62px"><div class="in"><i>N</i></div><span class="pen"><svg><use href="#pen"/></svg></span></div>
+    <div style="flex:1;min-width:0">
+      <div style="font:700 22px/1.2 Anuphan">Nado</div>
+      <span class="eye"><svg><use href="#eye"/></svg>เพื่อนในห้องเห็นรูปกับชื่อนี้</span>
+    </div>
+    <span class="gear"><svg class="ic"><use href="#gear"/></svg></span>
+  </div>
+  <div class="fire">
+    <span class="n">1</span>
+    <div class="t"><b>งานที่ส่งตรงเวลาติดกัน</b>
+      <div class="wk"><i class="td">จ</i><i>อ</i><i>พ</i><i>พฤ</i><i>ศ</i><i>ส</i><i>อา</i></div>
+      <small class="small">สถิติสูงสุด 4 งาน · <svg style="width:12px;height:12px;vertical-align:-1px"><use href="#lock"/></svg> เห็นคนเดียว</small></div>
+  </div>
+  <div class="keep"><span class="d"></span><div><b>งานจากรูป เลยกำหนดแล้ว</b><small>ส่งแล้วไฟจะเริ่มใหม่ · ค้างอีก 6 งาน</small></div><span class="go">เปิดงาน</span></div>
+  <div class="sec"><b>โน้ตของฉัน</b><span class="small">32 ชิ้น</span></div>
+  <div class="grid">
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/board.jpg)"><span class="c num">3</span></div><p><i style="background:#8B5CF6"></i>ฟิสิกส์</p></div>
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/sheet.jpg)"><span class="c num">3</span></div><p><i style="background:#22B573"></i>อังกฤษ</p></div>
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/math.jpg)"><span class="c num">6</span></div><p><i style="background:#1C5FD6"></i>คณิต</p></div>
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/notes.jpg)"><span class="c num">17</span></div><p><i style="background:#8A94A8"></i>ไม่ระบุวิชา</p></div>
+    <div class="tile"><div class="im tx"><b>ท่องกลอนบทที่ 3</b><span>จำ 8 บรรทัดแรก ส่งพฤหัส อ่านออกเสียงหน้าห้อง</span><span class="c num">1</span></div><p><i style="background:#E5484D"></i>ไทย</p></div>
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/chalk.jpg)"><span class="c num">2</span></div><p><i style="background:#F59E0B"></i>วิทย์</p></div>
+  </div>
+</div>
+<div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#grid"/></svg>คลัง</span><span><svg><use href="#ppl"/></svg>ห้อง</span><span class="on"><svg><use href="#me"/></svg>ฉัน</span></div>
+</div></div>
+
+<!-- B -->
+<div class="col">
+<div class="cap"><span class="tag">ทางเลือก</span><h2>ข · โปรไฟล์ใหญ่ขึ้น</h2><p>รูปใหญ่ + ปุ่ม "แก้โปรไฟล์" ชัด ๆ · ไฟย่อเหลือตัวเลข 3 ช่อง</p></div>
+<div class="ph"><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="pg">
+  <div style="display:flex;justify-content:flex-end"><span class="gear"><svg class="ic"><use href="#gear"/></svg></span></div>
+  <div class="idB">
+    <div class="av ring" style="width:92px;height:92px"><div class="in"><i style="font-size:36px">N</i></div></div>
+    <div><h3>Nado</h3><span class="eye" style="margin-top:2px"><svg><use href="#eye"/></svg>เพื่อนในห้องเห็นรูปกับชื่อนี้</span>
+      <div style="margin-top:9px"><span class="pill"><svg style="width:15px;height:15px"><use href="#pen"/></svg>แก้โปรไฟล์</span></div></div>
+  </div>
+  <div class="statsB">
+    <div><b class="num" style="color:#E8590C">1</b><small>🔥 ติดกัน</small></div>
+    <div><b class="num">4</b><small>สถิติสูงสุด</small></div>
+    <div><b class="num" style="color:var(--red)">7</b><small>ยังไม่ส่ง</small></div>
+  </div>
+  <div class="keep"><span class="d"></span><div><b>งานจากรูป เลยกำหนดแล้ว</b><small>ส่งแล้วไฟจะเริ่มใหม่</small></div><span class="go">เปิดงาน</span></div>
+  <div class="sec"><b>โน้ตของฉัน</b><span class="small"><svg style="width:12px;height:12px;vertical-align:-1px"><use href="#lock"/></svg> เห็นคนเดียว</span></div>
+  <div class="grid">
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/desk.jpg)"><span class="c num">5</span></div><p><i style="background:#1C5FD6"></i>คณิต</p></div>
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/sticky.jpg)"><span class="c num">2</span></div><p><i style="background:#22B573"></i>อังกฤษ</p></div>
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/hands.jpg)"><span class="c num">4</span></div><p><i style="background:#F59E0B"></i>วิทย์</p></div>
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/class.jpg)"><span class="c num">9</span></div><p><i style="background:#8A94A8"></i>ไม่ระบุวิชา</p></div>
+    <div class="tile"><div class="im tx"><b>สูตรแรงลัพธ์</b><span>F = ma · หน่วยนิวตัน ทวนก่อนสอบย่อย</span><span class="c num">2</span></div><p><i style="background:#8B5CF6"></i>ฟิสิกส์</p></div>
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/board.jpg);background-position:right"><span class="c num">1</span></div><p><i style="background:#E5484D"></i>ไทย</p></div>
+  </div>
+</div>
+<div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#grid"/></svg>คลัง</span><span><svg><use href="#ppl"/></svg>ห้อง</span><span class="on"><svg><use href="#me"/></svg>ฉัน</span></div>
+</div></div>
+
+<!-- C -->
+<div class="col">
+<div class="cap"><span class="tag">ทางเลือก</span><h2>ค · ป้ายชื่อในห้อง</h2><p>ด้านบนโชว์ "เพื่อนเห็นเราแบบนี้" เป็นแถวหน้าเพื่อนจริง · แตะหน้าเรา = แก้</p></div>
+<div class="ph"><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="pg">
+  <div style="display:flex;justify-content:space-between;align-items:center"><span style="font:700 28px Anuphan;letter-spacing:-.02em">ฉัน</span><span class="gear"><svg class="ic"><use href="#gear"/></svg></span></div>
+  <div class="tagC">
+    <div class="lab"><span>ในห้อง ม.2/3 เพื่อนเห็นเราแบบนี้</span><span class="pill dk" style="height:30px;font-size:12.5px">แก้</span></div>
+    <div class="faces">
+      <div class="face me"><div class="av" style="width:50px;height:50px;background:#2F6FDB"><b style="font:700 20px Anuphan">N</b><span class="dot"></span></div>Nado<small>เปิดแอปอยู่</small></div>
+      <div class="face ghost"><div class="av" style="width:50px;height:50px;background:#B794F6">ม</div>มิว<small>&nbsp;</small></div>
+      <div class="face ghost"><div class="av" style="width:50px;height:50px;background:#F6AD55">ก</div>กาย<small>&nbsp;</small></div>
+      <div class="face ghost"><div class="av" style="width:50px;height:50px;background:#68D391">ป</div>ปิ่น<small>&nbsp;</small></div>
+    </div>
+  </div>
+  <div class="fire" style="margin-top:12px">
+    <span class="n">1</span>
+    <div class="t"><b>งานที่ส่งตรงเวลาติดกัน</b>
+      <div class="wk"><i class="td">จ</i><i>อ</i><i>พ</i><i>พฤ</i><i>ศ</i><i>ส</i><i>อา</i></div>
+      <small class="small"><svg style="width:12px;height:12px;vertical-align:-1px"><use href="#lock"/></svg> ตั้งแต่ตรงนี้ลงไป เห็นคนเดียว</small></div>
+  </div>
+  <div class="keep"><span class="d"></span><div><b>งานจากรูป เลยกำหนดแล้ว</b><small>ส่งแล้วไฟจะเริ่มใหม่</small></div><span class="go">เปิดงาน</span></div>
+  <div class="sec"><b>โน้ตของฉัน</b><span class="small">32 ชิ้น</span></div>
+  <div class="grid">
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/math.jpg);background-position:left"><span class="c num">6</span></div><p><i style="background:#1C5FD6"></i>คณิต</p></div>
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/notes.jpg);background-position:right"><span class="c num">3</span></div><p><i style="background:#22B573"></i>อังกฤษ</p></div>
+    <div class="tile"><div class="im" style="background-image:url(../assets/landing/photos/chalk.jpg);background-position:left"><span class="c num">2</span></div><p><i style="background:#F59E0B"></i>วิทย์</p></div>
+  </div>
+</div>
+<div class="nav"><span><svg><use href="#home"/></svg>หน้าหลัก</span><span><svg><use href="#grid"/></svg>คลัง</span><span><svg><use href="#ppl"/></svg>ห้อง</span><span class="on"><svg><use href="#me"/></svg>ฉัน</span></div>
+</div></div>
+
+<!-- EDIT -->
+<div class="col">
+<div class="cap"><span class="tag rec">ใช้กับทุกแบบ</span><h2>หน้าแก้โปรไฟล์</h2><p>เปิดเต็มจอ · รูป 4 ทาง · ชื่อเล่น · ดูก่อนว่าในห้องจะเห็นแบบไหน</p></div>
+<div class="ph"><div class="sb"><span>9:41</span><span>●●● ▮</span></div><div class="pg">
+  <div class="eh"><span class="x">ยกเลิก</span><b>แก้โปรไฟล์</b><span class="ok">บันทึก</span></div>
+  <div class="av bigav" style="background:#DCE3EF"><div class="in"><i style="background:#E8590C">N</i></div></div>
+  <span class="chg">เปลี่ยนรูป</span>
+  <div class="choose">
+    <div><span class="s"><svg class="ic"><use href="#g"/></svg></span>รูป Google</div>
+    <div><span class="s"><svg class="ic"><use href="#cam"/></svg></span>ถ่ายใหม่</div>
+    <div><span class="s"><svg class="ic"><use href="#img"/></svg></span>จากเครื่อง</div>
+    <div class="sel"><span class="s" style="background:#E8590C;color:#fff;font:700 15px Anuphan">N</span>ตัวอักษร</div>
+  </div>
+  <div class="letters"><i style="background:#2F6FDB">N</i><i class="sel" style="background:#E8590C">N</i><i style="background:#22B573">N</i><i style="background:#8B5CF6">N</i><i style="background:#E5484D">N</i><i style="background:#0B1B4D">N</i></div>
+  <div class="fld"><label>ชื่อเล่น</label><div class="in">Nado<small>4/20</small></div></div>
+  <div class="prev"><div class="lab">เพื่อนในห้องจะเห็นแบบนี้</div>
+    <div class="faces">
+      <div class="face me"><div class="av" style="width:46px;height:46px;background:#E8590C"><b style="font:700 18px Anuphan">N</b></div>Nado</div>
+      <div class="face ghost"><div class="av" style="width:46px;height:46px;background:#B794F6">ม</div>มิว</div>
+      <div class="face ghost"><div class="av" style="width:46px;height:46px;background:#F6AD55">ก</div>กาย</div>
+    </div></div>
+  <div class="note"><svg><use href="#lock"/></svg><span>โน้ต งาน และไฟ ไม่มีใครเห็น · รูปที่ถ่ายใหม่เก็บในบัญชี SABAii ไม่ได้เปลี่ยนรูป Google</span></div>
+</div></div></div>
+
+<!-- why -->
+<div class="col" style="width:440px">
+<div class="cap"><span class="tag">ทำไม ก</span><h2>เหตุผลที่แนะนำ ก</h2><p>&nbsp;</p></div>
+<div style="display:flex;flex-direction:column;gap:12px">
+  <div style="background:#fff;border-radius:22px;padding:18px 20px"><b style="font:700 16px Anuphan">หน้าเดิมผ่านแล้ว</b><p class="small" style="font-size:14px;margin-top:4px">โครงนี้คุณเลือกไว้ (หน้าฉันส่วนตัว + ไฟ + โน้ตแยกวิชา) ก แค่เติมสิ่งที่ขาด ไม่รื้อ ไม่เพิ่มกล่องใหม่</p></div>
+  <div style="background:#fff;border-radius:22px;padding:18px 20px"><b style="font:700 16px Anuphan">ตอนนี้ "🔒 เห็นคนเดียว" ไม่จริงทั้งหมด</b><p class="small" style="font-size:14px;margin-top:4px">รูปกับชื่อขึ้นในหน้าห้องให้เพื่อนเห็น ทุกแบบจึงแยกบอก: รูป+ชื่อ = เพื่อนเห็น · ไฟและโน้ต = เห็นคนเดียว</p></div>
+  <div style="background:#fff;border-radius:22px;padding:18px 20px"><b style="font:700 16px Anuphan">แตะรูปตอนนี้ = เปิดสรุปสัปดาห์</b><p class="small" style="font-size:14px;margin-top:4px">ถ้าให้แตะรูปเพื่อแก้ด้วยจะชนกัน ก จึงใช้ดินสอเล็กบนรูป + แตะชื่อ = แก้ · แตะรูป = สตอรี่เหมือนเดิม</p></div>
+  <div style="background:#fff;border-radius:22px;padding:18px 20px"><b style="font:700 16px Anuphan">เด็กบางคนไม่อยากใช้หน้าตัวเอง</b><p class="small" style="font-size:14px;margin-top:4px">มีรูปแบบ "ตัวอักษร + สี" ให้เลือกแทนรูปจริง (ปลอดภัยกว่าสำหรับเด็ก) · ถ่ายใหม่/จากเครื่อง ตัดเป็นวงกลมก่อนอัปโหลด</p></div>
+  <div style="background:#fff;border-radius:22px;padding:18px 20px"><b style="font:700 16px Anuphan">ข / ค ดีตรงไหน</b><p class="small" style="font-size:14px;margin-top:4px">ข: หาปุ่มแก้ง่ายสุด แต่ไฟเล็กลง · ค: เข้าใจทันทีว่าเพื่อนเห็นอะไร แต่เพิ่มกล่องบนสุด 1 กล่อง</p></div>
+</div></div>
+
+</div>
+</body></html>
