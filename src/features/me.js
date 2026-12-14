@@ -86,28 +86,32 @@ export function meView(root, arg) {
    หัว = ตัวฉัน (การ์ตูน / รูป Google / ตัวอักษร) + ชื่อเล่น + "แก้โปรไฟล์" · ภาพรวม 3 ช่อง · สัปดาห์นี้ (วงส้ม = วันที่ส่งทัน) · โน้ตแยกวิชา
    รูปเรายังเปิดสตอรี่สรุปสัปดาห์ (วงม่วง = ยังไม่ได้ดู) · แก้โปรไฟล์ = #/me/edit */
 let meBack = false;
-export const AV = {
-  skin: ['#FBE0C8', '#F6C9A0', '#E9B48A', '#D99A6C', '#B87449', '#8A5432'],
-  hair: ['#2B2118', '#5A3A22', '#C9A227', '#E5484D', '#8B5CF6', '#0A6CF1'],
-  bg: ['#E7F0FE', '#FFF4E8', '#E9F7EE', '#F3EEFF', '#FDECEE', '#F1F4FA'],
-  letter: ['#2F6FDB', '#E8590C', '#16A34A', '#7C3AED', '#DC2626', '#0B1B4D'],
-};
-const AV_DEF = { skin: AV.skin[1], hair: AV.hair[0], bg: AV.bg[0], glasses: false, color: AV.letter[0] };
-/** ตัวฉันที่ตั้งไว้ · ยังไม่ตั้ง = รูป Google ถ้ามี ไม่มี = ตัวการ์ตูน */
+/** รูปโปรไฟล์ที่ใช้ (prefs.avatar): photo = รูปที่เลือกเอง (data = ไว้แสดงในเครื่อง · url = บนเซิร์ฟเวอร์ให้เพื่อนเห็น)
+ *  google = รูปบัญชี Google · none = ตัวอักษรแรกของชื่อ · ยังไม่เคยตั้ง = Google ถ้ามี */
 export function avatarPref(prefs = S().prefs) {
   const a = prefs.avatar && typeof prefs.avatar === 'object' ? prefs.avatar : {};
-  const g = !!app.cloud?.user()?.avatar;
-  const kind = a.kind === 'google' && !g ? 'toon' : (a.kind || (g ? 'google' : 'toon'));
-  return { ...AV_DEF, ...a, kind };
+  const g = app.cloud?.user()?.avatar || '';
+  if (a.kind === 'photo' && (a.data || a.url)) return { kind: 'photo', src: a.data || a.url, url: a.url || '' };
+  if (a.kind === 'none' || !g) return { kind: 'none' };
+  return { kind: 'google', src: g };
 }
 const myName = (pref = S().prefs.display_name) => pref || (app.cloud?.user()?.name || '').split(' ')[0];
-/** วาดตัวฉัน (ขนาดตาม font-size ของที่ใส่) */
+/** วาดรูปโปรไฟล์ (ขนาดตาม font-size ของที่ใส่) · รูปเสีย = ตัวอักษร */
 export function meAvatar(a = avatarPref(), name = myName()) {
-  const ch = (name || 'ฉ').trim().slice(0, 1).toUpperCase();
-  if (a.kind === 'google') return withPhoto(h('span.mav.ltr', { style: { '--lc': AV.letter[0] } }, h('span', ch)));
-  if (a.kind === 'letter') return h('span.mav.ltr', { style: { '--lc': a.color } }, h('span', ch));
-  return h('span.mav', { style: { '--bg': a.bg } }, h('span.toon', { style: { '--sk': a.skin, '--hr': a.hair } },
-    h('i.hr'), h('i.ey.l'), h('i.ey.r'), a.glasses ? [h('i.gl.l'), h('i.gl.r')] : '', h('i.mo')));
+  const el = h('span.mav.ltr', h('span', (name || 'ฉ').trim().slice(0, 1).toUpperCase()));
+  if (a.src) { const img = h('img', { src: a.src, alt: '', referrerpolicy: 'no-referrer' }); img.onerror = () => img.remove(); el.append(img); }
+  return el;
+}
+/** ไฟล์รูป → สี่เหลี่ยมจัตุรัสตรงกลาง (ไม่ปรับสี) · คืน blob 512px สำหรับเซิร์ฟเวอร์ + data URL 256px สำหรับแสดงในเครื่อง */
+async function squareOf(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
+  const side = Math.min(bmp.width, bmp.height), sx = (bmp.width - side) / 2, sy = (bmp.height - side) / 2;
+  const draw = n => { const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').drawImage(bmp, sx, sy, side, side, 0, 0, n, n); return c; };
+  const big = draw(Math.min(512, side));
+  const blob = await new Promise(r => big.toBlob(r, 'image/jpeg', 0.86));
+  const data = draw(Math.min(256, side)).toDataURL('image/jpeg', 0.82);
+  bmp.close?.();
+  return { blob, data };
 }
 
 function privateTop(pref) {
@@ -141,40 +145,54 @@ function privateTop(pref) {
     })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้ แยกตามวิชา')))];
 }
 
-/** #/me/edit แก้โปรไฟล์ = สร้างตัวฉัน + ชื่อเล่น · เก็บในเครื่อง (prefs) · ชื่อเล่นขึ้นบัญชีให้เพื่อนในห้องเห็น */
+/** #/me/edit แก้โปรไฟล์ = รูป + ชื่อเล่น · รูปที่เลือก: ตัดเป็นสี่เหลี่ยม เก็บในเครื่อง + ขึ้นบัญชีให้เพื่อนในห้องเห็น */
 function editView(root) {
-  const g = !!app.cloud?.user()?.avatar;
-  const a = { ...avatarPref() };
+  const g = app.cloud?.user()?.avatar || '';
+  let a = { ...avatarPref() }, shot = null; // shot = รูปใหม่ที่ยังไม่บันทึก { blob, data }
   const nameIn = h('input.field.me5e-in', { id: 'me-name', value: S().prefs.display_name || '', maxlength: 20, 'aria-label': 'ชื่อเล่น', placeholder: 'ชื่อเล่น', oninput: () => draw() });
-  const prev = h('div.me5e-pv'), kinds = h('div.me5e-kinds'), opts = h('div.me5e-opts');
-  const KINDS = [g && ['google', 'รูป Google'], ['toon', 'ตัวการ์ตูน'], ['letter', 'ตัวอักษร']].filter(Boolean);
-  const sw = (key, list, round = true) => h('div.me5e-sw', { role: 'radiogroup' }, list.map(c => h('button' + (a[key] === c ? '.sel' : ''), { role: 'radio', 'aria-checked': String(a[key] === c), 'aria-label': c, onclick: () => { a[key] = c; draw(); } },
-    h('span', { style: { background: c, borderRadius: round ? '50%' : '50% 50% 6px 6px' } }))));
+  const pick = h('input', { type: 'file', accept: 'image/*', hidden: true, id: 'me-pick', onchange: e => use(e.target.files?.[0], e.target) });
+  const cam = h('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: true, id: 'me-cam', onchange: e => use(e.target.files?.[0], e.target) });
+  const prev = h('button.me5e-pv', { onclick: () => pick.click(), 'aria-label': 'เลือกรูปโปรไฟล์' }), acts = h('div.me5e-acts');
+  async function use(file, inp) {
+    if (!file) return;
+    try { shot = await squareOf(file); a = { kind: 'photo', src: shot.data }; draw(); } catch { toast('เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
+    inp.value = '';
+  }
   function draw() {
     const nm = nameIn.value.trim() || myName('');
-    prev.replaceChildren(meAvatar(a, nm));
-    kinds.replaceChildren(...KINDS.map(([k, l]) => h('button' + (a.kind === k ? '.sel' : ''), { 'aria-pressed': String(a.kind === k), onclick: () => { a.kind = k; draw(); } },
-      h('span.me5e-k', meAvatar({ ...a, kind: k }, nm)), l)));
-    opts.replaceChildren(...(a.kind === 'toon' ? [
-      h('b', 'สีผิว'), sw('skin', AV.skin), h('b', 'ผม'), sw('hair', AV.hair, false),
-      h('b', 'แว่น'), h('div.me5e-seg', [[false, 'ไม่ใส่'], [true, 'ใส่แว่น']].map(([v, l]) => h('button' + (a.glasses === v ? '.sel' : ''), { 'aria-pressed': String(a.glasses === v), onclick: () => { a.glasses = v; draw(); } }, l))),
-      h('b', 'สีพื้น'), sw('bg', AV.bg)]
-      : a.kind === 'letter' ? [h('b', 'สี'), sw('color', AV.letter)]
-      : [h('p.me5e-note', 'ใช้รูปจากบัญชี Google · เปลี่ยนรูปได้ที่บัญชี Google')]));
+    prev.replaceChildren(meAvatar(a, nm), h('span.me5e-cam', { html: ic('camera') }));
+    const b = (id, label, fn, on) => h('button' + (on ? '.sel' : ''), { id, onclick: fn }, label);
+    acts.replaceChildren(
+      b('me-pick-btn', 'เลือกรูป', () => pick.click()), b('me-cam-btn', 'ถ่ายรูป', () => cam.click()),
+      g ? b('me-google', 'รูป Google', () => { shot = null; a = { kind: 'google', src: g }; draw(); }, a.kind === 'google') : '',
+      a.kind !== 'none' ? b('me-nophoto', 'ไม่ใช้รูป', () => { shot = null; a = { kind: 'none' }; draw(); }) : '');
   }
   const back = () => (history.length > 1 && meBack ? history.back() : (location.hash = '#/me'));
   const save = async () => {
-    await app.store.setPref('avatar', { kind: a.kind, skin: a.skin, hair: a.hair, bg: a.bg, glasses: !!a.glasses, color: a.color });
+    const btn = document.getElementById('me-save'); btn.disabled = true;
+    const cloud = app.cloud?.user() ? app.cloud : null;
+    let pref = a.kind === 'photo' ? { kind: 'photo', data: shot ? shot.data : (S().prefs.avatar?.data || ''), url: shot ? '' : (a.url || '') } : { kind: a.kind };
+    let note = 'บันทึกโปรไฟล์แล้ว';
+    if (cloud) {
+      try {
+        if (shot) pref.url = await cloud.uploadAvatar(shot.blob);
+        else if (a.kind !== 'photo') await cloud.removeAvatars().catch(() => {});
+        const url = a.kind === 'photo' ? pref.url : a.kind === 'google' ? g : null;
+        if (a.kind !== 'photo' || pref.url) await cloud.updateProfile({ avatar_url: url });
+      } catch { note = 'บันทึกในเครื่องแล้ว · เพื่อนในห้องจะเห็นรูปใหม่เมื่อต่อเน็ตได้'; }
+    }
+    await app.store.setPref('avatar', pref);
     await app.store.setPref('display_name', nameIn.value.trim());
-    toast('บันทึกโปรไฟล์แล้ว'); back();
+    toast(note); back();
   };
   draw();
   put(root, h('section.me5e',
     h('header.me5e-hd', h('button.me5e-x', { onclick: back }, 'ยกเลิก'), h('h1', 'แก้โปรไฟล์'), h('button.me5e-ok', { id: 'me-save', onclick: save }, 'บันทึก')),
-    prev, kinds, opts,
+    prev, acts, pick, cam,
     h('label.me5e-lb', { for: 'me-name' }, 'ชื่อเล่น'), nameIn,
-    h('p.me5e-note', '🔒 เพื่อนในห้องเห็นชื่อเล่นนี้ · ไฟ งาน และโน้ต ไม่มีใครเห็น · ไม่ต้องใส่ชื่อจริง')));
+    h('p.me5e-note', '🔒 เพื่อนในห้องเห็นรูปและชื่อเล่นนี้ · ไฟ งาน และโน้ต ไม่มีใครเห็น')));
 }
+
 /** โน้ตทั้งหมดของวิชาเดียว · แตะ = เปิดงานของโน้ตนั้น */
 function subjectNotes(g) {
   openModal({ title: g.name, label: `โน้ต ${g.name}`, body: h('div.me4-notes', g.items.map(({ a, t }) => {
