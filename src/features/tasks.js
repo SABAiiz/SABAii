@@ -190,6 +190,36 @@ function place(cols) {
   const cards = [...cols.querySelectorAll('.kl-card')].sort((a, b) => a.dataset.k - b.dataset.k), [l, r] = cols.children, w = (Math.min(innerWidth, 560) - 16 - 6) / 2;
   let hl = 0, hr = 0;
   for (const c of cards) { const e = estH(c, w) + 6; if (hl <= hr) { l.append(c); hl += e; } else { r.append(c); hr += e; } }
+  harmonize(cards);
+}
+/* 0.57 โน้ตข้อความเข้ากับรูป (เจ้าของ: "ยกระดับอีก ให้มันเข้ากับพวกรูป"): ยืมสีจากรูปที่อยู่ใกล้ที่สุดบนบอร์ด
+   --phd = สีเฉลี่ยของรูปนั้น ทำให้ลึกลง (ไว้เป็นพื้น) · --phimg = รูปนั้น (ไว้เบลอเป็นฉากหลัง) · รูปจริงบนบอร์ดไม่ถูกแตะ */
+const tint = new Map();
+function photoTone(img) {
+  if (tint.has(img.src)) return tint.get(img.src);
+  try {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 12;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 12, 12);
+    const d = g.getImageData(0, 0, 12, 12).data; let r = 0, gg = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+    const n = d.length / 4; r /= n * 255; gg /= n * 255; b /= n * 255;
+    const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, dl = mx - mn;
+    let hh = 0, ss = dl ? dl / (1 - Math.abs(2 * l - 1)) : 0;
+    if (dl) hh = mx === r ? ((gg - b) / dl + 6) % 6 : mx === gg ? (b - r) / dl + 2 : (r - gg) / dl + 4;
+    const v = { h: Math.round(hh * 60), s: Math.round(Math.min(.42, Math.max(.14, ss)) * 100) };
+    tint.set(img.src, v); return v;
+  } catch { return null; }
+}
+function harmonize(cards) {
+  const pins = cards.filter(c => c.querySelector('.m-pin')); if (!pins.length) return;
+  const photos = cards.filter(c => c.querySelector('.m-ph img'));
+  for (const c of pins) {
+    const k = +c.dataset.k, near = photos.slice().sort((a, b) => Math.abs(a.dataset.k - k) - Math.abs(b.dataset.k - k))[0];
+    const img = near?.querySelector('img'), m = c.querySelector('.m-pin'); if (!img) continue;
+    m.style.setProperty('--phimg', `url("${img.src}")`);
+    const apply = () => { const t = photoTone(img); if (t) { m.style.setProperty('--phh', t.h); m.style.setProperty('--phs', t.s + '%'); m.classList.add('toned'); } };
+    if (img.complete && img.naturalWidth) apply(); else img.addEventListener('load', apply, { once: true });
+  }
 }
 
 /* ── บนสุด: แถบค้นหา + สไลด์ประกาศ (ของแอปเอง · โฆษณาจริงแทรกได้) · ล่าง: แท็บ + ชิปวิชา + บอร์ด 2 คอลัมน์ การ์ดสูงไม่เท่ากัน ── */
@@ -307,7 +337,7 @@ export function tasksView(root) {
       : h('button.kl-scam', { type: 'button', 'aria-label': 'ถ่ายโน้ตใหม่', html: ic('camera'), onclick: () => addTask('camera') })));
 
   const tone = localStorage.getItem('sabaii.kldark');
-  put(root, h('div.kl-wrap' + (({ 1: '.dk', w: '.wt', t: '.wt.tint', n: '.dk.navy', p: '.dk.plum', r: '.dk.plum.rbw', a: '.dk.aur', wn: '.wt.br.wnavy', wp: '.wt.br.wplum', wr: '.wt.br.rbw', wl: '.wt.br.lilac', wa: '.wt.br.wglow' })[tone] || ''), { 'data-art': artOf() }, bar,
+  put(root, h('div.kl-wrap' + (({ 1: '.dk', w: '.wt', t: '.wt.tint', n: '.dk.navy', p: '.dk.plum', r: '.dk.plum.rbw', a: '.dk.aur', wn: '.wt.br.wnavy', wp: '.wt.br.wplum', wr: '.wt.br.rbw', wl: '.wt.br.lilac', wa: '.wt.br.wglow', hp: '.wt.br.hpal', hb: '.wt.br.hblur', hg: '.wt.br.wplum.hgrain', dp: '.dk.plum.hpal', db: '.dk.plum.hblur' })[tone] || ''), { 'data-art': artOf() }, bar,
     k ? '' : promos(),
     h('nav.kl-filters' + (lastF >= 0 && lastF !== fIdx && !calm() ? '.slide' : ''), { 'aria-label': 'สถานะงาน', style: { '--to': fIdx, '--from': lastF < 0 ? fIdx : lastF } }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { if (tv.filter !== key) reflow = true; tv.filter = key; app.refresh(); } },
       label, h('em', String(n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
