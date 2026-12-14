@@ -6136,6 +6136,11 @@ body[data-rv="c"] .rm-sec[class*="rs-"] > i { box-shadow: 0 0 0 4px rgba(255,255
 .rm-cover.rm2 .rm-title h1 { color: var(--ink); font-size: 25px; text-shadow: none; }
 .rm-cover.rm2 .rm-pre { color: var(--ink); }
 .rm-cover.rm2 .rm-dd { width: 26px; height: 26px; background: #EEF2F9; color: var(--text-2); }
+/* 0.57.4 ปกแบบเดิม (ไม่ใช่ 2A): ชื่อห้อง ⌄ เป็นปุ่มวงกลมสว่างแบบเดียวกับ 2A · บนรูปปก = ขาวทึบ ให้เห็นชัด */
+.rm-cover:not(.rm2) .rm-dd { width: 26px; height: 26px; background: #EEF2F9; }
+.rm-cover:not(.rm2).has-ph .rm-dd { background: rgba(255,255,255,.92); }
+.rm-cover:not(.rm2) .rm-title .rm-dd svg { width: 16px; height: 16px; color: #0B1B4D; }
+.rm-cover:not(.rm2) .rm-switch-open:active .rm-dd { transform: scale(.88); } .rm-cover:not(.rm2) .rm-dd { transition: transform .2s cubic-bezier(.3,1.45,.45,1); }
 .rm-cover.rm2 .rm-bn-sub { margin-top: 1px; color: var(--text-2); opacity: 1; font-weight: 500; text-shadow: none; }
 .rm-cover.rm2 .rm-online { color: var(--text-2); font: 500 13px var(--disp); background: none; padding: 0; }
 .rm-cover.rm2 .rm-online::before { display: none; }
