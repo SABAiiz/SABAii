@@ -5801,3 +5801,39 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 .fpaper p.fck.on .fck-b { background: var(--n-tool-ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 16px no-repeat; border-color: var(--n-tool-ink); }
 .fpaper p.fck.on > span { color: var(--n-paper-sub); text-decoration: line-through; }
 .fck-n { font-weight: 700; }
+
+/* ── 0.57 คลัง: พื้นม่วงอ่อนมาก (สีเดียวกับรางแท็บ) + บอร์ดแบบ Pinterest · เจ้าของเลือกแบบ "โน้ต" (mockups/sabaii-klang-notes-v2)
+   การ์ดรูป = รูปเปล่า + ป้ายวันส่งเดิม · การ์ดข้อความ = ขาวเรียบ 3 ระดับ (วันส่ง → ชื่อ → ตัวอย่าง) · ใต้การ์ด: ชื่อ/วิชา + วงติ๊ก
+   ไม่มีไล่สี เรือง เกรน (เจ้าของ: ดูเป็น AI) · แท็บที่เลือก = แถบรุ้งของแอป */
+#page:has(.kl-wrap.kb) { background: #F3F0FB; }
+.kl-wrap.kb { --rb: linear-gradient(110deg, #0A6CF1, #7C4DFF 38%, #B44BEF 62%, #E0457B 86%, #F08A24); --kl-ink: #0B1B4D; }
+.kl-wrap.kb .kl-sbar { background: linear-gradient(180deg, rgba(243,240,251,.97), rgba(243,240,251,.8) 70%, rgba(243,240,251,0)); }
+.kl-wrap.kb :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: #fff; box-shadow: none; }
+.kl-wrap.kb .kl-filters::before { background: var(--rb); box-shadow: 0 8px 20px -10px rgba(124,77,255,.8); }
+.kl-wrap.kb .kl-filters button:not([aria-pressed="true"]) { color: #4A4F6A; }
+.kl-wrap.kb .kl-filters button[aria-pressed="true"] { color: #fff; }
+.kl-wrap.kb .kl-filters em { background: #EFEBFA; color: #3A3560; }
+.kl-wrap.kb .kl-filters button[aria-pressed="true"] em { background: rgba(255,255,255,.22); color: #fff; }
+.kl-wrap.kb .kl-chips .chip { color: #3A3560; }
+.kl-wrap.kb .kl-chips .chip.on, .kl-wrap.kb .kl-chipind { background: #0B1B4D; color: #fff; box-shadow: none; }
+.kl-wrap.kb .kl-dots button.on i::after { background: var(--rb); }
+.kl-wrap.kb .kl-cols { gap: 8px; }
+.kl-wrap.kb .kl-col { gap: 4px; }
+.kl-wrap.kb .kl-open { border-radius: 18px; }
+.kl-wrap.kb .kl-media { border-radius: 18px; background: #E7E2F5; box-shadow: none; }
+.kl-wrap.kb .kl-media.m-note { display: flex; flex-direction: column; gap: 6px; padding: 48px 15px 16px; background: #fff; text-align: left; }
+.kl-ntitle { font: 700 17px/1.32 var(--disp); color: #16123A; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.kl-nprev { font: 400 13px/1.55 var(--disp); color: #7A7694; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.kl-nprev.list { white-space: pre-line; font-size: 14px; line-height: 1.5; color: #3A3560; }
+.kl-wrap.kb .kl-media.m-note .kl-chip.tn-none { background: #F1EEFA; color: #3A3560; box-shadow: none; }
+.kl-pcap { display: flex; align-items: flex-start; gap: 4px; padding: 7px 0 10px 4px; }
+.kl-pmeta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; color: inherit; background: none; padding: 0; }
+.kl-pmeta b { font: 600 13.5px/1.35 var(--disp); color: var(--kl-ink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.kl-pmeta small { display: flex; align-items: center; gap: 6px; font: 500 12px/1.35 var(--disp); color: #7A7F99; white-space: nowrap; overflow: hidden; }
+.kl-nt { display: inline-flex; align-items: center; gap: 2px; color: #6B5BC4; font-weight: 600; }
+.kl-nt i, .kl-nt svg { width: 12px; height: 12px; display: inline-flex; }
+#page .kl-wrap .kl-pin .kl-chk { position: relative; right: auto; top: auto; flex: none; width: 30px; min-width: 30px; height: 30px; margin-top: -2px; border-radius: 50%; background: none;
+  color: #8C88A8; box-shadow: inset 0 0 0 1.5px #DCD8EA !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#page .kl-wrap .kl-pin .kl-chk svg { opacity: 1; width: 15px; height: 15px; }
+#page .kl-wrap .kl-pin .kl-chk.is-on { background: #1FA971; color: #fff; box-shadow: none !important; }
+.kl-wrap.kb .kl-card.is-done .kl-media { opacity: .5; filter: none; }
