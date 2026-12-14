@@ -133,8 +133,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.pane-note .fstart').click(); await wait(300);
   check('"ทำเลย" = เริ่มทำ (จับเวลา) ไม่ติ๊กเสร็จ', (await tasks()).filter(t => t.status === 'done').length === 0 && (await tasks()).filter(t => t.status === 'doing').length === 1 && await page.locator('.pane-note .timer').isVisible());
   await page.getByRole('button', { name: 'ข้อความ' }).click();
-  await page.fill('#note-text', 'ครูบอกทำแค่ข้อคี่');
-  await page.getByRole('button', { name: 'บันทึกโน้ต' }).click(); await wait(400);
+  // 0.57 หน้าโน้ตเต็มจอ: พิมพ์แล้วบันทึกเอง · Enter + "รายการ" = ช่องติ๊ก · เสร็จ = ปิด
+  await page.waitForSelector('#ned.in');
+  await page.keyboard.type('ครูบอกทำแค่ข้อคี่'); await page.keyboard.press('Enter');
+  await page.locator('.ned-tool', { hasText: 'รายการ' }).click(); await page.keyboard.type('ข้อ 1');
+  await page.locator('.ned-done').click(); await wait(500);
+  check('0.57 หน้าโน้ตเต็มจอ: บันทึกเอง + บรรทัดติ๊ก', (await page.evaluate(() => window.__sabaii.state.attachments.filter(a => a.kind === 'text').map(a => a.text))).includes('ครูบอกทำแค่ข้อคี่\n☐ ข้อ 1') && (await page.locator('#ned').count()) === 0);
+  await page.evaluate(() => document.querySelector('.pane-note .fck-b')?.click()); await wait(400);
+  check('0.57 ติ๊กจากแผ่นล่างได้เลย', (await page.evaluate(() => window.__sabaii.state.attachments.filter(a => a.kind === 'text').map(a => a.text))).includes('ครูบอกทำแค่ข้อคี่\n☑ ข้อ 1'));
   check('จดโน้ต → ขึ้นในชั้นโน้ต', await page.locator('.npage').first().locator('.nitem.sticky', { hasText: 'ครูบอกทำแค่ข้อคี่' }).isVisible());
   await shot('04-notes');
   // 0.17 โหมดลงมือทำ: ปก = รูปโน้ต บนพื้นสีจากรูป · เส้นเวลา · พัก/ทำต่อ · ทำเสร็จแล้ว · กระดาษโน้ต

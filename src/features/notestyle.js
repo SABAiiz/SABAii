@@ -6,6 +6,7 @@
 import { h, ic, nameOf } from '../ui/kit.js';
 import { S, dueInfo } from './shared.js';
 import { durText, minText, forgotTimer } from '../domain/tasks.js';
+import { noteLines, toggleLine, checkCount } from './noteedit.js';
 
 export const NOTE_THEMES = [
   { id: 'clean', name: 'เรียบ', desc: 'พื้นสว่างอมสีรูปโน้ต แผ่นขาว ปุ่มฟ้า' },
@@ -100,7 +101,20 @@ export function notePane(t, s, notes, timer, act) {
     ? h('div.fpaper', h('header', h('span', 'สรุปงานนี้')),
         h('p', `ใช้เวลา ${t.started_at ? minText(act.elapsed()) : '–'}`), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`))
     : h('div.fpaper', h('header', h('span', `โน้ตของงานนี้${notes.length ? ` · ${notes.length}` : ''}`), tools),
-        texts.length ? texts.slice(0, 4).map(n => h('p', act.editNote ? { role: 'button', tabindex: '0', onclick: () => act.editNote(n), onkeydown: e => { if (e.key === 'Enter') act.editNote(n); } } : {}, n.text.trim())) : h('p.dim', notes.length ? 'ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน' : 'ยังไม่มีโน้ต · ถ่ายกระดานหรือจดสิ่งที่ครูบอกไว้ได้เลย'));
+        texts.length ? texts.slice(0, 4).map(n => paperNote(n, act)) : h('p.dim', notes.length ? 'ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน' : 'ยังไม่มีโน้ต · ถ่ายกระดานหรือจดสิ่งที่ครูบอกไว้ได้เลย'));
+  const cc = texts.map(n => checkCount(n.text)).filter(Boolean).reduce((a, c) => ({ n: a.n + c.n, done: a.done + c.done }), { n: 0, done: 0 });
+  if (cc.n && !done) paper.querySelector('header > span').append(h('b.fck-n', ` · ${cc.done}/${cc.n}`));
 
   return [h('div.fpane.' + (todo ? 'is-todo' : doing ? 'is-doing' : 'is-done'), head, bar, ctl, paper)];
+}
+
+/** 0.57 โน้ตข้อความในแผ่นล่าง: แตะช่องติ๊ก = ติ๊กเลย · แตะข้อความ = เปิดหน้าโน้ต */
+function paperNote(n, act) {
+  const edit = act.editNote ? { role: 'button', tabindex: '0', onclick: () => act.editNote(n), onkeydown: e => { if (e.key === 'Enter') act.editNote(n); } } : {};
+  const ls = noteLines(n.text.trim());
+  if (!ls.some(l => l.ck)) return h('p', edit, n.text.trim());
+  return h('div.fnote', ls.map((l, i) => !l.ck ? h('p', edit, l.text || '\u00a0')
+    : h('p.fck' + (l.on ? '.on' : ''),
+        h('button.fck-b', { type: 'button', 'aria-pressed': String(l.on), 'aria-label': `${l.on ? 'เลิกติ๊ก' : 'ติ๊ก'} ${l.text}`, onclick: e => { e.stopPropagation(); toggleLine(n, i); } }),
+        h('span', edit, l.text))));
 }

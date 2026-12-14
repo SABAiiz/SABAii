@@ -5,14 +5,13 @@ import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, drop
 import { draftsFromText } from '../domain/parse.js';
 import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, prepareImage } from './images.js';
-import { speechSupported, startListening } from './voice.js';
+import { openNoteEditor, noteLines } from './noteedit.js';
 import { app, S, subj, task, today, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 import { badge } from '../ui/kit.js';
 import { addDaysYMD, fromYMD, relDay, DOW_SHORT } from '../domain/dates.js';
 import { targetRow, sendToRoom, shareExisting } from './share.js';
 
 const typeOptions = sel => Object.entries(TYPES).map(([k, v]) => h('option', { value: k, selected: k === sel }, v));
-const micBlock = msg => h('div', { style: { textAlign: 'center' } }, h('div.mic', { html: ic('mic') }), h('p.muted', msg));
 
 async function getImage(camera, live = false) {
   // 0.34 เปิดจากปุ่มลัด (ยังไม่มีการแตะหน้าจอ) → ช่องเลือกไฟล์เปิดเองไม่ได้ → กล้องในแอป
@@ -191,48 +190,19 @@ export async function addNote(id, kind) {
     finally { URL.revokeObjectURL(img.url); }
     return;
   }
-  if (kind === 'voice' && !speechSupported()) { toast('เครื่องนี้ใช้พูดไม่ได้ พิมพ์แทนนะ'); kind = 'text'; }
-  // 0.56.4 เจ้าของ: "พิมพ์เพิ่มแล้วมันเพิ่มหน้าโน้ตใหม่เฉย" → งานมีโน้ตข้อความอยู่แล้ว = เปิดโน้ตเดิมเขียนต่อท้าย (ไม่สร้างการ์ดใหม่)
+  // 0.57 โน้ตข้อความ = หน้าโน้ตเต็มจอ (noteedit.js) · มีโน้ตอยู่แล้ว → เปิดโน้ตเดิมเขียนต่อ (ไม่สร้างการ์ดใหม่)
   const last = notesOf(id).filter(a => a.kind === 'text').pop();
-  noteEditor(t, last || null, kind === 'voice');
+  closeModal();
+  openNoteEditor(id, last || null, { voice: kind === 'voice' });
 }
 
-/** แก้โน้ตข้อความ (แตะการ์ดโน้ต / ปุ่มดินสอ) · a = null → โน้ตใหม่ */
+/** แก้โน้ตข้อความ (แตะการ์ดโน้ต / บรรทัดในแผ่นล่าง) */
 export function editNote(a) {
-  const t = a && task(a.task_id);
-  if (t) noteEditor(t, a, false);
-}
-function noteEditor(t, a, voice) {
-  const base = (a?.text || '').replace(/\s+$/, '');
-  const ta = h('textarea.field', { id: 'note-text', 'aria-label': 'ข้อความโน้ต', placeholder: 'โน้ต' });
-  ta.value = base && !voice ? base + '\n' : base;
-  let rec = null, saving = false; // กดบันทึกสองครั้งเร็ว ๆ = โน้ตซ้ำสองอัน
-  const save = h('button.btn.primary', { onclick: async () => {
-    if (saving) return;
-    rec?.stop(); const v = ta.value.trim();
-    if (!v && !a) return toast('ยังว่างอยู่');
-    saving = true; save.disabled = true;
-    try {
-      if (!a) { await app.store.addAttachment(t.id, { kind: 'text', text: v.slice(0, 2000) }); closeModal(); toast('จดโน้ตแล้ว'); }
-      else if (!v) { await app.store.removeAttachment(a.id); closeModal(); toast('ลบโน้ตแล้ว'); }
-      else { if (v !== base) await app.store.updateAttachment(a.id, { text: v.slice(0, 2000) }); closeModal(); if (v !== base) toast('บันทึกโน้ตแล้ว'); }
-    } catch (e) { saving = false; save.disabled = false; toast(e.message || 'บันทึกไม่สำเร็จ'); }
-  } }, 'บันทึกโน้ต');
-  const del = a ? h('button.btn.danger', { onclick: async () => {
-    if (!await confirmBox({ title: 'ลบโน้ตนี้?', ok: 'ลบ', danger: true })) return;
-    await app.store.removeAttachment(a.id); closeModal(); toast('ลบโน้ตแล้ว');
-  } }, 'ลบ') : null;
-  openModal({
-    title: `โน้ต · ${fullTitle(t)}`, body: h('div', voice ? micBlock('กำลังฟัง…') : '', ta),
-    foot: del ? [del, save] : save,
-    isDirty: () => ta.value.trim() !== base.trim(), onClose: () => rec?.abort(),
-  });
-  if (voice) rec = startListening({ onText: v => { ta.value = base ? base + '\n' + v : v; }, onEnd: () => {} });
-  else setTimeout(() => { ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; ta.scrollTop = ta.scrollHeight; }, 320);
+  if (a && task(a.task_id)) openNoteEditor(a.task_id, a);
 }
 
 /** 0.56.4 รูปโน้ต: เปลี่ยนรูป (ตำแหน่งเดิมในแถว) · ลบ */
-async function replacePhoto(a) {
+export async function replacePhoto(a) {
   const img = await getImage(false); if (!img) return;
   try {
     const n = await app.store.addAttachment(a.task_id, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type });
@@ -242,7 +212,7 @@ async function replacePhoto(a) {
   } catch (e) { toast(e.message || 'บันทึกรูปไม่สำเร็จ'); }
   finally { URL.revokeObjectURL(img.url); }
 }
-async function deletePhoto(a) {
+export async function deletePhoto(a) {
   if (!await confirmBox({ title: 'ลบรูปนี้?', ok: 'ลบ', danger: true })) return false;
   await app.store.removeAttachment(a.id); toast('ลบรูปแล้ว');
   return true;
@@ -332,7 +302,8 @@ export function noteEl(a, i = 0, all = null, eager = false) {
   }
   // โน้ตตัวอักษร (0.38): สั้น = ตัวใหญ่กลางการ์ดแบบโพสต์ข้อความ · ยาว = ตัวเล็กลงอ่านสบาย
   const txt = (a.text || '').trim(), lines = txt.split('\n').length;
-  const size = txt.length <= 36 && lines <= 2 ? 'sz-l' : txt.length <= 110 && lines <= 4 ? 'sz-m' : 'sz-s';
+  const ls = noteLines(txt), hasCk = ls.some(l => l.ck); // 0.57 เช็กลิสต์ → แสดงเป็นรายการมีช่องติ๊ก
+  const size = hasCk ? 'sz-s' : txt.length <= 36 && lines <= 2 ? 'sz-l' : txt.length <= 110 && lines <= 4 ? 'sz-m' : 'sz-s';
   // ข้อความสั้นตัวใหญ่: ตัดบรรทัดตรงช่องว่างเท่านั้น (เบราว์เซอร์ตัดคำไทยกลางวลี เช่น "อย่า / ลืม")
   const body = size === 'sz-l' ? txt.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : h('span.nw', w)) : txt;
   // 0.56.4 แตะโน้ตข้อความ = แก้ (เดิมแตะแล้วไม่มีอะไรเกิดขึ้น) · ลากปัดไม่นับเป็นแตะ
@@ -341,7 +312,7 @@ export function noteEl(a, i = 0, all = null, eager = false) {
     onpointerdown: e => { p0 = [e.clientX, e.clientY]; },
     onclick: e => { if (p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 8) return; editNote(a); },
     onkeydown: e => { if (e.key === 'Enter') editNote(a); } },
-    h('div.ntxt', size === 'sz-l' ? h('p.nline', body) : body), when);
+    h('div.ntxt', hasCk ? ls.map(l => l.ck ? h('div.nck' + (l.on ? '.on' : ''), h('i', { 'aria-hidden': 'true' }), l.text) : h('div', l.text || '\u00a0')) : size === 'sz-l' ? h('p.nline', body) : body), when);
 }
 export function miniOf(a, w = 96, hgt = 128, cls = '') {
   const k = w / MINI_W;
