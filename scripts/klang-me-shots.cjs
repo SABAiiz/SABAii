@@ -5,7 +5,7 @@ const path = require('path'), fs = require('fs');
 const { SESSION } = require('../tests/fake-login.cjs');
 const ROOT = path.join(__dirname, '..');
 const OUT = process.argv[2] || '.', PRE = process.argv[3] || '';
-const ART = process.env.ART || '';            // paper | sticky | nb | post
+const ART = process.env.ART || '';            // (เลิกใช้ 0.57 · คลังมีแบบเดียวแล้ว)
 const ALLPHOTO = !!process.env.ALLPHOTO;      // จำลอง: ทุกงานมีรูป
 const XDIR = process.env.XDIR || '';          // รูปเพิ่ม (โฟลเดอร์) เสิร์ฟที่ /__x/
 const PHOTOS = ['chalk', 'math', 'sheet', 'notes', 'desk', 'sticky', 'board', 'class', 'hands'];

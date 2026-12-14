@@ -5752,211 +5752,38 @@ body.mid-note .pane-note { opacity: 1; pointer-events: auto; height: calc(var(--
 /* 0.56.1 แผ่นตามนิ้วทันทีตอนลาก (เจ้าของ: "ติด ๆ ขัด ๆ"): กฎธีมโน้ตของ #sheet ใส่ transition ที่ชนะ #sheet.dragging → แผ่นไหลตามหลังนิ้ว ~0.3 วิ */
 body:is(.note-mode, .mid-note).focus-on #sheet.dragging { transition: none; }
 
-/* ── 0.57 ทางเลือกการ์ดโน้ตข้อความในคลัง (localStorage sabaii.klart) ─────────────────────────
-   nb: ลายมือบนรูปถ่ายสมุดเปิดจริง (assets/notecard · ไม่ปรับสีรูป) → เป็น "รูป" เหมือนการ์ดอื่น
-   post: การ์ดเข้มสีวิชา ตัวหนังสือขาวตัวใหญ่ แบบโพสต์ข้อความ (โทนเข้มเท่ารูปถ่าย) */
-#page .kl-wrap[data-art="nb"] .kl-media.m-type { background-color: #3a302b; background-size: cover; background-position: center; box-shadow: none; }
-#page .kl-wrap[data-art="nb"] .kl-media.m-type::after { display: none; }
-.kl-wrap[data-art="nb"] .kl-sheet { position: absolute; left: 8%; right: 21%; top: 30%; bottom: 12%; margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0;
-  transform: rotate(-1.2deg); mix-blend-mode: multiply; overflow: hidden; }
-.kl-wrap[data-art="nb"] .kl-sheet::before, .kl-wrap[data-art="nb"] .kl-sheet::after { display: none; }
-.kl-wrap[data-art="nb"] .kl-ttl { font: 600 15.5px/1.55 Mali, var(--disp); color: #1C2C7A; }
-.kl-wrap[data-art="nb"] .kl-ttl.sm { font-size: 13.5px; }
-.kl-wrap[data-art="nb"] .kl-quote { font: 500 13px/1.6 Mali, var(--disp); color: #2D3A86; -webkit-line-clamp: 3; }
-.kl-wrap[data-art="nb"] .kl-cd b, .kl-wrap[data-art="nb"] .kl-cd small { color: #C0281C; }
-#page .kl-wrap[data-art="post"] .kl-media.m-type { background: color-mix(in srgb, var(--c) 62%, #0B1B4D); box-shadow: none; }
-#page .kl-wrap[data-art="post"] .kl-media.m-type::after { display: none; }
-.kl-wrap[data-art="post"] .kl-sheet { position: absolute; inset: auto 0 0 0; margin: 0; padding: 0 16px 16px; background: none; box-shadow: none; transform: none; border-radius: 0; }
-.kl-wrap[data-art="post"] .kl-sheet::before, .kl-wrap[data-art="post"] .kl-sheet::after { display: none; }
-.kl-wrap[data-art="post"] .kl-ttl { font: 800 21px/1.3 var(--disp); color: #fff; letter-spacing: -.01em; }
-.kl-wrap[data-art="post"] .kl-ttl.sm { font-size: 17px; }
-.kl-wrap[data-art="post"] .kl-quote { font: 500 13px/1.45 var(--disp); color: rgba(255,255,255,.72); margin-top: 6px; }
-.kl-wrap[data-art="post"] .kl-cd b, .kl-wrap[data-art="post"] .kl-cd small { color: #FFD3CC; }
-
-/* ── 0.57 คลังแบบ Pinterest (sabaii.klart = pin) · ภาพเปล่า ไม่มีอะไรทับ · ใต้ภาพ: ชื่อ + วงติ๊ก · วันส่ง · วิชา
-   โน้ตข้อความ = "ภาพ" พื้นเข้ม ตัวหนังสือเล็กกลางภาพ (แบบภาพคำคมใน Pinterest) */
-.kl-wrap[data-art="pin"] .kl-cols { gap: 8px; }
-.kl-wrap[data-art="pin"] .kl-col { gap: 4px; }
-.kl-wrap[data-art="pin"] .kl-media { border-radius: 18px; background: #E9ECF2; }
-.kl-wrap[data-art="pin"] .kl-media.m-pin { display: grid; place-items: center; padding: 18px 16px; background: #1E1E20; }
-.kl-pintx { font: 500 17px/1.5 "Noto Serif Thai", var(--disp); letter-spacing: .02em; color: #EDEDED; text-align: center; overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
-.kl-pintx.sm { font-size: 15px; }
-.kl-wrap[data-art="pin"] .kl-open { border-radius: 18px; }
+/* ── 0.57 คลัง: พื้นม่วงอ่อนมาก (สีเดียวกับรางแท็บ) + บอร์ดแบบ Pinterest · เจ้าของเลือกแบบ "โน้ต" (mockups/sabaii-klang-notes-v2)
+   การ์ดรูป = รูปเปล่า + ป้ายวันส่งเดิม · การ์ดข้อความ = ขาวเรียบ 3 ระดับ (วันส่ง → ชื่อ → ตัวอย่าง) · ใต้การ์ด: ชื่อ/วิชา + วงติ๊ก
+   ไม่มีไล่สี เรือง เกรน (เจ้าของ: ดูเป็น AI) · แท็บที่เลือก = แถบรุ้งของแอป */
+#page:has(.kl-wrap.kb) { background: #F3F0FB; }
+.kl-wrap.kb { --rb: linear-gradient(110deg, #0A6CF1, #7C4DFF 38%, #B44BEF 62%, #E0457B 86%, #F08A24); --kl-ink: #0B1B4D; }
+.kl-wrap.kb .kl-sbar { background: linear-gradient(180deg, rgba(243,240,251,.97), rgba(243,240,251,.8) 70%, rgba(243,240,251,0)); }
+.kl-wrap.kb :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: #fff; box-shadow: none; }
+.kl-wrap.kb .kl-filters::before { background: var(--rb); box-shadow: 0 8px 20px -10px rgba(124,77,255,.8); }
+.kl-wrap.kb .kl-filters button:not([aria-pressed="true"]) { color: #4A4F6A; }
+.kl-wrap.kb .kl-filters button[aria-pressed="true"] { color: #fff; }
+.kl-wrap.kb .kl-filters em { background: #EFEBFA; color: #3A3560; }
+.kl-wrap.kb .kl-filters button[aria-pressed="true"] em { background: rgba(255,255,255,.22); color: #fff; }
+.kl-wrap.kb .kl-chips .chip { color: #3A3560; }
+.kl-wrap.kb .kl-chips .chip.on, .kl-wrap.kb .kl-chipind { background: #0B1B4D; color: #fff; box-shadow: none; }
+.kl-wrap.kb .kl-dots button.on i::after { background: var(--rb); }
+.kl-wrap.kb .kl-cols { gap: 8px; }
+.kl-wrap.kb .kl-col { gap: 4px; }
+.kl-wrap.kb .kl-open { border-radius: 18px; }
+.kl-wrap.kb .kl-media { border-radius: 18px; background: #E7E2F5; box-shadow: none; }
+.kl-wrap.kb .kl-media.m-note { display: flex; flex-direction: column; gap: 6px; padding: 48px 15px 16px; background: #fff; text-align: left; }
+.kl-ntitle { font: 700 17px/1.32 var(--disp); color: #16123A; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.kl-nprev { font: 400 13px/1.55 var(--disp); color: #7A7694; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.kl-nprev.list { white-space: pre-line; font-size: 14px; line-height: 1.5; color: #3A3560; }
+.kl-wrap.kb .kl-media.m-note .kl-chip.tn-none { background: #F1EEFA; color: #3A3560; box-shadow: none; }
 .kl-pcap { display: flex; align-items: flex-start; gap: 4px; padding: 7px 0 10px 4px; }
 .kl-pmeta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; color: inherit; background: none; padding: 0; }
 .kl-pmeta b { font: 600 13.5px/1.35 var(--disp); color: var(--kl-ink); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.kl-pmeta small { font: 500 12px/1.35 var(--disp); color: #6B7591; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kl-pmeta em { font-style: normal; font-weight: 600; }
-.kl-pmeta em.tn-late { color: #D92D20; } .kl-pmeta em:is(.tn-today, .tn-soon) { color: #D9600F; } .kl-pmeta em.tn-done { color: #1F8A5B; }
-#page .kl-wrap .kl-pin .kl-chk { position: static; flex: none; width: 30px; min-width: 30px; height: 30px; margin-top: -2px; border-radius: 50%; background: none;
-  color: #9AA3B8; box-shadow: inset 0 0 0 1.5px #C9CFDB !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.kl-pmeta small { display: flex; align-items: center; gap: 6px; font: 500 12px/1.35 var(--disp); color: #7A7F99; white-space: nowrap; overflow: hidden; }
+.kl-nt { display: inline-flex; align-items: center; gap: 2px; color: #6B5BC4; font-weight: 600; }
+.kl-nt i, .kl-nt svg { width: 12px; height: 12px; display: inline-flex; }
+#page .kl-wrap .kl-pin .kl-chk { position: relative; right: auto; top: auto; flex: none; width: 30px; min-width: 30px; height: 30px; margin-top: -2px; border-radius: 50%; background: none;
+  color: #8C88A8; box-shadow: inset 0 0 0 1.5px #DCD8EA !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 #page .kl-wrap .kl-pin .kl-chk svg { opacity: 1; width: 15px; height: 15px; }
 #page .kl-wrap .kl-pin .kl-chk.is-on { background: #1FA971; color: #fff; box-shadow: none !important; }
-.kl-wrap[data-art="pin"] .kl-card.is-done .kl-media { opacity: .5; filter: none; }
-/* พื้นเข้มทั้งหน้า (sabaii.kldark = 1) */
-#page:has(.kl-wrap.dk) { background: #000; }
-.kl-wrap.dk { --kl-ink: #F2F2F2; }
-.kl-wrap.dk .kl-sbar { background: linear-gradient(180deg, rgba(0,0,0,.96), rgba(0,0,0,.75) 70%, rgba(0,0,0,0)); }
-.kl-wrap.dk .kl-sfield { background: #1E1E20; box-shadow: none; } .kl-wrap.dk .kl-sfield input { color: #F2F2F2; }
-.kl-wrap.dk .kl-filters { background: #1E1E20; box-shadow: none; } .kl-wrap.dk .kl-filters button:not([aria-pressed="true"]) { color: #B5B5BA; }
-.kl-wrap.dk .kl-filters em { background: #2C2C30; color: #D0D0D5; }
-.kl-wrap.dk .kl-chips .chip { background: #1E1E20; color: #D0D0D5; box-shadow: none; }
-.kl-wrap.dk .kl-chips .chip.on, .kl-wrap.dk .kl-chipind { background: #F2F2F2; color: #111; box-shadow: none; }
-.kl-wrap.dk .kl-pmeta small { color: #9A9AA2; }
-.kl-wrap.dk[data-art="pin"] .kl-media.m-pin { background: #1C1C1E; box-shadow: inset 0 0 0 1px #2A2A2E; }
-#page .kl-wrap.dk .kl-pin .kl-chk:not(.is-on) { color: #8E8E95; box-shadow: inset 0 0 0 1.5px #3A3A40 !important; }
-/* ป้ายวันส่งแบบเดิมบนการ์ด Pinterest · ข้อความกลางภาพเลื่อนลงนิดให้พ้นป้าย */
-.kl-wrap[data-art="pin"] .kl-media.m-pin { padding-top: 46px; }
-.kl-wrap[data-art="pin"] .kl-media.m-pin .kl-chip.tn-none { background: rgba(255,255,255,.14); color: #EDEDED; box-shadow: none; }
-/* ── พื้นขาวแบบ Pinterest (sabaii.kldark = w · t = สีอ่อนตามวิชา) ขาวล้วน ไม่ใช่ฟ้าอ่อน · ของบนหน้าเป็นเทาอ่อนไม่มีเงา · เลือกอยู่ = ดำ */
-#page:has(.kl-wrap.wt) { background: #fff; }
-.kl-wrap.wt { --kl-ink: #111; }
-.kl-wrap.wt .kl-sbar { background: linear-gradient(180deg, rgba(255,255,255,.97), rgba(255,255,255,.8) 70%, rgba(255,255,255,0)); }
-.kl-wrap.wt .kl-sfield { background: #F1F1F1; box-shadow: none; }
-.kl-wrap.wt .kl-filters { background: #F1F1F1; box-shadow: none; }
-.kl-wrap.wt .kl-filters::before { background: #111; box-shadow: none; }
-.kl-wrap.wt .kl-filters button:not([aria-pressed="true"]) { color: #555; }
-.kl-wrap.wt .kl-filters em { background: #E2E2E2; color: #333; }
-.kl-wrap.wt .kl-filters button[aria-pressed="true"] em { background: rgba(255,255,255,.2); color: #fff; }
-.kl-wrap.wt .kl-chips .chip { background: #F1F1F1; color: #333; box-shadow: none; }
-.kl-wrap.wt .kl-chips .chip.on, .kl-wrap.wt .kl-chipind { background: #111; color: #fff; box-shadow: none; }
-.kl-wrap.wt[data-art="pin"] .kl-media { background: #EFEFEF; }
-.kl-wrap.wt[data-art="pin"] .kl-media.m-pin { background: #F2EEE7; }
-.kl-wrap.wt .kl-pintx { color: #1E1E1E; }
-.kl-wrap.wt .kl-media.m-pin .kl-chip.tn-none { background: rgba(0,0,0,.07); color: #333; }
-.kl-wrap.wt.tint[data-art="pin"] .kl-media.m-pin { background: color-mix(in srgb, var(--c) 17%, #F7F4EF); }
-.kl-wrap.wt.tint .kl-pintx { color: color-mix(in srgb, var(--c) 40%, #161616); }
-.kl-wrap.wt .kl-pmeta small { color: #767676; }
-#page .kl-wrap.wt .kl-pin .kl-chk:not(.is-on) { color: #8A8A8A; box-shadow: inset 0 0 0 1.5px #D6D6D6 !important; }
-/* ── สีของ SABAii บนบอร์ดมืด (sabaii.kldark = n navy · p plum · r plum + โน้ตไล่สีรุ้ง · a ออโรร่า)
-   ของที่เลือกอยู่ = แถบสีรุ้งของแอป (#0A6CF1 → #7C4DFF → #B44BEF → #E0457B → #F08A24) */
-.kl-wrap:is(.navy, .plum, .aur) { --rb: linear-gradient(110deg, #0A6CF1, #7C4DFF 38%, #B44BEF 62%, #E0457B 86%, #F08A24); }
-.kl-wrap:is(.navy, .plum, .aur) .kl-filters::before { background: var(--rb); box-shadow: 0 8px 20px -10px rgba(124,77,255,.9); }
-.kl-wrap:is(.navy, .plum, .aur) .kl-filters button[aria-pressed="true"] { color: #fff; }
-.kl-wrap:is(.navy, .plum, .aur) .kl-filters button[aria-pressed="true"] em { background: rgba(255,255,255,.22); color: #fff; }
-.kl-wrap:is(.navy, .plum, .aur) .kl-chips .chip.on, .kl-wrap:is(.navy, .plum, .aur) .kl-chipind { background: #fff; color: #1A1036; }
-.kl-wrap:is(.navy, .plum, .aur) .kl-pintx { font-weight: 500; }
-.kl-wrap:is(.navy, .plum, .aur) .kl-dots button i { background: rgba(255,255,255,.22); }
-.kl-wrap:is(.navy, .plum, .aur) .kl-dots button.on i { background: rgba(255,255,255,.14); }
-.kl-wrap:is(.navy, .plum, .aur) .kl-dots button.on i::after { background: var(--rb); }
-.kl-wrap:is(.navy, .plum, .aur) .kl-dots { background: none; box-shadow: none; }
-/* navy: กรมท่าของแอป */
-#page:has(.kl-wrap.navy) { background: #070F2C; }
-.kl-wrap.navy .kl-sbar { background: linear-gradient(180deg, rgba(7,15,44,.97), rgba(7,15,44,.8) 70%, rgba(7,15,44,0)); }
-.kl-wrap.navy :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: #121E4A; }
-.kl-wrap.navy .kl-filters em { background: #1D2A5E; }
-.kl-wrap.navy[data-art="pin"] .kl-media { background: #121E4A; }
-.kl-wrap.navy[data-art="pin"] .kl-media.m-pin { background: linear-gradient(165deg, #17266A, #0E1A4A); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
-.kl-wrap.navy .kl-pintx { color: #E8EDFF; }
-.kl-wrap.navy .kl-pmeta small { color: #8E9AC4; }
-#page .kl-wrap.navy .kl-pin .kl-chk:not(.is-on) { color: #8E9AC4; box-shadow: inset 0 0 0 1.5px #2A3A78 !important; }
-/* plum: ม่วงเข้มของรุ้ง */
-#page:has(.kl-wrap.plum) { background: #120A26; }
-.kl-wrap.plum .kl-sbar { background: linear-gradient(180deg, rgba(18,10,38,.97), rgba(18,10,38,.8) 70%, rgba(18,10,38,0)); }
-.kl-wrap.plum :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: #22163F; }
-.kl-wrap.plum .kl-filters em { background: #2E2052; }
-.kl-wrap.plum[data-art="pin"] .kl-media { background: #22163F; }
-.kl-wrap.plum[data-art="pin"] .kl-media.m-pin { background: linear-gradient(165deg, #2B1B52, #1B1035); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
-.kl-wrap.plum .kl-pintx { color: #EFE8FF; }
-.kl-wrap.plum .kl-pmeta small { color: #A495C8; }
-#page .kl-wrap.plum .kl-pin .kl-chk:not(.is-on) { color: #A495C8; box-shadow: inset 0 0 0 1.5px #3B2B66 !important; }
-/* rbw: โน้ตข้อความเป็นภาพไล่สีรุ้ง 4 ช่วง (ตามวิชา) */
-.kl-wrap.rbw[data-art="pin"] .kl-media.m-pin { box-shadow: none; }
-.kl-wrap.rbw[data-art="pin"] .kl-media.m-pin[data-g="0"] { background: linear-gradient(160deg, #2A63E0, #4B2FB8); }
-.kl-wrap.rbw[data-art="pin"] .kl-media.m-pin[data-g="1"] { background: linear-gradient(160deg, #6A3FE6, #8E36C4); }
-.kl-wrap.rbw[data-art="pin"] .kl-media.m-pin[data-g="2"] { background: linear-gradient(160deg, #9A3BCF, #C23A6E); }
-.kl-wrap.rbw[data-art="pin"] .kl-media.m-pin[data-g="3"] { background: linear-gradient(160deg, #C93E6E, #D9772A); }
-.kl-wrap.rbw .kl-pintx { color: #fff; font-weight: 700; text-shadow: 0 1px 10px rgba(0,0,0,.12); }
-/* aur: ออโรร่า — แสงรุ้งจาง ๆ ด้านบนพื้นดำ · โน้ตข้อความเป็นกระจกเข้ม */
-#page:has(.kl-wrap.aur) { background: radial-gradient(80% 420px at 10% 0, rgba(124,77,255,.55), transparent 70%), radial-gradient(70% 380px at 95% 60px, rgba(224,69,123,.42), transparent 70%),
-  radial-gradient(80% 500px at 40% 900px, rgba(10,108,241,.28), transparent 70%), radial-gradient(70% 500px at 90% 1500px, rgba(180,75,239,.3), transparent 70%), #0B0817; background-attachment: local; }
-.kl-wrap.aur .kl-sbar { background: none; }
-.kl-wrap.aur :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: rgba(255,255,255,.08); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
-.kl-wrap.aur .kl-filters em { background: rgba(255,255,255,.1); }
-.kl-wrap.aur[data-art="pin"] .kl-media { background: rgba(255,255,255,.06); }
-.kl-wrap.aur[data-art="pin"] .kl-media.m-pin { background: linear-gradient(165deg, rgba(124,77,255,.22), rgba(255,255,255,.05) 60%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
-.kl-wrap.aur .kl-pintx { color: #F3EEFF; }
-.kl-wrap.aur .kl-pmeta small { color: #A79CC4; }
-#page .kl-wrap.aur .kl-pin .kl-chk:not(.is-on) { color: #A79CC4; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.18) !important; }
-/* ── พื้นขาว + สีของ SABAii (sabaii.kldark = wn navy · wp plum · wr รุ้ง · wl ไลแลค · wa แสงรุ้งพาสเทล)
-   พื้นขาว ของบนหน้าเทาอมม่วงอ่อน · แท็บที่เลือก = แถบรุ้ง · ชิปที่เลือก = กรมท่า */
-.kl-wrap.br { --rb: linear-gradient(110deg, #0A6CF1, #7C4DFF 38%, #B44BEF 62%, #E0457B 86%, #F08A24); --kl-ink: #0B1B4D; }
-.kl-wrap.br :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: #F3F1FA; }
-.kl-wrap.br .kl-filters::before { background: var(--rb); box-shadow: 0 8px 20px -10px rgba(124,77,255,.8); }
-.kl-wrap.br .kl-filters button:not([aria-pressed="true"]) { color: #4A4F6A; }
-.kl-wrap.br .kl-filters em { background: #E6E2F3; color: #3A3560; }
-.kl-wrap.br .kl-chips .chip { color: #3A3560; }
-.kl-wrap.br .kl-chips .chip.on, .kl-wrap.br .kl-chipind { background: #0B1B4D; color: #fff; }
-.kl-wrap.br .kl-dots button.on i::after { background: var(--rb); }
-.kl-wrap.br .kl-pmeta small { color: #7A7F99; }
-#page .kl-wrap.br .kl-pin .kl-chk:not(.is-on) { color: #8C88A8; box-shadow: inset 0 0 0 1.5px #DCD8EA !important; }
-.kl-wrap.br[data-art="pin"] .kl-media { background: #EEECF5; }
-.kl-wrap.br .kl-pintx { color: #fff; }
-.kl-wrap.br .kl-media.m-pin .kl-chip.tn-none { background: rgba(255,255,255,.18); color: #fff; }
-/* wn: โน้ตข้อความกรมท่า */
-.kl-wrap.wnavy[data-art="pin"] .kl-media.m-pin { background: linear-gradient(165deg, #1B2C70, #0B1B4D); }
-/* wp: โน้ตข้อความม่วงเข้ม */
-.kl-wrap.wplum[data-art="pin"] .kl-media.m-pin { background: linear-gradient(165deg, #3A2470, #1E1240); }
-/* wr: โน้ตข้อความไล่สีรุ้งตามวิชา (ใช้ชุด .rbw เดิม) */
-/* wl: ไลแลค — หัวหน้าเป็นแสงรุ้งพาสเทล · โน้ตข้อความพาสเทลรุ้ง ตัวหนังสือสีเข้มตามสี */
-#page:has(.kl-wrap.lilac) { background: linear-gradient(180deg, #EFEAFF 0, #F8F1FF 260px, #fff 560px); }
-.kl-wrap.lilac .kl-sbar { background: linear-gradient(180deg, rgba(239,234,255,.96), rgba(239,234,255,.75) 70%, rgba(239,234,255,0)); }
-.kl-wrap.lilac :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: rgba(255,255,255,.85); box-shadow: 0 1px 2px rgba(60,30,120,.06); }
-.kl-wrap.lilac[data-art="pin"] .kl-media.m-pin[data-g="0"] { background: linear-gradient(160deg, #DCE7FF, #E6DCFF); } .kl-wrap.lilac .m-pin[data-g="0"] .kl-pintx { color: #2A3A9E; }
-.kl-wrap.lilac[data-art="pin"] .kl-media.m-pin[data-g="1"] { background: linear-gradient(160deg, #E7DEFF, #F1DCFB); } .kl-wrap.lilac .m-pin[data-g="1"] .kl-pintx { color: #4B2A9E; }
-.kl-wrap.lilac[data-art="pin"] .kl-media.m-pin[data-g="2"] { background: linear-gradient(160deg, #F1DCFB, #FFDCE8); } .kl-wrap.lilac .m-pin[data-g="2"] .kl-pintx { color: #7A2470; }
-.kl-wrap.lilac[data-art="pin"] .kl-media.m-pin[data-g="3"] { background: linear-gradient(160deg, #FFDDE8, #FFE6D2); } .kl-wrap.lilac .m-pin[data-g="3"] .kl-pintx { color: #8E3A2A; }
-.kl-wrap.lilac .kl-media.m-pin .kl-chip.tn-none { background: rgba(255,255,255,.7); color: #3A3560; }
-/* wa: พื้นขาวมีแสงรุ้งพาสเทลเรืองตลอดหน้า · โน้ตข้อความเป็นกระจกขาวขอบรุ้งจาง */
-#page:has(.kl-wrap.wglow) { background: radial-gradient(80% 420px at 8% 0, rgba(124,77,255,.20), transparent 70%), radial-gradient(70% 380px at 96% 60px, rgba(224,69,123,.16), transparent 70%),
-  radial-gradient(80% 500px at 30% 900px, rgba(10,108,241,.12), transparent 70%), radial-gradient(70% 500px at 90% 1500px, rgba(240,138,36,.12), transparent 70%), #fff; background-attachment: local; }
-.kl-wrap.wglow .kl-sbar { background: none; }
-.kl-wrap.wglow :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: rgba(255,255,255,.7); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px rgba(124,77,255,.10); }
-.kl-wrap.wglow[data-art="pin"] .kl-media.m-pin { background: linear-gradient(160deg, rgba(255,255,255,.92), rgba(246,240,255,.85)); box-shadow: inset 0 0 0 1px rgba(124,77,255,.16); }
-.kl-wrap.wglow .kl-pintx { color: #2A1B6E; }
-.kl-wrap.wglow .kl-media.m-pin .kl-chip.tn-none { background: #EFEAFF; color: #3A3560; }
-/* ── โน้ตข้อความยืมสีจากรูปข้าง ๆ (sabaii.kldark = hp · hb · hg · dp · db)
-   เกรน + แสงตกจากมุมบน = ผิวเหมือนรูปถ่าย ไม่แบนแบบกราฟิก */
-.kl-wrap:is(.hpal, .hblur, .hgrain) .kl-media.m-pin { position: relative; isolation: isolate; }
-.kl-wrap:is(.hpal, .hblur, .hgrain) .kl-media.m-pin::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
-  background: radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.16), transparent 60%), radial-gradient(140% 90% at 50% 110%, rgba(0,0,0,.28), transparent 60%); }
-.kl-wrap:is(.hpal, .hblur, .hgrain) .kl-media.m-pin::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit; opacity: .22; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-.kl-wrap:is(.hpal, .hblur, .hgrain) .kl-media.m-pin > * { position: relative; z-index: 1; }
-.kl-wrap:is(.hpal, .hblur, .hgrain) .kl-media.m-pin > .kl-chip { position: absolute; z-index: 2; }
-/* hp: พื้นสีลึกจากรูปที่ใกล้ที่สุด */
-.kl-wrap.hpal[data-art="pin"] .kl-media.m-pin { background: #2B2440; }
-.kl-wrap.hpal[data-art="pin"] .kl-media.m-pin.toned { background: linear-gradient(165deg, hsl(var(--phh) var(--phs) 30%), hsl(var(--phh) var(--phs) 19%)); }
-/* hb: รูปข้าง ๆ เบลอจนเป็นแค่สีและแสง เป็นฉากหลัง ตัวหนังสือขาวมีเงา */
-.kl-wrap.hblur[data-art="pin"] .kl-media.m-pin { background: #2B2440; overflow: hidden; }
-.kl-wrap.hblur .kl-media.m-pin::before { inset: -40px; background: var(--phimg) center / cover; filter: blur(26px); transform: scale(1.2); }
-.kl-wrap.hblur .kl-pintx { text-shadow: 0 1px 14px rgba(0,0,0,.45), 0 0 2px rgba(0,0,0,.25); font-weight: 700; }
-/* hg: ม่วงเข้มของแบรนด์ + เกรนและแสงแบบรูปถ่าย */
-/* ── พื้นม่วงอ่อนมาก (สีเดียวกับรางแท็บ) + การ์ดข้อความแบบคนทำ: สีเรียบสีเดียว ตัวหนังสือธรรมดา ไม่มีไล่สี/เรือง/เกรน
-   sabaii.kldark = l1 หมึกม่วงเข้ม · l2 โน้ตขาวแบบแอปโน้ต · l3 สีวิชาเรียบ · l4 สีวิชาอ่อนเรียบ */
-.kl-pinbody { display: none; }
-#page:has(.kl-wrap.lav) { background: #F3F0FB; }
-.kl-wrap.lav .kl-sbar { background: linear-gradient(180deg, rgba(243,240,251,.97), rgba(243,240,251,.8) 70%, rgba(243,240,251,0)); }
-.kl-wrap.lav :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: #fff; box-shadow: none; }
-.kl-wrap.lav .kl-filters em { background: #EFEBFA; }
-.kl-wrap.lav[data-art="pin"] .kl-media { background: #E7E2F5; }
-.kl-wrap.lav .kl-media.m-pin { box-shadow: none; }
-/* l1: หมึกม่วงเข้มสีเดียว ตัวหนังสือขาวกลางภาพ (แบบภาพคำคม) */
-.kl-wrap.lav.f-ink[data-art="pin"] .kl-media.m-pin { background: #2B1C5C; }
-/* l2: โน้ตขาวแบบแคปหน้าจอแอปโน้ต — ชื่อหนาชิดซ้ายบน · ข้อความในโน้ตใต้ชื่อ · ไม่มีเส้น/เทป */
-.kl-wrap.lav.f-note[data-art="pin"] .kl-media.m-pin { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 8px; padding: 52px 16px 16px; background: #fff; }
-.kl-wrap.lav.f-note .kl-pintx { font: 700 17px/1.4 var(--disp); color: #16123A; text-align: left; letter-spacing: 0; }
-.kl-wrap.lav.f-note .kl-pintx.sm { font-size: 15.5px; }
-.kl-wrap.lav.f-note .kl-pinbody { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; font: 400 13.5px/1.55 var(--disp); color: #55506E; }
-.kl-wrap.lav.f-note .kl-media.m-pin .kl-chip.tn-none { background: #F1EEFA; color: #3A3560; }
-/* l3: สีวิชาเต็มเรียบ (เข้มลงให้ตัวขาวอ่านได้) */
-.kl-wrap.lav.f-subj[data-art="pin"] .kl-media.m-pin { background: color-mix(in srgb, var(--c) 78%, #1A1036); }
-.kl-wrap.lav.f-subj .kl-pintx { font: 700 18px/1.4 var(--disp); }
-.kl-wrap.lav.f-subj .kl-pintx.sm { font-size: 16px; }
-/* l4: สีวิชาอ่อนเรียบ ตัวหนังสือสีวิชาเข้ม */
-.kl-wrap.lav.f-pale[data-art="pin"] .kl-media.m-pin { background: color-mix(in srgb, var(--c) 20%, #fff); }
-.kl-wrap.lav.f-pale .kl-pintx { font: 700 18px/1.4 var(--disp); color: color-mix(in srgb, var(--c) 70%, #120C2C); }
-.kl-wrap.lav.f-pale .kl-pintx.sm { font-size: 16px; }
-.kl-wrap.lav.f-pale .kl-media.m-pin .kl-chip.tn-none { background: rgba(255,255,255,.7); color: #3A3560; }
-.kl-wrap.lav.f-note[data-art="pin"] .kl-media.m-pin { aspect-ratio: 1 / 1.05 !important; }
+.kl-wrap.kb .kl-card.is-done .kl-media { opacity: .5; filter: none; }
