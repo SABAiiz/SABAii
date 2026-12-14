@@ -5829,3 +5829,53 @@ body:is(.note-mode, .mid-note).focus-on #sheet.dragging { transition: none; }
 .kl-wrap.wt.tint .kl-pintx { color: color-mix(in srgb, var(--c) 40%, #161616); }
 .kl-wrap.wt .kl-pmeta small { color: #767676; }
 #page .kl-wrap.wt .kl-pin .kl-chk:not(.is-on) { color: #8A8A8A; box-shadow: inset 0 0 0 1.5px #D6D6D6 !important; }
+/* ── สีของ SABAii บนบอร์ดมืด (sabaii.kldark = n navy · p plum · r plum + โน้ตไล่สีรุ้ง · a ออโรร่า)
+   ของที่เลือกอยู่ = แถบสีรุ้งของแอป (#0A6CF1 → #7C4DFF → #B44BEF → #E0457B → #F08A24) */
+.kl-wrap:is(.navy, .plum, .aur) { --rb: linear-gradient(110deg, #0A6CF1, #7C4DFF 38%, #B44BEF 62%, #E0457B 86%, #F08A24); }
+.kl-wrap:is(.navy, .plum, .aur) .kl-filters::before { background: var(--rb); box-shadow: 0 8px 20px -10px rgba(124,77,255,.9); }
+.kl-wrap:is(.navy, .plum, .aur) .kl-filters button[aria-pressed="true"] { color: #fff; }
+.kl-wrap:is(.navy, .plum, .aur) .kl-filters button[aria-pressed="true"] em { background: rgba(255,255,255,.22); color: #fff; }
+.kl-wrap:is(.navy, .plum, .aur) .kl-chips .chip.on, .kl-wrap:is(.navy, .plum, .aur) .kl-chipind { background: #fff; color: #1A1036; }
+.kl-wrap:is(.navy, .plum, .aur) .kl-pintx { font-weight: 500; }
+.kl-wrap:is(.navy, .plum, .aur) .kl-dots button i { background: rgba(255,255,255,.22); }
+.kl-wrap:is(.navy, .plum, .aur) .kl-dots button.on i { background: rgba(255,255,255,.14); }
+.kl-wrap:is(.navy, .plum, .aur) .kl-dots button.on i::after { background: var(--rb); }
+.kl-wrap:is(.navy, .plum, .aur) .kl-dots { background: none; box-shadow: none; }
+/* navy: กรมท่าของแอป */
+#page:has(.kl-wrap.navy) { background: #070F2C; }
+.kl-wrap.navy .kl-sbar { background: linear-gradient(180deg, rgba(7,15,44,.97), rgba(7,15,44,.8) 70%, rgba(7,15,44,0)); }
+.kl-wrap.navy :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: #121E4A; }
+.kl-wrap.navy .kl-filters em { background: #1D2A5E; }
+.kl-wrap.navy[data-art="pin"] .kl-media { background: #121E4A; }
+.kl-wrap.navy[data-art="pin"] .kl-media.m-pin { background: linear-gradient(165deg, #17266A, #0E1A4A); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.kl-wrap.navy .kl-pintx { color: #E8EDFF; }
+.kl-wrap.navy .kl-pmeta small { color: #8E9AC4; }
+#page .kl-wrap.navy .kl-pin .kl-chk:not(.is-on) { color: #8E9AC4; box-shadow: inset 0 0 0 1.5px #2A3A78 !important; }
+/* plum: ม่วงเข้มของรุ้ง */
+#page:has(.kl-wrap.plum) { background: #120A26; }
+.kl-wrap.plum .kl-sbar { background: linear-gradient(180deg, rgba(18,10,38,.97), rgba(18,10,38,.8) 70%, rgba(18,10,38,0)); }
+.kl-wrap.plum :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: #22163F; }
+.kl-wrap.plum .kl-filters em { background: #2E2052; }
+.kl-wrap.plum[data-art="pin"] .kl-media { background: #22163F; }
+.kl-wrap.plum[data-art="pin"] .kl-media.m-pin { background: linear-gradient(165deg, #2B1B52, #1B1035); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+.kl-wrap.plum .kl-pintx { color: #EFE8FF; }
+.kl-wrap.plum .kl-pmeta small { color: #A495C8; }
+#page .kl-wrap.plum .kl-pin .kl-chk:not(.is-on) { color: #A495C8; box-shadow: inset 0 0 0 1.5px #3B2B66 !important; }
+/* rbw: โน้ตข้อความเป็นภาพไล่สีรุ้ง 4 ช่วง (ตามวิชา) */
+.kl-wrap.rbw[data-art="pin"] .kl-media.m-pin { box-shadow: none; }
+.kl-wrap.rbw[data-art="pin"] .kl-media.m-pin[data-g="0"] { background: linear-gradient(160deg, #2A63E0, #4B2FB8); }
+.kl-wrap.rbw[data-art="pin"] .kl-media.m-pin[data-g="1"] { background: linear-gradient(160deg, #6A3FE6, #8E36C4); }
+.kl-wrap.rbw[data-art="pin"] .kl-media.m-pin[data-g="2"] { background: linear-gradient(160deg, #9A3BCF, #C23A6E); }
+.kl-wrap.rbw[data-art="pin"] .kl-media.m-pin[data-g="3"] { background: linear-gradient(160deg, #C93E6E, #D9772A); }
+.kl-wrap.rbw .kl-pintx { color: #fff; font-weight: 700; text-shadow: 0 1px 10px rgba(0,0,0,.12); }
+/* aur: ออโรร่า — แสงรุ้งจาง ๆ ด้านบนพื้นดำ · โน้ตข้อความเป็นกระจกเข้ม */
+#page:has(.kl-wrap.aur) { background: radial-gradient(80% 420px at 10% 0, rgba(124,77,255,.55), transparent 70%), radial-gradient(70% 380px at 95% 60px, rgba(224,69,123,.42), transparent 70%),
+  radial-gradient(80% 500px at 40% 900px, rgba(10,108,241,.28), transparent 70%), radial-gradient(70% 500px at 90% 1500px, rgba(180,75,239,.3), transparent 70%), #0B0817; background-attachment: local; }
+.kl-wrap.aur .kl-sbar { background: none; }
+.kl-wrap.aur :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: rgba(255,255,255,.08); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.kl-wrap.aur .kl-filters em { background: rgba(255,255,255,.1); }
+.kl-wrap.aur[data-art="pin"] .kl-media { background: rgba(255,255,255,.06); }
+.kl-wrap.aur[data-art="pin"] .kl-media.m-pin { background: linear-gradient(165deg, rgba(124,77,255,.22), rgba(255,255,255,.05) 60%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+.kl-wrap.aur .kl-pintx { color: #F3EEFF; }
+.kl-wrap.aur .kl-pmeta small { color: #A79CC4; }
+#page .kl-wrap.aur .kl-pin .kl-chk:not(.is-on) { color: #A79CC4; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.18) !important; }
