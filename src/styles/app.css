@@ -6670,3 +6670,38 @@ body { --n-1bg: #0A6CF1; } /* ปุ่มเริ่มทำ (ธีมโน
 #page.rm-swap > :nth-child(2) { animation-delay: 40ms; } #page.rm-swap > :nth-child(3) { animation-delay: 80ms; } #page.rm-swap > :nth-child(n+4) { animation-delay: 110ms; }
 @keyframes rmSwapIn { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .rsw-ck.pop svg, #page.rm-swap > * { animation: none; } }
+/* ---- 0.57.10 การ์ดไฟแบบแอปนับวันต่อเนื่อง (เจ้าของ: "ทำให้เหมือน duolingo") · การ์ดหนา ขอบล่างหนา สีเรียบ ---- */
+.me4-card { border-radius: 22px; background: #fff; box-shadow: none; border: 2px solid #E5E9F0; border-bottom-width: 5px; }
+.me4-card .me4-fire { justify-content: space-between; align-items: center; padding: 18px 20px 6px; }
+.me4-card .me4-fn { flex-direction: column; align-items: flex-start; gap: 2px; }
+.me4-card .me4-fn b { font: 900 56px/1 Inter, var(--disp); letter-spacing: -2px; color: #FF8A00; }
+.me4:not(.lit) .me4-card .me4-fn b { color: #C9CFDA; }
+.me4-card .me4-fn > span { display: block; font: 800 17px/1.3 var(--disp); color: #FF8A00; }
+.me4:not(.lit) .me4-card .me4-fn > span { color: #6B7690; }
+.me4-card .me4-fn > small { font: 600 13px/1.35 var(--disp); color: #8A94A8; }
+.me4-card .me4-fl { flex: none; width: 84px; height: 84px; background: none; border-radius: 0; display: grid; place-items: center; }
+.me4-card .me4-fl svg { width: 84px; height: 84px; stroke: none; }
+.me4-card .me4-fl svg path:first-child { fill: #FF9500; }
+.me4-card .me4-fl svg path:last-child { fill: #FFD23F; }
+.me4-card .me4-fl.off svg path:first-child { fill: #E3E7EE; }
+.me4-card .me4-fl.off svg path:last-child { fill: #F1F3F7; }
+.me4-card .me4-fl:not(.off) svg { animation: me6Flick 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes me6Flick { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(.97, 1.04); } }
+/* 7 วันอยู่ในกล่องขอบมนข้างใน */
+.me4-card .me4-wk { margin: 10px 14px 14px; padding: 12px 8px; border-radius: 16px; border: 2px solid #EEF1F5; }
+.me4-card .me4-wk i small { font: 800 12px var(--disp); color: #9AA3B5; }
+.me4-card .me4-wk i b { width: 34px; height: 34px; background: #EEF1F5; box-shadow: none; }
+.me4-card .me4-wk i b .i { width: 18px; height: 18px; stroke-width: 3.2; }
+.me4-card .me4-wk i.on b { background: #FF9500; box-shadow: inset 0 -3px 0 #E07800; }
+.me4-card .me4-wk i.td small { color: #FF8A00; }
+.me4-card .me4-wk i.td b { background: #fff; box-shadow: inset 0 0 0 3px #FF9500; }
+.me4-card .me4-wk i.td.on b { background: #FF9500; box-shadow: inset 0 -3px 0 #E07800, 0 0 0 2px #fff, 0 0 0 4px #FF9500; }
+.me4-card .me4-wk i.fu b { background: #F6F7FA; box-shadow: none; }
+/* แถวงาน: ปุ่มหนาแบบกดลงได้ */
+.me4-card .me4-keep { margin: 0; padding: 14px 16px; background: none; box-shadow: inset 0 2px 0 #EEF1F5; }
+.me4-card button.me4-keep:active { background: #F7F8FB; }
+.me4-card .me4-ki { border-radius: 50%; }
+.me4-card .me4-go { flex: none; height: 38px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 14px; background: #0A6CF1; color: #fff; font: 800 14px var(--disp); box-shadow: 0 4px 0 #0756C2; transition: transform .08s, box-shadow .08s; }
+.me4-card.late .me4-go { background: #E2453A; box-shadow: 0 4px 0 #B42D24; }
+.me4-card button.me4-keep:active .me4-go { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+@media (prefers-reduced-motion: reduce) { .me4-card .me4-fl svg { animation: none; } .me4-card .me4-go { transition: none; } }

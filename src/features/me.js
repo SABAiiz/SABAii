@@ -122,9 +122,11 @@ function privateTop(pref) {
       h('button.me4-set', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),
     // 0.57.8 การ์ดเดียว: ไฟ (ตัวเลข + 7 วันของสัปดาห์) · เส้นคั่น · งานที่ต้องส่งให้ไฟไม่ดับ
     h('div.me4-card' + (late ? '.late' : nx.next ? '.next' : '.ok'),
+      // 0.57.10 เจ้าของ: "ทำให้เหมือน duolingo" → การ์ดไฟแบบแอปนับวันต่อเนื่อง: เลขใหญ่ซ้าย ไฟใหญ่ขวา (สีเรียบ 2 ชั้น ไม่ไล่สี)
       h('div.me4-fire', { role: 'group', 'aria-label': `ไฟ: ส่งงานตรงเวลาติดกัน ${f.n} งาน` },
-        h('span.me4-fl' + (f.n ? '' : '.off'), { 'aria-hidden': 'true', html: ic(f.n ? 'fire' : 'log') }),
-        h('div.me4-fn', h('b', String(f.n)), h('span', f.n ? 'งานที่ส่งตรงเวลาติดกัน' : 'ยังไม่มีไฟ', h('small', f.best > f.n ? `สถิติสูงสุด ${f.best} งาน` : f.n ? 'ส่งตรงเวลาต่อไป ไฟจะโตขึ้น' : 'ส่งตรงเวลา 1 งาน ไฟก็ติด')))),
+        h('div.me4-fn', h('b', String(f.n)), h('span', f.n ? 'งานที่ส่งตรงเวลาติดกัน' : 'ยังไม่มีไฟ'),
+          h('small', f.best > f.n ? `สถิติสูงสุด ${f.best} งาน` : f.n ? 'ส่งตรงเวลาต่อไป ไฟจะโตขึ้น' : 'ส่งตรงเวลา 1 งาน ไฟก็ติด')),
+        h('span.me4-fl' + (f.n ? '' : '.off'), { 'aria-hidden': 'true', html: ic('fire') })),
       h('div.me4-wk', { 'aria-label': 'สัปดาห์นี้' }, wk.map(d => h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), { title: d.d },
         h('small', d.l), h('b', { 'aria-hidden': 'true', html: d.on ? ic('check') : '' })))),
       late ? h('button.me4-keep', { onclick: () => app.openNotes(late.id) }, h('span.me4-ki', { html: ic('flag') }),
