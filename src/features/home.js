@@ -521,7 +521,9 @@ export async function finish(id, spent) {
   if (isNoteMode() && pages.includes(id)) extra = id;
   await app.store.patchTask(id, { status: 'done', spent_sec: Number.isFinite(spent) ? spent : t.started_at ? focusElapsed(t) : null, paused_at: null });
   if (isNoteMode()) confetti();
-  toast('เยี่ยม! ทำเสร็จแล้ว', { label: 'เลิกทำ', run: () => { if (extra === id) extra = null; return app.store.patchTask(id, prev); } });
+  // 0.57.2 เจ้าของ: "แจ้งเตือนให้ตรง" → บอกชื่องานที่เพิ่งเสร็จ (เดิม "ทำเสร็จแล้ว" เฉย ๆ ไม่รู้ว่างานไหน)
+  const name = (t.title || '').trim(), short = name.length > 16 ? name.slice(0, 15) + '…' : name; // 16 ตัว = บรรทัดเดียวบนจอ 375px
+  toast(short ? `เยี่ยม! “${short}” เสร็จแล้ว` : 'เยี่ยม! ทำเสร็จแล้ว', { label: 'เลิกทำ', run: () => { if (extra === id) extra = null; return app.store.patchTask(id, prev); } }, { ok: true });
 }
 /** พลุกระดาษสั้น ๆ ตอนทำเสร็จ — ออกจากตราปั๊มบนรูปโน้ต · สีชุดเดียวกับแอป · หายเองใน 1.6 วินาที */
 function confetti() {

@@ -5051,6 +5051,27 @@ body .rm-lanes.seg3 button sup { vertical-align: baseline; margin: 0; font: 700 
 body.sk-on #toast { top: calc(16px + env(safe-area-inset-top, 0px)); } /* หน้าเขียน: แถบเครื่องมืออยู่ตรง 68px */
 #toast > span { min-width: 0; }
 #toast button { flex: none; white-space: nowrap; }
+/* 0.57.2 เจ้าของ: "แจ้งเตือนให้ตรง และมีอนิเมชั่น"
+   ตรง: กลางคอลัมน์แอป (จอกว้างมีแถบเมนูซ้าย --rail → เดิมกลางทั้งจอ เยื้องซ้าย 56px) · สีแบนตามแอป ไม่มีเงาเรือง
+   อนิเมชั่น: ลงมาแบบสปริง · ติ๊กเขียวเด้ง (งานเสร็จ) · เส้นเวลาที่ยังกด "เลิกทำ" ได้ · ข้อความใหม่แทนอันเดิม = เด้งเบา ๆ */
+#toast { left: calc(50% + var(--rail, 0px) / 2); max-width: calc(100vw - var(--rail, 0px) - 32px); display: flex; align-items: center; gap: 10px; overflow: hidden; transform-origin: 50% 0;
+  transform: translate(-50%, -16px) scale(.9); opacity: 0; transition: transform .45s cubic-bezier(.3,1.45,.45,1), opacity .18s ease-out; }
+#toast.show { transform: translate(-50%, 0) scale(1); opacity: 1; }
+#toast:not(.show) { transform: translate(-50%, -8px) scale(.96); transition: transform .18s ease-in, opacity .15s ease-in; }
+#toast.bump { animation: toastBump .34s cubic-bezier(.3,1.45,.45,1); }
+@keyframes toastBump { 40% { scale: 1.05; } }
+#toast .t-ok { width: 22px; height: 22px; margin-left: -4px; border-radius: 50%; background: #23C16B; color: #fff; display: grid; place-items: center; flex: none; }
+#toast .t-ok svg { width: 13px; height: 13px; stroke-width: 3; }
+#toast.show .t-ok { animation: toastOk .5s .12s cubic-bezier(.3,1.6,.45,1) backwards; }
+@keyframes toastOk { from { transform: scale(0) rotate(-45deg); } }
+#toast .t-msg { min-width: 0; }
+#toast .t-time { position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px; border-radius: 2px; background: rgba(127,200,255,.75); transform-origin: left; }
+#toast.show .t-time { animation: toastTime var(--t, 6s) linear forwards; }
+@keyframes toastTime { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  #toast, #toast:not(.show) { transform: translate(-50%, 0); transition: opacity .15s; }
+  #toast.bump, #toast.show .t-ok { animation: none; }
+}
 /* เปลี่ยนหน้า (แท็บล่าง): จางเข้า + ลอยขึ้น 4px ใน .18s ไม่ไล่ทีละชิ้น — กดแท็บบ่อยที่สุดในแอป ต้องรู้สึกทันที */
 @keyframes os-rise { from { opacity: 0; transform: translate3d(0, 4px, 0); } }
 #page.enter > *, #page.enter > :nth-child(n) { animation: os-rise .18s var(--ease-out) both; animation-delay: 0s; }

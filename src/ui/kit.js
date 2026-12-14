@@ -119,12 +119,17 @@ export const ART = {
 
 /* ---------- ข้อความลอย (มีปุ่มเลิกทำได้) ---------- */
 let toastT;
-export function toast(msg, action) {
+/** opt.ok = ติ๊กเขียวเด้งหน้าข้อความ (ทำเสร็จ/สำเร็จ) · มีปุ่ม = เส้นเวลาที่ยังกดได้ใต้แถบ · แทนอันที่ขึ้นอยู่ = เด้งเบา ๆ ให้รู้ว่าเป็นข้อความใหม่ */
+export function toast(msg, action, opt = {}) {
   let el = $('#toast');
   if (!el) { el = h('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.append(el); void el.offsetWidth; } // 0.53.36 ครั้งแรกก็เลื่อนเข้า (ให้เบราว์เซอร์เห็นสถานะซ่อนก่อน)
-  put(el, h('span', msg), action ? h('button', { onclick: () => { el.classList.remove('show'); action.run(); } }, action.label) : null);
+  const ms = action ? 6000 : Math.max(2600, Math.min(6000, String(msg).length * 70)), again = el.classList.contains('show');
+  put(el, opt.ok ? h('span.t-ok', { 'aria-hidden': 'true', html: ic('check') }) : null, h('span.t-msg', msg),
+    action ? h('button', { onclick: () => { el.classList.remove('show'); action.run(); } }, action.label) : null,
+    action ? h('i.t-time', { 'aria-hidden': 'true', style: { '--t': ms + 'ms' } }) : null);
   el.classList.add('show'); clearTimeout(toastT);
-  toastT = setTimeout(() => el.classList.remove('show'), action ? 6000 : Math.max(2600, Math.min(6000, String(msg).length * 70))); // 0.45 ข้อความยาว (เด้งบอกเพื่อนกี่คน) อยู่นานขึ้นให้อ่านทัน
+  if (again) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  toastT = setTimeout(() => el.classList.remove('show', 'bump'), ms); // 0.45 ข้อความยาว (เด้งบอกเพื่อนกี่คน) อยู่นานขึ้นให้อ่านทัน
 }
 
 /* ---------- ประวัติของเบราว์เซอร์: ปุ่มย้อนกลับของเครื่องปิดกล่อง/ออกจากโหมดโน้ต ---------- */
