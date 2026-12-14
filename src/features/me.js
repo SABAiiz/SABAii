@@ -53,10 +53,10 @@ export function meView(root, arg) {
   };
   const settings = [
     // 0.37 จัดใหม่ให้หาง่าย (เด็กสมาธิสั้นอ่านทีละกลุ่ม): ของฉัน → ตั้งค่า → ช่วยเหลือ · เรื่องไฟล์/ข้อมูล รวมเป็นแถวเดียว · เอาของที่ยังใช้ไม่ได้ ("เร็ว ๆ นี้") ออก
+    // 0.57.8 เจ้าของ: "ตอนกดเข้าตั้งค่ามีปุ่มเปลี่ยนรูปโปรไฟล์" → การ์ดโปรไฟล์บนสุด (แทนแถว "รูปโปรไฟล์" เดิม)
+    profileCard(name),
     h('h2.msec', 'ของฉัน'),
     h('div.mlist',
-      // 0.55.1 รูปโปรไฟล์ของฉัน (แตะรูปด้านบน = สรุปสัปดาห์ จึงย้ายมาเป็นแถวในนี้) · รูปนี้เพื่อนในห้องเห็น
-      app.cloud?.user() ? row('camera', 'blue', 'รูปโปรไฟล์', null, avatarSheet, { sub: 'รูปที่เพื่อนในห้องเห็น' }) : '',
       row('book', 'green', 'วิชาของฉัน', `${nSubj} วิชา`, subjectsModal),
       row('notebook', 'green', 'สมุดจด · โปรเจกต์', null, () => { location.hash = '#/notebook'; })),
     h('h2.msec', 'ตั้งค่า'),
@@ -85,20 +85,32 @@ export function meView(root, arg) {
     h('button.mfoot', { onclick: aboutModal, 'aria-label': 'เกี่ยวกับ SABAii.com' }, h('span', h('b', 'SABAii.com'), ` · รุ่น ${globalThis.SABAII_VERSION || ''}`), h('small', { html: ic('lock') + (app.cloud?.user() ? 'งานอยู่ในเครื่องนี้ + บัญชีของคุณ' : 'งานทั้งหมดอยู่ในเครื่องนี้เท่านั้น') })),
   ];
   // 0.54.1 #/me/set = หน้าตั้งค่า (ย้ายออกจากหน้าฉัน) · #/me = โปรไฟล์ของฉันหน้าตาเดียวกับหน้าห้อง
-  if (arg === 'set') return put(root,
-    h('div.phead.me3-sethead', h('button.iconbtn', { 'aria-label': 'กลับ', html: ic('back'), onclick: () => (history.length > 1 && meBack ? history.back() : (location.hash = '#/me')) }), h('h1', 'ตั้งค่า')),
-    ...settings);
+  if (arg === 'set') {
+    // 0.57.8 เข้าจากปุ่มฟันเฟือง = ชิ้นต่าง ๆ ไหลขึ้นทีละชิ้น (เข้าตรงจากลิงก์/รีเฟรช = ขึ้นเลยไม่มีอนิเมชั่น)
+    const enter = meEnter; meEnter = false;
+    const body = settings.flat().filter(Boolean);
+    body.forEach((el, i) => el.style?.setProperty('--i', Math.min(i, 10)));
+    return put(root, h('div.me5-set' + (enter ? '.enter' : ''),
+      h('div.phead.me3-sethead', h('button.iconbtn', { 'aria-label': 'กลับ', html: ic('back'), onclick: () => (history.length > 1 && meBack ? history.back() : (location.hash = '#/me')) }), h('h1', 'ตั้งค่า')),
+      ...body));
+  }
   put(root, ...privateTop(name));
 }
 
 /* ---------- 0.54.1 หน้าฉัน = ของเราคนเดียว (mockups/sabaii-me-private.html) ----------
    ไม่มีเพื่อน ผู้ติดตาม @ชื่อ หรือโน้ตที่แชร์ (social อยู่แค่ในห้อง และเป็นเรื่องงาน) · มีแค่ ไฟ · งานที่ต้องส่งไฟถึงไม่ดับ · โน้ตของฉันแยกวิชา
    รูปเรามีวงม่วง = สรุปสัปดาห์ (สตอรี่) ที่ยังไม่ได้ดู · แตะรูป = เปิดสตอรี่ */
-let meBack = false;
+let meBack = false, meEnter = false;
 function privateTop(pref) {
   const name = pref || (app.cloud?.user()?.name || '').split(' ')[0]; // ยังไม่ตั้งชื่อเล่น = ชื่อแรกของบัญชี (หน้านี้เห็นคนเดียว)
   const td = today(), f = fireOf(), wk = weekMarks(), nx = nextToSend(), nb = notesBySubject();
-  const goSet = () => { meBack = true; location.hash = '#/me/set'; };
+  // 0.57.8 ฟันเฟืองหมุนก่อน แล้วค่อยเข้าหน้าตั้งค่า (หน้าตั้งค่าไหลเข้าทีละชิ้น)
+  const goSet = e => {
+    meBack = true; meEnter = true;
+    const b = e?.currentTarget, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!b || still) { location.hash = '#/me/set'; return; }
+    b.classList.add('spin'); setTimeout(() => { location.hash = '#/me/set'; }, 220);
+  };
   const fresh = recapNew();
   const late = nx.late[0];
   return [h('section.me4' + (f.n ? '.lit' : ''),
@@ -106,26 +118,42 @@ function privateTop(pref) {
       h('button.me4-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, withPhoto(h('span', (name || 'ฉ').slice(0, 1)))),
       h('div.me4-who',
         h('button.me4-name' + (name ? '' : '.unset'), { onclick: editName, 'aria-label': 'แก้ชื่อเล่น' }, name || 'ตั้งชื่อเล่น'),
-        h('span.me4-lock', icon('lock'), ' เห็นคนเดียว')),
+        h('span.me4-lock', icon('lock'), ' หน้านี้เห็นคนเดียว')),
       h('button.me4-set', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),
-    h('div.me4-fire', { role: 'group', 'aria-label': `ไฟ: ส่งงานตรงเวลาติดกัน ${f.n} งาน` },
-      h('span.me4-fl' + (f.n ? '' : '.off'), { 'aria-hidden': 'true', html: ic(f.n ? 'fire' : 'log') }),
-      h('div.me4-ft',
-        h('div.me4-fn', h('b', String(f.n)), h('span', f.n ? 'งานที่ส่งตรงเวลาติดกัน' : 'ยังไม่มีไฟ · ส่งตรงเวลา 1 งานไฟก็ติด')),
-        h('div.me4-wk', { 'aria-label': 'สัปดาห์นี้' }, wk.map(d => h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), { title: d.d }, d.l))),
-        f.best > f.n ? h('small.me4-best', `สถิติสูงสุด ${f.best} งาน`) : '')),
-    late ? h('button.me4-keep.late', { onclick: () => app.openNotes(late.id) },
-      h('span.me4-kt', h('b', `${late.title} เลยกำหนดแล้ว`), h('small', nx.late.length > 1 ? `เลยกำหนดทั้งหมด ${nx.late.length} งาน · ส่งให้เสร็จแล้วไฟจะเริ่มใหม่` : 'ส่งให้เสร็จแล้วไฟจะเริ่มใหม่')), h('span.me4-go', 'เปิดงาน'))
-      : nx.next ? h('button.me4-keep', { onclick: () => app.openNotes(nx.next.id) },
-        h('span.me4-kt', h('b', `${dueLabel(nx.next, td)} · ${nx.next.title}`), h('small', `ส่งทันแล้วไฟไม่ดับ${nx.open > 1 ? ` · ยังไม่ส่งทั้งหมด ${nx.open} งาน` : ''}`)), h('span.me4-go', 'เปิดงาน'))
-      : h('div.me4-keep.ok', h('span.me4-kt', h('b', nx.open ? `ยังไม่ส่ง ${nx.open} งาน (ไม่มีกำหนดส่ง)` : 'ส่งครบทุกงานแล้ว'), h('small', 'งานใหม่ที่จดไว้จะมาโชว์ตรงนี้'))),
+    // 0.57.8 การ์ดเดียว: ไฟ (ตัวเลข + 7 วันของสัปดาห์) · เส้นคั่น · งานที่ต้องส่งให้ไฟไม่ดับ
+    h('div.me4-card' + (late ? '.late' : nx.next ? '.next' : '.ok'),
+      h('div.me4-fire', { role: 'group', 'aria-label': `ไฟ: ส่งงานตรงเวลาติดกัน ${f.n} งาน` },
+        h('span.me4-fl' + (f.n ? '' : '.off'), { 'aria-hidden': 'true', html: ic(f.n ? 'fire' : 'log') }),
+        h('div.me4-fn', h('b', String(f.n)), h('span', f.n ? 'งานที่ส่งตรงเวลาติดกัน' : 'ยังไม่มีไฟ', h('small', f.best > f.n ? `สถิติสูงสุด ${f.best} งาน` : f.n ? 'ส่งตรงเวลาต่อไป ไฟจะโตขึ้น' : 'ส่งตรงเวลา 1 งาน ไฟก็ติด')))),
+      h('div.me4-wk', { 'aria-label': 'สัปดาห์นี้' }, wk.map(d => h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), { title: d.d },
+        h('small', d.l), h('b', { 'aria-hidden': 'true', html: d.on ? ic('check') : '' })))),
+      late ? h('button.me4-keep', { onclick: () => app.openNotes(late.id) }, h('span.me4-ki', { html: ic('flag') }),
+        h('span.me4-kt', h('b', `${late.title} เลยกำหนดแล้ว`), h('small', nx.late.length > 1 ? `เลยกำหนดทั้งหมด ${nx.late.length} งาน · ส่งให้เสร็จแล้วไฟจะเริ่มใหม่` : 'ส่งให้เสร็จแล้วไฟจะเริ่มใหม่')), h('span.me4-go', 'เปิดงาน'))
+        : nx.next ? h('button.me4-keep', { onclick: () => app.openNotes(nx.next.id) }, h('span.me4-ki', { html: ic('clock') }),
+          h('span.me4-kt', h('b', `${dueLabel(nx.next, td)} · ${nx.next.title}`), h('small', `ส่งทันแล้วไฟไม่ดับ${nx.open > 1 ? ` · ยังไม่ส่งทั้งหมด ${nx.open} งาน` : ''}`)), h('span.me4-go', 'เปิดงาน'))
+        : h('div.me4-keep', h('span.me4-ki', { html: ic('check') }), h('span.me4-kt', h('b', nx.open ? `ยังไม่ส่ง ${nx.open} งาน (ไม่มีกำหนดส่ง)` : 'ส่งครบทุกงานแล้ว'), h('small', 'งานใหม่ที่จดไว้จะมาโชว์ตรงนี้')))),
     h('div.me4-sec', h('b', 'โน้ตของฉัน'), nb.total ? h('small', `${nb.total} ชิ้น`) : ''),
     nb.groups.length ? h('div.me4-subj', nb.groups.map(g => {
       const c = g.cover, url = c.a.kind === 'image' ? urlOf(c.a, true) : '';
-      return h('button.me4-sj', { onclick: () => subjectNotes(g), 'aria-label': `${g.name} · ${g.items.length} โน้ต` },
-        h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : { style: { '--sc': g.color } }, url ? '' : h('span', c.a.text.slice(0, 60)), h('b', String(g.items.length))),
-        h('span', h('em', { style: { background: g.color } }), g.name));
+      // 0.57.8 การ์ดโน้ตต่อวิชา: ปก (รูปล่าสุด/ข้อความบนกระดาษมีเส้น) + กระดาษซ้อนข้างหลังตามจำนวน · ชื่อวิชา + จำนวนโน้ตในการ์ด
+      const n = g.items.length;
+      return h('button.me4-sj' + (n > 2 ? '.s3' : n > 1 ? '.s2' : ''), { style: { '--sc': g.color }, onclick: () => subjectNotes(g), 'aria-label': `${g.name} · ${n} โน้ต` },
+        h('span.me4-sjc', h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : {}, url ? '' : h('span', c.a.text.slice(0, 80)))),
+        h('span.me4-sjt', h('em'), h('b', g.name), h('small', `${n} โน้ต`)));
     })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้ แยกตามวิชา')))];
+}
+/** 0.57.8 การ์ดโปรไฟล์บนสุดของหน้าตั้งค่า: รูป (แตะ = เปลี่ยน) · ชื่อ (แตะ = แก้) · ปุ่มเปลี่ยนรูปโปรไฟล์
+ *  ยังไม่เข้าสู่ระบบ = รูปเก็บที่บัญชีไม่ได้ → ปุ่มพาไปเข้าสู่ระบบแทน */
+function profileCard(pref) {
+  const user = app.cloud?.user(), name = pref || (user?.name || '').split(' ')[0];
+  const photo = user ? avatarSheet : openAccount;
+  return h('div.me5-prof',
+    h('button.me5-pav', { type: 'button', onclick: photo, 'aria-label': user ? 'เปลี่ยนรูปโปรไฟล์' : 'เข้าสู่ระบบเพื่อใส่รูปโปรไฟล์' },
+      withPhoto(h('span', (name || 'ฉ').slice(0, 1))), h('i', { 'aria-hidden': 'true', html: ic('camera') })),
+    h('div.me5-pt',
+      h('button.me5-pn' + (name ? '' : '.unset'), { type: 'button', onclick: editName, 'aria-label': 'แก้ชื่อเล่น' }, name || 'ตั้งชื่อเล่น', h('span', { 'aria-hidden': 'true', html: ic('edit') })),
+      h('small', user ? 'เพื่อนในห้องเห็นรูปและชื่อนี้' : 'เข้าสู่ระบบแล้วใส่รูปของคุณได้')),
+    h('button.me5-pbtn', { type: 'button', onclick: photo }, h('span', { 'aria-hidden': 'true', html: ic('camera') }), user ? 'เปลี่ยนรูปโปรไฟล์' : 'เข้าสู่ระบบ'));
 }
 /** โน้ตทั้งหมดของวิชาเดียว · แตะ = เปิดงานของโน้ตนั้น */
 function subjectNotes(g) {
