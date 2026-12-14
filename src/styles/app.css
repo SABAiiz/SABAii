@@ -5879,3 +5879,40 @@ body:is(.note-mode, .mid-note).focus-on #sheet.dragging { transition: none; }
 .kl-wrap.aur .kl-pintx { color: #F3EEFF; }
 .kl-wrap.aur .kl-pmeta small { color: #A79CC4; }
 #page .kl-wrap.aur .kl-pin .kl-chk:not(.is-on) { color: #A79CC4; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.18) !important; }
+/* ── พื้นขาว + สีของ SABAii (sabaii.kldark = wn navy · wp plum · wr รุ้ง · wl ไลแลค · wa แสงรุ้งพาสเทล)
+   พื้นขาว ของบนหน้าเทาอมม่วงอ่อน · แท็บที่เลือก = แถบรุ้ง · ชิปที่เลือก = กรมท่า */
+.kl-wrap.br { --rb: linear-gradient(110deg, #0A6CF1, #7C4DFF 38%, #B44BEF 62%, #E0457B 86%, #F08A24); --kl-ink: #0B1B4D; }
+.kl-wrap.br :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: #F3F1FA; }
+.kl-wrap.br .kl-filters::before { background: var(--rb); box-shadow: 0 8px 20px -10px rgba(124,77,255,.8); }
+.kl-wrap.br .kl-filters button:not([aria-pressed="true"]) { color: #4A4F6A; }
+.kl-wrap.br .kl-filters em { background: #E6E2F3; color: #3A3560; }
+.kl-wrap.br .kl-chips .chip { color: #3A3560; }
+.kl-wrap.br .kl-chips .chip.on, .kl-wrap.br .kl-chipind { background: #0B1B4D; color: #fff; }
+.kl-wrap.br .kl-dots button.on i::after { background: var(--rb); }
+.kl-wrap.br .kl-pmeta small { color: #7A7F99; }
+#page .kl-wrap.br .kl-pin .kl-chk:not(.is-on) { color: #8C88A8; box-shadow: inset 0 0 0 1.5px #DCD8EA !important; }
+.kl-wrap.br[data-art="pin"] .kl-media { background: #EEECF5; }
+.kl-wrap.br .kl-pintx { color: #fff; }
+.kl-wrap.br .kl-media.m-pin .kl-chip.tn-none { background: rgba(255,255,255,.18); color: #fff; }
+/* wn: โน้ตข้อความกรมท่า */
+.kl-wrap.wnavy[data-art="pin"] .kl-media.m-pin { background: linear-gradient(165deg, #1B2C70, #0B1B4D); }
+/* wp: โน้ตข้อความม่วงเข้ม */
+.kl-wrap.wplum[data-art="pin"] .kl-media.m-pin { background: linear-gradient(165deg, #3A2470, #1E1240); }
+/* wr: โน้ตข้อความไล่สีรุ้งตามวิชา (ใช้ชุด .rbw เดิม) */
+/* wl: ไลแลค — หัวหน้าเป็นแสงรุ้งพาสเทล · โน้ตข้อความพาสเทลรุ้ง ตัวหนังสือสีเข้มตามสี */
+#page:has(.kl-wrap.lilac) { background: linear-gradient(180deg, #EFEAFF 0, #F8F1FF 260px, #fff 560px); }
+.kl-wrap.lilac .kl-sbar { background: linear-gradient(180deg, rgba(239,234,255,.96), rgba(239,234,255,.75) 70%, rgba(239,234,255,0)); }
+.kl-wrap.lilac :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: rgba(255,255,255,.85); box-shadow: 0 1px 2px rgba(60,30,120,.06); }
+.kl-wrap.lilac[data-art="pin"] .kl-media.m-pin[data-g="0"] { background: linear-gradient(160deg, #DCE7FF, #E6DCFF); } .kl-wrap.lilac .m-pin[data-g="0"] .kl-pintx { color: #2A3A9E; }
+.kl-wrap.lilac[data-art="pin"] .kl-media.m-pin[data-g="1"] { background: linear-gradient(160deg, #E7DEFF, #F1DCFB); } .kl-wrap.lilac .m-pin[data-g="1"] .kl-pintx { color: #4B2A9E; }
+.kl-wrap.lilac[data-art="pin"] .kl-media.m-pin[data-g="2"] { background: linear-gradient(160deg, #F1DCFB, #FFDCE8); } .kl-wrap.lilac .m-pin[data-g="2"] .kl-pintx { color: #7A2470; }
+.kl-wrap.lilac[data-art="pin"] .kl-media.m-pin[data-g="3"] { background: linear-gradient(160deg, #FFDDE8, #FFE6D2); } .kl-wrap.lilac .m-pin[data-g="3"] .kl-pintx { color: #8E3A2A; }
+.kl-wrap.lilac .kl-media.m-pin .kl-chip.tn-none { background: rgba(255,255,255,.7); color: #3A3560; }
+/* wa: พื้นขาวมีแสงรุ้งพาสเทลเรืองตลอดหน้า · โน้ตข้อความเป็นกระจกขาวขอบรุ้งจาง */
+#page:has(.kl-wrap.wglow) { background: radial-gradient(80% 420px at 8% 0, rgba(124,77,255,.20), transparent 70%), radial-gradient(70% 380px at 96% 60px, rgba(224,69,123,.16), transparent 70%),
+  radial-gradient(80% 500px at 30% 900px, rgba(10,108,241,.12), transparent 70%), radial-gradient(70% 500px at 90% 1500px, rgba(240,138,36,.12), transparent 70%), #fff; background-attachment: local; }
+.kl-wrap.wglow .kl-sbar { background: none; }
+.kl-wrap.wglow :is(.kl-sfield, .kl-filters, .kl-chips .chip:not(.on)) { background: rgba(255,255,255,.7); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 0 0 1px rgba(124,77,255,.10); }
+.kl-wrap.wglow[data-art="pin"] .kl-media.m-pin { background: linear-gradient(160deg, rgba(255,255,255,.92), rgba(246,240,255,.85)); box-shadow: inset 0 0 0 1px rgba(124,77,255,.16); }
+.kl-wrap.wglow .kl-pintx { color: #2A1B6E; }
+.kl-wrap.wglow .kl-media.m-pin .kl-chip.tn-none { background: #EFEAFF; color: #3A3560; }

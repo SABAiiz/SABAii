@@ -307,7 +307,7 @@ export function tasksView(root) {
       : h('button.kl-scam', { type: 'button', 'aria-label': 'ถ่ายโน้ตใหม่', html: ic('camera'), onclick: () => addTask('camera') })));
 
   const tone = localStorage.getItem('sabaii.kldark');
-  put(root, h('div.kl-wrap' + (({ 1: '.dk', w: '.wt', t: '.wt.tint', n: '.dk.navy', p: '.dk.plum', r: '.dk.plum.rbw', a: '.dk.aur' })[tone] || ''), { 'data-art': artOf() }, bar,
+  put(root, h('div.kl-wrap' + (({ 1: '.dk', w: '.wt', t: '.wt.tint', n: '.dk.navy', p: '.dk.plum', r: '.dk.plum.rbw', a: '.dk.aur', wn: '.wt.br.wnavy', wp: '.wt.br.wplum', wr: '.wt.br.rbw', wl: '.wt.br.lilac', wa: '.wt.br.wglow' })[tone] || ''), { 'data-art': artOf() }, bar,
     k ? '' : promos(),
     h('nav.kl-filters' + (lastF >= 0 && lastF !== fIdx && !calm() ? '.slide' : ''), { 'aria-label': 'สถานะงาน', style: { '--to': fIdx, '--from': lastF < 0 ? fIdx : lastF } }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { if (tv.filter !== key) reflow = true; tv.filter = key; app.refresh(); } },
       label, h('em', String(n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
