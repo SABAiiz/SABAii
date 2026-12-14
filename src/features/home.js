@@ -11,7 +11,7 @@ import { toneOf } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
 import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-import { addTask, addNote, editTask, noteEl } from './add.js';
+import { addTask, addNote, editTask, editNote, noteEl } from './add.js';
 import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
 import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
@@ -463,7 +463,7 @@ function syncNote() {
   const nx = t.status === 'done' ? ranked().find(x => x.id !== t.id) : task(pages[cur + 1]);
   fitAsk(false);
   paneNote.replaceChildren(...notePane(t, s, notesOf(t.id), timer, {
-    edit: () => editTask(t.id), add: kind => addNote(t.id, kind), start: () => start(t.id), finish: () => finish(t.id), finishAt: sec => finish(t.id, sec),
+    edit: () => editTask(t.id), add: kind => addNote(t.id, kind), editNote, start: () => start(t.id), finish: () => finish(t.id), finishAt: sec => finish(t.id, sec),
     elapsed: () => focusElapsed(t), plan: focusPlan(t), onTick: f => ticks.push(f), fit: fitAsk,
     pause: () => pauseTask(t.id), resume: () => resumeTask(t.id), setPlan: d => stepPlan(t.id, d),
     doneToday: S().tasks.filter(x => !x.deleted_at && x.status === 'done' && x.completed_at && new Date(x.completed_at).toDateString() === new Date().toDateString()).length,
