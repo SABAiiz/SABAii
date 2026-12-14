@@ -5745,4 +5745,9 @@ body.ob-open #nav { visibility: hidden; }
    ซ่อนหน้าจดงาน โชว์การ์ดงาน (ชื่อ · วันส่ง · เริ่มทำ · โน้ต) สูงเท่าแผ่นที่โผล่ · คำใบ้ "ดึงขึ้น · จดงานใหม่" ลูกศรชี้ขึ้น */
 body.mid-note .pane-home { opacity: 0; pointer-events: none; }
 body.mid-note .pane-note { opacity: 1; pointer-events: auto; height: calc(var(--midvis) - 34px); padding-top: 40px; }
-body.mid-note .grab .hint::before { rotate: 180deg; }
+/* 0.56.1 ลื่นตอนลาก: ความทึบตามนิ้ว (JS) ไม่หน่วงตามหลัง · ระยะเว้นบนของการ์ดค่อย ๆ ยุบตอนเข้าหน้าโน้ต (เดิมกระโดด 40px) */
+#sheet.dragging .pane { transition: none; } #sheet.dragging .pane-note { transition: padding-top .3s cubic-bezier(.2,.8,.2,1); }
+.pane-note { transition: opacity .2s, padding-top .3s cubic-bezier(.2,.8,.2,1); }
+.grab .hint.up::before { rotate: 180deg; }
+/* 0.56.1 แผ่นตามนิ้วทันทีตอนลาก (เจ้าของ: "ติด ๆ ขัด ๆ"): กฎธีมโน้ตของ #sheet ใส่ transition ที่ชนะ #sheet.dragging → แผ่นไหลตามหลังนิ้ว ~0.3 วิ */
+body:is(.note-mode, .mid-note).focus-on #sheet.dragging { transition: none; }
