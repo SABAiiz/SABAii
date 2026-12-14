@@ -34,7 +34,7 @@ const CK_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 
 let open = null;
 /** เปิดโน้ตข้อความของงาน · a = โน้ตเดิม (null = โน้ตใหม่) · voice = เริ่มฟังเสียงทันที */
-export function openNoteEditor(taskId, a = null, { voice = false } = {}) {
+export function openNoteEditor(taskId, a = null, { voice = false, fresh = false } = {}) {
   const t = task(taskId); if (!t) return;
   if (open) { open.page.remove(); open.close(); } // เปิดซ้อน = ปิดอันเก่าทันที (ไม่ค้างสองหน้า)
   let note = a, saved = a ? linesText(noteLines(a.text)) : '', timer = 0, chain = Promise.resolve(), rec = null, closed = false;
@@ -159,13 +159,23 @@ export function openNoteEditor(taskId, a = null, { voice = false } = {}) {
     if (!await confirmBox({ title: 'ลบโน้ตนี้?', ok: 'ลบ', danger: true })) return;
     rows().forEach(r => r.remove()); body.append(row()); await flush(); close(); toast('ลบโน้ตแล้ว');
   } });
+  // 0.58 โน้ตใหม่จากปุ่ม ＋ ในคลัง: หัวข้อพิมพ์ได้ · ไม่ใส่หัวข้อ = ใช้บรรทัดแรก · ปิดโดยไม่ได้เขียนอะไร = ไม่เก็บการ์ดเปล่าไว้
+  const ttl = h('textarea.ned-h.ned-ht', { rows: 1, placeholder: 'หัวข้อ', 'aria-label': 'หัวข้อ', maxlength: 200,
+    oninput: e => { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; },
+    onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); const f = rows()[0]; if (f) focusAt(f, 0); } } });
+  const keepTitle = async () => {
+    if (!fresh) return;
+    const v = ttl.value.trim() || value().split('\n').map(l => l.replace(/^[☑☐]\s*/, '').trim()).find(Boolean) || '';
+    if (v) { if (v !== t.title) await app.store.patchTask(taskId, { title: v.slice(0, 200) }); }
+    else if (!notesOf(taskId).length) await app.store.removeTask(taskId);
+  };
   const page = h('div', { id: 'ned', role: 'dialog', 'aria-modal': 'true', 'aria-label': `โน้ต · ${t.title}` },
     h('header.ned-top',
       h('button.ned-ic', { type: 'button', 'aria-label': 'กลับ', html: ic('back'), onclick: () => close() }),
       stamp, del,
       h('button.ned-done', { type: 'button', onclick: () => close() }, 'เสร็จ')),
     h('div.ned-scroll',
-      h('h1.ned-h', t.title),
+      fresh ? ttl : h('h1.ned-h', t.title),
       h('p.ned-meta', [s?.id ? s.name : '', due].filter(Boolean).join(' · ')),
       strip, body,
       h('div.ned-tap', { 'aria-hidden': 'true', onclick: () => { const last = rows().at(-1); if (taOf(last).value) { const n = row({ ck: isCk(last) }); body.append(n); focusAt(n); } else focusAt(last); } })),
@@ -183,7 +193,7 @@ export function openNoteEditor(taskId, a = null, { voice = false } = {}) {
     if (fromPop !== true) dropBack('noteedit');
     vv?.removeEventListener('resize', kb); vv?.removeEventListener('scroll', kb);
     document.removeEventListener('keydown', onKey);
-    stopMic(); await flush();
+    stopMic(); await flush(); await keepTitle().catch(() => {});
     page.classList.remove('in'); setTimeout(() => page.remove(), 220);
     if (open?.page === page) open = null;
   }
@@ -194,5 +204,6 @@ export function openNoteEditor(taskId, a = null, { voice = false } = {}) {
   paintPhotos(); paintTools(); kb();
   requestAnimationFrame(() => page.classList.add('in'));
   if (voice) startMic();
+  else if (fresh) ttl.focus({ preventScroll: true });
   else { const last = rows().at(-1); if (last) { taOf(last).focus({ preventScroll: true }); const p = taOf(last).value.length; taOf(last).setSelectionRange(p, p); } } // ทันทีในจังหวะแตะ = iPhone ยกคีย์บอร์ดให้
 }

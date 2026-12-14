@@ -5838,58 +5838,25 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 #page .kl-wrap .kl-pin .kl-chk.is-on { background: #1FA971; color: #fff; box-shadow: none !important; }
 .kl-wrap.kb .kl-card.is-done .kl-media { opacity: .5; filter: none; }
 
-/* ── 0.58 คลังอ่านง่ายขึ้น (เจ้าของ: "ลายตา ไม่รู้จะโฟกัสอะไร")
-   1 หัวข้อหมวดบอกครั้งเดียวว่าเลยกำหนด/วันนี้/พรุ่งนี้ · 2 ชื่อวิชา + วงติ๊กอยู่ในการ์ดขาวใบเดียวกัน (เดิมลอยบนพื้นม่วง ตาเด้งไปมา)
+/* ── 0.58 คลังแบบ Pinterest (เจ้าของ: "ลายตา" → "ด้านบนไม่สวย · การ์ดห้ามทิ้งช่องว่าง ต้องเต็ม · สร้างงาน/โน้ตในคลังได้")
+   บนสุด = ค้นหา + แท็บตัวหนังสือแถวเดียว (สถานะ + วิชา) · บอร์ดเดียวต่อกัน · ชื่อ/วิชา + วงติ๊กอยู่ในการ์ดขาว · ปุ่ม ＋ สีเดียว มุมขวาล่าง
    สี ฟอนต์ ป้ายวันส่งเหมือนเดิม */
-.kl-sec + .kl-sec { margin-top: 18px; }
-.kl-sech { display: flex; align-items: center; gap: 8px; margin: 4px 4px 10px; font: 700 16px/1.3 var(--disp); color: var(--kl-ink); }
-.kl-sech em { font: 600 12px/1 var(--disp); font-style: normal; padding: 4px 8px; border-radius: 99px; background: #fff; color: #3A3560; }
-.kl-secmore { display: block; width: 100%; margin-top: 8px; padding: 12px; border-radius: 14px; background: #fff; color: #3A3560; font: 600 14px var(--disp); text-align: center; }
+.kl-tabs { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; margin: 2px -16px 0; padding: 0 20px; }
+.kl-tabs::-webkit-scrollbar { display: none; }
+.kl-tabs button { flex: none; position: relative; padding: 10px 0 9px; background: none; color: #7A7694; font: 600 15px var(--disp); white-space: nowrap; }
+.kl-tabs button[aria-pressed="true"] { color: var(--kl-ink); }
+.kl-tabs button[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 3px; background: var(--kl-ink); }
+.kl-wrap.kb .kl-board { margin-top: 12px; }
 .kl-wrap.kb .kl-pin { background: #fff; border-radius: 18px; overflow: hidden; }
 .kl-wrap.kb .kl-pin .kl-open, .kl-wrap.kb .kl-pin .kl-media { border-radius: 0; }
 .kl-wrap.kb .kl-pin .kl-media.m-note { padding-bottom: 4px; }
 .kl-wrap.kb .kl-pin .kl-pcap { padding: 8px 8px 10px 14px; align-items: center; }
-.kl-wrap.kb .kl-pin .kl-media.m-ph + .kl-pcap, .kl-wrap.kb .kl-pin .kl-open:has(.m-ph) + .kl-pcap { padding-top: 9px; }
+.kl-wrap.kb .kl-pin:has(.m-note) .kl-pmeta b { font: 500 12px/1.35 var(--disp); color: #7A7F99; }
 .kl-wrap.kb .kl-col { gap: 8px; }
-
-/* ชั่วคราว 0.58 ตัวเลือก F (แถวเลื่อนข้างต่อหมวด · การ์ดขนาดเท่ากัน) */
-.kl-wrap.kb .kl-hrow { margin: 0 -16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding: 0 16px; }
-.kl-wrap.kb .kl-hrow::-webkit-scrollbar { display: none; }
-.kl-wrap.kb .kl-hin { display: flex; gap: 10px; padding: 0 16px 4px; width: max-content; }
-.kl-wrap.kb .kl-hin .kl-card { flex: none; width: 42vw; max-width: 200px; scroll-snap-align: start; display: flex; flex-direction: column; }
-.kl-wrap.kb .kl-hin .kl-open { display: block; }
-.kl-wrap.kb .kl-hin .kl-media { aspect-ratio: 1 / 1 !important; height: auto; }
-.kl-wrap.kb .kl-hin .kl-media.m-ph img { width: 100%; height: 100%; object-fit: cover; }
-.kl-wrap.kb .kl-hin .kl-media.m-note { padding-top: 48px; overflow: hidden; }
-.kl-wrap.kb .kl-hin .kl-media.m-note .kl-nprev { -webkit-line-clamp: 2; }
-.kl-wrap.kb .kl-hin .kl-pcap { margin-top: auto; }
-.kl-wrap.kb .kl-hin .kl-pmeta b { -webkit-line-clamp: 2; }
-.kl-wrap.kb[data-fx="f"] .kl-sec + .kl-sec { margin-top: 22px; }
-/* ตัวเลือก P (หัวเบาแบบ Pinterest: แท็บสถานะเป็นตัวหนังสือขีดเส้นใต้ · สไลด์อยู่ระหว่างหมวด) */
-.kl-wrap.kb[data-fx="p"] .kl-filters { background: none !important; box-shadow: none !important; gap: 22px; padding: 0 4px; border-radius: 0; }
-.kl-wrap.kb[data-fx="p"] .kl-filters::before { display: none; }
-.kl-wrap.kb[data-fx="p"] .kl-filters button { flex: none; padding: 12px 0 10px; color: #7A7694; background: none; }
-.kl-wrap.kb[data-fx="p"] .kl-filters button[aria-pressed="true"] { color: var(--kl-ink); }
-.kl-wrap.kb[data-fx="p"] .kl-filters button[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px; border-radius: 2px; background: var(--kl-ink); }
-.kl-wrap.kb[data-fx="p"] .kl-filters em, .kl-wrap.kb[data-fx="p"] .kl-filters button[aria-pressed="true"] em { background: none; color: inherit; padding: 0; opacity: .6; }
-.kl-wrap.kb[data-fx="p"] .kl-sec .kl-hero2 { margin-bottom: 18px; }
-/* P รอบ 2: แท็บที่เลือกมีเส้นใต้ชัด · ระยะห่างเป็นจังหวะเดียวกัน · ใต้การ์ดข้อความ = วิชาตัวเล็กเทาเหมือนการ์ดรูป · สไลด์เป็นแถบเตี้ยในขอบเดียวกับการ์ด */
-.kl-wrap.kb[data-fx="p"] .kl-filters { margin-top: 2px; }
-.kl-wrap.kb[data-fx="p"] .kl-filters button { padding: 8px 0; }
-.kl-wrap.kb[data-fx="p"] .kl-filters button[aria-pressed="true"] { box-shadow: inset 0 -2.5px 0 var(--kl-ink); }
-.kl-wrap.kb[data-fx="p"] .kl-chips { margin-top: 8px; }
-.kl-wrap.kb[data-fx="p"] .kl-board { margin-top: 22px; }
-.kl-wrap.kb[data-fx="p"] .kl-sec + .kl-sec { margin-top: 26px; }
-.kl-wrap.kb[data-fx="p"] .kl-pin:has(.m-note) .kl-pmeta b { font: 500 12px/1.35 var(--disp); color: #7A7F99; }
-.kl-wrap.kb[data-fx="p"] .kl-media.m-note .kl-ntitle { font-size: 16px; }
-.kl-wrap.kb[data-fx="p"] .kl-sec .kl-hero2 { margin: 26px 0 0; order: 9; }
-.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slides { padding: 0; scroll-padding: 0; }
-.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slide { flex: 0 0 100%; aspect-ratio: auto; height: 76px; display: flex; flex-direction: row; align-items: center; border-radius: 18px; background: #fff; box-shadow: none; }
-.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slide-open { position: relative; inset: auto; flex: 0 0 76px; height: 76px; }
-.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slide-open::after { display: none; }
-.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slide-bar { position: static; flex: 1; min-width: 0; padding: 0 10px 0 12px; pointer-events: auto; background: none; }
-.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slide-bar small { color: #7A7F99; }
-.kl-wrap.kb[data-fx="p"] .kl-sec .kl-slide-bar b { font-size: 14.5px; color: var(--kl-ink); -webkit-line-clamp: 1; }
-.kl-wrap.kb[data-fx="p"] .kl-sec .kl-cta { padding: 8px 12px; font-size: 13px; }
-.kl-wrap.kb[data-fx="p"] .kl-sec .kl-dotrow { margin-top: 6px; transform: scale(.8); }
-.kl-wrap.kb[data-fx="p"] .kl-filters button { border-radius: 0; }
+.kl-promo .kl-media img { width: 100%; height: 100%; object-fit: cover; }
+.kl-wrap.kb .kl-sbar { display: flex; align-items: center; gap: 8px; }
+.kl-wrap.kb .kl-sbar .kl-sfield { flex: 1; min-width: 0; }
+.kl-fab { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #0B1B4D; color: #fff; }
+.kl-fab svg { width: 24px; height: 24px; stroke-width: 2.4; }
+.ned-ht { display: block; width: 100%; resize: none; border: 0; outline: 0; padding: 0; background: none; color: inherit; font-family: inherit; overflow: hidden; }
+.ned-ht::placeholder { color: #B4B0C8; }
