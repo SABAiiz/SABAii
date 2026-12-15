@@ -122,7 +122,7 @@ function pinCard(x, t, first) {
   const notes = notesOf(x.id), img = notes.find(n => n.kind === 'image' && n.blob);
   const sname = nameOf(s) || 'ไม่ระบุวิชา';
   const chip = h('span.kl-chip.tn-' + ch.tone, ch.tone === 'done' ? [h('span', { html: ic('check') }), ch.text] : ch.text);
-  let media;
+  let media, prev = '';
   if (img) {
     const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
     media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im);
@@ -130,23 +130,25 @@ function pinCard(x, t, first) {
     if (im.complete) im.classList.add('in');
     media.dataset.note = img.id;
   } else {
+    // 0.57.17 ไม่มีรูป: ชื่ออยู่ใต้ป้ายแล้ว เหลือแค่โน้ตตัวอย่าง · media = แผ่นใสคลุมทั้งการ์ด (พื้นที่กด + ที่ลงตราปั๊ม)
     const pv = previewOf(x, notes), tl = Math.min(3, Math.ceil(x.title.length / 13));
-    media = h('span.kl-media.m-note', { 'data-lines': tl * 23 + (pv.text ? pv.n * 21 + 6 : 0) },
-      h('span.kl-ntitle', x.title), pv.text ? h('span.kl-nprev' + (pv.list ? '.list' : ''), pv.text) : '');
+    media = h('span.kl-media.m-note', { 'data-lines': tl * 21 + (pv.text ? pv.n * 21 + 8 : 0) });
+    if (pv.text) prev = h('span.kl-nprev' + (pv.list ? '.list' : ''), { 'aria-hidden': 'true' }, pv.text);
   }
   const nn = img ? notes.filter(n => n.kind === 'text' && n.text?.trim()).length : 0;
   const open = () => openTask(x.id);
-  const el = h('div.kl-card.kl-pin' + (done ? '.is-done' : '') + (x.id === flip ? (done ? '.just-done' : '.just-undone') : ''), { 'data-id': x.id, 'data-tone': ch.tone });
+  const el = h('div.kl-card.kl-pin' + (img ? '' : '.is-note') + (done ? '.is-done' : '') + (x.id === flip ? (done ? '.just-done' : '.just-undone') : ''), { 'data-id': x.id, 'data-tone': ch.tone });
   const chk = h('button.kl-chk' + (done ? '.is-on' : ''), { type: 'button', 'aria-pressed': String(done),
     'aria-label': done ? `${x.title} ส่งแล้ว (แตะเพื่อย้อนกลับ)` : `ส่ง ${x.title} แล้ว`, html: ic('check'), onclick: e => { e.stopPropagation(); toggleDone(x, el); } });
   // 0.57.11 เจ้าของ: "ให้พวกรายละเอียดชื่องานมาตรงนี้" → ชื่องาน วิชา จำนวนโน้ต และปุ่มส่ง ขึ้นไปอยู่บนสุดของการ์ด เหนือรูป
   // 0.57.15 เจ้าของ: "ให้ย้ายมาตรงนี้" → ป้ายวันส่ง/ส่งแล้ว ออกจากรูปมาอยู่แถวเดียวกับชื่องาน (จอแคบ = ชื่ออยู่ใต้ป้าย) รูปจึงไม่มีอะไรบัง
   const pinned = !!x.pinned_at && !done;
-  if (pinned) { el.classList.add('is-pin'); media.append(h('span.kl-pinned', { 'aria-hidden': 'true', html: ic('pin') })); }
+  if (pinned) el.classList.add('is-pin');
+  // 0.57.17 เจ้าของชี้ให้ชื่องานขึ้นไปใต้ป้าย → ทุกการ์ดเรียงเหมือนกัน: ป้าย → ชื่องาน → วิชา → โน้ต/รูป อยู่ในการ์ดขาวใบเดียว
   el.append(h('div.kl-pcap.top', chip, h('button.kl-pmeta', { type: 'button', onclick: open, tabindex: '-1', 'aria-hidden': 'true' },
-      h('b', img ? x.title : sname), img ? h('small', sname, nn ? h('span.kl-nt', h('i', { html: ic('edit') }), String(nn)) : '') : ''),
+      h('b', pinned ? h('span.kl-pinned', { html: ic('pin') }) : '', x.title), h('small', sname, nn ? h('span.kl-nt', h('i', { html: ic('edit') }), String(nn)) : '')),
       // 0.57.14 เมนูลัด: ปุ่ม ⋯ คู่กับกดค้างที่การ์ด (แก้ไข · ปักหมุด · ส่งให้ห้อง · ลบ)
-      h('button.kl-more', { type: 'button', 'aria-label': `เมนูของ ${x.title}`, 'aria-haspopup': 'dialog', html: ic('more'), onclick: () => taskMenu(x.id) }), chk),
+      h('button.kl-more', { type: 'button', 'aria-label': `เมนูของ ${x.title}`, 'aria-haspopup': 'dialog', html: ic('more'), onclick: () => taskMenu(x.id) }), chk), prev,
     h('button.kl-open', { type: 'button', onclick: open, 'aria-label': `${x.title} · ${ch.text}${pinned ? ' · ปักหมุดไว้' : ''}${nn ? ` · โน้ต ${nn}` : ''}` }, media));
   return longPress(el, () => taskMenu(x.id));
 }
@@ -194,7 +196,7 @@ const estH = (el, w) => {
   if (el.classList.contains('kl-ad')) return w * 1.2 + 52;
   const m = el.querySelector('.kl-media');
   if (m.classList.contains('m-ph')) return w * (aspect.get(m.dataset.note) || 1.25) + 60;
-  if (m.classList.contains('m-note')) return 34 + (+m.dataset.lines || 46) + 70;
+  if (m.classList.contains('m-note')) return 92 + (+m.dataset.lines || 21);
   return w * (+m.dataset.shape || 1.25) + 38; // + เม็ดชื่อวิชาใต้ภาพ (0.53.8 สูงขึ้นจาก 30)
 };
 let layoutT = 0, lastCols = [], drawTok = 0;

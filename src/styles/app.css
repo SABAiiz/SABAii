@@ -6813,7 +6813,7 @@ body:not(.note-mode):not(.mid-note) #sheet.scrolled.full .grab { opacity: 0; vis
 #page .kl-pcap.top .kl-chip.tn-none { background: #fff; color: #3D4A6B; box-shadow: inset 0 0 0 1px #DCE4F1; }
 #page .kl-pcap.top .kl-chip:is(.tn-none, .tn-done) { height: 30px; padding: 0 11px; font-size: 13.5px; }
 .kl-wrap.kb .kl-media.m-note { padding-top: 16px; }
-@container (max-width: 270px) {
+@container (max-width: 900px) { /* 0.57.17 ทุกขนาดจอ: ชื่ออยู่ใต้ป้าย (ไอแพดเคยวางข้างป้าย ชื่อโดนเบียดตัดบรรทัด) */
   .kl-pcap.top { grid-template-columns: minmax(0, 1fr) 30px; gap: 3px 4px; } /* แถวบน: ป้าย + ติ๊ก · แถวล่าง: ชื่อ + ⋯ (ป้ายยาวอย่าง "สอบวันศุกร์ 10:00" ไม่โดนตัด) */
   .kl-pcap.top .kl-chip { justify-self: start; } .kl-pcap.top .kl-pmeta { grid-column: 1; grid-row: 2; } .kl-pcap.top .kl-more { grid-column: 2; grid-row: 2; margin: 0; height: 30px; }
   #page .kl-wrap .kl-pin .kl-pcap.top .kl-chk { grid-column: 2; grid-row: 1; }
@@ -6873,3 +6873,22 @@ html[data-size="phone"] #study-bar { max-width: 398px; }
 #toast#toast .t-time { left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0; background: #0A6CF1; }
 @media (prefers-reduced-motion: reduce) { #toast#toast, #toast#toast:not(.show) { transform: translate(-50%, 0); transition: opacity .15s; } }
 body:has(#study) #toast#toast { left: 50%; } /* ห้องอ่านคลุมทั้งจอรวมแถบเมนูซ้าย → กลางจอจริง */
+/* ---- 0.57.17 คลัง: การ์ดขาวใบเดียว ป้าย → ชื่องาน → วิชา → โน้ต/รูป (เจ้าของชี้ลูกศรให้ชื่องานขึ้นไปใต้ป้าย) ---- */
+.kl-wrap.kb .kl-col { gap: 10px; } .kl-wrap.kb .kl-cols { margin-top: 12px; }
+.kl-pin { position: relative; padding: 10px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px #E6EBF3; }
+.kl-pcap.top { padding: 0; } .kl-pin .kl-open { display: block; width: 100%; margin-top: 10px; }
+.kl-wrap.kb .kl-pin .kl-open, .kl-wrap.kb .kl-pin .kl-media { border-radius: 13px; }
+.kl-pcap.top .kl-pmeta b { font: 700 15.5px/1.35 var(--disp); -webkit-line-clamp: 3; overflow-wrap: anywhere; } .kl-pcap.top .kl-pmeta small { font-size: 12.5px; color: #5B667A; }
+/* ไม่มีรูป: กดได้ทั้งใบ */
+.kl-wrap.kb .kl-pin.is-note .kl-open { position: absolute; inset: 0; margin: 0; border-radius: 20px; }
+.kl-wrap.kb .kl-pin.is-note .kl-media.m-note { display: block; position: absolute; inset: 0; min-height: 0; padding: 0; background: none; border-radius: 20px; }
+.is-note .kl-pcap, .is-note .kl-nprev { position: relative; z-index: 1; pointer-events: none; } .is-note .kl-pcap :is(.kl-chk, .kl-more) { pointer-events: auto; }
+.is-note .kl-nprev { margin-top: 8px; padding: 8px 10px; border-radius: 11px; background: #F3F6FB; color: #4A5672; }
+.is-note .kl-nprev.list { color: #3D4A6B; }
+/* ส่งแล้ว: พื้นจางลง ตัวหนังสือยังอ่านออก */
+.kl-pin.is-done { background: #F7F9FD; } .kl-pin.is-done .kl-pmeta b { color: #4A5672; }
+/* ปักหมุด: กรอบฟ้าทั้งใบ + หมุดหน้าชื่อ */
+.kl-pin.is-pin { box-shadow: 0 0 0 2.5px #0A6CF1; }
+.kl-wrap.kb .kl-pin.is-pin .kl-media { box-shadow: none; } .kl-wrap.kb .kl-pin.is-pin .kl-media.m-ph::after { content: none; }
+.kl-pmeta .kl-pinned { position: static; display: inline-grid; width: 22px; height: 22px; margin-right: 6px; vertical-align: -5px; box-shadow: none; } .kl-pmeta .kl-pinned svg { width: 13px; height: 13px; }
+@container (max-width: 900px) { .kl-pcap.top { gap: 8px 4px; } .kl-pcap.top .kl-more { align-self: start; margin-top: -4px; } }
