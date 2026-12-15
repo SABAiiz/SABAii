@@ -1518,7 +1518,7 @@ function addSheet() {
   const paintShot = () => put(shotBox, shot
     ? [h('span.rm-shot-img', { style: { backgroundImage: `url("${shot.url}")` } }), h('span', h('b', 'มีรูปกระดานแล้ว'), h('small', 'เพื่อนเห็นรูปนี้เป็นหน้าการ์ด · ยืนยันง่ายขึ้น')), h('button.linkbtn', { type: 'button', onclick: () => { shot = null; paintShot(); } }, 'เอาออก')]
     : h('button.rm-shot-btn', { type: 'button', id: 'rm-card-photo', onclick: async () => {
-        const file = await pickImage({ camera: true }); if (!file) return;
+        const file = await (await import('./camera.js')).liveCamera(); if (!file) return;
         try { const p = await prepareImage(file, { withThumbnail: true }); shot = { blob: p.blob, small: p.thumbnail, url: p.url }; paintShot();
           if (src !== 'board') srcs.querySelector('[data-src="board"]')?.click(); }
         catch (e) { toast(e.message || 'เปิดรูปไม่ได้'); }

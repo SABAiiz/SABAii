@@ -1485,7 +1485,7 @@ function commitText() {
 
 /* ---------- รูป ---------- */
 async function insertImage(camera = false, pol = null) {
-  const file = await pickImage({ camera });
+  const file = camera ? await (await import('./camera.js')).liveCamera() : await pickImage();
   if (!file || !ed.open) return;
   let blob;
   try { ({ blob } = await prepareImage(file)); } catch (e) { toast(e.message); return; }

@@ -15,9 +15,8 @@ import { timeField, pickDate } from './pickers.js';
 const typeOptions = sel => Object.entries(TYPES).map(([k, v]) => h('option', { value: k, selected: k === sel }, v));
 const micBlock = msg => h('div', { style: { textAlign: 'center' } }, h('div.mic', { html: ic('mic') }), h('p.muted', msg));
 
-async function getImage(camera, live = false) {
-  // 0.34 เปิดจากปุ่มลัด (ยังไม่มีการแตะหน้าจอ) → ช่องเลือกไฟล์เปิดเองไม่ได้ → กล้องในแอป
-  const f = live ? await (await import('./camera.js')).liveCamera() : await pickImage({ camera });
+async function getImage(camera) {
+  const f = camera ? await (await import('./camera.js')).liveCamera() : await pickImage(); // 0.57.21 ถ่ายรูป = กล้องในแอปเสมอ
   if (!f) return null;
   try { return await prepareImage(f, { withThumbnail: true }); } catch (e) { toast(e.message); return null; }
 }
@@ -96,7 +95,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     catch { toast('เปิดตัวช่วยฟังเสียงไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
   }
   let img = null;
-  if (kind === 'photo' || kind === 'camera') { img = await getImage(kind === 'camera', shortcut && kind === 'camera'); if (!img) return; }
+  if (kind === 'photo' || kind === 'camera') { img = await getImage(kind === 'camera'); if (!img) return; }
   // 0.56.4 เจ้าของ: ข้อความตัวอย่าง/คำอธิบายในช่อง "ดู AI" → ช่องพิมพ์แบบแอปทั่วไป: คำเดียว ไม่มีตัวอย่าง (ยังวางทั้งก้อนจาก LINE ได้เหมือนเดิม)
   const ta = h('textarea.field.quick', { id: 'add-text', rows: 2, 'aria-label': 'งานที่ต้องทำ', placeholder: img ? 'ชื่องาน (ไม่ใส่ก็ได้)' : 'ชื่องาน' });
   ta.value = preset;

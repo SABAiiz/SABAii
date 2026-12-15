@@ -99,7 +99,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // ถ่ายรูป → งานใหม่ที่มีรูปเป็นโน้ตแรก
   const jpg = await page.screenshot({ type: 'jpeg', quality: 60, clip: { x: 0, y: 0, width: 300, height: 400 } });
-  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.tile', { hasText: 'ถ่ายรูป' }).click()]);
+  await page.locator('.tile', { hasText: 'ถ่ายรูป' }).click(); await page.waitForSelector('#cam');
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#cam-album')]);
   await fc.setFiles({ name: 'board.jpg', mimeType: 'image/jpeg', buffer: jpg });
   await page.waitForSelector('.modal .preview');
   await page.fill('#add-text', 'ฟิสิกส์ แบบฝึกหัด 4.1 ข้อ 1-15 ส่งศุกร์ 8.00');
