@@ -1,0 +1,10 @@
+{
+  "name": "northdesk-console",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "scripts": { "test": "node --test", "test:browser": "node checks/browser.mjs" },
+  "dependencies": { "jose": "6.3.0", "pg": "8.23.1" },
+  "devDependencies": { "@electric-sql/pglite": "0.6.1", "playwright": "1.65.2" }
+}
