@@ -4,7 +4,7 @@
 //   หลังบ้าน: supabase/migrations/20261130_0006_rooms.sql (room_mine · room_create · room_join · room_view · room_card_*)
 //   0.24.1 ออนไลน์แบบสด: data/live.js (Supabase Realtime presence) — เปิดแอปอยู่ = จุดเขียวทันที ปิดแอป = เทา · มีคนเพิ่ม/ติ๊กการ์ด = เพื่อนเห็นทันที
 //   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · 0.25 หน้าโปรไฟล์ (features/profile.js) · 0.26 อ่านด้วยกัน (features/study.js)
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, inlineCheck } from '../ui/kit.js';
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 import { attachStudy, studyChanged, studyCast, studyStart, studyInfo, studyOpen } from './study.js';
@@ -235,7 +235,13 @@ function markSeen() {
 /** จุดแดงที่แท็บ "ห้อง" = มีของใหม่ในห้องไหนก็ได้ (ไม่นับห้องที่เปิดดูอยู่) */
 function navDot() {
   const n = (rm.rooms || []).reduce((a, r) => a + (onRoom() && r.id === rm.cur ? 0 : (r.fresh || 0) + chatN(r)), 0);
-  document.querySelector('#nav a[data-r="room"]')?.classList.toggle('has-dot', n > 0);
+  // 0.57.13 จุดแดง → เลขของใหม่ (เกิน 99 = 99+) · เด้งเฉพาะตอนเลขเพิ่ม
+  const a = document.querySelector('#nav a[data-r="room"]'); if (!a) return;
+  const was = +a.dataset.n || 0;
+  a.classList.toggle('has-dot', n > 0);
+  if (n) { a.dataset.n = n; a.dataset.badge = n > 99 ? '99+' : n; a.setAttribute('aria-label', `ห้อง · ของใหม่ ${n}`); }
+  else { delete a.dataset.n; delete a.dataset.badge; a.removeAttribute('aria-label'); }
+  if (n > was) { a.classList.remove('n-up'); void a.offsetWidth; a.classList.add('n-up'); }
 }
 window.addEventListener('hashchange', () => { if (onRoom()) { markSeen(); navDot(); } });
 // 0.41.3 ทำแบบสอบถามครั้งแรกเสร็จ/ข้าม → ถ้ามีรหัสจากลิงก์ชวนค้างอยู่ ให้กล่องเข้าห้องขึ้นตอนนี้
@@ -541,8 +547,17 @@ function eventWhen(c, long = false) {
   return [day + (c.at_time ? ' ' + c.at_time : ''), long && c.place ? c.place : ''].filter(Boolean).join(' · ');
 }
 async function rsvp(c, st) {
-  const nv = c.status === st ? 'todo' : st;
-  if (await call('room_card_set', { p_card: c.id, p_status: nv }, nv === 'going' ? 'ไปแน่ บอกเพื่อนแล้ว' : nv === 'cant' ? 'บอกแล้วว่าไปไม่ได้' : 'ยังไม่ตอบ')) load(true);
+  // 0.57.13 เปลี่ยนให้เห็นทันที (ปุ่ม + จำนวนคนไป) ส่งไม่ได้ = ย้อนกลับเอง แล้วโหลดของจริงจากเซิร์ฟเวอร์
+  const nv = c.status === st ? 'todo' : st, mine = cloud().user()?.id, was = { status: c.status, going: c.going, cant: c.cant };
+  c.going = (c.going || []).filter(id => id !== mine).concat(nv === 'going' ? [mine] : []);
+  c.cant = Math.max(0, (c.cant || 0) - (was.status === 'cant' ? 1 : 0) + (nv === 'cant' ? 1 : 0));
+  c.status = nv; rerender();
+  document.querySelectorAll('.rm-sheet .rm-rsvp button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains(nv === 'going' ? 'go' : nv === 'cant' ? 'no' : 'none')))); // แผ่นนัดที่เปิดค้างอยู่
+  if (!await call('room_card_set', { p_card: c.id, p_status: nv }, nv === 'going' ? 'ไปแน่ บอกเพื่อนแล้ว' : nv === 'cant' ? 'บอกแล้วว่าไปไม่ได้' : 'ยังไม่ตอบ')) {
+    Object.assign(c, was); rerender();
+    document.querySelectorAll('.rm-sheet .rm-rsvp button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains(was.status === 'going' ? 'go' : was.status === 'cant' ? 'no' : 'none'))));
+  }
+  load(true);
 }
 const rsvpBtns = (c, cls = 'rm-rsvp') => h('div.' + cls,
   h('button.go', { type: 'button', 'aria-pressed': String(c.status === 'going'), onclick: e => { e.stopPropagation(); rsvp(c, 'going'); } }, '✓ ไปแน่'),
@@ -872,14 +887,15 @@ function createSheet() {
 function joinSheet(pre = '') {
   const inp = h('input.field.rm-code-in', { id: 'rm-code', value: pre, maxlength: 6, placeholder: 'รหัส 6 ตัว', 'aria-label': 'รหัสห้อง', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
     oninput: e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); } });
+  const codeOk = inlineCheck(inp, v => v.length === 6 ? '' : `รหัสห้องมี 6 ตัว ตอนนี้ใส่ ${v.length} ตัว`);
   const go = async () => {
-    if (inp.value.length !== 6) { toast('รหัสห้องมี 6 ตัว'); inp.focus(); return; }
+    if (!codeOk.ok()) return;
     const r = await call('room_join', { p_code: inp.value });
     if (!r) return;
     closeModal(); await exitSettings(); toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id);
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', inp, h('p.muted', pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (ปุ่ม "ชวน" มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
+  openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', inp, codeOk.err, h('p.muted', pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (ปุ่ม "ชวน" มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
   if (!pre) setTimeout(() => inp.focus(), 300);
 }
 function inviteSheet(room = rm.view?.room) {
@@ -1355,7 +1371,7 @@ function editSheet(c) {
   title.onkeydown = e => { if (e.key === 'Enter') go(); };
   const pendNote = stateOf(c) === 'pending' && !isMod() && (c.yes || []).length ? h('p.rm-tip', 'แก้ชื่อหรือวันส่ง = เพื่อนต้องยืนยันใหม่ (ยืนยันของเดิมไว้)') : '';
   openModal({ title: ev ? 'แก้นัด' : 'แก้การ์ด', isDirty: dirty, body: h('div.rm-form',
-    title,
+    title, counter(title),
     kind === 'class' && !ev ? [h('p.rm-grp', 'วิชา'), chips] : '',
     h('p.rm-grp', ev ? 'วันนัด' : 'กำหนดส่ง'), date,
     ev ? [h('p.rm-grp', 'เวลา · ที่ไหน'), h('div.row2', timeIn, placeIn)] : '',
@@ -1549,7 +1565,7 @@ function addSheet() {
   const tip = kind === 'group' ? 'การ์ดขึ้นให้ทั้งกลุ่มทันที · คนที่เลือกได้แจ้งเตือนว่าต้องทำส่วนนี้'
     : myRole() === 'member' ? `การ์ดของคุณจะ "รอยืนยัน" จนเพื่อนกด ${yesWord().slice(2)} 2 คน แล้วจึงขึ้นให้ทั้งห้อง` : `คุณเป็น${ROLES[myRole()][1]} การ์ดขึ้นให้ทั้งห้องทันที`;
   openModal({ title: kind === 'class' ? 'เพิ่มการ์ดให้ทั้งห้อง' : kind === 'club' ? 'เพิ่มงานหรือนัด' : 'เพิ่มงานของกลุ่ม', body: h('div.rm-form',
-    kind === 'club' ? ckinds : '', title,
+    kind === 'club' ? ckinds : '', title, counter(title),
     kind === 'class' ? [h('p.rm-grp', 'วิชา'), chips] : '', dueLab, date, evBox,
     kind === 'group' ? [h('p.rm-grp', 'ใครทำ (เลือกได้หลายคน · ไม่เลือกก็ได้)'), ownChips] : '',
     shotBox, kind === 'class' ? [h('p.rm-grp', 'รู้มาจากไหน'), srcs] : '', dupBox,

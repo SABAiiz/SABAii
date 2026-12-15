@@ -180,6 +180,28 @@ test('รูปแนบ: อัปขึ้น Storage แล้วเครื
   assert.equal(A.store.state.attachments.some(x => x.id === a.id), false);
 });
 
+test('0.57.13 เลิกทำหลังลบรูป: ซิงก์ลบไปแล้วก็ยังได้รูปคืนครบทุกเครื่อง อยู่ที่เดิม · กดซ้ำไม่ซ้อน', async () => {
+  const srv = fakeServer();
+  const A = await device(srv.cloudFor('u1')), B = await device(srv.cloudFor('u1'));
+  const [t] = await A.store.addTasks([{ title: 'จดกระดาน' }]);
+  const blob = new Blob(['jpeg-bytes'], { type: 'image/jpeg' });
+  const a = await A.store.addAttachment(t.id, { kind: 'image', blob, size: blob.size, mime_type: 'image/jpeg' });
+  await A.sync.syncNow(); await B.sync.syncNow();
+  const kept = await A.store.removeAttachment(a.id);
+  await A.sync.syncNow(); await B.sync.syncNow();
+  assert.equal(srv.files.has(`u1/${a.id}`), false);
+  assert.equal(B.store.state.attachments.length, 0);
+
+  assert.equal(await A.store.restoreAttachment(kept), true);
+  assert.equal(await A.store.restoreAttachment(kept), false);
+  assert.equal(A.store.attachmentsOf(t.id).length, 1);
+  await A.sync.syncNow(); await B.sync.syncNow();
+  assert.ok(srv.files.has(`u1/${a.id}`));
+  const got = B.store.state.attachments.find(x => x.id === a.id);
+  assert.equal(await got.blob.text(), 'jpeg-bytes');
+  assert.equal(got.created_at, a.created_at);
+});
+
 test('ค่าตั้งซิงก์ (ชื่อ) แต่ "seeded" เป็นของเครื่องเท่านั้น', async () => {
   const srv = fakeServer();
   const A = await device(srv.cloudFor('u1'));

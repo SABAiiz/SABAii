@@ -6,7 +6,7 @@
 //     = { p: ชุดสี, photo: รูปพื้นหลัง | null, logo: รูปโลโก้ | null, emoji: อีโมจิโลโก้ | null }
 //   แต่ละชุดต่างกันที่ลายประจำตัว (ไม่ใช่แค่สี): ฟ้าอ่อน · เมฆ · พระอาทิตย์ · ใบไม้ · ประกาย · ดาว · กระดาษกราฟ · จุด
 //   คิวอาร์: แก้ผิดระดับ H (โลโก้ทับกลางได้) · จุดต่อกันมน · ไล่สีตามธีม · มุมสามมุมสีเข้ม · แชร์เป็นรูปสตอรี่ 1080×1920
-import { h, ic, glyph, iconOf, subjIcon, subjHit, toast, openModal, closeModal, onBack, pushBack, dropBack } from '../ui/kit.js';
+import { h, ic, glyph, iconOf, subjIcon, subjHit, toast, openModal, closeModal, onBack, pushBack, dropBack, copyText } from '../ui/kit.js';
 import { qrMatrix } from '../ui/qr.js';
 import { toneOf } from '../domain/tone.js';
 import { pickImage, prepareImage } from './images.js';
@@ -230,7 +230,7 @@ export function qrSheet(room, deps) {
       h('div.qr-acts',
         btn('.p', { id: 'qr-share', onclick: e => shareImage(room, t, color, deps, bg, e.currentTarget) }, ic('share'), 'แชร์รูป'),
         h('a.qr-btn', { href: 'https://line.me/R/share?text=' + encodeURIComponent(deps.msg), target: '_blank', rel: 'noopener' }, h('span.qr-line', 'LINE'), 'ส่ง LINE'),
-        btn('', { onclick: async () => { try { await navigator.clipboard.writeText(deps.link); toast('คัดลอกลิงก์เข้าห้องแล้ว'); } catch { toast('คัดลอกไม่ได้ ให้เพื่อนสแกนคิวอาร์แทน'); } } }, ic('link'), 'คัดลอกลิงก์')),
+        btn('', { onclick: async e => { if (!await copyText(deps.link, e.currentTarget)) toast('คัดลอกไม่ได้ ให้เพื่อนสแกนคิวอาร์แทน'); } }, ic('link'), 'คัดลอกลิงก์')),
       deps.canEdit ? h('button.qr-deco', { onclick: () => { openBox = null; close(); setTimeout(deps.decorate, 240); } }, 'เปลี่ยนโลโก้และพื้นหลังห้อง') : ''));
   box.style.setProperty('--qa', qrInk(color).a); box.style.setProperty('--qb', qrInk(color).b);
   document.body.append(box);

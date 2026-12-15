@@ -4,7 +4,7 @@
 //   ของฉัน: แท็บ "โน้ต" = โน้ตทุกชิ้นในเครื่อง (รูป · ข้อความ) แตะแล้วเลือกแชร์ลงโปรไฟล์ได้ทีละชิ้น · แท็บ "เก็บไว้" = โน้ตของเพื่อนที่กดเก็บ
 //   ของคนอื่น: เห็นเฉพาะที่เขาแชร์ (ถ้ามีสิทธิ์) · ปุ่มเพื่อน: แอดเพื่อน → ส่งคำขอแล้ว → (อีกฝ่าย) ยอมรับ → เพื่อนกัน
 //   หลังบ้าน: supabase/migrations/20261201_0007_profiles_social.sql
-import { h, ic, put, toast, openModal, closeModal, confirmBox, skeleton, bone, topBusy, pageSkeleton, netFail, onNet } from '../ui/kit.js';
+import { h, ic, put, toast, openModal, closeModal, confirmBox, skeleton, bone, topBusy, pageSkeleton, netFail, onNet, copyText, counter, inlineCheck } from '../ui/kit.js';
 /** 0.52 โครงระหว่างรอ: หัวโปรไฟล์ (รูป + ชื่อ + ตัวเลข) แล้วตารางโน้ต · แถวเพื่อน */
 const gridBones = n => h('div.ld-grid', Array.from({ length: n }, () => bone('auto', 0)));
 const profileSkeleton = () => pageSkeleton('กำลังเปิดโปรไฟล์',
@@ -172,8 +172,9 @@ function switchTab(t) { pf.tabFrom = pf.tab; pf.tab = t; pf.tabAt = Date.now(); 
 /** 0.53.69 ปุ่มคู่ที่สองของโปรไฟล์เพื่อน (ให้แถวปุ่มเป็น 2 ปุ่มเหมือนโปรไฟล์ของฉัน): ส่งลิงก์โปรไฟล์ให้คนอื่น */
 function shareBtn(c) {
   const url = location.origin + location.pathname + '#/profile/' + (c.username ? '@' + c.username : c.id);
-  return h('button.pbtn', { id: 'pf-share', onclick: async () => {
-    try { if (navigator.share) await navigator.share({ title: c.name, url }); else { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์โปรไฟล์แล้ว'); } }
+  return h('button.pbtn', { id: 'pf-share', onclick: async e2 => {
+    const btn = e2.currentTarget;
+    try { if (navigator.share) await navigator.share({ title: c.name, url }); else if (!await copyText(url, btn)) throw new Error('copy'); }
     catch (e) { if (e?.name !== 'AbortError') toast('แชร์ไม่ได้ ลองใหม่อีกที'); }
   } }, h('span', { html: ic('share') }), 'แชร์โปรไฟล์');
 }
@@ -198,12 +199,13 @@ export function editSheet() {
   const user = h('input.field', { id: 'pf-user', value: c.username || '', maxlength: 20, placeholder: 'เช่น minnie.m4', 'aria-label': 'ชื่อผู้ใช้', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false',
     oninput: e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9._]/g, ''); } });
   const bio = h('input.field', { id: 'pf-bio', value: c.bio || '', maxlength: 80, placeholder: 'เช่น ม.4/2 · สายวิทย์', 'aria-label': 'แนะนำตัวสั้น ๆ', autocomplete: 'off' });
+  const userOk = inlineCheck(user, v => v.length < 3 ? 'ชื่อผู้ใช้ต้องยาว 3 ตัวขึ้นไป' : '');
   const go = async () => {
-    if (user.value.length < 3) { toast('ชื่อผู้ใช้ต้องยาว 3 ตัวขึ้นไป'); user.focus(); return; }
+    if (!userOk.ok()) return;
     // เปิดอยู่ทาง @ชื่อเดิม → เปลี่ยนชื่อแล้วลิงก์เดิมใช้ไม่ได้ ("ไม่เจอผู้ใช้นี้") · กลับไปที่ #/profile
     if (await call('profile_set', { p_username: user.value, p_bio: bio.value }, 'บันทึกโปรไฟล์แล้ว')) { closeModal(); if (pf.arg) location.hash = '#/profile'; refreshAll(); }
   };
-  openModal({ title: 'แก้โปรไฟล์', body: h('div.pf-form', h('label.pf-at', h('span', '@'), user), bio), foot: h('button.btn.primary', { id: 'pf-save', onclick: go }, 'บันทึก') });
+  openModal({ title: 'แก้โปรไฟล์', body: h('div.pf-form', h('label.pf-at', h('span', '@'), user), userOk.err, counter(user), bio, counter(bio)), foot: h('button.btn.primary', { id: 'pf-save', onclick: go }, 'บันทึก') });
   setTimeout(() => user.focus(), 300);
 }
 

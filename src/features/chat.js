@@ -513,7 +513,7 @@ function heart(m) {
   if (had) return;
   navigator.vibrate?.(8);
   const bub = ch.el?.querySelector(`.ch-msg[data-id="${CSS.escape(String(m.id))}"] .ch-bub`);
-  if (bub && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const b = h('span.ch-burst', { 'aria-hidden': 'true', html: HEART }); bub.append(b); setTimeout(() => b.remove(), 900); }
+  if (bub && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const b = h('span.ch-burst', { 'aria-hidden': 'true', html: HEART }, Array.from({ length: 7 }, (_, i) => h('i', { style: { '--r': i * 360 / 7 + 'deg' } }))); bub.append(b); setTimeout(() => b.remove(), 900); }
   ch.rxAt.set(m.id + '|❤️', { t0: Date.now(), fly: false }); pillOf(m, '❤️')?.classList.add('pop');
 }
 const pillOf = (m, e) => { const row = ch.el?.querySelector(`.ch-msg[data-id="${CSS.escape(String(m.id))}"]`); return row ? [...row.querySelectorAll('.ch-rx')].find(p => p.dataset.e === e) : null; };

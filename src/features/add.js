@@ -1,7 +1,7 @@
 // เพิ่มงาน 4 แบบ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป) → หน้าตรวจสอบ → บันทึก
 // + เพิ่มโน้ตให้งาน · แก้ไขงาน · ดูรูปเต็มจอ
 // กฎ: ไม่เดาเวลาเมื่อผู้ใช้ไม่ได้บอก (สเปก 3.1) · กดบันทึกซ้ำต้องไม่ได้งานซ้ำ · ข้อความที่พิมพ์ค้างต้องถามก่อนทิ้ง (สเปก 3)
-import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy } from '../ui/kit.js';
+import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy, counter, inlineCheck } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
 import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, prepareImage } from './images.js';
@@ -223,6 +223,18 @@ export async function addNote(id, kind) {
   noteEditor(t, last || null, kind === 'voice');
 }
 
+/** 0.57.13 ลบโน้ต/รูปแบบเลิกทำได้ แทนกล่องถามยืนยัน · รูปจากเครื่องอื่นที่ยังโหลดไฟล์ไม่เสร็จ = คืนไม่ได้ → ยังถามก่อน
+ *  คืน false = ผู้ใช้ยกเลิก · after = วาดที่เปิดอยู่ใหม่ (ทั้งหลังลบและหลังเลิกทำ) */
+async function dropNote(a, after) {
+  const word = a.kind === 'image' ? 'รูป' : 'โน้ต';
+  if (a.has_blob && !a.blob && !await confirmBox({ title: `ลบ${word}นี้?`, body: 'รูปนี้ยังโหลดมาที่เครื่องนี้ไม่เสร็จ ลบแล้วกู้คืนไม่ได้', ok: 'ลบ', danger: true })) return false;
+  const gone = await app.store.removeAttachment(a.id); after?.();
+  toast(`ลบ${word}แล้ว`, gone && !(gone.has_blob && !gone.blob) ? { label: 'เลิกทำ', run: async () => {
+    try { await app.store.restoreAttachment(gone); after?.(); } catch (e) { toast(e.message || `คืน${word}ไม่สำเร็จ`); }
+  } } : null);
+  return true;
+}
+const NOTE_MAX = 2000;
 /** แก้โน้ตข้อความ (แตะการ์ดโน้ต / ปุ่มดินสอ) · a = null → โน้ตใหม่ */
 export function editNote(a) {
   const t = a && task(a.task_id);
@@ -237,23 +249,24 @@ function noteEditor(t, a, voice) {
     if (saving) return;
     rec?.stop(); const v = ta.value.trim();
     if (!v && !a) return toast('ยังว่างอยู่');
+    if (v.length > NOTE_MAX) { toast(`โน้ตยาวได้ ${NOTE_MAX.toLocaleString()} ตัว แบ่งเป็นสองโน้ตได้`); ta.focus(); return; } // เดิมตัดท้ายทิ้งเงียบ ๆ
     saving = true; save.disabled = true;
     try {
-      if (!a) { await app.store.addAttachment(t.id, { kind: 'text', text: v.slice(0, 2000) }); closeModal(); toast('จดโน้ตแล้ว'); }
-      else if (!v) { await app.store.removeAttachment(a.id); closeModal(); toast('ลบโน้ตแล้ว'); }
-      else { if (v !== base) await app.store.updateAttachment(a.id, { text: v.slice(0, 2000) }); closeModal(); if (v !== base) toast('บันทึกโน้ตแล้ว'); }
+      if (!a) { await app.store.addAttachment(t.id, { kind: 'text', text: v }); closeModal(); toast('จดโน้ตแล้ว'); }
+      else if (!v) { if (await dropNote(a)) closeModal(); else { saving = false; save.disabled = false; } }
+      else { if (v !== base) await app.store.updateAttachment(a.id, { text: v }); closeModal(); if (v !== base) toast('บันทึกโน้ตแล้ว'); }
     } catch (e) { saving = false; save.disabled = false; toast(e.message || 'บันทึกไม่สำเร็จ'); }
   } }, 'บันทึกโน้ต');
   const del = a ? h('button.btn.danger', { onclick: async () => {
-    if (!await confirmBox({ title: 'ลบโน้ตนี้?', ok: 'ลบ', danger: true })) return;
-    await app.store.removeAttachment(a.id); closeModal(); toast('ลบโน้ตแล้ว');
+    if (await dropNote(a)) closeModal();
   } }, 'ลบ') : null;
+  const cnt = counter(ta, NOTE_MAX);
   openModal({
-    title: `โน้ต · ${fullTitle(t)}`, body: h('div', voice ? micBlock('กำลังฟัง…') : '', ta),
+    title: `โน้ต · ${fullTitle(t)}`, body: h('div', voice ? micBlock('กำลังฟัง…') : '', ta, cnt),
     foot: del ? [del, save] : save,
     isDirty: () => ta.value.trim() !== base.trim(), onClose: () => rec?.abort(),
   });
-  if (voice) rec = startListening({ onText: v => { ta.value = base ? base + '\n' + v : v; }, onEnd: () => {} });
+  if (voice) rec = startListening({ onText: v => { ta.value = base ? base + '\n' + v : v; ta.dispatchEvent(new Event('input')); }, onEnd: () => {} });
   else setTimeout(() => { ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; ta.scrollTop = ta.scrollHeight; }, 320);
 }
 
@@ -268,11 +281,7 @@ async function replacePhoto(a) {
   } catch (e) { toast(e.message || 'บันทึกรูปไม่สำเร็จ'); }
   finally { URL.revokeObjectURL(img.url); }
 }
-async function deletePhoto(a) {
-  if (!await confirmBox({ title: 'ลบรูปนี้?', ok: 'ลบ', danger: true })) return false;
-  await app.store.removeAttachment(a.id); toast('ลบรูปแล้ว');
-  return true;
-}
+const deletePhoto = a => dropNote(a);
 
 /** 0.53.72 "เพิ่มเติม" กาง/พับแบบลื่น (เดิม <details> โผล่ทันที) · ความสูงเลื่อนด้วย grid-template-rows 0fr → 1fr */
 function moreFields(...kids) {
@@ -304,6 +313,7 @@ export function editTask(id) {
   const t = task(id); if (!t) return;
   const st = { subject_id: t.subject_id, due_date: t.due_date };
   const title = h('input.field', { id: 'e-title', value: t.title, maxlength: 200, 'aria-label': 'ชื่องาน' });
+  const titleOk = inlineCheck(title, v => v.trim() ? '' : 'ต้องมีชื่องาน');
   const subjBox = h('div'), dayBox = h('div');
   const paintChips = () => {
     subjBox.replaceChildren(subjChips(st.subject_id, v => { st.subject_id = v; paintChips(); }));
@@ -320,8 +330,7 @@ export function editTask(id) {
   const notesBox = h('div');
   const paintNotes = () => { const notes = notesOf(id); notesBox.replaceChildren(notes.length ? h('div', h('label.flabel', `โน้ต ${notes.length} รายการ`), h('div.strip', notes.map(a => h('div.notewrap', miniOf(a),
     h('button.del', { 'aria-label': 'ลบโน้ตนี้', html: ic('trash'), onclick: async () => {
-      if (!await confirmBox({ title: 'ลบโน้ตนี้?', ok: 'ลบ', danger: true })) return;
-      await app.store.removeAttachment(a.id); paintNotes();
+      await dropNote(a, paintNotes);
     } }))))) : ''); };
   paintNotes();
   // 0.53.68 กดกลับ = ถามก่อนถ้าแก้ช่องไหนก็ตาม (เดิมดูแค่ชื่อ → แก้วัน/วิชา/เวลาแล้วหายเงียบ)
@@ -329,7 +338,7 @@ export function editTask(id) {
   const v0 = vals(), dirty = () => vals() !== v0;
   openModal({
     title: 'แก้ไขงาน', isDirty: dirty,
-    body: h('div', title,
+    body: h('div', title, titleOk.err, counter(title),
       h('div.flabel', 'วิชา'), subjBox,
       h('div.flabel', 'วันส่ง'), dayBox,
       lab('e-time', 'เวลา (ไม่ใส่ก็ได้)', time),
@@ -344,11 +353,11 @@ export function editTask(id) {
       notesBox),
     foot: [
       h('button.btn.danger', { onclick: async () => {
-        if (!await confirmBox({ title: 'ลบงานนี้?', body: 'กู้คืนได้ทันทีจากปุ่ม "เลิกทำ" หลังลบ', ok: 'ลบงาน', danger: true })) return;
+        // 0.57.13 ลบเลย แล้วกด "เลิกทำ" ได้ (เดิมถามก่อนทั้งที่กู้คืนได้อยู่แล้ว)
         await app.store.removeTask(id); closeModal(); toast('ลบงานแล้ว', { label: 'เลิกทำ', run: () => app.store.restoreTask(id) });
       } }, 'ลบ'),
       h('button.btn.primary', { onclick: async () => {
-        if (!title.value.trim()) return toast('ต้องมีชื่องาน');
+        if (!titleOk.ok()) return;
         await app.store.patchTask(id, { title: title.value.trim(), subject_id: st.subject_id || null, type: type.value, due_date: sane(st.due_date), due_time: time.value || null, place: place.value.trim(), est_min: +est.value || null, description: desc.value.trim() });
         closeModal(); toast('บันทึกแล้ว');
       } }, 'บันทึก')],

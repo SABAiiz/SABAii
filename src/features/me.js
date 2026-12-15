@@ -1,6 +1,6 @@
 // หน้า "ฉัน" (0.9 · ยกระดับ 26 พ.ย.) — หัววงรุ้ง + ชื่อไล่สี + วันต่อเนื่อง · การ์ดกรมท่า (วง 7 วัน · กราฟ · ค้าง/ใกล้ส่ง/ถึงสอบ แตะได้)
 //   · ตั้งค่า (ไอคอนสี · สลับโหมดปุ่มพูดในแถว) · ข้อมูลของฉัน · "เร็ว ๆ นี้" เป็นการ์ดเล็ก · ท้ายหน้า = รุ่น + เกี่ยวกับ
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText } from '../ui/kit.js';
 import { pickImage } from './images.js';
 import { dueLabel } from '../domain/dates.js';
 import { isLive } from '../domain/tasks.js';
@@ -211,7 +211,7 @@ function shareStudy() {
     h('p', h('b', url)),
     h('div.study-share',
       h('a.btn.primary', { href: 'https://line.me/R/share?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'ส่งทาง LINE'),
-      h('button.btn.ghost', { onclick: async () => { try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์แล้ว'); } catch { toast('คัดลอกไม่ได้ กดค้างที่ลิงก์แทน'); } } }, 'คัดลอกลิงก์'),
+      h('button.btn.ghost', { onclick: async e => { if (!await copyText(url, e.currentTarget)) toast('คัดลอกไม่ได้ กดค้างที่ลิงก์แทน'); } }, 'คัดลอกลิงก์'),
       h('button.btn.ghost', { onclick: () => { closeModal(); openStudy(); } }, 'ตอบอีกครั้ง'))) });
 }
 
@@ -293,7 +293,7 @@ function exportData() {
   openModal({ title: 'สำรองข้อมูล', body: h('div', h('p.muted', `${S().tasks.length} งาน · ${S().subjects.length} วิชา · ไม่รวมรูป · กู้คืนได้จากเมนู "กู้คืนจากไฟล์สำรอง"`), ta),
     foot: [
       h('button.btn.ghost', { onclick: () => { const a = h('a', { href: URL.createObjectURL(new Blob([json], { type: 'application/json' })), download: `sabaii-backup-${today()}.json` }); document.body.append(a); a.click(); a.remove(); } }, 'ดาวน์โหลดไฟล์'),
-      h('button.btn.primary', { onclick: async () => { try { await navigator.clipboard.writeText(json); toast('คัดลอกแล้ว'); } catch { ta.focus(); ta.select(); toast('เลือกข้อความให้แล้ว กดคัดลอกเองได้เลย'); } } }, 'คัดลอก')] });
+      h('button.btn.primary', { onclick: async e => { if (!await copyText(json, e.currentTarget)) { ta.focus(); ta.select(); toast('เลือกข้อความให้แล้ว กดคัดลอกเองได้เลย'); } } }, 'คัดลอก')] });
 }
 function restoreModal() {
   const file = h('input', { type: 'file', id: 'restore-file', accept: 'application/json,.json' });
@@ -318,24 +318,56 @@ function privacyModal() {
       indexedDB.deleteDatabase('sabaii'); location.reload();
     } }, 'ลบข้อมูลทั้งหมดในเครื่อง')) });
 }
+/** 0.57.13 ลากที่จับ ⋮⋮ เพื่อเรียงแถวใหม่ (นิ้ว/เมาส์/ปากกา) · แถวอื่นหลบให้ดูระหว่างลาก · ปล่อย = onDrop(จาก, ไป) · คีย์บอร์ด/โปรแกรมอ่านจอใช้ปุ่ม ↑↓ */
+function dragRow(grip, row, onDrop) {
+  grip.onpointerdown = e => {
+    if (e.button) return;
+    e.preventDefault(); grip.setPointerCapture(e.pointerId); navigator.vibrate?.(8);
+    const rows = [...row.parentNode.children].filter(r => r.classList.contains('subjrow')), from = rows.indexOf(row);
+    const box = row.closest('.mbody'), top0 = box?.scrollTop || 0, y0 = e.clientY;
+    const mid = rows.map(r => r.offsetTop + r.offsetHeight / 2), step = rows.length > 1 ? Math.abs(rows[1].offsetTop - rows[0].offsetTop) : 0;
+    let to = from;
+    row.classList.add('drag'); row.parentNode.classList.add('sorting');
+    grip.onpointermove = ev => {
+      if (box) { const b = box.getBoundingClientRect(); if (ev.clientY > b.bottom - 44) box.scrollTop += 9; else if (ev.clientY < b.top + 44) box.scrollTop -= 9; }
+      const dy = ev.clientY - y0 + (box ? box.scrollTop - top0 : 0), at = mid[from] + dy;
+      to = mid.reduce((best, m, i) => Math.abs(m - at) < Math.abs(mid[best] - at) ? i : best, from);
+      row.style.transform = `translateY(${dy}px)`;
+      rows.forEach((r, i) => { if (r !== row) r.style.transform = i > from && i <= to ? `translateY(${-step}px)` : i < from && i >= to ? `translateY(${step}px)` : ''; });
+    };
+    const end = ok => {
+      grip.onpointermove = grip.onpointerup = grip.onpointercancel = null;
+      row.classList.remove('drag'); row.parentNode?.classList.remove('sorting'); rows.forEach(r => { r.style.transform = ''; });
+      if (ok && to !== from) onDrop(from, to);
+    };
+    grip.onpointerup = () => end(true); grip.onpointercancel = () => end(false);
+  };
+}
 function subjectsModal() {
   const body = h('div');
   let swapId = null; // 0.53.37 แถวที่เพิ่งกดซ่อน/แสดง → ไอคอนตาจางเข้าใหม่
   const paint = () => {
     const list = [...S().subjects].sort((a, b) => a.order - b.order);
     const newIn = h('input.field', { placeholder: 'ชื่อวิชาใหม่', 'aria-label': 'ชื่อวิชาใหม่', maxlength: 40 });
-    put(body, list.map((sj, i) => h('div.subjrow' + (sj.hidden ? '.off' : ''),
+    const move = async (from, to, focus) => {
+      const next = [...list]; next.splice(to, 0, ...next.splice(from, 1));
+      for (const [i, s] of next.entries()) if (s.order !== i) await app.store.updateSubject(s.id, { order: i });
+      paint();
+      if (focus) { const b = [...body.querySelectorAll('.subjrow')][to]?.querySelectorAll('.sj-mv button'); (b?.[focus === 'up' ? 0 : 1]?.disabled ? b[focus === 'up' ? 1 : 0] : b?.[focus === 'up' ? 0 : 1])?.focus(); } // วาดใหม่แล้วโฟกัสยังอยู่ที่วิชาเดิม กดต่อได้
+    };
+    put(body, list.map((sj, i) => { const row = h('div.subjrow' + (sj.hidden ? '.off' : ''), h('span.sj-grip', { title: 'ลากเพื่อเรียง', 'aria-hidden': 'true', html: ic('grip') }),
       h('button.sw', { style: { background: sj.color }, 'aria-label': `เปลี่ยนสี ${sj.name}`, onclick: async () => { await app.store.updateSubject(sj.id, { color: SUBJECT_COLORS[(SUBJECT_COLORS.indexOf(sj.color) + 1) % SUBJECT_COLORS.length] }); paint(); } }),
       h('input.field', { value: sj.name, 'aria-label': 'ชื่อวิชา', maxlength: 40, onchange: async e => { const v = e.target.value.trim(); if (v) await app.store.updateSubject(sj.id, { name: v }); } }),
-      h('button.iconbtn.sm', { 'aria-label': `เลื่อน ${sj.name} ขึ้น`, disabled: i === 0, html: ic('up'), onclick: async () => { const p = list[i - 1]; await app.store.updateSubject(sj.id, { order: p.order }); await app.store.updateSubject(p.id, { order: sj.order }); paint(); } }),
+      h('span.sj-mv', h('button', { type: 'button', 'aria-label': `เลื่อน ${sj.name} ขึ้น`, disabled: i === 0, html: ic('up'), onclick: () => move(i, i - 1, 'up') }),
+        h('button', { type: 'button', 'aria-label': `เลื่อน ${sj.name} ลง`, disabled: i === list.length - 1, html: ic('down'), onclick: () => move(i, i + 1, 'down') })),
       h('button.iconbtn.sm' + (sj.id === swapId ? '.swap' : ''), { 'aria-label': sj.hidden ? `แสดง ${sj.name}` : `ซ่อน ${sj.name}`, html: ic(sj.hidden ? 'eyeoff' : 'eye'), onclick: async () => { await app.store.updateSubject(sj.id, { hidden: !sj.hidden }); swapId = sj.id; paint(); swapId = null; } }),
       h('button.iconbtn.sm', { 'aria-label': `ลบ ${sj.name}`, html: ic('trash'), onclick: async () => {
         const n = S().tasks.filter(t => isLive(t) && t.subject_id === sj.id).length;
         if (!await confirmBox({ title: `ลบวิชา ${sj.name}?`, body: n ? `มี ${n} งานในวิชานี้ งานจะไม่หาย แต่จะกลายเป็น "ไม่ระบุวิชา"` : 'ไม่มีงานในวิชานี้', ok: 'ลบวิชา', danger: true })) return;
         await app.store.deleteSubject(sj.id); paint();
-      } }))),
+      } })); dragRow(row.firstChild, row, move); return row; }),
       h('div.addrow', newIn, h('button.btn.primary.auto', { onclick: async () => { const v = newIn.value.trim(); if (!v) return; await app.store.ensureSubject(v); app.refresh(); paint(); } }, 'เพิ่ม')));
   };
   paint();
-  openModal({ title: 'วิชาของฉัน', body: h('div', h('p.muted', 'แตะวงกลมเพื่อเปลี่ยนสี · ซ่อนวิชาที่ไม่ได้เรียนเทอมนี้ได้'), body) });
+  openModal({ title: 'วิชาของฉัน', body: h('div', h('p.muted', 'แตะวงกลมเพื่อเปลี่ยนสี · ลากจุดด้านซ้ายเพื่อเรียง · ซ่อนวิชาที่ไม่ได้เรียนเทอมนี้ได้'), body) });
 }

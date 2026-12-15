@@ -222,11 +222,21 @@ export function createStore(db, { now = () => new Date() } = {}) {
     emit();
     return a;
   }
+  /** คืนโน้ตที่ลบ (ทั้งไฟล์รูป) ให้ผู้เรียกเก็บไว้กด "เลิกทำ" */
   async function removeAttachment(id, notify = true) {
+    const gone = state.attachments.find(a => a.id === id) || null;
     await db.del('attachments', id);
     state.attachments = state.attachments.filter(a => a.id !== id);
     attachmentIndex = null;
     if (notify) emit();
+    return gone;
+  }
+  /** 0.57.13 เลิกทำหลังลบโน้ต/รูป: ใส่แถวเดิมกลับ (id + เวลาเดิม = อยู่ที่เดิม) · ซิงก์ลบไฟล์บนคลาวด์ไปแล้วก็อัปขึ้นใหม่เอง */
+  async function restoreAttachment(a) {
+    if (!a || state.attachments.some(x => x.id === a.id)) return false;
+    await putAttachment({ ...a, updated_at: iso() });
+    emit();
+    return true;
   }
 
   /* ---------- สมุดจด (0.10): สมุด 1 เล่ม = หลายหน้า · หน้าเก็บเส้นปากกา/ข้อความ/รูปเป็นหน่วยหน้ากระดาษ ---------- */
@@ -399,7 +409,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
   return {
     state, load, reload, applyRemote, withPage, subscribe: fn => (listeners.add(fn), () => listeners.delete(fn)),
     addTasks, patchTask, removeTask, restoreTask, purgeTask,
-    addAttachment, updateAttachment, removeAttachment, linkPage, attachmentsOf, setThumbnail,
+    addAttachment, updateAttachment, removeAttachment, restoreAttachment, linkPage, attachmentsOf, setThumbnail,
     ensureSubject, updateSubject, deleteSubject,
     addBook, updateBook, deleteBook, pagesOf, savePage, addPage, duplicatePage, removePage, setPref, exportJSON, restoreBackup, addSamples, removeSamples,
     subjectsById: () => Object.fromEntries(state.subjects.map(s => [s.id, s])),

@@ -29,7 +29,7 @@ export const $ = s => document.querySelector(s);
 
 const P = {
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
-  left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', flame: '<path d="M12 3c.8 3.4 5.5 5.3 5.5 10.2a5.5 5.5 0 01-11 0c0-2.4 1.1-4.1 2.6-5.3.3 1.8 1.3 2.9 2.4 3.1-.6-2.7-.4-5.4.5-8z"/>',
+  grip: '<path d="M9 5.5v.01M15 5.5v.01M9 12v.01M15 12v.01M9 18.5v.01M15 18.5v.01" stroke-width="3"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', flame: '<path d="M12 3c.8 3.4 5.5 5.3 5.5 10.2a5.5 5.5 0 01-11 0c0-2.4 1.1-4.1 2.6-5.3.3 1.8 1.3 2.9 2.4 3.1-.6-2.7-.4-5.4.5-8z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   text: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
@@ -136,6 +136,41 @@ export function toast(msg, action, opt = {}) {
   el.classList.add('show'); clearTimeout(toastT);
   if (again) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   toastT = setTimeout(() => el.classList.remove('show', 'bump'), ms); // 0.45 ข้อความยาว (เด้งบอกเพื่อนกี่คน) อยู่นานขึ้นให้อ่านทัน
+}
+
+/* ---------- 0.57.13 ช่องกรอก + ปุ่มคัดลอก ---------- */
+/** ตัวนับอักษรใต้ช่อง: เงียบไว้จนใกล้เต็ม (80%) แล้วบอกที่เหลือ · เต็ม/เกิน = แดง
+ *  ช่องที่ไม่มี maxlength พิมพ์เกินได้ (ข้อความที่วางมาไม่โดนตัดเงียบ ๆ) → ผู้เรียกเช็ก el.value.length เองก่อนบันทึก */
+export function counter(el, max = el.maxLength) {
+  const out = h('small.f-cnt', { 'aria-live': 'polite', hidden: true });
+  const paint = () => {
+    const left = max - el.value.length;
+    out.hidden = left > max * .2; out.classList.toggle('over', left <= 0);
+    out.textContent = left < 0 ? `เกินมา ${-left} ตัว` : left ? `เหลืออีก ${left} ตัว` : `ครบ ${max} ตัวแล้ว`;
+  };
+  el.addEventListener('input', paint); paint();
+  return out;
+}
+/** บอกข้อผิดใต้ช่องหลังกรอกเสร็จ (ออกจากช่อง) ไม่ใช่ระหว่างพิมพ์ · ผิดแล้วแก้ถูก = หายทันที
+ *  check(value) → ข้อความผิด หรือ '' · คืน { err: วางใต้ช่อง, ok(): เช็กตอนกดส่ง + พาไปที่ช่อง } */
+export function inlineCheck(el, check) {
+  const err = h('small.f-err', { id: (el.id || 'f') + '-err', role: 'alert' });
+  const show = msg => { err.textContent = msg; if (msg) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', err.id); } else { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); } return !msg; };
+  el.addEventListener('blur', () => { if (el.value.trim()) show(check(el.value)); });
+  el.addEventListener('input', () => { if (err.textContent) show(check(el.value)); });
+  return { err, ok: () => { const good = show(check(el.value)); if (!good) el.focus(); return good; } };
+}
+/** คัดลอก + ปุ่มที่กดเปลี่ยนเป็น ✓ คัดลอกแล้ว ครู่หนึ่ง · คืน false = คัดลอกไม่ได้ (ผู้เรียกบอกทางอื่น) */
+const copiedT = new WeakMap();
+export async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); } catch { return false; }
+  if (!btn?.isConnected) { toast('คัดลอกแล้ว', null, { ok: true }); return true; }
+  const was = copiedT.get(btn), kids = was?.kids || [...btn.childNodes]; // กดซ้ำระหว่างโชว์ติ๊ก = นับเวลาใหม่ ไม่จำติ๊กเป็นหน้าเดิม
+  clearTimeout(was?.t);
+  btn.style.minWidth = btn.offsetWidth + 'px'; btn.setAttribute('aria-live', 'polite'); btn.classList.add('copied');
+  btn.replaceChildren(h('span.cp-ok', { 'aria-hidden': 'true', html: ic('check') }), 'คัดลอกแล้ว');
+  copiedT.set(btn, { kids, t: setTimeout(() => { btn.replaceChildren(...kids); btn.style.minWidth = ''; btn.classList.remove('copied'); copiedT.delete(btn); }, 1600) });
+  return true;
 }
 
 /* ---------- ประวัติของเบราว์เซอร์: ปุ่มย้อนกลับของเครื่องปิดกล่อง/ออกจากโหมดโน้ต ---------- */
