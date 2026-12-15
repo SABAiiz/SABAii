@@ -89,7 +89,7 @@ function paint() {
   if (st) {
     const C = 2 * Math.PI * 14, part = (elapsed(st) % (25 * 60e3)) / (25 * 60e3);
     const sub = micLive() || av.scr ? [micLive() && 'ไมค์เปิดอยู่', av.scr && 'แชร์จออยู่'].filter(Boolean).join(' · ') : ps.length ? `อ่านอยู่กับเพื่อน ${ps.length} คน` : 'อ่านอยู่ · ยังไม่มีเพื่อนมานั่ง';
-    put(bar, h('button.sb-main', { onclick: openRoom, 'aria-label': 'เปิดห้องอ่าน' },
+    put(bar, h('button.sb-main', { onclick: openRoom, 'aria-label': `เปิดห้องอ่าน · ${sub}` }, // 0.57.22 เหลืออันเล็ก (เจ้าของ) ข้อความย่อยอยู่ในชื่อปุ่มสำหรับโปรแกรมอ่านจอ
       h('span.sb-ring', { html: `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle class="on" cx="16" cy="16" r="14" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - part)).toFixed(1)}"/></svg>` }),
       h('span.sb-t', h('b.num', st.pausedAt ? 'พักอยู่' : clock(elapsed(st))), h('small' + (micLive() || av.scr ? '.live' : ''), sub))),
       // ย่อห้องแล้วไมค์/จอยังเปิด → ปุ่มแดงปิดได้ในแตะเดียว (ไม่ต้องเปิดห้องกลับไป)

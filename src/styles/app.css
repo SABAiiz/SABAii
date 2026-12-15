@@ -6972,3 +6972,20 @@ html[data-size="phone"] #cam { --sx: max(0px, calc((100vw - 430px) / 2)); }
 #cam:not([data-mode="done"]) .cm-done, #cam[data-mode="done"] .cm-live, #cam:not([data-mode="live"]) .cm-mark { display: none; } #cam[data-mode="done"] .cm-top .cm-b:last-child { visibility: hidden; }
 #cam:is([data-mode="no"], [data-mode="wait"]) :is(.cm-zoom, .cam-video) { visibility: hidden; } #cam[data-mode="no"] .cm-frame { background: none; } #cam[data-mode="no"] .cm-shut { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .cm-frame.snap::after { animation: none; } .cm-shut i { transition: none; } }
+/* ---- 0.57.22 เจ้าของ: "ให้มันอยู่ในหน้าเล็ก ๆ พอ" → แถบเวลาอ่านเหลือเม็ดเล็กมุมขวาล่าง · แชทของห้องกลับมา ---- */
+#study-bar#study-bar { left: auto; right: max(16px, calc((100vw - 430px) / 2 + 16px)); width: auto; max-width: none; margin: 0; height: 48px; padding: 0 5px 0 8px; gap: 6px; border-radius: 24px; box-shadow: 0 10px 22px -10px rgba(11,27,77,.6); bottom: calc(80px + var(--safe-b)); transition: bottom .25s cubic-bezier(.2,.8,.2,1); }
+#study-bar[hidden][hidden] { display: none; }
+#study-bar#study-bar .sb-main { flex: none; gap: 8px; } #study-bar#study-bar .sb-ring { width: 30px; height: 30px; }
+#study-bar#study-bar .sb-t b.num { min-width: 3ch; font-size: 17px; } #study-bar#study-bar .sb-t:has(.num) small { display: none; }
+#study-bar#study-bar .sb-t b:not(.num) { display: none; } #study-bar#study-bar .sb-t small { font-size: 13.5px; font-weight: 600; opacity: 1; } #study-bar#study-bar .sb-ico { width: 30px; height: 30px; }
+#study-bar#study-bar .sb-pause, #study-bar#study-bar .sb-live { position: relative; width: 38px; height: 38px; border-radius: 50%; } #study-bar#study-bar .sb-go { height: 38px; padding: 0 14px; border-radius: 19px; font-size: 13.5px; }
+#study-bar :is(.sb-pause, .sb-live)::after { content: ""; position: absolute; inset: -5px -3px; }
+body.has-study-bar #page, html[data-size="tablet"] body.has-study-bar #page { padding-bottom: calc(150px + var(--safe-b)); }
+@media (min-width: 700px) { html[data-size="tablet"] #study-bar#study-bar { left: auto; right: calc(var(--col-r) + 16px); bottom: calc(20px + var(--safe-b)); height: 54px; border-radius: 27px; padding: 0 7px 0 10px; } html[data-size="tablet"] body.has-study-bar #page { padding-bottom: calc(96px + var(--safe-b)); } }
+/* ห้อง: แชท · อ่านด้วยกัน · โพสต์ */
+.rm-quick.rm2-acts.three { grid-template-columns: 1fr 1.28fr 1fr; gap: 7px; } .rm2-acts.three .rm-q { padding: 0 6px; }
+.rm2-acts .rm-q.chat.new { background: #E3EDFE; color: #0A5BCB; }
+/* แชทอยู่ในคอลัมน์มือถือเหมือนหน้าอื่น (ตั้งขนาดหน้าจอเป็นมือถือบนจอกว้าง) */
+html[data-size="phone"] #chat { left: max(0px, calc((100vw - 430px) / 2)); right: max(0px, calc((100vw - 430px) / 2)); }
+html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom: calc(16px + var(--safe-b)); } /* เมนูล่างหลบตอนเลื่อน = เม็ดเวลาลงไปแทนที่ ไม่ลอยค้าง */
+@media (prefers-reduced-motion: reduce) { #study-bar#study-bar { transition: none; } }

@@ -130,7 +130,7 @@ async function main() {
   await page.evaluate(() => { location.hash = '#/room'; });
   await page.waitForSelector('.rm2-tabs', { timeout: 8000 }); await wait(600);
   // 0.55 เจ้าของ: "ไม่ต้องใช้ chat แล้ว เหมือน X พิมพ์ใต้เรื่อง" → ไม่มีปุ่มแชทบนหน้าห้อง · ใต้โพสต์ในฟีดมี "ตอบกลับ" เสมอ
-  check('0.55 หน้าห้องไม่มีปุ่มแชทแล้ว (อ่านด้วยกัน + โพสต์)', await page.locator('#ch-open').count() === 0 && await page.locator('.rm2-acts .rm-q').count() === 2);
+  check('0.57.22 หน้าห้องมีปุ่มแชท (แชท + อ่านด้วยกัน + โพสต์)', await page.locator('#ch-open').isVisible() && await page.locator('.rm2-acts .rm-q').count() === 3);
   check('หน้าห้องเดิมยังอยู่ (แท็บ ฟีด/งาน/คน/ไฟล์ + ปุ่มโพสต์)', await page.locator('.rm2-tabs button').count() === 4 && await page.locator('.rm-add').count() === 1);
   await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="tasks"]')?.click()); await wait(300);
   await shot('1-room');

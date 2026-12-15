@@ -196,7 +196,7 @@ async function main() {
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(900);
   const tab = async k => { await page.evaluate(k => document.querySelector(`.rm2-tabs [data-tab="${k}"]`)?.click(), k); await wait(300); };
   const mem = name => page.locator('.rm2-people .rm-memrow', { hasText: name });
-  check('0.54 หน้าห้อง 2A: ปกรูป + ชื่อห้อง ⌄ + ปุ่มอ่านด้วยกัน/โพสต์ (0.55 ไม่มีปุ่มแชท) + แท็บ ฟีด งาน คน ไฟล์ (เริ่มที่ฟีด)', await page.locator('.rm-cover.rm2 .rm2-ph').count() === 1 && await page.locator('.rm2-acts .rm-q').count() === 2 && await page.locator('#ch-open').count() === 0 && (await page.locator('.rm2-tabs button').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join() === 'ฟีด,งาน,คน,ไฟล์' && await page.locator('.rm2-tabs [data-tab="feed"][aria-selected="true"]').count() === 1);
+  check('0.54 หน้าห้อง 2A: ปกรูป + ชื่อห้อง ⌄ + ปุ่มอ่านด้วยกัน/โพสต์ (0.55 ไม่มีปุ่มแชท) + แท็บ ฟีด งาน คน ไฟล์ (เริ่มที่ฟีด)', await page.locator('.rm-cover.rm2 .rm2-ph').count() === 1 && await page.locator('.rm2-acts .rm-q').count() === 3 && await page.locator('#ch-open').count() === 1 && (await page.locator('.rm2-tabs button').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join() === 'ฟีด,งาน,คน,ไฟล์' && await page.locator('.rm2-tabs [data-tab="feed"][aria-selected="true"]').count() === 1);
   check('0.55 ทุกโพสต์ในฟีดมี "ตอบกลับ" ใต้งาน (แบบ X)', await page.locator('.rm2-post').count() > 0 && await page.locator('.rm2-post .ch-talk').count() === await page.locator('.rm2-post').count(), `${await page.locator('.rm2-post .ch-talk').count()}/${await page.locator('.rm2-post').count()}`);
   check('0.54 ฟีด: งานที่รีบที่สุดอยู่บนสุด แล้วต่อด้วยโพสต์งานของเพื่อน', (await page.locator('.rm2-feed > .rm-hero').innerText()).includes('แบบฝึกหัด 3.2') && await page.locator('.rm2-post').count() === 2);
   check('0.54 แถบงานใหม่: เพื่อนเพิ่ม 3 งาน ยังไม่ได้ดู', (await page.locator('.rm2-new').innerText()).includes('งานใหม่ 3 ชิ้น'));
@@ -385,13 +385,13 @@ async function main() {
   await page.locator('.st-cheer button').first().click(); await wait(200);
   check('ส่งสติกเกอร์ 👏 → เพื่อนในห้องได้รับ (ลอยขึ้นที่ที่นั่งเรา)', rt.cheers.some(c => c.e === '👏' && c.from === ME) && await page.locator('.st-float').count() >= 1);
   push('broadcast', { type: 'broadcast', event: 'cheer', payload: { from: 'f1', e: '🔥' } }); await wait(150);
-  check('มายด์ส่ง 🔥 → ลอยขึ้นที่ที่นั่งมายด์', await page.evaluate(() => [...document.querySelectorAll('.st-float .gl')].filter(g => g.style.color === 'rgb(240, 106, 29)').length) === 1); // 0.53.68 🔥 = ไอคอนไฟสีส้ม (0.50)
+  check('มายด์ส่ง 🔥 → ลอยขึ้นที่ที่นั่งมายด์', await page.evaluate(() => [...document.querySelectorAll('.st-float .e')].filter(g => g.textContent === '🔥').length) === 1); // 0.53.68 🔥 = ไอคอนไฟสีส้ม (0.50)
   await shot('room-9-study');
   await page.locator('.st-btns .st-b', { hasText: 'พัก' }).click(); await wait(300);
   check('พัก → เพื่อนเห็นว่าพัก · ที่นั่งเราจาง', rt.track.study.paused === true && await page.locator('#study .st-seat.me.paused').count() === 1 && await page.locator('#st-clock').innerText() === 'พักอยู่');
   await page.locator('.st-btns .st-b', { hasText: 'อ่านต่อ' }).click(); await wait(200);
   await page.locator('.st-min').click(); await wait(500);
-  check('ย่อ → แถบกลายเป็นตัวจับเวลา "อ่านอยู่กับเพื่อน 1 คน"', await page.locator('#study').count() === 0 && (await page.locator('#study-bar').innerText()).includes('อ่านอยู่กับเพื่อน 1 คน'));
+  check('ย่อ → แถบกลายเป็นตัวจับเวลา "อ่านอยู่กับเพื่อน 1 คน"', await page.locator('#study').count() === 0 && (await page.locator('#study-bar .sb-main').getAttribute('aria-label')).includes('อ่านอยู่กับเพื่อน 1 คน'));
   await navTo('tasks'); await wait(400);
   check('ไปหน้างาน → แถบจับเวลายังอยู่ (เวลาเดินต่อ)', await page.locator('#study-bar').isVisible() && await page.locator('#study-bar .sb-ring').count() === 1);
   await shot('room-10-mini');

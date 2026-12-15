@@ -842,11 +842,13 @@ function markNewSeen(room, ids) {
 /** 0.36 แถวทางลัดของห้อง — 3 ปุ่มมีคำกำกับ ใช้บ่อยที่สุด อยู่ที่เดียว: แชท · อ่านด้วยกัน · เพิ่มการ์ด
     (เดิม: แชทเป็นแถวยาว · อ่านด้วยกันลอยทับการ์ด · ปุ่มเพิ่มการ์ดอยู่ล่างสุดต้องเลื่อนหา) */
 function quickRow(deep) {
-  // 0.54 แบบ 2A: ปุ่มแคปซูลแถวเดียว — อ่านด้วยกัน · ＋ โพสต์ (ปุ่มหลัก) · 0.55 ไม่มีปุ่มแชทแล้ว
+  // 0.54 แบบ 2A: ปุ่มแคปซูลแถวเดียว — อ่านด้วยกัน · ＋ โพสต์ (ปุ่มหลัก) · 0.57.22 แชท · อ่านด้วยกัน · ＋ โพสต์
   const s = kindOf() === 'club' ? null : studyInfo(), muted = !!rm.view.room.muted_until;
   const pill = (cls, attrs, icon, label, badge) => h('button.rm-q' + cls, { type: 'button', ...attrs }, h('span.rm-qi', { html: icon }), h('b', label), badge || '');
-  // 0.55 เจ้าของ: "เหมือน classroom ไม่ต้องใช้ chat แล้ว เหมือน X พิมพ์ใต้เรื่อง" → ไม่มีปุ่มแชทของห้อง คุยใต้การ์ดงานแต่ละใบแทน (โค้ดแชทยังอยู่ · ลิงก์แจ้งเตือนเก่ายังเปิดได้)
-  return h('div.rm-quick.rm2-acts' + (s ? '.two' : '.one'), { style: deep ? { '--tdeep': deep } : {} },
+  // 0.57.22 เจ้าของ: "ให้มีหน้าแชทด้วยสิ" → ปุ่มแชทของห้องกลับมา (0.55 เคยเอาออก) · คุยใต้การ์ดงานยังอยู่เหมือนเดิม
+  const c = chatInfo(), n = c?.unread || 0;
+  return h('div.rm-quick.rm2-acts' + (s ? '.three' : '.two'), { style: deep ? { '--tdeep': deep } : {} },
+    pill('.chat' + (n ? '.new' : ''), { id: 'ch-open', onclick: () => openChat(), 'aria-label': `แชทของห้อง${n ? ` · ยังไม่อ่าน ${n}` : ''}${c?.at ? ' · มีคนเรียกคุณ' : ''}` }, CHAT_IC, 'แชท', c?.at ? h('b.ch-badge.at', { 'aria-hidden': 'true' }, '@') : n ? h('b.ch-badge', { 'aria-hidden': 'true' }, n > 99 ? '99+' : String(n)) : ''),
     s ? pill('.study' + (s.me || s.n ? '.on' : ''), { onclick: studyOpen, 'aria-label': `อ่านด้วยกัน · ${s.me ? 'นั่งอยู่' : s.n ? `${s.n} คนนั่งอยู่` : 'กดเริ่ม ชวนเพื่อน'}` }, ic('clock'), 'อ่านด้วยกัน', s.n ? h('b.rm2-cnt', { 'aria-hidden': 'true' }, String(s.n)) : '') : '',
     pill('.rm-add' + (muted ? '.off' : ''), { onclick: () => muted ? toast('ถูกปิดสิทธิ์เพิ่มการ์ดอยู่') : addPick(), 'aria-label': kindOf() === 'club' ? 'เพิ่มงานหรือนัด' : 'โพสต์งาน · เพิ่มการ์ด' }, ic('plus'), 'โพสต์'));
 }
