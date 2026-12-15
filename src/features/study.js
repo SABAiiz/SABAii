@@ -226,7 +226,7 @@ function drawRoom() {
     on.length ? h('div.st-on', { role: 'status' }, on.map(t => h('span', h('i'), t))) : '',
     h('div.st-head', h('small', [st.subject, st.what].filter(Boolean).join(' · ')), h('b.num', { id: 'st-clock' }, st.pausedAt ? 'พักอยู่' : clock(elapsed(st)))),
     stage,
-    h('div.st-table', h('div.st-side', left.map(seat)), h('div.st-desk', { 'aria-hidden': 'true' }, seats.map(() => h('i'))), h('div.st-side', right.map(seat))),
+    h('div.st-table' + (left.length > 3 ? '.many' : ''), { style: { '--rows': left.length } }, h('div.st-side', left.map(seat)), h('div.st-desk', { 'aria-hidden': 'true' }, seats.map(() => h('i'))), h('div.st-side', right.map(seat))),
     h('div.st-cheer', { role: 'group', 'aria-label': 'ส่งอีโมจิให้ทุกคนในห้อง' }, EMOJI.map(e => h('button', { type: 'button', 'aria-label': 'ส่ง ' + e, onclick: () => cheer(e) }, h('span.em', { 'aria-hidden': 'true' }, e)))),
     h('div.st-av', canMedia() ? [avBtn('mic'), avBtn('deaf'), avBtn('cam'), avBtn('scr')] : '',
       h('button.st-avb' + (myPic ? '.on' : ''), { type: 'button', onclick: () => myPic ? unsharePic() : pickPic(), 'aria-label': myPic ? 'เลิกแชร์รูป' : 'ส่งรูปให้ทุกคนในห้องเห็น' },
@@ -677,7 +677,7 @@ function drawStage() {
     ts.length ? h('div.st-tiles' + (ts.length === 1 ? '.one' : ''), ts.map(tile)) : '',
     failed.length ? h('p.st-fail', `ต่อภาพ/เสียงกับ ${failed.map(p => nameOf(p.uid)).join(', ')} ไม่ได้ (เครือข่ายปิดกั้น)`) : '');
   stage.hidden = !stage.childNodes.length;
-  overlay.classList.toggle('has-full', !!focus);
+  overlay.classList.toggle('has-full', !!focus); overlay.classList.toggle('has-stage', !stage.hidden); // มีจอ/รูป/กล้อง = โต๊ะย่อเป็นแถวเพื่อน ให้ภาพได้ที่
   for (const v of stage.querySelectorAll('video')) v.play?.().catch(() => {});
 }
 /** แผ่นเลือกของเพื่อนแต่ละคน: ปิดเสียง · ซ่อนภาพ (เครื่องเราเท่านั้น เพื่อนไม่รู้) */

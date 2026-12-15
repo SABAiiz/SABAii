@@ -6918,3 +6918,52 @@ body.clk-on #note-chip .ct, body.clk-on #note-chip .cn::after { display: none; }
 .st-cheer .em { font-size: 25px; } .st-float .e { width: auto; height: auto; background: none; box-shadow: none; font-size: 42px; }
 @media (min-width: 700px) { .st-cheer .em { font-size: 30px; } }
 @media (prefers-reduced-motion: reduce) { #note-clock.set .nc-h { animation: none; } }
+/* ---- 0.57.20 ห้องอ่านพอดีหน้าจอโทรศัพท์ (เจ้าของ: "ต้องทำให้อยู่ในหน้าจอโทรศัพท์ด้วย") ----
+   ทุกอย่างอยู่ในจอเดียว ไม่ต้องเลื่อนหาปุ่ม: แถบบน เวลา อิโมจิ ไมค์ และปุ่มล่างสูงคงที่ · โต๊ะได้ที่เหลือทั้งหมด ที่นั่งย่อ/ขยายตามความสูงโต๊ะ (cqh)
+   โหมดขนาดมือถือบนจอกว้าง = อยู่ในคอลัมน์มือถือเหมือนหน้าอื่น · มีจอ/รูป/กล้อง = โต๊ะย่อเป็นแถวเพื่อน ให้ภาพได้ที่ */
+#study { --sx: 0px; left: var(--sx); right: var(--sx); padding: calc(10px + env(safe-area-inset-top, 0px)) 16px calc(14px + var(--safe-b)); }
+html[data-size="phone"] #study { --sx: max(0px, calc((100vw - 430px) / 2)); }
+#study > .st-pop { left: var(--sx); right: var(--sx); }
+#study > :not(.st-pop) { flex: none; max-width: none; margin-left: auto; margin-right: auto; } #study > :last-child { margin-bottom: 0; }
+#study > .st-head { margin-top: 6px; padding-top: 0; } #study .st-head small { font-size: 14px; } #study .st-head b { margin-top: 0; font-size: clamp(42px, 9dvh, 72px); }
+#study .st-on { margin-top: 8px; }
+#study > .st-table { flex: 1 1 0; min-height: 216px; margin-top: 12px; gap: 10px; grid-template-columns: 1fr 74px 1fr; align-items: stretch; container: sttable / size; }
+#study .st-side { gap: 0; grid-template-rows: repeat(var(--rows, 3), minmax(0, 1fr)); align-items: center; }
+#study .st-seat { --fs: clamp(32px, calc(100cqh / var(--rows, 3) - 68px), 64px); min-height: 0; gap: 1px; }
+#study .st-seat .rm-face { --s: var(--fs) !important; } #study .st-seat.empty i { width: var(--fs); height: var(--fs); }
+#study .st-seat b { font-size: 14px; line-height: 1.3; } #study .st-seat small { font-size: 12px; line-height: 1.3; } #study .st-what { font-size: 11.5px; line-height: 1.3; max-width: 120px; }
+#study .st-desk { border-radius: 22px; padding: 0; } #study .st-desk i { width: 40px; height: 26px; border-radius: 7px; }
+@container sttable (max-height: 300px) { #study .st-what { display: none; } #study .st-seat { --fs: clamp(30px, calc(100cqh / var(--rows, 3) - 46px), 64px); } }
+#study .st-cheer { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; margin-top: 12px; } #study .st-cheer button { width: 100%; height: 42px; border-radius: 13px; } #study .st-cheer .em { font-size: 23px; }
+#study .st-av { gap: 0; justify-content: space-between; margin-top: 12px; } #study .st-avb { width: 62px; gap: 4px; font-size: 12px; } #study .st-avb .ico { width: 48px; height: 48px; } #study .st-avb .ico svg { width: 21px; height: 21px; } #study .st-dev { top: 30px; right: 0; }
+#study .st-btns { gap: 8px; margin-top: 12px; } #study .st-b { height: 52px; border-radius: 18px; font-size: 16px; }
+#study .st-leave { margin-top: 4px; min-height: 40px; font-size: 13.5px; }
+/* มีภาพบนเวที */
+#study > .st-stage { display: flex; flex-direction: column; justify-content: safe center; flex: 1 1 auto; min-height: 130px; overflow-y: auto; margin-top: 10px; scrollbar-width: none; } #study > .st-stage[hidden] { display: none; }
+#study .st-smedia :is(img, video) { min-height: 0; max-height: max(130px, calc(100dvh - 530px)); } #study .st-share.full .st-smedia :is(img, video) { max-height: none; }
+#study.has-stage .st-head b { font-size: 38px; }
+#study.has-stage > .st-table { flex: none; min-height: 0; margin-top: 10px; container: none; display: flex; justify-content: safe center; gap: 14px; overflow-x: auto; scrollbar-width: none; padding: 4px 6px; }
+#study.has-stage .st-side { display: contents; } #study.has-stage :is(.st-desk, .st-seat.empty, .st-what) { display: none; } #study.has-stage .st-seat { --fs: 42px; flex: none; min-width: 56px; }
+/* จอเตี้ย (iPhone SE) */
+@media (max-height: 700px) { #study .st-min { height: 36px; } #study .st-head small { font-size: 13px; } #study .st-b { height: 48px; } #study .st-avb .ico { width: 44px; height: 44px; } #study .st-cheer button { height: 38px; } #study :is(.st-cheer, .st-av, .st-btns) { margin-top: 9px; } }
+/* ไอแพด: ขยายขึ้น แต่ยังพอดีจอ */
+@media (min-width: 700px) {
+  html[data-size="tablet"] #study > :not(.st-pop) { max-width: 760px; }
+  html[data-size="tablet"] #study .st-head b { font-size: clamp(54px, 11dvh, 104px); } html[data-size="tablet"] #study.has-stage .st-head b { font-size: 48px; } html[data-size="tablet"] #study .st-head small { font-size: 17px; }
+  html[data-size="tablet"] #study:not(.has-stage) > .st-table { grid-template-columns: 1fr 130px 1fr; gap: 22px; margin-top: 18px; }
+  html[data-size="tablet"] #study .st-seat { --fs: clamp(40px, calc(100cqh / var(--rows, 3) - 82px), 84px); } html[data-size="tablet"] #study.has-stage .st-seat { --fs: 56px; min-width: 80px; }
+  html[data-size="tablet"] #study .st-seat b { font-size: 16px; } html[data-size="tablet"] #study .st-seat small { font-size: 13.5px; } html[data-size="tablet"] #study .st-what { font-size: 13px; max-width: 220px; }
+  html[data-size="tablet"] #study .st-desk i { width: 70px; height: 44px; }
+  html[data-size="tablet"] #study .st-cheer { grid-template-columns: repeat(8, 64px); gap: 10px; margin-top: 16px; } html[data-size="tablet"] #study .st-cheer button { height: 52px; } html[data-size="tablet"] #study .st-cheer .em { font-size: 29px; }
+  html[data-size="tablet"] #study .st-av { justify-content: center; gap: 14px; margin-top: 16px; } html[data-size="tablet"] #study .st-avb { width: 84px; font-size: 13.5px; } html[data-size="tablet"] #study .st-avb .ico { width: 56px; height: 56px; } html[data-size="tablet"] #study .st-dev { top: 36px; right: 6px; }
+  html[data-size="tablet"] #study .st-btns { gap: 12px; margin-top: 16px; } html[data-size="tablet"] #study .st-b { height: 62px; border-radius: 22px; font-size: 18px; }
+  html[data-size="tablet"] #study .st-smedia :is(img, video) { max-height: max(180px, calc(100dvh - 600px)); } html[data-size="tablet"] #study .st-share.full .st-smedia :is(img, video) { max-height: none; }
+}
+/* เกิน 6 ที่นั่ง: รูปซ้าย ชื่อขวา → 5 แถวยังพอดีจอเล็ก */
+#study:not(.has-stage) .many .st-seat { --fs: clamp(32px, calc(100cqh / var(--rows) - 18px), 56px); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-auto-rows: min-content; align-content: center; justify-items: start; text-align: left; column-gap: 9px; width: 100%; padding: 0 2px; }
+#study:not(.has-stage) .many .st-seat > :first-child { grid-row: 1 / span 3; align-self: center; margin: 0; } #study:not(.has-stage) .many .st-seat > :is(b, small, .st-what) { grid-column: 2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#study:not(.has-stage) .many .st-seat.empty small { align-self: center; grid-row: 1 / span 3; } #study:not(.has-stage) > .st-table.many { grid-template-columns: 1fr 52px 1fr; }
+html[data-size="tablet"] #study:not(.has-stage) > .st-table.many { grid-template-columns: 1fr 110px 1fr; }
+#study:not(.has-stage) .many .st-desk i { width: 30px; height: 20px; }
+@container sttable (max-height: 360px) { #study .many .st-what { display: none; } }
+@media (max-height: 600px) { #study > .st-table { min-height: 178px; } #study .st-head b { font-size: 36px; } }
