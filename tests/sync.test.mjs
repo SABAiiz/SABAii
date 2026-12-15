@@ -202,6 +202,23 @@ test('0.57.13 เลิกทำหลังลบรูป: ซิงก์ล�
   assert.equal(got.created_at, a.created_at);
 });
 
+// ticks = กดเลิกทำหลังซิงก์เริ่มไปกี่จังหวะ (0 = ก่อนซิงก์) · ไล่ให้โดนทั้งก่อนส่ง ระหว่างส่ง และระหว่างลบไฟล์
+for (const ticks of [0, 1, 3, 6, 10, 15, 20, 30, 45, 60, 90, 150]) test(`0.57.14 เลิกทำลบรูป ${ticks ? `ระหว่างซิงก์ (${ticks})` : 'ก่อนซิงก์'}: ไฟล์ยังอยู่บนคลาวด์ เครื่องอื่นเปิดรูปได้`, async () => {
+  const srv = fakeServer();
+  const A = await device(srv.cloudFor('u1')), B = await device(srv.cloudFor('u1'));
+  const [t] = await A.store.addTasks([{ title: 'จดกระดาน' }]);
+  const blob = new Blob(['jpeg-bytes'], { type: 'image/jpeg' });
+  const a = await A.store.addAttachment(t.id, { kind: 'image', blob, size: blob.size, mime_type: 'image/jpeg' });
+  await A.sync.syncNow();
+  const kept = await A.store.removeAttachment(a.id);
+  const running = ticks ? A.sync.syncNow() : null;
+  for (let i = 0; i < ticks; i++) await Promise.resolve();
+  await A.store.restoreAttachment(kept);
+  await running; await A.sync.syncNow(); await A.sync.syncNow(); await B.sync.syncNow();
+  assert.ok(srv.files.has(`u1/${a.id}`), 'ไฟล์ต้องยังอยู่');
+  for (const d of [A, B]) assert.equal(await d.store.state.attachments.find(x => x.id === a.id)?.blob?.text(), 'jpeg-bytes');
+});
+
 test('ค่าตั้งซิงก์ (ชื่อ) แต่ "seeded" เป็นของเครื่องเท่านั้น', async () => {
   const srv = fakeServer();
   const A = await device(srv.cloudFor('u1'));
