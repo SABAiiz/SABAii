@@ -126,11 +126,22 @@ export const ART = {
 /* ---------- ข้อความลอย (มีปุ่มเลิกทำได้) ---------- */
 let toastT;
 /** opt.ok = ติ๊กเขียวเด้งหน้าข้อความ (ทำเสร็จ/สำเร็จ) · มีปุ่ม = เส้นเวลาที่ยังกดได้ใต้แถบ · แทนอันที่ขึ้นอยู่ = เด้งเบา ๆ ให้รู้ว่าเป็นข้อความใหม่ */
+/** 0.57.16 แบบแจ้งเตือนมือถือ: ปัดขึ้นหรือแตะ = เก็บเลย (ปุ่มในแถบกดได้ตามปกติ) */
+function toastSwipe(el) {
+  let y0 = null, d = 0;
+  const hide = () => { clearTimeout(toastT); el.classList.remove('show', 'bump'); };
+  const reset = () => { y0 = null; el.classList.remove('drag'); el.style.transform = ''; };
+  el.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; y0 = e.clientY; d = 0; el.setPointerCapture?.(e.pointerId); });
+  el.addEventListener('pointermove', e => { if (y0 == null) return; d = e.clientY - y0; el.classList.add('drag'); el.style.transform = `translate(-50%, ${d < 0 ? d : d * .2}px)`; });
+  el.addEventListener('pointerup', () => { if (y0 == null) return; const go = d < -14 || Math.abs(d) < 6; reset(); if (go) hide(); });
+  el.addEventListener('pointercancel', reset);
+}
 export function toast(msg, action, opt = {}) {
   let el = $('#toast');
-  if (!el) { el = h('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.append(el); void el.offsetWidth; } // 0.53.36 ครั้งแรกก็เลื่อนเข้า (ให้เบราว์เซอร์เห็นสถานะซ่อนก่อน)
+  if (!el) { el = h('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); toastSwipe(el); document.body.append(el); void el.offsetWidth; } // 0.53.36 ครั้งแรกก็เลื่อนเข้า (ให้เบราว์เซอร์เห็นสถานะซ่อนก่อน)
   const ms = action ? 6000 : Math.max(2600, Math.min(6000, String(msg).length * 70)), again = el.classList.contains('show');
-  put(el, opt.ok ? h('span.t-ok', { 'aria-hidden': 'true', html: ic('check') }) : null, h('span.t-msg', msg),
+  el.style.transform = '';
+  put(el, opt.ok ? h('span.t-ok', { 'aria-hidden': 'true', html: ic('check') }) : h('img.t-app', { src: 'icon-192.png', alt: '', width: 38, height: 38 }), h('span.t-msg', msg),
     action ? h('button', { onclick: () => { el.classList.remove('show'); action.run(); } }, action.label) : null,
     action ? h('i.t-time', { 'aria-hidden': 'true', style: { '--t': ms + 'ms' } }) : null);
   el.classList.add('show'); clearTimeout(toastT);

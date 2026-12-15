@@ -6858,3 +6858,18 @@ html[data-size="phone"] #study-bar { max-width: 398px; }
 .qchips:has(> .qadding) { -webkit-mask: none; mask: none; }
 #study { scrollbar-width: none; } #study::-webkit-scrollbar { display: none; }
 .st-popbox > b + .st-how { margin-top: 10px; }
+/* ---- 0.57.16 ข้อความแจ้งทุกอัน = แบบแจ้งเตือนมือถือ (เจ้าของ: "ให้มันแจ้งเตือนอยู่ข้างบนเลย ทำในทุกอัน") ----
+   การ์ดขาวเลื่อนลงจากขอบบนสุด ทับทุกหน้าและทุกแผ่น · ไอคอนแอป (สำเร็จ = ติ๊กเขียว) · ปัดขึ้น/แตะ = เก็บ
+   #toast#toast = ชนะกฎเฉพาะหน้าเดิม (หน้าเขียน · ห้องอ่าน · ทัวร์ เคยตั้งตำแหน่ง/ชั้นคนละแบบ) */
+#toast#toast { top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 200; box-sizing: border-box; width: min(calc(100vw - var(--rail, 0px) - 16px), 414px); max-width: none; min-height: 62px; padding: 12px 14px 12px 12px; gap: 12px;
+  border-radius: 22px; background: #fff; color: #0B1B4D; font: 600 15px/1.4 var(--disp); text-align: left; box-shadow: 0 0 0 1px rgba(11,27,77,.08), 0 14px 34px -10px rgba(11,27,77,.38); touch-action: none; cursor: default; }
+#toast#toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; transition: transform .42s cubic-bezier(.2,1.15,.35,1), opacity .15s; }
+#toast#toast:not(.show) { transform: translate(-50%, calc(-100% - 24px - env(safe-area-inset-top, 0px))); opacity: 0; pointer-events: none; transition: transform .26s ease-in, opacity .1s .18s; }
+#toast#toast.drag { transition: none; }
+#toast#toast .t-app, #toast#toast .t-ok { flex: none; width: 38px; height: 38px; margin: 0; border-radius: 11px; } #toast#toast .t-ok { background: #1FA35C; } #toast#toast .t-ok svg { width: 21px; height: 21px; }
+#toast#toast .t-app { pointer-events: none; -webkit-user-drag: none; }
+#toast#toast .t-msg { flex: 1; min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+#toast#toast button { height: 38px; padding: 0 14px; border-radius: 12px; background: #E8F0FD; color: #0A5BCB; font: 700 14.5px var(--disp); }
+#toast#toast button:active { background: #D6E4FB; } #toast#toast button:focus-visible { outline: 2px solid #0A6CF1; outline-offset: 2px; }
+#toast#toast .t-time { left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0; background: #0A6CF1; }
+@media (prefers-reduced-motion: reduce) { #toast#toast, #toast#toast:not(.show) { transform: translate(-50%, 0); transition: opacity .15s; } }
