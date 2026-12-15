@@ -6,6 +6,7 @@ import { dueLabel } from '../domain/dates.js';
 import { isLive } from '../domain/tasks.js';
 import { SUBJECT_COLORS } from '../data/store.js';
 import { app, S, today, urlOf } from './shared.js';
+import { addTask } from './add.js';
 import { MODES, listenMode } from './listen.js';
 import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js';
 import { openOnboarding } from './onboard.js';
@@ -142,7 +143,7 @@ function privateTop(pref) {
       return h('button.me4-sj' + (n > 2 ? '.s3' : n > 1 ? '.s2' : ''), { style: { '--sc': g.color }, onclick: () => subjectNotes(g), 'aria-label': `${g.name} · ${n} โน้ต` },
         h('span.me4-sjc', h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : {}, url ? '' : h('span', c.a.text.slice(0, 80)))),
         h('span.me4-sjt', h('em'), h('b', g.name), h('small', `${n} โน้ต`)));
-    })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้ แยกตามวิชา')))];
+    }), addTile()) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้ แยกตามวิชา'), h('button.btn.primary', { type: 'button', onclick: addNoteSheet }, 'เพิ่มโน้ต')))];
 }
 /** 0.57.8 การ์ดโปรไฟล์บนสุดของหน้าตั้งค่า: รูป (แตะ = เปลี่ยน) · ชื่อ (แตะ = แก้) · ปุ่มเปลี่ยนรูปโปรไฟล์
  *  ยังไม่เข้าสู่ระบบ = รูปเก็บที่บัญชีไม่ได้ → ปุ่มพาไปเข้าสู่ระบบแทน */
@@ -264,6 +265,15 @@ function avatarSheet() {
   openModal({ title: 'รูปโปรไฟล์', body: h('div.gp', avBtn, links,
     h('div.gp-name', h('h2', name || 'ยังไม่ได้ตั้งชื่อ'), h('button.gp-edit', { type: 'button', 'aria-label': 'แก้ชื่อที่แสดง', onclick: () => { closeModal(); setTimeout(editName, 320); }, html: ic('edit') })),
     h('p.muted.gp-note', 'เพื่อนในห้องและเพื่อนของคุณเห็นรูปนี้ · ไม่ควรใช้รูปที่บอกชื่อจริงหรือโรงเรียน')) });
+}
+/** 0.57.15 เจ้าของ: "สร้างตรงปุ่มบวกมาด้วย" → ช่อง ＋ ท้ายโน้ตของฉัน */
+const addTile = () => h('button.me4-sj.add', { type: 'button', onclick: addNoteSheet, 'aria-haspopup': 'dialog' }, h('span.me4-plus', { 'aria-hidden': 'true', html: ic('plus') }), h('b', 'เพิ่มโน้ต'));
+function addNoteSheet() {
+  const item = (icon, label, sub, fn) => h('button.list-btn', { type: 'button', onclick: () => { closeModal(); fn(); } }, h('span.mi', { html: ic(icon) }), h('span.lk', label, h('small', sub)));
+  openModal({ title: 'เพิ่มโน้ต', body: h('div.mlist.tmenu',
+    item('camera', 'ถ่ายรูป', 'กระดาน ใบงาน หรือสมุด', () => addTask('camera')),
+    item('img', 'แนบรูป', 'เลือกจากอัลบั้มหรือไฟล์', () => addTask('photo')),
+    item('notebook', 'เขียนในสมุดจด', 'เปิดสมุดของแต่ละวิชา', () => { location.hash = '#/notebook'; })) });
 }
 function editName() {
   const inp = h('input.field', { id: 'me-name', value: S().prefs.display_name || '', maxlength: 40, 'aria-label': 'ชื่อที่แสดง', placeholder: 'ชื่อเล่น' });

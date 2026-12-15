@@ -8,7 +8,7 @@
 // 0.55.2 เจ้าของ: "ระบบเปิดไมค์ เปิดกล้อง คล้ายดิสคอร์ด" — กดไมค์ที่เปิดแล้ว = ปิดเสียง (กดกลับทันที ไม่ถามสิทธิ์ใหม่) · ปุ่มหูฟัง (ไม่ได้ยินใคร)
 //   วงเขียวรอบรูปตอนพูด · เลือกไมค์/กล้อง · ระดับเสียงรายคน · Ctrl+Shift+M / Ctrl+Shift+D · ไม่ได้รับสิทธิ์ = แผ่นบอกวิธีเปิด + ลองอีกครั้ง
 //   ผู้ใช้อาจเป็นเด็ก: ทุกอย่างปิดไว้ก่อน · กล้อง/จอถามก่อนครั้งแรก · มีป้ายแดง "เปิดอยู่" · ปิดเสียง/ซ่อนภาพรายคนได้ · คนที่บล็อกไว้ไม่ต่อด้วย
-import { h, ic, glyph, put, toast, openModal, closeModal, onBack, pushBack, dropBack, confirmBox } from '../ui/kit.js';
+import { h, ic, glyph, put, toast, openModal, closeModal, onBack, pushBack, dropBack, confirmBox, copyText } from '../ui/kit.js';
 import { isBlocked } from './safety.js';
 import { isNative } from '../native.js';
 
@@ -228,7 +228,7 @@ function drawRoom() {
     stage,
     h('div.st-table', h('div.st-side', left.map(seat)), h('div.st-desk', { 'aria-hidden': 'true' }, seats.map(() => h('i'))), h('div.st-side', right.map(seat))),
     h('div.st-cheer', { role: 'group', 'aria-label': 'ส่งอีโมจิให้ทุกคนในห้อง' }, EMOJI.map(e => h('button', { type: 'button', 'aria-label': 'ส่ง ' + e, onclick: () => cheer(e) }, glyph(e, { tint: true })))),
-    h('div.st-av', canMedia() ? [avBtn('mic'), avBtn('deaf'), avBtn('cam'), canScreen() ? avBtn('scr') : ''] : '',
+    h('div.st-av', canMedia() ? [avBtn('mic'), avBtn('deaf'), avBtn('cam'), avBtn('scr')] : '',
       h('button.st-avb' + (myPic ? '.on' : ''), { type: 'button', onclick: () => myPic ? unsharePic() : pickPic(), 'aria-label': myPic ? 'เลิกแชร์รูป' : 'ส่งรูปให้ทุกคนในห้องเห็น' },
         h('span.ico', { html: ic('img') }), h('small', myPic ? 'เลิกแชร์รูป' : 'ส่งรูป'))),
     h('div.st-btns',
@@ -453,7 +453,8 @@ const pick = (s, kind) => { const t = s?.getTracks().find(x => x.kind === kind) 
 /** ขอแทร็กใหม่ · ไมค์/กล้องใช้ตัวที่เลือกไว้ (ถอดออกไปแล้ว = กลับไปใช้ตัวหลักของเครื่อง) */
 async function grab(kind) {
   const md = navigator.mediaDevices;
-  if (kind === 'scr') return pick(await md.getDisplayMedia({ video: { frameRate: { max: 8 } }, audio: false }), 'video');
+  // 0.57.15 คมพออ่านตัวหนังสือ (ไม่เกิน 1080p · 15 เฟรม) · สลับจอ/แท็บได้ระหว่างแชร์ · ไม่ให้เลือกแท็บ SABAii เอง (ภาพซ้อนในภาพไม่รู้จบ)
+  if (kind === 'scr') return pick(await md.getDisplayMedia({ video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 10, max: 15 } }, audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include', monitorTypeSurfaces: 'include' }), 'video');
   const id = devPref()[kind], key = kind === 'mic' ? 'audio' : 'video';
   const base = kind === 'mic' ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
     : { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { max: 15 }, ...(id ? {} : { facingMode: 'user' }) };
@@ -462,8 +463,13 @@ async function grab(kind) {
   try { s = await ask(id); } catch (e) { if (!id || !['OverconstrainedError', 'NotFoundError'].includes(e?.name)) throw e; s = await ask(null); }
   return pick(s, key);
 }
-function avFail(kind, e) {
-  if (kind === 'scr' && e?.name === 'NotAllowedError') return; // กดยกเลิกตอนเลือกจอ
+/** ms = เวลาตั้งแต่ขอจนโดนปฏิเสธ · แชร์จอ: คนกดยกเลิกเองใช้เวลาเสมอ · โดนปฏิเสธแทบทันที = เบราว์เซอร์/แอปไม่ยอมเปิดหน้าให้เลือกจอ
+ *  (เดิมเงียบทั้งสองแบบ กดแชร์จอแล้วเหมือนไม่มีอะไรเกิดขึ้น) */
+function avFail(kind, e, ms = 0) {
+  if (kind === 'scr') {
+    if (e?.name === 'NotAllowedError' && ms > 400 && !/system/i.test(e.message || '')) return; // กดยกเลิกตอนเลือกจอ
+    if (['NotAllowedError', 'NotSupportedError', 'SecurityError', 'TypeError', 'NotReadableError'].includes(e?.name)) return permSheet('scr');
+  }
   if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') return permSheet(kind);
   toast(`เปิด${AV[kind][0]}ไม่ได้: ${AV_ERR[e?.name] || 'ลองใหม่อีกครั้ง'}`);
 }
@@ -489,11 +495,12 @@ async function setAv(kind, on) {
     if (kind === 'mic') { muted = deafMuted = false; clearTimeout(muteT); meter('me'); }
   } else {
     if (av[kind] || !seated() || !canMedia()) return;
+    if (kind === 'scr' && !canScreen()) return permSheet('scr'); // มือถือ/ไอแพด: เว็บแชร์จอสดไม่ได้ → บอกทางอื่น (เดิมซ่อนปุ่มไปเฉย ๆ)
     if (kind !== 'scr' && await denied(kind)) return permSheet(kind); // บล็อกไว้แล้ว เบราว์เซอร์จะไม่ถาม → บอกวิธีเปิดเลย
     if (kind !== 'mic' && !(await consent(kind))) return;
     busyAv.add(kind); if (open) drawRoom();
-    let t = null;
-    try { t = await grab(kind); } catch (e) { avFail(kind, e); } finally { busyAv.delete(kind); }
+    let t = null; const t0 = now();
+    try { t = await grab(kind); } catch (e) { busyAv.delete(kind); avFail(kind, e, now() - t0); } finally { busyAv.delete(kind); }
     if (!t) { if (open) drawRoom(); return; }
     if (!seated()) { t.stop(); return; } // ลุกจากโต๊ะไประหว่างรอสิทธิ์
     if (kind === 'scr') t.contentHint = 'detail';
@@ -592,10 +599,22 @@ async function useDevice(kind, id) {
   if (av[kind] && av[kind].getSettings?.().deviceId !== id) await swap(kind); else drawRoom();
 }
 function permSheet(kind) {
-  if (!open) return toast(`ยังใช้${kind === 'mic' ? 'ไมค์' : 'กล้อง'}ไม่ได้ — อนุญาตในการตั้งค่าก่อน`);
+  if (!open) return toast(kind === 'scr' ? 'เบราว์เซอร์นี้แชร์จอไม่ได้ ลองเปิดใน Chrome หรือ Edge บนคอม' : `ยังใช้${kind === 'mic' ? 'ไมค์' : 'กล้อง'}ไม่ได้ — อนุญาตในการตั้งค่าก่อน`);
   whoFor = devFor = null; permFor = kind; drawWho();
 }
+/** แชร์จอไม่ได้ที่นี่: บอกเหตุผล + ทางที่ทำได้เลย (ส่งภาพหน้าจอ · เปิดใน Chrome/Edge) */
+function screenHelp() {
+  const close = () => { permFor = null; drawRoom(); }, phone = !canScreen();
+  return pop('แชร์จอจากที่นี่ไม่ได้', close, h('b', phone ? 'มือถือและไอแพดแชร์จอสดไม่ได้' : 'เบราว์เซอร์นี้ไม่ยอมให้แชร์จอ'),
+    h('p.st-how', phone ? 'เปิดห้องอ่านใน Chrome หรือ Edge บนคอมพิวเตอร์ แล้วกดแชร์จอ · จากเครื่องนี้ส่งเป็นภาพหน้าจอได้เลย'
+      : 'เปิดลิงก์ห้องนี้ใน Chrome หรือ Edge แล้วกดแชร์จออีกครั้ง · ใช้ Mac อยู่ ให้อนุญาต "การบันทึกหน้าจอ" ในการตั้งค่าระบบก่อน'),
+    h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); pickPic(); } }, h('span', { html: ic('img') }), h('i.st-l', 'ส่งภาพหน้าจอแทน', h('small', phone ? 'เลือกภาพที่แคปไว้' : 'หรือกด Win + Shift + S แล้ววาง (Ctrl + V) ในห้องนี้'))),
+    h('button', { type: 'button', onclick: async e => { if (!await copyText(location.origin + location.pathname + '#/room', e.currentTarget)) toast('คัดลอกไม่ได้'); } }, h('span', { html: ic('link') }), 'คัดลอกลิงก์ไปเปิดในคอม'),
+    phone ? '' : h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); setAv('scr', true); } }, h('span', { html: SVG.scr }), 'ลองอีกครั้ง'),
+    h('button.cancel', { type: 'button', onclick: close }, 'ปิด'));
+}
 function permView() {
+  if (permFor === 'scr') return screenHelp();
   const kind = permFor, what = kind === 'mic' ? 'ไมโครโฟน' : 'กล้อง', close = () => { permFor = null; drawRoom(); };
   const how = isNative ? `เปิด "ตั้งค่า" ของเครื่อง → แอป → SABAii → สิทธิ์ → ${what} → อนุญาต แล้วกลับมากด "ลองอีกครั้ง"`
     : `แตะไอคอนแม่กุญแจ (หรือ ⓘ) หน้าช่องที่อยู่เว็บ → ${what} → อนุญาต แล้วกด "ลองอีกครั้ง"`;
@@ -626,10 +645,10 @@ let meStreams = {};
 const meStream = k => { const t = av[k]; if (!t) return null; if (meStreams[k]?.getTracks()[0] !== t) meStreams[k] = new MediaStream([t]); return meStreams[k]; };
 function tiles() {
   const out = [];
-  if (av.scr) out.push({ key: 'me:scr', uid: ctx.me(), label: 'จอของคุณ', media: vid('me:scr', meStream('scr')), mine: () => setAv('scr', false), stop: 'หยุดแชร์' });
-  if (myPic) out.push({ key: 'pic:me', uid: ctx.me(), label: 'รูปที่คุณแชร์', media: h('img', { src: myPic.src, alt: 'รูปที่คุณแชร์' }), mine: unsharePic, stop: 'เลิกแชร์' });
-  for (const p of peers.values()) if (p.on.scr && !hiddenU.has(p.uid) && live(p.media.scr)) out.push({ key: p.pid + ':scr', big: 1, uid: p.uid, label: 'จอของ ' + nameOf(p.uid), media: vid(p.pid + ':scr', p.media.scr) });
-  for (const [pid, x] of pics) if (!hiddenU.has(x.uid)) out.push({ key: 'pic:' + pid, big: 1, uid: x.uid, label: 'รูปจาก ' + nameOf(x.uid), media: h('img', { src: x.src, alt: 'รูปจาก ' + nameOf(x.uid) }) });
+  if (av.scr) out.push({ key: 'me:scr', uid: ctx.me(), big: 1, share: SVG.scr, label: 'คุณกำลังแชร์จอ', sub: 'ทุกคนที่นั่งอยู่เห็นจอนี้', media: vid('me:scr', meStream('scr')), mine: () => setAv('scr', false), stop: 'หยุดแชร์' });
+  if (myPic) out.push({ key: 'pic:me', uid: ctx.me(), big: 1, share: ic('img'), label: 'รูปที่คุณแชร์', sub: 'ทุกคนที่นั่งอยู่เห็นรูปนี้', media: h('img', { src: myPic.src, alt: 'รูปที่คุณแชร์' }), mine: unsharePic, stop: 'เลิกแชร์' });
+  for (const p of peers.values()) if (p.on.scr && !hiddenU.has(p.uid) && live(p.media.scr)) out.push({ key: p.pid + ':scr', big: 1, share: SVG.scr, uid: p.uid, label: 'จอของ ' + nameOf(p.uid), sub: 'กำลังแชร์สด', media: vid(p.pid + ':scr', p.media.scr) });
+  for (const [pid, x] of pics) if (!hiddenU.has(x.uid)) out.push({ key: 'pic:' + pid, big: 1, share: ic('img'), uid: x.uid, label: 'รูปจาก ' + nameOf(x.uid), sub: 'แตะรูปเพื่อดูเต็มจอ', media: h('img', { src: x.src, alt: 'รูปจาก ' + nameOf(x.uid) }) });
   if (av.cam) out.push({ key: 'me:cam', uid: ctx.me(), label: 'คุณ', media: vid('me:cam', meStream('cam'), true), mine: () => setAv('cam', false), stop: 'ปิดกล้อง' });
   for (const p of peers.values()) if (p.on.cam && !hiddenU.has(p.uid) && live(p.media.cam)) out.push({ key: p.pid + ':cam', uid: p.uid, label: nameOf(p.uid), media: vid(p.pid + ':cam', p.media.cam) });
   return out;
@@ -639,11 +658,20 @@ function drawStage() {
   const ts = tiles();
   if (focus && !ts.some(t => t.key === focus)) focus = null;
   const failed = [...peers.values()].filter(p => p.pc.connectionState === 'failed' && !isBlocked(p.uid));
-  const tile = t => h('figure.st-tile' + (t.big ? '.big' : '') + (t.key.endsWith(':cam') ? '.cam' : '') + (focus === t.key ? '.full' : ''), { key: t.key },
-    h('button.st-tmedia', { type: 'button', 'aria-label': focus === t.key ? 'ย่อภาพ' : 'ขยาย ' + t.label, onclick: () => { focus = focus === t.key ? null : t.key; drawStage(); } }, t.media),
+  const big = t => { focus = focus === t.key ? null : t.key; drawStage(); };
+  // 0.57.15 จอ/รูปที่แชร์: แถบหัวบอกว่าใครแชร์ ใครเห็น + ปุ่มอยู่ข้างบน · ภาพสูงตามสัดส่วนจริง (เดิมกรอบ 4:3 ตายตัว เหลือแถบดำโล่งใต้ภาพ)
+  const share = t => h('figure.st-share' + (focus === t.key ? '.full' : ''), { key: t.key },
+    h('figcaption', h('span.st-si' + (t.mine ? '.me' : ''), { 'aria-hidden': 'true', html: t.share }), h('span.st-st', h('b', t.label), h('small', t.sub)),
+      h('button.st-sz', { type: 'button', 'aria-label': focus === t.key ? 'ย่อภาพ' : 'ดูเต็มจอ', onclick: () => big(t), html: focus === t.key ? ic('close') : SVG.full }),
+      t.mine ? h('button.st-stop', { type: 'button', onclick: t.mine }, t.stop)
+        : h('button.st-sz', { type: 'button', 'aria-label': 'ซ่อนภาพของ ' + nameOf(t.uid), html: ic('eyeoff'), onclick: () => hide(t) })),
+    h('button.st-smedia', { type: 'button', 'aria-label': (focus === t.key ? 'ย่อ ' : 'ขยาย ') + t.label, onclick: () => big(t) }, t.media));
+  const hide = t => { hiddenU.add(t.uid); toast(`ซ่อนภาพของ ${nameOf(t.uid)} แล้ว · แตะที่นั่งเพื่อแสดงอีกครั้ง`); drawStage(); };
+  const tile = t => t.share ? share(t) : h('figure.st-tile' + (t.big ? '.big' : '') + (t.key.endsWith(':cam') ? '.cam' : '') + (focus === t.key ? '.full' : ''), { key: t.key },
+    h('button.st-tmedia', { type: 'button', 'aria-label': focus === t.key ? 'ย่อภาพ' : 'ขยาย ' + t.label, onclick: () => big(t) }, t.media),
     h('figcaption', t.label),
     t.mine ? h('button.st-tx', { type: 'button', onclick: t.mine }, t.stop)
-      : h('button.st-tx.icon', { type: 'button', 'aria-label': 'ซ่อนภาพของ ' + nameOf(t.uid), html: ic('eyeoff'), onclick: () => { hiddenU.add(t.uid); toast(`ซ่อนภาพของ ${nameOf(t.uid)} แล้ว · แตะที่นั่งเพื่อแสดงอีกครั้ง`); drawStage(); } }));
+      : h('button.st-tx.icon', { type: 'button', 'aria-label': 'ซ่อนภาพของ ' + nameOf(t.uid), html: ic('eyeoff'), onclick: () => hide(t) }));
   put(stage,
     needTap ? h('button.st-tap', { type: 'button', onclick: unlockAudio }, h('span', { html: ic('mic') }), 'แตะเพื่อฟังเสียงเพื่อน') : '',
     ts.length ? h('div.st-tiles' + (ts.length === 1 ? '.one' : ''), ts.map(tile)) : '',
@@ -671,6 +699,7 @@ function whoSheet() {
 function drawWho() { drawRoom(); overlay?.querySelector('.st-popbox button')?.focus(); }
 
 const SVG = {
+  full: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>',
   cam: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/></svg>',
   scr: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4M12 13.5v-6M9.2 10.2L12 7.4l2.8 2.8"/></svg>',
   deaf: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>',

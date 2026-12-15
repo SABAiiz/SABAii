@@ -125,13 +125,13 @@ function pinCard(x, t, first) {
   let media;
   if (img) {
     const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
-    media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im, chip);
+    media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im);
     im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.6, Math.max(.56, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
     if (im.complete) im.classList.add('in');
     media.dataset.note = img.id;
   } else {
     const pv = previewOf(x, notes), tl = Math.min(3, Math.ceil(x.title.length / 13));
-    media = h('span.kl-media.m-note', { 'data-lines': tl * 23 + (pv.text ? pv.n * 21 + 6 : 0) }, chip,
+    media = h('span.kl-media.m-note', { 'data-lines': tl * 23 + (pv.text ? pv.n * 21 + 6 : 0) },
       h('span.kl-ntitle', x.title), pv.text ? h('span.kl-nprev' + (pv.list ? '.list' : ''), pv.text) : '');
   }
   const nn = img ? notes.filter(n => n.kind === 'text' && n.text?.trim()).length : 0;
@@ -140,11 +140,14 @@ function pinCard(x, t, first) {
   const chk = h('button.kl-chk' + (done ? '.is-on' : ''), { type: 'button', 'aria-pressed': String(done),
     'aria-label': done ? `${x.title} ส่งแล้ว (แตะเพื่อย้อนกลับ)` : `ส่ง ${x.title} แล้ว`, html: ic('check'), onclick: e => { e.stopPropagation(); toggleDone(x, el); } });
   // 0.57.11 เจ้าของ: "ให้พวกรายละเอียดชื่องานมาตรงนี้" → ชื่องาน วิชา จำนวนโน้ต และปุ่มส่ง ขึ้นไปอยู่บนสุดของการ์ด เหนือรูป
-  el.append(h('div.kl-pcap.top', h('button.kl-pmeta', { type: 'button', onclick: open, tabindex: '-1', 'aria-hidden': 'true' },
+  // 0.57.15 เจ้าของ: "ให้ย้ายมาตรงนี้" → ป้ายวันส่ง/ส่งแล้ว ออกจากรูปมาอยู่แถวเดียวกับชื่องาน (จอแคบ = ชื่ออยู่ใต้ป้าย) รูปจึงไม่มีอะไรบัง
+  const pinned = !!x.pinned_at && !done;
+  if (pinned) { el.classList.add('is-pin'); media.append(h('span.kl-pinned', { 'aria-hidden': 'true', html: ic('pin') })); }
+  el.append(h('div.kl-pcap.top', chip, h('button.kl-pmeta', { type: 'button', onclick: open, tabindex: '-1', 'aria-hidden': 'true' },
       h('b', img ? x.title : sname), img ? h('small', sname, nn ? h('span.kl-nt', h('i', { html: ic('edit') }), String(nn)) : '') : ''),
       // 0.57.14 เมนูลัด: ปุ่ม ⋯ คู่กับกดค้างที่การ์ด (แก้ไข · ปักหมุด · ส่งให้ห้อง · ลบ)
       h('button.kl-more', { type: 'button', 'aria-label': `เมนูของ ${x.title}`, 'aria-haspopup': 'dialog', html: ic('more'), onclick: () => taskMenu(x.id) }), chk),
-    h('button.kl-open', { type: 'button', onclick: open, 'aria-label': `${x.title} · ${ch.text}${nn ? ` · โน้ต ${nn}` : ''}` }, media));
+    h('button.kl-open', { type: 'button', onclick: open, 'aria-label': `${x.title} · ${ch.text}${pinned ? ' · ปักหมุดไว้' : ''}${nn ? ` · โน้ต ${nn}` : ''}` }, media));
   return longPress(el, () => taskMenu(x.id));
 }
 function card(x, t, first) {
@@ -191,7 +194,7 @@ const estH = (el, w) => {
   if (el.classList.contains('kl-ad')) return w * 1.2 + 52;
   const m = el.querySelector('.kl-media');
   if (m.classList.contains('m-ph')) return w * (aspect.get(m.dataset.note) || 1.25) + 60;
-  if (m.classList.contains('m-note')) return 64 + (+m.dataset.lines || 46) + 52;
+  if (m.classList.contains('m-note')) return 34 + (+m.dataset.lines || 46) + 70;
   return w * (+m.dataset.shape || 1.25) + 38; // + เม็ดชื่อวิชาใต้ภาพ (0.53.8 สูงขึ้นจาก 30)
 };
 let layoutT = 0, lastCols = [], drawTok = 0;
@@ -299,7 +302,8 @@ export function tasksView(root) {
   list = list.filter(x => tv.filter === 'all' ? true : tv.filter === 'todo' ? x.status !== 'done' : x.status === 'done');
   // ยังไม่ส่งก่อน (เลยกำหนด → วันนี้ → พรุ่งนี้ → … → ไม่มีกำหนด) · ส่งแล้วท้ายสุด
   const order = GROUPS.map(g => g.k), rank = x => order.indexOf(groupOf(x, t));
-  list.sort((p, q2) => rank(p) - rank(q2) || (p.status === 'done' ? String(q2.completed_at || q2.updated_at).localeCompare(String(p.completed_at || p.updated_at)) : dueSortKey(p) - dueSortKey(q2)));
+  const unpin = x => x.pinned_at && x.status !== 'done' ? 0 : 1; // 0.57.15 งานที่ปักหมุดอยู่บนสุด เหมือนหน้าแรก
+  list.sort((p, q2) => unpin(p) - unpin(q2) || rank(p) - rank(q2) || (p.status === 'done' ? String(q2.completed_at || q2.updated_at).localeCompare(String(p.completed_at || p.updated_at)) : dueSortKey(p) - dueSortKey(q2)));
 
   const cols = h('div.kl-cols' + (!root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : ''), h('div.kl-col'), h('div.kl-col'));
   // 0.53.65 เล่นท่าเข้าเฉพาะการ์ดจอแรก (10 ใบแรก) · ใบที่อยู่นอกจอไม่เล่น (มองไม่เห็นอยู่แล้ว) — เดิมทุกใบเล่นพร้อมกัน งานเยอะ = เปิดหน้าคลังช้า

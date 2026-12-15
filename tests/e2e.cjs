@@ -225,7 +225,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const notesF = await page.locator('.kl-media.m-note').evaluateAll(els => els.map(m => { const c = m.querySelector('.kl-chip'), t = m.querySelector('.kl-ntitle'), p = m.querySelector('.kl-nprev');
     const lh = p ? parseFloat(getComputedStyle(p).lineHeight) : 0;
     return { kids: [...m.children].map(k => k.className.split(' ')[0]), below: !c || !t || t.getBoundingClientRect().top >= c.getBoundingClientRect().bottom - 1, lines: p ? Math.round(p.getBoundingClientRect().height / lh) : 0 }; }));
-  check('คลัง: การ์ดข้อความเหลือ 3 ระดับ (วันส่ง · ชื่อ · ตัวอย่าง ≤3 บรรทัด) ชื่อไม่ทับป้าย', notesF.length > 0 && notesF.every(n => n.kids.every(k => ['kl-chip', 'kl-ntitle', 'kl-nprev'].includes(k)) && n.below && n.lines <= 3), JSON.stringify(notesF.slice(0, 3)));
+  check('คลัง: การ์ดข้อความเหลือ 3 ระดับ (วันส่ง · ชื่อ · ตัวอย่าง ≤3 บรรทัด) ชื่อไม่ทับป้าย', notesF.length > 0 && notesF.every(n => n.kids.every(k => ['kl-pinned', 'kl-ntitle', 'kl-nprev'].includes(k)) && n.below && n.lines <= 3), JSON.stringify(notesF.slice(0, 3)));
   await shot('05-tasks');
   const firstId = cardIds[0];
   await page.locator(`.kl-card[data-id="${firstId}"] .kl-chk`).click(); await wait(900);

@@ -274,6 +274,8 @@ function initSheetDrag() {
     if (e.key === 'ArrowUp') { e.preventDefault(); fitCache = fitPx(); if (fitCache && snapIdx === 0 && vis < fitCache - 2) { paneFit(fitCache); setVis(fitCache); return; } setSnap(snapIdx === 0 && hasMidNote() ? 2 : snapIdx + 1); }
   });
 
+  // 0.57.15 วันที่กับรูปโปรไฟล์ขึ้นไปอยู่แถวเดียวกับป้าย "ดึงลง" → พอเลื่อนรายการ ป้ายหลบไป ไม่ทับเนื้อหา
+  paneHome.addEventListener('scroll', () => sheet.classList.toggle('scrolled', paneHome.scrollTop > 6), { passive: true });
   // แผ่นเต็มจอ + รายการเลื่อนอยู่บนสุด + นิ้วดึงลง → แผ่นลงตามนิ้ว (เหมือน Bolt) · นอกนั้นเลื่อนรายการตามปกติ
   let tp = null;
   paneHome.addEventListener('touchstart', e => {
@@ -357,7 +359,9 @@ function renderStage() {
     if (img) photoTone(img).then(c => { if (!c) return; sec.style.setProperty('--pc', c); if (pages[cur] === id) sheet.style.setProperty('--fsc', c); });
     return sec;
   }));
-  if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div', h('b', 'ยังไม่มีงาน'), h('p.muted', 'เพิ่มงานแล้วรูปกระดาน ใบงาน และโน้ตจะมาอยู่ตรงนี้'))))));
+  if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div.nempty', h('span.nemp-ic', { 'aria-hidden': 'true', html: ic('camera') }),
+    h('b', 'ยังไม่มีงานค้าง'), h('p', 'เพิ่มงานแล้วรูปกระดาน ใบงาน และโน้ตจะมาอยู่ตรงนี้'),
+    h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + 'ถ่ายรูป' }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + 'พิมพ์งาน' })))))));
   for (const pg of stage.querySelectorAll('.npage[data-id]')) { const x = rowX.get(pg.dataset.id); if (x) pg.querySelector('.nrow')?.scrollTo({ left: x, behavior: 'instant' }); }
   goPage(Math.max(0, pages.indexOf(keep)), false);
 }

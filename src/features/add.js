@@ -48,7 +48,7 @@ export function subjChips(sel, onPick) {
     inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); finish(true); } if (e.key === 'Escape') { e.stopPropagation(); finish(false); } };
     inp.onblur = () => finish(true);
     const box = h('span.qchip.qadding', inp, h('button.qok', { type: 'button', 'aria-label': 'เพิ่มวิชานี้', html: ic('check'), onpointerdown: e => e.preventDefault(), onclick: () => finish(true) }));
-    add.replaceWith(box); inp.focus();
+    add.replaceWith(box); inp.focus(); box.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   };
   row.append(add);
   return row;
