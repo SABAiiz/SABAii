@@ -1,9 +1,9 @@
 // หน้า "คลัง" (0.47) — แทนหน้า "งาน" เดิม · บอร์ด 2 คอลัมน์แบบ Pinterest ของ "งาน" ทุกชิ้น (รูปโน้ตจริงเป็นหน้าการ์ด)
 // เจ้าของ: "กลัวไม่รู้ว่าส่งหรือยัง · เอาอันที่ยังไม่ส่งขึ้นก่อน · ให้วันส่งอยู่ด้านบน" → ยังไม่ส่งเรียงใกล้สุดก่อน แบ่งหมวด เลยกำหนด/วันนี้/พรุ่งนี้… · ส่งแล้วอยู่ท้าย (จางลง + ✓) · ติ๊กส่งได้จากมุมการ์ดเลย
 // หน้าวิชา (subjectView) ยังอยู่ท้ายไฟล์เหมือนเดิม
-import { h, ic, put, toast, nameOf, subjIcon, NONE, longPress } from '../ui/kit.js';
+import { h, ic, put, toast, nameOf, subjIcon, NONE } from '../ui/kit.js';
 import { fromYMD, daysBetween, dueSortKey, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
-import { isLive, TYPES, dueGroup } from '../domain/tasks.js';
+import { isLive, TYPES, dueGroup, applyOrder, mergeOrder, moveId } from '../domain/tasks.js';
 import { app, S, subj, today, dueLine, notesOf, urlOf } from './shared.js';
 import { addTask, addNote, editTask, miniOf, viewPhoto, taskMenu } from './add.js';
 import { finish } from './home.js';
@@ -148,9 +148,11 @@ function pinCard(x, t, first) {
   el.append(h('div.kl-pcap.top', chip, h('button.kl-pmeta', { type: 'button', onclick: open, tabindex: '-1', 'aria-hidden': 'true' },
       h('b', pinned ? h('span.kl-pinned', { html: ic('pin') }) : '', x.title), h('small', sname, nn ? h('span.kl-nt', h('i', { html: ic('edit') }), String(nn)) : '')),
       // 0.57.14 เมนูลัด: ปุ่ม ⋯ คู่กับกดค้างที่การ์ด (แก้ไข · ปักหมุด · ส่งให้ห้อง · ลบ)
-      h('button.kl-more', { type: 'button', 'aria-label': `เมนูของ ${x.title}`, 'aria-haspopup': 'dialog', html: ic('more'), onclick: () => taskMenu(x.id) }), chk), prev,
+      h('button.kl-more', { type: 'button', 'aria-label': `เมนูของ ${x.title}`, 'aria-haspopup': 'dialog', html: ic('more'), onclick: () => cardMenu(x.id) }), chk), prev,
     h('button.kl-open', { type: 'button', onclick: open, 'aria-label': `${x.title} · ${ch.text}${pinned ? ' · ปักหมุดไว้' : ''}${nn ? ` · โน้ต ${nn}` : ''}` }, media));
-  return longPress(el, () => taskMenu(x.id));
+  el.dataset.grp = done ? 'done' : pinned ? 'pin' : 'todo';
+  el.classList.add('lp');
+  return el;
 }
 function card(x, t, first) {
   const s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
@@ -201,12 +203,106 @@ const estH = (el, w) => {
 };
 let layoutT = 0, lastCols = [], drawTok = 0;
 function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(place), 120); }
+/* ── 0.57.18 เจ้าของ: "ให้เลื่อนงานได้ด้วยการกดค้างแล้วลาก" ──
+   กดค้าง = การ์ดยกขึ้น → ลาก = จัดลำดับ · ปล่อยโดยไม่ลาก = เมนูลัด (แบบไอคอนบนหน้าจอมือถือ) · คลิกขวา = เมนู
+   ลากได้ในกลุ่มเดียวกัน (ปักหมุด · ยังไม่ส่ง · ส่งแล้ว) · ลำดับเก็บในค่าตั้ง board_order → ซิงก์ทุกเครื่อง */
+let fullOrder = { todo: [], done: [] };
+let dragging = null, stale = false; // กำลังลากอยู่ = ซิงก์/ข้อมูลใหม่รอก่อน วางเสร็จแล้วค่อยวาดหน้าใหม่ (ไม่งั้นการ์ดหลุดมือ)
+const grpKey = g => g === 'done' ? 'done' : 'todo';
+const saved = () => { const o = S().prefs.board_order; return o && typeof o === 'object' ? o : {}; };
+const saveOrder = (key, ids) => app.store.setPref('board_order', { ...saved(), [key]: ids.slice(0, 600) });
+const pinsIn = cols => [...cols.querySelectorAll('.kl-pin')].sort((a, b) => a.dataset.k - b.dataset.k);
+const grpIds = g => pinsIn(document).filter(c => c.dataset.grp === g).map(c => c.dataset.id);
+/** เมนูของการ์ด + เลื่อนขึ้น/ลงทีละใบ (ทำอย่างเดียวกับการลาก สำหรับคนที่ลากไม่ถนัด) */
+function cardMenu(id) {
+  const el = document.querySelector(`.kl-pin[data-id="${CSS.escape(id)}"]`), ids = el ? grpIds(el.dataset.grp) : [], at = ids.indexOf(id);
+  const step = d => () => { const key = grpKey(el.dataset.grp); return saveOrder(key, mergeOrder(fullOrder[key], moveId(ids, id, at + d))); };
+  taskMenu(id, [at > 0 && ['up', 'เลื่อนขึ้น', step(-1)], at >= 0 && at < ids.length - 1 && ['down', 'เลื่อนลง', step(1)]].filter(Boolean));
+}
+function boardDrag(cols) {
+  let s = null, timer = 0, raf = 0;
+  const page = () => document.getElementById('page');
+  const stop = () => { clearTimeout(timer); cancelAnimationFrame(raf); timer = raf = 0; };
+  const start = (el, x, y, wait) => { stop(); s = { el, x, y, lx: x, ly: y, up: false, moved: false, last: null, busy: 0 }; timer = setTimeout(lift, wait); };
+  const lift = () => {
+    if (!s?.el.isConnected) { s = null; return; }
+    const r = s.el.getBoundingClientRect(), g = s.el.cloneNode(true);
+    s.up = true; s.first = pinsIn(cols).map(c => c.dataset.id).join(); navigator.vibrate?.(12); getSelection?.()?.removeAllRanges();
+    g.removeAttribute('data-id'); g.setAttribute('aria-hidden', 'true'); g.inert = true; g.className += ' kl-ghost'; g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+    cols.parentNode.append(g); const z = g.getBoundingClientRect(); // กล่องแม่อาจขยับได้ → วัดแล้วชดเชย ให้ลอยตรงการ์ดเดิมพอดี
+    s.ghost = g; s.ox = r.left - z.left; s.oy = r.top - z.top; cols.classList.remove('enter', 'swap'); cols.classList.add('moving'); s.el.classList.add('kl-slot'); dragging = cols;
+    float(); raf = requestAnimationFrame(edge);
+  };
+  const float = () => { s.ghost.style.transform = `translate(${s.ox + s.lx - s.x}px, ${s.oy + s.ly - s.y}px) scale(1.03)`; };
+  /** ใกล้ขอบบน/ล่าง = เลื่อนหน้าให้เอง */
+  const edge = () => {
+    if (!s?.up) return;
+    const p = page(), v = s.ly < 110 ? -(110 - s.ly) / 7 : s.ly > innerHeight - 150 ? (s.ly - innerHeight + 150) / 7 : 0;
+    if (v && s.moved) { p.scrollTop += Math.max(-16, Math.min(16, v)); hit(); }
+    raf = requestAnimationFrame(edge);
+  };
+  const move = (x, y) => {
+    if (!s) return;
+    s.lx = x; s.ly = y;
+    if (!s.up) { if (Math.hypot(x - s.x, y - s.y) > 10) { stop(); s = null; } return; } // ขยับก่อนยก = เลื่อนหน้า
+    if (!s.el.isConnected) return end(true);
+    if (Math.hypot(x - s.x, y - s.y) > 8) s.moved = true;
+    float(); if (s.moved) hit();
+  };
+  /** การ์ดในกลุ่มเดียวกันที่อยู่ใต้นิ้ว (หรือใกล้สุด) → สลับที่ แล้วใบอื่นไหลหลบ */
+  const hit = () => {
+    if (performance.now() < s.busy) return;
+    const all = pinsIn(cols), same = all.filter(c => c.dataset.grp === s.el.dataset.grp);
+    let best = null, d0 = 90;
+    for (const c of same) { const r = c.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - s.lx, 0, s.lx - r.right), Math.max(r.top - s.ly, 0, s.ly - r.bottom)); if (d < d0) { d0 = d; best = c; if (!d) break; } }
+    if (!best || best === s.el) { if (best) s.last = null; return; }
+    if (best === s.last) return; // เพิ่งสลับกับใบนี้ (การ์ดสูงไม่เท่ากัน นิ้วยังอยู่บนใบเดิม) → ไม่สลับกลับไปกลับมา
+    s.last = best; s.busy = performance.now() + 190;
+    const was = new Map(all.map(c => [c, c.getBoundingClientRect()])), ks = same.map(c => c.dataset.k);
+    const next = moveId(same, s.el, same.indexOf(best)); next.forEach((c, i) => { c.dataset.k = ks[i]; });
+    place(cols); navigator.vibrate?.(4);
+    if (!calm()) for (const c of all) { const a = was.get(c), b = c.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; if (dx || dy) c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+  };
+  const end = cancel => {
+    const d = s; s = null; stop(); if (!d?.up) return false;
+    const clean = () => { dragging = null; d.ghost.remove(); d.el.classList.remove('kl-slot'); cols.classList.remove('moving'); };
+    if (cancel) { clean(); stale = false; app.refresh(); return true; }
+    const key = grpKey(d.el.dataset.grp), changed = d.moved && pinsIn(cols).map(c => c.dataset.id).join() !== d.first;
+    const done = () => { clean(); if (changed) saveOrder(key, mergeOrder(fullOrder[key], pinsIn(cols).filter(c => grpKey(c.dataset.grp) === key).map(c => c.dataset.id))); else if (!d.moved) cardMenu(d.el.dataset.id); if (stale && !changed) app.refresh(); stale = false; };
+    if (!d.moved || calm()) { done(); return true; }
+    const r = d.el.getBoundingClientRect(), z = d.ghost.getBoundingClientRect(); // ร่อนลงช่องก่อน แล้วค่อยบันทึก
+    const a = d.ghost.animate([{ transform: d.ghost.style.transform }, { transform: `translate(${d.ox + d.lx - d.x + r.left - z.left}px, ${d.oy + d.ly - d.y + r.top - z.top}px)` }], { duration: 170, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+    let once = false; const fin = () => { if (!once) { once = true; done(); } }; a.onfinish = fin; setTimeout(fin, 260);
+    return true;
+  };
+  const cardAt = t => t.closest?.('.kl-chk, .kl-more') ? null : t.closest?.('.kl-pin');
+  // นิ้ว: touch event ล้วน (การ์ดย้ายคอลัมน์ระหว่างลาก pointer event จะหลุด) · กันหน้าเลื่อนเฉพาะตอนยกการ์ดแล้ว
+  cols.addEventListener('touchstart', e => { const el = cardAt(e.target); if (e.touches.length !== 1 || !el) { if (s) end(true); return; } start(el, e.touches[0].clientX, e.touches[0].clientY, 360); }, { passive: true });
+  cols.addEventListener('touchmove', e => { if (s?.up) { e.preventDefault(); e.stopPropagation(); } move(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+  cols.addEventListener('touchend', e => { if (end(false)) e.preventDefault(); }, { passive: false }); // ไม่ให้กลายเป็นแตะเปิดงาน/แตะโดนเมนูที่เพิ่งเปิด
+  cols.addEventListener('touchcancel', () => end(true));
+  // เมาส์: กดค้างแล้วลาก · คลิกขวา = เมนู
+  cols.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button) return;
+    const el = cardAt(e.target); if (!el) return;
+    start(el, e.clientX, e.clientY, 240);
+    const mv = ev => move(ev.clientX, ev.clientY), key = ev => { if (ev.key === 'Escape' && s?.up) off(true); };
+    const eat = ev => { ev.preventDefault(); ev.stopPropagation(); };
+    const off = cancel => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('keydown', key, true);
+      if (end(cancel)) { addEventListener('click', eat, true); setTimeout(() => removeEventListener('click', eat, true), 60); } };
+    const up = () => off(false);
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('keydown', key, true);
+  });
+  cols.addEventListener('dragstart', e => e.preventDefault());
+  cols.addEventListener('contextmenu', e => { const el = e.target.closest('.kl-pin'); if (!el) return; e.preventDefault(); if (!s) cardMenu(el.dataset.id); });
+}
 /** วางทีละใบลงคอลัมน์ที่เตี้ยกว่า → ลำดับอ่านจากบนลงล่าง ซ้าย-ขวา ยังเรียงตามวันส่ง */
 function place(cols) {
   if (!cols?.isConnected) return;
   const cards = [...cols.querySelectorAll('.kl-card')].sort((a, b) => a.dataset.k - b.dataset.k), [l, r] = cols.children, w = (Math.min(innerWidth, 560) - 16 - 6) / 2;
   let hl = 0, hr = 0;
-  for (const c of cards) { const e = estH(c, w) + 6; if (hl <= hr) { l.append(c); hl += e; } else { r.append(c); hr += e; } }
+  const tall = new Map(cards.map(c => [c, c.offsetHeight || estH(c, w)])); // 0.57.18 ความสูงจริง (อ่านรวดเดียวก่อนย้าย) → สองคอลัมน์เสมอกัน ลากแล้วการ์ดไม่กระโดด
+  for (const c of cards) { const e = tall.get(c) + 10; if (hl <= hr) { l.append(c); hl += e; } else { r.append(c); hr += e; } }
 }
 /* ── บนสุด: แถบค้นหา + สไลด์ประกาศ (ของแอปเอง · โฆษณาจริงแทรกได้) · ล่าง: แท็บ + ชิปวิชา + บอร์ด 2 คอลัมน์ การ์ดสูงไม่เท่ากัน ── */
 const PROMOS = [
@@ -292,6 +388,7 @@ function promos() {
 }
 
 export function tasksView(root) {
+  if (dragging?.isConnected && root.contains(dragging)) { stale = true; return; }
   const t = today(), all = live(), k = norm(tv.q).trim();
   const unsent = all.filter(x => x.status !== 'done'), sent = all.filter(x => x.status === 'done');
   const late = count(unsent, x => groupOf(x, t) === 'late');
@@ -300,12 +397,18 @@ export function tasksView(root) {
   const subs = [...new Map(all.map(x => subj(x.subject_id)).filter(s => s.id).map(s => [s.id, s])).values()];
   if (tv.subj && !subs.some(s => s.id === tv.subj)) tv.subj = '';
 
+  // 0.57.18 ลำดับเต็มก่อนกรอง: ตามวันส่ง แล้วทับด้วยที่ผู้ใช้จัดเอง (แยก ยังไม่ส่ง/ส่งแล้ว) · ปักหมุดอยู่บนสุดเสมอ
+  const order = GROUPS.map(g => g.k), rank = x => order.indexOf(groupOf(x, t)), man = saved();
+  const base = [...all].sort((p, q2) => rank(p) - rank(q2) || (p.status === 'done' ? String(q2.completed_at || q2.updated_at).localeCompare(String(p.completed_at || p.updated_at)) : dueSortKey(p) - dueSortKey(q2)));
+  const idsOf = done => applyOrder(base.filter(x => (x.status === 'done') === done).map(x => x.id), man[done ? 'done' : 'todo']);
+  fullOrder = { todo: idsOf(false), done: idsOf(true) };
+  const seq = new Map([...fullOrder.todo, ...fullOrder.done].map((id, i) => [id, i])), unpin = x => x.pinned_at && x.status !== 'done' ? 0 : 1;
+  const mine = tv.filter !== 'done' && man.todo?.length || tv.filter !== 'todo' && man.done?.length;
+
   let list = all.filter(x => (!tv.subj || x.subject_id === tv.subj) && matches(x, k));
   list = list.filter(x => tv.filter === 'all' ? true : tv.filter === 'todo' ? x.status !== 'done' : x.status === 'done');
   // ยังไม่ส่งก่อน (เลยกำหนด → วันนี้ → พรุ่งนี้ → … → ไม่มีกำหนด) · ส่งแล้วท้ายสุด
-  const order = GROUPS.map(g => g.k), rank = x => order.indexOf(groupOf(x, t));
-  const unpin = x => x.pinned_at && x.status !== 'done' ? 0 : 1; // 0.57.15 งานที่ปักหมุดอยู่บนสุด เหมือนหน้าแรก
-  list.sort((p, q2) => unpin(p) - unpin(q2) || rank(p) - rank(q2) || (p.status === 'done' ? String(q2.completed_at || q2.updated_at).localeCompare(String(p.completed_at || p.updated_at)) : dueSortKey(p) - dueSortKey(q2)));
+  list.sort((p, q2) => unpin(p) - unpin(q2) || seq.get(p.id) - seq.get(q2.id));
 
   const cols = h('div.kl-cols' + (!root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : ''), h('div.kl-col'), h('div.kl-col'));
   // 0.53.65 เล่นท่าเข้าเฉพาะการ์ดจอแรก (10 ใบแรก) · ใบที่อยู่นอกจอไม่เล่น (มองไม่เห็นอยู่แล้ว) — เดิมทุกใบเล่นพร้อมกัน งานเยอะ = เปิดหน้าคลังช้า
@@ -315,6 +418,7 @@ export function tasksView(root) {
   //   เดิมสร้าง + จัดหน้าการ์ดทุกใบก่อนจอขึ้น งานร้อยกว่างาน = แตะแล้วค้างเกือบวินาที
   const firstN = !root.querySelector('.kl-wrap') && !tv.back && items.length > 16 ? 12 : items.length;
   items.slice(0, firstN).forEach((it, i) => cols.firstChild.append(mk(it, i)));
+  boardDrag(cols);
   lastCols = [cols]; reflow = false; flip = '';
 
   const q = h('input', { id: 'kl-q', type: 'search', placeholder: 'ค้นหาในคลัง', value: tv.q, enterkeyhint: 'search', 'aria-label': 'ค้นหาในคลัง',
@@ -331,7 +435,11 @@ export function tasksView(root) {
       h('button.chip' + (s.id === tv.subj ? '.on' : ''), { type: 'button', 'aria-pressed': String(s.id === tv.subj), onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (tv.subj !== s.id) reflow = true; tv.subj = s.id; app.refresh(); } },
         s.id ? h('i', { style: { background: s.color || '#69778F' } }) : '', s.id ? nameOf(s) : s.name))) : '',
     k ? h('p.kl-found', `เจอ ${list.length} งาน สำหรับ “${tv.q.trim()}”`) : '',
-    list.length ? h('section.kl-board', { 'aria-label': 'งานเรียงตามวันส่ง' }, cols)
+    mine && list.length ? h('div.kl-mine', h('span', 'เรียงตามที่คุณจัดไว้'), h('button', { type: 'button', onclick: () => {
+      const was = S().prefs.board_order; app.store.setPref('board_order', null);
+      toast('กลับไปเรียงตามวันส่งแล้ว', { label: 'เลิกทำ', run: () => app.store.setPref('board_order', was) });
+    } }, 'เรียงตามวันส่ง')) : '',
+    list.length ? h('section.kl-board', { 'aria-label': mine ? 'งานเรียงตามที่คุณจัดไว้' : 'งานเรียงตามวันส่ง' }, cols)
       : !all.length
         ? h('div.tk-empty', h('b', 'คลังยังว่าง'), h('small', 'ครูสั่งอะไร ถ่ายหรือจดไว้ตรงนี้ แอปเตือนก่อนส่งให้เอง'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('camera') }, 'ถ่ายโน้ต'), h('button.btn.ghost', { onclick: () => addTask('text') }, 'พิมพ์'),

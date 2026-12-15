@@ -323,7 +323,8 @@ export async function moveDue(id) {
   const x = fromYMD(d);
   toast(`เลื่อนไปส่ง ${DOW_SHORT[x.getDay()]} ${x.getDate()} ${MONTH_SHORT[x.getMonth()]} แล้ว`, { label: 'เลิกทำ', run: () => app.store.patchTask(id, { due_date: was }) });
 }
-export function taskMenu(id) {
+/** extra = [[ไอคอน, ข้อความ, ทำอะไร]] ต่อท้ายแก้ไข/ปักหมุด (คลังใส่ เลื่อนขึ้น/ลง) */
+export function taskMenu(id, extra = []) {
   const t = task(id); if (!t) return;
   const item = (icon, label, fn, cls = '') => h('button.list-btn' + cls, { type: 'button', onclick: () => { closeModal(); setTimeout(fn, 300); } }, h('span.mi', { html: ic(icon) }), h('span.lk', label));
   const pin = async () => {
@@ -334,6 +335,7 @@ export function taskMenu(id) {
   openModal({ title: t.title, label: 'เมนูของงาน', body: h('div.mlist.tmenu',
     item('edit', 'แก้ไข', () => editTask(id)),
     t.status === 'done' ? '' : item('pin', t.pinned_at ? 'เลิกปักหมุด' : 'ปักหมุด', pin),
+    extra.map(([icon, label, fn]) => item(icon, label, fn)),
     app.cloud?.user() && !String(t.draft_key || '').startsWith('room:') ? item('users', 'ส่งให้เพื่อนในห้อง', () => shareTask(t)) : '',
     item('trash', 'ลบงาน', () => dropTask(id), '.dangertext')) });
 }

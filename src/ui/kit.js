@@ -183,7 +183,7 @@ export function floatLabel(el, label, cls = '') {
   return box;
 }
 
-/* ---------- 0.57.14 ปัดแถว + กดค้าง (มีปุ่มปกติที่ทำอย่างเดียวกันเสมอ) ---------- */
+/* ---------- 0.57.14 ปัดแถว (มีปุ่มปกติที่ทำอย่างเดียวกันเสมอ) ---------- */
 let swRow = null, swOn = false;
 /** กำลังปัดแถวอยู่ = แผ่นหน้าแรกต้องไม่ขยับตามนิ้ว (event ถึงแถวก่อนถึง window) */
 export const rowSwiping = () => swOn;
@@ -225,25 +225,6 @@ export function swipeRow(li, front, back) {
     eat = false;
   }, true);
   return li;
-}
-/** กดค้าง 0.45 วิ (นิ้ว) หรือคลิกขวา = เมนูลัด · ขยับนิ้ว = ยกเลิก · ปล่อยนิ้วแล้วไม่นับเป็นแตะ */
-export function longPress(el, fn) {
-  let t = 0, x = 0, y = 0, fired = false;
-  // เมนูเปิดตอนนิ้วยังแตะอยู่ → ปล่อยนิ้วแล้ว iPhone อาจส่ง click ไปโดนฉากหลังของเมนู (เปิดแล้วปิดเอง) → กินคลิกแรกหลังปล่อยนิ้ว
-  const eat = e => { e.preventDefault(); e.stopPropagation(); fired = false; document.removeEventListener('click', eat, true); };
-  const up = () => { setTimeout(() => document.removeEventListener('click', eat, true), 400); for (const n of ['pointerup', 'pointercancel']) document.removeEventListener(n, up, true); };
-  const stop = () => { clearTimeout(t); t = 0; };
-  let touch = false;
-  const go = () => { stop(); if (fired) return; fired = true; navigator.vibrate?.(10);
-    if (touch) { document.addEventListener('click', eat, true); for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, up, true); }
-    fn(); };
-  el.classList.add('lp');
-  el.addEventListener('pointerdown', e => { stop(); fired = false; touch = e.pointerType !== 'mouse'; if (e.button || !touch) return; x = e.clientX; y = e.clientY; t = setTimeout(go, 450); });
-  el.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); });
-  el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop);
-  el.addEventListener('contextmenu', e => { e.preventDefault(); go(); });
-  el.addEventListener('click', e => { if (fired) { fired = false; e.preventDefault(); e.stopPropagation(); } }, true);
-  return el;
 }
 /** คัดลอก + ปุ่มที่กดเปลี่ยนเป็น ✓ คัดลอกแล้ว ครู่หนึ่ง · คืน false = คัดลอกไม่ได้ (ผู้เรียกบอกทางอื่น) */
 const copiedT = new WeakMap();
