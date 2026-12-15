@@ -3,7 +3,6 @@
 import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel } from '../ui/kit.js';
 import { pickImage } from './images.js';
 import { dueLabel } from '../domain/dates.js';
-import { isLive } from '../domain/tasks.js';
 import { SUBJECT_COLORS } from '../data/store.js';
 import { app, S, today, urlOf } from './shared.js';
 import { addTask } from './add.js';
@@ -277,7 +276,7 @@ function addNoteSheet() {
 }
 function editName() {
   const inp = h('input.field', { id: 'me-name', value: S().prefs.display_name || '', maxlength: 40, 'aria-label': 'ชื่อที่แสดง', placeholder: 'ชื่อเล่น' });
-  openModal({ title: 'ชื่อที่แสดง', body: h('div', floatLabel(inp, 'ชื่อเล่น'), h('p.muted', 'ไม่ต้องใส่ชื่อจริง ไม่ต้องบอกโรงเรียน')),
+  openModal({ title: 'ชื่อที่แสดง', body: h('div', floatLabel(inp, 'ชื่อเล่น')),
     foot: h('button.btn.primary', { onclick: async () => { await app.store.setPref('display_name', inp.value.trim()); closeModal(); } }, 'บันทึก') });
   setTimeout(() => inp.focus(), 300);
 }
@@ -355,9 +354,20 @@ function dragRow(grip, row, onDrop) {
 }
 function subjectsModal() {
   const body = h('div');
-  let swapId = null; // 0.53.37 แถวที่เพิ่งกดซ่อน/แสดง → ไอคอนตาจางเข้าใหม่
   const paint = () => {
-    const list = [...S().subjects].sort((a, b) => a.order - b.order);
+    // 0.57.19 เจ้าของ: "อันนี้มีไว้เพื่ออะไร ถ้าไม่ช่วยก็ลบทิ้ง" → ไม่มีปุ่มตาแล้ว · รายการ = วิชาที่เรียนอยู่ · ถังขยะ = เอาออก (งานเดิมยังอยู่) แตะเพิ่มกลับได้ข้างล่าง
+    const all = [...S().subjects].sort((a, b) => a.order - b.order), list = all.filter(s => !s.hidden), off = all.filter(s => s.hidden);
+    const bringBack = async s => { await app.store.updateSubject(s.id, { hidden: false, order: Math.max(-1, ...list.map(x => x.order)) + 1 }); paint(); };
+    const takeOut = async s => {
+      // มีงาน/สมุดผูกอยู่ = แค่ไม่โชว์ในตัวเลือก (งานเก่ายังมีชื่อวิชา) · ไม่มีอะไรผูก = ลบจริง · ทั้งคู่กดเลิกทำได้
+      const used = S().tasks.some(t => t.subject_id === s.id) || S().books.some(b => b.subject_id === s.id), was = { color: s.color, order: s.order };
+      if (used) await app.store.updateSubject(s.id, { hidden: true }); else await app.store.deleteSubject(s.id);
+      paint();
+      toast(used ? `เอา ${s.name} ออกแล้ว งานเดิมยังอยู่` : `ลบ ${s.name} แล้ว`, { label: 'เลิกทำ', run: async () => {
+        const back = used ? s : await app.store.ensureSubject(s.name);
+        await app.store.updateSubject(back.id, { hidden: false, ...was }); paint();
+      } });
+    };
     const newIn = h('input.field', { placeholder: 'ชื่อวิชาใหม่', 'aria-label': 'ชื่อวิชาใหม่', maxlength: 40 });
     const move = async (from, to, focus) => {
       const next = [...list]; next.splice(to, 0, ...next.splice(from, 1));
@@ -365,19 +375,15 @@ function subjectsModal() {
       paint();
       if (focus) { const b = [...body.querySelectorAll('.subjrow')][to]?.querySelectorAll('.sj-mv button'); (b?.[focus === 'up' ? 0 : 1]?.disabled ? b[focus === 'up' ? 1 : 0] : b?.[focus === 'up' ? 0 : 1])?.focus(); } // วาดใหม่แล้วโฟกัสยังอยู่ที่วิชาเดิม กดต่อได้
     };
-    put(body, list.map((sj, i) => { const row = h('div.subjrow' + (sj.hidden ? '.off' : ''), h('span.sj-grip', { title: 'ลากเพื่อเรียง', 'aria-hidden': 'true', html: ic('grip') }),
+    put(body, list.map((sj, i) => { const row = h('div.subjrow', h('span.sj-grip', { title: 'ลากเพื่อเรียง', 'aria-hidden': 'true', html: ic('grip') }),
       h('button.sw', { style: { background: sj.color }, 'aria-label': `เปลี่ยนสี ${sj.name}`, onclick: async () => { await app.store.updateSubject(sj.id, { color: SUBJECT_COLORS[(SUBJECT_COLORS.indexOf(sj.color) + 1) % SUBJECT_COLORS.length] }); paint(); } }),
       h('input.field', { value: sj.name, 'aria-label': 'ชื่อวิชา', maxlength: 40, onchange: async e => { const v = e.target.value.trim(); if (v) await app.store.updateSubject(sj.id, { name: v }); } }),
       h('span.sj-mv', h('button', { type: 'button', 'aria-label': `เลื่อน ${sj.name} ขึ้น`, disabled: i === 0, html: ic('up'), onclick: () => move(i, i - 1, 'up') }),
         h('button', { type: 'button', 'aria-label': `เลื่อน ${sj.name} ลง`, disabled: i === list.length - 1, html: ic('down'), onclick: () => move(i, i + 1, 'down') })),
-      h('button.iconbtn.sm' + (sj.id === swapId ? '.swap' : ''), { 'aria-label': sj.hidden ? `แสดง ${sj.name}` : `ซ่อน ${sj.name}`, html: ic(sj.hidden ? 'eyeoff' : 'eye'), onclick: async () => { await app.store.updateSubject(sj.id, { hidden: !sj.hidden }); swapId = sj.id; paint(); swapId = null; } }),
-      h('button.iconbtn.sm', { 'aria-label': `ลบ ${sj.name}`, html: ic('trash'), onclick: async () => {
-        const n = S().tasks.filter(t => isLive(t) && t.subject_id === sj.id).length;
-        if (!await confirmBox({ title: `ลบวิชา ${sj.name}?`, body: n ? `มี ${n} งานในวิชานี้ งานจะไม่หาย แต่จะกลายเป็น "ไม่ระบุวิชา"` : 'ไม่มีงานในวิชานี้', ok: 'ลบวิชา', danger: true })) return;
-        await app.store.deleteSubject(sj.id); paint();
-      } })); dragRow(row.firstChild, row, move); return row; }),
-      h('div.addrow', floatLabel(newIn, 'ชื่อวิชาใหม่'), h('button.btn.primary.auto', { onclick: async () => { const v = newIn.value.trim(); if (!v) return; await app.store.ensureSubject(v); app.refresh(); paint(); } }, 'เพิ่ม')));
+      h('button.iconbtn.sm', { 'aria-label': `เอา ${sj.name} ออก`, html: ic('trash'), onclick: () => takeOut(sj) })); dragRow(row.firstChild, row, move); return row; }),
+      h('div.addrow', floatLabel(newIn, 'ชื่อวิชาใหม่'), h('button.btn.primary.auto', { onclick: async () => { const v = newIn.value.trim(); if (!v) return; const s = await app.store.ensureSubject(v); if (s.hidden) await bringBack(s); app.refresh(); paint(); } }, 'เพิ่ม')),
+      off.length ? h('div.sj-off', h('small', 'วิชาที่เอาออกไว้ แตะเพื่อเพิ่มกลับ'), h('div', off.map(s => h('button', { type: 'button', style: { '--c': s.color }, 'aria-label': `เพิ่ม ${s.name} กลับ`, onclick: () => bringBack(s) }, h('span', { html: ic('plus') }), s.name)))) : '');
   };
   paint();
-  openModal({ title: 'วิชาของฉัน', body: h('div', h('p.muted', 'แตะวงกลมเพื่อเปลี่ยนสี · ลากจุดด้านซ้ายเพื่อเรียง · ซ่อนวิชาที่ไม่ได้เรียนเทอมนี้ได้'), body) });
+  openModal({ title: 'วิชาของฉัน', body: h('div', h('p.muted', 'แตะวงกลมเพื่อเปลี่ยนสี · ลากจุดด้านซ้ายเพื่อเรียง'), body) });
 }

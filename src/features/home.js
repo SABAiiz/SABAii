@@ -483,13 +483,12 @@ function syncNote() {
   const s = subj(t.subject_id), n = notesOf(t.id).length;
   // ไอคอนวิชาแบบเดียวกับสมุด (ไม่มีวิชา = ไอคอนสมุด ไม่ใช่ขีด "—")
   const chipIc = h('span.badge.sib', { style: s.id ? { background: tintOf(s), color: s.color || '#69778F' } : {}, html: s.id ? subjIcon(s) : ic('notebook') });
-  $('#note-chip').replaceChildren(chipIc, s.id ? h('span.cn', shortOf(s)) : '', n ? `โน้ต ${n} รายการ` : 'ยังไม่มีโน้ต');
+  $('#note-chip').replaceChildren(chipIc, s.id ? h('span.cn', shortOf(s)) : '', h('span.ct', n ? `โน้ต ${n} รายการ` : 'ยังไม่มีโน้ต'));
   $('#note-pager').replaceChildren(...pages.slice(0, 8).map((_, i) => h('i', { class: i === cur ? 'on' : '' })), h('small', `${cur + 1} / ${pages.length}`));
   const ra = t.status === 'done' ? null : taskRemindAt(t), clk = $('#note-clock');
   if (clk) {
     clk.hidden = t.status === 'done';
-    clk.classList.toggle('set', !!ra);
-    clk.innerHTML = ic('clock'); if (ra) clk.append(h('b', whenLabel(ra, new Date(), true)));
+    paintClock(clk, ra);
     clk.setAttribute('aria-label', ra ? `เตือนงานนี้ ${whenLabel(ra)} · แตะเพื่อเปลี่ยน` : 'เตือนงานนี้');
   }
   $('#note-peek').hidden = false;
@@ -551,6 +550,29 @@ export function openNotes(id) {
   if (!pages.includes(id)) { extra = id; renderStage(); }
   const i = pages.indexOf(id);
   setSnap(0); goPage(i < 0 ? 0 : i, true);
+}
+
+/* 0.57.19 นาฬิกาเตือนบนหน้าโน้ต (เจ้าของ: "ทำให้เห็นชัด กับมีอนิเมชั่นหมุน นับเวลา"): ตั้งเตือนแล้ว = เม็ดกว้างขึ้น เข็มหมุน + เวลาที่เหลือเดินทุกวินาที */
+const CLOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12l3.2 2" stroke-width="2.4"/><path class="nc-h" d="M12 12V5.8"/></svg>';
+/** เวลาที่เหลือ: ภายใน 1 วัน = เดินเป็นวินาที · นานกว่านั้น = วัน + ชั่วโมง */
+const leftText = ms => {
+  const s = Math.max(0, Math.ceil(ms / 1000)), hh = Math.floor(s / 3600), two = n => String(n).padStart(2, '0');
+  return hh >= 24 ? `อีก ${Math.floor(hh / 24)} วัน${hh % 24 ? ` ${hh % 24} ชม.` : ''}` : `อีก ${hh ? hh + ':' + two(Math.floor(s / 60) % 60) : Math.floor(s / 60)}:${two(s % 60)}`;
+};
+let clockT = 0;
+function paintClock(clk, at) {
+  clearInterval(clockT);
+  clk.classList.toggle('set', !!at); document.body.classList.toggle('clk-on', !!at);
+  const left = h('small', { 'aria-hidden': 'true' });
+  clk.replaceChildren(h('span.nc-i', { html: CLOCK_SVG }), ...(at ? [h('span.nc-t', h('b', whenLabel(at, new Date(), true)), left)] : []));
+  if (!at) return;
+  const tick = () => {
+    const ms = at - Date.now();
+    if (!left.isConnected) return clearInterval(clockT);
+    if (ms <= 0) return paintClock(clk, null); // ถึงเวลาแล้ว (แจ้งเตือนเด้งจากเซิร์ฟเวอร์) → กลับเป็นปุ่มเปล่า
+    if (!document.hidden && isNoteMode()) left.textContent = leftText(ms);
+  };
+  left.textContent = leftText(at - Date.now()); clockT = setInterval(tick, 1000);
 }
 
 /* ---------------- หน้าแรก (ในแผ่นล่าง) ---------------- */

@@ -8,7 +8,7 @@
 // 0.55.2 เจ้าของ: "ระบบเปิดไมค์ เปิดกล้อง คล้ายดิสคอร์ด" — กดไมค์ที่เปิดแล้ว = ปิดเสียง (กดกลับทันที ไม่ถามสิทธิ์ใหม่) · ปุ่มหูฟัง (ไม่ได้ยินใคร)
 //   วงเขียวรอบรูปตอนพูด · เลือกไมค์/กล้อง · ระดับเสียงรายคน · Ctrl+Shift+M / Ctrl+Shift+D · ไม่ได้รับสิทธิ์ = แผ่นบอกวิธีเปิด + ลองอีกครั้ง
 //   ผู้ใช้อาจเป็นเด็ก: ทุกอย่างปิดไว้ก่อน · กล้อง/จอถามก่อนครั้งแรก · มีป้ายแดง "เปิดอยู่" · ปิดเสียง/ซ่อนภาพรายคนได้ · คนที่บล็อกไว้ไม่ต่อด้วย
-import { h, ic, glyph, put, toast, openModal, closeModal, onBack, pushBack, dropBack, confirmBox, copyText } from '../ui/kit.js';
+import { h, ic, put, toast, openModal, closeModal, onBack, pushBack, dropBack, confirmBox, copyText } from '../ui/kit.js';
 import { isBlocked } from './safety.js';
 import { isNative } from '../native.js';
 
@@ -227,7 +227,7 @@ function drawRoom() {
     h('div.st-head', h('small', [st.subject, st.what].filter(Boolean).join(' · ')), h('b.num', { id: 'st-clock' }, st.pausedAt ? 'พักอยู่' : clock(elapsed(st)))),
     stage,
     h('div.st-table', h('div.st-side', left.map(seat)), h('div.st-desk', { 'aria-hidden': 'true' }, seats.map(() => h('i'))), h('div.st-side', right.map(seat))),
-    h('div.st-cheer', { role: 'group', 'aria-label': 'ส่งอีโมจิให้ทุกคนในห้อง' }, EMOJI.map(e => h('button', { type: 'button', 'aria-label': 'ส่ง ' + e, onclick: () => cheer(e) }, glyph(e, { tint: true })))),
+    h('div.st-cheer', { role: 'group', 'aria-label': 'ส่งอีโมจิให้ทุกคนในห้อง' }, EMOJI.map(e => h('button', { type: 'button', 'aria-label': 'ส่ง ' + e, onclick: () => cheer(e) }, h('span.em', { 'aria-hidden': 'true' }, e)))),
     h('div.st-av', canMedia() ? [avBtn('mic'), avBtn('deaf'), avBtn('cam'), avBtn('scr')] : '',
       h('button.st-avb' + (myPic ? '.on' : ''), { type: 'button', onclick: () => myPic ? unsharePic() : pickPic(), 'aria-label': myPic ? 'เลิกแชร์รูป' : 'ส่งรูปให้ทุกคนในห้องเห็น' },
         h('span.ico', { html: ic('img') }), h('small', myPic ? 'เลิกแชร์รูป' : 'ส่งรูป'))),
@@ -257,7 +257,7 @@ function float(id, e) {
   const r = at.getBoundingClientRect(), mine = id === ctx.me();
   const x = at.classList.contains('st-cheer') ? r.left + r.width * (.2 + Math.random() * .6) : r.left + r.width / 2;
   const el = h('span.st-float', { 'aria-hidden': 'true', style: { left: x + 'px', top: r.top + 'px', '--dx': Math.round(Math.random() * 60 - 30) + 'px' } },
-    h('span.e', glyph(e, { tint: true })), mine ? '' : h('small', nameOf(id)));
+    h('span.e', e), mine ? '' : h('small', nameOf(id)));
   flying.set(id, (flying.get(id) || 0) + 1);
   document.body.append(el); // ไม่ใส่ใน overlay: ห้องวาดใหม่ทุกครั้งที่มีคนเข้า/ออก อีโมจิที่ลอยอยู่จะหายกลางทาง
   setTimeout(() => { el.remove(); flying.set(id, Math.max(0, (flying.get(id) || 1) - 1)); }, 2200);
