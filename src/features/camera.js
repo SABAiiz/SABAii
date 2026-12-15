@@ -1,7 +1,7 @@
 // กล้องในแอป · 0.34 ใช้เฉพาะเปิดจากปุ่มลัดบนไอคอน · 0.57.21 เจ้าของ: "ให้ถ่ายรูปในแอปเลย" → ทุกปุ่มถ่ายรูปใช้หน้านี้ (ไม่เด้งไปแอปกล้องของเครื่อง)
 //   เห็นภาพเต็มเฟรมตามที่จะได้จริง (ไม่ครอปตามจอ) · ซูม (แตะ 1× 2× / ถ่างนิ้ว) · ไฟฉาย · สลับกล้อง · ถ่ายแล้วดูก่อนใช้ ถ่ายใหม่ได้
 //   เปิดไม่ได้ (ไม่ให้สิทธิ์ / ไม่มีกล้อง / แอปอื่นใช้อยู่) → บอกเหตุผล + กล้องของเครื่องหรืออัลบั้มแทน
-import { h, ic, onBack, pushBack, dropBack, spinner } from '../ui/kit.js';
+import { h, ic, onBack, pushBack, dropBack, spinner, leave } from '../ui/kit.js';
 import { pickImage } from './images.js';
 
 const svg = d => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -40,10 +40,10 @@ export function liveCamera() {
       h('div.cm-live', zooms, h('div.cm-bar', h('button.cm-b.cm-alb', { type: 'button', id: 'cam-album', onclick: () => native(false) }, h('span', { html: ic('img') }), 'อัลบั้ม'), shutter, flipB)),
       h('div.cm-done', h('button.btn.ghost', { type: 'button', id: 'cam-again', onclick: () => again() }, 'ถ่ายใหม่'), h('button.btn.primary', { type: 'button', id: 'cam-use', onclick: () => finish(shot) }, 'ใช้รูปนี้')));
 
-    const stop = () => { stream?.getTracks().forEach(t => t.stop()); stream = track = null; video.srcObject = null; };
+    const stop = () => { stream?.getTracks().forEach(t => t.stop()); stream = track = null; if (!done) video.srcObject = null; }; // ตอนปิด: ค้างเฟรมสุดท้ายไว้ระหว่างจาง
     const close = () => {
-      done = true; cancelCam = null; stop(); if (shotUrl) URL.revokeObjectURL(shotUrl);
-      view.remove(); removeEventListener('keydown', onKey, true); document.removeEventListener('visibilitychange', onHide);
+      done = true; cancelCam = null; stop(); if (shotUrl) setTimeout(() => URL.revokeObjectURL(shotUrl), 400);
+      leave(view); removeEventListener('keydown', onKey, true); document.removeEventListener('visibilitychange', onHide);
       prevFocus?.focus?.({ preventScroll: true });
     };
     function finish(file) {

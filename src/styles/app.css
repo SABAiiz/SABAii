@@ -6989,3 +6989,19 @@ body.has-study-bar #page, html[data-size="tablet"] body.has-study-bar #page { pa
 html[data-size="phone"] #chat { left: max(0px, calc((100vw - 430px) / 2)); right: max(0px, calc((100vw - 430px) / 2)); }
 html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom: calc(16px + var(--safe-b)); } /* เมนูล่างหลบตอนเลื่อน = เม็ดเวลาลงไปแทนที่ ไม่ลอยค้าง */
 @media (prefers-reduced-motion: reduce) { #study-bar#study-bar { transition: none; } }
+/* ---- 0.57.23 ลื่นทุกจุด (เจ้าของ: "จุดไหนยังแข็งก็ให้มันสมูท") · ของย้ายที่ = glide ใน kit.js ---- */
+[data-fbox] { position: relative; } .fk-bye { position: absolute !important; margin: 0 !important; z-index: 0; pointer-events: none; }
+/* เต็มจอ: เปิดแบบลอยขึ้น (ปิด = leave() ใน kit.js) */
+@keyframes smUp { from { opacity: 0; transform: translateY(16px); } } @keyframes smFade { from { opacity: 0; } } @keyframes smPop { from { opacity: 0; transform: scale(.96); } } @keyframes smIn { from { opacity: 0; transform: translateY(-4px); } }
+#cam { animation: smUp .28s cubic-bezier(.2,.8,.2,1) both; } .viewer { animation: smFade .2s ease-out both; } .viewer > img { animation: smPop .26s cubic-bezier(.2,.8,.2,1) both; }
+.confirm { animation: smFade .16s ease-out both; } .cbox { animation: smPop .22s cubic-bezier(.2,.8,.2,1) both; }
+.cm-still:not([hidden]), .cm-done, #cam[data-mode="live"] .cam-video { animation: smFade .2s ease-out both; }
+/* ของที่โผล่ในฟอร์ม */
+.f-err:not(:empty), .f-cnt:not([hidden]), .rm-evbox:not([hidden]), .rm-dup:not([hidden]), .lg-form:not([hidden]), .lg-choose:not([hidden]) { animation: smIn .2s cubic-bezier(.2,.8,.2,1) both; }
+/* ปุ่มที่เคยกดแล้วนิ่ง: ยุบเบา ๆ เหมือนปุ่มอื่น (ใช้ scale แยกจาก transform ไม่ตีกับท่าเดิม) */
+:is(.nemp-1, .nemp-2, .nitem, .avatar.grad, .kl-pause, .me4-name, .me5-pn, .rm-title, .rm-who, .rlogo, .mf-btn, .notewrap .del, .sj-off button, .cm-zoom button, .cm-alb, .st-sz, .st-stop, .kl-mine button, .tsw-b button span) { transition: scale .15s cubic-bezier(.2,.8,.2,1), background-color .15s, opacity .15s; }
+:is(.nemp-1, .nemp-2, .avatar.grad, .kl-pause, .me4-name, .me5-pn, .rm-title, .rm-who, .rlogo, .mf-btn, .notewrap .del, .sj-off button, .cm-zoom button, .cm-alb, .st-sz, .st-stop, .kl-mine button):not(:disabled):active, .tsw-b button:active span { scale: .96; }
+.nitem:active, .kl-slide-open:active { scale: .985; } .kl-slide-open { transition: scale .18s cubic-bezier(.2,.8,.2,1); }
+.kl-cols:not(.moving) .kl-pin { transition: scale .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, background-color .18s; } .kl-cols:not(.moving) .kl-pin:has(:is(.kl-open, .kl-pmeta):active) { scale: .98; }
+#study-bar .sb-ring circle.on { transition: stroke-dashoffset 1s linear; }
+@media (prefers-reduced-motion: reduce) { #cam, .viewer, .viewer > img, .confirm, .cbox, .cm-still, .cm-done, .cam-video, .f-err, .f-cnt, .rm-evbox, .rm-dup, .lg-form, .lg-choose { animation: none !important; } #study-bar .sb-ring circle.on { transition: none; } }

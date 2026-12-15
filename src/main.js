@@ -1,5 +1,5 @@
 // จุดเริ่มแอป: เปิดที่เก็บข้อมูลในเครื่อง → หน้าแรก (ชั้นโน้ต + แผ่นล่าง) · หน้างาน · ห้อง (0.24) · หน้าฉัน · สมุด (เปิดจากหน้าฉัน + สมุดจด #/book/<id>) · หน้าวิชา
-import { h, ic, toast, $, pullToRefresh, pageSkeleton, bone, netFail, onNet } from './ui/kit.js';
+import { h, ic, toast, $, pullToRefresh, pageSkeleton, bone, netFail, onNet, glide } from './ui/kit.js';
 import { openBestDB } from './data/db.js';
 import { createStore } from './data/store.js';
 import { createCloud } from './data/cloud.js';
@@ -15,7 +15,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.57.22';
+globalThis.SABAII_VERSION = '0.57.23';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -166,13 +166,19 @@ async function boot() {
     if (key !== last) {
       navAway = false; document.title = `${TITLES[r.name]} · SABAii.com`;
       // 0.50 เปลี่ยนหน้า = เนื้อหาลอยขึ้นสั้น ๆ (ภาษาเดียวกับ StudentOS) · เฉพาะตอนเปลี่ยนหน้าจริง ข้อมูลอัปเดตในหน้าเดิมไม่กระตุก
+      if (r.name === 'home' && last) $('#pane-home').animate([{ opacity: 0, transform: 'translateY(4px)' }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }); // 0.57.23 กลับหน้าแรกเคยตัดฉับ
       if (r.name !== 'home') { page.classList.remove('enter'); void page.offsetWidth; page.classList.add('enter'); clearTimeout(page._enterT); page._enterT = setTimeout(() => page.classList.remove('enter'), 520); }
     }
     page.scrollTop = y;
     last = key;
     app.updateNav();
   }
-  app.refresh = () => { applyNoteTheme(); renderHomeAll(); renderPage(); };
+  // 0.57.23 ข้อมูลเปลี่ยน = วาดใหม่ แล้วให้ของไหลจากที่เดิมไปที่ใหม่ (เฉพาะหน้าที่มองเห็น)
+  app.refresh = () => {
+    applyNoteTheme();
+    page.hidden ? glide($('#pane-home'), renderHomeAll) : renderHomeAll();
+    glide(page, renderPage, p => p.querySelector(':scope > .kl-wrap') || p);
+  };
   applyNoteTheme();
   initHome();
   // โปรไฟล์บนเซิร์ฟเวอร์: เปิดแอป = ยังใช้อยู่ · ชื่อเล่น / วันทำแบบสอบถาม / เขตเวลา ตามเครื่อง

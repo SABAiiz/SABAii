@@ -602,7 +602,7 @@ function renderHome() {
       h('button.chip.cal-btn', { type: 'button', 'aria-expanded': String(hs.cal), 'aria-label': `ปฏิทินวันส่ง: ${hs.day ? dayText(hs.day) : 'ทั้งหมด'}`, onclick: () => { hs.cal = !hs.cal; renderHome(); }, html: ic('cal') + `<span>${hs.day ? dayText(hs.day) : 'ทั้งหมด'}</span>` })),
     hs.cal ? dueCal(open, td) : '',
     h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), h('span', !focus && list.length ? `${list.length} งาน` : '')),
-    list.length ? h('ul.tlist', shown.map((t, i) => taskRow(t, i)))
+    list.length ? h('ul.tlist', { 'data-fbox': 'tl' }, shown.map((t, i) => taskRow(t, i)))
       : empty ? h('div.empty-note', h('b', 'วันนี้ยังไม่มีงานที่ต้องทำ'), h('p', 'เพิ่มงานด้วยปุ่มด้านบน'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('text') }, '+ เพิ่มงานใหม่'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
@@ -686,7 +686,7 @@ function taskRow(t, i) {
   // 0.57.14 ปัดซ้าย = เลื่อนวันส่ง · ลบ (เจ้าของเลือก) · ทำอย่างเดียวกันได้จากหน้าแก้ไขงาน
   const back = h('div.tsw-b', h('button.mv', { type: 'button', 'aria-label': `เลื่อนวันส่ง ${t.title}`, onclick: () => moveDue(t.id) }, h('span', { html: ic('cal') }), 'เลื่อนวัน'),
     h('button.rm', { type: 'button', 'aria-label': `ลบ ${t.title}`, onclick: () => dropTask(t.id) }, h('span', { html: ic('trash') }), 'ลบ'));
-  return swipeRow(h('li.trow.sws', { style: { '--c': s.color || '#69778F', '--k': i } }, back, front), front, back);
+  return swipeRow(h('li.trow.sws', { 'data-fk': 't' + t.id, style: { '--c': s.color || '#69778F', '--k': i } }, back, front), front, back);
 }
 
 

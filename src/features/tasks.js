@@ -137,7 +137,7 @@ function pinCard(x, t, first) {
   }
   const nn = img ? notes.filter(n => n.kind === 'text' && n.text?.trim()).length : 0;
   const open = () => openTask(x.id);
-  const el = h('div.kl-card.kl-pin' + (img ? '' : '.is-note') + (done ? '.is-done' : '') + (x.id === flip ? (done ? '.just-done' : '.just-undone') : ''), { 'data-id': x.id, 'data-tone': ch.tone });
+  const el = h('div.kl-card.kl-pin' + (img ? '' : '.is-note') + (done ? '.is-done' : '') + (x.id === flip ? (done ? '.just-done' : '.just-undone') : ''), { 'data-id': x.id, 'data-fk': 'k' + x.id, 'data-tone': ch.tone });
   const chk = h('button.kl-chk' + (done ? '.is-on' : ''), { type: 'button', 'aria-pressed': String(done),
     'aria-label': done ? `${x.title} ส่งแล้ว (แตะเพื่อย้อนกลับ)` : `ส่ง ${x.title} แล้ว`, html: ic('check'), onclick: e => { e.stopPropagation(); toggleDone(x, el); } });
   // 0.57.11 เจ้าของ: "ให้พวกรายละเอียดชื่องานมาตรงนี้" → ชื่องาน วิชา จำนวนโน้ต และปุ่มส่ง ขึ้นไปอยู่บนสุดของการ์ด เหนือรูป
@@ -410,7 +410,9 @@ export function tasksView(root) {
   // ยังไม่ส่งก่อน (เลยกำหนด → วันนี้ → พรุ่งนี้ → … → ไม่มีกำหนด) · ส่งแล้วท้ายสุด
   list.sort((p, q2) => unpin(p) - unpin(q2) || seq.get(p.id) - seq.get(q2.id));
 
-  const cols = h('div.kl-cols' + (!root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : ''), h('div.kl-col'), h('div.kl-col'));
+  // 0.57.23 เปลี่ยนตัวกรอง: การ์ดที่ยังอยู่ไหลไปที่ใหม่ (glide) · เปลี่ยนทั้งชุด = ท่าเข้าเดิม
+  const onNow = new Set([...root.querySelectorAll('.kl-pin')].map(c => c.dataset.id)), swapAll = reflow && !list.some(x => onNow.has(x.id));
+  const cols = h('div.kl-cols' + (!root.querySelector('.kl-wrap') ? '.enter' : swapAll ? '.enter.swap' : ''), h('div.kl-col'), h('div.kl-col'));
   // 0.53.65 เล่นท่าเข้าเฉพาะการ์ดจอแรก (10 ใบแรก) · ใบที่อยู่นอกจอไม่เล่น (มองไม่เห็นอยู่แล้ว) — เดิมทุกใบเล่นพร้อมกัน งานเยอะ = เปิดหน้าคลังช้า
   const items = withAds(list), tok = ++drawTok;
   const mk = (it, i) => { const c = it.ad ? adCard(it.ad) : pinCard(it.x, t, i < 4); c.dataset.k = i; if (i < 10) c.style.setProperty('--i', i); else c.classList.add('kl-still'); return c; };
@@ -439,7 +441,7 @@ export function tasksView(root) {
       const was = S().prefs.board_order; app.store.setPref('board_order', null);
       toast('กลับไปเรียงตามวันส่งแล้ว', { label: 'เลิกทำ', run: () => app.store.setPref('board_order', was) });
     } }, 'เรียงตามวันส่ง')) : '',
-    list.length ? h('section.kl-board', { 'aria-label': mine ? 'งานเรียงตามที่คุณจัดไว้' : 'งานเรียงตามวันส่ง' }, cols)
+    list.length ? h('section.kl-board', { 'data-fbox': 'kl', 'aria-label': mine ? 'งานเรียงตามที่คุณจัดไว้' : 'งานเรียงตามวันส่ง' }, cols)
       : !all.length
         ? h('div.tk-empty', h('b', 'คลังยังว่าง'), h('small', 'ครูสั่งอะไร ถ่ายหรือจดไว้ตรงนี้ แอปเตือนก่อนส่งให้เอง'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('camera') }, 'ถ่ายโน้ต'), h('button.btn.ghost', { onclick: () => addTask('text') }, 'พิมพ์'),

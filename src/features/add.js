@@ -1,7 +1,7 @@
 // เพิ่มงาน 4 แบบ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป) → หน้าตรวจสอบ → บันทึก
 // + เพิ่มโน้ตให้งาน · แก้ไขงาน · ดูรูปเต็มจอ
 // กฎ: ไม่เดาเวลาเมื่อผู้ใช้ไม่ได้บอก (สเปก 3.1) · กดบันทึกซ้ำต้องไม่ได้งานซ้ำ · ข้อความที่พิมพ์ค้างต้องถามก่อนทิ้ง (สเปก 3)
-import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy, counter, inlineCheck, floatLabel } from '../ui/kit.js';
+import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy, counter, inlineCheck, floatLabel, leave } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
 import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, prepareImage } from './images.js';
@@ -509,7 +509,7 @@ export function viewPhoto(src, alt = 'รูปโน้ตของงาน', 
   const close = (fromPop = false) => {
     if (!box.isConnected) return;
     if (fromPop !== true) dropBack('viewer');
-    clearTimeout(tapTimer); box.remove(); document.removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize);
+    clearTimeout(tapTimer); leave(box); document.removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize);
   };
   document.addEventListener('keydown', onKey, true);
   addEventListener('resize', onResize);

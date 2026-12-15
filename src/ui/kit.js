@@ -239,6 +239,74 @@ export async function copyText(text, btn) {
   return true;
 }
 
+/* ---------- 0.57.23 ความลื่น (เจ้าของ: "ทำให้แอปดูสมูทในทุกจุด") ----------
+   แอปวาดหน้าใหม่ทั้งหน้าทุกครั้งที่ข้อมูลเปลี่ยน → ของเคยวาร์ป · glide จำตำแหน่งก่อนวาด แล้วไหลจากที่เดิมไปที่ใหม่ (transform/opacity ล้วน)
+   data-fk = กุญแจของชิ้น (ของเดิม = ไหล · ของใหม่ = ค่อย ๆ ขึ้น · หายไป = ค่อย ๆ จาง) · data-fbox = กล่องที่ชิ้นอยู่ (ที่วางเงาตอนจาง)
+   บล็อกใหญ่ของหน้า (ลูกตรงของ host) ได้กุญแจเองจากชื่อคลาส → มีอะไรแทรกเข้ามา ของข้างล่างไหลลงให้ */
+export const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE = 'cubic-bezier(.2,.8,.2,1)', gliding = new Map(), inGlide = new Set();
+const keyBlocks = host => { const n = {}; for (const el of host.children) if (!el.dataset.fk && el.classList[0]) { const c = el.classList[0]; n[c] = (n[c] || 0) + 1; el.dataset.fk = `§${c}${n[c]}`; } };
+export function glide(root, render, hostOf = r => r) {
+  if (inGlide.has(root)) return render(); // ซ้อนกัน (วาดห้อง → วาดเวที) = นับเป็นครั้งเดียว
+  if (!root?.isConnected || document.hidden || calmMotion() || !root.getClientRects().length) return render();
+  const near = r => r.height && r.bottom > -160 && r.top < innerHeight + 160;
+  // ในแผ่นล่าง: วัดเทียบขอบบนของแผ่น (แผ่นสูง/เตี้ยแบบไหลด้วย smoothHeight พร้อมกัน เวลาเท่ากัน → แถวที่อยู่กับที่ดูนิ่งจริง)
+  const sheet = root.closest('.modal'), top = () => sheet ? sheet.getBoundingClientRect().top : 0;
+  let g = gliding.get(root); // วาดซ้ำก่อนเฟรมถัดไป = ใช้ตำแหน่งที่จำไว้ตัวแรก
+  if (g) cancelAnimationFrame(g.raf);
+  else {
+    g = { was: new Map(), all: new Set(), top: top() }; const host = hostOf(root); if (host) keyBlocks(host);
+    for (const el of root.querySelectorAll('[data-fk]')) { const r = el.getBoundingClientRect(); g.all.add(el.dataset.fk); if (near(r)) g.was.set(el.dataset.fk, { r, el, box: el.parentNode.closest?.('[data-fbox]')?.dataset.fbox }); }
+    gliding.set(root, g);
+  }
+  inGlide.add(root);
+  let out; try { out = render(); } finally { inGlide.delete(root); }
+  g.raf = requestAnimationFrame(() => {
+    gliding.delete(root);
+    const host = hostOf(root); if (!g.was.size || !root.isConnected || !host || /\b(enter|rm-swap)\b/.test(root.className)) return; // เพิ่งเปลี่ยนหน้า = มีท่าเข้าของหน้าอยู่แล้ว
+    keyBlocks(host);
+    const els = [...root.querySelectorAll('[data-fk]')], item = k => k[0] !== '§', now = new Map(els.map(el => [el.dataset.fk, { el, r: el.getBoundingClientRect() }]));
+    const same = els.some(el => !item(el.dataset.fk) && g.all.has(el.dataset.fk)), kept = els.some(el => item(el.dataset.fk) && g.all.has(el.dataset.fk)); // ไม่มีชิ้นเดิมเหลือเลย = เปลี่ยนชุด ไม่ใช่ขยับ
+    const moved = new Map(), shift = top() - g.top;
+    for (const el of els) {
+      const k = el.dataset.fk, w = g.was.get(k), { r } = now.get(k), up = moved.get(el.parentNode.closest('[data-fk]')) || [0, 0];
+      if (!w) { moved.set(el, up); if (!g.all.has(k) && near(r) && (item(k) ? kept : same)) el.animate([{ opacity: 0, transform: 'translateY(6px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE }); continue; }
+      const d = [w.r.left - r.left, w.r.top - r.top + shift]; moved.set(el, d);
+      const x = d[0] - up[0], y = d[1] - up[1];
+      if (near(r) && (Math.abs(x) > 1 || Math.abs(y) > 1) && Math.abs(y) < innerHeight) el.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 300, easing: EASE });
+    }
+    if (kept) for (const [k, w] of g.was) {
+      const n = now.get(k); if (!item(k) || !w.box || (n && near(n.r)) || w.r.bottom < 0 || w.r.top > innerHeight) continue;
+      const sel = `[data-fbox="${CSS.escape(w.box)}"]`, box = root.matches(sel) ? root : root.querySelector(sel); if (!box || w.el.isConnected) continue;
+      const b = box.getBoundingClientRect(), o = w.el; delete o.dataset.fk; o.inert = true; o.setAttribute('aria-hidden', 'true'); o.classList.add('fk-bye');
+      Object.assign(o.style, { left: w.r.left - b.left - box.clientLeft + box.scrollLeft + 'px', top: w.r.top - b.top + shift - box.clientTop + box.scrollTop + 'px', width: w.r.width + 'px', height: w.r.height + 'px' });
+      box.append(o); leave(o);
+    }
+  });
+  return out;
+}
+/** เอาออกแบบค่อย ๆ จาง แล้วค่อยลบจริง */
+export function leave(el, ms = 160) {
+  el.inert = true; el.style.pointerEvents = 'none';
+  if (!document.hidden) el.animate([{ opacity: 1 }, { opacity: 0, ...(calmMotion() ? {} : { transform: 'scale(.98)' }) }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
+  setTimeout(() => el.remove(), ms);
+}
+/** แผ่นล่างสูงขึ้น/เตี้ยลงตามเนื้อหาแบบไหล (กาง "เพิ่มเติม" · ขึ้นข้อผิด · เพิ่ม/ลบแถว) · ดูขนาดจากเนื้อข้างใน แล้วขยับเฉพาะกรอบนอก */
+function smoothHeight(box) {
+  let last = 0, vh = innerHeight, a = null;
+  const step = () => {
+    if (a || !box.isConnected) return;
+    const n = box.offsetHeight, from = last; last = n;
+    if (!from || vh !== innerHeight || Math.abs(n - from) < 3 || !box.classList.contains('show') || document.hidden || calmMotion()) { vh = innerHeight; return; } // คีย์บอร์ดขึ้นลง = ตามจอทันที
+    if (box.getAnimations({ subtree: true }).some(t => /height|grid-template-rows/.test(t.transitionProperty || ''))) return; // ข้างในกางเองอยู่แล้ว = ตามไปทีละเฟรม ไม่ซ้อนสองท่า
+    a = box.animate([{ height: from + 'px' }, { height: n + 'px' }], { duration: 300, easing: EASE });
+    a.onfinish = a.oncancel = () => { a = null; step(); };
+  };
+  const ro = new ResizeObserver(step);
+  for (const el of [...box.querySelector('.mbody').children, ...box.querySelectorAll(':scope > .mfoot')]) ro.observe(el);
+  return () => ro.disconnect();
+}
+
 /* ---------- ประวัติของเบราว์เซอร์: ปุ่มย้อนกลับของเครื่องปิดกล่อง/ออกจากโหมดโน้ต ---------- */
 let skipPop = 0;
 const backHandlers = [], afterPop = [];
@@ -267,7 +335,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
   const scrim = h('div.mscrim');
   const box = h('section.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': label || title });
   const prevFocus = document.activeElement;
-  let closed = false;
+  let closed = false, unfit = () => {};
   const api = {
     box, setDirty: fn => { isDirty = fn; },
     close: async (force = false, fromPop = false) => {
@@ -277,7 +345,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
         const ok = await confirmBox({ title: 'ทิ้งข้อความที่พิมพ์ไว้?', body: 'ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อความจะหาย', ok: 'ทิ้ง', cancel: 'กลับไปแก้ต่อ', danger: true });
         if (!ok) return false;
       }
-      closed = true; if (cur === api) cur = null;
+      closed = true; if (cur === api) cur = null; unfit();
       if (!fromPop) dropBack('modal');
       box.classList.remove('show'); scrim.classList.remove('show');
       setTimeout(() => { box.remove(); scrim.remove(); }, 300);
@@ -294,6 +362,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
   document.body.append(scrim, box);
   document.addEventListener('keydown', onKey);
   requestAnimationFrame(() => { box.classList.add('show'); scrim.classList.add('show'); });
+  unfit = smoothHeight(box);
   pushBack({ modal: 1 });
   cur = api;
   return api;
@@ -304,7 +373,7 @@ onBack(() => { if (!cur) return false; cur.close(false, true); return true; });
 /* ---------- กล่องยืนยัน ---------- */
 export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยกเลิก', danger = false }) {
   return new Promise(resolve => {
-    const done = v => { wrap.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const done = v => { leave(wrap, 140); document.removeEventListener('keydown', onKey, true); resolve(v); };
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
     const okBtn = h('button.btn' + (danger ? '.danger' : '.primary'), { onclick: () => done(true) }, ok);
     const noBtn = h('button.btn.ghost', { onclick: () => done(false) }, cancel);

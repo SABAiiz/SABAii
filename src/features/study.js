@@ -8,7 +8,7 @@
 // 0.55.2 เจ้าของ: "ระบบเปิดไมค์ เปิดกล้อง คล้ายดิสคอร์ด" — กดไมค์ที่เปิดแล้ว = ปิดเสียง (กดกลับทันที ไม่ถามสิทธิ์ใหม่) · ปุ่มหูฟัง (ไม่ได้ยินใคร)
 //   วงเขียวรอบรูปตอนพูด · เลือกไมค์/กล้อง · ระดับเสียงรายคน · Ctrl+Shift+M / Ctrl+Shift+D · ไม่ได้รับสิทธิ์ = แผ่นบอกวิธีเปิด + ลองอีกครั้ง
 //   ผู้ใช้อาจเป็นเด็ก: ทุกอย่างปิดไว้ก่อน · กล้อง/จอถามก่อนครั้งแรก · มีป้ายแดง "เปิดอยู่" · ปิดเสียง/ซ่อนภาพรายคนได้ · คนที่บล็อกไว้ไม่ต่อด้วย
-import { h, ic, put, toast, openModal, closeModal, onBack, pushBack, dropBack, confirmBox, copyText } from '../ui/kit.js';
+import { h, ic, put, toast, openModal, closeModal, onBack, pushBack, dropBack, confirmBox, copyText, glide } from '../ui/kit.js';
 import { isBlocked } from './safety.js';
 import { isNative } from '../native.js';
 
@@ -89,6 +89,10 @@ function paint() {
   if (st) {
     const C = 2 * Math.PI * 14, part = (elapsed(st) % (25 * 60e3)) / (25 * 60e3);
     const sub = micLive() || av.scr ? [micLive() && 'ไมค์เปิดอยู่', av.scr && 'แชร์จออยู่'].filter(Boolean).join(' · ') : ps.length ? `อ่านอยู่กับเพื่อน ${ps.length} คน` : 'อ่านอยู่ · ยังไม่มีเพื่อนมานั่ง';
+    // 0.57.23 เดินทุกวินาที = เปลี่ยนแค่ตัวเลขกับวงแหวน (เดิมสร้างปุ่มใหม่ทุกวินาที กดตรงจังหวะพอดีแล้วปุ่มหลุด)
+    const off = (C * (1 - part)).toFixed(1), sig = [roomId(), st.pausedAt ? 1 : 0, sub, micLive() || av.scr ? 1 : 0].join('|');
+    if (bar.dataset.sig === sig && bar.firstChild) { const n = bar.querySelector('.num'), t = st.pausedAt ? 'พักอยู่' : clock(elapsed(st)); if (n.textContent !== t) n.textContent = t; bar.querySelector('circle.on').setAttribute('stroke-dashoffset', off); return; }
+    bar.dataset.sig = sig;
     put(bar, h('button.sb-main', { onclick: openRoom, 'aria-label': `เปิดห้องอ่าน · ${sub}` }, // 0.57.22 เหลืออันเล็ก (เจ้าของ) ข้อความย่อยอยู่ในชื่อปุ่มสำหรับโปรแกรมอ่านจอ
       h('span.sb-ring', { html: `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle class="on" cx="16" cy="16" r="14" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - part)).toFixed(1)}"/></svg>` }),
       h('span.sb-t', h('b.num', st.pausedAt ? 'พักอยู่' : clock(elapsed(st))), h('small' + (micLive() || av.scr ? '.live' : ''), sub))),
@@ -96,6 +100,7 @@ function paint() {
       micLive() || av.scr ? h('button.sb-live', { onclick: () => { setAv('mic', false); setAv('scr', false); }, 'aria-label': 'ปิดไมค์และหยุดแชร์จอ', html: ic('mic') }) : '',
       h('button.sb-pause', { onclick: togglePause, 'aria-label': st.pausedAt ? 'อ่านต่อ' : 'พัก', html: ic(st.pausedAt ? 'play' : 'pause') }));
   } else {
+    bar.dataset.sig = '';
     put(bar, h('button.sb-main', { onclick: pickWhat, 'aria-label': 'อ่านด้วยกัน เข้าไปนั่ง' },
       ps.length ? faces : h('span.sb-ico', { html: ic('clock') }),
       h('span.sb-t', h('b', 'อ่านด้วยกัน'), h('small', ps.length ? `${ps.length} คนนั่งอ่านอยู่` : 'ยังไม่มีใครนั่ง · เริ่มเป็นคนแรก'))),
@@ -195,13 +200,14 @@ function seat(p) {
   const inner = [h('span.st-face' + (talking.has(p.id) ? '.talk' : ''), ctx.face(p, matchMedia('(min-width: 700px)').matches ? 68 : 52, false), marks(a), mutedU.has(p.id) ? h('span.st-muted', { html: SVG.micOff }) : ''),
     h('b', p.me ? 'ฉัน' : p.name), h('small', label), h('span.st-what', s.what || '')];
   // แตะเพื่อน = ปิดเสียง/ซ่อนภาพของคนนั้น (เฉพาะในเครื่องเรา)
-  return p.me ? h('div.st-seat.me' + (s.paused ? '.paused' : ''), { 'data-id': p.id }, inner)
-    : h('button.st-seat' + (s.paused ? '.paused' : ''), { type: 'button', 'data-id': p.id, 'aria-label': `${p.name}${said ? ' · ' + said : ''} · ตัวเลือก`, onclick: () => { whoFor = p.id; drawWho(); } }, inner);
+  return p.me ? h('div.st-seat.me' + (s.paused ? '.paused' : ''), { 'data-id': p.id, 'data-fk': 'p' + p.id }, inner)
+    : h('button.st-seat' + (s.paused ? '.paused' : ''), { type: 'button', 'data-id': p.id, 'data-fk': 'p' + p.id, 'aria-label': `${p.name}${said ? ' · ' + said : ''} · ตัวเลือก`, onclick: () => { whoFor = p.id; drawWho(); } }, inner);
 }
 const AV = { mic: ['ไมค์', 'mic'], cam: ['กล้อง', 'cam'], scr: ['แชร์จอ', 'scr'] };
 const canScreen = () => !!navigator.mediaDevices?.getDisplayMedia && !matchMedia('(pointer: coarse) and (max-width: 820px)').matches;
 const canMedia = () => !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection === 'function';
-function drawRoom() {
+const drawRoom = () => { if (overlay && st) glide(overlay, roomNow); };
+function roomNow() {
   if (!overlay || !st) return;
   const ps = people(), n = Math.max(6, ps.length + (ps.length % 2 ? 1 : 2)); // มีที่ว่างเหลือเสมอ
   const seats = Array.from({ length: Math.min(n, 10) }, (_, i) => ps[i] || null);
@@ -653,7 +659,8 @@ function tiles() {
   for (const p of peers.values()) if (p.on.cam && !hiddenU.has(p.uid) && live(p.media.cam)) out.push({ key: p.pid + ':cam', uid: p.uid, label: nameOf(p.uid), media: vid(p.pid + ':cam', p.media.cam) });
   return out;
 }
-function drawStage() {
+const drawStage = () => { if (overlay && stage) glide(overlay, stageNow); };
+function stageNow() {
   if (!stage || !overlay) return;
   const ts = tiles();
   if (focus && !ts.some(t => t.key === focus)) focus = null;
