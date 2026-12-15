@@ -3,7 +3,7 @@
 //   ครูกำลังสั่งงาน : ฟังยาว ๆ ท้ายคาบ · เบราว์เซอร์หยุดเองตอนเงียบ → ฟังต่อให้จนกว่าจะกดหยุด
 //                    แยกงานด้วย tasksFromSpeech · ทุกงานเก็บประโยคที่ครูพูดจริงเป็นโน้ต
 // ไม่เก็บไฟล์เสียง — Web Speech ของเบราว์เซอร์ถอดเสียงให้ (บน Chrome ส่งเสียงไปถอดที่เซิร์ฟเวอร์ของผู้ผลิตเบราว์เซอร์)
-import { h, toast, openModal, closeModal, badge } from '../ui/kit.js';
+import { h, toast, openModal, closeModal, badge, floatLabel } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
 import { tasksFromSpeech } from '../domain/speech.js';
 import { newId } from '../domain/tasks.js';
@@ -136,7 +136,7 @@ export async function listenTask({ room = null } = {}) {
   ta.addEventListener('input', () => { if (!listening) prefix = ta.value.trim(); paint(); });
   openModal({
     title: 'พูดงาน',
-    body: h('div', segBox, h('div.lbar', status, toggleBtn), ta, preview, tg.el,
+    body: h('div', segBox, h('div.lbar', status, toggleBtn), floatLabel(ta, 'ข้อความที่ได้ยิน', 'up'), preview, tg.el,
       h('p.lnote', 'ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้ (ต้องต่อเน็ต)')),
     foot: saveBtn,
     isDirty: () => !saving && !!ta.value.trim(),

@@ -4,7 +4,7 @@
 //   หลังบ้าน: supabase/migrations/20261130_0006_rooms.sql (room_mine · room_create · room_join · room_view · room_card_*)
 //   0.24.1 ออนไลน์แบบสด: data/live.js (Supabase Realtime presence) — เปิดแอปอยู่ = จุดเขียวทันที ปิดแอป = เทา · มีคนเพิ่ม/ติ๊กการ์ด = เพื่อนเห็นทันที
 //   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · 0.25 หน้าโปรไฟล์ (features/profile.js) · 0.26 อ่านด้วยกัน (features/study.js)
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, inlineCheck } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel } from '../ui/kit.js';
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 import { attachStudy, studyChanged, studyCast, studyStart, studyInfo, studyOpen } from './study.js';
@@ -882,7 +882,7 @@ function createSheet() {
     closeModal(); await exitSettings(); rm.lane = 'todo'; await pickRoom(r.id); inviteSheet(r);
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  openModal({ title: 'สร้างห้อง', body: h('div', h('p.rm-grp', 'ห้องนี้ใช้ทำอะไร'), types, h('p.rm-grp', 'ชื่อห้อง'), inp, h('p.muted', 'สร้างแล้วส่งรหัสให้เพื่อนในกลุ่ม LINE')), foot: h('button.btn.primary', { id: 'rm-create-go', onclick: go }, 'สร้างห้อง') });
+  openModal({ title: 'สร้างห้อง', body: h('div', h('p.rm-grp', 'ห้องนี้ใช้ทำอะไร'), types, floatLabel(inp, 'ชื่อห้อง'), h('p.muted', 'สร้างแล้วส่งรหัสให้เพื่อนในกลุ่ม LINE')), foot: h('button.btn.primary', { id: 'rm-create-go', onclick: go }, 'สร้างห้อง') });
 }
 function joinSheet(pre = '') {
   const inp = h('input.field.rm-code-in', { id: 'rm-code', value: pre, maxlength: 6, placeholder: 'รหัส 6 ตัว', 'aria-label': 'รหัสห้อง', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
@@ -895,7 +895,7 @@ function joinSheet(pre = '') {
     closeModal(); await exitSettings(); toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id);
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', inp, codeOk.err, h('p.muted', pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (ปุ่ม "ชวน" มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
+  openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', floatLabel(inp, 'รหัส 6 ตัว', 'mid'), codeOk.err, h('p.muted', pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (ปุ่ม "ชวน" มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
   if (!pre) setTimeout(() => inp.focus(), 300);
 }
 function inviteSheet(room = rm.view?.room) {
@@ -1135,7 +1135,7 @@ function renameSheet() {
   const inp = h('input.field', { id: 'rm-rename', maxlength: 40, value: room.name, 'aria-label': 'ชื่อห้อง', autocomplete: 'off' });
   const go = async () => { if (!inp.value.trim()) return inp.focus(); if (await call('room_rename', { p_room: room.id, p_name: inp.value.trim() }, 'เปลี่ยนชื่อห้องแล้ว')) { closeModal(); live?.cardsChanged(); load(true); } };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  openModal({ title: 'เปลี่ยนชื่อห้อง', body: h('div', inp), foot: h('button.btn.primary', { id: 'rm-rename-go', onclick: go }, 'บันทึก') });
+  openModal({ title: 'เปลี่ยนชื่อห้อง', body: h('div', floatLabel(inp, 'ชื่อห้อง')), foot: h('button.btn.primary', { id: 'rm-rename-go', onclick: go }, 'บันทึก') });
   setTimeout(() => inp.select(), 300);
 }
 async function resetCode() {
@@ -1371,10 +1371,10 @@ function editSheet(c) {
   title.onkeydown = e => { if (e.key === 'Enter') go(); };
   const pendNote = stateOf(c) === 'pending' && !isMod() && (c.yes || []).length ? h('p.rm-tip', 'แก้ชื่อหรือวันส่ง = เพื่อนต้องยืนยันใหม่ (ยืนยันของเดิมไว้)') : '';
   openModal({ title: ev ? 'แก้นัด' : 'แก้การ์ด', isDirty: dirty, body: h('div.rm-form',
-    title, counter(title),
+    floatLabel(title, ev ? 'ชื่อนัด' : 'ชื่องาน'), counter(title),
     kind === 'class' && !ev ? [h('p.rm-grp', 'วิชา'), chips] : '',
-    h('p.rm-grp', ev ? 'วันนัด' : 'กำหนดส่ง'), date,
-    ev ? [h('p.rm-grp', 'เวลา · ที่ไหน'), h('div.row2', timeIn, placeIn)] : '',
+    floatLabel(date, ev ? 'วันนัด' : 'กำหนดส่ง'),
+    ev ? h('div.row2', floatLabel(timeIn, 'เวลา'), floatLabel(placeIn, 'ที่ไหน')) : '',
     pendNote,
     locked ? h('p.rm-tip', 'การ์ดนี้เพื่อนยืนยันแล้ว เปลี่ยนชื่อหรือวันส่งได้เฉพาะหัวห้อง ผู้ดูแล หรือคนจด · ถ้าผิด บอกหัวห้องให้แก้ หรือเพิ่มการ์ดใหม่') : '',
     h('p.rm-tip', c.mine ? 'เพื่อนในห้องเห็นการ์ดที่แก้ทันที' : `คุณเป็น${ROLES[myRole()][1]} แก้การ์ดของ${c.by || 'เพื่อน'}ได้ · การ์ดจะบอกว่าแก้แล้ว`)),
@@ -1496,12 +1496,12 @@ function addSheet() {
   let src = 'teacher', forced = false, ckind = 'task';
   const owners = new Set();
   const timeIn = timeField({ id: 'rm-card-time', label: 'เวลา' });
-  const placeIn = h('input.field', { id: 'rm-card-place', maxlength: 60, placeholder: 'ที่ไหน เช่น ห้องดนตรี ตึก 3', 'aria-label': 'ที่ไหน', autocomplete: 'off' });
-  const evBox = h('div.rm-evbox', { hidden: true }, h('p.rm-grp', 'เวลา · ที่ไหน'), h('div.row2', timeIn, placeIn));
-  const dueLab = h('p.rm-grp', 'กำหนดส่ง');
+  const placeIn = h('input.field', { id: 'rm-card-place', maxlength: 60, placeholder: 'เช่น ห้องดนตรี ตึก 3', 'aria-label': 'ที่ไหน', autocomplete: 'off' });
+  const evBox = h('div.rm-evbox', { hidden: true }, h('div.row2', floatLabel(timeIn, 'เวลา'), floatLabel(placeIn, 'ที่ไหน')));
+  const dueBox = floatLabel(date, 'กำหนดส่ง'), titleBox = floatLabel(title, 'ชื่องาน');
   const ckinds = h('div.rm-seg.rm-ckind', { role: 'group', 'aria-label': 'การ์ดแบบไหน' }, [['task', 'งานที่ต้องส่ง'], ['event', 'นัด']].map(([k, label]) => h('button', { type: 'button', 'data-ck': k, 'aria-pressed': String(k === ckind), onclick: e => {
     ckind = k; ckinds.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
-    evBox.hidden = k !== 'event'; dueLab.textContent = k === 'event' ? 'วันนัด' : 'กำหนดส่ง';
+    evBox.hidden = k !== 'event'; dueBox.setLabel(k === 'event' ? 'วันนัด' : 'กำหนดส่ง'); titleBox.setLabel(k === 'event' ? 'ชื่อนัด' : 'ชื่องาน');
     title.placeholder = k === 'event' ? 'เช่น ซ้อมใหญ่ก่อนงานกีฬาสี' : 'เช่น ส่งคลิปซ้อมเพลงที่ 2';
   } }, label)));
   const ownChips = h('div.rm-chips.rm-owners-pick', { role: 'group', 'aria-label': 'ใครทำ' }, (rm.view.members || []).map(m => h('button', { type: 'button', 'aria-pressed': 'false', onclick: e => {
@@ -1565,8 +1565,8 @@ function addSheet() {
   const tip = kind === 'group' ? 'การ์ดขึ้นให้ทั้งกลุ่มทันที · คนที่เลือกได้แจ้งเตือนว่าต้องทำส่วนนี้'
     : myRole() === 'member' ? `การ์ดของคุณจะ "รอยืนยัน" จนเพื่อนกด ${yesWord().slice(2)} 2 คน แล้วจึงขึ้นให้ทั้งห้อง` : `คุณเป็น${ROLES[myRole()][1]} การ์ดขึ้นให้ทั้งห้องทันที`;
   openModal({ title: kind === 'class' ? 'เพิ่มการ์ดให้ทั้งห้อง' : kind === 'club' ? 'เพิ่มงานหรือนัด' : 'เพิ่มงานของกลุ่ม', body: h('div.rm-form',
-    kind === 'club' ? ckinds : '', title, counter(title),
-    kind === 'class' ? [h('p.rm-grp', 'วิชา'), chips] : '', dueLab, date, evBox,
+    kind === 'club' ? ckinds : '', titleBox, counter(title),
+    kind === 'class' ? [h('p.rm-grp', 'วิชา'), chips] : '', dueBox, evBox,
     kind === 'group' ? [h('p.rm-grp', 'ใครทำ (เลือกได้หลายคน · ไม่เลือกก็ได้)'), ownChips] : '',
     shotBox, kind === 'class' ? [h('p.rm-grp', 'รู้มาจากไหน'), srcs] : '', dupBox,
     h('p.rm-tip', tip)),

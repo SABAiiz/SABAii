@@ -6,7 +6,7 @@
 //   · ปุ่มถามสำเร็จรูป 1 แตะ · ถาม "ส่งวันไหน/ใครเสร็จ" → แอปตอบจากการ์ดให้เอง
 //   · อีโมจิใต้ข้อความ · ส่งรูป · แก้ไข/ลบ · "… กำลังพิมพ์" · เลขยังไม่อ่าน + เลข @ ถึงฉัน · หัวห้อง/ผู้ดูแลลบข้อความใครก็ได้ เพิ่ม/แก้ช่องได้
 //   หลังบ้าน: supabase/migrations/20261202_0014_room_chat.sql (room_chat_* · room_channel_*) · ส่งสดผ่านช่องเดียวกับห้อง (data/live.js: broadcast "chat" / "typing")
-import { h, ic, icon, glyph, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet } from '../ui/kit.js';
+import { h, ic, icon, glyph, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, floatLabel } from '../ui/kit.js';
 import { smallPhoto } from '../data/cloud.js';
 import { pickImage, prepareImage } from './images.js';
 import { viewPhoto } from './add.js';
@@ -833,7 +833,7 @@ function chanEdit(c) {
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   openModal({ title: c ? `แก้หัวข้อ ${c.name}` : 'เพิ่มหัวข้อคุย', body: h('div.ch-cform',
-    inp,
+    floatLabel(inp, 'ชื่อหัวข้อ'),
     h('div.ch-whobox', h('p.rm-grp', 'ใครพิมพ์ในหัวข้อนี้ได้'), seg, tip),
     c ? h('button.linkbtn.danger', { onclick: async () => {
       closeModal();

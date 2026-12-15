@@ -5,7 +5,7 @@
 //   0.15.1: รหัสอีเมลรับ 6–8 หลัก (Supabase ตั้งความยาวได้ — ค่าตอนนี้ 8) · ครบ 8 ส่งเอง · 6–7 กดยืนยัน
 //   หน้าแนะนำ → "ลองใช้เลย" → หน้านี้ → Google/Facebook/Apple/อีเมล → แบบสอบถาม (ครั้งแรก) → แอป
 //   หลุดจากระบบกลางทาง → หน้านี้ (แบบ "อีกครั้ง") ทับแอป ข้อมูลในเครื่องยังอยู่
-import { h, ic, busy, inlineCheck } from '../ui/kit.js';
+import { h, ic, busy, inlineCheck, floatLabel } from '../ui/kit.js';
 import { previewBlur, previewSrc } from '../ui/load-art.js';
 import { isNative, openSheet, NATIVE_RETURN } from '../native.js'; // 0.53.70 แอป Android แท้
 
@@ -69,7 +69,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
   const inAppNote = !inSocial ? '' : h('div.lg-inapp', { role: 'note' },
     h('p', `เปิดอยู่ในแอป${inLine ? ' LINE' : ''} จึงเข้าด้วย Google จากหน้านี้ไม่ได้`),
     inLine ? h('a.lg-btn', { id: 'lg-external', href: outside }, 'เปิดใน Chrome / Safari') : h('p', 'กด ⋯ มุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์" หรือใช้อีเมลด้านล่าง'));
-  const emailIn = h('input.lg-in', { id: 'acc-email-in', type: 'email', inputmode: 'email', autocomplete: 'email', placeholder: 'อีเมลของคุณ', 'aria-label': 'อีเมล', required: true });
+  const emailIn = h('input.lg-in', { id: 'acc-email-in', type: 'email', inputmode: 'email', autocomplete: 'email', placeholder: 'name@gmail.com', 'aria-label': 'อีเมล', required: true });
   const codeIn = h('input.lg-in.code', { id: 'acc-code-in', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 8, placeholder: 'รหัสจากอีเมล', 'aria-label': 'รหัสจากอีเมล' });
   // บัญชีผู้ตรวจของ Google Play: อีเมลนี้ = กรอกรหัสผ่านแทนการส่งรหัสทางอีเมล (ผู้ตรวจเปิดอีเมลของเราไม่ได้)
   const passIn = h('input.lg-in', { id: 'acc-pass-in', type: 'password', autocomplete: 'current-password', placeholder: 'รหัสผ่าน', 'aria-label': 'รหัสผ่าน' });
@@ -79,14 +79,14 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
   showPass(false);
   const emailOk = inlineCheck(emailIn, v => EMAIL_RE.test(v.trim()) ? '' : 'อีเมลยังไม่ครบ เช่น name@gmail.com');
   const passBtn = h('button.lg-btn', { id: 'acc-pass', type: 'submit' }, h('span.lg-lbl', 'เข้าสู่ระบบ'));
-  const stepPass = h('form.lg-form', { novalidate: true, hidden: true }, h('div.lg-pw', passIn, eye), passBtn);
+  const stepPass = h('form.lg-form', { novalidate: true, hidden: true }, h('div.lg-pw', floatLabel(passIn, 'รหัสผ่าน'), eye), passBtn);
   const sendBtn = h('button.lg-btn', { id: 'acc-send', type: 'submit' }, h('span.lg-lbl', 'ส่งรหัสไปที่อีเมล'));
   const okBtn = h('button.lg-btn', { id: 'acc-verify', type: 'submit' }, h('span.lg-lbl', 'ยืนยัน'));
   const sentTo = h('p.lg-note');
   const back = h('button.lg-link', { type: 'button' }, 'ย้อนกลับ');
   const resend = h('button.lg-link', { type: 'button' }, 'ส่งรหัสอีกครั้ง');
-  const stepEmail = h('form.lg-form', { novalidate: true }, h('div', emailIn, emailOk.err), sendBtn);
-  const stepCode = h('form.lg-form', { novalidate: true, hidden: true }, sentTo, codeIn, okBtn);
+  const stepEmail = h('form.lg-form', { novalidate: true }, h('div', floatLabel(emailIn, 'อีเมลของคุณ'), emailOk.err), sendBtn);
+  const stepCode = h('form.lg-form', { novalidate: true, hidden: true }, sentTo, floatLabel(codeIn, 'รหัสจากอีเมล', 'mid'), okBtn);
   const mailBox = h('div.lg-mail', { hidden: true }, stepEmail, stepCode, stepPass, h('div.lg-links', back, resend));
   const busyBtn = (b, on, text) => { busy(b, on); b.querySelector('.lg-lbl').textContent = text; }; // 0.52 วงหมุนหน้าข้อความ
 

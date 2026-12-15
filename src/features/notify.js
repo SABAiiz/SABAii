@@ -4,7 +4,7 @@
 //   เปิด/ปิด = ของเครื่องนี้: ขออนุญาต → pushManager.subscribe (กุญแจจาก push_public_key) → push_subscribe (เขตเวลา)
 //   เซิร์ฟเวอร์ (supabase/functions/push-reminders) เช็กทุก 5 นาที → ถึงเวลาเตือนรายงานที่ตั้งไว้ = ส่ง · แจ้งเตือนของห้อง
 //   iPhone ต้องเพิ่มลงหน้าจอโฮมก่อน (iOS 16.4+)
-import { h, put, toast, openModal, whileBusy } from '../ui/kit.js';
+import { h, put, toast, openModal, whileBusy, floatLabel } from '../ui/kit.js';
 import { app, S } from './shared.js';
 import { parseRemind } from '../domain/remind-parse.js';
 import { startListening, speechSupported } from './voice.js';
@@ -237,7 +237,7 @@ export function taskRemindModal(t) {
   const heard = h('div.tr-heard');
   const mic = h('button.tr-mic', { type: 'button', id: 'tr-mic', 'aria-label': 'แตะแล้วพูดเวลา', html: MIC, onclick: () => (rec ? (stop(), say('แตะไมค์แล้วพูดเวลา')) : listen()) });
   const say = (msg, bad = false) => { st.textContent = msg; st.classList.toggle('bad', bad); };
-  const input = h('input.field', { id: 'tr-text', placeholder: 'หรือพิมพ์ เช่น 6 โมงเย็น', 'aria-label': 'พิมพ์เวลาเตือน', enterkeyhint: 'done',
+  const input = h('input.field', { id: 'tr-text', placeholder: 'เช่น 6 โมงเย็น', 'aria-label': 'พิมพ์เวลาเตือน', enterkeyhint: 'done',
     onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); apply(input.value, true); } } });
 
   async function apply(text, gesture = false) {
@@ -293,7 +293,7 @@ export function taskRemindModal(t) {
         stop(); await app.store.patchTask(t.id, { remind_at: null }); api?.close(true); app.sync?.syncNow?.(); toast('ยกเลิกเตือนงานนี้แล้ว'); } }, 'ไม่เตือนงานนี้')) : '',
       mic, st, heard,
       h('div.tr-ex', EXAMPLES.map(x => h('button', { type: 'button', onclick: () => apply(x, true) }, x))),
-      h('div.tr-type', input, h('button.btn.primary', { type: 'button', id: 'tr-set', onclick: () => apply(input.value, true) }, 'ตั้ง')));
+      h('div.tr-type', floatLabel(input, 'หรือพิมพ์เวลาเตือน'), h('button.btn.primary', { type: 'button', id: 'tr-set', onclick: () => apply(input.value, true) }, 'ตั้ง')));
   }
   paint();
   api = openModal({ title: 'จะให้เตือนตอนไหน', body, onClose: stop });

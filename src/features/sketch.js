@@ -1,7 +1,7 @@
 // สมุดจด (0.10) — เขียนในสมุดเหมือนแอปโน้ต: ปากกา · ปากกาเน้น · ยางลบ · บ่วงเลือก/ย้าย/ย่อขยาย · รูปทรง · ข้อความ · รูป · เลิกทำ/ทำซ้ำ · กระดาษ 4 แบบ
 // เปลี่ยนหน้าแบบพลิกกระดาษ (ปุ่ม ‹ › · ปัดสองนิ้ว · ใช้ปากกาสไตลัสอยู่ = ปัดนิ้วเดียวได้) · ออก = หน้าเขียนย่อลงไปเป็นภาพย่อในหน้า "ทุกหน้า" ของสมุด
 // เส้น/ข้อความเก็บเป็นหน่วยหน้ากระดาษ (domain/pages.js) วาดใหม่ได้ทุกขนาดจอ · ระหว่างเขียนบันทึกเงียบ ๆ ทุก 0.4 วินาที
-import { h, put, toast, confirmBox, openModal, closeModal, onBack, pushBack, dropBack } from '../ui/kit.js';
+import { h, put, toast, confirmBox, openModal, closeModal, onBack, pushBack, dropBack, floatLabel } from '../ui/kit.js';
 import { app, S, subj } from './shared.js';
 import { pickImage, prepareImage } from './images.js';
 import { relDay, toYMD, MONTH_SHORT, beYear } from '../domain/dates.js';
@@ -2081,12 +2081,13 @@ const settled = () => new Promise(res => {
 /** กล่องเล่มใหม่ (โปรเจกต์ / วิชาใหม่) — หรือแก้ชื่อและสีของโปรเจกต์ (ส่ง b) */
 export function bookDialog(b = null) {
   const st = { kind: 'project', title: b?.title || '', color: b?.color || SUBJECT_COLORS[(S().books.length + 4) % SUBJECT_COLORS.length], paper: b?.paper || 'lined', cover: true };
-  const name = h('input.bk-in', { value: st.title, maxLength: 40, 'aria-label': 'ชื่อ', oninput: e => { st.title = e.target.value; prev(); } });
+  const name = h('input.bk-in', { value: st.title, maxLength: 40, 'aria-label': 'ชื่อ', oninput: e => { st.title = e.target.value; prev(); } }), nameBox = floatLabel(name, 'ชื่อ');
   const pv = h('div.nb-book.big', { 'aria-hidden': 'true' });
   const prev = () => {
     pv.style.setProperty('--c', st.color);
     put(pv, h('b', st.title.trim() || (st.kind === 'subject' ? 'วิชาใหม่' : 'โปรเจกต์')), h('small', st.kind === 'subject' ? 'วิชา' : 'โปรเจกต์'));
-    name.placeholder = st.kind === 'subject' ? 'ชื่อวิชา เช่น ประวัติศาสตร์' : 'เช่น โครงงานวิทย์ · ติวสอบเข้า';
+    nameBox.setLabel(st.kind === 'subject' ? 'ชื่อวิชา' : 'ชื่อโปรเจกต์');
+    name.placeholder = st.kind === 'subject' ? 'เช่น ประวัติศาสตร์' : 'เช่น โครงงานวิทย์ · ติวสอบเข้า';
   };
   const seg = b ? null : h('div.nb-seg');
   const paintSeg = () => seg && put(seg, [['project', 'โปรเจกต์'], ['subject', 'วิชาใหม่']].map(([k, l]) =>
@@ -2119,7 +2120,7 @@ export function bookDialog(b = null) {
   openModal({
     title: b ? 'แก้โปรเจกต์' : 'เล่มใหม่', label: b ? 'แก้โปรเจกต์' : 'สร้างเล่มใหม่',
     isDirty: () => !b && !!st.title.trim(),
-    body: h('div.bk-form', seg, h('div.bk-pv', pv), name, h('p.bk-lb', 'สีปก'), colors,
+    body: h('div.bk-form', seg, h('div.bk-pv', pv), nameBox, h('p.bk-lb', 'สีปก'), colors,
       b ? '' : [h('p.bk-lb', 'หน้าแรก'), firsts, h('p.bk-lb', 'กระดาษ'), papers]),
     foot: go,
   });

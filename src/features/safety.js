@@ -3,7 +3,7 @@
 //   รายงานครบ 3 คน = ซ่อนข้อความ/การ์ดทันที (เซิร์ฟเวอร์ทำเอง)
 //   บล็อก = ไม่เห็นข้อความแชทและโน้ตที่แชร์ของคนนั้น · เลิกเป็นเพื่อน · แอด/ค้นหากันไม่ได้ · ไม่เด้งแจ้งเตือนแชทจากเขา (ยังอยู่ห้องเดียวกันได้)
 //   หลังบ้าน: supabase/migrations/20261203_0019_safety.sql (report_content · user_block · blocks_mine)
-import { h, ic, put, toast, openModal, closeModal, confirmBox, busy, whileBusy, counter } from '../ui/kit.js';
+import { h, ic, put, toast, openModal, closeModal, confirmBox, busy, whileBusy, counter, floatLabel } from '../ui/kit.js';
 import { app } from './shared.js';
 
 export const REASONS = [
@@ -35,7 +35,7 @@ export const isBlocked = id => !!id && !!blocked?.has(id);
 export function reportSheet({ kind, id, who = null, onDone } = {}) {
   let reason = '';
   const send = h('button.btn.primary.wide', { id: 'rp-send', disabled: true, onclick: go }, 'ส่งรายงาน');
-  const more = h('textarea.field.short', { id: 'rp-more', rows: 3, maxlength: 500, placeholder: 'เล่าเพิ่มได้ (ไม่บังคับ)', 'aria-label': 'รายละเอียดเพิ่มเติม' });
+  const more = h('textarea.field.short', { id: 'rp-more', rows: 3, maxlength: 500, 'aria-label': 'รายละเอียดเพิ่มเติม' });
   const opts = h('div.rp-reasons', { role: 'radiogroup', 'aria-label': 'เหตุผล' }, REASONS.map(([k, label]) =>
     h('button.rp-reason', { type: 'button', role: 'radio', 'aria-checked': 'false', 'data-k': k, onclick: e => {
       reason = k; send.disabled = false;
@@ -43,7 +43,7 @@ export function reportSheet({ kind, id, who = null, onDone } = {}) {
     } }, h('i'), label)));
   openModal({ title: `รายงาน${WHAT[kind] || ''}นี้`, label: 'รายงาน', isDirty: () => !!more.value.trim(), body: h('div.rp',
     h('p.muted', 'ผู้ดูแล SABAii จะตรวจภายใน 24 ชั่วโมง · คนที่ถูกรายงานไม่รู้ว่าใครรายงาน'),
-    opts, more, counter(more),
+    opts, floatLabel(more, 'เล่าเพิ่มได้ (ไม่บังคับ)'), counter(more),
     h('p.rp-help', 'ถ้ามีคนกำลังตกอยู่ในอันตราย โทร 191 · อยากคุยเรื่องเครียด โทร 1323 (สายด่วนสุขภาพจิต ฟรี 24 ชม.)')),
     foot: send });
   async function go() {

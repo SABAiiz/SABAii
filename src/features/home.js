@@ -4,14 +4,14 @@
 //                        แผ่นเหลือการ์ดงาน: เพิ่มโน้ต รูป/ข้อความ/เสียง + ทำเลย (จับเวลา) → เสร็จแล้ว
 //   0.42 ดึงลง = "กำแพงโน้ต" แบบบอร์ด Pinterest (เจ้าของ: "จากที่เป็นโน้ตเดียวแล้วเลื่อน ลองทำสไตล์คล้าย pinterest")
 //        โน้ตทุกงานเรียง 2 คอลัมน์สูงไม่เท่ากันตามรูปจริง · กรองตามวิชา · แตะโน้ต = เปิดหน้างานนั้น (หน้าเดิม) · ย้อนกลับ = กลับกำแพง
-import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen } from '../ui/kit.js';
+import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen, swipeRow, rowSwiping } from '../ui/kit.js';
 import { daysBetween, monthGrid, MONTH_LONG, MONTH_SHORT, beYear } from '../domain/dates.js';
 import { focusElapsed, focusPlan, durText } from '../domain/tasks.js';
 import { toneOf } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
 import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-import { addTask, addNote, editTask, editNote, noteEl } from './add.js';
+import { addTask, addNote, editTask, editNote, noteEl, dropTask, moveDue } from './add.js';
 import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
 import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
@@ -225,6 +225,7 @@ function initSheetDrag() {
   });
   addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
+    if (rowSwiping() && !drag.moved) { drag = null; return; } // 0.57.14 นิ้วกำลังปัดแถวงานไปข้าง ๆ = แผ่นอยู่นิ่ง
     const dy = e.clientY - drag.y;
     if (!drag.moved) {
       if (Math.abs(dy) < 6) return;
@@ -280,6 +281,7 @@ function initSheetDrag() {
   }, { passive: true });
   paneHome.addEventListener('touchmove', e => {
     if (!tp) return;
+    if (rowSwiping() && !tp.active) { tp = null; return; }
     const y = e.touches[0].clientY, dy = y - tp.y0;
     if (!tp.active) {
       if (paneHome.scrollTop > 0 || dy < -4) { tp = null; return; }
@@ -644,7 +646,7 @@ function dueCal(open, td) {
  *  มีรูปโน้ตแทนป้าย = บอกวิชาในบรรทัดเล็กแทน · ปุ่มขวา = ลูกศรเปิดงาน (เดิมสามเหลี่ยมคล้ายปุ่มเล่นวิดีโอ) */
 function taskRow(t, i) {
   const s = subj(t.subject_id), th = thumbOf(t, i < TOP), doing = t.status === 'doing';
-  return h('li.trow', { style: { '--c': s.color || '#69778F', '--k': i } },
+  const front = h('div.tsw',
     h('button.main', { onclick: () => openNotes(t.id) }, th || badge(s),
       h('div', h('b', t.pinned_at ? h('span', { html: ic('pin'), class: 'pinmark', 'aria-label': 'ปักหมุด' }) : '', t.title),
         h('small', th && nameOf(s) ? h('span.trs', nameOf(s) + ' · ') : '', dueLine(t), doing ? h('span.tag.doing', 'กำลังทำ') : '',
@@ -655,6 +657,10 @@ function taskRow(t, i) {
       b.classList.add('on'); b.closest('.trow')?.classList.add('leaving');
       setTimeout(() => finish(t.id), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320);
     }, html: ic('check') }));
+  // 0.57.14 ปัดซ้าย = เลื่อนวันส่ง · ลบ (เจ้าของเลือก) · ทำอย่างเดียวกันได้จากหน้าแก้ไขงาน
+  const back = h('div.tsw-b', h('button.mv', { type: 'button', 'aria-label': `เลื่อนวันส่ง ${t.title}`, onclick: () => moveDue(t.id) }, h('span', { html: ic('cal') }), 'เลื่อนวัน'),
+    h('button.rm', { type: 'button', 'aria-label': `ลบ ${t.title}`, onclick: () => dropTask(t.id) }, h('span', { html: ic('trash') }), 'ลบ'));
+  return swipeRow(h('li.trow.sws', { style: { '--c': s.color || '#69778F', '--k': i } }, back, front), front, back);
 }
 
 

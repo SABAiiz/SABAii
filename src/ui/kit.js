@@ -160,6 +160,74 @@ export function inlineCheck(el, check) {
   el.addEventListener('input', () => { if (err.textContent) show(check(el.value)); });
   return { err, ok: () => { const good = show(check(el.value)); if (!good) el.focus(); return good; } };
 }
+/** 0.57.14 ชื่อช่องลอย: ว่าง = ชื่ออยู่กลางช่อง · แตะ/มีข้อความ = ลอยขึ้นมุมบน ไม่หายไปตอนพิมพ์ · คืนกล่องหุ้ม (.setLabel เปลี่ยนชื่อทีหลังได้)
+ *  ลอยขึ้นลงด้วย CSS ล้วน (:placeholder-shown) → ค่าที่โค้ดใส่ให้เองก็ดันชื่อขึ้น · ตัวอย่างในช่องโผล่เฉพาะตอนแตะ ไม่ทับชื่อ
+ *  cls: 'up' = ลอยค้างไว้ (ช่องที่ต้องเห็นคำแนะนำตลอด) · 'mid' = ช่องจัดกลาง (รหัส) */
+export function floatLabel(el, label, cls = '') {
+  if ('placeholder' in el && (!el.placeholder || el.placeholder === label)) el.placeholder = ' ';
+  el.setAttribute('aria-label', label);
+  const l = h('span.fl-l', { 'aria-hidden': 'true' }, label);
+  const box = h('div.fl' + (cls ? '.' + cls : ''), el, l);
+  box.setLabel = t => { l.textContent = t; el.setAttribute('aria-label', t); };
+  return box;
+}
+
+/* ---------- 0.57.14 ปัดแถว + กดค้าง (มีปุ่มปกติที่ทำอย่างเดียวกันเสมอ) ---------- */
+let swRow = null, swOn = false;
+/** กำลังปัดแถวอยู่ = แผ่นหน้าแรกต้องไม่ขยับตามนิ้ว (event ถึงแถวก่อนถึง window) */
+export const rowSwiping = () => swOn;
+document.addEventListener('pointerdown', e => { if (swRow && !swRow.li.contains(e.target)) swRow.settle(false); }, true);
+/** ปัดซ้าย = ปุ่มใน back โผล่ · front = เนื้อแถวที่เลื่อน · เปิดได้ทีละแถว · แตะที่อื่น/แตะแถว = ปิด */
+export function swipeRow(li, front, back) {
+  let s = null, x = 0, eat = false;
+  const move = v => { x = v; front.style.transform = v ? `translateX(${v}px)` : ''; };
+  const me = { li, settle(open) {
+    li.classList.remove('swiping'); li.classList.toggle('sw-open', open); back.inert = !open; move(open ? -back.offsetWidth : 0);
+    if (open) { if (swRow && swRow !== me) swRow.settle(false); swRow = me; } else if (swRow === me) swRow = null;
+  } };
+  back.inert = true;
+  li.addEventListener('pointerdown', e => { eat = false; s = e.button || back.contains(e.target) ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, from: x, on: false, last: e.clientX, v: 0, t: e.timeStamp }; });
+  li.addEventListener('pointermove', e => {
+    if (!s || e.pointerId !== s.id) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.on) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.3 || (dx > 0 && !s.from) || li.closest('.dragging')) { s = null; return; } // แนวตั้ง = เลื่อน/ลากแผ่น
+      s.on = swOn = true; li.classList.add('swiping'); li.setPointerCapture?.(e.pointerId);
+    }
+    s.v = (e.clientX - s.last) / Math.max(1, e.timeStamp - s.t); s.last = e.clientX; s.t = e.timeStamp;
+    const w = back.offsetWidth, to = Math.min(0, s.from + dx);
+    move(to < -w ? -w + (to + w) * .25 : to); // เลยปุ่มแล้วหนืด
+  });
+  const end = ok => e => {
+    if (!s || e.pointerId !== s.id) return;
+    const d = s; s = null; if (!d.on) return;
+    swOn = false; eat = true;
+    me.settle(!ok ? !!d.from : d.v < -.35 ? true : d.v > .35 ? false : x < -back.offsetWidth / 2);
+  };
+  li.addEventListener('pointerup', end(true)); li.addEventListener('pointercancel', end(false));
+  li.addEventListener('click', e => {
+    if (back.contains(e.target)) { me.settle(false); return; }
+    if (!eat && !x) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!eat) me.settle(false); // แตะเนื้อแถวตอนเปิดค้าง = ปิด · click ที่ตามมาจากการปัด (eat) = ไม่ทำอะไร
+    eat = false;
+  }, true);
+  return li;
+}
+/** กดค้าง 0.45 วิ (นิ้ว) หรือคลิกขวา = เมนูลัด · ขยับนิ้ว = ยกเลิก · ปล่อยนิ้วแล้วไม่นับเป็นแตะ */
+export function longPress(el, fn) {
+  let t = 0, x = 0, y = 0, fired = false;
+  const stop = () => { clearTimeout(t); t = 0; };
+  const go = () => { stop(); if (fired) return; fired = true; navigator.vibrate?.(10); fn(); };
+  el.classList.add('lp');
+  el.addEventListener('pointerdown', e => { stop(); fired = false; if (e.button || e.pointerType === 'mouse') return; x = e.clientX; y = e.clientY; t = setTimeout(go, 450); });
+  el.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 10) stop(); });
+  el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop);
+  el.addEventListener('contextmenu', e => { e.preventDefault(); go(); });
+  el.addEventListener('click', e => { if (fired) { fired = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  return el;
+}
 /** คัดลอก + ปุ่มที่กดเปลี่ยนเป็น ✓ คัดลอกแล้ว ครู่หนึ่ง · คืน false = คัดลอกไม่ได้ (ผู้เรียกบอกทางอื่น) */
 const copiedT = new WeakMap();
 export async function copyText(text, btn) {

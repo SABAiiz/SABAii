@@ -1,16 +1,16 @@
 // เพิ่มงาน 4 แบบ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป) → หน้าตรวจสอบ → บันทึก
 // + เพิ่มโน้ตให้งาน · แก้ไขงาน · ดูรูปเต็มจอ
 // กฎ: ไม่เดาเวลาเมื่อผู้ใช้ไม่ได้บอก (สเปก 3.1) · กดบันทึกซ้ำต้องไม่ได้งานซ้ำ · ข้อความที่พิมพ์ค้างต้องถามก่อนทิ้ง (สเปก 3)
-import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy, counter, inlineCheck } from '../ui/kit.js';
+import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy, counter, inlineCheck, floatLabel } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
 import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, prepareImage } from './images.js';
 import { speechSupported, startListening } from './voice.js';
 import { app, S, subj, task, today, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 import { badge } from '../ui/kit.js';
-import { addDaysYMD, fromYMD, relDay, DOW_SHORT } from '../domain/dates.js';
+import { addDaysYMD, fromYMD, relDay, DOW_SHORT, MONTH_SHORT } from '../domain/dates.js';
 import { targetRow, sendToRoom, shareExisting } from './share.js';
-import { timeField } from './pickers.js';
+import { timeField, pickDate } from './pickers.js';
 
 const typeOptions = sel => Object.entries(TYPES).map(([k, v]) => h('option', { value: k, selected: k === sel }, v));
 const micBlock = msg => h('div', { style: { textAlign: 'center' } }, h('div.mic', { html: ic('mic') }), h('p.muted', msg));
@@ -172,7 +172,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); } });
   openModal({
     title: (img ? 'งานจากรูป' : 'พิมพ์งาน') + (room && tg.room() ? ` · ${tg.roomName()}` : ''),
-    body: h('div', img ? h('img.preview.small', { src: img.url, alt: 'รูปที่เลือก' }) : '', ta, preview, tg.el),
+    body: h('div', img ? h('img.preview.small', { src: img.url, alt: 'รูปที่เลือก' }) : '', floatLabel(ta, img ? 'ชื่องาน (ไม่ใส่ก็ได้)' : 'ชื่องาน'), preview, tg.el),
     foot: saveBtn,
     isDirty: () => !saving && (!!ta.value.trim() || !!img),
     onClose: () => { if (img) URL.revokeObjectURL(img.url); },
@@ -262,7 +262,7 @@ function noteEditor(t, a, voice) {
   } }, 'ลบ') : null;
   const cnt = counter(ta, NOTE_MAX);
   openModal({
-    title: `โน้ต · ${fullTitle(t)}`, body: h('div', voice ? micBlock('กำลังฟัง…') : '', ta, cnt),
+    title: `โน้ต · ${fullTitle(t)}`, body: h('div', voice ? micBlock('กำลังฟัง…') : '', floatLabel(ta, 'โน้ต'), cnt),
     foot: del ? [del, save] : save,
     isDirty: () => ta.value.trim() !== base.trim(), onClose: () => rec?.abort(),
   });
@@ -308,6 +308,35 @@ function pinRow(id, t) {
     h('span.pin-tx', h('b', 'ปักหมุดงานนี้'), sub), h('span.pin-sw', { 'aria-hidden': 'true' }, h('i')));
   return row;
 }
+/* ---- 0.57.14 ทางลัดของงาน: ใช้ร่วมกันทั้งปัดแถว (หน้าแรก) · กดค้าง/⋯ (คลัง) · หน้าแก้ไขงาน ---- */
+export async function dropTask(id) {
+  await app.store.removeTask(id); toast('ลบงานแล้ว', { label: 'เลิกทำ', run: () => app.store.restoreTask(id) });
+}
+const shareTask = t => shareExisting(t, (opts, go) => openModal({ title: 'ส่งให้ห้องไหน',
+  body: h('div.sh-pick', opts.map(([rid, label]) => h('button.list-btn', { onclick: () => { closeModal(); go(rid); } }, h('span.lk', label)))) }));
+/** เลื่อนวันส่ง: เลือกวันในปฏิทินแล้วบันทึกเลย · งานที่เลยกำหนด = ปฏิทินเปิดที่วันนี้ */
+export async function moveDue(id) {
+  const t = task(id); if (!t) return;
+  const was = t.due_date || null, d = await pickDate({ value: was && was >= today() ? was : '', min: today(), title: 'เลื่อนวันส่ง' });
+  if (!d || d === was) return;
+  await app.store.patchTask(id, { due_date: d });
+  const x = fromYMD(d);
+  toast(`เลื่อนไปส่ง ${DOW_SHORT[x.getDay()]} ${x.getDate()} ${MONTH_SHORT[x.getMonth()]} แล้ว`, { label: 'เลิกทำ', run: () => app.store.patchTask(id, { due_date: was }) });
+}
+export function taskMenu(id) {
+  const t = task(id); if (!t) return;
+  const item = (icon, label, fn, cls = '') => h('button.list-btn' + cls, { type: 'button', onclick: () => { closeModal(); setTimeout(fn, 300); } }, h('span.mi', { html: ic(icon) }), h('span.lk', label));
+  const pin = async () => {
+    const was = t.pinned_at || null;
+    try { await app.store.patchTask(id, { pinned_at: was ? null : new Date().toISOString() }); toast(was ? 'เลิกปักหมุดแล้ว' : 'ปักหมุดแล้ว อยู่บนสุดของงานแนะนำ', { label: 'เลิกทำ', run: () => app.store.patchTask(id, { pinned_at: was }) }); }
+    catch { toast('ปักหมุดไม่สำเร็จ'); }
+  };
+  openModal({ title: t.title, label: 'เมนูของงาน', body: h('div.mlist.tmenu',
+    item('edit', 'แก้ไข', () => editTask(id)),
+    t.status === 'done' ? '' : item('pin', t.pinned_at ? 'เลิกปักหมุด' : 'ปักหมุด', pin),
+    app.cloud?.user() && !String(t.draft_key || '').startsWith('room:') ? item('users', 'ส่งให้เพื่อนในห้อง', () => shareTask(t)) : '',
+    item('trash', 'ลบงาน', () => dropTask(id), '.dangertext')) });
+}
 /** แก้ไขงาน: ชื่อ · วิชา · วัน · เวลา ก่อน — ที่เหลือพับไว้ใน "เพิ่มเติม" */
 export function editTask(id) {
   const t = task(id); if (!t) return;
@@ -323,9 +352,8 @@ export function editTask(id) {
   const time = timeField({ id: 'e-time', value: t.due_time || '', label: 'เวลาส่ง' }); // 0.53.72 นาฬิกาของแอปเอง
   const type = h('select.field', { id: 'e-type' }, typeOptions(t.type));
   const place = h('input.field', { id: 'e-place', value: t.place || '', placeholder: 'เช่น ห้อง 412' });
-  const est = h('input.field', { type: 'number', id: 'e-est', min: 5, step: 5, value: t.est_min ? String(t.est_min) : '', placeholder: 'ไม่ระบุ' });
-  const desc = h('textarea.field.short', { id: 'e-desc', placeholder: 'รายละเอียด' }); desc.value = t.description || '';
-  const lab = (id2, txt, el) => h('div', h('label.flabel', { for: id2 }, txt), el);
+  const est = h('input.field', { type: 'number', id: 'e-est', min: 5, step: 5, value: t.est_min ? String(t.est_min) : '', placeholder: 'เช่น 30' });
+  const desc = h('textarea.field.short', { id: 'e-desc' }); desc.value = t.description || '';
   // 0.53.68 ลบโน้ต = วาดแถบโน้ตใหม่อย่างเดียว (เดิมปิดแล้วเปิดใหม่ → ที่แก้ไว้หายหมด)
   const notesBox = h('div');
   const paintNotes = () => { const notes = notesOf(id); notesBox.replaceChildren(notes.length ? h('div', h('label.flabel', `โน้ต ${notes.length} รายการ`), h('div.strip', notes.map(a => h('div.notewrap', miniOf(a),
@@ -338,23 +366,22 @@ export function editTask(id) {
   const v0 = vals(), dirty = () => vals() !== v0;
   openModal({
     title: 'แก้ไขงาน', isDirty: dirty,
-    body: h('div', title, titleOk.err, counter(title),
+    body: h('div', floatLabel(title, 'ชื่องาน'), titleOk.err, counter(title),
       h('div.flabel', 'วิชา'), subjBox,
       h('div.flabel', 'วันส่ง'), dayBox,
-      lab('e-time', 'เวลา (ไม่ใส่ก็ได้)', time),
-      moreFields(h('div.frow', lab('e-type', 'ประเภท', type), lab('e-place', 'สถานที่', place)),
-        lab('e-est', 'ใช้เวลาประมาณ (นาที)', est), lab('e-desc', 'รายละเอียด', desc)),
+      floatLabel(time, 'เวลาส่ง'),
+      moreFields(h('div.frow', floatLabel(type, 'ประเภท'), floatLabel(place, 'สถานที่')),
+        floatLabel(est, 'ใช้เวลากี่นาที'), floatLabel(desc, 'รายละเอียด')),
       pinRow(id, t),
       // 0.38 งานที่จดไว้แล้ว → ส่งให้ห้อง (การ์ดผูกกับงานนี้ ไม่ซ้ำ)
       app.cloud?.user() ? (String(t.draft_key || '').startsWith('room:') ? h('div.sh-in', { role: 'status' }, h('span', { html: ic('check') }), h('b', 'งานนี้อยู่ในห้องแล้ว'), h('small', 'เพื่อนในห้องเห็นงานนี้ด้วย'))
-        : h('button.list-btn', { id: 'e-share', onclick: () => { closeModal(); setTimeout(() => shareExisting(t, (opts, go) => openModal({ title: 'ส่งให้ห้องไหน',
-          body: h('div.sh-pick', opts.map(([rid, label]) => h('button.list-btn', { onclick: () => { closeModal(); go(rid); } }, h('span.lk', label)))) })), 320); },
+        : h('button.list-btn', { id: 'e-share', onclick: () => { closeModal(); setTimeout(() => shareTask(t), 320); },
           html: ic('users') + '<span>ส่งให้เพื่อนในห้อง</span>' })) : '',
       notesBox),
     foot: [
       h('button.btn.danger', { onclick: async () => {
         // 0.57.13 ลบเลย แล้วกด "เลิกทำ" ได้ (เดิมถามก่อนทั้งที่กู้คืนได้อยู่แล้ว)
-        await app.store.removeTask(id); closeModal(); toast('ลบงานแล้ว', { label: 'เลิกทำ', run: () => app.store.restoreTask(id) });
+        await dropTask(id); closeModal();
       } }, 'ลบ'),
       h('button.btn.primary', { onclick: async () => {
         if (!titleOk.ok()) return;
