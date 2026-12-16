@@ -5997,46 +5997,56 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 .wl-steps { margin: 6px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; color: var(--text); }
 .wl-off { display: block; margin: 16px auto 0; background: none; border: 0; padding: 8px 12px; font: inherit; font-size: 13.5px; color: var(--text-2); text-decoration: underline; cursor: pointer; }
 
-/* 0.61 หน้าฉันแบบโปรไฟล์: ชื่อ + ＋ ••• · รูป + ตัวเลข 3 ช่อง · ปุ่มคู่ · วงกลมวิชา · แท็บ · กริด 3 ช่อง ชิดขอบจอ */
-.me7-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
-.me7-top h1 { font: 700 24px var(--disp); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.me7-top > span { display: flex; gap: 4px; }
-.me7-ib { width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink); border-radius: 50%; }
-.me7-ib svg { width: 26px; height: 26px; } .me7-ib:active { background: #EEF1F6; }
-.me7-pro { display: flex; align-items: center; gap: 18px; margin-top: 10px; }
-.me7-pro .me5-av { width: 88px; height: 88px; font-size: 82px; }
-.me7-ns { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
-.me7-n { color: inherit; }
-.me7-n b { display: block; font: 700 20px/1.2 var(--disp); color: var(--ink); }
-.me7-n small { font: 500 12.5px var(--disp); color: var(--ink); white-space: nowrap; }
-.me7-who { margin-top: 10px; display: flex; flex-direction: column; }
-.me7-who b { font: 700 15px var(--disp); color: var(--ink); }
-.me7-who small { font: 500 13px var(--disp); color: var(--text-2); }
-.me7-btns { display: flex; gap: 8px; margin-top: 12px; }
-.me7-btns button { flex: 1; height: 36px; border-radius: 10px; background: #E7EAF0; color: var(--ink); font: 700 14px var(--disp); }
-.me7-btns button:active { background: #DCE0E8; }
-.me7-hl { display: flex; gap: 14px; margin: 16px -16px 0; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; }
-.me7-hl::-webkit-scrollbar { display: none; }
-.me7-sj { flex: none; width: 66px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.me7-sj i { width: 64px; height: 64px; border-radius: 50%; border: 2px solid; box-shadow: inset 0 0 0 3px var(--bg); background: #fff center/cover no-repeat; display: grid; place-items: center; }
-.me7-sj i span { font: 700 14px var(--disp); color: var(--ink); font-style: normal; }
-.me7-sj small { max-width: 100%; font: 500 12px var(--disp); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.me7-line { margin: 16px -16px 0; border-top: 1px solid #E3E7EF; height: 2px; }
-.me7-body { margin: 0 -16px; }
-.me7-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
-.me7-t { aspect-ratio: 3 / 4; background: #DDE2EA center/cover no-repeat; border-radius: 0; }
-.me7-t.tx { background: #fff; padding: 10px 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px; text-align: center; overflow: hidden; }
-.me7-t.tx b { font: 700 13.5px/1.3 var(--disp); color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.me7-t.tx small { font: 500 11.5px/1.3 var(--disp); color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.me7-body .me4-empty { margin: 16px; }
-/* 0.61 รอบ 3: วงส่งงานรอบวงกลมวิชา + เลขค้าง · แผ่นวิชา */
-.me7-n.hot b { color: #D93025; }
-.me7-ring { position: relative; width: 66px; height: 66px; border-radius: 50%; padding: 3px; display: block; font-style: normal; }
-.me7-ring > span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #fff center/cover no-repeat; box-shadow: 0 0 0 3px var(--bg); font: 700 14px var(--disp); color: var(--ink); }
-.me7-bd { position: absolute; right: -2px; bottom: -2px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #D93025; color: #fff; font: 700 12px/22px var(--disp); font-style: normal; text-align: center; box-shadow: 0 0 0 2.5px var(--bg); }
-.me7-bd.ok { background: #22B573; padding: 0; width: 22px; display: grid; place-items: center; }
-.me7-bd.ok svg { width: 13px; height: 13px; stroke-width: 3.2; }
-.me7-sj { width: 68px; }
+/* 0.61 หน้าฉัน ภาษาเดียวกับทั้งแอป: ชื่อสีรุ้ง (หน้าหลัก) · ปุ่มคู่ (ห้อง) · กล่อง 3 ช่อง (กล่องจดงาน) · แท็บตัวหนังสือ · รายการวิชา · การ์ดโน้ตแบบคลัง */
+.me8-top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.me8-top > span { font: 600 15px var(--disp); color: var(--text-2); }
+.me8-ib { width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: var(--ink); box-shadow: 0 0 0 1px #E3E8F0, 0 8px 16px -12px rgba(11,27,77,.4); }
+.me8-ib svg { width: 21px; height: 21px; }
+.me8-hero { display: flex; align-items: center; gap: 16px; margin-top: 6px; }
+.me8-hero .me5-av { width: 80px; height: 80px; font-size: 74px; }
+.me8-who { min-width: 0; }
+.me8-who h1 { font: 600 32px/1.15 var(--disp); letter-spacing: -.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me8-who h1 .g { background: var(--name-grad, linear-gradient(100deg, #6F7CF6, #A07BF2 35%, #E58FB4 65%, #F2A97A)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.me8-who small { display: block; margin-top: 4px; font: 500 14px var(--disp); color: var(--text-2); }
+.me8-acts { display: flex; gap: 10px; margin-top: 16px; }
+.me8-acts button { flex: 1; height: 50px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 7px; background: #E9EDF5; color: var(--ink); font: 700 15px var(--disp); }
+.me8-acts button.pri { background: var(--ink); color: #fff; }
+.me8-acts svg { width: 18px; height: 18px; }
+.me8-acts button:active { transform: scale(var(--press, .97)); }
+.me8-tiles { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 10px; margin-top: 12px; }
+.me8-t { position: relative; min-height: 104px; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; text-align: left; }
+.me8-t b { font: 700 32px/1 var(--disp); color: var(--ink); }
+.me8-t small { margin-top: 4px; font: 600 13.5px var(--disp); color: var(--text-2); }
+.me8-t.open { background: #1450D8; box-shadow: 0 16px 26px -18px rgba(20,80,216,.75); }
+.me8-t.open b { color: #fff; } .me8-t.open small { color: #E3EBFD; }
+.me8-t.open em { position: absolute; top: 12px; left: 12px; padding: 3px 9px; border-radius: 999px; background: #fff; color: #C8352B; font: 700 11.5px var(--disp); font-style: normal; }
+.me8-t.done { background: #E2F6EB; } .me8-t.notes { background: #EDE5FF; }
+.me8-t.open:active { transform: scale(var(--press, .97)); }
+.me8-tabs { display: flex; gap: 24px; margin-top: 22px; border-bottom: 1px solid #E3E7EF; }
+.me8-tabs button { display: flex; align-items: center; gap: 6px; padding: 4px 0 11px; font: 700 16px var(--disp); color: #8A94A8; }
+.me8-tabs button.on { color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
+.me8-tabs i { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #D93025; color: #fff; font: 700 12px/20px var(--disp); text-align: center; }
+.me8-body { margin-top: 12px; }
+.me8-sl { list-style: none; background: #fff; border-radius: 22px; box-shadow: 0 0 0 1px #E8ECF4; overflow: hidden; }
+.me8-sl li + li { border-top: 1px solid #EEF1F6; }
+.me8-sr { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; }
+.me8-sr .badge { width: 46px; height: 46px; border-radius: 14px; font-family: var(--disp); }
+.me8-sm { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.me8-sm b { font: 700 15.5px var(--disp); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me8-bar { height: 6px; margin: 6px 0 4px; border-radius: 3px; background: #EEF1F6; overflow: hidden; max-width: 160px; }
+.me8-bar i { display: block; height: 100%; border-radius: 3px; background: var(--c); }
+.me8-sm small { font: 500 12.5px var(--disp); color: var(--text-2); }
+.me8-tag { flex: none; padding: 4px 10px; border-radius: 999px; background: #FDECEC; color: #C8352B; font: 700 12.5px var(--disp); font-style: normal; display: flex; align-items: center; gap: 3px; }
+.me8-tag.ok { background: #E6F7EE; color: #1F8A5B; } .me8-tag svg { width: 13px; height: 13px; stroke-width: 3; }
+.me8-chev { color: #B5BDCC; display: flex; } .me8-chev svg { width: 16px; height: 16px; }
+.me8-pins { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 8px; }
+.me8-pin { display: flex; flex-direction: column; text-align: left; min-width: 0; }
+.me8-pin i { aspect-ratio: 3 / 4; border-radius: 18px; background: #DDE3EE center/cover no-repeat; display: block; }
+.me8-pin i.tx { background: #fff; box-shadow: inset 0 0 0 1px #E8ECF4; padding: 16px 14px; display: flex; align-items: center; }
+.me8-pin i.tx span { font: 600 15px/1.45 var(--disp); color: var(--ink); font-style: normal; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.me8-pin b { margin-top: 7px; padding: 0 4px; font: 600 14px var(--disp); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me8-pin small { padding: 0 4px; font: 500 12.5px var(--disp); color: var(--text-2); }
+.me8-body .me4-empty { margin-top: 8px; }
 .me7-sh h3 { margin: 16px 0 8px; font: 700 15px var(--disp); color: var(--ink); }
 .me7-shp b { font: 700 15px var(--disp); color: var(--ink); }
 .me7-shbar { height: 8px; margin-top: 8px; border-radius: 4px; background: #EEF1F6; overflow: hidden; }

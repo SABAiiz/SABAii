@@ -304,10 +304,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // หน้าฉัน
   await page.locator('#nav a[data-r="me"]').click();
-  await page.waitForSelector('.me7');
-  const meN = await page.locator('.me7-ns').innerText();
-  check('0.61 หน้าฉัน: ตัวเลข 3 ช่อง ยังไม่ส่ง · ส่งแล้ว · โน้ต', await page.locator('.me7-n').count() === 3 && meN.includes('ยังไม่ส่ง') && meN.includes('ส่งแล้ว') && meN.includes('โน้ต'), meN);
-  check('0.61 หน้าฉัน: ไม่มีไฟ/สัปดาห์นี้/＋/แท็บ', await page.locator('.me6-st, .me6-wk, #me-add, .me7-tabs').count() === 0);
+  await page.waitForSelector('.me8');
+  const meN = await page.locator('.me8-tiles').innerText();
+  check('0.61 หน้าฉัน: ตัวเลข 3 ช่อง ยังไม่ส่ง · ส่งแล้ว · โน้ต', await page.locator('.me8-t').count() === 3 && meN.includes('ยังไม่ส่ง') && meN.includes('ส่งแล้ว') && meN.includes('โน้ต'), meN);
+  check('0.61 หน้าฉัน: ไม่มีไฟ/สัปดาห์นี้ · แท็บ วิชา | โน้ต · วิชาแรกมีป้ายค้าง', await page.locator('.me6-st, .me6-wk').count() === 0 && await page.locator('.me8-tabs button').count() === 2 && await page.locator('.me8-sr').count() >= 1);
   check('0.59 หน้าฉัน: ยังไม่ใส่ชั้น = ปุ่มใส่ · ไม่มีปุ่มหัวงาน', await page.locator('#me-cls').isVisible() && await page.locator('#me-head').count() === 0);
   check('0.58.0 หน้าฉัน: ไม่มีแถบงานถัดไป (ซ้ำหน้าหลัก)', await page.locator('.me4-keep').count() === 0);
   await page.click('#me-edit'); await page.waitForSelector('.me5e'); await wait(200);
@@ -317,18 +317,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.fill('#me-name', 'ต้นกล้า');
   await page.selectOption('#me-grade', 'ม.4'); await page.fill('#me-room', '2'); await page.fill('#me-no', '12'); await page.fill('#me-full', 'ณัฐวุฒิ ใจดี');
   await shot('me-edit');
-  await page.click('#me-save'); await page.waitForSelector('.me7'); await wait(300);
+  await page.click('#me-save'); await page.waitForSelector('.me8'); await wait(300);
   const av = await page.evaluate(() => window.__sabaii.state.prefs.avatar);
-  check('0.58.1 บันทึก: รูปที่เลือก (สี่เหลี่ยม 256px ในเครื่อง) + ชื่อเล่น', av?.kind === 'photo' && /^data:image\/jpeg/.test(av.data) && await page.locator('.me7-who b').innerText() === 'ต้นกล้า' && await page.locator('.me5-av img').count() === 1, av?.kind);
+  check('0.58.1 บันทึก: รูปที่เลือก (สี่เหลี่ยม 256px ในเครื่อง) + ชื่อเล่น', av?.kind === 'photo' && /^data:image\/jpeg/.test(av.data) && await page.locator('.me8-who h1').innerText() === 'ต้นกล้า' && await page.locator('.me5-av img').count() === 1, av?.kind);
   const sq = await page.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight]); i.src = window.__sabaii.state.prefs.avatar.data; }));
   check('0.58.1 รูปถูกตัดเป็นสี่เหลี่ยมจัตุรัส', sq[0] === sq[1] && sq[0] <= 256, sq.join('x'));
-  check('0.59 ชั้น/ห้อง/เลขที่ บนการ์ดโปรไฟล์', (await page.locator('.me7-who').innerText()).includes('ม.4/2 เลขที่ 12'));
+  check('0.59 ชั้น/ห้อง/เลขที่ บนการ์ดโปรไฟล์', (await page.locator('.me8-who').innerText()).includes('ม.4/2 เลขที่ 12'));
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.__copied = t; } } })); // เว็บทดสอบเป็น http ไม่มี clipboard จริง
   await page.click('#me-head'); await wait(200);
   check('0.59 กดหัวงาน = คัดลอก "ชื่อจริง ชั้น/ห้อง เลขที่"', (await page.evaluate(() => window.__copied)) === 'ณัฐวุฒิ ใจดี ม.4/2 เลขที่ 12');
   await shot('me-page');
   await page.click('#me-edit'); await page.waitForSelector('.me5e');
-  await page.click('#me-nophoto'); await page.click('#me-save'); await page.waitForSelector('.me7'); await wait(300);
+  await page.click('#me-nophoto'); await page.click('#me-save'); await page.waitForSelector('.me8'); await wait(300);
   check('0.58.1 ไม่ใช้รูป → ตัวอักษรแรกของชื่อ', await page.locator('.me5-av img').count() === 0 && (await page.locator('.me5-av .mav').innerText()).trim() === 'ต');
 
   await page.click('#me-set'); await page.waitForSelector('.mlist');

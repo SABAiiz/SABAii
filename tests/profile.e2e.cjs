@@ -206,13 +206,15 @@ async function main() {
   check('0.54.1 แตะหน้าตัวเองในห้อง → หน้าฉัน', await page.evaluate(() => location.hash) === '#/me');
 
   // 0.54.1 หน้าฉัน = ของเราคนเดียว: ไม่มีเพื่อน @ชื่อ แอดเพื่อน · ไฟ · งานที่ต้องส่ง · โน้ตแยกวิชา · รูป = สตอรี่สรุปสัปดาห์
-  await page.evaluate(() => { location.hash = '#/me'; }); await page.reload(); await page.waitForSelector('.me7'); await wait(1000);
-  const meTx = await page.locator('.me7').innerText();
+  await page.evaluate(() => { location.hash = '#/me'; }); await page.reload(); await page.waitForSelector('.me8'); await wait(1000);
+  const meTx = await page.locator('.me8').innerText();
   check('0.54.1 หน้าฉัน: ไม่มีเพื่อน/@ชื่อ/แอดเพื่อน', !meTx.includes('@minnie') && !meTx.includes('แอดเพื่อน') && !/เพื่อน\s*\d|\d\s*เพื่อน/.test(meTx));
-  check('0.61 หน้าฉัน: โน้ต 3 ชิ้น · วงกลมวิชา · กริดโน้ต', await page.locator('.me7-sj').count() >= 1 && (await page.locator('#me-n-notes').innerText()).startsWith('3') && await page.locator('.me7-body .me7-t').count() === 3);
+  await page.click('#me-tab-notes'); await wait(200);
+  check('0.61 หน้าฉัน: โน้ต 3 ชิ้น · แท็บโน้ต = การ์ด 3 ใบ', (await page.locator('#me-n-notes').innerText()).startsWith('3') && await page.locator('.me8-pin').count() === 3);
+  await page.click('#me-tab-subj'); await wait(200);
   await shot('pf-8-me');
-  await page.locator('.me7-sj').first().click(); await page.waitForSelector('.me4-notes'); await wait(300);
-  check('0.54.1 แตะวิชา → โน้ตทั้งวิชา', await page.locator('.me4-nt').count() >= 1);
+  await page.locator('.me8-sr').first().click(); await page.waitForSelector('.me7-sh'); await wait(300);
+  check('0.61 แตะวิชา → แผ่นวิชา (ส่งแล้ว X จาก Y / งานที่ยังไม่ส่ง / โน้ต)', await page.locator('.me7-sh').count() === 1 && (await page.locator('.me7-sh').innerText()).length > 0);
   await page.keyboard.press('Escape'); await wait(400);
   await page.click('#me-story'); await page.waitForSelector('.rcp.show'); await wait(300);
   check('0.54.1 แตะรูปเรา → สตอรี่สรุปสัปดาห์ 4 แผ่น', await page.locator('.rcp-bars i').count() === 4);
@@ -221,12 +223,12 @@ async function main() {
   check('0.54.1 แตะขวา → แผ่นที่ 2 (วิชาที่ขยันที่สุด)', (await page.locator('.rcp-k').innerText()).includes('วิชาที่ขยันที่สุด'));
   await page.click('.rcp-tap.r'); await wait(300); await shot('pf-8c-story-fire');
   await page.click('.rcp-x'); await wait(400);
-  check('0.54.1 ปิดสตอรี่ → กลับหน้าฉัน', await page.locator('.rcp').count() === 0 && await page.locator('.me7').count() === 1);
+  check('0.54.1 ปิดสตอรี่ → กลับหน้าฉัน', await page.locator('.rcp').count() === 0 && await page.locator('.me8').count() === 1);
   await page.click('#me-set'); await wait(600);
   check('0.54.1 ปุ่มเฟือง → หน้าตั้งค่า #/me/set (ตั้งค่าเดิมครบ · เมนูล่างยังอยู่ที่ "ฉัน")', await page.evaluate(() => location.hash) === '#/me/set' && await page.locator('.mlist').count() >= 3 && await page.locator('#nav a[data-r="me"][aria-current="page"]').count() === 1);
   await shot('pf-9-settings');
   await page.locator('.me3-sethead .iconbtn').click(); await wait(600);
-  check('0.54.1 กลับจากตั้งค่า → หน้าฉัน', await page.locator('.me7').count() === 1);
+  check('0.54.1 กลับจากตั้งค่า → หน้าฉัน', await page.locator('.me8').count() === 1);
   check('ไม่มีข้อผิดพลาดในหน้า', !errors.length, errors.join(' | '));
   await browser.close();
   const pass = results.filter(Boolean).length;
