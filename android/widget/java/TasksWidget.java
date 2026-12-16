@@ -76,22 +76,27 @@ public class TasksWidget extends AppWidgetProvider {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, TasksWidget.class));
         if (ids.length == 0) return;
+        m.updateAppWidget(ids, build(c, feed, doneId, busy, WidgetApi.linked(c)));
+    }
+
+    /** หน้าตาวิดเจ็ต (แยกออกมาให้เทสต์วาดภาพได้โดยไม่ต้องมีหน้าจอโฮมจริง) */
+    static RemoteViews build(Context c, JSONObject feed, String doneId, boolean busy, boolean linked) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_tasks);
-        boolean linked = WidgetApi.linked(c);
 
         v.setOnClickPendingIntent(R.id.w_add, Links.openPending(c, 100, "#/add/text"));
         v.setOnClickPendingIntent(R.id.w_head, Links.openPending(c, 101, "#/tasks"));
         v.setOnClickPendingIntent(R.id.w_refresh, Links.broadcast(c, TasksWidget.class, ACTION_REFRESH, 102, null));
-        v.setTextViewText(R.id.w_refresh, busy ? "…" : "↻");
+        v.setInt(R.id.w_refresh, "setImageAlpha", busy ? 80 : 255); // กำลังโหลด = จางลง
 
         if (!linked) {
             for (int r : ROW) v.setViewVisibility(r, View.GONE);
             v.setViewVisibility(R.id.w_chip, View.GONE);
             v.setViewVisibility(R.id.w_empty, View.VISIBLE);
-            v.setTextViewText(R.id.w_empty, "แตะเพื่อเชื่อมกับบัญชี SABAii");
+            v.setViewVisibility(R.id.w_empty_art, View.VISIBLE);
+            v.setTextViewText(R.id.w_empty_title, "เห็นงานที่ใกล้ส่งตรงนี้");
+            v.setTextViewText(R.id.w_empty_sub, "แตะเพื่อเชื่อมบัญชี SABAii");
             v.setOnClickPendingIntent(R.id.w_empty, Links.linkPending(c));
-            m.updateAppWidget(ids, v);
-            return;
+            return v;
         }
 
         JSONArray tasks = feed == null ? new JSONArray() : feed.optJSONArray("tasks");
@@ -120,8 +125,12 @@ public class TasksWidget extends AppWidgetProvider {
             String subj = Due.str(t, "subject");
             String time = Due.str(t, "due_time");
             v.setTextViewText(SUB[k], done ? "ส่งแล้ว" : (subj.isEmpty() ? "ไม่มีวิชา" : subj) + (time.isEmpty() ? "" : " · " + time));
-            v.setTextViewText(DUE[k], done ? "" : Due.label(t));
-            v.setTextColor(DUE[k], Due.urgent(t) ? Color.parseColor("#C2362D") : Color.parseColor("#5E6B85"));
+            String due = done ? "" : Due.label(t);
+            boolean hot = Due.urgent(t);
+            v.setViewVisibility(DUE[k], due.isEmpty() ? View.GONE : View.VISIBLE);
+            v.setTextViewText(DUE[k], due);
+            v.setTextColor(DUE[k], Color.parseColor(hot ? "#C2362D" : "#5E6B85"));
+            v.setInt(DUE[k], "setBackgroundResource", hot ? R.drawable.widget_pill_hot : R.drawable.widget_pill);
             v.setTextColor(TITLE[k], Color.parseColor(done ? "#6B7690" : "#0B1B4D"));
             v.setImageViewResource(CHECK[k], done ? R.drawable.widget_check_done : R.drawable.widget_check);
             v.setContentDescription(CHECK[k], "ติ๊กว่าส่งแล้ว: " + Due.str(t, "title"));
@@ -131,8 +140,10 @@ public class TasksWidget extends AppWidgetProvider {
         for (int k = shown; k < ROW.length; k++) v.setViewVisibility(ROW[k], View.GONE);
         boolean empty = shown == 0;
         v.setViewVisibility(R.id.w_empty, empty ? View.VISIBLE : View.GONE);
-        v.setTextViewText(R.id.w_empty, feed == null ? "กำลังโหลดงาน…" : "ไม่มีงานค้าง เก่งมาก");
+        v.setViewVisibility(R.id.w_empty_art, View.GONE);
+        v.setTextViewText(R.id.w_empty_title, feed == null ? "กำลังโหลดงาน…" : "ไม่มีงานค้าง เก่งมาก");
+        v.setTextViewText(R.id.w_empty_sub, feed == null ? "" : "แตะ + เพื่อจดงานใหม่");
         v.setOnClickPendingIntent(R.id.w_empty, Links.openPending(c, 103, "#/home"));
-        m.updateAppWidget(ids, v);
+        return v;
     }
 }

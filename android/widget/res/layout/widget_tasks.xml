@@ -6,14 +6,14 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:paddingStart="8dp"
+    android:paddingStart="6dp"
     android:paddingTop="10dp"
-    android:paddingEnd="10dp"
-    android:paddingBottom="8dp">
+    android:paddingEnd="12dp"
+    android:paddingBottom="6dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="36dp"
+        android:layout_height="38dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -24,25 +24,28 @@
             android:layout_weight="1"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="6dp">
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp">
 
             <TextView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:background="@drawable/widget_badge"
                 android:gravity="center"
-                android:text="S"
+                android:fontFamily="@font/anuphan"
+                android:text="@string/widget_s"
                 android:textColor="#FFFFFF"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="ใกล้ส่ง"
+                android:fontFamily="@font/anuphan"
+                android:text="@string/widget_title"
                 android:textColor="#0B1B4D"
-                android:textSize="14sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -51,39 +54,35 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/widget_chip"
-                android:paddingStart="8dp"
-                android:paddingTop="2dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="2dp"
                 android:maxLines="1"
+                android:paddingStart="9dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="9dp"
+                android:paddingBottom="2dp"
+                android:fontFamily="@font/anuphan"
                 android:textColor="#C2362D"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <TextView
+        <ImageView
             android:id="@+id/w_refresh"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:gravity="center"
-            android:text="↻"
-            android:textColor="#5E6B85"
-            android:textSize="18sp"
-            android:contentDescription="โหลดงานใหม่" />
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:padding="10dp"
+            android:src="@drawable/widget_ic_refresh"
+            android:contentDescription="@string/widget_refresh" />
 
-        <TextView
+        <ImageView
             android:id="@+id/w_add"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="4dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="2dp"
             android:background="@drawable/widget_btn_primary"
-            android:gravity="center"
-            android:text="+"
-            android:textColor="#FFFFFF"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:contentDescription="จดงาน" />
+            android:padding="9dp"
+            android:src="@drawable/widget_ic_plus"
+            android:contentDescription="@string/widget_add" />
     </LinearLayout>
 
     <LinearLayout
@@ -91,17 +90,17 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:minHeight="38dp"
+        android:minHeight="40dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <ImageView
             android:id="@+id/w_check1"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="9dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:padding="11dp"
             android:src="@drawable/widget_check"
-            android:contentDescription="ติ๊กว่าส่งแล้ว" />
+            android:contentDescription="@string/widget_tick" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -115,8 +114,9 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:fontFamily="@font/anuphan"
                 android:textColor="#0B1B4D"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -125,16 +125,23 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:fontFamily="@font/anuphan"
                 android:textColor="#5E6B85"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/w_due1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingStart="8dp"
-            android:textColor="#C2362D"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_pill"
+            android:paddingStart="9dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="9dp"
+            android:paddingBottom="3dp"
+            android:fontFamily="@font/anuphan"
+            android:textColor="#5E6B85"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -144,17 +151,17 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:minHeight="38dp"
+        android:minHeight="40dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <ImageView
             android:id="@+id/w_check2"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="9dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:padding="11dp"
             android:src="@drawable/widget_check"
-            android:contentDescription="ติ๊กว่าส่งแล้ว" />
+            android:contentDescription="@string/widget_tick" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -168,8 +175,9 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:fontFamily="@font/anuphan"
                 android:textColor="#0B1B4D"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -178,16 +186,23 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:fontFamily="@font/anuphan"
                 android:textColor="#5E6B85"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/w_due2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingStart="8dp"
-            android:textColor="#C2362D"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_pill"
+            android:paddingStart="9dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="9dp"
+            android:paddingBottom="3dp"
+            android:fontFamily="@font/anuphan"
+            android:textColor="#5E6B85"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -197,17 +212,17 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:minHeight="38dp"
+        android:minHeight="40dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <ImageView
             android:id="@+id/w_check3"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="9dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:padding="11dp"
             android:src="@drawable/widget_check"
-            android:contentDescription="ติ๊กว่าส่งแล้ว" />
+            android:contentDescription="@string/widget_tick" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -221,8 +236,9 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:fontFamily="@font/anuphan"
                 android:textColor="#0B1B4D"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -231,30 +247,67 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:fontFamily="@font/anuphan"
                 android:textColor="#5E6B85"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/w_due3"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingStart="8dp"
-            android:textColor="#C2362D"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_pill"
+            android:paddingStart="9dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="9dp"
+            android:paddingBottom="3dp"
+            android:fontFamily="@font/anuphan"
+            android:textColor="#5E6B85"
             android:textSize="12sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <TextView
+    <LinearLayout
         android:id="@+id/w_empty"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="3"
         android:gravity="center"
-        android:padding="8dp"
-        android:text="แตะเพื่อเชื่อมกับบัญชี SABAii"
-        android:textColor="#0A6CF1"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:visibility="gone" />
+        android:orientation="horizontal"
+        android:paddingStart="10dp"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/w_empty_art"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@drawable/widget_link_art"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/w_empty_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/anuphan"
+                android:textColor="#0B1B4D"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/w_empty_sub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/anuphan"
+                android:textColor="#0A6CF1"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
 </LinearLayout>

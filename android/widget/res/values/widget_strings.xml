@@ -2,4 +2,12 @@
 <resources>
     <string name="widget_tasks_desc">งานที่ใกล้ส่ง ติ๊กส่งแล้วได้จากหน้าจอ</string>
     <string name="widget_add_desc">จดงาน ถ่ายกระดาน หรือพูด ในแตะเดียว</string>
+    <string name="widget_s" translatable="false">S</string>
+    <string name="widget_title">ใกล้ส่ง</string>
+    <string name="widget_tick">ติ๊กว่าส่งแล้ว</string>
+    <string name="widget_refresh">โหลดงานใหม่</string>
+    <string name="widget_add">จดงาน</string>
+    <string name="widget_add_big">+  จดงาน</string>
+    <string name="widget_camera">ถ่ายรูปกระดาน</string>
+    <string name="widget_voice">พูดเพิ่มงาน</string>
 </resources>

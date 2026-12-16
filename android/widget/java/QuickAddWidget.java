@@ -9,10 +9,14 @@ import android.widget.RemoteViews;
 public class QuickAddWidget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+        m.updateAppWidget(ids, build(c));
+    }
+
+    static RemoteViews build(Context c) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_add);
         v.setOnClickPendingIntent(R.id.q_text, Links.openPending(c, 110, "#/add/text"));
         v.setOnClickPendingIntent(R.id.q_camera, Links.openPending(c, 111, "#/add/camera"));
         v.setOnClickPendingIntent(R.id.q_voice, Links.openPending(c, 112, "#/add/voice"));
-        m.updateAppWidget(ids, v);
+        return v;
     }
 }

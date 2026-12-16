@@ -5,7 +5,8 @@
 //   ออกจากระบบ = widget_unlink() ลบกุญแจทุกเครื่องของบัญชี
 //   งานที่จดจากจอล็อกมาเป็นข้อความดิบ → fixQuickTasks แกะด้วยตัวแกะเดิม (src/domain/quick.js)
 import { h, toast, openModal } from '../ui/kit.js';
-import { app, S } from './shared.js';
+import { app, S, ranked, subj, today } from './shared.js';
+import { daysBetween, relDay } from '../domain/dates.js';
 import { needsParse, quickPatch } from '../domain/quick.js';
 
 const LINK = /^#\/?widget-link\?n=([A-Za-z0-9_-]{16,64})$/;
@@ -24,29 +25,58 @@ export async function fixQuickTasks() {
   catch {} finally { fixing = false; }
 }
 
-/** เปิดจากวิดเจ็ต: #/widget-link?n=… → กล่องยืนยัน "เชื่อมวิดเจ็ต" */
+// 0.60.1 กล่องเชื่อม (เจ้าของ: "ปรับให้มันดีหน่อย ไม่สวย") = ตัวอย่างวิดเจ็ตด้วยงานจริงของผู้ใช้ + 3 ข้อสั้น ๆ + ปุ่มเดียว
+const ICO = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+};
+/** วิดเจ็ตจำลองบนพื้นหน้าจอโฮม — หน้าตาเดียวกับ android/widget/res/layout/widget_tasks.xml */
+function preview() {
+  const now = today();
+  const list = ranked().slice(0, 3);
+  const urgent = ranked().filter(t => t.due_date && daysBetween(now, t.due_date) <= 1).length;
+  const row = t => {
+    const n = t.due_date ? daysBetween(now, t.due_date) : null;
+    const due = n == null ? '' : n < 0 ? 'เลยกำหนด' : relDay(t.due_date, now).replace(/ \d.*$/, '');
+    const s = subj(t.subject_id);
+    return h('div.wl-row', h('i.wl-ck'), h('div.wl-tx', h('b', t.title), h('small', s.name)), h('span.wl-due' + (n != null && n <= 1 ? '.hot' : ''), due));
+  };
+  return h('div.wl-stage', { 'aria-hidden': 'true' },
+    h('div.wl-widget',
+      h('div.wl-top', h('span.wl-s', 'S'), h('b', 'ใกล้ส่ง'), urgent ? h('span.wl-chip', `ด่วน ${urgent} งาน`) : '', h('span.wl-plus', '+')),
+      list.length ? list.map(row) : h('p.wl-empty', 'ไม่มีงานค้าง เก่งมาก')),
+    h('div.wl-dock', h('i'), h('i'), h('i'), h('i')));
+}
+
+/** เปิดจากวิดเจ็ต: #/widget-link?n=… → กล่องเชื่อมวิดเจ็ต */
 export function openWidgetLink(hash) {
   const n = hash.match(LINK)?.[1];
   if (!n) return;
-  const st = h('p.muted', { role: 'status', 'aria-live': 'polite' });
+  const st = h('p.wl-st', { role: 'status', 'aria-live': 'polite' });
   const user = app.cloud?.user();
   let api;
-  const go = h('button.btn.primary.full', { id: 'wl-go', type: 'button', onclick: async () => {
-    go.disabled = true; st.textContent = 'กำลังเชื่อม…';
+  const go = h('button.btn.primary.full.wl-go', { id: 'wl-go', type: 'button', onclick: async () => {
+    go.disabled = true; st.textContent = 'กำลังเปิดวิดเจ็ต…';
     try {
       const k = await app.cloud.rpc('widget_link');
-      if (!/^[0-9a-f]{64}$/.test(k || '')) throw new Error('เชื่อมไม่สำเร็จ ลองอีกครั้ง');
+      if (!/^[0-9a-f]{64}$/.test(k || '')) throw new Error('เปิดวิดเจ็ตไม่สำเร็จ ลองอีกครั้ง');
       location.href = intentUrl(n, k);
       api?.close(true);
-      toast('เชื่อมวิดเจ็ตแล้ว · กลับไปดูที่หน้าจอหลักได้เลย');
+      toast('เปิดวิดเจ็ตแล้ว · กลับไปดูที่หน้าจอหลักได้เลย');
     } catch (e) { go.disabled = false; st.textContent = e.offline ? 'ต้องต่อเน็ตก่อน' : e.message; }
-  } }, 'เชื่อมวิดเจ็ตกับบัญชีนี้');
+  } }, 'เปิดวิดเจ็ต');
+  const point = (icon, text) => h('li', h('span.wl-ic', { html: ICO[icon] }), h('span', text));
   const body = h('div.wl-box',
-    h('p', user ? 'วิดเจ็ตบนหน้าจอหลักและแถบจดงานบนจอล็อกจะแสดงงานที่ยังไม่เสร็จของบัญชีนี้ ติ๊กส่งแล้ว และจดงานใหม่ได้' : 'ต้องเข้าสู่ระบบก่อน วิดเจ็ตถึงจะเห็นงานของคุณ'),
-    user ? h('p.muted', 'วิดเจ็ตอ่านโน้ต รูป หรือห้องไม่ได้ · ออกจากระบบเมื่อไหร่ วิดเจ็ตเลิกเชื่อมทันที') : '',
-    user ? go : h('button.btn.primary.full', { type: 'button', onclick: () => { api?.close(true); location.hash = '#/me'; } }, 'ไปหน้าเข้าสู่ระบบ'),
+    preview(),
+    h('h3.wl-h', 'งานที่ต้องส่ง อยู่บนหน้าจอเลย'),
+    h('ul.wl-pts',
+      point('check', 'ติ๊กส่งแล้วได้จากหน้าจอ'),
+      point('pen', 'พิมพ์จดงานบนจอล็อก ไม่ต้องเปิดแอป'),
+      point('lock', 'เห็นแค่รายการงาน ไม่เห็นโน้ตหรือรูป')),
+    user ? go : h('button.btn.primary.full.wl-go', { type: 'button', onclick: () => { api?.close(true); location.hash = '#/me'; } }, 'เข้าสู่ระบบก่อน'),
     st);
-  api = openModal({ title: 'เชื่อมวิดเจ็ต SABAii', body });
+  api = openModal({ title: 'วิดเจ็ต SABAii', body });
 }
 
 /** ออกจากระบบ/ลบบัญชี: วิดเจ็ตทุกเครื่องเลิกเห็นงาน (ล้มก็ไม่เป็นไร — ลบบัญชี = กุญแจหายตาม) */
