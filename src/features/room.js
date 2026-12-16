@@ -535,24 +535,25 @@ function hero(c, v) {
   const doneBy = (c.done_by || []).map(memberById).filter(Boolean), doing = (c.doing || []).map(memberById).filter(Boolean);
   const studying = [...(live?.online() || [])].filter(([, m]) => m?.study?.card === c.id).length;
   const together = Math.max(doing.length, studying);
-  // 0.52 การ์ดพื้นขาว: รูปกระดานตามจริง (ไม่ทับสี ไม่ปรับสี) · ปุ่มอยู่ใต้ชื่อเลย ไม่โดนแถบล่างบัง · ยังไม่มีใครเสร็จ = ไม่โชว์แถบว่าง
+  // 0.52 การ์ดพื้นขาว: รูปกระดานตามจริง (ไม่ทับสี ไม่ปรับสี) · ปุ่มอยู่ใต้ชื่อเลย ไม่โดนแถบล่างบัง · ยังไม่มีใครเสร็จ = ไม่มีแถว
   const n = c.due_date ? daysBetween(today(), c.due_date) : null;
   const left = n === null ? '' : n < 0 ? 'เลยกำหนดแล้ว' : n === 0 ? 'ส่งวันนี้' : n === 1 ? 'ส่งพรุ่งนี้' : `อีก ${n} วัน`;
   const who = (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + (c.photo ? 'ถ่ายกระดาน' : 'เพิ่ม');
   const subj = kindOf() === 'class' ? (c.subject || 'ไม่ระบุวิชา').replace(/^ภาษา/, '') : c.subject;
   const owners = (c.owners || []).map(memberById).filter(Boolean);
   return h('section.rm-hero.lt' + (c.photo ? '.ph' : ''), { role: 'button', tabindex: '0', style: { '--tint': tint, '--c': s?.color || '#6B8CFF' }, onclick: () => cardSheet(c), onkeydown: e => { if (e.key === 'Enter') cardSheet(c); }, 'aria-label': 'รีบที่สุด · ' + c.title },
-    c.photo ? photoInto(h('div.rh-img'), c.photo) : h('div.rh-img.none', { html: s || c.subject?.trim() ? subjIcon(s || { name: c.subject }) : ic('users') }), // 0.53.9 ไม่มีวิชา (กลุ่ม/ชมรม) = ไอคอนกลุ่ม แทน "?" ที่ดูเหมือนรูปพัง
-    h('span.rh-lab', 'รีบที่สุด · ' + due.text.replace(/^ส่ง/, 'ส่ง')),
+    // 0.60.5 ไม่มีรูป = การ์ดข้อความเรียบ ๆ: ไม่มีแถบสีอ่อน+ไอคอนจาง ไม่มีป้ายลอย (เจ้าของ: "การ์ดยังดูเป็นai") · วันส่งเป็นบรรทัดตัวหนังสือแดงเหนือชื่อ
+    c.photo ? photoInto(h('div.rh-img'), c.photo) : '',
+    c.photo ? h('span.rh-lab', 'รีบที่สุด · ' + due.text) : '',
     c.photo ? h('span.rh-who', { html: ic('camera') }, h('span', who)) : '',
     h('div.rh-tx',
+      c.photo ? '' : h('span.rh-due', 'รีบที่สุด · ' + due.text),
       h('b', c.title),
-      h('div.rh-meta', subj ? h('span.rh-sj', subj) : '', [left, c.photo ? '' : who, owners.length ? 'ทำโดย ' + owners.map(m => m.me ? 'ฉัน' : m.name).join(', ') : ''].filter(Boolean).map(t => h('span', t))),
+      h('div.rh-meta', subj ? h('span.rh-sj', subj) : '', [c.photo || left !== due.text ? left : '', c.photo ? '' : who, owners.length ? 'ทำโดย ' + owners.map(m => m.me ? 'ฉัน' : m.name).join(', ') : ''].filter(Boolean).map(t => h('span', t))),
       h('div.rh-btns',
         h('button.rh-mine' + (inMine(c) ? '.on' : ''), { type: 'button', onclick: e => { e.stopPropagation(); addToMine(c); } }, inMine(c) ? '✓ อยู่ในงานฉัน' : '+ ใส่งานฉัน'),
         kindOf() === 'club' ? '' : h('button.rh-go', { type: 'button', onclick: e => { e.stopPropagation(); studyStart(c); } }, together ? `อ่านด้วยกัน · ${together} คน` : 'อ่านด้วยกัน')),
-      c.done ? h('div.rh-row', h('div.rh-bar', h('i', { style: { width: Math.round(c.done / Math.max(1, all) * 100) + '%' } })), h('span.rm-faces', doneBy.slice(0, 5).map(m => face(m, 22, false))), h('b', `เสร็จแล้ว ${c.done}/${all}`))
-        : h('div.rh-row.first', h('span.rh-ghost', h('i'), h('i'), h('i')), h('span', 'ยังไม่มีใครเสร็จ · เป็นคนแรกเลย')),
+      c.done ? h('div.rh-row', h('div.rh-bar', h('i', { style: { width: Math.round(c.done / Math.max(1, all) * 100) + '%' } })), h('span.rm-faces', doneBy.slice(0, 5).map(m => face(m, 22, false))), h('b', `เสร็จแล้ว ${c.done}/${all}`)) : '', // 0.60.5 ยังไม่มีใครเสร็จ = ไม่มีแถวนี้
       talkLine(c)));
 }
 

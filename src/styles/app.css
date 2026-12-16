@@ -2570,9 +2570,6 @@ body[data-rc="row"] .rm-sec { margin-top: 20px; }
 .rm-hero:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 .rh-img { height: 168px; background: center/cover no-repeat; position: relative; }
 .rh-img::after { content: ""; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(rgba(0,0,0,0), var(--tint)); }
-.rh-img.none { height: 92px; display: grid; place-items: center; color: rgba(255,255,255,.22); background: radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--c) 55%, transparent), transparent 60%), var(--tint); }
-.rh-img.none svg { width: 64px; height: 64px; }
-.rh-img.none::after { height: 40px; }
 .rh-lab { position: absolute; top: 12px; left: 12px; font: 700 12px var(--disp); color: #C8352B; background: rgba(255,255,255,.95); border-radius: 999px; padding: 4px 11px; }
 .rh-tx { position: relative; padding: 0 16px 16px; margin-top: -6px; }
 .rh-tx > b { display: block; font: 700 21px/1.25 var(--disp); }
@@ -3629,8 +3626,6 @@ body.wall-on { background: #0C0F1D; }
 .rm-hero.lt { background: #fff; color: var(--ink); border-radius: 24px; box-shadow: inset 0 0 0 1px #E8ECF4, 0 16px 30px -24px rgba(11,27,77,.5); }
 .rm-hero.lt .rh-img { height: 132px; }
 .rm-hero.lt .rh-img::after { display: none; }
-.rm-hero.lt .rh-img.none { height: 76px; background: color-mix(in srgb, var(--c) 13%, #fff); color: color-mix(in srgb, var(--c) 55%, #fff); }
-.rm-hero.lt .rh-img.none svg { width: 44px; height: 44px; }
 .rh-who { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 5px; max-width: 46%; padding: 4px 10px 4px 8px; border-radius: 999px; background: rgba(11,27,77,.55); color: #fff; font: 700 12px var(--disp); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .rh-who svg { width: 14px; height: 14px; flex: none; } .rh-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rm-hero.lt .rh-tx { padding: 12px 14px 14px; margin-top: 0; }
@@ -3648,7 +3643,9 @@ body.wall-on { background: #0C0F1D; }
 .rm-hero.lt .rh-bar i { background: #22B573; }
 .rm-hero.lt .rh-row b { color: #1F8A5B; font-size: 13px; white-space: nowrap; }
 .rm-hero.lt .rh-row .rm-faces .rm-face { box-shadow: 0 0 0 2px #fff; }
-.rh-ghost { display: flex; } .rh-ghost i { width: 20px; height: 20px; margin-left: -5px; border-radius: 50%; border: 2px dashed #C9D1DF; background: #fff; } .rh-ghost i:first-child { margin-left: 0; }
+/* 0.60.5 การ์ดไม่มีรูป: ตัวหนังสือล้วน ไม่มีแถบสี ไม่มีป้ายลอย */
+.rm-hero.lt:not(.ph) .rh-tx { padding: 16px 16px 16px; }
+.rh-due { display: block; margin-bottom: 4px; font: 700 13px var(--disp); color: #C8352B; }
 .rm-online { font: inherit; color: inherit; padding: 0; background: none; }
 .rm-more .rm-face b { font: 800 17px Inter, sans-serif; letter-spacing: -.3px; }
 .rm-cover .rm-row { overflow-x: visible; justify-content: flex-start; }
@@ -4402,7 +4399,6 @@ body[data-rv="c"] .rm-cover .rm-row { background: rgba(255,255,255,.06); box-sha
 .rm-q { padding: 12px 12px 11px; }
 .rm-old i { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: #EEF2FA; color: var(--ink); }
 .rm-old i svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.rh-img.none svg { width: 56px; height: 56px; }
 
 /* ---- 0.53.10 วงแหวน % การ์ดสรุปงาน (เจ้าของวงเส้นโค้ง "แก้ด้วย") ----
    แสงเรืองรอบเส้นโค้ง (drop-shadow 6px) โดนกรอบ svg ตัด เพราะเส้นห่างขอบแค่ 1.5px → เห็นเป็นกล่องสี่เหลี่ยมจาง ๆ ขอบขวาเส้นแข็ง
