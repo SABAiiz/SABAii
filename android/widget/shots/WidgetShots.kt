@@ -85,4 +85,20 @@ class WidgetShots {
         s.addView(c.sized(TasksWidget.build(c, null, null, false, false).apply(c, host), 352, 130))
         paparazzi.snapshot(s, "2-states")
     }
+
+    /** 0.60.4 งานน้อย: งานชิดบน + แถว "จดงานใหม่" (เดิมงานเดียวลอยกลางวิดเจ็ต) */
+    @Test
+    fun few() {
+        val c = paparazzi.context
+        val host = FrameLayout(c)
+        val s = c.screen()
+        val f = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val d3 = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 3) }
+        val d1 = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 1) }
+        s.addView(c.label("งานเดียว ไม่มีวิชา"))
+        s.addView(c.sized(TasksWidget.build(c, JSONObject("""{"open":1,"tasks":[{"id":"n","title":"นาฏศิลป์","subject":null,"color":null,"due_date":"${f.format(d3.time)}","due_time":null}]}"""), null, false, true).apply(c, host), 352, 196))
+        s.addView(c.label("สองงาน"))
+        s.addView(c.sized(TasksWidget.build(c, JSONObject("""{"open":2,"tasks":[{"id":"a","title":"ใบงานคณิต บทที่ 3","subject":"คณิตศาสตร์","color":"#1769D2","due_date":"${f.format(d1.time)}","due_time":null},{"id":"n","title":"นาฏศิลป์","subject":null,"color":null,"due_date":"${f.format(d3.time)}","due_time":null}]}"""), null, false, true).apply(c, host), 352, 196))
+        paparazzi.snapshot(s, "3-few")
+    }
 }

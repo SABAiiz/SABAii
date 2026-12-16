@@ -115,6 +115,7 @@
                 android:textStyle="bold" />
 
             <LinearLayout
+                android:id="@+id/w_subrow1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
@@ -191,6 +192,7 @@
                 android:textStyle="bold" />
 
             <LinearLayout
+                android:id="@+id/w_subrow2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
@@ -267,6 +269,7 @@
                 android:textStyle="bold" />
 
             <LinearLayout
+                android:id="@+id/w_subrow3"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"

@@ -30,4 +30,15 @@ for (const p of ['android.permission.INTERNET', 'android.permission.RECEIVE_BOOT
   if (!m.includes(`"${p}"`)) m = m.replace(/(<manifest[^>]*>)/, `$1\n    <uses-permission android:name="${p}" />`);
 }
 writeFileSync(manifestPath, m);
+
+// 0.60.4 Application.onCreate → WidgetLife.install(this) (ดึงงานใหม่ตอนเปิด/ออกจากแอป) · Bubblewrap สร้างไฟล์นี้ใหม่ทุกครั้งที่ update
+const appPath = join(javaDir, 'Application.java');
+if (existsSync(appPath)) {
+  let a = readFileSync(appPath, 'utf8');
+  if (!a.includes('WidgetLife.install(this)')) {
+    const b = a.replace(/(super\.onCreate\(\);)/, '$1\n      WidgetLife.install(this); // SABAii widget');
+    if (b === a) console.warn('คำเตือน: ใส่ WidgetLife.install ใน Application.java ไม่ได้ (ไม่พบ super.onCreate()) — วิดเจ็ตจะอัปเดตทุก 30 นาที/กดโหลดใหม่เท่านั้น');
+    else writeFileSync(appPath, b);
+  }
+} else console.warn('คำเตือน: ไม่พบ Application.java — วิดเจ็ตจะอัปเดตทุก 30 นาที/กดโหลดใหม่เท่านั้น');
 console.log('ใส่วิดเจ็ต SABAii แล้ว: ใกล้ส่ง (4×2) · จดงาน (2×2) · แถบจดงานบนจอล็อก · ปุ่ม "จดงาน" ในแผงตั้งค่าด่วน');
