@@ -7038,3 +7038,6 @@ html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom
 .pin-tags { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; } .pin-tags small { margin: 0; }
 .pin-cap small.ok { gap: 4px; padding: 2px 9px 2px 6px; background: #DDF3E6; color: #0B6B43; font-weight: 700; } .pin-cap small.ok span { display: grid; } .pin-cap small.ok svg { width: 13px; height: 13px; stroke-width: 3; }
 #wall :is(.pin-img, .pin-note, .pin-paper) { border-radius: 16px; box-shadow: none; } #wall .pin.tx .pin-note { transform: none; } #wall .pin.tx .pin-note::before { content: none; } #wall .pin.tx.big .pin-note { padding: 18px 14px; } #wall .pin.tx:not(.big) .pin-note { padding: 14px 14px 12px; background-position: 0 6px, 0 0; }
+/* ---- 0.57.27 ห้อง: แชท · อ่านด้วยกัน เห็นขอบชัด (เจ้าของ: "ทำให้ขอบชัดหน่อย") ---- */
+.rm2-acts .rm-q:not(.rm-add) { background: #fff; box-shadow: inset 0 0 0 1.5px #8792B0; } .rm2-acts .rm-q:not(.rm-add):active { background: #EEF2F9; }
+.rm2-acts .rm-q.chat.new { box-shadow: inset 0 0 0 1.5px #0A6CF1; } .rm2-acts .rm-q.study.on { box-shadow: inset 0 0 0 1.5px #1F8A5B; }
