@@ -1294,22 +1294,22 @@ function cardSheet(c) {
     h('div.rm-seg', { role: 'group', 'aria-label': 'สถานะของฉัน' }, LANES.map(([k, label]) => h('button', { 'aria-pressed': String(c.status === k), onclick: () => set(k) }, label))),
     h('button.btn.primary.wide.rm-talk', { id: 'rm-talk', onclick: () => { closeModal(); setTimeout(() => openCardTalk(c), 300); } }, h('span', { html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5z"/></svg>' }), 'ถาม/คุยเรื่องงานนี้'),
     h('div.rm-sheet-actions',
-      h('button.btn.ghost', { disabled: mineAlready, onclick: async () => {
-        closeModal(); await addToMine(c);
-      } }, mineAlready ? '✓ อยู่ในงานฉันแล้ว' : '+ ใส่งานฉัน'),
+      // 0.57.28 อยู่ในงานฉันแล้ว = บอกสถานะสีเขียว ไม่ใช่ปุ่มจาง ๆ ที่กดไม่ได้ (เจ้าของ: "ให้มันชัดขึ้นหน่อย")
+      mineAlready ? h('p.rm-inmine', h('span', { 'aria-hidden': 'true', html: ic('check') }), 'อยู่ในงานฉันแล้ว')
+        : h('button.btn.ghost', { onclick: async () => { closeModal(); await addToMine(c); } }, h('span', { html: ic('plus') }), 'ใส่งานฉัน'),
       editBtn(c),
       c.mine || isMod() ? h('button.btn.danger', { onclick: async () => {
         closeModal();
         if (!await confirmBox({ title: 'ลบการ์ดนี้ของห้อง?', body: keepNote(c), ok: 'ลบการ์ด', danger: true })) return;
         if (await call('room_card_delete', { p_card: c.id }, 'ลบการ์ดแล้ว')) load(true);
-      } }, 'ลบการ์ด') : '', reportBtn(c))) });
+      } }, h('span', { html: ic('trash') }), 'ลบการ์ด') : '', reportBtn(c))) });
 }
 
 /** 0.32 กลุ่ม: ใครรับผิดชอบการ์ดนี้ + "ฉันทำส่วนนี้" / ถอนตัว */
 function ownersRow(c) {
   const ms = (c.owners || []).map(memberById).filter(Boolean), mine = ms.some(m => m.me);
   return h('div.rm-owners', h('p.rm-grp', 'ใครทำส่วนนี้'),
-    h('div.rm-ownrow', ms.length ? ms.map(m => h('span.rm-ownchip', face(m, 22, false), m.me ? 'ฉัน' : m.name)) : h('small.muted', 'ยังไม่มีใครรับ'),
+    h('div.rm-ownrow', ms.length ? ms.map(m => h('span.rm-ownchip', face(m, 22, false), m.me ? 'ฉัน' : m.name)) : h('span.rm-noown', h('span', { 'aria-hidden': 'true', html: ic('users') }), 'ยังไม่มีใครรับ'),
       h('button.btn.ghost.rm-ownme', { id: 'rm-own', onclick: async () => { closeModal(); if (await call('room_card_own', { p_card: c.id, p_on: !mine }, mine ? 'ถอนตัวแล้ว' : 'รับส่วนนี้แล้ว')) load(true); } }, mine ? 'ถอนตัว' : 'ฉันทำส่วนนี้')));
 }
 /** 0.32 การ์ดนัด: วัน เวลา ที่ไหน · ใครไปบ้าง · ไปแน่ / ไปไม่ได้ */
@@ -1333,7 +1333,7 @@ function delBtn(c) {
     closeModal();
     if (!await confirmBox({ title: 'ลบการ์ดนี้ของห้อง?', body: keepNote(c), ok: 'ลบการ์ด', danger: true })) return;
     if (await call('room_card_delete', { p_card: c.id }, 'ลบการ์ดแล้ว')) load(true);
-  } }, 'ลบการ์ด') : '';
+  } }, h('span', { html: ic('trash') }), 'ลบการ์ด') : '';
 }
 /* ---- 0.46 แก้การ์ดของห้อง (คนเพิ่ม · หัวห้อง/ผู้ดูแล) แทน "ลบแล้วเพิ่มใหม่" — งานของฉันที่ผูกกับการ์ดตามไปเอง (syncMine) ---- */
 const canEdit = c => (c.mine || isMod()) && !(rm.view?.room.muted_until && !isMod());
