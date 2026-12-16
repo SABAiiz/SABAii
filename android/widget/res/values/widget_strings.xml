@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_tasks_desc">งานที่ใกล้ส่ง ติ๊กส่งแล้วได้จากหน้าจอ</string>
+    <string name="widget_add_desc">จดงาน ถ่ายกระดาน หรือพูด ในแตะเดียว</string>
+</resources>

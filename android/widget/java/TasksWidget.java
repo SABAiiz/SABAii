@@ -1,0 +1,138 @@
+package app.sabaii;
+
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Color;
+import android.view.View;
+import android.widget.RemoteViews;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * วิดเจ็ตหน้าจอหลัก "ใกล้ส่ง" (4×2): งานที่ยังไม่เสร็จ 3 ชิ้นแรกเรียงกำหนดส่ง
+ * แตะวงกลม = ติ๊กว่าส่งแล้ว (ขึ้นบัญชีทันที) · แตะชื่องาน = เปิดโน้ตของงานนั้นในแอป · ＋ = จดงาน
+ */
+public class TasksWidget extends AppWidgetProvider {
+    static final String ACTION_DONE = "app.sabaii.widget.DONE";
+    static final String ACTION_REFRESH = "app.sabaii.widget.REFRESH";
+
+    private static final int[] ROW = {R.id.w_row1, R.id.w_row2, R.id.w_row3};
+    private static final int[] CHECK = {R.id.w_check1, R.id.w_check2, R.id.w_check3};
+    private static final int[] TITLE = {R.id.w_title1, R.id.w_title2, R.id.w_title3};
+    private static final int[] SUB = {R.id.w_sub1, R.id.w_sub2, R.id.w_sub3};
+    private static final int[] DUE = {R.id.w_due1, R.id.w_due2, R.id.w_due3};
+
+    @Override
+    public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
+        render(c, WidgetApi.cachedFeed(c), null, false);
+        fetchAsync(c, null);
+    }
+
+    @Override
+    public void onReceive(Context c, Intent intent) {
+        super.onReceive(c, intent);
+        String a = intent.getAction();
+        if (ACTION_REFRESH.equals(a)) {
+            render(c, WidgetApi.cachedFeed(c), null, true);
+            fetchAsync(c, null);
+        } else if (ACTION_DONE.equals(a)) {
+            String id = intent.getStringExtra("id");
+            if (id == null) return;
+            render(c, WidgetApi.cachedFeed(c), id, true); // ขีดฆ่าทันที ไม่ต้องรอเน็ต
+            fetchAsync(c, id);
+        }
+    }
+
+    private void fetchAsync(Context c, String doneId) {
+        final PendingResult pr = goAsync();
+        final Context app = c.getApplicationContext();
+        new Thread(() -> {
+            try {
+                if (WidgetApi.linked(app)) {
+                    if (doneId != null) WidgetApi.done(app, doneId);
+                    render(app, WidgetApi.feed(app), null, false);
+                    QuickNote.refresh(app);
+                } else {
+                    render(app, null, null, false);
+                }
+            } catch (Exception e) {
+                render(app, WidgetApi.cachedFeed(app), null, false); // ไม่มีเน็ต = แสดงของเดิม · หลุดการเชื่อม = หน้าเชื่อม
+            } finally {
+                pr.finish();
+            }
+        }).start();
+    }
+
+    static void requestRefresh(Context c) {
+        Intent i = new Intent(c, TasksWidget.class).setAction(ACTION_REFRESH);
+        c.sendBroadcast(i);
+    }
+
+    static void render(Context c, JSONObject feed, String doneId, boolean busy) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        int[] ids = m.getAppWidgetIds(new ComponentName(c, TasksWidget.class));
+        if (ids.length == 0) return;
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_tasks);
+        boolean linked = WidgetApi.linked(c);
+
+        v.setOnClickPendingIntent(R.id.w_add, Links.openPending(c, 100, "#/add/text"));
+        v.setOnClickPendingIntent(R.id.w_head, Links.openPending(c, 101, "#/tasks"));
+        v.setOnClickPendingIntent(R.id.w_refresh, Links.broadcast(c, TasksWidget.class, ACTION_REFRESH, 102, null));
+        v.setTextViewText(R.id.w_refresh, busy ? "…" : "↻");
+
+        if (!linked) {
+            for (int r : ROW) v.setViewVisibility(r, View.GONE);
+            v.setViewVisibility(R.id.w_chip, View.GONE);
+            v.setViewVisibility(R.id.w_empty, View.VISIBLE);
+            v.setTextViewText(R.id.w_empty, "แตะเพื่อเชื่อมกับบัญชี SABAii");
+            v.setOnClickPendingIntent(R.id.w_empty, Links.linkPending(c));
+            m.updateAppWidget(ids, v);
+            return;
+        }
+
+        JSONArray tasks = feed == null ? new JSONArray() : feed.optJSONArray("tasks");
+        if (tasks == null) tasks = new JSONArray();
+        int tomorrow = 0, open = feed == null ? 0 : feed.optInt("open", 0);
+        for (int i = 0; i < tasks.length(); i++) {
+            JSONObject t = tasks.optJSONObject(i);
+            Integer d = t == null ? null : Due.days(t);
+            if (d != null && d <= 1) tomorrow++;
+        }
+        if (doneId != null) open = Math.max(0, open - 1);
+        v.setViewVisibility(R.id.w_chip, open > 0 ? View.VISIBLE : View.GONE);
+        v.setTextViewText(R.id.w_chip, tomorrow > 0 ? "ด่วน " + tomorrow + " งาน" : "ค้าง " + open + " งาน");
+
+        int shown = 0;
+        for (int i = 0; i < tasks.length() && shown < ROW.length; i++) {
+            JSONObject t = tasks.optJSONObject(i);
+            if (t == null) continue;
+            String id = Due.str(t, "id");
+            boolean done = id.equals(doneId);
+            int k = shown++;
+            v.setViewVisibility(ROW[k], View.VISIBLE);
+            android.text.SpannableString title = new android.text.SpannableString(Due.str(t, "title"));
+            if (done) title.setSpan(new android.text.style.StrikethroughSpan(), 0, title.length(), 0);
+            v.setTextViewText(TITLE[k], title);
+            String subj = Due.str(t, "subject");
+            String time = Due.str(t, "due_time");
+            v.setTextViewText(SUB[k], done ? "ส่งแล้ว" : (subj.isEmpty() ? "ไม่มีวิชา" : subj) + (time.isEmpty() ? "" : " · " + time));
+            v.setTextViewText(DUE[k], done ? "" : Due.label(t));
+            v.setTextColor(DUE[k], Due.urgent(t) ? Color.parseColor("#C2362D") : Color.parseColor("#5E6B85"));
+            v.setTextColor(TITLE[k], Color.parseColor(done ? "#6B7690" : "#0B1B4D"));
+            v.setImageViewResource(CHECK[k], done ? R.drawable.widget_check_done : R.drawable.widget_check);
+            v.setContentDescription(CHECK[k], "ติ๊กว่าส่งแล้ว: " + Due.str(t, "title"));
+            if (!done) v.setOnClickPendingIntent(CHECK[k], Links.broadcast(c, TasksWidget.class, ACTION_DONE, 200 + k, id));
+            v.setOnClickPendingIntent(ROW[k], Links.openPending(c, 300 + k, "#/note/" + android.net.Uri.encode(id)));
+        }
+        for (int k = shown; k < ROW.length; k++) v.setViewVisibility(ROW[k], View.GONE);
+        boolean empty = shown == 0;
+        v.setViewVisibility(R.id.w_empty, empty ? View.VISIBLE : View.GONE);
+        v.setTextViewText(R.id.w_empty, feed == null ? "กำลังโหลดงาน…" : "ไม่มีงานค้าง เก่งมาก");
+        v.setOnClickPendingIntent(R.id.w_empty, Links.openPending(c, 103, "#/home"));
+        m.updateAppWidget(ids, v);
+    }
+}

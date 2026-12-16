@@ -4,6 +4,7 @@ import { app } from './shared.js';
 import { showLogin } from './login.js';
 import { disable as pushOff } from './notify.js';
 import { blockedSheet, ensureTerms } from './safety.js';
+import { unlinkWidgets } from './widget.js';
 
 const hhmm = iso => new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
 
@@ -83,6 +84,7 @@ export async function signOut() {
     ok: 'ออกจากระบบ', danger: !!pending });
   if (!ok) return;
   await pushOff(); // เครื่องนี้เลิกรับแจ้งเตือนของบัญชีนี้
+  await unlinkWidgets(); // 0.60 วิดเจ็ต Android เลิกเห็นงานของบัญชีนี้
   app.leaving = true; // ออกเอง ไม่ใช่หลุด → ไม่ต้องโชว์ "เข้าสู่ระบบอีกครั้ง" ระหว่างล้างเครื่อง
   await app.cloud.signOut();
   await wipeDevice();
@@ -93,6 +95,7 @@ async function deleteAccount() {
   if (!ok) return;
   app.leaving = true;
   await pushOff();
+  await unlinkWidgets(); // 0.60 วิดเจ็ต Android เลิกเห็นงานของบัญชีนี้
   try { await app.cloud.deleteAccount(); }
   catch (e) { app.leaving = false; toast(e.offline ? 'ต้องต่อเน็ตก่อนจึงจะลบบัญชีได้' : `ลบบัญชีไม่สำเร็จ: ${e.message}`); return; }
   await wipeDevice();
