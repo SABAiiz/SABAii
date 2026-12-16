@@ -219,6 +219,21 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       await Promise.all([up(name, blob), small && up(smallPhoto(name), small).catch(() => {})]);
       return name;
     },
+    /** 0.58.1 รูปโปรไฟล์ที่เลือกเอง (บัคเก็ต avatars · สาธารณะ) — ลบรูปเก่าของเราก่อน แล้วคืนลิงก์ไว้ใส่ profiles.avatar_url */
+    async uploadAvatar(blob) {
+      const uid = user()?.id;
+      if (!uid) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
+      await this.removeAvatars();
+      const name = `${uid}/${Date.now()}.jpg`;
+      await api(`/storage/v1/object/avatars/${name}`, { method: 'POST', body: blob, json: false, headers: { 'Content-Type': 'image/jpeg', 'cache-control': '31536000' } });
+      return `${SUPABASE_URL}/storage/v1/object/public/avatars/${name}`;
+    },
+    async removeAvatars() {
+      const uid = user()?.id; if (!uid) return;
+      const r = await api('/storage/v1/object/list/avatars', { method: 'POST', body: { prefix: uid + '/', limit: 100, offset: 0 } });
+      const files = (await r.json()).filter(f => f.name);
+      if (files.length) await api('/storage/v1/object/avatars', { method: 'DELETE', body: { prefixes: files.map(f => `${uid}/${f.name}`) } });
+    },
     async downloadRoomPhoto(name) { return (await api(`/storage/v1/object/authenticated/room-photos/${name.split('/').map(encodeURIComponent).join('/')}`)).blob(); },
     /** 0.25 รูปที่เพื่อนแชร์ลงโปรไฟล์ (เปิดได้เฉพาะคนที่มีสิทธิ์เห็น — policy "attachments: read shared") */
     async downloadOf(owner, id) {
@@ -286,6 +301,7 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       const roomPics = await (await api('/rest/v1/rpc/my_room_photos', { method: 'POST', body: {} })).json();
       for (let i = 0; Array.isArray(roomPics) && i < roomPics.length; i += 500)
         await api('/storage/v1/object/room-photos', { method: 'DELETE', body: { prefixes: roomPics.slice(i, i + 500) } });
+      try { await this.removeAvatars(); } catch {} // 0.58.1 รูปโปรไฟล์ที่เลือกเอง
       await api('/rest/v1/rpc/delete_my_account', { method: 'POST', body: reason ? { p_reason: String(reason).slice(0, 500) } : {} });
       save(null);
     },
