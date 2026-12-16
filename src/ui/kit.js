@@ -464,7 +464,7 @@ export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยก�
     }
     const noBtn = h('button.btn.ghost', { onclick: () => done(false) }, cancel);
     const wrap = h('div.confirm', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'cf-t', onclick: e => { if (e.target === wrap) done(false); } },
-      h('div.cbox', h('h3', { id: 'cf-t' }, title), body ? h('p', body) : '', h('div.row2', noBtn, okBtn)));
+      h('div.cbox', h('h3', { id: 'cf-t' }, title), body ? h('p', body) : '', h('div.row2' + (hold ? '.row-hold' : ''), noBtn, okBtn)));
     document.body.append(wrap);
     document.addEventListener('keydown', onKey, true);
     (danger ? noBtn : okBtn).focus(); // 0.50 ทำแล้วย้อนไม่ได้ (ทิ้ง/ลบ) = โฟกัสปุ่มถอยไว้ก่อน กด Enter พลาดก็ไม่เสียของ

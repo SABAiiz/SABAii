@@ -7009,7 +7009,7 @@ html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom
 /* โครงรอโหลด → ของจริง */
 .ld-off { position: absolute !important; margin: 0 !important; z-index: 5; pointer-events: none; overflow: hidden; }
 /* กดค้างเพื่อยืนยัน */
-.btn.hold { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 0 10px; white-space: nowrap; font-size: 15px; } .cbox .row2:has(.hold) { grid-template-columns: 1fr 1.75fr; }
+.btn.hold { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 0 10px; white-space: nowrap; font-size: 15px; } .cbox .row-hold { grid-template-columns: 1fr 1.6fr; }
 .hold-f { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; background: #D0342A; color: #fff; clip-path: inset(0 100% 0 0); transition: clip-path .22s cubic-bezier(.2,.8,.2,1); } .btn.hold.on .hold-f { clip-path: inset(0); transition: clip-path 1.2s linear; } /* ตัวหนังสือสองชั้น: แดงบนชมพู ขาวบนแดง เปลี่ยนตรงขอบที่ไหลพอดี */
 /* ปุ่มกลายเป็นแถบความคืบหน้า (โผล่เมื่อรอเกิน .25 วิ · วิ่งเร็วแล้วค่อยช้า ไม่บอกเลขเพราะไม่รู้เวลาจริง) */
 .btn.is-busy { position: relative; overflow: hidden; } .btn.is-busy > * { position: relative; z-index: 1; }
