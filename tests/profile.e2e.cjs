@@ -208,7 +208,7 @@ async function main() {
   // 0.54.1 หน้าฉัน = ของเราคนเดียว: ไม่มีเพื่อน @ชื่อ แอดเพื่อน · ไฟ · งานที่ต้องส่ง · โน้ตแยกวิชา · รูป = สตอรี่สรุปสัปดาห์
   await page.evaluate(() => { location.hash = '#/me'; }); await page.reload(); await page.waitForSelector('.me7'); await wait(1000);
   const meTx = await page.locator('.me7').innerText();
-  check('0.54.1 หน้าฉัน: ป้าย "เห็นคนเดียว" · ไม่มีเพื่อน/@ชื่อ/แอดเพื่อน', meTx.includes('เห็นคนเดียว') && !meTx.includes('@minnie') && !meTx.includes('แอดเพื่อน') && !/เพื่อน\s*\d|\d\s*เพื่อน/.test(meTx));
+  check('0.54.1 หน้าฉัน: ไม่มีเพื่อน/@ชื่อ/แอดเพื่อน', !meTx.includes('@minnie') && !meTx.includes('แอดเพื่อน') && !/เพื่อน\s*\d|\d\s*เพื่อน/.test(meTx));
   check('0.61 หน้าฉัน: โน้ต 3 ชิ้น · วงกลมวิชา · กริดโน้ต', await page.locator('.me7-sj').count() >= 1 && (await page.locator('#me-n-notes').innerText()).startsWith('3') && await page.locator('.me7-body .me7-t').count() === 3);
   await shot('pf-8-me');
   await page.locator('.me7-sj').first().click(); await page.waitForSelector('.me4-notes'); await wait(300);

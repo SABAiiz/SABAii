@@ -3,7 +3,7 @@
 import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner } from '../ui/kit.js';
 import { isLive } from '../domain/tasks.js';
 import { SUBJECT_COLORS } from '../data/store.js';
-import { app, S, today, urlOf, dueInfo } from './shared.js';
+import { app, S, today, urlOf } from './shared.js';
 import { MODES, listenMode } from './listen.js';
 import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js';
 import { openOnboarding } from './onboard.js';
@@ -11,7 +11,6 @@ import { openAccount, syncLabel, avatarEl, withPhoto, signOut } from './account.
 import { notifyModal, notifyLabel } from './notify.js';
 import { openWidgetSetup } from './widget.js';
 import { notesBySubject, recapNew, openRecap } from './recap.js';
-import { addTask } from './add.js';
 
 /** แอปใช้ธีมสว่างอย่างเดียว — ค่าธีมเก่าที่เคยเลือกไว้ไม่มีผลแล้ว */
 
@@ -124,44 +123,33 @@ const classLine = (sc = schoolOf()) => [sc.grade && sc.room ? `${sc.grade}/${sc.
 const headLine = (sc = schoolOf()) => sc.full ? [sc.full, classLine(sc)].filter(Boolean).join(' ') : '';
 
 /* 0.61 หน้าฉันแบบโปรไฟล์ (เจ้าของเลือก C จาก mockups/sabaii-me-homework.jpg · "ชอบแบบไอจีเหมือนเดิมเลย")
-   ชื่อบนสุด + ＋ จดงาน + ••• ตั้งค่า · รูป + ตัวเลข 3 ช่อง (งานที่จด · ส่งแล้ว · โน้ต) · ชื่อ ชั้น · แก้โปรไฟล์ / คัดลอกหัวงาน
-   วงกลมวิชา (แตะ = โน้ตวิชานั้น) · แท็บ โน้ต | งานที่ยังไม่ส่ง · กริด 3 ช่อง (รูปตามจริง ไม่ปรับสี) */
-let meTab = 'notes';
+   หัว "ฉัน" + ••• ตั้งค่า · รูป + ตัวเลข 3 ช่อง (ยังไม่ส่ง · ส่งแล้ว · โน้ต) · ชื่อ ชั้น · แก้โปรไฟล์ / คัดลอกหัวงาน
+   วงกลมวิชา (แตะ = โน้ตวิชานั้น) · กริดโน้ต 3 ช่อง (รูปตามจริง ไม่ปรับสี)
+   0.61 รอบ 2 ("บางอย่างไม่สำคัญ… ที่ดีเพราะคนคุ้นชิน"): ไม่มี ＋ · ไม่มีแท็บงานค้าง (อยู่ในคลังแล้ว) · ไม่มีบรรทัดเห็นคนเดียว · ตัวเลข = ยังไม่ส่ง */
 function privateTop(pref) {
   const name = myName(pref), sc = schoolOf(), cls = classLine(sc), head = headLine(sc);
   const nb = notesBySubject();
   const mine = S().tasks.filter(t => isLive(t) && t.source !== 'sample');
   const done = mine.filter(t => t.status === 'done').length;
-  const open = mine.filter(t => t.status !== 'done' && !(t.type === 'exam' && t.due_date && t.due_date < today())).sort((x, y) => (x.due_date || '9999').localeCompare(y.due_date || '9999'));
+  const open = mine.filter(t => t.status !== 'done' && !(t.type === 'exam' && t.due_date && t.due_date < today()));
   const goSet = () => { meBack = true; location.hash = '#/me/set'; };
   const goEdit = () => { meBack = true; location.hash = '#/me/edit'; };
   const fresh = recapNew();
   const copyHead = async () => { try { await navigator.clipboard.writeText(head); toast('คัดลอกหัวงานแล้ว · วางตอนตั้งชื่อไฟล์หรือส่งงานได้เลย'); } catch { toast(head); } };
-  const num = (n, label, id) => h('div.me7-n', { id }, h('b', String(n)), h('small', label));
-  const imgOf = id => S().attachments.find(x => x.task_id === id && x.kind === 'image' && x.blob);
-  const tile = (url, title, sub, onclick, label, due) => h('button.me7-t' + (url ? '' : '.tx'), { onclick, 'aria-label': label, style: url ? { backgroundImage: `url("${url}")` } : {} },
-    due ? h('span.me7-due' + (due.urgent ? '.hot' : ''), due.text) : '', url ? '' : [h('b', title), sub ? h('small', sub) : '']);
+  const num = (n, label, id, go) => h(go ? 'button.me7-n' : 'div.me7-n', { id, onclick: go }, h('b', String(n)), h('small', label));
+  const tile = (url, title, sub, onclick, label) => h('button.me7-t' + (url ? '' : '.tx'), { onclick, 'aria-label': label, style: url ? { backgroundImage: `url("${url}")` } : {} },
+    url ? '' : [h('b', title), sub ? h('small', sub) : '']);
   const notesGrid = () => nb.total ? h('div.me7-g', nb.groups.flatMap(g => g.items).sort((x, y) => y.a.created_at.localeCompare(x.a.created_at)).map(({ a, t }) =>
       tile(a.kind === 'image' ? urlOf(a, true) : '', t.title, a.kind === 'text' ? a.text.slice(0, 60) : '', () => app.openNotes(t.id), `${t.title} · ${a.kind === 'image' ? 'รูป' : 'ข้อความ'}`)))
     : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้'));
-  const tasksGrid = () => open.length ? h('div.me7-g', open.map(t => { const im = imgOf(t.id);
-      const d = t.due_date ? dueInfo(t) : null;
-      return tile(im ? urlOf(im, true) : '', t.title, '', () => { location.hash = '#/task/' + encodeURIComponent(t.id); }, `${t.title} · ${d ? d.text : 'ยังไม่ส่ง'}`, d); }))
-    : h('div.me4-empty', h('b', 'ส่งครบทุกงานแล้ว'), h('small', 'งานที่ยังไม่ส่งจะมาอยู่ตรงนี้'));
-  const body = h('div.me7-body', meTab === 'tasks' ? tasksGrid() : notesGrid());
-  const tabs = h('div.me7-tabs', { role: 'tablist' }, [['notes', 'grid', 'โน้ต'], ['tasks', 'tasks', 'งานที่ยังไม่ส่ง']].map(([k, i, l]) =>
-    h('button' + (meTab === k ? '.on' : ''), { role: 'tab', id: 'me-tab-' + k, 'aria-selected': String(meTab === k), 'aria-label': l, html: ic(i), onclick: e => {
-      meTab = k; tabs.querySelectorAll('button').forEach(b => { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-      body.replaceChildren(k === 'tasks' ? tasksGrid() : notesGrid());
-    } })));
+  const body = h('div.me7-body', notesGrid());
   return [h('section.me7',
-    h('header.me7-top', h('h1' + (name ? '' : '.unset'), name || 'ฉัน'),
-      h('span', h('button.me7-ib', { id: 'me-add', onclick: () => addTask('text'), 'aria-label': 'จดงาน', html: ic('plus') }),
-        h('button.me7-ib', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('more') }))),
+    h('header.me7-top', h('h1', 'ฉัน'),
+      h('button.me7-ib', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('more') })),
     h('div.me7-pro',
       h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
-      h('div.me7-ns', num(mine.length, 'งานที่จด', 'me-n-all'), num(done, 'ส่งแล้ว', 'me-n-done'), num(nb.total, 'โน้ต', 'me-n-notes'))),
-    h('div.me7-who', h('b', name || 'ยังไม่ตั้งชื่อเล่น'), h('small', [cls, '🔒 เห็นคนเดียว'].filter(Boolean).join(' · '))),
+      h('div.me7-ns', num(open.length, 'ยังไม่ส่ง', 'me-n-open', () => { location.hash = '#/tasks'; }), num(done, 'ส่งแล้ว', 'me-n-done'), num(nb.total, 'โน้ต', 'me-n-notes'))),
+    h('div.me7-who', h('b', name || 'ยังไม่ตั้งชื่อเล่น'), cls ? h('small', cls) : ''),
     h('div.me7-btns', h('button', { id: 'me-edit', onclick: goEdit }, 'แก้โปรไฟล์'),
       head ? h('button', { id: 'me-head', onclick: copyHead }, 'คัดลอกหัวงาน') : h('button.add', { id: 'me-cls', onclick: goEdit }, 'ใส่ชั้น ห้อง เลขที่')),
     nb.groups.length ? h('div.me7-hl', nb.groups.map(g => { const c = g.cover, url = c.a.kind === 'image' ? urlOf(c.a, true) : '';
@@ -169,7 +157,7 @@ function privateTop(pref) {
         h('i', { style: { borderColor: g.color, ...(url ? { backgroundImage: `url("${url}")` } : {}) } }, url ? '' : h('span', g.name.replace(/^ภาษา/, '').slice(0, 4))),
         h('small', g.name.replace(/^ภาษา/, '')));
     })) : '',
-    tabs, body)];
+    h('div.me7-line'), body)];
 }
 
 /** #/me/edit แก้โปรไฟล์ = รูป + ชื่อเล่น · รูปที่เลือก: ตัดเป็นสี่เหลี่ยม เก็บในเครื่อง + ขึ้นบัญชีให้เพื่อนในห้องเห็น */
