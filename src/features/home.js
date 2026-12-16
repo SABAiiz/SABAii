@@ -586,7 +586,9 @@ function renderHome() {
   const focus = !q && !hs.day; // ไม่ได้ค้นหา/กรอง = โชว์แค่ 3 งานแรก
   const shown = focus ? topWithFresh(list) : list;
   const name = S().prefs.display_name;
-  const input = h('input', { id: 'home-q', type: 'search', placeholder: 'ค้นหางาน...', value: hs.q, 'aria-label': 'ค้นหางาน', autocomplete: 'off', oninput: e => { hs.q = e.target.value; renderHome(); } });
+  const input = h('input', { id: 'home-q', type: 'search', placeholder: 'ค้นหางาน...', value: hs.q, 'aria-label': 'ค้นหางาน', autocomplete: 'off', oninput: e => { hs.q = e.target.value; renderHome(); },
+    onfocus: e => { hs.sOpen = true; e.currentTarget.closest('.srow')?.classList.add('open'); },
+    onblur: () => setTimeout(() => { if (document.activeElement?.id === 'home-q' || hs.q.trim()) return; hs.sOpen = false; paneHome.querySelector('.srow')?.classList.remove('open'); }, 120) });
   const empty = !S().tasks.some(t => !t.deleted_at && t.status !== 'done');
   paneHome.replaceChildren(
     h('div.brandrow', h('span.hdate', (d => `${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`)(new Date())), withPhoto(h('a.avatar.grad', { href: '#/me', 'aria-label': 'หน้าฉัน' }, (name || 'ฉ').slice(0, 1)))),
@@ -597,7 +599,7 @@ function renderHome() {
       tile('attach', 'แนบรูป', 'จากอัลบั้ม/แชท', () => addTask('photo')),
       tile('type', 'พิมพ์', 'พิมพ์สั้นๆ ก็รู้เรื่อง', () => addTask('text')),
       tile('shoot', 'ถ่ายรูป', 'กระดาน · ใบงาน', () => addTask('camera'))),
-    h('div.srow', // 0.53.1 ปุ่มปฏิทินแยกออกจากช่องค้นหา เป็นปุ่มสีของตัวเอง (เจ้าของ: "ทำให้มันดูเด่นและแยกกว่านี้")
+    h('div.srow' + (hs.sOpen || q ? '.open' : '') + (hs.day ? '.day' : ''), // 0.57.24 แตะค้นหา = ช่องยืด ปุ่มปฏิทินหุบเหลือไอคอน · 0.53.1 ปุ่มปฏิทินแยกออกจากช่องค้นหา เป็นปุ่มสีของตัวเอง (เจ้าของ: "ทำให้มันดูเด่นและแยกกว่านี้")
       h('label.search', h('span', { html: ic('search') }), input),
       h('button.chip.cal-btn', { type: 'button', 'aria-expanded': String(hs.cal), 'aria-label': `ปฏิทินวันส่ง: ${hs.day ? dayText(hs.day) : 'ทั้งหมด'}`, onclick: () => { hs.cal = !hs.cal; renderHome(); }, html: ic('cal') + `<span>${hs.day ? dayText(hs.day) : 'ทั้งหมด'}</span>` })),
     hs.cal ? dueCal(open, td) : '',

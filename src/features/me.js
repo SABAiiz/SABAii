@@ -323,7 +323,7 @@ function privacyModal() {
       h('p.muted', 'ถ้าล้างข้อมูลเบราว์เซอร์หรือลบแอป ข้อมูลจะหาย เข้าสู่ระบบหรือสำรองเป็นไฟล์ไว้ก่อน'),
     ]),
     h('button.btn.danger.full', { onclick: async () => {
-      if (!await confirmBox({ title: 'ลบข้อมูลทั้งหมด?', body: 'งาน วิชา รูป และโน้ตในเครื่องนี้จะหายถาวร แนะนำให้สำรองข้อมูลก่อน', ok: 'ลบทั้งหมด', danger: true })) return;
+      if (!await confirmBox({ hold: true, title: 'ลบข้อมูลทั้งหมด?', body: 'งาน วิชา รูป และโน้ตในเครื่องนี้จะหายถาวร แนะนำให้สำรองข้อมูลก่อน', ok: 'ลบทั้งหมด', danger: true })) return;
       indexedDB.deleteDatabase('sabaii'); location.reload();
     } }, 'ลบข้อมูลทั้งหมดในเครื่อง')) });
 }

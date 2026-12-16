@@ -1,7 +1,7 @@
 // เพิ่มงาน 4 แบบ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป) → หน้าตรวจสอบ → บันทึก
 // + เพิ่มโน้ตให้งาน · แก้ไขงาน · ดูรูปเต็มจอ
 // กฎ: ไม่เดาเวลาเมื่อผู้ใช้ไม่ได้บอก (สเปก 3.1) · กดบันทึกซ้ำต้องไม่ได้งานซ้ำ · ข้อความที่พิมพ์ค้างต้องถามก่อนทิ้ง (สเปก 3)
-import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy, counter, inlineCheck, floatLabel, leave } from '../ui/kit.js';
+import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy, counter, inlineCheck, floatLabel, leave, popMenu } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
 import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, prepareImage } from './images.js';
@@ -323,7 +323,7 @@ export async function moveDue(id) {
   toast(`เลื่อนไปส่ง ${DOW_SHORT[x.getDay()]} ${x.getDate()} ${MONTH_SHORT[x.getMonth()]} แล้ว`, { label: 'เลิกทำ', run: () => app.store.patchTask(id, { due_date: was }) });
 }
 /** extra = [[ไอคอน, ข้อความ, ทำอะไร]] ต่อท้ายแก้ไข/ปักหมุด (คลังใส่ เลื่อนขึ้น/ลง) */
-export function taskMenu(id, extra = []) {
+export function taskMenu(id, extra = [], at = null) {
   const t = task(id); if (!t) return;
   const item = (icon, label, fn, cls = '') => h('button.list-btn' + cls, { type: 'button', onclick: () => { closeModal(); setTimeout(fn, 300); } }, h('span.mi', { html: ic(icon) }), h('span.lk', label));
   const pin = async () => {
@@ -331,6 +331,9 @@ export function taskMenu(id, extra = []) {
     try { await app.store.patchTask(id, { pinned_at: was ? null : new Date().toISOString() }); toast(was ? 'เลิกปักหมุดแล้ว' : 'ปักหมุดแล้ว อยู่บนสุดของงานแนะนำ', { label: 'เลิกทำ', run: () => app.store.patchTask(id, { pinned_at: was }) }); }
     catch { toast('ปักหมุดไม่สำเร็จ'); }
   };
+  if (at) return popMenu({ at, title: t.title, items: [ // 0.57.24 กางจากปุ่ม ⋯ ของการ์ดใบนั้นเลย
+    ['edit', 'แก้ไข', () => editTask(id)], t.status !== 'done' && ['pin', t.pinned_at ? 'เลิกปักหมุด' : 'ปักหมุด', pin], ...extra,
+    app.cloud?.user() && !String(t.draft_key || '').startsWith('room:') && ['users', 'ส่งให้เพื่อนในห้อง', () => shareTask(t)], ['trash', 'ลบงาน', () => dropTask(id), '.danger']] });
   openModal({ title: t.title, label: 'เมนูของงาน', body: h('div.mlist.tmenu',
     item('edit', 'แก้ไข', () => editTask(id)),
     t.status === 'done' ? '' : item('pin', t.pinned_at ? 'เลิกปักหมุด' : 'ปักหมุด', pin),

@@ -196,6 +196,10 @@ export async function openCardTalk(card) {
 const BUBBLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>';
 const COPY = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>';
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 20.6s-7.4-4.5-9.4-9.1C1.1 8 3.2 4.6 6.6 4.6c2 0 3.6 1.1 5.4 3.1 1.8-2 3.4-3.1 5.4-3.1 3.4 0 5.5 3.4 4 6.9-2 4.6-9.4 9.1-9.4 9.1z"/></svg>';
+// 0.57.24 หัวใจน้ำ: ขอบหัวใจก่อน แล้วน้ำสีแดงมีคลื่นเต็มขึ้นจากข้างล่าง
+const HEART_D = 'M12 20.6s-7.4-4.5-9.4-9.1C1.1 8 3.2 4.6 6.6 4.6c2 0 3.6 1.1 5.4 3.1 1.8-2 3.4-3.1 5.4-3.1 3.4 0 5.5 3.4 4 6.9-2 4.6-9.4 9.1-9.4 9.1z';
+let lqN = 0;
+const liquid = () => { const id = 'lq' + ++lqN; return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="${id}"><path d="${HEART_D}"/></clipPath></defs><g clip-path="url(#${id})"><path class="lq-w" fill="currentColor" d="M-24 3q3-2.6 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0V32H-24z"/></g><path class="lq-o" d="${HEART_D}"/></svg>`; };
 const SEND = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l.1 6.5L15 12 3.5 13.9z"/></svg>';
 
 /* ---------------------------------------------------------------- เต็มจอ */
@@ -473,7 +477,8 @@ function xView(m, who, r, mine, atMe, bub, props, fresh, best) {
       m.pending ? (m.failed ? h('small.ch-pend.bad', 'ส่งไม่ได้ · แตะเพื่อลองใหม่') : h('small.ch-pend', 'กำลังส่ง', dots()))
         : m.deleted ? '' : h('div.chx-acts',
           h('button', { type: 'button', 'aria-label': `ตอบ ${who.name}`, onclick: e => { e.stopPropagation(); ch.reply = m; ch.ask = false; draw(); ch.el?.querySelector('#ch-in')?.focus(); } }, h('span', { html: BUBBLE }), 'ตอบ'),
-          h('button' + (love?.me ? '.on' : ''), { type: 'button', 'aria-pressed': String(!!love?.me), 'aria-label': `ถูกใจ${love ? ` ${love.n} คน` : ''}`, onclick: e => { e.stopPropagation(); react(m, '❤️', !love?.me); } }, h('span', { html: HEART }), love ? String(love.n) : ''))));
+          h('button' + (love?.me ? '.on' : ''), { type: 'button', 'aria-pressed': String(!!love?.me), 'aria-label': `ถูกใจ${love ? ` ${love.n} คน` : ''}`, onclick: e => { e.stopPropagation(); if (!love?.me) { ch.liked = { id: m.id, t: Date.now() }; navigator.vibrate?.(8); } react(m, '❤️', !love?.me); } },
+            love?.me && ch.liked?.id === m.id && Date.now() - ch.liked.t < 900 ? h('span.liq', { style: { '--lq-d': ch.liked.t - Date.now() + 'ms' }, html: liquid() }) : h('span', { html: HEART }), love ? String(love.n) : ''))));
 }
 /** กดค้าง = เมนูข้อความ (มือถือ) */
 function hold(props, m) {
@@ -513,7 +518,7 @@ function heart(m) {
   if (had) return;
   navigator.vibrate?.(8);
   const bub = ch.el?.querySelector(`.ch-msg[data-id="${CSS.escape(String(m.id))}"] .ch-bub`);
-  if (bub && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const b = h('span.ch-burst', { 'aria-hidden': 'true', html: HEART }, Array.from({ length: 7 }, (_, i) => h('i', { style: { '--r': i * 360 / 7 + 'deg' } }))); bub.append(b); setTimeout(() => b.remove(), 900); }
+  if (bub && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const b = h('span.ch-burst', { 'aria-hidden': 'true', html: liquid() }, Array.from({ length: 7 }, (_, i) => h('i', { style: { '--r': i * 360 / 7 + 'deg' } }))); bub.append(b); setTimeout(() => b.remove(), 900); }
   ch.rxAt.set(m.id + '|❤️', { t0: Date.now(), fly: false }); pillOf(m, '❤️')?.classList.add('pop');
 }
 const pillOf = (m, e) => { const row = ch.el?.querySelector(`.ch-msg[data-id="${CSS.escape(String(m.id))}"]`); return row ? [...row.querySelectorAll('.ch-rx')].find(p => p.dataset.e === e) : null; };

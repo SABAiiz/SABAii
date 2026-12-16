@@ -7005,3 +7005,30 @@ html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom
 .kl-cols:not(.moving) .kl-pin { transition: scale .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, background-color .18s; } .kl-cols:not(.moving) .kl-pin:has(:is(.kl-open, .kl-pmeta):active) { scale: .98; }
 #study-bar .sb-ring circle.on { transition: stroke-dashoffset 1s linear; }
 @media (prefers-reduced-motion: reduce) { #cam, .viewer, .viewer > img, .confirm, .cbox, .cm-still, .cm-done, .cam-video, .f-err, .f-cnt, .rm-evbox, .rm-dup, .lg-form, .lg-choose { animation: none !important; } #study-bar .sb-ring circle.on { transition: none; } }
+/* ---- 0.57.24 ท่าละเอียด 10 แบบ (เจ้าของส่งรายการมา) · ตัวกลางอยู่ใน kit.js ---- */
+/* โครงรอโหลด → ของจริง */
+.ld-off { position: absolute !important; margin: 0 !important; z-index: 5; pointer-events: none; overflow: hidden; }
+/* กดค้างเพื่อยืนยัน */
+.btn.hold { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; padding: 0 10px; white-space: nowrap; font-size: 15px; } .cbox .row2:has(.hold) { grid-template-columns: 1fr 1.75fr; }
+.hold-f { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; background: #D0342A; color: #fff; clip-path: inset(0 100% 0 0); transition: clip-path .22s cubic-bezier(.2,.8,.2,1); } .btn.hold.on .hold-f { clip-path: inset(0); transition: clip-path 1.2s linear; } /* ตัวหนังสือสองชั้น: แดงบนชมพู ขาวบนแดง เปลี่ยนตรงขอบที่ไหลพอดี */
+/* ปุ่มกลายเป็นแถบความคืบหน้า (โผล่เมื่อรอเกิน .25 วิ · วิ่งเร็วแล้วค่อยช้า ไม่บอกเลขเพราะไม่รู้เวลาจริง) */
+.btn.is-busy { position: relative; overflow: hidden; } .btn.is-busy > * { position: relative; z-index: 1; }
+.btn.is-busy::after { content: ""; position: absolute; inset: 0; background: currentColor; opacity: .2; transform: scaleX(0); transform-origin: 0 50%; animation: btnFill 9s .25s cubic-bezier(.06,.72,.2,1) forwards; } @keyframes btnFill { to { transform: scaleX(.95); } }
+/* เมนูกางจากปุ่ม */
+.pmenu-veil { position: fixed; inset: 0; z-index: 44; background: rgba(11,27,77,.16); animation: smFade .16s ease-out both; }
+.pmenu { position: fixed; z-index: 45; width: max-content; min-width: 210px; max-width: min(290px, calc(100vw - 20px)); padding: 6px; border-radius: 20px; background: #fff; color: #0B1B4D; box-shadow: 0 0 0 1px rgba(11,27,77,.07), 0 18px 40px -12px rgba(11,27,77,.42); animation: pmIn .22s cubic-bezier(.2,.8,.2,1) both; } @keyframes pmIn { from { opacity: 0; transform: scale(.6); } }
+.pmenu p { margin: 0; padding: 8px 12px 6px; font: 600 12.5px/1.4 var(--disp); color: #5B667A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pmenu button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 46px; padding: 0 14px 0 12px; border-radius: 14px; font: 600 15.5px var(--disp); color: inherit; text-align: left; transition: background-color .12s; } .pmenu button span { display: grid; color: #3D4A6B; } .pmenu button svg { width: 19px; height: 19px; }
+.pmenu button:active, .pmenu button:focus-visible { background: #EAF1FD; outline: none; } .pmenu button.danger, .pmenu button.danger span { color: #C8352B; } .pmenu button.danger:is(:active, :focus-visible) { background: #FDECEA; }
+@media (hover: hover) { .pmenu button:hover { background: #F1F5FC; } .pmenu button.danger:hover { background: #FDF0EE; } }
+/* เม็ดเลื่อน */
+.nb-seg, .sk-ins-tabs { position: relative; } .pill-fly { position: absolute; z-index: 0; pointer-events: none; } :is(.nb-seg, .sk-ins-tabs) > button { position: relative; z-index: 1; transition: color .2s; } :is(.nb-seg, .sk-ins-tabs) > button.pill-in { background: none !important; box-shadow: none !important; }
+/* ช่องค้นหายืด ปุ่มปฏิทินหุบ */
+.srow > .cal-btn { transition: padding .28s cubic-bezier(.2,.8,.2,1), gap .28s cubic-bezier(.2,.8,.2,1), scale .15s, translate .35s cubic-bezier(.2,.8,.2,1); } .srow > .cal-btn span { max-width: 130px; overflow: hidden; white-space: nowrap; transition: max-width .28s cubic-bezier(.2,.8,.2,1), opacity .16s; }
+.srow.open:not(.day) > .cal-btn { padding: 0 16px; gap: 0; } .srow.open:not(.day) > .cal-btn span { max-width: 0; opacity: 0; }
+/* ปุ่มแม่เหล็ก (เมาส์เท่านั้น) */
+@media (hover: hover) and (pointer: fine) { :is(.btn.primary, .pbtn.p, .rm-add, .st-b.p, .me4-sj.add, .cta, .tile) { transition: translate .35s cubic-bezier(.2,.8,.2,1), scale .15s cubic-bezier(.2,.8,.2,1), transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s, opacity .18s; } .mag.mag { transition: translate .12s ease-out, scale .15s, transform .18s, background-color .18s; } }
+/* หัวใจน้ำ */
+.lq-o { fill: none; stroke: currentColor; stroke-width: 1.7; } .lq-w { transform: translate(12px, -2px); animation: lqRise .75s cubic-bezier(.35,.1,.45,1) both; animation-delay: var(--lq-d, 0ms); } @keyframes lqRise { from { transform: translate(0, 17px); } }
+.chx-acts button span.liq { animation: lqPop .5s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--lq-d, 0ms); } @keyframes lqPop { 45% { transform: scale(1.35); } } .chx-acts button .liq svg path.lq-w { fill: currentColor; stroke: none; }
+@media (prefers-reduced-motion: reduce) { .pmenu, .pmenu-veil, .lq-w, .chx-acts .liq, .btn.is-busy::after { animation: none !important; } .btn.is-busy::after { transform: scaleX(.6); } .srow > .cal-btn, .srow > .cal-btn span { transition: none; } }

@@ -24,7 +24,17 @@ export function append(el, kids) {
   for (const c of [kids].flat(Infinity)) if (c != null && c !== false && c !== '') el.append(c instanceof Node ? c : String(c));
   return el;
 }
-export const put = (el, ...kids) => { el.replaceChildren(); return append(el, kids); };
+export const put = (el, ...kids) => {
+  // 0.57.24 โครงรอโหลด → ของจริง: โครงเดิมค้างทับแล้วค่อยจาง ไม่ตัดฉับ (วัดก่อนเปลี่ยน)
+  const sk = el.isConnected && !document.hidden ? el.querySelector('.ld-skel') : null, r = sk?.getBoundingClientRect(), at = r?.height ? el.getBoundingClientRect() : null;
+  el.replaceChildren(); append(el, kids);
+  if (at && !el.querySelector('.ld-skel') && getComputedStyle(el).position !== 'static') {
+    sk.removeAttribute('role'); sk.setAttribute('aria-hidden', 'true'); sk.classList.add('ld-off'); delete sk.dataset.since;
+    Object.assign(sk.style, { left: r.left - at.left + el.scrollLeft + 'px', top: r.top - at.top + el.scrollTop + 'px', width: r.width + 'px', height: r.height + 'px' });
+    el.append(sk); leave(sk, 260);
+  }
+  return el;
+};
 export const $ = s => document.querySelector(s);
 
 const P = {
@@ -307,11 +317,75 @@ function smoothHeight(box) {
   return () => ro.disconnect();
 }
 
+/* ---------- 0.57.24 ท่าละเอียด (เจ้าของส่งรายการ "10 High Craft Transitions") ---------- */
+/** เมนูกางออกจากปุ่มที่กด (มุมที่ใกล้ปุ่มเป็นจุดเริ่ม) · at = ปุ่ม · items = [[ไอคอน, ข้อความ, ทำอะไร, คลาส]] · ↑↓ Esc ปุ่มย้อนกลับ แตะข้างนอก = ปิด */
+let popNow = null;
+export function popMenu({ at, title = '', items }) {
+  popNow?.();
+  const prev = document.activeElement, r = at.getBoundingClientRect();
+  const menu = h('div.pmenu', { role: 'menu', 'aria-label': title || 'เมนู' }, title ? h('p', { 'aria-hidden': 'true' }, title) : '',
+    items.filter(Boolean).map(([icon, text, fn, cls = '']) => h('button' + cls, { type: 'button', role: 'menuitem', onclick: () => { close(); setTimeout(fn, 130); } }, h('span', { 'aria-hidden': 'true', html: ic(icon) }), text)));
+  const veil = h('div.pmenu-veil', { onclick: () => close(), oncontextmenu: e => { e.preventDefault(); close(); } });
+  const onKey = e => {
+    const b = [...menu.querySelectorAll('button')], i = b.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1 + b.length, Home: 0, End: b.length - 1, Tab: i + (e.shiftKey ? b.length - 1 : 1) }[e.key];
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (to !== undefined) { e.preventDefault(); e.stopPropagation(); b[to % b.length].focus(); }
+  };
+  function close(fromPop = false) {
+    if (popNow !== close) return;
+    popNow = null; removeEventListener('keydown', onKey, true); if (fromPop !== true) dropBack('pmenu');
+    leave(veil, 130); leave(menu, 130); prev?.isConnected && prev.focus?.({ preventScroll: true });
+  }
+  document.body.append(veil, menu); popNow = close;
+  const W = menu.offsetWidth, H = menu.offsetHeight, side = document.documentElement.dataset.size === 'phone' ? Math.max(0, (innerWidth - 430) / 2) : 0, down = r.bottom + 6 + H <= innerHeight - 12 || r.top < innerHeight - r.bottom;
+  const left = Math.max(side + 10, Math.min(innerWidth - side - 10 - W, r.right - W)), top = Math.max(10, Math.min(innerHeight - 10 - H, down ? r.bottom + 6 : r.top - 6 - H));
+  Object.assign(menu.style, { left: left + 'px', top: top + 'px', transformOrigin: `${r.left + r.width / 2 - left}px ${down ? 0 : H}px` });
+  addEventListener('keydown', onKey, true); pushBack({ pmenu: 1 });
+  menu.querySelector('button')?.focus({ preventScroll: true });
+}
+// สวิตช์: หัวสวิตช์ยืดตอนวิ่ง แบนตอนถึง (ใช้ scale แยก ไม่ตีกับ transform ที่เลื่อนหัว)
+const SQUASH = [{ scale: '1 1' }, { scale: '1.32 .8', offset: .38 }, { scale: '.88 1.1', offset: .72 }, { scale: '1 1' }];
+if (globalThis.MutationObserver) new MutationObserver(list => {
+  for (const { target: el } of list) {
+    if (el.getAttribute('role') !== 'switch' || calmMotion()) continue;
+    const i = el.querySelector('.pin-sw i'), s = i ? null : el.querySelector('.rs-sw') || (el.matches('.rs-sw') ? el : null);
+    (i || s)?.animate(SQUASH, { duration: 340, easing: 'ease-out', ...(i ? {} : { pseudoElement: '::after' }) });
+  }
+}).observe(document.documentElement, { subtree: true, attributeFilter: ['aria-checked'] });
+// แถบเลือกที่ยังไม่มีเม็ดเลื่อน (สมุด): เม็ดวิ่งจากตัวเดิมไปตัวใหม่
+const PILLS = '.nb-seg, .sk-ins-tabs', PICKED = ':is([aria-pressed="true"], [aria-selected="true"])';
+document.addEventListener('click', e => {
+  const box = e.target.closest?.(PILLS), old = box?.querySelector(PICKED); if (!old || calmMotion()) return;
+  const a = old.getBoundingClientRect(), cs = getComputedStyle(old), look = { background: cs.backgroundColor, borderRadius: cs.borderRadius, boxShadow: cs.boxShadow };
+  setTimeout(() => {
+    const now = box.isConnected && box.querySelector(PICKED); if (!now) return;
+    const b = now.getBoundingClientRect(), p = box.getBoundingClientRect(), from = a.left - b.left; if (Math.abs(from) < 2) return;
+    const pill = h('i.pill-fly', { 'aria-hidden': 'true', style: { ...look, left: b.left - p.left - box.clientLeft + box.scrollLeft + 'px', top: b.top - p.top - box.clientTop + 'px', width: b.width + 'px', height: b.height + 'px' } });
+    box.prepend(pill); now.classList.add('pill-in');
+    const done = () => { pill.remove(); now.classList.remove('pill-in'); };
+    pill.animate([{ transform: `translateX(${from}px)`, width: a.width + 'px' }, { transform: 'none', width: b.width + 'px' }], { duration: 280, easing: EASE }).onfinish = done; setTimeout(done, 400);
+  });
+}, true);
+// ปุ่มแม่เหล็ก: เมาส์อยู่บนปุ่มหลัก ปุ่มเอนตามนิดเดียว (ไม่เกิน 5px) · มือถือไม่มีเมาส์ = ไม่ทำอะไร
+const MAG = ':is(.btn.primary, .pbtn.p, .cal-btn, .rm-add, .st-b.p, .me4-sj.add, .cta, .tile):not(:disabled)';
+if (globalThis.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+  let on = null;
+  const off = () => { if (on) { on.classList.remove('mag'); on.style.translate = ''; on = null; } };
+  document.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || e.buttons || calmMotion()) return off();
+    const b = e.target.closest?.(MAG); if (b !== on) off();
+    if (!b) return;
+    const r = b.getBoundingClientRect(), k = (v, half) => Math.max(-1, Math.min(1, v / half)) * 5, dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    on = b; b.classList.add('mag'); b.style.translate = `${k(dx, r.width / 2).toFixed(1)}px ${k(dy, r.height / 2).toFixed(1)}px`;
+  }, { passive: true });
+  document.addEventListener('pointerleave', off); document.addEventListener('pointerdown', off, true);
+}
+
 /* ---------- ประวัติของเบราว์เซอร์: ปุ่มย้อนกลับของเครื่องปิดกล่อง/ออกจากโหมดโน้ต ---------- */
 let skipPop = 0;
 const backHandlers = [], afterPop = [];
 /** ลงทะเบียนตัวรับปุ่มย้อนกลับ — ตัวที่ลงทีหลังได้ก่อน · คืน true = จัดการแล้ว */
 export const onBack = fn => backHandlers.unshift(fn);
+queueMicrotask(() => setTimeout(() => onBack(() => { if (!popNow) return false; popNow(true); return true; }))); // เมนูกาง: ลงทีหลังทุกหน้า = ได้ก่อน
 window.addEventListener('popstate', e => {
   if (skipPop) { skipPop--; if (!skipPop) afterPop.splice(0).forEach(f => f()); return; }
   for (const fn of backHandlers) if (fn(e)) return;
@@ -371,11 +445,23 @@ export const closeModal = (force = true) => cur?.close(force);
 onBack(() => { if (!cur) return false; cur.close(false, true); return true; });
 
 /* ---------- กล่องยืนยัน ---------- */
-export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยกเลิก', danger = false }) {
+/** hold = ลบแล้วกู้ไม่ได้จริง ๆ → ต้องกดค้าง 1.2 วิ (ปล่อยก่อน = ถอย) · คีย์บอร์ดกด Enter/Space ค้างได้ · โปรแกรมอ่านจอ (กดค้างไม่ได้) = แตะสองครั้ง */
+export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยกเลิก', danger = false, hold = false }) {
   return new Promise(resolve => {
     const done = v => { leave(wrap, 140); document.removeEventListener('keydown', onKey, true); resolve(v); };
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
-    const okBtn = h('button.btn' + (danger ? '.danger' : '.primary'), { onclick: () => done(true) }, ok);
+    const okBtn = h('button.btn' + (danger ? '.danger' : '.primary') + (hold ? '.hold' : ''), { type: 'button', onclick: () => hold || done(true) }, hold ? [h('span', `กดค้างเพื่อ${ok}`), h('i.hold-f', { 'aria-hidden': 'true' }, `กดค้างเพื่อ${ok}`)] : ok);
+    if (hold) {
+      let t = 0, armed = false, touched = false;
+      const stop = () => { clearTimeout(t); t = 0; okBtn.classList.remove('on'); };
+      const start = () => { if (t) return; okBtn.classList.add('on'); t = setTimeout(() => { stop(); navigator.vibrate?.(16); done(true); }, 1200); };
+      okBtn.addEventListener('pointerdown', e => { touched = true; if (!e.button) { okBtn.setPointerCapture?.(e.pointerId); start(); } });
+      for (const n of ['pointerup', 'pointercancel', 'blur']) okBtn.addEventListener(n, stop);
+      okBtn.addEventListener('contextmenu', e => e.preventDefault());
+      okBtn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) start(); } });
+      okBtn.addEventListener('keyup', stop);
+      okBtn.addEventListener('click', () => { if (touched) { touched = false; return; } if (armed) return done(true); armed = true; okBtn.querySelector('span').textContent = okBtn.querySelector('.hold-f').textContent = `แตะอีกครั้งเพื่อ${ok}`; });
+    }
     const noBtn = h('button.btn.ghost', { onclick: () => done(false) }, cancel);
     const wrap = h('div.confirm', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'cf-t', onclick: e => { if (e.target === wrap) done(false); } },
       h('div.cbox', h('h3', { id: 'cf-t' }, title), body ? h('p', body) : '', h('div.row2', noBtn, okBtn)));

@@ -148,7 +148,7 @@ function pinCard(x, t, first) {
   el.append(h('div.kl-pcap.top', chip, h('button.kl-pmeta', { type: 'button', onclick: open, tabindex: '-1', 'aria-hidden': 'true' },
       h('b', pinned ? h('span.kl-pinned', { html: ic('pin') }) : '', x.title), h('small', sname, nn ? h('span.kl-nt', h('i', { html: ic('edit') }), String(nn)) : '')),
       // 0.57.14 เมนูลัด: ปุ่ม ⋯ คู่กับกดค้างที่การ์ด (แก้ไข · ปักหมุด · ส่งให้ห้อง · ลบ)
-      h('button.kl-more', { type: 'button', 'aria-label': `เมนูของ ${x.title}`, 'aria-haspopup': 'dialog', html: ic('more'), onclick: () => cardMenu(x.id) }), chk), prev,
+      h('button.kl-more', { type: 'button', 'aria-label': `เมนูของ ${x.title}`, 'aria-haspopup': 'menu', html: ic('more'), onclick: () => cardMenu(x.id) }), chk), prev,
     h('button.kl-open', { type: 'button', onclick: open, 'aria-label': `${x.title} · ${ch.text}${pinned ? ' · ปักหมุดไว้' : ''}${nn ? ` · โน้ต ${nn}` : ''}` }, media));
   el.dataset.grp = done ? 'done' : pinned ? 'pin' : 'todo';
   el.classList.add('lp');
@@ -217,7 +217,7 @@ const grpIds = g => pinsIn(document).filter(c => c.dataset.grp === g).map(c => c
 function cardMenu(id) {
   const el = document.querySelector(`.kl-pin[data-id="${CSS.escape(id)}"]`), ids = el ? grpIds(el.dataset.grp) : [], at = ids.indexOf(id);
   const step = d => () => { const key = grpKey(el.dataset.grp); return saveOrder(key, mergeOrder(fullOrder[key], moveId(ids, id, at + d))); };
-  taskMenu(id, [at > 0 && ['up', 'เลื่อนขึ้น', step(-1)], at >= 0 && at < ids.length - 1 && ['down', 'เลื่อนลง', step(1)]].filter(Boolean));
+  taskMenu(id, [at > 0 && ['up', 'เลื่อนขึ้น', step(-1)], at >= 0 && at < ids.length - 1 && ['down', 'เลื่อนลง', step(1)]].filter(Boolean), el?.querySelector('.kl-more'));
 }
 function boardDrag(cols) {
   let s = null, timer = 0, raf = 0;
@@ -233,16 +233,19 @@ function boardDrag(cols) {
     s.ghost = g; s.ox = r.left - z.left; s.oy = r.top - z.top; cols.classList.remove('enter', 'swap'); cols.classList.add('moving'); s.el.classList.add('kl-slot'); dragging = cols;
     float(); raf = requestAnimationFrame(edge);
   };
-  const float = () => { s.ghost.style.transform = `translate(${s.ox + s.lx - s.x}px, ${s.oy + s.ly - s.y}px) scale(1.03)`; };
+  // 0.57.24 การ์ดเอียงตามแรงลาก (ลากเร็ว = เอียงมาก ไม่เกิน 8°) หยุดมือ = ตั้งตรง
+  const float = () => { s.ghost.style.transform = `translate(${s.ox + s.lx - s.x}px, ${s.oy + s.ly - s.y}px) rotate(${(s.tilt || 0).toFixed(2)}deg) scale(1.03)`; };
   /** ใกล้ขอบบน/ล่าง = เลื่อนหน้าให้เอง */
   const edge = () => {
     if (!s?.up) return;
+    if (!calm()) { const t = Math.max(-8, Math.min(8, (s.vx || 0) * 14)); s.vx = (s.vx || 0) * .86; s.tilt = (s.tilt || 0) + (t - (s.tilt || 0)) * .18; float(); }
     const p = page(), v = s.ly < 110 ? -(110 - s.ly) / 7 : s.ly > innerHeight - 150 ? (s.ly - innerHeight + 150) / 7 : 0;
     if (v && s.moved) { p.scrollTop += Math.max(-16, Math.min(16, v)); hit(); }
     raf = requestAnimationFrame(edge);
   };
   const move = (x, y) => {
     if (!s) return;
+    const now = performance.now(); if (s.mt && now > s.mt) s.vx = (s.vx || 0) * .6 + (x - s.lx) / (now - s.mt) * .4; s.mt = now;
     s.lx = x; s.ly = y;
     if (!s.up) { if (Math.hypot(x - s.x, y - s.y) > 10) { stop(); s = null; } return; } // ขยับก่อนยก = เลื่อนหน้า
     if (!s.el.isConnected) return end(true);

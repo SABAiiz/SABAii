@@ -89,7 +89,7 @@ export async function signOut() {
 }
 
 async function deleteAccount() {
-  const ok = await confirmBox({ title: 'ลบบัญชีถาวร?', body: 'บัญชี งาน วิชา โน้ต รูปทั้งหมด และข้อความที่คุยในห้องจะถูกลบ กู้คืนไม่ได้ · การ์ดงานที่เพิ่มให้ห้องยังอยู่แต่ไม่มีชื่อคุณ · งานในเครื่องนี้จะถูกล้างด้วย', ok: 'ลบบัญชีถาวร', danger: true });
+  const ok = await confirmBox({ hold: true, title: 'ลบบัญชีถาวร?', body: 'บัญชี งาน วิชา โน้ต รูปทั้งหมด และข้อความที่คุยในห้องจะถูกลบ กู้คืนไม่ได้ · การ์ดงานที่เพิ่มให้ห้องยังอยู่แต่ไม่มีชื่อคุณ · งานในเครื่องนี้จะถูกล้างด้วย', ok: 'ลบบัญชีถาวร', danger: true });
   if (!ok) return;
   app.leaving = true;
   await pushOff();
