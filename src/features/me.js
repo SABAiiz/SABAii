@@ -10,7 +10,7 @@ import { openOnboarding } from './onboard.js';
 import { openAccount, syncLabel, avatarEl, withPhoto, signOut } from './account.js';
 import { notifyModal, notifyLabel } from './notify.js';
 import { openWidgetSetup } from './widget.js';
-import { notesBySubject, recapNew, openRecap } from './recap.js';
+import { notesBySubject, recapNew, openRecap, hwStats } from './recap.js';
 
 /** แอปใช้ธีมสว่างอย่างเดียว — ค่าธีมเก่าที่เคยเลือกไว้ไม่มีผลแล้ว */
 
@@ -125,7 +125,30 @@ const headLine = (sc = schoolOf()) => sc.full ? [sc.full, classLine(sc)].filter(
 /* 0.61 หน้าฉัน ภาษาเดียวกับทั้งแอป (เจ้าของ: "เปลี่ยนดีกว่ายกระดับให้ตรงกับแอปเรา" · "หน้าฉันทั้งหมด")
    ชื่อสีรุ้งแบบหน้าหลัก · ปุ่มคู่ กรมท่า + อ่อน แบบหน้าห้อง · กล่อง 3 ช่องแบบกล่องจดงานหน้าหลัก (ยังไม่ส่ง = น้ำเงินทึบ แตะ = คลัง)
    แท็บตัวหนังสือแบบห้อง/คลัง: วิชา (ป้ายวิชาแบบหน้าหลัก · ส่งแล้วกี่ชิ้น · ค้าง/ครบ · แตะ = แผ่นวิชา) | โน้ต (การ์ด 2 คอลัมน์แบบคลัง รูปตามจริง) */
-let meTab = 'subj';
+let meTab = 'over';
+const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const shortDay = ymd => { const [, m, d] = ymd.split('-').map(Number); return `${d} ${TH_MON[m - 1]}`; };
+/** 0.61 ภาพรวม ("เป้าหมายคือมีประโยชน์ ส่งงานยัง ส่งกี่งานแล้ว analysis"): สัปดาห์นี้ · เดือนนี้ตรงเวลากี่ % · 6 สัปดาห์ · ส่งก่อนกำหนดเฉลี่ย */
+function overview() {
+  const st = hwStats(), w = st.week, m = st.month, mx = Math.max(1, ...st.weeks.map(x => x.n));
+  const card = (title, side, ...kids) => h('div.me8-card', h('div.me8-ch', h('h3', title), side ? h('small', side) : ''), ...kids);
+  return h('div.me8-ov',
+    card('สัปดาห์นี้', w.total ? `ส่งแล้ว ${w.done} จาก ${w.total} งาน` : 'ไม่มีงานต้องส่ง',
+      w.total ? h('div.me8-pbar', h('i', { style: { width: Math.round(w.done / w.total * 100) + '%' } })) : '',
+      h('div.me8-days', w.days.map(d => { const left = d.due - d.done, cls = !d.due ? '.none' : !left ? '.ok' : d.past ? '.late' : '';
+        return h('div' + (d.today ? '.td' : ''), { 'aria-label': `${d.l} ${shortDay(d.d)} · ${d.due ? `ส่งแล้ว ${d.done} จาก ${d.due}` : 'ไม่มีงาน'}` }, h('small', d.l),
+          h('i' + cls, !d.due ? '' : !left ? { html: ic('check') } : {}, d.due && left ? `${d.done}/${d.due}` : ''));
+      }))),
+    card('เดือนนี้ส่งตรงเวลา', m.n ? `ส่งแล้ว ${m.n} งาน` : '',
+      m.n ? [h('b.me8-big', Math.round(m.on / m.n * 100) + '%'),
+        h('div.me8-split', m.on ? h('i.on', { style: { flex: m.on } }) : '', m.late ? h('i.late', { style: { flex: m.late } }) : ''),
+        h('div.me8-leg', h('span', h('i.on'), `ตรงเวลา ${m.on}`), h('span', h('i.late'), `ส่งช้า ${m.late}`))]
+        : h('p.me8-none', 'เดือนนี้ยังไม่ได้ส่งงาน')),
+    card('ส่งงานรายสัปดาห์', '6 สัปดาห์ล่าสุด',
+      h('div.me8-bars', st.weeks.map(x => h('button' + (x.now ? '.now' : ''), { type: 'button', 'aria-label': `${x.now ? 'สัปดาห์นี้' : 'สัปดาห์ ' + shortDay(x.from)} ส่ง ${x.n} งาน`, onclick: () => toast(`${x.now ? 'สัปดาห์นี้' : shortDay(x.from) + ' – ' + shortDay(x.to)} · ส่ง ${x.n} งาน`) },
+        h('span', x.now || (x.n === mx && x.n) ? String(x.n) : ''), h('i', { style: { height: (x.n ? Math.max(6, Math.round(x.n / mx * 100)) : 0) + '%' } }), h('small', x.now ? 'สัปดาห์นี้' : shortDay(x.from)))))),
+    st.early != null ? h('div.me8-card.me8-row', h('span', st.early >= 0 ? 'ส่งก่อนกำหนดเฉลี่ย' : 'ส่งช้ากว่ากำหนดเฉลี่ย'), h('b' + (st.early < 0 ? '.late' : ''), `${Math.abs(st.early)} วัน`)) : '');
+}
 const pastExam = t => t.type === 'exam' && t.due_date && t.due_date < today();
 /** วิชาของฉัน: งานทั้งหมด (ไม่นับสอบ) · ส่งแล้ว · ค้าง · โน้ตของวิชา · รูปหน้าปก */
 function mySubjects(mine, nb) {
@@ -165,11 +188,12 @@ function privateTop(pref) {
         url ? h('i', { style: { backgroundImage: `url("${url}")` } }) : h('i.tx', h('span', a.text.slice(0, 80))),
         h('b', t.title), h('small', s.id ? s.name : 'ไม่ระบุวิชา'));
     })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้'));
-  const body = h('div.me8-body', meTab === 'notes' ? noteList() : subjList());
-  const tabs = h('div.me8-tabs', { role: 'tablist' }, [['subj', 'วิชา', subs.filter(g => g.open.length).length], ['notes', 'โน้ต', 0]].map(([k, l, n]) =>
+  const pick = k => k === 'notes' ? noteList() : k === 'subj' ? subjList() : overview();
+  const body = h('div.me8-body', pick(meTab));
+  const tabs = h('div.me8-tabs', { role: 'tablist' }, [['over', 'ภาพรวม', 0], ['subj', 'วิชา', subs.filter(g => g.open.length).length], ['notes', 'โน้ต', 0]].map(([k, l, n]) =>
     h('button' + (meTab === k ? '.on' : ''), { role: 'tab', id: 'me-tab-' + k, 'aria-selected': String(meTab === k), onclick: e => {
       meTab = k; tabs.querySelectorAll('button').forEach(b => { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
-      body.replaceChildren(k === 'notes' ? noteList() : subjList());
+      body.replaceChildren(pick(k));
     } }, l, n ? h('i', String(n)) : '')));
   return [h('section.me8',
     h('header.me8-top', h('span', 'ฉัน'), h('button.me8-ib', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),

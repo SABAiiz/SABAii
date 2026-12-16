@@ -6013,7 +6013,7 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 .me8-acts button.pri { background: var(--ink); color: #fff; }
 .me8-acts svg { width: 18px; height: 18px; }
 .me8-acts button:active { transform: scale(var(--press, .97)); }
-.me8-tiles { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 10px; margin-top: 12px; }
+.me8-tiles { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 12px; }
 .me8-t { position: relative; min-height: 104px; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; text-align: left; }
 .me8-t b { font: 700 32px/1 var(--disp); color: var(--ink); }
 .me8-t small { margin-top: 4px; font: 600 13.5px var(--disp); color: var(--text-2); }
@@ -6059,3 +6059,37 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 .me7-shr small.hot { color: #C8352B; }
 .me7-shr span { color: #A9B2C3; display: flex; } .me7-shr span svg { width: 16px; height: 16px; }
 .me7-shok { margin-top: 12px; font: 600 14px var(--disp); color: #1F8A5B; }
+/* 0.61 ภาพรวม: สัปดาห์นี้ · เดือนนี้ตรงเวลา · 6 สัปดาห์ · เฉลี่ย */
+.me8-ov { display: flex; flex-direction: column; gap: 10px; }
+.me8-card { background: #fff; border-radius: 22px; padding: 16px; box-shadow: 0 0 0 1px #E8ECF4; text-align: left; }
+.me8-ch { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.me8-ch h3 { font: 700 16px var(--disp); color: var(--ink); }
+.me8-ch small { font: 600 13px var(--disp); color: var(--text-2); }
+.me8-pbar { height: 8px; margin-top: 12px; border-radius: 4px; background: #EEF1F6; overflow: hidden; }
+.me8-pbar i { display: block; height: 100%; border-radius: 4px; background: #1450D8; }
+.me8-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 14px; text-align: center; }
+.me8-days > div { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.me8-days small { font: 600 12px var(--disp); color: var(--text-2); }
+.me8-days .td small { color: var(--ink); }
+.me8-days i { width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font: 700 12.5px var(--disp); font-style: normal; color: var(--ink); background: #EEF3FF; }
+.me8-days .td i { box-shadow: 0 0 0 2px var(--ink); }
+.me8-days i.none { background: #F4F6FA; }
+.me8-days i.ok { background: #E2F6EB; color: #1F8A5B; } .me8-days i.ok svg { width: 17px; height: 17px; stroke-width: 3; }
+.me8-days i.late { background: #FDECEC; color: #C8352B; }
+.me8-big { display: block; margin-top: 6px; font: 700 34px/1.1 var(--disp); color: var(--ink); }
+.me8-split { display: flex; gap: 2px; height: 10px; margin-top: 10px; }
+.me8-split i { border-radius: 4px; }
+.me8-split i.on, .me8-leg i.on { background: #1F9D63; } .me8-split i.late, .me8-leg i.late { background: #E8950C; }
+.me8-leg { display: flex; gap: 16px; margin-top: 8px; font: 600 13px var(--disp); color: var(--text-2); }
+.me8-leg span { display: flex; align-items: center; gap: 6px; } .me8-leg i { width: 10px; height: 10px; border-radius: 3px; }
+.me8-none { margin-top: 8px; font: 500 14px var(--disp); color: var(--text-2); }
+.me8-bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; height: 140px; margin-top: 12px; }
+.me8-bars button { min-width: 0; display: grid; grid-template-rows: 18px 1fr 18px; align-items: end; justify-items: center; height: 100%; }
+.me8-bars button > span { font: 700 12.5px var(--disp); color: var(--ink); }
+.me8-bars i { width: 100%; max-width: 30px; border-radius: 4px 4px 0 0; background: #C9D8F7; align-self: end; }
+.me8-bars button.now i { background: #1450D8; }
+.me8-bars small { font: 600 11.5px var(--disp); color: var(--text-2); align-self: center; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.me8-bars { background: linear-gradient(#DDE2EA, #DDE2EA) 0 calc(100% - 18px) / 100% 2px no-repeat; }
+.me8-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; width: 100%; }
+.me8-row span { font: 600 14.5px var(--disp); color: var(--ink); }
+.me8-row b { font: 700 16px var(--disp); color: #1F8A5B; } .me8-row b.late { color: #C8352B; }

@@ -34,6 +34,25 @@ export function onTimeRate(tasks = S().tasks) {
   return done.length ? Math.round(100 * done.filter(onTime).length / done.length) : null;
 }
 
+/** 0.61 ภาพรวมการส่งงาน (หน้าฉัน › ภาพรวม) — ไม่นับสอบ/งานตัวอย่าง
+ *  week: งานที่กำหนดส่งสัปดาห์นี้ (จ.–อา.) ส่งแล้วกี่งาน + รายวัน · month: เดือนนี้ส่งกี่งาน ตรงเวลา/ช้า
+ *  weeks: ส่งแล้วกี่งานใน 6 สัปดาห์ล่าสุด · early: ส่งก่อนกำหนดเฉลี่ยกี่วัน (ติดลบ = ช้า) · late: เลยกำหนดแล้วยังไม่ส่ง */
+export function hwStats(tasks = S().tasks, td = today()) {
+  const all = tasks.filter(counts), done = all.filter(t => t.status === 'done' && t.completed_at);
+  const mon = weekStart(td), sun = addDaysYMD(mon, 6);
+  const wk = all.filter(t => t.due_date && t.due_date >= mon && t.due_date <= sun);
+  const days = ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map((l, i) => { const d = addDaysYMD(mon, i), ts = wk.filter(t => t.due_date === d);
+    return { l, d, due: ts.length, done: ts.filter(t => t.status === 'done').length, today: d === td, past: d < td }; });
+  const m0 = td.slice(0, 7), md = done.filter(t => doneDay(t).startsWith(m0));
+  const weeks = Array.from({ length: 6 }, (_, i) => { const from = addDaysYMD(mon, -7 * (5 - i)), to = addDaysYMD(from, 6);
+    return { from, to, n: done.filter(t => doneDay(t) >= from && doneDay(t) <= to).length, now: i === 5 }; });
+  const withDue = done.filter(t => t.due_date);
+  const early = withDue.length ? Math.round(withDue.reduce((a, t) => a + daysBetween(doneDay(t), t.due_date), 0) / withDue.length * 10) / 10 : null;
+  return { week: { total: wk.length, done: wk.filter(t => t.status === 'done').length, days },
+    month: { n: md.length, on: md.filter(onTime).length, late: md.filter(t => !onTime(t)).length },
+    weeks, early, late: all.filter(t => t.status !== 'done' && t.due_date && t.due_date < td).length };
+}
+
 /** สัปดาห์นี้ (จ.–อา.): วันไหนมีงานส่งตรงเวลา · วันนี้ */
 export function weekMarks(tasks = S().tasks, td = today()) {
   const mon = weekStart(td), on = new Set();
