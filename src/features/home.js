@@ -754,7 +754,9 @@ function pinFor(x) {
 }
 function pinEl({ a, t }) {
   const s = subj(t.subject_id), c = s.color || '#69778F';
-  const cap = h('span.pin-cap', h('b', t.title), h('small', { style: { '--c': c } }, h('i'), nameOf(s) || 'ไม่ระบุวิชา', t.status === 'done' ? ' · เสร็จแล้ว ✓' : t.due_date ? [' · ', dueInfo(t).text] : ''));
+  // 0.57.26 ชื่องานอยู่หัวการ์ด ในกรอบเดียวกับโน้ต (เดิมลอยระหว่างสองใบ ดูเหมือนเป็นชื่อของใบบน) · เสร็จแล้ว = ป้ายเขียวแยก
+  const cap = h('span.pin-cap', h('b', t.title), h('span.pin-tags', h('small', { style: { '--c': c } }, h('i'), nameOf(s) || 'ไม่ระบุวิชา', t.status !== 'done' && t.due_date ? [' · ', dueInfo(t).text] : ''),
+    t.status === 'done' ? h('small.ok', h('span', { 'aria-hidden': 'true', html: ic('check') }), 'เสร็จแล้ว') : ''));
   const open = () => openPin(t.id, a.id);
   if (a.kind === 'image') {
     const img = h('img', { src: urlOf(a, true), alt: '', loading: 'lazy', decoding: 'async' });
@@ -767,9 +769,9 @@ function pinEl({ a, t }) {
   const txt = a.text.trim();
   // 0.57.12 เจ้าของ: "ให้อยู่ตรงนี้" → ชื่องาน + วิชา อยู่บนสุดของโน้ตทุกแบบ (รูป · หน้าสมุด · ข้อความ)
   return h('button.pin.tx' + (txt.length <= 40 ? '.big' : ''), { 'data-id': t.id, 'data-note': a.id, onclick: open, style: { '--c': c }, 'aria-label': 'โน้ต · ' + t.title }, cap,
-    h('span.pin-note', { style: { '--rot': ([...String(a.id)].reduce((n, ch) => n + ch.charCodeAt(0), 0) % 5 - 2) * .6 + 'deg' } }, txt)); // 0.53.13 เอียงนิดต่างกันทีละใบ เหมือนกระดาษโน้ตแปะบอร์ด
+    h('span.pin-note', txt)); // 0.57.26 วางตรง (เจ้าของ: "ปรับแล้วให้ตรง")
 }
-const estH = (el, w) => (el.classList.contains('ph') ? w * (aspect.get(el.dataset.note) || 1.3) : el.classList.contains('pg') ? w * 1.1 : Math.min(260, 64 + el.querySelector('.pin-note').textContent.length * 1.3)) + 46;
+const estH = (el, w) => (el.classList.contains('ph') ? w * (aspect.get(el.dataset.note) || 1.3) : el.classList.contains('pg') ? w * 1.1 : Math.min(260, 64 + el.querySelector('.pin-note').textContent.length * 1.3)) + 72;
 let layoutT = 0;
 function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => place(wallEl?.querySelector('.wall-cols')), 120); }
 /** วางทีละชิ้นลงคอลัมน์ที่เตี้ยกว่า → ใหม่สุดอยู่บนซ้าย-ขวา เหมือนบอร์ด */
