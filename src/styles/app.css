@@ -5966,28 +5966,28 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 .me6e-sel, .me6e-in { width: 100%; background: #fff; box-shadow: inset 0 0 0 1.5px #E3E8F0; }
 .me6-wkh small.no { color: var(--text-2); font-weight: 600; }
 
-/* 0.60.1 กล่องเชื่อมวิดเจ็ต Android: ตัวอย่างวิดเจ็ตบนพื้นหน้าจอโฮม (งานจริงของผู้ใช้) + 3 ข้อ + ปุ่มเดียว */
+/* 0.60.1 กล่องเชื่อมวิดเจ็ต Android: ตัวอย่างวิดเจ็ตบนพื้นหน้าจอโฮม (งานจริงของผู้ใช้) + 3 ข้อ + ปุ่มเดียว
+   0.60.2 หน้าตาเดียวกับวิดเจ็ตจริง: โลโก้จริง · กรมท่า #0A2C75 + ฟ้าไฟฟ้า #0062FF จากโลโก้ · วงกลม/จุดสีวิชา · ป้ายวันนี้แดงทึบ */
 .modal:has(.wl-box) .mhead h2 { font-size: 15px; font-weight: 700; color: var(--text-2); }
 .wl-box { padding: 0 16px calc(18px + env(safe-area-inset-bottom)); }
-.wl-stage { background: #1F2F57; border-radius: 22px; padding: 18px 16px 14px; display: flex; flex-direction: column; gap: 14px; }
-.wl-widget { background: #fff; border-radius: 22px; padding: 12px 12px 6px; box-shadow: 0 10px 24px rgba(5, 12, 35, .35); color: #0B1B4D; }
+.wl-stage { background: #23365F; border-radius: 22px; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
+.wl-widget { background: #fff; border-radius: 24px; padding: 12px 12px 6px; box-shadow: 0 10px 24px rgba(5, 12, 35, .35); color: #0B1B4D; }
 .wl-top { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; }
-.wl-top b { font: 700 15px var(--disp); }
-.wl-s { width: 22px; height: 22px; border-radius: 7px; background: #0A6CF1; color: #fff; font: 700 12px/22px var(--disp); text-align: center; }
-.wl-chip { font: 700 12px var(--disp); color: #C2362D; background: #FDECEE; border-radius: 10px; padding: 2px 9px; }
-.wl-plus { margin-left: auto; width: 32px; height: 32px; border-radius: 11px; background: #0A6CF1; color: #fff; font: 700 21px/32px var(--disp); text-align: center; }
-.wl-row { display: flex; align-items: center; gap: 10px; padding: 8px 2px; }
-.wl-row + .wl-row { border-top: 1px solid #E1E7F2; }
-.wl-ck { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #0A6CF1; flex: none; }
+.wl-top b { font: 700 17px var(--disp); color: #0A2C75; }
+.wl-logo { width: 28px; height: 28px; object-fit: contain; }
+.wl-chip { font: 700 12px var(--disp); color: #C21F35; background: #FFE8EA; border-radius: 10px; padding: 2px 9px; }
+.wl-plus { margin-left: auto; width: 34px; height: 34px; border-radius: 12px; background: #0062FF; color: #fff; font: 700 22px/34px var(--disp); text-align: center; }
+.wl-row { display: flex; align-items: center; gap: 10px; padding: 7px 2px; }
+.wl-ck { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--c, #0062FF); flex: none; }
 .wl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.wl-tx b { font: 700 14.5px var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wl-tx small { font-size: 12px; color: #5E6B85; }
-.wl-due { font: 700 12.5px var(--disp); color: #5E6B85; flex: none; }
-.wl-due.hot { color: #C2362D; }
+.wl-tx b { font: 700 15px var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-tx small { font-size: 12.5px; color: #5E6B85; display: flex; align-items: center; gap: 6px; }
+.wl-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c, #B7C0D3); flex: none; }
+.wl-due { font: 700 12px var(--disp); color: #2B4A9A; background: #EEF3FF; border-radius: 10px; padding: 3px 9px; flex: none; }
+.wl-due.hot { color: #C21F35; background: #FFE8EA; }
+.wl-due.now { color: #fff; background: #D7263D; }
 .wl-empty { text-align: center; color: #5E6B85; font-weight: 600; padding: 14px 0 12px; }
-.wl-dock { display: flex; justify-content: space-between; padding: 0 10px; }
-.wl-dock i { width: 46px; height: 46px; border-radius: 14px; background: #33467A; }
-.wl-h { font: 800 21px/1.3 var(--disp); margin: 20px 2px 10px; color: var(--text); }
+.wl-h { font: 800 21px/1.3 var(--disp); margin: 18px 2px 10px; color: var(--text); }
 .wl-pts { list-style: none; margin: 0 0 20px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .wl-pts li { display: flex; align-items: center; gap: 12px; font-size: 15.5px; color: var(--text); }
 .wl-ic { width: 32px; height: 32px; border-radius: 10px; background: var(--blue-light); color: var(--blue); display: grid; place-items: center; flex: none; }

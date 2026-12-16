@@ -25,6 +25,8 @@ public class TasksWidget extends AppWidgetProvider {
     private static final int[] TITLE = {R.id.w_title1, R.id.w_title2, R.id.w_title3};
     private static final int[] SUB = {R.id.w_sub1, R.id.w_sub2, R.id.w_sub3};
     private static final int[] DUE = {R.id.w_due1, R.id.w_due2, R.id.w_due3};
+    private static final int[] DOT = {R.id.w_dot1, R.id.w_dot2, R.id.w_dot3};
+    private static final int BLUE = 0xFF0062FF;
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -65,6 +67,11 @@ public class TasksWidget extends AppWidgetProvider {
                 pr.finish();
             }
         }).start();
+    }
+
+    /** สีวิชา (จากแอป) · ไม่มี/อ่านไม่ได้ = ฟ้าแบรนด์ */
+    static int subjectColor(JSONObject t) {
+        try { return Color.parseColor(Due.str(t, "color")); } catch (Exception e) { return BLUE; }
     }
 
     static void requestRefresh(Context c) {
@@ -126,12 +133,17 @@ public class TasksWidget extends AppWidgetProvider {
             String time = Due.str(t, "due_time");
             v.setTextViewText(SUB[k], done ? "ส่งแล้ว" : (subj.isEmpty() ? "ไม่มีวิชา" : subj) + (time.isEmpty() ? "" : " · " + time));
             String due = done ? "" : Due.label(t);
-            boolean hot = Due.urgent(t);
+            Integer days = Due.days(t);
+            boolean now = days != null && days <= 0, hot = Due.urgent(t);
             v.setViewVisibility(DUE[k], due.isEmpty() ? View.GONE : View.VISIBLE);
             v.setTextViewText(DUE[k], due);
-            v.setTextColor(DUE[k], Color.parseColor(hot ? "#C2362D" : "#5E6B85"));
-            v.setInt(DUE[k], "setBackgroundResource", hot ? R.drawable.widget_pill_hot : R.drawable.widget_pill);
-            v.setTextColor(TITLE[k], Color.parseColor(done ? "#6B7690" : "#0B1B4D"));
+            v.setTextColor(DUE[k], now ? Color.WHITE : Color.parseColor(hot ? "#C21F35" : "#2B4A9A"));
+            v.setInt(DUE[k], "setBackgroundResource", now ? R.drawable.widget_pill_now : hot ? R.drawable.widget_pill_hot : R.drawable.widget_pill);
+            // สีวิชาเดียวกับในแอป: วงกลมติ๊ก + จุดหน้าชื่อวิชา
+            int color = subjectColor(t);
+            v.setInt(DOT[k], "setColorFilter", subj.isEmpty() ? 0xFFB7C0D3 : color);
+            v.setInt(CHECK[k], "setColorFilter", done ? 0 : color); // ตั้งทุกครั้ง: หน้าจอโฮมอาจใช้ view เดิมซ้ำ
+            v.setTextColor(TITLE[k], Color.parseColor(done ? "#7A859E" : "#0B1B4D"));
             v.setImageViewResource(CHECK[k], done ? R.drawable.widget_check_done : R.drawable.widget_check);
             v.setContentDescription(CHECK[k], "ติ๊กว่าส่งแล้ว: " + Due.str(t, "title"));
             if (!done) v.setOnClickPendingIntent(CHECK[k], Links.broadcast(c, TasksWidget.class, ACTION_DONE, 200 + k, id));

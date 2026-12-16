@@ -38,15 +38,16 @@ function preview() {
   const urgent = ranked().filter(t => t.due_date && daysBetween(now, t.due_date) <= 1).length;
   const row = t => {
     const n = t.due_date ? daysBetween(now, t.due_date) : null;
-    const due = n == null ? '' : n < 0 ? 'เลยกำหนด' : relDay(t.due_date, now).replace(/ \d.*$/, '');
+    const due = n == null ? '' : n < 0 ? 'เลยกำหนด' : relDay(t.due_date, now).replace(/ \d.*$/, '').replace(/^(อา|จ|อ|พ|พฤ|ศ|ส)\.$/, d => 'วัน' + { 'อา.': 'อาทิตย์', 'จ.': 'จันทร์', 'อ.': 'อังคาร', 'พ.': 'พุธ', 'พฤ.': 'พฤหัส', 'ศ.': 'ศุกร์', 'ส.': 'เสาร์' }[d]);
     const s = subj(t.subject_id);
-    return h('div.wl-row', h('i.wl-ck'), h('div.wl-tx', h('b', t.title), h('small', s.name)), h('span.wl-due' + (n != null && n <= 1 ? '.hot' : ''), due));
+    const tone = n == null ? '' : n <= 0 ? '.now' : n === 1 ? '.hot' : '';
+    return h('div.wl-row', h('i.wl-ck', { style: { '--c': s.color } }),
+      h('div.wl-tx', h('b', t.title), h('small', h('i.wl-dot', { style: { '--c': s.color } }), s.name)), due ? h('span.wl-due' + tone, due) : '');
   };
   return h('div.wl-stage', { 'aria-hidden': 'true' },
     h('div.wl-widget',
-      h('div.wl-top', h('span.wl-s', 'S'), h('b', 'ใกล้ส่ง'), urgent ? h('span.wl-chip', `ด่วน ${urgent} งาน`) : '', h('span.wl-plus', '+')),
-      list.length ? list.map(row) : h('p.wl-empty', 'ไม่มีงานค้าง เก่งมาก')),
-    h('div.wl-dock', h('i'), h('i'), h('i'), h('i')));
+      h('div.wl-top', h('img.wl-logo', { src: 'icon-192.png', alt: '' }), h('b', 'ใกล้ส่ง'), urgent ? h('span.wl-chip', `ด่วน ${urgent} งาน`) : '', h('span.wl-plus', '+')),
+      list.length ? list.map(row) : h('p.wl-empty', 'ไม่มีงานค้าง เก่งมาก')));
 }
 
 /** เปิดจากวิดเจ็ต: #/widget-link?n=… → กล่องเชื่อมวิดเจ็ต */

@@ -27,12 +27,13 @@ class WidgetShots {
     private fun feed(): JSONObject {
         val cal = Calendar.getInstance()
         val f = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val t0 = f.format(cal.time)
         cal.add(Calendar.DAY_OF_MONTH, 1); val t2 = f.format(cal.time)
         cal.add(Calendar.DAY_OF_MONTH, 2); val t3 = f.format(cal.time)
         return JSONObject("""{"open":5,"tasks":[
-          {"id":"a","title":"ใบงานคณิต บทที่ 3","subject":"คณิตศาสตร์","due_date":"$t2","due_time":null},
-          {"id":"b","title":"เรียงความ ครอบครัวฉัน","subject":"ภาษาไทย","due_date":"$t2","due_time":"08:30"},
-          {"id":"c","title":"โครงงานวิทย์ กลุ่ม 4","subject":"วิทยาศาสตร์","due_date":"$t3","due_time":null}]}""")
+          {"id":"b","title":"เรียงความ ครอบครัวฉัน","subject":"ภาษาไทย","color":"#E45465","due_date":"$t0","due_time":"08:30"},
+          {"id":"a","title":"ใบงานคณิต บทที่ 3","subject":"คณิตศาสตร์","color":"#1769D2","due_date":"$t2","due_time":null},
+          {"id":"c","title":"โครงงานวิทย์ กลุ่ม 4","subject":"วิทยาศาสตร์","color":"#16B76A","due_date":"$t3","due_time":null}]}""")
     }
 
     private fun Context.sized(v: View, w: Int, h: Int) = v.apply { layoutParams = LinearLayout.LayoutParams(dp(w), dp(h)) }
@@ -77,7 +78,7 @@ class WidgetShots {
         val host = FrameLayout(c)
         val s = c.screen()
         s.addView(c.label("แตะวงกลม = ส่งแล้ว (ขึ้นบัญชีทันที)"))
-        s.addView(c.sized(TasksWidget.build(c, feed(), "a", false, true).apply(c, host), 352, 196))
+        s.addView(c.sized(TasksWidget.build(c, feed(), "b", false, true).apply(c, host), 352, 196))
         s.addView(c.label("ไม่มีงานค้าง"))
         s.addView(c.sized(TasksWidget.build(c, JSONObject("{\"open\":0,\"tasks\":[]}"), null, false, true).apply(c, host), 352, 130))
         s.addView(c.label("ครั้งแรก: ยังไม่เชื่อมบัญชี"))
