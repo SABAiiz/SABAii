@@ -5904,3 +5904,63 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
   background: linear-gradient(90deg, #6F7CF6 0%, #A07BF2 38%, #E58FB4 70%, #F2A97A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* 0.58.1 พื้นที่แตะของวงติ๊กเลยขอบการ์ดขวาไป 2px → หน้าเลื่อนแนวนอนได้ · ลดฝั่งขวาแทนการตัดขอบหน้า (overflow clip บน iPhone ตัดขอบการ์ดทิ้ง) */
 #page .kl-wrap.kb .kl-pin .kl-chk::before { inset: -7px -3px -7px -9px; }
+
+/* 0.59 หน้าฉันยกระดับ — การ์ดโปรไฟล์ (ชั้น/ห้อง/เลขที่ + หัวงานคัดลอกได้) · สถิติ 2×2 ไอคอนแบน · สัปดาห์นี้ในการ์ด · วิชาเป็นการ์ดรูปตั้ง 2 คอลัมน์
+   สไตล์ Duo แบบกลาง ๆ: ขอบหนาด้านล่าง สีเรียบ ไม่มีไล่สี ไม่มีเงาฟุ้ง */
+.me6-card { position: relative; background: #fff; border-radius: 22px; box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -4px 0 #E6E9F2; }
+.me6-pro { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 12px; padding: 22px 16px 16px; }
+.me6-pro .me5-av { width: 96px; height: 96px; font-size: 90px; }
+.me6-pro .me5-name { margin-top: 10px; font-size: 25px; max-width: 100%; }
+.me6-pen { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: var(--ink); box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -3px 0 #E6E9F2; }
+.me6-pen svg { width: 18px; height: 18px; }
+.me6-pen:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #E6E9F2; }
+.me6-cls { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 12px; border-radius: 99px; background: #EEF3FF; color: #1F4FB8; font: 700 13.5px var(--disp); }
+.me6-cls svg { width: 15px; height: 15px; }
+.me6-cls.add { background: none; color: var(--blue); box-shadow: inset 0 0 0 1.5px #C9D8F7; }
+.me6-since { margin-top: 8px; font: 500 12px var(--disp); color: var(--text-2); }
+.me6-head { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 14px; padding: 11px 12px 11px 14px; border-radius: 15px; background: #F5F7FB; text-align: left; }
+.me6-head > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.me6-head small { font: 600 11px var(--disp); color: var(--text-2); }
+.me6-head b { font: 700 14px var(--disp); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me6-head.add b { color: var(--text-2); font-weight: 600; }
+.me6-head em { flex: none; font: 700 13px var(--disp); font-style: normal; color: #fff; background: var(--ink); padding: 7px 12px; border-radius: 11px; }
+.me6-head:active em { transform: translateY(1px); }
+.me6-st { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.me6-stat { display: flex; align-items: center; gap: 11px; padding: 13px 12px 15px; border-radius: 17px; background: #fff; text-align: left; box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -4px 0 #E6E9F2; }
+.me6-stat:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #E6E9F2; }
+.me6-stat > span { display: flex; flex-direction: column; min-width: 0; }
+.me6-stat b { font: 800 21px/1.15 Inter, var(--disp); color: var(--ink); }
+.me6-stat small { font: 600 12.5px var(--disp); color: var(--text-2); white-space: nowrap; }
+.me6-ic { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; }
+.me6-ic svg { width: 21px; height: 21px; }
+.me6-ic.or { background: #FFEBD9; color: #E8590C; } .me6-ic.or svg { fill: #FF8A3D; stroke: #E8590C; }
+.me6-ic.gr { background: #E1F5EA; color: #1E8A52; } .me6-ic.gr svg { stroke-width: 3; }
+.me6-ic.bl { background: #E5EEFE; color: #1F63D6; }
+.me6-ic.pu { background: #EFE8FD; color: #6B35C2; } .me6-ic.pu svg { fill: #B79BF0; }
+.me6-wkc { margin-top: 20px; padding: 15px 14px 16px; }
+.me6-wkh { display: flex; align-items: baseline; margin-bottom: 10px; }
+.me6-wkh b { font: 700 16px var(--disp); color: var(--ink); }
+.me6-wkh small { margin-left: auto; font: 700 12.5px var(--disp); color: #E8590C; }
+.me6-wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.me6-wk small { font: 600 11.5px var(--disp); color: #98A2B8; }
+.me6-wk i { display: grid; place-items: center; aspect-ratio: 1; max-width: 40px; width: 100%; margin: 5px auto 0; border-radius: 50%; font: 700 13px Inter, var(--disp); font-style: normal; color: var(--text-2); background: #F1F4FA; }
+.me6-wk i.on { background: #FF8A3D; color: #fff; }
+.me6-wk i.on svg { width: 18px; height: 18px; fill: #fff; stroke: #fff; }
+.me6-wk i.td { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.me6-wk i.td.on { background: #FF8A3D; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #FF8A3D; }
+.me6-wk i.fu { background: none; color: #C9D1DF; box-shadow: inset 0 0 0 1.5px #EDF0F6; }
+.me6-subj { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 10px; }
+.me6-sj { display: flex; flex-direction: column; gap: 7px; min-width: 0; text-align: left; }
+.me6-sj > i { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 18px; background: #DDE3EE center / cover; overflow: hidden; }
+.me6-sj > i.tx { background: #fff; box-shadow: inset 0 0 0 1.5px #E6E9F2; }
+.me6-sj > i.tx span { position: absolute; inset: 14px; font: 600 14px/1.5 var(--disp); color: var(--ink); overflow: hidden; }
+.me6-sj > span { display: flex; align-items: center; gap: 6px; padding: 0 2px; min-width: 0; }
+.me6-sj > span em { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.me6-sj > span b { font: 700 14px var(--disp); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me6-sj > span small { margin-left: auto; flex: none; font: 600 12px var(--disp); color: var(--text-2); }
+.me6e-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; }
+.me6e-sel, .me6e-in { min-width: 0; }
+.me6e-row label { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.me6e-row small { font: 600 11.5px var(--disp); color: var(--text-2); padding-left: 4px; }
+.me6e-sel, .me6e-in { width: 100%; background: #fff; box-shadow: inset 0 0 0 1.5px #E3E8F0; }
+.me6-wkh small.no { color: var(--text-2); font-weight: 600; }

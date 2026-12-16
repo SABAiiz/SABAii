@@ -28,6 +28,12 @@ export function fireOf(tasks = S().tasks, td = today()) {
   return { n: run, best, broke };
 }
 
+/** 0.59 ส่งตรงเวลากี่ % (งานที่ส่งแล้ว ไม่นับสอบ/ตัวอย่าง) · null = ยังไม่เคยส่ง */
+export function onTimeRate(tasks = S().tasks) {
+  const done = tasks.filter(t => counts(t) && t.status === 'done' && t.completed_at);
+  return done.length ? Math.round(100 * done.filter(onTime).length / done.length) : null;
+}
+
 /** สัปดาห์นี้ (จ.–อา.): วันไหนมีงานส่งตรงเวลา · วันนี้ */
 export function weekMarks(tasks = S().tasks, td = today()) {
   const mon = weekStart(td), on = new Set();
