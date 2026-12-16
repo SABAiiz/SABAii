@@ -3,6 +3,7 @@
 //   1) แตะวิดเจ็ตที่ยังไม่เชื่อม → แอปเปิด #/widget-link?n=… → กล่อง "เชื่อมวิดเจ็ต" → กด → widget_link() → intent:// กลับแอป native พร้อม n เดิม + กุญแจ
 //   2) งานที่จดจากจอล็อก (needs_parse) ดึงลงมาแล้ว → แอปแกะวิชา/วันส่งให้ แล้วส่งขึ้นบัญชีพร้อมปิดธง
 //   3) ลิงก์ผิดรูป (n สั้น/มีอักษรแปลก) = ไม่เปิดกล่อง
+//   4) 0.60.3 ตั้งค่า › วิดเจ็ตหน้าจอ: เดสก์ท็อป/iPhone = บอกว่ามีในแอป Android · Android = ปุ่มเปิดวิดเจ็ต → intent://start · ไม่มีแอป = #/widget?app=0
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const { SESSION } = require('./fake-login.cjs');
@@ -75,6 +76,34 @@ const KEY = 'ab'.repeat(32), NONCE = 'Zx9_-abcdefghijklmnopqrstuvwxyz12';
   check('กดเชื่อม: เปิด intent กลับแอป native พร้อม n เดิม + กุญแจ', !!intent && intent.includes('n=' + NONCE) && intent.includes('k=' + KEY), intent || 'ไม่พบ intent');
   const full = await page.evaluate(async ([n, k]) => (await import('/src/features/widget.js')).intentUrl(n, k), [NONCE, KEY]);
   check('intent ระบุ scheme sabaii-widget และ package app.sabaii', full.endsWith('#Intent;scheme=sabaii-widget;package=app.sabaii;end'), full);
+
+  // 4) ตั้งค่า › วิดเจ็ตหน้าจอ
+  const openRow = async () => {
+    await page.goto(BASE + '#/me/set'); await page.waitForSelector('.mlist'); await wait(400);
+    await page.locator('button.list-btn', { hasText: 'วิดเจ็ตหน้าจอ' }).click(); await wait(500);
+  };
+  await openRow();
+  check('ตั้งค่า: มีแถววิดเจ็ตหน้าจอ เปิดกล่องได้', (await page.locator('.wl-box').count()) === 1);
+  check('ตั้งค่า (ไม่ใช่ Android): บอกว่ามีในแอป Android ไม่มีปุ่มเปิด', (await page.locator('.wl-note').count()) === 1 && (await page.locator('#wl-start').count()) === 0);
+  await shot('widget-setup-desktop');
+  const asAndroid = () => page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36' }));
+  await asAndroid(); await page.goto(BASE + '#/home'); await page.reload();
+  await openRow();
+  check('ตั้งค่า (Android): มีปุ่มเปิดวิดเจ็ต + วิธีวางเอง', (await page.locator('#wl-start').count()) === 1 && (await page.locator('.wl-how').count()) === 1);
+  await shot('widget-setup-android');
+  navs.length = 0;
+  await page.click('#wl-start'); await wait(900);
+  check('ตั้งค่า (Android): กดแล้วเปิด intent://start ให้แอป native', navs.some(u => u.startsWith('intent://start')), navs.join(' | ') || 'ไม่พบ intent');
+  const su = await page.evaluate(async () => (await import('/src/features/widget.js')).startUrl('https://www.sabaii.app/app/#/widget?app=0'));
+  check('intent://start มี package app.sabaii + ทางกลับเมื่อไม่มีแอป', su === 'intent://start#Intent;scheme=sabaii-widget;package=app.sabaii;S.browser_fallback_url=https%3A%2F%2Fwww.sabaii.app%2Fapp%2F%23%2Fwidget%3Fapp%3D0;end', su);
+  await page.goto(BASE + '#/widget?app=0'); await page.waitForSelector('#wl-noapp', { timeout: 8000 }).catch(() => {});
+  check('ไม่มีแอป (#/widget?app=0): บอกว่าเครื่องนี้ยังไม่มีแอป SABAii', (await page.locator('#wl-noapp').count()) === 1 && (await page.locator('#wl-start').count()) === 0);
+  check('ไม่มีแอป: แถบที่อยู่กลับเป็น #/me/set', (await page.evaluate(() => location.hash)) === '#/me/set');
+  await page.goto(BASE + '#/widget'); await page.waitForSelector('#wl-start', { timeout: 8000 }).catch(() => {});
+  check('ลิงก์ #/widget (ส่งให้เพื่อน): เปิดกล่องวิดเจ็ต', (await page.locator('#wl-start').count()) === 1);
+  await wait(500); await page.locator('.wl-off').last().click(); await wait(600);
+  check('ปิดวิดเจ็ตทุกเครื่อง: เรียก widget_unlink()', calls.includes('/rest/v1/rpc/widget_unlink'));
+
   check('ไม่มี error ในหน้า', errors.length === 0, errors.join(' | '));
 
   await browser.close();

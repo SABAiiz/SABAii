@@ -13,6 +13,14 @@ const LINK = /^#\/?widget-link\?n=([A-Za-z0-9_-]{16,64})$/;
 export const isWidgetLink = hash => LINK.test(hash);
 /** ส่ง n + กุญแจกลับแอป native (LinkActivity รับ sabaii-widget://link) · package บังคับให้เปิดได้เฉพาะแอป SABAii */
 export const intentUrl = (n, k) => `intent://link?n=${n}&k=${k}#Intent;scheme=sabaii-widget;package=app.sabaii;end`;
+// 0.60.3 ตั้งค่า › วิดเจ็ตหน้าจอ (เจ้าของ: "ให้เพื่อนลองใช้ในทีมแล้วเขาหาไม่เจอเปิดยังไง")
+//   ปุ่ม "เปิดวิดเจ็ต" → sabaii-widget://start ให้แอป native (ยังไม่เชื่อม = สุ่ม n แล้วเปิดกล่องเชื่อม · เชื่อมแล้ว = ขอวางวิดเจ็ตบนหน้าจอหลัก)
+//   ไม่มีแอป SABAii ในเครื่อง → Chrome ไปที่ #/widget?app=0 = กล่องเดิมบอกว่าต้องลงแอปก่อน
+const SETUP = /^#\/?widget(\?app=0)?$/;
+export const isWidgetSetup = hash => SETUP.test(hash);
+export const startUrl = (back = location.origin + location.pathname + '#/widget?app=0') =>
+  `intent://start#Intent;scheme=sabaii-widget;package=app.sabaii;S.browser_fallback_url=${encodeURIComponent(back)};end`;
+const isAndroid = () => /Android/i.test(navigator.userAgent || '');
 
 let fixing = false;
 /** แกะงานที่จดจากจอล็อก (เรียกทุกครั้งที่ข้อมูลในเครื่องเปลี่ยน · ไม่มีงานค้าง = ไม่ทำอะไร) */
@@ -50,6 +58,39 @@ function preview() {
       list.length ? list.map(row) : h('p.wl-empty', 'ไม่มีงานค้าง เก่งมาก')));
 }
 
+const point = (icon, text) => h('li', h('span.wl-ic', { html: ICO[icon] }), h('span', text));
+const points = () => h('ul.wl-pts',
+  point('check', 'ติ๊กส่งแล้วได้จากหน้าจอ'),
+  point('pen', 'พิมพ์จดงานบนจอล็อก ไม่ต้องเปิดแอป'),
+  point('lock', 'เห็นแค่รายการงาน ไม่เห็นโน้ตหรือรูป'));
+
+/** ตั้งค่า › วิดเจ็ตหน้าจอ (และ #/widget) · noApp = Chrome ส่งกลับมาเพราะเครื่องนี้ไม่มีแอป SABAii */
+export function openWidgetSetup({ noApp = false } = {}) {
+  const android = isAndroid();
+  const steps = h('ol.wl-steps',
+    h('li', 'กดค้างที่ว่างบนหน้าจอหลัก'),
+    h('li', 'แตะ ', h('b', 'วิดเจ็ต'), ' แล้วหา ', h('b', 'SABAii')),
+    h('li', 'ลาก ', h('b', 'ใกล้ส่ง'), ' หรือ ', h('b', 'จดงาน'), ' ไปวาง แล้วแตะวิดเจ็ตเพื่อเชื่อมบัญชี'));
+  let api;
+  const unlink = app.cloud?.user() ? h('button.wl-off', { type: 'button', onclick: async e => {
+    const b = e.currentTarget; b.disabled = true;
+    try { await app.cloud.rpc('widget_unlink'); toast('ปิดวิดเจ็ตทุกเครื่องแล้ว · เปิดใหม่ได้ทุกเมื่อ'); }
+    catch (err) { toast(err?.offline ? 'ต้องต่อเน็ตก่อน' : 'ปิดวิดเจ็ตไม่สำเร็จ ลองอีกครั้ง'); }
+    finally { b.disabled = false; }
+  } }, 'ปิดวิดเจ็ตทุกเครื่อง') : '';
+  const body = h('div.wl-box',
+    preview(),
+    h('h3.wl-h', 'งานที่ต้องส่ง อยู่บนหน้าจอเลย'),
+    points(),
+    !android ? h('p.wl-note', 'วิดเจ็ตมีในแอป SABAii สำหรับ Android ตอนนี้ · iPhone ยังไม่มี (Apple ให้ทำวิดเจ็ตได้เฉพาะแอปจาก App Store)')
+      : noApp ? h('p.wl-note', { id: 'wl-noapp' }, h('b', 'เครื่องนี้ยังไม่มีแอป SABAii'), ' · วิดเจ็ตใช้ได้ในแอป SABAii สำหรับ Android (ขอไฟล์ทดลองจากทีม SABAii หรือรอบน Play Store)')
+      : h('button.btn.primary.full.wl-go', { id: 'wl-start', type: 'button', onclick: () => { location.href = startUrl(); api?.close(true); } }, 'เปิดวิดเจ็ต'),
+    android ? h('details.wl-how', h('summary', 'หรือวางเองที่หน้าจอหลัก'), steps) : '',
+    unlink);
+  api = openModal({ title: 'วิดเจ็ต SABAii', body });
+  return api;
+}
+
 /** เปิดจากวิดเจ็ต: #/widget-link?n=… → กล่องเชื่อมวิดเจ็ต */
 export function openWidgetLink(hash) {
   const n = hash.match(LINK)?.[1];
@@ -67,14 +108,10 @@ export function openWidgetLink(hash) {
       toast('เปิดวิดเจ็ตแล้ว · กลับไปดูที่หน้าจอหลักได้เลย');
     } catch (e) { go.disabled = false; st.textContent = e.offline ? 'ต้องต่อเน็ตก่อน' : e.message; }
   } }, 'เปิดวิดเจ็ต');
-  const point = (icon, text) => h('li', h('span.wl-ic', { html: ICO[icon] }), h('span', text));
   const body = h('div.wl-box',
     preview(),
     h('h3.wl-h', 'งานที่ต้องส่ง อยู่บนหน้าจอเลย'),
-    h('ul.wl-pts',
-      point('check', 'ติ๊กส่งแล้วได้จากหน้าจอ'),
-      point('pen', 'พิมพ์จดงานบนจอล็อก ไม่ต้องเปิดแอป'),
-      point('lock', 'เห็นแค่รายการงาน ไม่เห็นโน้ตหรือรูป')),
+    points(),
     user ? go : h('button.btn.primary.full.wl-go', { type: 'button', onclick: () => { api?.close(true); location.hash = '#/me'; } }, 'เข้าสู่ระบบก่อน'),
     st);
   api = openModal({ title: 'วิดเจ็ต SABAii', body });

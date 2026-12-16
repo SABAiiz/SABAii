@@ -9,6 +9,7 @@ import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js'
 import { openOnboarding } from './onboard.js';
 import { openAccount, syncLabel, avatarEl, withPhoto, signOut } from './account.js';
 import { notifyModal, notifyLabel } from './notify.js';
+import { openWidgetSetup } from './widget.js';
 import { fireOf, weekMarks, notesBySubject, recapNew, openRecap, onTimeRate } from './recap.js';
 
 /** แอปใช้ธีมสว่างอย่างเดียว — ค่าธีมเก่าที่เคยเลือกไว้ไม่มีผลแล้ว */
@@ -51,6 +52,8 @@ export function meView(root, arg) {
     h('h2.msec', 'ตั้งค่า'),
     h('div.mlist',
       row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal, { sub: 'เตือนก่อนส่งงาน' }),
+      // 0.60.3 เพื่อนในทีมหาวิดเจ็ตไม่เจอ → แถวในตั้งค่า
+      row('grid', 'teal', 'วิดเจ็ตหน้าจอ', null, () => openWidgetSetup(), { sub: 'งานใกล้ส่งบนหน้าจอหลัก · จดงานจากจอล็อก' }),
       row('layout', 'blue', 'ธีมโน้ต', themeName(noteTheme()), stylePicker, { sub: 'หน้าตาตอนเปิดดูโน้ต', extra: h('img.mthumb', { src: themePreview(noteTheme()), alt: '', width: 26, height: 44, loading: 'lazy', decoding: 'async' }) }),
       // โหมดปุ่มพูด: สลับในแถวเลย ไม่ต้องเปิดกล่อง
       h('div.list-btn.mrow-seg', { role: 'group', 'aria-label': 'ปุ่มพูด เริ่มที่' },

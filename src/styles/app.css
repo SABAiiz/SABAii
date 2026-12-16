@@ -5994,3 +5994,9 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 .wl-ic svg { width: 18px; height: 18px; }
 .wl-go { font-size: 17px; }
 .wl-st { min-height: 1.2em; margin: 10px 0 0; text-align: center; font-size: 13.5px; color: var(--text-2); }
+/* 0.60.3 ตั้งค่า › วิดเจ็ตหน้าจอ */
+.wl-note { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--blue-light); color: var(--text); font-size: 14.5px; line-height: 1.55; }
+.wl-how { margin: 14px 2px 0; font-size: 14.5px; color: var(--text-2); }
+.wl-how summary { cursor: pointer; font-weight: 700; color: var(--blue); padding: 6px 0; }
+.wl-steps { margin: 6px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; color: var(--text); }
+.wl-off { display: block; margin: 16px auto 0; background: none; border: 0; padding: 8px 12px; font: inherit; font-size: 13.5px; color: var(--text-2); text-decoration: underline; cursor: pointer; }

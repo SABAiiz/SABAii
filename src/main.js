@@ -13,9 +13,9 @@ import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/
 import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
-import { fixQuickTasks, isWidgetLink, openWidgetLink } from './features/widget.js';
+import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.60.2';
+globalThis.SABAII_VERSION = '0.60.3';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -135,6 +135,8 @@ async function boot() {
     // 0.34 ปุ่มลัด (กดค้างไอคอนบนหน้าจอโฮม) → #/add/<camera|voice|text> = เปิดวิธีเพิ่มงานนั้นทันที
     // 0.60 แตะวิดเจ็ต Android ที่ยังไม่เชื่อม → #/widget-link?n=… = กล่องเชื่อมวิดเจ็ต
     if (isWidgetLink(location.hash)) { const hash = location.hash; history.replaceState(history.state, '', location.pathname + '#/home'); setTimeout(() => openWidgetLink(hash), 60); }
+    // 0.60.3 #/widget = กล่องวิดเจ็ตในตั้งค่า (ส่งลิงก์ให้เพื่อนได้) · ?app=0 = Chrome ส่งกลับเพราะเครื่องไม่มีแอป SABAii
+    if (isWidgetSetup(location.hash)) { const noApp = /app=0/.test(location.hash); history.replaceState(history.state, '', location.pathname + '#/me/set'); setTimeout(() => openWidgetSetup({ noApp }), 60); }
     const add = location.hash.match(/^#\/?add\/(camera|voice|text)$/);
     if (add) { history.replaceState(history.state, '', location.pathname + '#/home'); app.shortcut = add[1]; if (!needsOnboarding()) setTimeout(() => addTask(add[1], '', { shortcut: true }), 60); }
     const r = route(), key = r.name + '/' + (r.arg || '');
