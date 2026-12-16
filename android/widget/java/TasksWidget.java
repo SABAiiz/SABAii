@@ -1,5 +1,6 @@
 package app.sabaii;
 
+import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
@@ -26,6 +27,7 @@ public class TasksWidget extends AppWidgetProvider {
     private static final int[] SUB = {R.id.w_sub1, R.id.w_sub2, R.id.w_sub3};
     private static final int[] DUE = {R.id.w_due1, R.id.w_due2, R.id.w_due3};
     private static final int[] DOT = {R.id.w_dot1, R.id.w_dot2, R.id.w_dot3};
+    private static final int[] SUBROW = {R.id.w_subrow1, R.id.w_subrow2, R.id.w_subrow3};
     private static final int BLUE = 0xFF0062FF;
 
     @Override
@@ -117,6 +119,9 @@ public class TasksWidget extends AppWidgetProvider {
         if (doneId != null) open = Math.max(0, open - 1);
         v.setViewVisibility(R.id.w_chip, open > 0 ? View.VISIBLE : View.GONE);
         v.setTextViewText(R.id.w_chip, tomorrow > 0 ? "ด่วน " + tomorrow + " งาน" : "ค้าง " + open + " งาน");
+        // 0.60.4 แดงเฉพาะงานด่วน (ถึงพรุ่งนี้) · ไม่ด่วน = ฟ้าเรียบ ๆ ไม่ให้ตกใจ
+        v.setTextColor(R.id.w_chip, Color.parseColor(tomorrow > 0 ? "#C2362D" : "#2B4A9A"));
+        v.setInt(R.id.w_chip, "setBackgroundResource", tomorrow > 0 ? R.drawable.widget_chip : R.drawable.widget_pill);
 
         int shown = 0;
         for (int i = 0; i < tasks.length() && shown < ROW.length; i++) {
@@ -131,7 +136,11 @@ public class TasksWidget extends AppWidgetProvider {
             v.setTextViewText(TITLE[k], title);
             String subj = Due.str(t, "subject");
             String time = Due.str(t, "due_time");
-            v.setTextViewText(SUB[k], done ? "ส่งแล้ว" : (subj.isEmpty() ? "ไม่มีวิชา" : subj) + (time.isEmpty() ? "" : " · " + time));
+            // 0.60.4 ไม่มีวิชา/เวลา = ไม่ต้องมีบรรทัดรอง (เดิมเขียน "ไม่มีวิชา" ดูรก)
+            String sub = done ? "ส่งแล้ว" : subj.isEmpty() ? (time.isEmpty() ? "" : "ส่ง " + time) : subj + (time.isEmpty() ? "" : " · " + time);
+            v.setViewVisibility(SUBROW[k], sub.isEmpty() ? View.GONE : View.VISIBLE);
+            v.setViewVisibility(DOT[k], subj.isEmpty() && !done ? View.GONE : View.VISIBLE);
+            v.setTextViewText(SUB[k], sub);
             String due = done ? "" : Due.label(t);
             Integer days = Due.days(t);
             boolean now = days != null && days <= 0, hot = Due.urgent(t);
@@ -149,7 +158,22 @@ public class TasksWidget extends AppWidgetProvider {
             if (!done) v.setOnClickPendingIntent(CHECK[k], Links.broadcast(c, TasksWidget.class, ACTION_DONE, 200 + k, id));
             v.setOnClickPendingIntent(ROW[k], Links.openPending(c, 300 + k, "#/note/" + android.net.Uri.encode(id)));
         }
-        for (int k = shown; k < ROW.length; k++) v.setViewVisibility(ROW[k], View.GONE);
+        // 0.60.4 งานน้อยกว่า 3: งานชิดบน · แถวถัดไป = "จดงานใหม่" · ที่เหลือเว้นว่าง (เดิมงานเดียวลอยกลางวิดเจ็ต)
+        for (int k = shown; k < ROW.length; k++) {
+            boolean slot = shown > 0 && k == shown;
+            v.setViewVisibility(ROW[k], shown == 0 ? View.GONE : slot ? View.VISIBLE : View.INVISIBLE);
+            if (!slot) continue;
+            v.setImageViewResource(CHECK[k], R.drawable.widget_ic_plus);
+            v.setInt(CHECK[k], "setColorFilter", BLUE);
+            v.setContentDescription(CHECK[k], "จดงานใหม่");
+            v.setTextViewText(TITLE[k], "จดงานใหม่");
+            v.setTextColor(TITLE[k], BLUE);
+            v.setViewVisibility(SUBROW[k], View.GONE);
+            v.setViewVisibility(DUE[k], View.GONE);
+            PendingIntent add = Links.openPending(c, 310 + k, "#/add/text");
+            v.setOnClickPendingIntent(CHECK[k], add);
+            v.setOnClickPendingIntent(ROW[k], add);
+        }
         boolean empty = shown == 0;
         v.setViewVisibility(R.id.w_empty, empty ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.w_empty_art, View.GONE);
