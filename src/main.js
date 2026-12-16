@@ -13,8 +13,9 @@ import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/
 import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
+import { fixQuickTasks, isWidgetLink, openWidgetLink } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.59.1';
+globalThis.SABAII_VERSION = '0.60.2';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -132,6 +133,8 @@ async function boot() {
     const deep = location.hash.match(/^#\/?note\/(.+)$/);
     if (deep) { history.replaceState(history.state, '', location.pathname + '#/home'); setTimeout(() => app.openNotes(decodeURIComponent(deep[1])), 60); }
     // 0.34 ปุ่มลัด (กดค้างไอคอนบนหน้าจอโฮม) → #/add/<camera|voice|text> = เปิดวิธีเพิ่มงานนั้นทันที
+    // 0.60 แตะวิดเจ็ต Android ที่ยังไม่เชื่อม → #/widget-link?n=… = กล่องเชื่อมวิดเจ็ต
+    if (isWidgetLink(location.hash)) { const hash = location.hash; history.replaceState(history.state, '', location.pathname + '#/home'); setTimeout(() => openWidgetLink(hash), 60); }
     const add = location.hash.match(/^#\/?add\/(camera|voice|text)$/);
     if (add) { history.replaceState(history.state, '', location.pathname + '#/home'); app.shortcut = add[1]; if (!needsOnboarding()) setTimeout(() => addTask(add[1], '', { shortcut: true }), 60); }
     const r = route(), key = r.name + '/' + (r.arg || '');
@@ -167,7 +170,7 @@ async function boot() {
   initHome();
   // โปรไฟล์บนเซิร์ฟเวอร์: เปิดแอป = ยังใช้อยู่ · ชื่อเล่น / วันทำแบบสอบถาม / เขตเวลา ตามเครื่อง
   const profile = createProfileSync({ cloud, getPrefs: () => store.state.prefs, ready: async () => !(await sync.ownerConflict(cloud.user()?.id)) });
-  store.subscribe(() => { gcUrls(); app.refresh(); profile.changed(); }); // changed(): รอ 3 วิ แล้วส่งเฉพาะที่ต่างจากที่เคยส่ง
+  store.subscribe(() => { gcUrls(); app.refresh(); profile.changed(); fixQuickTasks(); }); // changed(): รอ 3 วิ แล้วส่งเฉพาะที่ต่างจากที่เคยส่ง
   addEventListener('hashchange', renderPage);
   // 0.52 หน้าห้อง: ดึงลงจากบนสุด = โหลดห้องใหม่ (ข้อมูลมาจากเพื่อน ๆ บนเซิร์ฟเวอร์ · หน้าอื่นเป็นของในเครื่อง ไม่ต้องดึง)
   liquidGlass($('#nav'), { strength: 26 }); // 0.53 เมนูล่างเป็นแก้วจริง: ดัดภาพที่อยู่ข้างหลังตรงขอบ (Chrome/Android) · Safari ได้ชั้นแสงจาก CSS

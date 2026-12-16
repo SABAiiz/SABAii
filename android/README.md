@@ -15,6 +15,10 @@ keytool -genkeypair -v -keystore android.keystore -alias sabaii -keyalg RSA -key
 ```bash
 npx @bubblewrap/cli update --skipVersionUpgrade
 ```
+ใส่วิดเจ็ต (ใกล้ส่ง · จดงาน · แถบจดงานบนจอล็อก · ปุ่มแผงตั้งค่าด่วน) ลงในโปรเจกต์ที่เพิ่งสร้าง: ต้องรันหลัง `update` ทุกครั้ง เพราะ `update` สร้างโปรเจกต์ใหม่ทับ
+```bash
+node widget/apply.mjs
+```
 ```bash
 npx @bubblewrap/cli build
 ```
@@ -22,5 +26,11 @@ npx @bubblewrap/cli build
 
 **ห้าม commit** `android.keystore` และไฟล์ที่สร้างขึ้น (`.gitignore` กันไว้แล้ว) เก็บกุญแจสำรองไว้นอกเครื่องอีกที่หนึ่ง
 
+## วิดเจ็ต (`widget/`)
+โค้ด native ทั้งหมดอยู่ใน `widget/` (Java · layout · manifest-snippet.xml) แก้ที่นี่ ไม่แก้ใน `app/` ที่สร้างขึ้น
+- ต้องใช้ฟังก์ชันหลังบ้าน `supabase/migrations/20261216_0029_widget.sql` (ใช้กับฐานข้อมูลจริงก่อนปล่อยแอป)
+- เชื่อม: แตะวิดเจ็ต → `LinkActivity` สุ่มรหัสครั้งเดียว → แอปเปิด `#/widget-link?n=…` → กด "เชื่อมวิดเจ็ตกับบัญชีนี้" → กลับมาที่ `sabaii-widget://link`
+- ลองบนเครื่องจริงก่อนส่ง Play: `./gradlew assembleDebug` แล้วลง `app/build/outputs/apk/debug/app-debug.apk` ผ่าน USB (`adb install`)
+
 ## อัปเดตรุ่นถัดไป
-เนื้อหาแอปอัปเดตผ่านเว็บเอง ไม่ต้องส่ง Play ใหม่ ส่งใหม่เฉพาะตอนเปลี่ยนไอคอน ชื่อ สี หรือปุ่มลัด: เพิ่ม `appVersionCode` ทีละ 1 แล้วรัน `update` กับ `build` อีกรอบ
+เนื้อหาแอปอัปเดตผ่านเว็บเอง ไม่ต้องส่ง Play ใหม่ ส่งใหม่เฉพาะตอนเปลี่ยนไอคอน ชื่อ สี ปุ่มลัด หรือวิดเจ็ต (`widget/`): เพิ่ม `appVersionCode` ทีละ 1 แล้วรัน `update` กับ `build` อีกรอบ
