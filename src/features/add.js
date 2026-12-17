@@ -10,6 +10,7 @@ import { app, S, subj, task, today, dueInfo, fullTitle, notesOf, urlOf, visibleS
 import { badge } from '../ui/kit.js';
 import { addDaysYMD, fromYMD, relDay, DOW_SHORT } from '../domain/dates.js';
 import { targetRow, sendToRoom, shareExisting } from './share.js';
+import { aiReady, aiDrafts } from './ai.js';
 
 const typeOptions = sel => Object.entries(TYPES).map(([k, v]) => h('option', { value: k, selected: k === sel }, v));
 
@@ -62,7 +63,7 @@ function holdKeyboard() {
 }
 
 /** เพิ่มงานแบบเร็ว: พิมพ์ → เห็นผลทันที → แตะชิปแก้ → บันทึก (ไม่มีหน้าตรวจสอบแยก) · kind: text · photo · camera · voice (→ listen.js) · shortcut: เปิดจากปุ่มลัดบนหน้าจอโฮม */
-export async function addTask(kind = 'text', preset = '', { shortcut = false, room = null } = {}) {
+export async function addTask(kind = 'text', preset = '', { shortcut = false, room = null, ai = false, file = null } = {}) {
   const handOff = kind === 'text' && !shortcut ? holdKeyboard() : null; // ปุ่มลัดไม่มีการแตะ → ยกคีย์บอร์ดเองไม่ได้อยู่แล้ว
   if (kind === 'voice') {
     try { return (await import('./listen.js')).listenTask({ room }); }
@@ -70,6 +71,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   }
   let img = null;
   if (kind === 'photo' || kind === 'camera') { img = await getImage(kind === 'camera', shortcut && kind === 'camera'); if (!img) return; }
+  if (kind === 'file' && file) { try { img = await prepareImage(file, { withThumbnail: true }); } catch (e) { toast(e.message || 'เปิดรูปนี้ไม่ได้'); } } // 0.61 รูปที่แชร์มาจากแอปอื่น
   // 0.56.4 เจ้าของ: ข้อความตัวอย่าง/คำอธิบายในช่อง "ดู AI" → ช่องพิมพ์แบบแอปทั่วไป: คำเดียว ไม่มีตัวอย่าง (ยังวางทั้งก้อนจาก LINE ได้เหมือนเดิม)
   const ta = h('textarea.field.quick', { id: 'add-text', rows: 2, 'aria-label': 'งานที่ต้องทำ', placeholder: img ? 'ชื่องาน (ไม่ใส่ก็ได้)' : 'ชื่องาน' });
   ta.value = preset;
@@ -78,6 +80,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   const preview = h('div.qpreview', { 'aria-live': 'polite' });
   const key = newId('d');
   let drafts = [], saving = false, pending = null, open = null; // open = ชื่องานที่กางชิปอยู่ (แยกได้หลายงาน กางได้ทีละงาน)
+  const showDesc = new Set(); // 0.61 งานที่กด "+ รายละเอียด" แล้ว
   const skip = new Set(); // 0.39 แยกได้หลายงาน แตะ ✕ ตัดข้อที่ไม่ใช่งานออก (พิมพ์ต่อ = เริ่มใหม่)
   const saveBtn = h('button.btn.primary', { id: 'add-save', onclick: () => save() }, 'บันทึก');
   let tg = null;
@@ -86,11 +89,35 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
 
   // 0.53.68 กุญแจ = ชื่องาน + ลำดับที่ซ้ำ ("การบ้าน" 2 งาน = คนละกุญแจ ไม่แชร์ชิป/การกางกัน) · พิมพ์บรรทัดอื่นต่อ ค่าที่เลือกไว้ยังอยู่
   const kOf = i => drafts[i].title + '#' + drafts.slice(0, i).filter(x => x.title === drafts[i].title).length;
-  const merged = (d, i) => { const o = ov.get(kOf(i)) || {}; return { ...d, subject_id: o.subject_id !== undefined ? o.subject_id : d.subject_id, due_date: o.due_date !== undefined ? o.due_date : d.due_date }; };
+  const merged = (d, i) => { const o = ov.get(kOf(i)) || {}; return { ...d, subject_id: o.subject_id !== undefined ? o.subject_id : d.subject_id, due_date: o.due_date !== undefined ? o.due_date : d.due_date, description: o.description !== undefined ? o.description : d.description || '' }; };
   const pickFor = (k, field, v) => { ov.set(k, { ...ov.get(k), [field]: v }); paint(); };
   const current = () => drafts.map(merged).filter((d, i) => drafts.length === 1 || !skip.has(i));
+  // 0.61 AI จัดงาน: ผลจาก AI แทนตัวแกะในเครื่อง จนกว่าจะพิมพ์แก้ข้อความ · รายละเอียดแก้ได้ทีละงาน
+  let aiList = null, aiNote = '', aiBusy = false;
+  const aiBtn = h('button.qlink.qai', { type: 'button', id: 'add-ai', onclick: () => runAI() }, h('span', { html: ic('bolt') }), 'AI ช่วยจัด');
+  const aiMsg = h('p.qainote', { hidden: true });
+  async function runAI(auto = false) {
+    if (aiBusy || saving) return;
+    if (!ta.value.trim() && !img) { ta.focus(); return; }
+    aiBusy = true; busy(aiBtn, true); aiBtn.lastChild.textContent = 'กำลังอ่าน…'; preview.inert = true;
+    try {
+      const r = await aiDrafts({ text: ta.value, image: img ? { blob: img.blob, thumb: img.thumbnail } : null });
+      if (!aiBtn.isConnected) return;
+      if (!r.drafts.length) { if (!auto) { aiMsg.textContent = 'AI ไม่เจองานในข้อความนี้'; aiMsg.hidden = false; } return; }
+      aiList = r.drafts; aiNote = r.note; ov.clear(); skip.clear(); open = null;
+      aiMsg.textContent = aiNote; aiMsg.hidden = !aiNote;
+      paint();
+    } catch (e) { if (!auto) toast(e.message || 'AI ตอบไม่ได้ตอนนี้'); }
+    finally { aiBusy = false; busy(aiBtn, false); aiBtn.lastChild.textContent = aiList ? 'จัดใหม่' : 'AI ช่วยจัด'; preview.inert = false; }
+  }
+  const detailBox = (k, d) => {
+    const area = h('textarea.field.qdesc', { rows: Math.min(8, Math.max(2, (d.description || '').split('\n').length + 1)), maxlength: 2000, 'aria-label': `รายละเอียดของ "${d.title}"`, placeholder: 'รายละเอียด' });
+    area.value = d.description || '';
+    area.addEventListener('input', () => { ov.set(k, { ...ov.get(k), description: area.value }); });
+    return area;
+  };
   function paint() {
-    drafts = draftsFromText(ta.value, { now: new Date(), subjects: S().subjects });
+    drafts = aiList || draftsFromText(ta.value, { now: new Date(), subjects: S().subjects });
     if (!drafts.length && img) drafts = [{ title: 'งานจากรูป', subject_id: null, type: 'homework', due_date: null, due_time: null }];
     const list = current(), many = drafts.length > 1;
     if (!many) open = drafts.length ? kOf(0) : null; // งานเดียว = กางชิปไว้ตลอด (แบบเดิม)
@@ -100,18 +127,21 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
       ...drafts.map((raw, i) => {
         if (skip.has(i) && many) return null;
         const k = kOf(i), d = merged(raw, i), isOpen = k === open;
-        const info = [badge(subj(d.subject_id)), h('div', h('b', d.title), h('small', dueText(d), !d.subject_id ? h('span.qneed', 'เลือกวิชา') : ''))];
+        const first = (d.description || '').split('\n').find(l => l.trim()) || '';
+        const info = [badge(subj(d.subject_id)), h('div', h('b', d.title), h('small', dueText(d), !d.subject_id ? h('span.qneed', d.subject_guess ? `วิชา${d.subject_guess}?` : 'เลือกวิชา') : ''),
+          first && !isOpen ? h('small.qdline', first.replace(/^[•☐☑]\s*/, '')) : '')];
         return h('div.qrow' + (isOpen && many ? '.open' : ''),
           many ? h('button.qmain', { type: 'button', 'aria-expanded': String(isOpen), 'aria-label': `แก้วิชาหรือวันส่งของ "${d.title}"`, onclick: () => { open = isOpen ? null : k; paint(); } }, info) : h('div.qmain', info),
           many ? h('button.iconbtn.qx', { 'aria-label': `ไม่เอา "${d.title}"`, html: ic('close'), onclick: () => { skip.add(i); paint(); } }) : '',
-          isOpen ? h('div.qedit', subjChips(d.subject_id, id => pickFor(k, 'subject_id', id)), dayChips(d.due_date, v => pickFor(k, 'due_date', v))) : '');
+          isOpen ? h('div.qedit', subjChips(d.subject_id, id => pickFor(k, 'subject_id', id)), dayChips(d.due_date, v => pickFor(k, 'due_date', v)),
+            d.description || showDesc.has(k) ? detailBox(k, d) : h('button.qlink', { type: 'button', onclick: () => { showDesc.add(k); paint(); preview.querySelector('.qdesc')?.focus(); } }, '+ รายละเอียด')) : '');
       }).filter(Boolean));
     saveBtn.disabled = !list.length;
     saveBtn.textContent = tg.label(list.length);
   }
   async function save() {
     const items = pending || current().filter(d => d.title).map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework',
-      due_date: sane(d.due_date), due_time: d.due_time || null, source: img ? 'photo' : 'text', draft_key: `${key}-${i}` }));
+      due_date: sane(d.due_date), due_time: d.due_time || null, description: (d.description || '').trim().slice(0, 2000), source: img ? 'photo' : 'text', draft_key: `${key}-${i}` }));
     if (!items.length || saving) return;
     saving = true; busy(saveBtn, true); ta.disabled = true; preview.inert = true; // 0.52 วงหมุนโผล่ถ้ารอเกิน 0.2 วิ (มีรูป/ส่งเข้าห้อง)
     const first = () => S().tasks.find(t => t.draft_key === items[0].draft_key && !t.deleted_at);
@@ -141,16 +171,18 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
       }
     }
   }
-  ta.addEventListener('input', () => { skip.clear(); paint(); });
+  ta.addEventListener('input', () => { skip.clear(); if (aiList) { aiList = null; ov.clear(); aiMsg.hidden = true; aiBtn.lastChild.textContent = 'AI ช่วยจัด'; } paint(); });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); } });
   openModal({
     title: (img ? 'งานจากรูป' : 'พิมพ์งาน') + (room && tg.room() ? ` · ${tg.roomName()}` : ''),
-    body: h('div', img ? h('img.preview.small', { src: img.url, alt: 'รูปที่เลือก' }) : '', ta, preview, tg.el),
+    body: h('div', img ? h('img.preview.small', { src: img.url, alt: 'รูปที่เลือก' }) : '', ta, aiReady() ? h('div.qtools', aiBtn) : '', aiMsg, preview, tg.el),
     foot: saveBtn,
     isDirty: () => !saving && (!!ta.value.trim() || !!img),
     onClose: () => { if (img) URL.revokeObjectURL(img.url); },
   });
   paint();
+  // แชร์มาจาก LINE/แอปโน้ต (ข้อความยาวหลายบรรทัด) หรือรูปใบงาน = ให้ AI อ่านเลย ไม่ต้องกดเอง
+  if (aiReady() && (img || (ai && (preset.includes('\n') || preset.length > 50)))) { runAI(true); if (handOff) handOff(null); return; }
   if (handOff) handOff(ta); // คีย์บอร์ดค้างอยู่จากตอนแตะ → ย้ายไปช่องจริงทันที ไม่ต้องรอกล่องเลื่อนขึ้นเสร็จ
   else setTimeout(() => ta.focus(), 320);
 }

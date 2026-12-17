@@ -14,7 +14,7 @@ const LINE_MSG = 'การบ้านวันนี้นะทุกคน\n
 
 (async () => {
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
-  check('manifest: รับข้อความที่แชร์มา (share_target GET → ./)', m.share_target?.method === 'GET' && m.share_target.action === './' && m.share_target.params?.text === 'share_text');
+  check('manifest: รับข้อความ + รูปที่แชร์มา (share_target POST → ./share-in)', m.share_target?.method === 'POST' && m.share_target.action === './share-in' && m.share_target.params?.text === 'text' && m.share_target.params?.files?.[0]?.name === 'image');
 
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });

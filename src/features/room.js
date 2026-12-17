@@ -77,6 +77,7 @@ export async function addCardsToRoom(roomId, items) {
       p_source: kindOf(r) === 'class' ? (it.photo ? 'board' : it.src || 'teacher') : null, p_photo: photo, p_tint: tint });
     if (!id) break;
     added++; lastId = id;
+    if (it.note) await saveNote(id, it.note);
     if (it.taskId) await app.store.patchTask(it.taskId, { draft_key: 'room:' + id }).catch(() => {});
   }
   if (roomId === rm.cur) { rm.lane = 'todo'; load(true); } else { r.fresh = r.fresh || 0; rm.at = 0; }
@@ -353,9 +354,22 @@ function beforeMe(c) {
 }
 const isNew = c => !c.mine && c.created_at && Date.now() - Date.parse(c.created_at) < 24 * 3600e3;
 const inMine = c => S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
+/** 0.61 รายละเอียดของการ์ด (room_card_note) · เซิร์ฟเวอร์รุ่นเก่ายังไม่มี = เงียบไว้ การ์ดยังเพิ่มได้ */
+async function saveNote(cardId, note) {
+  try { await cloud().rpc('room_card_note', { p_card: cardId, p_note: String(note || '').slice(0, 2000) }); return true; }
+  catch (e) { if (e.status !== 404) toast(e.message || 'บันทึกรายละเอียดไม่สำเร็จ'); return false; }
+}
+/** 0.61 รายละเอียดบนแผ่นการ์ด: บรรทัด • เป็นข้อ · ☐/☑ เป็นช่องติ๊ก (ดูอย่างเดียว ติ๊กจริงได้ในงานฉัน) */
+function noteBlock(text) {
+  const t = String(text || '').trim(); if (!t) return '';
+  return h('div.rm-cnote', h('p.rm-grp', 'รายละเอียด'), h('div.rm-notebody', t.split('\n').map(l => {
+    const m = l.match(/^(☐|☑)\s?/);
+    return m ? h('div.rm-nck' + (m[1] === '☑' ? '.on' : ''), h('i', { 'aria-hidden': 'true' }), l.slice(m[0].length)) : h('div', l.trim() ? l : '\u00a0');
+  })));
+}
 async function addToMine(c) {
   if (inMine(c)) return toast('อยู่ในงานของฉันแล้ว');
-  await app.store.addTasks([{ title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, draft_key: 'room:' + c.id }]);
+  await app.store.addTasks([{ title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, description: c.note || '', draft_key: 'room:' + c.id }]);
   toast('ใส่ในงานฉันแล้ว ดูได้ที่แท็บงาน'); rerender();
   if (c.photo) copyPhoto(c).then(ok => ok === false && toast('เพิ่มงานแล้ว · รูปกระดานยังโหลดไม่ได้ จะใส่ให้เองตอนต่อเน็ต'));
 }
@@ -603,6 +617,7 @@ function newViewer(cards, room) {
       : c ? [
         c.photo ? reviewPhoto(c.photo) : '',
         h('div.rr-meta', h('span' + (due.hot ? '.hot' : ''), due.text), c.subject ? h('span', c.subject) : '', h('span', by), mine ? h('span.assigned', 'คุณรับผิดชอบ') : ''),
+        noteBlock(c.note),
         h('div.rr-actions',
           h('button.btn.ghost', { type: 'button', disabled: saving, onclick: () => { modal.close(true); setTimeout(() => { const f = current(id); if (f) openCardTalk(f); }, 300); } }, 'ถามเพื่อน'),
           h('button.btn.primary.rr-complete', { type: 'button', disabled: isDone || saving, onclick: () => complete(id) }, isDone ? '✓ ทำเสร็จแล้ว' : saving ? 'กำลังบันทึก…' : 'ทำเสร็จแล้ว'))
@@ -1220,6 +1235,7 @@ function cardSheet(c) {
   openModal({ title: c.title, label: 'การ์ดของห้อง', body: h('div.rm-sheet', { style: { '--c': s?.color || '#5E6B85' } },
     c.photo ? photoBtn(c.photo, 'รูปกระดาน') : '',
     h('p.rm-meta', h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) }), h('span', h('b', c.subject || (kindOf() === 'class' ? 'ไม่ระบุวิชา' : 'งาน')), h('small', `${due.text} · ${c.mine ? 'ฉันเพิ่ม' : (c.by || 'เพื่อน') + 'เพิ่ม'}${c.edited_at ? ' · แก้แล้ว' : ''}`)), ring(c.done, all)),
+    noteBlock(c.note),
     kindOf() === 'group' || (c.owners || []).length ? ownersRow(c) : '',
     h('p.rm-grp', 'ของฉันทำถึงไหนแล้ว'),
     h('div.rm-seg', { role: 'group', 'aria-label': 'สถานะของฉัน' }, LANES.map(([k, label]) => h('button', { 'aria-pressed': String(c.status === k), onclick: () => set(k) }, label))),
@@ -1249,6 +1265,7 @@ function eventSheet(c) {
   openModal({ title: c.title, label: 'นัดของห้อง', body: h('div.rm-sheet',
     c.photo ? photoBtn(c.photo, 'รูปประกอบ') : '',
     h('p.rm-meta', h('span.rm-evic', { 'aria-hidden': 'true', html: ic('cal') }), h('span', h('b', eventWhen(c) || 'ยังไม่บอกวัน'), h('small', [c.place, (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'นัด'].filter(Boolean).join(' · ')))),
+    noteBlock(c.note),
     h('p.rm-grp', 'ไปไหม'), rsvpBtns(c),
     h('div.rm-yes', going.length ? h('span.rm-faces', going.slice(0, 6).map(m => face(m, 24, false))) : '', h('small', `ไปแน่ ${going.length} · ไปไม่ได้ ${c.cant || 0} · ยังไม่ตอบ ${Math.max(0, rm.view.members.length - going.length - (c.cant || 0))}`)),
     h('div.rm-sheet-actions', editBtn(c), delBtn(c), reportBtn(c))) });
@@ -1278,22 +1295,28 @@ function editSheet(c) {
   const date = h('input.field', { id: 'rm-edit-due', type: 'date', value: c.due_date || '', 'aria-label': ev ? 'วันนัด' : 'กำหนดส่ง' });
   const timeIn = h('input.field', { id: 'rm-edit-time', type: 'time', value: c.at_time || '', 'aria-label': 'เวลา' });
   const placeIn = h('input.field', { id: 'rm-edit-place', value: c.place || '', maxlength: 60, placeholder: 'ที่ไหน', 'aria-label': 'ที่ไหน', autocomplete: 'off' });
+  const noteIn = h('textarea.field.rm-notein', { id: 'rm-edit-note', maxlength: 2000, rows: 4, placeholder: 'รายละเอียด', 'aria-label': 'รายละเอียด' }); noteIn.value = c.note || '';
   const subs = visibleSubjects();
   if (picked && !subs.some(s => s.name === picked)) subs.push({ name: picked, color: '#5E6B85' }); // วิชาที่เพื่อนตั้ง แต่เครื่องเราไม่มี
   const chips = h('div.rm-chips', { role: 'group', 'aria-label': 'วิชา' }, subs.map(s => h('button', { type: 'button', style: { '--c': s.color }, 'aria-pressed': String(s.name === picked), onclick: e => {
     picked = picked === s.name ? '' : s.name;
     chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget && !!picked)));
   } }, s.name.replace(/^ภาษา/, ''))));
-  const dirty = () => title.value.trim() !== c.title || (date.value || '') !== (c.due_date || '') || picked !== (c.subject || '')
+  const noteDirty = () => noteIn.value.trim() !== (c.note || '').trim();
+  const mainDirty = () => title.value.trim() !== c.title || (date.value || '') !== (c.due_date || '') || picked !== (c.subject || '')
     || (ev && ((timeIn.value || '') !== (c.at_time || '') || placeIn.value.trim() !== (c.place || '')));
+  const dirty = () => mainDirty() || noteDirty();
   const go = async () => {
     const t = title.value.trim();
     if (!t) { title.focus(); return; }
     if (ev && !date.value) { toast('นัดต้องมีวัน'); date.focus(); return; }
     if (!dirty()) { closeModal(true); return; }
-    const ok = await call('room_card_edit', { p_card: c.id, p_title: t, p_subject: picked || null, p_due: date.value || null,
-      p_time: ev ? timeIn.value || null : null, p_place: ev ? placeIn.value.trim() || null : null });
-    if (!ok) return;
+    if (mainDirty()) {
+      const ok = await call('room_card_edit', { p_card: c.id, p_title: t, p_subject: picked || null, p_due: date.value || null,
+        p_time: ev ? timeIn.value || null : null, p_place: ev ? placeIn.value.trim() || null : null });
+      if (!ok) return;
+    }
+    if (noteDirty()) { if (!await saveNote(c.id, noteIn.value.trim())) return; c.note = noteIn.value.trim() || null; }
     Object.assign(c, { title: t, subject: picked || null, due_date: date.value || null, edited_at: new Date().toISOString() });
     closeModal(true);
     const synced = await syncCard(c);
@@ -1307,6 +1330,7 @@ function editSheet(c) {
     kind === 'class' && !ev ? [h('p.rm-grp', 'วิชา'), chips] : '',
     h('p.rm-grp', ev ? 'วันนัด' : 'กำหนดส่ง'), date,
     ev ? [h('p.rm-grp', 'เวลา · ที่ไหน'), h('div.row2', timeIn, placeIn)] : '',
+    h('p.rm-grp', 'รายละเอียด'), noteIn,
     pendNote,
     h('p.rm-tip', c.mine ? 'เพื่อนในห้องเห็นการ์ดที่แก้ทันที' : `คุณเป็น${ROLES[myRole()][1]} แก้การ์ดของ${c.by || 'เพื่อน'}ได้ · การ์ดจะบอกว่าแก้แล้ว`)),
     foot: h('button.btn.primary', { id: 'rm-edit-go', onclick: go }, 'บันทึก') });
@@ -1320,6 +1344,7 @@ async function syncCard(c) {
   if (c.title && c.title !== t.title) patch.title = c.title;
   if ((c.due_date || null) !== (t.due_date || null)) patch.due_date = c.due_date || null;
   const s = subjectFor(c.subject); if (s && s.id && s.id !== t.subject_id) patch.subject_id = s.id;
+  if (c.note && !(t.description || '').trim()) patch.description = c.note; // รายละเอียดของห้อง → งานฉันที่ยังว่าง (ไม่ทับที่จดเอง)
   await app.store.patchTask(t.id, patch);
   return Object.keys(patch).length > 1;
 }
@@ -1419,6 +1444,7 @@ function addSheet() {
   let picked = '';
   const title = h('input.field', { id: 'rm-card-title', maxlength: 120, placeholder: 'เช่น แบบฝึกหัด 3.2 ข้อ 1–10', 'aria-label': 'ชื่องาน', autocomplete: 'off' });
   const date = h('input.field', { id: 'rm-card-due', type: 'date', 'aria-label': 'กำหนดส่ง', min: today() });
+  const noteIn = h('textarea.field.rm-notein', { id: 'rm-card-note', maxlength: 2000, rows: 3, placeholder: 'รายละเอียด', 'aria-label': 'รายละเอียด' });
   const chips = h('div.rm-chips', { role: 'group', 'aria-label': 'วิชา' }, subs.map(s => h('button', { type: 'button', style: { '--c': s.color }, 'aria-pressed': 'false', onclick: e => {
     picked = picked === s.name ? '' : s.name;
     chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget && !!picked)));
@@ -1488,6 +1514,7 @@ function addSheet() {
     if (owners.size) body.p_owners = [...owners];
     const id = await call('room_card_add', body, pend ? 'เพิ่มแล้ว · รอเพื่อนยืนยัน 2 คน' : null);
     if (!id) return;
+    if (noteIn.value.trim()) await saveNote(id, noteIn.value.trim());
     closeModal(); rm.lane = 'todo'; load(true);
     if (!pend) { const done = `เพิ่ม${ckind === 'event' ? 'นัด' : 'การ์ด'}ให้ ${room.name} แล้ว`, rt = await reachText(id); toast(rt ? `${done} · ${rt}` : done); }
     } finally { setBusy(false); }
@@ -1498,6 +1525,7 @@ function addSheet() {
   openModal({ title: kind === 'class' ? 'เพิ่มการ์ดให้ทั้งห้อง' : kind === 'club' ? 'เพิ่มงานหรือนัด' : 'เพิ่มงานของกลุ่ม', body: h('div.rm-form',
     kind === 'club' ? ckinds : '', title,
     kind === 'class' ? [h('p.rm-grp', 'วิชา'), chips] : '', dueLab, date, evBox,
+    h('p.rm-grp', 'รายละเอียด'), noteIn,
     kind === 'group' ? [h('p.rm-grp', 'ใครทำ (เลือกได้หลายคน · ไม่เลือกก็ได้)'), ownChips] : '',
     shotBox, kind === 'class' ? [h('p.rm-grp', 'รู้มาจากไหน'), srcs] : '', dupBox,
     h('p.rm-tip', tip)),
