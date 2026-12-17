@@ -140,6 +140,23 @@ function fakeAI(body) {
   await page.fill('#add-text', 'quota test ส่งพรุ่งนี้'); await wait(1800);
   check('AI ใช้ไม่ได้ → ไม่มีข้อความเตือนเด้ง · ยังมีวันส่งจากตัวแกะ · บันทึกได้', !(await page.evaluate(() => document.querySelector('#toast.show')?.textContent || '')) && (await page.locator('.qchip[aria-pressed="true"]').allTextContents()).join('|').includes('พรุ่งนี้') && await page.locator('#add-save').isEnabled());
 
+
+  // 6) 0.62.1 iPhone: คีย์บอร์ดขึ้น (พื้นที่มองเห็นเหลือ 480px) → กล่อง "พิมพ์งาน" ต้องอยู่เหนือคีย์บอร์ด ไม่จมใต้คีย์บอร์ด
+  page.once('dialog', d => d.accept().catch(() => {}));
+  await page.goto('about:blank'); await page.goto(BASE + '#/home'); await page.waitForFunction(() => window.__sabaii?.state); await wait(500);
+  await page.evaluate(() => {
+    const t = new EventTarget(); t.height = innerHeight; t.offsetTop = 0; t.width = innerWidth;
+    Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => t });
+    window.__kb = h => { t.height = h; t.dispatchEvent(new Event('resize')); };
+  });
+  await page.evaluate(() => window.__sabaii.addTask ? window.__sabaii.addTask('text') : (location.hash = '#/add/text'));
+  await page.waitForSelector('.modal.show #add-text'); await wait(400);
+  await page.evaluate(() => window.__kb(480)); await wait(100);
+  const kbBox = await page.evaluate(() => { const r = document.querySelector('.modal.show').getBoundingClientRect(); const t = document.querySelector('#add-text').getBoundingClientRect(); return { bottom: Math.round(r.bottom), top: Math.round(r.top), taTop: Math.round(t.top), taBottom: Math.round(t.bottom) }; });
+  check('คีย์บอร์ดขึ้น: กล่องพิมพ์งานอยู่เหนือคีย์บอร์ด เห็นช่องพิมพ์', kbBox.bottom <= 481 && kbBox.top >= 0 && kbBox.taTop >= kbBox.top && kbBox.taBottom <= 481, JSON.stringify(kbBox));
+  await shot('ai-08-keyboard');
+  await page.evaluate(() => window.__kb(innerHeight)); await wait(100);
+  check('คีย์บอร์ดลง: กล่องกลับไปชิดล่าง', await page.evaluate(() => Math.round(document.querySelector('.modal.show').getBoundingClientRect().bottom) === innerHeight));
   check('ไม่มี error ในหน้า', errors.length === 0, errors.join(' | '));
   await browser.close();
   const fail = results.filter(x => !x).length;

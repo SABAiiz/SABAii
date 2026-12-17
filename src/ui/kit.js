@@ -168,6 +168,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
       box.classList.remove('show'); scrim.classList.remove('show');
       setTimeout(() => { box.remove(); scrim.remove(); }, 300);
       document.removeEventListener('keydown', onKey);
+      vv?.removeEventListener('resize', kb); vv?.removeEventListener('scroll', kb);
       prevFocus?.focus?.({ preventScroll: true });
       onClose?.();
       return true;
@@ -177,6 +178,15 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
   box.append(h('div.mhead', h('h2', title), h('button.iconbtn', { 'aria-label': 'ปิด', onclick: () => api.close(), html: ic('close') })),
     h('div.mbody', body), foot ? h('div.mfoot', foot) : '');
   scrim.onclick = () => api.close();
+  // 0.62.1 iPhone: คีย์บอร์ดไม่ดันกล่องล่างขึ้นเอง (โดยเฉพาะแตะครั้งแรกที่คีย์บอร์ดขึ้นก่อนกล่องเปิด) → กล่องวางเหนือคีย์บอร์ดตามพื้นที่ที่มองเห็นจริง
+  const vv = globalThis.visualViewport;
+  const kb = () => {
+    if (!vv) return;
+    const k = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop));
+    box.style.setProperty('--kb', k + 'px'); box.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    box.classList.toggle('kb', k > 40);
+  };
+  kb(); vv?.addEventListener('resize', kb); vv?.addEventListener('scroll', kb);
   document.body.append(scrim, box);
   document.addEventListener('keydown', onKey);
   requestAnimationFrame(() => { box.classList.add('show'); scrim.classList.add('show'); });
