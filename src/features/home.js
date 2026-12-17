@@ -316,6 +316,28 @@ const stampDate = iso => { const d = new Date(iso || Date.now()); return `${d.ge
 const LAST = 'sabaii.stage.last';
 const lastId = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
 const saveLast = id => { try { id ? localStorage.setItem(LAST, id) : localStorage.removeItem(LAST); } catch {} };
+const rowAt = row => { const n = row.children.length, m = row.scrollWidth - row.clientWidth; return m > 0 ? Math.round(row.scrollLeft / m * (n - 1)) : 0; };
+// 0.63 ปุ่มบนแบบแก้วเข้มอ่านง่ายบนรูป · บนโน้ตข้อความ/หน้าว่างสีอ่อน ใช้ปุ่มขาวแทน
+function liteTop() {
+  const row = stage.children[cur]?.querySelector('.nrow'), it = row?.children[rowAt(row)];
+  document.body.classList.toggle('nv-lite', !!it && !it.classList.contains('photo'));
+}
+// 0.63 โน้ตข้อความเต็มจอ: ขนาดตัวอักษรตามความยาวข้อความ (สั้น = ตัวโต · ยาว = เล็กลงจนพอดีจอ) ไม่เหลือที่ว่างโล่ง
+function fitNotes(root = stage) {
+  if (!root) return;
+  const on = document.body.classList.contains('nv-a') && document.body.classList.contains('nt-clean');
+  for (const el of root.querySelectorAll('.nitem.sticky .ntxt')) {
+    if (!on) { el.style.fontSize = ''; continue; }
+    if (!el.clientHeight) continue;
+    const ck = el.closest('.sz-s') && el.querySelector('.nck');
+    let lo = 17, hi = ck ? 40 : 58;
+    while (hi - lo > .5) { const m = (lo + hi) / 2; el.style.fontSize = m + 'px'; if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) lo = m; else hi = m; }
+    el.style.fontSize = Math.floor(lo) + 'px';
+  }
+}
+const refit = () => requestAnimationFrame(() => fitNotes());
+addEventListener('resize', refit);
+document.fonts?.ready.then(refit);
 function renderStage() {
   const keep = freshJump && freshTask() ? fresh : isNoteMode() && pages.length ? pages[cur] : lastId(), prevPages = pages; freshJump = false; // นอกโหมดโน้ต = งานที่ดูล่าสุดในโหมดโน้ต (ไม่มี = งานอันดับ 1)
   const rowX = new Map([...stage.querySelectorAll('.npage[data-id]')].map(pg => [pg.dataset.id, pg.querySelector('.nrow')?.scrollLeft || 0])); // โน้ตที่เลื่อนไว้ในแต่ละงาน
@@ -324,17 +346,22 @@ function renderStage() {
   if (extra && task(extra) && !pages.includes(extra)) { const at = prevPages.indexOf(extra); at >= 0 ? pages.splice(at, 0, extra) : pages.push(extra); } else if (!task(extra)) extra = null;
   stage.replaceChildren(...pages.map((id, pageIndex) => {
     const t = task(id), s = subj(t.subject_id), notes = notesOf(id);
-    const row = h('div.nrow', notes.length ? notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0)) : h('div.nitem.empty',
-      // การ์ดว่าง (0.38): สี/ตัวอักษรตามธีม (เดิมเทาบนพื้นสีรูป อ่านไม่ออก) · ถ่ายรูปหรือจดก็ได้
-      h('div.nempty', h('span.nemp-ic', { 'aria-hidden': 'true', html: ic('camera') }),
-        h('b', 'ยังไม่มีโน้ตของงานนี้'), h('p', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอกไว้'),
+    // 0.62 งานที่ยังไม่มีโน้ต = การ์ดโน้ตขาวชื่องานตัวโต แบบเดียวกับการ์ดงานในคลัง (เดิมกรอบประว่าง "ยังไม่มีโน้ตของงานนี้")
+    const tl = t.title.length, fs = tl <= 10 ? 'xl' : tl <= 20 ? 'l' : tl <= 34 ? 'm' : 's';
+    const row = h('div.nrow', notes.length ? notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0)) : h('div.nitem.empty.nblank',
+      h('div.nempty', h('b.nb-t.fs-' + fs, h('span', t.title.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : h('span.nw', w)))), h('p', 'ยังไม่มีโน้ต'),
         h('div.nemp-btns',
           h('button.nemp-1', { onclick: () => addNote(id, 'camera'), html: ic('camera') + 'ถ่ายรูป' }),
           h('button.nemp-2', { onclick: () => addNote(id, 'text'), html: ic('text') + 'จดโน้ต' })))));
     const img = notes.find(a => a.kind === 'image' && a.blob);
     const sec = h('section.npage', { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
       h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), row,
+      notes.length > 1 ? h('div.nsegs', { 'aria-hidden': 'true' }, notes.map((_, i) => h('i', i ? {} : { class: 'on' }))) : '',
       t.status === 'done' ? h('div.nstamp', { 'aria-hidden': 'true' }, h('b', 'เสร็จแล้ว'), h('small', stampDate(t.completed_at))) : '');
+    if (notes.length > 1) { // 0.63 แถบบอกโน้ตชิ้นไหน (แบบสตอรี่) ตามที่ปัดอยู่ · ปุ่มบนสว่างเมื่อชิ้นนั้นไม่ใช่รูป
+      const segs = sec.querySelector('.nsegs').children;
+      row.addEventListener('scroll', () => { const k = rowAt(row); for (let i = 0; i < segs.length; i++) segs[i].classList.toggle('on', i === k); if (pages[cur] === id) liteTop(); }, { passive: true });
+    }
     if (img) photoTone(img).then(c => { if (!c) return; sec.style.setProperty('--pc', c); if (pages[cur] === id) sheet.style.setProperty('--fsc', c); });
     return sec;
   }));
@@ -349,6 +376,7 @@ export function goPage(i, smooth = true) {
   // เลื่อนแบบนุ่มบางทีหยุดก่อนถึงหน้า (scroll-snap/เครื่องช้า) → เช็กอีกครั้งแล้วพาไปให้ถึง
   clearTimeout(landT);
   if (smooth) landT = setTimeout(() => { const want = cur * innerHeight; if (isNoteMode() && Math.abs(stage.scrollTop - want) > 1) stage.scrollTo({ top: want, behavior: 'instant' }); }, 900); // ให้ตรงหน้าพอดี (เคยค้างเหลื่อม 2px)
+  refit();
   syncNote();
   if (sheet) { document.body.classList.toggle('mid-note', midNoteAt(vis)); paneMix(vis); pullDepth(vis); } // 0.56 งานหมด/มีงานแรก ตอนแผ่นอยู่ครึ่งจอ
   depth();
@@ -444,7 +472,10 @@ function syncNote() {
   const s = subj(t.subject_id), n = notesOf(t.id).length;
   // ไอคอนวิชาแบบเดียวกับสมุด (ไม่มีวิชา = ไอคอนสมุด ไม่ใช่ขีด "—")
   const chipIc = h('span.badge.sib', { style: s.id ? { background: tintOf(s), color: s.color || '#69778F' } : {}, html: s.id ? subjIcon(s) : ic('notebook') });
-  $('#note-chip').replaceChildren(chipIc, s.id ? h('span.cn', shortOf(s)) : '', n ? `โน้ต ${n} รายการ` : 'ยังไม่มีโน้ต');
+  // 0.62 แถบบนเหลือแค่ที่จำเป็น: ป้ายวิชาซ้ำกับแผ่นล่าง → ขึ้นเฉพาะตอนมีโน้ตหลายชิ้น (บอกว่าปัดดูได้)
+  $('#note-chip').replaceChildren(...(n > 1 ? [chipIc, s.id ? h('span.cn', shortOf(s)) : '', `โน้ต ${n} ชิ้น`] : []));
+  $('#note-chip').hidden = n <= 1;
+  liteTop();
   $('#note-pager').replaceChildren(...pages.slice(0, 8).map((_, i) => h('i', { class: i === cur ? 'on' : '' })), h('small', `${cur + 1} / ${pages.length}`));
   const ra = t.status === 'done' ? null : taskRemindAt(t), clk = $('#note-clock');
   if (clk) {

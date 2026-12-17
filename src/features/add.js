@@ -5,7 +5,7 @@ import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, drop
 import { draftsFromText } from '../domain/parse.js';
 import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, prepareImage } from './images.js';
-import { openNoteEditor, noteLines } from './noteedit.js';
+import { openNoteEditor, noteLines, toggleLine } from './noteedit.js';
 import { app, S, subj, task, today, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 import { badge } from '../ui/kit.js';
 import { addDaysYMD, fromYMD, relDay, DOW_SHORT } from '../domain/dates.js';
@@ -363,7 +363,7 @@ export function noteEl(a, i = 0, all = null, eager = false) {
     onpointerdown: e => { p0 = [e.clientX, e.clientY]; },
     onclick: e => { if (p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 8) return; editNote(a); },
     onkeydown: e => { if (e.key === 'Enter') editNote(a); } },
-    h('div.ntxt', hasCk ? ls.map(l => l.ck ? h('div.nck' + (l.on ? '.on' : ''), h('i', { 'aria-hidden': 'true' }), l.text) : h('div', l.text || '\u00a0')) : size === 'sz-l' ? h('p.nline', body) : body), when);
+    h('div.ntxt', hasCk ? ls.map((l, i) => l.ck ? h('div.nck' + (l.on ? '.on' : ''), { role: 'checkbox', 'aria-checked': String(l.on), onclick: e => { e.stopPropagation(); if (p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 8) return; toggleLine(a, i); } }, h('i', { 'aria-hidden': 'true' }), l.text) : h('div', l.text || '\u00a0')) : size === 'sz-l' ? h('p.nline', body) : txt.split('\n').map(l => h('div.nl', l ? l.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : h('span.nw', w)) : '\u00a0'))), when);
 }
 export function miniOf(a, w = 96, hgt = 128, cls = '') {
   const k = w / MINI_W;
