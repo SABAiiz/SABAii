@@ -6130,3 +6130,12 @@ body.note-mode.nt-clean.nv-a.nv-lite.focus-on .pager i { background: rgba(22,18,
 body.focus-on.nt-clean.nv-a .nsegs:has(~ .nrow) i { box-shadow: none; }
 body.focus-on.nt-clean.nv-a.nv-lite .nsegs i { background: rgba(22,18,58,.16); } body.focus-on.nt-clean.nv-a.nv-lite .nsegs i.on { background: #16123A; }
 body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { justify-content: flex-start; }
+/* ก+ โน้ตข้อความให้สมดุล (เจ้าของ: "หนักๆ แปลกๆ"): ตัวเล็กลง น้ำหนักกลาง กึ่งกลางพื้นที่ที่เห็น ตัดบรรทัดให้ยาวพอ ๆ กัน */
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { align-items: center; text-align: center; padding: calc(96px + env(safe-area-inset-top, 0px)) 36px 76px; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .nline { max-width: 300px; text-wrap: balance; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-l .ntxt { font-size: 29px; font-weight: 600; line-height: 1.4; letter-spacing: -.2px; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-m .ntxt { font-size: 23px; font-weight: 500; line-height: 1.5; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-content: flex-start; align-items: stretch; text-align: left; font-size: 18px; font-weight: 500; line-height: 1.6; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .nline { max-width: none; text-wrap: pretty; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .nline + .nline { margin-top: .35em; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-m .ntxt { text-wrap: balance; }

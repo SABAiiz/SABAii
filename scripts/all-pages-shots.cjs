@@ -108,6 +108,7 @@ const VIEW = {
   await note('ใบงานที่ 7', '02e-note-doing');
   await note('สรุปบทที่ 3', '02f-note-multi');
   if (want('02g')) { await page.evaluate(() => { const r = [...document.querySelectorAll('#stage .npage')].find(p => p.offsetTop - document.querySelector('#stage').scrollTop > -5 && p.offsetTop - document.querySelector('#stage').scrollTop < 5)?.querySelector('.nrow'); if (r) r.scrollLeft = r.scrollWidth; }); await wait(900); await shot('02g-note-multi-last'); }
+  await note('สอบย่อย', '02h-note-short');
   await page.evaluate(async id => { await window.__sabaii.patchTask(id, { status: 'todo', started_at: null }); }, await idOf('ใบงานที่ 7'));
   await page.evaluate(() => window.__ui.setSnap(2)); await wait(700);
   try { await page.evaluate(() => window.__sabaii.app?.openNotes?.()); } catch {}
