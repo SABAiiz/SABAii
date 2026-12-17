@@ -90,6 +90,18 @@ const VIEW = {
   const scroll = async y => { await page.evaluate(y => { const p = document.querySelector('#page'); if (p) p.scrollTop = y; }, y); await wait(600); };
   const esc = async () => { await page.keyboard.press('Escape'); await wait(500); };
   await go('#/home'); await shot('01-home');
+  // หน้าโน้ต (ดึงแผ่นลง) · งานมีรูป / งานไม่มีรูป / ครึ่งจอ / กำลังทำ
+  const idOf = pre => page.evaluate(p => window.__sabaii.state.tasks.find(t => t.title.startsWith(p)).id, pre);
+  const note = async (pre, name, snap) => { await page.evaluate(id => window.__ui.openNotes(id), await idOf(pre)); await wait(1100); if (snap != null) { await page.evaluate(n => window.__ui.setSnap(n), snap); await wait(900); } await shot(name); };
+  if (process.env.NT) await page.evaluate(v => window.__sabaii.setPref('note_theme', v), process.env.NT);
+  await note('ใบงานที่ 7', '02a-note-photo');
+  await note('ใบงานที่ 7', '02b-note-photo-mid', 1);
+  await note('ท่องกลอน', '02c-note-text');
+  await note('แบบฝึกหัด 4.3', '02d-note-today');
+  await page.evaluate(async id => { await window.__sabaii.patchTask(id, { status: 'doing', started_at: new Date(Date.now() - 9 * 60e3).toISOString() }); }, await idOf('ใบงานที่ 7')); await wait(400);
+  await note('ใบงานที่ 7', '02e-note-doing');
+  await page.evaluate(async id => { await window.__sabaii.patchTask(id, { status: 'todo', started_at: null }); }, await idOf('ใบงานที่ 7'));
+  await page.evaluate(() => window.__ui.setSnap(2)); await wait(700);
   try { await page.evaluate(() => window.__sabaii.app?.openNotes?.()); } catch {}
   await go('#/tasks'); await scroll(0); await shot('03-klang'); await scroll(700); await shot('04-klang-2');
   const tid = await page.evaluate(() => window.__sabaii.state.tasks.find(t => t.title.startsWith('ใบงานที่ 7')).id);

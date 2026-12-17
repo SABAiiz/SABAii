@@ -324,10 +324,10 @@ function renderStage() {
   if (extra && task(extra) && !pages.includes(extra)) { const at = prevPages.indexOf(extra); at >= 0 ? pages.splice(at, 0, extra) : pages.push(extra); } else if (!task(extra)) extra = null;
   stage.replaceChildren(...pages.map((id, pageIndex) => {
     const t = task(id), s = subj(t.subject_id), notes = notesOf(id);
-    const row = h('div.nrow', notes.length ? notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0)) : h('div.nitem.empty',
-      // การ์ดว่าง (0.38): สี/ตัวอักษรตามธีม (เดิมเทาบนพื้นสีรูป อ่านไม่ออก) · ถ่ายรูปหรือจดก็ได้
-      h('div.nempty', h('span.nemp-ic', { 'aria-hidden': 'true', html: ic('camera') }),
-        h('b', 'ยังไม่มีโน้ตของงานนี้'), h('p', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอกไว้'),
+    // 0.62 งานที่ยังไม่มีโน้ต = การ์ดโน้ตขาวชื่องานตัวโต แบบเดียวกับการ์ดงานในคลัง (เดิมกรอบประว่าง "ยังไม่มีโน้ตของงานนี้")
+    const tl = t.title.length, fs = tl <= 10 ? 'xl' : tl <= 20 ? 'l' : tl <= 34 ? 'm' : 's';
+    const row = h('div.nrow', notes.length ? notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0)) : h('div.nitem.empty.nblank',
+      h('div.nempty', h('b.nb-t.fs-' + fs, h('span', t.title.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : h('span.nw', w)))), h('p', 'ยังไม่มีโน้ต'),
         h('div.nemp-btns',
           h('button.nemp-1', { onclick: () => addNote(id, 'camera'), html: ic('camera') + 'ถ่ายรูป' }),
           h('button.nemp-2', { onclick: () => addNote(id, 'text'), html: ic('text') + 'จดโน้ต' })))));
@@ -444,7 +444,9 @@ function syncNote() {
   const s = subj(t.subject_id), n = notesOf(t.id).length;
   // ไอคอนวิชาแบบเดียวกับสมุด (ไม่มีวิชา = ไอคอนสมุด ไม่ใช่ขีด "—")
   const chipIc = h('span.badge.sib', { style: s.id ? { background: tintOf(s), color: s.color || '#69778F' } : {}, html: s.id ? subjIcon(s) : ic('notebook') });
-  $('#note-chip').replaceChildren(chipIc, s.id ? h('span.cn', shortOf(s)) : '', n ? `โน้ต ${n} รายการ` : 'ยังไม่มีโน้ต');
+  // 0.62 แถบบนเหลือแค่ที่จำเป็น: ป้ายวิชาซ้ำกับแผ่นล่าง → ขึ้นเฉพาะตอนมีโน้ตหลายชิ้น (บอกว่าปัดดูได้)
+  $('#note-chip').replaceChildren(...(n > 1 ? [chipIc, s.id ? h('span.cn', shortOf(s)) : '', `โน้ต ${n} ชิ้น`] : []));
+  $('#note-chip').hidden = n <= 1;
   $('#note-pager').replaceChildren(...pages.slice(0, 8).map((_, i) => h('i', { class: i === cur ? 'on' : '' })), h('small', `${cur + 1} / ${pages.length}`));
   const ra = t.status === 'done' ? null : taskRemindAt(t), clk = $('#note-clock');
   if (clk) {

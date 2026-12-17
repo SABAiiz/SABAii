@@ -101,7 +101,7 @@ export function notePane(t, s, notes, timer, act) {
     ? h('div.fpaper', h('header', h('span', 'สรุปงานนี้')),
         h('p', `ใช้เวลา ${t.started_at ? minText(act.elapsed()) : '–'}`), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`))
     : h('div.fpaper', h('header', h('span', `โน้ตของงานนี้${notes.length ? ` · ${notes.length}` : ''}`), tools),
-        texts.length ? texts.slice(0, 4).map(n => paperNote(n, act)) : h('p.dim', notes.length ? 'ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน' : 'ยังไม่มีโน้ต · ถ่ายกระดานหรือจดสิ่งที่ครูบอกไว้ได้เลย'));
+        texts.length ? texts.slice(0, 4).map(n => paperNote(n, act)) : h('button.fp-add', { onclick: () => act.add('text') }, 'จดโน้ต…') /* 0.62 เดิม "ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน" */);
   const cc = texts.map(n => checkCount(n.text)).filter(Boolean).reduce((a, c) => ({ n: a.n + c.n, done: a.done + c.done }), { n: 0, done: 0 });
   if (cc.n && !done) paper.querySelector('header > span').append(h('b.fck-n', ` · ${cc.done}/${cc.n}`));
 
