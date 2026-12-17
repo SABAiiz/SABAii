@@ -322,6 +322,21 @@ function liteTop() {
   const row = stage.children[cur]?.querySelector('.nrow'), it = row?.children[rowAt(row)];
   document.body.classList.toggle('nv-lite', !!it && !it.classList.contains('photo') && !document.body.classList.contains('nvt-d'));
 }
+// 0.63 โน้ตข้อความเต็มจอ: ขนาดตัวอักษรตามความยาวข้อความ (สั้น = ตัวโต · ยาว = เล็กลงจนพอดีจอ) ไม่เหลือที่ว่างโล่ง
+function fitNotes(root = stage) {
+  const on = document.body.classList.contains('nv-a');
+  for (const el of root.querySelectorAll('.nitem.sticky .ntxt')) {
+    if (!on) { el.style.fontSize = ''; continue; }
+    if (!el.clientHeight) continue;
+    const ck = el.closest('.sz-s') && el.querySelector('.nck');
+    let lo = 17, hi = ck ? 40 : 58;
+    while (hi - lo > .5) { const m = (lo + hi) / 2; el.style.fontSize = m + 'px'; if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) lo = m; else hi = m; }
+    el.style.fontSize = Math.floor(lo) + 'px';
+  }
+}
+const refit = () => requestAnimationFrame(() => fitNotes());
+addEventListener('resize', refit);
+document.fonts?.ready.then(refit);
 function renderStage() {
   const keep = freshJump && freshTask() ? fresh : isNoteMode() && pages.length ? pages[cur] : lastId(), prevPages = pages; freshJump = false; // นอกโหมดโน้ต = งานที่ดูล่าสุดในโหมดโน้ต (ไม่มี = งานอันดับ 1)
   const rowX = new Map([...stage.querySelectorAll('.npage[data-id]')].map(pg => [pg.dataset.id, pg.querySelector('.nrow')?.scrollLeft || 0])); // โน้ตที่เลื่อนไว้ในแต่ละงาน
@@ -360,6 +375,7 @@ export function goPage(i, smooth = true) {
   // เลื่อนแบบนุ่มบางทีหยุดก่อนถึงหน้า (scroll-snap/เครื่องช้า) → เช็กอีกครั้งแล้วพาไปให้ถึง
   clearTimeout(landT);
   if (smooth) landT = setTimeout(() => { const want = cur * innerHeight; if (isNoteMode() && Math.abs(stage.scrollTop - want) > 1) stage.scrollTo({ top: want, behavior: 'instant' }); }, 900); // ให้ตรงหน้าพอดี (เคยค้างเหลื่อม 2px)
+  refit();
   syncNote();
   if (sheet) { document.body.classList.toggle('mid-note', midNoteAt(vis)); paneMix(vis); pullDepth(vis); } // 0.56 งานหมด/มีงานแรก ตอนแผ่นอยู่ครึ่งจอ
   depth();

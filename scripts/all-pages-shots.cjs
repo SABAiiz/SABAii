@@ -15,13 +15,13 @@ const ago = m => new Date(NOW.getTime() - m * 60e3).toISOString();
 const ME = SESSION.user.id;
 const TASKS = [
   { title: 'สอบย่อยไฟฟ้า', subject_name: 'ฟิสิกส์', due: -2, type: 'exam', text: 'ห้อง 412 · บทที่ 2–3' },
-  { title: 'ใบงานลำดับเลขคณิต', subject_name: 'คณิตศาสตร์', due: -1 },
+  { title: 'ใบงานลำดับเลขคณิต', subject_name: 'คณิตศาสตร์', due: -1, text: 'ทำข้อ 1–20 หน้า 58\nส่งก่อนเข้าแถวพรุ่งนี้\nข้อ 15 ยังไม่เข้าใจ ถามมายด์' },
   { title: 'แบบฝึกหัด 4.3 ข้อ 1–15', subject_name: 'ฟิสิกส์', due: 0, due_time: '08:00', photo: 'chalk' },
   { title: 'ใบงานที่ 7 สมการ', subject_name: 'คณิตศาสตร์', due: 1, photo: 'math' },
   { title: 'Unit 5 Workbook หน้า 42–45', subject_name: 'ภาษาอังกฤษ', due: 2, photo: 'sheet' },
   { title: 'สรุปบทที่ 3 ระบบนิเวศ', subject_name: 'ชีววิทยา', due: 3, photo: 'notes', more: ['class'], text2: 'ผู้ผลิต → ผู้บริโภคขั้นที่ 1 → ขั้นที่ 2\nสอบถามครูเรื่องสายใยอาหาร' },
   { title: 'ท่องกลอน 10 บท', subject_name: 'ภาษาไทย', due: 5 },
-  { title: 'แผนที่ทวีปเอเชีย', subject_name: 'สังคมศึกษา', due: 8, photo: 'desk' },
+  { title: 'แผนที่ทวีปเอเชีย', subject_name: 'สังคมศึกษา', due: 8, text: '☑ ซื้อกระดาษ A3\n☐ ระบายสีภูมิภาค\n☐ ใส่ชื่อประเทศ\n☐ ติดบอร์ดหน้าห้อง' },
   { title: 'โครงงานวิทย์ กลุ่ม 3', subject_name: 'ชีววิทยา', due: null, photo: 'sticky' },
   { title: 'แบบฝึกหัด 3.1', subject_name: 'ฟิสิกส์', due: -3, done: true, photo: 'board' },
   { title: 'Unit 4 Vocabulary', subject_name: 'ภาษาอังกฤษ', due: -2, done: true },
@@ -109,6 +109,9 @@ const VIEW = {
   await note('สรุปบทที่ 3', '02f-note-multi');
   if (want('02g')) { await page.evaluate(() => { const r = [...document.querySelectorAll('#stage .npage')].find(p => p.offsetTop - document.querySelector('#stage').scrollTop > -5 && p.offsetTop - document.querySelector('#stage').scrollTop < 5)?.querySelector('.nrow'); if (r) r.scrollLeft = r.scrollWidth; }); await wait(900); await shot('02g-note-multi-last'); }
   await note('สอบย่อย', '02h-note-short');
+  await note('ใบงานลำดับ', '02i-note-lines');
+  await note('แผนที่', '02j-note-check');
+  if (want('02k')) { const b = (await page.evaluate(() => { const st = document.querySelector('#stage'); const pg = [...st.querySelectorAll('.npage')].find(p => Math.abs(p.offsetTop - st.scrollTop) < 5); const r = pg.querySelectorAll('.nck')[1].getBoundingClientRect(); return [r.x + 20, r.y + r.height / 2]; })); await page.mouse.click(b[0], b[1]); await wait(900); await shot('02k-note-check-tap'); }
   await page.evaluate(async id => { await window.__sabaii.patchTask(id, { status: 'todo', started_at: null }); }, await idOf('ใบงานที่ 7'));
   await page.evaluate(() => window.__ui.setSnap(2)); await wait(700);
   try { await page.evaluate(() => window.__sabaii.app?.openNotes?.()); } catch {}

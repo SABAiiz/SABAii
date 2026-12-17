@@ -6160,3 +6160,18 @@ body.focus-on.nt-clean.nv-a.nvt-d #stage .nitem.nblank .nemp-2 { color: #fff; }
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { padding-right: 48px; }
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky .nw { display: inline-block; max-width: 100%; }
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-l .ntxt { font-size: 32px; }
+/* ก+ ขนาดตัวอักษรคำนวณจากความยาวข้อความ (home.js fitNotes) · ข้อความอยู่กลางพื้นที่ที่เห็น · บรรทัดแรกหนา บรรทัดต่อไปเล็กกว่าเล็กน้อย */
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { display: flex; flex-direction: column; justify-content: safe center; height: 100%; box-sizing: border-box; overflow: hidden; padding: calc(116px + env(safe-area-inset-top, 0px)) 48px 96px 28px; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-l .ntxt { font-weight: 700; line-height: 1.22; letter-spacing: -.02em; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky :is(.sz-m, .sz-s) .ntxt, body.focus-on.nt-clean.nv-a #stage .nitem.sticky:is(.sz-m, .sz-s) .ntxt { line-height: 1.42; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-m .nl, body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .nl { font-size: .8em; font-weight: 500; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky:is(.sz-m, .sz-s) .nl:first-child { font-size: 1em; font-weight: 700; line-height: 1.25; letter-spacing: -.015em; margin-bottom: .3em; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .nck { font-size: .9em; }
+body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { justify-content: flex-start; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { overflow: auto; }
+/* ก+ เช็กลิสต์: แตะช่องบนหน้าโน้ตเพื่อติ๊กได้เลย (ไม่ต้องเปิดแก้) · ช่องใหญ่ขึ้นแตะง่าย */
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .nck { font-weight: 600; gap: .45em; padding: .22em 0; cursor: pointer; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .nck i { width: 1em; height: 1em; margin-top: .2em; border-radius: .28em; opacity: .7; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-content: safe center; }
+body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-content: flex-start; }
+body.focus-on.nt-clean.nv-a.nvt-d #stage .nitem.sticky .nck.on i { background-color: #6E6990; border-color: #6E6990; opacity: 1; }
