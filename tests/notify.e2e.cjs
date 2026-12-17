@@ -69,8 +69,8 @@ const openRow = async page => { await page.locator('.list-btn', { hasText: 'ก�
 const rowValueAt = page => page.evaluate(() => (localStorage.getItem('sabaii-push') === '1' ? 'เปิด' : 'ปิด'));
 // 0.53.68 ตั้งแต่ 0.50 ไม่ถามตอนเปิดแอป — ถามหลังบันทึกงานแรกที่มีวันส่ง (add.js) → จดงานก่อน แล้วรอกล่อง
 const saveDated = async page => {
-  await page.goto(BASE + '#/home'); await page.waitForSelector('.tiles'); await wait(300);
-  await page.locator('.tile', { hasText: 'พิมพ์' }).click(); await page.fill('#add-text', 'คณิต ใบงาน 7 ส่งพรุ่งนี้'); await wait(200);
+  await page.goto(BASE + '#/home'); await page.waitForSelector('.hq'); await wait(300);
+  await page.locator('.hq-b', { hasText: 'พิมพ์' }).click(); await page.fill('#add-text', 'คณิต ใบงาน 7 ส่งพรุ่งนี้'); await wait(200);
   await page.click('#add-save'); await wait(2400);
 };
 const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.screenshot({ path: `${SHOTS}/${n}.png` }); } };
@@ -121,7 +121,7 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   // คิดเวลาในเบราว์เซอร์ (เขตเวลา Asia/Bangkok) ไม่ใช่ใน Node
   const local = iso => page.evaluate(iso => { const d = new Date(iso); return `${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }, iso);
   const expect = (H, M) => page.evaluate(([H, M]) => { const d = new Date(); d.setHours(H, M, 0, 0); if (d <= new Date()) d.setDate(d.getDate() + 1); return d.toISOString(); }, [H, M]);
-  await page.goto(BASE + '#/home'); await page.waitForSelector('.tiles'); await wait(500);
+  await page.goto(BASE + '#/home'); await page.waitForSelector('.hq'); await wait(500);
   await page.evaluate(id => window.__ui.openNotes(id), tid); await wait(1200);
   check('หน้าโน้ต: ไม่มีปุ่มมือ · มีปุ่มนาฬิกา (ยังไม่ตั้ง = ไม่มีเวลาติด)', !(await page.locator('#note-hand').count()) && await page.locator('#note-clock').isVisible() && !(await page.locator('#note-clock b').count()));
 

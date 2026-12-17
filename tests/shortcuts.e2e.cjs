@@ -37,7 +37,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const shot = async n => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
 
   // เปิดแอปครั้งแรก: ผ่านแบบสอบถามก่อน (ยังไม่ผ่าน = ปุ่มลัดพาไปหน้าหลักเฉย ๆ ไม่เปิดกล่องทับแบบสอบถาม)
-  await page.goto(BASE + '#/add/text'); await page.waitForSelector('.tiles'); await wait(600);
+  await page.goto(BASE + '#/add/text'); await page.waitForSelector('.hq'); await wait(600);
   check('ยังไม่ผ่านแบบสอบถาม: ไม่เปิดกล่องเพิ่มงานทับ', (await page.locator('#onboard').count()) === 1 && (await page.locator('#add-text').count()) === 0);
   await page.click('#ob-skip'); await wait(400);
 
@@ -66,15 +66,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // ยกเลิก / ปุ่มย้อนกลับ
   await page.goto(BASE + '#/add/camera'); await page.waitForSelector('#cam');
   await page.click('#cam-cancel'); await wait(500);
-  check('ยกเลิกกล้อง: กลับหน้าหลัก ไม่มีกล่องค้าง', (await page.locator('#cam').count()) === 0 && (await page.locator('.modal.show').count()) === 0 && await page.locator('.tiles').isVisible());
+  check('ยกเลิกกล้อง: กลับหน้าหลัก ไม่มีกล่องค้าง', (await page.locator('#cam').count()) === 0 && (await page.locator('.modal.show').count()) === 0 && await page.locator('.hq').isVisible());
   await page.goto(BASE + '#/add/camera'); await page.waitForSelector('#cam');
   await page.goBack(); await wait(500);
   check('ปุ่มย้อนกลับของเครื่อง: ปิดกล้อง', (await page.locator('#cam').count()) === 0);
 
   // แตะปุ่ม "ถ่ายรูป" ในหน้าหลัก = กล้องของเครื่องแบบเดิม (ไม่ใช่กล้องในแอป)
-  await page.goto(BASE + '#/home'); await page.waitForSelector('.tiles');
+  await page.goto(BASE + '#/home'); await page.waitForSelector('.hq');
   const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).catch(() => null);
-  await page.locator('.tile', { hasText: 'ถ่ายรูป' }).click();
+  await page.locator('.hq-b', { hasText: 'ถ่ายรูป' }).click();
   check('แตะปุ่มถ่ายรูปในแอป: ใช้กล้องของเครื่องเหมือนเดิม', !!(await chooser) && (await page.locator('#cam').count()) === 0);
 
   // กล้องใช้ไม่ได้ → ปุ่มแตะเดียวเปิดกล้องของเครื่อง
@@ -84,7 +84,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await ctx2.route('https://sabaii.test/**', r => { let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
   await ctx2.route('https://*.supabase.co/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
   const p2 = await ctx2.newPage();
-  await p2.goto(BASE + '#/home'); await p2.waitForSelector('.tiles'); await wait(500); if (await p2.locator('#ob-skip').count()) { await p2.click('#ob-skip'); await wait(400); }
+  await p2.goto(BASE + '#/home'); await p2.waitForSelector('.hq'); await wait(500); if (await p2.locator('#ob-skip').count()) { await p2.click('#ob-skip'); await wait(400); }
   await p2.goto(BASE + '#/add/camera'); await p2.waitForSelector('#cam');
   await p2.waitForSelector('#cam-native', { state: 'visible', timeout: 5000 }).catch(() => {});
   check('ไม่ให้สิทธิ์กล้อง: มีปุ่ม "แตะเพื่อเปิดกล้อง"', await p2.locator('#cam-native').isVisible());

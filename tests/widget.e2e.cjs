@@ -52,7 +52,7 @@ const KEY = 'ab'.repeat(32), NONCE = 'Zx9_-abcdefghijklmnopqrstuvwxyz12';
   const shot = async n => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
 
   // 2) งานจากจอล็อก
-  await page.goto(BASE + '#/home'); await page.waitForSelector('.tiles'); await wait(2500);
+  await page.goto(BASE + '#/home'); await page.waitForSelector('.hq'); await wait(2500);
   if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(600); }
   const up = pushed.filter(x => x.kind === 'task' && x.id === quick.id).pop();
   check('งานจากจอล็อก: ส่งขึ้นบัญชีหลังแกะ (ปิดธง needs_parse)', !!up && up.data.needs_parse === false, up ? JSON.stringify({ t: up.data.title, d: up.data.due_date, s: up.data.subject_id }) : 'ไม่ได้ส่ง');

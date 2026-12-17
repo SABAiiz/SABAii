@@ -150,7 +150,7 @@ async function serve(ctx) {
 
   // พิมพ์งาน
   await go('#/home');
-  await page.locator('.tile', { hasText: 'พิมพ์' }).click(); await wait(500);
+  await page.locator('.hq-b', { hasText: 'พิมพ์' }).click(); await wait(500);
   await page.fill('#add-text', 'รายงานไทย ส่งพฤหัสหน้า');
   await page.locator('#add-text').blur(); await wait(400);
   await shot('type');
@@ -170,7 +170,7 @@ async function serve(ctx) {
     };
     for (const k of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, k, { value: Fake, configurable: true, writable: true });
   });
-  await page.locator('.tile', { hasText: 'พูด' }).click(); await wait(1200);
+  await page.locator('.hq-b', { hasText: 'พูด' }).click(); await wait(1200);
   await shot('listen');
   await esc(); if (await page.locator('.modal').count()) { await page.getByRole('button', { name: /ทิ้ง|ไม่บันทึก|ออก/ }).first().click().catch(() => {}); await wait(400); }
 

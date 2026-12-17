@@ -31,7 +31,7 @@ const LINE_MSG = 'การบ้านวันนี้นะทุกคน\n
   page.on('pageerror', e => errors.push(e.message));
   const shot = async n => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
 
-  await page.goto(BASE + '#/home'); await page.waitForSelector('.tiles'); await wait(500);
+  await page.goto(BASE + '#/home'); await page.waitForSelector('.hq'); await wait(500);
   if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(400); }
 
   // แชร์จาก LINE (Android เปิด ./?share_text=…)
