@@ -39,7 +39,7 @@ export async function targetRow({ room = null, onChange = () => {} } = {}) {
 export async function sendToRoom(roomId, drafts, { photo = null, tasks = [] } = {}) {
   const mod = await loadRoom(); if (!mod) return;
   const items = drafts.map((d, i) => ({ title: d.title, subject: d.subject_id ? subj(d.subject_id).name : null, due: d.due_date || null,
-    photo: i === 0 && photo ? photo : null, taskId: tasks[i]?.id || null, src: d.source === 'teacher' ? 'teacher' : null }));
+    photo: i === 0 && photo ? photo : null, taskId: tasks[i]?.id || null, src: d.source === 'teacher' ? 'teacher' : null, note: (d.description || '').trim() || null }));
   try {
     const res = await mod.addCardsToRoom(roomId, items);
     const msg = mod.shareText(res);

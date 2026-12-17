@@ -9,7 +9,7 @@ const SHELL = [
   './src/ui/load-art.js',
   './src/data/db.js', './src/data/store.js', './src/data/cloud.js', './src/data/profile.js', './src/data/sync.js', './src/data/live.js',
   './src/domain/dates.js', './src/domain/remind-parse.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/domain/quick.js', './src/ui/subject-icon.js',
-  './src/features/shared.js', './src/features/home.js', './src/features/add.js', './src/features/tasks.js', './src/features/ads.js', './src/features/notebook.js', './src/features/room.js', './src/features/profile.js', './src/features/study.js', './src/features/chat.js', './src/features/roomtheme.js', './src/features/safety.js', './src/features/sketch.js', './src/features/me.js', './src/features/recap.js',
+  './src/features/shared.js', './src/features/home.js', './src/features/add.js', './src/features/ai.js', './src/features/tasks.js', './src/features/ads.js', './src/features/notebook.js', './src/features/room.js', './src/features/profile.js', './src/features/study.js', './src/features/chat.js', './src/features/roomtheme.js', './src/features/safety.js', './src/features/sketch.js', './src/features/me.js', './src/features/recap.js',
   './src/features/voice.js', './src/features/listen.js', './src/features/images.js', './src/features/camera.js',
   './src/features/account.js', './src/features/login.js', './src/features/notify.js', './src/features/notestyle.js', './src/features/noteedit.js', './src/features/onboard.js', './src/features/tour.js', './src/features/widget.js',
   ...['clean', 'photo', 'book', 'night'].map(t => `./assets/note-styles/nt-${t}.jpg`), './assets/landing/note-photo.jpg',
@@ -36,7 +36,7 @@ async function prune(extra = null) {
   const ids = new Set(live.map(c => c.id)), next = {};
   for (const [id, k] of Object.entries(await pins())) if (ids.has(id) && ks.includes(k)) next[id] = k;
   if (extra) for (const c of live) if (!next[c.id]) next[c.id] = extra;
-  const keep = new Set([CACHE, FONTS, PINS, ...Object.values(next)]);
+  const keep = new Set([CACHE, FONTS, PINS, SHARE, ...Object.values(next)]);
   await Promise.all(ks.filter(k => k.startsWith('sabaii-') && !keep.has(k)).map(k => caches.delete(k)));
   pinned = Promise.resolve(next);
   await caches.open(PINS).then(c => c.put(PIN_URL, new Response(JSON.stringify(next))));
@@ -44,8 +44,24 @@ async function prune(extra = null) {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => prune(ks.filter(k => k.startsWith('sabaii-v') && k !== CACHE).pop() || null)).catch(() => {}).then(() => self.clients.claim()));
 });
+// 0.61 แชร์เข้าแอป (share_target POST): ข้อความ + รูปจาก LINE / แอปโน้ต / แกลเลอรี → เก็บไว้ชั่วคราว → เปิดแอปที่ ./?share=1
+//   แอปอ่านแล้วลบทิ้งทันที (main.js) · ไม่ส่งไปที่ไหนจนกว่าผู้ใช้กดบันทึก
+const SHARE = 'sabaii-share', SHARE_IN = new URL('./share-in', root).pathname;
+async function shareIn(request) {
+  try {
+    const fd = await request.formData();
+    const text = ['title', 'text', 'url'].map(k => String(fd.get(k) || '').trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('\n').slice(0, 4000);
+    const file = fd.getAll('image').find(f => f && typeof f === 'object' && f.size && /^image\/(jpeg|png|webp)$/.test(f.type) && f.size < 25e6);
+    const c = await caches.open(SHARE);
+    await c.delete(new URL('./__share/image', root).href);
+    await c.put(new URL('./__share/text', root).href, new Response(text));
+    if (file) await c.put(new URL('./__share/image', root).href, new Response(file, { headers: { 'Content-Type': file.type } }));
+  } catch {}
+  return Response.redirect(new URL('./?share=1', root).href, 303);
+}
 self.addEventListener('fetch', e => {
   const { request } = e;
+  if (request.method === 'POST' && new URL(request.url).pathname === SHARE_IN) { e.respondWith(shareIn(request)); return; }
   if (request.method !== 'GET' || request.headers.has('Authorization') || request.headers.has('Range') || request.cache === 'no-store') return;
   const url = new URL(request.url);
   // 0.33 ฟอนต์ Google: ใช้ของที่เก็บไว้ทันที แล้วค่อยอัปเดตเบื้องหลัง — ไม่ต้องรอเน็ตก่อนวาดหน้า
