@@ -71,7 +71,7 @@ function rpc(name, b, uid = ME) {
           my_vote: db.votes.find(v => v.card === c.id && v.user === uid)?.vote || null,
           kind: c.kind || 'task', at_time: c.time || null, place: c.place || null, owners: c.owners || [], created_at: c.created_at || null,
           going: db.status.filter(x => x.card === c.id && x.status === 'going').map(x => x.user), cant: db.status.filter(x => x.card === c.id && x.status === 'cant').length,
-          photo: c.photo || null, tint: c.tint || null, done_by: db.status.filter(x => x.card === c.id && x.status === 'done').map(x => x.user),
+          note: c.note || null, photo: c.photo || null, tint: c.tint || null, done_by: db.status.filter(x => x.card === c.id && x.status === 'done').map(x => x.user),
           done: db.status.filter(s => s.card === c.id && s.status === 'done').length, doing: db.status.filter(s => s.card === c.id && s.status === 'doing').map(s => s.user),
           status: db.status.find(s => s.card === c.id && s.user === uid)?.status || 'todo' })) };
     }
@@ -93,6 +93,7 @@ function rpc(name, b, uid = ME) {
     case 'room_set_role': if (!modIn(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้องและผู้ดูแล', '42501', 403); mrec(b.p_room, b.p_user).role = b.p_role; return null;
     case 'room_mute': if (!modIn(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้องและผู้ดูแล', '42501', 403); mrec(b.p_room, b.p_user).muted = b.p_days > 0; return null;
     case 'room_card_set': { const ck = db.cards.find(x => x.id === b.p_card); if ((ck.kind === 'event') !== ['todo', 'going', 'cant'].includes(b.p_status) && b.p_status !== 'todo') return err('สถานะไม่ถูกต้อง'); db.status = db.status.filter(s => !(s.card === b.p_card && s.user === uid)); if (b.p_status !== 'todo') db.status.push({ card: b.p_card, user: uid, status: b.p_status }); return null; }
+    case 'room_card_note': { const c = db.cards.find(x => x.id === b.p_card); if (!c || (c.by !== uid && !modIn(c.room, uid))) return err('แก้ได้เฉพาะคนเพิ่มการ์ด หัวห้อง และผู้ดูแล', '42501', 403); c.note = (b.p_note || '').trim() || null; return null; }
     case 'room_card_delete': { const c = db.cards.find(x => x.id === b.p_card); if (c && (c.by === uid || modIn(c.room, uid))) db.cards = db.cards.filter(x => x !== c); return null; }
     case 'room_rename': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.rooms.find(r => r.id === b.p_room).name = b.p_name; return null;
     case 'room_code_reset': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); return (db.rooms.find(r => r.id === b.p_room).code = 'NEW7CD');
@@ -192,6 +193,7 @@ async function main() {
   rpc('room_card_add', { p_room: room.id, p_title: 'Unit 5 Workbook', p_subject: 'อังกฤษ', p_due: ymd(3) }, 'f4');
   rpc('room_card_add', { p_room: room.id, p_title: 'เรียงความ ความทรงจำ', p_subject: 'ไทย', p_due: ymd(6) }, 'f5');
   db.cards.forEach(c => { c.state = 'live'; }); // การ์ดของเพื่อนที่ยืนยันกันไปแล้ว
+  db.cards.find(c => c.id === c1).note = '• ทำในสมุด เขียนวิธีทำด้วย\n• ส่งคาบแรกหน้าห้อง\n\nเริ่มยังไง\n☐ เปิดหนังสือหน้า 42'; // 0.61 รายละเอียด
   for (const [u, s] of [['f1', 'done'], ['f2', 'doing'], ['f3', 'doing'], ['f5', 'done']]) rpc('room_card_set', { p_card: c1, p_status: s }, u);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(900);
   const tab = async k => { await page.evaluate(k => document.querySelector(`.rm2-tabs [data-tab="${k}"]`)?.click(), k); await wait(300); };
@@ -220,6 +222,7 @@ async function main() {
   // ติ๊กของฉัน
   await first.click(); await wait(400);
   await shot('room-4-card');
+  check('0.61 แผ่นการ์ดโชว์รายละเอียด (ข้อ • + ช่องติ๊ก)', (await page.locator('.rm-sheet .rm-notebody').innerText()).includes('ส่งคาบแรกหน้าห้อง') && await page.locator('.rm-sheet .rm-nck').count() === 1);
   await page.locator('.rm-seg button', { hasText: 'กำลังทำ' }).click(); await wait(800);
   check('ติ๊ก "กำลังทำ" → การ์ดย้ายไปคอลัมน์กำลังทำ', db.status.some(s => s.user === ME && s.status === 'doing') && await page.locator('.rm-lanes button[aria-selected="true"]').innerText().then(t => t.startsWith('ต้องทำ')) && await page.locator('.rm-card').count() === 2);
   await page.locator('.rm-lanes button', { hasText: 'กำลังทำ' }).click(); await wait(200);
@@ -235,6 +238,7 @@ async function main() {
   await page.locator('.rm-sheet-actions .btn.ghost:not(.rm-edit)').click(); await wait(500);
   const mine = await page.evaluate(id => window.__sabaii.state.tasks.filter(t => t.draft_key === 'room:' + id).map(t => t.title), c1);
   check('เพิ่มเข้างานของฉัน → งานส่วนตัวพร้อมวิชาและกำหนดส่ง', mine.length === 1 && mine[0].startsWith('แบบฝึกหัด'));
+  check('0.61 รายละเอียดของการ์ดตามไปในงานฉัน', await page.evaluate(id => (window.__sabaii.state.tasks.find(t => t.draft_key === 'room:' + id)?.description || '').includes('☐ เปิดหนังสือหน้า 42'), c1));
   await page.locator('.rm-card').first().click(); await wait(400);
   check('เพิ่มแล้ว → ปุ่มบอกว่าอยู่ในงานของฉันแล้ว (ไม่ซ้ำ)', await page.locator('.rm-sheet-actions .btn.ghost:not(.rm-edit)').isDisabled());
   await page.keyboard.press('Escape'); await wait(350);

@@ -1,0 +1,218 @@
+// SABAii 0.61 ผู้ช่วย AI จัดงาน — ข้อความที่พิมพ์ / วางจาก LINE / แชร์จากแอปโน้ต / รูปใบงาน → งานที่อ่านแล้วเข้าใจ
+//   ได้กลับมา: ชื่องานสั้น ชัด · วิชา (เลือกจากวิชาของนักเรียนเอง) · ประเภท · วันส่ง/เวลา · รายละเอียดเฉพาะที่ครูสั่งจริง
+//   • ต้องเข้าระบบ (ตรวจ token ผู้ใช้กับ Supabase Auth) · ใช้ได้วันละ LIMIT ครั้งต่อคน (ai_take ใน migration 0030)
+//   • ไม่เก็บข้อความหรือรูปไว้ที่ไหน · ส่งไป AI (Gemini ของ Google หรือ Claude ของ Anthropic) เพื่ออ่านแล้วตอบกลับทันที
+//   • กุญแจ GEMINI_API_KEY / ANTHROPIC_API_KEY อยู่ใน secrets ของ Supabase (ไม่อยู่ในแอป/repo) · มีอันไหนใช้อันนั้น
+//     มีทั้งสอง = ใช้ SABAII_AI_PRIMARY ก่อน (ค่าเริ่ม gemini) ล้มแล้วลองอีกเจ้า
+// deploy: verify_jwt = false (ตรวจ token เองข้างใน เพื่อตอบ CORS preflight ได้)
+import Anthropic from "npm:@anthropic-ai/sdk@^1.22.0";
+
+const SB = Deno.env.get("SUPABASE_URL")!;
+const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const MODEL = Deno.env.get("SABAII_AI_MODEL") || "claude-opus-5-5";
+const GEMINI_MODEL = Deno.env.get("SABAII_GEMINI_MODEL") || "gemini-flash-latest";
+const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") || "";
+const CLAUDE_KEY = Deno.env.get("ANTHROPIC_API_KEY") || "";
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const MAX_TEXT = 4000, MAX_IMAGE_B64 = 2_000_000, MAX_SUBJECTS = 40;
+const TYPES = ["homework", "exam", "project", "activity", "reminder"] as const;
+
+async function who(auth: string | null) {
+  if (!auth?.startsWith("Bearer ")) return null;
+  const r = await fetch(`${SB}/auth/v1/user`, { headers: { apikey: ANON, Authorization: auth } });
+  if (!r.ok) return null;
+  const u = await r.json();
+  return typeof u?.id === "string" ? u.id as string : null;
+}
+/** นับครั้งต่อวัน (service role เท่านั้น) · คืน true = ยังใช้ได้ */
+async function take(user: string) {
+  const r = await fetch(`${SB}/rest/v1/rpc/ai_take`, {
+    method: "POST",
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_user: user }),
+  });
+  if (!r.ok) throw new Error(`ai_take ${r.status}`);
+  return (await r.json()) === true;
+}
+
+const SYSTEM = `You are SABAii's homework assistant for Thai secondary-school students (many have ADHD).
+You receive what a student typed, pasted from a LINE class group, shared from a notes app, or a photo of a worksheet / whiteboard.
+Turn it into clear homework tasks the student will understand at a glance a week later.
+
+Rules
+- One task per real piece of work. A LINE message listing 3 subjects = 3 tasks. Greetings, "ครูฝากบอก", stickers, links-only lines and chit-chat are not tasks.
+- If the input is one short title (e.g. "ใบงาน7"), return exactly one task and improve it; never split it.
+- title: Thai, short (max 40 characters), says WHAT to do, keeps numbers/pages/chapters exactly ("ใบงานที่ 7", "แบบฝึก 2.1 ข้อ 1–10"). No subject name, no date, no emoji in the title.
+- subject: choose from the student's subject list when the work clearly belongs to one (Thai abbreviations: คณิต/เลข = คณิตศาสตร์, วิทย์, ไทย, อังกฤษ/Eng, สังคม, ประวัติ, สุขะ/พละ, ศิลปะ/ดนตรี, การงาน, คอม/วิทยาการคำนวณ, ฟิสิกส์, เคมี, ชีวะ…). If the list has no match but the subject is obvious, give its usual Thai name. If unsure, "".
+- type: homework, exam (สอบ/quiz/สอบย่อย/เก็บคะแนนสอบ), project (งานกลุ่ม/โครงงาน/รายงานกลุ่ม), activity (กิจกรรม/ทัศนศึกษา/แต่งกาย), reminder (เอาของมา/จ่ายเงิน/เซ็นใบ).
+- due_date: YYYY-MM-DD, worked out from today's date and weekday given below. "ส่งพรุ่งนี้" = tomorrow, "ส่งพุธ" = the next Wednesday after today (today itself only if it says วันนี้), "สัปดาห์หน้า"+weekday = that weekday next week, Thai dates like "20 ธ.ค." = that date in the coming 12 months. "คาบหน้า", "ครั้งหน้า", "เร็วๆนี้" or no date = "". Never guess.
+- due_time: HH:MM 24h only if a time is written ("ก่อน 4 โมง" = 16:00, "ก่อนเที่ยง" = 12:00). Else "".
+- details: what the teacher actually asked, as up to 5 short Thai lines, each starting with "• ": pages/items, format (ลายมือ, A4, ส่งใน Classroom, pdf, กี่คน), where/how to hand in, what to bring, scoring. Only facts written in the input or visible in the photo; never invent requirements, advice, tips or steps. Do NOT repeat the title, subject, due date or due time (they are shown elsewhere). If the input is just a title, details = "".
+- Write plain Thai the way a student writes in their own notebook: short, no emoji, no encouragement, no English unless the input is English.
+- note: "" normally. Use one short Thai sentence only if something important is unclear (e.g. two different due dates were mentioned).`;
+
+const SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["tasks", "note"],
+  properties: {
+    note: { type: "string" },
+    tasks: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["title", "subject", "type", "due_date", "due_time", "details"],
+        properties: {
+          title: { type: "string" },
+          subject: { type: "string" },
+          type: { type: "string", enum: [...TYPES] },
+          due_date: { type: "string" },
+          due_time: { type: "string" },
+          details: { type: "string" },
+        },
+      },
+    },
+  },
+};
+
+type Task = { title: string; subject: string; type: string; due_date: string; due_time: string; details: string };
+const clip = (s: unknown, n: number) => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, n);
+const YMD = /^\d{4}-\d{2}-\d{2}$/, HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+function clean(t: Task): Task | null {
+  const title = clip(t.title, 80);
+  if (!title) return null;
+  return {
+    title,
+    subject: clip(t.subject, 40),
+    type: (TYPES as readonly string[]).includes(t.type) ? t.type : "homework",
+    due_date: YMD.test(t.due_date) ? t.due_date : "",
+    due_time: HM.test(t.due_time) ? t.due_time : "",
+    details: clip(t.details, 1200),
+  };
+}
+
+Deno.serve(async req => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  if (req.method !== "POST") return json({ message: "method" }, 405);
+  const user = await who(req.headers.get("authorization"));
+  if (!user) return json({ message: "เข้าสู่ระบบก่อนนะ" }, 401);
+
+  let body: Record<string, unknown>;
+  try { body = await req.json(); } catch { return json({ message: "อ่านคำขอไม่ได้" }, 400); }
+  const text = clip(body.text, MAX_TEXT);
+  const image = typeof body.image === "string" && /^[A-Za-z0-9+/=]+$/.test(body.image) && body.image.length <= MAX_IMAGE_B64 ? body.image : "";
+  if (!text && !image) return json({ message: "ไม่มีข้อความหรือรูป" }, 400);
+  if (!GEMINI_KEY && !CLAUDE_KEY) return json({ message: "AI ยังไม่พร้อม ลองใหม่อีกครั้ง" }, 503); // ยังไม่ใส่กุญแจ = ไม่กินโควตา
+  const today = YMD.test(String(body.today)) ? String(body.today) : new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  const subjects = (Array.isArray(body.subjects) ? body.subjects : []).map(s => clip(s, 40)).filter(Boolean).slice(0, MAX_SUBJECTS);
+
+  try { if (!await take(user)) return json({ message: "วันนี้ใช้ AI ครบแล้ว พรุ่งนี้ใช้ได้อีกนะ", limit: true }, 403); }
+  catch { return json({ message: "AI ยังไม่พร้อม ลองใหม่อีกครั้ง" }, 503); }
+
+  const dow = new Date(today + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  const context = `Today is ${dow} ${today} (Asia/Bangkok).\nStudent's subjects: ${subjects.length ? subjects.join(", ") : "(none set)"}`;
+  const prompt = `${context}\n\n<student_input>\n${text || "(photo only)"}\n</student_input>`;
+
+  const order: Provider[] = [];
+  const primary = Deno.env.get("SABAII_AI_PRIMARY") === "claude" ? "claude" : "gemini";
+  for (const p of [primary, primary === "gemini" ? "claude" : "gemini"] as Provider[]) {
+    if (p === "gemini" ? GEMINI_KEY : CLAUDE_KEY) order.push(p);
+  }
+  let last: Fail = "error";
+  for (const p of order) {
+    try {
+      const data = await (p === "gemini" ? askGemini : askClaude)(prompt, image);
+      const tasks = (Array.isArray(data?.tasks) ? data.tasks : []).map(clean).filter(Boolean).slice(0, 20);
+      return json({ tasks, note: clip(data?.note, 200) });
+    } catch (e) {
+      last = e instanceof AiFail ? e.kind : "error";
+      console.error(p, e instanceof Error ? e.message : e);
+    }
+  }
+  if (last === "refusal") return json({ message: "AI อ่านข้อความนี้ไม่ได้" }, 422);
+  if (last === "busy") return json({ message: "AI คนใช้เยอะ ลองอีกครั้งในอีกสักครู่" }, 503);
+  return json({ message: "AI ตอบไม่ได้ตอนนี้" }, 502);
+});
+
+type Provider = "gemini" | "claude";
+type Fail = "refusal" | "busy" | "error";
+class AiFail extends Error { constructor(public kind: Fail, msg: string) { super(msg); } }
+type Out = { tasks?: Task[]; note?: string } | null;
+
+async function askClaude(prompt: string, image: string): Promise<Out> {
+  const content: Anthropic.Beta.BetaContentBlockParam[] = [];
+  if (image) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } });
+  content.push({ type: "text", text: prompt });
+  const client = new Anthropic({ apiKey: CLAUDE_KEY });
+  try {
+    const res = await client.beta.messages.create({
+      model: MODEL,
+      max_tokens: 4000,
+      system: SYSTEM,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
+      messages: [{ role: "user", content }],
+    });
+    if (res.stop_reason === "refusal") throw new AiFail("refusal", "claude refusal");
+    const out = res.content.find(b => b.type === "text");
+    return out && "text" in out ? JSON.parse(out.text) : null;
+  } catch (e) {
+    if (e instanceof AiFail) throw e;
+    if (e instanceof Anthropic.RateLimitError) throw new AiFail("busy", "claude 429");
+    if (e instanceof Anthropic.APIError) throw new AiFail("error", `claude ${e.status} ${e.message}`);
+    throw new AiFail("error", `claude ${e}`);
+  }
+}
+
+/** Gemini API (REST generateContent) · ตอบเป็น JSON ตาม GEMINI_SCHEMA */
+const GEMINI_SCHEMA = {
+  type: "OBJECT",
+  required: ["tasks", "note"],
+  properties: {
+    note: { type: "STRING" },
+    tasks: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        required: ["title", "subject", "type", "due_date", "due_time", "details"],
+        properties: {
+          title: { type: "STRING" },
+          subject: { type: "STRING" },
+          type: { type: "STRING", enum: [...TYPES] },
+          due_date: { type: "STRING" },
+          due_time: { type: "STRING" },
+          details: { type: "STRING" },
+        },
+      },
+    },
+  },
+};
+async function askGemini(prompt: string, image: string): Promise<Out> {
+  const parts: Record<string, unknown>[] = [];
+  if (image) parts.push({ inline_data: { mime_type: "image/jpeg", data: image } });
+  parts.push({ text: prompt });
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`, {
+    method: "POST",
+    headers: { "x-goog-api-key": GEMINI_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: "user", parts }],
+      generationConfig: { responseMimeType: "application/json", responseSchema: GEMINI_SCHEMA, maxOutputTokens: 4000 },
+    }),
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (r.status === 429 || r.status === 503) throw new AiFail("busy", `gemini ${r.status}`);
+  if (!r.ok) throw new AiFail("error", `gemini ${r.status} ${(await r.text()).slice(0, 300)}`);
+  const j = await r.json();
+  if (j?.promptFeedback?.blockReason) throw new AiFail("refusal", `gemini blocked ${j.promptFeedback.blockReason}`);
+  const c = j?.candidates?.[0];
+  if (["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"].includes(c?.finishReason)) throw new AiFail("refusal", `gemini ${c.finishReason}`);
+  const txt = (c?.content?.parts || []).filter((p: { text?: string; thought?: boolean }) => typeof p.text === "string" && !p.thought).map((p: { text: string }) => p.text).join("");
+  if (!txt) throw new AiFail("error", `gemini empty ${c?.finishReason}`);
+  try { return JSON.parse(txt); } catch { throw new AiFail("error", "gemini bad json"); }
+}

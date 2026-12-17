@@ -15,7 +15,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.61.0';
+globalThis.SABAII_VERSION = '0.62.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -186,8 +186,10 @@ async function boot() {
   if (qs.has('ads')) try { sessionStorage.setItem('sabaii.ads', qs.get('ads')); } catch {} // 0.48 ?ads=demo = ดูหน้าตาช่องโฆษณาในคลัง (เฉพาะแท็บนี้)
   // 0.39 แชร์จากแอปอื่น (LINE: กดค้างข้อความ → แชร์ → SABAii) → เปิดช่องพิมพ์งานพร้อมข้อความ ให้แอปแยกเป็นหลายงาน · ยังไม่บันทึกจนกว่าผู้ใช้กด
   const shared = [qs.get('share_text'), qs.get('share_url')].filter(Boolean).join('\n').trim() || (qs.get('share_title') || '').trim();
-  if (location.search) history.replaceState(history.state, '', location.pathname + (shared ? '#/home' : location.hash));
-  if (shared) { app.shortcut = 'share'; if (!needsOnboarding()) setTimeout(() => addTask('text', shared.slice(0, 4000), { shortcut: true, room: 'auto' }), 60); }
+  const sharedPost = qs.get('share') === '1'; // 0.61 แชร์แบบ POST (ข้อความ + รูป) ผ่าน sw.js → อ่านจาก Cache แล้วลบ
+  if (location.search) history.replaceState(history.state, '', location.pathname + (shared || sharedPost ? '#/home' : location.hash));
+  if (shared) { app.shortcut = 'share'; if (!needsOnboarding()) setTimeout(() => addTask('text', shared.slice(0, 4000), { shortcut: true, room: 'auto', ai: true }), 60); }
+  if (sharedPost) { app.shortcut = 'share'; takeShared().then(s => { if (s && !needsOnboarding()) addTask(s.file ? 'file' : 'text', s.text, { shortcut: true, room: 'auto', ai: true, file: s.file }); }); }
   // เครื่องใหม่/เพิ่งเข้าระบบใหม่: ค่าในเครื่องยังว่าง → ดึงของบัญชีจากคลาวด์ก่อน (ชื่อ · ทำแบบสอบถามแล้ว) ไม่งั้นบัญชีเดิมโดนถามเหมือนสมัครใหม่
   (needsOnboarding() ? restoreOnboarded(cloud, sync, store) : Promise.resolve()).then(() => {
     if (needsOnboarding()) openOnboarding({ start: fromLanding || signedIn ? 1 : 0 }); // เพิ่งผ่านหน้าเข้าสู่ระบบ = ทักทายไปแล้ว
@@ -282,3 +284,14 @@ function navDrag(nav) {
   nav.addEventListener('click', e => { if (suppress) { suppress = false; e.preventDefault(); e.stopPropagation(); } }, true);
 }
 
+/** 0.61 ของที่แชร์เข้ามา (sw.js เก็บไว้ใน Cache 'sabaii-share') → { text, file } แล้วลบทิ้ง */
+async function takeShared() {
+  try {
+    const c = await caches.open('sabaii-share'), base = new URL('./', location.href);
+    const [t, i] = await Promise.all(['text', 'image'].map(k => c.match(new URL('./__share/' + k, base).href)));
+    const text = t ? (await t.text()).trim() : '', blob = i ? await i.blob() : null;
+    await Promise.all(['text', 'image'].map(k => c.delete(new URL('./__share/' + k, base).href)));
+    const file = blob && blob.size ? new File([blob], 'shared.' + (blob.type.split('/')[1] || 'jpg'), { type: blob.type }) : null;
+    return text || file ? { text, file } : null;
+  } catch { return null; }
+}
