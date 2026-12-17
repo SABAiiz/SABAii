@@ -46,7 +46,7 @@ const VIEW = {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
   await ctx.clock.install({ time: NOW }); await ctx.clock.resume();
-  await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-push-asked', '1'); localStorage.setItem('sabaii-tour-done', '1'); } catch {} }, JSON.stringify(SESSION));
+  await ctx.addInitScript(([s, NV]) => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-push-asked', '1'); localStorage.setItem('sabaii-tour-done', '1'); localStorage.setItem('sabaii-nv', NV); } catch {} }, [JSON.stringify(SESSION), process.env.NV || '']);
   await ctx.route('https://sabaii.test/**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
     if (f.endsWith('/')) f += 'index.html';
@@ -94,6 +94,10 @@ const VIEW = {
   const idOf = pre => page.evaluate(p => window.__sabaii.state.tasks.find(t => t.title.startsWith(p)).id, pre);
   const note = async (pre, name, snap) => { await page.evaluate(id => window.__ui.openNotes(id), await idOf(pre)); await wait(1100); if (snap != null) { await page.evaluate(n => window.__ui.setSnap(n), snap); await wait(900); } await shot(name); };
   if (process.env.NT) await page.evaluate(v => window.__sabaii.setPref('note_theme', v), process.env.NT);
+  if (process.env.PROBE) { await page.evaluate(id => window.__ui.openNotes(id), await idOf('ใบงานที่ 7')); await wait(1200);
+    console.log(JSON.stringify(await page.evaluate(sel => sel.map(q => { const e = document.querySelector(q); if (!e) return [q, null]; const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+      return [q, e.className, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height), c.backgroundColor, c.backgroundImage.slice(0, 80), c.borderRadius, c.position]; }),
+      ['body', '#stage', '.npage', '.npage .wash', '.nrow', '.nitem', '#note-ui', '#note-back', '#note-add', '#note-peek', '#note-clock', '#note-pager', '#sheet', '#sheet .grab', '#pane-note', '.fpane', '.fhead', '.fpane > :nth-child(2)', '.fpane > :nth-child(3)', '.fpaper']), null, 0)); process.exit(0); }
   await note('ใบงานที่ 7', '02a-note-photo');
   await note('ใบงานที่ 7', '02b-note-photo-mid', 1);
   await note('ท่องกลอน', '02c-note-text');

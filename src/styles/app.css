@@ -6064,3 +6064,40 @@ body.nt-clean #stage .nitem.sticky.sz-m .ntxt { font-weight: 600; }
 #stage .nitem.nblank .nb-t .nw { display: inline-block; max-width: 100%; }
 .fpaper .fp-add { display: block; width: 100%; padding: 6px 0 10px; text-align: left; background: none; font: 500 15px var(--disp); color: var(--n-sub, #8A93AD); }
 #note-chip[hidden] { display: none !important; }
+
+/* ===== 0.63 ทดลองหน้าโน้ต 3 แบบ (ธีมเรียบ) · body.nv-a / nv-b / nv-c ===== */
+/* ก ภาพเต็มจอ: รูปโน้ตเต็มขอบจอด้านบน ไม่มีกรอบ · แผ่นขาวทับขอบล่าง · ปุ่มบนแก้วเข้ม */
+body.focus-on.nt-clean.nv-a .npage { background: #0E1018; }
+body.focus-on.nt-clean.nv-a .nrow { top: 0; bottom: auto; height: calc(var(--fcover) + env(safe-area-inset-top, 0px) + 200px); --card-w: 100vw; --side: 0px; gap: 0; padding: 0; scroll-padding: 0; align-items: stretch; }
+body.focus-on.nt-clean.nv-a #stage .nitem { height: auto; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+body.focus-on.nt-clean.nv-a #stage .nitem > :first-child { border-radius: 0; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky, body.focus-on.nt-clean.nv-a #stage .nitem.nblank { background: oklch(from var(--c0) .93 .05 h); --pp: oklch(from var(--c0) .93 .05 h); }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { padding-top: calc(84px + env(safe-area-inset-top, 0px)); padding-bottom: 70px; }
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank { --nb-bg: transparent; }
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nempty { padding-top: calc(70px + env(safe-area-inset-top, 0px)); padding-bottom: 54px; }
+body.note-mode.nt-clean.nv-a.focus-on :is(#note-back, #note-lib, #note-clock, #note-chip) { background: rgba(14,16,24,.42); color: #fff; border-color: rgba(255,255,255,.14); }
+body.note-mode.nt-clean.nv-a.focus-on .pager i { background: rgba(255,255,255,.4); } body.note-mode.nt-clean.nv-a.focus-on .pager i.on { background: #fff; }
+body.note-mode.nt-clean.nv-a.focus-on .peek { display: none; }
+body:is(.note-mode, .mid-note).nt-clean.nv-a.focus-on #sheet { border-radius: 30px 30px 0 0; box-shadow: 0 -10px 30px -16px rgba(0,0,0,.35); }
+
+/* ข สีเดียว: พื้นสีเรียบจากรูป (ไม่ไล่สี) · แผ่นล่างสีเดียวกันไม่มีรอยต่อ · กล่องด้านในขาว · ปุ่มเริ่มสีหมึกเข้ม */
+body.focus-on.nt-clean.nv-b .npage { background: oklch(from var(--c0) .9 .055 h); }
+body.focus-on.nt-clean.nv-b #stage .nitem:not(.empty) { border: 0; border-radius: 24px; box-shadow: 0 18px 34px -20px rgba(11,27,77,.45); }
+body.note-mode.nt-clean.nv-b.focus-on .peek { color: oklch(from var(--c0, #0A6CF1) .4 .06 h); }
+body:is(.note-mode, .mid-note).nt-clean.nv-b.focus-on #sheet { background: oklch(from var(--fsc, #0A6CF1) .9 .055 h); box-shadow: none;
+  --n-sub: oklch(from var(--fsc, #0A6CF1) .42 .05 h); --n-track: oklch(from var(--fsc, #0A6CF1) .8 .06 h); --n-1bg: #16123A; --n-1ink: #fff; --n-btn-sh: none;
+  --n-2bg: #fff; --n-2ink: #16123A; --n-paper: #fff; --n-fin: #16123A; }
+body.nt-clean.nv-b #pane-note .fpaper { border-radius: 22px; margin-bottom: 12px; }
+body.nt-clean.nv-b #pane-note :is(.fstep, .fplay) { background: #fff; box-shadow: none; border: 0; }
+
+/* ค สองโทน: พื้นสีรูปแบบเข้มขึ้น (สีเรียบเหมือนปกนิตยสาร) · แผ่นขาว · ปุ่มเริ่ม/แถบเวลา/จุดสีตามรูปโน้ต */
+body.focus-on.nt-clean.nv-c .npage { background: oklch(from var(--c0) .8 .09 h); }
+body.focus-on.nt-clean.nv-c #stage .nitem:not(.empty) { border: 0; border-radius: 20px; box-shadow: 0 22px 40px -22px oklch(from var(--c0) .3 .08 h); }
+body.note-mode.nt-clean.nv-c.focus-on .peek { color: oklch(from var(--c0, #0A6CF1) .3 .07 h); }
+body.note-mode.nt-clean.nv-c.focus-on .pager i { background: oklch(from var(--c0, #0A6CF1) .3 .07 h / .25); } body.note-mode.nt-clean.nv-c.focus-on .pager i.on { background: oklch(from var(--c0, #0A6CF1) .3 .07 h); }
+body.focus-on.nt-clean.nv-c .nrow { --card-w: min(86vw, 440px, calc(var(--fcover) * .9)); }
+body:is(.note-mode, .mid-note).nt-clean.nv-c.focus-on #sheet { border-radius: 32px 32px 0 0; left: 10px; right: 10px; box-shadow: 0 -16px 40px -24px oklch(from var(--fsc, #0A6CF1) .3 .08 h);
+  --n-1bg: oklch(from var(--fsc, #0A6CF1) .5 .13 h); --n-fill: oklch(from var(--fsc, #0A6CF1) .55 .13 h); --n-fin: oklch(from var(--fsc, #0A6CF1) .32 .08 h);
+  --n-2bg: oklch(from var(--fsc, #0A6CF1) .96 .02 h); --n-paper: oklch(from var(--fsc, #0A6CF1) .975 .012 h); --n-tool-ink: oklch(from var(--fsc, #0A6CF1) .45 .1 h); --n-tool: transparent; }
+body.nt-clean.nv-c .fpane .ft h2 { font-size: 28px; }
+body.nt-clean.nv-c #pane-note .fstep { background: var(--n-2bg); border: 0; box-shadow: none; }

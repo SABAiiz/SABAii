@@ -25,6 +25,9 @@ export const themePreview = id => `assets/note-styles/nt-${id}.jpg`;
 export function applyNoteTheme() {
   const v = noteTheme();
   for (const x of NOTE_THEMES) document.body.classList.toggle('nt-' + x.id, x.id === v);
+  // ทดลองหน้าตาหน้าโน้ต (ชั่วคราว ให้เจ้าของเลือก): localStorage sabaii-nv = a | b | c
+  let nv = ''; try { nv = localStorage.getItem('sabaii-nv') || ''; } catch {}
+  for (const x of ['a', 'b', 'c']) document.body.classList.toggle('nv-' + x, x === nv);
 }
 
 const hhmm = iso => { const d = new Date(iso); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
