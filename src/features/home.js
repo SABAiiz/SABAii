@@ -525,6 +525,9 @@ function renderHome() {
   const name = S().prefs.display_name;
   const input = h('input', { id: 'home-q', type: 'search', placeholder: 'ค้นหางาน...', value: hs.q, 'aria-label': 'ค้นหางาน', autocomplete: 'off', oninput: e => { hs.q = e.target.value; renderHome(); } });
   const empty = !S().tasks.some(t => !t.deleted_at && t.status !== 'done');
+  // 0.61 ทดลองหน้าแรก 3 แบบ (localStorage sabaii.home = a | b | c · ว่าง = แบบปัจจุบัน) — เจ้าของเลือกจากภาพก่อน แล้วค่อยเหลือแบบเดียว
+  const hv = homeVariant(); paneHome.dataset.hv = hv;
+  if (hv === 'b') return renderHomeB({ name, list, shown, focus, open, td, input, empty, q, keepFocus });
   paneHome.replaceChildren(
     h('div.brandrow', h('span.hdate', (d => `${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`)(new Date())), withPhoto(h('a.avatar.grad', { href: '#/me', 'aria-label': 'หน้าฉัน' }, (name || 'ฉ').slice(0, 1)))),
     h('h1.big', name ? [h('span.g', `${name},`), h('br')] : '', 'จดงานอะไรดี?'),
@@ -545,6 +548,35 @@ function renderHome() {
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
       : h('div.empty-note', hs.day && !q ? 'วันนี้ไม่มีงานต้องส่ง' : 'ไม่พบงานที่ตรงกับที่ค้นหา'),
   );
+  if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+}
+const homeVariant = () => { try { return localStorage.getItem('sabaii.home') || ''; } catch { return ''; } };
+/** แบบ ข "งานก่อน": ใกล้ส่ง 3 งานเป็นการ์ดรูปตั้งแบบคลังอยู่บนสุด · จดงาน 4 วิธีเป็นแถวปุ่มเล็ก · ค้นหาท้าย */
+function homePin(t, i) {
+  const s = subj(t.subject_id), d = dueInfo(t), img = notesOf(t.id).findLast(n => n.kind === 'image' && n.blob);
+  const tone = d.n == null ? 'none' : d.n < 0 && t.type !== 'exam' ? 'late' : d.n === 0 ? 'today' : d.n === 1 ? 'soon' : 'later';
+  const open = () => openNotes(t.id);
+  return h('div.hpin', { style: { '--k': i } },
+    h('button.hpin-m' + (img ? '.ph' : '.tx'), { onclick: open, 'aria-label': `${t.title} · ${d.text}` }, img ? h('img', { src: urlOf(img, true), alt: '', decoding: 'async' }) : h('b', t.title),
+      h('em.hpin-due.tn-' + tone, d.text)),
+    h('div.hpin-cap', h('button', { onclick: open, tabindex: '-1', 'aria-hidden': 'true' }, img ? h('b', t.title) : '', h('small', nameOf(s) || 'ไม่ระบุวิชา')),
+      h('button.hpin-ok', { 'aria-label': `ส่งแล้ว ${fullTitle(t)}`, html: ic('check'), onclick: e => { const b = e.currentTarget; if (b.classList.contains('on')) return; b.classList.add('on'); setTimeout(() => finish(t.id), 320); } })));
+}
+function renderHomeB({ name, list, shown, focus, open, td, input, empty, q, keepFocus }) {
+  const quick = (art, label, icon, fn) => h('button.hq-b', { 'data-art': art, onclick: fn, 'aria-label': label }, h('span', { html: ic(icon) }), label);
+  paneHome.replaceChildren(
+    h('div.brandrow', h('span.hdate', (d => `${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`)(new Date())), withPhoto(h('a.avatar.grad', { href: '#/me', 'aria-label': 'หน้าฉัน' }, (name || 'ฉ').slice(0, 1)))),
+    h('h1.big', name ? [h('span.g', `${name},`), ' '] : '', focus && list.length ? 'ใกล้ส่งแล้วนะ' : 'จดงานอะไรดี?'),
+    nowPlaying(),
+    focus && list.length ? h('div.hpins', shown.map(homePin)) : '',
+    h('div.hq', quick('speak', 'พูด', 'mic', () => addTask('voice')), quick('shoot', 'ถ่ายรูป', 'camera', () => addTask('camera')),
+      quick('type', 'พิมพ์', 'text', () => addTask('text')), quick('attach', 'แนบรูป', 'img', () => addTask('photo'))),
+    h('div.srow', h('label.search', h('span', { html: ic('search') }), input),
+      h('button.chip.cal-btn', { type: 'button', 'aria-expanded': String(hs.cal), 'aria-label': 'ปฏิทินวันส่ง', onclick: () => { hs.cal = !hs.cal; renderHome(); }, html: ic('cal') + '<span>ทั้งหมด</span>' })),
+    hs.cal ? dueCal(open, td) : '',
+    !focus ? h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : 'ผลการค้นหา'), h('span', list.length ? `${list.length} งาน` : '')) : '',
+    !focus ? (list.length ? h('ul.tlist', list.map((t, i) => taskRow(t, i))) : h('div.empty-note', hs.day && !q ? 'วันนี้ไม่มีงานต้องส่ง' : 'ไม่พบงานที่ตรงกับที่ค้นหา'))
+      : empty ? h('div.empty-note', h('b', 'ยังไม่มีงานค้าง'), h('p', 'จดงานด้วยปุ่มด้านบน')) : '');
   if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
 }
 /* ---------------- 0.53 กระจกเข้ม: การ์ด "กำลังทำ" แบบเครื่องเล่นเพลง + ปฏิทินวันส่ง ----------------
