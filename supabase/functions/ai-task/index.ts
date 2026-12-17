@@ -1,5 +1,5 @@
 // SABAii 0.61 ผู้ช่วย AI จัดงาน — ข้อความที่พิมพ์ / วางจาก LINE / แชร์จากแอปโน้ต / รูปใบงาน → งานที่อ่านแล้วเข้าใจ
-//   ได้กลับมา: ชื่องานสั้น ชัด · วิชา (เลือกจากวิชาของนักเรียนเอง) · ประเภท · วันส่ง/เวลา · สรุปรายละเอียด · ขั้นแรกที่ลงมือได้
+//   ได้กลับมา: ชื่องานสั้น ชัด · วิชา (เลือกจากวิชาของนักเรียนเอง) · ประเภท · วันส่ง/เวลา · รายละเอียดเฉพาะที่ครูสั่งจริง
 //   • ต้องเข้าระบบ (ตรวจ token ผู้ใช้กับ Supabase Auth) · ใช้ได้วันละ LIMIT ครั้งต่อคน (ai_take ใน migration 0030)
 //   • ไม่เก็บข้อความหรือรูปไว้ที่ไหน · ส่งไป Claude API (Anthropic) เพื่ออ่านแล้วตอบกลับทันที
 //   • กุญแจ ANTHROPIC_API_KEY อยู่ใน secrets ของ Supabase (ไม่อยู่ในแอป/repo)
@@ -102,6 +102,7 @@ Deno.serve(async req => {
   const text = clip(body.text, MAX_TEXT);
   const image = typeof body.image === "string" && /^[A-Za-z0-9+/=]+$/.test(body.image) && body.image.length <= MAX_IMAGE_B64 ? body.image : "";
   if (!text && !image) return json({ message: "ไม่มีข้อความหรือรูป" }, 400);
+  if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ message: "AI ยังไม่พร้อม ลองใหม่อีกครั้ง" }, 503); // ยังไม่ใส่กุญแจ = ไม่กินโควตา
   const today = YMD.test(String(body.today)) ? String(body.today) : new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
   const subjects = (Array.isArray(body.subjects) ? body.subjects : []).map(s => clip(s, 40)).filter(Boolean).slice(0, MAX_SUBJECTS);
 
