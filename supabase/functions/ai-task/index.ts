@@ -46,9 +46,8 @@ Rules
 - type: homework, exam (สอบ/quiz/สอบย่อย/เก็บคะแนนสอบ), project (งานกลุ่ม/โครงงาน/รายงานกลุ่ม), activity (กิจกรรม/ทัศนศึกษา/แต่งกาย), reminder (เอาของมา/จ่ายเงิน/เซ็นใบ).
 - due_date: YYYY-MM-DD, worked out from today's date and weekday given below. "ส่งพรุ่งนี้" = tomorrow, "ส่งพุธ" = the next Wednesday after today (today itself only if it says วันนี้), "สัปดาห์หน้า"+weekday = that weekday next week, Thai dates like "20 ธ.ค." = that date in the coming 12 months. "คาบหน้า", "ครั้งหน้า", "เร็วๆนี้" or no date = "". Never guess.
 - due_time: HH:MM 24h only if a time is written ("ก่อน 4 โมง" = 16:00, "ก่อนเที่ยง" = 12:00). Else "".
-- details: what the teacher actually asked, rewritten as up to 6 short Thai lines, each starting with "• ": pages/items, format (ลายมือ, A4, ส่งใน Classroom, pdf, กี่คน), how/where to hand in, what to bring, scoring. Only facts from the input or photo; never invent requirements. Fix obvious typos. Empty string if the input has nothing beyond the title.
-- steps: 2 to 4 tiny first steps (Thai, under 40 characters each) that help a student who struggles to start, e.g. "เปิดหนังสือหน้า 42", "ทำข้อ 1–3 ก่อน". Practical, matched to the task. For reminder/activity give [] or one step.
-- Write natural Thai the way a helpful older classmate would; no English unless the input is English.
+- details: what the teacher actually asked, as up to 5 short Thai lines, each starting with "• ": pages/items, format (ลายมือ, A4, ส่งใน Classroom, pdf, กี่คน), where/how to hand in, what to bring, scoring. Only facts written in the input or visible in the photo; never invent requirements, advice, tips or steps. Do NOT repeat the title, subject, due date or due time (they are shown elsewhere). If the input is just a title, details = "".
+- Write plain Thai the way a student writes in their own notebook: short, no emoji, no encouragement, no English unless the input is English.
 - note: "" normally. Use one short Thai sentence only if something important is unclear (e.g. two different due dates were mentioned).`;
 
 const SCHEMA = {
@@ -62,7 +61,7 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["title", "subject", "type", "due_date", "due_time", "details", "steps"],
+        required: ["title", "subject", "type", "due_date", "due_time", "details"],
         properties: {
           title: { type: "string" },
           subject: { type: "string" },
@@ -70,14 +69,13 @@ const SCHEMA = {
           due_date: { type: "string" },
           due_time: { type: "string" },
           details: { type: "string" },
-          steps: { type: "array", items: { type: "string" } },
         },
       },
     },
   },
 };
 
-type Task = { title: string; subject: string; type: string; due_date: string; due_time: string; details: string; steps: string[] };
+type Task = { title: string; subject: string; type: string; due_date: string; due_time: string; details: string };
 const clip = (s: unknown, n: number) => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, n);
 const YMD = /^\d{4}-\d{2}-\d{2}$/, HM = /^([01]\d|2[0-3]):[0-5]\d$/;
 function clean(t: Task): Task | null {
@@ -90,7 +88,6 @@ function clean(t: Task): Task | null {
     due_date: YMD.test(t.due_date) ? t.due_date : "",
     due_time: HM.test(t.due_time) ? t.due_time : "",
     details: clip(t.details, 1200),
-    steps: (Array.isArray(t.steps) ? t.steps : []).map(s => clip(s, 60)).filter(Boolean).slice(0, 4),
   };
 }
 

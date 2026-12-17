@@ -17,12 +17,10 @@ export function matchSubject(name, subjects = visibleSubjects()) {
     || null;
 }
 
-/** รายละเอียด + ขั้นแรก → ข้อความรายละเอียดของงาน (ขั้นแรกเป็นช่องติ๊ก ☐ ใช้กับหน้าโน้ตได้เลย) */
+/** รายละเอียดจาก AI → ข้อความรายละเอียดของงาน · เฉพาะที่ครูสั่งจริง ไม่ซ้ำวันส่ง/เวลา/วิชาที่โชว์อยู่แล้ว (0.61 เจ้าของ: "ข้อความซ้ำสองที่") */
+const DUP = /^[•\-\s]*(ส่ง|กำหนดส่ง|due)\s*(วัน|ภายใน|ก่อน)?\s*(วันนี้|พรุ่งนี้|มะรืน|จันทร์|อังคาร|พุธ|พฤหัส|ศุกร์|เสาร์|อาทิตย์|\d{1,2}[:.]\d{2}|\d{1,2}\s*(โมง|น\.)|\d{1,2}\s*[ก-ฮ]\.?[ก-ฮ]?\.?)[^,]*$/i;
 export function detailText(t) {
-  const lines = [];
-  if (t.details?.trim()) lines.push(t.details.trim());
-  if (t.steps?.length) lines.push((lines.length ? '\n' : '') + 'เริ่มยังไง\n' + t.steps.map(s => '☐ ' + s).join('\n'));
-  return lines.join('\n').slice(0, 2000);
+  return String(t.details || '').split('\n').map(l => l.trim()).filter(l => l && !DUP.test(l)).join('\n').slice(0, 2000);
 }
 
 async function b64(blob) {

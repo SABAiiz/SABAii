@@ -17,13 +17,14 @@ const LINE_MSG = 'ครูฝากบอกนะทุกคน 🙏\nคณ�
 const calls = [];
 function fakeAI(body) {
   calls.push(body);
+  const one = (o = {}) => ({ status: 200, body: { note: '', tasks: [{ title: body.text, subject: '', type: 'homework', due_date: '', due_time: '', details: '', ...o }] } });
   if (/quota/.test(body.text)) return { status: 403, body: { message: 'วันนี้ใช้ AI ครบแล้ว พรุ่งนี้ใช้ได้อีกนะ', limit: true } };
-  if (/ใบงาน7/.test(body.text)) return { status: 200, body: { note: '', tasks: [
-    { title: 'ใบงานที่ 7', subject: 'คณิตศาสตร์', type: 'homework', due_date: ymd(2), due_time: '', details: '• ทำใบงานที่ครูแจกในคาบ', steps: ['หยิบใบงานที่ 7 ออกมา', 'ทำข้อง่ายก่อน 3 ข้อ'] }] } };
-  return { status: 200, body: { note: '', tasks: [
-    { title: 'แบบฝึก 2.3 ข้อ 1–10', subject: 'คณิตศาสตร์', type: 'homework', due_date: ymd(3), due_time: '', details: '• ทำลงสมุด\n• เขียนวิธีทำด้วย', steps: ['เปิดหนังสือบท 2.3', 'ทำข้อ 1–3 ก่อน'] },
-    { title: 'Workbook หน้า 32–33', subject: 'อังกฤษ', type: 'homework', due_date: ymd(1), due_time: '16:00', details: '• ส่งก่อน 16:00', steps: ['เปิด workbook หน้า 32'] },
-    { title: 'รายงานกลุ่มเรื่องพืช', subject: 'วิทยาศาสตร์', type: 'project', due_date: ymd(5), due_time: '', details: '• กลุ่ม 4–5 คน\n• พิมพ์ A4\n• ส่งใน Classroom', steps: ['ตั้งกลุ่มในไลน์', 'แบ่งหัวข้อกัน'] }] } };
+  if (/ใบงาน7/.test(body.text)) return one({ title: 'ใบงานที่ 7', subject: 'คณิตศาสตร์', due_date: ymd(2), details: '• ทำใบงานที่ครูแจกในคาบ\n• ส่งพรุ่งนี้' });
+  if (/ครูฝาก/.test(body.text)) return { status: 200, body: { note: '', tasks: [
+    { title: 'แบบฝึก 2.3 ข้อ 1–10', subject: 'คณิตศาสตร์', type: 'homework', due_date: ymd(3), due_time: '', details: '• ทำลงสมุด\n• เขียนวิธีทำด้วย' },
+    { title: 'Workbook หน้า 32–33', subject: 'อังกฤษ', type: 'homework', due_date: ymd(1), due_time: '16:00', details: '• ส่งก่อน 16:00\n• ทำในเล่ม' },
+    { title: 'รายงานกลุ่มเรื่องพืช', subject: 'วิทยาศาสตร์', type: 'project', due_date: ymd(5), due_time: '', details: '• กลุ่ม 4–5 คน\n• พิมพ์ A4\n• ส่งใน Classroom' }] } };
+  return one();
 }
 
 (async () => {
@@ -56,34 +57,43 @@ function fakeAI(body) {
   await wait(300);
   const base = (await tasks()).length;
 
-  // 1) พิมพ์ชื่อสั้น ๆ → กด AI ช่วยจัด → ชื่อชัด · วิชา · วันส่ง · รายละเอียด + ขั้นแรก
+  // 1) พิมพ์ชื่อสั้น ๆ → หยุดพิมพ์ → AI เติมวิชา วันส่ง รายละเอียดให้เอง (ไม่มีปุ่ม ไม่มีป้าย AI · ชื่อตามที่พิมพ์)
   await page.goto(BASE + '#/add/text'); await page.waitForSelector('#add-text');
   await page.fill('#add-text', 'ใบงาน7'); await wait(200);
-  check('มีปุ่ม "AI ช่วยจัด" ตอนเข้าระบบ', await page.locator('#add-ai').isVisible());
+  check('ไม่มีปุ่ม AI / ไม่มีคำว่า AI ในกล่อง', await page.locator('#add-ai').count() === 0 && !(await page.locator('.modal, .sheet, body').first().innerText()).includes('AI'));
+  check('งานเดียว: ไม่โชว์ชื่อซ้ำใต้ช่องพิมพ์', await page.locator('.qpreview .qrow b').count() === 0);
   await shot('ai-01-typed');
-  await page.click('#add-ai'); await wait(100);
-  check('กำลังอ่าน… (ปุ่มรอ)', (await page.textContent('#add-ai')).includes('กำลังอ่าน'));
-  await wait(700);
-  check('AI: ชื่องานชัดขึ้น', (await page.locator('.qpreview .qrow b').first().textContent()) === 'ใบงานที่ 7');
-  check('AI: ส่งวิชาของนักเรียน + วันนี้ไปด้วย', calls[0]?.subjects?.includes('คณิตศาสตร์') && /^\d{4}-\d{2}-\d{2}$/.test(calls[0]?.today || ''));
-  check('งานเดียว: กล่องรายละเอียดกางอยู่ มีข้อ • และช่องติ๊ก', (await page.inputValue('.qdesc')).includes('• ทำใบงาน') && (await page.inputValue('.qdesc')).includes('☐ ทำข้อง่ายก่อน 3 ข้อ'));
-  await shot('ai-02-improved');
-  await page.fill('.qdesc', (await page.inputValue('.qdesc')) + '\nครูบอกให้ส่งที่โต๊ะ');
+  await wait(1700);
+  check('หยุดพิมพ์ → ถาม AI เอง 1 ครั้ง (พร้อมวิชาของนักเรียน + วันนี้)', calls.length === 1 && calls[0].subjects?.includes('คณิตศาสตร์') && /^\d{4}-\d{2}-\d{2}$/.test(calls[0].today || ''));
+  check('AI เลือกวิชาคณิต + วันส่งให้ (ชิปติดเอง)', (await page.locator('.qchip[aria-pressed="true"]').allTextContents()).join('|').includes('คณิต'));
+  check('รายละเอียดเป็นตัวหนังสือธรรมดา · ไม่มีบรรทัดวันส่งซ้ำ · ไม่มีขั้นตอนที่ AI แต่ง', (await page.locator('.qdesc-v').innerText()).includes('ทำใบงานที่ครูแจก') && !(await page.locator('.qdesc-v').innerText()).includes('ส่งพรุ่งนี้') && !(await page.locator('.qpreview').innerText()).includes('☐'));
+  await shot('ai-02-filled');
+  await page.click('.qdesc-v'); await wait(150);
+  await page.fill('.qdesc', (await page.inputValue('.qdesc')) + '\nส่งที่โต๊ะครู');
   await page.click('#add-save'); await wait(700);
   let t = await tasks();
-  const t1 = t.find(x => x.title === 'ใบงานที่ 7');
-  check('บันทึก: ได้งานพร้อมวิชา วันส่ง และรายละเอียดที่แก้เอง', t1 && t1.subject === 'คณิตศาสตร์' && t1.due_date === ymd(2) && t1.description.includes('ครูบอกให้ส่งที่โต๊ะ') && t1.description.includes('☐ หยิบใบงาน'), JSON.stringify(t1));
+  const t1 = t.find(x => x.title === 'ใบงาน7');
+  check('บันทึก: ชื่อตามที่พิมพ์ · วิชา · วันส่ง · รายละเอียดที่แก้เอง', t1 && t1.subject === 'คณิตศาสตร์' && t1.due_date === ymd(2) && t1.description === '• ทำใบงานที่ครูแจกในคาบ\nส่งที่โต๊ะครู', JSON.stringify(t1));
 
-  // 2) พิมพ์ต่อหลัง AI = กลับไปใช้ตัวแกะในเครื่อง · ไม่ใช้ AI = ใส่รายละเอียดเองได้
+  // 2) เลือกชิปเองก่อน AI ตอบ = ของผู้ใช้ชนะ · AI ไม่รู้วัน → ใช้วันที่ตัวแกะในเครื่องอ่านได้
+  calls.length = 0;
   await page.goto(BASE + '#/add/text'); await page.waitForSelector('#add-text');
-  await page.fill('#add-text', 'คณิต ใบงาน 8 ส่งพรุ่งนี้'); await wait(200);
-  check('ไม่มีรายละเอียด → ปุ่ม "+ รายละเอียด"', await page.locator('.qedit .qlink', { hasText: 'รายละเอียด' }).isVisible());
-  await page.locator('.qedit .qlink', { hasText: 'รายละเอียด' }).click(); await wait(150);
+  await page.fill('#add-text', 'ใบงาน7'); await wait(100);
+  await page.locator('.qchip', { hasText: 'ไทย' }).first().click(); await wait(1800);
+  check('แตะวิชาเองก่อน AI ตอบ → ยังเป็นวิชาที่เลือกเอง', (await page.locator('.qchip[aria-pressed="true"]').allTextContents()).join('|').includes('ไทย'));
+  await page.keyboard.press('Escape'); await wait(300);
+  if (await page.locator('.btn', { hasText: 'ทิ้ง' }).count()) await page.locator('.btn', { hasText: 'ทิ้ง' }).first().click();
+  await wait(600); await page.goto(BASE + '#/home'); await wait(300);
+  await page.goto(BASE + '#/add/text'); await page.waitForSelector('#add-text'); await wait(400);
+  await page.fill('#add-text', 'คณิต ใบงาน 8 ส่งพรุ่งนี้'); await wait(1700);
+  check('AI ไม่รู้วิชา/วัน → ใช้ที่ตัวแกะอ่านได้ (คณิต · พรุ่งนี้)', (await page.locator('.qchip[aria-pressed="true"]').allTextContents()).join('|').includes('พรุ่งนี้') && (await page.locator('.qchip[aria-pressed="true"]').allTextContents()).join('|').includes('คณิต'));
+  check('ไม่มีรายละเอียด → ลิงก์ "+ รายละเอียด"', await page.locator('.qmore').isVisible());
+  await page.click('.qmore'); await wait(150);
   await page.fill('.qdesc', 'ทำหน้า 12–13 ส่งในคาบ');
   await shot('ai-03-manual-detail');
   await page.click('#add-save'); await wait(600);
   t = await tasks();
-  check('ใส่รายละเอียดเอง (ไม่ใช้ AI) ก็บันทึกได้', t.some(x => x.title.includes('ใบงาน 8') && x.description === 'ทำหน้า 12–13 ส่งในคาบ'));
+  check('ใส่รายละเอียดเองก็บันทึกได้', t.some(x => x.title.includes('ใบงาน 8') && x.description === 'ทำหน้า 12–13 ส่งในคาบ'));
   await page.goto(BASE + '#/task/' + await page.evaluate(() => window.__sabaii.state.tasks.find(t => t.title.includes('ใบงาน 8'))?.id)); await wait(700);
   check('หน้างานโชว์รายละเอียด', (await page.locator('#page').innerText()).includes('ทำหน้า 12–13'));
   await shot('ai-04-task-page');
@@ -94,15 +104,16 @@ function fakeAI(body) {
   await page.waitForSelector('#add-text', { timeout: 8000 }); await wait(1200);
   const rows = await page.locator('.qpreview .qrow b').allTextContents();
   check('แชร์จาก LINE: AI อ่านเอง (ไม่ต้องกด) แยก 3 งาน ตัดคำทักทายทิ้ง', calls.length === 1 && rows.length === 3 && !rows.some(r => /ครูฝาก/.test(r)), JSON.stringify(rows));
-  check('แต่ละงานมีบรรทัดรายละเอียดสั้น ๆ ใต้ชื่อ', await page.locator('.qpreview .qdline').count() === 3);
+  const dl = await page.locator('.qpreview .qdline').allTextContents();
+  check('แต่ละงานมีบรรทัดรายละเอียดสั้น ๆ · ไม่ซ้ำวันส่ง', dl.length === 3 && dl[1] === 'ทำในเล่ม', JSON.stringify(dl));
   await shot('ai-05-line-share');
   await page.locator('.qpreview .qmain').nth(2).click(); await wait(200);
-  check('แตะงาน → แก้รายละเอียดของงานนั้นได้', (await page.inputValue('.qdesc')).includes('พิมพ์ A4'));
+  check('แตะงาน → เห็นรายละเอียดของงานนั้น', (await page.locator('.qdesc-v').innerText()).includes('พิมพ์ A4'));
   await shot('ai-06-line-open');
   await page.click('#add-save'); await wait(800);
   t = await tasks();
   const wb = t.find(x => x.title.startsWith('Workbook'));
-  check('บันทึก 3 งาน: เวลาส่ง 16:00 · ประเภทงานกลุ่ม · รายละเอียดครบ', wb?.due_time === '16:00' && t.find(x => x.title.includes('พืช'))?.type === 'project' && t.find(x => x.title.includes('พืช'))?.description.includes('ส่งใน Classroom'), JSON.stringify(wb));
+  check('บันทึก 3 งาน: เวลาส่ง 16:00 · ประเภทงานกลุ่ม · รายละเอียดครบ', wb?.due_time === '16:00' && wb.description === '• ทำในเล่ม' && t.find(x => x.title.includes('พืช'))?.type === 'project' && t.find(x => x.title.includes('พืช'))?.description.includes('ส่งใน Classroom'), JSON.stringify(wb));
 
   // 4) แชร์แบบ POST (ข้อความ + รูป จาก LINE/แอปโน้ต): sw.js เก็บไว้ใน Cache → ./?share=1
   calls.length = 0;
@@ -123,11 +134,11 @@ function fakeAI(body) {
   await page.keyboard.press('Escape'); await wait(300);
   if (await page.locator('.btn', { hasText: 'ทิ้ง' }).count()) await page.locator('.btn', { hasText: 'ทิ้ง' }).first().click();
 
-  // 5) โควตาหมด → บอกเป็นภาษาไทย · ข้อความเดิมยังอยู่
+  // 5) AI ใช้ไม่ได้ (โควตาหมด/ล้ม) → เงียบ ๆ ใช้ตัวแกะในเครื่อง · บันทึกได้ปกติ
   await page.goto(BASE + '#/home'); await wait(300);
   await page.goto(BASE + '#/add/text'); await page.waitForSelector('#add-text');
-  await page.fill('#add-text', 'quota test'); await page.click('#add-ai'); await wait(700);
-  check('โควตาหมด → บอกว่าใช้ครบแล้ว · ข้อความยังอยู่ · ยังบันทึกได้', (await page.evaluate(() => document.querySelector('#toast')?.textContent || '')).includes('ใช้ AI ครบแล้ว') && (await page.inputValue('#add-text')) === 'quota test' && await page.locator('#add-save').isEnabled());
+  await page.fill('#add-text', 'quota test ส่งพรุ่งนี้'); await wait(1800);
+  check('AI ใช้ไม่ได้ → ไม่มีข้อความเตือนเด้ง · ยังมีวันส่งจากตัวแกะ · บันทึกได้', !(await page.evaluate(() => document.querySelector('#toast.show')?.textContent || '')) && (await page.locator('.qchip[aria-pressed="true"]').allTextContents()).join('|').includes('พรุ่งนี้') && await page.locator('#add-save').isEnabled());
 
   check('ไม่มี error ในหน้า', errors.length === 0, errors.join(' | '));
   await browser.close();
