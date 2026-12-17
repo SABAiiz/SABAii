@@ -83,17 +83,8 @@ async function toggleDone(x, el) {
 const SHAPES = [1, 1.25, 1.333, 1.5];
 const shapeOf = id => { let n = 0; for (const ch of String(id)) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return SHAPES[n % SHAPES.length]; };
 const PIN_SHAPES = [1.08, 1.2, 1.3, 1.14];
-const rotOf = id => ((shapeOf(id) * 7) % 5 - 2) * .6;
 /** วันที่เหลือถึงวันสอบ (-1 = ไม่ใช่สอบ / ส่งแล้ว / สอบไปแล้ว → ไม่นับถอยหลัง) */
 const examLeft = (x, t) => x.type === 'exam' && x.status !== 'done' && x.due_date ? Math.max(-1, daysBetween(t, x.due_date)) : -1;
-/** แผ่นโน้ตลายมือ (การ์ด + หน้างาน) */
-function sheet(x, t, lines) {
-  const n = examLeft(x, t);
-  return h('span.kl-sheet',
-    n >= 0 ? h('span.kl-cd', n === 0 ? h('b', 'สอบวันนี้!') : [h('small', 'อีก'), h('b', String(n)), h('small', 'วันสอบ')]) : '',
-    h('span.kl-ttl' + (x.title.length > 34 ? '.sm' : ''), x.title),
-    lines.map(l => h('span.kl-quote', l)));
-}
 /** แตะการ์ด = เปิดหน้าของงานนั้นจริง ๆ (เจ้าของ: "กดเข้าไปก็คือสิ่งนั้นจริงๆ ไม่ใช่พาไปโน้ตตลอด") · จำตำแหน่งบอร์ดไว้ กลับมาที่เดิม */
 function openTask(id) {
   const pg = document.getElementById('page');
@@ -141,36 +132,6 @@ function pinCard(x, t, first) {
       h('b', img ? x.title : sname), img ? h('small', sname, nn ? h('span.kl-nt', h('i', { html: ic('edit') }), String(nn)) : '') : ''), chk));
   return el;
 }
-function card(x, t, first) {
-  const s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
-  const notes = notesOf(x.id), img = notes.find(n => n.kind === 'image' && n.blob), txt = notes.find(n => n.kind === 'text' && n.text?.trim());
-  const chip = h('span.kl-chip.tn-' + ch.tone, ch.tone === 'done' ? [h('span', { html: ic('check') }), ch.text] : ch.text);
-  const sname = nameOf(s) || 'ไม่ระบุวิชา', photos = notes.filter(n => n.kind === 'image').length;
-  let media;
-  if (img) {
-    const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
-    media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.25)) } }, im, chip, photos > 1 ? h('span.kl-count', String(photos)) : '');
-    im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.75, Math.max(1.2, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
-    if (im.complete) im.classList.add('in');
-    media.dataset.note = img.id;
-  } else {
-    // 0.49.1 เจ้าของ "ชอบรูปมาก ๆ ไม่ชอบการ์ดข้อความ" → งานที่ไม่มีรูปก็เป็น "ภาพ" โน้ตลายมือ (กระดาษสมุด / โพสต์อิทบนโต๊ะ) ไม่ใช่กล่องตัวหนังสือ
-    // นับถอยหลังเฉพาะสอบที่ยังมาไม่ถึง (สอบที่เลยแล้วเคยขึ้น "วันนี้" ตัวโต ขัดกับป้าย "เลยมา N วัน")
-    const shp = shapeOf(x.id);
-    media = h('span.kl-media.m-type' + (examLeft(x, t) >= 0 ? '.m-exam' : ''), { style: { '--c': c, '--rot': rotOf(x.id) + 'deg', aspectRatio: '1 / ' + shp }, 'data-shape': shp }, chip,
-      sheet(x, t, txt ? [txt.text.trim().slice(0, 90)] : []));
-  }
-  const open = h('button.kl-open', { type: 'button', onclick: () => openTask(x.id), 'aria-label': `${x.title} · ${ch.text}` },
-    media, h('span.kl-cap', img ? h('b', x.title) : '', h('small', { style: { '--c': c } }, h('i'), sname)));
-  const el = h('div.kl-card' + (done ? '.is-done' : '') + (x.id === flip ? (done ? '.just-done' : '.just-undone') : ''), { 'data-id': x.id, 'data-tone': ch.tone });
-  const late = ch.tone === 'late';
-  const chk = h('button.kl-chk' + (done ? '.is-on' : '') + (late ? '.ask' : ''), { type: 'button', 'aria-pressed': String(done),
-    'aria-label': done ? `${x.title} ส่งแล้ว (แตะเพื่อย้อนกลับ)` : `ส่ง ${x.title} แล้ว`,
-    html: ic('check'), onclick: e => { e.stopPropagation(); toggleDone(x, el); } });
-  el.append(open, chk);
-  return el;
-}
-
 function adCard(a) {
   const c = a.color || '#3b4a6b';
   return h('div.kl-card.kl-ad', { 'data-ad': a.id },
@@ -291,7 +252,8 @@ const subjExists = id => !!id && S().subjects.some(s => s.id === id);
 export function taskView(root, id) {
   const back = h('button.kp-back', { type: 'button', 'aria-label': 'กลับคลัง', html: ic('back'), onclick: () => { if (tv.back) history.back(); else location.hash = '#/tasks'; } });
   const x = S().tasks.find(k => k.id === id && isLive(k));
-  const wrap = (...kids) => h('div.kl-wrap.kp', { 'data-art': 'paper' }, ...kids);
+  // 0.61 หน้างานใช้ภาษาเดียวกับบอร์ดคลัง (พื้นม่วงอ่อน · การ์ดโน้ตขาว · พินด้านล่าง) แทนกระดาษเส้นติดเทป
+  const wrap = (...kids) => h('div.kl-wrap.kp.kb', { 'data-art': 'pin' }, ...kids);
   if (!x) return put(root, wrap(h('div.kp-top', back), h('div.kl-none', h('b', 'ไม่เจองานนี้'), h('small', 'อาจถูกลบไปแล้ว'))));
   const t = today(), s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
   const notes = notesOf(x.id), photos = notes.filter(n => n.kind === 'image' && n.blob), texts = notes.filter(n => n.kind === 'text' && n.text?.trim()).map(n => n.text.trim());
@@ -304,7 +266,13 @@ export function taskView(root, id) {
       h('img', { src: urlOf(p), alt: '', decoding: 'async', style: { aspectRatio: String(1 / (aspect.get(p.id) || 1.25)) }, onload: e => { const im = e.target; im.style.aspectRatio = `${im.naturalWidth} / ${im.naturalHeight}`; } }))));
     if (count) row.addEventListener('scroll', () => { count.textContent = `${Math.round(row.scrollLeft / row.clientWidth) + 1}/${photos.length}`; }, { passive: true });
     hero = h('div.kp-hero', row, count);
-  } else hero = h('div.kp-hero', h('span.kl-media.m-type.kp-note' + (examLeft(x, t) >= 0 ? '.m-exam' : ''), { style: { '--c': c, '--rot': rotOf(x.id) + 'deg' } }, sheet(x, t, texts)));
+  } else {
+    const n = examLeft(x, t), fs = x.title.length <= 10 ? 'xl' : x.title.length <= 20 ? 'l' : x.title.length <= 34 ? 'm' : 's';
+    hero = h('div.kp-hero', h('span.kl-media.m-note.kp-note',
+      n >= 0 ? h('span.kp-cd', n === 0 ? 'สอบวันนี้' : `อีก ${n} วันสอบ`) : '',
+      h('span.kl-ntitle.fs-' + fs, x.title),
+      texts.length ? h('span.kp-ntext', texts.join('\n')) : ''));
+  }
 
   const d = x.due_date ? fromYMD(x.due_date) : null;
   const facts = [
@@ -315,7 +283,7 @@ export function taskView(root, id) {
 
   const same = live().filter(k => k.id !== x.id && k.subject_id === x.subject_id && k.status !== 'done').sort((a, b) => dueSortKey(a) - dueSortKey(b)).slice(0, 8);
   const cols = h('div.kl-cols', h('div.kl-col'), h('div.kl-col'));
-  same.forEach((k, i) => { const el = card(k, t, false); el.dataset.k = i; cols.firstChild.append(el); });
+  same.forEach((k, i) => { const el = pinCard(k, t, false); el.dataset.k = i; cols.firstChild.append(el); });
   lastCols = [cols];
 
   put(root, wrap(
@@ -323,7 +291,7 @@ export function taskView(root, id) {
     hero,
     h('section.kp-info',
       h('div.kp-meta', h('span.kp-due.tn-' + ch.tone, ch.text), h('span.kp-subj', { style: { '--c': c } }, h('i', { html: subjIcon(s) }), nameOf(s) || 'ไม่ระบุวิชา')),
-      h('h1.kp-title', x.title),
+      h('h1.kp-title' + (photos.length ? '' : '.sr'), x.title), // งานไม่มีรูป: ชื่อตัวโตอยู่บนการ์ดแล้ว ไม่พิมพ์ซ้ำ (ยังอ่านได้ด้วยโปรแกรมอ่านจอ)
       h('ul.kp-facts', facts.map(([icn, txt]) => h('li', h('span', { html: ic(icn) }), txt))),
       photos.length && texts.length ? h('div.kp-notes', texts.map(tx => h('p', tx))) : '',
       h('div.kp-acts',

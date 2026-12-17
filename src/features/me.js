@@ -132,7 +132,7 @@ function privateTop(pref) {
   const goEdit = () => { meBack = true; location.hash = '#/me/edit'; };
   const fresh = recapNew();
   const onDays = wk.filter(d => d.on).length;
-  const stat = (icon, tone, n, label, tip) => h('button.me6-stat', { onclick: tip ? () => toast(tip) : null, 'aria-label': `${label} ${n}` },
+  const stat = (icon, tone, n, label, tip) => h('button.me6-stat' + (n === 0 || n === '–' ? '.zero' : ''), { onclick: tip ? () => toast(tip) : null, 'aria-label': `${label} ${n}` },
     h('i.me6-ic.' + tone, { html: ic(icon) }), h('span', h('b', String(n)), h('small', label)));
   const copyHead = async () => { try { await navigator.clipboard.writeText(head); toast('คัดลอกหัวงานแล้ว · วางตอนตั้งชื่อไฟล์หรือส่งงานได้เลย'); } catch { toast(head); } };
   return [h('section.me5.me6',

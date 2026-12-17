@@ -5996,3 +5996,48 @@ body.nt-night #ned, body.nt-night .ned-bar { background: #0E1222; color: #E8ECF7
 .wl-how summary { cursor: pointer; font-weight: 700; color: var(--blue); padding: 6px 0; }
 .wl-steps { margin: 6px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; color: var(--text); }
 .wl-off { display: block; margin: 16px auto 0; background: none; border: 0; padding: 8px 12px; font: inherit; font-size: 13.5px; color: var(--text-2); text-decoration: underline; cursor: pointer; }
+
+/* ── 0.61 ยกระดับทั้งแอป (เจ้าของ: "ยกระดับทุกหน้า") · ไม่เปลี่ยนโครง ไม่ปรับสีรูป ── */
+/* หน้างาน = หน้าพินของบอร์ดคลัง: พื้นม่วงอ่อนเดียวกัน · งานไม่มีรูปเป็นการ์ดโน้ตขาวตัวโต (แทนกระดาษเส้น+เทป) · งานวิชาเดียวกันเป็นพินแบบคลัง */
+#page:has(.kl-wrap.kp) { background: #F3F0FB; }
+.kl-wrap.kp .kp-hero { margin-top: -58px; }
+.kl-wrap.kp .kp-photos { border-radius: 28px; }
+#page .kl-wrap.kp .kp-note { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 340px; padding: 84px 26px 34px; border-radius: 28px; background: #fff; text-align: left; }
+.kl-wrap.kp .kp-note .kl-ntitle { -webkit-line-clamp: unset; overflow: visible; font-weight: 700; line-height: 1.22; letter-spacing: -.01em; color: #16123A; }
+.kl-wrap.kp .kl-media.kp-note .kl-ntitle.fs-xl { font-size: 46px; } .kl-wrap.kp .kl-media.kp-note .kl-ntitle.fs-l { font-size: 38px; }
+.kl-wrap.kp .kl-media.kp-note .kl-ntitle.fs-m { font-size: 31px; } .kl-wrap.kp .kl-media.kp-note .kl-ntitle.fs-s { font-size: 25px; }
+.kp-ntext { font: 400 16px/1.6 var(--disp); color: #6E6A8A; white-space: pre-line; overflow-wrap: anywhere; }
+.kp-cd { align-self: flex-start; font: 700 13px var(--disp); color: #C25A17; background: #FFF1E8; border-radius: 10px; padding: 4px 10px; }
+.kl-wrap.kp .kp-info { padding: 18px 10px 0; }
+.kl-wrap.kp .kp-title { font-size: 27px; line-height: 1.28; margin-top: 14px; }
+.kl-wrap.kp .kp-add { background: #fff; }
+.kl-wrap.kp .kp-due:is(.tn-none, .tn-later, .tn-week, .tn-far) { background: #fff; }
+.kl-wrap.kp .kp-subj { background: #fff; }
+.kl-wrap.kp .kp-subj i { background: color-mix(in srgb, var(--c) 14%, #fff); }
+.kl-wrap.kp .kp-notes p { background: #fff; }
+.kl-wrap.kp .kp-done { box-shadow: 0 12px 22px -14px rgba(11,27,77,.7); }
+.kl-wrap.kp .kp-more { margin-top: 34px; }
+.kl-wrap.kp .kp-more h2 { margin: 0 10px 4px; font: 700 18px var(--disp); }
+.kl-wrap.kp .kl-board { margin: 8px calc(var(--gutter) * -1 + 5px) 0; }
+.kl-wrap.kp .kl-board { margin: 8px -3px 0; }
+.kl-wrap.kp .kp-title.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+.kl-wrap.kp .kp-title.sr + .kp-facts { margin-top: 12px; }
+/* ห้อง: ปุ่มตอบกลับใต้โพสต์ที่ยังไม่มีใครคุย = บรรทัดบาง ๆ แบบ X (เดิมเป็นแถบเทาทึบทุกการ์ด ดูหนัก) */
+.rm2-post > .ch-talk.x0 { margin: 2px 16px 0; width: calc(100% - 32px); padding: 11px 2px 13px; border-radius: 0; background: none; border-top: 1px solid rgba(11,27,77,.07); color: #7A8199; font-size: 13px; }
+.rm2-post > .ch-talk.x0 > span:not(.ch-tico) { font-weight: 500; }
+.rm2-post > .ch-talk.x0 .ch-tico { width: 17px; height: 17px; color: #9AA2B8; }
+/* หัวหน้าย่อย (ตั้งค่า · ตั้งค่าห้อง) ให้เป็นแบบเดียวกัน: ปุ่มกลับวงขาว 40 + ชื่อ 22 · หัวตั้งค่าติดบนแล้วมีพื้นฝ้า เนื้อหาไม่ทับชื่อตอนเลื่อน */
+#page .phead.me3-sethead { z-index: 5; top: calc(-14px - env(safe-area-inset-top, 0px)); margin: calc(-14px - env(safe-area-inset-top, 0px)) -16px 8px; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 10px;
+  background: color-mix(in srgb, #F3F6FB 88%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); }
+.me3-sethead h1 { font: 700 22px var(--disp); letter-spacing: -.01em; }
+.me3-sethead .iconbtn, .rs-back { width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(11,27,77,.06), 0 4px 12px -6px rgba(11,27,77,.18); color: var(--ink); }
+.rs-bar h1 { font: 700 22px var(--disp); letter-spacing: -.01em; }
+/* ตั้งค่า: การ์ดแบบสอบถามเป็นการ์ดขาวแบบเดียวกับแถวอื่น (เดิมไล่สีฟ้าทั้งใบ ดังกว่าทุกอย่างในหน้า) · ปุ่มฟ้าปุ่มเดียวพอ */
+.studycard:not(.done) { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(11,27,77,.05), 0 8px 22px -16px rgba(11,27,77,.35); }
+.studycard:not(.done) .sc-i { background: #E8F0FF; color: #0A6CF1; }
+.studycard:not(.done) .sc-t small { color: var(--text-2); }
+.studycard:not(.done) .sc-go { background: #0A6CF1; color: #fff; padding: 9px 14px; border-radius: 999px; }
+/* ฉัน: ช่องสถิติที่ยังเป็น 0 = ไอคอนเทา ตัวเลขจาง (ไม่ใช่ไฟสีส้มกับเลข 0 ตัวโต) */
+.me6-stat.zero .me6-ic { background: #F1F3F8; color: #A9B1C4; }
+.me6-stat.zero .me6-ic svg { fill: none; stroke: #A9B1C4; }
+.me6-stat.zero b { color: #A9B1C4; }
