@@ -1,8 +1,9 @@
 // SABAii 0.61 ผู้ช่วย AI จัดงาน — ข้อความที่พิมพ์ / วางจาก LINE / แชร์จากแอปโน้ต / รูปใบงาน → งานที่อ่านแล้วเข้าใจ
 //   ได้กลับมา: ชื่องานสั้น ชัด · วิชา (เลือกจากวิชาของนักเรียนเอง) · ประเภท · วันส่ง/เวลา · รายละเอียดเฉพาะที่ครูสั่งจริง
 //   • ต้องเข้าระบบ (ตรวจ token ผู้ใช้กับ Supabase Auth) · ใช้ได้วันละ LIMIT ครั้งต่อคน (ai_take ใน migration 0030)
-//   • ไม่เก็บข้อความหรือรูปไว้ที่ไหน · ส่งไป Claude API (Anthropic) เพื่ออ่านแล้วตอบกลับทันที
-//   • กุญแจ ANTHROPIC_API_KEY อยู่ใน secrets ของ Supabase (ไม่อยู่ในแอป/repo)
+//   • ไม่เก็บข้อความหรือรูปไว้ที่ไหน · ส่งไป AI (Gemini ของ Google หรือ Claude ของ Anthropic) เพื่ออ่านแล้วตอบกลับทันที
+//   • กุญแจ GEMINI_API_KEY / ANTHROPIC_API_KEY อยู่ใน secrets ของ Supabase (ไม่อยู่ในแอป/repo) · มีอันไหนใช้อันนั้น
+//     มีทั้งสอง = ใช้ SABAII_AI_PRIMARY ก่อน (ค่าเริ่ม gemini) ล้มแล้วลองอีกเจ้า
 // deploy: verify_jwt = false (ตรวจ token เองข้างใน เพื่อตอบ CORS preflight ได้)
 import Anthropic from "npm:@anthropic-ai/sdk@^1.22.0";
 
@@ -10,6 +11,9 @@ const SB = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const MODEL = Deno.env.get("SABAII_AI_MODEL") || "claude-opus-5-5";
+const GEMINI_MODEL = Deno.env.get("SABAII_GEMINI_MODEL") || "gemini-flash-latest";
+const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") || "";
+const CLAUDE_KEY = Deno.env.get("ANTHROPIC_API_KEY") || "";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
@@ -102,7 +106,7 @@ Deno.serve(async req => {
   const text = clip(body.text, MAX_TEXT);
   const image = typeof body.image === "string" && /^[A-Za-z0-9+/=]+$/.test(body.image) && body.image.length <= MAX_IMAGE_B64 ? body.image : "";
   if (!text && !image) return json({ message: "ไม่มีข้อความหรือรูป" }, 400);
-  if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ message: "AI ยังไม่พร้อม ลองใหม่อีกครั้ง" }, 503); // ยังไม่ใส่กุญแจ = ไม่กินโควตา
+  if (!GEMINI_KEY && !CLAUDE_KEY) return json({ message: "AI ยังไม่พร้อม ลองใหม่อีกครั้ง" }, 503); // ยังไม่ใส่กุญแจ = ไม่กินโควตา
   const today = YMD.test(String(body.today)) ? String(body.today) : new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
   const subjects = (Array.isArray(body.subjects) ? body.subjects : []).map(s => clip(s, 40)).filter(Boolean).slice(0, MAX_SUBJECTS);
 
@@ -111,11 +115,39 @@ Deno.serve(async req => {
 
   const dow = new Date(today + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
   const context = `Today is ${dow} ${today} (Asia/Bangkok).\nStudent's subjects: ${subjects.length ? subjects.join(", ") : "(none set)"}`;
+  const prompt = `${context}\n\n<student_input>\n${text || "(photo only)"}\n</student_input>`;
+
+  const order: Provider[] = [];
+  const primary = Deno.env.get("SABAII_AI_PRIMARY") === "claude" ? "claude" : "gemini";
+  for (const p of [primary, primary === "gemini" ? "claude" : "gemini"] as Provider[]) {
+    if (p === "gemini" ? GEMINI_KEY : CLAUDE_KEY) order.push(p);
+  }
+  let last: Fail = "error";
+  for (const p of order) {
+    try {
+      const data = await (p === "gemini" ? askGemini : askClaude)(prompt, image);
+      const tasks = (Array.isArray(data?.tasks) ? data.tasks : []).map(clean).filter(Boolean).slice(0, 20);
+      return json({ tasks, note: clip(data?.note, 200) });
+    } catch (e) {
+      last = e instanceof AiFail ? e.kind : "error";
+      console.error(p, e instanceof Error ? e.message : e);
+    }
+  }
+  if (last === "refusal") return json({ message: "AI อ่านข้อความนี้ไม่ได้" }, 422);
+  if (last === "busy") return json({ message: "AI คนใช้เยอะ ลองอีกครั้งในอีกสักครู่" }, 503);
+  return json({ message: "AI ตอบไม่ได้ตอนนี้" }, 502);
+});
+
+type Provider = "gemini" | "claude";
+type Fail = "refusal" | "busy" | "error";
+class AiFail extends Error { constructor(public kind: Fail, msg: string) { super(msg); } }
+type Out = { tasks?: Task[]; note?: string } | null;
+
+async function askClaude(prompt: string, image: string): Promise<Out> {
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
   if (image) content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } });
-  content.push({ type: "text", text: `${context}\n\n<student_input>\n${text || "(photo only)"}\n</student_input>` });
-
-  const client = new Anthropic(); // ANTHROPIC_API_KEY จาก secrets
+  content.push({ type: "text", text: prompt });
+  const client = new Anthropic({ apiKey: CLAUDE_KEY });
   try {
     const res = await client.beta.messages.create({
       model: MODEL,
@@ -126,15 +158,61 @@ Deno.serve(async req => {
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
       messages: [{ role: "user", content }],
     });
-    if (res.stop_reason === "refusal") return json({ message: "AI อ่านข้อความนี้ไม่ได้" }, 422);
+    if (res.stop_reason === "refusal") throw new AiFail("refusal", "claude refusal");
     const out = res.content.find(b => b.type === "text");
-    const data = out && "text" in out ? JSON.parse(out.text) : null;
-    const tasks = (Array.isArray(data?.tasks) ? data.tasks : []).map(clean).filter(Boolean).slice(0, 20);
-    return json({ tasks, note: clip(data?.note, 200) });
+    return out && "text" in out ? JSON.parse(out.text) : null;
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) return json({ message: "AI คนใช้เยอะ ลองอีกครั้งในอีกสักครู่" }, 503);
-    if (e instanceof Anthropic.APIError) { console.error("anthropic", e.status, e.message); return json({ message: "AI ตอบไม่ได้ตอนนี้" }, 502); }
-    console.error(e);
-    return json({ message: "AI ตอบไม่ได้ตอนนี้" }, 502);
+    if (e instanceof AiFail) throw e;
+    if (e instanceof Anthropic.RateLimitError) throw new AiFail("busy", "claude 429");
+    if (e instanceof Anthropic.APIError) throw new AiFail("error", `claude ${e.status} ${e.message}`);
+    throw new AiFail("error", `claude ${e}`);
   }
-});
+}
+
+/** Gemini API (REST generateContent) · ตอบเป็น JSON ตาม GEMINI_SCHEMA */
+const GEMINI_SCHEMA = {
+  type: "OBJECT",
+  required: ["tasks", "note"],
+  properties: {
+    note: { type: "STRING" },
+    tasks: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        required: ["title", "subject", "type", "due_date", "due_time", "details"],
+        properties: {
+          title: { type: "STRING" },
+          subject: { type: "STRING" },
+          type: { type: "STRING", enum: [...TYPES] },
+          due_date: { type: "STRING" },
+          due_time: { type: "STRING" },
+          details: { type: "STRING" },
+        },
+      },
+    },
+  },
+};
+async function askGemini(prompt: string, image: string): Promise<Out> {
+  const parts: Record<string, unknown>[] = [];
+  if (image) parts.push({ inline_data: { mime_type: "image/jpeg", data: image } });
+  parts.push({ text: prompt });
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`, {
+    method: "POST",
+    headers: { "x-goog-api-key": GEMINI_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: SYSTEM }] },
+      contents: [{ role: "user", parts }],
+      generationConfig: { responseMimeType: "application/json", responseSchema: GEMINI_SCHEMA, maxOutputTokens: 4000 },
+    }),
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (r.status === 429 || r.status === 503) throw new AiFail("busy", `gemini ${r.status}`);
+  if (!r.ok) throw new AiFail("error", `gemini ${r.status} ${(await r.text()).slice(0, 300)}`);
+  const j = await r.json();
+  if (j?.promptFeedback?.blockReason) throw new AiFail("refusal", `gemini blocked ${j.promptFeedback.blockReason}`);
+  const c = j?.candidates?.[0];
+  if (["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"].includes(c?.finishReason)) throw new AiFail("refusal", `gemini ${c.finishReason}`);
+  const txt = (c?.content?.parts || []).filter((p: { text?: string; thought?: boolean }) => typeof p.text === "string" && !p.thought).map((p: { text: string }) => p.text).join("");
+  if (!txt) throw new AiFail("error", `gemini empty ${c?.finishReason}`);
+  try { return JSON.parse(txt); } catch { throw new AiFail("error", "gemini bad json"); }
+}
