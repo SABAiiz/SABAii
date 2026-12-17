@@ -6101,3 +6101,32 @@ body:is(.note-mode, .mid-note).nt-clean.nv-c.focus-on #sheet { border-radius: 32
   --n-2bg: oklch(from var(--fsc, #0A6CF1) .96 .02 h); --n-paper: oklch(from var(--fsc, #0A6CF1) .975 .012 h); --n-tool-ink: oklch(from var(--fsc, #0A6CF1) .45 .1 h); --n-tool: transparent; }
 body.nt-clean.nv-c .fpane .ft h2 { font-size: 28px; }
 body.nt-clean.nv-c #pane-note .fstep { background: var(--n-2bg); border: 0; box-shadow: none; }
+/* ก+ (0.63): สลับรูปแบบเรียบ ไม่หมุน 3 มิติ · แถบสตอรี่บอกชิ้นโน้ต แทนป้าย "โน้ต n ชิ้น" · วัน/ขยาย อยู่เหนือขอบแผ่น · งานยังไม่มีโน้ต = จอถ่ายรูป */
+.nsegs { display: none; }
+body.focus-on.nt-clean.nv-a .nsegs { display: flex; gap: 4px; position: absolute; z-index: 4; left: 16px; right: 16px; top: calc(64px + env(safe-area-inset-top, 0px)); pointer-events: none; }
+body.focus-on.nt-clean.nv-a .nsegs i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.42); box-shadow: 0 0 0 .5px rgba(0,0,0,.08); }
+body.focus-on.nt-clean.nv-a .nsegs i.on { background: #fff; }
+body.note-mode.nt-clean.nv-a.focus-on #note-chip { display: none !important; }
+body.focus-on.nt-clean.nv-a #stage .nitem { transform: none !important; opacity: 1 !important; }
+body.focus-on.nt-clean.nv-a #stage .nitem .ntag { left: 16px; right: auto; bottom: 72px; color: #fff; text-shadow: none; border-radius: 999px; padding: 5px 11px; background: rgba(14,16,24,.42); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+body.focus-on.nt-clean.nv-a #stage .nitem .ntag .ncount { display: none; }
+body.focus-on.nt-clean.nv-a #stage .nitem .nexp { top: auto; right: 16px; bottom: 70px; width: 34px; height: 34px; background: rgba(14,16,24,.42); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+/* โน้ตข้อความ = แบบสตอรี่ตัวอักษร: ตัวใหญ่กลางจอบนพื้นสีเรียบ */
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { display: flex; flex-direction: column; justify-content: center; text-align: left; padding: calc(90px + env(safe-area-inset-top, 0px)) 28px 80px; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-l .ntxt { font-size: 40px; line-height: 1.2; letter-spacing: -.5px; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-m .ntxt { font-size: 28px; }
+/* งานยังไม่มีโน้ต: ชื่องานอยู่แผ่นล่างแล้ว → ด้านบนเป็นปุ่มถ่ายรูปวงใหญ่ + จดโน้ต (ไม่ซ้ำชื่อ) */
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nempty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; box-sizing: border-box; padding: calc(64px + env(safe-area-inset-top, 0px)) 24px 64px; }
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank :is(.nb-t, p) { display: none; }
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-btns { flex-direction: column; align-items: center; gap: 18px; margin: 0; }
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-1 { width: 112px; height: 112px; border-radius: 50%; flex-direction: column; justify-content: center; gap: 4px; padding: 0; background: #fff; color: #16123A; font-size: 14px; font-weight: 700; box-shadow: 0 0 0 8px rgba(255,255,255,.35); }
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-1 svg { width: 34px; height: 34px; }
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-2 { background: transparent; color: #16123A; font-weight: 700; box-shadow: none; border: 0; }
+/* แผ่นล่าง: ชื่องานใหญ่ขึ้นนิด */
+body.nt-clean.nv-a .fpane .ft h2 { font-size: 27px; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntag { display: none; }
+body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-clock) { background: #fff; color: #16123A; border-color: transparent; }
+body.note-mode.nt-clean.nv-a.nv-lite.focus-on .pager i { background: rgba(22,18,58,.2); } body.note-mode.nt-clean.nv-a.nv-lite.focus-on .pager i.on { background: #16123A; }
+body.focus-on.nt-clean.nv-a .nsegs:has(~ .nrow) i { box-shadow: none; }
+body.focus-on.nt-clean.nv-a.nv-lite .nsegs i { background: rgba(22,18,58,.16); } body.focus-on.nt-clean.nv-a.nv-lite .nsegs i.on { background: #16123A; }
+body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { justify-content: flex-start; }

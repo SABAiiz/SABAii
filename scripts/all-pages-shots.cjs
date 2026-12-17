@@ -19,7 +19,7 @@ const TASKS = [
   { title: 'แบบฝึกหัด 4.3 ข้อ 1–15', subject_name: 'ฟิสิกส์', due: 0, due_time: '08:00', photo: 'chalk' },
   { title: 'ใบงานที่ 7 สมการ', subject_name: 'คณิตศาสตร์', due: 1, photo: 'math' },
   { title: 'Unit 5 Workbook หน้า 42–45', subject_name: 'ภาษาอังกฤษ', due: 2, photo: 'sheet' },
-  { title: 'สรุปบทที่ 3 ระบบนิเวศ', subject_name: 'ชีววิทยา', due: 3, photo: 'notes' },
+  { title: 'สรุปบทที่ 3 ระบบนิเวศ', subject_name: 'ชีววิทยา', due: 3, photo: 'notes', more: ['class'], text2: 'ผู้ผลิต → ผู้บริโภคขั้นที่ 1 → ขั้นที่ 2\nสอบถามครูเรื่องสายใยอาหาร' },
   { title: 'ท่องกลอน 10 บท', subject_name: 'ภาษาไทย', due: 5 },
   { title: 'แผนที่ทวีปเอเชีย', subject_name: 'สังคมศึกษา', due: 8, photo: 'desk' },
   { title: 'โครงงานวิทย์ กลุ่ม 3', subject_name: 'ชีววิทยา', due: null, photo: 'sticky' },
@@ -80,6 +80,8 @@ const VIEW = {
       const [saved] = await st.addTasks([{ title: t.title, subject_name: t.subject_name, type: t.type || 'homework', due_date: days[i], due_time: t.due_time || null, source: t.photo ? 'photo' : 'text', draft_key: 'demo-' + i }]);
       if (t.photo) { const blob = await (await fetch(`/assets/landing/photos/${t.photo}.jpg`)).blob(); await st.addAttachment(saved.id, { kind: 'image', blob, thumbnail: blob, size: blob.size, mime_type: 'image/jpeg' }); }
       if (t.text) await st.addAttachment(saved.id, { kind: 'text', text: t.text });
+      for (const m of t.more || []) { const blob = await (await fetch(`/assets/landing/photos/${m}.jpg`)).blob(); await st.addAttachment(saved.id, { kind: 'image', blob, thumbnail: blob, size: blob.size, mime_type: 'image/jpeg' }); }
+      if (t.text2) await st.addAttachment(saved.id, { kind: 'text', text: t.text2 });
       if (t.done) await st.patchTask(saved.id, { status: 'done', completed_at: new Date(Date.now() - 86400e3 * 2).toISOString() });
     }
   }, [TASKS, TASKS.map(t => t.due == null ? null : ymd(t.due))]);
@@ -104,6 +106,8 @@ const VIEW = {
   await note('แบบฝึกหัด 4.3', '02d-note-today');
   await page.evaluate(async id => { await window.__sabaii.patchTask(id, { status: 'doing', started_at: new Date(Date.now() - 9 * 60e3).toISOString() }); }, await idOf('ใบงานที่ 7')); await wait(400);
   await note('ใบงานที่ 7', '02e-note-doing');
+  await note('สรุปบทที่ 3', '02f-note-multi');
+  if (want('02g')) { await page.evaluate(() => { const r = [...document.querySelectorAll('#stage .npage')].find(p => p.offsetTop - document.querySelector('#stage').scrollTop > -5 && p.offsetTop - document.querySelector('#stage').scrollTop < 5)?.querySelector('.nrow'); if (r) r.scrollLeft = r.scrollWidth; }); await wait(900); await shot('02g-note-multi-last'); }
   await page.evaluate(async id => { await window.__sabaii.patchTask(id, { status: 'todo', started_at: null }); }, await idOf('ใบงานที่ 7'));
   await page.evaluate(() => window.__ui.setSnap(2)); await wait(700);
   try { await page.evaluate(() => window.__sabaii.app?.openNotes?.()); } catch {}
