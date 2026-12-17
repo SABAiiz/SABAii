@@ -320,11 +320,12 @@ const rowAt = row => { const n = row.children.length, m = row.scrollWidth - row.
 // 0.63 ปุ่มบนแบบแก้วเข้มอ่านง่ายบนรูป · บนโน้ตข้อความ/หน้าว่างสีอ่อน ใช้ปุ่มขาวแทน
 function liteTop() {
   const row = stage.children[cur]?.querySelector('.nrow'), it = row?.children[rowAt(row)];
-  document.body.classList.toggle('nv-lite', !!it && !it.classList.contains('photo') && !document.body.classList.contains('nvt-d'));
+  document.body.classList.toggle('nv-lite', !!it && !it.classList.contains('photo'));
 }
 // 0.63 โน้ตข้อความเต็มจอ: ขนาดตัวอักษรตามความยาวข้อความ (สั้น = ตัวโต · ยาว = เล็กลงจนพอดีจอ) ไม่เหลือที่ว่างโล่ง
 function fitNotes(root = stage) {
-  const on = document.body.classList.contains('nv-a');
+  if (!root) return;
+  const on = document.body.classList.contains('nv-a') && document.body.classList.contains('nt-clean');
   for (const el of root.querySelectorAll('.nitem.sticky .ntxt')) {
     if (!on) { el.style.fontSize = ''; continue; }
     if (!el.clientHeight) continue;
