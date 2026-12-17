@@ -46,7 +46,7 @@ const VIEW = {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
   await ctx.clock.install({ time: NOW }); await ctx.clock.resume();
-  await ctx.addInitScript(([s, NV]) => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-push-asked', '1'); localStorage.setItem('sabaii-tour-done', '1'); localStorage.setItem('sabaii-nv', NV); } catch {} }, [JSON.stringify(SESSION), process.env.NV || '']);
+  await ctx.addInitScript(([s, NV, NVT]) => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-push-asked', '1'); localStorage.setItem('sabaii-tour-done', '1'); localStorage.setItem('sabaii-nv', NV); localStorage.setItem('sabaii-nvt', NVT); } catch {} }, [JSON.stringify(SESSION), process.env.NV || '', process.env.NVT || '']);
   await ctx.route('https://sabaii.test/**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
     if (f.endsWith('/')) f += 'index.html';

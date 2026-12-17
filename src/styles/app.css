@@ -6139,3 +6139,24 @@ body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-content: f
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .nline { max-width: none; text-wrap: pretty; }
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky .nline + .nline { margin-top: .35em; }
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-m .ntxt { text-wrap: balance; }
+/* ก+ โน้ตข้อความ = หน้าโน้ตจริง (เจ้าของ: พื้นพาสเทลดู "กาก/AI") · ขาวแบบการ์ดโน้ตในคลัง หรือหมึกเข้ม (body.nvt-d)
+   ชิดซ้ายแบบแอปจดโน้ต: วันที่เล็กบนสุด → บรรทัดแรกตัวหนา → เนื้อความตัวปกติ */
+body.focus-on.nt-clean.nv-a #stage :is(.nitem.sticky, .nitem.nblank) { --pp: #fff; --pp-ink: #16123A; background: #fff; color: #16123A; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { display: block; text-align: left; color: var(--pp-ink); font-family: var(--disp); padding: calc(118px + env(safe-area-inset-top, 0px)) 28px 84px; -webkit-mask-image: none; mask-image: none; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .nline { max-width: none; text-wrap: pretty; margin: 0; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-l .ntxt { font-size: 30px; font-weight: 700; line-height: 1.32; letter-spacing: -.3px; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-m .ntxt { font-size: 19px; font-weight: 400; line-height: 1.65; text-wrap: pretty; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-m .nl:first-child { font-size: 25px; font-weight: 700; line-height: 1.38; letter-spacing: -.2px; margin-bottom: 10px; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { font-size: 18px; line-height: 1.6; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntag { display: flex; top: calc(84px + env(safe-area-inset-top, 0px)); bottom: auto; left: 28px; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #8A86A6; font: 500 13px var(--disp); }
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-1 { background: #16123A; color: #fff; box-shadow: 0 0 0 10px #F3F0FB; }
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-2 { color: #16123A; }
+body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-clock) { background: #F3F2F8; box-shadow: none; }
+/* หมึกเข้ม */
+body.focus-on.nt-clean.nv-a.nvt-d #stage :is(.nitem.sticky, .nitem.nblank) { --pp: #16123A; --pp-ink: #fff; background: #16123A; color: #fff; }
+body.focus-on.nt-clean.nv-a.nvt-d #stage .nitem.sticky .ntag { color: rgba(255,255,255,.5); }
+body.focus-on.nt-clean.nv-a.nvt-d #stage .nitem.nblank .nemp-1 { background: #fff; color: #16123A; box-shadow: 0 0 0 10px rgba(255,255,255,.1); }
+body.focus-on.nt-clean.nv-a.nvt-d #stage .nitem.nblank .nemp-2 { color: #fff; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { padding-right: 48px; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .nw { display: inline-block; max-width: 100%; }
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-l .ntxt { font-size: 32px; }

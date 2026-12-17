@@ -312,7 +312,7 @@ export function noteEl(a, i = 0, all = null, eager = false) {
     onpointerdown: e => { p0 = [e.clientX, e.clientY]; },
     onclick: e => { if (p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 8) return; editNote(a); },
     onkeydown: e => { if (e.key === 'Enter') editNote(a); } },
-    h('div.ntxt', hasCk ? ls.map(l => l.ck ? h('div.nck' + (l.on ? '.on' : ''), h('i', { 'aria-hidden': 'true' }), l.text) : h('div', l.text || '\u00a0')) : size === 'sz-l' ? h('p.nline', body) : body), when);
+    h('div.ntxt', hasCk ? ls.map(l => l.ck ? h('div.nck' + (l.on ? '.on' : ''), h('i', { 'aria-hidden': 'true' }), l.text) : h('div', l.text || '\u00a0')) : size === 'sz-l' ? h('p.nline', body) : txt.split('\n').map(l => h('div.nl', l ? l.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : h('span.nw', w)) : '\u00a0'))), when);
 }
 export function miniOf(a, w = 96, hgt = 128, cls = '') {
   const k = w / MINI_W;

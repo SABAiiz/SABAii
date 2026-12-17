@@ -320,7 +320,7 @@ const rowAt = row => { const n = row.children.length, m = row.scrollWidth - row.
 // 0.63 ปุ่มบนแบบแก้วเข้มอ่านง่ายบนรูป · บนโน้ตข้อความ/หน้าว่างสีอ่อน ใช้ปุ่มขาวแทน
 function liteTop() {
   const row = stage.children[cur]?.querySelector('.nrow'), it = row?.children[rowAt(row)];
-  document.body.classList.toggle('nv-lite', !!it && !it.classList.contains('photo'));
+  document.body.classList.toggle('nv-lite', !!it && !it.classList.contains('photo') && !document.body.classList.contains('nvt-d'));
 }
 function renderStage() {
   const keep = freshJump && freshTask() ? fresh : isNoteMode() && pages.length ? pages[cur] : lastId(), prevPages = pages; freshJump = false; // นอกโหมดโน้ต = งานที่ดูล่าสุดในโหมดโน้ต (ไม่มี = งานอันดับ 1)

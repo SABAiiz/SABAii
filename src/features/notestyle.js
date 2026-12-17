@@ -28,6 +28,8 @@ export function applyNoteTheme() {
   // ทดลองหน้าตาหน้าโน้ต (ชั่วคราว ให้เจ้าของเลือก): localStorage sabaii-nv = a | b | c
   let nv = ''; try { nv = localStorage.getItem('sabaii-nv') || ''; } catch {}
   for (const x of ['a', 'b', 'c']) document.body.classList.toggle('nv-' + x, x === nv);
+  let nvt = ''; try { nvt = localStorage.getItem('sabaii-nvt') || ''; } catch {}
+  document.body.classList.toggle('nvt-d', nvt === 'd');
 }
 
 const hhmm = iso => { const d = new Date(iso); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
