@@ -62,7 +62,7 @@ async function localApp(t) {
     page.on('close', () => sessions.delete(page));
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await applyNetwork(session);
-    await page.locator('button.hq-b', { hasText: 'พิมพ์' }).waitFor();
+    await page.locator('button.tile', { hasText: 'พิมพ์' }).waitFor();
     return page;
   };
   const page = await open();
@@ -77,10 +77,10 @@ test('installed app reopens without network, retains offline edits and syncs whe
   await setOnline(false);
   await page.close();
   const offline = await open();
-  await offline.locator('button.hq-b', { hasText: 'พิมพ์' }).click();
+  await offline.locator('button.tile', { hasText: 'พิมพ์' }).click();
   await offline.locator('#add-text').fill('แบบฝึกหัดออฟไลน์');
   await offline.locator('#add-save').click();
-  await offline.locator('.hpin', { hasText: 'แบบฝึกหัดออฟไลน์' }).locator('.hpin-m').click();
+  await offline.locator('.trow button.main', { hasText: 'แบบฝึกหัดออฟไลน์' }).click();
   await offline.getByRole('button', { name: 'แก้ไขงาน' }).click();
   await offline.locator('#e-title').fill('แบบฝึกหัดแก้ไขแล้ว');
   await offline.getByRole('button', { name: 'บันทึก', exact: true }).click();
@@ -105,7 +105,7 @@ test('retrying a failed image write attaches the image to the already-saved task
   const { page } = await localApp(t);
   const image = await page.screenshot({ type: 'jpeg', clip: { x: 0, y: 0, width: 200, height: 200 } });
   const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser'), page.locator('button.hq-b', { hasText: 'แนบรูป' }).click(),
+    page.waitForEvent('filechooser'), page.locator('button.tile', { hasText: 'แนบรูป' }).click(),
   ]);
   await chooser.setFiles({ name: 'fixture.jpg', mimeType: 'image/jpeg', buffer: image });
   await page.locator('#add-text').fill('ใบงานแนบรูป');

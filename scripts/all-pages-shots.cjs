@@ -83,7 +83,6 @@ const VIEW = {
       if (t.done) await st.patchTask(saved.id, { status: 'done', completed_at: new Date(Date.now() - 86400e3 * 2).toISOString() });
     }
   }, [TASKS, TASKS.map(t => t.due == null ? null : ymd(t.due))]);
-  if (process.env.BUSY) await page.evaluate(async () => { const st = window.__sabaii, t = st.state.tasks.find(x => x.title.startsWith('ใบงานที่ 7')); await st.patchTask(t.id, { status: 'doing', started_at: new Date().toISOString() }); });
   await wait(500);
   const want = n => !ONLY.length || ONLY.some(o => n.startsWith(o));
   const shot = async name => { if (!want(name)) return; await page.evaluate(() => document.querySelectorAll('#toast').forEach(e => e.classList.remove('show'))); await wait(450); await page.screenshot({ path: path.join(OUT, PRE + name + '.png') }); console.log('shot', name); };

@@ -22,7 +22,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
     });
     const p = await ctx.newPage();
-    await p.goto('http://sabaii.test/#/home'); await p.waitForSelector('.hq'); await p.click('#ob-skip'); await p.waitForTimeout(300);
+    await p.goto('http://sabaii.test/#/home'); await p.waitForSelector('.tiles'); await p.click('#ob-skip'); await p.waitForTimeout(300);
     const id = await p.evaluate(async ([theme, photo, title, subj, status]) => {
       const s = window.__sabaii; await s.setPref('note_theme', theme);
       const sub = s.state.subjects.find(x => x.name.includes(subj));
