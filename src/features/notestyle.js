@@ -3,9 +3,10 @@
 //   แผ่นล่าง: ชื่องาน + วิชา/กำหนดส่ง/สถานะ · เส้นเวลา · ปุ่มหลัก · กระดาษโน้ตของงาน (จดเพิ่มได้)
 //   ธีมเปลี่ยนแค่หน้าตา (พื้น กรอบรูป กระดาษ ตัวอักษร ปุ่ม) ด้วยคลาส body.nt-* ใน app.css — โครงและปุ่มอยู่ที่เดิมทุกธีม
 // ปุ่ม "รูป" ไม่บังคับกล้อง — มือถือจะถามเองว่าถ่ายใหม่หรือเลือกจากคลัง
-import { h, ic, nameOf } from '../ui/kit.js';
+import { h, ic, nameOf, subjIcon } from '../ui/kit.js';
 import { S, dueInfo } from './shared.js';
-import { durText, minText, forgotTimer } from '../domain/tasks.js';
+import { durText, minText, forgotTimer, TYPES } from '../domain/tasks.js';
+import { fromYMD, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
 
 export const NOTE_THEMES = [
   { id: 'clean', name: 'เรียบ', desc: 'พื้นสว่างอมสีรูปโน้ต แผ่นขาว ปุ่มฟ้า' },
@@ -33,6 +34,30 @@ const asked = new Set();
 /** 0.53.37 ตัวเลขนาทีเลื่อนขึ้น (+) / ลง (−) ตอนเปลี่ยน · วาดใหม่ค่าเดิม = นิ่ง */
 let lastPlan = null;
 const planDir = plan => { const d = lastPlan == null ? 0 : Math.sign(plan - lastPlan); lastPlan = plan; return d > 0 ? '.up' : d < 0 ? '.down' : ''; };
+
+const dayText = (ymd, long = false) => { const d = fromYMD(ymd); return `${long ? 'วัน' + DOW_LONG[d.getDay()] + ' ' : ''}${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`; };
+/** 0.57.34 รายละเอียดของงาน (เห็นตอนดึงแผ่นขึ้นเต็มจอ · เจ้าของ: "ให้เห็นรายละเอียดงานเลย"): วันส่ง วิชา เตือน ที่ไหน ในห้อง → รูปกับหน้าสมุดทุกชิ้น
+ *  แถวที่ยังไม่มีข้อมูลก็ขึ้น แตะแล้วไปใส่ได้เลย */
+function moreDetail(t, s, notes, act, due, done) {
+  const exam = t.type === 'exam', color = s?.color || '#69778F', name = nameOf(s);
+  const row = (icon, label, value, sub, go, cls = '') => h((go ? 'button' : 'div') + '.fd-row' + cls, go ? { type: 'button', onclick: go } : {},
+    h('span.fd-ic', { 'aria-hidden': 'true', html: icon }), h('span.fd-tx', h('small', label), h('b', value), sub ? h('span', sub) : ''), go ? h('span.fd-go', { 'aria-hidden': 'true', html: ic('right') }) : '');
+  const pics = notes.filter(n => (n.kind === 'image' && n.blob) || n.kind === 'page');
+  const room = act.room?.(), remind = act.remindText;
+  const made = t.created_at ? new Date(t.created_at) : null;
+  return h('div.fmore',
+    h('h3', 'รายละเอียดงาน'),
+    h('div.fd-list',
+      row(ic('cal'), exam ? 'วันสอบ' : 'วันส่ง', t.due_date ? dayText(t.due_date, true) + (t.due_time ? ` · ${t.due_time}${t.end_time ? '–' + t.end_time : ''} น.` : '') : 'ยังไม่กำหนด', t.due_date ? (done ? '' : due.text) : 'แตะเพื่อใส่วัน', act.edit, due.urgent && !done ? '.urgent' : ''),
+      row(subjIcon(s?.id ? s : { name: '' }), 'วิชา', name || 'ไม่ระบุวิชา', name ? (TYPES[t.type] && t.type !== 'homework' ? TYPES[t.type] : '') : 'แตะเพื่อเลือกวิชา', act.edit, '.subj'),
+      done ? '' : row(ic('bell'), 'เตือน', remind || 'ยังไม่ตั้งเตือน', remind ? '' : 'แตะเพื่อตั้งเวลา', act.remind),
+      t.place ? row(ic('flag'), 'ที่ไหน', (/^\d/.test(t.place) ? 'ห้อง ' : '') + t.place, '', act.edit) : '',
+      t.description?.trim() ? row(ic('info'), 'คำสั่งงาน', t.description.trim(), '', act.edit, '.long') : '',
+      room ? row(ic('users'), `ในห้อง ${room.name}`, `ส่งแล้ว ${room.done} จาก ${room.all} คน`, room.who, room.open) : ''),
+    !done && act.finish ? h('button.fd-done', { type: 'button', onclick: act.finish }, h('span', { 'aria-hidden': 'true', html: ic('check') }), exam ? 'สอบเสร็จแล้ว' : 'ส่งงานนี้แล้ว') : '',
+    pics.length ? [h('h3', `รูปและหน้าสมุด · ${pics.length}`), h('div.fd-pics', pics.map(n => act.pic(n)))] : '', // หลังรายละเอียด: จอมือถือรูปหลายใบจะดันรายละเอียดตกจอ
+    made && !Number.isNaN(+made) ? h('p.fd-made', `เพิ่มเมื่อ ${made.getDate()} ${MONTH_SHORT[made.getMonth()]}${t.source === 'teacher' ? ' · จากฟังครู' : t.source === 'sample' ? ' · งานตัวอย่าง' : ''}`) : '');
+}
 
 /** เนื้อในแผ่นล่างตอนดูโน้ต
  *  act = { edit, add(kind), start, finish, finishAt(sec), pause, resume, elapsed(), plan, onTick(fn), doneToday, next{title,go}, home } */
@@ -96,11 +121,14 @@ export function notePane(t, s, notes, timer, act) {
   const tool = (kind, icon, label, verb = 'เพิ่มโน้ต') => h('button.ftool', { onclick: () => act.add(kind), 'aria-label': `${verb}${label}`, title: label, html: ic(icon) });
   // 0.56.4 ดินสอ = เขียนต่อในโน้ตข้อความเดิม (ไม่สร้างหน้าใหม่) · แตะบรรทัดโน้ต = แก้โน้ตนั้น
   const tools = h('span.ftools', tool('text', 'text', 'ข้อความ', texts.length ? 'เขียนต่อโน้ต' : 'เพิ่มโน้ต'), tool('photo', 'camera', 'รูป'), tool('voice', 'mic', 'เสียง'), tool('book', 'notebook', 'สมุด'));
+  const line = n => h('p', act.editNote ? { role: 'button', tabindex: '0', onclick: () => act.editNote(n), onkeydown: e => { if (e.key === 'Enter') act.editNote(n); } } : {}, n.text.trim());
+  const more = moreDetail(t, s, notes, act, due, done), pics = notes.length > texts.length;
   const paper = done
     ? h('div.fpaper', h('header', h('span', 'สรุปงานนี้')),
-        h('p', `ใช้เวลา ${t.started_at ? minText(act.elapsed()) : '–'}`), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`))
+        h('p', `ใช้เวลา ${t.started_at ? minText(act.elapsed()) : '–'}`), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`),
+        texts.length ? h('div.fmore.fd-notes', h('h3', 'โน้ตของงานนี้'), texts.map(line)) : '', more)
     : h('div.fpaper', h('header', h('span', `โน้ตของงานนี้${notes.length ? ` · ${notes.length}` : ''}`), tools),
-        texts.length ? texts.slice(0, 4).map(n => h('p', act.editNote ? { role: 'button', tabindex: '0', onclick: () => act.editNote(n), onkeydown: e => { if (e.key === 'Enter') act.editNote(n); } } : {}, n.text.trim())) : h('p.dim', notes.length ? 'ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน' : 'ยังไม่มีโน้ต · ถ่ายกระดานหรือจดสิ่งที่ครูบอกไว้ได้เลย'));
+        texts.length ? texts.map(line) : h('p.dim' + (pics ? '.haspic' : ''), notes.length ? 'ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน' : 'ยังไม่มีโน้ต · ถ่ายกระดานหรือจดสิ่งที่ครูบอกไว้ได้เลย'), more);
 
   return [h('div.fpane.' + (todo ? 'is-todo' : doing ? 'is-doing' : 'is-done'), head, bar, ctl, paper)];
 }

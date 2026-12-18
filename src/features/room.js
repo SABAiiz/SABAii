@@ -1229,6 +1229,15 @@ function openProfile(id, back = null) {
   if (back && onRoom()) history.replaceState({ ...history.state, chatBack: { room: rm.view?.room.id, ...back } }, '');
   location.hash = id === cloud()?.user()?.id ? '#/me' : '#/profile/' + id;
 }
+/** 0.57.34 งานที่มาจากการ์ดห้อง → ทั้งห้องส่งไปกี่คนแล้ว (ใช้ในแผ่นรายละเอียดงาน) · อ่านจากกระดานที่เก็บไว้ ไม่ยิงเน็ต */
+app.roomCard = t => {
+  const id = String(t?.draft_key || '').match(/^room:(.+)$/)?.[1]; if (!id) return null;
+  restore();
+  const v = [rm.view, ...seenViews.values()].find(x => x?.cards?.some(c => c.id === id)), c = v?.cards.find(x => x.id === id); if (!c) return null;
+  const who = (c.done_by || []).map(u => v.members.find(m => m.id === u)).filter(Boolean).map(m => m.me ? 'ฉัน' : m.name);
+  return { name: v.room.name, done: c.done || 0, all: v.members.length, who: who.length ? who.slice(0, 3).join(', ') + (who.length > 3 ? ` และอีก ${who.length - 3} คน` : '') : 'ยังไม่มีใครส่ง',
+    open: v.room.id === rm.view?.room.id ? () => (isEvent(c) ? eventSheet(c) : cardSheet(c)) : null };
+};
 /** เรื่องของเพื่อนคนนี้ในห้องที่เปิดอยู่ (ใช้ในหน้าโปรไฟล์ · เดิมเป็นการ์ดเล็กแยก 0.54.1) · ไม่ได้อยู่ห้องเดียวกัน = null */
 export function roomPeek(id) {
   const v = rm.view, m = v?.members.find(x => x.id === id); if (!m || m.me) return null;

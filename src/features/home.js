@@ -11,7 +11,7 @@ import { toneOf } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
 import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-import { addTask, addNote, editTask, editNote, noteEl, dropTask, moveDue } from './add.js';
+import { addTask, addNote, editTask, editNote, noteEl, dropTask, moveDue, viewPhoto } from './add.js';
 import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
 import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
@@ -273,8 +273,8 @@ function initSheetDrag() {
   }, { passive: false });
   sheet.addEventListener('click', e => { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
   $('.grab').addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setSnap(detail ? 0 : snapIdx - 1); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); if (isNoteMode() && hasMidNote()) showDetail(); else setSnap(snapIdx + 1); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); setSnap(detail ? 0 : snapIdx - 1); } // ไม่ให้ลูกศรไปถึงตัวเปลี่ยนงาน (กางแผ่นแล้วงานสลับ)
+    if (e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); if (isNoteMode() && hasMidNote()) showDetail(); else setSnap(snapIdx + 1); }
   });
 
   // 0.57.15 วันที่กับรูปโปรไฟล์ขึ้นไปอยู่แถวเดียวกับป้าย "ดึงลง" → พอเลื่อนรายการ ป้ายหลบไป ไม่ทับเนื้อหา
@@ -511,8 +511,14 @@ function syncNote() {
     doneToday: S().tasks.filter(x => !x.deleted_at && x.status === 'done' && x.completed_at && new Date(x.completed_at).toDateString() === new Date().toDateString()).length,
     prev: cur > 0 ? () => goPage(cur - 1) : null,
     next: nx && { title: nx.title, go: () => { extra = null; renderStage(); goPage(Math.max(0, pages.indexOf(nx.id))); } },
-    home: () => setSnap(2) }));
+    home: () => setSnap(2),
+    remind: () => taskRemindModal(task(t.id)), remindText: ra ? whenLabel(ra) : '', room: () => app.roomCard?.(t), pic: picEl }));
   if (t.status === 'doing') { upd(); if (!t.paused_at) tick = setInterval(upd, 1000); }
+}
+/** 0.57.34 รูป/หน้าสมุดในแผ่นรายละเอียด: รูป = ดูเต็มจอ · หน้าสมุด = เปิดเขียนต่อ (ใช้การ์ดตัวเดียวกับชั้นโน้ตด้านบน) */
+function picEl(a) {
+  if (a.kind === 'page') return h('div.fd-page', noteEl(a));
+  return h('button.fd-pic', { type: 'button', 'aria-label': 'ดูรูปเต็มจอ', onclick: () => viewPhoto(urlOf(a)) }, h('img', { src: urlOf(a, true), alt: 'รูปโน้ตของงาน', loading: 'lazy', decoding: 'async' }));
 }
 /** พัก/ทำต่อ — ใช้ทั้งหน้าโน้ตและการ์ด "กำลังทำ" หน้าแรก (สูตรรวมเวลาพักอยู่ที่เดียว ไม่นับซ้ำ) */
 const pauseTask = id => app.store.patchTask(id, { paused_at: new Date().toISOString() });

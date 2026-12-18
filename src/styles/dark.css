@@ -2888,6 +2888,17 @@ html[data-theme="dark"] #boot { background: #0F1420; }
 .pf-room .rmc-nums span { background: #171D2B; box-shadow: var(--card-shadow-s); }
 button.ch-rdrow:active { background: #232937; }
 body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: rgba(4,7,16,0.8); color: #fff; }
+.fmore h3 { color: var(--n-paper-sub-f); }
+.fd-row { border: 0; background: var(--n-tool-b); color: var(--n-paper-ink-f); }
+.fd-ic { background: var(--n-tool-b); color: var(--n-tool-ink-f); }
+.fd-tx small { color: var(--n-paper-sub-f); }
+.fd-tx span { color: var(--n-paper-sub-f); }
+.fd-row.urgent .fd-tx span { color: var(--n-urgent-f); }
+.fd-go { color: var(--n-paper-sub-f); }
+.fd-pic, .fd-page { border: 0; background: var(--n-tool-b); }
+.fd-page .nitem { box-shadow: none; }
+.fd-done { border: 0; background: #12805C; color: #fff; }
+.fpaper p.fd-made { color: var(--n-paper-sub-f); }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #0F1420 < การ์ด #171D2B < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #0F1420; --app-bg: #0F1420; --stage-b: #0F1420; --stage: #0F1420; --page: #0F1420; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
