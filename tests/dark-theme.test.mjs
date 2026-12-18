@@ -11,7 +11,7 @@ test('dark.css is up to date (run: node scripts/dark-theme.mjs)', () => {
 });
 test('white text stays white while a white surface turns dark', () => {
   const out = dark('.a { background: #fff; color: #0B1B4D; } .b { background: #0A6CF1; color: #fff; }');
-  assert.match(out, /\.a \{ background: #171D2B; color: #E0EAFF; \}/);
+  assert.match(out, /\.a \{ background: #13161D; color: #E5EAF4; \}/);
   assert.match(out, /\.b \{ background: #0A6CF1; color: #fff; \}/);
 });
 test('one token used as text and as a fill gets a value for each job', () => {
@@ -30,5 +30,5 @@ test('rules keep their media query, order and specificity', () => {
   assert.match(out, /@media \(min-width: 700px\) \{\n\.m \{/); assert.ok(out.indexOf('.m.on { border: 0; }') > out.indexOf('.m {'));
 });
 test('the page colour and fades to it stay the page colour, so a fade never shows as a band', () => {
-  assert.match(dark('.f { background: linear-gradient(rgba(238,243,252,0), #EEF3FC); }'), /linear-gradient\(rgba\(15,20,32,0\), #0F1420\)/);
+  assert.match(dark('.f { background: linear-gradient(rgba(238,243,252,0), #EEF3FC); }'), /linear-gradient\(rgba\(8,10,16,0\), #080A10\)/);
 });

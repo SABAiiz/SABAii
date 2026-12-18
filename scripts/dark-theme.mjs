@@ -34,14 +34,15 @@ function parse(t) {
 }
 const out = ([r, g, b], a = 1) => a >= 1 ? '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase() : `rgba(${r},${g},${b},${+a.toFixed(3)})`;
 const NAVY = 267, hue = (C, H) => C < .012 ? NAVY : H;
-const PAGE = [15, 20, 32]; // พื้นหน้า #0F1420
-const SURF = .232; // พื้นการ์ด (ขาวเดิม)
+// 0.57.37 เจ้าของ: "สีมืดกว่านี้หน่อย" → พื้นเกือบดำ การ์ดลอยทีละชั้น (หน้า < การ์ด < ช่องในการ์ด < ตอนกด) สีกลางอมฟ้านิดเดียว ป้ายสีสดขึ้น
+const PAGE = [8, 10, 16]; // พื้นหน้า #080A10
+const SURF = .2; // พื้นการ์ด (ขาวเดิม)
 
 function bg(t) {
   const [r, g, b, a] = parse(t), [L, C, H] = toLch(r, g, b);
   if (r === 238 && g === 243 && b === 252) return out(PAGE, a); // #EEF3FC = พื้นหน้าของแอป ไม่ใช่การ์ด (ม่านจางท้ายหน้าต้องกลืนกับพื้น ไม่งั้นเห็นเป็นแถบ)
-  if (L > .985 && C < .01) return a >= .5 || a === 0 ? out(fromLch(SURF, .028, NAVY), a) : t; // ขาวทึบ = การ์ด · ขาวบาง ๆ = แสงบนพื้นสี คงเดิม
-  if (L > .84 && C < .085) return out(fromLch(L > .955 ? .282 : L > .92 ? .305 : .335, Math.min(.065, C * .9 + .018), hue(C, H)), a); // พื้นอ่อน/ป้ายสีอ่อน
+  if (L > .985 && C < .01) return a >= .5 || a === 0 ? out(fromLch(SURF, .014, NAVY), a) : t; // ขาวทึบ = การ์ด · ขาวบาง ๆ = แสงบนพื้นสี คงเดิม
+  if (L > .84 && C < .085) return out(fromLch(L > .955 ? .248 : L > .92 ? .272 : .305, C < .03 ? C * .3 + .012 : Math.min(.078, C * 1.15 + .012), hue(C, H)), a); // พื้นอ่อน = เทาเข้ม · ป้ายสี = สีนั้นแบบเข้ม
   if (a < .22 && L < .45) return `rgba(196,212,255,${+(a * 1.15).toFixed(3)})`; // กรมท่าจางบนขาว (พื้นตอนกด) → ขาวอมฟ้าจางบนมืด
   if (a < 1 && L < .45) return out([4, 7, 16], Math.min(.82, a + .18)); // ม่านหลังแผ่น
   if (L < .42 && C > .045) return out(fromLch(Math.max(.4, L), Math.min(C, .115), H), a); // ปุ่มกรมท่า → กรมท่าสว่างขึ้นให้เห็นบนพื้นมืด
@@ -51,15 +52,15 @@ function bg(t) {
 function fg(t) {
   const [r, g, b, a] = parse(t), [L, C, H] = toLch(r, g, b);
   if (L > .86) return t;
-  if (C < .075 || (L < .36 && C < .13)) return out(fromLch(Math.max(.64, Math.min(.945, 1.096 - .65 * L)), Math.min(C * .5 + .006, .03), hue(C, H)), a);
+  if (C < .075 || (L < .36 && C < .13)) return out(fromLch(Math.max(.64, Math.min(.945, 1.096 - .65 * L)), Math.min(C * .2 + .004, .014), hue(C, H)), a);
   return L >= .75 ? t : out(fromLch(L < .5 ? .82 : .765, Math.min(C, .135), H), a);
 }
 function line(t) {
   const [r, g, b, a] = parse(t), [L, C, H] = toLch(r, g, b);
   if (a < 1 && L > .9) return a >= .4 ? `rgba(255,255,255,${+(a * .1).toFixed(3)})` : t;
-  if (a < 1 && L < .45) return `rgba(196,212,255,${+Math.min(.34, a * 1.35 + .03).toFixed(3)})`;
-  if (L > .985) return out(fromLch(SURF, .028, NAVY), a);
-  if (L > .8 && C < .07) return out(fromLch(.36, Math.min(.05, C + .022), hue(C, H)), a);
+  if (a < 1 && L < .45) return `rgba(196,212,255,${+Math.min(.26, a * 1.05 + .025).toFixed(3)})`;
+  if (L > .985) return out(fromLch(SURF, .014, NAVY), a);
+  if (L > .8 && C < .07) return out(fromLch(.305, Math.min(.05, C + .012), hue(C, H)), a);
   if (L < .45 && C < .16) return out(fromLch(.72, .05, hue(C, H)), a);
   if (C < .06) return out(fromLch(.52, .05, hue(C, H)), a);
   return t;
