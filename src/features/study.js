@@ -701,6 +701,7 @@ function whoSheet() {
         h('span', { html: muted ? ic('mic') : SVG.micOff }), muted ? 'เปิดเสียงของคนนี้' : 'ปิดเสียงของคนนี้'),
       h('button', { type: 'button', onclick: () => { hid ? hiddenU.delete(id) : hiddenU.add(id); close(); } },
         h('span', { html: ic(hid ? 'eye' : 'eyeoff') }), hid ? 'แสดงกล้อง จอ และรูปของคนนี้' : 'ซ่อนกล้อง จอ และรูปของคนนี้'),
+      ctx.openProfile ? h('button', { type: 'button', onclick: () => { closeRoom(); setTimeout(() => ctx.openProfile(id), 280); } }, h('span', { html: ic('users') }), 'ดูโปรไฟล์ (ย่อห้องอ่าน)') : '', // 0.57.32 ยังนั่งอ่านอยู่ แถบนับเวลาอยู่ข้างล่าง
       h('button.cancel', { type: 'button', onclick: close }, 'ปิด')));
 }
 function drawWho() { drawRoom(); overlay?.querySelector('.st-popbox button')?.focus(); }

@@ -15,6 +15,7 @@ import { toYMD } from '../domain/dates.js';
 import { isLive, streakOf } from '../domain/tasks.js';
 import { app, S, today, subj, urlOf } from './shared.js';
 import { reportSheet, profileMenu, setBlock, ensureTerms } from './safety.js';
+import { roomPeek } from './room.js';
 
 const pf = { cards: new Map(), saved: null, tab: 'notes', root: null, arg: '', busy: new Set() };
 const blobs = new Map(); // รูปของเพื่อน: owner/id → object URL
@@ -128,6 +129,7 @@ export function profileView(root, arg = '') {
   const stats = me ? [[local.length, 'โน้ต', toNotes], [c.friends, 'เพื่อน', friendsSheet], [streakOf(doneDays, today()), 'วันติดกัน', toStreak]]
     : [[c.shared, 'โน้ตที่แชร์', c.can_view && !c.blocked ? toNotes : null], [c.friends, 'เพื่อน', null]];
 
+  const peek = me || c.blocked ? null : roomPeek(c.id); // 0.57.32 อยู่ห้องเดียวกัน = เห็นสถานะและเรื่องงานในห้อง
   const swapping = me && Date.now() - (pf.tabAt || 0) < 350;
   let grid;
   if (me && pf.tab === 'saved') {
@@ -154,11 +156,12 @@ export function profileView(root, arg = '') {
     h('section.pf-top',
       face(c, 84, true), // 0.53.69 เพื่อนก็มีวงขอบรูปแบบเดียวกับโปรไฟล์ของฉัน
       h('div.pf-stats', stats.map(([n, l, go]) => h(go ? 'button.pf-stat' : 'div.pf-stat', go ? { type: 'button', onclick: go, 'aria-label': `${l} ${n ?? ''}` } : {}, h('b', n == null ? '–' : String(n)), h('small', l))))),
-    h('div.pf-who', h('b', c.name), c.bio ? h('p', c.bio) : ''),
+    h('div.pf-who', h('b', c.name), peek ? h('small.pf-st' + (peek.on ? '.on' : ''), [peek.status, peek.role].filter(Boolean).join(' · ')) : '', c.bio ? h('p', c.bio) : ''),
     me && !c.username ? h('button.pf-nudge', { onclick: editSheet }, h('span', { html: ic('spark') }), h('span', h('b', 'ตั้ง @ชื่อผู้ใช้'), h('small', 'ให้เพื่อนค้นเจอและแอดคุณได้')), h('i', { html: ic('right') })) : '',
     h('div.pf-btns', me
       ? [h('button.pbtn', { onclick: editSheet }, 'แก้โปรไฟล์'), h('button.pbtn', { onclick: friendsSheet }, c.incoming ? `คำขอเป็นเพื่อน ${c.incoming}` : 'แอดเพื่อน')]
       : c.blocked ? [h('button.pbtn', { id: 'pf-unblock', onclick: async () => { if (await setBlock(c, false)) refreshAll(); } }, 'เลิกบล็อก')] : [...relationButtons(c), shareBtn(c)]),
+    peek?.el || '',
     // 0.53.69 สลับแท็บ: เส้นใต้เลื่อนไปแท็บใหม่ · เนื้อหาเลื่อนเข้าจากฝั่งที่กด (เล่นเฉพาะตอนเพิ่งกด ไม่เล่นซ้ำตอนโหลดข้อมูลเสร็จ)
     h('div.pf-tabs' + (me ? '.two' : '') + (swapping ? '.slide' : ''), { role: 'tablist', style: { '--ti': tabIdx(pf.tab), '--tf': tabIdx(pf.tabFrom) } }, (me ? [['notes', 'โน้ต'], ['saved', 'เก็บไว้']] : [['notes', 'โน้ตที่แชร์']]).map(([t, l]) =>
       h('button', { role: 'tab', 'aria-selected': String(pf.tab === t || !me), onclick: () => { if (pf.tab !== t) switchTab(t); } }, l))),

@@ -204,13 +204,13 @@ async function load(force = false) {
     fillMinePhotos(v);
     syncMine(v);
     warmOthers();
-    if (rm.view) attachStudy({ live: getLive, view: () => rm.view, me: () => cloud().user()?.id, face,
+    if (rm.view) attachStudy({ openProfile, live: getLive, view: () => rm.view, me: () => cloud().user()?.id, face,
       setCard: async (c, status) => { if (await call('room_card_set', { p_card: c.id, p_status: status }, status === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน` : null)) load(true); } });
     studyChanged();
     if (rm.view) attachChat({ cloud: () => app.cloud, live: getLive, view: () => rm.view, face, myRole, roles: ROLES, dueText, cardIcon: c => c.photo ? photoInto(h('span.rm-th.ch-cic'), c.photo) : h('span.si-box.ch-cic', { html: subjIcon(subjectFor(c.subject) || { name: c.subject || '' }) }),
       cardPhoto: c => c.photo ? photoBtn(c.photo, c.title) : '', // 0.55 รูปกระดานบนหัวโพสต์ (คุยใต้งานแบบ X)
       logo: tag => roomLogo(rm.view.room, themePhoto, tag), // 0.53.14 รูปห้องบนหัวแชท + หน้าแนะนำตอนยังไม่มีใครคุย
-      profile: () => groupSheet(), // 0.53.23 แตะหัวแชท = โปรไฟล์กลุ่ม (แบบแอปแชท)
+      openProfile, profile: () => groupSheet(), // 0.53.23 แตะหัวแชท = โปรไฟล์กลุ่ม (แบบแอปแชท)
       setDone: async c => { const ok = await call('room_card_set', { p_card: c.id, p_status: 'done' }, `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน`); if (ok) load(true); return ok; }, online: m => online(m) || doingIds().has(m.id), rerender, notify: notifySheet, bell: chatBell });
   } catch (e) { rm.failAt = Date.now(); rm.off = !!e.offline; rm.retry = !!e.retryable; rm.err = e.offline ? (e.message.startsWith('เน็ตช้า') ? 'เน็ตช้ามาก โหลดห้องใหม่ไม่ทัน' : 'ออฟไลน์อยู่ ต่อเน็ตแล้วห้องจะโหลดเอง') : (e.message || 'โหลดห้องไม่ได้'); }
   finally {
@@ -684,7 +684,9 @@ export function roomView(root, arg) {
   const v = rm.view;
   root.classList.toggle('rm-stale', switching());
   markSeen(); navDot();
-  if (rm.after && rm.after.room === v.room.id && !rm.loading) { // ห้องจากแจ้งเตือนโหลดเสร็จแล้ว → เปิดแชทต่อ
+  const cb = history.state?.chatBack; // กลับจากโปรไฟล์ที่เปิดจากแชท → แชทเดิมเปิดต่อ
+  if (cb && onRoom()) { const { chatBack, ...rest } = history.state; history.replaceState(rest, ''); if (cb.room === v.room.id) rm.after = { room: cb.room, what: cb.card ? 'talk' : 'chat', id: cb.card || cb.chan, now: true }; }
+  if (rm.after && rm.after.room === v.room.id && (!rm.loading || rm.after.now)) { // ห้องจากแจ้งเตือนโหลดเสร็จแล้ว → เปิดแชทต่อ
     const go = rm.after; rm.after = null;
     setTimeout(() => {
       if (go.what === 'talk') { const c = v.cards.find(x => x.id === go.id); if (c) return openCardTalk(c); }
@@ -1222,28 +1224,25 @@ function addRoomSheet() {
     h('div.row2', h('button.btn.ghost', { onclick: () => { closeModal(); setTimeout(joinSheet, 320); } }, 'เข้าห้องด้วยรหัส'), h('button.btn.primary', { onclick: () => { closeModal(); setTimeout(createSheet, 320); } }, 'สร้างห้อง'))) });
 }
 /** รายชื่อสมาชิกแบบ Discord: ออนไลน์แยกตามยศ (หัวห้อง · ผู้ดูแล · คนจด · สมาชิก) แล้วต่อด้วยออฟไลน์ */
-/** 0.54.1 แตะหน้าเพื่อนในห้อง = การ์ดเล็กเรื่องงานในห้องนี้เท่านั้น (ไม่มีหน้าโปรไฟล์ · social อยู่แค่ในห้อง) · แตะหน้าตัวเอง = ไปหน้าฉัน */
-function memberCard(m) {
-  const v = rm.view; if (!v || !m) return;
-  if (m.me) { location.hash = '#/me'; return; }
+/** 0.57.32 เปิดโปรไฟล์ของเพื่อน (เจ้าของ: "ให้มันเปิดไปดูโปรไฟล์คนอื่นได้ด้วย") · back = มาจากแชท → กดกลับแล้วแชทเดิมเปิดต่อ (จำไว้ในประวัติของหน้าห้อง) */
+function openProfile(id, back = null) {
+  if (back && onRoom()) history.replaceState({ ...history.state, chatBack: { room: rm.view?.room.id, ...back } }, '');
+  location.hash = id === cloud()?.user()?.id ? '#/me' : '#/profile/' + id;
+}
+/** เรื่องของเพื่อนคนนี้ในห้องที่เปิดอยู่ (ใช้ในหน้าโปรไฟล์ · เดิมเป็นการ์ดเล็กแยก 0.54.1) · ไม่ได้อยู่ห้องเดียวกัน = null */
+export function roomPeek(id) {
+  const v = rm.view, m = v?.members.find(x => x.id === id); if (!m || m.me) return null;
   const open = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c));
-  const sent = open.filter(c => (c.done_by || []).includes(m.id)).length;
-  const posted = v.cards.filter(c => c.by_id === m.id).length;
-  const cur = v.cards.find(c => c.doing?.includes(m.id)), study = live?.online().get(m.id)?.study;
-  const on = online(m) || doingIds().has(m.id);
-  const status = cur ? 'กำลังทำงาน' : study ? 'นั่งอ่าน · ' + (study.what || 'อ่านทบทวน') : on ? 'ออนไลน์' : seenLine(m);
-  const go = fn => () => { closeModal(); setTimeout(fn, 320); };
-  openModal({ title: m.name, label: 'เพื่อนในห้อง', body: h('div.rmc',
-    h('div.rmc-who', face(m, 52), h('span', h('b.rn-' + roleOf(m), m.name), h('small' + (on ? '.on' : ''), [status, roleOf(m) !== 'member' ? ROLES[roleOf(m)][1] : ''].filter(Boolean).join(' · ')))),
-    cur ? h('button.rmc-now', { id: 'rmc-now', onclick: go(() => cardSheet(cur)) }, h('span.si-box', { html: subjIcon(subjectFor(cur.subject) || { name: cur.subject || '' }) }),
+  const sent = open.filter(c => (c.done_by || []).includes(m.id)).length, posted = v.cards.filter(c => c.by_id === m.id).length;
+  const cur = v.cards.find(c => c.doing?.includes(m.id)), study = live?.online().get(m.id)?.study, on = online(m) || doingIds().has(m.id);
+  const status = cur ? 'กำลังทำงาน' : study ? 'นั่งอ่าน · ' + (study.what || 'อ่านทบทวน') : on ? 'ออนไลน์' : !m.seen ? 'ยังไม่เคยเข้าแอป' : `ออนไลน์ล่าสุด ${seenLine(m)}${/[0-9]/.test(seenLine(m)) ? 'ที่แล้ว' : ''}`;
+  return { on, status, role: roleOf(m) !== 'member' ? ROLES[roleOf(m)][1] : '', el: h('section.pf-room', h('p.rm-grp', /^ห้อง/.test(v.room.name) ? `ใน${v.room.name}` : `ในห้อง ${v.room.name}`),
+    cur ? h('button.rmc-now', { id: 'rmc-now', type: 'button', onclick: () => cardSheet(cur) }, h('span.si-box', { html: subjIcon(subjectFor(cur.subject) || { name: cur.subject || '' }) }),
       h('span', h('b', 'กำลังทำ ' + cur.title), h('small', dueText(cur.due_date).text + (cur.status === 'done' ? ' · คุณส่งแล้ว' : ' · คุณก็ยังไม่ส่ง')))) : '',
-    h('div.rmc-nums', h('span', h('b', String(sent)), 'ส่งแล้วในห้องนี้'), h('span', h('b', String(Math.max(0, open.length - sent))), 'ยังไม่ส่ง'), h('span', h('b', String(posted)), 'การ์ดที่เพิ่ม')),
-    h('div.rmc-acts',
-      cur ? h('button.btn.ghost', { id: 'rmc-at', onclick: go(() => mentionInCard(cur, m.name)) }, '@ ถามใต้งานนี้') : '', // 0.55 ไม่มีแชทห้องแล้ว → @ ใต้งานที่เพื่อนกำลังทำ
-      cur && cur.status !== 'done' ? h('button.btn.primary', { id: 'rmc-join', onclick: go(() => cardSheet(cur)) }, 'ทำงานนี้ด้วยกัน')
-        : canManage(m) ? h('button.btn.ghost', { id: 'rmc-manage', onclick: () => memberActions(m) }, 'จัดการ') : ''),
-    cur && cur.status !== 'done' && canManage(m) ? h('button.linkbtn.rmc-mg', { id: 'rmc-manage', onclick: () => memberActions(m) }, 'จัดการสมาชิก') : '',
-    h('p.rmc-note', 'ไม่มีหน้าโปรไฟล์ · เห็นแค่เรื่องงานในห้องเดียวกัน')) });
+    h('div.rmc-nums', h('span', h('b', String(sent)), 'ส่งแล้ว'), h('span', h('b', String(Math.max(0, open.length - sent))), 'ยังไม่ส่ง'), h('span', h('b', String(posted)), 'การ์ดที่เพิ่ม')),
+    cur || canManage(m) ? h('div.rmc-acts',
+      cur ? h('button.btn.ghost', { id: 'rmc-at', onclick: () => mentionInCard(cur, m.name) }, '@ ถามใต้งานนี้') : '',
+      canManage(m) ? h('button.btn.ghost', { id: 'rmc-manage', onclick: () => memberActions(m) }, 'จัดการสมาชิก') : '') : '') };
 }
 /** @ชื่อเพื่อน ในช่องตอบใต้การ์ดงาน */
 async function mentionInCard(c, name) {
@@ -1261,7 +1260,7 @@ function memberList(v, sheet) {
   const groups = [...['head', 'mod', 'scribe', 'member'].map(r => [ROLES[r][1], on.filter(m => roleOf(m) === r), r]), ['ออฟไลน์', off, 'off']];
   const ago = m => { if (!m.seen) return 'ยังไม่เคยเปิดแอป'; const min = Math.round((Date.now() - Date.parse(m.seen)) / 60e3); return min < 1 ? 'เมื่อกี้' : min < 60 ? `${min} นาทีที่แล้ว` : min < 1440 ? `${Math.round(min / 60)} ชม.ที่แล้ว` : `${Math.round(min / 1440)} วันที่แล้ว`; };
   const status = m => doing.has(m.id) ? (live?.online().get(m.id)?.study ? 'นั่งอ่าน · ' + (live.online().get(m.id).study.what || 'อ่านทบทวน') : 'ทำ ' + (cardOf(m.id)?.title || 'งานของห้อง')) : online(m) ? 'ออนไลน์' : ago(m);
-  const go = m => { if (sheet) { closeModal(); setTimeout(() => memberCard(m), 320); } else memberCard(m); }; // 0.54.1 ไม่มีหน้าโปรไฟล์แล้ว
+  const go = m => { if (sheet) { closeModal(); setTimeout(() => openProfile(m.id), 320); } else openProfile(m.id); };
   return h('div.rm-members',
     groups.filter(([, ms]) => ms.length).map(([label, ms, r]) => [
       h('p.rm-grp.rg-' + r, r !== 'off' ? icon(ROLES[r][0]) : '', `${r !== 'off' && ROLES[r][0] ? ' ' : ''}${label} · ${ms.length}`),
@@ -1312,7 +1311,7 @@ function cardSheet(c) {
 function ownersRow(c) {
   const ms = (c.owners || []).map(memberById).filter(Boolean), mine = ms.some(m => m.me);
   return h('div.rm-owners', h('p.rm-grp', 'ใครทำส่วนนี้'),
-    h('div.rm-ownrow', ms.length ? ms.map(m => h('span.rm-ownchip', face(m, 22, false), m.me ? 'ฉัน' : m.name)) : h('span.rm-noown', h('span', { 'aria-hidden': 'true', html: ic('users') }), 'ยังไม่มีใครรับ'),
+    h('div.rm-ownrow', ms.length ? ms.map(m => h(m.me ? 'span.rm-ownchip' : 'button.rm-ownchip', m.me ? {} : { type: 'button', 'aria-label': 'ดูโปรไฟล์ ' + m.name, onclick: () => { closeModal(); setTimeout(() => openProfile(m.id), 320); } }, face(m, 22, false), m.me ? 'ฉัน' : m.name)) : h('span.rm-noown', h('span', { 'aria-hidden': 'true', html: ic('users') }), 'ยังไม่มีใครรับ'),
       h('button.btn.ghost.rm-ownme', { id: 'rm-own', onclick: async () => { closeModal(); if (await call('room_card_own', { p_card: c.id, p_on: !mine }, mine ? 'ถอนตัวแล้ว' : 'รับส่วนนี้แล้ว')) load(true); } }, mine ? 'ถอนตัว' : 'ฉันทำส่วนนี้')));
 }
 /** 0.32 การ์ดนัด: วัน เวลา ที่ไหน · ใครไปบ้าง · ไปแน่ / ไปไม่ได้ */

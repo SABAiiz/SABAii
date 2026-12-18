@@ -375,7 +375,7 @@ const ago = at => { const m = Math.max(0, Math.round((Date.now() - Date.parse(at
 function postHead(card, list) {
   const v = ctx.view(), by = card.by_id ? member(card.by_id) : null, n = list.filter(m => !m.deleted && !isBlocked(m.by)).length;
   return h('article.chx-post',
-    h('div.chx-row', by ? ctx.face(by, 40, false) : ctx.cardIcon(card),
+    h('div.chx-row', by && canSee(by.id) ? h('button.chx-by', { type: 'button', 'aria-label': 'ดูโปรไฟล์ ' + by.name, onclick: () => toProfile(by.id) }, ctx.face(by, 40, false)) : by ? ctx.face(by, 40, false) : ctx.cardIcon(card),
       h('div.chx-who', h('b', card.mine ? 'ฉัน' : card.by || by?.name || 'เพื่อน'), h('small', [card.created_at ? ago(card.created_at) : '', 'โพสต์งานในห้อง'].filter(Boolean).join(' · ')))),
     h('h2.chx-title', card.title),
     h('p.chx-meta', [card.subject, ctx.dueText(card.due_date).text].filter(Boolean).join(' · ')),
@@ -408,10 +408,17 @@ function receipt(m, here) {
   const label = all.length >= others ? 'อ่านแล้วทุกคน' : `อ่านแล้ว ${all.length} คน`;
   return h('button.ch-seen.mine.rc', { type: 'button', onclick: () => seenSheet(m), 'aria-label': `${label}: ${all.map(nameOf).join(', ')}` }, faces(here.length ? here : all), h('small', label));
 }
+/** 0.57.32 แตะรูปเพื่อนในแชท = หน้าโปรไฟล์ (เดิม = พิมพ์ @ชื่อ · ยัง @ ได้ด้วยการพิมพ์ @) · ปิดแชทก่อน แล้วกดกลับ = แชทเดิมเปิดต่อ */
+const canSee = id => !!ctx.openProfile && id !== me() && !!ctx.view()?.members.some(x => x.id === id);
+function toProfile(id) {
+  if (!canSee(id)) return;
+  const back = { chan: ch.cur, card: ch.card || null };
+  closeChat(); setTimeout(() => ctx.openProfile(id, back), 280);
+}
 /** แตะ "อ่านแล้ว" = ใครอ่านแล้ว · ใครยังไม่อ่าน */
 function seenSheet(m) {
   const read = readersOf(m), v = ctx.view(), not = (v?.members || []).filter(x => !x.me && x.id !== m.by && !isBlocked(x.id) && !read.includes(x.id));
-  const at = id => ch.reads.get(ch.cur)?.get(id), row = (x, t) => h('div.ch-rdrow', ctx.face(x, 32, false), h('b.ch-rdname', x.name), t ? h('small', hm(new Date(t))) : '');
+  const at = id => ch.reads.get(ch.cur)?.get(id), row = (x, t) => h(canSee(x.id) ? 'button.ch-rdrow' : 'div.ch-rdrow', canSee(x.id) ? { type: 'button', 'aria-label': 'ดูโปรไฟล์ ' + x.name, onclick: () => { closeModal(); setTimeout(() => toProfile(x.id), 320); } } : {}, ctx.face(x, 32, false), h('b.ch-rdname', x.name), t ? h('small', hm(new Date(t))) : '');
   openModal({ title: 'อ่านแล้ว', label: 'คนที่อ่านข้อความนี้', body: h('div.ch-rdbox',
     h('p.ch-prev', h('b', nameOf(m.by)), h('span', m.body || 'รูป')),
     h('p.rm-grp', `อ่านแล้ว · ${read.length}`), read.length ? read.map(id => row(member(id), at(id))) : h('p.muted', 'ยังไม่มีใครอ่าน'),
@@ -455,7 +462,7 @@ function msgView(m, join, list = [], fresh = null) {
   hold(props, m);
   if (cardNow()) return xView(m, who, r, mine, atMe, bub, props, fresh, !!chosenBy && !m.deleted);
   return h('article.ch-msg' + (mine ? '.mine' : '') + (join ? '.join' : '') + (atMe ? '.atme' : '') + (m.pending ? '.pend' : '') + (m.q && !m.deleted ? '.isq' : '') + (chosenBy && !m.deleted ? '.isbest' : '') + (m.photo && !m.body && !m.reply ? '.onlypic' : '') + (emojiOnly(m) ? '.emo' : '') + (fresh != null ? '.in' : ''), props,
-    mine ? '' : h('button.ch-av' + (join ? '.j' : ''), { onclick: e => { e.stopPropagation(); if (who.id === 'gone') return; const ta = ch.el?.querySelector('#ch-in'), at = '@' + who.name + ' '; if (ta && !ta.value.includes(at)) { ta.value = (ta.value ? ta.value.replace(/\s*$/, ' ') : '') + at; ta.focus(); ta.oninput?.(); } } /* 0.54.1 ไม่มีหน้าโปรไฟล์ แตะรูป = @ชื่อ */, 'aria-label': who.name, tabindex: join ? '-1' : null }, ctx.face(who, 28, false)), // 0.53.14 รูปทุกข้อความ แต่โชว์เฉพาะข้อความสุดท้ายของกลุ่ม (CSS)
+    mine ? '' : h('button.ch-av' + (join ? '.j' : ''), { onclick: e => { e.stopPropagation(); toProfile(who.id); }, 'aria-label': 'ดูโปรไฟล์ ' + who.name, tabindex: join ? '-1' : null }, ctx.face(who, 28, false)), // 0.53.14 รูปทุกข้อความ แต่โชว์เฉพาะข้อความสุดท้ายของกลุ่ม (CSS)
     h('div.ch-main',
       mine || join ? '' : h('div.ch-head', h('b', { style: { color: `oklch(var(--name-l, .47) .13 ${hueOf(who.id)})` } }, who.name) /* 0.53.30 ชื่อเพื่อนสีเดียวกับรูป */, r !== 'member' ? h('span.ch-role', ctx.roles[r][0] ? icon(ctx.roles[r][0]) : '', ' ' + ctx.roles[r][1]) /* 0.53.68 [0] เป็นชื่อไอคอนแล้ว (เดิมพิมพ์ "edit คนจด") */ : ''),
       h('div.ch-bub', bub),
@@ -469,7 +476,7 @@ function msgView(m, join, list = [], fresh = null) {
 function xView(m, who, r, mine, atMe, bub, props, fresh, best) {
   const love = (m.reactions || []).find(x => x.e === '❤️'), others = (m.reactions || []).filter(x => x.e !== '❤️');
   return h('article.ch-msg.chx' + (atMe ? '.atme' : '') + (m.pending ? '.pend' : '') + (m.q && !m.deleted ? '.isq' : '') + (best ? '.isbest' : '') + (fresh != null ? '.in' : ''), props,
-    h('span.ch-av', { 'aria-hidden': 'true' }, ctx.face(who, 36, false)),
+    canSee(who.id) ? h('button.ch-av', { type: 'button', 'aria-label': 'ดูโปรไฟล์ ' + who.name, onclick: e => { e.stopPropagation(); toProfile(who.id); } }, ctx.face(who, 36, false)) : h('span.ch-av', { 'aria-hidden': 'true' }, ctx.face(who, 36, false)),
     h('div.ch-main',
       h('div.ch-head', h('b', mine ? 'ฉัน' : who.name), r !== 'member' ? h('span.ch-role', ctx.roles[r][0] ? icon(ctx.roles[r][0]) : '', ' ' + ctx.roles[r][1]) : '', h('small', '· ' + ago(m.at))),
       h('div.ch-bub', bub.slice(0, -1)),

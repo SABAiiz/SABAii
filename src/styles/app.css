@@ -7070,3 +7070,7 @@ html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom
 /* ---- 0.57.31 โหมดมืด (สีอยู่ใน dark.css) : กันจอขาวแวบตอนเปิด + ท่ากวาดตอนสลับ ---- */
 html[data-theme="dark"], html[data-theme="dark"] body { background: #0F1420; color-scheme: dark; } html[data-theme="dark"] #boot { background: #0F1420; }
 html.theme-swap, html.theme-swap * { transition: none !important; } html.theme-swap::view-transition-old(root), html.theme-swap::view-transition-new(root) { animation: none; mix-blend-mode: normal; } html.theme-swap::view-transition-new(root) { z-index: 1; }
+/* ---- 0.57.32 โปรไฟล์เพื่อน: สถานะ + เรื่องงานในห้อง · รูปเพื่อนแตะได้ทุกที่ ---- */
+.pf-who .pf-st { display: block; margin-top: 2px; font: 500 13.5px var(--disp); color: var(--text-2); } .pf-who .pf-st.on { color: #16784B; }
+.pf-room { margin-top: 18px; } .pf-room .rmc-now { margin-top: 8px; background: #fff; box-shadow: var(--card-shadow); } .pf-room .rmc-nums { margin-top: 8px; } .pf-room .rmc-nums span { background: #fff; box-shadow: var(--card-shadow); padding: 11px 0; font-size: 13px; } .pf-room .rmc-nums b { font-size: 21px; font-family: var(--disp); }
+button.ch-rdrow { width: 100%; text-align: left; border-radius: 14px; } button.ch-rdrow:active { background: #EEF2F9; } .chx-by { flex: none; border-radius: 50%; } button:is(.chx-by, .ch-av, .rm-ownchip) { transition: scale .15s cubic-bezier(.2,.8,.2,1); } button:is(.chx-by, .ch-av, .rm-ownchip):active { scale: .94; }

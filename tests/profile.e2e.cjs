@@ -195,13 +195,13 @@ async function main() {
   check('ยอมรับคำขอของน้ำ → เป็นเพื่อนกัน', rel(ME, 'f3') === 'friend' && (await page.locator('.pf-flist').innerText()).includes('เพื่อน · 2'));
   await page.keyboard.press('Escape'); await wait(350);
 
-  // 0.54.1 ห้อง: แตะหน้าเพื่อน → การ์ดเล็กเรื่องงาน (ไม่มีหน้าโปรไฟล์แล้ว)
+  // 0.57.32 ห้อง: แตะเพื่อนในรายชื่อ → หน้าโปรไฟล์ มีสถานะและเรื่องงานในห้อง (เดิมเป็นการ์ดเล็ก 0.54.1)
   await page.locator('#nav a[data-r="room"]').click(); await page.waitForSelector('.rm2-tabs'); await wait(400);
   await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="people"]')?.click()); await wait(300);
-  await page.locator('.rm2-people .rm-mem', { hasText: 'ต้น' }).click(); await page.waitForSelector('.rmc'); await wait(400);
-  check('0.54.1 ห้อง › แตะหน้าต้น → การ์ดเรื่องงาน (ส่งแล้ว · ยังไม่ส่ง · การ์ดที่เพิ่ม) · ไม่ไปหน้าโปรไฟล์', await page.evaluate(() => location.hash) === '#/room' && await page.locator('.rmc-nums span').count() === 3 && !(await page.locator('.rmc').innerText()).includes('แชทห้อง') && !(await page.locator('.rmc').innerText()).includes('แอดเพื่อน'));
+  await page.locator('.rm2-people .rm-mem', { hasText: 'ต้น' }).click(); await page.waitForSelector('.pf-room'); await wait(400);
+  check('0.57.32 ห้อง › แตะต้น → หน้าโปรไฟล์ + เรื่องงานในห้อง (ส่งแล้ว · ยังไม่ส่ง · การ์ดที่เพิ่ม)', (await page.evaluate(() => location.hash)).startsWith('#/profile/') && await page.locator('.pf-room .rmc-nums span').count() === 3);
   await shot('pf-7b-room-friend');
-  await page.keyboard.press('Escape'); await wait(400);
+  await page.locator('#nav a[data-r="room"]').click(); await page.waitForSelector('.rm2-tabs'); await wait(400);
   await page.locator('.rm2-people .rm-mem', { hasText: '(ฉัน)' }).click(); await wait(600);
   check('0.54.1 แตะหน้าตัวเองในห้อง → หน้าฉัน', await page.evaluate(() => location.hash) === '#/me');
 

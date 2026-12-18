@@ -30,3 +30,5 @@ body.focus-on.nt-clean .npage { background: #0F1420; } body.focus-on.nt-clean #s
 #page > .rs-hd:not(.dk) :is(h1, .rs-name, .rs-sub) { color: #E0EAFF; }
 .rs-tile i { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #171D2B); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
 body, #boot { background: #0F1420; }
+/* แชท: พื้นหลังเข้มกว่าฟองและแถบบน/ล่าง (เดิมแปลงแล้วสว่างกว่า) */
+#chat { background: radial-gradient(circle at 1px 1px, rgba(196,212,255,.07) 1px, transparent 1.5px) 0 0 / 20px 20px, #0F1420; } #chat.x .ch-list { background: #0F1420; }
