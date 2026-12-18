@@ -48,7 +48,7 @@
         morph.classList.remove('melt', 'form');
         busy = false;
       }));
-    }, 950);
+    }, 420);
   }
   let wordTimer;
 
@@ -196,7 +196,7 @@
   function resetMotion() {
     reduce = motion.matches;
     clearInterval(wordTimer);
-    if (!reduce) wordTimer = setInterval(word, 4500);
+    if (!reduce) wordTimer = setInterval(word, 3000);
     if (reduce || matchMedia('(max-height: 600px)').matches) {
       for (const el of [painPin, ...notes]) {
         el.style.removeProperty('transform');
