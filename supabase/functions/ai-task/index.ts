@@ -11,7 +11,12 @@ const SB = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const MODEL = Deno.env.get("SABAII_AI_MODEL") || "claude-opus-5-5";
-const GEMINI_MODEL = Deno.env.get("SABAII_GEMINI_MODEL") || "gemini-flash-latest";
+// 0.62.2 วัดจริง 18 ธ.ค. 69: flash-latest (3.8 Flash) คิดนาน ~12 วิ + ตอบ 503 บ่อย · flash-lite-latest (3.5 Flash-Lite) ~1 วิ ผลถูกเท่ากัน
+//   → ใช้ lite ก่อน · ช้า/ล้ม/คนใช้เยอะ = ลอง Flash แบบคิดน้อย (thinkingLevel low ~4.5 วิ)
+const GEMINI_MODELS: { model: string; ms: number; extra?: Record<string, unknown> }[] = [
+  { model: Deno.env.get("SABAII_GEMINI_MODEL") || "gemini-flash-lite-latest", ms: 12_000 },
+  { model: "gemini-flash-latest", ms: 20_000, extra: { thinkingConfig: { thinkingLevel: "low" } } },
+];
 const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") || "";
 const CLAUDE_KEY = Deno.env.get("ANTHROPIC_API_KEY") || "";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -193,26 +198,41 @@ const GEMINI_SCHEMA = {
   },
 };
 async function askGemini(prompt: string, image: string): Promise<Out> {
+  let last: unknown = null;
+  for (const m of GEMINI_MODELS) {
+    try { return await geminiOnce(m.model, m.ms, m.extra || {}, prompt, image); }
+    catch (e) {
+      last = e;
+      if (e instanceof AiFail && e.kind === "refusal") throw e; // เนื้อหาไม่ผ่าน = รุ่นอื่นก็ไม่ผ่าน
+      console.error("gemini", m.model, e instanceof Error ? e.message : e);
+    }
+  }
+  throw last instanceof AiFail ? last : new AiFail("error", String(last));
+}
+async function geminiOnce(model: string, ms: number, extra: Record<string, unknown>, prompt: string, image: string): Promise<Out> {
   const parts: Record<string, unknown>[] = [];
   if (image) parts.push({ inline_data: { mime_type: "image/jpeg", data: image } });
   parts.push({ text: prompt });
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`, {
-    method: "POST",
-    headers: { "x-goog-api-key": GEMINI_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: SYSTEM }] },
-      contents: [{ role: "user", parts }],
-      generationConfig: { responseMimeType: "application/json", responseSchema: GEMINI_SCHEMA, maxOutputTokens: 4000 },
-    }),
-    signal: AbortSignal.timeout(45_000),
-  });
-  if (r.status === 429 || r.status === 503) throw new AiFail("busy", `gemini ${r.status}`);
-  if (!r.ok) throw new AiFail("error", `gemini ${r.status} ${(await r.text()).slice(0, 300)}`);
+  let r: Response;
+  try {
+    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST",
+      headers: { "x-goog-api-key": GEMINI_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: "user", parts }],
+        generationConfig: { responseMimeType: "application/json", responseSchema: GEMINI_SCHEMA, maxOutputTokens: 4000, ...extra },
+      }),
+      signal: AbortSignal.timeout(ms),
+    });
+  } catch (e) { throw new AiFail("busy", `${model} ${e instanceof Error ? e.message : e}`); } // หมดเวลา
+  if (r.status === 429 || r.status >= 500) throw new AiFail("busy", `${model} ${r.status}`);
+  if (!r.ok) throw new AiFail("error", `${model} ${r.status} ${(await r.text()).slice(0, 300)}`);
   const j = await r.json();
-  if (j?.promptFeedback?.blockReason) throw new AiFail("refusal", `gemini blocked ${j.promptFeedback.blockReason}`);
+  if (j?.promptFeedback?.blockReason) throw new AiFail("refusal", `${model} blocked ${j.promptFeedback.blockReason}`);
   const c = j?.candidates?.[0];
-  if (["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"].includes(c?.finishReason)) throw new AiFail("refusal", `gemini ${c.finishReason}`);
+  if (["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"].includes(c?.finishReason)) throw new AiFail("refusal", `${model} ${c.finishReason}`);
   const txt = (c?.content?.parts || []).filter((p: { text?: string; thought?: boolean }) => typeof p.text === "string" && !p.thought).map((p: { text: string }) => p.text).join("");
-  if (!txt) throw new AiFail("error", `gemini empty ${c?.finishReason}`);
-  try { return JSON.parse(txt); } catch { throw new AiFail("error", "gemini bad json"); }
+  if (!txt) throw new AiFail("error", `${model} empty ${c?.finishReason}`);
+  try { return JSON.parse(txt); } catch { throw new AiFail("error", `${model} bad json`); }
 }
