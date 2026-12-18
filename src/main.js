@@ -15,7 +15,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.63.1';
+globalThis.SABAII_VERSION = '0.64.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -140,7 +140,10 @@ async function boot() {
     const add = location.hash.match(/^#\/?add\/(camera|voice|text)$/);
     if (add) { history.replaceState(history.state, '', location.pathname + '#/home'); app.shortcut = add[1]; if (!needsOnboarding()) setTimeout(() => addTask(add[1], '', { shortcut: true }), 60); }
     const r = route(), key = r.name + '/' + (r.arg || '');
+    // 0.64 เร็วขึ้น: อ่าน/ตั้งตำแหน่งเลื่อน "ก่อน" เปลี่ยนเนื้อหา (ตอนนั้นหน้ายังจัดเสร็จอยู่ = ไม่ต้องคำนวณหน้าใหม่ทั้งหน้ากลางคัน)
+    //   หน้าที่ซ่อนอยู่ตั้งค่าไม่ได้ แต่ซ่อนได้ทางเดียวคือเปลี่ยนหน้า = ถูกตั้งเป็น 0 ไว้แล้วตอนออก
     const y = key === last ? page.scrollTop : 0;
+    if (key !== last && !page.hidden) page.scrollTop = 0;
     page.hidden = r.name === 'home';
     const entry = PAGES[r.name];
     if (views.has(r.name)) views.get(r.name)(page, r.arg);
@@ -161,9 +164,10 @@ async function boot() {
     if (key !== last) {
       navAway = false; document.title = `${TITLES[r.name]} · SABAii.com`;
       // 0.50 เปลี่ยนหน้า = เนื้อหาลอยขึ้นสั้น ๆ (ภาษาเดียวกับ StudentOS) · เฉพาะตอนเปลี่ยนหน้าจริง ข้อมูลอัปเดตในหน้าเดิมไม่กระตุก
-      if (r.name !== 'home') { page.classList.remove('enter'); void page.offsetWidth; page.classList.add('enter'); clearTimeout(page._enterT); page._enterT = setTimeout(() => page.classList.remove('enter'), 520); }
+      // 0.64 ไม่ถอดคลาสแล้วบังคับวาดใหม่ (void offsetWidth = คำนวณทั้งหน้าเพิ่มอีกรอบทุกครั้งที่แตะแท็บ) · เนื้อหาใหม่เป็นชิ้นใหม่ เล่นท่าเข้าเองอยู่แล้ว
+      if (r.name !== 'home') { page.classList.add('enter'); clearTimeout(page._enterT); page._enterT = setTimeout(() => page.classList.remove('enter'), 520); }
     }
-    page.scrollTop = y;
+    if (y) page.scrollTop = y;
     last = key;
     app.updateNav();
   }

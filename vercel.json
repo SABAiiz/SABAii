@@ -8,7 +8,7 @@
     }
   },
   "framework": null,
-  "installCommand": "",
+  "installCommand": "npm install --no-save --no-package-lock --no-audit --no-fund esbuild@0.25.12 || true",
   "buildCommand": "sh scripts/build-site.sh",
   "outputDirectory": "dist",
   "trailingSlash": true,

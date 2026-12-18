@@ -1,12 +1,14 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.63.1';
-const FONTS = 'sabaii-fonts'; // ฟอนต์ Google เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
+const CACHE = 'sabaii-v0.64.0';
+const FONTS = 'sabaii-fonts'; // ฟอนต์เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
+// 0.64 ฟอนต์อยู่ในแอปเอง (assets/fonts/ ชื่อไฟล์ไม่ซ้ำตามเนื้อไฟล์) · Anuphan ไทย+ละตินติดตั้งพร้อมแอป (SHELL) · ที่เหลือเก็บเมื่อหน้าใช้จริง
+const FONT_DIR = new URL('./assets/fonts/', self.location.href).href;
 const IMAGE_PATHS = ["./assets/previews/board.785a55d02e.webp","./assets/previews/chalk.1846127782.webp","./assets/previews/notes.ca6a900c26.webp","./assets/previews/sticky.c2acd3635f.webp"];
 const SHELL = [
   './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png',
-  './src/styles/app.css', './src/arrive.js', './src/boot.js', './src/main.js', './src/ui/glass.js', './src/ui/kit.js', './src/ui/qr.js', './src/features/share.js',
-  './src/ui/load-art.js',
+  './src/styles/app.css', './src/styles/fonts.css', './src/arrive.js', './src/boot.js', './src/main.js', './src/ui/glass.js', './src/ui/kit.js', './src/ui/qr.js', './src/features/share.js',
+  './src/ui/load-art.js', './assets/fonts/anuphan-2sDeZGxYgY7LkLT0mX4Dam--C70lZQ.woff2', './assets/fonts/anuphan-2sDeZGxYgY7LkLT0mWoDam--C70.woff2',
   './src/data/db.js', './src/data/store.js', './src/data/cloud.js', './src/data/profile.js', './src/data/sync.js', './src/data/live.js',
   './src/domain/dates.js', './src/domain/remind-parse.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/domain/quick.js', './src/ui/subject-icon.js',
   './src/features/shared.js', './src/features/home.js', './src/features/add.js', './src/features/ai.js', './src/features/tasks.js', './src/features/ads.js', './src/features/notebook.js', './src/features/room.js', './src/features/profile.js', './src/features/study.js', './src/features/chat.js', './src/features/roomtheme.js', './src/features/safety.js', './src/features/sketch.js', './src/features/me.js', './src/features/recap.js',
@@ -65,11 +67,15 @@ self.addEventListener('fetch', e => {
   if (request.method !== 'GET' || request.headers.has('Authorization') || request.headers.has('Range') || request.cache === 'no-store') return;
   const url = new URL(request.url);
   // 0.33 ฟอนต์ Google: ใช้ของที่เก็บไว้ทันที แล้วค่อยอัปเดตเบื้องหลัง — ไม่ต้องรอเน็ตก่อนวาดหน้า
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    const network = fetch(request).then(response => {
+  const localFont = url.href.startsWith(FONT_DIR) && url.pathname.endsWith('.woff2') && !shellUrls.has(url.href);
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com' || localFont) {
+    const fetchFont = () => fetch(request).then(response => {
       if (response.ok || response.type === 'opaque') { const copy = response.clone(); caches.open(FONTS).then(c => c.put(request, copy)).catch(() => {}); }
       return response;
     });
+    // 0.64 ฟอนต์ของแอปเอง: ชื่อไฟล์เปลี่ยนเมื่อเนื้อไฟล์เปลี่ยน → มีในเครื่องแล้วใช้เลย ไม่ต้องเช็กเน็ตซ้ำ
+    if (localFont) { e.respondWith(caches.open(FONTS).then(c => c.match(url.href)).catch(() => undefined).then(hit => hit || fetchFont())); return; }
+    const network = fetchFont();
     e.waitUntil(network.catch(() => {}));
     e.respondWith(caches.open(FONTS).then(c => c.match(request)).catch(() => undefined).then(hit => hit || network));
     return;
