@@ -2,6 +2,8 @@
 //   ฉันพูดเอง      : พูดสั้น ๆ ทีละงาน (เหมือนเดิม) · หลายบรรทัด = หลายงาน
 //   ครูกำลังสั่งงาน : ฟังยาว ๆ ท้ายคาบ · เบราว์เซอร์หยุดเองตอนเงียบ → ฟังต่อให้จนกว่าจะกดหยุด
 //                    แยกงานด้วย tasksFromSpeech · ทุกงานเก็บประโยคที่ครูพูดจริงเป็นโน้ต
+// 0.65 เข้าระบบ + ออนไลน์ = AI จัดงานจากที่พูดให้เงียบ ๆ (วิชา วันส่ง รายละเอียด) · ฉันพูดเอง: หยุดพูดแป๊บ · ครูพูด: ตอนหยุดฟัง/กดบันทึก (ไม่ถามทุกประโยค เปลืองโควตา)
+//   AI ล้ม/ออฟไลน์ = ตัวแกะในเครื่องแบบเดิม
 // ไม่เก็บไฟล์เสียง — Web Speech ของเบราว์เซอร์ถอดเสียงให้ (บน Chrome ส่งเสียงไปถอดที่เซิร์ฟเวอร์ของผู้ผลิตเบราว์เซอร์)
 import { h, toast, openModal, closeModal, badge } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
@@ -11,6 +13,7 @@ import { startListening, speechEngine } from './voice.js';
 import { app, S, subj } from './shared.js';
 import { subjChips, dayChips, dueText, sane } from './add.js';
 import { targetRow, sendToRoom } from './share.js';
+import { aiAuto } from './ai.js';
 
 export const MODES = { self: 'ฉันพูดเอง', teacher: 'ครูกำลังสั่งงาน' };
 export const listenMode = () => (S().prefs.listen_mode === 'teacher' ? 'teacher' : 'self');
@@ -39,15 +42,19 @@ export async function listenTask({ room = null } = {}) {
   const off = new Set();    // ครูพูด: งานที่ติ๊กออก (จำด้วยประโยคดิบ)
   let rec = null, listening = false, userStop = false, prefix = '', startedAt = 0, tick = null, saving = false, restarts = 0, failed = speechEngine() ? '' : 'unsupported';
 
+  const ai = aiAuto({ onResult: () => { if (preview.isConnected && !saving) paint(); } });
+  const said = () => ({ text: ta.value });
+  const keyOf = d => d.raw || d.title;
   function current() {
     const opts = { now: new Date(), subjects: S().subjects };
-    if (mode === 'teacher') return tasksFromSpeech(ta.value, opts).map(d => ({ ...d, subject_id: classSubj || d.subject_id }));
-    const ds = draftsFromText(ta.value, opts);
+    const r = ai.result(said());
+    if (mode === 'teacher') return (r?.drafts.length ? r.drafts : tasksFromSpeech(ta.value, opts)).map(d => ({ ...d, subject_id: classSubj || d.subject_id }));
+    const ds = r?.drafts.length ? r.drafts : draftsFromText(ta.value, opts);
     return ds.map(d => (ds.length === 1 ? { ...d,
       subject_id: ov.subject_id !== undefined ? ov.subject_id : d.subject_id,
       due_date: ov.due_date !== undefined ? ov.due_date : d.due_date } : d));
   }
-  const chosen = list => (mode === 'teacher' ? list.filter(d => !off.has(d.raw)) : list).filter(d => d.title);
+  const chosen = list => (mode === 'teacher' ? list.filter(d => !off.has(keyOf(d))) : list).filter(d => d.title);
 
   function paintStatus() {
     status.classList.toggle('bad', !listening && !!failed);
@@ -60,6 +67,7 @@ export async function listenTask({ room = null } = {}) {
     segBox.replaceChildren(...Object.entries(MODES).map(([k, v]) => h('button', { type: 'button', 'aria-pressed': String(k === mode), onclick: () => {
       if (k === mode) return;
       mode = k; off.clear(); app.store.setPref('listen_mode', k, false); paint();
+      if (!listening) ai.sched(said(), 0);
       if (k === 'teacher' && !listening && !saving && !failed) listen();
     } }, v)));
     ta.rows = mode === 'teacher' ? 4 : 2;
@@ -68,14 +76,14 @@ export async function listenTask({ room = null } = {}) {
     if (mode === 'teacher') {
       preview.replaceChildren(
         h('div.lsec', list.length ? `ได้ ${list.length} งาน` : ta.value.trim() ? 'ยังไม่เจองาน รอครูพูดต่อ หรือแก้ข้อความด้านบน' : 'ยังไม่ได้ยินงาน'),
-        ...list.map(d => h('label.qrow.lrow' + (off.has(d.raw) ? '.off' : ''),
-          h('input', { type: 'checkbox', checked: !off.has(d.raw), 'aria-label': `เก็บงาน ${d.title}`, onchange: e => { e.target.checked ? off.delete(d.raw) : off.add(d.raw); paint(); } }),
+        ...list.map(d => h('label.qrow.lrow' + (off.has(keyOf(d)) ? '.off' : ''),
+          h('input', { type: 'checkbox', checked: !off.has(keyOf(d)), 'aria-label': `เก็บงาน ${d.title}`, onchange: e => { e.target.checked ? off.delete(keyOf(d)) : off.add(keyOf(d)); paint(); } }),
           badge(subj(d.subject_id)),
-          h('div', h('b', d.title), h('small', dueText(d)), h('span.lquote', `ครูพูด: “${d.raw}”`)))),
+          h('div', h('b', d.title), h('small', dueText(d)), d.raw ? h('span.lquote', `ครูพูด: “${d.raw}”`) : d.description ? h('span.lquote.ldesc', d.description) : ''))),
         list.length ? h('div.lsec', 'วิชาของคาบนี้') : '',
         list.length ? subjChips(classSubj, id => { classSubj = id; paint(); }) : '');
     } else {
-      preview.replaceChildren(...list.map(d => h('div.qrow', badge(subj(d.subject_id)), h('div', h('b', d.title), h('small', dueText(d))))));
+      preview.replaceChildren(...list.map(d => h('div.qrow', badge(subj(d.subject_id)), h('div', h('b', d.title), h('small', dueText(d)), d.description ? h('span.lquote.ldesc', d.description) : ''))));
       if (list.length === 1) preview.append(
         subjChips(list[0].subject_id, id => { ov.subject_id = id; paint(); }),
         dayChips(list[0].due_date, d => { ov.due_date = d; paint(); }));
@@ -92,7 +100,7 @@ export async function listenTask({ room = null } = {}) {
     clearInterval(tick); tick = setInterval(paintStatus, 1000);
     const r = startListening({
       // ตัวฟังเก่าที่หยุดไปแล้ว (หยุด → ฟังต่อเร็ว ๆ) ส่ง onEnd มาทีหลังได้ → ไม่สนตัวเก่า ไม่งั้นทิ้งตัวใหม่ทั้งที่ไมค์ยังเปิด
-      onText: t => { if (rec !== r) return; ta.value = (prefix ? prefix + ' ' : '') + t; paint(); },
+      onText: t => { if (rec !== r) return; ta.value = (prefix ? prefix + ' ' : '') + t; paint(); if (mode === 'self') ai.sched(said(), 1300); },
       onEnd: (t, err) => {
         if (rec !== r) return;
         rec = null;
@@ -101,20 +109,22 @@ export async function listenTask({ room = null } = {}) {
         if (mode === 'teacher' && r.engine === 'web' && !(err && FATAL.has(err)) && restarts < 60) { restarts++; return listen(); }
         listening = false; clearInterval(tick);
         if (err && !ta.value.trim()) { failed = err; setTimeout(() => ta.focus(), 50); }
-        paintStatus();
+        paintStatus(); ai.sched(said(), 0);
       },
     });
     rec = r;
     paintStatus();
   }
-  function stop() { userStop = true; listening = false; clearInterval(tick); rec?.stop(); paintStatus(); }
+  function stop() { userStop = true; listening = false; clearInterval(tick); rec?.stop(); paintStatus(); if (!saving) ai.sched(said(), 0); }
 
   async function save() {
-    const list = chosen(current());
-    const items = list.map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework',
-      due_date: sane(d.due_date), due_time: d.due_time || null, source: mode === 'teacher' ? 'teacher' : 'voice', draft_key: `${key}-${i}` }));
-    if (!items.length || saving) return;
+    if (saving) return;
     saving = true; saveBtn.disabled = true; stop();
+    await ai.flush(said(), mode === 'teacher' ? 4000 : 2500); // AI ยังคิดอยู่ = รอแป๊บ (ไม่ทัน = ใช้ตัวแกะในเครื่อง)
+    const list = chosen(current());
+    const items = list.map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework', description: d.description || null,
+      due_date: sane(d.due_date), due_time: d.due_time || null, source: mode === 'teacher' ? 'teacher' : 'voice', draft_key: `${key}-${i}` }));
+    if (!items.length) { saving = false; saveBtn.disabled = false; return; }
     const roomId = tg.room();
     try {
       if (!tg.mine()) { closeModal(true); toast(`กำลังส่งให้ ${tg.roomName()}…`); return sendToRoom(roomId, items); }
@@ -124,7 +134,8 @@ export async function listenTask({ room = null } = {}) {
         const when = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         for (const t of saved) {
           const d = list[items.findIndex(x => x.draft_key === t.draft_key)];
-          if (d?.raw) await app.store.addAttachment(t.id, { kind: 'text', text: `ครูพูด · ${when}\n“${d.raw.slice(0, 1800)}”` });
+          const quote = d?.raw || ta.value.trim(); // AI จัดงาน = ไม่มีประโยคแยกต่องาน → เก็บที่ครูพูดทั้งหมด
+          if (quote) await app.store.addAttachment(t.id, { kind: 'text', text: `ครูพูด · ${when}\n“${quote.slice(0, 1800)}”` });
         }
       }
       closeModal(true);
@@ -133,14 +144,14 @@ export async function listenTask({ room = null } = {}) {
     } catch (e) { saving = false; saveBtn.disabled = false; toast(e.message || 'บันทึกไม่สำเร็จ'); }
   }
 
-  ta.addEventListener('input', () => { if (!listening) prefix = ta.value.trim(); paint(); });
+  ta.addEventListener('input', () => { if (!listening) prefix = ta.value.trim(); paint(); ai.sched(said()); });
   openModal({
     title: 'พูดงาน',
     body: h('div', segBox, h('div.lbar', status, toggleBtn), ta, preview, tg.el,
       h('p.lnote', 'ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้ (ต้องต่อเน็ต)')),
     foot: saveBtn,
     isDirty: () => !saving && !!ta.value.trim(),
-    onClose: () => { userStop = true; listening = false; clearInterval(tick); rec?.abort(); },
+    onClose: () => { userStop = true; listening = false; clearInterval(tick); rec?.abort(); ai.stop(); },
   });
   paint();
   listen();

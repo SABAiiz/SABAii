@@ -6162,3 +6162,4 @@ body.focus-on.nt-clean.nv-a #stage .nitem.sticky .nck { font-weight: 600; gap: .
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky .nck i { width: 1em; height: 1em; margin-top: .2em; border-radius: .28em; opacity: .7; }
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-content: safe center; }
 body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-content: flex-start; }
+.lquote.ldesc { white-space: pre-line; } /* 0.65 รายละเอียดจาก AI ในหน้า "พูดงาน" */

@@ -117,6 +117,13 @@ async function main() {
     const req = route.request(), p = new URL(req.url()).pathname;
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
+    if (p === '/functions/v1/ai-task') { // 0.65 AI ปลอม: ตอบเฉพาะชื่องานที่เทสต์รู้จัก · อื่น ๆ = ไม่มีงาน (แอปใช้ตัวแกะในเครื่อง)
+      const t = (req.postDataJSON() || {}).text || '';
+      const one = o => ({ note: '', tasks: [{ title: t, subject: '', type: 'homework', due_date: '', due_time: '', details: '', ...o }] });
+      const out = t === 'สอบย่อยบทที่ 4' ? one({ subject: 'เคมี', due_date: ymd(9), details: '• บทที่ 4 ทั้งบท' })
+        : t === 'ท่องศัพท์ unit 6' ? one({ subject: 'ฟิสิกส์', due_date: ymd(2), details: '• หน้า 40–42' }) : {};
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(out) });
+    }
     const rp = decodeURIComponent(p).match(/^\/storage\/v1\/object\/(authenticated\/)?room-photos\/(.+)$/);
     if (rp && req.method() === 'POST') { db.photos = { ...(db.photos || {}), [rp[2]]: req.postDataBuffer() }; return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: '{}' }); }
     if (rp) return db.photos?.[rp[2]] ? route.fulfill({ status: 200, contentType: 'image/jpeg', headers: cors, body: db.photos[rp[2]] }) : route.fulfill({ status: 400, headers: cors, body: '{}' });
@@ -252,6 +259,17 @@ async function main() {
   await shot('room-5-add');
   await page.click('#rm-card-go'); await wait(800);
   check('เพิ่มการ์ดให้ทั้งห้อง → ขึ้นในต้องทำ', db.cards.some(c => c.title === 'สอบย่อยบทที่ 4' && c.subject === 'ฟิสิกส์' && c.by === ME) && (await page.locator('.rm-cards').innerText()).includes('สอบย่อยบทที่ 4'));
+  const sq = db.cards.find(c => c.title === 'สอบย่อยบทที่ 4');
+  check('0.65 AI ไม่ทับวิชา/วันที่เลือกเอง · เติมรายละเอียดที่ยังว่างให้', sq?.subject === 'ฟิสิกส์' && sq?.due === ymd(4) && sq?.note === '• บทที่ 4 ทั้งบท', JSON.stringify(sq));
+  // 0.65 พิมพ์แค่ชื่อ → หยุดพิมพ์ → AI เติมวิชา วันส่ง รายละเอียดให้เอง
+  await page.locator('.rm-add').click(); await wait(350); await page.click('#rm-add-detail'); await wait(400);
+  await page.fill('#rm-card-title', 'ท่องศัพท์ unit 6'); await wait(1800);
+  check('0.65 เพิ่มการ์ด: พิมพ์ชื่อแล้ว AI เติมวิชา · วันส่ง · รายละเอียด', await page.locator('.rm-chips button[aria-pressed="true"]', { hasText: 'ฟิสิกส์' }).count() === 1
+    && (await page.inputValue('#rm-card-due')) === ymd(2) && (await page.inputValue('#rm-card-note')) === '• หน้า 40–42');
+  await shot('room-5a-add-ai');
+  await page.click('#rm-card-go'); await wait(900);
+  const ts = db.cards.find(c => c.title === 'ท่องศัพท์ unit 6');
+  check('0.65 การ์ดที่ AI ช่วยเติม → ห้องได้วิชา วันส่ง รายละเอียดครบ', ts?.subject === 'ฟิสิกส์' && ts?.due === ymd(2) && ts?.note === '• หน้า 40–42', JSON.stringify(ts));
   // 0.38 จดครั้งเดียว ได้ทั้งงานฉันและห้อง: ปุ่มเพิ่มการ์ด → 4 แบบเหมือนหน้าแรก → พิมพ์ภาษาพูด → การ์ดของห้อง + งานของฉัน ผูกกัน
   await page.locator('.rm-add').click(); await wait(400);
   check('เพิ่มการ์ด → เลือกจดได้ 4 แบบ (ถ่ายรูปกระดาน · พูด · พิมพ์ · แนบรูป) + แบบละเอียด', await page.locator('.rm-pk').count() === 4 && await page.locator('#rm-add-detail').count() === 1);

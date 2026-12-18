@@ -19,6 +19,7 @@ function fakeAI(body) {
   calls.push(body);
   const one = (o = {}) => ({ status: 200, body: { note: '', tasks: [{ title: body.text, subject: '', type: 'homework', due_date: '', due_time: '', details: '', ...o }] } });
   if (/quota/.test(body.text)) return { status: 403, body: { message: 'วันนี้ใช้ AI ครบแล้ว พรุ่งนี้ใช้ได้อีกนะ', limit: true } };
+  if (/ใบงาน 9/.test(body.text)) return one({ title: 'ใบงานที่ 9', subject: 'คณิตศาสตร์', due_date: ymd(1), details: '• ทำในสมุด' });
   if (/ใบงาน7/.test(body.text)) return one({ title: 'ใบงานที่ 7', subject: 'คณิตศาสตร์', due_date: ymd(2), details: '• ทำใบงานที่ครูแจกในคาบ\n• ส่งพรุ่งนี้' });
   if (/ครูฝาก/.test(body.text)) return { status: 200, body: { note: '', tasks: [
     { title: 'แบบฝึก 2.3 ข้อ 1–10', subject: 'คณิตศาสตร์', type: 'homework', due_date: ymd(3), due_time: '', details: '• ทำลงสมุด\n• เขียนวิธีทำด้วย' },
@@ -140,6 +141,29 @@ function fakeAI(body) {
   await page.fill('#add-text', 'quota test ส่งพรุ่งนี้'); await wait(1800);
   check('AI ใช้ไม่ได้ → ไม่มีข้อความเตือนเด้ง · ยังมีวันส่งจากตัวแกะ · บันทึกได้', !(await page.evaluate(() => document.querySelector('#toast.show')?.textContent || '')) && (await page.locator('.qchip[aria-pressed="true"]').allTextContents()).join('|').includes('พรุ่งนี้') && await page.locator('#add-save').isEnabled());
 
+
+  // 5b) 0.65 พูดงาน: ฉันพูดเอง → AI จัดชื่อ วิชา วันส่ง รายละเอียด · ครูพูด → แยกหลายงาน + เก็บที่ครูพูดทั้งหมดเป็นโน้ต
+  page.once('dialog', d => d.accept().catch(() => {}));
+  await page.goto('about:blank'); await page.goto(BASE + '#/home'); await page.waitForFunction(() => window.__sabaii?.state); await wait(500);
+  const vBase = (await tasks()).length;
+  await page.evaluate(() => { location.hash = '#/add/voice'; }); await page.waitForSelector('.modal.show #add-text'); await wait(600);
+  await page.evaluate(() => { const b = [...document.querySelectorAll('.lmode button')].find(x => x.textContent === 'ฉันพูดเอง'); if (b?.getAttribute('aria-pressed') !== 'true') b.click(); });
+  await page.fill('#add-text', 'เลขใบงาน 9 ส่งพรุ่งนี้นะ'); await wait(1800);
+  check('0.65 พูดงาน (ฉันพูดเอง): AI ตั้งชื่องาน + รายละเอียด', /ใบงานที่ 9/.test(await page.textContent('.qpreview')) && /ทำในสมุด/.test(await page.textContent('.qpreview')), await page.textContent('.qpreview'));
+  await shot('ai-09-voice-self');
+  await page.click('#add-save'); await wait(1200);
+  const v1 = (await tasks()).find(t => t.title === 'ใบงานที่ 9');
+  check('0.65 พูดงาน → บันทึกพร้อมวิชา วันส่ง รายละเอียด', v1?.subject === 'คณิตศาสตร์' && v1?.due_date === ymd(1) && v1?.description === '• ทำในสมุด', JSON.stringify(v1));
+  await page.evaluate(() => { location.hash = '#/home'; }); await wait(300);
+  await page.evaluate(() => { location.hash = '#/add/voice'; }); await page.waitForSelector('.modal.show #add-text'); await wait(600);
+  await page.evaluate(() => [...document.querySelectorAll('.lmode button')].find(x => x.textContent === 'ครูกำลังสั่งงาน')?.click()); await wait(300);
+  await page.fill('#add-text', LINE_MSG); await wait(1800);
+  check('0.65 ครูพูด: AI แยก 3 งาน พร้อมรายละเอียด', await page.locator('.qpreview .lrow').count() === 3 && /ทำลงสมุด/.test(await page.textContent('.qpreview')));
+  await shot('ai-10-voice-teacher');
+  await page.click('#add-save'); await wait(1500);
+  const vt = (await tasks()).filter(t => ['แบบฝึก 2.3 ข้อ 1–10', 'Workbook หน้า 32–33', 'รายงานกลุ่มเรื่องพืช'].includes(t.title));
+  const notes = await page.evaluate(() => window.__sabaii.state.tasks.filter(t => t.title === 'รายงานกลุ่มเรื่องพืช').flatMap(t => (window.__sabaii.state.attachments || []).filter(a => a.task_id === t.id).map(a => a.text || '')));
+  check('0.65 ครูพูด → 3 งาน + รายละเอียด · โน้ตเก็บที่ครูพูดทั้งหมด', vt.length >= 3 && vt.every(t => t.description) && (await tasks()).length === vBase + 4 && (!notes.length || notes.some(n => n.includes('วิทย์ทำรายงานกลุ่ม'))), JSON.stringify(notes).slice(0, 200));
 
   // 6) 0.62.1 iPhone: คีย์บอร์ดขึ้น (พื้นที่มองเห็นเหลือ 480px) → กล่อง "พิมพ์งาน" ต้องอยู่เหนือคีย์บอร์ด ไม่จมใต้คีย์บอร์ด
   page.once('dialog', d => d.accept().catch(() => {}));
