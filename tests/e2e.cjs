@@ -375,9 +375,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const cta = await tp.locator('.pane-note .fctl button').first().boundingBox();
     await swipe(195, cta.y + 20, 4, { steps: 18 });
     const top = await sheetTop();
-    check('นิ้ว: ดันการ์ดขึ้น (เริ่มบนปุ่มหลัก) → ชิดขอบจอบน', (await tst()).snapIdx === 2 && top === 0, `top=${top}`);
+    check('0.57.33 นิ้ว: ดันแผ่นงานขึ้น (เริ่มบนปุ่มหลัก) → รายละเอียดเต็มจอ ยังอยู่หน้าโน้ต', (await tst()).noteMode && (await tst()).detail && top === 0, `top=${top}`);
     check('นิ้ว: ลากผ่านปุ่มแล้ว ปุ่มไม่ถูกกด', (await tp.evaluate(() => window.__sabaii.state.tasks.filter(t => t.status === 'doing').length)) === 0);
     await tp.screenshot({ path: SHOTS ? `${SHOTS}/11-touch-top.png` : '/dev/null' }).catch(() => {});
+    await swipe(195, 20, 700); // ดึงแผ่นรายละเอียดลง แล้วปัดที่ป้าย = หน้าหลัก
+    const pk = await tp.locator('#note-peek').boundingBox(); await swipe(195, pk.y + pk.height / 2, 120);
+    check('0.57.33 นิ้ว: ปัดที่ป้าย "ปัดขึ้น · หน้าหลัก" → หน้าหลัก', (await tst()).snapIdx === 2 && !(await tst()).noteMode);
     await swipe(195, 330, 700);
     check('นิ้ว: เต็มจอแล้วดึงลงจากรายการ (อยู่บนสุด) → แผ่นลงตามนิ้ว', (await tst()).snapIdx < 2, `snap=${(await tst()).snapIdx}`);
     // 0.9.6: ลากนิ้วบนเมนูล่าง → เม็ดตามนิ้ว ปล่อยตรงไหนไปหน้านั้น · แตะเฉย ๆ ยังใช้ได้

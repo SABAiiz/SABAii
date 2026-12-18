@@ -725,10 +725,10 @@ body.note-mode.focus-on .pager i.on { background: var(--n-dot-b); }
 body.note-mode.focus-on .pager small { color: var(--n-dot-f); }
 body.note-mode.focus-on .peek { background: none; border: 0; box-shadow: none; color: var(--n-sub-f); }
 body.note-mode.nt-clean.focus-on .peek, body.note-mode.nt-book.focus-on .peek { color: #949CAE; }
-body:is(.note-mode, .mid-note).focus-on #sheet { background: var(--n-sheet-b); color: var(--n-ink-f); box-shadow: var(--n-sheet-sh-s); -webkit-backdrop-filter: none; backdrop-filter: none; }
-body:is(.note-mode, .mid-note).nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 28%, #0C0F17); }
-body:is(.note-mode, .mid-note).focus-on .grab { background: transparent; }
-body:is(.note-mode, .mid-note).focus-on .grab i { background: var(--n-track-b); }
+body.note-mode.focus-on #sheet { background: var(--n-sheet-b); color: var(--n-ink-f); box-shadow: var(--n-sheet-sh-s); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.note-mode.nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 28%, #0C0F17); }
+body.note-mode.focus-on .grab { background: transparent; }
+body.note-mode.focus-on .grab i { background: var(--n-track-b); }
 .fpane { color: var(--n-ink-f); }
 .fpane .ft h2 { color: var(--n-ink-f); }
 .fpane .ft h2 .ht { background: none; }
@@ -826,10 +826,10 @@ body.nt-book .fpaper { border: 2px solid #96A5C5; border-bottom: 0; box-shadow: 
 .sk-ins-imgs button.cls svg { color: #FD8E8A; }
 body.focus-on.nt-photo .npage::before { background: var(--ph, none) center / cover; filter: blur(42px) saturate(1.8) brightness(.8); }
 body.focus-on.nt-photo .npage .wash { background: linear-gradient(180deg, rgba(0,0,0,.18) 0%, transparent 22%, transparent 45%, color-mix(in srgb, var(--c0) 20%, rgba(8,10,16,.62)) calc(100% - var(--low))); }
-body:is(.note-mode, .mid-note).nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 20%, rgba(10,12,20,.5)); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+body.note-mode.nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 20%, rgba(10,12,20,.5)); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
 body.focus-on.nt-photo #stage .nitem:not(.empty) { box-shadow: 0 30px 60px -18px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.08); }
 body.nt-photo .fpaper { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-body:is(.note-mode, .mid-note).nt-book.focus-on #sheet::before { background: radial-gradient(circle at 50% 70%, #242935 0 3.2px, #2F457B 3.4px 5.4px, transparent 5.8px) 0 0 / 26px 22px repeat-x,
+body.note-mode.nt-book.focus-on #sheet::before { background: radial-gradient(circle at 50% 70%, #242935 0 3.2px, #2F457B 3.4px 5.4px, transparent 5.8px) 0 0 / 26px 22px repeat-x,
     linear-gradient(90deg, transparent 0 9px, #5A6379 9px 11px, transparent 11px) 0 0 / 26px 13px repeat-x; }
 body.nt-book .fbar { background: #171D2B
   repeating-linear-gradient(90deg, #2F457B 0 1.5px, transparent 1.5px 100%) 0 100% / 4% 5px repeat-x; }
@@ -2158,9 +2158,9 @@ body .rm-lanes.seg3 button[aria-selected="true"] sup { background: rgba(255,255,
 .kl-chip.tn-late { background: #D92D20; color: #fff; }
 .kl-chip:is(.tn-today, .tn-soon) { background: #FFC21A; color: #3D2A00; }
 .kl-chip.tn-later { background: #12805C; color: #fff; }
-body:is(.note-mode, .mid-note).nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 18%, rgba(10,12,20,.86)); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 -12px 32px rgba(0,0,0,.32); }
-body:is(.note-mode, .mid-note).nt-photo { --n-sub-b: rgba(255,255,255,.86); --n-sub-f: rgba(255,255,255,.86); --n-sub-s: rgba(255,255,255,.86); --n-sub-l: rgba(255,255,255,.86); --n-sub: var(--n-sub-l); --n-paper-sub-b: rgba(255,255,255,.8); --n-paper-sub-f: rgba(255,255,255,.8); --n-paper-sub-s: rgba(255,255,255,.8); --n-paper-sub-l: rgba(255,255,255,.8); --n-paper-sub: var(--n-paper-sub-l); --n-paper-b: rgba(255,255,255,.12); --n-paper-f: rgba(255,255,255,.12); --n-paper-s: rgba(255,255,255,.12); --n-paper-l: rgba(255,255,255,.12); --n-paper: var(--n-paper-l); }
-body:is(.note-mode, .mid-note).nt-photo .fpaper { box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+body.note-mode.nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 18%, rgba(10,12,20,.86)); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 -12px 32px rgba(0,0,0,.32); }
+body.note-mode.nt-photo { --n-sub-b: rgba(255,255,255,.86); --n-sub-f: rgba(255,255,255,.86); --n-sub-s: rgba(255,255,255,.86); --n-sub-l: rgba(255,255,255,.86); --n-sub: var(--n-sub-l); --n-paper-sub-b: rgba(255,255,255,.8); --n-paper-sub-f: rgba(255,255,255,.8); --n-paper-sub-s: rgba(255,255,255,.8); --n-paper-sub-l: rgba(255,255,255,.8); --n-paper-sub: var(--n-paper-sub-l); --n-paper-b: rgba(255,255,255,.12); --n-paper-f: rgba(255,255,255,.12); --n-paper-s: rgba(255,255,255,.12); --n-paper-l: rgba(255,255,255,.12); --n-paper: var(--n-paper-l); }
+body.note-mode.nt-photo .fpaper { box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
 .net-chip { background: #2F457B; color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,0.198); }
 .net-chip small { color: rgba(255,255,255,.74); border-left: 1px solid rgba(255,255,255,.24); }
 .net-chip.back { background: #12805C; box-shadow: 0 8px 22px rgba(0,0,0,0.198); }
@@ -2768,7 +2768,7 @@ body:not(.focus-on) #stage .nitem.empty { --n-ink-b: #2F457B; --n-ink-f: #E0EAFF
 body.note-mode.has-lib:not(.wall-on):not(.nt-book) #note-back { border-right-width: 1.5px; }
 body.note-mode.has-lib:not(.wall-on):not(.nt-book) #note-lib { border-left-width: 1.5px; }
 body.note-mode:not(.nt-book).has-lib:not(.wall-on) :is(#note-back, #note-lib), body.note-mode.focus-on:not(.nt-book).has-lib:not(.wall-on) :is(#note-back, #note-lib) { background: #171D2B; color: #E0EAFF; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px rgba(196,212,255,0.138), 0 6px 16px -8px rgba(0,0,0,0.36); }
-body:not(.note-mode):not(.mid-note) .grab { background: none; }
+body:not(.note-mode) .grab { background: none; }
 #page .kl-pcap.top .kl-chip { filter: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 #page .kl-pcap.top .kl-chip.tn-done { background: #193628; color: #88D9AB; box-shadow: none; }
 #page .kl-pcap.top .kl-chip.tn-done span { color: #67CB8D; }
@@ -2887,6 +2887,7 @@ html[data-theme="dark"] #boot { background: #0F1420; }
 .pf-room .rmc-now { background: #171D2B; box-shadow: var(--card-shadow-s); }
 .pf-room .rmc-nums span { background: #171D2B; box-shadow: var(--card-shadow-s); }
 button.ch-rdrow:active { background: #232937; }
+body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: rgba(4,7,16,0.8); color: #fff; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #0F1420 < การ์ด #171D2B < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #0F1420; --app-bg: #0F1420; --stage-b: #0F1420; --stage: #0F1420; --page: #0F1420; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */

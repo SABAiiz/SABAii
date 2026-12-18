@@ -1743,9 +1743,9 @@ body.note-mode.focus-on .peek { background: none; border: 0; box-shadow: none; c
 body.note-mode.nt-clean.focus-on .peek, body.note-mode.nt-book.focus-on .peek { color: #7A86A0; }
 
 /* ---------- แผ่นล่าง ---------- */
-body:is(.note-mode, .mid-note).focus-on #sheet { background: var(--n-sheet); color: var(--n-ink); box-shadow: var(--n-sheet-sh); border-radius: var(--n-sheet-r) var(--n-sheet-r) 0 0; -webkit-backdrop-filter: none; backdrop-filter: none; left: 0; right: 0; bottom: 0; transition: transform .34s cubic-bezier(.2,.8,.2,1), background-color .5s; }
-body:is(.note-mode, .mid-note).nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 28%, #0C0F17); }
-body:is(.note-mode, .mid-note).focus-on .grab { background: transparent; } body:is(.note-mode, .mid-note).focus-on .grab i { background: var(--n-track); }
+body.note-mode.focus-on #sheet { background: var(--n-sheet); color: var(--n-ink); box-shadow: var(--n-sheet-sh); border-radius: var(--n-sheet-r) var(--n-sheet-r) 0 0; -webkit-backdrop-filter: none; backdrop-filter: none; left: 0; right: 0; bottom: 0; transition: transform .34s cubic-bezier(.2,.8,.2,1), background-color .5s; }
+body.note-mode.nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 28%, #0C0F17); }
+body.note-mode.focus-on .grab { background: transparent; } body.note-mode.focus-on .grab i { background: var(--n-track); }
 body.note-mode.focus-on .pane-note { padding-top: 0; }
 .fpane { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; color: var(--n-ink); padding: 0 2px; }
 .fhead { display: flex; align-items: center; gap: 12px; }
@@ -1953,12 +1953,12 @@ body.nt-book .fpaper p { font-family: var(--hand); font-size: 17px; }
 /* ภาพ: รูปโน้ตเบลอเต็มจอเป็นพื้น · แผ่นล่างกระจกฝ้าเห็นรูปเบลอทะลุ — เหมือนอยู่ในรูป */
 body.focus-on.nt-photo .npage::before { content: ""; position: absolute; inset: -90px; background: var(--ph, none) center / cover; filter: blur(42px) saturate(1.8) brightness(.8); transform: scale(1.08); pointer-events: none; }
 body.focus-on.nt-photo .npage .wash { display: block; opacity: 1; background: linear-gradient(180deg, rgba(0,0,0,.18) 0%, transparent 22%, transparent 45%, color-mix(in srgb, var(--c0) 20%, rgba(8,10,16,.62)) calc(100% - var(--low))); }
-body:is(.note-mode, .mid-note).nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 20%, rgba(10,12,20,.5)); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); border-radius: 28px 28px 0 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
+body.note-mode.nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 20%, rgba(10,12,20,.5)); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); border-radius: 28px 28px 0 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
 body.focus-on.nt-photo #stage .nitem:not(.empty) { box-shadow: 0 30px 60px -18px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.08); }
 body.nt-photo .fpaper { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 
 /* สมุด: ห่วงสันสมุดตามขอบบนแผ่น · เส้นเวลาเป็นไม้บรรทัดมีขีด แถบเวลาเหมือนปากกาเน้นข้อความ */
-body:is(.note-mode, .mid-note).nt-book.focus-on #sheet::before { content: ""; position: absolute; z-index: 3; top: -10px; left: 30px; right: 30px; height: 22px; pointer-events: none;
+body.note-mode.nt-book.focus-on #sheet::before { content: ""; position: absolute; z-index: 3; top: -10px; left: 30px; right: 30px; height: 22px; pointer-events: none;
   background: radial-gradient(circle at 50% 70%, #F6F8FC 0 3.2px, #0B1B4D 3.4px 5.4px, transparent 5.8px) 0 0 / 26px 22px repeat-x,
     linear-gradient(90deg, transparent 0 9px, #8C96AE 9px 11px, transparent 11px) 0 0 / 26px 13px repeat-x; }
 body.nt-book .fbar { height: 16px; border-radius: 4px; background: #fff
@@ -5217,10 +5217,10 @@ html[data-size="tablet"] .kl-chip:is(.tn-late, .tn-today, .tn-soon, .tn-later) {
 /* 0.53.46 ป้าย "ปัดขึ้น · หน้าหลัก" รับการลากเอง (ไม่ให้เบราว์เซอร์เลื่อนหน้าแทน) */
 #note-peek { touch-action: none; }
 /* 0.53.47 แผ่นข้อมูลงาน (ธีมรูปถ่าย) เห็นชัดขึ้น: พื้นทึบขึ้นจนแยกจากพื้นหลังสีวิชา · มีเงาขอบบน · ตัวหนังสือรองสว่างขึ้น */
-body:is(.note-mode, .mid-note).nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 18%, rgba(10,12,20,.86));
+body.note-mode.nt-photo.focus-on #sheet { background: color-mix(in srgb, var(--fsc, #0A6CF1) 18%, rgba(10,12,20,.86));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 -12px 32px rgba(0,0,0,.32); }
-body:is(.note-mode, .mid-note).nt-photo { --n-sub: rgba(255,255,255,.86); --n-paper-sub: rgba(255,255,255,.8); --n-paper: rgba(255,255,255,.12); }
-body:is(.note-mode, .mid-note).nt-photo .fpaper { box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+body.note-mode.nt-photo { --n-sub: rgba(255,255,255,.86); --n-paper-sub: rgba(255,255,255,.8); --n-paper: rgba(255,255,255,.12); }
+body.note-mode.nt-photo .fpaper { box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
 body.note-mode.nt-photo .fsub { font-weight: 600; }
 
 /* =====================================================================================================
@@ -6436,14 +6436,12 @@ body.ob-open #nav { visibility: hidden; }
 
 /* ---- 0.56 แผ่นครึ่งจอ = การ์ดงานของโน้ตด้านบน (เจ้าของ: "ครึ่งนี้อยากให้เป็นหน้าโน้ต") ----
    ซ่อนหน้าจดงาน โชว์การ์ดงาน (ชื่อ · วันส่ง · เริ่มทำ · โน้ต) สูงเท่าแผ่นที่โผล่ · คำใบ้ "ดึงขึ้น · จดงานใหม่" ลูกศรชี้ขึ้น */
-body.mid-note .pane-home { opacity: 0; pointer-events: none; }
-body.mid-note .pane-note { opacity: 1; pointer-events: auto; height: calc(var(--midvis) - 34px); padding-top: 40px; }
 /* 0.56.1 ลื่นตอนลาก: ความทึบตามนิ้ว (JS) ไม่หน่วงตามหลัง · ระยะเว้นบนของการ์ดค่อย ๆ ยุบตอนเข้าหน้าโน้ต (เดิมกระโดด 40px) */
 #sheet.dragging .pane { transition: none; } #sheet.dragging .pane-note { transition: padding-top .3s cubic-bezier(.2,.8,.2,1); }
 .pane-note { transition: opacity .2s, padding-top .3s cubic-bezier(.2,.8,.2,1); }
 .grab .hint.up::before { rotate: 180deg; }
 /* 0.56.1 แผ่นตามนิ้วทันทีตอนลาก (เจ้าของ: "ติด ๆ ขัด ๆ"): กฎธีมโน้ตของ #sheet ใส่ transition ที่ชนะ #sheet.dragging → แผ่นไหลตามหลังนิ้ว ~0.3 วิ */
-body:is(.note-mode, .mid-note).focus-on #sheet.dragging { transition: none; }
+body.note-mode.focus-on #sheet.dragging { transition: none; }
 
 /* ── 0.57 คลัง: พื้นม่วงอ่อนมาก (สีเดียวกับรางแท็บ) + บอร์ดแบบ Pinterest · เจ้าของเลือกแบบ "โน้ต" (mockups/sabaii-klang-notes-v2)
    การ์ดรูป = รูปเปล่า + ป้ายวันส่งเดิม · การ์ดข้อความ = ขาวเรียบ 3 ระดับ (วันส่ง → ชื่อ → ตัวอย่าง) · ใต้การ์ด: ชื่อ/วิชา + วงติ๊ก
@@ -6781,8 +6779,8 @@ body.note-mode:not(.nt-book).has-lib:not(.wall-on) :is(#note-back, #note-lib), b
 /* หน้าแรก: วันที่ + รูปโปรไฟล์ขึ้นไปแถวเดียวกับป้าย "ดึงลง" */
 .pane-home, #sheet .pane-home { top: 8px; }
 #sheet.full .pane-home { top: calc(8px + env(safe-area-inset-top, 0px)); }
-body:not(.note-mode):not(.mid-note) .grab { position: absolute; left: 50%; top: 0; transform: translateX(-50%); background: none; transition: opacity .18s, visibility .18s; }
-body:not(.note-mode):not(.mid-note) #sheet.scrolled.full .grab { opacity: 0; visibility: hidden; }
+body:not(.note-mode) .grab { position: absolute; left: 50%; top: 0; transform: translateX(-50%); background: none; transition: opacity .18s, visibility .18s; }
+body:not(.note-mode) #sheet.scrolled.full .grab { opacity: 0; visibility: hidden; }
 @media (max-width: 430px) { .grab .hint { font-size: 13px; padding: 4px 11px 4px 8px; gap: 4px; } .pane-home .hdate { font-size: 13px; } }
 /* คลัง: ป้าย + ชื่องานแถวเดียวกัน อยู่นอกรูป */
 .kl-pin { container-type: inline-size; }
@@ -7074,3 +7072,8 @@ html.theme-swap, html.theme-swap * { transition: none !important; } html.theme-s
 .pf-who .pf-st { display: block; margin-top: 2px; font: 500 13.5px var(--disp); color: var(--text-2); } .pf-who .pf-st.on { color: #16784B; }
 .pf-room { margin-top: 18px; } .pf-room .rmc-now { margin-top: 8px; background: #fff; box-shadow: var(--card-shadow); } .pf-room .rmc-nums { margin-top: 8px; } .pf-room .rmc-nums span { background: #fff; box-shadow: var(--card-shadow); padding: 11px 0; font-size: 13px; } .pf-room .rmc-nums b { font-size: 21px; font-family: var(--disp); }
 button.ch-rdrow { width: 100%; text-align: left; border-radius: 14px; } button.ch-rdrow:active { background: #EEF2F9; } .chx-by { flex: none; border-radius: 50%; } button:is(.chx-by, .ch-av, .rm-ownchip) { transition: scale .15s cubic-bezier(.2,.8,.2,1); } button:is(.chx-by, .ch-av, .rm-ownchip):active { scale: .94; }
+/* ---- 0.57.33 รายละเอียดงาน: ลากแผ่นขึ้น = เต็มจอ · ครึ่งจอ/เต็มจอมีป้ายบอกทาง · ลากแล้วตัวหนังสือไม่โดนคลุม ---- */
+#sheet, #note-ui { -webkit-user-select: none; user-select: none; } #sheet :is(input, textarea) { -webkit-user-select: text; user-select: text; }
+body.note-mode.focus-on #sheet:is(.detail, [data-snap="mid"]) .pane-note { padding-top: 42px; } body.note-mode #sheet:is(.detail, [data-snap="mid"]):not(.dragging) .grab .hint { opacity: 1; }
+body.note-mode #sheet.full .pane-note.fit { height: calc(var(--pane-vis, var(--low)) - 34px - env(safe-area-inset-top, 0px)); }
+body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: rgba(11,18,40,.62); color: #fff; border-radius: 999px; bottom: calc(var(--sheet-vis) + 12px); }

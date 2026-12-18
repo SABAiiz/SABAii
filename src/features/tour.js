@@ -82,7 +82,7 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
   async function stageFor(sc) {
     if (sc.on === where) return;
     const prev = where; where = sc.on;
-    if (sc.on === 'note' || sc.on === 'detail') { if (!document.body.classList.contains('note-mode')) { setSnap(0); await wait(560); } tourDetail(); }
+    if (sc.on === 'note' || sc.on === 'detail') { if (!document.body.classList.contains('note-mode') || homeState().snapIdx) { setSnap(0); await wait(560); } tourDetail(); }
     else { setSnap(sc.on === 'mid' ? 1 : 2); await wait(prev ? 480 : 60); }
   }
 
