@@ -1,4 +1,4 @@
-/* SABAii.com 0.4 — ธีมสว่างอย่างเดียว (เจ้าของสั่ง 17 พ.ย. 69) · สีตามโลโก้ Student OS: กรมท่า #0B1B4D (ตัวหนังสือ/ปุ่มเข้ม) + ฟ้าสด #0A6CF1 (ปุ่มลงมือ/จุดเด่น)
+/* SABAii.com 0.4 — ธีมสว่างเป็นค่าเริ่มต้น · โหมดมืด = dark.css สร้างจากไฟล์นี้ (0.57.31) แก้สีในนี้แล้วรัน node scripts/dark-theme.mjs · สีตามโลโก้ Student OS: กรมท่า #0B1B4D (ตัวหนังสือ/ปุ่มเข้ม) + ฟ้าสด #0A6CF1 (ปุ่มลงมือ/จุดเด่น)
    ชื่อตัวแปร --green ยังใช้เป็น "สีปุ่มลงมือ" เพื่อให้ย้ายกลับไปแอปหลักได้ง่าย */
 :root {
   --blue: #0A6CF1; --blue-deep: #0B1B4D; --blue-light: #E7F0FE;
@@ -7067,3 +7067,6 @@ html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom
 /* ยกแถววิชา */
 .subjrow.drag { animation: sjLift .24s cubic-bezier(.2,.8,.2,1); } @keyframes sjLift { from { scale: .975; box-shadow: 0 0 0 0 #fff, 0 0 0 0 rgba(10,108,241,0); } 60% { scale: 1.015; } }
 @media (prefers-reduced-motion: reduce) { .odo .r > bdi, .dec-ok, .rm-onfaces.fan .rm-face, .subjrow.drag { animation: none !important; } .odo .r::before { content: none; } :is(.kl-chk, .kl-stamp, .t-ok, .cp-ok, .tdone) svg path { animation: none !important; stroke-dashoffset: 0 !important; } .t-plate, :is(.rm-onfaces, .rm-faces) .rm-face { transition: opacity .15s; } }
+/* ---- 0.57.31 โหมดมืด (สีอยู่ใน dark.css) : กันจอขาวแวบตอนเปิด + ท่ากวาดตอนสลับ ---- */
+html[data-theme="dark"], html[data-theme="dark"] body { background: #0F1420; color-scheme: dark; } html[data-theme="dark"] #boot { background: #0F1420; }
+html.theme-swap, html.theme-swap * { transition: none !important; } html.theme-swap::view-transition-old(root), html.theme-swap::view-transition-new(root) { animation: none; mix-blend-mode: normal; } html.theme-swap::view-transition-new(root) { z-index: 1; }

@@ -15,7 +15,7 @@ import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 
-globalThis.SABAII_VERSION = '0.57.30';
+globalThis.SABAII_VERSION = '0.57.31';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -107,7 +107,6 @@ async function boot() {
     await afterSignIn(cloud.user()); // ล้างแล้วเปิดใหม่ · หรือยกเลิก = ออกจากระบบ (หน้าเข้าสู่ระบบขึ้นแทน)
     return;
   }
-  document.documentElement.dataset.theme = 'light';
   if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', 'เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) งานจะหายเมื่อปิดหน้า'));
 
   const page = $('#page'), nav = $('#nav');

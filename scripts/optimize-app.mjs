@@ -47,6 +47,7 @@ export function staticGraph(entry) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  const darkFile = join(APP, 'src/styles/dark.css'); if (existsSync(darkFile)) writeFileSync(darkFile, minifyCss(readFileSync(darkFile, 'utf8')));
   const cssFile = join(APP, 'src/styles/app.css');
   const before = readFileSync(cssFile, 'utf8');
   const after = minifyCss(before);

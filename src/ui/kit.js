@@ -348,6 +348,20 @@ function smoothHeight(box) {
   return () => ro.disconnect();
 }
 
+/* ---------- 0.57.31 สลับธีม: สีใหม่กวาดเป็นวงจากจุดที่แตะ ---------- */
+/** at = ปุ่มที่แตะ · เบราว์เซอร์ไม่รองรับ/ลดการเคลื่อนไหว/ชุดสีมืดยังโหลดไม่เสร็จ = เปลี่ยนทันที */
+export function themeWipe(at, change) {
+  const root = document.documentElement, r = at?.getBoundingClientRect?.();
+  if (!document.startViewTransition || calmMotion() || document.hidden || !r?.width || !document.getElementById('dark-css')?.sheet) return change();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  root.classList.add('theme-swap');
+  let did = false; const run = () => { if (!did) { did = true; change(); } };
+  const t = document.startViewTransition(run);
+  setTimeout(() => { if (!did) { t.skipTransition(); run(); } }, 500); // เบราว์เซอร์ไม่วาดเฟรม (แท็บอยู่ข้างหลัง) = เปลี่ยนเลย ไม่ค้าง
+  t.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  t.finished.finally(() => root.classList.remove('theme-swap'));
+}
+
 /* ---------- 0.57.30 ตัวเลขหมุน + ตัวหนังสือถอดรหัส · เนื้อความจริงอยู่ในหน้าเสมอ ท่าวาดทับด้วย CSS (โปรแกรมอ่านจอ/คัดลอก = ค่าจริง) ---------- */
 const odoAt = new Map(), ODO_MS = 480;
 /** เลขที่เปลี่ยน = หมุนเฉพาะหลักที่เปลี่ยน (เพิ่ม = ขึ้น · ลด = ลง) · key จำค่าเดิม หน้าวาดใหม่กลางทางก็หมุนต่อ */
@@ -551,7 +565,7 @@ export function inkOf(color = '#69778F') {
   for (let k = .95; k > 0; k -= .05) { const ink = c.map(v => v * k); if (ratio(ink, bg) >= 4.5) return toHex(ink); }
   return '#000000';
 }
-export const badge = s => h('span.badge', { style: { background: tintOf(s), color: inkOf(s?.color || '#69778F') }, 'aria-hidden': 'true' }, shortOf(s));
+export const badge = s => h('span.badge', { style: { background: tintOf(s), color: inkOf(s?.color || '#69778F'), '--bc': s?.color || '#69778F' }, 'aria-hidden': 'true' }, shortOf(s));
 
 /* ---------- 0.52 ตัวบอก "กำลังรอ" ชุดเดียวทั้งแอป (เจ้าของส่งภาพ 8 แบบมา) ----------
    ใช้เฉพาะที่แอปรอของจริง (เครือข่าย กล้อง การซิงก์) · ทุกแบบมีข้อความให้โปรแกรมอ่านจอ · ลดการเคลื่อนไหว = นิ่ง */

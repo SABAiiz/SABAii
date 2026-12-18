@@ -1,0 +1,32 @@
+/* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #0F1420 < การ์ด #171D2B < ช่องในการ์ด ---- */
+:root { color-scheme: dark; --app-bg-b: #0F1420; --app-bg: #0F1420; --stage-b: #0F1420; --stage: #0F1420; --page: #0F1420; }
+/* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
+.badge { color: color-mix(in oklab, var(--bc, #8A94A8) 45%, #FFFFFF) !important; }
+.list-btn .mi { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #171D2B); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
+/* แก้วของธีมสว่างเป็นแสงสะท้อนขาว → บนมืดกลายเป็นฝ้าเทา จึงใช้พื้นเรียบแทน */
+:root { --rg-spec-b: none; --rg-spec: none; }
+#nav, html[data-size="tablet"] #nav { background: none; } #nav > .nav-glass { background: rgba(23,29,43,.9); box-shadow: inset 0 0 0 1px rgba(196,212,255,.14), 0 10px 22px -16px rgba(0,0,0,.6); }
+#nav.lg-on:not(.away) > .nav-glass { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+#nav a[aria-current="page"] svg, #nav.drag a.over svg { filter: none; }
+.pane-home .tile .ta-wave i { background: rgba(255,255,255,.9); }
+/* ปุ่มหลักของห้องใช้สีห้องที่โค้ดใส่มา (เข้มมาก) → ยกให้เห็นบนพื้นมืด */
+.rm2-acts .rm-q.rm-add { background: color-mix(in oklab, var(--tdeep, #0B1B4D) 62%, #6E8BE0); color: #fff; }
+/* กระดาษโน้ตแปะ: สีวิชาเข้ม ตัวหนังสือสว่าง (สูตร oklch(from …) อยู่นอกตัวแปลง) */
+#stage .nitem.sticky { --pp-b: oklch(from var(--c0, #F5C542) .34 .055 h); } body.nt-clean #stage .nitem.sticky { --pp-b: oklch(from var(--c0, #F5C542) .32 .05 h); }
+body.focus-on.nt-clean .npage { background: #0F1420; } body.focus-on.nt-clean #stage .nitem:not(.empty) { border-color: #2A3347; }
+:root { --name-l: .8; } /* สีชื่อเพื่อนในแชท (โทนตามคน ความสว่างตามธีม) */
+.ch-tag.q { color: #3A2A00; }
+.sk-sizes i { box-shadow: 0 0 0 1.5px rgba(255,255,255,.45); } /* จุดขนาดปากกาสีเข้มบนแถบมืด */
+/* รูปคนไม่มีภาพ: พื้นพาสเทลตามชื่อ ตัวอักษรต้องเข้ม */
+.rm-face b { color: #14213F; } .rm-more .rm-face b { color: #E0EAFF; }
+/* ไอคอนพื้นพาสเทลที่โค้ด/ธีมใส่สีมา */
+.rs-i, #rs-notify .rs-i { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #171D2B); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
+/* ปกห้อง/หัวตั้งค่าห้องที่ไม่มีรูป: สีห้องผสมพื้นมืด (เดิมพาสเทลสว่างทั้งแผ่น) */
+#page > .rs-hd:not(.dk), .rm-cover:not(.has-ph) { --tink: #E0EAFF !important; background: color-mix(in oklab, var(--tb, #8AA4E8) 20%, #151B29); } #page > .rs-hd:not(.dk) .rs-back { background: rgba(255,255,255,.12); color: #E0EAFF; }
+/* หน้าเต็มจอ: พื้นระดับเดียวกับหน้าแอป */
+#login, .ob { background: #0F1420; } #login path[fill="#000"] { fill: #FFFFFF; } .obf-s { filter: brightness(1.5) saturate(.8); }
+.si text, .si-box text { fill: currentColor; }
+.rm-cover:not(.has-ph) .rm-cv-bg { background: color-mix(in oklab, var(--tb, #8AA4E8) 20%, #151B29); } .rm-cover:not(.has-ph) :is(.rm-title, .rm-title h1, .rm-pre, .rm-sec) { color: #E0EAFF; }
+#page > .rs-hd:not(.dk) :is(h1, .rs-name, .rs-sub) { color: #E0EAFF; }
+.rs-tile i { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #171D2B); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
+body, #boot { background: #0F1420; }
