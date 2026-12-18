@@ -7046,3 +7046,6 @@ html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom
 .rm-sheet-actions .btn.danger { background: #FFF1EF; color: #B3261E; box-shadow: inset 0 0 0 1.5px #D9695F; } .rm-sheet-actions .btn.danger:active { background: #FBDEDA; } .rm-sheet-actions .btn > span { display: grid; }
 .rm-inmine { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; border-radius: 16px; background: #DDF3E6; color: #0B6B43; font: 700 15.5px var(--disp); } .rm-inmine span { display: grid; } .rm-inmine svg { width: 18px; height: 18px; stroke-width: 3; }
 .rm-ownrow { gap: 10px; } .rm-noown { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 52px; padding: 0 14px 0 12px; border-radius: 16px; background: #E9EEF8; color: #26365F; font: 700 14.5px var(--disp); } .rm-noown span { display: grid; } .rm-noown svg { width: 19px; height: 19px; }
+/* ---- 0.57.29 แชท: อิโมจิจริง · 8 ตัวพอดีจอแคบ ---- */
+.ch-mbar button { flex: 0 1 44px; min-width: 0; } .ch-mbar .emj { line-height: 1.2; }
+@media (max-width: 400px) { .ch-mbar { gap: 0; } .ch-mbar .emj { font-size: 25px; } }

@@ -6,7 +6,7 @@
 //   · ปุ่มถามสำเร็จรูป 1 แตะ · ถาม "ส่งวันไหน/ใครเสร็จ" → แอปตอบจากการ์ดให้เอง
 //   · อีโมจิใต้ข้อความ · ส่งรูป · แก้ไข/ลบ · "… กำลังพิมพ์" · เลขยังไม่อ่าน + เลข @ ถึงฉัน · หัวห้อง/ผู้ดูแลลบข้อความใครก็ได้ เพิ่ม/แก้ช่องได้
 //   หลังบ้าน: supabase/migrations/20261202_0014_room_chat.sql (room_chat_* · room_channel_*) · ส่งสดผ่านช่องเดียวกับห้อง (data/live.js: broadcast "chat" / "typing")
-import { h, ic, icon, glyph, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, floatLabel } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, floatLabel } from '../ui/kit.js';
 import { smallPhoto } from '../data/cloud.js';
 import { pickImage, prepareImage } from './images.js';
 import { viewPhoto } from './add.js';
@@ -15,7 +15,7 @@ import { reportSheet, setBlock, isBlocked, loadBlocks, onBlocks, ensureTerms } f
 // 0.53.28 เจ้าของ: "ทำให้เป็นอีโมจิที่ใช้จริง อีโมจิพื้นฐาน" → อีโมจิจริงของเครื่อง (ชุดพื้นฐานแบบแอปแชท 6 ตัว + 🔥 🙏) แทนไอคอนเส้นของแอป
 //   ค่าที่เก็บเป็นอีโมจิอยู่แล้ว (ของเก่าเช่น ✅ ยังโชว์ได้เป็นตัวอีโมจิ)
 const QUICK = ['❤️', '😂', '😮', '😢', '😡', '👍', '🔥', '🙏'];
-const emj = e => { const g = glyph(e, { tint: true }); g.classList.add('emj'); return g; }; // 0.57.7 อิโมจิ → ไอคอนของแอป
+const emj = e => h('span.emj', { 'aria-hidden': 'true' }, e); // 0.57.29 เจ้าของ: "อโมจิของจริง" → อิโมจิของเครื่อง (0.57.7 เคยเป็นไอคอนของแอป)
 const GROUP_MS = 5 * 60e3;
 const GAP_MS = 60 * 60e3; // 0.53.23 ห่างกันเกินชั่วโมง = ขึ้นเวลากลางจอใหม่ // ข้อความของคนเดียวกันห่างกันไม่เกิน 5 นาที = ก้อนเดียว
 let ctx = null; // { cloud, live, view, face, myRole, roles, rerender }
@@ -786,7 +786,7 @@ function actions(m) {
   let top = r.top - barH;
   top = Math.min(top, vh - 16 - (barH + gh + cardH)); top = Math.max(top, safeTop);
   wrap.style.top = top + 'px';
-  if (mine) wrap.style.right = Math.max(8, vw - r.right) + 'px'; else wrap.style.left = Math.max(8, r.left) + 'px';
+  const edge = Math.max(8, mine ? vw - r.right : r.left); wrap.style[mine ? 'right' : 'left'] = edge + 'px'; wrap.style.maxWidth = vw - edge - 8 + 'px'; // 0.57.29 จอแคบ: แถบอิโมจิไม่ล้นขอบ
   pushBack({ chatmenu: 1 });
   document.addEventListener('keydown', menuKey, true);
   navigator.vibrate?.(8);
