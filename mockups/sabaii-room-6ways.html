@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>SABAii · หน้าห้อง 6 แบบ</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Anuphan,sans-serif;background:#E9E6F2;color:#0B1B4D;padding:34px 30px 44px;width:max-content}
+h1{font-size:26px;font-weight:700;margin:0 0 4px 6px}
+.lead{font-size:15px;color:#5B5873;margin:0 0 10px 6px;max-width:1260px;line-height:1.55}
+.row{display:flex;gap:30px;align-items:flex-start;margin-top:26px}
+.col{width:410px}
+.cap{font-size:17px;font-weight:700;margin:0 0 2px 6px;min-height:62px}
+.cap small{display:block;font-weight:500;color:#5B5873;font-size:13px;line-height:1.5;margin-top:3px}
+.ph{position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(30,16,80,.45),0 0 0 10px #15122A;margin:16px 10px 0;background:#F3F0FB;color:#0B1B4D}
+.sb{height:46px;display:flex;justify-content:space-between;align-items:center;padding:4px 30px 0;font:600 15px Anuphan}
+.mut{color:#7A7894}
+.nav{position:absolute;left:14px;right:14px;bottom:22px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:space-around;padding:0 8px;background:rgba(255,255,255,.96);box-shadow:0 10px 30px -12px rgba(20,10,60,.3);z-index:9}
+.nav span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:#7A7894;width:76px}
+.nav span.on{color:#fff;background:linear-gradient(110deg,#6F7CF6,#A07BF2 50%,#E58FB4);border-radius:26px;padding:7px 0;width:96px}
+.home{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#0B1B4D;z-index:10}
+.fc{display:flex}
+.fc i{width:26px;height:26px;border-radius:50%;border:2px solid #F3F0FB;margin-left:-7px;display:grid;place-items:center;font-style:normal;color:#fff;font-weight:700;font-size:11px;position:relative}
+.fc i:first-child{margin-left:0}
+.fc i.on::after{content:'';position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;background:#3DC47E;border:2px solid #F3F0FB}
+.ck{width:26px;height:26px;border-radius:50%;border:2px solid #C9C3DD;flex:none}
+.ck.ok{background:#12805C;border-color:#12805C;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:700}
+.dl{font-size:13px;font-weight:700}
+.hot{color:#D92D50}
+img{display:block}
+.note{background:#fff;border-radius:16px;padding:14px 16px;font-size:13.5px;line-height:1.6;color:#3A3560}
+.note b{color:#0B1B4D}
+.note p+p{margin-top:9px}
+
+/* ---- 1 สมุดรายวัน: กลุ่มตามวันส่ง ---- */
+.v1 .hd{padding:10px 22px 0;display:flex;align-items:flex-end;justify-content:space-between}
+.v1 h2{font-size:30px;font-weight:700;line-height:1}
+.v1 .hd small{display:block;font-size:13px;margin-top:6px}
+.v1 .new{margin:16px 18px 0;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 10px;background:#fff;border-radius:20px}
+.v1 .new img{width:54px;height:54px;border-radius:14px;object-fit:cover}
+.v1 .new b{font-size:15px;display:block}.v1 .new small{font-size:12.5px}
+.v1 .new .go{margin-left:auto;font-size:13px;font-weight:700;background:#0B1B4D;color:#fff;border-radius:14px;padding:6px 13px}
+.v1 .day{padding:18px 22px 6px;font-size:14px;font-weight:700;display:flex;justify-content:space-between}
+.v1 .grp{margin:0 18px;background:#fff;border-radius:20px;overflow:hidden}
+.v1 .r{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #F0EDF8}
+.v1 .r:first-child{border-top:0}
+.v1 .bar{width:4px;align-self:stretch;border-radius:3px}
+.v1 .r b{font-size:15.5px;display:block}.v1 .r small{font-size:12.5px}
+.v1 .r .tx{flex:1}
+
+/* ---- 2 กองการ์ด ---- */
+.v2 .hd{display:flex;align-items:center;gap:10px;padding:8px 20px 0}
+.v2 .hd b{font-size:20px;flex:1}
+.v2 .pill{height:34px;border-radius:17px;background:#fff;padding:0 13px;display:flex;align-items:center;font-size:13px;font-weight:600}
+.v2 .stack{position:relative;margin:22px 26px 0;height:330px}
+.v2 .stack .bk{position:absolute;left:14px;right:14px;top:-12px;height:300px;border-radius:28px;background:#E1DBF3}
+.v2 .stack .bk2{left:28px;right:28px;top:-22px;background:#D2CAEC}
+.v2 .top{position:absolute;inset:0;border-radius:28px;overflow:hidden;background:#fff;box-shadow:0 18px 40px -24px rgba(20,10,60,.5)}
+.v2 .top img{width:100%;height:190px;object-fit:cover}
+.v2 .top .in{padding:14px 18px}
+.v2 .top .k{font-size:12.5px;font-weight:700;color:#D92D50}
+.v2 .top b{font-size:22px;display:block;margin-top:2px}
+.v2 .top .f{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px}
+.v2 .cnt{text-align:center;font-size:13px;margin-top:12px}
+.v2 .btns{display:flex;gap:10px;margin:12px 26px 0}
+.v2 .btns b{flex:1;height:48px;border-radius:24px;display:grid;place-items:center;font-size:15px}
+.v2 .btns .a{background:#fff}.v2 .btns .z{background:#0B1B4D;color:#fff}
+.v2 .rest{margin:18px 20px 0;font-size:13px;font-weight:700;display:flex;justify-content:space-between}
+
+/* ---- 3 แถบวัน ---- */
+.v3 .hd{display:flex;align-items:center;gap:10px;padding:8px 20px 0}
+.v3 .hd .lg{width:40px;height:40px;border-radius:12px;overflow:hidden}.v3 .hd .lg img{width:100%;height:100%;object-fit:cover}
+.v3 .hd b{font-size:19px;flex:1}
+.v3 .wk{display:flex;gap:6px;margin:18px 16px 0}
+.v3 .wk span{flex:1;height:76px;border-radius:20px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:#7A7894;position:relative}
+.v3 .wk span b{font-size:20px;color:#0B1B4D}
+.v3 .wk span.on{background:#0B1B4D;color:#C9C3E8}.v3 .wk span.on b{color:#fff}
+.v3 .wk span em{position:absolute;bottom:8px;display:flex;gap:3px}
+.v3 .wk span em i{width:6px;height:6px;border-radius:50%}
+.v3 .lbl{padding:20px 22px 8px;font-size:20px;font-weight:700}
+.v3 .lbl small{font-size:13px;font-weight:500;color:#7A7894;margin-left:6px}
+.v3 .tc{margin:0 16px 10px;background:#fff;border-radius:22px;display:flex;overflow:hidden}
+.v3 .tc img{width:104px;object-fit:cover}
+.v3 .tc .lt{width:104px;display:grid;place-items:center;font-size:30px;font-weight:700;color:#fff}
+.v3 .tc .in{flex:1;padding:13px 14px;display:flex;flex-direction:column;gap:6px}
+.v3 .tc .in b{font-size:16.5px}
+.v3 .tc .in .s{font-size:12.5px;font-weight:700}
+.v3 .tc .ft{display:flex;align-items:center;justify-content:space-between;margin-top:2px;font-size:12.5px}
+.v3 .tc .ft .bt{background:#F0EDF8;border-radius:12px;padding:5px 11px;font-weight:700;color:#0B1B4D}
+
+/* ---- 4 ไทม์ไลน์ห้อง ---- */
+.v4 .hd{padding:8px 20px 0;display:flex;align-items:center;gap:12px}
+.v4 .hd .lg{width:52px;height:52px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #fff,0 0 0 5px #A07BF2}
+.v4 .hd .lg img{width:100%;height:100%;object-fit:cover}
+.v4 .hd b{font-size:21px;display:block}.v4 .hd small{font-size:13px}
+.v4 .tl{position:relative;margin:18px 18px 0 22px;padding-left:26px}
+.v4 .tl::before{content:'';position:absolute;left:8px;top:6px;bottom:0;width:2px;background:#DCD5F0}
+.v4 .ev{position:relative;margin-bottom:14px}
+.v4 .ev .dt{position:absolute;left:-26px;top:3px;width:18px;height:18px;border-radius:50%;border:3px solid #F3F0FB;box-shadow:0 0 0 2px #DCD5F0;background:#fff}
+.v4 .ev .t{font-size:12.5px;color:#7A7894}
+.v4 .ev .t b{color:#0B1B4D}
+.v4 .ev .bx{margin-top:6px;background:#fff;border-radius:20px;overflow:hidden}
+.v4 .ev .bx img{width:100%;height:120px;object-fit:cover}
+.v4 .ev .bx .in{padding:11px 14px;display:flex;align-items:center;gap:10px}
+.v4 .ev .bx .in .tx{flex:1}
+.v4 .ev .bx b{font-size:15.5px;display:block}
+.v4 .ev.small .t{font-size:13.5px}
+
+/* ---- 5 ชั้นวิชา ---- */
+.v5 .hd{padding:8px 20px 0;display:flex;justify-content:space-between;align-items:center}
+.v5 .hd b{font-size:24px}
+.v5 .sum{margin:14px 18px 0;padding:14px 16px;border-radius:22px;background:#0B1B4D;color:#fff;display:flex;align-items:center;gap:14px}
+.v5 .sum .n{font-size:34px;font-weight:700;line-height:1}
+.v5 .sum small{font-size:12.5px;color:#B9B5D8;line-height:1.4}
+.v5 .sum .fc i{border-color:#0B1B4D}
+.v5 .sh{margin:16px 0 0}
+.v5 .sh .t{display:flex;align-items:center;gap:8px;padding:0 20px;font-size:16px;font-weight:700}
+.v5 .sh .t i{width:10px;height:10px;border-radius:3px}
+.v5 .sh .t small{margin-left:auto;font-size:12.5px;font-weight:500;color:#7A7894}
+.v5 .rw{display:flex;gap:10px;padding:10px 0 0 20px;overflow:hidden}
+.v5 .c{flex:none;width:150px;height:170px;border-radius:20px;overflow:hidden;background:#fff;position:relative}
+.v5 .c img{width:100%;height:110px;object-fit:cover}
+.v5 .c .txt{height:110px;padding:14px 12px;font-size:15px;font-weight:700;line-height:1.3;display:flex;align-items:center;justify-content:center;text-align:center}
+.v5 .c .in{padding:7px 11px;font-size:12.5px}
+.v5 .c .in b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v5 .c .due{position:absolute;left:8px;top:8px;background:#fff;border-radius:10px;padding:3px 9px;font-size:12px;font-weight:700}
+
+/* ---- 6 กระดานโน้ตแปะ ---- */
+.v6 .hd{padding:8px 20px 0;display:flex;align-items:center;gap:10px}
+.v6 .hd b{font-size:20px;flex:1}
+.v6 .who{display:flex;align-items:center;gap:8px;margin:12px 20px 0;font-size:13px}
+.v6 .board{margin:16px 14px 0;border-radius:26px;background:#fff;padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.v6 .nt{border-radius:6px;padding:12px 12px 10px;min-height:128px;position:relative;box-shadow:0 8px 16px -12px rgba(20,10,60,.45);display:flex;flex-direction:column}
+.v6 .nt .s{font-size:12px;font-weight:700;opacity:.7}
+.v6 .nt b{font-size:16px;line-height:1.3;margin-top:4px;flex:1}
+.v6 .nt .f{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700}
+.v6 .nt.pic{padding:0;overflow:hidden}
+.v6 .nt.pic img{width:100%;height:84px;object-fit:cover}
+.v6 .nt.pic .w{padding:8px 11px 10px;display:flex;flex-direction:column;flex:1}
+.v6 .done{grid-column:1/3;display:flex;align-items:center;gap:8px;font-size:13px;color:#7A7894;padding:2px 4px}
+</style></head><body>
+<h1>หน้าห้อง 6 แบบ — แต่ละแบบมีจุดเด่นของตัวเอง ไม่มีชิ้นไหนหน้าตาเหมือน Dime</h1>
+<p class="lead">ที่เก็บไว้จากรอบก่อน (ที่บอกว่าชอบกว่าแบบเก่า): หัวสั้นไม่มีปกใหญ่ · ของสำคัญอยู่บนสุด · เห็นหลายงานในจอเดียว · ติ๊ก "ส่งแล้ว" ได้จากหน้าห้องเลย. ที่ตัดทิ้งเพราะเหมือน Dime: แบนเนอร์เลื่อน+จุด · ไทล์เล็กแถวเดียว · ป้ายวิชาลอยเหนือแถว · ปุ่มเม็ดยาขวาสุด · ปุ่มวงกลมคู่มุมขวา. ทุกแบบใช้พื้นม่วงอ่อน ฟอนต์ และแถบล่างสายรุ้งของ SABAii</p>
+<div id="out"></div>
+<script>
+const P='../assets/landing/photos/';
+const C={คณิต:'#3B6EF5',อังกฤษ:'#1FA56B',วิทย์:'#E0862B',ไทย:'#D94B7A',สังคม:'#8B5CF6'};
+const F=[['ม','#E0862B',1],['ต','#3B6EF5',1],['ฝ','#D94B7A',0],['บ','#1FA56B',0],['จ','#6B7280',0]];
+const faces=(ix,on=1)=>`<span class="fc">${ix.map(i=>`<i class="${on&&F[i][2]?'on':''}" style="background:${F[i][1]}">${F[i][0]}</i>`).join('')}</span>`;
+const SB=`<div class="sb"><span>22:06</span><span>●●● ᯤ 85</span></div>`;
+const NAV=`<div class="nav">${[['หน้าหลัก','<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>'],['คลัง','<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'],['ห้อง','<circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14 14.3c2.8-.6 5.4.9 6.3 4.2"/>'],['ฉัน','<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18c1.3-2.2 3.2-3.2 5.5-3.2s4.2 1 5.5 3.2"/>']].map(([l,p])=>`<span class="${l==='ห้อง'?'on':''}"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${l}</span>`).join('')}</div><div class="home"></div>`;
+const dd=`<span class="mut" style="font-size:14px">⌄</span>`;
+
+const v1=`<div class="v1">${SB}
+ <div class="hd"><div><h2>ห้อง 4/16 ${dd}</h2><small class="mut">ค้างของฉัน 3 งาน</small></div>${faces([0,1,2,3])}</div>
+ <div class="new"><img src="${P}sheet.jpg"><div><b>งานใหม่ · อังกฤษ</b><small class="mut">มิวโพสต์ 20 นาทีก่อน</small></div><span class="go">ดู</span></div>
+ <div class="day"><span class="hot">พรุ่งนี้ · ศ. 19</span><span class="mut">1</span></div>
+ <div class="grp"><div class="r"><i class="bar" style="background:${C.คณิต}"></i><div class="tx"><b>ใบงาน 7 ลิมิต</b><small class="mut">คณิต · ส่งแล้ว 1 คน</small></div><span class="ck"></span></div></div>
+ <div class="day"><span>สัปดาห์นี้</span><span class="mut">2</span></div>
+ <div class="grp"><div class="r"><i class="bar" style="background:${C.อังกฤษ}"></i><div class="tx"><b>งานจากรูป</b><small class="mut">อังกฤษ · จ. 21 · ส่งแล้ว 4 คน</small></div><span class="ck"></span></div>
+ <div class="r"><i class="bar" style="background:${C.วิทย์}"></i><div class="tx"><b>รายงานแลป</b><small class="mut">วิทย์ · พ. 23 · ส่งแล้ว 5 คน</small></div><span class="ck ok">✓</span></div></div>
+ <div class="day"><span>หลังจากนั้น</span><span class="mut">1</span></div>
+ <div class="grp"><div class="r"><i class="bar" style="background:${C.สังคม}"></i><div class="tx"><b>แผนที่เอเชีย</b><small class="mut">สังคม · ศ. 26</small></div><span class="ck"></span></div></div>
+ ${NAV}</div>`;
+
+const v2=`<div class="v2">${SB}
+ <div class="hd"><b>ห้อง 4/16 ${dd}</b>${faces([0,1,2])}<span class="pill">＋ โพสต์</span></div>
+ <div class="stack"><div class="bk bk2"></div><div class="bk"></div>
+  <div class="top"><img src="${P}math.jpg"><div class="in"><div class="k">ส่งพรุ่งนี้ · คณิต</div><b>ใบงาน 7 ลิมิต</b>
+  <div class="f">${faces([1],0)}<span class="mut">ต้นส่งแล้ว · อีก 5 คนยังไม่ส่ง</span></div></div></div></div>
+ <div class="cnt mut">1 จาก 4 งาน · ปัดเพื่อดูงานถัดไป</div>
+ <div class="btns"><b class="a">💬 ถามเพื่อน</b><b class="z">✓ ฉันส่งแล้ว</b></div>
+ <div class="rest"><span>งานทั้งหมดของห้อง</span><span class="mut">ดูเป็นรายการ ›</span></div>
+ ${NAV}</div>`;
+
+const wk=[['พฤ',18,[]],['ศ',19,['คณิต']],['ส',20,[]],['อา',21,[]],['จ',22,['อังกฤษ']],['อ',23,['วิทย์']],['พ',24,[]]];
+const v3=`<div class="v3">${SB}
+ <div class="hd"><div class="lg"><img src="${P}class.jpg"></div><b>ห้อง 4/16 ${dd}</b>${faces([0,1])}</div>
+ <div class="wk">${wk.map(([d,n,s],i)=>`<span class="${i===1?'on':''}">${d}<b>${n}</b><em>${s.map(x=>`<i style="background:${C[x]}"></i>`).join('')}</em></span>`).join('')}</div>
+ <div class="lbl">ส่งศุกร์นี้ <small>1 งาน</small></div>
+ <div class="tc"><img src="${P}math.jpg"><div class="in"><span class="s" style="color:${C.คณิต}">คณิต</span><b>ใบงาน 7 ลิมิต</b><div class="ft">${faces([1],0)}<span class="bt">○ ยังไม่ส่ง</span></div></div></div>
+ <div class="lbl">ถัดไป <small>จ. 22</small></div>
+ <div class="tc"><img src="${P}sheet.jpg"><div class="in"><span class="s" style="color:${C.อังกฤษ}">อังกฤษ · ใหม่</span><b>งานจากรูป</b><div class="ft">${faces([0,1,2,3],0)}<span class="bt">○ ยังไม่ส่ง</span></div></div></div>
+ ${NAV}</div>`;
+
+const v4=`<div class="v4">${SB}
+ <div class="hd"><div class="lg"><img src="${P}class.jpg"></div><div style="flex:1"><b>ห้อง 4/16 ${dd}</b><small class="mut">วงม่วง = มีของใหม่ · ออนไลน์ 2</small></div></div>
+ <div class="tl">
+  <div class="ev"><span class="dt" style="background:${C.อังกฤษ}"></span><div class="t"><b>มิว</b> โพสต์งานใหม่ · 20 นาที</div>
+   <div class="bx"><img src="${P}sheet.jpg"><div class="in"><div class="tx"><b>อังกฤษ · งานจากรูป</b><small class="mut">ส่ง จ. 21</small></div><span class="ck"></span></div></div></div>
+  <div class="ev small"><span class="dt" style="background:#12805C"></span><div class="t"><b>ฝน, บี</b> ส่งวิทย์แล้ว ✓ · 1 ชม.</div></div>
+  <div class="ev"><span class="dt" style="background:${C.คณิต}"></span><div class="t"><b>ต้น</b> โพสต์ · เมื่อวาน</div>
+   <div class="bx"><div class="in"><div class="tx"><b>คณิต · ใบงาน 7 ลิมิต</b><small class="hot" style="font-weight:700">ส่งพรุ่งนี้</small></div><span class="ck"></span></div></div></div>
+  <div class="ev small"><span class="dt"></span><div class="t"><b>ต้น</b> เปิดอ่านด้วยกัน · 2 คนนั่งอยู่</div></div>
+ </div>
+ ${NAV}</div>`;
+
+const v5=`<div class="v5">${SB}
+ <div class="hd"><b>ห้อง 4/16 ${dd}</b>${faces([0,1,2])}</div>
+ <div class="sum"><span class="n">3</span><small>งานที่ฉันยังไม่ส่ง<br>รีบสุด: คณิต ส่งพรุ่งนี้</small></div>
+ <div class="sh"><div class="t"><i style="background:${C.คณิต}"></i>คณิต<small>2 งาน</small></div>
+  <div class="rw"><div class="c"><img src="${P}math.jpg"><span class="due hot">พรุ่งนี้</span><div class="in"><b>ใบงาน 7 ลิมิต</b><span class="mut">ส่งแล้ว 1</span></div></div>
+  <div class="c"><div class="txt" style="background:#E7EEFF">แบบฝึก 3.2 ข้อ 1–10</div><span class="due">อ. 29</span><div class="in"><b>แบบฝึก 3.2</b><span class="mut">ส่งแล้ว 0</span></div></div><div class="c"></div></div></div>
+ <div class="sh"><div class="t"><i style="background:${C.อังกฤษ}"></i>อังกฤษ<small>1 งาน · ใหม่</small></div>
+  <div class="rw"><div class="c"><img src="${P}sheet.jpg"><span class="due">จ. 21</span><div class="in"><b>งานจากรูป</b><span class="mut">ส่งแล้ว 4</span></div></div></div></div>
+ ${NAV}</div>`;
+
+const v6=`<div class="v6">${SB}
+ <div class="hd"><b>ห้อง 4/16 ${dd}</b><span class="mut" style="font-size:22px">＋</span></div>
+ <div class="who">${faces([0,1,2,3,4])}<span class="mut">มิวกับต้นอยู่ในห้อง</span></div>
+ <div class="board">
+  <div class="nt pic" style="background:#fff;box-shadow:0 0 0 1px #EEE,0 8px 16px -12px rgba(20,10,60,.45)"><img src="${P}math.jpg"><div class="w"><span class="s" style="color:${C.คณิต}">คณิต</span><b style="font-size:15px">ใบงาน 7 ลิมิต</b><div class="f"><span class="hot">พรุ่งนี้</span><span class="ck" style="width:22px;height:22px"></span></div></div></div>
+  <div class="nt" style="background:#FFF1B8"><span class="s">อังกฤษ · ใหม่</span><b>งานจากรูป สรุปปัญหาโลก</b><div class="f"><span>จ. 21</span>${faces([0,1],0)}</div></div>
+  <div class="nt" style="background:#FFE0EA"><span class="s">ไทย</span><b>อ่านขุนช้าง ตอน 3</b><div class="f"><span>พ. 23</span><span class="ck" style="width:22px;height:22px"></span></div></div>
+  <div class="nt pic" style="background:#fff;box-shadow:0 0 0 1px #EEE,0 8px 16px -12px rgba(20,10,60,.45)"><img src="${P}board.jpg"><div class="w"><span class="s" style="color:${C.สังคม}">สังคม</span><b style="font-size:15px">แผนที่เอเชีย</b><div class="f"><span>ศ. 26</span><span class="ck" style="width:22px;height:22px"></span></div></div></div>
+  <div class="done"><span class="ck ok" style="width:20px;height:20px;font-size:11px">✓</span>ส่งแล้ว 1 งาน · ดู</div>
+ </div>
+ ${NAV}</div>`;
+
+const L=[
+ ['1 · สมุดรายวัน','งานจัดกลุ่มตาม "พรุ่งนี้ / สัปดาห์นี้ / หลังจากนั้น" ในกล่องขาวโค้ง · วงกลมขวา = ติ๊กส่ง · งานใหม่เป็นแถบเดียว',v1],
+ ['2 · กองการ์ด','เห็นทีละงานแบบใหญ่ (รีบสุดอยู่บน) การ์ดซ้อนข้างหลัง ปัดไปงานถัดไป · ปุ่มใหญ่ "ฉันส่งแล้ว" · เหมาะเด็กสมาธิสั้น',v2],
+ ['3 · แถบวัน','สัปดาห์เป็นปุ่มวันใหญ่ จุดสีวิชาใต้วันที่มีส่ง · แตะวัน = เห็นงานของวันนั้นเป็นการ์ดรูปซ้าย',v3],
+ ['4 · ไทม์ไลน์ห้อง','เกิดอะไรในห้องเรียงตามเวลา: ใครโพสต์ ใครส่ง ใครเปิดอ่านด้วยกัน · ขนาดต่างกันตามความสำคัญ',v4],
+ ['5 · ชั้นวิชา','ก้อนสรุปสีกรม "ฉันค้าง 3" ด้านบน แล้วแต่ละวิชาเป็นชั้นการ์ดเลื่อนข้าง',v5],
+ ['6 · กระดานโน้ตแปะ','งานเป็นกระดาษโน้ตสีพาสเทลบนกระดานขาว 2 คอลัมน์ · รูปกระดานเป็นโน้ตมีรูป',v6],
+];
+let h='';
+for(let r=0;r<2;r++) h+=`<div class="row">${L.slice(r*3,r*3+3).map(([c,s,x])=>`<div class="col"><p class="cap">${c}<small>${s}</small></p><div class="ph">${x}</div></div>`).join('')}</div>`;
+document.getElementById('out').innerHTML=h;
+</script>
+</body></html>
