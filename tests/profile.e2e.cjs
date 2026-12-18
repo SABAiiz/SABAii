@@ -195,15 +195,12 @@ async function main() {
   check('ยอมรับคำขอของน้ำ → เป็นเพื่อนกัน', rel(ME, 'f3') === 'friend' && (await page.locator('.pf-flist').innerText()).includes('เพื่อน · 2'));
   await page.keyboard.press('Escape'); await wait(350);
 
-  // 0.54.1 ห้อง: แตะหน้าเพื่อน → การ์ดเล็กเรื่องงาน (ไม่มีหน้าโปรไฟล์แล้ว)
+  // 0.66 ห้อง › คน = รายชื่อธรรมดา · ไม่มีการ์ดเพื่อนแล้ว (เจ้าของ: "ลบออกไร้ประโยชน์")
   await page.locator('#nav a[data-r="room"]').click(); await page.waitForSelector('.rm2-tabs'); await wait(400);
   await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="people"]')?.click()); await wait(300);
-  await page.locator('.rm2-people .rm-mem', { hasText: 'ต้น' }).click(); await page.waitForSelector('.rmc'); await wait(400);
-  check('0.54.1 ห้อง › แตะหน้าต้น → การ์ดเรื่องงาน (ส่งแล้ว · ยังไม่ส่ง · การ์ดที่เพิ่ม) · ไม่ไปหน้าโปรไฟล์', await page.evaluate(() => location.hash) === '#/room' && await page.locator('.rmc-nums span').count() === 3 && !(await page.locator('.rmc').innerText()).includes('แชทห้อง') && !(await page.locator('.rmc').innerText()).includes('แอดเพื่อน'));
+  await page.locator('.rm2-people .rm-memrow', { hasText: 'ต้น' }).click(); await wait(400);
+  check('0.66 ห้อง › คน: แถวต้น = ชื่อ + สถานะ · แตะแล้วไม่มีการ์ดเพื่อน · ไม่ไปหน้าโปรไฟล์', await page.evaluate(() => location.hash) === '#/room' && await page.locator('.rmc').count() === 0 && await page.locator('.rm2-people .rm-memrow', { hasText: 'ต้น' }).locator('.rm-mtx small').count() === 1);
   await shot('pf-7b-room-friend');
-  await page.keyboard.press('Escape'); await wait(400);
-  await page.locator('.rm2-people .rm-mem', { hasText: '(ฉัน)' }).click(); await wait(600);
-  check('0.54.1 แตะหน้าตัวเองในห้อง → หน้าฉัน', await page.evaluate(() => location.hash) === '#/me');
 
   // 0.54.1 หน้าฉัน = ของเราคนเดียว: ไม่มีเพื่อน @ชื่อ แอดเพื่อน · ไฟ · งานที่ต้องส่ง · โน้ตแยกวิชา · รูป = สตอรี่สรุปสัปดาห์
   await page.evaluate(() => { location.hash = '#/me'; }); await page.reload(); await page.waitForSelector('.me5'); await wait(1000);

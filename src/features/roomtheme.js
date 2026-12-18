@@ -183,7 +183,7 @@ const KIND_NAME = { class: 'ห้องเรียน', club: 'ชมรม', 
 /** หน้าคิวอาร์เต็มจอ (บัตรห้อง) · deps: { link, msg, photoUrl, warm, members, canEdit, decorate() } */
 export function qrSheet(room, deps) {
   const t = lookOf(room);
-  let color = t.qr;
+  let color = deps.plain ? '#0B1B4D' : t.qr; // 0.66 ชวนเพื่อนจากห้อง: หน้าขาวธรรมดา คิวอาร์สีกรมท่า
   const art = h('div.qr-art'), mid = h('div.qr-mid');
   const card = h('div.qr-pass');
   const drawArt = () => {
@@ -200,14 +200,14 @@ export function qrSheet(room, deps) {
     h('small.qr-hint', 'เปิดกล้องมือถือสแกน หรือใส่รหัสในแท็บห้อง'));
   let box = null;
   drawArt(); paintLogo();
-  if (t.photo) { const u = deps.photoUrl(t.photo); if (u) setPhoto(u); else deps.warm(t.photo).then(() => setPhoto(deps.photoUrl(t.photo))); }
+  if (t.photo && !deps.plain) { const u = deps.photoUrl(t.photo); if (u) setPhoto(u); else deps.warm(t.photo).then(() => setPhoto(deps.photoUrl(t.photo))); }
   if (t.logo && !deps.photoUrl(t.logo)) deps.warm(t.logo).then(paintLogo);
   let open = true;
   const close = (fromBack = false) => { if (!open) return; open = false; box.classList.remove('in'); setTimeout(() => box.remove(), 220); removeEventListener('keydown', esc); if (!fromBack) dropBack('qr'); };
   const esc = e => { if (e.key === 'Escape') { openBox = null; close(); } };
   const btn = (cls, attrs, icn, label) => h('button.qr-btn' + cls, attrs, h('span', { html: icn }), label);
   // 0.51 ชุดสีอ่อน (ไม่มีรูปพื้นหลัง): พื้นสีห้องทั้งจอ ไม่ไล่ลงสีเข้มขุ่น · ปุ่มขาวตัวหนังสือสีห้อง
-  box = h('div.qr-full' + (!t.photo && t.ink !== '#fff' ? '.lite' : ''), { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'คิวอาร์ชวนเพื่อนเข้าห้อง ' + room.name },
+  box = h('div.qr-full' + (deps.plain ? '.plain' : !t.photo && t.ink !== '#fff' ? '.lite' : ''), { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'คิวอาร์ชวนเพื่อนเข้าห้อง ' + room.name },
     bg,
     h('button.qr-x', { 'aria-label': 'ปิด', onclick: () => { openBox = null; close(); }, html: ic('close') }),
     h('div.qr-body', card,
