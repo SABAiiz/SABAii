@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>SABAii · ห้อง แบบพอร์ตงาน (ไอเดียจาก Dime)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Anuphan,sans-serif;background:#E9E6F2;color:#0B1B4D;padding:34px 30px 44px;width:max-content}
+h1{font-size:26px;font-weight:700;margin:0 0 4px 6px}
+.lead{font-size:15px;color:#5B5873;margin:0 0 20px 6px;max-width:1240px;line-height:1.5}
+.row{display:flex;gap:30px;align-items:flex-start}
+.col{width:410px}
+.cap{font-size:16px;font-weight:700;margin:0 0 2px 6px;min-height:68px}
+.cap small{display:block;font-weight:500;color:#5B5873;font-size:13px;line-height:1.5;margin-top:3px}
+.ph{position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(30,16,80,.45),0 0 0 10px #15122A;margin:20px 10px 0}
+.sb{height:46px;display:flex;justify-content:space-between;align-items:center;padding:4px 30px 0;font:600 15px Anuphan}
+svg{display:block}
+
+/* ===== ธีม ===== */
+.dk{--bg:#101014;--card:#1D1D23;--line:#2A2A31;--tx:#F4F4F7;--mut:#8E8E99;--up:#4FD18B;--upbg:#173A28;--dn:#F06B85;--dnbg:#3D1A25;--chip:#2A2443;--chipt:#C9BEFF}
+.lt{--bg:#F3F0FB;--card:#FFFFFF;--line:#E7E3F3;--tx:#0B1B4D;--mut:#7A7894;--up:#12805C;--upbg:#E2F5EC;--dn:#D92D50;--dnbg:#FCE6EA;--chip:#EDE8FB;--chipt:#5A47C8}
+.ph{background:var(--bg);color:var(--tx)}
+
+/* หัว */
+.hd{display:flex;align-items:center;gap:11px;padding:8px 20px 0}
+.lg{width:46px;height:46px;border-radius:50%;overflow:hidden;flex:none;background:#2F6B4F}
+.lg img{width:100%;height:100%;object-fit:cover}
+.hd .t{flex:1;min-width:0}
+.hd b{font-size:22px;font-weight:700;display:flex;align-items:center;gap:6px;line-height:1.15}
+.hd b i{font-style:normal;font-size:14px;color:var(--mut)}
+.hd small{font-size:13px;color:var(--mut)}
+.hd small em{font-style:normal;color:var(--up)}
+.ib{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;flex:none}
+
+/* แบนเนอร์งานใหม่ */
+.car{display:flex;gap:10px;padding:14px 0 0 20px;overflow:hidden}
+.ban{flex:none;width:318px;height:148px;border-radius:24px;position:relative;overflow:hidden;background:#222}
+.ban img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ban .sh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.55) 48%,rgba(0,0,0,0) 80%)}
+.ban .in{position:absolute;left:18px;top:16px;right:110px;color:#fff}
+.ban .k{font-size:12.5px;font-weight:600;opacity:.85}
+.ban .tt{font-size:21px;font-weight:700;line-height:1.2;margin-top:3px}
+.ban .go{position:absolute;left:18px;bottom:16px;height:32px;padding:0 14px;border-radius:16px;background:#fff;color:#101014;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px}
+.ban.peek{width:40px}
+.dots{display:flex;gap:7px;justify-content:center;margin-top:11px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--tx)}
+
+/* ไทล์วิชา */
+.tk{display:flex;gap:9px;padding:16px 0 0 20px;overflow:hidden}
+.tile{flex:none;width:124px;border-radius:18px;background:var(--card);padding:12px 13px 12px}
+.tile .n{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700}
+.tile .n i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;color:#fff;font-weight:700}
+.tile .p{font-size:19px;font-weight:700;margin-top:8px;display:flex;align-items:center;gap:3px}
+.tile .s{font-size:12.5px;color:var(--mut);margin-top:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+
+/* รายการ */
+.sec{display:flex;align-items:center;gap:8px;padding:20px 20px 0}
+.sec b{font-size:20px;font-weight:700}
+.sec .sp{flex:1}
+.sub{display:flex;justify-content:space-between;padding:6px 20px 2px;font-size:13px;color:var(--mut)}
+.it{padding:12px 20px 12px;border-bottom:1px solid var(--line);margin:0 0}
+.it:last-child{border-bottom:0}
+.tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:11px;background:var(--chip);color:var(--chipt);font-size:12px;font-weight:600}
+.tag i{width:7px;height:7px;border-radius:50%}
+.ln{display:flex;align-items:center;gap:10px;margin-top:7px}
+.rg{width:50px;height:50px;border-radius:50%;flex:none;padding:3px;position:relative}
+.rg .ins{width:100%;height:100%;border-radius:50%;overflow:hidden;border:2px solid var(--bg);background:#333}
+.rg .ins img{width:100%;height:100%;object-fit:cover}
+.rg .ins.l{display:grid;place-items:center;color:#fff;font-weight:700;font-size:17px}
+.nm{flex:1;min-width:0}
+.nm b{font-size:15.5px;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.25}
+.nm small{font-size:12.5px;color:var(--mut)}
+.spk{width:60px;flex:none}
+.rt{text-align:right;flex:none;width:76px}
+.rt .d{font-size:16px;font-weight:700;white-space:nowrap}
+.rt .d small{font-size:12px;font-weight:500;color:var(--mut)}
+.pill{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:9px;font-size:14px;font-weight:700;margin-top:5px}
+.pill.u{background:var(--upbg);color:var(--up)}
+.pill.d{background:var(--dnbg);color:var(--dn)}
+.pill.m{background:var(--tx);color:var(--bg)}
+
+/* nav */
+.nav{position:absolute;left:14px;right:14px;bottom:22px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:space-around;padding:0 8px}
+.dk .nav{background:rgba(36,36,44,.94);box-shadow:0 0 0 1px #2E2E36}
+.lt .nav{background:rgba(255,255,255,.95);box-shadow:0 10px 30px -12px rgba(20,10,60,.3)}
+.nav span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut);width:76px}
+.nav span.on{color:var(--tx)}
+.nav span.on svg{stroke:var(--tx)}
+.home{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--tx);opacity:.9}
+
+/* หน้ารายละเอียดงาน */
+.bar{display:flex;align-items:center;gap:10px;padding:6px 16px 0}
+.bar .ti{flex:1;text-align:center;font-weight:700;font-size:16px}
+.big{padding:16px 22px 0}
+.big .tg{display:flex;gap:6px}
+.big h2{font-size:28px;font-weight:700;margin-top:10px;line-height:1.15}
+.big .v{font-size:40px;font-weight:700;margin-top:10px;letter-spacing:-.5px}
+.big .v small{font-size:18px;color:var(--mut);font-weight:600;letter-spacing:0}
+.big .ch{font-size:15px;font-weight:700;margin-top:2px}
+.big .ch span{color:var(--mut);font-weight:500}
+.chart{margin:14px 0 0;position:relative}
+.rng{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.rng b{height:32px;padding:0 15px;border-radius:16px;display:grid;place-items:center;font-size:13.5px;color:var(--mut)}
+.rng b.on{background:var(--card);color:var(--tx)}
+.who{margin:16px 20px 0;border-radius:20px;background:var(--card);padding:14px 16px}
+.who .h{display:flex;justify-content:space-between;font-size:14px;font-weight:700}
+.who .h span{color:var(--mut);font-weight:500}
+.fc{display:flex;gap:8px;margin-top:10px}
+.fc i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;color:#fff;font-weight:700;font-size:14px;position:relative;font-size:12.5px}
+.fc i.no{opacity:.35;filter:grayscale(1)}
+.fc i.ok::after{content:'';position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:var(--up);border:2px solid var(--card)}
+.inf{margin:12px 20px 0;display:flex;gap:10px}
+.inf div{flex:1;border-radius:18px;background:var(--card);padding:11px 14px}
+.inf small{font-size:12px;color:var(--mut)}
+.inf b{display:block;font-size:16px;margin-top:2px}
+.ph-th{margin:12px 20px 0;height:92px;border-radius:18px;overflow:hidden;position:relative}
+.ph-th img{width:100%;height:100%;object-fit:cover}
+.ph-th span{position:absolute;left:10px;bottom:9px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:600;border-radius:10px;padding:3px 9px}
+.cta{position:absolute;left:16px;right:16px;bottom:30px;display:flex;gap:10px}
+.cta b{flex:1;height:56px;border-radius:28px;display:grid;place-items:center;font-size:17px;font-weight:700}
+.cta .a{background:var(--card);color:var(--tx)}
+.cta .z{background:var(--up);color:#06210F;flex:1.4}
+.note{margin-top:14px;background:#fff;border-radius:16px;padding:14px 16px;font-size:13.5px;line-height:1.6;color:#3A3560}
+.note b{color:#0B1B4D}
+</style></head><body>
+<h1>ห้อง แบบ "พอร์ตงาน" — เอาไอเดีย Dime มาใช้ ไม่ลอกหน้าตา</h1>
+<p class="lead">หยิบ 4 อย่างที่ทำให้ Dime ไม่น่าเบื่อ: <b>แบนเนอร์เลื่อน</b> (= งานใหม่ พร้อมรูปกระดานจริง) · <b>ไทล์ตัวเลขแถวเดียว</b> (= แต่ละวิชาทั้งห้องส่งไปกี่ % ลูกศรขึ้น/ลง) · <b>รายการแบบวอตช์ลิสต์</b> (= งานละ 1 แถว มีเส้นกราฟ "เพื่อนทยอยส่ง" + เหลือกี่วัน + ป้ายเขียว/แดง) · <b>หน้ารายละเอียดแบบหน้าหุ้น</b> (กราฟใหญ่ + ปุ่ม "ฉันส่งแล้ว" แทนปุ่มซื้อ). อ่านจบในแวบเดียว ไม่ใช่โพสต์ยาวแบบ Classroom.</p>
+<div class="row" id="row"></div>
+
+<script>
+const P='../assets/landing/photos/';
+const S={คณิต:['#3B6EF5','ค'],อังกฤษ:['#1FA56B','E'],วิทย์:['#E0862B','ว'],ไทย:['#D94B7A','ท'],สังคม:['#8B5CF6','ส']};
+const NAV=(on)=>{
+ const it=[['หน้าหลัก','<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>'],['คลัง','<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'],['ห้อง','<circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14 14.3c2.8-.6 5.4.9 6.3 4.2"/>'],['ฉัน','<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18c1.3-2.2 3.2-3.2 5.5-3.2s4.2 1 5.5 3.2"/>']];
+ return `<div class="nav">${it.map(([l,p])=>`<span class="${l===on?'on':''}"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${l}</span>`).join('')}</div><div class="home"></div>`;
+};
+const SB=`<div class="sb"><span>22:06</span><span>●●● ᯤ 85</span></div>`;
+function spark(vals,up,w=78,h=40,id){
+ const mx=Math.max(...vals,1),n=vals.length;
+ const pts=vals.map((v,i)=>[i*(w/(n-1)),h-3-(v/mx)*(h-8)]);
+ const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+ const c=up?'var(--up)':'var(--dn)';
+ return `<svg class="spk" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${up?'#4FD18B':'#F06B85'}" stop-opacity=".45"/><stop offset="1" stop-color="${up?'#4FD18B':'#F06B85'}" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w} ${h} L0 ${h}Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+function ring(pct,col){return `background:conic-gradient(${col} ${pct*3.6}deg, var(--line) 0)`}
+// งาน: [วิชา, ชื่อ, รูป|null, ส่งแล้ว, ทั้งห้อง, เหลือวัน, เส้น, ฉันส่งแล้ว]
+const T=[
+ ['อังกฤษ','งานจากรูป','sheet.jpg',4,6,3,[0,0,1,1,2,3,4],0],
+ ['คณิต','ใบงาน 7 ลิมิต','math.jpg',1,6,1,[0,0,0,1,1,1,1],0],
+ ['วิทย์','รายงานแลป',null,5,6,6,[0,1,2,2,4,5,5],1],
+ ['ไทย','อ่านขุนช้าง ตอน 3',null,0,6,-1,[0,0,0,0,0,0,0],0],
+ ['สังคม','แผนที่เอเชีย','board.jpg',3,6,9,[0,0,1,2,2,3,3],0],
+];
+function item(t,i,th){
+ const [s,title,img,dn,all,left,ln,mine]=t, [col,l]=S[s], pct=dn/all*100;
+ const good = left<0?false : dn/all>=.5 || left>4;
+ const dtxt = left<0?'<span class="dn">เลย 1 วัน</span>':left===0?'วันนี้':left===1?'<span class="dn">พรุ่งนี้</span>':`อีก ${left} <small>วัน</small>`;
+ const pill = mine?`<span class="pill m">✓ ฉันส่ง</span>`:`<span class="pill ${good?'u':'d'}">${good?'↗':'↘'} ${dn}/${all}</span>`;
+ return `<div class="it"><span class="tag"><i style="background:${col}"></i>${s}</span>
+ <div class="ln"><div class="rg" style="${ring(pct,col)}"><div class="ins ${img?'':'l'}" style="${img?'':'background:'+col}">${img?`<img src="${P+img}">`:l}</div></div>
+ <div class="nm"><b>${title}</b><small>${dn?`เพื่อนส่งแล้ว ${dn} คน`:'ยังไม่มีใครส่ง'}</small></div>
+ ${spark(ln.some(x=>x)?ln:[0,0,0,0,0,0,0.01],good,60,36,th+'s'+i)}
+ <div class="rt"><div class="d">${dtxt}</div>${pill}</div></div></div>`;
+}
+function tiles(){
+ const d=[['คณิต','↘','33%','ส่งแล้ว · 2 งาน',0],['อังกฤษ','↗','67%','ส่งแล้ว · 1 งาน',1],['วิทย์','↗','83%','ส่งแล้ว · 1 งาน',1],['ไทย','↘','0%','ส่งแล้ว · 1 งาน',0]];
+ return `<div class="tk">${d.map(([s,a,p,sub,u])=>`<div class="tile"><div class="n"><i style="background:${S[s][0]}">${S[s][1]}</i>${s}</div><div class="p ${u?'up':'dn'}">${a} ${p}</div><div class="s">${sub}</div></div>`).join('')}</div>`;
+}
+function roomPage(th,n){
+ return `${SB}
+ <div class="hd"><div class="lg"><img src="${P}class.jpg"></div><div class="t"><b>ห้อง 4/16 <i>⌄</i></b><small>6 คน · <em>● ออนไลน์ 2</em></small></div>
+ <div class="ib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+ <div class="ib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></div></div>
+ <div class="car"><div class="ban"><img src="${P}sheet.jpg"><div class="sh"></div><div class="in"><div class="k">งานใหม่ · อังกฤษ · มิวโพสต์</div><div class="tt">งานจากรูป<br>ส่ง จ. 21 ธ.ค.</div></div><span class="go">▶ ดู 1/2</span></div><div class="ban peek"><img src="${P}math.jpg"></div></div>
+ <div class="dots"><i class="on"></i><i></i><i></i></div>
+ ${tiles()}
+ <div class="sec"><b>งานของห้อง</b><span class="sp"></span><span style="font-size:13px;color:var(--mut)">เรียงตาม ใกล้ส่ง ⌄</span></div>
+ <div class="sub"><span>5 งาน</span><span>เส้น = เพื่อนทยอยส่ง 7 วัน</span></div>
+ ${T.slice(0,n).map((t,i)=>item(t,i,th)).join('')}
+ ${NAV('ห้อง')}`;
+}
+function detail(){
+ const vals=[0,0,0,1,1,1,2,2,2,3,3,4,4,4];
+ const w=390,h=190,mx=6,n=vals.length;
+ const pts=vals.map((v,i)=>[10+i*((w-20)/(n-1)),h-14-(v/mx)*(h-34)]);
+ // เส้นขั้นบันได แบบกราฟราคา
+ let d='M'+pts[0].join(' ');for(let i=1;i<n;i++)d+=` L${pts[i][0].toFixed(1)} ${pts[i-1][1].toFixed(1)} L${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)}`;
+ const lx=pts[n-1][0],ly=pts[n-1][1];
+ const fa=[['มิ','#E0862B',1],['ต้น','#3B6EF5',1],['ฝน','#D94B7A',1],['บี','#1FA56B',1],['ฉัน','#8B5CF6',0],['เจ','#6B7280',0]];
+ return `${SB}
+ <div class="bar"><div class="ib">‹</div><div class="ti">อังกฤษ · ห้อง 4/16</div><div class="ib">☆</div></div>
+ <div class="big"><div class="tg"><span class="tag"><i style="background:#1FA56B"></i>อังกฤษ</span><span class="tag" style="background:var(--dnbg);color:var(--dn)">ส่ง จ. 21 ธ.ค. · อีก 3 วัน</span></div>
+ <h2>งานจากรูป</h2>
+ <div class="v">4<small> / 6 คนส่งแล้ว</small></div>
+ <div class="ch up">↗ +1 วันนี้ <span>· เหลือฉันกับเจ</span></div></div>
+ <div class="chart"><svg width="${w}" height="${h}"><defs><linearGradient id="dg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FD18B" stop-opacity=".35"/><stop offset="1" stop-color="#4FD18B" stop-opacity="0"/></linearGradient></defs>
+ <line x1="10" x2="${w-10}" y1="${h-14-(6/mx)*(h-34)}" y2="${h-14-(6/mx)*(h-34)}" stroke="#3A3A44" stroke-dasharray="4 5"/>
+ <text x="${w-12}" y="${h-18-(6/mx)*(h-34)}" fill="#8E8E99" font-size="12" text-anchor="end" font-family="Anuphan">ครบทั้งห้อง 6</text>
+ <path d="${d} L${lx} ${h} L10 ${h}Z" fill="url(#dg)"/><path d="${d}" fill="none" stroke="#4FD18B" stroke-width="2.4" stroke-linejoin="round"/>
+ <circle cx="${lx}" cy="${ly}" r="6" fill="#4FD18B"/><circle cx="${lx}" cy="${ly}" r="11" fill="#4FD18B" opacity=".2"/></svg>
+ <div class="rng"><b>วันนี้</b><b class="on">ตั้งแต่โพสต์</b><b>ทั้งเทอม</b></div></div>
+ <div class="who"><div class="h">ใครส่งแล้ว <span>แตะหน้าเพื่อน = ถาม</span></div><div class="fc">${fa.map(([l,c,ok])=>`<i class="${ok?'ok':'no'}" style="background:${c}">${l}</i>`).join('')}</div></div>
+ <div class="ph-th"><img src="${P}sheet.jpg"><span>รูปกระดาน · แตะดูเต็ม</span></div>
+ <div class="cta"><b class="a">ถามในห้อง</b><b class="z">✓ ฉันส่งแล้ว</b></div>`;
+}
+const cols=[
+ ['ก · มืด (แบบ Dime)','หน้าห้องทั้งหน้า: หัวสั้นบรรทัดเดียว (ไม่มีปกใหญ่) → งานใหม่เป็นแบนเนอร์เลื่อนได้ → ไทล์วิชา → รายการงานแบบวอตช์ลิสต์','dk',roomPage('a',5)],
+ ['ข · สว่าง สี SABAii','โครงเดียวกันบนพื้นม่วงอ่อนของแอป ตัวเลขเขียว/แดงยังอยู่ แต่ไม่มืดทั้งหน้า','lt',roomPage('b',5)],
+ ['ค · แตะงาน = หน้า "กราฟงาน"','เหมือนเปิดหุ้นหนึ่งตัว: ตัวเลขใหญ่ ส่งแล้ว 4/6 · กราฟเพื่อนทยอยส่ง · หน้าใครยังไม่ส่ง · ปุ่มใหญ่ "ฉันส่งแล้ว" แทนปุ่มซื้อ','dk',detail()],
+];
+document.getElementById('row').innerHTML=cols.map(([c,s,th,html])=>`<div class="col"><p class="cap">${c}<small>${s}</small></p><div class="ph ${th}">${html}</div></div>`).join('')
+ +`<div class="col" style="width:300px"><p class="cap">ทำไมถึงไม่น่าเบื่อกว่าเดิม</p><div class="note">
+ <b>ตอนนี้</b> ฟีด = โพสต์ทีละใบ รูปใหญ่ ข้อความยาว เลื่อนไกล เห็นทีละ 1 งาน → เหมือน Classroom<br><br>
+ <b>แบบนี้</b> เห็น 5 งานในจอเดียว แต่ละงานมี "ชีวิต": เส้นกราฟขยับเมื่อเพื่อนส่ง ป้ายแดง = เพื่อนยังส่งน้อยและใกล้ส่ง<br><br>
+ <b>ช่วยให้ส่งงานมากขึ้น</b> เห็นเพื่อนส่งไป 4/6 แล้ว = แรงกระตุ้น (ไม่อยากเป็นคนสุดท้าย) แบบเด็กสมาธิสั้นอ่านแวบเดียวรู้เรื่อง<br><br>
+ <b>ไม่ได้ลอก</b> ใช้ฟอนต์ ปุ่ม แถบล่าง สีวิชาของ SABAii · ไม่มีคำศัพท์หุ้น ไม่มีเงิน<br><br>
+ <b>ของเดิมที่ยังอยู่</b> แท็บ คน/ไฟล์ ย้ายไปใน ⚙ · โพสต์งาน = ปุ่ม ＋ · อ่านด้วยกัน = แบนเนอร์อันหนึ่งเมื่อมีคนนั่งอยู่</div></div>`;
+</script>
+</body></html>
