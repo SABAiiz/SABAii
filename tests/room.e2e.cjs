@@ -93,6 +93,8 @@ function rpc(name, b, uid = ME) {
     case 'room_set_role': if (!modIn(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้องและผู้ดูแล', '42501', 403); mrec(b.p_room, b.p_user).role = b.p_role; return null;
     case 'room_mute': if (!modIn(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้องและผู้ดูแล', '42501', 403); mrec(b.p_room, b.p_user).muted = b.p_days > 0; return null;
     case 'room_card_set': { const ck = db.cards.find(x => x.id === b.p_card); if ((ck.kind === 'event') !== ['todo', 'going', 'cant'].includes(b.p_status) && b.p_status !== 'todo') return err('สถานะไม่ถูกต้อง'); db.status = db.status.filter(s => !(s.card === b.p_card && s.user === uid)); if (b.p_status !== 'todo') db.status.push({ card: b.p_card, user: uid, status: b.p_status }); return null; }
+    case 'room_card_edit': { const c = db.cards.find(x => x.id === b.p_card); if (!c || (c.by !== uid && !modIn(c.room, uid))) return err('แก้ได้เฉพาะคนเพิ่มการ์ด หัวห้อง และผู้ดูแล', '42501', 403);
+      Object.assign(c, { title: b.p_title, subject: b.p_subject || null, due: b.p_due || null, edited_at: new Date().toISOString() }); db.edits = (db.edits || 0) + 1; return null; }
     case 'room_card_note': { const c = db.cards.find(x => x.id === b.p_card); if (!c || (c.by !== uid && !modIn(c.room, uid))) return err('แก้ได้เฉพาะคนเพิ่มการ์ด หัวห้อง และผู้ดูแล', '42501', 403); c.note = (b.p_note || '').trim() || null; return null; }
     case 'room_card_delete': { const c = db.cards.find(x => x.id === b.p_card); if (c && (c.by === uid || modIn(c.room, uid))) db.cards = db.cards.filter(x => x !== c); return null; }
     case 'room_rename': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.rooms.find(r => r.id === b.p_room).name = b.p_name; return null;
@@ -121,7 +123,8 @@ async function main() {
       const t = (req.postDataJSON() || {}).text || '';
       const one = o => ({ note: '', tasks: [{ title: t, subject: '', type: 'homework', due_date: '', due_time: '', details: '', ...o }] });
       const out = t === 'สอบย่อยบทที่ 4' ? one({ subject: 'เคมี', due_date: ymd(9), details: '• บทที่ 4 ทั้งบท' })
-        : t === 'ท่องศัพท์ unit 6' ? one({ subject: 'ฟิสิกส์', due_date: ymd(2), details: '• หน้า 40–42' }) : {};
+        : t === 'ท่องศัพท์ unit 6' ? one({ subject: 'ฟิสิกส์', due_date: ymd(2), details: '• หน้า 40–42' })
+        : /^(ระบำไทย|นาฏศิลป์)/.test(t) ? one({ subject: 'นาฏศิลป์' }) : {}; // 0.65.1 วิชาที่ไม่มีในรายการวิชาของเครื่อง
       return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(out) });
     }
     const rp = decodeURIComponent(p).match(/^\/storage\/v1\/object\/(authenticated\/)?room-photos\/(.+)$/);
@@ -293,7 +296,19 @@ async function main() {
   await page.click('#add-save'); await wait(1800);
   check('แชร์จาก LINE → การ์ดในห้องครบ 2 ใบ + งานฉัน 2 งาน', ['ใบงาน 9', 'อ่านบทที่ 6 สรุป'].every(t => db.cards.some(c => c.title === t && c.room === room.id))
     && (await page.evaluate(() => window.__sabaii.state.tasks.filter(t => /ใบงาน 9|อ่านบทที่ 6/.test(t.title) && !t.deleted_at).length)) === 2, JSON.stringify(db.cards.map(c => c.title)));
-  await page.goto(BASE + '#/room'); await wait(1200);
+  // 0.65.1 การ์ดที่ยัง "ไม่ระบุวิชา" (ของฉัน/ฉันเป็นหัวห้อง) → เปิดห้อง = AI อ่านชื่อแล้วใส่วิชาให้เอง
+  rpc('room_card_add', { p_room: room.id, p_title: 'นาฏศิลป์', p_subject: null, p_due: ymd(1) });
+  await page.goto(BASE + '#/room'); await page.reload(); await wait(2500);
+  const ns = db.cards.find(c => c.title === 'นาฏศิลป์');
+  check('0.65.1 การ์ดไม่ระบุวิชา → AI ใส่วิชาให้ (วิชาที่ไม่มีในรายการก็ได้)', ns?.subject === 'นาฏศิลป์' && !(await page.locator('.rm-card', { hasText: 'นาฏศิลป์' }).first().innerText()).includes('ไม่ระบุวิชา'), JSON.stringify(ns));
+  const edits = db.edits; await page.reload(); await wait(1500);
+  check('0.65.1 ลองการ์ดละครั้ง (เปิดห้องซ้ำไม่เรียก AI/แก้ซ้ำ)', db.edits === edits);
+  // 0.65.1 เพิ่มการ์ด: AI ตอบวิชาที่ไม่มีในชิป → เพิ่มชิปวิชานั้นแล้วเลือกให้
+  await page.locator('.rm-add').click(); await wait(350); await page.click('#rm-add-detail'); await wait(400);
+  await page.fill('#rm-card-title', 'ระบำไทย'); await wait(1800);
+  check('0.65.1 เพิ่มการ์ด: วิชาที่ไม่มีในชิป (นาฏศิลป์) → ขึ้นชิปและเลือกให้', await page.locator('.rm-chips button[aria-pressed="true"]', { hasText: 'นาฏศิลป์' }).count() === 1);
+  await page.click('#rm-card-go'); await wait(900);
+  check('0.65.1 การ์ด "ระบำไทย" ได้วิชานาฏศิลป์', db.cards.find(c => c.title === 'ระบำไทย')?.subject === 'นาฏศิลป์');
   // 0.31 ถ่ายรูปกระดาน → หน้าการ์ดของทั้งห้อง
   await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#rm-card-photo')]);

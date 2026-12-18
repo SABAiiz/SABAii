@@ -204,6 +204,7 @@ async function load(force = false) {
     Promise.all((v?.cards || []).filter(c => c.photo).map(c => warmPhoto(c.photo))).then(got => got.some(Boolean) && rerender());
     fillMinePhotos(v);
     syncMine(v);
+    fillSubjects(v);
     warmOthers();
     if (rm.view) attachStudy({ live: getLive, view: () => rm.view, me: () => cloud().user()?.id, face,
       setCard: async (c, status) => { if (await call('room_card_set', { p_card: c.id, p_status: status }, status === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน` : null)) load(true); } });
@@ -1338,6 +1339,40 @@ function editSheet(c) {
   setTimeout(() => title.focus(), 300);
 }
 /** การ์ดถูกแก้ → งานของฉันที่ใส่จากการ์ดนี้เปลี่ยนตาม (ชื่อ · วันส่ง · วิชา) · จำว่าตามการ์ดรุ่นไหนแล้ว (room_edit) จะได้ไม่ทับซ้ำ */
+/** 0.65.1 การ์ดห้องเรียนที่ยัง "ไม่ระบุวิชา" (ของฉัน · หรือฉันเป็นหัวห้อง/ผู้ดูแล) → AI อ่านชื่อ + รายละเอียด แล้วใส่วิชาให้เงียบ ๆ
+ *  การ์ดละครั้ง (จำในเครื่อง) · รอบละ ≤ 3 ใบ · AI ไม่แน่ใจ = ปล่อยว่าง · เปลี่ยนแค่วิชา = ไม่ล้างโหวตยืนยัน */
+const SUBJ_TRIED = 'sabaii_subj_ai';
+let subjRun = false;
+async function fillSubjects(v) {
+  if (subjRun || !v?.room || kindOf(v.room) !== 'class') return;
+  const { aiReady, aiDrafts } = await import('./ai.js');
+  if (!aiReady()) return;
+  let tried; try { tried = new Set(JSON.parse(localStorage.getItem(SUBJ_TRIED) || '[]')); } catch { tried = new Set(); }
+  const todo = (v.cards || []).filter(c => !c.subject && !isEvent(c) && canEdit(c) && !tried.has(c.id) && (c.title || '').trim()).slice(0, 3);
+  if (!todo.length) return;
+  subjRun = true; let got = 0;
+  try {
+    for (const c of todo) {
+      tried.add(c.id);
+      let name = '';
+      try {
+        const d = (await aiDrafts({ text: [c.title, c.note].filter(Boolean).join('\n') })).drafts[0];
+        name = (d && (visibleSubjects().find(s => s.id === d.subject_id)?.name || d.subject_guess) || '').trim().slice(0, 40);
+      } catch { tried.delete(c.id); break; } // AI ล้ม/โควตาหมด = ลองใหม่รอบหน้า
+      if (!name || c.subject || rm.view !== v) continue;
+      try {
+        await cloud().rpc('room_card_edit', { p_card: c.id, p_title: c.title, p_subject: name, p_due: c.due_date || null, p_time: null, p_place: null });
+        Object.assign(c, { subject: name, edited_at: new Date().toISOString() }); got++;
+        syncCard(c);
+      } catch { /* ไม่มีสิทธิ์แล้ว/ออฟไลน์ = ข้าม */ }
+    }
+  } finally {
+    localStorage.setItem(SUBJ_TRIED, JSON.stringify([...tried].slice(-300)));
+    subjRun = false;
+    if (got) { live?.cardsChanged(); rerender(); }
+  }
+}
+
 async function syncCard(c) {
   const t = S().tasks.find(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
   if (!t || !c.edited_at || t.room_edit === c.edited_at) return false;
@@ -1449,9 +1484,10 @@ function addSheet() {
   // 0.65 AI เติมให้เงียบ ๆ จากชื่องาน (หรือรูปกระดานถ้ายังไม่พิมพ์ชื่อ): วิชา · วันส่ง · เวลานัด · รายละเอียด — ช่องที่แตะเองแล้ว AI ไม่ยุ่ง
   const touched = new Set();
   const markChips = () => chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(!!picked && b.dataset.s === picked)));
-  const chips = h('div.rm-chips', { role: 'group', 'aria-label': 'วิชา' }, subs.map(s => h('button', { type: 'button', 'data-s': s.name, style: { '--c': s.color }, 'aria-pressed': 'false', onclick: () => {
+  const chipOf = s => h('button', { type: 'button', 'data-s': s.name, style: { '--c': s.color }, 'aria-pressed': 'false', onclick: () => {
     picked = picked === s.name ? '' : s.name; touched.add('subject'); markChips();
-  } }, s.name.replace(/^ภาษา/, ''))));
+  } }, s.name.replace(/^ภาษา/, ''));
+  const chips = h('div.rm-chips', { role: 'group', 'aria-label': 'วิชา' }, subs.map(chipOf));
   const kind = kindOf();
   let src = 'teacher', forced = false, ckind = 'task';
   const owners = new Set();
@@ -1530,8 +1566,12 @@ function addSheet() {
   const ai = aiAuto({ onResult: (k, r) => {
     const d = r.drafts[0]; if (!d || k !== ai.keyOf(aiIn()) || posting || !title.isConnected) return;
     if (!title.value.trim() && d.title) title.value = d.title; // รูปกระดานอย่างเดียว = ชื่องานจากรูป
-    const s = kind === 'class' && d.subject_id && subs.find(x => x.id === d.subject_id);
-    if (s && !touched.has('subject')) { picked = s.name; markChips(); }
+    // 0.65.1 วิชาที่ไม่มีในชิป (เช่น นาฏศิลป์) ก็ใส่ให้ + เพิ่มชิปของวิชานั้น (เจ้าของ: "มันไม่ระบุวิชา ใช้ AI คิดหน่อยดิ")
+    const sn = kind === 'class' && (subs.find(x => x.id === d.subject_id)?.name || d.subject_guess);
+    if (sn && !touched.has('subject')) {
+      if (![...chips.children].some(b => b.dataset.s === sn)) chips.append(chipOf({ name: sn, color: '#5E6B85' }));
+      picked = sn; markChips();
+    }
     if (d.due_date && d.due_date >= today() && !touched.has('date')) date.value = d.due_date;
     if (ckind === 'event' && d.due_time && !touched.has('time')) timeIn.value = d.due_time;
     if (d.description && !touched.has('note')) noteIn.value = d.description;
