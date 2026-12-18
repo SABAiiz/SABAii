@@ -1,7 +1,7 @@
 // หน้า "คลัง" (0.47) — แทนหน้า "งาน" เดิม · บอร์ด 2 คอลัมน์แบบ Pinterest ของ "งาน" ทุกชิ้น (รูปโน้ตจริงเป็นหน้าการ์ด)
 // เจ้าของ: "กลัวไม่รู้ว่าส่งหรือยัง · เอาอันที่ยังไม่ส่งขึ้นก่อน · ให้วันส่งอยู่ด้านบน" → ยังไม่ส่งเรียงใกล้สุดก่อน แบ่งหมวด เลยกำหนด/วันนี้/พรุ่งนี้… · ส่งแล้วอยู่ท้าย (จางลง + ✓) · ติ๊กส่งได้จากมุมการ์ดเลย
 // หน้าวิชา (subjectView) ยังอยู่ท้ายไฟล์เหมือนเดิม
-import { h, ic, put, toast, nameOf, subjIcon, NONE } from '../ui/kit.js';
+import { h, ic, put, toast, nameOf, subjIcon, NONE, odo } from '../ui/kit.js';
 import { fromYMD, daysBetween, dueSortKey, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
 import { isLive, TYPES, dueGroup, applyOrder, mergeOrder, moveId } from '../domain/tasks.js';
 import { app, S, subj, today, dueLine, notesOf, urlOf } from './shared.js';
@@ -232,6 +232,7 @@ function boardDrag(cols) {
     cols.parentNode.append(g); const z = g.getBoundingClientRect(); // กล่องแม่อาจขยับได้ → วัดแล้วชดเชย ให้ลอยตรงการ์ดเดิมพอดี
     s.ghost = g; s.ox = r.left - z.left; s.oy = r.top - z.top; cols.classList.remove('enter', 'swap'); cols.classList.add('moving'); s.el.classList.add('kl-slot'); dragging = cols;
     float(); raf = requestAnimationFrame(edge);
+    if (!calm()) g.animate([{ scale: '.97', boxShadow: '0 0 0 0 rgba(10,108,241,0), 0 2px 6px -2px rgba(11,27,77,.2)' }, { scale: '1.02', offset: .6 }, { scale: '1' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }); // 0.57.30 ยกขึ้นจากบอร์ด: ยุบนิด → ลอย + เงาโตตาม
   };
   // 0.57.24 การ์ดเอียงตามแรงลาก (ลากเร็ว = เอียงมาก ไม่เกิน 8°) หยุดมือ = ตั้งตรง
   const float = () => { s.ghost.style.transform = `translate(${s.ox + s.lx - s.x}px, ${s.oy + s.ly - s.y}px) rotate(${(s.tilt || 0).toFixed(2)}deg) scale(1.03)`; };
@@ -358,7 +359,18 @@ function promos() {
   };
   const schedule = () => { clearTimeout(promoT); if (auto()) promoT = setTimeout(tick, PROMO_MS); };
   const still = () => dots.classList.toggle('still', !auto());
+  // 0.57.30 มีมิติ: ใบที่เลื่อนออก/เข้าถอยหลังเล็กลงนิด มุมโค้ง · รูปข้างในขยับช้ากว่ากรอบ (ช่องว่างอยู่นอกจอเสมอ)
+  let depthF = 0;
+  const depth = () => {
+    depthF = 0; const w = step(), x = row.scrollLeft;
+    [...row.children].forEach((el, i) => {
+      const p = Math.max(-1, Math.min(1, i - x / w)), a = Math.abs(p), img = el.querySelector('img'), on = a > .002 && a < 1;
+      el.style.transform = on ? `scale(${(1 - a * .09).toFixed(4)})` : ''; el.style.borderRadius = on ? Math.min(1, a * 5) * 24 + 'px' : ''; el.style.opacity = on ? (1 - a * .3).toFixed(3) : '';
+      if (img) img.style.transform = on ? `translateX(${(-p * 12).toFixed(2)}%)` : '';
+    });
+  };
   row.addEventListener('scroll', () => {
+    if (smooth && !depthF) depthF = requestAnimationFrame(depth);
     const i = at() % n; if (i !== promoAt) mark(i);
     clearTimeout(endT); endT = setTimeout(() => { if (at() >= n) jump(at() - n); }, 140); // ถึงสำเนาแล้ว → กลับสไลด์แรก (ภาพเหมือนกันเป๊ะ มองไม่เห็นรอยต่อ)
   }, { passive: true });
@@ -435,7 +447,7 @@ export function tasksView(root) {
   put(root, h('div.kl-wrap.kb', { 'data-art': 'pin' }, bar,
     k ? '' : promos(),
     h('nav.kl-filters' + (lastF >= 0 && lastF !== fIdx && !calm() ? '.slide' : ''), { 'aria-label': 'สถานะงาน', style: { '--to': fIdx, '--from': lastF < 0 ? fIdx : lastF } }, FILTERS.map(([key, label, n]) => h('button', { type: 'button', 'aria-pressed': String(tv.filter === key), onclick: () => { if (tv.filter !== key) reflow = true; tv.filter = key; app.refresh(); } },
-      label, h('em', String(n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
+      label, h('em', odo('kl-' + key, n)), key === 'todo' && late ? h('i.kl-dot', { 'aria-label': `เลยกำหนด ${late} งาน` }) : ''))),
     subs.length > 1 ? h('div.kl-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' }, [{ id: '', name: 'ทุกวิชา' }, ...subs].map(s =>
       h('button.chip' + (s.id === tv.subj ? '.on' : ''), { type: 'button', 'aria-pressed': String(s.id === tv.subj), onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (tv.subj !== s.id) reflow = true; tv.subj = s.id; app.refresh(); } },
         s.id ? h('i', { style: { background: s.color || '#69778F' } }) : '', s.id ? nameOf(s) : s.name))) : '',
@@ -535,8 +547,8 @@ export function subjectView(root, id) {
     h('div.sv-hero', h('span.si-box.lg', { style: { '--c': s.color || '#69778F' }, html: subjIcon(s) }),
       h('div', h('small', sid ? 'วิชา' : 'งานที่ยังไม่ได้ระบุวิชา'), h('h1', s.name))),
     h('div.sv-stats',
-      sid ? h('span', h('b', String(nPages)), 'หน้าโน้ต') : '',
-      h('span', h('b', String(open.length)), 'งานค้าง'),
+      sid ? h('span', h('b', odo('sv-p' + sid, nPages)), 'หน้าโน้ต') : '',
+      h('span', h('b', odo('sv-o' + sid, open.length)), 'งานค้าง'),
       exam ? h('span.ex', h('b', exLabel), exam.title) : ''),
     sid ? h('div.sv-tabs', { role: 'tablist' }, [['notes', `โน้ต${nPages ? ' ' + nPages : ''}`], ['tasks', `งาน${list.length ? ' ' + list.length : ''}`]].map(([k, l]) =>
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === k), onclick: () => setTab(k) }, l))) : '',

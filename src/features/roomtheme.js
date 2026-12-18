@@ -6,7 +6,7 @@
 //     = { p: ชุดสี, photo: รูปพื้นหลัง | null, logo: รูปโลโก้ | null, emoji: อีโมจิโลโก้ | null }
 //   แต่ละชุดต่างกันที่ลายประจำตัว (ไม่ใช่แค่สี): ฟ้าอ่อน · เมฆ · พระอาทิตย์ · ใบไม้ · ประกาย · ดาว · กระดาษกราฟ · จุด
 //   คิวอาร์: แก้ผิดระดับ H (โลโก้ทับกลางได้) · จุดต่อกันมน · ไล่สีตามธีม · มุมสามมุมสีเข้ม · แชร์เป็นรูปสตอรี่ 1080×1920
-import { h, ic, glyph, iconOf, subjIcon, subjHit, toast, openModal, closeModal, onBack, pushBack, dropBack, copyText } from '../ui/kit.js';
+import { h, ic, glyph, iconOf, subjIcon, subjHit, toast, openModal, closeModal, onBack, pushBack, dropBack, copyText, decode } from '../ui/kit.js';
 import { qrMatrix } from '../ui/qr.js';
 import { toneOf } from '../domain/tone.js';
 import { pickImage, prepareImage } from './images.js';
@@ -218,6 +218,7 @@ export function qrSheet(room, deps) {
   drawArt(); paintLogo();
   if (t.photo) { const u = deps.photoUrl(t.photo); if (u) setPhoto(u); else deps.warm(t.photo).then(() => setPhoto(deps.photoUrl(t.photo))); }
   if (t.logo && !deps.photoUrl(t.logo)) deps.warm(t.logo).then(paintLogo);
+  setTimeout(() => decode([...card.querySelectorAll('.qr-code span')]), 0); // 0.57.30 รหัสห้องถอดรหัสทีละตัว
   let open = true;
   const close = (fromBack = false) => { if (!open) return; open = false; box.classList.remove('in'); setTimeout(() => box.remove(), 220); removeEventListener('keydown', esc); if (!fromBack) dropBack('qr'); };
   const esc = e => { if (e.key === 'Escape') { openBox = null; close(); } };

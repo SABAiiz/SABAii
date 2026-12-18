@@ -7049,3 +7049,21 @@ html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom
 /* ---- 0.57.29 แชท: อิโมจิจริง · 8 ตัวพอดีจอแคบ ---- */
 .ch-mbar button { flex: 0 1 44px; min-width: 0; } .ch-mbar .emj { line-height: 1.2; }
 @media (max-width: 400px) { .ch-mbar { gap: 0; } .ch-mbar .emj { font-size: 25px; } }
+/* ---- 0.57.30 ท่าละเอียดชุดที่สอง · ตัวกลางอยู่ใน kit.js (toast · odo · decode · fold) ---- */
+/* เลขหมุน */
+.odo { display: inline-flex; font-variant-numeric: tabular-nums; } .odo .r { position: relative; display: inline-block; clip-path: inset(0); --o: 1; } .odo.dn .r { --o: -1; }
+.odo .r > bdi, .odo .r::before { display: inline-block; animation: odoIn .46s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--od, 0ms); } .odo .r::before { content: attr(data-was); position: absolute; inset: 0; text-align: center; animation-name: odoOut; }
+@keyframes odoIn { from { transform: translateY(calc(var(--o) * 100%)); } } @keyframes odoOut { to { transform: translateY(calc(var(--o) * -100%)); } }
+/* รหัสห้องถอดรหัส */
+.dec { position: relative; color: transparent !important; } .dec::after { content: attr(data-x); position: absolute; inset: 0; display: grid; place-items: center; color: #7C8AA8; } .dec-ok { animation: decOk .26s cubic-bezier(.2,.8,.2,1); } @keyframes decOk { from { transform: translateY(-3px) scale(1.08); } }
+/* แจ้งเตือนซ้อน */
+.t-plate { position: fixed; z-index: calc(200 - var(--n)); top: calc(8px + env(safe-area-inset-top, 0px)); left: calc(50% + var(--rail, 0px) / 2); width: min(calc(100vw - var(--rail, 0px) - 16px), 414px); box-sizing: border-box; border-radius: 22px; background: #F4F7FC; box-shadow: 0 0 0 1px rgba(11,27,77,.1), 0 10px 22px -12px rgba(11,27,77,.35); pointer-events: none; transform-origin: 50% 100%; opacity: 0; transform: translate(-50%, 0) scale(.94); transition: transform .34s cubic-bezier(.2,.8,.2,1), opacity .2s; }
+.t-plate.on { opacity: 1; transform: translate(-50%, calc(var(--n) * 8px)) scale(calc(1 - var(--n) * .05)); } body:has(#study) .t-plate { left: 50%; }
+/* รูปเพื่อนคลี่ */
+:is(.rm-onfaces, .rm-faces) .rm-face { transition: margin-left .32s cubic-bezier(.2,.8,.2,1); } .rm-onfaces.fan .rm-face:not(:first-child) { animation: faceFan .6s .12s cubic-bezier(.2,1.1,.3,1) backwards; animation-delay: calc(.12s + var(--fan-d, 0ms)); } @keyframes faceFan { from { margin-left: -24px; } }
+.rm-online:is(:active, :focus-visible) .rm-onfaces .rm-face:not(:first-child) { margin-left: 2px; } @media (hover: hover) { :is(.rm-online:hover .rm-onfaces, .rm-card:hover .rm-faces, .rm-yes:hover .rm-faces) .rm-face:not(:first-child) { margin-left: 2px; } }
+/* เครื่องหมายถูกวาดเส้น */
+:is(.kl-card:is(.is-ticking, .just-done) .kl-chk, .kl-stamp, #toast.show .t-ok, span.cp-ok, .tdone.on) svg path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: kpTick .38s .14s cubic-bezier(.3,.7,.3,1) forwards; }
+/* ยกแถววิชา */
+.subjrow.drag { animation: sjLift .24s cubic-bezier(.2,.8,.2,1); } @keyframes sjLift { from { scale: .975; box-shadow: 0 0 0 0 #fff, 0 0 0 0 rgba(10,108,241,0); } 60% { scale: 1.015; } }
+@media (prefers-reduced-motion: reduce) { .odo .r > bdi, .dec-ok, .rm-onfaces.fan .rm-face, .subjrow.drag { animation: none !important; } .odo .r::before { content: none; } :is(.kl-chk, .kl-stamp, .t-ok, .cp-ok, .tdone) svg path { animation: none !important; stroke-dashoffset: 0 !important; } .t-plate, :is(.rm-onfaces, .rm-faces) .rm-face { transition: opacity .15s; } }

@@ -4,7 +4,7 @@
 //   หลังบ้าน: supabase/migrations/20261130_0006_rooms.sql (room_mine · room_create · room_join · room_view · room_card_*)
 //   0.24.1 ออนไลน์แบบสด: data/live.js (Supabase Realtime presence) — เปิดแอปอยู่ = จุดเขียวทันที ปิดแอป = เทา · มีคนเพิ่ม/ติ๊กการ์ด = เพื่อนเห็นทันที
 //   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · 0.25 หน้าโปรไฟล์ (features/profile.js) · 0.26 อ่านด้วยกัน (features/study.js)
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel, glide } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel, glide, odo } from '../ui/kit.js';
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 import { attachStudy, studyChanged, studyCast, studyStart, studyInfo, studyOpen } from './study.js';
@@ -348,7 +348,7 @@ function laneSwap() {
 function laneBar(lanes, by) {
   const sw = laneSwap(), from = lanes.findIndex(([k]) => k === rm.laneFrom);
   return h('div.rm-lanes.seg3' + (sw.cls && from >= 0 ? '.slide' : ''), { role: 'tablist', 'aria-label': 'สถานะงาน', style: sw.style && from >= 0 ? { ...sw.style, '--lane-from': from } : null },
-    lanes.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { if (rm.lane !== k) { rm.lane = k; rerender(); } } }, label, h('sup', String(by[k].length)))));
+    lanes.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { if (rm.lane !== k) { rm.lane = k; rerender(); } } }, label, h('sup', odo(`ln-${rm.view.room.id}-${k}`, by[k].length)))));
 }
 /** ต้องทำ/กำลังทำ: แบ่งตามวันส่ง (รอยืนยัน · เลยกำหนด · วันนี้ · พรุ่งนี้ · 7 วันนี้ · หลังจากนั้น · ไม่มีกำหนด · ซ่อนแล้ว) อ่านไล่ลงมาแล้วรู้เลยว่าอะไรด่วน */
 function grouped(list) {
@@ -694,6 +694,9 @@ export function roomView(root, arg) {
   const by = Object.fromEntries(LANES.map(([k]) => [k, v.cards.filter(c => stateOf(c) === 'live' && laneOf(c) === k)]));
   by.todo = [...v.cards.filter(c => stateOf(c) === 'pending'), ...by.todo, ...v.cards.filter(c => stateOf(c) === 'hidden')]; // รอยืนยันอยู่บนสุดของ "ต้องทำ" ให้เพื่อนเห็นแล้วช่วยกดยืนยัน
   const seenSort = [...v.members].sort((a, b) => (a.me - b.me) || (doingIds().has(b.id) - doingIds().has(a.id)) || (online(b) - online(a))); // เพื่อนก่อน ตัวเองท้ายแถว
+  // 0.57.30 รูปเพื่อนที่ออนไลน์ซ้อนกันอยู่แล้วคลี่ออก ตอนเข้าหน้า/สลับห้อง (วาดใหม่กลางทาง = คลี่ต่อ)
+  if (rm.fanRoom !== v.room.id || !document.querySelector('#page .rm-onfaces .rm-face')) { rm.fanRoom = v.room.id; rm.fanAt = Date.now(); }
+  const fanAge = Date.now() - rm.fanAt, fan = fanAge < 900 ? { cls: '.fan', style: { '--fan-d': -fanAge + 'ms' } } : { cls: '', style: null };
   const top = heroOf(v);
   // 0.53.69 ต้องรีบ: การ์ดใหญ่ + งานด่วนถัดไปอีก 2 แถว · ไม่ซ้ำในรายการต้องทำ (กำลังทำ/เสร็จ ยังเห็นตามปกติ)
   const urgent = urgentOf(v), next = top && !isEvent(top) ? urgent.filter(c => c !== top).slice(0, 2) : [];
@@ -724,8 +727,8 @@ export function roomView(root, arg) {
             h('span.rm-dd', { 'aria-hidden': 'true', html: ic('down') }, otherNews() ? h('b.rm-ddn', String(Math.min(otherNews(), 99))) : '')),
           // 0.53.69 เพื่อนที่อยู่ตอนนี้ = รูปซ้อน 3 รูปข้างคำว่าออนไลน์ (แถวเพื่อนเต็มย้ายลงไปใต้งาน — ไม่ซ่อนจนมิด ยังชำเลืองเห็นได้)
           h('div.rm-bn-sub', h('button.rm-livedot.rm-online', { type: 'button', onclick: membersSheet, 'aria-label': `ออนไลน์ ${nOn} จาก ${v.members.length} คน · ดูสมาชิกทั้งหมด` },
-            h('span.rm-onfaces', { 'aria-hidden': 'true' }, seenSort.filter(m => online(m) || doingIds().has(m.id)).slice(0, 3).map(m => face(m, 24, false))),
-            `ออนไลน์ ${nOn} จาก ${v.members.length}`))),
+            h('span.rm-onfaces' + fan.cls, { 'aria-hidden': 'true', style: fan.style }, seenSort.filter(m => online(m) || doingIds().has(m.id)).slice(0, 3).map(m => face(m, 24, false))),
+            h('bdi', 'ออนไลน์ ', odo('on-' + v.room.id, nOn), ` จาก ${v.members.length}`)))),
         // 0.53.69 แชร์ QR · ตั้งค่า = ปุ่มไอคอนข้างชื่อห้อง (นาน ๆ ใช้ที — เดิมกินแถวเต็มบนสุด)
         h('div.rm-cv-acts.ic',
           h('button.rm-hbtn.rm-invite', { onclick: () => inviteSheet(), 'aria-label': 'แชร์ QR ชวนเพื่อนเข้าห้อง', title: 'แชร์ QR' }, h('span', { html: ic('qr') })),

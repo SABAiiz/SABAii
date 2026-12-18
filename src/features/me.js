@@ -1,6 +1,6 @@
 // หน้า "ฉัน" (0.9 · ยกระดับ 26 พ.ย.) — หัววงรุ้ง + ชื่อไล่สี + วันต่อเนื่อง · การ์ดกรมท่า (วง 7 วัน · กราฟ · ค้าง/ใกล้ส่ง/ถึงสอบ แตะได้)
 //   · ตั้งค่า (ไอคอนสี · สลับโหมดปุ่มพูดในแถว) · ข้อมูลของฉัน · "เร็ว ๆ นี้" เป็นการ์ดเล็ก · ท้ายหน้า = รุ่น + เกี่ยวกับ
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo } from '../ui/kit.js';
 import { pickImage } from './images.js';
 import { dueLabel } from '../domain/dates.js';
 import { SUBJECT_COLORS } from '../data/store.js';
@@ -124,7 +124,7 @@ function privateTop(pref) {
     h('div.me4-card' + (late ? '.late' : nx.next ? '.next' : '.ok'),
       // 0.57.10 เจ้าของ: "ทำให้เหมือน duolingo" → การ์ดไฟแบบแอปนับวันต่อเนื่อง: เลขใหญ่ซ้าย ไฟใหญ่ขวา (สีเรียบ 2 ชั้น ไม่ไล่สี)
       h('div.me4-fire', { role: 'group', 'aria-label': `ไฟ: ส่งงานตรงเวลาติดกัน ${f.n} งาน` },
-        h('div.me4-fn', h('b', String(f.n)), h('span', f.n ? 'งานที่ส่งตรงเวลาติดกัน' : 'ยังไม่มีไฟ'),
+        h('div.me4-fn', h('b', odo('fire', f.n)), h('span', f.n ? 'งานที่ส่งตรงเวลาติดกัน' : 'ยังไม่มีไฟ'),
           h('small', f.best > f.n ? `สถิติสูงสุด ${f.best} งาน` : f.n ? 'ส่งตรงเวลาต่อไป ไฟจะโตขึ้น' : 'ส่งตรงเวลา 1 งาน ไฟก็ติด')),
         h('span.me4-fl' + (f.n ? '' : '.off'), { 'aria-hidden': 'true', html: ic('fire') })),
       h('div.me4-wk', { 'aria-label': 'สัปดาห์นี้' }, wk.map(d => h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), { title: d.d },

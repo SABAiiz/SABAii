@@ -139,24 +139,48 @@ let toastT;
 /** 0.57.16 แบบแจ้งเตือนมือถือ: ปัดขึ้นหรือแตะ = เก็บเลย (ปุ่มในแถบกดได้ตามปกติ) */
 function toastSwipe(el) {
   let y0 = null, d = 0;
-  const hide = () => { clearTimeout(toastT); el.classList.remove('show', 'bump'); };
+  const hide = () => hideToast();
   const reset = () => { y0 = null; el.classList.remove('drag'); el.style.transform = ''; };
   el.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; y0 = e.clientY; d = 0; el.setPointerCapture?.(e.pointerId); });
   el.addEventListener('pointermove', e => { if (y0 == null) return; d = e.clientY - y0; el.classList.add('drag'); el.style.transform = `translate(-50%, ${d < 0 ? d : d * .2}px)`; });
   el.addEventListener('pointerup', () => { if (y0 == null) return; const go = d < -14 || Math.abs(d) < 6; reset(); if (go) hide(); });
   el.addEventListener('pointercancel', reset);
 }
+/** 0.57.30 แจ้งเตือนซ้อน: อันใหม่มาทับอันที่ยังกด "เลิกทำ" ได้ → อันเก่าไปรออยู่ข้างหลัง (โผล่ขอบล่าง) อันบนหายแล้วกลับมาให้กดต่อ · รอได้ 2 อัน */
+let toastNow = null, toastUnder = [], plates = null;
+function paintPlates(el) {
+  if (!plates) { if (!toastUnder.length) return; plates = [1, 2].map(i => h('div.t-plate', { 'aria-hidden': 'true', style: { '--n': i } })); document.body.append(...plates); void el.offsetWidth; }
+  plates.forEach((p, i) => { p.style.height = el.offsetHeight + 'px'; p.classList.toggle('on', i < toastUnder.length); });
+}
+function showToast(el, t) {
+  const { msg, action, opt, ms } = t;
+  put(el, opt.ok ? h('span.t-ok', { 'aria-hidden': 'true', html: ic('check') }) : h('img.t-app', { src: 'icon-192.png', alt: '', width: 38, height: 38 }), h('span.t-msg', msg),
+    action ? h('button', { onclick: () => { hideToast(); action.run(); } }, action.label) : null,
+    action ? h('i.t-time', { 'aria-hidden': 'true', style: { '--t': ms + 'ms' } }) : null);
+  toastNow = { ...t, until: Date.now() + ms };
+  el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(hideToast, ms);
+  paintPlates(el);
+}
+function hideToast() {
+  const el = $('#toast'); clearTimeout(toastT); toastNow = null; el?.classList.remove('show', 'bump');
+  if (!el || !toastUnder.length) return;
+  setTimeout(() => {
+    if (toastNow || !toastUnder.length) return; // มีอันใหม่ขึ้นมาก่อน = รอต่อ
+    el.style.transition = 'none'; showToast(el, toastUnder.shift());
+    if (!calmMotion()) el.animate([{ transform: 'translate(-50%, 9px) scale(.95)', opacity: 0 }, { transform: 'translate(-50%, 0)', opacity: 1 }], { duration: 260, easing: EASE });
+    void el.offsetWidth; el.style.transition = '';
+  }, 200);
+}
 export function toast(msg, action, opt = {}) {
   let el = $('#toast');
   if (!el) { el = h('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); toastSwipe(el); document.body.append(el); void el.offsetWidth; } // 0.53.36 ครั้งแรกก็เลื่อนเข้า (ให้เบราว์เซอร์เห็นสถานะซ่อนก่อน)
-  const ms = action ? 6000 : Math.max(2600, Math.min(6000, String(msg).length * 70)), again = el.classList.contains('show');
+  const ms = action ? 6000 : Math.max(2600, Math.min(6000, String(msg).length * 70)), again = el.classList.contains('show'); // 0.45 ข้อความยาว อยู่นานขึ้นให้อ่านทัน
+  const old = again && toastNow?.action && String(toastNow.msg) !== String(msg) ? toastNow : null; // ข้อความเดิมซ้ำ = แทนที่ ไม่ซ้อน
+  if (old) toastUnder = [{ ...old, ms: Math.max(2500, old.until - Date.now()) }, ...toastUnder].slice(0, 2);
   el.style.transform = '';
-  put(el, opt.ok ? h('span.t-ok', { 'aria-hidden': 'true', html: ic('check') }) : h('img.t-app', { src: 'icon-192.png', alt: '', width: 38, height: 38 }), h('span.t-msg', msg),
-    action ? h('button', { onclick: () => { el.classList.remove('show'); action.run(); } }, action.label) : null,
-    action ? h('i.t-time', { 'aria-hidden': 'true', style: { '--t': ms + 'ms' } }) : null);
-  el.classList.add('show'); clearTimeout(toastT);
-  if (again) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
-  toastT = setTimeout(() => el.classList.remove('show', 'bump'), ms); // 0.45 ข้อความยาว (เด้งบอกเพื่อนกี่คน) อยู่นานขึ้นให้อ่านทัน
+  showToast(el, { msg, action, opt, ms });
+  if (old) { if (!calmMotion()) el.animate([{ transform: 'translate(-50%, -115%)' }, { transform: 'translate(-50%, 0)' }], { duration: 380, easing: 'cubic-bezier(.2,1.15,.35,1)' }); }
+  else if (again) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 }
 
 /* ---------- 0.57.13 ช่องกรอก + ปุ่มคัดลอก ---------- */
@@ -290,10 +314,17 @@ export function glide(root, render, hostOf = r => r) {
       const sel = `[data-fbox="${CSS.escape(w.box)}"]`, box = root.matches(sel) ? root : root.querySelector(sel); if (!box || w.el.isConnected) continue;
       const b = box.getBoundingClientRect(), o = w.el; delete o.dataset.fk; o.inert = true; o.setAttribute('aria-hidden', 'true'); o.classList.add('fk-bye');
       Object.assign(o.style, { left: w.r.left - b.left - box.clientLeft + box.scrollLeft + 'px', top: w.r.top - b.top + shift - box.clientTop + box.scrollTop + 'px', width: w.r.width + 'px', height: w.r.height + 'px' });
-      box.append(o); leave(o);
+      box.append(o); fold(o);
     }
   });
   return out;
+}
+/** 0.57.30 แถว/การ์ดที่ลบ: ยุบขึ้นจากข้างล่าง ใบถัดไปเลื่อนขึ้นมาปิดพอดี (เวลาเดียวกับ glide) */
+function fold(el) {
+  if (calmMotion() || document.hidden) return leave(el);
+  el.inert = true; el.style.pointerEvents = 'none';
+  el.animate([{ clipPath: 'inset(-16px -16px -16px -16px round 20px)', opacity: 1 }, { opacity: .5, offset: .6 }, { clipPath: 'inset(-16px -16px 100% -16px round 20px)', opacity: 0 }], { duration: 280, easing: EASE, fill: 'forwards' });
+  setTimeout(() => el.remove(), 280);
 }
 /** เอาออกแบบค่อย ๆ จาง แล้วค่อยลบจริง */
 export function leave(el, ms = 160) {
@@ -315,6 +346,29 @@ function smoothHeight(box) {
   const ro = new ResizeObserver(step);
   for (const el of [...box.querySelector('.mbody').children, ...box.querySelectorAll(':scope > .mfoot')]) ro.observe(el);
   return () => ro.disconnect();
+}
+
+/* ---------- 0.57.30 ตัวเลขหมุน + ตัวหนังสือถอดรหัส · เนื้อความจริงอยู่ในหน้าเสมอ ท่าวาดทับด้วย CSS (โปรแกรมอ่านจอ/คัดลอก = ค่าจริง) ---------- */
+const odoAt = new Map(), ODO_MS = 480;
+/** เลขที่เปลี่ยน = หมุนเฉพาะหลักที่เปลี่ยน (เพิ่ม = ขึ้น · ลด = ลง) · key จำค่าเดิม หน้าวาดใหม่กลางทางก็หมุนต่อ */
+export function odo(key, n) {
+  const txt = String(n), now = Date.now(); let s = odoAt.get(key);
+  if (!s) odoAt.set(key, s = { n: txt, was: txt, t: 0 }); else if (s.n !== txt) Object.assign(s, { was: s.n, n: txt, t: now });
+  const age = now - s.t; if (age >= ODO_MS || calmMotion()) return h('bdi.odo', txt);
+  const was = s.was.padStart(txt.length).slice(-txt.length);
+  return h('bdi.odo' + (+s.n < +s.was ? '.dn' : ''), { style: { '--od': -age + 'ms' } }, [...txt].map((c, i) => c === was[i] ? h('bdi', c) : h('bdi.r', { 'data-was': was[i].trim() }, h('bdi', c))));
+}
+/** รหัสห้อง: ตัวอักษรสุ่มวิ่งก่อน แล้วล็อกทีละตัวจากซ้ายไปขวา (ราว 0.7 วิ) · ใช้กับ A–Z 0–9 เท่านั้น (ไทยมีสระ/วรรณยุกต์ สุ่มแล้วเพี้ยน) */
+export function decode(cells) {
+  if (calmMotion() || document.hidden) return;
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', t0 = performance.now(), end = i => 260 + i * 80;
+  cells.forEach(c => c.classList.add('dec'));
+  const t = setInterval(() => {
+    const age = performance.now() - t0; let left = 0;
+    cells.forEach((c, i) => { if (age < end(i) && c.isConnected) { left++; c.dataset.x = abc[Math.random() * abc.length | 0]; } else if (c.classList.contains('dec')) { c.classList.remove('dec'); delete c.dataset.x; c.classList.add('dec-ok'); } });
+    if (!left) clearInterval(t);
+  }, 45);
+  cells.forEach(c => { c.dataset.x = abc[Math.random() * abc.length | 0]; });
 }
 
 /* ---------- 0.57.24 ท่าละเอียด (เจ้าของส่งรายการ "10 High Craft Transitions") ---------- */
