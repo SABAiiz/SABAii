@@ -2910,6 +2910,15 @@ body.nt-night { --n-paper-sub-b: #959EB8; --n-paper-sub-f: #959EB8; --n-paper-su
 body.nt-photo #stage .nitem.sticky:not(.empty) .ntag { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
 html[data-theme="dark"] .boot-from { color: #A6AFC1; }
 html[data-theme="dark"] .bt-bar { background: rgba(196,212,255,.16); }
+.blm-line path { fill: none; stroke: rgba(229,234,244,0.13); }
+.blm-tag { color: var(--ink-f, #E5EAF4); }
+.cal.blm { background: none; box-shadow: none; }
+.pk-host > .blm-bg { background: #13161D; }
+.pk-blm .pk-card, .pk-blm.show .pk-card { background: none; box-shadow: none; }
+@media (prefers-contrast: more) {
+.blm-line path { stroke: #E5EAF4; }
+}
+.pk-day[aria-pressed="true"]:disabled { color: #fff; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */

@@ -5,7 +5,8 @@
 //   0.42 ดึงลง = "กำแพงโน้ต" แบบบอร์ด Pinterest (เจ้าของ: "จากที่เป็นโน้ตเดียวแล้วเลื่อน ลองทำสไตล์คล้าย pinterest")
 //        โน้ตทุกงานเรียง 2 คอลัมน์สูงไม่เท่ากันตามรูปจริง · กรองตามวิชา · แตะโน้ต = เปิดหน้างานนั้น (หน้าเดิม) · ย้อนกลับ = กลับกำแพง
 import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen, swipeRow, rowSwiping } from '../ui/kit.js';
-import { daysBetween, monthGrid, MONTH_LONG, MONTH_SHORT, beYear } from '../domain/dates.js';
+import { createBloom, bloomParts } from '../ui/bloom.js';
+import { daysBetween, awayText, monthGrid, MONTH_LONG, MONTH_SHORT, beYear } from '../domain/dates.js';
 import { focusElapsed, focusPlan, durText } from '../domain/tasks.js';
 import { toneOf } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
@@ -613,10 +614,10 @@ function renderHome() {
       tile('attach', 'แนบรูป', 'จากอัลบั้ม/แชท', () => addTask('photo')),
       tile('type', 'พิมพ์', 'พิมพ์สั้นๆ ก็รู้เรื่อง', () => addTask('text')),
       tile('shoot', 'ถ่ายรูป', 'กระดาน · ใบงาน', () => addTask('camera'))),
-    h('div.srow' + (hs.sOpen || q ? '.open' : '') + (hs.day ? '.day' : ''), // 0.57.24 แตะค้นหา = ช่องยืด ปุ่มปฏิทินหุบเหลือไอคอน · 0.53.1 ปุ่มปฏิทินแยกออกจากช่องค้นหา เป็นปุ่มสีของตัวเอง (เจ้าของ: "ทำให้มันดูเด่นและแยกกว่านี้")
+    h('div.srow' + (hs.sOpen || q ? '.open' : '') + (hs.day ? '.picked' : ''), // 0.57.24 แตะค้นหา = ช่องยืด ปุ่มปฏิทินหุบเหลือไอคอน · 0.53.1 ปุ่มปฏิทินแยกออกจากช่องค้นหา เป็นปุ่มสีของตัวเอง (เจ้าของ: "ทำให้มันดูเด่นและแยกกว่านี้")
       h('label.search', h('span', { html: ic('search') }), input),
-      h('button.chip.cal-btn', { type: 'button', 'aria-expanded': String(hs.cal), 'aria-label': `ปฏิทินวันส่ง: ${hs.day ? dayText(hs.day) : 'ทั้งหมด'}`, onclick: () => { hs.cal = !hs.cal; renderHome(); }, html: ic('cal') + `<span>${hs.day ? dayText(hs.day) : 'ทั้งหมด'}</span>` })),
-    hs.cal ? dueCal(open, td) : '',
+      h('button.chip.cal-btn', { type: 'button', 'aria-expanded': String(hs.cal), 'aria-label': `ปฏิทินวันส่ง: ${hs.day ? dayText(hs.day) : 'ทั้งหมด'}`, onclick: toggleCal, html: ic('cal') + `<span>${hs.day ? dayText(hs.day) : 'ทั้งหมด'}</span>` })),
+    hs.cal || calBloom.live ? dueCal(open, td) : '',
     h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), h('span', !focus && list.length ? `${list.length} งาน` : '')),
     list.length ? h('ul.tlist', { 'data-fbox': 'tl' }, shown.map((t, i) => taskRow(t, i)))
       : empty ? h('div.empty-note', h('b', 'วันนี้ยังไม่มีงานที่ต้องทำ'), h('p', 'เพิ่มงานด้วยปุ่มด้านบน'),
@@ -624,6 +625,8 @@ function renderHome() {
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
       : h('div.empty-note', hs.day && !q ? 'วันนี้ไม่มีงานต้องส่ง' : 'ไม่พบงานที่ตรงกับที่ค้นหา'),
   );
+  bindCal(open, td);
+  if (!paneHome.classList.contains('seen')) setTimeout(() => paneHome.classList.add('seen'), 1200); // กล่องจดงานเล่นท่าเข้าครั้งแรกครั้งเดียว ไม่ใช่ทุกครั้งที่แตะวัน
   if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
 }
 /* ---------------- 0.53 กระจกเข้ม: การ์ด "กำลังทำ" แบบเครื่องเล่นเพลง + ปฏิทินวันส่ง ----------------
@@ -659,6 +662,20 @@ function nowPlaying() {
   }, 1000);
   return card;
 }
+/* 0.57.38 ปฏิทินบานออกจากปุ่ม · เลือกวันแล้วป้าย "อีกกี่วัน" งอกจากขอบบน (ui/bloom.js) */
+const calBloom = createBloom({ flow: true, radius: 26, gap: 10 });
+let calParts = null;
+function toggleCal() {
+  hs.cal = !hs.cal;
+  if (!hs.cal) return calBloom.close(renderHome), renderHome();
+  calBloom.reopen(); renderHome();
+}
+function bindCal(open, td) {
+  if (!calParts || !(hs.cal || calBloom.live)) return;
+  const host = calParts.host.getBoundingClientRect(), b = paneHome.querySelector('.cal-btn').getBoundingClientRect();
+  const n = hs.day ? open.filter(t => t.due_date === hs.day).length : 0;
+  calBloom.bind(calParts, { from: { cx: b.left + b.width / 2 - host.left, cy: 0, hw: Math.min(30, b.width / 2), hh: 0 }, label: hs.day ? awayText(hs.day, td) + (n ? ` · ${n} งาน` : '') : '' });
+}
 /** ปฏิทินเดือน: จุด = มีงานค้างส่งวันนั้น · แตะวัน = ดูเฉพาะงานส่งวันนั้น · แตะซ้ำ/"ทั้งหมด" = เลิกกรอง */
 function dueCal(open, td) {
   const mon = hs.mon || td.slice(0, 7), [y, m] = mon.split('-').map(Number);
@@ -668,7 +685,7 @@ function dueCal(open, td) {
   if (!cells.slice(35).some(c => c.inMonth)) cells = cells.slice(0, 35); // เดือนที่จบใน 5 แถว ไม่ต้องมีแถวว่าง
   const go = n => () => { const d = new Date(y, m - 1 + n, 1); hs.mon = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; renderHome(); };
   const pick = ymd => () => { hs.day = hs.day === ymd ? '' : ymd; renderHome(); };
-  return h('section.cal.dg', { 'aria-label': 'ปฏิทินวันส่งงาน' },
+  const host = h('section.cal', { 'aria-label': 'ปฏิทินวันส่งงาน' }), body = h('div',
     h('div.cal-head',
       h('b', `${MONTH_LONG[m - 1]} ${beYear(y)}`),
       hs.day ? h('button.cal-all', { onclick: () => { hs.day = ''; renderHome(); } }, 'ทั้งหมด') : '',
@@ -683,6 +700,8 @@ function dueCal(open, td) {
           'aria-label': `${c.day} ${MONTH_LONG[Number(c.ymd.slice(5, 7)) - 1]}${c.ymd === td ? ' วันนี้' : ''} · ${n ? `ส่ง ${n} งาน` : 'ไม่มีงานส่ง'}` },
           String(c.day), n ? h('i', { 'aria-hidden': 'true' }, Array.from({ length: Math.min(3, n) }, () => h('em'))) : '');
       })));
+  calParts = bloomParts(host, body, 'dg');
+  return host;
 }
 /** 0.50 แถวงานหน้าแรก: ป้ายบอกวิชาแล้ว ชื่องานจึงไม่ขึ้นต้นด้วยวิชาซ้ำ (เดิม "ฟิส | ฟิสิกส์ · …" ชื่อจริงโดนตัดเร็ว)
  *  มีรูปโน้ตแทนป้าย = บอกวิชาในบรรทัดเล็กแทน · ปุ่มขวา = ลูกศรเปิดงาน (เดิมสามเหลี่ยมคล้ายปุ่มเล่นวิดีโอ) */

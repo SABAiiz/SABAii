@@ -2,31 +2,43 @@
 //   เจ้าของ: "ทำหน้านี้ใหม่" (นาฬิกาดำของ Chrome) · "กดวันอื่นแล้วมีหน้าเลือกวัน"
 //   เปิดซ้อนบนกล่องแก้งานได้ (ไม่ใช้ openModal ที่ปิดกล่องเดิม) · ปุ่มย้อนกลับ/Esc/แตะพื้นหลัง = ยกเลิก
 import { h, ic, pushBack, dropBack, onBack } from '../ui/kit.js';
-import { toYMD, fromYMD, DOW_SHORT } from '../domain/dates.js';
+import { createBloom, bloomParts } from '../ui/bloom.js';
+import { toYMD, fromYMD, awayText, DOW_SHORT } from '../domain/dates.js';
 
 const MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 const pad = n => String(n).padStart(2, '0');
 let closeTop = null;
 onBack(() => { if (!closeTop) return false; closeTop(undefined, true); return true; });
 
+/* 0.57.38 ปฏิทินเลือกวันบานออกจากปุ่มที่แตะ: จำตำแหน่งปุ่มล่าสุดไว้ (Safari ไม่ย้ายโฟกัสมาที่ปุ่ม) */
+let tapAt = null;
+addEventListener('pointerdown', e => { const b = e.target.closest?.('button'); tapAt = b && { r: b.getBoundingClientRect(), at: Date.now() }; }, true);
+const fromTap = () => { const a = document.activeElement, r = tapAt && Date.now() - tapAt.at < 2000 ? tapAt.r : a?.matches?.('button') ? a.getBoundingClientRect() : null; return r?.width ? r : null; };
+
 /** กล่องลอยด้านล่าง (มือถือ) / กลางจอ (จอกว้าง) · คืน Promise ค่าที่ done() ส่งมา · ยกเลิก = undefined */
-function sheet(label, build) {
+function sheet(label, build, bloom = false) {
   return new Promise(resolve => {
     let over = false;
     const card = h('div.pk-card', { role: 'dialog', 'aria-modal': 'true', 'aria-label': label });
-    const wrap = h('div.pk', { onclick: e => { if (e.target === wrap) done(undefined); } }, card);
+    const origin = bloom && fromTap(), host = bloom ? h('div.pk-host') : card;
+    const wrap = h('div.pk' + (bloom ? '.pk-blm' : ''), { onclick: e => { if (e.target === wrap) done(undefined); } }, host);
+    const shape = bloom && createBloom({ radius: 26, below: () => innerWidth < 700 ? 34 : 0 }); // มือถือ: ก้นกล่องเลยขอบจอ มุมล่างจึงไม่เห็น
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(undefined); } };
     function done(v, fromPop = false) {
       if (over) return; over = true; closeTop = null;
       if (!fromPop) dropBack('picker');
       removeEventListener('keydown', onKey, true);
-      wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 230);
+      wrap.classList.remove('show'); shape && wrap.isConnected ? shape.close(() => wrap.remove()) : setTimeout(() => wrap.remove(), 230);
       resolve(v);
     }
-    build(card, done);
+    const tag = build(card, done, t => shape.label(t)) || '';
     closeTop = done; pushBack({ picker: 1 });
     addEventListener('keydown', onKey, true);
     document.body.append(wrap);
+    if (shape) {
+      const parts = bloomParts(host, card, 'pk-bg'), b = host.getBoundingClientRect(), o = origin || { left: b.left + b.width / 2 - 46, top: b.bottom - 90, width: 92, height: 52 };
+      shape.bind(parts, { from: { cx: o.left + o.width / 2 - b.left, cy: o.top + o.height / 2 - b.top, hw: o.width / 2, hh: o.height / 2 }, label: tag });
+    }
     void wrap.offsetHeight; wrap.classList.add('show'); card.querySelector('[data-focus]')?.focus({ preventScroll: true });
   });
 }
@@ -36,7 +48,8 @@ export function pickDate({ value = '', min = '', max = '', title = 'เลือ
   const todayY = toYMD(new Date());
   const start = fromYMD(value || todayY);
   let y = start.getFullYear(), m = start.getMonth(), dir = 0;
-  return sheet(title, (card, done) => {
+  return sheet(title, (card, done, label) => {
+    let picked = 0;
     const head = h('b.pk-month', { 'aria-live': 'polite' });
     const grid = h('div.pk-grid', { role: 'grid' });
     const nav = (d, label) => h('button.pk-nav', { type: 'button', 'aria-label': label, html: ic(d < 0 ? 'left' : 'right'), onclick: () => { dir = d; m += d; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } paint(); } });
@@ -49,7 +62,10 @@ export function pickDate({ value = '', min = '', max = '', title = 'เลือ
         const ymd = `${y}-${pad(m + 1)}-${pad(d)}`, off = !!((min && ymd < min) || (max && ymd > max)); // ต้องเป็น true/false: '' จะกลายเป็น disabled="" (ปิดทุกวัน)
         cells.push(h('button.pk-day' + (ymd === todayY ? '.today' : ''), { type: 'button', disabled: off, 'aria-pressed': String(ymd === value),
           'aria-label': `${d} ${MONTHS[m]} ${y + 543}` + (ymd === todayY ? ' (วันนี้)' : ''), 'data-focus': ymd === (value || todayY) ? '' : null,
-          onclick: e => { e.currentTarget.setAttribute('aria-pressed', 'true'); e.currentTarget.classList.add('pick'); setTimeout(() => done(ymd), 170); } }, String(d)));
+          onclick: e => { // ป้าย "อีกกี่วัน" งอกให้เห็นก่อนปิด · แตะวันอื่นทันในช่วงนี้ = เปลี่ยนใจได้
+            for (const b of grid.querySelectorAll('[aria-pressed="true"]')) { b.setAttribute('aria-pressed', 'false'); b.classList.remove('pick'); }
+            e.currentTarget.setAttribute('aria-pressed', 'true'); e.currentTarget.classList.add('pick');
+            label(awayText(ymd, todayY)); clearTimeout(picked); picked = setTimeout(() => done(ymd), 480); } }, String(d)));
       }
       grid.replaceChildren(...cells);
       grid.classList.remove('from-l', 'from-r'); void grid.offsetWidth;
@@ -70,7 +86,8 @@ export function pickDate({ value = '', min = '', max = '', title = 'เลือ
       h('div.pk-mhead', prev, head, next),
       h('div.pk-dow', DOW_SHORT.map(d => h('span', d.replace('.', '')))),
       grid);
-  });
+    return value ? awayText(value, todayY) : '';
+  }, true);
 }
 
 /** เลือกเวลา (24 ชม.) · value 'HH:MM' · คืน 'HH:MM' หรือ '' (ไม่ใส่เวลา) · ยกเลิก = undefined */

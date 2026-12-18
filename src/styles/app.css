@@ -7023,7 +7023,7 @@ html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom
 .nb-seg, .sk-ins-tabs { position: relative; } .pill-fly { position: absolute; z-index: 0; pointer-events: none; } :is(.nb-seg, .sk-ins-tabs) > button { position: relative; z-index: 1; transition: color .2s; } :is(.nb-seg, .sk-ins-tabs) > button.pill-in { background: none !important; box-shadow: none !important; }
 /* ช่องค้นหายืด ปุ่มปฏิทินหุบ */
 .srow > .cal-btn { transition: padding .28s cubic-bezier(.2,.8,.2,1), gap .28s cubic-bezier(.2,.8,.2,1), scale .15s, translate .35s cubic-bezier(.2,.8,.2,1); } .srow > .cal-btn span { max-width: 130px; overflow: hidden; white-space: nowrap; transition: max-width .28s cubic-bezier(.2,.8,.2,1), opacity .16s; }
-.srow.open:not(.day) > .cal-btn { padding: 0 16px; gap: 0; } .srow.open:not(.day) > .cal-btn span { max-width: 0; opacity: 0; }
+.srow.open:not(.picked) > .cal-btn { padding: 0 16px; gap: 0; } .srow.open:not(.picked) > .cal-btn span { max-width: 0; opacity: 0; }
 /* ปุ่มแม่เหล็ก (เมาส์เท่านั้น) */
 @media (hover: hover) and (pointer: fine) { :is(.btn.primary, .pbtn.p, .rm-add, .st-b.p, .me4-sj.add, .cta, .tile) { transition: translate .35s cubic-bezier(.2,.8,.2,1), scale .15s cubic-bezier(.2,.8,.2,1), transform .18s cubic-bezier(.2,.8,.2,1), background-color .18s, opacity .18s; } .mag.mag { transition: translate .12s ease-out, scale .15s, transform .18s, background-color .18s; } }
 /* หัวใจน้ำ */
@@ -7104,3 +7104,16 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: rgba(11,18,
 body.nt-night { --n-paper-sub: #959EB8; } body.nt-photo #stage .nitem.sticky:not(.empty) .ntag { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
 /* หน้าเปิดแอปโหมดมืด: โลโก้มีพื้นขาวในไฟล์ → มุมโค้งแบบไอคอนแอป · ชื่อด้านล่างต้องเห็น (อยู่ในไฟล์นี้ ไม่รอ dark.css โหลด) */
 html[data-theme="dark"] .boot-mark { border-radius: 24px; } html[data-theme="dark"] .boot-from { color: #A6AFC1; } html[data-theme="dark"] .bt-bar { background: rgba(196,212,255,.16); }
+
+/* ===== 0.57.38 ปฏิทินบาน + ป้าย "อีกกี่วัน" งอกจากขอบ (รูปทรงมาจาก ui/bloom.js · สีมาจากที่นี่) ===== */
+.blm { position: relative; } .blm-bg, .blm-line { position: absolute; pointer-events: none; } .blm-line { width: auto; height: auto; overflow: visible; } .blm-line path { fill: none; stroke: rgba(11,27,77,.13); stroke-width: 1; }
+.blm-body { position: relative; }
+.blm-tag { position: absolute; left: 0; top: 0; padding: 0 13px; white-space: nowrap; pointer-events: none; opacity: 0; font: 700 13px/28px var(--disp, inherit); color: var(--ink, #0B1B4D); font-variant-numeric: tabular-nums; }
+.cal.blm { padding: 0; background: none; border-radius: 0; animation: none; box-shadow: none; } .cal.blm > .blm-body { --blm-pt: 14px; padding: 14px 12px 10px; }
+.pk-host { width: 100%; max-width: 460px; } .pk-host > .blm-bg { background: #fff; }
+.pk-blm .pk-card, .pk-blm.show .pk-card { transform: none; transition: none; opacity: 1; background: none; box-shadow: none; border-radius: 0; max-height: calc(100dvh - 52px - env(safe-area-inset-top, 0px)); }
+@media (prefers-contrast: more) { .blm-line path { stroke: #0B1B4D; stroke-width: 1.5; } }
+/* หน้าเลือกหน้าสมุดใช้ชื่อ .pk-grid ซ้ำกับปฏิทิน เลยโดนบีบเป็น 7 คอลัมน์ */
+.pk-book .pk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+.pane-home.seen .tile { animation: none; }
+.pk-day[aria-pressed="true"]:disabled { color: #fff; }
