@@ -10,7 +10,7 @@
   "lang": "th",
   "dir": "ltr",
   "start_url": "./#home",
-  "scope": "./",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#FFFFFF",

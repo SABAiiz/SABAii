@@ -6,7 +6,7 @@
 set -e
 cd "$(dirname "$0")/.."
 rm -rf dist && mkdir -p dist/app dist/src
-sed -e 's|<meta name="sabaii-app" content="[^"]*">|<meta name="sabaii-app" content="app/?from=landing">|' landing.html > dist/index.html
+sed -e 's|<meta name="sabaii-app" content="[^"]*">|<meta name="sabaii-app" content="app/?from=landing">|' -e 's|<link rel="manifest" href="manifest.webmanifest">|<link rel="manifest" href="app/manifest.webmanifest">|' landing.html > dist/index.html
 cp -R src/landing dist/src/landing
 cp -R assets icon-192.png icon-512.png apple-touch-icon.png favicon.png dist/
 cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png icon-maskable-192.png icon-maskable-512.png apple-touch-icon.png favicon.png dist/app/
