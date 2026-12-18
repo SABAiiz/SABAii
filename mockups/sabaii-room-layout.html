@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>SABAii · ห้อง จัดวางใหม่ (เรียนการจัดวางจาก Dime)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Anuphan,sans-serif;background:#E9E6F2;color:#0B1B4D;padding:34px 30px 44px;width:max-content}
+h1{font-size:26px;font-weight:700;margin:0 0 4px 6px}
+.lead{font-size:15px;color:#5B5873;margin:0 0 20px 6px;max-width:1300px;line-height:1.55}
+.row{display:flex;gap:30px;align-items:flex-start}
+.col{width:410px}
+.cap{font-size:16px;font-weight:700;margin:0 0 2px 6px;min-height:50px}
+.cap small{display:block;font-weight:500;color:#5B5873;font-size:13px;line-height:1.5;margin-top:3px}
+.ph{position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(30,16,80,.45),0 0 0 10px #15122A;margin:20px 10px 0}
+.sb{height:46px;display:flex;justify-content:space-between;align-items:center;padding:4px 30px 0;font:600 15px Anuphan}
+svg{display:block}
+.lt{--bg:#F3F0FB;--card:#FFFFFF;--line:#E4DFF2;--tx:#0B1B4D;--mut:#7A7894;--chip:#EAE5FA;--chipt:#4B3FA8;--acc:#0B1B4D;--acct:#fff;--ok:#12805C;--okbg:#E2F5EC;--hot:#D92D50;--hotbg:#FCE6EA}
+.dk{--bg:#111016;--card:#1E1D25;--line:#2B2A33;--tx:#F4F3F8;--mut:#8F8D9C;--chip:#2A2541;--chipt:#C8BEFF;--acc:#F4F3F8;--acct:#111016;--ok:#4FD18B;--okbg:#173A28;--hot:#FF7A92;--hotbg:#3D1A25}
+.ph{background:var(--bg);color:var(--tx)}
+
+/* 1 หัว: บรรทัดเดียว */
+.hd{display:flex;align-items:center;gap:12px;padding:8px 20px 0}
+.lg{width:46px;height:46px;border-radius:50%;overflow:hidden;flex:none}
+.lg img{width:100%;height:100%;object-fit:cover}
+.hd .t{flex:1;min-width:0}
+.hd b{font-size:22px;font-weight:700;display:flex;align-items:center;gap:6px;line-height:1.15}
+.hd b i{font-style:normal;font-size:14px;color:var(--mut)}
+.hd small{font-size:13px;color:var(--mut)}
+.hd small em{font-style:normal;color:var(--ok);font-weight:600}
+.ib{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;flex:none;color:var(--tx)}
+
+/* 2 แบนเนอร์เลื่อน */
+.car{display:flex;gap:10px;padding:14px 0 0 20px;overflow:hidden}
+.ban{flex:none;width:318px;height:150px;border-radius:26px;position:relative;overflow:hidden}
+.ban img{position:absolute;right:0;top:0;width:52%;height:100%;object-fit:cover}
+.ban .in{position:absolute;left:18px;top:16px;width:48%}
+.ban .k{font-size:12.5px;font-weight:600;opacity:.75}
+.ban .tt{font-size:20px;font-weight:700;line-height:1.22;margin-top:4px}
+.ban .go{position:absolute;left:18px;bottom:16px;height:32px;padding:0 15px;border-radius:16px;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px}
+.b1{background:#FFE7A8;color:#3A2A00}.b1 .go{background:#3A2A00;color:#FFE7A8}
+.b2{background:#CFE3FF;color:#0B2A5B}
+.ban.peek{width:40px}
+.dots{display:flex;gap:7px;justify-content:center;margin-top:11px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--tx)}
+
+/* 3 ไทล์แถวเดียว: เพื่อนตอนนี้ */
+.tk{display:flex;gap:9px;padding:16px 0 0 20px;overflow:hidden}
+.tile{flex:none;width:112px;border-radius:20px;background:var(--card);padding:12px 12px 12px}
+.fa{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;position:relative}
+.fa.on::after{content:'';position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#3DC47E;border:2.5px solid var(--card)}
+.tile b{display:block;font-size:14.5px;margin-top:8px}
+.tile small{display:block;font-size:12.5px;color:var(--mut);line-height:1.35;margin-top:1px}
+.tile.add{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;color:var(--mut);font-size:13px;font-weight:600}
+.tile.add span{width:38px;height:38px;border-radius:50%;border:1.6px dashed var(--mut);display:grid;place-items:center;font-size:20px}
+
+/* 4 หัวข้อ + แถว */
+.sec{display:flex;align-items:center;gap:14px;padding:22px 20px 0}
+.sec b{font-size:20px;font-weight:700;flex:1}
+.sub{display:flex;justify-content:space-between;padding:6px 20px 4px;font-size:13px;color:var(--mut)}
+.it{padding:13px 0 13px;margin:0 20px;border-bottom:1px solid var(--line)}
+.tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:11px;background:var(--chip);color:var(--chipt);font-size:12px;font-weight:600}
+.tag i{width:7px;height:7px;border-radius:50%}
+.ln{display:flex;align-items:center;gap:12px;margin-top:8px}
+.th{width:52px;height:52px;border-radius:16px;overflow:hidden;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px}
+.th img{width:100%;height:100%;object-fit:cover}
+.nm{flex:1;min-width:0}
+.nm b{font-size:16px;font-weight:700;display:block;line-height:1.25}
+.nm small{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px;margin-top:3px}
+.mf{display:flex}
+.mf i{width:20px;height:20px;border-radius:50%;border:2px solid var(--bg);margin-right:-6px;font-style:normal;font-size:9px;color:#fff;display:grid;place-items:center;font-weight:700}
+.rt{text-align:right;flex:none}
+.rt .d{font-size:15px;font-weight:700;white-space:nowrap}
+.rt .d.hot{color:var(--hot)}
+.st{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:15px;font-size:13px;font-weight:700;margin-top:6px;white-space:nowrap}
+.st.todo{background:var(--card);color:var(--tx);box-shadow:inset 0 0 0 1.5px var(--line)}
+.st.done{background:var(--okbg);color:var(--ok)}
+.st.todo i{width:14px;height:14px;border-radius:50%;border:1.8px solid currentColor}
+
+/* nav */
+.nav{position:absolute;left:14px;right:14px;bottom:22px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:space-around;padding:0 8px}
+.dk .nav{background:rgba(36,35,44,.95);box-shadow:0 0 0 1px #2E2D36}
+.lt .nav{background:rgba(255,255,255,.96);box-shadow:0 10px 30px -12px rgba(20,10,60,.3)}
+.nav span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut);width:76px}
+.nav span.on{color:var(--tx)}
+.home{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--tx);opacity:.9}
+.note{background:#fff;border-radius:16px;padding:14px 16px;font-size:13.5px;line-height:1.6;color:#3A3560}
+.note b{color:#0B1B4D}
+.note p+p{margin-top:10px}
+</style></head><body>
+<h1>หน้าห้อง จัดวางใหม่ — เรียนแค่ "การจัดวาง" ของ Dime</h1>
+<p class="lead">ไม่มีกราฟ ไม่มี % ไม่มีหุ้น สิ่งที่เอามาคือวิธีวางของ: <b>หัวบรรทัดเดียว</b> → <b>การ์ดใหญ่เลื่อนข้าง</b> (ของเด่นตอนนี้) → <b>ไทล์เล็กแถวเดียว</b> (เพื่อนตอนนี้) → <b>หัวข้อตัวใหญ่ + รายการแถวเท่ากัน</b> (ซ้ายรูป · กลางชื่อ · ขวาวันส่งและปุ่ม). ทุกชั้นต่างขนาดกัน ตาเลยรู้ว่าดูอะไรก่อน ต่างจากตอนนี้ที่ทุกอย่างเป็นการ์ดสีขาวขนาดเดียวกันซ้อนลงไป</p>
+<div class="row" id="row"></div>
+<script>
+const P='../assets/landing/photos/';
+const S={คณิต:'#3B6EF5',อังกฤษ:'#1FA56B',วิทย์:'#E0862B',ไทย:'#D94B7A',สังคม:'#8B5CF6'};
+const SB=`<div class="sb"><span>22:06</span><span>●●● ᯤ 85</span></div>`;
+const NAV=`<div class="nav">${[['หน้าหลัก','<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>'],['คลัง','<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'],['ห้อง','<circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14 14.3c2.8-.6 5.4.9 6.3 4.2"/>'],['ฉัน','<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18c1.3-2.2 3.2-3.2 5.5-3.2s4.2 1 5.5 3.2"/>']].map(([l,p])=>`<span class="${l==='ห้อง'?'on':''}"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${l}</span>`).join('')}</div><div class="home"></div>`;
+const F=[['มิว','#E0862B'],['ต้น','#3B6EF5'],['ฝน','#D94B7A'],['บี','#1FA56B'],['เจ','#6B7280']];
+const face=(i,cls='')=>`<i style="background:${F[i][1]}">${F[i][0][0]}</i>`;
+const head=`<div class="hd"><div class="lg"><img src="${P}class.jpg"></div><div class="t"><b>ห้อง 4/16 <i>⌄</i></b><small>6 คน · <em>ออนไลน์ 2</em></small></div>
+ <div class="ib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+ <div class="ib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></div></div>`;
+const banners=`<div class="car"><div class="ban b1"><div class="in"><div class="k">งานใหม่ 1/2 · มิวโพสต์</div><div class="tt">อังกฤษ<br>งานจากรูป</div></div><img src="${P}sheet.jpg"><span class="go">ดูงาน</span></div><div class="ban b2 peek"></div></div><div class="dots"><i class="on"></i><i></i><i></i></div>`;
+const tiles=`<div class="tk">
+ <div class="tile"><div class="fa on" style="background:#E0862B">ม</div><b>มิว</b><small>ทำคณิตอยู่</small></div>
+ <div class="tile"><div class="fa on" style="background:#3B6EF5">ต</div><b>ต้น</b><small>อ่านด้วยกัน</small></div>
+ <div class="tile"><div class="fa" style="background:#D94B7A">ฝ</div><b>ฝน</b><small>ส่งวิทย์แล้ว</small></div>
+ <div class="tile add"><span>＋</span>ชวนเพื่อน</div></div>`;
+// [วิชา, ชื่อ, รูป, ใครส่ง(index), ส่งวัน, ร้อน, ฉันส่ง]
+const T=[
+ ['คณิต','ใบงาน 7 ลิมิต','math.jpg',[1],'พรุ่งนี้',1,0],
+ ['อังกฤษ','งานจากรูป','sheet.jpg',[0,1,2,3],'จ. 21 ธ.ค.',0,0],
+ ['วิทย์','รายงานแลป สารละลาย',null,[0,1,2,3,4],'พ. 23 ธ.ค.',0,1],
+ ['สังคม','แผนที่เอเชีย','board.jpg',[2,3],'ศ. 25 ธ.ค.',0,0],
+];
+const item=([s,title,img,who,due,hot,mine])=>`<div class="it"><span class="tag"><i style="background:${S[s]}"></i>${s}</span>
+ <div class="ln"><div class="th" style="background:${S[s]}">${img?`<img src="${P+img}">`:s[0]}</div>
+ <div class="nm"><b>${title}</b><small>${who.length?`<span class="mf">${who.slice(0,3).map(i=>face(i)).join('')}</span>ส่งแล้ว ${who.length} คน`:'ยังไม่มีใครส่ง'}</small></div>
+ <div class="rt"><div class="d ${hot?'hot':''}">${due}</div>${mine?'<span class="st done">✓ ส่งแล้ว</span>':'<span class="st todo"><i></i>ยังไม่ส่ง</span>'}</div></div></div>`;
+const page=()=>`${SB}${head}${banners}${tiles}
+ <div class="sec"><b>งานของห้อง</b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></div>
+ <div class="sub"><span>4 งาน</span><span>เรียงตามวันส่ง</span></div>
+ ${T.map(item).join('')}${NAV}`;
+const cols=[
+ ['ก · สว่าง (พื้นม่วงอ่อนของแอป)','ทุกชั้นขนาดต่างกัน: หัว → การ์ดใหญ่สีพาสเทล 1 ใบ → ไทล์เพื่อน → รายการ','lt'],
+ ['ข · มืด','โครงเดียวกัน ตัวหนังสือขาวบนพื้นเกือบดำ รูปกระดานเด่นขึ้น','dk'],
+];
+document.getElementById('row').innerHTML=cols.map(([c,s,th])=>`<div class="col"><p class="cap">${c}<small>${s}</small></p><div class="ph ${th}">${page()}</div></div>`).join('')
+ +`<div class="col" style="width:330px"><p class="cap">อะไรอยู่ตรงไหน</p><div class="note">
+ <p><b>หัวบรรทัดเดียว</b> แทนปกรูปใหญ่ · ชื่อห้อง ⌄ = สลับห้อง · ＋ = โพสต์งาน · ••• = QR, ตั้งค่า, สมาชิก, ไฟล์</p>
+ <p><b>การ์ดเลื่อนข้าง</b> = ของสำคัญตอนนี้ทีละใบ: งานใหม่ที่ยังไม่ดู → มีคนอ่านด้วยกันอยู่ → ประกาศห้อง · ไม่มีอะไรใหม่ = ไม่แสดง</p>
+ <p><b>ไทล์เพื่อน</b> แทนแท็บ "คน": ใครออนไลน์ ทำอะไรอยู่ · แตะ = การ์ดเพื่อน</p>
+ <p><b>รายการงาน</b> แทนฟีดโพสต์ยาว: เห็น 4 งานในจอเดียว · ขวาสุด = วันส่ง + ปุ่ม "ยังไม่ส่ง" แตะครั้งเดียวเป็น "✓ ส่งแล้ว" · แตะแถว = หน้างานเดิม (รูป + คุยใต้งาน)</p>
+ <p><b>ไม่ได้เอามา</b> กราฟ, %, ลูกศรขึ้นลง, สีเขียว/แดงทั้งแถว, สีมะนาวของ Dime</p></div></div>`;
+</script>
+</body></html>

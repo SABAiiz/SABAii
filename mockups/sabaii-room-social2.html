@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>SABAii · ห้อง = ที่ที่เพื่อนอยู่ (เลเยอร์แบบ Discord · IG/Threads · Spotify)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Anuphan,sans-serif;background:#E9E6F2;color:#0B1B4D;padding:34px 30px 44px;width:max-content}
+h1{font-size:28px;font-weight:700;margin:0 0 4px 6px}
+.lead{font-size:15px;color:#5B5873;margin:0 0 6px 6px;max-width:1720px;line-height:1.55}
+.map{margin:14px 6px 0;display:flex;gap:10px;align-items:stretch;max-width:1720px}
+.map div{flex:1;background:#fff;border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.55;color:#3A3560}
+.map div b{display:block;font-size:14.5px;color:#0B1B4D}
+.map div em{font-style:normal;font-size:11.5px;font-weight:700;color:#6B5BD6}
+.row{display:flex;gap:24px;align-items:flex-start;margin-top:24px}
+.col{width:400px}
+.cap{font-size:16px;font-weight:700;margin:0 0 0 6px;min-height:48px}
+.cap small{display:block;font-weight:500;color:#5B5873;font-size:12.5px;line-height:1.45;margin-top:2px}
+.ph{position:relative;width:380px;height:820px;border-radius:44px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(30,16,80,.45),0 0 0 9px #15122A;margin:12px 10px 0;background:#121218;color:#F2F1F7}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:4px 28px 0;font:600 14px Anuphan;position:relative;z-index:3}
+img{display:block}
+.mut{color:#9C9AAE}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px;flex:none;position:relative}
+.av.on::after{content:'';position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#3DC47E;border:2.5px solid #121218}
+.fc{display:flex}
+.fc i{width:22px;height:22px;border-radius:50%;border:2px solid #121218;margin-left:-7px;display:grid;place-items:center;font-style:normal;color:#fff;font-weight:700;font-size:9.5px}
+.fc i:first-child{margin-left:0}
+.nav{position:absolute;left:12px;right:12px;bottom:20px;height:66px;border-radius:33px;display:flex;align-items:center;justify-content:space-around;background:rgba(34,33,42,.96);box-shadow:0 0 0 1px #2C2B36;z-index:8}
+.nav span{font-size:12px;font-weight:600;color:#8E8C9E;width:72px;text-align:center}
+.nav span.on{color:#fff;background:linear-gradient(110deg,#6F7CF6,#A07BF2 50%,#E58FB4);border-radius:24px;padding:11px 0;width:92px}
+.home{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:130px;height:5px;border-radius:3px;background:#fff;z-index:9}
+.bk{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:18px;font-weight:700;flex:none}
+/* ===== 1 หน้าห้อง ===== */
+.cov{position:absolute;top:0;left:0;right:0;height:300px}
+.cov img{width:100%;height:100%;object-fit:cover}
+.cov::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,18,24,0) 35%,#121218 100%)}
+.top1{position:absolute;top:44px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:3}
+.top1 .bk{background:rgba(0,0,0,.35);color:#fff}
+.rid{position:relative;z-index:2;padding:178px 20px 0}
+.rid h2{font-size:34px;line-height:1.05}
+.rid p{font-size:13px;color:#C9C7D8;margin-top:6px;display:flex;align-items:center;gap:7px}
+.rid p b{color:#3DC47E}
+.st{display:flex;gap:12px;padding:16px 16px 0;overflow:hidden;position:relative;z-index:2}
+.sto{flex:none;width:62px;text-align:center;font-size:11.5px;color:#C9C7D8}
+.sto .r{width:62px;height:62px;border-radius:50%;padding:2.5px;background:linear-gradient(135deg,#6F7CF6,#A07BF2,#E58FB4,#F2A97A)}
+.sto .r.seen{background:#3A3946}
+.sto .r .in{width:100%;height:100%;border-radius:50%;border:2.5px solid #121218;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:700;font-size:20px}
+.sto .r .in img{width:100%;height:100%;object-fit:cover}
+.sto span{display:block;margin-top:4px;white-space:nowrap}
+.lv{margin:16px 14px 0;border-radius:18px;background:#1F2A22;padding:12px 14px;display:flex;align-items:center;gap:11px;position:relative;z-index:2}
+.lv .eq{width:34px;height:34px;border-radius:10px;background:#3DC47E;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:8px}
+.lv .eq i{width:4px;background:#0C2416;border-radius:2px}
+.lv .tx{flex:1}.lv b{font-size:14px;display:block}.lv small{font-size:12px;color:#9DC8AC}
+.lv .fc i{border-color:#1F2A22}
+.chs{margin:16px 0 0;position:relative;z-index:2}
+.chh{display:flex;justify-content:space-between;padding:0 20px 6px;font-size:12.5px;font-weight:700;color:#9C9AAE;letter-spacing:.3px}
+.ch{display:flex;align-items:center;gap:12px;padding:9px 20px}
+.ch .ic{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:18px;flex:none}
+.ch .tx{flex:1;min-width:0}
+.ch b{font-size:15px;display:block}
+.ch small{font-size:12.5px;color:#9C9AAE;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .n{min-width:20px;height:20px;border-radius:10px;background:#E5484D;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.ch.unread b{color:#fff}.ch:not(.unread) b{color:#C9C7D8}
+/* ===== 2 หน้าห้องเลื่อนลง ===== */
+.shf{padding:18px 0 0}
+.shf h3{font-size:19px;padding:0 20px;display:flex;justify-content:space-between;align-items:baseline}
+.shf h3 small{font-size:12.5px;color:#9C9AAE;font-weight:500}
+.sr{display:flex;gap:10px;padding:10px 0 0 20px;overflow:hidden}
+.mo{flex:none;width:140px}
+.mo .pic{width:140px;height:176px;border-radius:14px;overflow:hidden;position:relative}
+.mo .pic img{width:100%;height:100%;object-fit:cover}
+.mo .pic .who{position:absolute;left:8px;bottom:8px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.mo .pic .who .av{width:22px;height:22px;font-size:10px}
+.mo p{font-size:13px;margin-top:6px;line-height:1.35}
+.dl{flex:none;width:200px;border-radius:16px;background:#1E1D26;padding:12px}
+.dl .s{font-size:11.5px;font-weight:700}
+.dl b{display:block;font-size:15px;margin-top:3px}
+.dl .f{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:#9C9AAE}
+.dl .bar{height:5px;border-radius:3px;background:#2E2D38;margin-top:8px;overflow:hidden}.dl .bar i{display:block;height:100%;background:#3DC47E}
+.ppl{display:flex;gap:14px;padding:12px 20px 0}
+.ppl div{text-align:center;font-size:12px;width:56px}
+.ppl .av{width:56px;height:56px;font-size:20px;margin-bottom:4px}
+.ppl small{display:block;color:#9C9AAE;font-size:11px;line-height:1.3}
+/* ===== 3 ช่อง (Threads) ===== */
+.cbar{display:flex;align-items:center;gap:10px;padding:4px 14px 10px;border-bottom:1px solid #24232D}
+.cbar .t{flex:1}.cbar b{font-size:17px;display:block}.cbar small{font-size:12px;color:#9C9AAE}
+.cf{display:flex;gap:6px;padding:10px 14px 0}
+.cf span{height:30px;border-radius:15px;background:#22212B;padding:0 12px;display:flex;align-items:center;font-size:12.5px;font-weight:600;color:#C9C7D8}
+.cf span.on{background:#F2F1F7;color:#121218}
+.th{display:flex;gap:11px;padding:14px 16px 4px;border-bottom:1px solid #22212B}
+.th .l{display:flex;flex-direction:column;align-items:center}
+.th .l .ln{flex:1;width:2px;background:#2E2D38;margin-top:6px;border-radius:1px}
+.th .r{flex:1;min-width:0;padding-bottom:10px}
+.th .nm{font-size:14px;font-weight:700}.th .nm span{font-weight:500;color:#8E8C9E;font-size:12.5px;margin-left:4px}
+.th .bd{font-size:14.5px;line-height:1.5;margin-top:2px}
+.th .im{margin-top:8px;border-radius:14px;overflow:hidden;height:150px}
+.th .im img{width:100%;height:100%;object-fit:cover}
+.th .ac{display:flex;gap:18px;margin-top:9px;font-size:13px;color:#9C9AAE}
+.th .task{margin-top:8px;border-radius:14px;border:1px solid #2E2D38;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.th .task .tx{flex:1}.th .task b{font-size:14px;display:block}.th .task small{font-size:12px;color:#9C9AAE}
+.th .task .add{font-size:12.5px;font-weight:700;background:#F2F1F7;color:#121218;border-radius:13px;padding:5px 11px}
+.sub{display:flex;align-items:center;gap:8px;padding:8px 16px 12px 63px;font-size:12.5px;color:#9C9AAE;border-bottom:1px solid #22212B}
+.cin{position:absolute;left:0;right:0;bottom:0;background:#121218;border-top:1px solid #24232D;padding:10px 14px 28px;display:flex;align-items:center;gap:10px;z-index:7}
+.cin .in{flex:1;height:42px;border-radius:21px;background:#22212B;display:flex;align-items:center;padding:0 15px;font-size:14px;color:#8E8C9E}
+.cin span{font-size:19px}
+/* ===== 4 สตอรี่ ===== */
+.story{position:absolute;inset:0}
+.story img.bg{width:100%;height:100%;object-fit:cover}
+.story .gr{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 60%,rgba(0,0,0,.75) 100%)}
+.story .pb{position:absolute;top:50px;left:12px;right:12px;display:flex;gap:4px}
+.story .pb i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}.story .pb i.d{background:#fff}
+.story .hd{position:absolute;top:62px;left:14px;right:14px;display:flex;align-items:center;gap:9px;font-size:13.5px}
+.story .hd b{font-size:14px}
+.story .stk{position:absolute;left:50%;top:330px;transform:translateX(-50%) rotate(-3deg);background:#fff;color:#121218;border-radius:16px;padding:12px 16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.story .stk small{font-size:12px;color:#5B5873;display:block}
+.story .stk b{font-size:20px}
+.story .stk .s{font-size:12px;font-weight:700;color:#12805C}
+.story .rb{position:absolute;left:14px;right:14px;bottom:30px;display:flex;gap:10px;align-items:center}
+.story .rb .in{flex:1;height:46px;border-radius:23px;border:1.5px solid rgba(255,255,255,.6);display:flex;align-items:center;padding:0 16px;font-size:14px;color:#eee}
+.story .rb span{font-size:24px}
+.story .add{position:absolute;left:14px;right:14px;bottom:92px;height:48px;border-radius:24px;background:#fff;color:#121218;display:grid;place-items:center;font-weight:700;font-size:15px}
+/* ===== 5 ห้องอ่านสด ===== */
+.vr{position:absolute;inset:0;background:radial-gradient(120% 60% at 50% 0%,#24304F 0%,#121218 70%)}
+.vr .t{text-align:center;padding-top:20px}
+.vr .t small{font-size:12.5px;color:#9C9AAE}
+.vr .t h2{font-size:24px;margin-top:2px}
+.vr .t .tm{font-size:46px;font-weight:700;margin-top:6px;letter-spacing:1px}
+.stage{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px 8px;padding:26px 20px 0}
+.stage div{text-align:center;font-size:12.5px}
+.stage .av{width:74px;height:74px;font-size:26px;margin:0 auto 6px}
+.stage .av.talk{box-shadow:0 0 0 3px #121218,0 0 0 5.5px #3DC47E}
+.stage small{display:block;color:#9C9AAE;font-size:11.5px}
+.stage .em{border:1.5px dashed #3A3946;border-radius:50%;width:74px;height:74px;margin:0 auto 6px;display:grid;place-items:center;color:#9C9AAE;font-size:22px}
+.vr .ctl{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center;gap:14px}
+.vr .ctl span{width:58px;height:58px;border-radius:50%;background:#262533;display:grid;place-items:center;font-size:22px}
+.vr .ctl span.x{background:#E5484D;width:90px;border-radius:29px;font-size:15px;font-weight:700}
+.vr .nowc{margin:26px 20px 0;border-radius:16px;background:rgba(255,255,255,.06);padding:12px 14px;font-size:13px;line-height:1.5}
+/* ===== 6 การ์ดคน ===== */
+.pf{position:absolute;inset:0}
+.pf .hdr{height:150px;background:#2B3A5E;position:relative}
+.pf .hdr img{width:100%;height:100%;object-fit:cover;opacity:.9}
+.pf .me{position:absolute;top:110px;left:20px;width:84px;height:84px;border-radius:50%;border:5px solid #121218;background:#D94B7A;display:grid;place-items:center;font-size:32px;font-weight:700;color:#fff}
+.pf .nm{padding:52px 20px 0}
+.pf .nm b{font-size:22px;display:block}
+.pf .nm small{font-size:13px;color:#9C9AAE}
+.pf .bio{padding:10px 20px 0;font-size:14px;line-height:1.5}
+.pf .badges{display:flex;gap:6px;padding:10px 20px 0;flex-wrap:wrap}
+.pf .badges span{font-size:12px;font-weight:600;background:#22212B;border-radius:12px;padding:4px 10px}
+.pf .now{margin:14px 20px 0;border-radius:16px;background:#1F2A22;padding:12px 14px;font-size:13.5px}
+.pf .now small{display:block;color:#9DC8AC;font-size:12px}
+.pf .tabs{display:flex;gap:20px;padding:16px 20px 0;font-size:14px;font-weight:700;color:#8E8C9E;border-bottom:1px solid #24232D}
+.pf .tabs span{padding-bottom:10px}.pf .tabs span.on{color:#fff;border-bottom:2px solid #fff}
+.pf .g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px;padding-top:2px}
+.pf .g div{aspect-ratio:3/4;overflow:hidden}.pf .g img{width:100%;height:100%;object-fit:cover}
+.why{margin:24px 6px 0;max-width:1720px;display:flex;gap:10px}
+.why div{flex:1;background:#fff;border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.55;color:#3A3560}
+.why b{display:block;color:#0B1B4D;font-size:14px}
+</style></head><body>
+<h1>ห้อง = ที่ที่เพื่อนในห้องอยู่ด้วยกัน (งานเป็นแค่ส่วนหนึ่ง)</h1>
+<p class="lead">ยืมโครง "ชั้น" จาก 3 แอปที่บอก ไม่ยืมหน้าตา · <b>Spotify</b> = ปกห้องใหญ่ไล่สีลงพื้น + ชั้นเลื่อนข้าง + แถบ "กำลังเล่นอยู่" · <b>IG</b> = วงสตอรี่บนสุด (โมเมนต์ 24 ชม.) + หน้าคน · <b>Discord</b> = ห้องมีหลาย "ช่อง" + ห้องอ่านสดแบบห้องเสียง + คนออนไลน์ · <b>Threads</b> = ข้างในช่องเป็นเธรดคุยต่อกันเป็นสาย</p>
+<div class="map">
+ <div><em>ชั้น 0</em><b>ห้องของฉัน</b>ชื่อห้อง ⌄ สลับห้อง (มีอยู่แล้ว)</div>
+ <div><em>ชั้น 1</em><b>หน้าห้อง</b>ปก · สตอรี่ · ห้องอ่านสด · ช่องต่างๆ · ชั้นโมเมนต์ · คนในห้อง</div>
+ <div><em>ชั้น 2</em><b>ช่อง</b># ทั่วไป · # คณิต · # อังกฤษ · 📌 ประกาศ · 🎧 อ่านด้วยกัน</div>
+ <div><em>ชั้น 2</em><b>สตอรี่</b>เพื่อนส่งงาน · รูปกระดาน · ตอนนี้ทำอะไร (หายใน 24 ชม.)</div>
+ <div><em>ชั้น 3</em><b>เธรด</b>โพสต์ → ตอบ → ตอบต่อ · งานเป็นโพสต์แบบหนึ่ง</div>
+ <div><em>ชั้น 3</em><b>คน</b>หน้าเพื่อนในห้อง: กำลังทำอะไร · โมเมนต์ · เหรียญของห้อง</div>
+</div>
+
+<div class="row" id="r1"></div>
+<div class="why">
+ <div><b>ทำไมไม่เหมือนแอปงานแล้ว</b>สิ่งแรกที่เห็นคือ "คน" (สตอรี่ ใครออนไลน์ ใครอ่านอยู่) ไม่ใช่รายการงาน · งานโผล่มาเป็นเรื่องที่เพื่อนคุยกัน เป็นสตอรี่ "ส่งแล้ว" และเป็นโพสต์ในช่องวิชา</div>
+ <div><b>งานยังอยู่ ไม่หาย</b>ชั้น "ใกล้ส่ง" ในหน้าห้อง · โพสต์งานในช่องวิชามีปุ่ม ＋ งานฉัน · สตอรี่ของเพื่อนที่ส่งแล้วมีปุ่ม "ใส่งานนี้" · เป้าแอปเหมือนเดิม</div>
+ <div><b>ไม่ลอก Discord</b>ไม่มีแถบเซิร์ฟเวอร์ซ้าย ไม่มีแชทแถวยาว ไม่มีสียศ · ข้างในช่องเป็นเธรดแบบ Threads (คุยใต้โพสต์ ตามที่เคยเลือก) · ห้องอ่านไม่มีเสียง มีแค่เวลาและรีแอค</div>
+ <div><b>ต้องสร้างเพิ่มในระบบ</b>ช่องต่อห้อง (ตอนนี้มี room_chat_channels อยู่แล้ว ใช้ต่อได้) · สตอรี่ 24 ชม. · โมเมนต์รวมรูป · หน้าคนในห้อง</div>
+</div>
+
+<script>
+const P='../assets/landing/photos/';
+const SB=`<div class="sb"><span>22:06</span><span>●●● 85</span></div>`;
+const NAV=`<div class="nav"><span>หน้าหลัก</span><span>คลัง</span><span class="on">ห้อง</span><span>ฉัน</span></div><div class="home"></div>`;
+const A={ม:'#E0862B',ต:'#3B6EF5',ฝ:'#D94B7A',บ:'#1FA56B',จ:'#6B7280',ฉ:'#8B5CF6'};
+const av=(l,cls='')=>`<div class="av ${cls}" style="background:${A[l]}">${l}</div>`;
+const fc=ls=>`<span class="fc">${ls.map(l=>`<i style="background:${A[l]}">${l}</i>`).join('')}</span>`;
+
+const s1=`${SB}<div class="cov"><img src="${P}class.jpg"></div>
+ <div class="top1"><span class="bk">⌄</span><span style="display:flex;gap:8px"><span class="bk">🔍</span><span class="bk">···</span></span></div>
+ <div class="rid"><h2>ห้อง 4/16</h2><p>${fc(['ม','ต','ฝ'])}<span><b>● 2 ออนไลน์</b> · 6 คน</span></p></div>
+ <div class="st">
+  <div class="sto"><div class="r" style="background:#3A3946"><div class="in" style="background:${A['ฉ']};font-size:26px">＋</div></div><span>ของฉัน</span></div>
+  <div class="sto"><div class="r"><div class="in"><img src="${P}sheet.jpg"></div></div><span>มิว</span></div>
+  <div class="sto"><div class="r"><div class="in"><img src="${P}chalk.jpg"></div></div><span>ต้น</span></div>
+  <div class="sto"><div class="r"><div class="in" style="background:${A['บ']}">✓</div></div><span>บี</span></div>
+  <div class="sto"><div class="r seen"><div class="in"><img src="${P}notes.jpg"></div></div><span>ฝน</span></div></div>
+ <div class="lv"><span class="eq"><i style="height:9px"></i><i style="height:16px"></i><i style="height:12px"></i></span><div class="tx"><b>อ่านด้วยกันอยู่ 25:10</b><small>ต้น มิว · คณิต</small></div>${fc(['ต','ม'])}</div>
+ <div class="chs"><div class="chh"><span>ช่องของห้อง</span><span>＋</span></div>
+  <div class="ch unread"><span class="ic" style="background:#2B2A36">💬</span><div class="tx"><b>ทั่วไป</b><small>บี: พรุ่งนี้ใครเอาสีมาบ้าง</small></div><span class="n">4</span></div>
+  <div class="ch unread"><span class="ic" style="background:#1E2C55">∑</span><div class="tx"><b>คณิต</b><small>ฝนถาม: ข้อ 5 ลิมิตเข้า 0 ทำไง</small></div><span class="n">2</span></div>
+  <div class="ch"><span class="ic" style="background:#163A2B">A</span><div class="tx"><b>อังกฤษ</b><small>มิวโพสต์งาน: งานจากรูป</small></div></div>
+  <div class="ch"><span class="ic" style="background:#3A2A16">📌</span><div class="tx"><b>ประกาศ</b><small>ต้น: วันศุกร์ใส่ชุดพละ</small></div></div></div>
+ ${NAV}`;
+
+const s2=`${SB}
+ <div class="shf" style="padding-top:6px"><h3>ใกล้ส่ง<small>ทั้งหมด ›</small></h3><div class="sr">
+  <div class="dl"><span class="s" style="color:#FF8FA3">พรุ่งนี้ · คณิต</span><b>ใบงาน 7 ลิมิต</b><div class="bar"><i style="width:17%"></i></div><div class="f"><span>ส่งแล้ว 1/6</span>${fc(['ต'])}</div></div>
+  <div class="dl"><span class="s" style="color:#7BE0A6">จ. 21 · อังกฤษ</span><b>งานจากรูป</b><div class="bar"><i style="width:66%"></i></div><div class="f"><span>ส่งแล้ว 4/6</span>${fc(['ม','ต','ฝ'])}</div></div></div></div>
+ <div class="shf"><h3>โมเมนต์ห้องเรา<small>สัปดาห์นี้</small></h3><div class="sr">
+  <div class="mo"><div class="pic"><img src="${P}chalk.jpg"><span class="who">${av('ต')}ต้น</span></div><p>กระดานคณิตวันนี้ เผื่อใครจดไม่ทัน</p></div>
+  <div class="mo"><div class="pic"><img src="${P}study.jpg"><span class="who">${av('ม')}มิว</span></div><p>ติวกันที่ห้องสมุด 5 คน</p></div>
+  <div class="mo"><div class="pic"><img src="${P}desk.jpg"><span class="who">${av('บ')}บี</span></div><p>ส่งวิทย์ครบทั้งห้อง</p></div></div></div>
+ <div class="shf"><h3>คนในห้อง<small>6 ›</small></h3><div class="ppl">
+  <div>${av('ต','on')}ต้น<small>อ่านคณิต</small></div><div>${av('ม','on')}มิว<small>อ่านคณิต</small></div><div>${av('ฝ')}ฝน<small>1 ชม.</small></div><div>${av('บ')}บี<small>เมื่อวาน</small></div><div>${av('จ')}เจ<small>2 วัน</small></div></div></div>
+ ${NAV}`;
+
+const s3=`${SB}<div class="cbar"><span class="bk">‹</span><div class="t"><b>∑ คณิต</b><small>ห้อง 4/16 · ครูวิไล · 6 คน</small></div><span class="bk">🔔</span></div>
+ <div class="cf"><span class="on">ล่าสุด</span><span>งาน</span><span>ถาม</span><span>รูปกระดาน</span></div>
+ <div class="th"><div class="l">${av('ฝ')}<i class="ln"></i></div><div class="r"><div class="nm">ฝน<span>1 ชม.</span></div><div class="bd">ข้อ 5 ลิมิตเข้า 0 ทำยังไงอะ ติดมาครึ่งชั่วโมงแล้ว 😭</div><div class="ac"><span>♡ 4</span><span>💬 2</span><span>↻</span></div></div></div>
+ <div class="th" style="border-bottom:0;padding-top:4px"><div class="l">${av('ต')}</div><div class="r"><div class="nm">ต้น<span>50 นาที · ✓ ฝนเลือก</span></div><div class="bd">แยกตัวประกอบข้างบนก่อน แล้วตัด (x−2) ทิ้ง</div><div class="im" style="height:120px"><img src="${P}chalk.jpg"></div><div class="ac"><span>♡ 6</span><span>💬 1</span></div></div></div>
+ <div class="sub">${fc(['ม'])} มิวและอีก 1 ตอบ</div>
+ <div class="th"><div class="l">${av('ต')}</div><div class="r"><div class="nm">ต้น<span>เมื่อวาน · โพสต์งาน</span></div><div class="bd">ครูให้ทำใบงาน 7 ส่งพรุ่งนี้นะ</div>
+  <div class="task"><img src="${P}math.jpg" style="width:42px;height:42px;border-radius:10px;object-fit:cover"><div class="tx"><b>ใบงาน 7 ลิมิต</b><small>ส่งพรุ่งนี้ · ส่งแล้ว 1/6</small></div><span class="add">＋ งานฉัน</span></div><div class="ac"><span>♡ 3</span><span>💬 5</span></div></div></div>
+ <div class="cin"><span>＋</span><div class="in">เขียนถึง # คณิต</div><span>📷</span></div>`;
+
+const s4=`<div class="story"><img class="bg" src="${P}sheet.jpg"><div class="gr"></div>
+ <div class="pb"><i class="d"></i><i class="d"></i><i></i><i></i></div>
+ <div class="sb" style="position:absolute;top:0;left:0;right:0;color:#fff"><span>22:06</span><span>●●● 85</span></div>
+ <div class="hd">${av('ม')}<div><b>มิว</b> <span style="opacity:.8">20 นาที · ห้อง 4/16</span></div><span style="margin-left:auto;font-size:20px">✕</span></div>
+ <div class="stk"><small>มิวส่งแล้ว</small><b>งานจากรูป</b><div class="s">✓ อังกฤษ · ส่ง จ. 21</div></div>
+ <div class="add">＋ ใส่งานนี้ในงานฉัน</div>
+ <div class="rb"><div class="in">ตอบมิว</div><span>👏</span><span>🔥</span></div></div>`;
+
+const s5=`<div class="vr">${SB}
+ <div style="display:flex;padding:4px 14px 0"><span class="bk">⌄</span></div>
+ <div class="t"><small>🎧 ห้องอ่านด้วยกัน · ห้อง 4/16</small><h2>ติวคณิต ก่อนส่งใบงาน 7</h2><div class="tm">25:10</div></div>
+ <div class="stage"><div>${av('ต','talk')}ต้น<small>ใบงาน 7 · ข้อ 6</small></div><div>${av('ม','talk')}มิว<small>ใบงาน 7 · ข้อ 4</small></div><div>${av('ฉ')}ฉัน<small>เพิ่งเข้า</small></div><div><span class="em">＋</span>ชวนเพื่อน</div></div>
+ <div class="nowc">🔥 ต้น ส่งรีแอค · <span class="mut">มิวทำเสร็จไป 3 ข้อแล้ว</span></div>
+ <div class="ctl"><span>🔥</span><span>👏</span><span>✋</span><span class="x">ออก</span></div></div>`;
+
+const s6=`<div class="pf"><div class="hdr"><img src="${P}notes.jpg"></div>
+ <div class="sb" style="position:absolute;top:0;left:0;right:0"><span>22:06</span><span>●●● 85</span></div>
+ <span class="bk" style="position:absolute;top:50px;left:14px;background:rgba(0,0,0,.4)">‹</span>
+ <div class="me">ฝ</div>
+ <div class="nm"><b>ฝน</b><small>ห้อง 4/16 · คนจดประจำห้อง</small></div>
+ <div class="bio">จดไม่ทันทักได้ มีรูปกระดานทุกคาบ 📸</div>
+ <div class="badges"><span>📸 รูปกระดาน 23</span><span>✓ คำตอบที่ถูกเลือก 8</span><span>🔥 ส่งตรงเวลา 12</span></div>
+ <div class="now"><b>ทำใบงาน 7 อยู่</b><small>เมื่อ 1 ชม. · ชวนอ่านด้วยกันได้</small></div>
+ <div class="tabs"><span class="on">โมเมนต์</span><span>โพสต์</span><span>ตอบ</span></div>
+ <div class="g"><div><img src="${P}notes.jpg"></div><div><img src="${P}sticky.jpg"></div><div><img src="${P}board.jpg"></div><div><img src="${P}chalk.jpg"></div><div><img src="${P}desk.jpg"></div><div><img src="${P}hands.jpg"></div></div></div>`;
+
+const L=[['① หน้าห้อง (บนสุด)','ปกห้องใหญ่ไล่สีลงพื้น · วงสตอรี่ของเพื่อน · แถบห้องอ่านสด (แบบแถบกำลังเล่น) · ช่องของห้องพร้อมข้อความล่าสุดและเลขยังไม่อ่าน',s1],
+ ['② หน้าห้อง (เลื่อนลง)','ชั้นเลื่อนข้าง: ใกล้ส่ง (เห็นว่าเพื่อนส่งกี่คน) · โมเมนต์ห้องเรา (รูปจริงของห้อง) · คนในห้องกำลังทำอะไร',s2],
+ ['③ ช่อง # คณิต','ข้างในช่องเป็นเธรดแบบ Threads: โพสต์ ตอบเป็นสาย ใส่รูปได้ · โพสต์งานมีการ์ดงาน + ＋ งานฉัน · กรอง ล่าสุด/งาน/ถาม/รูปกระดาน',s3],
+ ['④ สตอรี่ของเพื่อน','"มิวส่งแล้ว" เป็นสติกเกอร์บนรูปจริง · ปุ่ม ใส่งานนี้ในงานฉัน · ตอบ / 👏 · หายใน 24 ชม.',s4],
+ ['⑤ ห้องอ่านด้วยกัน (สด)','แบบห้องเสียงแต่ไม่มีเสียง: ใครนั่งอยู่ ทำข้อไหน · เวลา · รีแอค · ✋ = ขอให้เพื่อนช่วย',s5],
+ ['⑥ หน้าคนในห้อง','ไม่ใช่โปรไฟล์ทั้งแอป เป็นหน้าคนในห้องนี้: ทำอะไรอยู่ · เหรียญที่ได้จากการช่วยห้อง · โมเมนต์ที่โพสต์ในห้อง',s6]];
+document.getElementById('r1').innerHTML=L.map(([c,s,x])=>`<div class="col"><p class="cap">${c}<small>${s}</small></p><div class="ph">${x}</div></div>`).join('');
+</script>
+</body></html>

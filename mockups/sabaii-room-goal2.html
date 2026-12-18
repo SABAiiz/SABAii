@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>SABAii · หน้าห้อง ยกระดับ (โครงเดิม)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Anuphan,sans-serif;background:#E9E6F2;color:#0B1B4D;padding:34px 30px 44px;width:max-content}
+h1{font-size:28px;font-weight:700;margin:0 0 4px 6px}
+.lead{font-size:15px;color:#5B5873;margin:0 0 6px 6px;max-width:1700px;line-height:1.55}
+.row{display:flex;gap:24px;align-items:flex-start;margin-top:20px}
+.col{width:400px}
+.cap{font-size:17px;font-weight:700;margin:0 0 0 6px;min-height:46px}
+.cap small{display:block;font-weight:500;color:#5B5873;font-size:12.5px;line-height:1.45;margin-top:2px}
+.ph{position:relative;width:380px;height:820px;border-radius:44px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(30,16,80,.45),0 0 0 9px #15122A;margin:12px 10px 0;background:#F3F0FB}
+.ph.shot img{width:100%;display:block}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:4px 28px 0;font:600 14px Anuphan;position:relative;z-index:4}
+img{display:block}
+.mut{color:#7A7894}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.fc{display:flex}
+.fc i{width:22px;height:22px;border-radius:50%;border:2px solid #fff;margin-left:-7px;display:grid;place-items:center;font-style:normal;color:#fff;font-weight:700;font-size:9.5px}
+.fc i:first-child{margin-left:0}
+/* ปกไล่ลงพื้น */
+.cov{position:absolute;top:0;left:0;right:0;height:250px}
+.cov img{width:100%;height:100%;object-fit:cover}
+.cov::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(243,240,251,0) 40%,rgba(243,240,251,.85) 82%,#F3F0FB 100%)}
+.cir{position:absolute;top:48px;right:14px;display:flex;gap:8px;z-index:4}
+.cir span{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);display:grid;place-items:center;font-size:15px}
+.idr{position:relative;z-index:3;padding:150px 18px 0;display:flex;align-items:flex-end;gap:12px}
+.idr .lg{width:70px;height:70px;border-radius:22px;overflow:hidden;border:3.5px solid #fff;box-shadow:0 8px 20px -10px rgba(11,27,77,.5);flex:none}
+.idr .lg img{width:100%;height:100%;object-fit:cover}
+.idr h2{font-size:28px;display:flex;align-items:center;gap:6px;line-height:1.1}
+.idr h2 i{font-style:normal;font-size:15px;color:#7A7894}
+.idr p{font-size:12.5px;color:#5B5873;margin-top:3px;display:flex;align-items:center;gap:6px}
+.idr p b{color:#12805C;font-weight:600}
+/* สตอรี่ = งานใหม่ของแต่ละคน */
+.st{display:flex;gap:11px;padding:14px 16px 0;position:relative;z-index:3}
+.sto{flex:none;width:58px;text-align:center;font-size:11.5px;color:#3A3560;font-weight:600}
+.sto .r{width:58px;height:58px;border-radius:50%;padding:2.5px;background:conic-gradient(from 200deg,#6F7CF6,#A07BF2,#E58FB4,#F2A97A,#6F7CF6)}
+.sto .r.seen{background:#D9D4EA}
+.sto .r .in{width:100%;height:100%;border-radius:50%;border:2.5px solid #F3F0FB;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;position:relative}
+.sto .r .in img{width:100%;height:100%;object-fit:cover}
+.sto .b{position:relative}
+.sto .b em{position:absolute;right:-3px;bottom:-1px;min-width:20px;height:20px;border-radius:10px;background:#0B1B4D;color:#fff;font-style:normal;font-size:10.5px;display:grid;place-items:center;border:2px solid #F3F0FB;padding:0 4px}
+.sto span{display:block;margin-top:4px;white-space:nowrap}
+.sto.inv .r{background:none;border:2px dashed #B3A9D9;padding:0}.sto.inv .r .in{border:0;color:#6F5BE3;font-size:22px;background:#fff}
+.acts{display:flex;gap:8px;margin:14px 16px 0}
+.acts span{flex:1;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14.5px;font-weight:700;background:#fff}
+.acts span.p{background:#0B1B4D;color:#fff}
+.tabs{display:flex;gap:22px;padding:14px 20px 0;border-bottom:1px solid #E4DFF2;font-size:16px;font-weight:700;color:#7A7894}
+.tabs span{padding-bottom:9px;display:flex;align-items:center;gap:5px}
+.tabs span.on{color:#0B1B4D;border-bottom:3px solid #0B1B4D}
+.tabs em{font-style:normal;font-size:11px;background:#D92D50;color:#fff;border-radius:9px;padding:0 6px}
+/* โพสต์รูปเป็นหลัก */
+.post{margin:12px 10px 0;background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 12px 26px -20px rgba(11,27,77,.45)}
+.post .hd{display:flex;align-items:center;gap:9px;padding:11px 14px}
+.post .hd b{font-size:14px}.post .hd small{display:block;font-size:11.5px;color:#7A7894}
+.post .hd .nw{margin-left:auto;font-size:11px;font-weight:700;color:#6F5BE3;background:#EEEAFD;border-radius:9px;padding:2px 8px}
+.post .im{position:relative;height:300px}
+.post .im img{width:100%;height:100%;object-fit:cover}
+.post .im .due{position:absolute;left:12px;top:12px;background:#fff;border-radius:12px;padding:5px 10px;font-size:12.5px;font-weight:700;color:#D92D50;box-shadow:0 4px 12px -6px rgba(0,0,0,.4)}
+.post .im .due.hot{background:#D92D50;color:#fff}
+.post .im .pg{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.55);color:#fff;border-radius:11px;padding:3px 9px;font-size:12px}
+.post .im .dots{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
+.post .im .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}.post .im .dots i.on{background:#fff}
+.post .ic{display:flex;align-items:center;gap:16px;padding:11px 14px 0;font-size:22px}
+.post .ic .add{margin-left:auto;font-size:13.5px;font-weight:700;background:#0B1B4D;color:#fff;border-radius:16px;padding:7px 14px}
+.post .ic .add.in{background:#E2F5EC;color:#12805C}
+.post .tx{padding:8px 14px 0}
+.post .tx .s{font-size:12.5px;font-weight:700}
+.post .tx h3{font-size:18px;line-height:1.3;margin-top:1px}
+.post .who{display:flex;align-items:center;gap:8px;padding:8px 14px 0;font-size:12.5px;color:#3A3560}
+.post .who b{font-weight:700}
+.post .rp{padding:8px 14px 13px;font-size:13px;color:#3A3560}
+.post .rp b{font-weight:700}.post .rp small{display:block;color:#7A7894;margin-top:2px}
+.textpost .np{padding:4px 14px 0}
+.textpost .np div{border-radius:20px;background:#FFF;border:1px solid #EEEAF8;padding:16px 16px;font-size:17px;font-weight:700;line-height:1.35}
+.caught{margin:14px 10px 0;border-radius:22px;padding:16px;text-align:center;background:#fff}
+.caught .ring{width:46px;height:46px;border-radius:50%;margin:0 auto 6px;background:conic-gradient(from 200deg,#6F7CF6,#A07BF2,#E58FB4,#F2A97A,#6F7CF6);display:grid;place-items:center}
+.caught .ring i{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-size:18px;color:#6F5BE3;font-weight:700}
+.caught b{display:block;font-size:16px}.caught small{font-size:12.5px;color:#7A7894}
+.nav{position:absolute;left:12px;right:12px;bottom:20px;height:66px;border-radius:33px;display:flex;align-items:center;justify-content:space-around;background:rgba(255,255,255,.9);backdrop-filter:blur(12px);box-shadow:0 10px 30px -12px rgba(20,10,60,.3);z-index:6}
+.nav span{font-size:12px;font-weight:600;color:#7A7894;width:72px;text-align:center}
+.nav span.on{color:#fff;background:linear-gradient(110deg,#6F7CF6,#A07BF2 50%,#E58FB4);border-radius:24px;padding:11px 0;width:92px}
+.home{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:130px;height:5px;border-radius:3px;background:#0B1B4D;z-index:7}
+.scr{position:absolute;top:40px;left:0;right:0;bottom:0;overflow:hidden}
+/* สตอรี่ viewer */
+.sv{position:absolute;inset:0;background:#000}
+.sv img.bg{width:100%;height:100%;object-fit:cover}
+.sv .gr{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,0) 20%,rgba(0,0,0,0) 48%,rgba(0,0,0,.85) 100%)}
+.sv .pb{position:absolute;top:48px;left:12px;right:12px;display:flex;gap:4px}
+.sv .pb i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}.sv .pb i.d{background:#fff}
+.sv .hd{position:absolute;top:60px;left:14px;right:14px;display:flex;align-items:center;gap:9px;color:#fff;font-size:13px}
+.sv .bt{position:absolute;left:18px;right:18px;bottom:30px;color:#fff}
+.sv .bt .s{display:flex;gap:6px}
+.sv .bt .s span{font-size:12px;font-weight:700;border-radius:10px;padding:3px 10px;background:rgba(255,255,255,.2)}
+.sv .bt .s span.h{background:#D92D50}
+.sv .bt h2{font-size:26px;margin-top:8px;line-height:1.2}
+.sv .bt p{font-size:13.5px;opacity:.85;margin-top:6px;display:flex;align-items:center;gap:8px}
+.sv .bt .fc i{border-color:#000}
+.sv .bt .b2{display:flex;gap:10px;margin-top:16px}
+.sv .bt .b2 span{flex:1;height:50px;border-radius:25px;display:grid;place-items:center;font-weight:700;font-size:15px;background:rgba(255,255,255,.18)}
+.sv .bt .b2 span.w{background:#fff;color:#0B1B4D;flex:1.3}
+.sv .bt .rin{margin-top:10px;height:44px;border-radius:22px;border:1.5px solid rgba(255,255,255,.5);display:flex;align-items:center;padding:0 16px;font-size:13.5px;color:#ddd}
+.notes{display:flex;gap:10px;margin:22px 6px 0;max-width:1700px}
+.notes div{flex:1;background:#fff;border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.55;color:#3A3560}
+.notes b{display:block;color:#0B1B4D;font-size:14px}
+</style></head><body>
+<h1>หน้าห้อง ยกระดับ — โครงเดิม เป้าหมายเดิม หน้าตาอีกขั้น</h1>
+<p class="lead">ปก ชื่อห้อง ⌄ · QR ⚙ · อ่านด้วยกัน / โพสต์ · แท็บ ฟีด งาน คน ไฟล์ อยู่ที่เดิม · ที่ยกระดับ: <b>ปกไล่ลงพื้น</b> (จากแบบมืดที่ชอบ) · <b>วงสตอรี่ = งานใหม่ของเพื่อนแต่ละคน</b> แทนแถบ "งานใหม่ 1 ชิ้น ▶ ดู" · <b>โพสต์รูปเป็นหลักแบบ IG</b> · แตะวง = ดูงานใหม่ทีละชิ้นเต็มจอ แล้วใส่งานฉันได้ในทีเดียว</p>
+<div class="row">
+<div class="col"><p class="cap">ตอนนี้ (ในแอป)</p><div class="ph shot"><img src="BEFORE_SRC"></div></div>
+
+<div class="col"><p class="cap">ใหม่ · เปิดมา<small>วงสตอรี่ = ใครโพสต์งานใหม่ที่ฉันยังไม่ดู (ตัวเลข = กี่ชิ้น) · วงสุดท้าย = ชวนเพื่อน</small></p><div class="ph">
+ <div class="sb" style="color:#fff"><span>22:06</span><span>●●● 85</span></div>
+ <div class="cov"><img src="../assets/landing/photos/board.jpg"></div><div class="cir"><span>▦</span><span>⚙</span></div>
+ <div class="idr"><div class="lg"><img src="../assets/landing/photos/class.jpg"></div><div><h2>ห้อง 4/16 <i>⌄</i></h2><p><span class="fc"><i style="background:#E0862B">ม</i><i style="background:#3B6EF5">ต</i></span><b>● ออนไลน์ 2</b> · 6 จาก 38 คน</p></div></div>
+ <div class="st">
+  <div class="sto"><div class="b"><div class="r"><div class="in"><img src="../assets/landing/photos/sheet.jpg"></div></div><em>1</em></div><span>มิว</span></div>
+  <div class="sto"><div class="b"><div class="r"><div class="in"><img src="../assets/landing/photos/math.jpg"></div></div><em>2</em></div><span>ต้น</span></div>
+  <div class="sto"><div class="b"><div class="r seen"><div class="in"><img src="../assets/landing/photos/board.jpg"></div></div></div><span>ฝน</span></div>
+  <div class="sto"><div class="b"><div class="r seen"><div class="in" style="background:#1FA56B">บ</div></div></div><span>บี</span></div>
+  <div class="sto inv"><div class="b"><div class="r"><div class="in">＋</div></div></div><span>ชวน 32 คน</span></div></div>
+ <div class="acts"><span>◷ อ่านด้วยกัน</span><span class="p">＋ โพสต์</span></div>
+ <div class="tabs"><span class="on">ฟีด</span><span>งาน <em>3</em></span><span>คน</span><span>ไฟล์</span></div>
+ <div class="post"><div class="hd"><div class="av" style="background:#E0862B">ม</div><div><b>มิว</b><small>20 นาที · อังกฤษ</small></div><span class="nw">ใหม่</span></div>
+  <div class="im" style="height:200px"><img src="../assets/landing/photos/sheet.jpg"><span class="due">ส่ง จ. 21 · อีก 3 วัน</span></div></div>
+ <div class="nav"><span>หน้าหลัก</span><span>คลัง</span><span class="on">ห้อง</span><span>ฉัน</span></div><div class="home"></div>
+</div></div>
+
+<div class="col"><p class="cap">ใหม่ · ฟีด<small>รูปใหญ่ 4:5 ปัดดูหลายรูป · ป้ายวันส่งบนรูป · แถวไอคอน 💬 ✓ ↗LINE + ปุ่ม ใส่งานฉัน · ใครส่งแล้ว · คอมเมนต์ล่าสุด</small></p><div class="ph">
+ <div class="sb"><span>22:07</span><span>●●● 85</span></div>
+ <div class="scr">
+ <div class="post" style="margin-top:4px"><div class="hd"><div class="av" style="background:#3B6EF5">ต</div><div><b>ต้น</b><small>2 ชม. · คณิต</small></div><span class="nw">ใหม่</span></div>
+  <div class="im"><img src="../assets/landing/photos/math.jpg"><span class="due hot">ส่งพรุ่งนี้</span><span class="pg">1/2</span><span class="dots"><i class="on"></i><i></i></span></div>
+  <div class="ic"><span>💬</span><span>✓</span><span>↗</span><span class="add">＋ ใส่งานฉัน</span></div>
+  <div class="tx"><span class="s" style="color:#3B6EF5">คณิต</span><h3>ใบงาน 7 ลิมิต ข้อ 1–10</h3></div>
+  <div class="who"><span class="fc"><i style="background:#3B6EF5">ต</i></span><span><b>ต้น</b> ส่งแล้ว · อีก 5 คนยังไม่ส่ง</span></div>
+  <div class="rp"><b>ฝน</b> ข้อ 5 ทำยังไงอะ<small>ดูคอมเมนต์ทั้งหมด 4 รายการ</small></div></div>
+ <div class="post textpost"><div class="hd"><div class="av" style="background:#D94B7A">ฝ</div><div><b>ฝน</b><small>เมื่อวาน · ไทย</small></div></div>
+  <div class="np"><div>อ่านขุนช้างขุนแผน ตอน 3 สรุปครึ่งหน้า<br><span class="mut" style="font-size:13px;font-weight:600">ส่ง พ. 23</span></div></div>
+  <div class="ic"><span>💬</span><span>✓</span><span>↗</span><span class="add in">✓ อยู่ในงานฉัน</span></div>
+  <div class="who"><span class="fc"><i style="background:#E0862B">ม</i><i style="background:#D94B7A">ฝ</i><i style="background:#1FA56B">บ</i></span><span><b>มิว ฝน</b> และอีก 1 คนส่งแล้ว</span></div>
+  <div class="rp" style="padding-bottom:12px"></div></div>
+ <div class="caught"><div class="ring"><i>✓</i></div><b>ตามทันห้องแล้ว</b><small>ดูงานใหม่ครบทุกชิ้น · พรุ่งนี้มาดูต่อ</small></div>
+ </div>
+ <div class="nav"><span>หน้าหลัก</span><span>คลัง</span><span class="on">ห้อง</span><span>ฉัน</span></div><div class="home"></div>
+</div></div>
+
+<div class="col"><p class="cap">แตะวง = ดูงานใหม่ทีละชิ้น<small>เต็มจอแบบสตอรี่ · ปัดไปชิ้นถัดไป · ใส่งานฉัน / ส่งแล้ว / ตอบ ได้ตรงนั้น · ดูครบ = วงเป็นสีเทา</small></p><div class="ph">
+ <div class="sv"><img class="bg" src="../assets/landing/photos/math.jpg"><div class="gr"></div>
+  <div class="sb" style="position:absolute;top:0;left:0;right:0;color:#fff"><span>22:06</span><span>●●● 85</span></div>
+  <div class="pb"><i class="d"></i><i></i></div>
+  <div class="hd"><div class="av" style="background:#3B6EF5">ต</div><b>ต้น</b><span style="opacity:.8">2 ชม. · ห้อง 4/16</span><span style="margin-left:auto;font-size:20px">✕</span></div>
+  <div class="bt"><div class="s"><span>คณิต</span><span class="h">ส่งพรุ่งนี้</span></div><h2>ใบงาน 7 ลิมิต ข้อ 1–10</h2>
+   <p><span class="fc"><i style="background:#3B6EF5">ต</i></span>ต้นส่งแล้ว · อีก 5 คนยังไม่ส่ง</p>
+   <div class="b2"><span>✓ ส่งแล้ว</span><span class="w">＋ ใส่งานฉัน</span></div>
+   <div class="rin">ถามต้นเรื่องงานนี้</div></div></div>
+</div></div>
+</div>
+<div class="notes">
+ <div><b>เปิดทุกวัน</b>วงสตอรี่บอกทันทีว่าใครโพสต์อะไรใหม่ · ดูครบแล้ววงเทา + "ตามทันห้องแล้ว" · เด็กคุ้นกับการไล่วงทุกวันจาก IG อยู่แล้ว</div>
+ <div><b>ส่งงานมากขึ้น</b>ทุกโพสต์และทุกสตอรี่บอก "ส่งแล้วกี่คน ยังไม่ส่งกี่คน" · ใส่งานฉัน / ส่งแล้ว กดได้ทันที</div>
+ <div><b>ชวนทั้งห้อง</b>วงสุดท้าย "ชวน 32 คน" อยู่ในแถวเดียวกับเพื่อน · ปุ่ม ↗ ทุกโพสต์ส่งงานนั้นเข้า LINE พร้อมลิงก์เข้าห้อง</div>
+ <div><b>แทนกลุ่ม LINE</b>คุยใต้โพสต์ (เห็นคอมเมนต์ล่าสุด) · ถามคนโพสต์จากสตอรี่ได้เลย</div>
+ <div><b>ไม่ได้เปลี่ยน</b>ปุ่ม แท็บ และตำแหน่งเดิมทั้งหมด · แถบ "งานใหม่ 1 ชิ้น ▶ ดู" กลายเป็นวงสตอรี่ (ทำหน้าที่เดียวกัน)</div>
+</div>
+</body></html>

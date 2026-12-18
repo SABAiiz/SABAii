@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>SABAii · หน้าห้อง ตามเป้าหมาย (โครงเดิม)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Anuphan,sans-serif;background:#E9E6F2;color:#0B1B4D;padding:34px 30px 44px;width:max-content}
+h1{font-size:28px;font-weight:700;margin:0 0 4px 6px}
+.lead{font-size:15px;color:#5B5873;margin:0 0 6px 6px;max-width:1300px;line-height:1.55}
+.row{display:flex;gap:26px;align-items:flex-start;margin-top:20px}
+.col{width:400px}
+.cap{font-size:17px;font-weight:700;margin:0 0 0 6px;min-height:46px}
+.cap small{display:block;font-weight:500;color:#5B5873;font-size:12.5px;line-height:1.45;margin-top:2px}
+.ph{position:relative;width:380px;height:820px;border-radius:44px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(30,16,80,.45),0 0 0 9px #15122A;margin:12px 10px 0;background:#F3F0FB}
+.ph.shot{background:#fff}.ph.shot img{width:100%;display:block}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:4px 28px 0;font:600 14px Anuphan;position:relative;z-index:3}
+img{display:block}
+.mut{color:#7A7894}.hot{color:#D92D50}.ok{color:#12805C}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.fc{display:flex}
+.fc i{width:22px;height:22px;border-radius:50%;border:2px solid #fff;margin-left:-7px;display:grid;place-items:center;font-style:normal;color:#fff;font-weight:700;font-size:9.5px}
+.fc i:first-child{margin-left:0}
+/* หัวห้อง (โครงเดิม เตี้ยลง) */
+.cov{position:absolute;top:0;left:0;right:0;height:170px}
+.cov img{width:100%;height:100%;object-fit:cover}
+.cir{position:absolute;top:48px;right:14px;display:flex;gap:8px;z-index:3}
+.cir span{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.9);display:grid;place-items:center;font-size:15px}
+.idr{position:relative;z-index:2;padding:128px 16px 0;display:flex;align-items:flex-end;gap:12px}
+.idr .lg{width:76px;height:76px;border-radius:22px;overflow:hidden;border:4px solid #F3F0FB;flex:none}
+.idr .lg img{width:100%;height:100%;object-fit:cover}
+.idr h2{font-size:25px;display:flex;align-items:center;gap:6px}
+.idr h2 i{font-style:normal;font-size:14px;color:#7A7894}
+.idr p{font-size:12.5px;color:#7A7894;margin-top:1px}
+.idr p b{color:#12805C;font-weight:600}
+.inv{margin:10px 16px 0;border-radius:16px;background:#fff;padding:9px 12px;display:flex;align-items:center;gap:10px;font-size:13px}
+.inv .tx{flex:1}
+.inv .bar{height:5px;border-radius:3px;background:#ECE8F6;margin-top:5px;overflow:hidden}.inv .bar i{display:block;height:100%;width:16%;background:#6F7CF6}
+.inv .go{background:#06C755;color:#fff;font-weight:700;border-radius:14px;padding:6px 12px;font-size:12.5px;white-space:nowrap}
+.acts{display:flex;gap:8px;margin:10px 16px 0}
+.acts span{flex:1;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14.5px;font-weight:700;background:#E9E5F6}
+.acts span.p{background:#0B1B4D;color:#fff}
+.tabs{display:flex;gap:22px;padding:14px 20px 0;border-bottom:1px solid #E4DFF2;font-size:16px;font-weight:700;color:#7A7894}
+.tabs span{padding-bottom:9px;display:flex;align-items:center;gap:5px}
+.tabs span.on{color:#0B1B4D;border-bottom:3px solid #0B1B4D}
+.tabs em{font-style:normal;font-size:11px;background:#D92D50;color:#fff;border-radius:9px;padding:0 6px}
+/* ฟีด */
+.dh{display:flex;align-items:baseline;justify-content:space-between;padding:14px 18px 8px}
+.dh b{font-size:17px}.dh small{font-size:12.5px;color:#7A7894}
+.dh b em{font-style:normal;color:#6F5BE3}
+.post{margin:0 12px 10px;background:#fff;border-radius:22px;overflow:hidden}
+.post .hd{display:flex;align-items:center;gap:9px;padding:11px 13px 0}
+.post .hd b{font-size:14px}.post .hd small{display:block;font-size:11.5px;color:#7A7894}
+.post .new{margin-left:auto;width:8px;height:8px;border-radius:50%;background:#6F5BE3}
+.post .tt{padding:8px 13px 0}
+.post .tt .tg{display:flex;gap:6px}
+.chip{font-size:12px;font-weight:700;border-radius:9px;padding:2px 9px}
+.post .tt h3{font-size:19px;margin-top:6px;line-height:1.25}
+.post .im{margin:10px 13px 0;border-radius:16px;overflow:hidden;height:170px}
+.post .im img{width:100%;height:100%;object-fit:cover}
+.post .who{display:flex;align-items:center;gap:8px;padding:10px 13px 0;font-size:12.5px;color:#3A3560}
+.post .btn{display:flex;gap:8px;padding:10px 13px 0}
+.post .btn span{flex:1;height:40px;border-radius:20px;display:grid;place-items:center;font-size:13.5px;font-weight:700;background:#F3F0FB}
+.post .btn span.mine{background:#E2F5EC;color:#12805C}
+.post .btn span.add{background:#0B1B4D;color:#fff}
+.post .rp{display:flex;align-items:center;gap:8px;margin:10px 13px 0;padding:10px 0 12px;border-top:1px solid #F0EDF8;font-size:13px;color:#3A3560}
+.post .rp .av{width:22px;height:22px;font-size:9.5px}
+.post .rp span.c{margin-left:auto;color:#7A7894;font-weight:600;white-space:nowrap}
+.caught{margin:6px 12px 10px;border-radius:18px;padding:14px;text-align:center;background:linear-gradient(#fff,#fff) padding-box;border:1.5px dashed #C9C0EE}
+.caught b{display:block;font-size:15px}
+.caught small{font-size:12.5px;color:#7A7894}
+.mini{margin:0 12px 8px;background:#fff;border-radius:18px;display:flex;align-items:center;gap:10px;padding:10px 12px}
+.mini img,.mini .lt{width:44px;height:44px;border-radius:12px;object-fit:cover;flex:none}
+.mini .lt{display:grid;place-items:center;color:#fff;font-weight:700}
+.mini .tx{flex:1}.mini b{font-size:14.5px;display:block}.mini small{font-size:12px;color:#7A7894}
+.mini .ck{width:26px;height:26px;border-radius:50%;border:2px solid #C9C3DD}
+.ann{margin:0 12px 10px;border-radius:18px;background:#FFF6DD;padding:11px 13px;font-size:13.5px;display:flex;gap:9px;align-items:flex-start}
+.ann b{display:block;font-size:12px;color:#8A5A00}
+.nav{position:absolute;left:12px;right:12px;bottom:20px;height:66px;border-radius:33px;display:flex;align-items:center;justify-content:space-around;background:rgba(255,255,255,.96);box-shadow:0 10px 30px -12px rgba(20,10,60,.3);z-index:6}
+.nav span{font-size:12px;font-weight:600;color:#7A7894;width:72px;text-align:center}
+.nav span.on{color:#fff;background:linear-gradient(110deg,#6F7CF6,#A07BF2 50%,#E58FB4);border-radius:24px;padding:11px 0;width:92px}
+.home{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:130px;height:5px;border-radius:3px;background:#0B1B4D;z-index:7}
+.scr{position:absolute;top:44px;left:0;right:0;bottom:0;overflow:hidden}
+.goal{width:330px;padding-top:58px}
+.g{background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:10px;font-size:13px;line-height:1.55;color:#3A3560}
+.g b{display:block;color:#0B1B4D;font-size:14.5px}
+.g.k{background:#0B1B4D;color:#D9D6F2}.g.k b{color:#fff;font-size:15.5px}
+</style></head><body>
+<h1>หน้าห้อง: โครงเดิมที่ใช้ง่าย + ทำให้ "เช็กงานที่เพื่อนโพสต์" ดีที่สุด</h1>
+<p class="lead">ไม่รื้อโครงแล้ว (ปก · ชื่อห้อง · อ่านด้วยกัน / โพสต์ · แท็บ ฟีด งาน คน ไฟล์ อยู่ที่เดิม) · เปลี่ยนเฉพาะสิ่งที่เด็กเปิดมาดู คือฟีด ให้เช็กเร็ว จบในตัว และมีเหตุผลให้กลับมาทุกวัน</p>
+<div class="row">
+<div class="col"><p class="cap">ตอนนี้ (ในแอป)<small>ปกสูง · การ์ดงานเป็นรูปข้อความเต็มกว้าง · ไม่รู้ว่าใครโพสต์ อันไหนใหม่ เช็กครบหรือยัง</small></p><div class="ph shot"><img src="BEFORE_SRC"></div></div>
+
+<div class="col"><p class="cap">ใหม่ · เปิดมา<small>ปกเตี้ยลง · แถบชวนเพื่อนให้ครบห้อง · ฟีดขึ้นจอแรก "ใหม่ตั้งแต่ที่ดูล่าสุด"</small></p><div class="ph">
+ <div class="sb" style="color:#fff"><span>22:06</span><span>●●● 85</span></div>
+ <div class="cov"><img src="../assets/landing/photos/board.jpg"></div><div class="cir"><span>▦</span><span>⚙</span></div>
+ <div class="idr"><div class="lg"><img src="../assets/landing/photos/class.jpg"></div><div><h2>ห้อง 4/16 <i>⌄</i></h2><p>6 คน · <b>● ออนไลน์ 2</b></p></div></div>
+ <div class="inv"><div class="tx"><b>เพื่อนในห้องเข้ามาแล้ว 6 จาก 38 คน</b><div class="bar"><i></i></div></div><span class="go">ชวนใน LINE</span></div>
+ <div class="acts"><span>◷ อ่านด้วยกัน</span><span class="p">＋ โพสต์</span></div>
+ <div class="tabs"><span class="on">ฟีด</span><span>งาน <em>3</em></span><span>คน</span><span>ไฟล์</span></div>
+ <div class="dh"><b>ใหม่ <em>2</em></b><small>ตั้งแต่ที่ดูเมื่อวาน 21:10</small></div>
+ <div class="post"><div class="hd"><div class="av" style="background:#E0862B">ม</div><div><b>มิว</b><small>โพสต์งาน · 20 นาที</small></div><i class="new"></i></div>
+  <div class="tt"><div class="tg"><span class="chip" style="background:#E2F5EC;color:#12805C">อังกฤษ</span><span class="chip" style="background:#FCE6EA;color:#D92D50">ส่ง จ. 21 · อีก 3 วัน</span></div><h3>งานจากรูป: สรุปปัญหาโลก 5 ข้อ</h3></div>
+  <div class="im"><img src="../assets/landing/photos/sheet.jpg"></div>
+ </div>
+ <div class="nav"><span>หน้าหลัก</span><span>คลัง</span><span class="on">ห้อง</span><span>ฉัน</span></div><div class="home"></div>
+</div></div>
+
+<div class="col"><p class="cap">ใหม่ · เลื่อนลง<small>ทุกโพสต์จบในตัว: ใส่งานฉัน · ส่งแล้ว · คุยใต้โพสต์ · พอดูครบ = "ตามทันห้องแล้ว"</small></p><div class="ph">
+ <div class="sb"><span>22:07</span><span>●●● 85</span></div>
+ <div class="scr">
+ <div class="post" style="border-radius:0 0 22px 22px">
+  <div class="im" style="margin-top:0;height:80px"><img src="../assets/landing/photos/sheet.jpg" style="object-position:bottom"></div>
+  <div class="who"><span class="fc"><i style="background:#E0862B">ม</i><i style="background:#3B6EF5">ต</i><i style="background:#D94B7A">ฝ</i><i style="background:#1FA56B">บ</i></span>ส่งแล้ว 4 คน · เหลือฉันกับเจ</div>
+  <div class="btn"><span class="mine">✓ อยู่ในงานฉันแล้ว</span><span>ส่งแล้ว</span></div>
+  <div class="rp"><div class="av" style="background:#3B6EF5">ต</div><span><b>ต้น</b> ต้องเขียนกี่คำอะ</span><span class="c">💬 3 ›</span></div></div>
+ <div class="post"><div class="hd"><div class="av" style="background:#3B6EF5">ต</div><div><b>ต้น</b><small>โพสต์งาน · 2 ชม.</small></div><i class="new"></i></div>
+  <div class="tt"><div class="tg"><span class="chip" style="background:#E7EEFF;color:#3B6EF5">คณิต</span><span class="chip" style="background:#D92D50;color:#fff">ส่งพรุ่งนี้</span></div><h3>ใบงาน 7 ลิมิต ข้อ 1–10</h3></div>
+  <div class="who"><span class="fc"><i style="background:#3B6EF5">ต</i></span>ส่งแล้ว 1 คน</div>
+  <div class="btn"><span class="add">＋ ใส่งานฉัน</span><span>💬 ถาม</span></div>
+  <div class="rp" style="border:0;padding-bottom:6px"></div></div>
+ <div class="caught"><b>✓ ตามทันห้องแล้ว</b><small>ไม่มีงานใหม่ที่ยังไม่ได้ดู · ก่อนหน้านี้ ↓</small></div>
+ <div class="ann"><span>📌</span><div><b>ต้น (หัวห้อง) ปักไว้</b>วันศุกร์ใส่ชุดพละ เอาสีมาด้วย</div></div>
+ <div class="mini"><img src="../assets/landing/photos/board.jpg"><div class="tx"><b>แผนที่เอเชีย</b><small>สังคม · ส่ง ศ. 26 · ฝนโพสต์</small></div><span class="ck"></span></div>
+ <div class="mini"><div class="lt" style="background:#E0862B">ว</div><div class="tx"><b>รายงานแลป</b><small>วิทย์ · ส่งครบทั้งห้องแล้ว 🎉</small></div><span class="ck" style="background:#12805C;border-color:#12805C"></span></div>
+ </div>
+ <div class="nav"><span>หน้าหลัก</span><span>คลัง</span><span class="on">ห้อง</span><span>ฉัน</span></div><div class="home"></div>
+</div></div>
+
+<div class="goal">
+ <div class="g k"><b>เป้าหมายหน้าห้อง</b>เด็กเปิดมาเพื่อเช็กงานที่เพื่อนโพสต์ → ต้องเช็กได้เร็วและครบ</div>
+ <div class="g"><b>เปิดแอปทุกวัน</b>"ใหม่ 2 · ตั้งแต่ที่ดูเมื่อวาน" + จุดม่วงบนโพสต์ที่ยังไม่ดู → ดูครบแล้วขึ้น "✓ ตามทันห้องแล้ว" (ความรู้สึกเคลียร์แล้วแบบ IG) · พรุ่งนี้มีของใหม่อีก</div>
+ <div class="g"><b>ส่งงานมากขึ้น</b>ทุกโพสต์บอก "ส่งแล้ว 4 คน · เหลือฉันกับเจ" · ปุ่ม ＋ ใส่งานฉัน / ส่งแล้ว อยู่ในโพสต์เลย ไม่ต้องเข้าไปข้างใน</div>
+ <div class="g"><b>ชวนทั้งห้อง</b>แถบ "6 จาก 38 คน" + ปุ่มชวนใน LINE (ใส่จำนวนคนในห้องตอนสร้างห้อง) · หายไปเมื่อครบห้อง</div>
+ <div class="g"><b>แทนกลุ่ม LINE</b>คุยใต้โพสต์ (เห็นข้อความล่าสุดในฟีด) · ปักประกาศของหัวห้อง · งานที่ส่งครบทั้งห้องก็โชว์ฉลอง</div>
+ <div class="g"><b>ไม่ได้เปลี่ยน</b>ปก QR ⚙ ชื่อห้อง ⌄ ปุ่มอ่านด้วยกัน/โพสต์ แท็บทั้ง 4 อยู่ที่เดิม คนที่ใช้อยู่ไม่ต้องเรียนใหม่</div>
+</div>
+</div>
+</body></html>

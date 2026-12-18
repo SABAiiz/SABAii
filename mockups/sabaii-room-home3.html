@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>SABAii · หน้าห้อง 3 แบบ (ช่องเห็นชัด)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Anuphan,sans-serif;background:#E9E6F2;color:#0B1B4D;padding:34px 30px 44px;width:max-content}
+h1{font-size:28px;font-weight:700;margin:0 0 4px 6px}
+.lead{font-size:15px;color:#5B5873;margin:0 0 6px 6px;max-width:1700px;line-height:1.55}
+.row{display:flex;gap:26px;align-items:flex-start;margin-top:22px}
+.col{width:400px}
+.cap{font-size:17px;font-weight:700;margin:0 0 0 6px;min-height:66px}
+.cap small{display:block;font-weight:500;color:#5B5873;font-size:12.5px;line-height:1.5;margin-top:3px}
+.ph{position:relative;width:380px;height:820px;border-radius:44px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(30,16,80,.45),0 0 0 9px #15122A;margin:12px 10px 0;background:#111117;color:#F2F1F7}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:4px 28px 0;font:600 14px Anuphan;position:relative;z-index:4;color:#fff}
+img{display:block}
+.mut{color:#9C9AAE}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+.fc{display:flex}
+.fc i{width:20px;height:20px;border-radius:50%;border:2px solid var(--b,#111117);margin-left:-6px;display:grid;place-items:center;font-style:normal;color:#fff;font-weight:700;font-size:9px}
+.fc i:first-child{margin-left:0}
+.nav{position:absolute;left:12px;right:12px;bottom:20px;height:66px;border-radius:33px;display:flex;align-items:center;justify-content:space-around;background:rgba(30,29,38,.94);backdrop-filter:blur(10px);box-shadow:0 0 0 1px #2C2B36;z-index:8}
+.nav span{font-size:12px;font-weight:600;color:#8E8C9E;width:72px;text-align:center}
+.nav span.on{color:#fff;background:linear-gradient(110deg,#6F7CF6,#A07BF2 50%,#E58FB4);border-radius:24px;padding:11px 0;width:92px}
+.home{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:130px;height:5px;border-radius:3px;background:#fff;z-index:9}
+.bk{width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);display:grid;place-items:center;font-size:15px;color:#fff;flex:none}
+
+/* ปกร่วม (สั้นลง) */
+.cov{position:absolute;top:0;left:0;right:0;height:var(--ch,250px)}
+.cov img{width:100%;height:100%;object-fit:cover}
+.cov::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,17,23,.25) 0%,rgba(17,17,23,0) 30%,rgba(17,17,23,.2) 55%,#111117 100%)}
+.tb{position:absolute;top:44px;left:14px;right:14px;display:flex;justify-content:space-between;z-index:4}
+.tb span{display:flex;gap:8px}
+.id{position:relative;z-index:3;padding:var(--pt,150px) 20px 0}
+.id h2{font-size:32px;line-height:1.05;display:flex;align-items:center;gap:8px}
+.id h2 i{font-style:normal;font-size:16px;color:#C9C7D8}
+.id p{font-size:12.5px;color:#C9C7D8;margin-top:5px;display:flex;align-items:center;gap:7px}
+.id p b{color:#4FE08F;font-weight:600}
+/* สตอรี่เล็กลง */
+.st{display:flex;gap:10px;padding:14px 16px 0;position:relative;z-index:3}
+.sto{flex:none;width:50px;text-align:center;font-size:11px;color:#C9C7D8}
+.sto .r{width:50px;height:50px;border-radius:50%;padding:2px;background:linear-gradient(135deg,#6F7CF6,#A07BF2,#E58FB4,#F2A97A)}
+.sto .r.seen{background:#3A3946}
+.sto .r .in{width:100%;height:100%;border-radius:50%;border:2px solid #111117;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px}
+.sto .r .in img{width:100%;height:100%;object-fit:cover}
+.sto span{display:block;margin-top:3px}
+.hh{display:flex;justify-content:space-between;align-items:baseline;padding:20px 20px 10px}
+.hh b{font-size:20px}
+.hh small{font-size:12.5px;color:#9C9AAE}
+.live{display:flex;align-items:center;gap:10px}
+.eq{width:30px;height:30px;border-radius:9px;background:#4FE08F;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:7px;flex:none}
+.eq i{width:3.5px;background:#0C2416;border-radius:2px}
+
+/* ===== A การ์ดช่อง 2 คอลัมน์ ===== */
+.ga{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px}
+.cc{border-radius:22px;padding:13px 13px 12px;min-height:132px;display:flex;flex-direction:column;position:relative}
+.cc .ic{font-size:20px;font-weight:700;width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.cc b{font-size:16.5px;margin-top:10px}
+.cc small{font-size:12px;line-height:1.4;color:rgba(255,255,255,.78);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cc .n{position:absolute;top:12px;right:12px;min-width:22px;height:22px;border-radius:11px;background:#fff;color:#111117;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 7px}
+.cc.wide{grid-column:1/3;min-height:auto;flex-direction:row;align-items:center;gap:12px;padding:12px 14px}
+.cc.wide b{margin:0;font-size:15px}.cc.wide small{margin:1px 0 0}
+.cc.wide .tx{flex:1}
+.cc.wide .go{background:#fff;color:#0E2A1A;border-radius:14px;padding:6px 13px;font-size:12.5px;font-weight:700}
+
+/* ===== B แท็บช่องติดหัว + ฟีดของช่อง ===== */
+.tabs{position:relative;z-index:3;display:flex;gap:6px;padding:16px 14px 0;overflow:hidden}
+.tabs span{flex:none;height:40px;border-radius:20px;background:#1F1E27;padding:0 14px;display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:#C9C7D8}
+.tabs span.on{background:#F2F1F7;color:#111117}
+.tabs span em{width:7px;height:7px;border-radius:50%;background:#FF5C7A}
+.tabs span .ci{font-size:13px;opacity:.85}
+.chd{margin:14px 14px 0;padding:12px 14px;border-radius:18px;background:#1A2650;display:flex;align-items:center;gap:10px}
+.chd .tx{flex:1}.chd b{font-size:15px;display:block}.chd small{font-size:12px;color:#AFC0F5}
+.chd .bt{font-size:12.5px;font-weight:700;background:rgba(255,255,255,.14);border-radius:13px;padding:6px 11px}
+.th{display:flex;gap:11px;padding:14px 18px 0}
+.th .r{flex:1;min-width:0}
+.th .nm{font-size:13.5px;font-weight:700}.th .nm span{font-weight:500;color:#8E8C9E;font-size:12px;margin-left:4px}
+.th .bd{font-size:14.5px;line-height:1.5;margin-top:1px}
+.th .im{margin-top:8px;border-radius:14px;overflow:hidden;height:120px}.th .im img{width:100%;height:100%;object-fit:cover}
+.th .ac{display:flex;gap:16px;margin-top:8px;font-size:12.5px;color:#9C9AAE;padding-bottom:12px;border-bottom:1px solid #22212B}
+
+/* ===== C ช่องเป็นแผ่นยกขึ้นทับปก ===== */
+.sheet{position:absolute;left:0;right:0;top:268px;bottom:0;background:#18171F;border-radius:30px 30px 0 0;z-index:3;padding-top:8px;box-shadow:0 -14px 30px -10px rgba(0,0,0,.5)}
+.sheet .gb{width:40px;height:5px;border-radius:3px;background:#3A3946;margin:0 auto}
+.lr{display:flex;align-items:center;gap:13px;padding:11px 18px}
+.lr .ic{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:21px;font-weight:700;flex:none;color:#fff}
+.lr .tx{flex:1;min-width:0}
+.lr b{font-size:16.5px;display:flex;align-items:center;gap:7px}
+.lr b em{font-style:normal;font-size:11.5px;font-weight:700;color:#FF5C7A}
+.lr small{font-size:13px;color:#A9A7BA;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.lr .rt{text-align:right;font-size:11.5px;color:#8E8C9E;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.lr .n{min-width:22px;height:22px;border-radius:11px;background:#FF5C7A;color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center;padding:0 7px}
+.lr.dim b{color:#C9C7D8}
+.lvr{margin:4px 14px 4px;border-radius:18px;background:#14301F;padding:11px 13px}
+.lvr b{font-size:15px}
+.lvr small{font-size:12px;color:#9DD8B4}
+.lvr .go{margin-left:auto;background:#4FE08F;color:#0C2416;border-radius:14px;padding:6px 13px;font-size:12.5px;font-weight:700}
+.sep{font-size:12px;font-weight:700;color:#8E8C9E;padding:8px 20px 0;letter-spacing:.3px}
+.cmp{display:flex;gap:16px;margin:24px 6px 0;max-width:1700px}
+.cmp div{flex:1;background:#fff;border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.55;color:#3A3560}
+.cmp b{display:block;color:#0B1B4D;font-size:14px}
+</style></head><body>
+<h1>หน้าห้อง ปรับให้ "ช่อง" เห็นชัด — เก็บด้านบนที่สวยไว้</h1>
+<p class="lead">สิ่งที่ทำให้งง: ของ 6 แบบอยู่หน้าเดียว (ปก สตอรี่ แถบอ่าน ช่อง ใกล้ส่ง โมเมนต์ คน) และช่องที่สำคัญสุดไปอยู่ท้าย ตัวเล็กเท่าข้อความรอง · ทุกแบบด้านล่าง: ปกสั้นลง · สตอรี่เล็กลง · <b>ช่องขึ้นมาอยู่ใต้ปกทันที ตัวใหญ่ สีชัด</b> · ใกล้ส่ง/โมเมนต์/คน ย้ายไปอยู่ในช่องและหน้าคน (ไม่อยู่หน้าแรกแล้ว)</p>
+<div class="row" id="r"></div>
+<div class="cmp">
+ <div><b>ก · การ์ดช่อง</b>เห็นทุกช่องพร้อมกันเป็นบล็อกสี จำง่ายด้วยสี (คณิต = น้ำเงิน) · เหมือนหน้าโฮมของแอปเพลงที่มีเพลย์ลิสต์ · เหมาะเมื่อมี 4–8 ช่อง</div>
+ <div><b>ข · แท็บช่องติดหัว</b>เข้าห้องแล้วเห็นเนื้อหาเลย ไม่ต้องกดเข้าช่อง · แท็บ "ทั้งหมด" รวมทุกช่อง · จุดแดง = มีใหม่ · ใกล้แอปโซเชียลที่สุด กดน้อยที่สุด</div>
+ <div><b>ค · แผ่นช่องทับปก</b>ปกเป็นฉากหลัง ช่องเป็นแผ่นที่ดึงขึ้นได้ แถวใหญ่อ่านง่าย เรียงตามความเคลื่อนไหว มีเวลาและเลขยังไม่อ่าน · เหมือนรายการแชทที่คนคุ้น · มีช่องเยอะก็ไม่รก</div>
+ <div><b>ผมแนะนำ ข</b>เพราะ "ยังงงๆ" มักมาจากต้องเลือกก่อนว่าจะเข้าอะไร · แบบ ข เปิดมาเจอเพื่อนคุยกันเลย และยังเห็นทุกช่องในแถวเดียว</div>
+</div>
+<script>
+const P='../assets/landing/photos/';
+const SB=`<div class="sb"><span>22:06</span><span>●●● 85</span></div>`;
+const NAV=`<div class="nav"><span>หน้าหลัก</span><span>คลัง</span><span class="on">ห้อง</span><span>ฉัน</span></div><div class="home"></div>`;
+const A={ม:'#E0862B',ต:'#3B6EF5',ฝ:'#D94B7A',บ:'#1FA56B',จ:'#6B7280',ฉ:'#8B5CF6'};
+const av=l=>`<div class="av" style="background:${A[l]}">${l}</div>`;
+const fc=(ls,b)=>`<span class="fc" style="--b:${b||'#111117'}">${ls.map(l=>`<i style="background:${A[l]}">${l}</i>`).join('')}</span>`;
+const TB=`<div class="tb"><span class="bk">‹</span><span><span class="bk">🔍</span><span class="bk">···</span></span></div>`;
+const ID=`<div class="id"><h2>ห้อง 4/16 <i>⌄</i></h2><p>${fc(['ม','ต','ฝ'])}<b>● 2 ออนไลน์</b>· 6 คน</p></div>`;
+const STO=`<div class="st">
+ <div class="sto"><div class="r seen"><div class="in" style="background:#8B5CF6;font-size:22px">＋</div></div><span>ของฉัน</span></div>
+ <div class="sto"><div class="r"><div class="in"><img src="${P}sheet.jpg"></div></div><span>มิว</span></div>
+ <div class="sto"><div class="r"><div class="in"><img src="${P}chalk.jpg"></div></div><span>ต้น</span></div>
+ <div class="sto"><div class="r"><div class="in" style="background:#1FA56B">✓</div></div><span>บี</span></div>
+ <div class="sto"><div class="r seen"><div class="in"><img src="${P}notes.jpg"></div></div><span>ฝน</span></div>
+ <div class="sto"><div class="r seen"><div class="in" style="background:#6B7280">จ</div></div><span>เจ</span></div></div>`;
+
+const a=`${SB}<div class="cov" style="--ch:230px"><img src="${P}class.jpg"></div>${TB}<div style="--pt:128px">${ID}</div>${STO}
+ <div class="hh"><b>ช่องของห้อง</b><small>＋ เพิ่มช่อง</small></div>
+ <div class="ga">
+  <div class="cc wide" style="background:#14301F"><span class="eq"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span><div class="tx"><b>อ่านด้วยกัน · 25:10</b><small>ต้น มิว กำลังทำคณิต</small></div><span class="go">เข้าไปนั่ง</span></div>
+  <div class="cc" style="background:#2A2838"><span class="ic">💬</span><b>ทั่วไป</b><small>บี: พรุ่งนี้ใครเอาสีมาบ้าง</small><span class="n">4</span></div>
+  <div class="cc" style="background:#1E3270"><span class="ic">∑</span><b>คณิต</b><small>ฝนถาม: ข้อ 5 ลิมิตเข้า 0 ทำไง</small><span class="n">2</span></div>
+  <div class="cc" style="background:#13503A"><span class="ic">A</span><b>อังกฤษ</b><small>มิวโพสต์งาน: งานจากรูป · ส่ง จ.</small></div>
+  <div class="cc" style="background:#5A3A12"><span class="ic">📌</span><b>ประกาศ</b><small>ต้น: วันศุกร์ใส่ชุดพละ</small></div>
+ </div>${NAV}`;
+
+const b=`${SB}<div class="cov" style="--ch:210px"><img src="${P}class.jpg"></div>${TB}<div style="--pt:112px">${ID}</div>
+ <div class="tabs"><span class="on">ทั้งหมด</span><span><span class="ci">💬</span>ทั่วไป<em></em></span><span><span class="ci">∑</span>คณิต<em></em></span><span><span class="ci">A</span>อังกฤษ</span><span>📌</span></div>
+ ${STO.replace('<div class="st">','<div class="st" style="padding-top:12px">')}
+ <div class="chd" style="background:#14301F"><span class="eq"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span><div class="tx"><b>อ่านด้วยกัน · 25:10</b><small style="color:#9DD8B4">ต้น มิว · คณิต</small></div><span class="bt" style="background:#4FE08F;color:#0C2416">เข้าไปนั่ง</span></div>
+ <div class="th">${av('ฝ')}<div class="r"><div class="nm">ฝน<span>∑ คณิต · 1 ชม.</span></div><div class="bd">ข้อ 5 ลิมิตเข้า 0 ทำยังไงอะ ติดมาครึ่งชั่วโมงแล้ว 😭</div><div class="ac"><span>♡ 4</span><span>💬 2 · ต้นตอบแล้ว ✓</span></div></div></div>
+ <div class="th">${av('ม')}<div class="r"><div class="nm">มิว<span>A อังกฤษ · 20 นาที</span></div><div class="bd">ครูให้ทำจากรูปนี้ ส่งวันจันทร์นะ</div><div class="im"><img src="${P}sheet.jpg"></div><div class="ac"><span>♡ 5</span><span>💬 3</span><span style="margin-left:auto;color:#F2F1F7;font-weight:700">＋ งานฉัน</span></div></div></div>
+ ${NAV}`;
+
+const c=`${SB}<div class="cov" style="--ch:300px"><img src="${P}class.jpg"></div>${TB}<div style="--pt:116px">${ID}</div>
+ ${STO.replace('<div class="st">','<div class="st" style="padding-top:12px">')}
+ <div class="sheet"><div class="gb"></div>
+  <div class="hh" style="padding:12px 20px 4px"><b>ช่อง</b><small>เรียงตามล่าสุด · ＋</small></div>
+  <div class="lvr live"><span class="eq"><i style="height:8px"></i><i style="height:15px"></i><i style="height:11px"></i></span><div><b>อ่านด้วยกัน</b><br><small>ต้น มิว · 25:10</small></div><span class="go">เข้าไปนั่ง</span></div>
+  <div class="lr"><span class="ic" style="background:#1E3270">∑</span><div class="tx"><b>คณิต <em>● มีคำถาม</em></b><small>ฝน: ข้อ 5 ลิมิตเข้า 0 ทำไง</small></div><div class="rt">1 ชม.<span class="n">2</span></div></div>
+  <div class="lr"><span class="ic" style="background:#2A2838">💬</span><div class="tx"><b>ทั่วไป</b><small>บี: พรุ่งนี้ใครเอาสีมาบ้าง</small></div><div class="rt">5 นาที<span class="n">4</span></div></div>
+  <div class="lr dim"><span class="ic" style="background:#13503A">A</span><div class="tx"><b>อังกฤษ</b><small>มิวโพสต์งาน: งานจากรูป</small></div><div class="rt">20 นาที</div></div>
+  <div class="lr dim"><span class="ic" style="background:#5A3A12">📌</span><div class="tx"><b>ประกาศ</b><small>ต้น: วันศุกร์ใส่ชุดพละ</small></div><div class="rt">เมื่อวาน</div></div>
+ </div>${NAV}`;
+
+const L=[['ก · การ์ดช่อง','ช่องเป็นบล็อกสีใหญ่ 2 คอลัมน์ ใต้สตอรี่ทันที · อ่านด้วยกันเป็นบล็อกกว้างบนสุด',a],
+ ['ข · แท็บช่องติดหัว (แนะนำ)','ช่องเป็นแท็บใหญ่ใต้ปก เลื่อนแล้วติดหัว · ใต้แท็บคือโพสต์ของช่องนั้นเลย ("ทั้งหมด" = รวม)',b],
+ ['ค · แผ่นช่องทับปก','ช่องเป็นแผ่นสีเข้มทับขอบปก ดึงขึ้นเต็มจอได้ · แถวใหญ่ เรียงตามความเคลื่อนไหว',c]];
+document.getElementById('r').innerHTML=L.map(([t,s,x])=>`<div class="col"><p class="cap">${t}<small>${s}</small></p><div class="ph">${x}</div></div>`).join('');
+</script>
+</body></html>

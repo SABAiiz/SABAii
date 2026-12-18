@@ -189,7 +189,7 @@ async function main() {
   await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="tasks"]')?.click()); await wait(300);
   const txt = await page.locator('.rm-cards').innerText();
   check('งานเลยกำหนดก่อนเข้าห้องไม่ขึ้นแดงด้านบน · พับเป็นแถว "งานก่อนคุณเข้าห้อง · 3"', !await page.locator('.rm-sec.rs-late').count() && (await page.locator('#rm-old').innerText()).includes('งานก่อนคุณเข้าห้อง · 3') && !txt.includes('รายงานบทที่ 1'));
-  check('การ์ดพระเอกเป็นงานที่ยังทัน ไม่ใช่งานเก่า', (await page.locator('.rm-hero').innerText()).includes('แบบฝึกหัด 3.2'));
+  check('0.66 ไม่มีการ์ดพระเอกแล้ว · งานที่ยังทันอยู่บนสุดของแท็บงาน', await page.locator('.rm-hero').count() === 0 && (await page.locator('.rm-card').first().innerText()).includes('แบบฝึกหัด 3.2'));
   await top(); await shot('n3-board-top');
   await bottom(); await shot('n4-board-folded');
   await page.click('#rm-old'); await wait(300);
@@ -198,7 +198,7 @@ async function main() {
 
   // การ์ดของเพื่อน (เราเป็นสมาชิกธรรมดา) → ไม่มีปุ่มแก้
   await top(); await wait(250);
-  await page.locator('.rm-hero').click(); await wait(400);
+  await page.locator('.rm-card', { hasText: 'แบบฝึกหัด 3.2' }).first().click(); await wait(400);
   check('การ์ดของเพื่อน (เราเป็นสมาชิก) → ไม่มีปุ่มแก้ไข', await page.locator('#rm-edit').count() === 0);
   await page.keyboard.press('Escape'); await wait(350);
 
@@ -229,7 +229,7 @@ async function main() {
   check('เพื่อนแก้การ์ด → งานฉันเปลี่ยนตามเอง', t2.title === 'แบบฝึกหัด 3.2 ข้อ 1–15' && t2.due_date === ymd(2), JSON.stringify({ title: t2.title, due: t2.due_date }));
   check('มีข้อความบอกว่าเพื่อนแก้', tt2.includes('เพื่อนแก้'), tt2);
   await top(); await wait(250);
-  await page.locator('.rm-hero').click(); await wait(450);
+  await page.locator('.rm-card', { hasText: 'แบบฝึกหัด 3.2' }).first().click(); await wait(450);
   check('การ์ดที่ถูกแก้บอกว่า "แก้แล้ว"', (await page.locator('.rm-meta > span > small').innerText()).includes('แก้แล้ว'));
   await page.keyboard.press('Escape'); await wait(350);
 

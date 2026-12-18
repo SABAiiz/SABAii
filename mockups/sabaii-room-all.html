@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>SABAii · ห้อง ทุกหน้า (แผนผัง)</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Anuphan,sans-serif;background:#E9E6F2;color:#0B1B4D;padding:34px 30px 44px;width:max-content}
+h1{font-size:30px;font-weight:700;margin:0 0 4px 6px}
+.lead{font-size:15px;color:#5B5873;margin:0 0 6px 6px;line-height:1.55}
+/* แผนผัง */
+.tree{margin:16px 6px 0;background:#fff;border-radius:22px;padding:18px 22px;display:flex;gap:18px;align-items:flex-start;width:2060px}
+.tree .root{background:#0B1B4D;color:#fff;border-radius:16px;padding:12px 16px;font-weight:700;font-size:15px;white-space:nowrap}
+.tree .root small{display:block;font-weight:500;font-size:12px;color:#C9C6E8}
+.br{flex:1;border-left:2px solid #E4DFF2;padding-left:14px}
+.br h4{font-size:13px;color:#6F5BE3;margin-bottom:8px}
+.nd{display:flex;flex-wrap:wrap;gap:6px}
+.nd span{background:#F3F0FB;border-radius:11px;padding:6px 10px;font-size:13px;font-weight:600}
+.nd span i{font-style:normal;color:#6F5BE3;margin-right:4px;font-weight:700}
+.nd span small{font-weight:500;color:#7A7894;margin-left:4px}
+.grp{font-size:17px;font-weight:700;color:#6F5BE3;margin:30px 0 0 6px}
+.row{display:flex;gap:22px;align-items:flex-start;margin-top:10px}
+.col{width:400px}
+.cap{font-size:16px;font-weight:700;margin:0 0 0 6px;min-height:58px}
+.cap i{font-style:normal;color:#6F5BE3;margin-right:4px}
+.cap small{display:block;font-weight:500;color:#5B5873;font-size:12.5px;line-height:1.45;margin-top:2px}
+.ph{position:relative;width:380px;height:820px;border-radius:44px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(30,16,80,.45),0 0 0 9px #15122A;margin:10px 10px 0;background:#F3F0FB}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:4px 28px 0;font:600 14px Anuphan;position:relative;z-index:4}
+img{display:block}
+.mut{color:#7A7894}.hot{color:#D92D50}.ok{color:#12805C}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none;position:relative}
+.av.on::after{content:'';position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:#3DC47E;border:2px solid #fff}
+.fc{display:flex}
+.fc i{width:22px;height:22px;border-radius:50%;border:2px solid #fff;margin-left:-7px;display:grid;place-items:center;font-style:normal;color:#fff;font-weight:700;font-size:9.5px}
+.fc i:first-child{margin-left:0}
+.nav{position:absolute;left:12px;right:12px;bottom:20px;height:66px;border-radius:33px;display:flex;align-items:center;justify-content:space-around;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);box-shadow:0 10px 30px -12px rgba(20,10,60,.3);z-index:6}
+.nav span{font-size:12px;font-weight:600;color:#7A7894;width:72px;text-align:center}
+.nav span.on{color:#fff;background:linear-gradient(110deg,#6F7CF6,#A07BF2 50%,#E58FB4);border-radius:24px;padding:11px 0;width:92px}
+.home{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:130px;height:5px;border-radius:3px;background:#0B1B4D;z-index:7}
+.home.w{background:#fff}
+.bar{display:flex;align-items:center;gap:10px;padding:6px 14px 0}
+.bk{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:17px;font-weight:700;flex:none}
+.bar .t{flex:1;font-size:17px;font-weight:700}
+.bar .t small{display:block;font-size:12px;font-weight:500;color:#7A7894}
+.chip{font-size:12px;font-weight:700;border-radius:9px;padding:2px 9px;white-space:nowrap}
+.btn{height:48px;border-radius:24px;display:grid;place-items:center;font-size:15px;font-weight:700}
+.btn.p{background:#0B1B4D;color:#fff}.btn.s{background:#fff}.btn.g{background:#06C755;color:#fff}
+.card{margin:10px 12px 0;background:#fff;border-radius:22px;padding:12px 14px}
+.sh{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:30px 30px 0 0;padding:10px 16px 30px;box-shadow:0 -20px 40px -20px rgba(20,10,60,.45);z-index:8}
+.sh .gb{width:40px;height:5px;border-radius:3px;background:#DDD8EA;margin:0 auto 10px}
+.dim{position:absolute;inset:0;background:rgba(11,27,77,.38);z-index:7}
+.ring{background:conic-gradient(from 200deg,#6F7CF6,#A07BF2,#E58FB4,#F2A97A,#6F7CF6)}
+
+/* หัวห้องร่วม (แบบ goal2) */
+.cov{position:absolute;top:0;left:0;right:0;height:250px}
+.cov img{width:100%;height:100%;object-fit:cover}
+.cov::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(243,240,251,0) 40%,rgba(243,240,251,.85) 82%,#F3F0FB 100%)}
+.cir{position:absolute;top:48px;right:14px;display:flex;gap:8px;z-index:4}
+.cir span{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.85);display:grid;place-items:center;font-size:15px}
+.idr{position:relative;z-index:3;padding:150px 18px 0;display:flex;align-items:flex-end;gap:12px}
+.idr .lg{width:70px;height:70px;border-radius:22px;overflow:hidden;border:3.5px solid #fff;box-shadow:0 8px 20px -10px rgba(11,27,77,.5);flex:none}
+.idr .lg img{width:100%;height:100%;object-fit:cover}
+.idr h2{font-size:28px;display:flex;align-items:center;gap:6px;line-height:1.1}
+.idr h2 i{font-style:normal;font-size:15px;color:#7A7894}
+.idr p{font-size:12.5px;color:#5B5873;margin-top:3px;display:flex;align-items:center;gap:6px}
+.idr p b{color:#12805C;font-weight:600}
+.mini-h{position:absolute;top:0;left:0;right:0;z-index:5;background:rgba(243,240,251,.94);backdrop-filter:blur(12px);padding-bottom:0}
+.mini-h .r1{display:flex;align-items:center;gap:10px;padding:2px 16px 0}
+.mini-h .r1 .lg{width:34px;height:34px;border-radius:11px;overflow:hidden}.mini-h .r1 .lg img{width:100%;height:100%;object-fit:cover}
+.mini-h .r1 b{font-size:18px;flex:1}
+.tabs{display:flex;gap:22px;padding:12px 20px 0;border-bottom:1px solid #E4DFF2;font-size:16px;font-weight:700;color:#7A7894}
+.tabs span{padding-bottom:9px;display:flex;align-items:center;gap:5px}
+.tabs span.on{color:#0B1B4D;border-bottom:3px solid #0B1B4D}
+.tabs em{font-style:normal;font-size:11px;background:#D92D50;color:#fff;border-radius:9px;padding:0 6px}
+.st{display:flex;gap:11px;padding:14px 16px 0;position:relative;z-index:3}
+.sto{flex:none;width:58px;text-align:center;font-size:11.5px;color:#3A3560;font-weight:600}
+.sto .r{width:58px;height:58px;border-radius:50%;padding:2.5px}
+.sto .r.seen{background:#D9D4EA}
+.sto .r .in{width:100%;height:100%;border-radius:50%;border:2.5px solid #F3F0FB;overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px}
+.sto .r .in img{width:100%;height:100%;object-fit:cover}
+.sto .b{position:relative}
+.sto .b em{position:absolute;right:-3px;bottom:-1px;min-width:20px;height:20px;border-radius:10px;background:#0B1B4D;color:#fff;font-style:normal;font-size:10.5px;display:grid;place-items:center;border:2px solid #F3F0FB;padding:0 4px}
+.sto span{display:block;margin-top:4px;white-space:nowrap}
+.sto.inv .r{border:2px dashed #B3A9D9;padding:0}.sto.inv .r .in{border:0;color:#6F5BE3;font-size:22px;background:#fff}
+.acts{display:flex;gap:8px;margin:14px 16px 0}
+.acts span{flex:1;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14.5px;font-weight:700;background:#fff}
+.acts span.p{background:#0B1B4D;color:#fff}
+.post{margin:12px 10px 0;background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 12px 26px -20px rgba(11,27,77,.45)}
+.post .hd{display:flex;align-items:center;gap:9px;padding:11px 14px}
+.post .hd b{font-size:14px}.post .hd small{display:block;font-size:11.5px;color:#7A7894}
+.post .hd .nw{margin-left:auto;font-size:11px;font-weight:700;color:#6F5BE3;background:#EEEAFD;border-radius:9px;padding:2px 8px}
+.post .im{position:relative;height:200px}
+.post .im img{width:100%;height:100%;object-fit:cover}
+.post .im .due{position:absolute;left:12px;top:12px;background:#fff;border-radius:12px;padding:5px 10px;font-size:12.5px;font-weight:700;color:#D92D50}
+/* งาน tab */
+.srch{margin:12px 14px 0;height:44px;border-radius:22px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 16px;color:#8A88A3;font-size:14px}
+.chips{display:flex;gap:6px;margin:10px 14px 0;overflow:hidden}
+.chips span{flex:none;height:32px;border-radius:16px;background:#fff;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.chips span.on{background:#0B1B4D;color:#fff}
+.chips span i{width:8px;height:8px;border-radius:50%}
+.seg{margin:10px 14px 0;height:42px;border-radius:21px;background:#fff;display:flex;padding:4px}
+.seg span{flex:1;border-radius:17px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13.5px;font-weight:700;color:#5B5873}
+.seg span.on{background:#EEEAFD;color:#0B1B4D}
+.seg em{font-style:normal;font-size:11px;color:#7A7894}
+.dl{font-size:13px;font-weight:700;padding:14px 18px 6px;display:flex;justify-content:space-between}
+.tr{margin:0 12px 8px;background:#fff;border-radius:20px;display:flex;align-items:center;gap:11px;padding:10px 12px}
+.tr .th{width:52px;height:52px;border-radius:14px;overflow:hidden;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px}
+.tr .th img{width:100%;height:100%;object-fit:cover}
+.tr .tx{flex:1;min-width:0}
+.tr b{font-size:15px;display:block}
+.tr small{font-size:12px;color:#7A7894;display:flex;align-items:center;gap:6px;margin-top:2px}
+.tr .ck{width:28px;height:28px;border-radius:50%;border:2px solid #C9C3DD;flex:none}
+.tr .ck.d{background:#12805C;border-color:#12805C;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.tr .ring2{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:10.5px;font-weight:700}
+/* คน tab */
+.inv{margin:12px 12px 0;border-radius:22px;background:#fff;padding:14px}
+.inv b{font-size:15px}
+.inv .pb{height:8px;border-radius:4px;background:#ECE8F6;margin:8px 0 10px;overflow:hidden}.inv .pb i{display:block;height:100%;width:16%;background:linear-gradient(90deg,#6F7CF6,#A07BF2,#E58FB4)}
+.inv .bb{display:flex;gap:8px}.inv .bb span{flex:1;height:40px;font-size:13.5px}
+.pr{display:flex;align-items:center;gap:11px;padding:9px 18px}
+.pr .av{width:42px;height:42px;font-size:15px}
+.pr .tx{flex:1}.pr b{font-size:15px;display:flex;align-items:center;gap:6px}.pr small{font-size:12.5px;color:#7A7894}
+.role{font-size:11px;font-weight:700;border-radius:8px;padding:1px 7px;background:#EEEAFD;color:#5A47C8}
+.pr .st2{font-size:12px;font-weight:700}
+/* ไฟล์ */
+.gr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;padding:0 12px}
+.gr div{aspect-ratio:4/5;border-radius:10px;overflow:hidden;position:relative;background:#DDD}
+.gr img{width:100%;height:100%;object-fit:cover}
+.gr div span{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;border-radius:6px;padding:1px 6px}
+.gr div.pdf{background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;color:#3A3560;text-align:center;padding:6px}
+.gr div.pdf b{width:38px;height:46px;border-radius:6px;background:#FCE6EA;color:#D92D50;display:grid;place-items:center;font-size:11px}
+/* สตอรี่ */
+.sv{position:absolute;inset:0;background:#000}
+.sv img.bg{width:100%;height:100%;object-fit:cover}
+.sv .gr2{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,0) 20%,rgba(0,0,0,0) 48%,rgba(0,0,0,.85) 100%)}
+.sv .pb{position:absolute;top:48px;left:12px;right:12px;display:flex;gap:4px}
+.sv .pb i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35)}.sv .pb i.d{background:#fff}
+.sv .hd{position:absolute;top:60px;left:14px;right:14px;display:flex;align-items:center;gap:9px;color:#fff;font-size:13px}
+.sv .bt{position:absolute;left:18px;right:18px;bottom:30px;color:#fff}
+.sv .bt .s{display:flex;gap:6px}
+.sv .bt .s span{font-size:12px;font-weight:700;border-radius:10px;padding:3px 10px;background:rgba(255,255,255,.2)}
+.sv .bt .s span.h{background:#D92D50}
+.sv .bt h2{font-size:26px;margin-top:8px;line-height:1.2}
+.sv .bt p{font-size:13.5px;opacity:.85;margin-top:6px;display:flex;align-items:center;gap:8px}
+.sv .bt .fc i{border-color:#000}
+.sv .b2{display:flex;gap:10px;margin-top:16px}
+.sv .b2 span{flex:1;height:50px;border-radius:25px;display:grid;place-items:center;font-weight:700;font-size:15px;background:rgba(255,255,255,.18)}
+.sv .b2 span.w{background:#fff;color:#0B1B4D;flex:1.3}
+.sv .rin{margin-top:10px;height:44px;border-radius:22px;border:1.5px solid rgba(255,255,255,.5);display:flex;align-items:center;padding:0 16px;font-size:13.5px;color:#ddd}
+/* หน้างาน */
+.hero{position:relative;height:330px}
+.hero img{width:100%;height:100%;object-fit:cover}
+.hero .bk{position:absolute;top:48px;left:14px;background:rgba(255,255,255,.88)}
+.hero .bk.r{left:auto;right:14px}
+.hero .pg{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px}.hero .pg i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}.hero .pg i.on{background:#fff}
+.tp{margin-top:-24px;position:relative;background:#F3F0FB;border-radius:26px 26px 0 0;padding:16px 18px 0}
+.tp .tg{display:flex;gap:6px}
+.tp h2{font-size:23px;margin-top:8px;line-height:1.25}
+.tp .by{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#7A7894;margin-top:6px}
+.tp .by .av{width:22px;height:22px;font-size:9.5px}
+.tp .note{margin-top:10px;font-size:14px;line-height:1.55;color:#3A3560}
+.prog{margin-top:12px;background:#fff;border-radius:18px;padding:11px 13px;display:flex;align-items:center;gap:10px;font-size:13px}
+.prog .pbar{flex:1;height:7px;border-radius:4px;background:#ECE8F6;overflow:hidden}.prog .pbar i{display:block;height:100%;background:#12805C}
+.cm{display:flex;gap:9px;padding:12px 18px 0}
+.cm .av{width:28px;height:28px;font-size:11px}
+.cm .bx{flex:1;font-size:13.5px;line-height:1.45}
+.cm .bx b{font-size:13px}.cm .bx small{display:block;color:#7A7894;font-size:11.5px;margin-top:2px}
+.cm .bx .best{font-size:10.5px;font-weight:700;color:#12805C;background:#E2F5EC;border-radius:7px;padding:1px 6px;margin-left:4px}
+.btm{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);padding:10px 14px 26px;z-index:6;box-shadow:0 -10px 24px -16px rgba(11,27,77,.35)}
+.btm .r{display:flex;gap:8px}
+.btm .r .btn{flex:1;height:46px;font-size:14.5px}
+.btm .in{margin-top:8px;height:40px;border-radius:20px;background:#F3F0FB;display:flex;align-items:center;padding:0 14px;font-size:13.5px;color:#8A88A3}
+/* โพสต์งาน */
+.cp{padding:8px 16px 0}
+.ph-pick{display:flex;gap:8px}
+.ph-pick div{width:104px;height:130px;border-radius:18px;overflow:hidden;position:relative}
+.ph-pick div img{width:100%;height:100%;object-fit:cover}
+.ph-pick div.add{background:#fff;border:2px dashed #C9C0EE;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:600;color:#6F5BE3}
+.ph-pick div.add b{font-size:26px}
+.fld{margin-top:12px;background:#fff;border-radius:18px;padding:12px 14px}
+.fld label{font-size:12px;font-weight:700;color:#7A7894;display:block}
+.fld .v{font-size:17px;font-weight:700;margin-top:2px}
+.fld .v.ph{color:#B4B1C6}
+.opts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.opts span{height:34px;border-radius:17px;background:#F3F0FB;padding:0 12px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.opts span.on{background:#0B1B4D;color:#fff}
+.opts span i{width:8px;height:8px;border-radius:50%}
+.to{display:flex;gap:8px;margin-top:8px}
+.to span{flex:1;height:44px;border-radius:14px;background:#F3F0FB;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13.5px;font-weight:700}
+.to span.on{background:#EEEAFD;box-shadow:inset 0 0 0 2px #6F5BE3}
+/* อ่านด้วยกัน */
+.vr{position:absolute;inset:0;background:linear-gradient(180deg,#E7E2FA 0%,#F3F0FB 55%)}
+.vr .t{text-align:center;padding-top:14px}
+.vr .t small{font-size:12.5px;color:#7A7894}
+.vr .t h2{font-size:22px;margin-top:2px}
+.vr .tm{font-size:54px;font-weight:700;margin-top:4px;letter-spacing:1px}
+.seat{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:20px 20px 0}
+.seat div{background:#fff;border-radius:22px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.seat .av{width:58px;height:58px;font-size:22px}
+.seat .av.ok{box-shadow:0 0 0 3px #fff,0 0 0 5.5px #3DC47E}
+.seat b{font-size:14px}.seat small{font-size:12px;color:#7A7894}
+.seat div.e{background:transparent;border:2px dashed #C9C0EE;justify-content:center;color:#6F5BE3;font-weight:700;font-size:13px}
+.rx{display:flex;justify-content:center;gap:10px;margin-top:18px}
+.rx span{width:50px;height:50px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:21px}
+/* สลับห้อง */
+.rm{display:flex;align-items:center;gap:12px;padding:10px 2px}
+.rm .lg{width:50px;height:50px;border-radius:16px;overflow:hidden;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:20px}
+.rm .lg img{width:100%;height:100%;object-fit:cover}
+.rm .lg.rg{padding:2.5px;border-radius:18px}.rm .lg.rg>span{width:100%;height:100%;border-radius:15px;overflow:hidden;border:2px solid #fff;display:block}.rm .lg.rg img{width:100%;height:100%;object-fit:cover}
+.rm .tx{flex:1}.rm b{font-size:16px;display:block}.rm small{font-size:12.5px;color:#7A7894}
+.rm .n{min-width:22px;height:22px;border-radius:11px;background:#0B1B4D;color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center;padding:0 7px}
+/* QR */
+.qrbg{position:absolute;inset:0;background:linear-gradient(180deg,#2E3F8F,#6F5BE3 55%,#E58FB4)}
+.pass{position:absolute;left:28px;right:28px;top:120px;background:#fff;border-radius:30px;padding:22px 20px;text-align:center}
+.pass .lg{width:64px;height:64px;border-radius:20px;overflow:hidden;margin:-54px auto 0;border:4px solid #fff}
+.pass .lg img{width:100%;height:100%;object-fit:cover}
+.pass b{display:block;font-size:22px;margin-top:6px}
+.pass small{font-size:12.5px;color:#7A7894}
+.qr{width:200px;height:200px;margin:14px auto 0;border-radius:18px;background:
+ radial-gradient(circle,#0B1B4D 42%,transparent 44%) 0 0/14px 14px;position:relative}
+.qr::before,.qr::after{content:'';position:absolute;width:44px;height:44px;border-radius:12px;border:7px solid #0B1B4D}
+.qr::before{left:0;top:0}.qr::after{right:0;top:0}
+.qr i{position:absolute;left:0;bottom:0;width:44px;height:44px;border-radius:12px;border:7px solid #0B1B4D;background:#fff}
+.qr em{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:12px;background:#fff;padding:3px}
+.qr em img{width:100%;height:100%;object-fit:cover;border-radius:9px}
+.code{margin-top:12px;font-size:24px;font-weight:700;letter-spacing:6px}
+.qb{position:absolute;left:20px;right:20px;bottom:34px;display:flex;flex-direction:column;gap:9px}
+
+/* ตั้งค่าห้อง */
+.ab{text-align:center;padding:4px 18px 0}
+.ab .lg{width:92px;height:92px;border-radius:28px;margin:0 auto;overflow:hidden;position:relative}
+.ab .lg img{width:100%;height:100%;object-fit:cover}
+.ab b{font-size:23px;display:block;margin-top:8px}
+.ab small{font-size:12.5px;color:#7A7894}
+.qk{display:flex;gap:8px;padding:14px 12px 0}
+.qk div{flex:1;background:#fff;border-radius:18px;padding:11px 4px;text-align:center;font-size:12px;font-weight:600}
+.qk div span{display:block;font-size:20px;margin-bottom:2px}
+.ls{margin:10px 12px 0;background:#fff;border-radius:20px;overflow:hidden}
+.ls div{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;font-size:14.5px;border-top:1px solid #F0EDF8}
+.ls div:first-child{border-top:0}
+.ls div span{color:#7A7894;font-size:13px}
+.ls h5{font-size:12px;color:#7A7894;padding:12px 15px 0}
+.tog{width:42px;height:26px;border-radius:13px;background:#12805C;position:relative}.tog::after{content:'';position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}
+.lbl{font-size:12.5px;font-weight:700;color:#7A7894;padding:16px 22px 0}
+/* การ์ดเพื่อน */
+.fw{display:flex;align-items:center;gap:13px}
+.fw .av{width:62px;height:62px;font-size:24px}
+.fw b{font-size:21px;display:block}
+.now{margin-top:14px;border-radius:18px;background:#E9F7EF;padding:12px 14px;font-size:14px}
+.now small{display:block;color:#3F7A57;font-size:12px}
+.st3{display:flex;gap:8px;margin-top:12px}
+.st3 div{flex:1;background:#F3F0FB;border-radius:16px;padding:10px 11px}
+.st3 b{font-size:19px;display:block}.st3 small{font-size:11.5px;color:#7A7894}
+.fl{margin-top:12px;font-size:13.5px}
+.fl div{display:flex;align-items:center;gap:8px;padding:6px 0}
+.fl div span{margin-left:auto;font-size:12px;font-weight:700}
+/* ว่าง/เข้าห้อง */
+.em{padding:30px 22px 0;text-align:center}
+.em .pile{position:relative;height:200px;margin:10px auto 0;width:300px}
+.em .pile div{position:absolute;width:140px;height:176px;border-radius:20px;overflow:hidden;box-shadow:0 16px 30px -18px rgba(11,27,77,.6);border:4px solid #fff}
+.em .pile img{width:100%;height:100%;object-fit:cover}
+.em h2{font-size:25px;margin-top:22px;line-height:1.25}
+.em p{font-size:14px;color:#5B5873;margin-top:8px;line-height:1.55}
+.em .bb{display:flex;flex-direction:column;gap:10px;margin-top:22px}
+.ins{margin:22px 6px 0;display:flex;gap:10px;width:2060px}
+.ins div{flex:1;background:#fff;border-radius:16px;padding:12px 14px;font-size:13px;line-height:1.55;color:#3A3560}
+.ins b{display:block;color:#0B1B4D;font-size:14px}
+
+/* v2: plain lists, files, QR, join */
+.srch{margin:12px 12px 0;height:40px;border-radius:12px;background:#fff;display:flex;align-items:center;padding:0 14px;font-size:14px;color:#9A97B0}
+.sec{font-size:12.5px;color:#7A7894;font-weight:600;padding:16px 26px 6px}
+.ml{margin:0 12px;background:#fff;border-radius:18px;overflow:hidden}
+.mr{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid #F0EDF8}
+.mr:first-child{border-top:0}
+.mr .av{width:40px;height:40px;font-size:15px}
+.mr .tx{flex:1;min-width:0}.mr .tx b{display:block;font-size:15px}.mr .tx small{display:block;font-size:12.5px;color:#7A7894;margin-top:1px}
+.mr .rt{font-size:12.5px;color:#7A7894}.mr .chev{color:#B4B1C6;font-size:18px}
+.mr .ic{width:40px;height:40px;border-radius:50%;background:#EEEAFD;color:#5A47C8;display:grid;place-items:center;font-size:20px;font-weight:600;flex:none}
+.mr .fi{width:40px;height:46px;border-radius:8px;display:grid;place-items:center;font-size:10.5px;font-weight:700;flex:none}
+.gq{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px}
+.gq img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.qrp{margin:18px 20px 0;background:#fff;border-radius:24px;padding:22px 20px 18px;text-align:center}
+.qrp .hd{display:flex;align-items:center;gap:10px;text-align:left}
+.qrp .hd .lg{width:44px;height:44px;border-radius:13px;overflow:hidden}.qrp .hd .lg img{width:100%;height:100%;object-fit:cover}
+.qrp .hd b{font-size:17px;display:block}.qrp .hd small{font-size:12.5px;color:#7A7894}
+.qrp svg{display:block;margin:20px auto 0}
+.qrp .cd{margin-top:16px;display:flex;justify-content:space-between;align-items:center;background:#F3F0FB;border-radius:12px;padding:10px 14px}
+.qrp .cd b{font-size:20px;letter-spacing:4px}.qrp .cd span{font-size:13px;font-weight:700;color:#5A47C8}
+.jn{padding:18px 18px 0}
+.jn h2{font-size:28px}.jn p{font-size:14px;color:#5B5873;margin-top:4px}
+.jn .in{margin-top:18px;height:52px;border-radius:14px;background:#fff;display:flex;align-items:center;padding:0 16px;font-size:16px;color:#B4B1C6;border:1.5px solid #E4DFF2}
+.jn .btn{margin-top:10px}
+</style></head><body>
+<h1>ห้อง ทุกหน้า — แผนผังทั้งหมดในสไตล์ใหม่</h1>
+<p class="lead">ต่อจากหน้าห้องที่ผ่านแล้ว (ปกไล่ลงพื้น · วงสตอรี่งานใหม่ · โพสต์รูปเป็นหลัก) · ทุกหน้าใช้ชิ้นเดียวกัน: พื้นม่วงอ่อน การ์ดขาวโค้งใหญ่ ปุ่มสีกรม วงสายรุ้ง = ของใหม่ · ใช้ฟังก์ชันที่แอปมีอยู่แล้วเกือบทั้งหมด</p>
+
+<div class="tree">
+ <div class="root">แท็บ ห้อง<small>เปิดห้องล่าสุดทันที</small></div>
+ <div class="br"><h4>ในหน้าห้อง</h4><div class="nd"><span><i>1</i>ฟีด</span><span><i>2</i>งาน<small>ต้องทำ·กำลังทำ·เสร็จ</small></span><span><i>3</i>คน</span><span><i>4</i>ไฟล์</span></div></div>
+ <div class="br"><h4>งานแต่ละชิ้น</h4><div class="nd"><span><i>5</i>สตอรี่งานใหม่<small>แตะวง</small></span><span><i>6</i>หน้างาน + คุย<small>แตะโพสต์</small></span><span><i>7</i>โพสต์งาน<small>＋ โพสต์</small></span></div></div>
+ <div class="br"><h4>อยู่ด้วยกัน</h4><div class="nd"><span><i>8</i>อ่านด้วยกัน<small>ปุ่มบน</small></span></div></div>
+ <div class="br"><h4>ตัวห้อง</h4><div class="nd"><span><i>9</i>สลับห้อง<small>ชื่อ ⌄</small></span><span><i>10</i>ชวนเพื่อน QR<small>▦</small></span><span><i>11</i>ตั้งค่าห้อง<small>⚙ / โลโก้</small></span><span><i>12</i>ยังไม่มีห้อง / เข้าห้อง</span></div></div>
+</div>
+<div id="out"></div>
+<div class="ins">
+ <div><b>ชิ้นส่วนเดียวกันทุกหน้า</b>การ์ดขาวโค้ง 22–26 · ปุ่มหลักสีกรม ปุ่มรองขาว · วงสายรุ้ง = มีของใหม่ · ชิปวิชาสีอ่อน · ป้ายวันส่งแดงเมื่อใกล้</div>
+ <div><b>สิ่งที่มีอยู่แล้วในแอป</b>แท็บงาน (ค้นหา ชิปวิชา ต้องทำ/กำลังทำ/เสร็จ) · คุยใต้การ์ด · อ่านด้วยกัน · สลับห้อง · QR · ตั้งค่าห้อง → ได้หน้าตาใหม่</div>
+ <div><b>ของใหม่</b>วงสตอรี่ + ดูทีละชิ้น · แถบชวนเพื่อน "6 จาก 38" (หัวห้องใส่จำนวนคน) · ปุ่มส่ง LINE ในโพสต์ · "ตามทันห้องแล้ว" · ยกคำตอบที่ใช่ขึ้นบน</div>
+ <div><b>ลำดับทำ</b>1 ฟีด+สตอรี่ → 6 หน้างาน → 2 งาน → 7 โพสต์ → 3 คน 4 ไฟล์ → 9 10 11 → 8 12 · ทำบน branch แยก ส่งภาพก่อน merge</div>
+</div>
+<script>
+const P='../assets/landing/photos/';
+const A={ม:'#E0862B',ต:'#3B6EF5',ฝ:'#D94B7A',บ:'#1FA56B',จ:'#6B7280',ฉ:'#8B5CF6'};
+const av=(l,c='')=>`<div class="av ${c}" style="background:${A[l]}">${l}</div>`;
+const fc=ls=>`<span class="fc">${ls.map(l=>`<i style="background:${A[l]}">${l}</i>`).join('')}</span>`;
+const SB=(w)=>`<div class="sb" style="${w?'color:#fff':''}"><span>22:06</span><span>●●● 85</span></div>`;
+const NAV=`<div class="nav"><span>หน้าหลัก</span><span>คลัง</span><span class="on">ห้อง</span><span>ฉัน</span></div><div class="home"></div>`;
+const MINI=(on)=>`<div class="mini-h">${SB()}<div class="r1"><div class="lg"><img src="${P}class.jpg"></div><b>ห้อง 4/16 <span class="mut" style="font-size:13px">⌄</span></b><span class="bk" style="width:34px;height:34px">＋</span></div>
+ <div class="tabs">${[['ฟีด'],['งาน','3'],['คน'],['ไฟล์']].map(([t,n])=>`<span class="${t===on?'on':''}">${t}${n?`<em>${n}</em>`:''}</span>`).join('')}</div></div>`;
+const S={คณิต:['#3B6EF5','#E7EEFF'],อังกฤษ:['#12805C','#E2F5EC'],วิทย์:['#C26A12','#FFF0DF'],ไทย:['#C2366A','#FCE6EF'],สังคม:['#6B45D8','#EEEAFD']};
+const ch=s=>`<span class="chip" style="color:${S[s][0]};background:${S[s][1]}">${s}</span>`;
+
+const P1=`${SB(1)}<div class="cov"><img src="${P}board.jpg"></div><div class="cir"><span>▦</span><span>⚙</span></div>
+ <div class="idr"><div class="lg"><img src="${P}class.jpg"></div><div><h2>ห้อง 4/16 <i>⌄</i></h2><p>${fc(['ม','ต'])}<b>● ออนไลน์ 2</b> · 6 จาก 38 คน</p></div></div>
+ <div class="st">
+  <div class="sto"><div class="b"><div class="r ring"><div class="in"><img src="${P}sheet.jpg"></div></div><em>1</em></div><span>มิว</span></div>
+  <div class="sto"><div class="b"><div class="r ring"><div class="in"><img src="${P}math.jpg"></div></div><em>2</em></div><span>ต้น</span></div>
+  <div class="sto"><div class="b"><div class="r seen"><div class="in"><img src="${P}board.jpg"></div></div></div><span>ฝน</span></div>
+  <div class="sto"><div class="b"><div class="r seen"><div class="in" style="background:#1FA56B">บ</div></div></div><span>บี</span></div>
+  <div class="sto inv"><div class="b"><div class="r"><div class="in">＋</div></div></div><span>ชวน 32 คน</span></div></div>
+ <div class="acts"><span>◷ อ่านด้วยกัน</span><span class="p">＋ โพสต์</span></div>
+ <div class="tabs"><span class="on">ฟีด</span><span>งาน <em>3</em></span><span>คน</span><span>ไฟล์</span></div>
+ <div class="post"><div class="hd">${av('ม')}<div><b>มิว</b><small>20 นาที · อังกฤษ</small></div><span class="nw">ใหม่</span></div><div class="im"><img src="${P}sheet.jpg"><span class="due">ส่ง จ. 21 · อีก 3 วัน</span></div></div>${NAV}`;
+
+const row=(img,lt,s,t,meta,ck)=>`<div class="tr"><div class="th" style="background:${S[s][0]}">${img?`<img src="${P+img}">`:lt}</div><div class="tx"><b>${t}</b><small>${meta}</small></div>${ck}</div>`;
+const P2=`${MINI('งาน')}<div style="padding-top:116px">
+ <div class="srch">🔍 ค้นหางานในห้อง</div>
+ <div class="chips"><span class="on">ทุกวิชา</span><span><i style="background:#3B6EF5"></i>คณิต</span><span><i style="background:#12805C"></i>อังกฤษ</span><span><i style="background:#C26A12"></i>วิทย์</span><span><i style="background:#C2366A"></i>ไทย</span></div>
+ <div class="seg"><span class="on">ต้องทำ <em>3</em></span><span>กำลังทำ <em>1</em></span><span>เสร็จ <em>5</em></span></div>
+ <div class="dl"><span class="hot">พรุ่งนี้</span><span class="mut">1</span></div>
+ ${row('math.jpg','','คณิต','ใบงาน 7 ลิมิต',`${ch('คณิต')} ${fc(['ต'])} ส่งแล้ว 1`,'<span class="ck"></span>')}
+ <div class="dl"><span>สัปดาห์นี้</span><span class="mut">2</span></div>
+ ${row('sheet.jpg','','อังกฤษ','งานจากรูป',`${ch('อังกฤษ')} จ. 21 · ส่งแล้ว 4`,'<span class="ck"></span>')}
+ ${row('','ท','ไทย','อ่านขุนช้าง ตอน 3',`${ch('ไทย')} พ. 23 · ส่งแล้ว 3`,'<span class="ck"></span>')}
+ <div class="dl"><span class="mut">รอเพื่อนยืนยัน</span><span class="mut">1</span></div>
+ ${row('board.jpg','','สังคม','แผนที่เอเชีย',`${ch('สังคม')} บีโพสต์ · ยืนยัน 1/2`,'<span class="chip" style="background:#0B1B4D;color:#fff;padding:6px 11px;border-radius:13px">ยืนยัน</span>')}
+ </div>${NAV}`;
+
+const pr=(l,on,n,role,sub,st)=>`<div class="pr">${av(l,on?'on':'')}<div class="tx"><b>${n}${role?` <span class="role">${role}</span>`:''}</b><small>${sub}</small></div>${st||''}</div>`;
+const mr=(l,on,n,sub,rt)=>`<div class="mr">${av(l,on?'on':'')}<div class="tx"><b>${n}</b><small>${sub}</small></div>${rt?`<span class="rt">${rt}</span>`:''}</div>`;
+const P3=`${MINI('คน')}<div style="padding-top:116px">
+ <div class="srch">ค้นหา</div>
+ <div class="ml" style="margin-top:12px"><div class="mr"><span class="ic">＋</span><div class="tx"><b>ชวนเพื่อนเข้าห้อง</b><small>ส่งลิงก์ใน LINE หรือให้สแกน QR</small></div><span class="chev">›</span></div></div>
+ <div class="sec">หัวห้อง · 2</div>
+ <div class="ml">${mr('ต',1,'ต้น','ออนไลน์','หัวห้อง')}${mr('ฝ',0,'ฝน','1 ชม.ที่แล้ว','คนจด')}</div>
+ <div class="sec">สมาชิก · 4</div>
+ <div class="ml">${mr('ม',1,'มิว','ออนไลน์')}${mr('บ',0,'บี','เมื่อวาน')}${mr('จ',0,'เจ','2 วันที่แล้ว')}${mr('ฉ',0,'ฉัน','')}</div>
+ </div>${NAV}`;
+
+const P4=`${MINI('ไฟล์')}<div style="padding-top:116px">
+ <div class="seg"><span class="on">รูป <em>34</em></span><span>ไฟล์ <em>6</em></span></div>
+ <div class="dl" style="padding-top:16px"><span>ธันวาคม</span></div>
+ <div class="gq"><img src="${P}sheet.jpg"><img src="${P}math.jpg"><img src="${P}chalk.jpg"><img src="${P}board.jpg"><img src="${P}notes.jpg"><img src="${P}sticky.jpg"><img src="${P}desk.jpg"><img src="${P}study.jpg"><img src="${P}hands.jpg"></div>
+ <div class="dl" style="padding-top:16px"><span>พฤศจิกายน</span></div>
+ <div class="gq"><img src="${P}class.jpg"><img src="${P}notes.jpg"><img src="${P}board.jpg"></div>
+ </div>${NAV}`;
+const fr=(ext,c,bg,n,sub)=>`<div class="mr"><span class="fi" style="color:${c};background:${bg}">${ext}</span><div class="tx"><b style="font-size:14.5px">${n}</b><small>${sub}</small></div></div>`;
+const P4b=`${MINI('ไฟล์')}<div style="padding-top:116px">
+ <div class="seg"><span>รูป <em>34</em></span><span class="on">ไฟล์ <em>6</em></span></div>
+ <div class="srch">ค้นหา</div>
+ <div class="sec">ธันวาคม</div>
+ <div class="ml">${fr('PDF','#D92D50','#FCE6EA','ชีทชีวะ บท 4.pdf','ฝน · 16 ธ.ค. · 2.4 MB')}${fr('PDF','#D92D50','#FCE6EA','ใบงาน 7 ลิมิต.pdf','ต้น · 15 ธ.ค. · 830 KB')}${fr('PPT','#C2410C','#FFEDD5','สไลด์ เอเชียตะวันออก.pptx','บี · 12 ธ.ค. · 6.1 MB')}${fr('DOC','#2563EB','#E7EEFF','ฟอร์มโครงงานวิทย์.docx','ฝน · 3 ธ.ค. · 45 KB')}</div>
+ <div class="sec">พฤศจิกายน</div>
+ <div class="ml">${fr('PDF','#D92D50','#FCE6EA','Reading unit 5.pdf','มิว · 28 พ.ย. · 1.2 MB')}${fr('PDF','#D92D50','#FCE6EA','ตารางสอบปลายภาค.pdf','ต้น · 20 พ.ย. · 210 KB')}</div>
+ </div>${NAV}`;
+
+const P5=`<div class="sv"><img class="bg" src="${P}math.jpg"><div class="gr2"></div>${SB(1).replace('class="sb"','class="sb" style="position:absolute;top:0;left:0;right:0;color:#fff"')}
+ <div class="pb"><i class="d"></i><i></i><i></i></div>
+ <div class="hd">${av('ต')}<b>ต้น</b><span style="opacity:.8">2 ชม. · ห้อง 4/16</span><span style="margin-left:auto;font-size:20px">✕</span></div>
+ <div class="bt"><div class="s"><span>คณิต</span><span class="h">ส่งพรุ่งนี้</span></div><h2>ใบงาน 7 ลิมิต ข้อ 1–10</h2><p>${fc(['ต'])}ต้นส่งแล้ว · อีก 5 คนยังไม่ส่ง</p>
+ <div class="b2"><span>✓ ส่งแล้ว</span><span class="w">＋ ใส่งานฉัน</span></div><div class="rin">ถามต้นเรื่องงานนี้</div></div></div><div class="home w"></div>`;
+
+const P6=`<div class="hero"><img src="${P}sheet.jpg">${SB(1).replace('class="sb"','class="sb" style="position:absolute;top:0;left:0;right:0;color:#fff"')}<span class="bk">‹</span><span class="bk r">↗</span><span class="pg"><i class="on"></i><i></i></span></div>
+ <div class="tp"><div class="tg">${ch('อังกฤษ')}<span class="chip" style="background:#FCE6EA;color:#D92D50">ส่ง จ. 21 · อีก 3 วัน</span></div>
+  <h2>งานจากรูป: สรุปปัญหาโลก 5 ข้อ</h2><div class="by">${av('ม')}มิวโพสต์ · 20 นาที · ทำในสมุด ไม่ต้องพิมพ์</div>
+  <div class="prog">${fc(['ม','ต','ฝ','บ'])}<div class="pbar"><i style="width:66%"></i></div><b>4/6 ส่งแล้ว</b></div></div>
+ <div class="lbl" style="padding-top:14px">คุยใต้งานนี้ · 3</div>
+ <div class="cm">${av('ต')}<div class="bx"><b>ต้น</b><span class="best">✓ ตอบที่ใช่</span><br>ข้อละ 3–4 บรรทัดพอ ครูบอกในคาบ<small>👍 4 · ตอบ</small></div></div>
+ <div class="cm">${av('ฝ')}<div class="bx"><b>ฝน</b><br>ต้องเขียนกี่คำอะ<small>2 ชม. · ตอบ</small></div></div>
+ <div class="btm"><div class="r"><span class="btn s" style="background:#F3F0FB">✓ ส่งแล้ว</span><span class="btn p">＋ ใส่งานฉัน</span></div><div class="in">เขียนคอมเมนต์</div></div>`;
+
+const P7=`${SB()}<div class="bar"><span class="bk">✕</span><span class="t">โพสต์งานให้ห้อง</span><span class="chip" style="background:#0B1B4D;color:#fff;padding:9px 16px;border-radius:18px;font-size:14px">โพสต์</span></div>
+ <div class="cp">
+  <div class="ph-pick" style="margin-top:12px"><div><img src="${P}chalk.jpg"></div><div class="add"><b>＋</b>ถ่ายกระดาน</div></div>
+  <div class="fld"><label>ชื่องาน</label><div class="v">แบบฝึก 3.2 ข้อ 1–10</div></div>
+  <div class="fld"><label>วิชา</label><div class="opts"><span class="on"><i style="background:#fff"></i>คณิต</span><span><i style="background:#12805C"></i>อังกฤษ</span><span><i style="background:#C26A12"></i>วิทย์</span><span><i style="background:#C2366A"></i>ไทย</span><span>＋</span></div></div>
+  <div class="fld"><label>ส่งเมื่อไร</label><div class="opts"><span>พรุ่งนี้</span><span class="on">คาบหน้า · อ. 22</span><span>สัปดาห์หน้า</span><span>📅</span></div></div>
+  <div class="fld"><label>ใส่ที่ไหนบ้าง</label><div class="to"><span class="on">✓ ห้อง 4/16</span><span class="on">✓ งานฉัน</span></div></div>
+  <p class="mut" style="font-size:12.5px;margin-top:10px;text-align:center">เพื่อน 5 คนจะได้แจ้งเตือน</p>
+ </div>`;
+
+const P8=`<div class="vr">${SB()}<div class="bar"><span class="bk">⌄</span><span class="t"></span><span class="bk">↗</span></div>
+ <div class="t"><small>◷ อ่านด้วยกัน · ห้อง 4/16</small><h2>ติวคณิต ก่อนส่งใบงาน 7</h2><div class="tm">25:10</div><small>นั่งด้วยกันมาแล้ว · เป้า 45 นาที</small></div>
+ <div class="seat"><div>${av('ต','ok')}<b>ต้น</b><small>ใบงาน 7 · ข้อ 6</small></div><div>${av('ม','ok')}<b>มิว</b><small>ใบงาน 7 · ข้อ 4</small></div><div>${av('ฉ')}<b>ฉัน</b><small>เลือกงานที่ทำ ›</small></div><div class="e">＋ ชวนเพื่อน</div></div>
+ <div class="rx"><span>🔥</span><span>👏</span><span>💪</span><span>✋</span></div>
+ <div style="position:absolute;left:16px;right:16px;bottom:32px;display:flex;gap:10px"><span class="btn s" style="flex:1">ออก</span><span class="btn p" style="flex:1.4">นั่งลง</span></div></div>`;
+
+const BG=(x)=>`${SB(1)}<div class="cov"><img src="${P}board.jpg"></div><div class="idr"><div class="lg"><img src="${P}class.jpg"></div><div><h2>ห้อง 4/16 <i>⌄</i></h2><p>6 จาก 38 คน</p></div></div>${x}`;
+
+
+const rm=(img,lt,bg,ring,n,sub,badge)=>`<div class="rm"><div class="lg ${ring?'rg ring':''}" style="${img?'':'background:'+bg}">${img?(ring?`<span><img src="${P+img}"></span>`:`<img src="${P+img}">`):lt}</div><div class="tx"><b>${n}</b><small>${sub}</small></div>${badge||''}</div>`;
+const P10=`${BG('')}<div class="dim"></div><div class="sh" style="padding-bottom:110px"><div class="gb"></div>
+ <div style="font-size:18px;font-weight:700;padding:2px 2px 4px">ห้องของฉัน</div>
+ ${rm('class.jpg','','',0,'ห้อง 4/16 ✓','อยู่ตอนนี้')}
+ ${rm('study.jpg','','',1,'ชมรมวิทย์','งานใหม่ 2 · นัดซ้อมพฤ.','<span class="n">2</span>')}
+ ${rm('','ก','#C26A12',1,'กลุ่มรายงานสังคม','ถึงคิวคุณทำส่วนที่ 3','<span class="n">1</span>')}
+ ${rm('','ต','#3B6EF5',0,'ติว O-NET','ไม่มีอะไรใหม่')}
+ <div style="display:flex;gap:8px;margin-top:10px"><span class="btn s" style="flex:1;background:#F3F0FB">เข้าด้วยรหัส</span><span class="btn p" style="flex:1">＋ สร้างห้อง</span></div></div>${NAV}`;
+
+const P11=`${SB()}<div class="bar"><span class="bk">✕</span><span class="t">ชวนเพื่อนเข้าห้อง</span></div>
+ <div class="qrp"><div class="hd"><div class="lg"><img src="${P}class.jpg"></div><div><b>ห้อง 4/16</b><small>สแกนด้วยกล้องเพื่อเข้าห้อง</small></div></div>
+ <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" width="196" height="196" shape-rendering="crispEdges" class="segno"><path class="qrline" stroke="#0b1b4d" d="M0 0.5h7m1 0h1m1 0h4m1 0h1m4 0h1m1 0h7m-29 1h1m5 0h1m2 0h1m1 0h3m3 0h1m2 0h1m1 0h1m5 0h1m-29 1h1m1 0h3m1 0h1m3 0h1m3 0h1m4 0h2m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m2 0h3m4 0h3m1 0h1m1 0h1m1 0h3m1 0h1m-29 1h1m1 0h3m1 0h1m1 0h1m5 0h2m2 0h3m1 0h1m1 0h3m1 0h1m-29 1h1m5 0h1m1 0h1m2 0h3m2 0h1m1 0h1m1 0h1m1 0h1m5 0h1m-29 1h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7m-19 1h3m1 0h1m1 0h1m2 0h2m-20 1h7m2 0h2m1 0h6m1 0h1m2 0h2m3 0h1m-28 1h2m1 0h1m2 0h1m7 0h1m1 0h1m1 0h1m1 0h2m1 0h1m1 0h1m1 0h1m-29 1h1m3 0h3m1 0h1m3 0h2m3 0h1m2 0h3m1 0h2m-25 1h3m6 0h4m1 0h2m1 0h2m1 0h2m1 0h1m2 0h1m-24 1h5m2 0h3m1 0h3m1 0h3m1 0h1m2 0h3m-27 1h1m2 0h1m2 0h2m1 0h4m4 0h4m1 0h2m1 0h2m-27 1h1m3 0h1m4 0h1m3 0h1m1 0h2m1 0h1m1 0h2m-23 1h2m1 0h1m3 0h3m1 0h1m1 0h3m1 0h3m1 0h1m1 0h2m-25 1h1m1 0h5m1 0h1m1 0h4m8 0h1m1 0h4m-29 1h1m6 0h1m1 0h2m1 0h2m1 0h1m2 0h1m1 0h9m-29 1h1m4 0h2m1 0h1m3 0h1m1 0h2m1 0h2m1 0h1m1 0h1m1 0h1m1 0h1m-27 1h1m1 0h1m1 0h1m3 0h1m6 0h1m3 0h2m1 0h1m1 0h2m2 0h1m-29 1h1m4 0h2m3 0h6m1 0h1m1 0h6m1 0h1m1 0h1m-21 1h1m2 0h4m1 0h5m3 0h2m1 0h2m-29 1h7m1 0h2m1 0h2m1 0h2m3 0h2m1 0h1m1 0h1m-25 1h1m5 0h1m1 0h1m1 0h1m1 0h1m6 0h2m3 0h2m-26 1h1m1 0h3m1 0h1m1 0h1m6 0h1m4 0h8m-28 1h1m1 0h3m1 0h1m1 0h2m1 0h2m2 0h1m3 0h3m1 0h1m-24 1h1m1 0h3m1 0h1m1 0h1m2 0h2m1 0h2m2 0h8m1 0h1m-28 1h1m5 0h1m1 0h1m1 0h2m2 0h2m4 0h3m1 0h2m1 0h1m-28 1h7m4 0h3m3 0h1m3 0h2m1 0h3"/></svg>
+ <div class="cd"><b>K7Q2MX</b><span>คัดลอก</span></div></div>
+ <div class="qb"><span class="btn g">ส่งลิงก์ใน LINE</span><span class="btn s">บันทึกรูป QR</span></div><div class="home"></div>`;
+
+const P12=`${SB()}<div class="bar"><span class="bk">‹</span><span class="t"></span><span class="bk">✎</span></div>
+ <div class="ab"><div class="lg"><img src="${P}class.jpg"></div><b>ห้อง 4/16</b><small>ห้องเรียน · 6 จาก 38 คน · หัวห้อง: ต้น</small></div>
+ <div class="ls" style="margin-top:16px"><div>สมาชิก<span>6 คน ›</span></div><div>ชวนเพื่อน<span>QR · ลิงก์ ›</span></div></div>
+ <div class="ls"><h5>ของฉัน</h5><div>แจ้งเตือนงานใหม่<span>ทุกงาน ›</span></div><div>แจ้งเตือนคอมเมนต์<span>เมื่อมีคนตอบฉัน ›</span></div><div>เงียบถึง 07:00<span class="tog"></span></div></div>
+ <div class="ls"><h5>ของห้อง · หัวห้อง</h5><div>จำนวนคนในห้องจริง<span>38 คน ›</span></div><div>ประกาศปักหมุด<span>1 ›</span></div><div>ประเภทห้อง<span>ห้องเรียน ›</span></div><div>รหัสเข้าห้อง<span>K7Q2MX ›</span></div></div>
+ <div class="ls"><div style="color:#D92D50">ออกจากห้อง</div></div>`;
+
+const P13=`${SB()}<div class="jn"><h2>เข้าห้อง</h2><p>ใส่รหัสที่หัวห้องหรือเพื่อนส่งให้</p>
+ <div class="in">รหัสห้อง</div><span class="btn p">เข้าห้อง</span></div>
+ <div class="ml" style="margin-top:22px"><div class="mr"><span class="ic" style="font-size:16px">▦</span><div class="tx"><b>สแกน QR</b><small>จากมือถือเพื่อนหรือหน้ากระดาน</small></div><span class="chev">›</span></div><div class="mr"><span class="ic">＋</span><div class="tx"><b>สร้างห้องใหม่</b><small>แล้วส่งลิงก์ให้เพื่อนใน LINE</small></div><span class="chev">›</span></div></div>
+ ${NAV}`;
+
+const G=[
+ ['ในหน้าห้อง · 4 แท็บ',[
+  ['1','ฟีด','ผ่านแล้ว: ปกไล่ลงพื้น · วงสตอรี่งานใหม่ · โพสต์รูปเป็นหลัก',P1],
+  ['2','งาน','ค้นหา · ชิปวิชา · ต้องทำ/กำลังทำ/เสร็จ · จัดกลุ่มตามวันส่ง · รูปจริงซ้าย ติ๊กขวา · รอยืนยันอยู่ท้าย',P2],
+  ['3','คน','รายชื่อธรรมดาแบบแอปทั่วไป · ค้นหา · ชวนเพื่อนเป็นแถวแรก · หัวห้อง/สมาชิก · ออนไลน์หรือเข้าล่าสุดเมื่อไร',P3],
+  ['4','ไฟล์ · รูป','รูปทั้งหมดของห้อง ตารางสี่เหลี่ยมชิดกันแบบอัลบั้ม · แยกเดือน · ไม่มีป้ายทับรูป',P4],
+  ['4','ไฟล์ · ไฟล์','PDF / สไลด์ / Word เป็นรายการ · ชื่อไฟล์ · ใครส่ง · วัน · ขนาด',P4b]]],
+ ['งานแต่ละชิ้น',[
+  ['5','สตอรี่งานใหม่','แตะวง · ทีละชิ้นเต็มจอ · ส่งแล้ว / ใส่งานฉัน / ถามคนโพสต์',P5],
+  ['6','หน้างาน + คุยใต้งาน','รูปเต็มกว้างปัดได้ · แผ่นข้อมูลทับรูป · แถบส่งแล้ว 4/6 · คอมเมนต์ (คำตอบที่ใช่ขึ้นบน) · ปุ่มติดล่าง',P6],
+  ['7','โพสต์งาน','รูปก่อน (ถ่ายกระดาน) · ชื่องาน · วิชาเป็นชิป · วันส่งเป็นชิป · ใส่ทั้งห้อง + งานฉันในทีเดียว',P7],
+  ['8','อ่านด้วยกัน','สีสว่างแบบแอป · เวลานั่งรวม · ใครทำข้อไหน · รีแอคเงียบ · ✋ ขอให้ช่วย',P8]]],
+ ['ตัวห้อง',[
+  ['9','สลับห้อง','ชื่อห้อง ⌄ · วงสายรุ้ง = ห้องที่มีของใหม่ · บอกเรื่องเดียวที่สำคัญของแต่ละห้อง',P10],
+  ['10','ชวนเพื่อน QR','หน้าขาวธรรมดา · QR จริงสแกนได้ · รหัส + คัดลอก · ส่ง LINE / บันทึกรูป',P11],
+  ['11','ตั้งค่าห้อง','รายการธรรมดา ไม่มีไอคอนอีโมจิ · ของฉัน (แจ้งเตือน) แยกจากของห้อง (หัวห้อง) · ใส่จำนวนคนจริงของห้อง',P12],
+  ['12','ยังไม่มีห้อง / เข้าห้อง','ช่องใส่รหัส + ปุ่มเข้า · สแกน QR · สร้างห้องใหม่',P13]]]];
+document.getElementById('out').innerHTML=G.map(([g,ps])=>`<p class="grp">${g}</p><div class="row">${ps.map(([n,t,s,x])=>`<div class="col"><p class="cap"><i>${n}</i>${t}<small>${s}</small></p><div class="ph">${x}</div></div>`).join('')}</div>`).join('');
+</script>
+</body></html>

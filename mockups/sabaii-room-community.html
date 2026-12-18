@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>SABAii · ห้อง = ชุมชนของห้องเรียน</title>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Anuphan,sans-serif;background:#E9E6F2;color:#0B1B4D;padding:34px 30px 44px;width:max-content}
+h1{font-size:26px;font-weight:700;margin:0 0 4px 6px}
+.lead{font-size:15px;color:#5B5873;margin:0 0 14px 6px}
+.row{display:flex;gap:30px;align-items:flex-start}
+.cap{font-size:15px;font-weight:700;margin:0 0 0 16px}
+.ph{position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(30,16,80,.45),0 0 0 10px #15122A;margin:14px 10px 0;background:#F3F0FB}
+.sb{height:46px;display:flex;justify-content:space-between;align-items:center;padding:4px 30px 0;font:600 15px Anuphan}
+.mut{color:#7A7894}
+.fc{display:flex}
+.fc i{width:24px;height:24px;border-radius:50%;border:2px solid #fff;margin-left:-7px;display:grid;place-items:center;font-style:normal;color:#fff;font-weight:700;font-size:10px;position:relative}
+.fc i:first-child{margin-left:0}
+.fc i.on::after{content:'';position:absolute;right:-2px;bottom:-2px;width:8px;height:8px;border-radius:50%;background:#3DC47E;border:2px solid #fff}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex:none}
+/* หัว */
+.hd{display:flex;align-items:center;gap:10px;padding:8px 18px 0}
+.lg{width:44px;height:44px;border-radius:14px;overflow:hidden;flex:none}.lg img{width:100%;height:100%;object-fit:cover}
+.hd .t{flex:1}
+.hd b{font-size:21px;display:flex;align-items:center;gap:5px}
+.hd b i{font-style:normal;font-size:13px;color:#7A7894}
+.hd small{font-size:12.5px;display:flex;align-items:center;gap:6px;margin-top:2px}
+.more{width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:700}
+/* เขียนโพสต์ */
+.cmp{margin:14px 16px 0;background:#fff;border-radius:20px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.cmp .in{flex:1;height:38px;border-radius:19px;background:#F3F0FB;display:flex;align-items:center;padding:0 14px;font-size:14px;color:#8A88A3}
+.cmp .k{display:flex;gap:6px}
+.cmp .k span{height:30px;border-radius:15px;background:#F3F0FB;padding:0 10px;display:flex;align-items:center;font-size:12.5px;font-weight:600;color:#3A3560}
+.kinds{display:flex;gap:6px;margin:8px 16px 0}
+.kinds span{height:32px;border-radius:16px;background:#fff;padding:0 12px;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:#3A3560}
+/* แถบงานที่ปักไว้ */
+.pin{margin:12px 16px 0;background:#fff;border-radius:20px;padding:12px 14px}
+.pin .h{display:flex;justify-content:space-between;font-size:13.5px;font-weight:700}
+.pin .h span{color:#7A7894;font-weight:500}
+.pin .r{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:14px}
+.pin .r b{flex:1;font-weight:600}
+.pin .r em{font-style:normal;font-size:12.5px;font-weight:700}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.ck{width:24px;height:24px;border-radius:50%;border:2px solid #C9C3DD;flex:none}
+.hot{color:#D92D50}
+/* โพสต์ */
+.p{margin:12px 16px 0;background:#fff;border-radius:22px;overflow:hidden}
+.p .top{display:flex;align-items:center;gap:10px;padding:12px 14px 0}
+.p .top b{font-size:14.5px}.p .top small{display:block;font-size:12px;color:#7A7894}
+.p .ty{margin-left:auto;font-size:12px;font-weight:700;border-radius:10px;padding:3px 9px}
+.p .bd{padding:8px 14px 0;font-size:15px;line-height:1.5}
+.p img.big{width:100%;height:150px;object-fit:cover;margin-top:10px}
+.p .ft{display:flex;align-items:center;gap:14px;padding:10px 14px 12px;font-size:13px;color:#7A7894;font-weight:600}
+.p .ft .sp{flex:1}
+.p .act{height:32px;border-radius:16px;padding:0 12px;display:flex;align-items:center;font-size:13px;font-weight:700}
+.task{margin:10px 14px 0;border-radius:16px;background:#F7F5FD;display:flex;align-items:center;gap:10px;padding:10px 12px}
+.task img{width:46px;height:46px;border-radius:12px;object-fit:cover}
+.task b{display:block;font-size:15px}.task small{font-size:12.5px;color:#7A7894}
+.task .tx{flex:1}
+.rep{margin:2px 14px 12px;border-top:1px solid #F0EDF8;padding-top:10px;display:flex;gap:8px;font-size:13.5px;line-height:1.45}
+.rep .av{width:26px;height:26px;font-size:11px}
+.rep .best{font-size:11.5px;font-weight:700;color:#12805C;background:#E2F5EC;border-radius:8px;padding:1px 7px;margin-left:4px}
+.live{margin:12px 16px 0;border-radius:22px;background:#0B1B4D;color:#fff;padding:14px;display:flex;align-items:center;gap:12px}
+.live .tx{flex:1}.live b{font-size:15px;display:block}.live small{font-size:12.5px;color:#B9B5D8}
+.live .go{background:#fff;color:#0B1B4D;border-radius:16px;padding:7px 14px;font-size:13px;font-weight:700}
+.live .fc i{border-color:#0B1B4D}
+.nav{position:absolute;left:14px;right:14px;bottom:22px;height:70px;border-radius:35px;display:flex;align-items:center;justify-content:space-around;background:rgba(255,255,255,.96);box-shadow:0 10px 30px -12px rgba(20,10,60,.3);z-index:5}
+.nav span{font-size:12px;font-weight:600;color:#7A7894;width:76px;text-align:center}
+.nav span.on{color:#fff;background:linear-gradient(110deg,#6F7CF6,#A07BF2 50%,#E58FB4);border-radius:26px;padding:12px 0;width:96px}
+.home{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:#0B1B4D;z-index:6}
+.scroll{position:absolute;top:46px;left:0;right:0;bottom:0;overflow:hidden}
+.why{width:440px;padding-top:30px}
+.j{background:#fff;border-radius:18px;padding:15px 18px;margin-bottom:12px;font-size:14px;line-height:1.6;color:#3A3560}
+.j b{color:#0B1B4D;font-size:15.5px}
+.j.x{background:transparent;border:1.5px dashed #B9B3D3}
+</style></head><body>
+<h1>ห้อง = ชุมชนของห้องเรียน ที่มี "งาน" เป็นเรื่องหลัก</h1>
+<p class="lead">คนในห้องมาเจอกัน โพสต์ ถาม ตอบ ชวนกันอ่าน และช่วยกันส่งงานให้ครบ · ไม่ใช่กระดานประกาศงานทางเดียวแบบ Classroom</p>
+<div class="row">
+<div><p class="cap">บนสุดของหน้า</p><div class="ph">
+ <div class="sb"><span>22:06</span><span>●●● ᯤ 85</span></div>
+ <div class="hd"><div class="lg"><img src="../assets/landing/photos/class.jpg"></div><div class="t"><b>ห้อง 4/16 <i>⌄</i></b>
+  <small><span class="fc"><i class="on" style="background:#E0862B">ม</i><i class="on" style="background:#3B6EF5">ต</i><i style="background:#D94B7A">ฝ</i><i style="background:#1FA56B">บ</i></span><span class="mut">มิวกับต้นอยู่ในห้อง</span></small></div><span class="more">···</span></div>
+ <div class="cmp"><div class="av" style="background:#8B5CF6">ฉ</div><div class="in">โพสต์ถึงห้อง</div></div>
+ <div class="kinds"><span>📌 งาน</span><span>❓ ถาม</span><span>📷 รูปกระดาน</span><span>📖 ชวนอ่าน</span></div>
+ <div class="pin"><div class="h">ห้องเรายังต้องส่ง<span>ทั้งหมด 3 ›</span></div>
+  <div class="r"><i class="dot" style="background:#3B6EF5"></i><b>คณิต ใบงาน 7</b><em class="hot">พรุ่งนี้</em><span class="ck"></span></div>
+  <div class="r"><i class="dot" style="background:#1FA56B"></i><b>อังกฤษ งานจากรูป</b><em>จ. 21</em><span class="ck"></span></div></div>
+ <div class="live"><span class="fc"><i style="background:#3B6EF5">ต</i><i style="background:#E0862B">ม</i></span><div class="tx"><b>ต้นกับมิวกำลังอ่านด้วยกัน</b><small>คณิต · นั่งมา 25 นาที</small></div><span class="go">เข้าไปนั่ง</span></div>
+ <div class="p"><div class="top"><div class="av" style="background:#E0862B">ม</div><div><b>มิว</b><small>20 นาทีก่อน</small></div><span class="ty" style="background:#E8F6EF;color:#12805C">📌 งานใหม่</span></div>
+  <div class="bd">ครูอังกฤษให้ทำจากรูปนี้ ส่งวันจันทร์นะ</div>
+  <img class="big" src="../assets/landing/photos/sheet.jpg">
+ </div>
+ <div class="nav"><span>หน้าหลัก</span><span>คลัง</span><span class="on">ห้อง</span><span>ฉัน</span></div><div class="home"></div>
+</div></div>
+
+<div><p class="cap">เลื่อนลงมา: ฟีดของห้อง</p><div class="ph">
+ <div class="sb"><span>22:07</span><span>●●● ᯤ 85</span></div>
+ <div class="scroll" style="top:40px">
+ <div class="p" style="margin-top:0"><div class="task"><img src="../assets/landing/photos/sheet.jpg"><div class="tx"><b>งานจากรูป</b><small>อังกฤษ · ส่ง จ. 21 · ส่งแล้ว 4 คน</small></div><span class="act" style="background:#EEF0FF;color:#3346C8">＋ งานฉัน</span></div>
+  <div class="ft"><span>💬 3</span><span>👍 5</span><span class="sp"></span></div></div>
+ <div class="p"><div class="top"><div class="av" style="background:#D94B7A">ฝ</div><div><b>ฝน</b><small>1 ชม.</small></div><span class="ty" style="background:#FFF3D6;color:#9A6400">❓ ถาม</span></div>
+  <div class="bd">ใบงาน 7 ข้อ 5 ลิมิตเข้า 0 ทำยังไงอะ ติดมาครึ่งชั่วโมงแล้ว</div>
+  <div class="task" style="padding:8px 10px"><img src="../assets/landing/photos/math.jpg" style="width:38px;height:38px"><div class="tx"><b style="font-size:14px">ใบงาน 7 ลิมิต</b><small>คณิต · ส่งพรุ่งนี้</small></div></div>
+  <div class="ft"><span>💬 2 คำตอบ</span><span class="sp"></span></div>
+  <div class="rep"><div class="av" style="background:#3B6EF5">ต</div><div><b>ต้น</b><span class="best">✓ ฝนเลือก</span><br>แยกตัวประกอบข้างบนก่อน แล้วตัด (x−2) ทิ้ง ได้ 4</div></div></div>
+ <div class="p"><div class="top"><div class="av" style="background:#1FA56B">บ</div><div><b>บี</b><small>2 ชม.</small></div><span class="ty" style="background:#EEF0FF;color:#3346C8">📷 รูปกระดาน</span></div>
+  <div class="bd">จดชีวะคาบบ่ายไม่ทัน ใครจดทันฝากรูปหน่อย</div>
+  <div class="ft"><span>💬 1</span><span>📷 มิวส่งรูปให้แล้ว</span><span class="sp"></span></div></div>
+ <div class="p"><div class="top"><div class="av" style="background:#12805C;font-size:18px">✓</div><div><b>ทั้งห้องส่งวิทย์ครบแล้ว</b><small>รายงานแลป · 6 จาก 6 คน · เมื่อวาน</small></div></div>
+  <div class="ft"><span class="fc"><i style="background:#E0862B">ม</i><i style="background:#3B6EF5">ต</i><i style="background:#D94B7A">ฝ</i><i style="background:#1FA56B">บ</i><i style="background:#6B7280">จ</i><i style="background:#8B5CF6">ฉ</i></span><span>👏 8</span><span class="sp"></span></div></div>
+ </div>
+ <div class="nav"><span>หน้าหลัก</span><span>คลัง</span><span class="on">ห้อง</span><span>ฉัน</span></div><div class="home"></div>
+</div></div>
+
+<div class="why">
+ <div class="j"><b>หน้าห้องมีไว้ให้คนในห้องอยู่ด้วยกัน ช่วยกันเรื่องเรียน</b><br>เป้าแอปยังเหมือนเดิม: ส่งงานมากขึ้น ไม่ลืมจดงาน · ชุมชนเป็นตัวที่ทำให้มันเกิด เพราะเพื่อนจดให้ ถามได้ เห็นเพื่อนส่งแล้ว</div>
+ <div class="j"><b>คนในห้อง</b> หน้าเพื่อนที่อยู่ตอนนี้อยู่บนหัว · มีคนอ่านด้วยกันอยู่ = การ์ดสีกรมเด่น "เข้าไปนั่ง"</div>
+ <div class="j"><b>โพสต์ได้หลายแบบ</b> งาน · ถาม · ขอรูปกระดาน · ชวนอ่าน · ทุกโพสต์คุยใต้โพสต์ได้ (แบบ X ที่ทำไว้แล้ว) · โพสต์ถามผูกกับงานได้ · คนถามเลือกคำตอบที่ใช่</div>
+ <div class="j"><b>งานยังเป็นเรื่องหลัก</b> "ห้องเรายังต้องส่ง" ปักไว้บนฟีดแบบย่อ ติ๊กส่งได้ · โพสต์งานมีปุ่ม "＋ งานฉัน"</div>
+ <div class="j"><b>ห้องฉลองด้วยกัน</b> แอปโพสต์เองเมื่อทั้งห้องส่งงานครบ เพื่อนกด 👏 ได้</div>
+ <div class="j x"><b>ย้ายเข้า ···</b> QR ชวนเพื่อน · ตั้งค่า · สมาชิกทั้งหมด · ไฟล์ · ปกรูปใหญ่เปลี่ยนเป็นโลโก้เล็กบนหัว</div>
+</div>
+</div>
+</body></html>
