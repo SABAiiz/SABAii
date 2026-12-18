@@ -224,7 +224,9 @@ function initSheetDrag() {
     const inBody = !!e.target.closest('.pane-home');
     if (e.pointerType === 'touch' && paperScroll(e.target)) return; // 0.53.42 โน้ตยาวที่จุด fit: นิ้วเลื่อนโน้ตก่อน (ดูตัวรับ touch ด้านล่าง)
     if (e.pointerType === 'touch' && inBody && sheet.classList.contains('full')) return; // ตอนเต็มจอ นิ้วในรายการ = เลื่อนรายการ (ดูตัวรับ touch ด้านล่าง)
-    drag = { y: e.clientY, vis, inBody, moved: false, hist: [[e.timeStamp, e.clientY]], id: e.pointerId };
+    // 0.57.35 ขีดจับบนขอบแผ่น (28px บน) ตอนแผ่นต่ำ = ส่วนหนึ่งของแถบ "ปัดขึ้น · หน้าหลัก" · ต่ำกว่านั้น = รายละเอียดเต็มจอ
+    const home = isNoteMode() && !detail && snapIdx === 0 && e.clientY - sheet.getBoundingClientRect().top < 28;
+    drag = { y: e.clientY, vis, inBody, moved: false, hist: [[e.timeStamp, e.clientY]], id: e.pointerId, home };
   });
   addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -251,7 +253,9 @@ function initSheetDrag() {
   };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
   // 0.53.46 ป้าย "ปัดขึ้น · หน้าหลัก": ลากจากป้ายแล้วแผ่นตามนิ้ว ปล่อยแล้วขึ้นหน้าหลักเลย
-  $('#note-peek').addEventListener('pointerdown', e => {
+  // 0.57.35 ทั้งแถบระหว่างรูปกับแผ่น เต็มความกว้างจอ ปัดได้เหมือนป้าย (เจ้าของวงทั้งแถบ) · แตะเฉย ๆ ได้ที่ป้ายเท่านั้น กันกลับหน้าหลักโดยไม่ตั้งใจ
+  const zone = h('div.home-zone', { 'aria-hidden': 'true' }); $('#note-peek').before(zone);
+  for (const el of [zone, $('#note-peek')]) el.addEventListener('pointerdown', e => {
     if (e.button || !isNoteMode()) return;
     drag = { y: e.clientY, vis, inBody: false, moved: false, hist: [[e.timeStamp, e.clientY]], id: e.pointerId, home: true };
   });
@@ -260,7 +264,7 @@ function initSheetDrag() {
   //  ล้อ/ทัชแพดส่งหลายครั้งต่อการปัดเดียว → ล็อก 600ms ไม่ให้ข้ามขั้น
   let wheelLock = 0;
   const wheelGo = e => { e.preventDefault(); e.stopPropagation(); if (performance.now() < wheelLock) return false; wheelLock = performance.now() + 600; return true; };
-  $('#note-peek').addEventListener('wheel', e => {
+  for (const el of [zone, $('#note-peek')]) el.addEventListener('wheel', e => {
     if (!isNoteMode() || e.deltaY <= 0 || Math.abs(e.deltaX) > e.deltaY) return;
     if (wheelGo(e)) setSnap(2, false, true);
   }, { passive: false });
