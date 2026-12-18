@@ -58,12 +58,12 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 .morph { position: relative; display: inline-grid; justify-items: center; vertical-align: baseline; margin: 0 .18em; }
 .mw, .mmeas { grid-area: 1 / 1; padding: .16em .04em; margin-block: -.16em; white-space: nowrap; }
 .mw { display: inline-block; white-space: nowrap; background: linear-gradient(100deg, var(--c1, #0A6CF1), var(--c2, #7C4DFF)); -webkit-background-clip: text; background-clip: text; color: transparent;
-  transition: opacity .35s, transform .4s var(--ease); }
+  transition: opacity .7s, transform .8s var(--ease); }
 .mdots { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .16em; pointer-events: none; }
-.mdots i { width: .13em; height: .13em; border-radius: 50%; background: var(--c1, var(--blue)); opacity: 0; transform: scale(.2); transition: opacity .25s, transform .35s var(--ease); }
+.mdots i { width: .13em; height: .13em; border-radius: 50%; background: var(--c1, var(--blue)); opacity: 0; transform: scale(.2); transition: opacity .5s, transform .7s var(--ease); }
 .morph.melt .mw { opacity: 0; transform: scale(.35, .7); }
-.morph.melt .mdots i { opacity: 1; transform: scale(1); animation: mdot .6s ease-in-out infinite alternate; }
-.morph.melt .mdots i:nth-child(2) { animation-delay: .15s; } .morph.melt .mdots i:nth-child(3) { animation-delay: .3s; }
+.morph.melt .mdots i { opacity: 1; transform: scale(1); animation: mdot 1.1s ease-in-out infinite alternate; }
+.morph.melt .mdots i:nth-child(2) { animation-delay: .28s; } .morph.melt .mdots i:nth-child(3) { animation-delay: .56s; }
 @keyframes mdot { to { transform: translateY(-.18em) scale(.8); } }
 .morph.form .mw { transition: none; opacity: 0; transform: scale(1.35, 1.1); }
 .mmeas { visibility: hidden; pointer-events: none; }
