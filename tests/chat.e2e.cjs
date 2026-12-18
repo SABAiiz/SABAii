@@ -102,10 +102,12 @@ async function main() {
   }); });
   // 0.53.68 กั้นคำตอบไว้ก่อน (เทสต์ลำดับเวลาที่ชนกัน): hold[ชื่อ] = { open, late } · late = คิดคำตอบตอนปล่อย (ไม่ใช่ตอนขอ)
   const hold = {}, gate = name => { let open; const p = new Promise(r => { open = r; }); hold[name] = { p, open, late: false }; return hold[name]; };
+  const aiCalls = [];
   await ctx.route('https://*.supabase.co/**', async route => {
     const req = route.request(), p = new URL(req.url()).pathname;
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
+    if (p === '/functions/v1/ai-task') { aiCalls.push(req.postDataJSON()); return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ note: '', tasks: [{ title: 'แบบฝึกข้อ 7', subject: '', type: 'homework', due_date: '', due_time: '', details: '• ทำข้อ 7 ให้เสร็จ' }] }) }); }
     const m = p.match(/^\/rest\/v1\/rpc\/(room_\w+|report_content|user_block|blocks_mine)$/);
     if (m) {
       const body = req.postDataJSON() || {}, key = m[1] === 'room_chat_channels' ? m[1] + ':' + body.p_room : m[1], g = hold[key];
@@ -249,6 +251,13 @@ async function main() {
   check('ปุ่มย้อนกลับปิดแชท กลับหน้าห้อง', await page.locator('#chat').count() === 0 && /#\/?room/.test(page.url()));
   // 0.41 รายงาน + บล็อก (Google Play: User Generated Content)
   await openRoomChat('room-m42'); await page.waitForSelector('#chat.show .ch-msg'); await wait(500);
+  // 0.65 แชท → งาน: กดข้อความ → "เพิ่มเป็นงาน" → กล่องพิมพ์งานพร้อมข้อความ · AI สรุปชื่องาน + รายละเอียด
+  await page.locator('.ch-msg:has-text("ข้อ 7 งงมาก") .ch-text').click(); await page.waitForSelector('.ch-mlist'); await wait(300);
+  await page.click('.ch-mlist .ch-mi:has-text("เพิ่มเป็นงาน")'); await page.waitForSelector('.modal.show #add-text'); await wait(1200);
+  check('0.65 แชท → เพิ่มเป็นงาน: กล่องพิมพ์งานมีข้อความจากแชท · AI ตั้งชื่องาน + รายละเอียด', (await page.inputValue('#add-text')) === 'ข้อ 7 งงมาก' && aiCalls.at(-1)?.text === 'ข้อ 7 งงมาก'
+    && /แบบฝึกข้อ 7/.test(await page.textContent('.qpreview')) && /ทำข้อ 7 ให้เสร็จ/.test(await page.textContent('.qpreview')), await page.textContent('.qpreview'));
+  await shot('15-chat-to-task');
+  await page.keyboard.press('Escape'); await page.waitForSelector('.confirm'); await page.click('.confirm .btn.danger'); await wait(500);
   await page.locator('.ch-msg:has-text("ข้อ 7 งงมาก") .ch-text').click(); await page.waitForSelector('.ch-mlist'); await wait(300);
   check('เมนูข้อความของเพื่อน: มีรายงาน + บล็อก', await page.locator('.ch-mlist .ch-mi:has-text("รายงาน")').count() === 1 && await page.locator('.ch-mlist .ch-mi:has-text("บล็อก ต้น")').count() === 1);
   await page.click('.ch-mlist .ch-mi:has-text("รายงาน")'); await page.waitForSelector('.rp-reason'); await wait(400);

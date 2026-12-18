@@ -13,6 +13,7 @@ import { pickImage, prepareImage, squareImage } from './images.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { app, S, today, visibleSubjects } from './shared.js';
+import { aiAuto } from './ai.js';
 import { viewPhoto } from './add.js';
 import { reportSheet, ensureTerms } from './safety.js';
 
@@ -1445,9 +1446,11 @@ function addSheet() {
   const title = h('input.field', { id: 'rm-card-title', maxlength: 120, placeholder: 'เช่น แบบฝึกหัด 3.2 ข้อ 1–10', 'aria-label': 'ชื่องาน', autocomplete: 'off' });
   const date = h('input.field', { id: 'rm-card-due', type: 'date', 'aria-label': 'กำหนดส่ง', min: today() });
   const noteIn = h('textarea.field.rm-notein', { id: 'rm-card-note', maxlength: 2000, rows: 3, placeholder: 'รายละเอียด', 'aria-label': 'รายละเอียด' });
-  const chips = h('div.rm-chips', { role: 'group', 'aria-label': 'วิชา' }, subs.map(s => h('button', { type: 'button', style: { '--c': s.color }, 'aria-pressed': 'false', onclick: e => {
-    picked = picked === s.name ? '' : s.name;
-    chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget && !!picked)));
+  // 0.65 AI เติมให้เงียบ ๆ จากชื่องาน (หรือรูปกระดานถ้ายังไม่พิมพ์ชื่อ): วิชา · วันส่ง · เวลานัด · รายละเอียด — ช่องที่แตะเองแล้ว AI ไม่ยุ่ง
+  const touched = new Set();
+  const markChips = () => chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(!!picked && b.dataset.s === picked)));
+  const chips = h('div.rm-chips', { role: 'group', 'aria-label': 'วิชา' }, subs.map(s => h('button', { type: 'button', 'data-s': s.name, style: { '--c': s.color }, 'aria-pressed': 'false', onclick: () => {
+    picked = picked === s.name ? '' : s.name; touched.add('subject'); markChips();
   } }, s.name.replace(/^ภาษา/, ''))));
   const kind = kindOf();
   let src = 'teacher', forced = false, ckind = 'task';
@@ -1477,7 +1480,8 @@ function addSheet() {
     : h('button.rm-shot-btn', { type: 'button', id: 'rm-card-photo', onclick: async () => {
         const file = await pickImage({ camera: true }); if (!file) return;
         try { const p = await prepareImage(file, { withThumbnail: true }); shot = { blob: p.blob, small: p.thumbnail, url: p.url }; paintShot();
-          if (src !== 'board') srcs.querySelector('[data-src="board"]')?.click(); }
+          if (src !== 'board') srcs.querySelector('[data-src="board"]')?.click();
+          if (!title.value.trim()) ai.sched(aiIn(), 0); } // ยังไม่พิมพ์ชื่อ = ให้ AI อ่านรูปกระดาน
         catch (e) { toast(e.message || 'เปิดรูปไม่ได้'); }
       } }, h('span', { html: ic('camera') }), h('span', h('b', kind === 'class' ? 'ถ่ายรูปกระดาน' : 'ใส่รูป'), h('small', 'ไม่ใส่ก็ได้ · ใส่แล้วเป็นหน้าการ์ดของทั้งห้อง'))));
   paintShot();
@@ -1485,9 +1489,11 @@ function addSheet() {
   const findDup = t => rm.view.cards.find(c => stateOf(c) !== 'hidden' && (c.subject || '') === (picked || '') && (c.due_date || '') === (date.value || '') && norm(c.title) && (norm(c.title).includes(norm(t)) || norm(t).includes(norm(c.title))));
   let busy = false; // รูปกระดานอัปโหลดนาน → กดซ้ำระหว่างรอ = การ์ดซ้ำหลายใบ · กันไว้จนกว่าจะเสร็จ
   const goBtn = h('button.btn.primary', { id: 'rm-card-go', onclick: () => go() }, 'เพิ่มการ์ด');
-  const setBusy = on => { busy = on; goBtn.disabled = on; goBtn.textContent = on ? 'กำลังเพิ่ม…' : 'เพิ่มการ์ด'; };
+  let posting = false; // กำลังส่งการ์ดจริง = ผล AI ที่มาช้าห้ามแก้ช่องแล้ว
+  const setBusy = on => { busy = on; posting = on; goBtn.disabled = on; goBtn.textContent = on ? 'กำลังเพิ่ม…' : 'เพิ่มการ์ด'; };
   const go = async () => {
     if (busy) return;
+    if (title.value.trim() || shot) { busy = true; goBtn.disabled = true; await ai.flush(aiIn(), 2000); busy = false; goBtn.disabled = false; } // AI ยังคิดอยู่ = รอแป๊บ
     const t = title.value.trim();
     if (!t) { title.focus(); return; }
     const dup = !forced && findDup(t);
@@ -1520,6 +1526,20 @@ function addSheet() {
     } finally { setBusy(false); }
   };
   title.onkeydown = e => { if (e.key === 'Enter') go(); };
+  const aiIn = () => ({ text: title.value, image: !title.value.trim() && shot ? { blob: shot.blob, thumb: shot.small } : null });
+  const ai = aiAuto({ onResult: (k, r) => {
+    const d = r.drafts[0]; if (!d || k !== ai.keyOf(aiIn()) || posting || !title.isConnected) return;
+    if (!title.value.trim() && d.title) title.value = d.title; // รูปกระดานอย่างเดียว = ชื่องานจากรูป
+    const s = kind === 'class' && d.subject_id && subs.find(x => x.id === d.subject_id);
+    if (s && !touched.has('subject')) { picked = s.name; markChips(); }
+    if (d.due_date && d.due_date >= today() && !touched.has('date')) date.value = d.due_date;
+    if (ckind === 'event' && d.due_time && !touched.has('time')) timeIn.value = d.due_time;
+    if (d.description && !touched.has('note')) noteIn.value = d.description;
+  } });
+  title.addEventListener('input', () => ai.sched(aiIn()));
+  date.addEventListener('input', () => touched.add('date'));
+  timeIn.addEventListener('input', () => touched.add('time'));
+  noteIn.addEventListener('input', () => touched.add('note'));
   const tip = kind === 'group' ? 'การ์ดขึ้นให้ทั้งกลุ่มทันที · คนที่เลือกได้แจ้งเตือนว่าต้องทำส่วนนี้'
     : myRole() === 'member' ? `การ์ดของคุณจะ "รอยืนยัน" จนเพื่อนกด ${yesWord().slice(2)} 2 คน แล้วจึงขึ้นให้ทั้งห้อง` : `คุณเป็น${ROLES[myRole()][1]} การ์ดขึ้นให้ทั้งห้องทันที`;
   openModal({ title: kind === 'class' ? 'เพิ่มการ์ดให้ทั้งห้อง' : kind === 'club' ? 'เพิ่มงานหรือนัด' : 'เพิ่มงานของกลุ่ม', body: h('div.rm-form',
@@ -1529,6 +1549,6 @@ function addSheet() {
     kind === 'group' ? [h('p.rm-grp', 'ใครทำ (เลือกได้หลายคน · ไม่เลือกก็ได้)'), ownChips] : '',
     shotBox, kind === 'class' ? [h('p.rm-grp', 'รู้มาจากไหน'), srcs] : '', dupBox,
     h('p.rm-tip', tip)),
-    foot: goBtn });
+    foot: goBtn, onClose: () => ai.stop() });
   setTimeout(() => title.focus(), 300);
 }

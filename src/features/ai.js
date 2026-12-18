@@ -1,5 +1,5 @@
-// 0.61 ผู้ช่วย AI จัดงาน (edge function ai-task → Claude)
-//   ข้อความที่พิมพ์ / วางจาก LINE / แชร์จากแอปโน้ต / รูปใบงาน → ร่างงาน: ชื่อสั้นชัด · วิชา · ประเภท · วันส่ง · รายละเอียด (สรุป + ขั้นแรก)
+// 0.61 ผู้ช่วย AI จัดงาน (edge function ai-task → Gemini / Claude)
+//   ข้อความที่พิมพ์ / พูด / วางจาก LINE / แชร์จากแอปโน้ต / แชทในห้อง / รูปใบงาน → ร่างงาน: ชื่อสั้นชัด · วิชา · ประเภท · วันส่ง · รายละเอียด
 //   ต้องเข้าระบบ · ออฟไลน์/ยังไม่เข้าระบบ/AI ล้ม = ใช้ตัวแกะในเครื่องแบบเดิม (ไม่มีอะไรหาย)
 import { today, app, visibleSubjects } from './shared.js';
 import { TYPES } from '../domain/tasks.js';
@@ -46,4 +46,35 @@ export async function aiDrafts({ text = '', image = null } = {}) {
     };
   });
   return { drafts, note: r?.note || '' };
+}
+
+/** 0.65 ตัวถาม AI แบบเงียบ ๆ ใช้ร่วมกัน (พิมพ์งาน · พูดงาน · เพิ่มการ์ดในห้อง)
+ *  sched(input, ms) = รอผู้ใช้หยุดก่อนค่อยถาม · ข้อความเดิม = ใช้ผลเดิม (ไม่เสียโควตาซ้ำ) · ผลเก่าที่มาช้ากว่าข้อความใหม่ = ทิ้ง
+ *  input = { text, image? } · onResult(key, r) เรียกเมื่อได้ผลของข้อความล่าสุด · flush(input, ms) = ถามเลยแล้วรอไม่เกิน ms (ตอนกดบันทึก) */
+export function aiAuto({ onResult, min = 3 } = {}) {
+  const cache = new Map();
+  let timer = 0, seq = 0, pending = null, pendKey = '';
+  const keyOf = ({ text = '', image = null } = {}) => String(text).trim() + (image ? '#img' : '');
+  const ok = inp => aiReady() && (!!inp.image || [...String(inp.text || '').trim()].length >= min);
+  function fire(inp) {
+    const k = keyOf(inp), s = ++seq;
+    if (cache.has(k)) { onResult?.(k, cache.get(k)); return Promise.resolve(cache.get(k)); }
+    if (pending && pendKey === k) return pending;
+    pendKey = k;
+    pending = aiDrafts({ text: inp.text, image: inp.image }).then(r => { cache.set(k, r); if (s === seq) onResult?.(k, r); return r; })
+      .catch(() => null).finally(() => { if (s === seq) { pending = null; pendKey = ''; } });
+    return pending;
+  }
+  return {
+    keyOf,
+    result: inp => cache.get(keyOf(inp)) || null,
+    sched(inp, ms = 1100) { clearTimeout(timer); if (!ok(inp)) { seq++; return; } timer = setTimeout(() => fire(inp), ms); },
+    async flush(inp, ms = 2500) {
+      clearTimeout(timer);
+      if (!ok(inp)) return null;
+      if (cache.has(keyOf(inp))) return cache.get(keyOf(inp));
+      return Promise.race([fire(inp), new Promise(r => setTimeout(() => r(null), ms))]);
+    },
+    stop() { clearTimeout(timer); seq++; },
+  };
 }

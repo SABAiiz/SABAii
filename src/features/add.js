@@ -97,6 +97,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   //   งานเดียว = ชื่อตามที่พิมพ์เอง (ไม่เปลี่ยนคำของผู้ใช้) · หลายงาน (วางทั้งก้อนจาก LINE) = แยกตาม AI
   //   ชิปที่แตะเลือกเองชนะ AI เสมอ · ออฟไลน์/ยังไม่เข้าระบบ/AI ล้ม = ตัวแกะในเครื่องอย่างเดียว เงียบ ๆ
   let aiList = null, aiFor = '', aiTimer = 0, aiSeq = 0, aiWait = null;
+  let fromElse = ai && !!preset.trim(); // 0.65 ข้อความจากแชท/แชร์มา = ใช้ชื่องานที่ AI สรุป · พิมพ์แก้เองเมื่อไหร่ = กลับไปใช้คำของผู้ใช้
   const aiCache = new Map();
   const aiKey = () => ta.value.trim() + (img ? '#img' : '');
   function schedAI(delay = 1100) {
@@ -116,7 +117,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     }
     if (seq !== aiSeq || aiKey() !== k || saving || !preview.isConnected || !r.drafts.length) return;
     const local = draftsFromText(ta.value, { now: new Date(), subjects: S().subjects });
-    const one = r.drafts.length === 1 && local.length <= 1 && local[0]?.title, a = r.drafts[0], l = local[0] || {};
+    const one = !fromElse && r.drafts.length === 1 && local.length <= 1 && local[0]?.title, a = r.drafts[0], l = local[0] || {};
     // งานเดียว: ชื่อของผู้ใช้ · ช่องที่ AI ไม่รู้ ใช้ที่ตัวแกะในเครื่องอ่านได้
     aiList = one ? [{ ...a, title: l.title, subject_id: a.subject_id || l.subject_id || null, due_date: a.due_date || l.due_date || null, due_time: a.due_time || l.due_time || null, type: a.type !== 'homework' ? a.type : l.type || 'homework' }] : r.drafts;
     aiFor = k;
@@ -190,7 +191,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
       }
     }
   }
-  ta.addEventListener('input', () => { skip.clear(); paint(); schedAI(); });
+  ta.addEventListener('input', () => { fromElse = false; skip.clear(); paint(); schedAI(); });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); } });
   openModal({
     title: (img ? 'งานจากรูป' : 'พิมพ์งาน') + (room && tg.room() ? ` · ${tg.roomName()}` : ''),

@@ -750,6 +750,8 @@ function actions(m) {
     myBest ? item('ยกเลิกคำตอบที่เลือก', 'reset', () => best(m, null)) : '',
     item('ตอบกลับ', 'back', () => { ch.reply = m; ch.edit = null; draw(); ch.el?.querySelector('#ch-in')?.focus(); }),
     m.body ? item('คัดลอก', 'copy', async () => { try { await navigator.clipboard.writeText(m.body); toast('คัดลอกแล้ว'); } catch { toast('คัดลอกไม่ได้'); } }) : '',
+    // 0.65 ข้อความที่เพื่อนบอกว่าครูสั่งอะไร → เปิดกล่องพิมพ์งานพร้อมข้อความนี้ · AI แยกงาน เติมวิชา วันส่ง รายละเอียดให้ (ออฟไลน์ = ตัวแกะในเครื่อง)
+    m.body?.trim().length >= 3 ? item('เพิ่มเป็นงาน', 'plus', async () => { const { addTask } = await import('./add.js'); addTask('text', m.body.trim(), { ai: true }); }) : '',
     mine ? item('แก้ไข', 'edit', () => { ch.edit = m; ch.reply = null; draw(); const ta = ch.el?.querySelector('#ch-in'); if (ta) { ta.value = m.body || ''; ta.dataset.edit = '1'; ta.focus(); ta.oninput(); } }) : '',
     mine || mod ? item(mine ? 'ยกเลิกการส่ง' : 'ลบข้อความ (ผู้ดูแล)', 'trash', () => remove(m), '.danger') : '',
     !mine && m.by ? item('รายงาน', 'flag', () => reportSheet({ kind: 'message', id: m.id, who: { id: m.by, name: nameOf(m.by) }, onDone: r => { if (r?.hidden) loadMsgs(); } }), '.danger') : '',
