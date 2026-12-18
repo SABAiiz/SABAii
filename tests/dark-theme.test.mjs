@@ -29,3 +29,6 @@ test('rules keep their media query, order and specificity', () => {
   const out = dark('@media (min-width: 700px) { .m { color: #0B1B4D; } } .m.on { border: 0; }');
   assert.match(out, /@media \(min-width: 700px\) \{\n\.m \{/); assert.ok(out.indexOf('.m.on { border: 0; }') > out.indexOf('.m {'));
 });
+test('the page colour and fades to it stay the page colour, so a fade never shows as a band', () => {
+  assert.match(dark('.f { background: linear-gradient(rgba(238,243,252,0), #EEF3FC); }'), /linear-gradient\(rgba\(15,20,32,0\), #0F1420\)/);
+});

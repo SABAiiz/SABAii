@@ -34,10 +34,12 @@ function parse(t) {
 }
 const out = ([r, g, b], a = 1) => a >= 1 ? '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase() : `rgba(${r},${g},${b},${+a.toFixed(3)})`;
 const NAVY = 267, hue = (C, H) => C < .012 ? NAVY : H;
+const PAGE = [15, 20, 32]; // พื้นหน้า #0F1420
 const SURF = .232; // พื้นการ์ด (ขาวเดิม)
 
 function bg(t) {
   const [r, g, b, a] = parse(t), [L, C, H] = toLch(r, g, b);
+  if (r === 238 && g === 243 && b === 252) return out(PAGE, a); // #EEF3FC = พื้นหน้าของแอป ไม่ใช่การ์ด (ม่านจางท้ายหน้าต้องกลืนกับพื้น ไม่งั้นเห็นเป็นแถบ)
   if (L > .985 && C < .01) return a >= .5 || a === 0 ? out(fromLch(SURF, .028, NAVY), a) : t; // ขาวทึบ = การ์ด · ขาวบาง ๆ = แสงบนพื้นสี คงเดิม
   if (L > .84 && C < .085) return out(fromLch(L > .955 ? .282 : L > .92 ? .305 : .335, Math.min(.065, C * .9 + .018), hue(C, H)), a); // พื้นอ่อน/ป้ายสีอ่อน
   if (a < .22 && L < .45) return `rgba(196,212,255,${+(a * 1.15).toFixed(3)})`; // กรมท่าจางบนขาว (พื้นตอนกด) → ขาวอมฟ้าจางบนมืด
@@ -98,7 +100,7 @@ const ROLE = p => /^(color|fill|stroke|caret-color|accent-color|-webkit-text-fil
   : /^(border|outline)(?!.*(radius|collapse|spacing|offset))|^(box-shadow|text-shadow|filter|column-rule)/.test(p) ? 's' : /^(-webkit-)?backdrop-filter$/.test(p) ? 'l' : '';
 
 /** ส่วนที่คงสีสว่าง/สีเดิมทั้งหมด: ห้องอ่าน กล้อง ตัวดูรูป ครอบรูป (มืดอยู่แล้ว) · บัตรคิวอาร์ (ต้องขาวให้สแกนได้) · กระดาษของสมุด · แถบไล่สีเมนูกับชื่อ (เจ้าของไม่ให้เปลี่ยน) */
-const KEEP = /#cam\b|#study(?!-)|\.st-[a-z]|\.sk-(paper|ta\b|flip|own|toc)|\.cm-|\.cam-|\.viewer|\.cp-(?!ok)|\.qr-|\.nt-night|\.nt-photo|\[data-rv=|\.lg-(g|f|a)ico|--name-grad|\.t-ok|\.boot-mark|\.kp-burst|\.recap|\.rcp/;
+const KEEP = /#cam\b|#study(?!-)|\.st-[a-z]|\.sk-(paper|ta\b|flip|own|toc)|\.cm-|\.cam-|\.viewer|\.cp-(?!ok)|\.qr-|\.nt-night|\.nt-photo|\[data-rv=|\.lg-(g|f|a)ico|--name-grad|\.t-ok|\.boot-mark|\[data-theme="dark"\]|\.kp-burst|\.recap|\.rcp/;
 /** หัวสวิตช์/จุดขาวบนสี: พื้นขาวต้องขาวต่อ */
 const THUMB = /\.pin-sw i|\.rs-sw::?after|\.n?sw::?after|switch.*::?after|\.tgl|::-webkit-slider-thumb|::-moz-range-thumb/;
 

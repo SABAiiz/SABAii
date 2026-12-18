@@ -15,10 +15,9 @@
 #stage .nitem.sticky { --pp-b: oklch(from var(--c0, #F5C542) .34 .055 h); } body.nt-clean #stage .nitem.sticky { --pp-b: oklch(from var(--c0, #F5C542) .32 .05 h); }
 body.focus-on.nt-clean .npage { background: #0F1420; } body.focus-on.nt-clean #stage .nitem:not(.empty) { border-color: #2A3347; }
 :root { --name-l: .8; } /* สีชื่อเพื่อนในแชท (โทนตามคน ความสว่างตามธีม) */
-.ch-tag.q { color: #3A2A00; }
 .sk-sizes i { box-shadow: 0 0 0 1.5px rgba(255,255,255,.45); } /* จุดขนาดปากกาสีเข้มบนแถบมืด */
 /* รูปคนไม่มีภาพ: พื้นพาสเทลตามชื่อ ตัวอักษรต้องเข้ม */
-.rm-face b { color: #14213F; } .rm-more .rm-face b { color: #E0EAFF; }
+.rm-face.rm-face.rm-face b { color: #14213F; } .rm-more .rm-face.rm-face.rm-face b { color: #E0EAFF; }
 /* ไอคอนพื้นพาสเทลที่โค้ด/ธีมใส่สีมา */
 .rs-i, #rs-notify .rs-i { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #171D2B); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
 /* ปกห้อง/หัวตั้งค่าห้องที่ไม่มีรูป: สีห้องผสมพื้นมืด (เดิมพาสเทลสว่างทั้งแผ่น) */
@@ -32,3 +31,6 @@ body.focus-on.nt-clean .npage { background: #0F1420; } body.focus-on.nt-clean #s
 body, #boot { background: #0F1420; }
 /* แชท: พื้นหลังเข้มกว่าฟองและแถบบน/ล่าง (เดิมแปลงแล้วสว่างกว่า) */
 #chat { background: radial-gradient(circle at 1px 1px, rgba(196,212,255,.07) 1px, transparent 1.5px) 0 0 / 20px 20px, #0F1420; } #chat.x .ch-list { background: #0F1420; }
+/* ธีมสมุด: ไฮไลต์ชื่องานเหลืองสดใต้ตัวหนังสือสว่างอ่านไม่ออก → เหลืองเข้ม */
+body.nt-book .fpane .ft h2 .ht { background: linear-gradient(100deg, transparent 0 1%, #6A5A1E 2% 97%, transparent 99%) 0 78% / 100% 46% no-repeat; }
+.ch-tag.q { color: #3A2A00; } /* ป้ายเหลืองคงเดิม ตัวหนังสือต้องเข้ม */
