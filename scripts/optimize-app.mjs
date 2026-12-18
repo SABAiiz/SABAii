@@ -2,9 +2,12 @@
 //   1) <link rel="modulepreload"> ทุกไฟล์ที่ main.js import ตรง ๆ (ลึก 3 ชั้น) → เบราว์เซอร์ขอไฟล์ทั้งชุดพร้อมกันรอบเดียว
 //      ไม่ต้องรออ่าน main.js → kit.js → … ทีละชั้น (เปิดครั้งแรก/เน็ตช้าเห็นผลชัด)
 //   2) ตัดคอมเมนต์ + ช่องว่างหน้าบรรทัดใน app.css (570KB → ~440KB) → โหลดและอ่าน CSS เร็วขึ้น · ไม่แตะค่าใด ๆ ในกฎ
+//   3) 0.64 มี esbuild (vercel.json installCommand ติดตั้งให้) → ย่อ JS ทุกไฟล์ + CSS จริง (ไฟล์ละไฟล์ ไม่รวมเป็นก้อน
+//      → service worker / import() ทีละหน้า ทำงานเหมือนเดิม) · ข้อความไทยคงเป็นตัวอักษร (charset utf8) ไม่กลายเป็น \uXXXX
+//      ไม่มี esbuild = ข้ามข้อนี้ (ได้ข้อ 1–2 ตามเดิม)
 // ล้มตรงไหน build-site.sh ใช้ไฟล์เดิมต่อ (เว็บไม่พัง แค่ไม่ได้เร็วขึ้น)
 //   node scripts/optimize-app.mjs dist/app
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
 
 const APP = resolve(process.argv[2] || 'dist/app');
@@ -46,6 +49,26 @@ export function staticGraph(entry) {
   return [...seen].sort((a, b) => a[1] - b[1]).map(([f]) => f);
 }
 
+const walk = dir => readdirSync(dir).flatMap(n => { const f = join(dir, n); return statSync(f).isDirectory() ? walk(f) : [f]; });
+
+/** 0.64 ย่อ JS + CSS ด้วย esbuild ถ้ามี · คืนจำนวนไบต์ก่อน/หลัง หรือ null ถ้าไม่มี esbuild */
+export async function minifyAll(app) {
+  let esbuild;
+  try { esbuild = await import('esbuild'); } catch { return null; }
+  let before = 0, after = 0;
+  for (const f of walk(join(app, 'src'))) {
+    const loader = f.endsWith('.js') ? 'js' : f.endsWith('.css') ? 'css' : null;
+    if (!loader) continue;
+    const src = readFileSync(f, 'utf8');
+    // module (import/export) = ย่อชื่อตัวแปรได้หมด · สคริปต์ธรรมดา (arrive.js, boot.js) = ไม่แตะชื่อระดับบนสุด (อาจเป็นตัวแปรกลาง)
+    const esm = loader === 'js' && /^\s*(import|export)\b/m.test(src);
+    const out = (await esbuild.transform(src, { loader, minify: true, charset: 'utf8', legalComments: 'none', ...(esm ? { format: 'esm' } : {}) })).code;
+    before += src.length; after += out.length;
+    writeFileSync(f, out);
+  }
+  return { before, after };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const cssFile = join(APP, 'src/styles/app.css');
   const before = readFileSync(cssFile, 'utf8');
@@ -64,4 +87,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!html.includes(tag)) throw new Error('main.js tag not found');
   writeFileSync(htmlFile, html.replace(tag, `${tag}\n${links}`));
   console.log(`optimize: css ${before.length} → ${after.length} bytes · modulepreload ${files.length} files`);
+  const m = await minifyAll(APP);
+  console.log(m ? `optimize: esbuild js+css ${m.before} → ${m.after} bytes` : 'optimize: no esbuild — js not minified');
 }

@@ -235,7 +235,7 @@ export function tasksView(root) {
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
         : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : 'ส่งครบทุกงานแล้ว เก่งมาก'))));
   lastF = fIdx;
-  const tabBox = root.querySelector('.kl-tabs'); if (tabBox) tabBox.scrollLeft = chipScroll;
+  const tabBox = root.querySelector('.kl-tabs'); if (tabBox && chipScroll) tabBox.scrollLeft = chipScroll; // 0.64 แถบใหม่เริ่มที่ 0 อยู่แล้ว · ไม่ตั้ง = ไม่บังคับคำนวณหน้ากลางคัน
   requestAnimationFrame(() => { tabBox?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); lastCols.forEach(place); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
   let i = firstN;
   const more = () => {

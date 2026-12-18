@@ -316,7 +316,8 @@ const stampDate = iso => { const d = new Date(iso || Date.now()); return `${d.ge
 const LAST = 'sabaii.stage.last';
 const lastId = () => { try { return localStorage.getItem(LAST); } catch { return null; } };
 const saveLast = id => { try { id ? localStorage.setItem(LAST, id) : localStorage.removeItem(LAST); } catch {} };
-const rowAt = row => { const n = row.children.length, m = row.scrollWidth - row.clientWidth; return m > 0 ? Math.round(row.scrollLeft / m * (n - 1)) : 0; };
+// 0.64 ชิ้นเดียว = ไม่ต้องวัด (วัดกลางคัน = เบราว์เซอร์ต้องคำนวณหน้าใหม่ทั้งหน้า)
+const rowAt = row => { const n = row.children.length; if (n < 2) return 0; const m = row.scrollWidth - row.clientWidth; return m > 0 ? Math.round(row.scrollLeft / m * (n - 1)) : 0; };
 // 0.63 ปุ่มบนแบบแก้วเข้มอ่านง่ายบนรูป · บนโน้ตข้อความ/หน้าว่างสีอ่อน ใช้ปุ่มขาวแทน
 function liteTop() {
   const row = stage.children[cur]?.querySelector('.nrow'), it = row?.children[rowAt(row)];

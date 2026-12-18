@@ -48,13 +48,23 @@ export function liquidGlass(el, { id = 'lg-' + (el.id || 'x'), strength = 22 } =
     if (!w || !h) return;
     const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2), key = `${w}x${h}r${r}`;
     if (key === last) return; last = key;
-    cv.width = w; cv.height = h;
-    cv.getContext('2d').putImageData(new ImageData(lensMap(w, h, r, Math.min(22, Math.min(w, h) * .36)), w, h), 0, 0);
+    // 0.64 แผนที่ขนาดเดิม = จำไว้ในเครื่อง (ขนาดเมนูแทบไม่เปลี่ยน) · เปิดแอปครั้งต่อไปไม่ต้องคำนวณทีละจุดใหม่
+    const memo = 'sabaii.lg.' + key;
+    let url = ''; try { url = localStorage.getItem(memo) || ''; } catch {}
+    if (!url.startsWith('data:image/png')) {
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').putImageData(new ImageData(lensMap(w, h, r, Math.min(22, Math.min(w, h) * .36)), w, h), 0, 0);
+      url = cv.toDataURL();
+      try { for (let i = localStorage.length; i--;) { const k = localStorage.key(i); if (k?.startsWith('sabaii.lg.') && k !== memo) localStorage.removeItem(k); } localStorage.setItem(memo, url); } catch {}
+    }
     for (const [k, v] of [['x', 0], ['y', 0], ['width', w], ['height', h]]) { f.setAttribute(k, v); img.setAttribute(k, v); }
-    img.setAttribute('href', cv.toDataURL());
+    img.setAttribute('href', url);
+    el.classList.add('lg-on'); // เปิดกระจกหักเหเมื่อแผนที่พร้อมแล้วเท่านั้น
   };
-  paint();
-  new ResizeObserver(paint).observe(el);
+  // 0.64 ไม่วัดขนาดตอนบูต (บังคับคำนวณหน้ากลางคัน) · ResizeObserver แจ้งขนาดแรกเองหลังวาดเสร็จ แล้วค่อยทำตอนเครื่องว่าง
+  //   กระจกหักเหโผล่ช้ากว่าเมนูไม่กี่เฟรม (ระหว่างนั้นเป็นกระจกฝ้าธรรมดาจาก CSS)
+  const idle = globalThis.requestIdleCallback || (fn => setTimeout(fn, 60));
+  let queued = false;
+  new ResizeObserver(() => { if (queued) return; queued = true; idle(() => { queued = false; paint(); }, { timeout: 400 }); }).observe(el);
   el.style.setProperty('--lg', `url(#${id})`);
-  el.classList.add('lg-on');
 }
