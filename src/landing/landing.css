@@ -77,7 +77,7 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 /* การ์ดรูปถ่ายจริง (แบบการ์ดผลงานของ Fastwork) */
 .cards { position: absolute; inset: 0; z-index: 2; pointer-events: none; transform-style: preserve-3d; will-change: transform; }
 .fc { position: absolute; left: var(--x); top: var(--y); width: var(--w); z-index: var(--z, 1); will-change: transform, opacity; transform-style: preserve-3d; }
-.fl { animation: float var(--fd, 8s) ease-in-out infinite; animation-delay: calc(var(--i) * -1.7s); }
+.fl { animation: float calc(var(--fd, 8s) * 2.2) ease-in-out infinite; animation-delay: calc(var(--i) * -1.7s); }
 @keyframes float { 0%, 100% { transform: translate3d(0, 0, 0); } 35% { transform: translate3d(3px, var(--amp, -10px), 0); } 70% { transform: translate3d(-2px, calc(var(--amp, -10px) * .4), 0); } }
 .card { background: var(--card); border-radius: 18px; font-family: var(--f-ui); line-height: 1.4; }
 .card.pc { position: relative; padding: 7px 7px 0; rotate: var(--r, 0deg); overflow: hidden;
