@@ -6399,3 +6399,10 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .kl-sech small { font: 600 14px var(--disp); color: #7A7694; }
 
 .kh-card { height: auto; min-height: 148px; } .kh-ph { position: relative; } .kh-ph:not(.mo) img { position: absolute; inset: 0; }
+
+/* 0.69.3 ปกชั้นวิชาแบบบอร์ด Pinterest (ใหญ่ 1 เล็ก 2) · การ์ดโน้ตตัวหนังสือโชว์เนื้อจริง */
+.kt-cv.n2, .kt-cv.n3 { display: grid; gap: 2px; background: #fff; }
+.kt-cv.n2 { grid-template-columns: 1fr 1fr; } .kt-cv.n3 { grid-template: 1fr 1fr / 2fr 1fr; } .kt-cv.n3 img:first-child { grid-row: span 2; }
+.kt-cv img { min-height: 0; }
+.kt > small { color: #9A96B2; }
+.kh-ph.tx { display: block; padding: 16px 14px; background: #F6F4FC; color: #2E2A4F; font: 600 15px/1.55 var(--disp); white-space: pre-line; overflow: hidden; text-align: left; }
