@@ -17,6 +17,7 @@ const SHELL = [
   ...['clean', 'photo', 'book', 'night'].map(t => `./assets/note-styles/nt-${t}.jpg`), './assets/landing/note-photo.jpg',
   ...['room', 'shoot', 'notify', 'book'].map(n => `./assets/promo/app-${n}.webp`),
   ...['board', 'chalk', 'notes', 'sticky'].map(n => `./assets/landing/photos/${n}.jpg`),
+  ...['sheet', 'chalk', 'math'].map(n => `./assets/room/${n}.webp`),
 ];
 const root = new URL('./', self.location.href);
 const index = new URL('./index.html', root).href;
