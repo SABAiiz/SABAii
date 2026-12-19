@@ -158,6 +158,20 @@ test('แชท: เรียกฉัน · ตอบฉัน · ประก�
   assert.equal(m({ why: 'at', by: 'ชื่อยาวมากเกินไปสำหรับแจ้งเตือน' }).title, 'ห้อง 4/16 · ชื่อยาวมากเ… เรียกคุณใน #ทั่วไป');
 });
 
+// 0.53.64 เครื่องรับแจ้งเตือน = บริการ push จริงเท่านั้น (ฐานข้อมูล private.push_endpoint_ok ใช้รายชื่อเดียวกัน)
+test('pushHostOk: only real browser push services', async () => {
+  const { pushHostOk } = await import('../supabase/functions/push-reminders/compose.js');
+  for (const ok of ['https://fcm.googleapis.com/fcm/send/abc', 'https://updates.push.services.mozilla.com/wpush/v2/x',
+    'https://web.push.apple.com/QAbc', 'https://wns2-par02p.notify.windows.com/w/?token=1', 'https://android.googleapis.com/gcm/send/x'])
+    assert.equal(pushHostOk(ok), true, ok);
+  for (const bad of ['http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.com/x', 'https://evil.com/fcm.googleapis.com/',
+    'https://169.254.169.254/latest', 'https://localhost:5432/', 'https://push.apple.com.evil.io/', '', null, 'https://x.notify.windows.com@evil.com/'])
+    assert.equal(pushHostOk(bad), false, String(bad));
+  const sql = readFileSync('supabase/migrations/20261211_0026_security_hardening.sql', 'utf8');
+  for (const host of ['fcm\\.googleapis\\.com', 'android\\.googleapis\\.com', 'updates\\.push\\.services\\.mozilla\\.com', 'push\\.apple\\.com', 'notify\\.windows\\.com'])
+    assert.ok(sql.includes(host), `SQL allowlist has ${host}`);
+});
+
 // 11 ธ.ค. 2026: รอบส่งของ Edge Function — เครื่องเดียวค้าง/ล้มต้องไม่ถ่วงทั้งรอบ · จด "ส่งแล้ว" ทีละชุดระหว่างทาง
 const row = (i, subs = [{ endpoint: `e${i}` }]) => ({ user_id: `u${i}`, slot: `t:x${i}@z`, local_date: '2026-12-11', subs, tasks: [{ id: `x${i}`, title: `งาน ${i}`, days: 0 }] });
 

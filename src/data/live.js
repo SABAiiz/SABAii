@@ -3,7 +3,7 @@
 //   broadcast "cards": มีคนเพิ่ม/ติ๊กการ์ด → เพื่อนในห้องโหลดใหม่ทันที (ไม่ต้องรอ 30 วิ)
 //   ต่อไม่ได้ / หลุด → ลองใหม่ช้าลงเรื่อย ๆ (2 → 4 → … สูงสุด 60 วิ) · ระหว่างนั้นแอปใช้ "เปิดแอปภายใน 15 นาที" แทน
 //   ปิดแอป/สลับไปแอปอื่น → ปิดช่อง (เพื่อนเห็นเป็นออฟไลน์) · กลับมา → ต่อใหม่
-export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () => {}, onCards = () => {}, onState = () => {}, onCast = () => {} } = {}) {
+export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () => {}, onCards = () => {}, onState = () => {}, onCast = () => {}, castGap = 3e3 } = {}) {
   let ws = null, room = null, ref = 0, joinRef = null, beat = null, retry = 0, retryT = null, wantOpen = false;
   // 0.53.68 open() รอ liveInfo อยู่ = ยังไม่มี ws → room()/resume() ซ้อนเปิดซ้ำได้ · นับรอบ: รอบที่ถูกแซงทิ้งตัวเอง ไม่สร้าง socket ซ้อน
   let attempt = 0, opening = false;
@@ -11,6 +11,24 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
   const topic = () => 'realtime:sabaii-room-' + room;
   const send = (event, payload, t = topic()) => { if (ws?.readyState === 1) ws.send(JSON.stringify({ topic: t, event, payload, ref: String(++ref), join_ref: t === 'phoenix' ? undefined : joinRef })); };
   const setConnected = v => { if (v !== connected) { connected = v; onState(v); } };
+  // 0.53.64 เหตุการณ์ที่ทำให้เพื่อนทุกคนโหลดใหม่ (cards · chat · read) — ใครก็ส่งรัว ๆ ได้ (ช่องเปิดให้สมาชิกทุกคนส่ง)
+  //   → ต่อเหตุการณ์: ทำทันทีครั้งแรก แล้วรวบที่เหลือในช่วง castGap เป็นอีกครั้งเดียวตอนท้าย พร้อมรายชื่อหัวข้อที่เปลี่ยน (ไม่พลาดหัวข้อที่เปิดอยู่)
+  //   ไม่แยกตามหัวข้อ: ชื่อหัวข้อคนส่งตั้งเองได้ — สุ่มชื่อใหม่ทุกครั้ง = หลบตัวรวบได้ (รอบตรวจ 2)
+  const CALM = new Set(['cards', 'chat', 'read']), gate = new Map();
+  function calm(key, run, tag = '') {
+    const g = gate.get(key);
+    // เกิน 16 หัวข้อ → ส่ง null = "หลายหัวข้อเปลี่ยน" (เก็บแค่ 16 ชื่อแรก = คนส่งชื่อมั่วก่อน ดันหัวข้อจริงหลุดได้)
+    if (g) { g.run = run; if (g.tags.size < 16) g.tags.add(tag); else if (!g.tags.has(tag)) g.over = true; return; }
+    run([tag]);
+    const s = { run: null, tags: new Set(), over: false };
+    gate.set(key, s);
+    const done = () => {
+      if (!s.run) return gate.delete(key);
+      const r = s.run, t = s.over ? null : [...s.tags]; s.run = null; s.tags = new Set(); s.over = false;
+      r(t); setTimeout(done, castGap);
+    };
+    setTimeout(done, castGap);
+  }
   const lastMeta = v => { const m = v?.metas?.at(-1) || {}; const { phx_ref, phx_ref_prev, ...rest } = m; return rest; };
 
   function close() {
@@ -29,10 +47,10 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
   async function open() {
     close();
     if (!wantOpen || !room || !WS || !cloud?.user()) return;
-    const mine = attempt; opening = true;
+    const my = attempt; opening = true; // ไม่ใช้ชื่อ mine: ทับตัวแปร presence (meta ของฉัน) แล้วส่ง track ว่าง
     let info;
-    try { info = await cloud.liveInfo(); } catch { if (mine === attempt) { opening = false; later(); } return; }
-    if (mine !== attempt) return; // มีรอบใหม่/ปิดไปแล้วระหว่างรอ
+    try { info = await cloud.liveInfo(); } catch { if (my === attempt) { opening = false; later(); } return; }
+    if (my !== attempt) return; // มีรอบใหม่/ปิดไปแล้วระหว่างรอ
     opening = false;
     if (!wantOpen || !cloud.user()) return;
     const me = cloud.user().id;
@@ -61,8 +79,12 @@ export function createLive({ cloud, WS = globalThis.WebSocket, onPresence = () =
         Object.keys(m.payload?.leaves || {}).forEach(k => { if (!m.payload.joins?.[k]) online.delete(k); });
         Object.entries(m.payload?.joins || {}).forEach(([k, v]) => online.set(k, lastMeta(v))); // อัปเดต meta = ออกแล้วเข้าใหม่ในข้อความเดียว
         onPresence(online);
-      } else if (m.event === 'broadcast' && m.payload?.event === 'cards') onCards();
-      else if (m.event === 'broadcast' && m.payload?.event) onCast(m.payload.event, m.payload.payload || {});
+      } else if (m.event === 'broadcast' && m.payload?.event === 'cards') calm('cards', onCards);
+      else if (m.event === 'broadcast' && m.payload?.event) {
+        const ev = String(m.payload.event), p = m.payload.payload || {};
+        if (CALM.has(ev)) calm(ev, chs => onCast(ev, { ...p, ch: chs ? chs.at(-1) : undefined, chs }), typeof p.ch === 'string' ? p.ch.slice(0, 64) : '');
+        else onCast(ev, p);
+      }
       else if (m.event === 'phx_error' || m.event === 'phx_close') { close(); later(); }
     };
     ws.onerror = () => {};

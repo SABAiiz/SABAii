@@ -111,6 +111,16 @@ export function testMessage(items, today) {
 
 export const TEST_MESSAGE = { title: 'แจ้งเตือนของ SABAii พร้อมแล้ว✅', body: '', tag: 'sabaii-test', url: '#/me' };
 
+// 0.53.64 ส่งได้เฉพาะบริการ push จริงของเบราว์เซอร์ — endpoint มาจากผู้ใช้ ห้ามให้เซิร์ฟเวอร์ยิงไปเว็บอื่น
+//   (รายชื่อเดียวกับ private.push_endpoint_ok ใน supabase/migrations/20261211_0026_security_hardening.sql (+ fcm: ใน 0029_push_fcm))
+const PUSH_HOST = /^(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)$/;
+export function pushHostOk(endpoint) {
+  try {
+    const u = new URL(String(endpoint ?? ''));
+    return u.protocol === 'https:' && !u.username && !u.password && !u.port && PUSH_HOST.test(u.hostname) && String(endpoint).length <= 1000;
+  } catch { return false; }
+}
+
 /** รอบส่ง (Edge Function index.ts ใช้ · เทสต์ใน Node ได้) — เครื่องเดียวช้า/ค้างต้องไม่ถ่วงคนอื่น
  *  due = แถวจาก push_due/push_room_due/push_chat_due · send(sub, msg) → 'sent' | 'gone' | 'error …' (ต้องมี timeout ของตัวเอง)
  *  mark(rows) / drop(endpoints) = บันทึก "ส่งแล้ว" / ลบเครื่องที่เลิกรับ — ทำเป็นชุดระหว่างทาง (ทุก batch แถว) ไม่รอจบรอบ

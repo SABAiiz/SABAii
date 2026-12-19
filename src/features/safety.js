@@ -3,7 +3,7 @@
 //   รายงานครบ 3 คน = ซ่อนข้อความ/การ์ดทันที (เซิร์ฟเวอร์ทำเอง)
 //   บล็อก = ไม่เห็นข้อความแชทและโน้ตที่แชร์ของคนนั้น · เลิกเป็นเพื่อน · แอด/ค้นหากันไม่ได้ · ไม่เด้งแจ้งเตือนแชทจากเขา (ยังอยู่ห้องเดียวกันได้)
 //   หลังบ้าน: supabase/migrations/20261203_0019_safety.sql (report_content · user_block · blocks_mine)
-import { h, ic, put, toast, openModal, closeModal, confirmBox } from '../ui/kit.js';
+import { h, ic, put, toast, openModal, closeModal, confirmBox, busy, whileBusy, counter, floatLabel } from '../ui/kit.js';
 import { app } from './shared.js';
 
 export const REASONS = [
@@ -35,22 +35,22 @@ export const isBlocked = id => !!id && !!blocked?.has(id);
 export function reportSheet({ kind, id, who = null, onDone } = {}) {
   let reason = '';
   const send = h('button.btn.primary.wide', { id: 'rp-send', disabled: true, onclick: go }, 'ส่งรายงาน');
-  const more = h('textarea.field.short', { id: 'rp-more', rows: 3, maxlength: 500, placeholder: 'เล่าเพิ่มได้ (ไม่บังคับ)', 'aria-label': 'รายละเอียดเพิ่มเติม' });
+  const more = h('textarea.field.short', { id: 'rp-more', rows: 3, maxlength: 500, 'aria-label': 'รายละเอียดเพิ่มเติม' });
   const opts = h('div.rp-reasons', { role: 'radiogroup', 'aria-label': 'เหตุผล' }, REASONS.map(([k, label]) =>
     h('button.rp-reason', { type: 'button', role: 'radio', 'aria-checked': 'false', 'data-k': k, onclick: e => {
       reason = k; send.disabled = false;
       for (const b of opts.children) b.setAttribute('aria-checked', String(b === e.currentTarget));
     } }, h('i'), label)));
   openModal({ title: `รายงาน${WHAT[kind] || ''}นี้`, label: 'รายงาน', isDirty: () => !!more.value.trim(), body: h('div.rp',
-    h('p.muted', 'ผู้ดูแล SABAii จะตรวจภายใน 24 ชั่วโมง · คนที่ถูกรายงานไม่รู้ว่าใครรายงาน'),
-    opts, more,
+    h('p.muted', 'ผู้ดูแล SABAii จะตรวจภายใน 24 ชั่วโมง คนที่ถูกรายงานจะไม่รู้ว่าใครรายงาน'),
+    opts, floatLabel(more, 'เล่าเพิ่มได้ (ไม่บังคับ)'), counter(more),
     h('p.rp-help', 'ถ้ามีคนกำลังตกอยู่ในอันตราย โทร 191 · อยากคุยเรื่องเครียด โทร 1323 (สายด่วนสุขภาพจิต ฟรี 24 ชม.)')),
     foot: send });
   async function go() {
     if (!reason) return;
-    send.disabled = true; send.textContent = 'กำลังส่ง…';
+    send.textContent = 'กำลังส่ง…'; busy(send, true); // 0.53.69 วงหมุนแบบเดียวกับปุ่มอื่นทั้งแอป
     try {
-      const r = await app.cloud.rpc('report_content', { p_kind: kind, p_id: String(id), p_reason: reason, p_details: more.value.trim() || null });
+      const r = await whileBusy(() => app.cloud.rpc('report_content', { p_kind: kind, p_id: String(id), p_reason: reason, p_details: more.value.trim() || null }));
       closeModal();
       onDone?.(r);
       const target = who?.id || r?.user;
@@ -61,7 +61,7 @@ export function reportSheet({ kind, id, who = null, onDone } = {}) {
         }, 320);
       } else toast(r?.hidden ? 'ส่งรายงานแล้ว · ซ่อนไว้ก่อนแล้วเพราะมีหลายคนรายงาน' : 'ส่งรายงานแล้ว ขอบคุณที่ช่วยดูแลห้อง');
     } catch (e) {
-      send.disabled = false; send.textContent = 'ส่งรายงาน';
+      busy(send, false); send.textContent = 'ส่งรายงาน';
       toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'ส่งรายงานไม่สำเร็จ');
     }
   }
@@ -71,7 +71,7 @@ export function reportSheet({ kind, id, who = null, onDone } = {}) {
 export async function setBlock(user, on, { ask = true } = {}) {
   const name = user?.name || 'คนนี้';
   if (ask && !await confirmBox(on
-    ? { title: `บล็อก ${name}?`, body: 'จะไม่เห็นข้อความแชทและโน้ตที่แชร์ของกันและกัน เลิกเป็นเพื่อน และแอดกันไม่ได้ · เขาไม่ได้รับแจ้งว่าถูกบล็อก · ยังอยู่ห้องเดียวกันได้', ok: 'บล็อก', danger: true }
+    ? { title: `บล็อก ${name}?`, body: 'จะไม่เห็นข้อความแชทและโน้ตที่แชร์ของกันและกัน เลิกเป็นเพื่อน และแอดกันไม่ได้ แต่ยังอยู่ห้องเดียวกันได้ เขาจะไม่ได้รับแจ้งว่าถูกบล็อก', ok: 'บล็อก', danger: true }
     : { title: `เลิกบล็อก ${name}?`, body: 'จะเห็นข้อความแชทของเขาอีกครั้ง (ต้องแอดเพื่อนใหม่ถ้าอยากเป็นเพื่อน)', ok: 'เลิกบล็อก' })) return false;
   try {
     await app.cloud.rpc('user_block', { p_user: user.id, p_on: on });
@@ -90,7 +90,7 @@ export function blockedSheet() {
   const draw = list => put(box, list.length
     ? list.map(p => h('div.rp-brow', h('span', h('b', p.name), h('small', p.username ? '@' + p.username : '')),
         h('button.pbtn', { onclick: async () => { if (await setBlock(p, false)) draw(list.filter(x => x.id !== p.id)); } }, 'เลิกบล็อก')))
-    : h('p.muted', 'ยังไม่ได้บล็อกใคร · บล็อกได้จากหน้าโปรไฟล์ หรือกดค้างที่ข้อความในแชท'));
+    : h('p.muted', 'ยังไม่ได้บล็อกใคร ถ้าจะบล็อก ทำได้จากหน้าโปรไฟล์ หรือกดค้างที่ข้อความในแชท'));
   loadBlocks(true).then(draw);
 }
 

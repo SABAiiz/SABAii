@@ -80,7 +80,7 @@ function slides() {
   const w = recapWeek(), td = today(), n = w.sent.length, late = w.sent.filter(t => !onTime(t)).length, diff = n - w.prev.length;
   const pics = w.sent.flatMap(t => S().attachments.filter(a => a.task_id === t.id && a.kind === 'image' && a.blob)).slice(0, 3);
   const bySubj = new Map(); for (const t of w.sent) bySubj.set(t.subject_id || '', (bySubj.get(t.subject_id || '') || 0) + 1);
-  const [topId, topN] = [...bySubj.entries()].sort((a, b) => b[1] - a[1])[0] || ['', 0], top = subj(topId);
+  const [topId, topN] = [...bySubj.entries()].filter(([id]) => subj(id).id).sort((a, b) => b[1] - a[1])[0] || ['', 0], top = subj(topId);
   const f = fireOf();
   const end = w.key ? addDaysYMD(w.to, 1) : td, ahead = S().tasks.filter(t => counts(t) && t.status !== 'done' && t.due_date && t.due_date >= td && t.due_date <= addDaysYMD(end, 6)).sort((a, b) => a.due_date.localeCompare(b.due_date));
   const range = `${fmt(w.from)} – ${fmt(w.to)}`;
@@ -88,7 +88,7 @@ function slides() {
     { tone: 'a', kicker: `${w.label} · ${range}`, big: String(n), title: n ? 'งานที่ส่งแล้ว' : 'ยังไม่มีงานที่ส่ง', sub: n ? (late ? `ส่งช้า ${late} งาน` : 'ไม่มีงานไหนส่งช้าเลย') : 'ส่งงานแรกของสัปดาห์ แล้วสรุปจะเต็มขึ้น',
       chip: w.prev.length || n ? (diff > 0 ? `↑ มากกว่าสัปดาห์ก่อน ${diff} งาน` : diff < 0 ? `น้อยกว่าสัปดาห์ก่อน ${-diff} งาน` : 'เท่ากับสัปดาห์ก่อน') : '', pics: pics.map(a => urlOf(a, true)).filter(Boolean),
       share: n ? `${w.label}ส่งการบ้านไป ${n} งาน${late ? '' : ' ไม่มีส่งช้าเลย'}` : '' },
-    { tone: 'b', kicker: 'วิชาที่ขยันที่สุด', big: topN ? top.name || 'ไม่ระบุวิชา' : '—', bigText: true, color: top.color, title: topN ? `ส่ง ${topN} งาน` : 'ยังไม่มีวิชาไหนส่งงาน', sub: topN && bySubj.size > 1 ? `จากทั้งหมด ${bySubj.size} วิชาที่ส่งงาน` : '' },
+    { tone: 'b', kicker: 'วิชาที่ขยันที่สุด', big: topN ? top.name : 'ยังไม่มี', bigText: true, color: top.color, title: topN ? `ส่ง ${topN} งาน` : n ? 'งานที่ส่งยังไม่ได้เลือกวิชา' : 'ยังไม่มีวิชาไหนส่งงาน', sub: topN && bySubj.size > 1 ? `จากทั้งหมด ${bySubj.size} วิชาที่ส่งงาน` : '' },
     { tone: 'c', kicker: 'ไฟของคุณ', big: String(f.n), fire: true, title: 'งานที่ส่งตรงเวลาติดกัน', sub: f.best > f.n ? `สถิติสูงสุด ${f.best} งาน · อีก ${f.best - f.n + 1} งานทำลายสถิติ` : f.n ? 'เป็นสถิติสูงสุดของคุณ' : 'ส่งงานตรงเวลา 1 งาน ไฟก็ติดแล้ว',
       share: f.n ? `ส่งการบ้านตรงเวลาติดกัน ${f.n} งาน 🔥` : '' },
     { tone: 'd', kicker: w.key ? 'สัปดาห์นี้' : '7 วันข้างหน้า', big: String(ahead.length), title: ahead.length ? 'งานที่ต้องส่ง' : 'ยังไม่มีงานต้องส่ง', list: ahead.slice(0, 3).map(t => [t.title, dueLabel(t, td)]), go: ahead.length ? () => { closeRecap(); location.hash = '#/tasks'; } : null },
@@ -133,7 +133,7 @@ function draw() {
       h('button.rcp-x', { 'aria-label': 'ปิด', onclick: e => { e.stopPropagation(); closeRecap(); }, html: ic('close') })),
     h('div.rcp-body', { 'aria-live': 'polite' },
       h('small.rcp-k', s.kicker),
-      s.fire ? h('div.rcp-fire' + (s.big === '0' ? '.off' : ''), { 'aria-hidden': 'true' }, '🔥') : '',
+      s.fire ? h('div.rcp-fire' + (s.big === '0' ? '.off' : ''), { 'aria-hidden': 'true', html: ic('fire') }) : '',
       h('div.rcp-big' + (s.bigText ? '.tx' : ''), s.color ? { style: { '--sc': s.color } } : {}, s.big),
       h('h2', s.title), s.sub ? h('p', s.sub) : '', s.chip ? h('span.rcp-chip', s.chip) : '',
       s.pics?.length ? h('div.rcp-fan', s.pics.map((u, k) => h('i', { style: { backgroundImage: `url("${u}")`, '--k': k } }))) : '',
@@ -141,7 +141,7 @@ function draw() {
     h('button.rcp-tap.l', { 'aria-label': 'แผ่นก่อนหน้า', onclick: () => go(-1) }),
     h('button.rcp-tap.r', { 'aria-label': 'แผ่นถัดไป', onclick: () => go(1) }),
     h('div.rcp-foot',
-      s.go ? h('button.rcp-btn', { onclick: s.go }, 'ดูงาน') : h('button.rcp-btn.o', { onclick: () => go(1) }, st.i === st.list.length - 1 ? 'ปิด' : 'แตะขวา = แผ่นถัดไป'),
+      s.go ? h('button.rcp-btn', { onclick: s.go }, 'ดูงาน') : h('button.rcp-btn.o', { onclick: () => go(1) }, st.i === st.list.length - 1 ? 'ปิด' : 'แตะขวาไปแผ่นถัดไป'),
       s.share ? h('button.rcp-btn.w', { id: 'rcp-share', onclick: () => share(s) }, 'แชร์ลงไอจี') : ''));
 }
 
@@ -149,13 +149,15 @@ function draw() {
 async function share(s) {
   clearTimeout(st?.timer);
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
-  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 1080, 1920);
-  g.addColorStop(0, '#1C3FE0'); g.addColorStop(.55, '#5B3BEA'); g.addColorStop(1, '#9B4DE8');
-  x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+  const x = c.getContext('2d');
+  x.fillStyle = '#0A6CF1'; x.fillRect(0, 0, 1080, 1920); // 0.57.7 ฟ้าแอปสีเดียว (เดิมไล่ฟ้า→ม่วง)
   try { await document.fonts?.load('800 80px Anuphan'); } catch { /* ใช้ฟอนต์เครื่อง */ }
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
   x.font = '600 46px Anuphan, sans-serif'; x.globalAlpha = .8; x.fillText(s.kicker, 96, 360); x.globalAlpha = 1;
-  if (s.fire) { x.font = '200px sans-serif'; x.fillText('🔥', 90, 640); }
+  if (s.fire) { // 0.57.7 วาดไอคอนไฟของแอป (เส้นเดียวกับ ic('fire')) แทนอีโมจิ 🔥
+    x.save(); x.translate(90, 450); x.scale(8.4, 8.4); x.strokeStyle = s.big === '0' ? 'rgba(255,255,255,.55)' : '#FF8A3D'; x.lineWidth = 2; x.lineJoin = x.lineCap = 'round';
+    for (const [, d] of ic('fire').matchAll(/ d="([^"]+)"/g)) x.stroke(new Path2D(d));
+    x.restore(); }
   x.font = `800 ${s.bigText ? 150 : 420}px Inter, Anuphan, sans-serif`; x.fillText(s.big, 80, s.fire ? 1000 : 820);
   x.font = '700 84px Anuphan, sans-serif'; x.fillText(s.title, 96, s.fire ? 1130 : 960);
   if (s.sub) { x.font = '500 50px Anuphan, sans-serif'; x.globalAlpha = .85; x.fillText(s.sub, 96, s.fire ? 1220 : 1050); x.globalAlpha = 1; }

@@ -99,7 +99,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // ถ่ายรูป → งานใหม่ที่มีรูปเป็นโน้ตแรก
   const jpg = await page.screenshot({ type: 'jpeg', quality: 60, clip: { x: 0, y: 0, width: 300, height: 400 } });
-  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.tile', { hasText: 'ถ่ายรูป' }).click()]);
+  await page.locator('.tile', { hasText: 'ถ่ายรูป' }).click(); await page.waitForSelector('#cam');
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#cam-album')]);
   await fc.setFiles({ name: 'board.jpg', mimeType: 'image/jpeg', buffer: jpg });
   await page.waitForSelector('.modal .preview');
   await page.fill('#add-text', 'ฟิสิกส์ แบบฝึกหัด 4.1 ข้อ 1-15 ส่งศุกร์ 8.00');
@@ -231,10 +232,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const promoImgs = await page.locator('.kl-promo img').evaluateAll(els => els.map(e => [e.getAttribute('src'), e.complete && e.naturalWidth > 0]));
   check('คลัง: รูปการ์ดประกาศโหลดได้ · อยู่ใน assets/ (src/landing ไม่ถูกคัดไปที่ /app/)', promoImgs.length >= 1 && promoImgs.every(([src, ok]) => ok && src.startsWith('assets/')), JSON.stringify(promoImgs));
   // 0.57 การ์ดข้อความ = 3 ระดับ: ป้ายวันส่ง → ชื่อ → ตัวอย่าง ≤3 บรรทัด · ไม่มีติ๊ก/หัวข้อ/รูปบนหน้าการ์ด · ชื่อไม่ทับป้าย
-  const notesF = await page.locator('.kl-media.m-note').evaluateAll(els => els.map(m => { const c = m.querySelector('.kl-chip'), t = m.querySelector('.kl-ntitle'), p = m.querySelector('.kl-nprev');
-    const lh = p ? parseFloat(getComputedStyle(p).lineHeight) : 0;
-    return { kids: [...m.children].map(k => k.className.split(' ')[0]), below: !c || !t || t.getBoundingClientRect().top >= c.getBoundingClientRect().bottom - 1, lines: p ? Math.round(p.getBoundingClientRect().height / lh) : 0 }; }));
-  check('คลัง: การ์ดข้อความเหลือ 3 ระดับ (วันส่ง · ชื่อ · ตัวอย่าง ≤3 บรรทัด) ชื่อไม่ทับป้าย', notesF.length > 0 && notesF.every(n => n.kids.every(k => ['kl-chip', 'kl-ntitle', 'kl-nprev'].includes(k)) && n.below && n.lines <= 3), JSON.stringify(notesF.slice(0, 3)));
+  const notesF = await page.locator('.kl-pin.is-note').evaluateAll(els => els.map(m => { const c = m.querySelector('.kl-chip'), t = m.querySelector('.kl-pmeta b'), p = m.querySelector('.kl-nprev');
+    const lh = p ? parseFloat(getComputedStyle(p).lineHeight) : 0, R = e => e.getBoundingClientRect();
+    return { title: !!t?.textContent.trim(), below: R(t).top >= R(c).bottom - 1, prev: !p || R(p).top >= R(t).bottom - 1, lines: p ? Math.round((R(p).height - 16) / lh) : 0 }; }));
+  check('คลัง: การ์ดข้อความเรียง ป้าย → ชื่อ → ตัวอย่าง ≤3 บรรทัด ไม่ทับกัน', notesF.length > 0 && notesF.every(n => n.title && n.below && n.prev && n.lines <= 3), JSON.stringify(notesF.slice(0, 3)));
   await shot('05-tasks');
   const firstId = cardIds[0];
   await page.locator(`.kl-card[data-id="${firstId}"] .kl-chk`).click(); await wait(900);
@@ -422,9 +423,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const cta = await tp.locator('.pane-note .fctl button').first().boundingBox();
     await swipe(195, cta.y + 20, 4, { steps: 18 });
     const top = await sheetTop();
-    check('นิ้ว: ดันการ์ดขึ้น (เริ่มบนปุ่มหลัก) → ชิดขอบจอบน', (await tst()).snapIdx === 2 && top === 0, `top=${top}`);
+    check('0.57.33 นิ้ว: ดันแผ่นงานขึ้น (เริ่มบนปุ่มหลัก) → รายละเอียดเต็มจอ ยังอยู่หน้าโน้ต', (await tst()).noteMode && (await tst()).detail && top === 0, `top=${top}`);
     check('นิ้ว: ลากผ่านปุ่มแล้ว ปุ่มไม่ถูกกด', (await tp.evaluate(() => window.__sabaii.state.tasks.filter(t => t.status === 'doing').length)) === 0);
     await tp.screenshot({ path: SHOTS ? `${SHOTS}/11-touch-top.png` : '/dev/null' }).catch(() => {});
+    await swipe(195, 20, 700); // ดึงแผ่นรายละเอียดลง แล้วปัดที่ป้าย = หน้าหลัก
+    const pk = await tp.locator('#note-peek').boundingBox(); await swipe(195, pk.y + pk.height / 2, 120);
+    check('0.57.33 นิ้ว: ปัดที่ป้าย "ปัดขึ้น · หน้าหลัก" → หน้าหลัก', (await tst()).snapIdx === 2 && !(await tst()).noteMode);
     await swipe(195, 330, 700);
     check('นิ้ว: เต็มจอแล้วดึงลงจากรายการ (อยู่บนสุด) → แผ่นลงตามนิ้ว', (await tst()).snapIdx < 2, `snap=${(await tst()).snapIdx}`);
     // 0.9.6: ลากนิ้วบนเมนูล่าง → เม็ดตามนิ้ว ปล่อยตรงไหนไปหน้านั้น · แตะเฉย ๆ ยังใช้ได้

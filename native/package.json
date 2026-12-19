@@ -1,0 +1,20 @@
+{
+  "name": "sabaii-native",
+  "private": true,
+  "description": "SABAii แอป Android แท้ (Capacitor) · ไฟล์แอปมาจาก ../dist/app (sh ../scripts/build-site.sh)",
+  "scripts": {
+    "web": "sh ../scripts/build-site.sh",
+    "sync": "npm run web && node scripts/fcm-flag.mjs && cap sync android",
+    "apk": "npm run sync && cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "*",
+    "@capacitor/browser": "*",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/push-notifications": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}

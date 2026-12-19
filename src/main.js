@@ -1,5 +1,5 @@
 // จุดเริ่มแอป: เปิดที่เก็บข้อมูลในเครื่อง → หน้าแรก (ชั้นโน้ต + แผ่นล่าง) · หน้างาน · ห้อง (0.24) · หน้าฉัน · สมุด (เปิดจากหน้าฉัน + สมุดจด #/book/<id>) · หน้าวิชา
-import { h, ic, toast, $, pullToRefresh, pageSkeleton, bone, netFail, onNet } from './ui/kit.js';
+import { h, ic, toast, $, pullToRefresh, pageSkeleton, bone, netFail, onNet, glide } from './ui/kit.js';
 import { openBestDB } from './data/db.js';
 import { createStore } from './data/store.js';
 import { createCloud } from './data/cloud.js';
@@ -7,6 +7,7 @@ import { createProfileSync } from './data/profile.js';
 import { createSync } from './data/sync.js';
 import { showLogin } from './features/login.js';
 import { refreshPush } from './features/notify.js';
+import { isNative, nativeReady } from './native.js'; // 0.53.70 แอป Android แท้: รับลิงก์กลับจาก Google · เปิดหน้าเว็บนอกแอป
 import { app, gcUrls } from './features/shared.js';
 import { liquidGlass } from './ui/glass.js';
 import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/home.js';
@@ -15,7 +16,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.67.2';
+globalThis.SABAII_VERSION = '0.68.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -57,6 +58,7 @@ function unboot() {
   if (typeof window.bootStep !== 'function') document.getElementById('boot')?.remove();
 }
 async function boot() {
+  await nativeReady; // 0.53.71 แอปแท้: รู้ก่อนว่าเครื่องนี้เปิดแจ้งเตือน Firebase ได้ไหม (บนเว็บเสร็จทันที)
   let store, sync;
   const cloud = createCloud();
   // กลับมาจาก Google: ?code=… (หรือ ?error=… ถ้ากดยกเลิก) → แลกเป็นการเข้าสู่ระบบ แล้วลบออกจากแถบที่อยู่ ไปหน้าฉัน
@@ -98,7 +100,14 @@ async function boot() {
     return;
   }
   app.store = store; app.cloud = cloud; app.sync = sync;
-  document.documentElement.dataset.theme = 'light';
+  // 0.53.64 เครื่องที่ใช้ร่วมกัน: ข้อมูลในเครื่องยังเป็นของบัญชีก่อนหน้า → ถามล้างก่อนโชว์อะไรทั้งนั้น
+  //   (เดิมเช็กเฉพาะตอนเพิ่งกลับจากหน้าเข้าสู่ระบบ — รีโหลดครั้งเดียว = คนถัดไปเปิดดู/แก้งาน โน้ต สมุดของคนก่อนได้)
+  if (await sync.ownerConflict(cloud.user().id).catch(() => false)) {
+    unboot();
+    const { afterSignIn } = await import('./features/account.js');
+    await afterSignIn(cloud.user()); // ล้างแล้วเปิดใหม่ · หรือยกเลิก = ออกจากระบบ (หน้าเข้าสู่ระบบขึ้นแทน)
+    return;
+  }
   if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', 'เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) งานจะหายเมื่อปิดหน้า'));
 
   const page = $('#page'), nav = $('#nav');
@@ -164,6 +173,7 @@ async function boot() {
     if (key !== last) {
       navAway = false; document.title = `${TITLES[r.name]} · SABAii.com`;
       // 0.50 เปลี่ยนหน้า = เนื้อหาลอยขึ้นสั้น ๆ (ภาษาเดียวกับ StudentOS) · เฉพาะตอนเปลี่ยนหน้าจริง ข้อมูลอัปเดตในหน้าเดิมไม่กระตุก
+      if (r.name === 'home' && last) $('#pane-home').animate([{ opacity: 0, transform: 'translateY(4px)' }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }); // 0.57.23 กลับหน้าแรกเคยตัดฉับ
       // 0.64 ไม่ถอดคลาสแล้วบังคับวาดใหม่ (void offsetWidth = คำนวณทั้งหน้าเพิ่มอีกรอบทุกครั้งที่แตะแท็บ) · เนื้อหาใหม่เป็นชิ้นใหม่ เล่นท่าเข้าเองอยู่แล้ว
       if (r.name !== 'home') { page.classList.add('enter'); clearTimeout(page._enterT); page._enterT = setTimeout(() => page.classList.remove('enter'), 520); }
     }
@@ -171,7 +181,12 @@ async function boot() {
     last = key;
     app.updateNav();
   }
-  app.refresh = () => { applyNoteTheme(); renderHomeAll(); renderPage(); };
+  // 0.57.23 ข้อมูลเปลี่ยน = วาดใหม่ แล้วให้ของไหลจากที่เดิมไปที่ใหม่ (เฉพาะหน้าที่มองเห็น)
+  app.refresh = () => {
+    applyNoteTheme();
+    page.hidden ? glide($('#pane-home'), renderHomeAll) : renderHomeAll();
+    glide(page, renderPage, p => p.querySelector(':scope > .kl-wrap') || p);
+  };
   applyNoteTheme();
   initHome();
   // โปรไฟล์บนเซิร์ฟเวอร์: เปิดแอป = ยังใช้อยู่ · ชื่อเล่น / วันทำแบบสอบถาม / เขตเวลา ตามเครื่อง
@@ -201,7 +216,7 @@ async function boot() {
   }); // มาจากปุ่มลัด = ตั้งใจเพิ่มงาน ไม่ถามแทรก // 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
 
   // 0.53.64 เปิดครั้งแรก (ยังไม่มีชุดในเครื่อง): ลงทะเบียนหลังหน้าโหลดรูปครบ — ชุดออฟไลน์ (~1MB) ไม่แย่งเน็ตกับหน้าแรก
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !isNative) { // แอปแท้: ไฟล์อยู่ในตัวแอปแล้ว ไม่ต้องมีแคช (แคชเก่าจะค้างรุ่นเดิม)
     if (navigator.serviceWorker.controller || document.readyState === 'complete') keepFresh();
     else addEventListener('load', () => setTimeout(keepFresh, 400), { once: true });
   }
@@ -236,9 +251,12 @@ async function restoreOnboarded(cloud, sync, store) {
   try { if (await sync.ownerConflict(uid)) return; } catch { return; }
   const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
   try { await within(sync.syncNow(), 6000); } catch {}
+  // 0.53.71 รูปโปรไฟล์ที่ตั้งเอง (อาจตั้งจากเครื่องอื่น) → จำไว้ให้หน้าฉัน/หน้าแรกโชว์ · ไม่รอ (เน็ตช้าไม่ทำให้เปิดแอปช้าลง)
+  const prof = cloud.profile();
+  prof.then(p => { if (p && 'avatar_url' in p) cloud.rememberAvatar(p.avatar_url || ''); }, () => {});
   if (store.state.prefs.onboarded) return;
   try {
-    const p = await within(cloud.profile(), 3000);
+    const p = await within(prof, 3000);
     if (!p?.onboarded_at) return;
     if (!store.state.prefs.display_name && p.display_name) await store.setPref('display_name', String(p.display_name).slice(0, 40), false);
     await store.setPref('onboarded_at', p.onboarded_at, false);

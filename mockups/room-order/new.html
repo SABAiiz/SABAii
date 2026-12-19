@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>หน้าห้อง · แบบใหม่</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Mali:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="../../src/styles/app.css">
+<style>
+  /* ใช้ชิ้นส่วนจริงของแอปทั้งหมด (app.css) · ข้างล่างนี้คือส่วนที่ "ต่างจากแบบเดิม" เท่านั้น */
+  .mk-s { display: grid; place-items: center; font: 800 26px Inter, Anuphan, sans-serif; color: #0A6CF1 !important; }
+  .rlogo.pill.mk-s { font-size: 12px; }
+  html, body { scrollbar-width: none; }
+
+  /* 1) แชร์ QR · ตั้งค่า → ปุ่มไอคอนกลมมุมขวาของแถวชื่อห้อง */
+  .rm-cv-id .rm-cv-txt { flex: 1; min-width: 0; }
+  .mk-acts { display: flex; gap: 8px; align-self: flex-start; margin-top: 4px; }
+  .rm-cover .mk-acts .rm-hbtn { width: 40px; height: 40px; padding: 0; border-radius: 14px; }
+  .rm-cover .mk-acts .rm-hbtn b { display: none; }
+
+  /* 2) เพื่อนออนไลน์ = รูปซ้อนข้างคำว่า "ออนไลน์" */
+  .mk-stack { display: inline-flex; vertical-align: middle; margin-right: 8px; }
+  .mk-stack .rm-face { margin-left: -7px; box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
+  .mk-stack .rm-face:first-child { margin-left: 0; }
+  .rm-cover .rm-bn-sub { flex-wrap: nowrap; gap: 8px; white-space: nowrap; }
+  .rm-cover .rm-bn-sub .mk-stack { margin-right: 0; }
+  .rm-pill .rlogo.mk-s { background: #fff; }
+  .rm-cover .rm-cv-id { margin-bottom: 4px; }
+
+  /* 3) หัวข้อมีลิงก์/ปุ่มทางขวา */
+  .rm-sec .mk-all { margin-left: auto; font: 700 13px var(--disp); color: var(--blue); }
+  .rm-sec .mk-add { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: 12px; background: var(--ink); color: #fff; font: 700 13px var(--disp); }
+  .rm-sec .mk-add svg { width: 16px; height: 16px; }
+  /* หัวข้อทุกส่วนใช้แบบเดียวกับ "งานของกลุ่ม" (17px สีเข้ม เว้นบน 24 ล่าง 10) — เดิมหัวข้ออื่นเป็นตัวเทาเล็กชิดการ์ด */
+  #page .rm-sec { margin: 24px 2px 10px; font: 700 17px var(--disp); color: var(--ink); letter-spacing: 0; }
+  #page .rm-sec.mk-first { margin-top: 18px; }
+
+  /* 4) แถบสีบนการ์ดรีบที่สุด: บางลง ป้าย + ไอคอนอยู่แถวเดียว */
+  .rm-hero.lt .rh-img.none { height: 54px; justify-items: end; padding-right: 12px; }
+  .rm-hero.lt .rh-img.none svg { width: 18px; height: 18px; padding: 7px; border-radius: 11px; }
+  .rm-hero.lt .rh-lab { top: 11px; left: 12px; }
+  .rm-hero { margin-top: 8px; }
+
+  /* 4b) สบายตา: การ์ดรีบที่สุดไม่มีแถบสี · ป้ายวันส่งเล็ก ๆ เหนือชื่องาน · ปุ่มเดียวเต็มแถว */
+  .rm-hero.lt .rh-tx { padding-top: 16px; }
+  .mk-lab { display: inline-block; margin-bottom: 4px; padding: 3px 10px; border-radius: 999px; background: #FDECEA; color: #C8352B; font: 700 12.5px var(--disp); }
+  .rm-hero.lt .rh-btns { grid-template-columns: 1fr; }
+  /* มุมขวาบนว่าง → ใส่วงแหวน "เสร็จกี่คน" แบบเดียวกับการ์ดแถว (แทนแถบความคืบหน้าแถวล่าง) */
+  .mk-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .mk-top > div { flex: 1; min-width: 0; }
+  .mk-top b { display: block; font: 700 20px/1.3 var(--disp); color: var(--ink); }
+  .mk-top .rm-ring { flex: none; width: 46px; height: 46px; --c: #0A6CF1; }
+  .mk-top .rm-ring b { font: 800 13px Inter, sans-serif; display: inline; }
+  .mk-top .rm-ring small { font-size: 10px; opacity: .6; }
+
+  /* 5) งานด่วนถัดไป: การ์ดแถวของแอป แต่เตี้ยลง · พื้นขาว (ไม่ใช้สีวิชาเต็มการ์ด = สีน้อยลง) */
+  .mk-next .rm-card, .rm-cards .rm-card { background: #fff; box-shadow: inset 0 0 0 1px #E8ECF4; }
+  .mk-next { display: grid; gap: 8px; margin-top: 8px; }
+  .mk-next .rm-card { padding: 10px 12px; border-radius: 20px; }
+  .mk-next .rm-card > .si-box { width: 38px; height: 38px; border-radius: 12px; }
+  .mk-next .rm-card .rm-ct b { font-size: 15.5px; }
+  .mk-next .rm-card .rm-ring { width: 36px; height: 36px; }
+  .mk-due { font: 700 11.5px var(--disp); color: #C8352B; }
+
+  /* 6) แชท + อ่านด้วยกัน = 2 ช่อง · อ่านด้วยกันบอกชื่อคนที่นั่งอยู่ */
+  .rm-quick.two { margin-top: 12px; }
+  .rm-q .mk-new { position: absolute; top: 10px; right: 10px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #E5484D; color: #fff; font: 800 11px/20px Inter, sans-serif; text-align: center; }
+  .rm-q { position: relative; }
+  .rm-q .mk-stack .rm-face { box-shadow: 0 0 0 2px #fff; }
+  .rm-q.study.on .mk-stack { position: absolute; top: 12px; right: 10px; margin: 0; }
+
+  /* 7) แถวเพื่อนทั้งห้อง ย้ายลงมาใต้งาน (หน้าตาเดียวกับบนหัวห้องเดิม) */
+  .mk-members .rm-row { display: flex; margin: 0; padding: 14px 10px 10px; gap: 6px; justify-content: space-between; border-radius: 24px; background: #fff; box-shadow: inset 0 0 0 1px #E8ECF4; }
+  .mk-members .rm-face { box-shadow: 0 0 0 2.5px #E6ECF7; }
+  .mk-members .rm-dot.doing { background: #22B573; }
+  .mk-members .rm-more .rm-face { background: #EEF3FB; color: var(--ink); }
+  .mk-members .rm-seen.on { color: #1F8A5B; }
+</style>
+</head>
+<body>
+<main id="page">
+  <!-- หัวห้อง: ชิปห้อง → โลโก้ + ชื่อ + รูปเพื่อนออนไลน์ซ้อน · ไอคอน QR/ตั้งค่า มุมขวา -->
+  <header class="rm-cover th-base deco-soft has-ph dk" style="--ta: #F3F7FF; --tb: #D9E7FF; --tink: #fff; --tdeep: #0B1B4D;">
+    <div class="rm-cv-bg" aria-hidden="true" style="background: linear-gradient(160deg, #5B6B8E, #2E3957 70%);"></div>
+    <div class="rm-pills" role="tablist"><button class="rm-pill on" role="tab" aria-selected="true"><i class="rlogo pill mk-s" style="--ta: #F3F7FF; --tb: #D9E7FF;">S</i><span>SABAii</span></button><button class="rm-pill" role="tab" aria-selected="false"><i class="rlogo pill" style="--ta: #F3F7FF; --tb: #D9E7FF; color: rgb(11, 27, 77);"><i aria-hidden="true"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V11l7-4 7 4v10M12 7V3h4M10 21v-5h4v5"></path></svg></i></i><span>test</span></button><button class="rm-pill add">+</button></div>
+    <div class="rm-cv-id">
+      <button class="rm-logo-btn" type="button"><span class="rlogo rm-logo mk-s" style="--ta: #F3F7FF; --tb: #D9E7FF;">S</span></button>
+      <div class="rm-cv-txt"><button class="rm-title"><h1>SABAii</h1></button>
+        <div class="rm-bn-sub"><span class="mk-stack"><span class="rm-face" style="--s: 24px; --hue: 237;"><b>T</b></span><span class="rm-face" style="--s: 24px; --hue: 73;"><b>T</b></span><span class="rm-face" style="--s: 24px; --hue: 330;"><b>W</b></span></span><button class="rm-livedot rm-online" type="button">ออนไลน์ 3 จาก 7</button></div>
+      </div>
+      <div class="mk-acts">
+        <button class="rm-hbtn rm-invite" aria-label="แชร์ QR"><span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.6"></rect><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.6"></rect><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.6"></rect><path d="M14 14h2.5v2.5M20.5 14v.01M14 20.5h.01M17.5 18v2.5h3v-3"></path></svg></span><b>แชร์ QR</b></button>
+        <button class="rm-hbtn rm-set" aria-label="ตั้งค่าห้อง"><span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.5h3.4l.5 2.3 1.6.9 2.2-.8 1.7 2.9-1.7 1.6v1.9l1.7 1.6-1.7 2.9-2.2-.8-1.6.9-.5 2.3h-3.4l-.5-2.3-1.6-.9-2.2.8-1.7-2.9 1.7-1.6v-1.9L4.3 8.8 6 5.9l2.2.8 1.6-.9z"></path><circle cx="12" cy="12" r="2.8"></circle></svg></span><b>ตั้งค่าห้อง</b></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ต้องรีบ: การ์ดใหญ่ 1 + การ์ดแถว 2 -->
+  <p class="rm-sec mk-first">ต้องรีบ <span>3</span><a class="mk-all" href="#">ดูทั้งหมด</a></p>
+  <section class="rm-hero lt" role="button" tabindex="0" style="--tint: #13235E; --c: #6B8CFF;"><div class="rh-tx"><div class="mk-top"><div><span class="mk-lab">ส่งวันนี้</span><b>ห้องคนหล่อ</b></div><span class="rm-ring" role="img" aria-label="เสร็จแล้ว 2 จาก 7"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle class="on" cx="20" cy="20" r="17" stroke-dasharray="106.8" stroke-dashoffset="76.3"/></svg><b>2<small>/7</small></b></span></div><div class="rh-btns"><button class="rh-mine" type="button">+ ใส่งานฉัน</button></div></div></section>
+  <div class="mk-next">
+    <div class="rm-card" role="button" tabindex="0" style="--c: #E8833A;"><span class="si-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"></rect><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"></path></svg></span><span class="rm-ct"><b>ใบงานคณิต เรื่องเซต</b><span class="rm-m"><span class="mk-due">พรุ่งนี้</span></span></span><span class="rm-ring" role="img" aria-label="เสร็จแล้ว 4 จาก 7"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle class="on" cx="20" cy="20" r="17" stroke-dasharray="106.8" stroke-dashoffset="45.8"/></svg><b>4<small>/7</small></b></span></div>
+    <div class="rm-card" role="button" tabindex="0" style="--c: #2E9E6A;"><span class="si-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"></path></svg></span><span class="rm-ct"><b>สไลด์นำเสนอภาษาไทย</b><span class="rm-m"><span>พฤหัสฯ</span></span></span><span class="rm-ring" role="img" aria-label="เสร็จแล้ว 1 จาก 7"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle class="on" cx="20" cy="20" r="17" stroke-dasharray="106.8" stroke-dashoffset="91.5"/></svg><b>1<small>/7</small></b></span></div>
+  </div>
+
+  <!-- แชท · อ่านด้วยกัน -->
+  <div class="rm-quick two" style="--tdeep: #0B1B4D;">
+    <button class="rm-q chat new"><span class="rm-qi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"></path><path d="M8.5 8.5h7M8.5 11.5h4.5"></path></svg></span><i class="mk-new">2</i><b>แชท</b><small>Nado: ส่งงานยัง</small></button>
+    <button class="rm-q study on"><span class="rm-qi"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span class="mk-stack"><span class="rm-face" style="--s: 24px; --hue: 264;"><b>N</b></span><span class="rm-face" style="--s: 24px; --hue: 73;"><b>T</b></span></span><b>อ่านด้วยกัน</b><small>Nado กับ Tang อ่านอยู่</small></button>
+  </div>
+
+  <!-- งานของกลุ่ม + ปุ่มเพิ่มการ์ด -->
+  <p class="rm-sec">งานของกลุ่ม<button class="mk-add" type="button"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>เพิ่มการ์ด</button></p>
+  <div class="rm-lanes seg3" role="tablist"><button role="tab" aria-selected="true">ต้องทำ<sup>3</sup></button><button role="tab" aria-selected="false">กำลังทำ<sup>1</sup></button><button role="tab" aria-selected="false">เสร็จ<sup>0</sup></button></div>
+  <div class="rm-cards">
+    <div class="rm-card" role="button" tabindex="0" style="--c: #5B7CF0;"><span class="si-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"></path><path d="M7.5 14h9"></path></svg></span><span class="rm-ct"><b>รายงานวิทย์ บทที่ 3</b><span class="rm-m"><span>ศุกร์</span></span></span><span class="rm-ring" role="img" aria-label="เสร็จแล้ว 0 จาก 7"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle class="on" cx="20" cy="20" r="17" stroke-dasharray="106.8" stroke-dashoffset="106.8"/></svg><b>0<small>/7</small></b></span></div>
+  </div>
+
+  <!-- เพื่อนในห้อง (ย้ายลงมา) -->
+  <p class="rm-sec">เพื่อนในห้อง</p>
+  <div class="mk-members"><div class="rm-row" role="list"><button class="rm-who" role="listitem"><span class="rm-face" style="--s: 52px; --hue: 237;"><b>T</b><i class="rm-dot doing"></i></span><span class="rm-wn">Tokisaki</span><small class="rm-seen on">กำลังทำ</small></button><button class="rm-who" role="listitem"><span class="rm-face" style="--s: 52px; --hue: 73;"><b>T</b><i class="rm-dot doing"></i></span><span class="rm-wn">Tang</span><small class="rm-seen on">กำลังทำ</small></button><button class="rm-who" role="listitem"><span class="rm-face" style="--s: 52px; --hue: 264;"><b>N</b><i class="rm-dot off"></i><i class="rm-crown" title="หัวห้อง"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"></path></svg></i></span><span class="rm-wn">Nado</span><small class="rm-seen">21 นาที</small></button><button class="rm-who" role="listitem"><span class="rm-face" style="--s: 52px; --hue: 330;"><b>W</b><i class="rm-dot doing"></i></span><span class="rm-wn">ฉัน</span><small class="rm-seen on">กำลังทำ</small></button><button class="rm-who rm-more"><span class="rm-face" style="--s: 52px;"><b>+3</b></span><span class="rm-wn">ทั้งห้อง</span><small class="rm-seen">7 คน</small></button></div></div>
+
+  <div class="rm-cards" style="margin-top: 12px;"><button class="rm-old" type="button" aria-expanded="false"><span><b>งานก่อนคุณเข้าห้อง · 1</b></span><i aria-hidden="true"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></i></button></div>
+</main>
+</body>
+</html>

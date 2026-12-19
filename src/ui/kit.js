@@ -24,12 +24,22 @@ export function append(el, kids) {
   for (const c of [kids].flat(Infinity)) if (c != null && c !== false && c !== '') el.append(c instanceof Node ? c : String(c));
   return el;
 }
-export const put = (el, ...kids) => { el.replaceChildren(); return append(el, kids); };
+export const put = (el, ...kids) => {
+  // 0.57.24 โครงรอโหลด → ของจริง: โครงเดิมค้างทับแล้วค่อยจาง ไม่ตัดฉับ (วัดก่อนเปลี่ยน)
+  const sk = el.isConnected && !document.hidden ? el.querySelector('.ld-skel') : null, r = sk?.getBoundingClientRect(), at = r?.height ? el.getBoundingClientRect() : null;
+  el.replaceChildren(); append(el, kids);
+  if (at && !el.querySelector('.ld-skel') && getComputedStyle(el).position !== 'static') {
+    sk.removeAttribute('role'); sk.setAttribute('aria-hidden', 'true'); sk.classList.add('ld-off'); delete sk.dataset.since;
+    Object.assign(sk.style, { left: r.left - at.left + el.scrollLeft + 'px', top: r.top - at.top + el.scrollTop + 'px', width: r.width + 'px', height: r.height + 'px' });
+    el.append(sk); leave(sk, 260);
+  }
+  return el;
+};
 export const $ = s => document.querySelector(s);
 
 const P = {
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
-  left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', flame: '<path d="M12 3c.8 3.4 5.5 5.3 5.5 10.2a5.5 5.5 0 01-11 0c0-2.4 1.1-4.1 2.6-5.3.3 1.8 1.3 2.9 2.4 3.1-.6-2.7-.4-5.4.5-8z"/>',
+  grip: '<path d="M9 5.5v.01M15 5.5v.01M9 12v.01M15 12v.01M9 18.5v.01M15 18.5v.01" stroke-width="3"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', flame: '<path d="M12 3c.8 3.4 5.5 5.3 5.5 10.2a5.5 5.5 0 01-11 0c0-2.4 1.1-4.1 2.6-5.3.3 1.8 1.3 2.9 2.4 3.1-.6-2.7-.4-5.4.5-8z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   text: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
@@ -51,6 +61,7 @@ const P = {
   layout: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 14h16M9 17.5h6"/>',
   hand: '<path d="M18 11V6a2 2 0 00-4 0v5M14 10V4a2 2 0 00-4 0v6M10 10.5V6a2 2 0 00-4 0v8"/><path d="M18 8a2 2 0 114 0v6a8 8 0 01-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 012.8-2.8L7 15"/>',
   gear: '<path d="M10.3 3.5h3.4l.5 2.3 1.6.9 2.2-.8 1.7 2.9-1.7 1.6v1.9l1.7 1.6-1.7 2.9-2.2-.8-1.6.9-.5 2.3h-3.4l-.5-2.3-1.6-.9-2.2.8-1.7-2.9 1.7-1.6v-1.9L4.3 8.8 6 5.9l2.2.8 1.6-.9z"/><circle cx="12" cy="12" r="2.8"/>',
+  at: '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 006 0v-1a10 10 0 10-4 8"/>',
   userplus: '<circle cx="9" cy="9" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M19 8v6M16 11h6"/>',
   users: '<circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0111 0M15 15.5a4.5 4.5 0 016 3.5"/>',
   link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>', bell: '<path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/>',
@@ -65,6 +76,8 @@ const P = {
   thanks: '<path d="M12 4v13M12 4c-1.5 1-3 3.5-3 6.5v3.5l-3.5 3.5L8 20l4-3M12 4c1.5 1 3 3.5 3 6.5v3.5l3.5 3.5L16 20l-4-3"/>',
   chat: '<path d="M4 5h16v11H9l-5 4z"/>',
   shield: '<path d="M12 3l8 3v5.5c0 4.6-3.3 8-8 9.5-4.7-1.5-8-4.9-8-9.5V6z"/>',
+  // 0.53.63 แม่กุญแจ — เดิมเรียก ic('lock') อยู่ 5 ที่ (รหัสเชิญ · ข้อมูลของฉัน · โน้ตเพื่อนที่ล็อก · ห้อง · ล็อกในกระดานวาด) แต่ไม่มีในชุด → ช่องว่าง
+  
   crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>',
   school: '<path d="M3 21h18M5 21V11l7-4 7 4v10M12 7V3h4M10 21v-5h4v5"/>',
   music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
@@ -81,6 +94,11 @@ const P = {
   cat: '<path d="M5 11V4l4 3.5h6L19 4v7a7 7 0 01-14 0z"/><path d="M9.5 12v.5M14.5 12v.5M10.5 15.5h3"/>',
   rocket: '<path d="M12 15l-3-3c1.5-4.5 4.6-8 10-9 -1 5.4-4.5 8.5-9 10"/><path d="M9 12H5l2.5-3.5H11M12 15v4l3.5-2.5V13M6.5 17.5L4 20"/><circle cx="15" cy="9" r="1.5"/>',
   bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+  // 0.57.7 เจ้าของ: "อิโมจิปรับให้เป็นโลโก้" → ไอคอนเส้นแทน 🎉 😴 😡 🪵
+  party: '<path d="M4 20l4.6-11.2 6.6 6.6z"/><path d="M14.5 3.5v2M19 8h2M17.5 5l1.6-1.6M13 9.5c1.6-1.4 3.6-1.8 5.2-1.2"/>',
+  sleep: '<circle cx="11" cy="13" r="8"/><path d="M7.4 12.6h2.2M12.4 12.6h2.2M9.2 16.4h3.6M16.5 3h3.5l-3.5 4h3.5"/>',
+  angry: '<circle cx="12" cy="12" r="9"/><path d="M7.8 8.8l2.8 1.4M16.2 8.8l-2.8 1.4M9 16.6a4.4 4.4 0 016 0"/>',
+  log: '<ellipse cx="7" cy="14" rx="3" ry="5"/><path d="M7 9h10.5a3 5 0 010 10H7M7 12.6v2.8M12 9v2M15 19v-2"/>',
   devices: '<rect x="3" y="4" width="13" height="16" rx="2"/><rect x="14" y="9" width="7" height="11" rx="1.6"/><path d="M8 17h3"/>',
   more: '<circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
 };
@@ -90,9 +108,10 @@ export const ic = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="c
  *  ค่าที่บันทึกยังเป็นอีโมจิเดิม (ข้อมูลเก่า/เครื่องรุ่นเก่ายังอ่านได้) · ไม่รู้จัก = แสดงตัวเดิม · tint = สีประจำไอคอน (สดตามแอป) */
 export const EMOJI_ICON = {
   '👍': ['thumb', '#1450D8'], '❤️': ['heart', '#E5484D'], '😂': ['laugh', '#E8A21A'], '😮': ['wow', '#E8A21A'], '😢': ['sad', '#3B82C4'],
-  '🔥': ['fire', '#F06A1D'], '✅': ['check', '#12A150'], '🙏': ['thanks', '#7C4DFF'], '👏': ['spark', '#E8A21A'], '💪': ['bolt', '#F06A1D'],
+  '🔥': ['fire', '#F06A1D'], '✅': ['check', '#12A150'], '🙏': ['thanks', '#12A150'], '👏': ['spark', '#E8A21A'], '💪': ['bolt', '#F06A1D'],
   '💬': ['chat'], '✏️': ['edit'], '🛡️': ['shield'], '👑': ['crown'], '🏫': ['school'], '🎸': ['music'], '🎵': ['music'], '👥': ['users'],
   '📚': ['notebook'], '🧪': ['flask'], '🧮': ['calc'], '🌏': ['globe'], '🎨': ['palette'], '⚽': ['ball'], '🏀': ['hoop'], '🎮': ['game'],
+  '🎉': ['party', '#E8A21A'], '😴': ['sleep', '#3B82C4'], '😡': ['angry', '#E2453A'],
   '⭐': ['star'], '🌈': ['rainbow'], '🍀': ['leaf'], '🐱': ['cat'], '🚀': ['rocket'],
 };
 export const iconOf = e => EMOJI_ICON[e]?.[0] || null;
@@ -117,12 +136,317 @@ export const ART = {
 
 /* ---------- ข้อความลอย (มีปุ่มเลิกทำได้) ---------- */
 let toastT;
-export function toast(msg, action) {
+/** opt.ok = ติ๊กเขียวเด้งหน้าข้อความ (ทำเสร็จ/สำเร็จ) · มีปุ่ม = เส้นเวลาที่ยังกดได้ใต้แถบ · แทนอันที่ขึ้นอยู่ = เด้งเบา ๆ ให้รู้ว่าเป็นข้อความใหม่ */
+/** 0.57.16 แบบแจ้งเตือนมือถือ: ปัดขึ้นหรือแตะ = เก็บเลย (ปุ่มในแถบกดได้ตามปกติ) */
+function toastSwipe(el) {
+  let y0 = null, d = 0;
+  const hide = () => hideToast();
+  const reset = () => { y0 = null; el.classList.remove('drag'); el.style.transform = ''; };
+  el.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; y0 = e.clientY; d = 0; el.setPointerCapture?.(e.pointerId); });
+  el.addEventListener('pointermove', e => { if (y0 == null) return; d = e.clientY - y0; el.classList.add('drag'); el.style.transform = `translate(-50%, ${d < 0 ? d : d * .2}px)`; });
+  el.addEventListener('pointerup', () => { if (y0 == null) return; const go = d < -14 || Math.abs(d) < 6; reset(); if (go) hide(); });
+  el.addEventListener('pointercancel', reset);
+}
+/** 0.57.30 แจ้งเตือนซ้อน: อันใหม่มาทับอันที่ยังกด "เลิกทำ" ได้ → อันเก่าไปรออยู่ข้างหลัง (โผล่ขอบล่าง) อันบนหายแล้วกลับมาให้กดต่อ · รอได้ 2 อัน */
+let toastNow = null, toastUnder = [], plates = null;
+function paintPlates(el) {
+  if (!plates) { if (!toastUnder.length) return; plates = [1, 2].map(i => h('div.t-plate', { 'aria-hidden': 'true', style: { '--n': i } })); document.body.append(...plates); void el.offsetWidth; }
+  plates.forEach((p, i) => { p.style.height = el.offsetHeight + 'px'; p.classList.toggle('on', i < toastUnder.length); });
+}
+function showToast(el, t) {
+  const { msg, action, opt, ms } = t;
+  put(el, opt.ok ? h('span.t-ok', { 'aria-hidden': 'true', html: ic('check') }) : h('img.t-app', { src: 'icon-192.png', alt: '', width: 38, height: 38 }), h('span.t-msg', msg),
+    action ? h('button', { onclick: () => { hideToast(); action.run(); } }, action.label) : null,
+    action ? h('i.t-time', { 'aria-hidden': 'true', style: { '--t': ms + 'ms' } }) : null);
+  toastNow = { ...t, until: Date.now() + ms };
+  el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(hideToast, ms);
+  paintPlates(el);
+}
+function hideToast() {
+  const el = $('#toast'); clearTimeout(toastT); toastNow = null; el?.classList.remove('show', 'bump');
+  if (!el || !toastUnder.length) return;
+  setTimeout(() => {
+    if (toastNow || !toastUnder.length) return; // มีอันใหม่ขึ้นมาก่อน = รอต่อ
+    el.style.transition = 'none'; showToast(el, toastUnder.shift());
+    if (!calmMotion()) el.animate([{ transform: 'translate(-50%, 9px) scale(.95)', opacity: 0 }, { transform: 'translate(-50%, 0)', opacity: 1 }], { duration: 260, easing: EASE });
+    void el.offsetWidth; el.style.transition = '';
+  }, 200);
+}
+export function toast(msg, action, opt = {}) {
   let el = $('#toast');
-  if (!el) { el = h('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); document.body.append(el); void el.offsetWidth; } // 0.53.36 ครั้งแรกก็เลื่อนเข้า (ให้เบราว์เซอร์เห็นสถานะซ่อนก่อน)
-  put(el, h('span', msg), action ? h('button', { onclick: () => { el.classList.remove('show'); action.run(); } }, action.label) : null);
-  el.classList.add('show'); clearTimeout(toastT);
-  toastT = setTimeout(() => el.classList.remove('show'), action ? 6000 : Math.max(2600, Math.min(6000, String(msg).length * 70))); // 0.45 ข้อความยาว (เด้งบอกเพื่อนกี่คน) อยู่นานขึ้นให้อ่านทัน
+  if (!el) { el = h('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); toastSwipe(el); document.body.append(el); void el.offsetWidth; } // 0.53.36 ครั้งแรกก็เลื่อนเข้า (ให้เบราว์เซอร์เห็นสถานะซ่อนก่อน)
+  const ms = action ? 6000 : Math.max(2600, Math.min(6000, String(msg).length * 70)), again = el.classList.contains('show'); // 0.45 ข้อความยาว อยู่นานขึ้นให้อ่านทัน
+  const old = again && toastNow?.action && String(toastNow.msg) !== String(msg) ? toastNow : null; // ข้อความเดิมซ้ำ = แทนที่ ไม่ซ้อน
+  if (old) toastUnder = [{ ...old, ms: Math.max(2500, old.until - Date.now()) }, ...toastUnder].slice(0, 2);
+  el.style.transform = '';
+  showToast(el, { msg, action, opt, ms });
+  if (old) { if (!calmMotion()) el.animate([{ transform: 'translate(-50%, -115%)' }, { transform: 'translate(-50%, 0)' }], { duration: 380, easing: 'cubic-bezier(.2,1.15,.35,1)' }); }
+  else if (again) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+}
+
+/* ---------- 0.57.13 ช่องกรอก + ปุ่มคัดลอก ---------- */
+/** ตัวนับอักษรใต้ช่อง: เงียบไว้จนใกล้เต็ม (80%) แล้วบอกที่เหลือ · เต็ม/เกิน = แดง
+ *  ช่องที่ไม่มี maxlength พิมพ์เกินได้ (ข้อความที่วางมาไม่โดนตัดเงียบ ๆ) → ผู้เรียกเช็ก el.value.length เองก่อนบันทึก */
+export function counter(el, max = el.maxLength) {
+  const out = h('small.f-cnt', { 'aria-live': 'polite', hidden: true });
+  const paint = () => {
+    const left = max - el.value.length;
+    out.hidden = left > max * .2; out.classList.toggle('over', left <= 0);
+    out.textContent = left < 0 ? `เกินมา ${-left} ตัว` : left ? `เหลืออีก ${left} ตัว` : `ครบ ${max} ตัวแล้ว`;
+  };
+  el.addEventListener('input', paint); paint();
+  return out;
+}
+/** บอกข้อผิดใต้ช่องหลังกรอกเสร็จ (ออกจากช่อง) ไม่ใช่ระหว่างพิมพ์ · ผิดแล้วแก้ถูก = หายทันที
+ *  check(value) → ข้อความผิด หรือ '' · คืน { err: วางใต้ช่อง, ok(): เช็กตอนกดส่ง + พาไปที่ช่อง } */
+export function inlineCheck(el, check) {
+  const err = h('small.f-err', { id: (el.id || 'f') + '-err', role: 'alert' });
+  const show = msg => { err.textContent = msg; if (msg) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', err.id); } else { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); } return !msg; };
+  el.addEventListener('blur', () => { if (el.value.trim()) show(check(el.value)); });
+  el.addEventListener('input', () => { if (err.textContent) show(check(el.value)); });
+  return { err, ok: () => { const good = show(check(el.value)); if (!good) el.focus(); return good; } };
+}
+/** 0.57.14 ชื่อช่องลอย: ว่าง = ชื่ออยู่กลางช่อง · แตะ/มีข้อความ = ลอยขึ้นมุมบน ไม่หายไปตอนพิมพ์ · คืนกล่องหุ้ม (.setLabel เปลี่ยนชื่อทีหลังได้)
+ *  ลอยขึ้นลงด้วย CSS ล้วน (:placeholder-shown) → ค่าที่โค้ดใส่ให้เองก็ดันชื่อขึ้น · ตัวอย่างในช่องโผล่เฉพาะตอนแตะ ไม่ทับชื่อ
+ *  cls: 'up' = ลอยค้างไว้ (ช่องที่ต้องเห็นคำแนะนำตลอด) · 'mid' = ช่องจัดกลาง (รหัส) */
+export function floatLabel(el, label, cls = '') {
+  if ('placeholder' in el && (!el.placeholder || el.placeholder === label)) el.placeholder = ' ';
+  el.setAttribute('aria-label', label);
+  const l = h('span.fl-l', { 'aria-hidden': 'true' }, label);
+  const box = h('div.fl' + (cls ? '.' + cls : ''), el, l);
+  box.setLabel = t => { l.textContent = t; el.setAttribute('aria-label', t); };
+  return box;
+}
+
+/* ---------- 0.57.14 ปัดแถว (มีปุ่มปกติที่ทำอย่างเดียวกันเสมอ) ---------- */
+let swRow = null, swOn = false;
+/** กำลังปัดแถวอยู่ = แผ่นหน้าแรกต้องไม่ขยับตามนิ้ว (event ถึงแถวก่อนถึง window) */
+export const rowSwiping = () => swOn;
+document.addEventListener('pointerdown', e => { if (swRow && !swRow.li.contains(e.target)) swRow.settle(false); }, true);
+/** ปัดซ้าย = ปุ่มใน back โผล่ · front = เนื้อแถวที่เลื่อน · เปิดได้ทีละแถว · แตะที่อื่น/แตะแถว = ปิด */
+export function swipeRow(li, front, back) {
+  let s = null, x = 0, eat = false;
+  const move = v => { x = v; front.style.transform = v ? `translateX(${v}px)` : ''; };
+  const me = { li, settle(open) {
+    li.classList.remove('swiping'); li.classList.toggle('sw-open', open); back.inert = !open; move(open ? -back.offsetWidth : 0);
+    if (open) { if (swRow && swRow !== me) swRow.settle(false); swRow = me; } else if (swRow === me) swRow = null;
+  } };
+  back.inert = true;
+  li.addEventListener('pointerdown', e => { eat = false; s = e.button || back.contains(e.target) ? null : { id: e.pointerId, x: e.clientX, y: e.clientY, from: x, on: false, last: e.clientX, v: 0, t: e.timeStamp }; });
+  li.addEventListener('pointermove', e => {
+    if (!s || e.pointerId !== s.id) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (!s.on) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) < Math.abs(dy) * 1.3 || (dx > 0 && !s.from) || li.closest('.dragging')) { s = null; return; } // แนวตั้ง = เลื่อน/ลากแผ่น
+      s.on = swOn = true; li.classList.add('swiping'); li.setPointerCapture?.(e.pointerId);
+    }
+    s.v = (e.clientX - s.last) / Math.max(1, e.timeStamp - s.t); s.last = e.clientX; s.t = e.timeStamp;
+    const w = back.offsetWidth, to = Math.min(0, s.from + dx);
+    move(to < -w ? -w + (to + w) * .25 : to); // เลยปุ่มแล้วหนืด
+  });
+  const end = ok => e => {
+    if (!s || e.pointerId !== s.id) return;
+    const d = s; s = null; if (!d.on) return;
+    swOn = false; eat = true;
+    me.settle(!ok ? !!d.from : d.v < -.35 ? true : d.v > .35 ? false : x < -back.offsetWidth / 2);
+  };
+  li.addEventListener('pointerup', end(true)); li.addEventListener('pointercancel', end(false));
+  li.addEventListener('click', e => {
+    if (back.contains(e.target)) { me.settle(false); return; }
+    if (!eat && !x) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!eat) me.settle(false); // แตะเนื้อแถวตอนเปิดค้าง = ปิด · click ที่ตามมาจากการปัด (eat) = ไม่ทำอะไร
+    eat = false;
+  }, true);
+  return li;
+}
+/** คัดลอก + ปุ่มที่กดเปลี่ยนเป็น ✓ คัดลอกแล้ว ครู่หนึ่ง · คืน false = คัดลอกไม่ได้ (ผู้เรียกบอกทางอื่น) */
+const copiedT = new WeakMap();
+export async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); } catch { return false; }
+  if (!btn?.isConnected) { toast('คัดลอกแล้ว', null, { ok: true }); return true; }
+  const was = copiedT.get(btn), kids = was?.kids || [...btn.childNodes]; // กดซ้ำระหว่างโชว์ติ๊ก = นับเวลาใหม่ ไม่จำติ๊กเป็นหน้าเดิม
+  clearTimeout(was?.t);
+  btn.style.minWidth = btn.offsetWidth + 'px'; btn.setAttribute('aria-live', 'polite'); btn.classList.add('copied');
+  btn.replaceChildren(h('span.cp-ok', { 'aria-hidden': 'true', html: ic('check') }), 'คัดลอกแล้ว');
+  copiedT.set(btn, { kids, t: setTimeout(() => { btn.replaceChildren(...kids); btn.style.minWidth = ''; btn.classList.remove('copied'); copiedT.delete(btn); }, 1600) });
+  return true;
+}
+
+/* ---------- 0.57.23 ความลื่น (เจ้าของ: "ทำให้แอปดูสมูทในทุกจุด") ----------
+   แอปวาดหน้าใหม่ทั้งหน้าทุกครั้งที่ข้อมูลเปลี่ยน → ของเคยวาร์ป · glide จำตำแหน่งก่อนวาด แล้วไหลจากที่เดิมไปที่ใหม่ (transform/opacity ล้วน)
+   data-fk = กุญแจของชิ้น (ของเดิม = ไหล · ของใหม่ = ค่อย ๆ ขึ้น · หายไป = ค่อย ๆ จาง) · data-fbox = กล่องที่ชิ้นอยู่ (ที่วางเงาตอนจาง)
+   บล็อกใหญ่ของหน้า (ลูกตรงของ host) ได้กุญแจเองจากชื่อคลาส → มีอะไรแทรกเข้ามา ของข้างล่างไหลลงให้ */
+export const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE = 'cubic-bezier(.2,.8,.2,1)', gliding = new Map(), inGlide = new Set();
+const keyBlocks = host => { const n = {}; for (const el of host.children) if (!el.dataset.fk && el.classList[0]) { const c = el.classList[0]; n[c] = (n[c] || 0) + 1; el.dataset.fk = `§${c}${n[c]}`; } };
+export function glide(root, render, hostOf = r => r) {
+  if (inGlide.has(root)) return render(); // ซ้อนกัน (วาดห้อง → วาดเวที) = นับเป็นครั้งเดียว
+  if (!root?.isConnected || document.hidden || calmMotion() || !root.getClientRects().length) return render();
+  const near = r => r.height && r.bottom > -160 && r.top < innerHeight + 160;
+  // ในแผ่นล่าง: วัดเทียบขอบบนของแผ่น (แผ่นสูง/เตี้ยแบบไหลด้วย smoothHeight พร้อมกัน เวลาเท่ากัน → แถวที่อยู่กับที่ดูนิ่งจริง)
+  const sheet = root.closest('.modal'), top = () => sheet ? sheet.getBoundingClientRect().top : 0;
+  let g = gliding.get(root); // วาดซ้ำก่อนเฟรมถัดไป = ใช้ตำแหน่งที่จำไว้ตัวแรก
+  if (g) cancelAnimationFrame(g.raf);
+  else {
+    g = { was: new Map(), all: new Set(), top: top() }; const host = hostOf(root); if (host) keyBlocks(host);
+    for (const el of root.querySelectorAll('[data-fk]')) { const r = el.getBoundingClientRect(); g.all.add(el.dataset.fk); if (near(r)) g.was.set(el.dataset.fk, { r, el, box: el.parentNode.closest?.('[data-fbox]')?.dataset.fbox }); }
+    gliding.set(root, g);
+  }
+  inGlide.add(root);
+  let out; try { out = render(); } finally { inGlide.delete(root); }
+  g.raf = requestAnimationFrame(() => {
+    gliding.delete(root);
+    const host = hostOf(root); if (!g.was.size || !root.isConnected || !host || /\b(enter|rm-swap)\b/.test(root.className)) return; // เพิ่งเปลี่ยนหน้า = มีท่าเข้าของหน้าอยู่แล้ว
+    keyBlocks(host);
+    const els = [...root.querySelectorAll('[data-fk]')], item = k => k[0] !== '§', now = new Map(els.map(el => [el.dataset.fk, { el, r: el.getBoundingClientRect() }]));
+    const same = els.some(el => !item(el.dataset.fk) && g.all.has(el.dataset.fk)), kept = els.some(el => item(el.dataset.fk) && g.all.has(el.dataset.fk)); // ไม่มีชิ้นเดิมเหลือเลย = เปลี่ยนชุด ไม่ใช่ขยับ
+    const moved = new Map(), shift = top() - g.top;
+    for (const el of els) {
+      const k = el.dataset.fk, w = g.was.get(k), { r } = now.get(k), up = moved.get(el.parentNode.closest('[data-fk]')) || [0, 0];
+      if (!w) { moved.set(el, up); if (!g.all.has(k) && near(r) && (item(k) ? kept : same)) el.animate([{ opacity: 0, transform: 'translateY(6px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: EASE }); continue; }
+      const d = [w.r.left - r.left, w.r.top - r.top + shift]; moved.set(el, d);
+      const x = d[0] - up[0], y = d[1] - up[1];
+      if (near(r) && (Math.abs(x) > 1 || Math.abs(y) > 1) && Math.abs(y) < innerHeight) el.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], { duration: 300, easing: EASE });
+    }
+    if (kept) for (const [k, w] of g.was) {
+      const n = now.get(k); if (!item(k) || !w.box || (n && near(n.r)) || w.r.bottom < 0 || w.r.top > innerHeight) continue;
+      const sel = `[data-fbox="${CSS.escape(w.box)}"]`, box = root.matches(sel) ? root : root.querySelector(sel); if (!box || w.el.isConnected) continue;
+      const b = box.getBoundingClientRect(), o = w.el; delete o.dataset.fk; o.inert = true; o.setAttribute('aria-hidden', 'true'); o.classList.add('fk-bye');
+      Object.assign(o.style, { left: w.r.left - b.left - box.clientLeft + box.scrollLeft + 'px', top: w.r.top - b.top + shift - box.clientTop + box.scrollTop + 'px', width: w.r.width + 'px', height: w.r.height + 'px' });
+      box.append(o); fold(o);
+    }
+  });
+  return out;
+}
+/** 0.57.30 แถว/การ์ดที่ลบ: ยุบขึ้นจากข้างล่าง ใบถัดไปเลื่อนขึ้นมาปิดพอดี (เวลาเดียวกับ glide) */
+function fold(el) {
+  if (calmMotion() || document.hidden) return leave(el);
+  el.inert = true; el.style.pointerEvents = 'none';
+  el.animate([{ clipPath: 'inset(-16px -16px -16px -16px round 20px)', opacity: 1 }, { opacity: .5, offset: .6 }, { clipPath: 'inset(-16px -16px 100% -16px round 20px)', opacity: 0 }], { duration: 280, easing: EASE, fill: 'forwards' });
+  setTimeout(() => el.remove(), 280);
+}
+/** เอาออกแบบค่อย ๆ จาง แล้วค่อยลบจริง */
+export function leave(el, ms = 160) {
+  el.inert = true; el.style.pointerEvents = 'none';
+  if (!document.hidden) el.animate([{ opacity: 1 }, { opacity: 0, ...(calmMotion() ? {} : { transform: 'scale(.98)' }) }], { duration: ms, easing: 'ease-out', fill: 'forwards' });
+  setTimeout(() => el.remove(), ms);
+}
+/** แผ่นล่างสูงขึ้น/เตี้ยลงตามเนื้อหาแบบไหล (กาง "เพิ่มเติม" · ขึ้นข้อผิด · เพิ่ม/ลบแถว) · ดูขนาดจากเนื้อข้างใน แล้วขยับเฉพาะกรอบนอก */
+function smoothHeight(box) {
+  let last = 0, vh = innerHeight, a = null;
+  const step = () => {
+    if (a || !box.isConnected) return;
+    const n = box.offsetHeight, from = last; last = n;
+    if (!from || vh !== innerHeight || Math.abs(n - from) < 3 || !box.classList.contains('show') || document.hidden || calmMotion()) { vh = innerHeight; return; } // คีย์บอร์ดขึ้นลง = ตามจอทันที
+    if (box.getAnimations({ subtree: true }).some(t => /height|grid-template-rows/.test(t.transitionProperty || ''))) return; // ข้างในกางเองอยู่แล้ว = ตามไปทีละเฟรม ไม่ซ้อนสองท่า
+    a = box.animate([{ height: from + 'px' }, { height: n + 'px' }], { duration: 300, easing: EASE });
+    a.onfinish = a.oncancel = () => { a = null; step(); };
+  };
+  const ro = new ResizeObserver(step);
+  for (const el of [...box.querySelector('.mbody').children, ...box.querySelectorAll(':scope > .mfoot')]) ro.observe(el);
+  return () => ro.disconnect();
+}
+
+/* ---------- 0.57.31 สลับธีม: สีใหม่กวาดเป็นวงจากจุดที่แตะ ---------- */
+/** at = ปุ่มที่แตะ · เบราว์เซอร์ไม่รองรับ/ลดการเคลื่อนไหว/ชุดสีมืดยังโหลดไม่เสร็จ = เปลี่ยนทันที */
+export function themeWipe(at, change) {
+  const root = document.documentElement, r = at?.getBoundingClientRect?.();
+  if (!document.startViewTransition || calmMotion() || document.hidden || !r?.width || !document.getElementById('dark-css')?.sheet) return change();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  root.classList.add('theme-swap');
+  let did = false; const run = () => { if (!did) { did = true; change(); } };
+  const t = document.startViewTransition(run);
+  setTimeout(() => { if (!did) { t.skipTransition(); run(); } }, 500); // เบราว์เซอร์ไม่วาดเฟรม (แท็บอยู่ข้างหลัง) = เปลี่ยนเลย ไม่ค้าง
+  t.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  t.finished.finally(() => root.classList.remove('theme-swap'));
+}
+
+/* ---------- 0.57.30 ตัวเลขหมุน + ตัวหนังสือถอดรหัส · เนื้อความจริงอยู่ในหน้าเสมอ ท่าวาดทับด้วย CSS (โปรแกรมอ่านจอ/คัดลอก = ค่าจริง) ---------- */
+const odoAt = new Map(), ODO_MS = 480;
+/** เลขที่เปลี่ยน = หมุนเฉพาะหลักที่เปลี่ยน (เพิ่ม = ขึ้น · ลด = ลง) · key จำค่าเดิม หน้าวาดใหม่กลางทางก็หมุนต่อ */
+export function odo(key, n) {
+  const txt = String(n), now = Date.now(); let s = odoAt.get(key);
+  if (!s) odoAt.set(key, s = { n: txt, was: txt, t: 0 }); else if (s.n !== txt) Object.assign(s, { was: s.n, n: txt, t: now });
+  const age = now - s.t; if (age >= ODO_MS || calmMotion()) return h('bdi.odo', txt);
+  const was = s.was.padStart(txt.length).slice(-txt.length);
+  return h('bdi.odo' + (+s.n < +s.was ? '.dn' : ''), { style: { '--od': -age + 'ms' } }, [...txt].map((c, i) => c === was[i] ? h('bdi', c) : h('bdi.r', { 'data-was': was[i].trim() }, h('bdi', c))));
+}
+/** รหัสห้อง: ตัวอักษรสุ่มวิ่งก่อน แล้วล็อกทีละตัวจากซ้ายไปขวา (ราว 0.7 วิ) · ใช้กับ A–Z 0–9 เท่านั้น (ไทยมีสระ/วรรณยุกต์ สุ่มแล้วเพี้ยน) */
+export function decode(cells) {
+  if (calmMotion() || document.hidden) return;
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', t0 = performance.now(), end = i => 260 + i * 80;
+  cells.forEach(c => c.classList.add('dec'));
+  const t = setInterval(() => {
+    const age = performance.now() - t0; let left = 0;
+    cells.forEach((c, i) => { if (age < end(i) && c.isConnected) { left++; c.dataset.x = abc[Math.random() * abc.length | 0]; } else if (c.classList.contains('dec')) { c.classList.remove('dec'); delete c.dataset.x; c.classList.add('dec-ok'); } });
+    if (!left) clearInterval(t);
+  }, 45);
+  cells.forEach(c => { c.dataset.x = abc[Math.random() * abc.length | 0]; });
+}
+
+/* ---------- 0.57.24 ท่าละเอียด (เจ้าของส่งรายการ "10 High Craft Transitions") ---------- */
+/** เมนูกางออกจากปุ่มที่กด (มุมที่ใกล้ปุ่มเป็นจุดเริ่ม) · at = ปุ่ม · items = [[ไอคอน, ข้อความ, ทำอะไร, คลาส]] · ↑↓ Esc ปุ่มย้อนกลับ แตะข้างนอก = ปิด */
+let popNow = null;
+export function popMenu({ at, title = '', items }) {
+  popNow?.();
+  const prev = document.activeElement, r = at.getBoundingClientRect();
+  const menu = h('div.pmenu', { role: 'menu', 'aria-label': title || 'เมนู' }, title ? h('p', { 'aria-hidden': 'true' }, title) : '',
+    items.filter(Boolean).map(([icon, text, fn, cls = '']) => h('button' + cls, { type: 'button', role: 'menuitem', onclick: () => { close(); setTimeout(fn, 130); } }, h('span', { 'aria-hidden': 'true', html: ic(icon) }), text)));
+  const veil = h('div.pmenu-veil', { onclick: () => close(), oncontextmenu: e => { e.preventDefault(); close(); } });
+  const onKey = e => {
+    const b = [...menu.querySelectorAll('button')], i = b.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1 + b.length, Home: 0, End: b.length - 1, Tab: i + (e.shiftKey ? b.length - 1 : 1) }[e.key];
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (to !== undefined) { e.preventDefault(); e.stopPropagation(); b[to % b.length].focus(); }
+  };
+  function close(fromPop = false) {
+    if (popNow !== close) return;
+    popNow = null; removeEventListener('keydown', onKey, true); if (fromPop !== true) dropBack('pmenu');
+    leave(veil, 130); leave(menu, 130); prev?.isConnected && prev.focus?.({ preventScroll: true });
+  }
+  document.body.append(veil, menu); popNow = close;
+  const W = menu.offsetWidth, H = menu.offsetHeight, side = document.documentElement.dataset.size === 'phone' ? Math.max(0, (innerWidth - 430) / 2) : 0, down = r.bottom + 6 + H <= innerHeight - 12 || r.top < innerHeight - r.bottom;
+  const left = Math.max(side + 10, Math.min(innerWidth - side - 10 - W, r.right - W)), top = Math.max(10, Math.min(innerHeight - 10 - H, down ? r.bottom + 6 : r.top - 6 - H));
+  Object.assign(menu.style, { left: left + 'px', top: top + 'px', transformOrigin: `${r.left + r.width / 2 - left}px ${down ? 0 : H}px` });
+  addEventListener('keydown', onKey, true); pushBack({ pmenu: 1 });
+  menu.querySelector('button')?.focus({ preventScroll: true });
+}
+// สวิตช์: หัวสวิตช์ยืดตอนวิ่ง แบนตอนถึง (ใช้ scale แยก ไม่ตีกับ transform ที่เลื่อนหัว)
+const SQUASH = [{ scale: '1 1' }, { scale: '1.32 .8', offset: .38 }, { scale: '.88 1.1', offset: .72 }, { scale: '1 1' }];
+if (globalThis.MutationObserver) new MutationObserver(list => {
+  for (const { target: el } of list) {
+    if (el.getAttribute('role') !== 'switch' || calmMotion()) continue;
+    const i = el.querySelector('.pin-sw i'), s = i ? null : el.querySelector('.rs-sw') || (el.matches('.rs-sw') ? el : null);
+    (i || s)?.animate(SQUASH, { duration: 340, easing: 'ease-out', ...(i ? {} : { pseudoElement: '::after' }) });
+  }
+}).observe(document.documentElement, { subtree: true, attributeFilter: ['aria-checked'] });
+// แถบเลือกที่ยังไม่มีเม็ดเลื่อน (สมุด): เม็ดวิ่งจากตัวเดิมไปตัวใหม่
+const PILLS = '.nb-seg, .sk-ins-tabs', PICKED = ':is([aria-pressed="true"], [aria-selected="true"])';
+document.addEventListener('click', e => {
+  const box = e.target.closest?.(PILLS), old = box?.querySelector(PICKED); if (!old || calmMotion()) return;
+  const a = old.getBoundingClientRect(), cs = getComputedStyle(old), look = { background: cs.backgroundColor, borderRadius: cs.borderRadius, boxShadow: cs.boxShadow };
+  setTimeout(() => {
+    const now = box.isConnected && box.querySelector(PICKED); if (!now) return;
+    const b = now.getBoundingClientRect(), p = box.getBoundingClientRect(), from = a.left - b.left; if (Math.abs(from) < 2) return;
+    const pill = h('i.pill-fly', { 'aria-hidden': 'true', style: { ...look, left: b.left - p.left - box.clientLeft + box.scrollLeft + 'px', top: b.top - p.top - box.clientTop + 'px', width: b.width + 'px', height: b.height + 'px' } });
+    box.prepend(pill); now.classList.add('pill-in');
+    const done = () => { pill.remove(); now.classList.remove('pill-in'); };
+    pill.animate([{ transform: `translateX(${from}px)`, width: a.width + 'px' }, { transform: 'none', width: b.width + 'px' }], { duration: 280, easing: EASE }).onfinish = done; setTimeout(done, 400);
+  });
+}, true);
+// ปุ่มแม่เหล็ก: เมาส์อยู่บนปุ่มหลัก ปุ่มเอนตามนิดเดียว (ไม่เกิน 5px) · มือถือไม่มีเมาส์ = ไม่ทำอะไร
+const MAG = ':is(.btn.primary, .pbtn.p, .cal-btn, .rm-add, .st-b.p, .me4-sj.add, .cta, .tile):not(:disabled)';
+if (globalThis.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
+  let on = null;
+  const off = () => { if (on) { on.classList.remove('mag'); on.style.translate = ''; on = null; } };
+  document.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || e.buttons || calmMotion()) return off();
+    const b = e.target.closest?.(MAG); if (b !== on) off();
+    if (!b) return;
+    const r = b.getBoundingClientRect(), k = (v, half) => Math.max(-1, Math.min(1, v / half)) * 5, dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    on = b; b.classList.add('mag'); b.style.translate = `${k(dx, r.width / 2).toFixed(1)}px ${k(dy, r.height / 2).toFixed(1)}px`;
+  }, { passive: true });
+  document.addEventListener('pointerleave', off); document.addEventListener('pointerdown', off, true);
 }
 
 /* ---------- ประวัติของเบราว์เซอร์: ปุ่มย้อนกลับของเครื่องปิดกล่อง/ออกจากโหมดโน้ต ---------- */
@@ -130,6 +454,7 @@ let skipPop = 0;
 const backHandlers = [], afterPop = [];
 /** ลงทะเบียนตัวรับปุ่มย้อนกลับ — ตัวที่ลงทีหลังได้ก่อน · คืน true = จัดการแล้ว */
 export const onBack = fn => backHandlers.unshift(fn);
+queueMicrotask(() => setTimeout(() => onBack(() => { if (!popNow) return false; popNow(true); return true; }))); // เมนูกาง: ลงทีหลังทุกหน้า = ได้ก่อน
 window.addEventListener('popstate', e => {
   if (skipPop) { skipPop--; if (!skipPop) afterPop.splice(0).forEach(f => f()); return; }
   for (const fn of backHandlers) if (fn(e)) return;
@@ -153,7 +478,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
   const scrim = h('div.mscrim');
   const box = h('section.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': label || title });
   const prevFocus = document.activeElement;
-  let closed = false;
+  let closed = false, unfit = () => {};
   const api = {
     box, setDirty: fn => { isDirty = fn; },
     close: async (force = false, fromPop = false) => {
@@ -163,7 +488,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
         const ok = await confirmBox({ title: 'ทิ้งข้อความที่พิมพ์ไว้?', body: 'ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อความจะหาย', ok: 'ทิ้ง', cancel: 'กลับไปแก้ต่อ', danger: true });
         if (!ok) return false;
       }
-      closed = true; if (cur === api) cur = null;
+      closed = true; if (cur === api) cur = null; unfit();
       if (!fromPop) dropBack('modal');
       box.classList.remove('show'); scrim.classList.remove('show');
       setTimeout(() => { box.remove(); scrim.remove(); }, 300);
@@ -190,6 +515,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
   document.body.append(scrim, box);
   document.addEventListener('keydown', onKey);
   requestAnimationFrame(() => { box.classList.add('show'); scrim.classList.add('show'); });
+  unfit = smoothHeight(box);
   pushBack({ modal: 1 });
   cur = api;
   return api;
@@ -198,14 +524,26 @@ export const closeModal = (force = true) => cur?.close(force);
 onBack(() => { if (!cur) return false; cur.close(false, true); return true; });
 
 /* ---------- กล่องยืนยัน ---------- */
-export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยกเลิก', danger = false }) {
+/** hold = ลบแล้วกู้ไม่ได้จริง ๆ → ต้องกดค้าง 1.2 วิ (ปล่อยก่อน = ถอย) · คีย์บอร์ดกด Enter/Space ค้างได้ · โปรแกรมอ่านจอ (กดค้างไม่ได้) = แตะสองครั้ง */
+export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยกเลิก', danger = false, hold = false }) {
   return new Promise(resolve => {
-    const done = v => { wrap.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const done = v => { leave(wrap, 140); document.removeEventListener('keydown', onKey, true); resolve(v); };
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
-    const okBtn = h('button.btn' + (danger ? '.danger' : '.primary'), { onclick: () => done(true) }, ok);
+    const okBtn = h('button.btn' + (danger ? '.danger' : '.primary') + (hold ? '.hold' : ''), { type: 'button', onclick: () => hold || done(true) }, hold ? [h('span', `กดค้างเพื่อ${ok}`), h('i.hold-f', { 'aria-hidden': 'true' }, `กดค้างเพื่อ${ok}`)] : ok);
+    if (hold) {
+      let t = 0, armed = false, touched = false;
+      const stop = () => { clearTimeout(t); t = 0; okBtn.classList.remove('on'); };
+      const start = () => { if (t) return; okBtn.classList.add('on'); t = setTimeout(() => { stop(); navigator.vibrate?.(16); done(true); }, 1200); };
+      okBtn.addEventListener('pointerdown', e => { touched = true; if (!e.button) { okBtn.setPointerCapture?.(e.pointerId); start(); } });
+      for (const n of ['pointerup', 'pointercancel', 'blur']) okBtn.addEventListener(n, stop);
+      okBtn.addEventListener('contextmenu', e => e.preventDefault());
+      okBtn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) start(); } });
+      okBtn.addEventListener('keyup', stop);
+      okBtn.addEventListener('click', () => { if (touched) { touched = false; return; } if (armed) return done(true); armed = true; okBtn.querySelector('span').textContent = okBtn.querySelector('.hold-f').textContent = `แตะอีกครั้งเพื่อ${ok}`; });
+    }
     const noBtn = h('button.btn.ghost', { onclick: () => done(false) }, cancel);
     const wrap = h('div.confirm', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'cf-t', onclick: e => { if (e.target === wrap) done(false); } },
-      h('div.cbox', h('h3', { id: 'cf-t' }, title), body ? h('p', body) : '', h('div.row2', noBtn, okBtn)));
+      h('div.cbox', h('h3', { id: 'cf-t' }, title), body ? h('p', body) : '', h('div.row2' + (hold ? '.row-hold' : ''), noBtn, okBtn)));
     document.body.append(wrap);
     document.addEventListener('keydown', onKey, true);
     (danger ? noBtn : okBtn).focus(); // 0.50 ทำแล้วย้อนไม่ได้ (ทิ้ง/ลบ) = โฟกัสปุ่มถอยไว้ก่อน กด Enter พลาดก็ไม่เสียของ
@@ -238,7 +576,7 @@ export function inkOf(color = '#69778F') {
   for (let k = .95; k > 0; k -= .05) { const ink = c.map(v => v * k); if (ratio(ink, bg) >= 4.5) return toHex(ink); }
   return '#000000';
 }
-export const badge = s => h('span.badge', { style: { background: tintOf(s), color: inkOf(s?.color || '#69778F') }, 'aria-hidden': 'true' }, shortOf(s));
+export const badge = s => h('span.badge', { style: { background: tintOf(s), color: inkOf(s?.color || '#69778F'), '--bc': s?.color || '#69778F' }, 'aria-hidden': 'true' }, shortOf(s));
 
 /* ---------- 0.52 ตัวบอก "กำลังรอ" ชุดเดียวทั้งแอป (เจ้าของส่งภาพ 8 แบบมา) ----------
    ใช้เฉพาะที่แอปรอของจริง (เครือข่าย กล้อง การซิงก์) · ทุกแบบมีข้อความให้โปรแกรมอ่านจอ · ลดการเคลื่อนไหว = นิ่ง */
@@ -259,6 +597,25 @@ export function busy(btn, on) {
   btn.classList.toggle('is-busy', on);
   if (on) { btn.style.minWidth = btn.offsetWidth + 'px'; if (!btn.querySelector(':scope > .ld-spin')) btn.prepend(spinner()); }
   else { btn.style.minWidth = ''; btn.querySelector(':scope > .ld-spin')?.remove(); }
+}
+
+/** 0.53.69 เจ้าของ: "ระหว่างกดให้มีการโหลด จะได้ไม่ค้าง/ไม่บัค" — ปุ่มที่เพิ่งแตะ (ภายใน 1.5 วิ) ระหว่างรอเซิร์ฟเวอร์:
+ *  กดซ้ำไม่ได้ (กันส่งซ้ำ) · ปุ่มใหญ่ (.btn/.pbtn) มีวงหมุน · ปุ่มเล็กจางลง · แถบบางบนจอวิ่ง · ใช้ครอบงานที่เรียกหลังบ้านจากการแตะ */
+let lastTap = null, lastTapAt = 0;
+document.addEventListener('pointerdown', e => { lastTap = e.target.closest?.('button, a.pbtn, [role="button"]') || null; lastTapAt = Date.now(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { lastTap = document.activeElement?.closest?.('button, [role="button"]') || null; lastTapAt = Date.now(); } }, true);
+globalThis.sabaiiBusy = run => whileBusy(run); // data/cloud.js เรียกผ่านตัวนี้ทุก rpc (ไม่ import ข้ามชั้น ui ↔ data)
+export async function whileBusy(run) {
+  const b = Date.now() - lastTapAt < 1500 && lastTap?.isConnected ? lastTap : null;
+  lastTap = null; // ใช้ครั้งเดียว · งานถัดไปที่ไม่ได้มาจากการแตะ ไม่ไปล็อกปุ่มเดิม
+  const big = b?.matches('.btn, .pbtn');
+  if (b) { if (big) busy(b, true); else { b.classList.add('is-wait'); b.setAttribute('aria-busy', 'true'); if ('disabled' in b) b.disabled = true; } }
+  topBusy(true);
+  try { return await run(); }
+  finally {
+    topBusy(false);
+    if (b) { if (big) busy(b, false); else { b.classList.remove('is-wait'); b.removeAttribute('aria-busy'); if ('disabled' in b) b.disabled = false; } }
+  }
 }
 
 /** แถบบางบนสุดของจอ = กำลังโหลดของใหม่ทั้งที่หน้ายังโชว์ของเดิมอยู่ (นับซ้อนได้ · โผล่หลังรอ 0.3 วิ ไม่กะพริบตอนโหลดเร็ว) */
@@ -324,7 +681,7 @@ export function netFail({ off = true, what = 'หน้านี้', msg = '', 
     h('span.net-ic', { html: ic(off ? 'cloudoff' : 'info') }),
     h('b', offline ? 'ออฟไลน์อยู่' : off ? 'เน็ตช้าหรือต่อไม่ติด' : fixed ? (msg || 'เปิดไม่ได้') : 'โหลดไม่สำเร็จ'),
     fixed ? '' : h('p', offline ? `${what}จะโหลดเองเมื่อกลับมาออนไลน์ · งานและโน้ตในเครื่องยังใช้ได้ปกติ`
-      : off ? 'เน็ตช้ามากหรือเซิร์ฟเวอร์ยังไม่ตอบ · ลองอีกครั้งได้เลย' : (msg || 'ลองอีกครั้งนะ')),
+      : off ? 'เน็ตช้ามากหรือเซิร์ฟเวอร์ยังไม่ตอบ' : (msg || 'ลองอีกครั้งนะ')),
     btn);
 }
 

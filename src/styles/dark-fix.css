@@ -1,0 +1,61 @@
+/* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
+:root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
+/* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
+.badge { color: color-mix(in oklab, var(--bc, #8A94A8) 45%, #FFFFFF) !important; }
+.list-btn .mi { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
+/* แก้วของธีมสว่างเป็นแสงสะท้อนขาว → บนมืดกลายเป็นฝ้าเทา จึงใช้พื้นเรียบแทน */
+:root { --rg-spec-b: none; --rg-spec: none; }
+#nav, html[data-size="tablet"] #nav { background: none; } #nav > .nav-glass { background: rgba(19,22,29,.9); box-shadow: inset 0 0 0 1px rgba(196,212,255,.14), 0 10px 22px -16px rgba(0,0,0,.6); }
+#nav.lg-on:not(.away) > .nav-glass { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+#nav a[aria-current="page"] svg, #nav.drag a.over svg { filter: none; }
+.pane-home .tile .ta-wave i { background: rgba(255,255,255,.9); }
+/* ปุ่มหลักของห้องใช้สีห้องที่โค้ดใส่มา (เข้มมาก) → ยกให้เห็นบนพื้นมืด */
+.rm2-acts .rm-q.rm-add { background: color-mix(in oklab, var(--tdeep, #0B1B4D) 62%, #6E8BE0); color: #fff; }
+/* กระดาษโน้ตแปะ: สีวิชาเข้ม ตัวหนังสือสว่าง (สูตร oklch(from …) อยู่นอกตัวแปลง) */
+#stage .nitem.sticky { --pp-b: oklch(from var(--c0, #F5C542) .34 .055 h); } body.nt-clean #stage .nitem.sticky { --pp-b: oklch(from var(--c0, #F5C542) .32 .05 h); }
+body.focus-on.nt-clean .npage { background: #080A10; } body.focus-on.nt-clean #stage .nitem:not(.empty) { border-color: #272F3E; }
+:root { --name-l: .8; } /* สีชื่อเพื่อนในแชท (โทนตามคน ความสว่างตามธีม) */
+.sk-sizes i { box-shadow: 0 0 0 1.5px rgba(255,255,255,.45); } /* จุดขนาดปากกาสีเข้มบนแถบมืด */
+/* รูปคนไม่มีภาพ: พื้นพาสเทลตามชื่อ ตัวอักษรต้องเข้ม */
+.rm-face.rm-face.rm-face b { color: #14213F; } .rm-more .rm-face.rm-face.rm-face b { color: #E5EAF4; }
+/* ไอคอนพื้นพาสเทลที่โค้ด/ธีมใส่สีมา */
+.rs-i, #rs-notify .rs-i { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
+/* ปกห้อง/หัวตั้งค่าห้องที่ไม่มีรูป: สีห้องผสมพื้นมืด (เดิมพาสเทลสว่างทั้งแผ่น) */
+#page > .rs-hd:not(.dk), .rm-cover:not(.has-ph) { --tink: #E5EAF4 !important; background: color-mix(in oklab, var(--tb, #8AA4E8) 20%, #13161D); } #page > .rs-hd:not(.dk) .rs-back { background: rgba(255,255,255,.12); color: #E5EAF4; }
+/* หน้าเต็มจอ: พื้นระดับเดียวกับหน้าแอป */
+#login, .ob { background: #080A10; } #login path[fill="#000"] { fill: #FFFFFF; } .obf-s { filter: brightness(1.5) saturate(.8); }
+.si text, .si-box text { fill: currentColor; }
+.rm-cover:not(.has-ph) .rm-cv-bg { background: color-mix(in oklab, var(--tb, #8AA4E8) 20%, #13161D); } .rm-cover:not(.has-ph) :is(.rm-title, .rm-title h1, .rm-pre, .rm-sec) { color: #E5EAF4; }
+#page > .rs-hd:not(.dk) :is(h1, .rs-name, .rs-sub) { color: #E5EAF4; }
+.rs-tile i { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
+body, #boot { background: #080A10; }
+/* แชท: พื้นหลังเข้มกว่าฟองและแถบบน/ล่าง (เดิมแปลงแล้วสว่างกว่า) */
+#chat { background: radial-gradient(circle at 1px 1px, rgba(196,212,255,.07) 1px, transparent 1.5px) 0 0 / 20px 20px, #080A10; } #chat.x .ch-list { background: #080A10; }
+/* ธีมสมุด: ไฮไลต์ชื่องานเหลืองสดใต้ตัวหนังสือสว่างอ่านไม่ออก → เหลืองเข้ม */
+body.nt-book .fpane .ft h2 .ht { background: linear-gradient(100deg, transparent 0 1%, #6A5A1E 2% 97%, transparent 99%) 0 78% / 100% 46% no-repeat; }
+.ch-tag.q { color: #3A2A00; } /* ป้ายเหลืองคงเดิม ตัวหนังสือต้องเข้ม */
+/* ---- 0.57.37 มืดขึ้นและสะอาดขึ้น: การ์ดแยกจากพื้นด้วยเส้นขอบบาง ไม่ใช้เงา (เงาดำบนพื้นดำมองไม่เห็น) ---- */
+:root { --card-shadow-s: inset 0 0 0 1px rgba(255,255,255,.055); --card-shadow: inset 0 0 0 1px rgba(255,255,255,.055); --card-shadow-lift-s: inset 0 0 0 1px rgba(255,255,255,.08); --card-shadow-lift: inset 0 0 0 1px rgba(255,255,255,.08); }
+/* พื้นหลังเมนูซ้าย = พื้นเดียวกับหน้า (เดิมเป็นสีการ์ด ดูเป็นสองโทน) · เมนูลอยเป็นการ์ดใบหนึ่ง */
+html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#sheet.full), html:has(#sheet.full) body { background: #080A10; }
+#nav > .nav-glass { background: rgba(19,22,29,.94); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+/* กล่องจดงาน: สีเต็มขึ้น เห็นเป็นสีของกล่องนั้นจริง ๆ ไม่ใช่เทาอมสี */
+.pane-home .tile[data-art="attach"] { background: #3B2568; box-shadow: none; } .pane-home .tile[data-art="attach"] small { color: #CFC2F7; }
+.pane-home .tile[data-art="type"] { background: #0B4630; box-shadow: none; } .pane-home .tile[data-art="type"] small { color: #A9DCC2; } .pane-home .tile[data-art="speak"] { box-shadow: none; }
+/* ไฟที่ยังไม่ติด = เทาเข้ม */
+.me4-card .me4-fl.off svg path:first-child { fill: #323844; } .me4-card .me4-fl.off svg path:last-child { fill: #444B59; }
+/* โต๊ะใต้กระดาษในหน้างาน: เทาเข้มเรียบ (เดิมพีชแปลงแล้วเป็นน้ำตาลหม่น) */
+#page .kl-wrap .kl-media.m-type { background: #1A1D26; }
+body:is(.nt-photo, .nt-night) .fstep { background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } body:is(.nt-photo, .nt-night) .fstep button { background: rgba(255,255,255,.14); box-shadow: none; }
+/* ---- 0.57.39 ---- */
+.kl-dots button i { background: #7C89A6; } .kl-dots button.on i { background: #3A4560; }
+.pf-tile.txt { background: #1B1F29; color: #E5EAF4; } .pf-bigtxt { background: #1B1F29; color: #E5EAF4; }
+.pf-nudge { background: #13161D; box-shadow: var(--card-shadow); } .pf-nudge > span:first-child { background: #14284A; }
+[data-wall="none"] { background: #080A10; }
+[data-wall="sky"], #chat[data-wall="sky"] { background: #0B1C38; } [data-wall="mint"], #chat[data-wall="mint"] { background: #09231A; } [data-wall="rose"], #chat[data-wall="rose"] { background: #2C111D; }
+[data-wall="lilac"], #chat[data-wall="lilac"] { background: #1D1539; } [data-wall="sand"], #chat[data-wall="sand"] { background: #251C0D; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #16213D; }
+[data-wall="grid"], #chat[data-wall="grid"] { background: linear-gradient(rgba(132,180,254,.11) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(132,180,254,.11) 1px, transparent 1px) 0 0 / 22px 22px, #0A0E18; }
+[data-wall="rule"], #chat[data-wall="rule"] { background: repeating-linear-gradient(transparent 0 29px, rgba(132,180,254,.14) 29px 30px), #0A0E18; }
+[data-wall="photo"], #chat[data-wall="photo"] { background: linear-gradient(rgba(8,10,16,.34), rgba(8,10,16,.34)), var(--wall) center / cover, #16213D; }
+.ch-sw i { background: #23272F; } .ch-sw i.me { background: #0A6CF1; }
+/* dk-39 */
