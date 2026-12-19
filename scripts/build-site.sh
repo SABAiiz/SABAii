@@ -16,6 +16,13 @@ rm -rf dist/app/src/landing
 if command -v node >/dev/null 2>&1; then node scripts/optimize-app.mjs dist/app || { echo 'optimize skipped'; cp index.html dist/app/index.html; cp src/styles/app.css dist/app/src/styles/app.css; }; fi
 # 0.33 แอปเปิดจากชุดที่เก็บในเครื่อง (ไม่รอเน็ต) → ไฟล์ไหนเปลี่ยน ต้องให้ sw.js เปลี่ยนด้วย ไม่งั้นผู้ใช้ไม่ได้รุ่นใหม่
 #   ต่อท้ายชื่อแคชด้วยลายนิ้วมือของไฟล์ทั้งชุด กันลืมขึ้นเลข CACHE
+# 0.70.4 ลายนิ้วมือรายไฟล์ใส่ใน HASHES ของ sw.js → รุ่นใหม่คัดลอกไฟล์ที่ไม่เปลี่ยนจากเครื่อง ไม่โหลดซ้ำ (ชื่อไฟล์ต้องไม่มี " | & \)
+hashes=$(cd dist/app && find . -type f ! -name sw.js | LC_ALL=C sort | while IFS= read -r f; do
+  case "$f" in *[\"\|\&\\]*) continue;; esac
+  printf '"%s":"%s",' "$f" "$(cksum < "$f" | cut -d' ' -f1)"
+done)
+sed -i.bak "s|^const HASHES = {};|const HASHES = {${hashes%,}};|" dist/app/sw.js && rm dist/app/sw.js.bak
+grep -q '^const HASHES = {"' dist/app/sw.js || echo 'sw hashes skipped (every update downloads all files)'
 stamp=$(cd dist/app && find . -type f ! -name sw.js | LC_ALL=C sort | xargs cat | cksum | cut -d' ' -f1)
 sed -i.bak "s|^const CACHE = '\([^']*\)';|const CACHE = '\1-$stamp';|" dist/app/sw.js && rm dist/app/sw.js.bak
 cp -R care dist/care   # แบบสอบถาม "เสียงคนดูแล" (SPU AI Hackathon) → /care/

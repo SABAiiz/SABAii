@@ -29,10 +29,13 @@ const PAGES = {
   me: [() => import('./features/me.js'), 'meView'],
 };
 
-/** 0.33 service worker ให้แอปเปิดจากชุดในเครื่องทันที · รุ่นใหม่ติดตั้งเบื้องหลัง แล้วโหลดใหม่เงียบ ๆ ตอนผู้ใช้สลับออกจากแอป (ไม่สะดุดกลางการใช้) */
+/** 0.33 service worker ให้แอปเปิดจากชุดในเครื่องทันที · รุ่นใหม่ติดตั้งเบื้องหลัง
+ *  0.70.4 เลิกโหลดใหม่ทุกครั้งที่สลับออก: กดถ่ายรูป/เลือกรูป/เข้า Google/แชร์ ก็นับเป็นสลับออก → แอปรีเองหลายรอบต่อวัน (deploy บ่อย)
+ *  ตอนนี้ใช้รุ่นใหม่เมื่อเปิดแอปใหม่ หรือกลับมาหลังออกไปนาน (AWAY_MS) เท่านั้น · หน้าเก่าที่เปิดอยู่ยังใช้ชุดเดิมของมันได้ (PINS ใน sw.js) */
+const AWAY_MS = 30 * 60 * 1000;
 function keepFresh() {
   const sw = navigator.serviceWorker, hadOld = !!sw.controller;
-  let pending = false;
+  let pending = false, hiddenAt = 0;
   sw.register('./sw.js').then(reg => {
     // ค้างแอปไว้นาน (มือถือไม่ปิดแอปจริง) → กลับมาที่แอปเมื่อไหร่ เช็กรุ่นใหม่ด้วย
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg?.update?.().catch?.(() => {}); });
@@ -42,7 +45,10 @@ function keepFresh() {
   // 0.53.68 หน้าเขียน (#sk) เปิดได้จากหน้าวิชา/หน้าหลักด้วย ไม่ใช่แค่ #/book → นับเป็นไม่ว่างเสมอ
   const busy = () => route().name === 'book' || document.querySelector('#sk, .modal, #onboard, .mscrim, #study, #chat, body.has-study-bar, [contenteditable="true"]') ||
     [...document.querySelectorAll('textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file])')].some(el => el.value);
-  document.addEventListener('visibilitychange', () => { if (pending && document.visibilityState === 'hidden' && !busy()) location.reload(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    if (pending && hiddenAt && Date.now() - hiddenAt >= AWAY_MS && !busy()) location.reload();
+  });
 }
 
 /** รับทั้ง #home และ #/home (ลิงก์แบบ artifact ส่งต่อได้เฉพาะ #ชื่อ ธรรมดา) */
