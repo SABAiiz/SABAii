@@ -91,10 +91,7 @@ export function notePane(t, s, notes, timer, act) {
   const bar = h('div.fprog', h('div.fbar', { 'aria-hidden': 'true' }, fill), h('div.ftimes', el, left), ask);
 
   // ปุ่มหลัก (ตำแหน่งเดียวกันทุกสถานะ)
-  const pastExam = todo && t.type === 'exam' && due.n < 0; // 0.71 สอบผ่านไปแล้ว = ไม่มีตัวจับเวลา เหลือปุ่มปิดงาน
-  const ctl = pastExam && act.finish
-    ? h('div.fctl.one', h('button.ffinish', { onclick: act.finish, html: ic('check') + '<span>สอบเสร็จแล้ว</span>' }))
-    : todo
+  const ctl = todo
     ? h('div.fctl.one.has-step', // 0.53 ตั้งเวลาโฟกัสก่อนเริ่ม − 25 + (ทีละ 5 นาที) แบบปุ่มเพิ่มลดในแดชบอร์ดกระจกเข้ม
         act.setPlan ? h('div.fstep', { role: 'group', 'aria-label': 'เวลาโฟกัส' },
           h('button', { onclick: () => act.setPlan(-5), disabled: plan <= 300, 'aria-label': 'ลด 5 นาที', html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg>' }),

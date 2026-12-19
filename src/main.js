@@ -31,7 +31,7 @@ const PAGES = {
 
 /** 0.33 service worker ให้แอปเปิดจากชุดในเครื่องทันที · รุ่นใหม่ติดตั้งเบื้องหลัง
  *  0.70.4 เลิกโหลดใหม่ทุกครั้งที่สลับออก: กดถ่ายรูป/เลือกรูป/เข้า Google/แชร์ ก็นับเป็นสลับออก → แอปรีเองหลายรอบต่อวัน (deploy บ่อย)
- *  0.71.0 ไล่จุดแปลก/ดู AI ทั้งแอป: เอาคำอธิบาย/ตัวอย่าง/ป้ายสอนออก · สอบที่ผ่านไปแล้วไม่ขึ้นใกล้ส่ง ไม่มีตัวจับเวลา · วันส่งบรรทัดเดียว · ปกคลังเป็นหน้าจอจริง · หน้าย่อยไม่มีแถบล่าง
+ *  0.71.0 เจ้าของเลือก 3 ข้อ: ไม่มีป้ายสอนดึงค้างจอ · หัวโน้ต "โน้ต · ติ๊กแล้ว" + ชื่อใต้ไอคอน · ตั้งค่าไม่มีคำอธิบายใต้แถว
  *  ตอนนี้ใช้รุ่นใหม่เมื่อเปิดแอปใหม่ หรือกลับมาหลังออกไปนาน (AWAY_MS) เท่านั้น · หน้าเก่าที่เปิดอยู่ยังใช้ชุดเดิมของมันได้ (PINS ใน sw.js) */
 const AWAY_MS = 30 * 60 * 1000;
 function keepFresh() {
@@ -128,8 +128,7 @@ async function boot() {
     const noteMode = r.name === 'home' && document.body.classList.contains('note-mode');
     // 0.50.23 แถบเมนูด้านข้าง (ไอแพดจอกว้าง) ไม่บังเนื้อหา → ไม่ต้องหลบตอนเลื่อน (เดิมไอคอนหายเหลือแถบขาวเปล่า) · หลบเฉพาะตอนดูโน้ตเต็มจอ
     const side = document.documentElement.dataset.size === 'tablet' && matchMedia('(min-width: 700px)').matches;
-    const sub = r.name === 'task' || (['me', 'room'].includes(r.name) && ['set', 'edit'].includes(r.arg)); // 0.71 หน้าย่อยมีปุ่มกลับแล้ว → ไม่มีแถบล่างทับเนื้อหา
-    nav.classList.toggle('away', (navAway && !side) || noteMode || sub);
+    nav.classList.toggle('away', (navAway && !side) || noteMode);
     nav.querySelectorAll('a').forEach(a => { if (a.dataset.r === here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   };
   const autoHide = el => { let last = 0; el.addEventListener('scroll', () => { const y = el.scrollTop, dy = y - last; last = y; if (Math.abs(dy) < 4) return; const away = dy > 0 && y > 40; if (away !== navAway) { navAway = away; app.updateNav(); } }, { passive: true }); };

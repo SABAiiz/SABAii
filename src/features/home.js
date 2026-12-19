@@ -13,6 +13,7 @@ import { previewBackground } from '../ui/load-art.js';
 import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 import { addTask, addNote, editTask, editNote, noteEl, dropTask, moveDue, viewPhoto } from './add.js';
+import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
 import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
 import { withPhoto } from './account.js';
@@ -626,7 +627,7 @@ function paintClock(clk, at) {
 function renderHome() {
   const keepFocus = document.activeElement?.id === 'home-q';
   const q = hs.q.trim().toLowerCase(), td = today();
-  let list = ranked().filter(t => !(t.type === 'exam' && t.due_date && t.due_date < td)); // 0.71 สอบที่ผ่านไปแล้วไม่ใช่งานใกล้ส่ง
+  let list = ranked();
   const open = list;
   if (hs.day) list = list.filter(t => t.due_date === hs.day);
   if (q) list = list.filter(t => `${t.title} ${t.description || ''} ${subj(t.subject_id).name}`.toLowerCase().includes(q));
@@ -768,6 +769,7 @@ function taskRow(t, i) {
 /* ปุ่มเพิ่มงาน (0.9.3 · 0.50.19 กลับเป็น 4 กล่อง): แต่ละกล่องมีภาพเล่าเรื่องของตัวเอง แบบหน้าแนะนำ
    พูด = กรมท่า คลื่นเสียงนิ่ง · แนบรูป = รูปตัวอย่าง 3 ใบซ้อนกัน · พิมพ์ = ช่องพิมพ์ที่พิมพ์ตัวอย่างเอง · ถ่ายรูป = ช่องเล็งกล้องบนรูปกระดาน */
 /** ความดังของเสียงพูดหนึ่งช่วง (พยางค์ขึ้นลง + เว้นหายใจ) ใช้วาดคลื่นในกล่อง "พูด" */
+const TYPE_EX = ['ฟิสิกส์ สอบย่อย อ.หน้า', 'อังกฤษ ท่องศัพท์ ส่งศ.', 'คณิต ใบงาน 7 ส่งพน.'];
 let typeTimer = 0;
 const VOICE = [.18, .32, .58, .9, .66, .4, .74, .52, .22, .1, .26, .62, 1, .78, .46, .7, .38, .16];
 /** รูปตัวอย่างในกล่อง "แนบรูป" — ใช้รูปชุดเดียวกับหน้าแนะนำเสมอ (ไม่ดึงโน้ตที่ผู้ใช้บันทึกไว้มาโชว์ — เจ้าของสั่ง) */
@@ -776,13 +778,23 @@ function tileArt(art) {
   if (art === 'speak') return h('span.ta.ta-speak', h('span.ti-ic', { html: ic('mic') }), h('span.ta-wave', VOICE.map(a => h('i', { style: { '--a': a } }))));
   if (art === 'attach') return h('span.ta.ta-attach', ['board', 'notes', 'chalk'].map((name, i) => h('i', { style: { backgroundImage: previewBackground(name), '--k': i } })));
   // พิมพ์: ช่องพิมพ์จำลองที่พิมพ์ตัวอย่างเองทีละตัว (สอนว่าพิมพ์สั้น ๆ ก็พอ) · หยุดตอนจอซ่อน/อยู่หน้าอื่น · ลดการเคลื่อนไหว = ขึ้นข้อความเต็มนิ่ง ๆ
-  if (art === 'type') { // 0.71 ช่องเปล่า + เคอร์เซอร์ (ไม่พิมพ์ตัวอย่างเอง)
+  if (art === 'type') {
+    const out = h('span.ta-txt'), wrap = h('span.ta.ta-type', h('span.ta-in', out, h('i.ta-caret')));
     clearInterval(typeTimer);
-    return h('span.ta.ta-type', h('span.ta-in', h('span.ta-txt'), h('i.ta-caret')));
+    const ex = [exampleLine(visibleSubjects()).replace(/^เช่น /, ''), ...TYPE_EX]; // ประโยคแรกใช้วิชาของนักเรียนเอง (กฎอยู่ที่ domain/parse.js เทสต์ได้)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) out.textContent = ex[0];
+    else { let e = 0, c = 0; typeTimer = setInterval(() => {
+      if (!out.isConnected) return clearInterval(typeTimer);
+      if (document.hidden || isNoteMode() || !$('#page').hidden) return;
+      const w = [...ex[e]];
+      if (c <= w.length) out.textContent = w.slice(0, c++).join('');
+      else if (c++ > w.length + 18) { c = 0; e = (e + 1) % ex.length; }
+    }, 90); }
+    return wrap;
   }
   return h('span.ta.ta-shoot', { style: { backgroundImage: previewBackground('chalk') } }, h('span.ta-vf'), h('span.ti-ic', { html: ic('camera') }));
 }
-const tile = (art, name, sub, onclick) => h('button.tile', { onclick, 'data-art': art, 'aria-label': `${name} — ${sub}` }, tileArt(art), h('b', name)); // 0.71 ไม่มีคำอธิบายใต้ชื่อปุ่ม
+const tile = (art, name, sub, onclick) => h('button.tile', { onclick, 'data-art': art, 'aria-label': `${name} — ${sub}` }, tileArt(art), h('b', name), h('small', sub));
 /** รูปย่อจากรูปโน้ตล่าสุดของงาน (ไม่มีรูป = ใช้ป้ายวิชาเดิม) */
 const thumbOf = (t, eager) => {
   const img = notesOf(t.id).findLast(n => n.kind === 'image' && n.blob);

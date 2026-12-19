@@ -1,6 +1,0 @@
-/* ทดลองเท่านั้น (ยังไม่ผูกกับ index.html) — 5 ข้อเรื่องสีจาก mockups/sabaii-audit-*.jpg รอเจ้าของเลือก */
-.pane-home h1.big .g { background: none; color: var(--ink, #141A33); -webkit-background-clip: border-box; background-clip: border-box; }
-#nav::before { background: #141A33 !important; box-shadow: none !important; }
-#nav a[aria-current="page"], #nav a[aria-current="page"] span { color: #fff !important; }
-.hb-dic.me { background: #0A6CF1; }
-.rs-tile i, .rs-i, .mi, .rm-pki { --mb: #EEF0F5 !important; --mc: #3B4A6B !important; }

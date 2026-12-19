@@ -130,15 +130,16 @@ export function shareText(res) {
 function addPick() {
   const room = rm.view?.room; if (!room) return;
   const go = kind => async () => { closeModal(); const { addTask } = await import('./add.js'); setTimeout(() => addTask(kind, '', { room: room.id }), 300); };
-  const tile = (cls, icon, label, sub, fn) => h('button.rm-pk' + cls, { onclick: fn, 'aria-label': label }, h('span.rm-pki', { html: ic(icon) }), h('b', label)); // 0.71 ไม่มีคำอธิบาย/ตัวอย่างใต้ปุ่ม
+  const tile = (cls, icon, label, sub, fn) => h('button.rm-pk' + cls, { onclick: fn }, h('span.rm-pki', { html: ic(icon) }), h('b', label), h('small', sub));
   openModal({ title: `เพิ่มงานให้ ${room.name}`, body: h('div.rm-pick',
+    h('p.muted', 'จดแบบไหนก็ได้ · เข้าห้องนี้ และใส่ในงานฉันด้วย'),
     h('div.rm-pkgrid',
       tile('.pk-cam', 'camera', kindOf() === 'class' ? 'ถ่ายรูปกระดาน' : 'ถ่ายรูป', 'เร็วที่สุด', go('camera')),
       tile('.pk-mic', 'mic', 'พูด', 'พูดเอง หรือฟังครู', go('voice')),
       tile('.pk-txt', 'text', 'พิมพ์', 'เช่น "คณิต ใบงาน 7 ส่งศ."', go('text')),
       tile('.pk-img', 'img', 'แนบรูป', 'จากอัลบั้ม · แชท', go('photo'))),
     h('button.linkbtn.rm-pkmore', { id: 'rm-add-detail', onclick: () => { closeModal(); setTimeout(addSheet, 320); } },
-      kindOf() === 'class' ? 'แบบละเอียด' : kindOf() === 'club' ? 'เพิ่มนัด' : 'แบ่งว่าใครทำ')) });
+      kindOf() === 'class' ? 'แบบละเอียด (เลือกว่ารู้มาจากไหน)' : kindOf() === 'club' ? 'เพิ่มนัด · แบบละเอียด' : 'แบ่งว่าใครทำ · แบบละเอียด')) });
 }
 
 /** 0.52 ดึงลงเพื่อโหลดใหม่ (main.js) */
@@ -1131,7 +1132,7 @@ function settingsView(root) {
     head ? [h('p.rs-grp', 'ห้อง · เฉพาะหัวห้อง'), h('div.rs-list',
       row('edit', 'ชื่อห้อง', null, h('span.rs-v', room.name), renameSheet, { id: 'rs-rename' }),
       row('grid', 'ประเภท', null, h('span.rs-v', KINDS[kindOf()].label), kindSheet, { id: 'rs-kind' }),
-      row('lock', 'รหัสเชิญ', 'แตะเพื่อเปลี่ยน', h('span.rs-code', { 'aria-label': 'รหัส ' + room.code.split('').join(' ') }, room.code.split('').map(c => h('span', c))), resetCode, { id: 'rs-code' }))]
+      row('lock', 'รหัสเชิญ', 'แตะเพื่อเปลี่ยน · รหัสเก่าจะใช้ไม่ได้', h('span.rs-code', { 'aria-label': 'รหัส ' + room.code.split('').join(' ') }, room.code.split('').map(c => h('span', c))), resetCode, { id: 'rs-code' }))]
       : role === 'mod' ? [h('p.rs-grp', 'ดูแลห้อง'), h('div.rs-list', row('shield', 'สมาชิกและยศ', 'ตั้งคนจด · ปิดสิทธิ์ · เอาออก', null, membersSheet))] : '',
     h('p.rs-grp', 'ห้องอื่น'),
     h('div.rs-list', row('plus', 'เข้าห้องอื่น / สร้างห้องใหม่', `อยู่ได้สูงสุด 10 ห้อง · ตอนนี้ ${rm.rooms?.length || 1} ห้อง`, null, addRoomSheet, { id: 'rs-add' })),
