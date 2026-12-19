@@ -12,3 +12,4 @@ study.jpg       https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e
 math.jpg        https://images.unsplash.com/photo-1635070041078-e363dbe005cb
 note-photo.jpg (assets/landing/) = รูปที่ถ่ายเองในห้องเรียนจริง
 แทนด้วยรูปห้องเรียนไทยที่ถ่ายเองได้ทุกเมื่อ: ใช้ชื่อไฟล์เดิม
+room/*.webp (assets/room/) = sheet/chalk/math ด้านบน ครอปแนวตั้ง 300×400 ใช้ในหน้า "ยังไม่มีห้อง"

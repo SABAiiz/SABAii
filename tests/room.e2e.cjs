@@ -178,13 +178,14 @@ async function main() {
   check('เมนูล่าง: ช่องที่ 3 = ห้อง (ไม่มีสมุดแล้ว)', await page.locator('#nav a[data-r="room"]').innerText() === 'ห้อง' && await page.locator('#nav a[data-r="notebook"]').count() === 0);
   await navTo('room');
   await page.waitForSelector('.rm-join0');
-  check('0.66 ยังไม่มีห้อง → หน้าเข้าห้อง: ช่องรหัส + ปุ่มเข้า + สร้างห้องใหม่', await page.locator('#rm-code0').count() === 1 && await page.locator('#rm-join0-go').count() === 1 && await page.locator('#rm-create0').count() === 1 && await page.locator('#nav a[data-r="room"][aria-current="page"]').count() === 1);
+  check('0.66.1 ยังไม่มีห้อง → รูปงาน 3 ใบ + "คนเดียวจด ทั้งห้องได้งาน" + สแกน QR/ใส่รหัส + สร้างห้อง', await page.locator('.rm-j0pics img').count() === 3 && (await page.locator('.rm-join0 h2').innerText()).includes('ทั้งห้องได้งาน') && await page.locator('#rm-join0').count() === 1 && await page.locator('#rm-create0').count() === 1 && await page.locator('#nav a[data-r="room"][aria-current="page"]').count() === 1 && await page.evaluate(() => [...document.querySelectorAll('.rm-j0pics img')].every(i => i.complete && i.naturalWidth > 0)));
   await shot('room-1-empty');
 
   // รหัสผิด
 
-  await page.fill('#rm-code0', 'zzzzz9'); await page.click('#rm-join0-go'); await wait(400);
-  check('รหัสผิด → บอกว่าไม่เจอห้อง (ตัวพิมพ์เล็กกลายเป็นใหญ่)', (await toastText()).includes('ไม่เจอห้องนี้') && await page.inputValue('#rm-code0') === 'ZZZZZ9');
+  await page.click('#rm-join0'); await wait(400); await page.fill('#rm-code', 'zzzzz9'); await page.click('#rm-join-go'); await wait(400);
+  check('รหัสผิด → บอกว่าไม่เจอห้อง (ตัวพิมพ์เล็กกลายเป็นใหญ่)', (await toastText()).includes('ไม่เจอห้องนี้') && await page.inputValue('#rm-code') === 'ZZZZZ9');
+  await page.keyboard.press('Escape'); await wait(350);
 
 
   // สร้างห้อง
