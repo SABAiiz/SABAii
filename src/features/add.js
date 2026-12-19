@@ -300,7 +300,33 @@ export async function replacePhoto(a) {
   } catch (e) { toast(e.message || 'บันทึกรูปไม่สำเร็จ'); }
   finally { URL.revokeObjectURL(img.url); }
 }
-export const deletePhoto = a => dropNote(a);
+/** 0.72 ทำรูปให้ชัด (Rust · enhance.js) → ใส่แทนที่เดิม · คืน { now, undo } */
+async function clearPhoto(a) {
+  const img = await (await import('./enhance.js')).enhancePhoto(a.blob);
+  const n = await app.store.addAttachment(a.task_id, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type });
+  const now = await app.store.updateAttachment(n.id, { created_at: a.created_at }) || n;
+  const gone = await app.store.removeAttachment(a.id);
+  return { now, undo: async () => { await app.store.restoreAttachment(gone); await app.store.removeAttachment(now.id); return gone; } };
+}
+/** ปุ่มใต้รูปโน้ตเต็มจอ: ทำให้ชัด · เปลี่ยนรูป · ลบ · after = วาดรายการรูปข้างหลังใหม่ */
+export function photoActions(a, after = () => {}) {
+  let cur = a;
+  return [
+    globalThis.WebAssembly && { label: 'ทำให้ชัด', icon: 'sun', run: async (close, { img, btn }) => {
+      if (!cur.blob) return toast('รูปนี้ยังโหลดไม่เสร็จ รอสักครู่');
+      btn.disabled = true; busy(btn, true);
+      await new Promise(r => setTimeout(r, 30)); // ให้ปุ่มขึ้นว่ากำลังทำก่อน (ตัวคำนวณใช้เครื่องเต็มที่ช่วงสั้น ๆ)
+      const show = x => { cur = x; after(); if (!img.isConnected) return; img.src = urlOf(x); img.animate?.([{ opacity: .35 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }); };
+      try {
+        const { now, undo } = await clearPhoto(cur); show(now);
+        toast('ทำรูปให้ชัดแล้ว', { label: 'เลิกทำ', run: async () => { try { show(await undo()); btn.disabled = false; } catch (e) { toast(e.message || 'คืนรูปเดิมไม่สำเร็จ'); } } });
+      } catch { btn.disabled = false; toast('ทำรูปนี้ให้ชัดไม่สำเร็จ ลองอีกครั้ง'); }
+      finally { const off = btn.disabled; busy(btn, false); btn.disabled = off; }
+    } },
+    { label: 'เปลี่ยนรูป', icon: 'camera', run: async close => { close(); await replacePhoto(cur); after(); } },
+    { label: 'ลบ', icon: 'trash', run: async close => { if (await dropNote(cur, after)) close(); } },
+  ].filter(Boolean);
+}
 
 /** 0.53.72 "เพิ่มเติม" กาง/พับแบบลื่น (เดิม <details> โผล่ทันที) · ความสูงเลื่อนด้วย grid-template-rows 0fr → 1fr */
 function moreFields(...kids) {
@@ -436,9 +462,7 @@ export function noteEl(a, i = 0, all = null, eager = false) {
     // รูปเต็มกรอบ (ตัดขอบส่วนเกิน · เจ้าของสั่ง 26 พ.ย.) — แตะเพื่อดูทั้งใบไม่ตัดขอบ
     const src = urlOf(a, true);
     return h('div.nitem.photo.' + tilt, { style: { '--src': `url("${src}")` } },
-      h('button.zoom', { 'aria-label': 'ดูรูปเต็มจอ · เปลี่ยนหรือลบรูปได้', onclick: () => viewPhoto(urlOf(a), undefined, { actions: [
-        { label: 'เปลี่ยนรูป', icon: 'camera', run: close => { close(); replacePhoto(a); } },
-        { label: 'ลบ', icon: 'trash', run: async close => { if (await deletePhoto(a)) close(); } }] }) }, h('img', { src, alt: 'รูปโน้ตของงาน', loading: eager ? 'eager' : 'lazy', decoding: 'async' }), h('span.nexp', { 'aria-hidden': 'true', html: ic('expand') })), when);
+      h('button.zoom', { 'aria-label': 'ดูรูปเต็มจอ · เปลี่ยนหรือลบรูปได้', onclick: () => viewPhoto(urlOf(a), undefined, { actions: photoActions(a) }) }, h('img', { src, alt: 'รูปโน้ตของงาน', loading: eager ? 'eager' : 'lazy', decoding: 'async' }), h('span.nexp', { 'aria-hidden': 'true', html: ic('expand') })), when);
   }
   // โน้ตตัวอักษร (0.38): สั้น = ตัวใหญ่กลางการ์ดแบบโพสต์ข้อความ · ยาว = ตัวเล็กลงอ่านสบาย
   const txt = (a.text || '').trim(), lines = txt.split('\n').length;
@@ -465,7 +489,7 @@ export function viewPhoto(src, alt = 'รูปโน้ตของงาน', 
   const img = h('img', { src, alt, draggable: 'false' });
   const box = h('div.viewer', { role: 'dialog', 'aria-label': 'รูปเต็มจอ · ใช้สองนิ้วซูม' }, img,
     h('button.fab', { 'aria-label': 'ปิด', html: ic('close'), onclick: e => { e.stopPropagation(); close(); } }),
-    actions.length ? h('div.vacts', actions.map(x => h('button', { type: 'button', onclick: e => { e.stopPropagation(); x.run(close); }, html: ic(x.icon) + `<span>${x.label}</span>` }))) : '');
+    actions.length ? h('div.vacts', actions.map(x => h('button', { type: 'button', onclick: e => { e.stopPropagation(); x.run(close, { img, btn: e.currentTarget }); }, html: ic(x.icon) + `<span>${x.label}</span>` }))) : '');
   const MAX = 6;
   let z = 1, x = 0, y = 0;
   const pts = new Map();

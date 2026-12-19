@@ -10,7 +10,7 @@
 //   ผู้ใช้อาจเป็นเด็ก: ทุกอย่างปิดไว้ก่อน · กล้อง/จอถามก่อนครั้งแรก · มีป้ายแดง "เปิดอยู่" · ปิดเสียง/ซ่อนภาพรายคนได้ · คนที่บล็อกไว้ไม่ต่อด้วย
 import { h, ic, put, toast, openModal, closeModal, onBack, pushBack, dropBack, confirmBox, copyText, glide } from '../ui/kit.js';
 import { isBlocked } from './safety.js';
-import { isNative } from '../native.js';
+import { isNative, webBase } from '../native.js';
 
 const KEY = 'sabaii-study';
 // อีโมจิจริง (ไม่แปลงเป็นไอคอน) · ฝั่งรับรับเฉพาะชุดนี้ — 3 ตัวแรกคือชุดเดิม เครื่องที่ยังไม่อัปเดตส่งมาก็ยังขึ้น
@@ -615,7 +615,7 @@ function screenHelp() {
     h('p.st-how', phone ? 'เปิดห้องอ่านใน Chrome หรือ Edge บนคอมพิวเตอร์ แล้วกดแชร์จอ หรือส่งเป็นภาพหน้าจอจากเครื่องนี้ก็ได้'
       : 'เปิดลิงก์ห้องนี้ใน Chrome หรือ Edge แล้วกดแชร์จออีกครั้ง ถ้าใช้ Mac ให้อนุญาต "การบันทึกหน้าจอ" ในการตั้งค่าระบบก่อน'),
     h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); pickPic(); } }, h('span', { html: ic('img') }), h('i.st-l', 'ส่งภาพหน้าจอแทน', h('small', phone ? 'เลือกภาพที่แคปไว้' : 'หรือกด Win + Shift + S แล้ววาง (Ctrl + V) ในห้องนี้'))),
-    h('button', { type: 'button', onclick: async e => { if (!await copyText(location.origin + location.pathname + '#/room', e.currentTarget)) toast('คัดลอกไม่ได้'); } }, h('span', { html: ic('link') }), 'คัดลอกลิงก์ไปเปิดในคอม'),
+    h('button', { type: 'button', onclick: async e => { if (!await copyText(webBase() + '#/room', e.currentTarget)) toast('คัดลอกไม่ได้'); } }, h('span', { html: ic('link') }), 'คัดลอกลิงก์ไปเปิดในคอม'),
     phone ? '' : h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); setAv('scr', true); } }, h('span', { html: SVG.scr }), 'ลองอีกครั้ง'),
     h('button.cancel', { type: 'button', onclick: close }, 'ปิด'));
 }

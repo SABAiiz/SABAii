@@ -5,6 +5,7 @@
 //   ของคนอื่น: เห็นเฉพาะที่เขาแชร์ (ถ้ามีสิทธิ์) · ปุ่มเพื่อน: แอดเพื่อน → ส่งคำขอแล้ว → (อีกฝ่าย) ยอมรับ → เพื่อนกัน
 //   หลังบ้าน: supabase/migrations/20261201_0007_profiles_social.sql
 import { h, ic, put, toast, openModal, closeModal, confirmBox, skeleton, bone, topBusy, pageSkeleton, netFail, onNet, copyText, counter, inlineCheck, floatLabel, popMenu, pushBack, dropBack, onBack, calmMotion } from '../ui/kit.js';
+import { webBase } from '../native.js';
 /** 0.52 โครงระหว่างรอ: หัวโปรไฟล์ (รูป + ชื่อ + ตัวเลข) แล้วตารางโน้ต · แถวเพื่อน */
 const gridBones = n => h('div.ld-grid', Array.from({ length: n }, () => bone('auto', 0)));
 const profileSkeleton = () => pageSkeleton('กำลังเปิดโปรไฟล์',
@@ -154,7 +155,7 @@ function swipeTabs() {
 
 /** 0.53.69 ปุ่มคู่ที่สองของโปรไฟล์เพื่อน (ให้แถวปุ่มเป็น 2 ปุ่มเหมือนโปรไฟล์ของฉัน): ส่งลิงก์โปรไฟล์ให้คนอื่น */
 function shareBtn(c) {
-  const url = location.origin + location.pathname + '#/profile/' + (c.username ? '@' + c.username : c.id);
+  const url = webBase() + '#/profile/' + (c.username ? '@' + c.username : c.id);
   return h('button.pbtn', { id: 'pf-link', onclick: async e2 => {
     const btn = e2.currentTarget;
     try { if (navigator.share) await navigator.share({ title: c.name, url }); else if (!await copyText(url, btn)) throw new Error('copy'); }
@@ -303,7 +304,7 @@ export async function friendsSheet() {
         put(found, (r || []).length ? r.map(p => row(p, p.relation === 'self' ? h('small.muted', 'คุณ') : friendBtn(p, refreshAll)))
           : h('p.muted', 'ไม่เจอชื่อนี้'));
       }, 300); } });
-  const link = c?.username ? new URL('/app/#/profile/@' + c.username, location.origin).href : '';
+  const link = c?.username ? new URL('/app/#/profile/@' + c.username, webBase()).href : '';
   openModal({ title: 'เพื่อน', body: h('div.pf-friends',
     c?.username ? h('div.pf-mycard', face(c, 56, true), h('span', h('b', '@' + c.username), h('small', 'ส่งชื่อนี้ให้เพื่อน แล้วให้เพื่อนกดแอด')),
       h('a.pbtn.p', { href: 'https://line.me/R/share?text=' + encodeURIComponent(`แอดเป็นเพื่อนใน SABAii นะ @${c.username}\n${link}`), target: '_blank', rel: 'noopener' }, 'ส่ง LINE'))

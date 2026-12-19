@@ -3168,30 +3168,6 @@ body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-c
 .rm-sbar { background: #302D38; }
 .rm-sbar i { background: #1F8A5B; }
 .rm-sentbar > b { color: #68CA97; }
-.rm-story-modal { background: #0B0A12; color: #fff; }
-.sy-bars i { background: rgba(255,255,255,.28); }
-.sy-bars i > b { background: #13161D; }
-.sy-who b { color: #fff; }
-.sy-who small { color: rgba(255,255,255,.7); }
-.sy-count { color: rgba(255,255,255,.7); }
-.sy-x { background: rgba(255,255,255,.14); color: #fff; }
-.sy-stage { background: #000; }
-.sy-ph { background: center / contain no-repeat; }
-.sy-stage.txt { background: #13161D; }
-.sy-note { color: #EBECF6; }
-.sy-note p { color: #C6C5CF; }
-.sy-prev, .sy-next { background: none; }
-.sy-sj, .sy-due { background: rgba(255,255,255,.16); color: #fff; }
-.sy-due.hot { background: var(--error-b, #E2453A); }
-.sy-title { color: #fff; }
-.sy-sent { color: rgba(255,255,255,.72); }
-.sy-done { background: rgba(255,255,255,.16); color: #fff; }
-.sy-done.on { background: #1F8A5B; }
-.sy-mine { background: #13161D; color: #E5EAF4; }
-.sy-mine.on { background: rgba(255,255,255,.16); color: #fff; }
-.sy-rsvp button { background: rgba(255,255,255,.16); color: #fff; }
-.sy-rsvp button[aria-pressed="true"] { background: #13161D; color: #E5EAF4; }
-.sy-ask { background: none; border: 1px solid rgba(255,255,255,.32); color: rgba(255,255,255,.82); }
 .rm-j0pics span { background: #13161D; border: 4px solid #13161D; box-shadow: 0 14px 30px -14px rgba(0,0,0,0.378); }
 .rm-j0pics .c { box-shadow: 0 18px 34px -14px rgba(0,0,0,0.45); }
 .rm-join0 h2 { color: #E5EAF4; }
@@ -3277,6 +3253,51 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 #page .kl-wrap .kl-card.is-done .kl-chip.tn-done span { color: #72C898; }
 #page .me6-stat.zero b { color: #979BA2; }
 #page .me6-wk small, #page .me6-wk i.fu { color: #A6AAB2; }
+.sy-ring small { color: #ABAFB7; }
+.sy-ring small.new { color: var(--ink-f); }
+.sy-me .sy-r { box-shadow: none; }
+.sy-add { background: #0A6CF1; color: #fff; box-shadow: 0 0 0 3px #312C3B; }
+html .modal.rm-story-modal { background: none; box-shadow: none; }
+.sy-v { outline: none; }
+.sy-dim { background: #0B0A12; }
+.sy-cube { color: #fff; }
+.sy-p { background: #0B0A12; }
+.sy-stage { background: #14121F; }
+.sy-bl { background: center / cover no-repeat; filter: blur(28px) brightness(.55); }
+.sy-ph { background: center / contain no-repeat; }
+.sy-stage::after { background: linear-gradient(180deg, rgba(0,0,0,.5), transparent 130px, transparent calc(100% - 320px), rgba(0,0,0,.72)); }
+.sy-stage.txt { background: color-mix(in oklab, var(--c) 62%, #0B1B4D); }
+.sy-stage.txt::after { background: none; }
+.sy-note p { color: rgba(255,255,255,.9); }
+.sy-prev, .sy-next { background: none; }
+.sy-bars i { background: rgba(255,255,255,.36); }
+.sy-bars i > b { background: #fff; }
+.sy-by { background: none; color: #fff; }
+.sy-who small { color: rgba(255,255,255,.85); }
+.sy-x { background: none; color: #fff; }
+.sy-sj, .sy-due { background: #fff; color: #0B1B4D; }
+.sy-due { background: rgba(0,0,0,.5); color: #fff; }
+.sy-due.hot { background: #D92D20; color: #fff; }
+.sy-sub { color: rgba(255,255,255,.9); }
+.sy-sent { background: none; color: #fff; }
+.sy-faces .rm-face { box-shadow: 0 0 0 2px rgba(0,0,0,.45); }
+.sy-done { background: #fff; color: #0B1B4D; }
+.sy-done.on { background: #17764B; color: #fff; }
+.sy-mine { background: rgba(0,0,0,.42); color: #fff; }
+.sy-rsvp button { background: rgba(0,0,0,.42); color: #fff; }
+.sy-rsvp button[aria-pressed="true"] { background: #fff; color: #0B1B4D; }
+.sy-ask { border: 1.5px solid rgba(255,255,255,.75); background: rgba(0,0,0,.25); color: #fff; outline: none; }
+.sy-ask::placeholder { color: rgba(255,255,255,.92); }
+.sy-ico { background: none; color: #fff; }
+.sy-heart.on { color: #FF4D67; }
+.sy-heart.on svg path { fill: currentColor; }
+.sy-send { background: none; color: #fff; }
+.sy-emo button { background: none; }
+.sy-v :is(button, a):focus-visible { outline: 2px solid #fff; }
+.sy-ask:focus { border-color: #fff; background: rgba(0,0,0,.45); }
+@media (min-width: 700px) {
+.sy-arr { background: rgba(255,255,255,.16); color: #fff; }
+}
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3363,3 +3384,5 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .pane-home .tile[data-art="shoot"] small { color: #F6C8A8; }
 .pane-home .ta-shoot::before { background: linear-gradient(180deg, rgba(90,42,18,.1), #5A2A12 98%); }
 .pane-home .ta-shoot .ti-ic { background: rgba(90,42,18,.85); color: #fff; }
+/* 0.71 วงสตอรี่: ขอบรอบรูปและปุ่ม ＋ = สีพื้นหน้า */
+.sy-r > :is(.sy-in, .rm-face) { border-color: #080A10; } .sy-add { background: #0A6CF1; color: #fff; box-shadow: 0 0 0 3px #080A10; } .sy-ring small.new { color: #E5EAF4; }

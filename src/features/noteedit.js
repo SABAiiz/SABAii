@@ -5,7 +5,7 @@ import { h, ic, toast, confirmBox, onBack, pushBack, dropBack } from '../ui/kit.
 import { app, S, task, subj, dueInfo, notesOf, urlOf } from './shared.js';
 import { pickImage, prepareImage } from './images.js';
 import { speechSupported, startListening } from './voice.js';
-import { viewPhoto, replacePhoto, deletePhoto, dropNote } from './add.js';
+import { viewPhoto, photoActions, dropNote } from './add.js';
 
 const NOTE_MAX = 4000; // โน้ต 1 ใบเก็บได้เท่านี้ · เกิน = บอกและถามก่อนออก ไม่ตัดทิ้งเงียบ ๆ
 
@@ -97,9 +97,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     const ims = notesOf(taskId).filter(x => x.kind === 'image' && x.blob);
     strip.hidden = !ims.length;
     strip.replaceChildren(...ims.map(x => h('button.ned-pi', { type: 'button', 'aria-label': 'ดูรูป · เปลี่ยนหรือลบได้', style: { backgroundImage: `url("${urlOf(x, true)}")` },
-      onclick: () => viewPhoto(urlOf(x), undefined, { actions: [
-        { label: 'เปลี่ยนรูป', icon: 'camera', run: async close => { close(); await replacePhoto(x); paintPhotos(); } },
-        { label: 'ลบ', icon: 'trash', run: async close => { if (await deletePhoto(x)) { close(); paintPhotos(); } } }] }) })),
+      onclick: () => viewPhoto(urlOf(x), undefined, { actions: photoActions(x, paintPhotos) }) })),
       h('button.ned-pi.add', { type: 'button', 'aria-label': 'เพิ่มรูป', onclick: addPhoto, html: ic('plus') }));
   }
   async function addPhoto() {

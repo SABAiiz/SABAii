@@ -768,6 +768,18 @@ async function send(ta) {
   draw('bottom'); ta.focus();
   deliver(msg);
 }
+/** 0.71 ตอบจากสตอรี่: ส่งเข้าที่คุยใต้งานนั้นเลย ไม่ต้องเปิดแชท · คืน true = ส่งแล้ว */
+export async function replyToCard(card, text) {
+  if (!ctx?.view() || !text.trim() || !await ensureTerms()) return false;
+  try {
+    const id = ch.chans?.find(x => x.card === card.id)?.id || await cloud().rpc('room_chat_card', { p_card: card.id });
+    if (!id) return false;
+    const out = await cloud().rpc('room_chat_send', { p_channel: id, p_body: text.trim(), p_photo: null, p_reply: null, p_mentions: mentionsIn(text), p_q: false });
+    const list = ch.msgs.get(id); if (list && out?.id && !list.some(x => x.id === out.id)) ch.msgs.set(id, [...list, out]);
+    ctx.live()?.cast('chat', { ch: id }); loadChans();
+    return true;
+  } catch (e) { toast(e.offline ? 'ส่งไม่ได้ ต่อเน็ตก่อนนะ' : e.message || 'ส่งไม่สำเร็จ'); return false; }
+}
 async function deliver(msg) {
   msg.failed = false;
   try {
