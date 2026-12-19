@@ -8,7 +8,7 @@ import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, s
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 // 0.66 ไม่มีอ่านด้วยกัน (ห้องนั่งด้วยกัน) แล้ว — เจ้าของ: "ลบหน้านั่งด้วยกันออก" · features/study.js ไม่ได้ต่อเข้าห้องแล้ว (เก็บไฟล์ไว้)
-import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, cardTalk } from './chat.js';
+import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, cardTalk, redrawChat } from './chat.js';
 import { pickImage, prepareImage, squareImage } from './images.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
 import { daysBetween, relDay } from '../domain/dates.js';
@@ -137,7 +137,7 @@ document.addEventListener('visibilitychange', () => { if (!live) return; documen
 /* ---------------------------------------------------------------- ข้อมูล */
 const cloud = () => app.cloud;
 const onRoom = () => /^#\/?room(\/|$)/.test(location.hash) && !!rm.root?.isConnected; // #page ใช้ร่วมกันทุกหน้า → วาดใหม่เฉพาะตอนอยู่หน้าห้อง
-function rerender() { if (onRoom()) roomView(rm.root); }
+function rerender() { if (onRoom()) roomView(rm.root); redrawChat(); }
 // 0.33 จำทุกห้องที่เคยเปิดไว้ในเครื่อง → แตะแท็บห้อง/สลับชิปห้องแล้วเห็นกระดานทันที แล้วค่อยอัปเดตจากเซิร์ฟเวอร์เบื้องหลัง (แยกตามบัญชี)
 const KEEP = 'sabaii-room-last';
 const seenViews = new Map(); // id ห้อง → กระดานล่าสุดที่โหลดได้
@@ -207,7 +207,8 @@ async function load(force = false) {
     fillSubjects(v);
     warmOthers();
     if (rm.view) attachChat({ cloud: () => app.cloud, live: getLive, view: () => rm.view, face, myRole, roles: ROLES, dueText, cardIcon: c => c.photo ? photoInto(h('span.rm-th.ch-cic'), c.photo) : h('span.si-box.ch-cic', { html: subjIcon(subjectFor(c.subject) || { name: c.subject || '' }) }),
-      cardPhoto: c => c.photo ? photoBtn(c.photo, c.title) : '', // 0.55 รูปกระดานบนหัวโพสต์ (คุยใต้งานแบบ X)
+      cardPhoto: c => postImg(c), // 0.67.2 รูปเต็มไม่ครอปบนหน้าโพสต์ (แตะ = ดูเต็มจอ ซูมได้)
+      postActs: (c, n) => postActs(c, n), doneFaces: c => (c.done_by || []).map(memberById).filter(Boolean), more: c => cardSheet(c),
       logo: tag => roomLogo(rm.view.room, themePhoto, tag), // 0.53.14 รูปห้องบนหัวแชท + หน้าแนะนำตอนยังไม่มีใครคุย
       profile: () => groupSheet(), // 0.53.23 แตะหัวแชท = โปรไฟล์กลุ่ม (แบบแอปแชท)
       setDone: async c => { const ok = await call('room_card_set', { p_card: c.id, p_status: 'done' }, `เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน`); if (ok) load(true); return ok; }, online: m => online(m) || doingIds().has(m.id), rerender, notify: notifySheet, bell: chatBell });
@@ -750,6 +751,23 @@ async function toggleDone(c) {
   else { c.status = before; load(true); }
 }
 const lineShare = c => 'https://line.me/R/share?text=' + encodeURIComponent(`${c.title}${c.subject ? ' · ' + c.subject : ''}${c.due_date ? ' · ' + dueText(c.due_date).text : ''}\nดูในห้อง ${rm.view.room.name} ใน SABAii\n${joinLink(rm.view.room.code)}`);
+/** 0.67.2 แตะโพสต์ = เปิดหน้าโพสต์แบบ X (โพสต์เต็ม + คำตอบ + ช่องตอบ) · ออฟไลน์ = แผ่นรายละเอียดเดิม */
+function openPost(c) { if (navigator.onLine === false) return cardSheet(c); markNewSeen(rm.view.room.id, [c.id]); openCardTalk(c); }
+function postImg(c) {
+  if (!c.photo) return '';
+  const u = photos.get(c.photo) || photos.get(c.photo + '#s');
+  if (photos.get(c.photo) === undefined) warmPhoto(c.photo, true).then(ok => ok && rerender());
+  return h('button.chx-img', { type: 'button', onclick: () => openPhoto(c.photo), 'aria-label': c.title + ' · แตะเพื่อดูเต็มจอและซูม' }, u ? h('img', { src: u, alt: '' }) : h('span.chx-imgld.ld-img'));
+}
+function postActs(c, nTalk = 0) {
+  const done = myDone(c), mine = inMine(c), all = rm.view.members.length, nDone = (c.done_by || []).length || c.done || 0;
+  const btn = (cls, attrs, icn, n) => h('button.rp-b' + cls, { type: 'button', ...attrs }, h('span', { html: icn }), n !== '' && n != null ? h('b', String(n)) : '');
+  return h('div.chx-acts2.rp-acts',
+    btn('.talk', { onclick: () => document.getElementById('ch-in')?.focus(), 'aria-label': `ตอบกลับ · ${nTalk} คำตอบ` }, ic('chat'), nTalk),
+    isEvent(c) ? h('span.rp-going', `ไปแน่ ${(c.going || []).length}`) : btn('.done' + (done ? '.on' : ''), { onclick: () => toggleDone(c), 'aria-pressed': String(done), 'aria-label': `${done ? 'ส่งแล้ว · แตะเพื่อยกเลิก' : 'ฉันส่งแล้ว'} · ทั้งห้องส่ง ${nDone} จาก ${all} คน` }, ic('check'), `${nDone}/${all}`),
+    h('a.rp-b.line', { href: lineShare(c), target: '_blank', rel: 'noopener', 'aria-label': 'ส่งงานนี้ใน LINE' }, h('span', { html: ic('share') })),
+    isEvent(c) ? rsvpBtns(c, 'rp-rsvp') : h('button.rp-mine' + (mine ? '.on' : ''), { type: 'button', disabled: mine, onclick: () => addToMine(c) }, mine ? '✓ งานฉัน' : '+ งานฉัน'));
+}
 /* 0.67.1 โพสต์แบบไทม์ไลน์ X (เจ้าของส่งวิดีโอ X เป็นตัวอย่างที่ดี): ไม่มีการ์ดแยกใบ · หนึ่งโพสต์ต่อแถว คั่นด้วยเส้นบาง ·
  *  รูปโปรไฟล์คอลัมน์ซ้าย → ชื่อ · วิชา · เวลา บรรทัดเดียว → ป้ายวันส่ง + ชื่องานเป็นตัวหนังสือ (ไม่มีรูป = ตัวหนังสืออย่างเดียว ไม่มีกล่อง) →
  *  รูปมุมมนในคอลัมน์เดียวกัน → แถวไอคอนพร้อมตัวเลข: คุย · ส่งแล้ว x/ห้อง · ส่ง LINE · + งานฉัน */
@@ -758,7 +776,7 @@ function post(c, v) {
   const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done';
   const by = c.by_id ? memberById(c.by_id) : null, who = c.mine ? 'ฉัน' : c.by || 'เพื่อน';
   const done = myDone(c), mine = inMine(c), nDone = (c.done_by || []).length || c.done || 0;
-  const open = { role: 'button', tabindex: '0', onclick: () => cardSheet(c), onkeydown: e => { if (e.key === 'Enter') cardSheet(c); } };
+  const open = { role: 'button', tabindex: '0', onclick: () => openPost(c), onkeydown: e => { if (e.key === 'Enter') openPost(c); } };
   const sj = c.subject ? c.subject.replace(/^ภาษา/, '') : '';
   const talk = cardTalk(c.id), nTalk = talk?.unread || 0;
   const btn = (cls, attrs, icn, n) => h('button.rp-b' + cls, { type: 'button', ...attrs }, h('span', { html: icn }), n ? h('b', String(n)) : '');
@@ -772,7 +790,7 @@ function post(c, v) {
       h('div.rx-txt', { ...open, 'aria-label': c.title + ' · ดูงาน' },
         dueTag ? h('span.rp-ndue' + (late || due?.hot ? '.late' : ''), dueTag) : '',
         h('b.rx-title', c.title), c.note ? h('p', c.note) : ''),
-      c.photo ? h('div.rm2-pimg.rp-img', { ...open, 'aria-label': c.title + ' · ดูรูป' }, photoInto(h('span.rm2-pi'), c.photo)) : '',
+      c.photo ? h('div.rm2-pimg.rp-img', { ...open, 'aria-label': c.title + ' · ดูโพสต์' }, photoInto(h('span.rm2-pi'), c.photo)) : '',
       h('div.rp-acts',
         btn('.talk' + (nTalk ? '.on' : ''), { onclick: () => openCardTalk(c), 'aria-label': `คุยใต้งานนี้${nTalk ? ` · ใหม่ ${nTalk}` : ''}` }, ic('chat'), nTalk),
         isEvent(c) ? h('span.rp-going', `ไปแน่ ${(c.going || []).length}`) : btn('.done' + (done ? '.on' : ''), { onclick: () => toggleDone(c), 'aria-pressed': String(done), 'aria-label': `${done ? 'ส่งแล้ว · แตะเพื่อยกเลิก' : 'ฉันส่งแล้ว'} · ทั้งห้องส่ง ${nDone} จาก ${all} คน` }, ic('check'), `${nDone}/${all}`),

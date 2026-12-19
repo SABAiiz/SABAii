@@ -23,7 +23,7 @@ const ROLE = process.env.CHAT_ROLE || 'head';
 const VIEW = () => ({
   room: { id: 'room-m42', name: 'ม.4/2', code: 'K4M21X', kind: 'class', head: ROLE === 'head' ? ME : 'f1', is_head: ROLE === 'head', my_role: ROLE, muted_until: null },
   members: P.map(([id, name, avatar, role, m]) => ({ id, name, avatar, me: id === ME, head: id === ME ? ROLE === 'head' : role === 'head', role: id === ME ? ROLE : role, muted: false, seen: ago(m) })),
-  cards: [{ id: 'c2', title: 'แบบฝึกหัด 3.2 ข้อ 1–10', subject: 'ฟิสิกส์', due_date: ymd(1), created_at: ago(3000), mine: false, by: 'มายด์', state: 'live', source: null, yes: [], no: 0, my_vote: null,
+  cards: [{ id: 'c2', title: 'แบบฝึกหัด 3.2 ข้อ 1–10', subject: 'ฟิสิกส์', due_date: ymd(1), created_at: ago(3000), note: 'ทำในสมุด เขียนวิธีทำด้วย\nส่งคาบแรกหน้าห้อง ห้ามลอกเพื่อน', mine: false, by: 'มายด์', state: 'live', source: null, yes: [], no: 0, my_vote: null,
     done: 2, done_by: ['f4', 'f3'], doing: ['f2'], status: db.cardStatus || 'todo', kind: 'task', owners: [] }],
 });
 const ymd = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); };
@@ -218,6 +218,18 @@ async function main() {
   // ---------------- คุยใต้การ์ดงาน
   await page.goBack(); await wait(500);
   check('ยังไม่มีใครคุยเรื่องการ์ด = ไม่มีบรรทัดใต้การ์ด (ไม่รก)', await page.locator('.ch-talk').count() === 0);
+  { const tab0 = await page.evaluate(() => document.querySelector('.rm2-tabs [aria-selected="true"]')?.dataset.tab); // 0.67.2 แตะโพสต์ในฟีด = หน้าโพสต์แบบ X: โพสต์เต็ม + เวลา + ตัวเลข + ปุ่มส่งแล้ว/ใส่งานฉัน/LINE + คำตอบข้างล่าง + ช่องตอบ
+    await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="feed"]')?.click()); await wait(500);
+    const t = (await page.locator('.rx-list .rx-title').first().innerText().catch(() => '')).trim();
+    await page.locator('.rx-list .rx-txt').first().click(); await page.waitForSelector('#chat.show .chx-post', { timeout: 5000 }).catch(() => {}); await wait(700);
+    check('0.67.2 แตะโพสต์ในฟีด → หน้าโพสต์แบบ X (ชื่องานเต็ม · เวลา · ตอบกลับ/คนส่ง · ปุ่มส่งแล้ว ใส่งานฉัน LINE · ช่องตอบ)', !!t && (await page.textContent('#chat .chx-title').catch(() => '')) === t
+      && await page.locator('#chat .chx-meta').count() === 1 && /\d+\/\d+/.test(await page.textContent('#chat .chx-acts2 .rp-b.done, #chat .chx-acts2 .rp-going'))
+      && await page.locator('#chat .chx-acts2 .rp-b.line').count() === 1 && await page.locator('#chat .ch-pmore').count() === 1 && await page.locator('#chat #ch-in').count() === 1, t);
+    await shot('16-post-page');
+    await page.goBack(); await wait(600);
+    check('0.67.2 ย้อนกลับจากหน้าโพสต์ = กลับฟีด', await page.locator('#chat').count() === 0 && await page.locator('.rx-list').count() === 1);
+    await page.evaluate(k => document.querySelector(`.rm2-tabs [data-tab="${k}"]`)?.click(), tab0 || 'feed'); await wait(400);
+  }
   await page.locator('.rm-hero, .rm-card').first().click(); await page.waitForSelector('#rm-talk'); await wait(300);
   await page.click('#rm-talk'); await page.waitForSelector('#chat.show .ch-chips'); await wait(600);
   check('เปิดที่คุยของการ์ด (0.55 แบบ X): งานเป็นโพสต์ด้านบน ไม่มีแท็บหัวข้อ', /แบบฝึกหัด 3.2/.test(await page.textContent('.chx-post .chx-title')) && await page.locator('.ch-tab').count() === 0);
@@ -249,6 +261,7 @@ async function main() {
   check('คำถามรอคำตอบ = บรรทัดเหลืองใต้การ์ด', await page.locator('.ch-talk.q').count() === 1 && /รอคำตอบ|ตอบแล้ว/.test(await page.textContent('.ch-talk')));
   await shot('13-room-ask');
   check('ปุ่มย้อนกลับปิดแชท กลับหน้าห้อง', await page.locator('#chat').count() === 0 && /#\/?room/.test(page.url()));
+
   // 0.41 รายงาน + บล็อก (Google Play: User Generated Content)
   await openRoomChat('room-m42'); await page.waitForSelector('#chat.show .ch-msg'); await wait(500);
   // 0.65 แชท → งาน: กดข้อความ → "เพิ่มเป็นงาน" → กล่องพิมพ์งานพร้อมข้อความ · AI สรุปชื่องาน + รายละเอียด

@@ -6361,3 +6361,30 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .rp.rx .rp-mine.on { background: #EEEAFD; color: #5A47C8; }
 .rp.rx .rp-rsvp { margin-left: 0; }
 .rp.rx > .rx-main > .ch-talk { margin: 4px 0 8px; width: 100%; }
+
+/* 0.67.2 หน้าโพสต์แบบ X: หัว "โพสต์" กลาง · โพสต์เต็ม (รายละเอียดตัวใหญ่ไม่ตัด · รูปไม่ครอป) · เวลา · แถวไอคอนมีตัวเลข · แล้วคำตอบ */
+#chat.x .ch-top.card { position: relative; }
+#chat.x .ch-title.mid { position: absolute; left: 50%; transform: translateX(-50%); align-items: center; pointer-events: none; }
+#chat.x .ch-title.mid b { font: 700 17px var(--disp); }
+#chat.x .ch-top.card .ch-bell { margin-left: auto; }
+.ch-pmore { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); }
+.ch-pmore svg { width: 22px; height: 22px; }
+.chx-post { padding: 14px 16px 0; }
+.chx-row .chx-who { flex: 1; }
+.chx-due { display: inline-block; margin-top: 12px; padding: 2px 10px; border-radius: 99px; background: #FFF1E8; color: #C2410C; font: 700 12.5px var(--disp); }
+.chx-due.late { background: var(--error, #E2453A); color: #fff; }
+.chx-due + .chx-title { margin-top: 6px; }
+.chx-title { font-size: 21px; color: #16123A; }
+.chx-note { margin: 6px 0 0; font: 400 17px/1.55 var(--disp); color: #1F1B3D; white-space: pre-line; overflow-wrap: anywhere; }
+.chx-img { display: block; width: 100%; margin-top: 14px; padding: 0; border-radius: 16px; overflow: hidden; border: 1px solid #ECE8F4; background: #F3F0FB; }
+.chx-img img { display: block; width: 100%; height: auto; max-height: 75dvh; object-fit: contain; }
+.chx-imgld { display: block; aspect-ratio: 4 / 3; }
+.chx-meta { margin: 14px 0 0; padding-bottom: 12px; font-size: 14px; color: var(--text-2); }
+.chx-acts2.rp-acts { display: flex; align-items: center; justify-content: space-between; margin: 0 -6px; padding: 6px 0; border-top: 1px solid var(--border); }
+.chx-acts2 .rp-b { width: auto; min-width: 40px; height: 40px; padding: 0 8px; border-radius: 20px; display: inline-flex; align-items: center; gap: 6px; color: #6B6889; background: none; text-decoration: none; }
+.chx-acts2 .rp-b svg { width: 21px; height: 21px; }
+.chx-acts2 .rp-b b { font: 600 14px Inter, var(--disp); font-variant-numeric: tabular-nums; }
+.chx-acts2 .rp-b.done.on { color: #1F8A5B; }
+.chx-acts2 .rp-mine { height: 32px; padding: 0 13px; border-radius: 16px; background: #0B1B4D; color: #fff; font: 700 13.5px var(--disp); }
+.chx-acts2 .rp-mine.on { background: #EEEAFD; color: #5A47C8; opacity: 1; }
+.chx-acts2 .rp-rsvp { display: flex; gap: 6px; }

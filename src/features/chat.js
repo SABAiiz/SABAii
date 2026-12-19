@@ -268,7 +268,8 @@ function draw(scroll) {
   put(el,
     card ? h('header.ch-top.card',
       h('button.ch-back', { onclick: () => closeChat(), 'aria-label': 'กลับไปหน้าห้อง', html: ic('back') }),
-      h('div.ch-title', h('b', 'โพสต์'), h('small.nodot', v.room.name)), bellBtn())
+      h('div.ch-title.mid', h('b', 'โพสต์')), bellBtn(), // 0.67.2 หัวแบบหน้าโพสต์ X: ‹ · "โพสต์" กลาง · กระดิ่ง · •••
+      ctx.more ? h('button.ch-pmore', { type: 'button', 'aria-label': 'รายละเอียด แก้ไข ลบ', html: ic('more'), onclick: () => { const c = cardNow(); closeChat(); if (c) setTimeout(() => ctx.more(c), 280); } }) : '')
     : h('header.ch-top',
       h('button.ch-back', { onclick: () => closeChat(), 'aria-label': 'กลับไปหน้าห้อง', html: ic('back') }),
       // 0.53.14 หัวแชทแบบแอปแชท: รูปห้องวงกลม (จุดเขียว = มีคนออนไลน์) · ชื่อ · สถานะ
@@ -369,14 +370,22 @@ function msgsView() {
 /** 0.55 หัวโพสต์ของงาน (แบบ X): คนโพสต์ · งาน · วิชา/วันส่ง · รูปกระดาน · จำนวนคำตอบ + ห้องเสร็จกี่คน */
 const ago = at => { const m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60e3)); return m < 1 ? 'เมื่อกี้' : m < 60 ? `${m} นาที` : m < 1440 ? `${Math.floor(m / 60)} ชม.` : new Date(at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); };
 function postHead(card, list) {
+  // 0.67.2 หน้าโพสต์แบบ X (แตะโพสต์ในฟีด → เปิดหน้านี้ · เจ้าของส่งหน้าโพสต์ X เป็นอารมณ์ที่ต้องการ):
+  //   คนโพสต์ → ป้ายวันส่ง + ชื่องาน → รายละเอียดเต็มตัวใหญ่ (ไม่ตัด) → รูปเต็มไม่ครอป → เวลา · วันที่ · วิชา →
+  //   แถวไอคอนมีตัวเลขเรียงเท่ากัน (คุย · ส่งแล้ว x/ห้อง · LINE · + งานฉัน) ระหว่างเส้นบาง → คำตอบเรียงข้างล่าง → ช่องตอบล่างสุด
   const v = ctx.view(), by = card.by_id ? member(card.by_id) : null, n = list.filter(m => !m.deleted && !isBlocked(m.by)).length;
+  const due = card.due_date ? ctx.dueText(card.due_date) : null, late = card.due_date && card.due_date < new Date().toLocaleDateString('sv-SE') && card.status !== 'done';
+  const at = card.created_at ? new Date(card.created_at) : null;
+  const when = at ? `${at.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} · ${at.toLocaleDateString('th-TH', { day: 'numeric', month: 'numeric', year: '2-digit' })}` : '';
   return h('article.chx-post',
-    h('div.chx-row', by ? ctx.face(by, 40, false) : ctx.cardIcon(card),
-      h('div.chx-who', h('b', card.mine ? 'ฉัน' : card.by || by?.name || 'เพื่อน'), h('small', [card.created_at ? ago(card.created_at) : '', 'โพสต์งานในห้อง'].filter(Boolean).join(' · ')))),
+    h('div.chx-row', by ? ctx.face(by, 44, false) : ctx.cardIcon(card),
+      h('div.chx-who', h('b', card.mine ? 'ฉัน' : card.by || by?.name || 'เพื่อน'), h('small', `โพสต์งานใน ${v.room.name}`))),
+    due ? h('span.chx-due' + (late || due.hot ? '.late' : ''), late ? 'เลยกำหนด · ' + due.text : due.text) : '',
     h('h2.chx-title', card.title),
-    h('p.chx-meta', [card.subject, ctx.dueText(card.due_date).text].filter(Boolean).join(' · ')),
+    card.note ? h('p.chx-note', card.note) : '',
     ctx.cardPhoto ? ctx.cardPhoto(card) : '',
-    h('p.chx-stats', h('span', h('b', String(n)), ' ตอบกลับ'), h('span', h('b', `${card.done}/${v.members.length}`), ' คนส่งแล้ว')));
+    h('p.chx-meta', [when, card.subject].filter(Boolean).join(' · ')),
+    ctx.postActs ? ctx.postActs(card, n) : '');
 }
 /* ---------------------------------------------------------------- อ่านแล้ว (0.53.26 แบบแอปแชท) */
 /** ข้อความ → เพื่อนที่อ่านถึงข้อความนั้นพอดี (ข้อความสุดท้ายที่อ่าน) · ไม่วางหน้าคนใต้ข้อความของตัวเอง (ส่งเอง = อ่านแล้วอยู่แล้ว) */
@@ -845,3 +854,5 @@ function chanEdit(c) {
   setTimeout(() => inp.focus(), 300);
 }
 export const chatOpen = () => ch.open;
+/** 0.67.2 หน้าห้องวาดใหม่ (ส่งแล้ว/รูปโหลดเสร็จ) → หน้าโพสต์ที่เปิดค้างอยู่วาดตามด้วย */
+export const redrawChat = () => { if (ch.open && ch.card) draw(); };
