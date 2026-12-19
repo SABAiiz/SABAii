@@ -1,0 +1,88 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>SABAii · คลัง = ศูนย์กลาง</title><link rel="stylesheet" href="../src/styles/fonts.css"><style>
+:root{--ink:#0B1B4D;--t2:#5E6B85;--bg:#F3F0FB;--line:#E6E1F3}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Anuphan,sans-serif;background:#DCE0EC;color:var(--ink);padding:36px 40px 40px;width:1840px}
+.top{display:flex;align-items:flex-start;gap:40px;margin-bottom:26px}
+.top h1{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.15;white-space:nowrap}
+.top p{font-size:18px;color:#3a4766;line-height:1.6}
+.top p b{color:var(--ink)}
+.row{display:flex;gap:28px;align-items:flex-start}
+.col{width:420px}
+.lab{font-size:22px;font-weight:700;margin:0 0 4px 6px}
+.sub{font-size:15px;color:#3a4766;margin:0 0 12px 6px;line-height:1.45;min-height:66px}
+.phone{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;background:var(--bg);box-shadow:0 0 0 10px #0d1322,0 24px 50px rgba(0,0,0,.25);margin-left:10px}
+.phone.img{background:url(sabaii-klang-hub-now.png) 0 0/390px 844px}
+.hdr{display:flex;justify-content:space-between;align-items:center;padding:14px 22px 6px}
+.word{font-size:34px;font-weight:700;letter-spacing:-.02em;background:linear-gradient(90deg,#6F7CF6,#A07BF2,#E58FB4,#F2A97A);-webkit-background-clip:text;color:transparent}
+.ic{display:flex;gap:22px}
+.h2{font-size:24px;font-weight:700;padding:16px 22px 6px;letter-spacing:-.01em}
+.tabs{display:flex;gap:22px;padding:4px 22px 10px;font-size:16px;color:var(--t2);white-space:nowrap;overflow:hidden}
+.tabs b{color:var(--ink);font-weight:700;border-bottom:3px solid var(--ink);padding-bottom:4px}
+.board{display:flex;gap:4px;padding:0 5px}
+.colm{flex:1;display:flex;flex-direction:column;gap:10px}
+.pin .p{border-radius:18px;background-size:cover;background-position:center;position:relative}
+.pin .p.t{background:#fff;display:flex;flex-direction:column;justify-content:center;padding:16px}
+.pin .p.t b{font-size:21px;line-height:1.25}
+.pin .p.t em{font-style:normal;color:var(--t2);font-size:15px;margin-top:8px;line-height:1.4}
+.rib{position:absolute;left:8px;top:8px;background:#F8C324;color:#3a2a00;font-size:12px;font-weight:700;padding:3px 14px 3px 9px;clip-path:polygon(0 0,100% 0,88% 50%,100% 100%,0 100%);border-radius:6px 0 0 6px}
+.cap{display:flex;justify-content:space-between;align-items:center;padding:5px 6px 0;font-size:13px;color:var(--t2)}
+.from{margin-left:6px;color:#8a7fb0}
+.from:before{content:"· "}
+.tk{width:22px;height:22px;border-radius:50%;border:1.6px solid #C9C2DD}
+.nav{position:absolute;left:20px;right:20px;bottom:18px;height:58px;border-radius:30px;background:rgba(255,255,255,.94);box-shadow:0 4px 20px rgba(11,27,77,.12);display:flex;justify-content:space-around;align-items:center;font-size:12px;color:var(--ink)}
+.nav span{display:flex;flex-direction:column;align-items:center;gap:1px;width:80px;padding:6px 0;border-radius:24px}
+.nav span.on{background:linear-gradient(90deg,#8C8CF5,#E7A3B9 70%,#F2B88E);color:#fff;font-weight:600}
+.nav svg{width:22px;height:22px}
+.note{font-size:14px;color:#3a4766;margin:14px 0 0 10px;line-height:1.5}
+.note b{color:var(--ink)}
+/* A circles */
+.circ{display:flex;gap:14px;padding:8px 18px 2px;overflow:hidden}
+.cc{width:68px;flex:none;text-align:center;font-size:12.5px}
+.cc .o{width:68px;height:68px;border-radius:50%;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.cc.on .o{box-shadow:0 0 0 2.5px var(--bg),0 0 0 4.5px var(--ink)}
+.cc .o.w{background:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--ink);padding:8px;line-height:1.2}
+.cc span{display:block;margin-top:6px;white-space:nowrap}
+.cc.on span{font-weight:700}
+/* B inflow */
+.flow{display:flex;gap:10px;padding:4px 18px 0;overflow:hidden}
+.fc{flex:none;width:128px}
+.fc .p{height:150px;border-radius:16px;background-size:cover;background-position:center}
+.fc .p.t{background:#fff;padding:12px;font-size:15px;font-weight:700;line-height:1.3;display:flex;align-items:center}
+.fc .s{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t2);margin-top:6px;white-space:nowrap}
+.fc .s i{width:18px;height:18px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-size:10px;font-style:normal;font-weight:700}
+.search{margin:12px 18px 0;background:#fff;border-radius:16px;height:48px;display:flex;align-items:center;gap:10px;padding:0 16px;color:#9a93b5;font-size:16px}
+/* C tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;padding:6px 18px 0}
+.tl .p{height:84px;border-radius:16px;display:flex;overflow:hidden;gap:2px}
+.tl .p i{flex:1;background-size:cover;background-position:center}
+.tl .p.t{display:block;background:#fff;padding:10px 12px;font-size:13px;line-height:1.35;color:var(--t2)}
+.tl .p.t b{color:var(--ink);display:block;font-size:14px}
+.tl span{display:block;font-size:15px;font-weight:600;margin-top:5px}
+</style></head><body>
+<div class="top"><h1>คลัง = ศูนย์กลาง</h1><p><b>หน้านี้มีไว้ทำอะไร:</b> ทุกอย่างเรื่องการบ้าน ไม่ว่ามาจากไหน (ฉันจด · รูปกระดาน · ใบงาน/ไฟล์ · ที่เพื่อนโพสต์ในห้อง · แชร์จาก LINE) ไหลมาอยู่ที่นี่ที่เดียว แล้วหาเจอใน 1–2 แตะ<br>บอร์ด Pinterest ด้านล่างเหมือนเดิมทั้ง 3 แบบ (ริบบิ้นวันส่ง + ติ๊ก) ต่างกันแค่ "ทางเข้า" ด้านบน · ใต้การ์ดบอกที่มา เช่น "ม.4/16 · มิว" หรือ "LINE"</p></div>
+<div class="row">
+<div class="col"><div class="lab">ตอนนี้ (0.69.5)</div><div class="sub">ด้านบนเป็นไฮไลต์ทีละใบ + เพื่อนเพิ่งจด · ของจากห้องกับของฉันแยกกันอยู่ · ไม่มีทางเข้าตามชนิด (รูป/โน้ต/ไฟล์)</div><div class="phone img"></div></div>
+<div class="col"><div class="lab">ก · วงทางเข้า</div><div class="sub">วงกลมแถวเดียวแบบไฮไลต์ IG ปกเป็นของชิ้นล่าสุดในหมวดนั้น · แตะ = บอร์ดกรองเหลือหมวดนั้นในที่เดิม ไม่เปลี่ยนหน้า</div><div class="phone"><div class="hdr"><span class="word">SABAii</span><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B1B4D" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B1B4D" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg></span></div><div class="circ">
+<div class="cc on"><div class="o" style="background-image:url(../assets/landing/photos/board.jpg)"></div><span>ทั้งหมด</span></div>
+<div class="cc"><div class="o" style="background-image:url(../assets/landing/photos/chalk.jpg)"></div><span>รูปกระดาน</span></div>
+<div class="cc"><div class="o w">p = mv</div><span>โน้ต</span></div>
+<div class="cc"><div class="o" style="background-image:url(../assets/landing/photos/sheet.jpg)"></div><span>ใบงาน/ไฟล์</span></div>
+<div class="cc"><div class="o" style="background-image:url(../assets/landing/photos/class.jpg)"></div><span>จากห้อง</span></div>
+</div>
+<div class="h2">ของที่จดไว้</div><div class="tabs"><b>ทั้งหมด</b><span>ยังไม่ส่ง</span><span>ส่งแล้ว</span><span>ฟิสิกส์</span><span>เคมี</span></div><div class="board"><div class="colm"><div class="pin"><div class="p" style="height:230px;background-image:url(../assets/landing/photos/board.jpg)"><span class="rib">ส่งพรุ่งนี้</span></div><div class="cap"><span>ฟิสิกส์<span class="from">ม.4/16 · มิว</span></span><i class="tk"></i></div></div><div class="pin"><div class="p t" style="height:170px"><b>สรุปสูตรโมเมนตัม</b><em>p = mv<br>F·t = Δp</em></div><div class="cap"><span>ฟิสิกส์</span><i class="tk"></i></div></div></div><div class="colm"><div class="pin"><div class="p" style="height:200px;background-image:url(../assets/landing/photos/sheet.jpg)"><span class="rib">ส่งจันทร์</span></div><div class="cap"><span>เคมี</span><i class="tk"></i></div></div><div class="pin"><div class="p" style="height:190px;background-image:url(../assets/landing/photos/notes.jpg)"></div><div class="cap"><span>สังคม<span class="from">LINE</span></span><i class="tk"></i></div></div></div></div><div class="nav"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>หน้าหลัก</span><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>คลัง</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c1-4 4-5 6-5s5 1 6 5M15 15c3 0 5 1 6 4"/></svg>ห้อง</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18c1.5-2.5 3.5-3 5.5-3s4 .5 5.5 3"/></svg>ฉัน</span></div></div><p class="note"><b>ทั้งหมด</b> = ทุกแหล่งรวมกัน · <b>จากห้อง</b> = รูป/การ์ดที่เพื่อนโพสต์ทุกห้อง · วงเรียงตามหมวดที่มีของใหม่ล่าสุดก่อน</p></div>
+<div class="col"><div class="lab">ข · เข้ามาล่าสุด + ค้นทุกอย่าง</div><div class="sub">ช่องค้นใหญ่บนสุด ค้นได้ทั้งชื่องาน โน้ต และที่เพื่อนเขียน · แถวของที่เพิ่งเข้ามาจากทุกแหล่ง บอกที่มาใต้รูป</div><div class="phone"><div class="hdr"><span class="word">SABAii</span><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B1B4D" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg></span></div><div class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9a93b5" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>ค้นทุกอย่างที่จดไว้</div>
+<div class="h2" style="padding-top:14px">เข้ามาล่าสุด</div>
+<div class="flow">
+<div class="fc"><div class="p" style="background-image:url(../assets/landing/photos/math.jpg)"></div><div class="s"><i style="background:#6F7CF6">ม</i>ม.4/16 · มิว</div></div>
+<div class="fc"><div class="p t">ครูบอกทำแค่ข้อคี่ ส่งในห้อง</div><div class="s"><i style="background:#0B1B4D">ฉ</i>ฉันจด</div></div>
+<div class="fc"><div class="p" style="background-image:url(../assets/landing/photos/sticky.jpg)"></div><div class="s"><i style="background:#06C755">L</i>จาก LINE</div></div>
+</div>
+<div class="h2">ของที่จดไว้</div><div class="tabs"><b>ทั้งหมด</b><span>ยังไม่ส่ง</span><span>ส่งแล้ว</span><span>ฟิสิกส์</span><span>เคมี</span></div><div class="board"><div class="colm"><div class="pin"><div class="p" style="height:230px;background-image:url(../assets/landing/photos/board.jpg)"><span class="rib">ส่งพรุ่งนี้</span></div><div class="cap"><span>ฟิสิกส์<span class="from">ม.4/16 · มิว</span></span><i class="tk"></i></div></div><div class="pin"><div class="p t" style="height:170px"><b>สรุปสูตรโมเมนตัม</b><em>p = mv<br>F·t = Δp</em></div><div class="cap"><span>ฟิสิกส์</span><i class="tk"></i></div></div></div><div class="colm"><div class="pin"><div class="p" style="height:200px;background-image:url(../assets/landing/photos/sheet.jpg)"><span class="rib">ส่งจันทร์</span></div><div class="cap"><span>เคมี</span><i class="tk"></i></div></div><div class="pin"><div class="p" style="height:190px;background-image:url(../assets/landing/photos/notes.jpg)"></div><div class="cap"><span>สังคม<span class="from">LINE</span></span><i class="tk"></i></div></div></div></div><div class="nav"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>หน้าหลัก</span><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>คลัง</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c1-4 4-5 6-5s5 1 6 5M15 15c3 0 5 1 6 4"/></svg>ห้อง</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18c1.5-2.5 3.5-3 5.5-3s4 .5 5.5 3"/></svg>ฉัน</span></div></div><p class="note">แทนที่แถว <b>เพื่อนเพิ่งจด</b> ด้วยแถวเดียวที่รวมทุกแหล่ง · แตะ = เปิดชิ้นนั้น · ไม่มีของใหม่ 3 วัน = แถวหาย</p></div>
+<div class="col"><div class="lab">ค · ชั้นหมวด</div><div class="sub">4 ช่องรูปแบบโฟลเดอร์บอร์ด Pinterest ปกเป็นของจริงในหมวด · แตะ = หน้าหมวดนั้น (บอร์ดเดียวกัน)</div><div class="phone"><div class="hdr"><span class="word">SABAii</span><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B1B4D" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0B1B4D" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg></span></div><div class="tiles">
+<div class="tl"><div class="p"><i style="background-image:url(../assets/landing/photos/chalk.jpg)"></i><i style="background-image:url(../assets/landing/photos/board.jpg)"></i></div><span>รูปกระดาน</span></div>
+<div class="tl"><div class="p t"><b>สรุปสูตรโมเมนตัม</b>p = mv · F·t = Δp</div><span>โน้ตที่เขียน</span></div>
+<div class="tl"><div class="p"><i style="background-image:url(../assets/landing/photos/sheet.jpg)"></i><i style="background-image:url(../assets/landing/photos/hands.jpg)"></i></div><span>ใบงาน · ไฟล์</span></div>
+<div class="tl"><div class="p"><i style="background-image:url(../assets/landing/photos/class.jpg)"></i><i style="background-image:url(../assets/landing/photos/study.jpg)"></i></div><span>จากห้อง</span></div>
+</div>
+<div class="h2">ของที่จดไว้</div><div class="tabs"><b>ทั้งหมด</b><span>ยังไม่ส่ง</span><span>ส่งแล้ว</span><span>ฟิสิกส์</span><span>เคมี</span></div><div class="board"><div class="colm"><div class="pin"><div class="p" style="height:230px;background-image:url(../assets/landing/photos/board.jpg)"><span class="rib">ส่งพรุ่งนี้</span></div><div class="cap"><span>ฟิสิกส์<span class="from">ม.4/16 · มิว</span></span><i class="tk"></i></div></div><div class="pin"><div class="p t" style="height:170px"><b>สรุปสูตรโมเมนตัม</b><em>p = mv<br>F·t = Δp</em></div><div class="cap"><span>ฟิสิกส์</span><i class="tk"></i></div></div></div><div class="colm"><div class="pin"><div class="p" style="height:200px;background-image:url(../assets/landing/photos/sheet.jpg)"><span class="rib">ส่งจันทร์</span></div><div class="cap"><span>เคมี</span><i class="tk"></i></div></div><div class="pin"><div class="p" style="height:190px;background-image:url(../assets/landing/photos/notes.jpg)"></div><div class="cap"><span>สังคม<span class="from">LINE</span></span><i class="tk"></i></div></div></div></div><div class="nav"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>หน้าหลัก</span><span class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>คลัง</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c1-4 4-5 6-5s5 1 6 5M15 15c3 0 5 1 6 4"/></svg>ห้อง</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18c1.5-2.5 3.5-3 5.5-3s4 .5 5.5 3"/></svg>ฉัน</span></div></div><p class="note">ช่องโน้ตเป็นตัวหนังสือจริงของโน้ตล่าสุด ไม่ใช่รูปปลอม · ตัวเลขจำนวนไม่มี (เคยบอกว่าไม่อยากเห็น)</p></div>
+</div></body></html>
