@@ -254,7 +254,11 @@ export function tasksView(root) {
   // 0.58 แถวเดียวบนสุด (เจ้าของวง "ด้านบนไม่สวย"): สถานะ + วิชา เป็นแท็บตัวหนังสือแถวเดียวกัน ขีดเส้นใต้อันที่เลือก · ไม่มีกล่อง ไม่มีตัวเลข ไม่มีไล่สี
   const tabs = [...FILTERS.map(([key, label]) => ({ on: !tv.subj && tv.filter === key, label, go: () => { tv.filter = key; tv.subj = ''; } })),
     ...subs.map(s2 => ({ on: tv.subj === s2.id, label: nameOf(s2), go: () => { tv.subj = s2.id; tv.filter = 'all'; } }))];
-  put(root, h('div.kl-wrap.kb', { 'data-art': 'pin' }, bar,
+  // 0.68 ทดลองหน้าตา: sabaii.klv = 1 ติ๊กใหญ่ · 2 หัวบอกสถานะ · 3 ทั้งสอง
+  const klv = localStorage.getItem('sabaii.klv') || '';
+  const near = unsent.filter(x => !isStale(x, t) && x.due_date).sort((a, b) => dueSortKey(a) - dueSortKey(b))[0];
+  const status = klv === '2' || klv === '3' ? h('div.kl-stat', h('b', unsent.length ? `ค้างส่ง ${unsent.length} งาน` : 'ส่งครบแล้ว'), near ? h('span', `ใกล้สุด · ${dueChip(near, t).text}`) : '') : '';
+  put(root, h('div.kl-wrap.kb', { 'data-art': 'pin', 'data-klv': klv }, bar, status,
     h('nav.kl-tabs', { 'aria-label': 'กรองงาน' }, tabs.map(tb => h('button', { type: 'button', 'aria-pressed': String(tb.on),
       onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (!tb.on) { reflow = true; tb.go(); app.refresh(); } } }, tb.label))),
     k ? h('p.kl-found', `เจอ ${list.length} งาน สำหรับ “${tv.q.trim()}”`) : '',

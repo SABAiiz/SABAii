@@ -34,6 +34,7 @@ const TASKS = [
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
   await ctx.clock.install({ time: NOW }); await ctx.clock.resume();
   await ctx.addInitScript(([a, d]) => { try { if (a) localStorage.setItem('sabaii.klart', a); if (d) localStorage.setItem('sabaii.kldark', d); } catch {} }, [ART, process.env.DARK || '']);
+  await ctx.addInitScript(v => { try { if (v) localStorage.setItem('sabaii.klv', v); } catch {} }, process.env.KLV || '');
   await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-push-asked', '1'); localStorage.setItem('sabaii-tour-done', '1'); } catch {} }, JSON.stringify(SESSION));
   await ctx.route('https://sabaii.test/**', r => {
     const u = decodeURIComponent(new URL(r.request().url()).pathname);
