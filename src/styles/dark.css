@@ -3298,6 +3298,7 @@ html .modal.rm-story-modal { background: none; box-shadow: none; }
 @media (min-width: 700px) {
 .sy-arr { background: rgba(255,255,255,.16); color: #fff; }
 }
+.ftool small { color: inherit; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */

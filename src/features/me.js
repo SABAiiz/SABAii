@@ -44,43 +44,41 @@ export function meView(root, arg) {
   const SIZES = { auto: 'อัตโนมัติ', phone: 'มือถือ', tablet: 'ไอแพด' };
   const sizeRow = () => {
     const sz = globalThis.sabaiiSize, cur = sz?.pref() || 'auto';
-    const sub = cur === 'auto' ? (sz?.isTablet() ? 'ตอนนี้: เต็มจอไอแพด' : 'ตอนนี้: ขนาดมือถือ') : cur === 'tablet' ? 'ขยายเต็มจอ เหมาะกับไอแพด' : 'กว้างเท่ามือถือทุกเครื่อง';
     const seg = h('span.mseg', { role: 'group', 'aria-label': 'ขนาดหน้าจอ' }, Object.entries(SIZES).map(([k, l]) => h('button', { 'aria-pressed': String(k === cur), onclick: e => {
       e.stopPropagation(); if (!sz || k === sz.pref()) return;
       slideFirst(e, () => { sz.apply(k); app.refresh?.(); toast(k === 'auto' ? 'ขนาดหน้าจอ: อัตโนมัติ' : `ขนาดหน้าจอ: ${l}`); });
     } }, l)));
     return h('div.list-btn.mrow-seg.mrow-size', { role: 'group', 'aria-label': 'ขนาดหน้าจอ' },
-      h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('devices') }), h('span.lk', 'ขนาดหน้าจอ', h('small', sub)), seg);
+      h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('devices') }), h('span.lk', 'ขนาดหน้าจอ'), seg);
   };
   // 0.57.31 ธีมสี (จำแยกเครื่อง · ตัดสินก่อนวาดหน้าใน arrive.js) · สลับ = สีใหม่กวาดจากปุ่มที่แตะ
   const THEMES = { light: 'สว่าง', dark: 'มืด', auto: 'ตามเครื่อง' };
   const themeRow = () => {
     const th = globalThis.sabaiiTheme, cur = th?.pref() || 'light';
-    const sub = cur === 'auto' ? `ตอนนี้: ${th?.isDark() ? 'มืด' : 'สว่าง'} ตามเครื่อง` : cur === 'dark' ? 'ถนอมสายตาตอนกลางคืน' : 'พื้นขาว อ่านง่ายตอนกลางวัน';
     const seg = h('span.mseg', { role: 'group', 'aria-label': 'ธีมสี' }, Object.entries(THEMES).map(([k, l]) => h('button', { 'aria-pressed': String(k === cur), onclick: e => {
       e.stopPropagation(); if (!th || k === th.pref()) return; const b = e.currentTarget;
       slideFirst(e, () => { const was = th.isDark(), next = k === 'dark' || (k === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches), go = () => { th.apply(k); app.refresh?.(); }; if (was === next) go(); else themeWipe(b, go); });
     } }, l)));
     return h('div.list-btn.mrow-seg.mrow-size', { role: 'group', 'aria-label': 'ธีมสี' },
-      h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('moon') }), h('span.lk', 'ธีมสี', h('small', sub)), seg);
+      h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('moon') }), h('span.lk', 'ธีมสี'), seg);
   };
   const settings = [
     // 0.37 จัดใหม่ให้หาง่าย (เด็กสมาธิสั้นอ่านทีละกลุ่ม): ของฉัน → ตั้งค่า → ช่วยเหลือ · เรื่องไฟล์/ข้อมูล รวมเป็นแถวเดียว · เอาของที่ยังใช้ไม่ได้ ("เร็ว ๆ นี้") ออก
     // 0.57.8 เจ้าของ: "ตอนกดเข้าตั้งค่ามีปุ่มเปลี่ยนรูปโปรไฟล์" → การ์ดโปรไฟล์บนสุด (แทนแถว "รูปโปรไฟล์" เดิม)
-    h('div.mlist', row('me', 'blue', 'แก้โปรไฟล์', name || null, () => { meBack = true; location.hash = '#/me/edit'; }, { sub: 'รูป ชื่อเล่น ชั้น และเลขที่' })),
+    h('div.mlist', row('me', 'blue', 'แก้โปรไฟล์', name || null, () => { meBack = true; location.hash = '#/me/edit'; })),
     h('h2.msec', 'ของฉัน'),
     h('div.mlist',
       row('book', 'green', 'วิชาของฉัน', `${nSubj} วิชา`, subjectsModal),
       row('notebook', 'green', 'สมุดจด · โปรเจกต์', null, () => { location.hash = '#/notebook'; })),
     h('h2.msec', 'ตั้งค่า'),
     h('div.mlist',
-      row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal, { sub: 'เตือนก่อนส่งงาน' }),
+      row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal),
       // 0.60.3 เพื่อนในทีมหาวิดเจ็ตไม่เจอ → แถวในตั้งค่า
-      row('grid', 'teal', 'วิดเจ็ตหน้าจอ', null, () => openWidgetSetup(), { sub: 'งานใกล้ส่งบนหน้าจอหลัก · จดงานจากจอล็อก' }),
-      canInstall() ? row('devices', 'blue', 'ติดตั้งแอปบนคอม', null, async () => { if (await installApp()) toast('ติดตั้งแล้ว เปิด SABAii จากเมนู Start หรือหน้าจอคอมได้เลย', null, { ok: true }); }, { sub: 'มีหน้าต่างของตัวเอง ไม่ต้องเปิดเบราว์เซอร์' }) : '',
+      row('grid', 'teal', 'วิดเจ็ตหน้าจอ', null, () => openWidgetSetup()),
+      canInstall() ? row('devices', 'blue', 'ติดตั้งแอปบนคอม', null, async () => { if (await installApp()) toast('ติดตั้งแล้ว เปิด SABAii จากเมนู Start หรือหน้าจอคอมได้เลย', null, { ok: true }); }) : '',
       // โหมดปุ่มพูด: สลับในแถวเลย ไม่ต้องเปิดกล่อง
       h('div.list-btn.mrow-seg', { role: 'group', 'aria-label': 'ปุ่มพูด เริ่มที่' },
-        h('span.mi', { style: { '--mb': TINT.pink[0], '--mc': TINT.pink[1] }, html: ic('mic') }), h('span.lk', 'ปุ่มพูด เริ่มที่', h('small', 'ตอนกดปุ่มพูดในหน้าแรก')),
+        h('span.mi', { style: { '--mb': TINT.pink[0], '--mc': TINT.pink[1] }, html: ic('mic') }), h('span.lk', 'ปุ่มพูด เริ่มที่'),
         h('span.mseg', ['self', 'teacher'].map(m => h('button', { 'aria-pressed': String(m === mode), 'aria-label': MODES[m], onclick: setMode(m) }, m === 'self' ? 'พูดเอง' : 'ฟังครู')))),
       themeRow(), sizeRow()),
     h('h2.msec', 'ช่วยเหลือ'),
