@@ -29,16 +29,18 @@ async function call(name, body, okMsg) {
   try { const r = await cloud().rpc(name, body); if (okMsg) toast(okMsg); return r ?? true; }
   catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'ทำไม่สำเร็จ ลองอีกครั้ง'); return null; }
 }
+const again = new Set();
 async function load(arg, force = false) {
   const k = keyOf(arg), cur = pf.cards.get(k);
-  if (pf.busy.has(k) || (!force && cur && Date.now() - cur.at < 20e3)) return;
+  if (pf.busy.has(k)) { if (force) again.add(k); return; } // สั่งโหลดใหม่ระหว่างที่รอบเก่ายังวิ่ง = โหลดอีกรอบหลังจบ (เดิมทิ้งคำสั่ง ปุ่มแอดเพื่อนเด้งกลับทั้งที่ส่งคำขอแล้ว)
+  if (!force && cur && Date.now() - cur.at < 20e3) return;
   pf.busy.add(k);
   const bar = !!cur?.card && onProfile(); // 0.53.69 โชว์ของเดิมอยู่ระหว่างโหลดใหม่ → แถบบางบนจอบอกว่ากำลังอัปเดต
   if (bar) topBusy(true);
   const body = !arg ? {} : arg.startsWith('@') ? { p_username: arg } : { p_user: arg };
   try { pf.cards.set(k, { card: await cloud().rpc('profile_card', body), at: Date.now(), err: '' }); }
   catch (e) { pf.cards.set(k, { card: cur?.card || null, at: Date.now(), off: !!e.offline, retry: !!e.retryable, err: e.offline ? 'ออฟไลน์อยู่ ต่อเน็ตแล้วลองอีกครั้ง' : e.message || 'เปิดโปรไฟล์ไม่ได้' }); }
-  finally { if (bar) topBusy(false); pf.busy.delete(k); rerender(); }
+  finally { if (bar) topBusy(false); pf.busy.delete(k); if (again.delete(k)) load(arg, true); else rerender(); }
 }
 async function loadSaved(force = false) {
   if (pf.saved && !force) return;
@@ -300,7 +302,9 @@ export async function friendsSheet() {
   const q = h('input.field', { id: 'pf-q', type: 'search', placeholder: 'ค้น @ชื่อผู้ใช้ของเพื่อน', 'aria-label': 'ค้นชื่อผู้ใช้', autocomplete: 'off', autocapitalize: 'none',
     oninput: e => { clearTimeout(t); const v = e.target.value.trim(); if (v.replace('@', '').length < 3) { /* 0.53.68 เซิร์ฟเวอร์ค้นตั้งแต่ 3 ตัวอักษร */ put(found); return; }
       t = setTimeout(async () => {
-        let r; try { r = await cloud().rpc('user_find', { p_q: v }); } catch { return; }
+        const here = () => q.value.trim() === v; // คำค้นเปลี่ยนไปแล้ว = ผลรอบเก่าไม่ใช้
+        let r; try { r = await cloud().rpc('user_find', { p_q: v }); } catch (e) { if (here()) put(found, h('p.muted', e.offline ? 'ออฟไลน์อยู่ ต่อเน็ตแล้วค้นอีกครั้ง' : 'ค้นไม่สำเร็จ ลองอีกครั้ง')); return; }
+        if (!here()) return;
         put(found, (r || []).length ? r.map(p => row(p, p.relation === 'self' ? h('small.muted', 'คุณ') : friendBtn(p, refreshAll)))
           : h('p.muted', 'ไม่เจอชื่อนี้'));
       }, 300); } });

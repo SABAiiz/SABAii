@@ -160,7 +160,7 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await page.click('#tr-done'); await wait(400);
   await page.click('#note-clock'); await wait(1000);
   await page.locator('.tr-ex button', { hasText: 'พรุ่งนี้เช้า' }).click(); await wait(500);
-  const morning = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(7, 0, 0, 0); return d.toISOString(); });
+  const morning = await page.evaluate(() => { const d = new Date(); if (d.getHours() >= 5) d.setDate(d.getDate() + 1); d.setHours(7, 0, 0, 0); return d.toISOString(); }); // 0.53.68 ก่อนตีห้า (ยังไม่นอน) = เช้าที่กำลังจะถึง
   check('แตะตัวอย่าง "พรุ่งนี้เช้า" → พรุ่งนี้ 07:00', (await remindOfTask()) === morning, await local(await remindOfTask()));
   await page.click('#tr-done'); await wait(400);
   await page.click('#note-clock'); await wait(600);
