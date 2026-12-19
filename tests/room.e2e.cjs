@@ -209,7 +209,12 @@ async function main() {
   const tab = async k => { await page.evaluate(k => document.querySelector(`.rm2-tabs [data-tab="${k}"]`)?.click(), k); await wait(300); };
   const mem = name => page.locator('.rm2-people .rm-memrow', { hasText: name });
   check('0.66 หน้าห้อง: ปกรูป + ชื่อห้อง ⌄ + วงสตอรี่ + ปุ่มโพสต์ปุ่มเดียว (ไม่มีอ่านด้วยกัน/แชท) + แท็บ ฟีด งาน คน ไฟล์ (เริ่มที่ฟีด)', await page.locator('.rm-cover.rm2 .rm2-ph').count() === 1 && await page.locator('.rm-sto').count() === 1 && await page.locator('.rm2-acts .rm-q').count() === 1 && await page.locator('.rm-q.study').count() === 0 && await page.locator('#ch-open').count() === 0 && (await page.locator('.rm2-tabs button').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join() === 'ฟีด,งาน,คน,ไฟล์' && await page.locator('.rm2-tabs [data-tab="feed"][aria-selected="true"]').count() === 1);
-  check('0.55 ทุกโพสต์ในฟีดมี "ตอบกลับ" ใต้งาน (แบบ X)', await page.locator('.rm2-post').count() > 0 && await page.locator('.rm2-post .ch-talk').count() === await page.locator('.rm2-post').count(), `${await page.locator('.rm2-post .ch-talk').count()}/${await page.locator('.rm2-post').count()}`);
+  check('0.67 ทุกโพสต์มีปุ่มคุยในแถวปุ่ม · ยังไม่มีใครคุย = ไม่มีบรรทัด "ตอบกลับ" ว่าง ๆ (การ์ดกระชับ)', await page.locator('.rm2-post').count() > 0 && await page.locator('.rm2-post .rp-b.talk').count() === await page.locator('.rm2-post').count() && await page.locator('.rm2-post .ch-talk.x0').count() === 0);
+  { const hs = await page.locator('.rm2-post').evaluateAll(ps => ps.map(p => Math.round(p.getBoundingClientRect().height)));
+    check('0.67 โพสต์ไม่ใหญ่เกิน: ทุกใบสูงไม่เกินครึ่งจอ', hs.every(x => x <= 844 / 2), hs.join(', ')); }
+  { const ring = await page.locator('.rm-sto .sy-r.new').first().evaluate(r => { const i = r.firstElementChild, a = r.getBoundingClientRect(), b = i.getBoundingClientRect(), cs = getComputedStyle(i);
+      return { bg: getComputedStyle(r).backgroundImage, gap: a.width - b.width, shadow: cs.boxShadow }; });
+    check('0.67 วงยังไม่ดูเห็นสีรุ้งจริง (ไม่มีเงาสีพื้นทับวง · วงหนา 3px รอบรูป)', /gradient/.test(ring.bg) && ring.gap >= 6 && ring.shadow === 'none', JSON.stringify(ring)); }
   check('0.66 ฟีด: ทุกงานเป็นโพสต์ (ไม่มีการ์ดพระเอก) · มีปุ่มคุย/ส่งแล้ว/LINE/ใส่งานฉัน · ท้ายฟีด "ตามทันห้องแล้ว"', await page.locator('.rm-hero').count() === 0 && await page.locator('.rm2-post').count() === 3 && await page.locator('.rm2-post .rp-b.done').count() === 3 && await page.locator('.rm2-post a.rp-b.line').count() === 3 && await page.locator('.rm2-post .rp-mine').count() === 3 && (await page.locator('.rp-end').innerText()).includes('ตามทันห้องแล้ว'));
   check('0.66 วงสตอรี่: เพื่อน 3 คนโพสต์งาน ยังไม่ได้ดู (วงรุ้ง) + วงชวนเพื่อน', await page.locator('.rm-sto .sy-r.new').count() === 3 && await page.locator('.rm-sto .sy-inv').count() === 1);
   check('0.54 แท็บงานมีเลขแดง = งานที่ฉันยังไม่เสร็จ 3', (await page.locator('.rm2-tabs [data-tab="tasks"] .rm2-tn').innerText()) === '3');
@@ -219,6 +224,35 @@ async function main() {
   await shot('room-3b-new');
   await page.keyboard.press('Escape'); await wait(450);
   check('0.66 ดูแล้ว → วงนั้นเป็นสีเทา (เหลือวงรุ้ง 2)', await page.locator('.rm-sto .sy-r.new').count() === 2);
+  { // 0.67 แถบเวลาแบบ IG: เส้นบนค่อย ๆ เต็ม · แตะค้าง = หยุด · ครบเวลา = ไปวงของเพื่อนคนถัดไปเอง · จบคนสุดท้าย = ปิด
+    await page.locator('.rm-sto .sy-ring:not(.sy-inv)').first().click(); await page.waitForSelector('.sy-v'); await wait(1200);
+    const fill = () => page.evaluate(() => { const m = getComputedStyle(document.querySelector('.sy-bars i.cur > b')).transform; return m === 'none' ? 1 : +m.split(/[(,]/)[1]; });
+    const f1 = await fill(), who1 = await page.locator('.sy-who b').innerText();
+    check('0.67 สตอรี่: เส้นเวลาด้านบนค่อย ๆ เต็ม', f1 > 0.1 && f1 < 0.6, f1.toFixed(2));
+    const st = await page.locator('.sy-stage').boundingBox();
+    await page.mouse.move(st.x + st.width / 2, st.y + st.height / 2); await page.mouse.down(); await wait(400);
+    const p1 = await fill(); await wait(900); const p2 = await fill();
+    check('0.67 แตะค้างบนรูป = หยุดเวลา + ซ่อนปุ่ม', Math.abs(p2 - p1) < 0.02 && await page.locator('.sy-v.held').count() === 1, `${p1.toFixed(2)} → ${p2.toFixed(2)}`);
+    await page.mouse.up(); await wait(200);
+    check('0.67 ปล่อยนิ้วหลังแตะค้าง = ไม่ข้ามไปชิ้นถัดไป', (await page.locator('.sy-who b').innerText()) === who1 && await page.locator('.sy-v.held').count() === 0);
+    await page.waitForFunction(w => document.querySelector('.sy-who b')?.textContent !== w, who1, { timeout: 9000 }).catch(() => {});
+    const who2 = await page.locator('.sy-who b').innerText().catch(() => '');
+    check('0.67 ครบเวลา → ไปสตอรี่ของเพื่อนคนถัดไปเอง (แบบ IG)', who2 && who2 !== who1, `${who1} → ${who2}`);
+    await page.waitForSelector('.sy-v', { state: 'detached', timeout: 15000 }).catch(() => {});
+    check('0.67 ดูจบคนสุดท้าย → ปิดเอง · วงที่ดูแล้วเป็นสีเทาหมด', await page.locator('.sy-v').count() === 0 && await page.locator('.rm-sto .sy-r.new').count() === 0); await wait(300);
+  }
+  if (SHOTS) { // 0.67 ภาพหน้าจอ: ฟีดที่มีรูปกระดานจริง (ภาพเฉพาะตอนเก็บภาพ · ไม่มีผลกับเทสต์อื่น)
+    const keep = db.cards.map(c => [c, c.photo, c.at]), pics = ['board.jpg', 'sheet.jpg'];
+    db.cards.filter(c => c.room === room.id).slice(0, 2).forEach((c, k) => { const key = `${room.id}/shot${k}.jpg`, buf = fs.readFileSync(path.join(ROOT, 'assets/landing/photos', pics[k]));
+      db.photos = { ...(db.photos || {}), [key]: buf, [key.replace(/\.jpg$/, '.s.jpg')]: buf }; c.photo = key; });
+    await page.evaluate(() => { localStorage.removeItem('sabaii.rmnew'); document.dispatchEvent(new Event('visibilitychange')); }); await wait(1800);
+    await shot('room-67-feed-photos');
+    await page.mouse.move(195, 600); await page.mouse.wheel(0, 820); await shot('room-67-feed-photos-2'); await page.mouse.wheel(0, -3000); await wait(300);
+    await page.locator('.rm-sto .sy-ring:not(.sy-inv)').first().click(); await page.waitForSelector('.sy-v'); await wait(2600); await shot('room-67-story-timer');
+    await page.keyboard.press('Escape'); await wait(400);
+    keep.forEach(([c, ph]) => { c.photo = ph; });
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(900);
+  }
   await tab('people');
   check('เพื่อนเข้าห้อง 6 คน → แท็บคน: รายชื่อครบ 6 คน (รูปโปรไฟล์จริง · ไม่มีรูป = ตัวอักษร)', await page.locator('.rm2-people .rm-memrow').count() === 6 && await page.locator('.rm2-people img').count() >= 3);
   check('จุดสถานะ: กำลังทำ 2 · ออนไลน์ 2 (มายด์ + ฉัน) · ออฟไลน์ 2', await page.locator('.rm2-people .rm-dot.doing').count() === 2 && await page.locator('.rm2-people .rm-dot.off').count() === 2 && await page.locator('.rm2-people .rm-dot.on').count() === 2 && (await mem('ต้น').innerText()).includes('ทำ แบบฝึกหัด 3.2'));
