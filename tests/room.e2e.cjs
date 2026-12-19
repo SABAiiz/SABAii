@@ -244,6 +244,11 @@ async function main() {
     await page.waitForSelector('.sy-v', { state: 'detached', timeout: 15000 }).catch(() => {});
     check('0.67 ดูจบคนสุดท้าย → ปิดเอง · วงที่ดูแล้วเป็นสีเทาหมด', await page.locator('.sy-v').count() === 0 && await page.locator('.rm-sto .sy-r.new').count() === 0); await wait(300);
   }
+  if (SHOTS) for (const v of ['a', 'b', 'c']) { // 0.67.1 ภาพเทียบการ์ดตัวหนังสือ 3 แบบ
+    await page.evaluate(v => { localStorage.setItem('sabaii.rpt', v); localStorage.setItem('sabaii.rmnew', '{}'); document.dispatchEvent(new Event('visibilitychange')); }, v); await wait(1200);
+    await page.mouse.move(195, 600); await page.mouse.wheel(0, 760); await shot('room-671-text-' + v); await page.mouse.wheel(0, -3000); await wait(300);
+  }
+  if (SHOTS) await page.evaluate(() => localStorage.removeItem('sabaii.rpt'));
   if (SHOTS) { // 0.67 ภาพหน้าจอ: ฟีดที่มีรูปกระดานจริง (ภาพเฉพาะตอนเก็บภาพ · ไม่มีผลกับเทสต์อื่น)
     const keep = db.cards.map(c => [c, c.photo, c.at]), pics = ['board.jpg', 'sheet.jpg'];
     db.cards.filter(c => c.room === room.id).slice(0, 2).forEach((c, k) => { const key = `${room.id}/shot${k}.jpg`, buf = fs.readFileSync(path.join(ROOT, 'assets/landing/photos', pics[k]));

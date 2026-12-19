@@ -629,6 +629,7 @@ export function roomView(root, arg) {
     if (what === 'chat' || what === 'talk') rm.after = { room: rid, what, id: id || null };
     if (rid !== rm.cur) { showRoom(rid); app.store.setPref('room_id', rid); load(true); }
   }
+  try { document.body.dataset.rpt = localStorage.getItem('sabaii.rpt') || 'b'; } catch {} // 0.67.1 ทดลองการ์ดตัวหนังสือในฟีด a ไม่มีกล่อง · b การ์ดโน้ตขนาดรูป · c สีวิชาเต็มการ์ด
   document.body.dataset.rv = S().prefs.room_style || 'a'; document.body.dataset.rc = S().prefs.room_card || 'card'; // 0.30 หน้าตาห้อง (ก เรียบตามแอป · ข สีสดแบบหน้าแรก · ค มืดแบบ Discord) — เลือกได้ในกล่องชวนเพื่อน
   restore();
   if (!rm.rooms && !rm.err) { put(root, roomSkeleton()); load(true); return; }
@@ -764,7 +765,7 @@ function post(c, v) {
       h('span.rp-who', h('b', who), h('small', [c.created_at ? since(c.created_at) : '', sj].filter(Boolean).join(' · '))),
       isNew(c) && !newSeen()[v.room.id]?.includes(c.id) ? h('span.rp-new', 'ใหม่') : ''),
     c.photo ? h('div.rm2-pimg.rp-img', { ...open, 'aria-label': c.title + ' · ดูงาน' }, photoInto(h('span.rm2-pi'), c.photo), dueTag ? h('span.rm2-due' + (late || due?.hot ? '.late' : ''), dueTag) : '')
-      : h('div.rp-note', { ...open, 'aria-label': c.title + ' · ดูงาน' }, dueTag ? h('span.rp-ndue' + (late || due?.hot ? '.late' : ''), dueTag) : '', h('b', c.title), c.note ? h('p', c.note) : ''),
+      : h('div.rp-note', { ...open, 'aria-label': c.title + ' · ดูงาน', 'data-len': [...c.title].length <= 10 ? 's' : [...c.title].length <= 24 ? 'm' : 'l' }, dueTag ? h('span.rp-ndue' + (late || due?.hot ? '.late' : ''), dueTag) : '', h('b', c.title), c.note ? h('p', c.note) : ''),
     c.photo ? h('div.rp-title', open, h('b', c.title)) : '',
     !isEvent(c) ? h('p.rp-sent', doneBy.length ? [h('span.rm-faces', doneBy.slice(0, 3).map(m => face(m, 18, false))),
       h('span', `${doneBy.slice(0, 2).map(m => m.me ? 'ฉัน' : m.name).join(', ')}${doneBy.length > 2 ? ` และอีก ${doneBy.length - 2} คน` : ''} ส่งแล้ว`)]
