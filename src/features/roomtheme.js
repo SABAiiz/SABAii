@@ -6,10 +6,10 @@
 //     = { p: ชุดสี, photo: รูปพื้นหลัง | null, logo: รูปโลโก้ | null, emoji: อีโมจิโลโก้ | null }
 //   แต่ละชุดต่างกันที่ลายประจำตัว (ไม่ใช่แค่สี): ฟ้าอ่อน · เมฆ · พระอาทิตย์ · ใบไม้ · ประกาย · ดาว · กระดาษกราฟ · จุด
 //   คิวอาร์: แก้ผิดระดับ H (โลโก้ทับกลางได้) · จุดต่อกันมน · ไล่สีตามธีม · มุมสามมุมสีเข้ม · แชร์เป็นรูปสตอรี่ 1080×1920
-import { h, ic, glyph, iconOf, subjIcon, subjHit, toast, openModal, closeModal, onBack, pushBack, dropBack } from '../ui/kit.js';
+import { h, ic, glyph, iconOf, subjIcon, subjHit, toast, openModal, closeModal, onBack, pushBack, dropBack, copyText, decode } from '../ui/kit.js';
 import { qrMatrix } from '../ui/qr.js';
 import { toneOf } from '../domain/tone.js';
-import { pickImage, prepareImage, squareImage } from './images.js';
+import { pickImage, prepareImage } from './images.js';
 
 export const THEMES = {
   base:  { name: 'ปกติ',     a: '#F3F7FF', b: '#D9E7FF', ink: '#0B1B4D', qr: '#0A5BD6', deep: '#0B1B4D', deco: 'soft' },
@@ -86,15 +86,30 @@ export function themeSheet(room, deps) {
   const fake = () => ({ ...room, theme: { p: st.preset, photo: st.photo, logo: st.logo, emoji: st.emoji } });
 
   const preview = h('div.rt-cover');
+  // 0.53.63 เจ้าของ: "ทำอนิเมชั่นหน่อย" — paint() สร้างของในตัวอย่างใหม่ทุกครั้ง (ไม่มีอะไรให้เลื่อน) จึงทำเองตรงนี้:
+  //  เปลี่ยนพื้นหลัง = เก็บสำเนาหน้าตาเดิมวางทับแล้วจางออก (ค่อย ๆ เปลี่ยนสี) · เปลี่ยนโลโก้ = โลโก้ใหม่เด้งขึ้นมา
+  let lastBg = null, lastLg = null;
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const paint = () => {
+    const lgNow = local.logo || (st.logo && url('logo')) || '';
+    const bgKey = (local.photo || st.photo || '') + '|' + st.preset, lgKey = lgNow + '|' + (st.emoji || '');
+    const ghost = lastBg !== null && bgKey !== lastBg && !calm() ? preview.cloneNode(true) : null;
+    const pop = lastLg !== null && lgKey !== lastLg && !calm();
+    lastBg = bgKey; lastLg = lgKey;
     const p = coverProps(fake(), url('photo'));
     preview.className = 'rt-cover' + p.cls.replace(/\./g, ' ');
     preview.removeAttribute('style'); Object.entries(p.style).forEach(([k, v]) => preview.style.setProperty(k, v));
     const lg = local.logo || (st.logo && url('logo'));
-    preview.replaceChildren(h('div.rt-cv-bg'),
+    // ลบของเดิมทีละชิ้นแต่เก็บสำเนาที่กำลังจางไว้ (ถ้าลบ/ย้ายมัน อนิเมชันจะเริ่มใหม่หรือหายกลางทาง)
+    [...preview.children].forEach(c => { if (!c.classList.contains('rt-ghost')) c.remove(); });
+    preview.prepend(h('div.rt-cv-bg'),
       h('div.rt-cv-id', lg ? h('span.rlogo.big.ph', h('img', { src: lg, alt: '' })) : roomLogo(fake(), () => '', 'span.rlogo.big'),
         h('span', h('b', room.name), h('small', 'ทุกคนในห้องเห็นแบบนี้'))),
       h('div.rt-cv-faces', (deps.faces || []).slice(0, 5).map(f => h('i', f ? { style: { backgroundImage: `url("${f}")` } } : {}))));
+    if (ghost) { // แตะรัว ๆ: ไม่ซ้อนสำเนาในสำเนา · animationend ของลูกลอยขึ้นมาถึงได้ → นับเฉพาะของตัวเอง
+      ghost.querySelectorAll('.rt-ghost').forEach(g => g.remove()); ghost.classList.add('rt-ghost'); ghost.setAttribute('aria-hidden', 'true');
+      ghost.addEventListener('animationend', e => { if (e.target === ghost) ghost.remove(); }); preview.append(ghost); }
+    if (pop) preview.querySelector('.rt-cv-id > .rlogo')?.classList.add('rt-pop');
     sw.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-checked', String(!st.photo && !local.photo && b.dataset.theme === st.preset)));
     em.querySelectorAll('[data-emoji]').forEach(b => b.setAttribute('aria-checked', String(!lg && b.dataset.emoji === (lookOf(fake()).emoji || ''))));
     const hasBg = !!(st.photo || local.photo);
@@ -107,6 +122,7 @@ export function themeSheet(room, deps) {
     const file = await pickImage(); if (!file) return;
     try {
       const p = await prep(file);
+      if (!p) return; // ปรับรูปแล้วกดยกเลิก
       st[key] = null; local[key] = p.url; paint();
       btn.disabled = true; btn.classList.add('busy');
       st[key] = await deps.upload(p.blob, p.small || p.thumbnail);
@@ -118,7 +134,7 @@ export function themeSheet(room, deps) {
   const auto = h('button.rt-auto', { type: 'button', role: 'radio', 'data-emoji': '', 'aria-label': 'โลโก้อัตโนมัติจากชื่อห้อง', onclick: () => { st.emoji = null; st.logo = null; local.logo = ''; paint(); } }, markEl(room, null), h('span', 'อัตโนมัติ'));
   const em = h('div.rt-emojis', { role: 'radiogroup', 'aria-label': 'โลโก้ห้อง' }, auto,
     EMOJIS.map(e => h('button', { type: 'button', role: 'radio', 'data-emoji': e, 'aria-label': 'โลโก้ ' + e, onclick: () => { st.emoji = e; st.logo = null; local.logo = ''; paint(); } }, glyph(e))));
-  const lgPh = h('button.rt-lgph', { type: 'button', id: 'rt-logo-photo', 'aria-label': 'ใช้รูปเป็นโลโก้ห้อง', onclick: () => upload('logo', lgPh, squareImage) });
+  const lgPh = h('button.rt-lgph', { type: 'button', id: 'rt-logo-photo', 'aria-label': 'ใช้รูปเป็นโลโก้ห้อง', onclick: () => upload('logo', lgPh, async f => (await import('./crop.js')).cropSquare(f, { title: 'ปรับรูปโลโก้' })) }); // 0.53.71 ปรับรูปก่อนใช้
   em.append(lgPh);
   const rmLg = h('button.linkbtn', { type: 'button', onclick: () => { st.logo = null; local.logo = ''; paint(); } }, 'เอารูปโลโก้ออก ใช้อีโมจิ');
   // พื้นหลัง: ชุดสี หรือ รูป
@@ -132,7 +148,7 @@ export function themeSheet(room, deps) {
   openModal({ title: 'ตกแต่งห้อง', body: h('div.rt-box', preview,
       h('p.rm-grp', 'โลโก้ห้อง'), em, rmLg,
       h('p.rm-grp', 'พื้นหลัง'), sw, bgPh, rmBg,
-      h('p.muted', 'เปลี่ยนแถบด้านบนของห้อง โลโก้ และสีคิวอาร์ชวนเพื่อน · หัวห้องเท่านั้นเปลี่ยนได้')),
+      h('p.muted', 'เปลี่ยนแถบด้านบนของห้อง โลโก้ และสีคิวอาร์ชวนเพื่อน (เฉพาะหัวห้อง)')),
     foot: h('button.btn.primary', { id: 'rt-save', onclick: async e => {
       if ([lgPh, bgPh].some(b => b.disabled)) return toast('รออัปโหลดรูปเสร็จก่อนนะ');
       const b = e.currentTarget; b.disabled = true;
@@ -202,6 +218,7 @@ export function qrSheet(room, deps) {
   drawArt(); paintLogo();
   if (t.photo && !deps.plain) { const u = deps.photoUrl(t.photo); if (u) setPhoto(u); else deps.warm(t.photo).then(() => setPhoto(deps.photoUrl(t.photo))); }
   if (t.logo && !deps.photoUrl(t.logo)) deps.warm(t.logo).then(paintLogo);
+  setTimeout(() => decode([...card.querySelectorAll('.qr-code span')]), 0); // 0.57.30 รหัสห้องถอดรหัสทีละตัว
   let open = true;
   const close = (fromBack = false) => { if (!open) return; open = false; box.classList.remove('in'); setTimeout(() => box.remove(), 220); removeEventListener('keydown', esc); if (!fromBack) dropBack('qr'); };
   const esc = e => { if (e.key === 'Escape') { openBox = null; close(); } };
@@ -214,7 +231,7 @@ export function qrSheet(room, deps) {
       h('div.qr-acts',
         btn('.p', { id: 'qr-share', onclick: e => shareImage(room, t, color, deps, bg, e.currentTarget) }, ic('share'), 'แชร์รูป'),
         h('a.qr-btn', { href: 'https://line.me/R/share?text=' + encodeURIComponent(deps.msg), target: '_blank', rel: 'noopener' }, h('span.qr-line', 'LINE'), 'ส่ง LINE'),
-        btn('', { onclick: async () => { try { await navigator.clipboard.writeText(deps.link); toast('คัดลอกลิงก์เข้าห้องแล้ว'); } catch { toast('คัดลอกไม่ได้ ให้เพื่อนสแกนคิวอาร์แทน'); } } }, ic('link'), 'คัดลอกลิงก์')),
+        btn('', { onclick: async e => { if (!await copyText(deps.link, e.currentTarget)) toast('คัดลอกไม่ได้ ให้เพื่อนสแกนคิวอาร์แทน'); } }, ic('link'), 'คัดลอกลิงก์')),
       deps.canEdit ? h('button.qr-deco', { onclick: () => { openBox = null; close(); setTimeout(deps.decorate, 240); } }, 'เปลี่ยนโลโก้และพื้นหลังห้อง') : ''));
   box.style.setProperty('--qa', qrInk(color).a); box.style.setProperty('--qb', qrInk(color).b);
   document.body.append(box);

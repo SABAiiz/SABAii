@@ -353,7 +353,8 @@ async function main() {
   check('0.65.1 การ์ด "ระบำไทย" ได้วิชานาฏศิลป์', db.cards.find(c => c.title === 'ระบำไทย')?.subject === 'นาฏศิลป์');
   // 0.31 ถ่ายรูปกระดาน → หน้าการ์ดของทั้งห้อง
   await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#rm-card-photo')]);
+  await page.click('#rm-card-photo'); await page.waitForSelector('#cam');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#cam-album')]);
   await chooser.setFiles(path.join(ROOT, 'assets/landing/photos/chalk.jpg')); await page.waitForSelector('.rm-shot-img', { timeout: 5000 }).catch(() => {}); await wait(300);
   check('ถ่ายรูปกระดานในกล่องเพิ่มการ์ด → เห็นรูปย่อ · ที่มาเปลี่ยนเป็นกระดาน', await page.locator('.rm-shot-img').count() === 1 && await page.locator('.rm-srcs [data-src="board"][aria-pressed="true"]').count() === 1);
   await page.fill('#rm-card-title', 'สรุปบทชีวะ'); await page.click('#rm-card-go'); await wait(1200);

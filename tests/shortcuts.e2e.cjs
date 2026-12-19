@@ -50,6 +50,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('ถ่ายรูปกระดาน: ภาพสดจากกล้อง · ปุ่มถ่ายกดได้', await page.evaluate(() => document.querySelector('.cam-video').videoWidth > 0 && !document.querySelector('#cam-shut').disabled));
   await wait(300); await shot('sc-01-camera');
   await page.click('#cam-shut');
+  await page.waitForSelector('#cam-use', { state: 'visible', timeout: 5000 }).catch(() => {});
+  check('ถ่ายแล้ว: เห็นรูปก่อน · ถ่ายใหม่ได้', await page.locator('.cm-still').isVisible() && await page.locator('#cam-again').isVisible());
+  await page.click('#cam-again'); await wait(300); await page.click('#cam-shut'); await page.click('#cam-use');
   await page.waitForSelector('#add-text', { timeout: 8000 }).catch(() => {});
   check('ถ่ายแล้ว: กล้องปิด · กล่องเพิ่มงานเปิดพร้อมรูป', (await page.locator('#cam').count()) === 0 && await page.locator('#add-text').isVisible() && /งานในรูป/.test(await page.getAttribute('#add-text', 'placeholder')));
   const live = await page.evaluate(() => [...document.querySelectorAll('video')].some(v => v.srcObject?.getTracks?.().some(t => t.readyState === 'live')));
@@ -71,11 +74,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.goBack(); await wait(500);
   check('ปุ่มย้อนกลับของเครื่อง: ปิดกล้อง', (await page.locator('#cam').count()) === 0);
 
-  // แตะปุ่ม "ถ่ายรูป" ในหน้าหลัก = กล้องของเครื่องแบบเดิม (ไม่ใช่กล้องในแอป)
+  // 0.57.21 แตะปุ่ม "ถ่ายรูป" ในหน้าหลัก = กล้องในแอป ไม่เด้งไปกล้องของเครื่อง
   await page.goto(BASE + '#/home'); await page.waitForSelector('.tiles');
   const chooser = page.waitForEvent('filechooser', { timeout: 3000 }).catch(() => null);
   await page.locator('.tile', { hasText: 'ถ่ายรูป' }).click();
-  check('แตะปุ่มถ่ายรูปในแอป: ใช้กล้องของเครื่องเหมือนเดิม', !!(await chooser) && (await page.locator('#cam').count()) === 0);
+  check('แตะปุ่มถ่ายรูปในแอป: กล้องในแอปขึ้น ไม่เปิดช่องเลือกไฟล์', !(await chooser) && (await page.locator('#cam').count()) === 1);
+  await page.click('#cam-cancel'); await wait(400);
 
   // กล้องใช้ไม่ได้ → ปุ่มแตะเดียวเปิดกล้องของเครื่อง
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
@@ -87,7 +91,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await p2.goto(BASE + '#/home'); await p2.waitForSelector('.tiles'); await wait(500); if (await p2.locator('#ob-skip').count()) { await p2.click('#ob-skip'); await wait(400); }
   await p2.goto(BASE + '#/add/camera'); await p2.waitForSelector('#cam');
   await p2.waitForSelector('#cam-native', { state: 'visible', timeout: 5000 }).catch(() => {});
-  check('ไม่ให้สิทธิ์กล้อง: มีปุ่ม "แตะเพื่อเปิดกล้อง"', await p2.locator('#cam-native').isVisible());
+  check('ไม่ให้สิทธิ์กล้อง: มีปุ่มเปิดกล้องของเครื่องแทน', await p2.locator('#cam-native').isVisible());
   if (SHOTS) await p2.screenshot({ path: `${SHOTS}/sc-03-camera-denied.png` });
   const ch2 = p2.waitForEvent('filechooser', { timeout: 3000 }).catch(() => null);
   await p2.click('#cam-native');

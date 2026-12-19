@@ -46,6 +46,12 @@ export function dueSortKey(task) {
 /** ปี พ.ศ. */
 export const beYear = y => y + 543;
 
+/** ห่างจากวันนี้กี่วัน: "วันนี้" "พรุ่งนี้" "อีก 5 วัน" "3 วันก่อน" */
+export function awayText(ymd, today) {
+  const n = daysBetween(today, ymd);
+  return n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : n === -1 ? 'เมื่อวาน' : n > 0 ? `อีก ${n} วัน` : `${-n} วันก่อน`;
+}
+
 /** "วันนี้" "พรุ่งนี้" "ศ. 20 พ.ย." */
 export function relDay(ymd, today) {
   const n = daysBetween(today, ymd);

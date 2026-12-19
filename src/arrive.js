@@ -27,3 +27,21 @@ if (/[?&]from=landing/.test(location.search)) {
   apply();
   window.sabaiiSize = { pref: pref, apply: apply, isTablet: isTablet };
 })();
+
+// 0.57.31 ธีมสี: light (ค่าเริ่มต้น) · dark · auto (ตามเครื่อง) · จำแยกเครื่อง · ตัดสินก่อนวาดหน้าแรก (เปิดแอปตอนกลางคืนจอไม่แฟลชขาว)
+(function () {
+  var KEY = 'sabaii.theme', mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  function pref() { try { var v = localStorage.getItem(KEY); return v === 'dark' || v === 'auto' ? v : 'light'; } catch (e) { return 'light'; } }
+  function apply(p) {
+    if (p) { try { if (p === 'light') localStorage.removeItem(KEY); else localStorage.setItem(KEY, p); } catch (e) {} }
+    var v = pref(), dark = v === 'dark' || (v === 'auto' && !!mq && mq.matches), root = document.documentElement;
+    root.dataset.theme = dark ? 'dark' : 'light';
+    var css = document.getElementById('dark-css'), bar = document.querySelector('meta[name="theme-color"]');
+    if (css) css.media = dark ? 'all' : 'not all';
+    if (bar) bar.content = dark ? '#080A10' : '#FFFFFF';
+    return v;
+  }
+  apply();
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (pref() === 'auto') apply(); });
+  window.sabaiiTheme = { pref: pref, apply: apply, isDark: function () { return document.documentElement.dataset.theme === 'dark'; } };
+})();

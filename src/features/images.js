@@ -25,7 +25,7 @@ export function checkFile(file) {
   return null;
 }
 
-async function loadBitmap(blob) {
+export async function loadBitmap(blob) {
   if (globalThis.createImageBitmap) {
     try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch {}
   }
@@ -120,7 +120,7 @@ export async function squareImage(file) {
   return { blob, small, url: URL.createObjectURL(blob) };
 }
 /** สีขอบรูป (เฉลี่ยพิกเซลรอบกรอบ) · ขอบใส = ขาว */
-function edgeColor(bmp) {
+export function edgeColor(bmp) {
   try {
     const n = 48, c = document.createElement('canvas'); c.width = c.height = n;
     const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(bmp, 0, 0, n, n);

@@ -5,7 +5,9 @@ import { h, ic, toast, confirmBox, onBack, pushBack, dropBack } from '../ui/kit.
 import { app, S, task, subj, dueInfo, notesOf, urlOf } from './shared.js';
 import { pickImage, prepareImage } from './images.js';
 import { speechSupported, startListening } from './voice.js';
-import { viewPhoto, replacePhoto, deletePhoto } from './add.js';
+import { viewPhoto, replacePhoto, deletePhoto, dropNote } from './add.js';
+
+const NOTE_MAX = 4000; // โน้ต 1 ใบเก็บได้เท่านี้ · เกิน = บอกและถามก่อนออก ไม่ตัดทิ้งเงียบ ๆ
 
 const CK = /^(☐|☑|-\s?\[\s?\]|-\s?\[x\])\s?/i;
 /** ข้อความโน้ต → บรรทัด { ck, on, text } */
@@ -36,7 +38,7 @@ let open = null;
 /** เปิดโน้ตข้อความของงาน · a = โน้ตเดิม (null = โน้ตใหม่) · voice = เริ่มฟังเสียงทันที */
 export function openNoteEditor(taskId, a = null, { voice = false, fresh = false } = {}) {
   const t = task(taskId); if (!t) return;
-  if (open) { open.page.remove(); open.close(); } // เปิดซ้อน = ปิดอันเก่าทันที (ไม่ค้างสองหน้า)
+  if (open) { open.page.remove(); open.close(false, true); } // เปิดซ้อน = ปิดอันเก่าทันที (ไม่ค้างสองหน้า)
   let note = a, saved = a ? linesText(noteLines(a.text)) : '', timer = 0, chain = Promise.resolve(), rec = null, closed = false;
 
   // ---- บรรทัด ----
@@ -111,17 +113,26 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   // ---- บันทึกเอง ----
   const stamp = h('small.ned-saved');
   const value = () => linesText(rows().map(r => ({ ck: isCk(r), on: r.classList.contains('on'), text: taOf(r).value })));
-  function changed() { clearTimeout(timer); timer = setTimeout(flush, 500); paintTools(); }
+  const lim = h('small.f-cnt.ned-lim', { 'aria-live': 'polite', hidden: true });
+  const extra = () => Math.max(0, value().length - NOTE_MAX);
+  /** ใกล้เต็ม = บอกที่เหลือ · เกิน = บอกตรง ๆ ว่าท้ายโน้ตยังไม่ถูกเก็บ (ไม่ขึ้นว่า "บันทึกแล้ว") */
+  function paintLimit() {
+    const left = NOTE_MAX - value().length;
+    lim.hidden = left > NOTE_MAX * .1; lim.classList.toggle('over', left <= 0);
+    lim.textContent = left < 0 ? `ยาวเกิน ${-left} ตัว ส่วนท้ายยังไม่ถูกบันทึก` : `เหลืออีก ${left} ตัว`;
+    if (left < 0) stamp.textContent = 'บันทึกไม่ครบ'; else if (stamp.textContent === 'บันทึกไม่ครบ') stamp.textContent = 'บันทึกแล้ว';
+  }
+  function changed() { clearTimeout(timer); timer = setTimeout(flush, 500); paintTools(); paintLimit(); }
   function flush() {
     clearTimeout(timer);
-    const v = value().slice(0, 4000);
+    const v = value().slice(0, NOTE_MAX);
     if (v === saved) return chain;
     saved = v;
     chain = chain.then(async () => {
       if (!note && v.trim()) note = await app.store.addAttachment(taskId, { kind: 'text', text: v });
       else if (note && v.trim()) note = await app.store.updateAttachment(note.id, { text: v }) || note;
       else if (note && !v.trim()) { await app.store.removeAttachment(note.id); note = null; }
-      stamp.textContent = 'บันทึกแล้ว';
+      stamp.textContent = 'บันทึกแล้ว'; paintLimit();
     }).catch(e => { saved = null; toast(e.message || 'บันทึกไม่สำเร็จ'); });
     return chain;
   }
@@ -155,9 +166,14 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   // ---- หน้า ----
   const s = subj(t.subject_id), due = t.due_date ? dueInfo(t).text : '';
   const del = h('button.ned-ic', { type: 'button', 'aria-label': 'ลบโน้ตนี้', html: ic('trash'), onclick: async () => {
-    if (!value().trim() && !note) return close();
-    if (!await confirmBox({ title: 'ลบโน้ตนี้?', ok: 'ลบ', danger: true })) return;
-    rows().forEach(r => r.remove()); body.append(row()); await flush(); close(); toast('ลบโน้ตแล้ว');
+    const wrote = !!(value().trim() || (fresh && (ttl.value.trim() || notesOf(taskId).length)));
+    if (!wrote && !note) return close();
+    // ลบเลย แล้วกด "เลิกทำ" ได้ · เก็บที่พิมพ์ล่าสุดก่อน = เลิกทำแล้วได้ครบ · ส่วนที่เกินขนาดคืนไม่ได้ → ยังถามก่อน
+    if (extra() && !await confirmBox({ title: 'ลบโน้ตนี้?', body: `โน้ตยาวเกินที่เก็บได้ ถ้ากดเลิกทำจะได้คืนแค่ ${NOTE_MAX.toLocaleString()} ตัวแรก`, ok: 'ลบ', danger: true })) return;
+    await close(false, true);
+    if (!fresh) return note && dropNote(note);
+    await app.store.removeTask(taskId); // โน้ตใหม่จากปุ่ม ＋ = ทั้งการ์ดคือโน้ตนี้
+    toast('ลบโน้ตแล้ว', { label: 'เลิกทำ', run: () => app.store.restoreTask(taskId) });
   } });
   // 0.58 โน้ตใหม่จากปุ่ม ＋ ในคลัง: หัวข้อพิมพ์ได้ · ไม่ใส่หัวข้อ = ใช้บรรทัดแรก · ปิดโดยไม่ได้เขียนอะไร = ไม่เก็บการ์ดเปล่าไว้
   const ttl = h('textarea.ned-h.ned-ht', { rows: 1, placeholder: 'หัวข้อ', 'aria-label': 'หัวข้อ', maxlength: 200,
@@ -179,6 +195,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
       h('p.ned-meta', [s?.id ? s.name : '', due].filter(Boolean).join(' · ')),
       strip, body,
       h('div.ned-tap', { 'aria-hidden': 'true', onclick: () => { const last = rows().at(-1); if (taOf(last).value) { const n = row({ ck: isCk(last) }); body.append(n); focusAt(n); } else focusAt(last); } })),
+    lim,
     h('footer.ned-bar', ckBtn, phBtn, micBtn, count));
 
   // คีย์บอร์ดขึ้น → แถบเครื่องมืออยู่เหนือคีย์บอร์ด
@@ -188,8 +205,17 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.viewer, .confirm')) { e.preventDefault(); close(); } };
   document.addEventListener('keydown', onKey);
 
-  async function close(fromPop = false) {
-    if (closed) return; closed = true;
+  let asking = false;
+  async function close(fromPop = false, force = false) {
+    if (closed || asking) return;
+    if (force !== true && extra()) { // ออกทั้งที่เกิน = ส่วนท้ายหาย → ถามก่อน
+      if (fromPop === true) pushBack({ noteedit: 1 }); // กดกลับกินประวัติไปแล้ว ใส่คืนระหว่างถาม
+      asking = true;
+      const ok = await confirmBox({ title: `โน้ตยาวเกิน ${NOTE_MAX.toLocaleString()} ตัว`, body: `ถ้าออกตอนนี้ ${extra().toLocaleString()} ตัวสุดท้ายจะหายไป แยกไปเขียนอีกโน้ตได้`, ok: 'ออกเลย', cancel: 'กลับไปแก้', danger: true });
+      asking = false;
+      return ok ? close(false, true) : undefined;
+    }
+    closed = true;
     if (fromPop !== true) dropBack('noteedit');
     vv?.removeEventListener('resize', kb); vv?.removeEventListener('scroll', kb);
     document.removeEventListener('keydown', onKey);
@@ -201,7 +227,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   document.body.append(page);
   pushBack({ noteedit: 1 });
   onBack(() => { if (closed) return false; close(true); return true; });
-  paintPhotos(); paintTools(); kb();
+  paintPhotos(); paintTools(); paintLimit(); kb();
   requestAnimationFrame(() => page.classList.add('in'));
   if (voice) startMic();
   else if (fresh) ttl.focus({ preventScroll: true });

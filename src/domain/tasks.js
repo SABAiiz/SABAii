@@ -159,3 +159,24 @@ export function minText(sec) {
 export const forgotTimer = (sec, plan) => sec >= Math.max(plan * 2, plan + 30 * 60);
 /** เวลาที่ตั้งไว้ต่องาน (วินาที) — ไม่ได้ระบุเวลาทำ = 25 นาที */
 export const focusPlan = t => (Number.isFinite(t.est_min) && t.est_min > 0 ? t.est_min : 25) * 60;
+
+/* ---------- 0.57.18 ลำดับที่ผู้ใช้จัดเองในคลัง (กดค้างแล้วลาก) ---------- */
+/** ids = ลำดับปกติ (ตามวันส่ง) · manual = ลำดับที่จัดไว้ · งานที่ยังไม่เคยจัด (เพิ่งเพิ่ม) แทรกต่อจากงานที่อยู่ก่อนหน้ามันในลำดับปกติ */
+export function applyOrder(ids, manual) {
+  const all = new Set(ids), out = Array.isArray(manual) ? [...new Set(manual)].filter(id => all.has(id)) : [];
+  if (!out.length) return ids;
+  const placed = new Set(out);
+  ids.forEach((id, i) => { if (placed.has(id)) return; out.splice(i ? out.indexOf(ids[i - 1]) + 1 : 0, 0, id); placed.add(id); });
+  return out;
+}
+/** จัดเฉพาะที่เห็นอยู่ (กรองวิชา/ค้นหา) แล้วใส่กลับลำดับเต็ม: งานที่มองไม่เห็นไม่ขยับ */
+export function mergeOrder(full, visible) {
+  const all = new Set(full), q = visible.filter(id => all.has(id)), seen = new Set(q);
+  return full.map(id => seen.has(id) ? q.shift() : id);
+}
+export function moveId(ids, id, to) {
+  if (!ids.includes(id)) return ids;
+  const out = ids.filter(x => x !== id);
+  out.splice(Math.max(0, Math.min(out.length, to)), 0, id);
+  return out;
+}

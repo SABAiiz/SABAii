@@ -359,7 +359,7 @@ function toText(set){
 }
 function toCSV(){
   const cols=['created_at','source','role','age','work','live','helpers','s_live','s_watch','p_type','r_know','pains','top','freq','story','why','wtp','contact_name','contact'];
-  const qq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const qq=s=>'"'+String(s??'').replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
   return cols.join(',')+'\n'+rows.map(r=>{const x=r.answers,role=roleOf(r);return cols.map(c=>{
     if(['created_at','source','contact_name','contact'].includes(c))return qq(r[c]);
     if(c==='role')return qq(ROLES[role].name);

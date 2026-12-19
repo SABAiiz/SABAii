@@ -19,6 +19,6 @@ export const subjHit = name => SI.some(([re]) => re.test(String(name || '')));
 export function subjIcon(s) {
   const name = (s && s.name) || '';
   const hit = SI.find(([re]) => re.test(name));
-  const body = hit ? hit[1] : `<text x="12" y="17" text-anchor="middle" font-family="Anuphan, sans-serif" font-weight="700" font-size="13" fill="currentColor" stroke="none">${esc(name.trim().slice(0, 1) || '?')}</text>`;
+  const body = hit ? hit[1] : `<text x="12" y="18.5" text-anchor="middle" font-family="Anuphan, sans-serif" font-weight="700" font-size="21" fill="currentColor" stroke="none">${esc(name.trim().slice(0, 1) || '?')}</text>`;
   return `<svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }

@@ -80,7 +80,7 @@ export async function signOut() {
   await app.sync.syncNow();
   const pending = await app.sync.pendingCount();
   const ok = await confirmBox({ title: 'ออกจากระบบ?',
-    body: pending ? `ยังมี ${pending} รายการที่ยังไม่ได้ขึ้นบัญชี (ไม่มีเน็ต?) ถ้าออกตอนนี้รายการเหล่านี้จะหาย` : 'งานทั้งหมดอยู่ในบัญชีแล้ว · เครื่องนี้จะถูกล้าง เข้าสู่ระบบอีกครั้งงานจะกลับมา',
+    body: pending ? `ยังมี ${pending} รายการที่ยังไม่ได้ขึ้นบัญชี (ไม่มีเน็ต?) ถ้าออกตอนนี้รายการเหล่านี้จะหาย` : 'งานทั้งหมดอยู่ในบัญชีแล้ว เครื่องนี้จะถูกล้าง พอเข้าสู่ระบบอีกครั้งงานจะกลับมา',
     ok: 'ออกจากระบบ', danger: !!pending });
   if (!ok) return;
   await pushOff(); // เครื่องนี้เลิกรับแจ้งเตือนของบัญชีนี้
@@ -91,7 +91,7 @@ export async function signOut() {
 }
 
 async function deleteAccount() {
-  const ok = await confirmBox({ title: 'ลบบัญชีถาวร?', body: 'บัญชี งาน วิชา โน้ต รูปทั้งหมด และข้อความที่คุยในห้องจะถูกลบ กู้คืนไม่ได้ · การ์ดงานที่เพิ่มให้ห้องยังอยู่แต่ไม่มีชื่อคุณ · งานในเครื่องนี้จะถูกล้างด้วย', ok: 'ลบบัญชีถาวร', danger: true });
+  const ok = await confirmBox({ hold: true, title: 'ลบบัญชีถาวร?', body: 'บัญชี งาน วิชา โน้ต รูปทั้งหมด และข้อความที่คุยในห้องจะถูกลบและกู้คืนไม่ได้ งานในเครื่องนี้จะถูกล้างด้วย ส่วนการ์ดงานที่เพิ่มให้ห้องยังอยู่แต่ไม่มีชื่อคุณ', ok: 'ลบ', danger: true });
   if (!ok) return;
   app.leaving = true;
   await pushOff();
@@ -109,7 +109,7 @@ async function wipeDevice() {
   closeModal();
   // ห้องที่จำไว้ · ห้องอ่านด้วยกัน · โปรไฟล์ที่ส่งแล้ว · ข้อตกลง ฯลฯ ไปกับบัญชี (เดิมลบแค่ sabaii-room-last)
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('sabaii') && !DEVICE_KEYS.has(k)) localStorage.removeItem(k); } catch {}
-  try { await caches.delete('room-photos'); await caches.delete('chat-photos'); } catch {} // รูปกระดานที่จำไว้ (0.33)
+  try { await caches.delete('room-photos'); await caches.delete('chat-photos'); await caches.delete('chat-bg'); } catch {} // รูปกระดานที่จำไว้ (0.33)
   await new Promise(res => { const r = indexedDB.deleteDatabase('sabaii'); r.onsuccess = r.onerror = r.onblocked = () => res(); });
   location.hash = '#/me';
   location.reload();
