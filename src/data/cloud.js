@@ -12,7 +12,7 @@ const AVATAR_URL = /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/pub
 const BUCKET = 'attachments';
 /** 0.53.49 rpc ที่อ่านอย่างเดียวตอนเปิดหน้า → มีเวลารอสูงสุด (เขียน/อัปโหลด/เข้าสู่ระบบ ไม่ตัด กันทำซ้ำ) */
 /** 0.53.69 rpc ที่แอปเรียกเองเบื้องหลัง (ไม่ได้มาจากการแตะ) → ไม่โชว์แถบโหลด ไม่ล็อกปุ่ม · ที่เหลือทุกตัว = ปุ่มที่เพิ่งแตะหมุน/กดซ้ำไม่ได้จนเซิร์ฟเวอร์ตอบ (ui/kit.js whileBusy) */
-const QUIET = new Set(['room_seen', 'room_chat_read', 'room_card_reach', 'push_public_key', 'push_subscribe']); // push_subscribe: ส่งซ้ำเองตอนเปิดแอป (ตอนกดเปิดแจ้งเตือน ปุ่มหมุนจาก notify.js enable อยู่แล้ว)
+const QUIET = new Set(['room_seen', 'room_chat_read', 'room_card_reach', 'room_card_like', 'push_public_key', 'push_subscribe']); // push_subscribe: ส่งซ้ำเองตอนเปิดแอป (ตอนกดเปิดแจ้งเตือน ปุ่มหมุนจาก notify.js enable อยู่แล้ว)
 const READS = new Set(['room_mine', 'room_view', 'room_chat_unread', 'room_chat_channels', 'room_chat_list', 'room_chat_reads', 'profile_card', 'friends_mine', 'notes_saved', 'blocks_mine']);
 
 /** ข้อผิดพลาดที่บอกผู้ใช้ได้ตรง ๆ · offline = ไม่มีเน็ต/ต่อเซิร์ฟเวอร์ไม่ได้ */

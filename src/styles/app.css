@@ -6787,9 +6787,9 @@ input.field[aria-invalid="true"], textarea.field[aria-invalid="true"], .lg-in[ar
 @keyframes nUp { 0% { transform: scale(.5); } 55% { transform: scale(1.3); } }
 /* หัวใจ: จุดกระจาย (สีเรียบ ไม่มีเงาเรือง) */
 .ch-burst { filter: none; }
-.ch-burst i { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: #F0435E; animation: chDot .6s .12s cubic-bezier(.15,.8,.3,1) both; }
+.ch-burst i { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: #F0435E; animation: hbDot .6s .12s cubic-bezier(.15,.8,.3,1) both; }
 .ch-burst i:nth-of-type(even) { background: #FFB020; }
-@keyframes chDot { from { transform: rotate(var(--r)) translateY(-8px) scale(0); } 40% { transform: rotate(var(--r)) translateY(-36px) scale(1); } to { transform: rotate(var(--r)) translateY(-46px) scale(0); } }
+@keyframes hbDot { from { transform: rotate(var(--r)) translateY(-8px) scale(0); } 40% { transform: rotate(var(--r)) translateY(-36px) scale(1); } to { transform: rotate(var(--r)) translateY(-46px) scale(0); } }
 /* วงโฟกัสของช่องที่ปิด outline ไว้แต่ไม่มีอะไรแทน */
 .pane-home .search:has(input:focus-visible), .kl-wrap.kb .kl-sfield:has(input:focus-visible), .kl-sfield:has(input:focus-visible), .ob-tile.add:has(input:focus-visible) { box-shadow: 0 0 0 2px #0A6CF1; }
 @media (prefers-reduced-motion: reduce) { .cp-ok, #nav a.has-dot.n-up::after, .ch-burst i { animation: none; } .subjrow { transition: none; } }
@@ -7327,7 +7327,7 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 .me6-head b { font: 700 14px var(--disp); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .me6-head.add b { color: var(--text-2); font-weight: 600; }
 .me6-head em { flex: none; font: 700 13px var(--disp); font-style: normal; color: #fff; background: var(--ink); padding: 7px 12px; border-radius: 11px; }
-.me6-head:active em { transform: translateY(1px); }
+.me6-head:active em { transform: translateY(1px); } .me6-head em.copied { display: inline-flex; align-items: center; gap: 4px; } .me6-head .cp-ok svg { width: 15px; height: 15px; }
 .me6-st { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .me6-stat { display: flex; align-items: center; gap: 11px; padding: 13px 12px 15px; border-radius: 17px; background: #fff; text-align: left; box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -4px 0 #E6E9F2; }
 .me6-stat:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #E6E9F2; }
@@ -7776,6 +7776,16 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .chx-acts2 .rp-b svg { width: 21px; height: 21px; }
 .chx-acts2 .rp-b b { font: 600 14px Inter, var(--disp); font-variant-numeric: tabular-nums; }
 .chx-acts2 .rp-b.done.on { color: #1F8A5B; }
+/* แถวของนัด: ที่ไม่พอ (มือถือ) = ปุ่มตอบรับลงบรรทัดใหม่ทั้งคู่ ตัวหนังสือไม่ถูกบีบ */
+.rp-acts:has(.rp-rsvp) { flex-wrap: wrap; row-gap: 4px; } .rp-going, .rp-rsvp button { white-space: nowrap; } .rp-acts .rp-rsvp { padding-left: 9px; }
+/* หัวใจบนโพสต์: กดแล้วหัวใจเด้ง + จุดกระจาย (จุดชุดเดียวกับหัวใจในแชท) */
+.rp-b.heart > span { position: relative; display: grid; } .rp.rx .rp-b.heart.on, .chx-acts2 .rp-b.heart.on { color: #E0314F; }
+.rp-b.heart.pop > span > svg { animation: hbPop .5s cubic-bezier(.3,1.6,.45,1) both; animation-delay: var(--hb-d, 0ms); }
+.rp-b.heart i { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #F0435E; pointer-events: none; animation: hbFly .6s cubic-bezier(.15,.8,.3,1) both; animation-delay: calc(var(--hb-d, 0ms) + 60ms); }
+.rp-b.heart i:nth-of-type(even) { background: #FFB020; }
+@keyframes hbPop { from { transform: scale(.5); } 45% { transform: scale(1.35); } }
+@keyframes hbFly { from { transform: rotate(var(--r)) translateY(-5px) scale(0); } 40% { transform: rotate(var(--r)) translateY(-17px) scale(1); } to { transform: rotate(var(--r)) translateY(-22px) scale(0); } }
+@media (prefers-reduced-motion: reduce) { .rp-b.heart.pop > span > svg { animation: none; } .rp-b.heart i { display: none; } }
 .chx-acts2 .rp-mine { height: 32px; padding: 0 13px; border-radius: 16px; background: #0B1B4D; color: #fff; font: 700 13.5px var(--disp); }
 .chx-acts2 .rp-mine.on { background: #EEEAFD; color: #5A47C8; opacity: 1; }
 .chx-acts2 .rp-rsvp { display: flex; gap: 6px; }

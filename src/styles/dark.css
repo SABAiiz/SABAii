@@ -3233,6 +3233,9 @@ body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-c
 .chx-acts2.rp-acts { border-top: 1px solid var(--border-s); }
 .chx-acts2 .rp-b { color: #ADADB6; background: none; text-decoration: none; }
 .chx-acts2 .rp-b.done.on { color: #68CA97; }
+.rp.rx .rp-b.heart.on, .chx-acts2 .rp-b.heart.on { color: #FD8D93; }
+.rp-b.heart i { background: #F0435E; }
+.rp-b.heart i:nth-of-type(even) { background: #FFB020; }
 .chx-acts2 .rp-mine { background: #2F457B; color: #fff; }
 .chx-acts2 .rp-mine.on { background: #282530; color: #BCBDFE; }
 .kl-pcap .kl-more { color: #AFB3BA; }

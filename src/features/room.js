@@ -805,6 +805,29 @@ async function toggleDone(c) {
   if (await call('room_card_set', { p_card: c.id, p_status: st }, st === 'done' ? `ส่งแล้ว! ห้องส่ง ${c.done}/${all} คน` : 'ยังไม่ส่ง')) load(true);
   else { c.status = before; load(true); }
 }
+/* ---- หัวใจบนโพสต์: เปลี่ยนบนจอทันที แล้วค่อยส่ง · กดรัว ๆ = ส่งทีละครั้ง จบที่ค่าล่าสุด · เซิร์ฟเวอร์ยังไม่มี (c.likes ว่าง) = ไม่แสดงปุ่ม ---- */
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 20s-7.5-4.6-9.2-9.3A4.8 4.8 0 0112 6.6a4.8 4.8 0 019.2 4.1C19.5 15.4 12 20 12 20z"/></svg>';
+const likeWant = new Map(); let likedNow = null; // การ์ด → ค่าที่กำลังส่ง · likedNow = เพิ่งกด (เล่นเด้งครั้งเดียว วาดใหม่กลางทางเล่นต่อ)
+const likeOf = c => { const on = likeWant.get(c.id) ?? !!c.liked; return { on, n: Math.max(0, (c.likes || 0) + on - !!c.liked) }; };
+async function toggleLike(c) {
+  const on = !likeOf(c).on, busy = likeWant.has(c.id);
+  likeWant.set(c.id, on); likedNow = on ? { id: c.id, t: Date.now() } : null;
+  if (on) navigator.vibrate?.(8);
+  rerender();
+  if (busy) return; // รอบที่ส่งอยู่จะเห็นค่าใหม่แล้วส่งต่อเอง
+  try {
+    for (let sent; sent !== likeWant.get(c.id);) { sent = likeWant.get(c.id); await cloud().rpc('room_card_like', { p_card: c.id, p_on: sent }); }
+    const now = likeWant.get(c.id);
+    for (const x of new Set([c, ...(rm.view?.cards || []).filter(x => x.id === c.id)])) if (!!x.liked !== now) { x.likes = Math.max(0, (x.likes || 0) + (now ? 1 : -1)); x.liked = now; }
+  } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'กดหัวใจไม่สำเร็จ ลองอีกครั้ง'); }
+  likeWant.delete(c.id); rerender();
+}
+function likeBtn(c) {
+  if (c.likes == null) return '';
+  const { on, n } = likeOf(c), age = on && likedNow?.id === c.id ? Date.now() - likedNow.t : 1e4, pop = age < 700;
+  return h('button.rp-b.heart' + (on ? '.on' : '') + (pop ? '.pop' : ''), { type: 'button', onclick: () => toggleLike(c), 'aria-pressed': String(on), 'aria-label': `ถูกใจ${n ? ` · ${n} คน` : ''}`, style: pop ? { '--hb-d': -age + 'ms' } : null },
+    h('span', { html: on ? HEART : ic('heart') }, pop ? Array.from({ length: 7 }, (_, i) => h('i', { 'aria-hidden': 'true', style: { '--r': i * 360 / 7 + 'deg' } })) : ''), n ? h('b', String(n)) : '');
+}
 const lineShare = c => 'https://line.me/R/share?text=' + encodeURIComponent(`${c.title}${c.subject ? ' · ' + c.subject : ''}${c.due_date ? ' · ' + dueText(c.due_date).text : ''}\nดูในห้อง ${rm.view.room.name} ใน SABAii\n${joinLink(rm.view.room.code)}`);
 /** 0.67.2 แตะโพสต์ = เปิดหน้าโพสต์แบบ X (โพสต์เต็ม + คำตอบ + ช่องตอบ) · ออฟไลน์ = แผ่นรายละเอียดเดิม */
 function openPost(c) { if (navigator.onLine === false) return cardSheet(c); markNewSeen(rm.view.room.id, [c.id]); openCardTalk(c); }
@@ -819,6 +842,7 @@ function postActs(c, nTalk = 0) {
   const btn = (cls, attrs, icn, n) => h('button.rp-b' + cls, { type: 'button', ...attrs }, h('span', { html: icn }), n !== '' && n != null ? h('b', String(n)) : '');
   return h('div.chx-acts2.rp-acts',
     btn('.talk', { onclick: () => document.getElementById('ch-in')?.focus(), 'aria-label': `ตอบกลับ · ${nTalk} คำตอบ` }, ic('chat'), nTalk),
+    likeBtn(c),
     isEvent(c) ? h('span.rp-going', `ไปแน่ ${(c.going || []).length}`) : btn('.done' + (done ? '.on' : ''), { onclick: () => toggleDone(c), 'aria-pressed': String(done), 'aria-label': `${done ? 'ส่งแล้ว · แตะเพื่อยกเลิก' : 'ฉันส่งแล้ว'} · ทั้งห้องส่ง ${nDone} จาก ${all} คน` }, ic('check'), `${nDone}/${all}`),
     h('a.rp-b.line', { href: lineShare(c), target: '_blank', rel: 'noopener', 'aria-label': 'ส่งงานนี้ใน LINE' }, h('span', { html: ic('share') })),
     isEvent(c) ? rsvpBtns(c, 'rp-rsvp') : h('button.rp-mine' + (mine ? '.on' : ''), { type: 'button', disabled: mine, onclick: () => addToMine(c) }, mine ? '✓ งานฉัน' : '+ งานฉัน'));
@@ -848,6 +872,7 @@ function post(c, v) {
       c.photo ? h('div.rm2-pimg.rp-img', { ...open, 'aria-label': c.title + ' · ดูโพสต์' }, photoInto(h('span.rm2-pi'), c.photo)) : '',
       h('div.rp-acts',
         btn('.talk' + (nTalk ? '.on' : ''), { onclick: () => openCardTalk(c), 'aria-label': `คุยใต้งานนี้${nTalk ? ` · ใหม่ ${nTalk}` : ''}` }, ic('chat'), nTalk),
+        likeBtn(c),
         isEvent(c) ? h('span.rp-going', `ไปแน่ ${(c.going || []).length}`) : btn('.done' + (done ? '.on' : ''), { onclick: () => toggleDone(c), 'aria-pressed': String(done), 'aria-label': `${done ? 'ส่งแล้ว · แตะเพื่อยกเลิก' : 'ฉันส่งแล้ว'} · ทั้งห้องส่ง ${nDone} จาก ${all} คน` }, ic('check'), `${nDone}/${all}`),
         h('a.rp-b.line', { href: lineShare(c), target: '_blank', rel: 'noopener', 'aria-label': 'ส่งงานนี้ใน LINE' }, h('span', { html: ic('share') })),
         isEvent(c) ? rsvpBtns(c, 'rp-rsvp')
