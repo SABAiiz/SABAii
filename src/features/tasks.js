@@ -12,7 +12,7 @@ import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 import { fireOf } from './recap.js';
 
-const tv = { filter: 'all', subj: '', q: '', y: 0, back: false, lateOpen: false };
+const tv = { view: 'todo', filter: 'all', subj: '', q: '', y: 0, back: false, lateOpen: false };
 // 0.50.24 อนิเมชัน: reflow = เพิ่งกดชิปวิชา/ตัวกรอง → การ์ดชุดใหม่เด้งเข้าทีละใบ (ข้อมูลเปลี่ยนเฉย ๆ ไม่เล่น กันกระพริบ) · flip = งานที่เพิ่งติ๊ก/ย้อน → เล่นท่าจบบนการ์ดใบใหม่
 let reflow = false, flip = '';
 // 0.53.3 อนิเมชันแถบสถานะ + ชิปวิชา (เจ้าของวงสองแถวนี้ "สร้างอนิเมชั่นให้หน่อย"): ทั้งแถวสร้างใหม่ทุกครั้งที่กด
@@ -254,11 +254,11 @@ export function tasksView(root) {
   // 0.58 แถวเดียวบนสุด (เจ้าของวง "ด้านบนไม่สวย"): สถานะ + วิชา เป็นแท็บตัวหนังสือแถวเดียวกัน ขีดเส้นใต้อันที่เลือก · ไม่มีกล่อง ไม่มีตัวเลข ไม่มีไล่สี
   const tabs = [...FILTERS.map(([key, label]) => ({ on: !tv.subj && tv.filter === key, label, go: () => { tv.filter = key; tv.subj = ''; } })),
     ...subs.map(s2 => ({ on: tv.subj === s2.id, label: nameOf(s2), go: () => { tv.subj = s2.id; tv.filter = 'all'; } }))];
-  // 0.68 ทดลองหน้าตา: sabaii.klv = 1 ติ๊กใหญ่ · 2 หัวบอกสถานะ · 3 ทั้งสอง
-  const klv = localStorage.getItem('sabaii.klv') || '';
-  const near = unsent.filter(x => !isStale(x, t) && x.due_date).sort((a, b) => dueSortKey(a) - dueSortKey(b))[0];
-  const status = klv === '2' || klv === '3' ? h('div.kl-stat', h('b', unsent.length ? `ค้างส่ง ${unsent.length} งาน` : 'ส่งครบแล้ว'), near ? h('span', `ใกล้สุด · ${dueChip(near, t).text}`) : '') : '';
-  put(root, h('div.kl-wrap.kb', { 'data-art': 'pin', 'data-klv': klv }, bar, status,
+  // 0.69 โครงใหม่: เปิดมาเจอ "ต้องส่ง" (รายการลงมือทำ) ก่อน · "คลัง" = บอร์ดรูป/โน้ตเดิมอยู่อีกแท็บ (เจ้าของ: "เหมือนแค่โชว์งานเฉยๆ ไร้ประโยชน์")
+  const view = !all.length || searching ? 'lib' : tv.view || 'todo';
+  const seg = !all.length || searching ? '' : h('div.kl-seg', { role: 'tablist' }, [['todo', 'ต้องส่ง'], ['lib', 'คลัง']].map(([key, label]) =>
+    h('button', { type: 'button', role: 'tab', 'aria-selected': String(view === key), onclick: () => { if (view !== key) { tv.view = key; app.refresh(); } } }, label)));
+  const lib = [
     h('nav.kl-tabs', { 'aria-label': 'กรองงาน' }, tabs.map(tb => h('button', { type: 'button', 'aria-pressed': String(tb.on),
       onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (!tb.on) { reflow = true; tb.go(); app.refresh(); } } }, tb.label))),
     k ? h('p.kl-found', `เจอ ${list.length} งาน สำหรับ “${tv.q.trim()}”`) : '',
@@ -267,7 +267,8 @@ export function tasksView(root) {
         ? h('div.tk-empty', h('b', 'คลังยังว่าง'), h('small', 'ครูสั่งอะไร ถ่ายหรือจดไว้ตรงนี้ แอปเตือนก่อนส่งให้เอง'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('camera') }, 'ถ่ายโน้ต'), h('button.btn.ghost', { onclick: () => addTask('text') }, 'พิมพ์'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
-        : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : 'ส่งครบทุกงานแล้ว เก่งมาก'))));
+        : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : 'ส่งครบทุกงานแล้ว เก่งมาก'))];
+  put(root, h('div.kl-wrap.kb', { 'data-art': 'pin' }, bar, seg, ...(view === 'todo' ? todoPane(unsent, t) : lib)));
   lastF = fIdx;
   const tabBox = root.querySelector('.kl-tabs'); if (tabBox && chipScroll) tabBox.scrollLeft = chipScroll; // 0.64 แถบใหม่เริ่มที่ 0 อยู่แล้ว · ไม่ตั้ง = ไม่บังคับคำนวณหน้ากลางคัน
   requestAnimationFrame(() => { tabBox?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); lastCols.forEach(place); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
@@ -279,6 +280,28 @@ export function tasksView(root) {
     if (i < items.length) setTimeout(more, 0);
   };
   if (i < items.length) requestAnimationFrame(() => setTimeout(more, 0));
+}
+/** 0.69 "ต้องส่ง": เฉพาะงานที่ยังไม่ส่ง แบ่งตามวัน · แถวเดียวต่องาน (รูปเล็ก · ชื่อ · วิชา) + วงติ๊กใหญ่ท้ายแถว · ค้างนานอยู่ท้ายสุดให้ติ๊กทิ้งได้ */
+const TD_SECS = [['today', 'วันนี้'], ['tomorrow', 'พรุ่งนี้'], ['late', 'เลยกำหนด'], ['week', 'สัปดาห์นี้'], ['later', 'หลังจากนี้'], ['none', 'ยังไม่กำหนดวัน'], ['stale', 'ค้างนาน']];
+function todoRow(x, t, g) {
+  const s = subj(x.subject_id), ch = dueChip(x, t), img = notesOf(x.id).find(n => n.kind === 'image' && n.blob);
+  const thumb = img ? h('span.td-th', h('img', { src: urlOf(img, true), alt: '', loading: 'lazy', decoding: 'async' })) : h('span.td-th.ic', { html: subjIcon(s) });
+  const when = g === 'today' || g === 'tomorrow' ? (x.due_time ? ' · ' + x.due_time + ' น.' : '') : g === 'none' ? '' : ' · ' + ch.text;
+  const el = h('div.td-row', { 'data-id': x.id, 'data-g': g });
+  const main = h('button.td-main', { type: 'button', onclick: () => openTask(x.id), 'aria-label': `${x.title} · ${ch.text}` }, thumb, h('span.td-t', h('b', x.title), h('small', (nameOf(s) || 'ไม่ระบุวิชา') + when)));
+  holdMenu(main, x, el);
+  el.append(main, h('button.td-chk', { type: 'button', 'aria-label': `ส่ง ${x.title} แล้ว`, html: ic('check'), onclick: e => { e.stopPropagation(); toggleDone(x, el); } }));
+  return el;
+}
+function todoPane(unsent, t) {
+  const g = x => isStale(x, t) ? 'stale' : groupOf(x, t);
+  const sorted = [...unsent].sort((p, q) => dueSortKey(p) - dueSortKey(q));
+  const secs = TD_SECS.map(([k, label]) => ({ k, label, rows: sorted.filter(x => g(x) === k) })).filter(sc => sc.rows.length);
+  secs.find(sc => sc.k === 'late')?.rows.reverse(); // เพิ่งเลยกำหนด = ยังตามทัน ขึ้นก่อน
+  const live = unsent.filter(x => g(x) !== 'stale').length;
+  if (!unsent.length) return [h('div.kl-none', h('b', 'ส่งครบแล้ว'))];
+  return [h('div.kl-stat', h('b', live ? `ต้องส่ง ${live} งาน` : 'ไม่มีงานค้างที่ตามทัน')),
+    h('div.td-sheet', secs.map(sc => h('section.td-sec.g-' + sc.k, h('h2', sc.label, h('small', String(sc.rows.length))), sc.rows.map(x => todoRow(x, t, sc.k)))))];
 }
 const subjExists = id => !!id && S().subjects.some(s => s.id === id);
 
