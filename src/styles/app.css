@@ -7842,3 +7842,9 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .hb-cell.ld-img { animation: hbPulse 1.2s ease-in-out infinite alternate; }
 @keyframes hbPulse { to { background-color: #F3F0FB; } }
 .hb-allh { font: 700 22px var(--disp); color: var(--kl-ink); padding: 26px 8px 2px; letter-spacing: -.01em; }
+
+/* ===== 0.70.1 คลังศูนย์กลาง: ปกเต็มความกว้างบนไอแพด · ตัวหนังสืออ่านชัดในธีมสว่าง ===== */
+@media (min-width: 700px) { html[data-size="tablet"] .hb-cover { width: 100%; max-width: none; margin-left: 0; } }
+.hb-sq { color: #5E6B85; }
+#page .kl-wrap .kl-card.is-done .kl-chip.tn-done { background: rgba(255,255,255,.94); color: #17764B; } #page .kl-wrap .kl-card.is-done .kl-chip.tn-done span { color: #17764B; }
+#page .me6-stat.zero b { color: #7D89A1; } #page .me6-wk small, #page .me6-wk i.fu { color: #66728A; }

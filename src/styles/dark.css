@@ -3272,6 +3272,11 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .hb-cell.t { background: #13161D; color: var(--kl-ink-f); }
 @keyframes hbPulse { to { background-color: #080A10; } }
 .hb-allh { color: var(--kl-ink-f); }
+.hb-sq { color: #ABAFB7; }
+#page .kl-wrap .kl-card.is-done .kl-chip.tn-done { background: rgba(19,22,29,0.94); color: #72C898; }
+#page .kl-wrap .kl-card.is-done .kl-chip.tn-done span { color: #72C898; }
+#page .me6-stat.zero b { color: #979BA2; }
+#page .me6-wk small, #page .me6-wk i.fu { color: #A6AAB2; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
