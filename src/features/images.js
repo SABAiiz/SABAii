@@ -38,7 +38,7 @@ export async function loadBitmap(blob) {
   } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }
 
-function draw(src, rotation = 0, maxSide = MAX_SIDE, quality = 0.82) {
+export function draw(src, rotation = 0, maxSide = MAX_SIDE, quality = 0.82) {
   const w0 = src.width, h0 = src.height;
   const scale = Math.min(1, maxSide / Math.max(w0, h0));
   const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
