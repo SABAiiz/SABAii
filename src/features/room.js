@@ -8,7 +8,7 @@ import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, s
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 // 0.66 ไม่มีอ่านด้วยกัน (ห้องนั่งด้วยกัน) แล้ว — เจ้าของ: "ลบหน้านั่งด้วยกันออก" · features/study.js ไม่ได้ต่อเข้าห้องแล้ว (เก็บไฟล์ไว้)
-import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk } from './chat.js';
+import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, cardTalk } from './chat.js';
 import { pickImage, prepareImage, squareImage } from './images.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
 import { daysBetween, relDay } from '../domain/dates.js';
@@ -629,7 +629,6 @@ export function roomView(root, arg) {
     if (what === 'chat' || what === 'talk') rm.after = { room: rid, what, id: id || null };
     if (rid !== rm.cur) { showRoom(rid); app.store.setPref('room_id', rid); load(true); }
   }
-  try { document.body.dataset.rpt = localStorage.getItem('sabaii.rpt') || 'b'; } catch {} // 0.67.1 ทดลองการ์ดตัวหนังสือในฟีด a ไม่มีกล่อง · b การ์ดโน้ตขนาดรูป · c สีวิชาเต็มการ์ด
   document.body.dataset.rv = S().prefs.room_style || 'a'; document.body.dataset.rc = S().prefs.room_card || 'card'; // 0.30 หน้าตาห้อง (ก เรียบตามแอป · ข สีสดแบบหน้าแรก · ค มืดแบบ Discord) — เลือกได้ในกล่องชวนเพื่อน
   restore();
   if (!rm.rooms && !rm.err) { put(root, roomSkeleton()); load(true); return; }
@@ -738,7 +737,7 @@ function feedTab(v) {
     : h('div.rm-empty', h('b', 'ยังไม่มีการ์ดของห้อง'), h('small', EMPTY_TIP[kindOf()]));
   return h('div.rm2-feed',
     pend.length ? h('div.rm-cards', pend.map(c => card(c))) : '',
-    posts.map(c => post(c, v)),
+    posts.length ? h('div.rx-list', posts.map(c => post(c, v))) : '',
     posts.length ? h('div.rp-end', h('span.rp-endic', { 'aria-hidden': 'true', html: ic('check') }), h('b', 'ตามทันห้องแล้ว'), h('small', 'งานที่ส่งแล้วอยู่ในแท็บ งาน › เสร็จ')) : '');
 }
 /** ฉันส่งแล้ว / ยังไม่ส่ง จากปุ่มบนโพสต์ (แสดงทันที แล้วยืนยันกับเซิร์ฟเวอร์) */
@@ -751,32 +750,36 @@ async function toggleDone(c) {
   else { c.status = before; load(true); }
 }
 const lineShare = c => 'https://line.me/R/share?text=' + encodeURIComponent(`${c.title}${c.subject ? ' · ' + c.subject : ''}${c.due_date ? ' · ' + dueText(c.due_date).text : ''}\nดูในห้อง ${rm.view.room.name} ใน SABAii\n${joinLink(rm.view.room.code)}`);
+/* 0.67.1 โพสต์แบบไทม์ไลน์ X (เจ้าของส่งวิดีโอ X เป็นตัวอย่างที่ดี): ไม่มีการ์ดแยกใบ · หนึ่งโพสต์ต่อแถว คั่นด้วยเส้นบาง ·
+ *  รูปโปรไฟล์คอลัมน์ซ้าย → ชื่อ · วิชา · เวลา บรรทัดเดียว → ป้ายวันส่ง + ชื่องานเป็นตัวหนังสือ (ไม่มีรูป = ตัวหนังสืออย่างเดียว ไม่มีกล่อง) →
+ *  รูปมุมมนในคอลัมน์เดียวกัน → แถวไอคอนพร้อมตัวเลข: คุย · ส่งแล้ว x/ห้อง · ส่ง LINE · + งานฉัน */
 function post(c, v) {
   const all = v.members.length, s = subjectFor(c.subject), due = c.due_date ? dueText(c.due_date) : null;
   const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done';
   const by = c.by_id ? memberById(c.by_id) : null, who = c.mine ? 'ฉัน' : c.by || 'เพื่อน';
-  const doneBy = (c.done_by || []).map(memberById).filter(Boolean), done = myDone(c), mine = inMine(c);
+  const done = myDone(c), mine = inMine(c), nDone = (c.done_by || []).length || c.done || 0;
   const open = { role: 'button', tabindex: '0', onclick: () => cardSheet(c), onkeydown: e => { if (e.key === 'Enter') cardSheet(c); } };
   const sj = c.subject ? c.subject.replace(/^ภาษา/, '') : '';
-  const btn = (cls, attrs, icn, label) => h('button.rp-b' + cls, { type: 'button', ...attrs }, h('span', { html: icn }), label ? h('b', label) : '');
+  const talk = cardTalk(c.id), nTalk = talk?.unread || 0;
+  const btn = (cls, attrs, icn, n) => h('button.rp-b' + cls, { type: 'button', ...attrs }, h('span', { html: icn }), n ? h('b', String(n)) : '');
   const dueTag = isEvent(c) ? [eventWhen(c), c.place].filter(Boolean).join(' · ') : due ? (late ? 'เลยกำหนด' : due.text) : '';
-  return h('article.rm2-post.rp' + (c.photo ? '' : '.txt'), { 'data-card': c.id, style: { '--c': s?.color || '#6B8CFF' } },
-    h('header.rp-hd', by ? face(by, 36, false) : h('span.rp-av', { 'aria-hidden': 'true', html: isEvent(c) ? ic('cal') : subjIcon(s || { name: c.subject || '' }) }),
-      h('span.rp-who', h('b', who), h('small', [c.created_at ? since(c.created_at) : '', sj].filter(Boolean).join(' · '))),
-      isNew(c) && !newSeen()[v.room.id]?.includes(c.id) ? h('span.rp-new', 'ใหม่') : ''),
-    c.photo ? h('div.rm2-pimg.rp-img', { ...open, 'aria-label': c.title + ' · ดูงาน' }, photoInto(h('span.rm2-pi'), c.photo), dueTag ? h('span.rm2-due' + (late || due?.hot ? '.late' : ''), dueTag) : '')
-      : h('div.rp-note', { ...open, 'aria-label': c.title + ' · ดูงาน', 'data-len': [...c.title].length <= 10 ? 's' : [...c.title].length <= 24 ? 'm' : 'l' }, dueTag ? h('span.rp-ndue' + (late || due?.hot ? '.late' : ''), dueTag) : '', h('b', c.title), c.note ? h('p', c.note) : ''),
-    c.photo ? h('div.rp-title', open, h('b', c.title)) : '',
-    !isEvent(c) ? h('p.rp-sent', doneBy.length ? [h('span.rm-faces', doneBy.slice(0, 3).map(m => face(m, 18, false))),
-      h('span', `${doneBy.slice(0, 2).map(m => m.me ? 'ฉัน' : m.name).join(', ')}${doneBy.length > 2 ? ` และอีก ${doneBy.length - 2} คน` : ''} ส่งแล้ว`)]
-      : h('span.muted', `ยังไม่มีใครส่ง · ทั้งห้อง ${all} คน`)) : h('p.rp-sent', h('span', `ไปแน่ ${(c.going || []).length} คน`)),
-    h('div.rp-acts',
-      btn('.talk', { onclick: () => openCardTalk(c), 'aria-label': 'คุยใต้งานนี้ · ตอบกลับ' }, ic('chat')),
-      isEvent(c) ? '' : btn('.done' + (done ? '.on' : ''), { onclick: () => toggleDone(c), 'aria-pressed': String(done), 'aria-label': done ? 'ส่งแล้ว · แตะเพื่อยกเลิก' : 'ฉันส่งแล้ว' }, ic('check')),
-      h('a.rp-b.line', { href: lineShare(c), target: '_blank', rel: 'noopener', 'aria-label': 'ส่งงานนี้ใน LINE' }, h('span', { html: ic('share') })),
-      isEvent(c) ? rsvpBtns(c, 'rp-rsvp')
-        : h('button.rp-mine' + (mine ? '.on' : ''), { type: 'button', disabled: mine, onclick: () => addToMine(c) }, mine ? '✓ ในงานฉัน' : '+ ใส่งานฉัน')),
-    talkLine(c)); // 0.67 บรรทัดคุยขึ้นเฉพาะตอนมีคนคุยแล้ว (ปุ่มคุยอยู่ในแถวปุ่ม)
+  const fresh = isNew(c) && !newSeen()[v.room.id]?.includes(c.id);
+  return h('article.rm2-post.rp.rx' + (c.photo ? '' : '.txt') + (fresh ? '.new' : ''), { 'data-card': c.id, style: { '--c': s?.color || '#6B8CFF' } },
+    h('div.rx-av', by ? face(by, 40, false) : h('span.rp-av', { 'aria-hidden': 'true', html: isEvent(c) ? ic('cal') : subjIcon(s || { name: c.subject || '' }) })),
+    h('div.rx-main',
+      h('header.rp-hd', h('span.rp-who', h('b', who), h('small', [sj, c.created_at ? since(c.created_at) : ''].filter(Boolean).join(' · '))),
+        fresh ? h('i.rx-dot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''),
+      h('div.rx-txt', { ...open, 'aria-label': c.title + ' · ดูงาน' },
+        dueTag ? h('span.rp-ndue' + (late || due?.hot ? '.late' : ''), dueTag) : '',
+        h('b.rx-title', c.title), c.note ? h('p', c.note) : ''),
+      c.photo ? h('div.rm2-pimg.rp-img', { ...open, 'aria-label': c.title + ' · ดูรูป' }, photoInto(h('span.rm2-pi'), c.photo)) : '',
+      h('div.rp-acts',
+        btn('.talk' + (nTalk ? '.on' : ''), { onclick: () => openCardTalk(c), 'aria-label': `คุยใต้งานนี้${nTalk ? ` · ใหม่ ${nTalk}` : ''}` }, ic('chat'), nTalk),
+        isEvent(c) ? h('span.rp-going', `ไปแน่ ${(c.going || []).length}`) : btn('.done' + (done ? '.on' : ''), { onclick: () => toggleDone(c), 'aria-pressed': String(done), 'aria-label': `${done ? 'ส่งแล้ว · แตะเพื่อยกเลิก' : 'ฉันส่งแล้ว'} · ทั้งห้องส่ง ${nDone} จาก ${all} คน` }, ic('check'), `${nDone}/${all}`),
+        h('a.rp-b.line', { href: lineShare(c), target: '_blank', rel: 'noopener', 'aria-label': 'ส่งงานนี้ใน LINE' }, h('span', { html: ic('share') })),
+        isEvent(c) ? rsvpBtns(c, 'rp-rsvp')
+          : h('button.rp-mine' + (mine ? '.on' : ''), { type: 'button', disabled: mine, onclick: () => addToMine(c) }, mine ? '✓ งานฉัน' : '+ งานฉัน')),
+      talk?.ask ? talkLine(c) : '')); // คำถามที่รอคำตอบยังโชว์ใต้โพสต์ · คุยธรรมดาดูที่ตัวเลขบนไอคอน
 }
 
 /* ---- 0.66 แท็บ คน: รายชื่อธรรมดาแบบแอปทั่วไป · แถวแรก = ชวนเพื่อนเข้าห้อง · หัวห้องและทีม / สมาชิก ---- */

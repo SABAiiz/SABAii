@@ -213,8 +213,9 @@ async function main() {
   check('0.67 ทุกโพสต์มีปุ่มคุยในแถวปุ่ม · ยังไม่มีใครคุย = ไม่มีบรรทัด "ตอบกลับ" ว่าง ๆ (การ์ดกระชับ)', await page.locator('.rm2-post').count() > 0 && await page.locator('.rm2-post .rp-b.talk').count() === await page.locator('.rm2-post').count() && await page.locator('.rm2-post .ch-talk.x0').count() === 0);
   { const hs = await page.locator('.rm2-post').evaluateAll(ps => ps.map(p => Math.round(p.getBoundingClientRect().height)));
     check('0.67 โพสต์ไม่ใหญ่เกิน: ทุกใบสูงไม่เกินครึ่งจอ', hs.every(x => x <= 844 / 2), hs.join(', ')); }
-  { const gaps = await page.locator('.rm2-post').evaluateAll(ps => ps.map(p => { const s = p.querySelector('.rp-sent'), a = p.querySelector('.rp-acts'); return Math.round(a.getBoundingClientRect().top - s.getBoundingClientRect().bottom); }));
-    check('0.67.1 ใต้ "ยังไม่มีใครส่ง" ไม่มีช่องว่างเกิน (เท่ากับโพสต์ที่มีคนส่งแล้ว)', gaps.every(g => g >= 0 && g <= 4), gaps.join(', ')); }
+  { const x = await page.evaluate(() => { const ps = [...document.querySelectorAll('.rx-list > .rm2-post')];
+      return { n: ps.length, av: ps.every(p => p.querySelector('.rx-av') && p.querySelector('.rx-main')), box: ps.some(p => getComputedStyle(p).boxShadow !== 'none'), done: ps.map(p => p.querySelector('.rp-b.done b')?.textContent).join() }; });
+    check('0.67.1 ฟีดแบบไทม์ไลน์ X: แผ่นเดียว โพสต์เป็นแถว (รูปโปรไฟล์ซ้าย) ไม่มีการ์ดแยกใบ · ไอคอนส่งแล้วบอก x/ห้อง', x.n === 3 && x.av && !x.box && /^\d+\/6(,\d+\/6)*$/.test(x.done), JSON.stringify(x)); }
   { const ring = await page.locator('.rm-sto .sy-r.new').first().evaluate(r => { const i = r.firstElementChild, a = r.getBoundingClientRect(), b = i.getBoundingClientRect(), cs = getComputedStyle(i);
       return { bg: getComputedStyle(r).backgroundImage, gap: a.width - b.width, shadow: cs.boxShadow }; });
     check('0.67 วงยังไม่ดูเห็นสีรุ้งจริง (ไม่มีเงาสีพื้นทับวง · วงหนา 3px รอบรูป)', /gradient/.test(ring.bg) && ring.gap >= 6 && ring.shadow === 'none', JSON.stringify(ring)); }
@@ -244,11 +245,10 @@ async function main() {
     await page.waitForSelector('.sy-v', { state: 'detached', timeout: 15000 }).catch(() => {});
     check('0.67 ดูจบคนสุดท้าย → ปิดเอง · วงที่ดูแล้วเป็นสีเทาหมด', await page.locator('.sy-v').count() === 0 && await page.locator('.rm-sto .sy-r.new').count() === 0); await wait(300);
   }
-  if (SHOTS) for (const v of ['a', 'b', 'c']) { // 0.67.1 ภาพเทียบการ์ดตัวหนังสือ 3 แบบ
+  if (SHOTS) for (const v of ['x']) { // 0.67.1 ภาพเทียบการ์ดตัวหนังสือ 3 แบบ
     await page.evaluate(v => { localStorage.setItem('sabaii.rpt', v); localStorage.setItem('sabaii.rmnew', '{}'); document.dispatchEvent(new Event('visibilitychange')); }, v); await wait(1200);
     await page.mouse.move(195, 600); await page.mouse.wheel(0, 760); await shot('room-671-text-' + v); await page.mouse.wheel(0, -3000); await wait(300);
   }
-  if (SHOTS) await page.evaluate(() => localStorage.removeItem('sabaii.rpt'));
   if (SHOTS) { // 0.67 ภาพหน้าจอ: ฟีดที่มีรูปกระดานจริง (ภาพเฉพาะตอนเก็บภาพ · ไม่มีผลกับเทสต์อื่น)
     const keep = db.cards.map(c => [c, c.photo, c.at]), pics = ['board.jpg', 'sheet.jpg'];
     db.cards.filter(c => c.room === room.id).slice(0, 2).forEach((c, k) => { const key = `${room.id}/shot${k}.jpg`, buf = fs.readFileSync(path.join(ROOT, 'assets/landing/photos', pics[k]));
