@@ -1,17 +1,10 @@
-// ทำภาพตัวอย่างธีมโน้ต 4 แบบ (assets/note-styles/nt-<ธีม>.jpg) จากแอปจริง — ใช้ในแบบสอบถาม · หน้าฉัน · หน้าแนะนำ
-// แต่ละธีมใช้รูปคนละรูป + ชื่องาน/วิชาให้ตรงกับรูป
-// ใช้: node scripts/note-style-shots.cjs   (ต้องมี playwright + รูปใน assets/landing/photos/)
-//      DARK=1 node scripts/note-style-shots.cjs = ภาพของธีมสีมืด → nt-<ธีม>-dark.jpg (หน้าตั้งค่าในธีมมืดใช้ชุดนี้)
-const DARK = !!process.env.DARK;
+// ภาพจอหน้าโน้ตงาน (ธีมเรียบ ภาพเต็มจอ) สำหรับหน้า "พร้อมแล้ว!" ตอนจบแบบสอบถาม → assets/onboard/note-page.jpg
+// ใช้รูปโน้ตจริง + ชื่องาน/วิชาที่ตรงกับรูป
+// ใช้: node scripts/onboard-note-shot.cjs   (ต้องมี playwright + รูปใน assets/landing/photos/)
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
-const SHOTS = { // ธีม: [รูป, ชื่องาน, วิชา (คำค้น), สถานะ]
-  clean: ['notes.jpg', 'สรุปบทที่ 2 ระบบหายใจ', 'วิทยา', 'todo'],
-  photo: ['board.jpg', 'แบบฝึกหัด 4.3 ข้อ 1–15', 'คณิต', 'doing'],
-  book: ['sticky.jpg', 'ท่องศัพท์ Unit 5', 'อังกฤษ', 'todo'],
-  night: ['chalk.jpg', 'สอบย่อยบทที่ 4', 'ฟิสิกส์', 'doing'],
-};
+const SHOTS = { clean: ['notes.jpg', 'สรุปบทที่ 2 ระบบหายใจ', 'วิทยา', 'todo'] }; // 0.70.3 ธีมเดียว
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 (async () => {
   const browser = require(path.join(ROOT, 'tests/fake-login.cjs')).autoSignIn(await chromium.launch());
@@ -23,7 +16,6 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
       r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
     });
-    if (DARK) await ctx.addInitScript(() => { try { localStorage.setItem('sabaii.theme', 'dark'); } catch {} });
     const p = await ctx.newPage();
     await p.goto('http://sabaii.test/#/home'); await p.waitForSelector('.tiles'); await p.click('#ob-skip'); await p.waitForTimeout(300);
     const id = await p.evaluate(async ([theme, photo, title, subj, status]) => {
@@ -38,7 +30,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     }, [theme, photo, title, subj, status]);
     await p.evaluate(id => window.__ui.openNotes(id), id); await p.waitForTimeout(1200);
     await p.evaluate(() => document.getElementById('toast')?.classList.remove('show')); await p.waitForTimeout(300);
-    await p.screenshot({ path: path.join(ROOT, `assets/note-styles/nt-${theme}${DARK ? '-dark' : ''}.jpg`), type: 'jpeg', quality: 82 });
+    await p.screenshot({ path: path.join(ROOT, 'assets/onboard/note-page.jpg'), type: 'jpeg', quality: 82 });
     await ctx.close();
     console.log('ok', theme);
   }

@@ -1,4 +1,4 @@
-// หน้าโน้ตงาน (0.18): โครงเดียวตั้งแต่ก่อนเริ่ม → กำลังทำ → ทำเสร็จ + "ธีมโน้ต" 4 แบบให้เลือก (ตอนเข้าแอปครั้งแรก / หน้าฉัน)
+// หน้าโน้ตงาน (0.18): โครงเดียวตั้งแต่ก่อนเริ่ม → กำลังทำ → ทำเสร็จ (0.70.3 ธีมเดียว "เรียบ" · เลิกให้เลือกธีม)
 //   ชั้นหลัง: รูปโน้ต = หน้าปกจัตุรัส (ปัดซ้ายขวาดูโน้ตอื่น · ขึ้นลงดูงานอื่น)
 //   แผ่นล่าง: ชื่องาน + วิชา/กำหนดส่ง/สถานะ · เส้นเวลา · ปุ่มหลัก · กระดาษโน้ตของงาน (จดเพิ่มได้)
 //   ธีมเปลี่ยนแค่หน้าตา (พื้น กรอบรูป กระดาษ ตัวอักษร ปุ่ม) ด้วยคลาส body.nt-* ใน app.css — โครงและปุ่มอยู่ที่เดิมทุกธีม
@@ -9,23 +9,12 @@ import { durText, minText, forgotTimer, TYPES } from '../domain/tasks.js';
 import { fromYMD, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
 import { noteLines, toggleLine, checkCount } from './noteedit.js';
 
-export const NOTE_THEMES = [
-  { id: 'clean', name: 'เรียบ', desc: 'พื้นสว่างอมสีรูปโน้ต แผ่นขาว ปุ่มฟ้า' },
-  { id: 'photo', name: 'ภาพ', desc: 'พื้นสีจากรูปโน้ตไล่ลงเข้ม ตัวหนังสือขาว' },
-  { id: 'book', name: 'สมุด', desc: 'กระดาษกราฟ รูปแบบโพลารอยด์ ชื่องานลายมือ ปุ่มสติกเกอร์' },
-  { id: 'night', name: 'กลางคืน', desc: 'มืดสนิท แสงน้อย สบายตาตอนทำการบ้านดึก ๆ' },
-];
-// ผู้ใช้เดิมที่เคยเลือกหน้าตา 6 แบบ (note_style 1–6) → ธีมที่ใกล้ที่สุด
-const FROM_OLD = { 1: 'clean', 2: 'night', 3: 'clean', 4: 'book', 5: 'photo', 6: 'clean' };
-export const noteTheme = () => {
-  const p = S().prefs;
-  return NOTE_THEMES.some(x => x.id === p.note_theme) ? p.note_theme : FROM_OLD[Number(p.note_style)] || 'clean';
-};
-export const themeName = id => NOTE_THEMES.find(x => x.id === id)?.name || NOTE_THEMES[0].name;
-export const themePreview = (id, dark = !!window.sabaiiTheme?.isDark?.()) => `assets/note-styles/nt-${id}${dark ? '-dark' : ''}.jpg`; // 0.70.2 ธีมมืดใช้ภาพที่ถ่ายในธีมมืด
+// 0.70.3 เจ้าของ: เลิกให้เลือกธีมโน้ต ใช้ "เรียบ" (หน้าโน้ตภาพเต็มจอ) อย่างเดียว · ค่า note_theme เดิมของผู้ใช้ไม่มีผลแล้ว
+const OLD_THEMES = ['photo', 'book', 'night'];
+export const noteTheme = () => 'clean';
 export function applyNoteTheme() {
-  const v = noteTheme();
-  for (const x of NOTE_THEMES) document.body.classList.toggle('nt-' + x.id, x.id === v);
+  for (const x of OLD_THEMES) document.body.classList.remove('nt-' + x);
+  document.body.classList.add('nt-clean');
   document.body.classList.add('nv-a'); // 0.63 หน้าโน้ตแบบภาพเต็มจอ (มีผลกับธีมเรียบ)
 }
 

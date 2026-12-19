@@ -515,7 +515,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const got = await op.evaluate(() => { const s = window.__sabaii.state; return { p: s.prefs, hidden: s.subjects.filter(x => x.hidden).map(x => x.name), extra: s.subjects.some(x => x.name === 'ประวัติศาสตร์' && !x.hidden), samples: s.tasks.filter(t => t.source === 'sample').length, ob: !!document.getElementById('onboard'), tour: !!document.getElementById('tour') }; });
     check('แบบสอบถาม: คำตอบลงข้อมูลจริง (ซ่อนวิชา · เพิ่มวิชา · ปุ่มพูดเริ่มที่ "ฉันพูดเอง") · เข้าหน้าแรกเลย ไม่เปิดทัวร์ทับ', got.hidden.join() === 'เคมี' && got.extra
       && got.p.listen_mode !== 'teacher' && got.samples === 0 && got.p.onboarded === true && !got.ob && !got.tour, JSON.stringify(got));
-    await op.evaluate(async () => { const s = window.__sabaii; await s.addSamples(); await s.setPref('display_name', 'มิ้นท์'); await s.setPref('note_theme', 'book'); }); await wait(400);
+    await op.evaluate(async () => { const s = window.__sabaii; await s.addSamples(); await s.setPref('display_name', 'มิ้นท์'); }); await wait(400);
     await op.evaluate(() => import('./src/features/tour.js').then(m => m.startTour()));
     // 0.23 สอนใช้งาน: ทำแบบสอบถามจบ → ทัวร์ทับแอปจริง · ส่องของจริงทีละฉาก · ฉากโน้ตดึงแผ่นลงเอง · จบแล้วกลับหน้าแรก ไม่โผล่ซ้ำ
     await op.waitForSelector('#tour .tr-card'); await wait(900);
@@ -527,14 +527,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     check('สอนใช้งาน: 10 ฉาก · มีฉากปุ่มคลังโน้ต (มีงานตัวอย่าง) · ฉากโน้ตอยู่ในหน้าโน้ตจริง · จบแล้วปิดเอง กลับหน้าแรก · จำว่าดูแล้ว', scenes === 10
       && seen.join() === 'intro:false,add:false,add2:false,list:false,pull:false,lib:true,start:true,clock:true,nav:false,end:false'
       && !(await op.locator('#tour').count()) && await op.evaluate(() => window.__sabaii.state.prefs.toured === true && !window.__ui.homeState().noteMode), seen.join());
-    // ทุกธีม × ทุกสถานะ: ชื่องาน + ปุ่มอยู่ในแผ่นล่างครบ ไม่ล้น (จอ 320 และ 390)
+    // ทุกสถานะ: ชื่องาน + ปุ่มอยู่ในแผ่นล่างครบ ไม่ล้น (จอ 320 และ 390) · 0.70.3 ธีมเดียว
     await op.evaluate(() => window.__ui.setSnap(0)); await wait(700);
     const tid = await op.evaluate(() => window.__ui.homeState().pages[0]);
     const bad = [];
     for (const w of [320, 390]) {
       await op.setViewportSize({ width: w, height: w === 320 ? 640 : 844 }); await wait(200);
-      for (const v of ['clean', 'photo', 'book', 'night']) for (const st of ['todo', 'doing', 'done']) {
-        await op.evaluate(v => window.__sabaii.setPref('note_theme', v), v);
+      for (const v of ['clean']) for (const st of ['todo', 'doing', 'done']) {
         await op.evaluate(([id, st]) => window.__sabaii.patchTask(id, st === 'todo' ? { status: 'todo' } : st === 'doing' ? { status: 'doing', started_at: new Date().toISOString(), paused_at: null, paused_ms: 0 } : { status: 'done', spent_sec: 600 }), [tid, st]);
         await op.evaluate(id => window.__ui.openNotes(id), tid); await wait(450);
         const r = await op.evaluate(() => { const sh = document.getElementById('sheet').getBoundingClientRect(), pn = document.getElementById('pane-note');
@@ -544,14 +543,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       }
     }
     await op.evaluate(id => window.__sabaii.patchTask(id, { status: 'todo' }), tid);
-    check('ธีมโน้ต 4 ธีม × 3 สถานะ: ชื่องานและปุ่มอยู่ในแผ่นครบ (จอ 320 และ 390)', bad.length === 0, bad.join(' | '));
+    check('หน้าโน้ต 3 สถานะ: ชื่องานและปุ่มอยู่ในแผ่นครบ (จอ 320 และ 390)', bad.length === 0, bad.join(' | '));
     await op.setViewportSize({ width: 390, height: 844 });
-    // หน้าฉัน: เปลี่ยนหน้าโน้ตได้ · ทำแบบสอบถามใหม่ได้ (ค่าเดิมเติมไว้ให้)
+    // หน้าฉัน: ไม่มีให้เลือกธีมโน้ตแล้ว (0.70.3) · ทำแบบสอบถามใหม่ได้ (ค่าเดิมเติมไว้ให้)
     await op.evaluate(() => window.__ui.setSnap(2)); await wait(500);
     await op.evaluate(() => { location.hash = '#/me/set'; }); await wait(500);
-    await op.locator('.list-btn', { hasText: 'ธีมโน้ต' }).click(); await wait(400);
-    await op.locator('.stylepick', { hasText: 'กลางคืน' }).click(); await wait(400);
-    check('ฉัน: เปลี่ยนธีมโน้ตเป็น "กลางคืน"', await op.evaluate(() => window.__sabaii.state.prefs.note_theme === 'night' && document.body.classList.contains('nt-night')));
+    await op.evaluate(() => window.__sabaii.setPref('note_theme', 'night')); await wait(300);
+    check('ฉัน: ไม่มีแถว "ธีมโน้ต" · ค่าธีมเก่าที่ค้างอยู่ไม่มีผล หน้าโน้ตเป็นธีมเรียบ', (await op.locator('.list-btn', { hasText: 'ธีมโน้ต' }).count()) === 0
+      && await op.evaluate(() => document.body.classList.contains('nt-clean') && !document.body.classList.contains('nt-night')));
     await op.locator('.list-btn', { hasText: 'ดูวิธีใช้แอป' }).click(); await op.waitForSelector('#tour .tr-card'); await wait(700);
     check('ฉัน: "ดูวิธีใช้แอป" เปิดทัวร์ที่หน้าแรก · Esc = ข้าม', await op.evaluate(() => location.hash === '#/home')
       && await op.keyboard.press('Escape').then(() => wait(500)).then(() => op.locator('#tour').count()) === 0);
@@ -560,7 +559,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await op.locator('.list-btn', { hasText: 'ตอบแบบสอบถามเริ่มต้นใหม่' }).click(); await wait(700);
     await op.locator('#ob-next').click(); await wait(350);
     check('ฉัน: ทำแบบสอบถามใหม่ → ชื่อเดิมเติมไว้ · ข้าม = ไม่เปลี่ยนอะไร', (await op.inputValue('#ob-name')) === 'มิ้นท์'
-      && await op.locator('#ob-skip').click().then(() => wait(400)).then(() => op.evaluate(() => !document.getElementById('onboard') && window.__sabaii.state.prefs.note_theme === 'night')));
+      && await op.locator('#ob-skip').click().then(() => wait(400)).then(() => op.evaluate(() => !document.getElementById('onboard') && window.__sabaii.state.prefs.display_name === 'มิ้นท์')));
     await octx.close();
   }
 
