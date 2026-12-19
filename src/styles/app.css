@@ -7848,3 +7848,9 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .hb-sq { color: #5E6B85; }
 #page .kl-wrap .kl-card.is-done .kl-chip.tn-done { background: rgba(255,255,255,.94); color: #17764B; } #page .kl-wrap .kl-card.is-done .kl-chip.tn-done span { color: #17764B; }
 #page .me6-stat.zero b { color: #7D89A1; } #page .me6-wk small, #page .me6-wk i.fu { color: #66728A; }
+
+/* ── 0.71 เจ้าของเลือก: ไม่มีป้ายสอนดึงค้างจอ · ชื่อใต้ไอคอนโน้ต ── */
+.grab .hint:empty { visibility: hidden; }
+.ftool { width: auto; min-width: 38px; height: auto; padding: 3px 4px 2px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.ftool small { font: 600 10px/1.1 var(--disp); color: inherit; }
+.fck-n { font-weight: 600; }

@@ -110,19 +110,19 @@ export function notePane(t, s, notes, timer, act) {
 
   // กระดาษโน้ต: โน้ตข้อความของงาน + ปุ่มจดเพิ่ม · เสร็จแล้ว = สรุป
   const texts = notes.filter(n => n.kind === 'text' && n.text);
-  const tool = (kind, icon, label, verb = 'เพิ่มโน้ต') => h('button.ftool', { onclick: () => act.add(kind), 'aria-label': `${verb}${label}`, title: label, html: ic(icon) });
+  const tool = (kind, icon, label, verb = 'เพิ่มโน้ต') => h('button.ftool', { onclick: () => act.add(kind), 'aria-label': `${verb}${label}`, title: label, html: ic(icon) + `<small>${label}</small>` }); // 0.71 ชื่อใต้ไอคอน (ไอคอนสมุดเดาไม่ออก)
   // 0.56.4 ดินสอ = เขียนต่อในโน้ตข้อความเดิม (ไม่สร้างหน้าใหม่) · แตะบรรทัดโน้ต = แก้โน้ตนั้น
-  const tools = h('span.ftools', tool('text', 'text', 'ข้อความ', texts.length ? 'เขียนต่อโน้ต' : 'เพิ่มโน้ต'), tool('photo', 'camera', 'รูป'), tool('voice', 'mic', 'เสียง'), tool('book', 'notebook', 'สมุด'));
+  const tools = h('span.ftools', tool('text', 'text', 'เขียน', texts.length ? 'เขียนต่อโน้ต' : 'เพิ่มโน้ต'), tool('photo', 'camera', 'รูป'), tool('voice', 'mic', 'เสียง'), tool('book', 'notebook', 'สมุด'));
   const line = n => h('p', act.editNote ? { role: 'button', tabindex: '0', onclick: () => act.editNote(n), onkeydown: e => { if (e.key === 'Enter') act.editNote(n); } } : {}, n.text.trim());
   const more = moreDetail(t, s, notes, act, due, done), pics = notes.length > texts.length;
   const paper = done
     ? h('div.fpaper', h('header', h('span', 'สรุปงานนี้')),
         h('p', spent(act.elapsed())), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`),
         texts.length ? h('div.fmore.fd-notes', h('h3', 'โน้ตของงานนี้'), texts.map(line)) : '', more)
-    : h('div.fpaper', h('header', h('span', `โน้ตของงานนี้${notes.length ? ` · ${notes.length}` : ''}`), tools),
+    : h('div.fpaper', h('header', h('span', 'โน้ต'), tools),
         texts.length ? texts.slice(0, 4).map(n => paperNote(n, act)) : h('button.fp-add', { onclick: () => act.add('text') }, 'จดโน้ต…') /* 0.62 เดิม "ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน" */, more);
   const cc = texts.map(n => checkCount(n.text)).filter(Boolean).reduce((a, c) => ({ n: a.n + c.n, done: a.done + c.done }), { n: 0, done: 0 });
-  if (cc.n && !done) paper.querySelector('header > span').append(h('b.fck-n', ` · ${cc.done}/${cc.n}`));
+  if (cc.n && !done) paper.querySelector('header > span').append(h('b.fck-n', ` · ติ๊กแล้ว ${cc.done}/${cc.n}`));
 
   return [h('div.fpane.' + (todo ? 'is-todo' : doing ? 'is-doing' : 'is-done'), head, bar, ctl, paper)];
 }

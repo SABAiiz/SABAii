@@ -33,11 +33,11 @@ const P = [[ME, 'มินนี่', face('#DCEAFF', '#2B1B12', '#F2C9A5', '#0A
 const card = (id, title, subject, due, by, extra = {}) => ({ id, title, subject, due_date: due, created_at: ago(by === 'f1' ? 30 : 3000), mine: by === ME, by_id: by, by: P.find(p => p[0] === by)[1],
   state: 'live', source: null, yes: [], no: 0, my_vote: null, done: 0, doing: [], status: 'todo', ...extra });
 const VIEW = {
-  room: { id: 'room-m42', name: 'ม.4/2', code: 'K4M21X', head: ME, is_head: true, my_role: 'head', muted_until: null },
+  room: { id: '4f2a9c1e-7b3d-4e8a-9c21-5d6e7f8a9b0c', name: 'ม.4/2', code: 'K4M21X', head: ME, is_head: true, my_role: 'head', muted_until: null },
   members: P.map(([id, name, avatar, role, m]) => ({ id, name, avatar, username: null, me: id === ME, head: role === 'head', role, muted: false, seen: ago(m) })),
   cards: [
-    card('c1', 'Unit 5 Workbook', 'อังกฤษ', ymd(3), 'f4', { done: 3, photo: 'room-m42/sheet.jpg' }),
-    card('c2', 'แบบฝึกหัด 3.2 ข้อ 1–10', 'ฟิสิกส์', ymd(1), 'f1', { done: 2, doing: ['f2', 'f3'], done_by: ['f5', 'f4'], photo: 'room-m42/chalk.jpg' }),
+    card('c1', 'Unit 5 Workbook', 'อังกฤษ', ymd(3), 'f4', { done: 3, photo: '4f2a9c1e-7b3d-4e8a-9c21-5d6e7f8a9b0c/sheet.jpg' }),
+    card('c2', 'แบบฝึกหัด 3.2 ข้อ 1–10', 'ฟิสิกส์', ymd(1), 'f1', { done: 2, doing: ['f2', 'f3'], done_by: ['f5', 'f4'], photo: '4f2a9c1e-7b3d-4e8a-9c21-5d6e7f8a9b0c/chalk.jpg' }),
     card('c3', 'สอบย่อยบทที่ 4', 'คณิต', ymd(4), 'f1', { created_at: ago(30) }),
     card('c4', 'โครงงานวิทย์ กลุ่ม 3', 'ชีวะ', null, 'f2', { done: 1 }),
   ],
@@ -62,9 +62,9 @@ const VIEW = {
     const req = route.request(), p = new URL(req.url()).pathname;
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
-    const ph = p.match(/^\/storage\/v1\/object\/authenticated\/room-photos\/room-m42\/(\w+)(?:\.s)?\.jpg$/);
+    const ph = p.match(/^\/storage\/v1\/object\/authenticated\/room-photos\/4f2a9c1e-7b3d-4e8a-9c21-5d6e7f8a9b0c\/(\w+)(?:\.s)?\.jpg$/);
     if (ph) return route.fulfill({ status: 200, contentType: 'image/jpeg', headers: cors, body: fs.readFileSync(path.join(ROOT, 'assets/landing/photos', ph[1] + '.jpg')) });
-    const body = p === '/rest/v1/rpc/room_mine' ? [{ id: 'room-m42', name: 'ม.4/2', code: 'K4M21X', members: 6, head: true }] : p === '/rest/v1/rpc/room_view' ? VIEW
+    const body = p === '/rest/v1/rpc/room_mine' ? [{ id: '4f2a9c1e-7b3d-4e8a-9c21-5d6e7f8a9b0c', name: 'ม.4/2', code: 'K4M21X', members: 6, head: true }] : p === '/rest/v1/rpc/room_view' ? VIEW
       : p === '/rest/v1/rpc/sync_push' ? 0 : p.startsWith('/rest/v1/') ? [] : {};
     return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
   });

@@ -139,7 +139,8 @@ function pullDepth(v) {
   const sc = p > .995 || reduceMotion.matches ? 'none' : `scale(${(.9 + .1 * p).toFixed(4)})`;
   setOnce(stage, 'transform', sc); if (wallEl) setOnce(wallEl, 'transform', sc);
   hintEl ||= $('.grab .hint');
-  const hint = isNoteMode() ? (detail ? 'ดึงลง ดูรูปโน้ต' : 'ดึงขึ้น ดูเต็มจอ') : sheet.classList.contains('dragging') && v < snapPx()[1] - 12 ? 'ปล่อยเพื่อดูโน้ต' : 'ดึงลง ดูรูปโน้ตที่จดไว้';
+  // 0.71 ไม่มีป้ายสอนวิธีใช้ค้างจอ (ขีดจับบอกอยู่แล้ว) · ขึ้นคำเดียวตอนกำลังลากลงพอจะปล่อย
+  const hint = !isNoteMode() && sheet.classList.contains('dragging') && v < snapPx()[1] - 12 ? 'ปล่อยเพื่อดูโน้ต' : '';
   if (hintEl && hintEl.textContent !== hint) { hintEl.textContent = hint; hintEl.classList.toggle('up', hint.startsWith('ดึงขึ้น')); } // 0.56.1 ลูกศรชี้ขึ้นเฉพาะคำใบ้ ดึงขึ้น
 }
 function setVis(v) {
