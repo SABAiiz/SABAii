@@ -283,19 +283,13 @@ export function tasksView(root) {
 const photoOf = x => notesOf(x.id).find(n => n.kind === 'image' && n.blob);
 const daysAgo = iso => Math.floor((Date.now() - Date.parse(iso)) / 864e5);
 const agoText = d => d >= 60 ? `จดไว้ ${Math.floor(d / 30)} เดือนก่อน` : d >= 14 ? `จดไว้ ${Math.floor(d / 7)} สัปดาห์ก่อน` : `จดไว้ ${d} วันก่อน`;
-const shortDue = (x, t) => { const n = daysBetween(t, x.due_date); return n < 0 ? `เลย ${-n} วัน` : n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : n < 7 ? DOW_LONG[fromYMD(x.due_date).getDay()] : `${fromYMD(x.due_date).getDate()} ${MONTH_SHORT[fromYMD(x.due_date).getMonth()]}`; };
-const thumbOf = x => { const im = photoOf(x); return im ? h('img', { src: urlOf(im, true), alt: '', decoding: 'async' }) : h('i', { html: subjIcon(subj(x.subject_id)) }); };
 /** 0.69.1 ไฮไลต์ปัดได้ — เจ้าของ: ชอบโครง แต่ "ข้อมูลที่แสดงยังไม่ชอบ" → เลิกโชว์ตัวเลขนับ เอาของจริงที่ต้องใช้มาโชว์แทน
- *  ① ต้องส่งก่อน: 3 งานถัดไปเป็นแถวเล็ก (รูป · ชื่อ · วัน) แตะแถว = เปิดงาน
- *  ② ใกล้สอบ (มีสอบใน 14 วัน): วิชาไหน อีกกี่วัน + รูปโน้ตวิชานั้น แตะ = ดูโน้ตวิชานั้นทั้งหมด
+ *  0.69.2 เจ้าของ: ข้อมูลด้านบนก่อนถึงงาน "ไม่ต้องโยงไปงานขนาดนั้น ใจเย็นๆ" → ตัดการ์ด "ต้องส่งก่อน" (งานอยู่บอร์ดข้างล่างแล้ว) · ทุกใบหน้าตาแบบการ์ดใกล้สอบ (ข้อความซ้าย รูปขวา)
+ *  ① ใกล้สอบ (มีสอบใน 14 วัน): วิชาไหน อีกกี่วัน + รูปโน้ตวิชานั้น แตะ = ดูโน้ตวิชานั้นทั้งหมด
+ *  ② จดล่าสุด: 3 รูปที่เพิ่งจด
  *  ③ ย้อนดู: โน้ตที่จดไว้เกิน 7 วัน วันละใบ */
 function highlights(all, unsent, t) {
   const cards = [];
-  const next = unsent.filter(x => x.due_date && !isStale(x, t) && x.type !== 'exam').sort((a, b) => dueSortKey(a) - dueSortKey(b)).slice(0, 3);
-  if (next.length) cards.push(h('div.kh-card.kh-next', h('span.kh-txt', h('small', 'ต้องส่งก่อน'),
-    h('span.kh-list', next.map(x => { const tone = dueChip(x, t).tone;
-      return h('button.kh-li', { type: 'button', onclick: () => openTask(x.id), 'aria-label': `${x.title} · ${dueChip(x, t).text}` },
-        h('span.kh-lth', thumbOf(x)), h('b', x.title), h('em.tn-' + tone, shortDue(x, t))); })))));
   const exam = unsent.filter(x => x.type === 'exam' && x.due_date && daysBetween(t, x.due_date) >= 0 && daysBetween(t, x.due_date) <= 14).sort((a, b) => dueSortKey(a) - dueSortKey(b))[0];
   if (exam) {
     const s = subj(exam.subject_id), n = daysBetween(t, exam.due_date), mates = all.filter(x => x.subject_id === exam.subject_id && x.id !== exam.id);
@@ -305,6 +299,12 @@ function highlights(all, unsent, t) {
         h('em', mates.length ? `ทวนโน้ต${nameOf(s) ? nameOf(s) : ''} ${mates.length} ชิ้น` : nameOf(s))),
       imgs.length ? h('span.kh-ph.mo.n' + imgs.length, imgs.map(im => h('img', { src: urlOf(im, true), alt: '', decoding: 'async' }))) : h('span.kh-ph.ic', { html: subjIcon(s) })));
   }
+  // ล่าสุด: รูปที่เพิ่งจด 3 รูป (ไม่ใช่งานที่ต้องส่ง · แค่ "เพิ่งจดอะไรไป")
+  const fresh = all.flatMap(x => notesOf(x.id).filter(n => n.kind === 'image' && n.blob && n.created_at).map(n => ({ x, n }))).sort((a, b) => b.n.created_at.localeCompare(a.n.created_at));
+  if (fresh.length) { const { x, n } = fresh[0], d = daysAgo(n.created_at);
+    cards.push(h('button.kh-card', { type: 'button', onclick: () => openTask(x.id), 'aria-label': `จดล่าสุด · ${x.title}` },
+      h('span.kh-txt', h('small', 'จดล่าสุด'), h('b', x.title), h('em', `${nameOf(subj(x.subject_id)) || 'โน้ต'} · ${d <= 0 ? 'วันนี้' : d === 1 ? 'เมื่อวาน' : d + ' วันก่อน'}`)),
+      h('span.kh-ph.mo.n' + Math.min(3, fresh.length), fresh.slice(0, 3).map(f => h('img', { src: urlOf(f.n, true), alt: '', decoding: 'async' }))))); }
   const old = all.flatMap(x => notesOf(x.id).filter(n => n.kind === 'image' && n.blob && n.created_at && daysAgo(n.created_at) >= 7).map(n => ({ x, n })));
   if (old.length) { const { x, n } = old[Math.floor(Date.now() / 864e5) % old.length];
     cards.push(h('button.kh-card', { type: 'button', onclick: () => openTask(x.id), 'aria-label': `ย้อนดู · ${x.title}` },
