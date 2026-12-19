@@ -93,7 +93,7 @@ async function main() {
   await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); } catch {} }, JSON.stringify(SESSION));
   await ctx.route('https://sabaii.test/**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
-    if (f.endsWith('/')) f += 'index.html';
+    if (/[\\/]$/.test(f)) f += 'index.html';
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });
@@ -126,9 +126,8 @@ async function main() {
   const toastText = () => page.evaluate(() => document.querySelector('#toast.show')?.textContent || '');
 
   await page.goto(BASE + '#/home');
-  await page.waitForFunction(() => window.__sabaii?.state);
-  await wait(600);
-  if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(400); }
+  await page.waitForFunction(() => window.__sabaii?.state && (document.querySelector('#ob-skip') || window.__sabaii.state.prefs.onboarded)); // แบบสอบถามเปิดหลังซิงก์รอบแรกเสร็จ (เครื่องช้า = ช้า) → รอจนขึ้นจริง ไม่นับเวลา
+  if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await page.waitForSelector('#onboard', { state: 'detached' }); }
   // โน้ตในเครื่อง: รูป 2 + ข้อความ 1
   await page.evaluate(async () => {
     const s = window.__sabaii;
@@ -140,7 +139,7 @@ async function main() {
   await page.locator('#nav a[data-r="me"]').click(); await wait(500);
   await page.evaluate(() => { location.hash = '#/profile'; }); await page.waitForSelector('.pf-top'); // 0.54.1 หน้าฉันคือโปรไฟล์แล้ว (ไม่มีปุ่ม "ดูโปรไฟล์") · #/profile ยังเปิดได้
   check('หน้าฉัน › โปรไฟล์ของฉัน → หน้าโปรไฟล์ (เมนูล่างอยู่ที่ "ฉัน") · ยังไม่ตั้งชื่อ = ชวนตั้ง @ชื่อ', await page.evaluate(() => location.hash) === '#/profile' && await page.locator('#nav a[data-r="me"][aria-current="page"]').count() === 1 && await page.locator('.pf-nudge').count() === 1);
-  check('ตารางโน้ต = โน้ตในเครื่องทุกชิ้น (รูป 2 · ข้อความ 1) · สถิติ โน้ต 3', await page.locator('.pf-grid .pf-tile').count() === 3 && await page.locator('.pf-grid .pf-tile.txt').count() === 1 && (await page.locator('.pf-stats div').first().innerText()).startsWith('3'));
+  check('ตารางโน้ต = โน้ตในเครื่องทุกชิ้น (รูป 2 · ข้อความ 1) · สถิติ โน้ต 3', await page.locator('.pf-grid .pf-tile').count() === 3 && await page.locator('.pf-grid .pf-tile.txt').count() === 1 && (await page.locator('.pf-stats .pf-stat').first().innerText()).startsWith('3'));
   await shot('pf-1-mine-new');
 
   // ตั้ง @ชื่อ
@@ -199,9 +198,13 @@ async function main() {
   // 0.66 ห้อง › คน = รายชื่อธรรมดา · ไม่มีการ์ดเพื่อนแล้ว (เจ้าของ: "ลบออกไร้ประโยชน์")
   await page.locator('#nav a[data-r="room"]').click(); await page.waitForSelector('.rm2-tabs'); await wait(400);
   await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="people"]')?.click()); await wait(300);
-  await page.locator('.rm2-people .rm-memrow', { hasText: 'ต้น' }).click(); await wait(400);
-  check('0.66 ห้อง › คน: แถวต้น = ชื่อ + สถานะ · แตะแล้วไม่มีการ์ดเพื่อน · ไม่ไปหน้าโปรไฟล์', await page.evaluate(() => location.hash) === '#/room' && await page.locator('.rmc').count() === 0 && await page.locator('.rm2-people .rm-memrow', { hasText: 'ต้น' }).locator('.rm-mtx small').count() === 1);
+  // 0.68 รวมสาย: แตะเพื่อนในรายชื่อ = หน้าโปรไฟล์ (0.57.32 เจ้าของ: "ให้มันเปิดไปดูโปรไฟล์คนอื่นได้ด้วย") · ไม่มีการ์ดเพื่อนเด้งเหมือนเดิม
+  const tonRow = page.locator('.rm2-people .rm-memrow', { hasText: 'ต้น' }), tonSt = await tonRow.locator('.rm-mtx small').count();
   await shot('pf-7b-room-friend');
+  await tonRow.locator('.rm-memgo').click(); await page.waitForSelector('.pf-top'); await wait(400);
+  check('0.68 ห้อง › คน: แถวต้น = ชื่อ + สถานะ · แตะแล้วไปหน้าโปรไฟล์ของต้น (มีเรื่องในห้อง) · ไม่มีการ์ดเพื่อน', tonSt === 1 && /^#\/profile\//.test(await page.evaluate(() => location.hash)) && (await page.locator('.pf-who b').innerText()).includes('ต้น') && await page.locator('.pf-room').count() === 1 && await page.locator('.rmc').count() === 0 && await page.locator('.modal.show').count() === 0);
+  await page.goBack(); await page.waitForSelector('.rm2-people .rm-memrow');
+  check('0.68 ย้อนกลับจากโปรไฟล์ → ห้อง แท็บคนเดิม', await page.evaluate(() => location.hash) === '#/room' && await page.locator('.rm2-tabs [data-tab="people"][aria-selected="true"]').count() === 1);
 
   // 0.54.1 หน้าฉัน = ของเราคนเดียว: ไม่มีเพื่อน @ชื่อ แอดเพื่อน · ไฟ · งานที่ต้องส่ง · โน้ตแยกวิชา · รูป = สตอรี่สรุปสัปดาห์
   await page.evaluate(() => { location.hash = '#/me'; }); await page.reload(); await page.waitForSelector('.me5'); await wait(1000);

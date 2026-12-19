@@ -15,12 +15,12 @@ const check = (name, ok, extra = '') => { results.push({ name, ok }); console.lo
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
-  const browser = require('./fake-login.cjs').autoSignIn(await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] })); // กล้องปลอม (ภาพทดสอบ ไม่มีมือ) สำหรับโหมดโบกมือ
+  const browser = require('./fake-login.cjs').autoSignIn(await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--disable-features=MediaFoundationD3D11VideoCapture'] })); // กล้องปลอม (ภาพทดสอบ ไม่มีมือ) สำหรับโหมดโบกมือ
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: REAL ? 'allow' : 'block' });
   await ctx.clock.setFixedTime(new Date('2026-11-16T09:40:00Z')); // จ. 16 พ.ย. 69 16:40 เวลาไทย — ตรึงวัน ผลจะไม่เปลี่ยนตามวันที่รัน
   if (!REAL) await ctx.route('http://sabaii.test/**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
-    if (f.endsWith('/')) f += 'index.html';
+    if (/[\\/]$/.test(f)) f += 'index.html';
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });
@@ -30,7 +30,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) errors.push(m.text()); });
   await page.goto(BASE + '#/home');
   await page.waitForSelector('.tiles');
-  await wait(400);
+  await page.waitForSelector('#ob-skip').catch(() => {}); // แบบสอบถามเปิดหลังซิงก์รอบแรกเสร็จ (เครื่องช้า = ช้า) → รอจนขึ้นจริง ไม่นับเวลา
   // 0.5: ครั้งแรกมีแบบสอบถามก่อนเข้าแอป — ข้ามได้ (เทสต์ส่วนใหญ่ใช้ค่าตั้งต้น · ทดสอบแบบสอบถามเต็มท้ายไฟล์)
   check('0.5 ครั้งแรก: มีแบบสอบถามก่อนเข้าแอป + ปุ่มข้าม', await page.locator('#onboard').isVisible() && await page.locator('#ob-skip').isVisible());
   await page.locator('#ob-skip').click(); await wait(400);
@@ -74,11 +74,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.qchip', { hasText: /^ไทย$/ }).click();
   check('แตะชิปวิชาไทย → เปลี่ยนวิชา', (await pressed()).includes('ไทย'));
   await shot('02b-quick-add');
-  // ปฏิทิน "วันอื่น" แบบ iPhone: เปิดแล้วเครื่องใส่วันนี้ให้เอง (change) → ปฏิทินต้องยังเปิดอยู่ เลื่อนไปสัปดาห์อื่นได้ → ปิดแล้วค่อยใช้วันที่เลือก
-  await page.locator('input.qdate').evaluate(el => { el.focus(); el.value = '2026-11-16'; el.dispatchEvent(new Event('change', { bubbles: true })); });
-  const stillOpen = await page.evaluate(() => document.activeElement?.matches('input.qdate') && document.activeElement.isConnected);
-  await page.locator('input.qdate').evaluate(el => { el.value = '2026-11-30'; el.dispatchEvent(new Event('change', { bubbles: true })); el.blur(); });
-  check('ปฏิทินวันอื่น (iPhone): change ระหว่างเปิดไม่ปิดปฏิทิน · ปิดแล้วได้วันสัปดาห์หน้า', stillOpen && (await pressed()).some(x => /30/.test(x)), (await pressed()).join(','));
+  // 0.53.72 "วันอื่น" = ปฏิทินของแอปเอง (แทนช่องวันที่ของเครื่อง): เปิดมายังไม่เปลี่ยนวัน · เลื่อนเดือนไปกลับได้ไม่ปิด · วันที่ผ่านแล้วกดไม่ได้ → แตะวันแล้วปิดเอง ได้วันนั้น
+  await page.click('.qpick'); await page.waitForSelector('.pk.show .pk-grid');
+  const pkMonth = () => page.locator('.pk-month').textContent(), mon0 = await pkMonth(), pastOff = await page.locator('.pk-day[aria-label^="15 พฤศจิกายน 2569"]').isDisabled();
+  await page.click('.pk-nav[aria-label="เดือนถัดไป"]'); const mon1 = await pkMonth(); await page.click('.pk-nav[aria-label="เดือนก่อน"]');
+  const stillOpen = mon0 === 'พฤศจิกายน 2569' && mon1 === 'ธันวาคม 2569' && (await pkMonth()) === mon0 && pastOff && (await pressed()).includes('พรุ่งนี้');
+  await page.click('.pk-day[aria-label^="30 พฤศจิกายน 2569"]'); await page.waitForSelector('.pk', { state: 'detached' });
+  check('0.53.72 ปฏิทินวันอื่น: เลื่อนเดือนระหว่างเปิดไม่ปิดปฏิทิน · แตะวันแล้วปิดเอง ได้วันสัปดาห์หน้า', stillOpen && (await pressed()).some(x => /30/.test(x)) && !(await pressed()).includes('พรุ่งนี้'), `${mon0} → ${mon1} · ${(await pressed()).join(',')}`);
   await page.locator('.qchip', { hasText: /^พรุ่งนี้$/ }).click();
   await page.locator('#add-save').click(); await wait(400);
   const q7 = (await tasks()).find(t => t.title === 'ใบงาน 7');
@@ -186,24 +188,29 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const eng = (await tasks()).find(t => /ศัพท์/.test(t.title));
   await page.evaluate(id => window.__ui.openNotes(id), eng.id); await wait(700);
   await page.getByRole('button', { name: 'แก้ไขงาน' }).click();
-  await page.getByRole('button', { name: /ปักไว้บนสุด/ }).click(); await wait(400);
+  // 0.53.72 ปักหมุด = สวิตช์ในกล่องแก้ไข กดแล้วปักทันที ไม่ปิดกล่อง
+  const pinSw = page.getByRole('switch', { name: /ปักหมุดงานนี้/ }), pin0 = await pinSw.getAttribute('aria-checked');
+  await pinSw.click(); await page.waitForFunction(id => !!window.__sabaii.state.tasks.find(t => t.id === id)?.pinned_at, eng.id);
+  check('0.53.72 ปักหมุด: สวิตช์ปิด → เปิด · กล่องแก้ไขยังเปิดอยู่', pin0 === 'false' && (await pinSw.getAttribute('aria-checked')) === 'true' && (await pinSw.innerText()).includes('อยู่บนสุดของงานแนะนำ') && await page.locator('#e-title').isVisible());
+  await page.locator('.modal').getByRole('button', { name: 'ปิด' }).click(); await page.waitForSelector('.modal', { state: 'detached' });
   await page.evaluate(() => window.__ui.setSnap(2)); await wait(400);
   check('ปักหมุด → ขึ้นบนสุดของงานแนะนำ', /ศัพท์/.test(await page.locator('.pane-home .trow b').first().textContent()));
   await page.evaluate(id => window.__ui.openNotes(id), eng.id); await wait(600);
   await page.getByRole('button', { name: 'แก้ไขงาน' }).click();
   await page.locator('.modal').getByRole('button', { name: 'ลบ', exact: true }).click();
-  await page.getByRole('button', { name: 'ลบงาน' }).click(); await wait(300);
-  check('ลบงาน → หายจากรายการ', !(await tasks()).some(t => t.id === eng.id));
+  await page.locator('#toast button', { hasText: 'เลิกทำ' }).waitFor(); // 0.57.13 ลบเลยไม่ถามยืนยัน มีปุ่มเลิกทำแทน
+  check('0.57.13 ลบงาน → หายจากรายการทันที ไม่ถามยืนยัน · มีปุ่มเลิกทำ', !(await tasks()).some(t => t.id === eng.id) && await page.locator('.confirm').count() === 0);
   await page.locator('#toast button', { hasText: 'เลิกทำ' }).click(); await wait(300);
   check('เลิกทำ → งานกลับมา', (await tasks()).some(t => t.id === eng.id));
   // 0.53.68 แก้แค่เวลา (ไม่แตะชื่อ) แล้วกดย้อนกลับ → ต้องถามก่อนทิ้ง · แก้ต่อแล้วค่ายังอยู่
   await page.evaluate(id => window.__ui.openNotes(id), eng.id); await wait(600);
   await page.getByRole('button', { name: 'แก้ไขงาน' }).click(); await wait(300);
-  await page.fill('#e-time', '19:30');
+  // 0.53.72 ช่องเวลาเป็นปุ่มเปิดนาฬิกาของแอป → แตะชั่วโมง + นาที + ตกลง
+  await page.click('#e-time'); await page.waitForSelector('.pk.show .pk-hours'); await page.click('.pk-hours [data-v="19"]'); await page.click('.pk-mins [data-v="30"]'); await page.locator('.pk-foot .btn.primary').click(); await page.waitForSelector('.pk', { state: 'detached' });
   await page.goBack(); await wait(300);
   check('0.53.68 แก้ไขงาน: แก้เวลาอย่างเดียวแล้วย้อนกลับ → ถามก่อนทิ้ง', await page.getByText('ทิ้งข้อความที่พิมพ์ไว้?').isVisible());
   await page.getByRole('button', { name: 'กลับไปแก้ต่อ' }).click(); await wait(200);
-  check('0.53.68 แก้ไขงาน: เลือกแก้ต่อ → เวลาที่แก้ยังอยู่', (await page.inputValue('#e-time')) === '19:30');
+  check('0.53.68 แก้ไขงาน: เลือกแก้ต่อ → เวลาที่แก้ยังอยู่', (await page.locator('#e-time').evaluate(b => b.value)) === '19:30');
   await page.locator('.modal').getByRole('button', { name: 'ปิด' }).click();
   await page.getByRole('button', { name: 'ทิ้ง', exact: true }).click(); await wait(400);
   check('0.53.68 แก้ไขงาน: ทิ้ง → เวลาเดิมไม่เปลี่ยน', (await tasks()).find(t => t.id === eng.id).due_time !== '19:30' && (await page.locator('.modal').count()) === 0);
@@ -387,7 +394,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // นิ้ว (จอสัมผัสจริงผ่าน CDP): แผ่นตามนิ้ว · แตะเฉย ๆ ไม่ขยับ · ดันขึ้นสุดชิดขอบจอบน · เต็มจอแล้วดึงลงจากรายการได้
   {
     const tctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
-    if (!REAL) await tctx.route('http://sabaii.test/**', r => { let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
+    if (!REAL) await tctx.route('http://sabaii.test/**', r => { let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
     const tp = await tctx.newPage();
     tp.on('pageerror', e => errors.push('touch: ' + e.message));
     await tp.goto(BASE + '#/home'); await tp.waitForSelector('.tiles');
@@ -502,7 +509,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   {
     const octx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
     await octx.clock.setFixedTime(new Date('2026-11-16T09:40:00Z'));
-    if (!REAL) await octx.route('http://sabaii.test/**', r => { let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
+    if (!REAL) await octx.route('http://sabaii.test/**', r => { let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
     const op = await octx.newPage();
     op.on('pageerror', e => errors.push('onboard: ' + e.message));
     await op.goto(BASE + '#/home'); await op.waitForSelector('#onboard'); await wait(400);
@@ -566,7 +573,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // 0.22 ปุ่มนาฬิกาในหน้าโน้ต (เสิร์ฟผ่าน https://sabaii-hand.test)
   {
     const hctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
-    await hctx.route('https://sabaii-hand.test/**', r => { let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
+    await hctx.route('https://sabaii-hand.test/**', r => { let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
     const hp = await hctx.newPage();
     hp.on('pageerror', e => errors.push('hand: ' + e.message));
     hp.on('console', m => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) errors.push('hand: ' + m.text()); });
