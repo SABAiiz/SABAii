@@ -42,42 +42,40 @@ export function meView(root, arg) {
   const SIZES = { auto: 'อัตโนมัติ', phone: 'มือถือ', tablet: 'ไอแพด' };
   const sizeRow = () => {
     const sz = globalThis.sabaiiSize, cur = sz?.pref() || 'auto';
-    const sub = cur === 'auto' ? (sz?.isTablet() ? 'ตอนนี้: เต็มจอไอแพด' : 'ตอนนี้: ขนาดมือถือ') : cur === 'tablet' ? 'ขยายเต็มจอ เหมาะกับไอแพด' : 'กว้างเท่ามือถือทุกเครื่อง';
     const seg = h('span.mseg', { role: 'group', 'aria-label': 'ขนาดหน้าจอ' }, Object.entries(SIZES).map(([k, l]) => h('button', { 'aria-pressed': String(k === cur), onclick: e => {
       e.stopPropagation(); if (!sz || k === sz.pref()) return;
       slideFirst(e, () => { sz.apply(k); app.refresh?.(); toast(k === 'auto' ? 'ขนาดหน้าจอ: อัตโนมัติ' : `ขนาดหน้าจอ: ${l}`); });
     } }, l)));
     return h('div.list-btn.mrow-seg.mrow-size', { role: 'group', 'aria-label': 'ขนาดหน้าจอ' },
-      h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('devices') }), h('span.lk', 'ขนาดหน้าจอ', h('small', sub)), seg);
+      h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('devices') }), h('span.lk', 'ขนาดหน้าจอ'), seg);
   };
   // 0.57.31 ธีมสี (จำแยกเครื่อง · ตัดสินก่อนวาดหน้าใน arrive.js) · สลับ = สีใหม่กวาดจากปุ่มที่แตะ
   const THEMES = { light: 'สว่าง', dark: 'มืด', auto: 'ตามเครื่อง' };
   const themeRow = () => {
     const th = globalThis.sabaiiTheme, cur = th?.pref() || 'light';
-    const sub = cur === 'auto' ? `ตอนนี้: ${th?.isDark() ? 'มืด' : 'สว่าง'} ตามเครื่อง` : cur === 'dark' ? 'ถนอมสายตาตอนกลางคืน' : 'พื้นขาว อ่านง่ายตอนกลางวัน';
     const seg = h('span.mseg', { role: 'group', 'aria-label': 'ธีมสี' }, Object.entries(THEMES).map(([k, l]) => h('button', { 'aria-pressed': String(k === cur), onclick: e => {
       e.stopPropagation(); if (!th || k === th.pref()) return; const b = e.currentTarget;
       slideFirst(e, () => { const was = th.isDark(), next = k === 'dark' || (k === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches), go = () => { th.apply(k); app.refresh?.(); }; if (was === next) go(); else themeWipe(b, go); });
     } }, l)));
     return h('div.list-btn.mrow-seg.mrow-size', { role: 'group', 'aria-label': 'ธีมสี' },
-      h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('moon') }), h('span.lk', 'ธีมสี', h('small', sub)), seg);
+      h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('moon') }), h('span.lk', 'ธีมสี'), seg); // 0.71 ไม่มีคำอธิบายใต้แถว
   };
   const settings = [
     // 0.37 จัดใหม่ให้หาง่าย (เด็กสมาธิสั้นอ่านทีละกลุ่ม): ของฉัน → ตั้งค่า → ช่วยเหลือ · เรื่องไฟล์/ข้อมูล รวมเป็นแถวเดียว · เอาของที่ยังใช้ไม่ได้ ("เร็ว ๆ นี้") ออก
     // 0.57.8 เจ้าของ: "ตอนกดเข้าตั้งค่ามีปุ่มเปลี่ยนรูปโปรไฟล์" → การ์ดโปรไฟล์บนสุด (แทนแถว "รูปโปรไฟล์" เดิม)
-    h('div.mlist', row('me', 'blue', 'แก้โปรไฟล์', name || null, () => { meBack = true; location.hash = '#/me/edit'; }, { sub: 'รูป ชื่อเล่น ชั้น และเลขที่' })),
+    h('div.mlist', row('me', 'blue', 'แก้โปรไฟล์', name || null, () => { meBack = true; location.hash = '#/me/edit'; })),
     h('h2.msec', 'ของฉัน'),
     h('div.mlist',
       row('book', 'green', 'วิชาของฉัน', `${nSubj} วิชา`, subjectsModal),
       row('notebook', 'green', 'สมุดจด · โปรเจกต์', null, () => { location.hash = '#/notebook'; })),
     h('h2.msec', 'ตั้งค่า'),
     h('div.mlist',
-      row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal, { sub: 'เตือนก่อนส่งงาน' }),
+      row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal),
       // 0.60.3 เพื่อนในทีมหาวิดเจ็ตไม่เจอ → แถวในตั้งค่า
-      row('grid', 'teal', 'วิดเจ็ตหน้าจอ', null, () => openWidgetSetup(), { sub: 'งานใกล้ส่งบนหน้าจอหลัก · จดงานจากจอล็อก' }),
+      row('grid', 'teal', 'วิดเจ็ตหน้าจอ', null, () => openWidgetSetup(), ),
       // โหมดปุ่มพูด: สลับในแถวเลย ไม่ต้องเปิดกล่อง
       h('div.list-btn.mrow-seg', { role: 'group', 'aria-label': 'ปุ่มพูด เริ่มที่' },
-        h('span.mi', { style: { '--mb': TINT.pink[0], '--mc': TINT.pink[1] }, html: ic('mic') }), h('span.lk', 'ปุ่มพูด เริ่มที่', h('small', 'ตอนกดปุ่มพูดในหน้าแรก')),
+        h('span.mi', { style: { '--mb': TINT.pink[0], '--mc': TINT.pink[1] }, html: ic('mic') }), h('span.lk', 'ปุ่มพูด เริ่มที่'),
         h('span.mseg', ['self', 'teacher'].map(m => h('button', { 'aria-pressed': String(m === mode), 'aria-label': MODES[m], onclick: setMode(m) }, m === 'self' ? 'พูดเอง' : 'ฟังครู')))),
       themeRow(), sizeRow()),
     h('h2.msec', 'ช่วยเหลือ'),
@@ -166,11 +164,10 @@ function privateTop(pref) {
       head ? h('button.me6-head', { id: 'me-head', onclick: copyHead, 'aria-label': 'คัดลอกหัวงาน' }, h('span', h('small', 'หัวงาน'), h('b', head)), h('em', 'คัดลอก')) : ''),
     h('h2.me5-h', 'สถิติ'),
     h('div.me6-st',
-      stat('fire', 'or', f.n, 'ไฟติดกัน', `ไฟ = งานที่ส่งตรงเวลาติดกัน${f.n ? '' : ' · ส่งตรงเวลา 1 งานไฟก็ติด'}`),
+      stat('fire', 'or', f.n, f.best > f.n ? `ไฟติดกัน · สูงสุด ${f.best}` : 'ไฟติดกัน', `ไฟ = งานที่ส่งตรงเวลาติดกัน${f.n ? '' : ' · ส่งตรงเวลา 1 งานไฟก็ติด'}`), // 0.71 ไฟสูงสุดรวมในช่องเดียว
       stat('check', 'gr', rate == null ? '–' : rate + '%', 'ส่งตรงเวลา', 'นับจากงานที่ส่งแล้วทั้งหมด (ไม่นับสอบ)'),
-      stat('edit', 'bl', mine.length, 'งานที่จด'),
-      stat('crown', 'pu', f.best, 'ไฟสูงสุด', 'ไฟยาวที่สุดที่เคยทำได้')),
-    h('div.me6-card.me6-wkc',
+      stat('edit', 'bl', mine.length, 'งานที่จด')),
+    !onDays ? '' : h('div.me6-card.me6-wkc', // 0.71 ยังไม่มีวันที่ส่งทัน = ไม่ต้องมีปฏิทินเปล่า
       h('div.me6-wkh', h('b', 'สัปดาห์นี้'), h('small' + (onDays ? '' : '.no'), onDays ? `ส่งทัน ${onDays} วัน` : 'ยังไม่ได้ส่ง')),
       h('div.me6-wk', { role: 'group', 'aria-label': 'สัปดาห์นี้ วันที่ส่งงานตรงเวลา' }, wk.map(d => h('div', h('small', d.l),
         h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), d.on ? { title: d.d, html: ic('fire') } : { title: d.d }, d.on ? '' : String(+d.d.slice(8))))))),
@@ -178,7 +175,7 @@ function privateTop(pref) {
     nb.groups.length ? h('div.me6-subj', nb.groups.map(g => {
       const c = g.cover, url = c.a.kind === 'image' ? urlOf(c.a, true) : '';
       return h('button.me6-sj', { onclick: () => subjectNotes(g), 'aria-label': `${g.name} · ${g.items.length} โน้ต` },
-        h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : {}, url ? '' : h('span', c.a.text.slice(0, 90))),
+        h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : {}, url ? '' : h('span', c.a.text.replace(/^[ \t]*[☐☑✓✔•\-*][ \t]*/gm, '').slice(0, 90))),
         h('span', h('em', { style: { background: g.color } }), h('b', g.name), h('small', `${g.items.length} โน้ต`)));
     })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้ แยกตามวิชา')))];
 }
@@ -235,10 +232,10 @@ function editView(root) {
     h('header.me5e-hd', h('button.me5e-x', { onclick: back }, 'ยกเลิก'), h('h1', 'แก้โปรไฟล์'), h('button.me5e-ok', { id: 'me-save', onclick: save }, 'บันทึก')),
     prev, acts, pick, cam,
     h('label.me5e-lb', { for: 'me-name' }, 'ชื่อเล่น'), nameIn,
-    h('p.me5e-note', '🔒 เพื่อนในห้องเห็นรูปและชื่อเล่นนี้ · ไฟ งาน และโน้ต ไม่มีใครเห็น'),
+    h('p.me5e-note', 'เพื่อนในห้องเห็นแค่รูปกับชื่อเล่น'),
     h('label.me5e-lb', { for: 'me-grade' }, 'ชั้นเรียน'), h('div.me6e-row', h('label', h('small', 'ชั้น'), grade), h('label', h('small', 'ห้อง'), room), h('label', h('small', 'เลขที่'), no)),
     h('label.me5e-lb', { for: 'me-full' }, 'ชื่อจริง (ไว้เขียนหัวงาน)'), full,
-    h('p.me5e-note', '🔒 ชั้น เลขที่ และชื่อจริง เห็นคนเดียว · หน้าฉันมีปุ่มคัดลอกหัวงาน เช่น ตอนตั้งชื่อไฟล์ส่งครู')));
+    h('p.me5e-note', 'เห็นคนเดียว · ใช้คัดลอกเป็นหัวงาน')));
 }
 
 /** โน้ตทั้งหมดของวิชาเดียว · แตะ = เปิดงานของโน้ตนั้น */

@@ -290,7 +290,7 @@ const PROMOS = [
    ปกใหญ่เต็มกว้าง (ของจาก SABAii: ฟีเจอร์ใหม่/วิธีใช้ · ช่องโฆษณาในอนาคต) มีช่องค้นลอยบนปก → กล่องประตูทุกแหล่ง (ของฉัน · ทุกห้อง · แตะห้อง = ไปหน้าห้อง)
    → แถวละแหล่งแบบ "ไอเดียสำหรับคุณ" (รูปสูง 4 ใบติดกัน · แหล่งที่มีของใหม่ล่าสุดขึ้นก่อน) → บอร์ดเดิม "ของที่จดไว้ทั้งหมด" */
 const COVERS = [
-  { kick: 'ใหม่ในห้อง', title: 'สตอรี่งานจากเพื่อน', img: 'class', go: () => { location.hash = '#/room'; } },
+  { kick: 'ใหม่ในห้อง', title: 'สตอรี่งานจากเพื่อน', img: 'room', app: true, go: () => { location.hash = '#/room'; } }, // 0.71 หน้าจอจริงของแอป (เดิมรูปสต็อกคนนั่งหัวเราะ)
   { kick: 'วิธีใช้', title: 'ถ่ายกระดาน แอปเตือนให้', img: 'chalk', go: () => addTask('camera') },
   { kick: 'วิธีใช้', title: 'เขียนโน้ตยาว เก็บไว้ในคลัง', img: 'notes', go: () => createMenu() },
   { kick: 'วิธีใช้', title: 'เปิดแจ้งเตือน ก่อนวันส่ง', img: 'desk', go: () => { location.hash = '#/me'; } },
@@ -300,7 +300,7 @@ let coverAt = 0, coverTimer = 0;
 // ห้องโหลดเสร็จ (เปิดแอปมาที่คลังเลย) → วาดแถวห้องใหม่ · ยกเว้นตอนพิมพ์ค้นหาอยู่
 app.onRoomData = () => { if (/^#\/?tasks/.test(location.hash) && !tv.sopen && !tv.q && document.querySelector('.hb')) app.refresh(); };
 function cover() {
-  const slides = COVERS.map((c, i) => h('button.hb-slide', { type: 'button', onclick: c.go, 'aria-label': `${c.kick} · ${c.title}`, style: { backgroundImage: `url(assets/klang/cover-${c.img}.jpg)` } },
+  const slides = COVERS.map((c, i) => h('button.hb-slide' + (c.app ? '.app' : ''), { type: 'button', onclick: c.go, 'aria-label': `${c.kick} · ${c.title}`, style: { backgroundImage: `url(assets/klang/cover-${c.img}.jpg)` } },
     h('span.hb-ct', h('small', c.kick), h('b', c.title))));
   const track = h('div.hb-track', slides), dots = h('div.hb-dots', { 'aria-hidden': 'true' }, COVERS.map((_, i) => h('i' + (i === coverAt ? '.on' : ''))));
   const go = (i, smooth = true) => { coverAt = (i + COVERS.length) % COVERS.length; track.scrollTo({ left: coverAt * track.clientWidth, behavior: smooth && !calm() ? 'smooth' : 'auto' }); };
@@ -421,6 +421,12 @@ export function tasksView(root) {
 const subjExists = id => !!id && S().subjects.some(s => s.id === id);
 
 /* ── หน้างาน (0.49.1) แบบเปิดพินใน Pinterest: ภาพใหญ่ → วันส่ง · ชื่องาน · วิชา → รายละเอียด/โน้ต → ส่งแล้ว / แก้ไข → งานวิชาเดียวกัน ── */
+/** 0.71 "ส่งพรุ่งนี้ · อังคาร 15 ธ.ค." · "เลยมา 2 วัน · ศุกร์ 11 ธ.ค." · "ส่งวันเสาร์ 19 ธ.ค." */
+function dueLineOf(x, d, t) {
+  const n = daysBetween(t, x.due_date), pre = x.type === 'exam' ? 'สอบ' : 'ส่ง', day = `${DOW_LONG[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
+  const rel = x.status === 'done' ? 'กำหนด' : n < 0 ? `เลยมา ${-n} วัน · ` : n === 0 ? `${pre}วันนี้ · ` : n === 1 ? `${pre}พรุ่งนี้ · ` : `${pre}วัน`;
+  return rel + day + (x.due_time ? ' · ' + x.due_time + ' น.' : '');
+}
 export function taskView(root, id) {
   const back = h('button.kp-back', { type: 'button', 'aria-label': 'กลับคลัง', html: ic('back'), onclick: () => { if (tv.back) history.back(); else location.hash = '#/tasks'; } });
   const x = S().tasks.find(k => k.id === id && isLive(k));
@@ -448,7 +454,8 @@ export function taskView(root, id) {
 
   const d = x.due_date ? fromYMD(x.due_date) : null;
   const facts = [
-    ['cal', d ? `${x.type === 'exam' ? 'สอบ' : 'ส่ง'}วัน${DOW_LONG[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}${x.due_time ? ' · ' + x.due_time + ' น.' : ''}` : 'ยังไม่กำหนดวันส่ง'],
+    // 0.71 วันส่งบรรทัดเดียว (เดิมชิป "ส่งพรุ่งนี้" + บรรทัด "ส่งวันอังคาร 15 ธ.ค." พูดซ้ำ)
+    ['cal', d ? dueLineOf(x, d, t) : 'ยังไม่กำหนดวันส่ง', 'tn-' + ch.tone],
     x.place ? ['pin', `ที่ ${/^\d/.test(x.place) ? 'ห้อง ' : ''}${x.place}`] : null,
     TYPES[x.type] && x.type !== 'homework' ? ['grid', TYPES[x.type]] : null,
   ].filter(Boolean);
@@ -462,9 +469,9 @@ export function taskView(root, id) {
     h('div.kp-top', back, h('button.kp-edit', { type: 'button', onclick: () => editTask(x.id) }, h('span', { html: ic('edit') }), 'แก้ไข')),
     hero,
     h('section.kp-info',
-      h('div.kp-meta', h('span.kp-due.tn-' + ch.tone, ch.text), h('span.kp-subj', { style: { '--c': c } }, h('i', { html: subjIcon(s) }), nameOf(s) || 'ไม่ระบุวิชา')),
+      h('div.kp-meta', h('span.kp-subj', { style: { '--c': c } }, h('i', { html: subjIcon(s) }), nameOf(s) || 'ไม่ระบุวิชา')),
       h('h1.kp-title' + (photos.length ? '' : '.sr'), x.title), // งานไม่มีรูป: ชื่อตัวโตอยู่บนการ์ดแล้ว ไม่พิมพ์ซ้ำ (ยังอ่านได้ด้วยโปรแกรมอ่านจอ)
-      h('ul.kp-facts', facts.map(([icn, txt]) => h('li', h('span', { html: ic(icn) }), txt))),
+      h('ul.kp-facts', facts.map(([icn, txt, cls]) => h('li' + (cls ? '.' + cls : ''), h('span', { html: ic(icn) }), txt))),
       photos.length && texts.length ? h('div.kp-notes', texts.map(tx => h('p', tx))) : '',
       h('div.kp-acts',
         h('button.kp-done' + (done ? '.is-on' : '') + (kpJust === x.id ? '.just' : ''), { type: 'button', onclick: async e => {
@@ -480,6 +487,9 @@ export function taskView(root, id) {
         h('button.kp-add', { type: 'button', 'aria-label': 'เพิ่มรูปหรือโน้ต', onclick: () => addNote(x.id, 'pick'), html: ic('camera') }))),
     same.length ? h('section.kp-more', h('h2', `งาน${nameOf(s) ? 'วิชา' + nameOf(s) : ''}ที่ยังไม่ส่ง`), h('div.kl-board', cols)) : ''));
   requestAnimationFrame(() => lastCols.forEach(place));
+  // 0.71 เลื่อนพ้นรูปแล้ว หัวเป็นแถบทึบ (ปุ่มกลับไม่ลอยทับชิป/ชื่องาน)
+  const pg = document.getElementById('page'), top = root.querySelector('.kp-top');
+  if (pg && top) { const on = () => top.classList.toggle('stuck', pg.scrollTop > 24); pg.addEventListener('scroll', on, { passive: true }); on(); }
 }
 
 export function subjectView(root, id) {

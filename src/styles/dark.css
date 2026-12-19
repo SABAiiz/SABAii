@@ -3277,6 +3277,17 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 #page .kl-wrap .kl-card.is-done .kl-chip.tn-done span { color: #72C898; }
 #page .me6-stat.zero b { color: #979BA2; }
 #page .me6-wk small, #page .me6-wk i.fu { color: #A6AAB2; }
+.ftool small { color: inherit; }
+.kp-top.stuck { background: #080A10; box-shadow: 0 1px 0 rgba(196,212,255,0.099); }
+.kp-top.stuck .kp-back, .kp-top.stuck .kp-edit { box-shadow: none; }
+.kp-facts li.tn-late, .kp-facts li.tn-today { color: #FD8F80; }
+.kp-facts li.tn-soon { color: #E7A25C; }
+.rp-mine, .rp.rx .rp-mine, .chx-acts2 .rp-mine { background: transparent; color: #E5EAF4; box-shadow: inset 0 0 0 1.5px #2A2D43; }
+.rp-mine.on, .rp.rx .rp-mine.on, .chx-acts2 .rp-mine.on { box-shadow: none; }
+.me5e .field { background-color: #13161D; box-shadow: inset 0 0 0 1.5px #282F3B; border: 0; }
+.me6e-sel { background: #13161D url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2369778F' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 16px; }
+.hb-slide.app { background-color: #3E4663; background-position: center top; }
+.hb-slide.app .hb-ct { text-shadow: none; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
