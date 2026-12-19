@@ -283,39 +283,53 @@ export function tasksView(root) {
 const photoOf = x => notesOf(x.id).find(n => n.kind === 'image' && n.blob);
 const daysAgo = iso => Math.floor((Date.now() - Date.parse(iso)) / 864e5);
 const agoText = d => d >= 60 ? `จดไว้ ${Math.floor(d / 30)} เดือนก่อน` : d >= 14 ? `จดไว้ ${Math.floor(d / 7)} สัปดาห์ก่อน` : `จดไว้ ${d} วันก่อน`;
-/** ไฮไลต์ปัดได้ (แบบแบนเนอร์ของ Dime แต่เป็นของที่เราจดเอง ไม่ใช่โฆษณา): ใกล้ส่งสุด · ย้อนดูโน้ตเก่า (สุ่มวันละใบ) · เดือนนี้จดไปกี่อย่าง */
+const shortDue = (x, t) => { const n = daysBetween(t, x.due_date); return n < 0 ? `เลย ${-n} วัน` : n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : n < 7 ? DOW_LONG[fromYMD(x.due_date).getDay()] : `${fromYMD(x.due_date).getDate()} ${MONTH_SHORT[fromYMD(x.due_date).getMonth()]}`; };
+const thumbOf = x => { const im = photoOf(x); return im ? h('img', { src: urlOf(im, true), alt: '', decoding: 'async' }) : h('i', { html: subjIcon(subj(x.subject_id)) }); };
+/** 0.69.1 ไฮไลต์ปัดได้ — เจ้าของ: ชอบโครง แต่ "ข้อมูลที่แสดงยังไม่ชอบ" → เลิกโชว์ตัวเลขนับ เอาของจริงที่ต้องใช้มาโชว์แทน
+ *  ① ต้องส่งก่อน: 3 งานถัดไปเป็นแถวเล็ก (รูป · ชื่อ · วัน) แตะแถว = เปิดงาน
+ *  ② ใกล้สอบ (มีสอบใน 14 วัน): วิชาไหน อีกกี่วัน + รูปโน้ตวิชานั้น แตะ = ดูโน้ตวิชานั้นทั้งหมด
+ *  ③ ย้อนดู: โน้ตที่จดไว้เกิน 7 วัน วันละใบ */
 function highlights(all, unsent, t) {
   const cards = [];
-  // ใบแรก = สรุปงานค้าง (ไม่ซ้ำการ์ดใบแรกของบอร์ด) · แตะ = กรองยังไม่ส่ง
-  const owe = unsent.filter(x => !isStale(x, t)).sort((a, b) => dueSortKey(a) - dueSortKey(b));
-  if (owe.length) cards.push({ label: 'ยังไม่ส่ง', title: `ค้างส่ง ${owe.length} งาน`, chip: owe[0].due_date ? { tone: dueChip(owe[0], t).tone, text: 'ใกล้สุด ' + dueChip(owe[0], t).text } : null,
-    imgs: owe.map(photoOf).filter(Boolean).slice(0, 3), go: () => { reflow = true; tv.filter = 'todo'; app.refresh(); } });
+  const next = unsent.filter(x => x.due_date && !isStale(x, t) && x.type !== 'exam').sort((a, b) => dueSortKey(a) - dueSortKey(b)).slice(0, 3);
+  if (next.length) cards.push(h('div.kh-card.kh-next', h('span.kh-txt', h('small', 'ต้องส่งก่อน'),
+    h('span.kh-list', next.map(x => { const tone = dueChip(x, t).tone;
+      return h('button.kh-li', { type: 'button', onclick: () => openTask(x.id), 'aria-label': `${x.title} · ${dueChip(x, t).text}` },
+        h('span.kh-lth', thumbOf(x)), h('b', x.title), h('em.tn-' + tone, shortDue(x, t))); })))));
+  const exam = unsent.filter(x => x.type === 'exam' && x.due_date && daysBetween(t, x.due_date) >= 0 && daysBetween(t, x.due_date) <= 14).sort((a, b) => dueSortKey(a) - dueSortKey(b))[0];
+  if (exam) {
+    const s = subj(exam.subject_id), n = daysBetween(t, exam.due_date), mates = all.filter(x => x.subject_id === exam.subject_id && x.id !== exam.id);
+    const imgs = mates.map(photoOf).filter(Boolean).slice(0, 3);
+    cards.push(h('button.kh-card', { type: 'button', 'aria-label': `ใกล้สอบ ${nameOf(s)}`, onclick: () => { reflow = true; tv.subj = exam.subject_id || ''; tv.filter = 'all'; app.refresh(); } },
+      h('span.kh-txt', h('small', 'ใกล้สอบ'), h('b', `${exam.title}`), h('span.kh-due.tn-' + (n <= 1 ? 'today' : n <= 3 ? 'soon' : 'later'), n === 0 ? 'สอบวันนี้' : n === 1 ? 'สอบพรุ่งนี้' : `อีก ${n} วัน`),
+        h('em', mates.length ? `ทวนโน้ต${nameOf(s) ? nameOf(s) : ''} ${mates.length} ชิ้น` : nameOf(s))),
+      imgs.length ? h('span.kh-ph.mo.n' + imgs.length, imgs.map(im => h('img', { src: urlOf(im, true), alt: '', decoding: 'async' }))) : h('span.kh-ph.ic', { html: subjIcon(s) })));
+  }
   const old = all.flatMap(x => notesOf(x.id).filter(n => n.kind === 'image' && n.blob && n.created_at && daysAgo(n.created_at) >= 7).map(n => ({ x, n })));
-  if (old.length) { const pick = old[Math.floor(Date.now() / 864e5) % old.length]; cards.push({ x: pick.x, img: pick.n, label: 'ย้อนดู', sub: agoText(daysAgo(pick.n.created_at)) }); }
-  const month = all.filter(x => x.created_at && toYMD(new Date(x.created_at)).slice(0, 7) === t.slice(0, 7));
-  if (month.length >= 3) cards.push({ label: 'เดือนนี้', title: `จดไป ${month.length} อย่าง`, sub: `ส่งแล้ว ${month.filter(x => x.status === 'done').length}`, imgs: month.map(photoOf).filter(Boolean).slice(0, 3) });
+  if (old.length) { const { x, n } = old[Math.floor(Date.now() / 864e5) % old.length];
+    cards.push(h('button.kh-card', { type: 'button', onclick: () => openTask(x.id), 'aria-label': `ย้อนดู · ${x.title}` },
+      h('span.kh-txt', h('small', 'ย้อนดู'), h('b', x.title), h('em', `${nameOf(subj(x.subject_id)) || 'โน้ต'} · ${agoText(daysAgo(n.created_at))}`)),
+      h('span.kh-ph', h('img', { src: urlOf(n, true), alt: '', decoding: 'async' })))); }
   if (!cards.length) return '';
-  const toBoard = () => document.querySelector('.kl-sech')?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' });
-  const row = h('div.kh-row', cards.map(c => h('button.kh-card', { type: 'button', onclick: () => c.go ? c.go() : c.x ? openTask(c.x.id) : toBoard(), 'aria-label': `${c.label} · ${c.title || c.x.title}` },
-    h('span.kh-txt', h('small', c.label), h('b', c.title || c.x.title),
-      c.chip ? h('span.kh-due.tn-' + c.chip.tone, c.chip.text) : h('em', c.sub || nameOf(subj(c.x.subject_id)))),
-    c.imgs ? (c.imgs.length ? h('span.kh-ph.mo.n' + c.imgs.length, c.imgs.map(n => h('img', { src: urlOf(n, true), alt: '', decoding: 'async' }))) : '')
-      : c.img ? h('span.kh-ph', h('img', { src: urlOf(c.img, true), alt: '', decoding: 'async' }))
-      : h('span.kh-ph.ic', { html: subjIcon(subj(c.x.subject_id)) }))));
+  const row = h('div.kh-row', cards);
   const dots = cards.length > 1 ? h('div.kh-dots', { 'aria-hidden': 'true' }, cards.map((_, i) => h('i' + (i ? '' : '.on')))) : '';
   if (dots) row.addEventListener('scroll', () => { const w = row.firstChild.offsetWidth + 10, i = Math.round(row.scrollLeft / w); [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i)); }, { passive: true });
   return h('section.kh', { 'aria-label': 'ไฮไลต์' }, row, dots);
 }
-/** ชั้นวิชา (การ์ดเล็กเรียงแนวนอนแบบแถวดัชนีของ Dime): รูปปกวิชา · ชื่อ · จดไว้กี่ชิ้น · ค้างส่งกี่งาน · แตะ = กรองบอร์ด แตะซ้ำ = ดูทั้งหมด */
+/** ชั้นวิชา 0.69.1: รูปปกใหญ่ (รูปล่าสุดของวิชา) · ชื่อวิชา · งานถัดไปของวิชานั้น (ไม่ใช่ตัวเลขนับ) · เรียงวิชาที่ใกล้ส่งก่อน · แตะ = กรองบอร์ด */
 function subjectShelf(all, subs, t) {
-  const rows = subs.map(s => { const items = all.filter(x => x.subject_id === s.id); return { s, items, owe: items.filter(x => x.status !== 'done' && !isStale(x, t)).length, img: items.map(photoOf).find(Boolean) }; })
-    .sort((a, b) => b.owe - a.owe || b.items.length - a.items.length);
-  return h('div.kt-row', { role: 'group', 'aria-label': 'วิชา' }, rows.map(({ s, items, owe, img }) => {
+  const rows = subs.map(s => {
+    const items = all.filter(x => x.subject_id === s.id);
+    const nx = items.filter(x => x.status !== 'done' && x.due_date && !isStale(x, t)).sort((a, b) => dueSortKey(a) - dueSortKey(b))[0];
+    const img = [...items].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).map(photoOf).find(Boolean);
+    return { s, nx, img, key: nx ? dueSortKey(nx) : Infinity };
+  }).sort((a, b) => a.key - b.key);
+  return h('div.kt-row', { role: 'group', 'aria-label': 'วิชา' }, rows.map(({ s, nx, img }) => {
     const on = tv.subj === s.id;
     return h('button.kt' + (on ? '.on' : ''), { type: 'button', 'aria-pressed': String(on), onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; reflow = true; tv.subj = on ? '' : s.id; tv.filter = 'all'; app.refresh(); } },
-      h('span.kt-h', img ? h('img', { src: urlOf(img, true), alt: '' }) : h('i', { html: subjIcon(s) }), h('b', nameOf(s))),
-      h('span.kt-n', h('b', String(items.length)), 'ชิ้น'),
-      h('small' + (owe ? '.owe' : ''), owe ? `ค้างส่ง ${owe}` : 'ส่งครบ'));
+      h('span.kt-cv', img ? h('img', { src: urlOf(img, true), alt: '' }) : h('i', { html: subjIcon(s) })),
+      h('b', nameOf(s)),
+      nx ? h('small.tn-' + dueChip(nx, t).tone, `${dueChip(nx, t).text.replace(/ \d\d?:\d\d$/, '')} · ${nx.title}`) : h('small', 'ไม่มีงานค้าง'));
   }));
 }
 const subjExists = id => !!id && S().subjects.some(s => s.id === id);
