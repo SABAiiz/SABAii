@@ -2159,6 +2159,9 @@ body .rm-lanes.seg3 button[aria-selected="true"] sup { background: rgba(255,255,
 .cal-d.out { color: #ABAFB7; }
 .cal-d.today { color: #85B3FE; }
 .tr-ok { background: color-mix(in srgb, var(--green-b) 11%, transparent); }
+.tr-sub { color: var(--ink-f); }
+.tr-mic.on { box-shadow: 0 0 0 10px rgba(10,108,241,.16), 0 0 0 20px rgba(10,108,241,.07); }
+.tr-st { color: var(--ink-f); }
 .kl-chip:is(.tn-late, .tn-today, .tn-soon, .tn-later) { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .kl-chip.tn-late { background: #D92D20; color: #fff; }
 .kl-chip:is(.tn-today, .tn-soon) { background: #FFC21A; color: #3D2A00; }
@@ -3363,3 +3366,5 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .pane-home .tile[data-art="shoot"] small { color: #F6C8A8; }
 .pane-home .ta-shoot::before { background: linear-gradient(180deg, rgba(90,42,18,.1), #5A2A12 98%); }
 .pane-home .ta-shoot .ti-ic { background: rgba(90,42,18,.85); color: #fff; }
+/* 0.70.4 แผ่นเตือนบนรูปมืด: ขอบบนชัดขึ้น แผ่นไม่จมไปกับรูป */
+.modal:has(.tr-box) { box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 -10px 30px rgba(0,0,0,.45); }

@@ -5193,6 +5193,17 @@ body.note-mode .pane-note.fit .fpaper { overflow-y: auto; touch-action: pan-y; o
 .tr-ex button { height: 42px; padding: 0 16px; font-size: 15.5px; }
 .tr-warn { font-size: 15px; }
 .tr-link { min-height: 44px; padding: 0 18px; font-size: 16px; font-weight: 700; }
+/* 0.70.4 แผ่นเตือนมองง่ายขึ้น (เจ้าของ 19 ธ.ค.): หัวข้อกลางแนวเดียวกับของข้างใต้ · ชื่องานชิดหัวข้อ · ไมค์เล็กลง · ตัวอย่าง 2×2 เต็มแถว ไม่มีปุ่มค้างแถวเดียว */
+.modal:has(.tr-box) .mhead { padding-bottom: 0; }
+.modal:has(.tr-box) .mhead h2 { flex: 1; text-align: center; padding-left: 42px; }
+.tr-sub { margin: 2px 0 0; font-weight: 600; color: var(--ink); opacity: .72; }
+.tr-mic { width: 84px; height: 84px; margin: 26px auto 22px; }
+.tr-mic svg { width: 36px; height: 36px; }
+.tr-mic.on { box-shadow: 0 0 0 10px rgba(10,108,241,.16), 0 0 0 20px rgba(10,108,241,.07); }
+.tr-st { color: var(--ink); opacity: .78; }
+.tr-ex { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+.tr-ex button { height: 48px; padding: 0 8px; border-radius: 14px; }
+.tr-type { margin-top: 8px; }
 /* 2) คลังโน้ต: คำบอกหน้าโตขึ้น */
 #wall .lb-head.lb-all small { font-size: 16.5px; font-weight: 700; }
 /* 3) ป้ายวันส่งบนการ์ดคลัง: ใหญ่ขึ้น */
