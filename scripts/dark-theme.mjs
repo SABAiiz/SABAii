@@ -101,7 +101,7 @@ const ROLE = p => /^(color|fill|stroke|caret-color|accent-color|-webkit-text-fil
   : /^(border|outline)(?!.*(radius|collapse|spacing|offset))|^(box-shadow|text-shadow|filter|column-rule)/.test(p) ? 's' : /^(-webkit-)?backdrop-filter$/.test(p) ? 'l' : '';
 
 /** ส่วนที่คงสีสว่าง/สีเดิมทั้งหมด: ห้องอ่าน กล้อง ตัวดูรูป ครอบรูป (มืดอยู่แล้ว) · บัตรคิวอาร์ (ต้องขาวให้สแกนได้) · กระดาษของสมุด · แถบไล่สีเมนูกับชื่อ (เจ้าของไม่ให้เปลี่ยน) */
-const KEEP = /#cam\b|#study(?!-)|\.st-[a-z]|\.sk-(paper|ta\b|flip|own|toc)|\.cm-|\.cam-|\.viewer|\.cp-(?!ok)|\.qr-|\.nt-night|\.nt-photo|\[data-rv=|\.lg-(g|f|a)ico|--name-grad|\.t-ok|\.boot-mark|\[data-theme="dark"\]|\.kp-burst|\.recap|\.rcp/;
+const KEEP = /#cam\b|#study(?!-)|\.st-[a-z]|\.sk-(paper|ta\b|flip|own|toc)|\.cm-|\.cam-|\.viewer|\.cp-(?!ok)|\.qr-|\.nt-night|\.nt-photo|\[data-rv=|\.lg-(g|f|a)ico|--name-grad|\.t-ok|\.boot-mark|\[data-theme="dark"\]|\.kp-burst|\.recap|\.rcp|\.rm-story-modal|\.sy-(?!ring|r\b|in\b|inv|add|own|me\b)/;
 /** หัวสวิตช์/จุดขาวบนสี: พื้นขาวต้องขาวต่อ */
 const THUMB = /\.pin-sw i|\.rs-sw::?after|\.n?sw::?after|switch.*::?after|\.tgl|::-webkit-slider-thumb|::-moz-range-thumb/;
 

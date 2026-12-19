@@ -223,13 +223,13 @@ async function main() {
   check('0.66 วงสตอรี่: เพื่อน 3 คนโพสต์งาน ยังไม่ได้ดู (วงรุ้ง) + วงชวนเพื่อน', await page.locator('.rm-sto .sy-r.new').count() === 3 && await page.locator('.rm-sto .sy-inv').count() === 1);
   check('0.54 แท็บงานมีเลขแดง = งานที่ฉันยังไม่เสร็จ 3', (await page.locator('.rm2-tabs [data-tab="tasks"] .rm2-tn').innerText()) === '3');
   await shot('room-3a-feed');
-  await page.locator('.rm-sto .sy-ring:not(.sy-inv)').first().click(); await page.waitForSelector('.sy-v'); await wait(400);
-  check('0.66 แตะวง → สตอรี่งานเต็มจอ (1/1) · ปุ่มส่งแล้ว + ใส่งานฉัน + ถามคนโพสต์', (await page.locator('.sy-count').innerText()) === '1/1' && await page.locator('.sy-done').count() === 1 && await page.locator('.sy-mine').count() === 1 && /^ถาม/.test(await page.locator('.sy-ask').innerText()));
+  await page.locator('.rm-sto .sy-ring[data-by]').first().click(); await page.waitForSelector('.sy-v'); await wait(400);
+  check('0.66 แตะวง → สตอรี่งานเต็มจอ (1/1) · ปุ่มส่งแล้ว + ใส่งานฉัน + ถามคนโพสต์', (await page.locator('.sy-count').textContent()) === '1/1' && await page.locator('.sy-done').count() === 1 && await page.locator('.sy-mine').count() === 1 && /^ตอบ/.test(await page.locator('.sy-ask').getAttribute('placeholder')));
   await shot('room-3b-new');
   await page.keyboard.press('Escape'); await wait(450);
   check('0.66 ดูแล้ว → วงนั้นเป็นสีเทา (เหลือวงรุ้ง 2)', await page.locator('.rm-sto .sy-r.new').count() === 2);
   { // 0.67 แถบเวลาแบบ IG: เส้นบนค่อย ๆ เต็ม · แตะค้าง = หยุด · ครบเวลา = ไปวงของเพื่อนคนถัดไปเอง · จบคนสุดท้าย = ปิด
-    await page.locator('.rm-sto .sy-ring:not(.sy-inv)').first().click(); await page.waitForSelector('.sy-v'); await wait(1200);
+    await page.locator('.rm-sto .sy-ring[data-by]').first().click(); await page.waitForSelector('.sy-v'); await wait(1200);
     const fill = () => page.evaluate(() => { const m = getComputedStyle(document.querySelector('.sy-bars i.cur > b')).transform; return m === 'none' ? 1 : +m.split(/[(,]/)[1]; });
     const f1 = await fill(), who1 = await page.locator('.sy-who b').innerText();
     check('0.67 สตอรี่: เส้นเวลาด้านบนค่อย ๆ เต็ม', f1 > 0.1 && f1 < 0.6, f1.toFixed(2));
@@ -256,7 +256,7 @@ async function main() {
     await page.evaluate(() => { localStorage.removeItem('sabaii.rmnew'); document.dispatchEvent(new Event('visibilitychange')); }); await wait(1800);
     await shot('room-67-feed-photos');
     await page.mouse.move(195, 600); await page.mouse.wheel(0, 820); await shot('room-67-feed-photos-2'); await page.mouse.wheel(0, -3000); await wait(300);
-    await page.locator('.rm-sto .sy-ring:not(.sy-inv)').first().click(); await page.waitForSelector('.sy-v'); await wait(2600); await shot('room-67-story-timer');
+    await page.locator('.rm-sto .sy-ring[data-by]').first().click(); await page.waitForSelector('.sy-v'); await wait(2600); await shot('room-67-story-timer');
     await page.keyboard.press('Escape'); await wait(400);
     keep.forEach(([c, ph]) => { c.photo = ph; });
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(900);
