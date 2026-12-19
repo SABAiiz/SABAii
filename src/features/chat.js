@@ -6,7 +6,7 @@
 //   · ปุ่มถามสำเร็จรูป 1 แตะ · ถาม "ส่งวันไหน/ใครเสร็จ" → แอปตอบจากการ์ดให้เอง
 //   · อีโมจิใต้ข้อความ · ส่งรูป · แก้ไข/ลบ · "… กำลังพิมพ์" · เลขยังไม่อ่าน + เลข @ ถึงฉัน · หัวห้อง/ผู้ดูแลลบข้อความใครก็ได้ เพิ่ม/แก้ช่องได้
 //   หลังบ้าน: supabase/migrations/20261202_0014_room_chat.sql (room_chat_* · room_channel_*) · ส่งสดผ่านช่องเดียวกับห้อง (data/live.js: broadcast "chat" / "typing")
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, floatLabel } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel } from '../ui/kit.js';
 import { smallPhoto } from '../data/cloud.js';
 import { pickImage, prepareImage } from './images.js';
 import { viewPhoto } from './add.js';
@@ -692,7 +692,8 @@ function composer(keep) {
   const card = cardNow();
   ta.placeholder = ch.edit ? 'แก้ข้อความ' : ch.ask ? 'ข้อไหน ติดตรงไหน…' : card ? 'ตอบกลับ…' : 'ข้อความ…';
   const pop = h('div.ch-mention', { hidden: true });
-  const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 132) + 'px'; };
+  const cnt = ta._cnt ||= counter(ta); // ช่องเดิมถูกใช้ต่อหลังวาดใหม่ → ใช้ตัวนับเดิม
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 132) + 'px'; cnt.paint(); };
   let typedAt = 0;
   ta.oninput = () => {
     fit(); mentionPop(ta, pop); sendBtn.disabled = !ta.value.trim() && !ch.shot;
@@ -712,7 +713,7 @@ function composer(keep) {
   const shot = ch.shot ? h('div.ch-shot', h('img', { src: ch.shot.url, alt: '' }), h('button', { 'aria-label': 'เอารูปออก', html: ic('close'), onclick: () => { ch.shot = null; draw(); } })) : '';
   requestAnimationFrame(fit);
   const chips = card && !ch.edit && !ch.ask ? quickChips(card, ta) : '';
-  return h('div.ch-compose', pop, chips, bar, shot,
+  return h('div.ch-compose', pop, chips, bar, shot, cnt,
     h('div.ch-inrow',
       ch.edit ? '' : h('button.ch-plus', { type: 'button', 'aria-label': 'ส่งรูป', html: ic('img'), onclick: addPhoto }),
       ta, sendBtn,
@@ -873,6 +874,7 @@ async function remove(m) {
 /* ---------------------------------------------------------------- หัวข้อคุย (ช่อง) */
 function chanEdit(c) {
   const inp = h('input.field', { id: 'ch-cname', maxlength: 24, value: c?.name || '', placeholder: 'เช่น กีฬาสี', 'aria-label': 'ชื่อหัวข้อ', autocomplete: 'off' });
+  const clean = v => v.replace(/^#+/, '').trim(), nameOk = inlineCheck(inp, v => clean(v) ? '' : 'ตั้งชื่อหัวข้อก่อน');
   // 0.42 ใครพิมพ์ได้ (แทนติ๊ก "หัวข้อประกาศ") · ผู้ดูแลเลือก "หัวห้องเท่านั้น" ไม่ได้
   let who = postOf(c);
   const head = ctx.myRole() === 'head', fixed = !head && who === 'head';
@@ -884,7 +886,7 @@ function chanEdit(c) {
     h('span', { html: ic(POST[k][0]) }), postLabel(k))));
   tip.textContent = fixed ? `${roleWord('head')}ตั้งไว้ · แก้ได้เฉพาะ${roleWord('head')}` : tipOf(who);
   const go = async () => {
-    const name = inp.value.replace(/^#+/, '').trim(); if (!name) return inp.focus();
+    const name = clean(inp.value); if (!nameOk.ok()) return;
     try {
       let id = c?.id;
       await whileBusy(async () => { // 0.53.69 ปุ่มบันทึกหมุน/กดซ้ำไม่ได้ระหว่างรอ (2–3 คำสั่งต่อกัน)
@@ -897,7 +899,7 @@ function chanEdit(c) {
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   openModal({ title: c ? `แก้หัวข้อ ${c.name}` : 'เพิ่มหัวข้อคุย', body: h('div.ch-cform',
-    floatLabel(inp, 'ชื่อหัวข้อ'),
+    h('div', floatLabel(inp, 'ชื่อหัวข้อ'), nameOk.err, counter(inp)),
     h('div.ch-whobox', h('p.rm-grp', 'ใครพิมพ์ในหัวข้อนี้ได้'), seg, tip),
     c ? h('button.linkbtn.danger', { onclick: async () => {
       closeModal();

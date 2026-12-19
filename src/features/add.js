@@ -275,7 +275,7 @@ export async function addNote(id, kind) {
 
 /** 0.57.13 ลบโน้ต/รูปแบบเลิกทำได้ แทนกล่องถามยืนยัน · รูปจากเครื่องอื่นที่ยังโหลดไฟล์ไม่เสร็จ = คืนไม่ได้ → ยังถามก่อน
  *  คืน false = ผู้ใช้ยกเลิก · after = วาดที่เปิดอยู่ใหม่ (ทั้งหลังลบและหลังเลิกทำ) */
-async function dropNote(a, after) {
+export async function dropNote(a, after) {
   const word = a.kind === 'image' ? 'รูป' : 'โน้ต';
   if (a.has_blob && !a.blob && !await confirmBox({ title: `ลบ${word}นี้?`, body: 'รูปนี้ยังโหลดมาที่เครื่องนี้ไม่เสร็จ ลบแล้วกู้คืนไม่ได้', ok: 'ลบ', danger: true })) return false;
   const gone = await app.store.removeAttachment(a.id); after?.();

@@ -922,14 +922,15 @@ function createSheet() {
       kind = k; inp.placeholder = t.ph;
       types.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b === e.currentTarget)));
     } }, h('i', { style: { '--c': t.bg }, html: ic(t.icon) }), h('span', h('b', t.label), h('small', t.tip)))));
+  const nameOk = inlineCheck(inp, v => v.trim() ? '' : 'ตั้งชื่อห้องก่อน');
   const go = async () => {
-    if (!inp.value.trim()) { inp.focus(); return; }
+    if (!nameOk.ok()) return;
     const r = await call('room_create', { p_name: inp.value.trim(), p_kind: kind });
     if (!r) return;
     closeModal(); await exitSettings(); rm.lane = 'todo'; await pickRoom(r.id); inviteSheet(r);
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  openModal({ title: 'สร้างห้อง', body: h('div', h('p.rm-grp', 'ห้องนี้ใช้ทำอะไร'), types, floatLabel(inp, 'ชื่อห้อง'), h('p.muted', 'สร้างแล้วส่งรหัสให้เพื่อนในกลุ่ม LINE')), foot: h('button.btn.primary', { id: 'rm-create-go', onclick: go }, 'สร้างห้อง') });
+  openModal({ title: 'สร้างห้อง', body: h('div', h('p.rm-grp', 'ห้องนี้ใช้ทำอะไร'), types, floatLabel(inp, 'ชื่อห้อง'), nameOk.err, counter(inp), h('p.muted', 'สร้างแล้วส่งรหัสให้เพื่อนในกลุ่ม LINE')), foot: h('button.btn.primary', { id: 'rm-create-go', onclick: go }, 'สร้างห้อง') });
 }
 function joinSheet(pre = '') {
   const inp = h('input.field.rm-code-in', { id: 'rm-code', value: pre, maxlength: 6, placeholder: 'รหัส 6 ตัว', 'aria-label': 'รหัสห้อง', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
@@ -1180,9 +1181,10 @@ function kindSheet() {
 function renameSheet() {
   const room = rm.view?.room; if (!room) return;
   const inp = h('input.field', { id: 'rm-rename', maxlength: 40, value: room.name, 'aria-label': 'ชื่อห้อง', autocomplete: 'off' });
-  const go = async () => { if (!inp.value.trim()) return inp.focus(); if (await call('room_rename', { p_room: room.id, p_name: inp.value.trim() }, 'เปลี่ยนชื่อห้องแล้ว')) { closeModal(); live?.cardsChanged(); load(true); } };
+  const nameOk = inlineCheck(inp, v => v.trim() ? '' : 'ต้องมีชื่อห้อง');
+  const go = async () => { if (!nameOk.ok()) return; if (await call('room_rename', { p_room: room.id, p_name: inp.value.trim() }, 'เปลี่ยนชื่อห้องแล้ว')) { closeModal(); live?.cardsChanged(); load(true); } };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  openModal({ title: 'เปลี่ยนชื่อห้อง', body: h('div', floatLabel(inp, 'ชื่อห้อง')), foot: h('button.btn.primary', { id: 'rm-rename-go', onclick: go }, 'บันทึก') });
+  openModal({ title: 'เปลี่ยนชื่อห้อง', body: h('div', floatLabel(inp, 'ชื่อห้อง'), nameOk.err, counter(inp)), foot: h('button.btn.primary', { id: 'rm-rename-go', onclick: go }, 'บันทึก') });
   setTimeout(() => inp.select(), 300);
 }
 async function resetCode() {
@@ -1417,6 +1419,7 @@ function editSheet(c) {
   const ev = isEvent(c), kind = kindOf();
   let picked = c.subject || '';
   const title = h('input.field', { id: 'rm-edit-title', value: c.title, maxlength: 120, 'aria-label': ev ? 'ชื่อนัด' : 'ชื่องาน', autocomplete: 'off' });
+  const titleOk = inlineCheck(title, v => v.trim() ? '' : ev ? 'ต้องมีชื่อนัด' : 'ต้องมีชื่องาน');
   const date = dateField({ id: 'rm-edit-due', value: c.due_date || '', label: ev ? 'วันนัด' : 'กำหนดส่ง' }); // 0.53.72 ปฏิทิน/นาฬิกาของแอปเอง
   const timeIn = timeField({ id: 'rm-edit-time', value: c.at_time || '', label: 'เวลา' });
   const placeIn = h('input.field', { id: 'rm-edit-place', value: c.place || '', maxlength: 60, placeholder: 'ที่ไหน', 'aria-label': 'ที่ไหน', autocomplete: 'off' });
@@ -1436,7 +1439,7 @@ function editSheet(c) {
   const dirty = () => mainDirty() || noteDirty();
   const go = async () => {
     const t = title.value.trim();
-    if (!t) { title.focus(); return; }
+    if (!titleOk.ok()) return;
     if (ev && !date.value) { toast('นัดต้องมีวัน'); date.focus(); return; }
     if (!dirty()) { closeModal(true); return; }
     if (mainDirty()) {
@@ -1454,11 +1457,11 @@ function editSheet(c) {
   title.onkeydown = e => { if (e.key === 'Enter') go(); };
   const pendNote = stateOf(c) === 'pending' && !isMod() && (c.yes || []).length ? h('p.rm-tip', 'ถ้าแก้ชื่อหรือวันส่ง เพื่อนต้องยืนยันใหม่ (ยืนยันของเดิมไว้)') : '';
   openModal({ title: ev ? 'แก้นัด' : 'แก้การ์ด', isDirty: dirty, body: h('div.rm-form',
-    floatLabel(title, ev ? 'ชื่อนัด' : 'ชื่องาน'), counter(title),
+    floatLabel(title, ev ? 'ชื่อนัด' : 'ชื่องาน'), titleOk.err, counter(title),
     kind === 'class' && !ev ? [h('p.rm-grp', 'วิชา'), chips] : '',
     floatLabel(date, ev ? 'วันนัด' : 'กำหนดส่ง'),
     ev ? h('div.row2', floatLabel(timeIn, 'เวลา'), floatLabel(placeIn, 'ที่ไหน')) : '',
-    h('p.rm-grp', 'รายละเอียด'), noteIn,
+    h('p.rm-grp', 'รายละเอียด'), noteIn, counter(noteIn),
     pendNote,
     locked ? h('p.rm-tip', 'การ์ดนี้เพื่อนยืนยันแล้ว เปลี่ยนชื่อหรือวันส่งได้เฉพาะหัวห้อง ผู้ดูแล หรือคนจด ถ้าข้อมูลผิด บอกหัวห้องให้แก้หรือเพิ่มการ์ดใหม่') : '',
     h('p.rm-tip', c.mine ? 'เพื่อนในห้องเห็นการ์ดที่แก้ทันที' : `คุณเป็น${ROLES[myRole()][1]} แก้การ์ดของ${c.by || 'เพื่อน'}ได้ · การ์ดจะบอกว่าแก้แล้ว`)),
@@ -1606,8 +1609,10 @@ function addSheet() {
   const subs = visibleSubjects();
   let picked = '';
   const title = h('input.field', { id: 'rm-card-title', maxlength: 120, placeholder: 'เช่น แบบฝึกหัด 3.2 ข้อ 1–10', 'aria-label': 'ชื่องาน', autocomplete: 'off' });
+  const titleOk = inlineCheck(title, v => v.trim() ? '' : 'ใส่ชื่อก่อน เพื่อนจะได้รู้ว่างานอะไร');
   const date = dateField({ id: 'rm-card-due', label: 'กำหนดส่ง', min: today() });
   const noteIn = h('textarea.field.rm-notein', { id: 'rm-card-note', maxlength: 2000, rows: 3, placeholder: 'รายละเอียด', 'aria-label': 'รายละเอียด' });
+  const noteCnt = counter(noteIn);
   // 0.65 AI เติมให้เงียบ ๆ จากชื่องาน (หรือรูปกระดานถ้ายังไม่พิมพ์ชื่อ): วิชา · วันส่ง · เวลานัด · รายละเอียด — ช่องที่แตะเองแล้ว AI ไม่ยุ่ง
   const touched = new Set();
   const markChips = () => chips.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(!!picked && b.dataset.s === picked)));
@@ -1658,7 +1663,7 @@ function addSheet() {
     if (busy) return;
     if (title.value.trim() || shot) { busy = true; goBtn.disabled = true; await ai.flush(aiIn(), 2000); busy = false; goBtn.disabled = false; } // AI ยังคิดอยู่ = รอแป๊บ
     const t = title.value.trim();
-    if (!t) { title.focus(); return; }
+    if (!titleOk.ok()) return;
     const dup = !forced && findDup(t);
     if (dup) {
       put(dupBox, h('p', 'มีการ์ดคล้ายกันแล้ว: ', h('b', `“${dup.title}”`), ` ${dup.subject || ''} ${dueText(dup.due_date).text} (${dup.mine ? 'ฉัน' : dup.by || 'เพื่อน'}เพิ่ม${stateOf(dup) === 'pending' ? ` · ยืนยันแล้ว ${(dup.yes || []).length}/2` : ''})`),
@@ -1701,7 +1706,7 @@ function addSheet() {
     }
     if (d.due_date && d.due_date >= today() && !touched.has('date')) date.value = d.due_date;
     if (ckind === 'event' && d.due_time && !touched.has('time')) timeIn.value = d.due_time;
-    if (d.description && !touched.has('note')) noteIn.value = d.description;
+    if (d.description && !touched.has('note')) { noteIn.value = d.description; noteCnt.paint(); }
   } });
   title.addEventListener('input', () => ai.sched(aiIn()));
   date.addEventListener('change', () => touched.add('date'));
@@ -1710,9 +1715,9 @@ function addSheet() {
   const tip = kind === 'group' ? 'การ์ดขึ้นให้ทั้งกลุ่มทันที และคนที่คุณเลือกจะได้แจ้งเตือน'
     : myRole() === 'member' ? `การ์ดของคุณจะ "รอยืนยัน" จนเพื่อนกด ${yesWord().slice(2)} 2 คน แล้วจึงขึ้นให้ทั้งห้อง` : `คุณเป็น${ROLES[myRole()][1]} การ์ดขึ้นให้ทั้งห้องทันที`;
   openModal({ title: kind === 'class' ? 'เพิ่มการ์ดให้ทั้งห้อง' : kind === 'club' ? 'เพิ่มงานหรือนัด' : 'เพิ่มงานของกลุ่ม', body: h('div.rm-form',
-    kind === 'club' ? ckinds : '', titleBox, counter(title),
+    kind === 'club' ? ckinds : '', titleBox, titleOk.err, counter(title),
     kind === 'class' ? [h('p.rm-grp', 'วิชา'), chips] : '', dueBox, evBox,
-    h('p.rm-grp', 'รายละเอียด'), noteIn,
+    h('p.rm-grp', 'รายละเอียด'), noteIn, noteCnt,
     kind === 'group' ? [h('p.rm-grp', 'ใครทำ (เลือกได้หลายคน · ไม่เลือกก็ได้)'), ownChips] : '',
     shotBox, kind === 'class' ? [h('p.rm-grp', 'รู้มาจากไหน'), srcs] : '', dupBox,
     h('p.rm-tip', tip)),

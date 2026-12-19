@@ -195,6 +195,7 @@ export function counter(el, max = el.maxLength) {
     out.textContent = left < 0 ? `เกินมา ${-left} ตัว` : left ? `เหลืออีก ${left} ตัว` : `ครบ ${max} ตัวแล้ว`;
   };
   el.addEventListener('input', paint); paint();
+  out.paint = paint; // โค้ดตั้งค่าในช่องเอง (ไม่มี event input) → เรียกนับใหม่ได้
   return out;
 }
 /** บอกข้อผิดใต้ช่องหลังกรอกเสร็จ (ออกจากช่อง) ไม่ใช่ระหว่างพิมพ์ · ผิดแล้วแก้ถูก = หายทันที

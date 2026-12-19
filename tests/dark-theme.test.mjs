@@ -32,3 +32,17 @@ test('rules keep their media query, order and specificity', () => {
 test('the page colour and fades to it stay the page colour, so a fade never shows as a band', () => {
   assert.match(dark('.f { background: linear-gradient(rgba(238,243,252,0), #EEF3FC); }'), /linear-gradient\(rgba\(8,10,16,0\), #080A10\)/);
 });
+
+// 0.68.1 หัวตั้งค่าเคยสว่างกว่าพื้นหน้า 2 รอบ (รอบสองเพราะรวมสาขาแล้วกฎที่แรงกว่าทับ) → ทุกกฎของหัวหน้าที่ติดบนต้องเป็นสีพื้นหน้า
+test('sticky page headers have exactly the page colour in the dark, in every rule that styles them', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../src/styles/dark.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const bad = []; let seen = 0;
+  for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const one of sel.split(',')) {
+    if (!/\.(me3-sethead|pf-head|kl-head|pf-tabs)$/.test(one.trim())) continue;
+    const bg = body.match(/background:\s*([^;]+)/)?.[1].trim(); if (!bg || bg === 'none') continue;
+    seen++; if (bg !== '#080A10') bad.push(one.trim() + ' → ' + bg);
+  }
+  for (const part of ['#page > .rs-hd.dk { background: #080A10', '.rm2-ph:not(.has) { background: #080A10']) assert.ok(css.includes(part), part + ' (room settings header, room cover without a photo)');
+  assert.ok(seen >= 4, 'header rules were found: ' + seen); assert.deepEqual(bad, []);
+});

@@ -21,11 +21,11 @@ body.focus-on.nt-clean .npage { background: #080A10; } body.focus-on.nt-clean #s
 /* ไอคอนพื้นพาสเทลที่โค้ด/ธีมใส่สีมา */
 .rs-i, #rs-notify .rs-i { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
 /* ปกห้อง/หัวตั้งค่าห้องที่ไม่มีรูป: สีห้องผสมพื้นมืด (เดิมพาสเทลสว่างทั้งแผ่น) */
-#page > .rs-hd:not(.dk), .rm-cover:not(.has-ph) { --tink: #E5EAF4 !important; background: color-mix(in oklab, var(--tb, #8AA4E8) 20%, #13161D); } #page > .rs-hd:not(.dk) .rs-back { background: rgba(255,255,255,.12); color: #E5EAF4; }
+#page > .rs-hd:not(.dk), .rm-cover:not(.has-ph) { --tink: #E5EAF4 !important; background: #080A10; } #page > .rs-hd:not(.dk) .rs-back { background: rgba(255,255,255,.12); color: #E5EAF4; }
 /* หน้าเต็มจอ: พื้นระดับเดียวกับหน้าแอป */
 #login, .ob { background: #080A10; } #login path[fill="#000"] { fill: #FFFFFF; } .obf-s { filter: brightness(1.5) saturate(.8); }
 .si text, .si-box text { fill: currentColor; }
-.rm-cover:not(.has-ph) .rm-cv-bg { background: color-mix(in oklab, var(--tb, #8AA4E8) 20%, #13161D); } .rm-cover:not(.has-ph) :is(.rm-title, .rm-title h1, .rm-pre, .rm-sec) { color: #E5EAF4; }
+.rm-cover:not(.has-ph) .rm-cv-bg { background: #080A10; } .rm-cover:not(.has-ph) :is(.rm-title, .rm-title h1, .rm-pre, .rm-sec) { color: #E5EAF4; }
 #page > .rs-hd:not(.dk) :is(h1, .rs-name, .rs-sub) { color: #E5EAF4; }
 .rs-tile i { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
 body, #boot { background: #080A10; }
@@ -59,3 +59,7 @@ body:is(.nt-photo, .nt-night) .fstep { background: rgba(255,255,255,.1); box-sha
 [data-wall="photo"], #chat[data-wall="photo"] { background: linear-gradient(rgba(8,10,16,.34), rgba(8,10,16,.34)), var(--wall) center / cover, #16213D; }
 .ch-sw i { background: #23272F; } .ch-sw i.me { background: #0A6CF1; }
 /* dk-39 */
+/* 0.68.1 หัวตั้งค่าห้อง = พื้นเดียวกับหน้า ทุกธีมห้อง (เดิมเป็นเทาก้อนใหญ่) */
+#page > .rs-hd, #page > .rs-hd.has-ph, #page > .rs-hd.dk { background: #080A10; } #page > .rs-hd :is(h1, .rs-name, .rs-sub) { color: #E5EAF4; } #page > .rs-hd .rs-back { background: #1E2128; color: #E5EAF4; }
+/* ปกห้องที่ไม่มีรูป: สีพื้นหน้า ไม่มีรอยตัดกับแถบเมนู · เตี้ยลงเพราะไม่มีอะไรให้โชว์ */
+.rm2-ph:not(.has) { background: #080A10; height: calc(108px + env(safe-area-inset-top, 0px)); } .rm2-ph:not(.has)::after { content: none; }

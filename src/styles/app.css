@@ -6763,7 +6763,7 @@ body { --n-1bg: #0A6CF1; } /* ปุ่มเริ่มทำ (ธีมโน
 /* ---- 0.57.13 รายละเอียดตอนกด/กรอก (เจ้าของส่งรายการ UI patterns: "อันไหนที่ควรใส่เอาไปใส่เลย") ---- */
 /* ตัวนับอักษร + ข้อผิดใต้ช่อง */
 .f-cnt { display: block; margin: 5px 4px 0; text-align: right; font: 600 12.5px/1.4 var(--disp); color: var(--text-2); }
-.f-cnt[hidden] { display: none; } .f-cnt.over { color: #C8352B; }
+.f-cnt[hidden] { display: none; } .ned-lim { margin: 0 20px 8px; } .f-cnt.over { color: #C8352B; }
 .f-err { display: block; margin: 6px 4px 0; text-align: left; font: 600 13px/1.4 var(--disp); color: #C8352B; } .f-err:empty { display: none; }
 input.field[aria-invalid="true"], textarea.field[aria-invalid="true"], .lg-in[aria-invalid="true"] { border-color: #E2453A; }
 /* ปุ่มตาดูรหัสผ่าน */
@@ -7434,7 +7434,7 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 .rm2-post > .ch-talk.x0 .ch-tico { width: 17px; height: 17px; color: #9AA2B8; }
 /* หัวหน้าย่อย (ตั้งค่า · ตั้งค่าห้อง) ให้เป็นแบบเดียวกัน: ปุ่มกลับวงขาว 40 + ชื่อ 22 · หัวตั้งค่าติดบนแล้วมีพื้นฝ้า เนื้อหาไม่ทับชื่อตอนเลื่อน */
 #page .phead.me3-sethead { z-index: 5; top: calc(-14px - env(safe-area-inset-top, 0px)); margin: calc(-14px - env(safe-area-inset-top, 0px)) -16px 8px; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 10px;
-  background: color-mix(in srgb, #F3F6FB 88%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6); }
+  background: #F8FAFF; }
 .me3-sethead h1 { font: 700 22px var(--disp); letter-spacing: -.01em; }
 .me3-sethead .iconbtn, .rs-back { width: 40px; height: 40px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(11,27,77,.06), 0 4px 12px -6px rgba(11,27,77,.18); color: var(--ink); }
 .rs-bar h1 { font: 700 22px var(--disp); letter-spacing: -.01em; }
@@ -7786,3 +7786,7 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .kl-tabs button:not([aria-pressed="true"]) { color: #5E6B85; } #page .kl-wrap .kl-pcap .kl-pmeta :is(b, small), #page .kl-wrap .kl-media.m-note .kl-nprev { color: #5A6480; } .rm-sent, .rm-mtx small.on { color: #17764B; } .rm-rolehelp { color: #0A5BD0; }
 .rm-memgo { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; color: inherit; }
 .me6-since .i, .me6-since svg { width: 14px; height: 14px; vertical-align: -2px; }
+
+/* ===== 0.68.1 หัวทุกหน้าและแถบหลังเมนูซ้าย = สีเดียวกับพื้นหน้านั้น (เจ้าของวงหัวตั้งค่า: "แก้ให้หมด นี่คือคำสั่ง") ===== */
+html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)) body { background: #F3F0FB; }
+.kl-wrap.kb .kl-head { background: #EEF3FC; }
