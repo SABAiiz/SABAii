@@ -61,7 +61,7 @@ export function recommend(tasks) {
   const rest = open.filter(t => !t.pinned_at).sort((a, b) =>
     (dueSortKey(a) - dueSortKey(b)) ||
     ((b.status === 'doing') - (a.status === 'doing')) ||
-    a.created_at.localeCompare(b.created_at));
+    String(a.created_at || '').localeCompare(String(b.created_at || '')));
   return pinned.concat(rest);
 }
 

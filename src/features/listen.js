@@ -127,7 +127,11 @@ export async function listenTask({ room = null } = {}) {
     if (!items.length) { saving = false; saveBtn.disabled = false; return; }
     const roomId = tg.room();
     try {
-      if (!tg.mine()) { closeModal(true); toast(`กำลังส่งให้ ${tg.roomName()}…`); return sendToRoom(roomId, items); }
+      if (!tg.mine()) { // ไม่มีสำเนาในเครื่อง → ปิดหลังห้องรับแล้วเท่านั้น
+        const r = await sendToRoom(roomId, items);
+        if (r && r.added + r.dup >= items.length) return closeModal(true);
+        saving = false; saveBtn.disabled = false; return;
+      }
       const saved = await app.store.addTasks(items);
       if (saved[0]) app.showFresh?.(saved[0].id); // 0.22.8: งานใหม่ขึ้นชั้นแรกของหน้าแรกทันที
       if (mode === 'teacher') {

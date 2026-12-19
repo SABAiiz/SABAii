@@ -7,7 +7,7 @@ import { h, ic, nameOf, subjIcon } from '../ui/kit.js';
 import { S, dueInfo } from './shared.js';
 import { durText, minText, forgotTimer, TYPES } from '../domain/tasks.js';
 import { fromYMD, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
-import { noteLines, toggleLine, checkCount } from './noteedit.js';
+import { noteLines, leadLines, toggleLine, checkCount } from './noteedit.js';
 
 // 0.70.3 เจ้าของ: เลิกให้เลือกธีมโน้ต ใช้ "เรียบ" (หน้าโน้ตภาพเต็มจอ) อย่างเดียว · ค่า note_theme เดิมของผู้ใช้ไม่มีผลแล้ว
 const OLD_THEMES = ['photo', 'book', 'night'];
@@ -130,10 +130,10 @@ export function notePane(t, s, notes, timer, act) {
 /** 0.57 โน้ตข้อความในแผ่นล่าง: แตะช่องติ๊ก = ติ๊กเลย · แตะข้อความ = เปิดหน้าโน้ต */
 function paperNote(n, act) {
   const edit = act.editNote ? { role: 'button', tabindex: '0', onclick: () => act.editNote(n), onkeydown: e => { if (e.key === 'Enter') act.editNote(n); } } : {};
-  const ls = noteLines(n.text.trim());
+  const ls = noteLines(n.text.trim()), off = leadLines(n.text);
   if (!ls.some(l => l.ck)) return h('p', edit, n.text.trim());
   return h('div.fnote', ls.map((l, i) => !l.ck ? h('p', edit, l.text || '\u00a0')
     : h('p.fck' + (l.on ? '.on' : ''),
-        h('button.fck-b', { type: 'button', 'aria-pressed': String(l.on), 'aria-label': `${l.on ? 'เลิกติ๊ก' : 'ติ๊ก'} ${l.text}`, onclick: e => { e.stopPropagation(); toggleLine(n, i); } }),
+        h('button.fck-b', { type: 'button', 'aria-pressed': String(l.on), 'aria-label': `${l.on ? 'เลิกติ๊ก' : 'ติ๊ก'} ${l.text}`, onclick: e => { e.stopPropagation(); toggleLine(n, i + off); } }),
         h('span', edit, l.text))));
 }

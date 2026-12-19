@@ -4,7 +4,7 @@
 //           แอป native รับเฉพาะ n ที่ตัวเองเพิ่งสุ่ม (เว็บอื่นยิง intent มาเชื่อมวิดเจ็ตกับบัญชีอื่นไม่ได้)
 //   ออกจากระบบ = widget_unlink() ลบกุญแจทุกเครื่องของบัญชี
 //   งานที่จดจากจอล็อกมาเป็นข้อความดิบ → fixQuickTasks แกะด้วยตัวแกะเดิม (src/domain/quick.js)
-import { h, toast, openModal } from '../ui/kit.js';
+import { h, goTo, toast, openModal } from '../ui/kit.js';
 import { app, S, ranked, subj, today } from './shared.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { needsParse, quickPatch } from '../domain/quick.js';
@@ -112,7 +112,7 @@ export function openWidgetLink(hash) {
     preview(),
     h('h3.wl-h', 'งานที่ต้องส่ง อยู่บนหน้าจอเลย'),
     points(),
-    user ? go : h('button.btn.primary.full.wl-go', { type: 'button', onclick: () => { api?.close(true); location.hash = '#/me'; } }, 'เข้าสู่ระบบก่อน'),
+    user ? go : h('button.btn.primary.full.wl-go', { type: 'button', onclick: () => { api?.close(true); goTo('#/me'); } }, 'เข้าสู่ระบบก่อน'),
     st);
   api = openModal({ title: 'วิดเจ็ต SABAii', body });
 }

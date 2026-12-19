@@ -12,10 +12,12 @@ export const commits = (dx, w, v) => Math.abs(dx) > w * .28 || (Math.abs(v) > .4
 /** หน้าลูกบาศก์ที่ตำแหน่ง q (0 = เต็มจอ · 1 = พ้นขวา · -1 = พ้นซ้าย) หมุนรอบขอบที่ติดกัน */
 export const cubeAt = q => ({ transform: `translateX(${(q * 100).toFixed(3)}%) rotateY(${(q * 90).toFixed(3)}deg)`, transformOrigin: q > 0 ? '0 50%' : '100% 50%' });
 
+const drafts = new Map(); // การ์ด → ที่พิมพ์ตอบค้างไว้ (เปลี่ยนชิ้น/ปัดไปดูโพสต์/ส่งไม่ออก แล้วกลับมา ยังอยู่)
 /** people = [{ id, name, mine, cs: [การ์ด], start }] · at = เริ่มที่คนไหน */
 export function openStories(people, at, D) {
-  let pi = at, ci = Math.min(people[at].start, people[at].cs.length - 1), closed = false, saving = false, typing = false, busy = false;
-  let elapsed = 0, last = 0, raf = 0, held = false, downAt = 0, eat = false, drag = null, side = null;
+  let pi = at, ci = Math.min(people[at].start, people[at].cs.length - 1), closed = false, typing = false, busy = false;
+  const saving = new Set(); // การ์ดที่กำลังบันทึก "ฉันส่งแล้ว" (แยกทีละใบ: ปัดไปคนอื่นระหว่างรอ ปุ่มของคนนั้นต้องกดได้)
+  let elapsed = 0, last = 0, checked = 0, raf = 0, held = false, downAt = 0, eat = false, drag = null, side = null;
   const cube = h('div.sy-cube'), dim = h('div.sy-dim', { onclick: () => modal.close(true) });
   const arrow = (cls, icon, label, d) => h('button.sy-arr.' + cls, { type: 'button', 'aria-label': label, html: ic(icon), onclick: () => go(ci + d) });
   const body = h('div.sy-v', { tabindex: '-1' }, dim, arrow('l', 'left', 'ย้อน', -1), cube, arrow('r', 'right', 'ถัดไป', 1));
@@ -41,6 +43,7 @@ export function openStories(people, at, D) {
   function panel(p, k) { const el = h('section.sy-p'); paint(el, p, k); return el; }
   function paint(el, p, k) {
     const who = people[p], card = who.cs[k], live = D.current(card.id), c = live || card, gone = !live;
+    el._card = c.id; el._gone = gone;
     const by = c.by_id ? D.member(c.by_id) : null, s = D.subject(c), due = D.due(c), ev = D.isEvent(c);
     const name = who.mine ? 'สตอรี่ของคุณ' : who.name, size = c.title.length <= 16 ? '.xl' : c.title.length <= 40 ? '.l' : '';
     let stage;
@@ -69,10 +72,10 @@ export function openStories(people, at, D) {
     put(el.querySelector('.sy-acts'), gone ? h('small.sy-sent', 'งานนี้ไม่อยู่ในห้องแล้ว') : [
       h('button.sy-sent', { type: 'button', onclick: () => leave(() => D.details(c)), 'aria-label': n ? `ส่งแล้ว ${n} คน · ดูรายชื่อ` : 'ยังไม่มีใครส่ง · ดูรายละเอียด' },
         faces.length ? h('span.sy-faces', { 'aria-hidden': 'true' }, faces.map(m => D.face(m, 24))) : '', n ? `ส่งแล้ว ${n} คน` : 'ยังไม่มีใครส่ง'),
-      D.isEvent(c) ? D.rsvp(c, 'sy-rsvp') : h('button.sy-done' + (done ? '.on' : ''), { type: 'button', disabled: done || saving, onclick: async () => {
-        saving = true; acts(now, c, false); const was = now; await D.markDone(c); saving = false; if (!closed) acts(was, D.current(c.id) || c, false);
-      } }, done ? [h('span', { html: ic('check') }), 'ส่งแล้ว'] : saving ? 'กำลังบันทึก…' : 'ฉันส่งแล้ว'),
-      h('button.sy-mine' + (mine ? '.on' : ''), { type: 'button', disabled: mine, onclick: async () => { await D.addMine(c); if (!closed) acts(now, c, false); } }, h('span', { html: ic(mine ? 'check' : 'plus') }), 'งานฉัน')]);
+      D.isEvent(c) ? D.rsvp(c, 'sy-rsvp') : h('button.sy-done' + (done ? '.on' : ''), { type: 'button', disabled: done || saving.has(c.id), onclick: async () => {
+        saving.add(c.id); acts(el, c, false); await D.markDone(c); saving.delete(c.id); if (!closed && el._card === c.id) acts(el, D.current(c.id) || c, false);
+      } }, done ? [h('span', { html: ic('check') }), 'ส่งแล้ว'] : saving.has(c.id) ? 'กำลังบันทึก…' : 'ฉันส่งแล้ว'),
+      h('button.sy-mine' + (mine ? '.on' : ''), { type: 'button', disabled: mine, onclick: async () => { await D.addMine(c); if (!closed && el._card === c.id) acts(el, c, false); } }, h('span', { html: ic(mine ? 'check' : 'plus') }), 'งานฉัน')]);
   }
   /** แถวล่างสุด: ช่องตอบ + หัวใจ + แชร์ · ของตัวเอง = ดูที่เพื่อนคุยกัน */
   function foot(c, who, gone) {
@@ -82,7 +85,7 @@ export function openStories(people, at, D) {
     const inp = h('input.sy-ask', { type: 'text', maxlength: 500, placeholder: `ตอบ ${who.name}…`, 'aria-label': `ตอบ ${who.name} เรื่องงานนี้`, enterkeyhint: 'send', autocomplete: 'off',
       onfocus: () => { typing = true; body.classList.add('typing'); },
       onblur: () => setTimeout(() => { if (document.activeElement === inp) return; typing = false; body.classList.remove('typing'); }, 60),
-      oninput: () => form.classList.toggle('has', !!inp.value.trim()) });
+      oninput: () => { const v = inp.value; form.classList.toggle('has', !!v.trim()); v.trim() ? drafts.set(c.id, v) : drafts.delete(c.id); } });
     const send = async (text, quiet) => { const ok = await D.reply(c, text); if (ok && !quiet) toast('ส่งแล้ว อยู่ในที่คุยใต้งานนี้', null, { ok: true }); return ok; };
     const liked = D.liked(c);
     const heart = h('button.sy-ico.sy-heart' + (liked ? '.on' : ''), { type: 'button', 'aria-pressed': String(liked), 'aria-label': 'ถูกใจ', html: ic('heart'), onclick: async () => {
@@ -90,11 +93,13 @@ export function openStories(people, at, D) {
       if (on) { navigator.vibrate?.(8); fly('❤️'); }
       if (!await D.like(c, on)) { heart.classList.toggle('on', !on); heart.setAttribute('aria-pressed', String(!on)); }
     } });
-    const form = h('form.sy-reply', { onsubmit: async e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; inp.value = ''; form.classList.remove('has'); inp.blur(); if (!await send(t) && !closed && inp.isConnected) { inp.value = t; form.classList.add('has'); } } },
+    const form = h('form.sy-reply', { 'data-card': c.id, onsubmit: async e => { e.preventDefault(); const t = inp.value.trim(); if (!t) return; inp.value = ''; drafts.delete(c.id); form.classList.remove('has'); inp.blur(); if (!await send(t) && !drafts.has(c.id)) { drafts.set(c.id, t); if (!closed) restore(now.querySelector(`.sy-reply[data-card="${CSS.escape(c.id)}"]`), t); } } },
       h('div.sy-emo', { role: 'group', 'aria-label': 'ตอบด้วยอีโมจิ' }, EMO.map(x => h('button', { type: 'button', 'aria-label': 'ส่ง ' + x, onpointerdown: e => e.preventDefault(), onclick: () => { inp.blur(); fly(x); send(x, !calmMotion()); } }, x))),
       inp, h('button.sy-send', { type: 'submit' }, 'ส่ง'), D.canLike(c) ? heart : '', share);
+    restore(form, drafts.get(c.id));
     return form;
   }
+  function restore(form, text) { const i = form?.querySelector('input.sy-ask'); if (!i || !text || i.value) return; i.value = text; form.classList.add('has'); }
   /** อีโมจิลอยขึ้นจากช่องตอบ */
   function fly(x) {
     const n = 7;
@@ -111,11 +116,13 @@ export function openStories(people, at, D) {
   const seen = () => { D.seen(people[pi].cs[ci].id); const nx = people[pi].cs[ci + 1] || people[pi + 1]?.cs[people[pi + 1].start]; if (nx?.photo) D.warm(nx.photo); };
   const leave = fn => { modal.close(true); setTimeout(fn, 320); }; // ให้ประวัติถอยเสร็จก่อนค่อยเปิดหน้าใหม่
   function tap(d) { return e => { if (eat && e.detail) { eat = false; return; } go(ci + d); }; }
+  /** ปุ่มที่กดอยู่ถูกวาดใหม่ = โฟกัสหลุดไปนอกหน้า ปุ่มลูกศรบนคีย์บอร์ดใช้ไม่ได้ → ดึงกลับ */
+  const refocus = () => { if (!body.contains(document.activeElement)) body.focus({ preventScroll: true }); };
   function go(n) {
-    if (closed || saving || busy) return;
+    if (closed || busy) return;
     if (n < 0) { if (pi) return swing(-1, 0, people[pi - 1].cs.length - 1); elapsed = 0; return; }
     if (n >= people[pi].cs.length) return pi < people.length - 1 ? swing(1) : modal.close(true);
-    ci = n; elapsed = 0; paint(now, pi, ci); seen();
+    ci = n; elapsed = 0; paint(now, pi, ci); refocus(); seen();
   }
   const neighbour = (d, k) => { if (side?.d !== d) { side?.el.remove(); side = { d, k: k ?? people[pi + d].start, el: null }; side.el = panel(pi + d, side.k); cube.append(side.el); } return side; };
   const place = (el, q) => Object.assign(el.style, cubeAt(q));
@@ -123,7 +130,7 @@ export function openStories(people, at, D) {
   function swing(d, from = 0, k) {
     const s = neighbour(d, k), old = now, ms = calmMotion() ? 0 : Math.round(380 * (1 - Math.abs(from) * .6));
     busy = true;
-    const end = () => { if (!busy) return; old.remove(); now = s.el; side = null; pi += d; ci = s.k; elapsed = 0; now.getAnimations().forEach(a => a.cancel()); now.style.transform = now.style.transformOrigin = ''; busy = false; if (!closed) seen(); };
+    const end = () => { if (!busy) return; old.remove(); now = s.el; side = null; pi += d; ci = s.k; elapsed = 0; now.getAnimations().forEach(a => a.cancel()); now.style.transform = now.style.transformOrigin = ''; busy = false; if (!closed) { refocus(); seen(); } };
     spin(old, from, -d, ms); spin(s.el, from + d, 0, ms); ms ? setTimeout(end, ms) : end();
   }
   function spin(el, a, b, ms) {
@@ -138,7 +145,8 @@ export function openStories(people, at, D) {
   const tick = t => {
     if (closed) return;
     const dt = last ? Math.min(t - last, 100) : 0; last = t;
-    const on = !held && !saving && !typing && !now.querySelector('.sy-reply.has') && !busy && !document.hidden && !loading() && body.isConnected && !document.querySelector('.confirm');
+    if (!typing && !busy && !held && t - checked > 800) { checked = t; const c = people[pi].cs[ci]; if (!!now._gone !== !D.current(c.id) && !now.querySelector('.sy-reply.has')) paint(now, pi, ci); } // เพื่อนลบโพสต์ระหว่างดูอยู่ = ปุ่มส่ง/ตอบหายทันที
+    const on = !held && !saving.has(people[pi].cs[ci].id) && !typing && !now.querySelector('.sy-reply.has') && !busy && !document.hidden && !loading() && body.isConnected && !document.querySelector('.confirm');
     if (on) elapsed += dt;
     const dur = storyMs(people[pi].cs[ci]), fill = now.querySelector('.sy-bars i.cur > b');
     if (fill) fill.style.transform = `scaleX(${Math.min(1, elapsed / dur)})`;
@@ -149,7 +157,7 @@ export function openStories(people, at, D) {
 
   /* ---- นิ้ว ---- */
   cube.addEventListener('pointerdown', e => {
-    if (busy || e.button || !e.target.closest('.sy-stage')) return;
+    if (busy || !e.isPrimary || e.button || !e.target.closest('.sy-stage')) return; // นิ้วที่สองไม่เริ่มท่าใหม่ (เดิมทับของนิ้วแรก จอเอียงค้าง)
     if (typing) { eat = true; document.activeElement?.blur(); return; } // กำลังพิมพ์ = แตะรูปเพื่อเก็บคีย์บอร์ด ไม่ใช่ไปชิ้นถัดไป
     eat = false; held = true; downAt = Date.now(); drag = { x: e.clientX, y: e.clientY, id: e.pointerId, axis: '', dx: 0, dy: 0, v: 0, lx: e.clientX, ly: e.clientY, t: performance.now() };
   });
@@ -169,7 +177,7 @@ export function openStories(people, at, D) {
     }
   });
   const up = e => {
-    const s = drag; if (!held) return; held = false; drag = null;
+    const s = drag; if (!held || s && e.pointerId !== s.id) return; held = false; drag = null;
     if (!s?.axis) { if (Date.now() - downAt > 300) eat = true; return; }
     const stop = e.type === 'pointercancel', w = cube.offsetWidth;
     if (s.axis === 'x') { const d = s.dx < 0 ? 1 : -1; return !stop && people[pi + d] && commits(s.dx, w, s.v) ? swing(d, s.q) : !stop && !people[pi + d] && d > 0 && commits(s.dx, w, s.v) ? modal.close(true) : back(s.q || 0); }

@@ -46,7 +46,7 @@ function sheet(label, build, bloom = false) {
 /** ปฏิทินเลือกวัน · value/min/max = 'YYYY-MM-DD' · คืนวันที่เลือก · ยกเลิก = undefined */
 export function pickDate({ value = '', min = '', max = '', title = 'เลือกวันส่ง' } = {}) {
   const todayY = toYMD(new Date());
-  const start = fromYMD(value || todayY);
+  const start = fromYMD([value || todayY, min].sort().at(-1)); // งานที่เลยกำหนดนานแล้ว: เปิดที่เดือนที่ยังเลือกได้ ไม่ใช่เดือนเก่าที่กดไม่ได้สักวัน
   let y = start.getFullYear(), m = start.getMonth(), dir = 0;
   return sheet(title, (card, done, label) => {
     let picked = 0;
@@ -93,7 +93,7 @@ export function pickDate({ value = '', min = '', max = '', title = 'เลือ
 /** เลือกเวลา (24 ชม.) · value 'HH:MM' · คืน 'HH:MM' หรือ '' (ไม่ใส่เวลา) · ยกเลิก = undefined */
 export function pickTime({ value = '', title = 'เวลาส่ง' } = {}) {
   let [hh, mm] = /^\d\d:\d\d/.test(value) ? value.split(':').map(Number) : [8, 0];
-  mm = Math.round(mm / 5) * 5 % 60;
+  const all = Math.min(23 * 60 + 55, Math.round((hh * 60 + mm) / 5) * 5); hh = Math.floor(all / 60); mm = all % 60; // 08:58 → 09:00 (เดิมได้ 08:00)
   return sheet(title, (card, done) => {
     const big = h('div.pk-clock', { 'aria-live': 'polite' });
     const hours = h('div.pk-hours', { role: 'group', 'aria-label': 'ชั่วโมง' });

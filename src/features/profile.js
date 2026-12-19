@@ -4,7 +4,7 @@
 //   ของฉัน: แท็บ "โน้ต" = โน้ตทุกชิ้นในเครื่อง (รูป · ข้อความ) แตะแล้วเลือกแชร์ลงโปรไฟล์ได้ทีละชิ้น · แท็บ "เก็บไว้" = โน้ตของเพื่อนที่กดเก็บ
 //   ของคนอื่น: เห็นเฉพาะที่เขาแชร์ (ถ้ามีสิทธิ์) · ปุ่มเพื่อน: แอดเพื่อน → ส่งคำขอแล้ว → (อีกฝ่าย) ยอมรับ → เพื่อนกัน
 //   หลังบ้าน: supabase/migrations/20261201_0007_profiles_social.sql
-import { h, ic, put, toast, openModal, closeModal, confirmBox, skeleton, bone, topBusy, pageSkeleton, netFail, onNet, copyText, counter, inlineCheck, floatLabel, popMenu, pushBack, dropBack, onBack, calmMotion } from '../ui/kit.js';
+import { h, goTo, ic, put, toast, openModal, closeModal, confirmBox, skeleton, bone, topBusy, pageSkeleton, netFail, onNet, copyText, counter, inlineCheck, floatLabel, popMenu, pushBack, dropBack, onBack, calmMotion } from '../ui/kit.js';
 import { webBase } from '../native.js';
 /** 0.52 โครงระหว่างรอ: หัวโปรไฟล์ (รูป + ชื่อ + ตัวเลข) แล้วตารางโน้ต · แถวเพื่อน */
 const gridBones = n => h('div.ld-grid', Array.from({ length: n }, () => bone('auto', 0)));
@@ -274,7 +274,7 @@ export function editSheet() {
   const go = async () => {
     if (!userOk.ok()) return;
     // เปิดอยู่ทาง @ชื่อเดิม → เปลี่ยนชื่อแล้วลิงก์เดิมใช้ไม่ได้ ("ไม่เจอผู้ใช้นี้") · กลับไปที่ #/profile
-    if (await call('profile_set', { p_username: user.value, p_bio: bio.value }, 'บันทึกโปรไฟล์แล้ว')) { closeModal(); if (pf.arg) location.hash = '#/profile'; refreshAll(); }
+    if (await call('profile_set', { p_username: user.value, p_bio: bio.value }, 'บันทึกโปรไฟล์แล้ว')) { closeModal(); if (pf.arg) goTo('#/profile'); refreshAll(); }
   };
   openModal({ title: 'แก้โปรไฟล์', body: h('div.pf-form', h('label.pf-at', h('span', '@'), floatLabel(user, 'ชื่อผู้ใช้')), userOk.err, counter(user), floatLabel(bio, 'แนะนำตัวสั้น ๆ'), counter(bio)), foot: h('button.btn.primary', { id: 'pf-save', onclick: go }, 'บันทึก') });
   setTimeout(() => user.focus(), 300);
@@ -285,7 +285,7 @@ export async function friendsSheet() {
   const list = h('div.pf-flist', friendBones());
   const found = h('div.pf-found');
   let t = null;
-  const row = (p, extra) => h('div.pf-frow', h('button.pf-fwho', { onclick: () => { closeModal(); location.hash = '#/profile/' + p.id; } }, face(p, 42), h('span', h('b', p.name), h('small', p.username ? '@' + p.username : 'ยังไม่ตั้งชื่อผู้ใช้'))), extra || '');
+  const row = (p, extra) => h('div.pf-frow', h('button.pf-fwho', { onclick: () => { closeModal(); goTo('#/profile/' + p.id); } }, face(p, 42), h('span', h('b', p.name), h('small', p.username ? '@' + p.username : 'ยังไม่ตั้งชื่อผู้ใช้'))), extra || '');
   const reload = async () => {
     let m; try { m = await cloud().rpc('friends_mine'); } catch (e) { put(list, netFail({ off: !!e.offline, what: 'รายชื่อเพื่อน', msg: e.message, retry: e.retryable ? reload : null, small: true })); return; }
     const as = (rel, l) => l.map(p => row(p, friendBtn({ ...p, relation: rel }, refreshAll))), known = new Set([...m.friends, ...m.incoming, ...m.sent].map(p => p.id));

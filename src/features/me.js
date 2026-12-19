@@ -101,7 +101,7 @@ export function meView(root, arg) {
   if (arg === 'set') return put(root,
     h('div.phead.me3-sethead', h('button.iconbtn', { 'aria-label': 'กลับ', html: ic('back'), onclick: () => (history.length > 1 && meBack ? history.back() : (location.hash = '#/me')) }), h('h1', 'ตั้งค่า')),
     ...settings);
-  if (arg === 'edit') return editView(root);
+  if (arg === 'edit') { const on = root.querySelector('.me5e'); if (on && (on.dataset.touched || on.contains(document.activeElement))) return; return editView(root); } // กำลังกรอกอยู่ = ข้อมูลอื่นเปลี่ยนก็ไม่วาดทับ
   put(root, ...privateTop(name));
 }
 
@@ -204,6 +204,7 @@ function editView(root) {
     inp.value = '';
   }
   function draw() {
+    if (a.kind !== avatarPref().kind || shot) prev.closest('.me5e')?.setAttribute('data-touched', '1');
     const nm = nameIn.value.trim() || myName('');
     prev.replaceChildren(meAvatar(a, nm), h('span.me5e-cam', { html: ic('camera') }));
     const b = (id, label, fn, on) => h('button' + (on ? '.sel' : ''), { id, onclick: fn }, label);
@@ -232,7 +233,7 @@ function editView(root) {
     toast(note); back();
   };
   draw();
-  put(root, h('section.me5e',
+  put(root, h('section.me5e', { oninput: e => { e.currentTarget.dataset.touched = '1'; }, onchange: e => { e.currentTarget.dataset.touched = '1'; } },
     h('header.me5e-hd', h('button.me5e-x', { onclick: back }, 'ยกเลิก'), h('h1', 'แก้โปรไฟล์'), h('button.me5e-ok', { id: 'me-save', onclick: save }, 'บันทึก')),
     prev, acts, pick, cam,
     h('label.me5e-lb', { for: 'me-name' }, 'ชื่อเล่น'), nameIn,
@@ -391,7 +392,7 @@ function subjectsModal() {
       paint();
       toast(used ? `เอา ${s.name} ออกแล้ว งานเดิมยังอยู่` : `ลบ ${s.name} แล้ว`, { label: 'เลิกทำ', run: async () => {
         const back = used ? s : await app.store.ensureSubject(s.name);
-        await app.store.updateSubject(back.id, { hidden: false, ...was }); paint();
+        await app.store.updateSubject(back.id, { hidden: false, aliases: s.aliases || [], ...was }); paint();
       } });
     };
     const newIn = h('input.field', { placeholder: 'ชื่อวิชาใหม่', 'aria-label': 'ชื่อวิชาใหม่', maxlength: 40 });

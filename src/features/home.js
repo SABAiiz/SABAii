@@ -625,7 +625,7 @@ function paintClock(clk, at) {
 
 /* ---------------- หน้าแรก (ในแผ่นล่าง) ---------------- */
 function renderHome() {
-  const keepFocus = document.activeElement?.id === 'home-q';
+  const keepFocus = document.activeElement?.id === 'home-q' && [document.activeElement.selectionStart, document.activeElement.selectionEnd];
   const q = hs.q.trim().toLowerCase(), td = today();
   let list = ranked();
   const open = list;
@@ -660,7 +660,7 @@ function renderHome() {
   );
   bindCal(open, td);
   if (!paneHome.classList.contains('seen')) setTimeout(() => paneHome.classList.add('seen'), 1200); // กล่องจดงานเล่นท่าเข้าครั้งแรกครั้งเดียว ไม่ใช่ทุกครั้งที่แตะวัน
-  if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(...keepFocus); } // แก้กลางคำได้ เคอร์เซอร์ไม่กระโดดไปท้าย
 }
 /* ---------------- 0.53 กระจกเข้ม: การ์ด "กำลังทำ" แบบเครื่องเล่นเพลง + ปฏิทินวันส่ง ----------------
    เจ้าของส่งภาพแดชบอร์ดกระจกเข้ม เลือกทำเฉพาะบางชิ้น (แอปทั้งแอปยังสว่าง) */

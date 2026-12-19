@@ -4,11 +4,11 @@
 //   หลังบ้าน: supabase/migrations/20261130_0006_rooms.sql (room_mine · room_create · room_join · room_view · room_card_*)
 //   0.24.1 ออนไลน์แบบสด: data/live.js (Supabase Realtime presence) — เปิดแอปอยู่ = จุดเขียวทันที ปิดแอป = เทา · มีคนเพิ่ม/ติ๊กการ์ด = เพื่อนเห็นทันที
 //   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · 0.25 หน้าโปรไฟล์ (features/profile.js) · 0.26 อ่านด้วยกัน (features/study.js)
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel, glide, odo } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, enterPress, keepTyping, inlineCheck, floatLabel, glide, odo } from '../ui/kit.js';
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 // 0.66 ไม่มีอ่านด้วยกัน (ห้องนั่งด้วยกัน) แล้ว — เจ้าของ: "ลบหน้านั่งด้วยกันออก" · features/study.js ไม่ได้ต่อเข้าห้องแล้ว (เก็บไฟล์ไว้)
-import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, cardTalk, redrawChat, chatOpen, replyToCard } from './chat.js';
+import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, cardTalk, redrawChat, chatOpen, chatBack, leaveChat, replyToCard } from './chat.js';
 import { openStories } from './story.js';
 import { webBase } from '../native.js';
 import { pickImage, prepareImage, squareImage } from './images.js';
@@ -50,7 +50,7 @@ const stateOf = c => c.state || 'live';
 const ONLINE_MS = 15 * 60e3;
 const rm = { rooms: null, cur: null, view: null, lane: 'todo', tab: (() => { try { return sessionStorage.getItem('sabaii.rmtab') || 'feed'; } catch { return 'feed'; } })(), loading: false, err: '', at: 0, root: null, seen: null };
 let live = null;
-const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => rerender(), onState: () => rerender(), onCards: () => { rm.at = 0; load(true); }, onCast: (e, p) => chatCast(e, p) });
+const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => rerender(), onState: up => { if (up && live?.dropped) { live.dropped = false; rm.at = 0; load(true); chatBack(); } else if (!up && live) live.dropped = true; rerender(); }, onCards: () => { rm.at = 0; load(true); }, onCast: (e, p) => chatCast(e, p) });
 /** เปิดแอป (main.js) → ต่อช่องสดของห้องที่อยู่ เพื่อนเห็นว่าเราออนไลน์แม้ไม่ได้เปิดแท็บห้อง */
 /* ---------------------------------------------------------------- 0.38 จดครั้งเดียว ได้ทั้งของฉันและของห้อง (features/share.js)
    จดงานแบบไหนก็ได้ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป) → เลือก "บันทึกไปที่ ฉัน / ห้อง" → งานส่วนตัว + การ์ดของห้อง ผูกกันด้วย draft_key room:<การ์ด> */
@@ -80,9 +80,11 @@ export function hubPhoto(el, path) {
 }
 const normT = t => String(t || '').toLowerCase().replace(/[\s\-–.,()/:]/g, '');
 /** ส่งงานเป็นการ์ดของห้อง · items: [{ title, subject, due, photo: { blob, small } | null, taskId }] → จำนวนที่เพิ่ม/ซ้ำ */
+const unsureRooms = new Set();
 export async function addCardsToRoom(roomId, items) {
   const r = rm.rooms?.find(x => x.id === roomId); if (!r) return null;
-  const here = roomId === rm.cur && rm.view?.room.id === roomId ? rm.view : null;
+  let here = roomId === rm.cur && rm.view?.room.id === roomId ? rm.view : null;
+  if (unsureRooms.delete(roomId)) { const v = await cloud().rpc('room_view', { p_room: roomId }).catch(() => null); if (v?.room?.id === roomId) here = v; else unsureRooms.add(roomId); } // ครั้งก่อนเน็ตหลุดก่อนได้คำตอบ การ์ดอาจขึ้นไปแล้ว → เทียบกับของจริงก่อนส่งซ้ำ
   if (here?.room.muted_until) { toast('ถูกปิดสิทธิ์เพิ่มการ์ดในห้องนี้อยู่'); return null; }
   if (!await ensureTerms()) return null;
   let added = 0, dup = 0, lastId = null;
@@ -101,7 +103,7 @@ export async function addCardsToRoom(roomId, items) {
     }
     const id = await call('room_card_add', { p_room: roomId, p_title: it.title.slice(0, 120), p_subject: it.subject || null, p_due: it.due || null,
       p_source: kindOf(r) === 'class' ? (it.photo ? 'board' : it.src || 'teacher') : null, p_photo: photo, p_tint: tint });
-    if (!id) break;
+    if (!id) { unsureRooms.add(roomId); break; }
     added++; lastId = id;
     if (it.note) await saveNote(id, it.note);
     if (it.taskId) await app.store.patchTask(it.taskId, { draft_key: 'room:' + id }).catch(() => {});
@@ -162,7 +164,7 @@ document.addEventListener('visibilitychange', () => { if (!live) return; documen
 /* ---------------------------------------------------------------- ข้อมูล */
 const cloud = () => app.cloud;
 const onRoom = () => /^#\/?room(\/|$)/.test(location.hash) && !!rm.root?.isConnected; // #page ใช้ร่วมกันทุกหน้า → วาดใหม่เฉพาะตอนอยู่หน้าห้อง
-function rerender() { if (onRoom()) glide(rm.root, () => roomView(rm.root)); redrawChat(); }
+function rerender() { if (onRoom()) keepTyping(() => glide(rm.root, () => roomView(rm.root))); redrawChat(); }
 // 0.33 จำทุกห้องที่เคยเปิดไว้ในเครื่อง → แตะแท็บห้อง/สลับชิปห้องแล้วเห็นกระดานทันที แล้วค่อยอัปเดตจากเซิร์ฟเวอร์เบื้องหลัง (แยกตามบัญชี)
 const KEEP = 'sabaii-room-last';
 const seenViews = new Map(); // id ห้อง → กระดานล่าสุดที่โหลดได้
@@ -231,6 +233,7 @@ async function load(force = false) {
     syncMine(v);
     fillSubjects(v);
     warmOthers();
+    if (!rm.view) leaveChat();
     if (rm.view) attachChat({ cloud: () => app.cloud, live: getLive, view: () => rm.view, face, myRole, roles: ROLES, dueText, cardIcon: c => c.photo ? photoInto(h('span.rm-th.ch-cic'), c.photo) : h('span.si-box.ch-cic', { html: subjIcon(subjectFor(c.subject) || { name: c.subject || '' }) }),
       cardPhoto: c => postImg(c), // 0.67.2 รูปเต็มไม่ครอปบนหน้าโพสต์ (แตะ = ดูเต็มจอ ซูมได้)
       postActs: (c, n) => postActs(c, n), doneFaces: c => (c.done_by || []).map(memberById).filter(Boolean), more: c => cardSheet(c),
@@ -461,12 +464,16 @@ function photoInto(el, path, full = false) {
   return el;
 }
 /** โหลดรูปเข้าหน่วยความจำ (จากเครื่องก่อน ไม่มีค่อยโหลดจากเซิร์ฟเวอร์) · true = เพิ่งได้รูปใหม่ */
+const photoJobs = new Map(); // กำลังโหลดอยู่ = คืนงานเดิม (0.72.1 เดิมคืน "เสร็จแล้ว" ทันที คนที่มาขอทีหลังเลยไม่รู้ว่ารูปมาเมื่อไหร่ → สตอรี่ดำค้าง)
 function warmPhoto(path, full = false) {
   const key = full ? path : path + '#s';
+  if (photoJobs.has(key)) return photoJobs.get(key);
   if (photos.has(key)) return Promise.resolve(false);
   photos.set(key, ''); photoWait.add(key);
-  return photoBlob(path, full).then(b => { photoWait.delete(key); photos.set(key, URL.createObjectURL(b)); return true; },
-    () => { photoWait.delete(key); setTimeout(() => photos.delete(key), 60e3); if (onRoom()) rerender(); return false; });
+  const job = photoBlob(path, full).then(b => { photoWait.delete(key); photoJobs.delete(key); photos.set(key, URL.createObjectURL(b)); return true; },
+    () => { photoWait.delete(key); photoJobs.delete(key); setTimeout(() => photos.delete(key), 60e3); if (onRoom()) rerender(); return false; });
+  photoJobs.set(key, job);
+  return job;
 }
 // 0.33 รูปกระดานเก็บในเครื่อง (ชื่อไฟล์ไม่ซ้ำ ไม่เปลี่ยน) → เปิดแอปใหม่ไม่ต้องโหลดซ้ำ · ล้างตอนออกจากระบบ (account.js)
 const PHOTO_CACHE = 'room-photos';
@@ -579,14 +586,14 @@ async function rsvp(c, st) {
   c.going = (c.going || []).filter(id => id !== mine).concat(nv === 'going' ? [mine] : []);
   c.cant = Math.max(0, (c.cant || 0) - (was.status === 'cant' ? 1 : 0) + (nv === 'cant' ? 1 : 0));
   c.status = nv; rerender();
-  document.querySelectorAll('.rm-sheet .rm-rsvp button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains(nv === 'going' ? 'go' : nv === 'cant' ? 'no' : 'none')))); // แผ่นนัดที่เปิดค้างอยู่
+  const show = v => document.querySelectorAll(`[data-rsvp="${CSS.escape(c.id)}"] button`).forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains(v === 'going' ? 'go' : v === 'cant' ? 'no' : 'none')))); // แผ่นนัด/สตอรี่ที่เปิดค้างอยู่
+  show(nv);
   if (!await call('room_card_set', { p_card: c.id, p_status: nv }, nv === 'going' ? 'ไปแน่ บอกเพื่อนแล้ว' : nv === 'cant' ? 'บอกแล้วว่าไปไม่ได้' : 'ยังไม่ตอบ')) {
-    Object.assign(c, was); rerender();
-    document.querySelectorAll('.rm-sheet .rm-rsvp button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains(was.status === 'going' ? 'go' : was.status === 'cant' ? 'no' : 'none'))));
+    Object.assign(c, was); rerender(); show(was.status);
   }
   load(true);
 }
-const rsvpBtns = (c, cls = 'rm-rsvp') => h('div.' + cls,
+const rsvpBtns = (c, cls = 'rm-rsvp') => h('div.' + cls, { 'data-rsvp': c.id },
   h('button.go', { type: 'button', 'aria-pressed': String(c.status === 'going'), onclick: e => { e.stopPropagation(); rsvp(c, 'going'); } }, '✓ ไปแน่'),
   h('button.no', { type: 'button', 'aria-pressed': String(c.status === 'cant'), onclick: e => { e.stopPropagation(); rsvp(c, 'cant'); } }, 'ไปไม่ได้'));
 const since = t => { const min = Math.max(1, Math.round((Date.now() - Date.parse(t)) / 60e3)); return min < 60 ? `${min} นาที` : min < 1440 ? `${Math.round(min / 60)} ชม.` : `${Math.round(min / 1440)} วัน`; };
@@ -602,7 +609,7 @@ function storyKit(room) {
   return {
     room, rerender, member: id => memberById(id), face: (m, n) => face(m, n, false), subject: c => subjectFor(c.subject), icon: c => isEvent(c) ? ic('cal') : subjIcon(subjectFor(c.subject) || { name: c.subject || '' }),
     current: id => here() ? rm.view.cards.find(c => c.id === id && stateOf(c) === 'live') : null,
-    due: c => { const d = c.due_date ? dueText(c.due_date) : null; return isEvent(c) ? { text: [eventWhen(c, true), c.place].filter(Boolean).join(' · ') } : { text: d?.text || '', hot: !!d?.hot && !myDone(c) }; },
+    due: c => { const d = c.due_date ? dueText(c.due_date) : null; return isEvent(c) ? { text: eventWhen(c, true) } : { text: d?.text || '', hot: !!d?.hot && !myDone(c) }; },
     since: c => c.created_at ? since(c.created_at) : '', seen: id => markNewSeen(room.id, [id]), isEvent, done: myDone, inMine, rsvp: rsvpBtns, addMine: addToMine,
     photo: photoInto, fullPhoto, warm: p => warmPhoto(p, true),
     canLike: c => c.likes != null, liked: c => likeOf(c).on, like: async (c, on) => { if (likeOf(c).on !== on) await toggleLike(c); return likeOf(c).on === on; },
@@ -743,7 +750,7 @@ function findBar(v) {
   const subs = [...new Set(live.map(c => c.subject).filter(Boolean))];
   if (rm.subj && !subs.includes(rm.subj)) rm.subj = '';
   const inp = h('input', { id: 'rm-q', type: 'search', value: rm.q || '', placeholder: 'ค้นหางานในห้อง', 'aria-label': 'ค้นหางานในห้อง', enterkeyhint: 'search', autocomplete: 'off',
-    oninput: e => { const val = e.target.value; clearTimeout(findT); findT = setTimeout(() => { rm.q = val.trim(); rerender(); const n = document.getElementById('rm-q'); if (n) { n.focus(); n.selectionStart = n.selectionEnd = n.value.length; } }, 180); } });
+    oninput: e => { const val = e.target.value; clearTimeout(findT); findT = setTimeout(() => { rm.q = val.trim(); rerender(); }, 180); } });
   const chip = (val, label) => h('button.rm-fchip', { type: 'button', 'aria-pressed': String((rm.subj || '') === val), onclick: () => { rm.subj = val; rerender(); } }, label);
   return h('div.rm-find',
     h('label.rm-search', h('span', { 'aria-hidden': 'true', html: ic('search') }), inp,
@@ -774,12 +781,12 @@ function feedTab(v) {
 }
 /** ฉันส่งแล้ว / ยังไม่ส่ง จากปุ่มบนโพสต์ (แสดงทันที แล้วยืนยันกับเซิร์ฟเวอร์) */
 async function toggleDone(c) {
-  const all = rm.view.members.length, before = c.status, st = before === 'done' ? 'todo' : 'done', me = cloud()?.user()?.id;
+  const all = rm.view.members.length, was = { status: c.status, done: c.done, done_by: c.done_by }, st = c.status === 'done' ? 'todo' : 'done', me = cloud()?.user()?.id;
   c.status = st; c.done = Math.max(0, (c.done || 0) + (st === 'done' ? 1 : -1));
   c.done_by = st === 'done' ? [...(c.done_by || []), me] : (c.done_by || []).filter(x => x !== me);
   rerender();
   if (await call('room_card_set', { p_card: c.id, p_status: st }, st === 'done' ? `ส่งแล้ว! ห้องส่ง ${c.done}/${all} คน` : 'ยังไม่ส่ง')) load(true);
-  else { c.status = before; load(true); }
+  else { Object.assign(c, was); rerender(); load(true); } // ส่งไม่ได้ = คืนทั้งชุด (0.72.1 เดิมคืนแค่ติ๊ก ตัวเลขเพิ่มทุกครั้งที่แตะตอนออฟไลน์)
 }
 /* ---- หัวใจบนโพสต์: เปลี่ยนบนจอทันที แล้วค่อยส่ง · กดรัว ๆ = ส่งทีละครั้ง จบที่ค่าล่าสุด · เซิร์ฟเวอร์ยังไม่มี (c.likes ว่าง) = ไม่แสดงปุ่ม ---- */
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 20s-7.5-4.6-9.2-9.3A4.8 4.8 0 0112 6.6a4.8 4.8 0 019.2 4.1C19.5 15.4 12 20 12 20z"/></svg>';
@@ -923,7 +930,7 @@ function createSheet() {
     if (!r) return;
     closeModal(); await exitSettings(); rm.lane = 'todo'; await pickRoom(r.id); inviteSheet(r);
   };
-  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  enterPress(inp, () => document.getElementById('rm-create-go'));
   openModal({ title: 'สร้างห้อง', body: h('div', h('p.rm-grp', 'ห้องนี้ใช้ทำอะไร'), types, floatLabel(inp, 'ชื่อห้อง'), nameOk.err, counter(inp), h('p.muted', 'สร้างแล้วส่งรหัสให้เพื่อนในกลุ่ม LINE')), foot: h('button.btn.primary', { id: 'rm-create-go', onclick: go }, 'สร้างห้อง') });
 }
 function joinSheet(pre = '') {
@@ -936,7 +943,7 @@ function joinSheet(pre = '') {
     if (!r) return;
     closeModal(); await exitSettings(); toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id);
   };
-  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  enterPress(inp, () => document.getElementById('rm-join-go'));
   openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', floatLabel(inp, 'รหัส 6 ตัว', 'mid'), codeOk.err, h('p.muted', pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (อยู่ในไอคอนคิวอาร์ มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
   if (!pre) setTimeout(() => inp.focus(), 300);
 }
@@ -1177,7 +1184,7 @@ function renameSheet() {
   const inp = h('input.field', { id: 'rm-rename', maxlength: 40, value: room.name, 'aria-label': 'ชื่อห้อง', autocomplete: 'off' });
   const nameOk = inlineCheck(inp, v => v.trim() ? '' : 'ต้องมีชื่อห้อง');
   const go = async () => { if (!nameOk.ok()) return; if (await call('room_rename', { p_room: room.id, p_name: inp.value.trim() }, 'เปลี่ยนชื่อห้องแล้ว')) { closeModal(); live?.cardsChanged(); load(true); } };
-  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  enterPress(inp, () => document.getElementById('rm-rename-go'));
   openModal({ title: 'เปลี่ยนชื่อห้อง', body: h('div', floatLabel(inp, 'ชื่อห้อง'), nameOk.err, counter(inp)), foot: h('button.btn.primary', { id: 'rm-rename-go', onclick: go }, 'บันทึก') });
   setTimeout(() => inp.select(), 300);
 }
@@ -1343,11 +1350,11 @@ function cardSheet(c) {
   const set = async st => {
     if (st === c.status) return;
     closeModal();
-    const before = c.status; c.status = st; // แสดงทันที แล้วค่อยยืนยันกับเซิร์ฟเวอร์
-    if (before === 'done') c.done--; if (st === 'done') c.done++;
+    const was = { status: c.status, done: c.done }; c.status = st; // แสดงทันที แล้วค่อยยืนยันกับเซิร์ฟเวอร์
+    if (was.status === 'done') c.done--; if (st === 'done') c.done++;
     rerender();
     if (await call('room_card_set', { p_card: c.id, p_status: st }, st === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done}/${all} คน` : null)) load(true);
-    else { c.status = before; load(true); }
+    else { Object.assign(c, was); rerender(); load(true); }
   };
   const mineAlready = S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
   openModal({ title: c.title, label: 'การ์ดของห้อง', body: h('div.rm-sheet', { style: { '--c': s?.color || '#5E6B85' } },
@@ -1649,7 +1656,7 @@ function addSheet() {
   paintShot();
   const norm = t => String(t || '').toLowerCase().replace(/[\s\-–.,()/:]/g, '');
   const findDup = t => rm.view.cards.find(c => stateOf(c) !== 'hidden' && (c.subject || '') === (picked || '') && (c.due_date || '') === (date.value || '') && norm(c.title) && (norm(c.title).includes(norm(t)) || norm(t).includes(norm(c.title))));
-  let busy = false; // รูปกระดานอัปโหลดนาน → กดซ้ำระหว่างรอ = การ์ดซ้ำหลายใบ · กันไว้จนกว่าจะเสร็จ
+  let unsure = false, busy = false; // รูปกระดานอัปโหลดนาน → กดซ้ำระหว่างรอ = การ์ดซ้ำหลายใบ · กันไว้จนกว่าจะเสร็จ
   const goBtn = h('button.btn.primary', { id: 'rm-card-go', onclick: () => go() }, 'เพิ่มการ์ด');
   let posting = false; // กำลังส่งการ์ดจริง = ผล AI ที่มาช้าห้ามแก้ช่องแล้ว
   const setBusy = on => { busy = on; posting = on; goBtn.disabled = on; goBtn.textContent = on ? 'กำลังเพิ่ม…' : 'เพิ่มการ์ด'; };
@@ -1658,6 +1665,7 @@ function addSheet() {
     if (title.value.trim() || shot) { busy = true; goBtn.disabled = true; await ai.flush(aiIn(), 2000); busy = false; goBtn.disabled = false; } // AI ยังคิดอยู่ = รอแป๊บ
     const t = title.value.trim();
     if (!titleOk.ok()) return;
+    if (unsure) { const v = await cloud().rpc('room_view', { p_room: room.id }).catch(() => null); if (v?.room?.id === room.id && rm.view?.room.id === room.id) { rm.view = v; unsure = false; } } // ครั้งก่อนไม่ได้คำตอบ อาจเพิ่มไปแล้ว → ดูของจริงก่อน
     const dup = !forced && findDup(t);
     if (dup) {
       put(dupBox, h('p', 'มีการ์ดคล้ายกันแล้ว: ', h('b', `“${dup.title}”`), ` ${dup.subject || ''} ${dueText(dup.due_date).text} (${dup.mine ? 'ฉัน' : dup.by || 'เพื่อน'}เพิ่ม${stateOf(dup) === 'pending' ? ` · ยืนยันแล้ว ${(dup.yes || []).length}/2` : ''})`),
@@ -1681,7 +1689,7 @@ function addSheet() {
     if (ckind === 'event') Object.assign(body, { p_kind: 'event', p_time: timeIn.value || null, p_place: placeIn.value.trim() || null });
     if (owners.size) body.p_owners = [...owners];
     const id = await call('room_card_add', body, pend ? 'เพิ่มแล้ว · รอเพื่อนยืนยัน 2 คน' : null);
-    if (!id) return;
+    if (!id) { unsure = true; return; }
     if (noteIn.value.trim()) await saveNote(id, noteIn.value.trim());
     closeModal(); rm.lane = 'todo'; load(true);
     if (!pend) { const done = `เพิ่ม${ckind === 'event' ? 'นัด' : 'การ์ด'}ให้ ${room.name} แล้ว`, rt = await reachText(id); toast(rt ? `${done} · ${rt}` : done); }

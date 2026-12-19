@@ -1,7 +1,7 @@
 // หน้า "คลัง" (0.47) — แทนหน้า "งาน" เดิม · บอร์ด 2 คอลัมน์แบบ Pinterest ของ "งาน" ทุกชิ้น (รูปโน้ตจริงเป็นหน้าการ์ด)
 // เจ้าของ: "กลัวไม่รู้ว่าส่งหรือยัง · เอาอันที่ยังไม่ส่งขึ้นก่อน · ให้วันส่งอยู่ด้านบน" → ยังไม่ส่งเรียงใกล้สุดก่อน แบ่งหมวด เลยกำหนด/วันนี้/พรุ่งนี้… · ส่งแล้วอยู่ท้าย (จางลง + ✓) · ติ๊กส่งได้จากมุมการ์ดเลย
 // หน้าวิชา (subjectView) ยังอยู่ท้ายไฟล์เหมือนเดิม
-import { h, ic, put, toast, nameOf, subjIcon, NONE, openModal, closeModal, odo } from '../ui/kit.js';
+import { h, ic, put, toast, nameOf, subjIcon, NONE, openModal, closeModal, odo, keepTyping } from '../ui/kit.js';
 import { openNoteEditor } from './noteedit.js';
 import { fromYMD, daysBetween, dueSortKey, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
 import { isLive, TYPES, dueGroup, applyOrder, mergeOrder, moveId } from '../domain/tasks.js';
@@ -63,7 +63,13 @@ function matches(x, k) {
 }
 
 /** ติ๊กส่งแล้ว: ปุ่มเด้งเขียว + สั่นเบา ๆ แล้วการ์ดค่อย ๆ หายไปท้ายบอร์ด (ให้รู้สึกว่า "ได้ส่งจริง") */
+const ticking = new Set(); // แตะสองทีระหว่างตราปั๊ม = ครั้งเดียว (0.72.1 เดิมครั้งที่สองจำว่า "ส่งแล้ว" เป็นค่าเดิม เลิกทำเลยไม่กลับ)
 async function toggleDone(x, el) {
+  if (ticking.has(x.id)) return;
+  ticking.add(x.id);
+  try { await tickOff(x, el); } finally { ticking.delete(x.id); }
+}
+async function tickOff(x, el) {
   if (x.status === 'done') {
     const prev = { status: 'done', completed_at: x.completed_at || null };
     flip = x.id;
@@ -379,7 +385,7 @@ export function tasksView(root) {
   lastCols = [cols]; reflow = false; flip = '';
 
   const q = h('input', { id: 'kl-q', type: 'search', placeholder: 'ค้นหาในคลัง', value: tv.q, enterkeyhint: 'search', 'aria-label': 'ค้นหาในคลัง',
-    oninput: e => { tv.q = e.target.value; clearTimeout(q._t); q._t = setTimeout(() => { app.refresh(); const el = document.getElementById('kl-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 160); } });
+    oninput: e => { tv.q = e.target.value; clearTimeout(q._t); q._t = setTimeout(() => { keepTyping(() => app.refresh()); }, 160); } });
   // 0.58 หัวแบบ Pinterest: แถวเดียว ชื่อหน้า + ค้นหา + ＋ · แตะค้นหาค่อยมีช่องพิมพ์
   const searching = tv.sopen || !!tv.q;
   const bar = searching

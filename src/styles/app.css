@@ -7875,3 +7875,7 @@ html .modal.rm-story-modal { inset: 0; width: 100%; max-width: none; height: 100
 .ftool { width: auto; min-width: 38px; height: auto; padding: 3px 4px 2px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .ftool small { font: 600 10px/1.1 var(--disp); color: inherit; }
 .fck-n { font-weight: 600; }
+
+/* ===== 0.72.1 ความนิ่งของแอป ===== */
+html[data-size="tablet"] #ned { max-width: none; } html[data-size="tablet"] #ned .ned-scroll > * { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; } /* หน้าเขียนโน้ตเต็มจอไอแพด เดิมเหลือขอบข้างให้แตะโดนของข้างหลัง */
+@media (max-width: 340px) { .sk-top { gap: 2px; padding-left: 4px; padding-right: 4px; } .sk-top .sk-ib { width: 34px; height: 34px; } .sk-pg { width: 26px; } } /* จอ 320: ปุ่ม ⋯ ของสมุดเคยตกขอบ */

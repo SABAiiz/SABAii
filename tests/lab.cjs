@@ -194,7 +194,7 @@ function profRpc(name, b, me = ME) {
       case 'blocks_mine': return (chat.blocks || []).map(id => ({ id, name: db.profiles[id]?.name }));
       case 'room_card_like': { const c = db.cards.find(x => x.id === b.p_card); c.liked = b.p_on; return null; }
       case 'room_card_note': { const c = db.cards.find(x => x.id === b.p_card); c.note = b.p_note || null; return null; }
-      case 'touch_last_seen': case 'push_public_key': case 'push_subscribe': case 'push_unsubscribe': case 'widget_unlink': case 'widget_link': return null;
+      case 'touch_last_seen': case 'profile_set_avatar': case 'push_public_key': case 'push_subscribe': case 'push_unsubscribe': case 'widget_unlink': case 'widget_link': return null;
     }
     return undefined;
   }
@@ -229,7 +229,7 @@ async function open({ size = 'phone', theme = 'light', fresh = false, clock = fa
   const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--js-flags=--expose-gc', ...(launch.args || [])], ...launch, ...(launch.args ? { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--js-flags=--expose-gc', ...launch.args] } : {}) });
   const ctx = await browser.newContext({ viewport: viewport || (size === 'tablet' ? { width: 1024, height: 768 } : { width: 390, height: 844 }), deviceScaleFactor: 1, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block', hasTouch: true });
   await ctx.grantPermissions(['camera', 'microphone', 'clipboard-read', 'clipboard-write'], { origin: BASE }).catch(() => {});
-  const B = backend(), calls = [], errors = [], unmocked = new Set(); let sock = null, topic = null, net = { off: false, delay: 0, fail: null };
+  const B = backend(), calls = [], errors = [], unmocked = new Set(); let sock = null, topic = null, net = { off: false, delay: 0, fail: null, slow: {}, lose: null, refuse: null }; // slow = { ชื่อ rpc: ms } · lose = เซิร์ฟเวอร์ทำแล้วแต่คำตอบหาย (ครั้งเดียว) · refuse = ปฏิเสธ 400 (ครั้งเดียว)
   await ctx.addInitScript(({ s, theme, size, fresh }) => { try { const set = (k, v) => localStorage.getItem(k) ?? localStorage.setItem(k, v); set('sabaii-auth', s); if (!fresh) { set('sabaii-onboarded', '1'); set('sabaii-tour-done', '1'); } set('sabaii-terms:test-user', '2026-12-03'); set('sabaii-push-asked', '1'); set('sabaii.theme', theme); set('sabaii.size', size); } catch {} }, { s: JSON.stringify(SESSION), theme, size, fresh });
   await ctx.route(BASE + '**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
@@ -247,14 +247,15 @@ async function open({ size = 'phone', theme = 'light', fresh = false, clock = fa
     const req = route.request(), p = decodeURIComponent(new URL(req.url()).pathname), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
     if (net.off) return route.abort('internetdisconnected');
-    if (net.delay) await new Promise(r => setTimeout(r, net.delay));
+    const only = p.match(/rpc\/(\w+)$/)?.[1], slow = net.delay || net.slow?.[only]; if (slow) await new Promise(r => setTimeout(r, slow));
     const json = (b, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: cors, body: b == null ? '' : JSON.stringify(b) });
     const m = p.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1]; let b = {}; try { b = req.postDataJSON() || {}; } catch {}
     if (m && net.fail?.test(m)) return json({ code: 'XX000', message: 'ระบบขัดข้อง ลองอีกครั้ง' }, 500);
+    if (m && net.refuse === m) { net.refuse = null; return json({ code: 'P0001', message: 'ส่งเร็วเกินไป รอสักครู่' }, 400); }
     if (m === 'sync_push') return json(0);
     if (m === 'sync_page_read') { const g = pages.get(b.p_id); return json(g ? { ...g, acknowledged: g.mutation === b.p_mutation } : null); }
     if (m === 'sync_page_write') { const old = pages.get(b.p_id); if ((old?.seq ?? null) !== b.p_expected) return json(null); const s = String(++rev); pages.set(b.p_id, { seq: s, mutation: b.p_mutation, deleted: b.p_body === null, body: b.p_body, data: { ...b.p_data, body_revision: s, has_body: b.p_body !== null } }); return json(s); }
-    if (m) { calls.push([m, b]); const o = B.rpc(m, b); if (o === undefined) { unmocked.add(m); return json({}); } return o && o.status && o.body ? json(o.body, o.status) : json(o); }
+    if (m) { calls.push([m, b]); const o = B.rpc(m, b); if (net.lose === m) { net.lose = null; return route.abort('connectionreset'); } if (o === undefined) { unmocked.add(m); return json({}); } return o && o.status && o.body ? json(o.body, o.status) : json(o); }
     if (p === '/functions/v1/ai-task') { const t = (b.text || '').split('\n')[0]; return json({ note: '', tasks: t ? [{ title: t, subject: '', type: 'homework', due_date: '', due_time: '', details: '' }] : [] }); }
     const st = p.match(/^\/storage\/v1\/object\/(?:authenticated\/|public\/)?(?!list)([\w-]+)\/(.+)$/);
     if (st) {
@@ -285,6 +286,10 @@ async function open({ size = 'phone', theme = 'light', fresh = false, clock = fa
     problems: () => [...errors, ...[...unmocked].map(x => 'unmocked: ' + x)],
     /** เพื่อนพิมพ์มาในแชท (เข้าทางช่องสดแบบของจริง) */
     friendSays: (ch, by, body, x = {}) => { const m = B.say(ch, by, body, { at: Date.now(), ...x }); if (sock && topic) sock.send(JSON.stringify({ topic, event: 'broadcast', payload: { event: 'chat', type: 'broadcast', payload: { ch } } })); return m; },
+    /** ช่องสดหลุดกะทันหัน (แอปต้องต่อใหม่เอง) */
+    dropSocket: () => sock?.close({ code: 1011 }),
+    /** รอจนเงื่อนไขเป็นจริง (ไม่จริงภายใน ms = คืน false) */
+    until: async (f, ms = 12000) => { const t = Date.now(); for (;;) { try { if (await f()) return true; } catch {} if (Date.now() - t > ms) return false; await new Promise(r => setTimeout(r, 60)); } },
     push: (event, payload) => sock?.send(JSON.stringify({ topic, event: 'broadcast', payload: { event, type: 'broadcast', payload } })),
     offline: async on => { net.off = on; await ctx.setOffline(on); },
     /** หน่วยความจำหลังเก็บขยะ: { heap MB, nodes, listeners, blobs } · ใช้หาของที่ค้างเมื่อใช้ไปนาน ๆ */

@@ -1,11 +1,11 @@
 // เพิ่มงาน 4 แบบ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป) → หน้าตรวจสอบ → บันทึก
 // + เพิ่มโน้ตให้งาน · แก้ไขงาน · ดูรูปเต็มจอ
 // กฎ: ไม่เดาเวลาเมื่อผู้ใช้ไม่ได้บอก (สเปก 3.1) · กดบันทึกซ้ำต้องไม่ได้งานซ้ำ · ข้อความที่พิมพ์ค้างต้องถามก่อนทิ้ง (สเปก 3)
-import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy, counter, inlineCheck, floatLabel, leave, popMenu } from '../ui/kit.js';
+import { h, ic, toast, saveError, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy, counter, inlineCheck, floatLabel, leave, popMenu } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
 import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, prepareImage } from './images.js';
-import { openNoteEditor, noteLines, toggleLine } from './noteedit.js';
+import { openNoteEditor, noteLines, leadLines, toggleLine } from './noteedit.js';
 import { app, S, subj, task, today, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 import { badge } from '../ui/kit.js';
 import { addDaysYMD, fromYMD, relDay, DOW_SHORT, MONTH_SHORT } from '../domain/dates.js';
@@ -27,6 +27,9 @@ const nameShort = s => s.name.replace(/^ภาษา/, '');
 let lastTap = { key: '', at: 0 };
 const tapped = (key, fn) => () => { lastTap = { key, at: Date.now() }; fn(); };
 const popIf = key => (lastTap.key === key && Date.now() - lastTap.at < 600 ? '.pop' : '');
+/** วิชาใหม่ที่เพิ่งพิมพ์กำลังถูกสร้าง · บันทึกต้องรอก่อน (0.72.1 เดิมพิมพ์ชื่อวิชาแล้วกดบันทึกเลย = งานไม่มีวิชา) */
+let subjJob = Promise.resolve();
+export const subjSettled = () => subjJob;
 /** ชิปวิชา: แตะเลือก · แตะซ้ำ = ไม่ระบุ · ท้ายแถว "+ วิชา" พิมพ์ชื่อวิชาใหม่ได้ทันที (เลือกให้เลย) */
 export function subjChips(sel, onPick) {
   const row = h('div.qchips', { role: 'group', 'aria-label': 'วิชา' }, visibleSubjects().map(s =>
@@ -35,7 +38,8 @@ export function subjChips(sel, onPick) {
   add.onclick = () => {
     const inp = h('input.qnew', { maxlength: 40, placeholder: 'ชื่อวิชา', 'aria-label': 'ชื่อวิชาใหม่', enterkeyhint: 'done' });
     let done = false;
-    const finish = async ok => {
+    const finish = ok => (subjJob = make(ok).catch(e => { toast(e.message || 'เพิ่มวิชาไม่สำเร็จ'); }));
+    const make = async ok => {
       if (done) return; done = true;
       const name = inp.value.trim();
       if (!ok || !name) { box.replaceWith(add); return; }
@@ -82,6 +86,7 @@ export const sane = ymd => !ymd || (ymd >= addDaysYMD(today(), -366) && ymd <= a
 function holdKeyboard() {
   const tmp = h('input', { 'aria-hidden': 'true', tabindex: '-1', autocomplete: 'off',
     style: { position: 'fixed', left: '0', bottom: '0', width: '1px', height: '1px', opacity: '0', border: '0', padding: '0', fontSize: '16px' } }); // 16px = iPhone ไม่ซูมหน้า
+  tmp._from = document.activeElement; // กล่องที่เปิดต่อจะจำปุ่มจริงไว้คืนโฟกัสตอนปิด ไม่ใช่ช่องชั่วคราวนี้
   document.body.append(tmp);
   tmp.focus({ preventScroll: true });
   return el => { if (el?.isConnected && document.activeElement === tmp) el.focus({ preventScroll: true }); tmp.remove(); };
@@ -113,7 +118,16 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   catch (e) { handOff?.(null); throw e; } // เปิดกล่องไม่ได้ = อย่าทิ้งช่องชั่วคราวค้างไว้
 
   // 0.53.68 กุญแจ = ชื่องาน + ลำดับที่ซ้ำ ("การบ้าน" 2 งาน = คนละกุญแจ ไม่แชร์ชิป/การกางกัน) · พิมพ์บรรทัดอื่นต่อ ค่าที่เลือกไว้ยังอยู่
-  const kOf = i => drafts[i].title + '#' + drafts.slice(0, i).filter(x => x.title === drafts[i].title).length;
+  //   0.72.1 กุญแจ = ตัวงาน ไม่ใช่ตัวหนังสือ: แก้ชื่องานหลังเลือกวิชา/วัน/เขียนรายละเอียดแล้ว ของที่เลือกต้องไม่หาย
+  //   ชื่อเหมือนเดิม = งานเดิม (ย้ายบรรทัดได้) · ชื่อเปลี่ยน = งานที่อยู่บรรทัดเดียวกัน
+  let keys = [], known = [], kn = 0;
+  const align = () => {
+    if (!drafts.length) return; // ลบชื่อจนว่างแล้วพิมพ์ใหม่ = ยังเป็นงานเดิม
+    const used = new Set(), out = drafts.map(d => { const j = known.findIndex((o, n) => !used.has(n) && o.title === d.title); if (j < 0) return null; used.add(j); return known[j].k; });
+    keys = out.map((k, i) => { if (k) return k; if (i < known.length && !used.has(i)) { used.add(i); return known[i].k; } return 'd' + ++kn; });
+    known = drafts.map((d, i) => ({ title: d.title, k: keys[i] }));
+  };
+  const kOf = i => keys[i];
   const merged = (d, i) => { const o = ov.get(kOf(i)) || {}; return { ...d, subject_id: o.subject_id !== undefined ? o.subject_id : d.subject_id, due_date: o.due_date !== undefined ? o.due_date : d.due_date, description: o.description !== undefined ? o.description : d.description || '' }; };
   const pickFor = (k, field, v) => { ov.set(k, { ...ov.get(k), [field]: v }); paint(); };
   const current = () => drafts.map(merged).filter((d, i) => drafts.length === 1 || !skip.has(i));
@@ -162,6 +176,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   function paint() {
     drafts = (aiFor === aiKey() && aiList) || draftsFromText(ta.value, { now: new Date(), subjects: S().subjects });
     if (!drafts.length && img) drafts = [{ title: 'งานจากรูป', subject_id: null, type: 'homework', due_date: null, due_time: null }];
+    align();
     const list = current(), many = drafts.length > 1;
     if (!many) open = drafts.length ? kOf(0) : null; // งานเดียว = กางชิปไว้ตลอด (แบบเดิม)
     else if (!drafts.some((d, i) => !skip.has(i) && kOf(i) === open)) open = null;
@@ -183,22 +198,34 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     saveBtn.disabled = !list.length;
     saveBtn.textContent = tg.label(list.length);
   }
+  let waiting = false, shut = false; // waiting = กดบันทึกแล้ว รอ AI/วิชาใหม่ · shut = กล่องปิดไปแล้ว
   async function save() {
-    if (aiWait && !saving) await Promise.race([aiWait, new Promise(r => setTimeout(r, 2500))]).catch(() => {}); // AI กำลังตอบ = รอสั้น ๆ ให้ได้วิชา/วันก่อน
+    if (saving || waiting) return;
+    waiting = true; busy(saveBtn, true);
+    await subjJob;
+    if (aiWait) await Promise.race([aiWait, new Promise(r => setTimeout(r, 2500))]).catch(() => {}); // AI กำลังตอบ = รอสั้น ๆ ให้ได้วิชา/วันก่อน
     const items = pending || current().filter(d => d.title).map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework',
       due_date: sane(d.due_date), due_time: d.due_time || null, description: (d.description || '').trim().slice(0, 2000), source: img ? 'photo' : 'text', draft_key: `${key}-${i}` }));
-    if (!items.length || saving) return;
+    while (!shut && document.querySelector('.confirm')) await new Promise(r => setTimeout(r, 80)); // กำลังถามว่าจะทิ้งไหม = รอคำตอบก่อน
+    waiting = false;
+    if (shut) return; // เปลี่ยนใจกดทิ้งระหว่างรอ = ไม่บันทึก
+    if (!items.length) { busy(saveBtn, false); return; }
+    const cut = items.some((it, i) => (current()[i]?.description || '').trim().length > 2000);
     saving = true; busy(saveBtn, true); ta.disabled = true; preview.inert = true; // 0.52 วงหมุนโผล่ถ้ารอเกิน 0.2 วิ (มีรูป/ส่งเข้าห้อง)
     const first = () => S().tasks.find(t => t.draft_key === items[0].draft_key && !t.deleted_at);
     const roomId = tg.room(), photo = img ? { blob: img.blob, small: img.thumbnail || img.blob } : null;
     try {
-      if (!tg.mine()) { closeModal(); toast(`กำลังส่งให้ ${tg.roomName()}…`); return sendToRoom(roomId, items, { photo }); }
+      if (!tg.mine()) { // ส่งเข้าห้องอย่างเดียว = ไม่มีสำเนาในเครื่อง → ปิดกล่องหลังห้องรับแล้วเท่านั้น (เดิมปิดก่อน เน็ตหลุด = ที่พิมพ์หาย)
+        const r = await sendToRoom(roomId, items, { photo });
+        if (r && r.added + r.dup >= items.length) return closeModal();
+        saving = false; busy(saveBtn, false); ta.disabled = false; preview.inert = false; return;
+      }
       await app.store.addTasks(items);
       const saved = first();
       if (img) await app.store.addAttachment(saved.id, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type });
       if (saved) app.showFresh?.(saved.id);
       closeModal();
-      const message = S().dbKind === 'memory' ? 'เก็บงานไว้ชั่วคราวในหน้านี้' : `บันทึก ${items.length} งานแล้ว`;
+      const message = S().dbKind === 'memory' ? 'เก็บงานไว้ชั่วคราวในหน้านี้' : `บันทึก ${items.length} งานแล้ว${cut ? ' · รายละเอียดยาวเกิน เก็บไว้ 2,000 ตัวแรก' : ''}`;
       toast(roomId ? `${message} · กำลังส่งให้ ${tg.roomName()}…` : message, saved && !roomId ? { label: 'ดูโน้ต', run: () => app.openNotes(saved.id) } : null);
       if (roomId) sendToRoom(roomId, items, { photo, tasks: items.map(it => S().tasks.find(t => t.draft_key === it.draft_key && !t.deleted_at)) });
       // 0.50 เพิ่งจดงานที่มีวันส่ง = จังหวะที่ "เตือนก่อนส่ง" มีเหตุผล → ถามแจ้งเตือนตอนนี้ (ครั้งเดียวต่อเครื่อง · รอข้อความลอยแสดงก่อน)
@@ -223,7 +250,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     body: h('div', img ? h('img.preview.small', { src: img.url, alt: 'รูปที่เลือก' }) : '', floatLabel(ta, img ? 'ชื่องาน (ไม่ใส่ก็ได้)' : 'ชื่องาน'), preview, tg.el),
     foot: saveBtn,
     isDirty: () => !saving && (!!ta.value.trim() || !!img),
-    onClose: () => { if (img) URL.revokeObjectURL(img.url); },
+    onClose: () => { shut = true; if (img) URL.revokeObjectURL(img.url); },
   });
   paint();
   // แชร์มาจาก LINE/แอปโน้ต (ข้อความยาวหลายบรรทัด) หรือรูปใบงาน = ให้ AI อ่านเลย ไม่ต้องกดเอง
@@ -433,9 +460,12 @@ export function editTask(id) {
         // 0.57.13 ลบเลย แล้วกด "เลิกทำ" ได้ (เดิมถามก่อนทั้งที่กู้คืนได้อยู่แล้ว)
         await dropTask(id); closeModal();
       } }, 'ลบ'),
-      h('button.btn.primary', { onclick: async () => {
+      h('button.btn.primary', { onclick: async e => {
         if (!titleOk.ok()) return;
-        await app.store.patchTask(id, { title: title.value.trim(), subject_id: st.subject_id || null, type: type.value, due_date: sane(st.due_date), due_time: time.value || null, place: place.value.trim(), est_min: +est.value || null, description: desc.value.trim() });
+        const btn = e.currentTarget, mins = Math.round(+est.value); busy(btn, true);
+        await subjJob;
+        try { await app.store.patchTask(id, { title: title.value.trim(), subject_id: st.subject_id || null, type: type.value, due_date: sane(st.due_date), due_time: time.value || null, place: place.value.trim(), est_min: mins > 0 ? Math.min(mins, 1440) : null, description: desc.value.trim() }); }
+        catch (err) { busy(btn, false); return toast(saveError(err)); } // กล่องยังเปิดอยู่ ของที่แก้ไม่หาย
         closeModal(); toast('บันทึกแล้ว');
       } }, 'บันทึก')],
   });
@@ -466,7 +496,7 @@ export function noteEl(a, i = 0, all = null, eager = false) {
   }
   // โน้ตตัวอักษร (0.38): สั้น = ตัวใหญ่กลางการ์ดแบบโพสต์ข้อความ · ยาว = ตัวเล็กลงอ่านสบาย
   const txt = (a.text || '').trim(), lines = txt.split('\n').length;
-  const ls = noteLines(txt), hasCk = ls.some(l => l.ck); // 0.57 เช็กลิสต์ → แสดงเป็นรายการมีช่องติ๊ก
+  const ls = noteLines(txt), off = leadLines(a.text), hasCk = ls.some(l => l.ck); // 0.57 เช็กลิสต์ → แสดงเป็นรายการมีช่องติ๊ก
   const size = hasCk ? 'sz-s' : txt.length <= 36 && lines <= 2 ? 'sz-l' : txt.length <= 110 && lines <= 4 ? 'sz-m' : 'sz-s';
   // ข้อความสั้นตัวใหญ่: ตัดบรรทัดตรงช่องว่างเท่านั้น (เบราว์เซอร์ตัดคำไทยกลางวลี เช่น "อย่า / ลืม")
   const body = size === 'sz-l' ? txt.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : h('span.nw', w)) : txt;
@@ -476,7 +506,7 @@ export function noteEl(a, i = 0, all = null, eager = false) {
     onpointerdown: e => { p0 = [e.clientX, e.clientY]; },
     onclick: e => { if (p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 8) return; editNote(a); },
     onkeydown: e => { if (e.key === 'Enter') editNote(a); } },
-    h('div.ntxt', hasCk ? ls.map((l, i) => l.ck ? h('div.nck' + (l.on ? '.on' : ''), { role: 'checkbox', 'aria-checked': String(l.on), onclick: e => { e.stopPropagation(); if (p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 8) return; toggleLine(a, i); } }, h('i', { 'aria-hidden': 'true' }), l.text) : h('div', l.text || '\u00a0')) : size === 'sz-l' ? h('p.nline', body) : txt.split('\n').map(l => h('div.nl', l ? l.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : h('span.nw', w)) : '\u00a0'))), when);
+    h('div.ntxt', hasCk ? ls.map((l, i) => l.ck ? h('div.nck' + (l.on ? '.on' : ''), { role: 'checkbox', 'aria-checked': String(l.on), onclick: e => { e.stopPropagation(); if (p0 && Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 8) return; toggleLine(a, i + off); } }, h('i', { 'aria-hidden': 'true' }), l.text) : h('div', l.text || '\u00a0')) : size === 'sz-l' ? h('p.nline', body) : txt.split('\n').map(l => h('div.nl', l ? l.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : h('span.nw', w)) : '\u00a0'))), when);
 }
 export function miniOf(a, w = 96, hgt = 128, cls = '') {
   const k = w / MINI_W;
