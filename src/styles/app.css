@@ -6180,7 +6180,6 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .sy-r.new { box-shadow: none; background: conic-gradient(from 210deg, #5468F4, #9461F0, #E0609C, #F2944F, #E0609C, #9461F0, #5468F4); }
 .sy-r > .sy-in, .sy-r > .rm-face { width: 62px; height: 62px; box-sizing: border-box; border-radius: 50%; border: 3px solid #F3F0FB; background: #fff center / cover no-repeat; background-clip: padding-box; display: grid; place-items: center; font: 700 22px var(--disp); color: var(--ink); overflow: hidden; }
 .sy-r > .rm-face { --s: 62px; }
-.sy-n { position: absolute; right: -3px; bottom: 0; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 99px; background: #0B1B4D; color: #fff; font: 800 11px/17px Inter, sans-serif; text-align: center; border: 2px solid #F3F0FB; }
 .sy-ring small { max-width: 68px; font: 600 12px var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sy-inv .sy-r { background: none; padding: 0; box-shadow: none; border: 2px dashed #B3A9D9; }
 .sy-inv .sy-in { width: 100%; height: 100%; border: 0; color: #6F5BE3; background: #fff; }
