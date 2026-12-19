@@ -2955,6 +2955,24 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .ch-sw[aria-pressed="true"] > span { box-shadow: 0 0 0 3px #0A6CF1; }
 .ch-sw.add > span { background: #1E2129; color: #85B3FE; }
 .pf-tabs button:not([aria-selected="true"]) { color: #ABAFB7; }
+.si-box, .nb-card .si-box, .nb-hit .si-box, .rm-sheet .si-box, .rm-card > .si-box { color: color-mix(in oklab, var(--c, #A3A7AF) 48%, #E5EAF4); }
+.rcp { background: #0A55C4; }
+.rcp.t-b { background: #0E7048; }
+.rcp.t-c { background: #B04506; }
+.rcp.t-d { background: #0E1A4F; }
+.rcp-chip, .rcp-list div, .rcp-me { background: rgba(0,0,0,.2); }
+.rcp-btn:not(.o) { color: #0B1B4D; }
+.studycard { background: #0A6CF1; box-shadow: none; }
+#chat[data-wall] .ch-edited { background: rgba(19,22,29,0.86); color: #BABEC7; }
+.ch-badge.at { background: #C81E45; }
+.me4:not(.lit) .me4-card .me4-fn b, .ob-hi { color: #979BA2; }
+.st-seat.empty small { color: rgba(255,255,255,.66); }
+.pk-quick b { color: #85B3FE; }
+body.nt-photo .pane-note .fd-row.urgent .fd-tx span { color: #FFC9C2; }
+@media (max-width: 520px) {
+.sk-sizes { border-left: 0; }
+}
+body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #3D4761; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */

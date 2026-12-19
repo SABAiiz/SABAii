@@ -92,7 +92,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   const handOff = kind === 'text' && !shortcut ? holdKeyboard() : null; // ปุ่มลัดไม่มีการแตะ → ยกคีย์บอร์ดเองไม่ได้อยู่แล้ว
   if (kind === 'voice') {
     try { return (await import('./listen.js')).listenTask({ room }); }
-    catch { toast('เปิดตัวช่วยฟังเสียงไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
+    catch { toast('เปิดตัวช่วยฟังเสียงไม่สำเร็จ ลองอีกครั้ง'); return; }
   }
   let img = null;
   if (kind === 'photo' || kind === 'camera') { img = await getImage(kind === 'camera'); if (!img) return; }
@@ -196,7 +196,7 @@ export async function addNote(id, kind) {
   if (kind === 'book') { // 0.11.1: หน้าในสมุด → โน้ตของงานนี้
     let sketch;
     try { sketch = await import('./sketch.js'); }
-    catch { toast('เปิดสมุดไม่สำเร็จ ลองใหม่อีกครั้ง'); return; }
+    catch { toast('เปิดสมุดไม่สำเร็จ ลองอีกครั้ง'); return; }
     const { writeForTask, pickPageForTask } = sketch;
     const any = S().pages.some(p => !p.cover);
     if (!any) { closeModal(); writeForTask(t); return; }

@@ -76,9 +76,10 @@ export function notePane(t, s, notes, timer, act) {
 
   // เส้นเวลา: ก่อนเริ่ม = ว่าง · กำลังทำ = ทำไปแล้ว / เหลือ · เสร็จ = เต็ม
   const fill = h('i.ffill'), el = h('span'), left = h('span');
+  const spent = sec => t.started_at || sec > 0 ? `ใช้เวลา ${minText(sec)}` : 'ไม่ได้จับเวลา'; // แถบกับสรุปใช้ข้อความเดียวกัน
   const draw = sec => {
     const rem = plan - sec;
-    el.textContent = todo ? 'ยังไม่เริ่ม' : doing ? `ตั้งไว้ ${minText(plan)}` : `ใช้เวลา ${minText(sec)}`;
+    el.textContent = todo ? 'ยังไม่เริ่ม' : doing ? `ตั้งไว้ ${minText(plan)}` : spent(sec);
     left.textContent = todo ? `ตั้งไว้ ${minText(plan)}` : doing ? (rem >= 0 ? 'เหลืออีก ' + durText(rem) : 'เลยเวลามา ' + durText(-rem)) : 'เสร็จ ' + (t.completed_at ? hhmm(t.completed_at) : '');
     left.classList.toggle('over', doing && rem < 0);
     fill.classList.toggle('over', doing && rem < 0);
@@ -125,7 +126,7 @@ export function notePane(t, s, notes, timer, act) {
   const more = moreDetail(t, s, notes, act, due, done), pics = notes.length > texts.length;
   const paper = done
     ? h('div.fpaper', h('header', h('span', 'สรุปงานนี้')),
-        h('p', `ใช้เวลา ${t.started_at ? minText(act.elapsed()) : '–'}`), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`),
+        h('p', spent(act.elapsed())), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`),
         texts.length ? h('div.fmore.fd-notes', h('h3', 'โน้ตของงานนี้'), texts.map(line)) : '', more)
     : h('div.fpaper', h('header', h('span', `โน้ตของงานนี้${notes.length ? ` · ${notes.length}` : ''}`), tools),
         texts.length ? texts.map(line) : h('p.dim' + (pics ? '.haspic' : ''), notes.length ? 'ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน' : 'ยังไม่มีโน้ต · ถ่ายกระดานหรือจดสิ่งที่ครูบอกไว้ได้เลย'), more);

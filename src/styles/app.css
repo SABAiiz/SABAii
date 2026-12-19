@@ -5158,7 +5158,7 @@ body .rm-lanes.seg3 button[aria-selected="true"] sup { background: rgba(255,255,
    เดิม: โหมดไอแพดกันที่ 112px ทางซ้ายไว้ให้แถบเมนูแนวตั้ง แต่ตอนเปิดโน้ตแถบเมนูซ่อนไปแล้ว → เหลือแถบว่างสีพื้นหน้าทางซ้าย
    → ตอนเปิดโน้ต ไม่กันที่ให้แถบเมนู (คำนวณคอลัมน์ใหม่โดยไม่มีแถบ) · พื้นหลังโน้ต (รูปเบลอ/สีธีม) เต็มทั้งจอ · ปุ่มบน/แผ่นล่างอยู่ในคอลัมน์กลางจอ */
 @media (min-width: 700px) {
-  html[data-size="tablet"] body.note-mode {
+  html[data-size="tablet"] body.note-mode:not(:has(#page:not([hidden]))) {
     --rail: 0px; --app-w: min(100vw, 1024px);
     --col-r: calc((100vw - var(--app-w)) / 2); --col-l: var(--col-r);
   }
@@ -7158,3 +7158,29 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .ch-sw[aria-pressed="true"] { color: #0A5BD0; } .ch-sw[aria-pressed="true"] > span { box-shadow: 0 0 0 3px #0A6CF1; } .ch-sw.add > span { align-items: center; justify-content: center; background: #EEF3FB; color: #0A5BD0; } .ch-sw.add svg { width: 28px; height: 28px; }
 @media (prefers-reduced-motion: reduce) { .pf-fb .pbtn.pop { animation: none; } }
 .pf-tabs button:not([aria-selected="true"]) { color: #5E6B85; }
+
+/* ===== 0.57.40 เอเจนไล่ตรวจ UI ทุกหน้า (เจ้าของ: "ตรวจสอบ ui ที่บัคหรืออยู่ผิดที่" · "แก้ให้หมดเลย") ===== */
+/* แบบสอบถามเริ่มใช้ บนไอแพด: ไม่เว้นที่ให้แถบเมนูที่ซ่อนอยู่ · การ์ดรูปไม่ทับหัวข้อ */
+@media (min-width: 700px) { html[data-size="tablet"] .ob { left: 0; right: 0; margin: 0 auto; } .ob-hero { align-self: center; width: 100%; max-width: 560px; margin-left: 0; margin-right: 0; } }
+/* หัวโปรไฟล์ตรงกับเนื้อหา ทั้งหน้าโปรไฟล์และหน้าเลื่อนดูโน้ต · ตารางโน้ตอยู่ในขอบเดียวกับปุ่มและแท็บ */
+#page > .phead.pf-head { max-width: none; margin-left: max(-16px, calc((100% - var(--app-w)) / 2 - 16px)); margin-right: max(-16px, calc((100% - var(--app-w)) / 2 - 16px)); }
+.pf-grid { margin: 2px 0 0; border-radius: 18px; overflow: hidden; }
+/* ตัวอักษรย่อวิชา: ตัวใหญ่ขึ้น สีเข้มพออ่าน */
+.si-box, .nb-card .si-box, .nb-hit .si-box, .rm-sheet .si-box, .rm-card > .si-box { color: color-mix(in oklab, var(--c, #69778F) 48%, #0B1B4D); }
+html[data-size="phone"] .kl-chip:is(.tn-late, .tn-today, .tn-soon, .tn-later) { padding-right: 21px; }
+/* สรุปสัปดาห์: สีเรียบ ตัวหนังสือขาวอ่านชัดทุกแผ่น */
+.rcp { background: #0A55C4; } .rcp.t-b { background: #0E7048; } .rcp.t-c { background: #B04506; } .rcp.t-d { background: #0E1A4F; }
+.rcp-k, .rcp-top small, .rcp-body p, .rcp-list small { opacity: 1; } .rcp-chip, .rcp-list div, .rcp-me { background: rgba(0,0,0,.2); } .rcp-btn:not(.o) { color: #0B1B4D; }
+#page .mout { margin-top: 0; }
+.studycard { background: #0A6CF1; box-shadow: none; }
+#chat[data-wall] .ch-edited { width: fit-content; padding: 2px 8px; border-radius: 10px; background: rgba(255,255,255,.86); color: #4A5672; }
+.ch-badge.at { background: #C81E45; }
+.me4:not(.lit) .me4-card .me4-fn b, .ob-hi { color: #7D89A1; } .st-seat.empty small { color: rgba(255,255,255,.66); } .pk-quick b { color: #0A5BD0; }
+body.nt-photo .pane-note .fd-row.urgent .fd-tx span { color: #FFC9C2; }
+/* พื้นที่กด: ที่ตาเห็นเล็ก แตะได้กว้างขึ้น */
+.sh-chip, .pf-frow .pbtn { min-height: 40px; } .sk-pg { width: 40px; height: 40px; }
+.sk-sizes button, .rm-online { position: relative; } .sk-sizes button::after, .rm-online::after { content: ""; position: absolute; inset: -6px -1px; border-radius: 12px; }
+.lg-foot a { white-space: nowrap; }
+@media (max-width: 520px) { .sk-sizes { padding-left: 0; border-left: 0; } }
+.bk-head > span:empty { flex: 1; }
+body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } /* ตัวหนังสือโน้ตข้างหลังไม่ทะลุขึ้นมาปนกับป้าย */

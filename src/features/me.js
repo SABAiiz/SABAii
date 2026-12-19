@@ -203,7 +203,7 @@ window.addEventListener('message', e => {
   if (e.data.close) { closeStudy(); toast('ขอบคุณที่ช่วยตอบ'); }
 });
 function openStudy() {
-  if (!navigator.onLine) { toast('ต้องต่ออินเทอร์เน็ตก่อน แบบสอบถามถึงจะเปิดได้'); return; }
+  if (!navigator.onLine) { toast('ต้องต่อเน็ตก่อน แบบสอบถามถึงจะเปิดได้'); return; }
   if (isNative) { openSheet(SITE + '/study/?src=app').catch(() => {}); return; } // 0.53.70 แอปแท้: แบบสอบถามไม่ได้อยู่ในตัวแอป
   if (studyEl) return;
   const src = new URL('/study/?src=app&embed=1', location.origin).href;
@@ -235,7 +235,7 @@ function aboutModal() {
 function stylePicker() {
   const cur = noteTheme();
   openModal({ title: 'ธีมโน้ต', label: 'เลือกธีมหน้าโน้ตงาน', body: h('div',
-    h('p.muted', 'ทุกธีมใช้งานเหมือนกัน ปุ่มอยู่ที่เดิม ต่างกันที่หน้าตา · ดูได้ตอนดึงหน้าแรกลง'),
+    h('p.muted', 'ทุกธีมใช้งานเหมือนกัน ต่างกันแค่หน้าตา ลองดูได้ตอนดึงหน้าแรกลง'),
     h('div.stylegrid', NOTE_THEMES.map((st, i) => h('button.stylepick', { 'aria-pressed': String(st.id === cur), onclick: async () => {
       await app.store.setPref('note_theme', st.id); closeModal(); toast(`เปลี่ยนเป็นธีม "${st.name}" แล้ว`);
     } }, h('img', { src: themePreview(st.id), alt: '', width: 440, height: 951, loading: i < 2 ? 'eager' : 'lazy', decoding: 'async' }), h('b', st.name), h('small', st.desc))))) });
@@ -254,7 +254,7 @@ function avatarSheet() {
   const run = async (fn, done) => {
     busyNow = true; paint(); [avBtn, ...links.children].forEach(b => { b.disabled = true; });
     try { await whileBusy(fn); toast(done); app.refresh?.(); }
-    catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.status === 400 || e.status === 404 ? 'ตั้งรูปโปรไฟล์ยังไม่ได้ตอนนี้ · ลองใหม่ภายหลัง' : 'ตั้งรูปไม่สำเร็จ ลองใหม่อีกครั้ง'); }
+    catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.status === 400 || e.status === 404 ? 'ตั้งรูปโปรไฟล์ยังไม่ได้ตอนนี้ ไว้ลองอีกครั้งทีหลัง' : 'ตั้งรูปไม่สำเร็จ ลองอีกครั้ง'); }
     busyNow = false; paint(); fill();
   };
   const change = async () => {
@@ -275,7 +275,7 @@ function avatarSheet() {
   paint(); fill();
   openModal({ title: 'รูปโปรไฟล์', body: h('div.gp', avBtn, links,
     h('div.gp-name', h('h2', name || 'ยังไม่ได้ตั้งชื่อ'), h('button.gp-edit', { type: 'button', 'aria-label': 'แก้ชื่อที่แสดง', onclick: () => { closeModal(); setTimeout(editName, 320); }, html: ic('edit') })),
-    h('p.muted.gp-note', 'เพื่อนในห้องและเพื่อนของคุณเห็นรูปนี้ · ไม่ควรใช้รูปที่บอกชื่อจริงหรือโรงเรียน')) });
+    h('p.muted.gp-note', 'เพื่อนในห้องและเพื่อนของคุณเห็นรูปนี้ อย่าใช้รูปที่บอกชื่อจริงหรือโรงเรียน')) });
 }
 /** 0.57.15 เจ้าของ: "สร้างตรงปุ่มบวกมาด้วย" → ช่อง ＋ ท้ายโน้ตของฉัน */
 const addTile = () => h('button.me4-sj.add', { type: 'button', onclick: addNoteSheet, 'aria-haspopup': 'dialog' }, h('span.me4-plus', { 'aria-hidden': 'true', html: ic('plus') }), h('b', 'เพิ่มโน้ต'));
@@ -329,7 +329,7 @@ function privacyModal() {
   openModal({ title: 'ข้อมูลและความเป็นส่วนตัว', body: h('div',
     ...(app.cloud?.user() ? [
       h('p', `งาน วิชา รูป โน้ต และสมุดเก็บในเครื่องนี้ และซิงก์ขึ้นบัญชี ${app.cloud.user().email} (เซิร์ฟเวอร์ในสิงคโปร์ · เห็นได้เฉพาะเจ้าของบัญชี)`),
-      h('p.muted', 'ปุ่มด้านล่างล้างเฉพาะเครื่องนี้ งานในบัญชียังอยู่ · ลบบัญชีถาวรได้ที่แถวบัญชีด้านบนของหน้าฉัน'),
+      h('p.muted', 'ปุ่มด้านล่างล้างเฉพาะเครื่องนี้ งานในบัญชียังอยู่ ถ้าจะลบบัญชีถาวร ไปที่หัวข้อ "บัญชี" ล่างสุดของหน้าตั้งค่า'),
     ] : [
       h('p', 'งาน วิชา รูป โน้ต และสมุดทั้งหมดเก็บอยู่ในเบราว์เซอร์ของเครื่องนี้เท่านั้น ยังไม่มีการส่งขึ้นเซิร์ฟเวอร์ (จนกว่าจะเข้าสู่ระบบ)'),
       h('p.muted', 'ถ้าล้างข้อมูลเบราว์เซอร์หรือลบแอป ข้อมูลจะหาย เข้าสู่ระบบหรือสำรองเป็นไฟล์ไว้ก่อน'),

@@ -356,7 +356,7 @@ function grouped(list) {
   const NAMES = { pending: 'รอยืนยัน', late: 'เลยกำหนด', today: 'ส่งวันนี้', tmr: 'ส่งพรุ่งนี้', week: '7 วันนี้', later: 'อีกเกิน 7 วัน', none: 'ไม่มีกำหนดส่ง', hidden: 'ซ่อนแล้ว' };
   const DATED = new Set(['pending', 'late', 'week', 'later', 'hidden']); // หัวข้อที่ยังไม่บอกวัน → การ์ดบอกวันเอง
   // 0.37 รอยืนยัน: บอกสั้น ๆ ว่าทำไมต้องกด (คนใหม่ไม่รู้)
-  const tip = k => k === 'pending' ? h('p.rm-ptip', kindOf() === 'class' ? 'เพื่อนเพิ่มงานนี้ ถ้าครูสั่งจริงช่วยกด ✓ · ครบ 2 คน การ์ดขึ้นให้ทั้งห้อง' : 'เพื่อนเพิ่มงานนี้ ช่วยกด ✓ ยืนยัน · ครบ 2 คน การ์ดขึ้นให้ทุกคน') : '';
+  const tip = k => k === 'pending' ? h('p.rm-ptip', kindOf() === 'class' ? 'เพื่อนเพิ่มงานนี้ ถ้าครูสั่งจริงช่วยกด ✓ ครบ 2 คนแล้วการ์ดจะขึ้นให้ทั้งห้อง' : 'เพื่อนเพิ่มงานนี้ ช่วยกด ✓ ยืนยัน ครบ 2 คนแล้วการ์ดจะขึ้นให้ทุกคน') : '';
   // 0.46 คนเพิ่งเข้าห้อง: งานที่เลยกำหนดไปแล้วตั้งแต่ก่อนฉันเข้า ไม่ใช่งานที่ฉันค้าง → พับเป็นแถวเดียวไว้ท้ายสุด (เดิมขึ้นแดงเป็นกองบนสุด คนใหม่ตกใจ)
   const old = list.filter(beforeMe), rest = list.filter(c => !beforeMe(c));
   const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, h('i', { 'aria-hidden': 'true' }), h('b', NAMES[k]), h('span', String(cs.length))), tip(k), cs.map(c => card(c, DATED.has(k)))] : ''; });
@@ -383,7 +383,7 @@ const inMine = c => S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.del
 async function addToMine(c) {
   if (inMine(c)) return toast('อยู่ในงานของฉันแล้ว');
   await app.store.addTasks([{ title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, draft_key: 'room:' + c.id }]);
-  toast('ใส่ในงานฉันแล้ว ดูได้ที่แท็บงาน'); rerender();
+  toast('ใส่ในงานฉันแล้ว ดูได้ที่คลัง'); rerender();
   if (c.photo) copyPhoto(c).then(ok => ok === false && toast('เพิ่มงานแล้ว · รูปกระดานยังโหลดไม่ได้ จะใส่ให้เองตอนต่อเน็ต'));
 }
 /* ---- 0.34.1 รูปกระดานตามไปในงานของฉัน (เพื่อน: "เพิ่มในงานแล้วไม่ขึ้นภาพในโน้ต") ----
@@ -752,7 +752,7 @@ export function roomView(root, arg) {
     h('p.rm-sec.rm-h', kindOf() === 'class' ? 'งานของห้อง' : kindOf() === 'club' ? 'งานและนัดของชมรม' : 'งานของกลุ่ม'),
     laneBar(LANES, by),
     lane.length ? h('div.rm-cards' + laneSwap().cls, { 'data-fbox': 'rc', style: laneSwap().style }, rm.lane === 'done' ? lane.map(c => card(c, false)) : grouped(lane))
-      : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? 'ไม่มีงานค้าง เก่งมาก' : 'ยังไม่มีการ์ดของห้อง') : rm.lane === 'doing' ? 'ยังไม่ได้เริ่มทำงานไหน' : 'ยังไม่มีงานที่เสร็จ'),
+      : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? 'ไม่มีงานค้างแล้ว' : 'ยังไม่มีการ์ดของห้อง') : rm.lane === 'doing' ? 'ยังไม่ได้เริ่มทำงานไหน' : 'ยังไม่มีงานที่เสร็จ'),
           h('small', rm.lane === 'todo' && !v.cards.length ? { class: 'ครูสั่งงานอะไร เพิ่มเป็นการ์ดเดียว ทั้งห้องได้เห็นเหมือนกัน', club: 'มีอะไรต้องส่ง หรือนัดซ้อม/ประชุม เพิ่มเป็นการ์ด ทุกคนได้เห็นและได้แจ้งเตือน', group: 'แบ่งงานเป็นการ์ดย่อย แล้วเลือกว่าใครทำส่วนไหน' }[kindOf()] : 'แตะการ์ดแล้วเลือกว่าทำถึงไหนแล้ว')),
     // 0.53.69 แถวเพื่อนเต็ม ย้ายจากหัวห้องลงมาใต้งาน · 0.52 พอดีจอเสมอ: ไม่เกิน 5 คนโชว์ครบ · เกินนั้นโชว์เพื่อน 3 คนที่อยู่ตอนนี้ + ฉัน + วง "+N"
     h('p.rm-sec.rm-h', 'เพื่อนในห้อง'),
@@ -795,7 +795,7 @@ function feedTab(v, top) {
   const posts = v.cards.filter(c => stateOf(c) === 'live' && c !== top && !beforeMe(c) && !(isEvent(c) && c.due_date && daysBetween(today(), c.due_date) < 0) && !(!isEvent(c) && myDone(c)))
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
   if (!pend.length && !top && !posts.length) return v.cards.some(c => stateOf(c) === 'live')
-    ? h('div.rm-empty', h('b', 'ส่งครบทุกงานแล้ว'), h('small', 'งานที่ส่งแล้วอยู่ในแท็บ งาน › เสร็จ'))
+    ? h('div.rm-empty', h('b', 'ส่งครบทุกงานแล้ว'), h('small', 'งานที่ส่งแล้วอยู่ในแท็บ "เสร็จ" ของห้อง'))
     : h('div.rm-empty', h('b', 'ยังไม่มีการ์ดของห้อง'), h('small', EMPTY_TIP[kindOf()]));
   return h('div.rm2-feed',
     pend.length ? h('div.rm-cards', pend.map(c => card(c))) : '',
@@ -872,7 +872,7 @@ function emptyState() {
       h('div.rm-cta',
         h('button.btn.primary', { onclick: createSheet }, 'สร้างห้อง'),
         h('button.btn.ghost', { onclick: joinSheet }, 'เข้าห้องด้วยรหัส')),
-      h('small.rm-note', { html: ic('lock') + 'เห็นกันแค่ชื่อเล่นกับรูปโปรไฟล์ · แชทเห็นเฉพาะคนในห้อง · งานส่วนตัวของคุณไม่ถูกแชร์' }))];
+      h('small.rm-note', { html: ic('lock') + 'คนในห้องเห็นแค่ชื่อเล่น รูปโปรไฟล์ และแชทของห้อง ไม่เห็นงานส่วนตัวของคุณ' }))];
 }
 
 /* ---------------------------------------------------------------- กล่องต่าง ๆ */
@@ -904,7 +904,7 @@ function joinSheet(pre = '') {
     closeModal(); await exitSettings(); toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id);
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', floatLabel(inp, 'รหัส 6 ตัว', 'mid'), codeOk.err, h('p.muted', pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (ปุ่ม "ชวน" มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
+  openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', floatLabel(inp, 'รหัส 6 ตัว', 'mid'), codeOk.err, h('p.muted', pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (อยู่ในไอคอนคิวอาร์ มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
   if (!pre) setTimeout(() => inp.focus(), 300);
 }
 function inviteSheet(room = rm.view?.room) {
@@ -1108,7 +1108,7 @@ function notifyBox(room) {
         h('li', 'แจ้งเตือนไม่โชว์ข้อความแชท บอกแค่ใครเรียก'),
         h('li', 'ห้องละไม่เกิน 1 เด้ง / 10 นาที'),
         h('li', '22:00–07:00 ไม่เด้ง'),
-        h('li', 'ลบภายใน 1 นาที = ไม่เด้ง'),
+        h('li', 'ถ้าลบภายใน 1 นาทีจะไม่เด้ง'),
         h('li', '@ ได้ไม่เกิน 10 คนต่อข้อความ'))));
   };
   let deviceOff = false;
@@ -1150,7 +1150,7 @@ function renameSheet() {
 async function resetCode() {
   const room = rm.view?.room; if (!room) return;
   closeModal();
-  if (!await confirmBox({ title: 'เปลี่ยนรหัสเชิญ?', body: 'รหัสเดิมจะใช้เข้าห้องไม่ได้แล้ว · คนที่อยู่ในห้องยังอยู่เหมือนเดิม', ok: 'เปลี่ยนรหัส' })) return;
+  if (!await confirmBox({ title: 'เปลี่ยนรหัสเชิญ?', body: 'รหัสเดิมจะใช้เข้าห้องไม่ได้แล้ว แต่คนที่อยู่ในห้องยังอยู่เหมือนเดิม', ok: 'เปลี่ยนรหัส' })) return;
   const code = await call('room_code_reset', { p_room: room.id }, 'ได้รหัสใหม่แล้ว');
   if (code) { room.code = code; inviteSheet(room); load(true); }
 }
@@ -1178,7 +1178,7 @@ function memberActions(m) {
       } }, 'ตั้งเป็นหัวห้อง') : '',
       h('button.btn.danger', { id: 'rm-kick', onclick: async () => {
         closeModal();
-        if (!await confirmBox({ title: `เอา ${m.name} ออกจากห้อง?`, body: 'ถ้าเขายังมีรหัสเชิญ จะเข้าใหม่ได้ · เปลี่ยนรหัสเชิญได้ที่ ตั้งค่าห้อง', ok: 'เอาออก', danger: true })) return;
+        if (!await confirmBox({ title: `เอา ${m.name} ออกจากห้อง?`, body: 'ถ้าเขายังมีรหัสเชิญจะเข้าใหม่ได้ ไม่อยากให้เข้าก็เปลี่ยนรหัสที่ ตั้งค่าห้อง', ok: 'เอาออก', danger: true })) return;
         if (await call('room_kick', { p_room: room.id, p_user: m.id }, `เอา ${m.name} ออกจากห้องแล้ว`)) after();
       } }, 'เอาออกจากห้อง'))) }), 320);
 }
@@ -1238,6 +1238,12 @@ app.roomCard = t => {
   return { name: v.room.name, done: c.done || 0, all: v.members.length, who: who.length ? who.slice(0, 3).join(', ') + (who.length > 3 ? ` และอีก ${who.length - 3} คน` : '') : 'ยังไม่มีใครส่ง',
     open: v.room.id === rm.view?.room.id ? () => (isEvent(c) ? eventSheet(c) : cardSheet(c)) : null };
 };
+/** เพื่อนร่วมห้องทุกห้องที่เปิดไว้แล้ว (ไม่รวมฉัน ไม่ซ้ำ) → แนะนำให้แอดเป็นเพื่อน */
+export function roomMates() {
+  restore(); const all = new Map();
+  for (const v of [rm.view, ...seenViews.values()]) for (const m of v?.members || []) if (!m.me && m.id) all.set(m.id, m);
+  return [...all.values()];
+}
 /** เรื่องของเพื่อนคนนี้ในห้องที่เปิดอยู่ (ใช้ในหน้าโปรไฟล์ · เดิมเป็นการ์ดเล็กแยก 0.54.1) · ไม่ได้อยู่ห้องเดียวกัน = null */
 export function roomPeek(id) {
   const v = rm.view, m = v?.members.find(x => x.id === id); if (!m || m.me) return null;
@@ -1280,7 +1286,7 @@ function memberList(v, sheet) {
 }
 function rolesInfo() {
   openModal({ title: 'ยศในห้อง', body: h('div.rm-rolesinfo', ['head', 'mod', 'scribe', 'member'].map(r => h('div', h('b.rn-' + r, icon(ROLES[r][0]), (ROLES[r][0] ? ' ' : '') + ROLES[r][1]), h('small', ROLE_TIPS[r]))),
-    h('p.muted', 'การ์ดของสมาชิกขึ้นให้ทั้งห้องเมื่อเพื่อนกด "ครูสั่งจริง" 2 คน · "ไม่มีงานนี้" 3 คน (หรือหัวห้อง/ผู้ดูแล 1 คน) = ซ่อน · รอยืนยันเกิน 2 วันหายเอง')) });
+    h('p.muted', 'การ์ดของสมาชิกขึ้นให้ทั้งห้องเมื่อเพื่อนกด "ครูสั่งจริง" 2 คน · "ไม่มีงานนี้" 3 คน (หรือหัวห้อง/ผู้ดูแล 1 คน) การ์ดจะถูกซ่อน ถ้ารอยืนยันเกิน 2 วันการ์ดจะหายเอง')) });
 }
 
 function cardSheet(c) {
@@ -1338,7 +1344,7 @@ function reportBtn(c) {
   return c.mine ? '' : h('button.linkbtn.danger.rm-report', { onclick: () => { closeModal(); setTimeout(() => reportSheet({ kind: 'card', id: c.id, who: c.by_id ? { id: c.by_id, name: c.by } : null, onDone: () => load(true) }), 300); } }, 'รายงานการ์ดนี้');
 }
 /** 0.55 ลบการ์ดของห้อง = ลบแค่ของห้อง · งานฉันที่ผูกไว้ของทุกคนยังอยู่ (บอกให้ชัดก่อนกดลบ) */
-const keepNote = c => h('span', `เพื่อนทุกคนจะไม่เห็นการ์ด “${c.title}” ในห้องแล้ว`, h('span.rm-keep', 'งานนี้ใน “งานฉัน” ของทุกคนยังอยู่ ไม่หายไปด้วย'));
+const keepNote = c => h('span', `เพื่อนทุกคนจะไม่เห็นการ์ด "${c.title}" ในห้องแล้ว`, h('span.rm-keep', 'คนที่ใส่งานนี้ไว้ใน "งานฉัน" แล้ว งานยังอยู่'));
 function delBtn(c) {
   return c.mine || isMod() ? h('button.btn.danger', { onclick: async () => {
     closeModal();
@@ -1384,14 +1390,14 @@ function editSheet(c) {
     load(true);
   };
   title.onkeydown = e => { if (e.key === 'Enter') go(); };
-  const pendNote = stateOf(c) === 'pending' && !isMod() && (c.yes || []).length ? h('p.rm-tip', 'แก้ชื่อหรือวันส่ง = เพื่อนต้องยืนยันใหม่ (ยืนยันของเดิมไว้)') : '';
+  const pendNote = stateOf(c) === 'pending' && !isMod() && (c.yes || []).length ? h('p.rm-tip', 'ถ้าแก้ชื่อหรือวันส่ง เพื่อนต้องยืนยันใหม่ (ยืนยันของเดิมไว้)') : '';
   openModal({ title: ev ? 'แก้นัด' : 'แก้การ์ด', isDirty: dirty, body: h('div.rm-form',
     floatLabel(title, ev ? 'ชื่อนัด' : 'ชื่องาน'), counter(title),
     kind === 'class' && !ev ? [h('p.rm-grp', 'วิชา'), chips] : '',
     floatLabel(date, ev ? 'วันนัด' : 'กำหนดส่ง'),
     ev ? h('div.row2', floatLabel(timeIn, 'เวลา'), floatLabel(placeIn, 'ที่ไหน')) : '',
     pendNote,
-    locked ? h('p.rm-tip', 'การ์ดนี้เพื่อนยืนยันแล้ว เปลี่ยนชื่อหรือวันส่งได้เฉพาะหัวห้อง ผู้ดูแล หรือคนจด · ถ้าผิด บอกหัวห้องให้แก้ หรือเพิ่มการ์ดใหม่') : '',
+    locked ? h('p.rm-tip', 'การ์ดนี้เพื่อนยืนยันแล้ว เปลี่ยนชื่อหรือวันส่งได้เฉพาะหัวห้อง ผู้ดูแล หรือคนจด ถ้าข้อมูลผิด บอกหัวห้องให้แก้หรือเพิ่มการ์ดใหม่') : '',
     h('p.rm-tip', c.mine ? 'เพื่อนในห้องเห็นการ์ดที่แก้ทันที' : `คุณเป็น${ROLES[myRole()][1]} แก้การ์ดของ${c.by || 'เพื่อน'}ได้ · การ์ดจะบอกว่าแก้แล้ว`)),
     foot: h('button.btn.primary', { id: 'rm-edit-go', onclick: go }, 'บันทึก') });
   if (!locked) setTimeout(() => title.focus(), 300);
@@ -1453,7 +1459,7 @@ async function syncMine(v) {
   const changed = [];
   for (const c of v?.cards || []) if (c.edited_at && !c.mine) try { if (await syncCard(c)) changed.push(c); } catch {}
   for (const c of v?.cards || []) if (c.edited_at && c.mine) try { await syncCard(c); } catch {}
-  if (changed.length) toast(changed.length === 1 ? `เพื่อนแก้ “${changed[0].title}” · งานของฉันเปลี่ยนตามแล้ว` : `เพื่อนแก้การ์ด ${changed.length} ใบ · งานของฉันเปลี่ยนตามแล้ว`);
+  if (changed.length) toast(changed.length === 1 ? `เพื่อนแก้ "${changed[0].title}" · งานของฉันเปลี่ยนตามแล้ว` : `เพื่อนแก้การ์ด ${changed.length} ใบ · งานของฉันเปลี่ยนตามแล้ว`);
 }
 /* ---- 0.46 เพิ่งเข้าห้อง → ถามครั้งเดียว: ใส่งานที่ยังไม่ถึงกำหนดเข้างานฉันเลยไหม (เดิมแท็บงานว่าง ต้องกดใส่ทีละใบ) ---- */
 function offerUpcoming() {
@@ -1472,12 +1478,12 @@ function offerUpcoming() {
     closeModal(true);
     if (!cs.length) return toast('ไว้ใส่ทีหลังได้ · แตะการ์ดแล้วกด "+ ใส่งานฉัน"');
     await app.store.addTasks(cs.map(c => ({ title: c.title, subject_name: c.subject || '', due_date: c.due_date, draft_key: 'room:' + c.id })));
-    toast(`ใส่ ${cs.length} งานแล้ว · ดูได้ที่แท็บงาน`); rerender();
+    toast(`ใส่ ${cs.length} งานแล้ว ดูได้ที่คลัง`); rerender();
     for (const c of cs) if (c.photo) copyPhoto(c);
   };
   paint();
   openModal({ title: 'ใส่งานของห้องเข้างานฉันไหม', label: 'งานของห้องที่ยังไม่ถึงกำหนด', body: h('div.rm-offer',
-    h('p', `${v.room.name} มี ${list.length} งานที่ยังไม่ถึงกำหนด ใส่เข้าแท็บงานแล้วจะเตือนคุณเองด้วย`),
+    h('p', `${v.room.name} มี ${list.length} งานที่ยังไม่ถึงกำหนด ใส่ในคลังของคุณแล้วแอปจะเตือนก่อนส่งให้ด้วย`),
     h('div.rm-offlist', rows),
     v.cards.some(beforeMe) ? h('p.muted', 'งานที่เลยกำหนดไปก่อนคุณเข้าห้องไม่ได้ใส่ให้') : ''),
     foot: goBtn });
@@ -1490,7 +1496,7 @@ function pendingSheet(c, s, due) {
     h('p.rm-meta', h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) }), h('span', h('b', c.subject || (isEvent(c) ? 'นัด' : kindOf() === 'class' ? 'ไม่ระบุวิชา' : 'งาน')), h('small', [isEvent(c) ? eventWhen(c, true) : due.text, (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'เพิ่ม', kindOf() === 'class' ? (c.source ? SRC[c.source] : 'ไม่บอกที่มา') : ''].filter(Boolean).join(' · ')))),
     h('div.rm-pstat', st === 'pending' ? h('span.rm-ptag', `รอยืนยัน ${yes.length}/2`) : h('span.rm-ptag.hid', 'ซ่อนแล้ว'), h('small', `${noWord()} ${c.no || 0}/3`)),
     yes.length ? h('div.rm-yes', h('span.rm-faces', yes.slice(0, 5).map(m => face(m, 24, false))), h('small', yes.map(m => m.name).join(', ') + ' ยืนยันแล้ว')) : '',
-    h('p.rm-tip', isMod() ? `คุณเป็น${ROLES[myRole()][1]} กด "${yesWord().slice(2)}" ครั้งเดียวการ์ดขึ้นเลย · "${noWord()}" ครั้งเดียวซ่อนเลย` : `${yesWord().slice(2)} 2 คน = ขึ้นให้ทั้งห้อง · ${noWord()} 3 คน = ซ่อน`),
+    h('p.rm-tip', isMod() ? `คุณเป็น${ROLES[myRole()][1]} กด "${yesWord().slice(2)}" ครั้งเดียวการ์ดขึ้นเลย · "${noWord()}" ครั้งเดียวซ่อนเลย` : `${yesWord().slice(2)} 2 คน ขึ้นให้ทั้งห้อง · ${noWord()} 3 คน การ์ดถูกซ่อน`),
     c.mine ? h('p.muted', 'ยืนยันการ์ดตัวเองไม่ได้ · ชวนเพื่อนที่เห็นครูสั่งช่วยกดยืนยัน')
       : h('div.row2', h('button.btn' + (c.my_vote === 'yes' ? '.primary' : '.ghost'), { id: 'rm-vote-yes', onclick: () => { closeModal(); vote(c, 'yes', st === 'hidden'); } }, st === 'hidden' ? 'คืนการ์ด' : yesWord()),
           st === 'pending' ? h('button.btn' + (c.my_vote === 'no' ? '.danger' : '.ghost'), { id: 'rm-vote-no', onclick: () => { closeModal(); vote(c, 'no'); } }, noWord()) : ''),
@@ -1577,7 +1583,7 @@ function addSheet() {
     } finally { setBusy(false); }
   };
   title.onkeydown = e => { if (e.key === 'Enter') go(); };
-  const tip = kind === 'group' ? 'การ์ดขึ้นให้ทั้งกลุ่มทันที · คนที่เลือกได้แจ้งเตือนว่าต้องทำส่วนนี้'
+  const tip = kind === 'group' ? 'การ์ดขึ้นให้ทั้งกลุ่มทันที และคนที่คุณเลือกจะได้แจ้งเตือน'
     : myRole() === 'member' ? `การ์ดของคุณจะ "รอยืนยัน" จนเพื่อนกด ${yesWord().slice(2)} 2 คน แล้วจึงขึ้นให้ทั้งห้อง` : `คุณเป็น${ROLES[myRole()][1]} การ์ดขึ้นให้ทั้งห้องทันที`;
   openModal({ title: kind === 'class' ? 'เพิ่มการ์ดให้ทั้งห้อง' : kind === 'club' ? 'เพิ่มงานหรือนัด' : 'เพิ่มงานของกลุ่ม', body: h('div.rm-form',
     kind === 'club' ? ckinds : '', titleBox, counter(title),

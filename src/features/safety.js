@@ -42,7 +42,7 @@ export function reportSheet({ kind, id, who = null, onDone } = {}) {
       for (const b of opts.children) b.setAttribute('aria-checked', String(b === e.currentTarget));
     } }, h('i'), label)));
   openModal({ title: `รายงาน${WHAT[kind] || ''}นี้`, label: 'รายงาน', isDirty: () => !!more.value.trim(), body: h('div.rp',
-    h('p.muted', 'ผู้ดูแล SABAii จะตรวจภายใน 24 ชั่วโมง · คนที่ถูกรายงานไม่รู้ว่าใครรายงาน'),
+    h('p.muted', 'ผู้ดูแล SABAii จะตรวจภายใน 24 ชั่วโมง คนที่ถูกรายงานจะไม่รู้ว่าใครรายงาน'),
     opts, floatLabel(more, 'เล่าเพิ่มได้ (ไม่บังคับ)'), counter(more),
     h('p.rp-help', 'ถ้ามีคนกำลังตกอยู่ในอันตราย โทร 191 · อยากคุยเรื่องเครียด โทร 1323 (สายด่วนสุขภาพจิต ฟรี 24 ชม.)')),
     foot: send });
@@ -71,7 +71,7 @@ export function reportSheet({ kind, id, who = null, onDone } = {}) {
 export async function setBlock(user, on, { ask = true } = {}) {
   const name = user?.name || 'คนนี้';
   if (ask && !await confirmBox(on
-    ? { title: `บล็อก ${name}?`, body: 'จะไม่เห็นข้อความแชทและโน้ตที่แชร์ของกันและกัน เลิกเป็นเพื่อน และแอดกันไม่ได้ · เขาไม่ได้รับแจ้งว่าถูกบล็อก · ยังอยู่ห้องเดียวกันได้', ok: 'บล็อก', danger: true }
+    ? { title: `บล็อก ${name}?`, body: 'จะไม่เห็นข้อความแชทและโน้ตที่แชร์ของกันและกัน เลิกเป็นเพื่อน และแอดกันไม่ได้ แต่ยังอยู่ห้องเดียวกันได้ เขาจะไม่ได้รับแจ้งว่าถูกบล็อก', ok: 'บล็อก', danger: true }
     : { title: `เลิกบล็อก ${name}?`, body: 'จะเห็นข้อความแชทของเขาอีกครั้ง (ต้องแอดเพื่อนใหม่ถ้าอยากเป็นเพื่อน)', ok: 'เลิกบล็อก' })) return false;
   try {
     await app.cloud.rpc('user_block', { p_user: user.id, p_on: on });
@@ -90,7 +90,7 @@ export function blockedSheet() {
   const draw = list => put(box, list.length
     ? list.map(p => h('div.rp-brow', h('span', h('b', p.name), h('small', p.username ? '@' + p.username : '')),
         h('button.pbtn', { onclick: async () => { if (await setBlock(p, false)) draw(list.filter(x => x.id !== p.id)); } }, 'เลิกบล็อก')))
-    : h('p.muted', 'ยังไม่ได้บล็อกใคร · บล็อกได้จากหน้าโปรไฟล์ หรือกดค้างที่ข้อความในแชท'));
+    : h('p.muted', 'ยังไม่ได้บล็อกใคร ถ้าจะบล็อก ทำได้จากหน้าโปรไฟล์ หรือกดค้างที่ข้อความในแชท'));
   loadBlocks(true).then(draw);
 }
 

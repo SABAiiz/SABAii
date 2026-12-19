@@ -17,14 +17,14 @@ const SCENES = [
   { id: 'add', at: '#pane-home .tiles', on: 'home', t: 'จดงานได้ 4 ทาง', s: 'พูด · แนบรูป · พิมพ์ · ถ่ายรูป แอปเดาวิชากับวันส่งให้เอง' },
   { id: 'add2', at: '#pane-home .tiles', on: 'home', t: 'หรือพูด แนบรูป ถ่ายรูป', s: 'ครูพูดเร็ว ใช้ "พูด" · รูปกระดานหรือใบงาน ใช้ "ถ่ายรูป"' },
   { id: 'list', at: '#pane-home .tlist', on: 'home', tasks: true, t: 'งานใกล้ส่งอยู่ตรงนี้', s: 'เรียงตามวันส่ง แตะงานเพื่อเปิดโน้ตของงานนั้น' },
-  { id: 'pull', at: '#sheet .grab', on: 'mid', g: 'down', card: 'above', tasks: true, t: 'ดึงแผ่นลง = ดูโน้ต', s: 'ลากลงจนสุด รูปโน้ตของงานจะเต็มจอ' },
-  { id: 'swipe', at: 'cover', on: 'note', g: 'swipe', tasks: true, nolib: true, t: 'ปัดดูให้ครบ', s: 'ปัดขึ้น = งานถัดไป · ปัดข้าง = โน้ตอื่นของงานนี้' },
+  { id: 'pull', at: '#sheet .grab', on: 'mid', g: 'down', card: 'above', tasks: true, t: 'ดึงแผ่นลงเพื่อดูโน้ต', s: 'ลากลงจนสุด รูปโน้ตของงานจะเต็มจอ' },
+  { id: 'swipe', at: 'cover', on: 'note', g: 'swipe', tasks: true, nolib: true, t: 'ปัดดูให้ครบ', s: 'ปัดขึ้นไปงานถัดไป ปัดข้างดูโน้ตอื่นของงานนี้' },
   // 0.42 คลังโน้ต (ปุ่มที่ 2 ของหน้าโน้ต · ยังทดลอง)
   { id: 'lib', lib: true, at: '#note-lib', on: 'note', tasks: true, t: 'คลังโน้ต', s: 'ทุกอย่างที่จดหรือถ่ายไว้ รวมไว้ที่นี่แบบบอร์ด แตะโน้ตเพื่อเปิดงานนั้น' },
   { id: 'start', at: '#pane-note .fctl', on: 'detail', tasks: true, t: 'กดเริ่มทำ แอปจับเวลาให้', s: 'ทำเสร็จกดอีกที ได้ตราปั๊มเป็นรางวัล' },
   { id: 'clock', at: '#note-clock', on: 'detail', tasks: true, t: 'ตั้งเตือนแบบพูดเอา', s: 'แตะนาฬิกาแล้วพูด เช่น "หกโมงเย็น" หรือ "พรุ่งนี้เช้า"' },
   { id: 'nav', at: '#nav', on: 'home', g: 'side', t: 'เมนูลากได้', s: 'แตะ หรือวางนิ้วแล้วลากไปหน้าหลัก คลัง ห้อง และหน้าฉัน' },
-  { id: 'end', at: null, on: 'home', t: 'พร้อมลุยแล้ว!', s: 'ดูวิธีใช้อีกครั้งได้ที่หน้า "ฉัน"' },
+  { id: 'end', at: null, on: 'home', t: 'แค่นี้ก็ใช้ได้แล้ว', s: 'อยากดูอีกรอบ ไปที่ หน้าฉัน › ตั้งค่า › ดูวิธีใช้แอป' },
 ];
 
 let root = null;
@@ -104,7 +104,7 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
   function makeCard(sc) {
     const k = i, last = k === scenes.length - 1, first = k === 0;
     const words = t => t.split(/(\s+)/).map((w, n) => /^\s+$/.test(w) ? w : h('span.tr-w', { style: { '--k': n } }, w));
-    const title = sc.id === 'intro' && name ? `${name} มาดูวิธีใช้กัน` : sc.id === 'end' && name ? `พร้อมลุยแล้ว ${name}!` : sc.t;
+    const title = sc.id === 'intro' && name ? `${name} มาดูวิธีใช้กัน` : sc.id === 'end' && name ? `แค่นี้ก็ใช้ได้แล้ว ${name}` : sc.t;
     const dots = h('div.tr-dots', { 'aria-hidden': 'true' }, scenes.map((_, n) => h('i', { class: n === k ? 'on' : n < k ? 'done' : '' })));
     return h('div.tr-card' + (sc.at ? '' : '.center') + (last ? '.final' : ''), { role: 'group', 'aria-label': `ฉาก ${k + 1} จาก ${scenes.length}`, 'aria-live': 'polite' },
       last ? h('span.tr-badge', { html: ic('check') }) : first ? h('span.tr-badge.spark', { html: ic('help') }) : '',

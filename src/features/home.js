@@ -543,7 +543,7 @@ export async function finish(id, spent) {
   if (isNoteMode()) confetti();
   // 0.57.2 เจ้าของ: "แจ้งเตือนให้ตรง" → บอกชื่องานที่เพิ่งเสร็จ (เดิม "ทำเสร็จแล้ว" เฉย ๆ ไม่รู้ว่างานไหน)
   const name = (t.title || '').trim(), short = name.length > 16 ? name.slice(0, 15) + '…' : name; // 16 ตัว = บรรทัดเดียวบนจอ 375px
-  toast(short ? `เยี่ยม! “${short}” เสร็จแล้ว` : 'เยี่ยม! ทำเสร็จแล้ว', { label: 'เลิกทำ', run: () => { if (extra === id) extra = null; return app.store.patchTask(id, prev); } }, { ok: true });
+  toast(short ? `ทำ "${short}" เสร็จแล้ว` : 'ทำเสร็จแล้ว', { label: 'เลิกทำ', run: () => { if (extra === id) extra = null; return app.store.patchTask(id, prev); } }, { ok: true });
 }
 /** พลุกระดาษสั้น ๆ ตอนทำเสร็จ — ออกจากตราปั๊มบนรูปโน้ต · สีชุดเดียวกับแอป · หายเองใน 1.6 วินาที */
 function confetti() {
@@ -622,7 +622,7 @@ function renderHome() {
     list.length ? h('ul.tlist', { 'data-fbox': 'tl' }, shown.map((t, i) => taskRow(t, i)))
       : empty ? h('div.empty-note', h('b', 'วันนี้ยังไม่มีงานที่ต้องทำ'), h('p', 'เพิ่มงานด้วยปุ่มด้านบน'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('text') }, '+ เพิ่มงานใหม่'),
-            h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว · ลบได้ในหน้าฉัน'); } }, 'ลองงานตัวอย่าง')))
+            h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว ลบได้ที่ หน้าฉัน › ตั้งค่า'); } }, 'ลองงานตัวอย่าง')))
       : h('div.empty-note', hs.day && !q ? 'วันนี้ไม่มีงานต้องส่ง' : 'ไม่พบงานที่ตรงกับที่ค้นหา'),
   );
   bindCal(open, td);
@@ -669,6 +669,14 @@ function toggleCal() {
   hs.cal = !hs.cal;
   if (!hs.cal) return calBloom.close(renderHome), renderHome();
   calBloom.reopen(); renderHome();
+  setTimeout(showCal, 380);
+}
+/** มือถือ: ปฏิทินบานเสร็จแล้วยังจมอยู่หลังเมนูล่าง → เลื่อนขึ้นให้เห็นทั้งเดือน (แถวค้นหายังอยู่บนจอ) */
+function showCal() {
+  const el = calParts?.host, nav = $('#nav'); if (!hs.cal || !el?.isConnected || !el.offsetWidth) return;
+  const n = nav.getBoundingClientRect(), floor = n.width > innerWidth / 2 && !nav.classList.contains('away') ? n.top : innerHeight;
+  const need = el.getBoundingClientRect().bottom + 12 - floor, room = paneHome.querySelector('.srow').getBoundingClientRect().top - 64;
+  if (need > 0 && room > 0) paneHome.scrollBy({ top: Math.min(need, room), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 function bindCal(open, td) {
   if (!calParts || !(hs.cal || calBloom.live)) return;

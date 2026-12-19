@@ -112,7 +112,7 @@ export function profileView(root, arg = '') {
     grid = local.length ? h('div.pf-grid', local.map(({ a, t }, i) => tile({ kind: a.kind, body: a.text, url: a.kind === 'image' ? urlOf(a, true) : '', title: t.title }, '', e => openFeed(local.map(x => myPost(x, c)), i, e.currentTarget, 'โน้ต'), { shared: sharedIds.has(a.id) })))
       : h('div.pf-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้'));
   } else if (c.blocked) {
-    grid = h('div.pf-empty', h('span.pf-lock', { html: ic('block') }), h('b', 'คุณบล็อก ' + c.name + ' อยู่'), h('small', 'ไม่เห็นข้อความแชทและโน้ตของกันและกัน · เลิกบล็อกได้ที่ปุ่มด้านบน'));
+    grid = h('div.pf-empty', h('span.pf-lock', { html: ic('block') }), h('b', 'คุณบล็อก ' + c.name + ' อยู่'), h('small', 'ไม่เห็นข้อความแชทและโน้ตของกันและกัน เลิกบล็อกได้ที่ปุ่มด้านบน'));
   } else if (!c.can_view) {
     grid = h('div.pf-empty', h('span.pf-lock', { html: ic('lock') }), h('b', 'โน้ตของ ' + c.name + ' เห็นได้เฉพาะเพื่อน'), h('small', 'เป็นเพื่อนกัน หรืออยู่ห้องเดียวกัน ถึงจะเห็นโน้ตที่แชร์'));
   } else {
@@ -137,8 +137,8 @@ export function profileView(root, arg = '') {
     // 0.53.69 สลับแท็บ: เส้นใต้เลื่อนไปแท็บใหม่ · เนื้อหาเลื่อนเข้าจากฝั่งที่กด (เล่นเฉพาะตอนเพิ่งกด ไม่เล่นซ้ำตอนโหลดข้อมูลเสร็จ)
     h('div.pf-tabs' + (me ? '.two' : '') + (swapping ? '.slide' : ''), { role: 'tablist', style: { '--ti': tabIdx(pf.tab), '--tf': tabIdx(pf.tabFrom) } }, (me ? [['notes', 'โน้ต'], ['saved', 'เก็บไว้']] : [['notes', 'โน้ตที่แชร์']]).map(([t, l]) =>
       h('button', { role: 'tab', 'aria-selected': String(pf.tab === t || !me), onclick: () => { if (pf.tab !== t) switchTab(t); } }, l))),
-    me && pf.tab === 'notes' && local.length ? h('p.pf-hint', 'แตะแล้วเลื่อนดูได้ทุกชิ้น · เพื่อนและคนในห้องเห็นเฉพาะชิ้นที่แชร์') : '',
-    !me && !c.blocked && c.can_view && c.notes.length ? h('p.pf-hint', `แตะแล้วเลื่อนดูได้ทุกชิ้น · กด "เก็บไว้" แล้วจะอยู่ในแท็บเก็บไว้ของคุณ`) : '',
+    me && pf.tab === 'notes' && local.length ? h('p.pf-hint', 'เพื่อนและคนในห้องเห็นเฉพาะชิ้นที่คุณแชร์') : '',
+    !me && !c.blocked && c.can_view && c.notes.length ? h('p.pf-hint', `ชิ้นที่กด "เก็บไว้" จะไปอยู่ในแท็บเก็บไว้ของคุณ`) : '',
     h('div.pf-pane' + (swapping ? '.pf-swap' + (tabIdx(pf.tab) > tabIdx(pf.tabFrom) ? '.fwd' : '.back') : ''), me ? swipeTabs() : {}, grid));
 }
 const tabIdx = t => t === 'saved' ? 1 : 0;

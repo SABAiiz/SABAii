@@ -17,7 +17,7 @@ const ls = {
 };
 
 const MSG = {
-  native: 'แอปรุ่นนี้ยังเตือนไม่ได้ · ระหว่างนี้เปิดการแจ้งเตือนที่ www.sabaii.app ใน Chrome ได้',
+  native: 'แอปรุ่นนี้ยังเตือนไม่ได้ ระหว่างนี้เปิดการแจ้งเตือนที่ www.sabaii.app ใน Chrome ได้',
   'native-denied': 'ปิดการแจ้งเตือนของ SABAii ไว้ที่เครื่อง เปิดได้ที่ ตั้งค่า › แอป › SABAii › การแจ้งเตือน',
   unsupported: 'เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือน ลองเปิด SABAii ด้วย Chrome หรือ Safari รุ่นใหม่',
   denied: 'เบราว์เซอร์บล็อกการแจ้งเตือนของ SABAii ไว้ เปิดได้ที่ตั้งค่าของเบราว์เซอร์ › การแจ้งเตือน แล้วกลับมากดอีกครั้ง',
@@ -136,17 +136,17 @@ export function askNotify({ title = '' } = {}) {
   ls.set(ASKED_KEY, '1');
   const close = () => { wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 220); };
   const name = title.length > 22 ? title.slice(0, 21) + '…' : title;
-  const wrap = h('div.pa', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'pa-t', onclick: e => { if (e.target === wrap) { close(); toast('เปิดทีหลังได้ที่หน้าฉัน › การแจ้งเตือน'); } } },
+  const wrap = h('div.pa', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'pa-t', onclick: e => { if (e.target === wrap) { close(); toast('เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า › การแจ้งเตือน'); } } },
     h('div.pa-box',
       h('div.pa-ic', { html: BELL }),
       h('h2', { id: 'pa-t' }, name ? `เตือนก่อนส่ง "${name}" ไหม?` : 'เตือนก่อนถึงวันส่งไหม?'),
-      h('p', 'SABAii จะเตือนก่อนถึงกำหนด แม้ปิดแอปอยู่ · ปิดได้ทุกเมื่อที่หน้าฉัน'),
+      h('p', 'SABAii จะเตือนก่อนถึงกำหนด แม้ปิดแอปอยู่ ถ้าไม่อยากได้แล้วปิดที่ หน้าฉัน › ตั้งค่า'),
       h('div.pa-acts',
-        h('button.btn.ghost', { type: 'button', id: 'pa-no', onclick: () => { close(); toast('เปิดทีหลังได้ที่หน้าฉัน › การแจ้งเตือน'); } }, 'ไว้ทีหลัง'),
+        h('button.btn.ghost', { type: 'button', id: 'pa-no', onclick: () => { close(); toast('เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า › การแจ้งเตือน'); } }, 'ไว้ทีหลัง'),
         h('button.btn.primary.pa-yes', { type: 'button', id: 'pa-yes', onclick: async () => {
           close(); // ปิดกล่องเราก่อน กล่องของระบบจะขึ้นต่อทันที
           try { await enable(); toast('เปิดการแจ้งเตือนแล้ว'); app.refresh?.(); }
-          catch (e) { toast(e.offline ? 'ต้องต่อเน็ตก่อน · เปิดทีหลังได้ที่หน้าฉัน' : e.message); }
+          catch (e) { toast(e.offline ? 'ต้องต่อเน็ตก่อน เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า' : e.message); }
         } }, 'เตือนฉัน'))));
   document.body.append(wrap);
   requestAnimationFrame(() => { wrap.classList.add('show'); wrap.querySelector('#pa-yes')?.focus({ preventScroll: true }); });
@@ -263,7 +263,7 @@ export function taskRemindModal(t) {
       heard,
       h('p.tr-ok', { id: 'tr-ok' }, `✓ จะเตือน ${whenLabel(at)}`),
       on ? h('button.btn.primary.full', { id: 'tr-done', onclick: () => api?.close(true) }, 'เรียบร้อย')
-        : ok ? turnOn : h('p.nwarn.tr-warn', support() === 'ios-install' ? MSG['ios-install'] + ' แล้วเปิดการแจ้งเตือนที่หน้าฉัน' : MSG[support()]),
+        : ok ? turnOn : h('p.nwarn.tr-warn', support() === 'ios-install' ? MSG['ios-install'] + ' แล้วเปิดการแจ้งเตือนที่ หน้าฉัน › ตั้งค่า' : MSG[support()]),
       st,
       h('button.tr-link', { type: 'button', onclick: () => { done = false; paint(); listen(); } }, 'บอกเวลาใหม่'));
     say('');

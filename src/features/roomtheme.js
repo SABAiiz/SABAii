@@ -148,7 +148,7 @@ export function themeSheet(room, deps) {
   openModal({ title: 'ตกแต่งห้อง', body: h('div.rt-box', preview,
       h('p.rm-grp', 'โลโก้ห้อง'), em, rmLg,
       h('p.rm-grp', 'พื้นหลัง'), sw, bgPh, rmBg,
-      h('p.muted', 'เปลี่ยนแถบด้านบนของห้อง โลโก้ และสีคิวอาร์ชวนเพื่อน · หัวห้องเท่านั้นเปลี่ยนได้')),
+      h('p.muted', 'เปลี่ยนแถบด้านบนของห้อง โลโก้ และสีคิวอาร์ชวนเพื่อน (เฉพาะหัวห้อง)')),
     foot: h('button.btn.primary', { id: 'rt-save', onclick: async e => {
       if ([lgPh, bgPh].some(b => b.disabled)) return toast('รออัปโหลดรูปเสร็จก่อนนะ');
       const b = e.currentTarget; b.disabled = true;

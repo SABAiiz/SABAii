@@ -131,7 +131,7 @@ function pickWhat() {
     t ? h('span.sb-due', t[1]) : '',
     h('span.chev', { 'aria-hidden': 'true', html: ic('right') })); };
   openModal({ title: 'อ่านอะไรอยู่?', label: 'เลือกงานที่จะทำ', body: h('div.sb-pick',
-    h('p.sb-lead', 'เพื่อนในห้องจะเห็นว่าคุณนั่งทำอะไรอยู่ · ไมค์และกล้องปิดไว้ จนกว่าคุณจะกดเปิดเอง'),
+    h('p.sb-lead', 'เพื่อนในห้องจะเห็นว่าคุณนั่งทำอะไรอยู่ ส่วนไมค์และกล้องปิดไว้จนกว่าคุณจะกดเปิด'),
     h('div.sb-grid', cards.map(item), item(null, cards.length))) });
 }
 /** 0.36 ปุ่มในแถวทางลัดของห้อง: นั่งอยู่กี่คน · ฉันนั่งอยู่ไหม */
@@ -448,12 +448,12 @@ async function consent(kind) {
   const k = 'sabaii-st-ok-' + kind;
   try { if (sessionStorage.getItem(k)) return true; } catch {}
   const ok = await confirmBox(kind === 'cam'
-    ? { title: 'เปิดกล้อง?', body: 'ทุกคนที่นั่งในห้องอ่านนี้จะเห็นภาพจากกล้องของคุณ กดปิดได้ทุกเมื่อ · ย่อห้องแล้วกล้องจะปิดเอง', ok: 'เปิดกล้อง' }
+    ? { title: 'เปิดกล้อง?', body: 'ทุกคนที่นั่งในห้องอ่านนี้จะเห็นภาพจากกล้องของคุณ กดปิดได้ตลอด และถ้าย่อห้อง กล้องจะปิดเอง', ok: 'เปิดกล้อง' }
     : { title: 'แชร์หน้าจอ?', body: 'ทุกคนที่นั่งในห้องอ่านจะเห็นหน้าจอที่คุณเลือก ระวังแชท รหัสผ่าน หรือข้อมูลส่วนตัวที่อยู่บนจอ', ok: 'เลือกจอที่จะแชร์' });
   if (ok) try { sessionStorage.setItem(k, '1'); } catch {}
   return ok;
 }
-const AV_ERR = { NotAllowedError: 'ไม่ได้รับอนุญาต — เปิดสิทธิ์ไมค์/กล้องในการตั้งค่าเบราว์เซอร์', NotFoundError: 'ไม่พบอุปกรณ์ในเครื่องนี้', NotReadableError: 'อุปกรณ์ถูกแอปอื่นใช้อยู่' };
+const AV_ERR = { NotAllowedError: 'ยังไม่ได้อนุญาต เปิดสิทธิ์ไมค์/กล้องในการตั้งค่าเบราว์เซอร์', NotFoundError: 'ไม่พบอุปกรณ์ในเครื่องนี้', NotReadableError: 'อุปกรณ์ถูกแอปอื่นใช้อยู่' };
 const denied = async kind => { try { return (await navigator.permissions?.query({ name: kind === 'mic' ? 'microphone' : 'camera' }))?.state === 'denied'; } catch { return false; } };
 const pick = (s, kind) => { const t = s?.getTracks().find(x => x.kind === kind) || null; s?.getTracks().forEach(x => x !== t && x.stop()); return t; };
 /** ขอแทร็กใหม่ · ไมค์/กล้องใช้ตัวที่เลือกไว้ (ถอดออกไปแล้ว = กลับไปใช้ตัวหลักของเครื่อง) */
@@ -477,7 +477,7 @@ function avFail(kind, e, ms = 0) {
     if (['NotAllowedError', 'NotSupportedError', 'SecurityError', 'TypeError', 'NotReadableError'].includes(e?.name)) return permSheet('scr');
   }
   if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') return permSheet(kind);
-  toast(`เปิด${AV[kind][0]}ไม่ได้: ${AV_ERR[e?.name] || 'ลองใหม่อีกครั้ง'}`);
+  toast(`เปิด${AV[kind][0]}ไม่ได้: ${AV_ERR[e?.name] || 'ลองอีกครั้ง'}`);
 }
 /** ใส่แทร็กให้ทุกการต่อ (เปิดใหม่ หรือสลับอุปกรณ์) */
 function install(kind, t) {
@@ -605,15 +605,15 @@ async function useDevice(kind, id) {
   if (av[kind] && av[kind].getSettings?.().deviceId !== id) await swap(kind); else drawRoom();
 }
 function permSheet(kind) {
-  if (!open) return toast(kind === 'scr' ? 'เบราว์เซอร์นี้แชร์จอไม่ได้ ลองเปิดใน Chrome หรือ Edge บนคอม' : `ยังใช้${kind === 'mic' ? 'ไมค์' : 'กล้อง'}ไม่ได้ — อนุญาตในการตั้งค่าก่อน`);
+  if (!open) return toast(kind === 'scr' ? 'เบราว์เซอร์นี้แชร์จอไม่ได้ ลองเปิดใน Chrome หรือ Edge บนคอม' : `ยังใช้${kind === 'mic' ? 'ไมค์' : 'กล้อง'}ไม่ได้ ต้องอนุญาตในการตั้งค่าก่อน`);
   whoFor = devFor = null; permFor = kind; drawWho();
 }
 /** แชร์จอไม่ได้ที่นี่: บอกเหตุผล + ทางที่ทำได้เลย (ส่งภาพหน้าจอ · เปิดใน Chrome/Edge) */
 function screenHelp() {
   const close = () => { permFor = null; drawRoom(); }, phone = !canScreen();
   return pop('แชร์จอจากที่นี่ไม่ได้', close, h('b', phone ? 'มือถือและไอแพดแชร์จอสดไม่ได้' : 'เบราว์เซอร์นี้ไม่ยอมให้แชร์จอ'),
-    h('p.st-how', phone ? 'เปิดห้องอ่านใน Chrome หรือ Edge บนคอมพิวเตอร์ แล้วกดแชร์จอ · จากเครื่องนี้ส่งเป็นภาพหน้าจอได้เลย'
-      : 'เปิดลิงก์ห้องนี้ใน Chrome หรือ Edge แล้วกดแชร์จออีกครั้ง · ใช้ Mac อยู่ ให้อนุญาต "การบันทึกหน้าจอ" ในการตั้งค่าระบบก่อน'),
+    h('p.st-how', phone ? 'เปิดห้องอ่านใน Chrome หรือ Edge บนคอมพิวเตอร์ แล้วกดแชร์จอ หรือส่งเป็นภาพหน้าจอจากเครื่องนี้ก็ได้'
+      : 'เปิดลิงก์ห้องนี้ใน Chrome หรือ Edge แล้วกดแชร์จออีกครั้ง ถ้าใช้ Mac ให้อนุญาต "การบันทึกหน้าจอ" ในการตั้งค่าระบบก่อน'),
     h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); pickPic(); } }, h('span', { html: ic('img') }), h('i.st-l', 'ส่งภาพหน้าจอแทน', h('small', phone ? 'เลือกภาพที่แคปไว้' : 'หรือกด Win + Shift + S แล้ววาง (Ctrl + V) ในห้องนี้'))),
     h('button', { type: 'button', onclick: async e => { if (!await copyText(location.origin + location.pathname + '#/room', e.currentTarget)) toast('คัดลอกไม่ได้'); } }, h('span', { html: ic('link') }), 'คัดลอกลิงก์ไปเปิดในคอม'),
     phone ? '' : h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); setAv('scr', true); } }, h('span', { html: SVG.scr }), 'ลองอีกครั้ง'),
@@ -622,8 +622,8 @@ function screenHelp() {
 function permView() {
   if (permFor === 'scr') return screenHelp();
   const kind = permFor, what = kind === 'mic' ? 'ไมโครโฟน' : 'กล้อง', close = () => { permFor = null; drawRoom(); };
-  const how = isNative ? `เปิด "ตั้งค่า" ของเครื่อง → แอป → SABAii → สิทธิ์ → ${what} → อนุญาต แล้วกลับมากด "ลองอีกครั้ง"`
-    : `แตะไอคอนแม่กุญแจ (หรือ ⓘ) หน้าช่องที่อยู่เว็บ → ${what} → อนุญาต แล้วกด "ลองอีกครั้ง"`;
+  const how = isNative ? `เปิด "ตั้งค่า" ของเครื่อง › แอป › SABAii › สิทธิ์ › ${what} แล้วเลือก "อนุญาต" จากนั้นกลับมากด "ลองอีกครั้ง"`
+    : `แตะไอคอนแม่กุญแจ (หรือ ⓘ) หน้าช่องที่อยู่เว็บ › ${what} แล้วเลือก "อนุญาต" จากนั้นกด "ลองอีกครั้ง"`;
   return pop(`ยังใช้${what}ไม่ได้`, close, h('b', `ยังใช้${what}ไม่ได้`), h('small', `เครื่องนี้ยังไม่อนุญาตให้ SABAii ใช้${what}`), h('p.st-how', how),
     h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); setAv(kind, true); } }, h('span', { html: kind === 'mic' ? ic('mic') : SVG.cam }), 'ลองอีกครั้ง'),
     h('button.cancel', { type: 'button', onclick: close }, 'ปิด'));

@@ -1,7 +1,7 @@
 // สมุดจด (0.10) — เขียนในสมุดเหมือนแอปโน้ต: ปากกา · ปากกาเน้น · ยางลบ · บ่วงเลือก/ย้าย/ย่อขยาย · รูปทรง · ข้อความ · รูป · เลิกทำ/ทำซ้ำ · กระดาษ 4 แบบ
 // เปลี่ยนหน้าแบบพลิกกระดาษ (ปุ่ม ‹ › · ปัดสองนิ้ว · ใช้ปากกาสไตลัสอยู่ = ปัดนิ้วเดียวได้) · ออก = หน้าเขียนย่อลงไปเป็นภาพย่อในหน้า "ทุกหน้า" ของสมุด
 // เส้น/ข้อความเก็บเป็นหน่วยหน้ากระดาษ (domain/pages.js) วาดใหม่ได้ทุกขนาดจอ · ระหว่างเขียนบันทึกเงียบ ๆ ทุก 0.4 วินาที
-import { h, put, toast, confirmBox, openModal, closeModal, onBack, pushBack, dropBack, floatLabel } from '../ui/kit.js';
+import { h, ic, put, toast, confirmBox, openModal, closeModal, onBack, pushBack, dropBack, floatLabel } from '../ui/kit.js';
 import { app, S, subj } from './shared.js';
 import { pickImage, prepareImage } from './images.js';
 import { relDay, toYMD, MONTH_SHORT, beYear } from '../domain/dates.js';
@@ -421,9 +421,9 @@ export async function openSketch(bookId, pageId = null, fromEl = null, opts = {}
   layout();
   if (fromEl && !reduced()) zoomFrom(fromEl.getBoundingClientRect());
   else requestAnimationFrame(() => ed.root?.classList.add('in'));
-  if (!pr.tipped) setTimeout(() => ed.open && toast('แตะสองนิ้ว = เลิกทำ · กดค้างที่ชิ้นไหน = จับย้าย · ปุ่ม "เพิ่ม" = แม่แบบ/ข้อความ/สติกเกอร์'), 900);
-  else if (!pr.tipped21) setTimeout(() => ed.open && toast('ใหม่: แตะสองนิ้ว = เลิกทำ · สามนิ้ว = ทำซ้ำ · เลือกแล้วมีแถบคำสั่งด้านล่าง: จัดกลุ่ม · ตำแหน่ง · เลเยอร์ · ล็อก · ครอป'), 900);
-  else if (!pr.tipped19) setTimeout(() => ed.open && toast('ใหม่: ปุ่ม "เพิ่ม" แบบ Canva · กดค้างที่ชิ้นไหนก็จับย้ายได้ · แต่งข้อความ ตัวหนา/จัดกลาง/พื้นสี'), 900);
+  if (!pr.tipped) setTimeout(() => ed.open && toast('แตะสองนิ้วเพื่อเลิกทำ · กดค้างที่ชิ้นไหนก็ย้ายได้ · แม่แบบ ข้อความ สติกเกอร์อยู่ในปุ่ม "เพิ่ม"'), 900);
+  else if (!pr.tipped21) setTimeout(() => ed.open && toast('ใหม่: แตะสองนิ้วเลิกทำ สามนิ้วทำซ้ำ · เลือกชิ้นไหนแล้วมีแถบด้านล่างให้จัดกลุ่ม จัดตำแหน่ง ล็อก หรือครอป'), 900);
+  else if (!pr.tipped19) setTimeout(() => ed.open && toast('ใหม่: ปุ่ม "เพิ่ม" แบบ Canva · กดค้างที่ชิ้นไหนก็ย้ายได้ · ข้อความทำตัวหนา จัดกลาง ใส่พื้นสีได้'), 900);
 }
 onBack(() => { if (!ed.open) return false; closeSketch(true); return true; });
 
@@ -655,9 +655,9 @@ function paintOpts() {
       h('i', { style: { '--d': (t === 'text' ? [9, 13, 18] : t === 'eraser' ? [8, 13, 19] : t === 'hl' ? [8, 12, 17] : [4, 7, 11])[i] + 'px', '--sw': t === 'eraser' ? '#fff' : col(t) } })))));
   }
   if (t === 'lasso' && !ed.sel) kids.push(h('p.sk-hint', 'แตะชิ้นไหนก็จับได้ · วนรอบเพื่อเลือกหลายชิ้น')); // เลือกอยู่ = ซ่อนแถบ ไม่บังปุ่มหมุน
-  if (t === 'eraser') kids.push(h('p.sk-hint.sm', 'ลากผ่านเส้น = ลบทั้งเส้น'));
+  if (t === 'eraser') kids.push(h('p.sk-hint.sm', 'ลากผ่านเส้นไหน ลบทั้งเส้น'));
   if (t === 'text') kids.push(h('p.sk-hint.sm.tip', 'แตะตรงไหนก็พิมพ์ได้'));
-  if (t === 'shape') kids.push(h('p.sk-hint.tip', lineish(ed.shape) ? 'ลากจากรูปทรงหนึ่งไปอีกรูป = เส้นเกาะ ย้ายแล้วตาม' : 'ลากเพื่อวาด · แตะ = วางขนาดพอดี'));
+  if (t === 'shape') kids.push(h('p.sk-hint.tip', lineish(ed.shape) ? 'ลากจากรูปทรงหนึ่งไปอีกรูป เส้นจะเกาะและย้ายตาม' : 'ลากเพื่อวาด หรือแตะเพื่อวางขนาดพอดี'));
   put(ed.opts, kids);
   ed.opts.dataset.tool = t;
 }
@@ -1312,7 +1312,7 @@ function selAction(kind, arg) {
   else if (kind === 'up' || kind === 'down') ed.page = G.restackStep(ed.page, ed.sel, kind === 'up');
   else if (kind === 'group') { ed.page = G.groupSel(ed.page, ed.sel); toast('จัดกลุ่มแล้ว · แตะชิ้นไหนก็ได้ทั้งกลุ่ม'); }
   else if (kind === 'ungroup') { ed.page = G.ungroupSel(ed.page, ed.sel); toast('แยกกลุ่มแล้ว'); }
-  else if (kind === 'lock') { ed.page = G.lockSel(ed.page, ed.sel, true); toast('ล็อกแล้ว · แตะไม่โดน ไม่เผลอย้าย · ปลดได้จากเลเยอร์'); }
+  else if (kind === 'lock') { ed.page = G.lockSel(ed.page, ed.sel, true); toast('ล็อกแล้ว แตะหรือย้ายไม่ได้จนกว่าจะปลดล็อกในเลเยอร์'); }
   else if (kind === 'unlock') ed.page = G.lockSel(ed.page, ed.sel, false);
   else if (kind === 'align') ed.page = G.alignSel(ed.page, ed.sel, arg, textH);
   else if (kind === 'dist') { if (n0 < 3) toast('เลือก 3 ชิ้นขึ้นไปเพื่อเว้นระยะเท่ากัน'); ed.page = G.distributeSel(ed.page, ed.sel, arg, textH); }
@@ -1605,7 +1605,7 @@ function paintInsert() {
   let body;
   if (tab === 'tpl') {
     const blank = G.isBlank(ed.page);
-    body = [h('p.sk-ins-tip', blank ? 'แตะแม่แบบ = หน้านี้พร้อมใช้ · แตะกล่องไหนก็พิมพ์ได้' : 'หน้านี้มีของแล้ว · แม่แบบจะเติมลงไป ไม่ทับของเดิม'),
+    body = [h('p.sk-ins-tip', blank ? 'แตะแม่แบบที่ชอบ แล้วแตะกล่องไหนก็พิมพ์ได้เลย' : 'หน้านี้มีของแล้ว · แม่แบบจะเติมลงไป ไม่ทับของเดิม'),
       h('div.sk-ins-tpls', TEMPLATES.map(t => {
         const pv = { ...G.blankPage('pv', 0, 'lined'), ...buildTemplate(t.id) };
         return h('button.sk-ins-tpl', { type: 'button', 'aria-label': 'แม่แบบ ' + t.name, onclick: () => useTemplate(t) }, thumb(pv, 150), h('b', t.name), h('small', t.hint));
@@ -1620,7 +1620,7 @@ function paintInsert() {
   } else if (tab === 'stk') {
     body = STICKERS.map(g => [h('p.sk-sub', g.name), h('div.sk-stk' + (g.text ? '.txt' : ''), g.items.map(v => h('button', { type: 'button', 'aria-label': v, onclick: () => addSticker(v, !!g.text) }, v)))]);
   } else if (tab === 'class') {
-    body = [h('p.sk-ins-tip', 'ในห้องเรียน: ครูพูดอะไรก็กลายเป็นข้อความ · ครูสั่งงาน = เพิ่มเป็นงานพร้อมกำหนดส่ง'),
+    body = [h('p.sk-ins-tip', 'ในห้องเรียน: ครูพูดอะไรก็ขึ้นเป็นข้อความ ถ้าครูสั่งงานจะเพิ่มเป็นงานพร้อมกำหนดส่ง'),
       h('div.sk-ins-imgs',
         h('button.cls', { type: 'button', onclick: () => { closeInsert(); startClass(); }, html: si('mic') + '<b>เริ่มฟังครู</b><small>ถอดเสียงเป็นข้อความสด ๆ · วางลงหน้าเมื่อไหร่ก็ได้</small>' }),
         h('button', { type: 'button', onclick: () => { closeInsert(); boardPhoto(); }, html: si('camera') + '<b>ถ่ายกระดาน</b><small>แปะเป็นรูปโพลารอยด์ต่อท้ายหน้า พร้อมเวลา</small>' })),
@@ -1734,7 +1734,7 @@ function paintMemo() {
     m.last
       ? h('div.sk-memo-btns', bt('again', '<span>ยังไม่ได้ ↺</span>', () => memoGrade(false)), bt('ok', '<span>จำได้ ✓</span>', () => memoGrade(true)))
       : h('div.sk-memo-btns', bt('soft', '<span>ปิดทั้งหมด</span>', () => memoAll(false)), bt('soft', si('eye') + '<span>เปิดทั้งหมด</span>', () => memoAll(true))),
-    m.last ? '' : h('p.sk-memo-tip', m.again.size ? `แถบสีแดง = ยังจำไม่ได้ ${m.again.size} อัน · ลองอีกรอบ` : 'นึกคำตอบในใจก่อน แล้วแตะแถบเพื่อเปิดดู'));
+    m.last ? '' : h('p.sk-memo-tip', m.again.size ? `ยังจำไม่ได้ ${m.again.size} อัน (แถบสีแดง) ลองอีกรอบ` : 'นึกคำตอบในใจก่อน แล้วแตะแถบเพื่อเปิดดู'));
 }
 function drawMemo(ctx) {
   const m = ed.memo, S1 = 1 / sc();
@@ -2041,13 +2041,13 @@ export function notesPanel(sid) {
 /** หน้ารวมของโปรเจกต์ */
 export function bookView(root, id) {
   const b = S().books.find(x => x.id === id);
-  if (!b) { shown = null; put(root, h('div.phead', h('button.iconbtn', { 'aria-label': 'กลับ', html: si('back'), onclick: () => { location.hash = '#/notebook'; } }), h('h1', 'ไม่พบสมุด'))); return; }
+  if (!b) { shown = null; put(root, h('div.phead', h('button.iconbtn', { 'aria-label': 'กลับ', html: ic('back'), onclick: () => { location.hash = '#/notebook'; } }), h('h1', 'ไม่พบสมุด'))); return; }
   const f = bookFace(b);
   if (f.subject && subjectBook(f.subject.id)?.id === b.id) { app.svTab = 'notes'; location.replace('#/subject/' + f.subject.id); return; }
   const list = app.store.pagesOf(id);
   put(root,
     h('div.phead.bk-head',
-      h('button.iconbtn', { 'aria-label': 'กลับไปสมุด', html: si('back'), onclick: () => { location.hash = '#/notebook'; } }),
+      h('button.iconbtn', { 'aria-label': 'กลับไปสมุด', html: ic('back'), onclick: () => { location.hash = '#/notebook'; } }),
       h('span'), h('button.iconbtn', { 'aria-label': 'ตั้งค่าสมุด', html: si('more'), onclick: () => bookMenu(b) })),
     h('div.sv-hero', h('span.sv-book', { style: { '--c': f.color } }),
       h('div', h('small', f.subject ? `โปรเจกต์ · ${f.subject.name}` : 'โปรเจกต์'), h('h1', f.title), h('p', `${list.length} หน้า · แก้ล่าสุด ${fmtDay(b.updated_at)}`))),
