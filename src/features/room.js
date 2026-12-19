@@ -523,14 +523,40 @@ const rsvpBtns = (c, cls = 'rm-rsvp') => h('div.' + cls,
 /** 0.66 สตอรี่งานใหม่ (แตะวงของเพื่อนใต้ชื่อห้อง) — ทีละชิ้นเต็มจอ: รูปกระดานตามจริง · ส่งแล้ว / ใส่งานฉัน / ถามคนโพสต์
  *  แตะครึ่งขวา = ชิ้นต่อไป · ครึ่งซ้าย = ย้อน · ดูแล้วนับว่าเห็นแล้ว (วงเป็นสีเทา) · ชิ้นสุดท้ายแตะต่อ = ปิด */
 const since = t => { const min = Math.max(1, Math.round((Date.now() - Date.parse(t)) / 60e3)); return min < 60 ? `${min} นาที` : min < 1440 ? `${Math.round(min / 60)} ชม.` : `${Math.round(min / 1440)} วัน`; };
-function storyViewer(cards, room, start = 0) {
+/* 0.67 แถบเวลาแบบ IG: แต่ละชิ้นค้างไว้ไม่กี่วินาทีแล้วไปต่อเอง (เส้นบนสุดค่อย ๆ เต็ม) · จบคนนี้ = ไปวงของเพื่อนคนถัดไป
+ *  แตะค้าง = หยุด (ปล่อย = ไปต่อ) · หยุดเองตอนรูปยังโหลด / กำลังบันทึก / สลับแอป · รูปกระดาน 7 วิ · โน้ตยาวขึ้นตามความยาว */
+const storyMs = c => c.photo ? 7000 : Math.max(5000, Math.min(9000, 4000 + `${c.title || ''}${c.note || ''}`.length * 45));
+function storyViewer(cards, room, start = 0, next = null) {
   const user = cloud()?.user()?.id;
   let index = Math.max(0, Math.min(start, cards.length - 1)), saving = false, closed = false;
+  let elapsed = 0, last = 0, raf = 0, held = false, downAt = 0, longHold = false;
   const body = h('div.sy-v');
-  const modal = openModal({ title: room.name, label: 'งานใหม่ของเพื่อน', body, onClose: () => { closed = true; rerender(); } });
+  const modal = openModal({ title: room.name, label: 'งานใหม่ของเพื่อน', body, onClose: () => { closed = true; cancelAnimationFrame(raf); rerender(); } });
   modal.box.classList.add('rm-story-modal');
   const current = id => rm.view?.room.id === room.id && cloud()?.user()?.id === user ? rm.view.cards.find(c => c.id === id && stateOf(c) === 'live') : null;
-  const go = n => { if (saving || closed) return; if (n >= cards.length) return modal.close(true); index = Math.max(0, n); render(); };
+  const go = n => {
+    if (saving || closed) return;
+    if (n >= cards.length) { const nx = next?.(); if (!nx) return modal.close(true); cards = nx.cs; next = nx.next; n = nx.start; }
+    index = Math.max(0, n); elapsed = 0; render();
+  };
+  const loading = () => { const ph = body.querySelector('.sy-ph'); return !!ph && ph.classList.contains('ld-img') && !ph.style.backgroundImage; };
+  const tick = t => {
+    if (closed) return;
+    const dt = last ? Math.min(t - last, 100) : 0; last = t;
+    const on = !held && !saving && !document.hidden && !loading() && document.body.contains(body) && !document.querySelector('.confirm');
+    if (on) elapsed += dt;
+    const dur = storyMs(cards[index]), fill = body.querySelector('.sy-bars i.cur > b');
+    if (fill) fill.style.transform = `scaleX(${Math.min(1, elapsed / dur)})`;
+    body.classList.toggle('paused', !on); body.classList.toggle('held', held && Date.now() - downAt > 300); // แตะค้าง = ซ่อนปุ่มให้เห็นรูปเต็ม ๆ แบบ IG
+    if (elapsed >= dur) go(index + 1);
+    raf = requestAnimationFrame(tick);
+  };
+  // แตะค้างบนรูป = หยุดดู · ค้างเกิน 0.3 วิ ไม่นับเป็นการแตะเลื่อน
+  body.addEventListener('pointerdown', e => { if (!e.target.closest('.sy-stage')) return; held = true; downAt = Date.now(); longHold = false; });
+  const up = () => { if (!held) return; held = false; longHold = Date.now() - downAt > 300; };
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) body.addEventListener(ev, up);
+  body.addEventListener('contextmenu', e => { if (e.target.closest('.sy-stage')) e.preventDefault(); });
+  const tap = n => () => { if (longHold) { longHold = false; return; } go(n); };
   async function markDone(c) {
     if (saving || myDone(c)) return;
     saving = true; render();
@@ -547,14 +573,14 @@ function storyViewer(cards, room, start = 0) {
     let ph = '';
     if (c.photo) { ph = photoInto(h('span.sy-ph'), c.photo, true); if (!photos.get(c.photo)) warmPhoto(c.photo, true).then(() => { if (ph.isConnected) photoInto(ph, c.photo, true); if (!photoWait.has(c.photo)) ph.classList.remove('ld-img'); }); }
     put(body,
-      h('div.sy-bars', { 'aria-hidden': 'true' }, cards.map((_, k) => h('i' + (k < index ? '.on' : k === index ? '.cur' : '')))),
+      h('div.sy-bars', { 'aria-hidden': 'true' }, cards.map((_, k) => h('i' + (k < index ? '.on' : k === index ? '.cur' : ''), h('b', { style: k === index ? { transform: `scaleX(${Math.min(1, elapsed / storyMs(cards[index]))})` } : {} })))),
       h('div.sy-top', by ? face(by, 34, false) : '', h('span.sy-who', h('b', who), h('small', [c.created_at ? since(c.created_at) : '', room.name].filter(Boolean).join(' · '))),
         h('span.sy-count', { role: 'status' }, `${index + 1}/${cards.length}`),
         h('button.sy-x', { type: 'button', 'aria-label': 'ปิด', html: ic('close'), onclick: () => modal.close(true) })),
       h('div.sy-stage' + (c.photo ? '' : '.txt'),
         c.photo ? ph : h('div.sy-note', h('b', c.title), c.note ? h('p', c.note) : ''),
-        h('button.sy-prev', { type: 'button', 'aria-label': 'งานก่อนหน้า', disabled: !index, onclick: () => go(index - 1) }),
-        h('button.sy-next', { type: 'button', 'aria-label': index + 1 === cards.length ? 'ปิด' : 'งานถัดไป', onclick: () => go(index + 1) })),
+        h('button.sy-prev', { type: 'button', 'aria-label': 'งานก่อนหน้า', onclick: () => { if (longHold) { longHold = false; return; } if (index) go(index - 1); else { elapsed = 0; render(); } } }),
+        h('button.sy-next', { type: 'button', 'aria-label': index + 1 === cards.length && !next ? 'ปิด' : 'งานถัดไป', onclick: tap(index + 1) })),
       h('div.sy-info',
         h('div.sy-chips', c.subject ? h('span.sy-sj', { style: { '--c': s?.color || '#6B8CFF' } }, c.subject.replace(/^ภาษา/, '')) : '', due ? h('span.sy-due' + (due.hot ? '.hot' : ''), due.text) : ''),
         c.photo ? h('h3.sy-title', c.title) : '',
@@ -567,6 +593,7 @@ function storyViewer(cards, room, start = 0) {
   }
   render();
   body.querySelector('.sy-x')?.focus({ preventScroll: true });
+  raf = requestAnimationFrame(tick);
 }
 
 /** 0.66 วงสตอรี่ใต้ชื่อห้อง (แทนแถบ "งานใหม่ N ชิ้น ▶ ดู"): หนึ่งวงต่อเพื่อนหนึ่งคนที่โพสต์งานใน 7 วัน
@@ -577,12 +604,14 @@ function storyRings(v) {
   for (const c of recentCards(v)) { const k = c.by_id || c.by || '?'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
   const list = [...groups.values()].map(cs => ({ cs, un: cs.filter(c => !seen.has(c.id)).length, at: cs.at(-1).created_at }))
     .sort((a, b) => (!!b.un - !!a.un) || String(b.at).localeCompare(String(a.at))).slice(0, 12);
-  const ring1 = ({ cs, un }) => {
+  const startOf = cs => Math.max(0, cs.findIndex(x => !seen.has(x.id)));
+  const from = i => i < list.length ? { cs: list[i].cs, start: startOf(list[i].cs), next: () => from(i + 1) } : null; // ดูจบคนนี้ → คนถัดไปทางขวา
+  const ring1 = ({ cs, un }, i) => {
     const c = cs.at(-1), m = c.by_id ? memberById(c.by_id) : null, name = m?.name || c.by || 'เพื่อน';
     const inner = c.photo ? photoInto(h('span.sy-in.ph'), c.photo) : m ? face(m, 56, false) : h('span.sy-in', name.slice(0, 1));
-    return h('button.sy-ring', { type: 'button', 'data-by': c.by_id || '', onclick: () => storyViewer(cs, v.room, Math.max(0, cs.findIndex(x => !seen.has(x.id)))),
+    return h('button.sy-ring', { type: 'button', 'data-by': c.by_id || '', onclick: () => storyViewer(cs, v.room, startOf(cs), () => from(i + 1)),
       'aria-label': `${name} โพสต์งาน ${cs.length} ชิ้น${un ? ` · ยังไม่ได้ดู ${un}` : ''}` },
-      h('span.sy-r' + (un ? '.new' : ''), inner, un ? h('b.sy-n', String(Math.min(un, 9))) : ''), h('small', name));
+      h('span.sy-r' + (un ? '.new' : ''), inner), h('small', name)); // 0.67 เจ้าของ: ไม่ต้องมีตัวเลขมุมวง (วงสีบอกอยู่แล้ว)
   };
   return h('div.rm-sto', list.map(ring1),
     h('button.sy-ring.sy-inv', { type: 'button', onclick: () => inviteSheet(), 'aria-label': 'ชวนเพื่อนเข้าห้อง' }, h('span.sy-r', h('span.sy-in', { html: ic('plus') })), h('small', 'ชวนเพื่อน')));
@@ -736,17 +765,17 @@ function post(c, v) {
       isNew(c) && !newSeen()[v.room.id]?.includes(c.id) ? h('span.rp-new', 'ใหม่') : ''),
     c.photo ? h('div.rm2-pimg.rp-img', { ...open, 'aria-label': c.title + ' · ดูงาน' }, photoInto(h('span.rm2-pi'), c.photo), dueTag ? h('span.rm2-due' + (late || due?.hot ? '.late' : ''), dueTag) : '')
       : h('div.rp-note', { ...open, 'aria-label': c.title + ' · ดูงาน' }, dueTag ? h('span.rp-ndue' + (late || due?.hot ? '.late' : ''), dueTag) : '', h('b', c.title), c.note ? h('p', c.note) : ''),
+    c.photo ? h('div.rp-title', open, h('b', c.title)) : '',
+    !isEvent(c) ? h('p.rp-sent', doneBy.length ? [h('span.rm-faces', doneBy.slice(0, 3).map(m => face(m, 18, false))),
+      h('span', `${doneBy.slice(0, 2).map(m => m.me ? 'ฉัน' : m.name).join(', ')}${doneBy.length > 2 ? ` และอีก ${doneBy.length - 2} คน` : ''} ส่งแล้ว`)]
+      : h('span.muted', `ยังไม่มีใครส่ง · ทั้งห้อง ${all} คน`)) : h('p.rp-sent', h('span', `ไปแน่ ${(c.going || []).length} คน`)),
     h('div.rp-acts',
-      btn('.talk', { onclick: () => openCardTalk(c), 'aria-label': 'คุยใต้งานนี้' }, ic('chat')),
+      btn('.talk', { onclick: () => openCardTalk(c), 'aria-label': 'คุยใต้งานนี้ · ตอบกลับ' }, ic('chat')),
       isEvent(c) ? '' : btn('.done' + (done ? '.on' : ''), { onclick: () => toggleDone(c), 'aria-pressed': String(done), 'aria-label': done ? 'ส่งแล้ว · แตะเพื่อยกเลิก' : 'ฉันส่งแล้ว' }, ic('check')),
       h('a.rp-b.line', { href: lineShare(c), target: '_blank', rel: 'noopener', 'aria-label': 'ส่งงานนี้ใน LINE' }, h('span', { html: ic('share') })),
       isEvent(c) ? rsvpBtns(c, 'rp-rsvp')
         : h('button.rp-mine' + (mine ? '.on' : ''), { type: 'button', disabled: mine, onclick: () => addToMine(c) }, mine ? '✓ ในงานฉัน' : '+ ใส่งานฉัน')),
-    c.photo ? h('div.rp-title', open, h('b', c.title)) : '',
-    !isEvent(c) ? h('p.rp-sent', doneBy.length ? [h('span.rm-faces', doneBy.slice(0, 3).map(m => face(m, 20, false))),
-      h('span', `${doneBy.slice(0, 2).map(m => m.me ? 'ฉัน' : m.name).join(', ')}${doneBy.length > 2 ? ` และอีก ${doneBy.length - 2} คน` : ''} ส่งแล้ว`)]
-      : h('span.muted', `ยังไม่มีใครส่ง · ทั้งห้อง ${all} คน`)) : h('p.rp-sent', h('span', `ไปแน่ ${(c.going || []).length} คน`)),
-    talkLine(c, false, true));
+    talkLine(c)); // 0.67 บรรทัดคุยขึ้นเฉพาะตอนมีคนคุยแล้ว (ปุ่มคุยอยู่ในแถวปุ่ม)
 }
 
 /* ---- 0.66 แท็บ คน: รายชื่อธรรมดาแบบแอปทั่วไป · แถวแรก = ชวนเพื่อนเข้าห้อง · หัวห้องและทีม / สมาชิก ---- */
