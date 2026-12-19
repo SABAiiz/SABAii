@@ -6311,7 +6311,7 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .rm-join0 h2 { margin: 0 0 30px; font: 800 30px/1.22 var(--disp); color: #0B1B4D; letter-spacing: -.3px; }
 .rm-join0 p { margin: 0 0 26px; max-width: 330px; font: 500 15px/1.55 var(--disp); color: var(--text-2); }
 .rm-join0 .rm-err { margin: -14px 0 14px; color: var(--danger, #D92D20); }
-.rm-join0 .btn { width: 100%; max-width: 380px; height: 56px; min-height: 0; padding: 0 20px; line-height: 56px; display: block; flex: none; border-radius: 28px; font: 700 16.5px var(--disp); border: 0; }
+.rm-join0 .btn { width: 220px; max-width: 100%; height: 52px; min-height: 0; padding: 0 20px; line-height: 52px; display: block; flex: none; border-radius: 26px; font: 700 16px var(--disp); border: 0; }
 .rm-j0go { background: #0B1B4D; color: #fff; }
 .rm-j0new { margin-top: 12px; background: #fff; color: #0B1B4D; box-shadow: 0 1px 0 rgba(11,27,77,.04); }
 .rm-join0 small { margin-top: 18px; font: 500 13px var(--disp); color: var(--text-2); }
