@@ -10,6 +10,8 @@ import { addTask, addNote, editTask, miniOf, viewPhoto } from './add.js';
 import { finish } from './home.js';
 import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
+import { hubRooms, hubLogo, hubPhoto } from './room.js';
+import { withPhoto } from './account.js';
 
 const tv = { filter: 'all', subj: '', q: '', y: 0, back: false, lateOpen: false };
 // 0.50.24 อนิเมชัน: reflow = เพิ่งกดชิปวิชา/ตัวกรอง → การ์ดชุดใหม่เด้งเข้าทีละใบ (ข้อมูลเปลี่ยนเฉย ๆ ไม่เล่น กันกระพริบ) · flip = งานที่เพิ่งติ๊ก/ย้อน → เล่นท่าจบบนการ์ดใบใหม่
@@ -178,6 +180,60 @@ const PROMOS = [
   { id: 'notify', from: 'จาก SABAii', title: 'เปิดแจ้งเตือน ก่อนวันส่ง', cta: 'ตั้งค่า', img: 'assets/promo/app-notify.webp', color: '#FF8A4C', go: () => { location.hash = '#/me'; } },
   { id: 'book', from: 'จาก SABAii', title: 'สมุดโน้ต ทุกวิชา', cta: 'เปิดสมุด', img: 'assets/promo/app-book.webp', color: '#A35CFF', go: () => { location.hash = '#/notebook'; } },
 ];
+
+/* ── 0.70 คลัง = ศูนย์กลาง (เจ้าของ: "มันเป็นเหมือนศูนย์กลางอะ" + ภาพหน้าค้นหาของ Pinterest/Dime · mockups/sabaii-klang-center.jpg)
+   ปกใหญ่เต็มกว้าง (ของจาก SABAii: ฟีเจอร์ใหม่/วิธีใช้ · ช่องโฆษณาในอนาคต) มีช่องค้นลอยบนปก → กล่องประตูทุกแหล่ง (ของฉัน · ทุกห้อง · แตะห้อง = ไปหน้าห้อง)
+   → แถวละแหล่งแบบ "ไอเดียสำหรับคุณ" (รูปสูง 4 ใบติดกัน · แหล่งที่มีของใหม่ล่าสุดขึ้นก่อน) → บอร์ดเดิม "ของที่จดไว้ทั้งหมด" */
+const COVERS = [
+  { kick: 'ใหม่ในห้อง', title: 'สตอรี่งานจากเพื่อน', img: 'class', go: () => { location.hash = '#/room'; } },
+  { kick: 'วิธีใช้', title: 'ถ่ายกระดาน แอปเตือนให้', img: 'chalk', go: () => addTask('camera') },
+  { kick: 'วิธีใช้', title: 'เขียนโน้ตยาว เก็บไว้ในคลัง', img: 'notes', go: () => createMenu() },
+  { kick: 'วิธีใช้', title: 'เปิดแจ้งเตือน ก่อนวันส่ง', img: 'desk', go: () => { location.hash = '#/me'; } },
+  { kick: 'ชวนเพื่อน', title: 'ชวนทั้งห้องมาจดด้วยกัน', img: 'board', go: () => { location.hash = '#/room'; } },
+];
+let coverAt = 0, coverTimer = 0;
+// ห้องโหลดเสร็จ (เปิดแอปมาที่คลังเลย) → วาดแถวห้องใหม่ · ยกเว้นตอนพิมพ์ค้นหาอยู่
+app.onRoomData = () => { if (/^#\/?tasks/.test(location.hash) && !tv.sopen && !tv.q && document.querySelector('.hb')) app.refresh(); };
+function cover() {
+  const slides = COVERS.map((c, i) => h('button.hb-slide', { type: 'button', onclick: c.go, 'aria-label': `${c.kick} · ${c.title}`, style: { backgroundImage: `url(assets/klang/cover-${c.img}.jpg)` } },
+    h('span.hb-ct', h('small', c.kick), h('b', c.title))));
+  const track = h('div.hb-track', slides), dots = h('div.hb-dots', { 'aria-hidden': 'true' }, COVERS.map((_, i) => h('i' + (i === coverAt ? '.on' : ''))));
+  const go = (i, smooth = true) => { coverAt = (i + COVERS.length) % COVERS.length; track.scrollTo({ left: coverAt * track.clientWidth, behavior: smooth && !calm() ? 'smooth' : 'auto' }); };
+  track.addEventListener('scroll', () => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== coverAt) { coverAt = i; [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i)); } }, { passive: true });
+  let hold = 0; track.addEventListener('pointerdown', () => { hold = Date.now(); }, { passive: true });
+  clearInterval(coverTimer);
+  coverTimer = setInterval(() => { if (!track.isConnected) return clearInterval(coverTimer); if (document.hidden || Date.now() - hold < 8000 || calm()) return; go(coverAt + 1); }, 5000);
+  requestAnimationFrame(() => go(coverAt, false));
+  const search = h('div.hb-search', h('button.hb-sq', { type: 'button', onclick: () => { tv.sopen = true; app.refresh(); requestAnimationFrame(() => document.getElementById('kl-q')?.focus()); } },
+    h('span', { html: ic('search') }), 'ค้นหาในคลัง'), h('button.hb-plus', { type: 'button', 'aria-label': 'สร้างใหม่', html: ic('plus'), onclick: createMenu }));
+  return h('section.hb-cover', { 'aria-label': 'จาก SABAii' }, track, search, dots);
+}
+const toBoard = () => document.getElementById('kl-all')?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
+const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+function hubTop(all) {
+  const rooms = hubRooms(), name = S().prefs.display_name || 'ฉัน';
+  const doors = [h('button.hb-door', { type: 'button', onclick: toBoard }, withPhoto(h('span.hb-dic.me', name.slice(0, 1))), h('span', 'ของฉัน'))];
+  for (const r of rooms.slice(0, 5)) doors.push(h('button.hb-door', { type: 'button', onclick: () => { location.hash = '#/room/' + r.id; } }, hubLogo(r.room, 'span.rlogo.hb-dic'), h('span', r.name)));
+  if (doors.length < 6) doors.push(h('button.hb-door', { type: 'button', onclick: () => { location.hash = '#/room'; } }, h('span.hb-dic.add', { html: ic('plus') }), h('span', rooms.length ? 'ห้องใหม่' : 'เข้าห้อง')));
+  // แถวละแหล่ง: ที่ฉันจด + ห้องละแถว (ต้องมีอย่างน้อย 2 ชิ้น) · เรียงตามของใหม่ล่าสุด
+  const stamp = x => Date.parse(x.created_at || '') || 0;
+  const mine = [...all].sort((a, b) => stamp(b) - stamp(a)).slice(0, 4);
+  const rows = [];
+  if (mine.length >= 2) rows.push({ at: stamp(mine[0]), kick: 'ที่ฉันจด', name: 'ล่าสุด', more: toBoard, cells: mine.map(x => {
+    const img = notesOf(x.id).find(n => n.kind === 'image' && n.blob), open = () => openTask(x.id);
+    return img ? h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': x.title, style: { backgroundImage: `url("${urlOf(img, true)}")` } })
+      : h('button.hb-cell.t', { type: 'button', onclick: open }, h('span', x.title));
+  }) });
+  for (const r of rooms) if (r.cards.length >= 2) rows.push({ at: r.at, kick: 'จากห้อง', name: r.name, more: () => { location.hash = '#/room/' + r.id; }, cells: r.cards.slice(0, 4).map(c => {
+    const open = () => { location.hash = `#/room/${r.id}/talk/${c.id}`; };
+    return c.photo ? hubPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': c.title }), c.photo) : h('button.hb-cell.t', { type: 'button', onclick: open }, h('span', c.title));
+  }) });
+  rows.sort((a, b) => b.at - a.at);
+  return h('div.hb', cover(), h('nav.hb-doors', { 'aria-label': 'แหล่งของที่จด' }, doors),
+    rows.slice(0, 4).map(rw => h('section.hb-row',
+      h('div.hb-rh', h('button.hb-rt', { type: 'button', onclick: rw.more }, h('small', rw.kick), h('b', rw.name)), h('button.hb-more', { type: 'button', 'aria-label': `ดูทั้งหมด · ${rw.name}`, html: ARROW, onclick: rw.more })),
+      h('div.hb-strip', { style: { '--n': rw.cells.length } }, rw.cells))));
+}
 export function tasksView(root) {
   const t = today(), all = live(), k = norm(tv.q).trim();
   const unsent = all.filter(x => x.status !== 'done'), sent = all.filter(x => x.status === 'done');
@@ -201,7 +257,7 @@ export function tasksView(root) {
   const cols = h('div.kl-cols' + (!root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : ''), h('div.kl-col'), h('div.kl-col'));
   // 0.53.65 เล่นท่าเข้าเฉพาะการ์ดจอแรก (10 ใบแรก) · ใบที่อยู่นอกจอไม่เล่น (มองไม่เห็นอยู่แล้ว) — เดิมทุกใบเล่นพร้อมกัน งานเยอะ = เปิดหน้าคลังช้า
   const items = withAds(list), tok = ++drawTok;
-  if (!k && list.length) PROMOS.forEach((pr, j) => { const at = 3 + j * 8; if (at <= items.length) items.splice(at, 0, { promo: pr }); });
+  // 0.70 ประกาศของแอปย้ายขึ้นปกใหญ่ด้านบน (เจ้าของ: ปกนำเสนอของจาก SABAii) · บอร์ดมีแต่ของที่จด
   const mk = (it, i) => { const c = it.promo ? promoCard(it.promo) : it.ad ? adCard(it.ad) : pinCard(it.x, t, i < 4); c.dataset.k = i; if (i < 10) c.style.setProperty('--i', i); else c.classList.add('kl-still'); return c; };
   // 0.53.65 เพิ่งแตะเข้าหน้าคลัง (ไม่ใช่กลับจากหน้างาน/ข้อมูลเปลี่ยน) = วาด 12 ใบแรกก่อน (เต็มจอแล้ว) · ที่เหลือทยอยต่อทีละ 24 ใบหลังจอขึ้น
   //   เดิมสร้าง + จัดหน้าการ์ดทุกใบก่อนจอขึ้น งานร้อยกว่างาน = แตะแล้วค้างเกือบวินาที
@@ -217,14 +273,13 @@ export function tasksView(root) {
     ? h('header.kl-sbar', h('label.kl-sfield', h('span', { html: ic('search') }), q,
         tv.q ? h('button.kl-sclear', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { tv.q = ''; app.refresh(); } }) : ''),
       h('button.kl-scancel', { type: 'button', onclick: () => { tv.q = ''; tv.sopen = false; app.refresh(); } }, 'ยกเลิก'))
-    : h('header.kl-sbar.kl-head', h('h1.kl-htitle', { 'aria-label': 'SABAii · คลัง' }, h('span', 'SABAii')),
-      h('button.kl-hbtn', { type: 'button', 'aria-label': 'ค้นหาในคลัง', html: ic('search'), onclick: () => { tv.sopen = true; app.refresh(); requestAnimationFrame(() => document.getElementById('kl-q')?.focus()); } }),
-      h('button.kl-hbtn', { type: 'button', 'aria-label': 'สร้างใหม่', html: ic('plus'), onclick: createMenu }));
+    : hubTop(all);
 
   // 0.58 แถวเดียวบนสุด (เจ้าของวง "ด้านบนไม่สวย"): สถานะ + วิชา เป็นแท็บตัวหนังสือแถวเดียวกัน ขีดเส้นใต้อันที่เลือก · ไม่มีกล่อง ไม่มีตัวเลข ไม่มีไล่สี
   const tabs = [...FILTERS.map(([key, label]) => ({ on: !tv.subj && tv.filter === key, label, go: () => { tv.filter = key; tv.subj = ''; } })),
     ...subs.map(s2 => ({ on: tv.subj === s2.id, label: nameOf(s2), go: () => { tv.subj = s2.id; tv.filter = 'all'; } }))];
   put(root, h('div.kl-wrap.kb', { 'data-art': 'pin' }, bar,
+    searching ? '' : h('h2.hb-allh', { id: 'kl-all' }, 'ของที่จดไว้ทั้งหมด'),
     h('nav.kl-tabs', { 'aria-label': 'กรองงาน' }, tabs.map(tb => h('button', { type: 'button', 'aria-pressed': String(tb.on),
       onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (!tb.on) { reflow = true; tb.go(); app.refresh(); } } }, tb.label))),
     k ? h('p.kl-found', `เจอ ${list.length} งาน สำหรับ “${tv.q.trim()}”`) : '',
@@ -236,7 +291,7 @@ export function tasksView(root) {
         : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : 'ส่งครบทุกงานแล้ว เก่งมาก'))));
   lastF = fIdx;
   const tabBox = root.querySelector('.kl-tabs'); if (tabBox && chipScroll) tabBox.scrollLeft = chipScroll; // 0.64 แถบใหม่เริ่มที่ 0 อยู่แล้ว · ไม่ตั้ง = ไม่บังคับคำนวณหน้ากลางคัน
-  requestAnimationFrame(() => { tabBox?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); lastCols.forEach(place); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
+  requestAnimationFrame(() => { { const b = tabBox?.querySelector('[aria-pressed="true"]'); if (b) { const L = b.offsetLeft, R = L + b.offsetWidth; if (L < tabBox.scrollLeft) tabBox.scrollLeft = L - 8; else if (R > tabBox.scrollLeft + tabBox.clientWidth) tabBox.scrollLeft = R - tabBox.clientWidth + 8; } } /* 0.70 เลื่อนแค่แถบแท็บ (scrollIntoView ดึงทั้งหน้าลงมาที่แท็บ ซึ่งตอนนี้อยู่ใต้ปก) */ lastCols.forEach(place); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
   let i = firstN;
   const more = () => {
     if (tok !== drawTok || !cols.isConnected) return; // วาดหน้าใหม่ไปแล้ว / ออกจากหน้า = เลิก

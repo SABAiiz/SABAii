@@ -6388,3 +6388,45 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .chx-acts2 .rp-mine { height: 32px; padding: 0 13px; border-radius: 16px; background: #0B1B4D; color: #fff; font: 700 13.5px var(--disp); }
 .chx-acts2 .rp-mine.on { background: #EEEAFD; color: #5A47C8; opacity: 1; }
 .chx-acts2 .rp-rsvp { display: flex; gap: 6px; }
+
+/* ================= 0.70 คลัง = ศูนย์กลาง: ปกใหญ่ + ประตูแหล่ง + แถวละแหล่ง (mockups/sabaii-klang-center.jpg) ================= */
+.hb { margin: 0 -8px; }
+.hb-cover { position: relative; height: min(400px, 52vh); background: #E7E2F5; width: 100vw; max-width: 560px; margin-left: calc(50% - min(50vw, 280px)); }
+.hb-track { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.hb-track::-webkit-scrollbar { display: none; }
+.hb-slide { flex: 0 0 100%; height: 100%; scroll-snap-align: start; background-size: cover; background-position: center; position: relative; display: block; border-radius: 0; }
+.hb-ct { position: absolute; left: 24px; right: 24px; top: 52%; transform: translateY(-50%); text-align: center; color: #fff; text-shadow: 0 1px 14px rgba(0,0,0,.5), 0 0 2px rgba(0,0,0,.3); }
+.hb-ct small { display: block; font: 500 16px var(--disp); }
+.hb-ct b { display: block; font: 700 28px/1.25 var(--disp); letter-spacing: -.01em; text-wrap: balance; }
+.hb-search { position: absolute; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top, 0px)); display: flex; align-items: center; height: 52px; border-radius: 18px; background: rgba(255,255,255,.96); box-shadow: 0 4px 18px rgba(11,27,77,.14); }
+.hb-sq { flex: 1; height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 16px; color: #8A85A6; font: 500 16px var(--disp); text-align: left; }
+.hb-sq span { display: grid; color: var(--kl-ink); } .hb-sq svg { width: 21px; height: 21px; }
+.hb-plus { width: 44px; height: 44px; margin-right: 4px; border-radius: 14px; display: grid; place-items: center; color: var(--kl-ink); }
+.hb-plus svg { width: 22px; height: 22px; } .hb-plus:active { background: #EFEBFA; }
+.hb-dots { position: absolute; left: 0; right: 0; bottom: -22px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.hb-dots i { width: 7px; height: 7px; border-radius: 50%; background: #CFC8E6; transition: background .2s; }
+.hb-dots i.on { background: var(--kl-ink); }
+.hb-doors { margin: 38px 16px 6px; padding: 18px 6px; border-radius: 22px; background: #fff; display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 16px; }
+.hb-door { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0 4px; font: 600 14px var(--disp); color: var(--kl-ink); }
+.hb-door > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-door:active .hb-dic { transform: scale(.94); }
+.hb-dic { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; position: relative; flex: none; transition: transform .15s; font: 700 22px var(--disp); color: #fff; }
+.hb-dic.me { background: linear-gradient(135deg, #6F7CF6, #E58FB4 60%, #F2A97A); }
+.hb-dic.me img, .hb-dic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hb-dic.add { background: #EFEBFA; color: var(--kl-ink); } .hb-dic.add svg { width: 24px; height: 24px; }
+.rlogo.hb-dic { background: linear-gradient(135deg, var(--ta), var(--tb)); }
+.rlogo.hb-dic i { font-style: normal; font-size: 22px; display: grid; place-items: center; } .rlogo.hb-dic i svg { width: 26px; height: 26px; }
+.hb-row { margin-top: 12px; }
+.hb-rh { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 10px; }
+.hb-rt { text-align: left; min-width: 0; color: var(--kl-ink); }
+.hb-rt small { display: block; font: 500 13px var(--disp); color: #6B6790; }
+.hb-rt b { display: block; font: 700 17px/1.3 var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-more { width: 44px; height: 44px; border-radius: 14px; background: #fff; display: grid; place-items: center; color: var(--kl-ink); flex: none; }
+.hb-more svg { width: 20px; height: 20px; }
+.hb-strip { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; margin: 0 4px; border-radius: 16px; overflow: hidden; }
+.hb-cell { height: 170px; background: #E7E2F5 center/cover; display: block; border-radius: 0; }
+.hb-cell.t { background: #fff; display: flex; align-items: center; justify-content: center; padding: 8px; text-align: center; color: var(--kl-ink); font: 700 15px/1.3 var(--disp); }
+.hb-cell.t span { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.hb-cell.ld-img { animation: hbPulse 1.2s ease-in-out infinite alternate; }
+@keyframes hbPulse { to { background-color: #F3F0FB; } }
+.hb-allh { font: 700 22px var(--disp); color: var(--kl-ink); padding: 26px 8px 2px; letter-spacing: -.01em; }

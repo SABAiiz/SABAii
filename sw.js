@@ -1,6 +1,6 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.67.2';
+const CACHE = 'sabaii-v0.70.0';
 const FONTS = 'sabaii-fonts'; // ฟอนต์เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
 // 0.64 ฟอนต์อยู่ในแอปเอง (assets/fonts/ ชื่อไฟล์ไม่ซ้ำตามเนื้อไฟล์) · Anuphan ไทย+ละตินติดตั้งพร้อมแอป (SHELL) · ที่เหลือเก็บเมื่อหน้าใช้จริง
 const FONT_DIR = new URL('./assets/fonts/', self.location.href).href;
@@ -18,6 +18,7 @@ const SHELL = [
   ...['room', 'shoot', 'notify', 'book'].map(n => `./assets/promo/app-${n}.webp`),
   ...['board', 'chalk', 'notes', 'sticky'].map(n => `./assets/landing/photos/${n}.jpg`),
   ...['sheet', 'chalk', 'math'].map(n => `./assets/room/${n}.webp`),
+  ...['class', 'chalk', 'notes', 'desk', 'board'].map(n => `./assets/klang/cover-${n}.jpg`),
 ];
 const root = new URL('./', self.location.href);
 const index = new URL('./index.html', root).href;
