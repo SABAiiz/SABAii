@@ -108,7 +108,7 @@ function pinCard(x, t, first) {
   const notes = notesOf(x.id), img = notes.find(n => n.kind === 'image' && n.blob);
   const sname = nameOf(s) || 'ไม่ระบุวิชา';
   const chip = h('span.kl-chip.tn-' + ch.tone, ch.tone === 'done' ? [h('span', { html: ic('check') }), ch.text] : ch.text);
-  let media, prev = '';
+  let media;
   if (img) {
     const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
     media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.4)) } }, im, chip);
@@ -116,7 +116,6 @@ function pinCard(x, t, first) {
     if (im.complete) im.classList.add('in');
     media.dataset.note = img.id;
   } else {
-    // 0.57.17 ไม่มีรูป: ชื่ออยู่ใต้ป้ายแล้ว เหลือแค่โน้ตตัวอย่าง · media = แผ่นใสคลุมทั้งการ์ด (พื้นที่กด + ที่ลงตราปั๊ม)
     const pv = previewOf(x, notes), tl = Math.min(3, Math.ceil(x.title.length / 13));
     // 0.58 การ์ดทรงตั้งแบบพิน Pinterest (เจ้าของ: "การ์ดเราก็เท่าเดิม อยากได้แบบเขาเลย") · สูงต่างกันตามงาน ไม่เตี้ยแบนอีก
     const sh = PIN_SHAPES[Math.round(shapeOf(x.id) * 7) % PIN_SHAPES.length] + (pv.n > 1 ? .18 : pv.text ? .1 : 0);
@@ -126,19 +125,16 @@ function pinCard(x, t, first) {
   }
   const nn = img ? notes.filter(n => n.kind === 'text' && n.text?.trim()).length : 0;
   const open = () => openTask(x.id);
-  const el = h('div.kl-card.kl-pin' + (img ? '' : '.is-note') + (done ? '.is-done' : '') + (x.id === flip ? (done ? '.just-done' : '.just-undone') : ''), { 'data-id': x.id, 'data-fk': 'k' + x.id, 'data-tone': ch.tone });
+  const el = h('div.kl-card.kl-pin' + (done ? '.is-done' : '') + (x.id === flip ? (done ? '.just-done' : '.just-undone') : ''), { 'data-id': x.id, 'data-fk': 'k' + x.id, 'data-tone': ch.tone });
   const chk = h('button.kl-chk' + (done ? '.is-on' : ''), { type: 'button', 'aria-pressed': String(done),
     'aria-label': done ? `${x.title} ส่งแล้ว (แตะเพื่อย้อนกลับ)` : `ส่ง ${x.title} แล้ว`, html: ic('check'), onclick: e => { e.stopPropagation(); toggleDone(x, el); } });
-  // 0.57.11 เจ้าของ: "ให้พวกรายละเอียดชื่องานมาตรงนี้" → ชื่องาน วิชา จำนวนโน้ต และปุ่มส่ง ขึ้นไปอยู่บนสุดของการ์ด เหนือรูป
-  // 0.57.15 เจ้าของ: "ให้ย้ายมาตรงนี้" → ป้ายวันส่ง/ส่งแล้ว ออกจากรูปมาอยู่แถวเดียวกับชื่องาน (จอแคบ = ชื่ออยู่ใต้ป้าย) รูปจึงไม่มีอะไรบัง
+  // 0.68 การ์ดแบบพินของ 0.58 (ป้ายบนการ์ด · ชื่อใต้รูป) + ปักหมุด · เมนู ⋯ · กดค้างแล้วลากจัดลำดับ ของ 0.57.14–18
   const pinned = !!x.pinned_at && !done;
   if (pinned) el.classList.add('is-pin');
-  // 0.57.17 เจ้าของชี้ให้ชื่องานขึ้นไปใต้ป้าย → ทุกการ์ดเรียงเหมือนกัน: ป้าย → ชื่องาน → วิชา → โน้ต/รูป อยู่ในการ์ดขาวใบเดียว
-  el.append(h('div.kl-pcap.top', chip, h('button.kl-pmeta', { type: 'button', onclick: open, tabindex: '-1', 'aria-hidden': 'true' },
-      h('b', pinned ? h('span.kl-pinned', { html: ic('pin') }) : '', x.title), h('small', sname, nn ? h('span.kl-nt', h('i', { html: ic('edit') }), String(nn)) : '')),
-      // 0.57.14 เมนูลัด: ปุ่ม ⋯ คู่กับกดค้างที่การ์ด (แก้ไข · ปักหมุด · ส่งให้ห้อง · ลบ)
-      h('button.kl-more', { type: 'button', 'aria-label': `เมนูของ ${x.title}`, 'aria-haspopup': 'menu', html: ic('more'), onclick: () => cardMenu(x.id) }), chk), prev,
-    h('button.kl-open', { type: 'button', onclick: open, 'aria-label': `${x.title} · ${ch.text}${pinned ? ' · ปักหมุดไว้' : ''}${nn ? ` · โน้ต ${nn}` : ''}` }, media));
+  el.append(h('button.kl-open', { type: 'button', onclick: open, 'aria-label': `${x.title} · ${ch.text}${pinned ? ' · ปักหมุดไว้' : ''}${nn ? ` · โน้ต ${nn}` : ''}` }, media),
+    h('div.kl-pcap', h('button.kl-pmeta', { type: 'button', onclick: open, tabindex: '-1', 'aria-hidden': 'true' },
+      h('b', pinned ? h('span.kl-pinned', { html: ic('pin') }) : '', img ? x.title : sname), img ? h('small', sname, nn ? h('span.kl-nt', h('i', { html: ic('edit') }), String(nn)) : '') : ''),
+      h('button.kl-more', { type: 'button', 'aria-label': `เมนูของ ${x.title}`, 'aria-haspopup': 'menu', html: ic('more'), onclick: () => cardMenu(x.id) }), chk));
   el.dataset.grp = done ? 'done' : pinned ? 'pin' : 'todo';
   el.classList.add('lp');
   return el;
@@ -298,8 +294,9 @@ export function tasksView(root) {
   if (tv.subj && !subs.some(s => s.id === tv.subj)) tv.subj = '';
 
   // 0.57.18 ลำดับเต็มก่อนกรอง: ตามวันส่ง แล้วทับด้วยที่ผู้ใช้จัดเอง (แยก ยังไม่ส่ง/ส่งแล้ว) · ปักหมุดอยู่บนสุดเสมอ
-  const order = GROUPS.map(g => g.k), rank = x => order.indexOf(groupOf(x, t)), man = saved();
-  const base = [...all].sort((p, q2) => rank(p) - rank(q2) || (p.status === 'done' ? String(q2.completed_at || q2.updated_at).localeCompare(String(p.completed_at || p.updated_at)) : dueSortKey(p) - dueSortKey(q2)));
+  const RANK = { today: 0, tomorrow: 1, late: 2, week: 3, later: 4, none: 5, done: 6 };
+  const man = saved();
+  const base = [...all].sort((p, q2) => RANK[groupOf(p, t)] - RANK[groupOf(q2, t)] || (p.status === 'done' ? String(q2.completed_at || q2.updated_at).localeCompare(String(p.completed_at || p.updated_at)) : groupOf(p, t) === 'late' ? dueSortKey(q2) - dueSortKey(p) : dueSortKey(p) - dueSortKey(q2)));
   const idsOf = done => applyOrder(base.filter(x => (x.status === 'done') === done).map(x => x.id), man[done ? 'done' : 'todo']);
   fullOrder = { todo: idsOf(false), done: idsOf(true) };
   const seq = new Map([...fullOrder.todo, ...fullOrder.done].map((id, i) => [id, i])), unpin = x => x.pinned_at && x.status !== 'done' ? 0 : 1;
@@ -313,8 +310,6 @@ export function tasksView(root) {
   // 0.58 เจ้าของ: "ลายตา ไม่รู้จะโฟกัสอะไร" แล้ว "การ์ดห้ามทิ้งช่องว่าง ต้องเต็ม" (แบบ Pinterest)
   //   → บอร์ดเดียวต่อกันไม่มีหัวหมวด ไม่มีแถบคั่น · ลำดับ = ใกล้ส่ง (วันนี้/พรุ่งนี้) → เลยกำหนด (เพิ่งเลยก่อน = ยังตามทัน) → ถัดไป → ส่งแล้ว
   //   ประกาศของแอปเป็นการ์ดใบหนึ่งในบอร์ด (เดิมเป็นสไลด์ใหญ่ด้านบน)
-  const RANK = { today: 0, tomorrow: 1, late: 2, week: 3, later: 4, none: 5, done: 6 };
-  list.sort((p, q2) => RANK[groupOf(p, t)] - RANK[groupOf(q2, t)] || (groupOf(p, t) === 'late' ? dueSortKey(q2) - dueSortKey(p) : 0));
   const cols = h('div.kl-cols' + (!root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : ''), h('div.kl-col'), h('div.kl-col'));
   // 0.53.65 เล่นท่าเข้าเฉพาะการ์ดจอแรก (10 ใบแรก) · ใบที่อยู่นอกจอไม่เล่น (มองไม่เห็นอยู่แล้ว) — เดิมทุกใบเล่นพร้อมกัน งานเยอะ = เปิดหน้าคลังช้า
   const items = withAds(list), tok = ++drawTok;

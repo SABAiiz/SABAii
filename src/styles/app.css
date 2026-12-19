@@ -5859,7 +5859,7 @@ html[data-size="tablet"] .cp-top b { font-size: 19px; }
 /* 0.53.72 การ์ดคลัง: ป้ายสถานะ + วิชาอยู่แถวเดียวกันบนหัวการ์ด (เจ้าของลากลูกศรจากวิชาใต้รูปขึ้นไปข้าง "ส่งแล้ว")
    ป้ายสถานะเดิมวางแบบ absolute เอง → อยู่ในแถวนี้ = static · การ์ดแคบ = วิชาขึ้นบรรทัดใหม่ใต้ป้าย */
 .kl-tags { position: absolute; z-index: 2; left: 7px; top: 6px; right: 46px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; pointer-events: none; }
-.kl-tags > .kl-chip { position: static; max-width: 100%; }
+
 .kl-subj { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 28px; padding: 0 11px 0 9px; border-radius: 14px;
   background: rgba(255,255,255,.92); color: #0B1B4D; font: 700 12.5px var(--disp, inherit); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   box-shadow: 0 0 0 1px rgba(11,27,77,.08), 0 4px 10px -6px rgba(11,27,77,.35); }
@@ -6593,7 +6593,7 @@ body { --n-1bg: #0A6CF1; } /* ปุ่มเริ่มทำ (ธีมโน
 .kl-wrap.kb .kl-sbar { background: linear-gradient(180deg, rgba(238,243,252,.97), rgba(238,243,252,.8) 70%, rgba(238,243,252,0)); }
 .kl-wrap.kb .kl-filters em { background: #E6ECF6; color: #3D4A6B; }
 .kl-wrap.kb .kl-media { background: #E3E9F3; }
-.kl-wrap.kb .kl-media.m-note .kl-chip.tn-none { background: #EEF2F8; color: #3D4A6B; }
+
 .kl-wrap.kb .kl-chips .chip { color: #3D4A6B; }
 /* หน้าแรกตอนเปิดแอปครั้งแรก: คำที่สลับไปมาใช้สีแรกของแต่ละคำแบบทึบ · รูปเราเป็นวงฟ้า */
 .mw { background: var(--c1, #0A6CF1); -webkit-background-clip: text; background-clip: text; }
@@ -6751,9 +6751,9 @@ body { --n-1bg: #0A6CF1; } /* ปุ่มเริ่มทำ (ธีมโน
 .me4-card button.me4-keep:active .me4-go { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
 @media (prefers-reduced-motion: reduce) { .me4-card .me4-fl svg { animation: none; } .me4-card .me4-go { transition: none; } }
 /* ---- 0.57.11 คลัง: ชื่องาน + วิชาอยู่บนสุดของการ์ด เหนือรูป (เจ้าของ: "ให้พวกรายละเอียดชื่องานมาตรงนี้") ---- */
-.kl-pcap.top { padding: 14px 0 7px 4px; align-items: center; } /* ห่างการ์ดข้างบนมากกว่าห่างรูปตัวเอง = อ่านว่าเป็นของการ์ดนี้ */
-.kl-pcap.top .kl-pmeta b { font-weight: 700; }
-#page .kl-wrap .kl-pin .kl-pcap.top .kl-chk { margin-top: 0; }
+ /* ห่างการ์ดข้างบนมากกว่าห่างรูปตัวเอง = อ่านว่าเป็นของการ์ดนี้ */
+
+
 /* ---- 0.57.12 คลังโน้ต: ชื่องานบนสุดของโน้ต + ค้นหาลื่น (เจ้าของ: "ให้ตอนค้นหามีความสมูดหน่อย ให้อยู่ตรงนี้") ---- */
 .pin > .pin-cap { padding: 2px 6px 7px; }
 .pin.tx > .pin-cap, .pin.pg > .pin-cap { padding-top: 4px; }
@@ -6827,8 +6827,8 @@ input.field[aria-invalid="true"], textarea.field[aria-invalid="true"], .lg-in[ar
 .tsw-b button:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
 /* เมนูการ์ดในคลัง */
 .lp { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-.kl-more { flex: none; width: 30px; height: 36px; margin: 0 -2px 0 -4px; display: grid; place-items: center; border-radius: 10px; color: #5B667A; } .kl-more svg { width: 20px; height: 20px; }
-.kl-more:active { background: #E3E9F3; }
+ 
+
 @media (prefers-reduced-motion: reduce) { .fl > .fl-l, .tsw { transition: none; } }
 :is(.fl, .f-err, .f-cnt) + .muted { margin-top: 8px; }
 /* วิชาของฉันบนมือถือ: ที่จับ + ↑↓ กินที่ชื่อวิชา → ปุ่มท้ายแถวชิดกันขึ้น ไม่มีกรอบ ชื่อเต็มคำอ่านออก */
@@ -6851,25 +6851,25 @@ body:not(.note-mode) .grab { position: absolute; left: 50%; top: 0; transform: t
 body:not(.note-mode) #sheet.scrolled.full .grab { opacity: 0; visibility: hidden; }
 @media (max-width: 430px) { .grab .hint { font-size: 13px; padding: 4px 11px 4px 8px; gap: 4px; } .pane-home .hdate { font-size: 13px; } }
 /* คลัง: ป้าย + ชื่องานแถวเดียวกัน อยู่นอกรูป */
-.kl-pin { container-type: inline-size; }
-.kl-pcap.top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0 10px; }
-.kl-pcap.top .kl-more { margin: 0 -8px 0 0; }
-#page .kl-pcap.top .kl-chip { position: static; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; opacity: 1; filter: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-#page .kl-pcap.top .kl-chip.tn-done { background: #DDF3E7; color: #0F6B43; box-shadow: none; } #page .kl-pcap.top .kl-chip.tn-done span { color: #16884F; }
-#page .kl-pcap.top .kl-chip.tn-none { background: #fff; color: #3D4A6B; box-shadow: inset 0 0 0 1px #DCE4F1; }
-#page .kl-pcap.top .kl-chip:is(.tn-none, .tn-done) { height: 30px; padding: 0 11px; font-size: 13.5px; }
-.kl-wrap.kb .kl-media.m-note { padding-top: 16px; }
+
+
+
+
+ 
+
+
+
 @container (max-width: 900px) { /* 0.57.17 ทุกขนาดจอ: ชื่ออยู่ใต้ป้าย (ไอแพดเคยวางข้างป้าย ชื่อโดนเบียดตัดบรรทัด) */
-  .kl-pcap.top { grid-template-columns: minmax(0, 1fr) 30px; gap: 3px 4px; } /* แถวบน: ป้าย + ติ๊ก · แถวล่าง: ชื่อ + ⋯ (ป้ายยาวอย่าง "สอบวันศุกร์ 10:00" ไม่โดนตัด) */
-  .kl-pcap.top .kl-chip { justify-self: start; } .kl-pcap.top .kl-pmeta { grid-column: 1; grid-row: 2; } .kl-pcap.top .kl-more { grid-column: 2; grid-row: 2; margin: 0; height: 30px; }
-  #page .kl-wrap .kl-pin .kl-pcap.top .kl-chk { grid-column: 2; grid-row: 1; }
+   /* แถวบน: ป้าย + ติ๊ก · แถวล่าง: ชื่อ + ⋯ (ป้ายยาวอย่าง "สอบวันศุกร์ 10:00" ไม่โดนตัด) */
+    
+  
 }
 /* งานที่ปักหมุด: กรอบฟ้า + หมุดที่มุม */
-.kl-wrap.kb .kl-pin.is-pin .kl-media { box-shadow: inset 0 0 0 2.5px #0A6CF1; }
-.kl-wrap.kb .kl-pin.is-pin .kl-media.m-ph::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2.5px #0A6CF1; pointer-events: none; }
-.kl-wrap.kb .kl-pin.is-pin .kl-media.m-note { padding-right: 50px; }
-.kl-pinned { position: absolute; z-index: 3; right: 10px; top: 10px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #0A6CF1; color: #fff; box-shadow: 0 0 0 3px #fff; }
-.kl-pinned svg { width: 18px; height: 18px; rotate: 18deg; }
+
+
+
+
+
 /* ฉัน: ช่อง ＋ เพิ่มโน้ต */
 .me4-sj.add { align-items: center; justify-content: center; gap: 10px; min-height: 150px; padding: 12px; background: none; box-shadow: none; border: 2px dashed #B9C7E0; color: #0A5BCB; }
 .me4-sj.add b { font: 700 14.5px var(--disp); } .me4-plus { width: 46px; height: 46px; border-radius: 50%; background: #0A6CF1; color: #fff; display: grid; place-items: center; } .me4-plus svg { width: 24px; height: 24px; stroke-width: 2.4; }
@@ -6895,11 +6895,9 @@ body:not(.note-mode) #sheet.scrolled.full .grab { opacity: 0; visibility: hidden
 /* แถบเวลาอ่าน: โหมดขนาดมือถือบนจอกว้าง ไม่ล้นออกนอกคอลัมน์ */
 html[data-size="phone"] #study-bar { max-width: 398px; }
 .me4-sj.add > .me4-plus { color: #fff; }
-.kl-wrap.kb .kl-card.is-done .kl-media.m-note { opacity: 1; background: rgba(255,255,255,.72); } .kl-card.is-done .m-note .kl-ntitle { color: #4A5672; } .kl-card.is-done .m-note .kl-nprev { color: #5E6B85; }
-.kl-wrap.kb .kl-card.is-done .kl-media.m-ph { opacity: .72; }
-@container (max-width: 270px) {
-  #page .kl-pcap.top .kl-chip { font-size: 12.5px; } #page .kl-pcap.top .kl-chip:is(.tn-late, .tn-today, .tn-soon, .tn-later) { height: 30px; padding: 0 12px 0 8px; }
-}
+  
+
+
 .qchips:has(> .qadding) { -webkit-mask: none; mask: none; }
 #study { scrollbar-width: none; } #study::-webkit-scrollbar { display: none; }
 .st-popbox > b + .st-how { margin-top: 10px; }
@@ -6920,31 +6918,31 @@ html[data-size="phone"] #study-bar { max-width: 398px; }
 @media (prefers-reduced-motion: reduce) { #toast#toast, #toast#toast:not(.show) { transform: translate(-50%, 0); transition: opacity .15s; } }
 body:has(#study) #toast#toast { left: 50%; } /* ห้องอ่านคลุมทั้งจอรวมแถบเมนูซ้าย → กลางจอจริง */
 /* ---- 0.57.17 คลัง: การ์ดขาวใบเดียว ป้าย → ชื่องาน → วิชา → โน้ต/รูป (เจ้าของชี้ลูกศรให้ชื่องานขึ้นไปใต้ป้าย) ---- */
-.kl-wrap.kb .kl-col { gap: 10px; } .kl-wrap.kb .kl-cols { margin-top: 12px; }
-.kl-pin { position: relative; padding: 10px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px #E6EBF3; }
-.kl-pcap.top { padding: 0; } .kl-pin .kl-open { display: block; width: 100%; margin-top: 10px; }
-.kl-wrap.kb .kl-pin .kl-open, .kl-wrap.kb .kl-pin .kl-media { border-radius: 13px; }
-.kl-pcap.top .kl-pmeta b { font: 700 15.5px/1.35 var(--disp); -webkit-line-clamp: 3; overflow-wrap: anywhere; } .kl-pcap.top .kl-pmeta small { font-size: 12.5px; color: #5B667A; }
+ 
+
+ 
+
+ 
 /* ไม่มีรูป: กดได้ทั้งใบ */
-.kl-wrap.kb .kl-pin.is-note .kl-open { position: absolute; inset: 0; margin: 0; border-radius: 20px; }
-.kl-wrap.kb .kl-pin.is-note .kl-media.m-note { display: block; position: absolute; inset: 0; min-height: 0; padding: 0; background: none; border-radius: 20px; }
-.is-note .kl-pcap, .is-note .kl-nprev { position: relative; z-index: 1; pointer-events: none; } .is-note .kl-pcap :is(.kl-chk, .kl-more) { pointer-events: auto; }
-.is-note .kl-nprev { margin-top: 8px; padding: 8px 10px; border-radius: 11px; background: #F3F6FB; color: #4A5672; }
-.is-note .kl-nprev.list { color: #3D4A6B; }
+
+
+ 
+
+
 /* ส่งแล้ว: พื้นจางลง ตัวหนังสือยังอ่านออก */
-.kl-pin.is-done { background: #F7F9FD; } .kl-pin.is-done .kl-pmeta b { color: #4A5672; }
+ 
 /* ปักหมุด: กรอบฟ้าทั้งใบ + หมุดหน้าชื่อ */
-.kl-pin.is-pin { box-shadow: 0 0 0 2.5px #0A6CF1; }
-.kl-wrap.kb .kl-pin.is-pin .kl-media { box-shadow: none; } .kl-wrap.kb .kl-pin.is-pin .kl-media.m-ph::after { content: none; }
-.kl-pmeta .kl-pinned { position: static; display: inline-grid; width: 22px; height: 22px; margin-right: 6px; vertical-align: -5px; box-shadow: none; } .kl-pmeta .kl-pinned svg { width: 13px; height: 13px; }
-@container (max-width: 900px) { .kl-pcap.top { gap: 8px 4px; } .kl-pcap.top .kl-more { align-self: start; margin-top: -4px; } }
+
+ 
+ 
+
 /* ---- 0.57.18 คลัง: กดค้างแล้วลากจัดลำดับ ---- */
 .kl-wrap.kb .kl-ghost { position: fixed; left: 0; top: 0; z-index: 30; margin: 0; pointer-events: none; transition: none; box-sizing: border-box; box-shadow: 0 0 0 2px #0A6CF1, 0 22px 40px -14px rgba(11,27,77,.5); cursor: grabbing; }
 .kl-wrap.kb .kl-pin.kl-slot { background: #E3EDFC; box-shadow: inset 0 0 0 2px #9DC0F5; transition: none; } .kl-slot > * { visibility: hidden; }
 .kl-cols.moving { cursor: grabbing; user-select: none; -webkit-user-select: none; } .kl-cols.moving .kl-card { transition: none; }
 .kl-mine { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 0 4px; font: 600 13.5px var(--disp); color: #4A5672; }
 .kl-mine button { min-height: 40px; padding: 0 14px; border-radius: 12px; background: #fff; color: #0A5BCB; font: 700 13.5px var(--disp); box-shadow: 0 0 0 1px #DCE4F1; } .kl-mine button:active { background: #E8F0FD; }
-@container (max-width: 145px) { #page .kl-pcap.top .kl-chip:is(.tn-late, .tn-today, .tn-soon, .tn-later) { font-size: 11.5px; padding: 0 10px 0 7px; } }
+
 /* ---- 0.57.19 เจ้าของวง 4 จุด ---- */
 /* วิชาของฉัน: วิชาที่เอาออกไว้ แตะเพิ่มกลับ */
 .sj-off { margin-top: 16px; } .sj-off small { display: block; margin: 0 4px 8px; font: 600 13px var(--disp); color: #5B667A; } .sj-off > div { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -7235,7 +7233,7 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .pf-grid { margin: 2px 0 0; border-radius: 18px; overflow: hidden; }
 /* ตัวอักษรย่อวิชา: ตัวใหญ่ขึ้น สีเข้มพออ่าน */
 .si-box, .nb-card .si-box, .nb-hit .si-box, .rm-sheet .si-box, .rm-card > .si-box { color: color-mix(in oklab, var(--c, #69778F) 48%, #0B1B4D); }
-html[data-size="phone"] .kl-chip:is(.tn-late, .tn-today, .tn-soon, .tn-later) { padding-right: 21px; }
+
 /* สรุปสัปดาห์: สีเรียบ ตัวหนังสือขาวอ่านชัดทุกแผ่น */
 .rcp { background: #0A55C4; } .rcp.t-b { background: #0E7048; } .rcp.t-c { background: #B04506; } .rcp.t-d { background: #0E1A4F; }
 .rcp-k, .rcp-top small, .rcp-body p, .rcp-list small { opacity: 1; } .rcp-chip, .rcp-list div, .rcp-me { background: rgba(0,0,0,.2); } .rcp-btn:not(.o) { color: #0B1B4D; }
@@ -7781,3 +7779,10 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .chx-acts2 .rp-mine { height: 32px; padding: 0 13px; border-radius: 16px; background: #0B1B4D; color: #fff; font: 700 13.5px var(--disp); }
 .chx-acts2 .rp-mine.on { background: #EEEAFD; color: #5A47C8; opacity: 1; }
 .chx-acts2 .rp-rsvp { display: flex; gap: 6px; }
+
+/* ===== 0.68.0 รวมสองสาย: การ์ดคลังแบบพิน + ปักหมุด/เมนู ===== */
+.kl-pcap .kl-more { position: relative; flex: none; width: 30px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: #5B667A; } .kl-more svg { width: 20px; height: 20px; } .kl-pcap .kl-more:active { background: #E3E9F3; }
+.kl-pin.is-pin .kl-media { box-shadow: 0 0 0 2.5px #0A6CF1; } .kl-pmeta .kl-pinned { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 5px; border-radius: 50%; background: #0A6CF1; color: #fff; vertical-align: -4px; } .kl-pmeta .kl-pinned svg { width: 12px; height: 12px; }
+.kl-tabs button:not([aria-pressed="true"]) { color: #5E6B85; } #page .kl-wrap .kl-pcap .kl-pmeta :is(b, small), #page .kl-wrap .kl-media.m-note .kl-nprev { color: #5A6480; } .rm-sent, .rm-mtx small.on { color: #17764B; } .rm-rolehelp { color: #0A5BD0; }
+.rm-memgo { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; color: inherit; }
+.me6-since .i, .me6-since svg { width: 14px; height: 14px; vertical-align: -2px; }
