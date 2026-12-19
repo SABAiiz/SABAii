@@ -792,26 +792,18 @@ function quickRow(deep) {
 }
 const CHAT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>';
 
-/** 0.66 ยังไม่มีห้อง = หน้าเข้าห้องแบบแอปทั่วไป: ช่องรหัส + ปุ่มเข้า · สร้างห้องใหม่ (ไม่มีรูปประกอบ/คำโปรย) */
+/** 0.66.1 ยังไม่มีห้อง = รูปงานจริง 3 ใบซ้อนกัน + ประโยคเดียว + สแกน/รหัส หรือสร้างห้อง (เจ้าของ: "หน้านี้ตอนเริ่มไม่มีห้อง … สวยกว่า")
+ *  รูปตัวอย่างไม่แต่งสี · ลิงก์ชวนจาก LINE เข้าห้องเองอยู่แล้ว (join link) */
 function emptyState() {
-  const inp = h('input.field.rm-code-in', { id: 'rm-code0', maxlength: 6, placeholder: 'รหัสห้อง', 'aria-label': 'รหัสห้อง', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
-    oninput: e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); } });
-  const go = async () => {
-    if (inp.value.length !== 6) { toast('รหัสห้องมี 6 ตัว'); inp.focus(); return; }
-    const r = await call('room_join', { p_code: inp.value });
-    if (!r) return;
-    toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id);
-  };
-  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  return [h('div.phead', h('h1', 'ห้อง')),
-    h('section.rm-join0',
-      h('h2', 'เข้าห้อง'),
-      h('p', 'ใส่รหัสที่หัวห้องหรือเพื่อนส่งให้ หรือเปิดกล้องมือถือสแกน QR ของเพื่อน'),
-      rm.err ? h('p.rm-err', rm.err) : '',
-      inp, h('button.btn.primary.wide', { id: 'rm-join0-go', onclick: go }, 'เข้าห้อง')),
-    h('button.rm-invrow.rm-new0', { type: 'button', id: 'rm-create0', onclick: createSheet }, h('span.rm-invic', { html: ic('plus') }),
-      h('span', h('b', 'สร้างห้องใหม่'), h('small', 'ห้องเรียน ชมรม หรือกลุ่ม แล้วส่งลิงก์ให้เพื่อนใน LINE')), h('span.rm-invgo', { 'aria-hidden': 'true', html: ic('right') })),
-    h('small.rm-note', { html: ic('lock') + 'เห็นกันแค่ชื่อเล่นกับรูปโปรไฟล์ · งานส่วนตัวของคุณไม่ถูกแชร์' })];
+  const pic = n => h('img', { src: `assets/room/${n}.webp`, alt: '', loading: 'eager', decoding: 'async' });
+  return [h('section.rm-join0',
+    h('div.rm-j0pics', { 'aria-hidden': 'true' }, h('span.l', pic('sheet')), h('span.r', pic('math')), h('span.c', pic('chalk'))),
+    h('h2', 'คนเดียวจด', h('br'), 'ทั้งห้องได้งาน'),
+    h('p', 'เข้าห้องเดียวกับเพื่อน แล้วเห็นงานที่ทุกคนโพสต์ ใครส่งแล้ว คุยใต้งานได้'),
+    rm.err ? h('p.rm-err', rm.err) : '',
+    h('button.btn.rm-j0go', { type: 'button', id: 'rm-join0', onclick: () => joinSheet() }, 'สแกน QR / ใส่รหัสห้อง'),
+    h('button.btn.rm-j0new', { type: 'button', id: 'rm-create0', onclick: createSheet }, '+ สร้างห้องของห้องเรา'),
+    h('small', 'เพื่อนชวนผ่าน LINE? กดลิงก์ได้เลย เข้าห้องให้อัตโนมัติ'))];
 }
 
 /* ---------------------------------------------------------------- กล่องต่าง ๆ */
