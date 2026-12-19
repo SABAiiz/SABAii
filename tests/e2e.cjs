@@ -221,7 +221,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.waitForSelector('.kl-card');
   check('คลัง: หัว SABAii + ค้นหา + ＋ · แท็บสถานะ 3 อัน + วิชา แถวเดียว · บอร์ด 2 คอลัมน์ · ประกาศเป็นการ์ด · ไม่มีปฏิทิน', (await page.locator('.kl-htitle').textContent()) === 'SABAii' && await page.locator('.kl-hbtn').count() === 2 && await page.locator('.kl-tabs button').count() >= 3 && await page.locator('.kl-promo[data-promo]').count() >= 1 && await page.locator('.kl-col').count() === 2 && (await page.locator('.cal, .month').count()) === 0);
   // 0.69 หน้ารวม: ชั้นวิชา แตะ = กรองบอร์ดเหลือวิชานั้น (ไม่มีการ์ดประกาศ) · แตะซ้ำ = กลับทั้งหมด
-  { const kt = page.locator('.kt').first(), nm = await kt.locator('.kt-h b').textContent();
+  { const kt = page.locator('.kt').first(), nm = await kt.locator('b').first().textContent();
     await kt.click(); await wait(900);
     const subs = await page.locator('.kl-card:not(.kl-promo) .kl-pmeta').evaluateAll(els => els.map(e => e.textContent));
     check('0.69 คลัง: แตะการ์ดวิชา → บอร์ดเหลือแต่วิชานั้น · หัวข้อเป็นชื่อวิชา · ไม่มีการ์ดประกาศ', subs.length > 0 && subs.every(t => t.includes(nm)) && (await page.locator('.kl-sech h2').textContent()) === nm && await page.locator('.kl-promo').count() === 0);
