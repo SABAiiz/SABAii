@@ -1,17 +1,15 @@
 // แบบสอบถามก่อนเข้าแอปครั้งแรก — ถามเฉพาะข้อมูลที่แอปใช้จริง ทุกคำตอบเก็บในเครื่องนี้เท่านั้น
 //   1 ชื่อเล่น             → prefs.display_name   (หน้าฉัน)
 //   2 วิชาที่เรียนเทอมนี้     → subjects[].hidden     (ชิปวิชาตอนเพิ่มงาน · การ์ดวิชา · เดาวิชาจากคำพูด) + เพิ่มวิชาเอง
-//   3 ธีมหน้าโน้ตงาน       → prefs.note_theme     (4 ธีม ดู features/notestyle.js)
-//   4 งานตัวอย่าง           → store.addSamples()   (ติดป้าย "ตัวอย่าง" ลบได้ทีเดียว)
+//   3 งานตัวอย่าง           → store.addSamples()   (ติดป้าย "ตัวอย่าง" ลบได้ทีเดียว)
 // ข้ามได้ทุกเมื่อ (ค่าเดิมไม่เปลี่ยน) · ทำใหม่ได้จากหน้าฉัน
 // 0.22.6: เอาข้อ "ครูสั่งงานยังไง?" ออก (เจ้าของ: ไม่ต้องมี) — โหมดปุ่มพูดเริ่มที่ "ฉันพูดเอง" เปลี่ยนได้ที่หน้าฉัน/หน้าฟัง
 import { h, ic, toast } from '../ui/kit.js';
 import { app, S } from './shared.js';
-import { NOTE_THEMES, noteTheme, themeName, themePreview } from './notestyle.js';
 
 export const needsOnboarding = () => !S().prefs.onboarded;
-const QUESTIONS = 4;
-const STEPS = ['welcome', 'name', 'subjects', 'style', 'samples', 'done'];
+const QUESTIONS = 3;
+const STEPS = ['welcome', 'name', 'subjects', 'samples', 'done']; // 0.70.3 เอาข้อเลือกธีมโน้ตออก (ธีมเดียวแล้ว)
 // 0.50 ครั้งแรกถามข้อเดียว (วิชา · ข้ามได้) แล้วเข้าหน้าแรกพร้อมจดเลย — ชื่อ/ธีม/งานตัวอย่าง ตั้งทีหลังได้ที่หน้าฉัน (ทำแบบสอบถามใหม่ = ครบทุกข้อเหมือนเดิม)
 const FIRST_STEPS = ['subjects'];
 
@@ -77,7 +75,6 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
   const ans = {
     name: s.prefs.display_name || '',
     subj: new Set(s.subjects.filter(x => !x.hidden).map(x => x.id)),
-    style: noteTheme(),
     samples: redo ? hasSamples : null,
   };
   const steps = redo ? STEPS : FIRST_STEPS;
@@ -121,7 +118,6 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     try {
       await st.setPref('display_name', ans.name.trim().slice(0, 40), false);
       for (const sj of S().subjects) { const hidden = !ans.subj.has(sj.id); if (!!sj.hidden !== hidden) await st.updateSubject(sj.id, { hidden }); }
-      await st.setPref('note_theme', ans.style, false);
       const has = S().tasks.some(t => t.source === 'sample');
       if (ans.samples === true && !has) await st.addSamples(); else if (ans.samples === false && has) await st.removeSamples(); // ไม่ได้ถาม (ครั้งแรก) = ไม่แตะ
       await st.setPref('onboarded_at', new Date().toISOString(), false);
@@ -200,33 +196,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
       paint();
     }
 
-    // 3 · ธีมโน้ต: ปัดดูภาพจอ 4 ธีม ภาพใหญ่ ชื่ออยู่ใต้ภาพ
-    if (name === 'style') {
-      const strip = h('div.ob-styles', { role: 'radiogroup', 'aria-label': 'หน้าตาหน้าโน้ตงาน' });
-      const cards = NOTE_THEMES.map(st => h('button.ob-style', { role: 'radio', 'data-id': st.id, onclick: () => pick(st.id, true) },
-        h('span.ob-shot', h('img', { src: themePreview(st.id), alt: `ตัวอย่างธีม ${st.name}`, width: 440, height: 951, decoding: 'async', loading: st.id === ans.style ? 'eager' : 'lazy' }), tick()), h('b', st.name)));
-      strip.append(...cards);
-      const dots = h('div.ob-dots', { 'aria-hidden': 'true' }, NOTE_THEMES.map(() => h('i')));
-      const pick = (id, scroll) => {
-        ans.style = id;
-        const at = Math.max(0, NOTE_THEMES.findIndex(x => x.id === id));
-        cards.forEach(c => c.setAttribute('aria-checked', String(c.dataset.id === id)));
-        [...dots.children].forEach((d, i) => d.classList.toggle('on', i === at));
-        next.textContent = `ใช้ธีม "${themeName(id)}"`;
-        if (scroll) cards[at].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', inline: 'center', block: 'nearest' });
-      };
-      let t; strip.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => {
-        const mid = strip.scrollLeft + strip.clientWidth / 2;
-        let best = cards[0]; for (const c of cards) if (Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(best.offsetLeft + best.offsetWidth / 2 - mid)) best = c;
-        if (best.dataset.id !== ans.style) pick(best.dataset.id, false);
-      }, 90); }, { passive: true });
-      stage.append(strip, dots);
-      view.append(head('ชอบธีมโน้ตแบบไหน?'), stage);
-      pick(ans.style, false);
-      requestAnimationFrame(() => { const c = cards[Math.max(0, NOTE_THEMES.findIndex(x => x.id === ans.style))]; strip.scrollLeft = c.offsetLeft + c.offsetWidth / 2 - strip.clientWidth / 2; });
-    }
-
-    // 4 · งานตัวอย่าง: การ์ดภาพ 2 ใบ (กองงาน / หน้าว่าง)
+    // 3 · งานตัวอย่าง: การ์ดภาพ 2 ใบ (กองงาน / หน้าว่าง)
     if (name === 'samples') {
       const had = S().tasks.some(t => t.source === 'sample'), box = h('div.ob-pair.side');
       const row = (c, w) => h('i', { style: { '--c': c, '--w': w } });
@@ -244,12 +214,12 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
       next.textContent = 'ต่อไป';
     }
 
-    // เสร็จ: ภาพจอหน้าโน้ตที่เลือก + ชิปวิชาลอยรอบ ๆ
+    // เสร็จ: ภาพจอหน้าโน้ต (ภาพเต็มจอ) + ชิปวิชาลอยรอบ ๆ
     if (name === 'done') {
       const subs = [...S().subjects].filter(x => ans.subj.has(x.id)).sort((a, b) => a.order - b.order);
       const pos = [[8, 'l'], [4, 'r'], [40, 'l'], [36, 'r'], [72, 'l'], [68, 'r']];
       stage.append(h('div.ob-final',
-      h('span.ob-phone', h('img', { src: themePreview(ans.style), alt: `หน้าโน้ตธีม ${themeName(ans.style)}`, width: 440, height: 951, decoding: 'async' })),
+      h('span.ob-phone', h('img', { src: 'assets/onboard/note-page.jpg', alt: 'หน้าโน้ตงาน', width: 440, height: 951, decoding: 'async' })),
         ...subs.slice(0, 6).map((sj, k) => h('span.ob-fchip.' + pos[k][1], { style: { '--c': sj.color, '--y': pos[k][0] + '%', '--k': k } }, h('i'), sj.name.replace(/^ภาษา/, '')))));
       view.append(head(ans.name.trim() ? `พร้อมแล้ว ${ans.name.trim()}!` : 'พร้อมแล้ว!'), stage);
       next.textContent = 'เข้าแอป';
