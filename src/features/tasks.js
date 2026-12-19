@@ -10,6 +10,7 @@ import { addTask, addNote, editTask, miniOf, viewPhoto } from './add.js';
 import { finish } from './home.js';
 import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
+import { fireOf } from './recap.js';
 
 const tv = { filter: 'all', subj: '', q: '', y: 0, back: false, lateOpen: false };
 // 0.50.24 อนิเมชัน: reflow = เพิ่งกดชิปวิชา/ตัวกรอง → การ์ดชุดใหม่เด้งเข้าทีละใบ (ข้อมูลเปลี่ยนเฉย ๆ ไม่เล่น กันกระพริบ) · flip = งานที่เพิ่งติ๊ก/ย้อน → เล่นท่าจบบนการ์ดใบใหม่
@@ -22,12 +23,15 @@ const live = () => S().tasks.filter(isLive);
 const norm = x => String(x || '').toLowerCase();
 const aspect = new Map(); // id โน้ต → สูง/กว้างของรูปจริง (รู้แล้วจัดคอลัมน์ใหม่ให้พอดี)
 
+/** 0.68 เลยกำหนดเกิน 7 วัน (หรือสอบผ่านไปแล้ว) = น่าจะส่งไปแล้วหรือไม่ต้องตามแล้ว → ป้ายเทา + ไปอยู่หลังงานที่ยังตามทัน · แดง/เหลืองเหลือไว้ให้งานที่ยังทำทัน */
+const STALE = 7;
+export const isStale = (x, t = today()) => x.status !== 'done' && !!x.due_date && (x.type === 'exam' ? daysBetween(t, x.due_date) < 0 : daysBetween(t, x.due_date) < -STALE);
 /** ป้ายวันส่งบนการ์ด + ชนิดสี (late แดงเข้ม · today แดง · soon เหลือง · later ขาว · none เทา · done เขียว) */
 export function dueChip(x, t = today()) {
   if (x.status === 'done') return { tone: 'done', text: 'ส่งแล้ว' };
   if (!x.due_date) return { tone: 'none', text: 'ยังไม่กำหนดส่ง' };
   const n = daysBetween(t, x.due_date), d = fromYMD(x.due_date), pre = x.type === 'exam' ? 'สอบ' : 'ส่ง', time = x.due_time ? ' ' + x.due_time : '';
-  if (n < 0) return { tone: 'late', text: `เลยมา ${-n} วัน` };
+  if (n < 0) return x.type === 'exam' ? { tone: 'none', text: 'สอบแล้ว' } : { tone: n < -STALE ? 'none' : 'late', text: `เลยมา ${-n} วัน` };
   if (n === 0) return { tone: 'today', text: `${pre}วันนี้${time}` };
   if (n === 1) return { tone: 'soon', text: `${pre}พรุ่งนี้${time}` };
   if (n < 7) return { tone: n <= 3 ? 'soon' : 'later', text: `${pre}วัน${DOW_LONG[d.getDay()]}${time}` };
@@ -77,6 +81,29 @@ async function toggleDone(x, el) {
   }
   flip = x.id;
   await finish(x.id);
+  // 0.68 ส่งตรงเวลาแล้วไฟต่อ → บอกเลยตรงนั้น (เป้าหมายแอป: ส่งงานมากขึ้น) · ส่งช้า/ไฟยังไม่ติดต่อ = ใช้ข้อความเดิมของ finish
+  const n = fireOf().n;
+  if (n >= 2 && !(x.due_date && daysBetween(today(), x.due_date) < 0)) toast(`ส่งแล้ว · ไฟติดกัน ${n} งาน`, { label: 'เลิกทำ', run: () => app.store.patchTask(x.id, { status: 'todo' }) });
+}
+
+/** 0.68 แตะค้างที่การ์ด = เมนูลัด (ส่งแล้ว · เปิด · เพิ่มรูป · แก้ไข) ไม่ต้องเปิดงานก่อน */
+function quickMenu(x, el) {
+  const done = x.status === 'done';
+  // ปิดกล่องต้องถอยประวัติ 1 ชั้น (async) · ถ้าเปลี่ยนหน้าทันที ประวัติที่ถอยจะตีกลับ → รอ popstate ก่อน (กันพลาด 400ms)
+  const go = fn => { let ran = false; const run = () => { if (!ran) { ran = true; fn(); } }; addEventListener('popstate', () => setTimeout(run, 0), { once: true }); setTimeout(run, 400); closeModal(); };
+  openModal({ title: x.title, body: h('div.pills.col',
+    h('button.pill', { onclick: () => go(() => toggleDone(x, el)), html: ic('check') + (done ? 'ย้อนเป็นยังไม่ส่ง' : 'ส่งแล้ว') }),
+    h('button.pill', { onclick: () => go(() => openTask(x.id)), html: ic('right') + 'เปิดงาน' }),
+    h('button.pill', { onclick: () => go(() => addNote(x.id, 'pick')), html: ic('camera') + 'เพิ่มรูปหรือโน้ต' }),
+    h('button.pill', { onclick: () => go(() => editTask(x.id)), html: ic('edit') + 'แก้ไข' })) });
+}
+function holdMenu(btn, x, el) {
+  let t = 0, sx = 0, sy = 0, fired = false;
+  btn.addEventListener('pointerdown', e => { if (e.button) return; fired = false; sx = e.clientX; sy = e.clientY; clearTimeout(t); t = setTimeout(() => { fired = true; try { navigator.vibrate?.(18); } catch {} quickMenu(x, el); }, 450); });
+  btn.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - sx, e.clientY - sy) > 8) clearTimeout(t); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(ev, () => clearTimeout(t));
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+  btn.addEventListener('click', e => { if (fired) { e.preventDefault(); e.stopImmediatePropagation(); fired = false; } }, true);
 }
 
 /** การ์ดไม่มีรูป: ทรงคงที่ต่องาน (จัตุรัส · 4:5 · 3:4 · 2:3) ให้บอร์ดดูหลากหลายแบบ Pinterest */
@@ -127,7 +154,9 @@ function pinCard(x, t, first) {
   const el = h('div.kl-card.kl-pin' + (done ? '.is-done' : '') + (x.id === flip ? (done ? '.just-done' : '.just-undone') : ''), { 'data-id': x.id, 'data-tone': ch.tone });
   const chk = h('button.kl-chk' + (done ? '.is-on' : ''), { type: 'button', 'aria-pressed': String(done),
     'aria-label': done ? `${x.title} ส่งแล้ว (แตะเพื่อย้อนกลับ)` : `ส่ง ${x.title} แล้ว`, html: ic('check'), onclick: e => { e.stopPropagation(); toggleDone(x, el); } });
-  el.append(h('button.kl-open', { type: 'button', onclick: open, 'aria-label': `${x.title} · ${ch.text}${nn ? ` · โน้ต ${nn}` : ''}` }, media),
+  const openBtn = h('button.kl-open', { type: 'button', onclick: open, 'aria-label': `${x.title} · ${ch.text}${nn ? ` · โน้ต ${nn}` : ''}` }, media);
+  holdMenu(openBtn, x, el);
+  el.append(openBtn,
     h('div.kl-pcap', h('button.kl-pmeta', { type: 'button', onclick: open, tabindex: '-1', 'aria-hidden': 'true' },
       h('b', img ? x.title : sname), img ? h('small', sname, nn ? h('span.kl-nt', h('i', { html: ic('edit') }), String(nn)) : '') : ''), chk));
   return el;
@@ -197,11 +226,12 @@ export function tasksView(root) {
   //   → บอร์ดเดียวต่อกันไม่มีหัวหมวด ไม่มีแถบคั่น · ลำดับ = ใกล้ส่ง (วันนี้/พรุ่งนี้) → เลยกำหนด (เพิ่งเลยก่อน = ยังตามทัน) → ถัดไป → ส่งแล้ว
   //   ประกาศของแอปเป็นการ์ดใบหนึ่งในบอร์ด (เดิมเป็นสไลด์ใหญ่ด้านบน)
   const RANK = { today: 0, tomorrow: 1, late: 2, week: 3, later: 4, none: 5, done: 6 };
-  list.sort((p, q2) => RANK[groupOf(p, t)] - RANK[groupOf(q2, t)] || (groupOf(p, t) === 'late' ? dueSortKey(q2) - dueSortKey(p) : 0));
+  const rk = x => isStale(x, t) ? 5.5 : RANK[groupOf(x, t)]; // 0.68 ค้างนาน/สอบแล้ว อยู่หลัง "ยังไม่กำหนด" ก่อน "ส่งแล้ว"
+  list.sort((p, q2) => rk(p) - rk(q2) || (groupOf(p, t) === 'late' ? dueSortKey(q2) - dueSortKey(p) : 0));
   const cols = h('div.kl-cols' + (!root.querySelector('.kl-wrap') ? '.enter' : reflow ? '.enter.swap' : ''), h('div.kl-col'), h('div.kl-col'));
   // 0.53.65 เล่นท่าเข้าเฉพาะการ์ดจอแรก (10 ใบแรก) · ใบที่อยู่นอกจอไม่เล่น (มองไม่เห็นอยู่แล้ว) — เดิมทุกใบเล่นพร้อมกัน งานเยอะ = เปิดหน้าคลังช้า
   const items = withAds(list), tok = ++drawTok;
-  if (!k && list.length) PROMOS.forEach((pr, j) => { const at = 3 + j * 8; if (at <= items.length) items.splice(at, 0, { promo: pr }); });
+  if (!k && list.length) PROMOS.forEach((pr, j) => { const at = j ? 6 + j * 10 : Math.min(6, items.length); if (at <= items.length) items.splice(at, 0, { promo: pr }); });
   const mk = (it, i) => { const c = it.promo ? promoCard(it.promo) : it.ad ? adCard(it.ad) : pinCard(it.x, t, i < 4); c.dataset.k = i; if (i < 10) c.style.setProperty('--i', i); else c.classList.add('kl-still'); return c; };
   // 0.53.65 เพิ่งแตะเข้าหน้าคลัง (ไม่ใช่กลับจากหน้างาน/ข้อมูลเปลี่ยน) = วาด 12 ใบแรกก่อน (เต็มจอแล้ว) · ที่เหลือทยอยต่อทีละ 24 ใบหลังจอขึ้น
   //   เดิมสร้าง + จัดหน้าการ์ดทุกใบก่อนจอขึ้น งานร้อยกว่างาน = แตะแล้วค้างเกือบวินาที

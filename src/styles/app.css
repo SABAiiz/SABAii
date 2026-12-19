@@ -6361,3 +6361,7 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .rp.rx .rp-mine.on { background: #EEEAFD; color: #5A47C8; }
 .rp.rx .rp-rsvp { margin-left: 0; }
 .rp.rx > .rx-main > .ch-talk { margin: 4px 0 8px; width: 100%; }
+
+/* 0.68 แตะค้างการ์ดคลัง = เมนูลัด: ปิดเมนู/แถบเลือกรูปของระบบ */
+.kl-open { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.kl-open img { -webkit-user-drag: none; pointer-events: none; }
