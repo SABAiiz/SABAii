@@ -10,6 +10,7 @@ import { smallPhoto } from '../data/cloud.js';
 // 0.66 ไม่มีอ่านด้วยกัน (ห้องนั่งด้วยกัน) แล้ว — เจ้าของ: "ลบหน้านั่งด้วยกันออก" · features/study.js ไม่ได้ต่อเข้าห้องแล้ว (เก็บไฟล์ไว้)
 import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, cardTalk, redrawChat, chatOpen, replyToCard } from './chat.js';
 import { openStories } from './story.js';
+import { webBase } from '../native.js';
 import { pickImage, prepareImage, squareImage } from './images.js';
 import { dateField, timeField } from './pickers.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
@@ -1009,7 +1010,7 @@ function groupSheet() {
     head ? '' : h('p.muted.gp-note', 'หัวห้องเปลี่ยนรูปและชื่อกลุ่มได้')) });
 }
 // แอปจริงอยู่ที่ /app/ · 0.41.3 ?openExternalBrowser=1 = กดจากแชท LINE แล้วเปิดใน Chrome/Safari (ในหน้าของ LINE เข้าด้วย Google ไม่ได้) · แอปลบ ?… ออกเอง
-const joinLink = code => location.origin + location.pathname + '?openExternalBrowser=1#/join/' + code;
+const joinLink = code => webBase() + '?openExternalBrowser=1#/join/' + code;
 /** 0.36 เปิดจากคิวอาร์/ลิงก์ชวน (main.js เก็บรหัสไว้ตั้งแต่ก่อนเข้าระบบ) → อยู่ห้องนั้นแล้ว = เปิดห้อง · ยังไม่อยู่ = กล่องเข้าห้องที่ใส่รหัสให้แล้ว */
 function joinPending() {
   // 0.41.3 เพื่อนใหม่ยังทำแบบสอบถามครั้งแรกอยู่ → ยังไม่หยิบรหัส (เดิมกล่องเปิดซ่อนใต้แบบสอบถาม แล้วหายตอนทำจบ = ไม่ได้เข้าห้อง)

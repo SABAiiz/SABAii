@@ -7,6 +7,7 @@ import { createProfileSync } from './data/profile.js';
 import { createSync } from './data/sync.js';
 import { showLogin } from './features/login.js';
 import { refreshPush } from './features/notify.js';
+import './features/install.js'; // 0.72 จับข้อเสนอติดตั้งของเบราว์เซอร์ตั้งแต่เริ่ม (มาก่อนเปิดหน้าตั้งค่า)
 import { isNative, nativeReady } from './native.js'; // 0.53.70 แอป Android แท้: รับลิงก์กลับจาก Google · เปิดหน้าเว็บนอกแอป
 import { app, gcUrls } from './features/shared.js';
 import { liquidGlass } from './ui/glass.js';
