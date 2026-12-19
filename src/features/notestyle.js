@@ -22,7 +22,7 @@ export const noteTheme = () => {
   return NOTE_THEMES.some(x => x.id === p.note_theme) ? p.note_theme : FROM_OLD[Number(p.note_style)] || 'clean';
 };
 export const themeName = id => NOTE_THEMES.find(x => x.id === id)?.name || NOTE_THEMES[0].name;
-export const themePreview = id => `assets/note-styles/nt-${id}.jpg`;
+export const themePreview = (id, dark = !!window.sabaiiTheme?.isDark?.()) => `assets/note-styles/nt-${id}${dark ? '-dark' : ''}.jpg`; // 0.70.2 ธีมมืดใช้ภาพที่ถ่ายในธีมมืด
 export function applyNoteTheme() {
   const v = noteTheme();
   for (const x of NOTE_THEMES) document.body.classList.toggle('nt-' + x.id, x.id === v);

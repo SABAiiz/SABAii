@@ -63,3 +63,24 @@ body:is(.nt-photo, .nt-night) .fstep { background: rgba(255,255,255,.1); box-sha
 #page > .rs-hd, #page > .rs-hd.has-ph, #page > .rs-hd.dk { background: #080A10; } #page > .rs-hd :is(h1, .rs-name, .rs-sub) { color: #E5EAF4; } #page > .rs-hd .rs-back { background: #1E2128; color: #E5EAF4; }
 /* ปกห้องที่ไม่มีรูป: สีพื้นหน้า ไม่มีรอยตัดกับแถบเมนู · เตี้ยลงเพราะไม่มีอะไรให้โชว์ */
 .rm2-ph:not(.has) { background: #080A10; height: calc(108px + env(safe-area-inset-top, 0px)); } .rm2-ph:not(.has)::after { content: none; }
+/* ---- 0.70.2 จุดแปลกในธีมมืด 7 จุด ---- */
+/* 1 ตัวตั้งเวลาในหน้าโน้ต: กระจกขาว 40% ของธีมสว่างกลายเป็นแท่งเทาสว่าง → เทาเข้มระดับช่องในการ์ด */
+body:not(.nt-photo):not(.nt-night):not(.nt-book) .fstep { background: #1E2128; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+body:not(.nt-photo):not(.nt-night):not(.nt-book) .fstep button { background: #2A2E37; box-shadow: none; }
+body.nt-book .fstep { background: #1E2128; } body.nt-book .fstep button { background: #2A2E37; } /* ธีมสมุดคงขอบสติกเกอร์ไว้ เปลี่ยนแค่พื้น */
+body.nt-book .ffinish { color: #2B2300; } /* ปุ่มสติกเกอร์เหลือง: ตัวหนังสือขาวอ่านไม่ออก → เข้ม */
+/* 2 ปุ่มหลักสีเดียวกันทั้งแอป = ฟ้าแบรนด์แบบ "เริ่มทำ" (เดิมกรมท่าหม่น บางปุ่มมีขอบและไล่สี) */
+body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on), .srow > .cal-btn, .rm2-acts .rm-q.rm-add, .rm-quick .rm-q.rm-add, .rp-mine:not(.on), .rp.rx .rp-mine:not(.on), .rm-addbtn { background: #0A6CF1; background-image: none; color: #fff; border-color: transparent; box-shadow: none; }
+.srow > .cal-btn[aria-expanded="true"] { background: #0656C7; box-shadow: none; }
+/* 3 โลโก้ห้องที่ไม่มีรูป: พาสเทลขาวจ้า → สีห้องผสมพื้นมืด ไอคอนสว่าง (สีตัวไอคอนโค้ดใส่มา จึงต้อง !important) */
+.rlogo:not(.ph) { background: linear-gradient(135deg, color-mix(in oklab, var(--ta, #F3F7FF) 14%, #1A2540), color-mix(in oklab, var(--tb, #D9E7FF) 22%, #121A2E)); color: color-mix(in oklab, var(--tb, #D9E7FF) 40%, #FFFFFF) !important; }
+/* 4 วงสตอรี่ที่เป็นรูป ระหว่างรอรูป/รูปโหลดไม่ได้ = เทาระดับช่องในการ์ด ไม่ใช่วงดำโหว่ */
+.sy-r > .sy-in.ph { background-color: #2A2E37; }
+/* 6 แผ่นที่เลื่อนขึ้นมา: ม่านมืดขึ้น + เส้นขอบบนบาง ๆ ให้เห็นขอบแผ่น */
+.mscrim { background: rgba(0,0,0,.66); }
+.modal { box-shadow: inset 0 1px 0 rgba(255,255,255,.09); }
+/* 7 กล่องถ่ายรูป: เทาหม่น → ส้มเข้ม เป็นสีของกล่องเองเหมือนอีก 3 กล่อง · รูปกระดานจางลงไปในสีนั้น */
+.pane-home .tile[data-art="shoot"] { background: #5A2A12; box-shadow: none; }
+.pane-home .tile[data-art="shoot"] small { color: #F6C8A8; }
+.pane-home .ta-shoot::before { background: linear-gradient(180deg, rgba(90,42,18,.1), #5A2A12 98%); }
+.pane-home .ta-shoot .ti-ic { background: rgba(90,42,18,.85); color: #fff; }

@@ -1,6 +1,8 @@
 // ทำภาพตัวอย่างธีมโน้ต 4 แบบ (assets/note-styles/nt-<ธีม>.jpg) จากแอปจริง — ใช้ในแบบสอบถาม · หน้าฉัน · หน้าแนะนำ
 // แต่ละธีมใช้รูปคนละรูป + ชื่องาน/วิชาให้ตรงกับรูป
 // ใช้: node scripts/note-style-shots.cjs   (ต้องมี playwright + รูปใน assets/landing/photos/)
+//      DARK=1 node scripts/note-style-shots.cjs = ภาพของธีมสีมืด → nt-<ธีม>-dark.jpg (หน้าตั้งค่าในธีมมืดใช้ชุดนี้)
+const DARK = !!process.env.DARK;
 const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
@@ -21,6 +23,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
       if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
       r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
     });
+    if (DARK) await ctx.addInitScript(() => { try { localStorage.setItem('sabaii.theme', 'dark'); } catch {} });
     const p = await ctx.newPage();
     await p.goto('http://sabaii.test/#/home'); await p.waitForSelector('.tiles'); await p.click('#ob-skip'); await p.waitForTimeout(300);
     const id = await p.evaluate(async ([theme, photo, title, subj, status]) => {
@@ -35,7 +38,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     }, [theme, photo, title, subj, status]);
     await p.evaluate(id => window.__ui.openNotes(id), id); await p.waitForTimeout(1200);
     await p.evaluate(() => document.getElementById('toast')?.classList.remove('show')); await p.waitForTimeout(300);
-    await p.screenshot({ path: path.join(ROOT, `assets/note-styles/nt-${theme}.jpg`), type: 'jpeg', quality: 82 });
+    await p.screenshot({ path: path.join(ROOT, `assets/note-styles/nt-${theme}${DARK ? '-dark' : ''}.jpg`), type: 'jpeg', quality: 82 });
     await ctx.close();
     console.log('ok', theme);
   }
