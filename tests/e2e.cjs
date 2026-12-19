@@ -33,9 +33,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.waitForSelector('#ob-skip').catch(() => {}); // แบบสอบถามเปิดหลังซิงก์รอบแรกเสร็จ (เครื่องช้า = ช้า) → รอจนขึ้นจริง ไม่นับเวลา
   // 0.5: ครั้งแรกมีแบบสอบถามก่อนเข้าแอป — ข้ามได้ (เทสต์ส่วนใหญ่ใช้ค่าตั้งต้น · ทดสอบแบบสอบถามเต็มท้ายไฟล์)
   check('0.5 ครั้งแรก: มีแบบสอบถามก่อนเข้าแอป + ปุ่มข้าม', await page.locator('#onboard').isVisible() && await page.locator('#ob-skip').isVisible());
-  await page.locator('#ob-skip').click(); await wait(400);
+  await page.locator('#ob-skip').click(); await page.waitForSelector('#onboard', { state: 'detached' });
   check('0.5 ข้ามแล้ว: เข้าแอปได้ · ธีมโน้ต "เรียบ"', (await page.locator('#onboard').count()) === 0 && await page.evaluate(() => window.__sabaii.state.prefs.onboarded === true && document.body.classList.contains('nt-clean')));
   const shot = async n => { if (!SHOTS) return; await page.evaluate(() => document.getElementById('toast')?.classList.remove('show')); await wait(300); await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
+  // ขึ้นหน้าหลักแล้วรอแผ่นหยุดไหลจริง (นิ่ง 4 เฟรม) — แตะตอนแผ่นยังเคลื่อน Playwright จะเลื่อนหน้าหาปุ่มเอง แล้วเมนูล่างหลบเพราะนึกว่าผู้ใช้เลื่อนลง
+  const goHome = async () => { await page.evaluate(() => { window.__still = [null, 0]; window.__ui.setSnap(2); }); await page.waitForFunction(() => { const y = document.getElementById('sheet').getBoundingClientRect().top, w = window.__still; w[1] = y === w[0] ? w[1] + 1 : 0; w[0] = y; return w[1] >= 4 && y < innerHeight / 2; }, null, { polling: 'raf' }); };
   const tasks = () => page.evaluate(() => window.__sabaii.state.tasks.filter(t => !t.deleted_at));
   const ui = () => page.evaluate(() => window.__ui.homeState());
   const typeAdd = async text => { await page.locator('.tile', { hasText: 'พิมพ์' }).click(); await page.fill('#add-text', text); };
@@ -194,12 +196,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await pinSw.click(); await page.waitForFunction(id => !!window.__sabaii.state.tasks.find(t => t.id === id)?.pinned_at, eng.id);
   check('0.53.72 ปักหมุด: สวิตช์ปิด → เปิด · กล่องแก้ไขยังเปิดอยู่', pin0 === 'false' && (await pinSw.getAttribute('aria-checked')) === 'true' && (await pinSw.innerText()).includes('อยู่บนสุดของงานแนะนำ') && await page.locator('#e-title').isVisible());
   await page.locator('.modal').getByRole('button', { name: 'ปิด' }).click(); await page.waitForSelector('.modal', { state: 'detached' });
-  await page.evaluate(() => window.__ui.setSnap(2)); await wait(400);
+  await goHome();
   check('ปักหมุด → ขึ้นบนสุดของงานแนะนำ', /ศัพท์/.test(await page.locator('.pane-home .trow b').first().textContent()));
   await page.evaluate(id => window.__ui.openNotes(id), eng.id); await wait(600);
   await page.getByRole('button', { name: 'แก้ไขงาน' }).click();
   await page.locator('.modal').getByRole('button', { name: 'ลบ', exact: true }).click();
-  await page.locator('#toast button', { hasText: 'เลิกทำ' }).waitFor(); // 0.57.13 ลบเลยไม่ถามยืนยัน มีปุ่มเลิกทำแทน
+  await page.waitForFunction(id => !window.__sabaii.state.tasks.some(t => t.id === id && !t.deleted_at), eng.id); await page.locator('#toast.show', { hasText: 'ลบงานแล้ว' }).getByRole('button', { name: 'เลิกทำ' }).waitFor(); // 0.57.13 ลบเลยไม่ถามยืนยัน มีปุ่มเลิกทำแทน
   check('0.57.13 ลบงาน → หายจากรายการทันที ไม่ถามยืนยัน · มีปุ่มเลิกทำ', !(await tasks()).some(t => t.id === eng.id) && await page.locator('.confirm').count() === 0);
   await page.locator('#toast button', { hasText: 'เลิกทำ' }).click(); await wait(300);
   check('เลิกทำ → งานกลับมา', (await tasks()).some(t => t.id === eng.id));
@@ -216,14 +218,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.getByRole('button', { name: 'ทิ้ง', exact: true }).click(); await wait(400);
   check('0.53.68 แก้ไขงาน: ทิ้ง → เวลาเดิมไม่เปลี่ยน', (await tasks()).find(t => t.id === eng.id).due_time !== '19:30' && (await page.locator('.modal').count()) === 0);
   // 0.53.68 พิมพ์ 2 งานชื่อเดียวกัน → กางชิปทีละงาน ไม่กางคู่ (เดิมใช้ชื่องานเป็นกุญแจ)
-  await page.evaluate(() => window.__ui.setSnap(2)); await wait(300);
+  await goHome();
   await page.locator('.tile', { hasText: 'พิมพ์' }).click(); await page.fill('#add-text', 'คณิต การบ้าน ส่งพรุ่งนี้\nไทย การบ้าน ส่งศุกร์'); await wait(300);
   const qn = await page.locator('.qrow').count();
   if (qn === 2) await page.locator('.qrow .qmain').first().click(); await wait(200);
   check('0.53.68 เพิ่มเร็ว: 2 งานชื่อซ้ำ → แตะงานแรก กางแค่งานแรก', qn === 2 && (await page.locator('.qrow.open').count()) === 1 && (await page.locator('.qrow').first().getAttribute('class')).includes('open'), `${qn} แถว`);
   await page.locator('.modal').getByRole('button', { name: 'ปิด' }).click();
   await page.getByRole('button', { name: 'ทิ้ง', exact: true }).click(); await wait(400);
-  await page.evaluate(() => window.__ui.setSnap(2)); await wait(300);
+  await goHome();
 
   // E: หน้าคลัง (0.58 แบบ Pinterest) · บน: SABAii + ค้นหา + ＋ แถวเดียว · แท็บตัวหนังสือแถวเดียว (สถานะ + วิชา) · บอร์ด 2 คอลัมน์ ประกาศเป็นการ์ดในบอร์ด
   await page.locator('#nav a[data-r="tasks"]').click();
@@ -260,7 +262,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.kl-tabs button', { hasText: 'ทั้งหมด' }).click(); await wait(300);
   const fri = (await tasks()).find(t => /หน้า 20/.test(t.title));
   await page.locator('.hb-sq').click(); await wait(300);
-  await page.locator('#kl-q').fill('หน้า 20'); await wait(500);
+  await page.locator('#kl-q').fill('หน้า 20'); await page.waitForFunction(() => document.querySelectorAll('.kl-card').length === 1 && !document.querySelector('.hb'), null, { timeout: 5000 }).catch(() => {}); // รอบอร์ดวาดผลค้นหาเสร็จ (มีหน่วงตอนพิมพ์)
   check('คลัง: ค้นหา → เหลือเฉพาะงานที่ตรง · ปก/ประตูซ่อน', await page.locator('.kl-card').count() === 1 && await page.locator(`.kl-card[data-id="${fri.id}"]`).count() === 1 && await page.locator('.hb').count() === 0);
   await page.locator('.kl-scancel').click(); await wait(400);
   check('คลัง: ยกเลิกค้นหา → ปก + ประตูกลับมา', await page.locator('.hb-cover').count() === 1 && await page.locator('.hb-door').count() >= 2);
@@ -418,8 +420,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     check('ค้นหา → เจองานที่อยู่นอก 3 อันดับได้', (await tp.locator('.pane-home .trow').count()) === 1 && await tp.getByText('ผลการค้นหา').isVisible());
     await tp.fill('#home-q', ''); await tp.locator('#home-q').blur();
     const late = await tp.evaluate(() => window.__sabaii.state.tasks.find(t => /ขุนช้าง/.test(t.title)).id);
-    await tp.evaluate(id => window.__ui.openNotes(id), late); await wait(600);
-    check('เปิดโน้ตงานนอก 3 อันดับ (จากหน้าวิชา) → เปิดได้ แล้วกลับหน้าแรกหายไป', /ขุนช้าง/.test(await tp.locator('.pane-note h2').textContent()) && await tp.evaluate(() => { window.__ui.setSnap(2); return window.__ui.homeState().pages.length; }) === 3);
+    await tp.evaluate(id => window.__ui.openNotes(id), late); await wait(1200); // แอปเช็กตำแหน่งซ้ำที่ 900ms (goPage) แล้วอาจพาไปงานอื่น → ดูหลังจากนั้น ไม่ใช่ระหว่างเลื่อน
+    const lateH2 = await tp.locator('.pane-note h2').textContent(); await tp.evaluate(() => window.__ui.setSnap(2)); // กลับหน้าแรกเสมอ ข้อนี้ตกแล้วข้อถัดไปไม่ตกตาม
+    check('เปิดโน้ตงานนอก 3 อันดับ (จากหน้าวิชา) → เปิดได้ แล้วกลับหน้าแรกหายไป', /ขุนช้าง/.test(lateH2) && await tp.evaluate(() => window.__ui.homeState().pages.length) === 3, lateH2);
     await wait(400);
     const cdp = await tctx.newCDPSession(tp);
     const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
@@ -448,9 +451,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     check('0.57.33 นิ้ว: ดันแผ่นงานขึ้น (เริ่มบนปุ่มหลัก) → รายละเอียดเต็มจอ ยังอยู่หน้าโน้ต', (await tst()).noteMode && (await tst()).detail && top === 0, `top=${top}`);
     check('นิ้ว: ลากผ่านปุ่มแล้ว ปุ่มไม่ถูกกด', (await tp.evaluate(() => window.__sabaii.state.tasks.filter(t => t.status === 'doing').length)) === 0);
     await tp.screenshot({ path: SHOTS ? `${SHOTS}/11-touch-top.png` : '/dev/null' }).catch(() => {});
-    await swipe(195, 20, 700); // ดึงแผ่นรายละเอียดลง แล้วปัดที่ป้าย = หน้าหลัก
-    const pk = await tp.locator('#note-peek').boundingBox(); await swipe(195, pk.y + pk.height / 2, 120);
-    check('0.57.33 นิ้ว: ปัดที่ป้าย "ปัดขึ้น · หน้าหลัก" → หน้าหลัก', (await tst()).snapIdx === 2 && !(await tst()).noteMode);
+    await swipe(195, 20, 700); // ดึงแผ่นรายละเอียดลง แล้วปัดที่แถบเหนือแผ่น = หน้าหลัก (ป้าย "ปัดขึ้น · หน้าหลัก" ไม่โชว์ในหน้าโน้ตแบบใหม่แล้ว)
+    const noPeek = !(await tp.locator('#note-peek').isVisible()) && (await tst()).noteMode, hz = await tp.locator('.home-zone').boundingBox(); await swipe(195, hz.y + hz.height / 2, 120);
+    check('0.57.35 นิ้ว: ไม่มีป้ายค้างจอ · ปัดขึ้นที่แถบเหนือแผ่น → หน้าหลัก', noPeek && (await tst()).snapIdx === 2 && !(await tst()).noteMode);
     await swipe(195, 330, 700);
     check('นิ้ว: เต็มจอแล้วดึงลงจากรายการ (อยู่บนสุด) → แผ่นลงตามนิ้ว', (await tst()).snapIdx < 2, `snap=${(await tst()).snapIdx}`);
     // 0.9.6: ลากนิ้วบนเมนูล่าง → เม็ดตามนิ้ว ปล่อยตรงไหนไปหน้านั้น · แตะเฉย ๆ ยังใช้ได้
@@ -543,8 +546,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       seen.push(await op.evaluate(() => [document.getElementById('tour').dataset.scene, document.body.classList.contains('note-mode')].join(':')));
       await op.click('#tour-next'); await wait(k === scenes - 1 ? 500 : 950);
     }
+    // 0.57.33 แผ่นครึ่งจอที่มีงาน = หน้าโน้ตแล้ว (รูป + การ์ดงาน) → ฉาก pull อยู่ในหน้าโน้ตตั้งแต่ครึ่งจอ
     check('สอนใช้งาน: 10 ฉาก · มีฉากปุ่มคลังโน้ต (มีงานตัวอย่าง) · ฉากโน้ตอยู่ในหน้าโน้ตจริง · จบแล้วปิดเอง กลับหน้าแรก · จำว่าดูแล้ว', scenes === 10
-      && seen.join() === 'intro:false,add:false,add2:false,list:false,pull:false,lib:true,start:true,clock:true,nav:false,end:false'
+      && seen.join() === 'intro:false,add:false,add2:false,list:false,pull:true,lib:true,start:true,clock:true,nav:false,end:false'
       && !(await op.locator('#tour').count()) && await op.evaluate(() => window.__sabaii.state.prefs.toured === true && !window.__ui.homeState().noteMode), seen.join());
     // ทุกสถานะ: ชื่องาน + ปุ่มอยู่ในแผ่นล่างครบ ไม่ล้น (จอ 320 และ 390) · 0.70.3 ธีมเดียว
     await op.evaluate(() => window.__ui.setSnap(0)); await wait(700);
