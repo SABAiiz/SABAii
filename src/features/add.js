@@ -556,6 +556,7 @@ export function viewPhoto(src, alt = 'รูปโน้ตของงาน', 
   // ปุ่มย้อนกลับของเครื่อง = ปิดรูป (ไม่ใช่ย้อนหน้าข้างใต้แล้วรูปค้างบนจอ)
   const close = (fromPop = false) => {
     if (!box.isConnected) return;
+    offBack();
     if (fromPop !== true) dropBack('viewer');
     clearTimeout(tapTimer); leave(box); document.removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize);
   };
@@ -563,6 +564,6 @@ export function viewPhoto(src, alt = 'รูปโน้ตของงาน', 
   addEventListener('resize', onResize);
   document.body.append(box);
   pushBack({ viewer: 1 });
-  onBack(() => { if (!box.isConnected) return false; close(true); return true; });
+  const offBack = onBack(() => { if (!box.isConnected) return false; close(true); return true; });
   return img;
 }

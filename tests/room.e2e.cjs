@@ -517,8 +517,14 @@ async function main() {
   check('0.42 แชร์ QR: เต็มจอ · คิวอาร์สีตามธีม · ไอคอนห้องกลางคิวอาร์ · ปุ่มแชร์รูป/LINE/คัดลอก · หัวห้องเห็นปุ่มเปลี่ยนสี',
     await page.locator('.qr-full .qr-art svg linearGradient').count() === 1 && await page.locator('.qr-mid .rlogo.ph img').count() === 1 && await page.locator('.qr-pass .qr-logo').count() === 1 && await page.locator('.qr-acts > *').count() === 3 && await page.locator('.qr-deco').count() === 1);
   await shot('room-32-qr-lemon');
+  // เครื่องที่แชร์ไฟล์ได้ (มือถือ · Chrome บน Windows) = แผ่นแชร์ของเครื่อง · แชร์ไม่ได้ = บันทึกไฟล์ → ลองทั้งสองทาง ไม่ขึ้นกับเครื่องที่รันเทสต์
+  await page.evaluate(() => { window.__sh = null; navigator.canShare = d => !!d?.files?.length; navigator.share = async d => { window.__sh = { name: d.files[0].name, type: d.files[0].type, size: d.files[0].size, text: d.text || '' }; }; });
+  await page.click('#qr-share'); await page.waitForFunction(() => window.__sh, null, { timeout: 8000 }).catch(() => {});
+  const sh = await page.evaluate(() => window.__sh);
+  check('0.42 แชร์รูปคิวอาร์ (เครื่องแชร์ไฟล์ได้) → ส่งรูป PNG ของห้องให้แผ่นแชร์ของเครื่อง', sh?.name === 'SABAii-NEW7CD.png' && sh.type === 'image/png' && sh.size > 1000, JSON.stringify(sh));
+  await page.waitForSelector('#qr-share:not([disabled])'); await page.evaluate(() => { navigator.canShare = () => false; });
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.click('#qr-share')]);
-  check('0.42 แชร์รูปคิวอาร์ → ได้ไฟล์รูป PNG ของห้อง', !!dl && /^SABAii-NEW7CD\.png$/.test(dl.suggestedFilename()));
+  check('0.42 แชร์รูปคิวอาร์ (เครื่องแชร์ไฟล์ไม่ได้) → ได้ไฟล์รูป PNG ของห้อง', !!dl && /^SABAii-NEW7CD\.png$/.test(dl.suggestedFilename()));
   if (dl && SHOTS) await dl.saveAs(`${SHOTS}/room-34-qr-share.png`);
   await page.keyboard.press('Escape'); await wait(400);
   await openSet(); await page.click('#rm-decor'); await wait(450); await page.click('.rt-sw[data-theme="night"]'); await page.click('#rt-save'); await wait(700); await closeSet();

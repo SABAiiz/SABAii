@@ -92,7 +92,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.fill('#add-text', 'ข้อความที่ยังไม่บันทึก');
   await page.goBack(); await wait(250);
   check('H กดย้อนกลับตอนพิมพ์ค้าง → ถามก่อนทิ้ง', await page.getByText('ทิ้งข้อความที่พิมพ์ไว้?').isVisible());
-  await page.getByRole('button', { name: 'กลับไปแก้ต่อ' }).click();
+  await page.getByRole('button', { name: 'กลับไปแก้ต่อ' }).click(); await page.waitForSelector('.confirm', { state: 'detached' });
   check('H เลือกแก้ต่อ → ข้อความยังอยู่', (await page.inputValue('#add-text')) === 'ข้อความที่ยังไม่บันทึก');
   await page.locator('.modal').getByRole('button', { name: 'ปิด' }).click();
   await page.getByRole('button', { name: 'ทิ้ง', exact: true }).click();
@@ -135,7 +135,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('โหมดโน้ต: เมนูล่างหลบ + ปุ่ม "เริ่มทำ" · โครงเดียวกันตั้งแต่ก่อนเริ่ม (หน้าปก + กล่องโน้ต)', (await page.locator('#nav.away').count()) === 1 && await page.locator('.pane-note .fstart').isVisible() && await page.locator('.pane-note .fpane.is-todo .fpaper').isVisible());
   await page.locator('.pane-note .fstart').click(); await wait(300);
   check('"ทำเลย" = เริ่มทำ (จับเวลา) ไม่ติ๊กเสร็จ', (await tasks()).filter(t => t.status === 'done').length === 0 && (await tasks()).filter(t => t.status === 'doing').length === 1 && await page.locator('.pane-note .timer').isVisible());
-  await page.getByRole('button', { name: 'ข้อความ' }).click();
+  check('0.71 เครื่องมือโน้ตมีชื่อใต้ไอคอน (เขียน · รูป · เสียง · สมุด) · หัวกล่อง "โน้ต"', (await page.locator('.pane-note .ftool small').allInnerTexts()).join() === 'เขียน,รูป,เสียง,สมุด' && (await page.locator('.pane-note .fpaper header > span').first().innerText()).trim() === 'โน้ต');
+  await page.getByRole('button', { name: 'เพิ่มโน้ตเขียน' }).click();
   // 0.57 หน้าโน้ตเต็มจอ: พิมพ์แล้วบันทึกเอง · Enter + "รายการ" = ช่องติ๊ก · เสร็จ = ปิด
   await page.waitForSelector('#ned.in');
   await page.keyboard.type('ครูบอกทำแค่ข้อคี่'); await page.keyboard.press('Enter');
@@ -209,7 +210,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.click('#e-time'); await page.waitForSelector('.pk.show .pk-hours'); await page.click('.pk-hours [data-v="19"]'); await page.click('.pk-mins [data-v="30"]'); await page.locator('.pk-foot .btn.primary').click(); await page.waitForSelector('.pk', { state: 'detached' });
   await page.goBack(); await wait(300);
   check('0.53.68 แก้ไขงาน: แก้เวลาอย่างเดียวแล้วย้อนกลับ → ถามก่อนทิ้ง', await page.getByText('ทิ้งข้อความที่พิมพ์ไว้?').isVisible());
-  await page.getByRole('button', { name: 'กลับไปแก้ต่อ' }).click(); await wait(200);
+  await page.getByRole('button', { name: 'กลับไปแก้ต่อ' }).click(); await page.waitForSelector('.confirm', { state: 'detached' });
   check('0.53.68 แก้ไขงาน: เลือกแก้ต่อ → เวลาที่แก้ยังอยู่', (await page.locator('#e-time').evaluate(b => b.value)) === '19:30');
   await page.locator('.modal').getByRole('button', { name: 'ปิด' }).click();
   await page.getByRole('button', { name: 'ทิ้ง', exact: true }).click(); await wait(400);
@@ -233,17 +234,17 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const cardIds = await page.locator('.kl-card:not(.kl-promo)').evaluateAll(els => els.sort((a, b) => a.dataset.k - b.dataset.k).map(e => e.dataset.id));
   const ts0 = await tasks(), byId = id => ts0.find(t => t.id === id);
   const firstDone = cardIds.findIndex(id => byId(id).status === 'done');
-  // 0.58 ลำดับ: ใกล้ส่ง (วันนี้/พรุ่งนี้) → เลยกำหนด (เพิ่งเลยก่อน) → ถัดไป → ส่งแล้ว
+  // 0.57.18 ปักหมุดอยู่บนสุดเสมอ · 0.58 ลำดับ: ใกล้ส่ง (วันนี้/พรุ่งนี้) → เลยกำหนด (เพิ่งเลยก่อน) → ถัดไป → ส่งแล้ว
   const td = await page.evaluate(() => new Date().toLocaleDateString('sv-SE')), tm = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toLocaleDateString('sv-SE'); });
-  const rk = t => t.status === 'done' ? 3 : !t.due_date ? 2 : t.due_date < td ? 1 : t.due_date <= tm ? 0 : 2;
+  const rk = t => t.status === 'done' ? 3 : t.pinned_at ? -1 : !t.due_date ? 2 : t.due_date < td ? 1 : t.due_date <= tm ? 0 : 2;
   const rks = cardIds.map(id => rk(byId(id))), lateDues = cardIds.filter(id => rk(byId(id)) === 1).map(id => byId(id).due_date);
-  check('คลัง: ใกล้ส่งก่อน → เลยกำหนด (ใหม่ก่อน) → ถัดไป → ส่งแล้วอยู่ท้าย', cardIds.length === ts0.length && rks.every((r, k) => !k || rks[k - 1] <= r) && lateDues.every((d, k) => !k || lateDues[k - 1] >= d) && (firstDone < 0 || cardIds.slice(firstDone).every(id => byId(id).status === 'done')), cardIds.length + '/' + ts0.length + ' ' + rks.join(''));
+  check('คลัง: ปักหมุดก่อน → ใกล้ส่ง → เลยกำหนด (ใหม่ก่อน) → ถัดไป → ส่งแล้วอยู่ท้าย', cardIds[0] === eng.id && await page.locator(`.kl-card.is-pin[data-id="${eng.id}"] .kl-pinned`).count() === 1 && cardIds.length === ts0.length && rks.every((r, k) => !k || rks[k - 1] <= r) && lateDues.every((d, k) => !k || lateDues[k - 1] >= d) && (firstDone < 0 || cardIds.slice(firstDone).every(id => byId(id).status === 'done')), cardIds.length + '/' + ts0.length + ' ' + rks.join(''));
   const coverOk = await page.locator('.hb-slide').evaluateAll(els => Promise.all(els.map(e => { const u = getComputedStyle(e).backgroundImage.match(/url\("?([^")]+)/)?.[1]; return new Promise(r => { const im = new Image(); im.onload = () => r([u, im.naturalWidth > 0]); im.onerror = () => r([u, false]); im.src = u; }); })));
   check('คลัง: รูปปกโหลดได้ทุกใบ · อยู่ใน assets/', coverOk.length >= 3 && coverOk.every(([u, ok]) => ok && /\/assets\/klang\//.test(u)), JSON.stringify(coverOk.map(([u, ok]) => [u.split('/').pop(), ok])));
   // 0.57 การ์ดข้อความ = 3 ระดับ: ป้ายวันส่ง → ชื่อ → ตัวอย่าง ≤3 บรรทัด · ไม่มีติ๊ก/หัวข้อ/รูปบนหน้าการ์ด · ชื่อไม่ทับป้าย
-  const notesF = await page.locator('.kl-pin.is-note').evaluateAll(els => els.map(m => { const c = m.querySelector('.kl-chip'), t = m.querySelector('.kl-pmeta b'), p = m.querySelector('.kl-nprev');
-    const lh = p ? parseFloat(getComputedStyle(p).lineHeight) : 0, R = e => e.getBoundingClientRect();
-    return { title: !!t?.textContent.trim(), below: R(t).top >= R(c).bottom - 1, prev: !p || R(p).top >= R(t).bottom - 1, lines: p ? Math.round((R(p).height - 16) / lh) : 0 }; }));
+  const notesF = await page.locator('.kl-pin:has(.m-note)').evaluateAll(els => els.map(m => { const c = m.querySelector('.kl-chip'), t = m.querySelector('.m-note .kl-ntitle'), p = m.querySelector('.kl-nprev');
+    const cs = p && getComputedStyle(p), lh = p ? parseFloat(cs.lineHeight) : 0, pad = p ? parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) : 0, R = e => e.getBoundingClientRect();
+    return { title: !!t?.textContent.trim(), below: R(t).top >= R(c).bottom - 1, prev: !p || R(p).top >= R(t).bottom - 1, lines: p ? Math.round((R(p).height - pad) / lh) : 0 }; }));
   check('คลัง: การ์ดข้อความเรียง ป้าย → ชื่อ → ตัวอย่าง ≤3 บรรทัด ไม่ทับกัน', notesF.length > 0 && notesF.every(n => n.title && n.below && n.prev && n.lines <= 3), JSON.stringify(notesF.slice(0, 3)));
   await shot('05-tasks');
   const firstId = cardIds[0];
@@ -349,8 +350,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.getByRole('button', { name: 'ลบงานตัวอย่าง' }).click(); await wait(300);
   check('ลบงานตัวอย่าง งานจริงยังอยู่', (await tasks()).filter(t => t.source === 'sample').length === 0 && (await tasks()).length === 5);
   await page.locator('.list-btn', { hasText: 'วิชาของฉัน' }).click();
-  await page.getByRole('button', { name: 'ซ่อน สังคมศึกษา' }).click(); await wait(200);
-  check('ซ่อนวิชาได้', (await page.evaluate(() => window.__sabaii.state.subjects.find(s => s.name === 'สังคมศึกษา').hidden)) === true);
+  // 0.57.19 ไม่มีปุ่มซ่อน (ตา) แล้ว · ถังขยะ = เอาออก: ไม่มีงานผูก = ลบจริง กดเลิกทำได้ · มีงานผูก = แค่ไม่โชว์ แตะเพิ่มกลับได้
+  const sjOf = n => page.evaluate(n => { const x = window.__sabaii.state.subjects.find(s => s.name === n); return x ? (x.hidden ? 'hidden' : 'on') : 'none'; }, n);
+  const sjIs = (n, v) => page.waitForFunction(([n, v]) => { const x = window.__sabaii.state.subjects.find(s => s.name === n); return (x ? (x.hidden ? 'hidden' : 'on') : 'none') === v; }, [n, v], { timeout: 5000 }).catch(() => {});
+  await page.getByRole('button', { name: 'เอา สังคมศึกษา ออก' }).click(); await sjIs('สังคมศึกษา', 'none'); const sj1 = await sjOf('สังคมศึกษา');
+  await page.locator('#toast button', { hasText: 'เลิกทำ' }).click(); await sjIs('สังคมศึกษา', 'on');
+  check('0.57.19 วิชา: เอาวิชาที่ไม่มีงานออก = ลบ · เลิกทำแล้วกลับมา', sj1 === 'none' && (await sjOf('สังคมศึกษา')) === 'on', sj1);
+  await page.getByRole('button', { name: 'เอา ฟิสิกส์ ออก' }).click(); await sjIs('ฟิสิกส์', 'hidden'); const sj2 = await sjOf('ฟิสิกส์'), phyKeeps = (await tasks()).some(t => t.id === phy.id && t.subject_id);
+  await page.getByRole('button', { name: 'เพิ่ม ฟิสิกส์ กลับ' }).click(); await sjIs('ฟิสิกส์', 'on');
+  check('0.57.19 วิชา: เอาวิชาที่มีงานออก = ไม่โชว์ในตัวเลือก งานเดิมยังอยู่ · แตะเพิ่มกลับได้', sj2 === 'hidden' && phyKeeps && (await sjOf('ฟิสิกส์')) === 'on', sj2);
   await page.keyboard.press('Escape'); await wait(300);
   await shot('08-me');
 
@@ -383,12 +391,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.goto(BASE + '#/home'); await page.waitForSelector('.tiles'); await wait(300);
   await shot('09-home-375');
 
-  // ธีมสว่างอย่างเดียว: เครื่องตั้งโหมดมืด หรือเคยเลือกธีมมืดไว้ ก็ยังสว่าง · ไม่มีเมนูธีมสี
+  // 0.57.31 โหมดมืด: ค่าเริ่มต้น = สว่าง (เครื่องตั้งมืด หรือค่าธีมเก่าค้างอยู่ ก็ยังสว่าง) · เลือก มืด เองที่ ตั้งค่า › ธีมสี
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.evaluate(() => window.__sabaii.setPref('theme', 'dark'));
   await page.goto(BASE + '#/me/set'); await page.waitForSelector('.mlist'); await wait(200);
-  const bg = await page.evaluate(() => getComputedStyle(document.getElementById('page')).backgroundColor);
-  check('ธีมสว่างอย่างเดียว (เครื่องโหมดมืด + เคยเลือกมืด → ยังพื้นสว่าง) · ไม่มีเมนูธีมสี', /^rgb\((2[0-4]\d|25[0-5]), (2[0-4]\d|25[0-5]), (2[0-4]\d|25[0-5])\)$/.test(bg) && (await page.locator('.list-btn', { hasText: 'ธีมสี' }).count()) === 0, bg);
+  const bgOf = () => page.evaluate(() => getComputedStyle(document.getElementById('page')).backgroundColor), lum = c => Math.max(...c.match(/\d+/g).slice(0, 3).map(Number)), minL = c => Math.min(...c.match(/\d+/g).slice(0, 3).map(Number));
+  const thSeg = t => page.locator('.mseg[aria-label="ธีมสี"] button', { hasText: t }), bg = await bgOf();
+  check('0.57.31 ธีมสี: ค่าเริ่มต้นสว่าง แม้เครื่องเป็นโหมดมืด + มีค่าธีมเก่าค้าง · เมนูมี 3 แบบ', /^rgb\(/.test(bg) && minL(bg) >= 200 && (await page.locator('.mseg[aria-label="ธีมสี"] button').allInnerTexts()).join() === 'สว่าง,มืด,ตามเครื่อง' && (await thSeg('สว่าง').getAttribute('aria-pressed')) === 'true', bg);
+  await thSeg('มืด').click(); await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark' && document.querySelector('.mseg[aria-label="ธีมสี"] button:nth-child(2)')?.getAttribute('aria-pressed') === 'true');
+  const bgD = await bgOf(); await thSeg('สว่าง').click(); await page.waitForFunction(() => document.documentElement.dataset.theme !== 'dark' && document.querySelector('.mseg[aria-label="ธีมสี"] button')?.getAttribute('aria-pressed') === 'true');
+  check('0.57.31 เลือกมืด → พื้นมืดจริง · เลือกสว่าง → กลับพื้นเดิม', lum(bgD) < 60 && (await bgOf()) === bg, `${bgD} → ${await bgOf()}`);
   await page.emulateMedia({ colorScheme: 'light' });
 
   // นิ้ว (จอสัมผัสจริงผ่าน CDP): แผ่นตามนิ้ว · แตะเฉย ๆ ไม่ขยับ · ดันขึ้นสุดชิดขอบจอบน · เต็มจอแล้วดึงลงจากรายการได้

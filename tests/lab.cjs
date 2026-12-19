@@ -288,6 +288,8 @@ async function open({ size = 'phone', theme = 'light', fresh = false, clock = fa
     push: (event, payload) => sock?.send(JSON.stringify({ topic, event: 'broadcast', payload: { event, type: 'broadcast', payload } })),
     offline: async on => { net.off = on; await ctx.setOffline(on); },
     /** หน่วยความจำหลังเก็บขยะ: { heap MB, nodes, listeners, blobs } · ใช้หาของที่ค้างเมื่อใช้ไปนาน ๆ */
+    /** วัดหลายครั้งแล้วเอาค่าต่ำสุด: จังหวะที่หน้ากำลังวาดใหม่มีทั้งหน้าเก่าและใหม่อยู่พร้อมกันชั่วครู่ ไม่ใช่ของค้าง */
+    settled: async () => { let m = await L.memory(); for (let i = 0; i < 4; i++) { await page.waitForTimeout(250); const n = await L.memory(); m = Object.fromEntries(Object.keys(m).map(k => [k, Math.min(m[k], n[k])])); } return m; },
     memory: async () => { const c = L.cdp ||= await ctx.newCDPSession(page); await c.send('HeapProfiler.enable'); for (let i = 0; i < 2; i++) await c.send('HeapProfiler.collectGarbage'); await c.send('Performance.enable'); const g = Object.fromEntries((await c.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value])); return { heap: +(g.JSHeapUsedSize / 1048576).toFixed(1), nodes: g.Nodes, listeners: g.JSEventListeners, blobs: await page.evaluate(() => window.__blobs?.size ?? null) }; },
     close: () => browser.close(),
   };

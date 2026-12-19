@@ -213,7 +213,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
       asking = false;
       return ok ? close(false, true) : undefined;
     }
-    closed = true;
+    closed = true; offBack();
     if (fromPop !== true) dropBack('noteedit');
     vv?.removeEventListener('resize', kb); vv?.removeEventListener('scroll', kb);
     document.removeEventListener('keydown', onKey);
@@ -224,7 +224,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   open = { page, close };
   document.body.append(page);
   pushBack({ noteedit: 1 });
-  onBack(() => { if (closed) return false; close(true); return true; });
+  const offBack = onBack(() => { if (closed) return false; close(true); return true; });
   paintPhotos(); paintTools(); paintLimit(); kb();
   requestAnimationFrame(() => page.classList.add('in'));
   if (voice) startMic();

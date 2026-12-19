@@ -455,7 +455,8 @@ if (globalThis.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
 let skipPop = 0;
 const backHandlers = [], afterPop = [];
 /** ลงทะเบียนตัวรับปุ่มย้อนกลับ — ตัวที่ลงทีหลังได้ก่อน · คืน true = จัดการแล้ว */
-export const onBack = fn => backHandlers.unshift(fn);
+/** คืนตัวถอน · ลงทะเบียนตอนเปิดหน้า/กล่อง = ต้องถอนตอนปิด (0.72.1 ไม่ถอน = หน้าที่ปิดแล้วค้างในหน่วยความจำทุกครั้งที่เปิด) */
+export const onBack = fn => { backHandlers.unshift(fn); return () => { const i = backHandlers.indexOf(fn); if (i >= 0) backHandlers.splice(i, 1); }; };
 queueMicrotask(() => setTimeout(() => onBack(() => { if (!popNow) return false; popNow(true); return true; }))); // เมนูกาง: ลงทีหลังทุกหน้า = ได้ก่อน
 window.addEventListener('popstate', e => {
   if (skipPop) { skipPop--; if (!skipPop) afterPop.splice(0).forEach(f => f()); return; }
