@@ -7117,3 +7117,44 @@ html[data-theme="dark"] .boot-mark { border-radius: 24px; } html[data-theme="dar
 .pk-book .pk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
 .pane-home.seen .tile { animation: none; }
 .pk-day[aria-pressed="true"]:disabled { color: #fff; }
+
+/* ===== 0.57.39 สีพื้นต่อกันทั้งจอ · จุดประกาศชัด · ไม่มีแถบเลื่อน · เพื่อนแบบไอจี · เลื่อนดูโน้ต · พื้นหลังแชท ===== */
+html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#sheet.full), html:has(#sheet.full) body { background: var(--app-bg); }
+*:not(.sk-side-list) { scrollbar-width: none; } *:not(.sk-side-list)::-webkit-scrollbar { display: none; }
+.kl-dots button i { background: #8E9BB5; } .kl-dots button.on i { background: #C3CEE2; }
+/* หัวโปรไฟล์ + แท็บติดบนตอนเลื่อน */
+.phead.pf-head { position: sticky; z-index: 8; top: calc(-14px - env(safe-area-inset-top, 0px)); margin: calc(-14px - env(safe-area-inset-top, 0px)) -16px 0; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 8px; background: #F8FAFF; }
+.pf-hsp { width: 44px; flex: none; }
+.pf-tabs { position: sticky; z-index: 7; top: 48px; background: #F8FAFF; }
+.pf-pane { touch-action: pan-y; min-height: 60dvh; }
+.pf-nudge.req { background: #E4EEFF; }
+/* ปุ่มเพื่อน */
+.pf-fb { display: flex; gap: 6px; flex: none; } .pf-btns .pf-fb { flex: 1; } .pf-btns .pf-fb .pbtn { flex: 1; }
+.pf-fb .pbtn { transition: background-color .2s, color .2s, scale .15s; } .pf-frow .pf-fb .pbtn { padding: 0 13px; }
+.pf-fb .pbtn.pop { animation: pfPop .3s cubic-bezier(.3,1.5,.45,1); } @keyframes pfPop { from { scale: .9; } }
+.pf-frow .pf-fb .pbtn:not(.p) { background: #E9EEF7; box-shadow: none; }
+/* เลื่อนดูโน้ต */
+.pf-feed { max-width: 620px; margin: 0 auto; } .pf-feed > .pf-head { margin-bottom: 4px; }
+.pf-post { padding: 12px 0 20px; border-bottom: 1px solid var(--border); } .pf-post:last-child { border-bottom: 0; min-height: calc(100dvh - 70px); }
+.pf-ph { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .pf-pby { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; text-align: left; color: inherit; }
+.pf-pw { display: flex; flex-direction: column; min-width: 0; } .pf-pw b { font: 700 15px var(--disp); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pf-pw small, .pf-seen { font: 500 13px var(--disp); color: #5E6B85; }
+.pf-pic { border-radius: 18px; overflow: hidden; background: #E9EEF7; min-height: 180px; display: grid; place-items: center; } .pf-pic img { display: block; max-width: 100%; max-height: 78dvh; } .pf-pic.missing::after { content: "รูปยังไม่ขึ้น"; font: 600 13px var(--disp); color: #5E6B85; } .pf-pic.missing img { display: none; }
+.pf-post .pf-bigtxt { margin: 0; min-height: 180px; display: grid; align-content: center; font-size: 18px; border-radius: 18px; overflow-wrap: anywhere; }
+.pf-pt { display: block; margin-top: 10px; font: 700 16px/1.4 var(--disp); color: var(--ink); }
+.pf-pa { display: flex; align-items: center; gap: 8px; margin-top: 10px; } .pf-pa .pbtn { flex: 1; min-height: 44px; } .pf-pa .pf-rep { flex: none; min-height: 44px; padding: 0 10px; }
+/* พื้นหลังแชท · สีเรียบ ไม่ไล่สี · ใช้ชุดเดียวกับตัวอย่างในแผ่นเลือก */
+#chat .ch-wp { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--ink); } #chat .ch-wp svg { width: 22px; height: 22px; }
+[data-wall="none"] { background: #F8F9FD; }
+[data-wall="sky"], #chat[data-wall="sky"] { background: #DCEAFE; } [data-wall="mint"], #chat[data-wall="mint"] { background: #DAF1E4; } [data-wall="rose"], #chat[data-wall="rose"] { background: #FCE1EA; }
+[data-wall="lilac"], #chat[data-wall="lilac"] { background: #E9E2FC; } [data-wall="sand"], #chat[data-wall="sand"] { background: #F8EDD6; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #C9D6EE; }
+[data-wall="grid"], #chat[data-wall="grid"] { background: linear-gradient(rgba(10,108,241,.13) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(10,108,241,.13) 1px, transparent 1px) 0 0 / 22px 22px, #F9FBFF; }
+[data-wall="rule"], #chat[data-wall="rule"] { background: repeating-linear-gradient(transparent 0 29px, rgba(10,108,241,.17) 29px 30px), #FBFCFF; }
+[data-wall="photo"], #chat[data-wall="photo"] { background: var(--wall) center / cover, #C9D6EE; }
+#chat[data-wall] :is(.ch-sent, .ch-seen.rc small:last-child, .ch-head, .ch-typing:not(:empty)) { padding: 2px 8px; border-radius: 10px; background: rgba(255,255,255,.86); width: fit-content; }
+#chat[data-wall] .ch-intro { align-self: center; margin: auto auto 18px; border-radius: 24px; background: rgba(255,255,255,.9); }
+.ch-walls { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px 10px; margin-top: 14px; }
+.ch-sw { display: grid; gap: 7px; justify-items: center; font: 600 13px var(--disp); color: var(--ink); } .ch-sw > span { position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: 16px; box-shadow: inset 0 0 0 1px rgba(11,27,77,.12); padding: 12px 9px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; transition: scale .15s; }
+.ch-sw:active > span { scale: .96; } .ch-sw i { width: 58%; height: 13px; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px rgba(11,27,77,.06); } .ch-sw i.me { align-self: flex-end; width: 48%; background: #0A6CF1; box-shadow: none; }
+.ch-sw[aria-pressed="true"] { color: #0A5BD0; } .ch-sw[aria-pressed="true"] > span { box-shadow: 0 0 0 3px #0A6CF1; } .ch-sw.add > span { align-items: center; justify-content: center; background: #EEF3FB; color: #0A5BD0; } .ch-sw.add svg { width: 28px; height: 28px; }
+@media (prefers-reduced-motion: reduce) { .pf-fb .pbtn.pop { animation: none; } }
+.pf-tabs button:not([aria-selected="true"]) { color: #5E6B85; }

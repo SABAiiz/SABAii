@@ -107,7 +107,7 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
     const title = sc.id === 'intro' && name ? `${name} มาดูวิธีใช้กัน` : sc.id === 'end' && name ? `พร้อมลุยแล้ว ${name}!` : sc.t;
     const dots = h('div.tr-dots', { 'aria-hidden': 'true' }, scenes.map((_, n) => h('i', { class: n === k ? 'on' : n < k ? 'done' : '' })));
     return h('div.tr-card' + (sc.at ? '' : '.center') + (last ? '.final' : ''), { role: 'group', 'aria-label': `ฉาก ${k + 1} จาก ${scenes.length}`, 'aria-live': 'polite' },
-      last ? h('span.tr-badge', { html: ic('check') }) : first ? h('span.tr-badge.spark', { html: ic('spark') }) : '',
+      last ? h('span.tr-badge', { html: ic('check') }) : first ? h('span.tr-badge.spark', { html: ic('help') }) : '',
       dots,
       h('h2.tr-t', words(title)),
       h('p.tr-s', sc.s),

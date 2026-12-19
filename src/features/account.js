@@ -106,7 +106,7 @@ async function wipeDevice() {
   closeModal();
   // ห้องที่จำไว้ · ห้องอ่านด้วยกัน · โปรไฟล์ที่ส่งแล้ว · ข้อตกลง ฯลฯ ไปกับบัญชี (เดิมลบแค่ sabaii-room-last)
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('sabaii') && !DEVICE_KEYS.has(k)) localStorage.removeItem(k); } catch {}
-  try { await caches.delete('room-photos'); await caches.delete('chat-photos'); } catch {} // รูปกระดานที่จำไว้ (0.33)
+  try { await caches.delete('room-photos'); await caches.delete('chat-photos'); await caches.delete('chat-bg'); } catch {} // รูปกระดานที่จำไว้ (0.33)
   await new Promise(res => { const r = indexedDB.deleteDatabase('sabaii'); r.onsuccess = r.onerror = r.onblocked = () => res(); });
   location.hash = '#/me';
   location.reload();

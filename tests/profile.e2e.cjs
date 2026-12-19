@@ -156,11 +156,12 @@ async function main() {
   const imgTile = page.locator('.pf-grid .pf-tile:not(.txt)').first();
   await imgTile.click(); await wait(400);
   await shot('pf-2-share');
-  await page.click('#pf-share'); await wait(800);
+  check('0.57.39 แตะโน้ต → เลื่อนดูได้ทุกชิ้น เปิดตรงชิ้นที่แตะ', await page.locator('.pf-post').count() === 3);
+  await page.locator('.pf-post', { has: page.locator('.pf-pic') }).first().locator('.pf-do').click(); await wait(800); await page.goBack(); await wait(300);
   const sharedNow = db.shared.find(s => s.owner === ME);
   check('แชร์ลงโปรไฟล์ → อัปโหลดรูปก่อน แล้วบันทึกว่าแชร์ (วิชา + ชื่องาน)', !!sharedNow && db.uploads.includes(ME + '/' + sharedNow.att) && sharedNow.kind === 'image' && !!sharedNow.title, JSON.stringify(sharedNow));
   check('ชิ้นที่แชร์มีป้ายแชร์บนรูป', await page.locator('.pf-grid .pf-tile .pf-sh').count() === 1);
-  await page.locator('.pf-grid .pf-tile.txt').click(); await wait(400); await page.click('#pf-share'); await wait(700);
+  await page.locator('.pf-grid .pf-tile.txt').click(); await wait(400); await page.locator('.pf-post', { has: page.locator('.pf-bigtxt') }).locator('.pf-do').click(); await wait(700); await page.goBack(); await wait(300);
   check('แชร์โน้ตข้อความได้ (ข้อความอยู่ในแถว ไม่ต้องอัปโหลด)', db.shared.some(s => s.owner === ME && s.kind === 'text' && s.body.startsWith('v = u + at')));
   await shot('pf-3-mine');
 
@@ -169,7 +170,7 @@ async function main() {
   check('โปรไฟล์คนอื่น (@ชื่อ): ยังไม่ใช่เพื่อน → ล็อกโน้ต · ปุ่มแอดเพื่อน · เมนูล่างอยู่ที่ "ห้อง"', await page.locator('.pf-lock').count() === 1 && await page.locator('.pf-btns .pbtn.p').innerText() === 'แอดเพื่อน' && await page.locator('#nav a[data-r="room"][aria-current="page"]').count() === 1);
   await shot('pf-4-locked');
   await page.locator('.pf-btns .pbtn.p').click(); await wait(700);
-  check('แอดเพื่อน → ส่งคำขอ (ต้องรออีกฝ่ายยอมรับ)', rel(ME, 'f1') === 'sent' && (await page.locator('.pf-btns').innerText()).includes('ส่งคำขอแล้ว') && await page.locator('.pf-lock').count() === 1);
+  check('แอดเพื่อน → ส่งคำขอ (ต้องรออีกฝ่ายยอมรับ)', rel(ME, 'f1') === 'sent' && (await page.locator('.pf-btns').innerText()).includes('ขอแล้ว') && await page.locator('.pf-lock').count() === 1);
   pair(ME, 'f1').status = 'accepted'; // มายด์กดยอมรับในเครื่องของมายด์
   // โปรไฟล์จำไว้ 20 วิ → เปิดแอปใหม่ให้โหลดสด
   await page.reload(); await page.waitForSelector('.pf-top'); await wait(1200);
@@ -177,13 +178,13 @@ async function main() {
   await shot('pf-5-friend');
   await page.locator('.pf-grid .pf-tile').first().click(); await wait(600);
   await shot('pf-6-friend-note');
-  await page.click('#pf-save-note'); await wait(600);
+  await page.locator('.pf-post .pf-do').first().click(); await wait(600);
   check('เก็บโน้ตของเพื่อน', db.saved.some(v => v.u === ME && v.n === 'n-f1a'));
 
   // คำขอเป็นเพื่อนที่เข้ามา + ค้นชื่อ
   db.friends.push({ a: 'f3', b: ME, by: 'f3', status: 'pending' });
   await page.evaluate(() => { location.hash = '#/profile'; }); await page.reload(); await page.waitForSelector('.pf-top'); await wait(800);
-  check('มีคนขอเป็นเพื่อน → ตัวเลขแดงที่ปุ่มเพื่อน + ปุ่ม "คำขอเป็นเพื่อน 1"', await page.locator('.pf-badge').innerText() === '1' && (await page.locator('.pf-btns').innerText()).includes('คำขอเป็นเพื่อน 1'));
+  check('มีคนขอเป็นเพื่อน → ตัวเลขแดงที่ปุ่มเพื่อน + แถว "คำขอเป็นเพื่อน 1" · ไม่มีคำว่าแอดเพื่อนในโปรไฟล์ตัวเอง', await page.locator('.pf-badge').innerText() === '1' && (await page.locator('.pf-nudge.req').innerText()).includes('คำขอเป็นเพื่อน 1') && !(await page.locator('.pf-btns').innerText()).includes('แอดเพื่อน'));
   await page.locator('.pf-tabs button', { hasText: 'เก็บไว้' }).click(); await wait(700);
   check('แท็บเก็บไว้ = โน้ตของเพื่อนที่กดเก็บ', await page.locator('.pf-grid .pf-tile').count() === 1);
   await page.locator('.pf-addf').click(); await wait(900);
@@ -192,7 +193,7 @@ async function main() {
   check('ค้น @ton → เจอต้น มีปุ่มแอด', (await page.locator('.pf-found').innerText()).includes('ต้น') && await page.locator('.pf-found .pbtn.p').count() === 1);
   await shot('pf-7-friends');
   await page.locator('.pf-flist .pbtn.p', { hasText: 'ยอมรับ' }).click(); await wait(800);
-  check('ยอมรับคำขอของน้ำ → เป็นเพื่อนกัน', rel(ME, 'f3') === 'friend' && (await page.locator('.pf-flist').innerText()).includes('เพื่อน · 2'));
+  check('ยอมรับคำขอของน้ำ → เป็นเพื่อนกัน', rel(ME, 'f3') === 'friend' && (await page.locator('.pf-flist').innerText()).includes('เพื่อนกัน'));
   await page.keyboard.press('Escape'); await wait(350);
 
   // 0.57.32 ห้อง: แตะเพื่อนในรายชื่อ → หน้าโปรไฟล์ มีสถานะและเรื่องงานในห้อง (เดิมเป็นการ์ดเล็ก 0.54.1)

@@ -210,7 +210,7 @@ export function openChat(chanId, card = false) {
   ch.open = true; ch.stick = true;
   ch.el = h('section', { id: 'chat', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'แชทของห้อง' });
   document.body.append(ch.el);
-  draw();
+  paintWall(); draw();
   requestAnimationFrame(() => ch.el?.classList.add('show'));
   pushBack({ chat: 1 });
   if (!ch.chans) loadChans().then(() => ch.cur && enter(ch.cur));
@@ -240,6 +240,45 @@ setInterval(() => {
   if (!ctx.live()?.connected() || pollN % 6 === 0) loadMsgs(ch.cur).then(() => { markRead(); loadReads(); });
 }, 8e3);
 document.addEventListener('visibilitychange', () => { if (ch.open && document.visibilityState === 'visible') { loadMsgs(ch.cur).then(() => { markRead(); loadReads(); }); loadChans(); } });
+
+/* ---------------------------------------------------------------- พื้นหลังแชท (0.57.39) */
+/* เจ้าของ: "ทำให้เปลี่ยนพื้นหลังได้ด้วย" · แยกตามห้อง · เก็บในเครื่องนี้ ไม่ส่งให้ใคร (ออกจากระบบ = ล้าง) · สีจริงอยู่ใน app.css [data-wall] */
+const WALLS = [['', 'เดิม'], ['sky', 'ฟ้า'], ['mint', 'เขียว'], ['rose', 'ชมพู'], ['lilac', 'ม่วง'], ['sand', 'ครีม'], ['grid', 'กระดาษกราฟ'], ['rule', 'สมุดเส้น'], ['dusk', 'กรมท่า']];
+const WALL_KEY = 'sabaii.chatbg', WALL_CACHE = 'chat-bg', wallUrl = new Map();
+const walls = () => { try { return JSON.parse(localStorage.getItem(WALL_KEY)) || {}; } catch { return {}; } };
+const wallReq = room => location.origin + '/chat-bg/' + encodeURIComponent(room);
+async function wallPhoto(room) {
+  if (!wallUrl.has(room)) { const r = await (await caches.open(WALL_CACHE)).match(wallReq(room)); if (!r) return ''; wallUrl.set(room, URL.createObjectURL(await r.blob())); }
+  return wallUrl.get(room);
+}
+async function paintWall() {
+  const el = ch.el, room = ch.room; if (!el) return;
+  let k = walls()[room] || '';
+  if (k === 'photo') { const u = await wallPhoto(room).catch(() => ''); if (ch.el !== el || ch.room !== room) return; if (u) el.style.setProperty('--wall', `url("${u}")`); else k = ''; }
+  if (k) el.dataset.wall = k; else delete el.dataset.wall;
+}
+function setWall(k) { try { const w = walls(); if (k) w[ch.room] = k; else delete w[ch.room]; localStorage.setItem(WALL_KEY, JSON.stringify(w)); } catch { toast('เครื่องนี้จำพื้นหลังไว้ไม่ได้'); } return paintWall(); }
+async function wallSheet() {
+  const room = ch.room, grid = h('div.ch-walls', { role: 'group', 'aria-label': 'พื้นหลังแชท' }), mini = () => [h('i'), h('i.me'), h('i')];
+  const own = async () => {
+    const f = await pickImage(); if (!f) return;
+    try {
+      const { blob, url } = await prepareImage(f); URL.revokeObjectURL(url);
+      await (await caches.open(WALL_CACHE)).put(wallReq(room), new Response(blob, { headers: { 'content-type': blob.type } }));
+      if (wallUrl.has(room)) URL.revokeObjectURL(wallUrl.get(room)); wallUrl.delete(room);
+      if (room === ch.room) await setWall('photo'); paint();
+    } catch (e) { toast(e.message || 'ใช้รูปนี้ไม่ได้ ลองรูปอื่น'); }
+  };
+  const paint = async () => {
+    const now = walls()[room] || '', pic = await wallPhoto(room).catch(() => '');
+    put(grid, WALLS.map(([k, label]) => h('button.ch-sw', { type: 'button', 'aria-pressed': String(now === k), onclick: async () => { await setWall(k); paint(); } }, h('span', { 'data-wall': k || 'none', 'aria-hidden': 'true' }, mini()), label)),
+      pic ? h('button.ch-sw', { type: 'button', 'aria-pressed': String(now === 'photo'), onclick: async () => { await setWall('photo'); paint(); } }, h('span', { 'data-wall': 'photo', 'aria-hidden': 'true', style: { '--wall': `url("${pic}")` } }, mini()), 'รูปของฉัน') : '',
+      h('button.ch-sw.add', { type: 'button', onclick: own }, h('span', { 'aria-hidden': 'true', html: ic('img') }), pic ? 'เปลี่ยนรูป' : 'ใช้รูปของฉัน'));
+  };
+  await paint();
+  openModal({ title: 'พื้นหลังแชท', body: h('div', h('p.muted', 'เปลี่ยนเฉพาะห้องนี้ ในเครื่องนี้ · คนอื่นไม่เห็น'), grid) });
+}
+const wallBtn = () => h('button.ch-wp', { type: 'button', id: 'ch-wall', 'aria-label': 'เปลี่ยนพื้นหลังแชท', onclick: wallSheet, html: ic('palette') });
 
 /* ---------------------------------------------------------------- วาด */
 /** 0.40 กระดิ่ง: ตั้งแจ้งเตือนแชทของห้องนี้ได้จากในแชทเลย (เปิด/เรียกฉัน/ปิด · พัก) */
@@ -278,7 +317,7 @@ function draw(scroll) {
       // 0.53.14 หัวแชทแบบแอปแชท: รูปห้องวงกลม (จุดเขียว = มีคนออนไลน์) · ชื่อ · สถานะ
       h('button.ch-who', { type: 'button', onclick: () => ctx.profile?.(), 'aria-label': `โปรไฟล์กลุ่ม ${v.room.name}`, disabled: !ctx.profile },
         h('span.ch-hav', { 'aria-hidden': 'true' }, ctx.logo ? ctx.logo('span.rlogo.ch-logo') : '', on.length ? h('i.ch-ondot') : ''),
-        h('span.ch-title' + (on.length ? '' : '.off'), h('b', v.room.name), h('small', on.length ? `ออนไลน์ ${on.length + 1} คน` : `${v.members.length} คน`))), bellBtn()),
+        h('span.ch-title' + (on.length ? '' : '.off'), h('b', v.room.name), h('small', on.length ? `ออนไลน์ ${on.length + 1} คน` : `${v.members.length} คน`))), wallBtn(), bellBtn()),
     tabs, list,
     h('div.ch-typing', { 'aria-live': 'polite' }),
     composer(keepInput));
