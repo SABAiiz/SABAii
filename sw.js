@@ -14,21 +14,52 @@ const SHELL = [
   './src/features/shared.js', './src/native.js', './src/features/crop.js', './src/features/pickers.js', './src/features/home.js', './src/features/add.js', './src/features/ai.js', './src/features/tasks.js', './src/features/ads.js', './src/features/notebook.js', './src/features/room.js', './src/features/story.js', './src/features/profile.js', './src/features/study.js', './src/features/chat.js', './src/features/roomtheme.js', './src/features/safety.js', './src/features/sketch.js', './src/features/me.js', './src/features/recap.js',
   './src/features/voice.js', './src/features/listen.js', './src/features/images.js', './src/features/enhance.js', './assets/wasm/photo.wasm', './src/features/camera.js',
   './src/features/account.js', './src/features/login.js', './src/features/notify.js', './src/features/notestyle.js', './src/features/noteedit.js', './src/features/onboard.js', './src/features/tour.js', './src/features/widget.js',
+];
+// 0.70.4 รูปประกอบ (~1.8 MB · ครึ่งหนึ่งของชุดติดตั้ง) ไม่โหลดตอนติดตั้งแล้ว → เก็บเมื่อหน้าใช้จริงครั้งแรก
+//   เปิดแอปครั้งแรกบนเน็ตมือถือ ชุดติดตั้งเล็กลงครึ่งหนึ่ง ไม่แย่งเน็ตกับการโหลดงาน/โน้ต · เห็นแล้วครั้งหนึ่ง = ออฟไลน์ก็ขึ้น
+const LAZY = [
   './assets/onboard/note-page.jpg', './assets/landing/note-photo.jpg',
   ...['room', 'shoot', 'notify', 'book'].map(n => `./assets/promo/app-${n}.webp`),
   ...['board', 'chalk', 'notes', 'sticky'].map(n => `./assets/landing/photos/${n}.jpg`),
   ...['sheet', 'chalk', 'math'].map(n => `./assets/room/${n}.webp`),
   ...['class', 'chalk', 'notes', 'desk', 'board'].map(n => `./assets/klang/cover-${n}.jpg`),
 ];
+// 0.70.4 ลายนิ้วมือของแต่ละไฟล์ ('./src/main.js': 'cksum') · scripts/build-site.sh เติมให้ตอนสร้างเว็บ (ในซอร์สว่าง = โหลดทุกไฟล์แบบเดิม)
+//   รุ่นใหม่ขึ้น → ไฟล์ที่ไม่เปลี่ยนคัดลอกจากชุดเก่าในเครื่อง โหลดจากเน็ตเฉพาะไฟล์ที่เปลี่ยนจริง (เดิมโหลดใหม่ ~3 MB ทุกครั้งที่ deploy)
+const HASHES = {};
 const root = new URL('./', self.location.href);
 const index = new URL('./index.html', root).href;
 const shellUrls = new Set(SHELL.map(path => new URL(path, root).href));
 const images = new Set(IMAGE_PATHS.map(path => new URL(path, root).href));
+const lazyUrls = new Set(LAZY.map(path => new URL(path, root).href));
+const HASH_URL = new URL('./__sw-hashes', root).href;
+const hashOf = url => HASHES['./' + url.slice(root.href.length)];
+/** 0.70.4 คัดลอกไฟล์ที่ลายนิ้วมือตรงกันจากชุดก่อน ๆ ในเครื่อง → คืนรายการที่ได้แล้ว (ไม่ต้องโหลด) */
+async function carryOver(cache) {
+  const have = new Set();
+  if (!Object.keys(HASHES).length) return have;
+  const olds = (await caches.keys()).filter(k => k.startsWith('sabaii-v') && k !== CACHE).reverse(); // ใหม่สุดก่อน
+  for (const k of olds) {
+    const old = await caches.open(k), meta = await old.match(HASH_URL);
+    const was = meta ? await meta.json().catch(() => ({})) : {};
+    for (const url of [...shellUrls, ...images, ...lazyUrls]) {
+      const path = './' + url.slice(root.href.length), hash = hashOf(url);
+      if (have.has(url) || !hash || was[path] !== hash) continue;
+      const hit = await old.match(url);
+      if (hit) { await cache.put(url, hit); have.add(url); }
+    }
+  }
+  return have;
+}
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll([
-    ...[...shellUrls].map(url => new Request(url, { cache: 'reload', credentials: 'omit' })),
-    ...[...images].map(url => new Request(url, { credentials: 'omit' })),
-  ])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    const have = await carryOver(c).catch(() => new Set());
+    await c.addAll([
+      ...[...shellUrls].filter(url => !have.has(url)).map(url => new Request(url, { cache: 'reload', credentials: 'omit' })),
+      ...[...images].filter(url => !have.has(url)).map(url => new Request(url, { credentials: 'omit' })),
+    ]);
+    if (Object.keys(HASHES).length) await c.put(HASH_URL, new Response(JSON.stringify(HASHES)));
+  }).then(() => self.skipWaiting()));
 });
 // 0.53.68 หน้าที่เปิดค้างอยู่ตอนรุ่นใหม่ขึ้น (skipWaiting) ยังเป็นโค้ดรุ่นเก่า → import() ไฟล์ที่เหลือทีหลังต้องได้จากชุดเดิมของมัน
 //   ไม่งั้น main.js เก่า + sketch.js ใหม่ปนกันพัง · จำไว้ใน PINS ว่าหน้าไหนใช้ชุดไหน · ชุดเก่าลบเมื่อไม่มีหน้าไหนใช้แล้ว
@@ -84,9 +115,9 @@ self.addEventListener('fetch', e => {
   }
   const entry = request.mode === 'navigate' && url.origin === root.origin &&
     (url.pathname === root.pathname || url.pathname === new URL(index).pathname);
-  const versionedImage = images.has(url.href);
+  const versionedImage = images.has(url.href), lazy = lazyUrls.has(url.href);
   // Any API, storage or user URL outside this exact public asset set bypasses Cache Storage.
-  if (!entry && !versionedImage && !shellUrls.has(url.href)) return;
+  if (!entry && !versionedImage && !lazy && !shellUrls.has(url.href)) return;
 
   const from = k => caches.open(k).then(c => c.match(entry ? index : url.href)).catch(() => undefined);
   // 0.53.68 หน้าเก่าที่ปักไว้กับชุดเดิม → เอาจากชุดนั้นก่อน · เปิดหน้าใหม่ (navigate) = ชุดล่าสุด แล้วเก็บกวาดชุดที่ไม่มีใครใช้
@@ -94,7 +125,12 @@ self.addEventListener('fetch', e => {
   if (entry) e.waitUntil?.(pins().then(p => Object.keys(p).length && prune()).catch(() => {}));
   // 0.33 เปิดทันทีแบบแอปทั่วไป: หน้าแอปและไฟล์ทุกไฟล์มาจากชุดที่ติดตั้งไว้ (รุ่นเดียวกันทั้งชุด) ไม่รอเน็ต
   // รุ่นใหม่: เบราว์เซอร์เช็ก sw.js เองทุกครั้งที่เปิด (no-cache) → ติดตั้งชุดใหม่เบื้องหลัง → main.js โหลดใหม่ตอนผู้ใช้สลับออกจากแอป
-  e.respondWith(cached().then(response => response || fetch(request)));
+  // 0.70.4 รูปประกอบ (LAZY) ยังไม่มีในเครื่อง = โหลดจากเน็ตแล้วเก็บไว้ในชุดล่าสุด
+  const keep = response => {
+    if (lazy && response.ok) { const copy = response.clone(); e.waitUntil?.(caches.open(CACHE).then(c => c.put(url.href, copy)).catch(() => {})); }
+    return response;
+  };
+  e.respondWith(cached().then(response => response || fetch(request).then(keep)));
 });
 
 // แจ้งเตือนรายวิชา (0.16): เซิร์ฟเวอร์ส่ง { title, body, tag, url } → แสดง · แตะ = เปิดแอปหน้าวิชานั้น (มีหน้าต่างอยู่แล้วใช้อันเดิม)
