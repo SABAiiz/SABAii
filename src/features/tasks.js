@@ -258,6 +258,7 @@ export function tasksView(root) {
     ...subs.map(s2 => ({ on: tv.subj === s2.id, label: nameOf(s2), go: () => { tv.subj = s2.id; tv.filter = 'all'; } }))];
   put(root, h('div.kl-wrap.kb', { 'data-art': 'pin' }, bar,
     !searching && all.length && tv.filter === 'all' && !tv.subj ? highlights(all) : '',
+    !searching && all.length && tv.filter === 'all' && !tv.subj ? friendSlot() : '',
     !searching && all.length ? h('div.kl-sech', h('h2', tv.subj ? nameOf(subj(tv.subj)) : 'ของที่จดไว้'), h('small', `${list.length} ชิ้น`)) : '',
     h('nav.kl-tabs', { 'aria-label': 'กรองงาน' }, tabs.map(tb => h('button', { type: 'button', 'aria-pressed': String(tb.on),
       onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (!tb.on) { reflow = true; tb.go(); app.refresh(); } } }, tb.label))),
@@ -313,6 +314,15 @@ function highlights(all) {
   const dots = cards.length > 1 ? h('div.kh-dots', { 'aria-hidden': 'true' }, cards.map((_, i) => h('i' + (i ? '' : '.on')))) : '';
   if (dots) row.addEventListener('scroll', () => { const w = row.firstChild.offsetWidth + 10, i = Math.round(row.scrollLeft / w); [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i)); }, { passive: true });
   return h('section.kh', { 'aria-label': 'ไฮไลต์' }, row, dots);
+}
+/** 0.69.5 ช่องกลาง (เดิมชั้นวิชา · เจ้าของ: "แล้วหายไปไหน") = "เพื่อนเพิ่งจด" จากห้อง · ยังไม่มีของเพื่อน = แบนเนอร์ชวนเพื่อน
+ *  โหลด room.js ทีหลัง (ไม่ถ่วงตอนเปิดคลัง) */
+function friendSlot() {
+  const box = h('section.kf-sec', { 'aria-label': 'เพื่อนเพิ่งจด' });
+  const invite = () => { const p = PROMOS[0]; box.append(h('h2.kf-h', 'เพื่อนเพิ่งจด'), h('button.kh-card.kf-inv', { type: 'button', onclick: p.go, 'aria-label': p.title },
+    h('span.kh-txt', h('small', p.from), h('b', p.title), h('em', p.cta)), h('span.kh-ph', h('img', { src: p.img, alt: '', decoding: 'async' })))); };
+  import('./room.js').then(m => { const picks = m.friendPicks?.() || []; if (picks.length) box.append(h('h2.kf-h', 'เพื่อนเพิ่งจด'), h('div.kf-row', picks)); else invite(); }).catch(invite);
+  return box;
 }
 const subjExists = id => !!id && S().subjects.some(s => s.id === id);
 

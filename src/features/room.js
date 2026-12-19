@@ -120,6 +120,25 @@ function addPick() {
 }
 
 /** 0.52 ดึงลงเพื่อโหลดใหม่ (main.js) */
+/** 0.69.5 หน้าคลัง "เพื่อนเพิ่งจด": การ์ดที่เพื่อนโพสต์ใน 14 วัน จากทุกห้องที่เคยเปิดในเครื่องนี้ (ไม่ใช่ของฉัน) · ใหม่ก่อน · แตะ = เปิดห้องนั้น */
+export function friendPicks(max = 12) {
+  restore();
+  const out = [];
+  for (const v of seenViews.values()) for (const c of v?.cards || []) {
+    if (c.mine || stateOf(c) !== 'live' || !c.created_at || Date.now() - Date.parse(c.created_at) > 14 * 864e5) continue;
+    out.push({ c, v, by: c.by_id ? (v.members || []).find(m => m.id === c.by_id) : null });
+  }
+  return out.sort((a, b) => String(b.c.created_at).localeCompare(String(a.c.created_at))).slice(0, max).map(({ c, v, by }) => {
+    const ph = c.photo ? h('span.kf-ph') : h('span.kf-ph.txt', h('b', c.title));
+    if (c.photo) {
+      const fill = () => { photoInto(ph, c.photo); if (ph.style.backgroundImage) ph.classList.remove('ld-img'); };
+      warmPhoto(c.photo).then(fill); fill(); setTimeout(fill, 1500); setTimeout(fill, 5000);
+    }
+    const name = by?.name || c.by || 'เพื่อน';
+    return h('button.kf', { type: 'button', onclick: () => { location.hash = '#/room/' + v.room.id; }, 'aria-label': `${name} · ${c.title} · ห้อง ${v.room.name || ''}` },
+      ph, h('span.kf-who', by ? face(by, 22, false) : '', h('b', name)), h('small', c.title));
+  });
+}
 export function refreshRoom() { return load(true); }
 /** 0.52 โครงหน้าห้องระหว่างรอ: ปกห้อง + แถวเพื่อน + การ์ดงาน (รูปทรงเดียวกับหน้าจริง) */
 const roomSkeleton = () => pageSkeleton('กำลังเปิดห้อง',

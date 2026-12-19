@@ -6392,3 +6392,16 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .kh-card { height: auto; min-height: 148px; } .kh-ph { position: relative; } .kh-ph:not(.mo) img { position: absolute; inset: 0; }
 
 .kh-ph.tx { display: block; padding: 16px 14px; background: #F6F4FC; color: #2E2A4F; font: 600 15px/1.55 var(--disp); white-space: pre-line; overflow: hidden; text-align: left; }
+
+/* 0.69.5 เพื่อนเพิ่งจด (ช่องกลางของคลัง) */
+.kf-sec:empty { display: none; }
+.kf-h { margin: 0; padding: 20px 4px 10px; font: 800 18px/1.2 var(--disp); color: var(--kl-ink); }
+.kf-row { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px 2px; }
+.kf-row::-webkit-scrollbar { display: none; }
+.kf { flex: none; width: 124px; display: flex; flex-direction: column; gap: 5px; background: none; text-align: left; color: var(--kl-ink); padding: 0; }
+.kf-ph { display: grid; place-items: center; width: 124px; height: 158px; border-radius: 16px; background: #E9E5F5 center / cover no-repeat; overflow: hidden; }
+.kf-ph.txt { background: #fff; padding: 12px; } .kf-ph.txt b { font: 800 16px/1.3 var(--disp); text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+.kf-who { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 2px; }
+.kf-who b { font: 700 13.5px var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kf > small { padding: 0 2px; font: 500 12.5px/1.3 var(--disp); color: #7A7F99; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kf-inv { width: 100%; max-width: none; }
