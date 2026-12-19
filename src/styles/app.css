@@ -6222,7 +6222,7 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .rp-title { padding: 9px 14px 0; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .rp-title b { font: 700 15.5px/1.35 var(--disp); color: var(--ink); overflow-wrap: anywhere; }
 .rp-sent { display: flex; align-items: center; gap: 7px; margin: 0; padding: 3px 14px 0; font: 600 12.5px var(--disp); color: #1F8A5B; }
-.rp-sent .muted { color: var(--text-2); font-weight: 500; }
+.rp-sent .muted { margin: 0; font-size: inherit; color: var(--text-2); font-weight: 500; } /* 0.67.1 กฎ .rp .muted ของกล่องรายงาน (0.41) หลุดมาโดนโพสต์ → ช่องว่างเกินใต้ "ยังไม่มีใครส่ง" */
 .rp > .ch-talk { margin: 6px 10px 4px; width: calc(100% - 20px); }
 .rp-end { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 18px 0 10px; text-align: center; }
 .rp-endic { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; color: #5A47C8; border: 3px solid transparent; background: linear-gradient(#F3F0FB, #F3F0FB) padding-box, linear-gradient(135deg, #6F7CF6, #A07BF2 40%, #E58FB4 75%, #F2A97A) border-box; margin-bottom: 6px; }

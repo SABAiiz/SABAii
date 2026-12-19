@@ -213,6 +213,8 @@ async function main() {
   check('0.67 ทุกโพสต์มีปุ่มคุยในแถวปุ่ม · ยังไม่มีใครคุย = ไม่มีบรรทัด "ตอบกลับ" ว่าง ๆ (การ์ดกระชับ)', await page.locator('.rm2-post').count() > 0 && await page.locator('.rm2-post .rp-b.talk').count() === await page.locator('.rm2-post').count() && await page.locator('.rm2-post .ch-talk.x0').count() === 0);
   { const hs = await page.locator('.rm2-post').evaluateAll(ps => ps.map(p => Math.round(p.getBoundingClientRect().height)));
     check('0.67 โพสต์ไม่ใหญ่เกิน: ทุกใบสูงไม่เกินครึ่งจอ', hs.every(x => x <= 844 / 2), hs.join(', ')); }
+  { const gaps = await page.locator('.rm2-post').evaluateAll(ps => ps.map(p => { const s = p.querySelector('.rp-sent'), a = p.querySelector('.rp-acts'); return Math.round(a.getBoundingClientRect().top - s.getBoundingClientRect().bottom); }));
+    check('0.67.1 ใต้ "ยังไม่มีใครส่ง" ไม่มีช่องว่างเกิน (เท่ากับโพสต์ที่มีคนส่งแล้ว)', gaps.every(g => g >= 0 && g <= 4), gaps.join(', ')); }
   { const ring = await page.locator('.rm-sto .sy-r.new').first().evaluate(r => { const i = r.firstElementChild, a = r.getBoundingClientRect(), b = i.getBoundingClientRect(), cs = getComputedStyle(i);
       return { bg: getComputedStyle(r).backgroundImage, gap: a.width - b.width, shadow: cs.boxShadow }; });
     check('0.67 วงยังไม่ดูเห็นสีรุ้งจริง (ไม่มีเงาสีพื้นทับวง · วงหนา 3px รอบรูป)', /gradient/.test(ring.bg) && ring.gap >= 6 && ring.shadow === 'none', JSON.stringify(ring)); }
