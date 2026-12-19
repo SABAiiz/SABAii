@@ -166,6 +166,8 @@ export function chatInfo() {
   const last = room.map(c => c.last).filter(Boolean).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
   return { unread: room.reduce((a, c) => a + (c.unread || 0), 0), at: room.reduce((a, c) => a + (c.mention || 0), 0), line: last ? `${nameOf(last.by)}: ${last.body || (last.photo ? 'ส่งรูป' : '')}` : '' };
 }
+/** ที่คุยของการ์ดงาน (ไม่มี = null) · 0.67.1 ตัวเลขบนไอคอนคุยในฟีด */
+export const cardTalk = id => ch.chans?.find(x => x.card === id) || null;
 export function talkLine(card, dark = false, always = false) {
   const c = ch.chans?.find(x => x.card === card.id);
   // 0.55 แบบ X: ใต้โพสต์งานในฟีดมีปุ่ม "ตอบกลับ" เสมอ (ยังไม่มีใครคุยก็เห็นว่าพิมพ์ใต้งานนี้ได้)
