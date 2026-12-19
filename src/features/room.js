@@ -54,6 +54,28 @@ const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => 
    จดงานแบบไหนก็ได้ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป) → เลือก "บันทึกไปที่ ฉัน / ห้อง" → งานส่วนตัว + การ์ดของห้อง ผูกกันด้วย draft_key room:<การ์ด> */
 /** ห้องที่ส่งได้ (โหลดจากที่เก็บในเครื่องได้ทันที) */
 export function shareRooms() { restore(); return (rm.rooms || []).map(r => ({ id: r.id, name: r.name, kind: kindOf(r), cur: r.id === rm.cur })); }
+/* 0.70 คลัง = ศูนย์กลาง: คลังอ่านห้องที่จำไว้ในเครื่อง (ไม่โหลดเพิ่มเอง นอกจากยังไม่เคยโหลดเลย) · ประตูห้อง + แถวรูปของแต่ละห้อง */
+/** ห้องของฉัน + การ์ดล่าสุดของแต่ละห้อง (ใหม่สุดก่อน) · ห้องที่มีของใหม่ล่าสุดขึ้นก่อน */
+export function hubRooms() {
+  restore();
+  if (!rm.at && !rm.loading && cloud()?.user()) load();
+  const stamp = c => Date.parse(c.created_at || '') || 0;
+  return (rm.rooms || []).map(r => {
+    const v = seenViews.get(r.id), cards = (v?.cards || []).filter(c => stateOf(c) === 'live' && !isEvent(c)).sort((a, b) => stamp(b) - stamp(a));
+    return { id: r.id, name: r.name, room: v?.room || r, cards, at: cards.length ? stamp(cards[0]) : 0 };
+  }).sort((a, b) => b.at - a.at);
+}
+/** โลโก้ห้องสำหรับประตูในคลัง */
+export const hubLogo = (room, tag) => roomLogo(room, themePhoto, tag);
+/** รูปย่อของการ์ดห้องลงกล่อง (โหลดเสร็จทีหลัง = ใส่ให้เอง ไม่ต้องวาดหน้าคลังใหม่) */
+export function hubPhoto(el, path) {
+  if (!path) return el;
+  const key = path + '#s', set = () => { const u = photos.get(key); if (u) { el.style.backgroundImage = `url("${u}")`; el.classList.remove('ld-img'); return true; } return false; };
+  if (set()) return el;
+  el.classList.add('ld-img');
+  warmPhoto(path).finally(() => { let n = 0; const tick = () => { if (set() || ++n > 40 || !el.isConnected) { if (n > 40) el.classList.remove('ld-img'); return; } setTimeout(tick, 250); }; tick(); });
+  return el;
+}
 const normT = t => String(t || '').toLowerCase().replace(/[\s\-–.,()/:]/g, '');
 /** ส่งงานเป็นการ์ดของห้อง · items: [{ title, subject, due, photo: { blob, small } | null, taskId }] → จำนวนที่เพิ่ม/ซ้ำ */
 export async function addCardsToRoom(roomId, items) {
@@ -219,7 +241,7 @@ async function load(force = false) {
     rm.loading = false;
     if (rm.again) { rm.again = false; load(true); }
     else endSwitch();
-    rerender(); navDot();
+    rerender(); navDot(); app.onRoomData?.();
     if (rm.rooms && onRoom()) joinPending();
     if (rm.offer && rm.view?.room.id === rm.offer && !rm.loading) { rm.offer = null; setTimeout(offerUpcoming, 500); }
   }

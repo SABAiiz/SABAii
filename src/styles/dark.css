@@ -3249,6 +3249,29 @@ body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-c
 .rm-memgo { color: inherit; }
 html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)) body { background: #080A10; }
 .kl-wrap.kb .kl-head { background: #080A10; }
+.hb-cover { background: #282530; }
+.hb-slide { background-size: cover; background-position: center; }
+.hb-ct { color: #fff; text-shadow: 0 1px 14px rgba(0,0,0,0.45), 0 0 2px rgba(0,0,0,0.27); }
+.hb-search { background: rgba(19,22,29,0.96); box-shadow: 0 4px 18px rgba(0,0,0,0.126); }
+.hb-sq { color: #9A98A2; }
+.hb-sq span { color: var(--kl-ink-f); }
+.hb-plus { color: var(--kl-ink-f); }
+.hb-plus:active { background: #28252F; }
+.hb-dots i { background: #32284A; }
+.hb-dots i.on { background: var(--kl-ink-b); }
+.hb-doors { background: #13161D; }
+.hb-door { color: var(--kl-ink-f); }
+.hb-dic { color: #fff; }
+.hb-dic.me { background: linear-gradient(135deg, #6F7CF6, #E58FB4 60%, #F2A97A); }
+.hb-dic.add { background: #28252F; color: var(--kl-ink-f); }
+.rlogo.hb-dic { background: linear-gradient(135deg, var(--ta), var(--tb)); }
+.hb-rt { color: var(--kl-ink-f); }
+.hb-rt small { color: #ADACB6; }
+.hb-more { background: #13161D; color: var(--kl-ink-f); }
+.hb-cell { background: #282530 center/cover; }
+.hb-cell.t { background: #13161D; color: var(--kl-ink-f); }
+@keyframes hbPulse { to { background-color: #080A10; } }
+.hb-allh { color: var(--kl-ink-f); }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
