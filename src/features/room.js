@@ -792,18 +792,16 @@ function quickRow(deep) {
 }
 const CHAT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>';
 
-/** 0.66.1 ยังไม่มีห้อง = รูปงานจริง 3 ใบซ้อนกัน + ประโยคเดียว + สแกน/รหัส หรือสร้างห้อง (เจ้าของ: "หน้านี้ตอนเริ่มไม่มีห้อง … สวยกว่า")
+/** 0.66.1 ยังไม่มีห้อง = รูปงานจริง 3 ใบซ้อนกัน + หัวข้อ + สแกน/รหัส หรือสร้างห้อง · ไม่มีคำอธิบายเล็ก (เจ้าของ: "ยังดูai … ลดคำอธิบายเล็กๆ") (เจ้าของ: "หน้านี้ตอนเริ่มไม่มีห้อง … สวยกว่า")
  *  รูปตัวอย่างไม่แต่งสี · ลิงก์ชวนจาก LINE เข้าห้องเองอยู่แล้ว (join link) */
 function emptyState() {
   const pic = n => h('img', { src: `assets/room/${n}.webp`, alt: '', loading: 'eager', decoding: 'async' });
   return [h('section.rm-join0',
     h('div.rm-j0pics', { 'aria-hidden': 'true' }, h('span.l', pic('sheet')), h('span.r', pic('math')), h('span.c', pic('chalk'))),
     h('h2', 'คนเดียวจด', h('br'), 'ทั้งห้องได้งาน'),
-    h('p', 'เข้าห้องเดียวกับเพื่อน แล้วเห็นงานที่ทุกคนโพสต์ ใครส่งแล้ว คุยใต้งานได้'),
     rm.err ? h('p.rm-err', rm.err) : '',
-    h('button.btn.rm-j0go', { type: 'button', id: 'rm-join0', onclick: () => joinSheet() }, 'สแกน QR / ใส่รหัสห้อง'),
-    h('button.btn.rm-j0new', { type: 'button', id: 'rm-create0', onclick: createSheet }, '+ สร้างห้องของห้องเรา'),
-    h('small', 'เพื่อนชวนผ่าน LINE? กดลิงก์ได้เลย เข้าห้องให้อัตโนมัติ'))];
+    h('button.btn.rm-j0go', { type: 'button', id: 'rm-join0', onclick: () => joinSheet() }, 'เข้าห้อง'),
+    h('button.btn.rm-j0new', { type: 'button', id: 'rm-create0', onclick: createSheet }, 'สร้างห้องใหม่'))];
 }
 
 /* ---------------------------------------------------------------- กล่องต่าง ๆ */
