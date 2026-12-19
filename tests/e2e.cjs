@@ -218,16 +218,15 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // E: หน้าคลัง (0.58 แบบ Pinterest) · บน: SABAii + ค้นหา + ＋ แถวเดียว · แท็บตัวหนังสือแถวเดียว (สถานะ + วิชา) · บอร์ด 2 คอลัมน์ ประกาศเป็นการ์ดในบอร์ด
   await page.locator('#nav a[data-r="tasks"]').click();
-  // 0.69 เปิดมาเจอ "ต้องส่ง" ก่อน: แถวต่องาน · ติ๊กที่แถว = ส่งแล้ว → แถวหาย · แล้วค่อยไปแท็บ "คลัง" (บอร์ดเดิม)
-  await page.waitForSelector('.td-row');
-  const tdN = await page.locator('.td-row').count(), tdId = await page.locator('.td-row').first().getAttribute('data-id');
-  check('0.69 ต้องส่ง: เปิดคลังมาเจอรายการต้องส่ง (แถวต่องาน · มีหัวข้อวัน · ไม่มีงานที่ส่งแล้ว)', tdN > 0 && await page.locator('.td-sec h2').count() > 0 && await page.locator('.td-row.is-done').count() === 0);
-  await page.locator('.td-row').first().locator('.td-chk').click(); await wait(1500);
-  check('0.69 ต้องส่ง: ติ๊กที่แถว → งานนั้นส่งแล้ว · แถวหายไปจากรายการ', (await tasks()).find(t => t.id === tdId).status === 'done' && await page.locator(`.td-row[data-id="${tdId}"]`).count() === 0);
-  await page.evaluate(id => window.__sabaii.patchTask(id, { status: 'todo' }), tdId); await wait(500);
-  await page.locator('.kl-seg button', { hasText: 'คลัง' }).click();
   await page.waitForSelector('.kl-card');
   check('คลัง: หัว SABAii + ค้นหา + ＋ · แท็บสถานะ 3 อัน + วิชา แถวเดียว · บอร์ด 2 คอลัมน์ · ประกาศเป็นการ์ด · ไม่มีปฏิทิน', (await page.locator('.kl-htitle').textContent()) === 'SABAii' && await page.locator('.kl-hbtn').count() === 2 && await page.locator('.kl-tabs button').count() >= 3 && await page.locator('.kl-promo[data-promo]').count() >= 1 && await page.locator('.kl-col').count() === 2 && (await page.locator('.cal, .month').count()) === 0);
+  // 0.69 หน้ารวม: ชั้นวิชา แตะ = กรองบอร์ดเหลือวิชานั้น (ไม่มีการ์ดประกาศ) · แตะซ้ำ = กลับทั้งหมด
+  { const kt = page.locator('.kt').first(), nm = await kt.locator('.kt-h b').textContent();
+    await kt.click(); await wait(900);
+    const subs = await page.locator('.kl-card:not(.kl-promo) .kl-pmeta').evaluateAll(els => els.map(e => e.textContent));
+    check('0.69 คลัง: แตะการ์ดวิชา → บอร์ดเหลือแต่วิชานั้น · หัวข้อเป็นชื่อวิชา · ไม่มีการ์ดประกาศ', subs.length > 0 && subs.every(t => t.includes(nm)) && (await page.locator('.kl-sech h2').textContent()) === nm && await page.locator('.kl-promo').count() === 0);
+    await page.locator('.kt.on').click(); await wait(900);
+    check('0.69 คลัง: แตะซ้ำ → กลับมาทั้งหมด · มีไฮไลต์ปัด', (await page.locator('.kl-sech h2').textContent()) === 'ของที่จดไว้' && await page.locator('.kh-card').count() > 0); }
   const cardIds = await page.locator('.kl-card:not(.kl-promo)').evaluateAll(els => els.sort((a, b) => a.dataset.k - b.dataset.k).map(e => e.dataset.id));
   const ts0 = await tasks(), byId = id => ts0.find(t => t.id === id);
   const firstDone = cardIds.findIndex(id => byId(id).status === 'done');
