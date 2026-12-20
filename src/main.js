@@ -7,6 +7,7 @@ import { createProfileSync } from './data/profile.js';
 import { createSync } from './data/sync.js';
 import { showLogin } from './features/login.js';
 import { refreshPush } from './features/notify.js';
+import './features/install.js'; // 0.72 จับข้อเสนอติดตั้งของเบราว์เซอร์ตั้งแต่เริ่ม (มาก่อนเปิดหน้าตั้งค่า)
 import { isNative, nativeReady } from './native.js'; // 0.53.70 แอป Android แท้: รับลิงก์กลับจาก Google · เปิดหน้าเว็บนอกแอป
 import { app, gcUrls } from './features/shared.js';
 import { liquidGlass } from './ui/glass.js';
@@ -16,7 +17,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.80.2';
+globalThis.SABAII_VERSION = '0.81.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -219,7 +220,7 @@ async function boot() {
   // 0.52 หน้าห้อง: ดึงลงจากบนสุด = โหลดห้องใหม่ (ข้อมูลมาจากเพื่อน ๆ บนเซิร์ฟเวอร์ · หน้าอื่นเป็นของในเครื่อง ไม่ต้องดึง)
   liquidGlass($('#nav'), { strength: 26 }); // 0.53 เมนูล่างเป็นแก้วจริง: ดัดภาพที่อยู่ข้างหลังตรงขอบ (Chrome/Android) · Safari ได้ชั้นแสงจาก CSS
   pullToRefresh($('#page'), { when: () => route().name === 'room' && !!cloud.user(), run: () => import('./features/room.js').then(m => m.refreshRoom()) });
-  sync.onStatus(() => { if (route().name === 'me') renderPage(); });
+  sync.onStatus(() => { if (route().name === 'me' && route().arg === 'set') renderPage(); }); // สถานะซิงก์โชว์เฉพาะหน้าตั้งค่า (0.73.0 เดิมวาดหน้าแก้โปรไฟล์ใหม่ทุกนาที ที่กรอกไว้หาย)
   app.refresh();
   unboot();
   // ครั้งแรก: แบบสอบถามก่อนเข้าแอป · กดมาจากหน้าแนะนำ (?from=landing) ข้ามหน้าต้อนรับไปข้อ 1 เลย

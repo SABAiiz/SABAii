@@ -97,7 +97,7 @@ async function newDevice(browser) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
   await ctx.route('https://sabaii.test/**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
-    if (f.endsWith('/')) f += 'index.html';
+    if (/[\\/]$/.test(f)) f += 'index.html';
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });
@@ -212,7 +212,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   await shot(C.page, 'acc-4-choices');
   await C.page.click('#acc-email');
   await C.page.fill('#acc-email-in', 'mind@'); await C.page.click('#acc-send');
-  check('อีเมลผิดรูปแบบ → บอกให้แก้ ไม่ยิงไปเซิร์ฟเวอร์', /ใส่อีเมลให้ถูก/.test(await C.page.locator('.lg-err').textContent()) && !calls.includes('POST /auth/v1/otp'));
+  check('อีเมลผิดรูปแบบ → บอกใต้ช่อง (0.57.13) ให้แก้ ไม่ยิงไปเซิร์ฟเวอร์', await C.page.locator('#acc-email-in-err').isVisible() && /อีเมลยังไม่ครบ/.test(await C.page.locator('#acc-email-in-err').textContent()) && await C.page.locator('#acc-email-in[aria-invalid="true"][aria-describedby="acc-email-in-err"]').count() === 1 && await C.page.locator('#acc-code-in').isHidden() && !calls.includes('POST /auth/v1/otp'));
   // บัญชีผู้ตรวจของ Google Play: อีเมลนี้ → ช่องรหัสผ่าน ไม่ส่งรหัสทางอีเมล
   await C.page.fill('#acc-email-in', 'Play-Review@sabaii.app'); await C.page.click('#acc-send');
   await C.page.waitForSelector('#acc-pass-in', { state: 'visible' });

@@ -112,10 +112,12 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     close();
     if (!redo && !joining()) ready();
   }
+  let typedSubj = null;
   async function finish() {
     next.disabled = true;
     const st = app.store;
     try {
+      await typedSubj?.(); // พิมพ์ชื่อวิชาแล้วกดต่อเลยไม่ได้กด Enter = นับด้วย
       await st.setPref('display_name', ans.name.trim().slice(0, 40), false);
       for (const sj of S().subjects) { const hidden = !ans.subj.has(sj.id); if (!!sj.hidden !== hidden) await st.updateSubject(sj.id, { hidden }); }
       const has = S().tasks.some(t => t.source === 'sample');
@@ -183,7 +185,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
         onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); addSubj(); } }, onblur: () => { if (!add.value.trim()) addTile.classList.remove('typing'); } });
       const addTile = h('div.ob-tile.add', h('button.ob-addbtn', { type: 'button', 'aria-label': 'เพิ่มวิชาอื่น', html: ic('plus') + '<span>วิชาอื่น</span>',
         onclick: () => { addTile.classList.add('typing'); add.focus(); } }), add);
-      const addSubj = async () => { const v = add.value.trim(); if (!v) return; const sj = await app.store.ensureSubject(v); ans.subj.add(sj.id); add.value = ''; paint(); };
+      const addSubj = typedSubj = async () => { const v = add.value.trim(); if (!v) return; const sj = await app.store.ensureSubject(v); ans.subj.add(sj.id); add.value = ''; paint(); };
       const paint = () => {
         const list = [...S().subjects].sort((a, b) => a.order - b.order);
         grid.replaceChildren(...list.map((sj, k) => h('button.ob-chip.ob-tile', { 'aria-pressed': String(ans.subj.has(sj.id)), style: { '--c': sj.color, '--k': k },

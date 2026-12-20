@@ -87,7 +87,7 @@ async function main() {
   await ctx.addInitScript(s => { try { localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); localStorage.setItem('sabaii-tour-done', '1'); } catch {} }, JSON.stringify(SESSION));
   await ctx.route('https://sabaii.test/**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
-    if (f.endsWith('/')) f += 'index.html';
+    if (/[\\/]$/.test(f)) f += 'index.html';
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f), headers: f.endsWith('.html') ? { 'content-security-policy': CSP } : {} });
   });
@@ -123,16 +123,19 @@ async function main() {
   const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) errs.push('CSP: ' + m.text().slice(0, 160)); });
   const shot = async name => { if (SHOTS) { await page.evaluate(() => document.querySelectorAll('#toast').forEach(e => e.classList.remove('show'))); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-  // 0.55 ไม่มีปุ่มแชทบนหน้าห้องแล้ว · แชทห้องยังเปิดได้จากลิงก์แจ้งเตือนเก่า (#/room/<ห้อง>/chat)
+  // 0.68 ปุ่มแชทกลับมาบนหน้าห้อง · แชทห้องเปิดจากลิงก์แจ้งเตือนเก่าได้ด้วย (#/room/<ห้อง>/chat)
   const openRoomChat = async id => { await page.evaluate(r => { location.hash = '#/room/' + r + '/chat'; }, id); };
 
   await page.goto('https://sabaii.test/#/home');
-  await page.waitForFunction(() => window.__sabaii?.state); await wait(600);
-  if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(400); }
+  await page.waitForFunction(() => window.__sabaii?.state && (document.querySelector('#ob-skip') || window.__sabaii.state.prefs.onboarded)); // แบบสอบถามเปิดหลังซิงก์รอบแรกเสร็จ (เครื่องช้า = ช้า) → รอจนขึ้นจริง ไม่นับเวลา
+  if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await page.waitForSelector('#onboard', { state: 'detached' }); }
   await page.evaluate(() => { location.hash = '#/room'; });
   await page.waitForSelector('.rm2-tabs', { timeout: 8000 }); await wait(600);
-  // 0.55 เจ้าของ: "ไม่ต้องใช้ chat แล้ว เหมือน X พิมพ์ใต้เรื่อง" → ไม่มีปุ่มแชทบนหน้าห้อง · ใต้โพสต์ในฟีดมี "ตอบกลับ" เสมอ
-  check('0.66 หน้าห้องไม่มีปุ่มแชท · เหลือปุ่มโพสต์ปุ่มเดียว', await page.locator('#ch-open').count() === 0 && await page.locator('.rm2-acts .rm-q').count() === 1);
+  // 0.68 เจ้าของ: "ให้มีหน้าแชทด้วยสิ" → ปุ่มแชทกลับมาข้างปุ่มโพสต์ (0.55–0.66 เคยเอาออก)
+  check('0.68 หน้าห้องมีปุ่มแชทข้างปุ่มโพสต์ (2 ปุ่มพอดี)', await page.locator('.rm2-acts .rm-q').count() === 2 && await page.locator('.rm2-acts #ch-open').isVisible() && (await page.locator('#ch-open').innerText()).includes('แชท') && await page.locator('.rm2-acts .rm-add').isVisible());
+  await page.click('#ch-open'); await page.waitForSelector('#chat.show .ch-tab.on');
+  check('0.68 แตะปุ่มแชท → เปิดแชทของห้อง', /ม.4\/2/.test(await page.textContent('.ch-title')));
+  await page.goBack(); await page.waitForSelector('#chat', { state: 'detached' });
   check('หน้าห้องเดิมยังอยู่ (แท็บ ฟีด/งาน/คน/ไฟล์ + ปุ่มโพสต์)', await page.locator('.rm2-tabs button').count() === 4 && await page.locator('.rm-add').count() === 1);
   await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="tasks"]')?.click()); await wait(300);
   await shot('1-room');

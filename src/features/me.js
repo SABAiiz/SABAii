@@ -1,6 +1,6 @@
 // หน้า "ฉัน" (0.9 · ยกระดับ 26 พ.ย.) — หัววงรุ้ง + ชื่อไล่สี + วันต่อเนื่อง · การ์ดกรมท่า (วง 7 วัน · กราฟ · ค้าง/ใกล้ส่ง/ถึงสอบ แตะได้)
 //   · ตั้งค่า (ไอคอนสี · สลับโหมดปุ่มพูดในแถว) · ข้อมูลของฉัน · "เร็ว ๆ นี้" เป็นการ์ดเล็ก · ท้ายหน้า = รุ่น + เกี่ยวกับ
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, modalNow, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe } from '../ui/kit.js';
 import { isLive } from '../domain/tasks.js';
 import { dueLabel } from '../domain/dates.js';
 import { finish } from './home.js';
@@ -13,6 +13,7 @@ import { openAccount, syncLabel, avatarEl, withPhoto, signOut } from './account.
 import { notifyModal, notifyLabel } from './notify.js';
 import { isNative, openSheet, SITE } from '../native.js';
 import { openWidgetSetup } from './widget.js';
+import { canInstall, installApp } from './install.js';
 import { adList } from './ads.js';
 import { fireOf, weekMarks, nextToSend, notesBySubject, recapNew, openRecap, onTimeRate } from './recap.js';
 
@@ -24,6 +25,7 @@ const TINT = { blue: ['#E7F0FE', '#0A6CF1'], pink: ['#FCE8F1', '#C2255C'], green
 
 // 0.54.1 หน้าฉันเป็นของเราคนเดียว (ไม่มีเพื่อน/โปรไฟล์) · ห้องของฉันอยู่ในแผ่นสลับห้องของหน้าห้อง
 const social = { root: null };
+addEventListener('sabaii:install', () => { if (location.hash === '#/me/set') app.refresh?.(); }); // ปุ่มติดตั้งโผล่/หายตอนเปิดหน้าตั้งค่าอยู่
 /** 0.53.63 ปุ่มสลับ (เม็ดเลื่อน .mseg): เลื่อนเม็ดไปปุ่มใหม่ก่อน แล้วค่อยบันทึก (บันทึก = วาดหน้าใหม่ทั้งหน้า → ไม่เห็นเม็ดเลื่อน) */
 const slideFirst = (e, then) => {
   const btn = e.currentTarget;
@@ -78,6 +80,7 @@ export function meView(root, arg) {
       row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal),
       // 0.60.3 เพื่อนในทีมหาวิดเจ็ตไม่เจอ → แถวในตั้งค่า
       row('grid', 'teal', 'วิดเจ็ตหน้าจอ', null, () => openWidgetSetup()),
+      canInstall() ? row('devices', 'blue', 'ติดตั้งแอปบนคอม', null, async () => { if (await installApp()) toast('ติดตั้งแล้ว เปิด SABAii จากเมนู Start หรือหน้าจอคอมได้เลย', null, { ok: true }); }) : '',
       // โหมดปุ่มพูด: สลับในแถวเลย ไม่ต้องเปิดกล่อง
       h('div.list-btn.mrow-seg', { role: 'group', 'aria-label': 'ปุ่มพูด เริ่มที่' },
         h('span.mi', { style: { '--mb': TINT.pink[0], '--mc': TINT.pink[1] }, html: ic('mic') }), h('span.lk', 'ปุ่มพูด เริ่มที่'),
@@ -102,7 +105,7 @@ export function meView(root, arg) {
   if (arg === 'set') return put(root,
     h('div.phead.me3-sethead', h('button.iconbtn', { 'aria-label': 'กลับ', html: ic('back'), onclick: () => (history.length > 1 && meBack ? history.back() : (location.hash = '#/me')) }), h('h1', 'ตั้งค่า')),
     ...settings);
-  if (arg === 'edit') return editView(root);
+  if (arg === 'edit') { const on = root.querySelector('.me5e'); if (on && (on.dataset.touched || on.contains(document.activeElement))) return; return editView(root); } // กำลังกรอกอยู่ = ข้อมูลอื่นเปลี่ยนก็ไม่วาดทับ
   put(root, ...privateTop(name));
 }
 
@@ -252,6 +255,7 @@ function editView(root) {
     inp.value = '';
   }
   function draw() {
+    if (a.kind !== avatarPref().kind || shot) prev.closest('.me5e')?.setAttribute('data-touched', '1');
     const nm = nameIn.value.trim() || myName('');
     prev.replaceChildren(meAvatar(a, nm), h('span.me5e-cam', { html: ic('camera') }));
     const b = (id, label, fn, on) => h('button' + (on ? '.sel' : ''), { id, onclick: fn }, label);
@@ -280,14 +284,14 @@ function editView(root) {
     toast(note); back();
   };
   draw();
-  put(root, h('section.me5e',
+  put(root, h('section.me5e', { oninput: e => { e.currentTarget.dataset.touched = '1'; }, onchange: e => { e.currentTarget.dataset.touched = '1'; } },
     h('header.me5e-hd', h('button.me5e-x', { onclick: back }, 'ยกเลิก'), h('h1', 'แก้โปรไฟล์'), h('button.me5e-ok', { id: 'me-save', onclick: save }, 'บันทึก')),
     prev, acts, pick, cam,
     h('label.me5e-lb', { for: 'me-name' }, 'ชื่อเล่น'), nameIn,
-    h('p.me5e-note', '🔒 เพื่อนในห้องเห็นรูปและชื่อเล่น'),
+    h('p.me5e-note', h('span', { html: ic('lock') }), ' เพื่อนในห้องเห็นรูปและชื่อเล่น'),
     h('label.me5e-lb', { for: 'me-grade' }, 'ชั้นเรียน'), h('div.me6e-row', h('label', h('small', 'ชั้น'), grade), h('label', h('small', 'ห้อง'), room), h('label', h('small', 'เลขที่'), no)),
     h('label.me5e-lb', { for: 'me-full' }, 'ชื่อจริง (ไว้เขียนหัวงาน)'), full,
-    h('p.me5e-note', '🔒 เห็นคนเดียว')));
+    h('p.me5e-note', h('span', { html: ic('lock') }), ' เห็นคนเดียว')));
 }
 
 /** โน้ตทั้งหมดของวิชาเดียว · แตะ = เปิดงานของโน้ตนั้น */
@@ -317,7 +321,7 @@ function closeStudy(fromPop = false) {
   if (!fromPop) dropBack('study');
   el.classList.remove('show'); setTimeout(() => el.remove(), 250);
 }
-onBack(() => { if (!studyEl) return false; closeStudy(true); return true; });
+onBack(() => { if (!studyEl) return false; closeStudy(true); return true; }, 'study');
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || e.data?.type !== 'sabaii-study') return;
   if (e.data.done && !S().prefs.study_done) app.store.setPref('study_done', true);
@@ -380,7 +384,7 @@ function exportData() {
 function restoreModal() {
   const file = h('input', { type: 'file', id: 'restore-file', accept: 'application/json,.json' });
   const ta = h('textarea.field', { id: 'restore-text' });
-  const run = async raw => { try { const r = await app.store.restoreBackup(raw); closeModal(); toast(`กู้คืน ${r.added} งาน${r.skipped ? ` · ข้าม ${r.skipped} งานที่มีอยู่แล้ว` : ''}`); } catch (e) { toast(e.message); } };
+  const run = async raw => { const sheet = modalNow(); try { const r = await app.store.restoreBackup(raw); sheet?.close(true); toast(`กู้คืน ${r.added} งาน${r.skipped ? ` · ข้าม ${r.skipped} งานที่มีอยู่แล้ว` : ''}`); } catch (e) { toast(e.message); } };
   file.onchange = async () => { const f = file.files?.[0]; if (f) run(await f.text()); };
   openModal({ title: 'กู้คืนจากไฟล์สำรอง', body: h('div', h('p.muted', 'งานที่มีอยู่แล้วจะไม่ถูกเขียนทับ กู้ซ้ำได้ไม่เกิดงานซ้ำ'),
     h('label.flabel', { for: 'restore-file' }, 'เลือกไฟล์'), file, floatLabel(ta, 'หรือวางข้อความที่คัดลอกไว้')),
@@ -439,7 +443,7 @@ function subjectsModal() {
       paint();
       toast(used ? `เอา ${s.name} ออกแล้ว งานเดิมยังอยู่` : `ลบ ${s.name} แล้ว`, { label: 'เลิกทำ', run: async () => {
         const back = used ? s : await app.store.ensureSubject(s.name);
-        await app.store.updateSubject(back.id, { hidden: false, ...was }); paint();
+        await app.store.updateSubject(back.id, { hidden: false, aliases: s.aliases || [], ...was }); paint();
       } });
     };
     const newIn = h('input.field', { placeholder: 'ชื่อวิชาใหม่', 'aria-label': 'ชื่อวิชาใหม่', maxlength: 40 });

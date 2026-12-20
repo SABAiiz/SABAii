@@ -1,6 +1,6 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.80.2';
+const CACHE = 'sabaii-v0.81.0';
 const FONTS = 'sabaii-fonts'; // ฟอนต์เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
 // 0.64 ฟอนต์อยู่ในแอปเอง (assets/fonts/ ชื่อไฟล์ไม่ซ้ำตามเนื้อไฟล์) · Anuphan ไทย+ละตินติดตั้งพร้อมแอป (SHELL) · ที่เหลือเก็บเมื่อหน้าใช้จริง
 const FONT_DIR = new URL('./assets/fonts/', self.location.href).href;
@@ -11,8 +11,8 @@ const SHELL = [
   './src/ui/load-art.js', './assets/fonts/anuphan-2sDeZGxYgY7LkLT0mX4Dam--C70lZQ.woff2', './assets/fonts/anuphan-2sDeZGxYgY7LkLT0mWoDam--C70.woff2',
   './src/data/db.js', './src/data/store.js', './src/data/cloud.js', './src/data/profile.js', './src/data/sync.js', './src/data/live.js',
   './src/domain/dates.js', './src/domain/remind-parse.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/domain/quick.js', './src/ui/subject-icon.js',
-  './src/features/shared.js', './src/native.js', './src/features/crop.js', './src/features/pickers.js', './src/features/home.js', './src/features/add.js', './src/features/ai.js', './src/features/tasks.js', './src/features/ads.js', './src/features/notebook.js', './src/features/room.js', './src/features/profile.js', './src/features/study.js', './src/features/chat.js', './src/features/roomtheme.js', './src/features/safety.js', './src/features/sketch.js', './src/features/me.js', './src/features/recap.js',
-  './src/features/voice.js', './src/features/listen.js', './src/features/images.js', './src/features/camera.js',
+  './src/features/shared.js', './src/native.js', './src/features/crop.js', './src/features/pickers.js', './src/features/home.js', './src/features/add.js', './src/features/ai.js', './src/features/tasks.js', './src/features/ads.js', './src/features/notebook.js', './src/features/room.js', './src/features/story.js', './src/features/profile.js', './src/features/study.js', './src/features/chat.js', './src/features/roomtheme.js', './src/features/safety.js', './src/features/sketch.js', './src/features/me.js', './src/features/recap.js',
+  './src/features/voice.js', './src/features/listen.js', './src/features/images.js', './src/features/enhance.js', './src/features/install.js', './assets/wasm/photo.wasm', './src/features/camera.js',
   './src/features/account.js', './src/features/login.js', './src/features/notify.js', './src/features/notestyle.js', './src/features/noteedit.js', './src/features/onboard.js', './src/features/tour.js', './src/features/widget.js',
 ];
 // 0.70.4 รูปประกอบ (~1.8 MB · ครึ่งหนึ่งของชุดติดตั้ง) ไม่โหลดตอนติดตั้งแล้ว → เก็บเมื่อหน้าใช้จริงครั้งแรก

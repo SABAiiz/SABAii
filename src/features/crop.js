@@ -11,7 +11,7 @@ const I = {
   rot: svg('<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/>'),
 };
 let openNow = null;
-onBack(() => { if (!openNow) return false; openNow(null, true); return true; });
+onBack(() => { if (!openNow) return false; openNow(null, true); return true; }, 'crop');
 
 /** เปิดหน้าปรับรูป · คืน Promise<{ blob, small, url } | null> */
 export async function cropSquare(file, { title = 'ปรับรูป', round = false } = {}) { // round = กรอบวงกลม (รูปโปรไฟล์คน)

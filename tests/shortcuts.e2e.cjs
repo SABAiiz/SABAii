@@ -20,13 +20,14 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('manifest: ไอคอนปุ่มลัดมีไฟล์จริง', sc.every(s => s.icons?.length && s.icons.every(i => fs.existsSync(path.join(ROOT, i.src)))));
   check('manifest: ลิงก์ปุ่มลัดอยู่ในแอป (./#/…)', sc.every(s => s.url.startsWith('./#/')));
 
-  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+  // ไม่มีจอ/การ์ดจอ (headless บน Windows): กล้องปลอมของ Chromium ส่งภาพผ่าน D3D11 ไม่ได้ ภาพแรกก็หลุด แล้วกล้องหายไปทั้งเบราว์เซอร์ → ปิดทาง D3D11 (ยังเป็นกล้องปลอมที่มีภาพสดจริง)
+  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--disable-features=MediaFoundationD3D11VideoCapture'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
   await ctx.grantPermissions(['camera'], { origin: 'https://sabaii.test' });
   await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); } catch {} }, JSON.stringify(SESSION));
   await ctx.route('https://sabaii.test/**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
-    if (f.endsWith('/')) f += 'index.html';
+    if (/[\\/]$/.test(f)) f += 'index.html';
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });
@@ -37,7 +38,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const shot = async n => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
 
   // เปิดแอปครั้งแรก: ผ่านแบบสอบถามก่อน (ยังไม่ผ่าน = ปุ่มลัดพาไปหน้าหลักเฉย ๆ ไม่เปิดกล่องทับแบบสอบถาม)
-  await page.goto(BASE + '#/add/text'); await page.waitForSelector('.tiles'); await wait(600);
+  await page.goto(BASE + '#/add/text'); await page.waitForSelector('.tiles'); await page.waitForSelector('#onboard'); await wait(600); // รอแบบสอบถามขึ้นจริง แล้วเผื่อเวลาให้กล่องเพิ่มงาน (ถ้าบั๊ก) โผล่ทับ
   check('ยังไม่ผ่านแบบสอบถาม: ไม่เปิดกล่องเพิ่มงานทับ', (await page.locator('#onboard').count()) === 1 && (await page.locator('#add-text').count()) === 0);
   await page.click('#ob-skip'); await wait(400);
 
@@ -54,7 +55,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('ถ่ายแล้ว: เห็นรูปก่อน · ถ่ายใหม่ได้', await page.locator('.cm-still').isVisible() && await page.locator('#cam-again').isVisible());
   await page.click('#cam-again'); await wait(300); await page.click('#cam-shut'); await page.click('#cam-use');
   await page.waitForSelector('#add-text', { timeout: 8000 }).catch(() => {});
-  check('ถ่ายแล้ว: กล้องปิด · กล่องเพิ่มงานเปิดพร้อมรูป', (await page.locator('#cam').count()) === 0 && await page.locator('#add-text').isVisible() && /งานในรูป/.test(await page.getAttribute('#add-text', 'placeholder')));
+  await page.waitForSelector('#cam', { state: 'detached', timeout: 3000 }).catch(() => {}); // กล้องจางออกขณะกล่องเลื่อนขึ้น → รอจนหายจริง (ไม่หาย = ตก)
+  check('ถ่ายแล้ว: กล้องปิด · กล่องเพิ่มงานเปิดพร้อมรูป', (await page.locator('#cam').count()) === 0 && await page.locator('#add-text').isVisible() && (await page.getAttribute('#add-text', 'aria-label')) === 'ชื่องาน (ไม่ใส่ก็ได้)' && await page.locator('.modal .preview').isVisible()); // 0.56.4 มีรูปแล้ว = ไม่ต้องพิมพ์ชื่อ · 0.57.14 ชื่อช่องเป็นป้ายลอย (ไม่ใช่ placeholder)
   const live = await page.evaluate(() => [...document.querySelectorAll('video')].some(v => v.srcObject?.getTracks?.().some(t => t.readyState === 'live')));
   check('ถ่ายแล้ว: ปิดกล้องจริง (ไม่มีกล้องค้าง)', !live);
   await page.fill('#add-text', 'ฟิสิกส์ แบบฝึก 4.1 ส่งศ.');
@@ -85,10 +87,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
   await ctx2.addInitScript(s => { localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1');
     navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError')); }, JSON.stringify(SESSION));
-  await ctx2.route('https://sabaii.test/**', r => { let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (f.endsWith('/')) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
+  await ctx2.route('https://sabaii.test/**', r => { let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (/[\\/]$/.test(f)) f += 'index.html'; if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });
   await ctx2.route('https://*.supabase.co/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
   const p2 = await ctx2.newPage();
-  await p2.goto(BASE + '#/home'); await p2.waitForSelector('.tiles'); await wait(500); if (await p2.locator('#ob-skip').count()) { await p2.click('#ob-skip'); await wait(400); }
+  await p2.goto(BASE + '#/home'); await p2.waitForSelector('#ob-skip'); await p2.click('#ob-skip'); await p2.waitForSelector('#onboard', { state: 'detached' });
   await p2.goto(BASE + '#/add/camera'); await p2.waitForSelector('#cam');
   await p2.waitForSelector('#cam-native', { state: 'visible', timeout: 5000 }).catch(() => {});
   check('ไม่ให้สิทธิ์กล้อง: มีปุ่มเปิดกล้องของเครื่องแทน', await p2.locator('#cam-native').isVisible());
@@ -100,7 +102,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // พิมพ์งาน · พูดเพิ่มงาน · ใกล้ส่ง
   await page.goto(BASE + '#/add/text'); await page.waitForSelector('#add-text', { timeout: 8000 }).catch(() => {});
-  check('พิมพ์งาน: กล่องพิมพ์เปิดเอง', await page.locator('#add-text').isVisible() && !/งานในรูป/.test(await page.getAttribute('#add-text', 'placeholder') || ''));
+  check('พิมพ์งาน: กล่องพิมพ์เปิดเอง', await page.locator('#add-text').isVisible() && (await page.getAttribute('#add-text', 'aria-label')) === 'ชื่องาน' && await page.locator('.modal .preview').count() === 0);
   await page.goto(BASE + '#/add/voice'); await page.waitForSelector('#listen-toggle', { timeout: 8000 }).catch(() => {});
   check('พูดเพิ่มงาน: กล่องฟังเสียงเปิดเอง', await page.locator('#listen-toggle').isVisible());
   await wait(300); await shot('sc-04-voice');

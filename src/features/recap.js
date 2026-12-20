@@ -2,7 +2,7 @@
 //   ไฟ = งานที่ส่งตรงเวลาติดกัน (นับเป็นงาน ไม่ใช่วัน — เสาร์อาทิตย์หรือวันที่ไม่มีงานไม่ทำให้ไฟดับ)
 //     ไฟดับเมื่อ: กดส่งหลังวันกำหนด · หรือเลยกำหนดแล้วยังไม่ส่ง · สอบไม่นับ (สอบไม่ต้อง "ส่ง") · งานตัวอย่างไม่นับ
 //   สรุปสัปดาห์ = สตอรี่แบบไอจีหลังรูปเรา (4 แผ่น) · วงม่วงรอบรูป = มีสรุปสัปดาห์ที่แล้วที่ยังไม่ได้ดู
-import { h, ic, toast, onBack, pushBack, dropBack } from '../ui/kit.js';
+import { h, goTo, ic, toast, onBack, pushBack, dropBack } from '../ui/kit.js';
 import { toYMD, fromYMD, addDaysYMD, daysBetween, dueLabel } from '../domain/dates.js';
 import { isLive } from '../domain/tasks.js';
 import { app, S, subj, today, urlOf } from './shared.js';
@@ -91,13 +91,13 @@ function slides() {
     { tone: 'b', kicker: 'วิชาที่ขยันที่สุด', big: topN ? top.name : 'ยังไม่มี', bigText: true, color: top.color, title: topN ? `ส่ง ${topN} งาน` : n ? 'งานที่ส่งยังไม่ได้เลือกวิชา' : 'ยังไม่มีวิชาไหนส่งงาน', sub: topN && bySubj.size > 1 ? `จากทั้งหมด ${bySubj.size} วิชาที่ส่งงาน` : '' },
     { tone: 'c', kicker: 'ไฟของคุณ', big: String(f.n), fire: true, title: 'งานที่ส่งตรงเวลาติดกัน', sub: f.best > f.n ? `สถิติสูงสุด ${f.best} งาน · อีก ${f.best - f.n + 1} งานทำลายสถิติ` : f.n ? 'เป็นสถิติสูงสุดของคุณ' : 'ส่งงานตรงเวลา 1 งาน ไฟก็ติดแล้ว',
       share: f.n ? `ส่งการบ้านตรงเวลาติดกัน ${f.n} งาน 🔥` : '' },
-    { tone: 'd', kicker: w.key ? 'สัปดาห์นี้' : '7 วันข้างหน้า', big: String(ahead.length), title: ahead.length ? 'งานที่ต้องส่ง' : 'ยังไม่มีงานต้องส่ง', list: ahead.slice(0, 3).map(t => [t.title, dueLabel(t, td)]), go: ahead.length ? () => { closeRecap(); location.hash = '#/tasks'; } : null },
+    { tone: 'd', kicker: w.key ? 'สัปดาห์นี้' : '7 วันข้างหน้า', big: String(ahead.length), title: ahead.length ? 'งานที่ต้องส่ง' : 'ยังไม่มีงานต้องส่ง', list: ahead.slice(0, 3).map(t => [t.title, dueLabel(t, td)]), go: ahead.length ? () => { closeRecap(); goTo('#/tasks'); } : null },
   ];
 }
 
 let st = null; // { el, i, list, timer }
 const DUR = 6000;
-onBack(() => { if (!st) return false; closeRecap(true); return true; });
+onBack(() => { if (!st) return false; closeRecap(true); return true; }, 'recap');
 export function closeRecap(fromPop = false) {
   if (!st) return;
   const el = st.el; clearTimeout(st.timer); st = null;

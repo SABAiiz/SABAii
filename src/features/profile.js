@@ -4,7 +4,8 @@
 //   ของฉัน: แท็บ "โน้ต" = โน้ตทุกชิ้นในเครื่อง (รูป · ข้อความ) แตะแล้วเลือกแชร์ลงโปรไฟล์ได้ทีละชิ้น · แท็บ "เก็บไว้" = โน้ตของเพื่อนที่กดเก็บ
 //   ของคนอื่น: เห็นเฉพาะที่เขาแชร์ (ถ้ามีสิทธิ์) · ปุ่มเพื่อน: แอดเพื่อน → ส่งคำขอแล้ว → (อีกฝ่าย) ยอมรับ → เพื่อนกัน
 //   หลังบ้าน: supabase/migrations/20261201_0007_profiles_social.sql
-import { h, ic, put, toast, openModal, closeModal, confirmBox, skeleton, bone, topBusy, pageSkeleton, netFail, onNet, copyText, counter, inlineCheck, floatLabel, popMenu, pushBack, dropBack, onBack, calmMotion } from '../ui/kit.js';
+import { h, goTo, ic, put, toast, openModal, closeModal, modalNow, confirmBox, skeleton, bone, topBusy, pageSkeleton, netFail, onNet, copyText, counter, inlineCheck, floatLabel, popMenu, pushBack, dropBack, onBack, calmMotion } from '../ui/kit.js';
+import { webBase } from '../native.js';
 /** 0.52 โครงระหว่างรอ: หัวโปรไฟล์ (รูป + ชื่อ + ตัวเลข) แล้วตารางโน้ต · แถวเพื่อน */
 const gridBones = n => h('div.ld-grid', Array.from({ length: n }, () => bone('auto', 0)));
 const profileSkeleton = () => pageSkeleton('กำลังเปิดโปรไฟล์',
@@ -28,16 +29,18 @@ async function call(name, body, okMsg) {
   try { const r = await cloud().rpc(name, body); if (okMsg) toast(okMsg); return r ?? true; }
   catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'ทำไม่สำเร็จ ลองอีกครั้ง'); return null; }
 }
+const again = new Set();
 async function load(arg, force = false) {
   const k = keyOf(arg), cur = pf.cards.get(k);
-  if (pf.busy.has(k) || (!force && cur && Date.now() - cur.at < 20e3)) return;
+  if (pf.busy.has(k)) { if (force) again.add(k); return; } // สั่งโหลดใหม่ระหว่างที่รอบเก่ายังวิ่ง = โหลดอีกรอบหลังจบ (เดิมทิ้งคำสั่ง ปุ่มแอดเพื่อนเด้งกลับทั้งที่ส่งคำขอแล้ว)
+  if (!force && cur && Date.now() - cur.at < 20e3) return;
   pf.busy.add(k);
   const bar = !!cur?.card && onProfile(); // 0.53.69 โชว์ของเดิมอยู่ระหว่างโหลดใหม่ → แถบบางบนจอบอกว่ากำลังอัปเดต
   if (bar) topBusy(true);
   const body = !arg ? {} : arg.startsWith('@') ? { p_username: arg } : { p_user: arg };
   try { pf.cards.set(k, { card: await cloud().rpc('profile_card', body), at: Date.now(), err: '' }); }
   catch (e) { pf.cards.set(k, { card: cur?.card || null, at: Date.now(), off: !!e.offline, retry: !!e.retryable, err: e.offline ? 'ออฟไลน์อยู่ ต่อเน็ตแล้วลองอีกครั้ง' : e.message || 'เปิดโปรไฟล์ไม่ได้' }); }
-  finally { if (bar) topBusy(false); pf.busy.delete(k); rerender(); }
+  finally { if (bar) topBusy(false); pf.busy.delete(k); if (again.delete(k)) load(arg, true); else rerender(); }
 }
 async function loadSaved(force = false) {
   if (pf.saved && !force) return;
@@ -154,7 +157,7 @@ function swipeTabs() {
 
 /** 0.53.69 ปุ่มคู่ที่สองของโปรไฟล์เพื่อน (ให้แถวปุ่มเป็น 2 ปุ่มเหมือนโปรไฟล์ของฉัน): ส่งลิงก์โปรไฟล์ให้คนอื่น */
 function shareBtn(c) {
-  const url = location.origin + location.pathname + '#/profile/' + (c.username ? '@' + c.username : c.id);
+  const url = webBase() + '#/profile/' + (c.username ? '@' + c.username : c.id);
   return h('button.pbtn', { id: 'pf-link', onclick: async e2 => {
     const btn = e2.currentTarget;
     try { if (navigator.share) await navigator.share({ title: c.name, url }); else if (!await copyText(url, btn)) throw new Error('copy'); }
@@ -219,7 +222,7 @@ function closeFeed(fromPop = false) {
   if (!pf.feed) return; pf.feed = null; if (!fromPop) dropBack('feed');
   rerender(); pageEl().scrollTop = pf.feedAt || 0;
 }
-onBack(() => { if (!pf.feed || !onProfile() || document.querySelector('.modal, .confirm')) return false; closeFeed(true); return true; });
+onBack(() => { if (!pf.feed || !onProfile() || document.querySelector('.modal, .confirm')) return false; closeFeed(true); return true; }, 'feed');
 addEventListener('hashchange', () => { if (!onProfile()) pf.feed = null; });
 function postView(p) {
   const other = p.n && p.who.relation !== 'self', btn = h('button.pbtn.pf-do', { type: 'button' });
@@ -272,8 +275,9 @@ export function editSheet() {
   const userOk = inlineCheck(user, v => v.length < 3 ? 'ชื่อผู้ใช้ต้องยาว 3 ตัวขึ้นไป' : '');
   const go = async () => {
     if (!userOk.ok()) return;
+    const sheet = modalNow();
     // เปิดอยู่ทาง @ชื่อเดิม → เปลี่ยนชื่อแล้วลิงก์เดิมใช้ไม่ได้ ("ไม่เจอผู้ใช้นี้") · กลับไปที่ #/profile
-    if (await call('profile_set', { p_username: user.value, p_bio: bio.value }, 'บันทึกโปรไฟล์แล้ว')) { closeModal(); if (pf.arg) location.hash = '#/profile'; refreshAll(); }
+    if (await call('profile_set', { p_username: user.value, p_bio: bio.value }, 'บันทึกโปรไฟล์แล้ว')) { sheet?.close(true); if (pf.arg) goTo('#/profile'); refreshAll(); }
   };
   openModal({ title: 'แก้โปรไฟล์', body: h('div.pf-form', h('label.pf-at', h('span', '@'), floatLabel(user, 'ชื่อผู้ใช้')), userOk.err, counter(user), floatLabel(bio, 'แนะนำตัวสั้น ๆ'), counter(bio)), foot: h('button.btn.primary', { id: 'pf-save', onclick: go }, 'บันทึก') });
   setTimeout(() => user.focus(), 300);
@@ -284,7 +288,7 @@ export async function friendsSheet() {
   const list = h('div.pf-flist', friendBones());
   const found = h('div.pf-found');
   let t = null;
-  const row = (p, extra) => h('div.pf-frow', h('button.pf-fwho', { onclick: () => { closeModal(); location.hash = '#/profile/' + p.id; } }, face(p, 42), h('span', h('b', p.name), h('small', p.username ? '@' + p.username : 'ยังไม่ตั้งชื่อผู้ใช้'))), extra || '');
+  const row = (p, extra) => h('div.pf-frow', h('button.pf-fwho', { onclick: () => { closeModal(); goTo('#/profile/' + p.id); } }, face(p, 42), h('span', h('b', p.name), h('small', p.username ? '@' + p.username : 'ยังไม่ตั้งชื่อผู้ใช้'))), extra || '');
   const reload = async () => {
     let m; try { m = await cloud().rpc('friends_mine'); } catch (e) { put(list, netFail({ off: !!e.offline, what: 'รายชื่อเพื่อน', msg: e.message, retry: e.retryable ? reload : null, small: true })); return; }
     const as = (rel, l) => l.map(p => row(p, friendBtn({ ...p, relation: rel }, refreshAll))), known = new Set([...m.friends, ...m.incoming, ...m.sent].map(p => p.id));
@@ -299,11 +303,13 @@ export async function friendsSheet() {
   const q = h('input.field', { id: 'pf-q', type: 'search', placeholder: 'ค้น @ชื่อผู้ใช้ของเพื่อน', 'aria-label': 'ค้นชื่อผู้ใช้', autocomplete: 'off', autocapitalize: 'none',
     oninput: e => { clearTimeout(t); const v = e.target.value.trim(); if (v.replace('@', '').length < 3) { /* 0.53.68 เซิร์ฟเวอร์ค้นตั้งแต่ 3 ตัวอักษร */ put(found); return; }
       t = setTimeout(async () => {
-        let r; try { r = await cloud().rpc('user_find', { p_q: v }); } catch { return; }
+        const here = () => q.value.trim() === v; // คำค้นเปลี่ยนไปแล้ว = ผลรอบเก่าไม่ใช้
+        let r; try { r = await cloud().rpc('user_find', { p_q: v }); } catch (e) { if (here()) put(found, h('p.muted', e.offline ? 'ออฟไลน์อยู่ ต่อเน็ตแล้วค้นอีกครั้ง' : 'ค้นไม่สำเร็จ ลองอีกครั้ง')); return; }
+        if (!here()) return;
         put(found, (r || []).length ? r.map(p => row(p, p.relation === 'self' ? h('small.muted', 'คุณ') : friendBtn(p, refreshAll)))
           : h('p.muted', 'ไม่เจอชื่อนี้'));
       }, 300); } });
-  const link = c?.username ? new URL('/app/#/profile/@' + c.username, location.origin).href : '';
+  const link = c?.username ? new URL('/app/#/profile/@' + c.username, webBase()).href : '';
   openModal({ title: 'เพื่อน', body: h('div.pf-friends',
     c?.username ? h('div.pf-mycard', face(c, 56, true), h('span', h('b', '@' + c.username), h('small', 'ส่งชื่อนี้ให้เพื่อน แล้วให้เพื่อนกดแอด')),
       h('a.pbtn.p', { href: 'https://line.me/R/share?text=' + encodeURIComponent(`แอดเป็นเพื่อนใน SABAii นะ @${c.username}\n${link}`), target: '_blank', rel: 'noopener' }, 'ส่ง LINE'))

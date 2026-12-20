@@ -422,13 +422,15 @@ function renderStage() {
   for (const pg of stage.querySelectorAll('.npage[data-id]')) { const x = rowX.get(pg.dataset.id); if (x) pg.querySelector('.nrow')?.scrollTo({ left: x, behavior: 'instant' }); }
   goPage(Math.max(0, pages.indexOf(keep)), false);
 }
+let going = -1; // กำลังเลื่อนพาไปหน้านี้เอง (-1 = ไม่ได้พาไป) · ระหว่างนี้ตำแหน่งกลางทางไม่ใช่หน้าที่ผู้ใช้เลือก (0.73.0 เดิมเปิดโน้ตงานหนึ่งแล้วบางทีเด้งไปอีกงาน)
 let landT = 0, arrived = 0; // arrived = เวลาที่เพิ่งมาถึงหน้าปัจจุบัน (กันวนกลับงานแรกเองจากแรงเลื่อนที่ยังค้าง)
 export function goPage(i, smooth = true) {
   cur = Math.max(0, Math.min(pages.length - 1, i)); arrived = performance.now();
+  going = smooth ? cur : -1;
   stage.scrollTo({ top: cur * innerHeight, behavior: smooth ? 'smooth' : 'instant' });
   // เลื่อนแบบนุ่มบางทีหยุดก่อนถึงหน้า (scroll-snap/เครื่องช้า) → เช็กอีกครั้งแล้วพาไปให้ถึง
   clearTimeout(landT);
-  if (smooth) landT = setTimeout(() => { const want = cur * innerHeight; if (isNoteMode() && Math.abs(stage.scrollTop - want) > 1) stage.scrollTo({ top: want, behavior: 'instant' }); }, 900); // ให้ตรงหน้าพอดี (เคยค้างเหลื่อม 2px)
+  if (smooth) landT = setTimeout(() => { going = -1; const want = cur * innerHeight; if (isNoteMode() && Math.abs(stage.scrollTop - want) > 1) stage.scrollTo({ top: want, behavior: 'instant' }); }, 900); // ให้ตรงหน้าพอดี (เคยค้างเหลื่อม 2px)
   refit();
   syncNote();
   if (sheet) { if (snapIdx === 1) setVis(vis); paneMix(vis); pullDepth(vis); } // 0.56 งานหมด/มีงานแรก ตอนแผ่นอยู่ครึ่งจอ
@@ -464,7 +466,8 @@ function initStage() {
   addEventListener('resize', depth);
   let t;
   // จดว่าอยู่หน้าไหนเมื่อเลื่อนหยุดตรงหน้าแล้วเท่านั้น (ถ้าเครื่องยุ่ง ตัวจับเวลาอาจมาก่อนเลื่อนเสร็จ — ยังไม่ตรงหน้าให้รอต่อ)
-  const settle = () => { const r = stage.scrollTop / innerHeight, i = Math.round(r); if (Math.abs(r - i) > .02) { t = setTimeout(settle, 60); return; } if (i !== cur) { cur = i; arrived = performance.now(); syncNote(); } };
+  for (const n of ['wheel', 'touchstart', 'pointerdown']) stage.addEventListener(n, () => { going = -1; }, { passive: true, capture: true }); // ผู้ใช้จับเลื่อนเอง = เชื่อตำแหน่งจริง
+  const settle = () => { const r = stage.scrollTop / innerHeight, i = Math.round(r); if (Math.abs(r - i) > .02) { t = setTimeout(settle, 60); return; } if (going >= 0 && i !== going) return; going = -1; if (i !== cur) { cur = i; arrived = performance.now(); syncNote(); } };
   stage.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(settle, 60); });
   // 0.53.63 เจ้าของ: "ถึงอันสุดท้ายแล้วเลื่อนลง ให้กลับไปอันแรก" — วนกลับงานแรก (ล้อเมาส์ · นิ้วปัดขึ้น · ลากเมาส์ · ปุ่มลูกศร)
   // ต้องหยุดอยู่ที่งานสุดท้ายก่อน (กันแรงเลื่อนที่พามาถึงงานสุดท้ายแล้วเลยไปวนต่อเอง)
@@ -645,7 +648,7 @@ function paintClock(clk, at) {
 
 /* ---------------- หน้าแรก (ในแผ่นล่าง) ---------------- */
 function renderHome() {
-  const keepFocus = document.activeElement?.id === 'home-q';
+  const keepFocus = document.activeElement?.id === 'home-q' && [document.activeElement.selectionStart, document.activeElement.selectionEnd];
   const q = hs.q.trim().toLowerCase(), td = today();
   let list = ranked();
   const open = list;
@@ -680,7 +683,7 @@ function renderHome() {
   );
   bindCal(open, td);
   if (!paneHome.classList.contains('seen')) setTimeout(() => paneHome.classList.add('seen'), 1200); // กล่องจดงานเล่นท่าเข้าครั้งแรกครั้งเดียว ไม่ใช่ทุกครั้งที่แตะวัน
-  if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(...keepFocus); } // แก้กลางคำได้ เคอร์เซอร์ไม่กระโดดไปท้าย
 }
 /* ---------------- 0.53 กระจกเข้ม: การ์ด "กำลังทำ" แบบเครื่องเล่นเพลง + ปฏิทินวันส่ง ----------------
    เจ้าของส่งภาพแดชบอร์ดกระจกเข้ม เลือกทำเฉพาะบางชิ้น (แอปทั้งแอปยังสว่าง) */
