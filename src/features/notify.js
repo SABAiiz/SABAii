@@ -7,6 +7,7 @@
 import { h, put, toast, openModal, whileBusy, floatLabel } from '../ui/kit.js';
 import { app, S } from './shared.js';
 import { parseRemind } from '../domain/remind-parse.js';
+import { QUICK_TYPES } from '../domain/tasks.js';
 import { startListening, speechSupported } from './voice.js';
 import { isNative, fcmReady, pushPermission, pushToken, pushUnregister, FCM_PREFIX } from '../native.js';
 
@@ -285,10 +286,20 @@ export function taskRemindModal(t) {
     });
     timer = setTimeout(() => rec?.stop(), 8000); // พูดจบแล้วเงียบ = หยุดฟังเอง
   }
+  // 0.72 แยกประเภทตอนตั้งเตือน: การบ้าน · สอบ · กิจกรรม · เตือนอื่นๆ (เปลี่ยนประเภทของงานนี้เลย · ข้อความแจ้งเตือนพูดตามประเภท)
+  const kinds = () => h('div.qchips.tr-kinds', { role: 'group', 'aria-label': 'ประเภทการเตือน' },
+    (t.type === 'project' ? [QUICK_TYPES[0], ['project', 'งานกลุ่ม'], ...QUICK_TYPES.slice(1)] : QUICK_TYPES).map(([k, v]) =>
+      h('button.qchip', { type: 'button', 'aria-pressed': String(k === (t.type || 'homework')), onclick: async () => {
+        if (k === t.type) return;
+        t = await app.store.patchTask(t.id, { type: k }) || { ...t, type: k };
+        app.sync?.syncNow?.();
+        body.querySelector('.tr-kinds')?.replaceWith(kinds());
+      } }, v)));
   function paint() {
     const cur = taskRemindAt(t);
     put(body,
       h('p.tr-sub', t.title),
+      kinds(),
       cur ? h('div.tr-cur', h('span', `ตอนนี้จะเตือน ${whenLabel(cur)}`), h('button', { type: 'button', id: 'tr-clear', onclick: async () => {
         stop(); await app.store.patchTask(t.id, { remind_at: null }); api?.close(true); app.sync?.syncNow?.(); toast('ยกเลิกเตือนงานนี้แล้ว'); } }, 'ไม่เตือนงานนี้')) : '',
       mic, st, heard,

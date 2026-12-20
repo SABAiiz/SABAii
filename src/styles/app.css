@@ -387,6 +387,9 @@ button.qmain:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px
 .qchips::-webkit-scrollbar { display: none; }
 .qchip { flex: none; height: 38px; padding: 0 14px; border-radius: 19px; background: var(--surface); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; position: relative; white-space: nowrap; cursor: pointer; }
 .qchip[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+/* 0.72 ชิปประเภทในแผ่นตั้งเตือน: ครบ 4 อัน อยู่กลางตามหัวข้อ */
+.tr-kinds { -webkit-mask-image: none; mask-image: none; }
+.tr-kinds { justify-content: center; padding: 2px 0 8px; }
 .qchip svg { width: 16px; height: 16px; }
 .qpick input.qdate { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .qpick input.qdate::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
