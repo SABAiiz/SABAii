@@ -1442,10 +1442,13 @@ function editShapeText(o) {
 function bindTA(ta) {
   ta.addEventListener('input', () => { fitTA(); keepTAInView(); });
   ta.addEventListener('focus', () => paintEditBar());
-  ta.addEventListener('blur', () => setTimeout(() => { if (ed.editing?.ta === ta) commitText(); }, 0));
+  let ready = false; // ก่อนการแตะที่วางกล่องจะจบ เบราว์เซอร์อาจดึงโฟกัสออกเอง = ยังไม่ใช่การเลิกพิมพ์
+  ta.addEventListener('blur', () => setTimeout(() => { if (ready && ed.editing?.ta === ta) commitText(); }, 0));
   ed.layer.append(ta);
   redraw(); placeTA(); paintEditBar();
-  requestAnimationFrame(() => { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); });
+  const take = () => { if (document.activeElement === ta || !ta.isConnected) return; ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); };
+  take(); // รับการพิมพ์ทันที (เดิมรอเฟรมถัดไป เครื่องหน่วง = ตัวแรก ๆ ที่พิมพ์หาย)
+  requestAnimationFrame(() => { take(); ready = true; });
 }
 function placeTA() {
   const { ta, t, shape } = ed.editing;

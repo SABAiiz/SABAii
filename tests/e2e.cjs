@@ -262,8 +262,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.kl-tabs button', { hasText: 'ทั้งหมด' }).click(); await wait(300);
   const fri = (await tasks()).find(t => /หน้า 20/.test(t.title));
   await page.locator('.hb-sq').click(); await wait(300);
-  await page.locator('#kl-q').fill('หน้า 20'); await page.waitForFunction(() => document.querySelectorAll('.kl-card').length === 1 && !document.querySelector('.hb'), null, { timeout: 5000 }).catch(() => {}); // รอบอร์ดวาดผลค้นหาเสร็จ (มีหน่วงตอนพิมพ์)
-  const found = await page.evaluate(() => ({ q: document.getElementById('kl-q')?.value, cards: [...document.querySelectorAll('.kl-card')].map(e => e.dataset.id + ' ' + e.className), hb: document.querySelectorAll('.hb').length, hash: location.hash, said: document.querySelector('.kl-found')?.textContent }));
+  await page.locator('#kl-q').fill('หน้า 20'); await page.waitForFunction(() => document.querySelectorAll('.kl-card:not(.fk-bye)').length === 1 && !document.querySelector('.hb'), null, { timeout: 5000 }).catch(() => {}); // รอบอร์ดวาดผลค้นหาเสร็จ (มีหน่วงตอนพิมพ์)
+  // fk-bye = เงาของการ์ดที่กำลังจางออก (0.28 วิ) ไม่ใช่ผลค้นหา
+  const found = await page.evaluate(() => ({ q: document.getElementById('kl-q')?.value, cards: [...document.querySelectorAll('.kl-card:not(.fk-bye)')].map(e => e.dataset.id + ' ' + e.className), hb: document.querySelectorAll('.hb').length, hash: location.hash, said: document.querySelector('.kl-found')?.textContent }));
   check('คลัง: ค้นหา → เหลือเฉพาะงานที่ตรง · ปก/ประตูซ่อน', found.cards.length === 1 && found.cards[0].startsWith(fri.id) && found.hb === 0, JSON.stringify({ ...found, want: fri.id }));
   await page.locator('.kl-scancel').click(); await wait(400);
   check('คลัง: ยกเลิกค้นหา → ปก + ประตูกลับมา', await page.locator('.hb-cover').count() === 1 && await page.locator('.hb-door').count() >= 2);
@@ -320,10 +321,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // หน้าฉัน
   await page.locator('#nav a[data-r="me"]').click();
   await page.waitForSelector('.me5');
-  const meSt = await page.locator('.me6-st').innerText();
-  check('0.59 หน้าฉัน: สถิติ 4 ช่อง นับจากงานจริง (จด 5 งาน)', await page.locator('.me6-stat').count() === 4 && /5\s*งานที่จด/.test(meSt) && meSt.includes('ส่งตรงเวลา') && meSt.includes('ไฟสูงสุด'), meSt);
-  check('0.59 หน้าฉัน: สัปดาห์นี้ 7 วง · มีวันนี้ 1 วง', await page.locator('.me6-wk i').count() === 7 && await page.locator('.me6-wk i.td').count() === 1);
-  check('0.59 หน้าฉัน: ยังไม่ใส่ชั้น = ปุ่มใส่ · ไม่มีกล่องหัวงาน', await page.locator('.me6-cls.add').isVisible() && await page.locator('#me-head').count() === 0);
+  const meSt = await page.locator('.me10-stats').innerText(), meDoor = n => page.locator(`.me10-door[aria-label="${n}"]`);
+  check('0.80 หน้าฉัน: สถิติ 3 ช่อง (ไฟสูงสุด ส่งตรงเวลา โน้ต) · ประตู 8 บาน', await page.locator('.me10-st').count() === 3 && ['ไฟสูงสุด', 'ส่งตรงเวลา', 'โน้ต'].every(x => meSt.includes(x)) && await page.locator('.me10-door').count() === 8, meSt);
+  check('0.59 หน้าฉัน: สัปดาห์นี้ 7 วง · มีวันนี้ 1 วง', await page.locator('.me93-wk i').count() === 7 && await page.locator('.me93-wk i.td').count() === 1);
+  await meDoor('หัวงาน').click(); check('0.80 หน้าฉัน: ยังไม่ใส่ชื่อจริง กดหัวงาน = ไปหน้าแก้โปรไฟล์', await page.waitForSelector('.me5e', { timeout: 5000 }).then(() => true, () => false)); await page.locator('.me5e-x').click(); await page.waitForSelector('.me5');
   check('0.58.0 หน้าฉัน: ไม่มีแถบงานถัดไป (ซ้ำหน้าหลัก)', await page.locator('.me4-keep').count() === 0);
   await page.click('#me-edit'); await page.waitForSelector('.me5e'); await wait(200);
   check('0.58.1 แก้โปรไฟล์: เลือกรูป · ถ่ายรูป (ไม่มีตัวการ์ตูนแล้ว)', await page.locator('#me-pick-btn').isVisible() && await page.locator('#me-cam-btn').isVisible() && !(await page.locator('.me5e').innerText()).includes('ตัวการ์ตูน'));
@@ -334,12 +335,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shot('me-edit');
   await page.click('#me-save'); await page.waitForSelector('.me5'); await wait(300);
   const av = await page.evaluate(() => window.__sabaii.state.prefs.avatar);
-  check('0.58.1 บันทึก: รูปที่เลือก (สี่เหลี่ยม 256px ในเครื่อง) + ชื่อเล่น', av?.kind === 'photo' && /^data:image\/jpeg/.test(av.data) && await page.locator('.me5-name').innerText() === 'ต้นกล้า' && await page.locator('.me5-av img').count() === 1, av?.kind);
+  check('0.58.1 บันทึก: รูปที่เลือก (สี่เหลี่ยม 256px ในเครื่อง) + ชื่อเล่น', av?.kind === 'photo' && /^data:image\/jpeg/.test(av.data) && await page.locator('.me93-name').innerText() === 'ต้นกล้า' && await page.locator('.me5-av img').count() === 1, av?.kind);
   const sq = await page.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight]); i.src = window.__sabaii.state.prefs.avatar.data; }));
   check('0.58.1 รูปถูกตัดเป็นสี่เหลี่ยมจัตุรัส', sq[0] === sq[1] && sq[0] <= 256, sq.join('x'));
-  check('0.59 ชั้น/ห้อง/เลขที่ บนการ์ดโปรไฟล์', (await page.locator('.me6-cls').innerText()).includes('ม.4/2 เลขที่ 12'));
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.__copied = t; } } })); // เว็บทดสอบเป็น http ไม่มี clipboard จริง
-  await page.click('#me-head'); await wait(200);
+  await meDoor('หัวงาน').click(); await page.waitForFunction(() => window.__copied, null, { timeout: 5000 }).catch(() => {});
   check('0.59 กดหัวงาน = คัดลอก "ชื่อจริง ชั้น/ห้อง เลขที่"', (await page.evaluate(() => window.__copied)) === 'ณัฐวุฒิ ใจดี ม.4/2 เลขที่ 12');
   await shot('me-page');
   await page.click('#me-edit'); await page.waitForSelector('.me5e');

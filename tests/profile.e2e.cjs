@@ -209,9 +209,10 @@ async function main() {
   // 0.54.1 หน้าฉัน = ของเราคนเดียว: ไม่มีเพื่อน @ชื่อ แอดเพื่อน · ไฟ · งานที่ต้องส่ง · โน้ตแยกวิชา · รูป = สตอรี่สรุปสัปดาห์
   await page.evaluate(() => { location.hash = '#/me'; }); await page.reload(); await page.waitForSelector('.me5'); await wait(1000);
   const meTx = await page.locator('.me5').innerText();
-  check('0.54.1 หน้าฉัน: ป้าย "เห็นคนเดียว" · ไม่มีเพื่อน/@ชื่อ/แอดเพื่อน', meTx.includes('เห็นคนเดียว') && !meTx.includes('@minnie') && !meTx.includes('แอดเพื่อน') && !/เพื่อน\s*\d|\d\s*เพื่อน/.test(meTx));
-  check('0.59 หน้าฉัน: ไฟ (ติดกัน) ในสถิติ + สัปดาห์นี้ 7 วง', (await page.locator('.me6-st').innerText()).includes('ไฟติดกัน') && await page.locator('.me6-wk i').count() === 7);
-  check('0.54.1 หน้าฉัน: โน้ตของฉันแยกวิชา (3 ชิ้น)', await page.locator('.me6-sj').count() >= 1 && (await page.locator('.me4-sec').innerText()).includes('3 ชิ้น'));
+  check('0.54.1 หน้าฉัน: ไม่มีเพื่อน/@ชื่อ/แอดเพื่อน', !meTx.includes('@minnie') && !meTx.includes('แอดเพื่อน') && !/เพื่อน\s*\d|\d\s*เพื่อน/.test(meTx));
+  check('0.80 หน้าฉัน: ไฟ (ส่งทันติดกัน) บนการ์ด + สัปดาห์นี้ 7 วง', (await page.locator('.me93-fire').innerText()).includes('ส่งทันติดกัน') && await page.locator('.me93-wk i').count() === 7);
+  await page.locator('.me10-door[aria-label="โน้ต"]').click(); await page.locator('.modal .me6-sj').first().waitFor();
+  check('0.54.1 หน้าฉัน: โน้ตของฉันแยกวิชา (3 ชิ้น)', await page.locator('.me6-sj').count() >= 1 && /3\s*โน้ต/.test(await page.locator('.me10-stats').innerText()));
   await shot('pf-8-me');
   await page.locator('.me6-sj').first().click(); await page.waitForSelector('.me4-notes'); await wait(300);
   check('0.54.1 แตะวิชา → โน้ตทั้งวิชา', await page.locator('.me4-nt').count() >= 1);
