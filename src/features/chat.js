@@ -419,7 +419,7 @@ function postHead(card, list) {
   //   คนโพสต์ → ป้ายวันส่ง + ชื่องาน → รายละเอียดเต็มตัวใหญ่ (ไม่ตัด) → รูปเต็มไม่ครอป → เวลา · วันที่ · วิชา →
   //   แถวไอคอนมีตัวเลขเรียงเท่ากัน (คุย · ส่งแล้ว x/ห้อง · LINE · + งานฉัน) ระหว่างเส้นบาง → คำตอบเรียงข้างล่าง → ช่องตอบล่างสุด
   const v = ctx.view(), by = card.by_id ? member(card.by_id) : null, n = list.filter(m => !m.deleted && !isBlocked(m.by)).length;
-  const due = card.due_date ? ctx.dueText(card.due_date) : null, late = card.due_date && card.due_date < new Date().toLocaleDateString('sv-SE') && card.status !== 'done';
+  const due = card.due_date ? ctx.dueText(card.due_date, card.title) : null, late = card.due_date && card.due_date < new Date().toLocaleDateString('sv-SE') && card.status !== 'done';
   const at = card.created_at ? new Date(card.created_at) : null;
   const when = at ? `${at.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} · ${at.toLocaleDateString('th-TH', { day: 'numeric', month: 'numeric', year: '2-digit' })}` : '';
   return h('article.chx-post',
@@ -480,7 +480,7 @@ function autoAnswer(card) {
   const v = ctx.view(), done = (card.done_by || []).map(id => v.members.find(m => m.id === id)).filter(Boolean);
   const doing = (card.doing || []).map(id => v.members.find(m => m.id === id)).filter(Boolean);
   return h('div.ch-auto', h('span.ch-app', { html: SPARK }),
-    h('div', h('small', 'SABAii ตอบจากการ์ด'), h('b', ctx.dueText(card.due_date).text + (card.due_date ? ' · ' + new Date(card.due_date + 'T00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }) : '')),
+    h('div', h('small', 'SABAii ตอบจากการ์ด'), h('b', ctx.dueText(card.due_date, card.title).text + (card.due_date ? ' · ' + new Date(card.due_date + 'T00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }) : '')),
       h('span.ch-autorow', done.length ? h('span.ch-on', done.slice(0, 4).map(m => ctx.face(m, 20, false))) : '',
         `เสร็จแล้ว ${card.done}/${v.members.length} คน` + (doing.length ? ' · ' + doing.map(m => m.me ? 'ฉัน' : m.name).join(' ') + ' กำลังทำ' : ''))));
 }

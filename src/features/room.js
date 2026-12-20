@@ -13,6 +13,7 @@ import { pickImage, prepareImage, squareImage } from './images.js';
 import { dateField, timeField } from './pickers.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
 import { daysBetween, relDay } from '../domain/dates.js';
+import { EXAM_WORDS } from '../domain/thai-parse.js';
 import { app, S, today, visibleSubjects } from './shared.js';
 import { aiAuto } from './ai.js';
 import { viewPhoto } from './add.js';
@@ -311,10 +312,17 @@ function face(m, size = 52, dot = true) {
   return el;
 }
 const memberById = id => rm.view?.members.find(m => m.id === id);
-const subjectFor = name => { const n = (name || '').trim(); return n ? visibleSubjects().find(s => s.name === n || s.name.replace(/^ภาษา/, '') === n.replace(/^ภาษา/, '')) : null; };
-function dueText(d) {
+// 0.72.2 เพื่อนพิมพ์ชื่อย่อ ("คณิต", "ชีวะ") = วิชาเดียวกับของเรา (เทียบชื่อเล่นของวิชาด้วย) → โชว์ชื่อวิชาของเรา สีของเรา
+const subjectFor = name => {
+  const n = (name || '').trim().toLowerCase().replace(/^ภาษา/, ''); if (!n) return null;
+  return visibleSubjects().find(s => s.name.toLowerCase().replace(/^ภาษา/, '') === n || (s.aliases || []).some(a => String(a).toLowerCase() === n)) || null;
+};
+const subjName = (c, s = subjectFor(c.subject)) => (s ? s.name : c.subject || '').replace(/^ภาษา/, '');
+// 0.72.2 การ์ดห้องไม่มีประเภทงาน → ชื่อการ์ดเป็นงานสอบ (สอบย่อย, quiz…) = เขียน "สอบ" ไม่ใช่ "ส่ง" (ใช้คำชุดเดียวกับตอนจดงาน)
+function dueText(d, title = '') {
   if (!d) return { text: 'ไม่มีกำหนดส่ง', hot: false };
-  const n = daysBetween(today(), d);
+  const n = daysBetween(today(), d), exam = EXAM_WORDS.test(title || '');
+  if (exam) return { text: n < 0 ? 'สอบไปแล้ว ' + relDay(d, today()) : n <= 1 ? 'สอบ' + relDay(d, today()) : 'สอบ ' + relDay(d, today()), hot: n >= 0 && n <= 1 };
   return { text: n < 0 ? 'เลยกำหนด ' + relDay(d, today()) : n === 0 ? 'ส่งวันนี้' : n === 1 ? 'ส่งพรุ่งนี้' : 'ส่ง ' + relDay(d, today()), hot: n <= 1 };
 }
 /** 0.53.37 ความคืบหน้าที่วาดล่าสุดของแต่ละการ์ด → วงแหวน/แถบเติมจากค่าเดิม (เห็นครั้งแรก = เติมจาก 0 · เพื่อนติ๊กเสร็จ = เติมต่อจากเดิม · วาดใหม่ค่าเดิม = นิ่ง) */
@@ -514,6 +522,7 @@ function dueShort(d) {
 function dueTone(c) {
   if (!c.due_date || c.status === 'done' || isEvent(c)) return '';
   const n = daysBetween(today(), c.due_date);
+  if (n < 0 && EXAM_WORDS.test(c.title || '')) return ''; // 0.72.2 สอบไปแล้ว ≠ งานค้าง (ไม่แดง)
   return n < 0 ? 'late' : n === 0 ? 'today' : n <= 2 ? 'soon' : n <= 7 ? 'week' : 'later';
 }
 /** 0.57.23 กุญแจการ์ด (รวมแท็บ: เปลี่ยนแท็บ = คนละชุด) → การ์ดย้าย/เพิ่ม/หายแบบไหล */
@@ -540,7 +549,7 @@ function cardEl(c, showDate = true) {
     st === 'pending' ? h('span.rm-ptag', `ยืนยัน ${(c.yes || []).length}/2`) : h('span.rm-ptag.hid', 'ซ่อนแล้ว'),
     st === 'pending' ? voteRow(c) : '');
   const talk = talkLine(c); // 0.35 คุยใต้การ์ดงาน: มีคนถาม/คุยอยู่ = บรรทัดใต้การ์ด
-  const el = h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { ...open, 'data-due': dueTone(c) || null, 'aria-label': `${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date).text : ''}` },
+  const el = h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { ...open, 'data-due': dueTone(c) || null, 'aria-label': `${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date, c.title).text : ''}` },
     icon,
     h('span.rm-ct', h('b', c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''),
       h('span.rm-m', subjName.textContent ? subjName : '', dt ? [subjName.textContent ? sep() : '', h('span' + (late ? '.late' : ''), dt)] : '',
@@ -635,7 +644,7 @@ function storyViewer(cards, room, start = 0, next = null) {
   function render() {
     const c = current(cards[index].id) || cards[index], gone = !current(cards[index].id);
     markNewSeen(room.id, [c.id]);
-    const by = c.by_id ? memberById(c.by_id) : null, s = subjectFor(c.subject), due = c.due_date ? dueText(c.due_date) : null;
+    const by = c.by_id ? memberById(c.by_id) : null, s = subjectFor(c.subject), due = c.due_date ? dueText(c.due_date, c.title) : null;
     const done = myDone(c), mine = inMine(c), who = c.mine ? 'ฉัน' : c.by || 'เพื่อน';
     let ph = '';
     if (c.photo) { ph = photoInto(h('span.sy-ph'), c.photo, true); if (!photos.get(c.photo)) warmPhoto(c.photo, true).then(() => { if (ph.isConnected) photoInto(ph, c.photo, true); if (!photoWait.has(c.photo)) ph.classList.remove('ld-img'); }); }
@@ -649,7 +658,7 @@ function storyViewer(cards, room, start = 0, next = null) {
         h('button.sy-prev', { type: 'button', 'aria-label': 'งานก่อนหน้า', onclick: () => { if (longHold) { longHold = false; return; } if (index) go(index - 1); else { elapsed = 0; render(); } } }),
         h('button.sy-next', { type: 'button', 'aria-label': index + 1 === cards.length && !next ? 'ปิด' : 'งานถัดไป', onclick: tap(index + 1) })),
       h('div.sy-info',
-        h('div.sy-chips', c.subject ? h('span.sy-sj', { style: { '--c': s?.color || '#6B8CFF' } }, c.subject.replace(/^ภาษา/, '')) : '', due ? h('span.sy-due' + (due.hot ? '.hot' : ''), due.text) : ''),
+        h('div.sy-chips', c.subject ? h('span.sy-sj', { style: { '--c': s?.color || '#6B8CFF' } }, subjName(c, s)) : '', due ? h('span.sy-due' + (due.hot ? '.hot' : ''), due.text) : ''),
         c.photo ? h('h3.sy-title', c.title) : '',
         h('small.sy-sent', gone ? 'งานนี้ไม่อยู่ในห้องแล้ว' : c.done ? `ส่งแล้ว ${c.done} คน` : 'ยังไม่มีใครส่ง')),
       gone ? '' : h('div.sy-acts',
@@ -850,7 +859,7 @@ function likeBtn(c) {
   return h('button.rp-b.heart' + (on ? '.on' : '') + (pop ? '.pop' : ''), { type: 'button', onclick: () => toggleLike(c), 'aria-pressed': String(on), 'aria-label': `ถูกใจ${n ? ` · ${n} คน` : ''}`, style: pop ? { '--hb-d': -age + 'ms' } : null },
     h('span', { html: on ? HEART : ic('heart') }, pop ? Array.from({ length: 7 }, (_, i) => h('i', { 'aria-hidden': 'true', style: { '--r': i * 360 / 7 + 'deg' } })) : ''), n ? h('b', String(n)) : '');
 }
-const lineShare = c => 'https://line.me/R/share?text=' + encodeURIComponent(`${c.title}${c.subject ? ' · ' + c.subject : ''}${c.due_date ? ' · ' + dueText(c.due_date).text : ''}\nดูในห้อง ${rm.view.room.name} ใน SABAii\n${joinLink(rm.view.room.code)}`);
+const lineShare = c => 'https://line.me/R/share?text=' + encodeURIComponent(`${c.title}${c.subject ? ' · ' + c.subject : ''}${c.due_date ? ' · ' + dueText(c.due_date, c.title).text : ''}\nดูในห้อง ${rm.view.room.name} ใน SABAii\n${joinLink(rm.view.room.code)}`);
 /** 0.67.2 แตะโพสต์ = เปิดหน้าโพสต์แบบ X (โพสต์เต็ม + คำตอบ + ช่องตอบ) · ออฟไลน์ = แผ่นรายละเอียดเดิม */
 function openPost(c) { if (navigator.onLine === false) return cardSheet(c); markNewSeen(rm.view.room.id, [c.id]); openCardTalk(c); }
 function postImg(c) {
@@ -873,12 +882,12 @@ function postActs(c, nTalk = 0) {
  *  รูปโปรไฟล์คอลัมน์ซ้าย → ชื่อ · วิชา · เวลา บรรทัดเดียว → ป้ายวันส่ง + ชื่องานเป็นตัวหนังสือ (ไม่มีรูป = ตัวหนังสืออย่างเดียว ไม่มีกล่อง) →
  *  รูปมุมมนในคอลัมน์เดียวกัน → แถวไอคอนพร้อมตัวเลข: คุย · ส่งแล้ว x/ห้อง · ส่ง LINE · + งานฉัน */
 function post(c, v) {
-  const all = v.members.length, s = subjectFor(c.subject), due = c.due_date ? dueText(c.due_date) : null;
-  const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done';
+  const all = v.members.length, s = subjectFor(c.subject), due = c.due_date ? dueText(c.due_date, c.title) : null;
+  const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done' && !EXAM_WORDS.test(c.title || '');
   const by = c.by_id ? memberById(c.by_id) : null, who = c.mine ? 'ฉัน' : c.by || 'เพื่อน';
   const done = myDone(c), mine = inMine(c), nDone = (c.done_by || []).length || c.done || 0;
   const open = { role: 'button', tabindex: '0', onclick: () => openPost(c), onkeydown: e => { if (e.key === 'Enter') openPost(c); } };
-  const sj = c.subject ? c.subject.replace(/^ภาษา/, '') : '';
+  const sj = c.subject ? subjName(c, s) : '';
   const talk = cardTalk(c.id), nTalk = talk?.unread || 0;
   const btn = (cls, attrs, icn, n) => h('button.rp-b' + cls, { type: 'button', ...attrs }, h('span', { html: icn }), n ? h('b', String(n)) : '');
   const dueTag = isEvent(c) ? [eventWhen(c), c.place].filter(Boolean).join(' · ') : due ? (late ? 'เลยกำหนด' : due.text) : '';
@@ -1348,7 +1357,7 @@ export function roomPeek(id) {
   const status = cur ? 'กำลังทำงาน' : study ? 'นั่งอ่าน · ' + (study.what || 'อ่านทบทวน') : on ? 'ออนไลน์' : !m.seen ? 'ยังไม่เคยเข้าแอป' : `ออนไลน์ล่าสุด ${seenLine(m)}${/[0-9]/.test(seenLine(m)) ? 'ที่แล้ว' : ''}`;
   return { on, status, role: roleOf(m) !== 'member' ? ROLES[roleOf(m)][1] : '', el: h('section.pf-room', h('p.rm-grp', /^ห้อง/.test(v.room.name) ? `ใน${v.room.name}` : `ในห้อง ${v.room.name}`),
     cur ? h('button.rmc-now', { id: 'rmc-now', type: 'button', onclick: () => cardSheet(cur) }, h('span.si-box', { html: subjIcon(subjectFor(cur.subject) || { name: cur.subject || '' }) }),
-      h('span', h('b', 'กำลังทำ ' + cur.title), h('small', dueText(cur.due_date).text + (cur.status === 'done' ? ' · คุณส่งแล้ว' : ' · คุณก็ยังไม่ส่ง')))) : '',
+      h('span', h('b', 'กำลังทำ ' + cur.title), h('small', dueText(cur.due_date, cur.title).text + (cur.status === 'done' ? ' · คุณส่งแล้ว' : ' · คุณก็ยังไม่ส่ง')))) : '',
     h('div.rmc-nums', h('span', h('b', String(sent)), 'ส่งแล้ว'), h('span', h('b', String(Math.max(0, open.length - sent))), 'ยังไม่ส่ง'), h('span', h('b', String(posted)), 'การ์ดที่เพิ่ม')),
     cur || canManage(m) ? h('div.rmc-acts',
       cur ? h('button.btn.ghost', { id: 'rmc-at', onclick: () => mentionInCard(cur, m.name) }, '@ ถามใต้งานนี้') : '',
@@ -1390,7 +1399,7 @@ function rolesInfo() {
 }
 
 function cardSheet(c) {
-  const all = rm.view.members.length, due = dueText(c.due_date), s = subjectFor(c.subject);
+  const all = rm.view.members.length, due = dueText(c.due_date, c.title), s = subjectFor(c.subject);
   if (stateOf(c) !== 'live') return pendingSheet(c, s, due);
   if (isEvent(c)) return eventSheet(c);
   const set = async st => {
@@ -1620,7 +1629,7 @@ function offerUpcoming() {
   const paint = () => { goBtn.textContent = pick.size ? `ใส่ ${pick.size} งานเข้างานฉัน` : 'ไม่ใส่ตอนนี้'; };
   const rows = list.map(c => h('label.rm-offrow',
     h('input', { type: 'checkbox', checked: true, onchange: e => { e.target.checked ? pick.add(c.id) : pick.delete(c.id); paint(); } }),
-    h('span', h('b', c.title), h('small', [c.subject, dueText(c.due_date).text].filter(Boolean).join(' · ')))));
+    h('span', h('b', c.title), h('small', [c.subject, dueText(c.due_date, c.title).text].filter(Boolean).join(' · ')))));
   goBtn.onclick = async () => {
     const cs = list.filter(c => pick.has(c.id));
     closeModal(true);
@@ -1713,7 +1722,7 @@ function addSheet() {
     if (!titleOk.ok()) return;
     const dup = !forced && findDup(t);
     if (dup) {
-      put(dupBox, h('p', 'มีการ์ดคล้ายกันแล้ว: ', h('b', `“${dup.title}”`), ` ${dup.subject || ''} ${dueText(dup.due_date).text} (${dup.mine ? 'ฉัน' : dup.by || 'เพื่อน'}เพิ่ม${stateOf(dup) === 'pending' ? ` · ยืนยันแล้ว ${(dup.yes || []).length}/2` : ''})`),
+      put(dupBox, h('p', 'มีการ์ดคล้ายกันแล้ว: ', h('b', `“${dup.title}”`), ` ${dup.subject || ''} ${dueText(dup.due_date, dup.title).text} (${dup.mine ? 'ฉัน' : dup.by || 'เพื่อน'}เพิ่ม${stateOf(dup) === 'pending' ? ` · ยืนยันแล้ว ${(dup.yes || []).length}/2` : ''})`),
         h('div.row2', stateOf(dup) === 'pending' && !dup.mine && dup.my_vote !== 'yes'
           ? h('button.btn.primary', { id: 'rm-dup-confirm', onclick: () => { closeModal(); vote(dup, 'yes'); } }, 'ยืนยันอันนั้นแทน')
           : h('button.btn.primary', { id: 'rm-dup-confirm', onclick: () => { closeModal(); toast('ใช้การ์ดเดิม ไม่เพิ่มซ้ำ'); } }, 'ใช้อันเดิม'),

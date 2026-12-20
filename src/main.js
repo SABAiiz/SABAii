@@ -16,7 +16,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.72.1';
+globalThis.SABAII_VERSION = '0.72.2';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -31,6 +31,7 @@ const PAGES = {
 
 /** 0.33 service worker ให้แอปเปิดจากชุดในเครื่องทันที · รุ่นใหม่ติดตั้งเบื้องหลัง
  *  0.70.4 เลิกโหลดใหม่ทุกครั้งที่สลับออก: กดถ่ายรูป/เลือกรูป/เข้า Google/แชร์ ก็นับเป็นสลับออก → แอปรีเองหลายรอบต่อวัน (deploy บ่อย)
+ *  0.72.2 เก็บรายละเอียด: ชื่อเว็บ sabaii.app (เดิม SABAii.com) · การ์ดห้องที่เป็นงานสอบเขียน "สอบ" ไม่ใช่ "ส่ง" สอบไปแล้วไม่แดง · ชื่อย่อวิชาจากเพื่อน (คณิต) = วิชาของเรา ไม่สร้างวิชาซ้ำ · คำอังกฤษยาวบนการ์ดคลังไม่ขาดกลางคำ · ตั้งค่าไม่มีบรรทัดอธิบายเล็ก
  *  0.72.1 แยกประเภทการเตือน: ชิป การบ้าน · สอบ · กิจกรรม · เตือนอื่นๆ ในแผ่น "จะให้เตือนตอนไหน" (หน้าจดงานคงแบบเดิม 2 แถว — เจ้าของ: 3 แถวเยอะไป) · กิจกรรม/เตือนไม่มีคำว่า "ส่ง" ผ่านไปแล้วไม่แดง
  *  0.71.0 เจ้าของเลือก 3 ข้อ: ไม่มีป้ายสอนดึงค้างจอ · หัวโน้ต "โน้ต · ติ๊กแล้ว" + ชื่อใต้ไอคอน · ตั้งค่าไม่มีคำอธิบายใต้แถว
  *  ตอนนี้ใช้รุ่นใหม่เมื่อเปิดแอปใหม่ หรือกลับมาหลังออกไปนาน (AWAY_MS) เท่านั้น · หน้าเก่าที่เปิดอยู่ยังใช้ชุดเดิมของมันได้ (PINS ใน sw.js) */
@@ -179,7 +180,7 @@ async function boot() {
       waitPage(r.name);
     }
     if (key !== last) {
-      navAway = false; document.title = `${TITLES[r.name]} · SABAii.com`;
+      navAway = false; document.title = `${TITLES[r.name]} · SABAii`;
       // 0.50 เปลี่ยนหน้า = เนื้อหาลอยขึ้นสั้น ๆ (ภาษาเดียวกับ StudentOS) · เฉพาะตอนเปลี่ยนหน้าจริง ข้อมูลอัปเดตในหน้าเดิมไม่กระตุก
       if (r.name === 'home' && last) $('#pane-home').animate([{ opacity: 0, transform: 'translateY(4px)' }, { transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' }); // 0.57.23 กลับหน้าแรกเคยตัดฉับ
       // 0.64 ไม่ถอดคลาสแล้วบังคับวาดใหม่ (void offsetWidth = คำนวณทั้งหน้าเพิ่มอีกรอบทุกครั้งที่แตะแท็บ) · เนื้อหาใหม่เป็นชิ้นใหม่ เล่นท่าเข้าเองอยู่แล้ว
