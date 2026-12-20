@@ -60,7 +60,7 @@ function line(t) {
   if (a < 1 && L > .9) return a >= .4 ? `rgba(255,255,255,${+(a * .1).toFixed(3)})` : t;
   if (a < 1 && L < .45) return `rgba(196,212,255,${+Math.min(.26, a * 1.05 + .025).toFixed(3)})`;
   if (L > .985) return out(fromLch(SURF, .014, NAVY), a);
-  if (L > .8 && C < .07) return out(fromLch(.305, Math.min(.05, C + .012), hue(C, H)), a);
+  if (L > .8 && C < .07) return out(fromLch(.262, Math.min(.05, C + .012), hue(C, H)), a);
   if (L < .45 && C < .16) return out(fromLch(.72, .05, hue(C, H)), a);
   if (C < .06) return out(fromLch(.52, .05, hue(C, H)), a);
   return t;

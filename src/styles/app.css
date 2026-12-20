@@ -3114,7 +3114,7 @@ body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-colo
 .rt-emojis > button { height: 46px; border-radius: 14px; background: var(--surface); font-size: 24px; display: grid; place-items: center; }
 .rt-emojis > button[aria-checked="true"] { background: #E8F1FF; box-shadow: inset 0 0 0 2.5px var(--blue); }
 .rt-lgph { overflow: hidden; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--blue); }
-.rt-lgph svg { width: 18px; height: 18px; } .rt-lgph small { font: 700 10.5px var(--disp); }
+.rt-lgph svg { width: 18px; height: 18px; } .rt-lgph small { font: 700 10.5px var(--disp); } .rt-lgph > span { display: grid; } /* 0.72.4 ไอคอนสูงตามฟอนต์อีโมจิ 24px ดัน "ใช้รูป" ตกขอบ */
 .rt-lgph img { position: absolute; width: 0; height: 0; }
 .rt-lgph.on { position: relative; box-shadow: inset 0 0 0 2.5px var(--blue); }
 .rt-lgph.on img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

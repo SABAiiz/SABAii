@@ -84,3 +84,27 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .pane-home .tile[data-art="shoot"] small { color: #F6C8A8; }
 .pane-home .ta-shoot::before { background: linear-gradient(180deg, rgba(90,42,18,.1), #5A2A12 98%); }
 .pane-home .ta-shoot .ti-ic { background: rgba(90,42,18,.85); color: #fff; }
+/* ---- 0.72.4 จุดแปลกในธีมมืด รอบ 2 ---- */
+/* 1 หน้าคิวอาร์ชวนเพื่อน: ทั้งหน้าม่วงอ่อนจ้าตอนกลางคืน → พื้นหน้าแอป การ์ดคิวอาร์ยังขาวไว้ให้สแกนติด */
+.qr-full.plain .qr-bg { background: #080A10; }
+.qr-full.plain .qr-x { background: #1E2128; color: #E5EAF4; }
+.qr-full.plain .qr-btn { background: #13161D; color: #E5EAF4; box-shadow: inset 0 0 0 1px rgba(255,255,255,.055); }
+.qr-full.plain .qr-btn > span { background: #2A2440; color: #C9BEFF; }
+.qr-full.plain .qr-btn.p > span { background: #0A6CF1; color: #fff; }
+.qr-full.plain .qr-deco { background: #13161D; color: #E5EAF4; box-shadow: inset 0 0 0 1px rgba(255,255,255,.055); }
+/* 2 ตกแต่งห้อง: พื้น "ปกติ" ในธีมมืดคือพื้นมืด (หน้าห้องจริงก็มืด) แต่ตัวอย่างกับช่องเลือกยังฟ้าอ่อนจ้า */
+.rt-cover.deco-soft:not(.has-ph) { color: #E5EAF4; } .rt-cover.deco-soft:not(.has-ph) .rt-cv-bg { background: #080A10; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.rt-sw[data-theme="base"] { background: #080A10; color: #E5EAF4; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.rt-sw[data-theme="base"][aria-checked="true"] { box-shadow: 0 0 0 3px #13161D, 0 0 0 5px var(--blue-s); }
+/* 3 เช็กลิสต์ตัวใหญ่ในหน้างาน: กล่องที่ติ๊กแล้วเป็นสีตัวหนังสือ (สว่าง) แต่เครื่องหมายถูกขาว → มองไม่เห็นถูก */
+.nitem.sticky .ntxt .nck.on i { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23080A10' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+/* 4 ปฏิทินหน้าแรก (และกล่องกระจกอื่นที่ใช้ .dg): กระจกขาว 42% กลายเป็นก้อนเทาสว่างกลางหน้ามืด → กระจกมืด */
+.dg { background: rgba(19,22,29,.94); }
+/* 5 ตัวที่เลือกอยู่ (ชิปวิชา/วัน/ประเภท ตัวกรอง แท็บแชท): กรมท่าหม่นแทบไม่ต่างจากชิปที่ไม่ได้เลือก → ฟ้าหลักสีเดียวกับปุ่มเลือก สว่าง/มืด */
+.qchip[aria-pressed="true"], .filters button[aria-pressed="true"], .rm-fchip[aria-pressed="true"], .rm-srcs button[aria-pressed="true"], .ch-tab.on, #chat .ch-tab.on, #wall .wall-chips .chip.on, .kl-chips .chip.on, .kl-row .kl-chips .chip.on, .kl-wrap.kb .kl-chips .chip.on, .rp-rsvp button[aria-pressed="true"] { background: #0A6CF1; color: #fff; box-shadow: none; }
+/* 6 แผ่น "เพิ่มงานให้ห้อง": กล่องถ่ายรูปที่เป็นตัวหลักเป็นกรมท่าหม่น → ฟ้าหลัก */
+.rm-pk.pk-cam { background: #0A6CF1; }
+/* 7 สลับห้อง: ไอคอนห้องที่ไม่มีโลโก้เป็นพาสเทลสว่างจ้า → สีนั้นผสมพื้นมืด ไอคอนสว่าง (แบบโลโก้ห้อง) */
+.rsw-ic { background: color-mix(in oklab, var(--c, #D9E7FF) 20%, #161C2C); color: color-mix(in oklab, var(--c, #D9E7FF) 55%, #FFFFFF); }
+/* 8 สตอรี่ (หน้าจอมืดอยู่แล้วทั้งสองธีม): ปุ่ม "+ ใส่งานฉัน" สีขาวถูกแปลงเป็นดำ → เหลือแต่ปุ่มเทา ดูเหมือนกดไม่ได้ · คืนเป็นขาวแบบธีมสว่าง */
+.sy-mine { background: #fff; color: #0B1B4D; }
