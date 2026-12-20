@@ -495,7 +495,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
   const scrim = h('div.mscrim');
   const box = h('section.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': label || title });
   const prevFocus = document.activeElement?._from || document.activeElement;
-  let closed = false, asking = false, unfit = () => {};
+  let closed = false, asking = null, unfit = () => {};
   const api = {
     box, setDirty: fn => { isDirty = fn; },
     close: async (force = false, fromPop = false) => {
@@ -503,12 +503,13 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
       if (!force && isDirty()) {
         if (fromPop) { pushBack({ modal: 1 }); fromPop = false; } // ปุ่มย้อนกลับกินประวัติของกล่องไปแล้ว ใส่คืนระหว่างถาม · ทิ้ง = ถอยเองตามปกติ
         if (asking) return false; // ถามค้างอยู่แล้ว ไม่ซ้อนอีกกล่อง
-        asking = true;
-        const ok = await confirmBox({ title: 'ทิ้งข้อความที่พิมพ์ไว้?', body: 'ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อความจะหาย', ok: 'ทิ้ง', cancel: 'กลับไปแก้ต่อ', danger: true });
-        asking = false;
+        asking = new AbortController();
+        const ok = await confirmBox({ signal: asking.signal, title: 'ทิ้งข้อความที่พิมพ์ไว้?', body: 'ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อความจะหาย', ok: 'ทิ้ง', cancel: 'กลับไปแก้ต่อ', danger: true });
+        asking = null;
         if (!ok || closed) return false;
       }
       closed = true; if (cur === api) cur = null; unfit();
+      asking?.abort(); // บันทึกเสร็จระหว่างที่ถามว่าจะทิ้งไหม = ไม่ต้องถามแล้ว (กล่องถามอยู่ชั้นบน ต้องถอยก่อน ไม่งั้นประวัติของกล่องนี้ค้าง)
       if (!fromPop) dropBack('modal');
       box.classList.remove('show'); scrim.classList.remove('show');
       setTimeout(() => { box.remove(); scrim.remove(); }, 300);
@@ -551,7 +552,7 @@ onBack(() => { if (!cur) return false; cur.close(false, true); return true; }, '
 
 /* ---------- กล่องยืนยัน ---------- */
 /** hold = ลบแล้วกู้ไม่ได้จริง ๆ → ต้องกดค้าง 1.2 วิ (ปล่อยก่อน = ถอย) · คีย์บอร์ดกด Enter/Space ค้างได้ · โปรแกรมอ่านจอ (กดค้างไม่ได้) = แตะสองครั้ง */
-export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยกเลิก', danger = false, hold = false }) {
+export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยกเลิก', danger = false, hold = false, signal = null }) {
   return new Promise(resolve => {
     let ended = false;
     const done = (v, fromPop = false) => {
@@ -578,7 +579,7 @@ export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยก�
       h('div.cbox', h('h3', { id: 'cf-t' }, title), body ? h('p', body) : '', h('div.row2' + (hold ? '.row-hold' : ''), noBtn, okBtn)));
     document.body.append(wrap);
     const offBack = onBack(() => { done(false, true); return true; }, 'confirm'); pushBack({ confirm: 1 }); // 0.73.0 ปุ่มย้อนกลับ = ยกเลิก (เดิมหน้าข้างหลังถอย กล่องค้างและยังกดยืนยันได้)
-    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('keydown', onKey, true); signal?.addEventListener('abort', () => done(false));
     (danger ? noBtn : okBtn).focus(); // 0.50 ทำแล้วย้อนไม่ได้ (ทิ้ง/ลบ) = โฟกัสปุ่มถอยไว้ก่อน กด Enter พลาดก็ไม่เสียของ
   });
 }

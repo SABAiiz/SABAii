@@ -1,6 +1,6 @@
 // หน้า "ฉัน" (0.9 · ยกระดับ 26 พ.ย.) — หัววงรุ้ง + ชื่อไล่สี + วันต่อเนื่อง · การ์ดกรมท่า (วง 7 วัน · กราฟ · ค้าง/ใกล้ส่ง/ถึงสอบ แตะได้)
 //   · ตั้งค่า (ไอคอนสี · สลับโหมดปุ่มพูดในแถว) · ข้อมูลของฉัน · "เร็ว ๆ นี้" เป็นการ์ดเล็ก · ท้ายหน้า = รุ่น + เกี่ยวกับ
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, modalNow, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe } from '../ui/kit.js';
 import { isLive } from '../domain/tasks.js';
 import { SUBJECT_COLORS } from '../data/store.js';
 import { app, S, today, urlOf } from './shared.js';
@@ -332,7 +332,7 @@ function exportData() {
 function restoreModal() {
   const file = h('input', { type: 'file', id: 'restore-file', accept: 'application/json,.json' });
   const ta = h('textarea.field', { id: 'restore-text' });
-  const run = async raw => { try { const r = await app.store.restoreBackup(raw); closeModal(); toast(`กู้คืน ${r.added} งาน${r.skipped ? ` · ข้าม ${r.skipped} งานที่มีอยู่แล้ว` : ''}`); } catch (e) { toast(e.message); } };
+  const run = async raw => { const sheet = modalNow(); try { const r = await app.store.restoreBackup(raw); sheet?.close(true); toast(`กู้คืน ${r.added} งาน${r.skipped ? ` · ข้าม ${r.skipped} งานที่มีอยู่แล้ว` : ''}`); } catch (e) { toast(e.message); } };
   file.onchange = async () => { const f = file.files?.[0]; if (f) run(await f.text()); };
   openModal({ title: 'กู้คืนจากไฟล์สำรอง', body: h('div', h('p.muted', 'งานที่มีอยู่แล้วจะไม่ถูกเขียนทับ กู้ซ้ำได้ไม่เกิดงานซ้ำ'),
     h('label.flabel', { for: 'restore-file' }, 'เลือกไฟล์'), file, floatLabel(ta, 'หรือวางข้อความที่คัดลอกไว้')),

@@ -666,15 +666,26 @@ const emojiOnly = m => {
   if (!b || m.deleted || m.photo || m.reply || m.q || b.length > 24 || !EMO_RE.test(b)) return false;
   return typeof Intl.Segmenter !== 'function' || [...new Intl.Segmenter().segment(b.replace(/\s/g, ''))].length <= 3;
 };
+/** เครื่องหมายที่พิมพ์ต่อท้ายลิงก์ไม่ใช่ของลิงก์ · วงเล็บปิดที่มีคู่อยู่ในลิงก์ (วิกิพีเดีย) = ของลิงก์ */
+export function cutUrl(s) {
+  let n = s.length;
+  while (n > 9 && /[.,;:!?)\]}"']/.test(s[n - 1])) {
+    const u = s.slice(0, n), open = { ')': '(', ']': '[', '}': '{' }[s[n - 1]];
+    if (open && u.split(open).length >= u.split(s[n - 1]).length) break;
+    n--;
+  }
+  return [s.slice(0, n), s.slice(n)];
+}
 /** ลิงก์กดได้ · @ชื่อเพื่อน เป็นป้ายสี (ของฉัน = เด่นกว่า) — ข้อความผู้ใช้เป็น text node เสมอ */
 function richText(s) {
   const names = (ctx.view()?.members || []).map(m => m.name).filter(Boolean).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const re = new RegExp(`(https?://[^\\s<฀-๿]*[^\\s<฀-๿.,;:!?)\\]}"']${names.length ? `|@(?:${names.join('|')})` : ''})`, 'g');
+  const re = new RegExp(`(https?://(?:[/_=-][\u0E00-\u0E7F]+|[^\\s<\u0E00-\u0E7F])+${names.length ? `|@(?:${names.join('|')})` : ''})`, 'g');
   const myName = ctx.view()?.members.find(m => m.me)?.name;
   return String(s).split(re).map((part, i) => {
     if (i % 2 === 0) return part;
     if (part.startsWith('@')) return h('span.ch-at' + (part.slice(1) === myName ? '.me' : ''), part);
-    return h('a', { href: part, target: '_blank', rel: 'noopener noreferrer nofollow' }, part);
+    const [url, rest] = cutUrl(part);
+    return [h('a', { href: url, target: '_blank', rel: 'noopener noreferrer nofollow' }, url), rest];
   });
 }
 // รูปในแชท: รูปย่อก่อน (เร็ว) แตะ = รูปเต็มซูมได้
@@ -852,7 +863,9 @@ function giveBack(msg) {
 const claimed = new Set(); // ข้อความบนเซิร์ฟเวอร์ที่จับคู่กับของในเครื่องแล้ว (ส่งคำเดียวกันสองครั้งตอนออฟไลน์ = สองข้อความ ไม่ใช่อันเดียว)
 async function alreadySent(msg) {
   const list = await cloud().rpc('room_chat_list', { p_channel: msg.chan, p_before: null, p_limit: 50 });
-  return (Array.isArray(list) ? list : []).find(m => m.by === me() && (m.body || '') === (msg.body || '') && !!m.photo === !!msg.shot && Date.parse(m.at) > Date.parse(msg.at) - 60e3 && (m.reply?.id || null) === (msg.reply?.id || null) && !msg.known.has(m.id) && !claimed.has(m.id)) || null;
+  const got = (Array.isArray(list) ? list : []).find(m => m.by === me() && (m.body || '') === (msg.body || '') && !!m.photo === !!msg.shot && Date.parse(m.at) > Date.parse(msg.at) - 60e3 && (m.reply?.id || null) === (msg.reply?.id || null) && !msg.known.has(m.id) && !claimed.has(m.id)) || null;
+  if (got) claimed.add(got.id); // จองทันที (กดลองใหม่สองอันพร้อมกัน)
+  return got;
 }
 async function deliver(msg) {
   msg.failed = false;

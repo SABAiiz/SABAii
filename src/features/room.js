@@ -1016,7 +1016,7 @@ function groupSheet() {
     } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'อัปโหลดรูปไม่สำเร็จ'); }
     avBtn.disabled = false; paintAv();
   };
-  const removePhoto = async () => { if (await saveTheme(room, { preset: lk.id, photo: lk.photo || null, logo: null, emoji: room.theme?.emoji || null })) { toast('เอารูปกลุ่มออกแล้ว'); closeModal(); } };
+  const removePhoto = async () => { const sheet = modalNow(); if (await saveTheme(room, { preset: lk.id, photo: lk.photo || null, logo: null, emoji: room.theme?.emoji || null })) { toast('เอารูปกลุ่มออกแล้ว'); sheet?.close(true); } };
   const avBtn = head ? h('button.gp-avbtn', { type: 'button', 'aria-label': 'เปลี่ยนรูปกลุ่ม', onclick: changePhoto }, av) : h('div.gp-avbtn', av);
   paintAv();
   const act = (icon, label, fn) => h('button.gp-act', { type: 'button', onclick: fn }, h('span', { html: ic(icon) }), h('small', label));
@@ -1681,7 +1681,9 @@ function addSheet() {
   const setBusy = on => { busy = on; posting = on; goBtn.disabled = on; goBtn.textContent = on ? 'กำลังเพิ่ม…' : 'เพิ่มการ์ด'; };
   const go = async () => {
     if (busy) return;
+    const sheet = modalNow();
     if (title.value.trim() || shot) { busy = true; goBtn.disabled = true; await ai.flush(aiIn(), 2000); busy = false; goBtn.disabled = false; } // AI ยังคิดอยู่ = รอแป๊บ
+    if (modalNow() !== sheet) return; // ปิดทิ้งไปแล้วระหว่างรอ
     const t = title.value.trim();
     if (!titleOk.ok()) return;
     if (unsure) { busy = true; goBtn.disabled = true; const v = await cloud().rpc('room_view', { p_room: room.id }).catch(() => null); if (v?.room?.id === room.id && rm.view?.room.id === room.id) { rm.view = v; unsure = false; } busy = false; goBtn.disabled = false; if (!title.isConnected) return; } // ครั้งก่อนไม่ได้คำตอบ อาจเพิ่มไปแล้ว → ดูของจริงก่อน
@@ -1697,7 +1699,7 @@ function addSheet() {
     if (ckind === 'event' && !date.value) { toast('นัดต้องมีวัน'); date.focus(); return; }
     const pend = myRole() === 'member' && kind !== 'group';
     if (!await ensureTerms()) return; // 0.41 ยังไม่ยอมรับข้อตกลง = ยังโพสต์ไม่ได้
-    const sheet = modalNow();
+    if (modalNow() !== sheet) return;
     setBusy(true);
     try {
     let photo = null, tint = null;

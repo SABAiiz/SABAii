@@ -25,16 +25,33 @@ export function checkCount(text) {
 }
 /** บรรทัดว่างก่อนตัวหนังสือแรก · ที่ที่โชว์โน้ตตัดบรรทัดว่างหน้าออก เลขบรรทัดจึงเลื่อน ต้องบวกคืนก่อนติ๊ก */
 export const leadLines = text => (String(text || '').match(/^\s*/)[0].match(/\n/g) || []).length;
-/** รวมสองฉบับที่แก้จากต้นฉบับเดียวกัน (อีกแท็บ/อีกเครื่อง): บรรทัดที่เหมือนกันหัวท้ายคงไว้ ตรงกลางเก็บของทั้งสองฝั่ง ไม่ทิ้งใคร */
+/** รวมสองฉบับที่แก้จากต้นฉบับเดียวกัน (อีกแท็บ/อีกเครื่อง) ทีละบรรทัด: ใครแก้บรรทัดไหนได้ของคนนั้น · แก้บรรทัดเดียวกัน = เก็บทั้งสอง ไม่ทิ้งใคร */
 export function mergeNote(base, mine, theirs) {
   if (theirs === base || theirs === mine) return mine;
   if (mine === base) return theirs;
-  const [b, m, t] = [base, mine, theirs].map(x => String(x || '').split('\n')), n = Math.min(b.length, m.length, t.length);
-  let p = 0, s = 0;
-  while (p < n && b[p] === m[p] && b[p] === t[p]) p++;
-  while (s < n - p && b.at(-1 - s) === m.at(-1 - s) && b.at(-1 - s) === t.at(-1 - s)) s++;
-  const mid = x => x.slice(p, x.length - s), mt = mid(t), old = new Set(mid(b));
-  return [...b.slice(0, p), ...mt, ...mid(m).filter(l => !mt.includes(l) && !(old.has(l) && l.trim())), ...b.slice(b.length - s)].join('\n');
+  const b = base.split('\n'), n = b.length;
+  // เทียบกับต้นฉบับ: บรรทัดไหนหายไป (gone) · มีอะไรมาแทนที่ (rep) หรือแทรกเพิ่ม (add) ก่อนบรรทัดที่ i
+  const diff = text => {
+    const y = text.split('\n'), m = y.length, gone = [], rep = [], add = [];
+    let p = 0, s = 0;
+    while (p < n && p < m && b[p] === y[p]) p++;
+    while (s < Math.min(n, m) - p && b[n - 1 - s] === y[m - 1 - s]) s++;
+    const bn = n - s, yn = m - s, L = Array.from({ length: bn - p + 1 }, () => new Uint16Array(yn - p + 1));
+    for (let i = bn - 1; i >= p; i--) for (let j = yn - 1; j >= p; j--) L[i - p][j - p] = b[i] === y[j] ? L[i - p + 1][j - p + 1] + 1 : Math.max(L[i - p + 1][j - p], L[i - p][j - p + 1]);
+    for (let i = p, j = p, del = false; i < bn || j < yn;) {
+      if (i < bn && j < yn && b[i] === y[j]) { i++; j++; del = false; }
+      else if (i < bn && (j >= yn || L[i - p + 1][j - p] >= L[i - p][j - p + 1])) { gone[i++] = true; del = true; }
+      else ((del ? rep : add)[i] ||= []).push(y[j++]);
+    }
+    return { gone, rep, add };
+  };
+  const me = diff(mine), it = diff(theirs), out = [];
+  for (let i = 0; i <= n; i++) {
+    const r = it.rep[i] || [], a = it.add[i] || [], fresh = l => !r.includes(l) && !a.includes(l);
+    out.push(...r, ...(me.rep[i] || []).filter(fresh), ...a, ...(me.add[i] || []).filter(fresh));
+    if (i < n && !me.gone[i] && !it.gone[i]) out.push(b[i]);
+  }
+  return out.join('\n');
 }
 /** ติ๊ก/เลิกติ๊กบรรทัดที่ i ของโน้ต (จากแผ่นล่าง/การ์ด) */
 export async function toggleLine(a, i) {
@@ -144,16 +161,20 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   }
   function flush() {
     clearTimeout(timer);
-    let v = value().slice(0, NOTE_MAX);
-    if (v === saved) return chain;
-    saved = v;
+    if (value().slice(0, NOTE_MAX) === saved) return chain;
+    saved = value().slice(0, NOTE_MAX);
     chain = chain.then(async () => {
+      let full = value(); // ณ ตอนนี้ (ระหว่างรอรอบก่อน อาจพิมพ์ต่อแล้ว)
       const now = note && app.store.state.attachments.find(x => x.id === note.id);
-      if (now && now.text !== base) { const both = mergeNote(base, v, now.text || '').slice(0, NOTE_MAX); if (both !== v) { v = both; saved = v; redo(v); toast('โน้ตนี้ถูกแก้จากอีกที่ด้วย รวมให้แล้ว'); } }
-      base = v;
+      if (now && now.text !== base) {
+        const both = mergeNote(base, full, now.text || ''); base = now.text; // ของอีกฝั่งอยู่บนจอแล้วตั้งแต่ตรงนี้ บันทึกรอบนี้ไม่ผ่านก็ไม่รวมซ้ำ
+        if (both !== full) { full = both; redo(full); toast('โน้ตนี้ถูกแก้จากอีกที่ด้วย รวมให้แล้ว'); }
+      }
+      const v = saved = full.slice(0, NOTE_MAX); // เกิน = ส่วนท้ายยังอยู่บนจอ และเตือนก่อนออก
       if (!note && v.trim()) note = await app.store.addAttachment(taskId, { kind: 'text', text: v });
       else if (note && v.trim()) note = await app.store.updateAttachment(note.id, { text: v }) || await app.store.addAttachment(taskId, { kind: 'text', text: v }); // โน้ตโดนลบจากเครื่องอื่นระหว่างเขียน = เก็บเป็นโน้ตใหม่ ไม่ทิ้งของที่พิมพ์
       else if (note && !v.trim()) { await app.store.removeAttachment(note.id); note = null; }
+      base = v; // เก็บสำเร็จแล้วเท่านั้น
       stamp.textContent = 'บันทึกแล้ว'; paintLimit();
       return true;
     }).catch(e => { saved = null; stamp.textContent = 'ยังไม่ได้บันทึก'; toast(saveError(e)); return false; });

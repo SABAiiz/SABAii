@@ -136,16 +136,28 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     const out = drafts.map(d => { const j = known.findIndex((o, n) => !used.has(n) && o.title === d.title); return j < 0 ? null : take(j); });
     // ชื่อที่เหลือ: งานเดิมที่กำลังแก้อยู่หน้าตาคล้ายกัน (ต่อท้าย/แก้กลาง/ตัดขึ้นบรรทัดใหม่) · ไม่คล้ายเลย = คนละงาน (ลบทิ้งแล้ววางงานอื่น)
     //   นับตามบรรทัดเฉพาะตอนที่ตัวหนังสือไม่ได้เปลี่ยน (AI ตั้งชื่อใหม่) · เพิ่งลบจนว่าง · ชื่อแทนของรูป
-    const idx = i => i + (ta.value === lastText ? Math.max(0, known.length - drafts.length) : 0); // AI ตัดหัวเรื่องบรรทัดแรกออก = บรรทัดที่เหลือเลื่อนขึ้น
-    const same = ta.value === lastText || wiped; lastText = ta.value; wiped = false;
+    const renamed = ta.value === lastText, blank = wiped; lastText = ta.value; wiped = false;
     const pairs = []; // คู่ที่เหมือนที่สุดได้ก่อน · ตรงกับชื่อตอนที่แตะเลือกวิชา/วัน = ใช่แน่ (พิมพ์งานใหม่แทรกหน้าแล้วขึ้นบรรทัด ชื่อกลับมาเป็นตัวเดิม)
     out.forEach((k, i) => { if (!k) known.forEach((o, j) => { const s = alike(o.title, drafts[i].title) + (o.base === drafts[i].title ? 1 : 0); if (!used.has(j) && s > .5) pairs.push([s, i, j]); }); });
     for (const [, i, j] of pairs.sort((a, b) => b[0] - a[0])) if (!out[i] && !used.has(j)) out[i] = take(j);
     // บรรทัดที่เพิ่งหายไปทั้งที่เลือกของไว้แล้ว: ตัดไปวางที่อื่น/กดเลิกทำ = กลับมาพร้อมของเดิม
     drafts.forEach((d, i) => { if (out[i]) return; const j = cutOff.findIndex(o => o.title === d.title); if (j >= 0) out[i] = cutOff.splice(j, 1)[0].k; });
-    keys = out.map((k, i) => { if (k) return k; const j = idx(i); return j < known.length && !used.has(j) && (same || known[j].title === 'งานจากรูป') ? take(j) : 'd' + ++kn; });
-    known.forEach((o, j) => { if (!used.has(j) && ov.has(o.k)) cutOff.push(o); });
-    known = drafts.map((d, i) => ({ title: d.title, k: keys[i], base: known.find(o => o.k === keys[i])?.base }));
+    if (renamed) { // AI ตั้งชื่อใหม่: ระหว่างงานที่จับคู่ได้แล้ว จำนวนเท่ากัน = เรียงกันตามเดิม · AI ตัดบางบรรทัดออก = เอาที่ชื่อใกล้กันที่สุด ไม่เดา
+      for (let i = 0, from = 0, prev = -1; i <= drafts.length; i++) {
+        if (i < drafts.length && !out[i]) continue;
+        const j = i < drafts.length ? known.findIndex(o => o.k === out[i]) : known.length;
+        const free = known.map((_, n) => n).filter(n => n > prev && n < j && !used.has(n));
+        if (free.length === i - from) free.forEach((n, x) => { out[from + x] = take(n); });
+        prev = j; from = i + 1;
+      }
+      const near = [];
+      out.forEach((k, i) => { if (!k) known.forEach((o, j) => { const s = alike(o.title, drafts[i].title); if (!used.has(j) && s > .25) near.push([s, i, j]); }); });
+      for (const [, i, j] of near.sort((a, b) => b[0] - a[0])) if (!out[i] && !used.has(j)) out[i] = take(j);
+    }
+    keys = out.map((k, i) => k || (i < known.length && !used.has(i) && (blank || known[i].title === 'งานจากรูป') ? take(i) : 'd' + ++kn));
+    known.forEach((o, j) => { if (!used.has(j) && ov.has(o.k)) cutOff.push({ k: o.k, title: o.full }); });
+    // full = ชื่อเต็มก่อนไล่ลบทีละตัว (ลบจนเหลือ "ก" แล้วพิมพ์งานอื่นที่ขึ้นต้นด้วย ก ต้องไม่ได้ของเดิม)
+    known = drafts.map((d, i) => { const o = known.find(o => o.k === keys[i]); return { title: d.title, k: keys[i], base: o?.base, full: o?.full?.startsWith(d.title) ? o.full : d.title }; });
   };
   const kOf = i => keys[i];
   const merged = (d, i) => { const o = ov.get(kOf(i)) || {}; return { ...d, subject_id: o.subject_id !== undefined ? o.subject_id : d.subject_id, due_date: o.due_date !== undefined ? o.due_date : d.due_date, description: o.description !== undefined ? o.description : d.description || '', type: o.type || d.type || 'homework' }; };

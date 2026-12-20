@@ -72,10 +72,10 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
     if (cut) {
       hole.classList.add('iris');
       place(hole, dotOf(hole));
-      await wait(280);
+      await wait(280); if (!root) return; // กดข้าม/ย้อนกลับระหว่างเปลี่ยนฉาก = หยุดตรงนี้
     }
-    await stageFor(to);
-    if (cut) { place(hole, dotAt(targetRect(to))); await wait(30); hole.classList.remove('iris'); }
+    await stageFor(to); if (!root) return;
+    if (cut) { place(hole, dotAt(targetRect(to))); await wait(30); if (!root) return; hole.classList.remove('iris'); }
     show(to);
     busy = false;
   }
@@ -83,7 +83,7 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
   async function stageFor(sc) {
     if (sc.on === where) return;
     const prev = where; where = sc.on;
-    if (sc.on === 'note' || sc.on === 'detail') { if (!document.body.classList.contains('note-mode') || homeState().snapIdx) { setSnap(0); await wait(560); } tourDetail(); }
+    if (sc.on === 'note' || sc.on === 'detail') { if (!document.body.classList.contains('note-mode') || homeState().snapIdx) { setSnap(0); await wait(560); } if (root) tourDetail(); }
     else { setSnap(sc.on === 'mid' ? 1 : 2); await wait(prev ? 480 : 60); }
   }
 

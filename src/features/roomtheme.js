@@ -6,7 +6,7 @@
 //     = { p: ชุดสี, photo: รูปพื้นหลัง | null, logo: รูปโลโก้ | null, emoji: อีโมจิโลโก้ | null }
 //   แต่ละชุดต่างกันที่ลายประจำตัว (ไม่ใช่แค่สี): ฟ้าอ่อน · เมฆ · พระอาทิตย์ · ใบไม้ · ประกาย · ดาว · กระดาษกราฟ · จุด
 //   คิวอาร์: แก้ผิดระดับ H (โลโก้ทับกลางได้) · จุดต่อกันมน · ไล่สีตามธีม · มุมสามมุมสีเข้ม · แชร์เป็นรูปสตอรี่ 1080×1920
-import { h, ic, glyph, iconOf, subjIcon, subjHit, toast, openModal, closeModal, onBack, pushBack, dropBack, copyText, decode } from '../ui/kit.js';
+import { h, ic, glyph, iconOf, subjIcon, subjHit, toast, openModal, closeModal, modalNow, onBack, pushBack, dropBack, copyText, decode } from '../ui/kit.js';
 import { qrMatrix } from '../ui/qr.js';
 import { toneOf } from '../domain/tone.js';
 import { pickImage, prepareImage } from './images.js';
@@ -151,10 +151,10 @@ export function themeSheet(room, deps) {
       h('p.muted', 'เปลี่ยนแถบด้านบนของห้อง โลโก้ และสีคิวอาร์ชวนเพื่อน (เฉพาะหัวห้อง)')),
     foot: h('button.btn.primary', { id: 'rt-save', onclick: async e => {
       if ([lgPh, bgPh].some(b => b.disabled)) return toast('รออัปโหลดรูปเสร็จก่อนนะ');
-      const b = e.currentTarget; b.disabled = true;
+      const b = e.currentTarget, sheet = modalNow(); b.disabled = true;
       const ok = await deps.save({ preset: st.preset, photo: st.photo, logo: st.logo, emoji: st.emoji }).catch(() => false);
       b.disabled = false;
-      if (ok) { closeModal(); toast('ตกแต่งห้องแล้ว · ทุกคนในห้องเห็นเหมือนกัน'); }
+      if (ok) { sheet?.close(true); toast('ตกแต่งห้องแล้ว · ทุกคนในห้องเห็นเหมือนกัน'); }
     } }, 'ใช้แบบนี้') });
 }
 

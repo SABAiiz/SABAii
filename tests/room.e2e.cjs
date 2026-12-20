@@ -569,7 +569,7 @@ async function main() {
   await page.click('#rm-card-go'); await wait(400);
   check('เพิ่มซ้ำ → บอกว่ามีการ์ดคล้ายกันแล้ว (ไม่เพิ่ม)', await page.locator('.rm-dup:not([hidden])').count() === 1 && (await page.locator('.rm-dup').innerText()).includes('แบบฝึกหัด 3.2 ข้อ 1–10') && !db.cards.some(c => c.title === 'แบบฝึกหัด 3.2'));
   await shot('room-14-dup');
-  await page.keyboard.press('Escape'); await wait(350);
+  await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'ทิ้ง' }).click(); await page.waitForFunction(() => !document.querySelector('.modal, .confirm')); // 0.73.0 พิมพ์ค้าง = ถามก่อน
 
   await page.locator('.rm-online').click(); await wait(400);
   await page.locator('.rm-memrow', { hasText: 'มายด์' }).locator('.rm-memmore').click(); await wait(500);
