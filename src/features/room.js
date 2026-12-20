@@ -464,7 +464,7 @@ function photoInto(el, path, full = false) {
   return el;
 }
 /** โหลดรูปเข้าหน่วยความจำ (จากเครื่องก่อน ไม่มีค่อยโหลดจากเซิร์ฟเวอร์) · true = เพิ่งได้รูปใหม่ */
-const photoJobs = new Map(); // กำลังโหลดอยู่ = คืนงานเดิม (0.72.1 เดิมคืน "เสร็จแล้ว" ทันที คนที่มาขอทีหลังเลยไม่รู้ว่ารูปมาเมื่อไหร่ → สตอรี่ดำค้าง)
+const photoJobs = new Map(); // กำลังโหลดอยู่ = คืนงานเดิม (0.73.0 เดิมคืน "เสร็จแล้ว" ทันที คนที่มาขอทีหลังเลยไม่รู้ว่ารูปมาเมื่อไหร่ → สตอรี่ดำค้าง)
 function warmPhoto(path, full = false) {
   const key = full ? path : path + '#s';
   if (photoJobs.has(key)) return photoJobs.get(key);
@@ -786,7 +786,7 @@ async function toggleDone(c) {
   c.done_by = st === 'done' ? [...(c.done_by || []), me] : (c.done_by || []).filter(x => x !== me);
   rerender();
   if (await call('room_card_set', { p_card: c.id, p_status: st }, st === 'done' ? `ส่งแล้ว! ห้องส่ง ${c.done}/${all} คน` : 'ยังไม่ส่ง')) load(true);
-  else { Object.assign(c, was); rerender(); load(true); } // ส่งไม่ได้ = คืนทั้งชุด (0.72.1 เดิมคืนแค่ติ๊ก ตัวเลขเพิ่มทุกครั้งที่แตะตอนออฟไลน์)
+  else { Object.assign(c, was); rerender(); load(true); } // ส่งไม่ได้ = คืนทั้งชุด (0.73.0 เดิมคืนแค่ติ๊ก ตัวเลขเพิ่มทุกครั้งที่แตะตอนออฟไลน์)
 }
 /* ---- หัวใจบนโพสต์: เปลี่ยนบนจอทันที แล้วค่อยส่ง · กดรัว ๆ = ส่งทีละครั้ง จบที่ค่าล่าสุด · เซิร์ฟเวอร์ยังไม่มี (c.likes ว่าง) = ไม่แสดงปุ่ม ---- */
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 20s-7.5-4.6-9.2-9.3A4.8 4.8 0 0112 6.6a4.8 4.8 0 019.2 4.1C19.5 15.4 12 20 12 20z"/></svg>';

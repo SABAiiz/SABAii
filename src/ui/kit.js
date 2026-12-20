@@ -457,8 +457,8 @@ if (globalThis.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
 let skipPop = 0;
 const backHandlers = [], afterPop = [];
 /** ลงทะเบียนตัวรับปุ่มย้อนกลับ — ตัวที่ลงทีหลังได้ก่อน · คืน true = จัดการแล้ว
- *  key = ชื่อประวัติที่ชั้นนี้ใส่ไว้ (pushBack({ key: 1 })) · ชั้นที่ประวัติเพิ่งถูกถอยได้ก่อนเสมอ (0.72.1 เดิมกล่องที่เปิดทับแชท กดย้อนกลับแล้วแชทข้างใต้ปิดแทน)
- *  คืนตัวถอน · ลงทะเบียนตอนเปิดหน้า/กล่อง = ต้องถอนตอนปิด (0.72.1 ไม่ถอน = หน้าที่ปิดแล้วค้างในหน่วยความจำทุกครั้งที่เปิด) */
+ *  key = ชื่อประวัติที่ชั้นนี้ใส่ไว้ (pushBack({ key: 1 })) · ชั้นที่ประวัติเพิ่งถูกถอยได้ก่อนเสมอ (0.73.0 เดิมกล่องที่เปิดทับแชท กดย้อนกลับแล้วแชทข้างใต้ปิดแทน)
+ *  คืนตัวถอน · ลงทะเบียนตอนเปิดหน้า/กล่อง = ต้องถอนตอนปิด (0.73.0 ไม่ถอน = หน้าที่ปิดแล้วค้างในหน่วยความจำทุกครั้งที่เปิด) */
 export const onBack = (fn, key = '') => { fn.key = key; backHandlers.unshift(fn); return () => { const i = backHandlers.indexOf(fn); if (i >= 0) backHandlers.splice(i, 1); }; };
 queueMicrotask(() => setTimeout(() => onBack(() => { if (!popNow) return false; popNow(true); return true; }, 'pmenu'))); // เมนูกาง: ลงทีหลังทุกหน้า = ได้ก่อน
 let topState = history.state; // ประวัติชั้นบนสุดที่เราใส่ไว้ (ตอน popstate มา history.state เป็นชั้นล่างไปแล้ว)
@@ -480,7 +480,7 @@ export function dropBack(key) {
 }
 /** ประวัติที่สั่งถอยไว้เดินเสร็จแล้ว (เปลี่ยนหน้าระหว่างถอย = การถอยไปกินหน้าใหม่) */
 export const settled = () => new Promise(r => (skipPop ? afterPop.push(r) : r()));
-/** ปิดกล่อง/ชั้นแล้วไปอีกหน้า: ต้องไปหลังถอยประวัติเสร็จ (0.72.1 เดิมเปลี่ยนหน้าทันที การถอยที่มาทีหลังกลบหน้าใหม่ → แตะเพื่อนในรายชื่อแล้วโปรไฟล์ไม่เปิด) */
+/** ปิดกล่อง/ชั้นแล้วไปอีกหน้า: ต้องไปหลังถอยประวัติเสร็จ (0.73.0 เดิมเปลี่ยนหน้าทันที การถอยที่มาทีหลังกลบหน้าใหม่ → แตะเพื่อนในรายชื่อแล้วโปรไฟล์ไม่เปิด) */
 export const goTo = hash => settled().then(() => { if (location.hash !== hash) location.hash = hash; });
 /** ถอยหลายชั้นทีเดียว (n ชั้นที่เราใส่เอง) โดยไม่ให้ตัวรับปุ่มย้อนกลับทำงาน */
 export function dropBackN(n) { if (n > 0) { skipPop++; history.go(-n); } }
@@ -575,7 +575,7 @@ export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยก�
     const wrap = h('div.confirm', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'cf-t', onclick: e => { if (e.target === wrap) done(false); } },
       h('div.cbox', h('h3', { id: 'cf-t' }, title), body ? h('p', body) : '', h('div.row2' + (hold ? '.row-hold' : ''), noBtn, okBtn)));
     document.body.append(wrap);
-    const offBack = onBack(() => { done(false, true); return true; }, 'confirm'); pushBack({ confirm: 1 }); // 0.72.1 ปุ่มย้อนกลับ = ยกเลิก (เดิมหน้าข้างหลังถอย กล่องค้างและยังกดยืนยันได้)
+    const offBack = onBack(() => { done(false, true); return true; }, 'confirm'); pushBack({ confirm: 1 }); // 0.73.0 ปุ่มย้อนกลับ = ยกเลิก (เดิมหน้าข้างหลังถอย กล่องค้างและยังกดยืนยันได้)
     document.addEventListener('keydown', onKey, true);
     (danger ? noBtn : okBtn).focus(); // 0.50 ทำแล้วย้อนไม่ได้ (ทิ้ง/ลบ) = โฟกัสปุ่มถอยไว้ก่อน กด Enter พลาดก็ไม่เสียของ
   });
@@ -637,7 +637,7 @@ document.addEventListener('pointerdown', e => { lastTap = e.target.closest?.('bu
 document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { lastTap = document.activeElement?.closest?.('button, [role="button"]') || null; lastTapAt = Date.now(); } }, true);
 /** ข้อความตอนบันทึกลงเครื่องไม่ได้ (ข้อความดิบของเบราว์เซอร์เป็นอังกฤษ อ่านไม่รู้เรื่อง) */
 export const saveError = e => e?.name === 'QuotaExceededError' ? 'ที่เก็บในเครื่องเต็ม ลบรูปหรือโน้ตเก่าบางส่วนก่อน แล้วบันทึกอีกครั้ง' : /[ก-๙]/.test(e?.message || '') ? e.message : 'บันทึกไม่สำเร็จ ลองอีกครั้ง';
-/** Enter ในช่องพิมพ์ = กดปุ่มนั้นจริง ๆ → ได้การล็อกปุ่มระหว่างรอไปด้วย (0.72.1 เดิมเรียกงานตรง ๆ กด Enter สองที = สร้างห้อง/หัวข้อสองอัน) */
+/** Enter ในช่องพิมพ์ = กดปุ่มนั้นจริง ๆ → ได้การล็อกปุ่มระหว่างรอไปด้วย (0.73.0 เดิมเรียกงานตรง ๆ กด Enter สองที = สร้างห้อง/หัวข้อสองอัน) */
 export const enterPress = (inp, btn) => inp.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.isComposing) return;
   e.preventDefault();

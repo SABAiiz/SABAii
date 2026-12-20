@@ -1,7 +1,7 @@
 // ข้อมูลที่ทุกหน้าใช้ร่วมกัน: ที่เก็บข้อมูล · วิชา · ข้อความกำหนดส่ง · ลิงก์รูปโน้ต
 import { h, NONE, nameOf } from '../ui/kit.js';
 import { toYMD, fromYMD, daysBetween, relDay, DOW_LONG } from '../domain/dates.js';
-import { recommend, isLive } from '../domain/tasks.js';
+import { recommend, isLive, dueVerb, isDated } from '../domain/tasks.js';
 
 export const app = { store: null, refresh: () => {}, openNotes: () => {} };
 export const S = () => app.store.state;
@@ -14,15 +14,16 @@ export const visibleSubjects = () => [...S().subjects].filter(s => !s.hidden).so
 
 /** "ส่งพรุ่งนี้ 08:00" · "สอบจันทร์" · "ส่งศุกร์หน้า" · "เลยกำหนด 3 วัน" · "สอบไปแล้ว 2 วัน" */
 export function dueInfo(t) {
-  if (!t.due_date) return { text: 'ไม่มีกำหนดส่ง', urgent: false, n: null };
+  if (!t.due_date) return { text: isDated(t.type) ? 'ยังไม่กำหนดวัน' : 'ไม่มีกำหนดส่ง', urgent: false, n: null };
   const n = daysBetween(today(), t.due_date), d = fromYMD(t.due_date);
-  const pre = t.type === 'exam' ? 'สอบ' : 'ส่ง';
+  const pre = dueVerb(t.type);
   // 0.50 เลยมาแล้ว = บอกจำนวนวัน ไม่ใช่วันที่ (อ่านแวบเดียวรู้ว่าค้างนานแค่ไหน · แบบเดียวกับแจ้งเตือนบนเครื่อง) · ไม่บอกเวลาแล้ว
   //      สอบที่ผ่านไปแล้วไม่ใช่ "เลยกำหนด" และไม่ต้องแดง
-  if (n < 0) return t.type === 'exam' ? { text: `สอบไปแล้ว ${-n} วัน`, urgent: false, n } : { text: `เลยกำหนด ${-n} วัน`, urgent: true, n };
+  if (n < 0) return t.type === 'exam' ? { text: `สอบไปแล้ว ${-n} วัน`, urgent: false, n }
+    : isDated(t.type) ? { text: `ผ่านไปแล้ว ${-n} วัน`, urgent: false, n } : { text: `เลยกำหนด ${-n} วัน`, urgent: true, n };
   const day = n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้'
     : n < 7 ? DOW_LONG[d.getDay()] : n < 14 ? DOW_LONG[d.getDay()] + 'หน้า' : relDay(t.due_date, today());
-  return { text: `${n < 0 ? '' : pre}${day}${t.due_time ? ' ' + t.due_time : ''}`, urgent: n <= 1, n };
+  return { text: `${pre || (n >= 2 && n < 14 ? 'วัน' : '')}${day}${t.due_time ? ' ' + t.due_time : ''}`, urgent: n <= 1, n };
 }
 export const dueLine = t => { const d = dueInfo(t); return [d.urgent ? h('em', d.text) : d.text, t.est_min ? ` · ~${t.est_min} นาที` : '']; };
 export const fullTitle = t => { const n = nameOf(subj(t.subject_id)); return (n ? n + ' · ' : '') + t.title; };

@@ -17,7 +17,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.72.1';
+globalThis.SABAII_VERSION = '0.73.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -32,6 +32,7 @@ const PAGES = {
 
 /** 0.33 service worker ให้แอปเปิดจากชุดในเครื่องทันที · รุ่นใหม่ติดตั้งเบื้องหลัง
  *  0.70.4 เลิกโหลดใหม่ทุกครั้งที่สลับออก: กดถ่ายรูป/เลือกรูป/เข้า Google/แชร์ ก็นับเป็นสลับออก → แอปรีเองหลายรอบต่อวัน (deploy บ่อย)
+ *  0.72.1 แยกประเภทการเตือน: ชิป การบ้าน · สอบ · กิจกรรม · เตือนอื่นๆ ในแผ่น "จะให้เตือนตอนไหน" (หน้าจดงานคงแบบเดิม 2 แถว — เจ้าของ: 3 แถวเยอะไป) · กิจกรรม/เตือนไม่มีคำว่า "ส่ง" ผ่านไปแล้วไม่แดง
  *  0.71.0 เจ้าของเลือก 3 ข้อ: ไม่มีป้ายสอนดึงค้างจอ · หัวโน้ต "โน้ต · ติ๊กแล้ว" + ชื่อใต้ไอคอน · ตั้งค่าไม่มีคำอธิบายใต้แถว
  *  ตอนนี้ใช้รุ่นใหม่เมื่อเปิดแอปใหม่ หรือกลับมาหลังออกไปนาน (AWAY_MS) เท่านั้น · หน้าเก่าที่เปิดอยู่ยังใช้ชุดเดิมของมันได้ (PINS ใน sw.js) */
 const AWAY_MS = 30 * 60 * 1000;
@@ -204,7 +205,7 @@ async function boot() {
   // 0.52 หน้าห้อง: ดึงลงจากบนสุด = โหลดห้องใหม่ (ข้อมูลมาจากเพื่อน ๆ บนเซิร์ฟเวอร์ · หน้าอื่นเป็นของในเครื่อง ไม่ต้องดึง)
   liquidGlass($('#nav'), { strength: 26 }); // 0.53 เมนูล่างเป็นแก้วจริง: ดัดภาพที่อยู่ข้างหลังตรงขอบ (Chrome/Android) · Safari ได้ชั้นแสงจาก CSS
   pullToRefresh($('#page'), { when: () => route().name === 'room' && !!cloud.user(), run: () => import('./features/room.js').then(m => m.refreshRoom()) });
-  sync.onStatus(() => { if (route().name === 'me' && route().arg === 'set') renderPage(); }); // สถานะซิงก์โชว์เฉพาะหน้าตั้งค่า (0.72.1 เดิมวาดหน้าแก้โปรไฟล์ใหม่ทุกนาที ที่กรอกไว้หาย)
+  sync.onStatus(() => { if (route().name === 'me' && route().arg === 'set') renderPage(); }); // สถานะซิงก์โชว์เฉพาะหน้าตั้งค่า (0.73.0 เดิมวาดหน้าแก้โปรไฟล์ใหม่ทุกนาที ที่กรอกไว้หาย)
   app.refresh();
   unboot();
   // ครั้งแรก: แบบสอบถามก่อนเข้าแอป · กดมาจากหน้าแนะนำ (?from=landing) ข้ามหน้าต้อนรับไปข้อ 1 เลย

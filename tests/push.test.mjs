@@ -222,3 +222,11 @@ test('withTimeout: ผ่านค่าเดิมถ้าทัน', async (
   assert.equal(await withTimeout(Promise.resolve('sent'), 50), 'sent');
   await assert.rejects(withTimeout(new Promise(() => {}), 10, 'late'), /late/);
 });
+
+// 0.72 แยกประเภท: กิจกรรม/เตือนอื่นๆ ไม่มีคำว่า "ส่ง" · ผ่านไปแล้วไม่ใช่ "เลยกำหนด"
+test('คำบอกวันตามประเภท: กิจกรรม · เตือนอื่นๆ', () => {
+  assert.equal(when({ days: 1, type: 'activity', time: '16:00' }), 'พรุ่งนี้ 16:00');
+  assert.equal(when({ days: 0, type: 'reminder' }), 'วันนี้');
+  assert.equal(when({ days: 3, type: 'activity' }), 'อีก 3 วัน');
+  assert.equal(when({ days: -1, type: 'reminder' }), 'ผ่านไปแล้ว 1 วัน');
+});

@@ -5,12 +5,13 @@ const short = s => String(s || '').replace(/^ภาษา/, '');
 
 /** "ส่งพรุ่งนี้" · "สอบอีก 3 วัน" · "เลยกำหนด 2 วัน" */
 export function when(t) {
-  const d = Number(t.days), exam = t.type === 'exam', verb = exam ? 'สอบ' : 'ส่ง';
+  const d = Number(t.days), exam = t.type === 'exam', ev = t.type === 'activity' || t.type === 'reminder'; // 0.72 กิจกรรม/เตือนอื่นๆ ไม่มีคำว่า "ส่ง"
+  const verb = exam ? 'สอบ' : ev ? '' : 'ส่ง';
   const at = t.time && d >= 0 && d <= 1 ? ` ${String(t.time).slice(0, 5)}` : '';
-  if (d < 0) return `เลยกำหนด ${-d} วัน`;
+  if (d < 0) return ev || exam ? `ผ่านไปแล้ว ${-d} วัน` : `เลยกำหนด ${-d} วัน`;
   if (d === 0) return `${verb}วันนี้${at}`;
   if (d === 1) return `${verb}พรุ่งนี้${at}`;
-  return `${verb}อีก ${d} วัน`;
+  return `${verb}อีก ${d} วัน`.trim();
 }
 
 // 0.22.9 การ์ดแจ้งเตือน = บรรทัดเดียว (เจ้าของ: "บรรทัดเยอะไป ไม่ควรเกิน 2" → แบบที่อยากได้: "Teacher karn ส่งวันนี้🔥")

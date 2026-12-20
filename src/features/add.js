@@ -35,7 +35,7 @@ export function alike(a, b) {
   while (s < n - p && a.at(-1 - s) === b.at(-1 - s)) s++;
   return Math.max((p + s) / Math.max(a.length, b.length), a.includes(b) || b.includes(a) ? .5 + n / Math.max(a.length, b.length) / 2 : 0);
 }
-/** วิชาใหม่ที่เพิ่งพิมพ์กำลังถูกสร้าง · บันทึกต้องรอก่อน (0.72.1 เดิมพิมพ์ชื่อวิชาแล้วกดบันทึกเลย = งานไม่มีวิชา) */
+/** วิชาใหม่ที่เพิ่งพิมพ์กำลังถูกสร้าง · บันทึกต้องรอก่อน (0.73.0 เดิมพิมพ์ชื่อวิชาแล้วกดบันทึกเลย = งานไม่มีวิชา) */
 let subjJob = Promise.resolve();
 export const subjSettled = () => subjJob;
 /** ชิปวิชา: แตะเลือก · แตะซ้ำ = ไม่ระบุ · ท้ายแถว "+ วิชา" พิมพ์ชื่อวิชาใหม่ได้ทันที (เลือกให้เลย) */
@@ -65,7 +65,7 @@ export function subjChips(sel, onPick) {
   return row;
 }
 /** ชิปวัน: วันนี้ · พรุ่งนี้ · 5 วันถัดไป · เลือกวัน (ปฏิทิน) · ไม่มีวันส่ง */
-export function dayChips(sel, onPick) {
+export function dayChips(sel, onPick, type = 'homework') {
   const td = today(), days = Array.from({ length: 7 }, (_, i) => addDaysYMD(td, i));
   const label = (d, i) => i === 0 ? 'วันนี้' : i === 1 ? 'พรุ่งนี้' : `${DOW_SHORT[fromYMD(d).getDay()]} ${fromYMD(d).getDate()}`;
   const other = sel && !days.includes(sel);
@@ -76,14 +76,14 @@ export function dayChips(sel, onPick) {
     const v = await (await import('./pickers.js')).pickDate({ value: other ? sel : '', min: td, max: addDaysYMD(td, 365) });
     if (v && v !== sel) { lastTap = { key: 'd:other', at: Date.now() }; onPick(v); }
   };
-  return h('div.qchips', { role: 'group', 'aria-label': 'วันส่ง' },
+  return h('div.qchips', { role: 'group', 'aria-label': type === 'exam' ? 'วันสอบ' : type === 'homework' || type === 'project' ? 'วันส่ง' : 'วัน' },
     days.map((d, i) => h('button.qchip' + popIf('d:' + d), { type: 'button', 'aria-pressed': String(d === sel), onclick: tapped('d:' + d, () => onPick(d === sel ? null : d)) }, label(d, i))),
     h('button.qchip.qpick' + popIf('d:other'), { type: 'button', 'aria-pressed': String(!!other), 'aria-label': other ? `วันส่ง ${relDay(sel, td)} · เปลี่ยนวัน` : 'เลือกวันอื่นจากปฏิทิน', onclick: openCal },
       h('span', { html: ic('cal') }), other ? relDay(sel, td) : 'วันอื่น'));
 }
 export const dueText = d => {
   const t = { due_date: d.due_date, due_time: d.due_time, type: d.type };
-  return d.due_date ? dueInfo(t).text : 'ไม่มีวันส่ง';
+  return d.due_date ? dueInfo(t).text : d.type === 'exam' ? 'ยังไม่รู้วันสอบ' : d.type === 'activity' || d.type === 'reminder' ? 'ยังไม่กำหนดวัน' : 'ไม่มีวันส่ง';
 };
 /** ปีแปลก ๆ (เช่นพิมพ์ปีผิดในช่องวันที่) ไม่รับ */
 export const sane = ymd => !ymd || (ymd >= addDaysYMD(today(), -366) && ymd <= addDaysYMD(today(), 3 * 366)) ? ymd : null;
@@ -126,7 +126,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   catch (e) { handOff?.(null); throw e; } // เปิดกล่องไม่ได้ = อย่าทิ้งช่องชั่วคราวค้างไว้
 
   // 0.53.68 กุญแจ = ชื่องาน + ลำดับที่ซ้ำ ("การบ้าน" 2 งาน = คนละกุญแจ ไม่แชร์ชิป/การกางกัน) · พิมพ์บรรทัดอื่นต่อ ค่าที่เลือกไว้ยังอยู่
-  //   0.72.1 กุญแจ = ตัวงาน ไม่ใช่ตัวหนังสือ: แก้ชื่องานหลังเลือกวิชา/วัน/เขียนรายละเอียดแล้ว ของที่เลือกต้องไม่หาย
+  //   0.73.0 กุญแจ = ตัวงาน ไม่ใช่ตัวหนังสือ: แก้ชื่องานหลังเลือกวิชา/วัน/เขียนรายละเอียดแล้ว ของที่เลือกต้องไม่หาย
   //   ชื่อเหมือนเดิม = งานเดิม (ย้ายบรรทัดได้) · ชื่อเปลี่ยน = งานที่อยู่บรรทัดเดียวกัน
   let keys = [], known = [], kn = 0, lastText = null, wiped = false;
   const align = () => {
@@ -143,7 +143,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     known = drafts.map((d, i) => ({ title: d.title, k: keys[i], base: known.find(o => o.k === keys[i])?.base }));
   };
   const kOf = i => keys[i];
-  const merged = (d, i) => { const o = ov.get(kOf(i)) || {}; return { ...d, subject_id: o.subject_id !== undefined ? o.subject_id : d.subject_id, due_date: o.due_date !== undefined ? o.due_date : d.due_date, description: o.description !== undefined ? o.description : d.description || '' }; };
+  const merged = (d, i) => { const o = ov.get(kOf(i)) || {}; return { ...d, subject_id: o.subject_id !== undefined ? o.subject_id : d.subject_id, due_date: o.due_date !== undefined ? o.due_date : d.due_date, description: o.description !== undefined ? o.description : d.description || '', type: o.type || d.type || 'homework' }; };
   const pickFor = (k, field, v) => { const o = known.find(x => x.k === k); if (o) o.base = o.title; ov.set(k, { ...ov.get(k), [field]: v }); paint(); };
   const current = () => drafts.map(merged).filter((d, i) => drafts.length === 1 || !skip.has(i));
   // 0.61 AI จัดงานเงียบ ๆ เบื้องหลัง (เจ้าของ: ปุ่ม AI/ขั้นตอนที่ AI แต่ง "ดูเป็น AI" · ข้อความซ้ำสองที่ · ต้องกดอีกจังหวะ)
@@ -202,12 +202,12 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
         const k = kOf(i), d = merged(raw, i), isOpen = k === open;
         const first = (d.description || '').split('\n').find(l => l.trim()) || '';
         const sameAsTyped = !many && d.title === ta.value.trim(); // งานเดียวที่ชื่อ = ที่พิมพ์ → ไม่โชว์ชื่อซ้ำอีกที่
-        const info = [badge(subj(d.subject_id)), h('div', sameAsTyped ? '' : h('b', d.title), h('small', dueText(d), !d.subject_id ? h('span.qneed', 'เลือกวิชา') : ''),
+        const info = [badge(subj(d.subject_id)), h('div', sameAsTyped ? '' : h('b', d.title), h('small', dueText(d), !d.subject_id && (d.type === 'homework' || d.type === 'exam' || d.type === 'project') ? h('span.qneed', 'เลือกวิชา') : ''),
           many && first && !isOpen ? h('small.qdline', first.replace(/^[•☐☑]\s*/, '')) : '')];
         return h('div.qrow' + (isOpen && many ? '.open' : ''),
           many ? h('button.qmain', { type: 'button', 'aria-expanded': String(isOpen), 'aria-label': `แก้วิชาหรือวันส่งของ "${d.title}"`, onclick: () => { open = isOpen ? null : k; paint(); } }, info) : h('div.qmain', info),
           many ? h('button.iconbtn.qx', { 'aria-label': `ไม่เอา "${d.title}"`, html: ic('close'), onclick: () => { skip.add(i); paint(); } }) : '',
-          isOpen ? h('div.qedit', subjChips(d.subject_id, id => pickFor(k, 'subject_id', id)), dayChips(d.due_date, v => pickFor(k, 'due_date', v)),
+          isOpen ? h('div.qedit', subjChips(d.subject_id, id => pickFor(k, 'subject_id', id)), dayChips(d.due_date, v => pickFor(k, 'due_date', v), d.type),
             detailView(k, d)) : '');
       }).filter(Boolean));
     saveBtn.disabled = !list.length;

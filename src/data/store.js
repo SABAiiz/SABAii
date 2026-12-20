@@ -386,7 +386,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
     for (const t of data.tasks) {
       if (!t?.id || !String(t.title || '').trim() || state.tasks.some(x => x.id === t.id)) { skipped++; continue; }
       const at = typeof t.created_at === 'string' ? t.created_at : iso(), day = v => /^\d{4}-\d\d-\d\d$/.test(v || '') ? v : null;
-      await putTask({ ...makeTask({ ...t, title: String(t.title) }, at), ...t, title: String(t.title).slice(0, 200), due_date: day(t.due_date), status: STATUS[t.status] ? t.status : 'todo', created_at: at, updated_at: t.updated_at || at }, false); added++; // ไฟล์เก่า/แก้มือ ช่องไม่ครบ = เติมให้ (0.72.1 เดิมเก็บทั้งที่ขาด แล้วเปิดแอปไม่ได้อีกเลย)
+      await putTask({ ...makeTask({ ...t, title: String(t.title) }, at), ...t, title: String(t.title).slice(0, 200), due_date: day(t.due_date), status: STATUS[t.status] ? t.status : 'todo', created_at: at, updated_at: t.updated_at || at }, false); added++; // ไฟล์เก่า/แก้มือ ช่องไม่ครบ = เติมให้ (0.73.0 เดิมเก็บทั้งที่ขาด แล้วเปิดแอปไม่ได้อีกเลย)
     }
     for (const n of data.notes || []) if (n?.id && n.task_id && !state.attachments.some(a => a.id === n.id)) await putAttachment({ text: '', blob: null, ...n, created_at: n.created_at || iso() });
     for (const b of data.books || []) if (b?.id && !state.books.some(x => x.id === b.id)) await putBook({ ...b, title: String(b.title || 'สมุด'), created_at: b.created_at || iso() }, false);

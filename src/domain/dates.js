@@ -66,11 +66,11 @@ export function relDay(ymd, today) {
 /** ข้อความกำหนดส่งที่โชว์บนการ์ด เช่น "ส่งพรุ่งนี้ 08:00" · "ส่งศ. 20 พ.ย. · ไม่ระบุเวลา" */
 export function dueLabel(task, today) {
   if (!task.due_date) return 'ยังไม่มีกำหนดส่ง';
-  const verb = task.type === 'exam' ? 'สอบ' : 'ส่ง';
+  const verb = task.type === 'exam' ? 'สอบ' : task.type === 'activity' || task.type === 'reminder' ? '' : 'ส่ง';
   const day = relDay(task.due_date, today);
   const time = task.due_time ? ` ${task.due_time}` : '';
-  const late = daysBetween(today, task.due_date) < 0 ? 'เลยกำหนด · ' : '';
-  const gap = /^(วันนี้|พรุ่งนี้|เมื่อวาน)/.test(day) ? '' : ' '; // "ส่งพรุ่งนี้" ติดกัน · "ส่ง พ. 18 พ.ย." เว้นวรรค
+  const late = daysBetween(today, task.due_date) < 0 && verb === 'ส่ง' ? 'เลยกำหนด · ' : '';
+  const gap = !verb || /^(วันนี้|พรุ่งนี้|เมื่อวาน)/.test(day) ? '' : ' '; // "ส่งพรุ่งนี้" ติดกัน · "ส่ง พ. 18 พ.ย." เว้นวรรค
   return `${late}${verb}${gap}${day}${time}`;
 }
 

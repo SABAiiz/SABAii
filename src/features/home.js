@@ -402,7 +402,7 @@ function renderStage() {
   for (const pg of stage.querySelectorAll('.npage[data-id]')) { const x = rowX.get(pg.dataset.id); if (x) pg.querySelector('.nrow')?.scrollTo({ left: x, behavior: 'instant' }); }
   goPage(Math.max(0, pages.indexOf(keep)), false);
 }
-let going = -1; // กำลังเลื่อนพาไปหน้านี้เอง (-1 = ไม่ได้พาไป) · ระหว่างนี้ตำแหน่งกลางทางไม่ใช่หน้าที่ผู้ใช้เลือก (0.72.1 เดิมเปิดโน้ตงานหนึ่งแล้วบางทีเด้งไปอีกงาน)
+let going = -1; // กำลังเลื่อนพาไปหน้านี้เอง (-1 = ไม่ได้พาไป) · ระหว่างนี้ตำแหน่งกลางทางไม่ใช่หน้าที่ผู้ใช้เลือก (0.73.0 เดิมเปิดโน้ตงานหนึ่งแล้วบางทีเด้งไปอีกงาน)
 let landT = 0, arrived = 0; // arrived = เวลาที่เพิ่งมาถึงหน้าปัจจุบัน (กันวนกลับงานแรกเองจากแรงเลื่อนที่ยังค้าง)
 export function goPage(i, smooth = true) {
   cur = Math.max(0, Math.min(pages.length - 1, i)); arrived = performance.now();

@@ -4,7 +4,7 @@
 import { h, ic, put, toast, nameOf, subjIcon, NONE, openModal, closeModal, odo, keepTyping } from '../ui/kit.js';
 import { openNoteEditor } from './noteedit.js';
 import { fromYMD, daysBetween, dueSortKey, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
-import { isLive, TYPES, dueGroup, applyOrder, mergeOrder, moveId } from '../domain/tasks.js';
+import { isLive, TYPES, dueVerb, dueGroup, applyOrder, mergeOrder, moveId } from '../domain/tasks.js';
 import { app, S, subj, today, dueLine, notesOf, urlOf } from './shared.js';
 import { addTask, addNote, editTask, miniOf, viewPhoto, taskMenu } from './add.js';
 import { finish } from './home.js';
@@ -27,14 +27,15 @@ const aspect = new Map(); // id โน้ต → สูง/กว้างขอ
 
 /** ป้ายวันส่งบนการ์ด + ชนิดสี (late แดงเข้ม · today แดง · soon เหลือง · later ขาว · none เทา · done เขียว) */
 export function dueChip(x, t = today()) {
-  if (x.status === 'done') return { tone: 'done', text: 'ส่งแล้ว' };
-  if (!x.due_date) return { tone: 'none', text: 'ยังไม่กำหนดส่ง' };
-  const n = daysBetween(t, x.due_date), d = fromYMD(x.due_date), pre = x.type === 'exam' ? 'สอบ' : 'ส่ง', time = x.due_time ? ' ' + x.due_time : '';
-  if (n < 0) return { tone: 'late', text: `เลยมา ${-n} วัน` };
+  const ev = x.type === 'activity' || x.type === 'reminder'; // 0.72 กิจกรรม/เตือน: ไม่มี "ส่ง" · ผ่านไปแล้วไม่แดง
+  if (x.status === 'done') return { tone: 'done', text: ev ? 'เสร็จแล้ว' : 'ส่งแล้ว' };
+  if (!x.due_date) return { tone: 'none', text: ev ? 'ยังไม่กำหนดวัน' : 'ยังไม่กำหนดส่ง' };
+  const n = daysBetween(t, x.due_date), d = fromYMD(x.due_date), pre = dueVerb(x.type), time = x.due_time ? ' ' + x.due_time : '';
+  if (n < 0) return ev ? { tone: 'none', text: `ผ่านไปแล้ว ${-n} วัน` } : { tone: 'late', text: `เลยมา ${-n} วัน` };
   if (n === 0) return { tone: 'today', text: `${pre}วันนี้${time}` };
   if (n === 1) return { tone: 'soon', text: `${pre}พรุ่งนี้${time}` };
   if (n < 7) return { tone: n <= 3 ? 'soon' : 'later', text: `${pre}วัน${DOW_LONG[d.getDay()]}${time}` };
-  return { tone: 'later', text: `${pre} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}` };
+  return { tone: 'later', text: `${pre || 'วันที่'} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}` };
 }
 /** หมวดของหน้า: ลำดับนี้ = ลำดับบนหน้าจอ (ยังไม่ส่งก่อน · ส่งแล้วท้ายสุด) */
 const GROUPS = [
@@ -63,7 +64,7 @@ function matches(x, k) {
 }
 
 /** ติ๊กส่งแล้ว: ปุ่มเด้งเขียว + สั่นเบา ๆ แล้วการ์ดค่อย ๆ หายไปท้ายบอร์ด (ให้รู้สึกว่า "ได้ส่งจริง") */
-const ticking = new Set(); // แตะสองทีระหว่างตราปั๊ม = ครั้งเดียว (0.72.1 เดิมครั้งที่สองจำว่า "ส่งแล้ว" เป็นค่าเดิม เลิกทำเลยไม่กลับ)
+const ticking = new Set(); // แตะสองทีระหว่างตราปั๊ม = ครั้งเดียว (0.73.0 เดิมครั้งที่สองจำว่า "ส่งแล้ว" เป็นค่าเดิม เลิกทำเลยไม่กลับ)
 async function toggleDone(x, el) {
   if (ticking.has(x.id)) return;
   ticking.add(x.id);
@@ -454,7 +455,7 @@ export function taskView(root, id) {
 
   const d = x.due_date ? fromYMD(x.due_date) : null;
   const facts = [
-    ['cal', d ? `${x.type === 'exam' ? 'สอบ' : 'ส่ง'}วัน${DOW_LONG[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}${x.due_time ? ' · ' + x.due_time + ' น.' : ''}` : 'ยังไม่กำหนดวันส่ง'],
+    ['cal', d ? `${dueVerb(x.type)}วัน${DOW_LONG[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}${x.due_time ? ' · ' + x.due_time + ' น.' : ''}` : 'ยังไม่กำหนดวันส่ง'],
     x.place ? ['pin', `ที่ ${/^\d/.test(x.place) ? 'ห้อง ' : ''}${x.place}`] : null,
     TYPES[x.type] && x.type !== 'homework' ? ['grid', TYPES[x.type]] : null,
   ].filter(Boolean);

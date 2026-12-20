@@ -8,6 +8,12 @@ export const TYPES = {
   activity: 'กิจกรรม',
   reminder: 'เตือนความจำ',
 };
+/** 0.72 ชิปเลือกประเภทตอนจด/ตั้งเตือน (เจ้าของ: "แยกประเภท เช่น ตั้งเตือนสอบ กิจกรรม หรือเตือนอื่นๆ") · งานกลุ่มยังเลือกได้ในหน้าแก้ไข */
+export const QUICK_TYPES = [['homework', 'การบ้าน'], ['exam', 'สอบ'], ['activity', 'กิจกรรม'], ['reminder', 'เตือนอื่นๆ']];
+/** คำหน้าวัน: การบ้าน/งานกลุ่ม = "ส่ง" · สอบ = "สอบ" · กิจกรรม/เตือน = ไม่มีคำ ("พรุ่งนี้ 16:00") */
+export const dueVerb = type => type === 'exam' ? 'สอบ' : type === 'activity' || type === 'reminder' ? '' : 'ส่ง';
+/** ประเภทที่ "ผ่านไปแล้ว" ไม่ใช่ "เลยกำหนด" (ไม่ต้องแดง ไม่ต้องตามส่ง) */
+export const isDated = type => type === 'exam' || type === 'activity' || type === 'reminder';
 export const STATUS = { todo: 'ยังไม่เริ่ม', doing: 'กำลังทำ', done: 'เสร็จแล้ว' };
 
 let seq = 0;
