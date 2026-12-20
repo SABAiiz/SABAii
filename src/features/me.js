@@ -11,7 +11,7 @@ import { openAccount, syncLabel, avatarEl, withPhoto, signOut } from './account.
 import { notifyModal, notifyLabel } from './notify.js';
 import { isNative, openSheet, SITE } from '../native.js';
 import { openWidgetSetup } from './widget.js';
-import { fireOf, notesBySubject, recapNew, openRecap, onTimeRate } from './recap.js';
+import { fireOf, weekMarks, notesBySubject, recapNew, openRecap, onTimeRate } from './recap.js';
 
 /** แอปใช้ธีมสว่างอย่างเดียว — ค่าธีมเก่าที่เคยเลือกไว้ไม่มีผลแล้ว */
 
@@ -97,6 +97,9 @@ export function meView(root, arg) {
   // 0.73.0 เจ้าของ: เด็กเปิดหน้าฉันเพื่อ "ตั้งค่า + บัญชี" เป็นหลัก → ตั้งค่าอยู่บนหน้าฉันเลย (ไม่ต้องกดเฟืองเข้าไปอีกชั้น)
   //   บนสุด = การ์ดโปรไฟล์ย่อ + สถิติ 4 ช่องแถวเดียว · #/me/set (ลิงก์เก่า/วิดเจ็ต) = หน้าเดียวกัน
   if (arg === 'edit') return editView(root);
+  // 0.74 ลองหลายแบบ (localStorage sabaii.mev = a…f) · เจ้าของเลือกแล้วจะเหลือแบบเดียว
+  let v = 'a'; try { v = localStorage.getItem('sabaii.mev') || 'a'; } catch {}
+  if (v !== 'a' && VARIANTS[v]) return put(root, h(`section.me5.me6.me8.mev.mev-${v}`, ...VARIANTS[v]({ name, row, settings, nb, nSubj, hasSamples })));
   put(root, h('section.me5.me6.me8', ...privateTop(name), ...settings));
 }
 
@@ -163,6 +166,103 @@ function privateTop(pref) {
       stat('edit', 'bl', mine.length, 'งานที่จด'),
       stat('crown', 'pu', f.best, 'ไฟสูงสุด', 'ไฟยาวที่สุดที่เคยทำได้'))];
 }
+
+/* ---------- 0.74 แบบลองของหน้าฉัน (ตั้งค่า + บัญชีเป็นหลัก · การ์ดเป็นชิ้น · ไอคอนสี) ---------- */
+function meBits(pref) {
+  const name = myName(pref), sc = schoolOf(), cls = classLine(sc), head = headLine(sc);
+  const f = fireOf(), rate = onTimeRate(), wk = weekMarks();
+  const mine = S().tasks.filter(t => isLive(t) && t.source !== 'sample');
+  const goEdit = () => { meBack = true; location.hash = '#/me/edit'; };
+  const fresh = recapNew();
+  const av = () => h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name));
+  const fireTip = `ไฟ = งานที่ส่งตรงเวลาติดกัน${f.n ? '' : ' · ส่งตรงเวลา 1 งานไฟก็ติด'}`;
+  const stat = (icon, tone, n, label, tip) => h('button.me6-stat.me8-stat' + (n === 0 || n === '–' ? '.zero' : ''), { onclick: tip ? () => toast(tip) : null, 'aria-label': `${label} ${n}` },
+    h('i.me6-ic.' + tone, { html: ic(icon) }), h('b', String(n)), h('small', label));
+  const pct = rate == null ? '–' : rate + '%';
+  const stats = (cls2 = '') => h('div.me6-st.me8-st' + cls2,
+    stat('fire', 'or', f.n, 'ไฟติดกัน', fireTip), stat('check', 'gr', pct, 'ตรงเวลา', 'ส่งตรงเวลา · นับจากงานที่ส่งแล้ว (ไม่นับสอบ)'),
+    stat('edit', 'bl', mine.length, 'งานที่จด'), stat('crown', 'pu', f.best, 'ไฟสูงสุด', 'ไฟยาวที่สุดที่เคยทำได้'));
+  const copyHead = async e => { e.stopPropagation(); if (!await copyText(head, e.currentTarget.querySelector('em'))) toast(head); };
+  const headBtn = () => head ? h('button.me6-head', { id: 'me-head', onclick: copyHead, 'aria-label': 'คัดลอกหัวงาน' }, h('span', h('small', 'หัวงาน'), h('b', head)), h('em', 'คัดลอก')) : '';
+  const clsChip = () => cls ? h('span.me6-cls', { html: ic('school') + `<span>${cls}</span>` }) : h('span.me6-cls.add', '+ ชั้น ห้อง เลขที่');
+  const week = () => h('div.me6-wk', wk.map(d => h('div', h('small', d.l),
+    h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), d.on ? { html: ic('fire') } : {}, d.on ? '' : String(+d.d.slice(8))))));
+  return { name, sc, cls, head, f, rate, pct, mine, goEdit, av, stats, stat, headBtn, clsChip, week, fireTip };
+}
+const top = () => h('header.me5-top', h('h1', 'ฉัน'));
+const VARIANTS = {
+  // B การ์ดบัญชี: โปรไฟล์ + บัญชี/ซิงก์อยู่การ์ดเดียว (แบบหน้า Apple ID) · สถิติเป็นเม็ดเล็กในการ์ด
+  b({ name, settings }) {
+    const m = meBits(name), u = app.cloud?.user();
+    return [top(),
+      h('button.me6-card.mvb-card', { id: 'me-edit', onclick: m.goEdit },
+        h('span.mvb-av', meAvatar(avatarPref(), m.name)),
+        h('span.mvb-id', h('b', m.name || 'ตั้งชื่อเล่น'), h('small', [m.cls, u?.email].filter(Boolean).join(' · ') || 'แตะเพื่อแก้โปรไฟล์')),
+        h('span.chev', { html: ic('right') })),
+      h('div.mvb-pills',
+        h('button.mvb-pill.or' + (m.f.n ? '' : '.zero'), { onclick: () => toast(m.fireTip) }, h('i', { html: ic('fire') }), h('b', String(m.f.n)), ' ไฟ'),
+        h('button.mvb-pill.gr', { onclick: () => toast('ส่งตรงเวลา') }, h('i', { html: ic('check') }), h('b', m.pct), ' ตรงเวลา'),
+        h('button.mvb-pill.bl', {}, h('i', { html: ic('edit') }), h('b', String(m.mine.length)), ' งาน')),
+      m.headBtn(), ...settings];
+  },
+  // C หัวสี: แผ่นสีเรียบ (ฟ้าอ่อน) + รูปกลาง + ชื่อ · สถิติ 4 ช่องลอยทับขอบล่าง
+  c({ name, settings }) {
+    const m = meBits(name);
+    return [h('div.mvc-hero',
+      h('header.me5-top', h('h1', 'ฉัน'), h('button.mvc-pen', { id: 'me-edit', onclick: m.goEdit, 'aria-label': 'แก้โปรไฟล์', html: ic('edit') })),
+      m.av(), h('b.me5-name', m.name || 'ตั้งชื่อเล่น'), m.clsChip()),
+      m.stats('.mvc-st'), m.headBtn(), ...settings];
+  },
+  // D ปุ่มลัด: โปรไฟล์แถวเดียว + ตารางปุ่มใหญ่ 3×2 (สิ่งที่กดบ่อย) + การ์ดการแสดงผล
+  d({ name, settings, nb, nSubj }) {
+    const m = meBits(name);
+    const tile = (icon, tint, label, val, fn) => h('button.me6-card.mvd-t', { onclick: fn },
+      h('span.mi', { style: { '--mb': TINT[tint][0], '--mc': TINT[tint][1] }, html: ic(icon) }), h('b', label), val != null ? h('small', val) : '');
+    // settings[3] = กล่องตั้งค่า (แจ้งเตือน วิดเจ็ต ปุ่มพูด ธีม ขนาด) → เหลือแค่แถวสลับ
+    const box = settings[3].cloneNode(false); [...settings[3].children].slice(2).forEach(c => box.append(c));
+    return [top(),
+      h('div.mvd-who', m.av(), h('span', h('b.me5-name', m.name || 'ตั้งชื่อเล่น'), m.clsChip()), h('button.me8-pen.mvd-pen', { id: 'me-edit', onclick: m.goEdit, 'aria-label': 'แก้โปรไฟล์', html: ic('edit') })),
+      m.stats(),
+      h('div.mvd-grid',
+        tile('bell', 'yellow', 'แจ้งเตือน', notifyLabel(), notifyModal),
+        tile('grid', 'teal', 'วิดเจ็ต', null, () => openWidgetSetup()),
+        tile('book', 'green', 'วิชา', `${nSubj} วิชา`, subjectsModal),
+        tile('camera', 'purple', 'โน้ต', `${nb.total} ชิ้น`, () => notesModal(nb)),
+        tile('notebook', 'green', 'สมุดจด', null, () => { location.hash = '#/notebook'; }),
+        tile('help', 'blue', 'วิธีใช้', '30 วิ', () => { location.hash = '#/home'; import('./tour.js').then(x => setTimeout(() => x.startTour(), 350)); })),
+      h('h2.msec', 'การแสดงผล'), box, ...settings.slice(4)];
+  },
+  // E บัตรนักเรียน: โปรไฟล์เป็นบัตรสีกรมท่าเรียบ (รูป ชื่อ ชั้น เลขที่ หัวงาน) · สถิติ 4 ช่องใต้บัตร
+  e({ name, settings }) {
+    const m = meBits(name), sc = m.sc;
+    return [top(),
+      h('div.mve-id',
+        h('div.mve-top', h('span.mve-brand', 'SABAii'), h('span', 'บัตรนักเรียน'), h('button.mve-pen', { id: 'me-edit', onclick: m.goEdit, 'aria-label': 'แก้โปรไฟล์', html: ic('edit') })),
+        h('div.mve-who', m.av(), h('span', h('b', m.name || 'ตั้งชื่อเล่น'), h('small', sc.full || 'ยังไม่ใส่ชื่อจริง'))),
+        h('div.mve-row', h('span', h('small', 'ชั้น'), h('b', sc.grade && sc.room ? `${sc.grade}/${sc.room}` : sc.grade || '–')), h('span', h('small', 'เลขที่'), h('b', sc.no || '–')),
+          h('span', h('small', 'ไฟ'), h('b', String(m.f.n)))),
+        m.head ? h('button.mve-copy', { id: 'me-head', onclick: async e => { if (!await copyText(m.head, e.currentTarget.querySelector('em'))) toast(m.head); } }, h('span', m.head), h('em', 'คัดลอกหัวงาน')) : ''),
+      m.stats(), ...settings];
+  },
+  // F แท็บ: การ์ดโปรไฟล์ + แท็บ ตั้งค่า (เปิดก่อน) | สถิติ | โน้ต
+  f({ name, settings, nb }) {
+    const m = meBits(name);
+    const panes = {
+      set: () => settings,
+      stat: () => [m.stats('.mvf-st2'), h('div.me6-card.mvf-wk', h('b', 'สัปดาห์นี้'), m.week())],
+      note: () => [h('div.me6-subj', nb.groups.map(g => { const c = g.cover, url = c.a.kind === 'image' ? urlOf(c.a, true) : '';
+        return h('button.me6-sj', { onclick: () => subjectNotes(g) }, h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : {}, url ? '' : h('span', c.a.text.slice(0, 90))),
+          h('span', h('em', { style: { background: g.color } }), h('b', g.name), h('small', `${g.items.length} โน้ต`))); }))],
+    };
+    const body = h('div.mvf-body');
+    const tabs = h('div.mvf-tabs', [['set', 'ตั้งค่า'], ['stat', 'สถิติ'], ['note', 'โน้ต']].map(([k, l], i) => h('button', { 'aria-pressed': String(!i), onclick: e => {
+      tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget))); body.replaceChildren(...panes[k]().flat()); } }, l)));
+    body.append(...panes.set().flat());
+    return [top(),
+      h('div.me6-card.me8-pro', h('div.me8-who', m.av(), h('button.me8-id', { id: 'me-edit', onclick: m.goEdit }, h('b.me5-name', m.name || 'ตั้งชื่อเล่น'), m.clsChip(), h('i.me8-pen', { html: ic('edit') }))), m.headBtn()),
+      tabs, body];
+  },
+};
 
 /** โน้ตของฉัน แยกวิชา (แถวในหน้าฉัน) → กล่องรูปปกวิชา · แตะวิชา = โน้ตทั้งหมดของวิชานั้น */
 function notesModal(nb) {

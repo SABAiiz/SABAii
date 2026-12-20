@@ -3032,6 +3032,42 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #3D4761; }
 .me6-wkh small.no { color: var(--text-2-f); }
 .me8-pen { color: var(--ink-f); box-shadow: inset 0 0 0 2px #202431, inset 0 -3px 0 #202431; }
 .me8-id:active .me8-pen { box-shadow: inset 0 0 0 2px #202431; }
+.mvb-id b { color: var(--ink-f); }
+.mvb-id small { color: var(--text-2-f); }
+.mvb-card .chev { color: #898C92; }
+.mvb-pill { background: #13161D; color: var(--text-2-f); box-shadow: inset 0 0 0 2px #202431, inset 0 -3px 0 #202431; }
+.mvb-pill b { color: var(--ink-f); }
+.mvb-pill.or svg { fill: #F6985F; stroke: #FA946C; }
+.mvb-pill.gr svg { stroke: #68CB8E; }
+.mvb-pill.bl svg { stroke: #86B3FE; }
+.mvb-pill.zero svg { fill: none; stroke: #898C92; }
+.mev-b .me6-head, .mev-c .me6-head { background: #13161D; box-shadow: inset 0 0 0 2px #202431; }
+.mvc-hero { background: #222731; }
+.mvc-pen { background: #13161D; color: var(--ink-f); }
+.mvc-hero .me5-av { background: #13161D; }
+.mvc-hero .me6-cls { background: #13161D; }
+.mvc-st .me6-stat { box-shadow: inset 0 0 0 2px #202431, inset 0 -4px 0 #202431, 0 6px 16px rgba(0,0,0,0.072); }
+.mvd-t .mi { background: var(--mb); color: color-mix(in oklab, var(--mc) 58%, #FFFFFF); }
+.mvd-t b { color: var(--ink-f); }
+.mvd-t small { color: var(--text-2-f); }
+.mvd-t:active { box-shadow: inset 0 0 0 2px #202431; }
+.mve-id { background: #244485; color: #fff; }
+.mve-top { color: #888C95; }
+.mve-brand { color: #fff; }
+.mve-pen { background: rgba(255,255,255,.12); color: #fff; }
+.mve-who .me5-av { background: #13161D; }
+.mve-who b { color: #fff; }
+.mve-who small { color: #C9D5F2; }
+.mve-row { border-top: 1px solid rgba(255,255,255,.16); }
+.mve-row small { color: #888C95; }
+.mve-row b { color: #fff; }
+.mve-copy { background: rgba(255,255,255,.1); }
+.mve-copy span { color: #fff; }
+.mve-copy em { color: #D7DDE6; background: #13161D; }
+.mvf-tabs { background: #23272F; }
+.mvf-tabs button { color: var(--text-2-f); }
+.mvf-tabs button[aria-pressed="true"] { background: #13161D; color: var(--ink-f); box-shadow: 0 1px 3px rgba(0,0,0,0.108); }
+.mvf-wk > b { color: var(--ink-f); }
 .modal:has(.wl-box) .mhead h2 { color: var(--text-2-f); }
 .wl-stage { background: #324671; }
 .wl-widget { background: #13161D; box-shadow: 0 10px 24px rgba(0,0,0,0.315); color: #E5EAF4; }
@@ -3284,7 +3320,7 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
 .badge { color: color-mix(in oklab, var(--bc, #8A94A8) 45%, #FFFFFF) !important; }
-.list-btn .mi { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
+.list-btn .mi, .mvd-t .mi { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
 /* แก้วของธีมสว่างเป็นแสงสะท้อนขาว → บนมืดกลายเป็นฝ้าเทา จึงใช้พื้นเรียบแทน */
 :root { --rg-spec-b: none; --rg-spec: none; }
 #nav, html[data-size="tablet"] #nav { background: none; } #nav > .nav-glass { background: rgba(19,22,29,.9); box-shadow: inset 0 0 0 1px rgba(196,212,255,.14), 0 10px 22px -16px rgba(0,0,0,.6); }
@@ -3390,3 +3426,13 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .rsw-ic { background: color-mix(in oklab, var(--c, #D9E7FF) 20%, #161C2C); color: color-mix(in oklab, var(--c, #D9E7FF) 55%, #FFFFFF); }
 /* 8 สตอรี่ (หน้าจอมืดอยู่แล้วทั้งสองธีม): ปุ่ม "+ ใส่งานฉัน" สีขาวถูกแปลงเป็นดำ → เหลือแต่ปุ่มเทา ดูเหมือนกดไม่ได้ · คืนเป็นขาวแบบธีมสว่าง */
 .sy-mine { background: #fff; color: #0B1B4D; }
+/* 0.74 แบบลองหน้าฉัน */
+.mvc-hero { background: #18223A; }
+.mvc-pen, .mvc-hero .me5-av { background: #13161D; color: var(--ink-f); }
+.mvc-hero .me6-cls { background: #13161D; }
+.mev-b .me6-head, .mev-c .me6-head { background: #13161D; box-shadow: inset 0 0 0 2px #202431; }
+.mvb-pill { background: #13161D; box-shadow: inset 0 0 0 2px #202431, inset 0 -3px 0 #202431; }
+.mvb-pill b { color: var(--ink-f); }
+.mve-id { background: #12244F; box-shadow: inset 0 0 0 1.5px #22355F; }
+.mvf-tabs { background: #1A1E26; }
+.mvf-tabs button[aria-pressed="true"] { background: #2A2F3A; color: var(--ink-f); }

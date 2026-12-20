@@ -16,7 +16,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.73.0';
+globalThis.SABAII_VERSION = '0.74.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -30,6 +30,7 @@ const PAGES = {
 };
 
 /** 0.33 service worker ให้แอปเปิดจากชุดในเครื่องทันที · รุ่นใหม่ติดตั้งเบื้องหลัง
+ *  0.74.0 หน้าฉันลอง 6 แบบ (localStorage sabaii.mev = a การ์ดย่อ · b การ์ดบัญชี · c หัวสี · d ปุ่มลัด · e บัตรนักเรียน · f แท็บ) · ค่าเริ่ม = a
  *  0.73.0 หน้าฉัน = ตั้งค่า + บัญชี (เจ้าของ: เด็กเปิดหน้านี้เพื่อตั้งค่าเป็นหลัก): ตั้งค่าอยู่บนหน้าเลย ไม่มีปุ่มเฟือง · การ์ดโปรไฟล์ย่อ + สถิติ 4 ช่องแถวเดียว · โน้ตแยกวิชาเป็นแถวในของฉัน
  *  0.70.4 เลิกโหลดใหม่ทุกครั้งที่สลับออก: กดถ่ายรูป/เลือกรูป/เข้า Google/แชร์ ก็นับเป็นสลับออก → แอปรีเองหลายรอบต่อวัน (deploy บ่อย)
  *  0.72.5 สลับห้องไม่กระตุก: หน้าห้องใหม่ลอยขึ้นรอบเดียว (เดิมของใหม่จากเน็ตมาระหว่างท่า = วาดทับ ท่าเริ่มใหม่จากโปร่งใส หน้าวูบ) · ไม่จางหน้าห้องเหลือครึ่งระหว่างโหลดแล้วเด้งกลับ (มีแถบบางบนสุดบอกอยู่แล้ว)
