@@ -146,42 +146,42 @@ const headLine = (sc = schoolOf()) => sc.full ? [sc.full, classLine(sc)].filter(
 function privateTop(pref) {
   const name = myName(pref), cls = classLine(schoolOf());
   const f = fireOf(), nb = notesBySubject(), wk = weekMarks(), rate = onTimeRate();
-  const mine = S().tasks.filter(t => isLive(t) && t.source !== 'sample');
-  const mini = (icon, tone, n, label, tip) => h('button.me82-mini', { onclick: tip ? () => toast(tip) : null, 'aria-label': `${label} ${n}` },
-    h('i.me6-ic.' + tone, { html: ic(icon) }), h('b', String(n)), h('small', label));
   const goSet = () => { meBack = true; location.hash = '#/me/set'; };
   const goEdit = () => { meBack = true; location.hash = '#/me/edit'; };
   const fresh = recapNew();
-  // 0.78.1 เจ้าของ: 0.78.0 "หนักกว่าเดิม รก ลำดับสายตาไม่ดี บางอย่างไม่รู้มีไว้ทำไม"
-  //   เหลือ 3 อย่าง เรียงตามความสำคัญ: ไฟ + งานถัดไป (การ์ดเด่นใบเดียว) → ตัวฉัน (แถวเล็ก ไม่มีกรอบหนา) → โน้ตของฉัน
-  //   ตัดออก: หัวงาน (→ ตั้งค่า) · ไฟสูงสุด (แตะไฟดู) · วงสัปดาห์ · ส่งตรงเวลา % · งานที่จด · ทางลัดตั้งค่า (ซ้ำเฟือง)
-  return [h('section.me5.me6.me8.me81',
+  // 0.79 เจ้าของเลือกแบบ 1 + 10 + 14 + 20 จาก mockups/sabaii-me-20ways (ไอเดียดี)
+  //   ตัวฉันกลางจอ (20) → ประโยคใหญ่ "ส่งทันติดกัน N งาน" แทนการ์ดสถิติ (14 + 1) + บรรทัดเดียว สูงสุด · ตรงเวลา (20)
+  //   → วงสัปดาห์ไม่มีกรอบ (1) → งานถัดไปการ์ดเดียว → ที่เหลือเป็นแถวในกลุ่มแบบ iOS (10): โน้ต สรุปสัปดาห์ วิชา · แจ้งเตือน ตั้งค่า
+  const row = (icon, tint, label, value, onclick, dot) => h('button.list-btn', { onclick },
+    h('span.mi', { style: { '--mb': TINT[tint][0], '--mc': TINT[tint][1] }, html: ic(icon) }), h('span.lk', label), dot ? h('i.me9-dot') : '', value != null ? h('span.lv', value) : '', h('span.chev', { html: ic('right') }));
+  const nSubj = S().subjects.filter(x => !x.hidden).length;
+  const notesAll = () => openModal({ title: 'โน้ตของฉัน', body: nb.groups.length ? h('div.me6-subj', nb.groups.map(g => {
+    const c = g.cover, url = c.a.kind === 'image' ? urlOf(c.a, true) : '';
+    return h('button.me6-sj', { onclick: () => subjectNotes(g), 'aria-label': `${g.name} · ${g.items.length} โน้ต` },
+      h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : {}, url ? '' : h('span', c.a.text.slice(0, 90))),
+      h('span', h('em', { style: { background: g.color } }), h('b', g.name), h('small', `${g.items.length}`)));
+  })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต')) });
+  const sub = [f.best ? `ดีที่สุด ${f.best} งาน` : '', rate == null ? '' : `ตรงเวลา ${rate}%`].filter(Boolean).join(' · ');
+  return [h('section.me5.me9',
     h('header.me5-top', h('h1', 'ฉัน'), h('button.me5-set', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),
-    h('div.me81-pro',
+    h('div.me9-me',
       h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
-      h('button.me81-who', { id: 'me-edit', onclick: goEdit, 'aria-label': 'แก้โปรไฟล์' },
-        h('b.me5-name' + (name ? '' : '.unset'), name || 'ยังไม่ตั้งชื่อเล่น'),
-        h('small', cls || '+ ชั้น ห้อง เลขที่')),
-      h('button.me6-pen', { onclick: goEdit, 'aria-label': 'แก้โปรไฟล์', html: ic('edit') })),
-    h('div.me6-card.me81-fire',
-      h('button.me8-fh', { onclick: () => toast(f.best ? `ไฟยาวที่สุดที่เคยทำได้ ${f.best}` : 'ไฟ = งานที่ส่งตรงเวลาติดกัน'), 'aria-label': `ไฟติดกัน ${f.n}` },
-        h('i.me6-ic.or.me8-fi', { html: ic('fire') }),
-        h('span', h('b', String(f.n)), h('small', 'ไฟติดกัน'))),
-      // 0.78.2 เจ้าของ: "พอลดก็หายไปหมด" → วงสัปดาห์กลับมาในการ์ดไฟ (ไม่มีหัวข้อแยก)
-      h('div.me6-wk.me82-wk', { role: 'group', 'aria-label': 'สัปดาห์นี้ วันที่ส่งงานตรงเวลา' }, wk.map(d => h('div', h('small', d.l),
-        h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), d.on ? { title: d.d, html: ic('fire') } : { title: d.d }, d.on ? '' : String(+d.d.slice(8)))))),
-      nextRow(f)),
-    // สถิติ 2 ช่องกลับมาเป็นแถวเล็ก (เล็กกว่าการ์ดไฟ = ไฟยังเด่นสุด)
-    h('div.me82-st',
-      mini('check', 'gr', rate == null ? '–' : rate + '%', 'ส่งตรงเวลา', 'นับจากงานที่ส่งแล้วทั้งหมด (ไม่นับสอบ)'),
-      mini('edit', 'bl', mine.length, 'งานที่จด')),
-    h('div.me4-sec', h('b', 'โน้ตของฉัน'), nb.total ? h('small', `${nb.total} ชิ้น`) : ''),
-    nb.groups.length ? h('div.me6-subj.me8-shelf', nb.groups.map(g => {
-      const c = g.cover, url = c.a.kind === 'image' ? urlOf(c.a, true) : '';
-      return h('button.me6-sj', { onclick: () => subjectNotes(g), 'aria-label': `${g.name} · ${g.items.length} โน้ต` },
-        h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : {}, url ? '' : h('span', c.a.text.slice(0, 90))),
-        h('span', h('em', { style: { background: g.color } }), h('b', g.name), h('small', `${g.items.length}`)));
-    })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต')))];
+      h('button.me9-who', { id: 'me-edit', onclick: goEdit, 'aria-label': 'แก้โปรไฟล์' },
+        h('b.me5-name' + (name ? '' : '.unset'), name || 'ยังไม่ตั้งชื่อเล่น', h('i', { html: ic('edit') })),
+        h('small', cls || '+ ชั้น ห้อง เลขที่'))),
+    h('button.me9-big', { onclick: () => toast('ไฟ = งานที่ส่งตรงเวลาติดกัน'), 'aria-label': `ส่งทันติดกัน ${f.n} งาน` },
+      h('span', 'ส่งทันติดกัน'), h('b', h('em', String(f.n)), ' งาน', h('i', { html: ic('fire') }))),
+    sub ? h('small.me9-sub', sub) : '',
+    h('div.me6-wk.me9-wk', { role: 'group', 'aria-label': 'สัปดาห์นี้ วันที่ส่งงานตรงเวลา' }, wk.map(d => h('div', h('small', d.l),
+      h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), d.on ? { title: d.d, html: ic('fire') } : { title: d.d }, d.on ? '' : String(+d.d.slice(8)))))),
+    h('div.me6-card.me9-next', nextRow(f)),
+    h('div.mlist.me9-list',
+      row('camera', 'purple', 'โน้ตของฉัน', nb.total ? `${nb.total}` : null, notesAll),
+      row('play', 'pink', 'สรุปสัปดาห์', fresh ? 'ใหม่' : null, openRecap, fresh),
+      row('book', 'green', 'วิชาของฉัน', `${nSubj}`, subjectsModal)),
+    h('div.mlist.me9-list',
+      row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal),
+      row('gear', 'slate', 'ตั้งค่าทั้งหมด', null, goSet)))];
 }
 
 /** 0.77 ใต้วงสัปดาห์นี้: งานถัดไป + วงติ๊กส่ง ("ส่งงานนี้ ไฟเป็น N+1") · ไม่มีงานค้าง = "เรียบร้อย" · เป้าหมายเจ้าของ: เด็กอยากส่งงานต่อ สบายใจ */
