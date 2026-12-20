@@ -147,7 +147,7 @@ function toastSwipe(el) {
   const reset = () => { y0 = null; el.classList.remove('drag'); el.style.transform = ''; };
   el.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; y0 = e.clientY; d = 0; el.setPointerCapture?.(e.pointerId); });
   el.addEventListener('pointermove', e => { if (y0 == null) return; d = e.clientY - y0; el.classList.add('drag'); el.style.transform = `translate(-50%, ${d < 0 ? d : d * .2}px)`; });
-  el.addEventListener('pointerup', () => { if (y0 == null) return; const go = d < -14 || Math.abs(d) < 6; reset(); if (go) hide(); });
+  el.addEventListener('pointerup', () => { if (y0 == null) return; const tap = Math.abs(d) < 6, go = d < -14; reset(); if (go) hide(); else if (tap) el.addEventListener('click', hide, { once: true }); }); // แตะ = รอจนคลิกจบก่อนซ่อน (0.73.0 ซ่อนก่อน คลิกทะลุไปโดนปุ่มข้างใต้ เช่น ปุ่มกลับของแชท)
   el.addEventListener('pointercancel', reset);
 }
 /** 0.57.30 แจ้งเตือนซ้อน: อันใหม่มาทับอันที่ยังกด "เลิกทำ" ได้ → อันเก่าไปรออยู่ข้างหลัง (โผล่ขอบล่าง) อันบนหายแล้วกลับมาให้กดต่อ · รอได้ 2 อัน */
@@ -488,6 +488,8 @@ export function dropBackN(n) { if (n > 0) { skipPop++; history.go(-n); } }
 /* ---------- กล่องล่าง (modal): ปิดด้วยปุ่มปิด · แตะพื้นหลัง · Esc · ปุ่มย้อนกลับ — ถ้ายังมีข้อความค้างจะถามก่อน ---------- */
 let cur = null;
 export const modalOpen = () => !!cur;
+/** กล่องที่เปิดอยู่ตอนนี้ · งานที่ต้องรอเซิร์ฟเวอร์จำตัวนี้ไว้ก่อน แล้วปิดด้วย sheet.close(true): ผู้ใช้อาจปิดไปแล้วเปิดกล่องอื่นพิมพ์อยู่ (closeModal() ปิดกล่องไหนก็ตามที่เปิดอยู่ตอนนั้น) */
+export const modalNow = () => cur;
 export function openModal({ title, body, foot, isDirty = () => false, onClose, label }) {
   if (cur) cur.close(true);
   const scrim = h('div.mscrim');

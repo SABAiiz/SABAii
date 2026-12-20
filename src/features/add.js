@@ -129,17 +129,22 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   //   0.73.0 กุญแจ = ตัวงาน ไม่ใช่ตัวหนังสือ: แก้ชื่องานหลังเลือกวิชา/วัน/เขียนรายละเอียดแล้ว ของที่เลือกต้องไม่หาย
   //   ชื่อเหมือนเดิม = งานเดิม (ย้ายบรรทัดได้) · ชื่อเปลี่ยน = งานที่อยู่บรรทัดเดียวกัน
   let keys = [], known = [], kn = 0, lastText = null, wiped = false;
+  const cutOff = [];
   const align = () => {
     if (!drafts.length) { wiped = true; return; } // ลบชื่อจนว่างแล้วพิมพ์ใหม่ = ยังเป็นงานเดิม
     const used = new Set(), take = j => { used.add(j); return known[j].k; };
     const out = drafts.map(d => { const j = known.findIndex((o, n) => !used.has(n) && o.title === d.title); return j < 0 ? null : take(j); });
     // ชื่อที่เหลือ: งานเดิมที่กำลังแก้อยู่หน้าตาคล้ายกัน (ต่อท้าย/แก้กลาง/ตัดขึ้นบรรทัดใหม่) · ไม่คล้ายเลย = คนละงาน (ลบทิ้งแล้ววางงานอื่น)
     //   นับตามบรรทัดเฉพาะตอนที่ตัวหนังสือไม่ได้เปลี่ยน (AI ตั้งชื่อใหม่) · เพิ่งลบจนว่าง · ชื่อแทนของรูป
+    const idx = i => i + (ta.value === lastText ? Math.max(0, known.length - drafts.length) : 0); // AI ตัดหัวเรื่องบรรทัดแรกออก = บรรทัดที่เหลือเลื่อนขึ้น
     const same = ta.value === lastText || wiped; lastText = ta.value; wiped = false;
     const pairs = []; // คู่ที่เหมือนที่สุดได้ก่อน · ตรงกับชื่อตอนที่แตะเลือกวิชา/วัน = ใช่แน่ (พิมพ์งานใหม่แทรกหน้าแล้วขึ้นบรรทัด ชื่อกลับมาเป็นตัวเดิม)
     out.forEach((k, i) => { if (!k) known.forEach((o, j) => { const s = alike(o.title, drafts[i].title) + (o.base === drafts[i].title ? 1 : 0); if (!used.has(j) && s > .5) pairs.push([s, i, j]); }); });
     for (const [, i, j] of pairs.sort((a, b) => b[0] - a[0])) if (!out[i] && !used.has(j)) out[i] = take(j);
-    keys = out.map((k, i) => k || (i < known.length && !used.has(i) && (same || known[i].title === 'งานจากรูป') ? take(i) : 'd' + ++kn));
+    // บรรทัดที่เพิ่งหายไปทั้งที่เลือกของไว้แล้ว: ตัดไปวางที่อื่น/กดเลิกทำ = กลับมาพร้อมของเดิม
+    drafts.forEach((d, i) => { if (out[i]) return; const j = cutOff.findIndex(o => o.title === d.title); if (j >= 0) out[i] = cutOff.splice(j, 1)[0].k; });
+    keys = out.map((k, i) => { if (k) return k; const j = idx(i); return j < known.length && !used.has(j) && (same || known[j].title === 'งานจากรูป') ? take(j) : 'd' + ++kn; });
+    known.forEach((o, j) => { if (!used.has(j) && ov.has(o.k)) cutOff.push(o); });
     known = drafts.map((d, i) => ({ title: d.title, k: keys[i], base: known.find(o => o.k === keys[i])?.base }));
   };
   const kOf = i => keys[i];

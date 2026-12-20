@@ -25,6 +25,17 @@ export function checkCount(text) {
 }
 /** บรรทัดว่างก่อนตัวหนังสือแรก · ที่ที่โชว์โน้ตตัดบรรทัดว่างหน้าออก เลขบรรทัดจึงเลื่อน ต้องบวกคืนก่อนติ๊ก */
 export const leadLines = text => (String(text || '').match(/^\s*/)[0].match(/\n/g) || []).length;
+/** รวมสองฉบับที่แก้จากต้นฉบับเดียวกัน (อีกแท็บ/อีกเครื่อง): บรรทัดที่เหมือนกันหัวท้ายคงไว้ ตรงกลางเก็บของทั้งสองฝั่ง ไม่ทิ้งใคร */
+export function mergeNote(base, mine, theirs) {
+  if (theirs === base || theirs === mine) return mine;
+  if (mine === base) return theirs;
+  const [b, m, t] = [base, mine, theirs].map(x => String(x || '').split('\n')), n = Math.min(b.length, m.length, t.length);
+  let p = 0, s = 0;
+  while (p < n && b[p] === m[p] && b[p] === t[p]) p++;
+  while (s < n - p && b.at(-1 - s) === m.at(-1 - s) && b.at(-1 - s) === t.at(-1 - s)) s++;
+  const mid = x => x.slice(p, x.length - s), mt = mid(t), old = new Set(mid(b));
+  return [...b.slice(0, p), ...mt, ...mid(m).filter(l => !mt.includes(l) && !(old.has(l) && l.trim())), ...b.slice(b.length - s)].join('\n');
+}
 /** ติ๊ก/เลิกติ๊กบรรทัดที่ i ของโน้ต (จากแผ่นล่าง/การ์ด) */
 export async function toggleLine(a, i) {
   const ls = noteLines(a.text);
@@ -123,12 +134,23 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     if (left < 0) stamp.textContent = 'บันทึกไม่ครบ'; else if (stamp.textContent === 'บันทึกไม่ครบ') stamp.textContent = 'บันทึกแล้ว';
   }
   function changed() { clearTimeout(timer); timer = setTimeout(flush, 500); paintTools(); paintLimit(); }
+  let base = a?.text ?? ''; // ข้อความล่าสุดที่หน้านี้รู้ว่าอยู่ในเครื่อง · ไม่ตรงกับของจริง = มีคนแก้จากอีกแท็บ
+  /** วาดบรรทัดใหม่หลังรวมสองฉบับ เคอร์เซอร์อยู่ที่บรรทัดเดิม (นับจากท้าย: ของอีกฝั่งแทรกอยู่ข้างบน) */
+  function redo(text) {
+    const old = rows(), at = cur ? old.indexOf(cur) : -1, pos = at >= 0 ? taOf(cur).selectionStart : 0, focused = at >= 0 && document.activeElement === taOf(cur), line = at >= 0 ? taOf(cur).value : '';
+    body.replaceChildren(...noteLines(text).map(l => row(l)));
+    const next = rows(), same = next.findIndex((r, i) => i >= at && taOf(r).value === line), to = next[same >= 0 ? same : Math.max(0, next.length - (old.length - at))];
+    if (at >= 0 && to) { cur = to; if (focused) focusAt(to, Math.min(pos, taOf(to).value.length)); }
+  }
   function flush() {
     clearTimeout(timer);
-    const v = value().slice(0, NOTE_MAX);
+    let v = value().slice(0, NOTE_MAX);
     if (v === saved) return chain;
     saved = v;
     chain = chain.then(async () => {
+      const now = note && app.store.state.attachments.find(x => x.id === note.id);
+      if (now && now.text !== base) { const both = mergeNote(base, v, now.text || '').slice(0, NOTE_MAX); if (both !== v) { v = both; saved = v; redo(v); toast('โน้ตนี้ถูกแก้จากอีกที่ด้วย รวมให้แล้ว'); } }
+      base = v;
       if (!note && v.trim()) note = await app.store.addAttachment(taskId, { kind: 'text', text: v });
       else if (note && v.trim()) note = await app.store.updateAttachment(note.id, { text: v }) || await app.store.addAttachment(taskId, { kind: 'text', text: v }); // โน้ตโดนลบจากเครื่องอื่นระหว่างเขียน = เก็บเป็นโน้ตใหม่ ไม่ทิ้งของที่พิมพ์
       else if (note && !v.trim()) { await app.store.removeAttachment(note.id); note = null; }

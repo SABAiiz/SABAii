@@ -468,7 +468,7 @@ async function main() {
     page.url().endsWith('#/room/set') && await page.locator('.rs-tile').count() === 4 && await page.locator('#rm-decor').count() === 1 && await page.locator('#rs-rename, #rs-kind, #rs-code').count() === 3 && await page.locator('#rs-leave').count() === 1 && await page.locator('#nav').isVisible());
   await shot('room-36-settings');
   await page.click('#rs-code'); await wait(400);
-  await page.locator('.cbox .btn', { hasText: 'เปลี่ยนรหัส' }).click(); await wait(800);
+  await page.locator('.cbox .btn', { hasText: 'เปลี่ยนรหัส' }).click(); await page.waitForFunction(() => [...document.querySelectorAll('.qr-code span')].map(e => e.textContent).join('') === 'NEW7CD', null, { timeout: 8000 }).catch(() => {}); // รอผล ไม่นับเวลา
   check('เปลี่ยนรหัสเชิญ → รหัสใหม่ขึ้นในกล่อง', (await page.locator('.qr-code span').allInnerTexts()).join('') === 'NEW7CD' && room.code === 'NEW7CD');
   await page.keyboard.press('Escape'); await wait(400);
   check('0.51 ปิดคิวอาร์ → ยังอยู่หน้าตั้งค่า รหัสใหม่ขึ้นแล้ว', (await page.locator('.rs-code span').allInnerTexts()).join('') === 'NEW7CD');

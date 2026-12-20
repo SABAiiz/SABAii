@@ -255,7 +255,7 @@ async function open({ size = 'phone', theme = 'light', fresh = false, clock = fa
     if (m === 'sync_push') return json(0);
     if (m === 'sync_page_read') { const g = pages.get(b.p_id); return json(g ? { ...g, acknowledged: g.mutation === b.p_mutation } : null); }
     if (m === 'sync_page_write') { const old = pages.get(b.p_id); if ((old?.seq ?? null) !== b.p_expected) return json(null); const s = String(++rev); pages.set(b.p_id, { seq: s, mutation: b.p_mutation, deleted: b.p_body === null, body: b.p_body, data: { ...b.p_data, body_revision: s, has_body: b.p_body !== null } }); return json(s); }
-    if (m) { calls.push([m, b]); const o = B.rpc(m, b); if (net.lose === m) { net.lose = null; return route.abort('connectionreset'); } if (o === undefined) { unmocked.add(m); return json({}); } return o && o.status && o.body ? json(o.body, o.status) : json(o); }
+    if (m) { calls.push([m, b]); const o = B.rpc(m, b), late = net.late?.[m]; if (late) await new Promise(r => setTimeout(r, late)); /* คำตอบคิดไว้แล้วแต่ถึงช้า = ของเก่า */ if (net.lose === m) { net.lose = null; return route.abort('connectionreset'); } if (o === undefined) { unmocked.add(m); return json({}); } return o && o.status && o.body ? json(o.body, o.status) : json(o); }
     if (p === '/functions/v1/ai-task') { const t = (b.text || '').split('\n')[0]; return json({ note: '', tasks: t ? [{ title: t, subject: '', type: 'homework', due_date: '', due_time: '', details: '' }] : [] }); }
     const st = p.match(/^\/storage\/v1\/object\/(?:authenticated\/|public\/)?(?!list)([\w-]+)\/(.+)$/);
     if (st) {

@@ -682,9 +682,15 @@ function undoHere() {
   const id = ed.page.id, hs = ed.hist.get(id), was = hs?.u.at(-1);
   return async () => {
     if (!was) return;
-    if (ed.open && ed.page?.id === id) { if (hs.u.at(-1) === was) return undo(); hs.u.push(snap(ed.page)); ed.page = { ...ed.page, ...was }; setSel(null); return changed(); }
+    const open = ed.open && ed.hist.get(id) === hs; // สมุดเล่มเดิมที่ยังเปิดอยู่ (ปิดแล้วเปิดใหม่ = ประวัติคนละชุด ใช้ปุ่มเลิกทำของมันไม่ได้)
+    if (open && ed.page?.id === id) { if (hs.u.at(-1) === was) return undo(); hs.u.push(snap(ed.page)); ed.page = { ...ed.page, ...was }; setSel(null); return changed(); }
+    const here = ed.open && ed.page?.id === id; if (here) await flush();
     const p = S().pages.find(x => x.id === id); if (!p) return toast('หน้านี้ถูกลบไปแล้ว');
-    try { await app.store.savePage({ ...p, ...was }, true); if (hs.u.at(-1) === was) hs.u.pop(); toast('คืนหน้านั้นให้แล้ว'); } catch (e) { toast(saveError(e)); }
+    try {
+      const saved = await app.store.savePage({ ...p, ...was }, true);
+      if (here && ed.page?.id === id) { remember(); ed.savedPage = ed.page = G.settleZ(G.norm(saved)); setSel(null); redraw(); paintChrome(); }
+      else if (open) { if (hs.u.at(-1) === was) hs.u.pop(); else hs.u.push(snap(p)); } // วาดเพิ่มหลังล้าง = ยังกดเลิกทำกลับไปเอาได้
+      toast('คืนหน้านั้นให้แล้ว'); } catch (e) { toast(saveError(e)); }
   };
 }
 /* ---------- ประวัติ (เลิกทำ/ทำซ้ำ) แยกตามหน้า ---------- */

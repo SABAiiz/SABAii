@@ -237,10 +237,10 @@ function editView(root) {
     h('header.me5e-hd', h('button.me5e-x', { onclick: back }, 'ยกเลิก'), h('h1', 'แก้โปรไฟล์'), h('button.me5e-ok', { id: 'me-save', onclick: save }, 'บันทึก')),
     prev, acts, pick, cam,
     h('label.me5e-lb', { for: 'me-name' }, 'ชื่อเล่น'), nameIn,
-    h('p.me5e-note', '🔒 เพื่อนในห้องเห็นรูปและชื่อเล่นนี้ · ไฟ งาน และโน้ต ไม่มีใครเห็น'),
+    h('p.me5e-note', h('span', { html: ic('lock') }), ' เพื่อนในห้องเห็นรูปและชื่อเล่นนี้ · ไฟ งาน และโน้ต ไม่มีใครเห็น'),
     h('label.me5e-lb', { for: 'me-grade' }, 'ชั้นเรียน'), h('div.me6e-row', h('label', h('small', 'ชั้น'), grade), h('label', h('small', 'ห้อง'), room), h('label', h('small', 'เลขที่'), no)),
     h('label.me5e-lb', { for: 'me-full' }, 'ชื่อจริง (ไว้เขียนหัวงาน)'), full,
-    h('p.me5e-note', '🔒 ชั้น เลขที่ และชื่อจริง เห็นคนเดียว · หน้าฉันมีปุ่มคัดลอกหัวงาน เช่น ตอนตั้งชื่อไฟล์ส่งครู')));
+    h('p.me5e-note', h('span', { html: ic('lock') }), ' ชั้น เลขที่ และชื่อจริง เห็นคนเดียว · หน้าฉันมีปุ่มคัดลอกหัวงาน เช่น ตอนตั้งชื่อไฟล์ส่งครู')));
 }
 
 /** โน้ตทั้งหมดของวิชาเดียว · แตะ = เปิดงานของโน้ตนั้น */

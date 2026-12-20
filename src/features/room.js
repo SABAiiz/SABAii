@@ -4,7 +4,7 @@
 //   หลังบ้าน: supabase/migrations/20261130_0006_rooms.sql (room_mine · room_create · room_join · room_view · room_card_*)
 //   0.24.1 ออนไลน์แบบสด: data/live.js (Supabase Realtime presence) — เปิดแอปอยู่ = จุดเขียวทันที ปิดแอป = เทา · มีคนเพิ่ม/ติ๊กการ์ด = เพื่อนเห็นทันที
 //   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · 0.25 หน้าโปรไฟล์ (features/profile.js) · 0.26 อ่านด้วยกัน (features/study.js)
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, enterPress, keepTyping, inlineCheck, floatLabel, glide, odo } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, modalNow, modalOpen, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, enterPress, keepTyping, inlineCheck, floatLabel, glide, odo } from '../ui/kit.js';
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 // 0.66 ไม่มีอ่านด้วยกัน (ห้องนั่งด้วยกัน) แล้ว — เจ้าของ: "ลบหน้านั่งด้วยกันออก" · features/study.js ไม่ได้ต่อเข้าห้องแล้ว (เก็บไฟล์ไว้)
@@ -48,7 +48,7 @@ const isHead = () => myRole() === 'head'; // ตกแต่งห้อง (โ
 const canManage = m => !m.me && (myRole() === 'head' || (myRole() === 'mod' && ['scribe', 'member'].includes(roleOf(m))));
 const stateOf = c => c.state || 'live';
 const ONLINE_MS = 15 * 60e3;
-const rm = { rooms: null, cur: null, view: null, lane: 'todo', tab: (() => { try { return sessionStorage.getItem('sabaii.rmtab') || 'feed'; } catch { return 'feed'; } })(), loading: false, err: '', at: 0, root: null, seen: null };
+const rm = { rooms: null, cur: null, view: null, lane: 'todo', tab: (() => { try { return sessionStorage.getItem('sabaii.rmtab') || 'feed'; } catch { return 'feed'; } })(), loading: false, err: '', at: 0, root: null, seen: null, edits: 0 };
 let live = null;
 const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => rerender(), onState: up => { if (up && live?.dropped) { live.dropped = false; rm.at = 0; load(true); chatBack(); } else if (!up && live) live.dropped = true; rerender(); }, onCards: () => { rm.at = 0; load(true); }, onCast: (e, p) => chatCast(e, p) });
 /** เปิดแอป (main.js) → ต่อช่องสดของห้องที่อยู่ เพื่อนเห็นว่าเราออนไลน์แม้ไม่ได้เปิดแท็บห้อง */
@@ -207,7 +207,7 @@ async function load(force = false) {
   if (!force && Date.now() - Math.max(rm.at, rm.failAt || 0) < 20e3) return;
   // 0.53.56 (รีวิว) บอกครั้งเดียวพอ — เดิมวาดใหม่ทุกครั้ง: วาด → load → วาด … วนจนสแต็กล้น
   if (!cloud()?.user()) { if (rm.err !== 'ต้องเข้าสู่ระบบก่อน') { rm.err = 'ต้องเข้าสู่ระบบก่อน'; rm.off = rm.retry = false; rerender(); } return; }
-  rm.loading = true; rm.again = false;
+  rm.loading = true; rm.again = false; const edits = rm.edits;
   const bar = !!rm.view && onRoom(); // 0.52 หน้าห้องโชว์ของเดิมอยู่ → แถบบางบนสุดบอกว่ากำลังโหลดของใหม่
   if (bar) topBusy(true);
   try {
@@ -222,6 +222,7 @@ async function load(force = false) {
     if (id !== rm.cur) showRoom(id);
     getLive().room(id);
     const v = !id ? null : early?.room?.id === id ? early : await cloud().rpc('room_view', { p_room: id });
+    if (rm.cur === id && rm.view && edits !== rm.edits) { rm.again = true; return; } // มีการแก้ระหว่างโหลด คำตอบนี้อาจเก่ากว่าที่จอโชว์ → ไม่ทับ โหลดใหม่
     if (id) seenViews.set(id, v);
     if (rm.cur !== id) { rm.again = true; return; } // ระหว่างรอ ผู้ใช้สลับไปห้องอื่นแล้ว → ไม่ทับ โหลดห้องใหม่ต่อ
     rm.view = v;
@@ -279,6 +280,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 setInterval(() => { if (document.visibilityState === 'visible' && onRoom()) load(true); }, 30e3);
 
 async function call(name, body, okMsg) {
+  rm.edits++; // โหลดห้องที่ขอไว้ก่อนหน้านี้ = ของเก่า (ดู load)
   try {
     const r = await cloud().rpc(name, body); // 0.53.69 ปุ่มที่แตะหมุน/ล็อกระหว่างรอ: ทำที่ cloud.rpc ให้ทั้งแอปแล้ว
     if (okMsg) toast(okMsg);
@@ -286,6 +288,11 @@ async function call(name, body, okMsg) {
     return r ?? true;
   }
   catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'ทำไม่สำเร็จ ลองอีกครั้ง'); return null; }
+  finally { rm.edits++; }
+}
+/** เขียนค่าที่เพิ่งเปลี่ยนลงห้องก้อนที่หน้าจอใช้อยู่จริง · ระหว่างรอผู้ใช้ยืนยัน/รอเซิร์ฟเวอร์ ห้องอาจโหลดรอบใหม่ไปแล้ว ก้อนที่ปุ่มจำไว้ = ก้อนเก่า (0.73.0 เปลี่ยนรหัสเชิญแล้วคิวอาร์โชว์รหัสเก่า) */
+function patchRoom(room, patch) {
+  for (const r of new Set([room, rm.view?.room, seenViews.get(room.id)?.room])) if (r?.id === room.id) Object.assign(r, patch);
 }
 // 0.53.69 เจ้าของ: "ระหว่างเปลี่ยนปุ่มทำให้มีการโหลด จะได้ไม่ค้าง" → เริ่มโหลดทันที (เดิมรอบันทึกค่าก่อน) · ชิปหมุน + กระดานเดิมจางและกดไม่ได้จนของใหม่มา
 const pickRoom = async id => { rm.switching = id; showRoom(id); rerender(); load(true); await app.store.setPref('room_id', id); };
@@ -926,9 +933,10 @@ function createSheet() {
   const nameOk = inlineCheck(inp, v => v.trim() ? '' : 'ตั้งชื่อห้องก่อน');
   const go = async () => {
     if (!nameOk.ok()) return;
+    const sheet = modalNow();
     const r = await call('room_create', { p_name: inp.value.trim(), p_kind: kind });
     if (!r) return;
-    closeModal(); await exitSettings(); rm.lane = 'todo'; await pickRoom(r.id); inviteSheet(r);
+    sheet?.close(true); await exitSettings(); rm.lane = 'todo'; await pickRoom(r.id); if (!modalOpen()) inviteSheet(r);
   };
   enterPress(inp, () => document.getElementById('rm-create-go'));
   openModal({ title: 'สร้างห้อง', body: h('div', h('p.rm-grp', 'ห้องนี้ใช้ทำอะไร'), types, floatLabel(inp, 'ชื่อห้อง'), nameOk.err, counter(inp), h('p.muted', 'สร้างแล้วส่งรหัสให้เพื่อนในกลุ่ม LINE')), foot: h('button.btn.primary', { id: 'rm-create-go', onclick: go }, 'สร้างห้อง') });
@@ -939,9 +947,10 @@ function joinSheet(pre = '') {
   const codeOk = inlineCheck(inp, v => v.length === 6 ? '' : `รหัสห้องมี 6 ตัว ตอนนี้ใส่ ${v.length} ตัว`);
   const go = async () => {
     if (!codeOk.ok()) return;
+    const sheet = modalNow();
     const r = await call('room_join', { p_code: inp.value });
     if (!r) return;
-    closeModal(); await exitSettings(); toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id);
+    sheet?.close(true); await exitSettings(); toast(`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id);
   };
   enterPress(inp, () => document.getElementById('rm-join-go'));
   openModal({ title: pre ? 'เข้าห้องที่เพื่อนชวน' : 'เข้าห้องด้วยรหัส', body: h('div', floatLabel(inp, 'รหัส 6 ตัว', 'mid'), codeOk.err, h('p.muted', pre ? 'เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย' : 'ขอรหัสจากเพื่อนในห้อง (อยู่ในไอคอนคิวอาร์ มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ')), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, 'เข้าห้อง') });
@@ -1063,7 +1072,7 @@ function settingsView(root) {
     const until = await call('room_snooze', { p_room: room.id, p_minutes: min }, min ? null : 'เปิดแจ้งเตือนห้องนี้แล้ว');
     await settle;
     if (until === null) return flip(!!snoozed);
-    room.my_snooze = min ? until : null; if (min) toast(`พักห้องนี้ถึง ${hhmm(until)} · ไม่เด้งอะไรเลย`);
+    patchRoom(room, { my_snooze: min ? until : null }); if (min) toast(`พักห้องนี้ถึง ${hhmm(until)} · ไม่เด้งอะไรเลย`);
     rerender();
   };
   put(root,
@@ -1115,7 +1124,7 @@ function notifyBox(room) {
   const r = rm.view.room, box = h('div.rm-nbox.enter');
   setTimeout(() => box.classList.remove('enter'), 900); // 0.53.34 เปิดกล่องครั้งแรก = ทยอยโผล่ทีละแถว (วาดใหม่ทีหลังไม่เล่นซ้ำ)
   const swapTip = (el, text) => { el.textContent = text; el.classList.remove('tip-in'); void el.offsetWidth; el.classList.add('tip-in'); };
-  const sync = (k, v) => { r[k] = v; };
+  const sync = (k, v) => { r[k] = v; patchRoom(room, { [k]: v }); };
   const paint = () => {
     const tip = h('p.rm-tip', NOTIFY_TIP[r.my_notify || 'all']), ctip = h('p.rm-tip', CHAT_TIP[r.my_chat_notify || 'mention']);
     const snoozed = r.my_snooze && new Date(r.my_snooze) > new Date();
@@ -1183,7 +1192,7 @@ function renameSheet() {
   const room = rm.view?.room; if (!room) return;
   const inp = h('input.field', { id: 'rm-rename', maxlength: 40, value: room.name, 'aria-label': 'ชื่อห้อง', autocomplete: 'off' });
   const nameOk = inlineCheck(inp, v => v.trim() ? '' : 'ต้องมีชื่อห้อง');
-  const go = async () => { if (!nameOk.ok()) return; if (await call('room_rename', { p_room: room.id, p_name: inp.value.trim() }, 'เปลี่ยนชื่อห้องแล้ว')) { closeModal(); live?.cardsChanged(); load(true); } };
+  const go = async () => { if (!nameOk.ok()) return; const sheet = modalNow(); if (await call('room_rename', { p_room: room.id, p_name: inp.value.trim() }, 'เปลี่ยนชื่อห้องแล้ว')) { sheet?.close(true); live?.cardsChanged(); load(true); } };
   enterPress(inp, () => document.getElementById('rm-rename-go'));
   openModal({ title: 'เปลี่ยนชื่อห้อง', body: h('div', floatLabel(inp, 'ชื่อห้อง'), nameOk.err, counter(inp)), foot: h('button.btn.primary', { id: 'rm-rename-go', onclick: go }, 'บันทึก') });
   setTimeout(() => inp.select(), 300);
@@ -1193,7 +1202,7 @@ async function resetCode() {
   closeModal();
   if (!await confirmBox({ title: 'เปลี่ยนรหัสเชิญ?', body: 'รหัสเดิมจะใช้เข้าห้องไม่ได้แล้ว แต่คนที่อยู่ในห้องยังอยู่เหมือนเดิม', ok: 'เปลี่ยนรหัส' })) return;
   const code = await call('room_code_reset', { p_room: room.id }, 'ได้รหัสใหม่แล้ว');
-  if (code) { room.code = code; inviteSheet(room); load(true); }
+  if (code) { patchRoom(room, { code }); inviteSheet(room); load(true); }
 }
 /** หัวห้อง/ผู้ดูแล: แตะ ⋯ ที่สมาชิก → ยศ · ปิดสิทธิ์เพิ่มการ์ด · เอาออก · (หัวห้อง) ตั้งเป็นหัวห้อง */
 function memberActions(m) {
@@ -1443,6 +1452,7 @@ function editSheet(c) {
     if (!titleOk.ok()) return;
     if (ev && !date.value) { toast('นัดต้องมีวัน'); date.focus(); return; }
     if (!dirty()) { closeModal(true); return; }
+    const sheet = modalNow();
     if (mainDirty()) {
       const ok = await call('room_card_edit', { p_card: c.id, p_title: t, p_subject: picked || null, p_due: date.value || null,
         p_time: ev ? timeIn.value || null : null, p_place: ev ? placeIn.value.trim() || null : null });
@@ -1450,7 +1460,7 @@ function editSheet(c) {
     }
     if (noteDirty()) { if (!await saveNote(c.id, noteIn.value.trim())) return; c.note = noteIn.value.trim() || null; }
     Object.assign(c, { title: t, subject: picked || null, due_date: date.value || null, edited_at: new Date().toISOString() });
-    closeModal(true);
+    sheet?.close(true);
     const synced = await syncCard(c);
     toast(synced ? 'แก้การ์ดแล้ว · งานในงานฉันเปลี่ยนตามด้วย' : 'แก้การ์ดแล้ว เพื่อนเห็นของใหม่ทันที');
     load(true);
@@ -1678,6 +1688,7 @@ function addSheet() {
     if (ckind === 'event' && !date.value) { toast('นัดต้องมีวัน'); date.focus(); return; }
     const pend = myRole() === 'member' && kind !== 'group';
     if (!await ensureTerms()) return; // 0.41 ยังไม่ยอมรับข้อตกลง = ยังโพสต์ไม่ได้
+    const sheet = modalNow();
     setBusy(true);
     try {
     let photo = null, tint = null;
@@ -1691,7 +1702,7 @@ function addSheet() {
     const id = await call('room_card_add', body, pend ? 'เพิ่มแล้ว · รอเพื่อนยืนยัน 2 คน' : null);
     if (!id) { unsure = true; return; }
     if (noteIn.value.trim()) await saveNote(id, noteIn.value.trim());
-    closeModal(); rm.lane = 'todo'; load(true);
+    sheet?.close(true); rm.lane = 'todo'; load(true);
     if (!pend) { const done = `เพิ่ม${ckind === 'event' ? 'นัด' : 'การ์ด'}ให้ ${room.name} แล้ว`, rt = await reachText(id); toast(rt ? `${done} · ${rt}` : done); }
     } finally { setBusy(false); }
   };
@@ -1723,6 +1734,6 @@ function addSheet() {
     kind === 'group' ? [h('p.rm-grp', 'ใครทำ (เลือกได้หลายคน · ไม่เลือกก็ได้)'), ownChips] : '',
     shotBox, kind === 'class' ? [h('p.rm-grp', 'รู้มาจากไหน'), srcs] : '', dupBox,
     h('p.rm-tip', tip)),
-    foot: goBtn, onClose: () => ai.stop() });
+    isDirty: () => !!(title.value.trim() || noteIn.value.trim() || shot), foot: goBtn, onClose: () => ai.stop() });
   setTimeout(() => title.focus(), 300);
 }

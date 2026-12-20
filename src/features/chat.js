@@ -6,7 +6,7 @@
 //   · ปุ่มถามสำเร็จรูป 1 แตะ · ถาม "ส่งวันไหน/ใครเสร็จ" → แอปตอบจากการ์ดให้เอง
 //   · อีโมจิใต้ข้อความ · ส่งรูป · แก้ไข/ลบ · "… กำลังพิมพ์" · เลขยังไม่อ่าน + เลข @ ถึงฉัน · หัวห้อง/ผู้ดูแลลบข้อความใครก็ได้ เพิ่ม/แก้ช่องได้
 //   หลังบ้าน: supabase/migrations/20261202_0014_room_chat.sql (room_chat_* · room_channel_*) · ส่งสดผ่านช่องเดียวกับห้อง (data/live.js: broadcast "chat" / "typing")
-import { h, ic, icon, put, overSkel, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, counter, enterPress, inlineCheck, floatLabel } from '../ui/kit.js';
+import { h, ic, icon, put, overSkel, toast, openModal, closeModal, modalNow, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, counter, enterPress, inlineCheck, floatLabel } from '../ui/kit.js';
 import { smallPhoto } from '../data/cloud.js';
 import { pickImage, prepareImage } from './images.js';
 import { viewPhoto } from './add.js';
@@ -58,9 +58,10 @@ const drafts = new Map();
 const boxEl = () => ch.el?.querySelector('#ch-in') || null;
 function stow() {
   const id = ch.box; if (!id) return;
-  const ta = boxEl(), text = ta ? (ta.dataset.edit ? ch.held || '' : ta.value) : ch.next || ''; // กำลังแก้ข้อความเก่าอยู่ = เก็บของที่พิมพ์ค้างไว้ก่อนกดแก้
+  const ta = boxEl(); if (ta?.dataset.edit) ch.reply = ch.heldReply || null;
+  const text = ta ? (ta.dataset.edit ? ch.held || '' : ta.value) : ch.next || ''; // กำลังแก้ข้อความเก่าอยู่ = เก็บของที่พิมพ์ค้างไว้ก่อนกดแก้
   if (text.trim() || ch.shot) drafts.set(id, { text, shot: ch.shot, reply: ch.reply, ask: ch.ask }); else drafts.delete(id);
-  ch.box = null; ch.shot = ch.reply = ch.edit = null; ch.ask = false; ch.held = ch.next = '';
+  ch.box = null; ch.shot = ch.reply = ch.edit = null; ch.ask = false; ch.held = ch.next = ''; ch.heldReply = null;
 }
 function unstow(id) {
   const d = drafts.get(id) || {}, ta = boxEl();
@@ -68,7 +69,7 @@ function unstow(id) {
   if (ta) { ta.value = ch.next; delete ta.dataset.edit; ch.next = ''; }
 }
 /** จบการแก้ข้อความเก่า → ของที่พิมพ์ค้างไว้ก่อนแก้กลับมา */
-function endEdit(ta = boxEl()) { ch.edit = null; if (ta?.dataset.edit) { ta.value = ch.held || ''; delete ta.dataset.edit; } ch.held = ''; }
+function endEdit(ta = boxEl()) { ch.edit = null; if (ta?.dataset.edit) { ta.value = ch.held || ''; delete ta.dataset.edit; ch.reply = ch.heldReply || null; } ch.held = ''; ch.heldReply = null; }
 onBlocks(() => { if (ch.open) { ch.msgs.delete(ch.cur); loadMsgs(); } });
 
 /* ---------------------------------------------------------------- ข้อมูล */
@@ -668,7 +669,7 @@ const emojiOnly = m => {
 /** ลิงก์กดได้ · @ชื่อเพื่อน เป็นป้ายสี (ของฉัน = เด่นกว่า) — ข้อความผู้ใช้เป็น text node เสมอ */
 function richText(s) {
   const names = (ctx.view()?.members || []).map(m => m.name).filter(Boolean).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const re = new RegExp(`(https?://[^\\s<]+${names.length ? `|@(?:${names.join('|')})` : ''})`, 'g');
+  const re = new RegExp(`(https?://[^\\s<฀-๿]*[^\\s<฀-๿.,;:!?)\\]}"']${names.length ? `|@(?:${names.join('|')})` : ''})`, 'g');
   const myName = ctx.view()?.members.find(m => m.me)?.name;
   return String(s).split(re).map((part, i) => {
     if (i % 2 === 0) return part;
@@ -843,13 +844,15 @@ export async function replyToCard(card, text) {
 }
 function giveBack(msg) {
   const back = { text: msg.body || '', shot: msg.shot || null, reply: msg.reply || null, ask: !!msg.q };
-  if (ch.box === msg.chan) { const ta = boxEl(); if (ta && !ta.value.trim() && !ta.dataset.edit && !ch.shot) { ta.value = back.text; ch.shot = back.shot; ch.reply = back.reply; ch.ask = back.ask; } }
-  else if (!drafts.has(msg.chan)) drafts.set(msg.chan, back);
+  if (ch.box === msg.chan) { const ta = boxEl(); if (ta && !ta.value.trim() && !ta.dataset.edit && !ch.shot) { ta.value = back.text; ch.shot = back.shot; ch.reply = back.reply; ch.ask = back.ask; return true; } }
+  else if (!drafts.has(msg.chan)) { drafts.set(msg.chan, back); return true; }
+  return false; // ในช่องมีของใหม่อยู่แล้ว = ข้อความเดิมค้างในแชทแบบ "แตะเพื่อลองใหม่" ไม่ทิ้ง
 }
 /** ส่งแล้วเน็ตหลุดก่อนได้คำตอบ = ไม่รู้ว่าถึงหรือยัง → ก่อนส่งซ้ำดูก่อนว่าเซิร์ฟเวอร์มีข้อความนี้ของเราแล้วไหม (เดิมกดส่งใหม่ = ข้อความซ้ำ) */
+const claimed = new Set(); // ข้อความบนเซิร์ฟเวอร์ที่จับคู่กับของในเครื่องแล้ว (ส่งคำเดียวกันสองครั้งตอนออฟไลน์ = สองข้อความ ไม่ใช่อันเดียว)
 async function alreadySent(msg) {
   const list = await cloud().rpc('room_chat_list', { p_channel: msg.chan, p_before: null, p_limit: 50 });
-  return (Array.isArray(list) ? list : []).find(m => m.by === me() && (m.body || '') === (msg.body || '') && !!m.photo === !!msg.shot && Date.parse(m.at) > Date.parse(msg.at) - 60e3 && (m.reply?.id || null) === (msg.reply?.id || null) && !msg.known.has(m.id)) || null;
+  return (Array.isArray(list) ? list : []).find(m => m.by === me() && (m.body || '') === (msg.body || '') && !!m.photo === !!msg.shot && Date.parse(m.at) > Date.parse(msg.at) - 60e3 && (m.reply?.id || null) === (msg.reply?.id || null) && !msg.known.has(m.id) && !claimed.has(m.id)) || null;
 }
 async function deliver(msg) {
   msg.failed = false;
@@ -858,7 +861,7 @@ async function deliver(msg) {
     let photo = null;
     if (msg.shot) { photo = msg.uploaded ||= await cloud().uploadRoomPhoto(msg.room || ch.room, msg.shot.blob, msg.shot.small); pics.set(photo + '#s', Promise.resolve(msg.local)); pics.set(photo, Promise.resolve(msg.local)); }
     const out = (msg.unsure && await alreadySent(msg)) || await cloud().rpc('room_chat_send', { p_channel: msg.chan, p_body: msg.body, p_photo: photo, p_reply: msg.reply?.id || null, p_mentions: msg.mentions, p_q: !!msg.q });
-    if (out?.id) ch.shown.add(out.id);
+    if (out?.id) { ch.shown.add(out.id); claimed.add(out.id); }
     const list = ch.msgs.get(msg.chan) || [];
     ch.msgs.set(msg.chan, list.some(x => x.id === out?.id) ? list.filter(x => x !== msg) : list.map(x => x === msg ? { ...out, local: msg.local } : x));
     ctx.live()?.cast('chat', { ch: msg.chan });
@@ -866,7 +869,7 @@ async function deliver(msg) {
   } catch (e) {
     msg.failed = true; if (!e.status || e.status >= 500) msg.unsure = true;
     toast(e.offline ? 'ส่งไม่ได้ ต่อเน็ตก่อนนะ' : e.message || 'ส่งไม่สำเร็จ');
-    if (!e.offline && e.status && e.status < 500) { const list = ch.msgs.get(msg.chan) || []; ch.msgs.set(msg.chan, list.filter(x => x !== msg)); giveBack(msg); } // ถูกปฏิเสธ (ช่องล็อก/ส่งเร็วไป) = ไม่ต้องค้างในแชท แต่ของที่พิมพ์กลับไปอยู่ในช่อง
+    if (!e.offline && e.status && e.status < 500) { const list = ch.msgs.get(msg.chan) || []; if (giveBack(msg)) ch.msgs.set(msg.chan, list.filter(x => x !== msg)); } // ถูกปฏิเสธ (ช่องล็อก/ส่งเร็วไป) = ไม่ต้องค้างในแชท แต่ของที่พิมพ์กลับไปอยู่ในช่อง
   }
   if (ch.open && msg.chan === ch.cur) draw();
 }
@@ -901,7 +904,7 @@ function actions(m) {
     m.body ? item('คัดลอก', 'copy', async () => { try { await navigator.clipboard.writeText(m.body); toast('คัดลอกแล้ว'); } catch { toast('คัดลอกไม่ได้'); } }) : '',
     // 0.65 ข้อความที่เพื่อนบอกว่าครูสั่งอะไร → เปิดกล่องพิมพ์งานพร้อมข้อความนี้ · AI แยกงาน เติมวิชา วันส่ง รายละเอียดให้ (ออฟไลน์ = ตัวแกะในเครื่อง)
     m.body?.trim().length >= 3 ? item('เพิ่มเป็นงาน', 'plus', async () => { const { addTask } = await import('./add.js'); addTask('text', m.body.trim(), { ai: true }); }) : '',
-    mine ? item('แก้ไข', 'edit', () => { const was = boxEl(); if (was && !was.dataset.edit) ch.held = was.value; ch.edit = m; ch.reply = null; draw(); const ta = ch.el?.querySelector('#ch-in'); if (ta) { ta.value = m.body || ''; ta.dataset.edit = '1'; ta.focus(); ta.oninput(); } }) : '',
+    mine ? item('แก้ไข', 'edit', () => { const was = boxEl(); if (was && !was.dataset.edit) { ch.held = was.value; ch.heldReply = ch.reply; } ch.edit = m; ch.reply = null; draw(); const ta = ch.el?.querySelector('#ch-in'); if (ta) { ta.value = m.body || ''; ta.dataset.edit = '1'; ta.focus(); ta.oninput(); } }) : '',
     mine || mod ? item(mine ? 'ยกเลิกการส่ง' : 'ลบข้อความ (ผู้ดูแล)', 'trash', () => remove(m), '.danger') : '',
     !mine && m.by ? item('รายงาน', 'flag', () => reportSheet({ kind: 'message', id: m.id, who: { id: m.by, name: nameOf(m.by) }, onDone: r => { if (r?.hidden) loadMsgs(); } }), '.danger') : '',
     !mine && m.by ? item(`บล็อก ${nameOf(m.by)}`, 'block', () => setBlock({ id: m.by, name: nameOf(m.by) }, true), '.danger') : '',
@@ -971,6 +974,7 @@ function chanEdit(c) {
   tip.textContent = fixed ? `${roleWord('head')}ตั้งไว้ · แก้ได้เฉพาะ${roleWord('head')}` : tipOf(who);
   const go = async () => {
     const name = clean(inp.value); if (!nameOk.ok()) return;
+    const sheet = modalNow();
     try {
       let id = c?.id;
       await whileBusy(async () => { // 0.53.69 ปุ่มบันทึกหมุน/กดซ้ำไม่ได้ระหว่างรอ (2–3 คำสั่งต่อกัน)
@@ -978,7 +982,7 @@ function chanEdit(c) {
         else { id = await cloud().rpc('room_channel_add', { p_room: ch.room, p_name: name, p_locked: false }); if (id) ch.cur = id; }
         if (id && !fixed && who !== (c ? postOf(c) : 'all')) await cloud().rpc('room_channel_post_role', { p_channel: id, p_role: who });
       });
-      closeModal(); toast(c ? 'แก้หัวข้อแล้ว' : `เพิ่มหัวข้อ ${name} แล้ว`); cast(); await loadChans(); if (!c) enter(ch.cur); else draw();
+      sheet?.close(true); toast(c ? 'แก้หัวข้อแล้ว' : `เพิ่มหัวข้อ ${name} แล้ว`); cast(); await loadChans(); if (!c) enter(ch.cur); else draw();
     } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'ทำไม่สำเร็จ'); }
   };
   enterPress(inp, () => document.getElementById('ch-cgo'));

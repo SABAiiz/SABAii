@@ -55,6 +55,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('ถ่ายแล้ว: เห็นรูปก่อน · ถ่ายใหม่ได้', await page.locator('.cm-still').isVisible() && await page.locator('#cam-again').isVisible());
   await page.click('#cam-again'); await wait(300); await page.click('#cam-shut'); await page.click('#cam-use');
   await page.waitForSelector('#add-text', { timeout: 8000 }).catch(() => {});
+  await page.waitForSelector('#cam', { state: 'detached', timeout: 3000 }).catch(() => {}); // กล้องจางออกขณะกล่องเลื่อนขึ้น → รอจนหายจริง (ไม่หาย = ตก)
   check('ถ่ายแล้ว: กล้องปิด · กล่องเพิ่มงานเปิดพร้อมรูป', (await page.locator('#cam').count()) === 0 && await page.locator('#add-text').isVisible() && (await page.getAttribute('#add-text', 'aria-label')) === 'ชื่องาน (ไม่ใส่ก็ได้)' && await page.locator('.modal .preview').isVisible()); // 0.56.4 มีรูปแล้ว = ไม่ต้องพิมพ์ชื่อ · 0.57.14 ชื่อช่องเป็นป้ายลอย (ไม่ใช่ placeholder)
   const live = await page.evaluate(() => [...document.querySelectorAll('video')].some(v => v.srcObject?.getTracks?.().some(t => t.readyState === 'live')));
   check('ถ่ายแล้ว: ปิดกล้องจริง (ไม่มีกล้องค้าง)', !live);
