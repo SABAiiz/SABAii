@@ -7370,6 +7370,19 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 .me6e-row small { font: 600 11.5px var(--disp); color: var(--text-2); padding-left: 4px; }
 .me6e-sel, .me6e-in { width: 100%; background: #fff; box-shadow: inset 0 0 0 1.5px #E3E8F0; }
 .me6-wkh small.no { color: var(--text-2); font-weight: 600; }
+/* 0.77 ยกระดับหน้าฉัน (โครงเดิม): งานถัดไป + วงติ๊กส่งใต้วงสัปดาห์นี้ */
+.me7-next { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-top: 13px; border-top: 1.5px solid #EEF1F6; }
+.me7-tt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+.me7-tt small { font: 700 12.5px var(--disp); color: #E8590C; }
+.me7-tt b { display: flex; align-items: center; gap: 7px; font: 700 15.5px var(--disp); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me7-tt b em { flex: none; width: 9px; height: 9px; border-radius: 3px; }
+.me7-tt span { font: 600 12.5px var(--disp); color: var(--text-2); }
+.me7-tick { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: transparent; box-shadow: inset 0 0 0 2.5px #C9D1DF; transition: background .2s, box-shadow .2s, color .2s; }
+.me7-tick svg { width: 21px; height: 21px; stroke-width: 3; }
+.me7-tick:active { transform: scale(.93); }
+.me7-tick.on { background: #FF8A3D; box-shadow: none; color: #fff; }
+.me7-next.ok { font: 700 14.5px var(--disp); color: #1E8A52; gap: 8px; }
+.me7-next.ok i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #E3F6EC; } .me7-next.ok svg { width: 14px; height: 14px; stroke-width: 3; }
 
 /* 0.60.1 กล่องเชื่อมวิดเจ็ต Android: ตัวอย่างวิดเจ็ตบนพื้นหน้าจอโฮม (งานจริงของผู้ใช้) + 3 ข้อ + ปุ่มเดียว
    0.60.2 หน้าตาเดียวกับวิดเจ็ตจริง: โลโก้จริง · กรมท่า #0A2C75 + ฟ้าไฟฟ้า #0062FF จากโลโก้ · วงกลม/จุดสีวิชา · ป้ายวันนี้แดงทึบ */
@@ -7861,3 +7874,29 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 /* 0.72.3 วิชาของฉัน: เหลือจุดลากอย่างเดียว · ลูกศรขึ้นลงซ่อนจากตา (ยังกดด้วยคีย์บอร์ด/โปรแกรมอ่านจอได้ โผล่ตอนโฟกัส) */
 .subjrow .sj-mv:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .rt-photo small:empty { display: none; }
+
+/* 0.78 หน้าฉันโครงใหม่: โปรไฟล์แถวนอน · การ์ดไฟรวม (ไฟติดกัน + สูงสุด + สัปดาห์นี้ + งานถัดไป) · 2 สถิติ · โน้ต · ทางลัดตั้งค่า */
+.me8-pro { margin-top: 12px; padding: 16px 14px 14px; }
+.me8-pro-row { display: flex; align-items: center; gap: 14px; }
+.me8-pro .me5-av { width: 68px; height: 68px; font-size: 62px; }
+.me8-who { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.me8-who .me5-name { font-size: 22px; max-width: 100%; }
+.me8-who .me6-cls { margin-top: 0; padding: 4px 11px; font-size: 13px; }
+.me8-pro .me6-pen { position: static; flex: none; }
+.me8-pro .me6-head { margin-top: 14px; }
+.me8-fire { margin-top: 12px; padding-top: 14px; }
+.me8-fh { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 12px; text-align: left; }
+.me8-fh > span { display: flex; flex-direction: column; }
+.me8-fh b { font: 800 30px/1.05 Inter, var(--disp); color: var(--ink); }
+.me8-fh small { font: 600 13px var(--disp); color: var(--text-2); }
+.me8-fi { width: 48px; height: 48px; border-radius: 15px; } .me8-fi svg { width: 26px; height: 26px; }
+.me8-best { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px 6px 9px; border-radius: 99px; background: #EFE8FD; color: #6B35C2; font: 700 13px var(--disp); font-style: normal; }
+.me8-best svg { width: 16px; height: 16px; fill: #B79BF0; }
+.me8-st { margin-top: 10px; }
+.me8-set { box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -4px 0 #E6E9F2; }
+.me8-set .list-btn:last-child { border-bottom: 0; }
+.me8 { padding-bottom: 8px; }
+/* โน้ตแยกวิชาเป็นแถวเลื่อนข้าง (ตั้งค่าไม่ไปอยู่ไกลสุดหน้า) · เห็นใบที่ 3 โผล่ = รู้ว่าเลื่อนได้ */
+.me8-shelf { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 2px; scroll-padding: 0 16px; scrollbar-width: none; }
+.me8-shelf::-webkit-scrollbar { display: none; }
+.me8-shelf .me6-sj { flex: 0 0 40%; scroll-snap-align: start; }

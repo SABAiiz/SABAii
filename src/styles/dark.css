@@ -3030,6 +3030,14 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #3D4761; }
 .me6e-row small { color: var(--text-2-f); }
 .me6e-sel, .me6e-in { background: #13161D; box-shadow: inset 0 0 0 1.5px #1E2530; }
 .me6-wkh small.no { color: var(--text-2-f); }
+.me7-next { border-top: 1.5px solid #20242E; }
+.me7-tt small { color: #FA946C; }
+.me7-tt b { color: var(--ink-f); }
+.me7-tt span { color: var(--text-2-f); }
+.me7-tick { color: transparent; box-shadow: inset 0 0 0 2.5px #1C2535; }
+.me7-tick.on { background: #FF8A3D; box-shadow: none; color: #fff; }
+.me7-next.ok { color: #68CB8E; }
+.me7-next.ok i { background: #19241F; }
 .modal:has(.wl-box) .mhead h2 { color: var(--text-2-f); }
 .wl-stage { background: #324671; }
 .wl-widget { background: #13161D; box-shadow: 0 10px 24px rgba(0,0,0,0.315); color: #E5EAF4; }
@@ -3278,6 +3286,12 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 #page .me6-stat.zero b { color: #979BA2; }
 #page .me6-wk small, #page .me6-wk i.fu { color: #A6AAB2; }
 .ftool small { color: inherit; }
+.me8-fh b { color: var(--ink-f); }
+.me8-fh small { color: var(--text-2-f); }
+.me8-best { background: #292530; color: #C8B8FE; }
+.me8-best svg { fill: #BDA1F6; }
+.me8-set { box-shadow: inset 0 0 0 2px #202431, inset 0 -4px 0 #202431; }
+.me8-set .list-btn:last-child { border-bottom: 0; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3388,3 +3402,12 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .rsw-ic { background: color-mix(in oklab, var(--c, #D9E7FF) 20%, #161C2C); color: color-mix(in oklab, var(--c, #D9E7FF) 55%, #FFFFFF); }
 /* 8 สตอรี่ (หน้าจอมืดอยู่แล้วทั้งสองธีม): ปุ่ม "+ ใส่งานฉัน" สีขาวถูกแปลงเป็นดำ → เหลือแต่ปุ่มเทา ดูเหมือนกดไม่ได้ · คืนเป็นขาวแบบธีมสว่าง */
 .sy-mine { background: #fff; color: #0B1B4D; }
+/* 0.77 หน้าฉัน งานถัดไป */
+.me7-next { border-top-color: #202431; }
+.me7-tick { box-shadow: inset 0 0 0 2.5px #3A4152; }
+.me7-next.ok { color: #68CB8E; } .me7-next.ok i { background: #1E2A24; }
+/* 0.78 หน้าฉัน */
+.me8-fh b { color: var(--ink-f); }
+.me8-fh small { color: var(--text-2-f); }
+.me8-best { background: #292530; color: #C8B8FE; } .me8-best svg { fill: #BDA1F6; }
+.me8-set { box-shadow: inset 0 0 0 2px #202431, inset 0 -4px 0 #202431; }
