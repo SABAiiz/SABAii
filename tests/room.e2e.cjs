@@ -566,7 +566,7 @@ async function main() {
 
   // สมุดยังอยู่ (เปิดจากหน้าฉัน)
   await navTo('me'); await wait(500); // 0.73 ตั้งค่า (รวมสมุด) อยู่บนหน้าฉันเลย
-  await page.locator('.list-btn', { hasText: 'สมุดจด · โปรเจกต์' }).click(); await wait(600);
+  await page.locator('.me10-row', { hasText: 'สมุดจด · โปรเจกต์' }).click(); await wait(600);
   check('หน้าฉัน › สมุดจด · โปรเจกต์ → หน้าสมุดเดิม (เมนูล่างอยู่ที่ "ฉัน")', await page.evaluate(() => location.hash) === '#/notebook' && await page.locator('.nb-cards').count() === 1 && await page.locator('#nav a[data-r="me"][aria-current="page"]').count() === 1);
 
   // ออกจากห้อง

@@ -7389,68 +7389,71 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 .me8-stat small { font-size: 11.5px; }
 .me8 > .msec:first-of-type { margin-top: 22px; }
 .me8-subj { padding: 4px 0 calc(18px + env(safe-area-inset-bottom)); }
-/* 0.74 แบบลองหน้าฉัน (sabaii.mev = b…f) */
-.mvb-card { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 10px; padding: 14px 16px 16px; text-align: left; }
-.mvb-av { flex: none; width: 60px; height: 60px; font-size: 56px; display: grid; }
-.mvb-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.mvb-id b { font: 700 20px var(--disp); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mvb-id small { font: 500 13px var(--disp); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mvb-card .chev { color: #A9B1C4; } .mvb-card .chev svg { width: 20px; height: 20px; }
-.mvb-card:active { transform: translateY(2px); }
-.mvb-pills { display: flex; gap: 8px; margin-top: 10px; }
-.mvb-pill { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 44px; border-radius: 14px; background: #fff; font: 600 13px var(--disp); color: var(--text-2); box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -3px 0 #E6E9F2; }
-.mvb-pill b { font: 800 15px Inter, var(--disp); color: var(--ink); }
-.mvb-pill i { display: grid; } .mvb-pill svg { width: 17px; height: 17px; }
-.mvb-pill.or svg { fill: #FF8A3D; stroke: #E8590C; } .mvb-pill.gr svg { stroke: #1E8A52; stroke-width: 3; } .mvb-pill.bl svg { stroke: #1F63D6; }
-.mvb-pill.zero svg { fill: none; stroke: #A9B1C4; }
-.mev-b .me6-head, .mev-c .me6-head { margin-top: 10px; background: #fff; box-shadow: inset 0 0 0 2px #E6E9F2; }
-.mvc-hero { margin: -12px -16px 0; padding: 12px 16px 58px; background: #E4ECFD; border-radius: 0 0 28px 28px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.mvc-hero .me5-top { width: 100%; }
-.mvc-pen { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: #fff; color: var(--ink); }
-.mvc-pen svg { width: 19px; height: 19px; }
-.mvc-hero .me5-av { width: 92px; height: 92px; font-size: 86px; background: #fff; }
-.mvc-hero .me5-name { margin: 8px 0 6px; font-size: 23px; }
-.mvc-hero .me6-cls { background: #fff; }
-.mvc-st { margin: -44px 4px 0; position: relative; }
-.mvc-st .me6-stat { box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -4px 0 #E6E9F2, 0 6px 16px rgba(20, 40, 90, .08); }
-.mvd-who { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
-.mvd-who .me5-av { width: 58px; height: 58px; font-size: 54px; }
-.mvd-who > span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
-.mvd-who .me5-name { font-size: 20px; }
-.mvd-pen { position: static; margin: 0; flex: none; }
-.mvd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-.mvd-t { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 12px 14px; text-align: left; min-height: 104px; }
-.mvd-t .mi { width: 38px; height: 38px; border-radius: 12px; margin-bottom: 8px; background: var(--mb); color: var(--mc); display: grid; place-items: center; }
-.mvd-t .mi svg { width: 19px; height: 19px; }
-.mvd-t b { font: 700 15px var(--disp); color: var(--ink); }
-.mvd-t small { font: 600 12px var(--disp); color: var(--text-2); }
-.mvd-t:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #E6E9F2; }
-.mve-id { margin-top: 10px; padding: 14px 16px 16px; border-radius: 22px; background: #0B2A6B; color: #fff; }
-.mve-top { display: flex; align-items: center; gap: 8px; font: 600 12.5px var(--disp); color: #B9C8EC; }
-.mve-brand { font: 800 15px Inter, var(--disp); color: #fff; }
-.mve-pen { margin-left: auto; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,.12); color: #fff; }
-.mve-pen svg { width: 17px; height: 17px; }
-.mve-who { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
-.mve-who .me5-av { width: 70px; height: 70px; font-size: 64px; background: #fff; border-radius: 18px; }
-.mve-who .me5-av .mav { border-radius: 15px; }
-.mve-who > span { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
-.mve-who b { font: 700 22px var(--disp); color: #fff; }
-.mve-who small { font: 500 13.5px var(--disp); color: #C9D5F2; }
-.mve-row { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.16); }
-.mve-row span { display: flex; flex-direction: column; }
-.mve-row small { font: 600 11.5px var(--disp); color: #9FB2E0; }
-.mve-row b { font: 800 18px Inter, var(--disp); color: #fff; }
-.mve-copy { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 12px; padding: 10px 10px 10px 12px; border-radius: 14px; background: rgba(255,255,255,.1); text-align: left; }
-.mve-copy span { flex: 1; min-width: 0; font: 600 13.5px var(--disp); color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mve-copy em { flex: none; font: 700 12.5px var(--disp); font-style: normal; color: #0B2A6B; background: #fff; padding: 6px 10px; border-radius: 10px; }
-.mvf-tabs { display: flex; gap: 4px; margin-top: 14px; padding: 4px; border-radius: 16px; background: #E9EDF5; }
-.mvf-tabs button { flex: 1; height: 38px; border-radius: 12px; font: 700 14.5px var(--disp); color: var(--text-2); }
-.mvf-tabs button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(20,40,90,.12); }
-.mvf-body > .msec:first-child { margin-top: 14px; }
-.mvf-body .me6-subj { margin-top: 14px; }
-.mvf-st2 { grid-template-columns: 1fr 1fr; margin-top: 14px; }
-.mvf-wk { margin-top: 10px; padding: 14px; }
-.mvf-wk > b { display: block; margin-bottom: 8px; font: 700 15px var(--disp); color: var(--ink); }
+/* 0.75 หน้าฉัน = อยากส่งงานต่อ · สบายใจ เรียบร้อย: การ์ดไฟ + งานถัดไปติ๊กได้ · ปฏิทินเดือนนี้ (เขียวอ่อน = ส่งตรงเวลา) */
+.me9-fire { margin-top: 12px; padding: 16px; }
+.me9-head { display: flex; align-items: center; gap: 13px; }
+.me9-fl { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: #FFEBD9; }
+.me9-fl svg { width: 28px; height: 28px; fill: #FF8A3D; stroke: #E8590C; }
+.me9-fl.off { background: #F1F3F8; } .me9-fl.off svg { fill: none; stroke: #A9B1C4; }
+.me9-head > span { display: flex; flex-direction: column; min-width: 0; }
+.me9-head small { font: 600 13px var(--disp); color: var(--text-2); }
+.me9-head b { font: 800 26px/1.15 Inter, var(--disp); color: var(--ink); }
+.me9-head .me9-best { margin-left: auto; align-items: flex-end; }
+.me9-head .me9-best b { font-size: 18px; color: var(--text-2); }
+.me9-next { margin-top: 14px; padding-top: 14px; border-top: 1.5px solid #EEF1F6; }
+.me9-next > small { display: block; font: 600 12.5px var(--disp); color: #E8590C; margin-bottom: 8px; }
+.me9-task { display: flex; align-items: center; gap: 10px; }
+.me9-tt { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; text-align: left; }
+.me9-tt em { width: 10px; height: 10px; border-radius: 3px; grid-row: span 2; }
+.me9-tt b { font: 700 16px var(--disp); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me9-tt span { grid-column: 2; font: 600 12.5px var(--disp); color: var(--text-2); }
+.me9-tick { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: transparent; box-shadow: inset 0 0 0 2.5px #C9D1DF; transition: background .2s, box-shadow .2s, color .2s; }
+.me9-tick svg { width: 22px; height: 22px; stroke-width: 3; }
+.me9-tick:active { transform: scale(.93); }
+.me9-tick.on { background: #1FB47A; box-shadow: none; color: #fff; }
+.me9-row { display: flex; align-items: center; width: 100%; font: 700 15px var(--disp); color: var(--ink); text-align: left; }
+.me9-row i { margin-left: auto; display: grid; color: #A9B1C4; } .me9-row svg { width: 18px; height: 18px; }
+.me9-ok { display: flex; align-items: center; gap: 8px; font: 700 15px var(--disp); color: #1E8A52; }
+.me9-ok i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #E3F6EC; } .me9-ok svg { width: 15px; height: 15px; stroke-width: 3; }
+.me9-mon { margin-top: 10px; padding: 15px 14px 16px; }
+.me9-mh { display: flex; align-items: baseline; margin-bottom: 10px; padding: 0 2px; }
+.me9-mh b { font: 700 16px var(--disp); color: var(--ink); }
+.me9-mh small { margin-left: auto; font: 600 12.5px var(--disp); color: var(--text-2); }
+.me9-dow, .me9-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+.me9-dow small { font: 600 11.5px var(--disp); color: #98A2B8; }
+.me9-cal { margin-top: 6px; }
+.me9-cal i { display: grid; place-items: center; aspect-ratio: 1; max-width: 34px; width: 100%; margin: 0 auto; border-radius: 50%; font: 600 12.5px Inter, var(--disp); font-style: normal; color: var(--text-2); }
+.me9-cal i.pad { visibility: hidden; }
+.me9-cal i.ok { background: #E3F6EC; color: #1E8A52; } .me9-cal i.ok svg { width: 17px; height: 17px; stroke-width: 3; }
+.me9-cal i.late { position: relative; } .me9-cal i.late::after { content: ''; position: absolute; bottom: 3px; width: 5px; height: 5px; border-radius: 50%; background: #B8C0D0; }
+.me9-cal i.td { box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink); font-weight: 800; }
+.me9-cal i.fu { color: #C9D1DF; }
+/* 0.76 หน้าฉันแบบเมนู (ตัวอย่างจากเจ้าของ: หน้า More ของ Chess.com) — ชื่อแอปกลาง · แบนเนอร์ไฟอันเดียว · แถวไอคอนสีใหญ่ ไม่มีกล่อง ไม่มีลูกศร */
+.me10-top { display: flex; justify-content: center; padding: 4px 0 2px; }
+.me10-word { font: 800 32px/1.15 var(--disp); letter-spacing: -.035em; padding: 0 .04em 2px; background: linear-gradient(90deg, #6F7CF6 0%, #A07BF2 38%, #E58FB4 70%, #F2A97A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.me10-ban { display: flex; align-items: center; gap: 16px; width: 100%; margin-top: 14px; padding: 18px 18px 20px; border-radius: 20px; background: #0A6CF1; color: #fff; text-align: left; box-shadow: inset 0 -5px 0 #0753BD; }
+.me10-ban:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 #0753BD; }
+.me10-ban > i { flex: none; width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; background: #fff; }
+.me10-ban > i svg { width: 34px; height: 34px; fill: #FF8A3D; stroke: #E8590C; }
+.me10-ban.off > i svg { fill: none; stroke: #A9B1C4; }
+.me10-ban > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.me10-ban b { font: 800 21px/1.2 var(--disp); }
+.me10-ban small { font: 600 14.5px/1.35 var(--disp); color: #E4EEFF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me10-ban small.due { font-size: 13px; color: #BFD6FF; }
+.me10-h { margin: 28px 4px 4px; font: 700 15px var(--disp); color: var(--ink); }
+.me10-list { display: flex; flex-direction: column; }
+.me10-row { display: flex; align-items: center; gap: 18px; width: 100%; min-height: 60px; padding: 6px 4px; text-align: left; font: 600 18px var(--disp); color: var(--ink); border-radius: 14px; }
+.me10-row:active { background: rgba(10, 44, 117, .05); }
+.me10-row > span:not(.me10-ic):not(.me10-av) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me10-ic { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--mb); color: var(--mc); }
+.me10-ic svg { width: 22px; height: 22px; stroke-width: 2.2; }
+.me10-av { flex: none; width: 42px; height: 42px; font-size: 42px; border-radius: 13px; overflow: hidden; display: grid; }
+.me10-av .mav, .me10-av img { border-radius: 13px !important; }
+.me10-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #FF4D4F; }
+.me10-row.out { color: var(--error); }
+.me10 .mfoot { margin-top: 26px; }
+.me10-sheet { padding: 0 16px calc(18px + env(safe-area-inset-bottom)); }
+.me10-sheet .me9-fire { margin-top: 0; }
 
 /* 0.60.1 กล่องเชื่อมวิดเจ็ต Android: ตัวอย่างวิดเจ็ตบนพื้นหน้าจอโฮม (งานจริงของผู้ใช้) + 3 ข้อ + ปุ่มเดียว
    0.60.2 หน้าตาเดียวกับวิดเจ็ตจริง: โลโก้จริง · กรมท่า #0A2C75 + ฟ้าไฟฟ้า #0062FF จากโลโก้ · วงกลม/จุดสีวิชา · ป้ายวันนี้แดงทึบ */

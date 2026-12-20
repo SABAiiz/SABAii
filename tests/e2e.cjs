@@ -308,11 +308,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // หน้าฉัน
   await page.locator('#nav a[data-r="me"]').click();
-  await page.waitForSelector('.me5');
-  const meSt = await page.locator('.me6-st').innerText();
-  check('0.59 หน้าฉัน: สถิติ 4 ช่อง นับจากงานจริง (จด 5 งาน)', await page.locator('.me6-stat').count() === 4 && /5\s*งานที่จด/.test(meSt) && meSt.includes('ตรงเวลา') && meSt.includes('ไฟสูงสุด'), meSt);
-  check('0.73 หน้าฉัน: ตั้งค่าอยู่บนหน้าฉันเลย (ไม่มีปุ่มเฟือง)', await page.locator('#me-set').count() === 0 && await page.locator('.me8 .mlist').count() >= 3);
-  check('0.59 หน้าฉัน: ยังไม่ใส่ชั้น = ปุ่มใส่ · ไม่มีกล่องหัวงาน', await page.locator('.me6-cls.add').isVisible() && await page.locator('#me-head').count() === 0);
+  await page.waitForSelector('.me10');
+  check('0.76 หน้าฉัน: แบนเนอร์ไฟ + แถวเมนู (ไม่มีปุ่มเฟือง)', await page.locator('#me-ban').isVisible() && await page.locator('#me-set').count() === 0 && await page.locator('.me10-list').count() >= 3);
+  await page.click('#me-stats'); await page.waitForSelector('.me9-cal'); await wait(300);
+  check('0.76 สถิติการส่งงาน: การ์ดไฟ + ปฏิทินเดือนนี้ (ทุกวันของเดือน)', await page.locator('.modal .me9-fire').isVisible() && await page.locator('.me9-cal i:not(.pad)').count() >= 28);
+  await page.keyboard.press('Escape'); await wait(400);
+  check('0.76 ยังไม่ใส่ชื่อจริง = ไม่มีแถวคัดลอกหัวงาน', await page.locator('#me-head').count() === 0);
   check('0.58.0 หน้าฉัน: ไม่มีแถบงานถัดไป (ซ้ำหน้าหลัก)', await page.locator('.me4-keep').count() === 0);
   await page.click('#me-edit'); await page.waitForSelector('.me5e'); await wait(200);
   check('0.58.1 แก้โปรไฟล์: เลือกรูป · ถ่ายรูป (ไม่มีตัวการ์ตูนแล้ว)', await page.locator('#me-pick-btn').isVisible() && await page.locator('#me-cam-btn').isVisible() && !(await page.locator('.me5e').innerText()).includes('ตัวการ์ตูน'));
@@ -321,27 +322,26 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.fill('#me-name', 'ต้นกล้า');
   await page.selectOption('#me-grade', 'ม.4'); await page.fill('#me-room', '2'); await page.fill('#me-no', '12'); await page.fill('#me-full', 'ณัฐวุฒิ ใจดี');
   await shot('me-edit');
-  await page.click('#me-save'); await page.waitForSelector('.me5'); await wait(300);
+  await page.click('#me-save'); await page.waitForSelector('.me10'); await wait(300);
   const av = await page.evaluate(() => window.__sabaii.state.prefs.avatar);
-  check('0.58.1 บันทึก: รูปที่เลือก (สี่เหลี่ยม 256px ในเครื่อง) + ชื่อเล่น', av?.kind === 'photo' && /^data:image\/jpeg/.test(av.data) && await page.locator('.me5-name').innerText() === 'ต้นกล้า' && await page.locator('.me5-av img').count() === 1, av?.kind);
+  check('0.58.1 บันทึก: รูปที่เลือก (สี่เหลี่ยม 256px ในเครื่อง) + ชื่อเล่น', av?.kind === 'photo' && /^data:image\/jpeg/.test(av.data) && (await page.evaluate(() => window.__sabaii.state.prefs.display_name)) === 'ต้นกล้า' && await page.locator('.me10-av img').count() === 1, av?.kind);
   const sq = await page.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight]); i.src = window.__sabaii.state.prefs.avatar.data; }));
   check('0.58.1 รูปถูกตัดเป็นสี่เหลี่ยมจัตุรัส', sq[0] === sq[1] && sq[0] <= 256, sq.join('x'));
-  check('0.59 ชั้น/ห้อง/เลขที่ บนการ์ดโปรไฟล์', (await page.locator('.me6-cls').innerText()).includes('ม.4/2 เลขที่ 12'));
+  check('0.76 ใส่ชื่อจริงแล้ว = มีแถวคัดลอกหัวงาน', await page.locator('#me-head').isVisible());
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.__copied = t; } } })); // เว็บทดสอบเป็น http ไม่มี clipboard จริง
   await page.click('#me-head'); await wait(200);
   check('0.59 กดหัวงาน = คัดลอก "ชื่อจริง ชั้น/ห้อง เลขที่"', (await page.evaluate(() => window.__copied)) === 'ณัฐวุฒิ ใจดี ม.4/2 เลขที่ 12');
   await shot('me-page');
   await page.click('#me-edit'); await page.waitForSelector('.me5e');
-  await page.click('#me-nophoto'); await page.click('#me-save'); await page.waitForSelector('.me5'); await wait(300);
-  check('0.58.1 ไม่ใช้รูป → ตัวอักษรแรกของชื่อ', await page.locator('.me5-av img').count() === 0 && (await page.locator('.me5-av .mav').innerText()).trim() === 'ต');
+  await page.click('#me-nophoto'); await page.click('#me-save'); await page.waitForSelector('.me10'); await wait(300);
+  check('0.58.1 ไม่ใช้รูป → ตัวอักษรแรกของชื่อ', await page.locator('.me10-av img').count() === 0 && (await page.locator('.me10-av .mav').innerText()).trim() === 'ต');
 
-  await page.click('#me-set'); await page.waitForSelector('.mlist');
-  await page.locator('.list-btn', { hasText: 'งานตัวอย่าง' }).click(); await wait(300);
+  await page.locator('.me10-row', { hasText: 'งานตัวอย่าง' }).click(); await wait(300);
   check('ใส่งานตัวอย่าง 6 งาน', (await tasks()).filter(t => t.source === 'sample').length === 6);
-  await page.locator('.list-btn', { hasText: 'งานตัวอย่าง' }).click();
+  await page.locator('.me10-row', { hasText: 'งานตัวอย่าง' }).click();
   await page.getByRole('button', { name: 'ลบงานตัวอย่าง' }).click(); await wait(300);
   check('ลบงานตัวอย่าง งานจริงยังอยู่', (await tasks()).filter(t => t.source === 'sample').length === 0 && (await tasks()).length === 5);
-  await page.locator('.list-btn', { hasText: 'วิชาของฉัน' }).click();
+  await page.locator('.me10-row', { hasText: 'วิชาของฉัน' }).click();
   await page.getByRole('button', { name: 'ซ่อน สังคมศึกษา' }).click(); await wait(200);
   check('ซ่อนวิชาได้', (await page.evaluate(() => window.__sabaii.state.subjects.find(s => s.name === 'สังคมศึกษา').hidden)) === true);
   await page.keyboard.press('Escape'); await wait(300);
@@ -379,7 +379,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // ธีมสว่างอย่างเดียว: เครื่องตั้งโหมดมืด หรือเคยเลือกธีมมืดไว้ ก็ยังสว่าง · ไม่มีเมนูธีมสี
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.evaluate(() => window.__sabaii.setPref('theme', 'dark'));
-  await page.goto(BASE + '#/me/set'); await page.waitForSelector('.mlist'); await wait(200);
+  await page.goto(BASE + '#/me/set'); await page.waitForSelector('.me10-list'); await wait(200);
   const bg = await page.evaluate(() => getComputedStyle(document.getElementById('page')).backgroundColor);
   check('ธีมสว่างอย่างเดียว (เครื่องโหมดมืด + เคยเลือกมืด → ยังพื้นสว่าง) · ไม่มีเมนูธีมสี', /^rgb\((2[0-4]\d|25[0-5]), (2[0-4]\d|25[0-5]), (2[0-4]\d|25[0-5])\)$/.test(bg) && (await page.locator('.list-btn', { hasText: 'ธีมสี' }).count()) === 0, bg);
   await page.emulateMedia({ colorScheme: 'light' });
@@ -450,8 +450,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // 0.4.2: หน้าฉัน — ดึงงานอัตโนมัติ (ยังไม่เปิด) + ปุ่มพูดเริ่มที่โหมดไหน
   await page.keyboard.press('Escape'); await wait(300);
   await page.evaluate(() => { location.hash = '#/me/set'; }); await wait(500);
-  check('ฉัน: ไม่มีของที่ยังใช้ไม่ได้ ("เร็ว ๆ นี้") ให้รก · ข้อมูลของฉันรวมสำรอง/กู้คืน/ความเป็นส่วนตัวไว้กล่องเดียว', await page.locator('.soon-tile').count() === 0 && await page.locator('.list-btn', { hasText: 'ข้อมูลของฉัน' }).count() === 1);
-  await page.locator('.list-btn', { hasText: 'ข้อมูลของฉัน' }).click(); await wait(400);
+  check('ฉัน: ไม่มีของที่ยังใช้ไม่ได้ ("เร็ว ๆ นี้") ให้รก · ข้อมูลของฉันรวมสำรอง/กู้คืน/ความเป็นส่วนตัวไว้กล่องเดียว', await page.locator('.soon-tile').count() === 0 && await page.locator('.me10-row', { hasText: 'ข้อมูลของฉัน' }).count() === 1);
+  await page.locator('.me10-row', { hasText: 'ข้อมูลของฉัน' }).click(); await wait(400);
   check('ข้อมูลของฉัน: สำรอง · กู้คืน · ความเป็นส่วนตัว · แบบสอบถามเริ่มต้น', await page.locator('.mdata .list-btn').count() === 4);
   await page.keyboard.press('Escape'); await wait(400);
   const segOn = () => page.locator('.mseg:has(button[aria-label="ฉันพูดเอง"]) button[aria-pressed="true"]').getAttribute('aria-label'); // 0.53.68 หน้าฉันมี .mseg หลายแถวแล้ว
@@ -551,11 +551,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await op.evaluate(() => window.__sabaii.setPref('note_theme', 'night')); await wait(300);
     check('ฉัน: ไม่มีแถว "ธีมโน้ต" · ค่าธีมเก่าที่ค้างอยู่ไม่มีผล หน้าโน้ตเป็นธีมเรียบ', (await op.locator('.list-btn', { hasText: 'ธีมโน้ต' }).count()) === 0
       && await op.evaluate(() => document.body.classList.contains('nt-clean') && !document.body.classList.contains('nt-night')));
-    await op.locator('.list-btn', { hasText: 'ดูวิธีใช้แอป' }).click(); await op.waitForSelector('#tour .tr-card'); await wait(700);
+    await op.locator('.me10-row', { hasText: 'ดูวิธีใช้แอป' }).click(); await op.waitForSelector('#tour .tr-card'); await wait(700);
     check('ฉัน: "ดูวิธีใช้แอป" เปิดทัวร์ที่หน้าแรก · Esc = ข้าม', await op.evaluate(() => location.hash === '#/home')
       && await op.keyboard.press('Escape').then(() => wait(500)).then(() => op.locator('#tour').count()) === 0);
     await op.evaluate(() => { location.hash = '#/me/set'; }); await wait(500);
-    await op.locator('.list-btn', { hasText: 'ข้อมูลของฉัน' }).click(); await wait(450);
+    await op.locator('.me10-row', { hasText: 'ข้อมูลของฉัน' }).click(); await wait(450);
     await op.locator('.list-btn', { hasText: 'ตอบแบบสอบถามเริ่มต้นใหม่' }).click(); await wait(700);
     await op.locator('#ob-next').click(); await wait(350);
     check('ฉัน: ทำแบบสอบถามใหม่ → ชื่อเดิมเติมไว้ · ข้าม = ไม่เปลี่ยนอะไร', (await op.inputValue('#ob-name')) === 'มิ้นท์'
