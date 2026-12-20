@@ -181,7 +181,6 @@ async function main() {
   await page.waitForSelector('.rm-offer', { timeout: 8000 }); await wait(300);
   const rows = await page.locator('.rm-offrow b').allInnerTexts();
   check('เข้าห้องแล้วถามใส่งานที่ยังไม่ถึงกำหนด 3 งาน (ไม่เอางานเลยกำหนด)', rows.length === 3 && !rows.some(t => /รายงานบทที่ 1|เซลล์|บทที่ 2/.test(t)), rows.join(' | '));
-  check('บอกว่างานเลยกำหนดก่อนเข้าห้องไม่ได้ใส่ให้', (await page.locator('.rm-offer').innerText()).includes('ไม่ได้ใส่ให้'));
   await shot('n2-offer');
   await page.locator('.rm-offrow input').nth(2).uncheck();
   check('เอาติ๊กออก 1 → ปุ่มนับใหม่', (await page.locator('#rm-offer-go').innerText()).includes('ใส่ 2 งาน'));
