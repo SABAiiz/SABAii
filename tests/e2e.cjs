@@ -501,7 +501,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     for (const k of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, k, { value: Fake, configurable: true, writable: true });
   });
   await page.evaluate(() => { location.hash = '#/home'; }); await wait(600);
-  check('หน้าแรก: ปุ่มพูดเขียนว่า "พูดเอง หรือฟังครู"', (await page.locator('.tile', { hasText: 'พูด' }).textContent()).includes('พูดเอง หรือฟังครู'));
+  check('หน้าแรก: ปุ่มจดงานมีแค่ชื่อ · คำอธิบายอยู่ในป้ายของโปรแกรมอ่านจอ', await page.locator('.tile small').count() === 0 && (await page.locator('.tile', { hasText: 'พูด' }).getAttribute('aria-label')).includes('พูดเอง หรือฟังครู'));
   await page.locator('.tile', { hasText: 'พูด' }).click(); await wait(900);
   check('ฟังครู: เปิดมาที่โหมดที่ตั้งไว้ · เบราว์เซอร์ตัดแล้วฟังต่อเอง', (await page.locator('.lmode [aria-pressed="true"]').textContent()) === 'ครูกำลังสั่งงาน'
     && (await page.evaluate(() => window.__fakeSR.starts)) >= 2 && (await page.locator('.lstatus').textContent()).includes('กำลังฟัง'));

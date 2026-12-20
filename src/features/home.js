@@ -817,7 +817,7 @@ function tileArt(art) {
   }
   return h('span.ta.ta-shoot', { style: { backgroundImage: previewBackground('chalk') } }, h('span.ta-vf'), h('span.ti-ic', { html: ic('camera') }));
 }
-const tile = (art, name, sub, onclick) => h('button.tile', { onclick, 'data-art': art, 'aria-label': `${name} — ${sub}` }, tileArt(art), h('b', name), h('small', sub));
+const tile = (art, name, sub, onclick) => h('button.tile', { onclick, 'data-art': art, 'aria-label': `${name} — ${sub}` }, tileArt(art), h('b', name)); // sub = บอกโปรแกรมอ่านจออย่างเดียว (0.81.1 เจ้าของ: ชื่อปุ่มชัดแล้ว)
 /** รูปย่อจากรูปโน้ตล่าสุดของงาน (ไม่มีรูป = ใช้ป้ายวิชาเดิม) */
 const thumbOf = (t, eager) => {
   const img = notesOf(t.id).findLast(n => n.kind === 'image' && n.blob);

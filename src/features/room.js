@@ -141,13 +141,13 @@ export function shareText(res) {
 function addPick() {
   const room = rm.view?.room; if (!room) return;
   const go = kind => async () => { closeModal(); const { addTask } = await import('./add.js'); setTimeout(() => addTask(kind, '', { room: room.id }), 300); };
-  const tile = (cls, icon, label, sub, fn) => h('button.rm-pk' + cls, { onclick: fn }, h('span.rm-pki', { html: ic(icon) }), h('b', label), h('small', sub));
+  const tile = (cls, icon, label, fn) => h('button.rm-pk' + cls, { onclick: fn }, h('span.rm-pki', { html: ic(icon) }), h('b', label));
   openModal({ title: `เพิ่มงานให้ ${room.name}`, body: h('div.rm-pick',
     h('div.rm-pkgrid',
-      tile('.pk-cam', 'camera', kindOf() === 'class' ? 'ถ่ายรูปกระดาน' : 'ถ่ายรูป', 'เร็วที่สุด', go('camera')),
-      tile('.pk-mic', 'mic', 'พูด', 'พูดเอง หรือฟังครู', go('voice')),
-      tile('.pk-txt', 'text', 'พิมพ์', 'เช่น "คณิต ใบงาน 7 ส่งศ."', go('text')),
-      tile('.pk-img', 'img', 'แนบรูป', 'จากอัลบั้ม · แชท', go('photo'))),
+      tile('.pk-cam', 'camera', kindOf() === 'class' ? 'ถ่ายรูปกระดาน' : 'ถ่ายรูป', go('camera')),
+      tile('.pk-mic', 'mic', 'พูด', go('voice')),
+      tile('.pk-txt', 'text', 'พิมพ์', go('text')),
+      tile('.pk-img', 'img', 'แนบรูป', go('photo'))),
     h('button.linkbtn.rm-pkmore', { id: 'rm-add-detail', onclick: () => { closeModal(); setTimeout(addSheet, 320); } },
       kindOf() === 'class' ? 'แบบละเอียด' : kindOf() === 'club' ? 'เพิ่มนัด · แบบละเอียด' : 'แบ่งว่าใครทำ · แบบละเอียด')) });
 }

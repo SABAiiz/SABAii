@@ -654,9 +654,6 @@ function paintOpts() {
       onclick: () => { ed.size[t] = i; if (ed.editing && t === 'text') { ed.editing.t.s = v; placeTA(); ed.editing.ta.focus({ preventScroll: true }); } paintOpts(); } },
       h('i', { style: { '--d': (t === 'text' ? [9, 13, 18] : t === 'eraser' ? [8, 13, 19] : t === 'hl' ? [8, 12, 17] : [4, 7, 11])[i] + 'px', '--sw': t === 'eraser' ? '#fff' : col(t) } })))));
   }
-  if (t === 'lasso' && !ed.sel) kids.push(h('p.sk-hint', 'แตะชิ้นไหนก็จับได้ · วนรอบเพื่อเลือกหลายชิ้น')); // เลือกอยู่ = ซ่อนแถบ ไม่บังปุ่มหมุน
-  if (t === 'eraser') kids.push(h('p.sk-hint.sm', 'ลากผ่านเส้นไหน ลบทั้งเส้น'));
-  if (t === 'text') kids.push(h('p.sk-hint.sm.tip', 'แตะตรงไหนก็พิมพ์ได้'));
   if (t === 'shape') kids.push(h('p.sk-hint.tip', lineish(ed.shape) ? 'ลากจากรูปทรงหนึ่งไปอีกรูป เส้นจะเกาะและย้ายตาม' : 'ลากเพื่อวาด หรือแตะเพื่อวางขนาดพอดี'));
   put(ed.opts, kids);
   ed.opts.dataset.tool = t;
@@ -1643,8 +1640,8 @@ function paintInsert() {
   } else if (tab === 'class') {
     body = [h('p.sk-ins-tip', 'ในห้องเรียน: ครูพูดอะไรก็ขึ้นเป็นข้อความ ถ้าครูสั่งงานจะเพิ่มเป็นงานพร้อมกำหนดส่ง'),
       h('div.sk-ins-imgs',
-        h('button.cls', { type: 'button', onclick: () => { closeInsert(); startClass(); }, html: si('mic') + '<b>เริ่มฟังครู</b><small>ถอดเสียงเป็นข้อความสด ๆ · วางลงหน้าเมื่อไหร่ก็ได้</small>' }),
-        h('button', { type: 'button', onclick: () => { closeInsert(); boardPhoto(); }, html: si('camera') + '<b>ถ่ายกระดาน</b><small>แปะเป็นรูปโพลารอยด์ต่อท้ายหน้า พร้อมเวลา</small>' })),
+        h('button.cls', { type: 'button', onclick: () => { closeInsert(); startClass(); }, html: si('mic') + '<b>เริ่มฟังครู</b>' }),
+        h('button', { type: 'button', onclick: () => { closeInsert(); boardPhoto(); }, html: si('camera') + '<b>ถ่ายกระดาน</b>' })),
       h('p.sk-ins-tip.sm', 'ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้ (ต้องต่อเน็ต)')];
   } else {
     body = h('div.sk-ins-imgs',
