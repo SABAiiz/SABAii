@@ -124,6 +124,7 @@ function pinCard(x, t, first) {
     media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.4)) } }, im, chip);
     im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.75, Math.max(1.2, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
     if (im.complete) im.classList.add('in');
+    im.onerror = () => { const full = urlOf(img); if (full && !im.src.endsWith(full)) im.src = full; }; // 0.80.2 รูปย่อเปิดไม่ได้ = ใช้รูปเต็ม
     media.dataset.note = img.id;
   } else {
     const pv = previewOf(x, notes), tl = Math.min(3, Math.ceil(x.title.length / 13));
@@ -323,6 +324,19 @@ function cover() {
 }
 const toBoard = () => document.getElementById('kl-all')?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
 const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+/** 0.80.2 รูปย่อในแถว "ที่ฉันจด": ลองรูปย่อก่อน เปิดไม่ได้ = ลองรูปเต็ม · ไม่ได้ทั้งคู่ = การ์ดชื่องาน (เดิมเป็นช่องดำว่าง) */
+function cellPhoto(el, srcs, text) {
+  const list = [...new Set(srcs.filter(Boolean))];
+  const next = i => {
+    if (i >= list.length) { if (el.isConnected) el.replaceWith(text()); else el.dataset.bad = '1'; return; }
+    const im = new Image(); im.decoding = 'async';
+    im.onload = () => { if (im.naturalWidth) el.style.backgroundImage = `url("${list[i]}")`; else next(i + 1); };
+    im.onerror = () => next(i + 1);
+    im.src = list[i];
+  };
+  el.style.backgroundImage = `url("${list[0]}")`; next(0);
+  return el;
+}
 function hubTop(all) {
   const rooms = hubRooms(), name = S().prefs.display_name || 'ฉัน';
   const doors = [h('button.hb-door', { type: 'button', onclick: toBoard }, withPhoto(h('span.hb-dic.me', name.slice(0, 1))), h('span', 'ของฉัน'))];
@@ -334,8 +348,8 @@ function hubTop(all) {
   const rows = [];
   if (mine.length >= 2) rows.push({ at: stamp(mine[0]), kick: 'ที่ฉันจด', name: 'ล่าสุด', more: toBoard, cells: mine.map(x => {
     const img = notesOf(x.id).find(n => n.kind === 'image' && n.blob), open = () => openTask(x.id);
-    return img ? h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': x.title, style: { backgroundImage: `url("${urlOf(img, true)}")` } })
-      : h('button.hb-cell.t' + (titleFs(x.title) === 's' ? '.sm' : ''), { type: 'button', onclick: open }, h('span', x.title));
+    const text = () => h('button.hb-cell.t' + (titleFs(x.title) === 's' ? '.sm' : ''), { type: 'button', onclick: open }, h('span', x.title));
+    return img ? cellPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': x.title }), [urlOf(img, true), urlOf(img)], text) : text();
   }) });
   for (const r of rooms) if (r.cards.length >= 2) rows.push({ at: r.at, kick: 'จากห้อง', name: r.name, more: () => { location.hash = '#/room/' + r.id; }, cells: r.cards.slice(0, 4).map(c => {
     const open = () => { location.hash = `#/room/${r.id}/talk/${c.id}`; };
