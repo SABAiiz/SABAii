@@ -412,7 +412,7 @@ function pinRow(id, t) {
   } });
   const sub = h('small', on ? 'อยู่บนสุดของงานแนะนำ' : 'แตะเพื่อปักไว้บนสุด');
   row.append(h('span.pin-ic', { 'aria-hidden': 'true' }, h('span.pin-head', { html: ic('pin') }), h('i.pin-dot')),
-    h('span.pin-tx', h('b', 'ปักหมุดงานนี้'), sub), h('span.pin-sw', { 'aria-hidden': 'true' }, h('i')));
+    h('span.pin-tx', h('b', 'ปักหมุดงานนี้')), h('span.pin-sw', { 'aria-hidden': 'true' }, h('i')));
   return row;
 }
 /* ---- 0.57.14 ทางลัดของงาน: ใช้ร่วมกันทั้งปัดแถว (หน้าแรก) · กดค้าง/⋯ (คลัง) · หน้าแก้ไขงาน ---- */
@@ -463,8 +463,8 @@ export function editTask(id) {
   paintChips();
   const time = timeField({ id: 'e-time', value: t.due_time || '', label: 'เวลาส่ง' }); // 0.53.72 นาฬิกาของแอปเอง
   const type = h('select.field', { id: 'e-type' }, typeOptions(t.type));
-  const place = h('input.field', { id: 'e-place', value: t.place || '', placeholder: 'เช่น ห้อง 412' });
-  const est = h('input.field', { type: 'number', id: 'e-est', min: 5, step: 5, value: t.est_min ? String(t.est_min) : '', placeholder: 'เช่น 30' });
+  const place = h('input.field', { id: 'e-place', value: t.place || '', placeholder: '' });
+  const est = h('input.field', { type: 'number', id: 'e-est', min: 5, step: 5, value: t.est_min ? String(t.est_min) : '', placeholder: '' });
   const desc = h('textarea.field.short', { id: 'e-desc' }); desc.value = t.description || '';
   // 0.53.68 ลบโน้ต = วาดแถบโน้ตใหม่อย่างเดียว (เดิมปิดแล้วเปิดใหม่ → ที่แก้ไว้หายหมด)
   const notesBox = h('div');

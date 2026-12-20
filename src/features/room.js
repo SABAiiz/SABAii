@@ -546,7 +546,7 @@ function card(c, showDate = true) { const el = cardEl(c, showDate); el.dataset.f
 function cardEl(c, showDate = true) {
   const s = subjectFor(c.subject), color = s?.color || '#5E6B85', all = rm.view.members.length, st = stateOf(c);
   const doing = (c.doing || []).map(memberById).filter(m => m && !m.me);
-  const subjName = h('span.rm-sj', (c.subject || 'ไม่ระบุวิชา').replace(/^ภาษา/, ''));
+  const sjEl = h('span.rm-sj', c.subject ? subjName(c, s) : 'ไม่ระบุวิชา');
   const dt = showDate && c.due_date ? dueShort(c.due_date) : '';
   const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done';
   const sep = () => h('i.rm-dotsep');
@@ -557,18 +557,18 @@ function cardEl(c, showDate = true) {
     icon, h('span.rm-ct', h('b', c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''), h('span.rm-m', h('span', eventWhen(c, true)))),
     h('span.rm-going' + (c.status === 'going' ? '.me' : c.status === 'cant' ? '.no' : ''), c.status === 'cant' ? 'ไม่ไป' : `ไป ${(c.going || []).length}`));
   const owners = (c.owners || []).map(memberById).filter(Boolean);
-  if (kindOf() !== 'class') subjName.textContent = c.subject ? subjName.textContent : '';
+  if (kindOf() !== 'class') sjEl.textContent = c.subject ? sjEl.textContent : '';
   if (st !== 'live') return h('div.rm-card.' + st, { ...open, 'aria-label': `${st === 'pending' ? 'รอยืนยัน' : 'ซ่อนแล้ว'} · ${c.title}` },
     icon,
     h('span.rm-ct', h('b', c.title),
-      h('span.rm-m', subjName, dt ? [sep(), h('span', dt)] : '', sep(), h('span', (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'เพิ่ม'))),
+      h('span.rm-m', sjEl, dt ? [sep(), h('span', dt)] : '', sep(), h('span', (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'เพิ่ม'))),
     st === 'pending' ? h('span.rm-ptag', `ยืนยัน ${(c.yes || []).length}/2`) : h('span.rm-ptag.hid', 'ซ่อนแล้ว'),
     st === 'pending' ? voteRow(c) : '');
   const talk = talkLine(c); // 0.35 คุยใต้การ์ดงาน: มีคนถาม/คุยอยู่ = บรรทัดใต้การ์ด
   const el = h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { ...open, 'data-due': dueTone(c) || null, 'aria-label': `${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date, c.title).text : ''}` },
     icon,
     h('span.rm-ct', h('b', c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''),
-      h('span.rm-m', subjName.textContent ? subjName : '', dt ? [subjName.textContent ? sep() : '', h('span' + (late ? '.late' : ''), dt)] : '',
+      h('span.rm-m', sjEl.textContent ? sjEl : '', dt ? [sjEl.textContent ? sep() : '', h('span' + (late ? '.late' : ''), dt)] : '',
         owners.length ? h('span.rm-own', owners.map(m => m.me ? 'ฉัน' : m.name).join(' · ')) : '',
         doing.length ? [sep(), h('span.rm-doing', h('span.rm-faces', doing.slice(0, 3).map(m => face(m, 18, false))), `${doing.length} กำลังทำ`)] : '',
         c.done ? [sep(), h('span.rm-sent', `ส่งแล้ว ${c.done}/${all}`)] : ''),
@@ -700,7 +700,7 @@ export function roomView(root, arg) {
       openChat(go.what === 'chat' ? go.id : null);
     }, 60);
   }
-  const fil = rm.tab === 'tasks' && (rm.q || rm.subj), hit = c => (!rm.subj || (c.subject || '') === rm.subj) && (!rm.q || `${c.title} ${c.subject || ''} ${c.by || ''}`.toLowerCase().includes(rm.q.toLowerCase()));
+  const fil = rm.tab === 'tasks' && (rm.q || rm.subj), hit = c => (!rm.subj || subjName(c) === rm.subj) && (!rm.q || `${c.title} ${c.subject || ''} ${c.by || ''}`.toLowerCase().includes(rm.q.toLowerCase()));
   const by = Object.fromEntries(LANES.map(([k]) => [k, v.cards.filter(c => stateOf(c) === 'live' && laneOf(c) === k && (!fil || hit(c)))]));
   by.todo = [...v.cards.filter(c => stateOf(c) === 'pending'), ...by.todo, ...v.cards.filter(c => stateOf(c) === 'hidden')]; // รอยืนยันอยู่บนสุดของ "ต้องทำ" ให้เพื่อนเห็นแล้วช่วยกดยืนยัน
   const seenSort = [...v.members].sort((a, b) => (a.me - b.me) || (doingIds().has(b.id) - doingIds().has(a.id)) || (online(b) - online(a))); // เพื่อนก่อน ตัวเองท้ายแถว
@@ -763,7 +763,7 @@ let findT = 0;
 function findBar(v) {
   const live = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c));
   if (live.length < 4 && !rm.q && !rm.subj) return '';
-  const subs = [...new Set(live.map(c => c.subject).filter(Boolean))];
+  const subs = [...new Set(live.map(c => c.subject ? subjName(c) : '').filter(Boolean))]; // 0.72.3 ชื่อวิชาของเรา (คณิต = คณิตศาสตร์ รวมเป็นชิปเดียว)
   if (rm.subj && !subs.includes(rm.subj)) rm.subj = '';
   const inp = h('input', { id: 'rm-q', type: 'search', value: rm.q || '', placeholder: 'ค้นหางานในห้อง', 'aria-label': 'ค้นหางานในห้อง', enterkeyhint: 'search', autocomplete: 'off',
     oninput: e => { const val = e.target.value; clearTimeout(findT); findT = setTimeout(() => { rm.q = val.trim(); rerender(); }, 180); } });
@@ -771,7 +771,7 @@ function findBar(v) {
   return h('div.rm-find',
     h('label.rm-search', h('span', { 'aria-hidden': 'true', html: ic('search') }), inp,
       rm.q ? h('button', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { inp.value = rm.q = ''; rerender(); } }) : ''),
-    subs.length > 1 ? h('div.rm-fchips', { role: 'group', 'aria-label': 'เลือกวิชา' }, chip('', 'ทุกวิชา'), subs.map(x => chip(x, x.replace(/^ภาษา/, '')))) : '');
+    subs.length > 1 ? h('div.rm-fchips', { role: 'group', 'aria-label': 'เลือกวิชา' }, chip('', 'ทุกวิชา'), subs.map(x => chip(x, x))) : '');
 }
 function setTab(k) {
   if (rm.tab === k) return;
@@ -883,7 +883,7 @@ function post(c, v) {
 function peopleTab(v) {
   return h('div.rm2-people',
     h('button.rm-invrow', { type: 'button', onclick: () => inviteSheet() }, h('span.rm-invic', { html: ic('plus') }),
-      h('span', h('b', 'ชวนเพื่อนเข้าห้อง'), h('small', 'ส่งลิงก์ใน LINE หรือให้สแกน QR')), h('span.rm-invgo', { 'aria-hidden': 'true', html: ic('right') })),
+      h('span', h('b', 'ชวนเพื่อนเข้าห้อง')), h('span.rm-invgo', { 'aria-hidden': 'true', html: ic('right') })),
     memberList(v, false));
 }
 /* ---- 0.66 แท็บ ไฟล์: รูปทุกรูปของห้อง เป็นตารางสี่เหลี่ยมชิดกันแบบอัลบั้ม แยกเดือน · ไม่มีป้ายทับรูป · แตะ = ดูเต็มจอ ---- */
@@ -1628,7 +1628,7 @@ function addSheet() {
   const room = rm.view?.room; if (!room) return;
   const subs = visibleSubjects();
   let picked = '';
-  const title = h('input.field', { id: 'rm-card-title', maxlength: 120, placeholder: 'เช่น แบบฝึกหัด 3.2 ข้อ 1–10', 'aria-label': 'ชื่องาน', autocomplete: 'off' });
+  const title = h('input.field', { id: 'rm-card-title', maxlength: 120, 'aria-label': 'ชื่องาน', autocomplete: 'off' });
   const titleOk = inlineCheck(title, v => v.trim() ? '' : 'ใส่ชื่อก่อน เพื่อนจะได้รู้ว่างานอะไร');
   const date = dateField({ id: 'rm-card-due', label: 'กำหนดส่ง', min: today() });
   const noteIn = h('textarea.field.rm-notein', { id: 'rm-card-note', maxlength: 2000, rows: 3, placeholder: 'รายละเอียด', 'aria-label': 'รายละเอียด' });
@@ -1644,7 +1644,7 @@ function addSheet() {
   let src = 'teacher', forced = false, ckind = 'task';
   const owners = new Set();
   const timeIn = timeField({ id: 'rm-card-time', label: 'เวลา' });
-  const placeIn = h('input.field', { id: 'rm-card-place', maxlength: 60, placeholder: 'เช่น ห้องดนตรี ตึก 3', 'aria-label': 'ที่ไหน', autocomplete: 'off' });
+  const placeIn = h('input.field', { id: 'rm-card-place', maxlength: 60, 'aria-label': 'ที่ไหน', autocomplete: 'off' });
   const evBox = h('div.rm-evbox', { hidden: true }, h('div.row2', floatLabel(timeIn, 'เวลา'), floatLabel(placeIn, 'ที่ไหน')));
   const dueBox = floatLabel(date, 'กำหนดส่ง'), titleBox = floatLabel(title, 'ชื่องาน');
   const ckinds = h('div.rm-seg.rm-ckind', { role: 'group', 'aria-label': 'การ์ดแบบไหน' }, [['task', 'งานที่ต้องส่ง'], ['event', 'นัด']].map(([k, label]) => h('button', { type: 'button', 'data-ck': k, 'aria-pressed': String(k === ckind), onclick: e => {

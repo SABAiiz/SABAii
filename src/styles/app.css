@@ -7884,3 +7884,6 @@ html .modal.rm-story-modal { inset: 0; width: 100%; max-width: none; height: 100
 html[data-size="tablet"] #ned { max-width: none; } html[data-size="tablet"] #ned .ned-scroll > * { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; } /* หน้าเขียนโน้ตเต็มจอไอแพด เดิมเหลือขอบข้างให้แตะโดนของข้างหลัง */
 @media (max-width: 340px) { .sk-top { gap: 2px; padding-left: 4px; padding-right: 4px; } .sk-top .sk-ib { width: 34px; height: 34px; } .sk-pg { width: 26px; } } /* จอ 320: ปุ่ม ⋯ ของสมุดเคยตกขอบ */
 .me5e-note > span { display: inline-flex; vertical-align: -2px; } .me5e-note > span svg { width: 13px; height: 13px; }
+/* 0.72.3 วิชาของฉัน: เหลือจุดลากอย่างเดียว · ลูกศรขึ้นลงซ่อนจากตา (ยังกดด้วยคีย์บอร์ด/โปรแกรมอ่านจอได้ โผล่ตอนโฟกัส) */
+.subjrow .sj-mv:not(:focus-within) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rt-photo small:empty { display: none; }

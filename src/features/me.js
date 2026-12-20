@@ -236,10 +236,10 @@ function editView(root) {
     h('header.me5e-hd', h('button.me5e-x', { onclick: back }, 'ยกเลิก'), h('h1', 'แก้โปรไฟล์'), h('button.me5e-ok', { id: 'me-save', onclick: save }, 'บันทึก')),
     prev, acts, pick, cam,
     h('label.me5e-lb', { for: 'me-name' }, 'ชื่อเล่น'), nameIn,
-    h('p.me5e-note', h('span', { html: ic('lock') }), ' เพื่อนในห้องเห็นรูปและชื่อเล่นนี้ · ไฟ งาน และโน้ต ไม่มีใครเห็น'),
+    h('p.me5e-note', h('span', { html: ic('lock') }), ' เพื่อนในห้องเห็นรูปและชื่อเล่น'),
     h('label.me5e-lb', { for: 'me-grade' }, 'ชั้นเรียน'), h('div.me6e-row', h('label', h('small', 'ชั้น'), grade), h('label', h('small', 'ห้อง'), room), h('label', h('small', 'เลขที่'), no)),
     h('label.me5e-lb', { for: 'me-full' }, 'ชื่อจริง (ไว้เขียนหัวงาน)'), full,
-    h('p.me5e-note', h('span', { html: ic('lock') }), ' ชั้น เลขที่ และชื่อจริง เห็นคนเดียว · หน้าฉันมีปุ่มคัดลอกหัวงาน เช่น ตอนตั้งชื่อไฟล์ส่งครู')));
+    h('p.me5e-note', h('span', { html: ic('lock') }), ' เห็นคนเดียว')));
 }
 
 /** โน้ตทั้งหมดของวิชาเดียว · แตะ = เปิดงานของโน้ตนั้น */
@@ -314,12 +314,12 @@ async function toggleSamples() {
 /** 0.37 ข้อมูลของฉัน: ของที่ใช้นาน ๆ ครั้ง รวมไว้กล่องเดียว (เดิม 4 แถวในหน้าฉัน) */
 function dataSheet() {
   const s = S(), go = fn => () => { closeModal(); setTimeout(fn, 320); };
-  const item = (icon, label, sub, fn) => h('button.list-btn', { onclick: go(fn) }, h('span.mi', { style: { '--mb': '#EEF2F8', '--mc': 'var(--ink)' }, html: ic(icon) }), h('span.lk', label, h('small', sub)), h('span.chev', { html: ic('right') }));
+  const item = (icon, label, sub, fn) => h('button.list-btn', { onclick: go(fn) }, h('span.mi', { style: { '--mb': '#EEF2F8', '--mc': 'var(--ink)' }, html: ic(icon) }), h('span.lk', label, sub ? h('small', sub) : ''), h('span.chev', { html: ic('right') }));
   openModal({ title: 'ข้อมูลของฉัน', body: h('div.mlist.mdata',
-    item('lock', 'ข้อมูลและความเป็นส่วนตัว', app.cloud?.user() ? 'เก็บในเครื่อง + บัญชี · ลบบัญชี' : s.dbKind === 'indexeddb' ? 'เก็บในเครื่องนี้' : 'ชั่วคราว', privacyModal),
-    item('save', 'สำรองข้อมูล', 'เก็บงานทั้งหมดเป็นไฟล์ JSON', exportData),
-    item('restore', 'กู้คืนจากไฟล์สำรอง', 'ใช้ไฟล์ที่สำรองไว้', restoreModal),
-    item('reset', 'ตอบแบบสอบถามเริ่มต้นใหม่', 'ชื่อเล่น · วิชาที่เรียน', () => openOnboarding({ redo: true }))) });
+    item('lock', 'ข้อมูลและความเป็นส่วนตัว', s.dbKind === 'indexeddb' || app.cloud?.user() ? null : 'ชั่วคราว', privacyModal),
+    item('save', 'สำรองข้อมูล', null, exportData),
+    item('restore', 'กู้คืนจากไฟล์สำรอง', null, restoreModal),
+    item('reset', 'ตอบแบบสอบถามเริ่มต้นใหม่', null, () => openOnboarding({ redo: true }))) });
 }
 function exportData() {
   const json = app.store.exportJSON();
@@ -411,5 +411,5 @@ function subjectsModal() {
       off.length ? h('div.sj-off', h('small', 'วิชาที่เอาออกไว้ แตะเพื่อเพิ่มกลับ'), h('div', off.map(s => h('button', { type: 'button', style: { '--c': s.color }, 'aria-label': `เพิ่ม ${s.name} กลับ`, onclick: () => bringBack(s) }, h('span', { html: ic('plus') }), s.name)))) : '');
   };
   paint();
-  openModal({ title: 'วิชาของฉัน', body: h('div', h('p.muted', 'แตะวงกลมเพื่อเปลี่ยนสี · ลากจุดด้านซ้ายเพื่อเรียง'), body) });
+  openModal({ title: 'วิชาของฉัน', body }); // 0.72.3 ไม่มีบรรทัดสอน · ลูกศรขึ้นลงซ่อน (เหลือจุดลาก) แต่ยังกดด้วยคีย์บอร์ด/โปรแกรมอ่านจอได้
 }

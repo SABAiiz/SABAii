@@ -22,7 +22,7 @@ export const THEMES = {
   lemon: { name: 'มะนาว',    a: '#FFF6B8', b: '#FFD43B', ink: '#4A3B00', qr: '#A16207', deep: '#5C4700', deco: 'dot' },
 };
 export const DEFAULT_THEME = 'base';
-const EMOJIS = ['🏫', '📚', '✏️', '🧪', '🧮', '🌏', '🎨', '🎸', '🎵', '⚽', '🏀', '🎮', '⭐', '🔥', '🌈', '🍀', '🐱', '🚀'];
+const EMOJIS = ['🏫', '📚', '✏️', '🧪', '🧮', '🌏', '🎨', '🎸', '🎉', '⚽', '🏀', '🎮', '⭐', '🔥', '🌈', '🍀', '🐱', '🚀'];
 
 /** ห้องนี้เคยตกแต่งแล้วไหม · ยังไม่เคย = null */
 export function themeOf(room) {
@@ -104,7 +104,7 @@ export function themeSheet(room, deps) {
     [...preview.children].forEach(c => { if (!c.classList.contains('rt-ghost')) c.remove(); });
     preview.prepend(h('div.rt-cv-bg'),
       h('div.rt-cv-id', lg ? h('span.rlogo.big.ph', h('img', { src: lg, alt: '' })) : roomLogo(fake(), () => '', 'span.rlogo.big'),
-        h('span', h('b', room.name), h('small', 'ทุกคนในห้องเห็นแบบนี้'))),
+        h('span', h('b', room.name))),
       h('div.rt-cv-faces', (deps.faces || []).slice(0, 5).map(f => h('i', f ? { style: { backgroundImage: `url("${f}")` } } : {}))));
     if (ghost) { // แตะรัว ๆ: ไม่ซ้อนสำเนาในสำเนา · animationend ของลูกลอยขึ้นมาถึงได้ → นับเฉพาะของตัวเอง
       ghost.querySelectorAll('.rt-ghost').forEach(g => g.remove()); ghost.classList.add('rt-ghost'); ghost.setAttribute('aria-hidden', 'true');
@@ -113,7 +113,7 @@ export function themeSheet(room, deps) {
     sw.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-checked', String(!st.photo && !local.photo && b.dataset.theme === st.preset)));
     em.querySelectorAll('[data-emoji]').forEach(b => b.setAttribute('aria-checked', String(!lg && b.dataset.emoji === (lookOf(fake()).emoji || ''))));
     const hasBg = !!(st.photo || local.photo);
-    bgPh.classList.toggle('on', hasBg); bgPh.querySelector('small').textContent = hasBg ? 'แตะเพื่อเปลี่ยนรูป' : 'รูปห้อง ทริป หรือรูปกลุ่ม';
+    bgPh.classList.toggle('on', hasBg); bgPh.querySelector('small').textContent = '';
     lgPh.classList.toggle('on', !!lg);
     lgPh.replaceChildren(lg ? h('img', { src: lg, alt: '' }) : h('span', { html: ic('camera') }), h('small', lg ? 'เปลี่ยน' : 'ใช้รูป'));
     rmBg.hidden = !hasBg; rmLg.hidden = !lg;
@@ -147,8 +147,7 @@ export function themeSheet(room, deps) {
   paint();
   openModal({ title: 'ตกแต่งห้อง', body: h('div.rt-box', preview,
       h('p.rm-grp', 'โลโก้ห้อง'), em, rmLg,
-      h('p.rm-grp', 'พื้นหลัง'), sw, bgPh, rmBg,
-      h('p.muted', 'เปลี่ยนแถบด้านบนของห้อง โลโก้ และสีคิวอาร์ชวนเพื่อน (เฉพาะหัวห้อง)')),
+      h('p.rm-grp', 'พื้นหลัง'), sw, bgPh, rmBg),
     foot: h('button.btn.primary', { id: 'rt-save', onclick: async e => {
       if ([lgPh, bgPh].some(b => b.disabled)) return toast('รออัปโหลดรูปเสร็จก่อนนะ');
       const b = e.currentTarget, sheet = modalNow(); b.disabled = true;

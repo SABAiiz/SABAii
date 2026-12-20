@@ -238,7 +238,7 @@ export function taskRemindModal(t) {
   const heard = h('div.tr-heard');
   const mic = h('button.tr-mic', { type: 'button', id: 'tr-mic', 'aria-label': 'แตะแล้วพูดเวลา', html: MIC, onclick: () => (rec ? (stop(), say('แตะไมค์แล้วพูดเวลา')) : listen()) });
   const say = (msg, bad = false) => { st.textContent = msg; st.classList.toggle('bad', bad); };
-  const input = h('input.field', { id: 'tr-text', placeholder: 'เช่น 6 โมงเย็น', 'aria-label': 'พิมพ์เวลาเตือน', enterkeyhint: 'done',
+  const input = h('input.field', { id: 'tr-text', 'aria-label': 'พิมพ์เวลาเตือน', enterkeyhint: 'done',
     onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); apply(input.value, true); } } });
 
   async function apply(text, gesture = false) {
