@@ -109,15 +109,14 @@ export function meView(root, arg) {
   const display = () => openModal({ title: 'การแสดงผล', body: h('div.me10-sheet', h('div.mlist', ...[...settings[3].children].slice(2))) });
   put(root, h('section.me10',
     h('header.me10-top', h('span.me10-word', 'SABAii')),
+    privateTop(name)[1], // 0.76.1 เจ้าของ: "ยังไม่มีการ์ดตัวเองด้านบนสุด" → การ์ดโปรไฟล์ (รูป ชื่อ ชั้น ดินสอ หัวงาน) ก่อนแบนเนอร์
     banner(),
     ...sec('ของฉัน',
-      item('', '', 'โปรไฟล์', () => { meBack = true; location.hash = '#/me/edit'; }, { id: 'me-edit', pic: h('span.me10-av', meAvatar(avatarPref(), myName(name))) }),
       item('chart', 'blue', 'สถิติการส่งงาน', statsModal, { id: 'me-stats' }),
       item('play', 'pink', 'สรุปสัปดาห์', openRecap, { id: 'me-story', dot: recapNew() }),
       nb.total ? item('camera', 'purple', 'โน้ตของฉัน', () => notesModal(nb)) : '',
       item('book', 'green', 'วิชาของฉัน', subjectsModal),
-      item('notebook', 'teal', 'สมุดจด · โปรเจกต์', () => { location.hash = '#/notebook'; }),
-      head ? item('school', 'slate', 'คัดลอกหัวงาน', async e => { if (await copyText(head)) toast(`คัดลอกแล้ว · ${head}`); else toast(head); }, { id: 'me-head' }) : ''),
+      item('notebook', 'teal', 'สมุดจด · โปรเจกต์', () => { location.hash = '#/notebook'; })),
     ...sec('ตั้งค่า',
       item('bell', 'yellow', 'การแจ้งเตือน', notifyModal, { dot: notifyLabel() === 'ปิด' }),
       item('grid', 'teal', 'วิดเจ็ตหน้าจอ', () => openWidgetSetup()),

@@ -16,7 +16,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.76.0';
+globalThis.SABAII_VERSION = '0.76.1';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -30,6 +30,7 @@ const PAGES = {
 };
 
 /** 0.33 service worker ให้แอปเปิดจากชุดในเครื่องทันที · รุ่นใหม่ติดตั้งเบื้องหลัง
+ *  0.76.1 การ์ดตัวเองบนสุด (รูป ชื่อ ชั้น ดินสอ หัวงาน) ก่อนแบนเนอร์ · แถวโปรไฟล์/คัดลอกหัวงานเอาออก (อยู่บนการ์ดแล้ว) · ไฟบนแบนเนอร์เป็นสีส้มเสมอ
  *  0.76.0 หน้าฉันแบบเมนู (ตัวอย่างจากเจ้าของ: หน้า More ของ Chess.com): SABAii ตัวใหญ่ · แบนเนอร์ไฟ + งานถัดไป · แถวไอคอนสีใหญ่ ไม่มีกล่อง · สถิติ/ปฏิทิน และ ธีม·ขนาดจอ·ปุ่มพูด เปิดเป็นแผ่น
  *  0.75.0 หน้าฉัน = อยากส่งงานต่อ สบายใจ เรียบร้อย: การ์ดไฟ + งานถัดไปติ๊กส่งได้ตรงนั้น · ปฏิทินเดือนนี้ (วงเขียวอ่อน = ส่งตรงเวลา) · ตั้งค่าอยู่ใต้ (แบบลอง 6 แบบเอาออก)
  *  0.73.0 หน้าฉัน = ตั้งค่า + บัญชี (เจ้าของ: เด็กเปิดหน้านี้เพื่อตั้งค่าเป็นหลัก): ตั้งค่าอยู่บนหน้าเลย ไม่มีปุ่มเฟือง · การ์ดโปรไฟล์ย่อ + สถิติ 4 ช่องแถวเดียว · โน้ตแยกวิชาเป็นแถวในของฉัน

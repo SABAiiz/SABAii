@@ -3062,7 +3062,6 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #3D4761; }
 .me10-ban:active { box-shadow: inset 0 -2px 0 #0753BD; }
 .me10-ban > i { background: #13161D; }
 .me10-ban > i svg { fill: #F6985F; stroke: #FA946C; }
-.me10-ban.off > i svg { fill: none; stroke: #898C92; }
 .me10-ban small { color: #E4EEFF; }
 .me10-ban small.due { color: #BFD6FF; }
 .me10-h { color: var(--ink-f); }
