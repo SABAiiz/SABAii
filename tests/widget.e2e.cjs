@@ -79,8 +79,8 @@ const KEY = 'ab'.repeat(32), NONCE = 'Zx9_-abcdefghijklmnopqrstuvwxyz12';
 
   // 4) ตั้งค่า › วิดเจ็ตหน้าจอ
   const openRow = async () => {
-    await page.goto(BASE + '#/me/set'); await page.waitForSelector('.me10-list'); await wait(400);
-    await page.locator('.me10-row', { hasText: 'วิดเจ็ตหน้าจอ' }).click(); await wait(500);
+    await page.goto(BASE + '#/me/set'); await page.waitForSelector('.mlist'); await wait(400);
+    await page.locator('button.list-btn', { hasText: 'วิดเจ็ตหน้าจอ' }).click(); await wait(500);
   };
   await openRow();
   check('ตั้งค่า: มีแถววิดเจ็ตหน้าจอ เปิดกล่องได้', (await page.locator('.wl-box').count()) === 1);
