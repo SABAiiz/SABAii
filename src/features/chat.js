@@ -873,7 +873,7 @@ async function remove(m) {
 
 /* ---------------------------------------------------------------- หัวข้อคุย (ช่อง) */
 function chanEdit(c) {
-  const inp = h('input.field', { id: 'ch-cname', maxlength: 24, value: c?.name || '', placeholder: 'เช่น กีฬาสี', 'aria-label': 'ชื่อหัวข้อ', autocomplete: 'off' });
+  const inp = h('input.field', { id: 'ch-cname', maxlength: 24, value: c?.name || '', 'aria-label': 'ชื่อหัวข้อ', autocomplete: 'off' });
   const clean = v => v.replace(/^#+/, '').trim(), nameOk = inlineCheck(inp, v => clean(v) ? '' : 'ตั้งชื่อหัวข้อก่อน');
   // 0.42 ใครพิมพ์ได้ (แทนติ๊ก "หัวข้อประกาศ") · ผู้ดูแลเลือก "หัวห้องเท่านั้น" ไม่ได้
   let who = postOf(c);
