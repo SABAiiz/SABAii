@@ -161,7 +161,15 @@ document.addEventListener('visibilitychange', () => { if (!live) return; documen
 /* ---------------------------------------------------------------- ข้อมูล */
 const cloud = () => app.cloud;
 const onRoom = () => /^#\/?room(\/|$)/.test(location.hash) && !!rm.root?.isConnected; // #page ใช้ร่วมกันทุกหน้า → วาดใหม่เฉพาะตอนอยู่หน้าห้อง
-function rerender() { if (onRoom()) glide(rm.root, () => roomView(rm.root)); redrawChat(); }
+// 0.72.5 เจ้าของ: "ทำไมมันกระตุกตอนที่เปลี่ยนห้อง" → ระหว่างท่าลอยขึ้นของห้องใหม่ (rm-swap) ไม่วาดหน้าใหม่ทับ
+//   (วาดใหม่ = ชิ้นใหม่ทั้งหมดเริ่มท่าจากโปร่งใสอีกรอบ = หน้ากระพริบ) · จดไว้ แล้ววาดครั้งเดียวตอนท่าจบ
+function rerender() {
+  if (onRoom()) {
+    if (rm.root.classList.contains('rm-swap') && !rm.root.querySelector('.ld-skel')) rm.swapDirty = true;
+    else glide(rm.root, () => roomView(rm.root));
+  }
+  redrawChat();
+}
 // 0.33 จำทุกห้องที่เคยเปิดไว้ในเครื่อง → แตะแท็บห้อง/สลับชิปห้องแล้วเห็นกระดานทันที แล้วค่อยอัปเดตจากเซิร์ฟเวอร์เบื้องหลัง (แยกตามบัญชี)
 const KEEP = 'sabaii-room-last';
 const seenViews = new Map(); // id ห้อง → กระดานล่าสุดที่โหลดได้
@@ -290,8 +298,8 @@ const pickRoom = async id => { rm.switching = id; showRoom(id); rerender(); load
 function swapRoom(id) {
   pickRoom(id);
   const r = rm.root; if (!r || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  r.classList.remove('rm-swap'); void r.offsetWidth; r.classList.add('rm-swap');
-  clearTimeout(swapRoom.t); swapRoom.t = setTimeout(() => r.classList.remove('rm-swap'), 600);
+  r.classList.remove('rm-swap'); void r.offsetWidth; r.classList.add('rm-swap'); rm.swapDirty = false;
+  clearTimeout(swapRoom.t); swapRoom.t = setTimeout(() => { r.classList.remove('rm-swap'); if (rm.swapDirty) { rm.swapDirty = false; rerender(); } }, 520);
 }
 /** กำลังสลับห้อง (กระดานบนจอเป็นของที่จำไว้ ยังไม่ใช่ของล่าสุด) */
 const switching = () => !!rm.switching && rm.switching === rm.cur;
@@ -721,7 +729,7 @@ export function roomView(root, arg) {
   const r = rm.view?.room || rm.rooms.find(x => x.id === rm.cur);
   if (!rm.view) return rm.err ? put(root, h('div.phead', h('h1', r?.name || 'ห้อง')), roomFail()) : put(root, roomSkeleton());
   const v = rm.view;
-  root.classList.toggle('rm-stale', switching());
+  root.classList.remove('rm-stale'); // 0.72.5 ไม่จางหน้าห้องระหว่างโหลดของใหม่แล้ว (จาง 50% แล้วเด้งกลับ = กระตุก) · แถบบางบนสุดบอกว่ากำลังโหลดพอ
   markSeen(); navDot();
   const cb = history.state?.chatBack; // กลับจากโปรไฟล์ที่เปิดจากแชท → แชทเดิมเปิดต่อ
   if (cb && onRoom()) { const { chatBack, ...rest } = history.state; history.replaceState(rest, ''); if (cb.room === v.room.id) rm.after = { room: cb.room, what: cb.card ? 'talk' : 'chat', id: cb.card || cb.chan, now: true }; }
