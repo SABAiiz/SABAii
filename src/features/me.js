@@ -145,7 +145,10 @@ const headLine = (sc = schoolOf()) => sc.full ? [sc.full, classLine(sc)].filter(
 
 function privateTop(pref) {
   const name = myName(pref), cls = classLine(schoolOf());
-  const f = fireOf(), nb = notesBySubject();
+  const f = fireOf(), nb = notesBySubject(), wk = weekMarks(), rate = onTimeRate();
+  const mine = S().tasks.filter(t => isLive(t) && t.source !== 'sample');
+  const mini = (icon, tone, n, label, tip) => h('button.me82-mini', { onclick: tip ? () => toast(tip) : null, 'aria-label': `${label} ${n}` },
+    h('i.me6-ic.' + tone, { html: ic(icon) }), h('b', String(n)), h('small', label));
   const goSet = () => { meBack = true; location.hash = '#/me/set'; };
   const goEdit = () => { meBack = true; location.hash = '#/me/edit'; };
   const fresh = recapNew();
@@ -164,7 +167,14 @@ function privateTop(pref) {
       h('button.me8-fh', { onclick: () => toast(f.best ? `ไฟยาวที่สุดที่เคยทำได้ ${f.best}` : 'ไฟ = งานที่ส่งตรงเวลาติดกัน'), 'aria-label': `ไฟติดกัน ${f.n}` },
         h('i.me6-ic.or.me8-fi', { html: ic('fire') }),
         h('span', h('b', String(f.n)), h('small', 'ไฟติดกัน'))),
+      // 0.78.2 เจ้าของ: "พอลดก็หายไปหมด" → วงสัปดาห์กลับมาในการ์ดไฟ (ไม่มีหัวข้อแยก)
+      h('div.me6-wk.me82-wk', { role: 'group', 'aria-label': 'สัปดาห์นี้ วันที่ส่งงานตรงเวลา' }, wk.map(d => h('div', h('small', d.l),
+        h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), d.on ? { title: d.d, html: ic('fire') } : { title: d.d }, d.on ? '' : String(+d.d.slice(8)))))),
       nextRow(f)),
+    // สถิติ 2 ช่องกลับมาเป็นแถวเล็ก (เล็กกว่าการ์ดไฟ = ไฟยังเด่นสุด)
+    h('div.me82-st',
+      mini('check', 'gr', rate == null ? '–' : rate + '%', 'ส่งตรงเวลา', 'นับจากงานที่ส่งแล้วทั้งหมด (ไม่นับสอบ)'),
+      mini('edit', 'bl', mine.length, 'งานที่จด')),
     h('div.me4-sec', h('b', 'โน้ตของฉัน'), nb.total ? h('small', `${nb.total} ชิ้น`) : ''),
     nb.groups.length ? h('div.me6-subj.me8-shelf', nb.groups.map(g => {
       const c = g.cover, url = c.a.kind === 'image' ? urlOf(c.a, true) : '';

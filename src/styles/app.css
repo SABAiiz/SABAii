@@ -7912,3 +7912,11 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me81-fire .me8-fh b { font-size: 34px; }
 .me81-fire .me7-next { margin-top: 14px; }
 .me81 .me4-sec { margin-top: 26px; }
+/* 0.78.2 วงสัปดาห์ในการ์ดไฟ + สถิติแถวเล็ก */
+.me81-fire .me82-wk { margin-top: 14px; }
+.me82-st { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
+.me82-mini { display: flex; align-items: center; gap: 9px; padding: 9px 12px 11px 9px; border-radius: 15px; background: #fff; text-align: left; box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -3px 0 #E6E9F2; }
+.me82-mini:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #E6E9F2; }
+.me82-mini .me6-ic { width: 30px; height: 30px; border-radius: 10px; } .me82-mini .me6-ic svg { width: 17px; height: 17px; }
+.me82-mini b { font: 800 17px Inter, var(--disp); color: var(--ink); }
+.me82-mini small { margin-left: auto; font: 600 12.5px var(--disp); color: var(--text-2); white-space: nowrap; }
