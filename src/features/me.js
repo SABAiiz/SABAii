@@ -11,7 +11,7 @@ import { openAccount, syncLabel, avatarEl, withPhoto, signOut } from './account.
 import { notifyModal, notifyLabel } from './notify.js';
 import { isNative, openSheet, SITE } from '../native.js';
 import { openWidgetSetup } from './widget.js';
-import { fireOf, weekMarks, notesBySubject, recapNew, openRecap, onTimeRate } from './recap.js';
+import { fireOf, notesBySubject, recapNew, openRecap, onTimeRate } from './recap.js';
 
 /** แอปใช้ธีมสว่างอย่างเดียว — ค่าธีมเก่าที่เคยเลือกไว้ไม่มีผลแล้ว */
 
@@ -33,6 +33,7 @@ export function meView(root, arg) {
   const s = S();
   const name = s.prefs.display_name || '';
   const hasSamples = s.tasks.some(t => t.source === 'sample');
+  const nb = notesBySubject();
   const row = (icon, tint, label, value, onclick, { sub, extra } = {}) => h('button.list-btn', { onclick },
     h('span.mi', { style: { '--mb': TINT[tint][0], '--mc': TINT[tint][1] }, html: ic(icon) }), h('span.lk', label, sub ? h('small', sub) : ''), value != null ? h('span.lv', value) : '', extra || '', h('span.chev', { html: ic('right') }));
   const nSubj = s.subjects.filter(x => !x.hidden).length;
@@ -63,10 +64,10 @@ export function meView(root, arg) {
   const settings = [
     // 0.37 จัดใหม่ให้หาง่าย (เด็กสมาธิสั้นอ่านทีละกลุ่ม): ของฉัน → ตั้งค่า → ช่วยเหลือ · เรื่องไฟล์/ข้อมูล รวมเป็นแถวเดียว · เอาของที่ยังใช้ไม่ได้ ("เร็ว ๆ นี้") ออก
     // 0.57.8 เจ้าของ: "ตอนกดเข้าตั้งค่ามีปุ่มเปลี่ยนรูปโปรไฟล์" → การ์ดโปรไฟล์บนสุด (แทนแถว "รูปโปรไฟล์" เดิม)
-    h('div.mlist', row('me', 'blue', 'แก้โปรไฟล์', name || null, () => { meBack = true; location.hash = '#/me/edit'; })),
     h('h2.msec', 'ของฉัน'),
     h('div.mlist',
       row('book', 'green', 'วิชาของฉัน', `${nSubj} วิชา`, subjectsModal),
+      nb.total ? row('camera', 'purple', 'โน้ตของฉัน', `${nb.total} ชิ้น`, () => notesModal(nb)) : '',
       row('notebook', 'green', 'สมุดจด · โปรเจกต์', null, () => { location.hash = '#/notebook'; })),
     h('h2.msec', 'ตั้งค่า'),
     h('div.mlist',
@@ -93,12 +94,10 @@ export function meView(root, arg) {
       h('span.mi', { style: { '--mb': '#FDECEC', '--mc': 'var(--error)' }, html: ic('logout') }), h('span.lk', 'ออกจากระบบ')))] : '',
     h('button.mfoot', { onclick: aboutModal, 'aria-label': 'เกี่ยวกับ SABAii' }, h('span', h('b', 'sabaii.app'), ` · รุ่น ${globalThis.SABAII_VERSION || ''}`)),
   ];
-  // 0.54.1 #/me/set = หน้าตั้งค่า (ย้ายออกจากหน้าฉัน) · #/me = โปรไฟล์ของฉันหน้าตาเดียวกับหน้าห้อง
-  if (arg === 'set') return put(root,
-    h('div.phead.me3-sethead', h('button.iconbtn', { 'aria-label': 'กลับ', html: ic('back'), onclick: () => (history.length > 1 && meBack ? history.back() : (location.hash = '#/me')) }), h('h1', 'ตั้งค่า')),
-    ...settings);
+  // 0.73.0 เจ้าของ: เด็กเปิดหน้าฉันเพื่อ "ตั้งค่า + บัญชี" เป็นหลัก → ตั้งค่าอยู่บนหน้าฉันเลย (ไม่ต้องกดเฟืองเข้าไปอีกชั้น)
+  //   บนสุด = การ์ดโปรไฟล์ย่อ + สถิติ 4 ช่องแถวเดียว · #/me/set (ลิงก์เก่า/วิดเจ็ต) = หน้าเดียวกัน
   if (arg === 'edit') return editView(root);
-  put(root, ...privateTop(name));
+  put(root, h('section.me5.me6.me8', ...privateTop(name), ...settings));
 }
 
 /* ---------- 0.58.0 หน้าฉัน สไตล์ Duo แบบกลาง ๆ (mockups/sabaii-me-duo-calm.html แบบ 4 ไม่มีเพื่อน) ----------
@@ -138,46 +137,41 @@ async function squareOf(file) {
 const schoolOf = (prefs = S().prefs) => (prefs.school && typeof prefs.school === 'object' ? prefs.school : {});
 const classLine = (sc = schoolOf()) => [sc.grade && sc.room ? `${sc.grade}/${sc.room}` : sc.grade || '', sc.no ? `เลขที่ ${sc.no}` : ''].filter(Boolean).join(' ');
 const headLine = (sc = schoolOf()) => sc.full ? [sc.full, classLine(sc)].filter(Boolean).join(' ') : '';
-const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-const since = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? `เริ่มจดกับ SABAii ${TH_MON[d.getMonth()]} ${String(d.getFullYear() + 543).slice(2)}` : ''; };
 
 function privateTop(pref) {
   const name = myName(pref), sc = schoolOf(), cls = classLine(sc), head = headLine(sc);
-  const f = fireOf(), wk = weekMarks(), nb = notesBySubject(), rate = onTimeRate();
+  const f = fireOf(), rate = onTimeRate();
   const mine = S().tasks.filter(t => isLive(t) && t.source !== 'sample');
-  const goSet = () => { meBack = true; location.hash = '#/me/set'; };
   const goEdit = () => { meBack = true; location.hash = '#/me/edit'; };
   const fresh = recapNew();
-  const onDays = wk.filter(d => d.on).length;
-  const stat = (icon, tone, n, label, tip) => h('button.me6-stat' + (n === 0 || n === '–' ? '.zero' : ''), { onclick: tip ? () => toast(tip) : null, 'aria-label': `${label} ${n}` },
-    h('i.me6-ic.' + tone, { html: ic(icon) }), h('span', h('b', String(n)), h('small', label)));
-  const copyHead = async e => { if (!await copyText(head, e.currentTarget.querySelector('em'))) toast(head); }; // คำว่า "คัดลอก" ในปุ่มเปลี่ยนเป็นติ๊ก · คัดลอกไม่ได้ = โชว์ให้จดเอง
-  return [h('section.me5.me6',
-    h('header.me5-top', h('h1', 'ฉัน'), h('button.me5-set', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),
-    h('div.me6-card.me6-pro',
-      h('button.me6-pen', { id: 'me-edit', onclick: goEdit, 'aria-label': 'แก้โปรไฟล์', html: ic('edit') }),
-      h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
-      h('b.me5-name' + (name ? '' : '.unset'), name || 'ยังไม่ตั้งชื่อเล่น'),
-      cls ? h('span.me6-cls', { html: ic('school') + `<span>${cls}</span>` }) : h('button.me6-cls.add', { onclick: goEdit }, '+ ใส่ชั้น ห้อง เลขที่ ชื่อจริง'),
-      h('small.me6-since', since(S().prefs.onboarded_at) ? since(S().prefs.onboarded_at) + ' · ' : '', icon('lock'), ' เห็นคนเดียว'),
+  const stat = (icon, tone, n, label, tip) => h('button.me6-stat.me8-stat' + (n === 0 || n === '–' ? '.zero' : ''), { onclick: tip ? () => toast(tip) : null, 'aria-label': `${label} ${n}` },
+    h('i.me6-ic.' + tone, { html: ic(icon) }), h('b', String(n)), h('small', label));
+  const copyHead = async e => { e.stopPropagation(); if (!await copyText(head, e.currentTarget.querySelector('em'))) toast(head); }; // คำว่า "คัดลอก" ในปุ่มเปลี่ยนเป็นติ๊ก · คัดลอกไม่ได้ = โชว์ให้จดเอง
+  return [
+    h('header.me5-top', h('h1', 'ฉัน')),
+    h('div.me6-card.me8-pro',
+      h('div.me8-who',
+        h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
+        h('button.me8-id', { id: 'me-edit', onclick: goEdit, 'aria-label': 'แก้โปรไฟล์' },
+          h('b.me5-name' + (name ? '' : '.unset'), name || 'ตั้งชื่อเล่น'),
+          cls ? h('span.me6-cls', { html: ic('school') + `<span>${cls}</span>` }) : h('span.me6-cls.add', '+ ชั้น ห้อง เลขที่'),
+          h('i.me8-pen', { html: ic('edit') }))),
       head ? h('button.me6-head', { id: 'me-head', onclick: copyHead, 'aria-label': 'คัดลอกหัวงาน' }, h('span', h('small', 'หัวงาน'), h('b', head)), h('em', 'คัดลอก')) : ''),
-    h('h2.me5-h', 'สถิติ'),
-    h('div.me6-st',
+    h('div.me6-st.me8-st',
       stat('fire', 'or', f.n, 'ไฟติดกัน', `ไฟ = งานที่ส่งตรงเวลาติดกัน${f.n ? '' : ' · ส่งตรงเวลา 1 งานไฟก็ติด'}`),
-      stat('check', 'gr', rate == null ? '–' : rate + '%', 'ส่งตรงเวลา', 'นับจากงานที่ส่งแล้วทั้งหมด (ไม่นับสอบ)'),
+      stat('check', 'gr', rate == null ? '–' : rate + '%', 'ตรงเวลา', 'ส่งตรงเวลา · นับจากงานที่ส่งแล้วทั้งหมด (ไม่นับสอบ)'),
       stat('edit', 'bl', mine.length, 'งานที่จด'),
-      stat('crown', 'pu', f.best, 'ไฟสูงสุด', 'ไฟยาวที่สุดที่เคยทำได้')),
-    h('div.me6-card.me6-wkc',
-      h('div.me6-wkh', h('b', 'สัปดาห์นี้'), h('small' + (onDays ? '' : '.no'), onDays ? `ส่งทัน ${onDays} วัน` : 'ยังไม่ได้ส่ง')),
-      h('div.me6-wk', { role: 'group', 'aria-label': 'สัปดาห์นี้ วันที่ส่งงานตรงเวลา' }, wk.map(d => h('div', h('small', d.l),
-        h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), d.on ? { title: d.d, html: ic('fire') } : { title: d.d }, d.on ? '' : String(+d.d.slice(8))))))),
-    h('div.me4-sec', h('b', 'โน้ตของฉัน'), nb.total ? h('small', `${nb.total} ชิ้น · ${nb.groups.length} วิชา`) : ''),
-    nb.groups.length ? h('div.me6-subj', nb.groups.map(g => {
-      const c = g.cover, url = c.a.kind === 'image' ? urlOf(c.a, true) : '';
-      return h('button.me6-sj', { onclick: () => subjectNotes(g), 'aria-label': `${g.name} · ${g.items.length} โน้ต` },
-        h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : {}, url ? '' : h('span', c.a.text.slice(0, 90))),
-        h('span', h('em', { style: { background: g.color } }), h('b', g.name), h('small', `${g.items.length} โน้ต`)));
-    })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้ แยกตามวิชา')))];
+      stat('crown', 'pu', f.best, 'ไฟสูงสุด', 'ไฟยาวที่สุดที่เคยทำได้'))];
+}
+
+/** โน้ตของฉัน แยกวิชา (แถวในหน้าฉัน) → กล่องรูปปกวิชา · แตะวิชา = โน้ตทั้งหมดของวิชานั้น */
+function notesModal(nb) {
+  openModal({ title: 'โน้ตของฉัน', body: h('div.me6-subj.me8-subj', nb.groups.map(g => {
+    const c = g.cover, url = c.a.kind === 'image' ? urlOf(c.a, true) : '';
+    return h('button.me6-sj', { onclick: () => { closeModal(); setTimeout(() => subjectNotes(g), 300); }, 'aria-label': `${g.name} · ${g.items.length} โน้ต` },
+      h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : {}, url ? '' : h('span', c.a.text.slice(0, 90))),
+      h('span', h('em', { style: { background: g.color } }), h('b', g.name), h('small', `${g.items.length} โน้ต`)));
+  })) });
 }
 
 /** #/me/edit แก้โปรไฟล์ = รูป + ชื่อเล่น · รูปที่เลือก: ตัดเป็นสี่เหลี่ยม เก็บในเครื่อง + ขึ้นบัญชีให้เพื่อนในห้องเห็น */

@@ -221,11 +221,8 @@ async function main() {
   await page.click('.rcp-tap.r'); await wait(300); await shot('pf-8c-story-fire');
   await page.click('.rcp-x'); await wait(400);
   check('0.54.1 ปิดสตอรี่ → กลับหน้าฉัน', await page.locator('.rcp').count() === 0 && await page.locator('.me5').count() === 1);
-  await page.click('#me-set'); await wait(600);
-  check('0.54.1 ปุ่มเฟือง → หน้าตั้งค่า #/me/set (ตั้งค่าเดิมครบ · เมนูล่างยังอยู่ที่ "ฉัน")', await page.evaluate(() => location.hash) === '#/me/set' && await page.locator('.mlist').count() >= 3 && await page.locator('#nav a[data-r="me"][aria-current="page"]').count() === 1);
+  check('0.73 หน้าฉัน = ตั้งค่าเลย (ไม่มีปุ่มเฟือง · แถวแจ้งเตือนอยู่บนหน้า)', await page.locator('#me-set').count() === 0 && await page.locator('.me8 .list-btn', { hasText: 'การแจ้งเตือน' }).count() === 1);
   await shot('pf-9-settings');
-  await page.locator('.me3-sethead .iconbtn').click(); await wait(600);
-  check('0.54.1 กลับจากตั้งค่า → หน้าฉัน', await page.locator('.me5').count() === 1);
   check('ไม่มีข้อผิดพลาดในหน้า', !errors.length, errors.join(' | '));
   await browser.close();
   const pass = results.filter(Boolean).length;
