@@ -3308,6 +3308,13 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me9-list { box-shadow: inset 0 0 0 2px #202431, inset 0 -4px 0 #202431; }
 .me9-list .list-btn:last-child { border-bottom: 0; }
 .me9-dot { background: var(--error-b); }
+.me91-who b { color: var(--ink-f); }
+.me91-who small { color: var(--text-2-f); }
+.me91-fh > b { color: #FA946C; }
+.me91-fh strong { color: var(--ink-f); }
+.me91-fh small { color: var(--text-2-f); }
+.me91-wk i.td { box-shadow: inset 0 0 0 1.5px #5B6986; color: var(--ink-f); }
+.me91-wk i.td.on { box-shadow: none; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3435,3 +3442,7 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .me9-big b em { color: #FA946C; }
 .me9-sub, .me9-who small, .me9-who .me5-name i { color: var(--text-2-f); }
 .me9-list { box-shadow: inset 0 0 0 2px #202431, inset 0 -4px 0 #202431; }
+.me91-who b, .me91-fh strong { color: var(--ink-f); }
+.me91-who small, .me91-fh small { color: var(--text-2-f); }
+.me91-fh > b { color: #FA946C; }
+.me91-wk i.td { box-shadow: inset 0 0 0 1.5px #5A6070; }

@@ -162,19 +162,21 @@ function privateTop(pref) {
       h('span', h('em', { style: { background: g.color } }), h('b', g.name), h('small', `${g.items.length}`)));
   })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต')) });
   const sub = [f.best ? `ดีที่สุด ${f.best} งาน` : '', rate == null ? '' : `ตรงเวลา ${rate}%`].filter(Boolean).join(' · ');
-  return [h('section.me5.me9',
-    h('header.me5-top', h('h1', 'ฉัน'), h('button.me5-set', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),
-    h('div.me9-me',
+  // 0.79.1 เจ้าของ: 0.79.0 "ลำดับสายตาแย่มาก จัดผิด slop เกิน" → ชิดซ้ายทั้งหน้า · จุดเด่นเดียว = ตัวเลขไฟ
+  //   หัว = รูปเล็ก + ชื่อ + ชั้น + เฟือง (ไม่มีคำว่า "ฉัน" ซ้ำ รูปไม่แย่งสายตา) → การ์ดไฟใบเดียว (ตัวเลข + ประโยค + สัปดาห์ + งานถัดไป) → แถวในกลุ่ม
+  return [h('section.me5.me9.me91',
+    h('header.me91-top',
       h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
-      h('button.me9-who', { id: 'me-edit', onclick: goEdit, 'aria-label': 'แก้โปรไฟล์' },
-        h('b.me5-name' + (name ? '' : '.unset'), name || 'ยังไม่ตั้งชื่อเล่น', h('i', { html: ic('edit') })),
-        h('small', cls || '+ ชั้น ห้อง เลขที่'))),
-    h('button.me9-big', { onclick: () => toast('ไฟ = งานที่ส่งตรงเวลาติดกัน'), 'aria-label': `ส่งทันติดกัน ${f.n} งาน` },
-      h('span', 'ส่งทันติดกัน'), h('b', h('em', String(f.n)), ' งาน', h('i', { html: ic('fire') }))),
-    sub ? h('small.me9-sub', sub) : '',
-    h('div.me6-wk.me9-wk', { role: 'group', 'aria-label': 'สัปดาห์นี้ วันที่ส่งงานตรงเวลา' }, wk.map(d => h('div', h('small', d.l),
-      h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), d.on ? { title: d.d, html: ic('fire') } : { title: d.d }, d.on ? '' : String(+d.d.slice(8)))))),
-    h('div.me6-card.me9-next', nextRow(f)),
+      h('button.me91-who', { id: 'me-edit', onclick: goEdit, 'aria-label': 'แก้โปรไฟล์' },
+        h('b', name || 'ยังไม่ตั้งชื่อเล่น'), h('small', cls || '+ ชั้น ห้อง เลขที่')),
+      h('button.me5-set', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),
+    h('div.me6-card.me91-fire',
+      h('button.me91-fh', { onclick: () => toast('ไฟ = งานที่ส่งตรงเวลาติดกัน'), 'aria-label': `ส่งทันติดกัน ${f.n} งาน` },
+        h('b', String(f.n)),
+        h('span', h('strong', 'งานที่ส่งทันติดกัน'), sub ? h('small', sub) : '')),
+      h('div.me6-wk.me91-wk', { role: 'group', 'aria-label': 'สัปดาห์นี้ วันที่ส่งงานตรงเวลา' }, wk.map(d => h('div', h('small', d.l),
+        h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), d.on ? { title: d.d, html: ic('fire') } : { title: d.d }, d.on ? '' : String(+d.d.slice(8)))))),
+      nextRow(f)),
     h('div.mlist.me9-list',
       row('camera', 'purple', 'โน้ตของฉัน', nb.total ? `${nb.total}` : null, notesAll),
       row('play', 'pink', 'สรุปสัปดาห์', fresh ? 'ใหม่' : null, openRecap, fresh),
