@@ -406,11 +406,9 @@ function pinRow(id, t) {
   let on = !!t.pinned_at;
   const row = h('button.pin-row', { type: 'button', role: 'switch', 'aria-checked': String(on), onclick: async () => {
     on = !on; row.setAttribute('aria-checked', String(on)); row.classList.remove('stick'); void row.offsetWidth; if (on) row.classList.add('stick');
-    sub.textContent = on ? 'อยู่บนสุดของงานแนะนำ' : 'แตะเพื่อปักไว้บนสุด';
     try { await app.store.patchTask(id, { pinned_at: on ? new Date().toISOString() : null }); t.pinned_at = on ? 'x' : null; }
     catch { on = !on; row.setAttribute('aria-checked', String(on)); toast('ปักหมุดไม่สำเร็จ'); }
   } });
-  const sub = h('small', on ? 'อยู่บนสุดของงานแนะนำ' : 'แตะเพื่อปักไว้บนสุด');
   row.append(h('span.pin-ic', { 'aria-hidden': 'true' }, h('span.pin-head', { html: ic('pin') }), h('i.pin-dot')),
     h('span.pin-tx', h('b', 'ปักหมุดงานนี้')), h('span.pin-sw', { 'aria-hidden': 'true' }, h('i')));
   return row;

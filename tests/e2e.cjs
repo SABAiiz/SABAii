@@ -194,7 +194,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // 0.53.72 ปักหมุด = สวิตช์ในกล่องแก้ไข กดแล้วปักทันที ไม่ปิดกล่อง
   const pinSw = page.getByRole('switch', { name: /ปักหมุดงานนี้/ }), pin0 = await pinSw.getAttribute('aria-checked');
   await pinSw.click(); await page.waitForFunction(id => !!window.__sabaii.state.tasks.find(t => t.id === id)?.pinned_at, eng.id);
-  check('0.53.72 ปักหมุด: สวิตช์ปิด → เปิด · กล่องแก้ไขยังเปิดอยู่', pin0 === 'false' && (await pinSw.getAttribute('aria-checked')) === 'true' && (await pinSw.innerText()).includes('อยู่บนสุดของงานแนะนำ') && await page.locator('#e-title').isVisible());
+  check('0.53.72 ปักหมุด: สวิตช์ปิด → เปิด · กล่องแก้ไขยังเปิดอยู่', pin0 === 'false' && (await pinSw.getAttribute('aria-checked')) === 'true' && await page.locator('#e-title').isVisible());
   await page.locator('.modal').getByRole('button', { name: 'ปิด' }).click(); await page.waitForSelector('.modal', { state: 'detached' });
   await goHome();
   check('ปักหมุด → ขึ้นบนสุดของงานแนะนำ', /ศัพท์/.test(await page.locator('.pane-home .trow b').first().textContent()));
@@ -263,7 +263,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const fri = (await tasks()).find(t => /หน้า 20/.test(t.title));
   await page.locator('.hb-sq').click(); await wait(300);
   await page.locator('#kl-q').fill('หน้า 20'); await page.waitForFunction(() => document.querySelectorAll('.kl-card').length === 1 && !document.querySelector('.hb'), null, { timeout: 5000 }).catch(() => {}); // รอบอร์ดวาดผลค้นหาเสร็จ (มีหน่วงตอนพิมพ์)
-  check('คลัง: ค้นหา → เหลือเฉพาะงานที่ตรง · ปก/ประตูซ่อน', await page.locator('.kl-card').count() === 1 && await page.locator(`.kl-card[data-id="${fri.id}"]`).count() === 1 && await page.locator('.hb').count() === 0);
+  const found = await page.evaluate(() => ({ q: document.getElementById('kl-q')?.value, cards: [...document.querySelectorAll('.kl-card')].map(e => e.dataset.id + ' ' + e.className), hb: document.querySelectorAll('.hb').length, hash: location.hash, said: document.querySelector('.kl-found')?.textContent }));
+  check('คลัง: ค้นหา → เหลือเฉพาะงานที่ตรง · ปก/ประตูซ่อน', found.cards.length === 1 && found.cards[0].startsWith(fri.id) && found.hb === 0, JSON.stringify({ ...found, want: fri.id }));
   await page.locator('.kl-scancel').click(); await wait(400);
   check('คลัง: ยกเลิกค้นหา → ปก + ประตูกลับมา', await page.locator('.hb-cover').count() === 1 && await page.locator('.hb-door').count() >= 2);
   await page.evaluate(() => document.querySelector('.hb-track').scrollLeft = 0); await wait(200);
