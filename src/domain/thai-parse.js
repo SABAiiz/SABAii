@@ -21,7 +21,9 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // 0.53.68 สอบถาม ≠ สอบ · latest/contest/finally ≠ test/final (ต้องเป็นคำ)
 export const EXAM_WORDS = /(สอบ(?!ถาม)|ควิซ|\bquiz|\btests?\b|มิดเทอม|ไฟนอล|\bmidterms?\b|\bfinals?\b)/i;
 const PROJECT_WORDS = /(งานกลุ่ม|โครงงาน|โปรเจกต์|โปรเจค|project)/i;
-const ACTIVITY_WORDS = /(กิจกรรม|ประชุม|ซ้อม|แข่ง|ทัศนศึกษา)/i;
+const ACTIVITY_WORDS = /(กิจกรรม|ประชุม|ซ้อม|แข่ง|ทัศนศึกษา|ค่าย|กีฬาสี)/i;
+// 0.72 "อย่าลืมเอาชุดพละมา" · "เตือนจ่ายค่าบำรุง" = เตือนอื่นๆ
+const REMIND_WORDS = /(อย่าลืม|^เตือน)/;
 
 const normalize = t => String(t || '')
   .replace(/[๐-๙]/g, d => THAI_DIGITS.indexOf(d))
@@ -148,7 +150,7 @@ export function parseTask(text, { now = new Date(), subjects = [] } = {}) {
   const time = findTime(t);
   const date = findDate(t, now);
   const subj = findSubject(t, subjects);
-  const type = EXAM_WORDS.test(t) ? 'exam' : PROJECT_WORDS.test(t) ? 'project' : ACTIVITY_WORDS.test(t) ? 'activity' : 'homework';
+  const type = EXAM_WORDS.test(t) ? 'exam' : PROJECT_WORDS.test(t) ? 'project' : ACTIVITY_WORDS.test(t) ? 'activity' : REMIND_WORDS.test(t) ? 'reminder' : 'homework';
 
   // ชื่องาน = ข้อความที่เหลือหลังตัดวิชา วัน เวลา และคำเชื่อม
   let title = t;

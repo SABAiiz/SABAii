@@ -156,3 +156,12 @@ test('0.53.68 "ศุกร์หน้า 2 ทุ่ม" = สัปดาห�
   assert.equal(DF('ส่งศุกร์หน้า 2 ทุ่ม'), '2026-12-18');
   assert.equal(DF('ส่งศุกร์หน้า 20:00'), '2026-12-18');
 });
+
+test('0.72 ประเภทจากข้อความ: สอบ · กิจกรรม · เตือนอื่นๆ', () => {
+  const ty = s => parseTask(s, { now: NOW }).type;
+  assert.equal(ty('สอบเก็บคะแนนคณิต ศุกร์'), 'exam');
+  assert.equal(ty('ซ้อมกีฬาสี พรุ่งนี้ 4 โมงเย็น'), 'activity');
+  assert.equal(ty('อย่าลืมเอาชุดพละมา พรุ่งนี้'), 'reminder');
+  assert.equal(ty('เตือนจ่ายค่าบำรุง'), 'reminder');
+  assert.equal(ty('ใบงาน 7 ส่งพรุ่งนี้'), 'homework');
+});
