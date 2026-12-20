@@ -3324,6 +3324,15 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me92-wk i.fu { background: none; color: #898C92; box-shadow: inset 0 0 0 1.5px #1E2530; }
 .me92-tt b { color: var(--ink-f); }
 .me92-tt span { color: var(--text-2-f); }
+.me93-name { color: var(--ink-f); }
+.me93-name.unset { color: var(--text-2-f); }
+.me93-fire b { color: var(--ink-f); }
+.me93-fire b svg { fill: #F6985F; stroke: #FA946C; }
+.me93-fire small { color: var(--text-2-f); }
+.me93-wk i { color: var(--text-2-f); background: #1E2128; }
+.me93-wk i.on { background: #FF8A3D; color: #fff; }
+.me93-wk i.td:not(.on) { background: #13161D; color: var(--ink-f); box-shadow: inset 0 0 0 1.5px #5B6986; }
+.me93-wk i.fu { background: none; color: #898C92; box-shadow: inset 0 0 0 1.5px #1E2530; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3461,3 +3470,9 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .me92-wk i.on { background: #FF8A3D; color: #fff; }
 .me92-wk i.td:not(.on) { background: #13161D; color: var(--ink-f); box-shadow: inset 0 0 0 1.5px #5A6070; }
 .me92-wk i.fu { background: none; color: #5A6070; box-shadow: inset 0 0 0 1.5px #20242F; }
+.me93-name, .me93-fire b { color: var(--ink-f); }
+.me93-fire small, .me93-name.unset { color: var(--text-2-f); }
+.me93-wk i { background: #1E2128; color: var(--text-2-f); }
+.me93-wk i.on { background: #FF8A3D; color: #fff; }
+.me93-wk i.td:not(.on) { background: #13161D; color: var(--ink-f); box-shadow: inset 0 0 0 1.5px #5A6070; }
+.me93-wk i.fu { background: none; color: #5A6070; box-shadow: inset 0 0 0 1.5px #262A35; }
