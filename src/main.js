@@ -16,7 +16,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.72.0';
+globalThis.SABAII_VERSION = '0.72.1';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -31,7 +31,7 @@ const PAGES = {
 
 /** 0.33 service worker ให้แอปเปิดจากชุดในเครื่องทันที · รุ่นใหม่ติดตั้งเบื้องหลัง
  *  0.70.4 เลิกโหลดใหม่ทุกครั้งที่สลับออก: กดถ่ายรูป/เลือกรูป/เข้า Google/แชร์ ก็นับเป็นสลับออก → แอปรีเองหลายรอบต่อวัน (deploy บ่อย)
- *  0.72.0 แยกประเภทการเตือน: ชิป การบ้าน · สอบ · กิจกรรม · เตือนอื่นๆ ตอนจดงานและในแผ่น "จะให้เตือนตอนไหน" · กิจกรรม/เตือนไม่มีคำว่า "ส่ง" ผ่านไปแล้วไม่แดง
+ *  0.72.1 แยกประเภทการเตือน: ชิป การบ้าน · สอบ · กิจกรรม · เตือนอื่นๆ ในแผ่น "จะให้เตือนตอนไหน" (หน้าจดงานคงแบบเดิม 2 แถว — เจ้าของ: 3 แถวเยอะไป) · กิจกรรม/เตือนไม่มีคำว่า "ส่ง" ผ่านไปแล้วไม่แดง
  *  0.71.0 เจ้าของเลือก 3 ข้อ: ไม่มีป้ายสอนดึงค้างจอ · หัวโน้ต "โน้ต · ติ๊กแล้ว" + ชื่อใต้ไอคอน · ตั้งค่าไม่มีคำอธิบายใต้แถว
  *  ตอนนี้ใช้รุ่นใหม่เมื่อเปิดแอปใหม่ หรือกลับมาหลังออกไปนาน (AWAY_MS) เท่านั้น · หน้าเก่าที่เปิดอยู่ยังใช้ชุดเดิมของมันได้ (PINS ใน sw.js) */
 const AWAY_MS = 30 * 60 * 1000;

@@ -3,7 +3,7 @@
 // กฎ: ไม่เดาเวลาเมื่อผู้ใช้ไม่ได้บอก (สเปก 3.1) · กดบันทึกซ้ำต้องไม่ได้งานซ้ำ · ข้อความที่พิมพ์ค้างต้องถามก่อนทิ้ง (สเปก 3)
 import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy, counter, inlineCheck, floatLabel, leave, popMenu } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
-import { TYPES, QUICK_TYPES, newId } from '../domain/tasks.js';
+import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, prepareImage } from './images.js';
 import { openNoteEditor, noteLines, toggleLine } from './noteedit.js';
 import { app, S, subj, task, today, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
@@ -51,12 +51,6 @@ export function subjChips(sel, onPick) {
   };
   row.append(add);
   return row;
-}
-/** 0.72 ชิปประเภท: การบ้าน · สอบ · กิจกรรม · เตือนอื่นๆ (ตัวแกะเดาให้ก่อน แตะเปลี่ยนได้) · งานกลุ่มที่แกะได้ยังโชว์เป็นชิปเพิ่ม */
-export function typeChips(sel, onPick) {
-  const list = sel === 'project' ? [...QUICK_TYPES.slice(0, 1), ['project', 'งานกลุ่ม'], ...QUICK_TYPES.slice(1)] : QUICK_TYPES;
-  return h('div.qchips.qtypes', { role: 'group', 'aria-label': 'ประเภท' }, list.map(([k, v]) =>
-    h('button.qchip' + popIf('t:' + k), { type: 'button', 'aria-pressed': String(k === (sel || 'homework')), onclick: tapped('t:' + k, () => onPick(k)) }, v)));
 }
 /** ชิปวัน: วันนี้ · พรุ่งนี้ · 5 วันถัดไป · เลือกวัน (ปฏิทิน) · ไม่มีวันส่ง */
 export function dayChips(sel, onPick, type = 'homework') {
@@ -172,7 +166,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     if (!many) open = drafts.length ? kOf(0) : null; // งานเดียว = กางชิปไว้ตลอด (แบบเดิม)
     else if (!drafts.some((d, i) => !skip.has(i) && kOf(i) === open)) open = null;
     preview.replaceChildren(
-      ...(many ? [h('p.qcount', `แยกได้ ${list.length} งาน` + (skip.size ? ` · ตัดออก ${skip.size}` : '') + ' · แตะงานเพื่อแก้ประเภท/วิชา/วัน')] : []),
+      ...(many ? [h('p.qcount', `แยกได้ ${list.length} งาน` + (skip.size ? ` · ตัดออก ${skip.size}` : '') + ' · แตะงานเพื่อแก้วิชา/วันส่ง')] : []),
       ...drafts.map((raw, i) => {
         if (skip.has(i) && many) return null;
         const k = kOf(i), d = merged(raw, i), isOpen = k === open;
@@ -183,7 +177,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
         return h('div.qrow' + (isOpen && many ? '.open' : ''),
           many ? h('button.qmain', { type: 'button', 'aria-expanded': String(isOpen), 'aria-label': `แก้วิชาหรือวันส่งของ "${d.title}"`, onclick: () => { open = isOpen ? null : k; paint(); } }, info) : h('div.qmain', info),
           many ? h('button.iconbtn.qx', { 'aria-label': `ไม่เอา "${d.title}"`, html: ic('close'), onclick: () => { skip.add(i); paint(); } }) : '',
-          isOpen ? h('div.qedit', typeChips(d.type, v => pickFor(k, 'type', v)), subjChips(d.subject_id, id => pickFor(k, 'subject_id', id)), dayChips(d.due_date, v => pickFor(k, 'due_date', v), d.type),
+          isOpen ? h('div.qedit', subjChips(d.subject_id, id => pickFor(k, 'subject_id', id)), dayChips(d.due_date, v => pickFor(k, 'due_date', v), d.type),
             detailView(k, d)) : '');
       }).filter(Boolean));
     saveBtn.disabled = !list.length;
