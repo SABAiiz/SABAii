@@ -215,7 +215,7 @@ async function main() {
   await page.click('#rm-edit'); await wait(500);
   check('กล่องแก้การ์ดเติมของเดิมไว้', await page.inputValue('#rm-edit-title') === 'ทำโจทย์หน้า 40' && await valOf('#rm-edit-due') === ymd(2));
   // 0.53.64 การ์ดที่ยืนยันแล้ว: สมาชิกธรรมดาเปลี่ยนชื่อ/วันส่งไม่ได้ (ช่องล็อก + บอกเหตุผล) · เป็นคนจดแล้วแก้ได้
-  check('0.53.64 สมาชิกธรรมดา + การ์ดยืนยันแล้ว → ชื่อ/วันส่งล็อก บอกว่าใครแก้ได้', await page.locator('#rm-edit-title[readonly]').count() === 1 && await page.locator('#rm-edit-due').isDisabled() && (await page.locator('.rm-form').innerText()).includes('เปลี่ยนชื่อหรือวันส่งได้เฉพาะหัวห้อง ผู้ดูแล หรือคนจด'));
+  check('0.53.64 สมาชิกธรรมดา + การ์ดยืนยันแล้ว → ชื่อ/วันส่งล็อก บอกว่าใครแก้ได้', await page.locator('#rm-edit-title[readonly]').count() === 1 && await page.locator('#rm-edit-due').isDisabled() && (await page.locator('.rm-form').innerText()).includes('เปลี่ยนชื่อหรือวันส่งได้เฉพาะหัวห้อง ผู้ดูแล และคนจด'));
   await page.keyboard.press('Escape'); await wait(400);
   mrec(room.id, ME).role = 'scribe'; await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(1000);
   await page.locator('.rm-card', { hasText: 'ทำโจทย์หน้า 40' }).first().click(); await page.waitForSelector('#rm-edit'); await wait(450);

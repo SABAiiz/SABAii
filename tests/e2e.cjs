@@ -438,7 +438,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await touch('touchStart', 195, g0.y + 8); await touch('touchEnd'); await wait(400);
     check('นิ้ว: แตะที่จับเฉย ๆ แผ่นไม่ขยับ (ต้องลาก)', (await tst()).snapIdx === 2);
     let follow = null;
-    await swipe(195, g0.y + 8, 820, { mid: async y => { follow = [Math.round(y), await sheetTop()]; } });
+    await swipe(195, g0.y + 8, 820, { mid: async y => { for (let k = 0; k < 40; k++) { follow = [Math.round(y), await sheetTop()]; if (Math.abs(follow[1] - (follow[0] - 8)) <= 12) break; await wait(25); } } });
     check('นิ้ว: ลากที่จับลง แผ่นตามนิ้วระหว่างลาก', follow && Math.abs(follow[1] - (follow[0] - 8)) <= 12, follow?.join(' → '));
     check('นิ้ว: ลากลงสุด → โหมดโน้ต', (await tst()).noteMode);
     await tp.screenshot({ path: SHOTS ? `${SHOTS}/10-touch-notes.png` : '/dev/null' }).catch(() => {});

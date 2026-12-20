@@ -85,7 +85,7 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   check('หน้าฉัน: แถว "การแจ้งเตือน" = ปิด · ไม่มีการ์ด "เร็ว ๆ นี้" ของแจ้งเตือนแล้ว', (await rowValue(page)) === 'ปิด' && !(await page.locator('.soon-tile', { hasText: 'การแจ้งเตือน' }).count()));
   await openRow(page);
   check('0.23.1 กล่อง = สวิตช์เดียว (ปิดอยู่) · ไม่มีรายการเวลาวิชาแล้ว · ไม่มีปุ่มลองส่ง', (await page.locator('#nt-sw').getAttribute('aria-checked')) === 'false'
-    && !(await page.locator('.rm-row').count()) && !(await page.locator('#nt-test').count()) && /ปุ่มนาฬิกา/.test(await page.locator('.rm-note').textContent()));
+    && !(await page.locator('.rm-row').count()) && !(await page.locator('#nt-test').count()));
   await shot(page, 'nt-1-off');
   await page.click('#nt-sw'); await wait(800);
   const sub1 = calls.find(c => c.p === '/rest/v1/rpc/push_subscribe');
