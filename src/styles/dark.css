@@ -3333,6 +3333,18 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me93-wk i.on { background: #FF8A3D; color: #fff; }
 .me93-wk i.td:not(.on) { background: #13161D; color: var(--ink-f); box-shadow: inset 0 0 0 1.5px #5B6986; }
 .me93-wk i.fu { background: none; color: #898C92; box-shadow: inset 0 0 0 1.5px #1E2530; }
+.me10-st { background: #13161D; box-shadow: inset 0 0 0 2px #202431, inset 0 -4px 0 #202431; }
+.me10-st .mi { background: var(--mb); color: color-mix(in oklab, var(--mc) 58%, #FFFFFF); }
+.me10-st b { color: var(--ink-f); }
+.me10-st small { color: var(--text-2-f); }
+.me10-h { color: var(--ink-f); }
+.me10-card { color: inherit; text-decoration: none; }
+.me10-ph { background: #23272F; }
+.me10-ph em { background: rgba(19,22,29,0.94); color: #C2C7D0; }
+.me10-card small { color: var(--text-2-f); }
+.me10-card b { color: var(--ink-f); }
+.me10-door { color: var(--ink-f); }
+.me10-door .mi { background: var(--mb); color: color-mix(in oklab, var(--mc) 58%, #FFFFFF); }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3476,3 +3488,9 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .me93-wk i.on { background: #FF8A3D; color: #fff; }
 .me93-wk i.td:not(.on) { background: #13161D; color: var(--ink-f); box-shadow: inset 0 0 0 1.5px #5A6070; }
 .me93-wk i.fu { background: none; color: #5A6070; box-shadow: inset 0 0 0 1.5px #262A35; }
+.me10-st { background: #13161D; box-shadow: inset 0 0 0 2px #20242F, inset 0 -4px 0 #20242F; }
+.me10-st b, .me10-h, .me10-card b, .me10-door { color: var(--ink-f); }
+.me10-st small, .me10-card small { color: var(--text-2-f); }
+.me10-ph { background: #1E2128; }
+.me10-ph em { background: rgba(19,22,29,.92); color: #C9D1E3; }
+.me10-door .mi, .me10-st .mi { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }

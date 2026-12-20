@@ -13,6 +13,7 @@ import { openAccount, syncLabel, avatarEl, withPhoto, signOut } from './account.
 import { notifyModal, notifyLabel } from './notify.js';
 import { isNative, openSheet, SITE } from '../native.js';
 import { openWidgetSetup } from './widget.js';
+import { adList } from './ads.js';
 import { fireOf, weekMarks, nextToSend, notesBySubject, recapNew, openRecap, onTimeRate } from './recap.js';
 
 /** แอปใช้ธีมสว่างอย่างเดียว — ค่าธีมเก่าที่เคยเลือกไว้ไม่มีผลแล้ว */
@@ -161,6 +162,11 @@ function privateTop(pref) {
       h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : {}, url ? '' : h('span', c.a.text.slice(0, 90))),
       h('span', h('em', { style: { background: g.color } }), h('b', g.name), h('small', `${g.items.length}`)));
   })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต')) });
+  const nNotes = nb.groups.reduce((n, g) => n + g.items.length, 0);
+  const STAT = { orange: ['#FFEDE0', '#E8590C'], green: TINT.green, purple: TINT.purple };
+  const stat = (icon, t, num, label) => h('div.me10-st', h('span.mi', { style: { '--mb': STAT[t][0], '--mc': STAT[t][1] }, html: ic(icon) }), h('b', String(num)), h('small', label));
+  const door = (icon, tint, label, onclick, dot) => h('button.me10-door', { onclick, 'aria-label': label },
+    h('span.mi', { style: { '--mb': TINT[tint][0], '--mc': TINT[tint][1] }, html: ic(icon) }), dot ? h('i.me9-dot') : '', h('span', label));
   const sub = [f.best ? `ดีที่สุด ${f.best} งาน` : '', rate == null ? '' : `ตรงเวลา ${rate}%`].filter(Boolean).join(' · ');
   // 0.79.3 เจ้าของ (วงแดงบนภาพ 0.79.2): ส่วนบน "ลอยๆ ไม่มีการ์ด · ยาวเกิน กินที่" · ชั้นห้อง "ตัดออกเลย" · การ์ดงานถัดไป "ไม่ต้องมี"
   //   → การ์ดเดียวแบบเดียวกับแถวด้านล่าง: รูป + ชื่อ ซ้าย · ไฟ + ตัวเลข ขวา · วงสัปดาห์แถวล่าง
@@ -174,13 +180,43 @@ function privateTop(pref) {
           h('b', h('i', { html: ic('fire') }), String(f.n)), h('small', 'ส่งทันติดกัน'))),
       h('div.me93-wk', { role: 'group', 'aria-label': 'สัปดาห์นี้ วันที่ส่งงานตรงเวลา' }, wk.map(d =>
         h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), { title: d.d }, d.l)))),
-    h('div.mlist.me9-list',
-      row('camera', 'purple', 'โน้ตของฉัน', null, notesAll),
-      row('play', 'pink', 'สรุปสัปดาห์', null, openRecap, fresh),
-      row('book', 'green', 'วิชาของฉัน', null, subjectsModal)),
+    // 0.80.0 เจ้าของ: "น้อยไป อยากให้เป็น hub ระบบ หาเงินจากแหล่งนี้" · เลือก: ประตูไปทุกฟีเจอร์ + สถิติเยอะขึ้น + ข่าวจาก SABAii · เงิน = สปอนเซอร์ · ต้นแบบ = หน้า "คุณ" ของ Spotify/YouTube
+    //   การ์ดฉัน → สถิติ 3 ช่อง → ชั้นวาง "จาก SABAii" (ข่าว + การ์ดสปอนเซอร์ มีป้ายประชาสัมพันธ์) → ประตูทุกฟีเจอร์ 4×2 → แถวตั้งค่า
+    h('div.me10-stats',
+      stat('fire', 'orange', f.best || 0, 'ไฟสูงสุด'),
+      stat('check', 'green', rate == null ? '–' : rate + '%', 'ส่งตรงเวลา'),
+      stat('camera', 'purple', nNotes, 'โน้ต')),
+    shelf(),
+    h('h2.me10-h', 'ทุกอย่างใน SABAii'),
+    h('div.mlist.me9-list.me10-doors',
+      door('camera', 'purple', 'โน้ต', notesAll),
+      door('play', 'pink', 'สรุปสัปดาห์', openRecap, fresh),
+      door('book', 'green', 'วิชา', subjectsModal),
+      door('notebook', 'teal', 'สมุดจด', () => { location.hash = '#/notebook'; }),
+      door('users', 'blue', 'ห้อง', () => { location.hash = '#/room'; }),
+      door('grid', 'slate', 'วิดเจ็ต', () => openWidgetSetup()),
+      door('school', 'yellow', 'หัวงาน', async () => { const hd = headLine(); if (!hd) return goEdit(); if (await copyText(hd)) toast('คัดลอกแล้ว · ' + hd); else toast(hd); }),
+      door('help', 'blue', 'วิธีใช้', () => { location.hash = '#/home'; import('./tour.js').then(m => setTimeout(() => m.startTour(), 350)); })),
     h('div.mlist.me9-list',
       row('bell', 'yellow', 'การแจ้งเตือน', notifyLabel(), notifyModal),
       row('gear', 'slate', 'ตั้งค่าทั้งหมด', null, goSet)))];
+
+}
+
+/** 0.80.0 ชั้นวาง "จาก SABAii": ข่าว/วิธีใช้ของแอป + การ์ดสปอนเซอร์ (adList · ป้าย "ประชาสัมพันธ์" เสมอ · ไม่ติดตามตัวตน) เลื่อนข้าง */
+const NEWS = [
+  { kick: 'ใหม่', title: 'สรุปสัปดาห์ ดูย้อนหลังได้', img: 'assets/promo/app-book.webp', go: () => openRecap() },
+  { kick: 'วิธีใช้', title: 'ถ่ายกระดาน แอปเตือนให้', img: 'assets/promo/app-shoot.webp', go: () => addTask('camera') },
+  { kick: 'ชวนเพื่อน', title: 'ชวนทั้งห้องมาจดด้วยกัน', img: 'assets/promo/app-room.webp', go: () => { location.hash = '#/room'; } },
+  { kick: 'วิธีใช้', title: 'เปิดแจ้งเตือน ก่อนวันส่ง', img: 'assets/promo/app-notify.webp', go: () => notifyModal() },
+];
+function shelf() {
+  const ads = adList(), cards = NEWS.map(n => h('button.me10-card', { onclick: n.go, 'aria-label': `${n.kick} · ${n.title}` },
+    h('span.me10-ph', h('img', { src: n.img, alt: '', loading: 'lazy', decoding: 'async' })), h('small', n.kick), h('b', n.title)));
+  ads.slice(0, 2).forEach((a, i) => cards.splice(1 + i * 2, 0, h('a.me10-card.ad', { href: a.url, target: '_blank', rel: 'sponsored noopener noreferrer', 'aria-label': `ประชาสัมพันธ์ · ${a.brand} · ${a.title}` },
+    h('span.me10-ph', { style: { background: a.color || '#E9EDF5' } }, a.img ? h('img', { src: a.img, alt: '', loading: 'lazy', decoding: 'async' }) : '', h('em', 'ประชาสัมพันธ์')),
+    h('small', a.brand), h('b', a.title))));
+  return h('section.me10-shelf', { 'aria-label': 'จาก SABAii' }, h('h2.me10-h', 'จาก SABAii'), h('div.me10-track', cards));
 }
 
 /** 0.77 ใต้วงสัปดาห์นี้: งานถัดไป + วงติ๊กส่ง ("ส่งงานนี้ ไฟเป็น N+1") · ไม่มีงานค้าง = "เรียบร้อย" · เป้าหมายเจ้าของ: เด็กอยากส่งงานต่อ สบายใจ */

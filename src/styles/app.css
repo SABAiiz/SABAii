@@ -7995,3 +7995,26 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me93-wk i.on { background: #FF8A3D; color: #fff; }
 .me93-wk i.td:not(.on) { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px #98A2B8; }
 .me93-wk i.fu { background: none; color: #B8C0D0; box-shadow: inset 0 0 0 1.5px #E3E8F0; }
+/* 0.80.0 ฉัน = hub (แบบหน้า "คุณ" ของ Spotify/YouTube): สถิติ 3 ช่อง · ชั้นวางจาก SABAii (+ สปอนเซอร์) · ประตูทุกฟีเจอร์ 4×2 */
+.me10-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.me10-st { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 12px 14px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -4px 0 #E6E9F2; }
+.me10-st .mi { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--mb); color: var(--mc); margin-bottom: 6px; }
+.me10-st .mi svg { width: 17px; height: 17px; }
+.me10-st b { font: 800 22px/1.1 Inter, var(--disp); color: var(--ink); }
+.me10-st small { font: 600 12.5px var(--disp); color: var(--text-2); white-space: nowrap; }
+.me10-h { margin: 24px 4px 10px; font: 800 18px var(--disp); color: var(--ink); }
+.me10-shelf .me10-h { margin-bottom: 10px; }
+.me10-track { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; margin: 0 -20px; padding: 0 20px 6px; scrollbar-width: none; }
+.me10-track::-webkit-scrollbar { display: none; }
+.me10-card { flex: none; width: 216px; scroll-snap-align: start; display: flex; flex-direction: column; text-align: left; color: inherit; text-decoration: none; }
+.me10-ph { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; background: #E9EDF5; }
+.me10-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.me10-ph em { position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,.94); color: #3B4A6B; font: 700 11px var(--disp); font-style: normal; }
+.me10-card small { margin-top: 8px; font: 600 12.5px var(--disp); color: var(--text-2); }
+.me10-card b { font: 700 15px/1.35 var(--disp); color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.me10-doors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 14px 8px 18px; }
+.me10-door { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 6px 0; font: 600 13px var(--disp); color: var(--ink); }
+.me10-door .mi { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: var(--mb); color: var(--mc); }
+.me10-door .mi svg { width: 24px; height: 24px; }
+.me10-door .me9-dot { position: absolute; top: 4px; right: calc(50% - 26px); margin: 0; }
+.me10-doors + .me9-list { margin-top: 14px; }
