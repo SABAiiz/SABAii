@@ -67,7 +67,13 @@ export function hubRooms() {
   }).sort((a, b) => b.at - a.at);
 }
 /** โลโก้ห้องสำหรับประตูในคลัง */
-export const hubLogo = (room, tag) => roomLogo(room, themePhoto, tag);
+// 0.80.2 รูปโลโก้ห้องยังไม่เคยโหลด (ยังไม่ได้เปิดหน้าห้องนั้น) = โหลดเอง แล้วสลับเป็นรูปในประตูเดิม (เดิมค้างเป็นไอคอนสำรอง)
+export function hubLogo(room, tag) {
+  const el = roomLogo(room, themePhoto, tag), logo = lookOf(room).logo;
+  if (!logo || themePhoto(logo)) return el;
+  warmPhoto(logo).finally(() => { let n = 0; const tick = () => { if (!el.isConnected) return; if (themePhoto(logo)) return el.replaceWith(roomLogo(room, themePhoto, tag)); if (++n < 40 && photoWait.has(logo + '#s')) setTimeout(tick, 250); }; tick(); });
+  return el;
+}
 /** รูปย่อของการ์ดห้องลงกล่อง (โหลดเสร็จทีหลัง = ใส่ให้เอง ไม่ต้องวาดหน้าคลังใหม่) */
 export function hubPhoto(el, path) {
   if (!path) return el;
