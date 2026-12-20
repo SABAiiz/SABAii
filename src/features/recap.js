@@ -161,7 +161,7 @@ async function share(s) {
   x.font = `800 ${s.bigText ? 150 : 420}px Inter, Anuphan, sans-serif`; x.fillText(s.big, 80, s.fire ? 1000 : 820);
   x.font = '700 84px Anuphan, sans-serif'; x.fillText(s.title, 96, s.fire ? 1130 : 960);
   if (s.sub) { x.font = '500 50px Anuphan, sans-serif'; x.globalAlpha = .85; x.fillText(s.sub, 96, s.fire ? 1220 : 1050); x.globalAlpha = 1; }
-  x.font = '700 52px Anuphan, sans-serif'; x.fillText('SABAii.com', 96, 1780);
+  x.font = '700 52px Anuphan, sans-serif'; x.fillText('sabaii.app', 96, 1780);
   x.font = '500 40px Anuphan, sans-serif'; x.globalAlpha = .75; x.fillText('จดการบ้าน ส่งให้ครบ', 96, 1840);
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
   const file = new File([blob], 'sabaii-week.png', { type: 'image/png' });

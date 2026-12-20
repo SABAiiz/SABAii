@@ -143,7 +143,9 @@ export function createStore(db, { now = () => new Date() } = {}) {
   }
   async function ensureSubject(name) {
     const clean = String(name).trim();
-    const found = state.subjects.find(s => s.name === clean);
+    // 0.72.2 ชื่อย่อ/ชื่อเล่น ("คณิต", "ไทย", "Math") = วิชาเดิม ไม่สร้างวิชาซ้ำ (เดิมกด "+ งานฉัน" การ์ดห้อง "คณิต" ได้วิชาใหม่ข้าง "คณิตศาสตร์")
+    const key = clean.toLowerCase().replace(/^ภาษา/, '');
+    const found = state.subjects.find(s => s.name === clean) || state.subjects.find(s => !s.deleted_at && (s.name.toLowerCase().replace(/^ภาษา/, '') === key || (s.aliases || []).some(a => String(a).toLowerCase() === key)));
     if (found) return found;
     const order = state.subjects.length;
     return putSubject({ id: newId('s'), name: clean, aliases: [], color: SUBJECT_COLORS[order % SUBJECT_COLORS.length], order, hidden: false, created_at: iso() }, false);
