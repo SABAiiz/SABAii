@@ -8004,7 +8004,7 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me10-st small { font: 600 12.5px var(--disp); color: var(--text-2); white-space: nowrap; }
 .me10-h { margin: 24px 4px 10px; font: 800 18px var(--disp); color: var(--ink); }
 .me10-shelf .me10-h { margin-bottom: 10px; }
-.me10-track { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; margin: 0 -20px; padding: 0 20px 6px; scrollbar-width: none; }
+.me10-track { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; margin: 0 -16px; padding: 0 16px 6px; scrollbar-width: none; }
 .me10-track::-webkit-scrollbar { display: none; }
 .me10-card { flex: none; width: 216px; scroll-snap-align: start; display: flex; flex-direction: column; text-align: left; color: inherit; text-decoration: none; }
 .me10-ph { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; background: #E9EDF5; }
