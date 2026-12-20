@@ -105,9 +105,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('แตะการ์ดคณิต → หน้าโปรเจกต์มีโน้ต', (await page.locator('.tcard .strip > div').count()) >= 2);
   await shot('07-subject');
   await page.getByRole('button', { name: 'เปิดโน้ตเต็มจอ' }).first().click();
-  await wait(700);
-  s = await st();
-  check('เปิดโน้ตเต็มจอ → กลับหน้าแรกโหมดโน้ตที่งานนั้น', s.noteMode && /ใบงานลำดับเลขคณิต/.test(await page.locator('.pane-note h2').textContent()));
+  // เลื่อนแบบนุ่มใช้เวลาตามเครื่อง → รอจนหยุดที่หน้างานนั้นจริง (ไปผิดหน้า = ไม่มีวันครบ = ตก)
+  await page.waitForFunction(() => { const s = window.__shell.state(), g = document.getElementById('stage'); return s.noteMode && Math.abs(g.scrollTop - s.cur * innerHeight) < 2 && /ใบงานลำดับเลขคณิต/.test(document.querySelector('.pane-note h2')?.textContent || ''); }, null, { timeout: 8000 }).catch(() => {});
+  await wait(200); s = await st(); const onNote = await page.locator('.pane-note h2').textContent();
+  check('เปิดโน้ตเต็มจอ → กลับหน้าแรกโหมดโน้ตที่งานนั้น', s.noteMode && /ใบงานลำดับเลขคณิต/.test(onNote), `${onNote} · หน้า ${s.cur}`);
   await shot('08-notes-math');
 
   // หน้าฉัน + ธีมมืด
