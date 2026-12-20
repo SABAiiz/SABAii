@@ -3030,6 +3030,14 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #3D4761; }
 .me6e-row small { color: var(--text-2-f); }
 .me6e-sel, .me6e-in { background: #13161D; box-shadow: inset 0 0 0 1.5px #1E2530; }
 .me6-wkh small.no { color: var(--text-2-f); }
+.me7-next { border-top: 1.5px solid #20242E; }
+.me7-tt small { color: #FA946C; }
+.me7-tt b { color: var(--ink-f); }
+.me7-tt span { color: var(--text-2-f); }
+.me7-tick { color: transparent; box-shadow: inset 0 0 0 2.5px #1C2535; }
+.me7-tick.on { background: #FF8A3D; box-shadow: none; color: #fff; }
+.me7-next.ok { color: #68CB8E; }
+.me7-next.ok i { background: #19241F; }
 .modal:has(.wl-box) .mhead h2 { color: var(--text-2-f); }
 .wl-stage { background: #324671; }
 .wl-widget { background: #13161D; box-shadow: 0 10px 24px rgba(0,0,0,0.315); color: #E5EAF4; }
@@ -3278,6 +3286,65 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 #page .me6-stat.zero b { color: #979BA2; }
 #page .me6-wk small, #page .me6-wk i.fu { color: #A6AAB2; }
 .ftool small { color: inherit; }
+.me8-fh b { color: var(--ink-f); }
+.me8-fh small { color: var(--text-2-f); }
+.me8-best { background: #292530; color: #C8B8FE; }
+.me8-best svg { fill: #BDA1F6; }
+.me8-set { box-shadow: inset 0 0 0 2px #202431, inset 0 -4px 0 #202431; }
+.me8-set .list-btn:last-child { border-bottom: 0; }
+.me81-who small { color: var(--text-2-f); }
+.me82-mini { background: #13161D; box-shadow: inset 0 0 0 2px #202431, inset 0 -3px 0 #202431; }
+.me82-mini:active { box-shadow: inset 0 0 0 2px #202431; }
+.me82-mini b { color: var(--ink-f); }
+.me82-mini small { color: var(--text-2-f); }
+.me9-who .me5-name i { color: var(--text-2-f); }
+.me9-who small { color: var(--text-2-f); }
+.me9-big span { color: var(--ink-f); }
+.me9-big b { color: var(--ink-f); }
+.me9-big b em { color: #FA946C; }
+.me9-big b svg { fill: #F6985F; stroke: #FA946C; }
+.me9-sub { color: var(--text-2-f); }
+.me9-next .me7-next { border-top: 0; }
+.me9-list { box-shadow: inset 0 0 0 2px #202431, inset 0 -4px 0 #202431; }
+.me9-list .list-btn:last-child { border-bottom: 0; }
+.me9-dot { background: var(--error-b); }
+.me91-who b { color: var(--ink-f); }
+.me91-who small { color: var(--text-2-f); }
+.me91-fh > b { color: #FA946C; }
+.me91-fh strong { color: var(--ink-f); }
+.me91-fh small { color: var(--text-2-f); }
+.me91-wk i.td { box-shadow: inset 0 0 0 1.5px #5B6986; color: var(--ink-f); }
+.me91-wk i.td.on { box-shadow: none; }
+.me92-fire b { color: var(--ink-f); }
+.me92-fire b svg { fill: #F6985F; stroke: #FA946C; }
+.me92-fire small { color: var(--text-2-f); }
+.me92-wk i { color: var(--text-2-f); background: #23272F; }
+.me92-wk i.on { background: #FF8A3D; color: #fff; }
+.me92-wk i.td:not(.on) { background: #13161D; color: var(--ink-f); box-shadow: inset 0 0 0 1.5px #5B6986; }
+.me92-wk i.fu { background: none; color: #898C92; box-shadow: inset 0 0 0 1.5px #1E2530; }
+.me92-tt b { color: var(--ink-f); }
+.me92-tt span { color: var(--text-2-f); }
+.me93-name { color: var(--ink-f); }
+.me93-name.unset { color: var(--text-2-f); }
+.me93-fire b { color: var(--ink-f); }
+.me93-fire b svg { fill: #F6985F; stroke: #FA946C; }
+.me93-fire small { color: var(--text-2-f); }
+.me93-wk i { color: var(--text-2-f); background: #1E2128; }
+.me93-wk i.on { background: #FF8A3D; color: #fff; }
+.me93-wk i.td:not(.on) { background: #13161D; color: var(--ink-f); box-shadow: inset 0 0 0 1.5px #5B6986; }
+.me93-wk i.fu { background: none; color: #898C92; box-shadow: inset 0 0 0 1.5px #1E2530; }
+.me10-st { background: #13161D; box-shadow: inset 0 0 0 2px #202431, inset 0 -4px 0 #202431; }
+.me10-st .mi { background: var(--mb); color: color-mix(in oklab, var(--mc) 58%, #FFFFFF); }
+.me10-st b { color: var(--ink-f); }
+.me10-st small { color: var(--text-2-f); }
+.me10-h { color: var(--ink-f); }
+.me10-card { color: inherit; text-decoration: none; }
+.me10-ph { background: #23272F; }
+.me10-ph em { background: rgba(19,22,29,0.94); color: #C2C7D0; }
+.me10-card small { color: var(--text-2-f); }
+.me10-card b { color: var(--ink-f); }
+.me10-door { color: var(--ink-f); }
+.me10-door .mi { background: var(--mb); color: color-mix(in oklab, var(--mc) 58%, #FFFFFF); }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3388,3 +3455,42 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .rsw-ic { background: color-mix(in oklab, var(--c, #D9E7FF) 20%, #161C2C); color: color-mix(in oklab, var(--c, #D9E7FF) 55%, #FFFFFF); }
 /* 8 สตอรี่ (หน้าจอมืดอยู่แล้วทั้งสองธีม): ปุ่ม "+ ใส่งานฉัน" สีขาวถูกแปลงเป็นดำ → เหลือแต่ปุ่มเทา ดูเหมือนกดไม่ได้ · คืนเป็นขาวแบบธีมสว่าง */
 .sy-mine { background: #fff; color: #0B1B4D; }
+/* 0.77 หน้าฉัน งานถัดไป */
+.me7-next { border-top-color: #202431; }
+.me7-tick { box-shadow: inset 0 0 0 2.5px #3A4152; }
+.me7-next.ok { color: #68CB8E; } .me7-next.ok i { background: #1E2A24; }
+/* 0.78 หน้าฉัน */
+.me8-fh b { color: var(--ink-f); }
+.me8-fh small { color: var(--text-2-f); }
+.me8-best { background: #292530; color: #C8B8FE; } .me8-best svg { fill: #BDA1F6; }
+.me8-set { box-shadow: inset 0 0 0 2px #202431, inset 0 -4px 0 #202431; }
+.me82-mini { background: #13161D; box-shadow: inset 0 0 0 2px #202431, inset 0 -3px 0 #202431; }
+.me82-mini:active { box-shadow: inset 0 0 0 2px #202431; }
+.me82-mini b { color: var(--ink-f); } .me82-mini small { color: var(--text-2-f); }
+/* 0.79 หน้าฉัน */
+.me9-big span, .me9-big b { color: var(--ink-f); }
+.me9-big b em { color: #FA946C; }
+.me9-sub, .me9-who small, .me9-who .me5-name i { color: var(--text-2-f); }
+.me9-list { box-shadow: inset 0 0 0 2px #202431, inset 0 -4px 0 #202431; }
+.me91-who b, .me91-fh strong { color: var(--ink-f); }
+.me91-who small, .me91-fh small { color: var(--text-2-f); }
+.me91-fh > b { color: #FA946C; }
+.me91-wk i.td { box-shadow: inset 0 0 0 1.5px #5A6070; }
+.me92-fire b, .me92-tt b { color: var(--ink-f); }
+.me92-fire small, .me92-tt span { color: var(--text-2-f); }
+.me92-wk i { background: #1E2128; color: var(--text-2-f); }
+.me92-wk i.on { background: #FF8A3D; color: #fff; }
+.me92-wk i.td:not(.on) { background: #13161D; color: var(--ink-f); box-shadow: inset 0 0 0 1.5px #5A6070; }
+.me92-wk i.fu { background: none; color: #5A6070; box-shadow: inset 0 0 0 1.5px #20242F; }
+.me93-name, .me93-fire b { color: var(--ink-f); }
+.me93-fire small, .me93-name.unset { color: var(--text-2-f); }
+.me93-wk i { background: #1E2128; color: var(--text-2-f); }
+.me93-wk i.on { background: #FF8A3D; color: #fff; }
+.me93-wk i.td:not(.on) { background: #13161D; color: var(--ink-f); box-shadow: inset 0 0 0 1.5px #5A6070; }
+.me93-wk i.fu { background: none; color: #5A6070; box-shadow: inset 0 0 0 1.5px #262A35; }
+.me10-st { background: #13161D; box-shadow: inset 0 0 0 2px #20242F, inset 0 -4px 0 #20242F; }
+.me10-st b, .me10-h, .me10-card b, .me10-door { color: var(--ink-f); }
+.me10-st small, .me10-card small { color: var(--text-2-f); }
+.me10-ph { background: #1E2128; }
+.me10-ph em { background: rgba(19,22,29,.92); color: #C9D1E3; }
+.me10-door .mi, .me10-st .mi { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
