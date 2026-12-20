@@ -7900,3 +7900,15 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me8-shelf { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px 2px; scroll-padding: 0 16px; scrollbar-width: none; }
 .me8-shelf::-webkit-scrollbar { display: none; }
 .me8-shelf .me6-sj { flex: 0 0 40%; scroll-snap-align: start; }
+/* 0.78.1 หน้าฉันเบาลง: ตัวฉันเป็นแถวบนหน้า (ไม่มีกรอบ) · การ์ดไฟเป็นการ์ดเด่นใบเดียว */
+.me81-pro { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.me81-pro .me5-av { width: 60px; height: 60px; font-size: 54px; }
+.me81-who { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
+.me81-who .me5-name { font-size: 21px; max-width: 100%; }
+.me81-who small { font: 600 14px var(--disp); color: var(--text-2); }
+.me81-pro .me6-pen { position: static; flex: none; }
+.me81-fire { margin-top: 18px; padding: 16px 16px 14px; }
+.me81-fire .me8-fh { margin-bottom: 0; }
+.me81-fire .me8-fh b { font-size: 34px; }
+.me81-fire .me7-next { margin-top: 14px; }
+.me81 .me4-sec { margin-top: 26px; }
