@@ -309,10 +309,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   // หน้าฉัน
   await page.locator('#nav a[data-r="me"]').click();
   await page.waitForSelector('.me5');
-  const meSt = await page.locator('.me6-st').innerText();
-  check('0.59 หน้าฉัน: สถิติ 4 ช่อง นับจากงานจริง (จด 5 งาน)', await page.locator('.me6-stat').count() === 4 && /5\s*งานที่จด/.test(meSt) && meSt.includes('ส่งตรงเวลา') && meSt.includes('ไฟสูงสุด'), meSt);
+  const meSt = await page.locator('.me7-st').innerText();
+  check('0.73 หน้าฉัน: ตัวเลข 3 ตัวแถวเดียว นับจากงานจริง (จด 5 งาน)', await page.locator('.me7-n').count() === 3 && /5\s*งานที่จด/.test(meSt) && meSt.includes('ส่งตรงเวลา') && meSt.includes('ไฟติดกัน'), meSt);
   check('0.59 หน้าฉัน: สัปดาห์นี้ 7 วง · มีวันนี้ 1 วง', await page.locator('.me6-wk i').count() === 7 && await page.locator('.me6-wk i.td').count() === 1);
-  check('0.59 หน้าฉัน: ยังไม่ใส่ชั้น = ปุ่มใส่ · ไม่มีกล่องหัวงาน', await page.locator('.me6-cls.add').isVisible() && await page.locator('#me-head').count() === 0);
+  check('0.73 หน้าฉัน: ยังไม่ใส่ชั้น = ไม่มีบรรทัดชั้น · ไม่มีกล่องหัวงาน · มีปุ่มแก้โปรไฟล์', await page.locator('.me7-cls').count() === 0 && await page.locator('#me-head').count() === 0 && await page.locator('#me-edit').isVisible());
   check('0.58.0 หน้าฉัน: ไม่มีแถบงานถัดไป (ซ้ำหน้าหลัก)', await page.locator('.me4-keep').count() === 0);
   await page.click('#me-edit'); await page.waitForSelector('.me5e'); await wait(200);
   check('0.58.1 แก้โปรไฟล์: เลือกรูป · ถ่ายรูป (ไม่มีตัวการ์ตูนแล้ว)', await page.locator('#me-pick-btn').isVisible() && await page.locator('#me-cam-btn').isVisible() && !(await page.locator('.me5e').innerText()).includes('ตัวการ์ตูน'));
@@ -326,7 +326,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('0.58.1 บันทึก: รูปที่เลือก (สี่เหลี่ยม 256px ในเครื่อง) + ชื่อเล่น', av?.kind === 'photo' && /^data:image\/jpeg/.test(av.data) && await page.locator('.me5-name').innerText() === 'ต้นกล้า' && await page.locator('.me5-av img').count() === 1, av?.kind);
   const sq = await page.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight]); i.src = window.__sabaii.state.prefs.avatar.data; }));
   check('0.58.1 รูปถูกตัดเป็นสี่เหลี่ยมจัตุรัส', sq[0] === sq[1] && sq[0] <= 256, sq.join('x'));
-  check('0.59 ชั้น/ห้อง/เลขที่ บนการ์ดโปรไฟล์', (await page.locator('.me6-cls').innerText()).includes('ม.4/2 เลขที่ 12'));
+  check('0.59 ชั้น/ห้อง/เลขที่ บนการ์ดโปรไฟล์', (await page.locator('.me7-cls').innerText()).includes('ม.4/2 เลขที่ 12'));
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.__copied = t; } } })); // เว็บทดสอบเป็น http ไม่มี clipboard จริง
   await page.click('#me-head'); await wait(200);
   check('0.59 กดหัวงาน = คัดลอก "ชื่อจริง ชั้น/ห้อง เลขที่"', (await page.evaluate(() => window.__copied)) === 'ณัฐวุฒิ ใจดี ม.4/2 เลขที่ 12');
