@@ -27,6 +27,14 @@ const nameShort = s => s.name.replace(/^ภาษา/, '');
 let lastTap = { key: '', at: 0 };
 const tapped = (key, fn) => () => { lastTap = { key, at: Date.now() }; fn(); };
 const popIf = key => (lastTap.key === key && Date.now() - lastTap.at < 600 ? '.pop' : '');
+/** ชื่อสองอันเป็นงานเดียวกันที่กำลังแก้อยู่แค่ไหน (0–1): ส่วนหัวกับส่วนท้ายที่ตรงกัน เทียบกับชื่อที่ยาวกว่า · อันหนึ่งอยู่ในอีกอันทั้งก้อน = ใช่ */
+export function alike(a, b) {
+  if (!a || !b) return 0;
+  const n = Math.min(a.length, b.length); let p = 0, s = 0;
+  while (p < n && a[p] === b[p]) p++;
+  while (s < n - p && a.at(-1 - s) === b.at(-1 - s)) s++;
+  return Math.max((p + s) / Math.max(a.length, b.length), a.includes(b) || b.includes(a) ? .5 + n / Math.max(a.length, b.length) / 2 : 0);
+}
 /** วิชาใหม่ที่เพิ่งพิมพ์กำลังถูกสร้าง · บันทึกต้องรอก่อน (0.72.1 เดิมพิมพ์ชื่อวิชาแล้วกดบันทึกเลย = งานไม่มีวิชา) */
 let subjJob = Promise.resolve();
 export const subjSettled = () => subjJob;
@@ -120,16 +128,23 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   // 0.53.68 กุญแจ = ชื่องาน + ลำดับที่ซ้ำ ("การบ้าน" 2 งาน = คนละกุญแจ ไม่แชร์ชิป/การกางกัน) · พิมพ์บรรทัดอื่นต่อ ค่าที่เลือกไว้ยังอยู่
   //   0.72.1 กุญแจ = ตัวงาน ไม่ใช่ตัวหนังสือ: แก้ชื่องานหลังเลือกวิชา/วัน/เขียนรายละเอียดแล้ว ของที่เลือกต้องไม่หาย
   //   ชื่อเหมือนเดิม = งานเดิม (ย้ายบรรทัดได้) · ชื่อเปลี่ยน = งานที่อยู่บรรทัดเดียวกัน
-  let keys = [], known = [], kn = 0;
+  let keys = [], known = [], kn = 0, lastText = null, wiped = false;
   const align = () => {
-    if (!drafts.length) return; // ลบชื่อจนว่างแล้วพิมพ์ใหม่ = ยังเป็นงานเดิม
-    const used = new Set(), out = drafts.map(d => { const j = known.findIndex((o, n) => !used.has(n) && o.title === d.title); if (j < 0) return null; used.add(j); return known[j].k; });
-    keys = out.map((k, i) => { if (k) return k; if (i < known.length && !used.has(i)) { used.add(i); return known[i].k; } return 'd' + ++kn; });
-    known = drafts.map((d, i) => ({ title: d.title, k: keys[i] }));
+    if (!drafts.length) { wiped = true; return; } // ลบชื่อจนว่างแล้วพิมพ์ใหม่ = ยังเป็นงานเดิม
+    const used = new Set(), take = j => { used.add(j); return known[j].k; };
+    const out = drafts.map(d => { const j = known.findIndex((o, n) => !used.has(n) && o.title === d.title); return j < 0 ? null : take(j); });
+    // ชื่อที่เหลือ: งานเดิมที่กำลังแก้อยู่หน้าตาคล้ายกัน (ต่อท้าย/แก้กลาง/ตัดขึ้นบรรทัดใหม่) · ไม่คล้ายเลย = คนละงาน (ลบทิ้งแล้ววางงานอื่น)
+    //   นับตามบรรทัดเฉพาะตอนที่ตัวหนังสือไม่ได้เปลี่ยน (AI ตั้งชื่อใหม่) · เพิ่งลบจนว่าง · ชื่อแทนของรูป
+    const same = ta.value === lastText || wiped; lastText = ta.value; wiped = false;
+    const pairs = []; // คู่ที่เหมือนที่สุดได้ก่อน · ตรงกับชื่อตอนที่แตะเลือกวิชา/วัน = ใช่แน่ (พิมพ์งานใหม่แทรกหน้าแล้วขึ้นบรรทัด ชื่อกลับมาเป็นตัวเดิม)
+    out.forEach((k, i) => { if (!k) known.forEach((o, j) => { const s = alike(o.title, drafts[i].title) + (o.base === drafts[i].title ? 1 : 0); if (!used.has(j) && s > .5) pairs.push([s, i, j]); }); });
+    for (const [, i, j] of pairs.sort((a, b) => b[0] - a[0])) if (!out[i] && !used.has(j)) out[i] = take(j);
+    keys = out.map((k, i) => k || (i < known.length && !used.has(i) && (same || known[i].title === 'งานจากรูป') ? take(i) : 'd' + ++kn));
+    known = drafts.map((d, i) => ({ title: d.title, k: keys[i], base: known.find(o => o.k === keys[i])?.base }));
   };
   const kOf = i => keys[i];
   const merged = (d, i) => { const o = ov.get(kOf(i)) || {}; return { ...d, subject_id: o.subject_id !== undefined ? o.subject_id : d.subject_id, due_date: o.due_date !== undefined ? o.due_date : d.due_date, description: o.description !== undefined ? o.description : d.description || '' }; };
-  const pickFor = (k, field, v) => { ov.set(k, { ...ov.get(k), [field]: v }); paint(); };
+  const pickFor = (k, field, v) => { const o = known.find(x => x.k === k); if (o) o.base = o.title; ov.set(k, { ...ov.get(k), [field]: v }); paint(); };
   const current = () => drafts.map(merged).filter((d, i) => drafts.length === 1 || !skip.has(i));
   // 0.61 AI จัดงานเงียบ ๆ เบื้องหลัง (เจ้าของ: ปุ่ม AI/ขั้นตอนที่ AI แต่ง "ดูเป็น AI" · ข้อความซ้ำสองที่ · ต้องกดอีกจังหวะ)
   //   หยุดพิมพ์ ~1 วิ / แชร์มา / มีรูป → ถาม AI → เติมวิชา · วันส่ง · ประเภท · รายละเอียด ให้เอง ไม่มีปุ่ม ไม่มีป้าย AI
@@ -198,7 +213,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     saveBtn.disabled = !list.length;
     saveBtn.textContent = tg.label(list.length);
   }
-  let waiting = false, shut = false; // waiting = กดบันทึกแล้ว รอ AI/วิชาใหม่ · shut = กล่องปิดไปแล้ว
+  let waiting = false, shut = false, sending = false; // waiting = กดบันทึกแล้ว รอ AI/วิชาใหม่ · shut = กล่องปิดไปแล้ว
   async function save() {
     if (saving || waiting) return;
     waiting = true; busy(saveBtn, true);
@@ -216,7 +231,10 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     const roomId = tg.room(), photo = img ? { blob: img.blob, small: img.thumbnail || img.blob } : null;
     try {
       if (!tg.mine()) { // ส่งเข้าห้องอย่างเดียว = ไม่มีสำเนาในเครื่อง → ปิดกล่องหลังห้องรับแล้วเท่านั้น (เดิมปิดก่อน เน็ตหลุด = ที่พิมพ์หาย)
+        sending = true;
         const r = await sendToRoom(roomId, items, { photo });
+        sending = false;
+        if (shut) return; // ปิดกล่องนี้ไปแล้ว: ห้ามไปปิดกล่องใหม่ที่เปิดอยู่ตอนนี้
         if (r && r.added + r.dup >= items.length) return closeModal();
         saving = false; busy(saveBtn, false); ta.disabled = false; preview.inert = false; return;
       }
@@ -249,7 +267,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     title: (img ? 'งานจากรูป' : 'พิมพ์งาน') + (room && tg.room() ? ` · ${tg.roomName()}` : ''),
     body: h('div', img ? h('img.preview.small', { src: img.url, alt: 'รูปที่เลือก' }) : '', floatLabel(ta, img ? 'ชื่องาน (ไม่ใส่ก็ได้)' : 'ชื่องาน'), preview, tg.el),
     foot: saveBtn,
-    isDirty: () => !saving && (!!ta.value.trim() || !!img),
+    isDirty: () => (!saving || sending) && (!!ta.value.trim() || !!img),
     onClose: () => { shut = true; if (img) URL.revokeObjectURL(img.url); },
   });
   paint();
@@ -594,6 +612,6 @@ export function viewPhoto(src, alt = 'รูปโน้ตของงาน', 
   addEventListener('resize', onResize);
   document.body.append(box);
   pushBack({ viewer: 1 });
-  const offBack = onBack(() => { if (!box.isConnected) return false; close(true); return true; });
+  const offBack = onBack(() => { if (!box.isConnected) return false; close(true); return true; }, 'viewer');
   return img;
 }

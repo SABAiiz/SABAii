@@ -8,7 +8,7 @@ import { toYMD, fromYMD, awayText, DOW_SHORT } from '../domain/dates.js';
 const MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 const pad = n => String(n).padStart(2, '0');
 let closeTop = null;
-onBack(() => { if (!closeTop) return false; closeTop(undefined, true); return true; });
+onBack(() => { if (!closeTop) return false; closeTop(undefined, true); return true; }, 'picker');
 
 /* 0.57.38 ปฏิทินเลือกวันบานออกจากปุ่มที่แตะ: จำตำแหน่งปุ่มล่าสุดไว้ (Safari ไม่ย้ายโฟกัสมาที่ปุ่ม) */
 let tapAt = null;

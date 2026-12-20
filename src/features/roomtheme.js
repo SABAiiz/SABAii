@@ -237,7 +237,7 @@ export function qrSheet(room, deps) {
   document.body.append(box);
   addEventListener('keydown', esc);
   pushBack({ qr: 1 }); // ปุ่มย้อนกลับของเครื่อง = ปิดคิวอาร์
-  if (!backReady) { backReady = true; onBack(() => { if (!openBox) return false; openBox(); return true; }); }
+  if (!backReady) { backReady = true; onBack(() => { if (!openBox) return false; openBox(); return true; }, 'qr'); }
   openBox = () => { openBox = null; close(true); };
   requestAnimationFrame(() => box.classList.add('in'));
   return box;

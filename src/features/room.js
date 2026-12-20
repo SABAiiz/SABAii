@@ -754,7 +754,7 @@ function findBar(v) {
   const chip = (val, label) => h('button.rm-fchip', { type: 'button', 'aria-pressed': String((rm.subj || '') === val), onclick: () => { rm.subj = val; rerender(); } }, label);
   return h('div.rm-find',
     h('label.rm-search', h('span', { 'aria-hidden': 'true', html: ic('search') }), inp,
-      rm.q ? h('button', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { rm.q = ''; rerender(); } }) : ''),
+      rm.q ? h('button', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { inp.value = rm.q = ''; rerender(); } }) : ''),
     subs.length > 1 ? h('div.rm-fchips', { role: 'group', 'aria-label': 'เลือกวิชา' }, chip('', 'ทุกวิชา'), subs.map(x => chip(x, x.replace(/^ภาษา/, '')))) : '');
 }
 function setTab(k) {
@@ -1455,7 +1455,7 @@ function editSheet(c) {
     toast(synced ? 'แก้การ์ดแล้ว · งานในงานฉันเปลี่ยนตามด้วย' : 'แก้การ์ดแล้ว เพื่อนเห็นของใหม่ทันที');
     load(true);
   };
-  title.onkeydown = e => { if (e.key === 'Enter') go(); };
+  enterPress(title, () => document.getElementById('rm-edit-go'));
   const pendNote = stateOf(c) === 'pending' && !isMod() && (c.yes || []).length ? h('p.rm-tip', 'ถ้าแก้ชื่อหรือวันส่ง เพื่อนต้องยืนยันใหม่ (ยืนยันของเดิมไว้)') : '';
   openModal({ title: ev ? 'แก้นัด' : 'แก้การ์ด', isDirty: dirty, body: h('div.rm-form',
     floatLabel(title, ev ? 'ชื่อนัด' : 'ชื่องาน'), titleOk.err, counter(title),
@@ -1665,7 +1665,7 @@ function addSheet() {
     if (title.value.trim() || shot) { busy = true; goBtn.disabled = true; await ai.flush(aiIn(), 2000); busy = false; goBtn.disabled = false; } // AI ยังคิดอยู่ = รอแป๊บ
     const t = title.value.trim();
     if (!titleOk.ok()) return;
-    if (unsure) { const v = await cloud().rpc('room_view', { p_room: room.id }).catch(() => null); if (v?.room?.id === room.id && rm.view?.room.id === room.id) { rm.view = v; unsure = false; } } // ครั้งก่อนไม่ได้คำตอบ อาจเพิ่มไปแล้ว → ดูของจริงก่อน
+    if (unsure) { busy = true; goBtn.disabled = true; const v = await cloud().rpc('room_view', { p_room: room.id }).catch(() => null); if (v?.room?.id === room.id && rm.view?.room.id === room.id) { rm.view = v; unsure = false; } busy = false; goBtn.disabled = false; if (!title.isConnected) return; } // ครั้งก่อนไม่ได้คำตอบ อาจเพิ่มไปแล้ว → ดูของจริงก่อน
     const dup = !forced && findDup(t);
     if (dup) {
       put(dupBox, h('p', 'มีการ์ดคล้ายกันแล้ว: ', h('b', `“${dup.title}”`), ` ${dup.subject || ''} ${dueText(dup.due_date).text} (${dup.mine ? 'ฉัน' : dup.by || 'เพื่อน'}เพิ่ม${stateOf(dup) === 'pending' ? ` · ยืนยันแล้ว ${(dup.yes || []).length}/2` : ''})`),
@@ -1695,7 +1695,7 @@ function addSheet() {
     if (!pend) { const done = `เพิ่ม${ckind === 'event' ? 'นัด' : 'การ์ด'}ให้ ${room.name} แล้ว`, rt = await reachText(id); toast(rt ? `${done} · ${rt}` : done); }
     } finally { setBusy(false); }
   };
-  title.onkeydown = e => { if (e.key === 'Enter') go(); };
+  enterPress(title, () => goBtn);
   const aiIn = () => ({ text: title.value, image: !title.value.trim() && shot ? { blob: shot.blob, thumb: shot.small } : null });
   const ai = aiAuto({ onResult: (k, r) => {
     const d = r.drafts[0]; if (!d || k !== ai.keyOf(aiIn()) || posting || !title.isConnected) return;

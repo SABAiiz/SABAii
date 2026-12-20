@@ -425,7 +425,7 @@ export async function openSketch(bookId, pageId = null, fromEl = null, opts = {}
   else if (!pr.tipped21) setTimeout(() => ed.open && toast('ใหม่: แตะสองนิ้วเลิกทำ สามนิ้วทำซ้ำ · เลือกชิ้นไหนแล้วมีแถบด้านล่างให้จัดกลุ่ม จัดตำแหน่ง ล็อก หรือครอป'), 900);
   else if (!pr.tipped19) setTimeout(() => ed.open && toast('ใหม่: ปุ่ม "เพิ่ม" แบบ Canva · กดค้างที่ชิ้นไหนก็ย้ายได้ · ข้อความทำตัวหนา จัดกลาง ใส่พื้นสีได้'), 900);
 }
-onBack(() => { if (!ed.open) return false; closeSketch(true); return true; });
+onBack(() => { if (!ed.open) return false; closeSketch(true); return true; }, 'sketch');
 
 function build() {
   const b = (cls, name, label, on, extra = {}) => h('button.' + cls, { type: 'button', 'aria-label': label, title: label, html: si(name), onclick: on, ...extra });

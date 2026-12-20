@@ -239,7 +239,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   open = { page, close };
   document.body.append(page);
   pushBack({ noteedit: 1 });
-  const offBack = onBack(() => { if (closed) return false; close(true); return true; });
+  const offBack = onBack(() => { if (closed) return false; close(true); return true; }, 'noteedit');
   paintPhotos(); paintTools(); paintLimit(); kb();
   requestAnimationFrame(() => page.classList.add('in'));
   if (voice) startMic();

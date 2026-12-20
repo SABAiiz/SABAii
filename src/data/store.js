@@ -384,7 +384,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
     let added = 0, skipped = 0;
     for (const sj of data.subjects || []) if (sj?.id && sj.name && !state.subjects.some(x => x.id === sj.id)) await putSubject(sj, false);
     for (const t of data.tasks) {
-      if (!t?.id || !t.title || state.tasks.some(x => x.id === t.id)) { skipped++; continue; }
+      if (!t?.id || !String(t.title || '').trim() || state.tasks.some(x => x.id === t.id)) { skipped++; continue; }
       const at = typeof t.created_at === 'string' ? t.created_at : iso(), day = v => /^\d{4}-\d\d-\d\d$/.test(v || '') ? v : null;
       await putTask({ ...makeTask({ ...t, title: String(t.title) }, at), ...t, title: String(t.title).slice(0, 200), due_date: day(t.due_date), status: STATUS[t.status] ? t.status : 'todo', created_at: at, updated_at: t.updated_at || at }, false); added++; // ไฟล์เก่า/แก้มือ ช่องไม่ครบ = เติมให้ (0.72.1 เดิมเก็บทั้งที่ขาด แล้วเปิดแอปไม่ได้อีกเลย)
     }

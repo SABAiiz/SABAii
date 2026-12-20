@@ -460,7 +460,7 @@ const backHandlers = [], afterPop = [];
  *  key = ชื่อประวัติที่ชั้นนี้ใส่ไว้ (pushBack({ key: 1 })) · ชั้นที่ประวัติเพิ่งถูกถอยได้ก่อนเสมอ (0.72.1 เดิมกล่องที่เปิดทับแชท กดย้อนกลับแล้วแชทข้างใต้ปิดแทน)
  *  คืนตัวถอน · ลงทะเบียนตอนเปิดหน้า/กล่อง = ต้องถอนตอนปิด (0.72.1 ไม่ถอน = หน้าที่ปิดแล้วค้างในหน่วยความจำทุกครั้งที่เปิด) */
 export const onBack = (fn, key = '') => { fn.key = key; backHandlers.unshift(fn); return () => { const i = backHandlers.indexOf(fn); if (i >= 0) backHandlers.splice(i, 1); }; };
-queueMicrotask(() => setTimeout(() => onBack(() => { if (!popNow) return false; popNow(true); return true; }))); // เมนูกาง: ลงทีหลังทุกหน้า = ได้ก่อน
+queueMicrotask(() => setTimeout(() => onBack(() => { if (!popNow) return false; popNow(true); return true; }, 'pmenu'))); // เมนูกาง: ลงทีหลังทุกหน้า = ได้ก่อน
 let topState = history.state; // ประวัติชั้นบนสุดที่เราใส่ไว้ (ตอน popstate มา history.state เป็นชั้นล่างไปแล้ว)
 window.addEventListener('popstate', e => {
   const gone = topState; topState = history.state;

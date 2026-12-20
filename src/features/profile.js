@@ -222,7 +222,7 @@ function closeFeed(fromPop = false) {
   if (!pf.feed) return; pf.feed = null; if (!fromPop) dropBack('feed');
   rerender(); pageEl().scrollTop = pf.feedAt || 0;
 }
-onBack(() => { if (!pf.feed || !onProfile() || document.querySelector('.modal, .confirm')) return false; closeFeed(true); return true; });
+onBack(() => { if (!pf.feed || !onProfile() || document.querySelector('.modal, .confirm')) return false; closeFeed(true); return true; }, 'feed');
 addEventListener('hashchange', () => { if (!onProfile()) pf.feed = null; });
 function postView(p) {
   const other = p.n && p.who.relation !== 'self', btn = h('button.pbtn.pf-do', { type: 'button' });

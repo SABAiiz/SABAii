@@ -270,7 +270,7 @@ function closeStudy(fromPop = false) {
   if (!fromPop) dropBack('study');
   el.classList.remove('show'); setTimeout(() => el.remove(), 250);
 }
-onBack(() => { if (!studyEl) return false; closeStudy(true); return true; });
+onBack(() => { if (!studyEl) return false; closeStudy(true); return true; }, 'study');
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || e.data?.type !== 'sabaii-study') return;
   if (e.data.done && !S().prefs.study_done) app.store.setPref('study_done', true);

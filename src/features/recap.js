@@ -97,7 +97,7 @@ function slides() {
 
 let st = null; // { el, i, list, timer }
 const DUR = 6000;
-onBack(() => { if (!st) return false; closeRecap(true); return true; });
+onBack(() => { if (!st) return false; closeRecap(true); return true; }, 'recap');
 export function closeRecap(fromPop = false) {
   if (!st) return;
   const el = st.el; clearTimeout(st.timer); st = null;

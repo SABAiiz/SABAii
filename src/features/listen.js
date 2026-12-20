@@ -117,6 +117,7 @@ export async function listenTask({ room = null } = {}) {
   }
   function stop() { userStop = true; listening = false; clearInterval(tick); rec?.stop(); paintStatus(); if (!saving) ai.sched(said(), 0); }
 
+  let shut = false, sending = false;
   async function save() {
     if (saving) return;
     saving = true; saveBtn.disabled = true; stop();
@@ -128,7 +129,10 @@ export async function listenTask({ room = null } = {}) {
     const roomId = tg.room();
     try {
       if (!tg.mine()) { // ไม่มีสำเนาในเครื่อง → ปิดหลังห้องรับแล้วเท่านั้น
+        sending = true;
         const r = await sendToRoom(roomId, items);
+        sending = false;
+        if (shut) return; // ปิดไปแล้ว: ห้ามไปปิดกล่องใหม่ที่เปิดอยู่ตอนนี้
         if (r && r.added + r.dup >= items.length) return closeModal(true);
         saving = false; saveBtn.disabled = false; return;
       }
@@ -154,8 +158,8 @@ export async function listenTask({ room = null } = {}) {
     body: h('div', segBox, h('div.lbar', status, toggleBtn), floatLabel(ta, 'ข้อความที่ได้ยิน', 'up'), preview, tg.el,
       h('p.lnote', 'ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้ (ต้องต่อเน็ต)')),
     foot: saveBtn,
-    isDirty: () => !saving && !!ta.value.trim(),
-    onClose: () => { userStop = true; listening = false; clearInterval(tick); rec?.abort(); ai.stop(); },
+    isDirty: () => (!saving || sending) && !!ta.value.trim(),
+    onClose: () => { shut = true; userStop = true; listening = false; clearInterval(tick); rec?.abort(); ai.stop(); },
   });
   paint();
   listen();

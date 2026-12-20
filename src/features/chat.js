@@ -876,7 +876,7 @@ const retry = m => { const p = deliver(m); draw(); return p.then(() => draw()); 
 /** 0.53.27 กดค้าง/แตะ = เมนูแบบแอปแชท: พื้นหลังมัว · ฟองที่เลือกลอยอยู่ที่เดิม · แถบอีโมจิด้านบน · รายการคำสั่งด้านล่าง
  *  (เดิมเป็นกล่องล่างเต็มความกว้าง) · ปิด: แตะพื้นหลัง · Esc · ปุ่มย้อนกลับ */
 let menu = null;
-onBack(() => { if (!menu) return false; closeMenu(true); return true; });
+onBack(() => { if (!menu) return false; closeMenu(true); return true; }, 'chatmenu');
 function closeMenu(fromPop = false) {
   if (!menu) return;
   const el = menu; menu = null;
