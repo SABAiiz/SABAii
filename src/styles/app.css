@@ -7313,6 +7313,17 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 
 /* 0.59 หน้าฉันยกระดับ — การ์ดโปรไฟล์ (ชั้น/ห้อง/เลขที่ + หัวงานคัดลอกได้) · สถิติ 2×2 ไอคอนแบน · สัปดาห์นี้ในการ์ด · วิชาเป็นการ์ดรูปตั้ง 2 คอลัมน์
    สไตล์ Duo แบบกลาง ๆ: ขอบหนาด้านล่าง สีเรียบ ไม่มีไล่สี ไม่มีเงาฟุ้ง */
+.me6-card { position: relative; background: #fff; border-radius: 22px; box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -4px 0 #E6E9F2; }
+.me6-pro { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 12px; padding: 22px 16px 16px; }
+.me6-pro .me5-av { width: 96px; height: 96px; font-size: 90px; }
+.me6-pro .me5-name { margin-top: 10px; font-size: 25px; max-width: 100%; }
+.me6-pen { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: var(--ink); box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -3px 0 #E6E9F2; }
+.me6-pen svg { width: 18px; height: 18px; }
+.me6-pen:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #E6E9F2; }
+.me6-cls { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 12px; border-radius: 99px; background: #EEF3FF; color: #1F4FB8; font: 700 13.5px var(--disp); }
+.me6-cls svg { width: 15px; height: 15px; }
+.me6-cls.add { background: none; color: var(--blue); box-shadow: inset 0 0 0 1.5px #C9D8F7; }
+.me6-since { margin-top: 8px; font: 500 12px var(--disp); color: var(--text-2); }
 .me6-head { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 14px; padding: 11px 12px 11px 14px; border-radius: 15px; background: #F5F7FB; text-align: left; }
 .me6-head > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .me6-head small { font: 600 11px var(--disp); color: var(--text-2); }
@@ -7320,6 +7331,22 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 .me6-head.add b { color: var(--text-2); font-weight: 600; }
 .me6-head em { flex: none; font: 700 13px var(--disp); font-style: normal; color: #fff; background: var(--ink); padding: 7px 12px; border-radius: 11px; }
 .me6-head:active em { transform: translateY(1px); } .me6-head em.copied { display: inline-flex; align-items: center; gap: 4px; } .me6-head .cp-ok svg { width: 15px; height: 15px; }
+.me6-st { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.me6-stat { display: flex; align-items: center; gap: 11px; padding: 13px 12px 15px; border-radius: 17px; background: #fff; text-align: left; box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -4px 0 #E6E9F2; }
+.me6-stat:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #E6E9F2; }
+.me6-stat > span { display: flex; flex-direction: column; min-width: 0; }
+.me6-stat b { font: 800 21px/1.15 Inter, var(--disp); color: var(--ink); }
+.me6-stat small { font: 600 12.5px var(--disp); color: var(--text-2); white-space: nowrap; }
+.me6-ic { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; }
+.me6-ic svg { width: 21px; height: 21px; }
+.me6-ic.or { background: #FFEBD9; color: #E8590C; } .me6-ic.or svg { fill: #FF8A3D; stroke: #E8590C; }
+.me6-ic.gr { background: #E1F5EA; color: #1E8A52; } .me6-ic.gr svg { stroke-width: 3; }
+.me6-ic.bl { background: #E5EEFE; color: #1F63D6; }
+.me6-ic.pu { background: #EFE8FD; color: #6B35C2; } .me6-ic.pu svg { fill: #B79BF0; }
+.me6-wkc { margin-top: 20px; padding: 15px 14px 16px; }
+.me6-wkh { display: flex; align-items: baseline; margin-bottom: 10px; }
+.me6-wkh b { font: 700 16px var(--disp); color: var(--ink); }
+.me6-wkh small { margin-left: auto; font: 700 12.5px var(--disp); color: #E8590C; }
 .me6-wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 .me6-wk small { font: 600 11.5px var(--disp); color: #98A2B8; }
 .me6-wk i { display: grid; place-items: center; aspect-ratio: 1; max-width: 40px; width: 100%; margin: 5px auto 0; border-radius: 50%; font: 700 13px Inter, var(--disp); font-style: normal; color: var(--text-2); background: #F1F4FA; }
@@ -7342,25 +7369,7 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 .me6e-row label { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .me6e-row small { font: 600 11.5px var(--disp); color: var(--text-2); padding-left: 4px; }
 .me6e-sel, .me6e-in { width: 100%; background: #fff; box-shadow: inset 0 0 0 1.5px #E3E8F0; }
-/* 0.73.0 หน้าฉันไม่มีกล่อง: โปรไฟล์วางบนหน้า · ปุ่มแก้โปรไฟล์ธรรมดา · ตัวเลข 3 ตัว (ไม่มีไอคอน ไม่มีกรอบ) · สัปดาห์นี้ไม่มีการ์ด */
-.me7-pro { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 8px; }
-.me7-pro .me5-av { width: 96px; height: 96px; font-size: 90px; }
-.me7-pro .me5-name { margin-top: 10px; font-size: 24px; max-width: 100%; }
-.me7-cls { margin-top: 2px; font: 600 14px var(--disp); color: var(--text-2); }
-.me7-pro .me6-head { background: #fff; box-shadow: inset 0 0 0 1.5px #E6E9F2; }
-.me7-edit { width: 100%; height: 42px; margin-top: 14px; border-radius: 12px; font: 700 14.5px var(--disp); color: var(--ink); background: #E9EDF5; }
-.me7-edit:active { transform: scale(.98); }
-.me7-st { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 22px; padding: 14px 0; border-top: 1px solid #E3E7EF; border-bottom: 1px solid #E3E7EF; }
-.me7-n { display: flex; flex-direction: column; align-items: center; gap: 1px; }
-.me7-n + .me7-n { border-left: 1px solid #E3E7EF; }
-.me7-n b { font: 800 22px/1.2 Inter, var(--disp); color: var(--ink); }
-.me7-n.fire b { color: #E8590C; }
-.me7-n small { font: 600 12.5px var(--disp); color: var(--text-2); }
-.me7 .me4-sec small.me7-on { color: #E8590C; }
-.me7-wk { margin-top: 2px; }
-.me7-wk i { background: #E9EDF5; }
-.me7-wk i.td { background: transparent; }
-.me7-wk i.fu { box-shadow: inset 0 0 0 1.5px #E3E7EF; }
+.me6-wkh small.no { color: var(--text-2); font-weight: 600; }
 
 /* 0.60.1 กล่องเชื่อมวิดเจ็ต Android: ตัวอย่างวิดเจ็ตบนพื้นหน้าจอโฮม (งานจริงของผู้ใช้) + 3 ข้อ + ปุ่มเดียว
    0.60.2 หน้าตาเดียวกับวิดเจ็ตจริง: โลโก้จริง · กรมท่า #0A2C75 + ฟ้าไฟฟ้า #0062FF จากโลโก้ · วงกลม/จุดสีวิชา · ป้ายวันนี้แดงทึบ */
@@ -7438,6 +7447,9 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 .studycard:not(.done) .sc-t small { color: var(--text-2); }
 .studycard:not(.done) .sc-go { background: #0A6CF1; color: #fff; padding: 9px 14px; border-radius: 999px; }
 /* ฉัน: ช่องสถิติที่ยังเป็น 0 = ไอคอนเทา ตัวเลขจาง (ไม่ใช่ไฟสีส้มกับเลข 0 ตัวโต) */
+.me6-stat.zero .me6-ic { background: #F1F3F8; color: #A9B1C4; }
+.me6-stat.zero .me6-ic svg { fill: none; stroke: #A9B1C4; }
+.me6-stat.zero b { color: #A9B1C4; }
 
 /* ── 0.62 ยกระดับหน้าโน้ต: งานยังไม่มีโน้ต = การ์ดโน้ตขาวชื่องานตัวโต (แบบการ์ดในคลัง) แทนกรอบประ · โน้ตข้อความในธีมเรียบเป็นการ์ดขาว ── */
 #stage .nitem.empty.nblank { --nb-bg: #fff; --nb-ink: #16123A; --nb-sub: #8A86A6; border: 0; border-radius: 26px; background: var(--nb-bg); padding: 26px 24px 22px;
@@ -7786,6 +7798,7 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .kl-pin.is-pin .kl-media { box-shadow: 0 0 0 2.5px #0A6CF1; } .kl-pmeta .kl-pinned { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 5px; border-radius: 50%; background: #0A6CF1; color: #fff; vertical-align: -4px; } .kl-pmeta .kl-pinned svg { width: 12px; height: 12px; }
 .kl-tabs button:not([aria-pressed="true"]) { color: #5E6B85; } #page .kl-wrap .kl-pcap .kl-pmeta :is(b, small), #page .kl-wrap .kl-media.m-note .kl-nprev { color: #5A6480; } .rm-sent, .rm-mtx small.on { color: #17764B; } .rm-rolehelp { color: #0A5BD0; }
 .rm-memgo { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; color: inherit; }
+.me6-since .i, .me6-since svg { width: 14px; height: 14px; vertical-align: -2px; }
 
 /* ===== 0.68.1 หัวทุกหน้าและแถบหลังเมนูซ้าย = สีเดียวกับพื้นหน้านั้น (เจ้าของวงหัวตั้งค่า: "แก้ให้หมด นี่คือคำสั่ง") ===== */
 html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)) body { background: #F3F0FB; }

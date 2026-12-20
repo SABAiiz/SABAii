@@ -138,6 +138,8 @@ async function squareOf(file) {
 const schoolOf = (prefs = S().prefs) => (prefs.school && typeof prefs.school === 'object' ? prefs.school : {});
 const classLine = (sc = schoolOf()) => [sc.grade && sc.room ? `${sc.grade}/${sc.room}` : sc.grade || '', sc.no ? `เลขที่ ${sc.no}` : ''].filter(Boolean).join(' ');
 const headLine = (sc = schoolOf()) => sc.full ? [sc.full, classLine(sc)].filter(Boolean).join(' ') : '';
+const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const since = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? `เริ่มจดกับ SABAii ${TH_MON[d.getMonth()]} ${String(d.getFullYear() + 543).slice(2)}` : ''; };
 
 function privateTop(pref) {
   const name = myName(pref), sc = schoolOf(), cls = classLine(sc), head = headLine(sc);
@@ -147,25 +149,28 @@ function privateTop(pref) {
   const goEdit = () => { meBack = true; location.hash = '#/me/edit'; };
   const fresh = recapNew();
   const onDays = wk.filter(d => d.on).length;
-  // 0.73.0 เจ้าของ: หน้าฉัน "slop" → ไม่มีกล่องซ้อนกล่อง ไม่มีไอคอนในกรอบสี ไม่มีบรรทัดอธิบายเล็ก
-  //   โปรไฟล์วางบนหน้าเลย + ปุ่มแก้โปรไฟล์ธรรมดา · ตัวเลข 3 ตัวแถวเดียว (ไฟสูงสุดย้ายไปอยู่ในข้อความตอนแตะไฟ) · สัปดาห์นี้ไม่มีการ์ด
-  const num = (n, label, tip, cls = '') => h('button.me7-n' + cls, { onclick: tip ? () => toast(tip) : null, 'aria-label': `${label} ${n}` }, h('b', String(n)), h('small', label));
+  const stat = (icon, tone, n, label, tip) => h('button.me6-stat' + (n === 0 || n === '–' ? '.zero' : ''), { onclick: tip ? () => toast(tip) : null, 'aria-label': `${label} ${n}` },
+    h('i.me6-ic.' + tone, { html: ic(icon) }), h('span', h('b', String(n)), h('small', label)));
   const copyHead = async e => { if (!await copyText(head, e.currentTarget.querySelector('em'))) toast(head); }; // คำว่า "คัดลอก" ในปุ่มเปลี่ยนเป็นติ๊ก · คัดลอกไม่ได้ = โชว์ให้จดเอง
-  return [h('section.me5.me6.me7',
+  return [h('section.me5.me6',
     h('header.me5-top', h('h1', 'ฉัน'), h('button.me5-set', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),
-    h('div.me7-pro',
+    h('div.me6-card.me6-pro',
+      h('button.me6-pen', { id: 'me-edit', onclick: goEdit, 'aria-label': 'แก้โปรไฟล์', html: ic('edit') }),
       h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
       h('b.me5-name' + (name ? '' : '.unset'), name || 'ยังไม่ตั้งชื่อเล่น'),
-      cls ? h('span.me7-cls', cls) : '',
-      head ? h('button.me6-head', { id: 'me-head', onclick: copyHead, 'aria-label': 'คัดลอกหัวงาน' }, h('span', h('small', 'หัวงาน'), h('b', head)), h('em', 'คัดลอก')) : '',
-      h('button.me7-edit', { id: 'me-edit', onclick: goEdit }, 'แก้โปรไฟล์')),
-    h('div.me7-st',
-      num(mine.length, 'งานที่จด'),
-      num(f.n, 'ไฟติดกัน', `ไฟ = งานที่ส่งตรงเวลาติดกัน${f.n ? '' : ' · ส่งตรงเวลา 1 งานไฟก็ติด'}${f.best ? ` · สูงสุด ${f.best}` : ''}`, f.n ? '.fire' : ''),
-      num(rate == null ? '–' : rate + '%', 'ส่งตรงเวลา', 'นับจากงานที่ส่งแล้วทั้งหมด (ไม่นับสอบ)')),
-    h('div.me4-sec', h('b', 'สัปดาห์นี้'), onDays ? h('small.me7-on', `ส่งทัน ${onDays} วัน`) : ''),
-    h('div.me6-wk.me7-wk', { role: 'group', 'aria-label': 'สัปดาห์นี้ วันที่ส่งงานตรงเวลา' }, wk.map(d => h('div', h('small', d.l),
-      h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), d.on ? { title: d.d, html: ic('fire') } : { title: d.d }, d.on ? '' : String(+d.d.slice(8)))))),
+      cls ? h('span.me6-cls', { html: ic('school') + `<span>${cls}</span>` }) : h('button.me6-cls.add', { onclick: goEdit }, '+ ใส่ชั้น ห้อง เลขที่ ชื่อจริง'),
+      h('small.me6-since', since(S().prefs.onboarded_at) ? since(S().prefs.onboarded_at) + ' · ' : '', icon('lock'), ' เห็นคนเดียว'),
+      head ? h('button.me6-head', { id: 'me-head', onclick: copyHead, 'aria-label': 'คัดลอกหัวงาน' }, h('span', h('small', 'หัวงาน'), h('b', head)), h('em', 'คัดลอก')) : ''),
+    h('h2.me5-h', 'สถิติ'),
+    h('div.me6-st',
+      stat('fire', 'or', f.n, 'ไฟติดกัน', `ไฟ = งานที่ส่งตรงเวลาติดกัน${f.n ? '' : ' · ส่งตรงเวลา 1 งานไฟก็ติด'}`),
+      stat('check', 'gr', rate == null ? '–' : rate + '%', 'ส่งตรงเวลา', 'นับจากงานที่ส่งแล้วทั้งหมด (ไม่นับสอบ)'),
+      stat('edit', 'bl', mine.length, 'งานที่จด'),
+      stat('crown', 'pu', f.best, 'ไฟสูงสุด', 'ไฟยาวที่สุดที่เคยทำได้')),
+    h('div.me6-card.me6-wkc',
+      h('div.me6-wkh', h('b', 'สัปดาห์นี้'), h('small' + (onDays ? '' : '.no'), onDays ? `ส่งทัน ${onDays} วัน` : 'ยังไม่ได้ส่ง')),
+      h('div.me6-wk', { role: 'group', 'aria-label': 'สัปดาห์นี้ วันที่ส่งงานตรงเวลา' }, wk.map(d => h('div', h('small', d.l),
+        h('i' + (d.on ? '.on' : '') + (d.today ? '.td' : '') + (d.future ? '.fu' : ''), d.on ? { title: d.d, html: ic('fire') } : { title: d.d }, d.on ? '' : String(+d.d.slice(8))))))),
     h('div.me4-sec', h('b', 'โน้ตของฉัน'), nb.total ? h('small', `${nb.total} ชิ้น · ${nb.groups.length} วิชา`) : ''),
     nb.groups.length ? h('div.me6-subj', nb.groups.map(g => {
       const c = g.cover, url = c.a.kind === 'image' ? urlOf(c.a, true) : '';
