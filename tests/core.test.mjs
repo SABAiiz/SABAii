@@ -205,6 +205,13 @@ test('ร่างที่มีชื่อวิชาใหม่ → สร
   const [t] = await s.addTasks([{ title: 'โครงงาน', subject_name: 'นาฏศิลป์' }]);
   assert.equal(s.subjectsById()[t.subject_id].name, 'นาฏศิลป์');
 });
+test('0.72.2 ชื่อย่อวิชาจากการ์ดห้อง ("คณิต", "ไทย", "Math") = วิชาเดิม ไม่สร้างซ้ำ', async () => {
+  const s = await freshStore();
+  const n = s.state.subjects.length, byId = () => s.subjectsById();
+  const ts = await s.addTasks([{ title: 'a', subject_name: 'คณิต' }, { title: 'b', subject_name: 'ไทย' }, { title: 'c', subject_name: 'Math' }, { title: 'd', subject_name: 'ชีวะ' }]);
+  assert.deepEqual(ts.map(t => byId()[t.subject_id].name), ['คณิตศาสตร์', 'ภาษาไทย', 'คณิตศาสตร์', 'ชีววิทยา']);
+  assert.equal(s.state.subjects.length, n);
+});
 test('ทำเสร็จ → ยกเลิกเสร็จ', async () => {
   const s = await freshStore();
   const [t] = await s.addTasks([{ title: 'a' }]);

@@ -106,6 +106,13 @@ function openTask(id) {
  *  การ์ดรูป = รูปเปล่า มีแค่ป้ายวันส่งแบบเดิม · ใต้รูป: ชื่อ + วิชา (+ จำนวนโน้ต) + วงติ๊ก
  *  การ์ดข้อความ = 3 ระดับเท่านั้น: ป้ายวันส่ง → ชื่อ (หนา) → ตัวอย่างสั้น ≤3 บรรทัด (จาง) · สูตร/ศัพท์หลายบรรทัดสั้น โชว์ตามบรรทัด
  *  เจ้าของ: "ไม่อยากให้มีข้อมูลเยอะ จัดลำดับสายตา" → ติ๊ก หัวข้อ รูปในโน้ต ฯลฯ อยู่ข้างใน แตะการ์ดเพื่อดู */
+// 0.72.2 ขนาดชื่อบนการ์ดตัวหนังสือ: ตามความยาว + คำอังกฤษ/ตัวเลขที่ยาวสุด (ภาษาไทยตัดคำเองได้ แต่ "Vocabulary" ตัวใหญ่เกินช่อง = ขาดกลางคำ)
+const LADDER = ['xl', 'l', 'm', 's'];
+export const titleFs = title => {
+  const n = title.length, byLen = n <= 10 ? 0 : n <= 20 ? 1 : n <= 34 ? 2 : 3;
+  const word = Math.max(0, ...(title.match(/[A-Za-z0-9.'’-]+/g) || []).map(w => w.length));
+  return LADDER[Math.max(byLen, word >= 8 ? 3 : word >= 6 ? 2 : 0)];
+};
 const previewOf = (x, notes) => {
   const tx = notes.find(n => n.kind === 'text' && n.text?.trim())?.text || x.description || '';
   const lines = tx.trim().split(/\n+/).map(l => l.trim()).filter(Boolean);
@@ -128,7 +135,7 @@ function pinCard(x, t, first) {
     const pv = previewOf(x, notes), tl = Math.min(3, Math.ceil(x.title.length / 13));
     // 0.58 การ์ดทรงตั้งแบบพิน Pinterest (เจ้าของ: "การ์ดเราก็เท่าเดิม อยากได้แบบเขาเลย") · สูงต่างกันตามงาน ไม่เตี้ยแบนอีก
     const sh = PIN_SHAPES[Math.round(shapeOf(x.id) * 7) % PIN_SHAPES.length] + (pv.n > 1 ? .18 : pv.text ? .1 : 0);
-    const fs = x.title.length <= 10 ? 'xl' : x.title.length <= 20 ? 'l' : x.title.length <= 34 ? 'm' : 's';
+    const fs = titleFs(x.title);
     media = h('span.kl-media.m-note', { 'data-lines': tl * 23 + (pv.text ? pv.n * 21 + 6 : 0), 'data-shape': sh, style: { aspectRatio: String(1 / sh) } }, chip,
       h('span.kl-ntitle.fs-' + fs, x.title), pv.text ? h('span.kl-nprev' + (pv.list ? '.list' : ''), pv.text) : '');
   }
@@ -334,11 +341,11 @@ function hubTop(all) {
   if (mine.length >= 2) rows.push({ at: stamp(mine[0]), kick: 'ที่ฉันจด', name: 'ล่าสุด', more: toBoard, cells: mine.map(x => {
     const img = notesOf(x.id).find(n => n.kind === 'image' && n.blob), open = () => openTask(x.id);
     return img ? h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': x.title, style: { backgroundImage: `url("${urlOf(img, true)}")` } })
-      : h('button.hb-cell.t', { type: 'button', onclick: open }, h('span', x.title));
+      : h('button.hb-cell.t' + (titleFs(x.title) === 's' ? '.sm' : ''), { type: 'button', onclick: open }, h('span', x.title));
   }) });
   for (const r of rooms) if (r.cards.length >= 2) rows.push({ at: r.at, kick: 'จากห้อง', name: r.name, more: () => { location.hash = '#/room/' + r.id; }, cells: r.cards.slice(0, 4).map(c => {
     const open = () => { location.hash = `#/room/${r.id}/talk/${c.id}`; };
-    return c.photo ? hubPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': c.title }), c.photo) : h('button.hb-cell.t', { type: 'button', onclick: open }, h('span', c.title));
+    return c.photo ? hubPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': c.title }), c.photo) : h('button.hb-cell.t' + (titleFs(c.title) === 's' ? '.sm' : ''), { type: 'button', onclick: open }, h('span', c.title));
   }) });
   rows.sort((a, b) => b.at - a.at);
   return h('div.hb', cover(), h('nav.hb-doors', { 'aria-label': 'แหล่งของที่จด' }, doors),
@@ -446,7 +453,7 @@ export function taskView(root, id) {
     if (count) row.addEventListener('scroll', () => { count.textContent = `${Math.round(row.scrollLeft / row.clientWidth) + 1}/${photos.length}`; }, { passive: true });
     hero = h('div.kp-hero', row, count);
   } else {
-    const n = examLeft(x, t), fs = x.title.length <= 10 ? 'xl' : x.title.length <= 20 ? 'l' : x.title.length <= 34 ? 'm' : 's';
+    const n = examLeft(x, t), fs = titleFs(x.title);
     hero = h('div.kp-hero', h('span.kl-media.m-note.kp-note',
       n >= 0 ? h('span.kp-cd', n === 0 ? 'สอบวันนี้' : `อีก ${n} วันสอบ`) : '',
       h('span.kl-ntitle.fs-' + fs, x.title),

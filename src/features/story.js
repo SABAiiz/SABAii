@@ -62,7 +62,7 @@ export function openStories(people, at, D) {
           h('button.sy-x', { type: 'button', 'aria-label': 'ปิด', html: ic('close'), onclick: () => modal.close(true) }))),
       h('div.sy-foot',
         h('div.sy-info',
-          h('div.sy-chips', c.subject ? h('span.sy-sj', c.subject.replace(/^ภาษา/, '')) : '', due.text ? h('span.sy-due' + (due.hot ? '.hot' : ''), due.text) : ''),
+          h('div.sy-chips', c.subject ? h('span.sy-sj', (s?.name || c.subject).replace(/^ภาษา/, '')) : '', due.text ? h('span.sy-due' + (due.hot ? '.hot' : ''), due.text) : ''),
           c.photo ? h('h3.sy-title', c.title) : '', c.photo && c.note ? h('p.sy-sub', c.note) : ''),
         h('div.sy-acts'), foot(c, who, gone)));
     acts(el, c, gone);
