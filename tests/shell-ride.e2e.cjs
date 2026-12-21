@@ -15,7 +15,7 @@ const check = (name, ok, extra = '') => { if (!ok) fail++; console.log(`${ok ? '
   // ไม่ต้องเปิดเซิร์ฟเวอร์: ส่งไฟล์จากโฟลเดอร์ให้เบราว์เซอร์ตรง ๆ (ถ้าตั้ง SABAII_URL จะใช้เซิร์ฟเวอร์จริงแทน)
   if (!process.env.SABAII_URL) await ctx.route('http://sabaii.test/**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
-    if (/[\\/]$/.test(f)) f += 'index.html';
+    if (f.endsWith('/')) f += 'index.html';
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });

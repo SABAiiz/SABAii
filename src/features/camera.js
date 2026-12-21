@@ -14,7 +14,7 @@ const WHY = {
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 let cancelCam = null; // กล้องที่เปิดอยู่ (ปุ่มย้อนกลับของเครื่อง = ยกเลิก)
-onBack(() => { if (!cancelCam) return false; cancelCam(); return true; }, 'cam');
+onBack(() => { if (!cancelCam) return false; cancelCam(); return true; });
 
 /** เปิดกล้องเต็มจอ → คืนไฟล์รูป (File) หรือ null ถ้ายกเลิก */
 export function liveCamera() {

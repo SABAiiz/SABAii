@@ -44,7 +44,6 @@ export async function sendToRoom(roomId, drafts, { photo = null, tasks = [] } = 
     const res = await mod.addCardsToRoom(roomId, items);
     const msg = mod.shareText(res);
     if (msg) toast(msg, { label: 'ดูห้อง', run: () => { app.store.setPref('room_id', roomId); location.hash = '#/room/' + roomId; } });
-    return res;
   } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วส่งให้ห้องอีกครั้ง' : (e.message || 'ส่งให้ห้องไม่สำเร็จ')); }
 }
 

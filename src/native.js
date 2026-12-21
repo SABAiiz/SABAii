@@ -10,8 +10,6 @@ export const SITE = 'https://www.sabaii.app';
 const call = (plugin, method, opts = {}) => cap.nativePromise(plugin, method, opts);
 /** เปิดหน้าเว็บในแผ่นเบราว์เซอร์ของระบบ (Custom Tab) ทับแอป · ปิดแล้วกลับมาที่แอปเดิม */
 export const openSheet = url => call('Browser', 'open', { url, presentationStyle: 'popover' });
-/** ที่อยู่แอปบนเว็บ ไว้ทำลิงก์ส่งให้เพื่อน · ในแอป Android location เป็นที่อยู่ภายในเครื่อง (https://localhost) เพื่อนเปิดไม่ได้ */
-export const webBase = () => (isNative ? SITE + '/app/' : location.origin + location.pathname);
 
 /* ---------- 0.53.71 แจ้งเตือนในแอปแท้: Firebase Cloud Messaging (ปลั๊กอิน PushNotifications) ----------
    เครื่องนี้ = แถวใน push_subs ที่ endpoint = 'fcm:<token>' · เซิร์ฟเวอร์ (push-reminders) เห็นคำนำหน้า fcm: แล้วส่งผ่าน FCM แทน Web Push

@@ -167,7 +167,6 @@ export function parseTask(text, { now = new Date(), subjects = [] } = {}) {
 
   return {
     title: title.slice(0, 200),
-    full: title.length > 200 ? title : '', // ชื่อโดนตัด = ส่งตัวเต็มไปเป็นรายละเอียด ไม่ให้ที่วางมาหาย
     subject: subj?.subject || null,
     type,
     due_date: date ? toYMD(date.date) : null,

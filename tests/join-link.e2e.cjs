@@ -107,7 +107,7 @@ async function main() {
     await ctx.addInitScript(([s, si, ob]) => { try { if (!sessionStorage.getItem('t-init')) { sessionStorage.setItem('t-init', 1); if (si) localStorage.setItem('sabaii-auth', s); if (ob) localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-push-asked', '1'); } } catch {} }, [JSON.stringify(SESSION), signedIn, onboarded]);
     await ctx.route('https://sabaii.test/**', r => {
       let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
-      if (/[\\/]$/.test(f)) f += 'index.html';
+      if (f.endsWith('/')) f += 'index.html';
       if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
       r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
     });

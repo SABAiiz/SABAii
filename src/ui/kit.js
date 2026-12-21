@@ -24,19 +24,17 @@ export function append(el, kids) {
   for (const c of [kids].flat(Infinity)) if (c != null && c !== false && c !== '') el.append(c instanceof Node ? c : String(c));
   return el;
 }
-export const put = (el, ...kids) => overSkel(el, () => { el.replaceChildren(); append(el, kids); });
-/** เปลี่ยนเนื้อใน el ด้วย change() · มีโครงรอโหลดอยู่ = จางทับของจริง */
-export function overSkel(el, change) {
+export const put = (el, ...kids) => {
   // 0.57.24 โครงรอโหลด → ของจริง: โครงเดิมค้างทับแล้วค่อยจาง ไม่ตัดฉับ (วัดก่อนเปลี่ยน)
   const sk = el.isConnected && !document.hidden ? el.querySelector('.ld-skel') : null, r = sk?.getBoundingClientRect(), at = r?.height ? el.getBoundingClientRect() : null;
-  change();
+  el.replaceChildren(); append(el, kids);
   if (at && !el.querySelector('.ld-skel') && getComputedStyle(el).position !== 'static') {
     sk.removeAttribute('role'); sk.setAttribute('aria-hidden', 'true'); sk.classList.add('ld-off'); delete sk.dataset.since;
     Object.assign(sk.style, { left: r.left - at.left + el.scrollLeft + 'px', top: r.top - at.top + el.scrollTop + 'px', width: r.width + 'px', height: r.height + 'px' });
     el.append(sk); leave(sk, 260);
   }
   return el;
-}
+};
 export const $ = s => document.querySelector(s);
 
 const P = {
@@ -95,7 +93,6 @@ const P = {
   leaf: '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19c3-4 6-6.5 9.5-8"/>',
   cat: '<path d="M5 11V4l4 3.5h6L19 4v7a7 7 0 01-14 0z"/><path d="M9.5 12v.5M14.5 12v.5M10.5 15.5h3"/>',
   rocket: '<path d="M12 15l-3-3c1.5-4.5 4.6-8 10-9 -1 5.4-4.5 8.5-9 10"/><path d="M9 12H5l2.5-3.5H11M12 15v4l3.5-2.5V13M6.5 17.5L4 20"/><circle cx="15" cy="9" r="1.5"/>',
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3L7 7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/>', // 0.72 ทำรูปให้ชัด
   bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
   // 0.57.7 เจ้าของ: "อิโมจิปรับให้เป็นโลโก้" → ไอคอนเส้นแทน 🎉 😴 😡 🪵
   party: '<path d="M4 20l4.6-11.2 6.6 6.6z"/><path d="M14.5 3.5v2M19 8h2M17.5 5l1.6-1.6M13 9.5c1.6-1.4 3.6-1.8 5.2-1.2"/>',
@@ -147,7 +144,7 @@ function toastSwipe(el) {
   const reset = () => { y0 = null; el.classList.remove('drag'); el.style.transform = ''; };
   el.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; y0 = e.clientY; d = 0; el.setPointerCapture?.(e.pointerId); });
   el.addEventListener('pointermove', e => { if (y0 == null) return; d = e.clientY - y0; el.classList.add('drag'); el.style.transform = `translate(-50%, ${d < 0 ? d : d * .2}px)`; });
-  el.addEventListener('pointerup', () => { if (y0 == null) return; const tap = Math.abs(d) < 6, go = d < -14; reset(); if (go) hide(); else if (tap) el.addEventListener('click', hide, { once: true }); }); // แตะ = รอจนคลิกจบก่อนซ่อน (0.73.0 ซ่อนก่อน คลิกทะลุไปโดนปุ่มข้างใต้ เช่น ปุ่มกลับของแชท)
+  el.addEventListener('pointerup', () => { if (y0 == null) return; const go = d < -14 || Math.abs(d) < 6; reset(); if (go) hide(); });
   el.addEventListener('pointercancel', reset);
 }
 /** 0.57.30 แจ้งเตือนซ้อน: อันใหม่มาทับอันที่ยังกด "เลิกทำ" ได้ → อันเก่าไปรออยู่ข้างหลัง (โผล่ขอบล่าง) อันบนหายแล้วกลับมาให้กดต่อ · รอได้ 2 อัน */
@@ -456,60 +453,43 @@ if (globalThis.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
 /* ---------- ประวัติของเบราว์เซอร์: ปุ่มย้อนกลับของเครื่องปิดกล่อง/ออกจากโหมดโน้ต ---------- */
 let skipPop = 0;
 const backHandlers = [], afterPop = [];
-/** ลงทะเบียนตัวรับปุ่มย้อนกลับ — ตัวที่ลงทีหลังได้ก่อน · คืน true = จัดการแล้ว
- *  key = ชื่อประวัติที่ชั้นนี้ใส่ไว้ (pushBack({ key: 1 })) · ชั้นที่ประวัติเพิ่งถูกถอยได้ก่อนเสมอ (0.73.0 เดิมกล่องที่เปิดทับแชท กดย้อนกลับแล้วแชทข้างใต้ปิดแทน)
- *  คืนตัวถอน · ลงทะเบียนตอนเปิดหน้า/กล่อง = ต้องถอนตอนปิด (0.73.0 ไม่ถอน = หน้าที่ปิดแล้วค้างในหน่วยความจำทุกครั้งที่เปิด) */
-export const onBack = (fn, key = '') => { fn.key = key; backHandlers.unshift(fn); return () => { const i = backHandlers.indexOf(fn); if (i >= 0) backHandlers.splice(i, 1); }; };
-queueMicrotask(() => setTimeout(() => onBack(() => { if (!popNow) return false; popNow(true); return true; }, 'pmenu'))); // เมนูกาง: ลงทีหลังทุกหน้า = ได้ก่อน
-let topState = history.state; // ประวัติชั้นบนสุดที่เราใส่ไว้ (ตอน popstate มา history.state เป็นชั้นล่างไปแล้ว)
+/** ลงทะเบียนตัวรับปุ่มย้อนกลับ — ตัวที่ลงทีหลังได้ก่อน · คืน true = จัดการแล้ว */
+export const onBack = fn => backHandlers.unshift(fn);
+queueMicrotask(() => setTimeout(() => onBack(() => { if (!popNow) return false; popNow(true); return true; }))); // เมนูกาง: ลงทีหลังทุกหน้า = ได้ก่อน
 window.addEventListener('popstate', e => {
-  const gone = topState; topState = history.state;
   if (skipPop) { skipPop--; if (!skipPop) afterPop.splice(0).forEach(f => f()); return; }
-  for (const fn of [...backHandlers.filter(f => f.key && gone?.[f.key]), ...backHandlers]) if (fn(e)) return;
+  for (const fn of backHandlers) if (fn(e)) return;
 });
 /** ใส่ประวัติให้ปุ่มย้อนกลับ · ถ้ายังมี history.back() ของกล่องเดิมค้างคิว (ปิดกล่องหนึ่งแล้วเปิดอีกกล่องทันที)
     ต้องรอให้ถอยเสร็จก่อน ไม่งั้นการถอยนั้นจะกินประวัติของกล่องใหม่ → กดย้อนกลับแล้วข้ามไปไกลเกิน */
 export function pushBack(state) {
   if (skipPop) { afterPop.push(() => pushBack(state)); return true; }
-  try { history.pushState(state, ''); topState = state; return true; } catch { return false; }
+  try { history.pushState(state, ''); return true; } catch { return false; }
 }
 /** ถอยประวัติที่เราใส่เองไว้ โดยไม่ให้ตัวรับปุ่มย้อนกลับทำงาน */
-export function dropBack(key) {
-  if (skipPop) { afterPop.push(() => dropBack(key)); return; } // กำลังถอยชั้นก่อนหน้าอยู่ = ประวัติยังไม่ถึงชั้นนี้ รอคิว
-  if (history.state?.[key]) { skipPop++; history.back(); }
-}
-/** ประวัติที่สั่งถอยไว้เดินเสร็จแล้ว (เปลี่ยนหน้าระหว่างถอย = การถอยไปกินหน้าใหม่) */
-export const settled = () => new Promise(r => (skipPop ? afterPop.push(r) : r()));
-/** ปิดกล่อง/ชั้นแล้วไปอีกหน้า: ต้องไปหลังถอยประวัติเสร็จ (0.73.0 เดิมเปลี่ยนหน้าทันที การถอยที่มาทีหลังกลบหน้าใหม่ → แตะเพื่อนในรายชื่อแล้วโปรไฟล์ไม่เปิด) */
-export const goTo = hash => settled().then(() => { if (location.hash !== hash) location.hash = hash; });
+export function dropBack(key) { if (history.state?.[key]) { skipPop++; history.back(); } }
 /** ถอยหลายชั้นทีเดียว (n ชั้นที่เราใส่เอง) โดยไม่ให้ตัวรับปุ่มย้อนกลับทำงาน */
 export function dropBackN(n) { if (n > 0) { skipPop++; history.go(-n); } }
 
 /* ---------- กล่องล่าง (modal): ปิดด้วยปุ่มปิด · แตะพื้นหลัง · Esc · ปุ่มย้อนกลับ — ถ้ายังมีข้อความค้างจะถามก่อน ---------- */
 let cur = null;
 export const modalOpen = () => !!cur;
-/** กล่องที่เปิดอยู่ตอนนี้ · งานที่ต้องรอเซิร์ฟเวอร์จำตัวนี้ไว้ก่อน แล้วปิดด้วย sheet.close(true): ผู้ใช้อาจปิดไปแล้วเปิดกล่องอื่นพิมพ์อยู่ (closeModal() ปิดกล่องไหนก็ตามที่เปิดอยู่ตอนนั้น) */
-export const modalNow = () => cur;
 export function openModal({ title, body, foot, isDirty = () => false, onClose, label }) {
   if (cur) cur.close(true);
   const scrim = h('div.mscrim');
   const box = h('section.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': label || title });
-  const prevFocus = document.activeElement?._from || document.activeElement;
-  let closed = false, asking = null, unfit = () => {};
+  const prevFocus = document.activeElement;
+  let closed = false, unfit = () => {};
   const api = {
     box, setDirty: fn => { isDirty = fn; },
     close: async (force = false, fromPop = false) => {
       if (closed) return true;
       if (!force && isDirty()) {
-        if (fromPop) { pushBack({ modal: 1 }); fromPop = false; } // ปุ่มย้อนกลับกินประวัติของกล่องไปแล้ว ใส่คืนระหว่างถาม · ทิ้ง = ถอยเองตามปกติ
-        if (asking) return false; // ถามค้างอยู่แล้ว ไม่ซ้อนอีกกล่อง
-        asking = new AbortController();
-        const ok = await confirmBox({ signal: asking.signal, title: 'ทิ้งข้อความที่พิมพ์ไว้?', body: 'ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อความจะหาย', ok: 'ทิ้ง', cancel: 'กลับไปแก้ต่อ', danger: true });
-        asking = null;
-        if (!ok || closed) return false;
+        if (fromPop) pushBack({ modal: 1 });
+        const ok = await confirmBox({ title: 'ทิ้งข้อความที่พิมพ์ไว้?', body: 'ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อความจะหาย', ok: 'ทิ้ง', cancel: 'กลับไปแก้ต่อ', danger: true });
+        if (!ok) return false;
       }
       closed = true; if (cur === api) cur = null; unfit();
-      asking?.abort(); // บันทึกเสร็จระหว่างที่ถามว่าจะทิ้งไหม = ไม่ต้องถามแล้ว (กล่องถามอยู่ชั้นบน ต้องถอยก่อน ไม่งั้นประวัติของกล่องนี้ค้าง)
       if (!fromPop) dropBack('modal');
       box.classList.remove('show'); scrim.classList.remove('show');
       setTimeout(() => { box.remove(); scrim.remove(); }, 300);
@@ -520,13 +500,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
       return true;
     },
   };
-  const onKey = e => {
-    if (cur !== api || $('.confirm')) return;
-    if (e.key === 'Escape') return void api.close();
-    if (e.key !== 'Tab' || !box.contains(document.activeElement)) return; // Tab วนอยู่ในกล่อง ไม่หลุดไปกดของข้างหลัง
-    const f = [...box.querySelectorAll('button, a[href], input, select, textarea, [tabindex="0"]')].filter(x => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length), at = f.indexOf(document.activeElement);
-    if (f.length && (e.shiftKey ? at <= 0 : at === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
-  };
+  const onKey = e => { if (e.key === 'Escape' && cur === api && !$('.confirm')) api.close(); };
   box.append(h('div.mhead', h('h2', title), h('button.iconbtn', { 'aria-label': 'ปิด', onclick: () => api.close(), html: ic('close') })),
     h('div.mbody', body), foot ? h('div.mfoot', foot) : '');
   scrim.onclick = () => api.close();
@@ -548,19 +522,13 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
   return api;
 }
 export const closeModal = (force = true) => cur?.close(force);
-onBack(() => { if (!cur) return false; cur.close(false, true); return true; }, 'modal');
+onBack(() => { if (!cur) return false; cur.close(false, true); return true; });
 
 /* ---------- กล่องยืนยัน ---------- */
 /** hold = ลบแล้วกู้ไม่ได้จริง ๆ → ต้องกดค้าง 1.2 วิ (ปล่อยก่อน = ถอย) · คีย์บอร์ดกด Enter/Space ค้างได้ · โปรแกรมอ่านจอ (กดค้างไม่ได้) = แตะสองครั้ง */
-export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยกเลิก', danger = false, hold = false, signal = null }) {
+export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยกเลิก', danger = false, hold = false }) {
   return new Promise(resolve => {
-    let ended = false;
-    const done = (v, fromPop = false) => {
-      if (ended) return; ended = true; offBack();
-      leave(wrap, 140); document.removeEventListener('keydown', onKey, true);
-      if (!fromPop) dropBack('confirm');
-      settled().then(() => resolve(v)); // ให้ประวัติถอยเสร็จก่อน ผู้เรียกมักเปลี่ยนหน้าต่อทันที
-    };
+    const done = v => { leave(wrap, 140); document.removeEventListener('keydown', onKey, true); resolve(v); };
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
     const okBtn = h('button.btn' + (danger ? '.danger' : '.primary') + (hold ? '.hold' : ''), { type: 'button', onclick: () => hold || done(true) }, hold ? [h('span', `กดค้างเพื่อ${ok}`), h('i.hold-f', { 'aria-hidden': 'true' }, `กดค้างเพื่อ${ok}`)] : ok);
     if (hold) {
@@ -578,8 +546,7 @@ export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยก�
     const wrap = h('div.confirm', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'cf-t', onclick: e => { if (e.target === wrap) done(false); } },
       h('div.cbox', h('h3', { id: 'cf-t' }, title), body ? h('p', body) : '', h('div.row2' + (hold ? '.row-hold' : ''), noBtn, okBtn)));
     document.body.append(wrap);
-    const offBack = onBack(() => { done(false, true); return true; }, 'confirm'); pushBack({ confirm: 1 }); // 0.73.0 ปุ่มย้อนกลับ = ยกเลิก (เดิมหน้าข้างหลังถอย กล่องค้างและยังกดยืนยันได้)
-    document.addEventListener('keydown', onKey, true); signal?.addEventListener('abort', () => done(false));
+    document.addEventListener('keydown', onKey, true);
     (danger ? noBtn : okBtn).focus(); // 0.50 ทำแล้วย้อนไม่ได้ (ทิ้ง/ลบ) = โฟกัสปุ่มถอยไว้ก่อน กด Enter พลาดก็ไม่เสียของ
   });
 }
@@ -638,24 +605,6 @@ export function busy(btn, on) {
 let lastTap = null, lastTapAt = 0;
 document.addEventListener('pointerdown', e => { lastTap = e.target.closest?.('button, a.pbtn, [role="button"]') || null; lastTapAt = Date.now(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { lastTap = document.activeElement?.closest?.('button, [role="button"]') || null; lastTapAt = Date.now(); } }, true);
-/** ข้อความตอนบันทึกลงเครื่องไม่ได้ (ข้อความดิบของเบราว์เซอร์เป็นอังกฤษ อ่านไม่รู้เรื่อง) */
-export const saveError = e => e?.name === 'QuotaExceededError' ? 'ที่เก็บในเครื่องเต็ม ลบรูปหรือโน้ตเก่าบางส่วนก่อน แล้วบันทึกอีกครั้ง' : /[ก-๙]/.test(e?.message || '') ? e.message : 'บันทึกไม่สำเร็จ ลองอีกครั้ง';
-/** Enter ในช่องพิมพ์ = กดปุ่มนั้นจริง ๆ → ได้การล็อกปุ่มระหว่างรอไปด้วย (0.73.0 เดิมเรียกงานตรง ๆ กด Enter สองที = สร้างห้อง/หัวข้อสองอัน) */
-export const enterPress = (inp, btn) => inp.addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || e.isComposing) return;
-  e.preventDefault();
-  const b = btn(); if (!b || b.disabled) return;
-  lastTap = b; lastTapAt = Date.now(); b.click();
-});
-/** วาดใหม่โดยช่องพิมพ์ที่กำลังใช้อยู่ไม่เสียโฟกัส ตัวหนังสือ และตำแหน่งเคอร์เซอร์ (ช่องต้องมี id) */
-export function keepTyping(draw) {
-  const a = document.activeElement, on = a?.id && /^(INPUT|TEXTAREA)$/.test(a.tagName), was = on && { v: a.value, s: a.selectionStart, e: a.selectionEnd };
-  draw();
-  const n = on && !a.isConnected ? document.getElementById(a.id) : null;
-  if (!n) return;
-  n.value = was.v; n.focus({ preventScroll: true });
-  try { n.setSelectionRange(was.s, was.e); } catch {}
-}
 globalThis.sabaiiBusy = run => whileBusy(run); // data/cloud.js เรียกผ่านตัวนี้ทุก rpc (ไม่ import ข้ามชั้น ui ↔ data)
 export async function whileBusy(run) {
   const b = Date.now() - lastTapAt < 1500 && lastTap?.isConnected ? lastTap : null;

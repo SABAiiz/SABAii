@@ -1,7 +1,7 @@
 // สมุดจด (0.10) — เขียนในสมุดเหมือนแอปโน้ต: ปากกา · ปากกาเน้น · ยางลบ · บ่วงเลือก/ย้าย/ย่อขยาย · รูปทรง · ข้อความ · รูป · เลิกทำ/ทำซ้ำ · กระดาษ 4 แบบ
 // เปลี่ยนหน้าแบบพลิกกระดาษ (ปุ่ม ‹ › · ปัดสองนิ้ว · ใช้ปากกาสไตลัสอยู่ = ปัดนิ้วเดียวได้) · ออก = หน้าเขียนย่อลงไปเป็นภาพย่อในหน้า "ทุกหน้า" ของสมุด
 // เส้น/ข้อความเก็บเป็นหน่วยหน้ากระดาษ (domain/pages.js) วาดใหม่ได้ทุกขนาดจอ · ระหว่างเขียนบันทึกเงียบ ๆ ทุก 0.4 วินาที
-import { h, ic, put, toast, saveError, settled, confirmBox, openModal, closeModal, onBack, pushBack, dropBack, floatLabel } from '../ui/kit.js';
+import { h, ic, put, toast, confirmBox, openModal, closeModal, onBack, pushBack, dropBack, floatLabel } from '../ui/kit.js';
 import { app, S, subj } from './shared.js';
 import { pickImage, prepareImage } from './images.js';
 import { relDay, toYMD, MONTH_SHORT, beYear } from '../domain/dates.js';
@@ -413,7 +413,7 @@ export async function openSketch(bookId, pageId = null, fromEl = null, opts = {}
   ed.savedPage = ed.page;
   if (ed.tool === 'img' || ed.tool === 'add') ed.tool = 'pen';
   // 0.53.68 สลับแอป/ปิดแท็บ/โหลดใหม่ ระหว่างรอบันทึก 400 ms → บันทึกทันที เส้นไม่หาย
-  ed.onHide = e => { if (e.type === 'pagehide' || document.visibilityState === 'hidden') { if (ed.editing) commitText(); flush(); } }; // กล่องข้อความที่พิมพ์ค้างอยู่ก็เก็บด้วย
+  ed.onHide = e => { if (e.type === 'pagehide' || document.visibilityState === 'hidden') flush(); };
   document.addEventListener('visibilitychange', ed.onHide); addEventListener('pagehide', ed.onHide);
   build();
   pushBack({ sketch: 1 });
@@ -425,7 +425,7 @@ export async function openSketch(bookId, pageId = null, fromEl = null, opts = {}
   else if (!pr.tipped21) setTimeout(() => ed.open && toast('ใหม่: แตะสองนิ้วเลิกทำ สามนิ้วทำซ้ำ · เลือกชิ้นไหนแล้วมีแถบด้านล่างให้จัดกลุ่ม จัดตำแหน่ง ล็อก หรือครอป'), 900);
   else if (!pr.tipped19) setTimeout(() => ed.open && toast('ใหม่: ปุ่ม "เพิ่ม" แบบ Canva · กดค้างที่ชิ้นไหนก็ย้ายได้ · ข้อความทำตัวหนา จัดกลาง ใส่พื้นสีได้'), 900);
 }
-onBack(() => { if (!ed.open) return false; closeSketch(true); return true; }, 'sketch');
+onBack(() => { if (!ed.open) return false; closeSketch(true); return true; });
 
 function build() {
   const b = (cls, name, label, on, extra = {}) => h('button.' + cls, { type: 'button', 'aria-label': label, title: label, html: si(name), onclick: on, ...extra });
@@ -676,23 +676,6 @@ function paintToc() {
     onclick: e => { e.preventDefault(); turnTo(pagesNow().findIndex(p => p.id === r.id)); } })) : '');
 }
 
-/** ปุ่ม "เลิกทำ" ในข้อความลอย: คืนหน้าที่เพิ่งทำ ไม่ใช่หน้าที่เปิดอยู่ตอนกด (0.73.0 เดิมพลิกหน้าแล้วกด = ลบเส้นของหน้าอื่น · ปิดสมุดแล้วกด = พัง)
- *  เรียกหลัง remember() ก่อนเปลี่ยน ed.page */
-function undoHere() {
-  const id = ed.page.id, hs = ed.hist.get(id), was = hs?.u.at(-1);
-  return async () => {
-    if (!was) return;
-    const open = ed.open && ed.hist.get(id) === hs; // สมุดเล่มเดิมที่ยังเปิดอยู่ (ปิดแล้วเปิดใหม่ = ประวัติคนละชุด ใช้ปุ่มเลิกทำของมันไม่ได้)
-    if (open && ed.page?.id === id) { if (hs.u.at(-1) === was) return undo(); hs.u.push(snap(ed.page)); ed.page = { ...ed.page, ...was }; setSel(null); return changed(); }
-    const here = ed.open && ed.page?.id === id; if (here) await flush();
-    const p = S().pages.find(x => x.id === id); if (!p) return toast('หน้านี้ถูกลบไปแล้ว');
-    try {
-      const saved = await app.store.savePage({ ...p, ...was }, true);
-      if (here && ed.page?.id === id) { remember(); ed.savedPage = ed.page = G.settleZ(G.norm(saved)); setSel(null); redraw(); paintChrome(); }
-      else if (open) { if (hs.u.at(-1) === was) hs.u.pop(); else hs.u.push(snap(p)); } // วาดเพิ่มหลังล้าง = ยังกดเลิกทำกลับไปเอาได้
-      toast('คืนหน้านั้นให้แล้ว'); } catch (e) { toast(saveError(e)); }
-  };
-}
 /* ---------- ประวัติ (เลิกทำ/ทำซ้ำ) แยกตามหน้า ---------- */
 const snap = p => ({ strokes: p.strokes.slice(), texts: p.texts.map(t => ({ ...t })), imgs: p.imgs.map(i => ({ ...i })), shapes: (p.shapes || []).map(o => ({ ...o })), lines: (p.lines || []).map(l => ({ ...l })) });
 function remember() {
@@ -713,7 +696,7 @@ function step(from, to) {
   setSel(null); changed();
 }
 function changed() { ed.page = G.settleZ(ed.page); redraw(); paintChrome(); queueSave(); } // 0.22.7: ของใหม่ขึ้นชั้นบนสุด
-function queueSave() { clearTimeout(ed.saveT); ed.saveT = setTimeout(flush, 150); } // ปิดแท็บทันทีหลังวาด ตัวเก็บตอนปิดทำไม่ทัน → รอให้สั้นที่สุดที่ไม่กวนการลากเส้นต่อ
+function queueSave() { clearTimeout(ed.saveT); ed.saveT = setTimeout(flush, 400); }
 // 0.53.68 บันทึกพลาด = แจ้ง + คืน false (ไม่โยนต่อ) → ไม่มี rejection ลอย ๆ จากตัวหน่วงเวลา · ของยังค้างในหน้า รอบันทึกรอบหน้า
 async function flush(notify = false) {
   clearTimeout(ed.saveT);
@@ -1323,7 +1306,7 @@ function selAction(kind, arg) {
   remember();
   const keepPal = kind === 'color', keepPos = ['align', 'dist', 'up', 'down', 'front', 'back'].includes(kind) && ed.posOpen;
   const n0 = G.selCount(ed.sel);
-  if (kind === 'del') { const back = undoHere(); ed.page = G.removeSel(ed.page, ed.sel); setSel(null); toast(`ลบ ${n0 > 1 ? n0 + ' ชิ้น' : ''}แล้ว`, { label: 'เลิกทำ', run: back }); }
+  if (kind === 'del') { ed.page = G.removeSel(ed.page, ed.sel); setSel(null); toast(`ลบ ${n0 > 1 ? n0 + ' ชิ้น' : ''}แล้ว`, { label: 'เลิกทำ', run: undo }); }
   else if (kind === 'copy') { const r = G.duplicateSel(ed.page, ed.sel); ed.page = r.page; setSel(r.sel); }
   else if (kind === 'front' || kind === 'back') ed.page = G.restack(ed.page, ed.sel, kind === 'front');
   else if (kind === 'up' || kind === 'down') ed.page = G.restackStep(ed.page, ed.sel, kind === 'up');
@@ -1442,13 +1425,10 @@ function editShapeText(o) {
 function bindTA(ta) {
   ta.addEventListener('input', () => { fitTA(); keepTAInView(); });
   ta.addEventListener('focus', () => paintEditBar());
-  let ready = false; // ก่อนการแตะที่วางกล่องจะจบ เบราว์เซอร์อาจดึงโฟกัสออกเอง = ยังไม่ใช่การเลิกพิมพ์
-  ta.addEventListener('blur', () => setTimeout(() => { if (ready && ed.editing?.ta === ta) commitText(); }, 0));
+  ta.addEventListener('blur', () => setTimeout(() => { if (ed.editing?.ta === ta) commitText(); }, 0));
   ed.layer.append(ta);
   redraw(); placeTA(); paintEditBar();
-  const take = () => { if (document.activeElement === ta || !ta.isConnected) return; ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); };
-  take(); // รับการพิมพ์ทันที (เดิมรอเฟรมถัดไป เครื่องหน่วง = ตัวแรก ๆ ที่พิมพ์หาย)
-  requestAnimationFrame(() => { take(); ready = true; });
+  requestAnimationFrame(() => { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); });
 }
 function placeTA() {
   const { ta, t, shape } = ed.editing;
@@ -1523,7 +1503,6 @@ async function insertImage(camera = false, pol = null) {
   remember();
   ed.page = { ...ed.page, imgs: [...ed.page.imgs, o] };
   grow(o.y + o.h);
-  queueMicrotask(() => flush()); // รูปหายแล้วหาใหม่ยาก เก็บทันที
   if (pol != null) { changed(); showAt(o.y); toast('แปะรูปกระดานลงหน้าแล้ว'); return; }
   ed.tool = 'lasso'; changed(); setSel({ ...G.emptySel(), imgs: [o.id] });
   toast('ลากเพื่อย้าย · จับมุมย่อขยาย · จับ ⟳ หมุน');
@@ -1665,10 +1644,10 @@ function viewCenter() {
 function afterInsert(sel) { closeInsert(); ed.tool = 'lasso'; paintChrome(); setSel(sel); }
 function useTemplate(t) {
   const blank = G.isBlank(ed.page);
-  remember(); const back = undoHere(); ed.page = applyTemplate(ed.page, t.id, blank);
+  remember(); ed.page = applyTemplate(ed.page, t.id, blank);
   if (blank) app.store.updateBook(ed.book.id, { paper: ed.page.paper }).catch(() => {});
   closeInsert(); fitH(); setView(1, 0, 0); changed();
-  toast(blank ? `ใช้แม่แบบ "${t.name}" แล้ว · แตะกล่องเพื่อพิมพ์` : `เติมแม่แบบ "${t.name}" ลงหน้าแล้ว`, { label: 'เลิกทำ', run: back });
+  toast(blank ? `ใช้แม่แบบ "${t.name}" แล้ว · แตะกล่องเพื่อพิมพ์` : `เติมแม่แบบ "${t.name}" ลงหน้าแล้ว`, { label: 'เลิกทำ', run: undo });
   if (ed.tool !== 'text' && ed.tool !== 'lasso') { ed.tool = 'lasso'; paintChrome(); }
 }
 function addSticker(v, isLabel) {
@@ -1889,8 +1868,8 @@ function setPaper(k) {
 }
 function clearPage() {
   if (G.isBlank(ed.page)) return;
-  remember(); const back = undoHere(); ed.page = { ...ed.page, strokes: [], texts: [], imgs: [], shapes: [], lines: [] }; setSel(null); changed();
-  toast('ล้างหน้าแล้ว', { label: 'เลิกทำ', run: back });
+  remember(); ed.page = { ...ed.page, strokes: [], texts: [], imgs: [], shapes: [], lines: [] }; setSel(null); changed();
+  toast('ล้างหน้าแล้ว', { label: 'เลิกทำ', run: undo });
 }
 async function dupPage() { await flush(); const p = await app.store.duplicatePage(ed.page.id); if (p) { await turnTo(pagesNow().findIndex(x => x.id === p.id)); toast('ทำสำเนาหน้าแล้ว'); } }
 const addAfter = () => newPage(ed.page.id);
@@ -1980,10 +1959,6 @@ export async function closeSketch(fromPop = false) {
   if (!ed.open || ed.closing) return;
   ed.closing = true;
   if (ed.editing) commitText();
-  if (!await flush(false)) { // เก็บหน้านี้ไม่ได้ (ที่เก็บเต็ม) = ถามก่อน ไม่ปิดทิ้งทั้งที่ยังไม่ได้เก็บ
-    if (fromPop) { pushBack({ sketch: 1 }); fromPop = false; }
-    if (!await confirmBox({ title: 'ยังไม่ได้บันทึกหน้านี้', body: 'เครื่องเก็บของที่เพิ่งวาดไม่ได้ ถ้าออกตอนนี้จะหาย', ok: 'ออกทั้งที่ไม่ได้บันทึก', cancel: 'อยู่ต่อ', danger: true })) { ed.closing = false; return; }
-  }
   ed.memo = null;
   if (ed.crop) endCrop(true);
   if (ed.cl) { placeClass(true); stopClass(true); }
@@ -1992,7 +1967,7 @@ export async function closeSketch(fromPop = false) {
   try { await flush(false); } catch {}
   app.store.setPref('sketch', { tool: ed.tool, shape: ed.shape, fill: ed.fill, lstyle: ed.lstyle, side: ed.sideOpen, color: ed.color, dcolor: ed.dcolor, size: ed.size, tipped: true, tipped12: true, tipped19: true, tipped21: true }, false).catch(() => {});
   await app.store.updateBook(ed.book.id, { last_page: ed.page.id }).catch(() => {}); // แจ้งทั้งแอป → หน้า "ทุกหน้า" วาดภาพย่อใหม่
-  if (!fromPop) { dropBack('sketch'); await settled(); }
+  if (!fromPop) dropBack('sketch');
   const root = ed.root, pageId = ed.page.id;
   document.removeEventListener('keydown', ed.onKey);
   document.removeEventListener('visibilitychange', ed.onHide); removeEventListener('pagehide', ed.onHide);
@@ -2027,17 +2002,14 @@ export const projectBooks = () => S().books.filter(b => !(b.subject_id && S().su
   .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
 /** หน้าที่ปิดสมุดแล้วกลับไป: สมุดวิชา → หน้าวิชา · โปรเจกต์ → หน้ารวมของเล่ม */
 const homeOf = b => { const s = bookFace(b).subject; return s ? '#/subject/' + s.id : '#/book/' + b.id; };
-/** แตะปุ่มสร้างซ้ำระหว่างรอ = ได้อันเดียว */
-let making = false;
-const single = async run => { if (making) return; making = true; try { return await run(); } catch (e) { toast(saveError(e)); } finally { making = false; } };
 /** เปิดสมุดของวิชา (ยังไม่มี = สร้างพร้อมหน้าปก แล้วเปิดที่หน้าปก) */
-export const openSubjectBook = (sid, pageId = null, fromEl = null) => single(async () => {
+export async function openSubjectBook(sid, pageId = null, fromEl = null) {
   let b = subjectBook(sid);
   if (!b) { const s = subj(sid); b = await app.store.addBook({ title: s.name, color: s.color, subject_id: sid, cover: true }); }
   app.svTab = 'notes';
   if (location.hash !== homeOf(b)) location.hash = homeOf(b);
   setTimeout(() => openSketch(b.id, pageId, fromEl), 30);
-});
+}
 
 let shown = null; // ภาพย่อค่อย ๆ โผล่เฉพาะตอนเพิ่งเปิด (วาดใหม่ตอนข้อมูลเปลี่ยนไม่ต้องเล่นซ้ำ)
 const fmtDay = iso => { const d = toYMD(new Date(iso)), t = toYMD(new Date()); return d === t ? 'วันนี้' : relDay(d, t); };
@@ -2049,7 +2021,7 @@ export function pageGrid(b) {
   return [
     h('div.bk-grid' + (anim ? '.anim' : ''), list.map((p, i) => h('button.bk-thumb' + (p.id === b.last_page ? '.last' : ''), { type: 'button', 'data-id': p.id, 'aria-label': `หน้า ${i + 1}`, style: { '--n': i },
       onclick: e => open(p, e.currentTarget.querySelector('canvas')) }, thumb(p, 300), h('span', h('b', String(i + 1)), h('small', p.cover ? 'หน้าปก' : G.pageTitle(p) || '')))),
-    h('button.bk-thumb.bk-add', { type: 'button', 'aria-label': 'เพิ่มหน้าใหม่', onclick: () => single(async () => { const p = await app.store.addPage(b.id); await app.store.updateBook(b.id, { last_page: p.id }); open(p, document.querySelector(`.bk-thumb[data-id="${p.id}"] canvas`)); }) },
+    h('button.bk-thumb.bk-add', { type: 'button', 'aria-label': 'เพิ่มหน้าใหม่', onclick: async () => { const p = await app.store.addPage(b.id); await app.store.updateBook(b.id, { last_page: p.id }); open(p, document.querySelector(`.bk-thumb[data-id="${p.id}"] canvas`)); } },
       h('i', { html: si('plus') }), h('span', h('b', 'หน้าใหม่')))),
     h('button.bk-go', { type: 'button', onclick: () => open(null, document.querySelector(`.bk-thumb[data-id="${b.last_page}"] canvas`)), html: si('pen') + '<span>เขียนต่อ</span>' }),
   ];
@@ -2099,6 +2071,13 @@ function bookMenu(b) {
   });
 }
 
+/** รอให้การถอยประวัติของกล่องที่เพิ่งปิดเสร็จ (มี popstate) หรือไม่เกิน 0.35 วินาที */
+const settled = () => new Promise(res => {
+  const done = () => { clearTimeout(t); removeEventListener('popstate', done); requestAnimationFrame(() => res()); };
+  const t = setTimeout(done, 350);
+  addEventListener('popstate', done);
+});
+
 /** กล่องเล่มใหม่ (โปรเจกต์ / วิชาใหม่) — หรือแก้ชื่อและสีของโปรเจกต์ (ส่ง b) */
 export function bookDialog(b = null) {
   const st = { kind: 'project', title: b?.title || '', color: b?.color || SUBJECT_COLORS[(S().books.length + 4) % SUBJECT_COLORS.length], paper: b?.paper || 'lined', cover: true };
@@ -2121,7 +2100,7 @@ export function bookDialog(b = null) {
   const papers = h('div.sk-papers');
   const paintPapers = () => put(papers, Object.entries(G.PAPERS).map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(st.paper === k), onclick: () => { st.paper = k; paintPapers(); } }, h('i.pp.pp-' + k), h('span', l))));
   paintSeg(); paintColors(); paintFirsts(); paintPapers(); prev();
-  const go = h('button.btn.primary.wide', { type: 'button', onclick: () => single(async () => {
+  const go = h('button.btn.primary.wide', { type: 'button', onclick: async () => {
     const title = st.title.trim();
     if (!title) { name.focus(); toast(st.kind === 'subject' ? 'ตั้งชื่อวิชาก่อน' : 'ตั้งชื่อโปรเจกต์ก่อน'); return; }
     if (b) { await app.store.updateBook(b.id, { title, color: st.color }); closeModal(); return; }
@@ -2131,12 +2110,13 @@ export function bookDialog(b = null) {
       await app.store.updateSubject(s.id, { color: st.color, hidden: false });
       target = subjectBook(s.id) || await app.store.addBook({ title, color: st.color, paper: st.paper, subject_id: s.id, cover: st.cover });
     } else target = await app.store.addBook({ title, color: st.color, paper: st.paper, cover: st.cover });
+    const back = settled();
     closeModal();
-    await settled(); // ปิดกล่องแล้วเบราว์เซอร์ถอยประวัติ — รอให้เสร็จก่อน ไม่งั้นจะถอยทับหน้าที่เพิ่งเปิด
+    await back; // ปิดกล่องแล้วเบราว์เซอร์ถอยประวัติ — รอให้เสร็จก่อน ไม่งั้นจะถอยทับหน้าที่เพิ่งเปิด
     app.svTab = 'notes';
     location.hash = homeOf(target);
     setTimeout(() => openSketch(target.id), 40);
-  }) }, b ? 'บันทึก' : 'สร้างแล้วเปิดหน้าแรก');
+  } }, b ? 'บันทึก' : 'สร้างแล้วเปิดหน้าแรก');
   openModal({
     title: b ? 'แก้โปรเจกต์' : 'เล่มใหม่', label: b ? 'แก้โปรเจกต์' : 'สร้างเล่มใหม่',
     isDirty: () => !b && !!st.title.trim(),

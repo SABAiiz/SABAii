@@ -3,7 +3,7 @@
 //   ข้ามจอ (หน้าแรก ↔ หน้าโน้ต) = ม่านปิดเป็นจุด แอปเลื่อนเอง แล้วม่านเปิดที่ของชิ้นใหม่ (ไอริส)
 //   ท่าทาง (ดึงลง / ปัด / ลากเมนู) มีนิ้วผีทำให้ดู · ข้ามได้ทุกเมื่อ · Esc = ข้าม · ← → / Enter = ย้อน / ต่อไป
 //   เปิดจากปุ่ม "ดูวิธีใช้" หลังทำแบบสอบถามเสร็จ (0.50) · ดูใหม่ได้ที่หน้าฉัน · prefs.toured = ดูจบหรือกดข้ามแล้ว
-import { h, ic, onBack, pushBack, dropBack } from '../ui/kit.js';
+import { h, ic } from '../ui/kit.js';
 import { app, S, libOn } from './shared.js';
 import { setSnap, homeState, tourDetail } from './home.js';
 
@@ -55,7 +55,6 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
   };
   const onResize = () => { if (root && !busy) show(scenes[i], true); };
   addEventListener('keydown', keys);
-  const offBack = onBack(() => { if (!root) return false; end(false); return true; }, 'tour'); pushBack({ tour: 1 }); // ปุ่มย้อนกลับ = ข้าม (เดิมหน้าข้างใต้เปลี่ยน ตัวสอนค้างทับ)
   addEventListener('resize', onResize);
 
   async function go(n) {
@@ -72,10 +71,10 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
     if (cut) {
       hole.classList.add('iris');
       place(hole, dotOf(hole));
-      await wait(280); if (!root) return; // กดข้าม/ย้อนกลับระหว่างเปลี่ยนฉาก = หยุดตรงนี้
+      await wait(280);
     }
-    await stageFor(to); if (!root) return;
-    if (cut) { place(hole, dotAt(targetRect(to))); await wait(30); if (!root) return; hole.classList.remove('iris'); }
+    await stageFor(to);
+    if (cut) { place(hole, dotAt(targetRect(to))); await wait(30); hole.classList.remove('iris'); }
     show(to);
     busy = false;
   }
@@ -83,7 +82,7 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
   async function stageFor(sc) {
     if (sc.on === where) return;
     const prev = where; where = sc.on;
-    if (sc.on === 'note' || sc.on === 'detail') { if (!document.body.classList.contains('note-mode') || homeState().snapIdx) { setSnap(0); await wait(560); } if (root) tourDetail(); }
+    if (sc.on === 'note' || sc.on === 'detail') { if (!document.body.classList.contains('note-mode') || homeState().snapIdx) { setSnap(0); await wait(560); } tourDetail(); }
     else { setSnap(sc.on === 'mid' ? 1 : 2); await wait(prev ? 480 : 60); }
   }
 
@@ -119,13 +118,11 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
 
   async function end(done) {
     if (!root) return;
-    offBack();
     removeEventListener('keydown', keys); removeEventListener('resize', onResize);
     const r = root; root = null;
     r.classList.add('out');
     document.body.classList.remove('tour-on');
     if (where !== 'home') setSnap(2);
-    dropBack('tour'); // หลัง setSnap: มันถอยชั้นหน้าโน้ตก่อน แล้วชั้นนี้ต่อคิว
     setTimeout(() => r.remove(), 380);
     try { await app.store?.setPref('toured', true); } catch {}
     if (done) burst();
