@@ -22,10 +22,11 @@ const TINT = { blue: ['#E7F0FE', '#0A6CF1'], pink: ['#FCE8F1', '#C2255C'], green
 // 0.54.1 หน้าฉันเป็นของเราคนเดียว (ไม่มีเพื่อน/โปรไฟล์) · ห้องของฉันอยู่ในแผ่นสลับห้องของหน้าห้อง
 const social = { root: null };
 /** 0.53.63 ปุ่มสลับ (เม็ดเลื่อน .mseg): เลื่อนเม็ดไปปุ่มใหม่ก่อน แล้วค่อยบันทึก (บันทึก = วาดหน้าใหม่ทั้งหน้า → ไม่เห็นเม็ดเลื่อน) */
-const slideFirst = (e, then) => {
+let themeWant = ''; // ธีมที่แตะล่าสุด (เม็ดยังเลื่อนอยู่ ยังไม่ได้เปลี่ยนจริง)
+const slideFirst = (e, then, ms = 300) => {
   const btn = e.currentTarget;
   btn.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-  setTimeout(then, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300);
+  setTimeout(then, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms);
 };
 
 export function meView(root, arg) {
@@ -54,8 +55,9 @@ export function meView(root, arg) {
   const themeRow = () => {
     const th = globalThis.sabaiiTheme, cur = th?.pref() || 'light';
     const seg = h('span.mseg', { role: 'group', 'aria-label': 'ธีมสี' }, Object.entries(THEMES).map(([k, l]) => h('button', { 'aria-pressed': String(k === cur), onclick: e => {
-      e.stopPropagation(); if (!th || k === th.pref()) return; const b = e.currentTarget;
-      slideFirst(e, () => { const was = th.isDark(), next = k === 'dark' || k === 'glass' || (k === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches), go = () => { th.apply(k); app.refresh?.(); }; if (was === next) go(); else themeWipe(b, go); });
+      e.stopPropagation(); if (!th || k === (themeWant || th.pref())) return; const b = e.currentTarget.getBoundingClientRect(); themeWant = k; // จำตำแหน่งตั้งแต่ตอนแตะ (ข้อมูลซิงก์เข้ามา = หน้าวาดใหม่ ปุ่มเดิมหาย)
+     
+      slideFirst(e, () => { if (themeWant !== k) return; themeWant = ''; if (k === th.pref()) return; const look = v => v === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : v, go = () => { th.apply(k); app.refresh?.(); }; if (look(th.pref()) === look(k)) go(); else themeWipe(b, go); }, 200);
     } }, l)));
     return h('div.list-btn.mrow-seg.mrow-size', { role: 'group', 'aria-label': 'ธีมสี' },
       h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('moon') }), h('span.lk', 'ธีมสี'), seg);

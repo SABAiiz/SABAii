@@ -351,17 +351,26 @@ function smoothHeight(box) {
 }
 
 /* ---------- 0.57.31 สลับธีม: สีใหม่กวาดเป็นวงจากจุดที่แตะ ---------- */
-/** at = ปุ่มที่แตะ · เบราว์เซอร์ไม่รองรับ/ลดการเคลื่อนไหว/ชุดสีมืดยังโหลดไม่เสร็จ = เปลี่ยนทันที */
+/** at = ปุ่มที่แตะ หรือกรอบของปุ่ม · เบราว์เซอร์ไม่รองรับ/ลดการเคลื่อนไหว/ชุดสีมืดยังโหลดไม่เสร็จ = เปลี่ยนทันที */
+let wipeNo = 0;
 export function themeWipe(at, change) {
-  const root = document.documentElement, r = at?.getBoundingClientRect?.();
-  if (!document.startViewTransition || calmMotion() || document.hidden || !r?.width || !document.getElementById('dark-css')?.sheet) return change();
+  const root = document.documentElement, r = at?.getBoundingClientRect?.() || at;
+  if (!document.startViewTransition || calmMotion() || document.hidden || !r?.width || !['dark-css', 'glass-css'].every(id => document.getElementById(id)?.sheet)) return change();
   const x = r.left + r.width / 2, y = r.top + r.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  root.classList.add('theme-swap');
+  const no = ++wipeNo, soft = Math.round(R * .22); // ขอบวงจางกว้างเท่านี้ (0.83.3 เดิมขอบคม)
+  root.classList.add('theme-swap'); root.style.setProperty('--tw-x', x + 'px'); root.style.setProperty('--tw-y', y + 'px'); root.style.setProperty('--tw-s', soft + 'px');
   let did = false; const run = () => { if (!did) { did = true; change(); } };
   const t = document.startViewTransition(run);
   setTimeout(() => { if (!did) { t.skipTransition(); run(); } }, 500); // เบราว์เซอร์ไม่วาดเฟรม (แท็บอยู่ข้างหลัง) = เปลี่ยนเลย ไม่ค้าง
-  t.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
-  t.finished.finally(() => root.classList.remove('theme-swap'));
+  t.ready.then(() => {
+    const on = { duration: 680, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'both', pseudoElement: '::view-transition-new(root)' };
+    root.animate({ '--tw': ['0px', `${Math.ceil(R + soft)}px`] }, on); // วงสีใหม่กวาดออกจากปุ่ม
+    root.animate({ transform: ['scale(1.035)', 'none'], transformOrigin: [`${x}px ${y}px`, `${x}px ${y}px`] }, { ...on, easing: EASE }); // หน้าใหม่ค่อย ๆ เข้าที่
+  }).catch(() => {});
+  // ระหว่างกวาด หน้าจริงถูกภาพบังอยู่ แตะแล้วไม่โดนปุ่ม → จบท่าทันที แล้วส่งการแตะต่อให้ปุ่มตรงนั้น
+  const tap = e => { if (e.target !== root) return; e.stopPropagation(); t.skipTransition(); t.finished.finally(() => document.elementFromPoint(e.clientX, e.clientY)?.closest('button, a, input, label')?.click()); };
+  addEventListener('click', tap, true);
+  t.finished.finally(() => { removeEventListener('click', tap, true); if (no === wipeNo) { root.classList.remove('theme-swap'); for (const k of ['x', 'y', 's']) root.style.removeProperty('--tw-' + k); } }); // แตะซ้อนเร็ว ๆ = รอบเก่าไม่ถอดของรอบใหม่
 }
 
 /* ---------- 0.57.30 ตัวเลขหมุน + ตัวหนังสือถอดรหัส · เนื้อความจริงอยู่ในหน้าเสมอ ท่าวาดทับด้วย CSS (โปรแกรมอ่านจอ/คัดลอก = ค่าจริง) ---------- */

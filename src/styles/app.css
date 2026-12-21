@@ -7136,7 +7136,9 @@ html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom
 @media (prefers-reduced-motion: reduce) { .odo .r > bdi, .dec-ok, .rm-onfaces.fan .rm-face, .subjrow.drag { animation: none !important; } .odo .r::before { content: none; } :is(.kl-chk, .kl-stamp, .t-ok, .cp-ok, .tdone) svg path { animation: none !important; stroke-dashoffset: 0 !important; } .t-plate, :is(.rm-onfaces, .rm-faces) .rm-face { transition: opacity .15s; } }
 /* ---- 0.57.31 โหมดมืด (สีอยู่ใน dark.css) : กันจอขาวแวบตอนเปิด + ท่ากวาดตอนสลับ ---- */
 html[data-theme="dark"], html[data-theme="dark"] body { background: #131A2C; color-scheme: dark; } html[data-theme="dark"] #boot { background: #131A2C; }
-html.theme-swap, html.theme-swap * { transition: none !important; } html.theme-swap::view-transition-old(root), html.theme-swap::view-transition-new(root) { animation: none; mix-blend-mode: normal; } html.theme-swap::view-transition-new(root) { z-index: 1; }
+html.theme-swap, html.theme-swap * { transition: none !important; } html.theme-swap::view-transition-old(root), html.theme-swap::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+@property --tw { syntax: "<length>"; inherits: false; initial-value: 0px; }
+html.theme-swap::view-transition-new(root) { z-index: 1; -webkit-mask-image: radial-gradient(circle at var(--tw-x) var(--tw-y), #000 calc(var(--tw) - var(--tw-s)), transparent var(--tw)); mask-image: radial-gradient(circle at var(--tw-x) var(--tw-y), #000 calc(var(--tw) - var(--tw-s)), transparent var(--tw)); }
 /* ---- 0.57.32 โปรไฟล์เพื่อน: สถานะ + เรื่องงานในห้อง · รูปเพื่อนแตะได้ทุกที่ ---- */
 .pf-who .pf-st { display: block; margin-top: 2px; font: 500 13.5px var(--disp); color: var(--text-2); } .pf-who .pf-st.on { color: #16784B; }
 .pf-room { margin-top: 18px; } .pf-room .rmc-now { margin-top: 8px; background: #fff; box-shadow: var(--card-shadow); } .pf-room .rmc-nums { margin-top: 8px; } .pf-room .rmc-nums span { background: #fff; box-shadow: var(--card-shadow); padding: 11px 0; font-size: 13px; } .pf-room .rmc-nums b { font-size: 21px; font-family: var(--disp); }
