@@ -34,3 +34,10 @@ html, body { background: #131A2C; }
 .mscrim { background: rgba(6,10,24,.58); }
 #login, .ob { background: linear-gradient(180deg, #1D2947, #131A2C); }
 #login path[fill="#000"], #login path:not([fill]) { fill: #C3CDE2; }
+/* 0.83.1 รายการในช่องเลือก (ชั้น · ประเภทงาน): เดิมพื้นขาว ตัวหนังสือขาว มองไม่เห็น → พื้นทึบเสมอ · บนคอมที่แต่งได้ = รายการขอบมน · มือถือใช้ตัวเลือกของเครื่อง */
+select option { background: #263250; color: #E9EEF9; } select option:checked { background: #0A6CF1; color: #fff; }
+@supports (appearance: base-select) { @media (hover: hover) and (pointer: fine) {
+  select.field, select.field::picker(select) { appearance: base-select; } select.field { display: flex; align-items: center; } select.field::picker-icon { content: ""; width: 16px; height: 16px; margin-left: auto; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C3CDE2' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: rotate .18s; } select.field:open::picker-icon { rotate: 180deg; }
+  select.field::picker(select) { margin-top: 6px; padding: 6px; border: 0; border-radius: 16px; max-height: min(320px, 60vh); background: #263250; color: #E9EEF9; box-shadow: 0 18px 36px -14px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.07); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
+  select.field option { min-height: 40px; padding: 0 12px; border-radius: 10px; background: none; font: 500 15px var(--disp); } select.field option::checkmark { display: none; } select.field option:is(:hover, :focus-visible) { background: #34426A; outline: none; } select.field option:checked { background: #0A6CF1; color: #fff; }
+} }

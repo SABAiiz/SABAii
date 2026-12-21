@@ -71,3 +71,6 @@ test('the switch offers light, dark, glass and follow-device, and both dark file
   assert.match(me, /light: 'สว่าง', dark: 'มืด', glass: 'กระจก', auto: 'ตามเครื่อง'/); assert.match(arrive, /v === 'glass'/);
   for (const f of ['dark.css', 'glass.css']) { assert.ok(sw.includes(`./src/styles/${f}`)); assert.match(html, new RegExp(`src/styles/${f.replace('.', '\\.')}" id="${f.split('.')[0]}-css" media="not all"`)); }
 });
+test('the list of a select box has a solid background and light text in both dark themes', () => {
+  for (const css of [buildSoft(), build()]) assert.match(css, /select option \{ background: #[0-9A-F]{6}; color: #E9EEF9; \}/);
+});

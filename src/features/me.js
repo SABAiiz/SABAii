@@ -99,7 +99,7 @@ export function meView(root, arg) {
   if (arg === 'set') return put(root,
     h('div.phead.me3-sethead', h('button.iconbtn', { 'aria-label': 'กลับ', html: ic('back'), onclick: () => (history.length > 1 && meBack ? history.back() : (location.hash = '#/me')) }), h('h1', 'ตั้งค่า')),
     ...settings);
-  if (arg === 'edit') return editView(root);
+  if (arg === 'edit') { if (root.querySelector('.me5e[data-touched]')) return; return editView(root); } // แตะ/พิมพ์แล้ว = กำลังกรอก ข้อมูลซิงก์เข้ามาห้ามวาดทับ (เดิมรายการเลือกชั้นปิดเอง ชื่อที่พิมพ์ค้างหาย)
   put(root, ...privateTop(name));
 }
 
@@ -230,7 +230,8 @@ function editView(root) {
     toast(note); back();
   };
   draw();
-  put(root, h('section.me5e',
+  const touch = e => { e.currentTarget.dataset.touched = '1'; };
+  put(root, h('section.me5e', { oninput: touch, onpointerdown: touch },
     h('header.me5e-hd', h('button.me5e-x', { onclick: back }, 'ยกเลิก'), h('h1', 'แก้โปรไฟล์'), h('button.me5e-ok', { id: 'me-save', onclick: save }, 'บันทึก')),
     prev, acts, pick, cam,
     h('label.me5e-lb', { for: 'me-name' }, 'ชื่อเล่น'), nameIn,
