@@ -22,6 +22,9 @@ import { viewPhoto } from './add.js';
 import { reportSheet, ensureTerms } from './safety.js';
 
 const LANES = [['todo', 'ต้องทำ'], ['doing', 'กำลังทำ'], ['done', 'เสร็จ']];
+/** 0.82 ทดลองหน้าตาแท็บงาน (เจ้าของ: "แก้หน้างานหน่อยให้สวย"): a รายการเดียวต่อหัวข้อ · b พินรูป 2 คอลัมน์ · c การ์ดเดิมกระชับ · ว่าง = แบบเดิม */
+try { const q = new URLSearchParams(location.search).get('rtv'); if (q !== null) /^[abc]$/.test(q) ? localStorage.setItem('sabaii.rtv', q) : localStorage.removeItem('sabaii.rtv'); } catch {} // ลองบนมือถือ: /app/?rtv=a · ?rtv=0 = แบบเดิม
+const rtv = () => { try { const v = localStorage.getItem('sabaii.rtv'); return /^[abc]$/.test(v || '') ? v : ''; } catch { return ''; } };
 // 0.28 ยศแบบ Discord (supabase/migrations/20261201_0009_room_roles.sql) — การ์ดของหัวห้อง/ผู้ดูแล/คนจด ขึ้นทันที · ของสมาชิกรอเพื่อนยืนยัน 2 คน
 const ROLES = { head: ['crown', 'หัวห้อง'], mod: ['shield', 'ผู้ดูแล'], scribe: ['edit', 'คนจด'], member: ['', 'สมาชิก'] }; // [0] = ชื่อไอคอนใน kit.js (0.50 เดิมเป็นอีโมจิ)
 const ROLE_TIPS = { head: 'ตั้งยศ · เปลี่ยนชื่อ/รหัสห้อง · เอาคนออก · ซ่อน/ลบการ์ดได้ทันที', mod: 'ตั้งคนจด · ซ่อน/ลบการ์ด · ปิดสิทธิ์เพิ่มการ์ด · เอาสมาชิกออก', scribe: 'การ์ดที่เพิ่มขึ้นให้ทั้งห้องทันที ไม่ต้องรอยืนยัน', member: 'เพิ่มการ์ดได้ (รอเพื่อนยืนยัน 2 คน) · ยืนยัน/แจ้งการ์ดของคนอื่น' };
@@ -407,7 +410,10 @@ function grouped(list) {
   const tip = k => k === 'pending' ? h('p.rm-ptip', kindOf() === 'class' ? 'เพื่อนเพิ่มงานนี้ ถ้าครูสั่งจริงช่วยกด ✓ ครบ 2 คนแล้วการ์ดจะขึ้นให้ทั้งห้อง' : 'เพื่อนเพิ่มงานนี้ ช่วยกด ✓ ยืนยัน ครบ 2 คนแล้วการ์ดจะขึ้นให้ทุกคน') : '';
   // 0.46 คนเพิ่งเข้าห้อง: งานที่เลยกำหนดไปแล้วตั้งแต่ก่อนฉันเข้า ไม่ใช่งานที่ฉันค้าง → พับเป็นแถวเดียวไว้ท้ายสุด (เดิมขึ้นแดงเป็นกองบนสุด คนใหม่ตกใจ)
   const old = list.filter(beforeMe), rest = list.filter(c => !beforeMe(c));
-  const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, h('i', { 'aria-hidden': 'true' }), h('b', NAMES[k]), h('span', String(cs.length))), tip(k), cs.map(c => card(c, DATED.has(k)))] : ''; });
+  // 0.82 ข พินรูป: ไม่แบ่งหัวข้อ (แถวละ 2 ใบ หัวข้อละใบเดียวเหลือที่ว่างครึ่งแถว) → กริดเดียวเรียงตามวันส่ง วันบอกที่ใต้รูป + สีขอบรูป
+  if (rtv() === 'b') { const all = Object.keys(NAMES).flatMap(k => rest.filter(c => key(c) === k)); if (!old.length) return [h('div.rm-gbox', all.map(c => card(c, true)))]; }
+  const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, h('i', { 'aria-hidden': 'true' }), h('b', NAMES[k]), h('span', String(cs.length))), tip(k), h('div.rm-gbox', cs.map(c => card(c, DATED.has(k))))] : ''; });
+  if (rtv() === 'b') groups.splice(0, groups.length, h('div.rm-gbox', Object.keys(NAMES).flatMap(k => rest.filter(c => key(c) === k)).map(c => card(c, true))));
   if (!old.length) return groups;
   // 0.53.72 เจ้าของ: "ตอนกดให้สมูดกว่านี้ กับลบขอบสีส้ม" → กาง/พับในที่ (ไม่วาดหน้าใหม่ทั้งหน้า) ความสูงเลื่อนลื่น การ์ดไล่ลงทีละใบ
   //   การ์ดในนี้ไม่มีกรอบแดง "เลยกำหนด" (ไม่ใช่งานค้างของฉัน) · กล่องหัวไม่มีกรอบแดงตอนกาง
@@ -578,6 +584,15 @@ function cardEl(c, showDate = true) {
       h('span.rm-m', sjEl, dt ? [sep(), h('span', dt)] : '', sep(), h('span', (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'เพิ่ม'))),
     st === 'pending' ? h('span.rm-ptag', `ยืนยัน ${(c.yes || []).length}/2`) : h('span.rm-ptag.hid', 'ซ่อนแล้ว'),
     st === 'pending' ? voteRow(c) : '');
+  if (rtv() === 'b' && st === 'live') { // 0.82 พินรูป: รูป (หรือการ์ดชื่องาน) · ใต้รูป = ชื่อ (การ์ดข้อความไม่ซ้ำชื่อ) + วิชา · วันส่ง · ส่งแล้ว + ติ๊ก
+    const pin = h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { ...open, 'data-due': dueTone(c) || null, 'aria-label': `${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date, c.title).text : ''}` },
+      c.photo ? icon : h('span.rm-tface', { 'aria-hidden': 'true', style: { '--fs': (c.title.length <= 12 ? 26 : c.title.length <= 24 ? 22 : 18) + 'px' } }, h('b', c.title)), // ตัวใหญ่ตามความยาวชื่อ แบบการ์ดข้อความในคลัง
+      h('span.rm-ct', c.photo ? h('b', c.title) : '',
+        h('span.rm-m', [sjEl.textContent ? sjEl : '', dt ? h('span' + (late ? '.late' : ''), dt) : '', ].filter(Boolean).flatMap((x, i) => i ? [sep(), x] : [x]), myChip(c))),
+      beforeMe(c) ? '' : h('button.rm-tick' + (myDone(c) ? '.on' : ''), { type: 'button', 'aria-pressed': String(myDone(c)), 'aria-label': myDone(c) ? `${c.title} · ส่งแล้ว แตะเพื่อยกเลิก` : `${c.title} · ฉันส่งแล้ว`,
+        onclick: e => { e.stopPropagation(); toggleDone(c); }, html: ic('check') }));
+    return pin;
+  }
   const talk = talkLine(c); // 0.35 คุยใต้การ์ดงาน: มีคนถาม/คุยอยู่ = บรรทัดใต้การ์ด
   const el = h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { ...open, 'data-due': dueTone(c) || null, 'aria-label': `${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date, c.title).text : ''}` },
     icon,
@@ -585,8 +600,9 @@ function cardEl(c, showDate = true) {
       h('span.rm-m', sjEl.textContent ? sjEl : '', dt ? [sjEl.textContent ? sep() : '', h('span' + (late ? '.late' : ''), dt)] : '',
         owners.length ? h('span.rm-own', owners.map(m => m.me ? 'ฉัน' : m.name).join(' · ')) : '',
         doing.length ? [sep(), h('span.rm-doing', h('span.rm-faces', doing.slice(0, 3).map(m => face(m, 18, false))), `${doing.length} กำลังทำ`)] : '',
-        c.done ? [sep(), h('span.rm-sent', `ส่งแล้ว ${c.done}/${all}`)] : ''),
-      myChip(c)),
+        c.done ? [sep(), h('span.rm-sent', `ส่งแล้ว ${c.done}/${all}`)] : '',
+        rtv() ? myChip(c) : ''),
+      rtv() ? '' : myChip(c)),
     // 0.66 ขวาของแถว = วงติ๊ก "ฉันส่งแล้ว" (แทนวงแหวนทั้งห้อง · จำนวนคนส่งอยู่ในบรรทัดเทาแล้ว)
     beforeMe(c) ? '' : h('button.rm-tick' + (myDone(c) ? '.on' : ''), { type: 'button', 'aria-pressed': String(myDone(c)), 'aria-label': myDone(c) ? `${c.title} · ส่งแล้ว แตะเพื่อยกเลิก` : `${c.title} · ฉันส่งแล้ว`,
       onclick: e => { e.stopPropagation(); toggleDone(c); }, html: ic('check') }));
@@ -761,7 +777,7 @@ export function roomView(root, arg) {
       : tab === 'files' ? filesTab(v)
       : [findBar(v),
         laneBar(LANES, by),
-        lane.length ? h('div.rm-cards' + laneSwap().cls, { style: laneSwap().style }, rm.lane === 'done' ? lane.map(c => card(c, false)) : grouped(lane))
+        lane.length ? h('div.rm-cards' + laneSwap().cls + (rtv() ? '.tv-' + rtv() : ''), { style: laneSwap().style }, rm.lane === 'done' ? h('div.rm-gbox', lane.map(c => card(c, false))) : grouped(lane))
           : fil ? h('div.rm-empty', h('b', 'ไม่เจองานที่ค้นหา'), h('small', 'ลองคำอื่น หรือแตะ "ทุกวิชา"'))
           : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? 'ไม่มีงานค้างแล้ว' : 'ยังไม่มีการ์ดของห้อง') : rm.lane === 'doing' ? 'ยังไม่ได้เริ่มทำงานไหน' : 'ยังไม่มีงานที่เสร็จ'),
             h('small', rm.lane === 'todo' && !v.cards.length ? EMPTY_TIP[kindOf()] : 'แตะการ์ดแล้วเลือกว่าทำถึงไหนแล้ว'))],

@@ -3366,6 +3366,17 @@ html .modal.rm-story-modal { background: none; box-shadow: none; }
 .me10-card b { color: var(--ink-f); }
 .me10-door { color: var(--ink-f); }
 .me10-door .mi { background: var(--mb); color: color-mix(in oklab, var(--mc) 58%, #FFFFFF); }
+.rm-cards[class*="tv-"] .rm-m .rm-my { background: none; box-shadow: none; }
+.rm-cards[class*="tv-"] .rm-m .rm-my.add { color: var(--blue-f); }
+#page .rm-cards.tv-a .rm-gbox { background: #13161D; box-shadow: var(--card-shadow-s); }
+#page .rm-cards.tv-a .rm-gbox .rm-card { outline: 0; box-shadow: none; background: transparent; }
+#page .rm-cards.tv-a .rm-gbox > * + * { border-top: 1px solid #20242F; }
+#page .rm-cards.tv-a .rm-sec[class*="rs-"] > b { color: color-mix(in oklab, var(--sc) 58%, #FFFFFF); }
+#page .rm-cards.tv-b .rm-gbox .rm-card:not(.pending):not(.hidden):not(.event) { background: none; box-shadow: none; outline: 0; }
+#page .rm-cards.tv-b .rm-card[data-due]:not([data-due="later"]) > :is(.rm-th, .rm-tface) { box-shadow: 0 0 0 2px var(--due-s); }
+.rm-tface { background: #13161D; box-shadow: inset 0 0 0 1px #1F2430; }
+.rm-tface b { color: var(--ink-f); }
+#page .rm-cards.tv-c .rm-card[data-due] { outline-width: 1px; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
 :root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3521,3 +3532,7 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .me10-door .mi, .me10-st .mi { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
 /* 0.81.1 วงติ๊ก "ฉันส่งแล้ว" ในแท็บงาน: ขอบม่วงเข้ม #271F39 กลืนพื้นการ์ด → เทาที่เห็นชัด */
 .rm-tick { border-color: #4B5266; }
+/* 0.82 ทดลองแท็บงาน: เส้นคั่นแถว (ก) · การ์ดข้อความ (ข) */
+#page .rm-cards.tv-a .rm-gbox { background: #13161D; }
+#page .rm-cards.tv-a .rm-gbox > * + * { border-top-color: #232733; }
+.rm-tface { background: #13161D; box-shadow: inset 0 0 0 1px #262B37; }

@@ -8046,3 +8046,45 @@ html[data-size="tablet"] #ned { max-width: none; } html[data-size="tablet"] #ned
 .me10-doors + .me9-list { margin-top: 14px; }
 /* 0.81.1 แท็บงานในห้อง: จุดสีหน้าหัวข้อซ้ำกับกรอบการ์ด + เส้นหัวข้อ → ตัดออก */
 .rm-sec[class*="rs-"] > i { display: none; }
+/* ---- 0.82 ทดลองหน้าตาแท็บงาน (localStorage sabaii.rtv = a | b | c) ---- */
+.rm-gbox { display: grid; gap: inherit; }
+.rm-cards[class*="tv-"] .rm-m .rm-my { margin: 0; height: auto; padding: 0; background: none; box-shadow: none; border-radius: 0; font: 700 13px var(--disp); }
+.rm-cards[class*="tv-"] .rm-m .rm-my.add { color: var(--blue); }
+.rm-cards[class*="tv-"] .rm-m .rm-my.add::after { content: ""; }
+.rm-cards[class*="tv-"] .rm-m .rm-my i { display: none; }
+.rm-cards[class*="tv-"] .rm-m > .rm-my { order: 9; white-space: nowrap; }
+#page .rm-cards[class*="tv-"] .rm-m > .rm-my { flex-basis: 100%; margin-top: 2px; }
+/* ก รายการเดียว: หัวข้อละกล่องเดียว แถวคั่นเส้นบาง · ไม่มีกรอบสีรายการ์ด (สีอยู่ที่หัวข้อ) */
+#page .rm-cards.tv-a { gap: 0; }
+#page .rm-cards.tv-a .rm-gbox { gap: 0; background: #fff; border-radius: 22px; overflow: hidden; box-shadow: var(--card-shadow); }
+#page .rm-cards.tv-a .rm-gbox .rm-card { border-radius: 0; outline: 0; box-shadow: none; background: transparent; padding: 13px 14px; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 2px 13px; }
+#page .rm-cards.tv-a .rm-gbox > * + * { border-top: 1px solid #EDF0F6; }
+#page .rm-cards.tv-a .rm-gbox .rm-card :is(.rm-th, .si-box) { width: 52px; height: 52px; border-radius: 14px; }
+#page .rm-cards.tv-a .rm-sec[class*="rs-"] { margin: 22px 4px 9px; }
+#page .rm-cards.tv-a .rm-sec[class*="rs-"]::after { display: none; }
+#page .rm-cards.tv-a .rm-sec[class*="rs-"] > b { color: var(--sc); }
+#page .rm-cards.tv-a .rm-tick { width: 30px; height: 30px; }
+/* ข พินรูป: 2 คอลัมน์ รูปแนวตั้ง (ไม่มีรูป = การ์ดข้อความ) · ชื่อ + ติ๊กใต้รูป แบบคลัง */
+#page .rm-cards.tv-b .rm-gbox { grid-template-columns: 1fr 1fr; gap: 18px 8px; margin-top: 6px; }
+#page .rm-cards.tv-b .rm-card .rm-m { flex-direction: row; }
+#page .rm-cards.tv-b .rm-gbox > :is(.rm-card.pending, .rm-card.hidden, .rm-card.event, .rm-cwrap:has(.pending)) { grid-column: 1 / -1; }
+#page .rm-cards.tv-b .rm-gbox .rm-card:not(.pending):not(.hidden):not(.event) { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "m m" "t k"; gap: 8px 6px; padding: 0; background: none; box-shadow: none; outline: 0; border-radius: 0; align-items: start; }
+#page .rm-cards.tv-b .rm-card:not(.pending):not(.hidden):not(.event) > :is(.rm-th, .rm-tface, .si-box, .rm-evic) { grid-area: m; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 18px; }
+#page .rm-cards.tv-b .rm-card[data-due]:not([data-due="later"]) > :is(.rm-th, .rm-tface) { box-shadow: 0 0 0 2px var(--due); }
+#page .rm-cards.tv-b .rm-card > .rm-ct { grid-area: t; padding-left: 2px; gap: 1px; }
+#page .rm-cards.tv-b .rm-card > .rm-ct > b { font: 700 14.5px/1.3 var(--disp); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#page .rm-cards.tv-b .rm-card .rm-m { font-size: 12px; gap: 2px 6px; }
+#page .rm-cards.tv-b .rm-card .rm-m :is(.rm-doing, .rm-own) { display: none; }
+#page .rm-cards.tv-b .rm-card .rm-m .rm-my { font-size: 12px; }
+#page .rm-cards.tv-b .rm-card > .rm-tick { grid-area: k; width: 28px; height: 28px; }
+#page .rm-cards.tv-b .rm-card > .rm-tick svg { width: 15px; height: 15px; }
+.rm-tface { display: flex; align-items: center; justify-content: center; padding: 16px; background: #fff; box-shadow: inset 0 0 0 1px #E6EAF2; text-align: center; overflow: hidden; }
+.rm-tface b { font: 800 var(--fs, 19px)/1.3 var(--disp); color: var(--ink); word-break: normal; overflow-wrap: normal; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+#page .rm-cards.tv-b .rm-card > .rm-ct > b .rm-ndot { display: none; }
+/* ค การ์ดเดิมกระชับ: กรอบสีตามวันส่งเหมือนเดิม · รูปใหญ่ชิดซ้ายเต็มความสูง · ปุ่มใส่งานฉันอยู่ในบรรทัดเดียวกัน */
+#page .rm-cards.tv-c .rm-gbox { gap: 8px; }
+#page .rm-cards.tv-c .rm-card { padding: 8px 12px 8px 8px; border-radius: 20px; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 2px 12px; }
+#page .rm-cards.tv-c .rm-card[data-due] { outline-width: 1px; outline-offset: -1px; }
+#page .rm-cards.tv-c .rm-card :is(.rm-th, .si-box) { width: 64px; height: 64px; border-radius: 14px; }
+#page .rm-cards.tv-c .rm-sec[class*="rs-"] { margin: 18px 4px 8px; }
+#page .rm-cards.tv-c .rm-tick { width: 30px; height: 30px; }
