@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { build, darkCss, glassify } from '../scripts/dark-theme.mjs';
+import { build, buildSoft, darkCss, glassify, soften } from '../scripts/dark-theme.mjs';
 
 const dark = (css, vars = []) => darkCss(css, new Set(vars)).split('\n').slice(1).join('\n');
 
-test('dark.css is up to date (run: node scripts/dark-theme.mjs)', () => {
-  assert.ok(readFileSync('src/styles/dark.css', 'utf8').replace(/\r\n/g, '\n') === build(), 'dark.css ไม่ตรงกับ app.css → รัน node scripts/dark-theme.mjs');
+test('dark.css and glass.css are up to date (run: node scripts/dark-theme.mjs)', () => {
+  for (const [f, make] of [['dark.css', buildSoft], ['glass.css', build]]) assert.ok(readFileSync('src/styles/' + f, 'utf8').replace(/\r\n/g, '\n') === make(), f + ' ไม่ตรงกับ app.css → รัน node scripts/dark-theme.mjs');
 });
 test('white text stays white while a white surface turns dark', () => {
   const out = dark('.a { background: #fff; color: #0B1B4D; } .b { background: #0A6CF1; color: #fff; }');
@@ -36,7 +36,7 @@ test('the page colour and fades to it stay the page colour, so a fade never show
 // 0.68.1 หัวตั้งค่าเคยสว่างกว่าพื้นหน้า 2 รอบ (รอบสองเพราะรวมสาขาแล้วกฎที่แรงกว่าทับ) → ทุกกฎของหัวหน้าที่ติดบนต้องเป็นสีพื้นหน้า
 test('sticky page headers have exactly the page colour in the dark, in every rule that styles them', async () => {
   const { readFileSync } = await import('node:fs');
-  const css = readFileSync(new URL('../src/styles/dark.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = readFileSync(new URL('../src/styles/glass.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const bad = []; let seen = 0;
   for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const one of sel.split(',')) {
     if (!/\.(me3-sethead|pf-head|kl-head|pf-tabs)$/.test(one.trim())) continue;
@@ -56,4 +56,18 @@ test('grey blocks turn into glass, colours that mean something stay', () => {
 });
 test('no page or card is left as a solid grey block in the built dark theme', () => {
   assert.deepEqual(build().match(/background(?:-color)?: #(?:13161D|1E2128|080A10)\b/g), null); assert.match(build(), /--scene: url\("data:image\/webp/);
+});
+
+// 0.83 ธีมมืดจากธีมสว่าง + ธีมกระจกแยกไฟล์
+test('the dark theme keeps the light theme\'s shape: page gradient, soft shadows, room colours', () => {
+  const css = buildSoft(); assert.match(css, /--app-bg-b: #131A2C linear-gradient\(180deg, #1D2947 0/); assert.match(css, /--card-shadow: 0 8px 20px/); assert.match(css, /\.rm2-ph:not\(\.has\)[^{]*\{ background: linear-gradient\(180deg, color-mix\(in oklab, var\(--tb/);
+  assert.equal(css.match(/background(?:-color)?: #(?:13161D|1E2128|080A10)\b/g), null, 'no near-black block left over from the old dark theme'); assert.ok(!css.includes('--scene') && !css.includes('/*G*/'));
+});
+test('fixes written for the near-black theme are lifted, glass-only lines are dropped', () => {
+  const out = soften('/*G*/ .a { background: #080A10; }\n.b { background: #13161D; color: #E5EAF4; }'); assert.ok(!out.includes('.a')); assert.match(out, /color: #E5EAF4/); assert.ok(!out.includes('#13161D'));
+});
+test('the switch offers light, dark, glass and follow-device, and both dark files work offline', () => {
+  const me = readFileSync('src/features/me.js', 'utf8'), arrive = readFileSync('src/arrive.js', 'utf8'), sw = readFileSync('sw.js', 'utf8'), html = readFileSync('index.html', 'utf8');
+  assert.match(me, /light: 'สว่าง', dark: 'มืด', glass: 'กระจก', auto: 'ตามเครื่อง'/); assert.match(arrive, /v === 'glass'/);
+  for (const f of ['dark.css', 'glass.css']) { assert.ok(sw.includes(`./src/styles/${f}`)); assert.match(html, new RegExp(`src/styles/${f.replace('.', '\\.')}" id="${f.split('.')[0]}-css" media="not all"`)); }
 });

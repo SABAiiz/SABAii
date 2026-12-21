@@ -1,0 +1,36 @@
+/* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====
+   เจ้าของ: "สร้างธีมมืดอีกอัน เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด" · รูปแบบเหมือนธีมสว่าง: ไล่สีบนหัวหน้า การ์ดลอยด้วยเงา กล่องพาสเทล
+   พื้นหน้า #131A2C < การ์ด #212B42 < ช่องในการ์ด */
+:root { --app-bg-b: #131A2C linear-gradient(180deg, #1D2947 0, #131A2C 640px) no-repeat; --app-bg: var(--app-bg-b);
+  --rg-spec-b: linear-gradient(118deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.04) 24%, rgba(255,255,255,0) 42%, rgba(255,255,255,0) 74%, rgba(255,255,255,.06) 100%); --rg-spec: var(--rg-spec-b);
+  --card-shadow-s: 0 8px 20px -12px rgba(0,0,0,.55); --card-shadow: 0 8px 20px -12px rgba(0,0,0,.55); --card-shadow-lift-s: 0 16px 30px -14px rgba(0,0,0,.6); --card-shadow-lift: 0 16px 30px -14px rgba(0,0,0,.6); }
+html, body { background: #131A2C; }
+#page:has(.kl-wrap), #page:has(.kl-wrap.kb), #page:has(.kl-wrap.kp), #page:has(> .rm-join0), #page:has(> .rm-cover.rm2) { background: var(--app-bg-b); }
+/* เมนูล่าง ปฏิทิน ตัวตั้งเวลา: กระจกฝ้าขาวของธีมสว่าง → ฝ้ากรมท่า */
+#nav > .nav-glass { background: var(--rg-spec), rgba(33,44,70,.78); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.06), 0 14px 28px -14px rgba(0,0,0,.65); }
+#nav a:not([aria-current="page"]) { color: #C3CDE2; }
+.dg, .blm-bg.dg { background: #212B42; } .blm-line path { stroke: rgba(255,255,255,.1); }
+.cal-nav, .cal-all, .np-btn { background: #2D3957; box-shadow: none; }
+.pane-home .search { background: #212B42; }
+/* กล่องจดงาน: พาสเทลเดิม โทนกลางคืน */
+.pane-home .tile[data-art="attach"] { background: linear-gradient(150deg, #4A3C80, #3B2F69); } .pane-home .tile[data-art="attach"] small { color: #D5C9FA; }
+.pane-home .tile[data-art="type"] { background: linear-gradient(150deg, #23604A, #1B4C3B); } .pane-home .tile[data-art="type"] small { color: #B4E3CB; }
+.pane-home .tile[data-art="shoot"] small { color: #C3CDE2; }
+/* หัวห้อง ตั้งค่าห้อง คิวอาร์: สีธีมของห้อง (โค้ดใส่มา) ผสมกรมท่า = ไล่สีเดิมแบบมืด */
+.rm2-ph:not(.has), .rm-cover:not(.has-ph) .rm-cv-bg { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) 20%, #1B2744) 0%, color-mix(in oklab, var(--ta, #F3F7FF) 8%, #18223C) 55%, rgba(24,34,60,0) 100%); }
+.rm2-ph:not(.has)::after { background: none; } .rm-cover:not(.has-ph), #page > .rs-hd:not(.has-ph) { --tink: #E9EEF9 !important; }
+.rm-cover:not(.has-ph) :is(.rm-title, .rm-title h1, .rm-pre, .rm-sec), #page > .rs-hd:not(.has-ph) :is(h1, .rs-name, .rs-sub) { color: #E9EEF9; }
+#page > .rs-hd:not(.has-ph) { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) 22%, #1B2744), color-mix(in oklab, var(--ta, #F3F7FF) 7%, #1A2440)); } #page > .rs-hd .rs-back { background: #2D3957; color: #E9EEF9; }
+.rlogo:not(.ph) { background: linear-gradient(135deg, color-mix(in oklab, var(--ta, #F3F7FF) 18%, #2A3860), color-mix(in oklab, var(--tb, #D9E7FF) 26%, #24304F)); color: color-mix(in oklab, var(--tb, #D9E7FF) 45%, #FFFFFF) !important; }
+.qr-full.plain .qr-bg { background: linear-gradient(180deg, #1D2947, #131A2C); }
+/* วงสตอรี่ของคนไม่มีรูป */
+.sy-r > .rm-face.rm-face.rm-face { background-color: #2D3957; } .sy-r > .rm-face.rm-face.rm-face b { color: #E9EEF9; } .sy-r > :is(.sy-in, .rm-face) { border-color: #18223C; }
+.btn.danger { background: #4A2A33; color: #FFB4AB; }
+.field::placeholder, .field.tf.empty .tf-txt { color: #A9B5CE; }
+#chat { background: radial-gradient(circle at 1px 1px, rgba(196,212,255,.09) 1px, transparent 1.5px) 0 0 / 20px 20px, #151D31; } #chat.x .ch-list { background: #151D31; }
+.ch-tag.q { color: #3A2A00; }
+/* หัวที่ปักไว้บนสุด = สีเดียวกับปลายบนของไล่สี ไม่เป็นแถบเข้ม */
+#page .phead.me3-sethead, #page .phead.pf-head, #page .kl-head, #wall .lb-top { background: #1D2947; } .pf-tabs, #page .pf-tabs { background: #18223C; }
+.mscrim { background: rgba(6,10,24,.58); }
+#login, .ob { background: linear-gradient(180deg, #1D2947, #131A2C); }
+#login path[fill="#000"], #login path:not([fill]) { fill: #C3CDE2; }

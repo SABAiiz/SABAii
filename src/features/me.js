@@ -50,12 +50,12 @@ export function meView(root, arg) {
       h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('devices') }), h('span.lk', 'ขนาดหน้าจอ'), seg);
   };
   // 0.57.31 ธีมสี (จำแยกเครื่อง · ตัดสินก่อนวาดหน้าใน arrive.js) · สลับ = สีใหม่กวาดจากปุ่มที่แตะ
-  const THEMES = { light: 'สว่าง', dark: 'มืด', auto: 'ตามเครื่อง' };
+  const THEMES = { light: 'สว่าง', dark: 'มืด', glass: 'กระจก', auto: 'ตามเครื่อง' };
   const themeRow = () => {
     const th = globalThis.sabaiiTheme, cur = th?.pref() || 'light';
     const seg = h('span.mseg', { role: 'group', 'aria-label': 'ธีมสี' }, Object.entries(THEMES).map(([k, l]) => h('button', { 'aria-pressed': String(k === cur), onclick: e => {
       e.stopPropagation(); if (!th || k === th.pref()) return; const b = e.currentTarget;
-      slideFirst(e, () => { const was = th.isDark(), next = k === 'dark' || (k === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches), go = () => { th.apply(k); app.refresh?.(); }; if (was === next) go(); else themeWipe(b, go); });
+      slideFirst(e, () => { const was = th.isDark(), next = k === 'dark' || k === 'glass' || (k === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches), go = () => { th.apply(k); app.refresh?.(); }; if (was === next) go(); else themeWipe(b, go); });
     } }, l)));
     return h('div.list-btn.mrow-seg.mrow-size', { role: 'group', 'aria-label': 'ธีมสี' },
       h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('moon') }), h('span.lk', 'ธีมสี'), seg);

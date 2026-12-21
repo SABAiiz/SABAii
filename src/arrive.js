@@ -28,17 +28,18 @@ if (/[?&]from=landing/.test(location.search)) {
   window.sabaiiSize = { pref: pref, apply: apply, isTablet: isTablet };
 })();
 
-// 0.57.31 ธีมสี: light (ค่าเริ่มต้น) · dark · auto (ตามเครื่อง) · จำแยกเครื่อง · ตัดสินก่อนวาดหน้าแรก (เปิดแอปตอนกลางคืนจอไม่แฟลชขาว)
+// 0.57.31 ธีมสี: light (ค่าเริ่มต้น) · dark (0.83 ปรับจากธีมสว่าง) · glass (0.82 กระจก) · auto (ตามเครื่อง = light/dark) · จำแยกเครื่อง · ตัดสินก่อนวาดหน้าแรก (เปิดแอปตอนกลางคืนจอไม่แฟลชขาว)
 (function () {
   var KEY = 'sabaii.theme', mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
-  function pref() { try { var v = localStorage.getItem(KEY); return v === 'dark' || v === 'auto' ? v : 'light'; } catch (e) { return 'light'; } }
+  function pref() { try { var v = localStorage.getItem(KEY); return v === 'dark' || v === 'glass' || v === 'auto' ? v : 'light'; } catch (e) { return 'light'; } }
   function apply(p) {
     if (p) { try { if (p === 'light') localStorage.removeItem(KEY); else localStorage.setItem(KEY, p); } catch (e) {} }
-    var v = pref(), dark = v === 'dark' || (v === 'auto' && !!mq && mq.matches), root = document.documentElement;
+    var v = pref(), glass = v === 'glass', dark = glass || v === 'dark' || (v === 'auto' && !!mq && mq.matches), root = document.documentElement;
     root.dataset.theme = dark ? 'dark' : 'light';
-    var css = document.getElementById('dark-css'), bar = document.querySelector('meta[name="theme-color"]');
-    if (css) css.media = dark ? 'all' : 'not all';
-    if (bar) bar.content = dark ? '#0C1833' : '#FFFFFF';
+    var css = document.getElementById('dark-css'), gl = document.getElementById('glass-css'), bar = document.querySelector('meta[name="theme-color"]');
+    if (css) css.media = dark && !glass ? 'all' : 'not all';
+    if (gl) gl.media = glass ? 'all' : 'not all';
+    if (bar) bar.content = glass ? '#0C1833' : dark ? '#1B2541' : '#FFFFFF';
     return v;
   }
   apply();

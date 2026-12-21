@@ -4047,9 +4047,9 @@ body:not(.nt-book) .ffinish { background-image: linear-gradient(180deg, rgba(255
 .mseg { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .mseg::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--sn, 2)); border-radius: 9px;
   background: var(--seg-on); box-shadow: var(--seg-on-sh), inset 0 1px 0 rgba(255,255,255,.3); transform: translateX(calc(var(--sk, 0) * 100%)); transition: transform .45s var(--spring); }
-.mseg:has(> button:nth-child(3)) { --sn: 3; }
+.mseg:has(> button:nth-child(3)) { --sn: 3; } .mseg:has(> button:nth-child(4)) { --sn: 4; } .mseg:has(> button:nth-child(4)) button { padding: 0 2px; min-width: 0; flex-basis: 0; }
 .mseg:has(> button:nth-child(2)[aria-pressed="true"]) { --sk: 1; }
-.mseg:has(> button:nth-child(3)[aria-pressed="true"]) { --sk: 2; }
+.mseg:has(> button:nth-child(3)[aria-pressed="true"]) { --sk: 2; } .mseg:has(> button:nth-child(4)[aria-pressed="true"]) { --sk: 3; }
 .mseg:not(:has(> button[aria-pressed="true"]))::before { opacity: 0; }
 .mseg button, .mseg button[aria-pressed="true"] { position: relative; z-index: 1; background: none; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .mseg::before { transition: none; } }
@@ -7135,7 +7135,7 @@ html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom
 .subjrow.drag { animation: sjLift .24s cubic-bezier(.2,.8,.2,1); } @keyframes sjLift { from { scale: .975; box-shadow: 0 0 0 0 #fff, 0 0 0 0 rgba(10,108,241,0); } 60% { scale: 1.015; } }
 @media (prefers-reduced-motion: reduce) { .odo .r > bdi, .dec-ok, .rm-onfaces.fan .rm-face, .subjrow.drag { animation: none !important; } .odo .r::before { content: none; } :is(.kl-chk, .kl-stamp, .t-ok, .cp-ok, .tdone) svg path { animation: none !important; stroke-dashoffset: 0 !important; } .t-plate, :is(.rm-onfaces, .rm-faces) .rm-face { transition: opacity .15s; } }
 /* ---- 0.57.31 โหมดมืด (สีอยู่ใน dark.css) : กันจอขาวแวบตอนเปิด + ท่ากวาดตอนสลับ ---- */
-html[data-theme="dark"], html[data-theme="dark"] body { background: #080A10; color-scheme: dark; } html[data-theme="dark"] #boot { background: #080A10; }
+html[data-theme="dark"], html[data-theme="dark"] body { background: #131A2C; color-scheme: dark; } html[data-theme="dark"] #boot { background: #131A2C; }
 html.theme-swap, html.theme-swap * { transition: none !important; } html.theme-swap::view-transition-old(root), html.theme-swap::view-transition-new(root) { animation: none; mix-blend-mode: normal; } html.theme-swap::view-transition-new(root) { z-index: 1; }
 /* ---- 0.57.32 โปรไฟล์เพื่อน: สถานะ + เรื่องงานในห้อง · รูปเพื่อนแตะได้ทุกที่ ---- */
 .pf-who .pf-st { display: block; margin-top: 2px; font: 500 13.5px var(--disp); color: var(--text-2); } .pf-who .pf-st.on { color: #16784B; }
