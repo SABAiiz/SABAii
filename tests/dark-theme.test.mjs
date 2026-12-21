@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { build, darkCss } from '../scripts/dark-theme.mjs';
+import { build, darkCss, glassify } from '../scripts/dark-theme.mjs';
 
 const dark = (css, vars = []) => darkCss(css, new Set(vars)).split('\n').slice(1).join('\n');
 
@@ -41,8 +41,19 @@ test('sticky page headers have exactly the page colour in the dark, in every rul
   for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const one of sel.split(',')) {
     if (!/\.(me3-sethead|pf-head|kl-head|pf-tabs)$/.test(one.trim())) continue;
     const bg = body.match(/background:\s*([^;]+)/)?.[1].trim(); if (!bg || bg === 'none') continue;
-    seen++; if (bg !== '#080A10') bad.push(one.trim() + ' → ' + bg);
+    if (bg.startsWith('rgba(14,29,64')) continue; // 0.82 กระจกเบลอทับของที่เลื่อนผ่าน (dark-glass.css) สีเดียวกันทุกหน้า
+    seen++; if (bg !== '#091229') bad.push(one.trim() + ' → ' + bg);
   }
-  for (const part of ['#page > .rs-hd.dk { background: #080A10', '.rm2-ph:not(.has) { background: #080A10']) assert.ok(css.includes(part), part + ' (room settings header, room cover without a photo)');
+  for (const part of ['#page > .rs-hd.dk { background: #091229', '.rm2-ph:not(.has) { background: #091229']) assert.ok(css.includes(part), part + ' (room settings header, room cover without a photo)');
   assert.ok(seen >= 4, 'header rules were found: ' + seen); assert.deepEqual(bad, []);
+});
+
+// 0.82 ธีมมืดแบบกระจก
+test('grey blocks turn into glass, colours that mean something stay', () => {
+  assert.equal(glassify('.a { background: #13161D; }'), '.a { background: var(--g1); }'); assert.equal(glassify('.a { background-color: #13161D; }'), '.a { background-color: var(--g1c); }');
+  assert.match(glassify('.a { background: #222730; }'), /background: rgba\(255,255,255,0\.\d+\)/);
+  for (const c of ['#0A6CF1', '#E2453A', '#2A2000']) assert.equal(glassify(`.a { background: ${c}; }`), `.a { background: ${c}; }`);
+});
+test('no page or card is left as a solid grey block in the built dark theme', () => {
+  assert.deepEqual(build().match(/background(?:-color)?: #(?:13161D|1E2128|080A10)\b/g), null); assert.match(build(), /--scene: url\("data:image\/webp/);
 });

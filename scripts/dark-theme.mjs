@@ -143,7 +143,19 @@ export function jsVarsOf(dir) {
   const go = d => readdirSync(d).forEach(f => { const p = join(d, f); if (statSync(p).isDirectory()) return go(p); if (f.endsWith('.js')) for (const m of readFileSync(p, 'utf8').matchAll(/['"`;{ ](--[a-z][\w-]*)['"]?\s*[:,]/g)) set.add(m[1]); });
   go(dir); return set;
 }
-export const build = () => darkCss(readFileSync(join(ROOT, 'src/styles/app.css'), 'utf8').replace(/\r\n/g, '\n'), jsVarsOf(join(ROOT, 'src')), readFileSync(join(ROOT, 'src/styles/dark-fix.css'), 'utf8'));
+/** 0.82 กระจก (Liquid Glass): พื้นเทาทึบทุกตัว → กระจกใส (ค่าอยู่ใน dark-glass.css) · สีที่มีความหมาย (ฟ้า แดง เขียว สีวิชา) ไม่แตะ
+ *  การ์ด #13161D = --g1 · ช่องในการ์ด #1E2128 = --g2 · เทาอื่น = ขาวโปร่งตามความสว่างเดิม · ที่เหลือ (ขอบ วงรอบรูป สีที่ต้องทึบ) = กรมท่าเข้มโทนเดียวกับฉาก */
+export function glassify(css) {
+  const grey = hex => { const [r, g, b] = parse(hex), [L, C] = toLch(r, g, b); return C < .035 && L > .175 && L < .4 ? `rgba(255,255,255,${+Math.min(.2, .055 + (L - .2) * .62).toFixed(3)})` : ''; };
+  return css
+    .replace(/(background(?:-color)?): (#[0-9A-F]{6})(?=\s*(?:!important)?\s*[;}])/g, (m, p, c) => c === '#13161D' ? `${p}: var(--g1${p === 'background' ? '' : 'c'})` : c === '#1E2128' ? `${p}: var(--g2)` : grey(c) ? `${p}: ${grey(c)}` : m)
+    .replace(/(--(?:bg|surface|kl-surf|sb|lb-2|n-2bg|n-track)-b): #(13161D|1E2128)/g, (m, v, c) => `${v}: var(--g${c === '13161D' ? '1c' : '2'})`)
+    .replace(/(--(?!pp|paper|n-paper|n-sheet|n-chrome|n-finink|n-1ink|sheet|nb-bg|stage|app-bg|page)[\w-]+-b): (#[0-9A-F]{6})(?=\s*[;}])/g, (m, v, c) => grey(c) ? `${v}: ${grey(c)}` : m)
+    .replace(/((?:^|[;{ ])(?:color|--[\w-]+-f)): (#[0-9A-F]{6})(?=\s*(?:!important)?\s*[;}])/g, (m, p, c) => { const [r, g, b] = parse(c), [L, C] = toLch(r, g, b); return C < .035 && L > .6 && L < .86 ? `${p}: ${out(fromLch(Math.min(.88, L + .075), .022, NAVY))}` : m; }) // ตัวหนังสือรอง: สว่างขึ้นหนึ่งขั้น เพราะพื้นกระจกสว่างกว่าดำ
+    .replace(/color-mix\(in srgb, (var\(--[\w-]+(?:, #[0-9A-Fa-f]{6})?\)) (\d+)%, #13161D\)/g, (m, v, n) => `color-mix(in srgb, ${v} ${Math.min(46, +n + 12)}%, rgba(255,255,255,.07))`)
+    .replace(/#13161D/g, '#142040').replace(/#1E2128/g, '#1C2A4D').replace(/#080A10/g, '#091229').replace(/rgba\(8,10,16,/g, 'rgba(9,18,41,').replace(/rgba\(19,22,29,/g, 'rgba(20,32,64,');
+}
+export const build = () => glassify(darkCss(readFileSync(join(ROOT, 'src/styles/app.css'), 'utf8').replace(/\r\n/g, '\n'), jsVarsOf(join(ROOT, 'src')), readFileSync(join(ROOT, 'src/styles/dark-fix.css'), 'utf8'))) + '\n' + readFileSync(join(ROOT, 'src/styles/dark-glass.css'), 'utf8').replace(/\r\n/g, '\n');
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const file = join(ROOT, 'src/styles/dark.css'), next = build();
