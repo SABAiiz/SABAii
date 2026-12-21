@@ -20,6 +20,7 @@ test('Google: ไปหน้า authorize พร้อม PKCE → กลับ
   assert.equal(u.searchParams.get('provider'), 'google');
   assert.equal(u.searchParams.get('redirect_to'), 'https://sabaii.vercel.app/app/');
   assert.equal(u.searchParams.get('code_challenge_method'), 's256');
+  assert.equal(u.searchParams.get('prompt'), 'select_account'); // ออกแล้วเข้าใหม่ = เลือกบัญชีได้ ไม่เข้าบัญชีเดิมเอง
   const verifier = storage.getItem('sabaii-pkce');
   assert.ok(verifier.length >= 43);
   // ค่าที่ส่งไปคือแฮชของรหัสลับ ไม่ใช่ตัวรหัสลับ
