@@ -1908,7 +1908,7 @@ body.nt-book .fpaper p { font-family: var(--hand); font-size: 17px; }
 .sk-ins .sk-stk.txt button { font-size: 14px; }
 .sk-ins-imgs { display: grid; gap: 10px; }
 .sk-ins-imgs button { display: grid; grid-template-columns: 44px 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; padding: 14px; border-radius: 16px; background: var(--surface); text-align: left; }
-.sk-ins-imgs svg { grid-row: span 2; width: 28px; height: 28px; justify-self: center; color: var(--blue); }
+.sk-ins-imgs button:not(:has(small)) { grid-template-rows: auto; } .sk-ins-imgs button:not(:has(small)) svg { grid-row: 1; } .sk-ins-imgs svg { grid-row: span 2; width: 28px; height: 28px; justify-self: center; color: var(--blue); }
 .sk-ins-imgs b { font: 700 15px var(--disp); } .sk-ins-imgs small { font: 500 12px var(--disp); color: var(--text-2); }
 .sk-ta::placeholder { color: rgba(11,27,77,.32); }
 .sk-ins-grab, .sk-ins-tabs { flex-shrink: 0; }

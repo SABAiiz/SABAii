@@ -417,7 +417,7 @@ function renderStage() {
     return sec;
   }));
   if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div.nempty', h('span.nemp-ic', { 'aria-hidden': 'true', html: ic('camera') }),
-    h('b', 'ยังไม่มีงานค้าง'), h('p', 'เพิ่มงานแล้วรูปกระดาน ใบงาน และโน้ตจะมาอยู่ตรงนี้'),
+    h('b', 'ยังไม่มีงานค้าง'),
     h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + 'ถ่ายรูป' }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + 'พิมพ์งาน' })))))));
   for (const pg of stage.querySelectorAll('.npage[data-id]')) { const x = rowX.get(pg.dataset.id); if (x) pg.querySelector('.nrow')?.scrollTo({ left: x, behavior: 'instant' }); }
   goPage(Math.max(0, pages.indexOf(keep)), false);
@@ -539,7 +539,7 @@ function syncNote() {
   setFocus(!!t); // 0.18: หน้าปก + แผ่นสูงใช้ทุกสถานะ · 0.22.2: ตอนแบ่งครึ่งจอก็ใช้หน้าปกธีมเดียวกับตอนดึงลง
   if (!t) {
     if (detail || snapIdx === 1) setSnap(0); // งานหายไประหว่างแผ่นกางอยู่
-    paneNote.replaceChildren(h('div.empty-note', h('b', 'ไม่มีงานค้าง'), h('p', 'เพิ่มงานจากหน้าแรกได้เลย')), h('button.cta', { onclick: () => setSnap(2) }, 'กลับหน้าแรก'));
+    paneNote.replaceChildren(h('div.empty-note', h('b', 'ไม่มีงานค้าง')), h('button.cta', { onclick: () => setSnap(2) }, 'กลับหน้าแรก'));
     $('#note-chip').replaceChildren(); $('#note-pager').replaceChildren(); $('#note-peek').hidden = true; if ($('#note-clock')) $('#note-clock').hidden = true; return;
   }
   const s = subj(t.subject_id), n = notesOf(t.id).length;
@@ -676,7 +676,7 @@ function renderHome() {
     hs.cal || calBloom.live ? dueCal(open, td) : '',
     h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), h('span', !focus && list.length ? `${list.length} งาน` : '')),
     list.length ? h('ul.tlist', { 'data-fbox': 'tl' }, shown.map((t, i) => taskRow(t, i)))
-      : empty ? h('div.empty-note', h('b', 'วันนี้ยังไม่มีงานที่ต้องทำ'), h('p', 'เพิ่มงานด้วยปุ่มด้านบน'),
+      : empty ? h('div.empty-note', h('b', 'วันนี้ยังไม่มีงานที่ต้องทำ'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('text') }, '+ เพิ่มงานใหม่'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว ลบได้ที่ หน้าฉัน › ตั้งค่า'); } }, 'ลองงานตัวอย่าง')))
       : h('div.empty-note', hs.day && !q ? 'วันนี้ไม่มีงานต้องส่ง' : 'ไม่พบงานที่ตรงกับที่ค้นหา'),
@@ -817,7 +817,7 @@ function tileArt(art) {
   }
   return h('span.ta.ta-shoot', { style: { backgroundImage: previewBackground('chalk') } }, h('span.ta-vf'), h('span.ti-ic', { html: ic('camera') }));
 }
-const tile = (art, name, sub, onclick) => h('button.tile', { onclick, 'data-art': art, 'aria-label': `${name} — ${sub}` }, tileArt(art), h('b', name), h('small', sub));
+const tile = (art, name, sub, onclick) => h('button.tile', { onclick, 'data-art': art, 'aria-label': `${name} — ${sub}` }, tileArt(art), h('b', name)); // sub = บอกโปรแกรมอ่านจออย่างเดียว (0.81.1 เจ้าของ: ชื่อปุ่มชัดแล้ว)
 /** รูปย่อจากรูปโน้ตล่าสุดของงาน (ไม่มีรูป = ใช้ป้ายวิชาเดิม) */
 const thumbOf = (t, eager) => {
   const img = notesOf(t.id).findLast(n => n.kind === 'image' && n.blob);
@@ -929,7 +929,7 @@ function renderWall() {
       subs.length > 1 && !k ? h('div.wall-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' },
         [{ id: '', name: 'ทั้งหมด' }, ...subs].map(s => h('button.chip' + (s.id === wallSubj ? '.on' : ''), { 'aria-pressed': String(s.id === wallSubj), onclick: () => { wallSubj = s.id; renderBody(); } },
           s.id ? h('i', { style: { background: s.color } }) : '', s.id ? nameOf(s) : s.name))) : '',
-      list.length ? cols : k ? h('p.lb-none', 'ไม่เจอโน้ตที่มีคำนี้') : h('div.wall-empty', h('span', { html: ic('camera') }), h('b', 'ยังไม่มีโน้ต'), h('p', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอก แล้วจะมาเรียงเป็นบอร์ดตรงนี้'),
+      list.length ? cols : k ? h('p.lb-none', 'ไม่เจอโน้ตที่มีคำนี้') : h('div.wall-empty', h('span', { html: ic('camera') }), h('b', 'ยังไม่มีโน้ต'),
         h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + 'ถ่ายรูป' }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + 'จดโน้ต' }))));
     place(cols);
     if (!move) return;

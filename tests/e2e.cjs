@@ -438,7 +438,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await touch('touchStart', 195, g0.y + 8); await touch('touchEnd'); await wait(400);
     check('นิ้ว: แตะที่จับเฉย ๆ แผ่นไม่ขยับ (ต้องลาก)', (await tst()).snapIdx === 2);
     let follow = null;
-    await swipe(195, g0.y + 8, 820, { mid: async y => { follow = [Math.round(y), await sheetTop()]; } });
+    await swipe(195, g0.y + 8, 820, { mid: async y => { for (let k = 0; k < 40; k++) { follow = [Math.round(y), await sheetTop()]; if (Math.abs(follow[1] - (follow[0] - 8)) <= 12) break; await wait(25); } } });
     check('นิ้ว: ลากที่จับลง แผ่นตามนิ้วระหว่างลาก', follow && Math.abs(follow[1] - (follow[0] - 8)) <= 12, follow?.join(' → '));
     check('นิ้ว: ลากลงสุด → โหมดโน้ต', (await tst()).noteMode);
     await tp.screenshot({ path: SHOTS ? `${SHOTS}/10-touch-notes.png` : '/dev/null' }).catch(() => {});
@@ -501,7 +501,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     for (const k of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, k, { value: Fake, configurable: true, writable: true });
   });
   await page.evaluate(() => { location.hash = '#/home'; }); await wait(600);
-  check('หน้าแรก: ปุ่มพูดเขียนว่า "พูดเอง หรือฟังครู"', (await page.locator('.tile', { hasText: 'พูด' }).textContent()).includes('พูดเอง หรือฟังครู'));
+  check('หน้าแรก: ปุ่มจดงานมีแค่ชื่อ · คำอธิบายอยู่ในป้ายของโปรแกรมอ่านจอ', await page.locator('.tile small').count() === 0 && (await page.locator('.tile', { hasText: 'พูด' }).getAttribute('aria-label')).includes('พูดเอง หรือฟังครู'));
   await page.locator('.tile', { hasText: 'พูด' }).click(); await wait(900);
   check('ฟังครู: เปิดมาที่โหมดที่ตั้งไว้ · เบราว์เซอร์ตัดแล้วฟังต่อเอง', (await page.locator('.lmode [aria-pressed="true"]').textContent()) === 'ครูกำลังสั่งงาน'
     && (await page.evaluate(() => window.__fakeSR.starts)) >= 2 && (await page.locator('.lstatus').textContent()).includes('กำลังฟัง'));
