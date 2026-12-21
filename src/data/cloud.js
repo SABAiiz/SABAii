@@ -142,6 +142,9 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       try { storage.setItem(PKCE_KEY, verifier); } catch {}
       const challenge = b64url(new Uint8Array(await sha.digest('SHA-256', new TextEncoder().encode(verifier))));
       const q = new URLSearchParams({ provider, redirect_to: returnTo, code_challenge: challenge, code_challenge_method: 's256' });
+      // Google: ให้หน้าเลือกบัญชีขึ้นทุกครั้ง — ไม่งั้นออกจากระบบแล้วกดเข้าใหม่ Google เข้าบัญชีเดิมให้เองทันที เปลี่ยนบัญชีไม่ได้
+      //   Supabase ส่งค่านี้ต่อไปให้ Google ตรง ๆ
+      if (provider === 'google') q.set('prompt', 'select_account');
       return `${url}/auth/v1/authorize?${q}`;
     },
     googleUrl(returnTo) { return this.oauthUrl('google', returnTo); },
