@@ -417,20 +417,18 @@ function renderStage() {
     return sec;
   }));
   if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div.nempty', h('span.nemp-ic', { 'aria-hidden': 'true', html: ic('camera') }),
-    h('b', 'ยังไม่มีงานค้าง'),
+    h('b', 'ยังไม่มีงานค้าง'), h('p', 'เพิ่มงานแล้วรูปกระดาน ใบงาน และโน้ตจะมาอยู่ตรงนี้'),
     h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + 'ถ่ายรูป' }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + 'พิมพ์งาน' })))))));
   for (const pg of stage.querySelectorAll('.npage[data-id]')) { const x = rowX.get(pg.dataset.id); if (x) pg.querySelector('.nrow')?.scrollTo({ left: x, behavior: 'instant' }); }
   goPage(Math.max(0, pages.indexOf(keep)), false);
 }
-let going = -1; // กำลังเลื่อนพาไปหน้านี้เอง (-1 = ไม่ได้พาไป) · ระหว่างนี้ตำแหน่งกลางทางไม่ใช่หน้าที่ผู้ใช้เลือก (0.73.0 เดิมเปิดโน้ตงานหนึ่งแล้วบางทีเด้งไปอีกงาน)
 let landT = 0, arrived = 0; // arrived = เวลาที่เพิ่งมาถึงหน้าปัจจุบัน (กันวนกลับงานแรกเองจากแรงเลื่อนที่ยังค้าง)
 export function goPage(i, smooth = true) {
   cur = Math.max(0, Math.min(pages.length - 1, i)); arrived = performance.now();
-  going = smooth ? cur : -1;
   stage.scrollTo({ top: cur * innerHeight, behavior: smooth ? 'smooth' : 'instant' });
   // เลื่อนแบบนุ่มบางทีหยุดก่อนถึงหน้า (scroll-snap/เครื่องช้า) → เช็กอีกครั้งแล้วพาไปให้ถึง
   clearTimeout(landT);
-  if (smooth) landT = setTimeout(() => { going = -1; const want = cur * innerHeight; if (isNoteMode() && Math.abs(stage.scrollTop - want) > 1) stage.scrollTo({ top: want, behavior: 'instant' }); }, 900); // ให้ตรงหน้าพอดี (เคยค้างเหลื่อม 2px)
+  if (smooth) landT = setTimeout(() => { const want = cur * innerHeight; if (isNoteMode() && Math.abs(stage.scrollTop - want) > 1) stage.scrollTo({ top: want, behavior: 'instant' }); }, 900); // ให้ตรงหน้าพอดี (เคยค้างเหลื่อม 2px)
   refit();
   syncNote();
   if (sheet) { if (snapIdx === 1) setVis(vis); paneMix(vis); pullDepth(vis); } // 0.56 งานหมด/มีงานแรก ตอนแผ่นอยู่ครึ่งจอ
@@ -466,8 +464,7 @@ function initStage() {
   addEventListener('resize', depth);
   let t;
   // จดว่าอยู่หน้าไหนเมื่อเลื่อนหยุดตรงหน้าแล้วเท่านั้น (ถ้าเครื่องยุ่ง ตัวจับเวลาอาจมาก่อนเลื่อนเสร็จ — ยังไม่ตรงหน้าให้รอต่อ)
-  for (const n of ['wheel', 'touchstart', 'pointerdown']) stage.addEventListener(n, () => { going = -1; }, { passive: true, capture: true }); // ผู้ใช้จับเลื่อนเอง = เชื่อตำแหน่งจริง
-  const settle = () => { const r = stage.scrollTop / innerHeight, i = Math.round(r); if (Math.abs(r - i) > .02) { t = setTimeout(settle, 60); return; } if (going >= 0 && i !== going) return; going = -1; if (i !== cur) { cur = i; arrived = performance.now(); syncNote(); } };
+  const settle = () => { const r = stage.scrollTop / innerHeight, i = Math.round(r); if (Math.abs(r - i) > .02) { t = setTimeout(settle, 60); return; } if (i !== cur) { cur = i; arrived = performance.now(); syncNote(); } };
   stage.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(settle, 60); });
   // 0.53.63 เจ้าของ: "ถึงอันสุดท้ายแล้วเลื่อนลง ให้กลับไปอันแรก" — วนกลับงานแรก (ล้อเมาส์ · นิ้วปัดขึ้น · ลากเมาส์ · ปุ่มลูกศร)
   // ต้องหยุดอยู่ที่งานสุดท้ายก่อน (กันแรงเลื่อนที่พามาถึงงานสุดท้ายแล้วเลยไปวนต่อเอง)
@@ -539,7 +536,7 @@ function syncNote() {
   setFocus(!!t); // 0.18: หน้าปก + แผ่นสูงใช้ทุกสถานะ · 0.22.2: ตอนแบ่งครึ่งจอก็ใช้หน้าปกธีมเดียวกับตอนดึงลง
   if (!t) {
     if (detail || snapIdx === 1) setSnap(0); // งานหายไประหว่างแผ่นกางอยู่
-    paneNote.replaceChildren(h('div.empty-note', h('b', 'ไม่มีงานค้าง')), h('button.cta', { onclick: () => setSnap(2) }, 'กลับหน้าแรก'));
+    paneNote.replaceChildren(h('div.empty-note', h('b', 'ไม่มีงานค้าง'), h('p', 'เพิ่มงานจากหน้าแรกได้เลย')), h('button.cta', { onclick: () => setSnap(2) }, 'กลับหน้าแรก'));
     $('#note-chip').replaceChildren(); $('#note-pager').replaceChildren(); $('#note-peek').hidden = true; if ($('#note-clock')) $('#note-clock').hidden = true; return;
   }
   const s = subj(t.subject_id), n = notesOf(t.id).length;
@@ -648,7 +645,7 @@ function paintClock(clk, at) {
 
 /* ---------------- หน้าแรก (ในแผ่นล่าง) ---------------- */
 function renderHome() {
-  const keepFocus = document.activeElement?.id === 'home-q' && [document.activeElement.selectionStart, document.activeElement.selectionEnd];
+  const keepFocus = document.activeElement?.id === 'home-q';
   const q = hs.q.trim().toLowerCase(), td = today();
   let list = ranked();
   const open = list;
@@ -676,14 +673,14 @@ function renderHome() {
     hs.cal || calBloom.live ? dueCal(open, td) : '',
     h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), h('span', !focus && list.length ? `${list.length} งาน` : '')),
     list.length ? h('ul.tlist', { 'data-fbox': 'tl' }, shown.map((t, i) => taskRow(t, i)))
-      : empty ? h('div.empty-note', h('b', 'วันนี้ยังไม่มีงานที่ต้องทำ'),
+      : empty ? h('div.empty-note', h('b', 'วันนี้ยังไม่มีงานที่ต้องทำ'), h('p', 'เพิ่มงานด้วยปุ่มด้านบน'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('text') }, '+ เพิ่มงานใหม่'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว ลบได้ที่ หน้าฉัน › ตั้งค่า'); } }, 'ลองงานตัวอย่าง')))
       : h('div.empty-note', hs.day && !q ? 'วันนี้ไม่มีงานต้องส่ง' : 'ไม่พบงานที่ตรงกับที่ค้นหา'),
   );
   bindCal(open, td);
   if (!paneHome.classList.contains('seen')) setTimeout(() => paneHome.classList.add('seen'), 1200); // กล่องจดงานเล่นท่าเข้าครั้งแรกครั้งเดียว ไม่ใช่ทุกครั้งที่แตะวัน
-  if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(...keepFocus); } // แก้กลางคำได้ เคอร์เซอร์ไม่กระโดดไปท้าย
+  if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
 }
 /* ---------------- 0.53 กระจกเข้ม: การ์ด "กำลังทำ" แบบเครื่องเล่นเพลง + ปฏิทินวันส่ง ----------------
    เจ้าของส่งภาพแดชบอร์ดกระจกเข้ม เลือกทำเฉพาะบางชิ้น (แอปทั้งแอปยังสว่าง) */
@@ -817,7 +814,7 @@ function tileArt(art) {
   }
   return h('span.ta.ta-shoot', { style: { backgroundImage: previewBackground('chalk') } }, h('span.ta-vf'), h('span.ti-ic', { html: ic('camera') }));
 }
-const tile = (art, name, sub, onclick) => h('button.tile', { onclick, 'data-art': art, 'aria-label': `${name} — ${sub}` }, tileArt(art), h('b', name)); // sub = บอกโปรแกรมอ่านจออย่างเดียว (0.81.1 เจ้าของ: ชื่อปุ่มชัดแล้ว)
+const tile = (art, name, sub, onclick) => h('button.tile', { onclick, 'data-art': art, 'aria-label': `${name} — ${sub}` }, tileArt(art), h('b', name), h('small', sub));
 /** รูปย่อจากรูปโน้ตล่าสุดของงาน (ไม่มีรูป = ใช้ป้ายวิชาเดิม) */
 const thumbOf = (t, eager) => {
   const img = notesOf(t.id).findLast(n => n.kind === 'image' && n.blob);
@@ -929,7 +926,7 @@ function renderWall() {
       subs.length > 1 && !k ? h('div.wall-chips', { role: 'group', 'aria-label': 'กรองตามวิชา' },
         [{ id: '', name: 'ทั้งหมด' }, ...subs].map(s => h('button.chip' + (s.id === wallSubj ? '.on' : ''), { 'aria-pressed': String(s.id === wallSubj), onclick: () => { wallSubj = s.id; renderBody(); } },
           s.id ? h('i', { style: { background: s.color } }) : '', s.id ? nameOf(s) : s.name))) : '',
-      list.length ? cols : k ? h('p.lb-none', 'ไม่เจอโน้ตที่มีคำนี้') : h('div.wall-empty', h('span', { html: ic('camera') }), h('b', 'ยังไม่มีโน้ต'),
+      list.length ? cols : k ? h('p.lb-none', 'ไม่เจอโน้ตที่มีคำนี้') : h('div.wall-empty', h('span', { html: ic('camera') }), h('b', 'ยังไม่มีโน้ต'), h('p', 'ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอก แล้วจะมาเรียงเป็นบอร์ดตรงนี้'),
         h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + 'ถ่ายรูป' }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + 'จดโน้ต' }))));
     place(cols);
     if (!move) return;

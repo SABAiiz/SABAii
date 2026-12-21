@@ -12,7 +12,6 @@ export function draftFromText(text, { now = new Date(), subjects = [] } = {}) {
     due_date: p.due_date,
     due_time: p.due_time,
     raw: String(text),
-    ...(p.full ? { description: p.full } : {}),
     flags: p.flags,
   };
 }

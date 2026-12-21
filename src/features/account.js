@@ -54,13 +54,13 @@ function accountModal() {
   paint(app.sync.status());
 
   openModal({ title: 'บัญชีและซิงก์', onClose: off, body: h('div',
-    h('div.accuser', avatarEl(u), h('div', h('b', u.name || u.email), u.name ? h('small', u.email) : '')),
+    h('div.accuser', avatarEl(u), h('div', h('b', u.name || u.email), u.name ? h('small', u.email) : '', h('small', 'งานและสมุดซิงก์ทุกเครื่องที่เข้าบัญชีนี้'))),
     line,
     h('button.btn.ghost.full', { id: 'acc-sync', onclick: () => app.sync.syncNow() }, h('span', { html: ic('cloud') }), ' ซิงก์ตอนนี้'),
     h('div.mlist',
-      h('button.list-btn', { id: 'acc-blocks', onclick: () => { closeModal(); setTimeout(blockedSheet, 300); } }, h('span.mi', { html: ic('block') }), h('span.lk', 'คนที่บล็อก')),
-      h('button.list-btn', { id: 'acc-out', onclick: signOut }, h('span.mi', { html: ic('logout') }), h('span.lk', 'ออกจากระบบ')),
-      h('button.list-btn.dangertext', { id: 'acc-del', onclick: deleteAccount }, h('span.mi', { html: ic('trash') }), h('span.lk', 'ลบบัญชี')))) });
+      h('button.list-btn', { id: 'acc-blocks', onclick: () => { closeModal(); setTimeout(blockedSheet, 300); } }, h('span.mi', { html: ic('block') }), h('span.lk', 'คนที่บล็อก', h('small', 'ดูรายชื่อ · เลิกบล็อก'))),
+      h('button.list-btn', { id: 'acc-out', onclick: signOut }, h('span.mi', { html: ic('logout') }), h('span.lk', 'ออกจากระบบ', h('small', 'งานในเครื่องนี้จะถูกล้าง · ยังอยู่ในบัญชี'))),
+      h('button.list-btn.dangertext', { id: 'acc-del', onclick: deleteAccount }, h('span.mi', { html: ic('trash') }), h('span.lk', 'ลบบัญชี', h('small', 'ลบบัญชี งาน รูป และข้อความแชททั้งหมดถาวร'))))) });
 }
 
 /** รูปโปรไฟล์ Google · โหลดไม่ได้ (ออฟไลน์) → ตัวอักษรแรก */

@@ -141,7 +141,7 @@ export function askNotify({ title = '' } = {}) {
     h('div.pa-box',
       h('div.pa-ic', { html: BELL }),
       h('h2', { id: 'pa-t' }, name ? `เตือนก่อนส่ง "${name}" ไหม?` : 'เตือนก่อนถึงวันส่งไหม?'),
-      h('p', 'เตือนให้แม้ปิดแอปอยู่'),
+      h('p', 'SABAii จะเตือนก่อนถึงกำหนด แม้ปิดแอปอยู่ ถ้าไม่อยากได้แล้วปิดที่ หน้าฉัน › ตั้งค่า'),
       h('div.pa-acts',
         h('button.btn.ghost', { type: 'button', id: 'pa-no', onclick: () => { close(); toast('เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า › การแจ้งเตือน'); } }, 'ไว้ทีหลัง'),
         h('button.btn.primary.pa-yes', { type: 'button', id: 'pa-yes', onclick: async () => {
@@ -184,7 +184,7 @@ export function notifyModal() {
       st === 'ios-install' ? iosHelp()
         : st !== 'ok' ? h('p.nwarn', MSG[isNative && st === 'denied' ? 'native-denied' : st])
         : !signed ? h('p.nwarn', MSG.signedOut) : '',
-      
+      h('p.muted.rm-note', 'ตั้งเวลาเตือนแต่ละงานได้ที่ปุ่มนาฬิกาในหน้าโน้ตงาน'),
       err,
       on ? test : '');
   };

@@ -3,7 +3,7 @@
 //   รายงานครบ 3 คน = ซ่อนข้อความ/การ์ดทันที (เซิร์ฟเวอร์ทำเอง)
 //   บล็อก = ไม่เห็นข้อความแชทและโน้ตที่แชร์ของคนนั้น · เลิกเป็นเพื่อน · แอด/ค้นหากันไม่ได้ · ไม่เด้งแจ้งเตือนแชทจากเขา (ยังอยู่ห้องเดียวกันได้)
 //   หลังบ้าน: supabase/migrations/20261203_0019_safety.sql (report_content · user_block · blocks_mine)
-import { h, ic, put, toast, openModal, closeModal, modalNow, confirmBox, busy, whileBusy, counter, floatLabel } from '../ui/kit.js';
+import { h, ic, put, toast, openModal, closeModal, confirmBox, busy, whileBusy, counter, floatLabel } from '../ui/kit.js';
 import { app } from './shared.js';
 
 export const REASONS = [
@@ -48,11 +48,10 @@ export function reportSheet({ kind, id, who = null, onDone } = {}) {
     foot: send });
   async function go() {
     if (!reason) return;
-    const sheet = modalNow();
     send.textContent = 'กำลังส่ง…'; busy(send, true); // 0.53.69 วงหมุนแบบเดียวกับปุ่มอื่นทั้งแอป
     try {
       const r = await whileBusy(() => app.cloud.rpc('report_content', { p_kind: kind, p_id: String(id), p_reason: reason, p_details: more.value.trim() || null }));
-      sheet?.close(true);
+      closeModal();
       onDone?.(r);
       const target = who?.id || r?.user;
       if (target && target !== app.cloud.user()?.id && !isBlocked(target)) {

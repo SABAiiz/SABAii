@@ -1,5 +1,5 @@
 // สถานะของแอปทั้งหมด + การบันทึกลงเครื่อง · จอทุกจออ่านจากที่นี่ที่เดียว
-import { makeTask, updateTask, newId, isLive, STATUS } from '../domain/tasks.js';
+import { makeTask, updateTask, newId, isLive } from '../domain/tasks.js';
 import { toYMD } from '../domain/dates.js';
 import { blankPage } from '../domain/pages.js';
 
@@ -386,12 +386,11 @@ export function createStore(db, { now = () => new Date() } = {}) {
     let added = 0, skipped = 0;
     for (const sj of data.subjects || []) if (sj?.id && sj.name && !state.subjects.some(x => x.id === sj.id)) await putSubject(sj, false);
     for (const t of data.tasks) {
-      if (!t?.id || !String(t.title || '').trim() || state.tasks.some(x => x.id === t.id)) { skipped++; continue; }
-      const at = typeof t.created_at === 'string' ? t.created_at : iso(), day = v => /^\d{4}-\d\d-\d\d$/.test(v || '') ? v : null;
-      await putTask({ ...makeTask({ ...t, title: String(t.title) }, at), ...t, title: String(t.title).slice(0, 200), due_date: day(t.due_date), status: STATUS[t.status] ? t.status : 'todo', created_at: at, updated_at: t.updated_at || at }, false); added++; // ไฟล์เก่า/แก้มือ ช่องไม่ครบ = เติมให้ (0.73.0 เดิมเก็บทั้งที่ขาด แล้วเปิดแอปไม่ได้อีกเลย)
+      if (!t?.id || !t.title || state.tasks.some(x => x.id === t.id)) { skipped++; continue; }
+      await putTask(t, false); added++;
     }
-    for (const n of data.notes || []) if (n?.id && n.task_id && !state.attachments.some(a => a.id === n.id)) await putAttachment({ text: '', blob: null, ...n, created_at: n.created_at || iso() });
-    for (const b of data.books || []) if (b?.id && !state.books.some(x => x.id === b.id)) await putBook({ ...b, title: String(b.title || 'สมุด'), created_at: b.created_at || iso() }, false);
+    for (const n of data.notes || []) if (n?.id && n.task_id && !state.attachments.some(a => a.id === n.id)) await putAttachment(n);
+    for (const b of data.books || []) if (b?.id && !state.books.some(x => x.id === b.id)) await putBook(b, false);
     for (const p of data.pages || []) if (p?.id && p.book_id && Array.isArray(p.strokes) && !state.pages.some(x => x.id === p.id)) { const v = { texts: [], imgs: [], ...p }; await db.put('pages', v); state.pages.push(v); }
     emit();
     return { added, skipped };

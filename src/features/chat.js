@@ -6,7 +6,7 @@
 //   · ปุ่มถามสำเร็จรูป 1 แตะ · ถาม "ส่งวันไหน/ใครเสร็จ" → แอปตอบจากการ์ดให้เอง
 //   · อีโมจิใต้ข้อความ · ส่งรูป · แก้ไข/ลบ · "… กำลังพิมพ์" · เลขยังไม่อ่าน + เลข @ ถึงฉัน · หัวห้อง/ผู้ดูแลลบข้อความใครก็ได้ เพิ่ม/แก้ช่องได้
 //   หลังบ้าน: supabase/migrations/20261202_0014_room_chat.sql (room_chat_* · room_channel_*) · ส่งสดผ่านช่องเดียวกับห้อง (data/live.js: broadcast "chat" / "typing")
-import { h, ic, icon, put, overSkel, toast, openModal, closeModal, modalNow, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, counter, enterPress, inlineCheck, floatLabel } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel } from '../ui/kit.js';
 import { smallPhoto } from '../data/cloud.js';
 import { pickImage, prepareImage } from './images.js';
 import { viewPhoto } from './add.js';
@@ -19,7 +19,7 @@ const emj = e => h('span.emj', { 'aria-hidden': 'true' }, e); // 0.57.29 เจ�
 const GROUP_MS = 5 * 60e3;
 const GAP_MS = 60 * 60e3; // 0.53.23 ห่างกันเกินชั่วโมง = ขึ้นเวลากลางจอใหม่ // ข้อความของคนเดียวกันห่างกันไม่เกิน 5 นาที = ก้อนเดียว
 let ctx = null; // { cloud, live, view, face, myRole, roles, rerender }
-const ch = { card: null, ask: false, room: null, chans: null, cur: null, box: null, held: '', next: '', miss: 0, shown: new Set(), freshAt: new Map(), rxAt: new Map(), animOK: false, msgs: new Map(), reads: new Map(), more: new Map(), typing: new Map(), reply: null, edit: null, shot: null, err: '', open: false, el: null, stick: true };
+const ch = { card: null, ask: false, room: null, chans: null, cur: null, shown: new Set(), freshAt: new Map(), rxAt: new Map(), animOK: false, msgs: new Map(), reads: new Map(), more: new Map(), typing: new Map(), reply: null, edit: null, shot: null, err: '', open: false, el: null, stick: true };
 const cloud = () => ctx.cloud();
 const me = () => cloud()?.user()?.id;
 const isMod = () => ['head', 'mod'].includes(ctx.myRole());
@@ -43,33 +43,11 @@ export function attachChat(c) {
   const rid = ctx.view()?.room.id;
   if (rid !== ch.room) {
     if (ch.open) closeChat();
-    const unsent = new Map([...ch.msgs].map(([k, l]) => [k, l.filter(m => m.pending)]).filter(([, l]) => l.length)); // ข้อความที่ยังส่งไม่ออกของห้องเดิม กลับมาแล้วยังกดส่งใหม่ได้
-    Object.assign(ch, { room: rid, chans: null, cur: null, msgs: unsent, reads: new Map(), more: new Map(), typing: new Map(), reply: null, edit: null, shot: null, err: '' });
+    Object.assign(ch, { room: rid, chans: null, cur: null, msgs: new Map(), reads: new Map(), more: new Map(), typing: new Map(), reply: null, edit: null, shot: null, err: '' });
   }
   loadChans();
   loadBlocks();
 }
-/** 0.73.0 แตะสลับห้อง: หน้าห้องเปลี่ยนทันทีจากของที่จำไว้ แต่แชทเพิ่งเปลี่ยนตามตอนโหลดเสร็จ → เปิดแชทระหว่างนั้นได้แชทห้องเดิม ส่งข้อความผิดห้อง · เรียกก่อนเปิด/ส่งทุกครั้ง */
-const syncRoom = () => { if (ctx?.view() && ctx.view().room.id !== ch.room) attachChat(ctx); };
-const sameRoom = () => ctx?.view()?.room.id === ch.room;
-/* 0.73.0 สิ่งที่ค้างในช่องพิมพ์เป็นของหัวข้อนั้น (ข้อความ · รูปที่แนบ · ตอบใคร · กำลังถาม) — เดิมมีช่องเดียวใช้ร่วมกันทั้งแอป:
-   สลับหัวข้อแล้วรูป/ข้อความตามไปโผล่อีกที่ · ปิดแชทแล้วหาย · ch.box = ของในช่องตอนนี้เป็นของหัวข้อไหน */
-const drafts = new Map();
-const boxEl = () => ch.el?.querySelector('#ch-in') || null;
-function stow() {
-  const id = ch.box; if (!id) return;
-  const ta = boxEl(); if (ta?.dataset.edit) ch.reply = ch.heldReply || null;
-  const text = ta ? (ta.dataset.edit ? ch.held || '' : ta.value) : ch.next || ''; // กำลังแก้ข้อความเก่าอยู่ = เก็บของที่พิมพ์ค้างไว้ก่อนกดแก้
-  if (text.trim() || ch.shot) drafts.set(id, { text, shot: ch.shot, reply: ch.reply, ask: ch.ask }); else drafts.delete(id);
-  ch.box = null; ch.shot = ch.reply = ch.edit = null; ch.ask = false; ch.held = ch.next = ''; ch.heldReply = null;
-}
-function unstow(id) {
-  const d = drafts.get(id) || {}, ta = boxEl();
-  ch.box = id; ch.shot = d.shot || null; ch.reply = d.reply || null; ch.ask = !!d.ask; ch.edit = null; ch.held = ''; ch.next = d.text || '';
-  if (ta) { ta.value = ch.next; delete ta.dataset.edit; ch.next = ''; }
-}
-/** จบการแก้ข้อความเก่า → ของที่พิมพ์ค้างไว้ก่อนแก้กลับมา */
-function endEdit(ta = boxEl()) { ch.edit = null; if (ta?.dataset.edit) { ta.value = ch.held || ''; delete ta.dataset.edit; ch.reply = ch.heldReply || null; } ch.held = ''; ch.heldReply = null; }
 onBlocks(() => { if (ch.open) { ch.msgs.delete(ch.cur); loadMsgs(); } });
 
 /* ---------------------------------------------------------------- ข้อมูล */
@@ -93,12 +71,7 @@ async function fetchChans(rid) {
     const list = await cloud().rpc('room_chat_channels', { p_room: rid });
     if (rid !== ch.room || !Array.isArray(list)) return; // 0.53.68 สลับห้องระหว่างรอ = ทิ้งของห้องเก่า (เดิมเอาหัวข้อห้อง A มาใส่ห้อง B → ส่งข้อความผิดห้อง)
     ch.chans = list; chansAt = Date.now(); ch.err = ''; ch.off = false;
-    if (!ch.cur || !list.some(c => c.id === ch.cur)) {
-      // เปิดที่คุยใต้งานที่เพิ่งสร้าง แต่รายการนี้ขอไว้ก่อนหน้า = ยังไม่มีชื่อมัน → ขอใหม่ ไม่เด้งไปหัวข้อทั่วไป (เดิมพิมพ์ใต้งานแล้วไปโผล่ในทั่วไป)
-      if (ch.open && ch.card && ch.cur) { if (++ch.miss <= 3) { setTimeout(loadChans, 300 * ch.miss); ctx.rerender(); return; } closeChat(); toast('โพสต์นี้ไม่อยู่ในห้องแล้ว'); }
-      ch.cur = list.find(c => !c.card)?.id || null;
-    }
-    ch.miss = 0;
+    if (!ch.cur || !list.some(c => c.id === ch.cur)) ch.cur = list.find(c => !c.card)?.id || null;
     if (ch.open) { const c = curChan(); if (c) c.unread = c.mention = 0; draw(); }
     ctx.rerender();
   } catch (e) { if (rid !== ch.room) return; ch.off = !!e.offline; ch.retry = !!e.retryable; ch.err = e.offline ? 'ออฟไลน์อยู่' : e.message || 'โหลดแชทไม่ได้'; if (ch.open) draw(); }
@@ -177,7 +150,7 @@ export function chatCast(event, p = {}) {
 /* ---------------------------------------------------------------- แถวในหน้าห้อง */
 /** แถว "แชทของห้อง" ใต้หน้าเพื่อน: ข้อความล่าสุด + เลขยังไม่อ่าน (เลข @ ถึงฉัน = สีแดง) */
 export function chatRow() {
-  if (!ctx || !ch.chans || !sameRoom()) return '';
+  if (!ctx || !ch.chans) return '';
   const room = ch.chans.filter(c => !c.card);
   const unread = room.reduce((a, c) => a + (c.unread || 0), 0), at = room.reduce((a, c) => a + (c.mention || 0), 0);
   const last = room.map(c => c.last && { ...c.last, chan: c.name }).filter(Boolean).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
@@ -190,7 +163,7 @@ export function chatRow() {
 /** บรรทัดใต้การ์ดงานในหน้าห้อง: มีคำถามรอคำตอบ (เหลือง) / ข้อความล่าสุด + เลขยังไม่อ่าน · ยังไม่มีใครคุย = ไม่แสดง (ไม่รก) */
 /** 0.36 ปุ่ม "แชท" ในแถวทางลัดของห้อง: ยังไม่อ่านกี่ข้อความ · มีคนแท็กไหม · ข้อความล่าสุดสั้น ๆ */
 export function chatInfo() {
-  if (!ctx || !ch.chans || !sameRoom()) return null; // เพิ่งสลับห้อง เลขของห้องเดิมไม่ใช่ของห้องนี้
+  if (!ctx || !ch.chans) return null;
   const room = ch.chans.filter(c => !c.card);
   const last = room.map(c => c.last).filter(Boolean).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
   return { unread: room.reduce((a, c) => a + (c.unread || 0), 0), at: room.reduce((a, c) => a + (c.mention || 0), 0), line: last ? `${nameOf(last.by)}: ${last.body || (last.photo ? 'ส่งรูป' : '')}` : '' };
@@ -211,17 +184,13 @@ export function talkLine(card, dark = false, always = false) {
     q ? h('em', q.answers ? `ตอบแล้ว ${q.answers}` : 'รอคำตอบ') : c.unread ? h('b.ch-badge', String(Math.min(c.unread, 99))) : h('span.ch-tico', { html: BUBBLE }));
 }
 /** เปิดที่คุยของการ์ดงาน (ยังไม่มี = สร้าง) */
-let talkTap = 0;
 export async function openCardTalk(card) {
   if (!ctx?.view() || ch.open) return;
-  syncRoom();
-  const tap = ++talkTap, at = location.hash, room = ch.room;
-  const moved = () => tap !== talkTap || ch.open || location.hash !== at || ch.room !== room; // แตะโพสต์อื่น/ไปหน้าอื่นระหว่างรอ = เลิกเปิด (เดิมเปิดทับกัน คอมเมนต์ไปอยู่ใต้งานผิดใบ)
   let id = ch.chans?.find(x => x.card === card.id)?.id;
   if (!id) {
     try { id = await cloud().rpc('room_chat_card', { p_card: card.id }); }
-    catch (e) { return moved() ? undefined : toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'เปิดไม่ได้'); }
-    if (!id || moved()) return;
+    catch (e) { return toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'เปิดไม่ได้'); }
+    if (!id) return;
     ch.card = card.id; openChat(id, true); await loadChans(); return;
   }
   ch.card = card.id; openChat(id, true);
@@ -238,8 +207,6 @@ const SEND = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><p
 /* ---------------------------------------------------------------- เต็มจอ */
 export function openChat(chanId, card = false) {
   if (!ctx?.view() || ch.open) return;
-  if (!card) syncRoom(); // ใต้งาน: openCardTalk ทำแล้ว
-  talkTap++; ch.miss = 0;
   if (!card) { ch.card = null; if (curChan()?.card) ch.cur = ch.chans.find(c => !c.card)?.id || null; }
   if (chanId) ch.cur = chanId;
   ch.open = true; ch.stick = true;
@@ -253,20 +220,17 @@ export function openChat(chanId, card = false) {
 }
 function closeChat(fromPop = false) {
   if (!ch.open) return;
-  stow();
   ch.open = false; ch.ask = false;
   if (!fromPop) dropBack('chat');
   const el = ch.el; ch.el = null;
   el?.classList.remove('show'); setTimeout(() => el?.remove(), 260);
   ctx?.rerender();
 }
-onBack(() => { if (!ch.open) return false; closeChat(true); return true; }, 'chat');
-/** ไม่ได้อยู่ในห้องไหนแล้ว (โดนเอาออก/ออกจากอีกเครื่อง) → ปิดแชทที่ค้างอยู่ */
-export function leaveChat() { if (!ch.open) return; closeChat(); toast('คุณไม่ได้อยู่ในห้องนี้แล้ว'); }
+onBack(() => { if (!ch.open) return false; closeChat(true); return true; });
 function enter(id) {
   const order = (ch.chans || []).filter(c => !c.card).map(c => c.id), a = order.indexOf(ch.cur), b = order.indexOf(id);
   if (ch.open && a >= 0 && b >= 0 && a !== b) { ch.swapAt = Date.now(); ch.swapDir = b > a ? 1 : -1; } // 0.53.33 ข้อความของหัวข้อใหม่เลื่อนเข้ามาจากฝั่งที่กด
-  ch.cur = id; ch.stick = true; ch.animOK = false; // ของในช่องพิมพ์เปลี่ยนตามหัวข้อใน draw()
+  ch.cur = id; ch.reply = ch.edit = null; ch.stick = true; ch.animOK = false;
   draw();
   loadMsgs(id).then(() => { markRead(id); loadReads(id); });
 }
@@ -326,18 +290,10 @@ function bellBtn() {
   return h('button.ch-bell' + (st !== 'on' ? '.off' : ''), { id: 'ch-bell', onclick: () => ctx.notify(),
     'aria-label': st === 'snooze' ? 'แจ้งเตือนห้องนี้: พักอยู่' : st === 'off' ? 'แจ้งเตือนแชท: ปิดอยู่' : 'ตั้งแจ้งเตือนแชท', html: ic('bell') });
 }
-/** วาดรอบ ๆ ช่องพิมพ์โดยไม่ถอดมันออกจากหน้า — ถอดแล้วใส่กลับ = โฟกัสหลุด คีย์บอร์ดปิด ตัวที่กำลังพิมพ์หาย (0.73.0 เดิมเป็นทุกครั้งที่เพื่อนส่งข้อความ)
- *  keep = กล่องช่องพิมพ์เดิม · composer() คืนกล่องเดิมเมื่อใช้ช่องเดิมต่อ */
-const flat = kids => { const f = h('div'); put(f, kids); return [...f.childNodes]; };
-function around(el, keep, before, last) {
-  if (!keep || last !== keep) return put(el, before, last);
-  return overSkel(el, () => { for (const n of [...el.childNodes]) if (n !== keep) n.remove(); keep.before(...flat(before)); });
-}
 function draw(scroll) {
   const el = ch.el; if (!el) return;
-  const v = ctx.view(), c = curChan(); if (!v) return;
-  if (ch.box !== ch.cur) { stow(); if (ch.cur) unstow(ch.cur); }
-  const old = el.querySelector('.ch-list'), fromBottom = old ? old.scrollHeight - old.scrollTop : 0, fromTop = old ? old.scrollTop : 0;
+  const v = ctx.view(), c = curChan();
+  const old = el.querySelector('.ch-list'), fromBottom = old ? old.scrollHeight - old.scrollTop : 0;
   const keepInput = el.querySelector('#ch-in'), tabX = el.querySelector('.ch-tabs')?.scrollLeft || 0;
   const on = v.members.filter(m => !m.me && ctx.online(m));
   // 0.53.27 มีข้อความใหม่ตอนเลื่อนขึ้นไปอ่านของเก่า = ปุ่ม "ข้อความใหม่ ↓" (แบบแอปแชท) · เลื่อนขึ้นเยอะ = ปุ่ม ↓ กลับล่างสุด
@@ -354,7 +310,7 @@ function draw(scroll) {
   const card = cardNow();
   const tabs = card ? h('div.ch-tabs.none') : tabsView();
   el.classList.toggle('x', !!card); // 0.55 คุยใต้งานแบบ X: งานเป็นโพสต์ด้านบน คำตอบเรียงใต้ ทุกแถวมีรูป ชื่อ เวลา
-  around(el, keepInput?.closest('.ch-compose'), [
+  put(el,
     card ? h('header.ch-top.card',
       h('button.ch-back', { onclick: () => closeChat(), 'aria-label': 'กลับไปหน้าห้อง', html: ic('back') }),
       h('div.ch-title.mid', h('b', 'โพสต์')), bellBtn(), // 0.67.2 หัวแบบหน้าโพสต์ X: ‹ · "โพสต์" กลาง · กระดิ่ง · •••
@@ -366,7 +322,8 @@ function draw(scroll) {
         h('span.ch-hav', { 'aria-hidden': 'true' }, ctx.logo ? ctx.logo('span.rlogo.ch-logo') : '', on.length ? h('i.ch-ondot') : ''),
         h('span.ch-title' + (on.length ? '' : '.off'), h('b', v.room.name), h('small', on.length ? `ออนไลน์ ${on.length + 1} คน` : `${v.members.length} คน`))), wallBtn(), bellBtn()),
     tabs, list,
-    h('div.ch-typing', { 'aria-live': 'polite' })], composer(keepInput));
+    h('div.ch-typing', { 'aria-live': 'polite' }),
+    composer(keepInput));
   tabs.scrollLeft = tabX;
   slideTabPill(tabs);
   // ข้อความของหัวข้อใหม่เลื่อนเข้า · วาดใหม่ระหว่างเล่น (โหลดข้อความเสร็จ) = เล่นต่อจากจุดเดิม
@@ -377,7 +334,7 @@ function draw(scroll) {
   drawTyping();
   if (scroll === 'keep') list.scrollTop = list.scrollHeight - fromBottom;
   else if (ch.stick || scroll === 'bottom') requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
-  else if (old) list.scrollTop = fromTop; // กำลังอ่านข้อความเก่า: ของใหม่ต่อท้ายข้างล่าง จอต้องไม่ขยับ (เดิมวัดจากก้น = เลื่อนตามทุกข้อความที่เข้ามา)
+  else if (old) list.scrollTop = list.scrollHeight - fromBottom;
   // 0.52 เลื่อนขึ้นจนเห็นปุ่ม "ดูข้อความก่อนหน้า" = โหลดเอง · รอให้จัดตำแหน่งเลื่อนเสร็จก่อน (ตอนเปิดแชท list ยังอยู่บนสุดชั่วครู่)
   const ob = list.querySelector('.ch-older');
   if (ob && !ch.err && 'IntersectionObserver' in window) requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -427,7 +384,7 @@ function msgsView() {
       list.length ? '' : h('p', postOf(c) !== 'all' ? `${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : 'ยังไม่มีใครคุย · พิมพ์ทักเพื่อนเป็นคนแรกได้เลย'))); }
   const xc = cardNow();
   if (xc && !ch.more.get(ch.cur)) out.push(postHead(xc, list));
-  if (!list.length && xc) out.push(h('div.chx-none', h('b', 'ยังไม่มีใครตอบ')));
+  if (!list.length && xc) out.push(h('div.chx-none', h('b', 'ยังไม่มีใครตอบ'), h('small', 'ติดข้อไหน ถามใต้งานนี้ได้เลย · เพื่อนในห้องเห็นทุกคน')));
   if (!list.length && !xc && !ctx.logo) out.push(h('div.ch-hello', h('span', { html: BUBBLE }), h('b', cardNow() ? 'ยังไม่มีใครถามเรื่องงานนี้' : `ยังไม่มีใครคุยเรื่อง${c.name}`),
     h('small', cardNow() ? 'ติดตรงไหน แตะปุ่มด้านล่างถามเพื่อนได้เลย' : postOf(c) !== 'all' ? `${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : 'พิมพ์ทักเพื่อนเป็นคนแรกได้เลย')));
   const card = cardNow(), autoAt = card ? list.findLast(m => !m.deleted && ASK_RE.test(m.body || '')) : null;
@@ -576,7 +533,7 @@ function xView(m, who, r, mine, atMe, bub, props, fresh, best) {
       others.length ? h('div.ch-reacts', others.map(x => h('button.ch-rx' + (x.me ? '.me' : ''), { 'data-e': x.e, 'aria-pressed': String(!!x.me), 'aria-label': `${x.e} ${x.n} คน`, onclick: e => { e.stopPropagation(); react(m, x.e, !x.me); } }, emj(x.e), x.n > 1 ? h('b', String(x.n)) : ''))) : '',
       m.pending ? (m.failed ? h('small.ch-pend.bad', 'ส่งไม่ได้ · แตะเพื่อลองใหม่') : h('small.ch-pend', 'กำลังส่ง', dots()))
         : m.deleted ? '' : h('div.chx-acts',
-          h('button', { type: 'button', 'aria-label': `ตอบ ${who.name}`, onclick: e => { e.stopPropagation(); endEdit(); ch.reply = m; ch.ask = false; draw(); ch.el?.querySelector('#ch-in')?.focus(); } }, h('span', { html: BUBBLE }), 'ตอบ'),
+          h('button', { type: 'button', 'aria-label': `ตอบ ${who.name}`, onclick: e => { e.stopPropagation(); ch.reply = m; ch.ask = false; draw(); ch.el?.querySelector('#ch-in')?.focus(); } }, h('span', { html: BUBBLE }), 'ตอบ'),
           h('button' + (love?.me ? '.on' : ''), { type: 'button', 'aria-pressed': String(!!love?.me), 'aria-label': `ถูกใจ${love ? ` ${love.n} คน` : ''}`, onclick: e => { e.stopPropagation(); if (!love?.me) { ch.liked = { id: m.id, t: Date.now() }; navigator.vibrate?.(8); } react(m, '❤️', !love?.me); } },
             love?.me && ch.liked?.id === m.id && Date.now() - ch.liked.t < 900 ? h('span.liq', { style: { '--lq-d': ch.liked.t - Date.now() + 'ms' }, html: liquid() }) : h('span', { html: HEART }), love ? String(love.n) : ''))));
 }
@@ -605,7 +562,7 @@ function hold(props, m) {
     if (mode === 'times' && listEl) { const l = listEl; l.classList.replace('rv', 'rv-out'); l.style.setProperty('--rv', '0'); setTimeout(() => { l.classList.remove('rv-out'); l.style.removeProperty('--rv'); }, 320); }
     if (mode === 'swipe' && main) {
       main.style.transition = ''; main.style.transform = ''; e.currentTarget.style.removeProperty('--sw');
-      if (hit) { endEdit(); ch.reply = m; draw(); ch.el?.querySelector('#ch-in')?.focus(); }
+      if (hit) { ch.reply = m; ch.edit = null; draw(); ch.el?.querySelector('#ch-in')?.focus(); }
     }
     mode = '';
   };
@@ -666,26 +623,15 @@ const emojiOnly = m => {
   if (!b || m.deleted || m.photo || m.reply || m.q || b.length > 24 || !EMO_RE.test(b)) return false;
   return typeof Intl.Segmenter !== 'function' || [...new Intl.Segmenter().segment(b.replace(/\s/g, ''))].length <= 3;
 };
-/** เครื่องหมายที่พิมพ์ต่อท้ายลิงก์ไม่ใช่ของลิงก์ · วงเล็บปิดที่มีคู่อยู่ในลิงก์ (วิกิพีเดีย) = ของลิงก์ */
-export function cutUrl(s) {
-  let n = s.length;
-  while (n > 9 && /[.,;:!?)\]}"']/.test(s[n - 1])) {
-    const u = s.slice(0, n), open = { ')': '(', ']': '[', '}': '{' }[s[n - 1]];
-    if (open && u.split(open).length >= u.split(s[n - 1]).length) break;
-    n--;
-  }
-  return [s.slice(0, n), s.slice(n)];
-}
 /** ลิงก์กดได้ · @ชื่อเพื่อน เป็นป้ายสี (ของฉัน = เด่นกว่า) — ข้อความผู้ใช้เป็น text node เสมอ */
 function richText(s) {
   const names = (ctx.view()?.members || []).map(m => m.name).filter(Boolean).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  const re = new RegExp(`(https?://(?:[/_=-][\u0E00-\u0E7F]+|[^\\s<\u0E00-\u0E7F])+${names.length ? `|@(?:${names.join('|')})` : ''})`, 'g');
+  const re = new RegExp(`(https?://[^\\s<]+${names.length ? `|@(?:${names.join('|')})` : ''})`, 'g');
   const myName = ctx.view()?.members.find(m => m.me)?.name;
   return String(s).split(re).map((part, i) => {
     if (i % 2 === 0) return part;
     if (part.startsWith('@')) return h('span.ch-at' + (part.slice(1) === myName ? '.me' : ''), part);
-    const [url, rest] = cutUrl(part);
-    return [h('a', { href: url, target: '_blank', rel: 'noopener noreferrer nofollow' }, url), rest];
+    return h('a', { href: part, target: '_blank', rel: 'noopener noreferrer nofollow' }, part);
   });
 }
 // รูปในแชท: รูปย่อก่อน (เร็ว) แตะ = รูปเต็มซูมได้
@@ -739,11 +685,10 @@ function drawTyping() {
 /* ---------------------------------------------------------------- ช่องพิมพ์ */
 function composer(keep) {
   const c = curChan(), v = ctx.view();
-  if (!c) return keep?.closest('.ch-compose') || h('div.ch-compose.off'); // รายการหัวข้อกำลังโหลดใหม่ = ช่องเดิมอยู่ต่อ
+  if (!c) return h('div.ch-compose.off');
   if (v.room.muted_until) return h('div.ch-compose.off', h('p', 'ถูกปิดสิทธิ์โพสต์ชั่วคราว ยังอ่านและกดอีโมจิได้'));
   if (!canPost(c)) return h('div.ch-compose.off', h('p', icon(POST[postOf(c)][0]), ` หัวข้อนี้ให้${postLabel(postOf(c))}พิมพ์ · คุณอ่านและกดตอบได้`));
   const ta = keep || h('textarea', { id: 'ch-in', rows: 1, maxlength: 2000, enterkeyhint: 'send', 'aria-label': 'พิมพ์ข้อความ' });
-  if (!keep && ch.next) { ta.value = ch.next; ch.next = ''; }
   const card = cardNow();
   ta.placeholder = ch.edit ? 'แก้ข้อความ' : ch.ask ? 'ข้อไหน ติดตรงไหน…' : card ? 'ตอบกลับ…' : 'ข้อความ…';
   const pop = h('div.ch-mention', { hidden: true });
@@ -757,27 +702,22 @@ function composer(keep) {
   ta.onkeydown = e => {
     if (!pop.hidden && (e.key === 'Enter' || e.key === 'Tab')) { const b = pop.querySelector('button'); if (b) { e.preventDefault(); b.click(); return; } }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(ta); }
-    if (e.key === 'Escape' && (ch.reply || ch.edit || ch.ask)) { ch.reply = null; ch.ask = false; endEdit(ta); draw(); }
+    if (e.key === 'Escape' && (ch.reply || ch.edit || ch.ask)) { ch.reply = ch.edit = null; ch.ask = false; if (ta.dataset.edit) ta.value = ''; delete ta.dataset.edit; draw(); }
   };
   const sendBtn = h('button.ch-send', { id: 'ch-send', type: 'button', 'aria-label': ch.edit ? 'บันทึก' : 'ส่ง', html: ch.edit ? ic('check') : SEND, onclick: () => send(ta) });
   sendBtn.disabled = !ta.value.trim() && !ch.shot;
-  const bar = ch.edit ? h('div.ch-bar', h('span', h('b', 'กำลังแก้ข้อความ')), h('button', { 'aria-label': 'ยกเลิกแก้ไข', html: ic('close'), onclick: () => { endEdit(ta); draw(); } }))
+  const bar = ch.edit ? h('div.ch-bar', h('span', h('b', 'กำลังแก้ข้อความ'), h('small', 'กด Esc หรือ ✕ เพื่อยกเลิก')), h('button', { 'aria-label': 'ยกเลิกแก้ไข', html: ic('close'), onclick: () => { ch.edit = null; ta.value = ''; delete ta.dataset.edit; draw(); } }))
     : ch.ask ? h('div.ch-bar.ask', h('span', h('b', 'กำลังถาม'), h('small', 'เพื่อนจะเห็นเป็นคำถาม · ตอบแล้วเลือกคำตอบที่ใช้ได้')), h('button', { 'aria-label': 'ยกเลิกถาม', html: ic('close'), onclick: () => { ch.ask = false; if (/^ข้อ\s*$/.test(ta.value)) ta.value = ''; draw(); } }))
     : ch.reply ? h('div.ch-bar', h('span', h('b', 'ตอบ ', h('em', nameOf(ch.reply.by))), h('small', ch.reply.body || 'รูป')), h('button', { 'aria-label': 'ยกเลิกตอบกลับ', html: ic('close'), onclick: () => { ch.reply = null; draw(); } }))
     : '';
   const shot = ch.shot ? h('div.ch-shot', h('img', { src: ch.shot.url, alt: '' }), h('button', { 'aria-label': 'เอารูปออก', html: ic('close'), onclick: () => { ch.shot = null; draw(); } })) : '';
   requestAnimationFrame(fit);
   const chips = card && !ch.edit && !ch.ask ? quickChips(card, ta) : '';
-  const plus = ch.edit ? '' : h('button.ch-plus', { type: 'button', 'aria-label': 'ส่งรูป', html: ic('img'), onclick: addPhoto }),
-    like = ch.edit ? '' : h('button.ch-like', { type: 'button', 'aria-label': 'ส่งหัวใจ', html: HEART, onclick: () => { ta.value = '❤️'; send(ta); } });
-  const row = keep?.closest('.ch-inrow'), box = row?.closest('.ch-compose');
-  if (!box) return h('div.ch-compose', pop, chips, bar, shot, cnt, h('div.ch-inrow', plus, ta, sendBtn, like));
-  for (const n of [...row.childNodes]) if (n !== ta) n.remove();
-  ta.before(...flat(plus)); ta.after(...flat([sendBtn, like]));
-  for (const n of [...box.childNodes]) if (n !== row) n.remove();
-  row.before(...flat([pop, chips, bar, shot, cnt]));
-  if (document.activeElement === ta) mentionPop(ta, pop); // กำลังเลือกชื่อ @ อยู่ รายชื่อไม่หาย
-  return box;
+  return h('div.ch-compose', pop, chips, bar, shot, cnt,
+    h('div.ch-inrow',
+      ch.edit ? '' : h('button.ch-plus', { type: 'button', 'aria-label': 'ส่งรูป', html: ic('img'), onclick: addPhoto }),
+      ta, sendBtn,
+      ch.edit ? '' : h('button.ch-like', { type: 'button', 'aria-label': 'ส่งหัวใจ', html: HEART, onclick: () => { ta.value = '❤️'; send(ta); } })));
 }
 function mentionPop(ta, pop) {
   const before = ta.value.slice(0, ta.selectionStart), m = before.match(/(^|\s)@([^\s@]*)$/);
@@ -792,12 +732,8 @@ function mentionPop(ta, pop) {
   } }, ctx.face(x, 26, false), h('b', x.name))));
 }
 async function addPhoto() {
-  const at = ch.cur, file = await pickImage(); if (!file) return;
-  try {
-    const p = await prepareImage(file, { withThumbnail: true }), shot = { blob: p.blob, small: p.thumbnail, url: p.url };
-    if (ch.box !== at) { drafts.set(at, { text: '', ...drafts.get(at), shot }); return toast('แนบรูปไว้ในหัวข้อที่เลือกแล้ว'); } // ย้ายหัวข้อ/ปิดแชทไประหว่างเตรียมรูป
-    ch.shot = shot; draw('bottom');
-  }
+  const file = await pickImage(); if (!file) return;
+  try { const p = await prepareImage(file, { withThumbnail: true }); ch.shot = { blob: p.blob, small: p.thumbnail, url: p.url }; draw('bottom'); }
   catch (e) { toast(e.message || 'เปิดรูปนี้ไม่ได้'); }
 }
 /** ปุ่มถาม/ตอบสำเร็จรูปของการ์ดงาน — แตะเดียว */
@@ -808,91 +744,55 @@ function quickChips(card, ta) {
     chip('ขอดูรูปหน่อย', '', () => quickSend('ใครมีรูปงานนี้ ขอดูหน่อย', true)),
     chip('ส่งวันไหน?', '', () => quickSend('ส่งวันไหนนะ')),
     chip('ใครว่างติว?', '', () => quickSend('ใครว่างติวงานนี้ด้วยกันบ้าง')),
-    card.status !== 'done' ? chip('เสร็จแล้ว', '.g', async () => { const at = ch.cur; if (await ctx.setDone(card) && ch.open && ch.cur === at) quickSend('ทำเสร็จแล้ว'); }) : '');
+    card.status !== 'done' ? chip('เสร็จแล้ว', '.g', async () => { if (await ctx.setDone(card)) quickSend('ทำเสร็จแล้ว'); }) : '');
 }
-let quickAt = 0, quickKey = '';
 function quickSend(text, q = false) {
-  const k = ch.cur + '|' + text; if (k === quickKey && Date.now() - quickAt < 1500) return; // ปุ่มถูกวาดใหม่ใต้นิ้ว แตะสองที = ส่งครั้งเดียว
-  quickKey = k; quickAt = Date.now();
   const msg = { id: 'tmp-' + Date.now().toString(36), by: me(), at: new Date().toISOString(), body: text, q, reactions: [], mentions: [], pending: true, chan: ch.cur };
   ch.msgs.set(ch.cur, [...(ch.msgs.get(ch.cur) || []), msg]); ch.stick = true; draw('bottom'); deliver(msg);
 }
-const mentionsIn = text => (ctx.view()?.members || []).filter(m => !m.me && text.includes('@' + m.name)).map(m => m.id);
+const mentionsIn = text => ctx.view().members.filter(m => !m.me && text.includes('@' + m.name)).map(m => m.id);
 async function send(ta) {
-  if (!ctx.view()) return leaveChat();
   const text = ta.value.trim();
   if (ch.edit) {
-    const m = ch.edit; if (!text && !m.photo || m.saving) return;
-    m.saving = true;
+    const m = ch.edit; if (!text && !m.photo) return;
     try { await cloud().rpc('room_chat_edit', { p_msg: m.id, p_body: text }); Object.assign(m, { body: text, edited: true }); cast(); }
     catch (e) { return toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'แก้ไม่สำเร็จ'); }
-    finally { m.saving = false; }
-    if (ch.edit === m) endEdit(ta); // ยกเลิกแก้แล้วพิมพ์ใหม่ระหว่างรอ = ไม่ล้างของใหม่
-    draw(); return;
+    ch.edit = null; ta.value = ''; delete ta.dataset.edit; draw(); return;
   }
   if (!text && !ch.shot) return;
-  const at = ch.cur;
-  if (!await ensureTerms() || ch.cur !== at || !ch.open) return; // 0.41 คนเดิมที่ยังไม่ได้ยอมรับข้อตกลง
+  if (!await ensureTerms()) return; // 0.41 คนเดิมที่ยังไม่ได้ยอมรับข้อตกลง
   const msg = { id: 'tmp-' + Date.now().toString(36), by: me(), at: new Date().toISOString(), body: text, photo: ch.shot ? 'local' : null, local: ch.shot?.url,
-    shot: ch.shot, reply: ch.reply && { id: ch.reply.id, by: ch.reply.by, body: ch.reply.body, photo: !!ch.reply.photo }, mentions: mentionsIn(text), q: ch.ask, reactions: [], pending: true, chan: ch.cur, room: ch.room };
+    shot: ch.shot, reply: ch.reply && { id: ch.reply.id, by: ch.reply.by, body: ch.reply.body, photo: !!ch.reply.photo }, mentions: mentionsIn(text), q: ch.ask, reactions: [], pending: true, chan: ch.cur };
   ch.msgs.set(ch.cur, [...(ch.msgs.get(ch.cur) || []), msg]);
-  ta.value = ''; drafts.delete(ch.cur); ch.reply = null; ch.shot = null; ch.ask = false; ch.stick = true;
+  ta.value = ''; ch.reply = null; ch.shot = null; ch.ask = false; ch.stick = true;
   draw('bottom'); ta.focus();
   deliver(msg);
 }
-/** 0.71 ตอบจากสตอรี่: ส่งเข้าที่คุยใต้งานนั้นเลย ไม่ต้องเปิดแชท · คืน true = ส่งแล้ว */
-export async function replyToCard(card, text) {
-  if (!ctx?.view() || !text.trim() || !await ensureTerms()) return false;
-  syncRoom();
-  try {
-    const id = ch.chans?.find(x => x.card === card.id)?.id || await cloud().rpc('room_chat_card', { p_card: card.id });
-    if (!id) return false;
-    const out = await cloud().rpc('room_chat_send', { p_channel: id, p_body: text.trim(), p_photo: null, p_reply: null, p_mentions: mentionsIn(text), p_q: false });
-    const list = ch.msgs.get(id); if (list && out?.id && !list.some(x => x.id === out.id)) ch.msgs.set(id, [...list, out]);
-    ctx.live()?.cast('chat', { ch: id }); loadChans();
-    return true;
-  } catch (e) { toast(e.offline ? 'ส่งไม่ได้ ต่อเน็ตก่อนนะ' : e.message || 'ส่งไม่สำเร็จ'); return false; }
-}
-function giveBack(msg) {
-  const back = { text: msg.body || '', shot: msg.shot || null, reply: msg.reply || null, ask: !!msg.q };
-  if (ch.box === msg.chan) { const ta = boxEl(); if (ta && !ta.value.trim() && !ta.dataset.edit && !ch.shot) { ta.value = back.text; ch.shot = back.shot; ch.reply = back.reply; ch.ask = back.ask; return true; } }
-  else if (!drafts.has(msg.chan)) { drafts.set(msg.chan, back); return true; }
-  return false; // ในช่องมีของใหม่อยู่แล้ว = ข้อความเดิมค้างในแชทแบบ "แตะเพื่อลองใหม่" ไม่ทิ้ง
-}
-/** ส่งแล้วเน็ตหลุดก่อนได้คำตอบ = ไม่รู้ว่าถึงหรือยัง → ก่อนส่งซ้ำดูก่อนว่าเซิร์ฟเวอร์มีข้อความนี้ของเราแล้วไหม (เดิมกดส่งใหม่ = ข้อความซ้ำ) */
-const claimed = new Set(); // ข้อความบนเซิร์ฟเวอร์ที่จับคู่กับของในเครื่องแล้ว (ส่งคำเดียวกันสองครั้งตอนออฟไลน์ = สองข้อความ ไม่ใช่อันเดียว)
-async function alreadySent(msg) {
-  const list = await cloud().rpc('room_chat_list', { p_channel: msg.chan, p_before: null, p_limit: 50 });
-  const got = (Array.isArray(list) ? list : []).find(m => m.by === me() && (m.body || '') === (msg.body || '') && !!m.photo === !!msg.shot && Date.parse(m.at) > Date.parse(msg.at) - 60e3 && (m.reply?.id || null) === (msg.reply?.id || null) && !msg.known.has(m.id) && !claimed.has(m.id)) || null;
-  if (got) claimed.add(got.id); // จองทันที (กดลองใหม่สองอันพร้อมกัน)
-  return got;
-}
 async function deliver(msg) {
   msg.failed = false;
-  msg.known ||= new Set((ch.msgs.get(msg.chan) || []).filter(m => !m.pending).map(m => m.id)); // ข้อความที่มีอยู่ก่อนส่งครั้งแรก (พิมพ์ซ้ำคำเดิมโดยตั้งใจ ไม่นับว่าส่งแล้ว)
   try {
     let photo = null;
-    if (msg.shot) { photo = msg.uploaded ||= await cloud().uploadRoomPhoto(msg.room || ch.room, msg.shot.blob, msg.shot.small); pics.set(photo + '#s', Promise.resolve(msg.local)); pics.set(photo, Promise.resolve(msg.local)); }
-    const out = (msg.unsure && await alreadySent(msg)) || await cloud().rpc('room_chat_send', { p_channel: msg.chan, p_body: msg.body, p_photo: photo, p_reply: msg.reply?.id || null, p_mentions: msg.mentions, p_q: !!msg.q });
-    if (out?.id) { ch.shown.add(out.id); claimed.add(out.id); }
+    if (msg.shot) { photo = msg.uploaded ||= await cloud().uploadRoomPhoto(ch.room, msg.shot.blob, msg.shot.small); pics.set(photo + '#s', Promise.resolve(msg.local)); pics.set(photo, Promise.resolve(msg.local)); }
+    const out = await cloud().rpc('room_chat_send', { p_channel: msg.chan, p_body: msg.body, p_photo: photo, p_reply: msg.reply?.id || null, p_mentions: msg.mentions, p_q: !!msg.q });
+    if (out?.id) ch.shown.add(out.id);
     const list = ch.msgs.get(msg.chan) || [];
     ch.msgs.set(msg.chan, list.some(x => x.id === out?.id) ? list.filter(x => x !== msg) : list.map(x => x === msg ? { ...out, local: msg.local } : x));
     ctx.live()?.cast('chat', { ch: msg.chan });
     const c = ch.chans?.find(x => x.id === msg.chan); if (c) c.last = { by: me(), body: msg.body, photo: !!photo, at: out?.at || msg.at };
   } catch (e) {
-    msg.failed = true; if (!e.status || e.status >= 500) msg.unsure = true;
+    msg.failed = true;
     toast(e.offline ? 'ส่งไม่ได้ ต่อเน็ตก่อนนะ' : e.message || 'ส่งไม่สำเร็จ');
-    if (!e.offline && e.status && e.status < 500) { const list = ch.msgs.get(msg.chan) || []; if (giveBack(msg)) ch.msgs.set(msg.chan, list.filter(x => x !== msg)); } // ถูกปฏิเสธ (ช่องล็อก/ส่งเร็วไป) = ไม่ต้องค้างในแชท แต่ของที่พิมพ์กลับไปอยู่ในช่อง
+    if (!e.offline && e.status && e.status < 500) { const list = ch.msgs.get(msg.chan) || []; ch.msgs.set(msg.chan, list.filter(x => x !== msg)); } // ถูกปฏิเสธ (ช่องล็อก/ปิดสิทธิ์) = ไม่ต้องค้าง
   }
   if (ch.open && msg.chan === ch.cur) draw();
 }
-const retry = m => { const p = deliver(m); draw(); return p.then(() => draw()); }; // ขึ้น "กำลังส่ง" ทันทีที่แตะ
+const retry = m => deliver(m).then(() => draw());
 
 /* ---------------------------------------------------------------- เมนูข้อความ */
 /** 0.53.27 กดค้าง/แตะ = เมนูแบบแอปแชท: พื้นหลังมัว · ฟองที่เลือกลอยอยู่ที่เดิม · แถบอีโมจิด้านบน · รายการคำสั่งด้านล่าง
  *  (เดิมเป็นกล่องล่างเต็มความกว้าง) · ปิด: แตะพื้นหลัง · Esc · ปุ่มย้อนกลับ */
 let menu = null;
-onBack(() => { if (!menu) return false; closeMenu(true); return true; }, 'chatmenu');
+onBack(() => { if (!menu) return false; closeMenu(true); return true; });
 function closeMenu(fromPop = false) {
   if (!menu) return;
   const el = menu; menu = null;
@@ -913,11 +813,11 @@ function actions(m) {
   const items = [
     openQ ? item('เลือกเป็นคำตอบ', 'check', () => best(openQ, m), '.good') : '',
     myBest ? item('ยกเลิกคำตอบที่เลือก', 'reset', () => best(m, null)) : '',
-    item('ตอบกลับ', 'back', () => { endEdit(); ch.reply = m; draw(); ch.el?.querySelector('#ch-in')?.focus(); }),
+    item('ตอบกลับ', 'back', () => { ch.reply = m; ch.edit = null; draw(); ch.el?.querySelector('#ch-in')?.focus(); }),
     m.body ? item('คัดลอก', 'copy', async () => { try { await navigator.clipboard.writeText(m.body); toast('คัดลอกแล้ว'); } catch { toast('คัดลอกไม่ได้'); } }) : '',
     // 0.65 ข้อความที่เพื่อนบอกว่าครูสั่งอะไร → เปิดกล่องพิมพ์งานพร้อมข้อความนี้ · AI แยกงาน เติมวิชา วันส่ง รายละเอียดให้ (ออฟไลน์ = ตัวแกะในเครื่อง)
     m.body?.trim().length >= 3 ? item('เพิ่มเป็นงาน', 'plus', async () => { const { addTask } = await import('./add.js'); addTask('text', m.body.trim(), { ai: true }); }) : '',
-    mine ? item('แก้ไข', 'edit', () => { const was = boxEl(); if (was && !was.dataset.edit) { ch.held = was.value; ch.heldReply = ch.reply; } ch.edit = m; ch.reply = null; draw(); const ta = ch.el?.querySelector('#ch-in'); if (ta) { ta.value = m.body || ''; ta.dataset.edit = '1'; ta.focus(); ta.oninput(); } }) : '',
+    mine ? item('แก้ไข', 'edit', () => { ch.edit = m; ch.reply = null; draw(); const ta = ch.el?.querySelector('#ch-in'); if (ta) { ta.value = m.body || ''; ta.dataset.edit = '1'; ta.focus(); ta.oninput(); } }) : '',
     mine || mod ? item(mine ? 'ยกเลิกการส่ง' : 'ลบข้อความ (ผู้ดูแล)', 'trash', () => remove(m), '.danger') : '',
     !mine && m.by ? item('รายงาน', 'flag', () => reportSheet({ kind: 'message', id: m.id, who: { id: m.by, name: nameOf(m.by) }, onDone: r => { if (r?.hidden) loadMsgs(); } }), '.danger') : '',
     !mine && m.by ? item(`บล็อก ${nameOf(m.by)}`, 'block', () => setBlock({ id: m.by, name: nameOf(m.by) }, true), '.danger') : '',
@@ -987,7 +887,6 @@ function chanEdit(c) {
   tip.textContent = fixed ? `${roleWord('head')}ตั้งไว้ · แก้ได้เฉพาะ${roleWord('head')}` : tipOf(who);
   const go = async () => {
     const name = clean(inp.value); if (!nameOk.ok()) return;
-    const sheet = modalNow();
     try {
       let id = c?.id;
       await whileBusy(async () => { // 0.53.69 ปุ่มบันทึกหมุน/กดซ้ำไม่ได้ระหว่างรอ (2–3 คำสั่งต่อกัน)
@@ -995,10 +894,10 @@ function chanEdit(c) {
         else { id = await cloud().rpc('room_channel_add', { p_room: ch.room, p_name: name, p_locked: false }); if (id) ch.cur = id; }
         if (id && !fixed && who !== (c ? postOf(c) : 'all')) await cloud().rpc('room_channel_post_role', { p_channel: id, p_role: who });
       });
-      sheet?.close(true); toast(c ? 'แก้หัวข้อแล้ว' : `เพิ่มหัวข้อ ${name} แล้ว`); cast(); await loadChans(); if (!c) enter(ch.cur); else draw();
+      closeModal(); toast(c ? 'แก้หัวข้อแล้ว' : `เพิ่มหัวข้อ ${name} แล้ว`); cast(); await loadChans(); if (!c) enter(ch.cur); else draw();
     } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'ทำไม่สำเร็จ'); }
   };
-  enterPress(inp, () => document.getElementById('ch-cgo'));
+  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   openModal({ title: c ? `แก้หัวข้อ ${c.name}` : 'เพิ่มหัวข้อคุย', body: h('div.ch-cform',
     h('div', floatLabel(inp, 'ชื่อหัวข้อ'), nameOk.err, counter(inp)),
     h('div.ch-whobox', h('p.rm-grp', 'ใครพิมพ์ในหัวข้อนี้ได้'), seg, tip),
@@ -1014,5 +913,3 @@ function chanEdit(c) {
 export const chatOpen = () => ch.open;
 /** 0.67.2 หน้าห้องวาดใหม่ (ส่งแล้ว/รูปโหลดเสร็จ) → หน้าโพสต์ที่เปิดค้างอยู่วาดตามด้วย */
 export const redrawChat = () => { if (ch.open && ch.card) draw(); };
-/** ช่องสดกลับมาต่อได้ = อาจมีข้อความที่ส่งกันตอนหลุด โหลดเลย ไม่รอรอบเช็ก */
-export function chatBack() { if (!ctx?.view()) return; loadChans(); if (ch.open && ch.cur) loadMsgs(ch.cur).then(() => { markRead(); loadReads(); }); }

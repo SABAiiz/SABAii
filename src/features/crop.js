@@ -11,7 +11,7 @@ const I = {
   rot: svg('<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 3.5v5h5"/>'),
 };
 let openNow = null;
-onBack(() => { if (!openNow) return false; openNow(null, true); return true; }, 'crop');
+onBack(() => { if (!openNow) return false; openNow(null, true); return true; });
 
 /** เปิดหน้าปรับรูป · คืน Promise<{ blob, small, url } | null> */
 export async function cropSquare(file, { title = 'ปรับรูป', round = false } = {}) { // round = กรอบวงกลม (รูปโปรไฟล์คน)
@@ -109,6 +109,7 @@ function build(bmp, fill, title, round, resolve) {
   const root = h('div.cp', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     h('div.cp-top', h('button.cp-x', { type: 'button', onclick: () => close(null) }, 'ยกเลิก'), h('b', title), h('span.cp-sp')),
     stage,
+    h('p.cp-hint', 'ลากเพื่อเลื่อน · ถ่างนิ้วหรือเลื่อนแถบเพื่อซูม'),
     h('div.cp-bar',
       tool('ซูมออก', I.minus, () => nudge(1 / 1.15)), zoom, tool('ซูมเข้า', I.plus, () => nudge(1.15)),
       h('span.cp-div', { 'aria-hidden': 'true' }),

@@ -16,7 +16,6 @@ const ME = SESSION.user.id;
 // รูปโปรไฟล์ปลอม (แทนรูปจาก Google/Facebook)
 const face = (bg, hair, skin, shirt) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${bg}"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="${shirt}"/><rect x="17" y="22" width="6" height="8" rx="3" fill="${skin}"/><circle cx="20" cy="17.5" r="8" fill="${skin}"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="${hair}"/></svg>`);
 const now = () => new Date().toISOString(), ago = min => new Date(Date.now() - min * 60e3).toISOString();
-const MON = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 const ymd = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); };
 
 // ---------------------------------------------------------------- ฐานข้อมูลปลอม
@@ -94,7 +93,6 @@ function rpc(name, b, uid = ME) {
     case 'room_card_edit': { const c = db.cards.find(x => x.id === b.p_card); if (!c || !member(c.room)) return err('ไม่ได้อยู่ในห้องนี้', '42501', 403);
       if (c.by !== uid && !modIn(c.room, uid)) return err('แก้ได้เฉพาะคนเพิ่มการ์ด หัวห้อง และผู้ดูแล', '42501', 403);
       if (!String(b.p_title || '').trim()) return err('ชื่องานยาว 1–120 ตัวอักษร', '22023');
-      if (c.state === 'live' && roleIn(c.room, uid) === 'member' && (db.rooms.find(r => r.id === c.room).kind || 'class') !== 'group' && (b.p_title.trim() !== c.title || (b.p_due || null) !== (c.due || null))) return err('การ์ดที่เพื่อนยืนยันแล้ว เปลี่ยนชื่อหรือวันส่งได้เฉพาะหัวห้อง ผู้ดูแล หรือคนจด', '42501', 403); // เหมือนของจริง (migration 0028)
       Object.assign(c, { title: b.p_title.trim(), subject: b.p_subject, due: b.p_due, time: b.p_time, place: b.p_place, edited_at: new Date().toISOString() }); return null; }
     case 'room_card_delete': { const c = db.cards.find(x => x.id === b.p_card); if (c && (c.by === uid || modIn(c.room, uid))) db.cards = db.cards.filter(x => x !== c); return null; }
     case 'room_rename': if (!isHead(b.p_room, uid)) return err('ทำได้เฉพาะหัวห้อง', '42501', 403); db.rooms.find(r => r.id === b.p_room).name = b.p_name; return null;
@@ -111,7 +109,7 @@ async function main() {
   await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); } catch {} }, JSON.stringify(SESSION));
   await ctx.route('https://sabaii.test/**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
-    if (/[\\/]$/.test(f)) f += 'index.html';
+    if (f.endsWith('/')) f += 'index.html';
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });
@@ -152,9 +150,6 @@ async function main() {
   const push = (event, payload) => rt.sock.send(JSON.stringify({ topic: rt.topic, event, payload }));
   let views = 0;
   const page = await ctx.newPage();
-  // 0.53.72 ช่องวันส่งเป็นปุ่มเปิดปฏิทินของแอป → แตะเลือกเหมือนคนใช้ (เลื่อนเดือนถ้าวันอยู่เดือนถัดไป) · อ่านค่าจาก .value ของปุ่ม
-  const pickDay = async (sel, d) => { const [y, m, n] = d.split('-').map(Number), day = page.locator(`.pk-day[aria-label^="${n} ${MON[m - 1]} ${y + 543}"]`); await page.click(sel); await page.waitForSelector('.pk.show .pk-grid'); for (let k = 0; k < 12 && !await day.count(); k++) await page.click('.pk-nav[aria-label="เดือนถัดไป"]'); await day.click(); await page.waitForSelector('.pk', { state: 'detached' }); };
-  const valOf = sel => page.locator(sel).evaluate(e => e.value);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   const shot = async name => { if (SHOTS) { await wait(450); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
@@ -173,14 +168,16 @@ async function main() {
   const bottom = () => page.evaluate(() => { const p = document.querySelector('#page'); p.scrollTop = p.scrollHeight; });
 
   await page.goto(BASE + '?openExternalBrowser=1#/join/' + room.code);
-  await page.waitForFunction(() => window.__sabaii?.state && (document.querySelector('#ob-skip') || window.__sabaii.state.prefs.onboarded)); // แบบสอบถามเปิดหลังซิงก์รอบแรกเสร็จ (เครื่องช้า = ช้า) → รอจนขึ้นจริง ไม่นับเวลา
-  if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await page.waitForSelector('#onboard', { state: 'detached' }); }
+  await page.waitForFunction(() => window.__sabaii?.state);
+  await wait(900);
+  if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(500); }
   await page.waitForSelector('#rm-join-go', { timeout: 8000 }); await wait(400);
   await shot('n1-join');
   await page.click('#rm-join-go');
   await page.waitForSelector('.rm-offer', { timeout: 8000 }); await wait(300);
   const rows = await page.locator('.rm-offrow b').allInnerTexts();
   check('เข้าห้องแล้วถามใส่งานที่ยังไม่ถึงกำหนด 3 งาน (ไม่เอางานเลยกำหนด)', rows.length === 3 && !rows.some(t => /รายงานบทที่ 1|เซลล์|บทที่ 2/.test(t)), rows.join(' | '));
+  check('บอกว่างานเลยกำหนดก่อนเข้าห้องไม่ได้ใส่ให้', (await page.locator('.rm-offer').innerText()).includes('ไม่ได้ใส่ให้'));
   await shot('n2-offer');
   await page.locator('.rm-offrow input').nth(2).uncheck();
   check('เอาติ๊กออก 1 → ปุ่มนับใหม่', (await page.locator('#rm-offer-go').innerText()).includes('ใส่ 2 งาน'));
@@ -213,14 +210,8 @@ async function main() {
   check('การ์ดของฉัน → มีปุ่มแก้ไข', await page.locator('#rm-edit').count() === 1);
   await shot('n6-card-sheet');
   await page.click('#rm-edit'); await wait(500);
-  check('กล่องแก้การ์ดเติมของเดิมไว้', await page.inputValue('#rm-edit-title') === 'ทำโจทย์หน้า 40' && await valOf('#rm-edit-due') === ymd(2));
-  // 0.53.64 การ์ดที่ยืนยันแล้ว: สมาชิกธรรมดาเปลี่ยนชื่อ/วันส่งไม่ได้ (ช่องล็อก + บอกเหตุผล) · เป็นคนจดแล้วแก้ได้
-  check('0.53.64 สมาชิกธรรมดา + การ์ดยืนยันแล้ว → ชื่อ/วันส่งล็อก บอกว่าใครแก้ได้', await page.locator('#rm-edit-title[readonly]').count() === 1 && await page.locator('#rm-edit-due').isDisabled() && (await page.locator('.rm-form').innerText()).includes('เปลี่ยนชื่อหรือวันส่งได้เฉพาะหัวห้อง ผู้ดูแล และคนจด'));
-  await page.keyboard.press('Escape'); await wait(400);
-  mrec(room.id, ME).role = 'scribe'; await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(1000);
-  await page.locator('.rm-card', { hasText: 'ทำโจทย์หน้า 40' }).first().click(); await page.waitForSelector('#rm-edit'); await wait(450);
-  await page.click('#rm-edit'); await page.waitForSelector('#rm-edit-title:not([readonly])'); await wait(500);
-  await page.fill('#rm-edit-title', 'ทำโจทย์หน้า 40–42'); await pickDay('#rm-edit-due', ymd(4));
+  check('กล่องแก้การ์ดเติมของเดิมไว้', await page.inputValue('#rm-edit-title') === 'ทำโจทย์หน้า 40' && await page.inputValue('#rm-edit-due') === ymd(2));
+  await page.fill('#rm-edit-title', 'ทำโจทย์หน้า 40–42'); await page.fill('#rm-edit-due', ymd(4));
   await shot('n7-edit');
   await page.click('#rm-edit-go'); await wait(400);
   const tt = await toastText();
@@ -230,9 +221,7 @@ async function main() {
   const t1 = await page.evaluate(id => window.__sabaii.state.tasks.find(t => t.draft_key === 'room:' + id), mineCard.id);
   check('งานฉันที่ผูกกับการ์ด: ชื่อ + วันส่งเปลี่ยนตาม', t1.title === 'ทำโจทย์หน้า 40–42' && t1.due_date === ymd(4), JSON.stringify({ title: t1.title, due: t1.due_date }));
 
-  mrec(room.id, ME).role = 'member'; // กลับเป็นสมาชิกธรรมดา (หน้าตั้งค่าห้องด้านล่างเช็กแบบสมาชิก)
   // เพื่อนแก้การ์ด (บนเครื่องเพื่อน) → โหลดห้องใหม่ งานฉันเปลี่ยนตาม
-  mrec(room.id, 'f2').role = 'scribe'; // การ์ดยืนยันแล้ว: คนแก้ต้องเป็นคนจดขึ้นไป (0028)
   rpc('room_card_edit', { p_card: soon.id, p_title: 'แบบฝึกหัด 3.2 ข้อ 1–15', p_subject: 'ฟิสิกส์', p_due: ymd(2) }, 'f2');
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(500);
   const tt2 = await toastText(); await wait(700);

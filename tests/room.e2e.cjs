@@ -19,7 +19,6 @@ const face = (bg, hair, skin, shirt) => 'data:image/svg+xml,' + encodeURICompone
 const now = () => new Date().toISOString(), ago = min => new Date(Date.now() - min * 60e3).toISOString();
 let page; // 0.53.69 สลับห้องผ่านแผ่น (ชื่อห้อง ⌄)
 const switchTo = async id => { await page.click('.rm-switch-open'); await new Promise(r => setTimeout(r, 450)); await page.locator(`.rsw-row[data-room="${id}"]`).click(); await new Promise(r => setTimeout(r, 900)); };
-const MON = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
 const ymd = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); };
 
 // ---------------------------------------------------------------- ฐานข้อมูลปลอม
@@ -31,7 +30,7 @@ const db = { rooms: [], members: [], cards: [], status: [], profiles: {
   f4: { name: 'ปั้น', avatar: null, seen: ago(300) },
   f5: { name: 'จ๋า', avatar: face('#FDE2EC', '#5A2E1A', '#F4C7A8', '#E86FA0'), seen: ago(1500) } } };
 let seq = 0;
-const id = () => '00000000-0000-4000-8000-' + String(++seq).padStart(12, '0'); // uuid เหมือนของจริง: 0.53.64 แอปโหลดรูปห้องเฉพาะที่อยู่ <uuid>/<ไฟล์>
+const id = () => 'id-' + (++seq);
 const err = (msg, code = 'P0001', status = 400) => ({ status, body: { code, message: msg } });
 const isHead = (rid, uid) => db.rooms.find(r => r.id === rid)?.head === uid;
 const mrec = (rid, uid) => db.members.find(m => m.room === rid && m.user === uid);
@@ -112,7 +111,7 @@ async function main() {
   await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); } catch {} }, JSON.stringify(SESSION));
   await ctx.route('https://sabaii.test/**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
-    if (/[\\/]$/.test(f)) f += 'index.html';
+    if (f.endsWith('/')) f += 'index.html';
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });
@@ -168,16 +167,13 @@ async function main() {
   const closeSet = async () => { if (await page.locator('.rs-hd').count()) { await page.goBack(); await wait(500); } };
   const shot = async name => { if (SHOTS) { await wait(450); await page.screenshot({ path: path.join(SHOTS, name + '.png') }); } };
   const toastText = () => page.evaluate(() => document.querySelector('#toast.show')?.textContent || '');
-  // 0.53.72 ช่องวันส่งเป็นปุ่มเปิดปฏิทินของแอป → แตะเลือกเหมือนคนใช้ (เลื่อนเดือนถ้าวันอยู่เดือนถัดไป) · อ่านค่าจาก .value ของปุ่ม
-  const pickDay = async (sel, d) => { const [y, m, n] = d.split('-').map(Number), day = page.locator(`.pk-day[aria-label^="${n} ${MON[m - 1]} ${y + 543}"]`); await page.click(sel); await page.waitForSelector('.pk.show .pk-grid'); for (let k = 0; k < 12 && !await day.count(); k++) await page.click('.pk-nav[aria-label="เดือนถัดไป"]'); await day.click(); await page.waitForSelector('.pk', { state: 'detached' }); };
-  const valOf = sel => page.locator(sel).evaluate(e => e.value);
-  const pickClock = async (sel, t) => { const [hh, mm] = t.split(':').map(Number); await page.click(sel); await page.waitForSelector('.pk.show .pk-hours'); await page.click(`.pk-hours [data-v="${hh}"]`); await page.click(`.pk-mins [data-v="${mm}"]`); await page.locator('.pk-foot .btn.primary').click(); await page.waitForSelector('.pk', { state: 'detached' }); };
   // เมนูล่างหลบตอนเลื่อนลง → เลื่อนกลับบนสุดก่อนแตะ (เหมือนผู้ใช้จริง)
   const navTo = async r => { await page.evaluate(() => { const p = document.querySelector('#page'); p.scrollTop = 0; p.dispatchEvent(new Event('scroll')); }); await wait(250); await page.locator(`#nav a[data-r="${r}"]`).click(); };
 
   await page.goto(BASE + '#/home');
-  await page.waitForFunction(() => window.__sabaii?.state && (document.querySelector('#ob-skip') || window.__sabaii.state.prefs.onboarded)); // แบบสอบถามเปิดหลังซิงก์รอบแรกเสร็จ (เครื่องช้า = ช้า) → รอจนขึ้นจริง ไม่นับเวลา
-  if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await page.waitForSelector('#onboard', { state: 'detached' }); }
+  await page.waitForFunction(() => window.__sabaii?.state);
+  await wait(600);
+  if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(400); }
   await page.evaluate(() => window.__sabaii.addTasks([{ title: 'ตั้งวิชา', subject_name: 'ฟิสิกส์' }, { title: 'x', subject_name: 'ภาษาไทย' }, { title: 'y', subject_name: 'ภาษาอังกฤษ' }]));
   check('เมนูล่าง: ช่องที่ 3 = ห้อง (ไม่มีสมุดแล้ว)', await page.locator('#nav a[data-r="room"]').innerText() === 'ห้อง' && await page.locator('#nav a[data-r="notebook"]').count() === 0);
   await navTo('room');
@@ -213,7 +209,7 @@ async function main() {
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(900);
   const tab = async k => { await page.evaluate(k => document.querySelector(`.rm2-tabs [data-tab="${k}"]`)?.click(), k); await wait(300); };
   const mem = name => page.locator('.rm2-people .rm-memrow', { hasText: name });
-  check('0.66 หน้าห้อง: ปกรูป + ชื่อห้อง ⌄ + วงสตอรี่ + ปุ่มแชทข้างปุ่มโพสต์ (0.68 เจ้าของ: "ให้มีหน้าแชทด้วยสิ" · ไม่มีอ่านด้วยกัน) + แท็บ ฟีด งาน คน ไฟล์ (เริ่มที่ฟีด)', await page.locator('.rm-cover.rm2 .rm2-ph').count() === 1 && await page.locator('.rm-sto').count() === 1 && await page.locator('.rm2-acts .rm-q').count() === 2 && await page.locator('.rm2-acts #ch-open').count() === 1 && await page.locator('.rm2-acts .rm-add').count() === 1 && await page.locator('.rm-q.study').count() === 0 && (await page.locator('.rm2-tabs button').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join() === 'ฟีด,งาน,คน,ไฟล์' && await page.locator('.rm2-tabs [data-tab="feed"][aria-selected="true"]').count() === 1);
+  check('0.66 หน้าห้อง: ปกรูป + ชื่อห้อง ⌄ + วงสตอรี่ + ปุ่มโพสต์ปุ่มเดียว (ไม่มีอ่านด้วยกัน/แชท) + แท็บ ฟีด งาน คน ไฟล์ (เริ่มที่ฟีด)', await page.locator('.rm-cover.rm2 .rm2-ph').count() === 1 && await page.locator('.rm-sto').count() === 1 && await page.locator('.rm2-acts .rm-q').count() === 1 && await page.locator('.rm-q.study').count() === 0 && await page.locator('#ch-open').count() === 0 && (await page.locator('.rm2-tabs button').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join() === 'ฟีด,งาน,คน,ไฟล์' && await page.locator('.rm2-tabs [data-tab="feed"][aria-selected="true"]').count() === 1);
   check('0.67 ทุกโพสต์มีปุ่มคุยในแถวปุ่ม · ยังไม่มีใครคุย = ไม่มีบรรทัด "ตอบกลับ" ว่าง ๆ (การ์ดกระชับ)', await page.locator('.rm2-post').count() > 0 && await page.locator('.rm2-post .rp-b.talk').count() === await page.locator('.rm2-post').count() && await page.locator('.rm2-post .ch-talk.x0').count() === 0);
   { const hs = await page.locator('.rm2-post').evaluateAll(ps => ps.map(p => Math.round(p.getBoundingClientRect().height)));
     check('0.67 โพสต์ไม่ใหญ่เกิน: ทุกใบสูงไม่เกินครึ่งจอ', hs.every(x => x <= 844 / 2), hs.join(', ')); }
@@ -227,13 +223,13 @@ async function main() {
   check('0.66 วงสตอรี่: เพื่อน 3 คนโพสต์งาน ยังไม่ได้ดู (วงรุ้ง) + วงชวนเพื่อน', await page.locator('.rm-sto .sy-r.new').count() === 3 && await page.locator('.rm-sto .sy-inv').count() === 1);
   check('0.54 แท็บงานมีเลขแดง = งานที่ฉันยังไม่เสร็จ 3', (await page.locator('.rm2-tabs [data-tab="tasks"] .rm2-tn').innerText()) === '3');
   await shot('room-3a-feed');
-  await page.locator('.rm-sto .sy-ring[data-by]').first().click(); await page.waitForSelector('.sy-v'); await wait(400);
-  check('0.66 แตะวง → สตอรี่งานเต็มจอ (1/1) · ปุ่มส่งแล้ว + ใส่งานฉัน + ถามคนโพสต์', (await page.locator('.sy-count').textContent()) === '1/1' && await page.locator('.sy-done').count() === 1 && await page.locator('.sy-mine').count() === 1 && /^ตอบ/.test(await page.locator('.sy-ask').getAttribute('placeholder')));
+  await page.locator('.rm-sto .sy-ring:not(.sy-inv)').first().click(); await page.waitForSelector('.sy-v'); await wait(400);
+  check('0.66 แตะวง → สตอรี่งานเต็มจอ (1/1) · ปุ่มส่งแล้ว + ใส่งานฉัน + ถามคนโพสต์', (await page.locator('.sy-count').innerText()) === '1/1' && await page.locator('.sy-done').count() === 1 && await page.locator('.sy-mine').count() === 1 && /^ถาม/.test(await page.locator('.sy-ask').innerText()));
   await shot('room-3b-new');
   await page.keyboard.press('Escape'); await wait(450);
   check('0.66 ดูแล้ว → วงนั้นเป็นสีเทา (เหลือวงรุ้ง 2)', await page.locator('.rm-sto .sy-r.new').count() === 2);
   { // 0.67 แถบเวลาแบบ IG: เส้นบนค่อย ๆ เต็ม · แตะค้าง = หยุด · ครบเวลา = ไปวงของเพื่อนคนถัดไปเอง · จบคนสุดท้าย = ปิด
-    await page.locator('.rm-sto .sy-ring[data-by]').first().click(); await page.waitForSelector('.sy-v'); await wait(1200);
+    await page.locator('.rm-sto .sy-ring:not(.sy-inv)').first().click(); await page.waitForSelector('.sy-v'); await wait(1200);
     const fill = () => page.evaluate(() => { const m = getComputedStyle(document.querySelector('.sy-bars i.cur > b')).transform; return m === 'none' ? 1 : +m.split(/[(,]/)[1]; });
     const f1 = await fill(), who1 = await page.locator('.sy-who b').innerText();
     check('0.67 สตอรี่: เส้นเวลาด้านบนค่อย ๆ เต็ม', f1 > 0.1 && f1 < 0.6, f1.toFixed(2));
@@ -260,7 +256,7 @@ async function main() {
     await page.evaluate(() => { localStorage.removeItem('sabaii.rmnew'); document.dispatchEvent(new Event('visibilitychange')); }); await wait(1800);
     await shot('room-67-feed-photos');
     await page.mouse.move(195, 600); await page.mouse.wheel(0, 820); await shot('room-67-feed-photos-2'); await page.mouse.wheel(0, -3000); await wait(300);
-    await page.locator('.rm-sto .sy-ring[data-by]').first().click(); await page.waitForSelector('.sy-v'); await wait(2600); await shot('room-67-story-timer');
+    await page.locator('.rm-sto .sy-ring:not(.sy-inv)').first().click(); await page.waitForSelector('.sy-v'); await wait(2600); await shot('room-67-story-timer');
     await page.keyboard.press('Escape'); await wait(400);
     keep.forEach(([c, ph]) => { c.photo = ph; });
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(900);
@@ -296,7 +292,7 @@ async function main() {
   check('เพิ่มเข้างานของฉัน → งานส่วนตัวพร้อมวิชาและกำหนดส่ง', mine.length === 1 && mine[0].startsWith('แบบฝึกหัด'));
   check('0.61 รายละเอียดของการ์ดตามไปในงานฉัน', await page.evaluate(id => (window.__sabaii.state.tasks.find(t => t.draft_key === 'room:' + id)?.description || '').includes('☐ เปิดหนังสือหน้า 42'), c1));
   await page.locator('.rm-card').first().click(); await wait(400);
-  check('เพิ่มแล้ว → บอก "อยู่ในงานฉันแล้ว" แทนปุ่มใส่ (0.57.28 · ไม่ซ้ำ)', (await page.locator('.rm-sheet-actions .rm-inmine').innerText()).includes('อยู่ในงานฉันแล้ว') && await page.locator('.rm-sheet-actions .btn', { hasText: 'ใส่งานฉัน' }).count() === 0);
+  check('เพิ่มแล้ว → ปุ่มบอกว่าอยู่ในงานของฉันแล้ว (ไม่ซ้ำ)', await page.locator('.rm-sheet-actions .btn.ghost:not(.rm-edit)').isDisabled());
   await page.keyboard.press('Escape'); await wait(350);
 
   // เพิ่มการ์ด
@@ -304,7 +300,7 @@ async function main() {
   await page.locator('.rm-add').click(); await wait(350); await page.click('#rm-add-detail'); await wait(400);
   await page.fill('#rm-card-title', 'สอบย่อยบทที่ 4');
   await page.locator('.rm-chips button', { hasText: 'ฟิสิกส์' }).click();
-  await pickDay('#rm-card-due', ymd(4));
+  await page.fill('#rm-card-due', ymd(4));
   await shot('room-5-add');
   await page.click('#rm-card-go'); await wait(800);
   check('เพิ่มการ์ดให้ทั้งห้อง → ขึ้นในต้องทำ', db.cards.some(c => c.title === 'สอบย่อยบทที่ 4' && c.subject === 'ฟิสิกส์' && c.by === ME) && (await page.locator('.rm-cards').innerText()).includes('สอบย่อยบทที่ 4'));
@@ -314,7 +310,7 @@ async function main() {
   await page.locator('.rm-add').click(); await wait(350); await page.click('#rm-add-detail'); await wait(400);
   await page.fill('#rm-card-title', 'ท่องศัพท์ unit 6'); await wait(1800);
   check('0.65 เพิ่มการ์ด: พิมพ์ชื่อแล้ว AI เติมวิชา · วันส่ง · รายละเอียด', await page.locator('.rm-chips button[aria-pressed="true"]', { hasText: 'ฟิสิกส์' }).count() === 1
-    && (await valOf('#rm-card-due')) === ymd(2) && (await page.inputValue('#rm-card-note')) === '• หน้า 40–42');
+    && (await page.inputValue('#rm-card-due')) === ymd(2) && (await page.inputValue('#rm-card-note')) === '• หน้า 40–42');
   await shot('room-5a-add-ai');
   await page.click('#rm-card-go'); await wait(900);
   const ts = db.cards.find(c => c.title === 'ท่องศัพท์ unit 6');
@@ -468,7 +464,7 @@ async function main() {
     page.url().endsWith('#/room/set') && await page.locator('.rs-tile').count() === 4 && await page.locator('#rm-decor').count() === 1 && await page.locator('#rs-rename, #rs-kind, #rs-code').count() === 3 && await page.locator('#rs-leave').count() === 1 && await page.locator('#nav').isVisible());
   await shot('room-36-settings');
   await page.click('#rs-code'); await wait(400);
-  await page.locator('.cbox .btn', { hasText: 'เปลี่ยนรหัส' }).click(); await page.waitForFunction(() => [...document.querySelectorAll('.qr-code span')].map(e => e.textContent).join('') === 'NEW7CD', null, { timeout: 8000 }).catch(() => {}); // รอผล ไม่นับเวลา
+  await page.locator('.cbox .btn', { hasText: 'เปลี่ยนรหัส' }).click(); await wait(800);
   check('เปลี่ยนรหัสเชิญ → รหัสใหม่ขึ้นในกล่อง', (await page.locator('.qr-code span').allInnerTexts()).join('') === 'NEW7CD' && room.code === 'NEW7CD');
   await page.keyboard.press('Escape'); await wait(400);
   check('0.51 ปิดคิวอาร์ → ยังอยู่หน้าตั้งค่า รหัสใหม่ขึ้นแล้ว', (await page.locator('.rs-code span').allInnerTexts()).join('') === 'NEW7CD');
@@ -499,32 +495,23 @@ async function main() {
   await openDecorViaLogo();
   const [lgc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#rt-logo-photo')]);
   // 0.51 ตราโรงเรียนรูปสูง พื้นใส (เดิมโดนตัดกลาง ยอดกับแถบล่างหาย)
-  await lgc.setFiles(path.join(__dirname, 'fixtures/tall-crest.png')); await page.waitForSelector('.cp.show');
-  // 0.53.71 ปรับรูปก่อนใช้ (เจ้าของ: "ให้ภาพตอนใส่รูปมันมีการปรับได้เหมือนตั้งรูปโปรไฟล์แอปต่างๆ"): ตั้งต้นเต็มกรอบ → ซูมออกสุดเพื่อเอาทั้งตรา
-  check('0.53.71 เลือกรูปโลโก้ → หน้าปรับรูป (ซูม หมุน ใช้รูปนี้)', await page.locator('.cp .cp-zoom').isVisible() && +await page.inputValue('.cp-zoom') > 0 && await page.locator('.cp .cp-tool').count() === 3);
-  await page.fill('.cp-zoom', '0'); await page.click('.cp-ok'); await page.waitForSelector('.cp', { state: 'detached' }); await page.waitForSelector('.rt-lgph:not([disabled])'); await wait(1200);
+  await lgc.setFiles(path.join(__dirname, 'fixtures/tall-crest.png')); await wait(1200);
   await page.click('#rt-save'); await wait(900); await closeSet();
   const whole = await page.evaluate(async () => {
     const im = document.querySelector('.rm-logo.ph img'); if (!im) return null; await im.decode().catch(() => {});
     const c = document.createElement('canvas'), n = 100; c.width = c.height = n; const x = c.getContext('2d'); x.drawImage(im, 0, 0, n, n);
     const row = y => { const d = x.getImageData(0, y, n, 1).data; let ink = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 2] < 150) ink++; return ink; };
-    return { top: row(2), mid: row(50), low: row(80), under: row(94), corner: [...x.getImageData(1, 1, 1, 1).data].slice(0, 3) };
+    return { top: row(2), mid: row(50), low: row(90), corner: [...x.getImageData(1, 1, 1, 1).data].slice(0, 3) };
   });
-  check('0.51 โลโก้รูปสูง ซูมออกสุด → ได้ทั้งรูป (ไม่ตัดยอด/ฐาน) · ขอบที่เหลือเติมสีขาว (พื้นใส)', !!whole && whole.top === 0 && whole.mid > 10 && whole.low > 30 && whole.under === 0 && whole.corner.every(v => v > 225), JSON.stringify(whole));
+  check('0.51 โลโก้รูปสูง → ได้ทั้งรูป (ไม่ตัดยอด/ฐาน) · ขอบที่เหลือเติมสีขาว (พื้นใส)', !!whole && whole.top === 0 && whole.mid > 10 && whole.low > 30 && whole.corner.every(v => v > 225), JSON.stringify(whole));
   check('0.42 โลโก้ห้องเป็นรูป → อยู่ในโฟลเดอร์ของห้อง · แถบบนใช้รูป', String(room.theme?.logo || '').startsWith(room.id + '/') && await page.locator('.rm-logo.ph img').count() === 1);
   if (SHOTS) { await page.setViewportSize({ width: 1280, height: 800 }); await shot('room-35-wide-logo'); await page.setViewportSize({ width: 390, height: 844 }); await wait(300); }
   await page.locator('.rm-invite').click(); await wait(500);
   check('0.42 แชร์ QR: เต็มจอ · คิวอาร์สีตามธีม · ไอคอนห้องกลางคิวอาร์ · ปุ่มแชร์รูป/LINE/คัดลอก · หัวห้องเห็นปุ่มเปลี่ยนสี',
     await page.locator('.qr-full .qr-art svg linearGradient').count() === 1 && await page.locator('.qr-mid .rlogo.ph img').count() === 1 && await page.locator('.qr-pass .qr-logo').count() === 1 && await page.locator('.qr-acts > *').count() === 3 && await page.locator('.qr-deco').count() === 1);
   await shot('room-32-qr-lemon');
-  // เครื่องที่แชร์ไฟล์ได้ (มือถือ · Chrome บน Windows) = แผ่นแชร์ของเครื่อง · แชร์ไม่ได้ = บันทึกไฟล์ → ลองทั้งสองทาง ไม่ขึ้นกับเครื่องที่รันเทสต์
-  await page.evaluate(() => { window.__sh = null; navigator.canShare = d => !!d?.files?.length; navigator.share = async d => { window.__sh = { name: d.files[0].name, type: d.files[0].type, size: d.files[0].size, text: d.text || '' }; }; });
-  await page.click('#qr-share'); await page.waitForFunction(() => window.__sh, null, { timeout: 8000 }).catch(() => {});
-  const sh = await page.evaluate(() => window.__sh);
-  check('0.42 แชร์รูปคิวอาร์ (เครื่องแชร์ไฟล์ได้) → ส่งรูป PNG ของห้องให้แผ่นแชร์ของเครื่อง', sh?.name === 'SABAii-NEW7CD.png' && sh.type === 'image/png' && sh.size > 1000, JSON.stringify(sh));
-  await page.waitForSelector('#qr-share:not([disabled])'); await page.evaluate(() => { navigator.canShare = () => false; });
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), page.click('#qr-share')]);
-  check('0.42 แชร์รูปคิวอาร์ (เครื่องแชร์ไฟล์ไม่ได้) → ได้ไฟล์รูป PNG ของห้อง', !!dl && /^SABAii-NEW7CD\.png$/.test(dl.suggestedFilename()));
+  check('0.42 แชร์รูปคิวอาร์ → ได้ไฟล์รูป PNG ของห้อง', !!dl && /^SABAii-NEW7CD\.png$/.test(dl.suggestedFilename()));
   if (dl && SHOTS) await dl.saveAs(`${SHOTS}/room-34-qr-share.png`);
   await page.keyboard.press('Escape'); await wait(400);
   await openSet(); await page.click('#rm-decor'); await wait(450); await page.click('.rt-sw[data-theme="night"]'); await page.click('#rt-save'); await wait(700); await closeSet();
@@ -565,11 +552,11 @@ async function main() {
   await page.click('#rm-mute-7'); await wait(800);
   check('ปิดสิทธิ์เพิ่มการ์ดของปั้น 7 วัน', mrec(room.id, 'f4').muted === true);
   await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
-  await page.fill('#rm-card-title', 'แบบฝึกหัด 3.2'); await page.locator('.rm-form .rm-chips:not(.rm-srcs) button', { hasText: 'ฟิสิกส์' }).click(); await pickDay('#rm-card-due', ymd(1));
+  await page.fill('#rm-card-title', 'แบบฝึกหัด 3.2'); await page.locator('.rm-form .rm-chips:not(.rm-srcs) button', { hasText: 'ฟิสิกส์' }).click(); await page.fill('#rm-card-due', ymd(1));
   await page.click('#rm-card-go'); await wait(400);
   check('เพิ่มซ้ำ → บอกว่ามีการ์ดคล้ายกันแล้ว (ไม่เพิ่ม)', await page.locator('.rm-dup:not([hidden])').count() === 1 && (await page.locator('.rm-dup').innerText()).includes('แบบฝึกหัด 3.2 ข้อ 1–10') && !db.cards.some(c => c.title === 'แบบฝึกหัด 3.2'));
   await shot('room-14-dup');
-  await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'ทิ้ง' }).click(); await page.waitForFunction(() => !document.querySelector('.modal, .confirm')); // 0.73.0 พิมพ์ค้าง = ถามก่อน
+  await page.keyboard.press('Escape'); await wait(350);
 
   await page.locator('.rm-online').click(); await wait(400);
   await page.locator('.rm-memrow', { hasText: 'มายด์' }).locator('.rm-memmore').click(); await wait(500);
@@ -627,7 +614,7 @@ async function main() {
   await shot('room-22-club');
   await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
   check('ชมรม: กล่องเพิ่มมี งาน/นัด · ไม่มีวิชาและ "รู้มาจากไหน"', await page.locator('.rm-ckind button').count() === 2 && await page.locator('.rm-srcs').count() === 0 && (await page.locator('.modal-title, .sheet h2, h2').first().innerText().catch(() => '')).length >= 0);
-  await page.click('.rm-ckind [data-ck="event"]'); await page.fill('#rm-card-title', 'ประชุมชมรม'); await pickDay('#rm-card-due', ymd(4)); await pickClock('#rm-card-time', '12:30'); await page.fill('#rm-card-place', 'ใต้ตึก 2');
+  await page.click('.rm-ckind [data-ck="event"]'); await page.fill('#rm-card-title', 'ประชุมชมรม'); await page.fill('#rm-card-due', ymd(4)); await page.fill('#rm-card-time', '12:30'); await page.fill('#rm-card-place', 'ใต้ตึก 2');
   await shot('room-23-add-event');
   await page.click('#rm-card-go'); await wait(800);
   const pe = db.cards.find(c => c.title === 'ประชุมชมรม');
@@ -659,7 +646,7 @@ async function main() {
   await switchTo(grp.id);
   await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
   check('กลุ่ม: กล่องเพิ่มมี "ใครทำ" (สมาชิกทุกคน)', await page.locator('.rm-owners-pick button').count() === 3);
-  await page.fill('#rm-card-title', 'ทำการทดลอง + ถ่ายรูป'); await pickDay('#rm-card-due', ymd(9));
+  await page.fill('#rm-card-title', 'ทำการทดลอง + ถ่ายรูป'); await page.fill('#rm-card-due', ymd(9));
   await page.locator('.rm-owners-pick button', { hasText: 'ต้น' }).click();
   await page.click('#rm-card-go'); await wait(800);
   const reachToast = await toastText(); await shot('room-reach');
