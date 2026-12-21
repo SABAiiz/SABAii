@@ -427,7 +427,7 @@ function msgsView() {
       list.length ? '' : h('p', postOf(c) !== 'all' ? `${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : 'ยังไม่มีใครคุย · พิมพ์ทักเพื่อนเป็นคนแรกได้เลย'))); }
   const xc = cardNow();
   if (xc && !ch.more.get(ch.cur)) out.push(postHead(xc, list));
-  if (!list.length && xc) out.push(h('div.chx-none', h('b', 'ยังไม่มีใครตอบ')));
+  if (!list.length && xc) out.push(h('div.chx-none', h('b', 'ยังไม่มีใครตอบ'), h('small', 'ติดข้อไหน ถามใต้งานนี้ได้เลย · เพื่อนในห้องเห็นทุกคน')));
   if (!list.length && !xc && !ctx.logo) out.push(h('div.ch-hello', h('span', { html: BUBBLE }), h('b', cardNow() ? 'ยังไม่มีใครถามเรื่องงานนี้' : `ยังไม่มีใครคุยเรื่อง${c.name}`),
     h('small', cardNow() ? 'ติดตรงไหน แตะปุ่มด้านล่างถามเพื่อนได้เลย' : postOf(c) !== 'all' ? `${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : 'พิมพ์ทักเพื่อนเป็นคนแรกได้เลย')));
   const card = cardNow(), autoAt = card ? list.findLast(m => !m.deleted && ASK_RE.test(m.body || '')) : null;
@@ -761,7 +761,7 @@ function composer(keep) {
   };
   const sendBtn = h('button.ch-send', { id: 'ch-send', type: 'button', 'aria-label': ch.edit ? 'บันทึก' : 'ส่ง', html: ch.edit ? ic('check') : SEND, onclick: () => send(ta) });
   sendBtn.disabled = !ta.value.trim() && !ch.shot;
-  const bar = ch.edit ? h('div.ch-bar', h('span', h('b', 'กำลังแก้ข้อความ')), h('button', { 'aria-label': 'ยกเลิกแก้ไข', html: ic('close'), onclick: () => { endEdit(ta); draw(); } }))
+  const bar = ch.edit ? h('div.ch-bar', h('span', h('b', 'กำลังแก้ข้อความ'), h('small', 'กด Esc หรือ ✕ เพื่อยกเลิก')), h('button', { 'aria-label': 'ยกเลิกแก้ไข', html: ic('close'), onclick: () => { endEdit(ta); draw(); } }))
     : ch.ask ? h('div.ch-bar.ask', h('span', h('b', 'กำลังถาม'), h('small', 'เพื่อนจะเห็นเป็นคำถาม · ตอบแล้วเลือกคำตอบที่ใช้ได้')), h('button', { 'aria-label': 'ยกเลิกถาม', html: ic('close'), onclick: () => { ch.ask = false; if (/^ข้อ\s*$/.test(ta.value)) ta.value = ''; draw(); } }))
     : ch.reply ? h('div.ch-bar', h('span', h('b', 'ตอบ ', h('em', nameOf(ch.reply.by))), h('small', ch.reply.body || 'รูป')), h('button', { 'aria-label': 'ยกเลิกตอบกลับ', html: ic('close'), onclick: () => { ch.reply = null; draw(); } }))
     : '';

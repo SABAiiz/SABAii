@@ -484,7 +484,7 @@ export function editTask(id) {
         floatLabel(est, 'ใช้เวลากี่นาที'), floatLabel(desc, 'รายละเอียด')),
       pinRow(id, t),
       // 0.38 งานที่จดไว้แล้ว → ส่งให้ห้อง (การ์ดผูกกับงานนี้ ไม่ซ้ำ)
-      app.cloud?.user() ? (String(t.draft_key || '').startsWith('room:') ? h('div.sh-in', { role: 'status' }, h('span', { html: ic('check') }), h('b', 'งานนี้อยู่ในห้องแล้ว'))
+      app.cloud?.user() ? (String(t.draft_key || '').startsWith('room:') ? h('div.sh-in', { role: 'status' }, h('span', { html: ic('check') }), h('b', 'งานนี้อยู่ในห้องแล้ว'), h('small', 'เพื่อนในห้องเห็นงานนี้ด้วย'))
         : h('button.list-btn', { id: 'e-share', onclick: () => { closeModal(); setTimeout(() => shareTask(t), 320); },
           html: ic('users') + '<span>ส่งให้เพื่อนในห้อง</span>' })) : '',
       notesBox),

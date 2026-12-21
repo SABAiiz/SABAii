@@ -654,6 +654,9 @@ function paintOpts() {
       onclick: () => { ed.size[t] = i; if (ed.editing && t === 'text') { ed.editing.t.s = v; placeTA(); ed.editing.ta.focus({ preventScroll: true }); } paintOpts(); } },
       h('i', { style: { '--d': (t === 'text' ? [9, 13, 18] : t === 'eraser' ? [8, 13, 19] : t === 'hl' ? [8, 12, 17] : [4, 7, 11])[i] + 'px', '--sw': t === 'eraser' ? '#fff' : col(t) } })))));
   }
+  if (t === 'lasso' && !ed.sel) kids.push(h('p.sk-hint', 'แตะชิ้นไหนก็จับได้ · วนรอบเพื่อเลือกหลายชิ้น')); // เลือกอยู่ = ซ่อนแถบ ไม่บังปุ่มหมุน
+  if (t === 'eraser') kids.push(h('p.sk-hint.sm', 'ลากผ่านเส้นไหน ลบทั้งเส้น'));
+  if (t === 'text') kids.push(h('p.sk-hint.sm.tip', 'แตะตรงไหนก็พิมพ์ได้'));
   if (t === 'shape') kids.push(h('p.sk-hint.tip', lineish(ed.shape) ? 'ลากจากรูปทรงหนึ่งไปอีกรูป เส้นจะเกาะและย้ายตาม' : 'ลากเพื่อวาด หรือแตะเพื่อวางขนาดพอดี'));
   put(ed.opts, kids);
   ed.opts.dataset.tool = t;
@@ -1232,12 +1235,12 @@ function paintSelbar() {
   const n = G.selCount(sel), items = [L('done', 'เสร็จ', () => { if (ed.crop) endCrop(true); setSel(null); }, { aria: 'เสร็จ (เลิกเลือก)', cls: '.sk-done' })];
   if (ed.crop) {
     items.push(L('crop', 'คืนรูปเต็ม', () => cropReset()), L('close', 'ยกเลิกครอป', () => endCrop(false)));
-    put(ed.selbar, h('div.sk-selrow', items));
+    put(ed.selbar, h('div.sk-selrow', items), h('p.sk-selhint', 'ลากมุม/ขอบเพื่อครอป · ภาพไม่ขยับ'));
     return;
   }
   if (G.isLocked(ed.page, sel)) {
     items.push(L('unlock', 'ปลดล็อก', () => selAction('unlock'), { cls: '.sk-hot' }), L('layers', 'เลเยอร์', openLayers));
-    put(ed.selbar, h('div.sk-selrow', items), h('p.sk-selhint', 'ล็อกอยู่'));
+    put(ed.selbar, h('div.sk-selrow', items), h('p.sk-selhint', 'ล็อกอยู่ · แตะไม่โดน ย้ายไม่ได้ จนกว่าจะปลดล็อก'));
     return;
   }
   if (!only('imgs')) items.push(h('button.sk-swb', { type: 'button', 'aria-label': 'สี', title: 'สี', 'aria-expanded': String(!!ed.palOpen), style: { '--sw': first?.c || '#0B1B4D' }, onclick: () => { ed.posOpen = false; ed.palOpen = !ed.palOpen; paintSelbar(); } }, h('i'), h('span', 'สี')));
@@ -1393,7 +1396,7 @@ function paintLayers() {
   const pick = r => { const sel = { ...G.emptySel(), [r.k]: r.ids.slice() }; ed.tool = 'lasso'; paintChrome(); setSel(r.lk ? sel : G.expandGroups(ed.page, sel)); paintLayers(); };
   const lock = r => { remember(); ed.page = G.lockSel(ed.page, { ...G.emptySel(), [r.k]: r.ids }, !r.lk); ed.selbarFor = null; changed(); showSel(); paintLayers(); };
   put(ed.lay, h('i.sk-ins-grab'),
-    h('div.sk-lay-head', h('b', 'เลเยอร์'), h('button.sk-memo-x', { type: 'button', 'aria-label': 'ปิดเลเยอร์', onclick: closeLayers, html: si('close') })),
+    h('div.sk-lay-head', h('b', 'เลเยอร์'), h('small', 'บนสุดอยู่บน · แตะเพื่อเลือก'), h('button.sk-memo-x', { type: 'button', 'aria-label': 'ปิดเลเยอร์', onclick: closeLayers, html: si('close') })),
     h('div.sk-ins-body', rows.length ? rows.map(r => h('div.sk-lay-row' + (on(r) ? '.on' : '') + (r.lk ? '.lk' : ''),
       h('button.sk-lay-main', { type: 'button', onclick: () => pick(r), 'aria-label': 'เลือก ' + r.name, html: si(LAYER_ICON[r.k]) + `<span>${esc(r.name)}</span>` + (r.g ? '<em>กลุ่ม</em>' : '') }),
       on(r) && !r.lk ? [h('button', { type: 'button', 'aria-label': 'ขึ้น 1 ชั้น', title: 'ขึ้น 1 ชั้น', onclick: () => selAction('up'), html: si('up1') }), h('button', { type: 'button', 'aria-label': 'ลง 1 ชั้น', title: 'ลง 1 ชั้น', onclick: () => selAction('down'), html: si('down1') })] : '',
@@ -1623,30 +1626,30 @@ function paintInsert() {
   let body;
   if (tab === 'tpl') {
     const blank = G.isBlank(ed.page);
-    body = [blank ? '' : h('p.sk-ins-tip', 'แม่แบบจะเติมลงไป ไม่ทับของเดิม'),
+    body = [h('p.sk-ins-tip', blank ? 'แตะแม่แบบที่ชอบ แล้วแตะกล่องไหนก็พิมพ์ได้เลย' : 'หน้านี้มีของแล้ว · แม่แบบจะเติมลงไป ไม่ทับของเดิม'),
       h('div.sk-ins-tpls', TEMPLATES.map(t => {
         const pv = { ...G.blankPage('pv', 0, 'lined'), ...buildTemplate(t.id) };
         return h('button.sk-ins-tpl', { type: 'button', 'aria-label': 'แม่แบบ ' + t.name, onclick: () => useTemplate(t) }, thumb(pv, 150), h('b', t.name), h('small', t.hint));
       }))];
   } else if (tab === 'text') {
-    body = [
+    body = [h('p.sk-ins-tip', 'แตะแล้วพิมพ์ได้เลย · แต่งต่อได้จากแถบลอย'),
       h('div.sk-ins-texts', TEXT_PRESETS.map(p => h('button.sk-ins-text', { type: 'button', onclick: () => addTextPreset(p),
-        style: { fontWeight: p.b ? 700 : 500, fontSize: Math.round(Math.min(26, p.s * .36)) + 'px', color: p.c || (p.bg ? '#0B1B4D' : 'var(--ink)'), background: p.bg || '', textAlign: p.al === 'c' ? 'center' : 'left' } }, p.label)))];
+        style: { fontWeight: p.b ? 700 : 500, fontSize: Math.round(Math.min(26, p.s * .36)) + 'px', color: p.c || 'var(--ink)', background: p.bg || '', textAlign: p.al === 'c' ? 'center' : 'left' } }, p.label)))];
   } else if (tab === 'shape') {
-    body = [
+    body = [h('p.sk-ins-tip', 'แตะเพื่อวาง · ลูกศรลากปลายไปเกาะรูปทรงได้'),
       h('div.sk-ins-shapes', Object.entries(SHAPES).map(([k, l]) => h('button', { type: 'button', 'aria-label': l, title: l, onclick: () => addShapeKind(k), html: si(k) + `<span>${l}</span>` })))];
   } else if (tab === 'stk') {
     body = STICKERS.map(g => [h('p.sk-sub', g.name), h('div.sk-stk' + (g.text ? '.txt' : ''), g.items.map(v => h('button', { type: 'button', 'aria-label': v, onclick: () => addSticker(v, !!g.text) }, v)))]);
   } else if (tab === 'class') {
     body = [h('p.sk-ins-tip', 'ในห้องเรียน: ครูพูดอะไรก็ขึ้นเป็นข้อความ ถ้าครูสั่งงานจะเพิ่มเป็นงานพร้อมกำหนดส่ง'),
       h('div.sk-ins-imgs',
-        h('button.cls', { type: 'button', onclick: () => { closeInsert(); startClass(); }, html: si('mic') + '<b>เริ่มฟังครู</b>' }),
-        h('button', { type: 'button', onclick: () => { closeInsert(); boardPhoto(); }, html: si('camera') + '<b>ถ่ายกระดาน</b>' })),
+        h('button.cls', { type: 'button', onclick: () => { closeInsert(); startClass(); }, html: si('mic') + '<b>เริ่มฟังครู</b><small>ถอดเสียงเป็นข้อความสด ๆ · วางลงหน้าเมื่อไหร่ก็ได้</small>' }),
+        h('button', { type: 'button', onclick: () => { closeInsert(); boardPhoto(); }, html: si('camera') + '<b>ถ่ายกระดาน</b><small>แปะเป็นรูปโพลารอยด์ต่อท้ายหน้า พร้อมเวลา</small>' })),
       h('p.sk-ins-tip.sm', 'ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้ (ต้องต่อเน็ต)')];
   } else {
     body = h('div.sk-ins-imgs',
-      h('button', { type: 'button', onclick: () => { closeInsert(); insertImage(); }, html: si('img') + '<b>เลือกรูปจากเครื่อง</b>' }),
-      h('button', { type: 'button', onclick: () => { closeInsert(); insertImage(true); }, html: si('camera') + '<b>ถ่ายรูปเลย</b>' }));
+      h('button', { type: 'button', onclick: () => { closeInsert(); insertImage(); }, html: si('img') + '<b>เลือกรูปจากเครื่อง</b><small>รูปกระดาน · สไลด์ครู · ภาพประกอบ</small>' }),
+      h('button', { type: 'button', onclick: () => { closeInsert(); insertImage(true); }, html: si('camera') + '<b>ถ่ายรูปเลย</b><small>ถ่ายกระดาน/หนังสือแล้ววางลงหน้า</small>' }));
   }
   put(ed.ins, h('i.sk-ins-grab'), tabs, h('div.sk-ins-body', body));
 }
@@ -2059,7 +2062,7 @@ export function notesPanel(sid) {
   const s = subj(sid);
   return h('div.sv-empty', { style: { '--c': s.color } },
     h('div.sv-stack', h('i'), h('i'), h('i', h('b', s.name))),
-    h('b', `เริ่มสมุด${s.name}`),
+    h('b', `เริ่มสมุด${s.name}`), h('p', 'ได้หน้าปกพร้อมสารบัญ แล้วเขียนต่อได้เลย'),
     h('button.btn.primary.auto', { type: 'button', onclick: () => openSubjectBook(sid) }, 'เริ่มจด'));
 }
 
