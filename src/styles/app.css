@@ -8044,3 +8044,5 @@ html[data-size="tablet"] #ned { max-width: none; } html[data-size="tablet"] #ned
 .me10-door .mi svg { width: 24px; height: 24px; }
 .me10-door .me9-dot { position: absolute; top: 4px; right: calc(50% - 26px); margin: 0; }
 .me10-doors + .me9-list { margin-top: 14px; }
+/* 0.81.1 แท็บงานในห้อง: จุดสีหน้าหัวข้อซ้ำกับกรอบการ์ด + เส้นหัวข้อ → ตัดออก */
+.rm-sec[class*="rs-"] > i { display: none; }
