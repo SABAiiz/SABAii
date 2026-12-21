@@ -60,7 +60,7 @@ test('no page or card is left as a solid grey block in the built dark theme', ()
 
 // 0.83 ธีมมืดจากธีมสว่าง + ธีมกระจกแยกไฟล์
 test('the dark theme keeps the light theme\'s shape: page gradient, soft shadows, room colours', () => {
-  const css = buildSoft(); assert.match(css, /--app-bg-b: #131A2C linear-gradient\(180deg, #1D2947 0/); assert.match(css, /--card-shadow: 0 8px 20px/); assert.match(css, /\.rm2-ph:not\(\.has\)[^{]*\{ background: linear-gradient\(180deg, color-mix\(in oklab, var\(--tb/);
+  const css = buildSoft(); assert.match(css, /--app-bg-b: #131A2C linear-gradient\(180deg, #18223F 0/); assert.match(css, /--card-shadow: 0 8px 20px/); assert.match(css, /\.rm2-ph:not\(\.has\)[^{]*\{ background: linear-gradient\(180deg, color-mix\(in oklab, var\(--tb/);
   assert.equal(css.match(/background(?:-color)?: #(?:13161D|1E2128|080A10)\b/g), null, 'no near-black block left over from the old dark theme'); assert.ok(!css.includes('--scene') && !css.includes('/*G*/'));
 });
 test('fixes written for the near-black theme are lifted, glass-only lines are dropped', () => {
@@ -73,4 +73,9 @@ test('the switch offers light, dark, glass and follow-device, and both dark file
 });
 test('the list of a select box has a solid background and light text in both dark themes', () => {
   for (const css of [buildSoft(), build()]) assert.match(css, /select option \{ background: #[0-9A-F]{6}; color: #E9EEF9; \}/);
+});
+test('the dark theme: cards stand clear of the page, and the side bands on a wide screen are the page itself', () => {
+  const css = buildSoft(), light = hex => { const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+  const top = css.match(/--app-bg-b: #131A2C linear-gradient\(180deg, (#[0-9A-F]{6})/)[1], card = css.match(/\.rs-list \{ background: (#[0-9A-F]{6})/)[1];
+  assert.ok((light(card) + .05) / (light(top) + .05) > 1.15, `card ${card} on page ${top}`); assert.match(css, /--stage: transparent/);
 });
