@@ -792,7 +792,7 @@ body.nt-book .fpaper { border: 2px solid #96A5C5; border-bottom: 0; box-shadow: 
 .sk-ins-grab { background: rgba(255,255,255,0.12); }
 .sk-ins-tabs { border-bottom: 1px solid var(--border-s); }
 .sk-ins-tabs button { color: var(--text-2-f); }
-.sk-ins-tabs button[aria-selected="true"] { background: var(--blue-light-b); color: var(--blue-f); }
+.sk-ins-tabs button[aria-selected="true"] { background: var(--blue-light-b); color: #A3C6FD; }
 .sk-ins-tip { color: var(--text-2-f); }
 .sk-ins-tpl canvas { box-shadow: 0 0 0 1px rgba(196,212,255,0.13), 0 8px 16px -12px rgba(0,0,0,0.45); }
 .sk-ins-tpl b { color: var(--text-f); }
@@ -3367,6 +3367,18 @@ body.focus-on.nt-clean.nv-a #stage .nitem.photo { background: #0E1018; }
 .me6-pro.has-bg .me5-av { box-shadow: 0 0 0 3px rgba(255,255,255,0.09); }
 .empty-note b { color: var(--ink-f); }
 .empty-note p { color: var(--text-f); }
+.ned-pens > button { color: var(--text-f); }
+.ned-pens > .ned-kb { background: var(--surface-b); }
+.ned-pen i { background: var(--pc); box-shadow: 0 0 0 1px rgba(90,105,134,0.45); }
+.ned-pen[aria-pressed="true"] i { box-shadow: 0 0 0 3px var(--bg-s), 0 0 0 5.5px var(--blue-s); }
+.ned-pt[aria-pressed="true"] { background: var(--blue-light-b); color: var(--blue-f); }
+.cal-d .cal-n { background: #0A6CF1; color: #fff; }
+.cal-d .cal-n.late { background: #D2352B; color: #fff; }
+.cal-d[aria-pressed="true"] .cal-n { background: var(--g1); color: #A3C6FD; }
+.cal-d[aria-pressed="true"] .cal-n.late { background: var(--g1); color: #FD8F81; }
+.grab i { background: #8D9BB8; }
+.grab:hover i { background: #0A6CF1; }
+#page.under::before { background: color-mix(in srgb, var(--bg-b) 62%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 html.dv-on, html.dv-on body { background: #DFE6F2; }
 html.dv-on[data-theme="dark"], html.dv-on[data-theme="dark"] body { background: rgba(255,255,255,0.101); }
 .dv { --metal-b: #A9AFBC; --metal-f: #C8CFDE; --metal-s: #A9AFBC; --metal-l: #A9AFBC; --metal: var(--metal-l); box-shadow: 0 0 0 var(--bz) #05070D, 0 0 0 calc(var(--bz) + 1px) #2A2F3B, 0 0 0 calc(var(--bz) + var(--mt)) var(--metal-l), 0 30px 56px -16px rgba(9,18,45,.55); }
@@ -3583,6 +3595,10 @@ body[data-rv="a"] .rm-card.hidden { box-shadow: var(--card-shadow); } body[data-
 .hb-cell p { color: #D7DEED; } .hb-cell em { color: #9CC4FF; }
 .pk.show { background: rgba(0,0,0,.62); }
 body.note-mode #sheet:has(.empty-note):not(.full) { background: var(--g2); } body.note-mode:has(.empty-note) .grab { background: none; } .empty-note b { color: #fff; }
+/* ---- 0.89 ---- */
+.ned-pen:first-of-type i, .ned-kb + .ned-pen i { background: #F2F5FF; } .ned-pen:nth-of-type(3) i { background: #6FB0FF; } .ned-pen:nth-of-type(4) i { background: #FF8A95; } .ned-pen:nth-of-type(5) i { background: #4ADE94; } .sk-ins-tpl b, .sk-ins-tabs button { color: #F2F5FA; } .sk-ins-tpl small, .sk-ins-tip { color: #D7DEED; }
+/* ---- 0.90 ---- */
+.cal-d .cal-n { background: #2F7DF6; color: #fff; } .cal-d .cal-n.late { background: #D9443A; color: #fff; } .cal-d[aria-pressed="true"] .cal-n { background: #fff; color: #0A4FB8; } .cal-d[aria-pressed="true"] .cal-n.late { background: #fff; color: #B3261E; } .grab i { background: #A3A9B8; } .grab:hover i { background: #fff; }
 
 /* ==== 0.82 ธีมมืดแบบกระจก (Liquid Glass) — ต่อท้าย dark-fix.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "แก้ธีมมืดใหม่ให้หมด ยังไม่สวยเลย ทำเป็น ui แบบ liquid glass"
@@ -3680,3 +3696,5 @@ html[data-theme="dark"]:not(.dv-on), html[data-theme="dark"]:not(.dv-on) body { 
 html[data-size="tablet"] #sheet.full { background: var(--scene) 100% 0 / 100vw 100% no-repeat, #0C1B3F !important; }
 /* แผ่นล่างตอนไม่มีงาน */
 body.note-mode:not(.focus-on) .grab, body.note-mode:has(.empty-note) .grab { background: none; } body.note-mode #sheet:has(.empty-note):not(.full) { background: #22397A !important; box-shadow: var(--rim), 0 -20px 40px -20px rgba(0,0,0,.8); }
+/* 0.89 แผงในสมุดลอยบนกระดาษขาว → พื้นต้องทึบ (เดิมใสจนตัวหนังสือขาวจมกระดาษ) */
+.sk-ins, .sk-menu, .sk-pages, .sk-lay, .sk-memo-pick { background: #182A56 !important; box-shadow: var(--rim), 0 28px 60px -22px rgba(0,0,0,.8) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } .sk-ins-shapes button, .sk-ins-imgs button, .sk-ins-text { background: rgba(255,255,255,.1); }

@@ -792,7 +792,7 @@ body.nt-book .fpaper { border: 2px solid #96A5C5; border-bottom: 0; box-shadow: 
 .sk-ins-grab { background: #3A3B3D; }
 .sk-ins-tabs { border-bottom: 1px solid var(--border-s); }
 .sk-ins-tabs button { color: var(--text-2-f); }
-.sk-ins-tabs button[aria-selected="true"] { background: var(--blue-light-b); color: var(--blue-f); }
+.sk-ins-tabs button[aria-selected="true"] { background: var(--blue-light-b); color: #A3C6FD; }
 .sk-ins-tip { color: var(--text-2-f); }
 .sk-ins-tpl canvas { box-shadow: 0 0 0 1px rgba(235,235,245,0.13), 0 8px 16px -12px rgba(0,0,0,0.45); }
 .sk-ins-tpl b { color: var(--text-f); }
@@ -3367,6 +3367,18 @@ body.focus-on.nt-clean.nv-a #stage .nitem.photo { background: #101012; }
 .me6-pro.has-bg .me5-av { box-shadow: 0 0 0 3px rgba(255,255,255,0.09); }
 .empty-note b { color: var(--ink-f); }
 .empty-note p { color: var(--text-f); }
+.ned-pens > button { color: var(--text-f); }
+.ned-pens > .ned-kb { background: var(--surface-b); }
+.ned-pen i { background: var(--pc); box-shadow: 0 0 0 1px rgba(90,105,134,0.45); }
+.ned-pen[aria-pressed="true"] i { box-shadow: 0 0 0 3px var(--bg-s), 0 0 0 5.5px var(--blue-s); }
+.ned-pt[aria-pressed="true"] { background: var(--blue-light-b); color: var(--blue-f); }
+.cal-d .cal-n { background: #0A6CF1; color: #fff; }
+.cal-d .cal-n.late { background: #D2352B; color: #fff; }
+.cal-d[aria-pressed="true"] .cal-n { background: #1C1C1E; color: #A3C6FD; }
+.cal-d[aria-pressed="true"] .cal-n.late { background: #1C1C1E; color: #FD8F81; }
+.grab i { background: #8D9BB8; }
+.grab:hover i { background: #0A6CF1; }
+#page.under::before { background: color-mix(in srgb, var(--bg-b) 62%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 html.dv-on, html.dv-on body { background: #DFE6F2; }
 html.dv-on[data-theme="dark"], html.dv-on[data-theme="dark"] body { background: #262729; }
 .dv { --metal-b: #A9AFBC; --metal-f: #A9AFBC; --metal-s: #A9AFBC; --metal-l: #A9AFBC; --metal: var(--metal-l); box-shadow: 0 0 0 var(--bz) #070708, 0 0 0 calc(var(--bz) + 1px) #2E2F31, 0 0 0 calc(var(--bz) + var(--mt)) var(--metal-l), 0 30px 56px -16px rgba(9,18,45,.55); }
@@ -3558,6 +3570,10 @@ body[data-rv="a"] .rm-card.hidden { box-shadow: var(--card-shadow); } body[data-
 .hb-cell p { color: #C3C8D2; } .hb-cell em { color: #9CC4FF; }
 .pk.show { background: rgba(0,0,0,.62); }
 body.note-mode #sheet:has(.empty-note):not(.full) { background: #29292B; } body.note-mode:has(.empty-note) .grab { background: none; } .empty-note b { color: #fff; }
+/* ---- 0.89 ---- */
+.ned-pen:first-of-type i, .ned-kb + .ned-pen i { background: #F2F5FF; } .ned-pen:nth-of-type(3) i { background: #6FB0FF; } .ned-pen:nth-of-type(4) i { background: #FF8A95; } .ned-pen:nth-of-type(5) i { background: #4ADE94; } .sk-ins-tpl b, .sk-ins-tabs button { color: #F2F5FA; } .sk-ins-tpl small, .sk-ins-tip { color: #C3CAD8; }
+/* ---- 0.90 ---- */
+.cal-d .cal-n { background: #2F7DF6; color: #fff; } .cal-d .cal-n.late { background: #D9443A; color: #fff; } .cal-d[aria-pressed="true"] .cal-n { background: #fff; color: #0A4FB8; } .cal-d[aria-pressed="true"] .cal-n.late { background: #fff; color: #B3261E; } .grab i { background: #A3A9B8; } .grab:hover i { background: #fff; }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "สร้างธีมมืดอีกอัน เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด" · รูปแบบเหมือนธีมสว่าง: ไล่สีบนหัวหน้า การ์ดลอยด้วยเงา กล่องพาสเทล

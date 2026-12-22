@@ -247,7 +247,42 @@ addEventListener('pointerdown', e => {
   };
   addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
 }, true);
-addEventListener('dragstart', e => { if (document.querySelector('.panning')) e.preventDefault(); }, true);
+addEventListener('dragstart', e => { if (document.querySelector('.panning') || document.documentElement.dataset.dv) e.preventDefault(); }, true);
+
+/* ---------- 0.90 ในกรอบเครื่องบนคอม เมาส์ = นิ้ว: กดแล้วลากขึ้นลง = เลื่อนหน้า (เจ้าของ: "มันเลื่อนไม่ได้") · ปล่อยแล้วไหลต่อ ----------
+   เคารพ touch-action เหมือนนิ้ว: ชิ้นไหนจัดการการลากเอง (touch-action: none) จะไม่ยุ่ง */
+const NO_PAN_Y = 'input, textarea, select, canvas, [contenteditable], .viewer, .sk-stage, #sk, #cam, .cp-stage, #stage, .ned-sheet.inking';
+export function scrollerY(from, dy) {
+  for (let el = from; el && el !== document.body; el = el.parentElement) {
+    if (el.matches?.(NO_PAN_Y)) return null;
+    const cs = getComputedStyle(el); if (/none|pan-x/.test(cs.touchAction) && !/pan-y/.test(cs.touchAction)) return null;
+    if (/auto|scroll/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2 && (dy < 0 ? el.scrollTop < el.scrollHeight - el.clientHeight - 1 : el.scrollTop > 0)) return el;
+  }
+  return null;
+}
+let coast = 0;
+addEventListener('pointerdown', e => {
+  cancelAnimationFrame(coast); if (!document.documentElement.dataset.dv || e.pointerType !== 'mouse' || e.button) return;
+  const x0 = e.clientX, y0 = e.clientY; let el = null, y1 = 0, top = 0, last = y0, at = e.timeStamp, v = 0;
+  const off = () => { removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
+  const move = m => {
+    if (!el) {
+      const dx = m.clientX - x0, dy = m.clientY - y0; if (document.querySelector('.kl-ghost')) return off(); if (Math.hypot(dx, dy) < 11) return; // การ์ดถูกยกแล้ว = กำลังจัดลำดับ
+      if (Math.abs(dx) > Math.abs(dy) || !(el = scrollerY(e.target, dy))) return off();
+      y1 = m.clientY; top = el.scrollTop; document.body.classList.add('pan-y'); getSelection?.()?.removeAllRanges();
+    }
+    v = .6 * v + .4 * (m.clientY - last) / Math.max(1, m.timeStamp - at); last = m.clientY; at = m.timeStamp; el.scrollTop = top - (m.clientY - y1); m.preventDefault();
+  };
+  const up = u => {
+    off(); if (!el) return; document.body.classList.remove('pan-y');
+    const stop = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 60); // ลาก ≠ แตะ
+    if (u.timeStamp - at > 70 || calmMotion()) return; let t0 = performance.now();
+    const go = t => { const dt = Math.min(40, t - t0); t0 = t; el.scrollTop -= v * dt; v *= Math.exp(-dt / 325); if (Math.abs(v) > .03 && el.isConnected) coast = requestAnimationFrame(go); }; coast = requestAnimationFrame(go);
+  };
+  addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+}, true);
+// 0.90 เลื่อนลงแล้ว เนื้อหาจางหายใต้นาฬิกา (เดิมตัวหนังสือซ้อนกับเวลา)
+addEventListener('scroll', e => { const p = e.target; if (p.id === 'page') p.classList.toggle('under', p.scrollTop > 24); }, { capture: true, passive: true });
 
 /* ---------- 0.88 ออกจากหน้า = หน้าเก่าเลื่อนออกทางขวา หน้าเดิมกลับเข้ามา (เจ้าของ: "ทำอนิเมชั่นตอนออกในทุกการออก") ---------- */
 const DEPTH = hash => { const p = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean); return !p.length || (p.length === 1 && /^(home|tasks|room|me)$/.test(p[0])) ? 0 : p.length > 1 ? p.length : 1; };

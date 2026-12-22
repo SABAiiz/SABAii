@@ -5,7 +5,7 @@ import { h, ic, put, toast, nameOf, subjIcon, NONE, openModal, closeModal, odo }
 import { openNoteEditor } from './noteedit.js';
 import { fromYMD, daysBetween, dueSortKey, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
 import { isLive, TYPES, dueVerb, dueGroup, applyOrder, mergeOrder, moveId } from '../domain/tasks.js';
-import { app, S, subj, today, dueLine, notesOf, urlOf } from './shared.js';
+import { app, S, task, subj, today, dueLine, notesOf, urlOf } from './shared.js';
 import { addTask, addNote, editTask, miniOf, viewPhoto, taskMenu } from './add.js';
 import { finish } from './home.js';
 import { notesPanel, subjectBook } from './sketch.js';
@@ -184,7 +184,7 @@ let layoutT = 0, lastCols = [], drawTok = 0;
 function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(place), 120); }
 /* ── 0.57.18 เจ้าของ: "ให้เลื่อนงานได้ด้วยการกดค้างแล้วลาก" ──
    กดค้าง = การ์ดยกขึ้น → ลาก = จัดลำดับ · ปล่อยโดยไม่ลาก = เมนูลัด (แบบไอคอนบนหน้าจอมือถือ) · คลิกขวา = เมนู
-   ลากได้ในกลุ่มเดียวกัน (ปักหมุด · ยังไม่ส่ง · ส่งแล้ว) · ลำดับเก็บในค่าตั้ง board_order → ซิงก์ทุกเครื่อง */
+   ลากได้ในกลุ่มเดียวกัน (ยังไม่ส่งรวมใบปักหมุด · ส่งแล้ว) · ลำดับเก็บในค่าตั้ง board_order → ซิงก์ทุกเครื่อง */
 let fullOrder = { todo: [], done: [] };
 let dragging = null, stale = false; // กำลังลากอยู่ = ซิงก์/ข้อมูลใหม่รอก่อน วางเสร็จแล้วค่อยวาดหน้าใหม่ (ไม่งั้นการ์ดหลุดมือ)
 const grpKey = g => g === 'done' ? 'done' : 'todo';
@@ -234,8 +234,9 @@ function boardDrag(cols) {
   };
   /** การ์ดในกลุ่มเดียวกันที่อยู่ใต้นิ้ว (หรือใกล้สุด) → สลับที่ แล้วใบอื่นไหลหลบ */
   const hit = () => {
+    const all = pinsIn(cols), mine = grpKey(s.el.dataset.grp), same = all.filter(c => grpKey(c.dataset.grp) === mine);
+    s.over = all.some(c => { if (grpKey(c.dataset.grp) === mine) return false; const r = c.getBoundingClientRect(); return s.lx > r.left && s.lx < r.right && s.ly > r.top && s.ly < r.bottom; });
     if (performance.now() < s.busy) return;
-    const all = pinsIn(cols), same = all.filter(c => c.dataset.grp === s.el.dataset.grp);
     let best = null, d0 = 90;
     for (const c of same) { const r = c.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - s.lx, 0, s.lx - r.right), Math.max(r.top - s.ly, 0, s.ly - r.bottom)); if (d < d0) { d0 = d; best = c; if (!d) break; } }
     if (!best || best === s.el) { if (best) s.last = null; return; }
@@ -251,7 +252,16 @@ function boardDrag(cols) {
     const clean = () => { dragging = null; d.ghost.remove(); d.el.classList.remove('kl-slot'); cols.classList.remove('moving'); };
     if (cancel) { clean(); stale = false; app.refresh(); return true; }
     const key = grpKey(d.el.dataset.grp), changed = d.moved && pinsIn(cols).map(c => c.dataset.id).join() !== d.first;
-    const done = () => { clean(); if (changed) saveOrder(key, mergeOrder(fullOrder[key], pinsIn(cols).filter(c => grpKey(c.dataset.grp) === key).map(c => c.dataset.id))); else if (!d.moved) cardMenu(d.el.dataset.id); if (stale && !changed) app.refresh(); stale = false; };
+    // 0.90 ข้ามเส้นปักหมุดได้: ลากใบปักหมุดลงต่ำกว่าใบธรรมดา = เลิกปัก · ลากใบธรรมดาขึ้นเหนือใบที่ปัก = ปัก (เดิมสลับกันไม่ได้ ปักไว้ใบเดียว = ลากแล้วเหมือนค้าง)
+    const flip = () => { const q = pinsIn(cols).filter(c => grpKey(c.dataset.grp) === 'todo'), i = q.indexOf(d.el); return d.el.dataset.grp === 'pin' ? (q.slice(0, i).some(c => c.dataset.grp === 'todo') ? false : null) : d.el.dataset.grp === 'todo' && q.slice(i + 1).some(c => c.dataset.grp === 'pin') ? true : null; };
+    const done = async () => {
+      const id = d.el.dataset.id, order = pinsIn(cols).filter(c => grpKey(c.dataset.grp) === key).map(c => c.dataset.id), pin = changed ? flip() : null, was = task(id)?.pinned_at || null, old = saved();
+      if (pin !== null) { d.ghost.remove(); d.el.classList.remove('kl-slot'); try { await app.store.patchTask(id, { pinned_at: pin ? new Date().toISOString() : null }); toast(pin ? 'ปักหมุดแล้ว' : 'เลิกปักหมุดแล้ว', { label: 'เลิกทำ', run: async () => { await app.store.patchTask(id, { pinned_at: was }); await app.store.setPref('board_order', old); } }); } catch { toast('ย้ายไม่สำเร็จ ลองอีกครั้ง'); } } // ยังไม่ปล่อย dragging = หน้ายังไม่วาดใหม่ จนลำดับครบ
+      clean();
+      if (changed) saveOrder(key, mergeOrder(fullOrder[key], order)); else if (!d.moved) cardMenu(id);
+      if (d.over && pin === null) toast(key === 'done' ? 'แตะปุ่มติ๊กที่การ์ด เพื่อย้ายกลับไปยังไม่ส่ง' : 'แตะปุ่มติ๊กที่การ์ด เพื่อย้ายไปส่งแล้ว');
+      if (stale && !changed) app.refresh(); stale = false;
+    };
     if (!d.moved || calm()) { done(); return true; }
     const r = d.el.getBoundingClientRect(), z = d.ghost.getBoundingClientRect(); // ร่อนลงช่องก่อน แล้วค่อยบันทึก
     const a = d.ghost.animate([{ transform: d.ghost.style.transform }, { transform: `translate(${d.ox + d.lx - d.x + r.left - z.left}px, ${d.oy + d.ly - d.y + r.top - z.top}px)` }], { duration: 170, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
@@ -351,7 +361,7 @@ function hubTop(all) {
     const img = notesOf(x.id).find(n => n.kind === 'image' && n.blob), open = () => openTask(x.id);
     const note = [x.description, ...notesOf(x.id).filter(n => n.kind === 'text').map(n => n.text)].map(v => String(v || '').trim()).filter(Boolean).join('\n');
     // 0.88 การ์ดข้อความ = ชื่อ + เนื้อโน้ต (เดิมเห็นแค่ชื่อ) · ยังไม่มีโน้ต = แตะแล้วเขียนได้เลย
-    const text = () => h('button.hb-cell.t' + (note ? '.nt' : '.wr') + (titleFs(x.title) === 's' ? '.sm' : ''), { type: 'button', onclick: note || img ? open : () => openNoteEditor(x.id), 'aria-label': note ? `${x.title} · ${note.slice(0, 80)}` : `เขียนโน้ต ${x.title}` }, h('span', x.title), note ? h('p', note) : h('em', { html: ic('edit') + 'เขียนโน้ต' }));
+    const text = () => h('button.hb-cell.t' + (note ? '.nt' : '.wr') + (titleFs(x.title) === 's' ? '.sm' : ''), { type: 'button', onclick: note || img ? open : () => openNoteEditor(x.id), 'aria-label': note ? `${x.title} · ${note.slice(0, 80)}` : `เขียนโน้ต ${x.title}` }, h('span', x.title), note ? h('p', note) : h('em', { html: ic('edit') + (notesOf(x.id).some(n => n.kind === 'page') ? 'ดูลายมือ' : 'เขียนโน้ต') }));
     return img ? cellPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': x.title }), [urlOf(img, true), urlOf(img)], text) : text();
   }) });
   for (const r of rooms) if (r.cards.length >= 2) rows.push({ at: r.at, kick: 'จากห้อง', name: r.name, more: () => { location.hash = '#/room/' + r.id; }, cells: r.cards.slice(0, 4).map(c => {

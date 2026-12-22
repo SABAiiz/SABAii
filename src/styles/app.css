@@ -1885,7 +1885,7 @@ body.nt-book .fpaper p { font-family: var(--hand); font-size: 17px; }
 .sk-ins-tabs { display: flex; gap: 4px; padding: 4px 10px 8px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border); }
 .sk-ins-tabs button { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 10px; border-radius: 14px; font: 600 12px var(--disp); color: var(--text-2); }
 .sk-ins-tabs button svg { width: 20px; height: 20px; }
-.sk-ins-tabs button[aria-selected="true"] { background: var(--blue-light); color: var(--blue); }
+.sk-ins-tabs button[aria-selected="true"] { background: var(--blue-light); color: #0A5BCB; }
 .sk-ins-body { overflow-y: auto; padding: 10px 12px 14px; overscroll-behavior: contain; }
 .sk-ins-tip { margin: 0 2px 10px; font: 500 12.5px var(--disp); color: var(--text-2); }
 .sk-ins-tpls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -8055,6 +8055,22 @@ body.focus-on.nt-clean.nv-a #stage .nitem.photo .zoom { top: calc(66px + var(--s
 .me6-pro.has-bg :is(.me5-name, .me6-since) { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.45); } .me6-pro.has-bg .me6-pen { background: rgba(10,14,28,.5); color: #fff; box-shadow: none; } .me6-pro.has-bg .me6-cls { background: rgba(10,14,28,.5); color: #fff; } .me6-pro.has-bg .me5-av { box-shadow: 0 0 0 3px rgba(255,255,255,.9); }
 /* แผ่นล่างตอนไม่มีงาน: ตัวหนังสือเด่นขึ้น */
 .empty-note b { font: 800 22px/1.3 var(--disp); color: var(--ink); } .empty-note p { font: 500 16px/1.45 var(--disp); color: var(--text); opacity: .85; margin-top: 4px; } .pane-note .empty-note ~ .cta { font-size: 18px; min-height: 56px; }
+/* 0.89 หน้าโน้ตเขียนได้ทั้งแผ่น */
+.ned-ph[hidden] { display: none; } .ned-scroll { display: flex; flex-direction: column; } .ned-scroll > * { flex: none; } .ned-sheet { position: relative; flex: 1 0 auto !important; display: flex; flex-direction: column; margin: 0 -20px; padding: 0 20px; cursor: text; } .ned-sheet > .ned-tap { flex: 1; min-height: 50vh; }
+.ned-ink { position: absolute; left: 0; top: 0; pointer-events: none; } .ned-sheet.inking { cursor: crosshair; } .ned-sheet.inking .ned-ink.live { pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; }
+.ned-tools { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; } .ned-pens { display: none; align-items: center; justify-content: space-between; gap: 4px; flex: 1; } #ned.pen .ned-tools { display: none; } #ned.pen .ned-pens { display: flex; }
+.ned-pens > button { flex: none; min-width: 40px; height: 44px; border-radius: 13px; display: grid; place-items: center; color: var(--text); } .ned-pens > button svg { width: 21px; height: 21px; } .ned-pens > button:disabled { opacity: .35; }
+.ned-pens > .ned-kb { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; font: 600 14.5px var(--disp); background: var(--surface); } .ned-pen i { width: 26px; height: 26px; border-radius: 50%; background: var(--pc); box-shadow: 0 0 0 1px rgba(127,140,165,.45); transition: box-shadow .15s; } .ned-pen[aria-pressed="true"] i { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5.5px var(--blue); } .ned-pt[aria-pressed="true"] { background: var(--blue-light); color: var(--blue); }
+/* 0.90 ป้ายจำนวนงานในปฏิทิน: สีเต็ม อ่านออกทันที · วันที่เลือก = ป้ายขาวบนพื้นฟ้า · ที่จับด้านบนเด่นขึ้น */
+.cal-d.has { gap: 2px; line-height: 17px; } .cal-d .cal-n { height: 16px; min-width: 25px; padding: 0 6px; border-radius: 8px; background: #0A6CF1; color: #fff; font: 700 11.5px/16px var(--disp); } .cal-d .cal-n.late { background: #D2352B; color: #fff; }
+.cal-d[aria-pressed="true"] .cal-n { background: #fff; color: #0A55C4; } .cal-d[aria-pressed="true"] .cal-n.late { background: #fff; color: #B3261E; }
+.grab i { width: 54px; height: 6px; border-radius: 3px; background: #8D9BB8; transition: width .2s, background .2s; } .grab:hover i { background: #0A6CF1; }
+body.pan-y { cursor: grabbing; -webkit-user-select: none; user-select: none; } body.pan-y * { cursor: grabbing; }
+#page.under::before { content: ""; position: fixed; left: 0; right: 0; top: 0; z-index: 4; height: calc(var(--safe-t) * 1.25); pointer-events: none; background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask: linear-gradient(#000 62%, transparent); mask: linear-gradient(#000 62%, transparent); }
+#sheet.scrolled.full .pane-home { -webkit-mask: linear-gradient(transparent, #000 18px); mask: linear-gradient(transparent, #000 18px); }
+html[data-dv] :is(#page, #sheet, .modal) { -webkit-user-select: none; user-select: none; } html[data-dv] :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; } /* เมาส์ในกรอบ = นิ้ว ลากแล้วไม่คลุมข้อความ */
+/* ข้อความลอยในสมุดอยู่บนกระดาษ → เขียนทะลุได้ กดได้เฉพาะปุ่มในนั้น */
+body.sk-on #toast#toast { pointer-events: none; } body.sk-on #toast#toast button { pointer-events: auto; }
 /* ไอแพด: ที่จับด้านบนใหญ่เท่าเดิม · แผ่นล่างตอนไม่มีงานเด่นขึ้น */
 html[data-size="tablet"] .grab i { width: 56px; height: 7px; border-radius: 4px; }
 @media (prefers-reduced-motion: reduce) { html.nav-out::view-transition-old(root), html.nav-out::view-transition-new(root), #login-out { animation-duration: .01s; } }
