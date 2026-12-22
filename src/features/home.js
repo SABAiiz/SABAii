@@ -735,7 +735,37 @@ function bindCal(open, td) {
   if (!calParts || !(hs.cal || calBloom.live)) return;
   const host = calParts.host.getBoundingClientRect(), b = paneHome.querySelector('.cal-btn').getBoundingClientRect();
   const n = hs.day ? open.filter(t => t.due_date === hs.day).length : 0;
+  calMove();
   calBloom.bind(calParts, { from: { cx: b.left + b.width / 2 - host.left, cy: 0, hw: Math.min(30, b.width / 2), hh: 0 }, label: hs.day ? awayText(hs.day, td) + (n ? ` · ${n} งาน` : '') : '' });
+}
+/* 0.84 ปฏิทินขยับ (เจ้าของวงปฏิทิน: "ทำอนิเมชั่น"): กล่องฟ้าเลื่อนจากวันเดิมไปวันใหม่ · เปลี่ยนเดือน = เดือนเก่าเลื่อนออก เดือนใหม่ตามเข้ามา
+   หน้าวาดใหม่ทั้งก้อนทุกครั้ง → จำเดือน วัน และตำแหน่งของรอบก่อนไว้ แล้วเล่นท่าต่อจากตรงนั้น · ท่าเล่นไม่ได้ = ภาพจบถูกต้องอยู่แล้ว */
+let calWas = null;
+function calMove() {
+  const host = calParts.host, view = host.querySelector('.cal-view'), days = view?.querySelector('.cal-days'); if (!days) return;
+  const on = days.querySelector('[aria-pressed="true"]'), was = calWas, spot = on ? { x: on.offsetLeft, y: on.offsetTop } : null;
+  calWas = { mon: days.dataset.mon, day: hs.day, spot, days };
+  if (!was || !was.days.childElementCount || !host.offsetWidth || !hs.cal || document.hidden || reduceMotion.matches) return;
+  const ease = 'cubic-bezier(.22,.9,.24,1)';
+  if (was.mon !== calWas.mon) { // เดือนเก่ากับใหม่เลื่อนไปทางเดียวกัน
+    const dir = calWas.mon > was.mon ? 1 : -1, old = was.days, opt = { duration: 380, easing: ease };
+    old.setAttribute('aria-hidden', 'true'); old.inert = true; old.classList.add('cal-old'); old.querySelectorAll('.cal-sel').forEach(x => x.remove()); view.append(old);
+    const a = old.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-dir * 100}%)`, opacity: .2 }], opt); a.onfinish = a.oncancel = () => old.remove();
+    days.animate([{ transform: `translateX(${dir * 100}%)`, opacity: .2 }, { transform: 'none', opacity: 1 }], opt);
+    host.querySelector('.cal-head b').animate([{ transform: `translateX(${dir * 18}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], opt);
+    return;
+  }
+  if (was.day === hs.day) return;
+  if (!was.day) host.querySelector('.cal-all')?.animate([{ transform: 'scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: ease });
+  const box = h('span.cal-sel', { 'aria-hidden': 'true' }), at = s => `translate(${s.x}px,${s.y}px)`, size = on || days.querySelector('.cal-d');
+  box.style.width = size.offsetWidth + 'px'; box.style.height = size.offsetHeight + 'px'; days.prepend(box); days.classList.add('cal-mv');
+  const from = was.spot, far = from && spot ? Math.hypot(from.x - spot.x, from.y - spot.y) : 0, ms = far ? Math.min(440, 260 + far * .5) : 220;
+  const a = box.animate(from && spot ? [{ transform: at(from) }, { transform: at(spot) }]
+    : spot ? [{ transform: at(spot) + ' scale(.55)', opacity: 0 }, { transform: at(spot), opacity: 1 }]
+      : from ? [{ transform: at(from), opacity: 1 }, { transform: at(from) + ' scale(.55)', opacity: 0 }] : [{ opacity: 0 }, { opacity: 0 }], { duration: ms, easing: from && spot ? 'cubic-bezier(.3,1.22,.4,1)' : ease, fill: 'both' });
+  a.onfinish = a.oncancel = () => { box.remove(); days.classList.remove('cal-mv'); };
+  // เลขของวันใหม่เป็นขาวตอนกล่องฟ้ามาถึง ไม่ใช่ขาวบนพื้นขาวตั้งแต่ต้น
+  if (on) { const ink = getComputedStyle(days.querySelector('.cal-d:not([aria-pressed="true"]):not(.out):not(.today)')).color; on.animate([{ color: ink }, { color: ink, offset: far ? .3 : 0 }, { color: '#fff', offset: far ? .6 : .5 }, { color: '#fff' }], { duration: ms }); }
 }
 /** ปฏิทินเดือน: จุด = มีงานค้างส่งวันนั้น · แตะวัน = ดูเฉพาะงานส่งวันนั้น · แตะซ้ำ/"ทั้งหมด" = เลิกกรอง */
 function dueCal(open, td) {
@@ -752,15 +782,15 @@ function dueCal(open, td) {
       hs.day ? h('button.cal-all', { onclick: () => { hs.day = ''; renderHome(); } }, 'ทั้งหมด') : '',
       h('button.cal-nav', { onclick: go(-1), 'aria-label': 'เดือนก่อน', html: ic('left') }),
       h('button.cal-nav', { onclick: go(1), 'aria-label': 'เดือนถัดไป', html: ic('right') })),
-    h('div.cal-grid',
-      ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map(d => h('span.cal-dow', { 'aria-hidden': 'true' }, d)),
+    h('div.cal-grid', ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map(d => h('span.cal-dow', { 'aria-hidden': 'true' }, d))),
+    h('div.cal-view', h('div.cal-grid.cal-days', { 'data-mon': mon },
       cells.map(c => {
         const n = due.get(c.ymd) || 0;
         return h('button.cal-d' + (c.inMonth ? '' : '.out') + (c.ymd === td ? '.today' : '') + (n ? '.has' : ''), {
           'aria-pressed': String(c.ymd === hs.day), onclick: pick(c.ymd),
           'aria-label': `${c.day} ${MONTH_LONG[Number(c.ymd.slice(5, 7)) - 1]}${c.ymd === td ? ' วันนี้' : ''} · ${n ? `ส่ง ${n} งาน` : 'ไม่มีงานส่ง'}` },
           String(c.day), n ? h('i', { 'aria-hidden': 'true' }, Array.from({ length: Math.min(3, n) }, () => h('em'))) : '');
-      })));
+      }))));
   calParts = bloomParts(host, body, 'dg');
   return host;
 }

@@ -4250,6 +4250,11 @@ body:not(.nt-book) .ffinish { background-image: linear-gradient(180deg, rgba(255
 .cal-d { position: relative; height: 44px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   color: var(--ink); font: 600 15px var(--disp); font-variant-numeric: tabular-nums; transition: background .15s; }
 .cal-d.out { color: rgba(11,27,77,.3); }
+/* 0.84 ปฏิทินขยับ: .cal-sel = กล่องฟ้าที่เลื่อน (มีเฉพาะตอนเล่นท่า) · .cal-old = เดือนเก่าที่กำลังเลื่อนออก */
+.cal-view { position: relative; overflow: hidden; margin: 2px -12px 0; padding: 0 12px; } .cal-days { position: relative; } .cal-days > .cal-d { z-index: 1; }
+.cal-old { position: absolute; left: 12px; right: 12px; top: 0; pointer-events: none; }
+.cal-sel { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 14px; background: var(--seg-on, #0A6CF1); pointer-events: none; will-change: transform; }
+.cal-d:active { scale: .92; } .cal-d { transition: background .15s, scale .15s; }
 .cal-d.today { box-shadow: inset 0 0 0 1.5px var(--seg-on, #0A6CF1); color: var(--seg-on, #0A6CF1); }
 .cal-d[aria-pressed="true"] { background: var(--seg-on, #0A6CF1); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 14px -6px rgba(10,108,241,.7); }
 .cal-d:active { background: rgba(255,255,255,.7); }
@@ -7181,7 +7186,7 @@ html[data-theme="dark"] .boot-mark { border-radius: 24px; } html[data-theme="dar
 .blm { position: relative; } .blm-bg, .blm-line { position: absolute; pointer-events: none; } .blm-line { width: auto; height: auto; overflow: visible; } .blm-line path { fill: none; stroke: rgba(11,27,77,.13); stroke-width: 1; }
 .blm-body { position: relative; }
 .blm-tag { position: absolute; left: 0; top: 0; padding: 0 13px; white-space: nowrap; pointer-events: none; opacity: 0; font: 700 13px/28px var(--disp, inherit); color: var(--ink, #0B1B4D); font-variant-numeric: tabular-nums; }
-.cal.blm { padding: 0; background: none; border-radius: 0; animation: none; box-shadow: none; } .cal.blm > .blm-body { --blm-pt: 14px; padding: 14px 12px 10px; }
+.cal .cal-mv .cal-d[aria-pressed="true"] { background: none; box-shadow: none; } .cal.blm { padding: 0; background: none; border-radius: 0; animation: none; box-shadow: none; } .cal.blm > .blm-body { --blm-pt: 14px; padding: 14px 12px 10px; }
 .pk-host { width: 100%; max-width: 460px; } .pk-host > .blm-bg { background: #fff; }
 .pk-blm .pk-card, .pk-blm.show .pk-card { transform: none; transition: none; opacity: 1; background: none; box-shadow: none; border-radius: 0; max-height: calc(100dvh - 52px - env(safe-area-inset-top, 0px)); }
 @media (prefers-contrast: more) { .blm-line path { stroke: #0B1B4D; stroke-width: 1.5; } }
@@ -8021,3 +8026,15 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me10-door .mi svg { width: 24px; height: 24px; }
 .me10-door .me9-dot { position: absolute; top: 4px; right: calc(50% - 26px); margin: 0; }
 .me10-doors + .me9-list { margin-top: 14px; }
+/* ==== 0.84 กรอบเครื่องบนคอม (src/frame.js) · สีเครื่องและพื้นโต๊ะเขียนแยกธีมที่นี่ ตัวสร้างธีมมืดไม่แตะ (KEEP: dv-) ==== */
+html.dv-on, html.dv-on body { background: #DFE6F2; overflow: hidden; } html.dv-on plaintext { display: none; }
+html.dv-on[data-theme="dark"], html.dv-on[data-theme="dark"] body { background: #1B2336; }
+.dv { --dv-edge: 11px; --dv-r: 46px; position: fixed; display: flex; flex-direction: column; transform-origin: 0 0; border-radius: var(--dv-r); overflow: hidden; background: #F8FAFF; color: #0B1B4D; outline: 0 solid transparent;
+  box-shadow: 0 0 0 var(--dv-edge) #12151E, 0 0 0 calc(var(--dv-edge) + 1.5px) #3A4152, 0 26px 50px -18px rgba(9,18,45,.5); }
+.dv[data-kind="tablet"] { --dv-edge: 18px; --dv-r: 26px; }
+html[data-theme="dark"] .dv { background: #18223F; color: #E5EAF4; box-shadow: 0 0 0 var(--dv-edge) #05070D, 0 0 0 calc(var(--dv-edge) + 1.5px) #4A546C, 0 26px 50px -18px rgba(0,0,0,.8); }
+.dv-strip { position: relative; flex: none; height: 38px; display: flex; align-items: center; padding: 4px 30px 0; font: 700 14.5px var(--disp); font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
+.dv-cam { position: absolute; left: 50%; top: 11px; width: 92px; height: 24px; margin-left: -46px; border-radius: 12px; background: #05070D; }
+.dv[data-kind="tablet"] .dv-strip { height: 30px; padding: 2px 24px 0; font-size: 13px; } .dv[data-kind="tablet"] .dv-cam { display: none; }
+.dv-app { flex: 1; width: 100%; min-height: 0; border: 0; display: block; background: inherit; }
+.dv-bare .dv { inset: 0; border-radius: 0; box-shadow: none; } .dv-bare .dv-strip { display: none; }

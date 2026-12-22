@@ -16,7 +16,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.83.5';
+globalThis.SABAII_VERSION = '0.84.0';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -147,6 +147,7 @@ async function boot() {
     nav.classList.toggle('away', (navAway && !side) || noteMode);
     nav.querySelectorAll('a').forEach(a => { if (a.dataset.r === here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   };
+  matchMedia('(min-width: 700px)').addEventListener?.('change', () => app.updateNav()); // 0.84 จอกว้าง/แคบลงขณะเปิดอยู่ (หมุนจอ · สลับเป็นไอแพด) เมนูที่หลบไว้ต้องกลับมา
   const autoHide = el => { let last = 0; el.addEventListener('scroll', () => { const y = el.scrollTop, dy = y - last; last = y; if (Math.abs(dy) < 4) return; const away = dy > 0 && y > 40; if (away !== navAway) { navAway = away; app.updateNav(); } }, { passive: true }); };
   autoHide(page); autoHide($('#pane-home'));
   navDrag(nav);

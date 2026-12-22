@@ -46,3 +46,13 @@ if (/[?&]from=landing/.test(location.search)) {
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (pref() === 'auto') apply(); });
   window.sabaiiTheme = { pref: pref, apply: apply, isDark: function () { return document.documentElement.dataset.theme === 'dark'; } };
 })();
+
+// 0.84 เปิดบนคอม (เมาส์ + หน้าต่างกว้างพอ) → หน้านี้เป็นแค่กรอบเครื่อง (src/frame.js) ตัวแอปเปิดข้างในกรอบ
+//   <plaintext> = ที่เหลือของหน้านี้กลายเป็นตัวหนังสือเฉย ๆ ตัวแอปจึงไม่ทำงานซ้อนสองชุด
+(function () {
+  var off = false; try { off = localStorage.getItem('sabaii.frame') === 'off' || sessionStorage.getItem('sabaii-noframe') === '1'; } catch (e) { off = true; }
+  if (off || window.self !== window.top || window.Capacitor || /^#\/widget/.test(location.hash) || !window.matchMedia || !matchMedia('(hover: hover) and (pointer: fine)').matches || innerWidth < 700 || innerHeight < 520) return;
+  document.documentElement.classList.remove('booting', 'arrive'); document.documentElement.classList.add('dv-on');
+  document.write('<plaintext hidden>');
+  var s = document.createElement('script'); s.src = 'src/frame.js'; document.head.appendChild(s);
+})();
