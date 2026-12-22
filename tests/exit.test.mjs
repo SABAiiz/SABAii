@@ -12,3 +12,9 @@ test('the card picture stays on this device, and a day shows how many tasks are 
   assert.match(read('src/data/sync.js'), /LOCAL_PREFS = new Set\(\['seeded', 'card_bg'\]\)/); assert.match(read('src/features/home.js'), /'\+' \+ \(n > 9 \? '9' : n\)/);
 });
 test('writing by hand never drops the end of a note that is too long', () => { assert.match(read('src/features/noteedit.js'), /await close\(\); if \(!closed\) return;/); });
+test('every name main.js uses from kit.js is imported (a missing one kills the whole menu)', () => {
+  const main = read('src/main.js'), imported = new Set([...main.matchAll(/import \{([^}]*)\} from/g)].flatMap(m => m[1].split(',').map(x => x.trim().split(/\s+as\s+/).pop())));
+  const exported = [...kit.matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map(m => m[1]); const body = main.replace(/\/\/.*$/gm, '').replace(/import [^;]+;/g, '');
+  const missing = exported.filter(n => n.length > 2 && new RegExp(`(?<![.\\w'"])${n}\\(`).test(body) && !imported.has(n) && !new RegExp(`(?:const|let|function) ${n}\\b`).test(body)); assert.deepEqual(missing, []);
+});
+test('on localhost the app takes files from disk first, never a half-edited cached copy', () => { assert.match(read('sw.js'), /localhost\|127[\s\S]{0,120}cache: 'no-cache'/); });

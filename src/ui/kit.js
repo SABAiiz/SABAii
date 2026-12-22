@@ -264,7 +264,9 @@ export function exitSwap(render) {
   if (!isExit(location.hash) || !document.startViewTransition || document.hidden || calmMotion() || root.classList.contains('theme-swap')) return render();
   root.classList.add('nav-out'); let did = false; const run = () => { if (!did) { did = true; render(); } };
   const t = document.startViewTransition(run); setTimeout(() => { if (!did) { t.skipTransition(); run(); } }, 400);
-  t.ready.catch(() => {}); t.finished.catch(() => {}).finally(() => root.classList.remove('nav-out'));
+  // ระหว่างเล่นท่า หน้าจริงถูกภาพบัง แตะแล้วไม่โดนปุ่ม → จบท่าทันที แล้วส่งการแตะต่อให้ปุ่มตรงนั้น (แตะเร็ว ๆ ต้องติดทุกครั้ง)
+  const end = t.finished.catch(() => {}), tap = c => { if (c.target !== root) return; c.stopPropagation(); t.skipTransition(); end.then(() => document.elementFromPoint(c.clientX, c.clientY)?.closest('button, a, input, label')?.click()); };
+  addEventListener('click', tap, true); t.ready.catch(() => {}); end.then(() => { removeEventListener('click', tap, true); root.classList.remove('nav-out'); });
 }
 
 /* ---------- 0.57.14 ปัดแถว (มีปุ่มปกติที่ทำอย่างเดียวกันเสมอ) ---------- */
