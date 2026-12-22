@@ -1,12 +1,13 @@
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #080A10 < การ์ด #13161D < ช่องในการ์ด ---- */
-:root { color-scheme: dark; --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
+:root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
+/*G*/ :root { --app-bg-b: #080A10; --app-bg: #080A10; --stage-b: #080A10; --stage: #080A10; --page: #080A10; }
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
 .badge { color: color-mix(in oklab, var(--bc, #8A94A8) 45%, #FFFFFF) !important; }
 .list-btn .mi { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
 /* แก้วของธีมสว่างเป็นแสงสะท้อนขาว → บนมืดกลายเป็นฝ้าเทา จึงใช้พื้นเรียบแทน */
-:root { --rg-spec-b: none; --rg-spec: none; }
-#nav, html[data-size="tablet"] #nav { background: none; } #nav > .nav-glass { background: rgba(19,22,29,.9); box-shadow: inset 0 0 0 1px rgba(196,212,255,.14), 0 10px 22px -16px rgba(0,0,0,.6); }
-#nav.lg-on:not(.away) > .nav-glass { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+/*G*/ :root { --rg-spec-b: none; --rg-spec: none; }
+/*G*/ #nav, html[data-size="tablet"] #nav { background: none; } #nav > .nav-glass { background: rgba(19,22,29,.9); box-shadow: inset 0 0 0 1px rgba(196,212,255,.14), 0 10px 22px -16px rgba(0,0,0,.6); }
+/*G*/ #nav.lg-on:not(.away) > .nav-glass { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 #nav a[aria-current="page"] svg, #nav.drag a.over svg { filter: none; }
 .pane-home .tile .ta-wave i { background: rgba(255,255,255,.9); }
 /* ปุ่มหลักของห้องใช้สีห้องที่โค้ดใส่มา (เข้มมาก) → ยกให้เห็นบนพื้นมืด */
@@ -21,27 +22,27 @@ body.focus-on.nt-clean .npage { background: #080A10; } body.focus-on.nt-clean #s
 /* ไอคอนพื้นพาสเทลที่โค้ด/ธีมใส่สีมา */
 .rs-i, #rs-notify .rs-i { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
 /* ปกห้อง/หัวตั้งค่าห้องที่ไม่มีรูป: สีห้องผสมพื้นมืด (เดิมพาสเทลสว่างทั้งแผ่น) */
-#page > .rs-hd:not(.dk), .rm-cover:not(.has-ph) { --tink: #E5EAF4 !important; background: #080A10; } #page > .rs-hd:not(.dk) .rs-back { background: rgba(255,255,255,.12); color: #E5EAF4; }
+/*G*/ #page > .rs-hd:not(.dk), .rm-cover:not(.has-ph) { --tink: #E5EAF4 !important; background: #080A10; } #page > .rs-hd:not(.dk) .rs-back { background: rgba(255,255,255,.12); color: #E5EAF4; }
 /* หน้าเต็มจอ: พื้นระดับเดียวกับหน้าแอป */
-#login, .ob { background: #080A10; } #login path[fill="#000"] { fill: #FFFFFF; } .obf-s { filter: brightness(1.5) saturate(.8); }
+/*G*/ #login, .ob { background: #080A10; } #login path[fill="#000"] { fill: #FFFFFF; } .obf-s { filter: brightness(1.5) saturate(.8); }
 .si text, .si-box text { fill: currentColor; }
-.rm-cover:not(.has-ph) .rm-cv-bg { background: #080A10; } .rm-cover:not(.has-ph) :is(.rm-title, .rm-title h1, .rm-pre, .rm-sec) { color: #E5EAF4; }
+/*G*/ .rm-cover:not(.has-ph) .rm-cv-bg { background: #080A10; } .rm-cover:not(.has-ph) :is(.rm-title, .rm-title h1, .rm-pre, .rm-sec) { color: #E5EAF4; }
 #page > .rs-hd:not(.dk) :is(h1, .rs-name, .rs-sub) { color: #E5EAF4; }
 .rs-tile i { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
-body, #boot { background: #080A10; }
+/*G*/ body, #boot { background: #080A10; }
 /* แชท: พื้นหลังเข้มกว่าฟองและแถบบน/ล่าง (เดิมแปลงแล้วสว่างกว่า) */
-#chat { background: radial-gradient(circle at 1px 1px, rgba(196,212,255,.07) 1px, transparent 1.5px) 0 0 / 20px 20px, #080A10; } #chat.x .ch-list { background: #080A10; }
+/*G*/ #chat { background: radial-gradient(circle at 1px 1px, rgba(196,212,255,.07) 1px, transparent 1.5px) 0 0 / 20px 20px, #080A10; } #chat.x .ch-list { background: #080A10; }
 /* ธีมสมุด: ไฮไลต์ชื่องานเหลืองสดใต้ตัวหนังสือสว่างอ่านไม่ออก → เหลืองเข้ม */
 body.nt-book .fpane .ft h2 .ht { background: linear-gradient(100deg, transparent 0 1%, #6A5A1E 2% 97%, transparent 99%) 0 78% / 100% 46% no-repeat; }
 .ch-tag.q { color: #3A2A00; } /* ป้ายเหลืองคงเดิม ตัวหนังสือต้องเข้ม */
 /* ---- 0.57.37 มืดขึ้นและสะอาดขึ้น: การ์ดแยกจากพื้นด้วยเส้นขอบบาง ไม่ใช้เงา (เงาดำบนพื้นดำมองไม่เห็น) ---- */
-:root { --card-shadow-s: inset 0 0 0 1px rgba(255,255,255,.055); --card-shadow: inset 0 0 0 1px rgba(255,255,255,.055); --card-shadow-lift-s: inset 0 0 0 1px rgba(255,255,255,.08); --card-shadow-lift: inset 0 0 0 1px rgba(255,255,255,.08); }
+/*G*/ :root { --card-shadow-s: inset 0 0 0 1px rgba(255,255,255,.055); --card-shadow: inset 0 0 0 1px rgba(255,255,255,.055); --card-shadow-lift-s: inset 0 0 0 1px rgba(255,255,255,.08); --card-shadow-lift: inset 0 0 0 1px rgba(255,255,255,.08); }
 /* พื้นหลังเมนูซ้าย = พื้นเดียวกับหน้า (เดิมเป็นสีการ์ด ดูเป็นสองโทน) · เมนูลอยเป็นการ์ดใบหนึ่ง */
-html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#sheet.full), html:has(#sheet.full) body { background: #080A10; }
-#nav > .nav-glass { background: rgba(19,22,29,.94); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+/*G*/ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#sheet.full), html:has(#sheet.full) body { background: #080A10; }
+/*G*/ #nav > .nav-glass { background: rgba(19,22,29,.94); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
 /* กล่องจดงาน: สีเต็มขึ้น เห็นเป็นสีของกล่องนั้นจริง ๆ ไม่ใช่เทาอมสี */
-.pane-home .tile[data-art="attach"] { background: #3B2568; box-shadow: none; } .pane-home .tile[data-art="attach"] small { color: #CFC2F7; }
-.pane-home .tile[data-art="type"] { background: #0B4630; box-shadow: none; } .pane-home .tile[data-art="type"] small { color: #A9DCC2; } .pane-home .tile[data-art="speak"] { box-shadow: none; }
+/*G*/ .pane-home .tile[data-art="attach"] { background: #3B2568; box-shadow: none; } .pane-home .tile[data-art="attach"] small { color: #CFC2F7; }
+/*G*/ .pane-home .tile[data-art="type"] { background: #0B4630; box-shadow: none; } .pane-home .tile[data-art="type"] small { color: #A9DCC2; } .pane-home .tile[data-art="speak"] { box-shadow: none; }
 /* ไฟที่ยังไม่ติด = เทาเข้ม */
 .me4-card .me4-fl.off svg path:first-child { fill: #323844; } .me4-card .me4-fl.off svg path:last-child { fill: #444B59; }
 /* โต๊ะใต้กระดาษในหน้างาน: เทาเข้มเรียบ (เดิมพีชแปลงแล้วเป็นน้ำตาลหม่น) */
@@ -49,8 +50,8 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 body:is(.nt-photo, .nt-night) .fstep { background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } body:is(.nt-photo, .nt-night) .fstep button { background: rgba(255,255,255,.14); box-shadow: none; }
 /* ---- 0.57.39 ---- */
 .kl-dots button i { background: #7C89A6; } .kl-dots button.on i { background: #3A4560; }
-.pf-tile.txt { background: #1B1F29; color: #E5EAF4; } .pf-bigtxt { background: #1B1F29; color: #E5EAF4; }
-.pf-nudge { background: #13161D; box-shadow: var(--card-shadow); } .pf-nudge > span:first-child { background: #14284A; }
+/*G*/ .pf-tile.txt { background: #1B1F29; color: #E5EAF4; } .pf-bigtxt { background: #1B1F29; color: #E5EAF4; }
+/*G*/ .pf-nudge { background: #13161D; box-shadow: var(--card-shadow); } .pf-nudge > span:first-child { background: #14284A; }
 [data-wall="none"] { background: #080A10; }
 [data-wall="sky"], #chat[data-wall="sky"] { background: #0B1C38; } [data-wall="mint"], #chat[data-wall="mint"] { background: #09231A; } [data-wall="rose"], #chat[data-wall="rose"] { background: #2C111D; }
 [data-wall="lilac"], #chat[data-wall="lilac"] { background: #1D1539; } [data-wall="sand"], #chat[data-wall="sand"] { background: #251C0D; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #16213D; }
@@ -60,9 +61,9 @@ body:is(.nt-photo, .nt-night) .fstep { background: rgba(255,255,255,.1); box-sha
 .ch-sw i { background: #23272F; } .ch-sw i.me { background: #0A6CF1; }
 /* dk-39 */
 /* 0.68.1 หัวตั้งค่าห้อง = พื้นเดียวกับหน้า ทุกธีมห้อง (เดิมเป็นเทาก้อนใหญ่) */
-#page > .rs-hd, #page > .rs-hd.has-ph, #page > .rs-hd.dk { background: #080A10; } #page > .rs-hd :is(h1, .rs-name, .rs-sub) { color: #E5EAF4; } #page > .rs-hd .rs-back { background: #1E2128; color: #E5EAF4; }
+/*G*/ #page > .rs-hd, #page > .rs-hd.has-ph, #page > .rs-hd.dk { background: #080A10; } #page > .rs-hd :is(h1, .rs-name, .rs-sub) { color: #E5EAF4; } #page > .rs-hd .rs-back { background: #1E2128; color: #E5EAF4; }
 /* ปกห้องที่ไม่มีรูป: สีพื้นหน้า ไม่มีรอยตัดกับแถบเมนู · เตี้ยลงเพราะไม่มีอะไรให้โชว์ */
-.rm2-ph:not(.has) { background: #080A10; height: calc(108px + env(safe-area-inset-top, 0px)); } .rm2-ph:not(.has)::after { content: none; }
+/*G*/ .rm2-ph:not(.has) { background: #080A10; height: calc(108px + var(--safe-t)); } .rm2-ph:not(.has)::after { content: none; }
 /* ---- 0.70.2 จุดแปลกในธีมมืด 7 จุด ---- */
 /* 1 ตัวตั้งเวลาในหน้าโน้ต: กระจกขาว 40% ของธีมสว่างกลายเป็นแท่งเทาสว่าง → เทาเข้มระดับช่องในการ์ด */
 body:not(.nt-photo):not(.nt-night):not(.nt-book) .fstep { background: #1E2128; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
@@ -73,20 +74,20 @@ body.nt-book .ffinish { color: #2B2300; } /* ปุ่มสติกเกอ�
 body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on), .srow > .cal-btn, .rm2-acts .rm-q.rm-add, .rm-quick .rm-q.rm-add, .rp-mine:not(.on), .rp.rx .rp-mine:not(.on), .rm-addbtn { background: #0A6CF1; background-image: none; color: #fff; border-color: transparent; box-shadow: none; }
 .srow > .cal-btn[aria-expanded="true"] { background: #0656C7; box-shadow: none; }
 /* 3 โลโก้ห้องที่ไม่มีรูป: พาสเทลขาวจ้า → สีห้องผสมพื้นมืด ไอคอนสว่าง (สีตัวไอคอนโค้ดใส่มา จึงต้อง !important) */
-.rlogo:not(.ph) { background: linear-gradient(135deg, color-mix(in oklab, var(--ta, #F3F7FF) 14%, #1A2540), color-mix(in oklab, var(--tb, #D9E7FF) 22%, #121A2E)); color: color-mix(in oklab, var(--tb, #D9E7FF) 40%, #FFFFFF) !important; }
+/*G*/ .rlogo:not(.ph) { background: linear-gradient(135deg, color-mix(in oklab, var(--ta, #F3F7FF) 14%, #1A2540), color-mix(in oklab, var(--tb, #D9E7FF) 22%, #121A2E)); color: color-mix(in oklab, var(--tb, #D9E7FF) 40%, #FFFFFF) !important; }
 /* 4 วงสตอรี่ที่เป็นรูป ระหว่างรอรูป/รูปโหลดไม่ได้ = เทาระดับช่องในการ์ด ไม่ใช่วงดำโหว่ */
 .sy-r > .sy-in.ph { background-color: #2A2E37; }
 /* 6 แผ่นที่เลื่อนขึ้นมา: ม่านมืดขึ้น + เส้นขอบบนบาง ๆ ให้เห็นขอบแผ่น */
 .mscrim { background: rgba(0,0,0,.66); }
 .modal { box-shadow: inset 0 1px 0 rgba(255,255,255,.09); }
 /* 7 กล่องถ่ายรูป: เทาหม่น → ส้มเข้ม เป็นสีของกล่องเองเหมือนอีก 3 กล่อง · รูปกระดานจางลงไปในสีนั้น */
-.pane-home .tile[data-art="shoot"] { background: #5A2A12; box-shadow: none; }
-.pane-home .tile[data-art="shoot"] small { color: #F6C8A8; }
-.pane-home .ta-shoot::before { background: linear-gradient(180deg, rgba(90,42,18,.1), #5A2A12 98%); }
-.pane-home .ta-shoot .ti-ic { background: rgba(90,42,18,.85); color: #fff; }
+/*G*/ .pane-home .tile[data-art="shoot"] { background: #5A2A12; box-shadow: none; }
+/*G*/ .pane-home .tile[data-art="shoot"] small { color: #F6C8A8; }
+/*G*/ .pane-home .ta-shoot::before { background: linear-gradient(180deg, rgba(90,42,18,.1), #5A2A12 98%); }
+/*G*/ .pane-home .ta-shoot .ti-ic { background: rgba(90,42,18,.85); color: #fff; }
 /* ---- 0.72.4 จุดแปลกในธีมมืด รอบ 2 ---- */
 /* 1 หน้าคิวอาร์ชวนเพื่อน: ทั้งหน้าม่วงอ่อนจ้าตอนกลางคืน → พื้นหน้าแอป การ์ดคิวอาร์ยังขาวไว้ให้สแกนติด */
-.qr-full.plain .qr-bg { background: #080A10; }
+/*G*/ .qr-full.plain .qr-bg { background: #080A10; }
 .qr-full.plain .qr-x { background: #1E2128; color: #E5EAF4; }
 .qr-full.plain .qr-btn { background: #13161D; color: #E5EAF4; box-shadow: inset 0 0 0 1px rgba(255,255,255,.055); }
 .qr-full.plain .qr-btn > span { background: #2A2440; color: #C9BEFF; }
@@ -99,7 +100,7 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 /* 3 เช็กลิสต์ตัวใหญ่ในหน้างาน: กล่องที่ติ๊กแล้วเป็นสีตัวหนังสือ (สว่าง) แต่เครื่องหมายถูกขาว → มองไม่เห็นถูก */
 .nitem.sticky .ntxt .nck.on i { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23080A10' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
 /* 4 ปฏิทินหน้าแรก (และกล่องกระจกอื่นที่ใช้ .dg): กระจกขาว 42% กลายเป็นก้อนเทาสว่างกลางหน้ามืด → กระจกมืด */
-.dg { background: rgba(19,22,29,.94); }
+/*G*/ .dg { background: rgba(19,22,29,.94); }
 /* 5 ตัวที่เลือกอยู่ (ชิปวิชา/วัน/ประเภท ตัวกรอง แท็บแชท): กรมท่าหม่นแทบไม่ต่างจากชิปที่ไม่ได้เลือก → ฟ้าหลักสีเดียวกับปุ่มเลือก สว่าง/มืด */
 .qchip[aria-pressed="true"], .filters button[aria-pressed="true"], .rm-fchip[aria-pressed="true"], .rm-srcs button[aria-pressed="true"], .ch-tab.on, #chat .ch-tab.on, #wall .wall-chips .chip.on, .kl-chips .chip.on, .kl-row .kl-chips .chip.on, .kl-wrap.kb .kl-chips .chip.on, .rp-rsvp button[aria-pressed="true"] { background: #0A6CF1; color: #fff; box-shadow: none; }
 /* 6 แผ่น "เพิ่มงานให้ห้อง": กล่องถ่ายรูปที่เป็นตัวหลักเป็นกรมท่าหม่น → ฟ้าหลัก */
@@ -147,3 +148,58 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .me10-ph { background: #1E2128; }
 .me10-ph em { background: rgba(19,22,29,.92); color: #C9D1E3; }
 .me10-door .mi, .me10-st .mi { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
+/* ---- 0.83.4 ตรวจทั้งแอป (ใช้ทั้งธีมมืดและกระจก) ---- */
+/* ม่านหลังของที่ลอย: ตัวแปลงสีทำให้สว่างขึ้น ทั้งจอเลยซีดเป็นเทา → มืดลงจริง */
+.pmenu-veil { background: rgba(3,6,16,.46); }
+.tr-hole { box-shadow: 0 0 0 200vmax rgba(3,6,16,.8), 0 0 0 1.5px rgba(255,255,255,.85), 0 0 34px 6px rgba(0,0,0,.3); } .tr-hole.none { box-shadow: 0 0 0 200vmax rgba(3,6,16,.8); } .tr-hole.iris { box-shadow: 0 0 0 200vmax rgba(3,6,16,.86); }
+.tr-hole::after { border-color: rgba(255,255,255,.55); }
+/* ขีด/จุดบอก "อันนี้อยู่": ขาวถูกแปลงเป็นกรมท่า เลยมืดกว่าอันที่ไม่ได้เลือก */
+body.focus-on.nt-clean.nv-a .nsegs i.on, body.note-mode.nt-clean.nv-a.focus-on .pager i.on { background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.35); }
+body.focus-on.nt-clean.nv-a.nv-lite .nsegs i.on, body.note-mode.nt-clean.nv-a.nv-lite.focus-on .pager i.on { background: #E5EAF4; box-shadow: none; }
+.hb-dots i { background: rgba(235,235,245,.32); } .hb-dots button:hover i { background: rgba(235,235,245,.6); } .hb-dots .on i, .hb-dots button.on:hover i, .pf-tabs::after { background: #E5EAF4; }
+.cal-d[aria-pressed="true"] em { background: #fff; } .cal-d.today[aria-pressed="true"] { color: #fff; }
+#wall .wall-chips .chip.on > i { box-shadow: 0 0 0 1.5px #fff; }
+.rm-sw::after { background: #fff; }
+/* วงและกรอบที่จางจนมองไม่เห็น */
+.tdone:not(.on)::before { box-shadow: inset 0 0 0 2px #5F6F99; } .tdone:not(.on):hover::before { box-shadow: inset 0 0 0 2px #1E8A52; }
+#page .kl-wrap .kl-pin .kl-chk:not(.is-on) { box-shadow: inset 0 0 0 1.5px #5F6F99 !important; color: #B4BED6; }
+.rp-reason:not([aria-checked="true"]) i { border-color: #7C89A6; }
+.strip .s-add, .ned-pi.add { border-color: rgba(255,255,255,.3); }
+.ta-vf { background: linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) left top / 14px 3px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) left top / 3px 14px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) right top / 14px 3px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) right top / 3px 14px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) left bottom / 14px 3px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) left bottom / 3px 14px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) right bottom / 14px 3px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) right bottom / 3px 14px no-repeat; }
+.sv-stack i:nth-child(3)::after { background: rgba(255,255,255,.92); }
+/* ปุ่มหลักเป็นกรมท่าหม่น เหมือนปุ่มรอง → ฟ้าหลักเหมือนปุ่มอื่นในแอป */
+.lg-btn:not(.alt):not(.soon), .ob .ob-next:not(:disabled), .tr-next, body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-1 { background: #0A6CF1; color: #fff; } .lg-btn:not(.alt):not(.soon):hover { background: #0960D8; }
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-1 { box-shadow: 0 0 0 10px rgba(255,255,255,.08); }
+/* ตัวหนังสือ/ไอคอนที่จาง */
+.kl-wrap.kp .kp-subj i { color: color-mix(in oklab, var(--c) 42%, #FFFFFF); }
+#page .kl-wrap .kl-card.is-done .kl-chip.tn-done, #page .kl-wrap .kl-card.is-done .kl-chip.tn-done span { color: #A6EBC6; }
+.lg-in::placeholder { color: #A9B5CE; } .fnext small { opacity: 1; }
+.kl-wrap.kb .kl-pin.kl-slot { background: rgba(10,108,241,.16); box-shadow: inset 0 0 0 2px #3B7BE0; }
+/* ห้อง */
+.rm-type i { background: color-mix(in srgb, var(--c) 24%, #13161D); color: color-mix(in oklab, var(--c) 50%, #FFFFFF); }
+.rm-owners-pick button[aria-pressed="true"] { background: #0A6CF1; color: #fff; }
+.qr-full.plain .qr-btn > span { background: #303D63; color: #C3CDE2; } .qr-full.plain .qr-btn > .qr-line { color: #fff; }
+/* ลายบนตัวเลือกพื้นหลัง: เมฆ ดวงอาทิตย์ ประกาย ถูกแปลงเป็นรอยดำ → สีเดิม */
+.deco-cloud::after { background: radial-gradient(circle at 78% 30%, rgba(255,255,255,.55) 0 9%, transparent 9.5%), radial-gradient(circle at 87% 24%, rgba(255,255,255,.55) 0 12%, transparent 12.5%), radial-gradient(circle at 95% 32%, rgba(255,255,255,.55) 0 8%, transparent 8.5%), radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.22), transparent 55%); }
+.deco-sun::after { background: radial-gradient(circle at 96% 46%, rgba(255,240,180,.95) 0 34px, rgba(255,240,180,.35) 35px 54px, transparent 55px); }
+.deco-spark::after { background: radial-gradient(circle at 80% 22%, #fff 0 2px, transparent 3px), radial-gradient(circle at 90% 52%, rgba(255,255,255,.8) 0 3px, transparent 4px), radial-gradient(circle at 66% 64%, rgba(255,255,255,.6) 0 2px, transparent 3px), radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.28), transparent 55%); }
+.deco-star::after { background: radial-gradient(circle at 12% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 58% 14%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 80% 58%, rgba(255,255,255,.8) 0 1px, transparent 2px), radial-gradient(circle at 36% 62%, rgba(255,255,255,.7) 0 1px, transparent 2px), radial-gradient(circle at 93% 44%, #FFE9A8 0 13px, transparent 14px); }
+.deco-dot::after { background: radial-gradient(circle, rgba(255,255,255,.6) 0 4px, transparent 5px) 0 0 / 22px 22px; }
+.rt-cv-faces i { background-color: rgba(255,255,255,.14); }
+/* สตอรี่ (จอมืดทุกธีม): แถบเวลาและคำตอบที่เลือก = ขาวเหมือนเดิม */
+.sy-bars i > b { background: #fff; } .sy-rsvp button[aria-pressed="true"] { background: #fff; color: #0B1B4D; }
+/* กฎ data-rv="a" ไม่ถูกแปลง เลยเหลือเส้นขาวจ้า */
+body[data-rv="a"] .rm-card.hidden { box-shadow: var(--card-shadow); } body[data-rv="a"] .rm-card.pending .rm-vbtn.no { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.16); }
+.rm2-tabs button[aria-selected="true"]::after { background: #E5EAF4; }
+.rm-j0go { background: #0A6CF1; } .rm-pk.pk-cam > small { color: #fff; }
+.rm-search input::placeholder { color: #A9B5CE; } .rm-seg.rm-cnotify { --seg-on-b: #1A7A4E; }
+.rm-q.rm-add.off { background: #2E3B5C; color: #A9B5CE; }
+/* ---- 0.88 ---- */
+.cal-d .cal-n { background: rgba(90,150,255,.24); color: #BFD8FF; } .cal-d .cal-n.late { background: rgba(255,105,92,.24); color: #FFC1BA; } .cal-d[aria-pressed="true"] .cal-n, .cal-d[aria-pressed="true"] .cal-n.late { background: rgba(255,255,255,.28); color: #fff; }
+.hb-cell p { color: #C3C8D2; } .hb-cell em { color: #9CC4FF; }
+.pk.show { background: rgba(0,0,0,.62); }
+body.note-mode #sheet:has(.empty-note):not(.full) { background: #1E2128; } body.note-mode:has(.empty-note) .grab { background: none; } .empty-note b { color: #fff; }
+/* ---- 0.89 ---- */
+.ned-pen:first-of-type i, .ned-kb + .ned-pen i { background: #F2F5FF; } .ned-pen:nth-of-type(3) i { background: #6FB0FF; } .ned-pen:nth-of-type(4) i { background: #FF8A95; } .ned-pen:nth-of-type(5) i { background: #4ADE94; } .sk-ins-tpl b, .sk-ins-tabs button { color: #F2F5FA; } .sk-ins-tpl small, .sk-ins-tip { color: #C3CAD8; }
+/* ---- 0.90 ---- */
+.cal-d .cal-n { background: #2F7DF6; color: #fff; } .cal-d .cal-n.late { background: #D9443A; color: #fff; } .cal-d[aria-pressed="true"] .cal-n { background: #fff; color: #0A4FB8; } .cal-d[aria-pressed="true"] .cal-n.late { background: #fff; color: #B3261E; } .grab i { background: #A3A9B8; } .grab:hover i { background: #fff; }

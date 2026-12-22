@@ -93,7 +93,7 @@ button:disabled{opacity:.6;cursor:wait}
 html.embed .top{display:none}
 html.embed .wrap{padding-top:16px}
 /* 2026-12-12 หน้าแรก: เต็มความสูง กลางจอ · ไอแพดกว้างขึ้น · ฝังในแอป = สว่างเสมอ (หัวแอปขาว) */
-html.embed{color-scheme:light}
+html.embed{color-scheme:light}html.embed[data-theme=dark]{color-scheme:dark}
 html:has(.intro) .prog{visibility:hidden}
 .intro{min-height:calc(100dvh - 214px);display:flex;flex-direction:column;justify-content:center;gap:14px}
 html:not(.embed) .intro{min-height:calc(100dvh - 270px)}
@@ -176,7 +176,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const qs=new URLSearchParams(location.search),src=(qs.get('src')||'').slice(0,40)||null;
 const embed=qs.get('embed')==='1'&&window.parent!==window;
 const tell=m=>{if(embed)try{parent.postMessage({type:'sabaii-study',...m},location.origin)}catch(e){}};
-if(embed)document.documentElement.classList.add('embed');
+if(embed){document.documentElement.classList.add('embed');if(qs.get('theme')==='dark')document.documentElement.dataset.theme='dark'}
 let a={},i=-1,sending=false,goingBack=false,adv=null;
 const screen=$('screen'),err=$('err'),next=$('next'),back=$('back'),bar=$('bar');
 function save(){try{localStorage.setItem(LS,JSON.stringify({a,i}))}catch(e){}}

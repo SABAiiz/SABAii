@@ -1,6 +1,7 @@
 // 0.57 หน้าโน้ตเต็มจอ (แทนกล่องพิมพ์เล็ก ๆ): แบบแอปโน้ตทั่วไป — เขียนแล้วบันทึกเอง ไม่ต้องกดบันทึก
 //   บรรทัด = ข้อความ หรือ ช่องติ๊ก (☐/☑) · รูปของงานอยู่แถวบน (แตะ = ดู/เปลี่ยน/ลบ) · พูดเป็นข้อความ
 //   เก็บเป็นข้อความธรรมดา: บรรทัดติ๊กขึ้นต้น "☐ " / "☑ " → เครื่องรุ่นเก่า/ห้องก็ยังอ่านออก
+import { createInk, inkPageOf, PENS } from './noteink.js';
 import { h, ic, toast, confirmBox, onBack, pushBack, dropBack } from '../ui/kit.js';
 import { app, S, task, subj, dueInfo, notesOf, urlOf } from './shared.js';
 import { pickImage, prepareImage } from './images.js';
@@ -46,7 +47,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   const rows = () => [...body.children];
   const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
   function row({ ck = false, on = false, text = '' } = {}) {
-    const ta = h('textarea.ned-t', { rows: 1, 'aria-label': ck ? 'รายการ' : 'โน้ต', enterkeyhint: 'enter' });
+    const ta = h('textarea.ned-t', { rows: 1, placeholder: ck ? 'รายการ' : '', 'aria-label': ck ? 'รายการ' : 'โน้ต', enterkeyhint: 'enter' });
     ta.value = text;
     const box = h('button.ned-ck', { type: 'button', tabindex: '-1', 'aria-label': 'ติ๊ก', onclick: () => { r.classList.toggle('on'); box.setAttribute('aria-pressed', String(r.classList.contains('on'))); changed(); } });
     const r = h('div.ned-r' + (ck ? '.ck' : '') + (on ? '.on' : ''), box, ta);
@@ -145,13 +146,26 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     focusAt(r); changed();
   }, html: CK_IC + '<span>รายการ</span>' });
   const phBtn = h('button.ned-tool', { type: 'button', onclick: addPhoto, html: PHOTO_IC + '<span>รูป</span>' });
+  // 0.89 เขียนมือบนหน้านี้เลย: สลับแถบล่างเป็นชุดปากกา · ลายมืออยู่ที่เดิมตอนพิมพ์ต่อ
+  const penBtn = h('button.ned-tool', { type: 'button', onclick: () => penMode(true), html: ic('edit') + '<span>เขียนมือ</span>' });
+  const UNDO = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>', RUB = UNDO.replace(/<path.*<\/svg>/, '<path d="M8.5 20H20M4.6 15.2l8.8-8.8a2 2 0 012.8 0l3.4 3.4a2 2 0 010 2.8L13 19.2a2.7 2.7 0 01-3.8 0l-4.6-4.6a2 2 0 010-2.8"/><path d="M9.5 10.3l6.2 6.2"/></svg>');
+  const inks = PENS.map((c, i) => h('button.ned-pen', { type: 'button', style: { '--pc': c }, 'aria-label': ['หมึกหลัก', 'หมึกฟ้า', 'หมึกแดง', 'หมึกเขียว'][i], onclick: () => { ink.pick(c); paintPens(); } }, h('i')));
+  const rubBtn = h('button.ned-pt', { type: 'button', 'aria-label': 'ยางลบ', html: RUB, onclick: () => { ink.erase(!ink.erasing); paintPens(); } }), unBtn = h('button.ned-pt', { type: 'button', 'aria-label': 'เลิกทำ', html: UNDO, onclick: () => ink.undo() });
+  const fullBtn = h('button.ned-pt', { type: 'button', 'aria-label': 'เปิดเต็มหน้าในสมุด', html: ic('expand'), onclick: async () => { await ink.flush(); const pg = ink.page; if (!pg) return toast('ลองเขียนก่อนหนึ่งเส้น แล้วเปิดเต็มหน้าได้'); try { const { openSketch } = await import('./sketch.js'); await close(); if (closed) openSketch(pg.book_id, pg.id, null, { stay: true }); } catch { toast('เปิดสมุดไม่สำเร็จ ลองอีกครั้ง'); } } });
+  const pens = h('div.ned-pens', { role: 'toolbar', 'aria-label': 'ปากกา' }, h('button.ned-kb', { type: 'button', onclick: () => penMode(false), html: UNDO.replace(/<path.*<\/svg>/, '<path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg>') + '<span>พิมพ์</span>' }), inks, rubBtn, unBtn, fullBtn);
+  function paintPens() { inks.forEach((b, i) => b.setAttribute('aria-pressed', String(!ink.erasing && ink.color === PENS[i]))); rubBtn.setAttribute('aria-pressed', String(ink.erasing)); unBtn.disabled = !ink.canUndo; }
+  function penMode(v) { if (v) { document.activeElement?.blur?.(); stopMic(); } ink.mode(v); page.classList.toggle('pen', v); hint(); paintPens(); if (!v) { const last = rows().at(-1); if (last) focusAt(last); } }
+  /** คำบอกบนหน้าว่าง: หายทันทีที่พิมพ์หรือเขียน */
+  function hint() { const r = rows(), one = r.length === 1 && !isCk(r[0]); r.forEach(x => { if (!isCk(x)) taOf(x).placeholder = ''; }); if (one && !ink?.count) taOf(r[0]).placeholder = ink?.on ? 'เขียนลงตรงไหนก็ได้' : 'พิมพ์หรือเขียนตรงนี้ได้เลย'; }
   const micBtn = h('button.ned-tool', { type: 'button', onclick: () => rec ? stopMic() : startMic(), html: ic('mic') + '<span>พูด</span>' });
   function paintTools() {
     ckBtn.setAttribute('aria-pressed', String(!!(cur?.isConnected && isCk(cur))));
     micBtn.setAttribute('aria-pressed', String(!!rec));
     micBtn.querySelector('span').textContent = rec ? 'หยุดฟัง' : 'พูด';
+    hint();
     const c = checkCount(value()); count.textContent = c ? `${c.done}/${c.n}` : ''; count.hidden = !c;
   }
+  let ink = null;
   const count = h('b.ned-count', { hidden: true });
   function startMic() {
     if (!speechSupported()) return toast('เครื่องนี้ใช้พูดไม่ได้ พิมพ์แทนนะ');
@@ -167,10 +181,12 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   const s = subj(t.subject_id), due = t.due_date ? dueInfo(t).text : '';
   const del = h('button.ned-ic', { type: 'button', 'aria-label': 'ลบโน้ตนี้', html: ic('trash'), onclick: async () => {
     const wrote = !!(value().trim() || (fresh && (ttl.value.trim() || notesOf(taskId).length)));
-    if (!wrote && !note) return close();
+    if (!wrote && !note && !ink.count) return close();
     // ลบเลย แล้วกด "เลิกทำ" ได้ · เก็บที่พิมพ์ล่าสุดก่อน = เลิกทำแล้วได้ครบ · ส่วนที่เกินขนาดคืนไม่ได้ → ยังถามก่อน
     if (extra() && !await confirmBox({ title: 'ลบโน้ตนี้?', body: `โน้ตยาวเกินที่เก็บได้ ถ้ากดเลิกทำจะได้คืนแค่ ${NOTE_MAX.toLocaleString()} ตัวแรก`, ok: 'ลบ', danger: true })) return;
+    const inkBack = !fresh && ink.count ? await ink.clear() : null;
     await close(false, true);
+    if (!fresh && inkBack) { const gone = note && await app.store.removeAttachment(note.id); app.refresh?.(); return toast('ลบโน้ตแล้ว', { label: 'เลิกทำ', run: async () => { if (gone) await app.store.restoreAttachment(gone).catch(() => {}); await inkBack(); app.refresh?.(); } }); }
     if (!fresh) return note && dropNote(note);
     await app.store.removeTask(taskId); // โน้ตใหม่จากปุ่ม ＋ = ทั้งการ์ดคือโน้ตนี้
     toast('ลบโน้ตแล้ว', { label: 'เลิกทำ', run: () => app.store.restoreTask(taskId) });
@@ -184,7 +200,11 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     const v = ttl.value.trim() || value().split('\n').map(l => l.replace(/^[☑☐]\s*/, '').trim()).find(Boolean) || '';
     if (v) { if (v !== t.title) await app.store.patchTask(taskId, { title: v.slice(0, 200) }); }
     else if (!notesOf(taskId).length) await app.store.removeTask(taskId);
+    else if (inkPageOf(taskId)) await app.store.patchTask(taskId, { title: 'โน้ตเขียนมือ' });
   };
+  // แผ่นที่เขียนได้ทั้งแผ่น: แตะตรงไหนก็พิมพ์ต่อได้ · ลายมือวางทับอยู่ข้างบน
+  const sheet = h('div.ned-sheet', body,
+    h('div.ned-tap', { 'aria-hidden': 'true', onclick: () => { const last = rows().at(-1); if (taOf(last).value) { const n = row({ ck: isCk(last) }); body.append(n); focusAt(n); } else focusAt(last); } }));
   const page = h('div', { id: 'ned', role: 'dialog', 'aria-modal': 'true', 'aria-label': `โน้ต · ${t.title}` },
     h('header.ned-top',
       h('button.ned-ic', { type: 'button', 'aria-label': 'กลับ', html: ic('back'), onclick: () => close() }),
@@ -193,10 +213,9 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     h('div.ned-scroll',
       fresh ? ttl : h('h1.ned-h', t.title),
       h('p.ned-meta', [s?.id ? s.name : '', due].filter(Boolean).join(' · ')),
-      strip, body,
-      h('div.ned-tap', { 'aria-hidden': 'true', onclick: () => { const last = rows().at(-1); if (taOf(last).value) { const n = row({ ck: isCk(last) }); body.append(n); focusAt(n); } else focusAt(last); } })),
+      strip, sheet),
     lim,
-    h('footer.ned-bar', ckBtn, phBtn, micBtn, count));
+    h('footer.ned-bar', h('div.ned-tools', ckBtn, penBtn, phBtn, micBtn, count), pens));
 
   // คีย์บอร์ดขึ้น → แถบเครื่องมืออยู่เหนือคีย์บอร์ด
   const vv = globalThis.visualViewport;
@@ -219,7 +238,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     if (fromPop !== true) dropBack('noteedit');
     vv?.removeEventListener('resize', kb); vv?.removeEventListener('scroll', kb);
     document.removeEventListener('keydown', onKey);
-    stopMic(); await flush(); await keepTitle().catch(() => {});
+    stopMic(); await flush(); await ink.close().catch(() => {}); await keepTitle().catch(() => {});
     page.classList.remove('in'); setTimeout(() => page.remove(), 220);
     if (open?.page === page) open = null;
   }
@@ -227,7 +246,8 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   document.body.append(page);
   pushBack({ noteedit: 1 });
   onBack(() => { if (closed) return false; close(true); return true; });
-  paintPhotos(); paintTools(); paintLimit(); kb();
+  ink = createInk({ taskId, box: sheet, scroller: page.querySelector('.ned-scroll'), onChange: () => { stamp.textContent = 'บันทึกแล้ว'; hint(); paintPens(); }, onPen: () => penMode(true) });
+  paintPhotos(); paintTools(); paintLimit(); paintPens(); kb();
   requestAnimationFrame(() => page.classList.add('in'));
   if (voice) startMic();
   else if (fresh) ttl.focus({ preventScroll: true });

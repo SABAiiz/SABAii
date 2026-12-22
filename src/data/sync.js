@@ -12,7 +12,7 @@ const bodyFile = id => `page-${id}.json`;
 const wirePageBody = body => body && { ...body, imgs: body.imgs.map(({ blob, ...image }) => image) };
 const TABLE = Object.fromEntries(Object.entries(KIND).map(([t, k]) => [k, t]));
 /** ค่าตั้งที่เป็นของเครื่องนี้เท่านั้น ไม่ส่งขึ้นบัญชี */
-export const LOCAL_PREFS = new Set(['seeded']);
+export const LOCAL_PREFS = new Set(['seeded', 'card_bg']);
 const PAGE = 500, BATCH = 200, MAX_ROW = 60_000; // MAX_ROW: เผื่อจาก check (pg_column_size(data) < 65536) ของตาราง items
 
 function mutationId() {

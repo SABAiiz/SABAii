@@ -50,7 +50,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
       all.forEach(x => { x.disabled = true; });
       label.textContent = `กำลังไปที่ ${name}…`;
       // 0.53.70 แอปแท้: Google ไม่ยอมให้เข้าสู่ระบบในตัวแอป → เปิดแผ่นเบราว์เซอร์ของระบบ แล้วเด้งกลับ app.sabaii://login
-      try { if (isNative) { await openSheet(await cloud.oauthUrl(id, NATIVE_RETURN)); reset(); } else location.assign(await cloud.oauthUrl(id, returnUrl())); }
+      try { if (isNative) { await openSheet(await cloud.oauthUrl(id, NATIVE_RETURN)); reset(); } else window.top.location.assign(await cloud.oauthUrl(id, returnUrl())); } // บนคอมแอปอยู่ในกรอบ (frame.js): Google ไม่ยอมเปิดในกรอบ → ไปทั้งหน้าต่าง
       catch (e) { say(e.message); reset(); }
     };
     b._reset = () => { label.textContent = `เข้าด้วย ${name}`; };
@@ -166,6 +166,6 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
 }
 
 export function hideLogin() {
-  document.getElementById('login')?.remove();
+  const box = document.getElementById('login'); if (box) { box.id = 'login-out'; box.classList.add('lg-out'); setTimeout(() => box.remove(), 260); } // 0.88 ค่อย ๆ จางออก
   document.documentElement.classList.remove('gated');
 }

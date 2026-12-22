@@ -600,10 +600,10 @@ async function rsvp(c, st) {
   c.going = (c.going || []).filter(id => id !== mine).concat(nv === 'going' ? [mine] : []);
   c.cant = Math.max(0, (c.cant || 0) - (was.status === 'cant' ? 1 : 0) + (nv === 'cant' ? 1 : 0));
   c.status = nv; rerender();
-  document.querySelectorAll('.rm-sheet .rm-rsvp button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains(nv === 'going' ? 'go' : nv === 'cant' ? 'no' : 'none')))); // แผ่นนัดที่เปิดค้างอยู่
+  document.querySelectorAll('.rm-sheet .rm-rsvp button, .sy-rsvp button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains(nv === 'going' ? 'go' : nv === 'cant' ? 'no' : 'none')))); // แผ่นนัดที่เปิดค้างอยู่
   if (!await call('room_card_set', { p_card: c.id, p_status: nv }, nv === 'going' ? 'ไปแน่ บอกเพื่อนแล้ว' : nv === 'cant' ? 'บอกแล้วว่าไปไม่ได้' : 'ยังไม่ตอบ')) {
     Object.assign(c, was); rerender();
-    document.querySelectorAll('.rm-sheet .rm-rsvp button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains(was.status === 'going' ? 'go' : was.status === 'cant' ? 'no' : 'none'))));
+    document.querySelectorAll('.rm-sheet .rm-rsvp button, .sy-rsvp button').forEach(b => b.setAttribute('aria-pressed', String(b.classList.contains(was.status === 'going' ? 'go' : was.status === 'cant' ? 'no' : 'none'))));
   }
   load(true);
 }

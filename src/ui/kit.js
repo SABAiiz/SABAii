@@ -123,7 +123,9 @@ export const glyph = (e, { tint = false } = {}) => {
 /** ไอคอนตามชื่อ (ยศ · ประเภทห้อง) เป็นชิ้นใส่ในข้อความ */
 export const icon = name => name ? h('span.gl', { 'aria-hidden': 'true', html: ic(name) }) : '';
 
+import { subjLogo } from './subject-icon.js';
 export { subjIcon, subjHit } from './subject-icon.js';
+export { subjLogo };
 
 // ภาพประกอบปุ่มเพิ่มงาน 4 แบบ · เส้นเข้ม = สีตัวอักษร พื้นขาว = สีแผ่น (ธีมมืดจะไม่หาย)
 const W = 'style="fill:var(--sheet-bg)" stroke="currentColor"';
@@ -215,8 +217,91 @@ export function floatLabel(el, label, cls = '') {
   el.setAttribute('aria-label', label);
   const l = h('span.fl-l', { 'aria-hidden': 'true' }, label);
   const box = h('div.fl' + (cls ? '.' + cls : ''), el, l);
+  if (el.tagName === 'TEXTAREA') el.addEventListener('scroll', () => box.classList.toggle('scr', el.scrollTop > 3), { passive: true });
   box.setLabel = t => { l.textContent = t; el.setAttribute('aria-label', t); };
   return box;
+}
+
+/* ---------- 0.88 เมาส์ลากแถบที่เลื่อนข้างได้ (แท็บกรอง ชิปวิชา รูปปก …) เหมือนใช้นิ้ว · ล้อเมาส์แนวตั้งยังเลื่อนหน้าเหมือนเดิม ---------- */
+const NO_PAN = 'input, textarea, select, canvas, [contenteditable], .nrow, .sws, .kl-card, .viewer, .sk-stage, #sk, #cam, .cp-stage';
+export function panTarget(from) {
+  for (let el = from; el && el !== document.body; el = el.parentElement) {
+    if (el.matches?.(NO_PAN)) return null;
+    if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return el;
+  }
+  return null;
+}
+addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button) return;
+  const el = panTarget(e.target); if (!el) return;
+  const x0 = e.clientX, l0 = el.scrollLeft; let on = false, last = x0, at = e.timeStamp, v = 0;
+  const move = m => {
+    const dx = m.clientX - x0; if (!on) { if (Math.abs(dx) < 6) return; on = true; el.classList.add('panning'); el.style.scrollSnapType = 'none'; }
+    v = (m.clientX - last) / Math.max(1, m.timeStamp - at); last = m.clientX; at = m.timeStamp; el.scrollLeft = l0 - dx; m.preventDefault();
+  };
+  const up = u => {
+    removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); if (!on) return;
+    el.classList.remove('panning'); const stop = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 60); // ลาก ≠ แตะ
+    const page = el.classList.contains('hb-track'), k = page ? Math.round((el.scrollLeft - Math.sign(v) * (Math.abs(v) > .25 ? el.clientWidth * .4 : 0)) / el.clientWidth) * el.clientWidth : el.scrollLeft - (u.timeStamp - at < 60 ? v * 160 : 0);
+    el.scrollTo({ left: k, behavior: calmMotion() ? 'auto' : 'smooth' }); setTimeout(() => { el.style.scrollSnapType = ''; }, 420);
+  };
+  addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+}, true);
+addEventListener('dragstart', e => { if (document.querySelector('.panning') || document.documentElement.dataset.dv) e.preventDefault(); }, true);
+
+/* ---------- 0.90 ในกรอบเครื่องบนคอม เมาส์ = นิ้ว: กดแล้วลากขึ้นลง = เลื่อนหน้า (เจ้าของ: "มันเลื่อนไม่ได้") · ปล่อยแล้วไหลต่อ ----------
+   เคารพ touch-action เหมือนนิ้ว: ชิ้นไหนจัดการการลากเอง (touch-action: none) จะไม่ยุ่ง */
+const NO_PAN_Y = 'input, textarea, select, canvas, [contenteditable], .viewer, .sk-stage, #sk, #cam, .cp-stage, #stage, .ned-sheet.inking';
+export function scrollerY(from, dy) {
+  for (let el = from; el && el !== document.body; el = el.parentElement) {
+    if (el.matches?.(NO_PAN_Y)) return null;
+    const cs = getComputedStyle(el); if (/none|pan-x/.test(cs.touchAction) && !/pan-y/.test(cs.touchAction)) return null;
+    if (/auto|scroll/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2 && (dy < 0 ? el.scrollTop < el.scrollHeight - el.clientHeight - 1 : el.scrollTop > 0)) return el;
+  }
+  return null;
+}
+let coast = 0;
+addEventListener('pointerdown', e => {
+  cancelAnimationFrame(coast); if (!document.documentElement.dataset.dv || e.pointerType !== 'mouse' || e.button) return;
+  const x0 = e.clientX, y0 = e.clientY; let el = null, y1 = 0, top = 0, last = y0, at = e.timeStamp, v = 0;
+  const off = () => { removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
+  const move = m => {
+    if (!el) {
+      const dx = m.clientX - x0, dy = m.clientY - y0; if (document.querySelector('.kl-ghost')) return off(); if (Math.hypot(dx, dy) < 11) return; // การ์ดถูกยกแล้ว = กำลังจัดลำดับ
+      if (Math.abs(dx) > Math.abs(dy) || !(el = scrollerY(e.target, dy))) return off();
+      y1 = m.clientY; top = el.scrollTop; document.body.classList.add('pan-y'); getSelection?.()?.removeAllRanges();
+    }
+    v = .6 * v + .4 * (m.clientY - last) / Math.max(1, m.timeStamp - at); last = m.clientY; at = m.timeStamp; el.scrollTop = top - (m.clientY - y1); m.preventDefault();
+  };
+  const up = u => {
+    off(); if (!el) return; document.body.classList.remove('pan-y');
+    const stop = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 60); // ลาก ≠ แตะ
+    if (u.timeStamp - at > 70 || calmMotion()) return; let t0 = performance.now();
+    const go = t => { const dt = Math.min(40, t - t0); t0 = t; el.scrollTop -= v * dt; v *= Math.exp(-dt / 325); if (Math.abs(v) > .03 && el.isConnected) coast = requestAnimationFrame(go); }; coast = requestAnimationFrame(go);
+  };
+  addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+}, true);
+// 0.90 เลื่อนลงแล้ว เนื้อหาจางหายใต้นาฬิกา (เดิมตัวหนังสือซ้อนกับเวลา)
+addEventListener('scroll', e => { const p = e.target; if (p.id === 'page') p.classList.toggle('under', p.scrollTop > 24); }, { capture: true, passive: true });
+
+/* ---------- 0.88 ออกจากหน้า = หน้าเก่าเลื่อนออกทางขวา หน้าเดิมกลับเข้ามา (เจ้าของ: "ทำอนิเมชั่นตอนออกในทุกการออก") ---------- */
+const DEPTH = hash => { const p = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean); return !p.length || (p.length === 1 && /^(home|tasks|room|me)$/.test(p[0])) ? 0 : p.length > 1 ? p.length : 1; };
+const trail = [typeof location === 'undefined' ? '' : location.hash];
+/** จาก → ไป นับเป็น "ออก" ไหม (จำเส้นทางไว้: ย้อนไปหน้าก่อน หรือขึ้นไปชั้นที่ตื้นกว่า) */
+export function isExit(to, path = trail) {
+  const from = path.at(-1); if (from === to) return false;
+  const back = path.length > 1 && path.at(-2) === to && DEPTH(from) > 0, out = back || DEPTH(to) < DEPTH(from);
+  if (back) path.pop(); else { path.push(to); if (path.length > 40) path.shift(); }
+  return out;
+}
+export function exitSwap(render) {
+  const root = document.documentElement;
+  if (!isExit(location.hash) || !document.startViewTransition || document.hidden || calmMotion() || root.classList.contains('theme-swap')) return render();
+  root.classList.add('nav-out'); let did = false; const run = () => { if (!did) { did = true; render(); } };
+  const t = document.startViewTransition(run); setTimeout(() => { if (!did) { t.skipTransition(); run(); } }, 400);
+  // ระหว่างเล่นท่า หน้าจริงถูกภาพบัง แตะแล้วไม่โดนปุ่ม → จบท่าทันที แล้วส่งการแตะต่อให้ปุ่มตรงนั้น (แตะเร็ว ๆ ต้องติดทุกครั้ง)
+  const end = t.finished.catch(() => {}), tap = c => { if (c.target !== root) return; c.stopPropagation(); t.skipTransition(); end.then(() => document.elementFromPoint(c.clientX, c.clientY)?.closest('button, a, input, label')?.click()); };
+  addEventListener('click', tap, true); t.ready.catch(() => {}); end.then(() => { removeEventListener('click', tap, true); root.classList.remove('nav-out'); });
 }
 
 /* ---------- 0.57.14 ปัดแถว (มีปุ่มปกติที่ทำอย่างเดียวกันเสมอ) ---------- */
@@ -351,17 +436,26 @@ function smoothHeight(box) {
 }
 
 /* ---------- 0.57.31 สลับธีม: สีใหม่กวาดเป็นวงจากจุดที่แตะ ---------- */
-/** at = ปุ่มที่แตะ · เบราว์เซอร์ไม่รองรับ/ลดการเคลื่อนไหว/ชุดสีมืดยังโหลดไม่เสร็จ = เปลี่ยนทันที */
+/** at = ปุ่มที่แตะ หรือกรอบของปุ่ม · เบราว์เซอร์ไม่รองรับ/ลดการเคลื่อนไหว/ชุดสีมืดยังโหลดไม่เสร็จ = เปลี่ยนทันที */
+let wipeNo = 0;
 export function themeWipe(at, change) {
-  const root = document.documentElement, r = at?.getBoundingClientRect?.();
-  if (!document.startViewTransition || calmMotion() || document.hidden || !r?.width || !document.getElementById('dark-css')?.sheet) return change();
+  const root = document.documentElement, r = at?.getBoundingClientRect?.() || at;
+  if (!document.startViewTransition || calmMotion() || document.hidden || !r?.width || !['dark-css', 'glass-css'].every(id => document.getElementById(id)?.sheet)) return change();
   const x = r.left + r.width / 2, y = r.top + r.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  root.classList.add('theme-swap');
+  const no = ++wipeNo, soft = Math.round(R * .22); // ขอบวงจางกว้างเท่านี้ (0.83.3 เดิมขอบคม)
+  root.classList.add('theme-swap'); root.style.setProperty('--tw-x', x + 'px'); root.style.setProperty('--tw-y', y + 'px'); root.style.setProperty('--tw-s', soft + 'px');
   let did = false; const run = () => { if (!did) { did = true; change(); } };
   const t = document.startViewTransition(run);
   setTimeout(() => { if (!did) { t.skipTransition(); run(); } }, 500); // เบราว์เซอร์ไม่วาดเฟรม (แท็บอยู่ข้างหลัง) = เปลี่ยนเลย ไม่ค้าง
-  t.ready.then(() => root.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
-  t.finished.finally(() => root.classList.remove('theme-swap'));
+  t.ready.then(() => {
+    const on = { duration: 680, easing: 'cubic-bezier(.45,.05,.2,1)', fill: 'both', pseudoElement: '::view-transition-new(root)' };
+    root.animate({ '--tw': ['0px', `${Math.ceil(R + soft)}px`] }, on); // วงสีใหม่กวาดออกจากปุ่ม
+    root.animate({ transform: ['scale(1.035)', 'none'], transformOrigin: [`${x}px ${y}px`, `${x}px ${y}px`] }, { ...on, easing: EASE }); // หน้าใหม่ค่อย ๆ เข้าที่
+  }).catch(() => {});
+  // ระหว่างกวาด หน้าจริงถูกภาพบังอยู่ แตะแล้วไม่โดนปุ่ม → จบท่าทันที แล้วส่งการแตะต่อให้ปุ่มตรงนั้น
+  const tap = e => { if (e.target !== root) return; e.stopPropagation(); t.skipTransition(); t.finished.finally(() => document.elementFromPoint(e.clientX, e.clientY)?.closest('button, a, input, label')?.click()); };
+  addEventListener('click', tap, true);
+  t.finished.finally(() => { removeEventListener('click', tap, true); if (no === wipeNo) { root.classList.remove('theme-swap'); for (const k of ['x', 'y', 's']) root.style.removeProperty('--tw-' + k); } }); // แตะซ้อนเร็ว ๆ = รอบเก่าไม่ถอดของรอบใหม่
 }
 
 /* ---------- 0.57.30 ตัวเลขหมุน + ตัวหนังสือถอดรหัส · เนื้อความจริงอยู่ในหน้าเสมอ ท่าวาดทับด้วย CSS (โปรแกรมอ่านจอ/คัดลอก = ค่าจริง) ---------- */
@@ -577,7 +671,8 @@ export function inkOf(color = '#69778F') {
   for (let k = .95; k > 0; k -= .05) { const ink = c.map(v => v * k); if (ratio(ink, bg) >= 4.5) return toHex(ink); }
   return '#000000';
 }
-export const badge = s => h('span.badge', { style: { background: tintOf(s), color: inkOf(s?.color || '#69778F'), '--bc': s?.color || '#69778F' }, 'aria-hidden': 'true' }, shortOf(s));
+/** 0.87 ป้ายวิชา = โลโก้ (เดิมตัวย่อ "ฟิส" "ชีวะ") · ชื่อวิชาเต็มอยู่ในบรรทัดเล็กข้าง ๆ เสมอ */
+export const badge = s => h('span.badge.slogo' + (s?.id ? '' : '.none'), { style: { '--bc': s?.color || '#69778F' }, 'aria-hidden': 'true', html: s?.id ? subjLogo(s) : ic('tasks') });
 
 /* ---------- 0.52 ตัวบอก "กำลังรอ" ชุดเดียวทั้งแอป (เจ้าของส่งภาพ 8 แบบมา) ----------
    ใช้เฉพาะที่แอปรอของจริง (เครือข่าย กล้อง การซิงก์) · ทุกแบบมีข้อความให้โปรแกรมอ่านจอ · ลดการเคลื่อนไหว = นิ่ง */
