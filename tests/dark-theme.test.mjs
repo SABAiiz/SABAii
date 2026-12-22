@@ -41,8 +41,7 @@ test('sticky page headers have exactly the page colour in the dark, in every rul
   for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const one of sel.split(',')) {
     if (!/\.(me3-sethead|pf-head|kl-head|pf-tabs)$/.test(one.trim())) continue;
     const bg = body.match(/background:\s*([^;]+)/)?.[1].trim(); if (!bg || bg === 'none') continue;
-    if (bg.startsWith('rgba(14,29,64')) continue; // 0.82 กระจกเบลอทับของที่เลื่อนผ่าน (dark-glass.css) สีเดียวกันทุกหน้า
-    seen++; if (bg !== '#091229') bad.push(one.trim() + ' → ' + bg);
+    seen++; if (!['#091229', '#102249', '#153064'].includes(bg) && !bg.startsWith('linear-gradient(180deg, #102249 76%')) bad.push(one.trim() + ' → ' + bg);
   }
   for (const part of ['#page > .rs-hd.dk { background: #091229', '.rm2-ph:not(.has) { background: #091229']) assert.ok(css.includes(part), part + ' (room settings header, room cover without a photo)');
   assert.ok(seen >= 4, 'header rules were found: ' + seen); assert.deepEqual(bad, []);
@@ -55,7 +54,7 @@ test('grey blocks turn into glass, colours that mean something stay', () => {
   for (const c of ['#0A6CF1', '#E2453A', '#2A2000']) assert.equal(glassify(`.a { background: ${c}; }`), `.a { background: ${c}; }`);
 });
 test('no page or card is left as a solid grey block in the built dark theme', () => {
-  assert.deepEqual(build().match(/background(?:-color)?: #(?:13161D|1E2128|080A10)\b/g), null); assert.match(build(), /--scene: url\("data:image\/webp/);
+  assert.deepEqual(build().match(/background(?:-color)?: #(?:13161D|1E2128|080A10)\b/g), null); assert.match(build(), /--scene: url\("data:image\/svg\+xml/);
 });
 
 // 0.83 ธีมมืดจากธีมสว่าง + ธีมกระจกแยกไฟล์
@@ -92,4 +91,8 @@ test('light theme: a picked day that is today, a picked friend and the LINE labe
   const css = readFileSync('src/styles/app.css', 'utf8');
   assert.ok(css.indexOf('.cal-d.today[aria-pressed="true"] { color: #fff; }') > css.lastIndexOf('.cal-d.today { color:'));
   assert.match(css, /\.rm-owners-pick button\[aria-pressed="true"\] \{ background: var\(--ink\); color: #fff; \}/); assert.match(css, /\.qr-btn > \.qr-line \{ color: #fff; \}/);
+});
+test('glass: the backdrop starts in the header colour, lines are light, and the bar above matches', () => {
+  const css = build(), svg = readFileSync('scripts/dark-scene.svg', 'utf8'); assert.match(svg, /<stop offset="0" stop-color="#102249"\/><stop offset="\.1" stop-color="#102249"\/>/); assert.match(css, /%23102249/); assert.match(readFileSync('src/arrive.js', 'utf8'), /glass \? '#102249'/);
+  assert.match(css, /\.list-btn \{ border-bottom-color: rgba\(255,255,255,\.13\); \}/);
 });

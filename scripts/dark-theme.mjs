@@ -152,8 +152,9 @@ export function glassify(css) {
     .replace(/(background(?:-color)?): (#[0-9A-F]{6})(?=\s*(?:!important)?\s*[;}])/g, (m, p, c) => c === '#13161D' ? `${p}: var(--g1${p === 'background' ? '' : 'c'})` : c === '#1E2128' ? `${p}: var(--g2)` : grey(c) ? `${p}: ${grey(c)}` : m)
     .replace(/(--(?:bg|surface|kl-surf|sb|lb-2|n-2bg|n-track)-b): #(13161D|1E2128)/g, (m, v, c) => `${v}: var(--g${c === '13161D' ? '1c' : '2'})`)
     .replace(/(--(?!pp|paper|n-paper|n-sheet|n-chrome|n-finink|n-1ink|sheet|nb-bg|stage|app-bg|page)[\w-]+-b): (#[0-9A-F]{6})(?=\s*[;}])/g, (m, v, c) => grey(c) ? `${v}: ${grey(c)}` : m)
-    .replace(/((?:^|[;{ ])(?:color|--[\w-]+-f)): (#[0-9A-F]{6})(?=\s*(?:!important)?\s*[;}])/g, (m, p, c) => { const [r, g, b] = parse(c), [L, C] = toLch(r, g, b); return C < .035 && L > .6 && L < .86 ? `${p}: ${out(fromLch(Math.min(.88, L + .075), .022, NAVY))}` : m; }) // ตัวหนังสือรอง: สว่างขึ้นหนึ่งขั้น เพราะพื้นกระจกสว่างกว่าดำ
+    .replace(/((?:^|[;{ ])(?:color|--[\w-]+-f)): (#[0-9A-F]{6})(?=\s*(?:!important)?\s*[;}])/g, (m, p, c) => { const [r, g, b] = parse(c), [L, C] = toLch(r, g, b); return C < .035 && L > .6 && L < .86 ? `${p}: ${out(fromLch(Math.min(.9, L + .1), .022, NAVY))}` : m; }) // ตัวหนังสือรอง: สว่างขึ้นหนึ่งขั้น เพราะพื้นกระจกสว่างกว่าดำ
     .replace(/color-mix\(in srgb, (var\(--[\w-]+(?:, #[0-9A-Fa-f]{6})?\)) (\d+)%, #13161D\)/g, (m, v, n) => `color-mix(in srgb, ${v} ${Math.min(46, +n + 12)}%, rgba(255,255,255,.07))`)
+    .replace(/((?:^|[;{ ])(?:border(?:-[a-z]+)*|box-shadow|--[\w-]+-s): )([^;{}]+)/gm, (m, p, v) => p + v.replace(/#(?:1[C-F]|20)2[0-9A-F][23][0-9A-F]\b/g, 'rgba(255,255,255,.13)')) // 0.84.1 เส้นคั่นและขอบ: เทาเข้มบนพื้นที่สว่างขึ้น = เส้นดำ → ขาวจางแบบขอบกระจก
     .replace(/#13161D/g, '#142040').replace(/#1E2128/g, '#1C2A4D').replace(/#080A10/g, '#091229').replace(/rgba\(8,10,16,/g, 'rgba(9,18,41,').replace(/rgba\(19,22,29,/g, 'rgba(20,32,64,');
 }
 /** 0.83 ธีมมืดที่ปรับจากธีมสว่าง (เจ้าของ: "เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด"): รูปแบบเดิมทุกอย่าง (ไล่สีหัวหน้า เงานุ่ม กล่องพาสเทล) แค่มืดลง โทนกรมท่า ไม่ดำสนิท

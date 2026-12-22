@@ -16,7 +16,7 @@
     function fit() {
       var W = innerWidth, H = innerHeight, k = kind(), bare = W < 560 || H < 480, w, h, s = 1, edge = k === 'tablet' ? 18 : 11, room = 14 + edge;
       root.classList.toggle('dv-bare', bare); dev.dataset.kind = k;
-      if (bare) { dev.style.cssText = ''; return; }
+      if (bare) { ['width', 'height', 'left', 'top', 'transform'].forEach(function (p) { dev.style[p] = ''; }); return; }
       if (k === 'tablet') { // แนวไหนได้ใหญ่กว่า ใช้แนวนั้น
         var fits = function (a, b) { return Math.min(1, (W - 2 * room) / a, (H - 2 * room) / b); }, land = fits(1180, 820), port = fits(820, 1180);
         w = land >= port ? 1180 : 820; h = land >= port ? 820 : 1180; s = Math.max(land, port);
@@ -44,11 +44,13 @@
 
     // ตั้งค่าในกรอบเปลี่ยน (เก็บใน localStorage) → กรอบเปลี่ยนตาม
     addEventListener('storage', function (e) {
-      if (e.key === 'sabaii.theme' || e.key === null) window.sabaiiTheme.apply();
+      if (e.key === 'sabaii.theme' || e.key === null) { window.sabaiiTheme.apply(); tint(); }
       if (e.key === KEY || e.key === null) { fit(); if (dev.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) dev.animate([{ opacity: 0, scale: .96 }, { opacity: 1, scale: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
     });
     addEventListener('resize', fit); addEventListener('focus', function () { if (document.activeElement !== fr) fr.focus(); });
-    fit(); clock();
+    // แถบเวลา = สีเดียวกับยอดหน้าของธีม (arrive.js ใส่ไว้ใน theme-color)
+    function tint() { dev.style.backgroundColor = root.dataset.theme === 'dark' ? document.querySelector('meta[name="theme-color"]').content : ''; }
+    fit(); clock(); tint();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
