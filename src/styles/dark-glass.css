@@ -96,3 +96,5 @@ html[data-size="tablet"] #sheet.full { background: var(--scene) 100% 0 / 100vw 1
 body.note-mode:not(.focus-on) .grab, body.note-mode:has(.empty-note) .grab { background: none; } body.note-mode #sheet:has(.empty-note):not(.full) { background: #22397A !important; box-shadow: var(--rim), 0 -20px 40px -20px rgba(0,0,0,.8); }
 /* 0.89 แผงในสมุดลอยบนกระดาษขาว → พื้นต้องทึบ (เดิมใสจนตัวหนังสือขาวจมกระดาษ) */
 .sk-ins, .sk-menu, .sk-pages, .sk-lay, .sk-memo-pick { background: #182A56 !important; box-shadow: var(--rim), 0 28px 60px -22px rgba(0,0,0,.8) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } .sk-ins-shapes button, .sk-ins-imgs button, .sk-ins-text { background: rgba(255,255,255,.1); }
+/* 0.90 ใต้นาฬิกาตอนเลื่อน: พื้นกระจกใสเกินไป ตัวหนังสือทะลุ → สีเดียวกับยอดฉากหลัง ไล่จางลง (ไม่มีขอบแถบ) */
+#page.under::before { z-index: 6; height: calc(var(--safe-t) * 1.5); background: linear-gradient(#10214A 60%, rgba(16,33,74,0)); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask: none; mask: none; }
