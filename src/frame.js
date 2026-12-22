@@ -6,7 +6,7 @@
 (function () {
   var root = document.documentElement, DAY = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   // w,h = จอ · min = เตี้ยสุดก่อนเริ่มย่อทั้งเครื่อง · rim = ขอบดำ + ขอบโลหะ (ต้องตรงกับ --bz + --mt ใน app.css)
-  var SPEC = { ios: { w: 402, h: 874, min: 760, rim: 16 }, android: { w: 412, h: 892, min: 760, rim: 12 }, tablet: { w: 834, h: 1194, rim: 28 } };
+  var SPEC = { ios: { w: 402, h: 874, min: 760, rim: 16 }, android: { w: 412, h: 892, min: 760, rim: 12 }, tablet: { w: 768, h: 1024, rim: 22, max: 1.3 } };
   var ICONS = '<svg viewBox="0 0 18 12" width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>'
     + '<svg viewBox="0 0 17 12" width="17" height="12"><path d="M8.5 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.3A10.6 10.6 0 0 0 8.5.4C5.7.4 3.1 1.5 1.1 3.4l1.2 1.3a8.9 8.9 0 0 1 6.2-2.5Zm0 4c1.3 0 2.5.5 3.4 1.3l1.3-1.3a6.9 6.9 0 0 0-9.4 0l1.3 1.3c.9-.8 2.1-1.3 3.4-1.3Zm0 3.7c-.6 0-1.1.2-1.5.6l1.5 1.5 1.5-1.5c-.4-.4-.9-.6-1.5-.6Z"/></svg>'
     + '<svg viewBox="0 0 26 12" width="26" height="12"><rect x=".5" y=".5" width="22" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".45"/><rect x="2" y="2" width="19" height="8" rx="2.2"/><path d="M24 4v4c.8-.3 1.4-1.1 1.4-2S24.8 4.3 24 4Z" opacity=".5"/></svg>';
@@ -22,14 +22,14 @@
     fit(); fr.src = location.pathname + location.search + location.hash; body.append(dev);
 
     function fit() {
-      var W = innerWidth, H = innerHeight, k = kind(), S = SPEC[k], bare = W < 560 || H < 480, w = S.w, h = S.h, s = 1, room = 12 + S.rim;
+      var W = innerWidth, H = innerHeight, k = kind(), S = SPEC[k], bare = W < 560 || H < 480, w = S.w, h = S.h, s = 1, room = (k === 'tablet' ? 8 : 12) + S.rim;
       root.classList.toggle('dv-bare', bare); dev.dataset.kind = k; root.dataset.dv = bare ? 'bare' : k; tell();
       if (bare) { dev.removeAttribute('data-land'); dev.style.cssText = ''; return; }
-      var fits = function (a, b) { return Math.min(1, (W - 2 * room) / a, (H - 2 * room) / b); };
+      var fits = function (a, b) { return Math.min(S.max || 1, (W - 2 * room) / a, (H - 2 * room) / b); };
       if (k === 'tablet') { var land = fits(h, w) >= fits(w, h); if (land) { w = S.h; h = S.w; } dev.toggleAttribute('data-land', land); } // แนวไหนได้ใหญ่กว่า ใช้แนวนั้น
       else { dev.removeAttribute('data-land'); h = Math.max(S.min, Math.min(h, H - 2 * room)); }
       s = fits(w, h);
-      dev.style.width = w + 'px'; dev.style.height = h + 'px'; dev.style.left = Math.round((W - w * s) / 2) + 'px'; dev.style.top = Math.round((H - h * s) / 2) + 'px'; dev.style.transform = s < 1 ? 'scale(' + s.toFixed(4) + ')' : '';
+      dev.style.width = w + 'px'; dev.style.height = h + 'px'; dev.style.left = Math.round((W - w * s) / 2) + 'px'; dev.style.top = Math.round((H - h * s) / 2) + 'px'; dev.style.transform = s !== 1 ? 'scale(' + s.toFixed(4) + ')' : '';
     }
     function tell() { try { fr.contentDocument.documentElement.dataset.dv = root.dataset.dv; } catch (e) {} }
     function clock() { var d = new Date(); time.textContent = d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); time.dataset.day = DAY[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; setTimeout(clock, 60500 - d.getSeconds() * 1000); }

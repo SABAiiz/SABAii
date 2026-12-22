@@ -46,7 +46,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   const rows = () => [...body.children];
   const grow = ta => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
   function row({ ck = false, on = false, text = '' } = {}) {
-    const ta = h('textarea.ned-t', { rows: 1, 'aria-label': ck ? 'รายการ' : 'โน้ต', enterkeyhint: 'enter' });
+    const ta = h('textarea.ned-t', { rows: 1, placeholder: ck ? 'รายการ' : '', 'aria-label': ck ? 'รายการ' : 'โน้ต', enterkeyhint: 'enter' });
     ta.value = text;
     const box = h('button.ned-ck', { type: 'button', tabindex: '-1', 'aria-label': 'ติ๊ก', onclick: () => { r.classList.toggle('on'); box.setAttribute('aria-pressed', String(r.classList.contains('on'))); changed(); } });
     const r = h('div.ned-r' + (ck ? '.ck' : '') + (on ? '.on' : ''), box, ta);
@@ -145,11 +145,16 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     focusAt(r); changed();
   }, html: CK_IC + '<span>รายการ</span>' });
   const phBtn = h('button.ned-tool', { type: 'button', onclick: addPhoto, html: PHOTO_IC + '<span>รูป</span>' });
+  // 0.88 เขียนด้วยมือ: เก็บที่พิมพ์ไว้ก่อน แล้วเปิดหน้ากระดาษของงานนี้ (สมุดเดิม) · กลับมา = หน้ากระดาษเป็นโน้ตของงาน
+  const penBtn = h('button.ned-tool', { type: 'button', onclick: async () => {
+    try { const { writeForTask } = await import('./sketch.js'); if (fresh && !ttl.value.trim() && !value().trim()) ttl.value = 'โน้ตเขียนมือ'; await close(); if (!closed) return; const now = task(taskId); if (now) writeForTask(now); } catch { toast('เปิดหน้ากระดาษไม่สำเร็จ ลองอีกครั้ง'); }
+  }, html: ic('edit') + '<span>เขียนมือ</span>' });
   const micBtn = h('button.ned-tool', { type: 'button', onclick: () => rec ? stopMic() : startMic(), html: ic('mic') + '<span>พูด</span>' });
   function paintTools() {
     ckBtn.setAttribute('aria-pressed', String(!!(cur?.isConnected && isCk(cur))));
     micBtn.setAttribute('aria-pressed', String(!!rec));
     micBtn.querySelector('span').textContent = rec ? 'หยุดฟัง' : 'พูด';
+    const r1 = rows(); r1.forEach((r, i) => { if (!isCk(r)) taOf(r).placeholder = i === 0 && r1.length === 1 ? 'แตะแล้วเขียนโน้ตตรงนี้' : ''; }); // 0.88 เดิมหน้าว่างเปล่า ไม่รู้ว่าเขียนตรงไหน
     const c = checkCount(value()); count.textContent = c ? `${c.done}/${c.n}` : ''; count.hidden = !c;
   }
   const count = h('b.ned-count', { hidden: true });
@@ -196,7 +201,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
       strip, body,
       h('div.ned-tap', { 'aria-hidden': 'true', onclick: () => { const last = rows().at(-1); if (taOf(last).value) { const n = row({ ck: isCk(last) }); body.append(n); focusAt(n); } else focusAt(last); } })),
     lim,
-    h('footer.ned-bar', ckBtn, phBtn, micBtn, count));
+    h('footer.ned-bar', ckBtn, penBtn, phBtn, micBtn, count));
 
   // คีย์บอร์ดขึ้น → แถบเครื่องมืออยู่เหนือคีย์บอร์ด
   const vv = globalThis.visualViewport;

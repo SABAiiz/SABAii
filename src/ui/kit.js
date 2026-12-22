@@ -222,6 +222,51 @@ export function floatLabel(el, label, cls = '') {
   return box;
 }
 
+/* ---------- 0.88 เมาส์ลากแถบที่เลื่อนข้างได้ (แท็บกรอง ชิปวิชา รูปปก …) เหมือนใช้นิ้ว · ล้อเมาส์แนวตั้งยังเลื่อนหน้าเหมือนเดิม ---------- */
+const NO_PAN = 'input, textarea, select, canvas, [contenteditable], .nrow, .sws, .kl-card, .viewer, .sk-stage, #sk, #cam, .cp-stage';
+export function panTarget(from) {
+  for (let el = from; el && el !== document.body; el = el.parentElement) {
+    if (el.matches?.(NO_PAN)) return null;
+    if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return el;
+  }
+  return null;
+}
+addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse' || e.button) return;
+  const el = panTarget(e.target); if (!el) return;
+  const x0 = e.clientX, l0 = el.scrollLeft; let on = false, last = x0, at = e.timeStamp, v = 0;
+  const move = m => {
+    const dx = m.clientX - x0; if (!on) { if (Math.abs(dx) < 6) return; on = true; el.classList.add('panning'); el.style.scrollSnapType = 'none'; }
+    v = (m.clientX - last) / Math.max(1, m.timeStamp - at); last = m.clientX; at = m.timeStamp; el.scrollLeft = l0 - dx; m.preventDefault();
+  };
+  const up = u => {
+    removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); if (!on) return;
+    el.classList.remove('panning'); const stop = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 60); // ลาก ≠ แตะ
+    const page = el.classList.contains('hb-track'), k = page ? Math.round((el.scrollLeft - Math.sign(v) * (Math.abs(v) > .25 ? el.clientWidth * .4 : 0)) / el.clientWidth) * el.clientWidth : el.scrollLeft - (u.timeStamp - at < 60 ? v * 160 : 0);
+    el.scrollTo({ left: k, behavior: calmMotion() ? 'auto' : 'smooth' }); setTimeout(() => { el.style.scrollSnapType = ''; }, 420);
+  };
+  addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+}, true);
+addEventListener('dragstart', e => { if (document.querySelector('.panning')) e.preventDefault(); }, true);
+
+/* ---------- 0.88 ออกจากหน้า = หน้าเก่าเลื่อนออกทางขวา หน้าเดิมกลับเข้ามา (เจ้าของ: "ทำอนิเมชั่นตอนออกในทุกการออก") ---------- */
+const DEPTH = hash => { const p = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean); return !p.length || (p.length === 1 && /^(home|tasks|room|me)$/.test(p[0])) ? 0 : p.length > 1 ? p.length : 1; };
+const trail = [typeof location === 'undefined' ? '' : location.hash];
+/** จาก → ไป นับเป็น "ออก" ไหม (จำเส้นทางไว้: ย้อนไปหน้าก่อน หรือขึ้นไปชั้นที่ตื้นกว่า) */
+export function isExit(to, path = trail) {
+  const from = path.at(-1); if (from === to) return false;
+  const back = path.length > 1 && path.at(-2) === to && DEPTH(from) > 0, out = back || DEPTH(to) < DEPTH(from);
+  if (back) path.pop(); else { path.push(to); if (path.length > 40) path.shift(); }
+  return out;
+}
+export function exitSwap(render) {
+  const root = document.documentElement;
+  if (!isExit(location.hash) || !document.startViewTransition || document.hidden || calmMotion() || root.classList.contains('theme-swap')) return render();
+  root.classList.add('nav-out'); let did = false; const run = () => { if (!did) { did = true; render(); } };
+  const t = document.startViewTransition(run); setTimeout(() => { if (!did) { t.skipTransition(); run(); } }, 400);
+  t.ready.catch(() => {}); t.finished.catch(() => {}).finally(() => root.classList.remove('nav-out'));
+}
+
 /* ---------- 0.57.14 ปัดแถว (มีปุ่มปกติที่ทำอย่างเดียวกันเสมอ) ---------- */
 let swRow = null, swOn = false;
 /** กำลังปัดแถวอยู่ = แผ่นหน้าแรกต้องไม่ขยับตามนิ้ว (event ถึงแถวก่อนถึง window) */

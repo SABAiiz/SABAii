@@ -166,6 +166,6 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
 }
 
 export function hideLogin() {
-  document.getElementById('login')?.remove();
+  const box = document.getElementById('login'); if (box) { box.id = 'login-out'; box.classList.add('lg-out'); setTimeout(() => box.remove(), 260); } // 0.88 ค่อย ๆ จางออก
   document.documentElement.classList.remove('gated');
 }

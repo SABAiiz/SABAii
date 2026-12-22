@@ -3351,6 +3351,22 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me10-door .mi { background: var(--mb); color: color-mix(in oklab, var(--mc) 58%, #FFFFFF); }
 .badge.slogo { background: var(--bc); background: oklch(from var(--bc) min(l, .71) c h); color: #fff !important; }
 .badge.slogo.none { background: #626365; }
+#login-out { background: var(--app-bg-b); }
+.cal-d .cal-n { background: #2C2D2F; color: #A3C6FD; }
+.cal-d .cal-n.late { background: #323335; color: #FD8F81; }
+.cal-d[aria-pressed="true"] .cal-n, .cal-d[aria-pressed="true"] .cal-n.late { background: rgba(255,255,255,.26); color: #fff; }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo .nblur { background: var(--src) center / cover; filter: blur(34px) brightness(.55) saturate(1.2); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo { background: #101012; }
+.hb-cell p { color: var(--kl-sub-f); }
+.hb-cell em { color: #A3C6FD; }
+.ned-t::placeholder { color: var(--text-2-f); }
+.me6-pro.has-bg { background: linear-gradient(180deg, rgba(0,0,0,0.46), rgba(0,0,0,0.8)), var(--cbg) center / cover; color: #fff; }
+.me6-pro.has-bg :is(.me5-name, .me6-since) { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,0.405); }
+.me6-pro.has-bg .me6-pen { background: rgba(0,0,0,0.68); color: #fff; box-shadow: none; }
+.me6-pro.has-bg .me6-cls { background: rgba(0,0,0,0.68); color: #fff; }
+.me6-pro.has-bg .me5-av { box-shadow: 0 0 0 3px rgba(255,255,255,0.09); }
+.empty-note b { color: var(--ink-f); }
+.empty-note p { color: var(--text-f); }
 html.dv-on, html.dv-on body { background: #DFE6F2; }
 html.dv-on[data-theme="dark"], html.dv-on[data-theme="dark"] body { background: #262729; }
 .dv { --metal-b: #A9AFBC; --metal-f: #A9AFBC; --metal-s: #A9AFBC; --metal-l: #A9AFBC; --metal: var(--metal-l); box-shadow: 0 0 0 var(--bz) #070708, 0 0 0 calc(var(--bz) + 1px) #2E2F31, 0 0 0 calc(var(--bz) + var(--mt)) var(--metal-l), 0 30px 56px -16px rgba(9,18,45,.55); }
@@ -3537,6 +3553,11 @@ body[data-rv="a"] .rm-card.hidden { box-shadow: var(--card-shadow); } body[data-
 .rm-j0go { background: #0A6CF1; } .rm-pk.pk-cam > small { color: #fff; }
 .rm-search input::placeholder { color: #A9B5CE; } .rm-seg.rm-cnotify { --seg-on-b: #1A7A4E; }
 .rm-q.rm-add.off { background: #4B4C4E; color: #A9B5CE; }
+/* ---- 0.88 ---- */
+.cal-d .cal-n { background: rgba(90,150,255,.24); color: #BFD8FF; } .cal-d .cal-n.late { background: rgba(255,105,92,.24); color: #FFC1BA; } .cal-d[aria-pressed="true"] .cal-n, .cal-d[aria-pressed="true"] .cal-n.late { background: rgba(255,255,255,.28); color: #fff; }
+.hb-cell p { color: #C3C8D2; } .hb-cell em { color: #9CC4FF; }
+.pk.show { background: rgba(0,0,0,.62); }
+body.note-mode #sheet:has(.empty-note):not(.full) { background: #29292B; } body.note-mode:has(.empty-note) .grab { background: none; } .empty-note b { color: #fff; }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "สร้างธีมมืดอีกอัน เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด" · รูปแบบเหมือนธีมสว่าง: ไล่สีบนหัวหน้า การ์ดลอยด้วยเงา กล่องพาสเทล
@@ -3607,3 +3628,5 @@ select option { background: #2C2C2E; color: #F5F5F7; } select option:checked { b
 .nwarn, .lg-inapp { background: rgba(255,170,30,.17); color: #FFC46B; }
 .rs-pen { background: #48484A; box-shadow: 0 0 0 3px #1C1C1E; }
 .nb-search input::placeholder { color: #98989F; }
+/* 0.88 เมนูล่างใสขึ้น เห็นของข้างหลังลาง ๆ */
+#nav > .nav-glass { background: rgba(28,28,30,.66); } #nav > .nav-glass, #nav.lg-on:not(.away) > .nav-glass { -webkit-backdrop-filter: blur(18px) saturate(1.4) brightness(.6); backdrop-filter: blur(18px) saturate(1.4) brightness(.6); }

@@ -349,12 +349,14 @@ function hubTop(all) {
   const rows = [];
   if (mine.length >= 2) rows.push({ at: stamp(mine[0]), kick: 'ที่ฉันจด', name: 'ล่าสุด', more: toBoard, cells: mine.map(x => {
     const img = notesOf(x.id).find(n => n.kind === 'image' && n.blob), open = () => openTask(x.id);
-    const text = () => h('button.hb-cell.t' + (titleFs(x.title) === 's' ? '.sm' : ''), { type: 'button', onclick: open }, h('span', x.title));
+    const note = [x.description, ...notesOf(x.id).filter(n => n.kind === 'text').map(n => n.text)].map(v => String(v || '').trim()).filter(Boolean).join('\n');
+    // 0.88 การ์ดข้อความ = ชื่อ + เนื้อโน้ต (เดิมเห็นแค่ชื่อ) · ยังไม่มีโน้ต = แตะแล้วเขียนได้เลย
+    const text = () => h('button.hb-cell.t' + (note ? '.nt' : '.wr') + (titleFs(x.title) === 's' ? '.sm' : ''), { type: 'button', onclick: note || img ? open : () => openNoteEditor(x.id), 'aria-label': note ? `${x.title} · ${note.slice(0, 80)}` : `เขียนโน้ต ${x.title}` }, h('span', x.title), note ? h('p', note) : h('em', { html: ic('edit') + 'เขียนโน้ต' }));
     return img ? cellPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': x.title }), [urlOf(img, true), urlOf(img)], text) : text();
   }) });
   for (const r of rooms) if (r.cards.length >= 2) rows.push({ at: r.at, kick: 'จากห้อง', name: r.name, more: () => { location.hash = '#/room/' + r.id; }, cells: r.cards.slice(0, 4).map(c => {
     const open = () => { location.hash = `#/room/${r.id}/talk/${c.id}`; };
-    return c.photo ? hubPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': c.title }), c.photo) : h('button.hb-cell.t' + (titleFs(c.title) === 's' ? '.sm' : ''), { type: 'button', onclick: open }, h('span', c.title));
+    return c.photo ? hubPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': c.title }), c.photo) : h('button.hb-cell.t' + (c.note ? '.nt' : '') + (titleFs(c.title) === 's' ? '.sm' : ''), { type: 'button', onclick: open }, h('span', c.title), c.note ? h('p', c.note) : '');
   }) });
   rows.sort((a, b) => b.at - a.at);
   return h('div.hb', cover(), h('nav.hb-doors', { 'aria-label': 'แหล่งของที่จด' }, doors),

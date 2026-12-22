@@ -194,3 +194,8 @@ body[data-rv="a"] .rm-card.hidden { box-shadow: var(--card-shadow); } body[data-
 .rm-j0go { background: #0A6CF1; } .rm-pk.pk-cam > small { color: #fff; }
 .rm-search input::placeholder { color: #A9B5CE; } .rm-seg.rm-cnotify { --seg-on-b: #1A7A4E; }
 .rm-q.rm-add.off { background: #2E3B5C; color: #A9B5CE; }
+/* ---- 0.88 ---- */
+.cal-d .cal-n { background: rgba(90,150,255,.24); color: #BFD8FF; } .cal-d .cal-n.late { background: rgba(255,105,92,.24); color: #FFC1BA; } .cal-d[aria-pressed="true"] .cal-n, .cal-d[aria-pressed="true"] .cal-n.late { background: rgba(255,255,255,.28); color: #fff; }
+.hb-cell p { color: #C3C8D2; } .hb-cell em { color: #9CC4FF; }
+.pk.show { background: rgba(0,0,0,.62); }
+body.note-mode #sheet:has(.empty-note):not(.full) { background: #1E2128; } body.note-mode:has(.empty-note) .grab { background: none; } .empty-note b { color: #fff; }

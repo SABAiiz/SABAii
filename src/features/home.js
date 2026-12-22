@@ -789,7 +789,7 @@ function dueCal(open, td) {
         return h('button.cal-d' + (c.inMonth ? '' : '.out') + (c.ymd === td ? '.today' : '') + (n ? '.has' : ''), {
           'aria-pressed': String(c.ymd === hs.day), onclick: pick(c.ymd),
           'aria-label': `${c.day} ${MONTH_LONG[Number(c.ymd.slice(5, 7)) - 1]}${c.ymd === td ? ' วันนี้' : ''} · ${n ? `ส่ง ${n} งาน` : 'ไม่มีงานส่ง'}` },
-          String(c.day), n ? h('i', { 'aria-hidden': 'true' }, Array.from({ length: Math.min(3, n) }, () => h('em'))) : '');
+          String(c.day), n ? h('i.cal-n' + (c.ymd < td ? '.late' : ''), { 'aria-hidden': 'true' }, '+' + (n > 9 ? '9' : n)) : ''); // 0.88 บอกจำนวนงาน (เดิมจุดแดงเล็ก ๆ)
       }))));
   calParts = bloomParts(host, body, 'dg');
   return host;
@@ -857,6 +857,7 @@ export const focusSearch = () => { setSnap(2); setTimeout(() => $('#home-q')?.fo
 const aspect = new Map(); // id โน้ต → สูง/กว้าง ของรูปจริง (รู้แล้วจัดคอลัมน์ใหม่ให้สูงพอดี)
 function setWall(on) {
   if (on === wallOn) return;
+  if (!on && !document.hidden && !reduceMotion.matches) { const w = document.getElementById('wall'); if (w?.offsetWidth) { w.classList.add('w-out'); const an = w.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(26px) scale(.985)' }], { duration: 230, easing: 'cubic-bezier(.4,0,.7,.2)' }); an.onfinish = an.oncancel = () => w.classList.remove('w-out'); } } // 0.88 ท่าออกจากคลังโน้ต (เดิมหายทันที)
   wallOn = on; document.body.classList.toggle('wall-on', on); setLowVar();
   if (on) renderWall();
   if (on && (detail || snapIdx === 1)) { hold = detail = false; snapIdx = 0; sheet.classList.remove('detail'); paneFit(0); } // เปิดคลังจากแผ่นที่กางอยู่ → กลับมาเป็นแผ่นต่ำ

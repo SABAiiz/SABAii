@@ -1,6 +1,6 @@
 // หน้า "ฉัน" (0.9 · ยกระดับ 26 พ.ย.) — หัววงรุ้ง + ชื่อไล่สี + วันต่อเนื่อง · การ์ดกรมท่า (วง 7 วัน · กราฟ · ค้าง/ใกล้ส่ง/ถึงสอบ แตะได้)
 //   · ตั้งค่า (ไอคอนสี · สลับโหมดปุ่มพูดในแถว) · ข้อมูลของฉัน · "เร็ว ๆ นี้" เป็นการ์ดเล็ก · ท้ายหน้า = รุ่น + เกี่ยวกับ
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe } from '../ui/kit.js';
+import { h, ic, icon, put, toast, popMenu, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe } from '../ui/kit.js';
 import { isLive } from '../domain/tasks.js';
 import { SUBJECT_COLORS } from '../data/store.js';
 import { app, S, today, urlOf } from './shared.js';
@@ -147,6 +147,21 @@ const headLine = (sc = schoolOf()) => sc.full ? [sc.full, classLine(sc)].filter(
 const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const since = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? `เริ่มจดกับ SABAii ${TH_MON[d.getMonth()]} ${String(d.getFullYear() + 543).slice(2)}` : ''; };
 
+/** 0.88 รูปพื้นหลังการ์ดหน้าฉัน (เจ้าของ: "ทำให้ใส่พื้นหลังตรงนี้ได้") · ย่อเหลือกว้าง 900 เก็บในเครื่องนี้เท่านั้น ไม่ขึ้นเซิร์ฟเวอร์ (LOCAL_PREFS) */
+async function cardBgOf(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file)), k = Math.min(1, 900 / bmp.width, 1200 / bmp.height);
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.();
+  return c.toDataURL('image/jpeg', .8);
+}
+function pickCardBg() {
+  const inp = h('input', { type: 'file', accept: 'image/*', hidden: true, id: 'me-bg-in', onchange: async () => {
+    const f = inp.files?.[0]; inp.remove(); if (!f) return;
+    try { await app.store.setPref('card_bg', await cardBgOf(f)); toast('ใส่พื้นหลังแล้ว'); } catch { toast('เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
+  } });
+  document.body.append(inp); inp.click();
+}
+const cardBgMenu = e => { const was = S().prefs.card_bg; if (!was) return pickCardBg(); popMenu({ at: e.currentTarget, title: 'พื้นหลังการ์ด', items: [['img', 'เปลี่ยนรูป', pickCardBg], ['trash', 'เอาพื้นหลังออก', async () => { await app.store.setPref('card_bg', null); toast('เอาพื้นหลังออกแล้ว', { label: 'เลิกทำ', run: () => app.store.setPref('card_bg', was) }); }, '.danger']] }); };
+
 function privateTop(pref) {
   const name = myName(pref), sc = schoolOf(), cls = classLine(sc), head = headLine(sc);
   const f = fireOf(), wk = weekMarks(), nb = notesBySubject(), rate = onTimeRate();
@@ -160,7 +175,8 @@ function privateTop(pref) {
   const copyHead = async e => { if (!await copyText(head, e.currentTarget.querySelector('em'))) toast(head); }; // คำว่า "คัดลอก" ในปุ่มเปลี่ยนเป็นติ๊ก · คัดลอกไม่ได้ = โชว์ให้จดเอง
   return [h('section.me5.me6',
     h('header.me5-top', h('h1', 'ฉัน'), h('button.me5-set', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),
-    h('div.me6-card.me6-pro',
+    h('div.me6-card.me6-pro' + (S().prefs.card_bg ? '.has-bg' : ''), { style: S().prefs.card_bg ? { '--cbg': `url("${S().prefs.card_bg}")` } : {} },
+      h('button.me6-pen.me6-bgb', { id: 'me-bg', onclick: cardBgMenu, 'aria-label': S().prefs.card_bg ? 'เปลี่ยนพื้นหลังการ์ด' : 'ใส่พื้นหลังการ์ด', html: ic('img') }),
       h('button.me6-pen', { id: 'me-edit', onclick: goEdit, 'aria-label': 'แก้โปรไฟล์', html: ic('edit') }),
       h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
       h('b.me5-name' + (name ? '' : '.unset'), name || 'ยังไม่ตั้งชื่อเล่น'),

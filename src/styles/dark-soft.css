@@ -67,3 +67,5 @@ select option { background: #2C2C2E; color: #F5F5F7; } select option:checked { b
 .nwarn, .lg-inapp { background: rgba(255,170,30,.17); color: #FFC46B; }
 .rs-pen { background: #48484A; box-shadow: 0 0 0 3px #1C1C1E; }
 .nb-search input::placeholder { color: #98989F; }
+/* 0.88 เมนูล่างใสขึ้น เห็นของข้างหลังลาง ๆ */
+#nav > .nav-glass { background: rgba(28,28,30,.66); } #nav > .nav-glass, #nav.lg-on:not(.away) > .nav-glass { -webkit-backdrop-filter: blur(18px) saturate(1.4) brightness(.6); backdrop-filter: blur(18px) saturate(1.4) brightness(.6); }
