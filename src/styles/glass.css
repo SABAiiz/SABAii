@@ -1205,6 +1205,7 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .rm-going.no { background: rgba(255,255,255,0.099); color: #FD8F81; }
 .rm-own { background: rgba(255,255,255,0.085); color: #73C899; }
 .rm-ownchip { background: rgba(255,255,255,0.085); color: #73C899; }
+.rm-owners-pick button[aria-pressed="true"] { background: var(--ink-b); color: #fff; }
 .rm-evic.task { background: var(--surface-b); }
 .ch-row { background: var(--surface-b); color: var(--ink-f); }
 .ch-row .ch-ico { background: var(--g1); color: var(--blue-f); box-shadow: 0 1px 0 rgba(196,212,255,0.067); }
@@ -1452,7 +1453,7 @@ body.nt-book #stage .nitem.empty { background: rgba(20,32,64,0.7); border-color:
 .qr-btn > span { background: rgba(255,255,255,.2); }
 .qr-btn.p { background: #fff; color: #0B1B4D; }
 .qr-btn.p > span { background: var(--qa, var(--blue-l)); color: #fff; }
-.qr-line { background: #06C755 !important; color: #fff; }
+.qr-line { background: #05873A !important; color: #fff; }
 .qr-deco { color: #fff; background: rgba(0,0,0,.2); }
 .ch-who button { background: var(--surface-b); color: var(--ink-f); }
 .ch-who button[aria-checked="true"] { background: rgba(255,255,255,0.084); box-shadow: inset 0 0 0 2px var(--blue-s); }
@@ -2158,6 +2159,7 @@ body .rm-lanes.seg3 button[aria-selected="true"] sup { background: rgba(255,255,
 #page .mfoot { color: #C0C7D6; }
 .cal-d.out { color: #C0C7D6; }
 .cal-d.today { color: #85B3FE; }
+.cal-d.today[aria-pressed="true"] { color: #fff; }
 .tr-ok { background: color-mix(in srgb, var(--green-b) 11%, transparent); }
 .kl-chip:is(.tn-late, .tn-today, .tn-soon, .tn-later) { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .kl-chip.tn-late { background: #D92D20; color: #fff; }
@@ -3214,6 +3216,7 @@ body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-c
 .qr-full.plain .qr-pass { box-shadow: none; }
 .qr-full.plain .qr-btn { background: #fff; color: var(--ink-l); box-shadow: none; }
 .qr-full.plain .qr-btn > span { background: #EEEAFD; color: #5A47C8; }
+.qr-full.plain .qr-btn > .qr-line { color: #fff; }
 .qr-full.plain .qr-btn.p > span { background: #0B1B4D; color: #fff; }
 .qr-full.plain .qr-deco { background: #fff; color: var(--ink-l); }
 .rx-list { background: var(--g1); box-shadow: 0 1px 0 rgba(196,212,255,0.067), 0 10px 22px -20px rgba(0,0,0,0.36); }

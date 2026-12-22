@@ -88,3 +88,8 @@ test('dark themes: dimming layers really dim, current-position marks stay white,
   assert.ok(!buildSoft().includes('#page > .rs-hd:not(.has-ph)'), 'a logo or cover photo must not switch the dark header off');
   assert.match(readFileSync('src/styles/app.css', 'utf8'), /nv-a \.nrow \{[^}]*--card-w: 100%/);
 });
+test('light theme: a picked day that is today, a picked friend and the LINE label are readable', () => {
+  const css = readFileSync('src/styles/app.css', 'utf8');
+  assert.ok(css.indexOf('.cal-d.today[aria-pressed="true"] { color: #fff; }') > css.lastIndexOf('.cal-d.today { color:'));
+  assert.match(css, /\.rm-owners-pick button\[aria-pressed="true"\] \{ background: var\(--ink\); color: #fff; \}/); assert.match(css, /\.qr-btn > \.qr-line \{ color: #fff; \}/);
+});

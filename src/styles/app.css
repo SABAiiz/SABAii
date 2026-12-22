@@ -2666,6 +2666,7 @@ body:has(#sheet.full):not(.note-mode) #stage-dim { visibility: hidden; }
 .rm-ownrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .rm-ownchip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px; background: #EAF7F0; font: 700 13px var(--disp); color: #1F7A50; }
 .rm-ownme { height: 34px; padding: 0 14px; margin-left: auto; }
+.rm-owners-pick button[aria-pressed="true"] { background: var(--ink); color: #fff; } /* 0.83.5 ปุ่มชื่อเพื่อนไม่มีสีวิชา (--c) เดิมเลือกแล้วพื้นหาย ชื่อขาวบนขาว */
 .rm-owners-pick button { display: inline-flex; align-items: center; gap: 6px; padding-left: 4px; }
 .rm-evbox .row2 { grid-template-columns: 120px 1fr; }
 .rm-ckind { margin-bottom: 10px; }
@@ -3157,7 +3158,7 @@ body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-colo
 .qr-btn svg { width: 20px; height: 20px; }
 .qr-btn.p { background: #fff; color: #0B1B4D; } .qr-btn.p > span { background: var(--qa, var(--blue)); color: #fff; }
 .qr-btn:disabled { opacity: .6; }
-.qr-line { font: 800 10px "Anuphan", sans-serif; background: #06C755 !important; color: #fff; }
+.qr-line { font: 800 10px "Anuphan", sans-serif; background: #05873A !important; color: #fff; }
 .qr-deco { margin-top: 14px; font: 700 14px var(--disp); color: #fff; padding: 10px 16px; border-radius: 999px; background: rgba(0,0,0,.2); }
 
 /* ใครพิมพ์ในหัวข้อนี้ได้ (แชทห้อง) */
@@ -5157,7 +5158,7 @@ body .rm-lanes.seg3 button[aria-selected="true"] sup { background: rgba(255,255,
      · โปรไฟล์ของฉัน · โปรไฟล์เพื่อน · สมาชิก · คิวอาร์ · เพิ่มการ์ด → เจอ 3 หน้า ที่เหลือผ่านหมด */
 /* ปฏิทิน: วันของเดือนอื่น (กดได้) เทาจาง 1.9:1 → ≥ 4.5:1 ยังจางกว่าวันในเดือนนี้ · วันนี้ฟ้าเข้มขึ้นนิด (4.46 → 5.3) */
 .cal-d.out { color: #5E6B85; }
-.cal-d.today { color: #0A5BD0; }
+.cal-d.today { color: #0A5BD0; } .cal-d.today[aria-pressed="true"] { color: #fff; } /* 0.83.5 วันนี้ที่กดเลือก: เดิมเลขฟ้าบนพื้นฟ้า */
 /* แก้ไขงาน: ชิปวิชา/วันส่ง สูง 38px → พื้นที่กด 44px · ปุ่มลบโน้ต 30px → 44px */
 .qchip::after { content: ""; position: absolute; inset: -3px 0; }
 .notewrap .del::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
@@ -7737,7 +7738,7 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .qr-full.plain .qr-x { background: #fff; color: var(--ink); box-shadow: none; }
 .qr-full.plain .qr-pass { box-shadow: none; }
 .qr-full.plain .qr-btn { background: #fff; color: var(--ink); box-shadow: none; }
-.qr-full.plain .qr-btn > span { background: #EEEAFD; color: #5A47C8; }
+.qr-full.plain .qr-btn > span { background: #EEEAFD; color: #5A47C8; } .qr-full.plain .qr-btn > .qr-line { color: #fff; }
 .qr-full.plain .qr-btn.p > span { background: #0B1B4D; color: #fff; }
 .qr-full.plain .qr-deco { background: #fff; color: var(--ink); }
 
