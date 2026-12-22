@@ -311,10 +311,11 @@ app.onRoomData = () => { if (/^#\/?tasks/.test(location.hash) && !tv.sopen && !t
 function cover() {
   const slides = COVERS.map((c, i) => h('button.hb-slide', { type: 'button', onclick: c.go, 'aria-label': `${c.kick} · ${c.title}`, style: { backgroundImage: `url(assets/klang/cover-${c.img}.jpg)` } },
     h('span.hb-ct', h('small', c.kick), h('b', c.title))));
-  const track = h('div.hb-track', slides), dots = h('div.hb-dots', { 'aria-hidden': 'true' }, COVERS.map((_, i) => h('i' + (i === coverAt ? '.on' : ''))));
+  const track = h('div.hb-track', slides), dots = h('div.hb-dots', { role: 'group', 'aria-label': 'เลือกภาพ' }, COVERS.map((c, i) => h('button' + (i === coverAt ? '.on' : ''), { type: 'button', 'aria-label': `ภาพที่ ${i + 1}: ${c.title}`, 'aria-current': String(i === coverAt), onclick: () => { hold = Date.now(); go(i); } }, h('i')))); // 0.86 กดจุดเลื่อนไปภาพนั้น (เดิมเป็นแค่รูป)
+  let hold = 0;
   const go = (i, smooth = true) => { coverAt = (i + COVERS.length) % COVERS.length; track.scrollTo({ left: coverAt * track.clientWidth, behavior: smooth && !calm() ? 'smooth' : 'auto' }); };
-  track.addEventListener('scroll', () => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== coverAt) { coverAt = i; [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i)); } }, { passive: true });
-  let hold = 0; track.addEventListener('pointerdown', () => { hold = Date.now(); }, { passive: true });
+  track.addEventListener('scroll', () => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== coverAt) { coverAt = i; [...dots.children].forEach((d, j) => { d.classList.toggle('on', j === i); d.setAttribute('aria-current', String(j === i)); }); } }, { passive: true });
+  track.addEventListener('pointerdown', () => { hold = Date.now(); }, { passive: true });
   clearInterval(coverTimer);
   coverTimer = setInterval(() => { if (!track.isConnected) return clearInterval(coverTimer); if (document.hidden || Date.now() - hold < 8000 || calm()) return; go(coverAt + 1); }, 5000);
   requestAnimationFrame(() => go(coverAt, false));

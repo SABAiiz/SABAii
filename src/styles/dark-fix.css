@@ -156,7 +156,7 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 /* ขีด/จุดบอก "อันนี้อยู่": ขาวถูกแปลงเป็นกรมท่า เลยมืดกว่าอันที่ไม่ได้เลือก */
 body.focus-on.nt-clean.nv-a .nsegs i.on, body.note-mode.nt-clean.nv-a.focus-on .pager i.on { background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.35); }
 body.focus-on.nt-clean.nv-a.nv-lite .nsegs i.on, body.note-mode.nt-clean.nv-a.nv-lite.focus-on .pager i.on { background: #E5EAF4; box-shadow: none; }
-.hb-dots i.on, .pf-tabs::after { background: #E5EAF4; }
+.hb-dots i { background: rgba(235,235,245,.32); } .hb-dots button:hover i { background: rgba(235,235,245,.6); } .hb-dots .on i, .hb-dots button.on:hover i, .pf-tabs::after { background: #E5EAF4; }
 .cal-d[aria-pressed="true"] em { background: #fff; } .cal-d.today[aria-pressed="true"] { color: #fff; }
 #wall .wall-chips .chip.on > i { box-shadow: 0 0 0 1.5px #fff; }
 .rm-sw::after { background: #fff; }

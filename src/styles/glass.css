@@ -2889,8 +2889,8 @@ body.note-mode #note-clock#note-clock { background: var(--g1); color: #E5EAF4; b
 .dec::after { color: #B3B9C8; }
 .t-plate { background: var(--g2); box-shadow: 0 0 0 1px rgba(196,212,255,0.13), 0 10px 22px -12px rgba(0,0,0,0.315); }
 @keyframes sjLift { from { scale: .975; box-shadow: 0 0 0 0 #142040, 0 0 0 0 rgba(10,108,241,0); } 60% { scale: 1.015; } }
-html[data-theme="dark"], html[data-theme="dark"] body { background: #131A2C; }
-html[data-theme="dark"] #boot { background: #131A2C; }
+html[data-theme="dark"], html[data-theme="dark"] body { background: #000000; }
+html[data-theme="dark"] #boot { background: #000000; }
 .pf-who .pf-st { color: var(--text-2-f); }
 .pf-who .pf-st.on { color: #71C896; }
 .pf-room .rmc-now { background: var(--g1); box-shadow: var(--card-shadow-s); }
@@ -3271,7 +3271,8 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .hb-plus { color: var(--kl-ink-f); }
 .hb-plus:active { background: rgba(255,255,255,0.1); }
 .hb-dots i { background: #32284A; }
-.hb-dots i.on { background: var(--kl-ink-b); }
+.hb-dots button:hover i { background: #9E93C9; }
+.hb-dots .on i, .hb-dots button.on:hover i { background: var(--kl-ink-b); }
 .hb-doors { background: var(--g1); }
 .hb-door { color: var(--kl-ink-f); }
 .hb-dic { color: #fff; }
@@ -3351,7 +3352,7 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me10-door { color: var(--ink-f); }
 .me10-door .mi { background: var(--mb); color: color-mix(in oklab, var(--mc) 58%, #FFFFFF); }
 html.dv-on, html.dv-on body { background: #DFE6F2; }
-html.dv-on[data-theme="dark"], html.dv-on[data-theme="dark"] body { background: #1B2336; }
+html.dv-on[data-theme="dark"], html.dv-on[data-theme="dark"] body { background: rgba(255,255,255,0.101); }
 .dv { --metal-b: #A9AFBC; --metal-f: #C8CFDE; --metal-s: #A9AFBC; --metal-l: #A9AFBC; --metal: var(--metal-l); box-shadow: 0 0 0 var(--bz) #05070D, 0 0 0 calc(var(--bz) + 1px) #2A2F3B, 0 0 0 calc(var(--bz) + var(--mt)) var(--metal-l), 0 30px 56px -16px rgba(9,18,45,.55); }
 html[data-theme="dark"] .dv { --metal-b: #59627A; --metal-f: #59627A; --metal-s: #59627A; --metal-l: #59627A; --metal: var(--metal-l); box-shadow: 0 0 0 var(--bz) #05070D, 0 0 0 calc(var(--bz) + 1px) #2A2F3B, 0 0 0 calc(var(--bz) + var(--mt)) var(--metal-l), 0 30px 56px -16px rgba(0,0,0,.8); }
 .dv-screen { background: #F8FAFF; }
@@ -3523,7 +3524,7 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 /* ขีด/จุดบอก "อันนี้อยู่": ขาวถูกแปลงเป็นกรมท่า เลยมืดกว่าอันที่ไม่ได้เลือก */
 body.focus-on.nt-clean.nv-a .nsegs i.on, body.note-mode.nt-clean.nv-a.focus-on .pager i.on { background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.35); }
 body.focus-on.nt-clean.nv-a.nv-lite .nsegs i.on, body.note-mode.nt-clean.nv-a.nv-lite.focus-on .pager i.on { background: #E5EAF4; box-shadow: none; }
-.hb-dots i.on, .pf-tabs::after { background: #E5EAF4; }
+.hb-dots i { background: rgba(235,235,245,.32); } .hb-dots button:hover i { background: rgba(235,235,245,.6); } .hb-dots .on i, .hb-dots button.on:hover i, .pf-tabs::after { background: #E5EAF4; }
 .cal-d[aria-pressed="true"] em { background: #fff; } .cal-d.today[aria-pressed="true"] { color: #fff; }
 #wall .wall-chips .chip.on > i { box-shadow: 0 0 0 1.5px #fff; }
 .rm-sw::after { background: #fff; }
