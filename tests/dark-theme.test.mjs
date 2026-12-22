@@ -79,3 +79,12 @@ test('the dark theme: cards stand clear of the page, and the side bands on a wid
   const top = css.match(/--app-bg-b: #131A2C linear-gradient\(180deg, (#[0-9A-F]{6})/)[1], card = css.match(/\.rs-list \{ background: (#[0-9A-F]{6})/)[1];
   assert.ok((light(card) + .05) / (light(top) + .05) > 1.15, `card ${card} on page ${top}`); assert.match(css, /--stage: transparent/);
 });
+test('dark themes: dimming layers really dim, current-position marks stay white, a room header never keeps the light pastel', () => {
+  const last = (css, sel) => css.split('\n').filter(l => l.includes(sel)).at(-1) || '';
+  for (const css of [buildSoft(), build()]) {
+    assert.match(last(css, '.pmenu-veil {'), /rgba\(3,6,16/); assert.match(last(css, '.tr-hole {'), /200vmax rgba\(3,6,16/);
+    assert.match(last(css, '.sy-bars i > b {'), /background: #fff/); assert.match(last(css, '.nsegs i.on, body'), /background: #(fff|E5EAF4)/); assert.match(last(css, '.rm-sw::after {'), /#fff/);
+  }
+  assert.ok(!buildSoft().includes('#page > .rs-hd:not(.has-ph)'), 'a logo or cover photo must not switch the dark header off');
+  assert.match(readFileSync('src/styles/app.css', 'utf8'), /nv-a \.nrow \{[^}]*--card-w: 100%/);
+});

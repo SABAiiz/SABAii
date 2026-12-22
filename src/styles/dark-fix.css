@@ -148,3 +148,49 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .me10-ph { background: #1E2128; }
 .me10-ph em { background: rgba(19,22,29,.92); color: #C9D1E3; }
 .me10-door .mi, .me10-st .mi { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
+/* ---- 0.83.4 ตรวจทั้งแอป (ใช้ทั้งธีมมืดและกระจก) ---- */
+/* ม่านหลังของที่ลอย: ตัวแปลงสีทำให้สว่างขึ้น ทั้งจอเลยซีดเป็นเทา → มืดลงจริง */
+.pmenu-veil { background: rgba(3,6,16,.46); }
+.tr-hole { box-shadow: 0 0 0 200vmax rgba(3,6,16,.8), 0 0 0 1.5px rgba(255,255,255,.85), 0 0 34px 6px rgba(0,0,0,.3); } .tr-hole.none { box-shadow: 0 0 0 200vmax rgba(3,6,16,.8); } .tr-hole.iris { box-shadow: 0 0 0 200vmax rgba(3,6,16,.86); }
+.tr-hole::after { border-color: rgba(255,255,255,.55); }
+/* ขีด/จุดบอก "อันนี้อยู่": ขาวถูกแปลงเป็นกรมท่า เลยมืดกว่าอันที่ไม่ได้เลือก */
+body.focus-on.nt-clean.nv-a .nsegs i.on, body.note-mode.nt-clean.nv-a.focus-on .pager i.on { background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.35); }
+body.focus-on.nt-clean.nv-a.nv-lite .nsegs i.on, body.note-mode.nt-clean.nv-a.nv-lite.focus-on .pager i.on { background: #E5EAF4; box-shadow: none; }
+.hb-dots i.on, .pf-tabs::after { background: #E5EAF4; }
+.cal-d[aria-pressed="true"] em { background: #fff; } .cal-d.today[aria-pressed="true"] { color: #fff; }
+#wall .wall-chips .chip.on > i { box-shadow: 0 0 0 1.5px #fff; }
+.rm-sw::after { background: #fff; }
+/* วงและกรอบที่จางจนมองไม่เห็น */
+.tdone:not(.on)::before { box-shadow: inset 0 0 0 2px #5F6F99; } .tdone:not(.on):hover::before { box-shadow: inset 0 0 0 2px #1E8A52; }
+#page .kl-wrap .kl-pin .kl-chk:not(.is-on) { box-shadow: inset 0 0 0 1.5px #5F6F99 !important; color: #B4BED6; }
+.rp-reason:not([aria-checked="true"]) i { border-color: #7C89A6; }
+.strip .s-add, .ned-pi.add { border-color: rgba(255,255,255,.3); }
+.ta-vf { background: linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) left top / 14px 3px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) left top / 3px 14px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) right top / 14px 3px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) right top / 3px 14px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) left bottom / 14px 3px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) left bottom / 3px 14px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) right bottom / 14px 3px no-repeat, linear-gradient(rgba(255,255,255,.88), rgba(255,255,255,.88)) right bottom / 3px 14px no-repeat; }
+.sv-stack i:nth-child(3)::after { background: rgba(255,255,255,.92); }
+/* ปุ่มหลักเป็นกรมท่าหม่น เหมือนปุ่มรอง → ฟ้าหลักเหมือนปุ่มอื่นในแอป */
+.lg-btn:not(.alt):not(.soon), .ob .ob-next:not(:disabled), .tr-next, body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-1 { background: #0A6CF1; color: #fff; } .lg-btn:not(.alt):not(.soon):hover { background: #0960D8; }
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-1 { box-shadow: 0 0 0 10px rgba(255,255,255,.08); }
+/* ตัวหนังสือ/ไอคอนที่จาง */
+.kl-wrap.kp .kp-subj i { color: color-mix(in oklab, var(--c) 42%, #FFFFFF); }
+#page .kl-wrap .kl-card.is-done .kl-chip.tn-done, #page .kl-wrap .kl-card.is-done .kl-chip.tn-done span { color: #A6EBC6; }
+.lg-in::placeholder { color: #A9B5CE; } .fnext small { opacity: 1; }
+.kl-wrap.kb .kl-pin.kl-slot { background: rgba(10,108,241,.16); box-shadow: inset 0 0 0 2px #3B7BE0; }
+/* ห้อง */
+.rm-type i { background: color-mix(in srgb, var(--c) 24%, #13161D); color: color-mix(in oklab, var(--c) 50%, #FFFFFF); }
+.rm-owners-pick button[aria-pressed="true"] { background: #0A6CF1; color: #fff; }
+.qr-full.plain .qr-btn > span { background: #303D63; color: #C3CDE2; } .qr-full.plain .qr-btn > .qr-line { color: #fff; }
+/* ลายบนตัวเลือกพื้นหลัง: เมฆ ดวงอาทิตย์ ประกาย ถูกแปลงเป็นรอยดำ → สีเดิม */
+.deco-cloud::after { background: radial-gradient(circle at 78% 30%, rgba(255,255,255,.55) 0 9%, transparent 9.5%), radial-gradient(circle at 87% 24%, rgba(255,255,255,.55) 0 12%, transparent 12.5%), radial-gradient(circle at 95% 32%, rgba(255,255,255,.55) 0 8%, transparent 8.5%), radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.22), transparent 55%); }
+.deco-sun::after { background: radial-gradient(circle at 96% 46%, rgba(255,240,180,.95) 0 34px, rgba(255,240,180,.35) 35px 54px, transparent 55px); }
+.deco-spark::after { background: radial-gradient(circle at 80% 22%, #fff 0 2px, transparent 3px), radial-gradient(circle at 90% 52%, rgba(255,255,255,.8) 0 3px, transparent 4px), radial-gradient(circle at 66% 64%, rgba(255,255,255,.6) 0 2px, transparent 3px), radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.28), transparent 55%); }
+.deco-star::after { background: radial-gradient(circle at 12% 30%, #fff 0 1px, transparent 2px), radial-gradient(circle at 58% 14%, #fff 0 1.5px, transparent 2.5px), radial-gradient(circle at 80% 58%, rgba(255,255,255,.8) 0 1px, transparent 2px), radial-gradient(circle at 36% 62%, rgba(255,255,255,.7) 0 1px, transparent 2px), radial-gradient(circle at 93% 44%, #FFE9A8 0 13px, transparent 14px); }
+.deco-dot::after { background: radial-gradient(circle, rgba(255,255,255,.6) 0 4px, transparent 5px) 0 0 / 22px 22px; }
+.rt-cv-faces i { background-color: rgba(255,255,255,.14); }
+/* สตอรี่ (จอมืดทุกธีม): แถบเวลาและคำตอบที่เลือก = ขาวเหมือนเดิม */
+.sy-bars i > b { background: #fff; } .sy-rsvp button[aria-pressed="true"] { background: #fff; color: #0B1B4D; }
+/* กฎ data-rv="a" ไม่ถูกแปลง เลยเหลือเส้นขาวจ้า */
+body[data-rv="a"] .rm-card.hidden { box-shadow: var(--card-shadow); } body[data-rv="a"] .rm-card.pending .rm-vbtn.no { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.16); }
+.rm2-tabs button[aria-selected="true"]::after { background: #E5EAF4; }
+.rm-j0go { background: #0A6CF1; } .rm-pk.pk-cam > small { color: #fff; }
+.rm-search input::placeholder { color: #A9B5CE; } .rm-seg.rm-cnotify { --seg-on-b: #1A7A4E; }
+.rm-q.rm-add.off { background: #2E3B5C; color: #A9B5CE; }

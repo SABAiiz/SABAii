@@ -17,11 +17,11 @@ html, body { background: #131A2C; }
 .pane-home .tile[data-art="type"] { background: linear-gradient(150deg, #23604A, #1B4C3B); } .pane-home .tile[data-art="type"] small { color: #B4E3CB; }
 .pane-home .tile[data-art="shoot"] small { color: #C3CDE2; }
 /* หัวห้อง ตั้งค่าห้อง คิวอาร์: สีธีมของห้อง (โค้ดใส่มา) ผสมกรมท่า = ไล่สีเดิมแบบมืด */
-.rm2-ph:not(.has), .rm-cover:not(.has-ph) .rm-cv-bg { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) 9%, #1E3163) 0%, color-mix(in oklab, var(--ta, #F3F7FF) 4%, #182445) 55%, rgba(24,34,60,0) 100%); }
-.rm2-ph:not(.has)::after { background: none; } .rm-cover:not(.has-ph), #page > .rs-hd:not(.has-ph) { --tink: #E9EEF9 !important; }
-.rm-cover:not(.has-ph) :is(.rm-title, .rm-title h1, .rm-pre, .rm-sec), #page > .rs-hd:not(.has-ph) :is(h1, .rs-name, .rs-sub) { color: #E9EEF9; }
-#page > .rs-hd:not(.has-ph) { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) 9%, #1E3163), rgba(24,36,69,0)); } #page > .rs-hd .rs-back { background: #303D63; color: #E9EEF9; }
-.rlogo:not(.ph) { background: linear-gradient(135deg, color-mix(in oklab, var(--ta, #F3F7FF) 10%, #33498A), color-mix(in oklab, var(--tb, #D9E7FF) 12%, #263A70)); color: color-mix(in oklab, var(--tb, #D9E7FF) 45%, #FFFFFF) !important; }
+.rm2-ph:not(.has), .rm-cover:not(.has-ph) .rm-cv-bg { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) var(--tmix, 9%), #1E3163) 0%, color-mix(in oklab, var(--ta, #F3F7FF) 4%, #182445) 55%, rgba(24,34,60,0) 100%); }
+.rm2-ph:not(.has)::after { background: none; } .rm-cover:not(.has-ph), #page > .rs-hd { --tink: #E9EEF9 !important; }
+.rm-cover:not(.has-ph) :is(.rm-title, .rm-title h1, .rm-pre, .rm-sec), #page > .rs-hd :is(h1, .rs-name, .rs-sub) { color: #E9EEF9; }
+#page > .rs-hd { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) var(--tmix, 9%), #1E3163), rgba(24,36,69,0)); } #page > .rs-hd .rs-back { background: #303D63; color: #E9EEF9; }
+.rlogo:not(.ph) { background: linear-gradient(135deg, color-mix(in oklab, var(--ta, #F3F7FF) 10%, #33498A), color-mix(in oklab, var(--tb, #D9E7FF) 12%, #263A70)); color: color-mix(in oklab, var(--tb, #D9E7FF) 16%, #FFFFFF) !important; }
 .qr-full.plain .qr-bg { background: linear-gradient(180deg, #18223F, #131A2C); }
 /* วงสตอรี่ของคนไม่มีรูป */
 .sy-r > .rm-face.rm-face.rm-face { background-color: #303D63; } .sy-r > .rm-face.rm-face.rm-face b { color: #E9EEF9; } .sy-r > :is(.sy-in, .rm-face) { border-color: #161F38; }
@@ -44,5 +44,17 @@ select option { background: #2A3659; color: #E9EEF9; } select option:checked { b
 /* 0.83.2 เจ้าของ: "ธีมยังแปลก ๆ" — แถบสองข้างบนจอกว้างเคยสว่างกว่าตัวแอป → พื้นเดียวกันทั้งจอ ทุกหน้า */
 :root { --stage-b: transparent; --stage: transparent; } html:has(body.wall-on), html body.wall-on.wall-on { background: var(--app-bg-b); }
 /* โน้ตกระดาษ: เหลืองเข้มกลายเป็นน้ำตาลโคลน → กระดาษเหลืองหรี่แสง ตัวหนังสือเข้ม */
-.pf-tile.txt, .pf-bigtxt { background: #E3CF8C; color: #33270A; }
+.pf-tile.txt, .pf-bigtxt, .me4-nt.tx { background: #E3CF8C; color: #33270A; } .me4-nt.tx :is(span, small) { color: #33270A; }
 .rp-rsvp button:not([aria-pressed="true"]) { background: #303D63; }
+/* 0.83.4 ตรวจสีและปุ่มทั้งธีมมืด (เจ้าของ: "ตรวจสอบจุดบั๊กสีกับปุ่มต่าง ๆ ในธีมมืด") */
+.rm-vbtn.yes, .rm-vbtn.yes[aria-pressed="true"], .rm-vbtn.yes:not([aria-pressed="true"]) { background: #1A7A4E; opacity: 1; }
+.pane-home .search input::placeholder { opacity: 1; }
+/* 0.83.4 ตรวจทั้งแอป: พื้นแชทแต่ละสีต้องต่างกันและเข้มกว่ากล่องข้อความ (เดิม ฟ้า/ครีม/กรมท่า ออกมาเป็นสีเดียวกัน) */
+[data-wall="sky"], #chat[data-wall="sky"] { background: #0E2A48; } [data-wall="mint"], #chat[data-wall="mint"] { background: #0E2C22; } [data-wall="rose"], #chat[data-wall="rose"] { background: #351724; }
+[data-wall="lilac"], #chat[data-wall="lilac"] { background: #241A48; } [data-wall="sand"], #chat[data-wall="sand"] { background: #2B2822; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #0C1226; }
+.nwarn, .lg-inapp { background: #352B14; color: #F3D58A; }
+/* สีห้องที่เลือกต้องเห็นในห้องจริง และตัวอย่างในหน้าตกแต่งต้องตรงกับห้อง (เดิมตัวอย่างสว่างจ้า ห้องจริงกรมท่าเหมือนกันทุกสี) */
+:is(.rm-cover, .rs-hd, .rt-cover):not(.th-base) { --tmix: 38%; }
+.rt-cover { color: #E9EEF9; --tink: #E9EEF9 !important; } .rt-cover:not(.has-ph) .rt-cv-bg { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) var(--tmix, 9%), #1E3163), #182445); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); } .rt-cover::after { display: none; }
+/* รูปปกยังโหลดไม่เสร็จ/โหลดไม่ได้ = พื้นกรมท่า ไม่ใช่พาสเทลจ้า */
+:is(.rm-cover, .rt-cover).has-ph { --ta: #1E3163 !important; --tb: #182445 !important; }

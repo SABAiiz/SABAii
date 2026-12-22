@@ -7492,7 +7492,7 @@ body.nt-clean #stage .nitem.sticky.sz-m .ntxt { font-weight: 600; }
 /* ===== 0.63 หน้าโน้ตภาพเต็มจอ (ธีมเรียบ) · body.nv-a ===== */
 /* ก ภาพเต็มจอ: รูปโน้ตเต็มขอบจอด้านบน ไม่มีกรอบ · แผ่นขาวทับขอบล่าง · ปุ่มบนแก้วเข้ม */
 body.focus-on.nt-clean.nv-a .npage { background: #0E1018; }
-body.focus-on.nt-clean.nv-a .nrow { top: 0; bottom: auto; height: calc(var(--fcover) + env(safe-area-inset-top, 0px) + 200px); --card-w: 100vw; --side: 0px; gap: 0; padding: 0; scroll-padding: 0; align-items: stretch; }
+body.focus-on.nt-clean.nv-a .nrow { top: 0; bottom: auto; height: calc(var(--fcover) + env(safe-area-inset-top, 0px) + 200px); --card-w: 100%; --side: 0px; gap: 0; padding: 0; scroll-padding: 0; align-items: stretch; }
 body.focus-on.nt-clean.nv-a #stage .nitem { height: auto; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 body.focus-on.nt-clean.nv-a #stage .nitem > :first-child { border-radius: 0; }
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky, body.focus-on.nt-clean.nv-a #stage .nitem.nblank { background: oklch(from var(--c0) .93 .05 h); --pp: oklch(from var(--c0) .93 .05 h); }

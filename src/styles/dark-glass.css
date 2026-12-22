@@ -49,7 +49,7 @@ html:has(#page:not([hidden])) body > :is(#stage, #sheet, #stage-dim, #note-ui) {
 .rm2-c { background: var(--g1); } .rlogo:not(.ph) { box-shadow: var(--rim), var(--lift); }
 .mseg, .rm-seg, .seg3 { background: rgba(3,8,24,.34) !important; box-shadow: var(--dent); }
 /* ---- ลอยทับเนื้อหา = กระจกเบลอจริง ---- */
-.modal, .confirm .cbox, .ch-mlist, .ch-mbar, #toast, .t-plate, .blm-bg.dg, .dg, .popover, .menu, .fab, #note-peek, .hb-search, .kp-back, .kp-edit, .kp-top button, .rm-shmenu, .nz-menu { background: var(--gf) !important; box-shadow: var(--rim), 0 24px 50px -20px rgba(0,0,0,.9) !important; -webkit-backdrop-filter: var(--gblur); backdrop-filter: var(--gblur); }
+.modal, .confirm .cbox, .ch-mlist, .ch-mbar, #toast, .t-plate, .blm-bg.dg, .dg, .popover, .menu, .fab, #note-peek, .hb-search, .kp-back, .kp-edit, .kp-top button, .rm-shmenu, .nz-menu, .pmenu, .tr-card { background: var(--gf) !important; box-shadow: var(--rim), 0 24px 50px -20px rgba(0,0,0,.9) !important; -webkit-backdrop-filter: var(--gblur); backdrop-filter: var(--gblur); }
 .hb-search { --gfc: rgba(9,17,40,.66); } .modal { --gfc: rgba(17,32,70,.72); } .mscrim { background: rgba(2,5,16,.5); }
 #nav > .nav-glass { background: linear-gradient(170deg, rgba(255,255,255,.17) 0%, rgba(255,255,255,.04) 46%, rgba(255,255,255,.1) 100%), rgba(18,36,78,.46); box-shadow: var(--rim), 0 18px 34px -16px rgba(0,0,0,.95); }
 #nav.lg-on:not(.away) > .nav-glass { -webkit-backdrop-filter: var(--lg) blur(14px) saturate(1.8); backdrop-filter: var(--lg) blur(14px) saturate(1.8); }
@@ -73,3 +73,11 @@ select option { background: #1A2A55; color: #E9EEF9; } select option:checked { b
   select.field::picker(select) { margin-top: 6px; padding: 6px; border: 0; border-radius: 16px; max-height: min(320px, 60vh); background: #1A2A55; color: #E9EEF9; box-shadow: var(--rim), 0 24px 50px -20px rgba(0,0,0,.9); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
   select.field option { min-height: 40px; padding: 0 12px; border-radius: 10px; background: none; font: 500 15px var(--disp); } select.field option::checkmark { display: none; } select.field option:is(:hover, :focus-visible) { background: rgba(255,255,255,.12); outline: none; } select.field option:checked { background: #0A6CF1; color: #fff; }
 } }
+/* 0.83.4 ตรวจทั้งแอป */
+.pmenu, .tr-card { background: linear-gradient(158deg, rgba(255,255,255,.1) 0%, rgba(255,255,255,.02) 40%, rgba(255,255,255,.05) 100%), rgba(20,35,74,.94) !important; }
+[data-wall="sand"], #chat[data-wall="sand"] { background: #2A2720; }
+.me4-nt.tx { background: #1C2A4D; } .me4-nt.tx :is(span, small) { color: #E5EAF4; }
+.me6-stat.zero .me6-ic, .me6-stat.zero .me6-ic svg { color: #C3CDE2; stroke: #C3CDE2; } .wl-top b, .wl-due:not(.hot):not(.now) { color: #D6E4FF; } .mi.accpic { color: #E5EAF4; }
+.rt-cover { color: #E9EEF9; --tink: #E9EEF9 !important; } .rt-cover:not(.has-ph) .rt-cv-bg { background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04)), #14234A; } .rt-cover::after { display: none; }
+:is(.rm-cover, .rt-cover).has-ph { --ta: #14234A !important; --tb: #0D1836 !important; }
+.rm-badge, .rm-logo-cam { background: #1C2A4D; }

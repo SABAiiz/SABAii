@@ -278,7 +278,7 @@ function openStudy() {
   if (!navigator.onLine) { toast('ต้องต่อเน็ตก่อน แบบสอบถามถึงจะเปิดได้'); return; }
   if (isNative) { openSheet(SITE + '/study/?src=app').catch(() => {}); return; } // 0.53.70 แอปแท้: แบบสอบถามไม่ได้อยู่ในตัวแอป
   if (studyEl) return;
-  const src = new URL('/study/?src=app&embed=1', location.origin).href;
+  const src = new URL('/study/?src=app&embed=1' + (globalThis.sabaiiTheme?.isDark() ? '&theme=dark' : ''), location.origin).href;
   studyEl = h('section.studysheet', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'แบบสอบถาม เสียงนักเรียน' },
     h('div.ss-head', h('b', 'เสียงนักเรียน'), h('button.iconbtn', { 'aria-label': 'ปิด', onclick: () => closeStudy(), html: ic('close') })),
     h('iframe', { src, title: 'แบบสอบถาม เสียงนักเรียน' }));
