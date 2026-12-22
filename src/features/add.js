@@ -7,7 +7,9 @@ import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, prepareImage } from './images.js';
 import { openNoteEditor, noteLines, toggleLine } from './noteedit.js';
 import { app, S, subj, task, today, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
-import { badge } from '../ui/kit.js';
+import { badge, nameOf } from '../ui/kit.js';
+/** "ชีววิทยา · " นำหน้าวันส่ง (ป้ายเป็นโลโก้แล้ว ไม่มีตัวหนังสือบอกวิชา) */
+const subName = id => { const n = id ? nameOf(subj(id)) : ''; return n ? n + ' · ' : ''; };
 import { addDaysYMD, fromYMD, relDay, DOW_SHORT, MONTH_SHORT } from '../domain/dates.js';
 import { targetRow, sendToRoom, shareExisting } from './share.js';
 import { aiReady, aiDrafts } from './ai.js';
@@ -172,7 +174,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
         const k = kOf(i), d = merged(raw, i), isOpen = k === open;
         const first = (d.description || '').split('\n').find(l => l.trim()) || '';
         const sameAsTyped = !many && d.title === ta.value.trim(); // งานเดียวที่ชื่อ = ที่พิมพ์ → ไม่โชว์ชื่อซ้ำอีกที่
-        const info = [badge(subj(d.subject_id)), h('div', sameAsTyped ? '' : h('b', d.title), h('small', dueText(d), !d.subject_id && (d.type === 'homework' || d.type === 'exam' || d.type === 'project') ? h('span.qneed', 'เลือกวิชา') : ''),
+        const info = [badge(subj(d.subject_id)), h('div', sameAsTyped ? '' : h('b', d.title), h('small', subName(d.subject_id), dueText(d), !d.subject_id && (d.type === 'homework' || d.type === 'exam' || d.type === 'project') ? h('span.qneed', 'เลือกวิชา') : ''),
           many && first && !isOpen ? h('small.qdline', first.replace(/^[•☐☑]\s*/, '')) : '')];
         return h('div.qrow' + (isOpen && many ? '.open' : ''),
           many ? h('button.qmain', { type: 'button', 'aria-expanded': String(isOpen), 'aria-label': `แก้วิชาหรือวันส่งของ "${d.title}"`, onclick: () => { open = isOpen ? null : k; paint(); } }, info) : h('div.qmain', info),

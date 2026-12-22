@@ -2781,8 +2781,6 @@ input.field[aria-invalid="true"], textarea.field[aria-invalid="true"], .lg-in[ar
 .fl > :focus + .fl-l { color: #A3C6FD; }
 .fl > [aria-invalid="true"] + .fl-l { color: #FD8F81; }
 .fl:not(.up) > :not(:focus)::placeholder { color: transparent; }
-.fl:has(> textarea)::before { background: var(--surface-b); }
-.fl:has(> textarea:focus)::before { background: var(--sheet-bg-b); }
 .tsw { background: #1C1C1E; }
 .pane-home .trow.sws:active { background: none; }
 .pane-home .trow.sws:active .tsw { background: #2C2D2F; }
@@ -3351,6 +3349,8 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me10-card b { color: var(--ink-f); }
 .me10-door { color: var(--ink-f); }
 .me10-door .mi { background: var(--mb); color: color-mix(in oklab, var(--mc) 58%, #FFFFFF); }
+.badge.slogo { background: var(--bc); background: oklch(from var(--bc) min(l, .71) c h); color: #fff !important; }
+.badge.slogo.none { background: #626365; }
 html.dv-on, html.dv-on body { background: #DFE6F2; }
 html.dv-on[data-theme="dark"], html.dv-on[data-theme="dark"] body { background: #262729; }
 .dv { --metal-b: #A9AFBC; --metal-f: #A9AFBC; --metal-s: #A9AFBC; --metal-l: #A9AFBC; --metal: var(--metal-l); box-shadow: 0 0 0 var(--bz) #070708, 0 0 0 calc(var(--bz) + 1px) #2E2F31, 0 0 0 calc(var(--bz) + var(--mt)) var(--metal-l), 0 30px 56px -16px rgba(9,18,45,.55); }

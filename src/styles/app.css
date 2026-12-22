@@ -955,7 +955,7 @@ html.arrive .ob { animation: arrive-in .6s cubic-bezier(.2,.8,.2,1) both; }
 
 /* ================= 0.9.2 หน้าแรก — โครงเดิม (หัวเรื่อง · เพิ่มงาน 4 แบบ · ค้นหา · รายการ) หน้าตาชุดเดียวกับหน้าแนะนำ ================= */
 .pane-home .brandrow { margin: 2px 0 2px; }
-.hdate { font: 500 14px var(--disp); color: var(--text-2); }
+.hdate { font: 600 17px var(--disp); color: var(--text-2); }
 .avatar.grad { width: 38px; height: 38px; color: #fff; font: 600 16px var(--disp); background: conic-gradient(from 210deg, #0A6CF1, #7C4DFF, #E0457B, #F08A24, #0A6CF1); }
 .pane-home h1.big { font: 600 32px/1.2 var(--disp); letter-spacing: -.03em; margin: 6px 0 16px; }
 .pane-home h1.big .g { color: #B4BCCB; font-weight: 500; }
@@ -6822,8 +6822,7 @@ input.field[aria-invalid="true"], textarea.field[aria-invalid="true"], .lg-in[ar
 .fl:not(.up) > :not(:focus)::placeholder { color: transparent; }
 .fl.mid > .fl-l { left: 0; right: 0; max-width: none; text-align: center; transform-origin: 50% 0; }
 /* แถบทึบหลังชื่อในช่องหลายบรรทัด: ข้อความที่เลื่อนขึ้นไม่ทับชื่อ */
-.fl:has(> textarea)::before { content: ""; position: absolute; left: 4px; right: 16px; top: 2px; height: 25px; border-radius: 12px 0 0 0; background: var(--surface); pointer-events: none; }
-.fl:has(> textarea:focus)::before { background: var(--sheet-bg); }
+.fl > .fl-l { transition: transform .16s cubic-bezier(.2,.8,.2,1), color .16s, opacity .12s; } .fl.scr > .fl-l { opacity: 0; } /* 0.87 ข้อความยาวจนเลื่อน = ป้ายหลบ (เดิมมีแผ่นรองหลังป้าย เห็นเป็นแถบ) */
 /* ปัดแถวงาน */
 .pane-home .trow.sws { display: block; position: relative; overflow: hidden; padding: 0; }
 .tsw { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 12px; background: #fff; touch-action: pan-y; transition: transform .26s cubic-bezier(.2,.8,.2,1), background-color .15s; }
@@ -6858,7 +6857,7 @@ body.note-mode:not(.nt-book).has-lib:not(.wall-on) :is(#note-back, #note-lib), b
 #sheet.full .pane-home { top: calc(8px + var(--safe-t)); }
 body:not(.note-mode) .grab { position: absolute; left: 50%; top: 0; transform: translateX(-50%); background: none; transition: opacity .18s, visibility .18s; }
 body:not(.note-mode) #sheet.scrolled.full .grab { opacity: 0; visibility: hidden; }
-@media (max-width: 430px) { .grab .hint { font-size: 13px; padding: 4px 11px 4px 8px; gap: 4px; } .pane-home .hdate { font-size: 13px; } }
+@media (max-width: 430px) { .grab .hint { font-size: 13px; padding: 4px 11px 4px 8px; gap: 4px; } .pane-home .hdate { font-size: 17px; } }
 /* คลัง: ป้าย + ชื่องานแถวเดียวกัน อยู่นอกรูป */
 
 
@@ -7169,7 +7168,7 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: rgba(11,18,
 .home-zone { position: absolute; left: 0; right: 0; bottom: var(--sheet-vis); height: 58px; touch-action: none; cursor: grab; } body.wall-on .home-zone, body:not(.note-mode) .home-zone, body:has(#sheet:is([data-snap="mid"], .detail)) .home-zone { display: none; }
 /* ---- 0.57.36 ตรวจ UI ทั้งแอป (เจ้าของ: "ตรวจพวกบัคหรือ ui ที่บัคทั้งหมดเลย") ---- */
 /* ม่านจางท้ายหน้าหลัก: เหลือแค่ใต้แถบโฮมของ iPhone แบบเดียวกับ #page::after (เดิมเกาะท้ายรายการ รายการสั้น = เป็นแถบคาดกลางจอ) */
-#sheet.full .pane-home::after { position: fixed; left: 0; right: 0; bottom: 0; top: auto; margin: 0; height: var(--safe-b); z-index: 2; pointer-events: none; }
+#sheet.full .pane-home::after { display: none; } /* 0.87 ม่านนี้เลื่อนไปกับเนื้อหา → พาดกลางจอเป็นแถบมืดบนเครื่องที่มีแถบโฮม */
 /* วันที่บนโน้ตข้อความ: ไม่มีเงาดำไล่ขึ้นแบบรูป (เดิมตัวเข้มบนเงาดำ อ่านไม่ออก) */
 #stage .nitem.sticky:not(.empty) .ntag { background: none; text-shadow: none; color: var(--pp-sub); } body:is(.nt-photo, .nt-night) #stage .nitem.sticky { --pp-sub: rgba(255,255,255,.9); }
 /* ตัวหนังสือบนป้าย/ปกสี */
@@ -8026,6 +8025,9 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me10-door .mi svg { width: 24px; height: 24px; }
 .me10-door .me9-dot { position: absolute; top: 4px; right: calc(50% - 26px); margin: 0; }
 .me10-doors + .me9-list { margin-top: 14px; }
+/* ---- 0.87 โลโก้ประจำวิชา (เจ้าของ: "ทำโลโก้แต่ละวิชาด้วย"): สี่เหลี่ยมสีวิชาเต็ม + ภาพขาว แทนตัวย่อ · สีอ่อนเกินถูกหรี่ให้ภาพขาวเห็นชัด ---- */
+.badge.slogo { background: var(--bc); background: oklch(from var(--bc) min(l, .71) c h); color: #fff !important; } .badge.slogo svg { width: 62%; height: 62%; display: block; }
+.badge.slogo.none { background: #8A94A8; }
 /* ==== 0.84 กรอบเครื่องบนคอม (src/frame.js) · สีเครื่องและพื้นโต๊ะเขียนแยกธีมที่นี่ ตัวสร้างธีมมืดไม่แตะ (KEEP: dv-) ====
    --bz ขอบดำรอบจอ · --mt ขอบโลหะ · --r มุมจอ (มุมนอกโค้งตามเอง) */
 html[data-dv="ios"] { --safe-t: 54px; --safe-b: 20px; } html[data-dv="android"] { --safe-t: 38px; --safe-b: 16px; } html[data-dv="tablet"] { --safe-t: 28px; --safe-b: 14px; }

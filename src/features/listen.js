@@ -5,7 +5,7 @@
 // 0.65 เข้าระบบ + ออนไลน์ = AI จัดงานจากที่พูดให้เงียบ ๆ (วิชา วันส่ง รายละเอียด) · ฉันพูดเอง: หยุดพูดแป๊บ · ครูพูด: ตอนหยุดฟัง/กดบันทึก (ไม่ถามทุกประโยค เปลืองโควตา)
 //   AI ล้ม/ออฟไลน์ = ตัวแกะในเครื่องแบบเดิม
 // ไม่เก็บไฟล์เสียง — Web Speech ของเบราว์เซอร์ถอดเสียงให้ (บน Chrome ส่งเสียงไปถอดที่เซิร์ฟเวอร์ของผู้ผลิตเบราว์เซอร์)
-import { h, toast, openModal, closeModal, badge, floatLabel } from '../ui/kit.js';
+import { h, toast, openModal, closeModal, badge, nameOf, floatLabel } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
 import { tasksFromSpeech } from '../domain/speech.js';
 import { newId } from '../domain/tasks.js';
@@ -79,11 +79,11 @@ export async function listenTask({ room = null } = {}) {
         ...list.map(d => h('label.qrow.lrow' + (off.has(keyOf(d)) ? '.off' : ''),
           h('input', { type: 'checkbox', checked: !off.has(keyOf(d)), 'aria-label': `เก็บงาน ${d.title}`, onchange: e => { e.target.checked ? off.delete(keyOf(d)) : off.add(keyOf(d)); paint(); } }),
           badge(subj(d.subject_id)),
-          h('div', h('b', d.title), h('small', dueText(d)), d.raw ? h('span.lquote', `ครูพูด: “${d.raw}”`) : d.description ? h('span.lquote.ldesc', d.description) : ''))),
+          h('div', h('b', d.title), h('small', d.subject_id ? nameOf(subj(d.subject_id)) + ' · ' : '', dueText(d)), d.raw ? h('span.lquote', `ครูพูด: “${d.raw}”`) : d.description ? h('span.lquote.ldesc', d.description) : ''))),
         list.length ? h('div.lsec', 'วิชาของคาบนี้') : '',
         list.length ? subjChips(classSubj, id => { classSubj = id; paint(); }) : '');
     } else {
-      preview.replaceChildren(...list.map(d => h('div.qrow', badge(subj(d.subject_id)), h('div', h('b', d.title), h('small', dueText(d)), d.description ? h('span.lquote.ldesc', d.description) : ''))));
+      preview.replaceChildren(...list.map(d => h('div.qrow', badge(subj(d.subject_id)), h('div', h('b', d.title), h('small', d.subject_id ? nameOf(subj(d.subject_id)) + ' · ' : '', dueText(d)), d.description ? h('span.lquote.ldesc', d.description) : ''))));
       if (list.length === 1) preview.append(
         subjChips(list[0].subject_id, id => { ov.subject_id = id; paint(); }),
         dayChips(list[0].due_date, d => { ov.due_date = d; paint(); }));

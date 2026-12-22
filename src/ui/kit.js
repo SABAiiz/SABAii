@@ -123,7 +123,9 @@ export const glyph = (e, { tint = false } = {}) => {
 /** ไอคอนตามชื่อ (ยศ · ประเภทห้อง) เป็นชิ้นใส่ในข้อความ */
 export const icon = name => name ? h('span.gl', { 'aria-hidden': 'true', html: ic(name) }) : '';
 
+import { subjLogo } from './subject-icon.js';
 export { subjIcon, subjHit } from './subject-icon.js';
+export { subjLogo };
 
 // ภาพประกอบปุ่มเพิ่มงาน 4 แบบ · เส้นเข้ม = สีตัวอักษร พื้นขาว = สีแผ่น (ธีมมืดจะไม่หาย)
 const W = 'style="fill:var(--sheet-bg)" stroke="currentColor"';
@@ -215,6 +217,7 @@ export function floatLabel(el, label, cls = '') {
   el.setAttribute('aria-label', label);
   const l = h('span.fl-l', { 'aria-hidden': 'true' }, label);
   const box = h('div.fl' + (cls ? '.' + cls : ''), el, l);
+  if (el.tagName === 'TEXTAREA') el.addEventListener('scroll', () => box.classList.toggle('scr', el.scrollTop > 3), { passive: true });
   box.setLabel = t => { l.textContent = t; el.setAttribute('aria-label', t); };
   return box;
 }
@@ -586,7 +589,8 @@ export function inkOf(color = '#69778F') {
   for (let k = .95; k > 0; k -= .05) { const ink = c.map(v => v * k); if (ratio(ink, bg) >= 4.5) return toHex(ink); }
   return '#000000';
 }
-export const badge = s => h('span.badge', { style: { background: tintOf(s), color: inkOf(s?.color || '#69778F'), '--bc': s?.color || '#69778F' }, 'aria-hidden': 'true' }, shortOf(s));
+/** 0.87 ป้ายวิชา = โลโก้ (เดิมตัวย่อ "ฟิส" "ชีวะ") · ชื่อวิชาเต็มอยู่ในบรรทัดเล็กข้าง ๆ เสมอ */
+export const badge = s => h('span.badge.slogo' + (s?.id ? '' : '.none'), { style: { '--bc': s?.color || '#69778F' }, 'aria-hidden': 'true', html: s?.id ? subjLogo(s) : ic('tasks') });
 
 /* ---------- 0.52 ตัวบอก "กำลังรอ" ชุดเดียวทั้งแอป (เจ้าของส่งภาพ 8 แบบมา) ----------
    ใช้เฉพาะที่แอปรอของจริง (เครือข่าย กล้อง การซิงก์) · ทุกแบบมีข้อความให้โปรแกรมอ่านจอ · ลดการเคลื่อนไหว = นิ่ง */

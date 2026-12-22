@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { searchNotes } from '../src/domain/notebook.js';
-import { subjIcon } from '../src/ui/subject-icon.js';
+import { subjIcon, subjLogo } from '../src/ui/subject-icon.js';
 
 const tasks = [{ id: 't1', title: 'ฟิสิกส์ แบบฝึกหัด 4.1' }, { id: 't2', title: 'ท่องศัพท์ Unit 7' }];
 const notes = { t1: [{ kind: 'text', text: 'ความเร่ง a = Δv/Δt' }, { kind: 'image', text: '' }], t2: [{ kind: 'text', text: 'Vocabulary list' }] };
@@ -23,4 +23,9 @@ test('ไอคอนวิชาเดาจากชื่อ · ไม่ร�
   assert.match(subjIcon({ name: 'ภาษาอังกฤษ' }), />Aa</);
   assert.match(subjIcon({ name: '<b>' }), /&#60;/);
   assert.doesNotMatch(subjIcon({ name: '<b>' }), /<b>/);
+});
+test('every usual school subject has its own logo, and an unknown name is escaped', () => {
+  const names = ['คณิตศาสตร์', 'ภาษาไทย', 'ภาษาอังกฤษ', 'วิทยาศาสตร์', 'ฟิสิกส์', 'เคมี', 'ชีววิทยา', 'สังคมศึกษา', 'ประวัติศาสตร์', 'ภูมิศาสตร์', 'คอมพิวเตอร์', 'ศิลปะ', 'ดนตรี', 'พลศึกษา', 'สุขศึกษา', 'ภาษาจีน', 'ภาษาญี่ปุ่น', 'การงานอาชีพ', 'แนะแนว', 'ลูกเสือ', 'ดาราศาสตร์', 'เศรษฐศาสตร์', 'เกษตร'];
+  const drawn = names.map(name => subjLogo({ name })); assert.equal(new Set(drawn).size, names.length); drawn.forEach((d, i) => { assert.ok(!/font-size="21"/.test(d), names[i] + ' fell back to a letter'); assert.ok(!/WW|BB|BUB/.test(d)); });
+  assert.doesNotMatch(subjLogo({ name: '<img>' }), /<img/);
 });

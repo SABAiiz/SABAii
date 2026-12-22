@@ -39,7 +39,6 @@ html:has(#page:not([hidden])) body > :is(#stage, #sheet, #stage-dim, #note-ui) {
 #page .pf-tabs { background: none; }
 .me6-ic { background: rgba(255,255,255,.1) !important; box-shadow: var(--rim-s); } .me6-ic.bl { background: rgba(10,108,241,.28) !important; } .me6-stat:not(.zero) .me6-ic.or { background: rgba(255,138,61,.24) !important; } .me6-stat:not(.zero) .me6-ic.gr { background: rgba(43,190,120,.22) !important; } .me6-stat:not(.zero) .me6-ic.pu { background: rgba(160,120,250,.24) !important; }
 .btn.danger { background: rgba(255,96,84,.2); color: #FFB4AB; box-shadow: var(--rim-s); }
-.fl:has(> textarea)::before, .fl:has(> textarea:focus)::before { background: none; top: 9px; left: 10px; height: 16px; border-radius: 6px; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); -webkit-mask: linear-gradient(90deg, #000 30%, transparent 62%); mask: linear-gradient(90deg, #000 30%, transparent 62%); }
 .field.tf.empty .tf-txt, .field::placeholder { color: #B4BED6; } .rp-ndue:not(.late), .rx-txt .rp-ndue:not(.late) { color: #FFB59D; } .hb-search .hb-sq { color: #E3E9F6; } .rm-vbtn.no { color: #E5EAF4; }
 /* ช่องกรอก = บุ๋มลงในกระจก */
 .field, .modal .field, .fpaper, .nt-row, .pin-row, .rm-shot-btn, .ch-inrow, .fstep, .me6e-row .field { box-shadow: var(--dent); border-color: transparent; }
