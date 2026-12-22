@@ -22,3 +22,8 @@ test('only our own site may put the app in a frame, the frame file works offline
 test('the calendar remembers the last picked day so the blue box can glide, and stays still when motion is reduced', () => {
   const s = read('src/features/home.js'); assert.match(s, /function calMove\(\)/); assert.match(s, /reduceMotion\.matches\) return;/);
 });
+test('the app reaches the top edge: every top inset goes through --safe-t, and each device sets its own', () => {
+  const css = read('src/styles/app.css'); assert.equal((css.match(/env\(safe-area-inset-top/g) || []).length, 1); assert.ok((css.match(/var\(--safe-t\)/g) || []).length > 70);
+  for (const k of ['ios', 'android', 'tablet']) { assert.match(css, new RegExp(`html\\[data-dv="${k}"\\] \\{ --safe-t: \\d+px`)); assert.match(read('src/frame.js'), new RegExp(`${k}: \\{ w: \\d+, h: \\d+`)); }
+  assert.match(read('src/features/me.js'), /ios: 'ไอโฟน', android: 'แอนดรอยด์', tablet: 'ไอแพด'/);
+});

@@ -42,13 +42,15 @@ export function meView(root, arg) {
   // 0.50.13 ขนาดหน้าจอ (จำแยกเครื่อง · ตัดสินก่อนวาดหน้าใน arrive.js): อัตโนมัติ = ไอแพดเต็มจอ เครื่องอื่นขนาดโทรศัพท์
   const SIZES = { auto: 'อัตโนมัติ', phone: 'มือถือ', tablet: 'ไอแพด' };
   const sizeRow = () => {
-    const sz = globalThis.sabaiiSize, cur = sz?.pref() || 'auto';
-    const seg = h('span.mseg', { role: 'group', 'aria-label': 'ขนาดหน้าจอ' }, Object.entries(SIZES).map(([k, l]) => h('button', { 'aria-pressed': String(k === cur), onclick: e => {
-      e.stopPropagation(); if (!sz || k === sz.pref()) return;
-      slideFirst(e, () => { sz.apply(k); app.refresh?.(); toast(k === 'auto' ? 'ขนาดหน้าจอ: อัตโนมัติ' : `ขนาดหน้าจอ: ${l}`); });
+    // 0.85 อยู่ในกรอบบนคอม (frame.js) = เลือกว่าจะโชว์ในเครื่องไหน · บนเครื่องจริง = ขนาดหน้าจอเหมือนเดิม
+    const inDv = document.documentElement.dataset.dv, DEV = { ios: 'ไอโฟน', android: 'แอนดรอยด์', tablet: 'ไอแพด' }, name = inDv ? 'เครื่องที่แสดง' : 'ขนาดหน้าจอ', list = inDv ? DEV : SIZES;
+    const sz = globalThis.sabaiiSize, devNow = () => sz.pref() === 'tablet' ? 'tablet' : localStorage.getItem('sabaii.dev') === 'android' ? 'android' : 'ios', cur = !sz ? 'auto' : inDv ? devNow() : sz.pref();
+    const seg = h('span.mseg', { role: 'group', 'aria-label': name }, Object.entries(list).map(([k, l]) => h('button', { 'aria-pressed': String(k === cur), onclick: e => {
+      e.stopPropagation(); if (!sz || k === cur) return;
+      slideFirst(e, () => { if (inDv && k !== 'tablet') localStorage.setItem('sabaii.dev', k); sz.apply(inDv && k !== 'tablet' ? 'phone' : k); app.refresh?.(); toast(`${name}: ${l}`); });
     } }, l)));
-    return h('div.list-btn.mrow-seg.mrow-size', { role: 'group', 'aria-label': 'ขนาดหน้าจอ' },
-      h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('devices') }), h('span.lk', 'ขนาดหน้าจอ'), seg);
+    return h('div.list-btn.mrow-seg.mrow-size', { role: 'group', 'aria-label': name },
+      h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('devices') }), h('span.lk', name), seg);
   };
   // 0.57.31 ธีมสี (จำแยกเครื่อง · ตัดสินก่อนวาดหน้าใน arrive.js) · สลับ = สีใหม่กวาดจากปุ่มที่แตะ
   const THEMES = { light: 'สว่าง', dark: 'มืด', glass: 'กระจก', auto: 'ตามเครื่อง' };

@@ -33,7 +33,7 @@ function measureVh() {
   vhNow = v; return changed;
 }
 function measureSafe() {
-  const p = h('div', { style: { position: 'fixed', bottom: '0', height: '0', paddingBottom: 'env(safe-area-inset-bottom, 0px)', visibility: 'hidden' } });
+  const p = h('div', { style: { position: 'fixed', bottom: '0', height: '0', paddingBottom: 'var(--safe-b)', visibility: 'hidden' } });
   document.body.append(p); safeB = Math.round(p.getBoundingClientRect().height) || 0; p.remove();
   setLowVar();
 }

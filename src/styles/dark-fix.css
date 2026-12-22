@@ -63,7 +63,7 @@ body:is(.nt-photo, .nt-night) .fstep { background: rgba(255,255,255,.1); box-sha
 /* 0.68.1 หัวตั้งค่าห้อง = พื้นเดียวกับหน้า ทุกธีมห้อง (เดิมเป็นเทาก้อนใหญ่) */
 /*G*/ #page > .rs-hd, #page > .rs-hd.has-ph, #page > .rs-hd.dk { background: #080A10; } #page > .rs-hd :is(h1, .rs-name, .rs-sub) { color: #E5EAF4; } #page > .rs-hd .rs-back { background: #1E2128; color: #E5EAF4; }
 /* ปกห้องที่ไม่มีรูป: สีพื้นหน้า ไม่มีรอยตัดกับแถบเมนู · เตี้ยลงเพราะไม่มีอะไรให้โชว์ */
-/*G*/ .rm2-ph:not(.has) { background: #080A10; height: calc(108px + env(safe-area-inset-top, 0px)); } .rm2-ph:not(.has)::after { content: none; }
+/*G*/ .rm2-ph:not(.has) { background: #080A10; height: calc(108px + var(--safe-t)); } .rm2-ph:not(.has)::after { content: none; }
 /* ---- 0.70.2 จุดแปลกในธีมมืด 7 จุด ---- */
 /* 1 ตัวตั้งเวลาในหน้าโน้ต: กระจกขาว 40% ของธีมสว่างกลายเป็นแท่งเทาสว่าง → เทาเข้มระดับช่องในการ์ด */
 body:not(.nt-photo):not(.nt-night):not(.nt-book) .fstep { background: #1E2128; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }

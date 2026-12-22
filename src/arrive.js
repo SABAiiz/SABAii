@@ -47,6 +47,9 @@ if (/[?&]from=landing/.test(location.search)) {
   window.sabaiiTheme = { pref: pref, apply: apply, isDark: function () { return document.documentElement.dataset.theme === 'dark'; } };
 })();
 
+// 0.85 ตัวแอปที่อยู่ในกรอบ: รู้ตั้งแต่ก่อนวาดหน้าว่าเป็นเครื่องไหน (เว้นที่ให้แถบเวลาของกรอบ)
+try { if (window.self !== window.top && window.parent.document.documentElement.dataset.dv) document.documentElement.dataset.dv = window.parent.document.documentElement.dataset.dv; } catch (e) {}
+
 // 0.84 เปิดบนคอม (เมาส์ + หน้าต่างกว้างพอ) → หน้านี้เป็นแค่กรอบเครื่อง (src/frame.js) ตัวแอปเปิดข้างในกรอบ
 //   <plaintext> = ที่เหลือของหน้านี้กลายเป็นตัวหนังสือเฉย ๆ ตัวแอปจึงไม่ทำงานซ้อนสองชุด
 (function () {
