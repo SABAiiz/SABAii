@@ -267,19 +267,19 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       await Promise.all([up(name, blob), small && up(smallPhoto(name), small).catch(() => {})]);
       return name;
     },
-    /** 0.58.1 รูปโปรไฟล์ที่เลือกเอง (บัคเก็ต avatars · สาธารณะ) — ลบรูปเก่าของเราก่อน แล้วคืนลิงก์ไว้ใส่ profiles.avatar_url */
+    /** 0.58.1 รูปโปรไฟล์ที่เลือกเอง (บัคเก็ต avatars · สาธารณะ) — คืนลิงก์ไว้ใส่ profiles.avatar_url · 0.93 รูปเก่าลบทีหลัง (removeAvatars): ส่งไม่ผ่าน = เพื่อนยังเห็นรูปเดิม */
     async uploadAvatar(blob) {
       const uid = user()?.id;
       if (!uid) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
-      await this.removeAvatars();
       const name = `${uid}/${Date.now()}.jpg`;
       await api(`/storage/v1/object/avatars/${name}`, { method: 'POST', body: blob, json: false, headers: { 'Content-Type': 'image/jpeg', 'cache-control': '31536000' } });
       return `${SUPABASE_URL}/storage/v1/object/public/avatars/${name}`;
     },
-    async removeAvatars() {
+    /** ลบรูปโปรไฟล์ของเราบนเซิร์ฟเวอร์ ยกเว้น keep (ลิงก์ที่ใช้อยู่) */
+    async removeAvatars(keep = '') {
       const uid = user()?.id; if (!uid) return;
       const r = await api('/storage/v1/object/list/avatars', { method: 'POST', body: { prefix: uid + '/', limit: 100, offset: 0 } });
-      const files = (await r.json()).filter(f => f.name);
+      const files = (await r.json()).filter(f => f.name && !keep.endsWith('/' + f.name));
       if (files.length) await api('/storage/v1/object/avatars', { method: 'DELETE', body: { prefixes: files.map(f => `${uid}/${f.name}`) } });
     },
     /** 0.53.64 path มาจากการ์ด/ข้อความของเพื่อน → ต้องเป็น <ห้อง>/<ไฟล์> แบบเดียวกับ private.room_photo_ok เท่านั้น

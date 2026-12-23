@@ -51,7 +51,7 @@ export function tasksFromSpeech(text, { now = new Date(), subjects = [] } = {}) 
     const forParse = nw ? seg.replace(NEXT_WEEK, ' ').replace(new RegExp(`(?:วัน)?(?<!ดาว|ดวง|พระ)${nw.word}`), ' ') : seg;
     const p = parseTask(forParse, { now, subjects });
     const title = tidy(p.title);
-    const d = { title, subject_id: p.subject?.id || null, type: p.type, due_date: nw ? nw.ymd : p.due_date, due_time: p.due_time, raw: seg };
+    const d = { title, subject_id: p.subject?.id || null, type: p.type, due_date: nw ? nw.ymd : p.due_date, due_time: p.due_time, raw: seg, ...(p.description ? { description: p.description } : {}) };
     // ท่อนที่มีแค่วัน/เวลา เช่น "ส่งวันศุกร์ก่อนแปดโมง" → เป็นวันส่งของงานก่อนหน้า
     const onlyWhen = !/[ก-๙a-z]{2,}/i.test(tidy(title.replace(/^(?:การบ้าน|สอบ|งานกลุ่ม|กิจกรรม)$/, ''))) || title.length < 3;
     const prev = out[out.length - 1];
@@ -80,3 +80,30 @@ export function assignmentPart(text) {
 /** ข้อความทั้งคาบ → ร่างงาน (เฉพาะที่ครูสั่ง) */
 export const tasksFromLecture = (text, opts) => tasksFromSpeech(assignmentPart(text), opts)
   .map(d => ({ ...d, title: d.title.replace(/^การบ้าน\s*(?=\S{3,})/, '') }));
+
+/** 0.91 เสียงของรอบฟังโตขึ้นเรื่อย ๆ · text = ข้อความในช่องที่ผู้ใช้แก้ไว้ตอนได้ยินถึง before → ต่อท้ายเฉพาะคำที่ได้ยินเพิ่ม ไม่ทับที่แก้
+ *  (ตัวถอดเสียงแก้คำท้ายของตัวเองได้ → ต่อจากจุดที่ยังตรงกัน ไม่ตัดกลางคำอังกฤษ/ตัวเลข/สระ) */
+export function addSpeech(text, before, now) {
+  const join = add => text + (text && add && !/\s$/.test(text) ? ' ' : '') + add;
+  if (!before) return join(now.trim());
+  let p = 0; while (p < before.length && before[p] === now[p]) p++;
+  const more = p === before.length; if (!more && now.length <= before.length) return text;
+  const rest = now.slice(p); if (!rest.trim()) return text;
+  if (more && !/^\s/.test(rest) && text.endsWith(before.slice(-6))) return text + rest.trimEnd(); // คำเดียวกันที่ยังพูดไม่จบ ("1" → "12") = ต่อติดกัน
+  while (p > 0 && (/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(now[p]) || (/[a-z0-9]/i.test(now[p]) && /[a-z0-9]/i.test(now[p - 1])))) p--;
+  return join(now.slice(p).trim());
+}
+
+/** 0.93 ชิ้นข้อความจากตัวถอดเสียง → ข้อความเดียว · Chrome บน Android ส่งชิ้นที่ "โตขึ้น" ("คณิต" → "คณิต ใบงาน" → "คณิต ใบงาน 7")
+ *  แทนที่จะส่งเฉพาะคำใหม่ → ต่อกันตรง ๆ พูดครั้งเดียวได้ข้อความซ้ำสามรอบ · ชิ้นใหม่ที่ขึ้นต้นด้วยของเดิม = แทนที่ */
+export function joinHeard(parts) {
+  const flat = s => s.replace(/\s+/g, ''), out = [];
+  for (const p of parts) {
+    const t = String(p || '').trim(); if (!t) continue;
+    const f = flat(t), all = flat(out.join('')), last = flat(out.at(-1) || '');
+    if (all.length > 1 && f.startsWith(all)) out.splice(0, out.length, t);
+    else if (last.length > 1 && f.startsWith(last)) out[out.length - 1] = t;
+    else out.push(t);
+  }
+  return out.join(' ');
+}

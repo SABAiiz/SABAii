@@ -16,7 +16,7 @@ import { addTask, addNote, editTask, editNote, noteEl, dropTask, moveDue, viewPh
 import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
 import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
-import { withPhoto } from './account.js';
+import { withPhoto } from './avatar.js';
 
 let sheet, paneHome, paneNote, stage;
 let wallOn = false, wallEl = null, fromWall = false, wallSubj = '', wallQ = ''; // 0.42 คลังโน้ต: เปิดจากปุ่มที่ 2 ของหน้าโน้ต (ดึงลง = หน้าโน้ตทีละงานแบบเดิม)
@@ -195,12 +195,21 @@ export function setSnap(i, fromBack = false, felt = false) {
     const st = history.state || {};
     dropBackN(st.pin ? 3 : st.lib ? 2 : st.note ? 1 : 0);
   }
+  syncReach();
+}
+/** 0.96 ชั้นที่ถูกบังอยู่ = Tab ไปไม่ถึง โปรแกรมอ่านจอไม่อ่าน (เดิมหน้าคลังต้องกด Tab 28 ครั้งกว่าจะถึงปุ่มแรกที่มองเห็น)
+ *  เรียกตอนหยุดนิ่งแล้วเท่านั้น (เปลี่ยนหน้า · แผ่นเข้าจุด · เปิด/ปิดคลังโน้ต) ไม่เรียกระหว่างลาก = นิ้วไม่หลุด */
+export function syncReach() {
+  if (!sheet) return;
+  const page = !$('#page').hidden, note = isNoteMode(), set = (el, off) => { if (el && el.inert !== off) el.inert = off; };
+  set(sheet, page); set(paneHome, note); set(paneNote, !note);
+  set(stage, page || wallOn || detail || snapIdx === 2); set(noteUi, page || !note || detail); set(wallEl, page || !wallOn);
 }
 /** 0.57.33 แผ่นรายละเอียดงานขึ้นเต็มจอ: ชื่อ · วันส่ง · เริ่มทำ · โน้ตทั้งหมด (ยังอยู่ในหน้าโน้ตของงานนี้) */
 function showDetail(felt = false) {
   if (!isNoteMode() || !hasMidNote()) return;
   hold = detail = true; snapIdx = 0; lastSnap = 3; sheet.classList.add('detail');
-  over(0); paneFit(vh()); setVis(vh());
+  over(0); paneFit(vh()); setVis(vh()); syncReach();
   if (felt) navigator.vibrate?.(8);
 }
 let peekSwiped = false, fitT = 0; // peekSwiped: เพิ่งปัดที่ป้าย "ปัดขึ้น · หน้าหลัก" → ไม่นับเป็นแตะ
@@ -862,6 +871,7 @@ function setWall(on) {
   if (on) renderWall();
   if (on && (detail || snapIdx === 1)) { hold = detail = false; snapIdx = 0; sheet.classList.remove('detail'); paneFit(0); } // เปิดคลังจากแผ่นที่กางอยู่ → กลับมาเป็นแผ่นต่ำ
   if (isNoteMode()) { syncNote(); if (snapIdx === 0) setVis(rest()); }
+  syncReach();
 }
 /** คลังโน้ต: ทุกอย่างที่จด/ถ่ายไว้ ทุกงาน (รวมงานที่เสร็จแล้ว) · ใหม่สุดก่อน */
 function wallNotes() {
@@ -918,8 +928,8 @@ function soonRow(all) {
   if (out.length < 2) return '';
   return h('section.lb-sec',
     h('div.lb-head', h('small', 'ใกล้ส่ง'), h('b', `${out.length} งานที่มีโน้ตรออยู่`)),
-    h('div.lb-strip', { role: 'list' }, out.map(({ a, t }) => { const s = subj(t.subject_id);
-      return h('button.lb-tile', { role: 'listitem', 'data-id': t.id, onclick: () => openPin(t.id, a.id), 'aria-label': `${t.title} · ${dueInfo(t).text}` },
+    h('div.lb-strip', out.map(({ a, t }) => { const s = subj(t.subject_id);
+      return h('button.lb-tile', { 'data-id': t.id, onclick: () => openPin(t.id, a.id), 'aria-label': `${t.title} · ${dueInfo(t).text}` },
         h('img', { src: urlOf(a, true), alt: '', loading: 'lazy', decoding: 'async' }),
         h('span', h('i', { style: { background: s.color || '#69778F' } }), dueInfo(t).text), h('b', t.title)); })));
 }

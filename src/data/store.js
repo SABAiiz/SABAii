@@ -1,7 +1,7 @@
 // สถานะของแอปทั้งหมด + การบันทึกลงเครื่อง · จอทุกจออ่านจากที่นี่ที่เดียว
 import { makeTask, updateTask, newId, isLive } from '../domain/tasks.js';
 import { toYMD } from '../domain/dates.js';
-import { blankPage } from '../domain/pages.js';
+import { blankPage, pid } from '../domain/pages.js';
 
 export const PAGE_BODY_KEYS = ['strokes', 'texts', 'imgs', 'shapes', 'lines'];
 export const pageBody = page => Object.fromEntries(PAGE_BODY_KEYS.map(key => [key, page?.[key] || []]));
@@ -344,7 +344,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
       app: 'SABAii.com', version: 1, exported_at: iso(),
       tasks: state.tasks, subjects: state.subjects, prefs: state.prefs,
       notes: state.attachments.filter(a => a.kind === 'text' || a.kind === 'page').map(({ blob, ...a }) => a),
-      books: state.books, pages: state.pages.map(({ body_base, head_base, body_revision, ...p }) => ({ ...p, imgs: [] })),
+      books: state.books, pages: state.pages.map(({ body_base, head_base, body_revision, back, ...p }) => ({ ...p, imgs: [] })),
     }, null, 2);
   }
 
@@ -378,22 +378,40 @@ export function createStore(db, { now = () => new Date() } = {}) {
     return ids.length;
   }
 
-  /** กู้คืนจากไฟล์สำรองของ SABAii เอง — งานที่มีอยู่แล้ว (id เดียวกัน) ข้ามไป ไม่เขียนทับ */
+  /** กู้คืนจากไฟล์สำรองของ SABAii เอง — งานที่มีอยู่แล้ว (id เดียวกัน) ข้ามไป ไม่เขียนทับ
+   *  0.91 งานที่ลบไปแล้ว = เอากลับมา (เดิมนับว่า "มีอยู่แล้ว" เลยไม่กลับ) · ใช้ตัวในเครื่องที่ใหม่กว่า */
   async function restoreBackup(raw) {
     let data;
     try { data = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { throw new Error('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ SABAii'); }
     if (data?.app !== 'SABAii.com' || !Array.isArray(data.tasks)) throw new Error('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ SABAii');
     let added = 0, skipped = 0;
-    for (const sj of data.subjects || []) if (sj?.id && sj.name && !state.subjects.some(x => x.id === sj.id)) await putSubject(sj, false);
+    const back = async (table, v) => { await (db.restore ? db.restore(table, v) : db.put(table, v)); state[table].push(v); }; // 0.91 คงเวลาแก้เดิมไว้ ของใหม่กว่าบนคลาวด์ไม่โดนทับ
+    for (const sj of data.subjects || []) if (sj?.id && sj.name && !state.subjects.some(x => x.id === sj.id)) await back('subjects', sj);
     for (const t of data.tasks) {
-      if (!t?.id || !t.title || state.tasks.some(x => x.id === t.id)) { skipped++; continue; }
-      await putTask(t, false); added++;
+      const here = t?.id && state.tasks.find(x => x.id === t.id);
+      if (t?.deleted_at) { if (t.id && t.title && !here) await back('tasks', t); continue; } // ลบไว้ตั้งแต่ก่อนสำรอง = ยังลบอยู่
+      if (!t?.id || !t.title || (here && isLive(here))) { skipped++; continue; }
+      if (here) await putTask(updateTask(here, { deleted_at: null }, iso()), false); else await back('tasks', t);
+      added++;
     }
-    for (const n of data.notes || []) if (n?.id && n.task_id && !state.attachments.some(a => a.id === n.id)) await putAttachment(n);
-    for (const b of data.books || []) if (b?.id && !state.books.some(x => x.id === b.id)) await putBook(b, false);
-    for (const p of data.pages || []) if (p?.id && p.book_id && Array.isArray(p.strokes) && !state.pages.some(x => x.id === p.id)) { const v = { texts: [], imgs: [], ...p }; await db.put('pages', v); state.pages.push(v); }
+    for (const n of data.notes || []) if (n?.id && n.task_id && !state.attachments.some(a => a.id === n.id)) { await back('attachments', n); attachmentIndex = null; }
+    for (const b of data.books || []) if (b?.id && !state.books.some(x => x.id === b.id)) await back('books', b);
+    for (const p of data.pages || []) if (p?.id && p.book_id && Array.isArray(p.strokes) && !state.pages.some(x => x.id === p.id)) {
+      // 0.91 จุดเทียบ = ตัวในไฟล์สำรอง → หน้านี้ยังอยู่บนคลาวด์และใหม่กว่า ก็ใช้ของคลาวด์ (เดิมของเก่าในไฟล์ทับ) · ที่เขียนต่อหลังกู้ยังรวมไปด้วย
+      const v = { texts: [], imgs: [], ...p }, page = { ...v, back: true, body_base: pageBody(v), head_base: pageHead(v) }; await db.put('pages', page); state.pages.push(page);
+    }
     emit();
     return { added, skipped };
+  }
+
+  /** 0.91 หน้าที่กู้จากไฟล์สำรอง แต่เลขหน้าเดิมถูกลบไปแล้วบนคลาวด์ (ใช้ซ้ำไม่ได้) → ออกเลขหน้าใหม่ สมุดกับโน้ตของงานชี้ตามมา */
+  async function renewPage(id) {
+    const old = state.pages.find(p => p.id === id); if (!old) return null;
+    const { back, body_base, head_base, body_revision, need_body, ...rest } = old, page = { ...rest, id: pid('p'), updated_at: iso() };
+    await db.put('pages', page); state.pages.push(page);
+    for (const a of state.attachments.filter(a => a.kind === 'page' && a.page_id === id)) await updateAttachment(a.id, { page_id: page.id });
+    const b = state.books.find(b => b.id === page.book_id); if (b?.last_page === id) await putBook({ ...b, last_page: page.id }, false);
+    return page;
   }
 
   /** ระบบซิงก์เขียนลงเครื่องเองแล้ว (ไม่ผ่านที่นี่ จะได้ไม่วนกลับไปเข้าคิวส่ง) — อัปเดตสถานะในหน่วยความจำแล้วแจ้งจอครั้งเดียว */
@@ -413,7 +431,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
     addTasks, patchTask, removeTask, restoreTask, purgeTask,
     addAttachment, updateAttachment, removeAttachment, restoreAttachment, linkPage, attachmentsOf, setThumbnail,
     ensureSubject, updateSubject, deleteSubject,
-    addBook, updateBook, deleteBook, pagesOf, savePage, addPage, duplicatePage, removePage, setPref, exportJSON, restoreBackup, addSamples, removeSamples,
+    addBook, updateBook, deleteBook, pagesOf, savePage, addPage, duplicatePage, removePage, renewPage, setPref, exportJSON, restoreBackup, addSamples, removeSamples,
     subjectsById: () => Object.fromEntries(state.subjects.map(s => [s.id, s])),
   };
 }

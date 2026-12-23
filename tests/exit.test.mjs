@@ -20,7 +20,7 @@ test('every name main.js uses from kit.js is imported (a missing one kills the w
 test('on localhost the app takes files from disk first, never a half-edited cached copy', () => { assert.match(read('sw.js'), /localhost\|127[\s\S]{0,120}cache: 'no-cache'/); });
 test('writing on the note page: works offline, saves only strokes it changed, and keeps the ink out of the typed text', () => {
   const sw = read('sw.js'), ink = read('src/features/noteink.js'); for (const f of ['./src/ui/ink.js', './src/features/noteink.js']) assert.ok(sw.includes(`'${f}'`), f);
-  assert.match(ink, /savePage\(\{ \.\.\.seen, strokes: list,[^;]*, notify, seen\)/); assert.match(read('src/features/sketch.js'), /import \{ drawStroke, pathOf \} from '\.\.\/ui\/ink\.js'/);
+  assert.match(ink, /savePage\(\{ \.\.\.was, ink: true, strokes: list,[^;]*, last, was\)/); assert.match(read('src/features/sketch.js'), /import \{ drawStroke, pathOf \} from '\.\.\/ui\/ink\.js'/);
 });
 test('library cards: a pinned card can trade places with a plain one, and a refused drop says why', () => {
   const t = read('src/features/tasks.js'); assert.match(t, /same = all\.filter\(c => grpKey\(c\.dataset\.grp\) === mine\)/); assert.match(t, /patchTask\(id, \{ pinned_at: pin \?/); assert.match(t, /if \(d\.over && pin === null\) toast\(/); assert.match(t, /import \{ app, S, task,/);

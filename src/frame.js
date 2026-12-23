@@ -26,7 +26,7 @@
       root.classList.toggle('dv-bare', bare); dev.dataset.kind = k; root.dataset.dv = bare ? 'bare' : k; tell();
       if (bare) { dev.removeAttribute('data-land'); dev.style.cssText = ''; return; }
       var fits = function (a, b) { return Math.min(S.max || 1, (W - 2 * room) / a, (H - 2 * room) / b); };
-      if (k === 'tablet') { var land = fits(h, w) >= fits(w, h); if (land) { w = S.h; h = S.w; } dev.toggleAttribute('data-land', land); } // แนวไหนได้ใหญ่กว่า ใช้แนวนั้น
+      if (k === 'tablet') { w = S.h; h = S.w; dev.setAttribute('data-land', ''); } // 0.92 ไอแพดวางแนวนอนเสมอ (เจ้าของวาดกรอบกว้างกว่าสูง) · เดิมหน้าต่างสูงแล้วกลายเป็นแนวตั้ง
       else { dev.removeAttribute('data-land'); h = Math.max(S.min, Math.min(h, H - 2 * room)); }
       s = fits(w, h);
       dev.style.width = w + 'px'; dev.style.height = h + 'px'; dev.style.left = Math.round((W - w * s) / 2) + 'px'; dev.style.top = Math.round((H - h * s) / 2) + 'px'; dev.style.transform = s !== 1 ? 'scale(' + s.toFixed(4) + ')' : '';
@@ -44,7 +44,9 @@
       }
       return root.dataset.theme === 'dark';
     }
-    function tone() { if (document.hidden) return; try { bar.classList.toggle('lt', isDark(dev.dataset.kind === 'tablet' ? 40 : 58, 20)); home.classList.toggle('lt', isDark(fr.clientWidth / 2, fr.clientHeight - 6)); } catch (e) {} }
+    // 0.96 หน้าเปิดแอปพื้นขาวทุกธีม: จอของกรอบขาวตาม (ก่อนแอปวาดครั้งแรกด้วย) แล้วค่อยเป็นสีธีมตอนหน้าเปิดหาย
+    function opening() { try { var d = fr.contentDocument, b = d.getElementById('boot'); return !d.getElementById('nav') || (!!b && !b.classList.contains('out')); } catch (e) { return false; } }
+    function tone() { if (document.hidden) return; var o = opening(); screen.style.backgroundColor = !o && root.dataset.theme === 'dark' ? document.querySelector('meta[name="theme-color"]').content : ''; if (o) { bar.classList.remove('lt'); home.classList.remove('lt'); return; } try { bar.classList.toggle('lt', isDark(dev.dataset.kind === 'tablet' ? 40 : 58, 20)); home.classList.toggle('lt', isDark(fr.clientWidth / 2, fr.clientHeight - 6)); } catch (e) {} }
 
     // ที่อยู่บนแถบเบราว์เซอร์ตามหน้าที่เปิดอยู่ในกรอบ (รีเฟรช/คัดลอกลิงก์ = หน้าเดิม) · แก้ที่อยู่ข้างนอก = ข้างในไปด้วย
     function sync() { try { var l = fr.contentWindow.location; if (l.host === location.host && l.hash !== location.hash) history.replaceState(history.state, '', location.pathname + l.hash); document.title = fr.contentDocument.title || 'SABAii'; } catch (e) {} setTimeout(tone, 60); }
@@ -56,6 +58,7 @@
         var w = fr.contentWindow, d = fr.contentDocument; ok = !!d.getElementById('nav'); tell();
         if (location.search) history.replaceState(null, '', location.pathname + location.hash);
         w.addEventListener('hashchange', sync); w.addEventListener('popstate', sync); new MutationObserver(sync).observe(d.querySelector('title'), { childList: true });
+        var bt = d.getElementById('boot'); if (bt) new MutationObserver(tone).observe(bt, { attributes: true, attributeFilter: ['class'] });
       } catch (e) {}
       if (!ok) return plain(); sync(); fr.focus();
     });
@@ -64,14 +67,13 @@
     setTimeout(function () { if (!ok) plain(); }, 15000);
 
     // ตั้งค่าในกรอบเปลี่ยน (เก็บใน localStorage) → กรอบเปลี่ยนตาม
-    function tint() { screen.style.backgroundColor = root.dataset.theme === 'dark' ? document.querySelector('meta[name="theme-color"]').content : ''; tone(); }
     addEventListener('storage', function (e) {
-      if (e.key === 'sabaii.theme' || e.key === null) { window.sabaiiTheme.apply(); tint(); }
+      if (e.key === 'sabaii.theme' || e.key === null) { window.sabaiiTheme.apply(); tone(); }
       if (kind() === shown) return; shown = kind(); fit();
       if (dev.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) dev.animate([{ opacity: 0, scale: .96 }, { opacity: 1, scale: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
     });
     addEventListener('resize', fit); addEventListener('focus', function () { if (document.activeElement !== fr) fr.focus(); });
-    shown = kind(); clock(); tint(); setInterval(tone, 700);
+    shown = kind(); clock(); tone(); setInterval(tone, 700);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

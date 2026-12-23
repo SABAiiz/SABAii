@@ -10,13 +10,13 @@ import { refreshPush } from './features/notify.js';
 import { isNative, nativeReady } from './native.js'; // 0.53.70 แอป Android แท้: รับลิงก์กลับจาก Google · เปิดหน้าเว็บนอกแอป
 import { app, gcUrls } from './features/shared.js';
 import { liquidGlass } from './ui/glass.js';
-import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/home.js';
+import { initHome, renderHomeAll, homeState, setSnap, goPage, syncReach } from './features/home.js';
 import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.90.2';
+globalThis.SABAII_VERSION = '0.96.1';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -78,7 +78,7 @@ export function route() {
 //   ไม่งั้นคนที่ปิดการเคลื่อนไหวไว้ ทางหนีไฟของ CSS ไม่ทำงาน หน้าขาวบังแอปไปตลอด
 function unboot() {
   document.documentElement.classList.remove('booting');
-  if (typeof window.bootStep !== 'function') document.getElementById('boot')?.remove();
+  if (typeof window.bootStep !== 'function') { document.getElementById('boot')?.remove(); window.sabaiiTheme?.ready?.(); }
 }
 async function boot() {
   await nativeReady; // 0.53.71 แอปแท้: รู้ก่อนว่าเครื่องนี้เปิดแจ้งเตือน Firebase ได้ไหม (บนเว็บเสร็จทันที)
@@ -177,7 +177,7 @@ async function boot() {
     //   หน้าที่ซ่อนอยู่ตั้งค่าไม่ได้ แต่ซ่อนได้ทางเดียวคือเปลี่ยนหน้า = ถูกตั้งเป็น 0 ไว้แล้วตอนออก
     const y = key === last ? page.scrollTop : 0;
     if (key !== last && !page.hidden) page.scrollTop = 0;
-    page.hidden = r.name === 'home';
+    page.hidden = r.name === 'home'; syncReach(); // หน้าแรกถูกบัง = Tab ข้ามไป
     const entry = PAGES[r.name];
     if (views.has(r.name)) views.get(r.name)(page, r.arg);
     else if (entry && !loading.has(r.name)) {
@@ -232,7 +232,7 @@ async function boot() {
   const sharedPost = qs.get('share') === '1'; // 0.61 แชร์แบบ POST (ข้อความ + รูป) ผ่าน sw.js → อ่านจาก Cache แล้วลบ
   if (location.search) history.replaceState(history.state, '', location.pathname + (shared || sharedPost ? '#/home' : location.hash));
   if (shared) { app.shortcut = 'share'; if (!needsOnboarding()) setTimeout(() => addTask('text', shared.slice(0, 4000), { shortcut: true, room: 'auto', ai: true }), 60); }
-  if (sharedPost) { app.shortcut = 'share'; takeShared().then(s => { if (s && !needsOnboarding()) addTask(s.file ? 'file' : 'text', s.text, { shortcut: true, room: 'auto', ai: true, file: s.file }); }); }
+  if (sharedPost) { app.shortcut = 'share'; takeShared().then(s => { if (s && !needsOnboarding()) addTask(s.files.length ? 'file' : 'text', s.text, { shortcut: true, room: 'auto', ai: true, files: s.files }); }); }
   // เครื่องใหม่/เพิ่งเข้าระบบใหม่: ค่าในเครื่องยังว่าง → ดึงของบัญชีจากคลาวด์ก่อน (ชื่อ · ทำแบบสอบถามแล้ว) ไม่งั้นบัญชีเดิมโดนถามเหมือนสมัครใหม่
   (needsOnboarding() ? restoreOnboarded(cloud, sync, store) : Promise.resolve()).then(() => {
     if (needsOnboarding()) openOnboarding({ start: fromLanding || signedIn ? 1 : 0 }); // เพิ่งผ่านหน้าเข้าสู่ระบบ = ทักทายไปแล้ว
@@ -259,6 +259,7 @@ async function boot() {
   else requestAnimationFrame(() => setTimeout(syncIfIn, 0));
   profile.start();
   setTimeout(() => import('./features/room.js').then(m => m.startLive()).catch(() => {}), 1500);
+  setTimeout(() => import('./features/avatar.js').then(m => m.sendAvatar()).catch(() => {}), 5000); // 0.93 รูปโปรไฟล์ที่ยังส่งไม่ถึงบัญชี ลองใหม่ทุกครั้งที่เปิดแอป
   setTimeout(() => import('./features/images.js').then(m => m.backfillThumbnails(store)).catch(() => {}), 4000); // 0.53.65 ภาพย่อให้รูปที่ยังไม่มี // 0.24.1 ช่องสดของห้อง: เพื่อนเห็นว่าออนไลน์
   refreshPush(); // เปิดแจ้งเตือนไว้ = บอกเซิร์ฟเวอร์ซ้ำว่าเครื่องนี้ยังรับอยู่ (endpoint อาจเปลี่ยน)
   globalThis.__sabaii = store; // ใช้ตอนทดสอบเท่านั้น
@@ -334,10 +335,9 @@ function navDrag(nav) {
 async function takeShared() {
   try {
     const c = await caches.open('sabaii-share'), base = new URL('./', location.href);
-    const [t, i] = await Promise.all(['text', 'image'].map(k => c.match(new URL('./__share/' + k, base).href)));
-    const text = t ? (await t.text()).trim() : '', blob = i ? await i.blob() : null;
-    await Promise.all(['text', 'image'].map(k => c.delete(new URL('./__share/' + k, base).href)));
-    const file = blob && blob.size ? new File([blob], 'shared.' + (blob.type.split('/')[1] || 'jpg'), { type: blob.type }) : null;
-    return text || file ? { text, file } : null;
+    const at = k => new URL('./__share/' + k, base).href, take = async k => { const r = await c.match(at(k)); await c.delete(at(k)); return r; };
+    const t = await take('text'), text = t ? (await t.text()).trim() : '', files = [];
+    for (let i = 0, r; (r = await take(i ? 'image-' + i : 'image')); i++) { const b = await r.blob(); if (b.size) files.push(new File([b], 'shared.' + (b.type.split('/')[1] || 'jpg'), { type: b.type })); } // 0.93 แชร์มาหลายรูปได้
+    return text || files.length ? { text, files } : null;
   } catch { return null; }
 }

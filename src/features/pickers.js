@@ -1,7 +1,7 @@
 // 0.53.72 ตัวเลือกวันและเวลาของแอปเอง (แทนปฏิทิน/นาฬิกาของเบราว์เซอร์ที่หน้าตาไม่เหมือนกันทุกเครื่อง)
 //   เจ้าของ: "ทำหน้านี้ใหม่" (นาฬิกาดำของ Chrome) · "กดวันอื่นแล้วมีหน้าเลือกวัน"
 //   เปิดซ้อนบนกล่องแก้งานได้ (ไม่ใช้ openModal ที่ปิดกล่องเดิม) · ปุ่มย้อนกลับ/Esc/แตะพื้นหลัง = ยกเลิก
-import { h, ic, pushBack, dropBack, onBack } from '../ui/kit.js';
+import { h, ic, pushBack, dropBack, onBack, focusInto } from '../ui/kit.js';
 import { createBloom, bloomParts } from '../ui/bloom.js';
 import { toYMD, fromYMD, awayText, DOW_SHORT } from '../domain/dates.js';
 
@@ -18,7 +18,7 @@ const fromTap = () => { const a = document.activeElement, r = tapAt && Date.now(
 /** กล่องลอยด้านล่าง (มือถือ) / กลางจอ (จอกว้าง) · คืน Promise ค่าที่ done() ส่งมา · ยกเลิก = undefined */
 function sheet(label, build, bloom = false) {
   return new Promise(resolve => {
-    let over = false;
+    let over = false, refocus = () => {}; const from = document.activeElement;
     const card = h('div.pk-card', { role: 'dialog', 'aria-modal': 'true', 'aria-label': label });
     const origin = bloom && fromTap(), host = bloom ? h('div.pk-host') : card;
     const wrap = h('div.pk' + (bloom ? '.pk-blm' : ''), { onclick: e => { if (e.target === wrap) done(undefined); } }, host);
@@ -28,7 +28,7 @@ function sheet(label, build, bloom = false) {
       if (over) return; over = true; closeTop = null;
       if (!fromPop) dropBack('picker');
       removeEventListener('keydown', onKey, true);
-      wrap.classList.remove('show'); shape && wrap.isConnected ? shape.close(() => wrap.remove()) : setTimeout(() => wrap.remove(), 230);
+      refocus(); wrap.classList.remove('show'); shape && wrap.isConnected ? shape.close(() => wrap.remove()) : setTimeout(() => wrap.remove(), 230);
       resolve(v);
     }
     const tag = build(card, done, t => shape.label(t)) || '';
@@ -39,7 +39,7 @@ function sheet(label, build, bloom = false) {
       const parts = bloomParts(host, card, 'pk-bg'), b = host.getBoundingClientRect(), o = origin || { left: b.left + b.width / 2 - 46, top: b.bottom - 90, width: 92, height: 52 };
       shape.bind(parts, { from: { cx: o.left + o.width / 2 - b.left, cy: o.top + o.height / 2 - b.top, hw: o.width / 2, hh: o.height / 2 }, label: tag });
     }
-    void wrap.offsetHeight; wrap.classList.add('show'); card.querySelector('[data-focus]')?.focus({ preventScroll: true });
+    void wrap.offsetHeight; wrap.classList.add('show'); card.querySelector('[data-focus]')?.focus({ preventScroll: true }); refocus = focusInto(card, from);
   });
 }
 
@@ -137,8 +137,9 @@ export function timeField({ id, value = '', label = 'เวลา', title } = {}
 export function dateField({ id, value = '', label = 'วันที่', min = '', max = '', title } = {}) {
   let v = value || '';
   const txt = h('span.tf-txt');
-  const clear = h('span.tf-clear', { role: 'button', tabindex: 0, 'aria-label': 'ล้างวันที่', html: ic('close'),
-    onclick: e => { e.stopPropagation(); btn.value = ''; btn.dispatchEvent(new Event('change', { bubbles: true })); } });
+  const wipe = e => { e.stopPropagation(); btn.value = ''; btn.dispatchEvent(new Event('change', { bubbles: true })); };
+  const clear = h('span.tf-clear', { role: 'button', tabindex: 0, 'aria-label': 'ล้างวันที่', html: ic('close'), onclick: wipe,
+    onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wipe(e); btn.focus(); } } }); // 0.96 กดด้วยแป้นพิมพ์ได้ · ล้างแล้วปุ่มนี้หายไป โฟกัสจึงกลับไปที่ช่องวันที่
   const btn = h('button.field.tf', { type: 'button', id, 'aria-label': label, onclick: async () => {
     const r = await pickDate({ value: v, min, max, title: title || label });
     if (r !== undefined) { btn.value = r; btn.classList.remove('tf-set'); void btn.offsetWidth; btn.classList.add('tf-set'); btn.dispatchEvent(new Event('change', { bubbles: true })); }

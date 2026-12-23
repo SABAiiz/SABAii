@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toYMD, dueLabel, monthGrid, twoWeeks, daysBetween, relDay } from '../src/domain/dates.js';
-import { makeTask, recommend, applyFilter, search, summary, dayMarks, nextExam, streakOf, focusElapsed, focusPlan } from '../src/domain/tasks.js';
+import { makeTask, splitTitle, recommend, applyFilter, search, summary, dayMarks, nextExam, streakOf, focusElapsed, focusPlan } from '../src/domain/tasks.js';
 import { draftFromText, draftsFromText } from '../src/domain/parse.js';
 import { findTime, findDate } from '../src/domain/thai-parse.js';
 import { memoryDB } from '../src/data/db.js';
@@ -250,6 +250,17 @@ test('สำรองแล้วกู้คืน: ได้งานกลั
   assert.deepEqual([r2.added, r2.skipped], [0, 2]);
   await assert.rejects(() => b.restoreBackup('{"tasks":[]}'), /ไม่ใช่ไฟล์สำรองของ SABAii/);
 });
+test('0.91 กู้คืน: งานที่เผลอลบกลับมาพร้อมโน้ต · ที่แก้หลังสำรองไม่ถูกเขียนทับ · งานที่ลบอยู่แล้วตอนสำรองไม่นับ', async () => {
+  const s = await freshStore(), [a, b, c] = await s.addTasks([{ title: 'ก' }, { title: 'ข' }, { title: 'ค' }]);
+  await s.addAttachment(a.id, { kind: 'text', text: 'โน้ตของ ก' }); await s.removeTask(c.id);
+  const json = s.exportJSON(), one = id => s.state.tasks.find(t => t.id === id);
+  await s.patchTask(a.id, { title: 'ก แก้แล้ว' }); await s.removeTask(a.id); const gone = one(a.id).updated_at;
+  const r = await s.restoreBackup(json);
+  assert.deepEqual([r.added, r.skipped], [1, 1]);
+  assert.equal(one(a.id).deleted_at, null); assert.equal(one(a.id).title, 'ก แก้แล้ว'); assert.ok(one(a.id).updated_at >= gone);
+  assert.equal(s.attachmentsOf(a.id)[0].text, 'โน้ตของ ก'); assert.ok(one(c.id).deleted_at, 'ลบไว้ก่อนสำรอง = ยังลบอยู่'); assert.equal(one(b.id).title, 'ข');
+  const t = await freshStore(); assert.deepEqual(await t.restoreBackup(json), { added: 2, skipped: 0 });
+});
 
 test('วันต่อเนื่อง: นับย้อนจากวันนี้ · วันนี้ยังไม่ทำก็ยังไม่ขาด · เว้นวันแล้วขาด', () => {
   const D = (...a) => new Set(a);
@@ -310,4 +321,13 @@ test('0.53.68 dueGroup: "สัปดาห์นี้" จบวันอา�
   assert.equal(dueGroup('2026-12-13', '2026-12-07'), 'week'); // จันทร์ → อาทิตย์เดียวกัน
   assert.equal(dueGroup('2026-12-14', '2026-12-13'), 'tomorrow');
   assert.equal(dueGroup('2026-12-15', '2026-12-13'), 'later');
+});
+
+test('0.91 ชื่องานยาวเกิน 200 ตัว: ส่วนที่เกินไปอยู่ในรายละเอียด ไม่หาย', async () => {
+  const long = 'ทำรายงานเรื่องการอนุรักษ์ป่าไม้ '.repeat(8) + 'ห้ามลืมเขียนชื่อเลขที่', [d] = draftsFromText(long, { now: new Date('2026-12-23T10:00:00+07:00'), subjects: [] });
+  assert.ok(d.title.length <= 200); assert.equal(`${d.title} ${d.description}`, long.trim());
+  const s = await freshStore(), [t] = await s.addTasks([d]); assert.equal(t.title, d.title); assert.equal(t.description, d.description);
+  const [raw] = await s.addTasks([{ title: long, description: 'เดิม' }]); assert.ok(raw.title.length <= 200); assert.ok(raw.description.endsWith('ห้ามลืมเขียนชื่อเลขที่\nเดิม'));
+  assert.deepEqual(splitTitle('สั้น'), ['สั้น', '']);
+  const [a, b] = splitTitle('กี่'.repeat(100), 200); assert.equal(a + b, 'กี่'.repeat(100)); assert.ok(!/^[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(b), 'ไม่ตัดกลางสระ');
 });

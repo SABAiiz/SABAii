@@ -6,12 +6,12 @@ import { openNoteEditor } from './noteedit.js';
 import { fromYMD, daysBetween, dueSortKey, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
 import { isLive, TYPES, dueVerb, dueGroup, applyOrder, mergeOrder, moveId } from '../domain/tasks.js';
 import { app, S, task, subj, today, dueLine, notesOf, urlOf } from './shared.js';
-import { addTask, addNote, editTask, miniOf, viewPhoto, taskMenu } from './add.js';
+import { addTask, addNote, editTask, miniOf, viewPhoto, taskMenu, slipTask } from './add.js';
 import { finish } from './home.js';
 import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 import { hubRooms, hubLogo, hubPhoto } from './room.js';
-import { withPhoto } from './account.js';
+import { withPhoto } from './avatar.js';
 let kpJust = ''; // งานที่เพิ่งกดส่งในหน้างาน → ปุ่มที่วาดใหม่ "เด้ง" ต่ออีกจังหวะ
 
 const tv = { filter: 'all', subj: '', q: '', y: 0, back: false, lateOpen: false };
@@ -461,6 +461,7 @@ export function taskView(root, id) {
   const x = S().tasks.find(k => k.id === id && isLive(k));
   // 0.61 หน้างานใช้ภาษาเดียวกับบอร์ดคลัง (พื้นม่วงอ่อน · การ์ดโน้ตขาว · พินด้านล่าง) แทนกระดาษเส้นติดเทป
   const wrap = (...kids) => h('div.kl-wrap.kp.kb', { 'data-art': 'pin' }, ...kids);
+  if (!x && app.leaving === id && root.querySelector('.kp')) return; // เพิ่งกดลบจากหน้านี้ กำลังกลับคลัง
   if (!x) return put(root, wrap(h('div.kp-top', back), h('div.kl-none', h('b', 'ไม่เจองานนี้'), h('small', 'อาจถูกลบไปแล้ว'))));
   const t = today(), s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
   const notes = notesOf(x.id), photos = notes.filter(n => n.kind === 'image' && n.blob), texts = notes.filter(n => n.kind === 'text' && n.text?.trim()).map(n => n.text.trim());
@@ -494,7 +495,7 @@ export function taskView(root, id) {
   lastCols = [cols];
 
   put(root, wrap(
-    h('div.kp-top', back, h('button.kp-edit', { type: 'button', onclick: () => editTask(x.id) }, h('span', { html: ic('edit') }), 'แก้ไข')),
+    h('div.kp-top', back, h('span.kp-acts', h('button.kp-edit', { id: 'kp-slip', type: 'button', onclick: () => slipTask(x.id) }, h('span', { html: ic('share') }), 'แชร์'), h('button.kp-edit', { type: 'button', onclick: () => editTask(x.id) }, h('span', { html: ic('edit') }), 'แก้ไข'))),
     hero,
     h('section.kp-info',
       h('div.kp-meta', h('span.kp-due.tn-' + ch.tone, ch.text), h('span.kp-subj', { style: { '--c': c } }, h('i', { html: subjIcon(s) }), nameOf(s) || 'ไม่ระบุวิชา')),

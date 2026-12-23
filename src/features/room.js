@@ -4,7 +4,7 @@
 //   หลังบ้าน: supabase/migrations/20261130_0006_rooms.sql (room_mine · room_create · room_join · room_view · room_card_*)
 //   0.24.1 ออนไลน์แบบสด: data/live.js (Supabase Realtime presence) — เปิดแอปอยู่ = จุดเขียวทันที ปิดแอป = เทา · มีคนเพิ่ม/ติ๊กการ์ด = เพื่อนเห็นทันที
 //   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · 0.25 หน้าโปรไฟล์ (features/profile.js) · 0.26 อ่านด้วยกัน (features/study.js)
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel, glide, odo } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel, glide, odo, tapKeys } from '../ui/kit.js';
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 // 0.66 ไม่มีอ่านด้วยกัน (ห้องนั่งด้วยกัน) แล้ว — เจ้าของ: "ลบหน้านั่งด้วยกันออก" · features/study.js ไม่ได้ต่อเข้าห้องแล้ว (เก็บไฟล์ไว้)
@@ -14,7 +14,9 @@ import { dateField, timeField } from './pickers.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { EXAM_WORDS } from '../domain/thai-parse.js';
+import { splitTitle } from '../domain/tasks.js';
 import { app, S, today, visibleSubjects } from './shared.js';
+import { myPic } from './avatar.js';
 import { aiAuto } from './ai.js';
 import { viewPhoto } from './add.js';
 import { reportSheet, ensureTerms } from './safety.js';
@@ -83,16 +85,26 @@ export function hubPhoto(el, path) {
   warmPhoto(path).finally(() => { let n = 0; const tick = () => { if (set() || ++n > 40 || !el.isConnected) { if (n > 40) el.classList.remove('ld-img'); return; } setTimeout(tick, 250); }; tick(); });
   return el;
 }
+const unsure = new Set(); // 0.91 การ์ดที่ส่งแล้วไม่ได้คำตอบ (เน็ตหลุดพอดี อาจถึงห้องแล้ว) → ส่งใหม่ต้องดูในห้องก่อน จะได้ไม่ซ้ำ
 const normT = t => String(t || '').toLowerCase().replace(/[\s\-–.,()/:]/g, '');
 /** ส่งงานเป็นการ์ดของห้อง · items: [{ title, subject, due, photo: { blob, small } | null, taskId }] → จำนวนที่เพิ่ม/ซ้ำ */
 export async function addCardsToRoom(roomId, items) {
-  const r = rm.rooms?.find(x => x.id === roomId); if (!r) return null;
+  const r = rm.rooms?.find(x => x.id === roomId); if (!r) { toast('ไม่เจอห้องนี้แล้ว เลือกห้องใหม่อีกครั้ง'); return null; }
   const here = roomId === rm.cur && rm.view?.room.id === roomId ? rm.view : null;
   if (here?.room.muted_until) { toast('ถูกปิดสิทธิ์เพิ่มการ์ดในห้องนี้อยู่'); return null; }
   if (!await ensureTerms()) return null;
   let added = 0, dup = 0, lastId = null;
-  for (const it of items) {
-    const same = here?.cards.find(c => stateOf(c) !== 'hidden' && normT(c.title) && normT(c.title) === normT(it.title) && (c.due_date || '') === (it.due || ''));
+  for (const raw of items) {
+    const [title, more] = splitTitle(raw.title, 120), it = { ...raw, title, note: [more, raw.note].filter(Boolean).join('\n') }; // 0.91 ชื่อบนการ์ดได้ 120 ตัว ส่วนที่เกินไปอยู่ในรายละเอียด
+    const twin = c => stateOf(c) !== 'hidden' && normT(c.title) && normT(c.title) === normT(it.title) && (c.due_date || '') === (it.due || '');
+    const key = [roomId, normT(it.title), it.due || ''].join('|');
+    if (unsure.has(key)) {
+      const v = await call('room_view', { p_room: roomId }); if (!v) break;
+      unsure.delete(key);
+      const mine = v.cards?.find(c => c.mine && twin(c));
+      if (mine) { added++; lastId = mine.id; if (it.note) await saveNote(mine.id, it.note); if (it.taskId) await app.store.patchTask(it.taskId, { draft_key: 'room:' + mine.id }).catch(() => {}); continue; }
+    }
+    const same = here?.cards.find(twin);
     if (same) { // ห้องมีงานนี้แล้ว → ไม่เพิ่มซ้ำ · ผูกกับงานของฉัน · ยังรอยืนยัน = นับว่าเรายืนยันด้วย
       dup++;
       if (it.taskId) await app.store.patchTask(it.taskId, { draft_key: 'room:' + same.id }).catch(() => {});
@@ -102,11 +114,14 @@ export async function addCardsToRoom(roomId, items) {
     let photo = null, tint = null;
     if (it.photo) {
       try { [photo, tint] = await Promise.all([cloud().uploadRoomPhoto(roomId, it.photo.blob, it.photo.small), tintOf(it.photo.blob)]); photos.set(photo, URL.createObjectURL(it.photo.blob)); }
-      catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วส่งให้ห้องอีกครั้ง' : 'อัปโหลดรูปไม่สำเร็จ · ส่งการ์ดแบบไม่มีรูป'); }
+      catch (e) {
+        if (!it.taskId) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : 'อัปโหลดรูปไม่สำเร็จ ลองส่งอีกครั้ง'); break; } // 0.91 ไม่มีรูปนี้ในงานฉัน → ส่งต่อแบบไม่มีรูป = รูปหาย
+        toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วส่งให้ห้องอีกครั้ง' : 'อัปโหลดรูปไม่สำเร็จ · ส่งการ์ดแบบไม่มีรูป');
+      }
     }
-    const id = await call('room_card_add', { p_room: roomId, p_title: it.title.slice(0, 120), p_subject: it.subject || null, p_due: it.due || null,
+    const id = await call('room_card_add', { p_room: roomId, p_title: it.title, p_subject: it.subject || null, p_due: it.due || null,
       p_source: kindOf(r) === 'class' ? (it.photo ? 'board' : it.src || 'teacher') : null, p_photo: photo, p_tint: tint });
-    if (!id) break;
+    if (!id) { unsure.add(key); break; }
     added++; lastId = id;
     if (it.note) await saveNote(id, it.note);
     if (it.taskId) await app.store.patchTask(it.taskId, { draft_key: 'room:' + id }).catch(() => {});
@@ -115,7 +130,7 @@ export async function addCardsToRoom(roomId, items) {
   // 0.53.68 ยศของห้องปลายทาง (เดิมดูเฉพาะห้องที่เปิดอยู่ → ส่งไปห้องอื่นไม่บอก "รอยืนยัน") · ไม่มีกระดานในเครื่อง = ดูธงหัวห้องจาก room_mine
   const sv = here?.room || seenViews.get(roomId)?.room, role = sv?.my_role || (sv?.is_head || r.head ? 'head' : 'member');
   const pend = role === 'member' && kindOf(r) !== 'group';
-  return { added, dup, name: r.name, pend, reach: lastId && !pend ? await reachText(lastId) : '' };
+  return { added, dup, sent: added + dup, name: r.name, pend, reach: lastId && !pend ? await reachText(lastId) : '' };
 }
 /** 0.45 หลังเพิ่มการ์ด: บอกคนเพิ่มว่าแจ้งเตือนถึงเพื่อนกี่คน · ใครยังไม่เปิดแจ้งเตือน (room_card_reach) · ล้ม/ยังรอยืนยัน = ไม่บอก */
 export async function reachText(cardId) {
@@ -318,7 +333,8 @@ const doingIds = () => new Set([...(rm.view?.cards || []).flatMap(c => c.doing |
 function face(m, size = 52, dot = true) {
   const hue = [...String(m.id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
   const el = h('span.rm-face', { style: { '--s': size + 'px', '--hue': hue } }, h('b', (m.name || '?').slice(0, 1).toUpperCase()));
-  if (m.avatar) { const img = h('img', { src: m.avatar, alt: '', referrerpolicy: 'no-referrer', decoding: 'async' }); img.onerror = () => img.remove(); el.append(img); }
+  const pic = m.me ? myPic(m.avatar) : m.avatar; // 0.93 รูปของฉันที่เพิ่งเปลี่ยน ขึ้นทันที ไม่ต้องรอส่ง
+  if (pic) { const img = h('img', { src: pic, alt: '', referrerpolicy: 'no-referrer', decoding: 'async' }); img.onerror = () => img.remove(); el.append(img); }
   if (dot) el.append(h('i.rm-dot.' + (doingIds().has(m.id) ? 'doing' : online(m) ? 'on' : 'off')));
   const r = roleOf(m);
   if (dot && r === 'head') el.append(h('i.rm-crown', { title: 'หัวห้อง', 'aria-label': 'หัวห้อง', html: ic('crown') }));
@@ -548,7 +564,7 @@ function cardEl(c, showDate = true) {
   const dt = showDate && c.due_date ? dueShort(c.due_date) : '';
   const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done';
   const sep = () => h('i.rm-dotsep');
-  const open = { role: 'button', tabindex: '0', style: { '--c': color }, onclick: () => cardSheet(c), onkeydown: e => { if (e.key === 'Enter') cardSheet(c); } };
+  const open = { role: 'button', tabindex: '0', style: { '--c': color }, onclick: () => cardSheet(c), onkeydown: tapKeys(() => cardSheet(c)) };
   const icon = c.photo ? photoInto(h('span.rm-th'), c.photo) : isEvent(c) ? h('span.rm-evic', { 'aria-hidden': 'true', html: ic('cal') })
     : kindOf() !== 'class' && !s ? h('span.rm-evic.task', { 'aria-hidden': 'true', html: ic('tasks') }) : h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) });
   if (st === 'live' && isEvent(c)) return h('div.rm-card.event' + (laneOf(c) === 'done' ? '.isdone' : ''), { ...open, 'aria-label': `นัด · ${c.title} · ${eventWhen(c, true)}` },
@@ -900,7 +916,7 @@ function post(c, v) {
   const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done' && !EXAM_WORDS.test(c.title || '');
   const by = c.by_id ? memberById(c.by_id) : null, who = c.mine ? 'ฉัน' : c.by || 'เพื่อน';
   const done = myDone(c), mine = inMine(c), nDone = (c.done_by || []).length || c.done || 0;
-  const open = { role: 'button', tabindex: '0', onclick: () => openPost(c), onkeydown: e => { if (e.key === 'Enter') openPost(c); } };
+  const open = { role: 'button', tabindex: '0', onclick: () => openPost(c), onkeydown: tapKeys(() => openPost(c)) };
   const sj = c.subject ? subjName(c, s) : '';
   const talk = cardTalk(c.id), nTalk = talk?.unread || 0;
   const btn = (cls, attrs, icn, n) => h('button.rp-b' + cls, { type: 'button', ...attrs }, h('span', { html: icn }), n ? h('b', String(n)) : '');

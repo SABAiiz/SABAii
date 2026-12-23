@@ -13,6 +13,7 @@ export function quickPatch(t, subjects = []) {
   const d = draftFromText(raw, { now: Number.isNaN(+made) ? new Date() : made, subjects });
   const patch = { needs_parse: false };
   if (d.title && d.title.trim()) patch.title = d.title.trim().slice(0, 200);
+  if (d.description && !t.description) patch.description = d.description;
   if (d.subject_id && !t.subject_id) patch.subject_id = d.subject_id;
   if (d.type && d.type !== t.type) patch.type = d.type;
   if (d.due_date && !t.due_date) patch.due_date = d.due_date;

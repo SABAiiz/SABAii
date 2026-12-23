@@ -2,11 +2,12 @@
 //   บรรทัด = ข้อความ หรือ ช่องติ๊ก (☐/☑) · รูปของงานอยู่แถวบน (แตะ = ดู/เปลี่ยน/ลบ) · พูดเป็นข้อความ
 //   เก็บเป็นข้อความธรรมดา: บรรทัดติ๊กขึ้นต้น "☐ " / "☑ " → เครื่องรุ่นเก่า/ห้องก็ยังอ่านออก
 import { createInk, inkPageOf, PENS } from './noteink.js';
-import { h, ic, toast, confirmBox, onBack, pushBack, dropBack } from '../ui/kit.js';
+import { h, ic, toast, confirmBox, onBack, pushBack, dropBack, focusInto } from '../ui/kit.js';
 import { app, S, task, subj, dueInfo, notesOf, urlOf } from './shared.js';
-import { pickImage, prepareImage } from './images.js';
-import { speechSupported, startListening } from './voice.js';
-import { viewPhoto, replacePhoto, deletePhoto, dropNote } from './add.js';
+import { matchLines, mergeText } from '../domain/textmerge.js';
+import { addSpeech } from '../domain/speech.js';
+import { speechSupported, keepListening, whyText } from './voice.js';
+import { viewPhoto, replacePhoto, deletePhoto, dropNote, addPhotos } from './add.js';
 
 const NOTE_MAX = 4000; // โน้ต 1 ใบเก็บได้เท่านี้ · เกิน = บอกและถามก่อนออก ไม่ตัดทิ้งเงียบ ๆ
 
@@ -39,8 +40,10 @@ let open = null;
 /** เปิดโน้ตข้อความของงาน · a = โน้ตเดิม (null = โน้ตใหม่) · voice = เริ่มฟังเสียงทันที */
 export function openNoteEditor(taskId, a = null, { voice = false, fresh = false } = {}) {
   const t = task(taskId); if (!t) return;
+  const from = document.activeElement; let refocus = () => {};
   if (open) { open.page.remove(); open.close(false, true); } // เปิดซ้อน = ปิดอันเก่าทันที (ไม่ค้างสองหน้า)
-  let note = a, saved = a ? linesText(noteLines(a.text)) : '', timer = 0, chain = Promise.resolve(), rec = null, closed = false;
+  const clean = v => linesText(noteLines(v));
+  let note = a, saved = a ? clean(a.text) : '', timer = 0, chain = Promise.resolve(true), rec = null, closed = false; // saved = ข้อความที่ตรงกับที่เก็บไว้ครั้งล่าสุด
 
   // ---- บรรทัด ----
   const body = h('div.ned-body');
@@ -103,13 +106,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
         { label: 'ลบ', icon: 'trash', run: async close => { if (await deletePhoto(x)) { close(); paintPhotos(); } } }] }) })),
       h('button.ned-pi.add', { type: 'button', 'aria-label': 'เพิ่มรูป', onclick: addPhoto, html: ic('plus') }));
   }
-  async function addPhoto() {
-    const f = await pickImage({}); if (!f) return;
-    let img; try { img = await prepareImage(f, { withThumbnail: true }); } catch (e) { return toast(e.message); }
-    try { await app.store.addAttachment(taskId, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type }); paintPhotos(); }
-    catch (e) { toast(e.message || 'บันทึกรูปไม่สำเร็จ'); }
-    finally { URL.revokeObjectURL(img.url); }
-  }
+  async function addPhoto() { if (await addPhotos(taskId)) paintPhotos(); } // 0.93 เลือกได้หลายรูปในทีเดียว
 
   // ---- บันทึกเอง ----
   const stamp = h('small.ned-saved');
@@ -121,21 +118,66 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     const left = NOTE_MAX - value().length;
     lim.hidden = left > NOTE_MAX * .1; lim.classList.toggle('over', left <= 0);
     lim.textContent = left < 0 ? `ยาวเกิน ${-left} ตัว ส่วนท้ายยังไม่ถูกบันทึก` : `เหลืออีก ${left} ตัว`;
-    if (left < 0) stamp.textContent = 'บันทึกไม่ครบ'; else if (stamp.textContent === 'บันทึกไม่ครบ') stamp.textContent = 'บันทึกแล้ว';
+    paintStamp();
   }
-  function changed() { clearTimeout(timer); timer = setTimeout(flush, 500); paintTools(); paintLimit(); }
+  // 0.91 ป้ายบอกตามจริง: ข้อความกับลายมือแยกกันเก็บ → "บันทึกแล้ว" เมื่อเก็บลงเครื่องครบทั้งสองอย่างเท่านั้น
+  const states = { text: '', ink: '' };
+  function paintStamp() {
+    const s = Object.values(states), bad = s.includes('failed');
+    stamp.classList.toggle('bad', bad);
+    stamp.textContent = bad ? 'ยังไม่ได้บันทึก' : extra() ? 'บันทึกไม่ครบ' : s.includes('saving') ? 'กำลังบันทึก…' : s.includes('saved') ? 'บันทึกแล้ว' : '';
+  }
+  function setState(k, v) {
+    if (v === 'failed' && states[k] !== 'failed') toast('บันทึกไม่สำเร็จ กำลังลองใหม่ อย่าเพิ่งปิดหน้านี้');
+    if (v === 'saving' && states[k] === 'failed') return; // ยังเก็บไม่ได้ = บอกค้างไว้จนกว่าจะเก็บได้จริง
+    states[k] = v; paintStamp();
+  }
+  function changed() { clearTimeout(timer); timer = setTimeout(flush, 500); if (value() !== saved) setState('text', 'saving'); paintTools(); paintLimit(); }
+  let writing = false;
+  async function saveText() {
+    pullText();
+    const v = value().slice(0, NOTE_MAX); if (v === saved) return;
+    writing = true; // ระหว่างที่เราเขียนเอง ร้านแจ้งกลับมาก็ไม่ใช่ของอีกเครื่อง
+    try {
+      if (!v.trim()) { if (note) await app.store.removeAttachment(note.id); note = null; }
+      else note = (note && await app.store.updateAttachment(note.id, { text: v })) || await app.store.addAttachment(taskId, { kind: 'text', text: v }); // โน้ตถูกลบจากอีกเครื่อง แต่ยังพิมพ์ต่อ = เก็บเป็นใบใหม่
+      saved = v;
+    } finally { writing = false; }
+    pullText();
+  }
+  /** คืน true = เก็บครบ · false = เก็บไม่สำเร็จ (ลองใหม่เองระหว่างที่หน้ายังเปิด) */
   function flush() {
     clearTimeout(timer);
-    const v = value().slice(0, NOTE_MAX);
-    if (v === saved) return chain;
-    saved = v;
-    chain = chain.then(async () => {
-      if (!note && v.trim()) note = await app.store.addAttachment(taskId, { kind: 'text', text: v });
-      else if (note && v.trim()) note = await app.store.updateAttachment(note.id, { text: v }) || note;
-      else if (note && !v.trim()) { await app.store.removeAttachment(note.id); note = null; }
-      stamp.textContent = 'บันทึกแล้ว'; paintLimit();
-    }).catch(e => { saved = null; toast(e.message || 'บันทึกไม่สำเร็จ'); });
-    return chain;
+    return chain = chain.then(async () => {
+      try { await saveText(); if (states.text) { states.text = value().slice(0, NOTE_MAX) === saved ? 'saved' : 'saving'; paintStamp(); } return true; }
+      catch (e) { setState('text', 'failed'); if (!closed) { clearTimeout(timer); timer = setTimeout(flush, 4000); } return false; }
+    });
+  }
+  /** อีกเครื่องแก้โน้ตใบนี้ระหว่างที่เปิดอยู่ → รวมทีละบรรทัดลงบนจอทันที */
+  function pullText() {
+    const now = !writing && note && S().attachments.find(x => x.id === note.id); if (!now || now === note) return;
+    note = now; const theirs = clean(now.text); if (theirs === saved) return;
+    const mine = value(), next = mergeText(saved, mine, theirs); saved = theirs;
+    if (next !== mine) { show(next); paintTools(); paintLimit(); }
+    if (next !== theirs) changed();
+  }
+  /** วาดข้อความใหม่โดยใช้บรรทัดเดิมให้มากที่สุด (บรรทัดที่กำลังพิมพ์กับเคอร์เซอร์อยู่ที่เดิม) */
+  function show(text) {
+    const old = rows(), next = noteLines(text), blank = old.length - noteLines(value()).length;
+    for (let i = 0; i < blank; i++) next.push({ ck: isCk(old[old.length - blank + i]), on: false, text: '' });
+    const same = (r, l) => isCk(r) === l.ck && r.classList.contains('on') === l.on && taOf(r).value.trimEnd() === l.text.trimEnd();
+    let i = 0, j = 0;
+    for (const [oi, nj] of [...matchLines(old, next, same), [old.length, next.length]]) {
+      while (i < oi && j < nj) { // บรรทัดที่เปลี่ยน = แก้ในที่เดิม
+        const r = old[i++], l = next[j++], ta = taOf(r), caret = ta.selectionStart, focused = document.activeElement === ta;
+        r.classList.toggle('ck', l.ck); r.classList.toggle('on', l.on); r.querySelector('.ned-ck').setAttribute('aria-pressed', String(l.on));
+        if (ta.value !== l.text) { ta.value = l.text; if (focused) ta.setSelectionRange(Math.min(caret, l.text.length), Math.min(caret, l.text.length)); } grow(ta);
+      }
+      while (j < nj) { const n = row(next[j++]); if (old[oi]) old[oi].before(n); else body.append(n); }
+      while (i < oi) old[i++].remove();
+      i = oi + 1; j = nj + 1;
+    }
+    if (!rows().length) body.append(row());
   }
 
   // ---- แถบเครื่องมือ ----
@@ -151,8 +193,8 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   const UNDO = '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>', RUB = UNDO.replace(/<path.*<\/svg>/, '<path d="M8.5 20H20M4.6 15.2l8.8-8.8a2 2 0 012.8 0l3.4 3.4a2 2 0 010 2.8L13 19.2a2.7 2.7 0 01-3.8 0l-4.6-4.6a2 2 0 010-2.8"/><path d="M9.5 10.3l6.2 6.2"/></svg>');
   const inks = PENS.map((c, i) => h('button.ned-pen', { type: 'button', style: { '--pc': c }, 'aria-label': ['หมึกหลัก', 'หมึกฟ้า', 'หมึกแดง', 'หมึกเขียว'][i], onclick: () => { ink.pick(c); paintPens(); } }, h('i')));
   const rubBtn = h('button.ned-pt', { type: 'button', 'aria-label': 'ยางลบ', html: RUB, onclick: () => { ink.erase(!ink.erasing); paintPens(); } }), unBtn = h('button.ned-pt', { type: 'button', 'aria-label': 'เลิกทำ', html: UNDO, onclick: () => ink.undo() });
-  const fullBtn = h('button.ned-pt', { type: 'button', 'aria-label': 'เปิดเต็มหน้าในสมุด', html: ic('expand'), onclick: async () => { await ink.flush(); const pg = ink.page; if (!pg) return toast('ลองเขียนก่อนหนึ่งเส้น แล้วเปิดเต็มหน้าได้'); try { const { openSketch } = await import('./sketch.js'); await close(); if (closed) openSketch(pg.book_id, pg.id, null, { stay: true }); } catch { toast('เปิดสมุดไม่สำเร็จ ลองอีกครั้ง'); } } });
-  const pens = h('div.ned-pens', { role: 'toolbar', 'aria-label': 'ปากกา' }, h('button.ned-kb', { type: 'button', onclick: () => penMode(false), html: UNDO.replace(/<path.*<\/svg>/, '<path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg>') + '<span>พิมพ์</span>' }), inks, rubBtn, unBtn, fullBtn);
+  const fullBtn = h('button.ned-pt', { type: 'button', 'aria-label': 'เปิดเต็มหน้าในสมุด', html: ic('expand'), onclick: async () => { if (!await ink.flush(true)) return toast('บันทึกลายมือไม่สำเร็จ ลองอีกครั้ง'); const pg = ink.page; if (!pg) return toast('ลองเขียนก่อนหนึ่งเส้น แล้วเปิดเต็มหน้าได้'); try { const { openSketch } = await import('./sketch.js'); await close(); if (closed) openSketch(pg.book_id, pg.id, null, { stay: true }); } catch { toast('เปิดสมุดไม่สำเร็จ ลองอีกครั้ง'); } } });
+  const pens = h('div.ned-pens', { role: 'toolbar', 'aria-label': 'ปากกา' }, h('button.ned-kb', { type: 'button', 'aria-label': 'พิมพ์', onclick: () => penMode(false), html: UNDO.replace(/<path.*<\/svg>/, '<path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg>') + '<span>พิมพ์</span>' }), inks, rubBtn, unBtn, fullBtn);
   function paintPens() { inks.forEach((b, i) => b.setAttribute('aria-pressed', String(!ink.erasing && ink.color === PENS[i]))); rubBtn.setAttribute('aria-pressed', String(ink.erasing)); unBtn.disabled = !ink.canUndo; }
   function penMode(v) { if (v) { document.activeElement?.blur?.(); stopMic(); } ink.mode(v); page.classList.toggle('pen', v); hint(); paintPens(); if (!v) { const last = rows().at(-1); if (last) focusAt(last); } }
   /** คำบอกบนหน้าว่าง: หายทันทีที่พิมพ์หรือเขียน */
@@ -168,11 +210,16 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   let ink = null;
   const count = h('b.ned-count', { hidden: true });
   function startMic() {
-    if (!speechSupported()) return toast('เครื่องนี้ใช้พูดไม่ได้ พิมพ์แทนนะ');
+    if (!speechSupported()) return toast(whyText('unsupported'));
     let r = rows().at(-1);
     if (taOf(r).value.trim()) { r = row(); body.append(r); }
     const ta = taOf(r);
-    rec = startListening({ onText: v => { ta.value = v; grow(ta); changed(); }, onEnd: () => { rec = null; paintTools(); } });
+    // 0.93 พูดต่อได้หลายจังหวะ ไม่หยุดตั้งแต่เว้นวรรคแรก · แก้ข้อความระหว่างพูดได้ คำต่อไปมาต่อท้าย · ฟังไม่ได้ = บอกเหตุ
+    let base = '', skip = '', got = ''; const edit = () => { base = ta.value; skip = got; }; ta.addEventListener('input', edit);
+    const me = rec = keepListening({
+      onText: v => { got = v; const t = addSpeech(base, skip, v); if (t === ta.value) return; ta.value = t; grow(ta); changed(); },
+      onEnd: (v, err) => { ta.removeEventListener('input', edit); if (rec === me) rec = null; if (closed) return; paintTools(); if (err) toast(whyText(err)); },
+    });
     paintTools();
   }
   function stopMic() { rec?.stop(); rec = null; paintTools(); }
@@ -184,22 +231,28 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     if (!wrote && !note && !ink.count) return close();
     // ลบเลย แล้วกด "เลิกทำ" ได้ · เก็บที่พิมพ์ล่าสุดก่อน = เลิกทำแล้วได้ครบ · ส่วนที่เกินขนาดคืนไม่ได้ → ยังถามก่อน
     if (extra() && !await confirmBox({ title: 'ลบโน้ตนี้?', body: `โน้ตยาวเกินที่เก็บได้ ถ้ากดเลิกทำจะได้คืนแค่ ${NOTE_MAX.toLocaleString()} ตัวแรก`, ok: 'ลบ', danger: true })) return;
-    const inkBack = !fresh && ink.count ? await ink.clear() : null;
+    // ลายมือเป็นของทั้งงาน: ยังมีโน้ตใบอื่นอยู่ = ลบเฉพาะข้อความใบนี้
+    const others = notesOf(taskId).some(x => x.kind === 'text' && x.id !== note?.id);
+    let inkBack = null;
+    try { if (!fresh && ink.count && !others) inkBack = await ink.clear(); } catch (e) { return toast(e.message || 'ลบไม่สำเร็จ ลองอีกครั้ง'); }
     await close(false, true);
-    if (!fresh && inkBack) { const gone = note && await app.store.removeAttachment(note.id); app.refresh?.(); return toast('ลบโน้ตแล้ว', { label: 'เลิกทำ', run: async () => { if (gone) await app.store.restoreAttachment(gone).catch(() => {}); await inkBack(); app.refresh?.(); } }); }
+    if (!fresh && inkBack) { const gone = note && await app.store.removeAttachment(note.id); app.refresh?.(); return toast('ลบโน้ตแล้ว', { label: 'เลิกทำ', run: async () => { if (gone) await app.store.restoreAttachment(gone).catch(() => {}); await inkBack(); app.refresh?.(); } }, { gone: 'โน้ต' }); }
     if (!fresh) return note && dropNote(note);
     await app.store.removeTask(taskId); // โน้ตใหม่จากปุ่ม ＋ = ทั้งการ์ดคือโน้ตนี้
-    toast('ลบโน้ตแล้ว', { label: 'เลิกทำ', run: () => app.store.restoreTask(taskId) });
+    toast('ลบโน้ตแล้ว', { label: 'เลิกทำ', run: () => app.store.restoreTask(taskId) }, { gone: 'โน้ต' });
   } });
   // 0.58 โน้ตใหม่จากปุ่ม ＋ ในคลัง: หัวข้อพิมพ์ได้ · ไม่ใส่หัวข้อ = ใช้บรรทัดแรก · ปิดโดยไม่ได้เขียนอะไร = ไม่เก็บการ์ดเปล่าไว้
   const ttl = h('textarea.ned-h.ned-ht', { rows: 1, placeholder: 'หัวข้อ', 'aria-label': 'หัวข้อ', maxlength: 200,
     oninput: e => { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; },
     onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); const f = rows()[0]; if (f) focusAt(f, 0); } } });
-  const keepTitle = async () => {
-    if (!fresh) return;
+  const saveTitle = async () => {
     const v = ttl.value.trim() || value().split('\n').map(l => l.replace(/^[☑☐]\s*/, '').trim()).find(Boolean) || '';
-    if (v) { if (v !== t.title) await app.store.patchTask(taskId, { title: v.slice(0, 200) }); }
-    else if (!notesOf(taskId).length) await app.store.removeTask(taskId);
+    if (fresh && v && v !== task(taskId)?.title) await app.store.patchTask(taskId, { title: v.slice(0, 200) });
+    return !!v;
+  };
+  const keepTitle = async () => {
+    if (!fresh || await saveTitle()) return;
+    if (!notesOf(taskId).length) await app.store.removeTask(taskId);
     else if (inkPageOf(taskId)) await app.store.patchTask(taskId, { title: 'โน้ตเขียนมือ' });
   };
   // แผ่นที่เขียนได้ทั้งแผ่น: แตะตรงไหนก็พิมพ์ต่อได้ · ลายมือวางทับอยู่ข้างบน
@@ -224,6 +277,11 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.viewer, .confirm')) { e.preventDefault(); close(); } };
   document.addEventListener('keydown', onKey);
 
+  // 0.91 สลับแอป/ปิดจอระหว่างที่ยังไม่ทันบันทึก → เก็บทันที (ระบบอาจปิดแอปทิ้งโดยไม่บอก)
+  const onHide = e => { if (e.type !== 'pagehide' && document.visibilityState !== 'hidden') return; flush(); ink.flush(true); saveTitle().catch(() => {}); };
+  document.addEventListener('visibilitychange', onHide); addEventListener('pagehide', onHide);
+  const unsub = app.store.subscribe(() => { if (!closed) pullText(); });
+
   let asking = false;
   async function close(fromPop = false, force = false) {
     if (closed || asking) return;
@@ -234,22 +292,32 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
       asking = false;
       return ok ? close(false, true) : undefined;
     }
-    closed = true;
+    asking = true; stopMic();
+    const ok = (await Promise.all([flush(), ink.flush(true)])).every(Boolean);
+    if (!ok && force !== true) { // เก็บไม่ลง (เช่นเครื่องเต็ม) = ห้ามปิดเงียบ ๆ
+      if (fromPop === true) pushBack({ noteedit: 1 });
+      const leave = await confirmBox({ title: 'โน้ตนี้ยังไม่ได้บันทึก', body: 'บันทึกลงเครื่องไม่สำเร็จ พื้นที่เครื่องอาจเต็ม ถ้าออกตอนนี้ส่วนที่เพิ่งเขียนจะหาย', ok: 'ออกเลย', cancel: 'อยู่ต่อ', danger: true });
+      if (!leave) { asking = false; return; }
+      fromPop = false;
+    }
+    closed = true; asking = false; clearTimeout(timer);
     if (fromPop !== true) dropBack('noteedit');
     vv?.removeEventListener('resize', kb); vv?.removeEventListener('scroll', kb);
     document.removeEventListener('keydown', onKey);
-    stopMic(); await flush(); await ink.close().catch(() => {}); await keepTitle().catch(() => {});
-    page.classList.remove('in'); setTimeout(() => page.remove(), 220);
+    document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', onHide);
+    unsub(); ink.close(); await keepTitle().catch(() => {});
+    refocus(); page.classList.remove('in'); setTimeout(() => page.remove(), 220);
     if (open?.page === page) open = null;
   }
   open = { page, close };
   document.body.append(page);
   pushBack({ noteedit: 1 });
   onBack(() => { if (closed) return false; close(true); return true; });
-  ink = createInk({ taskId, box: sheet, scroller: page.querySelector('.ned-scroll'), onChange: () => { stamp.textContent = 'บันทึกแล้ว'; hint(); paintPens(); }, onPen: () => penMode(true) });
+  ink = createInk({ taskId, box: sheet, scroller: page.querySelector('.ned-scroll'), onChange: () => { hint(); paintPens(); }, onState: v => setState('ink', v), onPen: () => penMode(true) });
   paintPhotos(); paintTools(); paintLimit(); paintPens(); kb();
   requestAnimationFrame(() => page.classList.add('in'));
   if (voice) startMic();
   else if (fresh) ttl.focus({ preventScroll: true });
   else { const last = rows().at(-1); if (last) { taOf(last).focus({ preventScroll: true }); const p = taOf(last).value.length; taOf(last).setSelectionRange(p, p); } } // ทันทีในจังหวะแตะ = iPhone ยกคีย์บอร์ดให้
+  refocus = focusInto(page, from); // หลังช่องพิมพ์ได้โฟกัสแล้ว (ก่อนหน้านี้ = แย่งคีย์บอร์ดของ iPhone)
 }
