@@ -70,3 +70,14 @@ select option { background: #3A3A3C; color: #F5F5F7; } select option:checked { b
 .nb-search input::placeholder { color: #A6A6AE; }
 /* 0.88 เมนูล่างใสขึ้น เห็นของข้างหลังลาง ๆ */
 #nav > .nav-glass { background: rgba(58,58,61,.7); } #nav > .nav-glass, #nav.lg-on:not(.away) > .nav-glass { -webkit-backdrop-filter: blur(18px) saturate(1.4) brightness(.75); backdrop-filter: blur(18px) saturate(1.4) brightness(.75); }
+/* 0.98 เจ้าของ: "ปรับธีมมืดใหม่หน่อย" (วงทั้งหน้าหลัก) — พื้นเทาสามชั้นเดิม ไม่เปลี่ยน · แก้ของที่ไม่เข้าชุดกัน:
+   กล่อง 4 ใบเข้มเท่ากันและเป็นสีเรียบ (เดิมฟ้าสดใบเดียว ม่วง/เขียวหม่น) · รูปกระดานจางหายเข้ากล่อง ไม่มีรอยตัด · ไม่มีเส้นขอบบางกล่อง · เมนูล่างเส้นขอบบางลง */
+.pane-home .tile.tile, .pane-home .tile[data-art] { box-shadow: none; }
+.pane-home .tile[data-art="speak"] { background: #1A56D6; } .pane-home .tile[data-art="attach"] { background: #5A48A8; } .pane-home .tile[data-art="type"] { background: #1D6B4F; } .pane-home .tile[data-art="shoot"] { background: #2C2C2E; }
+.pane-home .tile[data-art="attach"] small { color: #E2DAFB; } .pane-home .tile[data-art="type"] small { color: #CDEBDB; }
+.pane-home .ta-shoot::before { background: linear-gradient(180deg, rgba(44,44,46,0) 22%, rgba(44,44,46,.55) 58%, #2C2C2E 96%); }
+.pane-home .ta-in { background: rgba(0,0,0,.26); box-shadow: none; } .pane-home .ta-caret { background: #fff; }
+.pane-home .search { box-shadow: none; }
+#nav > .nav-glass { box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 14px 28px -14px rgba(0,0,0,.65); } #nav::after { opacity: 0; }
+@media (prefers-reduced-transparency: reduce) { #nav > .nav-glass, #nav.lg-on:not(.away) > .nav-glass { background: #2C2C2E; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.fd-ic, .fp-card .ftool { --n-tool: rgba(255,255,255,.09); } .fd-list { --fd-line: rgba(255,255,255,.09); }
