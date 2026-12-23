@@ -10,9 +10,10 @@
   var root = document.documentElement;
   // main.js เรียก window.bootStep('auth' | 'db' | 'data') เสมอ — ไม่มีหน้าเปิดก็ต้องเรียกได้ไม่ล้ม
   window.bootStep = function () {};
-  if (!el) return;
+  function shown() { try { window.sabaiiTheme.ready(); } catch (e) {} } // หน้าเปิดหายแล้ว = แถบบนของเครื่องเปลี่ยนเป็นสีธีม
+  if (!el) return shown();
   // มาจากหน้าแนะนำ: วงขาวขยายเต็มจอเป็นฉากเปิดอยู่แล้ว ไม่ซ้อนอีกชั้น
-  if (root.classList.contains('arrive')) { el.parentNode.removeChild(el); return; }
+  if (root.classList.contains('arrive')) { el.parentNode.removeChild(el); shown(); return; }
   var bar = el.querySelector('.bt-bar'), fill = el.querySelector('.bt-fill');
   var LEVEL = { dom: 30, auth: 35, db: 48, data: 62, render: 74, fonts: 82 };
   var IMG_FROM = 82, IMG_WAIT = 2000, BAR_MS = 220; // 0.53.64 เร็วขึ้น: ไม่บังคับเปิดค้างขั้นต่ำ 0.6 วิแล้ว · รอแค่แถบวิ่งถึงปลาย (0.22 วิ) · รูปรอไม่เกิน 2 วิ
@@ -105,7 +106,7 @@
   }
   function out() {
     if (gone) return;
-    gone = true;
+    gone = true; shown();
     try { performance.mark('boot:out'); } catch (e) {}
     root.classList.add('boot-reveal');
     el.classList.add('out');

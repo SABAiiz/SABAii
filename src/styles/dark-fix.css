@@ -29,7 +29,7 @@ body.focus-on.nt-clean .npage { background: #080A10; } body.focus-on.nt-clean #s
 /*G*/ .rm-cover:not(.has-ph) .rm-cv-bg { background: #080A10; } .rm-cover:not(.has-ph) :is(.rm-title, .rm-title h1, .rm-pre, .rm-sec) { color: #E5EAF4; }
 #page > .rs-hd:not(.dk) :is(h1, .rs-name, .rs-sub) { color: #E5EAF4; }
 .rs-tile i { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }
-/*G*/ body, #boot { background: #080A10; }
+/*G*/ body { background: #080A10; }
 /* แชท: พื้นหลังเข้มกว่าฟองและแถบบน/ล่าง (เดิมแปลงแล้วสว่างกว่า) */
 /*G*/ #chat { background: radial-gradient(circle at 1px 1px, rgba(196,212,255,.07) 1px, transparent 1.5px) 0 0 / 20px 20px, #080A10; } #chat.x .ch-list { background: #080A10; }
 /* ธีมสมุด: ไฮไลต์ชื่องานเหลืองสดใต้ตัวหนังสือสว่างอ่านไม่ออก → เหลืองเข้ม */

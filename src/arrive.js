@@ -31,6 +31,7 @@ if (/[?&]from=landing/.test(location.search)) {
 // 0.57.31 ธีมสี: light (ค่าเริ่มต้น) · dark (0.83 ปรับจากธีมสว่าง) · glass (0.82 กระจก) · auto (ตามเครื่อง = light/dark) · จำแยกเครื่อง · ตัดสินก่อนวาดหน้าแรก (เปิดแอปตอนกลางคืนจอไม่แฟลชขาว)
 (function () {
   var KEY = 'sabaii.theme', mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  var splash = /\bbooting\b/.test(document.documentElement.className); // 0.96 หน้าเปิดแอปพื้นขาวทุกธีม → แถบบนของเครื่องขาวตามจนหน้าเปิดหาย (boot.js เรียก ready)
   function pref() { try { var v = localStorage.getItem(KEY); return v === 'dark' || v === 'glass' || v === 'auto' ? v : 'light'; } catch (e) { return 'light'; } }
   function apply(p) {
     if (p) { try { if (p === 'light') localStorage.removeItem(KEY); else localStorage.setItem(KEY, p); } catch (e) {} }
@@ -39,12 +40,12 @@ if (/[?&]from=landing/.test(location.search)) {
     var css = document.getElementById('dark-css'), gl = document.getElementById('glass-css'), bar = document.querySelector('meta[name="theme-color"]');
     if (css) css.media = dark && !glass ? 'all' : 'not all';
     if (gl) gl.media = glass ? 'all' : 'not all';
-    if (bar) bar.content = glass ? '#1C356B' : dark ? '#1C1C1E' : '#FFFFFF';
+    if (bar) bar.content = splash ? '#FFFFFF' : glass ? '#1C356B' : dark ? '#1C1C1E' : '#FFFFFF';
     return v;
   }
   apply();
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (pref() === 'auto') apply(); });
-  window.sabaiiTheme = { pref: pref, apply: apply, isDark: function () { return document.documentElement.dataset.theme === 'dark'; } };
+  window.sabaiiTheme = { pref: pref, apply: apply, ready: function () { splash = false; apply(); }, isDark: function () { return document.documentElement.dataset.theme === 'dark'; } };
 })();
 
 // 0.85 ตัวแอปที่อยู่ในกรอบ: รู้ตั้งแต่ก่อนวาดหน้าว่าเป็นเครื่องไหน (เว้นที่ให้แถบเวลาของกรอบ)
@@ -55,7 +56,7 @@ try { if (window.self !== window.top && window.parent.document.documentElement.d
 (function () {
   var off = false; try { off = localStorage.getItem('sabaii.frame') === 'off' || sessionStorage.getItem('sabaii-noframe') === '1'; } catch (e) { off = true; }
   if (off || window.self !== window.top || window.Capacitor || /^#\/widget/.test(location.hash) || !window.matchMedia || !matchMedia('(hover: hover) and (pointer: fine)').matches || innerWidth < 700 || innerHeight < 520) return;
-  document.documentElement.classList.remove('booting', 'arrive'); document.documentElement.classList.add('dv-on');
+  document.documentElement.classList.remove('booting', 'arrive'); window.sabaiiTheme.ready(); document.documentElement.classList.add('dv-on');
   document.write('<plaintext hidden>');
   var s = document.createElement('script'); s.src = 'src/frame.js'; document.head.appendChild(s);
 })();

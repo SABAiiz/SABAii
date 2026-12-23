@@ -2186,10 +2186,10 @@ body.note-mode.nt-photo .fpaper { box-shadow: inset 0 0 0 1px rgba(255,255,255,.
 .net-fail p { color: color-mix(in srgb, currentColor 68%, transparent); }
 .net-retry { background: var(--seg-on-b); color: #fff; }
 .net-fail.fixed .net-ic { color: color-mix(in srgb, currentColor 60%, transparent); background: color-mix(in srgb, currentColor 7%, transparent); }
-#boot { background: #2B2C2E; }
-.bt-bar { background: #3F4042; }
-.bt-fill { background: var(--seg-on-b, #0A6CF1); }
-.boot-from { color: var(--ink-f, #E5EAF4); }
+#boot { background: #fff; }
+.bt-bar { background: #E6EBF4; }
+.bt-fill { background: #0A6CF1; }
+.boot-from { color: #0B1B4D; }
 .rm-hero.lt .rh-img.none { background: color-mix(in srgb, var(--c) 20%, #2B2C2E); color: color-mix(in srgb, var(--c) 82%, #E5EAF4); }
 .rm-hero.lt .rh-img.none svg { background: #2B2C2E; box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--c) 70%, rgba(0,0,0,0.6)); }
 .rm-hero.lt .rh-lab { box-shadow: 0 4px 12px -6px rgba(0,0,0,0.405), inset 0 0 0 1px rgba(200,53,43,.14); }
@@ -2896,7 +2896,6 @@ body.note-mode #note-clock#note-clock { background: #2B2C2E; color: #E5EAF4; bor
 .t-plate { background: #393A3C; box-shadow: 0 0 0 1px rgba(235,235,245,0.13), 0 10px 22px -12px rgba(0,0,0,0.315); }
 @keyframes sjLift { from { scale: .975; box-shadow: 0 0 0 0 #2B2C2E, 0 0 0 0 rgba(10,108,241,0); } 60% { scale: 1.015; } }
 html[data-theme="dark"], html[data-theme="dark"] body { background: #000000; }
-html[data-theme="dark"] #boot { background: #000000; }
 .pf-who .pf-st { color: var(--text-2-f); }
 .pf-who .pf-st.on { color: #71C896; }
 .pf-room .rmc-now { background: #2B2C2E; box-shadow: var(--card-shadow-s); }
@@ -2923,8 +2922,7 @@ body:is(.nt-photo, .nt-night) #stage .nitem.sticky { --pp-sub-b: rgba(255,255,25
 .fd-row.urgent .fd-tx span { color: color-mix(in oklab, var(--n-urgent-f) 72%, var(--n-paper-ink-f)); }
 body.nt-night { --n-paper-sub-b: #959EB8; --n-paper-sub-f: #959EB8; --n-paper-sub-s: #959EB8; --n-paper-sub-l: #959EB8; --n-paper-sub: var(--n-paper-sub-l); }
 body.nt-photo #stage .nitem.sticky:not(.empty) .ntag { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
-html[data-theme="dark"] .boot-from { color: #A6AFC1; }
-html[data-theme="dark"] .bt-bar { background: rgba(235,235,245,.16); }
+html[data-theme="dark"].booting, html[data-theme="dark"].booting body { background: #fff; }
 .blm-line path { fill: none; stroke: rgba(229,234,244,0.13); }
 .blm-tag { color: var(--ink-f, #E5EAF4); }
 .cal .cal-mv .cal-d[aria-pressed="true"] { background: none; box-shadow: none; }
@@ -3418,6 +3416,8 @@ html[data-theme="dark"] .dv { --metal-b: #626265; --metal-f: #626265; --metal-s:
 .slp-ph[aria-pressed="true"] { outline: 3px solid var(--blue-s); }
 .slp-ph[aria-pressed="true"] i { background: var(--blue-b); color: #fff; }
 .slp-hint { color: var(--text-2-f); }
+[aria-modal="true"]:focus { outline: 0; }
+body[data-rv] .rm-card.pending:focus-visible, .rm-card.pending:focus-visible { outline: 3px solid var(--blue-s); }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3606,7 +3606,7 @@ body.note-mode #sheet:has(.empty-note):not(.full) { background: #38393A; } body.
 :root { --app-bg-b: #1C1C1E; --app-bg: var(--app-bg-b);
   --rg-spec-b: linear-gradient(118deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.04) 24%, rgba(255,255,255,0) 42%, rgba(255,255,255,0) 74%, rgba(255,255,255,.06) 100%); --rg-spec: var(--rg-spec-b);
   --card-shadow-s: 0 8px 20px -12px rgba(0,0,0,.55); --card-shadow: 0 8px 20px -12px rgba(0,0,0,.55); --card-shadow-lift-s: 0 16px 30px -14px rgba(0,0,0,.6); --card-shadow-lift: 0 16px 30px -14px rgba(0,0,0,.6); }
-html, body, html[data-theme="dark"], html[data-theme="dark"] body, html[data-theme="dark"] #boot { background: #1C1C1E; }
+html, body, html[data-theme="dark"], html[data-theme="dark"] body { background: #1C1C1E; }
 #page:has(.kl-wrap), #page:has(.kl-wrap.kb), #page:has(.kl-wrap.kp), #page:has(> .rm-join0), #page:has(> .rm-cover.rm2) { background: var(--app-bg-b); }
 /* เมนูล่าง ปฏิทิน ตัวตั้งเวลา: กระจกฝ้าขาวของธีมสว่าง → ฝ้ากรมท่า */
 #nav > .nav-glass { background: rgba(52,52,55,.96); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.06), 0 14px 28px -14px rgba(0,0,0,.65); }

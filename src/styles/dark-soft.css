@@ -5,7 +5,7 @@
 :root { --app-bg-b: #1C1C1E; --app-bg: var(--app-bg-b);
   --rg-spec-b: linear-gradient(118deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.04) 24%, rgba(255,255,255,0) 42%, rgba(255,255,255,0) 74%, rgba(255,255,255,.06) 100%); --rg-spec: var(--rg-spec-b);
   --card-shadow-s: 0 8px 20px -12px rgba(0,0,0,.55); --card-shadow: 0 8px 20px -12px rgba(0,0,0,.55); --card-shadow-lift-s: 0 16px 30px -14px rgba(0,0,0,.6); --card-shadow-lift: 0 16px 30px -14px rgba(0,0,0,.6); }
-html, body, html[data-theme="dark"], html[data-theme="dark"] body, html[data-theme="dark"] #boot { background: #1C1C1E; }
+html, body, html[data-theme="dark"], html[data-theme="dark"] body { background: #1C1C1E; }
 #page:has(.kl-wrap), #page:has(.kl-wrap.kb), #page:has(.kl-wrap.kp), #page:has(> .rm-join0), #page:has(> .rm-cover.rm2) { background: var(--app-bg-b); }
 /* เมนูล่าง ปฏิทิน ตัวตั้งเวลา: กระจกฝ้าขาวของธีมสว่าง → ฝ้ากรมท่า */
 #nav > .nav-glass { background: rgba(52,52,55,.96); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.06), 0 14px 28px -14px rgba(0,0,0,.65); }
