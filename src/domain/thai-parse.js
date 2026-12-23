@@ -1,6 +1,7 @@
 // ตัวแกะข้อความไทยของ SABAii — "คณิตทำแบบฝึกหัดหน้า 20 ส่งวันศุกร์" → วิชา / ชื่องาน / วัน / เวลา / ประเภท
 // หลักการ: เจออะไรชัด ๆ ค่อยใส่ · ไม่เจอให้ว่าง (ห้ามเดาเวลา ห้ามเดาวัน) · หน้าตรวจสอบเป็นคนตัดสินสุดท้าย
 import { toYMD } from './dates.js';
+import { splitTitle } from './tasks.js';
 
 const DOW = [
   ['อาทิตย์', 0], ['อา.', 0], ['จันทร์', 1], ['จ.', 1], ['อังคาร', 2], ['อ.', 2], ['พุธ', 3], ['พ.', 3],
@@ -164,9 +165,11 @@ export function parseTask(text, { now = new Date(), subjects = [] } = {}) {
     .trim();
   // เหลือแค่วิชา/วัน เช่น "คณิต ส่งพรุ่งนี้" → ชื่องานตามประเภท ไม่เอาข้อความทั้งก้อนมาเป็นชื่อ
   if (title.length < 2) title = (subj || date || time) ? { exam: 'สอบ', project: 'งานกลุ่ม', activity: 'กิจกรรม' }[type] || 'การบ้าน' : t;
+  const [name, more] = splitTitle(title);
 
   return {
-    title: title.slice(0, 200),
+    title: name,
+    description: more, // 0.91 ชื่อยาวเกิน 200 ตัว = ส่วนที่เกินไปอยู่ในรายละเอียด
     subject: subj?.subject || null,
     type,
     due_date: date ? toYMD(date.date) : null,

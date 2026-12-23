@@ -178,7 +178,14 @@ export function toast(msg, action, opt = {}) {
   let el = $('#toast');
   if (!el) { el = h('div'); el.id = 'toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); toastSwipe(el); document.body.append(el); void el.offsetWidth; } // 0.53.36 ครั้งแรกก็เลื่อนเข้า (ให้เบราว์เซอร์เห็นสถานะซ่อนก่อน)
   const ms = action ? 6000 : Math.max(2600, Math.min(6000, String(msg).length * 70)), again = el.classList.contains('show'); // 0.45 ข้อความยาว อยู่นานขึ้นให้อ่านทัน
-  const old = again && toastNow?.action && String(toastNow.msg) !== String(msg) ? toastNow : null; // ข้อความเดิมซ้ำ = แทนที่ ไม่ซ้อน
+  // 0.91 ลบติดกันหลายชิ้น (opt.gone = 'งาน'/'โน้ต'/'รูป'): เดิมข้อความเหมือนกันเลยทับกัน เลิกทำได้แค่ชิ้นหลังสุด → รวมเป็นอันเดียว กดเลิกทำแล้วได้คืนครบ
+  const same = again && action && opt.gone && toastNow?.action && toastNow.opt.gone === opt.gone ? toastNow : null;
+  if (same) {
+    const all = [...(same.action.all || [same.action.run]), action.run];
+    msg = `ลบ ${all.length} ${opt.gone}แล้ว`;
+    action = { ...action, all, run: async () => { for (const f of [...all].reverse()) try { await f(); } catch (e) { toast(e?.message || 'เลิกทำไม่สำเร็จ'); } } };
+  }
+  const old = !same && again && toastNow?.action && (opt.gone || String(toastNow.msg) !== String(msg)) ? toastNow : null; // ข้อความเดิมซ้ำ = แทนที่ ไม่ซ้อน
   if (old) toastUnder = [{ ...old, ms: Math.max(2500, old.until - Date.now()) }, ...toastUnder].slice(0, 2);
   el.style.transform = '';
   showToast(el, { msg, action, opt, ms });
@@ -581,6 +588,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
       if (!force && isDirty()) {
         if (fromPop) pushBack({ modal: 1 });
         const ok = await confirmBox({ title: 'ทิ้งข้อความที่พิมพ์ไว้?', body: 'ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อความจะหาย', ok: 'ทิ้ง', cancel: 'กลับไปแก้ต่อ', danger: true });
+        if (closed) return true; // ปิดไปแล้วระหว่างที่ถาม (เช่นส่งเข้าห้องเสร็จพอดี)
         if (!ok) return false;
       }
       closed = true; if (cur === api) cur = null; unfit();

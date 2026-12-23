@@ -461,6 +461,7 @@ export function taskView(root, id) {
   const x = S().tasks.find(k => k.id === id && isLive(k));
   // 0.61 หน้างานใช้ภาษาเดียวกับบอร์ดคลัง (พื้นม่วงอ่อน · การ์ดโน้ตขาว · พินด้านล่าง) แทนกระดาษเส้นติดเทป
   const wrap = (...kids) => h('div.kl-wrap.kp.kb', { 'data-art': 'pin' }, ...kids);
+  if (!x && app.leaving === id && root.querySelector('.kp')) return; // เพิ่งกดลบจากหน้านี้ กำลังกลับคลัง
   if (!x) return put(root, wrap(h('div.kp-top', back), h('div.kl-none', h('b', 'ไม่เจองานนี้'), h('small', 'อาจถูกลบไปแล้ว'))));
   const t = today(), s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
   const notes = notesOf(x.id), photos = notes.filter(n => n.kind === 'image' && n.blob), texts = notes.filter(n => n.kind === 'text' && n.text?.trim()).map(n => n.text.trim());

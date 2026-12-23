@@ -6,6 +6,7 @@ export function draftFromText(text, { now = new Date(), subjects = [] } = {}) {
   const p = parseTask(text, { now, subjects });
   return {
     title: p.title,
+    description: p.description,
     subject_id: p.subject?.id || null,
     subject_name: '',
     type: p.type,

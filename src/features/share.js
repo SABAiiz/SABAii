@@ -35,16 +35,18 @@ export async function targetRow({ room = null, onChange = () => {} } = {}) {
   };
 }
 
-/** ส่งงานที่จดแล้วเข้าห้อง (หลังปิดกล่อง เพราะอัปโหลดรูปอาจนาน) · tasks = งานของฉันที่เพิ่งบันทึก (ผูกกับการ์ด) */
+/** ส่งงานที่จดแล้วเข้าห้อง · tasks = งานของฉันที่เพิ่งบันทึก (ผูกกับการ์ด)
+ *  0.91 คืนรายการที่ยังส่งไม่ได้ ([] = ส่งครบ) → ส่งเข้าห้องอย่างเดียว กล่องจะปิดเมื่อส่งครบแล้วเท่านั้น (เดิมปิดก่อน ออฟไลน์ = งานหาย) */
 export async function sendToRoom(roomId, drafts, { photo = null, tasks = [] } = {}) {
-  const mod = await loadRoom(); if (!mod) return;
+  const mod = await loadRoom(); if (!mod) { toast('ส่งให้ห้องไม่สำเร็จ ลองอีกครั้ง'); return drafts; }
   const items = drafts.map((d, i) => ({ title: d.title, subject: d.subject_id ? subj(d.subject_id).name : null, due: d.due_date || null,
     photo: i === 0 && photo ? photo : null, taskId: tasks[i]?.id || null, src: d.source === 'teacher' ? 'teacher' : null, note: (d.description || '').trim() || null }));
   try {
-    const res = await mod.addCardsToRoom(roomId, items);
-    const msg = mod.shareText(res);
+    const res = await mod.addCardsToRoom(roomId, items); if (!res) return drafts; // เหตุที่ส่งไม่ได้ขึ้นบอกไปแล้ว
+    const left = drafts.slice(res.sent), msg = !left.length ? mod.shareText(res) : res.sent ? `ส่งไปแล้ว ${res.sent} จาก ${drafts.length} งาน ที่เหลือยังไม่ได้ส่ง` : '';
     if (msg) toast(msg, { label: 'ดูห้อง', run: () => { app.store.setPref('room_id', roomId); location.hash = '#/room/' + roomId; } });
-  } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วส่งให้ห้องอีกครั้ง' : (e.message || 'ส่งให้ห้องไม่สำเร็จ')); }
+    return left;
+  } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วส่งให้ห้องอีกครั้ง' : (e.message || 'ส่งให้ห้องไม่สำเร็จ')); return drafts; }
 }
 
 /** งานที่จดไว้แล้ว → ส่งให้ห้อง (จากกล่องแก้ไขงาน) */

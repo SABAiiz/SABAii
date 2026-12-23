@@ -14,6 +14,7 @@ import { dateField, timeField } from './pickers.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { EXAM_WORDS } from '../domain/thai-parse.js';
+import { splitTitle } from '../domain/tasks.js';
 import { app, S, today, visibleSubjects } from './shared.js';
 import { aiAuto } from './ai.js';
 import { viewPhoto } from './add.js';
@@ -86,12 +87,13 @@ export function hubPhoto(el, path) {
 const normT = t => String(t || '').toLowerCase().replace(/[\s\-–.,()/:]/g, '');
 /** ส่งงานเป็นการ์ดของห้อง · items: [{ title, subject, due, photo: { blob, small } | null, taskId }] → จำนวนที่เพิ่ม/ซ้ำ */
 export async function addCardsToRoom(roomId, items) {
-  const r = rm.rooms?.find(x => x.id === roomId); if (!r) return null;
+  const r = rm.rooms?.find(x => x.id === roomId); if (!r) { toast('ไม่เจอห้องนี้แล้ว เลือกห้องใหม่อีกครั้ง'); return null; }
   const here = roomId === rm.cur && rm.view?.room.id === roomId ? rm.view : null;
   if (here?.room.muted_until) { toast('ถูกปิดสิทธิ์เพิ่มการ์ดในห้องนี้อยู่'); return null; }
   if (!await ensureTerms()) return null;
   let added = 0, dup = 0, lastId = null;
-  for (const it of items) {
+  for (const raw of items) {
+    const [title, more] = splitTitle(raw.title, 120), it = { ...raw, title, note: [more, raw.note].filter(Boolean).join('\n') }; // 0.91 ชื่อบนการ์ดได้ 120 ตัว ส่วนที่เกินไปอยู่ในรายละเอียด
     const same = here?.cards.find(c => stateOf(c) !== 'hidden' && normT(c.title) && normT(c.title) === normT(it.title) && (c.due_date || '') === (it.due || ''));
     if (same) { // ห้องมีงานนี้แล้ว → ไม่เพิ่มซ้ำ · ผูกกับงานของฉัน · ยังรอยืนยัน = นับว่าเรายืนยันด้วย
       dup++;
@@ -104,7 +106,7 @@ export async function addCardsToRoom(roomId, items) {
       try { [photo, tint] = await Promise.all([cloud().uploadRoomPhoto(roomId, it.photo.blob, it.photo.small), tintOf(it.photo.blob)]); photos.set(photo, URL.createObjectURL(it.photo.blob)); }
       catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วส่งให้ห้องอีกครั้ง' : 'อัปโหลดรูปไม่สำเร็จ · ส่งการ์ดแบบไม่มีรูป'); }
     }
-    const id = await call('room_card_add', { p_room: roomId, p_title: it.title.slice(0, 120), p_subject: it.subject || null, p_due: it.due || null,
+    const id = await call('room_card_add', { p_room: roomId, p_title: it.title, p_subject: it.subject || null, p_due: it.due || null,
       p_source: kindOf(r) === 'class' ? (it.photo ? 'board' : it.src || 'teacher') : null, p_photo: photo, p_tint: tint });
     if (!id) break;
     added++; lastId = id;
@@ -115,7 +117,7 @@ export async function addCardsToRoom(roomId, items) {
   // 0.53.68 ยศของห้องปลายทาง (เดิมดูเฉพาะห้องที่เปิดอยู่ → ส่งไปห้องอื่นไม่บอก "รอยืนยัน") · ไม่มีกระดานในเครื่อง = ดูธงหัวห้องจาก room_mine
   const sv = here?.room || seenViews.get(roomId)?.room, role = sv?.my_role || (sv?.is_head || r.head ? 'head' : 'member');
   const pend = role === 'member' && kindOf(r) !== 'group';
-  return { added, dup, name: r.name, pend, reach: lastId && !pend ? await reachText(lastId) : '' };
+  return { added, dup, sent: added + dup, name: r.name, pend, reach: lastId && !pend ? await reachText(lastId) : '' };
 }
 /** 0.45 หลังเพิ่มการ์ด: บอกคนเพิ่มว่าแจ้งเตือนถึงเพื่อนกี่คน · ใครยังไม่เปิดแจ้งเตือน (room_card_reach) · ล้ม/ยังรอยืนยัน = ไม่บอก */
 export async function reachText(cardId) {

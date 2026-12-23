@@ -601,3 +601,23 @@ test('a photo refused for its size or type is held with its own message (not "st
   assert.doesNotMatch(A.sync.status().error, /ลบรูปเก่า/);
   assert.equal(A.sync.status().pending, 1);
 });
+
+test('0.91 กู้จากไฟล์สำรอง: สมุดที่ลบไปแล้วกลับมาพร้อมลายมือทุกเครื่อง ไม่โดนคลาวด์ลบซ้ำ', async () => {
+  const srv = fakeServer(), A = await device(srv.cloudFor('u1')), [t] = await A.store.addTasks([{ title: 'งาน' }]);
+  const b = await A.store.addBook({ title: 'ฟิสิกส์' }), [p] = A.store.pagesOf(b.id), stroke = { id: 'k1', t: 'pen', c: '#000', w: 3, p: [1, 2, .5, 3, 4, .5] };
+  await A.store.savePage({ ...p, strokes: [stroke] }, false); await A.store.linkPage(t.id, p.id); await A.sync.syncNow();
+  const json = A.store.exportJSON(); await A.store.deleteBook(b.id); await A.sync.syncNow();
+  await A.store.restoreBackup(json); await A.sync.syncNow(); await A.sync.syncNow();
+  const B = await device(srv.cloudFor('u1')); await B.sync.syncNow(); await B.sync.syncNow();
+  for (const d of [A, B]) {
+    const pages = d.store.pagesOf(b.id); assert.equal(d.store.state.books.find(x => x.id === b.id)?.title, 'ฟิสิกส์'); assert.equal(pages.length, 1); assert.deepEqual(pages[0].strokes, [stroke]);
+    assert.equal(d.store.state.books[0].last_page, pages[0].id); assert.equal(d.store.attachmentsOf(t.id).find(a => a.kind === 'page')?.page_id, pages[0].id, 'โน้ตของงานยังชี้หน้าเดิม');
+  }
+  assert.equal(await A.sync.pendingCount(), 0); assert.equal(A.sync.status().state, 'idle');
+});
+test('0.91 กู้จากไฟล์สำรองในเครื่องใหม่ก่อนซิงก์: หน้าสมุดที่ยังอยู่บนคลาวด์ไม่กลายเป็นสองหน้า', async () => {
+  const srv = fakeServer(), A = await device(srv.cloudFor('u1')), b = await A.store.addBook({ title: 'เคมี' }), [p] = A.store.pagesOf(b.id);
+  await A.store.savePage({ ...p, strokes: [{ id: 'k1', t: 'pen', c: '#000', w: 3, p: [1, 2, .5] }] }, false); await A.sync.syncNow();
+  const B = await device(srv.cloudFor('u1')); await B.store.restoreBackup(A.store.exportJSON()); await B.sync.syncNow(); await B.sync.syncNow(); await A.sync.syncNow();
+  for (const d of [A, B]) { assert.deepEqual(d.store.pagesOf(b.id).map(x => x.id), [p.id]); assert.equal(d.store.pagesOf(b.id)[0].strokes.length, 1); assert.equal('back' in d.store.pagesOf(b.id)[0], false); }
+});

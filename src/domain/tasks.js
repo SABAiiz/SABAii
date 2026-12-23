@@ -23,15 +23,22 @@ export function newId(prefix = 't') {
   return `${prefix}_${Date.now().toString(36)}${seq.toString(36)}${rnd}`;
 }
 
+/** 0.91 ชื่องานยาวเกินช่อง → [ชื่อ, ส่วนที่เกิน] (ส่วนที่เกินไปอยู่ในรายละเอียด เดิมถูกตัดทิ้งเงียบ ๆ) · ตัดที่เว้นวรรคก่อน ไม่ตัดกลางสระ/วรรณยุกต์ */
+export function splitTitle(text, max = 200) {
+  const t = String(text || '').trim(); if (t.length <= max) return [t, ''];
+  let at = t.lastIndexOf(' ', max); if (at < max * .6) for (at = max; at > 1 && /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E\uDC00-\uDFFF]/.test(t[at]); at--);
+  return [t.slice(0, at).trim(), t.slice(at).trim()];
+}
+
 /** สร้างงานใหม่ — ช่องที่ไม่รู้ปล่อยว่าง ไม่เดาให้ */
 export function makeTask(input, nowISO = new Date().toISOString()) {
-  const title = String(input.title || '').trim();
+  const [title, more] = splitTitle(input.title);
   if (!title) throw new Error('ต้องมีชื่องาน');
   return {
     id: input.id || newId('t'),
-    title: title.slice(0, 200),
+    title,
     subject_id: input.subject_id || null,
-    description: String(input.description || '').slice(0, 2000),
+    description: [more, String(input.description || '')].filter(Boolean).join('\n').slice(0, 2000),
     type: TYPES[input.type] ? input.type : 'homework',
     due_date: input.due_date || null,
     due_time: input.due_time || null,

@@ -2599,6 +2599,7 @@ html #nav > .nav-glass { background: var(--g1); -webkit-backdrop-filter: none; b
 #ned { background: var(--bg-b); color: var(--text-f); }
 .ned-ic { border: 0; background: none; color: var(--text-f); }
 .ned-saved { color: var(--text-2-f); }
+.ned-saved.bad { color: #FD8F81; }
 .ned-done { border: 0; background: none; color: var(--blue-f); }
 .ned-meta { color: var(--text-2-f); }
 .ned-pi { border: 0; background: var(--surface-b) center / cover no-repeat; }

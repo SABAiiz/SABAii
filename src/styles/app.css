@@ -6475,15 +6475,15 @@ body.ob-open #nav { visibility: hidden; }
 body.note-mode.focus-on #sheet.dragging { transition: none; }
 
 /* ---------- 0.57 หน้าโน้ตเต็มจอ (noteedit.js): แบบแอปโน้ตทั่วไป — พื้นเรียบ ตัวหนังสือธรรมดา ไม่มีของตกแต่ง ---------- */
-#ned { position: fixed; inset: 0; z-index: 56; max-width: var(--app-w); margin: 0 auto; background: var(--bg); color: var(--text); display: flex; flex-direction: column;
+#ned { position: fixed; inset: 0; z-index: 56; --nx: max(0px, calc((100% - 1024px) / 2)); background: var(--bg); color: var(--text); display: flex; flex-direction: column;
   transform: translateY(24px); opacity: 0; transition: transform .22s var(--ease-out, ease-out), opacity .18s; }
 #ned.in { transform: none; opacity: 1; }
-.ned-top { display: flex; align-items: center; gap: 6px; padding: calc(8px + var(--safe-t)) 12px 6px; }
+.ned-top { display: flex; align-items: center; gap: 6px; padding: calc(8px + var(--safe-t)) calc(12px + var(--nx)) 6px; }
 .ned-ic { width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--text); display: grid; place-items: center; }
 .ned-ic svg { width: 22px; height: 22px; }
-.ned-saved { flex: 1; text-align: center; color: var(--text-2); font-size: 13px; }
+.ned-saved { flex: 1; text-align: center; color: var(--text-2); font-size: 13px; } .ned-saved.bad { color: #C8352B; font-weight: 700; }
 .ned-done { border: 0; background: none; color: var(--blue); font: inherit; font-size: 17px; font-weight: 700; padding: 0 10px; min-height: 44px; }
-.ned-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 0; -webkit-overflow-scrolling: touch; }
+.ned-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 4px calc(20px + var(--nx)) 0; -webkit-overflow-scrolling: touch; }
 .ned-h { margin: 6px 0 2px; font-size: 26px; line-height: 1.25; font-weight: 800; }
 .ned-meta { margin: 0 0 14px; color: var(--text-2); font-size: 14px; }
 .ned-meta:empty { display: none; }
@@ -6499,7 +6499,7 @@ body.note-mode.focus-on #sheet.dragging { transition: none; }
 .ned-t { flex: 1; min-width: 0; border: 0; outline: none; resize: none; background: none; color: inherit; font: inherit; font-size: 17px; line-height: 30px; padding: 0; overflow: hidden; }
 .ned-r.on .ned-t { color: var(--text-2); text-decoration: line-through; }
 .ned-tap { min-height: 40vh; }
-.ned-bar { display: flex; align-items: center; gap: 4px; padding: 6px 10px calc(6px + var(--safe-b)); border-top: 1px solid var(--border); background: var(--bg); margin-bottom: var(--kb, 0px); }
+.ned-bar { display: flex; align-items: center; gap: 4px; padding: 6px calc(10px + var(--nx)) calc(6px + var(--safe-b)); border-top: 1px solid var(--border); background: var(--bg); margin-bottom: var(--kb, 0px); }
 .ned-tool { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; font-size: 14.5px; font-weight: 600; }
 .ned-tool svg { width: 21px; height: 21px; }
 .ned-tool[aria-pressed="true"] { background: var(--blue-light); color: var(--blue); }
@@ -6772,7 +6772,7 @@ body { --n-1bg: #0A6CF1; } /* ปุ่มเริ่มทำ (ธีมโน
 /* ---- 0.57.13 รายละเอียดตอนกด/กรอก (เจ้าของส่งรายการ UI patterns: "อันไหนที่ควรใส่เอาไปใส่เลย") ---- */
 /* ตัวนับอักษร + ข้อผิดใต้ช่อง */
 .f-cnt { display: block; margin: 5px 4px 0; text-align: right; font: 600 12.5px/1.4 var(--disp); color: var(--text-2); }
-.f-cnt[hidden] { display: none; } .ned-lim { margin: 0 20px 8px; } .f-cnt.over { color: #C8352B; }
+.f-cnt[hidden] { display: none; } .ned-lim { margin: 0 calc(20px + var(--nx)) 8px; } .f-cnt.over { color: #C8352B; }
 .f-err { display: block; margin: 6px 4px 0; text-align: left; font: 600 13px/1.4 var(--disp); color: #C8352B; } .f-err:empty { display: none; }
 input.field[aria-invalid="true"], textarea.field[aria-invalid="true"], .lg-in[aria-invalid="true"] { border-color: #E2453A; }
 /* ปุ่มตาดูรหัสผ่าน */
@@ -8061,6 +8061,11 @@ body.focus-on.nt-clean.nv-a #stage .nitem.photo .zoom { top: calc(66px + var(--s
 .ned-tools { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; } .ned-pens { display: none; align-items: center; justify-content: space-between; gap: 4px; flex: 1; } #ned.pen .ned-tools { display: none; } #ned.pen .ned-pens { display: flex; }
 .ned-pens > button { flex: none; min-width: 40px; height: 44px; border-radius: 13px; display: grid; place-items: center; color: var(--text); } .ned-pens > button svg { width: 21px; height: 21px; } .ned-pens > button:disabled { opacity: .35; }
 .ned-pens > .ned-kb { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; font: 600 14.5px var(--disp); background: var(--surface); } .ned-pen i { width: 26px; height: 26px; border-radius: 50%; background: var(--pc); box-shadow: 0 0 0 1px rgba(127,140,165,.45); transition: box-shadow .15s; } .ned-pen[aria-pressed="true"] i { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5.5px var(--blue); } .ned-pt[aria-pressed="true"] { background: var(--blue-light); color: var(--blue); }
+/* 0.91 หน้าโน้ต: ข้อความลอยอยู่ใต้แถบบน ไม่บังปุ่มกลับ/เสร็จ/ป้ายบันทึก และไม่กลืนรอยปากกา */
+body:has(#ned) #toast#toast, body:has(#ned) .t-plate { top: calc(60px + var(--safe-t)); } body:has(#ned) #toast#toast { pointer-events: none; } body:has(#ned) #toast#toast button { pointer-events: auto; }
+/* 0.91 จอแคบ: แถวปากกาต้องอยู่ในจอครบทุกปุ่ม (เดิม "เปิดเต็มหน้า" หลุดขอบขวา) → ปุ่มพิมพ์เหลือไอคอน */
+@media (max-width: 402px) { #ned.pen .ned-bar { padding-left: 8px; padding-right: 8px; } .ned-pens { gap: 1px; } .ned-pens > .ned-kb { width: 44px; padding: 0; justify-content: center; } .ned-kb span { display: none; } }
+@media (max-width: 352px) { .ned-pens > button, .ned-pens > .ned-kb { min-width: 0; width: 36px; } }
 /* 0.90 ป้ายจำนวนงานในปฏิทิน: สีเต็ม อ่านออกทันที · วันที่เลือก = ป้ายขาวบนพื้นฟ้า · ที่จับด้านบนเด่นขึ้น */
 .cal-d.has { gap: 2px; line-height: 17px; } .cal-d .cal-n { height: 16px; min-width: 25px; padding: 0 6px; border-radius: 8px; background: #0A6CF1; color: #fff; font: 700 11.5px/16px var(--disp); } .cal-d .cal-n.late { background: #D2352B; color: #fff; }
 .cal-d[aria-pressed="true"] .cal-n { background: #fff; color: #0A55C4; } .cal-d[aria-pressed="true"] .cal-n.late { background: #fff; color: #B3261E; }

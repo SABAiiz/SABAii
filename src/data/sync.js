@@ -6,6 +6,7 @@
 // 4) รูปอัปขึ้น Storage ก่อนส่งแถว · เนื้อหาหน้าสมุดบันทึกพร้อม revision หลังบ้าน
 // 5) วิชาชื่อซ้ำกัน (เครื่องใหม่สร้างวิชาตั้งต้นเอง) → รวมเหลืออันเดียว ทุกเครื่องเลือกอันเดียวกัน (id น้อยสุด)
 import { DEFAULT_SUBJECTS, mergePageBody, mergePageHead, pageBody, stableJSON } from './store.js';
+import { mergeText } from '../domain/textmerge.js';
 
 export const KIND = { tasks: 'task', subjects: 'subject', attachments: 'attachment', prefs: 'pref', books: 'book', pages: 'page' };
 const bodyFile = id => `page-${id}.json`;
@@ -54,13 +55,25 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     await db.put('outbox', { key: `${kind}:${id}`, kind, id, at: iso() });
     if (cloud.user()) schedule();
   }
+  /** 0.91 โน้ตข้อความ: คิวจำข้อความ "ก่อนแก้" ไว้ (base = ตัวที่บัญชีมีอยู่) → อีกเครื่องแก้โน้ตเดียวกัน รวมกันได้ ไม่ทับทั้งใบ
+   *  agreed = ข้อความที่เพิ่งส่งขึ้นไปสำเร็จ ทั้งที่แถวนั้นถูกแก้ซ้ำระหว่างส่ง (คิวยังอยู่ แต่ base ขยับแล้ว) */
+  const agreed = new Map();
+  async function noteBase(key, id, v) {
+    if (v?.kind !== 'text') return {};
+    const queued = await outboxGet(key);
+    if (queued) return 'base' in queued ? { base: queued.base } : {};
+    agreed.delete(key);
+    const old = await dbValue('attachment', id);
+    return old?.kind === 'text' ? { base: String(old.text ?? '') } : {};
+  }
   /** เขียน/ลบแถว + คิวส่งพร้อมกัน (ธุรกรรมเดียวถ้าฐานรองรับ — แท็บอื่นจะไม่เห็นแถวใหม่ที่ยังไม่มีคิว) */
   async function write(s, id, v) {
     const k = KIND[s], queued = k && !(s === 'prefs' && LOCAL_PREFS.has(id));
     if (k) touch(`${k}:${id}`);
     let r = v;
     if (queued && db.apply) {
-      await db.apply(s, id, v, `${k}:${id}`, { key: `${k}:${id}`, kind: k, id, at: iso() });
+      const base = k === 'attachment' ? await noteBase(`${k}:${id}`, id, v) : {};
+      await db.apply(s, id, v, `${k}:${id}`, { key: `${k}:${id}`, kind: k, id, at: iso(), ...base });
       if (cloud.user()) schedule();
     } else {
       if (v) r = await db.put(s, v); else await db.del(s, id);
@@ -119,7 +132,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   /** แถวที่ส่งขึ้นคลาวด์: รูปไม่ไปกับแถว (ไปทาง Storage) แค่บอกว่ามีรูป */
   function wire(kind, v) {
     if (kind === 'page') {
-      const { strokes, texts, imgs, shapes, lines, need_body, body_base, head_base, body_revision, ...head } = v;
+      const { strokes, texts, imgs, shapes, lines, need_body, body_base, head_base, body_revision, back, ...head } = v;
       return { ...head, has_body: true };
     }
     if (kind !== 'attachment') return v;
@@ -177,6 +190,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     const table = TABLE[r.kind];
     if (!table || r.kind === 'page' || (r.kind === 'pref' && LOCAL_PREFS.has(r.id))) return null;
     const key = `${r.kind}:${r.id}`, pending = outbox.get(key), at = dirty.get(key) || pending?.at;
+    if (at) { const both = await mergeNote(r, key); if (both) return both; }
     if (at && Date.parse(at) > Date.parse(r.updated_at)) return null; // ในเครื่องแก้ทีหลัง (รวมแก้ระหว่างดึง) → เครื่องชนะ จะส่งขึ้นไปทับ
     const stamp = edits.get(key) || 0, mine = await dbValue(r.kind, r.id);
     let v = r.deleted ? null : r.data;
@@ -193,7 +207,29 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     }
     if (!await adopt(table, r.id, v, key, pending)) return null; // เพิ่งแก้ในเครื่อง (แท็บไหนก็ได้) → รอส่งขึ้นไป
     outbox.delete(key);
-    return { store: table, key: r.id, value: v, okey: key, edits: stamp };
+    const c = { store: table, key: r.id, value: v, okey: key, edits: stamp };
+    return table === 'attachments' && v?.kind === 'text' ? noteNow(c) : c;
+  }
+  /** 0.91 โน้ตข้อความจากอีกเครื่อง: หน่วยความจำต้องตรงกับเครื่องทันที (ยังไม่วาดจอ) ไม่รอจบรอบดึง — หน้าโน้ตที่เปิดอยู่บันทึกเองทุกครึ่งวินาที จะได้รวมก่อนเขียนทับ */
+  function noteNow(c) { applyMem([c], false); return c; }
+
+  /** 0.91 โน้ตข้อความที่แก้ทั้งสองเครื่อง → รวมทีละบรรทัดแล้วส่งตัวที่รวมขึ้นไป (เดิมเครื่องที่แก้ทีหลังทับของอีกเครื่องทั้งใบ)
+   *  คืนแถวที่รวมแล้ว · null = ไม่มีอะไรต้องรวม ใช้กติกาเวลาแก้ล่าสุดตามเดิม */
+  async function mergeNote(r, key) {
+    if (r.kind !== 'attachment' || r.deleted || r.data?.kind !== 'text' || !db.apply) return null;
+    for (let i = 0; i < 4; i++) {
+      const entry = await outboxGet(key), stamp = edits.get(key) || 0, mine = await dbValue('attachment', r.id);
+      const base = agreed.has(key) ? agreed.get(key) : entry?.base, theirs = String(r.data.text ?? '');
+      if (!entry || mine?.kind !== 'text' || base === undefined || theirs === mine.text) return null;
+      const later = Date.parse(entry.at) > Date.parse(r.updated_at);
+      if (theirs === base && later) return null; // ของที่เครื่องนี้ส่งขึ้นไปเอง / อีกเครื่องไม่ได้แก้ข้อความ
+      const value = { ...r.data, ...mine, text: mergeText(base, mine.text, theirs) };
+      const at = new Date(Math.max(now().getTime(), Date.parse(r.updated_at) + 1)).toISOString(); // นาฬิกาอีกเครื่องเดินเร็วกว่า ก็ยังส่งขึ้นได้
+      if (!await db.apply('attachments', r.id, value, key, { key, kind: 'attachment', id: r.id, at, base: theirs }, entry.at)) continue; // เพิ่งพิมพ์ต่อระหว่างรวม → รวมใหม่
+      agreed.delete(key); dirty.set(key, at);
+      return noteNow({ store: 'attachments', key: r.id, value, okey: key, edits: stamp });
+    }
+    return null;
   }
 
   /** เครื่องใหม่เข้าบัญชีที่มีวิชาอยู่แล้ว: วิชาตั้งต้นที่เครื่องสร้างเองและยังไม่มีงานใช้ ทิ้งไป (ไม่ส่งขึ้น ไม่ทับวิชาในบัญชี) */
@@ -262,7 +298,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     for (;;) {
       const entries = (await db.all('outbox')).filter(e => e.kind !== 'page' && !held(e.key)).sort((a, b) => a.at.localeCompare(b.at)).slice(0, BATCH);
       if (!entries.length) return result();
-      const items = [], gone = [], done = [];
+      const items = [], gone = [], done = [], was = new Map();
       for (const e of entries) {
         const v = await dbValue(e.kind, e.id); // 0.53.68 อ่านจากเครื่อง ไม่ใช่หน่วยความจำของแท็บนี้ (ดู dbValue)
         if (!v) { items.push({ kind: e.kind, id: e.id, deleted: true, data: null, updated_at: e.at }); if (e.kind === 'attachment') gone.push(e.id); done.push(e); sent++; continue; }
@@ -288,8 +324,9 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       }
       if (items.length) {
         const n = await cloud.push(items);
+        for (const i of items) if (i.data?.kind === 'text' && i.kind === 'attachment') { const k = `${i.kind}:${i.id}`; was.set(k, agreed.get(k)); agreed.set(k, String(i.data.text ?? '')); }
         // 0.53.68 sync_push ไม่รับแถวที่คลาวด์มีของใหม่กว่า → ดึงแถวเหล่านั้นจากคลาวด์มาแทนของในเครื่อง
-        if (typeof n === 'number' && n < items.length && cloud.items) await adoptRejected(items);
+        if (typeof n === 'number' && n < items.length && cloud.items) await adoptRejected(items, was);
       }
       if (gone.length) { try { await cloud.removeFiles(gone); await setMeta(fullKey(), 0); full = false; } catch {} } // ลบรูป = มีที่ว่างแล้ว ลองส่งรูปได้อีก
       // แก้ซ้ำระหว่างส่ง (at เปลี่ยน) → เก็บไว้ส่งรอบหน้า
@@ -299,7 +336,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     }
   }
   let failed = 0;
-  async function adoptRejected(items) {
+  async function adoptRejected(items, was = new Map()) {
     const sentAt = new Map(items.map(i => [`${i.kind}:${i.id}`, i.updated_at]));
     const rows = (await cloud.items(items.map(({ kind, id }) => ({ kind, id }))))
       .filter(r => Date.parse(r.updated_at) > Date.parse(sentAt.get(`${r.kind}:${r.id}`)));
@@ -308,8 +345,10 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     for (const r of rows) {
       const key = `${r.kind}:${r.id}`;
       dirty.delete(key); // การแก้ที่คลาวด์ไม่รับ ไม่นับว่าใหม่กว่า
+      if (was.has(key)) { if (was.get(key) === undefined) agreed.delete(key); else agreed.set(key, was.get(key)); } // ไม่ได้ขึ้นไปจริง
       const c = await pullRow(r, outbox);
       if (c) changes.push(c);
+      if (dirty.has(key)) again = true; // รวมโน้ตแล้ว = ส่งตัวที่รวมขึ้นไปอีกรอบ
     }
     applyMem(changes);
   }
@@ -363,6 +402,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       const remote = await cloud.readPage(id, mutation, entry.legacy === true);
       const alreadySaved = remote?.acknowledged === true;
       if (page && remote?.deleted && !alreadySaved) {
+        if (page.back && await store.renewPage(id)) again = true; // 0.91 กู้จากไฟล์สำรอง = ตั้งใจเอากลับ ไม่ลบตามคลาวด์
         // 0.53.68 หน้าถูกลบจากอีกเครื่องแล้ว: เดิมโยน error ทุกรอบไม่จบ (คิวค้าง ซิงก์ขึ้นแดงตลอด) → ลบตามคลาวด์ เอาออกจากคิว
         await store.withPage(id, async () => {
           if (await db.pageChange(id, null, null, mutation)) applyMem([{ store: 'pages', key: id, value: null }]);
@@ -406,7 +446,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
         } else {
           if (!queued || !current || !page || !body) return;
           value = { ...mergePageHead(page, current, data), ...mergePageBody(page, current, body), body_base: body, head_base: data, body_revision: revision };
-          delete value.need_body;
+          delete value.need_body; delete value.back;
           remaining = queued;
         }
         if (await db.pageChange(id, value, remaining, entryVersion(queued))) {
