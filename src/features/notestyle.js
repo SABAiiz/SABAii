@@ -3,7 +3,7 @@
 //   แผ่นล่าง: ชื่องาน + วิชา/กำหนดส่ง/สถานะ · เส้นเวลา · ปุ่มหลัก · กระดาษโน้ตของงาน (จดเพิ่มได้)
 //   ธีมเปลี่ยนแค่หน้าตา (พื้น กรอบรูป กระดาษ ตัวอักษร ปุ่ม) ด้วยคลาส body.nt-* ใน app.css — โครงและปุ่มอยู่ที่เดิมทุกธีม
 // ปุ่ม "รูป" ไม่บังคับกล้อง — มือถือจะถามเองว่าถ่ายใหม่หรือเลือกจากคลัง
-import { h, ic, nameOf, subjIcon } from '../ui/kit.js';
+import { h, ic, nameOf, subjIcon, tapKeys } from '../ui/kit.js';
 import { S, dueInfo } from './shared.js';
 import { durText, minText, forgotTimer, TYPES } from '../domain/tasks.js';
 import { fromYMD, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
@@ -113,7 +113,7 @@ export function notePane(t, s, notes, timer, act) {
   const tool = (kind, icon, label, verb = 'เพิ่มโน้ต') => h('button.ftool', { onclick: () => act.add(kind), 'aria-label': `${verb}${label}`, title: label, html: ic(icon) + `<small>${label}</small>` }); // 0.71 ชื่อใต้ไอคอน (ไอคอนสมุดเดาไม่ออก)
   // 0.56.4 ดินสอ = เขียนต่อในโน้ตข้อความเดิม (ไม่สร้างหน้าใหม่) · แตะบรรทัดโน้ต = แก้โน้ตนั้น
   const tools = h('span.ftools', tool('text', 'text', 'เขียน', texts.length ? 'เขียนต่อโน้ต' : 'เพิ่มโน้ต'), tool('photo', 'camera', 'รูป'), tool('voice', 'mic', 'เสียง'), tool('book', 'notebook', 'สมุด'));
-  const line = n => h('p', act.editNote ? { role: 'button', tabindex: '0', onclick: () => act.editNote(n), onkeydown: e => { if (e.key === 'Enter') act.editNote(n); } } : {}, n.text.trim());
+  const line = n => h('p', act.editNote ? { role: 'button', tabindex: '0', onclick: () => act.editNote(n), onkeydown: tapKeys(() => act.editNote(n)) } : {}, n.text.trim());
   const more = moreDetail(t, s, notes, act, due, done), pics = notes.length > texts.length;
   const paper = done
     ? h('div.fpaper', h('header', h('span', 'สรุปงานนี้')),
@@ -129,7 +129,7 @@ export function notePane(t, s, notes, timer, act) {
 
 /** 0.57 โน้ตข้อความในแผ่นล่าง: แตะช่องติ๊ก = ติ๊กเลย · แตะข้อความ = เปิดหน้าโน้ต */
 function paperNote(n, act) {
-  const edit = act.editNote ? { role: 'button', tabindex: '0', onclick: () => act.editNote(n), onkeydown: e => { if (e.key === 'Enter') act.editNote(n); } } : {};
+  const edit = act.editNote ? { role: 'button', tabindex: '0', onclick: () => act.editNote(n), onkeydown: tapKeys(() => act.editNote(n)) } : {};
   const ls = noteLines(n.text.trim());
   if (!ls.some(l => l.ck)) return h('p', edit, n.text.trim());
   return h('div.fnote', ls.map((l, i) => !l.ck ? h('p', edit, l.text || '\u00a0')

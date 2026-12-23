@@ -2,7 +2,7 @@
 //   บรรทัด = ข้อความ หรือ ช่องติ๊ก (☐/☑) · รูปของงานอยู่แถวบน (แตะ = ดู/เปลี่ยน/ลบ) · พูดเป็นข้อความ
 //   เก็บเป็นข้อความธรรมดา: บรรทัดติ๊กขึ้นต้น "☐ " / "☑ " → เครื่องรุ่นเก่า/ห้องก็ยังอ่านออก
 import { createInk, inkPageOf, PENS } from './noteink.js';
-import { h, ic, toast, confirmBox, onBack, pushBack, dropBack } from '../ui/kit.js';
+import { h, ic, toast, confirmBox, onBack, pushBack, dropBack, focusInto } from '../ui/kit.js';
 import { app, S, task, subj, dueInfo, notesOf, urlOf } from './shared.js';
 import { matchLines, mergeText } from '../domain/textmerge.js';
 import { addSpeech } from '../domain/speech.js';
@@ -40,6 +40,7 @@ let open = null;
 /** เปิดโน้ตข้อความของงาน · a = โน้ตเดิม (null = โน้ตใหม่) · voice = เริ่มฟังเสียงทันที */
 export function openNoteEditor(taskId, a = null, { voice = false, fresh = false } = {}) {
   const t = task(taskId); if (!t) return;
+  const from = document.activeElement; let refocus = () => {};
   if (open) { open.page.remove(); open.close(false, true); } // เปิดซ้อน = ปิดอันเก่าทันที (ไม่ค้างสองหน้า)
   const clean = v => linesText(noteLines(v));
   let note = a, saved = a ? clean(a.text) : '', timer = 0, chain = Promise.resolve(true), rec = null, closed = false; // saved = ข้อความที่ตรงกับที่เก็บไว้ครั้งล่าสุด
@@ -305,7 +306,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('visibilitychange', onHide); removeEventListener('pagehide', onHide);
     unsub(); ink.close(); await keepTitle().catch(() => {});
-    page.classList.remove('in'); setTimeout(() => page.remove(), 220);
+    refocus(); page.classList.remove('in'); setTimeout(() => page.remove(), 220);
     if (open?.page === page) open = null;
   }
   open = { page, close };
@@ -318,4 +319,5 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   if (voice) startMic();
   else if (fresh) ttl.focus({ preventScroll: true });
   else { const last = rows().at(-1); if (last) { taOf(last).focus({ preventScroll: true }); const p = taOf(last).value.length; taOf(last).setSelectionRange(p, p); } } // ทันทีในจังหวะแตะ = iPhone ยกคีย์บอร์ดให้
+  refocus = focusInto(page, from); // หลังช่องพิมพ์ได้โฟกัสแล้ว (ก่อนหน้านี้ = แย่งคีย์บอร์ดของ iPhone)
 }

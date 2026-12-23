@@ -105,7 +105,7 @@ export function meView(root, arg) {
   if (arg === 'set') return put(root,
     h('div.phead.me3-sethead', h('button.iconbtn', { 'aria-label': 'กลับ', html: ic('back'), onclick: () => (history.length > 1 && meBack ? history.back() : (location.hash = '#/me')) }), h('h1', 'ตั้งค่า')),
     ...settings);
-  if (arg === 'edit') { if (root.querySelector('.me5e[data-touched]')) return; return editView(root); } // แตะ/พิมพ์แล้ว = กำลังกรอก ข้อมูลซิงก์เข้ามาห้ามวาดทับ (เดิมรายการเลือกชั้นปิดเอง ชื่อที่พิมพ์ค้างหาย)
+  if (arg === 'edit') { if (editing && root.querySelector('.me5e[data-touched]')) return; return editView(root); } // แตะ/พิมพ์แล้ว = กำลังกรอก ข้อมูลซิงก์เข้ามาห้ามวาดทับ (เดิมรายการเลือกชั้นปิดเอง ชื่อที่พิมพ์ค้างหาย)
   put(root, ...privateTop(name));
 }
 
@@ -114,6 +114,12 @@ export function meView(root, arg) {
    หัว = ตัวฉัน (การ์ตูน / รูป Google / ตัวอักษร) + ชื่อเล่น + "แก้โปรไฟล์" · ภาพรวม 3 ช่อง · สัปดาห์นี้ (วงส้ม = วันที่ส่งทัน) · โน้ตแยกวิชา
    รูปเรายังเปิดสตอรี่สรุปสัปดาห์ (วงม่วง = ยังไม่ได้ดู) · แก้โปรไฟล์ = #/me/edit */
 let meBack = false;
+// 0.96 แก้โปรไฟล์ค้างแล้วออกจากหน้า (เมนู/ย้อนกลับ) = จำที่พิมพ์ไว้ในหน่วยความจำ บอกให้รู้ กลับมาแก้ต่อได้ (เดิมหายเงียบ)
+let unsaved = null, editing = false;
+addEventListener('hashchange', () => {
+  if (!editing || /^#\/?me\/edit/.test(location.hash)) return;
+  editing = false; if (unsaved) toast('โปรไฟล์ยังไม่ได้บันทึก', { label: 'กลับไปแก้', run: () => { meBack = true; location.hash = '#/me/edit'; } });
+});
 const myName = (pref = S().prefs.display_name) => pref || (app.cloud?.user()?.name || '').split(' ')[0];
 /** วาดรูปโปรไฟล์ (ขนาดตาม font-size ของที่ใส่) · รูปเสีย = ตัวอักษร */
 export function meAvatar(a = avatarPref(), name = myName()) {
@@ -186,9 +192,9 @@ function privateTop(pref) {
 
 /** #/me/edit แก้โปรไฟล์ = รูป (avatar.js) + ชื่อเล่น + ชั้นเรียน */
 function editView(root) {
-  const g = googlePic();
-  const nameIn = h('input.field.me5e-in', { id: 'me-name', value: S().prefs.display_name || '', maxlength: 20, 'aria-label': 'ชื่อเล่น', placeholder: 'ชื่อเล่น', oninput: () => draw() });
-  const sc0 = schoolOf();
+  const g = googlePic(), sc = schoolOf(), saved0 = { name: S().prefs.display_name || '', grade: sc.grade || '', room: sc.room || '', no: sc.no || '', full: sc.full || '' }, sc0 = unsaved || saved0;
+  editing = true;
+  const nameIn = h('input.field.me5e-in', { id: 'me-name', value: sc0.name, maxlength: 20, 'aria-label': 'ชื่อเล่น', placeholder: 'ชื่อเล่น', oninput: () => draw() });
   const GRADES = ['ป.4', 'ป.5', 'ป.6', 'ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6'];
   const grade = h('select.field.me6e-sel', { id: 'me-grade', 'aria-label': 'ชั้น' }, h('option', { value: '' }, 'ชั้น'), GRADES.map(g => h('option', { value: g, selected: sc0.grade === g }, g)));
   const room = h('input.field.me6e-in', { id: 'me-room', value: sc0.room || '', maxlength: 4, inputmode: 'numeric', placeholder: 'ห้อง', 'aria-label': 'ห้อง' });
@@ -212,13 +218,18 @@ function editView(root) {
     const btn = document.getElementById('me-save'); btn.disabled = true;
     await app.store.setPref('display_name', nameIn.value.trim(), false);
     await app.store.setPref('school', { grade: grade.value, room: room.value.trim(), no: no.value.trim(), full: full.value.trim() });
-    toast('บันทึกโปรไฟล์แล้ว'); back();
+    unsaved = null; toast('บันทึกโปรไฟล์แล้ว'); back();
+  };
+  const track = () => { const v = { name: nameIn.value.trim(), grade: grade.value, room: room.value.trim(), no: no.value.trim(), full: full.value.trim() }; unsaved = Object.keys(v).some(k => v[k] !== saved0[k]) ? v : null; };
+  const cancel = async () => {
+    if (unsaved && !await confirmBox({ title: 'ทิ้งที่แก้ไว้?', body: 'ยังไม่ได้บันทึก ถ้าออกตอนนี้ที่แก้จะหาย', ok: 'ทิ้ง', cancel: 'กลับไปแก้ต่อ', danger: true })) return;
+    unsaved = null; back();
   };
   draw();
   const redraw = () => prev.isConnected ? draw() : removeEventListener('sabaii:avatar', redraw); addEventListener('sabaii:avatar', redraw); // หน้านี้ไม่วาดใหม่ตามข้อมูล (กันทับที่พิมพ์ค้าง) จึงฟังเรื่องรูปเอง
   const touch = e => { e.currentTarget.dataset.touched = '1'; };
-  put(root, h('section.me5e', { oninput: touch, onpointerdown: touch },
-    h('header.me5e-hd', h('button.me5e-x', { onclick: back }, 'ยกเลิก'), h('h1', 'แก้โปรไฟล์'), h('button.me5e-ok', { id: 'me-save', onclick: save }, 'บันทึก')),
+  put(root, h('section.me5e', { 'data-touched': unsaved ? '1' : null, oninput: e => { touch(e); track(); }, onpointerdown: touch },
+    h('header.me5e-hd', h('button.me5e-x', { onclick: cancel }, 'ยกเลิก'), h('h1', 'แก้โปรไฟล์'), h('button.me5e-ok', { id: 'me-save', onclick: save }, 'บันทึก')),
     prev, acts, wait, pick,
     h('label.me5e-lb', { for: 'me-name' }, 'ชื่อเล่น'), nameIn,
     h('label.me5e-lb', { for: 'me-grade' }, 'ชั้นเรียน'), h('div.me6e-row', h('label', h('small', 'ชั้น'), grade), h('label', h('small', 'ห้อง'), room), h('label', h('small', 'เลขที่'), no)),

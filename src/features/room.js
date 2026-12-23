@@ -4,7 +4,7 @@
 //   หลังบ้าน: supabase/migrations/20261130_0006_rooms.sql (room_mine · room_create · room_join · room_view · room_card_*)
 //   0.24.1 ออนไลน์แบบสด: data/live.js (Supabase Realtime presence) — เปิดแอปอยู่ = จุดเขียวทันที ปิดแอป = เทา · มีคนเพิ่ม/ติ๊กการ์ด = เพื่อนเห็นทันที
 //   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · 0.25 หน้าโปรไฟล์ (features/profile.js) · 0.26 อ่านด้วยกัน (features/study.js)
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel, glide, odo } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel, glide, odo, tapKeys } from '../ui/kit.js';
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 // 0.66 ไม่มีอ่านด้วยกัน (ห้องนั่งด้วยกัน) แล้ว — เจ้าของ: "ลบหน้านั่งด้วยกันออก" · features/study.js ไม่ได้ต่อเข้าห้องแล้ว (เก็บไฟล์ไว้)
@@ -564,7 +564,7 @@ function cardEl(c, showDate = true) {
   const dt = showDate && c.due_date ? dueShort(c.due_date) : '';
   const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done';
   const sep = () => h('i.rm-dotsep');
-  const open = { role: 'button', tabindex: '0', style: { '--c': color }, onclick: () => cardSheet(c), onkeydown: e => { if (e.key === 'Enter') cardSheet(c); } };
+  const open = { role: 'button', tabindex: '0', style: { '--c': color }, onclick: () => cardSheet(c), onkeydown: tapKeys(() => cardSheet(c)) };
   const icon = c.photo ? photoInto(h('span.rm-th'), c.photo) : isEvent(c) ? h('span.rm-evic', { 'aria-hidden': 'true', html: ic('cal') })
     : kindOf() !== 'class' && !s ? h('span.rm-evic.task', { 'aria-hidden': 'true', html: ic('tasks') }) : h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) });
   if (st === 'live' && isEvent(c)) return h('div.rm-card.event' + (laneOf(c) === 'done' ? '.isdone' : ''), { ...open, 'aria-label': `นัด · ${c.title} · ${eventWhen(c, true)}` },
@@ -916,7 +916,7 @@ function post(c, v) {
   const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done' && !EXAM_WORDS.test(c.title || '');
   const by = c.by_id ? memberById(c.by_id) : null, who = c.mine ? 'ฉัน' : c.by || 'เพื่อน';
   const done = myDone(c), mine = inMine(c), nDone = (c.done_by || []).length || c.done || 0;
-  const open = { role: 'button', tabindex: '0', onclick: () => openPost(c), onkeydown: e => { if (e.key === 'Enter') openPost(c); } };
+  const open = { role: 'button', tabindex: '0', onclick: () => openPost(c), onkeydown: tapKeys(() => openPost(c)) };
   const sj = c.subject ? subjName(c, s) : '';
   const talk = cardTalk(c.id), nTalk = talk?.unread || 0;
   const btn = (cls, attrs, icn, n) => h('button.rp-b' + cls, { type: 'button', ...attrs }, h('span', { html: icn }), n ? h('b', String(n)) : '');

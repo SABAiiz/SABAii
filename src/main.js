@@ -10,7 +10,7 @@ import { refreshPush } from './features/notify.js';
 import { isNative, nativeReady } from './native.js'; // 0.53.70 แอป Android แท้: รับลิงก์กลับจาก Google · เปิดหน้าเว็บนอกแอป
 import { app, gcUrls } from './features/shared.js';
 import { liquidGlass } from './ui/glass.js';
-import { initHome, renderHomeAll, homeState, setSnap, goPage } from './features/home.js';
+import { initHome, renderHomeAll, homeState, setSnap, goPage, syncReach } from './features/home.js';
 import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
@@ -78,7 +78,7 @@ export function route() {
 //   ไม่งั้นคนที่ปิดการเคลื่อนไหวไว้ ทางหนีไฟของ CSS ไม่ทำงาน หน้าขาวบังแอปไปตลอด
 function unboot() {
   document.documentElement.classList.remove('booting');
-  if (typeof window.bootStep !== 'function') document.getElementById('boot')?.remove();
+  if (typeof window.bootStep !== 'function') { document.getElementById('boot')?.remove(); window.sabaiiTheme?.ready?.(); }
 }
 async function boot() {
   await nativeReady; // 0.53.71 แอปแท้: รู้ก่อนว่าเครื่องนี้เปิดแจ้งเตือน Firebase ได้ไหม (บนเว็บเสร็จทันที)
@@ -177,7 +177,7 @@ async function boot() {
     //   หน้าที่ซ่อนอยู่ตั้งค่าไม่ได้ แต่ซ่อนได้ทางเดียวคือเปลี่ยนหน้า = ถูกตั้งเป็น 0 ไว้แล้วตอนออก
     const y = key === last ? page.scrollTop : 0;
     if (key !== last && !page.hidden) page.scrollTop = 0;
-    page.hidden = r.name === 'home';
+    page.hidden = r.name === 'home'; syncReach(); // หน้าแรกถูกบัง = Tab ข้ามไป
     const entry = PAGES[r.name];
     if (views.has(r.name)) views.get(r.name)(page, r.arg);
     else if (entry && !loading.has(r.name)) {

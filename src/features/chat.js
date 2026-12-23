@@ -6,7 +6,7 @@
 //   · ปุ่มถามสำเร็จรูป 1 แตะ · ถาม "ส่งวันไหน/ใครเสร็จ" → แอปตอบจากการ์ดให้เอง
 //   · อีโมจิใต้ข้อความ · ส่งรูป · แก้ไข/ลบ · "… กำลังพิมพ์" · เลขยังไม่อ่าน + เลข @ ถึงฉัน · หัวห้อง/ผู้ดูแลลบข้อความใครก็ได้ เพิ่ม/แก้ช่องได้
 //   หลังบ้าน: supabase/migrations/20261202_0014_room_chat.sql (room_chat_* · room_channel_*) · ส่งสดผ่านช่องเดียวกับห้อง (data/live.js: broadcast "chat" / "typing")
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel } from '../ui/kit.js';
+import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel, topLayer, focusInto } from '../ui/kit.js';
 import { smallPhoto } from '../data/cloud.js';
 import { pickImage, prepareImage } from './images.js';
 import { viewPhoto } from './add.js';
@@ -211,7 +211,7 @@ export function openChat(chanId, card = false) {
   if (chanId) ch.cur = chanId;
   ch.open = true; ch.stick = true;
   ch.el = h('section', { id: 'chat', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'แชทของห้อง' });
-  document.body.append(ch.el);
+  document.body.append(ch.el); ch.refocus = focusInto(ch.el);
   paintWall(); draw();
   requestAnimationFrame(() => ch.el?.classList.add('show'));
   pushBack({ chat: 1 });
@@ -222,11 +222,17 @@ function closeChat(fromPop = false) {
   if (!ch.open) return;
   ch.open = false; ch.ask = false;
   if (!fromPop) dropBack('chat');
-  const el = ch.el; ch.el = null;
+  ch.refocus?.(); const el = ch.el; ch.el = null;
   el?.classList.remove('show'); setTimeout(() => el?.remove(), 260);
   ctx?.rerender();
 }
 onBack(() => { if (!ch.open) return false; closeChat(true); return true; });
+// 0.96 Esc = ปิดแชท (ทีละชั้น: มีกล่อง/เมนูทับอยู่ = ชั้นนั้นก่อน) · พิมพ์ค้างอยู่ = ออกจากช่องพิมพ์ก่อน ข้อความไม่หาย
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented || !ch.open || topLayer() !== ch.el) return;
+  e.stopImmediatePropagation(); const ta = ch.el.querySelector('#ch-in');
+  if (ta && ta === document.activeElement && ta.value.trim()) ch.el.focus({ preventScroll: true }); else closeChat();
+});
 function enter(id) {
   const order = (ch.chans || []).filter(c => !c.card).map(c => c.id), a = order.indexOf(ch.cur), b = order.indexOf(id);
   if (ch.open && a >= 0 && b >= 0 && a !== b) { ch.swapAt = Date.now(); ch.swapDir = b > a ? 1 : -1; } // 0.53.33 ข้อความของหัวข้อใหม่เลื่อนเข้ามาจากฝั่งที่กด
@@ -702,7 +708,8 @@ function composer(keep) {
   ta.onkeydown = e => {
     if (!pop.hidden && (e.key === 'Enter' || e.key === 'Tab')) { const b = pop.querySelector('button'); if (b) { e.preventDefault(); b.click(); return; } }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(ta); }
-    if (e.key === 'Escape' && (ch.reply || ch.edit || ch.ask)) { ch.reply = ch.edit = null; ch.ask = false; if (ta.dataset.edit) ta.value = ''; delete ta.dataset.edit; draw(); }
+    if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); pop.hidden = true; return; }
+    if (e.key === 'Escape' && (ch.reply || ch.edit || ch.ask)) { e.stopPropagation(); ch.reply = ch.edit = null; ch.ask = false; if (ta.dataset.edit) ta.value = ''; delete ta.dataset.edit; draw(); }
   };
   const sendBtn = h('button.ch-send', { id: 'ch-send', type: 'button', 'aria-label': ch.edit ? 'บันทึก' : 'ส่ง', html: ch.edit ? ic('check') : SEND, onclick: () => send(ta) });
   sendBtn.disabled = !ta.value.trim() && !ch.shot;

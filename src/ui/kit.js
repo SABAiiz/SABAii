@@ -551,6 +551,37 @@ if (globalThis.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
   document.addEventListener('pointerleave', off); document.addEventListener('pointerdown', off, true);
 }
 
+/* ---------- 0.96 แป้นพิมพ์กับโปรแกรมอ่านจอ ---------- */
+/** การ์ด/กระดาษโน้ตที่กดได้แต่เป็น <button> ไม่ได้ (มีปุ่มอื่นอยู่ข้างใน): Enter กับ Space = กด เหมือนปุ่มจริง
+ *  นับเฉพาะตอนโฟกัสอยู่ที่ตัวมันเอง — กดปุ่มข้างในแล้วการ์ดต้องไม่เปิดตาม */
+export const tapKeys = fn => e => {
+  if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+  e.preventDefault(); if (!e.repeat) fn(e); // กันปุ่มเดียวกันไปโดนช่องพิมพ์ของหน้าที่เพิ่งเปิด
+};
+/** หน้าต่างบนสุดที่เปิดอยู่ = ตัวหลังสุดที่ติดป้าย aria-modal (กำลังปิด = inert ไม่นับ) */
+export const topLayer = () => [...document.querySelectorAll('[aria-modal="true"]')].filter(e => !e.closest('[inert]')).at(-1) || null;
+const CAN_FOCUS = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), iframe, summary, [contenteditable="true"], [tabindex]';
+const focusables = box => [...box?.querySelectorAll(CAN_FOCUS) || []].filter(e => e.tabIndex >= 0 && !e.closest('[inert]') && (e.checkVisibility ? e.checkVisibility({ checkVisibilityCSS: true, visibilityProperty: true }) : e.getClientRects().length));
+// มีหน้าต่างเปิดอยู่ = Tab วนอยู่ในนั้น ไม่หลุดไปปุ่มข้างหลังที่มองไม่เห็น · ปุ่มบนข้อความลอย (เลิกทำ) ยังไปถึงได้ · เมนู/กล้องที่คุม Tab เองได้ก่อน
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+  const box = topLayer(); if (!box) return;
+  const mine = focusables(box), all = [...mine, ...focusables($('#toast.show'))], a = document.activeElement, i = all.indexOf(a), back = e.shiftKey;
+  if (box.contains(a) && a !== (back ? mine[0] : mine.at(-1)) && !(back && a === box)) return; // กลางหน้าต่าง = ให้เบราว์เซอร์ทำเอง
+  e.preventDefault(); (all[i < 0 ? (back ? all.length - 1 : 0) : (i + (back ? -1 : 1) + all.length) % all.length] || box).focus();
+});
+/** เปิดหน้าต่างแล้วย้ายโฟกัสเข้าไป (ที่ตัวหน้าต่าง ไม่ใช่ช่องพิมพ์ = คีย์บอร์ดมือถือไม่เด้ง) · คืนฟังก์ชันเรียกตอนปิด = โฟกัสกลับไปปุ่มที่เปิด */
+export function focusInto(box, from = document.activeElement) {
+  const prev = from?._from || from; // _from = ช่องพิมพ์ชั่วคราวที่ค้างคีย์บอร์ด iPhone ไว้ (add.js holdKeyboard) ห้ามแย่งโฟกัส
+  box.tabIndex = -1;
+  if (!document.activeElement?._from && !box.contains(document.activeElement)) box.focus({ preventScroll: true });
+  return () => {
+    const a = document.activeElement, away = a && a !== document.body && !box.contains(a);
+    box.inert = true;
+    if (!away && prev?.isConnected && prev !== document.body) prev.focus?.({ preventScroll: true });
+  };
+}
+
 /* ---------- ประวัติของเบราว์เซอร์: ปุ่มย้อนกลับของเครื่องปิดกล่อง/ออกจากโหมดโน้ต ---------- */
 let skipPop = 0;
 const backHandlers = [], afterPop = [];
@@ -579,8 +610,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
   if (cur) cur.close(true);
   const scrim = h('div.mscrim');
   const box = h('section.modal', { role: 'dialog', 'aria-modal': 'true', 'aria-label': label || title });
-  const prevFocus = document.activeElement;
-  let closed = false, unfit = () => {};
+  let closed = false, refocus = () => {}, unfit = () => {};
   const api = {
     box, setDirty: fn => { isDirty = fn; },
     close: async (force = false, fromPop = false) => {
@@ -597,12 +627,12 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
       setTimeout(() => { box.remove(); scrim.remove(); }, 300);
       document.removeEventListener('keydown', onKey);
       vv?.removeEventListener('resize', kb); vv?.removeEventListener('scroll', kb);
-      prevFocus?.focus?.({ preventScroll: true });
-      onClose?.();
+      refocus();
+      onClose?.(force); // force = ปิดเอง (บันทึกแล้ว/กล่องอื่นมาแทน) · false = ผู้ใช้ปิด
       return true;
     },
   };
-  const onKey = e => { if (e.key === 'Escape' && cur === api && !$('.confirm')) api.close(); };
+  const onKey = e => { if (e.key === 'Escape' && cur === api && !$('.confirm') && topLayer() === box) api.close(); };
   box.append(h('div.mhead', h('h2', title), h('button.iconbtn', { 'aria-label': 'ปิด', onclick: () => api.close(), html: ic('close') })),
     h('div.mbody', body), foot ? h('div.mfoot', foot) : '');
   scrim.onclick = () => api.close();
@@ -615,7 +645,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
     box.classList.toggle('kb', k > 40);
   };
   kb(); vv?.addEventListener('resize', kb); vv?.addEventListener('scroll', kb);
-  document.body.append(scrim, box);
+  document.body.append(scrim, box); refocus = focusInto(box);
   document.addEventListener('keydown', onKey);
   requestAnimationFrame(() => { box.classList.add('show'); scrim.classList.add('show'); });
   unfit = smoothHeight(box);
@@ -630,7 +660,12 @@ onBack(() => { if (!cur) return false; cur.close(false, true); return true; });
 /** hold = ลบแล้วกู้ไม่ได้จริง ๆ → ต้องกดค้าง 1.2 วิ (ปล่อยก่อน = ถอย) · คีย์บอร์ดกด Enter/Space ค้างได้ · โปรแกรมอ่านจอ (กดค้างไม่ได้) = แตะสองครั้ง */
 export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยกเลิก', danger = false, hold = false }) {
   return new Promise(resolve => {
-    const done = v => { leave(wrap, 140); document.removeEventListener('keydown', onKey, true); resolve(v); };
+    const prev = document.activeElement;
+    const done = v => {
+      leave(wrap, 140); document.removeEventListener('keydown', onKey, true); resolve(v);
+      // กลับไปจุดเดิม ถ้ายังไม่มีใครรับโฟกัสต่อ และจุดเดิมไม่ได้อยู่ในกล่องที่กำลังปิด (กด "ทิ้ง" แล้วคีย์บอร์ดต้องไม่เด้งกลับมา)
+      setTimeout(() => { const a = document.activeElement; if ((!a || a === document.body || wrap.contains(a)) && prev?.isConnected && !prev.closest('[inert]')) prev.focus?.({ preventScroll: true }); });
+    };
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
     const okBtn = h('button.btn' + (danger ? '.danger' : '.primary') + (hold ? '.hold' : ''), { type: 'button', onclick: () => hold || done(true) }, hold ? [h('span', `กดค้างเพื่อ${ok}`), h('i.hold-f', { 'aria-hidden': 'true' }, `กดค้างเพื่อ${ok}`)] : ok);
     if (hold) {
