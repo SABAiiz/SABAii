@@ -8088,6 +8088,8 @@ html[data-dv] :is(#page, #sheet, .modal) { -webkit-user-select: none; user-selec
 body.sk-on #toast#toast { pointer-events: none; } body.sk-on #toast#toast button { pointer-events: auto; }
 /* ไอแพด: ที่จับด้านบนใหญ่เท่าเดิม · แผ่นล่างตอนไม่มีงานเด่นขึ้น */
 html[data-size="tablet"] .grab i { width: 56px; height: 7px; border-radius: 4px; }
+/* 0.95.1 เจ้าของวงที่จับหน้าแรก: "เพิ่มความเด่นตรงนี้ขึ้นอีกหน่อย" → ใหญ่ขึ้นนิด สีตัดกับพื้นชัด (เฉพาะหน้าแรก) */
+body:not(.note-mode) .grab i { width: 68px; height: 7px; border-radius: 4px; background: #4F6290; } html[data-size="tablet"] body:not(.note-mode) .grab i { width: 76px; height: 8px; } body:not(.note-mode) .grab:hover i { background: #0A6CF1; }
 @media (prefers-reduced-motion: reduce) { html.nav-out::view-transition-old(root), html.nav-out::view-transition-new(root), #login-out { animation-duration: .01s; } }
 /* ==== 0.84 กรอบเครื่องบนคอม (src/frame.js) · สีเครื่องและพื้นโต๊ะเขียนแยกธีมที่นี่ ตัวสร้างธีมมืดไม่แตะ (KEEP: dv-) ====
    --bz ขอบดำรอบจอ · --mt ขอบโลหะ · --r มุมจอ (มุมนอกโค้งตามเอง) */
