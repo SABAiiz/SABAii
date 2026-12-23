@@ -12,7 +12,7 @@ import { toneOf } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
 import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-import { addTask, addNote, editTask, editNote, noteEl, dropTask, moveDue, viewPhoto, slipTask } from './add.js';
+import { addTask, addNote, editTask, editNote, noteEl, dropTask, moveDue, viewPhoto, slipTask, fitPhoto } from './add.js';
 import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
 import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
@@ -440,7 +440,7 @@ async function sharpen() {
   if (performance.now() - touched < 300) return sharpenSoon();
   const row = stage.children[cur]?.querySelector('.nrow'), img = row?.children[rowAt(row)]?.querySelector('.nph img[data-full]');
   if (!img) return;
-  const big = new Image(); big.src = img.dataset.full; big.alt = img.alt; delete img.dataset.full;
+  const big = new Image(); big.src = img.dataset.full; big.alt = img.alt; big.dataset.key = img.dataset.key; delete img.dataset.full;
   try { await big.decode(); if (img.isConnected) img.replaceWith(big); } catch {}
 }
 const refit = () => requestAnimationFrame(() => fitNotes());
@@ -452,6 +452,7 @@ function renderStage() {
   pages = topWithFresh(ranked()).map(t => t.id);
   // งานนอกอันดับ (หรือเพิ่งทำเสร็จ) อยู่ตำแหน่งเดิมในชั้นโน้ต — ไม่กระโดดไปท้าย
   if (extra && task(extra) && !pages.includes(extra)) { const at = prevPages.indexOf(extra); at >= 0 ? pages.splice(at, 0, extra) : pages.push(extra); } else if (!task(extra)) extra = null;
+  const had = new Map([...stage.querySelectorAll('.nph img[data-key]')].map(x => [x.dataset.key, x])); // 0.98.2 รูปเดิมยังอยู่ = ใช้ชิ้นเดิมต่อ (เดิมตั้งเตือน/เริ่มทำแล้วรูปกลับไปเบลอครู่หนึ่ง)
   stage.replaceChildren(...pages.map((id, pageIndex) => {
     const t = task(id), s = subj(t.subject_id), notes = notesOf(id);
     // 0.62 งานที่ยังไม่มีโน้ต = การ์ดโน้ตขาวชื่องานตัวโต แบบเดียวกับการ์ดงานในคลัง (เดิมกรอบประว่าง "ยังไม่มีโน้ตของงานนี้")
@@ -466,6 +467,7 @@ function renderStage() {
       h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), row,
       notes.length > 1 ? h('div.nsegs', { 'aria-hidden': 'true' }, notes.map((_, i) => h('i', i ? {} : { class: 'on' }))) : '',
       t.status === 'done' ? h('div.nstamp', { 'aria-hidden': 'true' }, h('b', 'เสร็จแล้ว'), h('small', stampDate(t.completed_at))) : '');
+    for (const x of row.querySelectorAll('.nph img[data-key]')) { const o = had.get(x.dataset.key); if (o?.naturalWidth) { had.delete(x.dataset.key); x.replaceWith(o); fitPhoto(o); } }
     if (notes.length > 1) { // 0.63 แถบบอกโน้ตชิ้นไหน (แบบสตอรี่) ตามที่ปัดอยู่ · ปุ่มบนสว่างเมื่อชิ้นนั้นไม่ใช่รูป
       const segs = sec.querySelector('.nsegs').children;
       row.addEventListener('scroll', () => { const k = rowAt(row); for (let i = 0; i < segs.length; i++) segs[i].classList.toggle('on', i === k); if (pages[cur] === id) { liteTop(); sharpenSoon(); } }, { passive: true });

@@ -515,7 +515,7 @@ export function popMenu({ at, title = '', items }) {
     leave(veil, 130); leave(menu, 130); prev?.isConnected && prev.focus?.({ preventScroll: true });
   }
   document.body.append(veil, menu); popNow = close;
-  const W = menu.offsetWidth, H = menu.offsetHeight, side = document.documentElement.dataset.size === 'phone' ? Math.max(0, (innerWidth - 430) / 2) : 0, down = r.bottom + 6 + H <= innerHeight - 12 || r.top < innerHeight - r.bottom;
+  const W = menu.offsetWidth, H = menu.offsetHeight, side = document.documentElement.dataset.size === 'phone' && innerWidth > 500 ? (innerWidth - 430) / 2 : 0, down = r.bottom + 6 + H <= innerHeight - 12 || r.top < innerHeight - r.bottom;
   const left = Math.max(side + 10, Math.min(innerWidth - side - 10 - W, r.right - W)), top = Math.max(10, Math.min(innerHeight - 10 - H, down ? r.bottom + 6 : r.top - 6 - H));
   Object.assign(menu.style, { left: left + 'px', top: top + 'px', transformOrigin: `${r.left + r.width / 2 - left}px ${down ? 0 : H}px` });
   addEventListener('keydown', onKey, true); pushBack({ pmenu: 1 });

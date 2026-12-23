@@ -506,6 +506,12 @@ export function editTask(id) {
 /** ภาพย่อโน้ตแบบ Canva: วาดโน้ตจริงขนาดเต็ม (กว้าง 300) แล้วย่อทั้งแผ่น */
 const MINI_W = 300;
 /** การ์ดโน้ต 1 ใบ · ใช้กับ notes.map(noteEl) ได้ตรง ๆ (all = โน้ตทั้งหมดของงาน → ป้ายบอก "1/3") */
+/** สัดส่วนจริงของรูป → กล่องรูป (ไอแพดใช้คิดความกว้าง) · .rd = วางเสร็จแล้ว ค่อยให้ความกว้างขยับแบบมีท่า */
+export function fitPhoto(img) {
+  const box = img.closest('.nph'); if (!box || !img.naturalWidth) return;
+  box.style.setProperty('--ar', (img.naturalWidth / img.naturalHeight).toFixed(4));
+  requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('rd')));
+}
 export function noteEl(a, i = 0, all = null, eager = false) {
   const tilt = i % 2 ? 'tilt-r' : 'tilt-l';
   if (a.kind === 'page') {
@@ -526,8 +532,8 @@ export function noteEl(a, i = 0, all = null, eager = false) {
     return h('div.nitem.photo.' + tilt, { style: { '--src': `url("${src}")` } },
       h('i.nblur', { 'aria-hidden': 'true' }), h('div.nph', h('button.zoom', { 'aria-label': 'ดูรูปเต็มจอ · เปลี่ยนหรือลบรูปได้', onclick: () => viewPhoto(urlOf(a), undefined, { actions: [
         { label: 'เปลี่ยนรูป', icon: 'camera', run: close => { close(); replacePhoto(a); } },
-        { label: 'ลบ', icon: 'trash', run: async close => { if (await deletePhoto(a)) close(); } }] }) }, h('img', { src, alt: 'รูปโน้ตของงาน', loading: eager ? 'eager' : 'lazy', decoding: 'async', ...(urlOf(a) !== src ? { 'data-full': urlOf(a) } : {}),
-        onload: e => e.target.closest('.nph')?.style.setProperty('--ar', (e.target.naturalWidth / e.target.naturalHeight || 1).toFixed(4)) }), h('span.nexp', { 'aria-hidden': 'true', html: ic('expand') })), when)); // 0.98 ป้ายกับปุ่มขยายเกาะตัวรูป
+        { label: 'ลบ', icon: 'trash', run: async close => { if (await deletePhoto(a)) close(); } }] }) }, h('img', { src, 'data-key': src, alt: 'รูปโน้ตของงาน', loading: eager ? 'eager' : 'lazy', decoding: 'async', ...(urlOf(a) !== src ? { 'data-full': urlOf(a) } : {}),
+        onload: e => fitPhoto(e.target) }), h('span.nexp', { 'aria-hidden': 'true', html: ic('expand') })), when)); // 0.98 ป้ายกับปุ่มขยายเกาะตัวรูป
   }
   // โน้ตตัวอักษร (0.38): สั้น = ตัวใหญ่กลางการ์ดแบบโพสต์ข้อความ · ยาว = ตัวเล็กลงอ่านสบาย
   const txt = (a.text || '').trim(), lines = txt.split('\n').length;

@@ -3699,5 +3699,4 @@ select option { background: #3A3A3C; color: #F5F5F7; } select option:checked { b
 .pane-home .ta-in { background: rgba(0,0,0,.26); box-shadow: none; } .pane-home .ta-caret { background: #fff; }
 .pane-home .search { box-shadow: none; }
 #nav > .nav-glass { box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 14px 28px -14px rgba(0,0,0,.65); } #nav::after { opacity: 0; }
-@media (prefers-reduced-transparency: reduce) { #nav > .nav-glass, #nav.lg-on:not(.away) > .nav-glass { background: #2C2C2E; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .fd-ic, .fp-card .ftool { --n-tool: rgba(255,255,255,.09); } .fd-list { --fd-line: rgba(255,255,255,.09); }

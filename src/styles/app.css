@@ -3669,6 +3669,7 @@ body.wall-on { background: #0C0F1D; }
 /* ================= 0.50 จัดระเบียบ + ความรู้สึก "เร็ว" =================
    ขอบซ้ายขวาเดียวกันทั้งแอป (20px) · กดแล้วตอบสนองทันที (ย่อ 3% ใน 80ms คืนตัว 180ms) · ตัวเลขเวลา/วันที่กว้างเท่ากัน ไม่กระตุก */
 :root { --app-w: 430px; --half: calc(var(--app-w) / 2); --gutter: 20px; --t-press: 80ms; --t-quick: 180ms; --ease-out: cubic-bezier(.2,.8,.2,1); }
+@media (min-width: 431px) and (max-width: 500px) { :root { --app-w: 100vw; } } /* 0.98.2 มือถือจอใหญ่ (iPhone Pro Max 440px): เต็มจอ ไม่เหลือขอบข้างละ 5px */
 /* เมนูล่าง กว้างเท่าเนื้อหา (เดิมเมนู 100vw-32 · เนื้อหา 100vw-40 → ขอบเหลื่อมกันข้างละ 4px) */
 #nav { width: min(calc(100vw - var(--gutter) * 2), 380px); }
 /* ปุ่มที่กดบ่อย: ตอบสนองทันทีตอนนิ้วแตะ */
@@ -8156,7 +8157,8 @@ body.focus-on.nt-clean.nv-a #stage .nph .zoom { position: relative; inset: auto;
 body.focus-on.nt-clean.nv-a #stage .nph :is(img, canvas) { width: 100%; height: auto; object-fit: fill; }
 body.focus-on.nt-clean.nv-a #stage .nitem .nph :is(.ntag, .nexp) { --b: max(12px, calc(100% + var(--y) - var(--see, 60vh) + 12px)); top: auto; bottom: var(--b); height: 34px; box-sizing: border-box; pointer-events: none; transition: bottom .34s cubic-bezier(.2,.8,.2,1); }
 body.tucked.focus-on.nt-clean.nv-a #stage .nph { --lap: 0px; } /* แผ่นหุบ = ตั้งใจดูรูป: ขอบล่างของรูปชนแผ่นพอดี ไม่ซ่อน */
-html[data-size="tablet"] body.focus-on.nt-clean.nv-a #stage .nph { --lap: 0px; width: clamp(260px, calc(var(--see, 60vh) * var(--ar, 9)), 100%); transition: transform .34s cubic-bezier(.2,.8,.2,1), width .34s cubic-bezier(.2,.8,.2,1); }
+html[data-size="tablet"] body.focus-on.nt-clean.nv-a #stage .nph { --lap: 0px; width: clamp(260px, calc(var(--see, 60vh) * var(--ar, 9)), 100%); }
+html[data-size="tablet"] body.focus-on.nt-clean.nv-a #stage .nph.rd { transition: transform .34s cubic-bezier(.2,.8,.2,1), width .34s cubic-bezier(.2,.8,.2,1); }
 /* แถบเวลา/ปุ่มบนอ่านออกเมื่อรูปสว่างขึ้นไปถึงขอบบน */
 body.focus-on.nt-clean.nv-a #stage .nitem.photo::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(84px + var(--safe-t)); pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,0)); }
 /* โน้ตข้อความ/ยังไม่มีโน้ต: จัดในที่ว่างเหนือแผ่นจริง ๆ (เดิมนับแถบเวลาซ้ำ ข้อความเลยไปอยู่หลังแผ่น) */
@@ -8168,7 +8170,7 @@ body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nempty { position: absolute; i
 /* ปุ่มมุมขวาบน: แชร์ + นาฬิกา อยู่กล่องเดียว */
 #note-acts > .fab.fab { position: relative; inset: auto; flex: none; } #note-acts #note-share { color: #0B1B4D; } #note-share svg { width: 20px; height: 20px; }
 @media (max-width: 349px) { body.clk-on #note-lib span { display: none; } body.clk-on #note-lib#note-lib { width: 44px; padding: 0; justify-content: center; } }
-@media (prefers-reduced-motion: reduce) { body.focus-on.nt-clean.nv-a #stage .nph, body.focus-on.nt-clean.nv-a #stage .nitem .nph :is(.ntag, .nexp), .fpane > :not(.fhead) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html[data-size="tablet"] body.focus-on.nt-clean.nv-a #stage .nph.rd, body.focus-on.nt-clean.nv-a #stage .nph, body.focus-on.nt-clean.nv-a #stage .nitem .nph :is(.ntag, .nexp), .fpane > :not(.fhead) { transition: none; } }
 /* ---- 0.98 หน้ารายละเอียดงาน (เจ้าของ: "ปรับหน้านี้หน่อย"): เดิมกล่องซ้อนสามชั้น + ที่ว่างโล่งเหนือชื่อ
    → ชื่ออยู่ใต้ที่จับเลย · โน้ต รายละเอียด รูป เป็นคนละกลุ่มบนพื้นแผ่น · รายละเอียด = รายการเดียวมีเส้นคั่น · รูปสูงตามสัดส่วนจริง ---- */
 .fp-card { flex: 1 0 auto; padding: 12px 16px; border-radius: 18px 18px 0 0; background: var(--n-paper); } .pane-note.fit .fp-card { border-radius: 18px; padding-bottom: 14px; }
@@ -8181,7 +8183,7 @@ body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nempty { position: absolute; i
 .fd-tx b { font-weight: 600; } .fd-row.urgent .fd-tx span { font-weight: 600; }
 .fd-done { margin-top: 2px; min-height: 56px; }
 .fd-pics { display: block; } .fd-pics.many { columns: 2; column-gap: 8px; } html[data-size="tablet"] .fd-pics.many { columns: 3; } html[data-size="tablet"] .fd-pics:not(.many) { width: min(520px, 100%); }
-.fd-pics > * { display: block; aspect-ratio: auto; break-inside: avoid; margin: 0 0 8px; } .fd-pic img { height: auto; max-height: 132vw; object-position: top; } html[data-size="tablet"] .fd-pic img { max-height: 70vh; }
+.fd-pics > * { display: block; aspect-ratio: auto; break-inside: avoid; margin: 0 0 8px; } .fd-pic img { height: auto; max-height: min(230vw, 1300px); object-position: top; } /* 9:16 เห็นทั้งใบ · ตัดเฉพาะรูปยาวเป็นแถบ */
 .fd-page { outline: 1px solid rgba(11,27,77,.12); outline-offset: -1px; } .fd-page .nitem { position: relative; height: auto !important; } .fd-page .nph { position: relative; inset: auto; } .fd-page .nitem :is(.zoom, canvas) { position: relative; inset: auto; height: auto; }
 #sheet.detail .fpane .ft h2 { -webkit-line-clamp: 3; }
 /* ---- 0.98 หน้าตั้งเตือน: ชิดซ้ายแนวเดียวกับหัวข้อ · ไมค์อยู่ในกล่องของตัวเอง · ปุ่มลัด 2 แถวเท่ากัน บอกเวลาจริง ---- */
