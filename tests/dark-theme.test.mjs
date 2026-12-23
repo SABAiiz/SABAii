@@ -41,9 +41,9 @@ test('sticky page headers have exactly the page colour in the dark, in every rul
   for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const one of sel.split(',')) {
     if (!/\.(me3-sethead|pf-head|kl-head|pf-tabs)$/.test(one.trim())) continue;
     const bg = body.match(/background:\s*([^;]+)/)?.[1].trim(); if (!bg || bg === 'none') continue;
-    seen++; if (!['#091229', '#102249', '#153064'].includes(bg) && !bg.startsWith('linear-gradient(180deg, #102249 76%')) bad.push(one.trim() + ' → ' + bg);
+    seen++; if (!['#162448', '#1C356B', '#153064'].includes(bg) && !bg.startsWith('linear-gradient(180deg, #1C356B 76%')) bad.push(one.trim() + ' → ' + bg);
   }
-  for (const part of ['#page > .rs-hd.dk { background: #091229', '.rm2-ph:not(.has) { background: #091229']) assert.ok(css.includes(part), part + ' (room settings header, room cover without a photo)');
+  for (const part of ['#page > .rs-hd.dk { background: #162448', '.rm2-ph:not(.has) { background: #162448']) assert.ok(css.includes(part), part + ' (room settings header, room cover without a photo)');
   assert.ok(seen >= 4, 'header rules were found: ' + seen); assert.deepEqual(bad, []);
 });
 
@@ -93,8 +93,14 @@ test('light theme: a picked day that is today, a picked friend and the LINE labe
   assert.match(css, /\.rm-owners-pick button\[aria-pressed="true"\] \{ background: var\(--ink\); color: #fff; \}/); assert.match(css, /\.qr-btn > \.qr-line \{ color: #fff; \}/);
 });
 test('glass: the backdrop starts in the header colour, lines are light, and the bar above matches', () => {
-  const css = build(), svg = readFileSync('scripts/dark-scene.svg', 'utf8'); assert.match(svg, /<stop offset="0" stop-color="#102249"\/><stop offset="\.1" stop-color="#102249"\/>/); assert.match(css, /%23102249/); assert.match(readFileSync('src/arrive.js', 'utf8'), /glass \? '#102249'/);
+  const css = build(), svg = readFileSync('scripts/dark-scene.svg', 'utf8'); assert.match(svg, /<stop offset="0" stop-color="#1C356B"\/><stop offset="\.1" stop-color="#1C356B"\/>/); assert.match(css, /%231C356B/); assert.match(readFileSync('src/arrive.js', 'utf8'), /glass \? '#1C356B'/);
   assert.match(css, /\.list-btn \{ border-bottom-color: rgba\(255,255,255,\.13\); \}/);
+});
+test('glass: a line darker than the backdrop turns pale, a thick outer ring stays solid, kept areas are left alone', () => {
+  assert.equal(glassify('.a { border-top: 1px solid #272130; }'), '.a { border-top: 1px solid rgba(255,255,255,.13); }');
+  assert.equal(glassify('.a { box-shadow: 0 0 0 4px #262230; }'), '.a { box-shadow: 0 0 0 4px #223360; }');
+  assert.equal(glassify('.a { box-shadow: inset 0 0 0 2px #262230; }'), '.a { box-shadow: inset 0 0 0 2px rgba(255,255,255,.13); }');
+  for (const keep of ['.dv { box-shadow: 0 0 0 4px #262230; }', '.st-top { border-top: 1px solid #272130; }', '.cam-x { color: #FF8A7A; }']) assert.equal(glassify(keep), keep);
 });
 test('the dark theme is neutral like iOS and not pitch black: dark grey page, grey cards, no navy or brown blocks left', () => {
   const css = buildSoft(); assert.match(css, /\.rs-list \{ background: #2[BC]2C2E/i); const navy = [], brown = [];
