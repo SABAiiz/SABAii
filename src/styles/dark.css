@@ -1568,7 +1568,7 @@ body.wall-on { background: #0F1012; }
 .kl-none b { color: var(--kl-ink-f); }
 .kl-none small { color: var(--kl-sub-f); }
 #page:has(.kl-wrap) .tk-empty { background: var(--kl-surf-b); }
-#page:has(.kl-wrap) .tk-empty > b { color: var(--kl-ink-f); }
+#page:has(.kl-wrap) .tk-empty > .tk-h { color: var(--kl-ink-f); }
 #page .kl-wrap .kl-media.m-type { box-shadow: none; }
 .kl-wrap .kl-ttl { color: color-mix(in srgb, var(--c) 55%, #E0E4EE); }
 .kl-wrap .kl-quote { border: 0; color: #B2B5BC; }
@@ -2990,12 +2990,12 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #4F5052; }
 .kl-tabs button { background: none; color: #A4A3AC; }
 .kl-tabs button[aria-pressed="true"] { color: var(--kl-ink-f); }
 .kl-tabs button[aria-pressed="true"]::after { background: var(--kl-ink-b); }
-.kl-wrap.kb .kl-pin:has(.m-note) .kl-pmeta b { color: #9E9FA8; }
+.kl-wrap.kb .kl-pin:has(.m-note) .kl-pmeta .kl-t { color: #9E9FA8; }
 .kl-wrap.kb .kl-head { background: #1C1C1E; }
 .kl-htitle { color: var(--kl-ink-f); }
 .kl-hbtn { background: none; color: var(--kl-ink-f); }
 .kl-scancel { background: none; color: var(--kl-ink-f); }
-.kl-wrap.kb .kl-pin:has(.m-note) .kl-pmeta b { color: #9E9FA8; }
+.kl-wrap.kb .kl-pin:has(.m-note) .kl-pmeta .kl-t { color: #9E9FA8; }
 #page .kl-wrap .kl-pin .kl-chk { box-shadow: inset 0 0 0 1.5px #3D3E3F !important; }
 .ned-ht { border: 0; outline: 0; background: none; color: inherit; }
 .ned-ht::placeholder { color: #8C8B92; }
@@ -3118,7 +3118,6 @@ body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-2 { background: transpare
 body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-clock) { background: #2B2C2E; color: #EBECF6; border-color: transparent; }
 body.note-mode.nt-clean.nv-a.nv-lite.focus-on .pager i { background: rgba(235,235,245,0.23); }
 body.note-mode.nt-clean.nv-a.nv-lite.focus-on .pager i.on { background: #4F5052; }
-body.focus-on.nt-clean.nv-a .nsegs:has(~ .nrow) i { box-shadow: none; }
 body.focus-on.nt-clean.nv-a.nv-lite .nsegs i { background: rgba(235,235,245,0.184); }
 body.focus-on.nt-clean.nv-a.nv-lite .nsegs i.on { background: #4F5052; }
 body.focus-on.nt-clean.nv-a #stage :is(.nitem.sticky, .nitem.nblank) { --pp-b: #2B2C2E; --pp-f: #fff; --pp-s: #2B2C2E; --pp-l: #fff; --pp: var(--pp-b); --pp-ink-b: #4F5052; --pp-ink-f: #EBECF6; --pp-ink-s: #9FA1C4; --pp-ink-l: #19191B; --pp-ink: var(--pp-ink-f); background: #2B2C2E; color: #EBECF6; }

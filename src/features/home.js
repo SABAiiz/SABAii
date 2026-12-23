@@ -120,8 +120,16 @@ function watchDay() {
   addEventListener('focus', check);
   check();
 }
+/** 0.97 หน้าอื่นบังหน้าหลักอยู่ = รอเครื่องว่างค่อยวาด (เดิมติ๊กงานในคลังต้องรอหน้าหลักที่มองไม่เห็นวาดจนเสร็จก่อน)
+ *  homeNow = ต้องใช้หน้าหลักเดี๋ยวนี้ (กำลังกลับ/เปิดโน้ต) → วาดที่ค้างไว้เลย */
+let homeDue = false, homeT = 0;
+export function homeLater() {
+  homeDue = true; clearTimeout(homeT);
+  homeT = setTimeout(() => (globalThis.requestIdleCallback || setTimeout)(homeNow, { timeout: 2500 }), 600);
+}
+export function homeNow() { if (homeDue) renderHomeAll(); }
 // 0.53.64 คลังโน้ตปิดอยู่ = ไม่วาด (เดิมวาดทุกครั้งที่ข้อมูลเปลี่ยน + โหลดรูปทั้งคลังทิ้งไว้) · เปิดเมื่อไหร่ setWall วาดใหม่เอง
-export function renderHomeAll() { renderHome(); renderStage(); if (wallOn) renderWall(); }
+export function renderHomeAll() { homeDue = false; renderHome(); renderStage(); if (wallOn) renderWall(); }
 
 /* ---------------- แผ่นล่าง ---------------- */
 const isNoteMode = () => document.body.classList.contains('note-mode');
@@ -201,6 +209,7 @@ export function setSnap(i, fromBack = false, felt = false) {
  *  เรียกตอนหยุดนิ่งแล้วเท่านั้น (เปลี่ยนหน้า · แผ่นเข้าจุด · เปิด/ปิดคลังโน้ต) ไม่เรียกระหว่างลาก = นิ้วไม่หลุด */
 export function syncReach() {
   if (!sheet) return;
+  document.body.classList.toggle('pg-on', !$('#page').hidden); // 0.97 แทน body:has(#page:not([hidden])) … * ที่ทำให้ทั้งแอปโดนคำนวณใหม่ทุกครั้งที่อะไรขยับ
   const page = !$('#page').hidden, note = isNoteMode(), set = (el, off) => { if (el && el.inert !== off) el.inert = off; };
   set(sheet, page); set(paneHome, note); set(paneNote, !note);
   set(stage, page || wallOn || detail || snapIdx === 2); set(noteUi, page || !note || detail); set(wallEl, page || !wallOn);
@@ -621,6 +630,7 @@ function confetti() {
 }
 /** เปิดโน้ตของงาน: ดึงแผ่นลง แล้วเลื่อนชั้นหลังไปหน้าของงานนั้น */
 export function openNotes(id) {
+  homeNow();
   if (!$('#page').hidden) location.hash = '#/home';
   if (wallOn) dropBack('lib');
   fromWall = false; setWall(false);
@@ -844,7 +854,7 @@ function tileArt(art) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) out.textContent = ex[0];
     else { let e = 0, c = 0; typeTimer = setInterval(() => {
       if (!out.isConnected) return clearInterval(typeTimer);
-      if (document.hidden || isNoteMode() || !$('#page').hidden) return;
+      if (document.hidden || isNoteMode() || !$('#page').hidden || $('.modal')) return; // 0.97 มีกล่องบังอยู่ = หยุดพิมพ์โชว์
       const w = [...ex[e]];
       if (c <= w.length) out.textContent = w.slice(0, c++).join('');
       else if (c++ > w.length + 18) { c = 0; e = (e + 1) % ex.length; }
