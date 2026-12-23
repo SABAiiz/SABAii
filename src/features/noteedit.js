@@ -5,7 +5,8 @@ import { createInk, inkPageOf, PENS } from './noteink.js';
 import { h, ic, toast, confirmBox, onBack, pushBack, dropBack } from '../ui/kit.js';
 import { app, S, task, subj, dueInfo, notesOf, urlOf } from './shared.js';
 import { matchLines, mergeText } from '../domain/textmerge.js';
-import { speechSupported, startListening } from './voice.js';
+import { addSpeech } from '../domain/speech.js';
+import { speechSupported, keepListening, whyText } from './voice.js';
 import { viewPhoto, replacePhoto, deletePhoto, dropNote, addPhotos } from './add.js';
 
 const NOTE_MAX = 4000; // โน้ต 1 ใบเก็บได้เท่านี้ · เกิน = บอกและถามก่อนออก ไม่ตัดทิ้งเงียบ ๆ
@@ -208,11 +209,16 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   let ink = null;
   const count = h('b.ned-count', { hidden: true });
   function startMic() {
-    if (!speechSupported()) return toast('เครื่องนี้ใช้พูดไม่ได้ พิมพ์แทนนะ');
+    if (!speechSupported()) return toast(whyText('unsupported'));
     let r = rows().at(-1);
     if (taOf(r).value.trim()) { r = row(); body.append(r); }
     const ta = taOf(r);
-    rec = startListening({ onText: v => { ta.value = v; grow(ta); changed(); }, onEnd: () => { rec = null; paintTools(); } });
+    // 0.93 พูดต่อได้หลายจังหวะ ไม่หยุดตั้งแต่เว้นวรรคแรก · แก้ข้อความระหว่างพูดได้ คำต่อไปมาต่อท้าย · ฟังไม่ได้ = บอกเหตุ
+    let base = '', skip = '', got = ''; const edit = () => { base = ta.value; skip = got; }; ta.addEventListener('input', edit);
+    const me = rec = keepListening({
+      onText: v => { got = v; const t = addSpeech(base, skip, v); if (t === ta.value) return; ta.value = t; grow(ta); changed(); },
+      onEnd: (v, err) => { ta.removeEventListener('input', edit); if (rec === me) rec = null; if (closed) return; paintTools(); if (err) toast(whyText(err)); },
+    });
     paintTools();
   }
   function stopMic() { rec?.stop(); rec = null; paintTools(); }

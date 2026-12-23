@@ -165,8 +165,10 @@ details.more-fields summary { color: var(--blue-f); }
 #sheet { box-shadow: 0 -6px 24px rgba(0,0,0,0.09), 0 0 0 1px var(--border-s); }
 }
 .lmode button[aria-pressed="true"] { background: var(--blue-b); color: #fff; box-shadow: none; }
-.lstatus { color: var(--text-2-f); }
-.ldot { background: var(--error-b); }
+.lmic { background: var(--surface-b); color: var(--blue-f); }
+.lmic.on { background: var(--blue-b); color: #fff; }
+.lsub { color: var(--text-2-f); }
+.lwave i { background: var(--blue-b); }
 .lsec { color: var(--text-2-f); }
 .lrow input { accent-color: var(--blue-f); }
 .lquote { color: var(--text-2-f); }

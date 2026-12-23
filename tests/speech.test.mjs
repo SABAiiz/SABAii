@@ -1,7 +1,7 @@
 // ครูพูดยาว ๆ → หลายงาน (src/domain/speech.js) · รัน: node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tasksFromSpeech, splitSpeech, addSpeech } from '../src/domain/speech.js';
+import { tasksFromSpeech, splitSpeech, addSpeech, joinHeard } from '../src/domain/speech.js';
 
 const NOW = new Date(2026, 10, 18, 11, 48); // พ. 18 พ.ย. 2569
 const SUBJ = [{ id: 's_phy', name: 'ฟิสิกส์', aliases: ['ฟิสิก'] }, { id: 's_math', name: 'คณิตศาสตร์', aliases: ['คณิต', 'เลข'] }];
@@ -63,4 +63,12 @@ test('0.91 แก้ข้อความระหว่างฟัง: ที�
   assert.equal(addSpeech('เลข หน้า 1', 'คณิต หน้า 1', 'คณิต หน้า 12 ส่งศุกร์'), 'เลข หน้า 12 ส่งศุกร์', 'พูดเลขยังไม่จบ');
   assert.equal(addSpeech('แก้แล้ว', 'page 15', 'page 18 due friday'), 'แก้แล้ว 18 due friday', 'ไม่ตัดกลางตัวเลข');
   assert.equal(addSpeech('ลบหมด', 'ก', 'ก'), 'ลบหมด'); assert.equal(addSpeech('', 'ก ข', 'ก ข ค'), 'ค', 'ลบทิ้งแล้วพูดต่อ');
+});
+
+test('0.93 Chrome บน Android ส่งชิ้นที่โตขึ้น: พูดครั้งเดียวต้องได้ข้อความรอบเดียว', () => {
+  assert.equal(joinHeard(['คณิต', 'คณิต ใบงาน', 'คณิต ใบงาน 7 ส่งศุกร์']), 'คณิต ใบงาน 7 ส่งศุกร์');
+  assert.equal(joinHeard(['คณิต ใบงาน 7', 'คณิตใบงาน 7', 'คณิต ใบงาน 7 ส่ง']), 'คณิต ใบงาน 7 ส่ง', 'เว้นวรรคไม่เหมือนกันก็นับว่าซ้ำ');
+  assert.equal(joinHeard(['คณิต ใบงาน 7', ' อังกฤษ อ่านบท 3', ' อังกฤษ อ่านบท 3 ส่งจันทร์']), 'คณิต ใบงาน 7 อังกฤษ อ่านบท 3 ส่งจันทร์', 'ชิ้นท้ายโตขึ้นชิ้นเดียว');
+  assert.equal(joinHeard(['คณิต ใบงาน 7', 'ส่งวันศุกร์', '']), 'คณิต ใบงาน 7 ส่งวันศุกร์', 'คอมส่งเฉพาะคำใหม่ = ต่อท้ายตามเดิม');
+  assert.equal(joinHeard(['ข้อ', '1', '12']), 'ข้อ 1 12', 'ตัวเลขตัวเดียวไม่ถือว่าซ้ำ'); assert.equal(joinHeard([]), '');
 });

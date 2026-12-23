@@ -5,7 +5,7 @@ import { h, ic, put, toast, confirmBox, openModal, closeModal, onBack, pushBack,
 import { app, S, subj } from './shared.js';
 import { pickImage, prepareImage } from './images.js';
 import { relDay, toYMD, MONTH_SHORT, beYear } from '../domain/dates.js';
-import { startListening, speechEngine } from './voice.js';
+import { keepListening, whyText, speechEngine } from './voice.js';
 import { tasksFromLecture } from '../domain/speech.js';
 import { memoCovers, coverAt, coverColor, nextExam } from '../domain/memo.js';
 import * as G from '../domain/pages.js';
@@ -1725,7 +1725,6 @@ function drawMemo(ctx) {
   }
 }
 /* ---------- 0.20 จดตอนครูสอน: ฟังครู → ข้อความสด · วางลงหน้า · ครูสั่งงาน → เป็นงาน · ถ่ายกระดาน → โพลารอยด์ ---------- */
-const FATAL_MIC = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'start-failed', 'language-not-supported', 'unsupported', 'not_granted', 'unavailable', 'dismissed', 'no_gesture', 'rate_limited', 'upstream_error', 'invalid_argument']);
 const hhmm = () => new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
 /** ท้ายสุดของของบนหน้า (หน่วยหน้า) — ของจากห้องเรียนต่อท้ายเหมือนจดลงสมุดจริง */
 function contentEnd() {
@@ -1736,7 +1735,7 @@ function showAt(y) { glide(ed.z, ed.vx, Math.min(0, ed.sh * .3 - y * sc()), 320)
 /** ต้องเรียกจากการแตะโดยตรง (ไมค์ต้องเริ่มจากการแตะ) */
 function startClass() {
   if (ed.memo) exitMemo();
-  if (!speechEngine()) { toast('เครื่องนี้ฟังเสียงไม่ได้ ใช้ "ถ่ายกระดาน" หรือพิมพ์แทนนะ'); return; }
+  if (!speechEngine()) { toast('เบราว์เซอร์นี้ถอดเสียงไม่ได้ ใช้ "ถ่ายกระดาน" หรือพิมพ์แทนนะ'); return; }
   ed.cl ||= { text: '', cur: '', placed: 0, taskFrom: 0, t0: Date.now(), on: false, err: '' };
   ed.cl.on = true; ed.cl.err = '';
   ed.clsCard.hidden = false; ed.root.classList.add('class-on');
@@ -1746,14 +1745,13 @@ function startClass() {
 function listenLoop() {
   const cl = ed.cl; if (!cl?.on) return;
   const base = cl.text;
-  const r = cl.rec = startListening({ // ตัวฟังเก่าที่หยุดแล้วส่ง onEnd มาทีหลัง → ไม่สน (กันฟังซ้อนสองตัว ไมค์ค้าง)
+  const r = cl.rec = keepListening({ long: () => true, // ตัวฟังเก่าที่หยุดแล้วส่ง onEnd มาทีหลัง → ไม่สน (กันฟังซ้อนสองตัว ไมค์ค้าง)
     onText: v => { if (ed.cl !== cl || cl.rec !== r) return; cl.cur = (base ? base + ' ' : '') + v; paintClassText(); },
     onEnd: (v, err) => {
       if (ed.cl !== cl || cl.rec !== r) return;
       cl.text = ((base ? base + ' ' : '') + (v || '')).trim(); cl.cur = cl.text;
-      if (!cl.on) { paintClass(); return; }
-      if (err && FATAL_MIC.has(err)) { cl.on = false; cl.err = err === 'not-allowed' || err === 'not_granted' ? 'ไม่ได้อนุญาตไมโครโฟน' : 'ฟังต่อไม่ได้ตอนนี้'; paintClass(); return; }
-      setTimeout(listenLoop, 250); // เบราว์เซอร์หยุดเองตอนครูเงียบ → ฟังต่อให้
+      if (cl.on) { cl.on = false; cl.err = err ? whyText(err) : ''; }
+      paintClass();
     },
   });
 }

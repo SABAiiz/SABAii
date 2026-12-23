@@ -93,3 +93,17 @@ export function addSpeech(text, before, now) {
   while (p > 0 && (/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(now[p]) || (/[a-z0-9]/i.test(now[p]) && /[a-z0-9]/i.test(now[p - 1])))) p--;
   return join(now.slice(p).trim());
 }
+
+/** 0.93 ชิ้นข้อความจากตัวถอดเสียง → ข้อความเดียว · Chrome บน Android ส่งชิ้นที่ "โตขึ้น" ("คณิต" → "คณิต ใบงาน" → "คณิต ใบงาน 7")
+ *  แทนที่จะส่งเฉพาะคำใหม่ → ต่อกันตรง ๆ พูดครั้งเดียวได้ข้อความซ้ำสามรอบ · ชิ้นใหม่ที่ขึ้นต้นด้วยของเดิม = แทนที่ */
+export function joinHeard(parts) {
+  const flat = s => s.replace(/\s+/g, ''), out = [];
+  for (const p of parts) {
+    const t = String(p || '').trim(); if (!t) continue;
+    const f = flat(t), all = flat(out.join('')), last = flat(out.at(-1) || '');
+    if (all.length > 1 && f.startsWith(all)) out.splice(0, out.length, t);
+    else if (last.length > 1 && f.startsWith(last)) out[out.length - 1] = t;
+    else out.push(t);
+  }
+  return out.join(' ');
+}
