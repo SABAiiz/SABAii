@@ -16,7 +16,7 @@ import { addTask, addNote, editTask, editNote, noteEl, dropTask, moveDue, viewPh
 import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
 import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
-import { withPhoto } from './account.js';
+import { withPhoto } from './avatar.js';
 
 let sheet, paneHome, paneNote, stage;
 let wallOn = false, wallEl = null, fromWall = false, wallSubj = '', wallQ = ''; // 0.42 คลังโน้ต: เปิดจากปุ่มที่ 2 ของหน้าโน้ต (ดึงลง = หน้าโน้ตทีละงานแบบเดิม)

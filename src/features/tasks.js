@@ -11,7 +11,7 @@ import { finish } from './home.js';
 import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 import { hubRooms, hubLogo, hubPhoto } from './room.js';
-import { withPhoto } from './account.js';
+import { withPhoto } from './avatar.js';
 let kpJust = ''; // งานที่เพิ่งกดส่งในหน้างาน → ปุ่มที่วาดใหม่ "เด้ง" ต่ออีกจังหวะ
 
 const tv = { filter: 'all', subj: '', q: '', y: 0, back: false, lateOpen: false };

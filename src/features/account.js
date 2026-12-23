@@ -1,5 +1,6 @@
 // บัญชีและซิงก์ (หน้า "ฉัน") — สถานะซิงก์ · ออกจากระบบ · ลบบัญชี · เข้าสู่ระบบอยู่ที่ login.js (ต้องเข้าก่อนใช้แอป)
 import { h, ic, put, toast, openModal, closeModal, confirmBox } from '../ui/kit.js';
+import { withPhoto } from './avatar.js';
 import { app } from './shared.js';
 import { showLogin } from './login.js';
 import { disable as pushOff } from './notify.js';
@@ -63,15 +64,9 @@ function accountModal() {
       h('button.list-btn.dangertext', { id: 'acc-del', onclick: deleteAccount }, h('span.mi', { html: ic('trash') }), h('span.lk', 'ลบบัญชี', h('small', 'ลบบัญชี งาน รูป และข้อความแชททั้งหมดถาวร'))))) });
 }
 
-/** รูปโปรไฟล์ Google · โหลดไม่ได้ (ออฟไลน์) → ตัวอักษรแรก */
+/** รูปของฉันในแถวบัญชี · โหลดไม่ได้ (ออฟไลน์) → ตัวอักษรแรก */
 export function avatarEl(u, cls = 'span.avatar') {
-  return withPhoto(h(cls, (u?.name || u?.email || '?').slice(0, 1).toUpperCase()), u);
-}
-
-/** ใส่รูปโปรไฟล์ Google ทับตัวอักษรใน el (ถ้ามี) · รูปเสีย → เหลือตัวอักษรเดิม */
-export function withPhoto(el, u = app.cloud?.user()) {
-  if (u?.avatar) { const img = h('img', { src: u.avatar, alt: '', referrerpolicy: 'no-referrer' }); img.onerror = () => img.remove(); el.append(img); }
-  return el;
+  return withPhoto(h(cls, (u?.name || u?.email || '?').slice(0, 1).toUpperCase()));
 }
 
 /** ออกจากระบบ (ใช้ทั้งในกล่องบัญชีและปุ่มท้ายหน้าฉัน): ซิงก์ก่อน → ยืนยัน → ออก → ล้างเครื่อง → หน้าเข้าสู่ระบบ */

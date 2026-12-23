@@ -7,7 +7,9 @@ import { app, S, today, urlOf } from './shared.js';
 import { addTask } from './add.js';
 import { MODES, listenMode } from './listen.js';
 import { openOnboarding } from './onboard.js';
-import { openAccount, syncLabel, avatarEl, withPhoto, signOut } from './account.js';
+import { openAccount, syncLabel, avatarEl, signOut } from './account.js';
+import { avatarPref, avatarMenu, avatarSettled, avatarWaiting, googlePic, setAvatar, shootAvatar, useAvatarFile } from './avatar.js';
+import { ALLOWED } from './images.js';
 import { notifyModal, notifyLabel } from './notify.js';
 import { isNative, openSheet, SITE } from '../native.js';
 import { openWidgetSetup } from './widget.js';
@@ -112,15 +114,6 @@ export function meView(root, arg) {
    หัว = ตัวฉัน (การ์ตูน / รูป Google / ตัวอักษร) + ชื่อเล่น + "แก้โปรไฟล์" · ภาพรวม 3 ช่อง · สัปดาห์นี้ (วงส้ม = วันที่ส่งทัน) · โน้ตแยกวิชา
    รูปเรายังเปิดสตอรี่สรุปสัปดาห์ (วงม่วง = ยังไม่ได้ดู) · แก้โปรไฟล์ = #/me/edit */
 let meBack = false;
-/** รูปโปรไฟล์ที่ใช้ (prefs.avatar): photo = รูปที่เลือกเอง (data = ไว้แสดงในเครื่อง · url = บนเซิร์ฟเวอร์ให้เพื่อนเห็น)
- *  google = รูปบัญชี Google · none = ตัวอักษรแรกของชื่อ · ยังไม่เคยตั้ง = Google ถ้ามี */
-export function avatarPref(prefs = S().prefs) {
-  const a = prefs.avatar && typeof prefs.avatar === 'object' ? prefs.avatar : {};
-  const g = app.cloud?.accountAvatar?.() || '';
-  if (a.kind === 'photo' && (a.data || a.url)) return { kind: 'photo', src: a.data || a.url, url: a.url || '' };
-  if (a.kind === 'none' || !g) return { kind: 'none' };
-  return { kind: 'google', src: g };
-}
 const myName = (pref = S().prefs.display_name) => pref || (app.cloud?.user()?.name || '').split(' ')[0];
 /** วาดรูปโปรไฟล์ (ขนาดตาม font-size ของที่ใส่) · รูปเสีย = ตัวอักษร */
 export function meAvatar(a = avatarPref(), name = myName()) {
@@ -128,18 +121,6 @@ export function meAvatar(a = avatarPref(), name = myName()) {
   if (a.src) { const img = h('img', { src: a.src, alt: '', referrerpolicy: 'no-referrer' }); img.onerror = () => img.remove(); el.append(img); }
   return el;
 }
-/** ไฟล์รูป → สี่เหลี่ยมจัตุรัสตรงกลาง (ไม่ปรับสี) · คืน blob 512px สำหรับเซิร์ฟเวอร์ + data URL 256px สำหรับแสดงในเครื่อง */
-async function squareOf(file) {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
-  const side = Math.min(bmp.width, bmp.height), sx = (bmp.width - side) / 2, sy = (bmp.height - side) / 2;
-  const draw = n => { const c = document.createElement('canvas'); c.width = c.height = n; c.getContext('2d').drawImage(bmp, sx, sy, side, side, 0, 0, n, n); return c; };
-  const big = draw(Math.min(512, side));
-  const blob = await new Promise(r => big.toBlob(r, 'image/jpeg', 0.86));
-  const data = draw(Math.min(256, side)).toDataURL('image/jpeg', 0.82);
-  bmp.close?.();
-  return { blob, data };
-}
-
 /** 0.59 ชั้น/ห้อง/เลขที่ + ชื่อจริง (prefs.school) — ไว้บอกตัวเองบนหน้าฉัน และคัดลอกเป็น "หัวงาน" ตอนตั้งชื่อไฟล์/เขียนหัวกระดาษส่งงาน */
 const schoolOf = (prefs = S().prefs) => (prefs.school && typeof prefs.school === 'object' ? prefs.school : {});
 const classLine = (sc = schoolOf()) => [sc.grade && sc.room ? `${sc.grade}/${sc.room}` : sc.grade || '', sc.no ? `เลขที่ ${sc.no}` : ''].filter(Boolean).join(' ');
@@ -178,7 +159,8 @@ function privateTop(pref) {
     h('div.me6-card.me6-pro' + (S().prefs.card_bg ? '.has-bg' : ''), { style: S().prefs.card_bg ? { '--cbg': `url("${S().prefs.card_bg}")` } : {} },
       h('button.me6-pen.me6-bgb', { id: 'me-bg', onclick: cardBgMenu, 'aria-label': S().prefs.card_bg ? 'เปลี่ยนพื้นหลังการ์ด' : 'ใส่พื้นหลังการ์ด', html: ic('img') }),
       h('button.me6-pen', { id: 'me-edit', onclick: goEdit, 'aria-label': 'แก้โปรไฟล์', html: ic('edit') }),
-      h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
+      h('div.me6-avw', h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
+        h('button.me6-avc', { id: 'me-pic', type: 'button', 'aria-label': 'เปลี่ยนรูปโปรไฟล์', html: ic('camera'), onclick: e => avatarMenu(e.currentTarget) })),
       h('b.me5-name' + (name ? '' : '.unset'), name || 'ยังไม่ตั้งชื่อเล่น'),
       cls ? h('span.me6-cls', { html: ic('school') + `<span>${cls}</span>` }) : h('button.me6-cls.add', { onclick: goEdit }, '+ ใส่ชั้น ห้อง เลขที่ ชื่อจริง'),
       h('small.me6-since', since(S().prefs.onboarded_at) ? since(S().prefs.onboarded_at) + ' · ' : '', icon('lock'), ' เห็นคนเดียว'),
@@ -202,10 +184,9 @@ function privateTop(pref) {
     })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้ แยกตามวิชา')))];
 }
 
-/** #/me/edit แก้โปรไฟล์ = รูป + ชื่อเล่น · รูปที่เลือก: ตัดเป็นสี่เหลี่ยม เก็บในเครื่อง + ขึ้นบัญชีให้เพื่อนในห้องเห็น */
+/** #/me/edit แก้โปรไฟล์ = รูป (avatar.js) + ชื่อเล่น + ชั้นเรียน */
 function editView(root) {
-  const g = app.cloud?.accountAvatar?.() || '';
-  let a = { ...avatarPref() }, shot = null; // shot = รูปใหม่ที่ยังไม่บันทึก { blob, data }
+  const g = googlePic();
   const nameIn = h('input.field.me5e-in', { id: 'me-name', value: S().prefs.display_name || '', maxlength: 20, 'aria-label': 'ชื่อเล่น', placeholder: 'ชื่อเล่น', oninput: () => draw() });
   const sc0 = schoolOf();
   const GRADES = ['ป.4', 'ป.5', 'ป.6', 'ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6'];
@@ -213,47 +194,32 @@ function editView(root) {
   const room = h('input.field.me6e-in', { id: 'me-room', value: sc0.room || '', maxlength: 4, inputmode: 'numeric', placeholder: 'ห้อง', 'aria-label': 'ห้อง' });
   const no = h('input.field.me6e-in', { id: 'me-no', value: sc0.no || '', maxlength: 3, inputmode: 'numeric', placeholder: 'เลขที่', 'aria-label': 'เลขที่' });
   const full = h('input.field.me5e-in', { id: 'me-full', value: sc0.full || '', maxlength: 60, placeholder: 'ชื่อ นามสกุล', 'aria-label': 'ชื่อจริง' });
-  const pick = h('input', { type: 'file', accept: 'image/*', hidden: true, id: 'me-pick', onchange: e => use(e.target.files?.[0], e.target) });
-  const cam = h('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: true, id: 'me-cam', onchange: e => use(e.target.files?.[0], e.target) });
-  const prev = h('button.me5e-pv', { onclick: () => pick.click(), 'aria-label': 'เลือกรูปโปรไฟล์' }), acts = h('div.me5e-acts');
-  async function use(file, inp) {
-    if (!file) return;
-    try { shot = await squareOf(file); a = { kind: 'photo', src: shot.data }; draw(); } catch { toast('เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
-    inp.value = '';
-  }
+  // 0.93 รูปใช้ทันทีที่เลือก ไม่ต้องกดบันทึก (เดิมลืมกด = รูปหาย · กดแล้วเน็ตค้าง = ค้างทั้งหน้า) · "บันทึก" เหลือไว้สำหรับชื่อกับชั้นเรียน
+  const pick = h('input', { type: 'file', accept: ALLOWED.join(','), hidden: true, id: 'me-pick', onchange: () => { useAvatarFile(pick.files?.[0]); pick.value = ''; } });
+  const prev = h('button.me5e-pv', { onclick: () => pick.click(), 'aria-label': 'เปลี่ยนรูปโปรไฟล์' }), acts = h('div.me5e-acts'), wait = h('p.me5e-note', { hidden: true, role: 'status' }, 'เพื่อนในห้องยังเห็นรูปเดิม แอปจะส่งรูปใหม่ให้เองอีกครั้ง');
   function draw() {
-    const nm = nameIn.value.trim() || myName('');
+    const a = avatarPref(), nm = nameIn.value.trim() || myName('');
     prev.replaceChildren(meAvatar(a, nm), h('span.me5e-cam', { html: ic('camera') }));
-    const b = (id, label, fn, on) => h('button' + (on ? '.sel' : ''), { id, onclick: fn }, label);
+    const b = (id, label, fn, on) => h('button' + (on ? '.sel' : ''), { id, type: 'button', onclick: fn }, label);
     acts.replaceChildren(
-      b('me-pick-btn', 'เลือกรูป', () => pick.click()), b('me-cam-btn', 'ถ่ายรูป', () => cam.click()),
-      g ? b('me-google', 'รูป Google', () => { shot = null; a = { kind: 'google', src: g }; draw(); }, a.kind === 'google') : '',
-      a.kind !== 'none' ? b('me-nophoto', 'ไม่ใช้รูป', () => { shot = null; a = { kind: 'none' }; draw(); }) : '');
+      b('me-pick-btn', 'เลือกรูป', () => pick.click()), b('me-cam-btn', 'ถ่ายรูป', shootAvatar),
+      g ? b('me-google', 'รูป Google', () => setAvatar('google'), a.src === g) : '',
+      a.kind !== 'none' ? b('me-nophoto', 'ไม่ใช้รูป', () => setAvatar('none')) : '');
+    wait.hidden = true; avatarSettled().then(() => { wait.hidden = !avatarWaiting(); });
   }
   const back = () => (history.length > 1 && meBack ? history.back() : (location.hash = '#/me'));
   const save = async () => {
     const btn = document.getElementById('me-save'); btn.disabled = true;
-    const cloud = app.cloud?.user() ? app.cloud : null;
-    let pref = a.kind === 'photo' ? { kind: 'photo', data: shot ? shot.data : (S().prefs.avatar?.data || ''), url: shot ? '' : (a.url || '') } : { kind: a.kind };
-    let note = 'บันทึกโปรไฟล์แล้ว';
-    if (cloud) {
-      try {
-        if (shot) pref.url = await cloud.uploadAvatar(shot.blob);
-        else if (a.kind !== 'photo') await cloud.removeAvatars().catch(() => {});
-        const url = a.kind === 'photo' ? pref.url : a.kind === 'google' ? g : null;
-        if (a.kind !== 'photo' || pref.url) await cloud.linkAvatar(a.kind, url);
-      } catch { note = 'บันทึกในเครื่องแล้ว · เพื่อนในห้องจะเห็นรูปใหม่เมื่อต่อเน็ตได้'; }
-    }
-    await app.store.setPref('avatar', pref);
     await app.store.setPref('display_name', nameIn.value.trim(), false);
     await app.store.setPref('school', { grade: grade.value, room: room.value.trim(), no: no.value.trim(), full: full.value.trim() });
-    toast(note); back();
+    toast('บันทึกโปรไฟล์แล้ว'); back();
   };
   draw();
+  const redraw = () => prev.isConnected ? draw() : removeEventListener('sabaii:avatar', redraw); addEventListener('sabaii:avatar', redraw); // หน้านี้ไม่วาดใหม่ตามข้อมูล (กันทับที่พิมพ์ค้าง) จึงฟังเรื่องรูปเอง
   const touch = e => { e.currentTarget.dataset.touched = '1'; };
   put(root, h('section.me5e', { oninput: touch, onpointerdown: touch },
     h('header.me5e-hd', h('button.me5e-x', { onclick: back }, 'ยกเลิก'), h('h1', 'แก้โปรไฟล์'), h('button.me5e-ok', { id: 'me-save', onclick: save }, 'บันทึก')),
-    prev, acts, pick, cam,
+    prev, acts, wait, pick,
     h('label.me5e-lb', { for: 'me-name' }, 'ชื่อเล่น'), nameIn,
     h('label.me5e-lb', { for: 'me-grade' }, 'ชั้นเรียน'), h('div.me6e-row', h('label', h('small', 'ชั้น'), grade), h('label', h('small', 'ห้อง'), room), h('label', h('small', 'เลขที่'), no)),
     h('label.me5e-lb', { for: 'me-full' }, 'ชื่อจริง (ไว้เขียนหัวงาน)'), full));

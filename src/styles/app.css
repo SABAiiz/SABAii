@@ -6303,7 +6303,7 @@ body[data-rv="c"] .rm-sec[class*="rs-"] > i { box-shadow: 0 0 0 4px rgba(255,255
 .me5e-acts button.sel { background: #E7F0FE; color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue), inset 0 -3px 0 var(--blue); }
 .me5e-lb { display: block; font: 700 13px var(--disp); color: var(--text-2); margin: 24px 0 7px; }
 .me5e-in { width: 100%; }
-.me5e-note { margin-top: 12px; font: 500 12.5px/1.5 var(--disp); color: var(--text-2); }
+.me5e-note { margin-top: 12px; text-align: center; font: 500 12.5px/1.5 var(--disp); color: var(--text-2); }
 
 /* 0.54.1 สรุปสัปดาห์ = สตอรี่แบบไอจี (เต็มจอ · แตะซ้าย/ขวา · เปลี่ยนแผ่นเองทุก 6 วิ) */
 .rcp { position: fixed; inset: 0; z-index: 90; color: #fff; display: flex; flex-direction: column; opacity: 0; transform: scale(.96); transition: opacity .2s, transform .2s;
@@ -7328,6 +7328,7 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 .me6-card { position: relative; background: #fff; border-radius: 22px; box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -4px 0 #E6E9F2; }
 .me6-pro { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 12px; padding: 22px 16px 16px; }
 .me6-pro .me5-av { width: 96px; height: 96px; font-size: 90px; }
+.me6-avw { position: relative; } .me6-avc { position: absolute; right: -8px; bottom: -8px; width: 44px; height: 44px; display: grid; place-items: center; color: #fff; } .me6-avc::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px #fff; } .me6-avc svg { position: relative; width: 17px; height: 17px; }
 .me6-pro .me5-name { margin-top: 10px; font-size: 25px; max-width: 100%; }
 .me6-pen { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: var(--ink); box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -3px 0 #E6E9F2; }
 .me6-pen svg { width: 18px; height: 18px; }

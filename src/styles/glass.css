@@ -2996,6 +2996,8 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #3D4761; }
 .ned-ht::placeholder { color: #A4ABB9; }
 .kl-htitle span { background: linear-gradient(90deg, #6F7CF6 0%, #A07BF2 38%, #E58FB4 70%, #F2A97A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .me6-card { background: var(--g1); box-shadow: inset 0 0 0 2px rgba(255,255,255,.13), inset 0 -4px 0 rgba(255,255,255,.13); }
+.me6-avc { color: #fff; }
+.me6-avc::before { background: var(--ink-b); box-shadow: 0 0 0 3px #142040; }
 .me6-pen { color: var(--ink-f); box-shadow: inset 0 0 0 2px rgba(255,255,255,.13), inset 0 -3px 0 rgba(255,255,255,.13); }
 .me6-pen:active { box-shadow: inset 0 0 0 2px rgba(255,255,255,.13); }
 .me6-cls { background: rgba(255,255,255,0.085); color: #A6C4FD; }

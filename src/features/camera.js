@@ -17,10 +17,10 @@ let cancelCam = null; // กล้องที่เปิดอยู่ (ป�
 onBack(() => { if (!cancelCam) return false; cancelCam(); return true; });
 
 /** เปิดกล้องเต็มจอ → คืนไฟล์รูป (File) หรือ null ถ้ายกเลิก */
-export function liveCamera() {
+export function liveCamera({ front = false } = {}) { // front = เริ่มที่กล้องหน้า (รูปโปรไฟล์)
   cancelCam?.();
   return new Promise(resolve => {
-    let stream = null, track = null, done = false, turn = 0, facing = 'environment', torch = false, zoom = 1, hw = null, shot = null, shotUrl = '';
+    let stream = null, track = null, done = false, turn = 0, facing = front ? 'user' : 'environment', torch = false, zoom = 1, hw = null, shot = null, shotUrl = '';
     const prevFocus = document.activeElement;
     const btn = (id, label, html, fn, cls = '') => h('button.cm-b' + cls, { type: 'button', id, 'aria-label': label, html, onclick: fn });
     const video = h('video.cam-video', { autoplay: true, muted: true, playsinline: true }); video.muted = true; video.playsInline = true;

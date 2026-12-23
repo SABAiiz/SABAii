@@ -14,6 +14,7 @@ const friendBones = () => skeleton('กำลังโหลดรายชื�
 import { toYMD } from '../domain/dates.js';
 import { isLive, streakOf } from '../domain/tasks.js';
 import { app, S, today, subj, urlOf } from './shared.js';
+import { myPic } from './avatar.js';
 import { reportSheet, profileMenu, setBlock, ensureTerms, isBlocked } from './safety.js';
 import { roomPeek, roomMates } from './room.js';
 
@@ -57,7 +58,8 @@ document.addEventListener('visibilitychange', () => {
 function face(p, size, ring = false) {
   const hue = [...String(p?.id || '?')].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
   const el = h('span.rm-face', { style: { '--s': size + 'px', '--hue': hue } }, h('b', (p?.name || '?').slice(0, 1).toUpperCase()));
-  if (p?.avatar) { const img = h('img', { src: p.avatar, alt: '', referrerpolicy: 'no-referrer' }); img.onerror = () => img.remove(); el.append(img); }
+  const pic = p?.id && p.id === app.cloud?.user()?.id ? myPic(p.avatar) : p?.avatar;
+  if (pic) { const img = h('img', { src: pic, alt: '', referrerpolicy: 'no-referrer' }); img.onerror = () => img.remove(); el.append(img); }
   return ring ? h('span.pf-ring', el) : el;
 }
 /** โน้ตในเครื่องของฉัน (รูป · ข้อความ) ใหม่สุดก่อน + งานที่มันอยู่ */

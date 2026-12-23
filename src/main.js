@@ -259,6 +259,7 @@ async function boot() {
   else requestAnimationFrame(() => setTimeout(syncIfIn, 0));
   profile.start();
   setTimeout(() => import('./features/room.js').then(m => m.startLive()).catch(() => {}), 1500);
+  setTimeout(() => import('./features/avatar.js').then(m => m.sendAvatar()).catch(() => {}), 5000); // 0.93 รูปโปรไฟล์ที่ยังส่งไม่ถึงบัญชี ลองใหม่ทุกครั้งที่เปิดแอป
   setTimeout(() => import('./features/images.js').then(m => m.backfillThumbnails(store)).catch(() => {}), 4000); // 0.53.65 ภาพย่อให้รูปที่ยังไม่มี // 0.24.1 ช่องสดของห้อง: เพื่อนเห็นว่าออนไลน์
   refreshPush(); // เปิดแจ้งเตือนไว้ = บอกเซิร์ฟเวอร์ซ้ำว่าเครื่องนี้ยังรับอยู่ (endpoint อาจเปลี่ยน)
   globalThis.__sabaii = store; // ใช้ตอนทดสอบเท่านั้น

@@ -16,6 +16,7 @@ import { daysBetween, relDay } from '../domain/dates.js';
 import { EXAM_WORDS } from '../domain/thai-parse.js';
 import { splitTitle } from '../domain/tasks.js';
 import { app, S, today, visibleSubjects } from './shared.js';
+import { myPic } from './avatar.js';
 import { aiAuto } from './ai.js';
 import { viewPhoto } from './add.js';
 import { reportSheet, ensureTerms } from './safety.js';
@@ -332,7 +333,8 @@ const doingIds = () => new Set([...(rm.view?.cards || []).flatMap(c => c.doing |
 function face(m, size = 52, dot = true) {
   const hue = [...String(m.id)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
   const el = h('span.rm-face', { style: { '--s': size + 'px', '--hue': hue } }, h('b', (m.name || '?').slice(0, 1).toUpperCase()));
-  if (m.avatar) { const img = h('img', { src: m.avatar, alt: '', referrerpolicy: 'no-referrer', decoding: 'async' }); img.onerror = () => img.remove(); el.append(img); }
+  const pic = m.me ? myPic(m.avatar) : m.avatar; // 0.93 รูปของฉันที่เพิ่งเปลี่ยน ขึ้นทันที ไม่ต้องรอส่ง
+  if (pic) { const img = h('img', { src: pic, alt: '', referrerpolicy: 'no-referrer', decoding: 'async' }); img.onerror = () => img.remove(); el.append(img); }
   if (dot) el.append(h('i.rm-dot.' + (doingIds().has(m.id) ? 'doing' : online(m) ? 'on' : 'off')));
   const r = roleOf(m);
   if (dot && r === 'head') el.append(h('i.rm-crown', { title: 'หัวห้อง', 'aria-label': 'หัวห้อง', html: ic('crown') }));
