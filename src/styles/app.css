@@ -316,7 +316,6 @@ textarea.field { min-height: 130px; resize: vertical; line-height: 1.6; }
 .link { color: var(--blue); font-weight: 600; font-size: 13px; margin-top: 8px; }
 .tag { display: inline-block; font-size: 11px; font-weight: 700; background: #FFF4D6; color: #8A5A00; border-radius: 6px; padding: 0 6px; margin-left: 6px; }
 .pinmark svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; color: var(--blue); }
-.preview.small { max-height: 120px; margin-bottom: 10px; }
 textarea.field.short { min-height: 80px; } textarea.field.mono { font: 12px/1.5 ui-monospace, monospace; min-height: 220px; }
 .draft .frow { margin-top: 8px; }
 .pills.col { flex-direction: column; } .pills.col .pill { flex: none; justify-content: flex-start; padding: 0 18px; }
@@ -4422,7 +4421,11 @@ textarea.field.quick::-webkit-scrollbar { display: none; }
 textarea.field.quick::placeholder { font-size: 15px; font-weight: 500; line-height: 1.5; }
 textarea.field.quick[rows="3"] { min-height: 100px; }
 textarea.field.quick[rows="4"] { min-height: 128px; } /* ครูกำลังสั่งงาน: ช่องสูงไว้รับข้อความยาว (โตตามข้อความทับค่า rows เลยต้องกำหนดความสูงขั้นต่ำเอง) */
-.preview.small { display: block; width: auto; max-width: 100%; margin: 0 auto 12px; border-radius: 16px; }
+.qimgs { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px 12px; padding: 0 20px; } .qimgs[hidden] { display: none; } .qimgs::-webkit-scrollbar { display: none; }
+.qimg { position: relative; flex: none; } .qimg img { display: block; height: 108px; width: auto; min-width: 72px; max-width: 144px; object-fit: cover; border-radius: 14px; background: var(--surface); }
+.qimg-x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; color: #fff; background: none; } .qimg-x::before { content: ""; position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; background: rgba(20, 24, 40, .72); } .qimg-x svg { position: absolute; top: 12px; right: 12px; width: 14px; height: 14px; }
+.qimg-add { flex: none; width: 72px; height: 108px; display: grid; place-items: center; border-radius: 14px; border: 1.5px dashed var(--border); background: none; color: var(--text-2); } .qimg-add svg { width: 22px; height: 22px; }
+.qimgs-n { margin: -4px 0 12px; font-size: 13px; color: var(--text-2); }
 
 /* อนิเมชั่น: กล่องเลื่อนขึ้นแล้ว ของข้างในค่อย ๆ ลอยขึ้นทีละชิ้น (หัว → ช่องพิมพ์ → ตัวอย่างงาน → บันทึกไปที่ → ปุ่ม) */
 @keyframes cap-in { from { opacity: 0; transform: translateY(12px); } }

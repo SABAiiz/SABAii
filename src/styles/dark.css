@@ -1938,6 +1938,11 @@ body[data-rv="c"] .rm-cover .rm-row { background: rgba(255,255,255,.06); box-sha
 .rm-old i { background: #2C2D2F; color: var(--ink-f); }
 .rm-old i svg { fill: none; stroke: currentColor; }
 .mecard .ring circle.on { filter: drop-shadow(0 0 4px rgba(127,176,255,.5)); }
+.qimg img { background: var(--surface-b); }
+.qimg-x { color: #fff; background: none; }
+.qimg-x::before { background: rgba(0,0,0,0.82); }
+.qimg-add { border: 1.5px dashed var(--border-s); background: none; color: var(--text-2-f); }
+.qimgs-n { color: var(--text-2-f); }
 .seg.lmode::before { background: var(--blue-b); box-shadow: 0 6px 14px -8px rgba(0,0,0,0.6); }
 .seg.lmode button, .seg.lmode button[aria-pressed="true"] { background: none; box-shadow: none; }
 .seg.lmode button[aria-pressed="true"] { color: #fff; }

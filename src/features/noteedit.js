@@ -5,9 +5,8 @@ import { createInk, inkPageOf, PENS } from './noteink.js';
 import { h, ic, toast, confirmBox, onBack, pushBack, dropBack } from '../ui/kit.js';
 import { app, S, task, subj, dueInfo, notesOf, urlOf } from './shared.js';
 import { matchLines, mergeText } from '../domain/textmerge.js';
-import { pickImage, prepareImage } from './images.js';
 import { speechSupported, startListening } from './voice.js';
-import { viewPhoto, replacePhoto, deletePhoto, dropNote } from './add.js';
+import { viewPhoto, replacePhoto, deletePhoto, dropNote, addPhotos } from './add.js';
 
 const NOTE_MAX = 4000; // โน้ต 1 ใบเก็บได้เท่านี้ · เกิน = บอกและถามก่อนออก ไม่ตัดทิ้งเงียบ ๆ
 
@@ -105,13 +104,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
         { label: 'ลบ', icon: 'trash', run: async close => { if (await deletePhoto(x)) { close(); paintPhotos(); } } }] }) })),
       h('button.ned-pi.add', { type: 'button', 'aria-label': 'เพิ่มรูป', onclick: addPhoto, html: ic('plus') }));
   }
-  async function addPhoto() {
-    const f = await pickImage({}); if (!f) return;
-    let img; try { img = await prepareImage(f, { withThumbnail: true }); } catch (e) { return toast(e.message); }
-    try { await app.store.addAttachment(taskId, { kind: 'image', blob: img.blob, thumbnail: img.thumbnail, size: img.blob.size, mime_type: img.blob.type }); paintPhotos(); }
-    catch (e) { toast(e.message || 'บันทึกรูปไม่สำเร็จ'); }
-    finally { URL.revokeObjectURL(img.url); }
-  }
+  async function addPhoto() { if (await addPhotos(taskId)) paintPhotos(); } // 0.93 เลือกได้หลายรูปในทีเดียว
 
   // ---- บันทึกเอง ----
   const stamp = h('small.ned-saved');

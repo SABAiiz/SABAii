@@ -2,7 +2,7 @@
 //   เห็นภาพเต็มเฟรมตามที่จะได้จริง (ไม่ครอปตามจอ) · ซูม (แตะ 1× 2× / ถ่างนิ้ว) · ไฟฉาย · สลับกล้อง · ถ่ายแล้วดูก่อนใช้ ถ่ายใหม่ได้
 //   เปิดไม่ได้ (ไม่ให้สิทธิ์ / ไม่มีกล้อง / แอปอื่นใช้อยู่) → บอกเหตุผล + กล้องของเครื่องหรืออัลบั้มแทน
 import { h, ic, onBack, pushBack, dropBack, spinner, leave } from '../ui/kit.js';
-import { pickImage } from './images.js';
+import { pickImage, pickImages } from './images.js';
 
 const svg = d => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const FLASH = svg('<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>'), FLIP = svg('<path d="M4 11a8 8 0 0113.7-5.2L20 8M20 3.5V8h-4.5M20 13a8 8 0 01-13.7 5.2L4 16M4 20.5V16h4.5"/>');
@@ -16,8 +16,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 let cancelCam = null; // กล้องที่เปิดอยู่ (ปุ่มย้อนกลับของเครื่อง = ยกเลิก)
 onBack(() => { if (!cancelCam) return false; cancelCam(); return true; });
 
-/** เปิดกล้องเต็มจอ → คืนไฟล์รูป (File) หรือ null ถ้ายกเลิก */
-export function liveCamera({ front = false } = {}) { // front = เริ่มที่กล้องหน้า (รูปโปรไฟล์)
+/** เปิดกล้องเต็มจอ → คืนไฟล์รูป (File) หรือ null ถ้ายกเลิก · many = ปุ่มอัลบั้มเลือกได้หลายรูป (คืนเป็น [File]) */
+export function liveCamera({ front = false, many = false } = {}) { // front = เริ่มที่กล้องหน้า (รูปโปรไฟล์)
   cancelCam?.();
   return new Promise(resolve => {
     let stream = null, track = null, done = false, turn = 0, facing = front ? 'user' : 'environment', torch = false, zoom = 1, hw = null, shot = null, shotUrl = '';
@@ -59,9 +59,9 @@ export function liveCamera({ front = false } = {}) { // front = เริ่ม�
     // แตะอัลบั้ม / กล้องของเครื่อง: เป็นการแตะของผู้ใช้ → ช่องเลือกไฟล์เปิดได้
     async function native(camera) {
       turn++; stop();
-      const f = await pickImage({ camera });
+      const got = many && !camera ? await pickImages() : [await pickImage({ camera })].filter(Boolean);
       if (done) return;
-      if (f) return finish(f);
+      if (got.length) return finish(got.length > 1 ? got : got[0]);
       if (fallback.hidden) start();
     }
     const caps = () => { try { return track?.getCapabilities?.() || {}; } catch { return {}; } };

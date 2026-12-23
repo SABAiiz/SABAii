@@ -4,15 +4,19 @@ export const MAX_INPUT_BYTES = 15 * 1024 * 1024;
 const MAX_SIDE = 1600;
 
 /** เปิดตัวเลือกไฟล์ (camera = เปิดกล้องหลังบนมือถือ) · ผู้ใช้กดยกเลิก = คืน null */
-export function pickImage({ camera = false } = {}) {
+export const pickImage = async opt => (await openPicker(opt))[0] || null;
+/** 0.93 เลือกได้หลายรูปในทีเดียว → [ไฟล์] ตามลำดับที่เลือก · ยกเลิก = [] */
+export const pickImages = () => openPicker({ many: true });
+export const MAX_PICK = 20; // ต่อครั้ง (รูปมือถือ 20 ใบย่อแล้ว ~8 MB)
+function openPicker({ camera = false, many = false } = {}) {
   return new Promise(resolve => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = ALLOWED.join(',');
-    if (camera) input.capture = 'environment';
+    if (camera) input.capture = 'environment'; else input.multiple = many;
     input.style.display = 'none';
-    input.onchange = () => { resolve(input.files?.[0] || null); input.remove(); };
-    input.oncancel = () => { resolve(null); input.remove(); };
+    input.onchange = () => { resolve([...input.files || []]); input.remove(); };
+    input.oncancel = () => { resolve([]); input.remove(); };
     document.body.append(input);
     input.click();
   });

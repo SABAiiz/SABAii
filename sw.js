@@ -86,11 +86,11 @@ async function shareIn(request) {
   try {
     const fd = await request.formData();
     const text = ['title', 'text', 'url'].map(k => String(fd.get(k) || '').trim()).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('\n').slice(0, 4000);
-    const file = fd.getAll('image').find(f => f && typeof f === 'object' && f.size && /^image\/(jpeg|png|webp)$/.test(f.type) && f.size < 25e6);
+    const files = fd.getAll('image').filter(f => f && typeof f === 'object' && f.size && /^image\/(jpeg|png|webp)$/.test(f.type) && f.size < 25e6).slice(0, 20); // 0.93 หลายรูปในทีเดียว: image, image-1, image-2…
     const c = await caches.open(SHARE);
-    await c.delete(new URL('./__share/image', root).href);
+    for (const k of await c.keys()) if (k.url.includes('/__share/image')) await c.delete(k);
     await c.put(new URL('./__share/text', root).href, new Response(text));
-    if (file) await c.put(new URL('./__share/image', root).href, new Response(file, { headers: { 'Content-Type': file.type } }));
+    for (const [i, f] of files.entries()) await c.put(new URL('./__share/image' + (i ? '-' + i : ''), root).href, new Response(f, { headers: { 'Content-Type': f.type } }));
   } catch {}
   return Response.redirect(new URL('./?share=1', root).href, 303);
 }

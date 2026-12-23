@@ -232,7 +232,7 @@ async function boot() {
   const sharedPost = qs.get('share') === '1'; // 0.61 แชร์แบบ POST (ข้อความ + รูป) ผ่าน sw.js → อ่านจาก Cache แล้วลบ
   if (location.search) history.replaceState(history.state, '', location.pathname + (shared || sharedPost ? '#/home' : location.hash));
   if (shared) { app.shortcut = 'share'; if (!needsOnboarding()) setTimeout(() => addTask('text', shared.slice(0, 4000), { shortcut: true, room: 'auto', ai: true }), 60); }
-  if (sharedPost) { app.shortcut = 'share'; takeShared().then(s => { if (s && !needsOnboarding()) addTask(s.file ? 'file' : 'text', s.text, { shortcut: true, room: 'auto', ai: true, file: s.file }); }); }
+  if (sharedPost) { app.shortcut = 'share'; takeShared().then(s => { if (s && !needsOnboarding()) addTask(s.files.length ? 'file' : 'text', s.text, { shortcut: true, room: 'auto', ai: true, files: s.files }); }); }
   // เครื่องใหม่/เพิ่งเข้าระบบใหม่: ค่าในเครื่องยังว่าง → ดึงของบัญชีจากคลาวด์ก่อน (ชื่อ · ทำแบบสอบถามแล้ว) ไม่งั้นบัญชีเดิมโดนถามเหมือนสมัครใหม่
   (needsOnboarding() ? restoreOnboarded(cloud, sync, store) : Promise.resolve()).then(() => {
     if (needsOnboarding()) openOnboarding({ start: fromLanding || signedIn ? 1 : 0 }); // เพิ่งผ่านหน้าเข้าสู่ระบบ = ทักทายไปแล้ว
@@ -335,10 +335,9 @@ function navDrag(nav) {
 async function takeShared() {
   try {
     const c = await caches.open('sabaii-share'), base = new URL('./', location.href);
-    const [t, i] = await Promise.all(['text', 'image'].map(k => c.match(new URL('./__share/' + k, base).href)));
-    const text = t ? (await t.text()).trim() : '', blob = i ? await i.blob() : null;
-    await Promise.all(['text', 'image'].map(k => c.delete(new URL('./__share/' + k, base).href)));
-    const file = blob && blob.size ? new File([blob], 'shared.' + (blob.type.split('/')[1] || 'jpg'), { type: blob.type }) : null;
-    return text || file ? { text, file } : null;
+    const at = k => new URL('./__share/' + k, base).href, take = async k => { const r = await c.match(at(k)); await c.delete(at(k)); return r; };
+    const t = await take('text'), text = t ? (await t.text()).trim() : '', files = [];
+    for (let i = 0, r; (r = await take(i ? 'image-' + i : 'image')); i++) { const b = await r.blob(); if (b.size) files.push(new File([b], 'shared.' + (b.type.split('/')[1] || 'jpg'), { type: b.type })); } // 0.93 แชร์มาหลายรูปได้
+    return text || files.length ? { text, files } : null;
   } catch { return null; }
 }
