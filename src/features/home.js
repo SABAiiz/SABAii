@@ -122,10 +122,16 @@ function watchDay() {
 }
 /** 0.97 หน้าอื่นบังหน้าหลักอยู่ = รอเครื่องว่างค่อยวาด (เดิมติ๊กงานในคลังต้องรอหน้าหลักที่มองไม่เห็นวาดจนเสร็จก่อน)
  *  homeNow = ต้องใช้หน้าหลักเดี๋ยวนี้ (กำลังกลับ/เปิดโน้ต) → วาดที่ค้างไว้เลย */
-let homeDue = false, homeT = 0;
-export function homeLater() {
-  homeDue = true; clearTimeout(homeT);
-  homeT = setTimeout(() => (globalThis.requestIdleCallback || setTimeout)(homeNow, { timeout: 2500 }), 600);
+let homeDue = false, homeT = 0, touched = 0;
+for (const k of ['pointerdown', 'touchmove', 'scroll', 'keydown']) globalThis.addEventListener?.(k, () => { touched = performance.now(); }, { passive: true, capture: true });
+/** due = false: เพิ่งเปลี่ยนหน้า ถ้ามีของค้างให้นับรอใหม่ (ไม่ไปแทรกตอนหน้าใหม่กำลังวาด) */
+export function homeLater(due = true) {
+  homeDue ||= due; if (!homeDue) return;
+  clearTimeout(homeT);
+  homeT = setTimeout(() => {
+    if (performance.now() - touched < 600) return homeLater(); // ยังแตะ/เลื่อนอยู่ = รอให้นิ่งก่อน
+    (globalThis.requestIdleCallback || setTimeout)(homeNow);
+  }, 700);
 }
 export function homeNow() { if (homeDue) renderHomeAll(); }
 // 0.53.64 คลังโน้ตปิดอยู่ = ไม่วาด (เดิมวาดทุกครั้งที่ข้อมูลเปลี่ยน + โหลดรูปทั้งคลังทิ้งไว้) · เปิดเมื่อไหร่ setWall วาดใหม่เอง

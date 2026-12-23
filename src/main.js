@@ -16,7 +16,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.97.0';
+globalThis.SABAII_VERSION = '0.97.1';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -177,7 +177,7 @@ async function boot() {
     //   หน้าที่ซ่อนอยู่ตั้งค่าไม่ได้ แต่ซ่อนได้ทางเดียวคือเปลี่ยนหน้า = ถูกตั้งเป็น 0 ไว้แล้วตอนออก
     const y = key === last ? page.scrollTop : 0;
     if (key !== last && !page.hidden) page.scrollTop = 0;
-    if (r.name === 'home') homeNow();
+    if (r.name === 'home') homeNow(); else if (key !== last) homeLater(false);
     page.hidden = r.name === 'home'; syncReach(); // หน้าแรกถูกบัง = Tab ข้ามไป
     const entry = PAGES[r.name];
     if (views.has(r.name)) views.get(r.name)(page, r.arg);
