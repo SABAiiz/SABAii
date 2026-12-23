@@ -48,7 +48,7 @@ function bg(t) {
   if (L > .84 && C < .085) return out(fromLch((L > .955 ? .248 : L > .92 ? .272 : .305) + LIFT, C < .03 ? (LIFT ? GREY : C * .3 + .012) : Math.min(LIFT ? .095 : .078, C * (LIFT ? 1.45 : 1.15) + .012), LIFT && C < .03 ? NAVY : hue(C, H)), a); // พื้นอ่อน = เทาเข้ม · ป้ายสี = สีนั้นแบบเข้ม
   if (a < .22 && L < .45) return `rgba(196,212,255,${+(a * 1.15).toFixed(3)})`; // กรมท่าจางบนขาว (พื้นตอนกด) → ขาวอมฟ้าจางบนมืด
   if (a < 1 && L < .45) return out([4, 7, 16], Math.min(.82, a + .18)); // ม่านหลังแผ่น
-  if (LIFT && L < .42 && C > .045 && Math.abs(H - NAVY) < 25) return out(fromLch(.36, GREY, NAVY), a); // ปุ่มกรมท่า → เทา (ปุ่มหลักเป็นฟ้าใน dark-fix.css)
+  if (LIFT && L < .42 && C > .045 && Math.abs(H - NAVY) < 25) return out(fromLch(.43, GREY, NAVY), a); // ปุ่มกรมท่า → เทา (ปุ่มหลักเป็นฟ้าใน dark-fix.css)
   if (L < .42 && C > .045) return out(fromLch(Math.max(.4, L), Math.min(C, .115), H), a); // ปุ่มกรมท่า → กรมท่าสว่างขึ้นให้เห็นบนพื้นมืด
   if (L >= .42 && L <= .84 && C < .045) return out(fromLch(L > .7 ? .42 : .5, Math.max(C, .03), hue(C, H)), a); // เทากลาง (ราง/จุด)
   return t;
@@ -162,8 +162,8 @@ export function glassify(css) {
 }
 /** 0.83 ธีมมืดที่ปรับจากธีมสว่าง (เจ้าของ: "เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด"): รูปแบบเดิมทุกอย่าง (ไล่สีหัวหน้า เงานุ่ม กล่องพาสเทล) แค่มืดลง โทนกรมท่า ไม่ดำสนิท
  *  จุดแก้มือใน dark-fix.css เขียนไว้สำหรับพื้นเกือบดำ → ยกความสว่างขึ้นให้เข้าชุด · ค่าเฉพาะธีมนี้อยู่ใน dark-soft.css */
-export function soften(fix) {
-  return fix.split('\n').filter(l => !l.startsWith('/*G*/')).join('\n').replace(/#[0-9A-Fa-f]{6}\b/g, m => { const [r, g, b] = parse(m), [L, C, H] = toLch(r, g, b); return L < .36 ? out(L < .17 && C < .03 ? PAGE : fromLch(L + (C < .03 ? .035 : .06), C < .03 ? GREY : C, C < .03 ? NAVY : H)) : m; });
+export function soften(fix, up = 0) {
+  return fix.split('\n').filter(l => !l.startsWith('/*G*/')).join('\n').replace(/#[0-9A-Fa-f]{6}\b/g, m => { const [r, g, b] = parse(m), [L, C, H] = toLch(r, g, b); return L < .36 ? out(L < .17 && C < .03 ? PAGE : fromLch(L + (C < .03 ? .035 : .06) + up, C < .03 ? GREY : C, C < .03 ? NAVY : H)) : m; });
 }
 /** 0.86 สีเทาอมน้ำเงินที่เหลือ (เส้น วง ช่อง) → เทากลางความสว่างเดิม · สีที่มีความหมาย (ฟ้า แดง เขียว) จัดกว่านี้ ไม่โดน */
 export function neutral(css) {
@@ -172,8 +172,8 @@ export function neutral(css) {
 }
 const read = f => readFileSync(join(ROOT, 'src/styles', f), 'utf8').replace(/\r\n/g, '\n');
 export function buildSoft() {
-  const was = [PAGE, SURF, LIFT]; [PAGE, SURF, LIFT] = [[0, 0, 0], .228, .048];
-  try { return neutral(darkCss(read('app.css'), jsVarsOf(join(ROOT, 'src')), soften(read('dark-fix.css')))) + '\n' + read('dark-soft.css'); } finally { [PAGE, SURF, LIFT] = was; }
+  const was = [PAGE, SURF, LIFT]; [PAGE, SURF, LIFT] = [[28, 28, 30], .294, .1]; // 0.93 เจ้าของ: "โหมดมืดมันมืดเกินไป" → เทาของ iOS เลื่อนขึ้นหนึ่งขั้น: หน้า #1C1C1E < การ์ด #2C2C2E < ช่อง #3A3A3C (เดิมหน้าดำสนิท)
+  try { return neutral(darkCss(read('app.css'), jsVarsOf(join(ROOT, 'src')), soften(read('dark-fix.css'), .06))) + '\n' + read('dark-soft.css'); } finally { [PAGE, SURF, LIFT] = was; }
 }
 /** ธีมกระจก (Liquid Glass) → glass.css */
 export const build = () => glassify(darkCss(readFileSync(join(ROOT, 'src/styles/app.css'), 'utf8').replace(/\r\n/g, '\n'), jsVarsOf(join(ROOT, 'src')), readFileSync(join(ROOT, 'src/styles/dark-fix.css'), 'utf8').replace(/^\/\*G\*\/ /gm, ''))) + '\n' + readFileSync(join(ROOT, 'src/styles/dark-glass.css'), 'utf8').replace(/\r\n/g, '\n');

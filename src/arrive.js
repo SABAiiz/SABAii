@@ -39,7 +39,7 @@ if (/[?&]from=landing/.test(location.search)) {
     var css = document.getElementById('dark-css'), gl = document.getElementById('glass-css'), bar = document.querySelector('meta[name="theme-color"]');
     if (css) css.media = dark && !glass ? 'all' : 'not all';
     if (gl) gl.media = glass ? 'all' : 'not all';
-    if (bar) bar.content = glass ? '#102249' : dark ? '#000000' : '#FFFFFF';
+    if (bar) bar.content = glass ? '#102249' : dark ? '#1C1C1E' : '#FFFFFF';
     return v;
   }
   apply();

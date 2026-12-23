@@ -59,7 +59,7 @@ test('no page or card is left as a solid grey block in the built dark theme', ()
 
 // 0.83 ธีมมืดจากธีมสว่าง + ธีมกระจกแยกไฟล์
 test('the dark theme keeps the light theme\'s shape: page gradient, soft shadows, room colours', () => {
-  const css = buildSoft(); assert.match(css, /--app-bg-b: #000000;/); assert.match(css, /--card-shadow: 0 8px 20px/); assert.match(css, /\.rm2-ph:not\(\.has\)[^{]*\{ background: linear-gradient\(180deg, color-mix\(in oklab, var\(--tb/);
+  const css = buildSoft(); assert.match(css, /--app-bg-b: #1C1C1E;/); assert.match(css, /--card-shadow: 0 8px 20px/); assert.match(css, /\.rm2-ph:not\(\.has\)[^{]*\{ background: linear-gradient\(180deg, color-mix\(in oklab, var\(--tb/);
   assert.equal(css.match(/background(?:-color)?: #(?:13161D|1E2128|080A10)\b/g), null, 'no near-black block left over from the old dark theme'); assert.ok(!css.includes('--scene') && !css.includes('/*G*/'));
 });
 test('fixes written for the near-black theme are lifted, glass-only lines are dropped', () => {
@@ -96,8 +96,8 @@ test('glass: the backdrop starts in the header colour, lines are light, and the 
   const css = build(), svg = readFileSync('scripts/dark-scene.svg', 'utf8'); assert.match(svg, /<stop offset="0" stop-color="#102249"\/><stop offset="\.1" stop-color="#102249"\/>/); assert.match(css, /%23102249/); assert.match(readFileSync('src/arrive.js', 'utf8'), /glass \? '#102249'/);
   assert.match(css, /\.list-btn \{ border-bottom-color: rgba\(255,255,255,\.13\); \}/);
 });
-test('the dark theme is neutral like iOS: black page, grey cards, no navy or brown blocks left', () => {
-  const css = buildSoft(); assert.match(css, /\.rs-list \{ background: #1C1C1E/i); const navy = [], brown = [];
+test('the dark theme is neutral like iOS and not pitch black: dark grey page, grey cards, no navy or brown blocks left', () => {
+  const css = buildSoft(); assert.match(css, /\.rs-list \{ background: #2[BC]2C2E/i); const navy = [], brown = [];
   for (const [, hex] of css.matchAll(/background(?:-color)?: #([0-9A-F]{6})\b/g)) { const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)); if (Math.max(r, g, b) < 100 && b - r > 14 && b - g > 10 && Math.abs(r - g) < 14) navy.push(hex); if (r > 45 && r < 110 && g < r * .85 && b < r * .3) brown.push(hex); }
   assert.ok(navy.length < 12, 'navy: ' + navy.length + ' ' + [...new Set(navy)]); assert.ok(brown.length < 6, 'brown: ' + [...new Set(brown)]);
 });
