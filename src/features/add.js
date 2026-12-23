@@ -392,6 +392,8 @@ export async function dropTask(id) {
   toast('ลบงานแล้ว', { label: 'เลิกทำ', run: () => app.store.restoreTask(id) }, { gone: 'งาน' });
   if (here) setTimeout(() => { app.leaving = null; if (location.hash === '#/task/' + encodeURIComponent(id)) task(id) ? app.refresh() : document.querySelector('.kp-back')?.click(); }, 340); // รอกล่อง/เมนูถอยประวัติเสร็จก่อน
 }
+/** 0.93 งาน → รูปสลิป ส่งให้คนที่ไม่มีแอปได้ (ไม่ต้องเข้าสู่ระบบ) */
+export const slipTask = id => import('./slip.js').then(m => m.openSlip(id), () => toast('เปิดหน้าสลิปไม่ได้ ลองใหม่อีกครั้ง'));
 const shareTask = t => shareExisting(t, (opts, go) => openModal({ title: 'ส่งให้ห้องไหน',
   body: h('div.sh-pick', opts.map(([rid, label]) => h('button.list-btn', { onclick: () => { closeModal(); go(rid); } }, h('span.lk', label)))) }));
 /** เลื่อนวันส่ง: เลือกวันในปฏิทินแล้วบันทึกเลย · งานที่เลยกำหนด = ปฏิทินเปิดที่วันนี้ */
@@ -413,12 +415,13 @@ export function taskMenu(id, extra = [], at = null) {
     catch { toast('ปักหมุดไม่สำเร็จ'); }
   };
   if (at) return popMenu({ at, title: t.title, items: [ // 0.57.24 กางจากปุ่ม ⋯ ของการ์ดใบนั้นเลย
-    ['edit', 'แก้ไข', () => editTask(id)], t.status !== 'done' && ['pin', t.pinned_at ? 'เลิกปักหมุด' : 'ปักหมุด', pin], ...extra,
+    ['edit', 'แก้ไข', () => editTask(id)], t.status !== 'done' && ['pin', t.pinned_at ? 'เลิกปักหมุด' : 'ปักหมุด', pin], ...extra, ['share', 'แชร์เป็นสลิป', () => slipTask(id)],
     app.cloud?.user() && !String(t.draft_key || '').startsWith('room:') && ['users', 'ส่งให้เพื่อนในห้อง', () => shareTask(t)], ['trash', 'ลบงาน', () => dropTask(id), '.danger']] });
   openModal({ title: t.title, label: 'เมนูของงาน', body: h('div.mlist.tmenu',
     item('edit', 'แก้ไข', () => editTask(id)),
     t.status === 'done' ? '' : item('pin', t.pinned_at ? 'เลิกปักหมุด' : 'ปักหมุด', pin),
     extra.map(([icon, label, fn]) => item(icon, label, fn)),
+    item('share', 'แชร์เป็นสลิป', () => slipTask(id)),
     app.cloud?.user() && !String(t.draft_key || '').startsWith('room:') ? item('users', 'ส่งให้เพื่อนในห้อง', () => shareTask(t)) : '',
     item('trash', 'ลบงาน', () => dropTask(id), '.dangertext')) });
 }
@@ -458,6 +461,7 @@ export function editTask(id) {
       moreFields(h('div.frow', floatLabel(type, 'ประเภท'), floatLabel(place, 'สถานที่')),
         floatLabel(est, 'ใช้เวลากี่นาที'), floatLabel(desc, 'รายละเอียด')),
       pinRow(id, t),
+      h('button.list-btn', { id: 'e-slip', type: 'button', onclick: async () => { if (await closeModal(false) !== false) setTimeout(() => slipTask(id), 320); }, html: ic('share') + '<span>แชร์เป็นสลิป</span>' }),
       // 0.38 งานที่จดไว้แล้ว → ส่งให้ห้อง (การ์ดผูกกับงานนี้ ไม่ซ้ำ)
       app.cloud?.user() ? (String(t.draft_key || '').startsWith('room:') ? h('div.sh-in', { role: 'status' }, h('span', { html: ic('check') }), h('b', 'งานนี้อยู่ในห้องแล้ว'), h('small', 'เพื่อนในห้องเห็นงานนี้ด้วย'))
         : h('button.list-btn', { id: 'e-share', onclick: () => { closeModal(); setTimeout(() => shareTask(t), 320); },

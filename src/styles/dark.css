@@ -3404,6 +3404,18 @@ html[data-theme="dark"] .dv { --metal-b: #626265; --metal-f: #626265; --metal-s:
 .dv[data-kind="tablet"] .dv-cam { background: #27282A; box-shadow: 0 0 0 1.5px #141416; }
 .dv-btn { background: var(--metal-l); }
 .dv-bare .dv { box-shadow: none; }
+.slp-view { background: var(--surface-b); }
+.slp-st { background: none; }
+.slp-st[aria-pressed="true"] { outline: 2px dashed #0A6CF1; }
+.slp-c { box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.slp-c[aria-pressed="true"] { outline: 3px solid var(--blue-s); }
+.slp-pick { color: #fff; }
+.slp-stamp span { border: 3px solid; }
+.slp-ph { background: var(--surface-b); }
+.slp-ph i { background: rgba(0,0,0,0.63); color: transparent; box-shadow: inset 0 0 0 2px #2B2C2E; }
+.slp-ph[aria-pressed="true"] { outline: 3px solid var(--blue-s); }
+.slp-ph[aria-pressed="true"] i { background: var(--blue-b); color: #fff; }
+.slp-hint { color: var(--text-2-f); }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
