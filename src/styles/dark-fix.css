@@ -25,7 +25,7 @@ body.focus-on.nt-clean .npage { background: #080A10; } body.focus-on.nt-clean #s
 /*G*/ #page > .rs-hd:not(.dk), .rm-cover:not(.has-ph) { --tink: #E5EAF4 !important; background: #080A10; } #page > .rs-hd:not(.dk) .rs-back { background: rgba(255,255,255,.12); color: #E5EAF4; }
 /* หน้าเต็มจอ: พื้นระดับเดียวกับหน้าแอป */
 /*G*/ #login, .ob { background: #080A10; } #login path[fill="#000"] { fill: #FFFFFF; } .obf-s { filter: brightness(1.5) saturate(.8); }
-.si text, .si-box text { fill: currentColor; }
+.si text:not([fill^="var(--bc"]), .si-box text { fill: currentColor; }
 /*G*/ .rm-cover:not(.has-ph) .rm-cv-bg { background: #080A10; } .rm-cover:not(.has-ph) :is(.rm-title, .rm-title h1, .rm-pre, .rm-sec) { color: #E5EAF4; }
 #page > .rs-hd:not(.dk) :is(h1, .rs-name, .rs-sub) { color: #E5EAF4; }
 .rs-tile i { background: color-mix(in srgb, var(--mc, #8A94A8) 24%, #13161D); color: color-mix(in oklab, var(--mc, #8A94A8) 50%, #FFFFFF); }

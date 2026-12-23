@@ -139,8 +139,8 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await shot(page, 'tr-1-listen');
   await wait(900);
   const ra = await remindOfTask();
-  check('พูด "สองทุ่ม" → ตั้งให้เลย 20:00 (ผ่านแล้ว = พรุ่งนี้) · ขึ้น "✓ จะเตือน …" · ยังไม่เปิดแจ้งเตือน = มีปุ่มเปิด (พูดขออนุญาตเองไม่ได้)', ra === await expect(20, 0)
-    && /✓ จะเตือน (วันนี้|พรุ่งนี้) 20:00/.test(await page.locator('#tr-ok').textContent()) && await page.locator('#tr-enable').isVisible(), ra && await local(ra));
+  check('พูด "สองทุ่ม" → ตั้งให้เลย 20:00 (ผ่านแล้ว = พรุ่งนี้) · ขึ้น "จะเตือน …" · ยังไม่เปิดแจ้งเตือน = มีปุ่มเปิด (พูดขออนุญาตเองไม่ได้)', ra === await expect(20, 0)
+    && /จะเตือน (วันนี้|พรุ่งนี้) 20:00/.test(await page.locator('#tr-ok').textContent()) && await page.locator('#tr-enable').isVisible(), ra && await local(ra));
   await shot(page, 'tr-2-heard');
   await page.click('#tr-enable'); await wait(800);
   check('แตะ "เปิดการแจ้งเตือนให้เด้ง" → ลงทะเบียนเครื่อง · ปุ่มนาฬิกามีเวลาติด 20:00', calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length === subsBefore + 1 && (await rowValueAt(page)) === 'เปิด'

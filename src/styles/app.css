@@ -797,7 +797,7 @@ html.arrive .ob { animation: arrive-in .6s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes arrive-in { from { opacity: 0; transform: scale(.985); } }
 @media (prefers-reduced-motion: reduce) { html.arrive body::after { animation-duration: .01s; animation-delay: 0s; } }
 
-#note-clock { right: 16px; top: calc(12px + var(--safe-t)); }
+#note-acts { right: 16px; top: calc(12px + var(--safe-t)); display: flex; gap: 8px; }
 
 /* ================= 0.9 หน้างาน + หน้าฉัน — ชุดเดียวกับหน้าแนะนำ/แบบสอบถาม (Anuphan · กรมท่า · รูปจริง · ข้อความน้อย) ================= */
 :root { --disp: "Anuphan", sans-serif; }
@@ -1751,8 +1751,8 @@ body.focus-on.nt-night .npage { background: radial-gradient(90% 55% at 50% 22%, 
 body.focus-on.nt-night #stage .nitem:not(.empty) { border-radius: 18px; filter: brightness(.88); box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 24px 44px -16px #000; }
 
 /* ---------- ปุ่มบน / จุดบอกหน้า / ป้ายปัดขึ้น ---------- */
-body.note-mode.focus-on :is(#note-back, #note-lib, #note-clock, #note-chip) { background: var(--n-chrome); color: var(--n-chrome-ink); border: 1.5px solid var(--n-chrome-bd); box-shadow: 0 4px 14px -8px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-body.note-mode.nt-book.focus-on :is(#note-back, #note-lib, #note-clock, #note-chip) { border-width: 2px; box-shadow: 3px 3px 0 #0B1B4D; }
+body.note-mode.focus-on :is(#note-back, #note-lib, #note-share, #note-clock, #note-chip) { background: var(--n-chrome); color: var(--n-chrome-ink); border: 1.5px solid var(--n-chrome-bd); box-shadow: 0 4px 14px -8px rgba(0,0,0,.4); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+body.note-mode.nt-book.focus-on :is(#note-back, #note-lib, #note-share, #note-clock, #note-chip) { border-width: 2px; box-shadow: 3px 3px 0 #0B1B4D; }
 body.note-mode.focus-on #note-chip .sib { background: transparent; color: inherit; }
 body.note-mode.focus-on .pager i { background: var(--n-dot-off); }
 body.note-mode.focus-on .pager i.on { background: var(--n-dot); }
@@ -1819,8 +1819,8 @@ body.nt-book :is(.fplay, .ffinish, .fstart):active { transform: translate(2px, 2
 .fnext { display: grid; text-align: left; line-height: 1.15; min-width: 0; }
 .fnext small { font-size: 12px; font-weight: 600; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* กล่องโน้ต: การ์ดเรียบ (ธีมสมุดเท่านั้นเป็นกระดาษมีเส้นบรรทัด + เส้นกั้นหน้า) — เต็มที่ว่างที่เหลือ ล่างจางหาย */
-.fpaper { flex: 1; min-height: 60px; border-radius: 18px 18px 0 0; margin: 0 -2px calc(-16px - var(--safe-b)); padding: 12px 16px; color: var(--n-paper-ink); overflow: hidden; position: relative; display: flex; flex-direction: column;
-  background: var(--n-paper); -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }
+.fpaper { flex: 1; min-height: 60px; border-radius: 18px 18px 0 0; margin: 0 -2px calc(-16px - var(--safe-b)); color: var(--n-paper-ink); overflow: hidden; position: relative; display: flex; flex-direction: column;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }
 body.nt-book .fpaper { padding-left: 30px; background: linear-gradient(90deg, transparent 20px, var(--n-margin) 20px 21.5px, transparent 21.5px), repeating-linear-gradient(180deg, var(--n-paper) 0 27px, var(--n-paper-line) 27px 28px); }
 body.nt-book .fpaper { border: 2px solid #0B1B4D; border-bottom: 0; box-shadow: none; }
 .fpaper header { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: var(--n-paper-sub); height: 28px; }
@@ -3177,7 +3177,7 @@ body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-colo
 body:not(.wall-on) #wall, body.wall-on #stage { visibility: hidden; }
 body:has(#page:not([hidden])) #wall { visibility: hidden; }
 body:has(#sheet.dragging) #wall { transition: none; }
-body.wall-on #note-chip, body.wall-on #note-pager, body.wall-on #note-peek, body.wall-on #note-add, body.wall-on #note-clock, body.wall-on #note-lib { display: none; }
+body.wall-on #note-chip, body.wall-on #note-pager, body.wall-on #note-peek, body.wall-on #note-add, body.wall-on #note-acts, body.wall-on #note-lib { display: none; }
 /* ปุ่มที่ 2 ของหน้าโน้ต: คลังโน้ต */
 #note-lib { left: 66px; top: calc(12px + var(--safe-t)); width: auto; height: 44px; border-radius: 22px; padding: 0 14px 0 11px; display: flex; align-items: center; gap: 6px; font: 700 14px var(--disp); color: var(--ink); }
 #note-lib svg { width: 19px; height: 19px; }
@@ -3821,7 +3821,7 @@ details.more-fields[open] summary::before { transform: rotate(45deg) translate(-
   #stage, #wall { left: calc(50% - var(--half)); right: calc(50% - var(--half)); }
   .nrow { left: 0; right: 0; }
   #note-back { left: calc(50% - var(--half) + 16px); }
-  #note-hand, #note-clock { right: calc(50% - var(--half) + 16px); }
+  #note-hand, #note-acts { right: calc(50% - var(--half) + 16px); }
   .subjchip { left: calc(50% - var(--half) + 70px); }
   .pager { right: calc(50% - var(--half) + 12px); }
   #note-add { right: calc(50% - var(--half) + 16px); }
@@ -3881,7 +3881,7 @@ html[data-size="tablet"] #nav { width: min(calc(var(--app-w) - var(--gutter) * 2
   html[data-size="tablet"] #note-lib { left: calc(var(--col-l) + 66px); }
   html[data-size="tablet"] .subjchip { left: calc(var(--col-l) + 70px); }
   html[data-size="tablet"] body.note-mode.has-lib:not(.wall-on) .subjchip { left: calc(var(--col-l) + 152px); }
-  html[data-size="tablet"] :is(#note-hand, #note-clock, #note-add) { right: calc(var(--col-r) + 16px); }
+  html[data-size="tablet"] :is(#note-hand, #note-acts, #note-add) { right: calc(var(--col-r) + 16px); }
   html[data-size="tablet"] .pager { right: calc(var(--col-r) + 12px); }
   /* เมนูอยู่ซ้ายแล้ว ล่างจอไม่มีอะไรลอยทับ → เว้นท้ายรายการแค่พอหายใจ */
   html[data-size="tablet"] .pane-home { padding-bottom: calc(40px + var(--safe-b)); }
@@ -4003,7 +4003,7 @@ body.note-mode.has-lib:not(.wall-on):not(.nt-book) #note-lib { border-radius: 0 
 body.note-mode.has-lib:not(.wall-on):not(.nt-book) #note-lib::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 1px; background: currentColor; opacity: .18; }
 body.note-mode.focus-on.has-lib:not(.wall-on):not(.nt-book) :is(#note-back, #note-lib) { box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 6px 18px -10px rgba(0,0,0,.45); } /* ต่อกันเป็นแคปซูล: ไม่ใส่ขอบในรอบตัว (จะเห็นเส้นคู่ตรงรอยต่อ) */
 /* แก้ว: พื้นของธีมโปร่งขึ้น + เบลอแรงขึ้น + ขอบสะท้อนแสง (ธีมสมุดลายเส้นการ์ตูนคงเดิม) */
-body.note-mode.focus-on:not(.nt-book) :is(#note-back, #note-lib, #note-hand, #note-clock, #note-chip) {
+body.note-mode.focus-on:not(.nt-book) :is(#note-back, #note-lib, #note-hand, #note-share, #note-clock, #note-chip) {
   background: color-mix(in srgb, var(--n-chrome) 72%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.8); backdrop-filter: blur(18px) saturate(1.8);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 0 0 1px rgba(255,255,255,.3), 0 6px 18px -10px rgba(0,0,0,.45); }
@@ -4072,7 +4072,7 @@ body:not(.nt-book) .ffinish { background-image: linear-gradient(180deg, rgba(255
 /* ---- ตั้งค่า "เพิ่มความเปรียบต่าง" (iPhone ส่งค่านี้ให้เว็บได้): แก้วทุกชิ้น → ทึบ ขอบเข้ม ---- */
 @media (prefers-contrast: more) {
   html #nav, html .kp-back, html .kp-edit, html .rm-cover .rm-hbtn, html .rm-cover .rm-set,
-  html body.note-mode.focus-on :is(#note-back, #note-lib, #note-hand, #note-clock, #note-chip) {
+  html body.note-mode.focus-on :is(#note-back, #note-lib, #note-hand, #note-share, #note-clock, #note-chip) {
     background: #fff; color: #0B1B4D; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1.5px #0B1B4D; }
   html #nav::after { display: none; }
   html #nav a { color: #0B1B4D; text-shadow: none; } html #nav a svg { filter: none; }
@@ -5424,7 +5424,7 @@ html[data-size="tablet"] body.note-mode #note-peek { font-size: 16px; }
 /* ---- 0.53.63 เจ้าของ: แถบบนหน้าโน้ต "ปรับให้ชัด อย่าตามสีเกินไป ให้เห็นข้อความชัดขึ้น"
    เดิม (ธีมรูปถ่าย/กลางคืน): ขาวโปร่ง 16% + เบลอแบบเร่งสี (saturate 1.8) → ปุ่มกลายเป็นสีแดงตามพื้น ตัวหนังสือขาวจม
    ตอนนี้: แก้วขาวขุ่นเกือบทึบ ไม่เร่งสี (แก้วไม่ย้อมสีตามที่เจ้าของวางไว้) · ตัวหนังสือกรมท่า อ่านชัดบนพื้นทุกสี */
-body.note-mode.focus-on:not(.nt-book) :is(#note-back, #note-lib, #note-hand, #note-clock, #note-chip) {
+body.note-mode.focus-on:not(.nt-book) :is(#note-back, #note-lib, #note-hand, #note-share, #note-clock, #note-chip) {
   background: rgba(255,255,255,.9); color: #0B1B4D; border-color: rgba(255,255,255,.95);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: 0 6px 18px -8px rgba(0,0,0,.38), inset 0 0 0 1px rgba(11,27,77,.06); }
@@ -6965,7 +6965,7 @@ body:has(#study) #toast#toast { left: 50%; } /* ห้องอ่านคล�
 .sj-off button { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 40px; padding: 0 14px 0 10px; border-radius: 12px; background: #F1F4FA; color: #3D4A6B; font: 600 14px var(--disp); overflow-wrap: anywhere; text-align: left; }
 .sj-off button span { flex: none; display: grid; color: var(--c); } .sj-off button svg { width: 16px; height: 16px; stroke-width: 2.8; } .sj-off button:active { background: #E1E8F5; }
 /* นาฬิกาเตือน: พื้นขาวทึบ ไอคอนฟ้า เห็นชัดทุกธีม · ตั้งแล้ว = เวลา + นับถอยหลัง */
-body.note-mode #note-clock#note-clock { background: #fff; color: #0B1B4D; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px rgba(11,27,77,.08), 0 6px 16px -8px rgba(11,27,77,.45); }
+body.note-mode :is(#note-clock#note-clock, #note-share#note-share) { background: #fff; color: #0B1B4D; border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px rgba(11,27,77,.08), 0 6px 16px -8px rgba(11,27,77,.45); }
 #note-clock .nc-i { display: grid; place-items: center; color: #0A6CF1; } #note-clock .nc-i svg { width: 24px; height: 24px; display: block; }
 #note-clock.set { width: auto; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 9px; border-radius: 22px; } #note-clock.set[hidden] { display: none; } #note-clock.set .nc-i svg { width: 28px; height: 28px; }
 #note-clock .nc-t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; } #note-clock .nc-t small { font: 600 12px/1.2 var(--disp); color: #0A5BCB; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -7158,7 +7158,7 @@ html.theme-swap::view-transition-new(root) { z-index: 1; -webkit-mask-image: rad
 button.ch-rdrow { width: 100%; text-align: left; border-radius: 14px; } button.ch-rdrow:active { background: #EEF2F9; } .chx-by { flex: none; border-radius: 50%; } button:is(.chx-by, .ch-av, .rm-ownchip) { transition: scale .15s cubic-bezier(.2,.8,.2,1); } button:is(.chx-by, .ch-av, .rm-ownchip):active { scale: .94; }
 /* ---- 0.57.33 รายละเอียดงาน: ลากแผ่นขึ้น = เต็มจอ · ครึ่งจอ/เต็มจอมีป้ายบอกทาง · ลากแล้วตัวหนังสือไม่โดนคลุม ---- */
 #sheet, #note-ui { -webkit-user-select: none; user-select: none; } #sheet :is(input, textarea) { -webkit-user-select: text; user-select: text; }
-body.note-mode.focus-on #sheet:is(.detail, [data-snap="mid"]) .pane-note { padding-top: 42px; } body.note-mode #sheet:is(.detail, [data-snap="mid"]):not(.dragging) .grab .hint { opacity: 1; }
+body.note-mode #sheet:is(.detail, [data-snap="mid"]):not(.dragging) .grab .hint { opacity: 1; }
 body.note-mode #sheet.full .pane-note.fit { height: calc(var(--pane-vis, var(--low)) - 34px - var(--safe-t)); }
 body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: rgba(11,18,40,.62); color: #fff; border-radius: 999px; bottom: calc(var(--sheet-vis) + 12px); }
 /* ---- 0.57.34 แผ่นงานเต็มจอ: รายละเอียดงานใต้โน้ต (โผล่เฉพาะตอนดึงแผ่นขึ้น) · สีตามธีมโน้ต --n-* ---- */
@@ -7513,7 +7513,7 @@ body.focus-on.nt-clean.nv-a #stage .nitem.sticky, body.focus-on.nt-clean.nv-a #s
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { padding-top: calc(84px + var(--safe-t)); padding-bottom: 70px; }
 body.focus-on.nt-clean.nv-a #stage .nitem.nblank { --nb-bg: transparent; }
 body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nempty { padding-top: calc(70px + var(--safe-t)); padding-bottom: 54px; }
-body.note-mode.nt-clean.nv-a.focus-on :is(#note-back, #note-lib, #note-clock, #note-chip) { background: rgba(14,16,24,.42); color: #fff; border-color: rgba(255,255,255,.14); }
+body.note-mode.nt-clean.nv-a.focus-on :is(#note-back, #note-lib, #note-share, #note-clock, #note-chip) { background: rgba(14,16,24,.42); color: #fff; border-color: rgba(255,255,255,.14); }
 body.note-mode.nt-clean.nv-a.focus-on .pager i { background: rgba(255,255,255,.4); } body.note-mode.nt-clean.nv-a.focus-on .pager i.on { background: #fff; }
 body.note-mode.nt-clean.nv-a.focus-on .peek { display: none; }
 body:is(.note-mode, .mid-note).nt-clean.nv-a.focus-on #sheet { border-radius: 30px 30px 0 0; box-shadow: 0 -10px 30px -16px rgba(0,0,0,.35); }
@@ -7542,7 +7542,7 @@ body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-2 { background: transpare
 /* แผ่นล่าง: ชื่องานใหญ่ขึ้นนิด */
 body.nt-clean.nv-a .fpane .ft h2 { font-size: 27px; }
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntag { display: none; }
-body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-clock) { background: #fff; color: #16123A; border-color: transparent; }
+body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-share, #note-clock) { background: #fff; color: #16123A; border-color: transparent; }
 body.note-mode.nt-clean.nv-a.nv-lite.focus-on .pager i { background: rgba(22,18,58,.2); } body.note-mode.nt-clean.nv-a.nv-lite.focus-on .pager i.on { background: #16123A; }
 body.focus-on.nt-clean.nv-a.nv-lite .nsegs i { background: rgba(22,18,58,.16); } body.focus-on.nt-clean.nv-a.nv-lite .nsegs i.on { background: #16123A; }
 body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { justify-content: flex-start; }
@@ -7566,7 +7566,7 @@ body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { font-size: 18px; l
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntag { display: flex; top: calc(84px + var(--safe-t)); bottom: auto; left: 28px; padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #8A86A6; font: 500 13px var(--disp); }
 body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-1 { background: #16123A; color: #fff; box-shadow: 0 0 0 10px #F3F0FB; }
 body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nemp-2 { color: #16123A; }
-body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-clock) { background: #F3F2F8; box-shadow: none; }
+body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-share, #note-clock) { background: #F3F2F8; box-shadow: none; }
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { padding-right: 48px; }
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky .nw { display: inline-block; max-width: 100%; }
 body.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-l .ntxt { font-size: 32px; }
@@ -8051,7 +8051,6 @@ body.sk-on #toast#toast, body.sk-on .t-plate { top: calc(60px + var(--safe-t)); 
 /* รูปโน้ตเต็มจอ: เห็นทั้งใบ ช่องว่างรอบ ๆ = รูปเดิมเบลอ */
 .nblur { display: none; }
 body.focus-on.nt-clean.nv-a #stage .nitem.photo .nblur { display: block; position: absolute; inset: -40px; background: var(--src) center / cover; filter: blur(34px) brightness(.55) saturate(1.2); } body.focus-on.nt-clean.nv-a #stage .nitem.photo { overflow: hidden; background: #0E1018; }
-body.focus-on.nt-clean.nv-a #stage .nitem.photo .zoom { top: calc(66px + var(--safe-t)); bottom: 208px; } body.focus-on.nt-clean.nv-a #stage .nitem.photo img { object-fit: contain; }
 /* คลัง: การ์ดข้อความเห็นเนื้อโน้ต · ยังไม่มีโน้ต = เขียนได้เลย */
 .hb-cell.nt, .hb-cell.wr { flex-direction: column; gap: 6px; } .hb-cell.nt { justify-content: flex-start; align-items: stretch; text-align: left; padding: 12px 9px; } .hb-cell.nt span { -webkit-line-clamp: 3; font-size: 13.5px; } .hb-cell.nt.sm span { font-size: 12px; }
 .hb-cell p { font: 500 11.5px/1.45 var(--disp); color: var(--kl-sub); white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
@@ -8145,3 +8144,56 @@ html[data-theme="dark"] .dv { --metal: #59627A; box-shadow: 0 0 0 var(--bz) #050
 /* ---- 0.96 โฟกัสของแป้นพิมพ์: ตัวหน้าต่างรับโฟกัสตอนเปิด ไม่ต้องมีกรอบ · การ์ด "รอยืนยัน" ต้องมี (กฎสีของการ์ดปิดกรอบไว้) ---- */
 [aria-modal="true"]:focus { outline: 0; }
 body[data-rv] .rm-card.pending:focus-visible, .rm-card.pending:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+/* ==== 0.98 หน้าโน้ตเต็มจอ: รูปชิดขอบจอพอดี สูงตามสัดส่วนของรูปเอง · แผ่นหุบลงได้อีกขั้น · ปุ่มแชร์ ====
+   --see = ขอบบนของแผ่นตอนนี้ · --see0 = ตอนแผ่นอยู่ปกติ (home.js setLowVar) · --y = รูปเริ่มตรงไหน (100% = ความสูงของรูปเอง):
+   รูปเตี้ย = กลางที่ว่าง · รูปสูง = ชิดแผ่น (ซ่อนใต้มุมโค้งของแผ่น 26px) · สูงกว่าที่ว่าง = เริ่มจากขอบบน ดึงแผ่นลงแล้วเห็นต่อ */
+.nph { position: absolute; inset: 0; }
+body.focus-on.nt-clean.nv-a .nrow { top: 0; bottom: 0; height: auto; }
+body.focus-on.nt-clean.nv-a #stage .nph { --top: calc(66px + var(--safe-t)); --lap: 26px;
+  --y: max(0px, min(calc(var(--see, 60vh) + var(--lap) - 100%), calc((var(--see, 60vh) + var(--top) - 100%) / 2)));
+  inset: 0 0 auto; margin: 0 auto; transform: translateY(var(--y)); transition: transform .34s cubic-bezier(.2,.8,.2,1); }
+body.focus-on.nt-clean.nv-a #stage .nph .zoom { position: relative; inset: auto; width: 100%; }
+body.focus-on.nt-clean.nv-a #stage .nph :is(img, canvas) { width: 100%; height: auto; object-fit: fill; }
+body.focus-on.nt-clean.nv-a #stage .nitem .nph :is(.ntag, .nexp) { --b: max(12px, calc(100% + var(--y) - var(--see, 60vh) + 12px)); top: auto; bottom: var(--b); height: 34px; box-sizing: border-box; pointer-events: none; transition: bottom .34s cubic-bezier(.2,.8,.2,1); }
+body.tucked.focus-on.nt-clean.nv-a #stage .nph { --lap: 0px; } /* แผ่นหุบ = ตั้งใจดูรูป: ขอบล่างของรูปชนแผ่นพอดี ไม่ซ่อน */
+html[data-size="tablet"] body.focus-on.nt-clean.nv-a #stage .nph { --lap: 0px; width: clamp(260px, calc(var(--see, 60vh) * var(--ar, 9)), 100%); transition: transform .34s cubic-bezier(.2,.8,.2,1), width .34s cubic-bezier(.2,.8,.2,1); }
+/* แถบเวลา/ปุ่มบนอ่านออกเมื่อรูปสว่างขึ้นไปถึงขอบบน */
+body.focus-on.nt-clean.nv-a #stage .nitem.photo::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(84px + var(--safe-t)); pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,0)); }
+/* โน้ตข้อความ/ยังไม่มีโน้ต: จัดในที่ว่างเหนือแผ่นจริง ๆ (เดิมนับแถบเวลาซ้ำ ข้อความเลยไปอยู่หลังแผ่น) */
+body.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt { flex: none; height: var(--see0); padding-bottom: 28px; }
+body.tucked.focus-on.nt-clean.nv-a #stage .nitem.sticky .ntxt.clip { height: var(--see); }
+body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nempty { position: absolute; inset: 0 0 auto; height: var(--see0); box-sizing: border-box; padding: calc(56px + var(--safe-t)) 24px 0; }
+/* แผ่นหุบ: เหลือชื่องาน · ของที่เลยขอบจอกดไม่โดนและ Tab ไปไม่ถึง */
+.fpane > :not(.fhead) { transition: opacity .2s, visibility 0s; } body.tucked .fpane > :not(.fhead) { opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
+/* ปุ่มมุมขวาบน: แชร์ + นาฬิกา อยู่กล่องเดียว */
+#note-acts > .fab.fab { position: relative; inset: auto; flex: none; } #note-acts #note-share { color: #0B1B4D; } #note-share svg { width: 20px; height: 20px; }
+@media (max-width: 349px) { body.clk-on #note-lib span { display: none; } body.clk-on #note-lib#note-lib { width: 44px; padding: 0; justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { body.focus-on.nt-clean.nv-a #stage .nph, body.focus-on.nt-clean.nv-a #stage .nitem .nph :is(.ntag, .nexp), .fpane > :not(.fhead) { transition: none; } }
+/* ---- 0.98 หน้ารายละเอียดงาน (เจ้าของ: "ปรับหน้านี้หน่อย"): เดิมกล่องซ้อนสามชั้น + ที่ว่างโล่งเหนือชื่อ
+   → ชื่ออยู่ใต้ที่จับเลย · โน้ต รายละเอียด รูป เป็นคนละกลุ่มบนพื้นแผ่น · รายละเอียด = รายการเดียวมีเส้นคั่น · รูปสูงตามสัดส่วนจริง ---- */
+.fp-card { flex: 1 0 auto; padding: 12px 16px; border-radius: 18px 18px 0 0; background: var(--n-paper); } .pane-note.fit .fp-card { border-radius: 18px; padding-bottom: 14px; }
+.pane-note.fit .fmore { margin-top: 20px; gap: 10px; } .fmore h3 { margin: 0 4px; font-size: 15.5px; } .fmore > .fd-pics + *, .fmore > .fd-done + h3 { margin-top: 12px; }
+.fd-list { display: block; border-radius: 18px; background: var(--n-paper); overflow: hidden; }
+.fd-row { min-height: 62px; padding: 9px 12px 9px 14px; border-radius: 0; background: none; position: relative; } button.fd-row:active { scale: none; background: var(--n-tool); }
+.fd-row + .fd-row::before { content: ""; position: absolute; left: 65px; right: 0; top: 0; height: 1px; background: var(--fd-line, rgba(11,27,77,.09)); }
+.fd-row > :is(.fd-ic, .badge) { flex: none; width: 38px; height: 38px; border-radius: 12px; margin: 0; } .fd-ic { background: var(--n-tool); } .fd-ic svg { width: 21px; height: 21px; }
+.fd-row.urgent .fd-ic { background: color-mix(in srgb, var(--n-urgent) 13%, transparent); color: var(--n-urgent); }
+.fd-tx b { font-weight: 600; } .fd-row.urgent .fd-tx span { font-weight: 600; }
+.fd-done { margin-top: 2px; min-height: 56px; }
+.fd-pics { display: block; } .fd-pics.many { columns: 2; column-gap: 8px; } html[data-size="tablet"] .fd-pics.many { columns: 3; } html[data-size="tablet"] .fd-pics:not(.many) { width: min(520px, 100%); }
+.fd-pics > * { display: block; aspect-ratio: auto; break-inside: avoid; margin: 0 0 8px; } .fd-pic img { height: auto; max-height: 132vw; object-position: top; } html[data-size="tablet"] .fd-pic img { max-height: 70vh; }
+.fd-page { outline: 1px solid rgba(11,27,77,.12); outline-offset: -1px; } .fd-page .nitem { position: relative; height: auto !important; } .fd-page .nph { position: relative; inset: auto; } .fd-page .nitem :is(.zoom, canvas) { position: relative; inset: auto; height: auto; }
+#sheet.detail .fpane .ft h2 { -webkit-line-clamp: 3; }
+/* ---- 0.98 หน้าตั้งเตือน: ชิดซ้ายแนวเดียวกับหัวข้อ · ไมค์อยู่ในกล่องของตัวเอง · ปุ่มลัด 2 แถวเท่ากัน บอกเวลาจริง ---- */
+.tr-box { text-align: left; display: flex; flex-direction: column; gap: 12px; } .tr-box > * { margin: 0; }
+.tr-sub { margin-top: -10px; font-size: 16px; }
+.tr-kinds { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 0; overflow: visible; } .tr-kinds .qchip { width: 100%; padding: 0 2px; justify-content: center; text-align: center; white-space: nowrap; }
+.tr-cur { justify-content: flex-start; gap: 10px; min-height: 54px; padding: 6px 6px 6px 14px; border-radius: 16px; background: var(--blue-light); } .tr-cur i { flex: none; display: grid; color: var(--blue); } .tr-cur i svg { width: 21px; height: 21px; } .tr-cur span { flex: 1; min-width: 0; font-size: 15.5px; line-height: 1.3; } .tr-cur small { display: block; font: 500 13px var(--disp); color: var(--text-2); } .tr-cur b { font-weight: 700; } .tr-cur button { flex: none; min-height: 44px; padding: 0 12px; }
+.tr-talk { display: flex; flex-direction: column; align-items: center; padding: 40px 16px 16px; border-radius: 22px; background: var(--surface); text-align: center; }
+.tr-mic { width: 84px; height: 84px; margin: 0 0 30px; } .tr-mic svg { width: 36px; height: 36px; } .tr-st { font-weight: 500; } .tr-heard { min-height: 0; margin: 0; } .tr-heard b { display: block; margin-top: 4px; font-size: 26px; }
+.tr-ex { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .tr-ex button { height: auto; min-height: 58px; padding: 7px 14px; border-radius: 16px; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 1px; } .tr-ex b { font: 600 16px/1.3 var(--disp); } .tr-ex small { font: 500 13.5px/1.3 var(--disp); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tr-type { align-items: stretch; } .tr-type .btn { min-height: 54px; border-radius: 16px; } @media (min-width: 700px) { .tr-ex { grid-template-columns: repeat(4, 1fr); } }
+.tr-set { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 16px 22px; border-radius: 22px; background: var(--surface); text-align: center; } .tr-okic { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--blue); color: #fff; margin-bottom: 6px; } .tr-okic svg { width: 28px; height: 28px; }
+.tr-ok { display: block; margin: 0; padding: 0; background: none; color: var(--ink); } .tr-ok small { display: block; font: 500 15px var(--disp); color: var(--text-2); } .tr-ok b { display: block; font: 700 30px/1.25 var(--disp); font-variant-numeric: tabular-nums; } .tr-set .tr-heard b { margin: 0; font: 500 15px var(--disp); color: var(--text-2); }
+.tr-link { margin: 0 auto; } .tr-box > .tr-st:empty { display: none; }
+@media (max-height: 700px) { .tr-box { gap: 10px; } .tr-talk { padding: 34px 14px 12px; } .tr-mic { width: 68px; height: 68px; margin-bottom: 26px; } .tr-mic svg { width: 30px; height: 30px; } .tr-ex button { min-height: 52px; } }

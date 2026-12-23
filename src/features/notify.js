@@ -4,7 +4,7 @@
 //   เปิด/ปิด = ของเครื่องนี้: ขออนุญาต → pushManager.subscribe (กุญแจจาก push_public_key) → push_subscribe (เขตเวลา)
 //   เซิร์ฟเวอร์ (supabase/functions/push-reminders) เช็กทุก 5 นาที → ถึงเวลาเตือนรายงานที่ตั้งไว้ = ส่ง · แจ้งเตือนของห้อง
 //   iPhone ต้องเพิ่มลงหน้าจอโฮมก่อน (iOS 16.4+)
-import { h, put, toast, openModal, whileBusy, floatLabel } from '../ui/kit.js';
+import { h, ic, put, toast, openModal, whileBusy, floatLabel } from '../ui/kit.js';
 import { app, S } from './shared.js';
 import { parseRemind } from '../domain/remind-parse.js';
 import { QUICK_TYPES } from '../domain/tasks.js';
@@ -223,7 +223,7 @@ export function whenLabel(d, now = new Date(), short = false) {
   if (days < 7) return `${DOW[d.getDay()]} ${hm(d)}`;
   return `${d.getDate()} ${['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][d.getMonth()]} ${hm(d)}`;
 }
-const EXAMPLES = ['2 ทุ่ม', 'อีก 30 นาที', 'พรุ่งนี้เช้า', 'ก่อนนอน'];
+const EXAMPLES = ['อีก 30 นาที', '2 ทุ่ม', 'ก่อนนอน', 'พรุ่งนี้เช้า'];
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
 const MIC_ERR = { 'not-allowed': 'ยังไม่ได้อนุญาตไมโครโฟน · พิมพ์แทนได้เลย', 'service-not-allowed': 'ยังไม่ได้อนุญาตไมโครโฟน · พิมพ์แทนได้เลย',
   'no-speech': 'ไม่ได้ยินเสียง · แตะไมค์แล้วพูดอีกครั้ง', 'audio-capture': 'ไม่พบไมโครโฟน · พิมพ์แทนได้เลย', network: 'ฟังเสียงต้องต่อเน็ต · พิมพ์แทนได้เลย' };
@@ -254,19 +254,21 @@ export function taskRemindModal(t) {
     if (gesture && !notifyOn() && support() === 'ok' && app.cloud?.user()) { try { await enable(); } catch {} }
     showDone(r.at);
   }
+  const head = x => { const b = body.closest('.modal')?.querySelector('.mhead h2'); if (b) b.textContent = x; };
   function showDone(at) {
     const on = notifyOn(), ok = support() === 'ok';
     const turnOn = h('button.btn.primary.full', { id: 'tr-enable', onclick: async () => {
       try { await enable(); toast('เปิดการแจ้งเตือนแล้ว'); api?.close(true); } catch (e) { say(e.offline ? 'ต้องต่อเน็ตก่อน' : e.message, true); }
     } }, 'เปิดการแจ้งเตือนให้เด้ง');
+    head('ตั้งเตือนแล้ว');
     put(body,
       h('p.tr-sub', t.title),
-      heard,
-      h('p.tr-ok', { id: 'tr-ok' }, `✓ จะเตือน ${whenLabel(at)}`),
+      h('div.tr-set', h('span.tr-okic', { 'aria-hidden': 'true', html: ic('bell') }),
+        h('p.tr-ok', { id: 'tr-ok' }, h('small', 'จะเตือน '), h('b', whenLabel(at))), heard),
       on ? h('button.btn.primary.full', { id: 'tr-done', onclick: () => api?.close(true) }, 'เรียบร้อย')
         : ok ? turnOn : h('p.nwarn.tr-warn', support() === 'ios-install' ? MSG['ios-install'] + ' แล้วเปิดการแจ้งเตือนที่ หน้าฉัน › ตั้งค่า' : MSG[support()]),
       st,
-      h('button.tr-link', { type: 'button', onclick: () => { done = false; paint(); listen(); } }, 'บอกเวลาใหม่'));
+      h('button.tr-link', { type: 'button', onclick: () => { done = false; head('จะให้เตือนตอนไหน'); paint(); listen(); } }, 'บอกเวลาใหม่'));
     say('');
   }
   function listen() {
@@ -300,10 +302,11 @@ export function taskRemindModal(t) {
     put(body,
       h('p.tr-sub', t.title),
       kinds(),
-      cur ? h('div.tr-cur', h('span', `ตอนนี้จะเตือน ${whenLabel(cur)}`), h('button', { type: 'button', id: 'tr-clear', onclick: async () => {
+      cur ? h('div.tr-cur', h('i', { 'aria-hidden': 'true', html: ic('bell') }), h('span', h('small', 'ตอนนี้จะเตือน '), h('b', whenLabel(cur))), h('button', { type: 'button', id: 'tr-clear', onclick: async () => {
         stop(); await app.store.patchTask(t.id, { remind_at: null }); api?.close(true); app.sync?.syncNow?.(); toast('ยกเลิกเตือนงานนี้แล้ว'); } }, 'ไม่เตือนงานนี้')) : '',
-      mic, st, heard,
-      h('div.tr-ex', EXAMPLES.map(x => h('button', { type: 'button', onclick: () => apply(x, true) }, x))),
+      h('div.tr-talk', mic, st, heard),
+      // 0.98 ปุ่มลัดบอกเวลาจริงที่จะตั้ง (เช่น แตะ "2 ทุ่ม" ตอนสี่ทุ่ม = พรุ่งนี้)
+      h('div.tr-ex', EXAMPLES.map(x => { const at = parseRemind(x).at; return h('button', { type: 'button', onclick: () => apply(x, true) }, h('b', x), at ? h('small', whenLabel(at)) : ''); })),
       h('div.tr-type', floatLabel(input, 'หรือพิมพ์เวลาเตือน'), h('button.btn.primary', { type: 'button', id: 'tr-set', onclick: () => apply(input.value, true) }, 'ตั้ง')));
   }
   paint();

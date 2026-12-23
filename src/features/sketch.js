@@ -2134,7 +2134,7 @@ export function pageNoteEl(a, tilt, count) {
   if (!p || !b) return h('div.nitem.sticky.' + tilt, 'หน้านี้ถูกลบออกจากสมุดแล้ว');
   const f = bookFace(b), n = app.store.pagesOf(b.id).findIndex(x => x.id === p.id) + 1;
   const cv = thumb(p, 640);
-  return h('div.nitem.page.' + tilt, { 'data-page': p.id },
+  return h('div.nitem.page.' + tilt, { 'data-page': p.id }, h('div.nph', { style: { '--ar': (cv.width / cv.height || 1).toFixed(4) } },
     h('button.zoom', { 'aria-label': `เปิด ${f.title} หน้า ${n} เขียนต่อ`, onclick: () => openSketch(b.id, p.id, cv, { stay: true }) }, cv),
-    h('span.ntag', { html: si('pen') }, `สมุด${f.title} · หน้า ${n}`, count || ''));
+    h('span.ntag', { html: si('pen') }, `สมุด${f.title} · หน้า ${n}`, count || '')));
 }
