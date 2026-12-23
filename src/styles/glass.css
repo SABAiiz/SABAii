@@ -3673,10 +3673,10 @@ html:has(#page:not([hidden])) body > :is(#stage, #sheet, #stage-dim, #note-ui) {
 .mseg, .rm-seg, .seg3 { background: rgba(3,8,24,.34) !important; box-shadow: var(--dent); }
 /* ---- ลอยทับเนื้อหา = กระจกเบลอจริง ---- */
 .modal, .confirm .cbox, .ch-mlist, .ch-mbar, #toast, .t-plate, .blm-bg.dg, .dg, .popover, .menu, .fab, #note-peek, .hb-search, .kp-back, .kp-edit, .kp-top button, .rm-shmenu, .nz-menu, .pmenu, .tr-card { background: var(--gf) !important; box-shadow: var(--rim), 0 24px 50px -20px rgba(0,0,0,.9) !important; -webkit-backdrop-filter: var(--gblur); backdrop-filter: var(--gblur); }
-.hb-search { --gfc: rgba(22,35,71,.66); } .modal { --gfc: rgba(30,51,104,.72); } .mscrim { background: rgba(2,5,16,.5); }
+.hb-search { background: linear-gradient(158deg, rgba(255,255,255,.1) 0%, rgba(255,255,255,.03) 40%, rgba(255,255,255,.05) 100%), rgba(22,35,71,.82) !important; } /* 0.94.1 ลอยทับรูป: พื้นหนาพอให้อ่านออกแม้รูปขาว (ตั้ง --gfc ตรงนี้ไม่มีผล --gf คิดค่าเสร็จที่ :root แล้ว) */ .modal { --gfc: rgba(30,51,104,.72); } .mscrim { background: rgba(2,5,16,.5); }
 #nav > .nav-glass { background: linear-gradient(170deg, rgba(255,255,255,.17) 0%, rgba(255,255,255,.04) 46%, rgba(255,255,255,.1) 100%), rgba(30,55,113,.3); box-shadow: var(--rim), 0 14px 28px -18px rgba(0,0,0,.8); }
-#nav.lg-on:not(.away) > .nav-glass { -webkit-backdrop-filter: var(--lg) blur(14px) saturate(1.5) brightness(.46); backdrop-filter: var(--lg) blur(14px) saturate(1.5) brightness(.46); }
-#nav:not(.lg-on) > .nav-glass { -webkit-backdrop-filter: blur(16px) saturate(1.5) brightness(.46); backdrop-filter: blur(16px) saturate(1.5) brightness(.46); } /* 0.88 หรี่ของข้างหลัง: ใสแต่ตัวหนังสือขาวอ่านออกแม้ข้างใต้เป็นรูปขาว */
+#nav.lg-on:not(.away) > .nav-glass { -webkit-backdrop-filter: var(--lg) blur(14px) saturate(1.5) brightness(.38); backdrop-filter: var(--lg) blur(14px) saturate(1.5) brightness(.38); }
+#nav:not(.lg-on) > .nav-glass { -webkit-backdrop-filter: blur(16px) saturate(1.5) brightness(.38); backdrop-filter: blur(16px) saturate(1.5) brightness(.38); } /* 0.88 หรี่ของข้างหลัง: ใสแต่ตัวหนังสือขาวอ่านออกแม้ข้างใต้เป็นรูปขาว */
 #chat .ch-top, #chat .ch-tabs, #chat .ch-compose { background: rgba(26,46,95,.5); -webkit-backdrop-filter: var(--gblur); backdrop-filter: var(--gblur); border-color: rgba(255,255,255,.08); }
 #chat .ch-bub:not(.me) { box-shadow: var(--rim-s); }
 body.note-mode:not(.nt-photo):not(.nt-night):not(.nt-book) #sheet:not(.full) { background: linear-gradient(170deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,.03) 200px), rgba(26,42,86,.74); -webkit-backdrop-filter: var(--gblur); backdrop-filter: var(--gblur); box-shadow: inset 0 1px 0 rgba(255,255,255,.34), 0 -20px 40px -20px rgba(0,0,0,.8); }
@@ -3688,7 +3688,7 @@ body.note-mode:not(.nt-photo):not(.nt-night):not(.nt-book) #sheet:not(.full) { b
 .ta-in { background: rgba(6,20,16,.5); box-shadow: var(--dent); }
 .rm-pk:not(.pk-cam) { box-shadow: var(--rim), var(--lift); }
 /* ---- เครื่องที่ปิดความโปร่งใส = พื้นทึบ อ่านง่าย ---- */
-@media (prefers-reduced-transparency: reduce) { :root { --gfc: #233970; --gblur: none; } .modal { --gfc: #21366C; } #sheet:not(.full) { background: #1D2744; } #chat .ch-top, #chat .ch-tabs, #chat .ch-compose { background: #1C356B; } }
+@media (prefers-reduced-transparency: reduce) { :root { --gfc: #233970; --gblur: none; } .hb-search { background: #233970 !important; } .modal { --gfc: #21366C; } #sheet:not(.full) { background: #1D2744; } #chat .ch-top, #chat .ch-tabs, #chat .ch-compose { background: #1C356B; } }
 /* 0.83.1 รายการในช่องเลือก (ชั้น · ประเภทงาน): เดิมพื้นขาว ตัวหนังสือขาว มองไม่เห็น → พื้นทึบเสมอ · บนคอมที่แต่งได้ = รายการขอบมน · มือถือใช้ตัวเลือกของเครื่อง */
 select option { background: #283D77; color: #E9EEF9; } select option:checked { background: #0A6CF1; color: #fff; }
 @supports (appearance: base-select) { @media (hover: hover) and (pointer: fine) {
