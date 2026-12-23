@@ -385,16 +385,21 @@ export function createStore(db, { now = () => new Date() } = {}) {
     try { data = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { throw new Error('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ SABAii'); }
     if (data?.app !== 'SABAii.com' || !Array.isArray(data.tasks)) throw new Error('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ SABAii');
     let added = 0, skipped = 0;
-    for (const sj of data.subjects || []) if (sj?.id && sj.name && !state.subjects.some(x => x.id === sj.id)) await putSubject(sj, false);
+    const back = async (table, v) => { await (db.restore ? db.restore(table, v) : db.put(table, v)); state[table].push(v); }; // 0.91 คงเวลาแก้เดิมไว้ ของใหม่กว่าบนคลาวด์ไม่โดนทับ
+    for (const sj of data.subjects || []) if (sj?.id && sj.name && !state.subjects.some(x => x.id === sj.id)) await back('subjects', sj);
     for (const t of data.tasks) {
       const here = t?.id && state.tasks.find(x => x.id === t.id);
-      if (t?.deleted_at) { if (t.id && t.title && !here) await putTask(t, false); continue; } // ลบไว้ตั้งแต่ก่อนสำรอง = ยังลบอยู่
+      if (t?.deleted_at) { if (t.id && t.title && !here) await back('tasks', t); continue; } // ลบไว้ตั้งแต่ก่อนสำรอง = ยังลบอยู่
       if (!t?.id || !t.title || (here && isLive(here))) { skipped++; continue; }
-      await putTask(here ? updateTask(here, { deleted_at: null }, iso()) : t, false); added++;
+      if (here) await putTask(updateTask(here, { deleted_at: null }, iso()), false); else await back('tasks', t);
+      added++;
     }
-    for (const n of data.notes || []) if (n?.id && n.task_id && !state.attachments.some(a => a.id === n.id)) await putAttachment(n);
-    for (const b of data.books || []) if (b?.id && !state.books.some(x => x.id === b.id)) await putBook(b, false);
-    for (const p of data.pages || []) if (p?.id && p.book_id && Array.isArray(p.strokes) && !state.pages.some(x => x.id === p.id)) { const v = { texts: [], imgs: [], ...p, back: true }; await db.put('pages', v); state.pages.push(v); }
+    for (const n of data.notes || []) if (n?.id && n.task_id && !state.attachments.some(a => a.id === n.id)) { await back('attachments', n); attachmentIndex = null; }
+    for (const b of data.books || []) if (b?.id && !state.books.some(x => x.id === b.id)) await back('books', b);
+    for (const p of data.pages || []) if (p?.id && p.book_id && Array.isArray(p.strokes) && !state.pages.some(x => x.id === p.id)) {
+      // 0.91 จุดเทียบ = ตัวในไฟล์สำรอง → หน้านี้ยังอยู่บนคลาวด์และใหม่กว่า ก็ใช้ของคลาวด์ (เดิมของเก่าในไฟล์ทับ) · ที่เขียนต่อหลังกู้ยังรวมไปด้วย
+      const v = { texts: [], imgs: [], ...p }, page = { ...v, back: true, body_base: pageBody(v), head_base: pageHead(v) }; await db.put('pages', page); state.pages.push(page);
+    }
     emit();
     return { added, skipped };
   }

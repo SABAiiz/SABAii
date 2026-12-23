@@ -67,13 +67,13 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     return old?.kind === 'text' ? { base: String(old.text ?? '') } : {};
   }
   /** เขียน/ลบแถว + คิวส่งพร้อมกัน (ธุรกรรมเดียวถ้าฐานรองรับ — แท็บอื่นจะไม่เห็นแถวใหม่ที่ยังไม่มีคิว) */
-  async function write(s, id, v) {
+  async function write(s, id, v, back) {
     const k = KIND[s], queued = k && !(s === 'prefs' && LOCAL_PREFS.has(id));
     if (k) touch(`${k}:${id}`);
     let r = v;
     if (queued && db.apply) {
       const base = k === 'attachment' ? await noteBase(`${k}:${id}`, id, v) : {};
-      await db.apply(s, id, v, `${k}:${id}`, { key: `${k}:${id}`, kind: k, id, at: iso(), ...base });
+      await db.apply(s, id, v, `${k}:${id}`, { key: `${k}:${id}`, kind: k, id, at: iso(), ...base, ...back });
       if (cloud.user()) schedule();
     } else {
       if (v) r = await db.put(s, v); else await db.del(s, id);
@@ -99,6 +99,12 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     // 0.53.65 เขียนเฉพาะในเครื่อง ไม่ส่งขึ้นคลาวด์ (ภาพย่อของรูปโน้ต — ภาพย่อมีเฉพาะในเครื่องอยู่แล้ว ดู wire())
     local: async (s, v) => { const r = await db.put(s, v); ping(); return r; },
     put(s, v) { return s === 'pages' ? writeLocalPage(v.id, v) : write(s, s === 'prefs' ? v.key : v.id, v); },
+    /** 0.91 แถวจากไฟล์สำรอง: คิวใช้เวลาแก้เดิมในไฟล์ ไม่ใช่ตอนนี้ → ของใหม่กว่าบนคลาวด์ไม่โดนของเก่าทับ (เดิมกู้ก่อนซิงก์ = ทับหมด)
+     *  back = บนคลาวด์ถูกลบไปแล้ว ให้เอากลับมา (ดู pullRow) */
+    restore(s, v) {
+      const at = Date.parse(v.updated_at || v.created_at);
+      return write(s, v.id, v, { at: new Date(Math.min(Number.isFinite(at) ? at : 0, now().getTime())).toISOString(), back: true });
+    },
     del(s, id) { return s === 'pages' ? writeLocalPage(id, null) : write(s, id, null); },
   };
 
@@ -190,6 +196,14 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     const table = TABLE[r.kind];
     if (!table || r.kind === 'page' || (r.kind === 'pref' && LOCAL_PREFS.has(r.id))) return null;
     const key = `${r.kind}:${r.id}`, pending = outbox.get(key), at = dirty.get(key) || pending?.at;
+    if (pending?.back && (r.deleted || r.data?.deleted_at)) { // 0.91 กู้จากไฟล์สำรอง แต่บนคลาวด์ถูกลบแล้ว → นับเป็นแก้ใหม่ จะได้ส่งกลับขึ้นไป
+      const mine = await dbValue(r.kind, r.id);
+      if (mine && !mine.deleted_at) {
+        const { back, ...entry } = pending, again = new Date(Math.max(now().getTime(), Date.parse(r.updated_at) + 1)).toISOString();
+        if (await db.apply(table, r.id, mine, key, { ...entry, at: again }, pending.at)) dirty.set(key, again);
+        return null;
+      }
+    }
     if (at) { const both = await mergeNote(r, key); if (both) return both; }
     if (at && Date.parse(at) > Date.parse(r.updated_at)) return null; // ในเครื่องแก้ทีหลัง (รวมแก้ระหว่างดึง) → เครื่องชนะ จะส่งขึ้นไปทับ
     const stamp = edits.get(key) || 0, mine = await dbValue(r.kind, r.id);

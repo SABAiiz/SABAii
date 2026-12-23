@@ -84,6 +84,7 @@ export function hubPhoto(el, path) {
   warmPhoto(path).finally(() => { let n = 0; const tick = () => { if (set() || ++n > 40 || !el.isConnected) { if (n > 40) el.classList.remove('ld-img'); return; } setTimeout(tick, 250); }; tick(); });
   return el;
 }
+const unsure = new Set(); // 0.91 การ์ดที่ส่งแล้วไม่ได้คำตอบ (เน็ตหลุดพอดี อาจถึงห้องแล้ว) → ส่งใหม่ต้องดูในห้องก่อน จะได้ไม่ซ้ำ
 const normT = t => String(t || '').toLowerCase().replace(/[\s\-–.,()/:]/g, '');
 /** ส่งงานเป็นการ์ดของห้อง · items: [{ title, subject, due, photo: { blob, small } | null, taskId }] → จำนวนที่เพิ่ม/ซ้ำ */
 export async function addCardsToRoom(roomId, items) {
@@ -94,7 +95,15 @@ export async function addCardsToRoom(roomId, items) {
   let added = 0, dup = 0, lastId = null;
   for (const raw of items) {
     const [title, more] = splitTitle(raw.title, 120), it = { ...raw, title, note: [more, raw.note].filter(Boolean).join('\n') }; // 0.91 ชื่อบนการ์ดได้ 120 ตัว ส่วนที่เกินไปอยู่ในรายละเอียด
-    const same = here?.cards.find(c => stateOf(c) !== 'hidden' && normT(c.title) && normT(c.title) === normT(it.title) && (c.due_date || '') === (it.due || ''));
+    const twin = c => stateOf(c) !== 'hidden' && normT(c.title) && normT(c.title) === normT(it.title) && (c.due_date || '') === (it.due || '');
+    const key = [roomId, normT(it.title), it.due || ''].join('|');
+    if (unsure.has(key)) {
+      const v = await call('room_view', { p_room: roomId }); if (!v) break;
+      unsure.delete(key);
+      const mine = v.cards?.find(c => c.mine && twin(c));
+      if (mine) { added++; lastId = mine.id; if (it.note) await saveNote(mine.id, it.note); if (it.taskId) await app.store.patchTask(it.taskId, { draft_key: 'room:' + mine.id }).catch(() => {}); continue; }
+    }
+    const same = here?.cards.find(twin);
     if (same) { // ห้องมีงานนี้แล้ว → ไม่เพิ่มซ้ำ · ผูกกับงานของฉัน · ยังรอยืนยัน = นับว่าเรายืนยันด้วย
       dup++;
       if (it.taskId) await app.store.patchTask(it.taskId, { draft_key: 'room:' + same.id }).catch(() => {});
@@ -104,11 +113,14 @@ export async function addCardsToRoom(roomId, items) {
     let photo = null, tint = null;
     if (it.photo) {
       try { [photo, tint] = await Promise.all([cloud().uploadRoomPhoto(roomId, it.photo.blob, it.photo.small), tintOf(it.photo.blob)]); photos.set(photo, URL.createObjectURL(it.photo.blob)); }
-      catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วส่งให้ห้องอีกครั้ง' : 'อัปโหลดรูปไม่สำเร็จ · ส่งการ์ดแบบไม่มีรูป'); }
+      catch (e) {
+        if (!it.taskId) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : 'อัปโหลดรูปไม่สำเร็จ ลองส่งอีกครั้ง'); break; } // 0.91 ไม่มีรูปนี้ในงานฉัน → ส่งต่อแบบไม่มีรูป = รูปหาย
+        toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วส่งให้ห้องอีกครั้ง' : 'อัปโหลดรูปไม่สำเร็จ · ส่งการ์ดแบบไม่มีรูป');
+      }
     }
     const id = await call('room_card_add', { p_room: roomId, p_title: it.title, p_subject: it.subject || null, p_due: it.due || null,
       p_source: kindOf(r) === 'class' ? (it.photo ? 'board' : it.src || 'teacher') : null, p_photo: photo, p_tint: tint });
-    if (!id) break;
+    if (!id) { unsure.add(key); break; }
     added++; lastId = id;
     if (it.note) await saveNote(id, it.note);
     if (it.taskId) await app.store.patchTask(it.taskId, { draft_key: 'room:' + id }).catch(() => {});

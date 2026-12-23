@@ -35,6 +35,7 @@ function fakeServer() {
           }
           return n;
         },
+        async items(list) { chk(); return list.map(({ kind, id }) => rows.get(`${uid}|${kind}|${id}`)).filter(Boolean).map(r => structuredClone(r)); },
         async upload(id, blob) { chk(); files.set(`${uid}/${id}`, blob); },
         async download(id) { chk(); const b = files.get(`${uid}/${id}`); if (!b) throw new Error('404'); return b; },
         async removeFiles(ids) { chk(); ids.forEach(id => files.delete(`${uid}/${id}`)); },
@@ -620,4 +621,34 @@ test('0.91 กู้จากไฟล์สำรองในเครื่อ
   await A.store.savePage({ ...p, strokes: [{ id: 'k1', t: 'pen', c: '#000', w: 3, p: [1, 2, .5] }] }, false); await A.sync.syncNow();
   const B = await device(srv.cloudFor('u1')); await B.store.restoreBackup(A.store.exportJSON()); await B.sync.syncNow(); await B.sync.syncNow(); await A.sync.syncNow();
   for (const d of [A, B]) { assert.deepEqual(d.store.pagesOf(b.id).map(x => x.id), [p.id]); assert.equal(d.store.pagesOf(b.id)[0].strokes.length, 1); assert.equal('back' in d.store.pagesOf(b.id)[0], false); }
+});
+test('0.91 กู้ไฟล์เก่าในเครื่องใหม่ก่อนซิงก์: ของที่แก้หลังสำรองบนคลาวด์ไม่โดนของเก่าทับ รูปในสมุดอยู่ครบ', async () => {
+  const srv = fakeServer(), A = await device(srv.cloudFor('u1')), [t] = await A.store.addTasks([{ title: 'ชื่อตอนสำรอง' }]);
+  const b = await A.store.addBook({ title: 'ชีวะ' }), [p] = A.store.pagesOf(b.id), k = id => ({ id, t: 'pen', c: '#000', w: 3, p: [1, 2, .5] }), now = () => A.store.state.pages.find(x => x.id === p.id);
+  await A.store.savePage({ ...p, paper: 'grid', strokes: [k('k1'), k('k2')], texts: [{ id: 't1', text: 'ร่างแรก' }], imgs: [{ id: 'i1', x: 0, y: 0, w: 9, h: 9, blob: new Blob(['x'], { type: 'image/jpeg' }) }] }, false);
+  const n = await A.store.addAttachment(t.id, { kind: 'text', text: 'โน้ตเก่า' });
+  await A.sync.syncNow(); const json = A.store.exportJSON(); await new Promise(r => setTimeout(r, 5));
+  await A.store.savePage({ ...now(), paper: 'dot', strokes: [k('k1'), k('k3')], texts: [{ id: 't1', text: 'แก้แล้ว' }] }, false); await A.store.patchTask(t.id, { title: 'ชื่อใหม่' }); await A.store.updateAttachment(n.id, { text: 'โน้ตแก้แล้ว' }); await A.sync.syncNow();
+  const B = await device(srv.cloudFor('u1')); await B.store.restoreBackup(json);
+  await B.store.savePage({ ...B.store.pagesOf(b.id)[0], strokes: [...B.store.pagesOf(b.id)[0].strokes, k('k9')] }, false); // เขียนต่อทันทีหลังกู้
+  await B.sync.syncNow(); await B.sync.syncNow(); await A.sync.syncNow(); await A.sync.syncNow();
+  for (const d of [A, B]) {
+    const x = d.store.pagesOf(b.id); assert.equal(x.length, 1); assert.equal(x[0].paper, 'dot'); assert.deepEqual(x[0].texts.map(v => v.text), ['แก้แล้ว']);
+    assert.deepEqual(x[0].strokes.map(v => v.id).sort(), ['k1', 'k3', 'k9']); assert.deepEqual(x[0].imgs.map(v => v.id), ['i1']); assert.equal(d.store.state.tasks.find(v => v.id === t.id).title, 'ชื่อใหม่');
+    assert.deepEqual(d.store.attachmentsOf(t.id).filter(v => v.kind === 'text').map(v => v.text), ['โน้ตแก้แล้ว']);
+  }
+});
+test('0.91 กู้ไฟล์เก่า: งาน/โน้ต/หน้าที่ลบไปหลังสำรองกลับมาทุกเครื่อง · งานที่ทำเสร็จแล้วไม่กลับเป็นยังไม่เสร็จ (ทั้งเครื่องใหม่และเครื่องเดิม)', async () => {
+  for (const fresh of [true, false]) {
+    const srv = fakeServer(), A = await device(srv.cloudFor('u1')), [gone, done, noted] = await A.store.addTasks([{ title: 'ลบทีหลัง' }, { title: 'เสร็จทีหลัง' }, { title: 'โน้ตถูกลบ' }]);
+    const n = await A.store.addAttachment(noted.id, { kind: 'text', text: 'สูตร' }), b = await A.store.addBook({ title: 'เล่มที่ลบ' }); await A.sync.syncNow(); const json = A.store.exportJSON();
+    await A.store.removeTask(gone.id); await A.store.patchTask(done.id, { status: 'done' }); await A.store.removeAttachment(n.id); await A.store.deleteBook(b.id); await A.sync.syncNow();
+    const R = fresh ? await device(srv.cloudFor('u1')) : A; await R.store.restoreBackup(json); await R.sync.syncNow(); await R.sync.syncNow();
+    const C = await device(srv.cloudFor('u1')); await C.sync.syncNow(); await A.sync.syncNow();
+    for (const d of [A, R, C]) {
+      const t = id => d.store.state.tasks.find(v => v.id === id); assert.equal(t(gone.id).deleted_at ?? null, null, 'งานที่ลบกลับมา'); assert.equal(t(done.id).status, 'done', 'เสร็จแล้วยังเสร็จอยู่');
+      assert.deepEqual(d.store.attachmentsOf(noted.id).map(v => v.text), ['สูตร']); assert.equal(d.store.state.books.length, 1); assert.equal(d.store.pagesOf(b.id).length, 1);
+    }
+    assert.equal(await R.sync.pendingCount(), 0); assert.equal(R.sync.status().state, 'idle');
+  }
 });
