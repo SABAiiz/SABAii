@@ -3855,11 +3855,11 @@ html[data-size="tablet"] #nav { width: min(calc(var(--app-w) - var(--gutter) * 2
     --col-l: calc(var(--rail) + var(--col-r));
   }
   /* แถบเมนู: กระจกขาวแนวตั้ง ลอยห่างขอบ 14px · ปุ่มเรียงลงกลางแถบ · เม็ดสีรุ้งเลื่อนขึ้นลง */
-  /* 0.91.2 (เจ้าของวาดกรอบ + ลูกศรขึ้นลง "ให้ขนาดมันประมาณนี้"): สูง 65% ของจอ อยู่กลาง · ปุ่มกระจายเต็มแถบและใหญ่ขึ้นตาม ไม่โล่ง
+  /* 0.92 (เจ้าของ: "ทำให้ปุ่มลัดมาขนาดยาวเต็มจอ"): แถบยาวตั้งแต่ใต้แถบเวลาถึงเหนือขีดล่าง ห่างขอบ 14px เท่าด้านซ้าย · ปุ่มกระจายเต็มแถบ ไม่โล่ง
      --nav-row = ระยะต่อช่อง · --nav-pill = ความสูงปุ่ม/เม็ดสี */
   html[data-size="tablet"] #nav {
-    --nav-h: clamp(292px, 65vh, 720px); --nav-row: calc((var(--nav-h) - 20px) / 4); --nav-pill: min(var(--nav-row), 96px);
-    left: 14px; right: auto; top: calc(50% - var(--nav-h) / 2); bottom: auto; transform: none; width: 84px; height: var(--nav-h);
+    --nav-h: calc(100dvh - var(--safe-t) - var(--safe-b) - 28px); --nav-row: calc((var(--nav-h) - 20px) / 4); --nav-pill: min(var(--nav-row), 96px);
+    left: 14px; right: auto; top: calc(var(--safe-t) + 14px); bottom: auto; transform: none; width: 84px; height: var(--nav-h);
     grid-template-columns: 1fr; grid-template-rows: repeat(4, var(--nav-row)); align-content: center; gap: 0; padding: 0 8px; border-radius: 34px;
     background: rgba(255,255,255,.72); box-shadow: var(--card-shadow-lift), inset 0 0 0 1px rgba(255,255,255,.9);
   }

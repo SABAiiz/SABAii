@@ -168,6 +168,7 @@ function placeCard(card, r, side) {
   card.style.top = card.style.bottom = '';
   if (!r) return;
   const vh = innerHeight, gap = 18;
+  if (r.w < innerWidth * .3 && r.h > vh * .6) { card.style.top = Math.max(16, (vh - card.offsetHeight) / 2) + 'px'; return; } // 0.92 แถบเมนูไอแพดยาวเต็มจอ: การ์ดอยู่ข้าง ๆ กลางจอ
   const below = side ? side === 'below' : r.y + r.h / 2 < vh * .5;
   if (below) card.style.top = Math.min(r.y + r.h + gap, vh - 200) + 'px';
   else card.style.bottom = Math.min(vh - r.y + gap, vh - 200) + 'px';

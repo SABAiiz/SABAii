@@ -26,7 +26,7 @@
       root.classList.toggle('dv-bare', bare); dev.dataset.kind = k; root.dataset.dv = bare ? 'bare' : k; tell();
       if (bare) { dev.removeAttribute('data-land'); dev.style.cssText = ''; return; }
       var fits = function (a, b) { return Math.min(S.max || 1, (W - 2 * room) / a, (H - 2 * room) / b); };
-      if (k === 'tablet') { var land = fits(h, w) >= fits(w, h); if (land) { w = S.h; h = S.w; } dev.toggleAttribute('data-land', land); } // แนวไหนได้ใหญ่กว่า ใช้แนวนั้น
+      if (k === 'tablet') { w = S.h; h = S.w; dev.setAttribute('data-land', ''); } // 0.92 ไอแพดวางแนวนอนเสมอ (เจ้าของวาดกรอบกว้างกว่าสูง) · เดิมหน้าต่างสูงแล้วกลายเป็นแนวตั้ง
       else { dev.removeAttribute('data-land'); h = Math.max(S.min, Math.min(h, H - 2 * room)); }
       s = fits(w, h);
       dev.style.width = w + 'px'; dev.style.height = h + 'px'; dev.style.left = Math.round((W - w * s) / 2) + 'px'; dev.style.top = Math.round((H - h * s) / 2) + 'px'; dev.style.transform = s !== 1 ? 'scale(' + s.toFixed(4) + ')' : '';

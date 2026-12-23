@@ -27,3 +27,7 @@ test('the app reaches the top edge: every top inset goes through --safe-t, and e
   for (const k of ['ios', 'android', 'tablet']) { assert.match(css, new RegExp(`html\\[data-dv="${k}"\\] \\{ --safe-t: \\d+px`)); assert.match(read('src/frame.js'), new RegExp(`${k}: \\{ w: \\d+, h: \\d+`)); }
   assert.match(read('src/features/me.js'), /ios: 'ไอโฟน', android: 'แอนดรอยด์', tablet: 'ไอแพด'/);
 });
+test('the sample iPad always lies on its side and the side menu runs the full height', () => {
+  assert.match(read('src/frame.js'), /k === 'tablet'\) \{ w = S\.h; h = S\.w; dev\.setAttribute\('data-land', ''\); \}/);
+  assert.match(read('src/styles/app.css'), /--nav-h: calc\(100dvh - var\(--safe-t\) - var\(--safe-b\) - 28px\)/);
+});
