@@ -127,7 +127,7 @@ function fakeAI(body) {
   });
   await page.goto(BASE + '?share=1');
   await page.waitForSelector('#add-text', { timeout: 8000 }); await wait(1200);
-  check('แชร์รูป+ข้อความ: เปิดกล่องพร้อมรูปและข้อความ', await page.locator('.mbody img.preview, img.preview').count() === 1 && (await page.inputValue('#add-text')) === 'ใบงาน7 quiz');
+  check('แชร์รูป+ข้อความ: เปิดกล่องพร้อมรูปและข้อความ', await page.locator('.mbody .qimg img').count() === 1 && (await page.inputValue('#add-text')) === 'ใบงาน7 quiz');
   check('รูปที่แชร์มา: AI อ่านรูปด้วย (ส่งรูปไป)', calls.length === 1 && (calls[0].image || '').length > 1000);
   check('อ่านแล้วลบของที่แชร์ออกจากเครื่อง', await page.evaluate(async () => !(await (await caches.open('sabaii-share')).match(new URL('./__share/text', location.href).href))));
   check('ลิงก์สะอาด (ไม่มี ?share=1 ค้าง)', await page.evaluate(() => !location.search));
