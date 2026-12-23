@@ -428,7 +428,7 @@ function build() {
   ed.memoChip = h('button.sk-memochip', { type: 'button', hidden: true, onclick: () => enterMemo() });
   ed.tplChip = h('button.sk-tplchip', { type: 'button', hidden: true, onclick: () => openInsert('tpl'), html: si('tpl') + '<span>หน้าว่าง · เริ่มจากแม่แบบ</span>' });
   ed.menu = h('div.sk-menu', { hidden: true });
-  ed.root = h('div.sk', { id: 'sk', role: 'dialog', 'aria-label': 'สมุด ' + ed.book.title, style: { '--c': ed.book.color } },
+  ed.root = h('div.sk', { id: 'sk', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'สมุด ' + ed.book.title, style: { '--c': ed.book.color } },
     ed.stage, ed.side, ed.selbar, ed.badge, ed.zoomB, ed.zbar,
     h('header.sk-top',
       h('button.sk-ib.sk-close', { type: 'button', 'aria-label': 'กลับ (ดูทุกหน้า)', title: 'กลับ (ดูทุกหน้า)', onclick: () => closeSketch(), html: si('left') }),

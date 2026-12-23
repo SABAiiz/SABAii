@@ -576,9 +576,12 @@ export function focusInto(box, from = document.activeElement) {
   box.tabIndex = -1;
   if (!document.activeElement?._from && !box.contains(document.activeElement)) box.focus({ preventScroll: true });
   return () => {
-    const a = document.activeElement, away = a && a !== document.body && !box.contains(a);
+    const a = document.activeElement, away = a && a !== document.body && !box.contains(a) && !a.closest('[inert]'); // ปุ่มของกล่องถามที่กำลังปิด = ยังไม่มีใครรับโฟกัส
     box.inert = true;
-    if (!away && prev?.isConnected && prev !== document.body) prev.focus?.({ preventScroll: true });
+    if (away || !prev || prev === document.body) return;
+    prev.focus?.({ preventScroll: true });
+    // หน้าข้างหลังถูกวาดใหม่ระหว่าง/หลังปิด (ปิดแชท → วาดห้องใหม่) ปุ่มเดิมหายไป = หาปุ่มใหม่ที่ id เดียวกัน
+    if (prev.id) setTimeout(() => { if (document.activeElement === document.body) document.getElementById(prev.id)?.focus({ preventScroll: true }); }, 30);
   };
 }
 
