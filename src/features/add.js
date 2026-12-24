@@ -462,7 +462,7 @@ export function editTask(id) {
   const time = timeField({ id: 'e-time', value: t.due_time || '', label: 'เวลาส่ง' }); // 0.53.72 นาฬิกาของแอปเอง
   const type = h('select.field', { id: 'e-type' }, typeOptions(t.type));
   const place = h('input.field', { id: 'e-place', value: t.place || '', placeholder: '' });
-  const est = h('input.field', { type: 'number', id: 'e-est', min: 5, step: 5, value: t.est_min ? String(t.est_min) : '', placeholder: '' });
+  const est = h('input.field', { type: 'number', autocomplete: 'off', id: 'e-est', min: 5, step: 5, value: t.est_min ? String(t.est_min) : '', placeholder: '' });
   const desc = h('textarea.field.short', { id: 'e-desc' }); desc.value = t.description || '';
   // 0.53.68 ลบโน้ต = วาดแถบโน้ตใหม่อย่างเดียว (เดิมปิดแล้วเปิดใหม่ → ที่แก้ไว้หายหมด)
   const notesBox = h('div');
