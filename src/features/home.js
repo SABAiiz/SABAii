@@ -885,7 +885,7 @@ function taskRow(t, i) {
    พูด = กรมท่า คลื่นเสียงนิ่ง · แนบรูป = รูปตัวอย่าง 3 ใบซ้อนกัน · พิมพ์ = ช่องพิมพ์ที่พิมพ์ตัวอย่างเอง · ถ่ายรูป = ช่องเล็งกล้องบนรูปกระดาน */
 /** ความดังของเสียงพูดหนึ่งช่วง (พยางค์ขึ้นลง + เว้นหายใจ) ใช้วาดคลื่นในกล่อง "พูด" */
 const TYPE_EX = ['ฟิสิกส์ สอบย่อย อ.หน้า', 'อังกฤษ ท่องศัพท์ ส่งศ.', 'คณิต ใบงาน 7 ส่งพน.'];
-let typeTimer = 0;
+let typeTimer = 0, typeAt = [0, 0]; // [ประโยคที่, ตัวที่] · อยู่นอกกล่อง: วาดหน้าใหม่แล้วพิมพ์ต่อจากเดิม
 const VOICE = [.18, .32, .58, .9, .66, .4, .74, .52, .22, .1, .26, .62, 1, .78, .46, .7, .38, .16];
 /** รูปตัวอย่างในกล่อง "แนบรูป" — ใช้รูปชุดเดียวกับหน้าแนะนำเสมอ (ไม่ดึงโน้ตที่ผู้ใช้บันทึกไว้มาโชว์ — เจ้าของสั่ง) */
 function tileArt(art) {
@@ -898,12 +898,15 @@ function tileArt(art) {
     clearInterval(typeTimer);
     const ex = [exampleLine(visibleSubjects()).replace(/^เช่น /, ''), ...TYPE_EX]; // ประโยคแรกใช้วิชาของนักเรียนเอง (กฎอยู่ที่ domain/parse.js เทสต์ได้)
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) out.textContent = ex[0];
-    else { let e = 0, c = 0; typeTimer = setInterval(() => {
+    else if (typeAt[0] >= ex.length) { out.textContent = ex.at(-1); wrap.classList.add('still'); }
+    else { let [e, c] = typeAt; typeTimer = setInterval(() => {
       if (!out.isConnected) return clearInterval(typeTimer);
       if (document.hidden || isNoteMode() || !$('#page').hidden || $('.modal')) return; // 0.97 มีกล่องบังอยู่ = หยุดพิมพ์โชว์
       const w = [...ex[e]];
       if (c <= w.length) out.textContent = w.slice(0, c++).join('');
-      else if (c++ > w.length + 18) { c = 0; e = (e + 1) % ex.length; }
+      else if (e === ex.length - 1) { clearInterval(typeTimer); wrap.classList.add('still'); e++; } // 0.99.7 ครบหนึ่งรอบแล้วนิ่งไว้ (เดิมพิมพ์วนไม่จบ)
+      else if (c++ > w.length + 18) { c = 0; e++; }
+      typeAt = [e, c];
     }, 90); }
     return wrap;
   }
