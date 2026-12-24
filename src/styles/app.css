@@ -8206,7 +8206,7 @@ body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nempty { position: absolute; i
 body.note-mode #note-acts > .fab { pointer-events: auto; }
 #note-lib#note-lib { left: auto; right: 16px; translate: none; width: 44px; padding: 0; justify-content: center; } #note-lib#note-lib span { display: none; }
 @media (min-width: 431px) { #note-acts { --nx: calc(50% - var(--half) + 16px); } #note-lib#note-lib { right: calc(50% - var(--half) + 16px); } }
-html[data-size="tablet"] #note-acts { left: calc(var(--col-l) + 60px); right: calc(var(--col-r) + 60px); } html[data-size="tablet"] #note-lib#note-lib { right: calc(var(--col-r) + 16px); }
+@media (min-width: 700px) { html[data-size="tablet"] #note-acts { left: calc(var(--col-l) + 60px); right: calc(var(--col-r) + 60px); } html[data-size="tablet"] #note-lib#note-lib { right: calc(var(--col-r) + 16px); } } /* --col-l/--col-r มีเฉพาะจอ ≥ 700px · เลือก "ไอแพด" บนมือถือ = ใช้ตำแหน่งแบบมือถือ */
 body.note-mode #note-ui#note-ui :is(#note-back, #note-lib, #note-share, #note-clock) { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; }
 #note-ui#note-ui :is(#note-back, #note-lib) svg { width: 26px; height: 26px; filter: drop-shadow(0 1px 2px black); }
 #note-ui#note-ui :is(#note-share, #note-clock):not([hidden]) { position: static; display: flex; align-items: center; width: auto; height: 44px; padding: 0 9px; border-radius: 12px; font: 700 19px/1 var(--disp); white-space: nowrap; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
