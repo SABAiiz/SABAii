@@ -170,12 +170,16 @@ export function tone(css, { h, c, at } = TONE) {
   return css.replace(/([^{}\n]*\{)([^{}]*)(?=\})/g, (rule, sel, body) => PLAIN.test(sel.replace(/:not\([^()]*\)/g, '')) ? rule : sel + body.replace(/(--[\w-]+-l: [^;}]*)|url\([^)]*\)|#[0-9A-Fa-f]{6}\b|rgba?\(\s*\d[^()]*\)/g, (m, own) => m.startsWith('url') ? m : !own ? one(m) : KEEP.test(sel) ? own.replace(/#[0-9A-Fa-f]{6}\b/g, one) : m));
 }
 const read = f => readFileSync(join(ROOT, 'src/styles', f), 'utf8').replace(/\r\n/g, '\n');
-export function buildSoft() {
+/** ดำสนิท (สวิตช์แยกในตั้งค่า): กฎชุดเดียวกับธีมมืดทุกข้อ เปลี่ยนแค่โทน · หน้า #000 < การ์ด < ช่องในการ์ด เป็นเทาเกือบไม่มีสี (เทาอมน้ำเงินบนดำสนิทดูเป็นก้อนหม่น)
+ *  จุดที่ต้องเปลี่ยนรูปแบบ ไม่ใช่แค่สี = src/styles/dark-black.css */
+export const BLACK = { h: 270, c: .004, at: [[.12, 0], [.225, 0], [.294, .21], [.349, .265], [.55, .5]] };
+export const buildBlack = () => buildSoft(BLACK, read('dark-black.css'));
+export function buildSoft(tint = TONE, extra = '') {
   const was = [PAGE, SURF, LIFT]; [PAGE, SURF, LIFT] = [[28, 28, 30], .294, .1]; // 0.93 เจ้าของ: "โหมดมืดมันมืดเกินไป" → เทาของ iOS เลื่อนขึ้นหนึ่งขั้น: หน้า #1C1C1E < การ์ด #2C2C2E < ช่อง #3A3A3C (เดิมหน้าดำสนิท)
-  try { return tone(neutral(darkCss(read('app.css'), jsVarsOf(join(ROOT, 'src')), soften(read('dark-fix.css'), .06))) + '\n' + read('dark-soft.css')); } finally { [PAGE, SURF, LIFT] = was; }
+  try { return tone(neutral(darkCss(read('app.css'), jsVarsOf(join(ROOT, 'src')), soften(read('dark-fix.css'), .06))) + '\n' + read('dark-soft.css'), tint) + extra; } finally { [PAGE, SURF, LIFT] = was; }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  for (const [name, make] of [['dark.css', buildSoft]]) {
+  for (const [name, make] of [['dark.css', buildSoft], ['black.css', buildBlack]]) {
     const file = join(ROOT, 'src/styles', name), next = make();
     if (!process.argv.includes('--check')) { writeFileSync(file, next); console.log(`${name} ${(next.length / 1024).toFixed(0)} KB`); }
     else if (readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== next) { console.error(`${name} ไม่ตรงกับ app.css → รัน node scripts/dark-theme.mjs`); process.exitCode = 1; }
