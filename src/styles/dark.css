@@ -2237,14 +2237,7 @@ body[data-rv="c"] .rm-mem .rm-row { background: rgba(255,255,255,.06); box-shado
 [data-due="soon"] { --due-b: #EAAA08; --due-f: #EAAA08; --due-s: #EAAA08; --due-l: #EAAA08; --due: var(--due-b); --due-ink-b: #93630A; --due-ink-f: #DCA85E; --due-ink-s: #93630A; --due-ink-l: #93630A; --due-ink: var(--due-ink-f); }
 [data-due="week"] { --due-b: #0A6CF1; --due-f: #84B4FE; --due-s: #0A6CF1; --due-l: #0A6CF1; --due: var(--due-b); --due-ink-b: #0952B8; --due-ink-f: #A3C6FD; --due-ink-s: #0952B8; --due-ink-l: #0952B8; --due-ink: var(--due-ink-f); }
 [data-due="later"] { --due-b: #4A5060; --due-f: #8A8C92; --due-s: #3B4050; --due-l: #B4C0D3; --due: var(--due-b); --due-ink-b: #606677; --due-ink-f: #ADAFB5; --due-ink-s: #656C7D; --due-ink-l: #6A6B6D; --due-ink: var(--due-ink-f); }
-.rm-card[data-due] { outline: 1.5px solid var(--due-s); }
-.rm-card[data-due="later"] { outline-color: #3B4050; }
 .rm-old[aria-expanded="true"] { background: #242938; box-shadow: inset 0 0 0 1.5px #E03E3E33; }
-.rm-sec[class*="rs-"]::after { background: currentColor; }
-.rm-sec.rs-today { color: #FA946A; }
-.rm-sec.rs-tmr { color: #DCA85E; }
-.rm-sec.rs-week { color: #A3C6FD; }
-.rm-sec.rs-later, .rm-sec.rs-none { color: #ADAFB5; }
 .sb-pick .sb-lead { color: #BABCC2; }
 .sb-item { background: #242938; box-shadow: inset 0 0 0 1.5px var(--due-s, #3B4050), 0 6px 16px -12px rgba(0,0,0,0.36); }
 .sb-item[data-due="later"] { box-shadow: inset 0 0 0 1.5px #3B4050, 0 6px 16px -12px rgba(0,0,0,0.36); }
@@ -2402,23 +2395,8 @@ div.sh-in small { color: #79C6A0; }
 .kp-done.doing { color: #fff; }
 @keyframes kpSettle { 0% { transform: scale(.97); background: #12805C; color: #fff; } 100% { transform: none; } }
 .kp-burst i { background: var(--k); }
-.rm-sec[class*="rs-"] { --sb-b: #373C4C; --sb-f: #EFF2F8; --sb-s: #3B4050; --sb-l: #EEF2F8; --sb: var(--sb-b); color: color-mix(in oklab, var(--sc) 58%, #FFFFFF); }
-.rm-sec.rs-late { --sb-b: #373C4C; --sb-f: #EEF0F7; --sb-s: #3B4050; --sb-l: #FDECEA; --sb: var(--sb-b); }
-.rm-sec.rs-today { --sb-b: #373C4C; --sb-f: #FEF0E1; --sb-s: #3B4050; --sb-l: #FEF0E1; --sb: var(--sb-b); }
-.rm-sec.rs-tmr { --sb-b: rgba(255,205,105,0.15); --sb-f: #FDF3D8; --sb-s: #483D1E; --sb-l: #FDF3D8; --sb: var(--sb-b); }
-.rm-sec.rs-week { --sb-b: #3D4252; --sb-f: #E7F0FF; --sb-s: #3B4050; --sb-l: #E7F0FF; --sb: var(--sb-b); }
-.rm-sec.rs-later { --sb-b: #373C4C; --sb-f: #EFF1F8; --sb-s: #3B4050; --sb-l: #E6F6EE; --sb: var(--sb-b); }
-.rm-sec.rs-pending { --sb-b: rgba(255,205,105,0.15); --sb-f: #FDF3D8; --sb-s: #483D1E; --sb-l: #FDF3D8; --sb: var(--sb-b); }
-.rm-sec.rs-none, .rm-sec.rs-hidden { --sb-b: #373C4C; --sb-f: #EFF2F8; --sb-s: #3B4050; --sb-l: #EEF2F8; --sb: var(--sb-b); }
-.rm-sec[class*="rs-"] > i { background: var(--sc); box-shadow: 0 0 0 4px var(--sb-s); }
-.rm-sec[class*="rs-"] > b { color: var(--ink-f, #E7EAF0); }
-.rm-sec[class*="rs-"] > span { background: var(--sb-b); color: color-mix(in oklab, var(--sc) 58%, #FFFFFF); }
-.rm-sec[class*="rs-"]::after { background: var(--sc); }
 .rm-old[aria-expanded="true"] { background: #242938; box-shadow: var(--card-shadow-s, 0 1px 2px rgba(234,236,242,0.078), 0 8px 20px -14px rgba(234,236,242,0.26)); }
-.rm-card.rm-oldc[data-due] { outline-color: #3B4050; }
 body[data-rv="c"] .rm-sec[class*="rs-"] > b { color: #EAECF3; }
-body[data-rv="c"] .rm-sec[class*="rs-"] > span { background: rgba(255,255,255,.1); color: #C9D2EA; }
-body[data-rv="c"] .rm-sec[class*="rs-"] > i { box-shadow: 0 0 0 4px rgba(255,255,255,.08); }
 .rm-pill i.rlogo.pill { background: linear-gradient(135deg, var(--ta, #373C4C), var(--tb, #3D4252)); }
 .rm-pill i.rlogo.pill i { background: none; }
 .rm-pill i[style*="--c"] { color: #E7EAF0; }
@@ -3447,6 +3425,21 @@ body.nv-lite #note-ui#note-ui :is(#note-back, #note-lib) svg { filter: none; }
 html body.note-mode #note-ui#note-ui :is(#note-back, #note-lib, #note-share, #note-clock) { background: #242938; color: #E7EAF0; text-shadow: none; box-shadow: inset 0 0 0 1.5px #96A5C5; }
 #note-ui#note-ui :is(#note-back, #note-lib) svg { filter: none; }
 }
+.rm-sec[class*="rs-"] { color: #ADAFB5; }
+.rm-sec[class*="rs-"] > b { color: var(--ink-f); }
+.rm-sec[class*="rs-"] > span { background: none; color: #ADAFB5; }
+.rm-sec.rs-late > b { color: #FD8F81; }
+.rm-sec.rs-today > b { color: #FA946A; }
+.rm-group { background: #242938; box-shadow: var(--card-shadow-s); }
+#page .rm-group .rm-card:not(.pending):not(.hidden) { border: 0; background: transparent; box-shadow: none; }
+#page .rm-group .rm-card:not(.pending):not(.hidden):active { background: #373C4C; }
+.rm-group > * + *::after { background: #3D4252; }
+.rm-group .rm-m > span { background: none; color: var(--text-2-f); }
+.rm-group .rm-m > span::before { background: var(--text-2-b); }
+.rm-group .rm-m > .late { color: #FD8F81; }
+.rm-group .rm-my.add { box-shadow: none; }
+.rm-group .rm-tick { border-color: #656C7D; background: none; }
+.rm-group .rm-tick.on { border-color: #1F8A5B; background: #1F8A5B; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */

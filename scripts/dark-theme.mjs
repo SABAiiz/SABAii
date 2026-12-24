@@ -38,7 +38,7 @@ const NAVY = 267, hue = (C, H) => C < .012 ? NAVY : H;
 let PAGE = [8, 10, 16]; // พื้นหน้า #080A10
 let SURF = .2; // พื้นการ์ด (ขาวเดิม)
 const GREY = .0035; // 0.86 ธีมมืด: เทากลางแบบโหมดมืดของไอโฟน (เดิมอมน้ำเงิน .058)
-let LIFT = 0; // 0.83 ธีมมืดจากธีมสว่าง: ป้ายสี/พื้นอ่อนสว่างขึ้นเท่านี้ (การ์ดสว่างกว่าธีมกระจก ป้ายต้องสว่างตาม)
+let LIFT = 0; // 0.83 ธีมมืดจากธีมสว่าง: ป้ายสี/พื้นอ่อนสว่างขึ้นเท่านี้
 
 function bg(t) {
   const [r, g, b, a] = parse(t), [L, C, H] = toLch(r, g, b);
@@ -147,25 +147,10 @@ export function jsVarsOf(dir) {
   const go = d => readdirSync(d).forEach(f => { const p = join(d, f); if (statSync(p).isDirectory()) return go(p); if (f.endsWith('.js')) for (const m of readFileSync(p, 'utf8').matchAll(/['"`;{ ](--[a-z][\w-]*)['"]?\s*[:,]/g)) set.add(m[1]); });
   go(dir); return set;
 }
-/** 0.82 กระจก (Liquid Glass): พื้นเทาทึบทุกตัว → กระจกใส (ค่าอยู่ใน dark-glass.css) · สีที่มีความหมาย (ฟ้า แดง เขียว สีวิชา) ไม่แตะ
- *  การ์ด #13161D = --g1 · ช่องในการ์ด #1E2128 = --g2 · เทาอื่น = ขาวโปร่งตามความสว่างเดิม · ที่เหลือ (ขอบ วงรอบรูป สีที่ต้องทึบ) = กรมท่าเข้มโทนเดียวกับฉาก */
-export function glassify(css) {
-  const kept = (all, at) => KEEP.test(all.slice(Math.max(all.lastIndexOf('}', at), all.lastIndexOf('\n', at)) + 1, at + 1).split('{')[0]); // กฎนี้อยู่ในส่วนที่ต้องคงสีเดิมไหม
-  const grey = hex => { const [r, g, b] = parse(hex), [L, C] = toLch(r, g, b); return C < .035 && L > .175 && L < .4 ? `rgba(255,255,255,${+Math.min(.2, .055 + (L - .2) * .62).toFixed(3)})` : ''; };
-  return css
-    .replace(/(background(?:-color)?): (#[0-9A-F]{6})(?=\s*(?:!important)?\s*[;}])/g, (m, p, c) => c === '#13161D' ? `${p}: var(--g1${p === 'background' ? '' : 'c'})` : c === '#1E2128' ? `${p}: var(--g2)` : grey(c) ? `${p}: ${grey(c)}` : m)
-    .replace(/(--(?:bg|surface|kl-surf|sb|lb-2|n-2bg|n-track)-b): #(13161D|1E2128)/g, (m, v, c) => `${v}: var(--g${c === '13161D' ? '1c' : '2'})`)
-    .replace(/(--(?!pp|paper|n-paper|n-sheet|n-chrome|n-finink|n-1ink|sheet|nb-bg|stage|app-bg|page)[\w-]+-b): (#[0-9A-F]{6})(?=\s*[;}])/g, (m, v, c) => grey(c) ? `${v}: ${grey(c)}` : m)
-    .replace(/((?:^|[;{ ])(?:color|--[\w-]+-f)): (#[0-9A-F]{6})(?=\s*(?:!important)?\s*[;}])/g, (m, p, c, at, all) => { const [r, g, b] = parse(c), [L, C, H] = toLch(r, g, b); if (C < .035) return L > .6 && L < .86 ? `${p}: ${out(fromLch(Math.min(.93, L + .15), .022, NAVY))}` : m;
-      return L > .7 && L < .88 && !kept(all, at) ? `${p}: ${out(fromLch(Math.min(.9, L + .1), C, H))}` : m; }) // ตัวหนังสือรองและตัวหนังสือสี: สว่างขึ้นตามพื้นกระจก (0.94 พื้นสว่างขึ้นอีกขั้น)
-    .replace(/color-mix\(in srgb, (var\(--[\w-]+(?:, #[0-9A-Fa-f]{6})?\)) (\d+)%, #13161D\)/g, (m, v, n) => `color-mix(in srgb, ${v} ${Math.min(46, +n + 12)}%, rgba(255,255,255,.07))`)
-    .replace(/((?:^|[;{ ])(?:border(?:-[a-z]+)*|box-shadow|--[\w-]+-s): )([^;{}]+)/gm, (m, p, v, at, all) => kept(all, at) ? m : p + v.replace(/(\b0 0 0 (?:[2-9]|\d\d)(?:\.\d+)?px )?(#(?!13161D|1E2128|080A10)[0-9A-F]{6}\b)/g, (x, ring = '', c) => { const [L, C] = toLch(...parse(c)); return L >= .31 || C >= .06 ? x : ring && !/inset\s*$/.test(v.slice(0, v.indexOf(x))) ? ring + '#13161D' : ring + 'rgba(255,255,255,.13)'; })) // 0.94 ทุกเส้นที่เข้มกว่าฉาก · วงนอกหนา ๆ (คั่นรูปที่ซ้อนกัน) = สีทึบตามฉาก · 0.84.1 เส้นคั่นและขอบ: เทาเข้มบนพื้นที่สว่างขึ้น = เส้นดำ → ขาวจางแบบขอบกระจก
-    .replace(/#13161D/g, '#223360').replace(/#1E2128/g, '#2B3E6D').replace(/#080A10/g, '#162448').replace(/rgba\(8,10,16,/g, 'rgba(22,36,72,').replace(/rgba\(19,22,29,/g, 'rgba(34,51,96,');
-}
 /** 0.83 ธีมมืดที่ปรับจากธีมสว่าง (เจ้าของ: "เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด"): รูปแบบเดิมทุกอย่าง (ไล่สีหัวหน้า เงานุ่ม กล่องพาสเทล) แค่มืดลง โทนกรมท่า ไม่ดำสนิท
  *  จุดแก้มือใน dark-fix.css เขียนไว้สำหรับพื้นเกือบดำ → ยกความสว่างขึ้นให้เข้าชุด · ค่าเฉพาะธีมนี้อยู่ใน dark-soft.css */
 export function soften(fix, up = 0) {
-  return fix.split('\n').filter(l => !l.startsWith('/*G*/')).join('\n').replace(/#[0-9A-Fa-f]{6}\b/g, m => { const [r, g, b] = parse(m), [L, C, H] = toLch(r, g, b); return L < .36 ? out(L < .17 && C < .03 ? PAGE : fromLch(L + (C < .03 ? .035 : .06) + up, C < .03 ? GREY : C, C < .03 ? NAVY : H)) : m; });
+  return fix.replace(/#[0-9A-Fa-f]{6}\b/g, m => { const [r, g, b] = parse(m), [L, C, H] = toLch(r, g, b); return L < .36 ? out(L < .17 && C < .03 ? PAGE : fromLch(L + (C < .03 ? .035 : .06) + up, C < .03 ? GREY : C, C < .03 ? NAVY : H)) : m; });
 }
 /** 0.86 สีเทาอมน้ำเงินที่เหลือ (เส้น วง ช่อง) → เทากลางความสว่างเดิม · สีที่มีความหมาย (ฟ้า แดง เขียว) จัดกว่านี้ ไม่โดน */
 export function neutral(css) {
@@ -189,11 +174,8 @@ export function buildSoft() {
   const was = [PAGE, SURF, LIFT]; [PAGE, SURF, LIFT] = [[28, 28, 30], .294, .1]; // 0.93 เจ้าของ: "โหมดมืดมันมืดเกินไป" → เทาของ iOS เลื่อนขึ้นหนึ่งขั้น: หน้า #1C1C1E < การ์ด #2C2C2E < ช่อง #3A3A3C (เดิมหน้าดำสนิท)
   try { return tone(neutral(darkCss(read('app.css'), jsVarsOf(join(ROOT, 'src')), soften(read('dark-fix.css'), .06))) + '\n' + read('dark-soft.css')); } finally { [PAGE, SURF, LIFT] = was; }
 }
-/** ธีมกระจก (Liquid Glass) → glass.css */
-export const build = () => glassify(darkCss(readFileSync(join(ROOT, 'src/styles/app.css'), 'utf8').replace(/\r\n/g, '\n'), jsVarsOf(join(ROOT, 'src')), readFileSync(join(ROOT, 'src/styles/dark-fix.css'), 'utf8').replace(/^\/\*G\*\/ /gm, ''))) + '\n' + readFileSync(join(ROOT, 'src/styles/dark-glass.css'), 'utf8').replace(/\r\n/g, '\n');
-
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  for (const [name, make] of [['dark.css', buildSoft], ['glass.css', build]]) { // มืด (จากธีมสว่าง) · กระจก
+  for (const [name, make] of [['dark.css', buildSoft]]) {
     const file = join(ROOT, 'src/styles', name), next = make();
     if (!process.argv.includes('--check')) { writeFileSync(file, next); console.log(`${name} ${(next.length / 1024).toFixed(0)} KB`); }
     else if (readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== next) { console.error(`${name} ไม่ตรงกับ app.css → รัน node scripts/dark-theme.mjs`); process.exitCode = 1; }
