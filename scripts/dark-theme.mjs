@@ -44,7 +44,7 @@ function bg(t) {
   const [r, g, b, a] = parse(t), [L, C, H] = toLch(r, g, b);
   if ((r === 238 && g === 243 && b === 252) || (r === 248 && g === 250 && b === 255) || (r === 243 && g === 240 && b === 251)) return out(PAGE, a); // #EEF3FC = พื้นหน้าของแอป ไม่ใช่การ์ด (ม่านจางท้ายหน้าต้องกลืนกับพื้น ไม่งั้นเห็นเป็นแถบ)
   if (L > .985 && C < .01) return a >= .5 || a === 0 ? out(fromLch(SURF, LIFT ? GREY : .014, NAVY), a) : t; // ขาวทึบ = การ์ด · ขาวบาง ๆ = แสงบนพื้นสี คงเดิม
-  if (LIFT && L > .84 && C >= .03 && H > 55 && H < 108) return `rgba(255,170,30,${+(.17 * a).toFixed(3)})`; // 0.86 ป้ายเหลือง/ส้ม: เข้มแล้วเป็นน้ำตาล → ส้มจางแบบ iOS
+  if (LIFT && L > .84 && C >= .03 && H > 55 && H < 108) return `rgba(255,205,105,${+(.15 * a).toFixed(3)})`; // 0.86 ป้ายเหลือง/ส้ม: เข้มแล้วเป็นน้ำตาล → เหลืองจาง (0.99 เหลืองขึ้น ส้มบนพื้นหมึกออกน้ำตาล)
   if (L > .84 && C < .085) return out(fromLch((L > .955 ? .248 : L > .92 ? .272 : .305) + LIFT, C < .03 ? (LIFT ? GREY : C * .3 + .012) : Math.min(LIFT ? .095 : .078, C * (LIFT ? 1.45 : 1.15) + .012), LIFT && C < .03 ? NAVY : hue(C, H)), a); // พื้นอ่อน = เทาเข้ม · ป้ายสี = สีนั้นแบบเข้ม
   if (a < .22 && L < .45) return `rgba(196,212,255,${+(a * 1.15).toFixed(3)})`; // กรมท่าจางบนขาว (พื้นตอนกด) → ขาวอมฟ้าจางบนมืด
   if (a < 1 && L < .45) return out([4, 7, 16], Math.min(.82, a + .18)); // ม่านหลังแผ่น
@@ -172,10 +172,17 @@ export function neutral(css) {
   return css.replace(/#[0-9A-F]{6}\b/g, m => { const [r, g, b] = parse(m), [L, C, H] = toLch(r, g, b); return L < .62 && C > .008 && C < .078 && H > 235 && H < 292 ? out(fromLch(L, GREY, NAVY)) : m; })
     .replace(/rgba\(196,212,255,/g, 'rgba(235,235,245,').replace(/rgba\(4,7,16,/g, 'rgba(0,0,0,').replace(/rgba\(3,6,16,/g, 'rgba(0,0,0,');
 }
+/** 0.99 โทนของธีมมืด: เทากลางทุกตัว (พื้น เส้น ตัวหนังสือ รวมใน dark-soft.css) → เทาโทนเดียวกันทั้งแอป ความสว่างเดิม · เปลี่ยนโทนที่ TONE ที่เดียว
+ *  สีที่มีความหมาย (ฟ้า แดง เขียว สีวิชา) ขาวล้วน ดำล้วน และส่วนที่ต้องคงสีเดิม (KEEP) ไม่โดน */
+export const TONE = { h: 265, c: .019, up: .02 }; // up = ยกพื้นให้สว่างขึ้น (สีอมน้ำเงินดูมืดกว่าเทาที่ความสว่างเท่ากัน)
+export function tone(css, { h, c, up = 0 } = TONE) {
+  const one = t => { const [r, g, b, a] = parse(t), [L, C] = toLch(r, g, b); return C > .022 || L < .12 || L > .985 ? t : out(fromLch(L < .55 ? L + up : L, L < .55 ? c : c * .45, h), a); };
+  return css.replace(/([^{}\n]*\{)([^{}]*)(?=\})/g, (rule, sel, body) => KEEP.test(sel.replace(/:not\([^()]*\)|\[data-theme="dark"\]/g, '')) ? rule : sel + body.replace(/(--[\w-]+-l: [^;}]*)|url\([^)]*\)|#[0-9A-Fa-f]{6}\b|rgba?\(\s*\d[^()]*\)/g, (m, own) => own || m.startsWith('url') ? m : one(m)));
+}
 const read = f => readFileSync(join(ROOT, 'src/styles', f), 'utf8').replace(/\r\n/g, '\n');
 export function buildSoft() {
   const was = [PAGE, SURF, LIFT]; [PAGE, SURF, LIFT] = [[28, 28, 30], .294, .1]; // 0.93 เจ้าของ: "โหมดมืดมันมืดเกินไป" → เทาของ iOS เลื่อนขึ้นหนึ่งขั้น: หน้า #1C1C1E < การ์ด #2C2C2E < ช่อง #3A3A3C (เดิมหน้าดำสนิท)
-  try { return neutral(darkCss(read('app.css'), jsVarsOf(join(ROOT, 'src')), soften(read('dark-fix.css'), .06))) + '\n' + read('dark-soft.css'); } finally { [PAGE, SURF, LIFT] = was; }
+  try { return tone(neutral(darkCss(read('app.css'), jsVarsOf(join(ROOT, 'src')), soften(read('dark-fix.css'), .06))) + '\n' + read('dark-soft.css')); } finally { [PAGE, SURF, LIFT] = was; }
 }
 /** ธีมกระจก (Liquid Glass) → glass.css */
 export const build = () => glassify(darkCss(readFileSync(join(ROOT, 'src/styles/app.css'), 'utf8').replace(/\r\n/g, '\n'), jsVarsOf(join(ROOT, 'src')), readFileSync(join(ROOT, 'src/styles/dark-fix.css'), 'utf8').replace(/^\/\*G\*\/ /gm, ''))) + '\n' + readFileSync(join(ROOT, 'src/styles/dark-glass.css'), 'utf8').replace(/\r\n/g, '\n');

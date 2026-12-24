@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { build, buildSoft, darkCss, glassify, soften } from '../scripts/dark-theme.mjs';
+import { build, buildSoft, darkCss, glassify, soften, tone } from '../scripts/dark-theme.mjs';
 
 const dark = (css, vars = []) => darkCss(css, new Set(vars)).split('\n').slice(1).join('\n');
 
@@ -59,7 +59,7 @@ test('no page or card is left as a solid grey block in the built dark theme', ()
 
 // 0.83 ธีมมืดจากธีมสว่าง + ธีมกระจกแยกไฟล์
 test('the dark theme keeps the light theme\'s shape: page gradient, soft shadows, room colours', () => {
-  const css = buildSoft(); assert.match(css, /--app-bg-b: #1C1C1E;/); assert.match(css, /--card-shadow: 0 8px 20px/); assert.match(css, /\.rm2-ph:not\(\.has\)[^{]*\{ background: linear-gradient\(180deg, color-mix\(in oklab, var\(--tb/);
+  const css = buildSoft(); assert.match(css, /--app-bg-b: #1D212A;/); assert.match(css, /--card-shadow: 0 8px 20px/); assert.match(css, /\.rm2-ph:not\(\.has\)[^{]*\{ background: linear-gradient\(180deg, color-mix\(in oklab, var\(--tb/);
   assert.equal(css.match(/background(?:-color)?: #(?:13161D|1E2128|080A10)\b/g), null, 'no near-black block left over from the old dark theme'); assert.ok(!css.includes('--scene') && !css.includes('/*G*/'));
 });
 test('fixes written for the near-black theme are lifted, glass-only lines are dropped', () => {
@@ -71,7 +71,7 @@ test('the switch offers light, dark, glass and follow-device, and both dark file
   for (const f of ['dark.css', 'glass.css']) { assert.ok(sw.includes(`./src/styles/${f}`)); assert.match(html, new RegExp(`src/styles/${f.replace('.', '\\.')}" id="${f.split('.')[0]}-css" media="not all"`)); }
 });
 test('the list of a select box has a solid background and light text in both dark themes', () => {
-  for (const css of [buildSoft(), build()]) assert.match(css, /select option \{ background: #[0-9A-F]{6}; color: #(E9EEF9|F5F5F7); \}/);
+  for (const css of [buildSoft(), build()]) assert.match(css, /select option \{ background: #[0-9A-F]{6}; color: #(E9EEF9|F[0-9A-F]{5}); \}/);
 });
 test('the dark theme: cards stand clear of the page, and the side bands on a wide screen are the page itself', () => {
   const css = buildSoft(), light = hex => { const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
@@ -82,7 +82,7 @@ test('dark themes: dimming layers really dim, current-position marks stay white,
   const last = (css, sel) => css.split('\n').filter(l => l.includes(sel)).at(-1) || '';
   for (const css of [buildSoft(), build()]) {
     assert.match(last(css, '.pmenu-veil {'), /rgba\((3,6,16|0,0,0),/); assert.match(last(css, '.tr-hole {'), /200vmax rgba\((3,6,16|0,0,0),/);
-    assert.match(last(css, '.sy-bars i > b {'), /background: #fff/); assert.match(last(css, '.nsegs i.on, body'), /background: #(fff|E5EAF4)/); assert.match(last(css, '.rm-sw::after {'), /#fff/);
+    assert.match(last(css, '.sy-bars i > b {'), /background: #fff/); assert.match(last(css, '.nsegs i.on, body'), /background: #(fff|E[5-9][0-9A-F]{4})/); assert.match(last(css, '.rm-sw::after {'), /#fff/);
   }
   assert.ok(!buildSoft().includes('#page > .rs-hd:not(.has-ph)'), 'a logo or cover photo must not switch the dark header off');
   assert.match(readFileSync('src/styles/app.css', 'utf8'), /nv-a \.nrow \{[^}]*--card-w: 100%/);
@@ -102,8 +102,16 @@ test('glass: a line darker than the backdrop turns pale, a thick outer ring stay
   assert.equal(glassify('.a { box-shadow: inset 0 0 0 2px #262230; }'), '.a { box-shadow: inset 0 0 0 2px rgba(255,255,255,.13); }');
   for (const keep of ['.dv { box-shadow: 0 0 0 4px #262230; }', '.st-top { border-top: 1px solid #272130; }', '.cam-x { color: #FF8A7A; }']) assert.equal(glassify(keep), keep);
 });
-test('the dark theme is neutral like iOS and not pitch black: dark grey page, grey cards, no navy or brown blocks left', () => {
-  const css = buildSoft(); assert.match(css, /\.rs-list \{ background: #2[BC]2C2E/i); const navy = [], brown = [];
-  for (const [, hex] of css.matchAll(/background(?:-color)?: #([0-9A-F]{6})\b/g)) { const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)); if (Math.max(r, g, b) < 100 && b - r > 14 && b - g > 10 && Math.abs(r - g) < 14) navy.push(hex); if (r > 45 && r < 110 && g < r * .85 && b < r * .3) brown.push(hex); }
+test('0.99 one tone for every grey: neutral greys take it at the same step, meaningful colours, pure white and kept areas do not', () => {
+  const t = { h: 265, c: .019, up: .02 };
+  assert.equal(tone('.a { background: #1C1C1E; }', t), '.a { background: #1D212A; }'); assert.match(tone('.a { background: rgba(28,28,30,0); }', t), /rgba\(29,33,42,0\)/); // ม่านไล่สีต้องจบที่สีพื้นเดียวกัน
+  for (const same of ['.a { background: #0A6CF1; color: #fff; }', '.a { color: #FFFFFF; background: rgba(0,0,0,.6); }', '.viewer { background: #2C2C2E; }', '.a { --ink-l: #3A3A3C; }']) assert.equal(tone(same, t), same);
+  assert.ok(!tone('body:not(.nt-night) .fstep { background: #38393A; }', t).includes('#38393A'), ':not(.kept) is an ordinary rule');
+  const css = buildSoft(), page = css.match(/--app-bg-b: (#[0-9A-F]{6})/)[1]; assert.ok(readFileSync('src/arrive.js', 'utf8').includes(`dark ? '${page}'`), 'the bar above the page has the page colour ' + page);
+  assert.equal(css.match(/background(?:-color)?: #(?:1C1C1E|2C2C2E|3A3A3C)\b/g), null, 'no neutral grey block left next to the toned ones');
+});
+test('the dark theme is not pitch black, and no strong navy or brown blocks are left', () => {
+  const css = buildSoft(); const navy = [], brown = [];
+  for (const [, hex] of css.matchAll(/background(?:-color)?: #([0-9A-F]{6})\b/g)) { const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)); if (Math.max(r, g, b) < 100 && b - r > 26 && b - g > 14 && Math.abs(r - g) < 14) navy.push(hex); if (r > 45 && r < 110 && g < r * .85 && b < r * .3) brown.push(hex); }
   assert.ok(navy.length < 12, 'navy: ' + navy.length + ' ' + [...new Set(navy)]); assert.ok(brown.length < 6, 'brown: ' + [...new Set(brown)]);
 });

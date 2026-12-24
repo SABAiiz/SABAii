@@ -14,8 +14,6 @@ html, body, html[data-theme="dark"], html[data-theme="dark"] body { background: 
 .cal-nav, .cal-all, .np-btn { background: #3A3A3C; box-shadow: none; }
 .pane-home .search { background: #2C2C2E; }
 /* กล่องจดงาน: พาสเทลเดิม โทนกลางคืน */
-.pane-home .tile[data-art="attach"] { background: linear-gradient(150deg, #4A3C80, #3B2F69); } .pane-home .tile[data-art="attach"] small { color: #D5C9FA; }
-.pane-home .tile[data-art="type"] { background: linear-gradient(150deg, #23604A, #1B4C3B); } .pane-home .tile[data-art="type"] small { color: #B4E3CB; }
 .pane-home .tile[data-art="shoot"] small { color: #D1D1D6; }
 /* หัวห้อง ตั้งค่าห้อง คิวอาร์: สีธีมของห้อง (โค้ดใส่มา) ผสมกรมท่า = ไล่สีเดิมแบบมืด */
 .rm2-ph:not(.has), .rm-cover:not(.has-ph) .rm-cv-bg { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) var(--tmix, 9%), #38383C) 0%, color-mix(in oklab, var(--ta, #F3F7FF) 4%, #242427) 55%, rgba(28,28,30,0) 100%); }
@@ -53,19 +51,18 @@ select option { background: #3A3A3C; color: #F5F5F7; } select option:checked { b
 .pane-home .search input::placeholder { opacity: 1; }
 /* 0.83.4 ตรวจทั้งแอป: พื้นแชทแต่ละสีต้องต่างกันและเข้มกว่ากล่องข้อความ (เดิม ฟ้า/ครีม/กรมท่า ออกมาเป็นสีเดียวกัน) */
 [data-wall="sky"], #chat[data-wall="sky"] { background: #0E2A48; } [data-wall="mint"], #chat[data-wall="mint"] { background: #0E2C22; } [data-wall="rose"], #chat[data-wall="rose"] { background: #351724; }
-[data-wall="lilac"], #chat[data-wall="lilac"] { background: #241A48; } [data-wall="sand"], #chat[data-wall="sand"] { background: #2B2822; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #171E36; }
+[data-wall="lilac"], #chat[data-wall="lilac"] { background: #241A48; } [data-wall="sand"], #chat[data-wall="sand"] { background: #332B1B; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #171E36; }
 /* สีห้องที่เลือกต้องเห็นในห้องจริง และตัวอย่างในหน้าตกแต่งต้องตรงกับห้อง (เดิมตัวอย่างสว่างจ้า ห้องจริงกรมท่าเหมือนกันทุกสี) */
 :is(.rm-cover, .rs-hd, .rt-cover):not(.th-base) { --tmix: 38%; }
 .rt-cover { color: #F5F5F7; --tink: #F5F5F7 !important; } .rt-cover:not(.has-ph) .rt-cv-bg { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) var(--tmix, 9%), #38383C), #242427); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); } .rt-cover::after { display: none; }
 /* รูปปกยังโหลดไม่เสร็จ/โหลดไม่ได้ = พื้นกรมท่า ไม่ใช่พาสเทลจ้า */
 :is(.rm-cover, .rt-cover).has-ph { --ta: #38383C !important; --tb: #242427 !important; }
 /* 0.86 แบบ iOS: ไอคอนในรายการตั้งค่า = สี่เหลี่ยมสีเต็ม ไอคอนขาว · ช่องกรอกในแผ่น = เทาอีกชั้น */
-.list-btn .mi:not(.accpic), .rs-i, #rs-notify .rs-i, .rs-tile i { background: oklch(from var(--mc, #8A94A8) calc(.58 + .115 * max(0, 1 - max(h - 72, 72 - h) / 40)) calc(c * (1.05 + .4 * max(0, 1 - max(h - 72, 72 - h) / 40))) h); color: #fff; } /* เหลือง/ส้มต้องสว่างกว่าสีอื่น ไม่งั้นเป็นน้ำตาล */
 .modal { background: #2C2C2E; } .list-btn .chev svg, .rs-chev { color: #8A8A91; }
 /* การ์ด: พื้นเทาบนดำก็ลอยพอแล้ว ไม่ต้องมีเส้นขอบหนา */
 .me6-card, .me6-stat, .me5-tile, .me5-prof, .rs-list, .rs-tile, .mlist, .modal .mlist, .rm-search, .rm-lanes, body .rm-lanes.seg3, .me10-st { box-shadow: none; } .me6-pen, .me5-set, .me5-edit { background: #3A3A3C; box-shadow: none; }
 /* ป้ายเตือนสีเหลือง: น้ำตาลเข้ม → ส้มจางแบบ iOS */
-.nwarn, .lg-inapp { background: rgba(255,170,30,.17); color: #FFC46B; }
+.nwarn, .lg-inapp { background: rgba(255,205,105,.15); color: #FFD68F; }
 .rs-pen { background: #545456; box-shadow: 0 0 0 3px #2C2C2E; }
 .nb-search input::placeholder { color: #A6A6AE; }
 /* 0.88 เมนูล่างใสขึ้น เห็นของข้างหลังลาง ๆ */
@@ -73,10 +70,25 @@ select option { background: #3A3A3C; color: #F5F5F7; } select option:checked { b
 /* 0.98 เจ้าของ: "ปรับธีมมืดใหม่หน่อย" (วงทั้งหน้าหลัก) — พื้นเทาสามชั้นเดิม ไม่เปลี่ยน · แก้ของที่ไม่เข้าชุดกัน:
    กล่อง 4 ใบเข้มเท่ากันและเป็นสีเรียบ (เดิมฟ้าสดใบเดียว ม่วง/เขียวหม่น) · รูปกระดานจางหายเข้ากล่อง ไม่มีรอยตัด · ไม่มีเส้นขอบบางกล่อง · เมนูล่างเส้นขอบบางลง */
 .pane-home .tile.tile, .pane-home .tile[data-art] { box-shadow: none; }
-.pane-home .tile[data-art="speak"] { background: #1A56D6; } .pane-home .tile[data-art="attach"] { background: #5A48A8; } .pane-home .tile[data-art="type"] { background: #1D6B4F; } .pane-home .tile[data-art="shoot"] { background: #2C2C2E; }
-.pane-home .tile[data-art="attach"] small { color: #E2DAFB; } .pane-home .tile[data-art="type"] small { color: #CDEBDB; }
 .pane-home .ta-shoot::before { background: linear-gradient(180deg, rgba(44,44,46,0) 22%, rgba(44,44,46,.55) 58%, #2C2C2E 96%); }
-.pane-home .ta-in { background: rgba(0,0,0,.26); box-shadow: none; } .pane-home .ta-caret { background: #fff; }
 .pane-home .search { box-shadow: none; }
 #nav > .nav-glass { box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 14px 28px -14px rgba(0,0,0,.65); } #nav::after { opacity: 0; }
 .fd-ic, .fp-card .ftool { --n-tool: rgba(255,255,255,.09); } .fd-list { --fd-line: rgba(255,255,255,.09); }
+/* ==== 0.99 เจ้าของ: "ปรับสีธีมมืดให้สวยกว่านี้ มันยังแปลก แอปนี้เกี่ยวกับนักเรียน" ====
+   เทากลางทั้งจอ → เทาอมหมึกน้ำเงินจาง ๆ (TONE ใน scripts/dark-theme.mjs · เทาทุกตัวในไฟล์นี้ถูกย้อมให้เอง เขียนเป็นเทากลางได้ตามเดิม)
+   กล่องจดงานกลับมาเหมือนธีมสว่าง: พูด = ฟ้าของแอป (เด่นใบเดียว) · แนบรูป/พิมพ์ = พาสเทลแบบกระดาษโพสต์อิท ตัวหนังสือหมึกเข้ม · ถ่ายรูป = กระดาน */
+.pane-home .tile[data-art="speak"] { background: #0A6CF1; } .pane-home .tile[data-art="speak"] small { color: #fff; } .pane-home .tile[data-art="shoot"] { background: #2C2C2E; } .pane-home .tile[data-art="shoot"] small { color: #D1D1D6; }
+.pane-home .tile[data-art="attach"] { background: #C9BCF3; } .pane-home .tile[data-art="attach"] b { color: #2A1F4F; } .pane-home .tile[data-art="attach"] small { color: #4A3C7C; } .pane-home .ta-attach i { border-color: #fff; }
+.pane-home .tile[data-art="type"] { background: #AFDDC2; } .pane-home .tile[data-art="type"] b { color: #12382A; } .pane-home .tile[data-art="type"] small { color: #2A5843; }
+.pane-home .ta-in { background: #fff; color: #12382A; box-shadow: none; } .pane-home .ta-caret { background: #0A6CF1; }
+/* ปุ่ม "ทั้งหมด": ธีมสว่างเป็นหมึกเข้ม ที่นี่เป็นเทายกขึ้น ไม่แย่งความเด่นกับ "พูด" */
+.srow > .cal-btn.cal-btn { background: #3A3A3C; color: #F5F5F7; }
+/* ไอคอนในรายการตั้งค่า: พาสเทลชุดเดียวกับกล่องจดงาน (เดิมสี่เหลี่ยมสีสดทุกอัน) */
+.list-btn .mi:not(.accpic), .rs-i, #rs-notify .rs-i, .rs-tile i { background: oklch(from var(--mc, #8A94A8) calc(.82 + .06 * max(0, 1 - max(h - 72, 72 - h) / 40)) calc(c * (.46 + .36 * max(0, 1 - max(h - 72, 72 - h) / 40))) calc(h + 12 * max(0, 1 - max(h - 72, 72 - h) / 40))); color: oklch(from var(--mc, #3B4A6B) .33 calc(c * .62) h); } /* เหลืองต้องสว่างและสดกว่าสีอื่น ไม่งั้นเป็นน้ำตาล */
+.fd-ic { background: #B4CCF8; color: #17315F; } .fd-row.urgent .fd-ic { background: #F6B3AE; color: #5C1512; }
+/* ตัวหนังสือจางบนพื้นที่ยกขึ้น: สว่างขึ้นให้ผ่านเกณฑ์อ่าน 4.5 */
+.field::placeholder, .field.tf.empty .tf-txt, .nb-search input::placeholder, .pane-home .search input::placeholder { color: #B2B2BA; }
+#nav a:not([aria-current="page"]) { color: #E3E3E8; } .sk-tools .sk-tool:not([aria-pressed="true"]):not([data-tool="add"]) { color: #E3E3E8; } .sk-tools .sk-tool[data-tool="add"] { color: #B9D5FF; }
+.rm-card.pending .rm-ptag { color: #F6C98C; } .ch-at.me { color: #F8D196; }
+/* ม่านหลังแถบเวลา = สีพื้นหน้า (เดิมสีการ์ด เห็นเป็นแถบสว่างมุมบนซ้ายบนไอแพด) */
+#page.under::before { background: color-mix(in srgb, #1C1C1E 86%, transparent); }
