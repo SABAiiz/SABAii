@@ -3671,7 +3671,7 @@ select option { background: #3B404A; color: #F2F5FB; } select option:checked { b
 .pane-home .search input::placeholder { opacity: 1; }
 /* 0.83.4 ตรวจทั้งแอป: พื้นแชทแต่ละสีต้องต่างกันและเข้มกว่ากล่องข้อความ (เดิม ฟ้า/ครีม/กรมท่า ออกมาเป็นสีเดียวกัน) */
 [data-wall="sky"], #chat[data-wall="sky"] { background: #0E2A48; } [data-wall="mint"], #chat[data-wall="mint"] { background: #0E2C22; } [data-wall="rose"], #chat[data-wall="rose"] { background: #351724; }
-[data-wall="lilac"], #chat[data-wall="lilac"] { background: #241A48; } [data-wall="sand"], #chat[data-wall="sand"] { background: #332B1B; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #171E36; }
+[data-wall="lilac"], #chat[data-wall="lilac"] { background: #241A48; } [data-wall="sand"], #chat[data-wall="sand"] { background: #332B1B; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #16204A; }
 /* สีห้องที่เลือกต้องเห็นในห้องจริง และตัวอย่างในหน้าตกแต่งต้องตรงกับห้อง (เดิมตัวอย่างสว่างจ้า ห้องจริงกรมท่าเหมือนกันทุกสี) */
 :is(.rm-cover, .rs-hd, .rt-cover):not(.th-base) { --tmix: 38%; }
 .rt-cover { color: #F2F5FB; --tink: #F2F5FB !important; } .rt-cover:not(.has-ph) .rt-cv-bg { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) var(--tmix, 9%), #393E48), #252933); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); } .rt-cover::after { display: none; }
@@ -3710,5 +3710,7 @@ select option { background: #3B404A; color: #F2F5FB; } select option:checked { b
 .field::placeholder, .field.tf.empty .tf-txt, .nb-search input::placeholder, .pane-home .search input::placeholder { color: #B0B3B9; }
 #nav a:not([aria-current="page"]) { color: #E1E4EA; } .sk-tools .sk-tool:not([aria-pressed="true"]):not([data-tool="add"]) { color: #E1E4EA; } .sk-tools .sk-tool[data-tool="add"] { color: #B9D5FF; }
 .rm-card.pending .rm-ptag { color: #F6C98C; } .ch-at.me { color: #F8D196; }
+/* ปุ่มแชทของห้อง: ฟ้านวลแบบธีมสว่าง */
+.rm2-acts .rm-q.chat.new { background: #22365E; color: #BBD4FF; box-shadow: none; }
 /* ม่านหลังแถบเวลา = สีพื้นหน้า (เดิมสีการ์ด เห็นเป็นแถบสว่างมุมบนซ้ายบนไอแพด) */
 #page.under::before { background: color-mix(in srgb, #1D212A 86%, transparent); }
