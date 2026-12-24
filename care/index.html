@@ -73,6 +73,7 @@ textarea:focus,input:focus{outline:3px solid var(--red);outline-offset:1px;borde
 button{font:inherit;font-family:Anuphan;font-weight:600;font-size:18px;min-height:54px;border-radius:16px;padding:0 22px;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
 button.go{flex:1;background:var(--red);border-color:var(--red);color:var(--redink)}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#screen h1:focus,#screen h2:focus{outline:0}
 button:disabled{opacity:.6;cursor:wait}
 .err{color:var(--red);font-size:15px;min-height:1.4em;margin:12px 0 0}
 #screen{animation:in .22s ease}
@@ -143,7 +144,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;p
   <div class="top"><div class="brand"><i></i>เสียงคนดูแล · ผลสำหรับทีม</div><span class="small"><a href="#">ไปหน้าแบบสอบถาม</a></span></div>
   <div id="gate">
     <h2>ใส่รหัสทีม</h2>
-    <form id="gateForm" style="display:flex;gap:10px;max-width:440px"><input type="password" id="code" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="รหัสทีม"><button class="go" style="flex:none">ดูผล</button></form>
+    <form id="gateForm" style="display:flex;gap:10px;max-width:440px"><input type="password" id="code" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" aria-label="รหัสทีม" placeholder="รหัสทีม"><button class="go" style="flex:none">ดูผล</button></form>
     <p class="err" id="gateErr"></p>
   </div>
   <div id="dash" hidden></div>
@@ -190,16 +191,16 @@ function render(){
   }
   const q=qAt(i),n=flow.length;
   if(q.t==='top'&&!needsTop(q)){a.top=topOpts(q)[0]?.[0]||null;i+=goingBack?-1:1;save();render();return}
-  let body='';
-  if(q.t==='role')body=`<div class="opts roles">${Object.entries(ROLES).map(([k,r])=>optHtml('radio','role',k,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${r.icon}</svg><span><b>${r.name}</b><em>${r.desc}</em></span>`,a.role===k)).join('')}</div>`;
-  else if(q.t==='one')body=`<div class="opts">${Object.entries(q.o).map(([k,v])=>optHtml('radio',q.id,k,esc(v),a[q.id]===k)).join('')}</div>`;
-  else if(q.t==='top')body=`<div class="opts">${topOpts(q).map(([k,v])=>optHtml('radio',q.id,k,esc(v),a.top===k)).join('')}</div>`;
-  else if(q.t==='many'){const sel=a[q.id]||[];body=`<div class="opts">${Object.entries(q.o).map(([k,v])=>optHtml('checkbox',q.id,k,esc(v),sel.includes(k),q.max&&!sel.includes(k)&&sel.length>=q.max)).join('')}</div>`}
-  else if(q.t==='scale')body=`<div class="scale">${[1,2,3,4,5].map(k=>optHtml('radio',q.id,k,k,a[q.id]===k)).join('')}</div><div class="ends"><span>${q.lo}</span><span>${q.hi}</span></div>`;
-  else if(q.t==='text')body=`<textarea id="txt" maxlength="3000" placeholder="พิมพ์ที่นี่">${esc(a[q.id]||'')}</textarea>`;
-  else if(q.t==='short')body=`<input type="text" id="txt" maxlength="300" value="${esc(a[q.id]||'')}">`;
-  else if(q.t==='contact')body=`<input type="text" id="cname" maxlength="80" placeholder="ชื่อเล่น" value="${esc(a.contact_name||'')}"><input type="text" id="cval" class="mt" maxlength="120" placeholder="LINE ID หรือเบอร์โทร" value="${esc(a.contact||'')}">`;
-  screen.innerHTML=`${q.t==='role'?'':`<p class="kick">ข้อ ${i} จาก ${n-1}</p>`}<h2>${esc(q.q)}</h2>${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}${body}`;
+  let body='';const by=`aria-labelledby="qh"${q.hint?' aria-describedby="qn"':''}`; // คำถามคือชื่อของช่อง/กลุ่มตัวเลือก
+  if(q.t==='role')body=`<div class="opts roles" role="radiogroup" ${by}>${Object.entries(ROLES).map(([k,r])=>optHtml('radio','role',k,`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${r.icon}</svg><span><b>${r.name}</b><em>${r.desc}</em></span>`,a.role===k)).join('')}</div>`;
+  else if(q.t==='one')body=`<div class="opts" role="radiogroup" ${by}>${Object.entries(q.o).map(([k,v])=>optHtml('radio',q.id,k,esc(v),a[q.id]===k)).join('')}</div>`;
+  else if(q.t==='top')body=`<div class="opts" role="radiogroup" ${by}>${topOpts(q).map(([k,v])=>optHtml('radio',q.id,k,esc(v),a.top===k)).join('')}</div>`;
+  else if(q.t==='many'){const sel=a[q.id]||[];body=`<div class="opts" role="group" ${by}>${Object.entries(q.o).map(([k,v])=>optHtml('checkbox',q.id,k,esc(v),sel.includes(k),q.max&&!sel.includes(k)&&sel.length>=q.max)).join('')}</div>`}
+  else if(q.t==='scale')body=`<div class="scale" role="radiogroup" aria-labelledby="qh" aria-describedby="qe">${[1,2,3,4,5].map(k=>optHtml('radio',q.id,k,k,a[q.id]===k)).join('')}</div><div class="ends" id="qe"><span>${q.lo}</span><span>${q.hi}</span></div>`;
+  else if(q.t==='text')body=`<textarea id="txt" ${by} maxlength="3000" placeholder="พิมพ์ที่นี่">${esc(a[q.id]||'')}</textarea>`;
+  else if(q.t==='short')body=`<input type="text" id="txt" ${by} maxlength="300" value="${esc(a[q.id]||'')}">`;
+  else if(q.t==='contact')body=`<input type="text" id="cname" aria-label="ชื่อเล่น" autocomplete="nickname" maxlength="80" placeholder="ชื่อเล่น" value="${esc(a.contact_name||'')}"><input type="text" id="cval" aria-label="LINE ID หรือเบอร์โทร" autocomplete="off" class="mt" maxlength="120" placeholder="LINE ID หรือเบอร์โทร" value="${esc(a.contact||'')}">`;
+  screen.innerHTML=`${q.t==='role'?'':`<p class="kick">ข้อ ${i} จาก ${n-1}</p>`}<h2 id="qh">${esc(q.q)}</h2>${q.hint?`<p class="hint" id="qn">${esc(q.hint)}</p>`:''}${body}`;
   screen.style.animation='none';void screen.offsetWidth;screen.style.animation='';
   back.style.display='';
   setNextLabel();progress();
@@ -213,6 +214,9 @@ function setNextLabel(){
   next.textContent=optional&&!(a[q.id]||'').trim()?'ข้าม':'ต่อไป';
 }
 let goingBack=false,adv=null;
+// เปลี่ยนข้อแล้วโฟกัสไปที่คำถามใหม่ (เดิมหลุดไปต้นหน้า) · ใช้แป้นพิมพ์ = ลูกศรแค่ย้ายคำตอบ กด Enter หรือ "ต่อไป" ถึงไปข้อถัดไป
+let kb=false;addEventListener('keydown',()=>{kb=true},true);addEventListener('pointerdown',()=>{kb=false},true);
+function land(){const t=screen.querySelector('h1,h2');if(!t||screen.contains(document.activeElement))return;t.tabIndex=-1;t.focus({preventScroll:true})}
 screen.addEventListener('change',e=>{
   const q=qAt(i),t=e.target;if(!q)return;err.textContent='';
   if(q.t==='role'){if(a.role!==t.value){const big=a._big;a={role:t.value};if(big!=null)a._big=big}if(ROLES[a.role].big&&a._big==null)setBig(true);else if(!ROLES[a.role].big&&a._big==null)setBig(false);build()}
@@ -227,7 +231,7 @@ screen.addEventListener('change',e=>{
     screen.querySelectorAll('input').forEach(x=>{x.checked=sel.includes(x.value);x.disabled=!!q.max&&!x.checked&&sel.length>=q.max});
   }
   save();
-  if(['role','one','top','scale'].includes(q.t)){clearTimeout(adv);adv=setTimeout(go,260)}
+  if(['role','one','top','scale'].includes(q.t)){clearTimeout(adv);if(!kb)adv=setTimeout(go,260)}
 });
 screen.addEventListener('input',e=>{
   const q=qAt(i);if(!q)return;
@@ -247,13 +251,13 @@ function valid(q){
 }
 function go(){
   clearTimeout(adv);goingBack=false;
-  if(i<0){i=0;save();render();return}
+  if(i<0){i=0;save();render();land();return}
   build();const q=qAt(i),m=valid(q);if(m){err.textContent=m;return}
   if(i===flow.length-1){submit();return}
-  i++;save();render();window.scrollTo({top:0});
+  i++;save();render();window.scrollTo({top:0});land();
 }
 next.onclick=go;
-back.onclick=()=>{clearTimeout(adv);goingBack=true;if(i>=0){i--;save();render();window.scrollTo({top:0})}goingBack=false};
+back.onclick=()=>{clearTimeout(adv);goingBack=true;if(i>=0){i--;save();render();window.scrollTo({top:0});land()}goingBack=false};
 
 async function submit(){
   if(sending)return;sending=true;next.disabled=true;next.textContent='กำลังส่ง…';
@@ -266,9 +270,10 @@ async function submit(){
     const r=await fetch(SB_URL+'/rest/v1/care_survey_responses',{method:'POST',headers:{...H,Prefer:'return=minimal'},body:JSON.stringify(body)});
     if(!r.ok)throw new Error(r.status);
     try{localStorage.removeItem('care_v3')}catch(e){}
-    i=flow.length;renderDone();
+    i=flow.length;renderDone();land();
   }catch(e){err.textContent='ส่งไม่สำเร็จ ลองกดอีกครั้ง หรือตรวจสอบอินเทอร์เน็ต คำตอบยังอยู่ ไม่หาย';next.textContent='ส่งคำตอบ'}
   next.disabled=false;sending=false;
+  if(document.activeElement===document.body&&!bar.hidden)next.focus({preventScroll:true}); // ปุ่มที่ถูกปิดระหว่างส่งทำโฟกัสหลุด
 }
 const shareUrl=location.origin+location.pathname;
 function renderDone(){
@@ -279,7 +284,7 @@ function renderDone(){
   <div class="share"><a href="https://line.me/R/share?text=${encodeURIComponent('ช่วยตอบแบบสอบถามสั้นๆ (5 นาที) เรื่องการดูแลผู้สูงอายุที่บ้านหน่อยนะ ไม่ต้องใส่ชื่อ ตอบได้ทั้งคนดูแล ผู้สูงอายุ และลูกหลาน\n'+shareUrl+(src?'?src='+encodeURIComponent(src):''))}" target="_blank" rel="noopener">ส่งต่อทาง LINE</a><button type="button" id="copyLink">คัดลอกลิงก์</button></div>
   <p class="small" style="margin-top:22px"><a href="#" id="again">ตอบอีกครั้ง (สำหรับคนถัดไปในเครื่องนี้)</a></p></div>`;
   $('copyLink').onclick=()=>copy(shareUrl+(src?'?src='+encodeURIComponent(src):''));
-  $('again').onclick=e=>{e.preventDefault();a={};i=-1;setBig(false);save();render()};
+  $('again').onclick=e=>{e.preventDefault();a={};i=-1;setBig(false);save();render();land()};
 }
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1800)};
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('คัดลอกแล้ว')}catch(e){toast('คัดลอกไม่ได้')}}
