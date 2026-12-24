@@ -3359,9 +3359,8 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .badge.slogo { background: var(--bc); background: oklch(from var(--bc) min(l, .71) c h); color: #fff !important; }
 .badge.slogo.none { background: #5A6376; }
 #login-out { background: var(--app-bg-b); }
-.cal-d .cal-n { background: rgba(255,255,255,0.084); color: #CCDFFE; }
-.cal-d .cal-n.late { background: rgba(255,255,255,0.099); color: #FEC1B8; }
-.cal-d[aria-pressed="true"] .cal-n, .cal-d[aria-pressed="true"] .cal-n.late { background: rgba(255,255,255,.26); color: #fff; }
+.cal-d .cal-n { background: #0A6CF1; color: #fff; }
+.cal-d .cal-n.late { background: #D2352B; }
 body.focus-on.nt-clean.nv-a #stage .nitem.photo .nblur { background: var(--src) center / cover; filter: blur(34px) brightness(.55) saturate(1.2); }
 body.focus-on.nt-clean.nv-a #stage .nitem.photo { background: #0E1018; }
 .hb-cell p { color: var(--kl-sub-f); }
@@ -3379,8 +3378,6 @@ body.focus-on.nt-clean.nv-a #stage .nitem.photo { background: #0E1018; }
 .ned-pen i { background: var(--pc); box-shadow: 0 0 0 1px rgba(90,105,134,0.45); }
 .ned-pen[aria-pressed="true"] i { box-shadow: 0 0 0 3px var(--bg-s), 0 0 0 5.5px var(--blue-s); }
 .ned-pt[aria-pressed="true"] { background: var(--blue-light-b); color: var(--blue-f); }
-.cal-d .cal-n { background: #0A6CF1; color: #fff; }
-.cal-d .cal-n.late { background: #D2352B; color: #fff; }
 .cal-d[aria-pressed="true"] .cal-n { background: var(--g1); color: #CCDFFE; }
 .cal-d[aria-pressed="true"] .cal-n.late { background: var(--g1); color: #FEC1B8; }
 .grab i { background: #8D9BB8; }
@@ -3634,14 +3631,13 @@ body[data-rv="a"] .rm-card.hidden { box-shadow: var(--card-shadow); } body[data-
 .rm-search input::placeholder { color: #C9D5EF; } .rm-seg.rm-cnotify { --seg-on-b: #1A7A4E; }
 .rm-q.rm-add.off { background: #2E3B5C; color: #C9D5EF; }
 /* ---- 0.88 ---- */
-.cal-d .cal-n { background: rgba(90,150,255,.24); color: #CBDFFF; } .cal-d .cal-n.late { background: rgba(255,105,92,.24); color: #FDD2CD; } .cal-d[aria-pressed="true"] .cal-n, .cal-d[aria-pressed="true"] .cal-n.late { background: rgba(255,255,255,.28); color: #fff; }
 .hb-cell p { color: #E1E8F7; } .hb-cell em { color: #CBE0FD; }
 .pk.show { background: rgba(0,0,0,.62); }
 body.note-mode #sheet:has(.empty-note):not(.full) { background: var(--g2); } body.note-mode:has(.empty-note) .grab { background: none; } .empty-note b { color: #fff; }
 /* ---- 0.89 ---- */
 .ned-pen:first-of-type i, .ned-kb + .ned-pen i { background: #F2F5FF; } .ned-pen:nth-of-type(3) i { background: #6FB0FF; } .ned-pen:nth-of-type(4) i { background: #FF8A95; } .ned-pen:nth-of-type(5) i { background: #4ADE94; } .sk-ins-tpl b, .sk-ins-tabs button { color: #F2F5FA; } .sk-ins-tpl small, .sk-ins-tip { color: #E1E8F7; }
 /* ---- 0.90 ---- */
-.cal-d .cal-n { background: #2F7DF6; color: #fff; } .cal-d .cal-n.late { background: #D9443A; color: #fff; } .cal-d[aria-pressed="true"] .cal-n { background: #fff; color: #0A4FB8; } .cal-d[aria-pressed="true"] .cal-n.late { background: #fff; color: #B3261E; } .grab i { background: #A3A9B8; } .grab:hover i { background: #fff; } body:not(.note-mode) .grab i { background: #E4E8F1; } body:not(.note-mode) .grab:hover i { background: #fff; }
+.cal-d .cal-n { background: #0A6CF1; color: #fff; } .cal-d .cal-n.late { background: #D2352B; color: #fff; } .cal-d[aria-pressed="true"] .cal-n { background: #fff; color: #0A4FB8; } .cal-d[aria-pressed="true"] .cal-n.late { background: #fff; color: #B3261E; } .grab i { background: #A3A9B8; } .grab:hover i { background: #fff; } body:not(.note-mode) .grab i { background: #E4E8F1; } body:not(.note-mode) .grab:hover i { background: #fff; }
 
 /* ==== 0.82 ธีมมืดแบบกระจก (Liquid Glass) — ต่อท้าย dark-fix.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "แก้ธีมมืดใหม่ให้หมด ยังไม่สวยเลย ทำเป็น ui แบบ liquid glass"

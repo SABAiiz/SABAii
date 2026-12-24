@@ -854,7 +854,7 @@ function dueCal(open, td) {
         return h('button.cal-d' + (c.inMonth ? '' : '.out') + (c.ymd === td ? '.today' : '') + (n ? '.has' : ''), {
           'aria-pressed': String(c.ymd === hs.day), onclick: pick(c.ymd),
           'aria-label': `${c.day} ${MONTH_LONG[Number(c.ymd.slice(5, 7)) - 1]}${c.ymd === td ? ' วันนี้' : ''} · ${n ? `ส่ง ${n} งาน` : 'ไม่มีงานส่ง'}` },
-          String(c.day), n ? h('i.cal-n' + (c.ymd < td ? '.late' : ''), { 'aria-hidden': 'true' }, '+' + (n > 9 ? '9' : n)) : ''); // 0.88 บอกจำนวนงาน (เดิมจุดแดงเล็ก ๆ)
+          String(c.day), n ? h('i.cal-n' + (c.ymd < td ? '.late' : ''), { 'aria-hidden': 'true' }, n > 9 ? '9+' : String(n)) : ''); // 0.88 บอกจำนวนงาน (เดิมจุดแดงเล็ก ๆ)
       }))));
   calParts = bloomParts(host, body, 'dg');
   return host;

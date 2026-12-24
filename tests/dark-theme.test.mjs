@@ -125,3 +125,7 @@ test('0.99.3 the desk around the device frame, its metal edge and the QR screen 
   const desk = css.match(/html\.dv-on\[data-theme="dark"\] body \{ background: (#[0-9A-F]{6})/)[1], metal = css.match(/html\[data-theme="dark"\] \.dv \{[^}]*--metal-l: (#[0-9A-F]{6})/)[1], qr = css.match(/\.qr-full\.plain \.qr-bg \{ background: linear-gradient\(180deg, (#[0-9A-F]{6})/)[1];
   for (const x of [desk, metal, qr]) assert.ok(blue(x) >= 8, 'plain grey left: ' + x);
 });
+test('0.99.4 the task count of a calendar day sits on the corner: it never pushes the day number, and 10+ is not shown as 9', () => {
+  const css = readFileSync('src/styles/app.css', 'utf8'), js = readFileSync('src/features/home.js', 'utf8');
+  assert.match(css, /\.cal-d \.cal-n \{ position: absolute;/); assert.doesNotMatch(css, /\.cal-d\.has \{/); assert.match(js, /n > 9 \? '9\+' : String\(n\)/);
+});

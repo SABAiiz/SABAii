@@ -8047,8 +8047,9 @@ body:not(.wall-on) #wall.w-out { visibility: visible; z-index: 3; pointer-events
 body.sk-on #toast#toast, body.sk-on .t-plate { top: calc(60px + var(--safe-t)); } /* ข้อความลอยไม่บังปุ่มกลับของสมุด */
 #login-out { position: fixed; inset: 0; z-index: 90; overflow: hidden; pointer-events: none; background: var(--app-bg); animation: lgOut .25s ease-in both; } @keyframes lgOut { to { opacity: 0; transform: scale(1.02); } }
 /* ปฏิทิน: วันที่มีงาน = ป้าย +จำนวน */
-.cal-d .cal-n { display: block; height: 15px; min-width: 22px; padding: 0 5px; border-radius: 8px; background: #E9F1FF; color: #0A55C4; font: 700 11px/15px var(--disp); font-style: normal; text-align: center; } .cal-d .cal-n.late { background: #FDE7E5; color: #B3261E; } .cal-d.has { gap: 1px; }
-.cal-d[aria-pressed="true"] .cal-n, .cal-d[aria-pressed="true"] .cal-n.late { background: rgba(255,255,255,.26); color: #fff; }
+/* 0.99.4 ป้ายจำนวนงาน = วงเลขมุมขวาบนของเลขวัน (แบบเดียวกับป้ายบนเมนูห้อง) ไม่กินที่ในช่อง เลขทุกวันจึงอยู่แถวเดียวกัน
+   ขอบขวาของป้ายห่างกลางช่อง 24px (ไอแพดช่องกว้าง ป้ายยังติดเลข) และไม่ล้นช่องบนจอแคบ */
+.cal-d .cal-n { position: absolute; top: 2px; right: max(2px, calc(50% - 24px)); display: block; box-sizing: border-box; height: 16px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #0A6CF1; color: #fff; font: 700 11px/16px var(--disp); font-style: normal; text-align: center; } .cal-d .cal-n.late { background: #D2352B; }
 /* รูปโน้ตเต็มจอ: เห็นทั้งใบ ช่องว่างรอบ ๆ = รูปเดิมเบลอ */
 .nblur { display: none; }
 body.focus-on.nt-clean.nv-a #stage .nitem.photo .nblur { display: block; position: absolute; inset: -40px; background: var(--src) center / cover; filter: blur(34px) brightness(.55) saturate(1.2); } body.focus-on.nt-clean.nv-a #stage .nitem.photo { overflow: hidden; background: #0E1018; }
@@ -8075,7 +8076,6 @@ body:has(#ned) #toast#toast, body:has(#ned) .t-plate { top: calc(60px + var(--sa
 @media (max-width: 402px) { #ned.pen .ned-bar { padding-left: 8px; padding-right: 8px; } .ned-pens { gap: 1px; } .ned-pens > .ned-kb { width: 44px; padding: 0; justify-content: center; } .ned-kb span { display: none; } }
 @media (max-width: 352px) { .ned-pens > button, .ned-pens > .ned-kb { min-width: 0; width: 36px; } }
 /* 0.90 ป้ายจำนวนงานในปฏิทิน: สีเต็ม อ่านออกทันที · วันที่เลือก = ป้ายขาวบนพื้นฟ้า · ที่จับด้านบนเด่นขึ้น */
-.cal-d.has { gap: 2px; line-height: 17px; } .cal-d .cal-n { height: 16px; min-width: 25px; padding: 0 6px; border-radius: 8px; background: #0A6CF1; color: #fff; font: 700 11.5px/16px var(--disp); } .cal-d .cal-n.late { background: #D2352B; color: #fff; }
 .cal-d[aria-pressed="true"] .cal-n { background: #fff; color: #0A55C4; } .cal-d[aria-pressed="true"] .cal-n.late { background: #fff; color: #B3261E; }
 .grab i { width: 54px; height: 6px; border-radius: 3px; background: #8D9BB8; transition: width .2s, background .2s; } .grab:hover i { background: #0A6CF1; }
 body.pan-y { cursor: grabbing; -webkit-user-select: none; user-select: none; } body.pan-y * { cursor: grabbing; }
