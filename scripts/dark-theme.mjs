@@ -172,14 +172,16 @@ export function neutral(css) {
   return css.replace(/#[0-9A-F]{6}\b/g, m => { const [r, g, b] = parse(m), [L, C, H] = toLch(r, g, b); return L < .62 && C > .008 && C < .078 && H > 235 && H < 292 ? out(fromLch(L, GREY, NAVY)) : m; })
     .replace(/rgba\(196,212,255,/g, 'rgba(235,235,245,').replace(/rgba\(4,7,16,/g, 'rgba(0,0,0,').replace(/rgba\(3,6,16,/g, 'rgba(0,0,0,');
 }
-/** 0.99 โทนของธีมมืด: เทากลางทุกตัว (พื้น เส้น ตัวหนังสือ รวมใน dark-soft.css) → เทาโทนเดียวกันทั้งแอป ความสว่างเดิม · เปลี่ยนโทนที่ TONE ที่เดียว
- *  สีที่มีความหมาย (ฟ้า แดง เขียว สีวิชา) ขาวล้วน ดำล้วน และส่วนใน PLAIN ไม่โดน */
-export const TONE = { h: 265, c: .019, up: .02 }; // up = ยกพื้นให้สว่างขึ้น (สีอมน้ำเงินดูมืดกว่าเทาที่ความสว่างเท่ากัน)
+/** 0.99 โทนของธีมมืด: เทากลางทุกตัว (พื้น เส้น ตัวหนังสือ รวมใน dark-soft.css) → หมึกน้ำเงินโทนเดียวกันทั้งแอป · เปลี่ยนโทนที่ TONE ที่เดียว
+ *  สีที่มีความหมาย (ฟ้า แดง เขียว สีวิชา) ขาวล้วน ดำล้วน และส่วนใน PLAIN ไม่โดน
+ *  0.99.5 at = [ความสว่างเดิม, ความสว่างใหม่] : หน้า .225 → .2 เข้มลง · การ์ด .294 → .285 · ช่องในการ์ด .349 → .36 = ชั้นห่างกันชัดขึ้น (เดิมยกเท่ากันทุกชั้น หน้ากับการ์ดกลืนกัน ดูหมอก) */
+export const TONE = { h: 270, c: .028, at: [[.12, .12], [.225, .2], [.294, .285], [.349, .36], [.55, .56]] };
+const step = (L, at) => { let i = 1; while (i < at.length - 1 && L > at[i][0]) i++; const [a, b] = [at[i - 1], at[i]]; return b[1] + (L - b[0]) * (b[1] - a[1]) / (b[0] - a[0]); };
 // ส่วนที่คงเทากลางไว้จริง ๆ : กล้องกับดูรูปเต็มจอ (สีรอบรูปต้องไม่ย้อมรูป) กระดาษสมุด โลโก้ หน้าเปิดแอป การ์ดสรุป · ที่เหลือใน KEEP (กรอบเครื่อง QR ห้องอ่าน โน้ตกลางคืน) ตามโทน
 // ในกฎที่ KEEP ตัวแปร --x-l คือค่าที่ใช้จริง (--x: var(--x-l)) จึงย้อมด้วย · กฎอื่น --x-l = ค่าธีมสว่างเดิม ไม่ใช้ในธีมมืด
 const PLAIN = /#cam\b|\.cam-|\.cm-|\.viewer|\.sk-(paper|ta\b|flip|own|toc)|\.lg-(g|f|a)ico|--name-grad|\.t-ok|#boot\b|\.boot-(mark|from)|\.bt-(bar|fill)|\.kp-burst|\.recap|\.rcp/;
-export function tone(css, { h, c, up = 0 } = TONE) {
-  const one = t => { const [r, g, b, a] = parse(t), [L, C] = toLch(r, g, b); return C > .022 || L < .12 || L > .985 ? t : out(fromLch(L < .55 ? L + up : L, L < .55 ? c : c * .45, h), a); };
+export function tone(css, { h, c, at } = TONE) {
+  const one = t => { const [r, g, b, a] = parse(t), [L, C] = toLch(r, g, b); return C > .022 || L < .12 || L > .985 ? t : out(fromLch(L < .55 ? step(L, at) : L, L < .55 ? c : c * .32, h), a); };
   return css.replace(/([^{}\n]*\{)([^{}]*)(?=\})/g, (rule, sel, body) => PLAIN.test(sel.replace(/:not\([^()]*\)/g, '')) ? rule : sel + body.replace(/(--[\w-]+-l: [^;}]*)|url\([^)]*\)|#[0-9A-Fa-f]{6}\b|rgba?\(\s*\d[^()]*\)/g, (m, own) => m.startsWith('url') ? m : !own ? one(m) : KEEP.test(sel) ? own.replace(/#[0-9A-Fa-f]{6}\b/g, one) : m));
 }
 const read = f => readFileSync(join(ROOT, 'src/styles', f), 'utf8').replace(/\r\n/g, '\n');

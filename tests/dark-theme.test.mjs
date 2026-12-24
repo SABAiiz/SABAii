@@ -59,7 +59,7 @@ test('no page or card is left as a solid grey block in the built dark theme', ()
 
 // 0.83 ธีมมืดจากธีมสว่าง + ธีมกระจกแยกไฟล์
 test('the dark theme keeps the light theme\'s shape: page gradient, soft shadows, room colours', () => {
-  const css = buildSoft(); assert.match(css, /--app-bg-b: #1D212A;/); assert.match(css, /--card-shadow: 0 8px 20px/); assert.match(css, /\.rm2-ph:not\(\.has\)[^{]*\{ background: linear-gradient\(180deg, color-mix\(in oklab, var\(--tb/);
+  const css = buildSoft(); assert.match(css, /--app-bg-b: #121624;/); assert.match(css, /--card-shadow: 0 8px 20px/); assert.match(css, /\.rm2-ph:not\(\.has\)[^{]*\{ background: linear-gradient\(180deg, color-mix\(in oklab, var\(--tb/);
   assert.equal(css.match(/background(?:-color)?: #(?:13161D|1E2128|080A10)\b/g), null, 'no near-black block left over from the old dark theme'); assert.ok(!css.includes('--scene') && !css.includes('/*G*/'));
 });
 test('fixes written for the near-black theme are lifted, glass-only lines are dropped', () => {
@@ -103,8 +103,8 @@ test('glass: a line darker than the backdrop turns pale, a thick outer ring stay
   for (const keep of ['.dv { box-shadow: 0 0 0 4px #262230; }', '.st-top { border-top: 1px solid #272130; }', '.cam-x { color: #FF8A7A; }']) assert.equal(glassify(keep), keep);
 });
 test('0.99 one tone for every grey: neutral greys take it at the same step, meaningful colours, pure white and kept areas do not', () => {
-  const t = { h: 265, c: .019, up: .02 };
-  assert.equal(tone('.a { background: #1C1C1E; }', t), '.a { background: #1D212A; }'); assert.match(tone('.a { background: rgba(28,28,30,0); }', t), /rgba\(29,33,42,0\)/); // ม่านไล่สีต้องจบที่สีพื้นเดียวกัน
+  const t = undefined; // TONE ที่ใช้จริง
+  assert.equal(tone('.a { background: #1C1C1E; }', t), '.a { background: #121624; }'); assert.match(tone('.a { background: rgba(28,28,30,0); }', t), /rgba\(18,22,36,0\)/); // ม่านไล่สีต้องจบที่สีพื้นเดียวกัน
   for (const same of ['.a { background: #0A6CF1; color: #fff; }', '.a { color: #FFFFFF; background: rgba(0,0,0,.6); }', '.viewer { background: #2C2C2E; }', '.a { --ink-l: #3A3A3C; }']) assert.equal(tone(same, t), same);
   assert.ok(!tone('body:not(.nt-night) .fstep { background: #38393A; }', t).includes('#38393A'), ':not(.kept) is an ordinary rule');
   const css = buildSoft(), page = css.match(/--app-bg-b: (#[0-9A-F]{6})/)[1]; assert.ok(readFileSync('src/arrive.js', 'utf8').includes(`dark ? '${page}'`), 'the bar above the page has the page colour ' + page);

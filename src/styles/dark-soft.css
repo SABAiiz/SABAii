@@ -10,7 +10,7 @@ html, body, html[data-theme="dark"], html[data-theme="dark"] body { background: 
 /* เมนูล่าง ปฏิทิน ตัวตั้งเวลา: กระจกฝ้าขาวของธีมสว่าง → ฝ้ากรมท่า */
 #nav > .nav-glass { background: rgba(52,52,55,.96); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.06), 0 14px 28px -14px rgba(0,0,0,.65); }
 #nav a:not([aria-current="page"]) { color: #D1D1D6; }
-.dg, .blm-bg.dg { background: #2C2C2E; } .blm-line path { stroke: rgba(255,255,255,.1); }
+.dg, .blm-bg.dg { background: #2C2C2E; } .blm-line { display: none; }
 .cal-nav, .cal-all, .np-btn { background: #3A3A3C; box-shadow: none; }
 .pane-home .search { background: #2C2C2E; }
 /* กล่องจดงาน: พาสเทลเดิม โทนกลางคืน */
@@ -76,11 +76,11 @@ select option { background: #3A3A3C; color: #F5F5F7; } select option:checked { b
 .fd-ic, .fp-card .ftool { --n-tool: rgba(255,255,255,.09); } .fd-list { --fd-line: rgba(255,255,255,.09); }
 /* ==== 0.99 เจ้าของ: "ปรับสีธีมมืดให้สวยกว่านี้ มันยังแปลก แอปนี้เกี่ยวกับนักเรียน" ====
    เทากลางทั้งจอ → เทาอมหมึกน้ำเงินจาง ๆ (TONE ใน scripts/dark-theme.mjs · เทาทุกตัวในไฟล์นี้ถูกย้อมให้เอง เขียนเป็นเทากลางได้ตามเดิม)
-   กล่องจดงานกลับมาเหมือนธีมสว่าง: พูด = ฟ้าของแอป (เด่นใบเดียว) · แนบรูป/พิมพ์ = พาสเทลแบบกระดาษโพสต์อิท ตัวหนังสือหมึกเข้ม · ถ่ายรูป = กระดาน */
+   กล่องจดงานกลับมาเหมือนธีมสว่าง: พูด = ฟ้าของแอป (เด่นใบเดียว) · แนบรูป/พิมพ์ = ม่วง/เขียวเข้มใกล้สีการ์ด พาสเทลอยู่ที่ตัวหนังสือกับของในกล่อง (0.99.5 · เดิมพาสเทลทั้งใบ สว่างจ้ากว่า "พูด") · ถ่ายรูป = กระดาน */
 .pane-home .tile[data-art="speak"] { background: #0A6CF1; } .pane-home .tile[data-art="speak"] small { color: #fff; } .pane-home .tile[data-art="shoot"] { background: #2C2C2E; } .pane-home .tile[data-art="shoot"] small { color: #D1D1D6; }
-.pane-home .tile[data-art="attach"] { background: #C9BCF3; } .pane-home .tile[data-art="attach"] b { color: #2A1F4F; } .pane-home .tile[data-art="attach"] small { color: #4A3C7C; } .pane-home .ta-attach i { border-color: #fff; }
-.pane-home .tile[data-art="type"] { background: #AFDDC2; } .pane-home .tile[data-art="type"] b { color: #12382A; } .pane-home .tile[data-art="type"] small { color: #2A5843; }
-.pane-home .ta-in { background: #fff; color: #12382A; box-shadow: none; } .pane-home .ta-caret { background: #0A6CF1; }
+.pane-home .tile[data-art="attach"] { background: #3B3463; } .pane-home .tile[data-art="attach"] b { color: #F1ECFF; } .pane-home .tile[data-art="attach"] small { color: #CDBFF7; } .pane-home .ta-attach i { border-color: #fff; }
+.pane-home .tile[data-art="type"] { background: #1F473B; } .pane-home .tile[data-art="type"] b { color: #E6F8EE; } .pane-home .tile[data-art="type"] small { color: #A9DDC2; }
+.pane-home .ta-in { background: #C4EBD4; color: #12382A; box-shadow: none; } .pane-home .ta-caret { background: #0A6CF1; }
 /* ปุ่ม "ทั้งหมด": ธีมสว่างเป็นหมึกเข้ม ที่นี่เป็นเทายกขึ้น ไม่แย่งความเด่นกับ "พูด" */
 .srow > .cal-btn.cal-btn { background: #3A3A3C; color: #F5F5F7; }
 /* ไอคอนในรายการตั้งค่า: พาสเทลชุดเดียวกับกล่องจดงาน (เดิมสี่เหลี่ยมสีสดทุกอัน) */
