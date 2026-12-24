@@ -3405,6 +3405,8 @@ html[data-theme="dark"] .dv { --metal-b: #5F6576; --metal-f: #5F6576; --metal-s:
 .slp-st[aria-pressed="true"] { outline: 2px dashed #0A6CF1; }
 .slp-c { box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
 .slp-c[aria-pressed="true"] { outline: 3px solid var(--blue-s); }
+.slp-c:focus-visible { box-shadow: inset 0 0 0 3px #96A5C5, inset 0 0 0 6px #242938; }
+.slp-ph[aria-pressed="true"]:focus-visible { outline: 3px solid var(--text-s); }
 .slp-pick { color: #fff; }
 .slp-stamp span { border: 3px solid; }
 .slp-ph { background: var(--surface-b); }

@@ -174,7 +174,11 @@ function showToast(el, t) {
 }
 function hideToast() {
   const el = $('#toast'); clearTimeout(toastT); toastNow = null; el?.classList.remove('show', 'bump');
-  if (!el || !toastUnder.length) return;
+  if (!el) return;
+  // 0.99.7 แถบหายแล้วปุ่มต้องหายด้วย: เดิมแค่จาง → Tab ยังไปโดนปุ่มล่องหน กด Enter = สั่งเลิกทำ · ล้างหลังจางจบ (กล่องแถบต้องอยู่ โปรแกรมอ่านจอถึงอ่านข้อความถัดไป)
+  el.querySelectorAll('button').forEach(b => { b.inert = true; });
+  setTimeout(() => { if (!toastNow) el.replaceChildren(); }, 320);
+  if (!toastUnder.length) return;
   setTimeout(() => {
     if (toastNow || !toastUnder.length) return; // มีอันใหม่ขึ้นมาก่อน = รอต่อ
     el.style.transition = 'none'; showToast(el, toastUnder.shift());

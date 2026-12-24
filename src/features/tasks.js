@@ -14,7 +14,10 @@ import { hubRooms, hubLogo, hubPhoto } from './room.js';
 import { withPhoto } from './avatar.js';
 let kpJust = ''; // งานที่เพิ่งกดส่งในหน้างาน → ปุ่มที่วาดใหม่ "เด้ง" ต่ออีกจังหวะ
 
-const tv = { filter: 'all', subj: '', q: '', y: 0, back: false, lateOpen: false };
+// 0.99.7 ตัวกรองที่เลือกอยู่ รีเฟรชแล้วยังอยู่ (เก็บแบบเดียวกับแท็บห้อง) · 'todo' / 'done' / 's:<รหัสวิชา>'
+const KEPT = (() => { try { return sessionStorage.getItem('sabaii.kltab') || ''; } catch { return ''; } })();
+const keepTab = () => { try { sessionStorage.setItem('sabaii.kltab', tv.subj ? 's:' + tv.subj : tv.filter); } catch {} };
+const tv = { filter: ['todo', 'done'].includes(KEPT) ? KEPT : 'all', subj: KEPT.startsWith('s:') ? KEPT.slice(2) : '', q: '', y: 0, back: false, lateOpen: false };
 // 0.50.24 อนิเมชัน: reflow = เพิ่งกดชิปวิชา/ตัวกรอง → การ์ดชุดใหม่เด้งเข้าทีละใบ (ข้อมูลเปลี่ยนเฉย ๆ ไม่เล่น กันกระพริบ) · flip = งานที่เพิ่งติ๊ก/ย้อน → เล่นท่าจบบนการ์ดใบใหม่
 let reflow = false, flip = '';
 // 0.53.3 อนิเมชันแถบสถานะ + ชิปวิชา (เจ้าของวงสองแถวนี้ "สร้างอนิเมชั่นให้หน่อย"): ทั้งแถวสร้างใหม่ทุกครั้งที่กด
@@ -319,23 +322,25 @@ const COVERS = [
   { kick: 'วิธีใช้', title: 'เปิดแจ้งเตือน ก่อนวันส่ง', img: 'desk', go: () => { location.hash = '#/me'; } },
   { kick: 'ชวนเพื่อน', title: 'ชวนทั้งห้องมาจดด้วยกัน', img: 'board', go: () => { location.hash = '#/room'; } },
 ];
-let coverAt = 0, coverTimer = 0;
+let coverAt = 0, coverTimer = 0, coverStill = false;
+// 0.99.7 แตะหรือเลือกปกแล้ว = หยุดเลื่อนเองจนกว่าจะออกจากคลัง (เดิมเลือกภาพไว้ก็เลื่อนหนี) · อยู่นอก cover() เพราะปกวาดใหม่ทุกครั้งที่ข้อมูลเปลี่ยน
+addEventListener('hashchange', () => { if (!/^#\/?tasks/.test(location.hash)) coverStill = false; });
 // ห้องโหลดเสร็จ (เปิดแอปมาที่คลังเลย) → วาดแถวห้องใหม่ · ยกเว้นตอนพิมพ์ค้นหาอยู่
 app.onRoomData = () => { if (/^#\/?tasks/.test(location.hash) && !tv.sopen && !tv.q && document.querySelector('.hb')) app.refresh(); };
 function cover() {
   const slides = COVERS.map((c, i) => h('button.hb-slide', { type: 'button', onclick: c.go, 'aria-label': `${c.kick} · ${c.title}`, style: { backgroundImage: `url(assets/klang/cover-${c.img}.jpg)` } },
     h('span.hb-ct', h('small', c.kick), h('b', c.title))));
-  const track = h('div.hb-track', slides), dots = h('div.hb-dots', { role: 'group', 'aria-label': 'เลือกภาพ' }, COVERS.map((c, i) => h('button' + (i === coverAt ? '.on' : ''), { type: 'button', 'aria-label': `ภาพที่ ${i + 1}: ${c.title}`, 'aria-current': String(i === coverAt), onclick: () => { hold = Date.now(); go(i); } }, h('i')))); // 0.86 กดจุดเลื่อนไปภาพนั้น (เดิมเป็นแค่รูป)
-  let hold = 0;
+  const track = h('div.hb-track', slides), dots = h('div.hb-dots', { role: 'group', 'aria-label': 'เลือกภาพ' }, COVERS.map((c, i) => h('button' + (i === coverAt ? '.on' : ''), { type: 'button', 'aria-label': `ภาพที่ ${i + 1}: ${c.title}`, 'aria-current': String(i === coverAt), onclick: () => go(i) }, h('i')))); // 0.86 กดจุดเลื่อนไปภาพนั้น (เดิมเป็นแค่รูป)
   const go = (i, smooth = true) => { coverAt = (i + COVERS.length) % COVERS.length; track.scrollTo({ left: coverAt * track.clientWidth, behavior: smooth && !calm() ? 'smooth' : 'auto' }); };
   track.addEventListener('scroll', () => { const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== coverAt) { coverAt = i; [...dots.children].forEach((d, j) => { d.classList.toggle('on', j === i); d.setAttribute('aria-current', String(j === i)); }); } }, { passive: true });
-  track.addEventListener('pointerdown', () => { hold = Date.now(); }, { passive: true });
   clearInterval(coverTimer);
-  coverTimer = setInterval(() => { if (!track.isConnected) return clearInterval(coverTimer); if (document.hidden || Date.now() - hold < 8000 || calm()) return; go(coverAt + 1); }, 5000);
+  coverTimer = setInterval(() => { if (!track.isConnected) return clearInterval(coverTimer); if (document.hidden || coverStill || calm()) return; go(coverAt + 1); }, 5000);
   requestAnimationFrame(() => go(coverAt, false));
   const search = h('div.hb-search', h('button.hb-sq', { type: 'button', onclick: () => { tv.sopen = true; app.refresh(); requestAnimationFrame(() => document.getElementById('kl-q')?.focus()); } },
     h('span', { html: ic('search') }), 'ค้นหาในคลัง'), h('button.hb-plus', { type: 'button', 'aria-label': 'สร้างใหม่', html: ic('plus'), onclick: createMenu }));
-  return h('section.hb-cover', { 'aria-label': 'จาก SABAii' }, track, search, dots);
+  const box = h('section.hb-cover', { 'aria-label': 'จาก SABAii' }, track, search, dots);
+  for (const ev of ['pointerdown', 'focusin']) box.addEventListener(ev, () => { coverStill = true; }, { passive: true });
+  return box;
 }
 const toBoard = () => document.getElementById('kl-all')?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
 const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
@@ -434,7 +439,7 @@ export function tasksView(root) {
   put(root, h('div.kl-wrap.kb', { 'data-art': 'pin' }, bar,
     searching ? '' : h('h2.hb-allh', { id: 'kl-all' }, 'ของที่จดไว้ทั้งหมด'),
     h('nav.kl-tabs', { 'aria-label': 'กรองงาน' }, tabs.map(tb => h('button', { type: 'button', 'aria-pressed': String(tb.on),
-      onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (!tb.on) { reflow = true; tb.go(); app.refresh(); } } }, tb.label))),
+      onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (!tb.on) { reflow = true; tb.go(); keepTab(); app.refresh(); } } }, tb.label))),
     k ? h('p.kl-found', `เจอ ${list.length} งาน สำหรับ “${tv.q.trim()}”`) : '',
     mine && list.length ? h('div.kl-mine', h('span', 'เรียงตามที่คุณจัดไว้'), h('button', { type: 'button', onclick: () => {
       const was = S().prefs.board_order; app.store.setPref('board_order', null);

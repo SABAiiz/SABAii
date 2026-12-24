@@ -52,9 +52,9 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   function row({ ck = false, on = false, text = '' } = {}) {
     const ta = h('textarea.ned-t', { rows: 1, placeholder: ck ? 'รายการ' : '', 'aria-label': ck ? 'รายการ' : 'โน้ต', enterkeyhint: 'enter' });
     ta.value = text;
-    const box = h('button.ned-ck', { type: 'button', tabindex: '-1', 'aria-label': 'ติ๊ก', onclick: () => { r.classList.toggle('on'); box.setAttribute('aria-pressed', String(r.classList.contains('on'))); changed(); } });
+    const box = h('button.ned-ck', { type: 'button', role: 'checkbox', onclick: () => { r.classList.toggle('on'); syncTick(r); changed(); } });
     const r = h('div.ned-r' + (ck ? '.ck' : '') + (on ? '.on' : ''), box, ta);
-    box.setAttribute('aria-pressed', String(on));
+    syncTick(r);
     ta.addEventListener('input', () => onInput(r));
     ta.addEventListener('keydown', e => { if (e.key === 'Backspace' && atStart(ta)) { if (joinUp(r)) e.preventDefault(); } });
     ta.addEventListener('beforeinput', e => { if (e.inputType === 'deleteContentBackward' && atStart(ta) && joinUp(r)) e.preventDefault(); });
@@ -64,6 +64,12 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   }
   const taOf = r => r.querySelector('textarea');
   const isCk = r => r.classList.contains('ck');
+  /** 0.99.7 ช่องติ๊กใช้แป้นพิมพ์ได้ และเรียกชื่อตามข้อความในแถว (เดิมชื่อ "ติ๊ก" เหมือนกันหมด) · เรียกทุกครั้งที่แถวเปลี่ยนชนิด/ติ๊ก/ข้อความ */
+  function syncTick(r) {
+    const b = r.querySelector('.ned-ck'), ta = taOf(r);
+    b.setAttribute('aria-checked', String(r.classList.contains('on'))); b.setAttribute('aria-label', ta.value.trim() || 'รายการว่าง');
+    ta.setAttribute('aria-label', isCk(r) ? 'รายการ' : 'โน้ต');
+  }
   const atStart = ta => ta.selectionStart === 0 && ta.selectionEnd === 0;
   const focusAt = (r, pos) => { const ta = taOf(r); ta.focus({ preventScroll: false }); const p = pos == null ? ta.value.length : pos; ta.setSelectionRange(p, p); };
   let cur = null;
@@ -71,7 +77,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   function onInput(r) {
     const ta = taOf(r);
     if (ta.value.includes('\n')) {
-      if (isCk(r) && ta.value.trim() === '') { ta.value = ''; r.classList.remove('ck', 'on'); grow(ta); changed(); return; }
+      if (isCk(r) && ta.value.trim() === '') { ta.value = ''; r.classList.remove('ck', 'on'); syncTick(r); grow(ta); changed(); return; }
       const parts = ta.value.split('\n'), caret = ta.selectionStart;
       ta.value = parts[0];
       let after = r, last = r;
@@ -83,14 +89,14 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
       grow(ta);
       const tail = taOf(last); focusAt(last, parts.length === 2 && caret === parts[0].length + 1 ? 0 : tail.value.length);
     } else grow(ta);
-    changed();
+    syncTick(r); changed();
   }
   /** ลบที่ต้นบรรทัด: ช่องติ๊ก → บรรทัดธรรมดา · บรรทัดธรรมดา → ต่อท้ายบรรทัดบน */
   function joinUp(r) {
-    if (isCk(r)) { r.classList.remove('ck', 'on'); changed(); return true; }
+    if (isCk(r)) { r.classList.remove('ck', 'on'); syncTick(r); changed(); return true; }
     const prev = r.previousElementSibling; if (!prev) return false;
     const pt = taOf(prev), at = pt.value.length;
-    pt.value += taOf(r).value; r.remove(); grow(pt); focusAt(prev, at); changed();
+    pt.value += taOf(r).value; r.remove(); syncTick(prev); grow(pt); focusAt(prev, at); changed();
     return true;
   }
   for (const l of a ? noteLines(a.text) : [{}]) body.append(row(l));
@@ -170,8 +176,8 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     for (const [oi, nj] of [...matchLines(old, next, same), [old.length, next.length]]) {
       while (i < oi && j < nj) { // บรรทัดที่เปลี่ยน = แก้ในที่เดิม
         const r = old[i++], l = next[j++], ta = taOf(r), caret = ta.selectionStart, focused = document.activeElement === ta;
-        r.classList.toggle('ck', l.ck); r.classList.toggle('on', l.on); r.querySelector('.ned-ck').setAttribute('aria-pressed', String(l.on));
-        if (ta.value !== l.text) { ta.value = l.text; if (focused) ta.setSelectionRange(Math.min(caret, l.text.length), Math.min(caret, l.text.length)); } grow(ta);
+        r.classList.toggle('ck', l.ck); r.classList.toggle('on', l.on);
+        if (ta.value !== l.text) { ta.value = l.text; if (focused) ta.setSelectionRange(Math.min(caret, l.text.length), Math.min(caret, l.text.length)); } syncTick(r); grow(ta);
       }
       while (j < nj) { const n = row(next[j++]); if (old[oi]) old[oi].before(n); else body.append(n); }
       while (i < oi) old[i++].remove();
@@ -185,7 +191,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     let r = cur && cur.isConnected ? cur : null;
     if (!r) { const last = rows().at(-1); r = last && !taOf(last).value ? last : row(); if (!r.isConnected) body.append(r); }
     r.classList.toggle('ck', !isCk(r)); if (!isCk(r)) r.classList.remove('on');
-    focusAt(r); changed();
+    syncTick(r); focusAt(r); changed();
   }, html: CK_IC + '<span>รายการ</span>' });
   const phBtn = h('button.ned-tool', { type: 'button', onclick: addPhoto, html: PHOTO_IC + '<span>รูป</span>' });
   // 0.89 เขียนมือบนหน้านี้เลย: สลับแถบล่างเป็นชุดปากกา · ลายมืออยู่ที่เดิมตอนพิมพ์ต่อ
@@ -217,7 +223,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     // 0.93 พูดต่อได้หลายจังหวะ ไม่หยุดตั้งแต่เว้นวรรคแรก · แก้ข้อความระหว่างพูดได้ คำต่อไปมาต่อท้าย · ฟังไม่ได้ = บอกเหตุ
     let base = '', skip = '', got = ''; const edit = () => { base = ta.value; skip = got; }; ta.addEventListener('input', edit);
     const me = rec = keepListening({
-      onText: v => { got = v; const t = addSpeech(base, skip, v); if (t === ta.value) return; ta.value = t; grow(ta); changed(); },
+      onText: v => { got = v; const t = addSpeech(base, skip, v); if (t === ta.value) return; ta.value = t; syncTick(r); grow(ta); changed(); },
       onEnd: (v, err) => { ta.removeEventListener('input', edit); if (rec === me) rec = null; if (closed) return; paintTools(); if (err) toast(whyText(err)); },
     });
     paintTools();
