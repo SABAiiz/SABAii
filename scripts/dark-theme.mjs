@@ -173,11 +173,14 @@ export function neutral(css) {
     .replace(/rgba\(196,212,255,/g, 'rgba(235,235,245,').replace(/rgba\(4,7,16,/g, 'rgba(0,0,0,').replace(/rgba\(3,6,16,/g, 'rgba(0,0,0,');
 }
 /** 0.99 โทนของธีมมืด: เทากลางทุกตัว (พื้น เส้น ตัวหนังสือ รวมใน dark-soft.css) → เทาโทนเดียวกันทั้งแอป ความสว่างเดิม · เปลี่ยนโทนที่ TONE ที่เดียว
- *  สีที่มีความหมาย (ฟ้า แดง เขียว สีวิชา) ขาวล้วน ดำล้วน และส่วนที่ต้องคงสีเดิม (KEEP) ไม่โดน */
+ *  สีที่มีความหมาย (ฟ้า แดง เขียว สีวิชา) ขาวล้วน ดำล้วน และส่วนใน PLAIN ไม่โดน */
 export const TONE = { h: 265, c: .019, up: .02 }; // up = ยกพื้นให้สว่างขึ้น (สีอมน้ำเงินดูมืดกว่าเทาที่ความสว่างเท่ากัน)
+// ส่วนที่คงเทากลางไว้จริง ๆ : กล้องกับดูรูปเต็มจอ (สีรอบรูปต้องไม่ย้อมรูป) กระดาษสมุด โลโก้ หน้าเปิดแอป การ์ดสรุป · ที่เหลือใน KEEP (กรอบเครื่อง QR ห้องอ่าน โน้ตกลางคืน) ตามโทน
+// ในกฎที่ KEEP ตัวแปร --x-l คือค่าที่ใช้จริง (--x: var(--x-l)) จึงย้อมด้วย · กฎอื่น --x-l = ค่าธีมสว่างเดิม ไม่ใช้ในธีมมืด
+const PLAIN = /#cam\b|\.cam-|\.cm-|\.viewer|\.sk-(paper|ta\b|flip|own|toc)|\.lg-(g|f|a)ico|--name-grad|\.t-ok|#boot\b|\.boot-(mark|from)|\.bt-(bar|fill)|\.kp-burst|\.recap|\.rcp/;
 export function tone(css, { h, c, up = 0 } = TONE) {
   const one = t => { const [r, g, b, a] = parse(t), [L, C] = toLch(r, g, b); return C > .022 || L < .12 || L > .985 ? t : out(fromLch(L < .55 ? L + up : L, L < .55 ? c : c * .45, h), a); };
-  return css.replace(/([^{}\n]*\{)([^{}]*)(?=\})/g, (rule, sel, body) => KEEP.test(sel.replace(/:not\([^()]*\)|\[data-theme="dark"\]/g, '')) ? rule : sel + body.replace(/(--[\w-]+-l: [^;}]*)|url\([^)]*\)|#[0-9A-Fa-f]{6}\b|rgba?\(\s*\d[^()]*\)/g, (m, own) => own || m.startsWith('url') ? m : one(m)));
+  return css.replace(/([^{}\n]*\{)([^{}]*)(?=\})/g, (rule, sel, body) => PLAIN.test(sel.replace(/:not\([^()]*\)/g, '')) ? rule : sel + body.replace(/(--[\w-]+-l: [^;}]*)|url\([^)]*\)|#[0-9A-Fa-f]{6}\b|rgba?\(\s*\d[^()]*\)/g, (m, own) => m.startsWith('url') ? m : !own ? one(m) : KEEP.test(sel) ? own.replace(/#[0-9A-Fa-f]{6}\b/g, one) : m));
 }
 const read = f => readFileSync(join(ROOT, 'src/styles', f), 'utf8').replace(/\r\n/g, '\n');
 export function buildSoft() {

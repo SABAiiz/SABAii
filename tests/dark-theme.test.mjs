@@ -120,3 +120,8 @@ test('0.99.2 the finish row of a task page keeps its own class: the share/edit r
   assert.equal(css.match(/^\.kp-acts \{/gm).length, 1, '.kp-acts is styled once'); assert.match(css, /^\.kp-acts \{ display: flex;/m);
   assert.equal(js.match(/\.kp-acts'/g).length, 1, 'only the finish row uses .kp-acts');
 });
+test('0.99.3 the desk around the device frame, its metal edge and the QR screen follow the same tone', () => {
+  const css = buildSoft(), blue = x => parseInt(x.slice(5, 7), 16) - parseInt(x.slice(1, 3), 16);
+  const desk = css.match(/html\.dv-on\[data-theme="dark"\] body \{ background: (#[0-9A-F]{6})/)[1], metal = css.match(/html\[data-theme="dark"\] \.dv \{[^}]*--metal-l: (#[0-9A-F]{6})/)[1], qr = css.match(/\.qr-full\.plain \.qr-bg \{ background: linear-gradient\(180deg, (#[0-9A-F]{6})/)[1];
+  for (const x of [desk, metal, qr]) assert.ok(blue(x) >= 8, 'plain grey left: ' + x);
+});
