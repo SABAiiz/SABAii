@@ -126,8 +126,14 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   check('หน้าโน้ต: ไม่มีปุ่มมือ · มีปุ่มนาฬิกา (ยังไม่ตั้ง = ไม่มีเวลาติด)', !(await page.locator('#note-hand').count()) && await page.locator('#note-clock').isVisible() && !(await page.locator('#note-clock b').count()));
 
   // 0.99.9 แถบบนแบบ IG: ย้อนกลับ | แจ้งเตือน แชร์ | คลัง · ไม่ทับกัน กดโดนจริงทุกปุ่ม
-  const bar = await page.evaluate(() => ['note-back', 'note-clock', 'note-share', 'note-lib'].map(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return { x: r.x, r: r.right, t: e.textContent, hit: e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }; }));
-  check('แถบบนหน้าโน้ต: แจ้งเตือน · แชร์ เป็นตัวหนังสือกลางแถบ ไม่ทับปุ่มข้าง ๆ', bar[1].t === 'แจ้งเตือน' && bar[2].t === 'แชร์' && bar.every((b, i) => b.hit && (!i || b.x >= bar[i - 1].r)), JSON.stringify(bar));
+  const barOf = () => page.evaluate(() => ['note-back', 'note-clock', 'note-share', 'note-lib'].map(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return { x: r.x, r: r.right, t: e.textContent, hit: e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }; }));
+  const barOk = b => b[1].t === 'แจ้งเตือน' && b[2].t === 'แชร์' && b.every((x, i) => x.hit && (!i || x.x >= b[i - 1].r));
+  const bar = await barOf();
+  check('แถบบนหน้าโน้ต: แจ้งเตือน · แชร์ เป็นตัวหนังสือกลางแถบ ไม่ทับปุ่มข้าง ๆ', barOk(bar), JSON.stringify(bar));
+  await page.evaluate(() => { document.documentElement.dataset.size = 'tablet'; }); await wait(300);
+  const barT = await barOf();
+  check('0.99.10 ตั้งขนาดจอ "ไอแพด" บนมือถือ → แถบบนไม่ซ้อนกัน', barOk(barT), JSON.stringify(barT));
+  await page.evaluate(() => { document.documentElement.dataset.size = 'phone'; }); await wait(300);
 
   // พูด: เครื่องทดสอบไม่มีไมค์ → SpeechRecognition ปลอม ตอบ "สองทุ่ม"
   await page.evaluate(() => {
