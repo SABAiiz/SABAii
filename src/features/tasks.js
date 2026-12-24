@@ -144,7 +144,7 @@ function pinCard(x, t, first) {
   if (pinned) el.classList.add('is-pin');
   el.append(h('button.kl-open', { type: 'button', onclick: open, 'aria-label': `${x.title} · ${ch.text}${pinned ? ' · ปักหมุดไว้' : ''}${nn ? ` · โน้ต ${nn}` : ''}` }, media),
     h('div.kl-pcap', h('button.kl-pmeta', { type: 'button', onclick: open, tabindex: '-1', 'aria-hidden': 'true' },
-      h('b', pinned ? h('span.kl-pinned', { html: ic('pin') }) : '', img ? x.title : sname), img ? h('small', sname, nn ? h('span.kl-nt', h('i', { html: ic('edit') }), String(nn)) : '') : ''),
+      h('b.kl-t', pinned ? h('span.kl-pinned', { html: ic('pin') }) : '', img ? x.title : sname), img ? h('small', sname, nn ? h('span.kl-nt', h('i', { html: ic('edit') }), String(nn)) : '') : ''),
       h('button.kl-more', { type: 'button', 'aria-label': `เมนูของ ${x.title}`, 'aria-haspopup': 'menu', html: ic('more'), onclick: () => cardMenu(x.id) }), chk));
   el.dataset.grp = done ? 'done' : pinned ? 'pin' : 'todo';
   el.classList.add('lp');
@@ -163,7 +163,7 @@ function promoCard(p) {
   return h('div.kl-card.kl-pin.kl-promo', { 'data-promo': p.id },
     h('button.kl-open', { type: 'button', onclick: p.go, 'aria-label': `ประกาศ · ${p.title}` },
       h('span.kl-media.m-ph.m-promo', { style: { aspectRatio: String(1 / 1.45) } }, h('img.in', { src: p.img, alt: '', loading: 'lazy', decoding: 'async' }))),
-    h('div.kl-pcap', h('button.kl-pmeta', { type: 'button', onclick: p.go, tabindex: '-1', 'aria-hidden': 'true' }, h('b', p.title), h('small', p.from))));
+    h('div.kl-pcap', h('button.kl-pmeta', { type: 'button', onclick: p.go, tabindex: '-1', 'aria-hidden': 'true' }, h('b.kl-t', p.title), h('small', p.from))));
 }
 /** ปุ่ม ＋ ในคลัง: เขียนโน้ตยาว · พิมพ์งาน · ถ่ายรูป */
 function createMenu() {
@@ -181,7 +181,7 @@ const estH = (el, w) => {
   return w * (+m.dataset.shape || 1.25) + 38; // + เม็ดชื่อวิชาใต้ภาพ (0.53.8 สูงขึ้นจาก 30)
 };
 let layoutT = 0, lastCols = [], drawTok = 0;
-function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(place), 120); }
+function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(c => place(c)), 120); }
 /* ── 0.57.18 เจ้าของ: "ให้เลื่อนงานได้ด้วยการกดค้างแล้วลาก" ──
    กดค้าง = การ์ดยกขึ้น → ลาก = จัดลำดับ · ปล่อยโดยไม่ลาก = เมนูลัด (แบบไอคอนบนหน้าจอมือถือ) · คลิกขวา = เมนู
    ลากได้ในกลุ่มเดียวกัน (ยังไม่ส่งรวมใบปักหมุด · ส่งแล้ว) · ลำดับเก็บในค่าตั้ง board_order → ซิงก์ทุกเครื่อง */
@@ -290,12 +290,16 @@ function boardDrag(cols) {
   cols.addEventListener('contextmenu', e => { const el = e.target.closest('.kl-pin'); if (!el) return; e.preventDefault(); if (!s) cardMenu(el.dataset.id); });
 }
 /** วางทีละใบลงคอลัมน์ที่เตี้ยกว่า → ลำดับอ่านจากบนลงล่าง ซ้าย-ขวา ยังเรียงตามวันส่ง */
-function place(cols) {
+function place(cols, from = 0) { // from = ใบแรกที่เพิ่งเติม: ใบก่อนหน้าวางไว้แล้ว ไม่ต้องวัดซ้ำ
   if (!cols?.isConnected) return;
-  const cards = [...cols.querySelectorAll('.kl-card')].sort((a, b) => a.dataset.k - b.dataset.k), [l, r] = cols.children, w = (Math.min(innerWidth, 560) - 10 - 4) / 2;
-  let hl = 0, hr = 0;
+  const cards = [...cols.querySelectorAll('.kl-card')].filter(c => c.dataset.k >= from).sort((a, b) => a.dataset.k - b.dataset.k), [l, r] = cols.children, w = (Math.min(innerWidth, 560) - 10 - 4) / 2;
+  let [hl, hr] = from && cols._tall || [0, 0];
   const tall = new Map(cards.map(c => [c, c.offsetHeight || estH(c, w)])); // 0.57.18 ความสูงจริง (อ่านรวดเดียวก่อนย้าย) → สองคอลัมน์เสมอกัน ลากแล้วการ์ดไม่กระโดด
-  for (const c of cards) { const e = tall.get(c) + 10; if (hl <= hr) { l.append(c); hl += e; } else { r.append(c); hr += e; } }
+  const L = from ? [...l.children].filter(c => !tall.has(c)) : [], R = from ? [...r.children].filter(c => !tall.has(c)) : [];
+  for (const c of cards) { const e = tall.get(c) + 10; if (hl <= hr) { L.push(c); hl += e; } else { R.push(c); hr += e; } }
+  cols._tall = [hl, hr];
+  // 0.97 ย้ายเฉพาะใบที่อยู่ผิดที่ · เดิมถอดแล้วใส่ใหม่ทุกใบทุกรอบ = จัดหน้าใหม่ทั้งคลัง
+  for (const [col, want] of [[l, L], [r, R]]) want.forEach((c, i) => { if (col.children[i] !== c) col.insertBefore(c, col.children[i] || null); });
 }
 /* ── บนสุด: แถบค้นหา + สไลด์ประกาศ (ของแอปเอง · โฆษณาจริงแทรกได้) · ล่าง: แท็บ + ชิปวิชา + บอร์ด 2 คอลัมน์ การ์ดสูงไม่เท่ากัน ── */
 const PROMOS = [
@@ -408,7 +412,8 @@ export function tasksView(root) {
   const mk = (it, i) => { const c = it.promo ? promoCard(it.promo) : it.ad ? adCard(it.ad) : pinCard(it.x, t, i < 4); c.dataset.k = i; if (i < 10) c.style.setProperty('--i', i); else c.classList.add('kl-still'); return c; };
   // 0.53.65 เพิ่งแตะเข้าหน้าคลัง (ไม่ใช่กลับจากหน้างาน/ข้อมูลเปลี่ยน) = วาด 12 ใบแรกก่อน (เต็มจอแล้ว) · ที่เหลือทยอยต่อทีละ 24 ใบหลังจอขึ้น
   //   เดิมสร้าง + จัดหน้าการ์ดทุกใบก่อนจอขึ้น งานร้อยกว่างาน = แตะแล้วค้างเกือบวินาที
-  const firstN = !root.querySelector('.kl-wrap') && !tv.back && items.length > 16 ? 12 : items.length;
+  // 0.97 จอมือถือบอร์ดอยู่ใต้ปกกับแถววิชา (เลยจอแรกไปแล้ว) → 6 ใบพอ ที่เหลือรอท่าเข้าหน้าจบก่อน
+  const phone = innerWidth < 700, firstN = !root.querySelector('.kl-wrap') && !tv.back && items.length > 16 ? (phone ? 6 : 12) : items.length;
   items.slice(0, firstN).forEach((it, i) => cols.firstChild.append(mk(it, i)));
   boardDrag(cols);
   lastCols = [cols]; reflow = false; flip = '';
@@ -437,21 +442,21 @@ export function tasksView(root) {
     } }, 'เรียงตามวันส่ง')) : '',
     list.length ? h('section.kl-board', { 'data-fbox': 'kl', 'aria-label': mine ? 'งานเรียงตามที่คุณจัดไว้' : 'งานเรียงตามวันส่ง' }, cols)
       : !all.length
-        ? h('div.tk-empty', h('b', 'คลังยังว่าง'), h('small', 'ครูสั่งอะไร ถ่ายหรือจดไว้ตรงนี้ แอปเตือนก่อนส่งให้เอง'),
+        ? h('div.tk-empty', h('b.tk-h', 'คลังยังว่าง'), h('small', 'ครูสั่งอะไร ถ่ายหรือจดไว้ตรงนี้ แอปเตือนก่อนส่งให้เอง'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('camera') }, 'ถ่ายโน้ต'), h('button.btn.ghost', { onclick: () => addTask('text') }, 'พิมพ์'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว ลบได้ที่ หน้าฉัน › ตั้งค่า'); } }, 'ลองงานตัวอย่าง')))
         : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : 'ส่งครบทุกงานแล้ว'))));
   lastF = fIdx;
   const tabBox = root.querySelector('.kl-tabs'); if (tabBox && chipScroll) tabBox.scrollLeft = chipScroll; // 0.64 แถบใหม่เริ่มที่ 0 อยู่แล้ว · ไม่ตั้ง = ไม่บังคับคำนวณหน้ากลางคัน
-  requestAnimationFrame(() => { { const b = tabBox?.querySelector('[aria-pressed="true"]'); if (b) { const L = b.offsetLeft, R = L + b.offsetWidth; if (L < tabBox.scrollLeft) tabBox.scrollLeft = L - 8; else if (R > tabBox.scrollLeft + tabBox.clientWidth) tabBox.scrollLeft = R - tabBox.clientWidth + 8; } } /* 0.70 เลื่อนแค่แถบแท็บ (scrollIntoView ดึงทั้งหน้าลงมาที่แท็บ ซึ่งตอนนี้อยู่ใต้ปก) */ lastCols.forEach(place); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
+  requestAnimationFrame(() => { { const b = tabBox?.querySelector('[aria-pressed="true"]'); if (b) { const L = b.offsetLeft, R = L + b.offsetWidth; if (L < tabBox.scrollLeft) tabBox.scrollLeft = L - 8; else if (R > tabBox.scrollLeft + tabBox.clientWidth) tabBox.scrollLeft = R - tabBox.clientWidth + 8; } } /* 0.70 เลื่อนแค่แถบแท็บ (scrollIntoView ดึงทั้งหน้าลงมาที่แท็บ ซึ่งตอนนี้อยู่ใต้ปก) */ lastCols.forEach(c => place(c)); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
   let i = firstN;
   const more = () => {
     if (tok !== drawTok || !cols.isConnected) return; // วาดหน้าใหม่ไปแล้ว / ออกจากหน้า = เลิก
-    for (const end = Math.min(items.length, i + 24); i < end; i++) cols.firstChild.append(mk(items[i], i));
-    place(cols);
-    if (i < items.length) setTimeout(more, 0);
+    const from = i; for (const end = Math.min(items.length, i + 6); i < end; i++) cols.firstChild.append(mk(items[i], i)); // 0.97 ทีละ 6 ใบต่อเฟรม (เดิม 24) เครื่องช้าไม่ค้าง
+    place(cols, from);
+    if (i < items.length) requestAnimationFrame(() => setTimeout(more, 0));
   };
-  if (i < items.length) requestAnimationFrame(() => setTimeout(more, 0));
+  if (i < items.length) requestAnimationFrame(() => setTimeout(more, phone && !calm() ? 320 : 0));
 }
 const subjExists = id => !!id && S().subjects.some(s => s.id === id);
 
@@ -495,7 +500,7 @@ export function taskView(root, id) {
   lastCols = [cols];
 
   put(root, wrap(
-    h('div.kp-top', back, h('span.kp-acts', h('button.kp-edit', { id: 'kp-slip', type: 'button', onclick: () => slipTask(x.id) }, h('span', { html: ic('share') }), 'แชร์'), h('button.kp-edit', { type: 'button', onclick: () => editTask(x.id) }, h('span', { html: ic('edit') }), 'แก้ไข'))),
+    h('div.kp-top', back, h('span.kp-tools', h('button.kp-edit', { id: 'kp-slip', type: 'button', onclick: () => slipTask(x.id) }, h('span', { html: ic('share') }), 'แชร์'), h('button.kp-edit', { type: 'button', onclick: () => editTask(x.id) }, h('span', { html: ic('edit') }), 'แก้ไข'))),
     hero,
     h('section.kp-info',
       h('div.kp-meta', h('span.kp-due.tn-' + ch.tone, ch.text), h('span.kp-subj', { style: { '--c': c } }, h('i', { html: subjIcon(s) }), nameOf(s) || 'ไม่ระบุวิชา')),
@@ -515,7 +520,7 @@ export function taskView(root, id) {
         } }, h('span', { html: ic('check') }), document.createTextNode(done ? 'ส่งแล้ว · แตะเพื่อย้อน' : 'ส่งงานนี้แล้ว')),
         h('button.kp-add', { type: 'button', 'aria-label': 'เพิ่มรูปหรือโน้ต', onclick: () => addNote(x.id, 'pick'), html: ic('camera') }))),
     same.length ? h('section.kp-more', h('h2', `งาน${nameOf(s) ? 'วิชา' + nameOf(s) : ''}ที่ยังไม่ส่ง`), h('div.kl-board', cols)) : ''));
-  requestAnimationFrame(() => lastCols.forEach(place));
+  requestAnimationFrame(() => lastCols.forEach(c => place(c)));
 }
 
 export function subjectView(root, id) {

@@ -202,6 +202,8 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     : d.description?.trim() ? h('button.qdesc-v', { type: 'button', 'aria-label': 'แก้รายละเอียด', onclick: () => { showDesc.add(k); paint(); preview.querySelector('.qdesc')?.focus(); } },
         d.description.trim().split('\n').filter(l => l.trim()).slice(0, 6).map(l => h('span', l.trim())))
     : h('button.qmore', { type: 'button', onclick: () => { showDesc.add(k); paint(); preview.querySelector('.qdesc')?.focus(); } }, '+ รายละเอียด');
+  // 0.97 พิมพ์แล้วเปลี่ยนแค่ชื่อ = แก้ตัวหนังสือที่เดิม · เดิมลบแล้วสร้างปุ่มวิชา/วันส่งใหม่ทั้งแถวทุกตัวอักษร เครื่องช้าพิมพ์แล้วสะดุด
+  let drawn = { sig: '', rows: [] };
   function paint() {
     drafts = (aiFor === aiKey() && aiList) || draftsFromText(ta.value, { now: new Date(), subjects: S().subjects });
     if (!drafts.length && imgs.length) drafts = [{ title: 'งานจากรูป', subject_id: null, type: 'homework', due_date: null, due_time: null }];
@@ -209,21 +211,33 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     const list = current(), many = drafts.length > 1, cut = drafts.length - list.length;
     if (!many) open = drafts.length ? kOf(0) : null; // งานเดียว = กางชิปไว้ตลอด (แบบเดิม)
     else if (!drafts.some((d, i) => !skip.has(kOf(i)) && kOf(i) === open)) open = null;
+    const same = d => !many && d.title === ta.value.trim(); // งานเดียวที่ชื่อ = ที่พิมพ์ → ไม่โชว์ชื่อซ้ำอีกที่
+    const shown = drafts.map((raw, i) => ({ k: kOf(i), d: merged(raw, i) })).filter(x => !(many && skip.has(x.k)));
+    const sig = JSON.stringify([today(), many, list.length, cut, visibleSubjects().map(s => [s.id, nameShort(s), s.color]),
+      shown.map(({ k, d }) => [k, k === open, same(d), d.subject_id, subName(d.subject_id), d.due_date, dueText(d), d.type, d.description, showDesc.has(k)])]); // ทุกอย่างที่วาด ยกเว้นชื่องาน
+    if (shown.length && sig === drawn.sig && drawn.rows.every(r => r.el.parentNode === preview)) { drawn.rows.forEach((r, i) => r.name(shown[i].d.title)); return paintSave(); }
+    const rowsNow = [];
     preview.replaceChildren(
       ...(many ? [h('p.qcount', `แยกได้ ${list.length} งาน` + (cut ? ` · ตัดออก ${cut}` : '') + ' · แตะงานเพื่อแก้วิชา/วันส่ง')] : []),
-      ...drafts.map((raw, i) => {
-        const k = kOf(i); if (skip.has(k) && many) return null;
-        const d = merged(raw, i), isOpen = k === open;
+      ...shown.map(({ k, d }) => {
+        const isOpen = k === open;
         const first = (d.description || '').split('\n').find(l => l.trim()) || '';
-        const sameAsTyped = !many && d.title === ta.value.trim(); // งานเดียวที่ชื่อ = ที่พิมพ์ → ไม่โชว์ชื่อซ้ำอีกที่
-        const info = [badge(subj(d.subject_id)), h('div', sameAsTyped ? '' : h('b', d.title), h('small', subName(d.subject_id), dueText(d), !d.subject_id && (d.type === 'homework' || d.type === 'exam' || d.type === 'project') ? h('span.qneed', 'เลือกวิชา') : ''),
+        const title = same(d) ? '' : h('b', d.title);
+        const info = [badge(subj(d.subject_id)), h('div', title, h('small', subName(d.subject_id), dueText(d), !d.subject_id && (d.type === 'homework' || d.type === 'exam' || d.type === 'project') ? h('span.qneed', 'เลือกวิชา') : ''),
           many && first && !isOpen ? h('small.qdline', first.replace(/^[•☐☑]\s*/, '')) : '')];
-        return h('div.qrow' + (isOpen && many ? '.open' : ''),
-          many ? h('button.qmain', { type: 'button', 'aria-expanded': String(isOpen), 'aria-label': `แก้วิชาหรือวันส่งของ "${d.title}"`, onclick: () => { open = isOpen ? null : k; paint(); } }, info) : h('div.qmain', info),
-          many ? h('button.iconbtn.qx', { 'aria-label': `ไม่เอา "${d.title}"`, html: ic('close'), onclick: () => { skip.add(k); paint(); } }) : '',
-          isOpen ? h('div.qedit', subjChips(d.subject_id, id => pickFor(k, 'subject_id', id)), dayChips(d.due_date, v => pickFor(k, 'due_date', v), d.type),
-            detailView(k, d)) : '');
-      }).filter(Boolean));
+        const main = many ? h('button.qmain', { type: 'button', 'aria-expanded': String(isOpen), onclick: () => { open = isOpen ? null : k; paint(); } }, info) : h('div.qmain', info);
+        const no = many ? h('button.iconbtn.qx', { html: ic('close'), onclick: () => { skip.add(k); paint(); } }) : '', desc = isOpen ? detailView(k, d) : '';
+        const el = h('div.qrow' + (isOpen && many ? '.open' : ''), main, no,
+          isOpen ? h('div.qedit', subjChips(d.subject_id, id => pickFor(k, 'subject_id', id)), dayChips(d.due_date, v => pickFor(k, 'due_date', v), d.type), desc) : '');
+        const name = t => {
+          if (title && title.textContent !== t) title.textContent = t;
+          if (many) { main.setAttribute('aria-label', `แก้วิชาหรือวันส่งของ "${t}"`); no.setAttribute('aria-label', `ไม่เอา "${t}"`); }
+          if (desc.matches?.('.qdesc')) desc.setAttribute('aria-label', `รายละเอียดของ "${t}"`);
+        };
+        name(d.title); rowsNow.push({ el, name });
+        return el;
+      }));
+    drawn = { sig, rows: rowsNow };
     paintSave();
   }
   // ---- รูปที่แนบ: ✕ เอาออก · + เพิ่มอีก ----
@@ -242,9 +256,9 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   }
   function paintStripNote() {
     const t = imgs.length < 2 ? '' : tg.room() ? (tg.mine() ? 'เพื่อนในห้องเห็นรูปแรกรูปเดียว ที่เหลืออยู่ในงานของคุณ' : 'ส่งเข้าห้องได้รูปแรกรูปเดียว') : aiReady() ? 'อ่านชื่องานกับวันส่งจากรูปแรก' : '';
-    stripNote.hidden = !t; stripNote.textContent = t;
+    if (stripNote.hidden !== !t) stripNote.hidden = !t; if (stripNote.textContent !== t) stripNote.textContent = t;
   }
-  function paintSave() { paintStripNote(); if (saving) return; const n = (pending || current()).length; saveBtn.disabled = !n; saveBtn.textContent = tg.label(n); }
+  function paintSave() { paintStripNote(); if (saving) return; const n = (pending || current()).length; if (saveBtn.disabled !== !n) saveBtn.disabled = !n; const word = tg.label(n); if (saveBtn.textContent !== word) saveBtn.textContent = word; }
   const quiet = quietPaint(preview, paint);
   async function save() {
     if (saving) return;
@@ -492,6 +506,12 @@ export function editTask(id) {
 /** ภาพย่อโน้ตแบบ Canva: วาดโน้ตจริงขนาดเต็ม (กว้าง 300) แล้วย่อทั้งแผ่น */
 const MINI_W = 300;
 /** การ์ดโน้ต 1 ใบ · ใช้กับ notes.map(noteEl) ได้ตรง ๆ (all = โน้ตทั้งหมดของงาน → ป้ายบอก "1/3") */
+/** สัดส่วนจริงของรูป → กล่องรูป (ไอแพดใช้คิดความกว้าง) · .rd = วางเสร็จแล้ว ค่อยให้ความกว้างขยับแบบมีท่า */
+export function fitPhoto(img) {
+  const box = img.closest('.nph'); if (!box || !img.naturalWidth) return;
+  box.style.setProperty('--ar', (img.naturalWidth / img.naturalHeight).toFixed(4));
+  requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('rd')));
+}
 export function noteEl(a, i = 0, all = null, eager = false) {
   const tilt = i % 2 ? 'tilt-r' : 'tilt-l';
   if (a.kind === 'page') {
@@ -510,9 +530,10 @@ export function noteEl(a, i = 0, all = null, eager = false) {
     // รูปเต็มกรอบ (ตัดขอบส่วนเกิน · เจ้าของสั่ง 26 พ.ย.) — แตะเพื่อดูทั้งใบไม่ตัดขอบ
     const src = urlOf(a, true);
     return h('div.nitem.photo.' + tilt, { style: { '--src': `url("${src}")` } },
-      h('i.nblur', { 'aria-hidden': 'true' }), h('button.zoom', { 'aria-label': 'ดูรูปเต็มจอ · เปลี่ยนหรือลบรูปได้', onclick: () => viewPhoto(urlOf(a), undefined, { actions: [
+      h('i.nblur', { 'aria-hidden': 'true' }), h('div.nph', h('button.zoom', { 'aria-label': 'ดูรูปเต็มจอ · เปลี่ยนหรือลบรูปได้', onclick: () => viewPhoto(urlOf(a), undefined, { actions: [
         { label: 'เปลี่ยนรูป', icon: 'camera', run: close => { close(); replacePhoto(a); } },
-        { label: 'ลบ', icon: 'trash', run: async close => { if (await deletePhoto(a)) close(); } }] }) }, h('img', { src, alt: 'รูปโน้ตของงาน', loading: eager ? 'eager' : 'lazy', decoding: 'async' }), h('span.nexp', { 'aria-hidden': 'true', html: ic('expand') })), when);
+        { label: 'ลบ', icon: 'trash', run: async close => { if (await deletePhoto(a)) close(); } }] }) }, h('img', { src, 'data-key': src, alt: 'รูปโน้ตของงาน', loading: eager ? 'eager' : 'lazy', decoding: 'async', ...(urlOf(a) !== src ? { 'data-full': urlOf(a) } : {}),
+        onload: e => fitPhoto(e.target) }), h('span.nexp', { 'aria-hidden': 'true', html: ic('expand') })), when)); // 0.98 ป้ายกับปุ่มขยายเกาะตัวรูป
   }
   // โน้ตตัวอักษร (0.38): สั้น = ตัวใหญ่กลางการ์ดแบบโพสต์ข้อความ · ยาว = ตัวเล็กลงอ่านสบาย
   const txt = (a.text || '').trim(), lines = txt.split('\n').length;

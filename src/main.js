@@ -10,13 +10,13 @@ import { refreshPush } from './features/notify.js';
 import { isNative, nativeReady } from './native.js'; // 0.53.70 แอป Android แท้: รับลิงก์กลับจาก Google · เปิดหน้าเว็บนอกแอป
 import { app, gcUrls } from './features/shared.js';
 import { liquidGlass } from './ui/glass.js';
-import { initHome, renderHomeAll, homeState, setSnap, goPage, syncReach } from './features/home.js';
+import { initHome, renderHomeAll, homeLater, homeNow, homeState, setSnap, goPage, syncReach } from './features/home.js';
 import { addTask } from './features/add.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.96.1';
+globalThis.SABAII_VERSION = '0.99.6';
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
@@ -177,6 +177,7 @@ async function boot() {
     //   หน้าที่ซ่อนอยู่ตั้งค่าไม่ได้ แต่ซ่อนได้ทางเดียวคือเปลี่ยนหน้า = ถูกตั้งเป็น 0 ไว้แล้วตอนออก
     const y = key === last ? page.scrollTop : 0;
     if (key !== last && !page.hidden) page.scrollTop = 0;
+    if (r.name === 'home') homeNow(); else if (key !== last) homeLater(false);
     page.hidden = r.name === 'home'; syncReach(); // หน้าแรกถูกบัง = Tab ข้ามไป
     const entry = PAGES[r.name];
     if (views.has(r.name)) views.get(r.name)(page, r.arg);
@@ -208,7 +209,7 @@ async function boot() {
   // 0.57.23 ข้อมูลเปลี่ยน = วาดใหม่ แล้วให้ของไหลจากที่เดิมไปที่ใหม่ (เฉพาะหน้าที่มองเห็น)
   app.refresh = () => {
     applyNoteTheme();
-    page.hidden ? glide($('#pane-home'), renderHomeAll) : renderHomeAll();
+    page.hidden ? glide($('#pane-home'), renderHomeAll) : homeLater();
     glide(page, renderPage, p => p.querySelector(':scope > .kl-wrap') || p);
   };
   applyNoteTheme();

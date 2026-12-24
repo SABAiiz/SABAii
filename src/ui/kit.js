@@ -1,6 +1,14 @@
 // ชิ้นส่วนหน้าจอที่ทุกหน้าใช้: สร้าง DOM · ไอคอน · ข้อความลอย · กล่องล่าง (modal) · กล่องยืนยัน · ป้ายวิชา
 // ข้อความผู้ใช้ผ่าน textContent เสมอ — innerHTML ใช้กับไอคอนคงที่เท่านั้น
 
+// 0.97 ไอคอนตัวเดิมแปลงจากข้อความครั้งเดียว แล้วใช้สำเนา (คลังหนึ่งหน้ามีไอคอนเป็นร้อย เครื่องช้าแปลงใหม่ทุกครั้งไม่ไหว)
+const drawn = new Map();
+function setHtml(el, v) {
+  if (typeof v !== 'string' || !v.startsWith('<svg') || v.length > 1500) { el.innerHTML = v; return; }
+  let t = drawn.get(v);
+  if (!t) { if (drawn.size > 300) drawn.clear(); t = document.createElement('template'); t.innerHTML = v; drawn.set(v, t); }
+  el.replaceChildren(document.importNode(t.content, true));
+}
 /** h('button.go', { onclick }, 'ทำเลย') */
 export function h(tag, props, ...kids) {
   const [name, ...cls] = tag.split('.');
@@ -10,7 +18,7 @@ export function h(tag, props, ...kids) {
   for (const [k, v] of Object.entries(props || {})) {
     if (v == null || v === false) continue;
     if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (k === 'html') el.innerHTML = v;
+    else if (k === 'html') setHtml(el, v);
     else if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) sk.startsWith('--') ? el.style.setProperty(sk, sv) : (el.style[sk] = sv); }
     else if (k in el && typeof v !== 'string') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
@@ -507,7 +515,7 @@ export function popMenu({ at, title = '', items }) {
     leave(veil, 130); leave(menu, 130); prev?.isConnected && prev.focus?.({ preventScroll: true });
   }
   document.body.append(veil, menu); popNow = close;
-  const W = menu.offsetWidth, H = menu.offsetHeight, side = document.documentElement.dataset.size === 'phone' ? Math.max(0, (innerWidth - 430) / 2) : 0, down = r.bottom + 6 + H <= innerHeight - 12 || r.top < innerHeight - r.bottom;
+  const W = menu.offsetWidth, H = menu.offsetHeight, side = document.documentElement.dataset.size === 'phone' && innerWidth > 500 ? (innerWidth - 430) / 2 : 0, down = r.bottom + 6 + H <= innerHeight - 12 || r.top < innerHeight - r.bottom;
   const left = Math.max(side + 10, Math.min(innerWidth - side - 10 - W, r.right - W)), top = Math.max(10, Math.min(innerHeight - 10 - H, down ? r.bottom + 6 : r.top - 6 - H));
   Object.assign(menu.style, { left: left + 'px', top: top + 'px', transformOrigin: `${r.left + r.width / 2 - left}px ${down ? 0 : H}px` });
   addEventListener('keydown', onKey, true); pushBack({ pmenu: 1 });
@@ -638,6 +646,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
   const onKey = e => { if (e.key === 'Escape' && cur === api && !$('.confirm') && topLayer() === box) api.close(); };
   box.append(h('div.mhead', h('h2', title), h('button.iconbtn', { 'aria-label': 'ปิด', onclick: () => api.close(), html: ic('close') })),
     h('div.mbody', body), foot ? h('div.mfoot', foot) : '');
+  if (box.querySelector('#add-text')) box.classList.add('m-add'); // กล่องจดงาน: ของข้างในลอยขึ้นทีละชิ้น
   scrim.onclick = () => api.close();
   // 0.62.1 iPhone: คีย์บอร์ดไม่ดันกล่องล่างขึ้นเอง (โดยเฉพาะแตะครั้งแรกที่คีย์บอร์ดขึ้นก่อนกล่องเปิด) → กล่องวางเหนือคีย์บอร์ดตามพื้นที่ที่มองเห็นจริง
   const vv = globalThis.visualViewport;
