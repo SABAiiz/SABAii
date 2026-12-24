@@ -85,7 +85,7 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   check('หน้าฉัน: แถว "การแจ้งเตือน" = ปิด · ไม่มีการ์ด "เร็ว ๆ นี้" ของแจ้งเตือนแล้ว', (await rowValue(page)) === 'ปิด' && !(await page.locator('.soon-tile', { hasText: 'การแจ้งเตือน' }).count()));
   await openRow(page);
   check('0.23.1 กล่อง = สวิตช์เดียว (ปิดอยู่) · ไม่มีรายการเวลาวิชาแล้ว · ไม่มีปุ่มลองส่ง', (await page.locator('#nt-sw').getAttribute('aria-checked')) === 'false'
-    && !(await page.locator('.rm-row').count()) && !(await page.locator('#nt-test').count()) && /ปุ่มนาฬิกา/.test(await page.locator('.rm-note').textContent()));
+    && !(await page.locator('.rm-row').count()) && !(await page.locator('#nt-test').count()) && /ปุ่ม "แจ้งเตือน"/.test(await page.locator('.rm-note').textContent()));
   await shot(page, 'nt-1-off');
   await page.click('#nt-sw'); await wait(800);
   const sub1 = calls.find(c => c.p === '/rest/v1/rpc/push_subscribe');
@@ -124,6 +124,10 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await page.goto(BASE + '#/home'); await page.waitForSelector('.tiles'); await wait(500);
   await page.evaluate(id => window.__ui.openNotes(id), tid); await wait(1200);
   check('หน้าโน้ต: ไม่มีปุ่มมือ · มีปุ่มนาฬิกา (ยังไม่ตั้ง = ไม่มีเวลาติด)', !(await page.locator('#note-hand').count()) && await page.locator('#note-clock').isVisible() && !(await page.locator('#note-clock b').count()));
+
+  // 0.99.9 แถบบนแบบ IG: ย้อนกลับ | แจ้งเตือน แชร์ | คลัง · ไม่ทับกัน กดโดนจริงทุกปุ่ม
+  const bar = await page.evaluate(() => ['note-back', 'note-clock', 'note-share', 'note-lib'].map(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return { x: r.x, r: r.right, t: e.textContent, hit: e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }; }));
+  check('แถบบนหน้าโน้ต: แจ้งเตือน · แชร์ เป็นตัวหนังสือกลางแถบ ไม่ทับปุ่มข้าง ๆ', bar[1].t === 'แจ้งเตือน' && bar[2].t === 'แชร์' && bar.every((b, i) => b.hit && (!i || b.x >= bar[i - 1].r)), JSON.stringify(bar));
 
   // พูด: เครื่องทดสอบไม่มีไมค์ → SpeechRecognition ปลอม ตอบ "สองทุ่ม"
   await page.evaluate(() => {

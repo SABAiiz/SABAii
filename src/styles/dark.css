@@ -3417,7 +3417,6 @@ html[data-theme="dark"] .dv { --metal-b: #5F6576; --metal-f: #5F6576; --metal-s:
 .slp-hint { color: var(--text-2-f); }
 [aria-modal="true"]:focus { outline: 0; }
 body.focus-on.nt-clean.nv-a #stage .nitem.photo::after { background: linear-gradient(180deg, rgba(0,0,0,0.6), rgba(234,236,242,0)); }
-#note-acts #note-share { color: #E7EAF0; }
 .fp-card { background: var(--n-paper-b); }
 .fd-list { background: var(--n-paper-b); }
 .fd-row { background: none; }
@@ -3436,6 +3435,18 @@ button.fd-row:active { background: var(--n-tool-b); }
 .tr-ok { background: none; color: var(--ink-f); }
 .tr-ok small { color: var(--text-2-f); }
 .tr-set .tr-heard b { color: var(--text-2-f); }
+body.note-mode #note-ui#note-ui :is(#note-back, #note-lib, #note-share, #note-clock) { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; }
+#note-ui#note-ui :is(#note-back, #note-lib) svg { filter: drop-shadow(0 1px 2px #96A4C5); }
+#note-ui#note-ui :is(#note-share, #note-clock):not([hidden]) { text-shadow: 0 1px 4px rgba(0,0,0,0.405); }
+body.note-mode #note-ui#note-ui #note-share { color: rgba(255,255,255,.74); }
+#note-ui#note-ui #note-clock .nc-t :is(b, small, .nc-i) { color: inherit; }
+body.note-mode.nv-lite #note-ui#note-ui :is(#note-back, #note-lib, #note-clock) { color: #EAEDF3; text-shadow: none; }
+body.note-mode.nv-lite #note-ui#note-ui #note-share { color: #ADAFB5; text-shadow: none; }
+body.nv-lite #note-ui#note-ui :is(#note-back, #note-lib) svg { filter: none; }
+@media (prefers-contrast: more) {
+html body.note-mode #note-ui#note-ui :is(#note-back, #note-lib, #note-share, #note-clock) { background: #242938; color: #E7EAF0; text-shadow: none; box-shadow: inset 0 0 0 1.5px #96A5C5; }
+#note-ui#note-ui :is(#note-back, #note-lib) svg { filter: none; }
+}
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */

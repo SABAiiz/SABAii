@@ -8172,8 +8172,6 @@ body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nempty { position: absolute; i
 /* แผ่นหุบ: เหลือชื่องาน · ของที่เลยขอบจอกดไม่โดนและ Tab ไปไม่ถึง */
 .fpane > :not(.fhead) { transition: opacity .2s, visibility 0s; } body.tucked .fpane > :not(.fhead) { opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
 /* ปุ่มมุมขวาบน: แชร์ + นาฬิกา อยู่กล่องเดียว */
-#note-acts > .fab.fab { position: relative; inset: auto; flex: none; } #note-acts #note-share { color: #0B1B4D; } #note-share svg { width: 20px; height: 20px; }
-@media (max-width: 349px) { body.clk-on #note-lib span { display: none; } body.clk-on #note-lib#note-lib { width: 44px; padding: 0; justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { html[data-size="tablet"] body.focus-on.nt-clean.nv-a #stage .nph.rd, body.focus-on.nt-clean.nv-a #stage .nph, body.focus-on.nt-clean.nv-a #stage .nitem .nph :is(.ntag, .nexp), .fpane > :not(.fhead) { transition: none; } }
 /* ---- 0.98 หน้ารายละเอียดงาน (เจ้าของ: "ปรับหน้านี้หน่อย"): เดิมกล่องซ้อนสามชั้น + ที่ว่างโล่งเหนือชื่อ
    → ชื่ออยู่ใต้ที่จับเลย · โน้ต รายละเอียด รูป เป็นคนละกลุ่มบนพื้นแผ่น · รายละเอียด = รายการเดียวมีเส้นคั่น · รูปสูงตามสัดส่วนจริง ---- */
@@ -8203,3 +8201,21 @@ body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nempty { position: absolute; i
 .tr-ok { display: block; margin: 0; padding: 0; background: none; color: var(--ink); } .tr-ok small { display: block; font: 500 15px var(--disp); color: var(--text-2); } .tr-ok b { display: block; font: 700 30px/1.25 var(--disp); font-variant-numeric: tabular-nums; } .tr-set .tr-heard b { margin: 0; font: 500 15px var(--disp); color: var(--text-2); }
 .tr-link { margin: 0 auto; } .tr-box > .tr-st:empty { display: none; }
 @media (max-height: 700px) { .tr-box { gap: 10px; } .tr-talk { padding: 34px 14px 12px; } .tr-mic { width: 68px; height: 68px; margin-bottom: 26px; } .tr-mic svg { width: 30px; height: 30px; } .tr-ex button { min-height: 52px; } }
+/* ================= 0.99.9 แถบบนหน้าโน้ตแบบ IG Reels: ย้อนกลับ | แจ้งเตือน แชร์ | คลัง · ตัวหนังสือและไอคอนลอยบนรูป ไม่มีวงพื้น ================= */
+#note-acts { --nx: 16px; left: calc(var(--nx) + 44px); right: calc(var(--nx) + 44px); height: 44px; justify-content: center; gap: 4px; pointer-events: none; }
+body.note-mode #note-acts > .fab { pointer-events: auto; }
+#note-lib#note-lib { left: auto; right: 16px; translate: none; width: 44px; padding: 0; justify-content: center; } #note-lib#note-lib span { display: none; }
+@media (min-width: 431px) { #note-acts { --nx: calc(50% - var(--half) + 16px); } #note-lib#note-lib { right: calc(50% - var(--half) + 16px); } }
+html[data-size="tablet"] #note-acts { left: calc(var(--col-l) + 60px); right: calc(var(--col-r) + 60px); } html[data-size="tablet"] #note-lib#note-lib { right: calc(var(--col-r) + 16px); }
+body.note-mode #note-ui#note-ui :is(#note-back, #note-lib, #note-share, #note-clock) { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; }
+#note-ui#note-ui :is(#note-back, #note-lib) svg { width: 26px; height: 26px; filter: drop-shadow(0 1px 2px black); }
+#note-ui#note-ui :is(#note-share, #note-clock):not([hidden]) { position: static; display: flex; align-items: center; width: auto; height: 44px; padding: 0 9px; border-radius: 12px; font: 700 19px/1 var(--disp); white-space: nowrap; text-shadow: 0 1px 4px rgba(0,0,0,.45); }
+body.note-mode #note-ui#note-ui #note-share { color: rgba(255,255,255,.74); }
+#note-ui#note-ui #note-clock .nc-t { position: absolute; left: 50%; top: 32px; transform: translateX(-50%); display: flex; flex-direction: row; align-items: center; gap: 4px; pointer-events: none; }
+#note-ui#note-ui #note-clock .nc-t :is(b, small, .nc-i) { color: inherit; font: 600 12px/1 var(--disp); font-variant-numeric: tabular-nums; } #note-ui#note-ui #note-clock .nc-i svg { width: 13px; height: 13px; }
+body.clk-on #note-ui#note-ui :is(#note-share, #note-clock) { padding-bottom: 14px; }
+body.note-mode.nv-lite #note-ui#note-ui :is(#note-back, #note-lib, #note-clock) { color: #16123A; text-shadow: none; }
+body.note-mode.nv-lite #note-ui#note-ui #note-share { color: #6A6685; text-shadow: none; }
+body.nv-lite #note-ui#note-ui :is(#note-back, #note-lib) svg { filter: none; }
+@media (max-width: 349px) { #note-ui#note-ui :is(#note-share, #note-clock):not([hidden]) { font-size: 17px; padding-left: 6px; padding-right: 6px; } }
+@media (prefers-contrast: more) { html body.note-mode #note-ui#note-ui :is(#note-back, #note-lib, #note-share, #note-clock) { background: #fff; color: #0B1B4D; text-shadow: none; box-shadow: inset 0 0 0 1.5px #0B1B4D; } #note-ui#note-ui :is(#note-back, #note-lib) svg { filter: none; } }
