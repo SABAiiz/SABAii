@@ -411,11 +411,11 @@ function grouped(list) {
   const tip = k => k === 'pending' ? h('p.rm-ptip', kindOf() === 'class' ? 'เพื่อนเพิ่มงานนี้ ถ้าครูสั่งจริงช่วยกด ✓ ครบ 2 คนแล้วการ์ดจะขึ้นให้ทั้งห้อง' : 'เพื่อนเพิ่มงานนี้ ช่วยกด ✓ ยืนยัน ครบ 2 คนแล้วการ์ดจะขึ้นให้ทุกคน') : '';
   // 0.46 คนเพิ่งเข้าห้อง: งานที่เลยกำหนดไปแล้วตั้งแต่ก่อนฉันเข้า ไม่ใช่งานที่ฉันค้าง → พับเป็นแถวเดียวไว้ท้ายสุด (เดิมขึ้นแดงเป็นกองบนสุด คนใหม่ตกใจ)
   const old = list.filter(beforeMe), rest = list.filter(c => !beforeMe(c));
-  const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, h('i', { 'aria-hidden': 'true' }), h('b', NAMES[k]), h('span', String(cs.length))), tip(k), cs.map(c => card(c, DATED.has(k)))] : ''; });
+  const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, h('b', NAMES[k]), h('span', String(cs.length))), tip(k), k === 'pending' || k === 'hidden' ? cs.map(c => card(c, true)) : h('div.rm-group', cs.map(c => card(c, DATED.has(k))))] : ''; });
   if (!old.length) return groups;
   // 0.53.72 เจ้าของ: "ตอนกดให้สมูดกว่านี้ กับลบขอบสีส้ม" → กาง/พับในที่ (ไม่วาดหน้าใหม่ทั้งหน้า) ความสูงเลื่อนลื่น การ์ดไล่ลงทีละใบ
   //   การ์ดในนี้ไม่มีกรอบแดง "เลยกำหนด" (ไม่ใช่งานค้างของฉัน) · กล่องหัวไม่มีกรอบแดงตอนกาง
-  const inner = h('div.rm-oldin', old.map((c, i) => { const el = card(c, true); el.classList.add('rm-oldc'); el.style.setProperty('--i', i); return el; }));
+  const inner = h('div.rm-oldin', h('div.rm-group', old.map((c, i) => { const el = card(c, true); el.classList.add('rm-oldc'); el.style.setProperty('--i', i); return el; })));
   const box = h('div.rm-oldlist' + (rm.showOld ? '.open' : ''), { id: 'rm-oldlist', hidden: !rm.showOld }, inner);
   const btn = h('button.rm-old', { type: 'button', id: 'rm-old', 'aria-expanded': String(!!rm.showOld), 'aria-controls': 'rm-oldlist', onclick: () => {
     rm.showOld = !rm.showOld; btn.setAttribute('aria-expanded', String(rm.showOld));
@@ -548,7 +548,7 @@ function dueShort(d) {
 }
 /** การ์ด 0.30: ไอคอนวิชาซ้าย → ชื่องานตัวใหญ่ → บรรทัดเดียว (วิชา · วันส่งถ้าหัวข้อยังไม่บอก · ใครกำลังทำ) → ความคืบหน้าขวา
     ไม่มี "ใครเพิ่ม" / ป้ายวันส่งซ้ำหัวข้อ / ปุ่มย่อย บนการ์ด — ดูได้ในการ์ดที่เปิด */
-/** 0.53.69 สีกรอบการ์ดตามเวลาที่เหลือ (เจ้าของ: "ให้มันเป็นกรอบสีตามเวลาที่จะถึง") · เสร็จแล้ว/ไม่มีวันส่ง = ไม่มีสี */
+/** 0.53.69 สีตามเวลาที่เหลือ (0.99.11 แท็บงานไม่มีกรอบสีแล้ว สีอยู่ที่หัวข้อกลุ่ม) · เสร็จแล้ว/ไม่มีวันส่ง = ไม่มีสี */
 function dueTone(c) {
   if (!c.due_date || c.status === 'done' || isEvent(c)) return '';
   const n = daysBetween(today(), c.due_date);
@@ -811,7 +811,7 @@ export function roomView(root, arg) {
       : tab === 'files' ? filesTab(v)
       : [findBar(v),
         laneBar(LANES, by),
-        lane.length ? h('div.rm-cards' + laneSwap().cls, { style: laneSwap().style }, rm.lane === 'done' ? lane.map(c => card(c, false)) : grouped(lane))
+        lane.length ? h('div.rm-cards' + laneSwap().cls, { style: laneSwap().style }, rm.lane === 'done' ? h('div.rm-group', lane.map(c => card(c, false))) : grouped(lane))
           : fil ? h('div.rm-empty', h('b', 'ไม่เจองานที่ค้นหา'), h('small', 'ลองคำอื่น หรือแตะ "ทุกวิชา"'))
           : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? 'ไม่มีงานค้างแล้ว' : 'ยังไม่มีการ์ดของห้อง') : rm.lane === 'doing' ? 'ยังไม่ได้เริ่มทำงานไหน' : 'ยังไม่มีงานที่เสร็จ'),
             h('small', rm.lane === 'todo' && !v.cards.length ? EMPTY_TIP[kindOf()] : 'แตะการ์ดแล้วเลือกว่าทำถึงไหนแล้ว'))],
