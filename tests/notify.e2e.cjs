@@ -125,7 +125,7 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await page.evaluate(id => window.__ui.openNotes(id), tid); await wait(1200);
   check('หน้าโน้ต: ไม่มีปุ่มมือ · มีปุ่มนาฬิกา (ยังไม่ตั้ง = ไม่มีเวลาติด)', !(await page.locator('#note-hand').count()) && await page.locator('#note-clock').isVisible() && !(await page.locator('#note-clock b').count()));
 
-  // 0.99.8 แถบบนแบบ IG: ย้อนกลับ | แจ้งเตือน แชร์ | คลัง · ไม่ทับกัน กดโดนจริงทุกปุ่ม
+  // 0.99.9 แถบบนแบบ IG: ย้อนกลับ | แจ้งเตือน แชร์ | คลัง · ไม่ทับกัน กดโดนจริงทุกปุ่ม
   const bar = await page.evaluate(() => ['note-back', 'note-clock', 'note-share', 'note-lib'].map(i => { const e = document.getElementById(i), r = e.getBoundingClientRect(); return { x: r.x, r: r.right, t: e.textContent, hit: e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }; }));
   check('แถบบนหน้าโน้ต: แจ้งเตือน · แชร์ เป็นตัวหนังสือกลางแถบ ไม่ทับปุ่มข้าง ๆ', bar[1].t === 'แจ้งเตือน' && bar[2].t === 'แชร์' && bar.every((b, i) => b.hit && (!i || b.x >= bar[i - 1].r)), JSON.stringify(bar));
 

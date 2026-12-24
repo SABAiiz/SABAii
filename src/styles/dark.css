@@ -1063,7 +1063,8 @@ body.nt-night #note-clock b, body.nt-photo #note-clock b { color: #1C1305; }
 .rm-sec.rs-late, .rm-sec.rs-today { color: #FD8F81; }
 .rm-sec.rs-pending { color: #E7A25C; }
 .rm-card::before { background: var(--c); }
-.rm-card:focus-visible { outline: 3px solid var(--blue-s); }
+.rm-tap:focus-visible { outline: 0; }
+.rm-tap:focus-visible::after { outline: 3px solid var(--blue-s); }
 .rm-new { color: #fff; background: var(--blue-b); }
 .rm-mine { background: #242938; color: var(--blue-f); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--blue-s) 30%, transparent); }
 .rm-mine.on { background: #373C4C; color: #72C898; box-shadow: none; }
@@ -3415,7 +3416,6 @@ html[data-theme="dark"] .dv { --metal-b: #5F6576; --metal-f: #5F6576; --metal-s:
 .slp-ph[aria-pressed="true"] i { background: var(--blue-b); color: #fff; }
 .slp-hint { color: var(--text-2-f); }
 [aria-modal="true"]:focus { outline: 0; }
-body[data-rv] .rm-card.pending:focus-visible, .rm-card.pending:focus-visible { outline: 3px solid var(--blue-s); }
 body.focus-on.nt-clean.nv-a #stage .nitem.photo::after { background: linear-gradient(180deg, rgba(0,0,0,0.6), rgba(234,236,242,0)); }
 .fp-card { background: var(--n-paper-b); }
 .fd-list { background: var(--n-paper-b); }

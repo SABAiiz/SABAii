@@ -757,8 +757,10 @@ export function busy(btn, on) {
 /** 0.53.69 เจ้าของ: "ระหว่างกดให้มีการโหลด จะได้ไม่ค้าง/ไม่บัค" — ปุ่มที่เพิ่งแตะ (ภายใน 1.5 วิ) ระหว่างรอเซิร์ฟเวอร์:
  *  กดซ้ำไม่ได้ (กันส่งซ้ำ) · ปุ่มใหญ่ (.btn/.pbtn) มีวงหมุน · ปุ่มเล็กจางลง · แถบบางบนจอวิ่ง · ใช้ครอบงานที่เรียกหลังบ้านจากการแตะ */
 let lastTap = null, lastTapAt = 0;
-document.addEventListener('pointerdown', e => { lastTap = e.target.closest?.('button, a.pbtn, [role="button"]') || null; lastTapAt = Date.now(); }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { lastTap = document.activeElement?.closest?.('button, [role="button"]') || null; lastTapAt = Date.now(); } }, true);
+// การ์ดในห้อง: ปุ่มจริงคือชื่องาน แต่ตอนรอให้จางทั้งใบ (0.99.8)
+const tapOf = el => { const b = el?.closest?.('button, a.pbtn, [role="button"], .rm-card') || null; return b?.matches('.rm-tap') ? b.closest('.rm-card') : b; };
+document.addEventListener('pointerdown', e => { lastTap = tapOf(e.target); lastTapAt = Date.now(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { lastTap = tapOf(document.activeElement); lastTapAt = Date.now(); } }, true);
 globalThis.sabaiiBusy = run => whileBusy(run); // data/cloud.js เรียกผ่านตัวนี้ทุก rpc (ไม่ import ข้ามชั้น ui ↔ data)
 export async function whileBusy(run) {
   const b = Date.now() - lastTapAt < 1500 && lastTap?.isConnected ? lastTap : null;

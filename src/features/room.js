@@ -564,24 +564,26 @@ function cardEl(c, showDate = true) {
   const dt = showDate && c.due_date ? dueShort(c.due_date) : '';
   const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done';
   const sep = () => h('i.rm-dotsep');
-  const open = { role: 'button', tabindex: '0', style: { '--c': color }, onclick: () => cardSheet(c), onkeydown: tapKeys(() => cardSheet(c)) };
+  // 0.99.8 แตะตรงไหนของการ์ดก็เปิดเหมือนเดิม แต่ตัวที่เป็น "ปุ่ม" คือชื่องาน (เดิมทั้งการ์ดเป็นปุ่ม แล้วมีปุ่มติ๊ก/ยืนยันซ้อนข้างใน โปรแกรมอ่านจออ่านไม่ถึง)
+  const open = { style: { '--c': color }, onclick: () => cardSheet(c) };
+  const name = (label, ...kids) => h('b.rm-tap', { role: 'button', tabindex: '0', 'aria-label': label, onkeydown: tapKeys(() => cardSheet(c)) }, kids);
   const icon = c.photo ? photoInto(h('span.rm-th'), c.photo) : isEvent(c) ? h('span.rm-evic', { 'aria-hidden': 'true', html: ic('cal') })
     : kindOf() !== 'class' && !s ? h('span.rm-evic.task', { 'aria-hidden': 'true', html: ic('tasks') }) : h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) });
-  if (st === 'live' && isEvent(c)) return h('div.rm-card.event' + (laneOf(c) === 'done' ? '.isdone' : ''), { ...open, 'aria-label': `นัด · ${c.title} · ${eventWhen(c, true)}` },
-    icon, h('span.rm-ct', h('b', c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''), h('span.rm-m', h('span', eventWhen(c, true)))),
+  if (st === 'live' && isEvent(c)) return h('div.rm-card.event' + (laneOf(c) === 'done' ? '.isdone' : ''), open,
+    icon, h('span.rm-ct', name(`นัด · ${c.title} · ${eventWhen(c, true)}`, c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''), h('span.rm-m', h('span', eventWhen(c, true)))),
     h('span.rm-going' + (c.status === 'going' ? '.me' : c.status === 'cant' ? '.no' : ''), c.status === 'cant' ? 'ไม่ไป' : `ไป ${(c.going || []).length}`));
   const owners = (c.owners || []).map(memberById).filter(Boolean);
   if (kindOf() !== 'class') sjEl.textContent = c.subject ? sjEl.textContent : '';
-  if (st !== 'live') return h('div.rm-card.' + st, { ...open, 'aria-label': `${st === 'pending' ? 'รอยืนยัน' : 'ซ่อนแล้ว'} · ${c.title}` },
+  if (st !== 'live') return h('div.rm-card.' + st, open,
     icon,
-    h('span.rm-ct', h('b', c.title),
+    h('span.rm-ct', name(`${st === 'pending' ? 'รอยืนยัน' : 'ซ่อนแล้ว'} · ${c.title}`, c.title),
       h('span.rm-m', sjEl, dt ? [sep(), h('span', dt)] : '', sep(), h('span', (c.mine ? 'ฉัน' : c.by || 'เพื่อน') + 'เพิ่ม'))),
     st === 'pending' ? h('span.rm-ptag', `ยืนยัน ${(c.yes || []).length}/2`) : h('span.rm-ptag.hid', 'ซ่อนแล้ว'),
     st === 'pending' ? voteRow(c) : '');
   const talk = talkLine(c); // 0.35 คุยใต้การ์ดงาน: มีคนถาม/คุยอยู่ = บรรทัดใต้การ์ด
-  const el = h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { ...open, 'data-due': dueTone(c) || null, 'aria-label': `${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date, c.title).text : ''}` },
+  const el = h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { ...open, 'data-due': dueTone(c) || null },
     icon,
-    h('span.rm-ct', h('b', c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''),
+    h('span.rm-ct', name(`${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date, c.title).text : ''}`, c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''),
       h('span.rm-m', sjEl.textContent ? sjEl : '', dt ? [sjEl.textContent ? sep() : '', h('span' + (late ? '.late' : ''), dt)] : '',
         owners.length ? h('span.rm-own', owners.map(m => m.me ? 'ฉัน' : m.name).join(' · ')) : '',
         doing.length ? [sep(), h('span.rm-doing', h('span.rm-faces', doing.slice(0, 3).map(m => face(m, 18, false))), `${doing.length} กำลังทำ`)] : '',

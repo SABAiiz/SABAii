@@ -34,3 +34,20 @@ test('ช่องติ๊กในหน้าเขียน: Tab ถึง �
     assert.match(ned.slice(at, at + line.length + 320), /syncTick\(r\)/, line.trim().slice(0, 80));
   }
 });
+test('การ์ดในห้อง: ตัวการ์ดไม่เป็นปุ่ม เพราะมีปุ่มติ๊กและปุ่มยืนยันอยู่ข้างใน · ปุ่มเปิดคือชื่องาน', () => {
+  const f = read('src/features/room.js').match(/function cardEl\([\s\S]*?\n\}/)[0];
+  assert.match(f, /const open = \{ style: [^\n]*onclick/); assert.doesNotMatch(f.match(/const open = [^\n]*/)[0], /role|tabindex/);
+  assert.equal((f.match(/name\(`/g) || []).length, 3); // นัด · รอยืนยัน/ซ่อน · งานปกติ
+});
+test('คลังมีหัวข้อหลัก และช่องชื่อบอกเบราว์เซอร์ว่าเติมอะไรได้', () => {
+  assert.match(tasks, /h\('h1\.kl-h1', 'คลัง'\)/);
+  const me = read('src/features/me.js'); assert.match(me, /id: 'me-full'[^\n]*autocomplete: 'name'/); assert.match(me, /id: 'me-name'[^\n]*autocomplete: 'nickname'/);
+});
+for (const f of ['care', 'study']) test(`แบบสอบถาม ${f}: ลูกศรไม่พาไปข้อถัดไปเอง · โฟกัสตามคำถาม · ช่องมีชื่อ`, () => {
+  const s = read(f + '/index.html');
+  assert.match(s, /if\(!kb\)adv=setTimeout\(go,260\)/); assert.ok((s.match(/land\(\)/g) || []).length >= 6);
+  for (const [tag] of s.matchAll(/<(?:input type="(?:text|password)"|textarea) id="(?:txt|cname|cval|code)"[^>]*>/g)) assert.match(tag, /aria-label=|\$\{by\}/, tag);
+});
+test('หน้านโยบายบอกเบราว์เซอร์ว่ามีโหมดมืด', () => {
+  for (const f of ['privacy', 'terms', 'data-deletion']) assert.match(read(f + '/index.html'), /:root\{color-scheme:light dark;/, f);
+});

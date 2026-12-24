@@ -236,7 +236,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     const wrote = !!(value().trim() || (fresh && (ttl.value.trim() || notesOf(taskId).length)));
     if (!wrote && !note && !ink.count) return close();
     // ลบเลย แล้วกด "เลิกทำ" ได้ · เก็บที่พิมพ์ล่าสุดก่อน = เลิกทำแล้วได้ครบ · ส่วนที่เกินขนาดคืนไม่ได้ → ยังถามก่อน
-    if (extra() && !await confirmBox({ title: 'ลบโน้ตนี้?', body: `โน้ตยาวเกินที่เก็บได้ ถ้ากดเลิกทำจะได้คืนแค่ ${NOTE_MAX.toLocaleString()} ตัวแรก`, ok: 'ลบ', danger: true })) return;
+    if (extra() && !await confirmBox({ title: 'ลบโน้ตนี้?', body: `โน้ตยาวเกินที่เก็บได้ ถ้ากดเลิกทำจะได้คืนแค่ ${NOTE_MAX.toLocaleString('th-TH')} ตัวแรก`, ok: 'ลบ', danger: true })) return;
     // ลายมือเป็นของทั้งงาน: ยังมีโน้ตใบอื่นอยู่ = ลบเฉพาะข้อความใบนี้
     const others = notesOf(taskId).some(x => x.kind === 'text' && x.id !== note?.id);
     let inkBack = null;
@@ -294,7 +294,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     if (force !== true && extra()) { // ออกทั้งที่เกิน = ส่วนท้ายหาย → ถามก่อน
       if (fromPop === true) pushBack({ noteedit: 1 }); // กดกลับกินประวัติไปแล้ว ใส่คืนระหว่างถาม
       asking = true;
-      const ok = await confirmBox({ title: `โน้ตยาวเกิน ${NOTE_MAX.toLocaleString()} ตัว`, body: `ถ้าออกตอนนี้ ${extra().toLocaleString()} ตัวสุดท้ายจะหายไป แยกไปเขียนอีกโน้ตได้`, ok: 'ออกเลย', cancel: 'กลับไปแก้', danger: true });
+      const ok = await confirmBox({ title: `โน้ตยาวเกิน ${NOTE_MAX.toLocaleString('th-TH')} ตัว`, body: `ถ้าออกตอนนี้ ${extra().toLocaleString('th-TH')} ตัวสุดท้ายจะหายไป แยกไปเขียนอีกโน้ตได้`, ok: 'ออกเลย', cancel: 'กลับไปแก้', danger: true });
       asking = false;
       return ok ? close(false, true) : undefined;
     }

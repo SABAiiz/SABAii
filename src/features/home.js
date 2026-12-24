@@ -564,6 +564,11 @@ function initStage() {
     if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goPage(cur - 1); }
   });
 }
+/** 0.99.9 จากหน้าโน้ตไปหน้าคลัง: ช่องประวัติเดิมจำงานที่ดูอยู่ (#/note/<id>) → กดย้อนกลับ = กลับโน้ตเดิม ไม่ใช่หน้าหลัก */
+function goLib() {
+  if (task(pages[cur])) history.replaceState(history.state, '', '#/note/' + encodeURIComponent(pages[cur]));
+  location.hash = '#/tasks';
+}
 function initNoteUi() {
   $('#note-back').innerHTML = ic('back');
   $('#note-add').innerHTML = ic('plus');
@@ -571,7 +576,7 @@ function initNoteUi() {
   // 0.42 ปุ่มที่ 2 ของหน้าโน้ต = คลังโน้ต (ทุกอย่างที่จด/ถ่ายไว้ เรียงแบบบอร์ด)
   const libBtn = () => {
     const on = libOn(); document.body.classList.toggle('has-lib', on);
-    if (on && !$('#note-lib')) $('#note-ui').append(h('button.fab', { id: 'note-lib', 'aria-label': 'คลังโน้ต · ทุกอย่างที่จดไว้', onclick: openLib, html: ic('grid') + '<span>คลัง</span>' }));
+    if (on && !$('#note-lib')) $('#note-ui').append(h('button.fab', { id: 'note-lib', 'aria-label': 'คลัง', onclick: goLib, /* 0.99.9 หน้าคลังในเมนูล่าง (เดิม openLib = คลังโน้ตแบบเก่า) */ html: ic('grid') + '<span>คลัง</span>' }));
     if (!on) { $('#note-lib')?.remove(); if (wallOn) closeLib(); }
   };
   $('#note-add').onclick = () => pages[cur] && addNote(pages[cur], 'pick');
@@ -580,7 +585,7 @@ function initNoteUi() {
   const clock = h('button.fab', { id: 'note-clock', 'aria-label': 'เตือนงานนี้', onclick: () => taskRemindModal(task(pages[cur])) });
   // 0.98 ปุ่มแชร์งานข้างนาฬิกา (เจ้าของวง) = สลิปงาน ส่งให้คนที่ไม่มีแอปได้ · อยู่กล่องเดียวกัน นาฬิกากว้างขึ้นตอนตั้งเตือนแล้วไม่ทับกัน
   const share = h('button.fab', { id: 'note-share', 'aria-label': 'แชร์งานนี้', title: 'แชร์', onclick: () => pages[cur] && slipTask(pages[cur]) }, 'แชร์');
-  $('#note-ui').append(h('div', { id: 'note-acts' }, clock, share)); // 0.99.8 ตัวหนังสือกลางแถบบนแบบ Reels / Friends ของ IG: แจ้งเตือน · แชร์
+  $('#note-ui').append(h('div', { id: 'note-acts' }, clock, share)); // 0.99.9 ตัวหนังสือกลางแถบบนแบบ Reels / Friends ของ IG: แจ้งเตือน · แชร์
   libBtn(); // คลัง = ไอคอนมุมขวา ต่อจากสองปุ่มนี้
 }
 let tick;
@@ -719,7 +724,7 @@ function renderHome() {
   const focus = !q && !hs.day; // ไม่ได้ค้นหา/กรอง = โชว์แค่ 3 งานแรก
   const shown = focus ? topWithFresh(list) : list;
   const name = S().prefs.display_name;
-  const input = h('input', { id: 'home-q', type: 'search', placeholder: 'ค้นหางาน...', value: hs.q, 'aria-label': 'ค้นหางาน', autocomplete: 'off', oninput: e => { hs.q = e.target.value; renderHome(); },
+  const input = h('input', { id: 'home-q', type: 'search', placeholder: 'ค้นหางาน…', value: hs.q, 'aria-label': 'ค้นหางาน', autocomplete: 'off', oninput: e => { hs.q = e.target.value; renderHome(); },
     onfocus: e => { hs.sOpen = true; e.currentTarget.closest('.srow')?.classList.add('open'); },
     onblur: () => setTimeout(() => { if (document.activeElement?.id === 'home-q' || hs.q.trim()) return; hs.sOpen = false; paneHome.querySelector('.srow')?.classList.remove('open'); }, 120) });
   const empty = !S().tasks.some(t => !t.deleted_at && t.status !== 'done');

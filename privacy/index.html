@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Anuphan:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--ink:#0B1B4D;--mute:#5E6B85;--soft:#E7F0FE;--line:#E1E7F2;--blue:#1769D2;--warn:#B3261E}
+:root{color-scheme:light dark;--bg:#fff;--ink:#0B1B4D;--mute:#5E6B85;--soft:#E7F0FE;--line:#E1E7F2;--blue:#1769D2;--warn:#B3261E}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1224;--ink:#EEF2FB;--mute:#A7B1CB;--soft:#1b2a52;--line:#263256;--blue:#7FB0FF;--warn:#FF8A80}}
-:root[data-theme=dark]{--bg:#0c1224;--ink:#EEF2FB;--mute:#A7B1CB;--soft:#1b2a52;--line:#263256;--blue:#7FB0FF;--warn:#FF8A80}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#0c1224;--ink:#EEF2FB;--mute:#A7B1CB;--soft:#1b2a52;--line:#263256;--blue:#7FB0FF;--warn:#FF8A80}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.7 "Inter","Anuphan",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:680px;margin:0 auto;padding:28px 16px 64px}

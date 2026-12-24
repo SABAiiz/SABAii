@@ -62,6 +62,7 @@ textarea:focus,input:focus{outline:3px solid var(--blue);outline-offset:1px;bord
 button{font:inherit;font-weight:700;font-size:17px;min-height:52px;border-radius:16px;padding:0 20px;cursor:pointer;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
 button.go{flex:1;background:var(--blue);border-color:var(--blue);color:var(--on)}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#screen h1:focus,#screen h2:focus{outline:0}
 button:disabled{opacity:.6;cursor:wait}
 .err{color:#D9443A;font-size:15px;min-height:1.4em;margin:12px 0 0}
 #screen{animation:in .22s ease}
@@ -135,7 +136,7 @@ button.go{transition:transform .25s cubic-bezier(.3,1.45,.45,1)}button.go:active
   <div id="gate">
     <h2>ใส่รหัสทีม</h2>
     <p class="hint">รหัสเดียวกับหน้าผลของ "เสียงคนดูแล"</p>
-    <form id="gateForm" style="display:flex;gap:10px;max-width:440px"><input type="password" id="code" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="รหัสทีม"><button class="go" style="flex:none">ดูผล</button></form>
+    <form id="gateForm" style="display:flex;gap:10px;max-width:440px"><input type="password" id="code" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" aria-label="รหัสทีม" placeholder="รหัสทีม"><button class="go" style="flex:none">ดูผล</button></form>
     <p class="err" id="gateErr"></p>
   </div>
   <div id="dash" hidden></div>
@@ -201,17 +202,20 @@ function render(){
   }
   const q=Q[i];
   if(q.t==='top'&&topOpts(q).length<2){a.top=topOpts(q)[0]?.[0]||null;i+=goingBack?-1:1;save();render();return}
-  let body='';
-  if(q.t==='one')body=`<div class="opts">${Object.entries(q.o).map(([k,v])=>optHtml('radio',q.id,k,v,a[q.id]===k)).join('')}</div>`;
-  else if(q.t==='top')body=`<div class="opts">${topOpts(q).map(([k,v])=>optHtml('radio',q.id,k,v,a.top===k)).join('')}</div>`;
-  else if(q.t==='many'){const sel=a[q.id]||[];body=`<div class="opts">${Object.entries(q.o).map(([k,v])=>optHtml('checkbox',q.id,k,v,sel.includes(k),q.max&&!sel.includes(k)&&sel.length>=q.max)).join('')}</div>`}
-  else if(q.t==='scale')body=`<div class="scale">${[1,2,3,4,5].map(k=>optHtml('radio',q.id,k,k,a[q.id]===k)).join('')}</div><div class="ends"><span>${q.lo}</span><span>${q.hi}</span></div>`;
-  else if(q.t==='text')body=`<textarea id="txt" maxlength="2000" placeholder="พิมพ์ที่นี่">${esc(a[q.id]||'')}</textarea>`;
-  else if(q.t==='contact')body=`<input type="text" id="cval" maxlength="120" placeholder="LINE ID หรือ IG" value="${esc(a.contact||'')}">`;
-  screen.innerHTML=`<p class="kick">ข้อ ${i+1} จาก ${Q.length}</p><h2>${esc(q.q)}</h2>${q.hint?`<p class="hint">${esc(q.hint)}</p>`:''}${body}`;
+  let body='';const by=`aria-labelledby="qh"${q.hint?' aria-describedby="qn"':''}`; // คำถามคือชื่อของช่อง/กลุ่มตัวเลือก
+  if(q.t==='one')body=`<div class="opts" role="radiogroup" ${by}>${Object.entries(q.o).map(([k,v])=>optHtml('radio',q.id,k,v,a[q.id]===k)).join('')}</div>`;
+  else if(q.t==='top')body=`<div class="opts" role="radiogroup" ${by}>${topOpts(q).map(([k,v])=>optHtml('radio',q.id,k,v,a.top===k)).join('')}</div>`;
+  else if(q.t==='many'){const sel=a[q.id]||[];body=`<div class="opts" role="group" ${by}>${Object.entries(q.o).map(([k,v])=>optHtml('checkbox',q.id,k,v,sel.includes(k),q.max&&!sel.includes(k)&&sel.length>=q.max)).join('')}</div>`}
+  else if(q.t==='scale')body=`<div class="scale" role="radiogroup" aria-labelledby="qh" aria-describedby="qe">${[1,2,3,4,5].map(k=>optHtml('radio',q.id,k,k,a[q.id]===k)).join('')}</div><div class="ends" id="qe"><span>${q.lo}</span><span>${q.hi}</span></div>`;
+  else if(q.t==='text')body=`<textarea id="txt" ${by} maxlength="2000" placeholder="พิมพ์ที่นี่">${esc(a[q.id]||'')}</textarea>`;
+  else if(q.t==='contact')body=`<input type="text" id="cval" aria-label="LINE ID หรือ IG" autocomplete="off" maxlength="120" placeholder="LINE ID หรือ IG" value="${esc(a.contact||'')}">`;
+  screen.innerHTML=`<p class="kick">ข้อ ${i+1} จาก ${Q.length}</p><h2 id="qh">${esc(q.q)}</h2>${q.hint?`<p class="hint" id="qn">${esc(q.hint)}</p>`:''}${body}`;
   screen.style.animation='none';void screen.offsetWidth;screen.style.animation='';
   back.style.display='';setNextLabel();progress();
 }
+// เปลี่ยนข้อแล้วโฟกัสไปที่คำถามใหม่ (เดิมหลุดไปต้นหน้า) · ใช้แป้นพิมพ์ = ลูกศรแค่ย้ายคำตอบ กด Enter หรือ "ต่อไป" ถึงไปข้อถัดไป
+let kb=false;addEventListener('keydown',()=>{kb=true},true);addEventListener('pointerdown',()=>{kb=false},true);
+function land(){const t=screen.querySelector('h1,h2');if(!t||screen.contains(document.activeElement))return;t.tabIndex=-1;t.focus({preventScroll:true})}
 function setNextLabel(){
   const q=Q[i];if(!q)return;
   if(i===Q.length-1){next.textContent='ส่งคำตอบ';return}
@@ -229,7 +233,7 @@ screen.addEventListener('change',e=>{
     screen.querySelectorAll('input').forEach(x=>{x.checked=sel.includes(x.value);x.disabled=!!q.max&&!x.checked&&sel.length>=q.max});
   }
   save();
-  if(['one','top','scale'].includes(q.t)){clearTimeout(adv);adv=setTimeout(go,260)}
+  if(['one','top','scale'].includes(q.t)){clearTimeout(adv);if(!kb)adv=setTimeout(go,260)}
 });
 screen.addEventListener('input',e=>{
   const q=Q[i];if(!q)return;
@@ -246,13 +250,13 @@ function valid(q){
 }
 function go(){
   clearTimeout(adv);goingBack=false;
-  if(i<0){i=0;save();render();return}
+  if(i<0){i=0;save();render();land();return}
   const m=valid(Q[i]);if(m){err.textContent=m;return}
   if(i===Q.length-1){submit();return}
-  i++;save();render();window.scrollTo({top:0});
+  i++;save();render();window.scrollTo({top:0});land();
 }
 next.onclick=go;
-back.onclick=()=>{clearTimeout(adv);goingBack=true;if(i>=0){i--;save();render();window.scrollTo({top:0})}goingBack=false};
+back.onclick=()=>{clearTimeout(adv);goingBack=true;if(i>=0){i--;save();render();window.scrollTo({top:0});land()}goingBack=false};
 
 async function submit(){
   if(sending)return;sending=true;next.disabled=true;next.textContent='กำลังส่ง…';
@@ -264,9 +268,10 @@ async function submit(){
     if(!r.ok)throw new Error(r.status);
     try{localStorage.removeItem(LS)}catch(e){}
     tell({done:true});
-    i=Q.length;renderDone();
+    i=Q.length;renderDone();land();
   }catch(e){err.textContent='ส่งไม่สำเร็จ ลองกดอีกครั้ง หรือเช็กอินเทอร์เน็ต คำตอบยังอยู่ ไม่หาย';next.textContent='ส่งคำตอบ'}
   next.disabled=false;sending=false;
+  if(document.activeElement===document.body&&!bar.hidden)next.focus({preventScroll:true}); // ปุ่มที่ถูกปิดระหว่างส่งทำโฟกัสหลุด
 }
 const shareUrl=location.origin+location.pathname+(src&&!embed?'?src='+encodeURIComponent(src):'');
 function renderDone(){
@@ -277,7 +282,7 @@ function renderDone(){
   ${embed?'<p style="margin-top:22px"><button type="button" class="go" id="toApp" style="width:100%">กลับไปที่แอป</button></p>':'<p class="small" style="margin-top:22px"><a href="#" id="again">ตอบอีกครั้ง (สำหรับเพื่อนที่ใช้เครื่องนี้)</a></p>'}</div>`;
   $('copyLink').onclick=()=>copy(shareUrl);
   if(embed)$('toApp').onclick=()=>tell({close:true});
-  else $('again').onclick=e=>{e.preventDefault();a={};i=-1;save();render()};
+  else $('again').onclick=e=>{e.preventDefault();a={};i=-1;save();render();land()};
 }
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(()=>el.classList.remove('on'),1800)};
 async function copy(t){try{await navigator.clipboard.writeText(t);toast('คัดลอกแล้ว')}catch(e){toast('คัดลอกไม่ได้')}}

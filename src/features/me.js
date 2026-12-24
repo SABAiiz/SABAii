@@ -194,12 +194,12 @@ function privateTop(pref) {
 function editView(root) {
   const g = googlePic(), sc = schoolOf(), saved0 = { name: S().prefs.display_name || '', grade: sc.grade || '', room: sc.room || '', no: sc.no || '', full: sc.full || '' }, sc0 = unsaved || saved0;
   editing = true;
-  const nameIn = h('input.field.me5e-in', { id: 'me-name', value: sc0.name, maxlength: 20, 'aria-label': 'ชื่อเล่น', placeholder: 'ชื่อเล่น', oninput: () => draw() });
+  const nameIn = h('input.field.me5e-in', { id: 'me-name', value: sc0.name, maxlength: 20, 'aria-label': 'ชื่อเล่น', placeholder: 'ชื่อเล่น', autocomplete: 'nickname', oninput: () => draw() });
   const GRADES = ['ป.4', 'ป.5', 'ป.6', 'ม.1', 'ม.2', 'ม.3', 'ม.4', 'ม.5', 'ม.6'];
   const grade = h('select.field.me6e-sel', { id: 'me-grade', 'aria-label': 'ชั้น' }, h('option', { value: '' }, 'ชั้น'), GRADES.map(g => h('option', { value: g, selected: sc0.grade === g }, g)));
-  const room = h('input.field.me6e-in', { id: 'me-room', value: sc0.room || '', maxlength: 4, inputmode: 'numeric', placeholder: 'ห้อง', 'aria-label': 'ห้อง' });
-  const no = h('input.field.me6e-in', { id: 'me-no', value: sc0.no || '', maxlength: 3, inputmode: 'numeric', placeholder: 'เลขที่', 'aria-label': 'เลขที่' });
-  const full = h('input.field.me5e-in', { id: 'me-full', value: sc0.full || '', maxlength: 60, placeholder: 'ชื่อ นามสกุล', 'aria-label': 'ชื่อจริง' });
+  const room = h('input.field.me6e-in', { id: 'me-room', value: sc0.room || '', maxlength: 4, inputmode: 'numeric', autocomplete: 'off', placeholder: 'ห้อง', 'aria-label': 'ห้อง' });
+  const no = h('input.field.me6e-in', { id: 'me-no', value: sc0.no || '', maxlength: 3, inputmode: 'numeric', autocomplete: 'off', placeholder: 'เลขที่', 'aria-label': 'เลขที่' });
+  const full = h('input.field.me5e-in', { id: 'me-full', value: sc0.full || '', maxlength: 60, placeholder: 'ชื่อ นามสกุล', autocomplete: 'name', 'aria-label': 'ชื่อจริง' });
   // 0.93 รูปใช้ทันทีที่เลือก ไม่ต้องกดบันทึก (เดิมลืมกด = รูปหาย · กดแล้วเน็ตค้าง = ค้างทั้งหน้า) · "บันทึก" เหลือไว้สำหรับชื่อกับชั้นเรียน
   const pick = h('input', { type: 'file', accept: ALLOWED.join(','), hidden: true, id: 'me-pick', onchange: () => { useAvatarFile(pick.files?.[0]); pick.value = ''; } });
   const prev = h('button.me5e-pv', { onclick: () => pick.click(), 'aria-label': 'เปลี่ยนรูปโปรไฟล์' }), acts = h('div.me5e-acts'), wait = h('p.me5e-note', { hidden: true, role: 'status' }, 'เพื่อนในห้องยังเห็นรูปเดิม แอปจะส่งรูปใหม่ให้เองอีกครั้ง');
