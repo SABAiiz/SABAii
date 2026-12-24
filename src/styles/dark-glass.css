@@ -49,6 +49,8 @@ html:has(#page:not([hidden])) body > :is(#stage, #sheet, #stage-dim, #note-ui) {
 .mseg, .rm-seg, .seg3 { background: rgba(3,8,24,.34) !important; box-shadow: var(--dent); }
 /* ---- ลอยทับเนื้อหา = กระจกเบลอจริง ---- */
 .modal, .confirm .cbox, .ch-mlist, .ch-mbar, #toast, .t-plate, .blm-bg.dg, .dg, .popover, .menu, .fab, #note-peek, .hb-search, .kp-back, .kp-edit, .kp-top button, .rm-shmenu, .nz-menu, .pmenu, .tr-card { background: var(--gf) !important; box-shadow: var(--rim), 0 24px 50px -20px rgba(0,0,0,.9) !important; -webkit-backdrop-filter: var(--gblur); backdrop-filter: var(--gblur); }
+/* 0.99.8 แถบบนหน้าโน้ตแบบ IG: ตัวหนังสือลอยบนรูป ไม่มีแผ่นกระจก */
+@media not (prefers-contrast: more) { body.note-mode #note-ui :is(#note-back, #note-lib, #note-share, #note-clock) { background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .hb-search { background: linear-gradient(158deg, rgba(255,255,255,.1) 0%, rgba(255,255,255,.03) 40%, rgba(255,255,255,.05) 100%), rgba(22,35,71,.82) !important; } /* 0.94.1 ลอยทับรูป: พื้นหนาพอให้อ่านออกแม้รูปขาว (ตั้ง --gfc ตรงนี้ไม่มีผล --gf คิดค่าเสร็จที่ :root แล้ว) */ .modal { --gfc: rgba(30,51,104,.72); } .mscrim { background: rgba(2,5,16,.5); }
 #nav > .nav-glass { background: linear-gradient(170deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,0) 46%, rgba(255,255,255,.03) 100%); box-shadow: var(--rim), 0 14px 28px -18px rgba(0,0,0,.4); }
 #nav.lg-on:not(.away) > .nav-glass { -webkit-backdrop-filter: var(--lg) blur(5px) contrast(.354) brightness(.621) saturate(4.4); backdrop-filter: var(--lg) blur(5px) contrast(.354) brightness(.621) saturate(4.4); }

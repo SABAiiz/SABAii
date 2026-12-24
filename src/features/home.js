@@ -571,17 +571,17 @@ function initNoteUi() {
   // 0.42 ปุ่มที่ 2 ของหน้าโน้ต = คลังโน้ต (ทุกอย่างที่จด/ถ่ายไว้ เรียงแบบบอร์ด)
   const libBtn = () => {
     const on = libOn(); document.body.classList.toggle('has-lib', on);
-    if (on && !$('#note-lib')) $('#note-back').after(h('button.fab', { id: 'note-lib', 'aria-label': 'คลังโน้ต · ทุกอย่างที่จดไว้', onclick: openLib, html: ic('grid') + '<span>คลัง</span>' }));
+    if (on && !$('#note-lib')) $('#note-ui').append(h('button.fab', { id: 'note-lib', 'aria-label': 'คลังโน้ต · ทุกอย่างที่จดไว้', onclick: openLib, html: ic('grid') + '<span>คลัง</span>' }));
     if (!on) { $('#note-lib')?.remove(); if (wallOn) closeLib(); }
   };
-  libBtn();
   $('#note-add').onclick = () => pages[cur] && addNote(pages[cur], 'pick');
   $('#note-peek').onclick = () => { if (!peekSwiped) setSnap(2); }; // 0.53.46 ป้ายล่างการ์ด = กลับหน้าหลัก (แตะหรือปัดขึ้น) · งานถัดไปยังปัดการ์ดซ้ายขวาได้
   // 0.22: ปุ่มนาฬิกามุมขวาบน = ตั้งเตือนงานที่ดูอยู่ · ตั้งแล้วมีเวลาติดใต้ปุ่ม
   const clock = h('button.fab', { id: 'note-clock', 'aria-label': 'เตือนงานนี้', onclick: () => taskRemindModal(task(pages[cur])) });
   // 0.98 ปุ่มแชร์งานข้างนาฬิกา (เจ้าของวง) = สลิปงาน ส่งให้คนที่ไม่มีแอปได้ · อยู่กล่องเดียวกัน นาฬิกากว้างขึ้นตอนตั้งเตือนแล้วไม่ทับกัน
-  const share = h('button.fab', { id: 'note-share', 'aria-label': 'แชร์งานนี้', title: 'แชร์', onclick: () => pages[cur] && slipTask(pages[cur]), html: ic('share') });
-  $('#note-ui').append(h('div', { id: 'note-acts' }, share, clock));
+  const share = h('button.fab', { id: 'note-share', 'aria-label': 'แชร์งานนี้', title: 'แชร์', onclick: () => pages[cur] && slipTask(pages[cur]) }, 'แชร์');
+  $('#note-ui').append(h('div', { id: 'note-acts' }, clock, share)); // 0.99.8 ตัวหนังสือกลางแถบบนแบบ Reels / Friends ของ IG: แจ้งเตือน · แชร์
+  libBtn(); // คลัง = ไอคอนมุมขวา ต่อจากสองปุ่มนี้
 }
 let tick;
 function syncNote() {
@@ -697,7 +697,7 @@ function paintClock(clk, at) {
   clearInterval(clockT);
   clk.classList.toggle('set', !!at); document.body.classList.toggle('clk-on', !!at);
   const left = h('small', { 'aria-hidden': 'true' });
-  clk.replaceChildren(h('span.nc-i', { html: CLOCK_SVG }), ...(at ? [h('span.nc-t', h('b', whenLabel(at, new Date(), true)), left)] : []));
+  clk.replaceChildren(h('span.nc-l', 'แจ้งเตือน'), ...(at ? [h('span.nc-t', h('span.nc-i', { html: CLOCK_SVG }), h('b', whenLabel(at, new Date(), true)), left)] : []));
   if (!at) return;
   const tick = () => {
     const ms = at - Date.now();

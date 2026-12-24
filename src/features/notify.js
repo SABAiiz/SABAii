@@ -184,7 +184,7 @@ export function notifyModal() {
       st === 'ios-install' ? iosHelp()
         : st !== 'ok' ? h('p.nwarn', MSG[isNative && st === 'denied' ? 'native-denied' : st])
         : !signed ? h('p.nwarn', MSG.signedOut) : '',
-      h('p.muted.rm-note', 'ตั้งเวลาเตือนแต่ละงานได้ที่ปุ่มนาฬิกาในหน้าโน้ตงาน'),
+      h('p.muted.rm-note', 'ตั้งเวลาเตือนแต่ละงานได้ที่ปุ่ม "แจ้งเตือน" ในหน้าโน้ตงาน'),
       err,
       on ? test : '');
   };
