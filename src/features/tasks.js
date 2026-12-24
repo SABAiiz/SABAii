@@ -500,7 +500,7 @@ export function taskView(root, id) {
   lastCols = [cols];
 
   put(root, wrap(
-    h('div.kp-top', back, h('span.kp-acts', h('button.kp-edit', { id: 'kp-slip', type: 'button', onclick: () => slipTask(x.id) }, h('span', { html: ic('share') }), 'แชร์'), h('button.kp-edit', { type: 'button', onclick: () => editTask(x.id) }, h('span', { html: ic('edit') }), 'แก้ไข'))),
+    h('div.kp-top', back, h('span.kp-tools', h('button.kp-edit', { id: 'kp-slip', type: 'button', onclick: () => slipTask(x.id) }, h('span', { html: ic('share') }), 'แชร์'), h('button.kp-edit', { type: 'button', onclick: () => editTask(x.id) }, h('span', { html: ic('edit') }), 'แก้ไข'))),
     hero,
     h('section.kp-info',
       h('div.kp-meta', h('span.kp-due.tn-' + ch.tone, ch.text), h('span.kp-subj', { style: { '--c': c } }, h('i', { html: subjIcon(s) }), nameOf(s) || 'ไม่ระบุวิชา')),

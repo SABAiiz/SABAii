@@ -3464,7 +3464,7 @@ body.wall-on { background: #0C0F1D; }
 .kp-notes { margin-top: 14px; display: grid; gap: 8px; }
 .kp-notes p { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--kl-surf); font: 500 15px/1.55 var(--disp); color: var(--kl-ink); white-space: pre-wrap; }
 .kp-acts { display: flex; gap: 10px; margin-top: 18px; }
-.kp-done { flex: 1; height: 54px; border-radius: 27px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; background: var(--kl-ink); color: #fff; font: 700 16px var(--disp); }
+.kp-done { flex: 1; height: 54px; padding: 0 20px; border-radius: 27px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; background: var(--kl-ink); color: #fff; font: 700 16px var(--disp); }
 .kp-done span { display: grid; } .kp-done svg { width: 20px; height: 20px; stroke-width: 2.8; }
 .kp-done.is-on { background: #E6F7EF; color: #0F6B43; }
 .kp-done:active, .kp-add:active { transform: scale(var(--press)); }
@@ -8118,7 +8118,7 @@ html[data-theme="dark"] .dv { --metal: #59627A; box-shadow: 0 0 0 var(--bz) #050
 .dv[data-land] .b1 { right: auto; left: var(--o); top: 34px; width: 4px; height: 74px; } .dv[data-land] :is(.b2, .b3) { right: auto; top: var(--o); width: 62px; height: 4px; } .dv[data-land] .b2 { left: 70px; } .dv[data-land] .b3 { left: 142px; }
 .dv-bare .dv { inset: 0; box-shadow: none; --r: 0px; } .dv-bare :is(.dv-bar, .dv-home, .dv-btn) { display: none; }
 /* 0.93 สลิปงาน (features/slip.js) · สีของสลิปเองมาจาก js ทุกธีมได้รูปเดียวกัน */
-.kp-acts { display: inline-flex; gap: 8px; }
+.kp-tools { display: inline-flex; gap: 8px; }
 .slp { display: grid; gap: 12px; }
 .slp-view { height: min(44dvh, 430px); overflow-y: auto; overscroll-behavior: contain; border-radius: 20px; background: var(--surface); padding: 14px 0; }
 .slp-paper { position: relative; width: min(78%, 330px); min-height: 200px; margin: 0 auto; border-radius: 12px; overflow: hidden; }

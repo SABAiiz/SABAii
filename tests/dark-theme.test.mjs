@@ -115,3 +115,8 @@ test('the dark theme is not pitch black, and no strong navy or brown blocks are 
   for (const [, hex] of css.matchAll(/background(?:-color)?: #([0-9A-F]{6})\b/g)) { const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)); if (Math.max(r, g, b) < 100 && b - r > 26 && b - g > 14 && Math.abs(r - g) < 14) navy.push(hex); if (r > 45 && r < 110 && g < r * .85 && b < r * .3) brown.push(hex); }
   assert.ok(navy.length < 12, 'navy: ' + navy.length + ' ' + [...new Set(navy)]); assert.ok(brown.length < 6, 'brown: ' + [...new Set(brown)]);
 });
+test('0.99.2 the finish row of a task page keeps its own class: the share/edit row on top must not squeeze the button', () => {
+  const css = readFileSync('src/styles/app.css', 'utf8'), js = readFileSync('src/features/tasks.js', 'utf8');
+  assert.equal(css.match(/^\.kp-acts \{/gm).length, 1, '.kp-acts is styled once'); assert.match(css, /^\.kp-acts \{ display: flex;/m);
+  assert.equal(js.match(/\.kp-acts'/g).length, 1, 'only the finish row uses .kp-acts');
+});
