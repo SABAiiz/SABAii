@@ -66,6 +66,16 @@ export function meView(root, arg) {
     return h('div.list-btn.mrow-seg.mrow-size', { role: 'group', 'aria-label': 'ธีมสี' },
       h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('moon') }), h('span.lk', 'ธีมสี'), seg);
   };
+  // ดำสนิท: แยกจากธีมสี (มืดธรรมดา = กรมท่า) · โชว์เฉพาะตอนเลือก มืด / ตามเครื่อง
+  const blackRow = () => {
+    const th = globalThis.sabaiiTheme; if (!th?.setBlack || th.pref() === 'light') return '';
+    const on = th.black(), sw = h('span.rs-sw' + (on ? '.on' : ''));
+    return h('button.list-btn', { type: 'button', id: 'me-black', role: 'switch', 'aria-checked': String(on), onclick: e => {
+      const b = e.currentTarget, at = sw.getBoundingClientRect(), next = !th.black(); if (b.disabled) return; b.disabled = true;
+      const go = change => { const run = () => { change(); app.refresh?.(); }; if (th.isDark()) themeWipe(at, run); else run(); };
+      th.setBlack(next, go, () => { b.disabled = false; toast('โหลดธีมดำสนิทไม่ได้ ลองใหม่ตอนมีเน็ต'); });
+    } }, h('span.mi', { style: { '--mb': TINT.slate[0], '--mc': TINT.slate[1] }, html: ic('moon') }), h('span.lk', 'ดำสนิท'), sw);
+  };
   const settings = [
     // 0.37 จัดใหม่ให้หาง่าย (เด็กสมาธิสั้นอ่านทีละกลุ่ม): ของฉัน → ตั้งค่า → ช่วยเหลือ · เรื่องไฟล์/ข้อมูล รวมเป็นแถวเดียว · เอาของที่ยังใช้ไม่ได้ ("เร็ว ๆ นี้") ออก
     // 0.57.8 เจ้าของ: "ตอนกดเข้าตั้งค่ามีปุ่มเปลี่ยนรูปโปรไฟล์" → การ์ดโปรไฟล์บนสุด (แทนแถว "รูปโปรไฟล์" เดิม)
@@ -85,7 +95,7 @@ export function meView(root, arg) {
       h('div.list-btn.mrow-seg', { role: 'group', 'aria-label': 'ปุ่มพูด เริ่มที่' },
         h('span.mi', { style: { '--mb': TINT.pink[0], '--mc': TINT.pink[1] }, html: ic('mic') }), h('span.lk', 'ปุ่มพูด เริ่มที่'),
         h('span.mseg', ['self', 'teacher'].map(m => h('button', { 'aria-pressed': String(m === mode), 'aria-label': MODES[m], onclick: setMode(m) }, m === 'self' ? 'พูดเอง' : 'ฟังครู')))),
-      themeRow(), sizeRow()),
+      themeRow(), blackRow(), sizeRow()),
     h('h2.msec', 'ช่วยเหลือ'),
     h('div.mlist',
       row('help', 'blue', 'ดูวิธีใช้แอป', '30 วิ', () => { location.hash = '#/home'; import('./tour.js').then(m => setTimeout(() => m.startTour(), 350)); }),

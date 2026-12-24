@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildSoft, darkCss, soften, tone } from '../scripts/dark-theme.mjs';
+import { buildBlack, buildSoft, darkCss, soften, tone } from '../scripts/dark-theme.mjs';
 
 const dark = (css, vars = []) => darkCss(css, new Set(vars)).split('\n').slice(1).join('\n');
 
 test('dark.css is up to date (run: node scripts/dark-theme.mjs)', () => {
-  for (const [f, make] of [['dark.css', buildSoft]]) assert.ok(readFileSync('src/styles/' + f, 'utf8').replace(/\r\n/g, '\n') === make(), f + ' ไม่ตรงกับ app.css → รัน node scripts/dark-theme.mjs');
+  for (const [f, make] of [['dark.css', buildSoft], ['black.css', buildBlack]]) assert.ok(readFileSync('src/styles/' + f, 'utf8').replace(/\r\n/g, '\n') === make(), f + ' ไม่ตรงกับ app.css → รัน node scripts/dark-theme.mjs');
 });
 test('white text stays white while a white surface turns dark', () => {
   const out = dark('.a { background: #fff; color: #0B1B4D; } .b { background: #0A6CF1; color: #fff; }');
@@ -107,4 +107,16 @@ test('0.99.3 the desk around the device frame, its metal edge and the QR screen 
 test('0.99.4 the task count of a calendar day sits on the corner: it never pushes the day number, and 10+ is not shown as 9', () => {
   const css = readFileSync('src/styles/app.css', 'utf8'), js = readFileSync('src/features/home.js', 'utf8');
   assert.match(css, /\.cal-d \.cal-n \{ position: absolute;/); assert.doesNotMatch(css, /\.cal-d\.has \{/); assert.match(js, /n > 9 \? '9\+' : String\(n\)/);
+});
+
+// 0.99.13 ดำสนิท: สวิตช์แยกจากธีมมืด
+test('true black: black page, cards lifted a step, no navy surface left over', () => {
+  const css = buildBlack(); assert.match(css, /--app-bg-b: #000000;/); assert.match(css, /\.rs-list \{ background: #171719/);
+  assert.equal(css.match(/#(?:121624|252A38|373D4C)\b/g), null);
+  assert.ok(css.split('\n').length >= buildSoft().split('\n').length, 'a full set: it covers every rule of dark.css, so the order of rules stays the same');
+});
+test('true black: loaded only when switched on, works offline, and dark.css stays underneath if it cannot load', () => {
+  const arrive = readFileSync('src/arrive.js', 'utf8'), sw = readFileSync('sw.js', 'utf8'), html = readFileSync('index.html', 'utf8');
+  assert.ok(sw.includes('./src/styles/black.css')); assert.ok(!html.includes('black.css'));
+  assert.match(arrive, /css\.media = dark \? 'all'/); assert.match(arrive, /blk \? '#000000' : dark/);
 });
