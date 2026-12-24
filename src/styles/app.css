@@ -8049,7 +8049,7 @@ body.sk-on #toast#toast, body.sk-on .t-plate { top: calc(60px + var(--safe-t)); 
 /* ปฏิทิน: วันที่มีงาน = ป้าย +จำนวน */
 /* 0.99.4 ป้ายจำนวนงาน = วงเลขมุมขวาบนของเลขวัน (แบบเดียวกับป้ายบนเมนูห้อง) ไม่กินที่ในช่อง เลขทุกวันจึงอยู่แถวเดียวกัน
    ขอบขวาของป้ายห่างกลางช่อง 24px (ไอแพดช่องกว้าง ป้ายยังติดเลข) และไม่ล้นช่องบนจอแคบ */
-.cal-d .cal-n { position: absolute; top: 2px; right: max(2px, calc(50% - 24px)); display: block; box-sizing: border-box; height: 16px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #0A6CF1; color: #fff; font: 700 11px/16px var(--disp); font-style: normal; text-align: center; } .cal-d .cal-n.late { background: #D2352B; }
+.cal-d .cal-n { position: absolute; top: 0; right: max(2px, calc(50% - 24px)); display: block; box-sizing: border-box; height: 16px; min-width: 16px; padding: 0 4px; border-radius: 8px; background: #0A6CF1; color: #fff; font: 700 11px/16px var(--disp); font-style: normal; text-align: center; } .cal-d .cal-n.late { background: #D2352B; }
 /* รูปโน้ตเต็มจอ: เห็นทั้งใบ ช่องว่างรอบ ๆ = รูปเดิมเบลอ */
 .nblur { display: none; }
 body.focus-on.nt-clean.nv-a #stage .nitem.photo .nblur { display: block; position: absolute; inset: -40px; background: var(--src) center / cover; filter: blur(34px) brightness(.55) saturate(1.2); } body.focus-on.nt-clean.nv-a #stage .nitem.photo { overflow: hidden; background: #0E1018; }
