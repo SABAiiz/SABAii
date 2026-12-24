@@ -28,7 +28,7 @@ test('ตัวตรวจจับกฎแพงได้จริง', () =>
   for (const s of ['body:has(#page) .pane-home *', '.mseg:has(> button:nth-child(4)) button', '.a:has(.b) > :nth-child(2)', 'html:has(#p:not([hidden])) #n :not(.x)', '.a:has(.b) :nth-child(2):not(.c)']) assert.ok(costly(s), s);
   for (const s of ['.a:has(.b)', '.a:has(.b) .c', 'body.pg-on .pane-home *', '#x:has(.y) [data-k]', 'html:has(.m) body', '.a:has(.b) :is(.c, .d)', '.a .b:has(.c)']) assert.ok(!costly(s), s);
 });
-for (const f of ['app', 'dark-soft', 'dark-fix', 'dark-glass']) test(`${f}.css ไม่มีกฎ :has() ที่ทำให้คำนวณใหม่ทั้งหน้า`, () => {
+for (const f of ['app', 'dark-soft', 'dark-fix']) test(`${f}.css ไม่มีกฎ :has() ที่ทำให้คำนวณใหม่ทั้งหน้า`, () => {
   const css = readFileSync(new URL(`../src/styles/${f}.css`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' ')), bad = [];
   for (const m of css.matchAll(/([^{};]+)\{[^{}]*\}/g)) for (const s of split(m[1], ch => ch === ',')) if (costly(s)) bad.push(`บรรทัด ${css.slice(0, m.index + m[1].length).split('\n').length}: ${s}`);
   assert.deepEqual(bad, []);

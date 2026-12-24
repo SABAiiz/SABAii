@@ -28,19 +28,18 @@ if (/[?&]from=landing/.test(location.search)) {
   window.sabaiiSize = { pref: pref, apply: apply, isTablet: isTablet };
 })();
 
-// 0.57.31 ธีมสี: light (ค่าเริ่มต้น) · dark (0.83 ปรับจากธีมสว่าง) · glass (0.82 กระจก) · auto (ตามเครื่อง = light/dark) · จำแยกเครื่อง · ตัดสินก่อนวาดหน้าแรก (เปิดแอปตอนกลางคืนจอไม่แฟลชขาว)
+// 0.57.31 ธีมสี: light (ค่าเริ่มต้น) · dark (0.83 ปรับจากธีมสว่าง) · auto (ตามเครื่อง = light/dark) · จำแยกเครื่อง · ตัดสินก่อนวาดหน้าแรก (เปิดแอปตอนกลางคืนจอไม่แฟลชขาว)
 (function () {
   var KEY = 'sabaii.theme', mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   var splash = /\bbooting\b/.test(document.documentElement.className); // 0.96 หน้าเปิดแอปพื้นขาวทุกธีม → แถบบนของเครื่องขาวตามจนหน้าเปิดหาย (boot.js เรียก ready)
-  function pref() { try { var v = localStorage.getItem(KEY); return v === 'dark' || v === 'glass' || v === 'auto' ? v : 'light'; } catch (e) { return 'light'; } }
+  function pref() { try { var v = localStorage.getItem(KEY); return v === 'glass' ? 'dark' : v === 'dark' || v === 'auto' ? v : 'light'; /* 0.99.12 เลิกธีมกระจก: ใครตั้งค้างไว้ = มืด */ } catch (e) { return 'light'; } }
   function apply(p) {
     if (p) { try { if (p === 'light') localStorage.removeItem(KEY); else localStorage.setItem(KEY, p); } catch (e) {} }
-    var v = pref(), glass = v === 'glass', dark = glass || v === 'dark' || (v === 'auto' && !!mq && mq.matches), root = document.documentElement;
+    var v = pref(), dark = v === 'dark' || (v === 'auto' && !!mq && mq.matches), root = document.documentElement;
     root.dataset.theme = dark ? 'dark' : 'light';
-    var css = document.getElementById('dark-css'), gl = document.getElementById('glass-css'), bar = document.querySelector('meta[name="theme-color"]');
-    if (css) css.media = dark && !glass ? 'all' : 'not all';
-    if (gl) gl.media = glass ? 'all' : 'not all';
-    if (bar) bar.content = splash ? '#FFFFFF' : glass ? '#1C356B' : dark ? '#121624' : '#FFFFFF';
+    var css = document.getElementById('dark-css'), bar = document.querySelector('meta[name="theme-color"]');
+    if (css) css.media = dark ? 'all' : 'not all';
+    if (bar) bar.content = splash ? '#FFFFFF' : dark ? '#121624' : '#FFFFFF';
     return v;
   }
   apply();

@@ -55,7 +55,7 @@ export function meView(root, arg) {
       h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('devices') }), h('span.lk', name), seg);
   };
   // 0.57.31 ธีมสี (จำแยกเครื่อง · ตัดสินก่อนวาดหน้าใน arrive.js) · สลับ = สีใหม่กวาดจากปุ่มที่แตะ
-  const THEMES = { light: 'สว่าง', dark: 'มืด', glass: 'กระจก', auto: 'ตามเครื่อง' };
+  const THEMES = { light: 'สว่าง', dark: 'มืด', auto: 'ตามเครื่อง' };
   const themeRow = () => {
     const th = globalThis.sabaiiTheme, cur = th?.pref() || 'light';
     const seg = h('span.mseg', { role: 'group', 'aria-label': 'ธีมสี' }, Object.entries(THEMES).map(([k, l]) => h('button', { 'aria-pressed': String(k === cur), onclick: e => {

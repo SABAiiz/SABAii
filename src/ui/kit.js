@@ -459,7 +459,7 @@ function smoothHeight(box) {
 let wipeNo = 0;
 export function themeWipe(at, change) {
   const root = document.documentElement, r = at?.getBoundingClientRect?.() || at;
-  if (!document.startViewTransition || calmMotion() || document.hidden || !r?.width || !['dark-css', 'glass-css'].every(id => document.getElementById(id)?.sheet)) return change();
+  if (!document.startViewTransition || calmMotion() || document.hidden || !r?.width || !document.getElementById('dark-css')?.sheet) return change();
   const x = r.left + r.width / 2, y = r.top + r.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   const no = ++wipeNo, soft = Math.round(R * .22); // ขอบวงจางกว้างเท่านี้ (0.83.3 เดิมขอบคม)
   root.classList.add('theme-swap'); root.style.setProperty('--tw-x', x + 'px'); root.style.setProperty('--tw-y', y + 'px'); root.style.setProperty('--tw-s', soft + 'px');
