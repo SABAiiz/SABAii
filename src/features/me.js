@@ -244,7 +244,7 @@ function subjectNotes(g) {
   })) });
 }
 
-/** แถวบัญชี: ยังไม่เข้า = ปุ่มชวนเข้าสู่ระบบ (Google / Facebook) · เข้าแล้ว = รูป + อีเมล + สถานะซิงก์ */
+/** แถวบัญชี: ยังไม่เข้า = ปุ่มชวนเข้าสู่ระบบ · เข้าแล้ว = รูป + อีเมล + สถานะซิงก์ */
 function accountRow(row) {
   const u = app.cloud?.user();
   if (!u) return row('cloud', 'blue', 'เข้าสู่ระบบ', null, openAccount, { sub: 'งานและสมุดไม่หายเมื่อเปลี่ยนเครื่อง' });

@@ -528,7 +528,7 @@ export function taskView(root, id) {
         h('button.kp-add', { type: 'button', 'aria-label': 'เพิ่มรูปหรือโน้ต', onclick: () => addNote(x.id, 'pick'), html: ic('camera') }))),
     same.length ? h('section.kp-more', h('h2', `งาน${nameOf(s) ? 'วิชา' + nameOf(s) : ''}ที่ยังไม่ส่ง`), h('div.kl-board', cols)) : ''));
   requestAnimationFrame(() => lastCols.forEach(c => place(c)));
-  // 0.99.34 เลื่อนพ้นรูปแล้ว แถบบนทึบ + มีชื่องาน (เดิมปุ่มลอยทับป้ายวันส่งกับวิชา)
+  // 0.99.35 เลื่อนพ้นรูปแล้ว แถบบนทึบ + มีชื่องาน (เดิมปุ่มลอยทับป้ายวันส่งกับวิชา)
   const top = root.querySelector('.kp-top');
   if (top) new IntersectionObserver(([e], io) => { if (!top.isConnected) return io.disconnect(); top.classList.toggle('st', !e.isIntersecting && e.boundingClientRect.top < 80); }, { root, rootMargin: '-64px 0px 0px 0px' }).observe(root.querySelector('.kp-hero'));
 }

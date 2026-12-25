@@ -32,7 +32,7 @@ html, body, html[data-theme="dark"], html[data-theme="dark"] body { background: 
 #page .phead.me3-sethead, #page .phead.pf-head, #page .kl-head, #wall .lb-top { background: #1C1C1E; } .pf-tabs, #page .pf-tabs { background: #1C1C1E; }
 .mscrim { background: rgba(0,0,0,.6); }
 #login, .ob { background: linear-gradient(180deg, #1C1C1E, #1C1C1E); }
-#login path[fill="#000"], #login path:not([fill]) { fill: #D1D1D6; }
+.lg-btn:not(.alt) .lg-ic { background: #fff; }
 /* 0.83.1 รายการในช่องเลือก (ชั้น · ประเภทงาน): เดิมพื้นขาว ตัวหนังสือขาว มองไม่เห็น → พื้นทึบเสมอ · บนคอมที่แต่งได้ = รายการขอบมน · มือถือใช้ตัวเลือกของเครื่อง */
 select option { background: #3A3A3C; color: #F5F5F7; } select option:checked { background: #0A6CF1; color: #fff; }
 @supports (appearance: base-select) { @media (hover: hover) and (pointer: fine) {

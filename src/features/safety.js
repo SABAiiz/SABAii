@@ -105,8 +105,8 @@ export function profileMenu(c, after) {
 
 /* ---------------------------------------------------------------- ข้อตกลงการใช้งาน
    Play: ผู้ใช้ต้องยอมรับข้อตกลง (กติกาการโพสต์) ก่อนโพสต์ในห้อง · เก็บรุ่นที่ยอมรับไว้ที่ profiles.terms_version
-   คนใหม่: หน้าเข้าสู่ระบบบอกว่า "เข้าสู่ระบบ = ยอมรับ" → บันทึกเงียบ ๆ หลังเข้า
-   คนเดิม: ถามครั้งเดียวตอนจะโพสต์ครั้งแรก (ส่งแชท · เพิ่มการ์ดห้อง · แชร์โน้ต) ไม่เด้งตอนเปิดแอป */
+   0.99.34 หน้าเข้าสู่ระบบไม่มีข้อความข้อตกลงแล้ว → ห้ามบันทึกแทนผู้ใช้เงียบ ๆ
+   ทุกคน: ถามครั้งเดียวตอนจะโพสต์ครั้งแรก (ส่งแชท · เพิ่มการ์ดห้อง · แชร์โน้ต) ไม่เด้งตอนเปิดแอป */
 export const TERMS_VERSION = '2026-12-03';
 const termsKey = () => 'sabaii-terms:' + (app.cloud?.user()?.id || '');
 const termsSeen = () => { try { return localStorage.getItem(termsKey()) === TERMS_VERSION; } catch { return false; } };
@@ -114,19 +114,19 @@ async function recordTerms() {
   await app.cloud.updateProfile({ terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() });
   try { localStorage.setItem(termsKey(), TERMS_VERSION); } catch {}
 }
-/** silent = เพิ่งกดเข้าสู่ระบบจากหน้าที่บอกข้อตกลงแล้ว · คืน true ถ้ายอมรับแล้ว */
-export async function ensureTerms({ silent = false } = {}) {
+/** คืน true ถ้ายอมรับแล้ว */
+export async function ensureTerms() {
   if (!app.cloud?.user() || termsSeen()) return true;
   try {
     const p = await app.cloud.profile();
     if (p?.terms_version === TERMS_VERSION) { try { localStorage.setItem(termsKey(), TERMS_VERSION); } catch {} return true; }
-    if (!silent && !await confirmBox({ title: 'ข้อตกลงการใช้งาน SABAii', ok: 'ยอมรับ', cancel: 'ไว้ทีหลัง',
+    if (!await confirmBox({ title: 'ข้อตกลงการใช้งาน SABAii', ok: 'ยอมรับ', cancel: 'ไว้ทีหลัง',
       body: ['ห้องและแชทใช้ร่วมกับเพื่อน: ห้ามกลั่นแกล้ง ด่าทอ โพสต์เนื้อหาทางเพศ ความรุนแรง หรือข้อมูลส่วนตัวของคนอื่น · เจอแบบนี้กดค้างแล้ว "รายงาน" หรือ "บล็อก" ได้ · ',
         h('a', { href: '../terms/', target: '_blank', rel: 'noopener' }, 'อ่านข้อตกลงเต็ม')] })) return false;
     await recordTerms();
     return true;
   } catch (e) { // 0.53.68 ปิดไว้ก่อน (เดิมล้ม = ให้โพสต์ได้) · ยอมรับในเครื่องแล้วผ่านตั้งแต่บรรทัดแรก ไม่ต้องถามเน็ต
-    if (!silent) toast(e?.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : 'เช็กข้อตกลงไม่สำเร็จ ลองอีกครั้งนะ');
+    toast(e?.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : 'เช็กข้อตกลงไม่สำเร็จ ลองอีกครั้งนะ');
     return false;
   }
 }
