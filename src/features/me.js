@@ -1,9 +1,10 @@
 // หน้า "ฉัน" (0.9 · ยกระดับ 26 พ.ย.) — หัววงรุ้ง + ชื่อไล่สี + วันต่อเนื่อง · การ์ดกรมท่า (วง 7 วัน · กราฟ · ค้าง/ใกล้ส่ง/ถึงสอบ แตะได้)
 //   · ตั้งค่า (ไอคอนสี · สลับโหมดปุ่มพูดในแถว) · ข้อมูลของฉัน · "เร็ว ๆ นี้" เป็นการ์ดเล็ก · ท้ายหน้า = รุ่น + เกี่ยวกับ
-import { h, ic, put, toast, popMenu, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe } from '../ui/kit.js';
+import { h, ic, put, toast, popMenu, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, counter, floatLabel, glide, odo, themeWipe } from '../ui/kit.js';
 import { isLive } from '../domain/tasks.js';
+import { awayText } from '../domain/dates.js';
 import { SUBJECT_COLORS } from '../data/store.js';
-import { app, S, today, urlOf } from './shared.js';
+import { app, S, subj, today, urlOf } from './shared.js';
 import { addTask } from './add.js';
 import { MODES, listenMode } from './listen.js';
 import { openOnboarding } from './onboard.js';
@@ -13,7 +14,7 @@ import { ALLOWED } from './images.js';
 import { notifyModal, notifyLabel } from './notify.js';
 import { isNative, openSheet, SITE } from '../native.js';
 import { openWidgetSetup } from './widget.js';
-import { fireOf, weekMarks, notesBySubject, recapNew, openRecap, onTimeRate } from './recap.js';
+import { fireOf, nextExam, weekMarks, notesBySubject, recapNew, openRecap, onTimeRate } from './recap.js';
 
 /** แอปใช้ธีมสว่างอย่างเดียว — ค่าธีมเก่าที่เคยเลือกไว้ไม่มีผลแล้ว */
 
@@ -149,6 +150,23 @@ function pickCardBg() {
 }
 const cardBgMenu = e => { const was = S().prefs.card_bg; if (!was) return pickCardBg(); popMenu({ at: e.currentTarget, title: 'พื้นหลังการ์ด', items: [['img', 'เปลี่ยนรูป', pickCardBg], ['trash', 'เอาพื้นหลังออก', async () => { await app.store.setPref('card_bg', null); toast('เอาพื้นหลังออกแล้ว', { label: 'เลิกทำ', run: () => app.store.setPref('card_bg', was) }); }, '.danger']] }); };
 
+/** 0.99.18 เป้าหมายเทอมนี้ (prefs.goal) เขียนเองสั้น ๆ · ลบข้อความแล้วบันทึก = เอาออก */
+function goalSheet() {
+  const inp = h('input.field', { id: 'me-goal-in', maxlength: 30, value: S().prefs.goal || '', autocomplete: 'off', enterkeyhint: 'done' });
+  const go = async () => { await app.store.setPref('goal', inp.value.trim()); closeModal(); };
+  inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) go(); };
+  openModal({ title: 'เป้าหมายเทอมนี้', body: h('div', floatLabel(inp, 'เช่น เกรด 3.5'), counter(inp)), foot: h('button.btn.primary', { id: 'me-goal-go', onclick: go }, 'บันทึก') });
+  setTimeout(() => inp.focus(), 300);
+}
+/** แถวล่างของการ์ดโปรไฟล์: สอบถัดไป | เป้าหมายเทอมนี้ */
+function proRow() {
+  const ex = nextExam(), goal = S().prefs.goal || '', sub = ex && subj(ex.subject_id);
+  const cell = (id, label, val, empty, onclick) => h('button' + (val ? '' : '.none'), { id, onclick }, h('small', label), h('b', val || empty));
+  return h('div.me6-row',
+    cell('me-exam', ex ? `สอบ${sub.id ? sub.name : ex.title.replace(/^สอบ/, '')}` : 'สอบถัดไป', ex && awayText(ex.due_date, today()), '+ ใส่วันสอบ', () => ex ? app.openNotes(ex.id) : addTask('text', 'สอบ')),
+    cell('me-goal', 'เป้าหมายเทอมนี้', goal, '+ ตั้งเป้าหมาย', goalSheet));
+}
+
 function privateTop(pref) {
   const name = myName(pref), cls = classLine();
   const f = fireOf(), wk = weekMarks(), nb = notesBySubject(), rate = onTimeRate();
@@ -167,7 +185,8 @@ function privateTop(pref) {
       h('div.me6-avw', h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
         h('button.me6-avc', { id: 'me-pic', type: 'button', 'aria-label': 'เปลี่ยนรูปโปรไฟล์', html: ic('camera'), onclick: e => avatarMenu(e.currentTarget) })),
       h('b.me5-name' + (name ? '' : '.unset'), name || 'ยังไม่ตั้งชื่อเล่น'),
-      cls ? h('span.me6-cls', cls) : h('button.me6-cls.add', { onclick: goEdit }, '+ ใส่ชั้น ห้อง เลขที่ ชื่อจริง')), // 0.99.16 ใต้ชื่อเหลือบรรทัดเดียว · คัดลอกหัวงานอยู่ในตั้งค่า
+      cls ? h('span.me6-cls', cls) : h('button.me6-cls.add', { onclick: goEdit }, '+ ใส่ชั้น ห้อง เลขที่ ชื่อจริง'),
+      proRow()), // 0.99.16 ใต้ชื่อเหลือบรรทัดเดียว · คัดลอกหัวงานอยู่ในตั้งค่า
     h('h2.me5-h', 'สถิติ'),
     h('div.me6-st',
       stat('fire', 'or', f.n, 'ไฟติดกัน', `ไฟ = งานที่ส่งตรงเวลาติดกัน${f.n ? '' : ' · ส่งตรงเวลา 1 งานไฟก็ติด'}`),
