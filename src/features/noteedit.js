@@ -36,10 +36,14 @@ export async function toggleLine(a, i) {
 const PHOTO_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8.5 5l1.3-2h4.4l1.3 2"/></svg>';
 const CK_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="2"/><path d="M4.8 7.6l1.4 1.4 2.4-2.6M14 7.5h7M3 16.5h7M14 16.5h7"/></svg>';
 
+/** 0.99.23 ชื่อที่แอปใส่ให้ชั่วคราว = ยังไม่ได้ตั้งชื่อ · เปิดเขียนรอบหลังยังตั้งหัวข้อ/ใช้บรรทัดแรกได้ (เดิมได้แค่ครั้งแรกที่เปิด) */
+const unnamedNote = t => String(t.draft_key || '').startsWith('note-') && ['โน้ตใหม่', 'โน้ตเขียนมือ'].includes(t.title);
+
 let open = null;
 /** เปิดโน้ตข้อความของงาน · a = โน้ตเดิม (null = โน้ตใหม่) · voice = เริ่มฟังเสียงทันที */
 export function openNoteEditor(taskId, a = null, { voice = false, fresh = false } = {}) {
   const t = task(taskId); if (!t) return;
+  let naming = fresh || unnamedNote(t);
   const from = document.activeElement; let refocus = () => {};
   if (open) { open.page.remove(); open.close(false, true); } // เปิดซ้อน = ปิดอันเก่าทันที (ไม่ค้างสองหน้า)
   const clean = v => linesText(noteLines(v));
@@ -241,6 +245,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     const others = notesOf(taskId).some(x => x.kind === 'text' && x.id !== note?.id);
     let inkBack = null;
     try { if (!fresh && ink.count && !others) inkBack = await ink.clear(); } catch (e) { return toast(e.message || 'ลบไม่สำเร็จ ลองอีกครั้ง'); }
+    if (!fresh) naming = false; // ลบข้อความใบนี้ = ไม่เอาข้อความที่ลบไปตั้งเป็นชื่อการ์ด
     await close(false, true);
     if (!fresh && inkBack) { const gone = note && await app.store.removeAttachment(note.id); app.refresh?.(); return toast('ลบโน้ตแล้ว', { label: 'เลิกทำ', run: async () => { if (gone) await app.store.restoreAttachment(gone).catch(() => {}); await inkBack(); app.refresh?.(); } }, { gone: 'โน้ต' }); }
     if (!fresh) return note && dropNote(note);
@@ -253,12 +258,12 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); const f = rows()[0]; if (f) focusAt(f, 0); } } });
   const saveTitle = async () => {
     const v = ttl.value.trim() || value().split('\n').map(l => l.replace(/^[☑☐]\s*/, '').trim()).find(Boolean) || '';
-    if (fresh && v && v !== task(taskId)?.title) await app.store.patchTask(taskId, { title: v.slice(0, 200) });
+    if (naming && v && v !== task(taskId)?.title) await app.store.patchTask(taskId, { title: v.slice(0, 200) });
     return !!v;
   };
   const keepTitle = async () => {
-    if (!fresh || await saveTitle()) return;
-    if (!notesOf(taskId).length) await app.store.removeTask(taskId);
+    if (!naming || await saveTitle()) return;
+    if (!notesOf(taskId).length) { if (fresh) await app.store.removeTask(taskId); }
     else if (inkPageOf(taskId)) await app.store.patchTask(taskId, { title: 'โน้ตเขียนมือ' });
   };
   // แผ่นที่เขียนได้ทั้งแผ่น: แตะตรงไหนก็พิมพ์ต่อได้ · ลายมือวางทับอยู่ข้างบน
@@ -270,7 +275,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
       stamp, del,
       h('button.ned-done', { type: 'button', onclick: () => close() }, 'เสร็จ')),
     h('div.ned-scroll',
-      fresh ? ttl : h('h1.ned-h', t.title),
+      naming ? ttl : h('h1.ned-h', t.title),
       h('p.ned-meta', [s?.id ? s.name : '', due].filter(Boolean).join(' · ')),
       strip, sheet),
     lim,
