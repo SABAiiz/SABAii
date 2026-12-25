@@ -32,6 +32,8 @@ const slideFirst = (e, then, ms = 300) => {
   setTimeout(then, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : ms);
 };
 
+/** 0.99.41 ไอคอนที่เพิ่มจาก /full/: บอกท้ายหน้าตั้งค่าว่าไอโฟนเปิดเต็มจอให้จริงไหม (ไว้ดูจากภาพหน้าจอ) · ไอคอนปกติไม่ขึ้นอะไร */
+const fullNote = () => { let on = false; try { on = localStorage.getItem('sabaii.full') === '1'; } catch {} return !on ? '' : document.documentElement.classList.contains('full') ? ' · เต็มจอ' : ' · เต็มจอไม่ติด'; };
 export function meView(root, arg) {
   social.root = root;
   const s = S();
@@ -100,7 +102,7 @@ export function meView(root, arg) {
       h('span.sc-go', s.prefs.study_done ? 'ส่งต่อ' : 'เริ่มตอบ')),
     app.cloud?.user() ? [h('h2.msec', 'บัญชี'), h('div.mlist.mout', accountRow(row), h('button.list-btn.dangertext', { id: 'me-out', onclick: signOut },
       h('span.mi', { style: { '--mb': '#FDECEC', '--mc': 'var(--error)' }, html: ic('logout') }), h('span.lk', 'ออกจากระบบ')))] : '',
-    h('button.mfoot', { onclick: aboutModal, 'aria-label': 'เกี่ยวกับ SABAii' }, h('span', h('b', 'sabaii.app'), ` · รุ่น ${globalThis.SABAII_VERSION || ''}`)),
+    h('button.mfoot', { onclick: aboutModal, 'aria-label': 'เกี่ยวกับ SABAii' }, h('span', h('b', 'sabaii.app'), ` · รุ่น ${globalThis.SABAII_VERSION || ''}${fullNote()}`)),
   ];
   // 0.54.1 #/me/set = หน้าตั้งค่า (ย้ายออกจากหน้าฉัน) · #/me = โปรไฟล์ของฉันหน้าตาเดียวกับหน้าห้อง
   if (arg === 'set') return put(root,
