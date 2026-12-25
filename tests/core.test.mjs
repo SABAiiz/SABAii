@@ -293,6 +293,9 @@ test('0.17 สีจากรูปโน้ต: ดึงสีเด่น ไ
   assert.ok(r > g + 40 && r > b + 40, t);          // ออกแดงตามส่วนที่มีสี
   assert.ok(r < 180, t);                            // มืดพอให้ตัวหนังสือขาวอ่านได้
   assert.equal(toneOf(px([[255, 255, 255], 50], [[0, 0, 0], 50], [[128, 128, 128], 20])), null);
+  const { paperTone } = await import('../src/domain/tone.js'); // 0.99.36 กระดาษเทาอมฟ้า → เทาอมฟ้า ไม่ใช่สีวิชา
+  const [pr, pg, pb] = paperTone(px([[160, 168, 176], 90], [[50, 55, 60], 10])).match(/\d+/g).map(Number);
+  assert.ok(pb >= pg && pg >= pr && pb - pr < 40);
 });
 
 test('durText / minText: เวลาอ่านง่ายแบบคนทั่วไป · forgotTimer', async () => {
