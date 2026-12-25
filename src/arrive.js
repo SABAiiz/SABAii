@@ -31,7 +31,7 @@ if (/[?&]from=landing/.test(location.search)) {
 // 0.57.31 ธีมสี: light (ค่าเริ่มต้น) · dark (0.83 ปรับจากธีมสว่าง) · auto (ตามเครื่อง = light/dark) · จำแยกเครื่อง · ตัดสินก่อนวาดหน้าแรก (เปิดแอปตอนกลางคืนจอไม่แฟลชขาว)
 (function () {
   var KEY = 'sabaii.theme', mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
-  var splash = /\bbooting\b/.test(document.documentElement.className); // 0.96 หน้าเปิดแอปพื้นขาวทุกธีม → แถบบนของเครื่องขาวตามจนหน้าเปิดหาย (boot.js เรียก ready)
+  // 0.99.28 แถบเวลาเป็นสีธีมตั้งแต่แรก ไม่ขาวตามหน้าเปิดแล้ว (0.96): ไอโฟนจำสีแรกไว้ ธีมมืดเลยได้แถบขาวค้าง
   function pref() { try { var v = localStorage.getItem(KEY); return v === 'glass' ? 'dark' : v === 'dark' || v === 'auto' ? v : 'light'; /* 0.99.12 เลิกธีมกระจก: ใครตั้งค้างไว้ = มืด */ } catch (e) { return 'light'; } }
   function apply(p) {
     if (p) { try { if (p === 'light') localStorage.removeItem(KEY); else localStorage.setItem(KEY, p); } catch (e) {} }
@@ -39,12 +39,13 @@ if (/[?&]from=landing/.test(location.search)) {
     root.dataset.theme = dark ? 'dark' : 'light';
     var css = document.getElementById('dark-css'), bar = document.querySelector('meta[name="theme-color"]');
     if (css) css.media = dark ? 'all' : 'not all';
-    if (bar) bar.content = splash ? '#FFFFFF' : dark ? '#0D1015' : '#FFFFFF';
+    if (!bar) { bar = document.createElement('meta'); bar.name = 'theme-color'; bar.content = dark ? '#0D1015' : '#FFFFFF'; document.head.appendChild(bar); }
+    else bar.content = dark ? '#0D1015' : '#FFFFFF';
     return v;
   }
   apply();
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (pref() === 'auto') apply(); });
-  window.sabaiiTheme = { pref: pref, apply: apply, ready: function () { splash = false; apply(); }, isDark: function () { return document.documentElement.dataset.theme === 'dark'; } };
+  window.sabaiiTheme = { pref: pref, apply: apply, ready: function () { apply(); }, isDark: function () { return document.documentElement.dataset.theme === 'dark'; } };
 })();
 
 // 0.85 ตัวแอปที่อยู่ในกรอบ: รู้ตั้งแต่ก่อนวาดหน้าว่าเป็นเครื่องไหน (เว้นที่ให้แถบเวลาของกรอบ)

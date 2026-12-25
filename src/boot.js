@@ -10,7 +10,7 @@
   var root = document.documentElement;
   // main.js เรียก window.bootStep('auth' | 'db' | 'data') เสมอ — ไม่มีหน้าเปิดก็ต้องเรียกได้ไม่ล้ม
   window.bootStep = function () {};
-  function shown() { try { window.sabaiiTheme.ready(); } catch (e) {} } // หน้าเปิดหายแล้ว = แถบบนของเครื่องเปลี่ยนเป็นสีธีม
+  function shown() { try { window.sabaiiTheme.ready(); } catch (e) {} } // หน้าเปิดหายแล้ว = ย้ำสีธีมให้แถบบนของเครื่องอีกที
   if (!el) return shown();
   // มาจากหน้าแนะนำ: วงขาวขยายเต็มจอเป็นฉากเปิดอยู่แล้ว ไม่ซ้อนอีกชั้น
   if (root.classList.contains('arrive')) { el.parentNode.removeChild(el); shown(); return; }
