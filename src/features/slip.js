@@ -41,10 +41,10 @@ export function openSlip(id) {
   const stamp = () => { const k = view.getContext('2d'); k.drawImage(base, 0, 0); for (const s of look.st) paintSticker(k, s, view.height); };
   /** ตัวอย่างบนจอคือรูปที่จะส่ง → แก้อะไรก็วาดใหม่ แล้วเตรียมไฟล์ไว้ล่วงหน้า (แชร์ต้องเริ่มจากการแตะทันที) */
   const paint = () => painting = draw();
-  /** รูปของการ์ด: ที่เลือกเอง → รูปของงานนี้ → รูปที่ใส่เองล่าสุด → ไม่มีรูป */
+  /** รูปของการ์ด: ที่เลือกเอง → รูปของงานนี้ → ไม่มีรูป (ไม่หยิบรูปที่เคยใส่ในงานอื่นมาให้) */
   const mine = () => (Array.isArray(S().prefs.slip_bg) ? S().prefs.slip_bg : []).filter(b => b?.id && b.blob instanceof Blob);
   const photos = () => [...pics.filter(n => n.kind === 'image').map(n => 'n:' + n.id), ...mine().map(b => 'me:' + b.id)];
-  const bgKey = () => look.bg === 'none' ? '' : photos().includes(look.bg) ? look.bg : photos()[0] || '';
+  const bgKey = () => look.bg === 'none' ? '' : photos().includes(look.bg) ? look.bg : photos().find(k => k.startsWith('n:')) || '';
   /** → ภาพ (null = ไม่มี/เปิดไม่ได้) · จำสีที่รูปจางลงไปหาไว้ใน fades */
   function bgOf(key) {
     if (!key) return null;

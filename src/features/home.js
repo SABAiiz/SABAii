@@ -442,7 +442,8 @@ const rowAt = row => { const n = row.children.length; if (n < 2) return 0; const
 // 0.63 ปุ่มบนแบบแก้วเข้มอ่านง่ายบนรูป · บนโน้ตข้อความ/หน้าว่างสีอ่อน ใช้ปุ่มขาวแทน
 function liteTop() {
   const row = stage.children[cur]?.querySelector('.nrow'), it = row?.children[rowAt(row)];
-  document.body.classList.toggle('nv-lite', !!it && !it.classList.contains('photo'));
+  const ink = !!it && it.classList.contains('photo') && it.classList.contains('light'); // 0.99.37 รูปพื้นขาว = ปุ่มบนสีเข้ม
+  document.body.classList.toggle('nv-lite', !!it && (ink || !it.classList.contains('photo'))); document.body.classList.toggle('nv-ink', ink);
 }
 // 0.63 โน้ตข้อความเต็มจอ: ขนาดตัวอักษรตามความยาวข้อความ (สั้น = ตัวโต · ยาว = เล็กลงจนพอดีจอ) ไม่เหลือที่ว่างโล่ง
 function fitNotes(root = stage) {
@@ -545,6 +546,7 @@ function depthFrame() {
   }
 }
 function initStage() {
+  stage.addEventListener('load', () => setTimeout(liteTop), true); // 0.99.37 รูปเพิ่งโหลดเสร็จ = รู้แล้วว่าขอบบนสว่างไหม
   stage.addEventListener('scroll', depth, { capture: true, passive: true }); // capture = ได้ทั้งเลื่อนขึ้นลงของชั้นและปัดซ้ายขวาในแถว
   addEventListener('resize', depth);
   let t;

@@ -3495,6 +3495,16 @@ body.note-mode.focus-on #sheet.detail::before { background: linear-gradient(var(
 .me6-pen, .me6-pen:active { background: #292D32; box-shadow: none; }
 .me6-sj > i.tx { box-shadow: var(--card-shadow-s); }
 #me-set, #me-set:active { background: #1C1F24; box-shadow: var(--card-shadow-s); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.flat .nblur, html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.ed .nblur { filter: none; background: color-mix(in srgb, var(--e-edge) 58%, #000); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.light.flat .nblur, html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.light.ed .nblur { background: color-mix(in srgb, var(--e-edge) 10%, #1C1F24); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.light::after { background: linear-gradient(180deg, rgba(28,31,36,0.92), rgba(28,31,36,0.84) 62%, rgba(28,31,36,0)); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.flat .nph { background: var(--e-edge); box-shadow: 0 0 0 200vmax var(--e-edge); }
+html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.ed .nph::before { background: var(--e-top); }
+html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.ed .nph::after { background: var(--e-bottom); }
+body.note-mode.nv-ink #note-ui#note-ui #note-share { color: #C9CACD; }
+html[data-size="tablet"] body.focus-on.nt-clean.nv-a #stage .nitem.photo.light:not(.flat) .nblur { filter: blur(34px); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.light :is(.ntag, .nexp) { background: rgba(0,0,0,0.82); }
+body.note-mode.focus-on.nv-ink #sheet.detail.hero .grab i { background: rgba(0,0,0,0.56); box-shadow: none; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3804,3 +3814,14 @@ body.note-mode.focus-on #sheet.detail .grab i { background: rgba(255,255,255,.42
 #sheet.detail .fmini { background: var(--d-top); color: #fff; } .fm-t small { color: rgba(255,255,255,.82); } .fm-go { background: #0A6CF1; }
 #sheet.detail :is(.fstep, .iconbtn.nedit) { background: rgba(255,255,255,.1); box-shadow: none; border-color: transparent; } #sheet.detail .fstep button { background: rgba(255,255,255,.12); box-shadow: none; }
 .fm-bar { background: rgba(255,255,255,.2); } .fm-bar i { background: #fff; }
+/* 0.99.37 ที่ว่างรอบรูป: เงาบนของรูปเข้มกว่าธีมสว่าง · รูปพื้นขาวใช้ปุ่มสีเข้มทั้งสองธีม */
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.flat .nblur, html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.ed .nblur { background: color-mix(in srgb, var(--e-edge) 40%, #000); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo::after { background: linear-gradient(180deg, rgba(0,0,0,.6), rgba(0,0,0,0)); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.light.flat .nblur, html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.light.ed .nblur { background: color-mix(in srgb, var(--e-edge) 10%, #fff); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.light::after { background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.84) 62%, rgba(255,255,255,0)); }
+html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.ed:not(.flat) .nph img { -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+body.note-mode.nv-ink #note-ui#note-ui :is(#note-back, #note-lib, #note-clock) { color: #16123A; } body.note-mode.nv-ink #note-ui#note-ui #note-share { color: #45415F; }
+body.focus-on.nt-clean.nv-a.nv-lite.nv-ink .nsegs i, body.note-mode.nt-clean.nv-a.nv-lite.nv-ink.focus-on .pager i { background: rgba(22,18,58,.2); } body.note-mode.nt-clean.nv-a.nv-lite.nv-ink.focus-on .pager i.on, body.focus-on.nt-clean.nv-a.nv-lite.nv-ink .nsegs i.on { background: #16123A; }
+html[data-size="tablet"] body.focus-on.nt-clean.nv-a #stage .nitem.photo.light:not(.flat) .nblur { filter: blur(34px); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.light :is(.ntag, .nexp) { background: rgba(14,16,24,.68); }
+body.note-mode.focus-on.nv-ink #sheet.detail.hero .grab i { background: rgba(11,27,77,.38); box-shadow: none; }
