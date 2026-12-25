@@ -7,7 +7,7 @@
 import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen, swipeRow, rowSwiping } from '../ui/kit.js';
 import { createBloom, bloomParts } from '../ui/bloom.js';
 import { daysBetween, awayText, monthGrid, MONTH_LONG, MONTH_SHORT, beYear } from '../domain/dates.js';
-import { focusElapsed, focusPlan, durText } from '../domain/tasks.js';
+import { focusElapsed, focusPlan, durText, isExpired } from '../domain/tasks.js';
 import { toneOf, mixTone } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
 import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
@@ -747,12 +747,13 @@ function paintClock(clk, at) {
 function renderHome() {
   const keepFocus = document.activeElement?.id === 'home-q';
   const q = hs.q.trim().toLowerCase(), td = today();
-  let list = ranked();
+  let list = ranked(true);
   const open = list;
   if (hs.day) list = list.filter(t => t.due_date === hs.day);
   if (q) list = list.filter(t => `${t.title} ${t.description || ''} ${subj(t.subject_id).name}`.toLowerCase().includes(q));
   const focus = !q && !hs.day; // ไม่ได้ค้นหา/กรอง = โชว์แค่ 3 งานแรก
-  const shown = focus ? topWithFresh(list) : list;
+  const live = focus ? list.filter(t => !isExpired(t)) : list, gone = focus ? list.length - live.length : 0; // 0.99.25 เลยกำหนดเกิน 24 ชม. = ไม่ขึ้น "ใกล้ส่ง" แล้ว
+  const shown = focus ? topWithFresh(live) : list;
   const name = S().prefs.display_name;
   const input = h('input', { id: 'home-q', type: 'search', placeholder: 'ค้นหางาน…', value: hs.q, 'aria-label': 'ค้นหางาน', autocomplete: 'off', oninput: e => { hs.q = e.target.value; renderHome(); },
     onfocus: e => { hs.sOpen = true; e.currentTarget.closest('.srow')?.classList.add('open'); },
@@ -771,12 +772,12 @@ function renderHome() {
       h('label.search', h('span', { html: ic('search') }), input),
       h('button.chip.cal-btn', { type: 'button', 'aria-expanded': String(hs.cal), 'aria-label': `ปฏิทินวันส่ง: ${hs.day ? dayText(hs.day) : 'ทั้งหมด'}`, onclick: toggleCal, html: ic('cal') + `<span>${hs.day ? dayText(hs.day) : 'ทั้งหมด'}</span>` })),
     hs.cal || calBloom.live ? dueCal(open, td) : '',
-    h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), h('span', !focus && list.length ? `${list.length} งาน` : '')),
-    list.length ? h('ul.tlist', { 'data-fbox': 'tl' }, shown.map((t, i) => taskRow(t, i)))
+    h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), gone ? h('button.sec-late', { type: 'button', onclick: () => { app.klTab = 'late'; location.hash = '#/tasks'; } }, `เลยกำหนด ${gone} งาน`) : h('span', !focus && list.length ? `${list.length} งาน` : '')),
+    shown.length ? h('ul.tlist', { 'data-fbox': 'tl' }, shown.map((t, i) => taskRow(t, i)))
       : empty ? h('div.empty-note', h('b', 'วันนี้ยังไม่มีงานที่ต้องทำ'), h('p', 'เพิ่มงานด้วยปุ่มด้านบน'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('text') }, '+ เพิ่มงานใหม่'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว ลบได้ที่ หน้าฉัน › ตั้งค่า'); } }, 'ลองงานตัวอย่าง')))
-      : h('div.empty-note', hs.day && !q ? 'วันนี้ไม่มีงานต้องส่ง' : 'ไม่พบงานที่ตรงกับที่ค้นหา'),
+      : h('div.empty-note', focus ? 'ไม่มีงานใกล้ส่ง' : hs.day && !q ? 'วันนี้ไม่มีงานต้องส่ง' : 'ไม่พบงานที่ตรงกับที่ค้นหา'),
   );
   bindCal(open, td);
   if (!paneHome.classList.contains('seen')) setTimeout(() => paneHome.classList.add('seen'), 1200); // กล่องจดงานเล่นท่าเข้าครั้งแรกครั้งเดียว ไม่ใช่ทุกครั้งที่แตะวัน

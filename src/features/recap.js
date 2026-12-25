@@ -1,13 +1,13 @@
 // 0.54.1 หน้าฉัน "ของเราคนเดียว" (mockups/sabaii-me-private.html) — ตัวเลขทั้งหมดคิดจากงานในเครื่อง ไม่ส่งขึ้นเซิร์ฟเวอร์ ไม่มีใครเห็นนอกจากเจ้าของ
 //   ไฟ = งานที่ส่งตรงเวลาติดกัน (นับเป็นงาน ไม่ใช่วัน — เสาร์อาทิตย์หรือวันที่ไม่มีงานไม่ทำให้ไฟดับ)
-//     ไฟดับเมื่อ: กดส่งหลังวันกำหนด · หรือเลยกำหนดแล้วยังไม่ส่ง · สอบไม่นับ (สอบไม่ต้อง "ส่ง") · งานตัวอย่างไม่นับ
+//     ไฟดับเมื่อ: กดส่งหลังวันกำหนด · หรือเลยกำหนดแล้วยังไม่ส่ง · สอบ/กิจกรรม/เตือน ไม่นับ (ไม่ต้อง "ส่ง") · งานตัวอย่างไม่นับ
 //   สรุปสัปดาห์ = สตอรี่แบบไอจีหลังรูปเรา (4 แผ่น) · วงม่วงรอบรูป = มีสรุปสัปดาห์ที่แล้วที่ยังไม่ได้ดู
 import { h, ic, toast, onBack, pushBack, dropBack } from '../ui/kit.js';
 import { toYMD, fromYMD, addDaysYMD, daysBetween, dueLabel } from '../domain/dates.js';
-import { isLive } from '../domain/tasks.js';
+import { isLive, isDated } from '../domain/tasks.js';
 import { app, S, subj, today, urlOf } from './shared.js';
 
-const counts = t => isLive(t) && t.type !== 'exam' && t.source !== 'sample';
+const counts = t => isLive(t) && !isDated(t.type) && t.source !== 'sample';
 const doneDay = t => (t.completed_at ? toYMD(new Date(t.completed_at)) : '');
 const onTime = t => !t.due_date || doneDay(t) <= t.due_date;
 
@@ -20,7 +20,7 @@ export function fireOf(tasks = S().tasks, td = today()) {
   for (const t of tasks) {
     if (!counts(t)) continue;
     if (t.status === 'done' && t.completed_at) ev.push({ at: t.completed_at, ok: onTime(t), t });
-    else if (t.status !== 'done' && t.due_date && daysBetween(td, t.due_date) < 0) ev.push({ at: addDaysYMD(t.due_date, 1) + 'T00:00:00', ok: false, t, late: true });
+    else if (t.status !== 'done' && t.due_date && daysBetween(td, t.due_date) < 0) ev.push({ at: fromYMD(addDaysYMD(t.due_date, 1)).toISOString(), /* เที่ยงคืนเวลาเครื่อง → UTC เหมือน completed_at */ ok: false, t, late: true });
   }
   ev.sort((a, b) => a.at.localeCompare(b.at));
   let run = 0, best = 0, broke = null;
