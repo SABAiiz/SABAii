@@ -5291,6 +5291,8 @@ body:has(#chat) .net-chip { bottom: auto; top: calc(112px + var(--safe-t)); }
   transition: opacity .28s ease, visibility 0s linear .28s; animation: bt-bail .3s 12s forwards; }
 /* 0.99.28 พื้นขาวอยู่ชั้นใน: กล่องที่ตรึงชิดขอบบนมีสีขาว = ไอโฟนหยิบไปทาแถบเวลา (แบบเดียวกับ #toast 0.99.20) */
 #boot::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; }
+/* 0.99.30 แถบที่ไอโฟนดูดสีไปทาแถบเวลา (src/ui/topbar.js) · สูงต้องเกิน 10px · ปลายล่างจางเข้ากับหน้า */
+#topbar-tone { position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 2147483001; pointer-events: none; -webkit-mask: linear-gradient(#000 25%, transparent); mask: linear-gradient(#000 25%, transparent); }
 #boot.out { opacity: 0; visibility: hidden; pointer-events: none; }
 html.arrive #boot { display: none; }
 @keyframes bt-bail { to { opacity: 0; visibility: hidden; } }

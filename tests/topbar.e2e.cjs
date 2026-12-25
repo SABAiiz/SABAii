@@ -45,5 +45,36 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
     }
     await ctx.close();
   }
+  // 0.99.30 ไอโฟน: แถบที่ให้ iOS ดูดสี ต้องตรงกับพิกเซลของหน้าที่อยู่ใต้มัน และเป็นชิ้นใหม่ทุกครั้งที่เปลี่ยนสี
+  await Promise.all(['dark', 'light'].map(async theme => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 797 }, hasTouch: true, isMobile: true, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
+    await ctx.route('http://sabaii.test/**', r => {
+      let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (f.endsWith('/')) f += 'index.html';
+      if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
+      r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+    });
+    await ctx.addInitScript(t => { localStorage.setItem('sabaii.theme', t); Object.defineProperty(navigator, 'standalone', { value: true }); Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 }); }, theme);
+    const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
+    await p.goto('http://sabaii.test/#/home'); await p.waitForSelector('.tiles'); await wait(1500); await p.locator('#ob-skip').click().catch(() => {}); await wait(900);
+    const same = async name => {
+      await wait(1300);
+      const s = await p.evaluate(() => { const e = document.querySelectorAll('#topbar-tone'), r = e[0]?.getBoundingClientRect(); return { n: e.length, c: e[0] && getComputedStyle(e[0]).backgroundColor, h: r?.height, w: r?.width, meta: document.querySelector('meta[name="theme-color"]').content }; });
+      await p.evaluate(() => { document.getElementById('topbar-tone').style.visibility = 'hidden'; });
+      const shot = (await p.screenshot({ clip: { x: 0, y: 3, width: 390, height: 3 } })).toString('base64');
+      await p.evaluate(() => { document.getElementById('topbar-tone').style.visibility = ''; });
+      const q = await p.evaluate(async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 390; c.height = 3; x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, 390, 3).data, m = [0, 0, 0, 0]; for (let k = 0; k < d.length; k++) m[k % 4] += d[k] / 1170; return m.slice(0, 3).map(Math.round); }, shot);
+      const n = s.c.match(/\d+/g).map(Number);
+      check(`${theme} ${name}: แถบตรงกับหน้า`, s.n === 1 && s.h === 12 && s.w === 390 && s.meta === s.c && q.every((v, i) => Math.abs(v - n[i]) <= 8), `แถบ ${n} หน้า ${q}`);
+    };
+    for (const r of ['home', 'tasks', 'room', 'me']) { await p.evaluate(x => { location.hash = '#/' + x; }, r); await same('#/' + r); }
+    await p.evaluate(() => { window.__old = document.getElementById('topbar-tone'); document.body.append(Object.assign(document.createElement('div'), { id: 'x-veil', style: 'position:fixed;inset:0;z-index:999;background:rgba(200,30,30,.6)' })); });
+    await same('ม่านสีทับทั้งจอ'); check(`${theme}: เปลี่ยนสี = ชิ้นใหม่`, await p.evaluate(() => window.__old !== document.getElementById('topbar-tone') && !window.__old.isConnected));
+    await p.evaluate(() => { document.getElementById('x-veil').remove(); }); await same('ม่านหาย');
+    await p.evaluate(async () => { const st = window.__sabaii; await st.addTasks([{ title: 'งานสี', type: 'homework', due_date: '2020-01-01' }]); window.__ui.openNotes(st.state.tasks.find(t => t.title === 'งานสี').id); }); await same('หน้าโน้ตของงาน');
+    if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}.png` });
+    await p.evaluate(t => window.sabaiiTheme.apply(t), theme === 'dark' ? 'light' : 'dark'); await p.evaluate(() => { location.hash = '#/me'; }); await same('สลับธีม');
+    if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}-me.png` });
+    check(`${theme}: ไม่มี error`, !errors.length, errors.join()); await ctx.close();
+  }));
   await browser.close(); console.log(bad ? `\nตก ${bad} ข้อ` : '\nผ่านทั้งหมด'); process.exit(bad ? 1 : 0);
 })();
