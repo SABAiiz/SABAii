@@ -317,10 +317,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const sq = await page.evaluate(() => new Promise(r => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight]); i.src = window.__sabaii.state.prefs.avatar.data; }));
   check('0.58.1 รูปถูกตัดเป็นสี่เหลี่ยมจัตุรัส', sq[0] === sq[1] && sq[0] <= 256, sq.join('x'));
   check('0.59 ชั้น/ห้อง/เลขที่ บนการ์ดโปรไฟล์', (await page.locator('.me6-cls').innerText()) === 'ม.4/2 เลขที่ 12');
-  check('0.99.15 ใต้ชื่อเหลือแค่ชั้น ไม่มีกล่องหัวงาน/วันที่เริ่ม', !/หัวงาน|เริ่มจดกับ|เห็นคนเดียว/.test(await page.locator('.me6-pro').innerText()));
+  check('0.99.16 ใต้ชื่อเหลือแค่ชั้น ไม่มีกล่องหัวงาน/วันที่เริ่ม', !/หัวงาน|เริ่มจดกับ|เห็นคนเดียว/.test(await page.locator('.me6-pro').innerText()));
   const setRoom = r => page.evaluate(r => { const st = window.__sabaii; return st.setPref('school', { ...st.state.prefs.school, room: r }); }, r);
   await setRoom('4/16'); await wait(300);
-  check('0.99.15 พิมพ์ห้องเป็น 4/16 = ม.4/16 ไม่ใช่ ม.4/4/16', (await page.locator('.me6-cls').innerText()) === 'ม.4/16 เลขที่ 12');
+  check('0.99.16 พิมพ์ห้องเป็น 4/16 = ม.4/16 ไม่ใช่ ม.4/4/16', (await page.locator('.me6-cls').innerText()) === 'ม.4/16 เลขที่ 12');
   await shot('me-page');
   await setRoom('2'); await wait(300);
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.__copied = t; } } })); // เว็บทดสอบเป็น http ไม่มี clipboard จริง
