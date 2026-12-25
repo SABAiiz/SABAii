@@ -307,7 +307,7 @@ function place(cols, from = 0) { // from = ใบแรกที่เพิ่�
 /* ── บนสุด: แถบค้นหา + สไลด์ประกาศ (ของแอปเอง · โฆษณาจริงแทรกได้) · ล่าง: แท็บ + ชิปวิชา + บอร์ด 2 คอลัมน์ การ์ดสูงไม่เท่ากัน ── */
 const PROMOS = [
   { id: 'room', from: 'จาก SABAii', title: 'ชวนเพื่อน มาทำการบ้าน', cta: 'ไปที่ห้อง', img: 'assets/promo/app-room.webp', color: '#4C6FFF', go: () => { location.hash = '#/room'; } },
-  { id: 'shoot', from: 'จาก SABAii', title: 'ถ่ายกระดาน แอปเตือนให้', cta: 'ถ่ายเลย', img: 'assets/promo/app-shoot.webp', color: '#2BB97E', go: () => addTask('camera') },
+  { id: 'shoot', from: 'จาก SABAii', title: 'ถ่ายกระดาน ตั้งเตือนได้', cta: 'ถ่ายเลย', img: 'assets/promo/app-shoot.webp', color: '#2BB97E', go: () => addTask('camera') },
   { id: 'notify', from: 'จาก SABAii', title: 'เปิดแจ้งเตือน ก่อนวันส่ง', cta: 'ตั้งค่า', img: 'assets/promo/app-notify.webp', color: '#FF8A4C', go: () => { location.hash = '#/me'; } },
   { id: 'book', from: 'จาก SABAii', title: 'สมุดโน้ต ทุกวิชา', cta: 'เปิดสมุด', img: 'assets/promo/app-book.webp', color: '#A35CFF', go: () => { location.hash = '#/notebook'; } },
 ];
@@ -317,7 +317,7 @@ const PROMOS = [
    → แถวละแหล่งแบบ "ไอเดียสำหรับคุณ" (รูปสูง 4 ใบติดกัน · แหล่งที่มีของใหม่ล่าสุดขึ้นก่อน) → บอร์ดเดิม "ของที่จดไว้ทั้งหมด" */
 const COVERS = [
   { kick: 'ใหม่ในห้อง', title: 'สตอรี่งานจากเพื่อน', img: 'class', go: () => { location.hash = '#/room'; } },
-  { kick: 'วิธีใช้', title: 'ถ่ายกระดาน แอปเตือนให้', img: 'chalk', go: () => addTask('camera') },
+  { kick: 'วิธีใช้', title: 'ถ่ายกระดาน ตั้งเตือนได้', img: 'chalk', go: () => addTask('camera') },
   { kick: 'วิธีใช้', title: 'เขียนโน้ตยาว เก็บไว้ในคลัง', img: 'notes', go: () => createMenu() },
   { kick: 'วิธีใช้', title: 'เปิดแจ้งเตือน ก่อนวันส่ง', img: 'desk', go: () => { location.hash = '#/me'; } },
   { kick: 'ชวนเพื่อน', title: 'ชวนทั้งห้องมาจดด้วยกัน', img: 'board', go: () => { location.hash = '#/room'; } },
@@ -451,7 +451,7 @@ export function tasksView(root) {
     } }, 'เรียงตามวันส่ง')) : '',
     list.length ? h('section.kl-board', { 'data-fbox': 'kl', 'aria-label': mine ? 'งานเรียงตามที่คุณจัดไว้' : 'งานเรียงตามวันส่ง' }, cols)
       : !all.length
-        ? h('div.tk-empty', h('b.tk-h', 'คลังยังว่าง'), h('small', 'ครูสั่งอะไร ถ่ายหรือจดไว้ตรงนี้ แอปเตือนก่อนส่งให้เอง'),
+        ? h('div.tk-empty', h('b.tk-h', 'คลังยังว่าง'), h('small', 'ครูสั่งอะไร ถ่ายหรือจดไว้ตรงนี้ ตั้งเตือนก่อนส่งได้'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('camera') }, 'ถ่ายโน้ต'), h('button.btn.ghost', { onclick: () => addTask('text') }, 'พิมพ์'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว ลบได้ที่ หน้าฉัน › ตั้งค่า'); } }, 'ลองงานตัวอย่าง')))
         : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : gone ? 'เหลือแต่งานที่เลยกำหนด' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : gone ? 'ดูได้ที่แท็บ เลยกำหนด' : 'ส่งครบทุกงานแล้ว'))));

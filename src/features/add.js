@@ -288,8 +288,8 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
       toast(roomId ? `${message} · กำลังส่งให้ ${tg.roomName()}…` : message, saved && !roomId ? { label: 'ดูโน้ต', run: () => app.openNotes(saved.id) } : null);
       if (roomId) sendToRoom(roomId, items, { photo, tasks: items.map(it => S().tasks.find(t => t.draft_key === it.draft_key && !t.deleted_at)) });
       // 0.50 เพิ่งจดงานที่มีวันส่ง = จังหวะที่ "เตือนก่อนส่ง" มีเหตุผล → ถามแจ้งเตือนตอนนี้ (ครั้งเดียวต่อเครื่อง · รอข้อความลอยแสดงก่อน)
-      const dated = items.find(it => it.due_date);
-      if (dated) setTimeout(() => import('./notify.js').then(m => m.askNotify({ title: dated.title })).catch(() => {}), 1500);
+      const dated = S().tasks.filter(t => t.due_date && t.due_date >= today() && !t.deleted_at && items.some(it => it.draft_key === t.draft_key));
+      if (dated.length) setTimeout(() => import('./notify.js').then(m => m.askNotify({ title: dated[0].title, ids: dated.map(t => t.id) })).catch(() => {}), 1500);
     } catch (e) {
       saving = false; busy(saveBtn, false);
       if (first()) {

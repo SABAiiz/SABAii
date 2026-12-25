@@ -12,6 +12,9 @@ const SHOTS = process.argv[2] || null;
 const results = [];
 const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 'ผ่าน' : 'ตก  '}  ${name}${extra ? '  — ' + extra : ''}`); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// 0.53.72 ช่องวันที่/เวลาเป็นปุ่มเปิดปฏิทินของแอป → ตั้ง/อ่านผ่าน .value แบบเดียวกับแอป
+const setField = (p, sel, v) => p.locator(sel).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+const fieldOf = (p, sel) => p.locator(sel).evaluate(el => el.value);
 const ME = SESSION.user.id;
 
 // รูปโปรไฟล์ปลอม (แทนรูปจาก Google/Facebook)
@@ -30,7 +33,7 @@ const db = { rooms: [], members: [], cards: [], status: [], profiles: {
   f4: { name: 'ปั้น', avatar: null, seen: ago(300) },
   f5: { name: 'จ๋า', avatar: face('#FDE2EC', '#5A2E1A', '#F4C7A8', '#E86FA0'), seen: ago(1500) } } };
 let seq = 0;
-const id = () => 'id-' + (++seq);
+const id = () => '00000000-0000-4000-8000-' + String(++seq).padStart(12, '0'); // รูปแบบเดียวกับของจริง (แอปไม่โหลดรูปจากที่อยู่รูปแบบอื่น — 0.53.64)
 const err = (msg, code = 'P0001', status = 400) => ({ status, body: { code, message: msg } });
 const isHead = (rid, uid) => db.rooms.find(r => r.id === rid)?.head === uid;
 const mrec = (rid, uid) => db.members.find(m => m.room === rid && m.user === uid);
@@ -209,7 +212,7 @@ async function main() {
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(900);
   const tab = async k => { await page.evaluate(k => document.querySelector(`.rm2-tabs [data-tab="${k}"]`)?.click(), k); await wait(300); };
   const mem = name => page.locator('.rm2-people .rm-memrow', { hasText: name });
-  check('0.66 หน้าห้อง: ปกรูป + ชื่อห้อง ⌄ + วงสตอรี่ + ปุ่มโพสต์ปุ่มเดียว (ไม่มีอ่านด้วยกัน/แชท) + แท็บ ฟีด งาน คน ไฟล์ (เริ่มที่ฟีด)', await page.locator('.rm-cover.rm2 .rm2-ph').count() === 1 && await page.locator('.rm-sto').count() === 1 && await page.locator('.rm2-acts .rm-q').count() === 1 && await page.locator('.rm-q.study').count() === 0 && await page.locator('#ch-open').count() === 0 && (await page.locator('.rm2-tabs button').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join() === 'ฟีด,งาน,คน,ไฟล์' && await page.locator('.rm2-tabs [data-tab="feed"][aria-selected="true"]').count() === 1);
+  check('0.66 หน้าห้อง: ปกรูป + ชื่อห้อง ⌄ + วงสตอรี่ + ปุ่มแชท + ปุ่มโพสต์ (ไม่มีอ่านด้วยกัน) + แท็บ ฟีด งาน คน ไฟล์ (เริ่มที่ฟีด)', await page.locator('.rm-cover.rm2 .rm2-ph').count() === 1 && await page.locator('.rm-sto').count() === 1 && await page.locator('.rm2-acts .rm-q').count() === 2 && await page.locator('.rm-q.study').count() === 0 && await page.locator('#ch-open').count() === 1 && (await page.locator('.rm2-tabs button').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join() === 'ฟีด,งาน,คน,ไฟล์' && await page.locator('.rm2-tabs [data-tab="feed"][aria-selected="true"]').count() === 1);
   check('0.67 ทุกโพสต์มีปุ่มคุยในแถวปุ่ม · ยังไม่มีใครคุย = ไม่มีบรรทัด "ตอบกลับ" ว่าง ๆ (การ์ดกระชับ)', await page.locator('.rm2-post').count() > 0 && await page.locator('.rm2-post .rp-b.talk').count() === await page.locator('.rm2-post').count() && await page.locator('.rm2-post .ch-talk.x0').count() === 0);
   { const hs = await page.locator('.rm2-post').evaluateAll(ps => ps.map(p => Math.round(p.getBoundingClientRect().height)));
     check('0.67 โพสต์ไม่ใหญ่เกิน: ทุกใบสูงไม่เกินครึ่งจอ', hs.every(x => x <= 844 / 2), hs.join(', ')); }
@@ -292,7 +295,7 @@ async function main() {
   check('เพิ่มเข้างานของฉัน → งานส่วนตัวพร้อมวิชาและกำหนดส่ง', mine.length === 1 && mine[0].startsWith('แบบฝึกหัด'));
   check('0.61 รายละเอียดของการ์ดตามไปในงานฉัน', await page.evaluate(id => (window.__sabaii.state.tasks.find(t => t.draft_key === 'room:' + id)?.description || '').includes('☐ เปิดหนังสือหน้า 42'), c1));
   await page.locator('.rm-card').first().click(); await wait(400);
-  check('เพิ่มแล้ว → ปุ่มบอกว่าอยู่ในงานของฉันแล้ว (ไม่ซ้ำ)', await page.locator('.rm-sheet-actions .btn.ghost:not(.rm-edit)').isDisabled());
+  check('เพิ่มแล้ว → บอกว่าอยู่ในงานฉันแล้ว ไม่มีปุ่มใส่ซ้ำ', await page.locator('.rm-inmine').count() === 1 && await page.getByRole('button', { name: 'ใส่งานฉัน' }).count() === 0);
   await page.keyboard.press('Escape'); await wait(350);
 
   // เพิ่มการ์ด
@@ -300,7 +303,7 @@ async function main() {
   await page.locator('.rm-add').click(); await wait(350); await page.click('#rm-add-detail'); await wait(400);
   await page.fill('#rm-card-title', 'สอบย่อยบทที่ 4');
   await page.locator('.rm-chips button', { hasText: 'ฟิสิกส์' }).click();
-  await page.fill('#rm-card-due', ymd(4));
+  await setField(page, '#rm-card-due', ymd(4));
   await shot('room-5-add');
   await page.click('#rm-card-go'); await wait(800);
   check('เพิ่มการ์ดให้ทั้งห้อง → ขึ้นในต้องทำ', db.cards.some(c => c.title === 'สอบย่อยบทที่ 4' && c.subject === 'ฟิสิกส์' && c.by === ME) && (await page.locator('.rm-cards').innerText()).includes('สอบย่อยบทที่ 4'));
@@ -310,7 +313,7 @@ async function main() {
   await page.locator('.rm-add').click(); await wait(350); await page.click('#rm-add-detail'); await wait(400);
   await page.fill('#rm-card-title', 'ท่องศัพท์ unit 6'); await wait(1800);
   check('0.65 เพิ่มการ์ด: พิมพ์ชื่อแล้ว AI เติมวิชา · วันส่ง · รายละเอียด', await page.locator('.rm-chips button[aria-pressed="true"]', { hasText: 'ฟิสิกส์' }).count() === 1
-    && (await page.inputValue('#rm-card-due')) === ymd(2) && (await page.inputValue('#rm-card-note')) === '• หน้า 40–42');
+    && (await fieldOf(page, '#rm-card-due')) === ymd(2) && (await page.inputValue('#rm-card-note')) === '• หน้า 40–42');
   await shot('room-5a-add-ai');
   await page.click('#rm-card-go'); await wait(900);
   const ts = db.cards.find(c => c.title === 'ท่องศัพท์ unit 6');
@@ -497,7 +500,7 @@ async function main() {
   await openDecorViaLogo();
   const [lgc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#rt-logo-photo')]);
   // 0.51 ตราโรงเรียนรูปสูง พื้นใส (เดิมโดนตัดกลาง ยอดกับแถบล่างหาย)
-  await lgc.setFiles(path.join(__dirname, 'fixtures/tall-crest.png')); await wait(1200);
+  await lgc.setFiles(path.join(__dirname, 'fixtures/tall-crest.png')); await page.waitForSelector('.cp.show'); await page.locator('.cp-zoom').evaluate(el => { el.value = 0; el.dispatchEvent(new Event('input', { bubbles: true })); }); await page.getByRole('button', { name: 'ซูมเข้า' }).click(); await page.locator('.cp-ok').click(); await wait(1200); // 0.53.71 ตั้งต้นเต็มกรอบ → ซูมออกให้เห็นทั้งตรา
   await page.click('#rt-save'); await wait(900); await closeSet();
   const whole = await page.evaluate(async () => {
     const im = document.querySelector('.rm-logo.ph img'); if (!im) return null; await im.decode().catch(() => {});
@@ -554,7 +557,7 @@ async function main() {
   await page.click('#rm-mute-7'); await wait(800);
   check('ปิดสิทธิ์เพิ่มการ์ดของปั้น 7 วัน', mrec(room.id, 'f4').muted === true);
   await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
-  await page.fill('#rm-card-title', 'แบบฝึกหัด 3.2'); await page.locator('.rm-form .rm-chips:not(.rm-srcs) button', { hasText: 'ฟิสิกส์' }).click(); await page.fill('#rm-card-due', ymd(1));
+  await page.fill('#rm-card-title', 'แบบฝึกหัด 3.2'); await page.locator('.rm-form .rm-chips:not(.rm-srcs) button', { hasText: 'ฟิสิกส์' }).click(); await setField(page, '#rm-card-due', ymd(1));
   await page.click('#rm-card-go'); await wait(400);
   check('เพิ่มซ้ำ → บอกว่ามีการ์ดคล้ายกันแล้ว (ไม่เพิ่ม)', await page.locator('.rm-dup:not([hidden])').count() === 1 && (await page.locator('.rm-dup').innerText()).includes('แบบฝึกหัด 3.2 ข้อ 1–10') && !db.cards.some(c => c.title === 'แบบฝึกหัด 3.2'));
   await shot('room-14-dup');
@@ -616,7 +619,7 @@ async function main() {
   await shot('room-22-club');
   await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
   check('ชมรม: กล่องเพิ่มมี งาน/นัด · ไม่มีวิชาและ "รู้มาจากไหน"', await page.locator('.rm-ckind button').count() === 2 && await page.locator('.rm-srcs').count() === 0 && (await page.locator('.modal-title, .sheet h2, h2').first().innerText().catch(() => '')).length >= 0);
-  await page.click('.rm-ckind [data-ck="event"]'); await page.fill('#rm-card-title', 'ประชุมชมรม'); await page.fill('#rm-card-due', ymd(4)); await page.fill('#rm-card-time', '12:30'); await page.fill('#rm-card-place', 'ใต้ตึก 2');
+  await page.click('.rm-ckind [data-ck="event"]'); await page.fill('#rm-card-title', 'ประชุมชมรม'); await setField(page, '#rm-card-due', ymd(4)); await setField(page, '#rm-card-time', '12:30'); await page.fill('#rm-card-place', 'ใต้ตึก 2');
   await shot('room-23-add-event');
   await page.click('#rm-card-go'); await wait(800);
   const pe = db.cards.find(c => c.title === 'ประชุมชมรม');
@@ -648,7 +651,7 @@ async function main() {
   await switchTo(grp.id);
   await page.locator('.rm-add').click(); await wait(400); await page.click('#rm-add-detail'); await wait(400);
   check('กลุ่ม: กล่องเพิ่มมี "ใครทำ" (สมาชิกทุกคน)', await page.locator('.rm-owners-pick button').count() === 3);
-  await page.fill('#rm-card-title', 'ทำการทดลอง + ถ่ายรูป'); await page.fill('#rm-card-due', ymd(9));
+  await page.fill('#rm-card-title', 'ทำการทดลอง + ถ่ายรูป'); await setField(page, '#rm-card-due', ymd(9));
   await page.locator('.rm-owners-pick button', { hasText: 'ต้น' }).click();
   await page.click('#rm-card-go'); await wait(800);
   const reachToast = await toastText(); await shot('room-reach');

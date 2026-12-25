@@ -113,7 +113,7 @@ async function newDevice(browser) {
 async function google(page) {
   const back = page.waitForEvent('framenavigated', { predicate: f => f === page.mainFrame() && /[?&](code|error)=/.test(f.url()) });
   await page.click('#acc-google');
-  await Promise.race([back, wait(5000).then(async () => { throw new Error('ไม่ได้ไป Google: ' + await page.evaluate(() => document.querySelector('.ferr')?.textContent + ' | ' + location.href + ' | ' + navigator.onLine) + ' | ' + calls.join(',')); })]);
+  await Promise.race([back, wait(5000).then(async () => { throw new Error('ไม่ได้ไป Google: ' + await page.evaluate(() => document.querySelector('.f-err')?.textContent + ' | ' + location.href + ' | ' + navigator.onLine) + ' | ' + calls.join(',')); })]);
   await page.waitForLoadState('load'); await page.waitForFunction(() => document.querySelector('#login, #onboard') || (window.__sabaii && getComputedStyle(document.querySelector('#nav')).visibility !== 'hidden'));
 }
 const gated = page => page.evaluate(() => !!document.querySelector('#login') && getComputedStyle(document.querySelector('#nav')).visibility === 'hidden');
@@ -212,7 +212,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   await shot(C.page, 'acc-4-choices');
   await C.page.click('#acc-email');
   await C.page.fill('#acc-email-in', 'mind@'); await C.page.click('#acc-send');
-  check('อีเมลผิดรูปแบบ → บอกให้แก้ ไม่ยิงไปเซิร์ฟเวอร์', /ใส่อีเมลให้ถูก/.test(await C.page.locator('.lg-err').textContent()) && !calls.includes('POST /auth/v1/otp'));
+  check('อีเมลผิดรูปแบบ → บอกให้แก้ ไม่ยิงไปเซิร์ฟเวอร์', /อีเมลยังไม่ครบ/.test((await C.page.locator('.f-err').allTextContents()).join(' ')) && !calls.includes('POST /auth/v1/otp'));
   // บัญชีผู้ตรวจของ Google Play: อีเมลนี้ → ช่องรหัสผ่าน ไม่ส่งรหัสทางอีเมล
   await C.page.fill('#acc-email-in', 'Play-Review@sabaii.app'); await C.page.click('#acc-send');
   await C.page.waitForSelector('#acc-pass-in', { state: 'visible' });

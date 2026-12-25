@@ -140,7 +140,7 @@ async function main() {
   await page.locator('#nav a[data-r="me"]').click(); await wait(500);
   await page.evaluate(() => { location.hash = '#/profile'; }); await page.waitForSelector('.pf-top'); // 0.54.1 หน้าฉันคือโปรไฟล์แล้ว (ไม่มีปุ่ม "ดูโปรไฟล์") · #/profile ยังเปิดได้
   check('หน้าฉัน › โปรไฟล์ของฉัน → หน้าโปรไฟล์ (เมนูล่างอยู่ที่ "ฉัน") · ยังไม่ตั้งชื่อ = ชวนตั้ง @ชื่อ', await page.evaluate(() => location.hash) === '#/profile' && await page.locator('#nav a[data-r="me"][aria-current="page"]').count() === 1 && await page.locator('.pf-nudge').count() === 1);
-  check('ตารางโน้ต = โน้ตในเครื่องทุกชิ้น (รูป 2 · ข้อความ 1) · สถิติ โน้ต 3', await page.locator('.pf-grid .pf-tile').count() === 3 && await page.locator('.pf-grid .pf-tile.txt').count() === 1 && (await page.locator('.pf-stats div').first().innerText()).startsWith('3'));
+  check('ตารางโน้ต = โน้ตในเครื่องทุกชิ้น (รูป 2 · ข้อความ 1) · สถิติ โน้ต 3', await page.locator('.pf-grid .pf-tile').count() === 3 && await page.locator('.pf-grid .pf-tile.txt').count() === 1 && (await page.locator('.pf-stats .pf-stat').first().innerText()).startsWith('3'));
   await shot('pf-1-mine-new');
 
   // ตั้ง @ชื่อ
@@ -200,7 +200,7 @@ async function main() {
   await page.locator('#nav a[data-r="room"]').click(); await page.waitForSelector('.rm2-tabs'); await wait(400);
   await page.evaluate(() => document.querySelector('.rm2-tabs [data-tab="people"]')?.click()); await wait(300);
   await page.locator('.rm2-people .rm-memrow', { hasText: 'ต้น' }).click(); await wait(400);
-  check('0.66 ห้อง › คน: แถวต้น = ชื่อ + สถานะ · แตะแล้วไม่มีการ์ดเพื่อน · ไม่ไปหน้าโปรไฟล์', await page.evaluate(() => location.hash) === '#/room' && await page.locator('.rmc').count() === 0 && await page.locator('.rm2-people .rm-memrow', { hasText: 'ต้น' }).locator('.rm-mtx small').count() === 1);
+  check('ห้อง › คน: แตะแถวต้น → หน้าโปรไฟล์ของต้น (ไม่มีการ์ดเพื่อนคั่น)', (await page.evaluate(() => location.hash)).startsWith('#/profile/') && await page.locator('.rmc').count() === 0 && await page.locator('.pf-top').count() === 1);
   await shot('pf-7b-room-friend');
 
   // 0.54.1 หน้าฉัน = ของเราคนเดียว: ไม่มีเพื่อน @ชื่อ แอดเพื่อน · ไฟ · งานที่ต้องส่ง · โน้ตแยกวิชา · รูป = สตอรี่สรุปสัปดาห์

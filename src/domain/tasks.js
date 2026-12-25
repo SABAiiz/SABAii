@@ -1,6 +1,15 @@
 // กฎของงานล้วน ๆ (ไม่แตะ DOM ไม่แตะฐานข้อมูล) — เทสต์ด้วย node ได้ตรง ๆ
 import { dueSortKey, daysBetween, addDaysYMD, fromYMD } from './dates.js';
 
+/** 0.99.27 เวลา "เตือนก่อนส่ง": หนึ่งทุ่มของวันก่อนส่ง · เลยไปแล้ว = 7 โมงเช้าวันส่ง · เลยทั้งคู่/ไม่มีวันส่ง = null */
+export function remindBefore(due, now = new Date()) {
+  if (!due) return null;
+  const eve = fromYMD(addDaysYMD(due, -1)); eve.setHours(19, 0, 0, 0);
+  const morn = fromYMD(due); morn.setHours(7, 0, 0, 0);
+  const at = [eve, morn].find(d => d > now);
+  return at ? at.toISOString() : null;
+}
+
 export const TYPES = {
   homework: 'การบ้าน',
   exam: 'สอบ',
@@ -58,6 +67,8 @@ export function updateTask(task, patch, nowISO = new Date().toISOString()) {
   const next = { ...task, ...patch, updated_at: nowISO };
   if (patch.status === 'done' && task.status !== 'done') next.completed_at = patch.completed_at || nowISO; // 0.99.25 เลิกทำ = ได้เวลาส่งเดิมคืน (เดิมกลายเป็นเวลาที่กด งานตรงเวลาถูกนับว่าช้า)
   if (patch.status && patch.status !== 'done') next.completed_at = null;
+  // 0.99.27 เวลาเตือนที่แอปตั้งให้ (remind_auto) ขยับตามวันส่ง · เวลาที่ผู้ใช้ตั้งเองไม่แตะ
+  if (next.remind_auto && 'due_date' in patch && patch.due_date !== task.due_date) next.remind_at = remindBefore(next.due_date, new Date(nowISO));
   return next;
 }
 

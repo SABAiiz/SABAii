@@ -11,6 +11,9 @@ const SHOTS = process.argv[2] || null;
 const results = [];
 const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 'ผ่าน' : 'ตก  '}  ${name}${extra ? '  — ' + extra : ''}`); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// 0.53.72 ช่องวันที่/เวลาเป็นปุ่มเปิดปฏิทินของแอป → ตั้ง/อ่านผ่าน .value แบบเดียวกับแอป
+const setField = (p, sel, v) => p.locator(sel).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+const fieldOf = (p, sel) => p.locator(sel).evaluate(el => el.value);
 const ME = SESSION.user.id;
 
 // รูปโปรไฟล์ปลอม (แทนรูปจาก Google/Facebook)
@@ -203,15 +206,15 @@ async function main() {
   await page.keyboard.press('Escape'); await wait(350);
 
   // การ์ดของฉัน → แก้
-  const mineCard = mk(ME, 'ทำโจทย์หน้า 40', 'คณิต', ymd(2), { created_at: new Date().toISOString() });
+  const mineCard = mk(ME, 'ทำโจทย์หน้า 40', 'คณิต', ymd(2), { created_at: new Date().toISOString(), state: 'pending' }); // การ์ดที่ห้องยืนยันแล้ว สมาชิกธรรมดาแก้ชื่อ/วันส่งไม่ได้ (0.53.64)
   await page.evaluate(id => window.__sabaii.addTasks([{ title: 'ทำโจทย์หน้า 40', subject_name: 'คณิต', due_date: null, draft_key: 'room:' + id }]), mineCard.id);
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(1000);
   await page.locator('.rm-card', { hasText: 'ทำโจทย์หน้า 40' }).first().click(); await wait(450);
   check('การ์ดของฉัน → มีปุ่มแก้ไข', await page.locator('#rm-edit').count() === 1);
   await shot('n6-card-sheet');
   await page.click('#rm-edit'); await wait(500);
-  check('กล่องแก้การ์ดเติมของเดิมไว้', await page.inputValue('#rm-edit-title') === 'ทำโจทย์หน้า 40' && await page.inputValue('#rm-edit-due') === ymd(2));
-  await page.fill('#rm-edit-title', 'ทำโจทย์หน้า 40–42'); await page.fill('#rm-edit-due', ymd(4));
+  check('กล่องแก้การ์ดเติมของเดิมไว้', await page.inputValue('#rm-edit-title') === 'ทำโจทย์หน้า 40' && await fieldOf(page, '#rm-edit-due') === ymd(2));
+  await page.fill('#rm-edit-title', 'ทำโจทย์หน้า 40–42'); await setField(page, '#rm-edit-due', ymd(4));
   await shot('n7-edit');
   await page.click('#rm-edit-go'); await wait(400);
   const tt = await toastText();
