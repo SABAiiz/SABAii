@@ -70,7 +70,7 @@ export async function minifyAll(app) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  for (const n of ['dark.css', 'black.css']) { const f = join(APP, 'src/styles', n); if (existsSync(f)) writeFileSync(f, minifyCss(readFileSync(f, 'utf8'))); }
+  for (const n of ['dark.css']) { const f = join(APP, 'src/styles', n); if (existsSync(f)) writeFileSync(f, minifyCss(readFileSync(f, 'utf8'))); }
   const cssFile = join(APP, 'src/styles/app.css');
   const before = readFileSync(cssFile, 'utf8');
   const after = minifyCss(before);

@@ -68,7 +68,7 @@
 
     // ตั้งค่าในกรอบเปลี่ยน (เก็บใน localStorage) → กรอบเปลี่ยนตาม
     addEventListener('storage', function (e) {
-      if (e.key === 'sabaii.theme' || e.key === 'sabaii.black' || e.key === null) { window.sabaiiTheme.apply(); tone(); }
+      if (e.key === 'sabaii.theme' || e.key === null) { window.sabaiiTheme.apply(); tone(); }
       if (kind() === shown) return; shown = kind(); fit();
       if (dev.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) dev.animate([{ opacity: 0, scale: .96 }, { opacity: 1, scale: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
     });

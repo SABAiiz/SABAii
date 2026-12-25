@@ -33,34 +33,18 @@ if (/[?&]from=landing/.test(location.search)) {
   var KEY = 'sabaii.theme', mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   var splash = /\bbooting\b/.test(document.documentElement.className); // 0.96 หน้าเปิดแอปพื้นขาวทุกธีม → แถบบนของเครื่องขาวตามจนหน้าเปิดหาย (boot.js เรียก ready)
   function pref() { try { var v = localStorage.getItem(KEY); return v === 'glass' ? 'dark' : v === 'dark' || v === 'auto' ? v : 'light'; /* 0.99.12 เลิกธีมกระจก: ใครตั้งค้างไว้ = มืด */ } catch (e) { return 'light'; } }
-  // ดำสนิท = สวิตช์แยก ใช้ตอนจอมืดเท่านั้น (มืด / ตามเครื่อง) · black.css ทับ dark.css ทั้งชุด โหลดเฉพาะคนที่เปิด · โหลดไม่ได้ = เห็นธีมมืดเดิม
-  function black() { try { return localStorage.getItem('sabaii.black') === '1'; } catch (e) { return false; } }
-  function blackCss() {
-    var l = document.getElementById('black-css'), d = document.getElementById('dark-css');
-    if (l || !d) return l;
-    l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'black-css'; l.media = 'not all'; l.href = d.getAttribute('href').replace('dark.css', 'black.css');
-    l.onload = function () { l.ok = true; }; l.onerror = function () { l.remove(); };
-    d.parentNode.insertBefore(l, d.nextSibling); return l;
-  }
-  /** สลับดำสนิท: รอชุดสีพร้อมก่อนค่อยเปลี่ยน (go = ตัวเปลี่ยนที่ห่อด้วยท่ากวาดสี) · fail = โหลดไม่ได้ */
-  function setBlack(on, go, fail) {
-    function run() { go(function () { try { if (on) localStorage.setItem('sabaii.black', '1'); else localStorage.removeItem('sabaii.black'); } catch (e) {} apply(); }); }
-    var l = on && blackCss(); if (!l || l.ok) return run();
-    l.addEventListener('load', run, { once: true }); l.addEventListener('error', function () { if (fail) fail(); }, { once: true });
-  }
   function apply(p) {
     if (p) { try { if (p === 'light') localStorage.removeItem(KEY); else localStorage.setItem(KEY, p); } catch (e) {} }
     var v = pref(), dark = v === 'dark' || (v === 'auto' && !!mq && mq.matches), root = document.documentElement;
     root.dataset.theme = dark ? 'dark' : 'light';
     var css = document.getElementById('dark-css'), bar = document.querySelector('meta[name="theme-color"]');
     if (css) css.media = dark ? 'all' : 'not all';
-    var blk = dark && black(), bcss = blk ? blackCss() : document.getElementById('black-css'); if (bcss) bcss.media = blk ? 'all' : 'not all';
-    if (bar) bar.content = splash ? '#FFFFFF' : blk ? '#000000' : dark ? '#121624' : '#FFFFFF';
+    if (bar) bar.content = splash ? '#FFFFFF' : dark ? '#000000' : '#FFFFFF';
     return v;
   }
   apply();
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (pref() === 'auto') apply(); });
-  window.sabaiiTheme = { pref: pref, apply: apply, black: black, setBlack: setBlack, ready: function () { splash = false; apply(); }, isDark: function () { return document.documentElement.dataset.theme === 'dark'; } };
+  window.sabaiiTheme = { pref: pref, apply: apply, ready: function () { splash = false; apply(); }, isDark: function () { return document.documentElement.dataset.theme === 'dark'; } };
 })();
 
 // 0.85 ตัวแอปที่อยู่ในกรอบ: รู้ตั้งแต่ก่อนวาดหน้าว่าเป็นเครื่องไหน (เว้นที่ให้แถบเวลาของกรอบ)
