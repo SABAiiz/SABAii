@@ -243,7 +243,7 @@ export function syncReach() {
 /** 0.99.21 หน้ารายละเอียดไล่สีตามรูปของงาน → แถบเวลาของเครื่องสีเดียวกับขอบบนของหน้า · ออกแล้วคืนสีเดิม (สัดส่วนสีต้องตรงกับ --d-top ใน app.css / dark-black.css) */
 let toned = false;
 function barTone(on) {
-  if ((!on && !toned) || document.getElementById('topbar-tone')) return; // 0.99.42 ไอโฟน: สีแถบคงที่ (ui/topbar.js)
+  if ((!on && !toned) || document.getElementById('topbar-tone') || document.documentElement.classList.contains('full')) return; // 0.99.42 ไอโฟน: สีแถบคงที่ (ui/topbar.js) · 0.99.45 เต็มจอก็ไม่เปลี่ยน
   toned = on;
   if (!on) return void globalThis.sabaiiTheme?.apply();
   const c = sheet.style.getPropertyValue('--fsc'), dark = document.documentElement.dataset.theme === 'dark', bar = document.querySelector('meta[name="theme-color"]');
