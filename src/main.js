@@ -10,6 +10,7 @@ import { refreshPush } from './features/notify.js';
 import { isNative, nativeReady } from './native.js'; // 0.53.70 แอป Android แท้: รับลิงก์กลับจาก Google · เปิดหน้าเว็บนอกแอป
 import { app, gcUrls } from './features/shared.js';
 import { liquidGlass } from './ui/glass.js';
+import { initTopbar } from './ui/topbar.js';
 import { initHome, renderHomeAll, homeLater, homeNow, homeState, setSnap, goPage, syncReach } from './features/home.js';
 import { addTask } from './features/add.js';
 import { syncMini } from './features/mini.js';
@@ -17,7 +18,8 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.29';
+globalThis.SABAII_VERSION = '0.99.30';
+initTopbar();
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
