@@ -1,7 +1,7 @@
 // หน้า "คลัง" (0.47) — แทนหน้า "งาน" เดิม · บอร์ด 2 คอลัมน์แบบ Pinterest ของ "งาน" ทุกชิ้น (รูปโน้ตจริงเป็นหน้าการ์ด)
 // เจ้าของ: "กลัวไม่รู้ว่าส่งหรือยัง · เอาอันที่ยังไม่ส่งขึ้นก่อน · ให้วันส่งอยู่ด้านบน" → ยังไม่ส่งเรียงใกล้สุดก่อน แบ่งหมวด เลยกำหนด/วันนี้/พรุ่งนี้… · ส่งแล้วอยู่ท้าย (จางลง + ✓) · ติ๊กส่งได้จากมุมการ์ดเลย
 // หน้าวิชา (subjectView) ยังอยู่ท้ายไฟล์เหมือนเดิม
-import { h, ic, emptyCard, badge, put, toast, nameOf, NONE, openModal, closeModal, odo } from '../ui/kit.js';
+import { h, ic, emptyCard, badge, put, toast, nameOf, subjIcon, NONE, openModal, closeModal, odo } from '../ui/kit.js';
 import { openNoteEditor } from './noteedit.js';
 import { fromYMD, daysBetween, dueSortKey, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
 import { isLive, isExpired, TYPES, dueVerb, dueGroup, applyOrder, mergeOrder, moveId } from '../domain/tasks.js';
@@ -507,10 +507,10 @@ export function taskView(root, id) {
   lastCols = [cols];
 
   put(root, wrap(
-    h('div.kp-top', back, h('b.kp-tt', { 'aria-hidden': 'true' }, x.title), h('span.kp-tools', h('button.kp-edit', { id: 'kp-slip', type: 'button', onclick: () => slipTask(x.id) }, h('span', { html: ic('share') }), 'แชร์'), h('button.kp-edit', { type: 'button', onclick: () => editTask(x.id) }, h('span', { html: ic('edit') }), 'แก้ไข'))),
+    h('div.kp-top', back, h('span.kp-tools', h('button.kp-edit', { id: 'kp-slip', type: 'button', onclick: () => slipTask(x.id) }, h('span', { html: ic('share') }), 'แชร์'), h('button.kp-edit', { type: 'button', onclick: () => editTask(x.id) }, h('span', { html: ic('edit') }), 'แก้ไข'))),
     hero,
     h('section.kp-info',
-      h('div.kp-meta', h('span.kp-due.tn-' + ch.tone, ch.text), h('span.kp-subj', { style: { '--c': c } }, badge(s), nameOf(s) || 'ไม่ระบุวิชา')),
+      h('div.kp-meta', h('span.kp-due.tn-' + ch.tone, ch.text), h('span.kp-subj', { style: { '--c': c } }, h('i', { html: subjIcon(s) }), nameOf(s) || 'ไม่ระบุวิชา')),
       h('h1.kp-title' + (photos.length ? '' : '.sr'), x.title), // งานไม่มีรูป: ชื่อตัวโตอยู่บนการ์ดแล้ว ไม่พิมพ์ซ้ำ (ยังอ่านได้ด้วยโปรแกรมอ่านจอ)
       h('ul.kp-facts', facts.map(([icn, txt]) => h('li', h('span', { html: ic(icn) }), txt))),
       photos.length && texts.length ? h('div.kp-notes', texts.map(tx => h('p', tx))) : '',
@@ -528,9 +528,6 @@ export function taskView(root, id) {
         h('button.kp-add', { type: 'button', 'aria-label': 'เพิ่มรูปหรือโน้ต', onclick: () => addNote(x.id, 'pick'), html: ic('camera') }))),
     same.length ? h('section.kp-more', h('h2', `งาน${nameOf(s) ? 'วิชา' + nameOf(s) : ''}ที่ยังไม่ส่ง`), h('div.kl-board', cols)) : ''));
   requestAnimationFrame(() => lastCols.forEach(c => place(c)));
-  // 0.99.35 เลื่อนพ้นรูปแล้ว แถบบนทึบ + มีชื่องาน (เดิมปุ่มลอยทับป้ายวันส่งกับวิชา)
-  const top = root.querySelector('.kp-top');
-  if (top) new IntersectionObserver(([e], io) => { if (!top.isConnected) return io.disconnect(); top.classList.toggle('st', !e.isIntersecting && e.boundingClientRect.top < 80); }, { root, rootMargin: '-64px 0px 0px 0px' }).observe(root.querySelector('.kp-hero'));
 }
 
 export function subjectView(root, id) {

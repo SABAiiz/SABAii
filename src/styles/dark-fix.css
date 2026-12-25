@@ -182,5 +182,5 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 /* ---- 0.99.33 การ์ดตอนยังไม่มีงาน · ขีดใต้แท็บคลัง ---- */
 .nw-acts button { background: #26354F; color: #A9CBFF; } .nw-acts button:first-child { background: #0A6CF1; color: #fff; } .nw-try { color: #AEB4C0; } .kl-tabs button[aria-pressed="true"]::after { background: #E8EAEC; }
 /* ---- 0.99.35 ---- */
-.hb-slide::before { background: linear-gradient(180deg, rgba(8,12,30,0), rgba(8,12,30,.78)); } .kp-top.st { background: #0D1015; box-shadow: 0 1px 0 rgba(255,255,255,.1); } .kp-top.st :is(.kp-back, .kp-edit) { background: #1C1F24; } .me6-pen, .me6-pen:active { background: #2F3338; }
+.hb-slide::before { background: linear-gradient(180deg, rgba(8,12,30,0), rgba(8,12,30,.78)); } .me6-pen, .me6-pen:active { background: #2F3338; }
 #page .kl-chip:is(.tn-today, .tn-soon) { background: #FFC21A; color: #3D2A00; } /* ป้ายบนรูปต้องทึบ เดิมใสจนอ่านไม่ออก */
