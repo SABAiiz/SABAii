@@ -159,8 +159,10 @@ export function neutral(css) {
 }
 /** 0.99 โทนของธีมมืด: เทากลางทุกตัว (พื้น เส้น ตัวหนังสือ รวมใน dark-soft.css) → หมึกน้ำเงินโทนเดียวกันทั้งแอป · เปลี่ยนโทนที่ TONE ที่เดียว
  *  สีที่มีความหมาย (ฟ้า แดง เขียว สีวิชา) ขาวล้วน ดำล้วน และส่วนใน PLAIN ไม่โดน
- *  0.99.5 at = [ความสว่างเดิม, ความสว่างใหม่] : หน้า .225 → .2 เข้มลง · การ์ด .294 → .285 · ช่องในการ์ด .349 → .36 = ชั้นห่างกันชัดขึ้น (เดิมยกเท่ากันทุกชั้น หน้ากับการ์ดกลืนกัน ดูหมอก) */
-export const TONE = { h: 270, c: .028, at: [[.12, .12], [.225, .2], [.294, .285], [.349, .36], [.55, .56]] };
+ *  0.99.5 at = [ความสว่างเดิม, ความสว่างใหม่] : หน้า .225 → .2 เข้มลง · การ์ด .294 → .285 · ช่องในการ์ด .349 → .36 = ชั้นห่างกันชัดขึ้น (เดิมยกเท่ากันทุกชั้น หน้ากับการ์ดกลืนกัน ดูหมอก)
+ *  0.99.17 เจ้าของ: "เอาธีมดำเป็นอันหลัก" แล้ว "ทำไมของ ig ดำแล้วสวยไม่มืด" → เกือบดำอมน้ำเงินนิดเดียวแบบ IG: หน้า #0D1015 < การ์ด #1C1F24 < ช่องในการ์ด · จุดที่เปลี่ยนรูปแบบ = dark-black.css
+ *  กรมท่าเดิม = c .028, at [[.12, .12], [.225, .2], [.294, .285], [.349, .36], [.55, .56]] */
+export const TONE = { h: 261, c: .011, at: [[.12, .1], [.225, .1715], [.294, .238], [.349, .295], [.55, .51]] };
 const step = (L, at) => { let i = 1; while (i < at.length - 1 && L > at[i][0]) i++; const [a, b] = [at[i - 1], at[i]]; return b[1] + (L - b[0]) * (b[1] - a[1]) / (b[0] - a[0]); };
 // ส่วนที่คงเทากลางไว้จริง ๆ : กล้องกับดูรูปเต็มจอ (สีรอบรูปต้องไม่ย้อมรูป) กระดาษสมุด โลโก้ หน้าเปิดแอป การ์ดสรุป · ที่เหลือใน KEEP (กรอบเครื่อง QR ห้องอ่าน โน้ตกลางคืน) ตามโทน
 // ในกฎที่ KEEP ตัวแปร --x-l คือค่าที่ใช้จริง (--x: var(--x-l)) จึงย้อมด้วย · กฎอื่น --x-l = ค่าธีมสว่างเดิม ไม่ใช้ในธีมมืด
@@ -170,16 +172,12 @@ export function tone(css, { h, c, at } = TONE) {
   return css.replace(/([^{}\n]*\{)([^{}]*)(?=\})/g, (rule, sel, body) => PLAIN.test(sel.replace(/:not\([^()]*\)/g, '')) ? rule : sel + body.replace(/(--[\w-]+-l: [^;}]*)|url\([^)]*\)|#[0-9A-Fa-f]{6}\b|rgba?\(\s*\d[^()]*\)/g, (m, own) => m.startsWith('url') ? m : !own ? one(m) : KEEP.test(sel) ? own.replace(/#[0-9A-Fa-f]{6}\b/g, one) : m));
 }
 const read = f => readFileSync(join(ROOT, 'src/styles', f), 'utf8').replace(/\r\n/g, '\n');
-/** ดำสนิท (สวิตช์แยกในตั้งค่า): กฎชุดเดียวกับธีมมืดทุกข้อ เปลี่ยนแค่โทน · หน้า #000 < การ์ด < ช่องในการ์ด เป็นเทาเกือบไม่มีสี (เทาอมน้ำเงินบนดำสนิทดูเป็นก้อนหม่น)
- *  จุดที่ต้องเปลี่ยนรูปแบบ ไม่ใช่แค่สี = src/styles/dark-black.css */
-export const BLACK = { h: 270, c: .004, at: [[.12, 0], [.225, 0], [.294, .21], [.349, .265], [.55, .5]] };
-export const buildBlack = () => buildSoft(BLACK, read('dark-black.css'));
-export function buildSoft(tint = TONE, extra = '') {
+export function buildSoft() {
   const was = [PAGE, SURF, LIFT]; [PAGE, SURF, LIFT] = [[28, 28, 30], .294, .1]; // 0.93 เจ้าของ: "โหมดมืดมันมืดเกินไป" → เทาของ iOS เลื่อนขึ้นหนึ่งขั้น: หน้า #1C1C1E < การ์ด #2C2C2E < ช่อง #3A3A3C (เดิมหน้าดำสนิท)
-  try { return tone(neutral(darkCss(read('app.css'), jsVarsOf(join(ROOT, 'src')), soften(read('dark-fix.css'), .06))) + '\n' + read('dark-soft.css'), tint) + extra; } finally { [PAGE, SURF, LIFT] = was; }
+  try { return tone(neutral(darkCss(read('app.css'), jsVarsOf(join(ROOT, 'src')), soften(read('dark-fix.css'), .06))) + '\n' + read('dark-soft.css')) + read('dark-black.css'); } finally { [PAGE, SURF, LIFT] = was; }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  for (const [name, make] of [['dark.css', buildSoft], ['black.css', buildBlack]]) {
+  for (const [name, make] of [['dark.css', buildSoft]]) {
     const file = join(ROOT, 'src/styles', name), next = make();
     if (!process.argv.includes('--check')) { writeFileSync(file, next); console.log(`${name} ${(next.length / 1024).toFixed(0)} KB`); }
     else if (readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== next) { console.error(`${name} ไม่ตรงกับ app.css → รัน node scripts/dark-theme.mjs`); process.exitCode = 1; }
