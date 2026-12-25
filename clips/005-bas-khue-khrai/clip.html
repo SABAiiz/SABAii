@@ -1,0 +1,133 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/collage.css">
+<style>
+.bub { position: absolute; background: var(--blue); color: #fff; font: 900 92px/1.2 Kanit; padding: 22px 48px 26px; border-radius: 70px 70px 16px 70px; white-space: nowrap; transform-origin: 100% 100%; }
+.bub.w { background: #fff; color: var(--ink); border-radius: 60px 60px 60px 14px; font-size: 62px; transform-origin: 0 100%; } .bub.b { font-size: 62px; }
+.tile { position: absolute; background: center/cover; border: 6px solid #fff; }
+.pw { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; border-radius: 40px; background: #fff; box-shadow: 0 0 0 9px #fff, 0 30px 70px rgba(5,10,30,.5); z-index: 6; } .pw img { width: 390px; height: 844px; border-radius: 34px; display: block; }
+.row { position: absolute; left: 60px; width: 900px; height: 194px; overflow: hidden; background: #fff; box-shadow: 0 24px 50px rgba(5,10,30,.4); border-radius: 34px; z-index: 8; } .row img { position: absolute; width: 1132px; }
+.circ { position: absolute; left: 510px; top: 1120px; width: 330px; height: 330px; margin: -165px; border-radius: 50%; background: #fff; display: grid; place-items: center; z-index: 6; } .circ img { width: 230px; border-radius: 50px; }
+.ul { position: absolute; height: 16px; background: var(--blue); transform-origin: 0 50%; z-index: 6; }
+.band > span { background: var(--b); padding: .06em .22em 0; } .cap{}
+.sv svg{display:block;overflow:visible}
+</style><body><div id="v"></div>
+<script type="module">
+import * as C from '/engine/collage.js';
+import { guy, small, big, bubble, blur, cue, bakeAll, INK, PAPER, BLUE, YEL, RED, DARK } from '/engine/cast.js';
+import { v, VEND } from './voice-map.js';
+const { scene, txt, vid, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, CUES } = C;
+// เวลาทุกจุด = v(ท่อนเสียง, วินาทีในไฟล์ดิบ) · จุดเริ่มของแต่ละฉาก
+const T = [0, v(1, 4.15), v(1, 8.08), v(1, 11.2), v(1, 13.65), v(1, 15.92), v(1, 18.35), v(2, 0), v(3, 0), v(3, 2.65), v(3, 7.5), v(3, 11.05), v(3, 14.03), v(3, 18.16), v(3, 20.72), v(3, 23.4)], END = VEND + 2; T.push(END);
+const line = (i, bg, build, o) => scene(T[i], T[i + 1], bg, S => build(S, S.a, S.b), o);
+const box = (S, html, css, at = S.a) => { const e = el('', S.cam, html); e.style.cssText = 'position:absolute;' + css; S.on(t => show(e, t >= at)); return e; };
+const K = '#14161C', NUM = 'เบอร์คนแปลกหน้า';
+
+// 0 สวัสดี ผมชื่อเก่ง คนเดิมที่ความจำสั้น
+line(0, BLUE, (S, a) => {
+  const m = v(1, 3.2); txt(S, 's', 'ตอน 2', 760, 236, { size: 64, how: 'cut', snd: 0 }); small(S, 'สวัสดี', 230, a); big(S, 'ผมชื่อเก่ง', 360, v(1, 1), { snd: 'slam', end: m }); big(S, 'ความจำสั้น', 360, m, { snd: 'boom', c: '#fff', b: RED });
+  guy(S, 'keng', [['happy'], ['dizzy', m]], 140, 660, 760, { at: a - 1, tag: 'เก่ง' });
+});
+// 1 วันก่อน มีคนแปลก ๆ ทักมาบอกให้ใช้ SABAii
+line(1, INK, (S, a) => {
+  blur(S, 'text', 90, .5); small(S, 'วันก่อน มีคนแปลกๆ ทักมา', 190, a, { size: 72 }); const w = v(1, 5.9);
+  guy(S, 'x', 'blank', 140, 900, 760, { at: a + .2, from: [0, 1000], tag: '???' }); bubble(S, 'มึงลองใช้อันนี้ดิ', 60, 350, { at: w, size: 106 });
+  const c = box(S, '<img src="/icon-512.png" style="width:170px;border-radius:38px"><span>SABAii</span>', `left:170px;top:590px;display:flex;gap:34px;align-items:center;background:#fff;color:${INK};padding:32px 66px 32px 36px;border-radius:60px;font:700 110px/1 Anuphan;z-index:8;box-shadow:0 30px 60px rgba(5,10,30,.5)`), q = v(1, 7.5); cue('win', q);
+  S.on(t => { if (show(c, t >= q)) c.style.transform = `scale(${pop(prog(t, q, .45))}) rotate(-3deg)`; });
+}, { grid: 0 });
+// 2 ตีเก๊ มิจฉาชีพชัวร์ (แว่นส่องพระส่องข้อความ แล้วปั๊มตรา)
+line(2, '#F4D9A8', (S, a) => {
+  const B = [70, 640], M = 1.5, R = 215, W = 'ลองใช้อันนี้ดิ', at = v(1, 8.85), m = v(1, 9.85), css = `position:absolute;background:#fff;color:${INK};font:900 120px/1.35 Kanit;padding:26px 60px 40px;border-radius:100px 100px 100px 20px;white-space:nowrap`;
+  small(S, 'ทีแรกผม...', 220, a); const b = el('', S.cam, W); b.style.cssText = css + `;left:${B[0]}px;top:${B[1]}px;z-index:3`;
+  const l = el('', S.cam, `<svg style="position:absolute;overflow:visible" width="1" height="1"><line x1="150" y1="170" x2="420" y2="800" stroke="#14161c" stroke-width="62" stroke-linecap="round"/></svg><img src="img/hand.webp" style="position:absolute;left:-20px;top:330px;width:640px"><div class="ln" style="position:absolute;left:${-R}px;top:${-R}px;width:${2 * R}px;height:${2 * R}px;border-radius:50%;overflow:hidden;background:#FFF3D9;box-shadow:0 0 0 30px #14161c,0 0 0 40px #fff,0 30px 60px 30px rgba(30,15,0,.3)"><div style="${css};transform-origin:0 0">${W}</div><i style="position:absolute;inset:0;border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.55),transparent 38%)"></i></div>`);
+  l.style.cssText = 'position:absolute;z-index:5'; const d = l.querySelector('.ln div');
+  S.on(t => { const p = inOut(prog(t, a, .5)), x = mix(900, 340, p), y = mix(1250, 740, p) + 12 * Math.sin(t * 9); l.style.left = x + 'px'; l.style.top = y + 'px'; d.style.transform = `translate(${R - M * (x - B[0])}px,${R - M * (y - B[1])}px) scale(${M})`; });
+  const s = el('', S.cam, 'ตีเก๊'); s.style.cssText = `position:absolute;left:150px;top:480px;z-index:8;color:${RED};border:26px solid ${RED};border-radius:44px;font:900 300px/1.2 Kanit;padding:10px 50px 44px;background:rgba(255,246,228,.94);white-space:nowrap;box-shadow:inset 0 0 0 12px #FFF6E4,inset 0 0 0 20px ${RED}`; cue('slam', at); cue('boom', at);
+  S.on(t => { if (show(s, t >= at)) { const [x, y] = shake(t, at + .1, 26); s.style.transform = `translate(${x}px,${y}px) rotate(-11deg) scale(${mix(2.2, 1, out(prog(t, at, .16)))})`; } });
+  big(S, 'มิจฉาชีพชัวร์', 1150, m, { c: '#fff', b: INK, rot: 2, snd: 'slam', z: 10 });
+}, { grid: 0, push: .03 });
+// 3 แต่พอลองใช้ ไม่ลืมงานอีกเลย (แอปจริง)
+let shots, src = {};
+line(3, INK, (S, a, b) => {
+  const g = el('ph', S.cam); g.style.cssText = 'inset:-40px;background-image:url(img/g10646410.jpg);filter:blur(7px) saturate(1.3) brightness(1.05)'; C.imgs.push('img/g10646410.jpg');
+  small(S, 'แต่พอลองใช้', 140, a, { z: 9 }); big(S, 'ไม่ลืมงานอีกเลย', 250, v(1, 12.3), { z: 9, snd: 'win' });
+  const ph = el('pw', S.cam, '<img>'), im = ph.firstChild, t0 = a + .3, d = b - a - .75; for (let i = 0; i < 32; i++) cue('key', t0 + i * d / 34);
+  S.on(t => { const ty = shots.filter(s => s.kind === 'open' || s.kind === 'type'), k = Math.round(prog(t, t0, d) * (ty.length - 1)), s = t > t0 + d ? shots.find(s => s.kind === 'typed') : ty[k]; im.src = src[s.file]; let y0 = 0; for (let i = -6; i <= 6; i++) y0 += ty[Math.round(prog(t + i * .05, t0, d) * (ty.length - 1))].input[1];
+    const z = 2.3, y = 790 - y0 / 13 * z + 900 * (1 - out(prog(t, a, .35))); ph.style.transform = `translate(${510 - 195 * z}px,${y}px) scale(${z}) rotate(${-1.2 * Math.sin(prog(t, a, b - a) * 3)}deg)`; });
+}, { grid: 0 });
+// 4 ผมเลยอยากรู้ ว่ามันเป็นใคร
+line(4, '#2A1650', (S, a) => {
+  small(S, 'ผมเลยอยากรู้...', 200, a); big(S, 'มันเป็นใคร?', 330, v(1, 14.95), { snd: 'boom' }); guy(S, 'x', 'dark:blank', 300, 640, 720, { at: a - 1 }); guy(S, 'keng', 'lie', -60, 1080, 520, { at: a + .1, from: [-600, 0], z: 6 });
+});
+// 5 คนแรกที่สงสัย คือบาส (ถ่ายรูปผู้ต้องสงสัย)
+line(5, '#C9D3E2', (S, a) => {
+  const at = v(1, 17.7); for (let i = 0; i < 7; i++) box(S, `<b style="position:absolute;right:14px;top:-62px;font:400 60px/1 Anton;color:rgba(10,17,40,.45)">${190 - i * 10}</b>`, `left:0;top:${620 + i * 170}px;width:1080px;height:${i % 2 ? 4 : 9}px;background:rgba(10,17,40,.3)`);
+  small(S, 'คนแรกที่ผมสงสัย', 200, a); big(S, 'คือบาส', 330, at, { w: 700, snd: 'slam', c: '#fff', b: RED });
+  guy(S, 'bas', [['dark:stare'], ['stare', at]], 140, 680, 760, { at: a + .05, from: [900, 0] });
+  const p = box(S, 'ผู้ต้องสงสัย<br><span style="font-size:58px">เบอร์ 1</span>', `left:230px;top:1290px;width:580px;background:${INK};color:#fff;font:900 88px/1.25 Kanit;text-align:center;padding:16px 0 22px;border:10px solid #fff;border-radius:14px;z-index:9`, at); S.on(t => p.style.transform = `translateY(${500 * (1 - out(prog(t, at, .25)))}px) rotate(-2deg)`);
+}, { grid: 0 });
+// 6 มึงใช่ไหม ที่ทักกูมา
+line(6, BLUE, (S, a) => {
+  bubble(S, 'มึงใช่ไหม', 60, 200, { at: a + .05, size: 130 }); bubble(S, 'ที่ทักกูมา', 110, 430, { at: v(1, 19.2), size: 110 });
+  guy(S, 'keng', 'lie', -20, 860, 640, { at: a - 1, z: 6 }); guy(S, 'bas', 'shock', 580, 960, 460, { at: a - 1, flip: true });
+});
+// 7 บาส: กูเนี่ยนะ งานตัวเองกูยังจำไม่ได้เลย
+line(7, YEL, (S, a) => {
+  const m = v(2, 1.75), e = v(2, 2.8);
+  bubble(S, 'กูเนี่ยนะ?', 90, 220, { at: a + .03, size: 140, bg: INK, c: '#fff', snd: 'pop' }); small(S, 'งานตัวเอง', 480, m, { size: 90 }); big(S, 'กูยังจำไม่ได้เลย', 620, e, { c: '#fff', b: RED, snd: 'slam' });
+  guy(S, 'bas', [['shock'], ['happy', a + .85]], 140, 860, 760, { at: a - 1, tag: 'บาส' });
+}, { grid: DARK });
+// 8 เออ... ก็จริง (เงียบ)
+line(8, PAPER, (S, a) => { txt(S, 'k', 'เออ...', 100, 250, { size: 190, c: INK, at: a, how: 'cut', snd: 0 }); txt(S, 'k', 'ก็จริง', 100, 480, { size: 190, c: BLUE, at: v(3, 1.35), snd: 'pop' }); guy(S, 'keng', 'blank', 140, 800, 760, { at: a - 1 }); }, { grid: DARK, push: .09 });
+// 9 คืนนั้น โทรไปเบอร์นั้น → ตู๊ด ตู๊ด
+line(9, INK, (S, a, b) => {
+  const at = v(3, 4.9), r = v(3, 6.1); vid(S, 'bed', 100, { br: .45, rate: .5, zoom: [1.08, 1.2] }); small(S, 'คืนนั้น ผมเลย', 180, a);
+  big(S, 'โทรไปเบอร์นั้น', 300, at, { b: BLUE, c: '#fff' });
+  guy(S, 'keng', 'sweat', -150, 900, 640, { at: a + .1, from: [-700, 0], z: 4 });
+  const p = box(S, `<div style="font:700 50px/1.3 Anuphan;opacity:.75">กำลังโทร</div><div style="font:900 50px/1.5 Kanit;white-space:nowrap">${NUM}</div><div class="av" style="width:210px;height:210px;margin:50px auto;border-radius:50%;background:#2B3350;font:900 150px/210px Kanit">?</div><div style="font:400 60px/1 Anton" class="tm"></div><div style="width:130px;height:130px;border-radius:50%;background:${RED};margin:60px auto 0;display:grid;place-items:center"><svg width="76" viewBox="0 0 24 24"><path d="M2 15 Q12 4 22 15 L18 18 L15 15 V12 Q12 11 9 12 V15 L6 18 Z" fill="#fff"/></svg></div>`, `left:470px;top:600px;width:500px;height:880px;background:#10182F;color:#fff;border-radius:70px;border:14px solid #fff;padding-top:80px;text-align:center;z-index:7;box-shadow:0 30px 70px rgba(0,0,0,.6)`);
+  const av = p.querySelector('.av'); cue('whoosh', a + .15); cue('tuut', r + .05, r + 1.15);
+  S.on(t => { const k = [r + .05, r + 1.15].map(x => t >= x && t < x + .75 ? Math.sin((t - x) / .75 * Math.PI) : 0).reduce((a, b) => a + b); av.style.boxShadow = `0 0 0 ${50 * k}px rgba(111,160,255,.35)`; p.style.transform = `translateY(${1300 * (1 - out(prog(t, a + .15, .4)))}px) rotate(3deg)`; });
+  [[r + .05, 90, 520], [r + 1.15, 200, 700]].forEach(([at, x, y]) => txt(S, 'k', 'ตู๊ด...', x, y, { size: 130, c: YEL, at, rot: -6, snd: 0, z: 8 }));
+}, { grid: 0 });
+// 10 เสียงมือถือดังขึ้น ในกระเป๋าผมเอง
+line(10, '#05070F', (S, a, b) => {
+  const at = v(3, 9.75); small(S, 'แล้วเสียงมือถือก็ดังขึ้น...', 190, a, { size: 72 }); big(S, 'ในกระเป๋าผมเอง', 320, at, { c: '#fff', b: RED, snd: 'boom' });
+  const g = box(S, '', 'left:10px;top:480px;width:1000px;height:1000px;border-radius:50%;background:radial-gradient(circle,#6FA0FF 0,#1D55E8 36%,transparent 68%);z-index:1');
+  const e = box(S, `<svg viewBox="0 0 600 640" width="100%" style="overflow:visible"><path d="M230 110 Q230 20 300 20 Q370 20 370 110" fill="none" stroke="${K}" stroke-width="30"/><path d="M80 610 V250 Q80 90 300 90 Q520 90 520 250 V610 Q520 630 500 630 H100 Q80 630 80 610Z" fill="#23408F" stroke="#fff" stroke-width="16"/><path class="lt" d="M120 262 Q300 200 480 262 L470 296 Q300 236 130 296Z" fill="#DDEBFF"/><rect x="150" y="370" width="300" height="200" rx="26" fill="#1B3278" stroke="${K}" stroke-width="10"/><path d="M150 430 H450" stroke="${K}" stroke-width="10"/><rect x="284" y="420" width="32" height="54" rx="10" fill="${YEL}" stroke="${K}" stroke-width="7"/></svg>`, 'left:170px;top:680px;width:680px;z-index:4;transform-origin:50% 100%');
+  const lt = e.querySelector('.lt'), rg = [a + .05, a + .85, a + 1.65, a + 2.45].filter(t => t < b - .4); cue('ringing', ...rg);
+  S.on(t => { const on = rg.some(x => t >= x && t < x + .55), q = on ? 1 : 0; lt.style.filter = `drop-shadow(0 0 ${on ? 50 : 14}px #9CC4FF)`; g.style.opacity = on ? 1 : .55; const [x] = [Math.sin(t * 95) * 14 * q]; e.style.transform = `translateX(${x}px) rotate(${Math.sin(t * 80) * 2.4 * q}deg) scale(${mix(.94, 1.1, prog(t, a, b - a))})`; });
+  [[90, 640, -14], [760, 600, 12]].forEach(([x, y, r], i) => { const n = txt(S, 'k', 'ครืด', x, y, { size: 96, c: YEL, rot: r, at: a + .1 + i * .2, snd: 0, z: 6 }); n.style.zIndex = 6; });
+}, { grid: 0, push: .02 });
+// 11 มือถือเครื่องเก่า มีโน้ตแปะ
+const phone = `<svg viewBox="0 0 420 800" width="100%" style="overflow:visible"><rect x="10" y="10" width="400" height="780" rx="60" fill="#3B4157" stroke="#fff" stroke-width="16"/><rect x="38" y="80" width="344" height="610" rx="14" fill="#0E1428"/><circle cx="210" cy="740" r="28" fill="none" stroke="#8A93AD" stroke-width="8"/><rect x="160" y="40" width="100" height="14" rx="7" fill="#1A1F33"/><path d="M382 90 L300 190 L340 260 L250 350 M300 190 L230 170" fill="none" stroke="#9AA6C6" stroke-width="5"/></svg>`;
+line(11, '#1C2547', (S, a) => {
+  const at = v(3, 12.55); small(S, 'มือถือเครื่องเก่าของผม', 200, a); big(S, 'มีโน้ตแปะอยู่', 330, at);
+  const p = box(S, phone, 'left:240px;top:620px;width:500px;z-index:4'), n = box(S, '<i style="position:absolute;left:0;right:0;top:120px;height:8px;background:rgba(10,17,40,.35);box-shadow:0 60px 0 rgba(10,17,40,.35),0 120px 0 rgba(10,17,40,.35)"></i>', `left:330px;top:900px;width:340px;height:320px;background:${YEL};z-index:6;box-shadow:0 20px 40px rgba(0,0,0,.45)`, at); cue('whoosh', a); cue('tap', at + .02);
+  S.on(t => { p.style.transform = `translateY(${1200 * (1 - out(prog(t, a, .35)))}px) rotate(-5deg)`; n.style.transform = `rotate(4deg) scale(${mix(1.7, 1, out(prog(t, at, .18)))})`; });
+});
+// 12 โน้ตเต็มจอ
+line(12, '#3B2A05', (S, a, b) => {
+  const n = box(S, '', `left:50px;top:240px;width:900px;height:1130px;background:${YEL};box-shadow:0 40px 90px rgba(0,0,0,.5);z-index:2;transform:rotate(-2deg)`); box(S, '', 'left:380px;top:190px;width:260px;height:90px;background:rgba(255,255,255,.65);transform:rotate(3deg);z-index:3');
+  const T3 = [['กูรู้ว่า', 330, a, 130, INK], ['มึงต้องลืม', 490, v(3, 14.7), 168, RED], ['กูเลยทักมาบอก', 790, v(3, 15.6), 116, INK], ['จาก... เก่ง', 1080, v(3, 17), 170, BLUE]];
+  T3.forEach(([s, y, at, size, c], i) => { txt(S, 'k', s, 110, y, { size, c, at, rot: -2, how: i ? 'slam' : 'cut', snd: i === 3 ? 'boom' : i === 1 ? 'slam' : 'tap', z: 6 }); });
+}, { grid: 0, push: .08 });
+// 13 คนแปลกหน้าคนนั้น คือผมเอง (ถอดฮู้ด)
+line(13, '#05070F', (S, a) => {
+  const at = v(3, 19.6); small(S, 'คนแปลกหน้าคนนั้น...', 200, a); big(S, 'คือผมเอง', 330, at, { snd: 'slam' }); cue('riser', at - 1); cue('boom', at);
+  const x0 = guy(S, 'x', 'blank', 140, 700, 760, { at: a - 1, z: 4 }); S.on(t => { if (t >= at) show(x0, false); }); const h = guy(S, 'hood', 'happy', 140, 700, 760, { at, from: [0, 0], z: 5 }); h.style.zIndex = 5; txt(S, 'k', '!', 830, 600, { size: 260, c: YEL, at: at + .1, rot: 14, snd: 0 }); flash(at, '#fff', .25);
+  const bg = box(S, '', `inset:-60px;background:${BLUE};z-index:0`, at);
+}, { grid: 0 });
+// 14 แต่เดี๋ยวนะ ถ้าผมลืมได้ขนาดนี้ (เงียบ)
+line(14, PAPER, (S, a) => { small(S, 'แต่เดี๋ยวนะ...', 220, a, { size: 104 }); big(S, 'ลืมได้ขนาดนี้', 400, v(3, 22), { b: INK, c: '#fff', snd: 'pop' }); guy(S, 'hood', [['smile'], ['blank', a + .5]], 140, 760, 760, { at: a - 1 }); }, { grid: DARK, push: .1 });
+// 15 แล้วบาส ผมไปรู้จักมันตอนไหน (บาสยืนยิ้มอยู่ข้างหลัง)
+line(15, '#04060D', (S, a, b) => {
+  const at = VEND + .25; small(S, 'แล้วบาส...', 190, a, { size: 104 }); big(S, 'รู้จักมันตอนไหน...', 340, v(3, 24.7), { c: '#fff', b: RED, snd: 'boom' });
+  const g = box(S, '', 'left:240px;top:520px;width:1000px;height:1000px;border-radius:50%;background:radial-gradient(circle,#FF6A5E 0,#B5160F 38%,transparent 68%);z-index:1'); S.on(t => g.style.opacity = t >= at ? 1 : .25 + .1 * Math.sin(t * 5));
+  guy(S, 'bas', [['dark:stare'], ['stare', at]], 430, 640, 640, { at: a + .2, from: [0, 900], z: 3, flip: true }); guy(S, 'hood', [['blank'], ['sweat', v(3, 24.7)], ['shock', at + .35]], -60, 960, 600, { at: a - 1, z: 6 }); cue('riser', at - 1); cue('boom', at); cue('glitch', at);
+  const c = box(S, '<img src="/icon-512.png" style="width:90px;border-radius:22px"><span>sabaii.app</span>', `left:290px;top:1450px;display:flex;gap:24px;align-items:center;white-space:nowrap;background:#fff;color:${INK};padding:14px 42px 14px 16px;border-radius:40px;font:700 58px/1 Anuphan;z-index:9`, at + .5); S.on(t => c.style.transform = `scale(${pop(prog(t, at + .5, .4))})`);
+}, { grid: 0, push: .06 });
+
+flash(T[1]); flash(T[2]); pixels(T[3], [BLUE, '#fff', YEL], 21); flash(T[4]); flash(T[5]); flash(T[6]); flash(T[7]); pixels(T[9], [INK, BLUE, '#fff'], 9); flash(T[11]); flash(T[12]); flash(T[15], '#04060D', .3);
+window.CUES = CUES;
+[['m-lift', 0, T[1]], ['m-night', T[1], T[2]], ['m-drive', T[2], T[3]], ['m-lift', T[3], T[4]], ['m-night', T[4], T[5]], ['m-drive', T[5], T[8]], ['m-air', T[8], T[9]], ['m-night', T[9], v(3, 6.1)], ['m-air', T[11], T[13]], ['m-lift', v(3, 19.6), T[14]], ['m-air', T[14], T[15]], ['m-night', T[15], END]].forEach(([m, a, b]) => CUES.push([a, m, b]));
+window.ready = (async () => { await bakeAll(); shots = await (await fetch('/build/shots.json')).json(); await Promise.all(shots.map(async s => { const i = new Image(); i.src = '/build/app/' + s.file; await i.decode(); src[s.file] = i.src; })); await C.ready(); })();
+window.seek = async t => { C.seek(t); await C.settle(); };
+</script>

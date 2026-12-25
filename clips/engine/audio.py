@@ -35,6 +35,9 @@ SFX.update({
   'tick': (.22, lambda: tone(2100, .04, 90)), 'pop': (.5, lambda: sweep(380, 900, .07) * env(int(.07 * SR), .002, 20)),
   'glitch': (.38, lambda: join(*[(i * .035, noise(.03, 400 + 900 * (i * 5 % 7), 9000) * (.5 + .5 * (i % 2))) for i in range(8)])),
   'riser': (.35, lambda: noise(1.0, 800, 9000) * np.linspace(0, 1, SR) ** 2.5) })
+SFX.update({  # โทรศัพท์: tuut = เสียงรอสาย · ringing = มือถือดังพร้อมสั่น
+  'tuut': (.3, lambda: np.sin(2 * np.pi * 425 * tt(.75)) * np.minimum(1, np.minimum(tt(.75), .75 - tt(.75)) * 60)),
+  'ringing': (.42, lambda: join((0, .5 * noise(.5, 60, 260)), *[(i * .09, tone((1318.5, 1568, 2093)[i % 3], .16, 14, (1, .4, .2))) for i in range(6)])) })
 def put(t, x, g=1.0):
     i = int(t * SR); x = x[:max(0, len(mixb) - i)]; mixb[i:i + len(x)] += g * x
 def music(kind, a, b):
