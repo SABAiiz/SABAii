@@ -17,6 +17,11 @@ export function toneOf(px) {
   const [R, G, B] = rgb(h, Math.min(.62, Math.max(.32, s)), .38);
   return `rgb(${R}, ${G}, ${B})`;
 }
+/** ผสมสี ("#rrggbb" หรือ "rgb(r, g, b)") ลงบนพื้น [r,g,b] ตามสัดส่วน k → "rgb(...)" · อ่านสีไม่ออก = null */
+export function mixTone(c, base, k) {
+  const s = String(c).trim(), x = /^#[0-9a-f]{6}$/i.test(s) ? [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)) : /^rgb\(/.test(s) ? s.match(/\d+/g).slice(0, 3).map(Number) : null;
+  return x && x.length === 3 ? `rgb(${x.map((v, i) => Math.round(v * k + base[i] * (1 - k))).join(', ')})` : null;
+}
 function hsl(r, g, b) {
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
   if (!d) return [0, 0, l];
