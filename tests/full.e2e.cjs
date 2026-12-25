@@ -27,6 +27,13 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     await see('home', '#pane-home button');
     await p.evaluate(() => { location.hash = '#/tasks'; }); await wait(900); await see('tasks', '.hb-search');
     check(`${th} คลัง: รูปปกถึงขอบบนสุด`, await p.evaluate(() => document.querySelector('.hb-cover').getBoundingClientRect().top <= 0));
+    // 0.99.43 เลื่อนแล้วรูปยังถึงขอบจอ ไม่มีม่านดำ · พ้นรูปแล้วมีม่านกันตัวหนังสือชนเวลา · ไม่มีกล่องทึบแบบ fixed ชิดขอบบนให้ iOS ดูดสี
+    const veil = y => p.evaluate(async y => { const g = document.getElementById('page'); g.scrollTop = y; await new Promise(r => setTimeout(r, 450)); return { under: g.classList.contains('under'), y: g.scrollTop, bottom: Math.round(document.querySelector('.hb-cover').getBoundingClientRect().bottom), h: g.getBoundingClientRect().height }; }, y);
+    await p.evaluate(() => { document.getElementById('page').append(Object.assign(document.createElement('i'), { id: 'x-tall', style: 'display:block;height:900px' })); });
+    const v1 = await veil(150), v2 = await veil(700); if (process.env.SHOT) { await veil(150); await p.screenshot({ path: `${process.env.SHOT}/s-${th}.png`, clip: { x: 0, y: 0, width: 390, height: 420 } }); } const v3 = await veil(0);
+    check(`${th} คลัง เลื่อน: รูปอยู่ใต้เวลา = ไม่มีม่าน · พ้นรูป = มีม่าน`, v1.y === 150 && !v1.under && v2.under && !v3.under && v1.h === 844, JSON.stringify([v1, v2])); await p.evaluate(() => document.getElementById('x-tall').remove());
+    const fix = await p.evaluate(() => [...document.querySelectorAll('body *')].filter(e => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return c.position === 'fixed' && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && r.top <= 4 && r.height > 10 && r.width > 350 && !/, 0\)$|transparent/.test(c.backgroundColor); }).map(e => e.id || e.className));
+    check(`${th}: ไม่มีกล่องทึบ fixed ชิดขอบบน`, !fix.length, fix.join());
     await p.evaluate(() => { location.hash = '#/room'; }); await wait(900);
     await p.evaluate(() => { const d = document.createElement('header'); d.className = 'rm-cover rm2'; d.innerHTML = '<div class="rm2-ph has"><img src="assets/klang/cover-class.jpg" alt=""><div class="rm2-cir"><button class="rm2-c">Q</button></div></div>'; document.getElementById('page').prepend(d); }); await wait(300);
     await see('room', '.rm2-c'); check(`${th} ห้อง: รูปปกถึงขอบบนสุด`, await p.evaluate(() => document.querySelector('.rm2-ph').getBoundingClientRect().top <= 0));

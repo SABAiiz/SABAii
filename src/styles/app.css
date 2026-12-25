@@ -5281,6 +5281,9 @@ body:has(#chat) .net-chip { bottom: auto; top: calc(112px + var(--safe-t)); }
 #topbar-tone.first { animation: tb-first .32s steps(1) both; } @keyframes tb-first { from { -webkit-mask: linear-gradient(transparent, transparent); mask: linear-gradient(transparent, transparent); } }
 /* 0.99.40 แอปเต็มจอ (/full/): เวลาของเครื่องเป็นตัวขาวเสมอ → ธีมสว่างมีเงาบาง ๆ หลังเวลา */
 html.full[data-theme="light"]:not(.booting)::after { content: ""; position: fixed; left: 0; right: 0; top: 0; height: calc(var(--safe-t) * 1.2); z-index: 2147482999; pointer-events: none; background: linear-gradient(rgba(11,27,77,.5), rgba(11,27,77,.34) 55%, rgba(11,27,77,0)); }
+/* 0.99.43 เต็มจอ: iOS 26 อาจดูดสีจากกล่องที่ตรึงชิดขอบบนไปทาทับแถบเวลา → หน้าแอปไม่เป็น fixed (body สูงเท่าจอและไม่เลื่อน ตำแหน่งจึงเท่าเดิม) · ม่านตอนเลื่อนจางเข้า */
+html.full :is(#page, #sheet) { position: absolute; }
+html.full #page.under::before { animation: full-veil .25s ease both; } @keyframes full-veil { from { opacity: 0; } }
 /* 0.99.39 ปกคลัง/ห้อง: ขอบบนของรูปละลายเข้าหาแถบเวลา · --edge = สีเดียวกับแถบ (topbar.js ใส่ให้เฉพาะไอโฟน) เครื่องอื่นไม่มี = โปร่งใส */
 .hb-cover::before, .rm2-ph.has::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 84px; z-index: 1; pointer-events: none; background: linear-gradient(var(--edge, transparent) 4px, color-mix(in srgb, var(--edge, transparent) 74%, transparent) 26%, color-mix(in srgb, var(--edge, transparent) 34%, transparent) 58%, transparent); }
 .rm2-ph.has::before { height: 48px; } .hb-cover > .hb-search { z-index: 1; } /* ช่องค้นหาอยู่เหนือรอยจาง */
