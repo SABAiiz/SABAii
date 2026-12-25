@@ -76,6 +76,7 @@ def music(kind, a, b):
             P.append((x, .05 * tone(ch[c][i * 3 % 4] * 2, .3, 9, (1, .3))))
     x = join(*P)[:int(L * SR)]; f = int(.03 * SR); x[-f:] *= np.linspace(1, 0, f); return x
 for c in d['cues']:
+    if c[0] >= d['duration']: continue  # คิวที่เลยจบคลิป
     if c[1].startswith('m-'): put(c[0], music(c[1], c[0], c[2]))
     else: g, fn = SFX[c[1]]; put(c[0], fn(), g)
 x = np.tanh(mixb[:N] * .8); f = int(.12 * SR); x[-f:] *= np.linspace(1, 0, f)

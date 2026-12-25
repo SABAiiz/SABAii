@@ -1,4 +1,5 @@
 // เรนเดอร์คลิป: node clips/engine/render.cjs <โฟลเดอร์คลิป> [--still 1.2,3.4 [--safe]]
+//   ใส่เสียงพากย์: วางไฟล์ในโฟลเดอร์คลิป แล้วเพิ่ม "voice": "voice.m4a" ใน clip.json (เพลงหรี่ลงเองตอนมีคนพูด)
 //   clip.html ต้องมี window.ready (promise) · window.seek(t) · window.CUES (เสียง)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { spawnSync, spawn } = require('child_process');
 const R = path.join(__dirname, '../..'), dir = path.resolve(process.argv[2]), B = path.join(dir, 'build');
@@ -30,7 +31,7 @@ const run = (c, a) => { const r = spawnSync(c, a, { stdio: 'inherit' }); if (r.s
   }));
   await b.close(); console.log(N, 'เฟรม', Math.round((Date.now() - t0) / 1000), 'วิ');
   run('python3', [path.join(__dirname, 'audio.py'), path.join(B, 'cues.json'), path.join(B, 'audio.wav')]);
-  const mp4 = path.join(dir, path.basename(dir) + '.mp4');
-  run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(cfg.fps), '-i', path.join(F, '%05d.jpg'), '-i', path.join(B, 'audio.wav'), '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', mp4]);
+  const LOUD = 'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000', mp4 = path.join(dir, path.basename(dir) + '.mp4');
+  run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(cfg.fps), '-i', path.join(F, '%05d.jpg'), '-i', path.join(B, 'audio.wav'), ...(cfg.voice ? ['-i', path.join(dir, cfg.voice), '-filter_complex', `[2:a]aresample=48000,aformat=channel_layouts=stereo,highpass=f=80,loudnorm=I=-16:TP=-2,aresample=48000,apad,atrim=0:${cfg.duration},asplit[v][k];[1:a]aresample=48000,volume=.7[m];[m][k]sidechaincompress=threshold=.02:ratio=8:attack=15:release=300[d];[d][v]amix=inputs=2:normalize=0,${LOUD}[a]`, '-map', '0:v', '-map', '[a]'] : ['-af', LOUD]), '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-shortest', mp4]);
   run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration,size:stream=codec_name,width,height,r_frame_rate', '-of', 'compact', mp4]);
 })();

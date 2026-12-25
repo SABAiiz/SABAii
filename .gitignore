@@ -26,5 +26,6 @@ dist/
 *firebase-adminsdk*.json
 
 # คลิปโปรโมท (clips/) — เฟรม/เสียง/mp4 เรนเดอร์ใหม่ได้ใน ~1 นาที
+clips/build/
 clips/*/build/
 clips/*/*.mp4
