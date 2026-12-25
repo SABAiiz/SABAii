@@ -4,7 +4,8 @@ const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 
 let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${ok ? 'ผ่าน' : 'ตก  '}  ${n}${x !== '' ? '  — ' + x : ''}`); };
 (async () => {
   const page = fs.readFileSync(path.join(ROOT, 'full/index.html'), 'utf8');
-  check('/full/ ตั้งโหมดเต็มจอ และเปิด /app/?full=1', /status-bar-style" content="black-translucent"/.test(page) && /href="\/full\/manifest\.webmanifest"/.test(page) && (m => m.start_url === '/app/?full=1#home' && m.display === 'standalone' && m.icons.every(i => fs.existsSync(path.join(ROOT, i.src.replace('/app/', '')))))(JSON.parse(fs.readFileSync(path.join(ROOT, 'full/manifest.webmanifest'), 'utf8'))) && !fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').includes('black-translucent'));
+  check('/full/ ตั้งโหมดเต็มจอ และเปิด /app/?full=1', /status-bar-style" content="black-translucent"/.test(page) && /href="\/full\/manifest\.webmanifest"/.test(page) && (m => m.start_url === '/app/?full=1#home' && m.display === 'standalone' && m.icons.every(i => fs.existsSync(path.join(ROOT, i.src.replace('/app/', '')))))(JSON.parse(fs.readFileSync(path.join(ROOT, 'full/manifest.webmanifest'), 'utf8'))));
+  check('แอปและหน้าแนะนำตั้งโหมดเต็มจอเอง (0.99.44)', ['index.html', 'landing.html'].every(f => fs.readFileSync(path.join(ROOT, f), 'utf8').split('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">').length === 2));
   const browser = require('./fake-login.cjs').autoSignIn(await chromium.launch());
   await Promise.all(['dark', 'light'].map(async th => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'th-TH', serviceWorkers: 'block' });
@@ -39,8 +40,17 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     await see('room', '.rm2-c'); check(`${th} ห้อง: รูปปกถึงขอบบนสุด`, await p.evaluate(() => document.querySelector('.rm2-ph').getBoundingClientRect().top <= 0));
     await p.evaluate(() => { location.hash = '#/me'; }); await wait(900); await see('me', '#page button');
     await p.evaluate(async () => { location.hash = '#/home'; const st = window.__sabaii, bl = await (await fetch('assets/klang/cover-class.jpg')).blob(); await st.addTasks([{ title: 'งานรูป', type: 'homework', due_date: '2027-01-01' }]); const t = st.state.tasks.find(t => t.title === 'งานรูป'); await st.addAttachment(t.id, { kind: 'image', blob: bl, mime_type: 'image/jpeg', size: bl.size }); window.__ui.openNotes(t.id); }); await wait(1300); await see('note', '#note-back');
-    await p.evaluate(() => localStorage.removeItem('sabaii.full')); await p.goto('http://sabaii.test/?x=2#/me/set'); await p.waitForSelector('.mfoot'); await wait(2500);
-    check(`${th}: ไอคอนปกติไม่มีโหมดนี้`, await meta() === '' && !/เต็มจอ/.test(await foot()), await foot());
+    // 0.99.44 ไอคอนที่เพิ่มจาก /app/ ตรง ๆ ก็เต็มจอ
+    const cdp = await ctx.newCDPSession(p), inset = top => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, bottom: 34, bottomMax: 34 } });
+    const open = async n => { await p.goto(`http://sabaii.test/?x=${n}#/me/set`); await p.waitForSelector('.mfoot'); await wait(2500); };
+    const st = () => p.evaluate(() => ({ full: document.documentElement.classList.contains('full'), strip: !!document.getElementById('topbar-tone'), edge: document.documentElement.style.getPropertyValue('--edge') }));
+    const isF = o => o.full && !o.strip && !o.edge;
+    await p.evaluate(() => localStorage.removeItem('sabaii.full')); await open(2);
+    check(`${th}: ไอคอนปกติก็เต็มจอ`, await meta() === 'black-translucent' && isF(await st()) && /· เต็มจอ$/.test(await foot()), await foot());
+    await inset(0); await open(3); check(`${th}: iOS ไม่บอก inset แต่หน้าสูงเต็มเครื่อง = เต็มจอ`, isF(await st()), JSON.stringify(await st()));
+    await p.setViewportSize({ width: 390, height: 797 }); await open(4); const old = await st();
+    check(`${th}: ไอคอนเก่าที่ไอโฟนกันแถบเวลาไว้ = แถบสีเดิม`, !old.full && old.strip && !!old.edge && !/เต็มจอ/.test(await foot()), JSON.stringify(old));
+    await p.setViewportSize({ width: 390, height: 844 }); await wait(400); check(`${th}: รู้ทีหลังว่าเต็มจอ = ถอดแถบ`, isF(await st()), JSON.stringify(await st()));
     check(`${th}: ไม่มี error`, !er.length, er.join()); await ctx.close();
   }));
   await browser.close(); console.log(bad ? `\nตก ${bad} ข้อ` : '\nผ่านทั้งหมด'); process.exit(bad ? 1 : 0);

@@ -1,9 +1,6 @@
-// 0.99.41 ไอคอนเต็มจอ (/full/ → /app/?full=1): หน้าแอปต้องมี status-bar-style เองด้วย ไม่ใช่แค่หน้าที่กดเพิ่มไอคอน · จำไว้ในเครื่อง (ไอคอนแต่ละอันเก็บแยกกันบนไอโฟน)
-//   document.write = แท็กเข้าไปอยู่ในหัวหน้าเว็บระหว่างอ่านหน้า เหมือนเขียนไว้ใน HTML
+// 0.99.44 โหมดเต็มจอของไอโฟนอยู่ใน index.html แล้ว (ทุกไอคอน) · ตรงนี้แค่จำว่าไอคอนนี้เพิ่มจาก /full/ ไว้บอกท้ายหน้าตั้งค่าว่าไอโฟนเปิดให้จริงไหม
 (function () {
-  if (navigator.standalone !== true) return;
-  var on = /[?&]full=1/.test(location.search); try { if (on) localStorage.setItem('sabaii.full', '1'); else on = localStorage.getItem('sabaii.full') === '1'; } catch (e) {}
-  if (on) document.write('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">');
+  if (navigator.standalone === true && /[?&]full=1/.test(location.search)) try { localStorage.setItem('sabaii.full', '1'); } catch (e) {}
 })();
 
 // มาจากหน้าแนะนำ (วงขาวขยายเต็มจอ) → เริ่มด้วยพื้นขาวเดียวกัน แล้วค่อยจางเข้าแบบสอบถาม ไม่มีกระพริบ

@@ -33,7 +33,7 @@ const slideFirst = (e, then, ms = 300) => {
 };
 
 /** 0.99.41 ไอคอนที่เพิ่มจาก /full/: บอกท้ายหน้าตั้งค่าว่าไอโฟนเปิดเต็มจอให้จริงไหม (ไว้ดูจากภาพหน้าจอ) · ไอคอนปกติไม่ขึ้นอะไร */
-const fullNote = () => { let on = false; try { on = localStorage.getItem('sabaii.full') === '1'; } catch {} return !on ? '' : document.documentElement.classList.contains('full') ? ' · เต็มจอ' : ' · เต็มจอไม่ติด'; };
+const fullNote = () => { let on = false; try { on = localStorage.getItem('sabaii.full') === '1'; } catch {} return document.documentElement.classList.contains('full') ? ' · เต็มจอ' : on ? ' · เต็มจอไม่ติด' : ''; };
 export function meView(root, arg) {
   social.root = root;
   const s = S();
