@@ -30,6 +30,11 @@ SFX = { 'msg': (.55, lambda: join((0, tone(880, .25, 16, (1, .3))), (.07, tone(1
   'slam': (.85, lambda: np.tanh(1.8 * join((0, sweep(190, 48, .35) * env(int(.35 * SR), .001, 10)), (0, .6 * noise(.12, 500, 6000) * env(int(.12 * SR), .001, 30))))),
   'key': (.2, lambda: noise(.03, 1500 + rng.integers(900), 6500) * env(int(.03 * SR), .001, 110)), 'ding1': (.5, lambda: tone(1046.5, .7, 6, (1, .3, .1))), 'ding2': (.5, lambda: tone(1318.5, .7, 6, (1, .3, .1))), 'ding3': (.5, lambda: tone(1568, .9, 5, (1, .3, .1))),
   'win': (.4, lambda: join(*[(i * .06, tone(f, .7, 5, (1, .3))) for i, f in enumerate((783.99, 1046.5, 1318.5, 1568))])) }
+SFX.update({
+  'hit': (.6, lambda: np.tanh(1.6 * join((0, sweep(170, 50, .22) * env(int(.22 * SR), .001, 15)), (0, .45 * noise(.07, 1500, 9000) * env(int(.07 * SR), .001, 50))))),
+  'tick': (.22, lambda: tone(2100, .04, 90)), 'pop': (.5, lambda: sweep(380, 900, .07) * env(int(.07 * SR), .002, 20)),
+  'glitch': (.38, lambda: join(*[(i * .035, noise(.03, 400 + 900 * (i * 5 % 7), 9000) * (.5 + .5 * (i % 2))) for i in range(8)])),
+  'riser': (.35, lambda: noise(1.0, 800, 9000) * np.linspace(0, 1, SR) ** 2.5) })
 def put(t, x, g=1.0):
     i = int(t * SR); x = x[:max(0, len(mixb) - i)]; mixb[i:i + len(x)] += g * x
 def music(kind, a, b):
@@ -50,6 +55,25 @@ def music(kind, a, b):
             if i % 4 in (0, 3): P.append((x, .3 * tone(ba[c], .4, 5, (1, .5, .25))))
             if i % 4 in (0, 1, 3): P += [(x, .055 * tone(f, .45, 6, (1, .45, .25, .1))) for f in ch[c]]
             P.append((x + .0, .06 * tone(ch[c][(i * 3) % 4] * 2, .3, 10, (1, .2))))
+    if kind == 'm-drive':  # 808 หนัก แฮตรัว · ใต้เสียงเล่าเรื่อง
+        for i in range(n):
+            x = i * .25; k = i % 8
+            if k in (0, 3, 6): P += [(x, .6 * kick()), (x, .42 * np.tanh(2 * tone((49, 49, 58.27, 43.65)[i // 8 % 4], .6, 3.5, (1, .4, .2))))]
+            if k == 4: P.append((x, .36 * clap()))
+            P += [(x + j * .125, .1 * hat()) for j in range(2)] + ([(x + j * .0625, .07 * hat()) for j in range(4)] if k == 7 else [])
+            P.append((x, .07 * tone((392, 466.16, 587.33, 466.16, 392, 349.23, 466.16, 293.66)[k], .28, 9, (1, .5, .3, .2))))
+    if kind == 'm-air':  # โล่ง เหลือแพดกับติ๊กเบา ๆ
+        t = tt(L); P.append((0, .05 * sum(np.sin(2 * np.pi * f * t + np.sin(t * 3 + f)) for f in (98, 196, 233.08, 293.66)) * np.minimum(1, t * 2)))
+        P += [(i * .5, .12 * tone(1900, .03, 120)) for i in range(int(L / .5) + 1)]
+    if kind == 'm-lift':  # เมเจอร์ สว่าง
+        ch = [(233.08, 293.66, 349.23, 440), (261.63, 329.63, 392, 466.16), (220, 261.63, 349.23, 440), (293.66, 349.23, 440, 523.25)]; ba = (58.27, 65.41, 43.65, 73.42)
+        for i in range(n):
+            c = i // 8 % 4; x = i * .25; k = i % 8
+            if k in (0, 3, 6): P += [(x, .6 * kick()), (x, .36 * tone(ba[c], .5, 4, (1, .5, .2)))]
+            if k == 4: P.append((x, .34 * clap()))
+            P += [(x + j * .125, .09 * hat()) for j in range(2)]
+            if k in (0, 3, 6): P += [(x, .06 * tone(f, .6, 5, (1, .5, .3, .1))) for f in ch[c]]
+            P.append((x, .05 * tone(ch[c][i * 3 % 4] * 2, .3, 9, (1, .3))))
     x = join(*P)[:int(L * SR)]; f = int(.03 * SR); x[-f:] *= np.linspace(1, 0, f); return x
 for c in d['cues']:
     if c[1].startswith('m-'): put(c[0], music(c[1], c[0], c[2]))

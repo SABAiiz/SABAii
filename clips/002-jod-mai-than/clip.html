@@ -1,0 +1,118 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/collage.css">
+<style>
+.bub { position: absolute; background: var(--blue); color: #fff; font: 900 92px/1.2 Kanit; padding: 22px 48px 26px; border-radius: 70px 70px 16px 70px; white-space: nowrap; transform-origin: 100% 100%; }
+.bub.w { background: #fff; color: var(--ink); border-radius: 60px 60px 60px 14px; font-size: 62px; transform-origin: 0 100%; } .bub.b { font-size: 62px; }
+.tile { position: absolute; background: center/cover; border: 6px solid #fff; }
+.pw { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; border-radius: 40px; background: #fff; box-shadow: 0 0 0 9px #fff, 0 30px 70px rgba(5,10,30,.5); z-index: 6; } .pw img { width: 390px; height: 844px; border-radius: 34px; display: block; }
+.row { position: absolute; left: 60px; width: 900px; height: 194px; overflow: hidden; background: #fff; box-shadow: 0 24px 50px rgba(5,10,30,.4); border-radius: 34px; z-index: 8; } .row img { position: absolute; width: 1132px; }
+.circ { position: absolute; left: 510px; top: 1120px; width: 330px; height: 330px; margin: -165px; border-radius: 50%; background: #fff; display: grid; place-items: center; z-index: 6; } .circ img { width: 230px; border-radius: 50px; }
+.ul { position: absolute; height: 16px; background: var(--blue); transform-origin: 0 50%; z-index: 6; }
+.band > span { background: var(--b); padding: .06em .22em 0; } </style><body><div id="v"></div>
+<script type="module">
+import * as C from '/engine/collage.js';
+import { keys } from '/engine/lib.js';
+const { scene, txt, sticker, duo, strip, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, clamp, rnd, CUES } = C;
+const band = (e, b) => { e.classList.add('band'); e.style.setProperty('--b', b); return e; };
+const P = '/assets/landing/photos/', INK = '#0A1128', PAPER = '#EDF1F8', BLUE = '#0A6CF1', YEL = '#FFD23F', DARKGRID = 'rgba(10,17,40,.2)', cue = (s, ...t) => t.forEach(t => CUES.push([t, s]));
+
+// 1 · สิบวินาทีสุดท้าย ก่อนหมดคาบ
+scene(0, 2, INK, S => {
+  duo(S, P + 'board.jpg', '#2C62D6', { br: .75, pos: '42% 50%' });
+  const n = txt(S, 'n', '10', 40, 300, { size: 900, c: YEL, how: 'cut', snd: 0, z: 3 }).firstChild;
+  S.on(t => { const v = Math.max(0, 10 - Math.floor(t / .18)); n.textContent = String(v).padStart(2, '0'); });
+  for (let i = 0; i < 11; i++) cue('tick', i * .18);
+  sticker(S, 'img/teacher.webp', 500, 560, 640, { at: -1 });
+  band(txt(S, 'k', 'วินาทีสุดท้าย', 60, 1130, { w: 800, at: 0, how: 'cut', z: 6, snd: 'hit' }), INK);
+  band(txt(S, 'k', 'ก่อนหมดคาบ', 60, 1318, { w: 880, at: 1, c: INK, z: 6, rot: -2 }), YEL);
+});
+// 2 · ช่วงที่อันตรายที่สุดของวัน
+pixels(2, [YEL, INK, BLUE]);
+scene(2, 3.5, YEL, S => {
+  txt(S, 's', 'คือช่วงที่', 64, 300, { size: 84, c: INK, how: 'up' });
+  txt(S, 'k', 'อันตราย', 50, 380, { w: 900, c: INK, at: 2.25, snd: 'boom' });
+  txt(S, 's', 'ที่สุดของวัน', 560, 740, { size: 84, c: INK, at: 2.75, how: 'up' });
+  sticker(S, 'img/kid.webp', 110, 1010, 860, { at: 2.05 });
+}, { grid: DARKGRID });
+// 3 · สามวิชารัว ๆ
+[[3.5, INK, '#fff', YEL, 'ฟิสิกส์', 'ส่งพรุ่งนี้', 'แบบฝึกหัด 4.3', 'math.jpg', -1], [4.25, BLUE, '#fff', YEL, 'อังกฤษ', 'ส่งศุกร์', 'ท่องศัพท์ 20 คำ', 'notes.jpg', 1], [5, PAPER, INK, BLUE, 'คณิต', 'สอบจันทร์', 'สอบย่อยบท 3', 'sheet.jpg', -1]].forEach(([a, bg, c, c2, s1, s2, s3, img, d], i) => {
+  scene(a, a + .75, bg, S => {
+    txt(S, 'k', s1, 50, 230, { w: 890, c, snd: 'slam' });
+    strip(S, P + img, -30, 720, 1140, 430, { from: [1200 * d, 0], rot: -3 * d, seed: i * 40 });
+    txt(S, 's', s3, 64, 1190, { size: 68, c, at: a + .12, how: 'up', snd: 0 });
+    txt(S, 'k', s2, 60, 1270, { w: 860, c: c2, at: a + .28 });
+  }, { grid: i === 2 ? DARKGRID : undefined, push: .09 }); });
+flash(4.25); flash(5);
+// 4 · เดี๋ยวค่อยจด ×n
+scene(5.75, 8, BLUE, S => {
+  sticker(S, 'img/kid.webp', 60, 1050, 900, { at: 5.75 });
+  txt(S, 's', 'แล้วทุกคนก็พูดคำเดียวกัน', 64, 270, { size: 72, how: 'up' });
+  [[6.5, 400, 395, 0], [6.75, 90, 560, 0], [7, 380, 725, 0], [7.25, 40, 890, 0], [7.375, 330, 1050, 0], [7.5, 100, 1215, 0], [7.625, 420, 1370, 0], [7.75, 60, 1520, 0]].forEach(([at, x, y], i) => {
+    const e = el('bub', S.cam, 'เดี๋ยวค่อยจด'); e.style.cssText = `left:${x}px;top:${y}px;z-index:${7 + i};background:${i % 2 ? '#fff' : INK};color:${i % 2 ? INK : '#fff'}`; cue('pop', at);
+    S.on(t => { if (show(e, t >= at)) e.style.transform = `scale(${pop(prog(t, at, .3))}) rotate(${(i % 2 ? 1 : -1) * 3}deg)`; }); });
+});
+// 5 · เดี๋ยว ไม่เคยมาถึง (เงียบ)
+scene(8, 10, PAPER, S => {
+  txt(S, 'k', 'เดี๋ยว', 64, 560, { size: 210, c: INK, at: 8.05, how: 'up', snd: 'pop' });
+  txt(S, 'k', 'ไม่เคยมาถึง', 60, 850, { w: 880, c: BLUE, at: 8.75, how: 'slam', snd: 'boom' });
+  const u = el('ul', S.cam); u.style.cssText = 'left:60px;top:1100px;width:880px'; S.on(t => { u.style.transform = `scaleX(${out(prog(t, 9, .35))})`; });
+}, { grid: DARKGRID, push: .03 });
+// 6 · งานไปอยู่ไหน
+pixels(10, [INK, BLUE, '#fff'], 9);
+scene(10, 11, INK, S => { // แกลเลอรี
+  const F = ['chalk', 'board', 'notes', 'math', 'hands', 'sheet', 'study', 'sticky', 'desk'], wall = el('scene', S.cam); wall.style.background = 'none';
+  for (let i = 0; i < 40; i++) { const e = el('tile', wall), f = P + F[(i * 4 + (i / 5 | 0)) % 9] + '.jpg'; C.imgs.push(f); e.style.cssText = `left:${i % 5 * 216}px;top:${(i / 5 | 0) * 240}px;width:216px;height:240px;background-image:url(${f});background-position:${rnd(i) * 100}% ${rnd(i + 9) * 100}%;filter:grayscale(1) contrast(1.2) brightness(.62)`; S.on(t => show(e, t >= 10 + rnd(i + 3) * .45)); }
+  S.on(t => { wall.style.transform = `scale(${mix(2.1, 1, out(prog(t, 10, .8)))})`; });
+  txt(S, 's', 'มันไปอยู่ใน', 64, 690, { size: 84, how: 'up', at: 10.05 }); txt(S, 'k', 'แกลเลอรี', 50, 760, { w: 890, c: YEL, at: 10.3, snd: 'slam' });
+}, { grid: 0 });
+scene(11, 12, BLUE, S => { // แชท
+  const col = el('', S.cam), T = ['มีงานไรมั่ง', 'ใครจดไว้บ้าง', 'ส่งวันไหน', 'ถ่ายกระดานไว้มั้ย', '555555', 'หน้าไหนนะ', 'รอถามแป๊บ', 'เลื่อนขึ้นไปดู', 'ไม่เห็นมี', 'สรุปส่งไร'];
+  for (let i = 0; i < 26; i++) { const e = el('bub ' + (i % 3 === 1 ? 'b' : 'w'), col, T[i * 7 % 10]); e.style.top = i * 150 + 'px'; e.style[i % 3 === 1 ? 'right' : 'left'] = i % 3 === 1 ? '120px' : '60px'; if (i % 3 === 1) e.style.background = INK; }
+  S.on(t => { col.style.cssText = `position:absolute;inset:0;opacity:.32;transform:translateY(${-1900 * inOut(prog(t, 10.8, 1.3))}px)`; });
+  txt(S, 's', 'จมอยู่ใน', 64, 690, { size: 84, how: 'up' }); txt(S, 'k', 'แชท', 50, 740, { w: 880, c: YEL, at: 11.2, snd: 'slam' });
+}, { grid: 0 });
+flash(11); flash(12, INK);
+// 7 · 23:47 งานไร
+scene(12, 14.25, '#05070F', S => {
+  const n = txt(S, 'n', '23:47', 60, 560, { w: 890, at: 12.1, how: 'cut', snd: 'hit', end: 13 }); S.on(t => { n.style.opacity = Math.floor(t * 8) % 5 === 4 ? .55 : 1; });
+  txt(S, 's', 'แล้วก็โผล่มาอีกทีตอน', 64, 450, { size: 72, how: 'cut', end: 13, snd: 0 });
+  const b = el('bub', S.cam, 'งานไร'); b.style.cssText = `left:80px;top:690px;font-size:250px;padding:40px 90px 60px;border-radius:170px 170px 30px 170px;background:${BLUE}`; cue('boom', 13);
+  S.on(t => { if (show(b, t >= 13)) { const [x, y] = shake(t, 13, 30); b.style.transform = `translate(${x}px,${y}px) scale(${mix(1.7, 1, out(prog(t, 13, .22))) + .06 * prog(t, 13.2, 1)})`; } });
+}, { grid: 'rgba(255,255,255,.1)', push: 0 });
+// 8 · ใจความ
+scene(14.25, 17, YEL, S => {
+  txt(S, 's', 'เราไม่ได้', 64, 290, { size: 84, c: INK, how: 'up' }); const z = txt(S, 'k', 'ขี้เกียจ', 54, 370, { w: 800, c: INK, at: 14.5 });
+  const u = el('ul', S.cam); u.style.cssText = `left:30px;top:545px;width:880px;height:26px;background:${BLUE};z-index:7`; cue('scratch', 15); S.on(t => { u.style.transform = `rotate(-4deg) scaleX(${out(prog(t, 15, .22))})`; z.style.opacity = t > 15.1 ? .45 : 1; });
+  sticker(S, 'img/raise.webp', 500, 640, 590, { at: 14.35, from: [600, 200], z: 4 });
+  txt(S, 's', 'แค่จด', 64, 1020, { size: 110, c: INK, at: 15.5, how: 'up' }); txt(S, 'k', 'ไม่ทัน', 50, 1130, { w: 860, c: BLUE, at: 15.75, z: 8, snd: 'slam' });
+}, { grid: DARKGRID });
+// 9 · SABAii: ประโยคเดียว → 3 งาน (หน้าจอจริง)
+pixels(17, [BLUE, '#fff', INK], 21);
+let shots, src = {};
+scene(17, 19.75, INK, S => {
+  duo(S, P + 'study.jpg', '#1B49B8', { br: .6 });
+  band(txt(S, 's', 'พิมพ์แค่', 60, 150, { size: 72, how: 'cut', z: 9 }), INK); band(txt(S, 'k', 'ประโยคเดียว', 60, 235, { w: 880, c: INK, at: 17.25, z: 9, rot: -1.5 }), YEL);
+  const ph = el('pw', S.cam, '<img>'), im = ph.firstChild; for (let i = 0; i < 30; i++) cue('key', 17.45 + i * .067);
+  S.on(t => { const ty = shots.filter(s => s.kind === 'open' || s.kind === 'type'), k = Math.round(prog(t, 17.45, 2) * (ty.length - 1)), s = t > 19.5 ? shots.find(s => s.kind === 'typed') : ty[k]; im.src = src[s.file]; let a = 0; for (let i = -6; i <= 6; i++) { const q = ty[Math.round(prog(t + i * .05, 17.45, 2) * (ty.length - 1))]; a += q.input[1]; }
+    const z = 2.55, y = 740 - a / 13 * z + 900 * (1 - out(prog(t, 17, .4))); ph.style.transform = `translate(${510 - 195 * z}px,${y}px) scale(${z}) rotate(${-1.2 * Math.sin(prog(t, 17, 2.75) * 3)}deg)`; });
+  sticker(S, 'img/write.webp', 430, 1190, 640, { at: 17.35, from: [500, 500], z: 9 });
+}, { grid: 0 });
+scene(19.75, 22.5, BLUE, S => {
+  duo(S, P + 'notes.jpg', '#0A6CF1', { br: 1.15 });
+  txt(S, 's', 'แยกให้เป็น', 64, 170, { size: 72, how: 'up' }); txt(S, 'k', '3 งาน', 56, 225, { w: 780, c: YEL, at: 20, snd: 'slam' });
+  [20.4, 20.8, 21.2].forEach((at, i) => { const e = el('row', S.cam, '<img>'), im = e.firstChild; cue('ding' + (i + 1), at); e.style.top = 700 + i * 232 + 'px';
+    S.on(t => { const s = shots.find(s => s.kind === 'home1'); im.src = src[s.file]; im.style.cssText = `left:-68px;top:${-(524 + i * 67) * 2.9}px`; if (show(e, t >= at)) { const p = 1 - pop(prog(t, at, .45)); e.style.transform = `translate(${(i % 2 ? 1 : -1) * 1000 * p}px,0) rotate(${[-1.4, 1, -.8][i]}deg)`; } }); });
+}, { grid: 0 });
+flash(19.75, YEL);
+// 10 · จบ
+pixels(22.5, [YEL, BLUE, '#fff'], 33);
+scene(22.5, 26.5, BLUE, S => {
+  duo(S, P + 'hands.jpg', '#0A6CF1', { br: .95, pos: '60% 50%' });
+  txt(S, 'k', 'คาบหน้า', 60, 200, { w: 620, at: 22.6 }); txt(S, 'k', 'ไม่ต้อง<br>กลัวลืม', 56, 385, { size: 235, c: YEL, at: 23.1, snd: 'slam' });
+  const c = el('circ', S.cam, '<img src="/icon-512.png">'); c.style.top = '1190px'; cue('win', 24); S.on(t => { c.style.transform = `scale(${pop(prog(t, 24, .5))})`; });
+  const n = txt(S, 's', 'SABAii<br><span style="font-size:52px;font-weight:500">sabaii.app</span>', 60, 1370, { size: 92, at: 24.3, how: 'cut', snd: 0 }); n.style.width = '900px'; n.style.textAlign = 'center'; n.style.lineHeight = 1.05; n.firstChild.style.display = 'block';
+}, { grid: 'rgba(255,255,255,.22)' });
+
+window.CUES = CUES; CUES.push([0, 'm-drive', 8], [8, 'm-air', 10], [10, 'm-drive', 12], [12, 'm-night', 13], [14.25, 'm-air', 17], [16, 'riser'], [17, 'm-lift', 25.8]); // เพลง: ชื่อ เริ่ม–จบ
+window.ready = (async () => { shots = await (await fetch('/build/shots.json')).json(); await Promise.all(shots.map(async s => { const i = new Image(); i.src = '/build/app/' + s.file; await i.decode(); src[s.file] = i.src; })); await C.ready(); })();
+window.seek = async t => { C.seek(t); await Promise.all([...document.querySelectorAll('.pw img,.row img')].filter(i => i.offsetParent && i.src).map(i => i.decode())); };
+</script></body></html>

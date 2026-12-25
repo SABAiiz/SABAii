@@ -1,0 +1,45 @@
+import { clamp, prog, mix, out, inOut, pop, shake, el, show } from '/engine/lib.js';
+export const V = document.getElementById('v'), SC = [], CUES = [];
+export const rnd = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }; // สุ่มแบบได้ผลเดิมทุกเฟรม
+/** ฉาก: ตั้งแต่ a ถึง b · ในฉากใช้เวลา t ของทั้งคลิป */
+export function scene(a, b, bg, build, { grid = 'rgba(255,255,255,.28)', push = .05 } = {}) {
+  const sc = el('scene', V), cam = el('stage scene', sc); sc.style.setProperty('--bg', bg); cam.style.background = 'none'; const ups = []; const S = { sc, cam, a, b, on: f => ups.push(f) };
+  if (grid) { const g = el('grid', cam); g.style.setProperty('--gc', grid); for (const [x, y, w, h, d] of [[60, 0, 3, 1920, '180deg'], [960, 0, 3, 1920, '180deg'], [0, 250, 1080, 3, '90deg'], [0, 1500, 1080, 3, '90deg']]) { const i = document.createElement('i'); i.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;--a:${d}`; g.append(i); } }
+  build(S); SC.push(t => { if (!show(sc, t >= a && t < b)) return; const p = prog(t, a, b - a); cam.style.transform = `scale(${1 + push * p})`; cam.style.filter = ''; ups.forEach(f => f(t, p)); }); return S;
+}
+/** ตัวหนังสือ: w = ขยายให้กว้างพอดี px · how: slam (กระแทก) · up (โผล่จากใต้เส้น) · cut (มาเลย) */
+export function txt(S, cls, s, x, y, { w, size = 100, c = '#fff', at = S.a, end = 99, how = 'slam', rot = 0, z = 5, snd } = {}) {
+  const e = el(cls, S.cam, `<span style="display:inline-block">${s}</span>`), i = e.firstChild; Object.assign(e.style, { left: x + 'px', top: y + 'px', color: c, zIndex: z, fontSize: size + 'px' });
+  if (w) { fits.push(() => { e.style.fontSize = '100px'; const r = i.offsetWidth; e.style.fontSize = 100 * w / r + 'px'; }); }
+  if (snd !== 0) CUES.push([at, snd || (how === 'slam' ? 'hit' : 'tick')]);
+  S.on(t => { if (!show(e, t >= at && t < end)) return; const p = prog(t, at, .2), o = out(p);
+    if (how === 'slam') { e.style.transform = `rotate(${rot}deg) scale(${mix(1.45, 1, o)})`; e.style.filter = p < .7 ? `blur(${(1 - o) * 14}px)` : ''; }
+    else if (how === 'up') { e.style.clipPath = 'inset(-10% -5% 0 -5%)'; i.style.transform = `translateY(${(1 - out(prog(t, at, .28))) * 110}%)`; e.style.transform = `rotate(${rot}deg)`; } else e.style.transform = `rotate(${rot}deg)`; });
+  return e;
+}
+export const fits = [];
+/** สติกเกอร์ไดคัท: เด้งขึ้นจากล่าง แล้วโยกนิด ๆ ตลอด */
+export function sticker(S, src, x, y, w, { at = S.a, from = [0, 500], rot = 0, flip, z = 4 } = {}) {
+  const e = el('st', S.cam, `<img src="${src}" style="width:${w}px;display:block">`); Object.assign(e.style, { left: x + 'px', top: y + 'px', zIndex: z });
+  S.on(t => { if (!show(e, t >= at)) return; const p = 1 - pop(prog(t, at, .5)); e.style.transform = `translate(${from[0] * p}px,${from[1] * p}px) rotate(${rot + Math.round(t * 6) % 2 * .7}deg)${flip ? ' scaleX(-1)' : ''}`; }); return e;
+}
+/** รูปถ่ายเต็มจอย้อมสองสี · ซูมช้า ๆ */
+export function duo(S, src, c, { br = .9, pos = 'center', hard, zoom = [1.05, 1.18] } = {}) { const e = el('duo' + (hard ? ' sc' : ''), S.cam, '<i></i>'), i = e.firstChild; e.style.setProperty('--c', c); i.style.cssText = `background-image:url(${src});background-position:${pos};--br:${br}`; S.on((t, p) => i.style.transform = `scale(${mix(...zoom, p)})`); imgs.push(src); return e; }
+export const imgs = [];
+/** ขอบกระดาษฉีก (clip-path) */
+export const torn = (seed, amp = 2.4) => { const P = []; for (let i = 0; i <= 28; i++) P.push(`${i / 28 * 100}% ${rnd(seed + i) * amp}%`); for (let i = 28; i >= 0; i--) P.push(`${i / 28 * 100}% ${100 - rnd(seed + 50 + i) * amp}%`); return `polygon(${P.join(',')})`; };
+export function strip(S, src, x, y, w, h, { at = S.a, from = [-1100, 0], rot = 0, seed = 1, pos = 'center', filter = 'grayscale(1) contrast(1.25)', z = 3 } = {}) {
+  const e = el('ph', S.cam, `<div class="ph" style="inset:12px 0;clip-path:${torn(seed + 9)};background-image:url(${src});background-position:${pos};filter:${filter}"></div>`); Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', background: '#fff', clipPath: torn(seed), zIndex: z }); imgs.push(src);
+  S.on(t => { if (!show(e, t >= at)) return; const p = 1 - out(prog(t, at, .3)); e.style.transform = `translate(${from[0] * p}px,${from[1] * p}px) rotate(${rot}deg)`; }); return e;
+}
+/** เปลี่ยนฉากด้วยบล็อกพิกเซล รอบเวลา at */
+export function pixels(at, colors, seed = 3) { const E = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 6; x++) { const e = el('px', V); e.style.cssText = `left:${x * 180}px;top:${y * 192}px;background:${colors[Math.floor(rnd(seed + x * 7 + y * 31) * colors.length)]}`; E.push([e, rnd(seed + x + y * 13)]); } CUES.push([at - .12, 'glitch']); SC.push(t => E.forEach(([e, r]) => show(e, t > at - .16 + r * .13 && t < at + .03 + r * .16))); }
+/** แฟลชขาว/สี ตอนตัดฉาก */
+export const flash = (at, c = '#fff', d = .14) => { const e = el('scene', V); e.style.background = c; e.style.zIndex = 60; SC.push(t => { if (show(e, t >= at && t < at + d)) e.style.opacity = .9 * (1 - (t - at) / d); }); };
+export async function ready() {
+  await Promise.all(['900 20px Kanit', '20px Anton', '600 20px Anuphan', '700 20px Anuphan'].map(f => document.fonts.load(f, 'กA1'))); await document.fonts.ready;
+  await Promise.all([...[...document.images].map(i => i.src).filter(Boolean), ...imgs].map(s => { const i = new Image(); i.src = s; return i.decode(); }));
+  fits.forEach(f => f()); el('grain', V);
+}
+export const seek = t => { SC.forEach(f => f(t)); };
+export { clamp, prog, mix, out, inOut, pop, shake, el, show };
