@@ -41,14 +41,14 @@ test('sticky page headers have exactly the page colour in the dark, in every rul
   for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) for (const one of sel.split(',')) {
     if (!/\.(me3-sethead|pf-head|kl-head|pf-tabs)$/.test(one.trim())) continue;
     const bg = body.match(/background:\s*([^;]+)/)?.[1].trim(); if (!bg || bg === 'none') continue;
-    seen++; if (bg !== '#000000') bad.push(one.trim() + ' → ' + bg);
+    seen++; if (bg !== '#0D1015') bad.push(one.trim() + ' → ' + bg);
   }
   assert.ok(seen >= 4, 'header rules were found: ' + seen); assert.deepEqual(bad, []);
 });
 
 // 0.83 ธีมมืดจากธีมสว่าง
 test('the dark theme keeps the light theme\'s shape: page gradient, soft shadows, room colours', () => {
-  const css = buildSoft(); assert.match(css, /--app-bg-b: #000000;/); assert.match(css, /--app-bg-b: #000000/); assert.match(css, /\.rm2-ph:not\(\.has\)[^{]*\{ background: linear-gradient\(180deg, color-mix\(in oklab, var\(--tb/);
+  const css = buildSoft(); assert.match(css, /--app-bg-b: #0D1015;/); assert.match(css, /--app-bg-b: #0D1015/); assert.match(css, /\.rm2-ph:not\(\.has\)[^{]*\{ background: linear-gradient\(180deg, color-mix\(in oklab, var\(--tb/);
   assert.equal(css.match(/background(?:-color)?: #(?:13161D|1E2128|080A10)\b/g), null, 'no near-black block left over from the old dark theme'); assert.ok(!css.includes('--scene'));
 });
 test('fixes written for the near-black theme are lifted', () => {
@@ -83,7 +83,7 @@ test('light theme: a picked day that is today, a picked friend and the LINE labe
 });
 test('0.99 one tone for every grey: neutral greys take it at the same step, meaningful colours, pure white and kept areas do not', () => {
   const t = undefined; // TONE ที่ใช้จริง
-  assert.equal(tone('.a { background: #1C1C1E; }', t), '.a { background: #000000; }'); assert.match(tone('.a { background: rgba(28,28,30,0); }', t), /rgba\(0,0,0,0\)/); // ม่านไล่สีต้องจบที่สีพื้นเดียวกัน
+  assert.equal(tone('.a { background: #1C1C1E; }', t), '.a { background: #0D1015; }'); assert.match(tone('.a { background: rgba(28,28,30,0); }', t), /rgba\(13,16,21,0\)/); // ม่านไล่สีต้องจบที่สีพื้นเดียวกัน
   for (const same of ['.a { background: #0A6CF1; color: #fff; }', '.a { color: #FFFFFF; background: rgba(0,0,0,.6); }', '.viewer { background: #2C2C2E; }', '.a { --ink-l: #3A3A3C; }']) assert.equal(tone(same, t), same);
   assert.ok(!tone('body:not(.nt-night) .fstep { background: #38393A; }', t).includes('#38393A'), ':not(.kept) is an ordinary rule');
   const css = buildSoft(), page = css.match(/--app-bg-b: (#[0-9A-F]{6})/)[1]; assert.ok(readFileSync('src/arrive.js', 'utf8').includes(`dark ? '${page}'`), 'the bar above the page has the page colour ' + page);
@@ -102,15 +102,15 @@ test('0.99.2 the finish row of a task page keeps its own class: the share/edit r
 test('0.99.3 the desk around the device frame, its metal edge and the QR screen follow the same tone', () => {
   const css = buildSoft(), blue = x => parseInt(x.slice(5, 7), 16) - parseInt(x.slice(1, 3), 16);
   const desk = css.match(/html\.dv-on\[data-theme="dark"\] body \{ background: (#[0-9A-F]{6})/)[1], metal = css.match(/html\[data-theme="dark"\] \.dv \{[^}]*--metal-l: (#[0-9A-F]{6})/)[1], qr = css.match(/\.qr-full\.plain \.qr-bg \{ background: linear-gradient\(180deg, (#[0-9A-F]{6})/)[1];
-  for (const x of [desk, metal, qr]) assert.ok(blue(x) >= 0 && blue(x) < 8, 'navy left: ' + x); assert.equal(qr, '#000000');
+  for (const x of [desk, metal, qr]) assert.ok(blue(x) >= 0 && blue(x) <= 12, 'navy left: ' + x); assert.equal(qr, '#0D1015');
 });
 test('0.99.4 the task count of a calendar day sits on the corner: it never pushes the day number, and 10+ is not shown as 9', () => {
   const css = readFileSync('src/styles/app.css', 'utf8'), js = readFileSync('src/features/home.js', 'utf8');
   assert.match(css, /\.cal-d \.cal-n \{ position: absolute;/); assert.doesNotMatch(css, /\.cal-d\.has \{/); assert.match(js, /n > 9 \? '9\+' : String\(n\)/);
 });
 
-// 0.99.17 ธีมมืด = ดำสนิท (แทนกรมท่า)
-test('the dark theme is true black: cards lifted a step, no navy surface left over, one theme file only', () => {
-  const css = buildSoft(); assert.match(css, /\.rs-list \{ background: #171719/); assert.equal(css.match(/#(?:121624|252A38|373D4C)\b/g), null);
-  assert.match(readFileSync('src/arrive.js', 'utf8'), /dark \? '#000000'/); assert.ok(!readFileSync('sw.js', 'utf8').includes('black.css'));
+// 0.99.17 ธีมมืด = เกือบดำแบบ IG (แทนกรมท่า)
+test('the dark theme is near black: cards lifted a step, no navy surface left over, one theme file only', () => {
+  const css = buildSoft(); assert.match(css, /\.rs-list \{ background: #1C1F24/); assert.equal(css.match(/#(?:121624|252A38|373D4C)\b/g), null);
+  assert.match(readFileSync('src/arrive.js', 'utf8'), /dark \? '#0D1015'/); assert.ok(!readFileSync('sw.js', 'utf8').includes('black.css'));
 });

@@ -39,7 +39,7 @@ if (/[?&]from=landing/.test(location.search)) {
     root.dataset.theme = dark ? 'dark' : 'light';
     var css = document.getElementById('dark-css'), bar = document.querySelector('meta[name="theme-color"]');
     if (css) css.media = dark ? 'all' : 'not all';
-    if (bar) bar.content = splash ? '#FFFFFF' : dark ? '#000000' : '#FFFFFF';
+    if (bar) bar.content = splash ? '#FFFFFF' : dark ? '#0D1015' : '#FFFFFF';
     return v;
   }
   apply();
