@@ -641,8 +641,7 @@ html.arrive body::after { background: #1C1F24; }
 .accsync .dot.warn { background: #F4A340; }
 .list-btn.dangertext .lk { color: var(--error-f); }
 #login { background: #292D32; color: var(--ink-f); }
-.lg-card { background: #1C1F24; box-shadow: 0 1px 2px rgba(0,0,0,0.045), 0 18px 40px -24px rgba(0,0,0,0.27); }
-.lg-stack img { border: 4px solid #1C1F24; background: var(--surface-b); box-shadow: 0 10px 18px -10px rgba(0,0,0,0.495); }
+.lg-stack img { border: 5px solid #1C1F24; background: var(--surface-b); box-shadow: 0 16px 28px -14px rgba(0,0,0,0.45); }
 .lg-sub { color: var(--text-2-f); }
 .lg-btn { border: 0; background: var(--ink-b); color: #fff; box-shadow: 0 10px 22px -12px rgba(0,0,0,0.6); }
 .lg-btn:hover { background: #404349; }
@@ -651,13 +650,12 @@ html.arrive body::after { background: #1C1F24; }
 .lg-inapp { background: rgba(255,205,105,0.15); color: #E4BE80; }
 .lg-inapp .lg-btn { text-decoration: none; }
 .lg-err { color: var(--error-f); }
-.lg-foot { color: #ACADAF; }
-.lg-back { color: var(--text-2-f); text-decoration: underline; }
-.lg-btn.alt { background: #2F3338; color: var(--ink-f); box-shadow: none; }
-.lg-btn.alt:hover { background: #2F3338; }
+.lg-btn.alt { background: #1C1F24; color: var(--ink-f); box-shadow: inset 0 0 0 1.5px #2D3136; }
+.lg-btn.alt:hover { background: #292D32; }
 .lg-btn.alt .lg-ic { background: transparent; }
-.lg-btn.soon:hover { background: #2F3338; }
-.lg-soon { background: #393C42; color: var(--text-2-f); }
+@media (min-width: 600px) {
+.lg-card { background: #1C1F24; box-shadow: 0 1px 2px rgba(0,0,0,0.045), 0 24px 48px -28px rgba(0,0,0,0.27); }
+}
 .lg-in { border: 1.5px solid #2D3136; background: #1C1F24; color: var(--ink-f); }
 .lg-in:focus { outline: none; border-color: var(--ink-s); }
 .lg-note { color: var(--text-2-f); }
@@ -692,7 +690,6 @@ html.arrive body::after { background: #1C1F24; }
 .sk-sp.on b { background: var(--blue-b); }
 .sk-sp-add { border: 1.5px dashed #2D3136; color: var(--text-2-f); }
 .sk-sp-add:hover { border-color: var(--blue-s); color: var(--blue-f); }
-.lg-foot a { color: inherit; }
 .rm-row { border-bottom: 1px solid var(--border-s); }
 .rm-row:last-child { border-bottom: 0; }
 .rm-dot { background: var(--c); }
@@ -2016,8 +2013,6 @@ body:is(.nt-photo, .nt-night) .fstep button:active:not(:disabled) { background: 
 #nav.away { -webkit-backdrop-filter: none; backdrop-filter: none; }
 #nav a:not([aria-current="page"]) { color: #C5C7C9; }
 body { --n-urgent-b: #C9372C; --n-urgent-f: #FD8F80; --n-urgent-s: #C9372C; --n-urgent-l: #C9372C; --n-urgent: var(--n-urgent-b); --n-paper-sub-b: #53575D; --n-paper-sub-f: #AEAFB1; --n-paper-sub-s: #5A5D64; --n-paper-sub-l: #6A6B6D; --n-paper-sub: var(--n-paper-sub-f); }
-.lg-foot { color: #AEAFB1; }
-.lg-soon { color: #C5C7C9; }
 .ob-skip { color: #AEAFB1; }
 .ob-tile.add { color: #AEAFB1; }
 body.note-mode.nt-clean.focus-on .peek, body.note-mode.nt-book.focus-on .peek { color: #AEAFB1; }
@@ -3699,7 +3694,7 @@ html, body, html[data-theme="dark"], html[data-theme="dark"] body { background: 
 #page .phead.me3-sethead, #page .phead.pf-head, #page .kl-head, #wall .lb-top { background: #0D1015; } .pf-tabs, #page .pf-tabs { background: #0D1015; }
 .mscrim { background: rgba(0,0,0,.6); }
 #login, .ob { background: linear-gradient(180deg, #0D1015, #0D1015); }
-#login path[fill="#000"], #login path:not([fill]) { fill: #D0D2D4; }
+.lg-btn:not(.alt) .lg-ic { background: #fff; }
 /* 0.83.1 รายการในช่องเลือก (ชั้น · ประเภทงาน): เดิมพื้นขาว ตัวหนังสือขาว มองไม่เห็น → พื้นทึบเสมอ · บนคอมที่แต่งได้ = รายการขอบมน · มือถือใช้ตัวเลือกของเครื่อง */
 select option { background: #2A2D32; color: #F4F5F8; } select option:checked { background: #0A6CF1; color: #fff; }
 @supports (appearance: base-select) { @media (hover: hover) and (pointer: fine) {

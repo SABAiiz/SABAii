@@ -207,9 +207,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   // ----- เครื่อง C: เข้าด้วยอีเมล (รหัส 8 หลัก) -----
   const C = await newDevice(browser);
   await C.page.goto(BASE); await C.page.waitForSelector('#login');
-  check('หน้าเข้าสู่ระบบมีครบ 3 ทาง: Google · Apple · อีเมล', (await Promise.all(['#acc-google', '#acc-apple', '#acc-email'].map(s => C.page.locator(s).isVisible()))).every(Boolean));
-  check('ไม่มีปุ่ม Facebook', !(await C.page.locator('#acc-facebook').count()));
-  check('ปุ่ม Apple จางและกดไม่ได้ (ยังไม่เชื่อม)', await C.page.locator('#acc-apple').isDisabled());
+  check('หน้าเข้าสู่ระบบมี 2 ทาง: Google · อีเมล (ไม่มี Facebook/Apple/ข้อความเล็กท้ายหน้า)', JSON.stringify(await C.page.locator('.lg-choose button').evaluateAll(l => l.map(b => b.id))) === '["acc-google","acc-email"]' && !(await C.page.locator('.lg-foot, .lg-back').count()));
   await shot(C.page, 'acc-4-choices');
   await C.page.click('#acc-email');
   await C.page.fill('#acc-email-in', 'mind@'); await C.page.click('#acc-send');
