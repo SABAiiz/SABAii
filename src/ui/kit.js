@@ -43,6 +43,38 @@ export const put = (el, ...kids) => {
   }
   return el;
 };
+/** 0.99.26 วาดทับแบบแก้เฉพาะชิ้นที่เปลี่ยน: ชิ้นที่หน้าตาเหมือนเดิม = ใช้ชิ้นเดิมต่อ (รูปไม่กระพริบ แถวที่ปัดข้างไม่เด้งกลับ ช่องพิมพ์ไม่หลุด)
+ *  into = กล่องที่ลงไปเทียบลูกข้างในต่อ (กล่องพวกนี้ห้ามมีปุ่ม/ตัวฟังของตัวเอง) · นอกนั้นต่างแม้นิดเดียว = เปลี่ยนทั้งชิ้น
+ *  ชิ้นเดิมใช้ตัวฟังเดิม → ข้อมูลที่ตัวฟังถืออยู่ต้องเป็นชิ้นเดิมที่อัปเดตในที่ (ดู adopt ใน room.js) */
+export function patch(el, into, ...kids) {
+  const next = append(document.createElement('div'), kids), box = n => n.nodeType === 1 && n.matches(into);
+  const auto = n => n.nodeType === 1 && n.dataset.fk?.[0] === '§' && delete n.dataset.fk; // กุญแจที่ glide ใส่ให้เอง
+  const keyOf = n => n.nodeType !== 1 ? '#' : n.dataset.card || n.dataset.fk || n.localName + '.' + (n.classList[0] || '');
+  const walk = (old, fresh) => {
+    const was = [...old.childNodes], pool = new Map(); was.forEach(auto);
+    for (const n of was) { const k = keyOf(n); pool.has(k) ? pool.get(k).push(n) : pool.set(k, [n]); }
+    const out = [...fresh.childNodes].map(n => {
+      const same = pool.get(keyOf(n)) || [], i = same.findIndex(o => o.isEqualNode(n));
+      if (i >= 0) return same.splice(i, 1)[0];
+      const j = box(n) ? same.findIndex(box) : -1;
+      if (j >= 0) {
+        const o = same.splice(j, 1)[0];
+        if (!(o.classList.contains('swap') && n.classList.contains('swap'))) { // กำลังเล่นท่าอยู่ = ไม่แตะเวลาของท่า
+          for (const a of [...o.attributes]) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
+          for (const a of n.attributes) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+        }
+        walk(o, n); return o;
+      }
+      const o = same.shift(); if (o?.scrollLeft) n._sx = o.scrollLeft; // เปลี่ยนทั้งแถว = ยังอยู่ตรงที่ปัดไว้
+      return n;
+    });
+    const keep = new Set(out); for (const n of was) if (!keep.has(n)) n.remove();
+    let at = old.firstChild;
+    for (const n of out) { if (n === at) at = at.nextSibling; else old.insertBefore(n, at); if (n._sx) { n.scrollLeft = n._sx; delete n._sx; } }
+  };
+  walk(el, next);
+  return el;
+}
 export const $ = s => document.querySelector(s);
 
 const P = {
