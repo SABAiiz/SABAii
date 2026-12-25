@@ -4,7 +4,7 @@ import { withPhoto } from './avatar.js';
 import { app } from './shared.js';
 import { showLogin } from './login.js';
 import { disable as pushOff } from './notify.js';
-import { blockedSheet, ensureTerms } from './safety.js';
+import { blockedSheet } from './safety.js';
 import { unlinkWidgets } from './widget.js';
 
 const hhmm = iso => new Date(iso).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
@@ -37,7 +37,6 @@ export async function afterSignIn(u) {
     await wipeDevice();
     return;
   }
-  ensureTerms({ silent: true }); // เพิ่งกดเข้าสู่ระบบจากหน้าที่บอกข้อตกลงแล้ว
   toast(`เข้าสู่ระบบแล้ว · กำลังซิงก์งาน`);
   await app.sync.syncNow();
   const st = app.sync.status();
@@ -60,6 +59,8 @@ function accountModal() {
     h('button.btn.ghost.full', { id: 'acc-sync', onclick: () => app.sync.syncNow() }, h('span', { html: ic('cloud') }), ' ซิงก์ตอนนี้'),
     h('div.mlist',
       h('button.list-btn', { id: 'acc-blocks', onclick: () => { closeModal(); setTimeout(blockedSheet, 300); } }, h('span.mi', { html: ic('block') }), h('span.lk', 'คนที่บล็อก', h('small', 'ดูรายชื่อ · เลิกบล็อก'))),
+      h('a.list-btn', { id: 'acc-terms', href: '../terms/', target: '_blank', rel: 'noopener' }, h('span.mi', { html: ic('info') }), h('span.lk', 'ข้อตกลงการใช้งาน')),
+      h('a.list-btn', { id: 'acc-privacy', href: '../privacy/', target: '_blank', rel: 'noopener' }, h('span.mi', { html: ic('lock') }), h('span.lk', 'นโยบายความเป็นส่วนตัว')),
       h('button.list-btn', { id: 'acc-out', onclick: signOut }, h('span.mi', { html: ic('logout') }), h('span.lk', 'ออกจากระบบ', h('small', 'งานในเครื่องนี้จะถูกล้าง · ยังอยู่ในบัญชี'))),
       h('button.list-btn.dangertext', { id: 'acc-del', onclick: deleteAccount }, h('span.mi', { html: ic('trash') }), h('span.lk', 'ลบบัญชี', h('small', 'ลบบัญชี งาน รูป และข้อความแชททั้งหมดถาวร'))))) });
 }

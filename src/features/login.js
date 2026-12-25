@@ -2,8 +2,10 @@
 //   เจ้าของเลือกแบบ D + ปุ่มกรมท่าแบบ B จาก mockups/sabaii-login-variants.jpg:
 //   พื้นเทาอ่อน · โลโก้บน · กล่องขาวกลางจอ · รูปงานจริง 3 ใบโผล่เหนือกล่อง (คลี่ออกตอนเปิด) · ปุ่ม Google สีกรมท่า
 //   0.14.1: เพิ่ม Facebook · Apple · อีเมล (รหัสทางอีเมล) ใต้ปุ่ม Google
+//   0.99.34: เหลือ Google + อีเมล (เจ้าของสั่ง) · Facebook ออกเพราะแอปใน Meta ยัง Publish ไม่ได้ ติดยืนยันธุรกิจ · คนที่เคยใช้เข้าด้วยอีเมลเดิมได้
+//     มือถือ: รูปอยู่กลางจอ ปุ่มอยู่ล่างใกล้นิ้ว · จอกว้าง: กล่องขาวกลางจอ · ไม่มีข้อความเล็กท้ายหน้า (ข้อตกลง/ความเป็นส่วนตัวย้ายไปกล่องบัญชี)
 //   0.15.1: รหัสอีเมลรับ 6–8 หลัก (Supabase ตั้งความยาวได้ — ค่าตอนนี้ 8) · ครบ 8 ส่งเอง · 6–7 กดยืนยัน
-//   หน้าแนะนำ → "ลองใช้เลย" → หน้านี้ → Google/Facebook/Apple/อีเมล → แบบสอบถาม (ครั้งแรก) → แอป
+//   หน้าแนะนำ → "ลองใช้เลย" → หน้านี้ → Google/อีเมล → แบบสอบถาม (ครั้งแรก) → แอป
 //   หลุดจากระบบกลางทาง → หน้านี้ (แบบ "อีกครั้ง") ทับแอป ข้อมูลในเครื่องยังอยู่
 import { h, ic, busy, inlineCheck, floatLabel } from '../ui/kit.js';
 import { previewBlur, previewSrc } from '../ui/load-art.js';
@@ -15,14 +17,12 @@ const PHOTOS = ['board', 'notes', 'sticky'];
 /** กลับมาที่หน้าเดิมของแอป (ไม่เอา ?/# ไปด้วย) — ต้องอยู่ในรายการ Redirect URLs ของ Supabase */
 export const returnUrl = () => location.origin + location.pathname;
 
-const FB_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9V12h3.4l-.5 3.5h-2.9v8.4A12 12 0 0 0 24 12z"/></svg>';
-const APPLE_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M16.4 12.7c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg>';
 const MAIL_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const REVIEW_EMAIL = 'play-review@sabaii.app'; // บัญชีผู้ตรวจของ Google Play (มีรหัสผ่าน) — ดู docs/google-play.md ข้อ 0.6
 
 /** เปิดหน้าเข้าสู่ระบบเต็มจอ · error = ข้อความจากรอบก่อน (กดยกเลิก ฯลฯ) · again = เคยเข้าแล้วแต่หลุด
-    4 ทาง (แบบหน้าเข้าสู่ระบบของ fastwork): Google (ปุ่มหลักสีกรมท่า) · Facebook · Apple · อีเมล (รหัสทางอีเมล ไม่ต้องตั้งรหัสผ่าน) */
+    2 ทาง: Google (ปุ่มหลักสีกรมท่า) · อีเมล (รหัสทางอีเมล ไม่ต้องตั้งรหัสผ่าน) */
 export function showLogin(cloud, { error = '', again = false } = {}) {
   if (document.getElementById('login')) return;
   document.documentElement.classList.add('gated');
@@ -36,13 +36,9 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
   // ----- ปุ่มผู้ให้บริการ: ไปหน้าเลือกบัญชีของเขา แล้วเด้งกลับมาที่แอป -----
   const PROVIDERS = [
     ['google', 'Google', G_LOGO, inSocial ? 'lg-btn.alt' : 'lg-btn'], // ในแอป LINE/FB: Google ใช้ไม่ได้ → ปุ่มหลักคือ "เปิดใน Chrome / Safari"
-    ['facebook', 'Facebook', FB_LOGO, 'lg-btn.alt'],
-    ['apple', 'Apple', APPLE_LOGO, 'lg-btn.alt', true], // soon: ยังไม่ได้เชื่อม Apple — ปุ่มจาง กดไม่ได้ (เชื่อมแล้วลบ true ออก)
   ];
-  const oauthBtns = PROVIDERS.map(([id, name, logo, cls, soon]) => {
+  const oauthBtns = PROVIDERS.map(([id, name, logo, cls]) => {
     const label = h('span.lg-lbl', `เข้าด้วย ${name}`);
-    if (soon) return h('button.' + cls + '.soon', { id: 'acc-' + id, type: 'button', disabled: true, 'aria-disabled': 'true', title: 'เร็ว ๆ นี้' },
-      h('span.lg-ic', { html: logo }), label, h('span.lg-soon', 'เร็ว ๆ นี้'));
     const b = h('button.' + cls, { id: 'acc-' + id, type: 'button' }, h('span.lg-ic', { html: logo }), label);
     b.onclick = async () => {
       say('');
@@ -57,7 +53,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
     return b;
   });
   const mailBtn = h('button.lg-btn.alt', { id: 'acc-email', type: 'button' }, h('span.lg-ic', { html: MAIL_LOGO }), h('span.lg-lbl', 'เข้าด้วยอีเมล'));
-  const all = [...oauthBtns.filter(b => !b.classList.contains('soon')), mailBtn];
+  const all = [...oauthBtns, mailBtn];
   const reset = () => all.forEach(x => { x.disabled = false; x._reset?.(); });
   // กดย้อนกลับจากหน้าผู้ให้บริการ (หน้าเก่าจากแคชของเบราว์เซอร์) → ปุ่มต้องกดได้อีก
   addEventListener('pageshow', reset);
@@ -94,6 +90,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
     say(''); showPass(false);
     choose.hidden = which !== 'choose';
     mailBox.hidden = which === 'choose';
+    document.querySelector('#login .lg-card')?.classList.toggle('typing', which !== 'choose'); // มือถือ: เก็บรูป เลื่อนช่องขึ้นบน ไม่ให้แป้นพิมพ์บัง
     stepEmail.hidden = which !== 'email';
     stepCode.hidden = which !== 'code';
     stepPass.hidden = which !== 'pass';
@@ -153,16 +150,13 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
     } catch (e2) { say(e2.message); busyBtn(passBtn, false, 'เข้าสู่ระบบ'); passIn.select(); }
   };
 
-  const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone || isNative;
   document.body.append(h('div', { id: 'login', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lg-title' },
     h('header.lg-top', h('img', { src: 'icon-192.png', alt: '', width: 26, height: 26 }), h('span', 'SABAii')),
     h('main.lg-card',
-      h('div.lg-stack', { 'aria-hidden': 'true' }, PHOTOS.map((name, i) => h('img', { src: previewSrc(name), alt: '', width: 66, height: 66, decoding: 'async', style: { '--i': i, backgroundImage: previewBlur(name) } }))),
+      h('div.lg-stack', { 'aria-hidden': 'true' }, PHOTOS.map((name, i) => h('img', { src: previewSrc(name), alt: '', width: 112, height: 112, decoding: 'async', style: { '--i': i, backgroundImage: previewBlur(name) } }))),
       h('h1', { id: 'lg-title' }, again ? 'เข้าสู่ระบบอีกครั้ง' : 'ยินดีต้อนรับสู่ SABAii'),
       h('p.lg-sub', again ? ['งานในเครื่องนี้ยังอยู่ครบ', h('br'), 'แค่ยืนยันว่าเป็นคุณ'] : ['เข้าสู่ระบบเพื่อเก็บงานไว้ในบัญชี', h('br'), 'เปิดได้ทุกเครื่อง']),
-      inAppNote, choose, mailBox, err,
-      h('p.lg-foot', 'ไม่ต้องตั้งรหัสผ่าน · เมื่อเข้าสู่ระบบ คุณยอมรับ', ' ', h('a', { href: '../terms/' }, 'ข้อตกลงการใช้งาน'), ' และ ', h('a', { href: '../privacy/' }, 'นโยบายความเป็นส่วนตัว'))),
-    inApp ? h('span.lg-space') : h('a.lg-back', { href: '../' }, 'ดู SABAii ก่อน')));
+      h('div.lg-act', inAppNote, choose, mailBox, err))));
 }
 
 export function hideLogin() {

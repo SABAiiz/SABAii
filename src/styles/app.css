@@ -1537,21 +1537,23 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 #login { --ui: "Anuphan", "Thonburi", "Leelawadee UI", Tahoma, sans-serif; --ez: cubic-bezier(.2,.8,.2,1);
   position: fixed; inset: 0; z-index: 1000; overflow-y: auto; display: flex; flex-direction: column; align-items: center;
   padding: max(26px, var(--safe-t)) 18px max(22px, var(--safe-b)); background: #F4F5F8; color: var(--ink); font-family: var(--ui); }
-.lg-top { display: flex; align-items: center; gap: 8px; margin-bottom: 92px; font: 700 17px/1 var(--ui); }
-.lg-top img { border-radius: 7px; }
-.lg-card { width: 100%; max-width: 400px; margin: auto 0; padding: 30px 22px 22px; background: #fff; border-radius: 22px; text-align: center;
-  box-shadow: 0 1px 2px rgba(11,27,77,.05), 0 18px 40px -24px rgba(11,27,77,.3); }
-/* รูปงาน 3 ใบโผล่เหนือกล่อง — ตอนเปิดคลี่ออกจากกองเดียว (การเคลื่อนไหวเดียวของหน้า) */
-.lg-stack { display: flex; justify-content: center; margin: -66px 0 20px; }
-.lg-stack img { width: 66px; height: 66px; object-fit: cover; border-radius: 18px; border: 4px solid #fff; background: var(--surface);
-  box-shadow: 0 10px 18px -10px rgba(11,27,77,.55); animation: lg-fan .8s var(--ez) both; animation-delay: calc(.08s + var(--i) * 60ms); }
-.lg-stack img:nth-child(1) { --t: 14px; --r: -9deg; rotate: var(--r); margin-right: -14px; }
-.lg-stack img:nth-child(2) { --t: 0px; --r: 0deg; z-index: 1; translate: 0 -8px; }
-.lg-stack img:nth-child(3) { --t: -14px; --r: 9deg; rotate: var(--r); margin-left: -14px; }
+.lg-top { display: flex; align-items: center; gap: 10px; font: 700 20px/1 var(--ui); }
+.lg-top img { width: 32px; height: 32px; border-radius: 9px; }
+/* 0.99.34 มือถือ: ไม่มีกล่อง รูปอยู่กลางที่ว่าง ปุ่มอยู่ล่างสุดใกล้นิ้วโป้ง */
+.lg-card { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; max-width: 400px; text-align: center; }
+.lg-act { margin-top: 32px; }
+/* รูปงาน 3 ใบ — ตอนเปิดคลี่ออกจากกองเดียว (การเคลื่อนไหวเดียวของหน้า) */
+.lg-stack { flex: 1 0 auto; display: flex; justify-content: center; align-items: center; padding: 32px 0 28px; }
+.lg-stack img { width: 112px; height: 112px; object-fit: cover; border-radius: 28px; border: 5px solid #fff; background: var(--surface);
+  box-shadow: 0 16px 28px -14px rgba(11,27,77,.5); animation: lg-fan .8s var(--ez) both; animation-delay: calc(.08s + var(--i) * 60ms); }
+.lg-stack img:nth-child(1) { --t: 24px; --r: -9deg; rotate: var(--r); margin-right: -22px; }
+.lg-stack img:nth-child(2) { --t: 0px; --r: 0deg; z-index: 1; translate: 0 -14px; }
+.lg-stack img:nth-child(3) { --t: -24px; --r: 9deg; rotate: var(--r); margin-left: -22px; }
+.lg-card.typing .lg-stack { display: none; } .lg-card.typing { padding-top: 40px; }
 @keyframes lg-fan { from { opacity: 0; transform: translateX(var(--t)) translateY(14px) scale(.86); rotate: 0deg; } }
-.lg-card h1 { margin: 0; font: 700 26px/1.25 var(--ui); letter-spacing: -.01em; }
-.lg-sub { margin: 8px 0 22px; color: var(--text-2); font-size: 14.5px; line-height: 1.55; }
-.lg-btn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 20px; border: 0; border-radius: 999px;
+.lg-card h1 { margin: 0; font: 700 29px/1.25 var(--ui); letter-spacing: -.01em; text-wrap: balance; }
+.lg-sub { margin: 8px 0 0; color: var(--text-2); font-size: 16px; line-height: 1.55; }
+.lg-btn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 20px; border: 0; border-radius: 999px;
   background: var(--ink); color: #fff; font: 600 16px/1.3 var(--ui); cursor: pointer; box-shadow: 0 10px 22px -12px rgba(11,27,77,.7); transition: background .15s, transform .12s; }
 .lg-btn:hover { background: #16296A; } .lg-btn:active { transform: scale(var(--press-row)); } .lg-btn:disabled { opacity: .75; cursor: default; }
 .lg-btn:focus-visible { outline: 2.5px solid var(--blue); outline-offset: 3px; }
@@ -1559,21 +1561,22 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 .lg-ic svg { width: 18px; height: 18px; display: block; }
 .lg-inapp { margin: 0 0 14px; padding: 12px; border-radius: 14px; background: #FFF4D6; color: #6B4A00; font-size: 14px; line-height: 1.45; text-align: center; } .lg-inapp p { margin: 0 0 8px; } .lg-inapp .lg-btn { justify-content: center; text-decoration: none; }
 .lg-err { margin: 12px 0 0; color: var(--error); font-size: 14px; line-height: 1.45; } .lg-err:empty { display: none; }
-.lg-foot { margin: 14px 0 0; color: #626E88; font-size: 12.5px; line-height: 1.6; }
-.lg-back, .lg-space { margin-top: 32px; }
-.lg-back { color: var(--text-2); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .lg-stack img { animation: none; } }
-/* 0.14.1 ทางเข้าอื่น: Facebook · Apple · อีเมล — ปุ่มรองสีเทาอ่อน (แบบ fastwork) ใต้ปุ่ม Google สีกรมท่า */
-.lg-choose, .lg-form { display: grid; gap: 10px; }
+/* 0.14.1 ทางเข้าอื่น: อีเมล — ปุ่มรองสีขาวมีขอบ ใต้ปุ่ม Google สีกรมท่า */
+.lg-choose, .lg-form { display: grid; gap: 12px; }
 .lg-choose[hidden], .lg-mail[hidden], .lg-form[hidden] { display: none; }
-.lg-btn.alt { background: #EEF0F4; color: var(--ink); box-shadow: none; font-weight: 600; }
-.lg-btn.alt:hover { background: #E3E6EC; }
+.lg-btn.alt { background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px #D9DDE5; font-weight: 600; }
+.lg-btn.alt:hover { background: #F4F5F8; }
 .lg-btn.alt .lg-ic { background: transparent; }
 .lg-btn.alt .lg-ic svg { width: 20px; height: 20px; }
-/* ปุ่มที่ยังไม่เปิดใช้ (Apple) — จาง กดไม่ได้ มีป้าย "เร็ว ๆ นี้" */
-.lg-btn.soon, .lg-btn.soon:disabled { opacity: .45; cursor: not-allowed; }
-.lg-btn.soon:hover { background: #EEF0F4; } .lg-btn.soon:active { transform: none; }
-.lg-soon { padding: 3px 8px; border-radius: 999px; background: #D9DDE5; color: var(--text-2); font: 600 11.5px/1 var(--ui); white-space: nowrap; }
+/* จอกว้าง (แท็บเล็ต/คอม): กล่องขาวกลางจอ */
+@media (min-width: 600px) {
+  .lg-card { flex: none; max-width: 432px; margin: auto; padding: 36px 36px 40px; background: #fff; border-radius: 28px; box-shadow: 0 1px 2px rgba(11,27,77,.05), 0 24px 48px -28px rgba(11,27,77,.3); }
+  .lg-stack { padding: 14px 0 28px; }
+  .lg-card.typing { padding-top: 36px; }
+}
+/* จอเตี้ย (แนวนอน/มือถือเล็ก): รูปเล็กลง ปุ่มไม่หลุดจอ */
+@media (max-height: 600px) { .lg-stack { padding: 20px 0 14px; } .lg-stack img { width: 72px; height: 72px; border-radius: 20px; } .lg-act { margin-top: 20px; } }
 .lg-in { width: 100%; min-height: 52px; padding: 0 18px; border: 1.5px solid #D9DDE5; border-radius: 14px; background: #fff; color: var(--ink);
   font: 500 16px var(--ui); text-align: center; }
 .lg-in:focus { outline: none; border-color: var(--ink); }
@@ -1649,7 +1652,6 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
 .sk-sp-add svg { width: 16px; height: 16px; }
 .sk-sp-add:hover { border-color: var(--blue); color: var(--blue); }
 .sk-opts[data-tool="shape"] { max-width: min(100%, 600px); }
-.lg-foot a { color: inherit; }
 
 /* 0.16.1 กล่องแจ้งเตือนใช้ฟอนต์เดียวกับหน้าฉัน (Anuphan) ไม่ใช่ Inter/Noto Looped ของกล่องทั่วไป */
 .nt-box, .nt-box .btn, .nt-box .flabel { font-family: var(--disp); }
@@ -4616,8 +4618,6 @@ body:is(.nt-photo, .nt-night) .fstep button:active:not(:disabled) { background: 
    ตรวจด้วยเครื่องที่ 390 กับ 846px: ความต่างสีตัวหนังสือกับพื้น (ต้อง ≥ 4.5:1) · ตัวหนังสือ < 12px · จุดกด < 44px */
 /* 1) ตัวหนังสือที่อ่านยาก — สีเดิมแค่เข้มขึ้นจนผ่านเกณฑ์ */
 body { --n-urgent: #C9372C; --n-paper-sub: #5E6B85; } /* "ส่งพรุ่งนี้" แดงบนขาว 4.0 → 5.1 · หัว "โน้ตของงานนี้" 2.7 → 5.0 (ธีมภาพ/กลางคืนมีค่าของตัวเอง) */
-.lg-foot { color: #5E6B85; }                            /* หน้าเข้าสู่ระบบ: บรรทัดท้าย 3.0 → 5.0 */
-.lg-soon { color: #3D4A6B; font-size: 12px; }           /* ป้าย "เร็ว ๆ นี้" 3.9 → 7 และไม่ต่ำกว่า 12px */
 .ob-skip { color: #5E6B85; }                            /* แบบสอบถามครั้งแรก: "ข้าม" 3.0 → 5.0 */
 .ob-tile.add { color: #5E6B85; }                        /* "+ วิชาอื่น" */
 body.note-mode.nt-clean.focus-on .peek, body.note-mode.nt-book.focus-on .peek { color: #5E6B85; } /* "ปัดขึ้น · วิชา" 3.2 → 5.0 */
@@ -4635,8 +4635,6 @@ body.note-mode.nt-clean.focus-on .peek, body.note-mode.nt-book.focus-on .peek { 
 button.sw { position: relative; }
 button.sw::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; } /* จุดสีวิชา 30 → 44 */
 .rm-sw::before { content: ""; position: absolute; inset: -8px -2px; }                    /* สวิตช์เปิด/ปิด 30 → 46 */
-.lg-foot a { padding: 14px 0; }                         /* ลิงก์ข้อตกลง/ความเป็นส่วนตัว (inline: พื้นที่กดสูงขึ้น บรรทัดไม่ขยับ) */
-.lg-back { display: inline-block; padding: 12px 10px; margin-top: 20px; }
 .tag { font-size: 12px; } /* ป้าย "ตัวอย่าง/ใหม่/ครู" ในรายการงาน 11 → 12px */
 
 /* ---- 0.53.23 โลโก้ห้อง = ปุ่มเปิดโปรไฟล์กลุ่ม · โปรไฟล์กลุ่ม · แชทแบบแอปแชท (เจ้าของ: "ให้โลโก้เป็นปุ่ม สร้างที่เปลี่ยนโปรไฟล์กลุ่ม · แชทให้คล้าย IG ทั้งหน้าตาและระบบ") ---- */
@@ -7224,7 +7222,6 @@ body.nt-photo .pane-note .fd-row.urgent .fd-tx span { color: #FFC9C2; }
 /* พื้นที่กด: ที่ตาเห็นเล็ก แตะได้กว้างขึ้น */
 .sh-chip, .pf-frow .pbtn { min-height: 40px; } .sk-pg { width: 40px; height: 40px; }
 .sk-sizes button, .rm-online { position: relative; } .sk-sizes button::after, .rm-online::after { content: ""; position: absolute; inset: -6px -1px; border-radius: 12px; }
-.lg-foot a { white-space: nowrap; }
 @media (max-width: 520px) { .sk-sizes { padding-left: 0; border-left: 0; } }
 .bk-head > span:empty { flex: 1; }
 body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } /* ตัวหนังสือโน้ตข้างหลังไม่ทะลุขึ้นมาปนกับป้าย */
