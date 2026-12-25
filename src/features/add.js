@@ -15,6 +15,7 @@ import { addDaysYMD, fromYMD, relDay, DOW_SHORT, MONTH_SHORT } from '../domain/d
 import { targetRow, sendToRoom, shareExisting } from './share.js';
 import { aiReady, aiDrafts } from './ai.js';
 import { timeField, pickDate } from './pickers.js';
+import { edgesOf } from '../domain/tone.js';
 
 const typeOptions = sel => Object.entries(TYPES).map(([k, v]) => h('option', { value: k, selected: k === sel }, v));
 
@@ -506,10 +507,20 @@ export function editTask(id) {
 /** ภาพย่อโน้ตแบบ Canva: วาดโน้ตจริงขนาดเต็ม (กว้าง 300) แล้วย่อทั้งแผ่น */
 const MINI_W = 300;
 /** การ์ดโน้ต 1 ใบ · ใช้กับ notes.map(noteEl) ได้ตรง ๆ (all = โน้ตทั้งหมดของงาน → ป้ายบอก "1/3") */
+/** 0.99.37 สีขอบของรูป อ่านครั้งเดียวต่อรูป (อ่านไม่ได้ = null → ใช้พื้นเบลอเดิม) */
+const edges = new Map();
+function photoEdges(img) {
+  const k = img.dataset.key || img.src; if (edges.has(k)) return edges.get(k);
+  let e = null;
+  try { const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, 48, 48); e = edgesOf(x.getImageData(0, 0, 48, 48).data, 48); } catch {}
+  if (edges.size > 200) edges.clear(); edges.set(k, e); return e;
+}
 /** สัดส่วนจริงของรูป → กล่องรูป (ไอแพดใช้คิดความกว้าง) · .rd = วางเสร็จแล้ว ค่อยให้ความกว้างขยับแบบมีท่า */
 export function fitPhoto(img) {
   const box = img.closest('.nph'); if (!box || !img.naturalWidth) return;
   box.style.setProperty('--ar', (img.naturalWidth / img.naturalHeight).toFixed(4));
+  const it = box.closest('.nitem.photo'), e = it && !it.closest('.mini-in') && photoEdges(img);
+  if (e) { for (const k of ['top', 'bottom', 'edge']) it.style.setProperty('--e-' + k, e[k]); it.classList.add('ed'); it.classList.toggle('flat', e.flat); it.classList.toggle('light', e.light); }
   requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add('rd')));
 }
 export function noteEl(a, i = 0, all = null, eager = false) {

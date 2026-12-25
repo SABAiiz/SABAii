@@ -38,7 +38,7 @@
     function isDark(x, y) {
       var list = fr.contentDocument.elementsFromPoint(x, y), w = fr.contentWindow;
       for (var i = 0; i < list.length; i++) {
-        var e = list[i]; if (e.closest('.sk-stage, .sk-paper')) return !!e.closest('.sk')?.classList.contains('dark-paper'); if (/^(IMG|VIDEO|CANVAS)$/.test(e.tagName)) return true;
+        var e = list[i]; if (e.closest('.sk-stage, .sk-paper')) return !!e.closest('.sk')?.classList.contains('dark-paper'); if (e.closest('.nitem.light') || (e.tagName === 'IMG' && e.closest('.fhero') && e.ownerDocument.body.classList.contains('nv-ink'))) return false; if (/^(IMG|VIDEO|CANVAS)$/.test(e.tagName)) return true;
         for (var n = 0; n < 2; n++) { var c = w.getComputedStyle(e, n ? '::before' : null); if (n && c.content === 'none') continue; var g = c.backgroundImage, m = g === 'none' ? null : /url\(/.test(g) ? 0 : g.match(/rgba?\([^)]*\)/); if (m === 0) return true;
           var v = (m ? m[0] : c.backgroundColor).match(/[\d.]+/g); if (v && v.length >= 3 && /^rgb/.test(m ? m[0] : c.backgroundColor) && (v[3] === undefined || +v[3] > .5)) return .299 * v[0] + .587 * v[1] + .114 * v[2] < 140; }
       }

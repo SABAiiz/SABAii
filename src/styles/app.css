@@ -8330,3 +8330,19 @@ body.has-mini .bk-go { bottom: calc(160px + var(--safe-b)); } body.has-mini .net
 /* สมุด · หน้าวิชา: ป้ายวิชาทึบแบบหน้าแรก */
 .nb-card > .badge { position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 14px; } .nb-hit > .badge { width: 42px; height: 42px; } .sv-hero > .badge { width: 58px; height: 58px; border-radius: 18px; }
 #me-set, #me-set:active { background: #fff; box-shadow: var(--card-shadow); }
+
+/* ================= 0.99.37 ที่ว่างรอบรูปในหน้างาน = สีขอบของรูปเองต่อออกไป (เดิมรูปเดียวกันขยายแล้วเบลอ รูปที่มีพื้นหลังเลยเห็นรอยตัดเป็นเส้น) =================
+   --e-top/--e-bottom/--e-edge มาจาก edgesOf · แถบเลื่อนไปกับรูป (อยู่ใน .nph) · รูปถ่ายที่ขอบไม่เรียบ จางขอบ 28px เข้าหาแถบ
+   ไอแพดรูปแคบกว่าจอ: ขอบสีเดียว = เติมรอบด้าน · รูปถ่าย = พื้นเบลอเดิม · สีมืดคู่กันอยู่ใน dark-black.css */
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.flat .nblur, html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.ed .nblur { inset: 0; filter: none; background: color-mix(in srgb, var(--e-edge) 58%, #000); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.light.flat .nblur, html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.light.ed .nblur { background: color-mix(in srgb, var(--e-edge) 10%, #fff); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.light::after { background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.84) 62%, rgba(255,255,255,0)); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.flat .nph { background: var(--e-edge); box-shadow: 0 0 0 200vmax var(--e-edge); }
+html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.ed .nph::before, html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.ed .nph::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; height: 100vh; pointer-events: none; }
+html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.ed .nph::before { bottom: calc(100% - 28px); background: var(--e-top); }
+html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.ed .nph::after { top: calc(100% - 28px); background: var(--e-bottom); }
+html:not([data-size="tablet"]) body.focus-on.nt-clean.nv-a #stage .nitem.photo.ed:not(.flat) .nph img { -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+body.note-mode.nv-ink #note-ui#note-ui #note-share { color: #45415F; }
+html[data-size="tablet"] body.focus-on.nt-clean.nv-a #stage .nitem.photo.light:not(.flat) .nblur { filter: blur(34px); }
+body.focus-on.nt-clean.nv-a #stage .nitem.photo.light :is(.ntag, .nexp) { background: rgba(14,16,24,.68); }
+body.note-mode.focus-on.nv-ink #sheet.detail.hero .grab i { background: rgba(11,27,77,.38); box-shadow: none; }
