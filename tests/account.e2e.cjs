@@ -207,7 +207,8 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   // ----- เครื่อง C: เข้าด้วยอีเมล (รหัส 8 หลัก) -----
   const C = await newDevice(browser);
   await C.page.goto(BASE); await C.page.waitForSelector('#login');
-  check('หน้าเข้าสู่ระบบมีครบ 4 ทาง: Google · Facebook · Apple · อีเมล', (await Promise.all(['#acc-google', '#acc-facebook', '#acc-apple', '#acc-email'].map(s => C.page.locator(s).isVisible()))).every(Boolean));
+  check('หน้าเข้าสู่ระบบมีครบ 3 ทาง: Google · Apple · อีเมล', (await Promise.all(['#acc-google', '#acc-apple', '#acc-email'].map(s => C.page.locator(s).isVisible()))).every(Boolean));
+  check('ไม่มีปุ่ม Facebook', !(await C.page.locator('#acc-facebook').count()));
   check('ปุ่ม Apple จางและกดไม่ได้ (ยังไม่เชื่อม)', await C.page.locator('#acc-apple').isDisabled());
   await shot(C.page, 'acc-4-choices');
   await C.page.click('#acc-email');
@@ -234,15 +235,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   await C.page.waitForSelector('#onboard, #nav'); await wait(500);
   check('รหัสถูก → เปิดแอป (แบบสอบถามครั้งแรก) · จำบัญชีไว้', !(await C.page.locator('#login').count()) && await C.page.evaluate(() => JSON.parse(localStorage.getItem('sabaii-auth')).user.email === 'mind@school.ac.th'));
 
-  // ----- เครื่อง D: เข้าด้วย Facebook -----
-  const D = await newDevice(browser);
-  await D.page.goto(BASE); await D.page.waitForSelector('#login');
-  const fbBack = D.page.waitForEvent('framenavigated', { predicate: f => f === D.page.mainFrame() && /[?&]code=/.test(f.url()) });
-  await D.page.click('#acc-facebook'); await fbBack;
-  await D.page.waitForLoadState('load'); await D.page.waitForSelector('#onboard, #nav'); await wait(500);
-  check('Facebook → ไปหน้า authorize (provider=facebook) → กลับมาเข้าแอปได้', !(await D.page.locator('#login').count()) && await D.page.evaluate(() => !!localStorage.getItem('sabaii-auth')));
-
-  check('ไม่มี error ใน console', !A.errors.length && !B.errors.length && !C.errors.length && !D.errors.length, [...A.errors, ...B.errors, ...C.errors, ...D.errors].join(' | '));
+  check('ไม่มี error ใน console', !A.errors.length && !B.errors.length && !C.errors.length, [...A.errors, ...B.errors, ...C.errors].join(' | '));
   await browser.close();
   const ok = results.filter(Boolean).length;
   console.log(`\nรวม ${ok}/${results.length} ผ่าน`);
