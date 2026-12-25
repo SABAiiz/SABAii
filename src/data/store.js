@@ -343,9 +343,10 @@ export function createStore(db, { now = () => new Date() } = {}) {
 
   /** ส่งออกทุกอย่างเป็น JSON (รูปไม่รวม — บอกผู้ใช้ตรง ๆ) */
   function exportJSON() {
+    const { slip_bg, ...prefs } = state.prefs; // รูปพื้นหลังการ์ด (Blob) อยู่ในเครื่องเท่านั้น ใส่ใน JSON ไม่ได้
     return JSON.stringify({
       app: 'SABAii.com', version: 1, exported_at: iso(),
-      tasks: state.tasks, subjects: state.subjects, prefs: state.prefs,
+      tasks: state.tasks, subjects: state.subjects, prefs,
       notes: state.attachments.filter(a => a.kind === 'text' || a.kind === 'page').map(({ blob, ...a }) => a),
       books: state.books, pages: state.pages.map(({ body_base, head_base, body_revision, back, ...p }) => ({ ...p, imgs: [] })),
     }, null, 2);

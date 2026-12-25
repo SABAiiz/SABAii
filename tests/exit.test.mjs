@@ -9,7 +9,7 @@ test('going up or back counts as leaving; going deeper or switching tabs does no
   const r = ['#/room']; isExit('#/profile/f1', r); assert.equal(isExit('#/room', r), true);
 });
 test('the card picture stays on this device, and a day shows how many tasks are due', () => {
-  assert.match(read('src/data/sync.js'), /LOCAL_PREFS = new Set\(\['seeded', 'card_bg'\]\)/); assert.match(read('src/features/home.js'), /n > 9 \? '9\+' : String\(n\)/);
+  assert.match(read('src/data/sync.js'), /LOCAL_PREFS = new Set\(\['seeded', 'card_bg', 'slip_bg'\]\)/); assert.match(read('src/features/home.js'), /n > 9 \? '9\+' : String\(n\)/);
 });
 test('writing by hand never drops the end of a note that is too long', () => { assert.match(read('src/features/noteedit.js'), /await close\(\); if \(closed\) openSketch\(/); });
 test('every name main.js uses from kit.js is imported (a missing one kills the whole menu)', () => {

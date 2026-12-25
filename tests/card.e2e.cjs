@@ -1,0 +1,55 @@
+// 0.99.37 การ์ดงาน: 4 แบบ · กรอบ · พื้นหลัง (ที่มากับแอป/รูปตัวเอง) · ถึงใคร · จำค่า · บันทึกรูป (Playwright)
+//   node tests/card.e2e.cjs
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const ROOT = path.join(__dirname, '..'), BASE = 'http://sabaii.test/';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
+const results = [];
+const check = (name, ok, extra = '') => { results.push(!!ok); console.log(`${ok ? 'ผ่าน' : 'ตก  '}  ${name}${extra ? '  — ' + extra : ''}`); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+(async () => {
+  const browser = require('./fake-login.cjs').autoSignIn(await chromium.launch());
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
+  await ctx.route('http://sabaii.test/**', r => {
+    let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (f.endsWith('/')) f += 'index.html';
+    if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
+    r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+  });
+  const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(10000); page.on('pageerror', e => errors.push(e.message));
+  await page.goto(BASE + '#/home'); await page.waitForSelector('.tiles'); await wait(400);
+  if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(400); }
+  const [id, id2] = await page.evaluate(async () => { const s = window.__sabaii, a = await s.addTasks([{ title: 'กลับบ้าน', subject_name: 'ภาษาไทย', due_date: '2026-12-01', draft_key: 'c1' }, { title: 'อีกงาน', due_date: null, draft_key: 'c2' }]); await s.addAttachment(a[0].id, { kind: 'text', text: 'หน้า 20' }); return a.map(t => t.id); });
+  const open = async x => { await page.evaluate(x => import('./src/features/slip.js').then(m => m.openSlip(x)), x); await page.waitForFunction(() => document.querySelector('.slp-paper canvas')?.height > 400); await wait(500); };
+  const shut = async () => { await page.locator('.modal .mhead .iconbtn').click(); await wait(500); };
+  const tab = async n => { await page.locator('.slp-tabs button', { hasText: n }).click(); await wait(150); };
+  const print = () => page.evaluate(() => { const c = document.querySelector('.slp-paper canvas'), q = document.createElement('canvas'); q.width = q.height = 24; q.getContext('2d').drawImage(c, 0, 0, 24, 24); return c.height + ':' + q.toDataURL(); });
+  const look = x => page.evaluate(x => window.__sabaii.state.prefs.slip?.by?.[x], x);
+
+  await open(id);
+  check('เปิดครั้งแรก = จดหมาย', await page.locator('.slp-forms button[aria-pressed="true"]').innerText() === 'จดหมาย');
+  const seen = new Set([await print()]);
+  for (const f of ['บัตรเชิญ', 'แบบฟอร์ม', 'สลิป', 'จดหมาย']) { await page.locator('.slp-forms button', { hasText: f }).click(); await wait(600); seen.add(await print()); }
+  check('4 แบบ ได้รูปต่างกันจริง', seen.size === 4, String(seen.size));
+  const over = await page.evaluate(() => { const m = document.querySelector('.modal .mbody'); return m.scrollHeight - m.clientHeight; });
+  check('จอ 390×844: แบบ สี กรอบ เห็นครบไม่โดนปุ่มล่างบัง', over <= 1, String(over));
+  let was = await print(); await page.getByRole('button', { name: 'ขอบแสตมป์' }).click(); await wait(500); check('เปลี่ยนกรอบแล้วรูปเปลี่ยน', await print() !== was);
+
+  await tab('ข้อความ'); was = await print(); await page.fill('#slp-to', 'มายด์'); await wait(900); check('ใส่ "ถึง" แล้วขึ้นบนการ์ด', (await print()) !== was && (await look(id)).to === 'มายด์');
+
+  await tab('พื้นหลัง'); await page.getByRole('button', { name: 'ท้องฟ้า' }).click(); await wait(700); check('พื้นหลังฉาก', (await look(id)).bg === 'sky');
+  const pick = page.waitForEvent('filechooser'); await page.click('#slp-bg-add'); await (await pick).setFiles(path.join(ROOT, 'assets/klang/cover-class.jpg')); await wait(1600);
+  let v = await look(id); check('รูปตัวเอง: ใช้เป็นพื้นหลัง + ดึงสีจากรูป', v.bg.startsWith('me:') && v.c === 'photo' && /^#/.test(v.pc), JSON.stringify([v.bg, v.c, v.pc]));
+  check('รูปพื้นหลังไม่อยู่ในคิวซิงก์และไฟล์สำรอง', await page.evaluate(async () => (await import('./src/data/sync.js')).LOCAL_PREFS.has('slip_bg') && window.__sabaii.state.prefs.slip_bg.length === 1 && !('slip_bg' in JSON.parse(window.__sabaii.exportJSON()).prefs)));
+  was = await print(); await page.getByRole('button', { name: 'เบลอ', exact: true }).click(); await wait(800); check('เบลอพื้นหลังได้', await print() !== was);
+  const dl = page.waitForEvent('download'); await page.click('#slp-save'); const f = await dl, size = fs.statSync(await f.path()).size; check('บันทึกรูปได้ไฟล์ jpg', /\.jpg$/.test(f.suggestedFilename()) && size > 30000, `${f.suggestedFilename()} ${size}`);
+  await shut();
+
+  await open(id2); v = await page.evaluate(() => [document.querySelector('.slp-forms button[aria-pressed="true"]').innerText]); await tab('พื้นหลัง');
+  check('งานถัดไปใช้แบบกับพื้นหลังเดิม', v[0] === 'จดหมาย' && await page.locator('.slp-bg[aria-pressed="true"][aria-label^="รูปของเรา"]').count() === 1);
+  await tab('ข้อความ'); check('แต่ "ถึง" เริ่มว่าง', await page.inputValue('#slp-to') === '');
+  await tab('พื้นหลัง'); await page.getByRole('button', { name: 'ลบรูปนี้' }).click(); await wait(800); await shut();
+  await open(id); await tab('พื้นหลัง'); check('ลบรูปแล้ว งานเก่าที่ใช้รูปนั้นยังเปิดได้ (พื้นสีแทน)', await page.locator('.slp-bg img[src^="blob:"]').count() === 0 && (await print()).length > 50); await shut();
+  check('ไม่มี error', !errors.length, errors.join(' | '));
+  await browser.close(); console.log(`${results.filter(Boolean).length}/${results.length}`); process.exit(results.every(Boolean) ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });
