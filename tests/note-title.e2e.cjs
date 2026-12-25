@@ -1,4 +1,4 @@
-// 0.99.21 ชื่อโน้ตจากปุ่ม ＋ ในคลัง: ใส่รูปก่อนแล้วค่อยเขียนทีหลัง ชื่อต้องไม่ค้างว่า "โน้ตใหม่" (Playwright)
+// 0.99.23 ชื่อโน้ตจากปุ่ม ＋ ในคลัง: ใส่รูปก่อนแล้วค่อยเขียนทีหลัง ชื่อต้องไม่ค้างว่า "โน้ตใหม่" (Playwright)
 //   node tests/note-title.e2e.cjs
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');

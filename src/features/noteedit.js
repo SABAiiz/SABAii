@@ -36,7 +36,7 @@ export async function toggleLine(a, i) {
 const PHOTO_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8.5 5l1.3-2h4.4l1.3 2"/></svg>';
 const CK_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="2"/><path d="M4.8 7.6l1.4 1.4 2.4-2.6M14 7.5h7M3 16.5h7M14 16.5h7"/></svg>';
 
-/** 0.99.21 ชื่อที่แอปใส่ให้ชั่วคราว = ยังไม่ได้ตั้งชื่อ · เปิดเขียนรอบหลังยังตั้งหัวข้อ/ใช้บรรทัดแรกได้ (เดิมได้แค่ครั้งแรกที่เปิด) */
+/** 0.99.23 ชื่อที่แอปใส่ให้ชั่วคราว = ยังไม่ได้ตั้งชื่อ · เปิดเขียนรอบหลังยังตั้งหัวข้อ/ใช้บรรทัดแรกได้ (เดิมได้แค่ครั้งแรกที่เปิด) */
 const unnamedNote = t => String(t.draft_key || '').startsWith('note-') && ['โน้ตใหม่', 'โน้ตเขียนมือ'].includes(t.title);
 
 let open = null;
