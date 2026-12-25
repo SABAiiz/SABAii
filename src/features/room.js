@@ -397,7 +397,7 @@ function laneSwap() {
   const age = Date.now() - (rm.laneAt || 0);
   return age < LANE_MS && !matchMedia('(prefers-reduced-motion: reduce)').matches ? { cls: '.swap', style: { '--lane-d': -age + 'ms' }, age } : { cls: '', style: null };
 }
-/** 0.99.17 แถวเดียว: แถบสถานะเม็ดเล็ก + ปุ่มแว่นขยาย (กด = ช่องค้นหากับชิปวิชากางใต้แถว · กดปิด = ล้างตัวกรอง) */
+/** 0.99.18 แถวเดียว: แถบสถานะเม็ดเล็ก + ปุ่มแว่นขยาย (กด = ช่องค้นหากับชิปวิชากางใต้แถว · กดปิด = ล้างตัวกรอง) */
 const finding = () => !!(rm.find || rm.q || rm.subj);
 function laneBar(lanes, by, v) {
   const sw = laneSwap(), from = lanes.findIndex(([k]) => k === rm.laneFrom);

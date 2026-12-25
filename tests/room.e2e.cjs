@@ -375,7 +375,7 @@ async function main() {
   await tab('tasks');
   check('0.66 แถวงานมีวงติ๊ก "ฉันส่งแล้ว" (แทนวงแหวนทั้งห้อง)', await page.locator('.rm-card .rm-tick').count() > 0 && await page.locator('.rm-card .rm-tick.on').count() === 0);
   check('0.99.14 แถวงานไม่มีปุ่ม "+ ใส่งานฉัน" (อยู่ในหน้างานที่แตะเปิด)', await page.locator('.rm-card .rm-my.add').count() === 0);
-  check('0.99.17 ช่องค้นหากับชิปวิชาซ่อนไว้จนกดแว่นขยาย', await page.locator('#rm-q, .rm-fchip').count() === 0);
+  check('0.99.18 ช่องค้นหากับชิปวิชาซ่อนไว้จนกดแว่นขยาย', await page.locator('#rm-q, .rm-fchip').count() === 0);
   await page.click('.rm-findbtn'); await wait(300);
   await page.fill('#rm-q', 'สอบย่อย'); await wait(700);
   check('0.55 ค้นหางานในห้อง → เหลือแค่ที่ตรง', (await page.locator('.rm-cards .rm-card').count()) === 1 && (await page.locator('.rm-cards').innerText()).includes('สอบย่อยบทที่ 4') && await page.locator('#rm-q:focus').count() === 1);

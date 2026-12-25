@@ -1,9 +1,9 @@
-/* ==== ดำสนิท — ต่อท้าย black.css ด้วย scripts/dark-theme.mjs (buildBlack) · โทนสีอยู่ที่ BLACK ในสคริปต์ ไฟล์นี้มีเฉพาะจุดที่เปลี่ยน "รูปแบบ" ====
-   หลัก: บนดำสนิท การ์ดซ้อนการ์ดเห็นเป็นกล่องเทาเรียงกัน → ลดจำนวนกล่อง คั่นด้วยเส้นบาง ให้สีมาจากรูปและสีวิชา · เงามองไม่เห็นบนดำ ใช้ความสว่างแยกชั้นแทน */
+/* ==== พื้นเกือบดำ — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs (ไม่ผ่านการย้อมโทน สีในนี้คือสีจริง) · โทนสีอยู่ที่ TONE ในสคริปต์ ไฟล์นี้มีเฉพาะจุดที่เปลี่ยน "รูปแบบ" ====
+   หลัก: บนพื้นเกือบดำ การ์ดซ้อนการ์ดเห็นเป็นกล่องเทาเรียงกัน → ลดจำนวนกล่อง คั่นด้วยเส้นบาง ให้สีมาจากรูปและสีวิชา · เงามองไม่เห็นบนดำ ใช้ความสว่างแยกชั้นแทน */
 :root { --card-shadow-s: none; --card-shadow: none; --card-shadow-lift-s: none; --card-shadow-lift: none; --hair: rgba(255,255,255,.09); }
 /* หน้าฉัน: โปรไฟล์วางบนพื้นเลย (ใส่รูปพื้นหลังไว้ = ยังเป็นการ์ด) · สถิติ 4 กล่องเป็นแผ่นเดียว ไอคอนไม่มีกล่องรอง */
-.me6-pro:not(.has-bg) { background: none; } .me6-pro:not(.has-bg) .me5-av { box-shadow: none; } .me6-pro:not(.has-bg) .me6-avc::before { box-shadow: 0 0 0 3px #000; }
-.me6-st { gap: 0; border-radius: 22px; background: #171719; overflow: hidden; }
+.me6-pro:not(.has-bg) { background: none; } .me6-pro:not(.has-bg) .me5-av { box-shadow: none; } .me6-pro:not(.has-bg) .me6-avc::before { box-shadow: 0 0 0 3px #0D1015; }
+.me6-st { gap: 0; border-radius: 22px; background: #1C1F24; overflow: hidden; }
 .me6-st .me6-stat { border-radius: 0; background: none; box-shadow: none; }
 .me6-st .me6-stat:nth-child(even) { border-left: 1px solid var(--hair); } .me6-st .me6-stat:nth-child(n+3) { border-top: 1px solid var(--hair); }
 .me6-st .me6-stat:active { transform: none; background: rgba(255,255,255,.05); }

@@ -177,5 +177,5 @@ body.note-mode #sheet:has(.empty-note):not(.full) { background: #1E2128; } body.
 .ned-pen:first-of-type i, .ned-kb + .ned-pen i { background: #F2F5FF; } .ned-pen:nth-of-type(3) i { background: #6FB0FF; } .ned-pen:nth-of-type(4) i { background: #FF8A95; } .ned-pen:nth-of-type(5) i { background: #4ADE94; } .sk-ins-tpl b, .sk-ins-tabs button { color: #F2F5FA; } .sk-ins-tpl small, .sk-ins-tip { color: #C3CAD8; }
 /* ---- 0.90 ---- */
 .cal-d .cal-n { background: #0A6CF1; color: #fff; } .cal-d .cal-n.late { background: #D2352B; color: #fff; } .cal-d[aria-pressed="true"] .cal-n { background: #fff; color: #0A4FB8; } .cal-d[aria-pressed="true"] .cal-n.late { background: #fff; color: #B3261E; } .grab i { background: #A3A9B8; } .grab:hover i { background: #fff; } body:not(.note-mode) .grab i { background: #E4E8F1; } body:not(.note-mode) .grab:hover i { background: #fff; }
-/* ---- 0.99.17 แถบสถานะงานของห้อง: เม็ดที่เลือกต้องสว่างกว่าราง ---- */
+/* ---- 0.99.18 แถบสถานะงานของห้อง: เม็ดที่เลือกต้องสว่างกว่าราง ---- */
 body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.seg3.slim::before { background: rgba(255,255,255,.2); box-shadow: none; }
