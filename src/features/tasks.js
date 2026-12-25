@@ -1,7 +1,7 @@
 // หน้า "คลัง" (0.47) — แทนหน้า "งาน" เดิม · บอร์ด 2 คอลัมน์แบบ Pinterest ของ "งาน" ทุกชิ้น (รูปโน้ตจริงเป็นหน้าการ์ด)
 // เจ้าของ: "กลัวไม่รู้ว่าส่งหรือยัง · เอาอันที่ยังไม่ส่งขึ้นก่อน · ให้วันส่งอยู่ด้านบน" → ยังไม่ส่งเรียงใกล้สุดก่อน แบ่งหมวด เลยกำหนด/วันนี้/พรุ่งนี้… · ส่งแล้วอยู่ท้าย (จางลง + ✓) · ติ๊กส่งได้จากมุมการ์ดเลย
 // หน้าวิชา (subjectView) ยังอยู่ท้ายไฟล์เหมือนเดิม
-import { h, ic, emptyCard, put, toast, nameOf, subjIcon, NONE, openModal, closeModal, odo } from '../ui/kit.js';
+import { h, ic, emptyCard, badge, put, toast, nameOf, subjIcon, NONE, openModal, closeModal, odo } from '../ui/kit.js';
 import { openNoteEditor } from './noteedit.js';
 import { fromYMD, daysBetween, dueSortKey, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
 import { isLive, isExpired, TYPES, dueVerb, dueGroup, applyOrder, mergeOrder, moveId } from '../domain/tasks.js';
@@ -543,7 +543,7 @@ export function subjectView(root, id) {
   const exLabel = exam && (() => { const n = daysBetween(today(), exam.due_date); return n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : `${n} วัน`; })();
   put(root,
     h('div.phead', h('button.iconbtn', { 'aria-label': 'กลับสมุด', html: ic('back'), onclick: () => { location.hash = '#/notebook'; } })),
-    h('div.sv-hero', h('span.si-box.lg', { style: { '--c': s.color || '#69778F' }, html: subjIcon(s) }),
+    h('div.sv-hero', badge(s),
       h('div', h('small', sid ? 'วิชา' : 'งานที่ยังไม่ได้ระบุวิชา'), h('h1', s.name))),
     h('div.sv-stats',
       sid ? h('span', h('b', odo('sv-p' + sid, nPages)), 'หน้าโน้ต') : '',

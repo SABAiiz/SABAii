@@ -8315,3 +8315,15 @@ body.has-mini .bk-go { bottom: calc(160px + var(--safe-b)); } body.has-mini .net
 .nw-acts span { display: grid; } .nw-acts svg { width: 20px; height: 20px; } .nw-acts button:active { scale: .97; } .nw-try { min-height: 48px; padding: 0 16px; font: 600 15px/1.4 var(--disp); color: #55617F; }
 @media (prefers-reduced-motion: reduce) { .nw-acts button { transition: none; } }
 .pane-home .search > span { display: grid; place-items: center; line-height: 0; }
+
+/* ================= 0.99.35 เก็บรายละเอียด ================= */
+/* คลัง: ชื่อปกอยู่ล่างซ้ายบนเงาไล่ อ่านออกทุกรูป ไม่ทับหน้าคน · แถว "ล่าสุด/จากห้อง" ชิดแนวเดียวกับการ์ดอื่น */
+.hb-slide::before { content: ""; position: absolute; inset: 35% 0 0; background: linear-gradient(180deg, rgba(8,12,30,0), rgba(8,12,30,.78)); }
+.hb-ct { top: auto; bottom: 22px; left: 24px; right: 24px; transform: none; text-align: left; text-shadow: none; } .hb-ct small { font-size: 15px; opacity: .9; }
+.hb-rh { padding: 10px 8px 10px 12px; } .hb-strip { margin: 0 8px; border-radius: 22px; }
+/* หน้าฉัน: การ์ดเงานุ่มแบบเดียวกับหน้าอื่น (เดิมเส้นเทาหนา) · โน้ตตัวหนังสือขึ้นบรรทัดตามที่พิมพ์ */
+.me6-card, .me6-stat, .me6-stat:active { box-shadow: var(--card-shadow); } .me6-stat { border-radius: 20px; } .me6-pen, .me6-pen:active { background: #F1F4FA; box-shadow: none; }
+.me6-sj > i.tx { box-shadow: var(--card-shadow); } .me6-sj > i.tx span { white-space: pre-line; } .me4-sec + .nw { margin-top: 0; padding-bottom: 20px; }
+/* สมุด · หน้าวิชา: ป้ายวิชาทึบแบบหน้าแรก */
+.nb-card > .badge { position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 14px; } .nb-hit > .badge { width: 42px; height: 42px; } .sv-hero > .badge { width: 58px; height: 58px; border-radius: 18px; }
+#me-set, #me-set:active { background: #fff; box-shadow: var(--card-shadow); }

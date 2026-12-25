@@ -2,7 +2,7 @@
 // ภาพที่ใช้ตัดสินใจ: mockups/sabaii-notebook.jpg · mockups/sabaii-notebook-covers.jpg (เจ้าของเลือกแบบ B)
 // 0.11: วิชา = สมุด (แบบ ข ที่เจ้าของเลือก: การ์ดขาวเดิม + หน้าโน้ตจริงซ้อนโผล่มุมขวา · ป้ายสอบใกล้) · โปรเจกต์ของตัวเองเป็นการ์ดยาว · + เพิ่ม = วิชา/โปรเจกต์ใหม่
 // ภาพที่ใช้ตัดสินใจ: mockups/sabaii-notebook-subjects.jpg (แบบ ข + ข้อ 4–5)
-import { h, ic, put, subjIcon, nameOf, NONE } from '../ui/kit.js';
+import { h, ic, put, badge, nameOf, NONE } from '../ui/kit.js';
 import { isLive } from '../domain/tasks.js';
 import { app, S, subj, notesOf, visibleSubjects } from './shared.js';
 import { searchNotes as search } from '../domain/notebook.js';
@@ -30,7 +30,7 @@ function results(box) {
       }), hits.map(({ task: t, note: n }) => {
         const s = subj(t.subject_id);
         return h('button.nb-hit', { onclick: () => app.openNotes(t.id) },
-          h('span.si-box', { style: { '--c': s.color || '#69778F' }, html: subjIcon(s) }),
+          badge(s),
           h('span.tx', h('b', n ? snippet(n.text, nb.q) : t.title), h('small', [nameOf(s), n ? t.title : 'ชื่องาน'].filter(Boolean).join(' · '))));
       })]
     : h('p.empty-note', `ไม่เจอ "${nb.q.trim()}" ในโน้ต`));
@@ -61,7 +61,7 @@ export function notebookView(root) {
     const meta = b ? `${n} หน้า${open && !ex ? ` · ค้าง ${open}` : ''}` : open ? `ค้าง ${open} งาน` : s.id ? 'แตะเพื่อเริ่มจด' : '';
     return h('button.nb-card', { onclick: () => { app.svTab = 'notes'; location.hash = '#/subject/' + (s.id || 'none'); }, 'aria-label': `${s.name || name} · ${meta}${ex ? ' · ' + ex : ''}`, style: { '--c': s.color || '#69778F' } },
       peeks(b),
-      h('span.si-box', { html: subjIcon(s) }),
+      badge(s),
       h('b', name), ex ? h('small.ex', [ex, b ? `${n} หน้า` : ''].filter(Boolean).join(' · ')) : h('small', meta));
   }).filter(Boolean);
   cards.push(h('button.nb-add', { type: 'button', onclick: () => bookDialog(), 'aria-label': 'เพิ่มวิชาหรือโปรเจกต์' },
