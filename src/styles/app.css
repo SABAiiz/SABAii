@@ -8227,3 +8227,23 @@ html[data-size="tablet"] .rm-sec[class*="rs-"] > b { font-size: 18px; }
 .rm-group .rm-m, .rm-group .rm-m > span { font-size: 15px; line-height: 1.45; }
 .rm-group .rm-tick { width: 26px; height: 26px; border-width: 1.5px; }
 .rm-group .row > .rm-th { width: 52px; height: 52px; border-radius: 8px; }
+/* ================= 0.99.17 แท็บงานของห้อง: แถบสถานะเม็ดเล็กสีกลาง + ปุ่มแว่นขยาย แถวเดียว · แถวงานขนาดปกติของแอป (ชื่อ 15 · รายละเอียด 13) ================= */
+.rm-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+body .rm-lanes.seg3.slim { flex: 1; min-width: 0; margin: 0; padding: 3px; border-radius: 12px; background: #E6E9F2; box-shadow: none; --seg-on: #fff; }
+body .rm-lanes.seg3.slim::before { top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 9px; background: #fff; box-shadow: 0 1px 3px rgba(11,27,77,.14); }
+body .rm-lanes.seg3.slim button { min-height: 32px; padding: 0 4px; border-radius: 9px; font: 500 14px/20px var(--disp); color: #5E6B85; }
+body .rm-lanes.seg3.slim button[aria-selected="true"] { font-size: 14px; font-weight: 600; color: var(--ink); }
+body .rm-lanes.seg3.slim button::after { content: ""; display: block; position: absolute; inset: -6px 0; height: auto; background: none; }
+body .rm-lanes.seg3.slim button sup, body .rm-lanes.seg3.slim button[aria-selected="true"] sup { display: inline; min-width: 0; height: auto; padding: 0; background: none; color: #5E6B85; font: 500 13px/20px var(--disp); font-variant-numeric: tabular-nums; }
+.rm-findbtn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border-radius: 50%; color: #5E6B85; } .rm-findbtn svg { width: 20px; height: 20px; }
+.rm-bar + .rm-find { margin: 6px 0 8px; } .rm-bar + .rm-find .rm-search { height: 40px; border-radius: 12px; }
+.rm-bar ~ .rm-cards .rm-sec[class*="rs-"] { margin: 14px 0 -8px; } .rm-bar ~ .rm-cards > .rm-sec[class*="rs-"]:first-child { margin-top: 8px; }
+.rm-bar ~ .rm-cards .rm-sec[class*="rs-"] > b { font: 600 14px/1.4 var(--disp); }
+#page .rm-group .rm-card.row:not(.pending):not(.hidden) { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; min-height: 56px; padding: 9px 0; }
+#page .rm-group .rm-card.row.notick { grid-template-columns: minmax(0, 1fr) auto; }
+#page .rm-group .rm-card.row .rm-ct b { font: 500 15px/1.45 var(--disp); }
+.rm-group .rm-m, .rm-group .rm-m > span { font-size: 13px; }
+.rm-group .rm-tick { width: 22px; height: 22px; } .rm-group .rm-tick::before { inset: -11px; } .rm-group .rm-tick svg { width: 13px; height: 13px; }
+.rm-group .row > .rm-th { width: 40px; height: 40px; border-radius: 8px; }
+.rm-group > * + *::after { left: 34px; } .rm-group > .rm-card.notick + *::after { left: 0; }
+.rm-group .ch-talk { margin-left: 34px; }
