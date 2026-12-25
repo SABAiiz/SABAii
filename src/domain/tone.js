@@ -1,5 +1,5 @@
 // สีหลักของรูปโน้ต (โหมดลงมือทำ 0.17) — ใช้ทำพื้นไล่สีแบบหน้าปกเพลง
-// รับพิกเซล RGBA (รูปย่อเล็ก ๆ) → สีที่อ่านตัวหนังสือขาวบนพื้นได้ ("rgb(r, g, b)") · รูปขาวดำล้วน = null (ใช้สีวิชาแทน)
+// รับพิกเซล RGBA (รูปย่อเล็ก ๆ) → สีที่อ่านตัวหนังสือขาวบนพื้นได้ ("rgb(r, g, b)") · รูปขาวดำล้วน = null
 export function toneOf(px) {
   let r = 0, g = 0, b = 0, w = 0, n = 0;
   for (let i = 0; i < px.length; i += 4) {
@@ -16,6 +16,14 @@ export function toneOf(px) {
   const [h, s] = hsl(r / w, g / w, b / w);
   const [R, G, B] = rgb(h, Math.min(.62, Math.max(.32, s)), .38);
   return `rgb(${R}, ${G}, ${B})`;
+}
+/** 0.99.36 รูปที่แทบไม่มีสี (ชีท กระดาษ ลายเส้น) → เทาอมสีของรูปเอง · เดิมใช้สีวิชา กระดาษเทาเลยได้พื้นแดง */
+export function paperTone(px) {
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < px.length; i += 4) if (px[i + 3] >= 128) { r += px[i]; g += px[i + 1]; b += px[i + 2]; n++; }
+  if (!n) return null;
+  const [h, s] = hsl(r / n / 255, g / n / 255, b / n / 255);
+  return `rgb(${rgb(h, Math.min(.16, s), .38).join(', ')})`;
 }
 /** ผสมสี ("#rrggbb" หรือ "rgb(r, g, b)") ลงบนพื้น [r,g,b] ตามสัดส่วน k → "rgb(...)" · อ่านสีไม่ออก = null */
 export function mixTone(c, base, k) {

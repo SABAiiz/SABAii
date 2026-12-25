@@ -8,7 +8,7 @@ import { h, ic, emptyCard, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf,
 import { createBloom, bloomParts } from '../ui/bloom.js';
 import { daysBetween, awayText, monthGrid, MONTH_LONG, MONTH_SHORT, beYear } from '../domain/dates.js';
 import { focusElapsed, focusPlan, durText, isExpired } from '../domain/tasks.js';
-import { toneOf, mixTone } from '../domain/tone.js';
+import { toneOf, paperTone, mixTone } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
 import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -426,7 +426,7 @@ const tones = new Map(), toneReady = new Map();
 function photoTone(a) {
   if (!tones.has(a.id)) tones.set(a.id, new Promise(res => {
     const im = new Image();
-    im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 32, 32); res(toneOf(x.getImageData(0, 0, 32, 32).data)); } catch { res(null); } };
+    im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 32, 32); const d = x.getImageData(0, 0, 32, 32).data; res(toneOf(d) || paperTone(d)); } catch { res(null); } };
     im.onerror = () => res(null); im.src = urlOf(a, true);
   }).then(c => { toneReady.set(a.id, c); return c; }));
   return tones.get(a.id);
