@@ -1,6 +1,6 @@
 // หน้า "ฉัน" (0.9 · ยกระดับ 26 พ.ย.) — หัววงรุ้ง + ชื่อไล่สี + วันต่อเนื่อง · การ์ดกรมท่า (วง 7 วัน · กราฟ · ค้าง/ใกล้ส่ง/ถึงสอบ แตะได้)
 //   · ตั้งค่า (ไอคอนสี · สลับโหมดปุ่มพูดในแถว) · ข้อมูลของฉัน · "เร็ว ๆ นี้" เป็นการ์ดเล็ก · ท้ายหน้า = รุ่น + เกี่ยวกับ
-import { h, ic, icon, put, toast, popMenu, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe } from '../ui/kit.js';
+import { h, ic, put, toast, popMenu, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe } from '../ui/kit.js';
 import { isLive } from '../domain/tasks.js';
 import { SUBJECT_COLORS } from '../data/store.js';
 import { app, S, today, urlOf } from './shared.js';
@@ -137,12 +137,12 @@ export function meAvatar(a = avatarPref(), name = myName()) {
   if (a.src) { const img = h('img', { src: a.src, alt: '', referrerpolicy: 'no-referrer' }); img.onerror = () => img.remove(); el.append(img); }
   return el;
 }
-/** 0.59 ชั้น/ห้อง/เลขที่ + ชื่อจริง (prefs.school) — ไว้บอกตัวเองบนหน้าฉัน และคัดลอกเป็น "หัวงาน" ตอนตั้งชื่อไฟล์/เขียนหัวกระดาษส่งงาน */
+/** 0.59 ชั้น/ห้อง/เลขที่ + ชื่อจริง (prefs.school) — ชั้นขึ้นใต้ชื่อบนหน้าฉัน · ทั้งชุดคัดลอกเป็น "หัวงาน" ได้ในตั้งค่า ตอนตั้งชื่อไฟล์/เขียนหัวกระดาษส่งงาน */
 const schoolOf = (prefs = S().prefs) => (prefs.school && typeof prefs.school === 'object' ? prefs.school : {});
-const classLine = (sc = schoolOf()) => [sc.grade && sc.room ? `${sc.grade}/${sc.room}` : sc.grade || '', sc.no ? `เลขที่ ${sc.no}` : ''].filter(Boolean).join(' ');
+// ช่องห้องพิมพ์มาเป็น "4/16" ทั้งที่เลือก ม.4 แล้ว = ตัดเลขชั้นที่ซ้ำ (เดิมขึ้น ม.4/4/16)
+const roomOf = sc => { const g = String(sc.grade || '').replace(/\D/g, ''), r = String(sc.room || ''); return g && r.startsWith(g + '/') ? r.slice(g.length + 1) : r; };
+const classLine = (sc = schoolOf()) => [sc.grade && roomOf(sc) ? `${sc.grade}/${roomOf(sc)}` : sc.grade || '', sc.no ? `เลขที่ ${sc.no}` : ''].filter(Boolean).join(' ');
 const headLine = (sc = schoolOf()) => sc.full ? [sc.full, classLine(sc)].filter(Boolean).join(' ') : '';
-const TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-const since = iso => { const d = iso ? new Date(iso) : null; return d && !isNaN(d) ? `เริ่มจดกับ SABAii ${TH_MON[d.getMonth()]} ${String(d.getFullYear() + 543).slice(2)}` : ''; };
 
 /** 0.88 รูปพื้นหลังการ์ดหน้าฉัน (เจ้าของ: "ทำให้ใส่พื้นหลังตรงนี้ได้") · ย่อเหลือกว้าง 900 เก็บในเครื่องนี้เท่านั้น ไม่ขึ้นเซิร์ฟเวอร์ (LOCAL_PREFS) */
 async function cardBgOf(file) {
@@ -160,7 +160,7 @@ function pickCardBg() {
 const cardBgMenu = e => { const was = S().prefs.card_bg; if (!was) return pickCardBg(); popMenu({ at: e.currentTarget, title: 'พื้นหลังการ์ด', items: [['img', 'เปลี่ยนรูป', pickCardBg], ['trash', 'เอาพื้นหลังออก', async () => { await app.store.setPref('card_bg', null); toast('เอาพื้นหลังออกแล้ว', { label: 'เลิกทำ', run: () => app.store.setPref('card_bg', was) }); }, '.danger']] }); };
 
 function privateTop(pref) {
-  const name = myName(pref), sc = schoolOf(), cls = classLine(sc), head = headLine(sc);
+  const name = myName(pref), cls = classLine();
   const f = fireOf(), wk = weekMarks(), nb = notesBySubject(), rate = onTimeRate();
   const mine = S().tasks.filter(t => isLive(t) && t.source !== 'sample');
   const goSet = () => { meBack = true; location.hash = '#/me/set'; };
@@ -169,7 +169,6 @@ function privateTop(pref) {
   const onDays = wk.filter(d => d.on).length;
   const stat = (icon, tone, n, label, tip) => h('button.me6-stat' + (n === 0 || n === '–' ? '.zero' : ''), { onclick: tip ? () => toast(tip) : null, 'aria-label': `${label} ${n}` },
     h('i.me6-ic.' + tone, { html: ic(icon) }), h('span', h('b', String(n)), h('small', label)));
-  const copyHead = async e => { if (!await copyText(head, e.currentTarget.querySelector('em'))) toast(head); }; // คำว่า "คัดลอก" ในปุ่มเปลี่ยนเป็นติ๊ก · คัดลอกไม่ได้ = โชว์ให้จดเอง
   return [h('section.me5.me6',
     h('header.me5-top', h('h1', 'ฉัน'), h('button.me5-set', { id: 'me-set', onclick: goSet, 'aria-label': 'ตั้งค่า', html: ic('gear') })),
     h('div.me6-card.me6-pro' + (S().prefs.card_bg ? '.has-bg' : ''), { style: S().prefs.card_bg ? { '--cbg': `url("${S().prefs.card_bg}")` } : {} },
@@ -178,9 +177,7 @@ function privateTop(pref) {
       h('div.me6-avw', h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
         h('button.me6-avc', { id: 'me-pic', type: 'button', 'aria-label': 'เปลี่ยนรูปโปรไฟล์', html: ic('camera'), onclick: e => avatarMenu(e.currentTarget) })),
       h('b.me5-name' + (name ? '' : '.unset'), name || 'ยังไม่ตั้งชื่อเล่น'),
-      cls ? h('span.me6-cls', { html: ic('school') + `<span>${cls}</span>` }) : h('button.me6-cls.add', { onclick: goEdit }, '+ ใส่ชั้น ห้อง เลขที่ ชื่อจริง'),
-      h('small.me6-since', since(S().prefs.onboarded_at) ? since(S().prefs.onboarded_at) + ' · ' : '', icon('lock'), ' เห็นคนเดียว'),
-      head ? h('button.me6-head', { id: 'me-head', onclick: copyHead, 'aria-label': 'คัดลอกหัวงาน' }, h('span', h('small', 'หัวงาน'), h('b', head)), h('em', 'คัดลอก')) : ''),
+      cls ? h('span.me6-cls', cls) : h('button.me6-cls.add', { onclick: goEdit }, '+ ใส่ชั้น ห้อง เลขที่ ชื่อจริง')), // 0.99.16 ใต้ชื่อเหลือบรรทัดเดียว · คัดลอกหัวงานอยู่ในตั้งค่า
     h('h2.me5-h', 'สถิติ'),
     h('div.me6-st',
       stat('fire', 'or', f.n, 'ไฟติดกัน', `ไฟ = งานที่ส่งตรงเวลาติดกัน${f.n ? '' : ' · ส่งตรงเวลา 1 งานไฟก็ติด'}`),
