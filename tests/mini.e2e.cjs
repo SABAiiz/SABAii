@@ -60,7 +60,20 @@ const check = (name, ok, extra = '') => { results.push(!!ok); console.log((ok ? 
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(x, y) });
     for (let i = 1; i <= 8; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(x + dx * i / 8, y + dy * i / 8) }); await wait(16); }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await wait(900); };
-  await swipe(0, 24); check('ปัดลง → ไม่เปิด แถบยังอยู่', !(await noteMode()) && await on() === 1);
+  await swipe(0, 24); check('ปัดลงนิดเดียว → ไม่เปิด ไม่ปิด แถบเด้งกลับ', !(await noteMode()) && await on() === 1 && !(await T(id)).paused);
+  const undo = async () => { await page.locator('#toast button', { hasText: 'เลิกทำ' }).tap(); await wait(700); };
+  for (const [n, x, y] of [['ลง', 0, 70], ['ซ้าย', -115, 4], ['ขวา', 150, 4]]) {
+    await swipe(x, y); check(`ปัด${n} → แถบปิด เวลาพัก งานไม่หาย`, !(await on()) && !(await noteMode()) && (await T(id)).paused && (await T(id)).status === 'doing' && !(await page.evaluate(() => document.body.classList.contains('has-mini'))));
+    if (n === 'ลง') await shot(page, 'mini-6-closed');
+    await undo(); check(`ปัด${n} + เลิกทำ → แถบกลับที่เดิม เวลาเดินต่อ`, await on() === 1 && !(await T(id)).paused && (await gap())[0] >= 4 && await page.evaluate(() => getComputedStyle(document.getElementById('mini')).opacity === '1'));
+  }
+  await page.locator('#mini [aria-label="พัก"]').tap(); await wait(500); await swipe(0, 70);
+  check('พักอยู่แล้วปัดปิดได้', !(await on()) && (await T(id)).paused);
+  await page.reload(); await page.waitForSelector('#nav'); await wait(1500);
+  check('เปิดแอปใหม่ → ยังปิดอยู่', !(await on()) && (await T(id)).paused);
+  await page.evaluate(id => window.__ui.openNotes(id), id); await wait(800); await page.locator('.pane-note button', { hasText: 'ทำต่อ' }).first().tap(); await wait(500);
+  await page.evaluate(() => window.__ui.setSnap(2)); await wait(800);
+  check('กดทำต่อในหน้างาน → แถบกลับมา', await on() === 1 && !(await T(id)).paused);
   await swipe(0, -90); check('ปัดแถบขึ้น → เข้าหน้างาน', await noteMode());
   await page.evaluate(() => window.__ui.setSnap(2)); await wait(800);
   // เสร็จ + เลิกทำ
