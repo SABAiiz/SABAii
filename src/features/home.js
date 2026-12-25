@@ -4,7 +4,7 @@
 //                        แผ่นเหลือการ์ดงาน: เพิ่มโน้ต รูป/ข้อความ/เสียง + ทำเลย (จับเวลา) → เสร็จแล้ว
 //   0.42 ดึงลง = "กำแพงโน้ต" แบบบอร์ด Pinterest (เจ้าของ: "จากที่เป็นโน้ตเดียวแล้วเลื่อน ลองทำสไตล์คล้าย pinterest")
 //        โน้ตทุกงานเรียง 2 คอลัมน์สูงไม่เท่ากันตามรูปจริง · กรองตามวิชา · แตะโน้ต = เปิดหน้างานนั้น (หน้าเดิม) · ย้อนกลับ = กลับกำแพง
-import { h, ic, addRow, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen, swipeRow, rowSwiping } from '../ui/kit.js';
+import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen, swipeRow, rowSwiping } from '../ui/kit.js';
 import { createBloom, bloomParts } from '../ui/bloom.js';
 import { daysBetween, awayText, monthGrid, MONTH_LONG, MONTH_SHORT, beYear } from '../domain/dates.js';
 import { focusElapsed, focusPlan, durText, isExpired } from '../domain/tasks.js';
@@ -773,9 +773,12 @@ function renderHome() {
       h('label.search', h('span', { html: ic('search') }), input),
       h('button.chip.cal-btn', { type: 'button', 'aria-expanded': String(hs.cal), 'aria-label': `ปฏิทินวันส่ง: ${hs.day ? dayText(hs.day) : 'ทั้งหมด'}`, onclick: toggleCal, html: ic('cal') + `<span>${hs.day ? dayText(hs.day) : 'ทั้งหมด'}</span>` })),
     hs.cal || calBloom.live ? dueCal(open, td) : '',
-    h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), gone ? h('button.sec-late', { type: 'button', onclick: () => { app.klTab = 'late'; location.hash = '#/tasks'; } }, `เลยกำหนด ${gone} งาน`) : h('span', !focus && list.length ? `${list.length} งาน` : '')),
+    empty && focus ? '' : h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), gone ? h('button.sec-late', { type: 'button', onclick: () => { app.klTab = 'late'; location.hash = '#/tasks'; } }, `เลยกำหนด ${gone} งาน`) : h('span', !focus && list.length ? `${list.length} งาน` : '')),
     shown.length ? h('ul.tlist', { 'data-fbox': 'tl' }, shown.map((t, i) => taskRow(t, i)))
-      : empty && focus ? addRow(() => addTask('text'))
+      : empty ? h('div.empty-note', h('b', 'ยังไม่มีงาน'), // 0.99.33 ตัดคำอธิบายกับหัว "ใกล้ส่ง" (เจ้าของ: "แค่ปรับพวกข้อความไม่จำเป็น")
+         
+          h('div.row2', h('button.btn.primary', { onclick: () => addTask('text') }, '+ เพิ่มงานใหม่'),
+            h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว ลบได้ที่ หน้าฉัน › ตั้งค่า'); } }, 'ลองงานตัวอย่าง')))
       : h('div.empty-note', focus ? 'ไม่มีงานใกล้ส่ง' : hs.day && !q ? 'วันนี้ไม่มีงานต้องส่ง' : 'ไม่พบงานที่ตรงกับที่ค้นหา'),
   );
   bindCal(open, td);

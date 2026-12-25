@@ -904,6 +904,3 @@ export function pullToRefresh(el, { when, run }) {
   el.addEventListener('touchend', end);
   el.addEventListener('touchcancel', () => { y0 = null; if (!busyNow) set(0); });
 }
-
-/** 0.99.33 ยังไม่มีงาน = แถว "เพิ่มงาน" แถวเดียว ขนาดเท่าแถวงานจริง อยู่ตรงที่งานจะขึ้น (หน้าแรก · คลัง) */
-export const addRow = go => h('button.addrow', { type: 'button', onclick: go }, h('span', { html: ic('plus') }), 'เพิ่มงาน');
