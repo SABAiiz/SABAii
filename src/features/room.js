@@ -4,7 +4,7 @@
 //   หลังบ้าน: supabase/migrations/20261130_0006_rooms.sql (room_mine · room_create · room_join · room_view · room_card_*)
 //   0.24.1 ออนไลน์แบบสด: data/live.js (Supabase Realtime presence) — เปิดแอปอยู่ = จุดเขียวทันที ปิดแอป = เทา · มีคนเพิ่ม/ติ๊กการ์ด = เพื่อนเห็นทันที
 //   ต่อช่องสดไม่ได้ → ใช้ "เปิดแอปภายใน 15 นาที" (last_seen_at) แทน · 0.25 หน้าโปรไฟล์ (features/profile.js) · 0.26 อ่านด้วยกัน (features/study.js)
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel, glide, odo, tapKeys } from '../ui/kit.js';
+import { h, ic, icon, put, patch, toast, openModal, closeModal, confirmBox, subjIcon, skeleton, bone, topBusy, dots, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel, glide, odo, tapKeys } from '../ui/kit.js';
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 // 0.66 ไม่มีอ่านด้วยกัน (ห้องนั่งด้วยกัน) แล้ว — เจ้าของ: "ลบหน้านั่งด้วยกันออก" · features/study.js ไม่ได้ต่อเข้าห้องแล้ว (เก็บไฟล์ไว้)
@@ -51,7 +51,7 @@ const stateOf = c => c.state || 'live';
 const ONLINE_MS = 15 * 60e3;
 const rm = { rooms: null, cur: null, view: null, lane: 'todo', tab: (() => { try { return sessionStorage.getItem('sabaii.rmtab') || 'feed'; } catch { return 'feed'; } })(), loading: false, err: '', at: 0, root: null, seen: null };
 let live = null;
-const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => rerender(), onState: () => rerender(), onCards: () => { rm.at = 0; load(true); }, onCast: (e, p) => chatCast(e, p) });
+const getLive = () => live ||= createLive({ cloud: app.cloud, onPresence: () => rerender(), onState: () => rerender(), onCards: () => { rm.at = 0; load(true, true); }, onCast: (e, p) => chatCast(e, p) });
 /** เปิดแอป (main.js) → ต่อช่องสดของห้องที่อยู่ เพื่อนเห็นว่าเราออนไลน์แม้ไม่ได้เปิดแท็บห้อง */
 /* ---------------------------------------------------------------- 0.38 จดครั้งเดียว ได้ทั้งของฉันและของห้อง (features/share.js)
    จดงานแบบไหนก็ได้ (พิมพ์ · พูด · แนบรูป · ถ่ายรูป) → เลือก "บันทึกไปที่ ฉัน / ห้อง" → งานส่วนตัว + การ์ดของห้อง ผูกกันด้วย draft_key room:<การ์ด> */
@@ -184,6 +184,26 @@ const cloud = () => app.cloud;
 const onRoom = () => /^#\/?room(\/|$)/.test(location.hash) && !!rm.root?.isConnected; // #page ใช้ร่วมกันทุกหน้า → วาดใหม่เฉพาะตอนอยู่หน้าห้อง
 // 0.72.5 เจ้าของ: "ทำไมมันกระตุกตอนที่เปลี่ยนห้อง" → ระหว่างท่าลอยขึ้นของห้องใหม่ (rm-swap) ไม่วาดหน้าใหม่ทับ
 //   (วาดใหม่ = ชิ้นใหม่ทั้งหมดเริ่มท่าจากโปร่งใสอีกรอบ = หน้ากระพริบ) · จดไว้ แล้ววาดครั้งเดียวตอนท่าจบ
+/* 0.99.25 เจ้าของ: "หน้าห้องพอผมกดมันชอบ reset หลายครั้ง" — เดิมทุกเหตุการณ์ (เพื่อนออนไลน์ · รูปมาทีละใบ · โหลดเองทุก 30 วิ) ลบแล้วสร้างใหม่ทั้งหน้า
+ *   1) paint: หน้าเดิมห้องเดิม = แก้เฉพาะชิ้นที่เปลี่ยน (patch) · 2) นิ้วยังแตะอยู่ = รอยกนิ้วก่อน (ปุ่มใต้นิ้วไม่ถูกเปลี่ยน แตะแล้วติด)
+ *   3) adopt: ของใหม่จากเซิร์ฟเวอร์ลงในการ์ดชิ้นเดิม ปุ่มที่ยังอยู่บนจอจึงถือข้อมูลล่าสุดเสมอ */
+const PATCH_IN = '.rm-cover, .rm2-ph, .rm-cv-id, .rm-cv-txt, .rm-bn-sub, .rm2-feed, .rx-list, .rm-cards, .rm-group, .rx, .rx-main, .rp-acts, .rm-find';
+function paint(root, what, ...kids) {
+  const same = rm.shown === what && root.firstElementChild?.matches('.rm-cover, .rs-hd') && !root.querySelector('.ld-skel');
+  rm.shown = what;
+  return same ? patch(root, PATCH_IN, ...kids) : put(root, ...kids);
+}
+function adopt(was, v) {
+  if (!was?.room || !v?.room || was === v || was.room.id !== v.room.id) return v;
+  const into = (o, n) => { if (!o || o === n) return n; for (const k of Object.keys(o)) if (!(k in n)) delete o[k]; return Object.assign(o, n); };
+  const list = (a, b) => { const m = new Map((a || []).map(x => [x.id, x])); return b?.map(x => into(m.get(x.id), x)); };
+  return { ...v, room: into(was.room, v.room), members: list(was.members, v.members), cards: list(was.cards, v.cards) };
+}
+let heldAt = 0, heldDirty = false;
+const holding = () => heldAt && Date.now() - heldAt < 1500; // กันค้าง: เกินนี้วาดได้เลย
+const letGo = () => { heldAt = 0; if (heldDirty) setTimeout(() => { if (heldDirty && !holding()) { heldDirty = false; rerender(); } }, 30); }; // หลัง click ของการแตะนี้
+document.addEventListener('pointerdown', e => { if (rm.root?.contains(e.target)) { heldAt = Date.now(); setTimeout(() => { if (heldDirty && !holding()) { heldDirty = false; rerender(); } }, 1550); } }, true);
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, letGo, true);
 function rerender() {
   if (onRoom()) {
     if (rm.root.classList.contains('rm-swap') && !rm.root.querySelector('.ld-skel')) rm.swapDirty = true;
@@ -226,15 +246,15 @@ async function warmOthers() {
 }
 /** สลับไปห้องอื่น: ใช้กระดานที่จำไว้ทันที (ไม่มี = "กำลังเปิดห้อง…") แล้วโหลดของใหม่ */
 function showRoom(id) { rm.cur = id; rm.view = seenViews.get(id) || null; if (rm.view) applyKind(); }
-async function load(force = false) {
+async function load(force = false, quiet = false) { // quiet = โหลดเองเบื้องหลัง ไม่ขึ้นแถบบนสุด
   // กำลังโหลดอยู่ + มีคนสั่งโหลดใหม่ (เช่น แตะชิปห้องอื่น) → โหลดอีกรอบทันทีที่รอบนี้จบ ไม่ทิ้งคำสั่ง
   if (rm.loading) { if (force) rm.again = true; return; }
   // 0.53.49 โหลดล้ม (ออฟไลน์) ก็นับเวลาด้วย · เดิมนับเฉพาะตอนสำเร็จ → วาดหน้าใหม่ = โหลดซ้ำทันที ล้มแล้ววาดใหม่วนไม่หยุด (เครื่องค้าง/กินแบต)
   if (!force && Date.now() - Math.max(rm.at, rm.failAt || 0) < 20e3) return;
   // 0.53.56 (รีวิว) บอกครั้งเดียวพอ — เดิมวาดใหม่ทุกครั้ง: วาด → load → วาด … วนจนสแต็กล้น
   if (!cloud()?.user()) { if (rm.err !== 'ต้องเข้าสู่ระบบก่อน') { rm.err = 'ต้องเข้าสู่ระบบก่อน'; rm.off = rm.retry = false; rerender(); } return; }
-  rm.loading = true; rm.again = false;
-  const bar = !!rm.view && onRoom(); // 0.52 หน้าห้องโชว์ของเดิมอยู่ → แถบบางบนสุดบอกว่ากำลังโหลดของใหม่
+  rm.loading = true; rm.again = rm.redo = false;
+  const wrote = rm.wrote, bar = !quiet && !!rm.view && onRoom(); // 0.52 หน้าห้องโชว์ของเดิมอยู่ → แถบบางบนสุดบอกว่ากำลังโหลดของใหม่
   if (bar) topBusy(true);
   try {
     // รู้ห้องที่จะเปิดอยู่แล้ว → ขอรายชื่อห้องกับกระดานพร้อมกัน (รอเซิร์ฟเวอร์รอบเดียว แทนสองรอบต่อกัน)
@@ -247,7 +267,10 @@ async function load(force = false) {
     if (!rm.rooms.some(r => r.id === id)) id = rm.rooms[0]?.id || null;
     if (id !== rm.cur) showRoom(id);
     getLive().room(id);
-    const v = !id ? null : early?.room?.id === id ? early : await cloud().rpc('room_view', { p_room: id });
+    const got = !id ? null : early?.room?.id === id ? early : await cloud().rpc('room_view', { p_room: id });
+    // 0.99.25 ระหว่างรอ ผู้ใช้เพิ่งกดอะไรไป (ส่งแล้ว · โหวต) → คำตอบนี้อาจเก่ากว่าที่กด ไม่เอามาทับ (เดิมติ๊กแล้วเด้งกลับ) โหลดใหม่แทน
+    if (rm.view && rm.view.room?.id === id && rm.cur === id && (rm.writing || rm.wrote !== wrote)) { rm.at = Date.now(); if (rm.writing) rm.redo = true; else rm.again = true; return; }
+    const v = adopt(seenViews.get(id), got);
     if (id) seenViews.set(id, v);
     if (rm.cur !== id) { rm.again = true; return; } // ระหว่างรอ ผู้ใช้สลับไปห้องอื่นแล้ว → ไม่ทับ โหลดห้องใหม่ต่อ
     rm.view = v;
@@ -301,9 +324,10 @@ window.addEventListener('hashchange', () => { if (onRoom()) { markSeen(); navDot
 window.addEventListener('sabaii:onboarded', () => setTimeout(() => { if (rm.rooms && onRoom()) joinPending(); }, 350));
 // กลับมาที่แอป / ทุก 30 วิที่เปิดหน้าห้องอยู่ = โหลดใหม่ (เห็นเพื่อนติ๊กเสร็จโดยไม่ต้องกดอะไร)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cloud()?.user()) (onRoom() ? load(true) : load()); });
-setInterval(() => { if (document.visibilityState === 'visible' && onRoom()) load(true); }, 30e3);
+setInterval(() => { if (document.visibilityState === 'visible' && onRoom()) load(true, true); }, 30e3);
 
 async function call(name, body, okMsg) {
+  rm.writing = (rm.writing || 0) + 1;
   try {
     const r = await cloud().rpc(name, body); // 0.53.69 ปุ่มที่แตะหมุน/ล็อกระหว่างรอ: ทำที่ cloud.rpc ให้ทั้งแอปแล้ว
     if (okMsg) toast(okMsg);
@@ -311,6 +335,7 @@ async function call(name, body, okMsg) {
     return r ?? true;
   }
   catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'ทำไม่สำเร็จ ลองอีกครั้ง'); return null; }
+  finally { rm.writing--; rm.wrote = (rm.wrote || 0) + 1; if (!rm.writing && rm.redo) setTimeout(() => { if (rm.redo) load(true, true); }); }
 }
 // 0.53.69 เจ้าของ: "ระหว่างเปลี่ยนปุ่มทำให้มีการโหลด จะได้ไม่ค้าง" → เริ่มโหลดทันที (เดิมรอบันทึกค่าก่อน) · ชิปหมุน + กระดานเดิมจางและกดไม่ได้จนของใหม่มา
 const pickRoom = async id => { rm.switching = id; showRoom(id); rerender(); load(true); await app.store.setPref('room_id', id); };
@@ -422,6 +447,7 @@ function grouped(list) {
   const inner = h('div.rm-oldin', h('div.rm-group', old.map((c, i) => { const el = card(c, true); el.classList.add('rm-oldc'); el.style.setProperty('--i', i); return el; })));
   const box = h('div.rm-oldlist' + (rm.showOld ? '.open' : ''), { id: 'rm-oldlist', hidden: !rm.showOld }, inner);
   const btn = h('button.rm-old', { type: 'button', id: 'rm-old', 'aria-expanded': String(!!rm.showOld), 'aria-controls': 'rm-oldlist', onclick: () => {
+    const box = document.getElementById('rm-oldlist'); if (!box) return; // กล่องอาจถูกเปลี่ยนชิ้นแล้ว (patch) ปุ่มยังชิ้นเดิม
     rm.showOld = !rm.showOld; btn.setAttribute('aria-expanded', String(rm.showOld));
     if (rm.showOld) { box.hidden = false; void box.offsetHeight; box.classList.add('open'); }
     else { box.classList.remove('open'); setTimeout(() => { if (!rm.showOld) box.hidden = true; }, 340); }
@@ -715,7 +741,7 @@ function storyRings(v) {
   const ring1 = ({ cs, un }, i) => {
     const c = cs.at(-1), m = c.by_id ? memberById(c.by_id) : null, name = m?.name || c.by || 'เพื่อน';
     const inner = c.photo ? photoInto(h('span.sy-in.ph'), c.photo) : m ? face(m, 56, false) : h('span.sy-in', name.slice(0, 1));
-    return h('button.sy-ring', { type: 'button', 'data-by': c.by_id || '', onclick: () => storyViewer(cs, v.room, startOf(cs), () => from(i + 1)),
+    return h('button.sy-ring', { type: 'button', 'data-by': c.by_id || '', 'data-ids': cs.map(x => x.id).join(' '), onclick: () => storyViewer(cs, v.room, startOf(cs), () => from(i + 1)),
       'aria-label': `${name} โพสต์งาน ${cs.length} ชิ้น${un ? ` · ยังไม่ได้ดู ${un}` : ''}` },
       h('span.sy-r' + (un ? '.new' : ''), inner), h('small', name)); // 0.67 เจ้าของ: ไม่ต้องมีตัวเลขมุมวง (วงสีบอกอยู่แล้ว)
   };
@@ -732,6 +758,7 @@ function urgentOf(v) {
 /* ---------------------------------------------------------------- หน้า */
 export function roomView(root, arg) {
   rm.root = root;
+  if (!arg && holding() && rm.shown && root.firstElementChild?.matches('.rm-cover, .rs-hd')) { heldDirty = true; return; }
   if (inSettings()) { restore(); if (!rm.view) load(true); return settingsView(root); } // 0.51 หน้าตั้งค่าห้อง
   // 0.32 #/room/<id ห้อง> (แตะแจ้งเตือนของห้อง) → เปิดห้องนั้น แล้วกลับเป็น #/room
   // 0.40 แตะแจ้งเตือนแชท: #/room/<ห้อง>/chat/<ช่อง> · #/room/<ห้อง>/talk/<การ์ด> → เปิดห้อง แล้วเปิดแชทช่องนั้นต่อ
@@ -783,7 +810,7 @@ export function roomView(root, arg) {
   const tab = TABS.some(([k]) => k === rm.tab) ? rm.tab : 'feed';
   // 0.54 หน้าห้องแบบ 2A (mockups/sabaii-room-main.html ที่เจ้าของเลือก): ปกเป็นรูปจริง (ไม่ทับสี) + ปุ่มวงกลม QR/⚙ บนปก →
   //   โลโก้ทับขอบปก + ชื่อห้อง ⌄ (สลับห้อง) → แชท · อ่านด้วยกัน · ＋โพสต์ → แถบงานใหม่ ▶ ดู → แท็บ ฟีด / งาน / คน / ไฟล์
-  put(root,
+  paint(root, 'room ' + v.room.id,
     h('header.rm-cover.rm2' + cp.cls, { style: cp.style },
       h('div.rm2-ph' + (cover ? '.has' : ''), cover ? h('img', { src: cover, alt: '', decoding: 'async' }) : h('div.rm-cv-bg', { 'aria-hidden': 'true' }),
         h('div.rm2-cir',
@@ -958,7 +985,7 @@ function filesTab(v) {
   const groups = [];
   for (const c of ph) { const m = month(c); if (groups.at(-1)?.[0] !== m) groups.push([m, []]); groups.at(-1)[1].push(c); }
   return h('div.rm2-files', groups.map(([m, cs]) => [h('p.rm-fmon', m, h('span', String(cs.length))),
-    h('div.rm-fgrid', cs.map(c => photoInto(h('button.rm-fph', { type: 'button', 'aria-label': c.title + ' · ดูเต็มจอ', onclick: () => openPhoto(c.photo) }), c.photo)))]));
+    h('div.rm-fgrid', cs.map(c => photoInto(h('button.rm-fph', { type: 'button', 'data-card': c.id, 'aria-label': c.title + ' · ดูเต็มจอ', onclick: () => openPhoto(c.photo) }), c.photo)))]));
 }
 
 /* ---- 0.54 งานใหม่ที่ฉันยังไม่ได้ดู (เพื่อนเพิ่มใน 7 วัน) → ▶ ดูทีละชิ้น ---- */
@@ -1153,7 +1180,7 @@ function settingsView(root) {
     room.my_snooze = min ? until : null; if (min) toast(`พักห้องนี้ถึง ${hhmm(until)} · ไม่เด้งอะไรเลย`);
     rerender();
   };
-  put(root,
+  paint(root, 'set ' + room.id,
     h('header.rs-hd' + cp.cls, { style: cp.style },
       h('div.rs-bar', h('button.rs-back', { type: 'button', 'aria-label': 'กลับไปห้อง', onclick: back, html: ic('left') }), h('h1', 'ตั้งค่าห้อง')),
       h('div.rs-logo', roomLogo(room, themePhoto, 'button.rlogo.rs-lg', { type: 'button', onclick: () => head ? decorSheet() : inviteSheet(), 'aria-label': head ? 'เปลี่ยนโลโก้ห้อง' : 'คิวอาร์ของห้อง' }),
@@ -1414,7 +1441,7 @@ function memberList(v, sheet) {
   const order = (a, b) => (isOn(b) - isOn(a)) || (a.me - b.me) || String(a.name).localeCompare(String(b.name), 'th');
   const team = v.members.filter(m => roleOf(m) !== 'member').sort((a, b) => ['head', 'mod', 'scribe'].indexOf(roleOf(a)) - ['head', 'mod', 'scribe'].indexOf(roleOf(b)) || order(a, b));
   const rest = v.members.filter(m => roleOf(m) === 'member').sort(order);
-  const row = m => h('div.rm-memrow' + (isOn(m) ? '' : '.off'), h('button.rm-memgo', { type: 'button', 'aria-label': 'ดูโปรไฟล์ ' + (m.me ? 'ของฉัน' : m.name), onclick: () => go(m) }, face(m, 42),
+  const row = m => h('div.rm-memrow' + (isOn(m) ? '' : '.off'), h('button.rm-memgo', { type: 'button', 'data-m': m.id, 'aria-label': 'ดูโปรไฟล์ ' + (m.me ? 'ของฉัน' : m.name), onclick: () => go(m) }, face(m, 42),
     h('span.rm-mtx', h('b', m.me ? `${m.name} (ฉัน)` : m.name), h('small' + (isOn(m) ? '.on' : ''), status(m) + (m.muted ? ' · ปิดสิทธิ์เพิ่มการ์ด' : '')))),
     roleOf(m) !== 'member' ? h('span.rm-mrole', ROLES[roleOf(m)][1]) : '',
     canManage(m) ? h('button.iconbtn.rm-memmore', { 'aria-label': 'จัดการ ' + m.name, onclick: () => memberActions(m) }, '⋯') : '');
