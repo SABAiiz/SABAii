@@ -298,6 +298,17 @@ test('0.17 สีจากรูปโน้ต: ดึงสีเด่น ไ
   assert.ok(pb >= pg && pg >= pr && pb - pr < 40);
 });
 
+test('0.99.37 ขอบรูป: พื้นสีเดียว = flat · ขาว = light · ขอบใส = null · รูปถ่ายขอบไม่เรียบ = ไม่ flat', async () => {
+  const { edgesOf } = await import('../src/domain/tone.js');
+  const pic = f => new Uint8ClampedArray(Array.from({ length: 48 * 48 }, (_, i) => f(i % 48, i / 48 | 0)).flat());
+  const logo = bg => pic((x, y) => x > 10 && x < 38 && y > 10 && y < 38 ? [10, 77, 241, 255] : bg);
+  const k = edgesOf(logo([0, 0, 0, 255]), 48), w = edgesOf(logo([255, 255, 255, 255]), 48), g = edgesOf(pic((x, y) => [x * 5, y * 5, 90, 255]), 48);
+  assert.deepEqual([k.flat, k.light, k.edge], [true, false, 'rgb(0, 0, 0)']);
+  assert.deepEqual([w.flat, w.light], [true, true]);
+  assert.equal(g.flat, false); assert.notEqual(g.top, g.bottom);
+  assert.equal(edgesOf(logo([0, 0, 0, 0]), 48), null);
+});
+
 test('durText / minText: เวลาอ่านง่ายแบบคนทั่วไป · forgotTimer', async () => {
   const { durText, minText, forgotTimer } = await import('../src/domain/tasks.js');
   assert.equal(durText(45), '45 วินาที');
