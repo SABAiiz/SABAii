@@ -8,7 +8,7 @@ import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack,
 import { createBloom, bloomParts } from '../ui/bloom.js';
 import { daysBetween, awayText, monthGrid, MONTH_LONG, MONTH_SHORT, beYear } from '../domain/dates.js';
 import { focusElapsed, focusPlan, durText } from '../domain/tasks.js';
-import { toneOf } from '../domain/tone.js';
+import { toneOf, mixTone } from '../domain/tone.js';
 import { previewBackground } from '../ui/load-art.js';
 import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
@@ -30,7 +30,16 @@ const vh = () => vhNow;
 function measureVh() {
   vhProbe ||= document.body.appendChild(h('div', { 'aria-hidden': 'true', style: { position: 'fixed', top: '0', bottom: '0', width: '0', visibility: 'hidden', pointerEvents: 'none' } }));
   const v = Math.round(vhProbe.getBoundingClientRect().height) || innerHeight, changed = v !== vhNow;
-  vhNow = v; return changed;
+  vhNow = v; return measureTop() || changed;
+}
+/* 0.99.21 ไอโฟน (แอปที่เพิ่มไว้หน้าโฮม) บางทีบอกว่าไม่มีแถบเวลาทั้งที่หน้าสูงเต็มจอจริง → หัวหน้าไปอยู่ใต้แถบ · จอสูงเท่าเครื่องพอดี = แถบทับอยู่แน่ เว้นที่ให้เอง */
+let topFix = '';
+function measureTop() {
+  vhProbe.style.paddingTop = 'env(safe-area-inset-top, 0px)';
+  const lost = navigator.standalone === true && innerHeight > innerWidth && screen.height >= 812 && vhNow >= screen.height && !parseFloat(getComputedStyle(vhProbe).paddingTop);
+  const want = lost ? (screen.height >= 852 ? '59px' : '47px') : '';
+  if (want === topFix) return false;
+  topFix = want; want ? document.documentElement.style.setProperty('--safe-t', want) : document.documentElement.style.removeProperty('--safe-t'); return true;
 }
 function measureSafe() {
   const p = h('div', { style: { position: 'fixed', bottom: '0', height: '0', paddingBottom: 'var(--safe-b)', visibility: 'hidden' } });
@@ -101,6 +110,7 @@ export function initHome() {
     if (!document.activeElement?.matches?.('input, textarea, [contenteditable]') && (scrollY || globalThis.visualViewport?.offsetTop)) scrollTo(0, 0); // คีย์บอร์ดปิดแล้วจอยังค้างเลื่อนขึ้น
     if (measureVh()) refitSheet();
   };
+  if (globalThis.ResizeObserver) new ResizeObserver(() => { if (measureVh()) refitSheet(); }).observe(vhProbe); // 0.99.21 จอเปลี่ยนขนาดโดยไม่มี resize (ไอโฟน) = แผ่นสูงเกินจอ ชื่องานมุดใต้แถบเวลา
   const later = () => { recheck(); setTimeout(recheck, 350); setTimeout(recheck, 900); };
   globalThis.visualViewport?.addEventListener('resize', later);
   document.addEventListener('focusout', later);
@@ -227,7 +237,22 @@ export function syncReach() {
   document.body.classList.toggle('pg-on', !$('#page').hidden); // 0.97 แทน body:has(#page:not([hidden])) … * ที่ทำให้ทั้งแอปโดนคำนวณใหม่ทุกครั้งที่อะไรขยับ
   const page = !$('#page').hidden, note = isNoteMode(), set = (el, off) => { if (el && el.inert !== off) el.inert = off; };
   set(sheet, page); set(paneHome, note); set(paneNote, !note);
+  barTone(detail && !page);
   set(stage, page || wallOn || detail || snapIdx === 2); set(noteUi, page || !note || detail); set(wallEl, page || !wallOn);
+}
+/** 0.99.21 หน้ารายละเอียดไล่สีตามรูปของงาน → แถบเวลาของเครื่องสีเดียวกับขอบบนของหน้า · ออกแล้วคืนสีเดิม (สัดส่วนสีต้องตรงกับ --d-top ใน app.css / dark-black.css) */
+let toned = false;
+function barTone(on) {
+  if (!on && !toned) return;
+  toned = on;
+  if (!on) return void globalThis.sabaiiTheme?.apply();
+  const c = sheet.style.getPropertyValue('--fsc'), dark = document.documentElement.dataset.theme === 'dark', bar = document.querySelector('meta[name="theme-color"]');
+  const v = bar && (dark ? mixTone(c, [13, 16, 21], .34) : mixTone(c, [255, 255, 255], .12)); if (v) bar.content = v;
+}
+/** 0.99.21 เลื่อนพ้นชื่องาน → แถบย่อค้างบนสุด (ชื่อ + ปุ่ม) */
+function miniBar() {
+  const p = paneNote.querySelector('.fpane'), hd = p?.querySelector('.fhead');
+  sheet.classList.toggle('mini', !!hd && detail && p.scrollTop > hd.offsetTop + hd.offsetHeight - 30); // 30 = ขอบล่างของแถบย่อ (64) − ที่ของที่จับ (34)
 }
 /** 0.57.33 แผ่นรายละเอียดงานขึ้นเต็มจอ: ชื่อ · วันส่ง · เริ่มทำ · โน้ตทั้งหมด (ยังอยู่ในหน้าโน้ตของงานนี้) */
 function showDetail(felt = false) {
@@ -241,7 +266,8 @@ let peekSwiped = false, fitT = 0; // peekSwiped: เพิ่งปัดที�
 function paneFit(px) {
   if (!paneNote) return; clearTimeout(fitT);
   if (px > 0) { paneNote.classList.add('fit'); setOnce(paneNote, '--pane-vis', Math.round(px) + 'px'); return; }
-  const p = paneNote.querySelector('.fpaper'); if (p) p.scrollTop = 0;
+  const p = paneNote.querySelector('.fpane'); if (p) p.scrollTop = 0;
+  sheet.classList.remove('mini');
   fitT = setTimeout(() => paneNote.classList.remove('fit'), 360);
 }
 /** เริ่มลากแผ่นรายละเอียดงาน (หน้าโน้ต) */
@@ -268,8 +294,8 @@ function settle(hist, from = vis) {
 function over(px) { setOnce(sheet, '--over', Math.min(44, Math.max(0, px * .3)).toFixed(1) + 'px'); }
 const canTuck = () => focusOn && !wallOn && isNoteMode() && hasMidNote();
 const clampVis = v => { over(v - vh()); return Math.max(canTuck() ? TUCK + safeB - 14 : LOW * .7, Math.min(vh(), v)); };
-/** กระดาษโน้ตที่ยังเลื่อนได้ (แผ่นครึ่งจอ/เต็มจอ แต่โน้ตยาวกว่านั้น) — ไม่มี = null */
-const paperScroll = t => { const p = paneNote.classList.contains('fit') && t.closest?.('.fpaper'); return p && p.scrollHeight > p.clientHeight + 2 ? p : null; };
+/** เนื้อหาที่เลื่อนได้ตอนแผ่นครึ่งจอ/เต็มจอ (0.99.21 เลื่อนทั้งหน้า ไม่ใช่เฉพาะใต้ปุ่ม) — ไม่มี = null · any = นิ้ว: สั้นกว่าจอก็นับ (ดึงลงปิดได้เหมือนกัน) */
+const paperScroll = (t, any) => { const p = paneNote.classList.contains('fit') && t.closest?.('.fpane'); return p && (any || p.scrollHeight > p.clientHeight + 2) ? p : null; };
 function initSheetDrag() {
   // ลากได้ทั้งแผ่น (รวมบนปุ่ม) — แผ่นตามนิ้วทันที ไม่ต้องกด · แตะเฉย ๆ ไม่ขยับ
   let drag = null, suppress = false;
@@ -279,7 +305,7 @@ function initSheetDrag() {
   sheet.addEventListener('pointerdown', e => {
     if (e.button) return;
     const inBody = !!e.target.closest('.pane-home');
-    if (e.pointerType === 'touch' && paperScroll(e.target)) return; // 0.53.42 โน้ตยาวที่จุด fit: นิ้วเลื่อนโน้ตก่อน (ดูตัวรับ touch ด้านล่าง)
+    if (e.pointerType === 'touch' && paperScroll(e.target, true)) return; // 0.53.42 โน้ตยาวที่จุด fit: นิ้วเลื่อนโน้ตก่อน (ดูตัวรับ touch ด้านล่าง)
     if (e.pointerType === 'touch' && inBody && sheet.classList.contains('full')) return; // ตอนเต็มจอ นิ้วในรายการ = เลื่อนรายการ (ดูตัวรับ touch ด้านล่าง)
     // 0.57.35 ขีดจับบนขอบแผ่น (28px บน) ตอนแผ่นต่ำ = ส่วนหนึ่งของแถบ "ปัดขึ้น · หน้าหลัก" · ต่ำกว่านั้น = รายละเอียดเต็มจอ
     const home = isNoteMode() && !detail && !tuck && snapIdx === 0 && e.clientY - sheet.getBoundingClientRect().top < 28;
@@ -374,7 +400,7 @@ function initSheetDrag() {
   // 0.53.42 โน้ตยาว: เลื่อนโน้ตจนสุดก่อน · อยู่บนสุดแล้วดึงลง = แผ่นลง · สุดแล้วปัดขึ้นอีก = เต็มจอ
   let np = null;
   paneNote.addEventListener('touchstart', e => {
-    const p = e.touches.length === 1 && paperScroll(e.target);
+    const p = e.touches.length === 1 && paperScroll(e.target, true);
     np = p ? { p, y0: e.touches[0].clientY, active: false, hist: [] } : null;
   }, { passive: true });
   paneNote.addEventListener('touchmove', e => {
@@ -472,7 +498,7 @@ function renderStage() {
       const segs = sec.querySelector('.nsegs').children;
       row.addEventListener('scroll', () => { const k = rowAt(row); for (let i = 0; i < segs.length; i++) segs[i].classList.toggle('on', i === k); if (pages[cur] === id) { liteTop(); sharpenSoon(); } }, { passive: true });
     }
-    if (img) photoTone(img).then(c => { if (!c) return; sec.style.setProperty('--pc', c); if (pages[cur] === id) sheet.style.setProperty('--fsc', c); });
+    if (img) photoTone(img).then(c => { if (!c) return; sec.style.setProperty('--pc', c); if (pages[cur] === id) { sheet.style.setProperty('--fsc', c); barTone(detail && $('#page').hidden); } });
     return sec;
   }));
   if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div.nempty', h('span.nemp-ic', { 'aria-hidden': 'true', html: ic('camera') }),
@@ -630,6 +656,8 @@ function syncNote() {
   paneNote.style.setProperty('--sc', s.color || '#69778F'); sheet.style.setProperty('--fsc', (coverOf(t.id) && toneReady.get(coverOf(t.id).id)) || s.color || '#0A6CF1');
   const nx = t.status === 'done' ? ranked().find(x => x.id !== t.id) : task(pages[cur + 1]);
   fitAsk(false);
+  const old = paneNote.querySelector('.fpane'), keepY = old && paneNote.dataset.id === t.id ? old.scrollTop : 0; paneNote.dataset.id = t.id; // กด +/− หรือติ๊กโน้ตแล้วหน้าไม่เด้งกลับบนสุด
+  const cv = coverOf(t.id); sheet.classList.toggle('hero', !!cv);
   paneNote.replaceChildren(...notePane(t, s, notesOf(t.id), timer, {
     edit: () => editTask(t.id), add: kind => addNote(t.id, kind), editNote, start: () => start(t.id), finish: () => finish(t.id), finishAt: sec => finish(t.id, sec),
     elapsed: () => focusElapsed(t), plan: focusPlan(t), onTick: f => ticks.push(f), fit: fitAsk,
@@ -638,7 +666,9 @@ function syncNote() {
     prev: cur > 0 ? () => goPage(cur - 1) : null,
     next: nx && { title: nx.title, go: () => { extra = null; renderStage(); goPage(Math.max(0, pages.indexOf(nx.id))); } },
     home: () => setSnap(2),
-    remind: () => taskRemindModal(task(t.id)), remindText: ra ? whenLabel(ra) : '', room: () => app.roomCard?.(t), pic: picEl }));
+    remind: () => taskRemindModal(task(t.id)), remindText: ra ? whenLabel(ra) : '', room: () => app.roomCard?.(t), pic: picEl, cover: cv && { id: cv.id, src: urlOf(cv), open: () => viewPhoto(urlOf(cv)) } }));
+  const pane = paneNote.querySelector('.fpane'); if (keepY) pane.scrollTop = keepY;
+  pane.addEventListener('scroll', miniBar, { passive: true }); miniBar(); barTone(detail && $('#page').hidden);
   if (t.status === 'doing') { upd(); if (!t.paused_at) tick = setInterval(upd, 1000); }
   sharpenSoon();
 }

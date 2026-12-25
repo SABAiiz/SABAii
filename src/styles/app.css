@@ -8244,7 +8244,7 @@ html[data-size="tablet"] .rm-sec[class*="rs-"] > b { font-size: 18px; }
 .rm-group .rm-m, .rm-group .rm-m > span { font-size: 15px; line-height: 1.45; }
 .rm-group .rm-tick { width: 26px; height: 26px; border-width: 1.5px; }
 .rm-group .row > .rm-th { width: 52px; height: 52px; border-radius: 8px; }
-/* ================= 0.99.18 แท็บงานของห้อง: แถบสถานะเม็ดเล็กสีกลาง + ปุ่มแว่นขยาย แถวเดียว · 0.99.21 ชื่องาน 15.5 หนา 600 · รายละเอียด 13 ================= */
+/* ================= 0.99.18 แท็บงานของห้อง: แถบสถานะเม็ดเล็กสีกลาง + ปุ่มแว่นขยาย แถวเดียว · 0.99.23 ชื่องาน 15.5 หนา 600 · รายละเอียด 13 ================= */
 .rm-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
 body .rm-lanes.seg3.slim { flex: 1; min-width: 0; margin: 0; padding: 3px; border-radius: 12px; background: #E6E9F2; box-shadow: none; --seg-on: #fff; }
 body .rm-lanes.seg3.slim::before { top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 9px; background: #fff; box-shadow: 0 1px 3px rgba(11,27,77,.14); }
@@ -8264,3 +8264,48 @@ body .rm-lanes.seg3.slim button sup, body .rm-lanes.seg3.slim button[aria-select
 .rm-group .row > .rm-th { width: 44px; height: 44px; border-radius: 10px; }
 .rm-group > * + *::after { left: 34px; } .rm-group > .rm-card.notick + *::after { left: 0; }
 .rm-group .ch-talk { margin-left: 34px; }
+
+/* ---- 0.99.22 หน้ารายละเอียดงาน (เจ้าของ: "ยังแอบแปลก ๆ … ต้องเข้าใจโครงสร้างหน้านี้ก่อน"): รูปของงานเป็นหัวหน้าเต็มความกว้าง จางลงพื้น (รูปเดียวกับที่เห็นตอนแผ่นต่ำ)
+   → ลงมือ → วันส่ง/เตือน → โน้ตกับรูปในการ์ดเดียว · สีจากรูปอยู่ที่พื้นเท่านั้น การ์ดสีกลาง · เลื่อนพ้นชื่อ = แถบย่อค้างบน
+   สีมืดอยู่ใน dark-black.css · สัดส่วน --d-top ต้องตรงกับ barTone ใน home.js ---- */
+#sheet::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; }
+body.note-mode.nt-clean.nv-a.focus-on #sheet.detail { --d-page: #fff; --d-top: color-mix(in srgb, var(--fsc, #0A6CF1) 12%, var(--d-page)); background-color: var(--d-top); border-radius: 0; }
+body.note-mode.focus-on #sheet.detail .grab i { background: rgba(11,27,77,.28); }
+body.note-mode.focus-on #sheet.detail.hero .grab i { background: #fff; box-shadow: 0 0 0 .5px rgba(0,0,0,.2), 0 1px 6px rgba(0,0,0,.45); }
+body.note-mode.focus-on #sheet.detail::before { opacity: 1; background: linear-gradient(var(--d-top), var(--d-page) min(70%, 560px)); }
+.fmini, .fn-more, .ffacts, .fpane > .fd-done, .fp-card .fd-pics { display: none; }
+body.note-mode .pane-note.fit .fpane { overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; margin: 0 -20px calc(-16px - var(--safe-b)); padding: 0 20px calc(28px + var(--safe-b)); } .pane-note.fit .fpane::-webkit-scrollbar { display: none; }
+body.note-mode .pane-note.fit .fpane > * { flex: none; }
+body.note-mode .pane-note.fit .fpaper { overflow: visible; margin: 0; padding-bottom: 0; -webkit-mask-image: none; mask-image: none; }
+body.note-mode #sheet.detail .pane-note.fit .fpane { margin-top: calc(-34px - var(--safe-t)); padding-top: calc(38px + var(--safe-t)); } body.note-mode #sheet.detail .pane-note.fit .fpane.has-hero { padding-top: 0; }
+/* รูปหัวหน้า: ตอนแผ่นต่ำสูง 0 (ไม่กินที่) · ขึ้นเต็มจอแล้วขยายออก */
+.fhero { flex: none; display: block; height: 0; margin: 0 -20px -12px; padding: 0; overflow: hidden; visibility: hidden; transition: height .34s cubic-bezier(.2,.8,.2,1); } @media (max-height: 700px) { .fhero { margin-bottom: -10px; } }
+.fhero img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-mask-image: linear-gradient(#000 48%, rgba(0,0,0,.55) 72%, transparent 98%); mask-image: linear-gradient(#000 48%, rgba(0,0,0,.55) 72%, transparent 98%); }
+#sheet.detail .fhero { height: calc(min(34vh, 300px) + var(--safe-t)); visibility: visible; } #sheet.detail .has-hero .fhead { margin-top: -26px; position: relative; }
+/* ลงมือ: เริ่มทำ = ปุ่มเดียวที่เด่น · ส่งแล้ว อยู่ติดกัน เสียงเบากว่า */
+#sheet:is(.detail, [data-snap="mid"]) .fpane > .fd-done { display: flex; min-height: 50px; margin: -2px 0 0; background: rgba(18,128,92,.1); color: #0E6B4C; font-size: 16px; }
+/* วันส่ง | เตือน */
+#sheet:is(.detail, [data-snap="mid"]) .ffacts { display: flex; margin-top: 8px; border-radius: 20px; background: #F4F6FA; overflow: hidden; }
+.ff { flex: 1; min-width: 0; min-height: 66px; padding: 10px 12px 10px 16px; display: flex; align-items: center; gap: 11px; text-align: left; } .ff + .ff { border-left: 1px solid rgba(11,27,77,.08); } .ff:active { background: rgba(11,27,77,.05); }
+.ff-ic { flex: none; display: grid; color: var(--n-paper-sub); } .ff-ic svg { width: 23px; height: 23px; } .ff > span:last-child { min-width: 0; } .ff small { display: block; font: 500 13px/1.4 var(--disp); color: var(--n-paper-sub); } .ff b { display: block; font: 600 16px/1.35 var(--disp); color: var(--n-ink); overflow-wrap: anywhere; }
+.ff.urgent .ff-ic { color: var(--n-urgent); } .ff.none b { color: #0A5BCB; }
+/* โน้ต + รูป = การ์ดเดียว */
+#sheet.detail .fp-card { background: #F4F6FA; border-radius: 20px; padding: 12px 16px 16px; }
+#sheet.detail .fp-card header { height: 44px; font-size: 15.5px; }
+#sheet.detail .fp-card .fp-add { min-height: 44px; font-size: 17px; }
+#sheet.detail .fn-body { margin-top: 4px; } #sheet.detail .fn-body.big :is(p, .fnote p) { font-size: 22px; line-height: 33px; font-weight: 600; } #sheet.detail .fn-body > * + * { margin-top: 8px; }
+#sheet.detail .fn-body.cut { max-height: 196px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+#sheet.detail .fn-more { display: block; align-self: flex-start; min-height: 44px; padding: 0; color: #0A5BCB; font: 600 15.5px var(--disp); }
+.pane-note.fit .fp-card .fd-pics { display: block; margin-top: 12px; } .pane-note.fit .fp-card .fd-pics.many { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .fp-card .fd-pics > * { margin: 0; border-radius: 12px; } .fp-card .fd-pics.many > * { aspect-ratio: 1; } .fp-card .fd-pics.many .fd-pic img { height: 100%; }
+html[data-size="tablet"] #sheet .fpane > .fd-done { width: 100%; }
+html[data-size="tablet"] .fp-card .fd-pics.fd-pics.many { grid-template-columns: repeat(4, 1fr); }
+.pane-note.fit .fmore { margin-top: 12px; } #sheet.detail .fd-list { background: #F4F6FA; border-radius: 20px; }
+#sheet.detail .fd-row .fd-ic { width: 24px; background: none; color: var(--n-paper-sub); } #sheet.detail .fd-row { padding-left: 16px; } #sheet.detail .fd-row + .fd-row::before { left: 53px; }
+/* แถบย่อ */
+#sheet.detail .fmini { display: flex; align-items: center; gap: 10px; position: absolute; z-index: 3; left: 0; right: 0; top: calc(-34px - var(--safe-t)); height: calc(64px + var(--safe-t)); padding: var(--safe-t) 14px 0 20px; background: var(--d-top); color: var(--n-ink); opacity: 0; visibility: hidden; translate: 0 -8px; transition: opacity .18s, translate .22s cubic-bezier(.2,.8,.2,1), visibility 0s .22s; }
+#sheet.detail.mini .fmini { opacity: 1; visibility: visible; translate: none; transition-delay: 0s; } #sheet.detail.mini .grab { opacity: 0; pointer-events: none; }
+.fm-t { flex: 1; min-width: 0; } .fm-t b { display: block; font: 700 17px/1.35 var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fm-t small { display: flex; align-items: center; gap: 5px; font: 500 13.5px/1.4 var(--disp); color: var(--n-sub); white-space: nowrap; } .fm-t .urgent { color: var(--n-urgent); font-weight: 600; }
+.fmini button { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; transition: scale .15s; } .fmini button:active { scale: .92; } .fmini button svg { width: 21px; height: 21px; }
+.fm-ok { background: rgba(18,128,92,.12); color: #0E6B4C; } .fm-ok svg { stroke-width: 2.8; } .fm-go { background: #0A6CF1; color: #fff; } .fm-go svg { fill: currentColor; }
+.fm-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(11,27,77,.14); } .fm-bar i { display: block; height: 100%; background: #0A6CF1; }
+@media (prefers-reduced-motion: reduce) { #sheet::before, #sheet.detail .fmini, .fhero { transition: none; } }

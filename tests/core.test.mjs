@@ -331,3 +331,10 @@ test('0.91 ชื่องานยาวเกิน 200 ตัว: ส่ว�
   assert.deepEqual(splitTitle('สั้น'), ['สั้น', '']);
   const [a, b] = splitTitle('กี่'.repeat(100), 200); assert.equal(a + b, 'กี่'.repeat(100)); assert.ok(!/^[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(b), 'ไม่ตัดกลางสระ');
 });
+
+test('0.99.21 mixTone: hex and rgb() mix onto a base, anything else is null', async () => {
+  const { mixTone } = await import('../src/domain/tone.js');
+  assert.equal(mixTone('#FF0000', [255, 255, 255], .2), 'rgb(255, 204, 204)');
+  assert.equal(mixTone('rgb(100, 50, 0)', [0, 0, 0], .5), 'rgb(50, 25, 0)');
+  assert.equal(mixTone('', [0, 0, 0], .5), null);
+});
