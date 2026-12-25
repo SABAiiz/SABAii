@@ -46,7 +46,7 @@ flash(4.25); flash(5);
 scene(5.75, 8, BLUE, S => {
   sticker(S, 'img/kid.webp', 60, 1050, 900, { at: 5.75 });
   txt(S, 's', 'แล้วทุกคนก็พูดคำเดียวกัน', 64, 270, { size: 72, how: 'up' });
-  [[6.5, 400, 395, 0], [6.75, 90, 560, 0], [7, 380, 725, 0], [7.25, 40, 890, 0], [7.375, 330, 1050, 0], [7.5, 100, 1215, 0], [7.625, 420, 1370, 0], [7.75, 60, 1520, 0]].forEach(([at, x, y], i) => {
+  [[6.25, 390, 400, 0], [6.5, 70, 590, 0], [6.75, 370, 780, 0], [7, 60, 970, 0], [7.25, 340, 1160, 0], [7.5, 90, 1350, 0]].forEach(([at, x, y], i) => {
     const e = el('bub', S.cam, 'เดี๋ยวค่อยจด'); e.style.cssText = `left:${x}px;top:${y}px;z-index:${7 + i};background:${i % 2 ? '#fff' : INK};color:${i % 2 ? INK : '#fff'}`; cue('pop', at);
     S.on(t => { if (show(e, t >= at)) e.style.transform = `scale(${pop(prog(t, at, .3))}) rotate(${(i % 2 ? 1 : -1) * 3}deg)`; }); });
 });
@@ -80,10 +80,10 @@ scene(12, 14.25, '#05070F', S => {
 }, { grid: 'rgba(255,255,255,.1)', push: 0 });
 // 8 · ใจความ
 scene(14.25, 17, YEL, S => {
-  txt(S, 's', 'เราไม่ได้', 64, 290, { size: 84, c: INK, how: 'up' }); const z = txt(S, 'k', 'ขี้เกียจ', 54, 370, { w: 800, c: INK, at: 14.5 });
-  const u = el('ul', S.cam); u.style.cssText = `left:30px;top:545px;width:880px;height:26px;background:${BLUE};z-index:7`; cue('scratch', 15); S.on(t => { u.style.transform = `rotate(-4deg) scaleX(${out(prog(t, 15, .22))})`; z.style.opacity = t > 15.1 ? .45 : 1; });
-  sticker(S, 'img/raise.webp', 500, 640, 590, { at: 14.35, from: [600, 200], z: 4 });
-  txt(S, 's', 'แค่จด', 64, 1020, { size: 110, c: INK, at: 15.5, how: 'up' }); txt(S, 'k', 'ไม่ทัน', 50, 1130, { w: 860, c: BLUE, at: 15.75, z: 8, snd: 'slam' });
+  txt(S, 's', 'เราไม่ได้', 64, 200, { size: 84, c: INK, how: 'up' }); const z = txt(S, 'k', 'ขี้เกียจ', 54, 345, { w: 800, c: INK, at: 14.5 });
+  const u = el('ul', S.cam); u.style.cssText = `left:30px;top:520px;width:880px;height:26px;background:${BLUE};z-index:7`; cue('scratch', 15); S.on(t => { u.style.transform = `rotate(-4deg) scaleX(${out(prog(t, 15, .22))})`; z.style.opacity = t > 15.1 ? .45 : 1; });
+  sticker(S, 'img/raise.webp', 400, 640, 740, { at: 14.35, from: [600, 200], z: 4 });
+  txt(S, 's', 'แค่จด', 64, 960, { size: 130, c: INK, at: 15.5, how: 'up' }); txt(S, 'k', 'ไม่ทัน', 50, 1130, { w: 860, c: BLUE, at: 15.75, z: 8, snd: 'slam' });
 }, { grid: DARKGRID });
 // 9 · SABAii: ประโยคเดียว → 3 งาน (หน้าจอจริง)
 pixels(17, [BLUE, '#fff', INK], 21);
