@@ -678,7 +678,9 @@ function picEl(a, one = false) { // one = มีใบเดียว กว้�
   return h('button.fd-pic', { type: 'button', 'aria-label': 'ดูรูปเต็มจอ', onclick: () => viewPhoto(urlOf(a)) }, h('img', { src: urlOf(a, !one), alt: 'รูปโน้ตของงาน', loading: 'lazy', decoding: 'async' }));
 }
 /** พัก/ทำต่อ — ใช้ทั้งหน้าโน้ตและแถบ "กำลังทำ" เหนือเมนูล่าง (mini.js) (สูตรรวมเวลาพักอยู่ที่เดียว ไม่นับซ้ำ) */
-export const pauseTask = id => app.store.patchTask(id, { paused_at: new Date().toISOString() });
+export const pauseTask = (id, at = new Date().toISOString()) => app.store.patchTask(id, { paused_at: at });
+/** เลิกพักแบบไม่นับช่วงที่พัก (ปุ่ม "เลิกทำ") */
+export const unpauseTask = id => app.store.patchTask(id, { paused_at: null });
 export const resumeTask = id => { const t = task(id); if (!t?.paused_at) return; return app.store.patchTask(id, { paused_at: null, paused_ms: (t.paused_ms || 0) + Math.max(0, Date.now() - Date.parse(t.paused_at)) }); };
 /** 0.53 ตัวเลือกเวลาโฟกัส − 25 +: ขยับทีละ 5 นาที (ค่าเดิมไม่ลงตัว 5 เช่น 12 = ปัดไปช่องถัดไป) · 5–180 นาที */
 function stepPlan(id, d) {
