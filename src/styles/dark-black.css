@@ -12,3 +12,14 @@
 .pane-home .tile[data-art="attach"] { background: #2A2349; } .pane-home .tile[data-art="type"] { background: #143429; }
 /* เมนูล่าง: กระจกเข้มขึ้น มีเส้นขอบบางให้เห็นขอบบนพื้นดำ */
 #nav > .nav-glass { background: rgba(24,24,27,.78); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+/* 0.99.21 หน้ารายละเอียดงาน: สีจากรูปของงานไล่ลงพื้นหน้า · การ์ดโน้ตสีเข้มตัวขาว (สัดส่วน --d-top ตรงกับ barTone ใน home.js) */
+body.note-mode.nt-clean.nv-a.focus-on #sheet.detail { --d-page: #0D1015; --d-top: color-mix(in srgb, var(--fsc, #0A6CF1) 52%, #0D1015); background-color: var(--d-top); }
+body.note-mode.focus-on #sheet.detail::before { background: linear-gradient(var(--d-top), var(--d-page) min(62%, 520px)); }
+#sheet.detail .fp-card { background: color-mix(in srgb, var(--fsc, #0A6CF1) 62%, #0D1015); background: oklch(from var(--fsc, #0A6CF1) .43 min(c, .085) h); color: #fff; --n-paper-ink-f: #fff; --n-paper-sub-f: rgba(255,255,255,.86); --n-tool-ink-f: #fff; --n-tool-b: transparent; }
+#sheet.detail .fp-card .fp-add { color: rgba(255,255,255,.86); }
+#sheet.detail .fn-more { background: #fff; color: #0D1015; }
+#sheet.detail .fd-list { background: #1C1F24; }
+#sheet.detail .fsub { color: rgba(255,255,255,.86); } #sheet.detail :is(.fdue.urgent, .fm-t .urgent) { color: #FFC0B8; }
+#sheet.detail .fmini { background: var(--d-top); color: #fff; } .fm-t small { color: rgba(255,255,255,.86); } .fm-ok { box-shadow: inset 0 0 0 2px #fff; }
+#sheet.detail :is(.fstep, .iconbtn.nedit) { background: rgba(0,0,0,.26); box-shadow: none; border-color: transparent; } #sheet.detail .fstep button { background: rgba(255,255,255,.13); box-shadow: none; } body.note-mode.focus-on #sheet.detail .grab i { background: rgba(255,255,255,.42); }
+.fm-bar { background: rgba(255,255,255,.2); } .fm-bar i { background: #fff; }

@@ -39,13 +39,13 @@ function moreDetail(t, s, notes, act, due, done) {
   return h('div.fmore',
     h('h3', 'รายละเอียดงาน'),
     h('div.fd-list',
-      row(ic('cal'), exam ? 'วันสอบ' : 'วันส่ง', t.due_date ? dayText(t.due_date, true) + (t.due_time ? ` · ${t.due_time}${t.end_time ? '–' + t.end_time : ''} น.` : '') : 'ยังไม่กำหนด', t.due_date ? (done ? '' : due.text) : 'แตะเพื่อใส่วัน', act.edit, due.urgent && !done ? '.urgent' : ''),
+      row(ic('cal'), exam ? 'วันสอบ' : 'วันส่ง', t.due_date ? dayText(t.due_date, true) + (t.due_time ? ` · ${t.due_time}${t.end_time ? '–' + t.end_time : ''} น.` : '') : 'ยังไม่กำหนด', t.due_date ? '' : 'แตะเพื่อใส่วัน', act.edit, due.urgent && !done ? '.urgent' : ''),
       row(badge(s), 'วิชา', name || 'ไม่ระบุวิชา', name ? (TYPES[t.type] && t.type !== 'homework' ? TYPES[t.type] : '') : 'แตะเพื่อเลือกวิชา', act.edit, '.subj'),
       done ? '' : row(ic('bell'), 'เตือน', remind || 'ยังไม่ตั้งเตือน', remind ? '' : 'แตะเพื่อตั้งเวลา', act.remind),
       t.place ? row(ic('flag'), 'ที่ไหน', (/^\d/.test(t.place) ? 'ห้อง ' : '') + t.place, '', act.edit) : '',
       t.description?.trim() ? row(ic('info'), 'คำสั่งงาน', t.description.trim(), '', act.edit, '.long') : '',
       room ? row(ic('users'), `ในห้อง ${room.name}`, `ส่งแล้ว ${room.done} จาก ${room.all} คน`, room.who, room.open) : ''),
-    !done && act.finish ? h('button.fd-done', { type: 'button', onclick: act.finish }, h('span', { 'aria-hidden': 'true', html: ic('check') }), exam ? 'สอบเสร็จแล้ว' : 'ส่งงานนี้แล้ว') : '',
+    !done && act.finish ? h('button.fd-done', { type: 'button', onclick: act.finish }, h('span', { 'aria-hidden': 'true', html: ic('check') }), doneText(t)) : '',
     pics.length ? [h('h3', `รูปและหน้าสมุด · ${pics.length}`), h('div.fd-pics' + (pics.length > 1 ? '.many' : ''), pics.map(n => act.pic(n, pics.length === 1)))] : '', // หลังรายละเอียด: จอมือถือรูปหลายใบจะดันรายละเอียดตกจอ
     made && !Number.isNaN(+made) ? h('p.fd-made', `เพิ่มเมื่อ ${made.getDate()} ${MONTH_SHORT[made.getMonth()]}${t.source === 'teacher' ? ' · จากฟังครู' : t.source === 'sample' ? ' · งานตัวอย่าง' : ''}`) : '');
 }
@@ -62,11 +62,12 @@ export function notePane(t, s, notes, timer, act) {
     : doing ? h('span.fstate' + (paused ? '.paused' : ''), paused ? 'พักอยู่' : 'กำลังทำ')
     : h('span.fstate.ok', { html: ic('check') + 'เสร็จแล้ว' });
   const head = h('div.fhead',
+    act.cover ? h('button.fcov', { type: 'button', 'aria-label': 'ดูรูปของงานเต็มจอ', onclick: act.cover.open }, h('img', { src: act.cover.src, alt: '', decoding: 'async' })) : '', // 0.99.21 รูปของงาน = ปก (เห็นเฉพาะตอนเต็มจอ)
     h('div.ft', h('h2', h('span.ht', t.title)), h('div.fsub', h('span.fdot', { style: { '--c': color } }), subjName, ' · ', state, doing ? timer : '')),
     h('button.iconbtn.nedit', { 'aria-label': 'แก้ไขงาน', onclick: act.edit, html: ic('edit') }));
 
   // เส้นเวลา: ก่อนเริ่ม = ว่าง · กำลังทำ = ทำไปแล้ว / เหลือ · เสร็จ = เต็ม
-  const fill = h('i.ffill'), el = h('span'), left = h('span');
+  const fill = h('i.ffill'), mfill = h('i'), el = h('span'), left = h('span');
   const spent = sec => t.started_at || sec > 0 ? `ใช้เวลา ${minText(sec)}` : 'ไม่ได้จับเวลา'; // แถบกับสรุปใช้ข้อความเดียวกัน
   const draw = sec => {
     const rem = plan - sec;
@@ -75,6 +76,7 @@ export function notePane(t, s, notes, timer, act) {
     left.classList.toggle('over', doing && rem < 0);
     fill.classList.toggle('over', doing && rem < 0);
     fill.style.width = (todo ? 0 : doing ? Math.min(100, sec / plan * 100) : 100).toFixed(2) + '%';
+    mfill.style.width = fill.style.width;
     // ลืมกดหยุด? ถามครั้งเดียวต่องาน (กด "ยังทำอยู่" แล้วไม่ถามอีกจนปิดแอป)
     const hid = !(doing && !paused && !asked.has(t.id) && forgotTimer(sec, plan));
     if (hid !== ask.hidden) { ask.hidden = hid; act.fit?.(!hid); } // ถามแทนที่ปุ่ม → แผ่นสูงขึ้นพอดีกล่อง
@@ -120,11 +122,28 @@ export function notePane(t, s, notes, timer, act) {
         h('p', spent(act.elapsed())), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`)),
         texts.length ? h('div.fmore.fd-notes', h('h3', 'โน้ตของงานนี้'), h('div.fp-card', texts.map(line))) : '', more)
     : h('div.fpaper', h('div.fp-card', h('header', h('span', 'โน้ต'), tools),
-        texts.length ? texts.slice(0, 4).map(n => paperNote(n, act)) : h('button.fp-add', { onclick: () => act.add('text') }, 'จดโน้ต…')) /* 0.62 เดิม "ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน" */, more);
+        texts.length ? noteBody(t.id, texts, act) : h('button.fp-add', { onclick: () => act.add('text') }, 'จดโน้ต…')) /* 0.62 เดิม "ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน" */, more);
   const cc = texts.map(n => checkCount(n.text)).filter(Boolean).reduce((a, c) => ({ n: a.n + c.n, done: a.done + c.done }), { n: 0, done: 0 });
   if (cc.n && !done) paper.querySelector('header > span').append(h('b.fck-n', ` · ติ๊กแล้ว ${cc.done}/${cc.n}`));
 
-  return [h('div.fpane.' + (todo ? 'is-todo' : doing ? 'is-doing' : 'is-done'), head, bar, ctl, paper)];
+  // 0.99.21 แถบย่อตอนเลื่อนลง (แบบแถบเพลงของ Spotify): ชื่อ + ปุ่มหลักยังกดได้ ไม่ต้องเลื่อนกลับ
+  const mb = (cls, label, icon, go) => h('button.' + cls, { type: 'button', 'aria-label': label, title: label, onclick: go, html: ic(icon) });
+  const mini = h('div.fmini', h('div.fm-t', h('b', t.title), h('small', h('span.fdot', { style: { '--c': color } }), subjName, ' · ', h('span' + (todo && due.urgent ? '.urgent' : ''), todo ? due.text : doing ? (paused ? 'พักอยู่' : 'กำลังทำ') : 'เสร็จแล้ว'))),
+    done ? '' : mb('fm-ok', doneText(t), 'check', act.finish),
+    done ? '' : todo ? mb('fm-go', 'เริ่มทำ', 'play', act.start) : mb('fm-go', paused ? 'ทำต่อ' : 'พัก', paused ? 'play' : 'pause', paused ? act.resume : act.pause),
+    doing ? h('span.fm-bar', { 'aria-hidden': 'true' }, mfill) : '');
+  return [h('div.fpane.' + (todo ? 'is-todo' : doing ? 'is-doing' : 'is-done'), head, bar, ctl, paper), mini];
+}
+const doneText = t => t.type === 'exam' ? 'สอบเสร็จแล้ว' : 'ส่งงานนี้แล้ว';
+
+/** 0.99.21 โน้ตในหน้ารายละเอียด (แบบการ์ดเนื้อเพลง): สั้น = ตัวใหญ่ · ยาว = เห็นช่วงต้นแล้วกดแสดงทั้งหมด (จำว่ากางไว้จนปิดแอป) */
+const opened = new Set();
+function noteBody(id, texts, act) {
+  const all = texts.map(n => n.text.trim()).join('\n'), long = all.length > 260 || all.split('\n').length > 7 || texts.length > 4;
+  const box = h('div.fn-body' + (all.length <= 90 ? '.big' : '') + (long && !opened.has(id) ? '.cut' : ''), texts.map(n => paperNote(n, act)));
+  if (!long || opened.has(id)) return box;
+  const btn = h('button.fn-more', { type: 'button', onclick: () => { opened.add(id); box.classList.remove('cut'); btn.remove(); } }, 'แสดงโน้ตทั้งหมด');
+  return [box, btn];
 }
 
 /** 0.57 โน้ตข้อความในแผ่นล่าง: แตะช่องติ๊ก = ติ๊กเลย · แตะข้อความ = เปิดหน้าโน้ต */

@@ -3458,6 +3458,22 @@ body .rm-lanes.seg3.slim button[aria-selected="true"] { color: var(--ink-f); }
 body .rm-lanes.seg3.slim button::after { background: none; }
 body .rm-lanes.seg3.slim button sup, body .rm-lanes.seg3.slim button[aria-selected="true"] sup { background: none; color: #AEAFB1; }
 .rm-findbtn { color: #AEAFB1; }
+body.note-mode.nt-clean.nv-a.focus-on #sheet.detail { --d-page-b: #1C1F24; --d-page-f: #fff; --d-page-s: #1C1F24; --d-page-l: #fff; --d-page: var(--d-page-b); --d-top-b: color-mix(in srgb, var(--fsc, #0A6CF1) 20%, var(--d-page-b)); --d-top-f: color-mix(in srgb, var(--fsc, #84B4FE) 20%, var(--d-page-f)); --d-top-s: color-mix(in srgb, var(--fsc, #0A6CF1) 20%, var(--d-page-s)); --d-top-l: color-mix(in srgb, var(--fsc, #0A6CF1) 20%, var(--d-page-l)); --d-top: var(--d-top-b); background-color: var(--d-top-b); }
+body.note-mode.focus-on #sheet.detail .grab i { background: rgba(0,0,0,0.46); }
+body.note-mode.focus-on #sheet.detail::before { background: linear-gradient(var(--d-top-b), var(--d-page-b) min(62%, 520px)); }
+#sheet.detail .fcov { box-shadow: 0 8px 20px -8px rgba(0,0,0,0.405); }
+#sheet.detail .fp-card { --n-paper-b: color-mix(in srgb, var(--fsc, #0A6CF1) 24%, #1C1F24); --n-paper-f: color-mix(in srgb, var(--fsc, #84B4FE) 24%, #fff); --n-paper-s: color-mix(in srgb, var(--fsc, #0A6CF1) 24%, #1C1F24); --n-paper-l: color-mix(in srgb, var(--fsc, #0A6CF1) 24%, #fff); --n-paper: var(--n-paper-b); --n-paper-b: oklch(from var(--fsc, #0A6CF1) .9 min(c, .055) h); --n-paper-f: oklch(from var(--fsc, #84B4FE) .9 min(c, .055) h); --n-paper-s: oklch(from var(--fsc, #0A6CF1) .9 min(c, .055) h); --n-paper-l: oklch(from var(--fsc, #0A6CF1) .9 min(c, .055) h); --n-paper: var(--n-paper-b); --n-paper-ink-b: #404349; --n-paper-ink-f: #E8EAEC; --n-paper-ink-s: #96A5C5; --n-paper-ink-l: #0B1B4D; --n-paper-ink: var(--n-paper-ink-f); --n-paper-sub-b: #404349; --n-paper-sub-f: #C8C9CB; --n-paper-sub-s: #97A4C5; --n-paper-sub-l: #47484A; --n-paper-sub: var(--n-paper-sub-f); --n-tool-ink-b: #404349; --n-tool-ink-f: #E8EAEC; --n-tool-ink-s: #96A5C5; --n-tool-ink-l: #0B1B4D; --n-tool-ink: var(--n-tool-ink-f); --n-tool-b: transparent; --n-tool-f: transparent; --n-tool-s: transparent; --n-tool-l: transparent; --n-tool: var(--n-tool-b); background: var(--n-paper-b); color: var(--n-paper-ink-f); }
+#sheet.detail .fp-card .fp-add { color: var(--n-paper-sub-f); }
+#sheet.detail .fn-more { background: #404349; color: #fff; }
+#sheet.detail .fd-list { background: #292D32; }
+#sheet.detail .fmini { background: var(--d-top-b); color: var(--n-ink-f); }
+.fm-t small { color: var(--n-sub-f); }
+.fm-t .urgent { color: var(--n-urgent-f); }
+.fm-ok { box-shadow: inset 0 0 0 2px currentColor; }
+.fm-go { background: #0A6CF1; color: #fff; }
+.fm-go svg { fill: currentColor; }
+.fm-bar { background: rgba(235,236,238,0.161); }
+.fm-bar i { background: #0A6CF1; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3750,3 +3766,14 @@ select option { background: #2A2D32; color: #F4F5F8; } select option:checked { b
 .pane-home .tile[data-art="attach"] { background: #2A2349; } .pane-home .tile[data-art="type"] { background: #143429; }
 /* เมนูล่าง: กระจกเข้มขึ้น มีเส้นขอบบางให้เห็นขอบบนพื้นดำ */
 #nav > .nav-glass { background: rgba(24,24,27,.78); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+/* 0.99.21 หน้ารายละเอียดงาน: สีจากรูปของงานไล่ลงพื้นหน้า · การ์ดโน้ตสีเข้มตัวขาว (สัดส่วน --d-top ตรงกับ barTone ใน home.js) */
+body.note-mode.nt-clean.nv-a.focus-on #sheet.detail { --d-page: #0D1015; --d-top: color-mix(in srgb, var(--fsc, #0A6CF1) 52%, #0D1015); background-color: var(--d-top); }
+body.note-mode.focus-on #sheet.detail::before { background: linear-gradient(var(--d-top), var(--d-page) min(62%, 520px)); }
+#sheet.detail .fp-card { background: color-mix(in srgb, var(--fsc, #0A6CF1) 62%, #0D1015); background: oklch(from var(--fsc, #0A6CF1) .43 min(c, .085) h); color: #fff; --n-paper-ink-f: #fff; --n-paper-sub-f: rgba(255,255,255,.86); --n-tool-ink-f: #fff; --n-tool-b: transparent; }
+#sheet.detail .fp-card .fp-add { color: rgba(255,255,255,.86); }
+#sheet.detail .fn-more { background: #fff; color: #0D1015; }
+#sheet.detail .fd-list { background: #1C1F24; }
+#sheet.detail .fsub { color: rgba(255,255,255,.86); } #sheet.detail :is(.fdue.urgent, .fm-t .urgent) { color: #FFC0B8; }
+#sheet.detail .fmini { background: var(--d-top); color: #fff; } .fm-t small { color: rgba(255,255,255,.86); } .fm-ok { box-shadow: inset 0 0 0 2px #fff; }
+#sheet.detail :is(.fstep, .iconbtn.nedit) { background: rgba(0,0,0,.26); box-shadow: none; border-color: transparent; } #sheet.detail .fstep button { background: rgba(255,255,255,.13); box-shadow: none; } body.note-mode.focus-on #sheet.detail .grab i { background: rgba(255,255,255,.42); }
+.fm-bar { background: rgba(255,255,255,.2); } .fm-bar i { background: #fff; }
