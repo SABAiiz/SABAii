@@ -7320,17 +7320,8 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 .me6-pen { position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: var(--ink); box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -3px 0 #E6E9F2; }
 .me6-pen svg { width: 18px; height: 18px; }
 .me6-pen:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #E6E9F2; }
-.me6-cls { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 12px; border-radius: 99px; background: #EEF3FF; color: #1F4FB8; font: 700 13.5px var(--disp); }
-.me6-cls svg { width: 15px; height: 15px; }
-.me6-cls.add { background: none; color: var(--blue); box-shadow: inset 0 0 0 1.5px #C9D8F7; }
-.me6-since { margin-top: 8px; font: 500 12px var(--disp); color: var(--text-2); }
-.me6-head { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 14px; padding: 11px 12px 11px 14px; border-radius: 15px; background: #F5F7FB; text-align: left; }
-.me6-head > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.me6-head small { font: 600 11px var(--disp); color: var(--text-2); }
-.me6-head b { font: 700 14px var(--disp); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.me6-head.add b { color: var(--text-2); font-weight: 600; }
-.me6-head em { flex: none; font: 700 13px var(--disp); font-style: normal; color: #fff; background: var(--ink); padding: 7px 12px; border-radius: 11px; }
-.me6-head:active em { transform: translateY(1px); } .me6-head em.copied { display: inline-flex; align-items: center; gap: 4px; } .me6-head .cp-ok svg { width: 15px; height: 15px; }
+.me6-cls { margin-top: 4px; font: 500 15px var(--disp); color: var(--text-2); }
+.me6-cls.add { margin-top: 6px; padding: 5px 12px; border-radius: 99px; font: 700 13.5px var(--disp); color: var(--blue); box-shadow: inset 0 0 0 1.5px #C9D8F7; }
 .me6-st { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .me6-stat { display: flex; align-items: center; gap: 11px; padding: 13px 12px 15px; border-radius: 17px; background: #fff; text-align: left; box-shadow: inset 0 0 0 2px #E6E9F2, inset 0 -4px 0 #E6E9F2; }
 .me6-stat:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #E6E9F2; }
@@ -7810,7 +7801,6 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .kl-pin.is-pin .kl-media { box-shadow: 0 0 0 2.5px #0A6CF1; } .kl-pmeta .kl-pinned { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 5px; border-radius: 50%; background: #0A6CF1; color: #fff; vertical-align: -4px; } .kl-pmeta .kl-pinned svg { width: 12px; height: 12px; }
 .kl-tabs button:not([aria-pressed="true"]) { color: #5E6B85; } #page .kl-wrap .kl-pcap .kl-pmeta :is(b, small), #page .kl-wrap .kl-media.m-note .kl-nprev { color: #5A6480; } .rm-sent, .rm-mtx small.on { color: #17764B; } .rm-rolehelp { color: #0A5BD0; }
 .rm-memgo { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; color: inherit; }
-.me6-since .i, .me6-since svg { width: 14px; height: 14px; vertical-align: -2px; }
 
 /* ===== 0.68.1 หัวทุกหน้าและแถบหลังเมนูซ้าย = สีเดียวกับพื้นหน้านั้น (เจ้าของวงหัวตั้งค่า: "แก้ให้หมด นี่คือคำสั่ง") ===== */
 html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)) body { background: #F3F0FB; }
@@ -7882,7 +7872,6 @@ html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html
 .me8-who .me5-name { font-size: 22px; max-width: 100%; }
 .me8-who .me6-cls { margin-top: 0; padding: 4px 11px; font-size: 13px; }
 .me8-pro .me6-pen { position: static; flex: none; }
-.me8-pro .me6-head { margin-top: 14px; }
 .me8-fire { margin-top: 12px; padding-top: 14px; }
 .me8-fh { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 12px; text-align: left; }
 .me8-fh > span { display: flex; flex-direction: column; }
@@ -8044,7 +8033,7 @@ body.focus-on.nt-clean.nv-a #stage .nitem.photo .nblur { display: block; positio
 .ned-t::placeholder { color: var(--text-2); opacity: .85; } .ned-bar { overflow-x: auto; scrollbar-width: none; } .ned-tool { flex: none; padding: 0 10px; }
 /* หน้าฉัน: พื้นหลังการ์ด */
 .me6-bgb { right: auto; left: 10px; } .me6-pro.has-bg { background: linear-gradient(180deg, rgba(6,10,24,.28), rgba(6,10,24,.62)), var(--cbg) center / cover; overflow: hidden; color: #fff; }
-.me6-pro.has-bg :is(.me5-name, .me6-since) { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.45); } .me6-pro.has-bg .me6-pen { background: rgba(10,14,28,.5); color: #fff; box-shadow: none; } .me6-pro.has-bg .me6-cls { background: rgba(10,14,28,.5); color: #fff; } .me6-pro.has-bg .me5-av { box-shadow: 0 0 0 3px rgba(255,255,255,.9); }
+.me6-pro.has-bg :is(.me5-name, .me6-cls:not(.add)) { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.45); } .me6-pro.has-bg .me6-pen { background: rgba(10,14,28,.5); color: #fff; box-shadow: none; } .me6-pro.has-bg .me6-cls.add { background: rgba(10,14,28,.5); color: #fff; } .me6-pro.has-bg .me5-av { box-shadow: 0 0 0 3px rgba(255,255,255,.9); }
 /* แผ่นล่างตอนไม่มีงาน: ตัวหนังสือเด่นขึ้น */
 .empty-note b { font: 800 22px/1.3 var(--disp); color: var(--ink); } .empty-note p { font: 500 16px/1.45 var(--disp); color: var(--text); opacity: .85; margin-top: 4px; } .pane-note .empty-note ~ .cta { font-size: 18px; min-height: 56px; }
 /* 0.89 หน้าโน้ตเขียนได้ทั้งแผ่น */
