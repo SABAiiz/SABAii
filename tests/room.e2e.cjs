@@ -267,7 +267,7 @@ async function main() {
   await shot('room-3c-people');
   await tab('tasks');
   const first = page.locator('.rm-card', { hasText: 'แบบฝึกหัด 3.2' }).first();
-  check('0.66 แท็บงาน: ไม่มีการ์ดพระเอก · แถวบอก "ส่งแล้ว 2/6" + วงติ๊กของฉันทางขวา', await page.locator('.rm-hero').count() === 0 && (await first.innerText()).includes('ส่งแล้ว 2/6') && await first.locator('.rm-tick').count() === 1);
+  check('0.66 แท็บงาน: ไม่มีการ์ดพระเอก · แถวมีวงติ๊กของฉันนำหน้า ไม่มี "ส่งแล้ว x/y" (0.99.14 อยู่ในหน้างาน)', await page.locator('.rm-hero').count() === 0 && !(await first.innerText()).includes('ส่งแล้ว') && await first.locator('.rm-tick:first-child').count() === 1);
 
   await shot('room-3-board');
 
@@ -374,14 +374,14 @@ async function main() {
   await shot('room-feed-nodone');
   await tab('tasks');
   check('0.66 แถวงานมีวงติ๊ก "ฉันส่งแล้ว" (แทนวงแหวนทั้งห้อง)', await page.locator('.rm-card .rm-tick').count() > 0 && await page.locator('.rm-card .rm-tick.on').count() === 0);
-  check('0.55 ยังไม่อยู่ในงานฉัน = ปุ่ม "+ ใส่งานฉัน" บนการ์ด', await page.locator('.rm-card .rm-my.add').count() > 0);
+  check('0.99.14 แถวงานไม่มีปุ่ม "+ ใส่งานฉัน" (อยู่ในหน้างานที่แตะเปิด)', await page.locator('.rm-card .rm-my.add').count() === 0);
   await page.fill('#rm-q', 'สอบย่อย'); await wait(700);
   check('0.55 ค้นหางานในห้อง → เหลือแค่ที่ตรง', (await page.locator('.rm-cards .rm-card').count()) === 1 && (await page.locator('.rm-cards').innerText()).includes('สอบย่อยบทที่ 4') && await page.locator('#rm-q:focus').count() === 1);
   await page.fill('#rm-q', ''); await wait(700);
-  await page.locator('.rm-fchip', { hasText: 'ฟิสิกส์' }).click(); await wait(400);
+  await page.selectOption('.rm-subj', 'ฟิสิกส์'); await wait(400);
   check('0.55 เลือกวิชา → เหลือแค่การ์ดวิชานั้น', (await page.locator('.rm-cards .rm-card').allInnerTexts()).every(t => t.includes('ฟิสิกส์')) && await page.locator('.rm-cards .rm-card').count() >= 1);
   await shot('room-55-find');
-  await page.locator('.rm-fchip', { hasText: 'ทุกวิชา' }).click(); await wait(300);
+  await page.selectOption('.rm-subj', ''); await wait(300);
   await page.locator('.rm-card', { hasText: 'สอบย่อยบทที่ 4' }).first().click(); await wait(450);
   await page.locator('.rm-sheet-actions .btn.danger').click(); await wait(450);
   check('0.55 ลบการ์ด → บอกว่างานในงานฉันของทุกคนยังอยู่', (await page.locator('.confirm .rm-keep').innerText()).includes('ยังอยู่'));

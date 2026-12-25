@@ -3440,6 +3440,19 @@ html body.note-mode #note-ui#note-ui :is(#note-back, #note-lib, #note-share, #no
 .rm-group .rm-my.add { box-shadow: none; }
 .rm-group .rm-tick { border-color: #656C7D; background: none; }
 .rm-group .rm-tick.on { border-color: #1F8A5B; background: #1F8A5B; }
+body .rm-lanes.plain { background: none; box-shadow: none; }
+body .rm-lanes.plain button { background: none; box-shadow: none; color: #ADAFB5; }
+body .rm-lanes.plain button[aria-selected="true"] { color: var(--ink-f); background: none; }
+body .rm-lanes.plain button sup { color: #ADAFB5; }
+.rm-subjw { color: #ADAFB5; }
+.rm-subj { border: 0; background: none; color: inherit; }
+.rm-subj option { color: #E7EAF0; background: #242938; }
+.rm-sec.rs-today > b { color: var(--ink-f); }
+.rm-group { background: none; box-shadow: none; }
+#page .rm-group .rm-card:not(.pending):not(.hidden):active { background: none; }
+.rm-group > * + *::after { background: #464B5C; }
+.rm-group .row .rm-ndot { box-shadow: none; }
+.rm-group .rm-tick { border-width: 1.5px; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
