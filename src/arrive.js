@@ -1,3 +1,11 @@
+// 0.99.41 ไอคอนเต็มจอ (/full/ → /app/?full=1): หน้าแอปต้องมี status-bar-style เองด้วย ไม่ใช่แค่หน้าที่กดเพิ่มไอคอน · จำไว้ในเครื่อง (ไอคอนแต่ละอันเก็บแยกกันบนไอโฟน)
+//   document.write = แท็กเข้าไปอยู่ในหัวหน้าเว็บระหว่างอ่านหน้า เหมือนเขียนไว้ใน HTML
+(function () {
+  if (navigator.standalone !== true) return;
+  var on = /[?&]full=1/.test(location.search); try { if (on) localStorage.setItem('sabaii.full', '1'); else on = localStorage.getItem('sabaii.full') === '1'; } catch (e) {}
+  if (on) document.write('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">');
+})();
+
 // มาจากหน้าแนะนำ (วงขาวขยายเต็มจอ) → เริ่มด้วยพื้นขาวเดียวกัน แล้วค่อยจางเข้าแบบสอบถาม ไม่มีกระพริบ
 // ไฟล์แยก (ไม่ใช่ <script> ฝังในหน้า) เพื่อให้ CSP ห้ามสคริปต์ฝังหน้าได้ทั้งหมด · โหลดแบบธรรมดา (ไม่ใช่ module) ให้ทำงานก่อนวาดหน้า
 if (/[?&]from=landing/.test(location.search)) {
