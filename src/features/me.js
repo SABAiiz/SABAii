@@ -14,6 +14,7 @@ import { notifyModal, notifyLabel } from './notify.js';
 import { isNative, openSheet, SITE } from '../native.js';
 import { openWidgetSetup } from './widget.js';
 import { fireOf, weekMarks, notesBySubject, recapNew, openRecap, onTimeRate } from './recap.js';
+import { aimRow } from './aim.js';
 
 /** แอปใช้ธีมสว่างอย่างเดียว — ค่าธีมเก่าที่เคยเลือกไว้ไม่มีผลแล้ว */
 
@@ -167,7 +168,8 @@ function privateTop(pref) {
       h('div.me6-avw', h('button.me5-av' + (fresh ? '.new' : ''), { id: 'me-story', onclick: openRecap, 'aria-label': fresh ? 'มีสรุปสัปดาห์ใหม่ · แตะเพื่อดู' : 'ดูสรุปสัปดาห์' }, meAvatar(avatarPref(), name)),
         h('button.me6-avc', { id: 'me-pic', type: 'button', 'aria-label': 'เปลี่ยนรูปโปรไฟล์', html: ic('camera'), onclick: e => avatarMenu(e.currentTarget) })),
       h('b.me5-name' + (name ? '' : '.unset'), name || 'ยังไม่ตั้งชื่อเล่น'),
-      cls ? h('span.me6-cls', cls) : h('button.me6-cls.add', { onclick: goEdit }, '+ ใส่ชั้น ห้อง เลขที่ ชื่อจริง')), // 0.99.16 ใต้ชื่อเหลือบรรทัดเดียว · คัดลอกหัวงานอยู่ในตั้งค่า
+      cls ? h('span.me6-cls', cls) : h('button.me6-cls.add', { onclick: goEdit }, '+ ใส่ชั้น ห้อง เลขที่ ชื่อจริง'),
+      aimRow()), // 0.99.16 ใต้ชื่อเหลือบรรทัดเดียว · คัดลอกหัวงานอยู่ในตั้งค่า
     h('h2.me5-h', 'สถิติ'),
     h('div.me6-st',
       stat('fire', 'or', f.n, 'ไฟติดกัน', `ไฟ = งานที่ส่งตรงเวลาติดกัน${f.n ? '' : ' · ส่งตรงเวลา 1 งานไฟก็ติด'}`),

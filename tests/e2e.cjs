@@ -304,6 +304,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('0.59 หน้าฉัน: สัปดาห์นี้ 7 วง · มีวันนี้ 1 วง', await page.locator('.me6-wk i').count() === 7 && await page.locator('.me6-wk i.td').count() === 1);
   check('0.59 หน้าฉัน: ยังไม่ใส่ชั้น = ปุ่มใส่', await page.locator('.me6-cls.add').isVisible());
   check('0.58.0 หน้าฉัน: ไม่มีแถบงานถัดไป (ซ้ำหน้าหลัก)', await page.locator('.me4-keep').count() === 0);
+  await page.click('#me-goal'); await page.locator('[data-goal="rate"] .qchip', { hasText: '80%' }).click(); await wait(500);
+  check('0.99.19 กดเลือกเป้าหมาย = ขึ้นบนการ์ดพร้อมความคืบหน้า', (await page.locator('#me-goal small').innerText()) === 'ส่งตรงเวลา 80%');
   await page.click('#me-edit'); await page.waitForSelector('.me5e'); await wait(200);
   check('0.58.1 แก้โปรไฟล์: เลือกรูป · ถ่ายรูป (ไม่มีตัวการ์ตูนแล้ว)', await page.locator('#me-pick-btn').isVisible() && await page.locator('#me-cam-btn').isVisible() && !(await page.locator('.me5e').innerText()).includes('ตัวการ์ตูน'));
   await page.setInputFiles('#me-pick', path.join(__dirname, 'fixtures/tall-crest.png')); await page.waitForSelector('.cp.show'); await page.click('.cp-ok'); await page.waitForSelector('.me5e-pv img'); await wait(200);
