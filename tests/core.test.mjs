@@ -338,3 +338,13 @@ test('0.99.21 mixTone: hex and rgb() mix onto a base, anything else is null', as
   assert.equal(mixTone('rgb(100, 50, 0)', [0, 0, 0], .5), 'rgb(50, 25, 0)');
   assert.equal(mixTone('', [0, 0, 0], .5), null);
 });
+
+test('login page demo: the sentence shown really splits into the two tasks shown', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { parseTask, splitLines } = await import('../src/domain/thai-parse.js');
+  const { DEFAULT_SUBJECTS } = await import('../src/data/store.js');
+  const demo = readFileSync(new URL('../src/features/login.js', import.meta.url), 'utf8').match(/const DEMO = '([^']+)'/)[1];
+  const subjects = DEFAULT_SUBJECTS.map(([name, aliases], i) => ({ id: 's' + i, name, aliases }));
+  const got = splitLines(demo, subjects).map(l => parseTask(l, { subjects })).map(t => [t.subject.name, t.title]);
+  assert.deepEqual(got, [['ภาษาอังกฤษ', 'อ่านบท 3'], ['ฟิสิกส์', 'สอบ']]);
+});

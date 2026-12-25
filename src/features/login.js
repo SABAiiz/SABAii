@@ -1,18 +1,18 @@
 // หน้าเข้าสู่ระบบ (0.13.2) — ต้องเข้าสู่ระบบทุกครั้งก่อนเข้าแอป
 //   เจ้าของเลือกแบบ D + ปุ่มกรมท่าแบบ B จาก mockups/sabaii-login-variants.jpg:
-//   พื้นเทาอ่อน · โลโก้บน · กล่องขาวกลางจอ · รูปงานจริง 3 ใบโผล่เหนือกล่อง (คลี่ออกตอนเปิด) · ปุ่ม Google สีกรมท่า
 //   0.14.1: เพิ่ม Facebook · Apple · อีเมล (รหัสทางอีเมล) ใต้ปุ่ม Google
 //   0.99.33: เหลือ Google + อีเมล (เจ้าของสั่ง) · Facebook ออกเพราะแอปใน Meta ยัง Publish ไม่ได้ ติดยืนยันธุรกิจ · คนที่เคยใช้เข้าด้วยอีเมลเดิมได้
-//     มือถือ: รูปอยู่กลางจอ ปุ่มอยู่ล่างใกล้นิ้ว · จอกว้าง: กล่องขาวกลางจอ · ไม่มีข้อความเล็กท้ายหน้า (ข้อตกลง/ความเป็นส่วนตัวย้ายไปกล่องบัญชี)
+//     ชุดเดียวกับแบบสอบถามครั้งแรก: พื้นขาว หัวข้อใหญ่ชิดซ้าย ปุ่มอยู่ล่างใกล้นิ้ว · กลางจอโชว์สิ่งที่แอปทำจริง (พิมพ์ประโยคเดียว → แยกเป็นงาน) แทนรูปสต็อก · ไม่มีข้อความเล็กท้ายหน้า (ข้อตกลง/ความเป็นส่วนตัวย้ายไปกล่องบัญชี)
 //   0.15.1: รหัสอีเมลรับ 6–8 หลัก (Supabase ตั้งความยาวได้ — ค่าตอนนี้ 8) · ครบ 8 ส่งเอง · 6–7 กดยืนยัน
 //   หน้าแนะนำ → "ลองใช้เลย" → หน้านี้ → Google/อีเมล → แบบสอบถาม (ครั้งแรก) → แอป
 //   หลุดจากระบบกลางทาง → หน้านี้ (แบบ "อีกครั้ง") ทับแอป ข้อมูลในเครื่องยังอยู่
-import { h, ic, busy, inlineCheck, floatLabel } from '../ui/kit.js';
-import { previewBlur, previewSrc } from '../ui/load-art.js';
+import { h, ic, put, badge, busy, inlineCheck, floatLabel } from '../ui/kit.js';
 import { isNative, openSheet, NATIVE_RETURN } from '../native.js'; // 0.53.70 แอป Android แท้
 
 const G_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
-const PHOTOS = ['board', 'notes', 'sticky'];
+// ตัวอย่างหน้าแรก: ประโยคเดียวแยกเป็น 2 งาน — ต้องเป็นผลจริงของตัวแกะข้อความ (มีเทสต์ใน tests/core.test.mjs)
+const DEMO = 'อังกฤษอ่านบท 3 ส่งพุธ ฟิสิกส์สอบศุกร์';
+const DEMO_ROWS = [['ภาษาอังกฤษ', '#16B76A', 'อ่านบท 3', 'ส่งวันพุธ'], ['ฟิสิกส์', '#8B5CF6', 'สอบ', 'วันศุกร์']];
 
 /** กลับมาที่หน้าเดิมของแอป (ไม่เอา ?/# ไปด้วย) — ต้องอยู่ในรายการ Redirect URLs ของ Supabase */
 export const returnUrl = () => location.origin + location.pathname;
@@ -86,11 +86,14 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
   const mailBox = h('div.lg-mail', { hidden: true }, stepEmail, stepCode, stepPass, h('div.lg-links', back, resend));
   const busyBtn = (b, on, text) => { busy(b, on); b.querySelector('.lg-lbl').textContent = text; }; // 0.52 วงหมุนหน้าข้อความ
 
+  const TITLES = { choose: again ? ['เข้าสู่ระบบอีกครั้ง'] : ['เรียนหนักพอแล้ว', h('br'), 'อย่าให้การบ้านหลุด'], email: ['เข้าด้วยอีเมล'], code: ['กรอกรหัสจากอีเมล'], pass: ['ใส่รหัสผ่าน'] };
+  const title = h('h1', { id: 'lg-title' }, ...TITLES.choose), card = h('main.lg-card');
   const show = which => {
     say(''); showPass(false);
     choose.hidden = which !== 'choose';
     mailBox.hidden = which === 'choose';
-    document.querySelector('#login .lg-card')?.classList.toggle('typing', which !== 'choose'); // มือถือ: เก็บรูป เลื่อนช่องขึ้นบน ไม่ให้แป้นพิมพ์บัง
+    card.classList.toggle('typing', which !== 'choose'); // เก็บตัวอย่าง เลื่อนช่องขึ้นบน ไม่ให้แป้นพิมพ์บัง
+    put(title, ...TITLES[which]);
     stepEmail.hidden = which !== 'email';
     stepCode.hidden = which !== 'code';
     stepPass.hidden = which !== 'pass';
@@ -150,13 +153,13 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
     } catch (e2) { say(e2.message); busyBtn(passBtn, false, 'เข้าสู่ระบบ'); passIn.select(); }
   };
 
+  const demo = h('div.lg-demo', { role: 'img', 'aria-label': `พิมพ์ว่า "${DEMO}" แล้ว SABAii แยกเป็น 2 งานให้` },
+    h('p.lg-say', h('span', DEMO)),
+    h('div.lg-rows', DEMO_ROWS.map(([name, color, task, due], i) => h('div.lg-row', { style: { '--i': i } }, badge({ id: 'demo' + i, name, color }), h('div', h('b', task), h('small', h('span', name), h('span', due)))))));
+  card.append(title, again ? h('p.lg-sub', 'งานในเครื่องนี้ยังอยู่ครบ แค่ยืนยันว่าเป็นคุณ') : demo, h('div.lg-act', inAppNote, choose, mailBox, err));
   document.body.append(h('div', { id: 'login', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lg-title' },
-    h('header.lg-top', h('img', { src: 'icon-192.png', alt: '', width: 26, height: 26 }), h('span', 'SABAii')),
-    h('main.lg-card',
-      h('div.lg-stack', { 'aria-hidden': 'true' }, PHOTOS.map((name, i) => h('img', { src: previewSrc(name), alt: '', width: 112, height: 112, decoding: 'async', style: { '--i': i, backgroundImage: previewBlur(name) } }))),
-      h('h1', { id: 'lg-title' }, again ? 'เข้าสู่ระบบอีกครั้ง' : 'ยินดีต้อนรับสู่ SABAii'),
-      h('p.lg-sub', again ? ['งานในเครื่องนี้ยังอยู่ครบ', h('br'), 'แค่ยืนยันว่าเป็นคุณ'] : ['เข้าสู่ระบบเพื่อเก็บงานไว้ในบัญชี', h('br'), 'เปิดได้ทุกเครื่อง']),
-      h('div.lg-act', inAppNote, choose, mailBox, err))));
+    h('header.lg-top', h('img', { src: 'icon-192.png', alt: '', width: 28, height: 28 }), h('span', 'SABAii')),
+    card));
 }
 
 export function hideLogin() {
