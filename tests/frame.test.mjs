@@ -6,7 +6,7 @@ function framed({ fine = true, w = 1200, h = 900, inside = false, off = null, ba
   const cls = new Set(), wrote = [], added = [], store = v => ({ getItem: k => v[k] ?? null, setItem() {}, removeItem() {} });
   const win = { innerWidth: w, innerHeight: h, location: { search: '', hash }, localStorage: store({ 'sabaii.frame': off }), sessionStorage: store({ 'sabaii-noframe': bail }), navigator: { userAgent: '', maxTouchPoints: 0 }, screen: { width: 1920, height: 1080 }, setTimeout() {},
     matchMedia: q => ({ matches: /hover: hover/.test(q) && fine, addEventListener() {} }),
-    document: { documentElement: { classList: { add: (...c) => c.forEach(x => cls.add(x)), remove: (...c) => c.forEach(x => cls.delete(x)) }, dataset: {} }, getElementById: () => null, querySelector: () => null, write: t => wrote.push(t), createElement: () => ({}), head: { appendChild: e => added.push(e.src) } } };
+    document: { documentElement: { classList: { add: (...c) => c.forEach(x => cls.add(x)), remove: (...c) => c.forEach(x => cls.delete(x)) }, dataset: {} }, getElementById: () => null, querySelector: () => null, write: t => wrote.push(t), createElement: () => ({}), head: { appendChild: e => { if (e.src) added.push(e.src); } } } };
   win.window = win; win.self = win; win.top = inside ? {} : win; if (native) win.Capacitor = {};
   vm.runInNewContext(read('src/arrive.js'), win); return cls.has('dv-on') && wrote.length === 1 && added[0] === 'src/frame.js';
 }
