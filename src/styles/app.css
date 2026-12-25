@@ -6905,7 +6905,10 @@ html[data-size="phone"] #study-bar { max-width: 398px; }
    การ์ดขาวเลื่อนลงจากขอบบนสุด ทับทุกหน้าและทุกแผ่น · ไอคอนแอป (สำเร็จ = ติ๊กเขียว) · ปัดขึ้น/แตะ = เก็บ
    #toast#toast = ชนะกฎเฉพาะหน้าเดิม (หน้าเขียน · ห้องอ่าน · ทัวร์ เคยตั้งตำแหน่ง/ชั้นคนละแบบ) */
 #toast#toast { top: calc(8px + var(--safe-t)); z-index: 200; box-sizing: border-box; width: min(calc(100vw - var(--rail, 0px) - 16px), 414px); max-width: none; min-height: 62px; padding: 12px 14px 12px 12px; gap: 12px;
-  border-radius: 22px; background: #fff; color: #0B1B4D; font: 600 15px/1.4 var(--disp); text-align: left; box-shadow: 0 0 0 1px rgba(11,27,77,.08), 0 14px 34px -10px rgba(11,27,77,.38); touch-action: none; cursor: default; }
+  border-radius: 22px; background: none; isolation: isolate; color: #0B1B4D; font: 600 15px/1.4 var(--disp); text-align: left; box-shadow: 0 0 0 1px rgba(11,27,77,.08), 0 14px 34px -10px rgba(11,27,77,.38); touch-action: none; cursor: default; }
+/* 0.99.20 สีของการ์ดอยู่ชั้นใน (::before) และหายจริงตอนซ่อน: กล่องนี้ตรึงค้างเหนือขอบบนตลอด ไอโฟนหยิบสีของมันไปทาแถบเวลา → แถบบนเป็นสีการ์ดไม่ตรงกับหน้า */
+#toast#toast::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: #fff; }
+#toast#toast:not(.show)::before { visibility: hidden; transition: visibility 0s .3s; }
 #toast#toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; transition: transform .42s cubic-bezier(.2,1.15,.35,1), opacity .15s; }
 #toast#toast:not(.show) { transform: translate(-50%, calc(-100% - 24px - var(--safe-t))); opacity: 0; pointer-events: none; transition: transform .26s ease-in, opacity .1s .18s; }
 #toast#toast.drag { transition: none; }

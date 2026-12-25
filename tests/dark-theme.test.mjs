@@ -114,3 +114,11 @@ test('the dark theme is near black: cards lifted a step, no navy surface left ov
   const css = buildSoft(); assert.match(css, /\.rs-list \{ background: #1C1F24/); assert.equal(css.match(/#(?:121624|252A38|373D4C)\b/g), null);
   assert.match(readFileSync('src/arrive.js', 'utf8'), /dark \? '#0D1015'/); assert.ok(!readFileSync('sw.js', 'utf8').includes('black.css'));
 });
+
+// 0.99.20 แถบเวลาของไอโฟนหยิบสีจากชั้นที่ตรึงชิดขอบบน → ข้อความแจ้งที่ซ่อนอยู่เหนือจอต้องไม่มีสีพื้นของตัวเอง ทั้งสองธีม
+test('the parked toast carries no background colour of its own, so it cannot tint the phone status bar', () => {
+  for (const css of [readFileSync('src/styles/app.css', 'utf8'), buildSoft()]) {
+    assert.match(css, /#toast#toast \{[^}]*background: none/); assert.match(css, /#toast#toast::before \{[^}]*background: #/);
+  }
+  assert.match(readFileSync('src/styles/app.css', 'utf8'), /#toast#toast:not\(\.show\)::before \{ visibility: hidden/);
+});
