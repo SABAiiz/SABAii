@@ -52,18 +52,13 @@ export function keepLook(saved, id, look, max = 24) {
 const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), hexOf = a => '#' + a.map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('').toUpperCase();
 export const mix = (a, b, k) => { const x = rgbOf(a), y = rgbOf(b); return hexOf(x.map((v, i) => v * (1 - k) + y[i] * k)); };
 export const contrast = (a, b) => { const [x, y] = [a, b].map(h => { const c = rgbOf(h).map(v => v / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }).sort((p, q) => q - p); return (x + .05) / (y + .05); };
-const NAVY = '#0B1B4D';
-/** พิกเซลของรูป (n×n) → สีพื้นที่รูปจางลงไปหา ให้การ์ดต่อจากงานเป็นเนื้อเดียวกัน
- *  ใบงาน/สมุดขาว = พื้นกระดาษสว่าง · กระดานหรือรูปที่มีสีชัด = สีนั้นแบบเข้ม · รูปมืดสีตุ่น = เทาเข้มเรียบ */
+/** พิกเซลของรูป (n×n) → สีพื้นที่รูปจางลงไปหา: สีเฉลี่ยของครึ่งล่างของรูปเอง ลดความสดลงครึ่ง (ไม่ออกน้ำตาลขุ่น) แล้วกดให้เข้มจนตัวหนังสือขาวอ่านชัด */
 export function fadeColor(px, n) {
-  const all = Array.from({ length: Math.min(n * n, Math.floor(px.length / 4)) }, (_, i) => [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]]), lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11, avg = a => [0, 1, 2].map(j => a.reduce((s, c) => s + c[j], 0) / Math.max(1, a.length));
-  const by = [...all].sort((a, b) => lum(a) - lum(b)), sat = c => (Math.max(...c) - Math.min(...c)) / Math.max(1, ...c), toward = (hex, to, on, min) => { while (contrast(hex, on) < min) hex = mix(hex, to, .06); return hex; };
-  if (by.length && lum(by[by.length >> 1]) > 140) { const c = avg(by.slice(Math.floor(by.length * .7))), g = lum(c); return toward(hexOf(c.map(v => g + (v - g) * .6)), '#FFFFFF', NAVY, 13.5); }
-  const strong = all.filter(c => Math.max(...c) > 45 && sat(c) > .34), c = strong.length > all.length * .35 ? avg(strong) : null, g = lum(c || avg(all));
-  return toward(hexOf((c || avg(all)).map(v => g + (v - g) * (c ? 1.5 : .08))), c ? '#000000' : '#1B1C1F', '#FFFFFF', 13);
+  const sum = [0, 0, 0]; let k = 0; for (let i = Math.floor(n / 2) * n * 4; i < px.length; i += 4) { for (let j = 0; j < 3; j++) sum[j] += px[i + j]; k++; }
+  const avg = sum.map(v => v / (k || 1)), grey = (avg[0] + avg[1] + avg[2]) / 3; let hex = hexOf(avg.map(v => grey + (v - grey) * .45)); while (contrast(hex, '#FFFFFF') < 14) hex = mix(hex, '#000000', .06); return hex;
 }
 /** สีของการ์ด · 'photo' = ตามรูป (ไม่มีรูป = ฟ้า) */
-export const colorsOf = (look, fade) => COLORS[look.c] || (look.f === 'slip' ? COLORS.blue : fade ? ['สีจากรูป', fade, '#FFFFFF', ...(contrast(fade, '#FFFFFF') > 4.5 ? ['#FFFFFF', fade] : [NAVY, NAVY])] : COLORS.blue);
+export const colorsOf = (look, fade) => COLORS[look.c] || (look.f === 'slip' || !fade ? COLORS.blue : ['สีจากรูป', fade, '#FFFFFF', '#FFFFFF', fade]);
 
 /** วันบนสลิปเป็นวันที่เต็มเสมอ: รูปอยู่ในแชตเพื่อนข้ามวัน คำว่า "พรุ่งนี้" จะผิดทันที */
 export function slipDue(t) {

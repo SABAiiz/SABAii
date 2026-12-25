@@ -52,10 +52,8 @@ test('0.99.37 แบบการ์ด: ของใหม่ = รูปอย�
   const bad = cleanLook({ f: 'constructor', at: 'x', bg: 'javascript:1', fy: 'z', c: '__proto__' }); assert.deepEqual([bad.f, bad.at, bad.bg, bad.fy, bad.c], ['top', 'low', '', 40, 'photo']);
   assert.equal(colorsOf(cleanLook({ f: 'slip' })), COLORS.blue); assert.equal(Object.keys(FORMS).length, 3); assert.equal(cleanLook({ bg: 't:words' }).bg, 't:words');
 });
-test('0.99.37 สีที่รูปจางลงไปหา: ใบงานขาว = พื้นกระดาษสว่าง · กระดาน = สีกระดานแบบเข้ม · ตัวหนังสืออ่านชัดทุกรูป', () => {
-  const of = (...cs) => fadeColor(Array.from({ length: 16 }, (_, i) => [...cs[i % cs.length], 255]).flat(), 4), ch = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  for (const c of [[255, 255, 255], [0, 0, 0], [250, 200, 40], [40, 180, 90], [150, 110, 80], [128, 128, 128]]) { const f = of(c), k = colorsOf(cleanLook({}), f); assert.match(f, /^#[0-9A-F]{6}$/); assert.equal(k[1], f); assert.ok(ratio(k[1], k[3]) >= 12, `${c} ${f} ${k[3]}`); }
-  assert.ok(Math.min(...ch(of([238, 236, 230], [238, 236, 230], [60, 60, 70]))) > 200); const [r, g] = ch(of([110, 45, 38])); assert.ok(r > g * 1.5);
+test('0.99.37 สีที่รูปจางลงไปหา: เข้มเสมอ ตัวหนังสือขาวอ่านชัดทุกรูป', () => {
+  for (const c of [[255, 255, 255], [0, 0, 0], [250, 200, 40], [40, 180, 90], [150, 110, 80]]) { const f = fadeColor(Array(4 * 4).fill([...c, 255]).flat(), 4), k = colorsOf(cleanLook({}), f); assert.match(f, /^#[0-9A-F]{6}$/); assert.ok(ratio(f, '#FFFFFF') >= 12, `${c} ${f}`); assert.deepEqual([k[1], k[3]], [f, '#FFFFFF']); }
 });
 test('0.99.37 วันแบบใบปฏิทิน', () => {
   assert.deepEqual(dueParts({ type: 'homework', due_date: '2026-12-25', due_time: '16:00' }), { top: 'ส่งวันศุกร์', d: '25', month: 'ธันวาคม', short: 'ธ.ค. 69', year: '2569', time: '16:00 น.' });
