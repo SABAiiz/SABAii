@@ -46,13 +46,18 @@ line(2, '#F4D9A8', (S, a) => {
 }, { grid: 0, push: .03 });
 // 3 แต่พอลองใช้ ไม่ลืมงานอีกเลย (แอปจริง)
 let shots, src = {};
-line(3, INK, (S, a, b) => {
-  const g = el('ph', S.cam); g.style.cssText = 'inset:-40px;background-image:url(img/g10646410.jpg);filter:blur(7px) saturate(1.3) brightness(1.05)'; C.imgs.push('img/g10646410.jpg');
-  small(S, 'แต่พอลองใช้', 140, a, { z: 9 }); big(S, 'ไม่ลืมงานอีกเลย', 250, v(1, 12.3), { z: 9, snd: 'win' });
-  const ph = el('pw', S.cam, '<img>'), im = ph.firstChild, t0 = a + .3, d = b - a - .75; for (let i = 0; i < 32; i++) cue('key', t0 + i * d / 34);
-  S.on(t => { const ty = shots.filter(s => s.kind === 'open' || s.kind === 'type'), k = Math.round(prog(t, t0, d) * (ty.length - 1)), s = t > t0 + d ? shots.find(s => s.kind === 'typed') : ty[k]; im.src = src[s.file]; let y0 = 0; for (let i = -6; i <= 6; i++) y0 += ty[Math.round(prog(t + i * .05, t0, d) * (ty.length - 1))].input[1];
-    const z = 2.3, y = 790 - y0 / 13 * z + 900 * (1 - out(prog(t, a, .35))); ph.style.transform = `translate(${510 - 195 * z}px,${y}px) scale(${z}) rotate(${-1.2 * Math.sin(prog(t, a, b - a) * 3)}deg)`; });
-}, { grid: 0 });
+line(3, BLUE, (S, a, b) => {
+  // กล่องนิ่งอยู่กับที่ ครอปเฉพาะแผ่นพิมพ์งานจริง: พิมพ์งานเดียว → กดบันทึก → งานขึ้นรายการ
+  const m = v(1, 12.3), tap = m - .22, Z = 2.2, t0 = a + .3, d = tap - .3 - t0;
+  small(S, 'แต่พอลองใช้', 170, a); txt(S, 'k', 'พิมพ์งานลงไป', 60, 290, { size: 120, at: a + .15, end: m, how: 'cut', snd: 0 }); big(S, 'ไม่ลืมงานอีกเลย', 290, m, { snd: 'slam' });
+  const c = box(S, '<img alt style="position:absolute;width:858px">', 'left:81px;top:480px;width:858px;height:1104px;overflow:hidden;background:#fff;border-radius:76px;z-index:5;box-shadow:0 30px 70px rgba(5,10,30,.45)'), im = c.firstChild;
+  const r = box(S, '', 'left:420px;top:1410px;width:180px;height:180px;border-radius:50%;background:rgba(10,17,40,.35);border:8px solid #fff;z-index:7', tap - .12); cue('tap', tap);
+  const h = box(S, '<img alt style="position:absolute;width:970px;left:-50px;top:-1298px">', 'left:75px;top:590px;width:870px;height:172px;overflow:hidden;border-radius:56px;background:#F4F7FD;z-index:6;box-shadow:0 30px 70px rgba(5,10,30,.45)', m), hi = h.firstChild; cue('win', m + .1);
+  guy(S, 'keng', 'happy', 190, 900, 640, { at: m, z: 4 });
+  S.on(t => { const ty = shots.filter(s => s.kind === 'type'), k = Math.round(prog(t, t0, d) * (ty.length - 1)), s = ty[k]; im.src = src[s.file]; im.style.top = -(s.input[1] - 83) * Z + 'px'; hi.src = src[shots.at(-1).file];
+    c.style.transform = `translateY(${1500 * (1 - out(prog(t, a, .25))) + 1700 * inOut(prog(t, m - .1, .22))}px)`; const q = prog(t, tap - .12, .3); r.style.transform = `scale(${mix(1.5, .8, out(q))})`; r.style.opacity = t < m - .02 ? 1 : 0; h.style.transform = `scale(${pop(prog(t, m, .4))})`; });
+  for (let i = 0; i < 22; i++) cue('key', t0 + i * d / 22);
+});
 // 4 ผมเลยอยากรู้ ว่ามันเป็นใคร
 line(4, '#2A1650', (S, a) => {
   small(S, 'ผมเลยอยากรู้...', 200, a); big(S, 'มันเป็นใคร?', 330, v(1, 14.95), { snd: 'boom' }); guy(S, 'x', 'dark:blank', 300, 640, 720, { at: a - 1 }); guy(S, 'keng', 'lie', -60, 1080, 520, { at: a + .1, from: [-600, 0], z: 6 });
@@ -125,7 +130,7 @@ line(15, '#04060D', (S, a, b) => {
   const c = box(S, '<img src="/icon-512.png" style="width:90px;border-radius:22px"><span>sabaii.app</span>', `left:290px;top:1450px;display:flex;gap:24px;align-items:center;white-space:nowrap;background:#fff;color:${INK};padding:14px 42px 14px 16px;border-radius:40px;font:700 58px/1 Anuphan;z-index:9`, at + .5); S.on(t => c.style.transform = `scale(${pop(prog(t, at + .5, .4))})`);
 }, { grid: 0, push: .06 });
 
-flash(T[1]); flash(T[2]); pixels(T[3], [BLUE, '#fff', YEL], 21); flash(T[4]); flash(T[5]); flash(T[6]); flash(T[7]); pixels(T[9], [INK, BLUE, '#fff'], 9); flash(T[11]); flash(T[12]); flash(T[15], '#04060D', .3);
+flash(T[1]); flash(T[2]); flash(T[3]); flash(T[4]); flash(T[5]); flash(T[6]); flash(T[7]); pixels(T[9], [INK, BLUE, '#fff'], 9); flash(T[11]); flash(T[12]); flash(T[15], '#04060D', .3);
 window.CUES = CUES;
 [['m-lift', 0, T[1]], ['m-night', T[1], T[2]], ['m-drive', T[2], T[3]], ['m-lift', T[3], T[4]], ['m-night', T[4], T[5]], ['m-drive', T[5], T[8]], ['m-air', T[8], T[9]], ['m-night', T[9], v(3, 6.1)], ['m-air', T[11], T[13]], ['m-lift', v(3, 19.6), T[14]], ['m-air', T[14], T[15]], ['m-night', T[15], END]].forEach(([m, a, b]) => CUES.push([a, m, b]));
 window.ready = (async () => { await bakeAll(); shots = await (await fetch('/build/shots.json')).json(); await Promise.all(shots.map(async s => { const i = new Image(); i.src = '/build/app/' + s.file; await i.decode(); src[s.file] = i.src; })); await C.ready(); })();

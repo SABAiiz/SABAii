@@ -4,6 +4,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const R = path.join(__dirname, '../..'), dir = path.resolve(process.argv[2]), out = path.join(dir, 'build/app');
 const cfg = JSON.parse(fs.readFileSync(path.join(dir, 'clip.json'), 'utf8'));
 const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const STEP = cfg.step || 2; // พิมพ์ทีละกี่ตัวต่อเฟรม (ตั้ง "step" ใน clip.json)
 const wait = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
@@ -23,7 +24,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await snap('home0');
   await p.locator('button', { hasText: 'เพิ่มงานใหม่' }).first().click(); await wait(900); await snap('open', 0);
   const g = [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(cfg.sentence)].map(x => x.segment);
-  for (let i = 0; i < g.length; i += 2) { await p.keyboard.type(g.slice(i, i + 2).join('')); await wait(160); await snap('type', Math.min(g.length, i + 2)); }
+  for (let i = 0; i < g.length; i += STEP) { await p.keyboard.type(g.slice(i, i + STEP).join('')); await wait(160); await snap('type', Math.min(g.length, i + STEP)); }
   await wait(700); await snap('typed', g.length);
   await p.locator('.btn.primary', { hasText: 'บันทึก' }).click(); await wait(1500); await snap('home1');
   fs.writeFileSync(path.join(dir, 'build/shots.json'), JSON.stringify(shots));
