@@ -4,8 +4,12 @@
 import { findTime, findDate } from './thai-parse.js';
 
 const THAI_DIGITS = '๐๑๒๓๔๕๖๗๘๙';
-const WORD = { 'หนึ่ง': 1, 'นึง': 1, 'สอง': 2, 'สาม': 3, 'สี่': 4, 'ห้า': 5, 'หก': 6, 'เจ็ด': 7, 'แปด': 8, 'เก้า': 9, 'สิบ': 10,
-  'สิบห้า': 15, 'ยี่สิบ': 20, 'ยี่สิบห้า': 25, 'สามสิบ': 30, 'สี่สิบ': 40, 'สี่สิบห้า': 45, 'ห้าสิบ': 50 };
+const ONES = { 'หนึ่ง': 1, 'สอง': 2, 'สาม': 3, 'สี่': 4, 'ห้า': 5, 'หก': 6, 'เจ็ด': 7, 'แปด': 8, 'เก้า': 9 };
+const WORD = { ...ONES, 'นึง': 1 }; // 1–59 เป็นคำ (0.99.27 เดิมไม่รู้จัก "สิบสอง" "สามสิบห้า" ฯลฯ)
+for (const [t, tens] of Object.entries({ 'สิบ': 10, 'ยี่สิบ': 20, 'สามสิบ': 30, 'สี่สิบ': 40, 'ห้าสิบ': 50 })) {
+  WORD[t] = tens; WORD[t + 'เอ็ด'] = tens + 1;
+  for (const [w, k] of Object.entries(ONES)) if (k > 1) WORD[t + w] = tens + k;
+}
 const WORDS = Object.keys(WORD).sort((a, b) => b.length - a.length).join('|');
 // ช่วงเวลาที่พูดกันบ่อย (ไม่มีตัวเลข) → ชั่วโมง:นาที
 const PARTS = [
@@ -30,11 +34,19 @@ export function parseRemind(text, now = new Date()) {
     const hour = /ชั่วโมง|ชม/.test(rel[2]);
     let mins = rel[1] === 'ครึ่ง' ? 30 : (n(rel[1]) ?? 1) * (hour ? 60 : 1);
     if (hour && rel[3]) mins += 30;
+    // 0.99.27 "อีก 2 ชั่วโมง 30 นาที" (เดิมอ่านแค่ชั่วโมง เตือนก่อนเวลาครึ่งชั่วโมง)
+    const more = hour && t.slice(rel.index + rel[0].length).match(new RegExp(`^\\s?(?:กับ|และ)?\\s?(\\d{1,2}|${WORDS})\\s?นาที`));
+    if (more) mins += n(more[1]);
     if (mins > 0 && mins <= 7 * 24 * 60) return { at: new Date(+now + mins * 60000) };
   }
 
   const time = findTime(t), date = findDate(t, now);
   let hm = time ? [time.hh, time.mm] : null;
+  // 0.99.27 "สามทุ่มสิบห้า" "2 ทุ่ม 45" = มีนาทีต่อท้าย (เดิมได้แค่ชั่วโมงเต็ม)
+  if (hm && !hm[1] && /(?:ทุ่ม|โมง|เช้า|เย็น)$/.test(time.text)) {
+    const min = t.slice(t.indexOf(time.text) + time.text.length).match(new RegExp(`^\\s?(\\d{2}|${WORDS})(?=\\s?(?:นาที|$))`));
+    if (min && n(min[1]) < 60) hm[1] = n(min[1]);
+  }
   if (!hm) for (const [re, v] of PARTS) if (re.test(t)) { hm = v; break; }
   if (!hm && !date) return { error: 'unknown' };
   if (!hm) hm = [7, 0]; // บอกแค่วัน ("พรุ่งนี้") = เช้าวันนั้น

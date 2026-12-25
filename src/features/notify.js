@@ -7,7 +7,7 @@
 import { h, ic, put, toast, openModal, whileBusy, floatLabel } from '../ui/kit.js';
 import { app, S } from './shared.js';
 import { parseRemind } from '../domain/remind-parse.js';
-import { QUICK_TYPES } from '../domain/tasks.js';
+import { QUICK_TYPES, remindBefore } from '../domain/tasks.js';
 import { startListening, speechSupported } from './voice.js';
 import { isNative, fcmReady, pushPermission, pushToken, pushUnregister, FCM_PREFIX } from '../native.js';
 
@@ -132,7 +132,7 @@ const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 export const shouldAskNotify = () => !ls.get(ASKED_KEY) && support() === 'ok' && ['default', 'prompt'].includes(permission()) && !notifyOn() && !!app.cloud?.user();
 /** 0.50 ถามตอนเพิ่งบันทึกงานที่มีวันส่ง (add.js) — ตอนที่คำถามมีเหตุผล ไม่ใช่ตอนเปิดแอปครั้งแรก
  *  หน้าตาของ SABAii เอง (การ์ดล่างจอ) ไม่เลียนกล่องระบบ iOS · ปุ่ม "เตือนฉัน" = แตะของผู้ใช้ → กล่องขออนุญาตของระบบขึ้นต่อได้ */
-export function askNotify({ title = '' } = {}) {
+export function askNotify({ title = '', ids = [] } = {}) {
   if (!shouldAskNotify() || document.querySelector('.pa, #onboard, .modal.show') || document.body.classList.contains('tour-on')) return; // ไม่ทับแบบสอบถาม/ทัวร์/กล่องอื่น
   ls.set(ASKED_KEY, '1');
   const close = () => { wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 220); };
@@ -140,13 +140,17 @@ export function askNotify({ title = '' } = {}) {
   const wrap = h('div.pa', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'pa-t', onclick: e => { if (e.target === wrap) { close(); toast('เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า › การแจ้งเตือน'); } } },
     h('div.pa-box',
       h('div.pa-ic', { html: BELL }),
-      h('h2', { id: 'pa-t' }, name ? `เตือนก่อนส่ง "${name}" ไหม?` : 'เตือนก่อนถึงวันส่งไหม?'),
-      h('p', 'SABAii จะเตือนก่อนถึงกำหนด แม้ปิดแอปอยู่ ถ้าไม่อยากได้แล้วปิดที่ หน้าฉัน › ตั้งค่า'),
+      h('h2', { id: 'pa-t' }, ids.length > 1 ? `เตือนก่อนส่ง ${ids.length} งานนี้ไหม?` : name ? `เตือนก่อนส่ง "${name}" ไหม?` : 'เตือนก่อนถึงวันส่งไหม?'),
+      h('p', 'SABAii จะเตือนหนึ่งทุ่มก่อนวันส่ง แม้ปิดแอปอยู่ เปลี่ยนเวลาได้ที่ปุ่มเตือนในหน้างาน'),
       h('div.pa-acts',
         h('button.btn.ghost', { type: 'button', id: 'pa-no', onclick: () => { close(); toast('เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า › การแจ้งเตือน'); } }, 'ไว้ทีหลัง'),
         h('button.btn.primary.pa-yes', { type: 'button', id: 'pa-yes', onclick: async () => {
           close(); // ปิดกล่องเราก่อน กล่องของระบบจะขึ้นต่อทันที
-          try { await enable(); toast('เปิดการแจ้งเตือนแล้ว'); app.refresh?.(); }
+          try {
+            await enable();
+            const at = await remindDue(ids); // 0.99.27 ตั้งเวลาเตือนให้จริง (เดิมขอแค่สิทธิ์ ไม่มีอะไรเด้งเลย)
+            toast(at ? `จะเตือน ${whenLabel(at)}` : 'เปิดการแจ้งเตือนแล้ว'); app.refresh?.();
+          }
           catch (e) { toast(e.offline ? 'ต้องต่อเน็ตก่อน เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า' : e.message); }
         } }, 'เตือนฉัน'))));
   document.body.append(wrap);
@@ -215,6 +219,19 @@ export function taskRemindAt(t, now = new Date()) {
   const d = t?.remind_at ? new Date(t.remind_at) : null;
   return d && !Number.isNaN(+d) && d > now ? d : null;
 }
+/** 0.99.27 ตั้งเตือนก่อนวันส่งให้งานเหล่านี้ (งานที่ตั้งเวลาเองไว้แล้ว/ไม่มีวันส่ง = ไม่แตะ) · คืนเวลาเตือนที่ใกล้สุด หรือ null */
+export async function remindDue(ids) {
+  let first = null;
+  for (const id of ids) {
+    const t = S().tasks.find(x => x.id === id && !x.deleted_at);
+    if (!t || t.status === 'done' || taskRemindAt(t)) continue;
+    const at = remindBefore(t.due_date); if (!at) continue;
+    await app.store.patchTask(id, { remind_at: at, remind_auto: true });
+    if (!first || at < first) first = at;
+  }
+  if (first) app.sync?.syncNow?.();
+  return first && new Date(first);
+}
 /** "วันนี้ 20:00" · "พรุ่งนี้ 07:00" · "พ. 07:00" · "3 ธ.ค. 07:00" · short (ป้ายบนปุ่ม): วันนี้ = "20:00" วันอื่น = "พ. 07:00" */
 export function whenLabel(d, now = new Date(), short = false) {
   const days = Math.round((dayStart(d) - dayStart(now)) / 86400000);
@@ -249,7 +266,7 @@ export function taskRemindModal(t) {
     const r = parseRemind(text);
     if (!r.at) { say(r.error === 'past' ? 'เวลานั้นผ่านไปแล้ว · ลองบอกเวลาใหม่' : 'ยังไม่เข้าใจ · ลองพูดว่า "2 ทุ่ม" หรือแตะตัวอย่างด้านล่าง', true); return; }
     done = true;
-    await app.store.patchTask(t.id, { remind_at: r.at.toISOString() });
+    await app.store.patchTask(t.id, { remind_at: r.at.toISOString(), remind_auto: false });
     app.sync?.syncNow?.();
     if (gesture && !notifyOn() && support() === 'ok' && app.cloud?.user()) { try { await enable(); } catch {} }
     showDone(r.at);
@@ -303,7 +320,7 @@ export function taskRemindModal(t) {
       h('p.tr-sub', t.title),
       kinds(),
       cur ? h('div.tr-cur', h('i', { 'aria-hidden': 'true', html: ic('bell') }), h('span', h('small', 'ตอนนี้จะเตือน '), h('b', whenLabel(cur))), h('button', { type: 'button', id: 'tr-clear', onclick: async () => {
-        stop(); await app.store.patchTask(t.id, { remind_at: null }); api?.close(true); app.sync?.syncNow?.(); toast('ยกเลิกเตือนงานนี้แล้ว'); } }, 'ไม่เตือนงานนี้')) : '',
+        stop(); await app.store.patchTask(t.id, { remind_at: null, remind_auto: false }); api?.close(true); app.sync?.syncNow?.(); toast('ยกเลิกเตือนงานนี้แล้ว'); } }, 'ไม่เตือนงานนี้')) : '',
       h('div.tr-talk', mic, st, heard),
       // 0.98 ปุ่มลัดบอกเวลาจริงที่จะตั้ง (เช่น แตะ "2 ทุ่ม" ตอนสี่ทุ่ม = พรุ่งนี้)
       h('div.tr-ex', EXAMPLES.map(x => { const at = parseRemind(x).at; return h('button', { type: 'button', onclick: () => apply(x, true) }, h('b', x), at ? h('small', whenLabel(at)) : ''); })),

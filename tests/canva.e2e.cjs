@@ -24,6 +24,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) errors.push(m.text()); });
   const shot = async n => { if (!SHOTS) return; await wait(350); await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
+  await page.addInitScript(() => localStorage.setItem('sabaii.frame', 'off')); // 0.84 คอมเปิดแอปในกรอบเครื่อง → ปิดกรอบ ทดสอบจอใหญ่ตรง ๆ
   await page.goto('http://sabaii.test/#/notebook');
   await page.waitForSelector('#ob-skip'); await page.locator('#ob-skip').click(); await wait(400);
   await page.locator('.nb-add').click(); await wait(400);

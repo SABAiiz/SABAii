@@ -190,6 +190,8 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await shot(Q.page, 'pa-1-ask');
   const nSub = calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length;
   await Q.page.click('#pa-yes'); await wait(900);
+  { const r = await Q.page.evaluate(() => { const t = window.__sabaii.state.tasks.find(x => x.title === 'ใบงาน 7'), d = t.remind_at && new Date(t.remind_at); return { d: !!d, future: d > new Date(), h: d && d.getHours(), auto: t.remind_auto, toast: document.getElementById('toast').textContent }; });
+    check('0.99.27 แตะ "เตือนฉัน" → ตั้งเวลาเตือนให้งานนั้นจริง (หนึ่งทุ่มก่อนวันส่ง · เลยแล้ว = 7 โมงเช้าวันส่ง) + บอกเวลา', r.d && r.future && [19, 7].includes(r.h) && r.auto === true && /จะเตือน/.test(r.toast), JSON.stringify(r)); }
   await Q.page.goto(BASE + '#/me/set'); await Q.page.waitForSelector('.mlist'); await wait(300);
   check('แตะ "อนุญาต" → ขออนุญาตของระบบ → ลงทะเบียนเครื่อง · กล่องหาย · แถว = เปิด', calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length === nSub + 1
     && !(await Q.page.locator('.pa').count()) && (await rowValue(Q.page)) === 'เปิด');

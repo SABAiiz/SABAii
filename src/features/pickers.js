@@ -93,7 +93,7 @@ export function pickDate({ value = '', min = '', max = '', title = 'เลือ
 /** เลือกเวลา (24 ชม.) · value 'HH:MM' · คืน 'HH:MM' หรือ '' (ไม่ใส่เวลา) · ยกเลิก = undefined */
 export function pickTime({ value = '', title = 'เวลาส่ง' } = {}) {
   let [hh, mm] = /^\d\d:\d\d/.test(value) ? value.split(':').map(Number) : [8, 0];
-  mm = Math.round(mm / 5) * 5 % 60;
+  // 0.99.27 เก็บนาทีเดิมไว้ตรง ๆ (เดิมปัดเป็นทีละ 5 โดยไม่ทดชั่วโมง: 23:59 เปิดมาเป็น 23:00 กดตกลงแล้วเวลาส่งผิด)
   return sheet(title, (card, done) => {
     const big = h('div.pk-clock', { 'aria-live': 'polite' });
     const hours = h('div.pk-hours', { role: 'group', 'aria-label': 'ชั่วโมง' });

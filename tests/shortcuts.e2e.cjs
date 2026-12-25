@@ -54,7 +54,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('ถ่ายแล้ว: เห็นรูปก่อน · ถ่ายใหม่ได้', await page.locator('.cm-still').isVisible() && await page.locator('#cam-again').isVisible());
   await page.click('#cam-again'); await wait(300); await page.click('#cam-shut'); await page.click('#cam-use');
   await page.waitForSelector('#add-text', { timeout: 8000 }).catch(() => {});
-  check('ถ่ายแล้ว: กล้องปิด · กล่องเพิ่มงานเปิดพร้อมรูป', (await page.locator('#cam').count()) === 0 && await page.locator('#add-text').isVisible() && /งานในรูป/.test(await page.getAttribute('#add-text', 'placeholder')));
+  await wait(500); // หน้ากล้องค่อย ๆ จางออก
+  check('ถ่ายแล้ว: กล้องปิด · กล่องเพิ่มงานเปิดพร้อมรูป', (await page.locator('#cam').count()) === 0 && await page.locator('#add-text').isVisible() && await page.locator('.modal .qimg img').count() === 1);
   const live = await page.evaluate(() => [...document.querySelectorAll('video')].some(v => v.srcObject?.getTracks?.().some(t => t.readyState === 'live')));
   check('ถ่ายแล้ว: ปิดกล้องจริง (ไม่มีกล้องค้าง)', !live);
   await page.fill('#add-text', 'ฟิสิกส์ แบบฝึก 4.1 ส่งศ.');
@@ -100,7 +101,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // พิมพ์งาน · พูดเพิ่มงาน · ใกล้ส่ง
   await page.goto(BASE + '#/add/text'); await page.waitForSelector('#add-text', { timeout: 8000 }).catch(() => {});
-  check('พิมพ์งาน: กล่องพิมพ์เปิดเอง', await page.locator('#add-text').isVisible() && !/งานในรูป/.test(await page.getAttribute('#add-text', 'placeholder') || ''));
+  check('พิมพ์งาน: กล่องพิมพ์เปิดเอง', await page.locator('#add-text').isVisible() && !/ชื่องาน \(ไม่ใส่ก็ได้\)/.test(await page.getAttribute('#add-text', 'placeholder') || ''));
   await page.goto(BASE + '#/add/voice'); await page.waitForSelector('#listen-toggle', { timeout: 8000 }).catch(() => {});
   check('พูดเพิ่มงาน: กล่องฟังเสียงเปิดเอง', await page.locator('#listen-toggle').isVisible());
   await wait(300); await shot('sc-04-voice');

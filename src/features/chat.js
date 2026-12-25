@@ -762,7 +762,7 @@ async function send(ta) {
   const text = ta.value.trim();
   if (ch.edit) {
     const m = ch.edit; if (!text && !m.photo) return;
-    try { await cloud().rpc('room_chat_edit', { p_msg: m.id, p_body: text }); Object.assign(m, { body: text, edited: true }); cast(); }
+    try { await cloud().rpc('room_chat_edit', { p_msg: m.id, p_body: text }); Object.assign(now(m), { body: text, edited: true }); cast(); }
     catch (e) { return toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'แก้ไม่สำเร็จ'); }
     ch.edit = null; ta.value = ''; delete ta.dataset.edit; draw(); return;
   }
@@ -775,6 +775,8 @@ async function send(ta) {
   draw('bottom'); ta.focus();
   deliver(msg);
 }
+/** 0.99.27 ข้อความเดิมในรายการล่าสุด — ระหว่างแก้/ถามยืนยัน รายการอาจโหลดใหม่แล้ว (เดิมแก้ตัวเก่า จอยังโชว์ข้อความเดิม) */
+const now = m => (ch.msgs.get(ch.cur) || []).find(x => x.id === m.id) || m;
 async function deliver(msg) {
   msg.failed = false;
   try {
@@ -874,7 +876,7 @@ async function react(m, e, on) {
 }
 async function remove(m) {
   if (!await confirmBox({ title: 'ลบข้อความนี้?', body: m.by === me() ? 'ทุกคนในห้องจะเห็นว่า "ข้อความถูกลบ"' : `ลบข้อความของ ${nameOf(m.by)} · ทุกคนจะเห็นว่า "ข้อความถูกลบ"`, ok: 'ลบ', danger: true })) return;
-  try { await cloud().rpc('room_chat_delete', { p_msg: m.id }); Object.assign(m, { deleted: true, body: null, photo: null, reactions: [] }); cast(); draw(); toast('ลบแล้ว'); }
+  try { await cloud().rpc('room_chat_delete', { p_msg: m.id }); Object.assign(now(m), { deleted: true, body: null, photo: null, reactions: [] }); cast(); draw(); toast('ลบแล้ว'); }
   catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'ลบไม่สำเร็จ'); }
 }
 

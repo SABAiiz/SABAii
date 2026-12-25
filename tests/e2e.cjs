@@ -13,6 +13,9 @@ const SHOTS = process.argv[2] || null;
 const results = [];
 const check = (name, ok, extra = '') => { results.push({ name, ok }); console.log(`${ok ? 'ผ่าน' : 'ตก  '}  ${name}${extra ? '  — ' + extra : ''}`); };
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// 0.53.72 ช่องวันที่/เวลาเป็นปุ่มเปิดปฏิทินของแอป → ตั้ง/อ่านผ่าน .value แบบเดียวกับแอป
+const setField = (p, sel, v) => p.locator(sel).evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+const fieldOf = (p, sel) => p.locator(sel).evaluate(el => el.value);
 
 (async () => {
   const browser = require('./fake-login.cjs').autoSignIn(await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] })); // กล้องปลอม (ภาพทดสอบ ไม่มีมือ) สำหรับโหมดโบกมือ
@@ -51,7 +54,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const pA = await pressed();
   check('A ไม่มีหน้าตรวจสอบแยก: พิมพ์แล้วเห็นผลทันที · ชิปวิชา "คณิตศาสตร์" + วันศุกร์ถูกเลือกให้', pA.includes('คณิตศาสตร์') && pA.some(x => /ศ\. 20/.test(x)), pA.join(','));
   const dueA = await page.locator('.qrow small').textContent();
-  check('A ไม่ระบุเวลา → ไม่เดาเวลาให้', dueA === 'ส่งศุกร์', dueA);
+  check('A ไม่ระบุเวลา → ไม่เดาเวลาให้', dueA === 'คณิตศาสตร์ · ส่งศุกร์', dueA);
   await shot('02-quick-add');
   await page.locator('#add-save').click();
   await wait(400);
@@ -74,11 +77,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.qchip', { hasText: /^ไทย$/ }).click();
   check('แตะชิปวิชาไทย → เปลี่ยนวิชา', (await pressed()).includes('ไทย'));
   await shot('02b-quick-add');
-  // ปฏิทิน "วันอื่น" แบบ iPhone: เปิดแล้วเครื่องใส่วันนี้ให้เอง (change) → ปฏิทินต้องยังเปิดอยู่ เลื่อนไปสัปดาห์อื่นได้ → ปิดแล้วค่อยใช้วันที่เลือก
-  await page.locator('input.qdate').evaluate(el => { el.focus(); el.value = '2026-11-16'; el.dispatchEvent(new Event('change', { bubbles: true })); });
-  const stillOpen = await page.evaluate(() => document.activeElement?.matches('input.qdate') && document.activeElement.isConnected);
-  await page.locator('input.qdate').evaluate(el => { el.value = '2026-11-30'; el.dispatchEvent(new Event('change', { bubbles: true })); el.blur(); });
-  check('ปฏิทินวันอื่น (iPhone): change ระหว่างเปิดไม่ปิดปฏิทิน · ปิดแล้วได้วันสัปดาห์หน้า', stillOpen && (await pressed()).some(x => /30/.test(x)), (await pressed()).join(','));
+  // ปฏิทิน "วันอื่น" ของแอปเอง (0.53.72): เลื่อนเดือนไปกลับแล้วปฏิทินยังเปิดอยู่ → แตะวันแล้วปิดเอง ได้วันที่เลือก
+  await page.locator('.qchip.qpick').click(); await wait(300);
+  await page.locator('.pk-nav').last().click(); await page.locator('.pk-nav').first().click();
+  const stillOpen = await page.locator('.pk-grid').isVisible();
+  await page.locator('.pk-day[aria-label^="30 "]').click(); await wait(1100);
+  check('ปฏิทินวันอื่น: เลื่อนเดือนแล้วยังเปิดอยู่ · แตะวันแล้วปิด ได้วันสัปดาห์หน้า', stillOpen && await page.locator('.pk-grid').count() === 0 && (await pressed()).some(x => /30/.test(x)), (await pressed()).join(','));
   await page.locator('.qchip', { hasText: /^พรุ่งนี้$/ }).click();
   await page.locator('#add-save').click(); await wait(400);
   const q7 = (await tasks()).find(t => t.title === 'ใบงาน 7');
@@ -90,7 +94,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.fill('#add-text', 'ข้อความที่ยังไม่บันทึก');
   await page.goBack(); await wait(250);
   check('H กดย้อนกลับตอนพิมพ์ค้าง → ถามก่อนทิ้ง', await page.getByText('ทิ้งข้อความที่พิมพ์ไว้?').isVisible());
-  await page.getByRole('button', { name: 'กลับไปแก้ต่อ' }).click();
+  await page.getByRole('button', { name: 'กลับไปแก้ต่อ' }).click(); await wait(300);
   check('H เลือกแก้ต่อ → ข้อความยังอยู่', (await page.inputValue('#add-text')) === 'ข้อความที่ยังไม่บันทึก');
   await page.locator('.modal').getByRole('button', { name: 'ปิด' }).click();
   await page.getByRole('button', { name: 'ทิ้ง', exact: true }).click();
@@ -102,7 +106,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.locator('.tile', { hasText: 'ถ่ายรูป' }).click(); await page.waitForSelector('#cam');
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#cam-album')]);
   await fc.setFiles({ name: 'board.jpg', mimeType: 'image/jpeg', buffer: jpg });
-  await page.waitForSelector('.modal .preview');
+  await page.waitForSelector('.modal .qimg img');
   await page.fill('#add-text', 'ฟิสิกส์ แบบฝึกหัด 4.1 ข้อ 1-15 ส่งศุกร์ 8.00');
   check('ถ่ายรูป: แยกวิชา + เวลา 08:00 ที่พิมพ์มา', (await pressed()).includes('ฟิสิกส์') && /08:00/.test(await page.locator('.qrow small').textContent()));
   await page.locator('#add-save').click(); await wait(500);
@@ -127,7 +131,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('โหมดโน้ต: เมนูล่างหลบ + ปุ่ม "เริ่มทำ" · โครงเดียวกันตั้งแต่ก่อนเริ่ม (หน้าปก + กล่องโน้ต)', (await page.locator('#nav.away').count()) === 1 && await page.locator('.pane-note .fstart').isVisible() && await page.locator('.pane-note .fpane.is-todo .fpaper').isVisible());
   await page.locator('.pane-note .fstart').click(); await wait(300);
   check('"ทำเลย" = เริ่มทำ (จับเวลา) ไม่ติ๊กเสร็จ', (await tasks()).filter(t => t.status === 'done').length === 0 && (await tasks()).filter(t => t.status === 'doing').length === 1 && await page.locator('.pane-note .timer').isVisible());
-  await page.getByRole('button', { name: 'ข้อความ' }).click();
+  await page.locator('.pane-note .fp-add').click();
   // 0.57 หน้าโน้ตเต็มจอ: พิมพ์แล้วบันทึกเอง · Enter + "รายการ" = ช่องติ๊ก · เสร็จ = ปิด
   await page.waitForSelector('#ned.in');
   await page.keyboard.type('ครูบอกทำแค่ข้อคี่'); await page.keyboard.press('Enter');
@@ -164,7 +168,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.evaluate(() => { delete window.webkitSpeechRecognition; delete window.SpeechRecognition; });
   await page.locator('.tile', { hasText: 'พูด' }).click();
   await wait(300);
-  check('C เสียงใช้ไม่ได้ → หน้าพูดยังเปิด บอกว่าฟังไม่ได้ ให้พิมพ์/วางแทน', /ฟังเสียงไม่ได้.*พิมพ์หรือวาง/.test(await page.locator('.lstatus').textContent()) && await page.locator('#listen-toggle').isHidden());
+  check('C เสียงใช้ไม่ได้ → หน้าพูดยังเปิด บอกว่าฟังไม่ได้ ให้พิมพ์/วางแทน', /ถอดเสียงไม่ได้.*ใช้ปุ่มไมค์บนแป้นพิมพ์/.test(await page.locator('.lstatus').textContent()) && await page.locator('#listen-toggle').isHidden(), JSON.stringify([await page.locator('.lbar').innerText(), await page.locator('#listen-toggle').isHidden()]));
   await page.fill('#add-text', 'การบ้านนะ แบบฝึก 2.1 ส่งพรุ่งนี้ แล้วก็อ่านหน้า 10 ถึง 12');
   await page.locator('.lmode button', { hasText: 'ครูกำลังสั่งงาน' }).click(); await wait(200);
   check('C พิมพ์/วางสิ่งที่ครูพูดแทน → แยกงานได้เหมือนกัน (2 งาน)', (await page.locator('.lrow').count()) === 2);
@@ -176,24 +180,25 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const eng = (await tasks()).find(t => /ศัพท์/.test(t.title));
   await page.evaluate(id => window.__ui.openNotes(id), eng.id); await wait(700);
   await page.getByRole('button', { name: 'แก้ไขงาน' }).click();
-  await page.getByRole('button', { name: /ปักไว้บนสุด/ }).click(); await wait(400);
+  await page.locator('.mf-btn').click(); await wait(400); await page.locator('.modal [role="switch"]', { hasText: 'ปักหมุดงานนี้' }).click(); await wait(300); // 0.53.72 อยู่ใน "เพิ่มเติม" กดแล้วปักทันที ไม่ปิดกล่อง
+  await page.keyboard.press('Escape'); await wait(400);
   await page.evaluate(() => window.__ui.setSnap(2)); await wait(400);
   check('ปักหมุด → ขึ้นบนสุดของงานแนะนำ', /ศัพท์/.test(await page.locator('.pane-home .trow b').first().textContent()));
   await page.evaluate(id => window.__ui.openNotes(id), eng.id); await wait(600);
   await page.getByRole('button', { name: 'แก้ไขงาน' }).click();
   await page.locator('.modal').getByRole('button', { name: 'ลบ', exact: true }).click();
-  await page.getByRole('button', { name: 'ลบงาน' }).click(); await wait(300);
+  await wait(500);
   check('ลบงาน → หายจากรายการ', !(await tasks()).some(t => t.id === eng.id));
   await page.locator('#toast button', { hasText: 'เลิกทำ' }).click(); await wait(300);
   check('เลิกทำ → งานกลับมา', (await tasks()).some(t => t.id === eng.id));
   // 0.53.68 แก้แค่เวลา (ไม่แตะชื่อ) แล้วกดย้อนกลับ → ต้องถามก่อนทิ้ง · แก้ต่อแล้วค่ายังอยู่
   await page.evaluate(id => window.__ui.openNotes(id), eng.id); await wait(600);
   await page.getByRole('button', { name: 'แก้ไขงาน' }).click(); await wait(300);
-  await page.fill('#e-time', '19:30');
+  await setField(page, '#e-time', '19:30');
   await page.goBack(); await wait(300);
   check('0.53.68 แก้ไขงาน: แก้เวลาอย่างเดียวแล้วย้อนกลับ → ถามก่อนทิ้ง', await page.getByText('ทิ้งข้อความที่พิมพ์ไว้?').isVisible());
-  await page.getByRole('button', { name: 'กลับไปแก้ต่อ' }).click(); await wait(200);
-  check('0.53.68 แก้ไขงาน: เลือกแก้ต่อ → เวลาที่แก้ยังอยู่', (await page.inputValue('#e-time')) === '19:30');
+  await page.getByRole('button', { name: 'กลับไปแก้ต่อ' }).click(); await wait(300); await wait(200);
+  check('0.53.68 แก้ไขงาน: เลือกแก้ต่อ → เวลาที่แก้ยังอยู่', (await fieldOf(page, '#e-time')) === '19:30');
   await page.locator('.modal').getByRole('button', { name: 'ปิด' }).click();
   await page.getByRole('button', { name: 'ทิ้ง', exact: true }).click(); await wait(400);
   check('0.53.68 แก้ไขงาน: ทิ้ง → เวลาเดิมไม่เปลี่ยน', (await tasks()).find(t => t.id === eng.id).due_time !== '19:30' && (await page.locator('.modal').count()) === 0);
@@ -208,6 +213,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.evaluate(() => window.__ui.setSnap(2)); await wait(300);
 
   // E: หน้าคลัง (0.58 แบบ Pinterest) · บน: SABAii + ค้นหา + ＋ แถวเดียว · แท็บตัวหนังสือแถวเดียว (สถานะ + วิชา) · บอร์ด 2 คอลัมน์ ประกาศเป็นการ์ดในบอร์ด
+  await page.mouse.move(195, 300); await page.mouse.wheel(0, -2000); await wait(400); // เลื่อนลงอยู่ = เมนูล่างหลบ → เลื่อนกลับขึ้นก่อน
   await page.locator('#nav a[data-r="tasks"]').click();
   await page.waitForSelector('.kl-card');
   // 0.70 คลัง = ศูนย์กลาง: ปกใหญ่ (ของจาก SABAii) + ช่องค้นบนปก + ＋ · ประตูแหล่ง (ของฉัน + ห้อง) · หัว "ของที่จดไว้ทั้งหมด" · ประกาศไม่อยู่ในบอร์ดแล้ว
@@ -218,13 +224,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const firstDone = cardIds.findIndex(id => byId(id).status === 'done');
   // 0.58 ลำดับ: ใกล้ส่ง (วันนี้/พรุ่งนี้) → เลยกำหนด (เพิ่งเลยก่อน) → ถัดไป → ส่งแล้ว
   const td = await page.evaluate(() => new Date().toLocaleDateString('sv-SE')), tm = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toLocaleDateString('sv-SE'); });
-  const rk = t => t.status === 'done' ? 3 : !t.due_date ? 2 : t.due_date < td ? 1 : t.due_date <= tm ? 0 : 2;
+  const rk = t => t.status === 'done' ? 3 : t.pinned_at ? -1 : !t.due_date ? 2 : t.due_date < td ? 1 : t.due_date <= tm ? 0 : 2;
   const rks = cardIds.map(id => rk(byId(id))), lateDues = cardIds.filter(id => rk(byId(id)) === 1).map(id => byId(id).due_date);
-  check('คลัง: ใกล้ส่งก่อน → เลยกำหนด (ใหม่ก่อน) → ถัดไป → ส่งแล้วอยู่ท้าย', cardIds.length === ts0.length && rks.every((r, k) => !k || rks[k - 1] <= r) && lateDues.every((d, k) => !k || lateDues[k - 1] >= d) && (firstDone < 0 || cardIds.slice(firstDone).every(id => byId(id).status === 'done')), cardIds.length + '/' + ts0.length + ' ' + rks.join(''));
+  check('คลัง: ปักหมุด → ใกล้ส่งก่อน → เลยกำหนด (ใหม่ก่อน) → ถัดไป → ส่งแล้วอยู่ท้าย', cardIds.length === ts0.length && rks.every((r, k) => !k || rks[k - 1] <= r) && lateDues.every((d, k) => !k || lateDues[k - 1] >= d) && (firstDone < 0 || cardIds.slice(firstDone).every(id => byId(id).status === 'done')), cardIds.length + '/' + ts0.length + ' ' + rks.join(''));
   const coverOk = await page.locator('.hb-slide').evaluateAll(els => Promise.all(els.map(e => { const u = getComputedStyle(e).backgroundImage.match(/url\("?([^")]+)/)?.[1]; return new Promise(r => { const im = new Image(); im.onload = () => r([u, im.naturalWidth > 0]); im.onerror = () => r([u, false]); im.src = u; }); })));
   check('คลัง: รูปปกโหลดได้ทุกใบ · อยู่ใน assets/', coverOk.length >= 3 && coverOk.every(([u, ok]) => ok && /\/assets\/klang\//.test(u)), JSON.stringify(coverOk.map(([u, ok]) => [u.split('/').pop(), ok])));
   // 0.57 การ์ดข้อความ = 3 ระดับ: ป้ายวันส่ง → ชื่อ → ตัวอย่าง ≤3 บรรทัด · ไม่มีติ๊ก/หัวข้อ/รูปบนหน้าการ์ด · ชื่อไม่ทับป้าย
-  const notesF = await page.locator('.kl-pin.is-note').evaluateAll(els => els.map(m => { const c = m.querySelector('.kl-chip'), t = m.querySelector('.kl-pmeta b'), p = m.querySelector('.kl-nprev');
+  const notesF = await page.locator('.kl-pin:has(.m-note)').evaluateAll(els => els.map(m => { const c = m.querySelector('.kl-chip'), t = m.querySelector('.kl-ntitle'), p = m.querySelector('.kl-nprev');
     const lh = p ? parseFloat(getComputedStyle(p).lineHeight) : 0, R = e => e.getBoundingClientRect();
     return { title: !!t?.textContent.trim(), below: R(t).top >= R(c).bottom - 1, prev: !p || R(p).top >= R(t).bottom - 1, lines: p ? Math.round((R(p).height - 16) / lh) : 0 }; }));
   check('คลัง: การ์ดข้อความเรียง ป้าย → ชื่อ → ตัวอย่าง ≤3 บรรทัด ไม่ทับกัน', notesF.length > 0 && notesF.every(n => n.title && n.below && n.prev && n.lines <= 3), JSON.stringify(notesF.slice(0, 3)));
@@ -340,8 +346,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.getByRole('button', { name: 'ลบงานตัวอย่าง' }).click(); await wait(300);
   check('ลบงานตัวอย่าง งานจริงยังอยู่', (await tasks()).filter(t => t.source === 'sample').length === 0 && (await tasks()).length === 5);
   await page.locator('.list-btn', { hasText: 'วิชาของฉัน' }).click();
-  await page.getByRole('button', { name: 'ซ่อน สังคมศึกษา' }).click(); await wait(200);
-  check('ซ่อนวิชาได้', (await page.evaluate(() => window.__sabaii.state.subjects.find(s => s.name === 'สังคมศึกษา').hidden)) === true);
+  await page.getByRole('button', { name: 'เอา คณิตศาสตร์ ออก' }).click(); await wait(400); // 0.57.19 มีงานผูกอยู่ = แค่ไม่โชว์ในตัวเลือก
+  check('เอาวิชาที่มีงานออก → ซ่อนไว้ งานเดิมยังอยู่', (await page.evaluate(() => window.__sabaii.state.subjects.find(s => s.name === 'คณิตศาสตร์')?.hidden)) === true && (await tasks()).length === 5);
   await page.keyboard.press('Escape'); await wait(300);
   await shot('08-me');
 
@@ -379,7 +385,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.evaluate(() => window.__sabaii.setPref('theme', 'dark'));
   await page.goto(BASE + '#/me/set'); await page.waitForSelector('.mlist'); await wait(200);
   const bg = await page.evaluate(() => getComputedStyle(document.getElementById('page')).backgroundColor);
-  check('ธีมสว่างอย่างเดียว (เครื่องโหมดมืด + เคยเลือกมืด → ยังพื้นสว่าง) · ไม่มีเมนูธีมสี', /^rgb\((2[0-4]\d|25[0-5]), (2[0-4]\d|25[0-5]), (2[0-4]\d|25[0-5])\)$/.test(bg) && (await page.locator('.list-btn', { hasText: 'ธีมสี' }).count()) === 0, bg);
+  check('ธีมตั้งต้นสว่าง (เครื่องโหมดมืด + ค่าธีมเก่าที่ค้างอยู่ → ยังพื้นสว่าง) · มีเมนูธีมสีให้เลือกเอง', /^rgb\((2[0-4]\d|25[0-5]), (2[0-4]\d|25[0-5]), (2[0-4]\d|25[0-5])\)$/.test(bg) && (await page.locator('.list-btn', { hasText: 'ธีมสี' }).count()) === 1, bg);
   await page.emulateMedia({ colorScheme: 'light' });
 
   // นิ้ว (จอสัมผัสจริงผ่าน CDP): แผ่นตามนิ้ว · แตะเฉย ๆ ไม่ขยับ · ดันขึ้นสุดชิดขอบจอบน · เต็มจอแล้วดึงลงจากรายการได้
@@ -428,8 +434,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     check('นิ้ว: ลากผ่านปุ่มแล้ว ปุ่มไม่ถูกกด', (await tp.evaluate(() => window.__sabaii.state.tasks.filter(t => t.status === 'doing').length)) === 0);
     await tp.screenshot({ path: SHOTS ? `${SHOTS}/11-touch-top.png` : '/dev/null' }).catch(() => {});
     await swipe(195, 20, 700); // ดึงแผ่นรายละเอียดลง แล้วปัดที่ป้าย = หน้าหลัก
-    const pk = await tp.locator('#note-peek').boundingBox(); await swipe(195, pk.y + pk.height / 2, 120);
-    check('0.57.33 นิ้ว: ปัดที่ป้าย "ปัดขึ้น · หน้าหลัก" → หน้าหลัก', (await tst()).snapIdx === 2 && !(await tst()).noteMode);
+    const pk = await tp.locator('.home-zone').boundingBox(); /* ป้ายไม่โชว์แล้ว เหลือแถบเหนือแผ่นให้ปัด (0.57.35) */ await swipe(195, pk.y + pk.height / 2, 120);
+    check('0.57.35 นิ้ว: ปัดขึ้นที่แถบเหนือแผ่น → หน้าหลัก', (await tst()).snapIdx === 2 && !(await tst()).noteMode);
     await swipe(195, 330, 700);
     check('นิ้ว: เต็มจอแล้วดึงลงจากรายการ (อยู่บนสุด) → แผ่นลงตามนิ้ว', (await tst()).snapIdx < 2, `snap=${(await tst()).snapIdx}`);
     // 0.9.6: ลากนิ้วบนเมนูล่าง → เม็ดตามนิ้ว ปล่อยตรงไหนไปหน้านั้น · แตะเฉย ๆ ยังใช้ได้
@@ -523,7 +529,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
       await op.click('#tour-next'); await wait(k === scenes - 1 ? 500 : 950);
     }
     check('สอนใช้งาน: 10 ฉาก · มีฉากปุ่มคลังโน้ต (มีงานตัวอย่าง) · ฉากโน้ตอยู่ในหน้าโน้ตจริง · จบแล้วปิดเอง กลับหน้าแรก · จำว่าดูแล้ว', scenes === 10
-      && seen.join() === 'intro:false,add:false,add2:false,list:false,pull:false,lib:true,start:true,clock:true,nav:false,end:false'
+      && seen.join() === 'intro:false,add:false,add2:false,list:false,pull:true,lib:true,start:true,clock:true,nav:false,end:false'
       && !(await op.locator('#tour').count()) && await op.evaluate(() => window.__sabaii.state.prefs.toured === true && !window.__ui.homeState().noteMode), seen.join());
     // ทุกสถานะ: ชื่องาน + ปุ่มอยู่ในแผ่นล่างครบ ไม่ล้น (จอ 320 และ 390) · 0.70.3 ธีมเดียว
     await op.evaluate(() => window.__ui.setSnap(0)); await wait(700);
@@ -571,7 +577,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await hp.goto('https://sabaii-hand.test/#/home'); await hp.waitForSelector('#onboard'); await hp.click('#ob-skip'); await wait(300);
     await hp.evaluate(async () => { await window.__sabaii.addSamples(); const s = window.__sabaii; const id = s.state.tasks.find(t => t.title.startsWith('แบบฝึกหัดบทที่ 3')).id; await s.addAttachment(id, { kind: 'text', text: 'โน้ตที่สอง' }); }); await wait(400);
     // ปุ่มนาฬิกา (ตั้งเตือนงานนี้) อยู่มุมขวาบน
-    const clockOpacity = () => hp.evaluate(() => +getComputedStyle(document.getElementById('note-clock')).opacity);
+    const clockOpacity = () => hp.evaluate(() => +getComputedStyle(document.getElementById('note-acts')).opacity);
     const hiddenAtHome = (await clockOpacity()) === 0;
     await hp.evaluate(() => window.__ui.setSnap(0)); await wait(700);
     check('หน้าโน้ต: ไม่มีปุ่มมือแล้ว · ปุ่มนาฬิกาโผล่เฉพาะตอนดูโน้ต', hiddenAtHome && (await clockOpacity()) === 1 && !(await hp.locator('#note-hand').count()));

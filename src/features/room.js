@@ -475,9 +475,12 @@ function noteBlock(text) {
     return m ? h('div.rm-nck' + (m[1] === '☑' ? '.on' : ''), h('i', { 'aria-hidden': 'true' }), l.slice(m[0].length)) : h('div', l.trim() ? l : '\u00a0');
   })));
 }
+/** 0.99.27 การ์ดที่อยู่ในงานฉันแล้ว ห้องไม่ส่ง "พรุ่งนี้ส่ง" ให้อีก (กันเด้งซ้ำ) → ตั้งเตือนที่งานของฉันแทน ไม่งั้นไม่มีใครเตือนเลย */
+const remindMine = cs => import('./notify.js').then(m => m.remindDue(cs.map(c => mineTask(c)?.id).filter(Boolean))).catch(() => {});
 async function addToMine(c) {
   if (inMine(c)) return toast('อยู่ในงานของฉันแล้ว');
   await app.store.addTasks([{ title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, description: c.note || '', draft_key: 'room:' + c.id }]);
+  remindMine([c]);
   toast('ใส่ในงานฉันแล้ว ดูได้ที่คลัง'); rerender();
   if (c.photo) copyPhoto(c).then(ok => ok === false && toast('เพิ่มงานแล้ว · รูปกระดานยังโหลดไม่ได้ จะใส่ให้เองตอนต่อเน็ต'));
 }
@@ -888,12 +891,12 @@ function feedTab(v) {
 }
 /** ฉันส่งแล้ว / ยังไม่ส่ง จากปุ่มบนโพสต์ (แสดงทันที แล้วยืนยันกับเซิร์ฟเวอร์) */
 async function toggleDone(c) {
-  const all = rm.view.members.length, before = c.status, st = before === 'done' ? 'todo' : 'done', me = cloud()?.user()?.id;
+  const all = rm.view.members.length, before = c.status, was = { status: before, done: c.done, done_by: c.done_by }, st = before === 'done' ? 'todo' : 'done', me = cloud()?.user()?.id;
   c.status = st; c.done = Math.max(0, (c.done || 0) + (st === 'done' ? 1 : -1));
   c.done_by = st === 'done' ? [...(c.done_by || []), me] : (c.done_by || []).filter(x => x !== me);
   rerender();
   if (await call('room_card_set', { p_card: c.id, p_status: st }, st === 'done' ? `ส่งแล้ว! ห้องส่ง ${c.done}/${all} คน` : 'ยังไม่ส่ง')) load(true);
-  else { c.status = before; load(true); }
+  else { Object.assign(c, was); rerender(); load(true); } // 0.99.27 ส่งไม่ได้ (ออฟไลน์) = จำนวนคนส่งกลับค่าเดิมด้วย
 }
 /* ---- หัวใจบนโพสต์: เปลี่ยนบนจอทันที แล้วค่อยส่ง · กดรัว ๆ = ส่งทีละครั้ง จบที่ค่าล่าสุด · เซิร์ฟเวอร์ยังไม่มี (c.likes ว่าง) = ไม่แสดงปุ่ม ---- */
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 20s-7.5-4.6-9.2-9.3A4.8 4.8 0 0112 6.6a4.8 4.8 0 019.2 4.1C19.5 15.4 12 20 12 20z"/></svg>';
@@ -1464,11 +1467,11 @@ function cardSheet(c) {
   const set = async st => {
     if (st === c.status) return;
     closeModal();
-    const before = c.status; c.status = st; // แสดงทันที แล้วค่อยยืนยันกับเซิร์ฟเวอร์
+    const before = c.status, was = { status: before, done: c.done }; c.status = st; // แสดงทันที แล้วค่อยยืนยันกับเซิร์ฟเวอร์
     if (before === 'done') c.done--; if (st === 'done') c.done++;
     rerender();
     if (await call('room_card_set', { p_card: c.id, p_status: st }, st === 'done' ? `เสร็จแล้ว! ห้องเสร็จ ${c.done}/${all} คน` : null)) load(true);
-    else { c.status = before; load(true); }
+    else { Object.assign(c, was); rerender(); load(true); }
   };
   const mineAlready = S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
   openModal({ title: c.title, label: 'การ์ดของห้อง', body: h('div.rm-sheet', { style: { '--c': s?.color || '#5E6B85' } },
@@ -1597,14 +1600,18 @@ async function fillSubjects(v) {
   if (!todo.length) return;
   subjRun = true; let got = 0;
   try {
-    for (const c of todo) {
-      tried.add(c.id);
+    for (let c of todo) {
+      const id = c.id; tried.add(id);
       let name = '';
       try {
         const d = (await aiDrafts({ text: [c.title, c.note].filter(Boolean).join('\n') })).drafts[0];
         name = (d && (visibleSubjects().find(s => s.id === d.subject_id)?.name || d.subject_guess) || '').trim().slice(0, 40);
       } catch { tried.delete(c.id); break; } // AI ล้ม/โควตาหมด = ลองใหม่รอบหน้า
-      if (!name || c.subject || rm.view !== v) continue;
+      if (!name) continue;
+      // 0.99.27 ห้องโหลดใหม่ระหว่าง AI คิด = ใช้การ์ดใบเดิมในชุดใหม่ (เดิมข้าม แล้วการ์ดนั้นไม่มีวันได้วิชาอีก)
+      c = v.cards.includes(c) && rm.view === v ? c : rm.view?.room.id === v.room.id ? rm.view.cards.find(x => x.id === c.id) : null;
+      if (!c) { tried.delete(id); continue; }
+      if (c.subject) continue;
       try {
         await cloud().rpc('room_card_edit', { p_card: c.id, p_title: c.title, p_subject: name, p_due: c.due_date || null, p_time: null, p_place: null });
         Object.assign(c, { subject: name, edited_at: new Date().toISOString() }); got++;
@@ -1636,7 +1643,7 @@ async function syncCard(c) {
 const PAIR = 'sabaii.rmpair', ST3 = new Set(['todo', 'doing', 'done']);
 const pairs = () => { try { return JSON.parse(localStorage.getItem(PAIR) || '{}'); } catch { return {}; } };
 export const mineTask = c => S().tasks.find(t => t.draft_key === 'room:' + c.id && !t.deleted_at) || null;
-let statusBusy = false, statusT = 0, statusSub = false;
+let statusBusy = false, statusMore = false, statusT = 0, statusSub = false;
 /** ติ๊กงานฉันที่หน้าไหนก็ได้ (หน้าแรก · คลัง) → ส่งขึ้นห้องเลย ไม่ต้องรอเปิดห้อง */
 function watchMine() {
   if (statusSub || !app.store?.subscribe) return;
@@ -1644,9 +1651,14 @@ function watchMine() {
   app.store.subscribe(() => { clearTimeout(statusT); statusT = setTimeout(() => { if (rm.view && cloud()?.user()) syncStatus(rm.view).then(m => m && load(true)).catch(() => {}); }, 500); });
 }
 async function syncStatus(v) {
-  if (!v || statusBusy) return false;
+  if (!v) return false;
+  if (statusBusy) { statusMore = true; return false; } // ติ๊กเพิ่มระหว่างส่ง = ทำต่ออีกรอบ (เดิมทิ้ง)
   statusBusy = true;
-  try { return await syncStatusNow(v); } finally { statusBusy = false; }
+  try {
+    let moved = false;
+    do { statusMore = false; moved = await syncStatusNow(rm.view || v) || moved; } while (statusMore);
+    return moved;
+  } finally { statusBusy = false; }
 }
 async function syncStatusNow(v) {
   const all = pairs(), seen = new Set(); let moved = false;
@@ -1659,6 +1671,7 @@ async function syncStatusNow(v) {
     if (!was) { if (k === 'done' && r !== 'done') toRoom = 'done'; else if (r === 'done' && k !== 'done') toMine = 'done'; }
     else if (r !== was.r && k === was.t) toMine = r;
     else if (k !== was.t && r === was.r) toRoom = k;
+    else if (r !== was.r && r !== k) { if (k === 'done') toRoom = k; else toMine = r; } // 0.99.27 เปลี่ยนทั้งสองฝั่งไม่ตรงกัน: "ส่งแล้ว" ชนะ (เดิมจำคู่ที่ไม่ตรงไว้ ค้างไม่ตรงกันตลอด)
     try {
       if (toRoom) { await cloud().rpc('room_card_set', { p_card: c.id, p_status: toRoom }); moved = true; }
       if (toMine) await app.store.patchTask(t.id, { status: toMine });
@@ -1693,13 +1706,14 @@ function offerUpcoming() {
     const cs = list.filter(c => pick.has(c.id));
     closeModal(true);
     if (!cs.length) return toast('ไว้ใส่ทีหลังได้ · แตะการ์ดแล้วกด "+ ใส่งานฉัน"');
-    await app.store.addTasks(cs.map(c => ({ title: c.title, subject_name: c.subject || '', due_date: c.due_date, draft_key: 'room:' + c.id })));
+    await app.store.addTasks(cs.map(c => ({ title: c.title, subject_name: c.subject || '', due_date: c.due_date, description: c.note || '', draft_key: 'room:' + c.id })));
+    remindMine(cs);
     toast(`ใส่ ${cs.length} งานแล้ว ดูได้ที่คลัง`); rerender();
     for (const c of cs) if (c.photo) copyPhoto(c);
   };
   paint();
   openModal({ title: 'ใส่งานของห้องเข้างานฉันไหม', label: 'งานของห้องที่ยังไม่ถึงกำหนด', body: h('div.rm-offer',
-    h('p', `${v.room.name} มี ${list.length} งานที่ยังไม่ถึงกำหนด ใส่ในคลังของคุณแล้วแอปจะเตือนก่อนส่งให้ด้วย`),
+    h('p', `${v.room.name} มี ${list.length} งานที่ยังไม่ถึงกำหนด ใส่ในคลังของคุณแล้วแอปจะเตือนหนึ่งทุ่มก่อนวันส่งให้ด้วย`),
     h('div.rm-offlist', rows),
     v.cards.some(beforeMe) ? h('p.muted', 'งานที่เลยกำหนดไปก่อนคุณเข้าห้องไม่ได้ใส่ให้') : ''),
     foot: goBtn });
