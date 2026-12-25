@@ -1,11 +1,10 @@
-// 0.93 สลิปงาน → 0.99.37 การ์ดงาน (เจ้าของ: "ส่งงานที่เราโน้ตไปให้เพื่อนที่ไม่ใช้แอป … อยากให้เป็นแบบจดหมาย หรือฟอร์ม หรือบัตรเชิญ … เปลี่ยนรูปพื้นหลังเองได้")
+// 0.93 สลิปงาน → 0.99.37 การ์ดงาน (เจ้าของ: "ส่งงานที่เราโน้ตไปให้เพื่อนที่ไม่ใช้แอป … เป็นรูปที่เราใส่ แล้วเนื้อหาอยู่ในรูป ไม่ก็อยู่ตรงกลาง รูปอยู่บน")
 //   งาน → รูปใบเดียว ส่งในไลน์/ไอจีได้เลย · ไฟล์นี้ = หน้าแต่ง · ตัววาดอยู่ที่ slipdraw.js (เห็นอย่างไรได้อย่างนั้น)
-//   ไม่ใส่ชื่อ โรงเรียน ห้อง หรือรูปเจ้าของให้เอง · รูปวาดในเครื่อง ไม่อัปโหลดไปไหน (รูปพื้นหลังก็เก็บในเครื่องนี้เท่านั้น)
+//   ไม่ใส่ชื่อ โรงเรียน ห้อง หรือรูปเจ้าของให้เอง · รูปวาดในเครื่อง ไม่อัปโหลดไปไหน (รูปที่ใส่เองก็เก็บในเครื่องนี้เท่านั้น)
 import { h, ic, toast, openModal, floatLabel, counter, nameOf } from '../ui/kit.js';
 import { app, S, subj, task, notesOf, urlOf } from './shared.js';
-import { FORMS, FRAMES, SCENES, PHOTOS, FITS, COLORS, PATTERNS, STICKERS, STAMPS, W, MAX_ST, MAX_PIC, MAX_MSG, MAX_NAME, MAX_BG, lookFor, keepLook, frameOf, colorsOf, photoColor, slipDue, dueParts, slipType } from '../domain/slip.js';
-import { layoutCard, cardFonts, paintBg, paintSticker, stickerSize } from './slipdraw.js';
-import { toneOf } from '../domain/tone.js';
+import { FORMS, SPOTS, COLORS, PATTERNS, STICKERS, STAMPS, W, MAX_ST, MAX_PIC, MAX_MSG, MAX_NAME, MAX_BG, lookFor, keepLook, colorsOf, fadeColor, slipDue, dueParts, slipType } from '../domain/slip.js';
+import { layoutCard, cardFonts, paintSticker, stickerSize } from './slipdraw.js';
 import { beYear, MONTH_SHORT } from '../domain/dates.js';
 import { drawStroke } from '../ui/ink.js';
 import { strokeBox } from '../domain/pages.js';
@@ -26,43 +25,49 @@ async function pageShot(p) {
 
 export function openSlip(id) {
   const t = task(id); if (!t) return;
-  const now = new Date(), day = [`${now.getDate()} ${MONTH_SHORT[now.getMonth()]}`, String(beYear(now.getFullYear())).slice(-2)], made = 'ทำสลิป ' + day.join(' ');
-  const notes = notesOf(id), look = lookFor(S().prefs.slip, id), shots = new Map(), bgs = new Map();
+  const now = new Date(), made = `ทำสลิป ${now.getDate()} ${MONTH_SHORT[now.getMonth()]} ${String(beYear(now.getFullYear())).slice(-2)}`;
+  const notes = notesOf(id), look = lookFor(S().prefs.slip, id), shots = new Map(), bgs = new Map(), fades = new Map();
   const words = [t.description, ...notes.filter(n => n.kind === 'text').map(n => n.text)].map(v => String(v || '').trim()).filter(Boolean).join('\n\n');
   const pageOf = n => S().pages.find(p => p.id === n.page_id), blank = p => !['strokes', 'texts', 'imgs', 'shapes', 'lines'].some(k => p[k]?.length) || (isInkPage(p) && !p.strokes.length && !p.imgs?.length && !p.shapes?.length);
   const all = notes.filter(n => n.kind === 'image' || (n.kind === 'page' && pageOf(n))), pics = all.filter(n => n.kind === 'image' ? n.blob : !pageOf(n).need_body && !blank(pageOf(n))), waiting = all.some(n => n.kind === 'image' ? !n.blob : pageOf(n).need_body);
   const first = [pics.find(n => n.kind === 'image'), pics.find(n => n.kind === 'page')].filter(Boolean).map(n => n.id);
-  const chosen = () => (look.pics || first).filter(x => pics.some(n => n.id === x));
+  const chosen = () => (look.pics || first.filter(x => look.f === 'slip' || 'n:' + x !== bgKey())).filter(x => pics.some(n => n.id === x));
   const shotOf = n => { if (!shots.has(n.id)) shots.set(n.id, (n.kind === 'image' ? loadBitmap(n.blob) : pageShot(pageOf(n))).catch(() => null)); return shots.get(n.id); };
 
   const view = h('canvas', { role: 'img', 'aria-label': 'ตัวอย่างการ์ดงาน' }), base = document.createElement('canvas'), layer = h('div.slp-layer'), paper = h('div.slp-paper', view, layer), panel = h('div.slp-panel'), tabs = h('div.seg.slp-tabs', { role: 'group', 'aria-label': 'ตกแต่งการ์ด' });
-  let tab = 'form', sel = -1, run = 0, pickNo = 0, rev = 0, file = null, painting = null, typing = 0, timer = 0, frame = 0, closed = false, denied = false, spots = [];
+  let tab = 'form', sel = -1, run = 0, pickNo = 0, rev = 0, file = null, painting = null, typing = 0, timer = 0, frame = 0, slide = 0, closed = false, hasPhoto = false, crop = false, denied = false, spots = [];
   const canSend = (() => { try { return !!navigator.canShare?.({ files: [new File(['x'], 'x.png', { type: 'image/png' })] }); } catch { return false; } })();
 
   const stamp = () => { const k = view.getContext('2d'); k.drawImage(base, 0, 0); for (const s of look.st) paintSticker(k, s, view.height); };
   /** ตัวอย่างบนจอคือรูปที่จะส่ง → แก้อะไรก็วาดใหม่ แล้วเตรียมไฟล์ไว้ล่วงหน้า (แชร์ต้องเริ่มจากการแตะทันที) */
   const paint = () => painting = draw();
-  const model = () => ({ title: t.title, subject: nameOf(subj(t.subject_id)), type: slipType(t), kind: t.type, due: slipDue(t), parts: dueParts(t), look, made, day, text: look.text ? words : '', msg: look.m.trim(), to: look.to.trim(), from: look.n.trim(), pics: [],
-    rows: [look.place && t.place && ['สถานที่', (/^\d/.test(t.place) ? 'ห้อง ' : '') + t.place], look.n.trim() && ['จาก', look.n.trim()]].filter(Boolean) });
-  /** รูปพื้นหลัง: ที่มากับแอป หรือของผู้ใช้ · หาไม่เจอ (ใส่ไว้จากเครื่องอื่น) = ใช้พื้นสีแทน */
+  /** รูปของการ์ด: ที่เลือกเอง → รูปของงานนี้ → รูปที่ใส่เองล่าสุด → ไม่มีรูป */
   const mine = () => (Array.isArray(S().prefs.slip_bg) ? S().prefs.slip_bg : []).filter(b => b?.id && b.blob instanceof Blob);
+  const photos = () => [...pics.filter(n => n.kind === 'image').map(n => 'n:' + n.id), ...mine().map(b => 'me:' + b.id)];
+  const bgKey = () => look.bg === 'none' ? '' : photos().includes(look.bg) ? look.bg : photos()[0] || '';
+  /** → ภาพ (null = ไม่มี/เปิดไม่ได้) · จำสีที่รูปจางลงไปหาไว้ใน fades */
   function bgOf(key) {
-    const own = key.startsWith('me:') && mine().find(b => 'me:' + b.id === key); if (!own && !Object.hasOwn(PHOTOS, key)) return null;
-    if (!bgs.has(key)) bgs.set(key, (own ? loadBitmap(own.blob) : fetch(new URL(`../../assets/klang/cover-${key}.jpg`, import.meta.url)).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(loadBitmap)).catch(() => { bgs.delete(key); return null; })); return bgs.get(key);
+    if (!key) return null;
+    if (!bgs.has(key)) { const id = key.slice(key.indexOf(':') + 1), got = key.startsWith('n:') ? shotOf(pics.find(n => n.id === id)) : loadBitmap(mine().find(b => b.id === id).blob);
+      bgs.set(key, got.then(bmp => { if (bmp) { const n = 24, c = document.createElement('canvas'); c.width = c.height = n; const q = c.getContext('2d', { willReadFrequently: true }); q.fillStyle = '#fff'; q.fillRect(0, 0, n, n); q.drawImage(bmp, 0, 0, n, n); fades.set(key, fadeColor(q.getImageData(0, 0, n, n).data, n)); } return bmp; }).catch(() => null)); }
+    return bgs.get(key);
   }
-  const toneFrom = bmp => { const c = document.createElement('canvas'); c.width = c.height = 32; const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(bmp, 0, 0, 32, 32); return photoColor(toneOf(q.getImageData(0, 0, 32, 32).data)); };
+  const model = (l, key) => ({ title: t.title, subject: nameOf(subj(t.subject_id)), type: slipType(t), due: slipDue(t), parts: dueParts(t), look: l, colors: colorsOf(l, fades.get(key)), own: key.startsWith('me:'), made, text: l.text ? words : '', msg: l.m.trim(), to: l.to.trim(), from: l.n.trim(), pics: [],
+    place: l.place && t.place ? (/^\d/.test(t.place) ? 'ห้อง ' : '') + t.place : '', get rows() { return [this.place && ['สถานที่', this.place], this.from && ['จาก', this.from]].filter(Boolean); } });
   async function draw() {
-    const my = ++run; stale(); const m = model(), wantBg = look.bg && !SCENES[look.bg];
-    const [pic, back] = await Promise.all([Promise.all(chosen().map(x => shotOf(pics.find(n => n.id === x)))), wantBg ? bgOf(look.bg) : null, cardFonts(m)]); m.pics = pic.filter(Boolean);
+    const my = ++run; stale(); const key = look.f === 'slip' ? '' : bgKey();
+    const [pic, back] = await Promise.all([Promise.all(chosen().map(x => shotOf(pics.find(n => n.id === x)))), bgOf(key), cardFonts(model(look, key))]);
     if (my !== run || closed) return;
-    m.look = wantBg && !back ? { ...look, bg: '' } : look;
-    const k = base.getContext('2d'), l = layoutCard(k, m, back); base.width = view.width = W; base.height = view.height = l.H; spots = l.spots; paper.style.setProperty('--ar', W / l.H); l.draw(k); stamp(); handles(); soon();
+    const m = model(look, key), k = base.getContext('2d'); m.pics = pic.filter(Boolean); hasPhoto = !!pic.length || !!back;
+    const l = layoutCard(k, m, back); base.width = view.width = W; base.height = view.height = l.H; spots = l.spots; paper.style.setProperty('--ar', W / l.H); l.draw(k); stamp(); handles(); soon();
+    crop = !!l.crop; const mv = panel.querySelector('.slp-move'); if (mv) mv.hidden = !crop;
+    panel.querySelectorAll('.slp-c.pc').forEach(e => { e.style.background = fades.get(key) || COLORS.black[1]; });
   }
   const stale = () => { file = null; rev++; };
   function soon() { stale(); clearTimeout(timer); timer = setTimeout(() => { build(); keep(); }, 260); }
   function build() {
     if (file) return Promise.resolve(file);
-    const my = rev, type = chosen().length || (look.bg && !SCENES[look.bg]) ? 'image/jpeg' : 'image/png'; // มีรูปถ่าย = jpg (png หลาย MB ส่งช้า)
+    const my = rev, type = hasPhoto ? 'image/jpeg' : 'image/png'; // มีรูปถ่าย = jpg (png หลาย MB ส่งช้า)
     return new Promise(done => view.toBlob(b => { const f = b && new File([b], `sabaii-card-${now.getTime().toString(36)}.${type === 'image/png' ? 'png' : 'jpg'}`, { type }); if (my === rev) file = f; done(f); }, type, .93));
   }
   let kept = JSON.stringify(look);
@@ -97,42 +102,36 @@ export function openSlip(id) {
   const tweak = fn => { const s = look.st[sel]; if (!s) return; fn(s); redo(); };
 
   const chip = (label, on, fn) => h('button.qchip', { type: 'button', 'aria-pressed': String(on), onclick: fn }, label);
-  const swatches = () => h('div.slp-row', { role: 'group', 'aria-label': 'สีการ์ด' }, [...(look.pc ? ['photo'] : []), ...Object.keys(COLORS)].map(k => { const [n, main] = colorsOf({ ...look, c: k }); return h('button.slp-c' + (k === 'photo' ? '.pc' : ''), { type: 'button', 'aria-label': n, title: n, 'aria-pressed': String(look.c === k), style: { background: main }, onclick: () => { look.c = k; paint(); controls(); }, html: k === 'photo' ? ic('img') : '' }); }));
-  /** ตัวอย่างเล็กของแต่ละแบบ: งานจริง สีจริง (ไม่ใส่รูปกับรายละเอียด จะได้เห็นทั้งใบ) */
+  const swatches = () => h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'สีการ์ด' }, [...(look.f === 'slip' ? [] : ['photo']), ...Object.keys(COLORS)].map(k => { const auto = k === 'photo', [n, main] = colorsOf({ ...look, c: k }, fades.get(bgKey())), on = look.c === k || (look.f === 'slip' && look.c === 'photo' && k === 'blue');
+    return h('button.slp-c' + (auto ? '.pc' : k === 'white' ? '.wh' : ''), { type: 'button', 'aria-label': auto ? 'สีตามรูป' : n, title: auto ? 'สีตามรูป' : n, 'aria-pressed': String(on), style: { background: main }, onclick: () => { look.c = k; paint(); controls(); }, html: auto ? ic('img') : '' }); }));
+  /** ตัวอย่างเล็กของแต่ละแบบ: งานจริง รูปจริง (ตัดรายละเอียดออก จะได้เห็นทั้งใบ) */
   async function thumb(c, f) {
-    const l0 = { ...look, f, fr: f === look.f ? look.fr : null, st: [] }, m = { ...model(), look: l0, text: '', msg: '', rows: [] }; if ([...m.title].length > 40) m.title = [...m.title].slice(0, 40).join('') + '…';
-    const [back] = await Promise.all([look.bg && !SCENES[look.bg] ? bgOf(look.bg) : null, cardFonts(m)]); if (closed || !c.isConnected) return; if (!back && !SCENES[l0.bg]) l0.bg = '';
-    const k = c.getContext('2d'), l = layoutCard(k, m, back), z = 240 / W; c.width = 240; c.height = Math.round(l.H * z); k.scale(z, z); l.draw(k);
+    const l0 = { ...look, f, st: [], text: false, m: '', n: '', to: '', place: false }, key = f === 'slip' ? '' : bgKey(); const [back] = await Promise.all([bgOf(key), cardFonts(model(l0, key))]); if (closed || !c.isConnected) return;
+    const k = c.getContext('2d'), l = layoutCard(k, model(l0, key), back), z = 280 / W; c.width = 280; c.height = Math.round(l.H * z); k.scale(z, z); l.draw(k);
   }
-  /** เปลี่ยนแบบ = การ์ดพลิกใบใหม่ขึ้นมา */
-  const turn = async () => { controls(); await paint(); paper.classList.remove('turn'); void paper.offsetWidth; paper.classList.add('turn'); paper.parentElement.scrollTop = 0; };
+  const turn = async () => { controls(); await paint(); paper.parentElement.scrollTop = 0; };
   const urls = new Map(), ownUrl = b => { if (!urls.has(b.id)) urls.set(b.id, URL.createObjectURL(b.blob)); return urls.get(b.id); };
-  /** เลือกพื้นหลัง: รูป = ดึงสีจากรูปมาใช้กับการ์ดให้เลย (เปลี่ยนสีทีหลังได้) */
-  async function useBg(key) {
-    const my = ++pickNo, bmp = key && !SCENES[key] ? await bgOf(key) : null; if (closed || my !== pickNo) return; if (key && !SCENES[key] && !bmp) return toast('เปิดรูปนี้ไม่ได้ ลองรูปอื่น');
-    look.bg = key; if (bmp) { look.pc = toneFrom(bmp); look.c = 'photo'; } else { look.pc = ''; if (look.c === 'photo') look.c = 'blue'; } paint(); controls();
-  }
+  const useBg = key => { look.bg = key; paint(); controls(); };
   async function addBg() {
     const f = await pickImage(); if (!f || closed) return; let got; try { got = await prepareImage(f); URL.revokeObjectURL(got.url); } catch (e) { return toast(e.message || 'เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
     const one = { id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 7), blob: got.blob };
     try { await app.store.setPref('slip_bg', [one, ...mine()].slice(0, MAX_BG), false); } catch { return toast('เก็บรูปไม่ได้ พื้นที่ในเครื่องอาจเต็ม'); }
-    look.fit = 'show'; await useBg('me:' + one.id);
+    if (!closed) useBg('me:' + one.id);
   }
-  async function dropBg() { const id = look.bg.slice(3); await app.store.setPref('slip_bg', mine().filter(b => b.id !== id), false).catch(() => {}); await useBg(''); toast('ลบรูปพื้นหลังแล้ว'); }
+  async function dropBg() { const id = bgKey().slice(3); await app.store.setPref('slip_bg', mine().filter(b => b.id !== id), false).catch(() => {}); useBg(''); toast('ลบรูปแล้ว'); }
 
   const PANELS = {
-    form: () => [h('div.slp-forms', { role: 'group', 'aria-label': 'แบบการ์ด' }, Object.entries(FORMS).map(([k, n]) => { const c = h('canvas', { width: 1, height: 1, 'aria-hidden': 'true' }); thumb(c, k); return h('button', { type: 'button', 'aria-pressed': String(look.f === k), onclick: () => { if (look.f === k) return; look.f = k; look.fr = null; turn(); } }, h('i', c), h('span', n)); })),
-      swatches(), look.f !== 'slip' && h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'กรอบ' }, Object.entries(FRAMES).map(([k, n]) => chip(n, frameOf(look) === k, () => { look.fr = k; paint(); controls(); })))].filter(Boolean),
+    form: () => [h('div.slp-forms', { role: 'group', 'aria-label': 'แบบการ์ด' }, Object.entries(FORMS).map(([k, n]) => { const c = h('canvas', { width: 1, height: 1, 'aria-hidden': 'true' }); thumb(c, k); return h('button', { type: 'button', 'aria-pressed': String(look.f === k), onclick: () => { if (look.f === k) return; look.f = k; turn(); } }, h('i', c), h('span', n)); })),
+      swatches(),
+      look.f === 'slip' ? h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'ลายหัวสลิป' }, Object.entries(PATTERNS).map(([k, n]) => chip(n, look.p === k, () => { look.p = k; paint(); controls(); })))
+        : look.f === 'full' ? h('div.slp-row', { role: 'group', 'aria-label': 'ตำแหน่งข้อความ' }, Object.entries(SPOTS).map(([k, n]) => chip(n, look.at === k, () => { look.at = k; paint(); controls(); }))) : ''],
     bg: () => {
-      const own = look.bg.startsWith('me:') && mine().some(b => 'me:' + b.id === look.bg), photo = own || Object.hasOwn(PHOTOS, look.bg);
-      const tile = (label, on, fn, inner) => h('button.slp-bg', { type: 'button', 'aria-label': label, title: label, 'aria-pressed': String(on), onclick: fn }, inner);
-      const drawn = (bg, p) => { const c = h('canvas', { width: 136, height: 176 }), k = c.getContext('2d'), z = bg ? 136 / W : .3; k.scale(z, z); paintBg(k, 176 / z, { ...look, f: 'letter', bg, p }, null); return c; };
-      return [h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'พื้นหลัง' }, h('button.slp-bg.add', { id: 'slp-bg-add', type: 'button', onclick: addBg }, h('span', { html: ic('img') }), 'ใส่รูปเอง'),
-        mine().map((b, i) => tile(`รูปของเรา ${i + 1}`, look.bg === 'me:' + b.id, () => useBg('me:' + b.id), h('img', { src: ownUrl(b), alt: '' }))),
-        Object.entries(PHOTOS).map(([k, n]) => tile(n, look.bg === k, () => useBg(k), h('img', { src: new URL(`../../assets/klang/cover-${k}.jpg`, import.meta.url).href, alt: '' }))),
-        Object.entries(SCENES).map(([k, n]) => tile(n, look.bg === k, () => useBg(k), drawn(k, 'plain'))),
-        Object.entries(PATTERNS).map(([k, n]) => tile(k === 'plain' ? 'สีเรียบ' : 'ลาย' + n, !look.bg && look.p === k, () => { look.p = k; useBg(''); }, drawn('', k)))),
-      photo ? h('div.slp-row', { role: 'group', 'aria-label': 'วางรูปพื้นหลัง' }, Object.entries(FITS).map(([k, n]) => chip(n, look.fit === k, () => { look.fit = k; paint(); controls(); })), own ? h('button.qchip.slp-del', { type: 'button', onclick: dropBg }, 'ลบรูปนี้') : '') : '', swatches()];
+      if (look.f === 'slip') return [h('p.slp-hint', 'สลิปไม่มีรูปพื้นหลัง เลือกแบบ "รูปอยู่บน" หรือ "อยู่ในรูป" ก่อน')];
+      const now = bgKey(), tile = (label, key, inner) => h('button.slp-bg', { type: 'button', 'aria-label': label, title: label, 'aria-pressed': String(now === key), onclick: () => useBg(key || 'none') }, inner), y = h('input', { type: 'range', id: 'slp-fy', min: 0, max: 100, step: 1, value: look.fy, 'aria-label': 'เลื่อนรูป' });
+      y.oninput = () => { look.fy = +y.value; stale(); cancelAnimationFrame(slide); slide = requestAnimationFrame(paint); };
+      return [h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'รูปของการ์ด' }, h('button.slp-bg.add', { id: 'slp-bg-add', type: 'button', onclick: addBg }, h('span', { html: ic('img') }), 'ใส่รูป'),
+        pics.filter(n => n.kind === 'image').map((n, i) => tile(`รูปของงาน ${i + 1}`, 'n:' + n.id, h('img', { src: urlOf(n, true), alt: '' }))), mine().map((b, i) => tile(`รูปที่ใส่เอง ${i + 1}`, 'me:' + b.id, h('img', { src: ownUrl(b), alt: '' }))), tile('ไม่ใส่รูป', '', h('span.slp-no', 'ไม่ใส่รูป'))),
+      now ? h('label.slp-move', { hidden: !crop }, h('span', 'เลื่อนรูป'), y) : '', now.startsWith('me:') ? h('button.qchip.slp-del', { type: 'button', onclick: dropBg }, 'ลบรูปนี้') : ''];
     },
     sticker: () => [look.st[sel] ? h('div.slp-row.slp-edit', chip('เล็กลง', false, () => tweak(s => { s.s = Math.max(.6, s.s - .2); })), chip('ใหญ่ขึ้น', false, () => tweak(s => { s.s = Math.min(2.4, s.s + .2); })), chip('หมุน', false, () => tweak(s => { s.r = s.r >= 40 ? -40 : s.r + 16; })), chip('เอาออก', false, drop)) : h('p.slp-hint', look.st.length ? 'แตะชิ้นบนการ์ดเพื่อปรับขนาดหรือเอาออก' : 'แตะเพื่อติด แล้วลากบนการ์ดได้เลย'),
       h('div.slp-row.slp-scroll', Object.entries(STAMPS).map(([n, c]) => h('button.slp-stamp', { type: 'button', 'aria-label': 'ตรา ' + n, onclick: () => add('t', n) }, h('span', { style: { color: c, borderColor: c, background: '#fff' } }, n))), Object.entries(STICKERS).map(([k, [n, c]]) => h('button.slp-pick', { type: 'button', 'aria-label': 'สติกเกอร์' + n, title: n, style: { background: c }, onclick: () => add('i', k), html: ic(k) })))],
@@ -155,7 +154,7 @@ export function openSlip(id) {
   function controls() {
     // 0.99.7 วาดแผงใหม่แล้วโฟกัสกลับมาที่ปุ่มเดิม (เดิมกดเลือกสีด้วยแป้นพิมพ์แล้วหลุดไปต้นหน้า)
     const was = document.activeElement, box = [tabs, panel].find(x => x.contains(was) && was.matches('button')), nameOf = b => b.getAttribute('aria-label') || b.textContent, key = box && nameOf(was);
-    tabs.replaceChildren(...[['form', 'แบบ'], ['bg', 'พื้นหลัง'], ['msg', 'ข้อความ'], ['sticker', 'สติกเกอร์'], ['what', 'เนื้อหา']].map(([k, n]) => h('button', { type: 'button', 'data-k': k, 'aria-pressed': String(tab === k), onclick: () => { tab = k; controls(); } }, n)));
+    tabs.replaceChildren(...[['form', 'แบบ'], ['bg', 'รูป'], ['msg', 'ข้อความ'], ['sticker', 'สติกเกอร์'], ['what', 'เนื้อหา']].map(([k, n]) => h('button', { type: 'button', 'data-k': k, 'aria-pressed': String(tab === k), onclick: () => { tab = k; controls(); } }, n)));
     const keepX = panel.querySelector('.slp-scroll')?.scrollLeft || 0, same = panel.dataset.k === tab; panel.dataset.k = tab; panel.replaceChildren(...PANELS[tab]()); if (same && keepX) { const r = panel.querySelector('.slp-scroll'); if (r) r.scrollLeft = keepX; }
     if (box) [...box.querySelectorAll('button')].find(b => nameOf(b) === key)?.focus({ preventScroll: true });
   }
@@ -174,6 +173,6 @@ export function openSlip(id) {
   const saveBtn = h('button.btn' + (canSend ? '.ghost' : '.primary'), { id: 'slp-save', type: 'button', onclick: async () => { const f = await ready(); if (f) save(f); } }, 'บันทึกรูป');
   openModal({ title: 'การ์ดงาน', body: h('div.slp', h('div.slp-view', { tabindex: '0', role: 'region', 'aria-label': 'ตัวอย่างการ์ด' }, paper), h('div.slp-side', tabs, panel)),
     foot: canSend ? [saveBtn, h('button.btn.primary', { id: 'slp-share', type: 'button', onclick: send }, 'แชร์')] : saveBtn,
-    onClose: () => { closed = true; clearTimeout(timer); clearTimeout(typing); cancelAnimationFrame(frame); keep(); urls.forEach(u => URL.revokeObjectURL(u)); for (const p of [...shots.values(), ...bgs.values()]) p.then(b => b?.close?.()); } });
+    onClose: () => { closed = true; clearTimeout(timer); clearTimeout(typing); cancelAnimationFrame(frame); cancelAnimationFrame(slide); keep(); urls.forEach(u => URL.revokeObjectURL(u)); for (const p of new Set([...shots.values(), ...bgs.values()])) p.then(b => b?.close?.()); } });
   controls(); paint();
 }

@@ -1,16 +1,10 @@
 // 0.93 สลิปงาน — ส่วนที่คิดล้วน (ไม่แตะหน้าเว็บ) ทดสอบใน node ได้ · ส่วนวาดกับหน้าแต่งอยู่ที่ features/slip.js
-import { fullThaiDate, fromYMD, beYear, DOW_LONG, MONTH_LONG } from './dates.js';
-import { TYPES } from './tasks.js';
+import { fullThaiDate, fromYMD, beYear, DOW_LONG, MONTH_LONG, MONTH_SHORT } from './dates.js';
+import { TYPES, dueVerb } from './tasks.js';
 
-/** 0.99.37 แบบของการ์ด (เจ้าของ: "อยากให้มันเป็นแบบจดหมาย หรือฟอร์ม หรือบัตรเชิญ") · สลิปเดิมยังอยู่ */
-export const FORMS = { letter: 'จดหมาย', invite: 'บัตรเชิญ', form: 'แบบฟอร์ม', slip: 'สลิป' };
-/** กรอบ · ไม่ได้เลือกเอง = กรอบประจำแบบนั้น · สลิปไม่มีกรอบ (มีรอยฉีกของตัวเอง) */
-export const FRAMES = { none: 'ไม่มีกรอบ', line: 'เส้นคู่', corner: 'มุมเว้า', air: 'แถบจดหมาย', wave: 'ขอบแสตมป์' };
-export const BASE_FRAME = { letter: 'air', invite: 'corner', form: 'line', slip: 'none' };
-/** พื้นหลัง: ฉากที่วาดเอง · รูปที่มากับแอป · 'me:<id>' = รูปของผู้ใช้ (อยู่ในเครื่องเท่านั้น) · '' = สีเรียบ/ลาย */
-export const SCENES = { sky: 'ท้องฟ้า', dusk: 'ตอนเย็น', night: 'กลางคืน', check: 'ผ้าตาราง' };
-export const PHOTOS = { notes: 'หนังสือ', chalk: 'กระดาน', desk: 'โต๊ะเขียนหนังสือ' };
-export const FITS = { show: 'โชว์รูป', under: 'เต็มพื้น', blur: 'เบลอ' };
+/** 0.99.37 แบบของการ์ด: รูปอยู่บนแล้วจางเป็นสีพื้น · เนื้อหาอยู่ในรูป · สลิปเดิม */
+export const FORMS = { top: 'รูปอยู่บน', full: 'อยู่ในรูป', slip: 'สลิป' };
+export const SPOTS = { low: 'ข้อความด้านล่าง', mid: 'ข้อความตรงกลาง' };
 export const MAX_BG = 4;
 /** สีสลิป: [ชื่อ, หัวสลิป, พื้นรอบสลิป, ตัวหนังสือบนหัว, ตัวหนังสือสีนี้บนกระดาษขาว] */
 export const COLORS = {
@@ -18,6 +12,7 @@ export const COLORS = {
   green: ['เขียว', '#0B7A4B', '#D6F0E1', '#FFFFFF', '#0B7A4B'], red: ['แดง', '#C93A4C', '#FBDFE3', '#FFFFFF', '#B92F41'],
   orange: ['ส้ม', '#B9500A', '#FFE5D1', '#FFFFFF', '#A84708'], yellow: ['เหลือง', '#FFCB45', '#FFF1C9', '#0B1B4D', '#835700'],
   pink: ['ชมพู', '#F8B0CA', '#FDE4ED', '#0B1B4D', '#A92F62'],
+  black: ['ดำ', '#1D1E21', '#E4E5E8', '#FFFFFF', '#1D1E21'], white: ['ขาว', '#FFFFFF', '#EBEFF6', '#0B1B4D', '#0B1B4D'],
 };
 export const PATTERNS = { plain: 'เรียบ', dots: 'จุด', grid: 'ตาราง', lines: 'เส้นสมุด', stripes: 'ลายทาง' };
 /** สติกเกอร์ = ไอคอนของแอปบนวงกลมสี (ไม่ใช้อีโมจิ) */
@@ -37,17 +32,17 @@ const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 export function cleanLook(v = {}) {
   const st = (Array.isArray(v?.st) ? v.st : []).filter(s => s && (has(STICKERS, s.i) || has(STAMPS, s.t))).slice(0, MAX_ST)
     .map(s => ({ ...(has(STICKERS, s.i) ? { i: s.i } : { t: s.t }), x: num(s.x, 0, W, W / 2), y: num(s.y, 0, 9000, 300), s: num(s.s, .6, 2.4, 1), r: num(s.r, -180, 180, 0) }));
-  const pc = /^#[0-9a-f]{6}$/i.test(v?.pc) ? v.pc : '', bg = str(v?.bg, 40);
-  return { f: has(FORMS, v?.f) ? v.f : 'letter', fr: has(FRAMES, v?.fr) ? v.fr : null, bg: has(SCENES, bg) || has(PHOTOS, bg) || /^me:[\w-]+$/.test(bg) ? bg : '', fit: has(FITS, v?.fit) ? v.fit : 'show', pc, to: str(v?.to, MAX_NAME),
-    c: has(COLORS, v?.c) || (v?.c === 'photo' && pc) ? v.c : 'blue', p: has(PATTERNS, v?.p) ? v.p : 'plain', n: str(v?.n, MAX_NAME), m: str(v?.m, MAX_MSG), text: v?.text !== false, place: v?.place !== false,
+  const f = has(FORMS, v?.f) ? v.f : 'top', bg = str(v?.bg, 60);
+  return { f, at: has(SPOTS, v?.at) ? v.at : 'low', bg: bg === 'none' || /^(me|n):[\w-]+$/.test(bg) ? bg : '', fy: num(v?.fy ?? 40, 0, 100, 40), to: str(v?.to, MAX_NAME),
+    c: has(COLORS, v?.c) ? v.c : 'photo', p: has(PATTERNS, v?.p) ? v.p : 'plain', n: str(v?.n, MAX_NAME), m: str(v?.m, MAX_MSG), text: v?.text !== false, place: v?.place !== false,
     pics: Array.isArray(v?.pics) ? v.pics.filter(x => typeof x === 'string').slice(0, MAX_PIC) : null, st };
 }
-/** แบบ กรอบ พื้นหลัง สี ลาย ชื่อเรา = ใช้ต่อกับใบถัดไป · ถึงใคร ข้อความ รูป สติกเกอร์ = ของงานนั้น · จำไว้ 24 งานล่าสุด (แถวตั้งค่าต้องไม่โต)
- *  งานที่แต่งไว้ตั้งแต่รุ่นที่มีแต่สลิป (ไม่มี f) = ยังเป็นสลิปหน้าตาเดิม */
-const SHARED = ['f', 'fr', 'bg', 'fit', 'pc', 'c', 'p', 'n'], shared = v => Object.fromEntries(SHARED.map(k => [k, v?.[k]]));
+/** แบบ สี ลาย ชื่อเรา = ใช้ต่อกับใบถัดไป · รูป ถึงใคร ข้อความ สติกเกอร์ = ของงานนั้น · จำไว้ 24 งานล่าสุด (แถวตั้งค่าต้องไม่โต)
+ *  งานที่แต่งไว้ตั้งแต่มีแต่สลิป (ไม่มี f) = ยังเป็นสลิปหน้าตาเดิม */
+const shared = ({ f, at, c, p, n } = {}) => ({ f, at, c, p, n });
 export function lookFor(saved, id) {
-  const own = saved?.by?.[id]; if (own && !own.f) return cleanLook({ ...own, f: 'slip' });
-  return cleanLook({ ...shared(saved), ...own });
+  const own = saved?.by?.[id]; if (own) return cleanLook(own.f ? own : { ...own, f: 'slip' });
+  return cleanLook(saved?.f ? shared(saved) : { p: saved?.p, n: saved?.n });
 }
 export function keepLook(saved, id, look, max = 24) {
   const by = Object.entries(saved?.by || {}).filter(([k]) => k !== id).slice(-(max - 1));
@@ -56,31 +51,24 @@ export function keepLook(saved, id, look, max = 24) {
 
 const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), hexOf = a => '#' + a.map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('').toUpperCase();
 export const mix = (a, b, k) => { const x = rgbOf(a), y = rgbOf(b); return hexOf(x.map((v, i) => v * (1 - k) + y[i] * k)); };
-const lum = hex => { const c = rgbOf(hex).map(v => v / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
-/** สีหลักของรูป (tone.js คืน "rgb(…)" หรือ null) → สีการ์ดที่ตัวหนังสือขาวอ่านออกแน่ ๆ */
-export function photoColor(tone) {
-  const n = String(tone || '').match(/\d+/g); let hex = n?.length >= 3 ? hexOf(n.slice(0, 3).map(Number)) : '#33415F';
-  while (1.05 / (lum(hex) + .05) < 5) hex = mix(hex, '#000000', .06);
-  return hex;
+export const contrast = (a, b) => { const [x, y] = [a, b].map(h => { const c = rgbOf(h).map(v => v / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }).sort((p, q) => q - p); return (x + .05) / (y + .05); };
+/** พิกเซลของรูป (n×n) → สีพื้นที่รูปจางลงไปหา: สีเฉลี่ยของครึ่งล่างของรูปเอง ลดความสดลงครึ่ง (ไม่ออกน้ำตาลขุ่น) แล้วกดให้เข้มจนตัวหนังสือขาวอ่านชัด */
+export function fadeColor(px, n) {
+  const sum = [0, 0, 0]; let k = 0; for (let i = Math.floor(n / 2) * n * 4; i < px.length; i += 4) { for (let j = 0; j < 3; j++) sum[j] += px[i + j]; k++; }
+  const avg = sum.map(v => v / (k || 1)), grey = (avg[0] + avg[1] + avg[2]) / 3; let hex = hexOf(avg.map(v => grey + (v - grey) * .45)); while (contrast(hex, '#FFFFFF') < 14) hex = mix(hex, '#000000', .06); return hex;
 }
-export const colorsOf = look => look.c === 'photo' && look.pc ? ['สีจากรูป', look.pc, mix(look.pc, '#FFFFFF', .86), '#FFFFFF', look.pc] : COLORS[look.c] || COLORS.blue;
-export const frameOf = look => look.f === 'slip' ? 'none' : look.fr || BASE_FRAME[look.f];
+/** สีของการ์ด · 'photo' = ตามรูป (ไม่มีรูป = ดำ · สลิป = ฟ้าแบบเดิม) */
+export const colorsOf = (look, fade) => COLORS[look.c] || (look.f === 'slip' ? COLORS.blue : fade ? ['สีจากรูป', fade, '#FFFFFF', '#FFFFFF', fade] : COLORS.black);
 
 /** วันบนสลิปเป็นวันที่เต็มเสมอ: รูปอยู่ในแชตเพื่อนข้ามวัน คำว่า "พรุ่งนี้" จะผิดทันที */
 export function slipDue(t) {
   const label = t.type === 'exam' ? 'วันสอบ' : t.type === 'activity' ? 'วันจัดกิจกรรม' : t.type === 'reminder' ? 'วันที่' : 'กำหนดส่ง';
   return { label, day: t.due_date ? 'วัน' + fullThaiDate(t.due_date) : 'ยังไม่กำหนดวัน', time: t.due_date && t.due_time ? t.due_time + ' น.' : '' };
 }
-/** วันแยกชิ้นสำหรับบัตรเชิญกับแบบฟอร์ม · ยังไม่กำหนดวัน = null */
+/** วันแบบใบปฏิทิน: { top: 'ส่งวันอังคาร', d: '1', month, short: 'ธ.ค. 69', year, time } · ยังไม่กำหนดวัน = null */
 export function dueParts(t) {
-  if (!t.due_date) return null; const d = fromYMD(t.due_date);
-  return { dow: 'วัน' + DOW_LONG[d.getDay()], d: String(d.getDate()), month: MONTH_LONG[d.getMonth()], year: String(beYear(d.getFullYear())), time: t.due_time || '' };
-}
-/** หัวบัตรเชิญ → [บรรทัดเชิญ, เชิญมาทำอะไร] */
-export function inviteLines(type, subject, to) {
-  if (type === 'reminder') return ['ฝากเตือน' + (to ? ' ' + to : ''), subject ? 'วิชา' + subject : ''];
-  const what = { exam: 'ร่วมชะตาสอบ', project: 'ร่วมทำงานกลุ่ม', activity: 'ร่วมกิจกรรม' }[type] || 'ร่วมทำการบ้าน';
-  return [to ? 'เรียนเชิญ ' + to : 'ขอเชิญ', what + (subject ? 'วิชา' + subject : '')];
+  if (!t.due_date) return null; const d = fromYMD(t.due_date), year = String(beYear(d.getFullYear()));
+  return { top: dueVerb(t.type) + 'วัน' + DOW_LONG[d.getDay()], d: String(d.getDate()), month: MONTH_LONG[d.getMonth()], short: `${MONTH_SHORT[d.getMonth()]} ${year.slice(-2)}`, year, time: t.due_time ? t.due_time + ' น.' : '' };
 }
 export const slipType = t => TYPES[t.type] || TYPES.homework;
 

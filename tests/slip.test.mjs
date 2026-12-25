@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLORS, STICKERS, STAMPS, W, MAX_ST, cleanLook, lookFor, keepLook, slipDue, wrapWords, FORMS, colorsOf, frameOf, photoColor, dueParts, inviteLines } from '../src/domain/slip.js';
+import { COLORS, STICKERS, STAMPS, W, MAX_ST, cleanLook, lookFor, keepLook, slipDue, wrapWords, FORMS, colorsOf, fadeColor, dueParts } from '../src/domain/slip.js';
 
 const len = s => [...s].length;
 const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
@@ -31,9 +31,9 @@ test('ข้อความยาวเกินโควตาลงท้า�
 });
 test('ค่าตกแต่งแปลก ๆ จากเครื่องอื่นไม่ทำให้สลิปพัง', () => {
   const k = cleanLook({ c: 'nope', p: 5, n: 9, m: 'ก'.repeat(500), pics: 'x', st: [{ i: 'star', x: 'z', y: -4, s: 99, r: 1e9 }, { i: '__proto__' }, null, { t: 'ด่วน', x: 5000, y: 10 }] });
-  assert.equal(k.c, 'blue'); assert.equal(k.p, 'plain'); assert.equal(k.n, ''); assert.equal(k.m.length, 120); assert.equal(k.pics, null);
+  assert.equal(k.c, 'photo'); assert.equal(k.p, 'plain'); assert.equal(k.n, ''); assert.equal(k.m.length, 120); assert.equal(k.pics, null);
   assert.deepEqual(k.st, [{ i: 'star', x: W / 2, y: 0, s: 2.4, r: 180 }, { t: 'ด่วน', x: W, y: 10, s: 1, r: 0 }]);
-  assert.equal(cleanLook({ st: Array(40).fill({ i: 'cat' }) }).st.length, MAX_ST); assert.equal(cleanLook(null).c, 'blue');
+  assert.equal(cleanLook({ st: Array(40).fill({ i: 'cat' }) }).st.length, MAX_ST); assert.equal(cleanLook(null).c, 'photo');
 });
 test('สี ลาย ชื่อ ใช้ต่อกับงานถัดไป · ข้อความกับสติกเกอร์อยู่กับงานเดิม · จำแค่ 24 งาน', () => {
   let s = keepLook(null, 'a', cleanLook({ c: 'pink', p: 'dots', n: 'นัท', m: 'สู้', st: [{ i: 'cat' }], pics: ['1'] }));
@@ -44,17 +44,18 @@ test('สี ลาย ชื่อ ใช้ต่อกับงานถั�
   const full = cleanLook({ m: 'ก'.repeat(120), n: 'ก'.repeat(30), pics: Array(4).fill('x'.repeat(36)), st: Array(12).fill({ t: 'อย่าลืม', x: 1000.55, y: 3000.55, s: 1.25, r: -12 }) });
   let big = null; for (let i = 0; i < 40; i++) big = keepLook(big, 'x'.repeat(34) + i, full); assert.ok(Buffer.byteLength(JSON.stringify(big)) < 55000, String(Buffer.byteLength(JSON.stringify(big))));
 });
-test('0.99.37 แบบการ์ด: ของใหม่ = จดหมาย · งานที่แต่งไว้ตั้งแต่มีแต่สลิป = ยังเป็นสลิป', () => {
-  assert.equal(lookFor(null, 'a').f, 'letter'); assert.equal(lookFor({ c: 'red', by: { a: { c: 'red', p: 'dots' } } }, 'a').f, 'slip'); assert.equal(lookFor({ c: 'red', by: { a: { c: 'red' } } }, 'b').f, 'letter');
-  const s = keepLook(null, 'a', cleanLook({ f: 'invite', fr: 'wave', bg: 'sky', to: 'มายด์', n: 'นัท' })), b = lookFor(s, 'b');
-  assert.deepEqual([b.f, b.fr, b.bg, b.n, b.to], ['invite', 'wave', 'sky', 'นัท', '']); assert.equal(lookFor(s, 'a').to, 'มายด์');
-  const bad = cleanLook({ f: 'constructor', fr: 'x', bg: 'javascript:1', fit: 9, pc: 'red', c: 'photo' }); assert.deepEqual([bad.f, bad.fr, bad.bg, bad.fit, bad.pc, bad.c], ['letter', null, '', 'show', '', 'blue']);
-  for (const f of Object.keys(FORMS)) assert.ok(frameOf(cleanLook({ f }))); assert.equal(frameOf(cleanLook({ f: 'slip', fr: 'air' })), 'none');
+test('0.99.37 แบบการ์ด: ของใหม่ = รูปอยู่บน สีตามรูป · งานที่แต่งไว้ตั้งแต่มีแต่สลิป = ยังเป็นสลิป', () => {
+  assert.deepEqual([lookFor(null, 'a').f, lookFor(null, 'a').c], ['top', 'photo']);
+  const old = { c: 'red', p: 'dots', n: 'นัท', by: { a: { c: 'red', p: 'dots' } } }; assert.deepEqual([lookFor(old, 'a').f, lookFor(old, 'a').c, lookFor(old, 'a').p], ['slip', 'red', 'dots']); assert.deepEqual([lookFor(old, 'b').f, lookFor(old, 'b').c, lookFor(old, 'b').n], ['top', 'photo', 'นัท']);
+  const s = keepLook(null, 'a', cleanLook({ f: 'full', at: 'mid', bg: 'me:x1', to: 'มายด์', n: 'นัท' })), b = lookFor(s, 'b');
+  assert.deepEqual([b.f, b.at, b.bg, b.n, b.to], ['full', 'mid', '', 'นัท', '']); assert.deepEqual([lookFor(s, 'a').to, lookFor(s, 'a').bg], ['มายด์', 'me:x1']);
+  const bad = cleanLook({ f: 'constructor', at: 'x', bg: 'javascript:1', fy: 'z', c: '__proto__' }); assert.deepEqual([bad.f, bad.at, bad.bg, bad.fy, bad.c], ['top', 'low', '', 40, 'photo']);
+  assert.equal(colorsOf(cleanLook({ f: 'slip' })), COLORS.blue); assert.equal(Object.keys(FORMS).length, 3);
 });
-test('0.99.37 สีจากรูป: ตัวหนังสือขาวบนการ์ดอ่านออกทุกรูป', () => {
-  for (const t of ['rgb(155, 140, 39)', 'rgb(250, 250, 250)', 'rgb(0, 0, 0)', 'rgb(40, 180, 90)', null]) { const [, main, tint, on] = colorsOf(cleanLook({ c: 'photo', pc: photoColor(t) })); assert.ok(ratio(main, on) >= 4.5, `${t} ${main}`); assert.ok(ratio(tint, '#0B1B4D') >= 7); }
+test('0.99.37 สีที่รูปจางลงไปหา: ตัวหนังสือขาวอ่านชัดทุกรูป', () => {
+  for (const c of [[255, 255, 255], [0, 0, 0], [250, 200, 40], [40, 180, 90], [150, 110, 80]]) { const f = fadeColor(Array(4 * 4).fill([...c, 255]).flat(), 4); assert.match(f, /^#[0-9A-F]{6}$/); assert.ok(ratio(f, '#FFFFFF') >= 12, `${c} ${f}`); assert.equal(colorsOf(cleanLook({}), f)[1], f); }
 });
-test('0.99.37 วันแยกช่อง และบรรทัดเชิญ', () => {
-  assert.deepEqual(dueParts({ due_date: '2026-12-25', due_time: '16:00' }), { dow: 'วันศุกร์', d: '25', month: 'ธันวาคม', year: '2569', time: '16:00' }); assert.equal(dueParts({ due_date: null }), null);
-  assert.deepEqual(inviteLines('homework', 'ไทย', ''), ['ขอเชิญ', 'ร่วมทำการบ้านวิชาไทย']); assert.deepEqual(inviteLines('exam', '', 'มายด์'), ['เรียนเชิญ มายด์', 'ร่วมชะตาสอบ']); assert.deepEqual(inviteLines('reminder', '', ''), ['ฝากเตือน', '']);
+test('0.99.37 วันแบบใบปฏิทิน', () => {
+  assert.deepEqual(dueParts({ type: 'homework', due_date: '2026-12-25', due_time: '16:00' }), { top: 'ส่งวันศุกร์', d: '25', month: 'ธันวาคม', short: 'ธ.ค. 69', year: '2569', time: '16:00 น.' });
+  assert.equal(dueParts({ type: 'exam', due_date: '2026-12-25' }).top, 'สอบวันศุกร์'); assert.equal(dueParts({ type: 'activity', due_date: '2026-12-25' }).top, 'วันศุกร์'); assert.equal(dueParts({ due_date: null }), null);
 });

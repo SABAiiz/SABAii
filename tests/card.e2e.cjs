@@ -1,4 +1,4 @@
-// 0.99.37 การ์ดงาน: 4 แบบ · กรอบ · พื้นหลัง (ที่มากับแอป/รูปตัวเอง) · ถึงใคร · จำค่า · บันทึกรูป (Playwright)
+// 0.99.37 การ์ดงาน: รูปอยู่บน · อยู่ในรูป · สลิป · ใส่รูปเอง · ถึงใคร · จำค่า · บันทึกรูป (Playwright)
 //   node tests/card.e2e.cjs
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -27,29 +27,31 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const look = x => page.evaluate(x => window.__sabaii.state.prefs.slip?.by?.[x], x);
 
   await open(id);
-  check('เปิดครั้งแรก = จดหมาย', await page.locator('.slp-forms button[aria-pressed="true"]').innerText() === 'จดหมาย');
+  check('เปิดครั้งแรก = รูปอยู่บน', await page.locator('.slp-forms button[aria-pressed="true"]').innerText() === 'รูปอยู่บน');
   const seen = new Set([await print()]);
-  for (const f of ['บัตรเชิญ', 'แบบฟอร์ม', 'สลิป', 'จดหมาย']) { await page.locator('.slp-forms button', { hasText: f }).click(); await wait(600); seen.add(await print()); }
-  check('4 แบบ ได้รูปต่างกันจริง', seen.size === 4, String(seen.size));
+  for (const f of ['สลิป', 'อยู่ในรูป', 'รูปอยู่บน']) { await page.locator('.slp-forms button', { hasText: f }).click(); await wait(600); seen.add(await print()); }
+  check('3 แบบ ได้รูปต่างกันจริง', seen.size === 3, String(seen.size));
+
+  await tab('รูป'); let was = await print(); const pick = page.waitForEvent('filechooser'); await page.click('#slp-bg-add'); await (await pick).setFiles(path.join(ROOT, 'assets/klang/cover-class.jpg')); await wait(1500);
+  check('ใส่รูปเอง: ขึ้นบนการ์ด', await print() !== was && (await look(id)).bg.startsWith('me:'), (await look(id)).bg);
+  check('รูปที่ใส่เองไม่อยู่ในคิวซิงก์และไฟล์สำรอง', await page.evaluate(async () => (await import('./src/data/sync.js')).LOCAL_PREFS.has('slip_bg') && window.__sabaii.state.prefs.slip_bg.length === 1 && !('slip_bg' in JSON.parse(window.__sabaii.exportJSON()).prefs)));
+  was = await print(); await page.locator('#slp-fy').fill('95'); await wait(800); check('เลื่อนรูปในกรอบได้', await print() !== was && (await look(id)).fy === 95);
+
+  await tab('แบบ'); await page.locator('.slp-forms button', { hasText: 'อยู่ในรูป' }).click(); await wait(600);
   const over = await page.evaluate(() => { const m = document.querySelector('.modal .mbody'); return m.scrollHeight - m.clientHeight; });
-  check('จอ 390×844: แบบ สี กรอบ เห็นครบไม่โดนปุ่มล่างบัง', over <= 1, String(over));
-  let was = await print(); await page.getByRole('button', { name: 'ขอบแสตมป์' }).click(); await wait(500); check('เปลี่ยนกรอบแล้วรูปเปลี่ยน', await print() !== was);
-
-  await tab('ข้อความ'); was = await print(); await page.fill('#slp-to', 'มายด์'); await wait(900); check('ใส่ "ถึง" แล้วขึ้นบนการ์ด', (await print()) !== was && (await look(id)).to === 'มายด์');
-
-  await tab('พื้นหลัง'); await page.getByRole('button', { name: 'ท้องฟ้า' }).click(); await wait(700); check('พื้นหลังฉาก', (await look(id)).bg === 'sky');
-  const pick = page.waitForEvent('filechooser'); await page.click('#slp-bg-add'); await (await pick).setFiles(path.join(ROOT, 'assets/klang/cover-class.jpg')); await wait(1600);
-  let v = await look(id); check('รูปตัวเอง: ใช้เป็นพื้นหลัง + ดึงสีจากรูป', v.bg.startsWith('me:') && v.c === 'photo' && /^#/.test(v.pc), JSON.stringify([v.bg, v.c, v.pc]));
-  check('รูปพื้นหลังไม่อยู่ในคิวซิงก์และไฟล์สำรอง', await page.evaluate(async () => (await import('./src/data/sync.js')).LOCAL_PREFS.has('slip_bg') && window.__sabaii.state.prefs.slip_bg.length === 1 && !('slip_bg' in JSON.parse(window.__sabaii.exportJSON()).prefs)));
-  was = await print(); await page.getByRole('button', { name: 'เบลอ', exact: true }).click(); await wait(800); check('เบลอพื้นหลังได้', await print() !== was);
+  check('จอ 390×844: ตัวเลือกเห็นครบ ไม่โดนปุ่มล่างบัง', over <= 1, String(over));
+  was = await print(); await page.getByRole('button', { name: 'ข้อความตรงกลาง' }).click(); await wait(600); check('ย้ายข้อความมากลางรูป', await print() !== was);
+  was = await print(); await page.getByRole('button', { name: 'กรมท่า' }).click(); await wait(600); check('เปลี่ยนสี', await print() !== was);
+  await tab('ข้อความ'); was = await print(); await page.fill('#slp-to', 'มายด์'); await wait(900); check('ใส่ "ถึง" แล้วขึ้นบนการ์ด', await print() !== was && (await look(id)).to === 'มายด์');
   const dl = page.waitForEvent('download'); await page.click('#slp-save'); const f = await dl, size = fs.statSync(await f.path()).size; check('บันทึกรูปได้ไฟล์ jpg', /\.jpg$/.test(f.suggestedFilename()) && size > 30000, `${f.suggestedFilename()} ${size}`);
   await shut();
 
-  await open(id2); v = await page.evaluate(() => [document.querySelector('.slp-forms button[aria-pressed="true"]').innerText]); await tab('พื้นหลัง');
-  check('งานถัดไปใช้แบบกับพื้นหลังเดิม', v[0] === 'จดหมาย' && await page.locator('.slp-bg[aria-pressed="true"][aria-label^="รูปของเรา"]').count() === 1);
-  await tab('ข้อความ'); check('แต่ "ถึง" เริ่มว่าง', await page.inputValue('#slp-to') === '');
-  await tab('พื้นหลัง'); await page.getByRole('button', { name: 'ลบรูปนี้' }).click(); await wait(800); await shut();
-  await open(id); await tab('พื้นหลัง'); check('ลบรูปแล้ว งานเก่าที่ใช้รูปนั้นยังเปิดได้ (พื้นสีแทน)', await page.locator('.slp-bg img[src^="blob:"]').count() === 0 && (await print()).length > 50); await shut();
+  await open(id2); check('งานถัดไปใช้แบบเดิม', await page.locator('.slp-forms button[aria-pressed="true"]').innerText() === 'อยู่ในรูป');
+  await tab('รูป'); check('งานที่ไม่มีรูป = ใช้รูปที่ใส่ล่าสุด', await page.locator('.slp-bg[aria-pressed="true"][aria-label^="รูปที่ใส่เอง"]').count() === 1);
+  await page.getByRole('button', { name: 'ไม่ใส่รูป' }).click(); await wait(600); check('ไม่ใส่รูปก็ได้', (await look(id2)).bg === 'none'); await shut();
+  await page.evaluate(async id => { const s = window.__sabaii, blob = await (await fetch('/assets/klang/cover-notes.jpg')).blob(); await s.addAttachment(id, { kind: 'image', blob, thumbnail: blob, size: blob.size, mime_type: 'image/jpeg' }); }, id2);
+  await open(id2); await tab('รูป'); await page.locator('.slp-bg[aria-label="รูปของงาน 1"]').click(); await wait(600); check('ใช้รูปของงานเองได้', (await look(id2)).bg.startsWith('n:')); await shut();
+  await open(id); await tab('รูป'); await page.getByRole('button', { name: 'ลบรูปนี้' }).click(); await wait(700); check('ลบรูปที่ใส่เองแล้วการ์ดยังเปิดได้', await page.locator('.slp-bg img').count() === 0 && (await print()).length > 50); await shut();
   check('ไม่มี error', !errors.length, errors.join(' | '));
   await browser.close(); console.log(`${results.filter(Boolean).length}/${results.length}`); process.exit(results.every(Boolean) ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
