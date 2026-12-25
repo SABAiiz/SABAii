@@ -338,6 +338,9 @@ export function createStore(db, { now = () => new Date() } = {}) {
     emit();
   }
 
+  /** 0.99.25 เลิกทำหลังลบวิชา: ใส่ตัวเดิมกลับทั้งแถว (id ชื่อย่อ สี ลำดับ) */
+  const restoreSubject = s => putSubject({ ...s });
+
   /** ส่งออกทุกอย่างเป็น JSON (รูปไม่รวม — บอกผู้ใช้ตรง ๆ) */
   function exportJSON() {
     return JSON.stringify({
@@ -430,7 +433,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
     state, load, reload, applyRemote, withPage, subscribe: fn => (listeners.add(fn), () => listeners.delete(fn)),
     addTasks, patchTask, removeTask, restoreTask, purgeTask,
     addAttachment, updateAttachment, removeAttachment, restoreAttachment, linkPage, attachmentsOf, setThumbnail,
-    ensureSubject, updateSubject, deleteSubject,
+    ensureSubject, updateSubject, deleteSubject, restoreSubject,
     addBook, updateBook, deleteBook, pagesOf, savePage, addPage, duplicatePage, removePage, renewPage, setPref, exportJSON, restoreBackup, addSamples, removeSamples,
     subjectsById: () => Object.fromEntries(state.subjects.map(s => [s.id, s])),
   };

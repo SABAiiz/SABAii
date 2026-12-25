@@ -173,7 +173,7 @@ function privateTop(pref) {
     h('h2.me5-h', 'สถิติ'),
     h('div.me6-st',
       stat('fire', 'or', f.n, 'ไฟติดกัน', `ไฟ = งานที่ส่งตรงเวลาติดกัน${f.n ? '' : ' · ส่งตรงเวลา 1 งานไฟก็ติด'}`),
-      stat('check', 'gr', rate == null ? '–' : rate + '%', 'ส่งตรงเวลา', 'นับจากงานที่ส่งแล้วทั้งหมด (ไม่นับสอบ)'),
+      stat('check', 'gr', rate == null ? '–' : rate + '%', 'ส่งตรงเวลา', 'นับจากงานที่ส่งแล้วทั้งหมด (ไม่นับสอบกับกิจกรรม)'),
       stat('edit', 'bl', mine.length, 'งานที่จด'),
       stat('crown', 'pu', f.best, 'ไฟสูงสุด', 'ไฟยาวที่สุดที่เคยทำได้')),
     h('div.me6-card.me6-wkc',
@@ -383,8 +383,7 @@ function subjectsModal() {
       if (used) await app.store.updateSubject(s.id, { hidden: true }); else await app.store.deleteSubject(s.id);
       paint();
       toast(used ? `เอา ${s.name} ออกแล้ว งานเดิมยังอยู่` : `ลบ ${s.name} แล้ว`, { label: 'เลิกทำ', run: async () => {
-        const back = used ? s : await app.store.ensureSubject(s.name);
-        await app.store.updateSubject(back.id, { hidden: false, ...was }); paint();
+        if (used) await app.store.updateSubject(s.id, { hidden: false, ...was }); else await app.store.restoreSubject(s); paint();
       } });
     };
     const newIn = h('input.field', { placeholder: 'ชื่อวิชาใหม่', 'aria-label': 'ชื่อวิชาใหม่', maxlength: 40 });

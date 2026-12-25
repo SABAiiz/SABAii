@@ -56,13 +56,18 @@ export function makeTask(input, nowISO = new Date().toISOString()) {
 
 export function updateTask(task, patch, nowISO = new Date().toISOString()) {
   const next = { ...task, ...patch, updated_at: nowISO };
-  if (patch.status === 'done' && task.status !== 'done') next.completed_at = nowISO;
+  if (patch.status === 'done' && task.status !== 'done') next.completed_at = patch.completed_at || nowISO; // 0.99.25 เลิกทำ = ได้เวลาส่งเดิมคืน (เดิมกลายเป็นเวลาที่กด งานตรงเวลาถูกนับว่าช้า)
   if (patch.status && patch.status !== 'done') next.completed_at = null;
   return next;
 }
 
 export const isLive = t => !t.deleted_at;
 export const isOpen = t => isLive(t) && t.status !== 'done';
+
+/** 0.99.25 เลยกำหนดเกิน 24 ชม. = ออกจากรายการเอง (เจ้าของสั่ง) · ไม่ลบ ไม่แก้ข้อมูล: อยู่ในคลัง › เลยกำหนด เลื่อนวันแล้วกลับมาเอง
+ *  ไม่ระบุเวลา = นับจากสิ้นวันนั้น · ปักหมุดไว้หรือกำลังทำอยู่ = ผู้ใช้ตั้งใจเก็บ ไม่เอาออก */
+export const LATE_KEEP_MS = 24 * 60 * 60 * 1000;
+export const isExpired = (t, now = Date.now()) => isOpen(t) && !!t.due_date && !t.pinned_at && t.status !== 'doing' && now - dueSortKey(t) > LATE_KEEP_MS;
 
 /**
  * ลำดับ "งานแนะนำวันนี้": เลยกำหนด → ใกล้กำหนดก่อน → ไม่มีกำหนดอยู่ท้าย

@@ -136,6 +136,8 @@ h1.big { font-size: 26px; font-weight: 800; line-height: 1.25; letter-spacing: -
 .chip svg { width: 16px; height: 16px; }
 .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 6px; }
 .sec h2 { font-size: 17px; font-weight: 800; } .sec span { font-size: 13px; color: var(--text-2); }
+.sec .sec-late { position: relative; padding: 0; background: none; font: 600 13px var(--disp); color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
+.sec .sec-late::after { content: ""; position: absolute; inset: -14px -10px; }
 .tlist { list-style: none; }
 .trow { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
 .trow .main { flex: 1; min-width: 0; text-align: left; display: flex; gap: 12px; align-items: center; }

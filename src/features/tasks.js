@@ -4,7 +4,7 @@
 import { h, ic, put, toast, nameOf, subjIcon, NONE, openModal, closeModal, odo } from '../ui/kit.js';
 import { openNoteEditor } from './noteedit.js';
 import { fromYMD, daysBetween, dueSortKey, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
-import { isLive, TYPES, dueVerb, dueGroup, applyOrder, mergeOrder, moveId } from '../domain/tasks.js';
+import { isLive, isExpired, TYPES, dueVerb, dueGroup, applyOrder, mergeOrder, moveId } from '../domain/tasks.js';
 import { app, S, task, subj, today, dueLine, notesOf, urlOf } from './shared.js';
 import { addTask, addNote, editTask, miniOf, viewPhoto, taskMenu, slipTask } from './add.js';
 import { finish } from './home.js';
@@ -17,7 +17,7 @@ let kpJust = ''; // งานที่เพิ่งกดส่งในหน
 // 0.99.7 ตัวกรองที่เลือกอยู่ รีเฟรชแล้วยังอยู่ (เก็บแบบเดียวกับแท็บห้อง) · 'todo' / 'done' / 's:<รหัสวิชา>'
 const KEPT = (() => { try { return sessionStorage.getItem('sabaii.kltab') || ''; } catch { return ''; } })();
 const keepTab = () => { try { sessionStorage.setItem('sabaii.kltab', tv.subj ? 's:' + tv.subj : tv.filter); } catch {} };
-const tv = { filter: ['todo', 'done'].includes(KEPT) ? KEPT : 'all', subj: KEPT.startsWith('s:') ? KEPT.slice(2) : '', q: '', y: 0, back: false, lateOpen: false };
+const tv = { filter: ['todo', 'late', 'done'].includes(KEPT) ? KEPT : 'all', subj: KEPT.startsWith('s:') ? KEPT.slice(2) : '', q: '', y: 0, back: false, lateOpen: false };
 // 0.50.24 อนิเมชัน: reflow = เพิ่งกดชิปวิชา/ตัวกรอง → การ์ดชุดใหม่เด้งเข้าทีละใบ (ข้อมูลเปลี่ยนเฉย ๆ ไม่เล่น กันกระพริบ) · flip = งานที่เพิ่งติ๊ก/ย้อน → เล่นท่าจบบนการ์ดใบใหม่
 let reflow = false, flip = '';
 // 0.53.3 อนิเมชันแถบสถานะ + ชิปวิชา (เจ้าของวงสองแถวนี้ "สร้างอนิเมชั่นให้หน่อย"): ทั้งแถวสร้างใหม่ทุกครั้งที่กด
@@ -63,7 +63,7 @@ const count = (list, f) => list.filter(f).length;
 
 function matches(x, k) {
   if (!k) return true;
-  return [x.title, nameOf(subj(x.subject_id)), ...notesOf(x.id).filter(a => a.kind === 'text').map(a => a.text)].some(v => norm(v).includes(k));
+  return [x.title, x.description, nameOf(subj(x.subject_id)), ...notesOf(x.id).filter(a => a.kind === 'text').map(a => a.text)].some(v => norm(v).includes(k));
 }
 
 /** ติ๊กส่งแล้ว: ปุ่มเด้งเขียว + สั่นเบา ๆ แล้วการ์ดค่อย ๆ หายไปท้ายบอร์ด (ให้รู้สึกว่า "ได้ส่งจริง") */
@@ -388,7 +388,9 @@ export function tasksView(root) {
   const t = today(), all = live(), k = norm(tv.q).trim();
   const unsent = all.filter(x => x.status !== 'done'), sent = all.filter(x => x.status === 'done');
   const late = count(unsent, x => groupOf(x, t) === 'late');
-  const FILTERS = [['all', 'ทั้งหมด', all.length], ['todo', 'ยังไม่ส่ง', unsent.length], ['done', 'ส่งแล้ว', sent.length]];
+  const FILTERS = [['all', 'ทั้งหมด', all.length], ['todo', 'ยังไม่ส่ง', unsent.length], ...(late ? [['late', 'เลยกำหนด', late]] : []), ['done', 'ส่งแล้ว', sent.length]];
+  if (app.klTab) { tv.filter = app.klTab; tv.subj = tv.q = ''; tv.sopen = false; app.klTab = null; } // มาจากลิงก์ "เลยกำหนด" บนหน้าแรก
+  if (tv.filter === 'late' && !late) tv.filter = 'all'; // เคลียร์หมดแล้ว แท็บหายไป
   const fIdx = Math.max(0, FILTERS.findIndex(f => f[0] === tv.filter));
   const subs = [...new Map(all.map(x => subj(x.subject_id)).filter(s => s.id).map(s => [s.id, s])).values()];
   if (tv.subj && !subs.some(s => s.id === tv.subj)) tv.subj = '';
@@ -403,7 +405,9 @@ export function tasksView(root) {
   const mine = tv.filter !== 'done' && man.todo?.length || tv.filter !== 'todo' && man.done?.length;
 
   let list = all.filter(x => (!tv.subj || x.subject_id === tv.subj) && matches(x, k));
-  list = list.filter(x => tv.filter === 'all' ? true : tv.filter === 'todo' ? x.status !== 'done' : x.status === 'done');
+  // 0.99.25 เลยกำหนดเกิน 24 ชม. ออกจากบอร์ดเอง → เหลือในแท็บ "เลยกำหนด" (ค้นหายังเจอ)
+  const inTab = x => tv.filter === 'late' ? groupOf(x, t) === 'late' : tv.filter === 'done' ? x.status === 'done' : (tv.filter === 'all' || x.status !== 'done') && (!!k || !isExpired(x));
+  const gone = list.some(x => isExpired(x)); list = list.filter(inTab);
   // ยังไม่ส่งก่อน (เลยกำหนด → วันนี้ → พรุ่งนี้ → … → ไม่มีกำหนด) · ส่งแล้วท้ายสุด
   list.sort((p, q2) => unpin(p) - unpin(q2) || seq.get(p.id) - seq.get(q2.id));
 
@@ -450,7 +454,7 @@ export function tasksView(root) {
         ? h('div.tk-empty', h('b.tk-h', 'คลังยังว่าง'), h('small', 'ครูสั่งอะไร ถ่ายหรือจดไว้ตรงนี้ แอปเตือนก่อนส่งให้เอง'),
           h('div.row2', h('button.btn.primary', { onclick: () => addTask('camera') }, 'ถ่ายโน้ต'), h('button.btn.ghost', { onclick: () => addTask('text') }, 'พิมพ์'),
             h('button.btn.ghost', { onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว ลบได้ที่ หน้าฉัน › ตั้งค่า'); } }, 'ลองงานตัวอย่าง')))
-        : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : 'ส่งครบทุกงานแล้ว'))));
+        : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : gone ? 'เหลือแต่งานที่เลยกำหนด' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : gone ? 'ดูได้ที่แท็บ เลยกำหนด' : 'ส่งครบทุกงานแล้ว'))));
   lastF = fIdx;
   const tabBox = root.querySelector('.kl-tabs'); if (tabBox && chipScroll) tabBox.scrollLeft = chipScroll; // 0.64 แถบใหม่เริ่มที่ 0 อยู่แล้ว · ไม่ตั้ง = ไม่บังคับคำนวณหน้ากลางคัน
   requestAnimationFrame(() => { { const b = tabBox?.querySelector('[aria-pressed="true"]'); if (b) { const L = b.offsetLeft, R = L + b.offsetWidth; if (L < tabBox.scrollLeft) tabBox.scrollLeft = L - 8; else if (R > tabBox.scrollLeft + tabBox.clientWidth) tabBox.scrollLeft = R - tabBox.clientWidth + 8; } } /* 0.70 เลื่อนแค่แถบแท็บ (scrollIntoView ดึงทั้งหน้าลงมาที่แท็บ ซึ่งตอนนี้อยู่ใต้ปก) */ lastCols.forEach(c => place(c)); if (tv.back) { tv.back = false; root.scrollTop = tv.y; } });
