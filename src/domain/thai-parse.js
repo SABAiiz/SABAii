@@ -68,6 +68,16 @@ export function findDate(t, now = new Date()) {
   const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const plus = n => { const d = new Date(base); d.setDate(d.getDate() + n); return d; };
 
+  // 0.99.25 "อีก 2 อาทิตย์" "ภายใน 3 วัน" "อีกเดือนนึง" = นับจากวันนี้ (เดิม "2 อาทิตย์" ถูกอ่านเป็นวันอาทิตย์นี้)
+  const ahead = t.match(new RegExp(`(?:อีก|ภายใน|ใน)\\s?${NUM}\\s?(วัน(?!ที่|นี้|จันทร์|อังคาร|พุธ|พฤหัส|ศุกร์|เสาร์|อาทิตย์)|อาทิตย์|สัปดาห์|เดือน)`))
+    || t.match(/อีก()\s?(อาทิตย์|สัปดาห์|เดือน)(?!\s?(?:หน้า|นี้))(?:\s?(?:นึง|หนึ่ง|เดียว))?/);
+  if (ahead) {
+    const n = ahead[1] ? num(ahead[1]) : 1;
+    if (ahead[2] !== 'เดือน') return { date: plus(n * (ahead[2] === 'วัน' ? 1 : 7)), text: ahead[0] };
+    const last = new Date(base.getFullYear(), base.getMonth() + n + 1, 0); // 31 ม.ค. + 1 เดือน = สิ้น ก.พ. ไม่ล้นไป มี.ค.
+    return { date: new Date(last.getFullYear(), last.getMonth(), Math.min(base.getDate(), last.getDate())), text: ahead[0] };
+  }
+
   // "พน." = พรุ่งนี้ (คำย่อที่นักเรียนพิมพ์บ่อย) — ต้องอยู่เดี่ยว ๆ หรือตามหลัง ส่ง/สอบ กัน "พนักงาน"
   const rel = [[/มะรืน(?:นี้)?/, 2], [/พรุ่งนี้|พรุ้งนี้|(?:(?<=^|\s|ส่ง|สอบ|ภายใน)พน\.?(?=\s|\d|$))/, 1], [/วันนี้|คืนนี้|เย็นนี้|ตอนนี้/, 0]];
   for (const [re, n] of rel) { const m = t.match(re); if (m) return { date: plus(n), text: m[0] }; }

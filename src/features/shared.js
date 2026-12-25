@@ -1,14 +1,15 @@
 // ข้อมูลที่ทุกหน้าใช้ร่วมกัน: ที่เก็บข้อมูล · วิชา · ข้อความกำหนดส่ง · ลิงก์รูปโน้ต
 import { h, NONE, nameOf } from '../ui/kit.js';
 import { toYMD, fromYMD, daysBetween, relDay, DOW_LONG } from '../domain/dates.js';
-import { recommend, isLive, dueVerb, isDated } from '../domain/tasks.js';
+import { recommend, isLive, isExpired, dueVerb, isDated } from '../domain/tasks.js';
 
 export const app = { store: null, refresh: () => {}, openNotes: () => {} };
 export const S = () => app.store.state;
 export const today = () => toYMD(new Date());
 export const subj = id => S().subjects.find(s => s.id === id) || NONE;
 export const task = id => S().tasks.find(t => t.id === id && isLive(t));
-export const ranked = () => recommend(S().tasks);
+/** งานที่ยังต้องทำ เรียงแล้ว · all = รวมงานที่เลยกำหนดเกิน 24 ชม. (ค้นหา/ปฏิทินยังต้องเจอ) */
+export const ranked = (all = false) => recommend(all ? S().tasks : S().tasks.filter(t => !isExpired(t)));
 export const notesOf = id => app.store.attachmentsOf(id).sort((a, b) => a.created_at.localeCompare(b.created_at));
 export const visibleSubjects = () => [...S().subjects].filter(s => !s.hidden).sort((a, b) => a.order - b.order);
 
