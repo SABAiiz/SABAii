@@ -247,12 +247,12 @@ function barTone(on) {
   toned = on;
   if (!on) return void globalThis.sabaiiTheme?.apply();
   const c = sheet.style.getPropertyValue('--fsc'), dark = document.documentElement.dataset.theme === 'dark', bar = document.querySelector('meta[name="theme-color"]');
-  const v = bar && (dark ? mixTone(c, [13, 16, 21], .52) : mixTone(c, [255, 255, 255], .2)); if (v) bar.content = v;
+  const v = bar && (dark ? mixTone(c, [13, 16, 21], .34) : mixTone(c, [255, 255, 255], .12)); if (v) bar.content = v;
 }
 /** 0.99.21 เลื่อนพ้นชื่องาน → แถบย่อค้างบนสุด (ชื่อ + ปุ่ม) */
 function miniBar() {
   const p = paneNote.querySelector('.fpane'), hd = p?.querySelector('.fhead');
-  sheet.classList.toggle('mini', !!hd && detail && p.scrollTop > hd.offsetTop + hd.offsetHeight - 12);
+  sheet.classList.toggle('mini', !!hd && detail && p.scrollTop > hd.offsetTop + hd.offsetHeight - 30); // 30 = ขอบล่างของแถบย่อ (64) − ที่ของที่จับ (34)
 }
 /** 0.57.33 แผ่นรายละเอียดงานขึ้นเต็มจอ: ชื่อ · วันส่ง · เริ่มทำ · โน้ตทั้งหมด (ยังอยู่ในหน้าโน้ตของงานนี้) */
 function showDetail(felt = false) {
@@ -657,7 +657,7 @@ function syncNote() {
   const nx = t.status === 'done' ? ranked().find(x => x.id !== t.id) : task(pages[cur + 1]);
   fitAsk(false);
   const old = paneNote.querySelector('.fpane'), keepY = old && paneNote.dataset.id === t.id ? old.scrollTop : 0; paneNote.dataset.id = t.id; // กด +/− หรือติ๊กโน้ตแล้วหน้าไม่เด้งกลับบนสุด
-  const cv = coverOf(t.id);
+  const cv = coverOf(t.id); sheet.classList.toggle('hero', !!cv);
   paneNote.replaceChildren(...notePane(t, s, notesOf(t.id), timer, {
     edit: () => editTask(t.id), add: kind => addNote(t.id, kind), editNote, start: () => start(t.id), finish: () => finish(t.id), finishAt: sec => finish(t.id, sec),
     elapsed: () => focusElapsed(t), plan: focusPlan(t), onTick: f => ticks.push(f), fit: fitAsk,
@@ -666,7 +666,7 @@ function syncNote() {
     prev: cur > 0 ? () => goPage(cur - 1) : null,
     next: nx && { title: nx.title, go: () => { extra = null; renderStage(); goPage(Math.max(0, pages.indexOf(nx.id))); } },
     home: () => setSnap(2),
-    remind: () => taskRemindModal(task(t.id)), remindText: ra ? whenLabel(ra) : '', room: () => app.roomCard?.(t), pic: picEl, cover: cv && { src: urlOf(cv, true), open: () => viewPhoto(urlOf(cv)) } }));
+    remind: () => taskRemindModal(task(t.id)), remindText: ra ? whenLabel(ra) : '', room: () => app.roomCard?.(t), pic: picEl, cover: cv && { id: cv.id, src: urlOf(cv), open: () => viewPhoto(urlOf(cv)) } }));
   const pane = paneNote.querySelector('.fpane'); if (keepY) pane.scrollTop = keepY;
   pane.addEventListener('scroll', miniBar, { passive: true }); miniBar(); barTone(detail && $('#page').hidden);
   if (t.status === 'doing') { upd(); if (!t.paused_at) tick = setInterval(upd, 1000); }

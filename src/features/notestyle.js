@@ -3,10 +3,10 @@
 //   แผ่นล่าง: ชื่องาน + วิชา/กำหนดส่ง/สถานะ · เส้นเวลา · ปุ่มหลัก · กระดาษโน้ตของงาน (จดเพิ่มได้)
 //   ธีมเปลี่ยนแค่หน้าตา (พื้น กรอบรูป กระดาษ ตัวอักษร ปุ่ม) ด้วยคลาส body.nt-* ใน app.css — โครงและปุ่มอยู่ที่เดิมทุกธีม
 // ปุ่ม "รูป" ไม่บังคับกล้อง — มือถือจะถามเองว่าถ่ายใหม่หรือเลือกจากคลัง
-import { h, ic, nameOf, badge, tapKeys } from '../ui/kit.js';
+import { h, ic, nameOf, tapKeys } from '../ui/kit.js';
 import { S, dueInfo } from './shared.js';
 import { durText, minText, forgotTimer, TYPES } from '../domain/tasks.js';
-import { fromYMD, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
+import { fromYMD, DOW_SHORT, MONTH_SHORT } from '../domain/dates.js';
 import { noteLines, toggleLine, checkCount } from './noteedit.js';
 
 // 0.70.3 เจ้าของ: เลิกให้เลือกธีมโน้ต ใช้ "เรียบ" (หน้าโน้ตภาพเต็มจอ) อย่างเดียว · ค่า note_theme เดิมของผู้ใช้ไม่มีผลแล้ว
@@ -26,27 +26,26 @@ const asked = new Set();
 let lastPlan = null;
 const planDir = plan => { const d = lastPlan == null ? 0 : Math.sign(plan - lastPlan); lastPlan = plan; return d > 0 ? '.up' : d < 0 ? '.down' : ''; };
 
-const dayText = (ymd, long = false) => { const d = fromYMD(ymd); return `${long ? 'วัน' + DOW_LONG[d.getDay()] + ' ' : ''}${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`; };
-/** 0.57.34 รายละเอียดของงาน (เห็นตอนดึงแผ่นขึ้นเต็มจอ · เจ้าของ: "ให้เห็นรายละเอียดงานเลย"): วันส่ง วิชา เตือน ที่ไหน ในห้อง → รูปกับหน้าสมุดทุกชิ้น
- *  แถวที่ยังไม่มีข้อมูลก็ขึ้น แตะแล้วไปใส่ได้เลย */
-function moreDetail(t, s, notes, act, due, done) {
-  const exam = t.type === 'exam', color = s?.color || '#69778F', name = nameOf(s);
-  const row = (icon, label, value, sub, go, cls = '') => h((go ? 'button' : 'div') + '.fd-row' + cls, go ? { type: 'button', onclick: go } : {},
-    icon.nodeType ? icon : h('span.fd-ic', { 'aria-hidden': 'true', html: icon }), h('span.fd-tx', h('small', label), h('b', value), sub ? h('span', sub) : ''), go ? h('span.fd-go', { 'aria-hidden': 'true', html: ic('right') }) : '');
-  const pics = notes.filter(n => (n.kind === 'image' && n.blob) || n.kind === 'page');
-  const room = act.room?.(), remind = act.remindText;
-  const made = t.created_at ? new Date(t.created_at) : null;
-  return h('div.fmore',
-    h('h3', 'รายละเอียดงาน'),
-    h('div.fd-list',
-      row(ic('cal'), exam ? 'วันสอบ' : 'วันส่ง', t.due_date ? dayText(t.due_date, true) + (t.due_time ? ` · ${t.due_time}${t.end_time ? '–' + t.end_time : ''} น.` : '') : 'ยังไม่กำหนด', t.due_date ? '' : 'แตะเพื่อใส่วัน', act.edit, due.urgent && !done ? '.urgent' : ''),
-      row(badge(s), 'วิชา', name || 'ไม่ระบุวิชา', name ? (TYPES[t.type] && t.type !== 'homework' ? TYPES[t.type] : '') : 'แตะเพื่อเลือกวิชา', act.edit, '.subj'),
-      done ? '' : row(ic('bell'), 'เตือน', remind || 'ยังไม่ตั้งเตือน', remind ? '' : 'แตะเพื่อตั้งเวลา', act.remind),
-      t.place ? row(ic('flag'), 'ที่ไหน', (/^\d/.test(t.place) ? 'ห้อง ' : '') + t.place, '', act.edit) : '',
-      t.description?.trim() ? row(ic('info'), 'คำสั่งงาน', t.description.trim(), '', act.edit, '.long') : '',
-      room ? row(ic('users'), `ในห้อง ${room.name}`, `ส่งแล้ว ${room.done} จาก ${room.all} คน`, room.who, room.open) : ''),
-    !done && act.finish ? h('button.fd-done', { type: 'button', onclick: act.finish }, h('span', { 'aria-hidden': 'true', html: ic('check') }), doneText(t)) : '',
-    pics.length ? [h('h3', `รูปและหน้าสมุด · ${pics.length}`), h('div.fd-pics' + (pics.length > 1 ? '.many' : ''), pics.map(n => act.pic(n, pics.length === 1)))] : '', // หลังรายละเอียด: จอมือถือรูปหลายใบจะดันรายละเอียดตกจอ
+const dayText = ymd => { const d = fromYMD(ymd); return `${DOW_SHORT[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`; };
+/* 0.99.22 โครงของหน้าเต็มจอ เรียงตามที่นักเรียนใช้: งานอะไร (รูป + ชื่อ) → ลงมือ (เริ่มทำ / ส่งแล้ว) → เมื่อไหร่ (วันส่ง / เตือน) → ของในงาน (โน้ต + รูปที่เดียวกัน) → ที่เหลือ
+   ของชิ้นหนึ่งขึ้นที่เดียว: วิชากับ "เลยกำหนด" อยู่ใต้ชื่อแล้ว ไม่มีแถวซ้ำ · รูปแรกเป็นปกแล้ว ไม่ขึ้นในโน้ตอีก */
+function facts(t, act, due, done) {
+  const cell = (icon, label, value, go, cls = '') => h('button.ff' + cls, { type: 'button', onclick: go }, h('span.ff-ic', { 'aria-hidden': 'true', html: ic(icon) }), h('span', h('small', label), h('b', value)));
+  const d = t.due_date && fromYMD(t.due_date);
+  return h('div.ffacts',
+    cell('cal', t.type === 'exam' ? 'วันสอบ' : 'วันส่ง', d ? dayText(t.due_date) + (t.due_time ? ` ${t.due_time}${t.end_time ? '–' + t.end_time : ''}` : '') : 'ใส่วันส่ง', act.edit, (due.urgent && !done ? '.urgent' : '') + (d ? '' : '.none')),
+    done ? '' : cell('bell', 'เตือน', act.remindText || 'ตั้งเตือน', act.remind, act.remindText ? '' : '.none'));
+}
+/** ที่เหลือของงาน (มีเมื่อไหร่ค่อยขึ้น): คำสั่งงาน · ที่ไหน · ในห้องส่งกันไปกี่คน */
+function moreDetail(t, act) {
+  const row = (icon, label, value, sub, go, cls = '') => h('button.fd-row' + cls, { type: 'button', onclick: go },
+    h('span.fd-ic', { 'aria-hidden': 'true', html: ic(icon) }), h('span.fd-tx', h('small', label), h('b', value), sub ? h('span', sub) : ''), h('span.fd-go', { 'aria-hidden': 'true', html: ic('right') }));
+  const room = act.room?.(), made = t.created_at ? new Date(t.created_at) : null;
+  const rows = [
+    t.description?.trim() ? row('info', 'คำสั่งงาน', t.description.trim(), '', act.edit, '.long') : '',
+    t.place ? row('flag', 'ที่ไหน', (/^\d/.test(t.place) ? 'ห้อง ' : '') + t.place, '', act.edit) : '',
+    room ? row('users', `ในห้อง ${room.name}`, `ส่งแล้ว ${room.done} จาก ${room.all} คน`, room.who, room.open) : ''].filter(Boolean);
+  return h('div.fmore', rows.length ? h('div.fd-list', rows) : '',
     made && !Number.isNaN(+made) ? h('p.fd-made', `เพิ่มเมื่อ ${made.getDate()} ${MONTH_SHORT[made.getMonth()]}${t.source === 'teacher' ? ' · จากฟังครู' : t.source === 'sample' ? ' · งานตัวอย่าง' : ''}`) : '');
 }
 
@@ -62,7 +61,6 @@ export function notePane(t, s, notes, timer, act) {
     : doing ? h('span.fstate' + (paused ? '.paused' : ''), paused ? 'พักอยู่' : 'กำลังทำ')
     : h('span.fstate.ok', { html: ic('check') + 'เสร็จแล้ว' });
   const head = h('div.fhead',
-    act.cover ? h('button.fcov', { type: 'button', 'aria-label': 'ดูรูปของงานเต็มจอ', onclick: act.cover.open }, h('img', { src: act.cover.src, alt: '', decoding: 'async' })) : '', // 0.99.21 รูปของงาน = ปก (เห็นเฉพาะตอนเต็มจอ)
     h('div.ft', h('h2', h('span.ht', t.title)), h('div.fsub', h('span.fdot', { style: { '--c': color } }), subjName, ' · ', state, doing ? timer : '')),
     h('button.iconbtn.nedit', { 'aria-label': 'แก้ไขงาน', onclick: act.edit, html: ic('edit') }));
 
@@ -116,13 +114,15 @@ export function notePane(t, s, notes, timer, act) {
   // 0.56.4 ดินสอ = เขียนต่อในโน้ตข้อความเดิม (ไม่สร้างหน้าใหม่) · แตะบรรทัดโน้ต = แก้โน้ตนั้น
   const tools = h('span.ftools', tool('text', 'text', 'เขียน', texts.length ? 'เขียนต่อโน้ต' : 'เพิ่มโน้ต'), tool('photo', 'camera', 'รูป'), tool('voice', 'mic', 'เสียง'), tool('book', 'notebook', 'สมุด'));
   const line = n => h('p', act.editNote ? { role: 'button', tabindex: '0', onclick: () => act.editNote(n), onkeydown: tapKeys(() => act.editNote(n)) } : {}, n.text.trim());
-  const more = moreDetail(t, s, notes, act, due, done), pics = notes.length > texts.length;
+  const more = moreDetail(t, act);
+  const pics = notes.filter(n => n.id !== act.cover?.id && ((n.kind === 'image' && n.blob) || n.kind === 'page'));
+  const gal = pics.length ? h('div.fd-pics' + (pics.length > 1 ? '.many' : ''), pics.map(n => act.pic(n, pics.length === 1))) : '';
   const paper = done
     ? h('div.fpaper', h('div.fp-card', h('header', h('span', 'สรุปงานนี้')),
         h('p', spent(act.elapsed())), h('p', `เสร็จวันนี้ ${act.doneToday} งาน`)),
-        texts.length ? h('div.fmore.fd-notes', h('h3', 'โน้ตของงานนี้'), h('div.fp-card', texts.map(line))) : '', more)
+        texts.length || pics.length ? h('div.fmore.fd-notes', h('div.fp-card', h('header', h('span', 'โน้ต')), texts.map(line), gal)) : '', more)
     : h('div.fpaper', h('div.fp-card', h('header', h('span', 'โน้ต'), tools),
-        texts.length ? noteBody(t.id, texts, act) : h('button.fp-add', { onclick: () => act.add('text') }, 'จดโน้ต…')) /* 0.62 เดิม "ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน" */, more);
+        texts.length ? noteBody(t.id, texts, act) : h('button.fp-add', { onclick: () => act.add('text') }, 'จดโน้ต…'), gal) /* 0.62 เดิม "ยังไม่มีโน้ตข้อความ · ดูรูปด้านบน" */, more);
   const cc = texts.map(n => checkCount(n.text)).filter(Boolean).reduce((a, c) => ({ n: a.n + c.n, done: a.done + c.done }), { n: 0, done: 0 });
   if (cc.n && !done) paper.querySelector('header > span').append(h('b.fck-n', ` · ติ๊กแล้ว ${cc.done}/${cc.n}`));
 
@@ -132,7 +132,10 @@ export function notePane(t, s, notes, timer, act) {
     done ? '' : mb('fm-ok', doneText(t), 'check', act.finish),
     done ? '' : todo ? mb('fm-go', 'เริ่มทำ', 'play', act.start) : mb('fm-go', paused ? 'ทำต่อ' : 'พัก', paused ? 'play' : 'pause', paused ? act.resume : act.pause),
     doing ? h('span.fm-bar', { 'aria-hidden': 'true' }, mfill) : '');
-  return [h('div.fpane.' + (todo ? 'is-todo' : doing ? 'is-doing' : 'is-done'), head, bar, ctl, paper), mini];
+  const hero = act.cover ? h('button.fhero', { type: 'button', 'aria-label': 'ดูรูปของงานเต็มจอ', onclick: act.cover.open }, h('img', { src: act.cover.src, alt: '', decoding: 'async' })) : '';
+  // กำลังทำอยู่มีปุ่ม "ทำเสร็จแล้ว" ในแถวหลักแล้ว → ปุ่มนี้เฉพาะก่อนเริ่ม
+  const sent = todo ? h('button.fd-done', { type: 'button', onclick: act.finish }, h('span', { 'aria-hidden': 'true', html: ic('check') }), doneText(t)) : '';
+  return [h('div.fpane.' + (todo ? 'is-todo' : doing ? 'is-doing' : 'is-done') + (act.cover ? '.has-hero' : ''), hero, head, bar, ctl, sent, facts(t, act, due, done), paper), mini];
 }
 const doneText = t => t.type === 'exam' ? 'สอบเสร็จแล้ว' : 'ส่งงานนี้แล้ว';
 

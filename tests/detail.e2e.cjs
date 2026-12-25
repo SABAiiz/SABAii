@@ -1,4 +1,4 @@
-// 0.99.21 หน้ารายละเอียดงาน (แผ่นงานเต็มจอ): นิ้ว · แถบย่อ · โน้ตยาว · ความสูงจอไอโฟน — node tests/detail.e2e.cjs
+// 0.99.22 หน้ารายละเอียดงาน (แผ่นงานเต็มจอ): นิ้ว · แถบย่อ · โน้ตยาว · ความสูงจอไอโฟน — node tests/detail.e2e.cjs
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const ROOT = path.join(__dirname, '..');
@@ -23,7 +23,7 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
   const id = await p.evaluate(async () => {
     const st = window.__sabaii; await st.addTasks([{ title: 'งานทดสอบ', type: 'homework', due_date: '2020-01-01' }]);
     const t = st.state.tasks.find(x => x.title === 'งานทดสอบ');
-    await st.addAttachment(t.id, { kind: 'text', text: Array(16).fill('บรรทัดของโน้ตที่ยาวพอสมควร').join('\n') });
+    await st.addAttachment(t.id, { kind: 'text', text: Array(40).fill('บรรทัดของโน้ตที่ยาวพอสมควร').join('\n') });
     window.__ui.openNotes(t.id); return t.id;
   });
   await wait(1200);
@@ -43,10 +43,12 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
   check('บนสุด: ยังไม่มีแถบย่อ', !(await mini()));
   const h0 = await p.locator('.fn-body').evaluate(e => e.offsetHeight); await p.locator('.fn-more').tap(); await wait(200);
   check('โน้ตยาว: กด "แสดงโน้ตทั้งหมด" แล้วกางครบ', await p.locator('.fn-body').evaluate(e => e.offsetHeight) > h0 && await p.locator('.fn-more').count() === 0);
+  check('ส่งแล้ว · วันส่ง · เตือน ขึ้นอย่างละที่เดียว', await p.locator('.fpane .fd-done').count() === 1 && await p.locator('.ffacts .ff').count() === 2);
   await swipe(700, 350);
   check('นิ้วปัดขึ้น = เลื่อนทั้งหน้า → แถบย่อขึ้น 2 ปุ่ม', (await st()).detail && await y() > 100 && await mini() && await p.locator('.fmini button').count() === 2, await y());
   const y1 = await y(); await p.locator('.fm-go').tap(); await wait(500);
   check('เริ่มทำจากแถบย่อ → จับเวลา หน้าไม่เด้ง', await p.evaluate(i => window.__sabaii.state.tasks.find(t => t.id === i).status, id) === 'doing' && Math.abs(await y() - y1) < 3 && await p.locator('.fm-go').getAttribute('aria-label') === 'พัก');
+  check('กำลังทำ: ไม่มีปุ่มส่งซ้ำกับ "ทำเสร็จแล้ว"', await p.locator('.fpane .fd-done').count() === 0);
   await p.locator('.fpane').evaluate(e => { e.scrollTop = 0; }); await wait(300);
   await swipe(400, 800);
   check('อยู่บนสุดแล้วดึงลงจากเนื้อหา → ปิด สีแถบคืนเดิม', !(await st()).detail && (await st()).noteMode && await bar() === '#FFFFFF');
