@@ -47,7 +47,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await shut();
 
   await open(id2); check('งานถัดไปใช้แบบเดิม', await page.locator('.slp-forms button[aria-pressed="true"]').innerText() === 'อยู่ในรูป');
-  await tab('รูป'); check('งานที่ไม่มีรูป = ใช้รูปที่ใส่ล่าสุด', await page.locator('.slp-bg[aria-pressed="true"][aria-label^="รูปที่ใส่เอง"]').count() === 1);
+  await tab('รูป'); check('งานที่ไม่มีรูป = ไม่หยิบรูปของงานอื่นมาใส่เอง', await page.locator('.slp-bg[aria-pressed="true"][aria-label^="รูปที่ใส่เอง"]').count() === 0 && await page.locator('.slp-bg[aria-label^="รูปที่ใส่เอง"]').count() === 1);
+  await shut(); await page.evaluate(id => window.__sabaii.addAttachment(id, { kind: 'text', text: 'อ่านบทที่ 2\nสรุปลงสมุด' }), id2); await open(id2); await tab('รูป');
+  check('งานที่มีแต่ข้อความ = ข้อความนั้นเป็นพื้นหลัง', await page.locator('.slp-bg[aria-label="ข้อความของงาน"][aria-pressed="true"]').count() === 1);
   await page.getByRole('button', { name: 'ไม่ใส่รูป' }).click(); await wait(600); check('ไม่ใส่รูปก็ได้', (await look(id2)).bg === 'none'); await shut();
   await page.evaluate(async id => { const s = window.__sabaii, blob = await (await fetch('/assets/klang/cover-notes.jpg')).blob(); await s.addAttachment(id, { kind: 'image', blob, thumbnail: blob, size: blob.size, mime_type: 'image/jpeg' }); }, id2);
   await open(id2); await tab('รูป'); await page.locator('.slp-bg[aria-label="รูปของงาน 1"]').click(); await wait(600); check('ใช้รูปของงานเองได้', (await look(id2)).bg.startsWith('n:')); await shut();

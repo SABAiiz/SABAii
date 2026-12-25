@@ -8085,7 +8085,7 @@ html[data-theme="dark"] .dv { --metal: #59627A; box-shadow: 0 0 0 var(--bz) #050
 /* 0.99.37 การ์ดสั้นเห็นทั้งใบ · ใบยาวเลื่อนดูได้ (--ar = กว้าง/สูงของการ์ด) */
 .modal:has(.slp) { max-height: calc(var(--vvh, 100dvh) - var(--safe-t, 0px) - 10px); }
 .slp-view { --vh: clamp(230px, calc(100dvh - 486px - var(--safe-t, 0px) - var(--safe-b, 0px)), 520px); height: var(--vh); overflow-y: auto; overscroll-behavior: contain; border-radius: 20px; background: var(--surface); padding: 12px 0; }
-.slp-paper { position: relative; width: clamp(58%, calc((var(--vh) - 24px) * var(--ar, .6)), 84%); min-height: 200px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 22px rgba(11,27,77,.12); }
+.slp-paper { position: relative; width: clamp(50%, calc((var(--vh) - 24px) * var(--ar, .6)), 84%); min-height: 200px; margin: 0 auto; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 22px rgba(11,27,77,.12); }
 .slp-paper canvas { display: block; width: 100%; height: auto; }
 .slp-layer { position: absolute; inset: 0; }
 .slp-st { position: absolute; translate: -50% -50%; min-width: 0; min-height: 0; border-radius: 12px; background: none; cursor: grab; touch-action: none; } .slp-st:active { cursor: grabbing; }
