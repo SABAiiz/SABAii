@@ -8244,7 +8244,7 @@ html[data-size="tablet"] .rm-sec[class*="rs-"] > b { font-size: 18px; }
 .rm-group .rm-m, .rm-group .rm-m > span { font-size: 15px; line-height: 1.45; }
 .rm-group .rm-tick { width: 26px; height: 26px; border-width: 1.5px; }
 .rm-group .row > .rm-th { width: 52px; height: 52px; border-radius: 8px; }
-/* ================= 0.99.18 แท็บงานของห้อง: แถบสถานะเม็ดเล็กสีกลาง + ปุ่มแว่นขยาย แถวเดียว · 0.99.23 ชื่องาน 15.5 หนา 600 · รายละเอียด 13 ================= */
+/* ================= 0.99.18 แท็บงานของห้อง: แถบสถานะเม็ดเล็กสีกลาง + ปุ่มแว่นขยาย แถวเดียว · 0.99.24 ชื่องาน 15.5 หนา 600 · รายละเอียด 13 ================= */
 .rm-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
 body .rm-lanes.seg3.slim { flex: 1; min-width: 0; margin: 0; padding: 3px; border-radius: 12px; background: #E6E9F2; box-shadow: none; --seg-on: #fff; }
 body .rm-lanes.seg3.slim::before { top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 9px; background: #fff; box-shadow: 0 1px 3px rgba(11,27,77,.14); }
