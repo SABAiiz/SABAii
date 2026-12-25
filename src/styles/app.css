@@ -7140,7 +7140,6 @@ html:not([data-size="tablet"]) body:has(#nav.away) #study-bar#study-bar { bottom
 @media (prefers-reduced-motion: reduce) { .odo .r > bdi, .dec-ok, .rm-onfaces.fan .rm-face, .subjrow.drag { animation: none !important; } .odo .r::before { content: none; } :is(.kl-chk, .kl-stamp, .t-ok, .cp-ok, .tdone) svg path { animation: none !important; stroke-dashoffset: 0 !important; } .t-plate, :is(.rm-onfaces, .rm-faces) .rm-face { transition: opacity .15s; } }
 /* ---- 0.57.31 โหมดมืด (สีอยู่ใน dark.css) : กันจอขาวแวบตอนเปิด + ท่ากวาดตอนสลับ ---- */
 html[data-theme="dark"], html[data-theme="dark"] body { background: #000000; color-scheme: dark; }
-html[data-theme="dark"].booting { background: #0D1015 !important; } /* 0.99.28 เฟรมแรกก่อน dark.css มา พื้นหลังไม่ขาว */
 html.theme-swap, html.theme-swap * { transition: none !important; } html.theme-swap::view-transition-old(root), html.theme-swap::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 @property --tw { syntax: "<length>"; inherits: false; initial-value: 0px; }
 html.theme-swap::view-transition-new(root) { z-index: 1; -webkit-mask-image: radial-gradient(circle at var(--tw-x) var(--tw-y), #000 calc(var(--tw) - var(--tw-s)), transparent var(--tw)); mask-image: radial-gradient(circle at var(--tw-x) var(--tw-y), #000 calc(var(--tw) - var(--tw-s)), transparent var(--tw)); }
@@ -7179,7 +7178,7 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: rgba(11,18,
 :is(.kl-more, .rm-my.add, #chat .ch-rx, #chat button.ch-av)::before { content: ""; position: absolute; inset: -8px -6px; border-radius: 12px; }
 body.nt-night { --n-paper-sub: #959EB8; } body.nt-photo #stage .nitem.sticky:not(.empty) .ntag { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
 /* หน้าเปิดแอปโหมดมืด: โลโก้มีพื้นขาวในไฟล์ → มุมโค้งแบบไอคอนแอป · ชื่อด้านล่างต้องเห็น (อยู่ในไฟล์นี้ ไม่รอ dark.css โหลด) */
-html[data-theme="dark"] .boot-mark { border-radius: 24px; } html[data-theme="dark"].booting, html[data-theme="dark"].booting body { background: #fff; } /* 0.96 ก่อนหน้าเปิดวาดเสร็จก็ขาว ไม่มีดำแวบ */
+html[data-theme="dark"] .boot-mark { border-radius: 24px; } html[data-theme="dark"].booting, html[data-theme="dark"].booting body { background: #0D1015 !important; } /* 0.99.28 พื้นหลังสุดเป็นสีธีม (เดิมขาว = ไอโฟนได้แถบเวลาขาว) · หน้าเปิดยังขาวที่ #boot::before */
 
 /* ===== 0.57.38 ปฏิทินบาน + ป้าย "อีกกี่วัน" งอกจากขอบ (รูปทรงมาจาก ui/bloom.js · สีมาจากที่นี่) ===== */
 .blm { position: relative; } .blm-bg, .blm-line { position: absolute; pointer-events: none; } .blm-line { width: auto; height: auto; overflow: visible; } .blm-line path { fill: none; stroke: rgba(11,27,77,.13); stroke-width: 1; }

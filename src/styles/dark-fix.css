@@ -180,4 +180,4 @@ body.note-mode #sheet:has(.empty-note):not(.full) { background: #1E2128; } body.
 /* ---- 0.99.18 แถบสถานะงานของห้อง: เม็ดที่เลือกต้องสว่างกว่าราง ---- */
 body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.seg3.slim::before { background: rgba(255,255,255,.2); box-shadow: none; }
 /* ---- 0.99.28 พื้นหลังตอนเปิดแอป = สีหน้า ---- */
-html[data-theme="dark"].booting { background: #0D1015 !important; }
+html[data-theme="dark"].booting, html[data-theme="dark"].booting body { background: var(--app-bg-b) !important; }

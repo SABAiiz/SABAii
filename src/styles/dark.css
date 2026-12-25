@@ -2877,7 +2877,6 @@ body.note-mode :is(#note-clock#note-clock, #note-share#note-share) { background:
 .t-plate { background: #292D32; box-shadow: 0 0 0 1px rgba(235,236,238,0.13), 0 10px 22px -12px rgba(0,0,0,0.315); }
 @keyframes sjLift { from { scale: .975; box-shadow: 0 0 0 0 #1C1F24, 0 0 0 0 rgba(10,108,241,0); } 60% { scale: 1.015; } }
 html[data-theme="dark"], html[data-theme="dark"] body { background: #000000; }
-html[data-theme="dark"].booting { background: #06080D !important; }
 .pf-who .pf-st { color: var(--text-2-f); }
 .pf-who .pf-st.on { color: #71C896; }
 .pf-room .rmc-now { background: #1C1F24; box-shadow: var(--card-shadow-s); }
@@ -2904,7 +2903,7 @@ body:is(.nt-photo, .nt-night) #stage .nitem.sticky { --pp-sub-b: rgba(255,255,25
 .fd-row.urgent .fd-tx span { color: color-mix(in oklab, var(--n-urgent-f) 72%, var(--n-paper-ink-f)); }
 body.nt-night { --n-paper-sub-b: #959EB8; --n-paper-sub-f: #959EB8; --n-paper-sub-s: #959EB8; --n-paper-sub-l: #959EB8; --n-paper-sub: var(--n-paper-sub-l); }
 body.nt-photo #stage .nitem.sticky:not(.empty) .ntag { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
-html[data-theme="dark"].booting, html[data-theme="dark"].booting body { background: #fff; }
+html[data-theme="dark"].booting, html[data-theme="dark"].booting body { background: #06080D !important; }
 .blm-line path { fill: none; stroke: rgba(232,234,236,0.13); }
 .blm-tag { color: var(--ink-f, #E8EAEC); }
 .cal .cal-mv .cal-d[aria-pressed="true"] { background: none; box-shadow: none; }
@@ -3667,7 +3666,7 @@ body.note-mode #sheet:has(.empty-note):not(.full) { background: #282B31; } body.
 /* ---- 0.99.18 แถบสถานะงานของห้อง: เม็ดที่เลือกต้องสว่างกว่าราง ---- */
 body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.seg3.slim::before { background: rgba(255,255,255,.2); box-shadow: none; }
 /* ---- 0.99.28 พื้นหลังตอนเปิดแอป = สีหน้า ---- */
-html[data-theme="dark"].booting { background: #16191E !important; }
+html[data-theme="dark"].booting, html[data-theme="dark"].booting body { background: var(--app-bg-b) !important; }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "สร้างธีมมืดอีกอัน เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด" · รูปแบบเหมือนธีมสว่าง: ไล่สีบนหัวหน้า การ์ดลอยด้วยเงา กล่องพาสเทล
