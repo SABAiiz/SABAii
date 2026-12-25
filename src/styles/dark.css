@@ -3476,19 +3476,7 @@ body.note-mode.focus-on #sheet.detail::before { background: linear-gradient(var(
 .mn-btn.big svg { fill: currentColor; }
 .mn-bar { background: rgba(235,236,238,0.092); }
 .mn-bar i { background: #0A6CF1; }
-.he h2 { color: var(--ink-f); }
-.he p { color: #B5B6B8; }
-.he-list li + li { border-top: 1px solid #2D3136; }
-.he-list b { color: var(--ink-f); }
-.he-list small { color: #85B3FE; }
-.he-more, .k0-more { color: #B5B6B8; text-decoration: underline; text-decoration-color: #8B8C8E; }
-.ph .k0-m { background: #363A3F; }
-.tx .k0-m { background: #1C1F24; }
-.k0-m > i { background: #1C1F24; color: #E8EAEC; }
-.k0-t { color: #929395; }
-.k0-caret { background: #0A6CF1; }
-.k0-pin b { color: var(--ink-f); }
-.k0-pin small { color: #B5B6B8; }
+.blank { color: #AEAFB1; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */

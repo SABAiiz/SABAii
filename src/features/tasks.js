@@ -383,15 +383,6 @@ function hubTop(all) {
       h('div.hb-rh', h('button.hb-rt', { type: 'button', onclick: rw.more }, h('small', rw.kick), h('b', rw.name)), h('button.hb-more', { type: 'button', 'aria-label': `ดูทั้งหมด · ${rw.name}`, html: ARROW, onclick: rw.more })),
       h('div.hb-strip', { style: { '--n': rw.cells.length } }, rw.cells))));
 }
-/* 0.99.33 คลังว่าง = บอร์ด 2 คอลัมน์หน้าตาเดียวกับตอนมีของ พินแรก ๆ คือที่กดจด (เดิมกล่องขาวกลางจอ + ปุ่ม 3 อัน · เจ้าของ: "ดู ai slop ไป") · ไม่มีของให้กรอง = ไม่มีแท็บ */
-function boardEmpty() {
-  const pin = (cls, name, sub, go, ...art) => h('button.k0-pin' + cls, { type: 'button', onclick: go, 'aria-label': `${name} — ${sub}` }, h('span.k0-m', ...art), h('b', name), h('small', sub));
-  return h('div.k0',
-    pin('.ph', 'ถ่ายรูป', 'กระดาน ใบงาน สมุดเพื่อน', () => addTask('camera'), h('img', { src: 'assets/klang/cover-chalk.jpg', alt: '', decoding: 'async' }), h('i', { html: ic('camera') })),
-    h('div.k0-col',
-      pin('.tx', 'พิมพ์', 'ชื่องานกับวันส่งก็พอ', () => addTask('text'), h('span.k0-t', 'ครูสั่งอะไร', h('i.k0-caret'))),
-      h('button.k0-more', { type: 'button', onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว ลบได้ที่ หน้าฉัน › ตั้งค่า'); } }, 'ใส่งานตัวอย่างให้ดูก่อน')));
-}
 export function tasksView(root) {
   if (dragging?.isConnected && root.contains(dragging)) { stale = true; return; }
   const t = today(), all = live(), k = norm(tv.q).trim();
@@ -450,7 +441,7 @@ export function tasksView(root) {
   const tabs = [...FILTERS.map(([key, label]) => ({ on: !tv.subj && tv.filter === key, label, go: () => { tv.filter = key; tv.subj = ''; } })),
     ...subs.map(s2 => ({ on: tv.subj === s2.id, label: nameOf(s2), go: () => { tv.subj = s2.id; tv.filter = 'all'; } }))];
   put(root, h('div.kl-wrap.kb', { 'data-art': 'pin' }, h('h1.kl-h1', 'คลัง'), bar, // 0.99.8 หัวข้อหลักของหน้า (มองไม่เห็น · โปรแกรมอ่านจอใช้กระโดด)
-    searching ? '' : h('h2.hb-allh', { id: 'kl-all' }, all.length ? 'ของที่จดไว้ทั้งหมด' : 'ยังไม่มีอะไรในคลัง'),
+    searching ? '' : h('h2.hb-allh', { id: 'kl-all' }, 'ของที่จดไว้ทั้งหมด'),
     !all.length ? '' : h('nav.kl-tabs', { 'aria-label': 'กรองงาน' }, tabs.map(tb => h('button', { type: 'button', 'aria-pressed': String(tb.on),
       onclick: e => { chipScroll = e.currentTarget.parentElement.scrollLeft; if (!tb.on) { reflow = true; tb.go(); keepTab(); app.refresh(); } } }, tb.label))),
     k ? h('p.kl-found', `เจอ ${list.length} งาน สำหรับ “${tv.q.trim()}”`) : '',
@@ -460,7 +451,7 @@ export function tasksView(root) {
     } }, 'เรียงตามวันส่ง')) : '',
     list.length ? h('section.kl-board', { 'data-fbox': 'kl', 'aria-label': mine ? 'งานเรียงตามที่คุณจัดไว้' : 'งานเรียงตามวันส่ง' }, cols)
       : !all.length
-        ? boardEmpty()
+        ? h('p.blank', 'ยังไม่มีงาน')
         : h('div.kl-none', h('b', k ? 'ไม่เจองานที่มีคำนี้' : tv.filter === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : gone ? 'เหลือแต่งานที่เลยกำหนด' : 'ไม่มีงานค้างเลย'), h('small', k ? 'ลองคำอื่น หรือชื่อวิชา' : tv.filter === 'done' ? 'ส่งงานแล้วกดติ๊ก ✓ ที่การ์ด' : gone ? 'ดูได้ที่แท็บ เลยกำหนด' : 'ส่งครบทุกงานแล้ว'))));
   lastF = fIdx;
   const tabBox = root.querySelector('.kl-tabs'); if (tabBox && chipScroll) tabBox.scrollLeft = chipScroll; // 0.64 แถบใหม่เริ่มที่ 0 อยู่แล้ว · ไม่ตั้ง = ไม่บังคับคำนวณหน้ากลางคัน

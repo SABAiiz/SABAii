@@ -13,7 +13,7 @@ import { previewBackground } from '../ui/load-art.js';
 import { libOn, app, S, subj, task, ranked, today, dueLine, dueInfo, fullTitle, notesOf, urlOf, visibleSubjects } from './shared.js';
 const DOWL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 import { addTask, addNote, editTask, editNote, noteEl, dropTask, moveDue, viewPhoto, slipTask, fitPhoto } from './add.js';
-import { exampleLine, draftFromText } from '../domain/parse.js';
+import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
 import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
 import { withPhoto } from './avatar.js';
@@ -773,7 +773,8 @@ function renderHome() {
       h('label.search', h('span', { html: ic('search') }), input),
       h('button.chip.cal-btn', { type: 'button', 'aria-expanded': String(hs.cal), 'aria-label': `ปฏิทินวันส่ง: ${hs.day ? dayText(hs.day) : 'ทั้งหมด'}`, onclick: toggleCal, html: ic('cal') + `<span>${hs.day ? dayText(hs.day) : 'ทั้งหมด'}</span>` })),
     hs.cal || calBloom.live ? dueCal(open, td) : '',
-    empty && focus ? homeEmpty() : h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), gone ? h('button.sec-late', { type: 'button', onclick: () => { app.klTab = 'late'; location.hash = '#/tasks'; } }, `เลยกำหนด ${gone} งาน`) : h('span', !focus && list.length ? `${list.length} งาน` : '')),
+    empty && focus ? h('p.blank', S().tasks.some(t => !t.deleted_at) ? 'ไม่มีงานค้าง' : 'ยังไม่มีงาน') : // 0.99.33 ว่าง = ว่างจริง ๆ (เจ้าของ: "แค่แบบเอาหน้าว่างๆ") ไม่มีหัวข้อ ปุ่ม ตัวอย่าง
+      h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), gone ? h('button.sec-late', { type: 'button', onclick: () => { app.klTab = 'late'; location.hash = '#/tasks'; } }, `เลยกำหนด ${gone} งาน`) : h('span', !focus && list.length ? `${list.length} งาน` : '')),
     shown.length ? h('ul.tlist', { 'data-fbox': 'tl' }, shown.map((t, i) => taskRow(t, i)))
       : empty && focus ? ''
       : h('div.empty-note', focus ? 'ไม่มีงานใกล้ส่ง' : hs.day && !q ? 'วันนี้ไม่มีงานต้องส่ง' : 'ไม่พบงานที่ตรงกับที่ค้นหา'),
@@ -781,21 +782,6 @@ function renderHome() {
   bindCal(open, td);
   if (!paneHome.classList.contains('seen')) setTimeout(() => paneHome.classList.add('seen'), 1200); // กล่องจดงานเล่นท่าเข้าครั้งแรกครั้งเดียว ไม่ใช่ทุกครั้งที่แตะวัน
   if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-}
-/* 0.99.33 หน้าแรกตอนยังไม่มีงาน (เจ้าของ: "ดู ai slop ไป") — เดิมหัวข้อกลางจอ + ปุ่มคู่ ซ้ำกับกล่องจดด้านบน
-   ตอนนี้ = ประโยคที่พิมพ์ได้จริง คู่กับวันที่ตัวแกะของแอปอ่านออกมาจริง (วิชาของนักเรียนเอง) · แตะ = เปิดช่องพิมพ์พร้อมประโยคนั้น */
-function homeEmpty() {
-  const sent = S().tasks.filter(t => !t.deleted_at && t.status === 'done').length;
-  if (sent) return h('section.he', h('h2', 'ไม่มีงานค้างแล้ว'), // เคยจดแล้ว = ไม่ต้องสอนซ้ำ
-    h('button.he-more', { type: 'button', onclick: () => { app.klTab = 'done'; location.hash = '#/tasks'; } }, `ดูงานที่ส่งแล้ว ${sent} งาน`));
-  const subs = visibleSubjects(), day = new Date().getDay();
-  const lines = subs.length ? [1, 2, 3].map(k => exampleLine(subs, day + k).replace(/^เช่น /, '')) : ['คณิต ใบงาน 7 ส่งพน.', 'อังกฤษ สอบย่อย พฤหัส', 'ไทย รายงาน ส่งศ.'];
-  return h('section.he', h('h2', 'ยังไม่มีงานใกล้ส่ง'), h('p', 'พิมพ์สั้นๆ แบบนี้ เดี๋ยวใส่วันส่งให้'),
-    h('ul.he-list', lines.map(line => {
-      const due = dueInfo(draftFromText(line, { subjects: S().subjects })).text;
-      return h('li', h('button', { type: 'button', 'aria-label': `ลองพิมพ์ ${line} · ${due}`, onclick: () => addTask('text', line) }, h('b', line), h('small', due)));
-    })),
-    h('button.he-more', { type: 'button', onclick: async () => { await app.store.addSamples(); toast('ใส่งานตัวอย่าง 6 งานแล้ว ลบได้ที่ หน้าฉัน › ตั้งค่า'); } }, 'ใส่งานตัวอย่างให้ดูก่อน'));
 }
 /* ---------------- 0.53 กระจกเข้ม: ปฏิทินวันส่ง (การ์ด "กำลังทำ" ย้ายไปเป็นแถบล่าง mini.js ใน 0.99.29) ----------------
    เจ้าของส่งภาพแดชบอร์ดกระจกเข้ม เลือกทำเฉพาะบางชิ้น (แอปทั้งแอปยังสว่าง) */

@@ -8310,18 +8310,5 @@ body.has-mini .bk-go { bottom: calc(160px + var(--safe-b)); } body.has-mini .net
 }
 @media (prefers-reduced-motion: reduce) { #mini, .mn-bar i, .mn-btn { transition: none; } }
 
-/* ================= 0.99.33 ตอนยังไม่มีข้อมูล ================= */
-/* หน้าแรก: ประโยคตัวอย่าง + วันที่แอปอ่านได้ · เส้นคั่นบาง ไม่มีการ์ด (จะได้ไม่ดูเหมือนงานจริงที่ค้างอยู่) */
-.he { margin-top: 22px; font-family: var(--disp); } .he h2 { font: 700 19px/1.35 var(--disp); color: var(--ink); } .he p { font: 500 15px/1.5 var(--disp); color: #55617F; }
-.he-list { list-style: none; margin-top: 8px; } .he-list li + li { border-top: 1px solid #D9E1F0; }
-.he-list button { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 14px; text-align: left; transition: opacity .15s; } .he-list button:active { opacity: .55; }
-.he-list b { min-width: 0; font: 600 16px/1.4 var(--disp); color: var(--ink); } .he-list small { flex: none; font: 600 14px/1.4 var(--disp); color: #0A5BD0; }
-.he-more, .k0-more { min-height: 44px; font: 600 14.5px/1.4 var(--disp); color: #55617F; text-align: left; text-decoration: underline; text-decoration-color: #B4BFD6; text-underline-offset: 4px; }
-/* คลัง: พิน 2 คอลัมน์ ซ้ายสูงขวาเตี้ย แบบบอร์ดจริง */
-.k0 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 10px; max-width: 520px; } .k0-col { display: flex; flex-direction: column; align-items: flex-start; }
-.k0-pin { display: block; width: 100%; text-align: left; transition: scale .18s cubic-bezier(.2,.8,.2,1); } .k0-pin:active { scale: .98; }
-.k0-m { position: relative; display: block; border-radius: 16px; overflow: hidden; margin-bottom: 8px; } .ph .k0-m { aspect-ratio: 1 / 1.45; background: #3E4A46; } .tx .k0-m { aspect-ratio: 1 / .92; background: #fff; }
-.k0-m img { width: 100%; height: 100%; object-fit: cover; display: block; } .k0-m > i { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #0B1B4D; } .k0-m > i svg { width: 22px; height: 22px; }
-.k0-t { position: absolute; left: 16px; right: 12px; bottom: 16px; font: 700 clamp(19px, 6vw, 24px)/1.25 var(--disp); color: #8A94AE; } .k0-caret { display: inline-block; width: 2px; height: 1em; margin-left: 3px; vertical-align: -.14em; background: #0A6CF1; }
-.k0-pin b { display: block; padding-left: 8px; font: 700 16px/1.4 var(--disp); color: var(--ink); } .k0-pin small { display: block; padding-left: 8px; font: 500 13.5px/1.4 var(--disp); color: #55617F; } .k0-more { margin: 10px 0 0 8px; }
-@media (prefers-reduced-motion: reduce) { .k0-pin, .he-list button { transition: none; } }
+/* 0.99.33 ยังไม่มีข้อมูล = บรรทัดเดียวจาง ๆ */
+.blank { padding: 56px 0; text-align: center; font: 500 15px/1.5 var(--disp); color: #5F6B88; }
