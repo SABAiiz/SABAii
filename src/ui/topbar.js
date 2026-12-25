@@ -13,7 +13,7 @@ function paint() {
   strip.style.backgroundColor = c; document.documentElement.style.setProperty('--edge', c); document.documentElement.append(strip);
   if (old) setTimeout(() => old.remove(), 120);
 }
-/** 0.99.40 ไอคอนแบบเต็มจอ (black-translucent · 0.99.44 เป็นค่าปกติของแอป): หน้าอยู่ใต้เวลาจริง → ไม่ต้องมีแถบและรอยจาง ปล่อยให้รูป/พื้นหลังถึงขอบจอเอง
+/** 0.99.40 ไอคอนแบบเต็มจอ (black-translucent · 0.99.44 เป็นค่าปกติของธีมมืด): หน้าอยู่ใต้เวลาจริง → ไม่ต้องมีแถบและรอยจาง ปล่อยให้รูป/พื้นหลังถึงขอบจอเอง
  *  รู้จาก inset > 0 หรือหน้าสูงเท่าเครื่องพอดี (iOS บางทีบอก inset = 0 ทั้งที่เต็มจอ · ดู measureTop ใน home.js) */
 function isFull() {
   if (navigator.standalone !== true) return false;

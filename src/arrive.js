@@ -1,4 +1,4 @@
-// 0.99.44 โหมดเต็มจอของไอโฟนอยู่ใน index.html แล้ว (ทุกไอคอน) · ตรงนี้แค่จำว่าไอคอนนี้เพิ่มจาก /full/ ไว้บอกท้ายหน้าตั้งค่าว่าไอโฟนเปิดให้จริงไหม
+// 0.99.44 จำว่าไอคอนนี้เพิ่มจาก /full/ (เต็มจอเสมอ): เริ่มที่ธีมมืด และท้ายหน้าตั้งค่าบอกว่าไอโฟนเปิดเต็มจอให้จริงไหม
 (function () {
   if (navigator.standalone === true && /[?&]full=1/.test(location.search)) try { localStorage.setItem('sabaii.full', '1'); } catch (e) {}
 })();
@@ -37,12 +37,13 @@ if (/[?&]from=landing/.test(location.search)) {
 (function () {
   var KEY = 'sabaii.theme', mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   var splash = /\bbooting\b/.test(document.documentElement.className); // 0.96 หน้าเปิดแอปพื้นขาวทุกธีม → แถบบนของเครื่องขาวตามจนหน้าเปิดหาย (boot.js เรียก ready)
-  function pref() { try { var v = localStorage.getItem(KEY); return v === 'glass' ? 'dark' : v === 'dark' || v === 'auto' ? v : 'light'; /* 0.99.12 เลิกธีมกระจก: ใครตั้งค้างไว้ = มืด */ } catch (e) { return 'light'; } }
+  function pref() { try { var v = localStorage.getItem(KEY); return v === 'glass' ? 'dark' : v === 'dark' || v === 'auto' ? v : !v && localStorage.getItem('sabaii.full') === '1' ? 'dark' /* 0.99.44 ไอคอนจาก /full/ ยังไม่เคยเลือกธีม = มืด */ : 'light'; /* 0.99.12 เลิกธีมกระจก: ใครตั้งค้างไว้ = มืด */ } catch (e) { return 'light'; } }
   function apply(p) {
-    if (p) { try { if (p === 'light') localStorage.removeItem(KEY); else localStorage.setItem(KEY, p); } catch (e) {} }
+    if (p) { try { localStorage.setItem(KEY, p); } catch (e) {} }
     var v = pref(), dark = v === 'dark' || (v === 'auto' && !!mq && mq.matches), root = document.documentElement;
     root.dataset.theme = dark ? 'dark' : 'light';
-    var css = document.getElementById('dark-css'), bar = document.querySelector('meta[name="theme-color"]');
+    var css = document.getElementById('dark-css'), bar = document.querySelector('meta[name="theme-color"]'), top = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (top) top.content = dark ? 'black-translucent' : 'default'; // 0.99.44 เต็มจอเฉพาะธีมมืด
     if (css) css.media = dark ? 'all' : 'not all';
     if (bar) bar.content = splash ? '#FFFFFF' : dark ? '#0D1015' : '#FFFFFF';
     return v;

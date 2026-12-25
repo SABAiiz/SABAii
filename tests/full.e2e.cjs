@@ -5,7 +5,7 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
 (async () => {
   const page = fs.readFileSync(path.join(ROOT, 'full/index.html'), 'utf8');
   check('/full/ ตั้งโหมดเต็มจอ และเปิด /app/?full=1', /status-bar-style" content="black-translucent"/.test(page) && /href="\/full\/manifest\.webmanifest"/.test(page) && (m => m.start_url === '/app/?full=1#home' && m.display === 'standalone' && m.icons.every(i => fs.existsSync(path.join(ROOT, i.src.replace('/app/', '')))))(JSON.parse(fs.readFileSync(path.join(ROOT, 'full/manifest.webmanifest'), 'utf8'))));
-  check('แอปและหน้าแนะนำตั้งโหมดเต็มจอเอง (0.99.44)', ['index.html', 'landing.html'].every(f => fs.readFileSync(path.join(ROOT, f), 'utf8').split('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">').length === 2));
+  check('แอปและหน้าแนะนำเริ่มที่แบบเดิม แล้วเปลี่ยนตามธีม (0.99.44)', ['index.html', 'landing.html'].every(f => fs.readFileSync(path.join(ROOT, f), 'utf8').split('<meta name="apple-mobile-web-app-status-bar-style" content="default">').length === 2));
   const browser = require('./fake-login.cjs').autoSignIn(await chromium.launch());
   await Promise.all(['dark', 'light'].map(async th => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale: 'th-TH', serviceWorkers: 'block' });
@@ -16,9 +16,9 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     await p.goto('http://sabaii.test/?full=1#home'); await p.waitForSelector('.tiles'); await wait(1300); await p.locator('#ob-skip').click().catch(() => {}); await wait(5500); // ข้อความต้อนรับหายก่อน
     const meta = () => p.evaluate(() => document.head.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.content || '');
     const foot = () => p.locator('.mfoot').innerText();
-    check(`${th}: หน้าแอปตั้งโหมดเต็มจอเอง`, await meta() === 'black-translucent');
+    const want = th === 'dark' ? 'black-translucent' : 'default'; check(`${th}: ธีมมืดขอเต็มจอ ธีมสว่างแบบเดิม`, await meta() === want, await meta());
     await p.goto('http://sabaii.test/?x=1#/me/set'); await p.waitForSelector('.mfoot'); await wait(2500);
-    check(`${th}: เปิดรอบหลังไม่มี ?full=1 ก็ยังจำได้ · ท้ายหน้าตั้งค่าบอก "เต็มจอ"`, await meta() === 'black-translucent' && /· เต็มจอ$/.test(await foot()), await foot());
+    check(`${th}: เปิดรอบหลังไม่มี ?full=1 ก็ยังจำได้ · ท้ายหน้าตั้งค่าบอก "เต็มจอ"`, await meta() === want && /· เต็มจอ$/.test(await foot()), await foot());
     await p.evaluate(() => { location.hash = '#/home'; }); await wait(900);
     const see = async (n, sel) => {
       const o = await p.evaluate(s => { const top = [...document.querySelectorAll(s)].filter(e => e.checkVisibility()).map(e => Math.round(e.getBoundingClientRect().top)); return { full: document.documentElement.classList.contains('full'), strip: !!document.getElementById('topbar-tone'), edge: document.getElementById('page').style.getPropertyValue('--edge'), min: Math.min(...top) }; }, sel);
@@ -46,11 +46,13 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     const st = () => p.evaluate(() => ({ full: document.documentElement.classList.contains('full'), strip: !!document.getElementById('topbar-tone'), edge: document.documentElement.style.getPropertyValue('--edge') }));
     const isF = o => o.full && !o.strip && !o.edge;
     await p.evaluate(() => localStorage.removeItem('sabaii.full')); await open(2);
-    check(`${th}: ไอคอนปกติก็เต็มจอ`, await meta() === 'black-translucent' && isF(await st()) && /· เต็มจอ$/.test(await foot()), await foot());
+    check(`${th}: ไอคอนปกติที่ไอโฟนเปิดเต็มจอให้`, await meta() === want && isF(await st()) && /· เต็มจอ$/.test(await foot()), await foot());
     await inset(0); await open(3); check(`${th}: iOS ไม่บอก inset แต่หน้าสูงเต็มเครื่อง = เต็มจอ`, isF(await st()), JSON.stringify(await st()));
     await p.setViewportSize({ width: 390, height: 797 }); await open(4); const old = await st();
     check(`${th}: ไอคอนเก่าที่ไอโฟนกันแถบเวลาไว้ = แถบสีเดิม`, !old.full && old.strip && !!old.edge && !/เต็มจอ/.test(await foot()), JSON.stringify(old));
     await p.setViewportSize({ width: 390, height: 844 }); await wait(400); check(`${th}: รู้ทีหลังว่าเต็มจอ = ถอดแถบ`, isF(await st()), JSON.stringify(await st()));
+    const flip = await p.evaluate(() => { const m = () => document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content, r = ['light', 'dark'].map(t => { window.sabaiiTheme.apply(t); return m(); }); localStorage.setItem('sabaii.full', '1'); localStorage.removeItem('sabaii.theme'); r.push(window.sabaiiTheme.pref()); window.sabaiiTheme.apply('light'); r.push(window.sabaiiTheme.pref()); return r.join(); });
+    check(`${th}: สลับธีมแล้วเปลี่ยนตาม · ไอคอน /full/ เริ่มที่มืด เลือกสว่างเองได้`, flip === 'default,black-translucent,dark,light', flip);
     check(`${th}: ไม่มี error`, !er.length, er.join()); await ctx.close();
   }));
   await browser.close(); console.log(bad ? `\nตก ${bad} ข้อ` : '\nผ่านทั้งหมด'); process.exit(bad ? 1 : 0);
