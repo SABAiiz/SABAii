@@ -1,0 +1,192 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/collage.css">
+<style>
+.bub { position: absolute; background: var(--blue); color: #fff; font: 900 92px/1.2 Kanit; padding: 22px 48px 26px; border-radius: 70px 70px 16px 70px; white-space: nowrap; transform-origin: 100% 100%; }
+.bub.w { background: #fff; color: var(--ink); border-radius: 60px 60px 60px 14px; font-size: 62px; transform-origin: 0 100%; } .bub.b { font-size: 62px; }
+.tile { position: absolute; background: center/cover; border: 6px solid #fff; }
+.pw { position: absolute; left: 0; top: 0; width: 390px; height: 844px; transform-origin: 0 0; border-radius: 40px; background: #fff; box-shadow: 0 0 0 9px #fff, 0 30px 70px rgba(5,10,30,.5); z-index: 6; } .pw img { width: 390px; height: 844px; border-radius: 34px; display: block; }
+.row { position: absolute; left: 60px; width: 900px; height: 194px; overflow: hidden; background: #fff; box-shadow: 0 24px 50px rgba(5,10,30,.4); border-radius: 34px; z-index: 8; } .row img { position: absolute; width: 1132px; }
+.circ { position: absolute; left: 510px; top: 1120px; width: 330px; height: 330px; margin: -165px; border-radius: 50%; background: #fff; display: grid; place-items: center; z-index: 6; } .circ img { width: 230px; border-radius: 50px; }
+.ul { position: absolute; height: 16px; background: var(--blue); transform-origin: 0 50%; z-index: 6; }
+.band > span { background: var(--b); padding: .06em .22em 0; } .cap{}
+.sv svg{display:block;overflow:visible}
+</style><body><div id="v"></div>
+<script type="module">
+import * as C from '/engine/collage.js';
+const { scene, txt, vid, duo, settle, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, rnd, CUES, addCue } = C;
+const INK = '#0A1128', PAPER = '#EDF1F8', BLUE = '#0A6CF1', YEL = '#FFD23F', RED = '#E5261F', DARK = 'rgba(10,17,40,.2)';
+const cue = (s, ...t) => t.forEach(t => addCue(t, s));
+const band = (e, b) => { e.classList.add('band'); e.style.setProperty('--b', b); return e; };
+
+// ความยาวแต่ละบรรทัดของบทพากย์ (วิ) · ได้ไฟล์เสียงแล้วแก้เลขชุดนี้ให้ตรง ฉากกับเสียงเอฟเฟกต์เลื่อนตามเอง
+const L = [2, 3.5, 1.7, 2.8, 2.8, 2.6, 2.6, 2.6, 2.8, 2.4, 2.2, 2.6, 3, 3.4, 1.8, 3.6];
+const T = L.reduce((a, d) => [...a, +(a.at(-1) + d).toFixed(2)], [0]), END = T.at(-1);
+const line = (i, bg, build, o) => scene(T[i], T[i + 1], bg, S => build(S, S.a, S.b), o);
+
+/* ---------- ตัวละคร (วาดเอง) ---------- */
+const K = '#14161C', ln = `stroke="${K}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+function face(m) {
+  const eye = (x, r = 17) => `<circle cx="${x}" cy="330" r="${r}" fill="${K}"/><circle cx="${x + 5}" cy="324" r="${r / 3}" fill="#fff"/>`;
+  const big = x => `<circle cx="${x}" cy="325" r="54" fill="#fff" stroke="${K}" stroke-width="10"/><circle cx="${x}" cy="325" r="13" fill="${K}"/>`;
+  const spin = x => `<path d="M${x} 330 m-6 0 a8 8 0 1 1 8 8 a18 18 0 1 1 -18 -18 a28 28 0 1 1 28 28 a40 40 0 0 1 -44 -10" ${ln} stroke-width="8"/>`;
+  const arc = x => `<path d="M${x - 30} 338 q30 -34 60 0" ${ln}/>`;
+  const brow = (dy1, dy2) => `<path d="M190 ${262 + dy1} L260 ${262 + dy2} M340 ${262 + dy2} L410 ${262 + dy1}" ${ln} stroke-width="16"/>`;
+  return {
+    smile: brow(0, -4) + eye(230) + eye(370) + `<path d="M245 420 q55 48 110 0" ${ln}/>`,
+    blank: brow(0, 0) + eye(230, 11) + eye(370, 11) + `<path d="M260 430 h80" ${ln}/>`,
+    dizzy: brow(-6, -22) + spin(230) + spin(370) + `<path d="M240 436 q20 -20 40 0 t40 0 t40 0" ${ln}/>`,
+    stare: brow(-48, -40) + big(230) + big(370) + `<path d="M190 420 q110 110 220 0 z" fill="#fff" stroke="${K}" stroke-width="11" stroke-linejoin="round"/><path d="M245 440 v36 M300 446 v40 M355 440 v36" ${ln} stroke-width="7"/>`,
+    shock: brow(-42, -52) + big(230) + big(370) + `<ellipse cx="300" cy="455" rx="42" ry="54" fill="${K}"/>`,
+    lie: brow(14, -18) + `<path d="M200 330 h60" ${ln}/>` + eye(370) + `<path d="M255 430 q55 26 100 -18" ${ln}/><path d="M462 270 q34 46 0 66 q-34 -20 0 -66z" fill="#7CC8FF" stroke="${K}" stroke-width="7"/>`,
+    sweat: brow(16, -20) + eye(230, 13) + eye(370, 13) + `<path d="M250 446 q50 -34 100 0" ${ln}/><path d="M132 240 q34 46 0 66 q-34 -20 0 -66z M468 290 q34 46 0 66 q-34 -20 0 -66z" fill="#7CC8FF" stroke="${K}" stroke-width="7"/>`,
+    happy: brow(-14, -20) + arc(230) + arc(370) + `<path d="M230 410 q70 110 140 0 z" fill="${K}"/><path d="M262 458 q38 -24 76 0 q-38 30 -76 0z" fill="#F0707A"/>`,
+  }[m];
+}
+function person(who, mood) {
+  const k = who === 'keng', skin = k ? '#F6C7A0' : '#E3A87C';
+  const hairB = k ? `<path d="M128 300 L96 200 L162 218 L150 108 L232 156 L262 56 L322 142 L396 70 L408 166 L500 130 L462 224 L520 250 L470 330 Z" fill="${K}"/>` : `<path d="M104 390 Q70 90 300 84 Q530 90 496 390 Z" fill="${K}"/>`;
+  const hairF = k
+    ? `<path d="M136 268 Q190 130 300 138 Q420 132 464 268 L414 222 L388 250 L352 196 L300 244 L268 194 L228 248 L196 218 Z" fill="${K}"/><path d="M140 232 Q300 170 462 232" stroke="#fff" stroke-width="46" fill="none"/><g transform="rotate(14 396 214)"><rect x="352" y="196" width="88" height="34" rx="12" fill="#F2B98C" stroke="${K}" stroke-width="6"/><circle cx="385" cy="213" r="4"/><circle cx="408" cy="213" r="4"/></g>`
+    : `<path d="M128 290 Q128 108 300 108 Q472 108 472 290 L472 262 Q300 236 128 262 Z" fill="${K}"/><path d="M300 108 q10 -70 66 -62" ${ln} stroke-width="16"/>`;
+  return `<svg viewBox="0 0 600 800" width="100%">
+  <path d="M60 800 Q64 560 230 530 L370 530 Q536 560 540 800 Z" fill="#fff" stroke="${K}" stroke-width="12"/>
+  <path d="M230 532 L300 610 L370 532 L340 510 L260 510 Z" fill="${skin}" stroke="${K}" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M230 532 L206 590 L296 612 M370 532 L394 590 L304 612 M300 612 V800" ${ln}/>
+  ${k ? '' : `<path d="M300 616 l-26 36 l26 118 l26 -118 z" fill="${BLUE}" stroke="${K}" stroke-width="8"/>`}
+  ${hairB}
+  <circle cx="140" cy="350" r="40" fill="${skin}" stroke="${K}" stroke-width="10"/><circle cx="460" cy="350" r="40" fill="${skin}" stroke="${K}" stroke-width="10"/>
+  <path d="M140 300 Q140 140 300 140 Q460 140 460 300 Q470 530 300 530 Q130 530 140 300 Z" fill="${skin}" stroke="${K}" stroke-width="12"/>
+  ${hairF}${face(mood)}
+  <circle cx="190" cy="392" r="30" fill="#F0707A" opacity=".35"/><circle cx="410" cy="392" r="30" fill="#F0707A" opacity=".35"/></svg>`;
+}
+const stranger = () => `<svg viewBox="0 0 600 800" width="100%"><path d="M50 800 Q60 560 180 500 Q100 90 300 90 Q500 90 420 500 Q540 560 550 800 Z" fill="#2B3350" stroke="${K}" stroke-width="12"/><ellipse cx="300" cy="320" rx="128" ry="158" fill="#0B0F1E"/><rect x="186" y="270" width="100" height="56" rx="24" fill="#fff"/><rect x="314" y="270" width="100" height="56" rx="24" fill="#fff"/><path d="M286 292 h28" stroke="#fff" stroke-width="10"/><path d="M240 400 q60 40 120 -6" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round"/></svg>`;
+// อบเป็นรูปครั้งเดียวตอนโหลด (ขอบขาว + เงาอยู่ในรูป) จะได้ไม่ต้องคิดฟิลเตอร์ทุกเฟรม · รูปใหญ่กว่าตัวละครข้างละ 40/600
+const BAKE = {}, bakeName = (who, m, dark) => { const k = [who, m, dark ? 1 : 0].join('-'); BAKE[k] ??= { svg: who === 'x' ? stranger() : person(who, m), dark, imgs: [] }; return BAKE[k]; };
+const bakeAll = () => Promise.all(Object.values(BAKE).map(async b => {
+  const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(b.svg.replace(/stroke-width="12"( stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width)/g, '$1').replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" height="1200" ').replace('width="100%"', 'width="900"')); await i.decode();
+  const c = document.createElement('canvas'); c.width = 1020; c.height = 1320; const x = c.getContext('2d');
+  x.filter = (b.dark ? 'brightness(0) ' : '') + [[10, 0], [-10, 0], [0, 10], [0, -10]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 #fff)`).join(' ') + ' drop-shadow(0 20px 24px rgba(5,10,30,.35))'; x.drawImage(i, 60, 60);
+  const u = c.toDataURL('image/png'); await Promise.all(b.imgs.map(e => { e.src = u; return e.decode(); })); }));
+const baked = (parent, who, m, dark) => { const f = el('', parent), i = document.createElement('img'); i.style.cssText = 'display:block;width:113.333%;margin:-6.667%'; f.append(i); bakeName(who, m, dark).imgs.push(i); return f; };
+/** วางตัวละคร: moods = 'smile' หรือ [['smile'], ['shock', เวลา]] */
+function guy(S, who, moods, x, y, w, { at = S.a, from = [0, 600], rot = 0, z = 4, tag, flip } = {}) {
+  const M = typeof moods === 'string' ? [[moods, at]] : moods.map(([m, t]) => [m, t ?? at]);
+  const e = el('sv', S.cam); e.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;z-index:${z};transform-origin:50% 100%`;
+  const F = M.map(([m]) => baked(e, who, m.replace('dark:', ''), m.startsWith('dark:')));
+  let n; if (tag) { n = el('', S.cam, tag); n.style.cssText = `position:absolute;left:${x + w / 2}px;top:${Math.min(y + w * 1.2, 1500)}px;z-index:${z + 4};font:900 76px/1.3 Kanit;color:#fff;background:${who === 'keng' ? BLUE : who === 'bas' ? RED : INK};padding:0 44px 8px;border-radius:999px;border:8px solid #fff;white-space:nowrap`; }
+  S.on(t => { if (n) show(n, t >= at + .15); if (!show(e, t >= at)) return; const p = 1 - pop(prog(t, at, .5)); let k = 0; M.forEach(([, a], i) => { if (t >= a) k = i; }); F.forEach((f, i) => show(f, i === k));
+    const hit = k ? Math.max(0, 1 - (t - M[k][1]) / .25) : 0;
+    e.style.transform = `translate(${from[0] * p}px,${from[1] * p + Math.round(t * 5) % 2 * 4}px) rotate(${rot + Math.sin(t * 2.2) * 1.2}deg) scale(${1 + .08 * hit})${flip ? ' scaleX(-1)' : ''}`;
+    if (n) n.style.transform = `translateX(-50%) rotate(${flip ? 3 : -3}deg)`; });
+  return e;
+}
+function bubble(S, text, x, y, { at = S.a, bg = '#fff', c = INK, size = 92, snd = 'msg', rot = -2, z = 9 } = {}) {
+  const e = el('bub', S.cam, text); e.style.cssText = `left:${x}px;top:${y}px;background:${bg};color:${c};font-size:${size}px;z-index:${z};transform-origin:0 100%`; if (snd) cue(snd, at);
+  S.on(t => { if (show(e, t >= at)) e.style.transform = `scale(${pop(prog(t, at, .35))}) rotate(${rot}deg)`; }); return e;
+}
+const small = (S, s, y, at, o = {}) => band(txt(S, 's', s, 60, y, { size: 74, at, how: 'cut', snd: 0, z: 8, ...o }), o.b || INK);
+const big = (S, s, y, at, o = {}) => band(txt(S, 'k', s, 60, y, { w: 860, c: INK, at, z: 8, rot: -2, ...o }), o.b || YEL);
+const blur = (S, name, n, br = .55) => vid(S, name, n, { br, zoom: [1.08, 1.18] });
+
+/* ---------- เรื่อง ---------- */
+// 0 สวัสดี ผมชื่อเก่ง
+line(0, BLUE, (S, a) => { small(S, 'สวัสดี', 230, a); big(S, 'ผมชื่อเก่ง', 360, a + .45, { snd: 'slam' }); guy(S, 'keng', 'happy', 140, 640, 760, { at: a - 1, tag: 'เก่ง' }); });
+// 1 อุบัติเหตุ → ความจำสั้น
+line(1, INK, (S, a) => {
+  const hit = a + 1; small(S, 'ผมเคยประสบอุบัติเหตุ', 180, a);
+  big(S, 'ความจำสั้น', 320, a + 1.9, { snd: 'slam', c: '#fff', b: RED });
+  guy(S, 'keng', [['smile'], ['dizzy', hit]], 140, 660, 760, { at: a - 1 }); cue('boom', hit); cue('slam', hit);
+  const stars = el('', S.cam); stars.style.cssText = 'position:absolute;inset:0;z-index:7';
+  S.on(t => { const [x, y] = shake(t, hit, 60, .7); S.cam.style.translate = `${x}px ${y}px`; stars.innerHTML = t < hit ? '' : [0, 1, 2, 3, 4].map(i => { const q = t * 3 + i * 1.256; return `<div style="position:absolute;left:${490 + 320 * Math.cos(q)}px;top:${700 + 90 * Math.sin(q)}px;font:900 110px Kanit;color:${YEL};-webkit-text-stroke:8px ${INK};paint-order:stroke fill">★</div>`; }).join(''); });
+  flash(hit, '#fff', .2);
+});
+// 2 นึกอะไรไม่ค่อยออก
+line(2, PAPER, (S, a) => {
+  small(S, 'นึกอะไร', 230, a); big(S, 'ไม่ค่อยออก', 360, a + .35, { b: BLUE, c: '#fff' }); guy(S, 'keng', 'blank', 140, 660, 760, { at: a - 1 });
+  [['?', 90, 640, 200], ['?', 800, 600, 260], ['...', 780, 930, 180]].forEach(([s, x, y, z], i) => txt(S, 'k', s, x, y, { size: z, c: BLUE, at: a + .4 + i * .25, rot: i % 2 ? 12 : -12, snd: 'pop', z: 6 }));
+}, { grid: DARK });
+// 3 เพื่อนแปลก ๆ ชื่อบาส
+line(3, '#2A1650', (S, a) => {
+  small(S, 'ผมมีเพื่อนแปลกๆ คนนึง', 200, a); big(S, 'ชื่อบาส', 340, a + 1.1, { snd: 'boom' });
+  guy(S, 'bas', [['dark:stare'], ['stare', a + 1.1]], 140, 660, 760, { at: a + .1, from: [900, 0] }); txt(S, 'k', '?', 420, 860, { size: 420, c: YEL, at: a + .35, end: a + 1.1, z: 7, snd: 'pop' }); cue('riser', a + .1); cue('whoosh', a + .1); flash(a + 1.1);
+});
+// 4 ทุกคืนมันจะมาหาผม "มีงานไรปะ"
+line(4, INK, (S, a) => {
+  blur(S, 'bed', 100, .6); small(S, 'ทุกคืน มันจะมาหาผม', 190, a);
+  guy(S, 'bas', 'stare', 330, 760, 820, { at: a + .15, from: [700, 0], rot: -16, flip: true });
+  bubble(S, 'มีงานไรปะ', 90, 420, { at: a + 1.2, bg: BLUE, c: '#fff', size: 130 }); cue('boom', a + .15);
+});
+// 5 ไม่รู้ว่าเพี้ยนหรือไม่ปกติ
+line(5, YEL, (S, a) => {
+  small(S, 'ผมก็ไม่รู้ว่ามัน', 200, a); big(S, 'เพี้ยน?', 330, a + .6, { w: 560, c: '#fff', b: INK }); big(S, 'หรือไม่ปกติ', 650, a + 1.4, { c: '#fff', b: RED, rot: 2 });
+  guy(S, 'keng', 'blank', 10, 1010, 490, { at: a - 1 }); guy(S, 'bas', 'stare', 510, 950, 540, { at: a - 1, flip: true });
+}, { grid: DARK });
+// 6 แกล้งตอบไปว่า ไม่มี
+line(6, BLUE, (S, a) => {
+  small(S, 'ผมเลยแกล้งตอบไปว่า', 200, a); big(S, 'ไม่มี', 340, a + 1.2, { w: 640, snd: 'slam' });
+  guy(S, 'keng', [['blank'], ['lie', a + 1.2]], 140, 700, 760, { at: a - 1, tag: 'เก่ง' });
+});
+// 7 เช้ามา ทั้งห้องส่งฟิสิกส์
+line(7, INK, (S, a) => {
+  duo(S, 'img/g10646410.jpg', '#fff', { br: 1, pos: '50% 50%', zoom: [1.05, 1.2] }).firstChild.style.filter = 'brightness(.6) contrast(1.05)'; small(S, 'เช้ามา...', 200, a); small(S, 'ทั้งห้องส่ง', 330, a + .5); big(S, 'การบ้านฟิสิกส์', 460, a + 1, { snd: 'slam' });
+  for (let i = 0; i < 9; i++) { const e = el('', S.cam, `ฟิสิกส์<br><span style="color:${BLUE}">✓ ส่งแล้ว</span>`), x = 90 + i % 3 * 300, y = 860 + (i / 3 | 0) * 230, at = a + 1.2 + i * .09; e.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:260px;height:200px;background:#fff;color:${INK};font:900 44px/1.6 Kanit;text-align:center;padding-top:26px;border-radius:14px;box-shadow:0 14px 30px rgba(0,0,0,.4);z-index:5`; if (i % 2 === 0) cue('tick', at);
+    S.on(t => { if (show(e, t >= at)) e.style.transform = `translateY(${600 * (1 - out(prog(t, at, .3)))}px) rotate(${(rnd(i) - .5) * 14}deg)`; }); }
+}, { grid: 0 });
+// 8 สองคนไม่ได้ส่ง
+line(8, RED, (S, a) => {
+  small(S, 'มีอยู่สองคนที่ไม่ได้ส่ง', 200, a); big(S, 'ผมกับบาส', 340, a + 1.3, { snd: 'boom' });
+  [70, 540].forEach((x, i) => { const at = a + .15 + i * .3, e = el('', S.cam, 'ฟิสิกส์<br><span style="color:#E5261F">✗ ไม่ส่ง</span>'); e.style.cssText = `position:absolute;left:${x}px;top:880px;width:410px;height:330px;background:#fff;color:${INK};font:900 80px/1.5 Kanit;text-align:center;padding-top:40px;border-radius:22px;box-shadow:0 18px 40px rgba(0,0,0,.35);z-index:3`; cue('slam', at);
+    S.on(t => { if (show(e, t >= at && t < a + 1.35 + i * .3)) e.style.transform = `translateY(${700 * (1 - out(prog(t, at, .25)))}px) rotate(${i ? 5 : -5}deg)`; }); });
+  guy(S, 'keng', 'sweat', 10, 780, 500, { at: a + 1.2, tag: 'เก่ง', from: [-600, 0] }); guy(S, 'bas', 'happy', 500, 780, 500, { at: a + 1.5, tag: 'บาส', from: [600, 0], flip: true }); cue('slam', a + 1.5);
+});
+// 9 คือกู จำงานไม่ได้เหมือนกัน (เงียบ)
+line(9, PAPER, (S, a) => {
+  small(S, 'คือกู...', 220, a); big(S, 'จำไม่ได้', 350, a + .6, { b: INK, c: '#fff', snd: 'boom' }); small(S, 'เหมือนกัน', 690, a + 1.2, { size: 100, b: BLUE });
+  guy(S, 'keng', 'shock', 140, 880, 760, { at: a - 1 });
+}, { grid: DARK, push: .09 });
+// 10 คนแปลก ๆ ทักมา
+line(10, '#05070F', (S, a) => {
+  vid(S, 'lamp', 90, { br: .35, zoom: [1.05, 1.15] }); small(S, 'จนวันนึง', 200, a); big(S, 'คนแปลกๆ ทักมา', 330, a + .5, { c: '#fff', b: BLUE });
+  guy(S, 'x', 'blank', 140, 720, 800, { at: a + .3, from: [0, 1100], tag: '???' }); cue('riser', a); cue('msg', a + .9);
+}, { grid: 0 });
+// 11 มึงลองใช้อันนี้ดิ SABAii
+line(11, INK, (S, a) => {
+  blur(S, 'text', 90, .6); guy(S, 'x', 'blank', -40, 1000, 640, { at: a - 1 });
+  bubble(S, 'มึงลองใช้อันนี้ดิ', 70, 300, { at: a + .1, size: 104 });
+  const c = el('', S.cam, `<img src="/icon-512.png" style="width:210px;border-radius:46px"><span>SABAii</span>`); c.style.cssText = `position:absolute;left:140px;top:620px;display:flex;gap:40px;align-items:center;background:#fff;color:${INK};padding:40px 80px 40px 44px;border-radius:70px;font:700 130px/1 Anuphan;z-index:8;box-shadow:0 30px 60px rgba(5,10,30,.5)`; cue('win', a + 1.1);
+  S.on(t => { if (show(c, t >= a + 1.1)) c.style.transform = `scale(${pop(prog(t, a + 1.1, .5))}) rotate(-3deg)`; });
+}, { grid: 0 });
+// 12 ตั้งแต่วันนั้น พอบาสถาม "มีงานไรปะ" → พิมพ์ในแอปจริง
+let shots, src = {};
+line(12, INK, (S, a, b) => {
+  const g = el('ph', S.cam); g.style.cssText = 'inset:-40px;background-image:url(img/g10646410.jpg);filter:blur(7px) saturate(1.3) brightness(1.05)'; C.imgs.push('img/g10646410.jpg');
+  small(S, 'ตั้งแต่วันนั้น', 140, a, { z: 9 }); big(S, 'ครูสั่ง พิมพ์เลย', 250, a + .3, { z: 9, w: 860 });
+  const ph = el('pw', S.cam, '<img>'), im = ph.firstChild, t0 = a + .45, d = b - a - .7; for (let i = 0; i < 32; i++) cue('key', t0 + i * d / 34);
+  S.on(t => { const ty = shots.filter(s => s.kind === 'open' || s.kind === 'type'), k = Math.round(prog(t, t0, d) * (ty.length - 1)), s = t > t0 + d ? shots.find(s => s.kind === 'typed') : ty[k]; im.src = src[s.file]; let y0 = 0; for (let i = -6; i <= 6; i++) y0 += ty[Math.round(prog(t + i * .05, t0, d) * (ty.length - 1))].input[1];
+    const z = 2.3, y = 790 - y0 / 13 * z + 900 * (1 - out(prog(t, a, .4))); ph.style.transform = `translate(${510 - 195 * z}px,${y}px) scale(${z}) rotate(${-1.2 * Math.sin(prog(t, a, b - a) * 3)}deg)`; });
+}, { grid: 0 });
+// 13 พอบาสถาม ก็ไม่เคยตอบพลาดอีก
+line(13, BLUE, (S, a) => {
+  bubble(S, 'มีงานไรปะ', 60, 150, { at: a, size: 100 }); guy(S, 'bas', 'stare', 660, 180, 320, { at: a, flip: true, z: 3 });
+  big(S, 'ตอบไม่พลาด', 500, a + .8, { snd: 'slam' });
+  [1.2, 1.55, 1.9].forEach((d, i) => { const at = a + d, e = el('row', S.cam, '<img>'), im = e.firstChild; cue('ding' + (i + 1), at); e.style.top = 800 + i * 240 + 'px';
+    S.on(t => { const s = shots.find(s => s.kind === 'home1'); im.src = src[s.file]; im.style.cssText = `left:-68px;top:${-(524 + i * 67) * 2.9}px`; if (show(e, t >= at)) { const p = 1 - pop(prog(t, at, .45)); e.style.transform = `translate(${(i % 2 ? 1 : -1) * 1000 * p}px,0) rotate(${[-1.4, 1, -.8][i]}deg)`; } }); });
+});
+// 14 แต่คำถามคือ... (เงียบ)
+line(14, PAPER, (S, a) => { small(S, 'แต่คำถามคือ...', 230, a, { size: 104 }); guy(S, 'keng', [['happy'], ['blank', a + .7]], 140, 700, 760, { at: a - 1 }); }, { grid: DARK, push: .1 });
+// 15 แล้วคนที่ส่งข้อความมาหาผม คือใคร... (เงาดำ มีแค่แสงจากจอ แล้วตาสว่างวาบ)
+line(15, '#04060D', (S, a, b) => {
+  const g = el('', S.cam); g.style.cssText = `position:absolute;left:-60px;top:500px;width:1140px;height:1140px;border-radius:50%;background:radial-gradient(circle,#6FA0FF 0,#1D55E8 40%,transparent 70%);z-index:1`;
+  small(S, 'แล้วคนที่ส่งข้อความมาหาผม', 190, a, { size: 70 }); big(S, 'คือใคร...', 320, a + 1.3, { w: 760, c: '#fff', b: RED, snd: 'boom' });
+  const e = el('', S.cam, stranger().replace(/#2B3350|#0B0F1E/g, '#05070F').replace(/<rect[^>]*>|<path d="M2(86 292|40 400)[^>]*>/g, '') + `<div class="ey" style="position:absolute;left:32%;top:36%;width:36%;height:5%">${[0, 66].map(x => `<i style="position:absolute;left:${x}%;width:34%;height:100%;border-radius:50%;background:#fff;box-shadow:0 0 40px 10px #7FB0FF"></i>`).join('')}</div>`); e.style.cssText = 'position:absolute;left:140px;top:660px;width:760px;z-index:4;transform-origin:50% 100%';
+  const ey = e.querySelector('.ey'); cue('riser', a + .3); cue('glitch', a + 2.1);
+  S.on(t => { const p = prog(t, a, b - a); g.style.opacity = .8 + .2 * Math.sin(t * 5); e.style.transform = `scale(${mix(.92, 1.12, p)})`; show(ey, t >= a + 2.1); ey.style.transform = `scaleY(${out(prog(t, a + 2.1, .15))})`; });
+  const c = el('', S.cam, `<img src="/icon-512.png" style="width:96px;border-radius:24px"><span>sabaii.app</span>`); c.style.cssText = `position:absolute;left:290px;top:1440px;display:flex;gap:24px;align-items:center;white-space:nowrap;background:#fff;color:${INK};padding:16px 44px 16px 18px;border-radius:40px;font:700 60px/1 Anuphan;z-index:9`;
+  S.on(t => { if (show(c, t >= a + 2.4)) c.style.transform = `scale(${pop(prog(t, a + 2.4, .4))})`; });
+}, { grid: 0, push: .03 });
+pixels(T[3], [INK, BLUE, '#fff'], 9); flash(T[4]); flash(T[6]); flash(T[7]); flash(T[8]); flash(T[10], INK); pixels(T[12], [BLUE, '#fff', YEL], 21); flash(T[13], YEL); flash(T[15], '#04060D', .3);
+
+window.CUES = CUES;
+[['m-lift', 0, T[1] + 1], ['m-night', T[3], T[6]], ['m-drive', T[6], T[9]], ['m-air', T[9], T[10]], ['m-night', T[10], T[11]], ['m-lift', T[11], T[14]], ['m-air', T[14], T[15]], ['m-night', T[15], END]].forEach(([m, a, b]) => CUES.push([a, m, b]));
+window.ready = (async () => { await bakeAll(); shots = await (await fetch('/build/shots.json')).json(); await Promise.all(shots.map(async s => { const i = new Image(); i.src = '/build/app/' + s.file; await i.decode(); src[s.file] = i.src; })); await C.ready(); })();
+window.seek = async t => { C.seek(t); await settle(); };
+</script></body></html>
