@@ -50,7 +50,7 @@ test('0.99.37 แบบการ์ด: ของใหม่ = รูปอย�
   const s = keepLook(null, 'a', cleanLook({ f: 'full', at: 'mid', bg: 'me:x1', to: 'มายด์', n: 'นัท' })), b = lookFor(s, 'b');
   assert.deepEqual([b.f, b.at, b.bg, b.n, b.to], ['full', 'mid', '', 'นัท', '']); assert.deepEqual([lookFor(s, 'a').to, lookFor(s, 'a').bg], ['มายด์', 'me:x1']);
   const bad = cleanLook({ f: 'constructor', at: 'x', bg: 'javascript:1', fy: 'z', c: '__proto__' }); assert.deepEqual([bad.f, bad.at, bad.bg, bad.fy, bad.c], ['top', 'low', '', 40, 'photo']);
-  assert.equal(colorsOf(cleanLook({ f: 'slip' })), COLORS.blue); assert.equal(Object.keys(FORMS).length, 3); assert.equal(cleanLook({ bg: 't:words' }).bg, 't:words');
+  assert.equal(colorsOf(cleanLook({ f: 'slip' })), COLORS.blue); assert.equal(Object.keys(FORMS).length, 5); assert.equal(cleanLook({ bg: 't:words' }).bg, 't:words');
 });
 test('0.99.37 สีที่รูปจางลงไปหา: เข้มเสมอ ตัวหนังสือขาวอ่านชัดทุกรูป', () => {
   for (const c of [[255, 255, 255], [0, 0, 0], [250, 200, 40], [40, 180, 90], [150, 110, 80]]) { const f = fadeColor(Array(4 * 4).fill([...c, 255]).flat(), 4), k = colorsOf(cleanLook({}), f); assert.match(f, /^#[0-9A-F]{6}$/); assert.ok(ratio(f, '#FFFFFF') >= 12, `${c} ${f}`); assert.deepEqual([k[1], k[3]], [f, '#FFFFFF']); }

@@ -1,5 +1,5 @@
 // 0.99.37 วาดการ์ดงาน (หน้าแต่งอยู่ที่ slip.js · ค่าต่าง ๆ อยู่ที่ domain/slip.js)
-//   รูปอยู่บน = รูปจางลงเป็นสีพื้น ใบปฏิทินคร่อมรอยต่อ (เจ้าของส่งตัวอย่างหน้าโปรไฟล์มา) · อยู่ในรูป = รูปเต็มใบ ตัวหนังสือวางบนรูป · สลิป = ของเดิม
+//   รูปอยู่บน = รูปจางลงเป็นสีพื้น ใบปฏิทินคร่อมรอยต่อ (เจ้าของส่งตัวอย่างหน้าโปรไฟล์มา) · ทั้งใบ = เห็นงานครบทุกมุมบนสีของตัวเอง · ชื่อเด่น = ชื่องานเต็มความกว้าง รูปโผล่จากข้างล่าง · อยู่ในรูป = รูปเต็มใบ ตัวหนังสือวางบนรูป · สลิป = ของเดิม
 //   รูปคือพระเอก: ไม่มีกรอบ ไม่มีลาย ไม่มีของตกแต่งที่ไม่ได้บอกอะไร · ตัวอย่างบนจอกับรูปที่ส่งวาดจากตัวเดียวกัน
 import { ic, subjLogo } from '../ui/kit.js';
 import { COLORS, STICKERS, STAMPS, W, mix, wrapWords } from '../domain/slip.js';
@@ -111,11 +111,11 @@ const alpha = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2
 function fade(k, color, y0, y1, H, top = 1) { const g = k.createLinearGradient(0, y0, 0, y1); for (let i = 0; i <= 10; i++) { const t = i / 10; g.addColorStop(t, alpha(color, top * t * t * (3 - 2 * t))); } k.fillStyle = g; k.fillRect(0, y0, W, H - y0); }
 /** เรียงข้อความลงมาทีละชิ้น จำคำสั่งวาดไว้ก่อน (ต้องรู้ความสูงทั้งใบ) · off = เลื่อนทั้งชุดตอนวาด */
 function stack(c, align, color) {
-  const ops = [], x = align === 'center' ? W / 2 : P, s = { y: 0, ops };
+  const ops = [], x = align === 'center' ? W / 2 : P, s = { y: 0, ops, wide: WIDE };
   const width = font => { c.font = font; return t => c.measureText(t).width; };
   s.put = (t, font, lh, { max = Infinity, tone = color, al = align, even = true } = {}) => {
-    const w = width(font); let got = wrapWords(t, WIDE, w, max).lines; // แบ่งบรรทัดให้ยาวใกล้กัน ไม่มีคำเดี่ยวตกท้าย
-    if (even && got.length > 1) for (let k = .94; k > .55; k -= .05) { const n = wrapWords(t, WIDE * k, w, max); if (n.cut || n.lines.length > got.length) break; got = n.lines; }
+    const w = width(font); let got = wrapWords(t, s.wide, w, max).lines; // แบ่งบรรทัดให้ยาวใกล้กัน ไม่มีคำเดี่ยวตกท้าย
+    if (even && got.length > 1) for (let k = .94; k > .55; k -= .05) { const n = wrapWords(t, s.wide * k, w, max); if (n.cut || n.lines.length > got.length) break; got = n.lines; }
     got.forEach((l, i) => { const at = s.y + lh * (i + .74); ops.push((k, off) => { k.font = font; k.fillStyle = tone; k.textAlign = al; k.fillText(l, al === 'center' ? W / 2 : P, at + off); }); }); s.y += got.length * lh; return got.length;
   };
   s.fit = (t, f, from, to, wide) => { let n = from; while (n > to && width(f(n))(t) > wide) n -= 2; return f(n); };
@@ -123,7 +123,7 @@ function stack(c, align, color) {
   return s;
 }
 /** ชื่องาน: ตัวใหญ่ไว้ก่อน ยาวขึ้นค่อยเล็กลง ไม่ตัดทิ้ง */
-function title(s, t, big) { const n = [...t].length, z = n <= 14 ? big : n <= 28 ? big * .8 : n <= 60 ? big * .64 : big * .5; const size = n <= 28 ? parseInt(s.fit(t, v => F(700, v), Math.round(z), Math.round(z * .8), WIDE).split(' ')[1], 10) : Math.round(z); s.put(t, F(700, size), size * 1.3, { max: 10 }); }
+function title(s, t, big) { const n = [...t].length, z = n <= 14 ? big : n <= 28 ? big * .8 : n <= 60 ? big * .64 : big * .5; const size = n <= 28 ? parseInt(s.fit(t, v => F(700, v), Math.round(z), Math.round(z * .8), s.wide).split(' ')[1], 10) : Math.round(z); s.put(t, F(700, size), size * 1.3, { max: 10 }); }
 /** ข้อความล่างที่ทั้งสองแบบมีเหมือนกัน: รายละเอียด · ฝากถึงเพื่อน · จาก/ถึง */
 function tail(s, m, soft, dots) {
   if (m.text || m.msg || m.from || m.to) perf(s, dots);
@@ -139,17 +139,21 @@ function attach(m, y) {
 const sign = (k, y, color, on) => { k.font = F(700, 38); k.fillStyle = on; k.textAlign = 'left'; k.fillText('SABAii', P, y); k.font = F(500, 34); k.fillStyle = color; k.textAlign = 'right'; k.fillText('sabaii.app', W - P, y); };
 
 const INK_TOP = 88, GAP = 16;
-/** งานที่ไม่มีรูป = ข้อความเองเป็นภาพ: ขยายทุกบรรทัดให้เต็มความกว้าง ซ้อนเป็นก้อนเดียวแบบปกอัลบั้ม · ข้อความยาว = ขนาดเดียวอ่านต่อเนื่อง
- *  → { sheet: ก้นของเนื้อหา, whole: ลงครบ, paint(k, สี) } */
-export function textPage(t) {
+/** ขยายทุกบรรทัดให้เต็มความกว้าง ซ้อนเป็นก้อนเดียวแบบปกอัลบั้ม · เลือกวิธีตัดบรรทัดที่สูงใกล้ aim ที่สุด · ยาวเกินจะอ่านยาก = null */
+function block(t, aim, limit, cap) {
   const k = document.createElement('canvas').getContext('2d'), base = 100, measure = v => { k.font = F(700, base); return k.measureText(v).width; }; let best = null;
   for (let w = 240; w <= 2300; w += 40) {
     const ls = wrapWords(t, w, measure).lines.filter(l => l.trim()); if (!ls.length || ls.length > 8) continue;
     const zs = ls.map(l => base * WIDE / Math.max(1, measure(l))), lo = Math.min(...zs), rows = []; if (lo < 66) continue; let y = 0;
-    ls.forEach((l, i) => { const z = Math.min(zs[i], lo * 2.1, 900); k.font = F(700, z); const m = k.measureText(l), up = Math.max(m.actualBoundingBoxAscent, z * .72), dn = ls.length > 1 ? Math.max(m.actualBoundingBoxDescent, z * .21) : m.actualBoundingBoxDescent; rows.push({ l, z, x: P - Math.max(-m.actualBoundingBoxLeft, 0), y: y + up }); y += up + dn + GAP; });
-    const hh = y - GAP, ragged = rows.filter(o => o.z < zs[ls.indexOf(o.l)] - 1).length, score = Math.abs(hh - 700) + ragged * 160 + (Math.max(...rows.map(o => o.z)) / lo - 1) * 120; if (hh <= 860 && (!best || score < best.score)) best = { rows, hh, score };
+    ls.forEach((l, i) => { const z = Math.min(zs[i], lo * 2.1, cap); k.font = F(700, z); const m = k.measureText(l), up = Math.max(m.actualBoundingBoxAscent, z * .72), dn = ls.length > 1 ? Math.max(m.actualBoundingBoxDescent, z * .21) : m.actualBoundingBoxDescent; rows.push({ l, z, x: P - Math.max(-m.actualBoundingBoxLeft, 0), y: y + up }); y += up + dn + GAP; });
+    const hh = y - GAP, ragged = rows.filter((o, i) => o.z < zs[i] - 1).length, score = Math.abs(hh - aim) + ragged * 160 + (Math.max(...rows.map(o => o.z)) / lo - 1) * 120; if (hh <= limit && (!best || score < best.score)) best = { hh, score, paint(q, color, y0) { q.fillStyle = color; q.textAlign = 'left'; for (const o of rows) { q.font = F(700, o.z); q.fillText(o.l, o.x, y0 + o.y); } } };
   }
-  if (best) return { width: W, height: 1200, sheet: INK_TOP + best.hh, whole: true, paint(q, color) { q.fillStyle = color; q.textAlign = 'left'; for (const o of best.rows) { q.font = F(700, o.z); q.fillText(o.l, o.x, INK_TOP + o.y); } } };
+  return best;
+}
+/** งานที่ไม่มีรูป = ข้อความเองเป็นภาพ · ข้อความยาว = ขนาดเดียวอ่านต่อเนื่อง → { sheet: ก้นของเนื้อหา, whole: ลงครบ, paint(k, สี) } */
+export function textPage(t) {
+  const k = document.createElement('canvas').getContext('2d'), best = block(t, 700, 860, 900);
+  if (best) return { width: W, height: 1200, sheet: INK_TOP + best.hh, whole: true, paint(q, color) { best.paint(q, color, INK_TOP); } };
   let z = 78, lh, got; do { z -= 2; lh = Math.round(z * 1.46); k.font = F(600, z); got = wrapWords(t, WIDE, v => k.measureText(v).width).lines; } while (z > 48 && got.length * lh > 860);
   const max = Math.floor(860 / lh), show = got.slice(0, max);
   return { width: W, height: 1200, sheet: INK_TOP + show.length * lh, whole: got.length <= max, paint(q, color) { q.font = F(600, z); q.fillStyle = color; q.textAlign = 'left'; show.forEach((l, i) => q.fillText(l, P, INK_TOP + lh * (i + .74))); } };
@@ -175,20 +179,66 @@ function place(k, img, hh, m) {
   const g = k.createLinearGradient(0, 0, 0, hh); g.addColorStop(0, '#E9E8E6'); g.addColorStop(.5, '#D6D5D4'); g.addColorStop(1, '#6E6E72'); k.save(); k.globalCompositeOperation = 'multiply'; k.fillStyle = g; k.fillRect(0, 0, W, hh); k.restore();
 }
 /** วิชากับประเภทงานแบบหัวสลิป: โลโก้วิชาในกล่องขาว ชื่อวิชา แล้วประเภท */
-function subject(s, m, on, main, center, time = '') {
-  const name = m.subject || m.type, sub = [m.subject && m.type, time].filter(Boolean).join('  '), w = Math.max(s.width(F(700, 46))(name), s.width(F(500, 34))(sub)), full = 92 + 24 + w, x = center ? (W - Math.min(full, WIDE)) / 2 : P, at = s.y, line = s.fit(name, v => F(700, v), 46, 30, WIDE - 116);
-  s.add((k, o) => { box(k, x, at + o, 92, 92, 26); k.fillStyle = on; k.fill(); paintIcon(k, m.subject ? subjLogo({ name: m.subject }) : ic('edit'), x + 17, at + 17 + o, 58, main, on); k.textAlign = 'left'; k.fillStyle = on; k.font = line; k.fillText(name, x + 116, at + (sub ? 42 : 62) + o); if (sub) { k.font = F(500, 34); k.fillText(sub, x + 116, at + 84 + o); } }); s.y += 92;
+function subject(s, m, on, main, center, time = '', left = P, wide = WIDE) {
+  const name = m.subject || m.type, sub = [m.subject && m.type, time].filter(Boolean).join('  '), w = Math.max(s.width(F(700, 46))(name), s.width(F(500, 34))(sub)), full = 92 + 24 + w, x = center ? (W - Math.min(full, wide)) / 2 : left, at = s.y, line = s.fit(name, v => F(700, v), 46, 30, wide - 116), under = s.fit(sub, v => F(500, v), 34, 24, wide - 116);
+  s.add((k, o) => { box(k, x, at + o, 92, 92, 26); k.fillStyle = on; k.fill(); paintIcon(k, m.subject ? subjLogo({ name: m.subject }) : ic('edit'), x + 17, at + 17 + o, 58, main, on); k.textAlign = 'left'; k.fillStyle = on; k.font = line; k.fillText(name, x + 116, at + (sub ? 42 : 62) + o); if (sub) { k.font = under; k.fillText(sub, x + 116, at + 84 + o); } }); s.y += 92;
 }
 /** รอยปรุจากสลิป คั่นหัวเรื่องกับรายละเอียด */
 function perf(s, color) { s.y += 44; const at = s.y; s.add((k, o) => { k.save(); k.strokeStyle = color; k.lineWidth = 6; k.lineCap = 'round'; k.setLineDash([1, 20]); k.beginPath(); k.moveTo(P + 4, at + o); k.lineTo(W - P, at + o); k.stroke(); k.restore(); }); s.y += 4; }
 /** เบลอด้วยการย่อแล้วขยาย (Safari รุ่นเก่าไม่มี ctx.filter) */
-function soften(src, w, hh) {
-  let a = src, x = w, y = hh; for (const d of [4, 12, 30]) { const n = document.createElement('canvas'); n.width = Math.max(2, Math.round(w / d)); n.height = Math.max(2, Math.round(hh / d)); const q = n.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(a, 0, 0, x, y, 0, 0, n.width, n.height); a = n; x = n.width; y = n.height; } return a;
+function soften(src, w, hh, steps = [4, 12, 30]) {
+  let a = src, x = w, y = hh; for (const d of steps) { const n = document.createElement('canvas'); n.width = Math.max(2, Math.round(w / d)); n.height = Math.max(2, Math.round(hh / d)); const q = n.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(a, 0, 0, x, y, 0, 0, n.width, n.height); a = n; x = n.width; y = n.height; } return a;
+}
+
+/** ใบปฏิทินขาว (พื้นสว่าง = ใบกรมท่า) · T = ด้านละกี่พิกเซล */
+function leaf(k, m, s, x, y, T, on) {
+  const white = on === '#FFFFFF', face = white ? '#FFFFFF' : INK, ink = white ? '#15171C' : '#FFFFFF', dim = mix(ink, face, .34), u = T / 316, z = k.getTransform().a || 1, mid = x + T / 2;
+  k.save(); k.shadowColor = 'rgba(0,0,0,.28)'; k.shadowBlur = 60 * z * u; k.shadowOffsetY = 18 * z * u; k.fillStyle = face; box(k, x, y, T, T, 72 * u); k.fill(); k.restore();
+  if (m.parts) { k.textAlign = 'center'; k.fillStyle = dim; k.font = s.fit(m.parts.top, v => F(600, v), Math.round(38 * u), 20, T - 48 * u); k.fillText(m.parts.top, mid, y + 74 * u); k.fillStyle = ink; k.font = F(700, 158 * u); k.fillText(m.parts.d, mid, y + 212 * u); k.fillStyle = dim; k.font = F(600, 38 * u); k.fillText(m.parts.short, mid, y + 270 * u); }
+  else paintIcon(k, ic('cal'), mid - 84 * u, y + 74 * u, 168 * u, ink, face);
+}
+/** พื้นของการ์ด = รูปงานเองที่เบลอจนเหลือแต่สี แล้วทาสีเข้มทับ */
+function haze(k, img, H, m, deep) {
+  const [, main] = m.colors, z = Math.max(W / img.width, H / img.height) / 8, a = document.createElement('canvas'), q = a.getContext('2d'); a.width = W / 8; a.height = Math.ceil(H / 8); q.fillStyle = main; q.fillRect(0, 0, a.width, a.height); q.drawImage(img, (a.width - img.width * z) / 2, (a.height - img.height * z) / 2, img.width * z, img.height * z);
+  k.imageSmoothingQuality = 'high'; k.drawImage(soften(a, a.width, a.height, [2, 5]), 0, 0, W, H); k.fillStyle = alpha(main, deep); k.fillRect(0, 0, W, H);
+}
+/** ทั้งใบ: งานครบทุกมุม คมและสว่างเท่ารูปจริง ลอยบนสีของตัวเอง · ใต้รูป = ชื่องานซ้าย ใบปฏิทินขวา */
+function whole(c, m, img) {
+  const [, main, , on] = m.colors, light = on !== '#FFFFFF', auto = m.look.c === 'photo', ground = !img.sheet || auto || light ? main : mix(main, '#000000', .42), soft = mix(on, ground, .22), dots = mix(on, ground, .66), M = 56, T = 268, s = stack(c, 'left', on);
+  const span = W - M * 2, z = img.sheet ? span / W : Math.min(span / img.width, 1360 / img.height), w = img.sheet ? span : img.width * z, hh = Math.round(img.sheet ? Math.max(560, (img.sheet + 84) * z) : img.height * z), x = (W - w) / 2;
+  s.y = M + hh + 56; const at = s.y; s.wide = WIDE - T - 44; title(s, m.title, 118); s.y += 24; subject(s, m, on, ground, false, m.parts?.time, P, s.wide);
+  const meta = [m.parts ? '' : m.due.day, m.place].filter(Boolean).join('  '); if (meta) { s.y += 20; s.put(meta, F(600, 44), 62, { max: 2 }); }
+  s.y = Math.max(s.y, at + T); s.wide = WIDE; tail(s, img.sheet && img.whole ? { ...m, text: '' } : m, soft, dots); const pics = attach(m, s.y + 50), H = Math.round(pics.y + 40 + 74);
+  return { H, crop: false, spots: [[W - 150, M + hh - 90], [150, M + hh - 90], [W - 150, H - 150], [150, 170]], draw(k) {
+    if (img.sheet) { k.fillStyle = ground; k.fillRect(0, 0, W, H); } else haze(k, img, H, m, light ? .8 : bright(img) ? .84 : auto ? .7 : .78);
+    const u = k.getTransform().a || 1; k.save(); k.shadowColor = 'rgba(0,0,0,.42)'; k.shadowBlur = 80 * u; k.shadowOffsetY = 26 * u; k.fillStyle = img.sheet ? auto ? m.hue : light ? mix(main, '#FFFFFF', .42) : main : ground; box(k, x, M, w, hh, 44); k.fill(); k.restore();
+    k.save(); box(k, x, M, w, hh, 44); k.clip();
+    if (img.sheet) { k.translate(x, M + (hh - (img.sheet + 84) * z) / 2); k.scale(z, z); img.paint(k, on); } else k.drawImage(img, x, M, w, hh);
+    k.restore(); leaf(k, m, s, W - P - T, at + 8, T, on); s.draw(k, 0); pics.draw(k); sign(k, H - 60, soft, on);
+  } };
+}
+/** ชื่อเด่น: ชื่องานขยายเต็มความกว้าง → ใบปฏิทินกับวิชา → รูปงานโผล่ขึ้นมาจากสีเข้ม ชิดขอบล่าง */
+function headline(c, m, img) {
+  const [, main, , on] = m.colors, soft = mix(on, main, .22), dots = mix(on, main, .66), T = 268, s = stack(c, 'left', on), big = block(m.title, 430, 640, 420);
+  s.y = 104; if (big) { const y0 = s.y; s.add((k, o) => big.paint(k, on, y0 + o)); s.y += big.hh; } else title(s, m.title, 128);
+  s.y += 56; const at = s.y, meta = [m.parts ? '' : m.due.day, m.place].filter(Boolean).join('  '); s.y += meta ? 26 : 72; subject(s, m, on, main, false, m.parts?.time, P + T + 40, WIDE - T - 40);
+  if (meta) { const y1 = s.y + 62, font = s.fit(meta, v => F(600, v), 44, 26, WIDE - T - 40); s.add((k, o) => { k.textAlign = 'left'; k.fillStyle = on; k.font = font; k.fillText(meta, P + T + 40, y1 + o); }); }
+  s.y = at + T; tail(s, img?.sheet && img.whole ? { ...m, text: '' } : m, soft, dots);
+  const sheet = img?.sheet, z = .74, y0 = Math.round(s.y + (sheet ? 0 : 16)), hero = !img ? 0 : sheet ? Math.round(sheet * z + 60) : Math.round(Math.min(1180, Math.max(720, W * img.height / img.width))), foot = y0 + hero + (img && !sheet ? 0 : 150), pics = attach(m, foot + (m.pics.length ? 20 : 0)), H = Math.round(m.pics.length ? pics.y + 114 : foot);
+  return { H, crop: !!img && !sheet && crops(img, hero), spots: [[W - 150, at + T / 2], [W - 150, y0 + hero * .6], [150, y0 + hero * .6], [W / 2, y0 + hero * .6]], draw(k) {
+    k.fillStyle = main; k.fillRect(0, 0, W, H);
+    if (sheet) { place(k, img, H, m); k.save(); k.translate(P * (1 - z), y0 - 10); k.scale(z, z); img.paint(k, soft); k.restore(); }
+    else if (img) {
+      haze(k, img, H, m, m.look.c === 'photo' ? .7 : .86); const a = document.createElement('canvas'), q = a.getContext('2d'); a.width = W; a.height = hero; q.imageSmoothingQuality = 'high'; cover(q, img, hero, m.look.fy);
+      const g = q.createLinearGradient(0, 0, 0, 300); for (let i = 0; i <= 10; i++) { const t = i / 10; g.addColorStop(t, `rgba(0,0,0,${t * t * (3 - 2 * t)})`); } q.globalCompositeOperation = 'destination-in'; q.fillStyle = g; q.fillRect(0, 0, W, hero); k.drawImage(a, 0, y0); fade(k, main, foot - 330, foot - 95, foot, .95);
+    }
+    leaf(k, m, s, P, at, T, on); s.draw(k, 0); pics.draw(k); sign(k, H - 60, soft, on);
+  } };
 }
 
 /** รูปอยู่บน: งาน → จางลงเป็นสีเข้ม → ใบปฏิทินขาวคร่อมรอยต่อ → ชื่องาน → วิชา */
 function top(c, m, img) {
-  const [, main, , on] = m.colors, soft = mix(on, main, .22), dots = mix(on, main, .66), T = 316, white = on === '#FFFFFF', face = white ? '#FFFFFF' : INK, ink = white ? '#15171C' : '#FFFFFF', dim = mix(ink, face, .34);
+  const [, main, , on] = m.colors, soft = mix(on, main, .22), dots = mix(on, main, .66), T = 316;
   const hero = !img ? 0 : img.sheet ? Math.max(700, img.sheet + 350) : Math.round(Math.min(m.own ? 1000 : 1220, Math.max(680, W * img.height / img.width))), ty = img ? hero - T + 80 : 130, s = stack(c, 'center', on); s.y = ty + T + 54;
   title(s, m.title, 128); s.y += 26; subject(s, m, on, main, true, m.parts?.time);
   const meta = [m.parts ? '' : m.due.day, m.place].filter(Boolean).join('  '); if (meta) { s.y += 24; s.put(meta, F(600, 46), 66, { max: 2 }); }
@@ -201,9 +251,7 @@ function top(c, m, img) {
       k.drawImage(soften(a, W, hero), 0, 0, W, H); k.fillStyle = alpha(main, m.look.c === 'photo' ? .74 : .86); k.fillRect(0, 0, W, H);
       const from = hero * (m.own ? .42 : .52), g = q.createLinearGradient(0, from, 0, hero - 4); for (let i = 0; i <= 10; i++) { const t = i / 10; g.addColorStop(t, `rgba(0,0,0,${1 - t * t * (3 - 2 * t)})`); } q.globalCompositeOperation = 'destination-in'; q.fillStyle = g; q.fillRect(0, 0, W, hero); k.drawImage(a, 0, 0);
     }
-    const z = k.getTransform().a || 1, x = (W - T) / 2; k.save(); k.shadowColor = 'rgba(0,0,0,.28)'; k.shadowBlur = 60 * z; k.shadowOffsetY = 18 * z; k.fillStyle = face; box(k, x, ty, T, T, 72); k.fill(); k.restore();
-    if (m.parts) { k.textAlign = 'center'; k.fillStyle = dim; k.font = s.fit(m.parts.top, v => F(600, v), 38, 26, T - 48); k.fillText(m.parts.top, W / 2, ty + 74); k.fillStyle = ink; k.font = F(700, 158); k.fillText(m.parts.d, W / 2, ty + 212); k.fillStyle = dim; k.font = F(600, 38); k.fillText(m.parts.short, W / 2, ty + 270); }
-    else paintIcon(k, ic('cal'), W / 2 - 84, ty + 74, 168, ink, face);
+    leaf(k, m, s, (W - T) / 2, ty, T, on);
     s.draw(k, 0); pics.draw(k); sign(k, H - 60, soft, on);
   } };
 }
@@ -234,7 +282,7 @@ function full(c, m, img) {
 }
 
 /** m = ข้อมูลงาน + look + colors · img = รูปของการ์ด (null = ไม่มี) → { H, spots, draw(k) } */
-export function layoutCard(c, m, img = null) { const got = m.look.f === 'slip' ? slip(c, m) : m.look.f === 'full' ? full(c, m, img) : top(c, m, img); return { ...got, draw(k) { k.textBaseline = 'alphabetic'; k.imageSmoothingQuality = 'high'; got.draw(k); } }; }
+export function layoutCard(c, m, img = null) { const got = m.look.f === 'slip' ? slip(c, m) : m.look.f === 'full' ? full(c, m, img) : m.look.f === 'title' ? headline(c, m, img) : m.look.f === 'whole' && img ? whole(c, m, img) : top(c, m, img); return { ...got, draw(k) { k.textBaseline = 'alphabetic'; k.imageSmoothingQuality = 'high'; got.draw(k); } }; }
 /** โหลดฟอนต์ก่อนวาด (ผืนผ้าใบไม่รอฟอนต์เอง) */
 export function cardFonts(m) {
   const all = [m.title, m.subject, m.type, m.due.day, m.text, m.msg, m.to, m.from, m.place].join(' ') + ' กA1ส่งวันวิชาจากถึง';

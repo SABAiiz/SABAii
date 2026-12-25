@@ -31,7 +31,7 @@ export function openSlip(id) {
   const pageOf = n => S().pages.find(p => p.id === n.page_id), blank = p => !['strokes', 'texts', 'imgs', 'shapes', 'lines'].some(k => p[k]?.length) || (isInkPage(p) && !p.strokes.length && !p.imgs?.length && !p.shapes?.length);
   const all = notes.filter(n => n.kind === 'image' || (n.kind === 'page' && pageOf(n))), pics = all.filter(n => n.kind === 'image' ? n.blob : !pageOf(n).need_body && !blank(pageOf(n))), waiting = all.some(n => n.kind === 'image' ? !n.blob : pageOf(n).need_body);
   const first = [pics.find(n => n.kind === 'image'), pics.find(n => n.kind === 'page')].filter(Boolean).map(n => n.id);
-  const chosen = () => (look.pics || first.filter(x => look.f === 'slip' || 'n:' + x !== bgKey())).filter(x => pics.some(n => n.id === x));
+  const chosen = (f = look.f) => (look.pics || first.filter(x => f === 'slip' || 'n:' + x !== bgKey())).filter(x => pics.some(n => n.id === x));
   const shotOf = n => { if (!shots.has(n.id)) shots.set(n.id, (n.kind === 'image' ? loadBitmap(n.blob) : pageShot(pageOf(n))).catch(() => null)); return shots.get(n.id); };
 
   const view = h('canvas', { role: 'img', 'aria-label': 'ตัวอย่างการ์ดงาน' }), base = document.createElement('canvas'), layer = h('div.slp-layer'), paper = h('div.slp-paper', view, layer), panel = h('div.slp-panel'), tabs = h('div.seg.slp-tabs', { role: 'group', 'aria-label': 'ตกแต่งการ์ด' });
@@ -55,17 +55,58 @@ export function openSlip(id) {
       bgs.set(key, got.then(bmp => { if (bmp?.sheet) fades.set(key, tint.deep); else if (bmp) { const n = 24, c = document.createElement('canvas'); c.width = c.height = n; const q = c.getContext('2d', { willReadFrequently: true }); q.fillStyle = '#fff'; q.fillRect(0, 0, n, n); q.drawImage(bmp, 0, 0, n, n); fades.set(key, fadeColor(q.getImageData(0, 0, n, n).data, n)); } return bmp; }).catch(() => null)); }
     return bgs.get(key);
   }
+  /** "ทั้งใบ" ต้องมีงานให้โชว์ · งานที่ไม่มีอะไรเลยใช้รูปอยู่บนแทน (ไม่งั้นสองใบหน้าตาเหมือนกัน) */
+  const usable = f => f !== 'whole' || !!bgKey(); if (!usable(look.f)) look.f = 'top';
   const model = (l, key) => ({ title: t.title, subject: nameOf(subj(t.subject_id)), type: slipType(t), due: slipDue(t), parts: dueParts(t), look: l, colors: colorsOf(l, fades.get(key)), own: key.startsWith('me:'), hue: tint.lit, made, text: l.text ? words : '', msg: l.m.trim(), to: l.to.trim(), from: l.n.trim(), pics: [],
     place: l.place && t.place ? (/^\d/.test(t.place) ? 'ห้อง ' : '') + t.place : '', get rows() { return [this.place && ['สถานที่', this.place], this.from && ['จาก', this.from]].filter(Boolean); } });
-  async function draw() {
-    const my = ++run; stale(); const key = look.f === 'slip' ? '' : bgKey();
-    const [pic, back] = await Promise.all([Promise.all(chosen().map(x => shotOf(pics.find(n => n.id === x)))), bgOf(key), cardFonts(model(look, key))]);
-    if (my !== run || closed) return;
-    const m = model(look, key), k = base.getContext('2d'); m.pics = pic.filter(Boolean); hasPhoto = !!pic.length || !!back;
-    const l = layoutCard(k, m, back); base.width = view.width = W; base.height = view.height = l.H; spots = l.spots; paper.style.setProperty('--ar', W / l.H); l.draw(k); stamp(); handles(); soon();
-    crop = !!l.crop; const mv = panel.querySelector('.slp-move'); if (mv) mv.hidden = !crop;
-    panel.querySelectorAll('.slp-c.pc').forEach(e => { const k = colorsOf({ ...look, c: 'photo' }, fades.get(key)); e.style.background = k[1]; e.style.color = k[3]; });
+  /** การ์ดหนึ่งใบตามค่าที่แต่งไว้ แต่เป็นแบบ f */
+  async function compose(f) {
+    const l = { ...look, f }, key = f === 'slip' ? '' : bgKey(), [pic, back] = await Promise.all([Promise.all(chosen(f).map(x => shotOf(pics.find(n => n.id === x)))), bgOf(key), cardFonts(model(l, key))]);
+    const m = model(l, key); m.pics = pic.filter(Boolean); return { m, back, photo: !!pic.length || !!back };
   }
+  async function draw() {
+    const my = ++run, f = look.f, key = sign(); stale(); const { m, back, photo } = await compose(f);
+    if (my !== run || closed) return;
+    const k = base.getContext('2d'), l = layoutCard(k, m, back); hasPhoto = photo; base.width = view.width = W; base.height = view.height = l.H; spots = l.spots; l.draw(k); stamp(); drawn = key; seat(f, l.H); handles(); soon();
+    crop = !!l.crop; const mv = panel.querySelector('.slp-move'); if (mv) mv.hidden = !crop;
+    panel.querySelectorAll('.slp-c.pc').forEach(e => { const k = colorsOf({ ...look, c: 'photo' }, fades.get(bgKey())); e.style.background = k[1]; e.style.color = k[3]; });
+    clearTimeout(siblings); siblings = setTimeout(() => others(my), 160);
+  }
+  /* แบบ = การ์ดใบจริงเรียงกัน ปัดเพื่อเปลี่ยน · ใบตรงกลางคือใบที่แต่งและส่ง (paper) ใบอื่นเป็นภาพย่อของงานเดียวกัน (mini) */
+  const slides = Object.fromEntries(Object.keys(FORMS).map(f => { const mini = h('canvas.slp-mini', { width: 1, height: 1, 'aria-hidden': 'true' }); return [f, h('div.slp-slide', { 'data-f': f, onclick: () => { if (look.f !== f) use(f); } }, mini)]; }));
+  const track = h('div.slp-view', { tabindex: '0', role: 'region', 'aria-label': 'ตัวอย่างการ์ด ปัดซ้ายขวาเพื่อเปลี่ยนแบบ' }, Object.values(slides)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mid = f => { const e = slides[f]; return e.offsetLeft + e.offsetWidth / 2 - track.clientWidth / 2; };
+  let siblings = 0, settle = 0, tilt = 0, moving = false, aim = '', drawn = ''; const fresh = {}, sign = () => JSON.stringify({ ...look, f: '' }); // fresh[แบบ] = ค่าที่ใช้วาดภาพย่อครั้งล่าสุด (ปัดเฉย ๆ ไม่ต้องวาดใบอื่นใหม่)
+  const go = (f, soft) => { track.scrollTo({ left: mid(f), behavior: soft && !calm ? 'smooth' : 'instant' }); lean(); };
+  /** ใบที่ห่างจากกลางจอเล็กลงตามระยะที่ปัด */
+  const lean = () => { const c = track.scrollLeft + track.clientWidth / 2; for (const e of Object.values(slides)) if (!e.hidden) e.style.setProperty('--far', Math.min(1, Math.abs(e.offsetLeft + e.offsetWidth / 2 - c) / (e.offsetWidth || 1)).toFixed(3)); };
+  /** วางใบที่แต่งลงช่องของแบบนั้น · ช่องเดิมได้ภาพล่าสุดไปแทน จึงไม่กะพริบตอนสลับ */
+  function seat(f, H) {
+    const e = slides[f], was = paper.parentElement; e.style.setProperty('--ar', W / H);
+    if (was !== e) { e.append(paper); e.scrollTop = 0; for (const [k, v] of Object.entries(slides)) v.classList.toggle('on', k === f); }
+    if (!moving) go(f);
+  }
+  async function others(my) {
+    const names = Object.keys(FORMS), at = names.indexOf(look.f); for (const f of names) slides[f].hidden = !usable(f);
+    for (const f of names.filter(f => f !== look.f && usable(f)).sort((a, b) => Math.abs(names.indexOf(a) - at) - Math.abs(names.indexOf(b) - at))) {
+      const key = sign(); if (fresh[f] === key) continue;
+      const { m, back } = await compose(f); do await new Promise(r => setTimeout(r, moving ? 80 : 0)); while (moving && !closed); if (my !== run || closed) return;
+      const c = slides[f].firstChild, k = c.getContext('2d'), l = layoutCard(k, m, back), z = .5; c.width = W * z; c.height = Math.round(l.H * z); k.scale(z, z); l.draw(k); for (const s of look.st) paintSticker(k, s, l.H); fresh[f] = key;
+      slides[f].style.setProperty('--ar', W / l.H); if (!moving) go(look.f);
+    }
+    lean();
+  }
+  const copyBack = () => { const c = slides[look.f].firstChild, k = c.getContext('2d'); if (!view.height || paper.parentElement !== slides[look.f]) return; c.width = W / 2; c.height = Math.round(view.height / 2); k.imageSmoothingQuality = 'high'; k.drawImage(view, 0, 0, c.width, c.height); fresh[look.f] = drawn; };
+  /** เปลี่ยนแบบ · slid = ปัดมาถึงแล้ว ไม่ต้องเลื่อนให้อีก */
+  function use(f, slid) { if (look.f === f || !usable(f)) return; copyBack(); look.f = f; if (!slid) { moving = true; aim = f; late = 0; go(f, true); arrive(); } sel = -1; controls(); return paint(); }
+  let late = 0; // แตะชื่อแบบ = ไปให้ถึงใบนั้นเสมอ (เครื่องช้าเริ่มเลื่อนไม่ทัน อย่านึกว่าหยุดแล้ว) · ปัดเอง = ใบที่ใกล้กลางจอที่สุด
+  const arrive = () => { clearTimeout(settle); settle = setTimeout(() => {
+    if (closed || held) return;
+    if (aim) { if (Math.abs(track.scrollLeft - mid(aim)) > 2) { if (++late < 5) return arrive(); go(aim); } aim = ''; moving = false; return; }
+    moving = false; const near = Object.keys(slides).filter(usable).sort((a, b) => Math.abs(mid(a) - track.scrollLeft) - Math.abs(mid(b) - track.scrollLeft))[0]; if (near !== look.f) use(near, true);
+  }, 130); };
+  let held = false; track.addEventListener('scroll', () => { moving = true; cancelAnimationFrame(tilt); tilt = requestAnimationFrame(lean); arrive(); }, { passive: true });
+  track.addEventListener('touchstart', () => { held = moving = true; aim = ''; }, { passive: true }); for (const n of ['touchend', 'touchcancel']) track.addEventListener(n, () => { held = false; arrive(); }, { passive: true });
   const stale = () => { file = null; rev++; };
   function soon() { stale(); clearTimeout(timer); timer = setTimeout(() => { build(); keep(); }, 260); }
   function build() {
@@ -107,14 +148,8 @@ export function openSlip(id) {
   const chip = (label, on, fn) => h('button.qchip', { type: 'button', 'aria-pressed': String(on), onclick: fn }, label);
   const swatches = () => h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'สีการ์ด' }, [...(look.f === 'slip' ? [] : ['photo']), ...Object.keys(COLORS)].map(k => { const auto = k === 'photo', [n, main, , ink] = colorsOf({ ...look, c: k }, fades.get(bgKey())), on = look.c === k || (look.f === 'slip' && look.c === 'photo' && k === 'blue');
     return h('button.slp-c' + (auto ? '.pc' : k === 'white' ? '.wh' : ''), { type: 'button', 'aria-label': auto ? 'สีตามรูป' : n, title: auto ? 'สีตามรูป' : n, 'aria-pressed': String(on), style: { background: main, color: ink }, onclick: () => { look.c = k; paint(); controls(); }, html: auto ? ic('img') : '' }); }));
-  /** ตัวอย่างเล็กของแต่ละแบบ: งานจริง รูปจริง (ตัดรายละเอียดออก จะได้เห็นทั้งใบ) */
-  async function thumb(c, f) {
-    const l0 = { ...look, f, st: [], text: false, m: '', n: '', to: '', place: false }, key = f === 'slip' ? '' : bgKey(); const [back] = await Promise.all([bgOf(key), cardFonts(model(l0, key))]); if (closed || !c.isConnected) return;
-    const k = c.getContext('2d'), l = layoutCard(k, model(l0, key), back), z = 280 / W; c.width = 280; c.height = Math.round(l.H * z); k.scale(z, z); l.draw(k);
-  }
-  const turn = async () => { controls(); await paint(); paper.parentElement.scrollTop = 0; };
   const urls = new Map(), ownUrl = b => { if (!urls.has(b.id)) urls.set(b.id, URL.createObjectURL(b.blob)); return urls.get(b.id); };
-  const useBg = key => { look.bg = key; paint(); controls(); };
+  const useBg = key => { look.bg = key; if (!usable(look.f)) { look.f = 'top'; } paint(); controls(); };
   async function addBg() {
     const f = await pickImage(); if (!f || closed) return; let got; try { got = await prepareImage(f); URL.revokeObjectURL(got.url); } catch (e) { return toast(e.message || 'เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
     const one = { id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 7), blob: got.blob };
@@ -124,12 +159,12 @@ export function openSlip(id) {
   async function dropBg() { const id = bgKey().slice(3); await app.store.setPref('slip_bg', mine().filter(b => b.id !== id), false).catch(() => {}); useBg(''); toast('ลบรูปแล้ว'); }
 
   const PANELS = {
-    form: () => [h('div.slp-forms', { role: 'group', 'aria-label': 'แบบการ์ด' }, Object.entries(FORMS).map(([k, n]) => { const c = h('canvas', { width: 1, height: 1, 'aria-hidden': 'true' }); thumb(c, k); return h('button', { type: 'button', 'aria-pressed': String(look.f === k), onclick: () => { if (look.f === k) return; look.f = k; turn(); } }, h('i', c), h('span', n)); })),
+    form: () => [h('div.slp-row.slp-scroll.slp-forms', { role: 'group', 'aria-label': 'แบบการ์ด' }, Object.entries(FORMS).filter(([k]) => usable(k)).map(([k, n]) => chip(n, look.f === k, () => use(k)))),
       swatches(),
       look.f === 'slip' ? h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'ลายหัวสลิป' }, Object.entries(PATTERNS).map(([k, n]) => chip(n, look.p === k, () => { look.p = k; paint(); controls(); })))
         : look.f === 'full' ? h('div.slp-row', { role: 'group', 'aria-label': 'ตำแหน่งข้อความ' }, Object.entries(SPOTS).map(([k, n]) => chip(n, look.at === k, () => { look.at = k; paint(); controls(); }))) : ''],
     bg: () => {
-      if (look.f === 'slip') return [h('p.slp-hint', 'สลิปไม่มีรูปพื้นหลัง เลือกแบบ "รูปอยู่บน" หรือ "อยู่ในรูป" ก่อน')];
+      if (look.f === 'slip') return [h('p.slp-hint', 'สลิปไม่มีรูปพื้นหลัง ปัดการ์ดไปแบบอื่นก่อน')];
       const now = bgKey(), tile = (label, key, inner) => h('button.slp-bg', { type: 'button', 'aria-label': label, title: label, 'aria-pressed': String(now === key), onclick: () => useBg(key || 'none') }, inner), y = h('input', { type: 'range', id: 'slp-fy', min: 0, max: 100, step: 1, value: look.fy, 'aria-label': 'เลื่อนรูป' });
       y.oninput = () => { look.fy = +y.value; stale(); cancelAnimationFrame(slide); slide = requestAnimationFrame(paint); };
       return [h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'รูปของการ์ด' }, h('button.slp-bg.add', { id: 'slp-bg-add', type: 'button', onclick: addBg }, h('span', { html: ic('img') }), 'ใส่รูป'),
@@ -159,7 +194,8 @@ export function openSlip(id) {
     // 0.99.7 วาดแผงใหม่แล้วโฟกัสกลับมาที่ปุ่มเดิม (เดิมกดเลือกสีด้วยแป้นพิมพ์แล้วหลุดไปต้นหน้า)
     const was = document.activeElement, box = [tabs, panel].find(x => x.contains(was) && was.matches('button')), nameOf = b => b.getAttribute('aria-label') || b.textContent, key = box && nameOf(was);
     tabs.replaceChildren(...[['form', 'แบบ'], ['bg', 'รูป'], ['msg', 'ข้อความ'], ['sticker', 'สติกเกอร์'], ['what', 'เนื้อหา']].map(([k, n]) => h('button', { type: 'button', 'data-k': k, 'aria-pressed': String(tab === k), onclick: () => { tab = k; controls(); } }, n)));
-    const keepX = panel.querySelector('.slp-scroll')?.scrollLeft || 0, same = panel.dataset.k === tab; panel.dataset.k = tab; panel.replaceChildren(...PANELS[tab]()); if (same && keepX) { const r = panel.querySelector('.slp-scroll'); if (r) r.scrollLeft = keepX; }
+    const keepX = panel.querySelector('.slp-scroll:not(.slp-forms)')?.scrollLeft || 0, same = panel.dataset.k === tab; panel.dataset.k = tab; panel.replaceChildren(...PANELS[tab]()); if (same && keepX) { const r = panel.querySelector('.slp-scroll:not(.slp-forms)'); if (r) r.scrollLeft = keepX; }
+    if (tab === 'form') { const r = panel.querySelector('.slp-forms'), e = r?.querySelector('[aria-pressed="true"]'); if (e) r.scrollLeft = e.offsetLeft - r.offsetLeft - (r.clientWidth - e.offsetWidth) / 2; }
     if (box) [...box.querySelectorAll('button')].find(b => nameOf(b) === key)?.focus({ preventScroll: true });
   }
 
@@ -175,8 +211,8 @@ export function openSlip(id) {
     catch (e) { if (e?.name === 'AbortError') return; if (e?.name === 'NotAllowedError' && !denied) { denied = true; return toast('รูปพร้อมแล้ว แตะแชร์อีกครั้ง'); } save(f); }
   }
   const saveBtn = h('button.btn' + (canSend ? '.ghost' : '.primary'), { id: 'slp-save', type: 'button', onclick: async () => { const f = await ready(); if (f) save(f); } }, 'บันทึกรูป');
-  openModal({ title: 'การ์ดงาน', body: h('div.slp', h('div.slp-view', { tabindex: '0', role: 'region', 'aria-label': 'ตัวอย่างการ์ด' }, paper), h('div.slp-side', tabs, panel)),
+  openModal({ title: 'การ์ดงาน', body: h('div.slp', track, h('div.slp-side', tabs, panel)),
     foot: canSend ? [saveBtn, h('button.btn.primary', { id: 'slp-share', type: 'button', onclick: send }, 'แชร์')] : saveBtn,
-    onClose: () => { closed = true; clearTimeout(timer); clearTimeout(typing); cancelAnimationFrame(frame); cancelAnimationFrame(slide); keep(); urls.forEach(u => URL.revokeObjectURL(u)); for (const p of new Set([...shots.values(), ...bgs.values()])) p.then(b => b?.close?.()); } });
-  controls(); paint();
+    onClose: () => { closed = true; clearTimeout(timer); clearTimeout(typing); clearTimeout(siblings); clearTimeout(settle); cancelAnimationFrame(tilt); cancelAnimationFrame(frame); cancelAnimationFrame(slide); keep(); urls.forEach(u => URL.revokeObjectURL(u)); for (const p of new Set([...shots.values(), ...bgs.values()])) p.then(b => b?.close?.()); } });
+  slides[look.f].append(paper); slides[look.f].classList.add('on'); controls(); go(look.f); paint();
 }
