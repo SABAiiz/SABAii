@@ -90,9 +90,16 @@ function look() {
 }
 const soon = () => { timer ||= setTimeout(look, 40); };
 let still = 0; const scrolled = () => { clearTimeout(still); still = setTimeout(soon, 90); }; // หยุดเลื่อนแล้วค่อยดู (รูปอาจพ้นขอบบนไปแล้ว)
+/** 0.99.40 ไอคอนที่เพิ่มจาก /full/ (black-translucent): หน้าอยู่ใต้เวลาจริง iOS บอก inset > 0 → ไม่ต้องมีแถบและรอยจาง ปล่อยให้รูป/พื้นหลังถึงขอบจอเอง */
+function isFull() {
+  if (navigator.standalone !== true) return false;
+  const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';
+  document.documentElement.append(p); const t = parseFloat(getComputedStyle(p).paddingTop); p.remove(); return t > 0;
+}
 /** เปิดเฉพาะไอโฟน/ไอแพด · เริ่มตอนหน้าเปิดแอปเริ่มจาง: ก่อนหน้านั้นแถบขาวเท่าหน้าเปิด (ไอโฟนดูดจาก #boot) */
 export function initTopbar() {
   if (!('standalone' in navigator) || navigator.maxTouchPoints < 2 || document.documentElement.dataset.dv) return;
+  if (isFull()) return void document.documentElement.classList.add('full');
   const go = () => {
     for (const t of ['hashchange', 'popstate', 'pageshow', 'resize']) addEventListener(t, soon);
     for (const t of ['click', 'transitionend', 'animationend']) document.addEventListener(t, soon, { capture: true, passive: true });

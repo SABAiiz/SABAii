@@ -5279,6 +5279,8 @@ body:has(#chat) .net-chip { bottom: auto; top: calc(112px + var(--safe-t)); }
 /* 0.99.30 แถบที่ไอโฟนดูดสีไปทาแถบเวลา (src/ui/topbar.js) · สูงต้องเกิน 10px · ปลายล่างจางเข้ากับหน้า */
 #topbar-tone { position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 2147483001; pointer-events: none; -webkit-mask: linear-gradient(#000 25%, transparent); mask: linear-gradient(#000 25%, transparent); }
 #topbar-tone.first { animation: tb-first .32s steps(1) both; } @keyframes tb-first { from { -webkit-mask: linear-gradient(transparent, transparent); mask: linear-gradient(transparent, transparent); } }
+/* 0.99.40 แอปเต็มจอ (/full/): เวลาของเครื่องเป็นตัวขาวเสมอ → ธีมสว่างมีเงาบาง ๆ หลังเวลา */
+html.full[data-theme="light"]:not(.booting)::after { content: ""; position: fixed; left: 0; right: 0; top: 0; height: calc(var(--safe-t) * 1.2); z-index: 2147482999; pointer-events: none; background: linear-gradient(rgba(11,27,77,.5), rgba(11,27,77,.34) 55%, rgba(11,27,77,0)); }
 /* 0.99.39 ปกคลัง/ห้อง: ขอบบนของรูปละลายเข้าหาแถบเวลา · --edge = สีเดียวกับแถบ (topbar.js ใส่ให้เฉพาะไอโฟน) เครื่องอื่นไม่มี = โปร่งใส */
 .hb-cover::before, .rm2-ph.has::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 84px; z-index: 1; pointer-events: none; background: linear-gradient(var(--edge, transparent) 4px, color-mix(in srgb, var(--edge, transparent) 74%, transparent) 26%, color-mix(in srgb, var(--edge, transparent) 34%, transparent) 58%, transparent); }
 .rm2-ph.has::before { height: 48px; } .hb-cover > .hb-search { z-index: 1; } /* ช่องค้นหาอยู่เหนือรอยจาง */
