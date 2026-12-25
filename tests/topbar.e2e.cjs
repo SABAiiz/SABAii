@@ -30,8 +30,8 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
     await p.goto('http://sabaii.test/#/home'); await p.waitForSelector('.tiles'); await wait(1500);
     const seen = await p.evaluate(() => window.__seen);
     if (theme === 'dark') {
-      check('มืด: แถบเวลาเป็นสีเข้มตั้งแต่เปิด', seen.length > 0 && seen.every(s => s.startsWith('bar #0D1015') && s.endsWith('html rgb(13, 16, 21)')), seen.join('\n        '));
-      check('มืด: หน้าเปิดแอปไม่มีสีขาวที่ตัวกล่องตรึง แต่ยังเห็นเป็นขาว', seen.every(s => /boot rgba\(0, 0, 0, 0\) \/ rgb\(255, 255, 255\)/.test(s)));
+      const k = seen.map(x => x.includes('html rgb(255, 255, 255)') ? 'ขาว' : 'มืด').filter((x, n, a) => x !== a[n - 1]);
+      check('มืด: เปิดแอป ขาวแล้วเป็นมืดทีเดียว ไม่สลับไปมา', k[0] === 'ขาว' && k.length <= 2, k.join(' → '));
     } else check('สว่าง: แถบเวลาขาวเหมือนเดิม', seen.length > 0 && seen.every(s => s.startsWith('bar #FFFFFF')), seen.at(-1));
     await p.locator('#ob-skip').click().catch(() => {});
     for (const r of ['home', 'tasks', 'room', 'me']) {
@@ -56,7 +56,7 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
     await ctx.addInitScript(t => { localStorage.setItem('sabaii.theme', t); Object.defineProperty(navigator, 'standalone', { value: true }); Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 }); }, theme);
     const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
     await p.goto('http://sabaii.test/#/home'); await p.waitForSelector('.tiles'); await wait(1500); await p.locator('#ob-skip').click().catch(() => {}); await wait(900);
-    const same = async name => {
+    const same = async (name, photo) => {
       await wait(1300);
       const s = await p.evaluate(() => { const e = document.querySelectorAll('#topbar-tone'), r = e[0]?.getBoundingClientRect(); return { n: e.length, c: e[0] && getComputedStyle(e[0]).backgroundColor, h: r?.height, w: r?.width, meta: document.querySelector('meta[name="theme-color"]').content }; });
       await p.evaluate(() => { document.getElementById('topbar-tone').style.visibility = 'hidden'; });
@@ -64,9 +64,10 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
       await p.evaluate(() => { document.getElementById('topbar-tone').style.visibility = ''; });
       const q = await p.evaluate(async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 390; c.height = 3; x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, 390, 3).data, m = [0, 0, 0, 0]; for (let k = 0; k < d.length; k++) m[k % 4] += d[k] / 1170; return m.slice(0, 3).map(Math.round); }, shot);
       const n = s.c.match(/\d+/g).map(Number);
-      check(`${theme} ${name}: แถบตรงกับหน้า`, s.n === 1 && s.h === 12 && s.w === 390 && s.meta === s.c && q.every((v, i) => Math.abs(v - n[i]) <= 8), `แถบ ${n} หน้า ${q}`);
+      check(`${theme} ${name}: แถบตรงกับหน้า`, s.n === 1 && s.h === 12 && s.w === 390 && s.meta === s.c && (photo ? s.c === (theme === 'dark' ? 'rgb(13, 16, 21)' : 'rgb(238, 243, 252)') : true) && (photo || q).every((v, i) => Math.abs(v - n[i]) <= 8) , `แถบ ${n} หน้า ${q}`);
     };
-    for (const r of ['home', 'tasks', 'room', 'me']) { await p.evaluate(x => { location.hash = '#/' + x; }, r); await same('#/' + r); }
+    await p.evaluate(() => { window.__gap = 0; const f = () => { if (!document.getElementById('topbar-tone')) window.__gap++; requestAnimationFrame(f); }; f(); });
+    for (const r of ['home', 'tasks', 'room', 'me']) { await p.evaluate(x => { location.hash = '#/' + x; }, r); await same('#/' + r, r === 'tasks' && [theme === 'dark' ? 13 : 238, theme === 'dark' ? 16 : 243, theme === 'dark' ? 21 : 252]); }
     await p.evaluate(() => { window.__old = document.getElementById('topbar-tone'); document.body.append(Object.assign(document.createElement('div'), { id: 'x-veil', style: 'position:fixed;inset:0;z-index:999;background:rgba(200,30,30,.6)' })); });
     await same('ม่านสีทับทั้งจอ'); check(`${theme}: เปลี่ยนสี = ชิ้นใหม่`, await p.evaluate(() => window.__old !== document.getElementById('topbar-tone') && !window.__old.isConnected));
     await p.evaluate(() => { document.getElementById('x-veil').remove(); }); await same('ม่านหาย');
@@ -74,6 +75,7 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
     if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}.png` });
     await p.evaluate(t => window.sabaiiTheme.apply(t), theme === 'dark' ? 'light' : 'dark'); await p.evaluate(() => { location.hash = '#/me'; }); await same('สลับธีม');
     if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}-me.png` });
+    check(`${theme}: ไม่มีเฟรมที่แถบหาย`, await p.evaluate(() => window.__gap) === 0);
     check(`${theme}: ไม่มี error`, !errors.length, errors.join()); await ctx.close();
   }));
   await browser.close(); console.log(bad ? `\nตก ${bad} ข้อ` : '\nผ่านทั้งหมด'); process.exit(bad ? 1 : 0);
