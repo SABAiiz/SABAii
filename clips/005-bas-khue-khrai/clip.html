@@ -16,7 +16,7 @@ import { guy, small, big, bubble, blur, cue, bakeAll, INK, PAPER, BLUE, YEL, RED
 import { v, VEND } from './voice-map.js';
 const { scene, txt, vid, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, CUES } = C;
 // เวลาทุกจุด = v(ท่อนเสียง, วินาทีในไฟล์ดิบ) · จุดเริ่มของแต่ละฉาก
-const T = [0, v(1, 4.15), v(1, 8.08), v(1, 11.2), v(1, 13.65), v(1, 15.92), v(1, 18.35), v(2, 0), v(3, 0), v(3, 2.65), v(3, 7.5), v(3, 11.05), v(3, 14.03), v(3, 18.16), v(3, 20.72), v(3, 23.4)], END = VEND + 2; T.push(END);
+const T = [0, v(1, 4.15), v(1, 8.08), v(1, 11.2), v(1, 13.65), v(1, 15.92), v(1, 18.35), v(2, 0), v(3, 0), v(3, 2.65), v(3, 7.5), v(3, 11.05), v(3, 14.03), v(3, 18.16), v(3, 20.72), v(3, 23.4)], END = VEND + 2.2; T.push(END);
 const line = (i, bg, build, o) => scene(T[i], T[i + 1], bg, S => build(S, S.a, S.b), o);
 const box = (S, html, css, at = S.a) => { const e = el('', S.cam, html); e.style.cssText = 'position:absolute;' + css; S.on(t => show(e, t >= at)); return e; };
 const K = '#14161C', NUM = 'เบอร์คนแปลกหน้า';
