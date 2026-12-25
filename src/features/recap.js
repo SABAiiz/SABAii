@@ -48,12 +48,6 @@ export function nextToSend(tasks = S().tasks, td = today()) {
   return { next: due[0] || null, open: open.length, late: open.filter(t => t.due_date && t.due_date < td) };
 }
 
-/** 0.99.18 สอบถัดไป (รวมสอบวันนี้) ใกล้สุดก่อน · ไม่นับงานตัวอย่าง */
-export function nextExam(tasks = S().tasks, td = today()) {
-  return tasks.filter(t => isLive(t) && t.type === 'exam' && t.source !== 'sample' && t.status !== 'done' && t.due_date && t.due_date >= td)
-    .sort((a, b) => a.due_date.localeCompare(b.due_date) || (a.due_time || '99').localeCompare(b.due_time || '99'))[0] || null;
-}
-
 /** โน้ตของฉันแยกวิชา: [{ id, name, color, items:[{a,t}], cover }] เรียงตามโน้ตล่าสุด */
 export function notesBySubject() {
   const tasks = new Map(S().tasks.filter(isLive).map(t => [t.id, t]));
