@@ -677,9 +677,9 @@ function picEl(a, one = false) { // one = มีใบเดียว กว้�
   if (a.kind === 'page') return h('div.fd-page', noteEl(a));
   return h('button.fd-pic', { type: 'button', 'aria-label': 'ดูรูปเต็มจอ', onclick: () => viewPhoto(urlOf(a)) }, h('img', { src: urlOf(a, !one), alt: 'รูปโน้ตของงาน', loading: 'lazy', decoding: 'async' }));
 }
-/** พัก/ทำต่อ — ใช้ทั้งหน้าโน้ตและการ์ด "กำลังทำ" หน้าแรก (สูตรรวมเวลาพักอยู่ที่เดียว ไม่นับซ้ำ) */
-const pauseTask = id => app.store.patchTask(id, { paused_at: new Date().toISOString() });
-const resumeTask = id => { const t = task(id); if (!t?.paused_at) return; return app.store.patchTask(id, { paused_at: null, paused_ms: (t.paused_ms || 0) + Math.max(0, Date.now() - Date.parse(t.paused_at)) }); };
+/** พัก/ทำต่อ — ใช้ทั้งหน้าโน้ตและแถบ "กำลังทำ" เหนือเมนูล่าง (mini.js) (สูตรรวมเวลาพักอยู่ที่เดียว ไม่นับซ้ำ) */
+export const pauseTask = id => app.store.patchTask(id, { paused_at: new Date().toISOString() });
+export const resumeTask = id => { const t = task(id); if (!t?.paused_at) return; return app.store.patchTask(id, { paused_at: null, paused_ms: (t.paused_ms || 0) + Math.max(0, Date.now() - Date.parse(t.paused_at)) }); };
 /** 0.53 ตัวเลือกเวลาโฟกัส − 25 +: ขยับทีละ 5 นาที (ค่าเดิมไม่ลงตัว 5 เช่น 12 = ปัดไปช่องถัดไป) · 5–180 นาที */
 function stepPlan(id, d) {
   const cur = task(id)?.est_min || 25, next = d > 0 ? Math.floor(cur / 5) * 5 + 5 : Math.ceil(cur / 5) * 5 - 5;
@@ -762,7 +762,6 @@ function renderHome() {
   paneHome.replaceChildren(
     h('div.brandrow', h('span.hdate', (d => `${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`)(new Date())), withPhoto(h('a.avatar.grad', { href: '#/me', 'aria-label': 'หน้าฉัน' }, (name || 'ฉ').slice(0, 1)))),
     h('h1.big', name ? [h('span.g', `${name},`), h('br')] : '', 'จดงานอะไรดี?'),
-    nowPlaying(),
     h('div.tiles', // 0.50.19 กลับเป็น 4 กล่อง 2×2 แบบเดิม · 0.50.21 เอาช่องจดล่างจอ (#qbar) ออก (เจ้าของสั่ง — ซ้ำกับกล่องพิมพ์)
       tile('speak', 'พูด', 'พูดเอง หรือฟังครู', () => addTask('voice')),
       tile('attach', 'แนบรูป', 'จากอัลบั้ม/แชท', () => addTask('photo')),
@@ -783,39 +782,9 @@ function renderHome() {
   if (!paneHome.classList.contains('seen')) setTimeout(() => paneHome.classList.add('seen'), 1200); // กล่องจดงานเล่นท่าเข้าครั้งแรกครั้งเดียว ไม่ใช่ทุกครั้งที่แตะวัน
   if (keepFocus) { const el = $('#home-q'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
 }
-/* ---------------- 0.53 กระจกเข้ม: การ์ด "กำลังทำ" แบบเครื่องเล่นเพลง + ปฏิทินวันส่ง ----------------
+/* ---------------- 0.53 กระจกเข้ม: ปฏิทินวันส่ง (การ์ด "กำลังทำ" ย้ายไปเป็นแถบล่าง mini.js ใน 0.99.29) ----------------
    เจ้าของส่งภาพแดชบอร์ดกระจกเข้ม เลือกทำเฉพาะบางชิ้น (แอปทั้งแอปยังสว่าง) */
-let npTimer = 0;
 const dayText = ymd => { const [, m, d] = ymd.split('-').map(Number); return ` ${d} ${MONTH_SHORT[m - 1]}`.trim(); };
-/** งานที่กำลังจับเวลาอยู่ (หลายงาน = งานที่เริ่มล่าสุด) → การ์ดเครื่องเล่น: ปกวิชา · เวลาเดิน · พัก/ทำต่อ · เสร็จ */
-function nowPlaying() {
-  clearInterval(npTimer);
-  const t = S().tasks.filter(x => !x.deleted_at && x.status === 'doing').sort((a, b) => String(b.started_at).localeCompare(String(a.started_at)))[0];
-  if (!t) return '';
-  const s = subj(t.subject_id), plan = focusPlan(t), paused = !!t.paused_at;
-  const fill = h('i'), el = h('span'), left = h('span');
-  const upd = () => {
-    const sec = focusElapsed(t), over = sec > plan;
-    fill.style.width = `${Math.min(100, sec / plan * 100).toFixed(1)}%`;
-    el.textContent = durText(sec); left.textContent = over ? `เกิน ${durText(sec - plan)}` : `-${durText(plan - sec)}`;
-  };
-  upd();
-  const card = h('section.np.dg', { 'aria-label': 'งานที่กำลังทำ', style: { '--c': s.color || '#5B7CFA' } },
-    h('button.np-open', { onclick: () => openNotes(t.id), 'aria-label': `เปิดโน้ต ${fullTitle(t)}` },
-      h('span.np-art', { html: s.id ? subjIcon(s) : ic('notebook') }),
-      h('span.np-tx', h('small', paused ? 'พักอยู่' : 'กำลังทำ', nameOf(s) ? ` · ${nameOf(s)}` : ''), h('b', t.title))),
-    h('div.np-bar', { role: 'progressbar', 'aria-label': 'เวลาที่ทำไป', 'aria-valuemin': 0, 'aria-valuemax': Math.round(plan / 60), 'aria-valuenow': Math.min(Math.round(plan / 60), Math.round(focusElapsed(t) / 60)) }, fill),
-    h('div.np-times', el, left),
-    h('div.np-ctl',
-      h('button.np-btn', { onclick: () => openNotes(t.id), 'aria-label': 'เปิดโน้ตงานนี้', html: ic('notebook') }),
-      h('button.np-btn.big', { onclick: () => (paused ? resumeTask(t.id) : pauseTask(t.id)), 'aria-label': paused ? 'ทำต่อ' : 'พัก', html: ic(paused ? 'play' : 'pause') }),
-      h('button.np-btn', { onclick: () => finish(t.id), 'aria-label': `ทำเสร็จแล้ว ${fullTitle(t)}`, html: ic('check') })));
-  if (!paused) npTimer = setInterval(() => {
-    if (!card.isConnected) return clearInterval(npTimer);
-    if (!document.hidden && !isNoteMode()) upd();
-  }, 1000);
-  return card;
-}
 /* 0.57.38 ปฏิทินบานออกจากปุ่ม · เลือกวันแล้วป้าย "อีกกี่วัน" งอกจากขอบบน (ui/bloom.js) */
 const calBloom = createBloom({ flow: true, radius: 26, gap: 10 });
 let calParts = null;
@@ -828,7 +797,7 @@ function toggleCal() {
 /** มือถือ: ปฏิทินบานเสร็จแล้วยังจมอยู่หลังเมนูล่าง → เลื่อนขึ้นให้เห็นทั้งเดือน (แถวค้นหายังอยู่บนจอ) */
 function showCal() {
   const el = calParts?.host, nav = $('#nav'); if (!hs.cal || !el?.isConnected || !el.offsetWidth) return;
-  const n = nav.getBoundingClientRect(), floor = n.width > innerWidth / 2 && !nav.classList.contains('away') ? n.top : vh();
+  const n = nav.getBoundingClientRect(), mini = $('#mini.on'), floor = mini ? mini.getBoundingClientRect().top : n.width > innerWidth / 2 && !nav.classList.contains('away') ? n.top : vh();
   const need = el.getBoundingClientRect().bottom + 12 - floor, room = paneHome.querySelector('.srow').getBoundingClientRect().top - 64;
   if (need > 0 && room > 0) paneHome.scrollBy({ top: Math.min(need, room), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
