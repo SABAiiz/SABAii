@@ -5279,8 +5279,7 @@ body:has(#chat) .net-chip { bottom: auto; top: calc(112px + var(--safe-t)); }
 /* 0.99.30 แถบที่ไอโฟนดูดสีไปทาแถบเวลา (src/ui/topbar.js) · สูงต้องเกิน 10px · ปลายล่างจางเข้ากับหน้า */
 #topbar-tone { position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 2147483001; pointer-events: none; -webkit-mask: linear-gradient(#000 25%, transparent); mask: linear-gradient(#000 25%, transparent); }
 #topbar-tone.first { animation: tb-first .32s steps(1) both; } @keyframes tb-first { from { -webkit-mask: linear-gradient(transparent, transparent); mask: linear-gradient(transparent, transparent); } }
-/* 0.99.40 แอปเต็มจอ (/full/): เวลาของเครื่องเป็นตัวขาวเสมอ → ธีมสว่างมีเงาบาง ๆ หลังเวลา */
-html.full[data-theme="light"]:not(.booting)::after { content: ""; position: fixed; left: 0; right: 0; top: 0; height: calc(var(--safe-t) * 1.2); z-index: 2147482999; pointer-events: none; background: linear-gradient(rgba(11,27,77,.5), rgba(11,27,77,.34) 55%, rgba(11,27,77,0)); }
+/* 0.99.44 ธีมสว่างเต็มจอแบบธีมมืด ไม่มีเงาหลังเวลา (เจ้าของไม่เอาเงา/แถบสีใด ๆ ที่ขอบบน) */
 /* 0.99.43 เต็มจอ: iOS 26 อาจดูดสีจากกล่องที่ตรึงชิดขอบบนไปทาทับแถบเวลา → หน้าแอปไม่เป็น fixed (body สูงเท่าจอและไม่เลื่อน ตำแหน่งจึงเท่าเดิม) · ม่านตอนเลื่อนจางเข้า */
 html.full :is(#page, #sheet) { position: absolute; }
 html.full #page.under::before { animation: full-veil .25s ease both; } @keyframes full-veil { from { opacity: 0; } }

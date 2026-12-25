@@ -42,8 +42,7 @@ if (/[?&]from=landing/.test(location.search)) {
     if (p) { try { localStorage.setItem(KEY, p); } catch (e) {} }
     var v = pref(), dark = v === 'dark' || (v === 'auto' && !!mq && mq.matches), root = document.documentElement;
     root.dataset.theme = dark ? 'dark' : 'light';
-    var css = document.getElementById('dark-css'), bar = document.querySelector('meta[name="theme-color"]'), top = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
-    if (top) top.content = dark ? 'black-translucent' : 'default'; // 0.99.44 เต็มจอเฉพาะธีมมืด
+    var css = document.getElementById('dark-css'), bar = document.querySelector('meta[name="theme-color"]');
     if (css) css.media = dark ? 'all' : 'not all';
     if (bar) bar.content = splash ? '#FFFFFF' : dark ? '#0D1015' : '#FFFFFF';
     return v;
