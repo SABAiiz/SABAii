@@ -1,9 +1,9 @@
 // หน้า "ฉัน" (0.9 · ยกระดับ 26 พ.ย.) — หัววงรุ้ง + ชื่อไล่สี + วันต่อเนื่อง · การ์ดกรมท่า (วง 7 วัน · กราฟ · ค้าง/ใกล้ส่ง/ถึงสอบ แตะได้)
 //   · ตั้งค่า (ไอคอนสี · สลับโหมดปุ่มพูดในแถว) · ข้อมูลของฉัน · "เร็ว ๆ นี้" เป็นการ์ดเล็ก · ท้ายหน้า = รุ่น + เกี่ยวกับ
-import { h, ic, put, toast, popMenu, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe } from '../ui/kit.js';
+import { h, ic, emptyCard, put, toast, popMenu, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe } from '../ui/kit.js';
 import { isLive } from '../domain/tasks.js';
 import { SUBJECT_COLORS } from '../data/store.js';
-import { app, S, today, urlOf } from './shared.js';
+import { app, S, today, urlOf, visibleSubjects } from './shared.js';
 import { addTask } from './add.js';
 import { MODES, listenMode } from './listen.js';
 import { openOnboarding } from './onboard.js';
@@ -186,7 +186,7 @@ function privateTop(pref) {
       return h('button.me6-sj', { onclick: () => subjectNotes(g), 'aria-label': `${g.name} · ${g.items.length} โน้ต` },
         h('i' + (url ? '' : '.tx'), url ? { style: { backgroundImage: `url("${url}")` } } : {}, url ? '' : h('span', c.a.text.slice(0, 90))),
         h('span', h('em', { style: { background: g.color } }), h('b', g.name), h('small', `${g.items.length} โน้ต`)));
-    })) : h('div.me4-empty', h('b', 'ยังไม่มีโน้ต'), h('small', 'ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้ แยกตามวิชา')))];
+    })) : emptyCard('ยังไม่มีโน้ต', visibleSubjects(), [['camera', 'ถ่ายรูป', () => addTask('camera')], ['edit', 'พิมพ์', () => addTask('text')]]))];
 }
 
 /** #/me/edit แก้โปรไฟล์ = รูป (avatar.js) + ชื่อเล่น + ชั้นเรียน */

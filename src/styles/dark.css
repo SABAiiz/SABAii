@@ -3037,7 +3037,6 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .wl-how summary { color: var(--blue-f); }
 .wl-steps { color: var(--text-f); }
 .wl-off { background: none; border: 0; color: var(--text-2-f); text-decoration: underline; }
-#page:has(.kl-wrap.kp) { background: #0D1015; }
 #page .kl-wrap.kp .kp-note { background: #1C1F24; }
 .kl-wrap.kp .kp-note .kl-ntitle { color: #EBEDEF; }
 .kp-ntext { color: #ABACAF; }
@@ -3232,7 +3231,7 @@ body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-s
 .rm-sent, .rm-mtx small.on { color: #72C898; }
 .rm-rolehelp { color: #85B3FE; }
 .rm-memgo { color: inherit; }
-html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)) body { background: #0D1015; }
+html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0)), html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0)) body { background: #0D1015; }
 .kl-wrap.kb .kl-head { background: #0D1015; }
 .hb-cover { background: #2F3338; }
 .hb-slide { background-size: cover; background-position: center; }
@@ -3481,6 +3480,15 @@ body.note-mode.focus-on #sheet.detail::before { background: linear-gradient(var(
 .nw-acts button { background: #2F3338; color: #85B3FE; }
 .nw-acts button:first-child { background: #0A6CF1; color: #fff; }
 .nw-try { color: #B5B6B8; }
+.hb-slide::before { background: linear-gradient(180deg, rgba(235,236,238,0), rgba(0,0,0,0.82)); }
+.hb-ct { text-shadow: none; }
+.kp-tt { color: var(--kl-ink-f); }
+.kp-top.st { background: #0D1015; box-shadow: 0 1px 0 rgba(235,236,238,0.13); }
+.kp-top.st :is(.kp-back, .kp-edit) { background: #1C1F24; box-shadow: none; }
+.me6-card, .me6-stat, .me6-stat:active { box-shadow: var(--card-shadow-s); }
+.me6-pen, .me6-pen:active { background: #292D32; box-shadow: none; }
+.me6-sj > i.tx { box-shadow: var(--card-shadow-s); }
+#me-set, #me-set:active { background: #1C1F24; box-shadow: var(--card-shadow-s); }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3664,6 +3672,8 @@ body.note-mode #sheet:has(.empty-note):not(.full) { background: #282B31; } body.
 body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.seg3.slim::before { background: rgba(255,255,255,.2); box-shadow: none; }
 /* ---- 0.99.33 การ์ดตอนยังไม่มีงาน · ขีดใต้แท็บคลัง ---- */
 .nw-acts button { background: #45484E; color: #A9CBFF; } .nw-acts button:first-child { background: #0A6CF1; color: #fff; } .nw-try { color: #B2B4B6; } .kl-tabs button[aria-pressed="true"]::after { background: #E8EAEC; }
+/* ---- 0.99.34 ---- */
+.hb-slide::before { background: linear-gradient(180deg, rgba(8,12,30,0), rgba(8,12,30,.78)); } .kp-top.st { background: #16191E; box-shadow: 0 1px 0 rgba(255,255,255,.1); } .kp-top.st :is(.kp-back, .kp-edit) { background: #25292E; } .me6-pen, .me6-pen:active { background: #3B3E44; }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "สร้างธีมมืดอีกอัน เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด" · รูปแบบเหมือนธีมสว่าง: ไล่สีบนหัวหน้า การ์ดลอยด้วยเงา กล่องพาสเทล

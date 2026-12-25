@@ -905,7 +905,7 @@ export function pullToRefresh(el, { when, run }) {
   el.addEventListener('touchcancel', () => { y0 = null; if (!busyNow) set(0); });
 }
 
-/** 0.99.33 การ์ดตอนยังไม่มีงาน ใช้ชิ้นเดียวกันทั้งหน้าแรกและคลัง: ป้ายวิชาของนักเรียนเอง · ข้อความเดียว · ปุ่มหลัก (ปุ่มที่สองสีอ่อน) · งานตัวอย่างเป็นลิงก์ */
+/** 0.99.33 การ์ดตอนยังไม่มีงาน ใช้ชิ้นเดียวกันทั้งหน้าแรก คลัง และโน้ตในหน้าฉัน: ป้ายวิชาของนักเรียนเอง · ข้อความเดียว · ปุ่มหลัก (ปุ่มที่สองสีอ่อน) · งานตัวอย่างเป็นลิงก์ */
 export const emptyCard = (title, subjects, acts, sample) => h('div.nw', subjects.length ? h('div.nw-fan', { 'aria-hidden': 'true' }, subjects.slice(0, 3).map(s => badge(s))) : '', h('b', title),
   h('div.nw-acts', acts.map(([icon, label, go]) => h('button', { type: 'button', onclick: go }, h('span', { html: ic(icon) }), label))),
-  h('button.nw-try', { type: 'button', onclick: sample }, 'ลองงานตัวอย่าง'));
+  sample ? h('button.nw-try', { type: 'button', onclick: sample }, 'ลองงานตัวอย่าง') : '');

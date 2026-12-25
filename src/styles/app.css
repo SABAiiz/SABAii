@@ -7402,7 +7402,6 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 
 /* ── 0.61 ยกระดับทั้งแอป (เจ้าของ: "ยกระดับทุกหน้า") · ไม่เปลี่ยนโครง ไม่ปรับสีรูป ── */
 /* หน้างาน = หน้าพินของบอร์ดคลัง: พื้นม่วงอ่อนเดียวกัน · งานไม่มีรูปเป็นการ์ดโน้ตขาวตัวโต (แทนกระดาษเส้น+เทป) · งานวิชาเดียวกันเป็นพินแบบคลัง */
-#page:has(.kl-wrap.kp) { background: #F3F0FB; }
 .kl-wrap.kp .kp-hero { margin-top: -58px; }
 .kl-wrap.kp .kp-photos { border-radius: 28px; }
 #page .kl-wrap.kp .kp-note { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 340px; padding: 84px 26px 34px; border-radius: 28px; background: #fff; text-align: left; }
@@ -7793,7 +7792,7 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .rm-memgo { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; text-align: left; color: inherit; }
 
 /* ===== 0.68.1 หัวทุกหน้าและแถบหลังเมนูซ้าย = สีเดียวกับพื้นหน้านั้น (เจ้าของวงหัวตั้งค่า: "แก้ให้หมด นี่คือคำสั่ง") ===== */
-html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)), html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0, .kl-wrap.kp)) body { background: #F3F0FB; }
+html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0)), html:has(#page:not([hidden]) > :is(.rm-cover.rm2, .rm-join0)) body { background: #F3F0FB; }
 .kl-wrap.kb .kl-head { background: #EEF3FC; }
 
 /* ================= 0.70 คลัง = ศูนย์กลาง: ปกใหญ่ + ประตูแหล่ง + แถวละแหล่ง (mockups/sabaii-klang-center.jpg) ================= */
@@ -8318,3 +8317,19 @@ body.has-mini .bk-go { bottom: calc(160px + var(--safe-b)); } body.has-mini .net
 .nw-acts span { display: grid; } .nw-acts svg { width: 20px; height: 20px; } .nw-acts button:active { scale: .97; } .nw-try { min-height: 48px; padding: 0 16px; font: 600 15px/1.4 var(--disp); color: #55617F; }
 @media (prefers-reduced-motion: reduce) { .nw-acts button { transition: none; } }
 .pane-home .search > span { display: grid; place-items: center; line-height: 0; }
+
+/* ================= 0.99.34 เก็บรายละเอียด 5 จุด ================= */
+/* คลัง: ชื่อปกอยู่ล่างซ้ายบนเงาไล่ อ่านออกทุกรูป ไม่ทับหน้าคน · แถว "ล่าสุด/จากห้อง" ชิดแนวเดียวกับการ์ดอื่น */
+.hb-slide::before { content: ""; position: absolute; inset: 35% 0 0; background: linear-gradient(180deg, rgba(8,12,30,0), rgba(8,12,30,.78)); }
+.hb-ct { top: auto; bottom: 22px; left: 24px; right: 24px; transform: none; text-align: left; text-shadow: none; } .hb-ct small { font-size: 15px; opacity: .9; }
+.hb-rh { padding: 10px 8px 10px 12px; } .hb-strip { margin: 0 8px; border-radius: 22px; }
+/* หน้างาน: แถบบนตอนเลื่อนพ้นรูป */
+.kp-tt { flex: 1; min-width: 0; padding: 0 10px; font: 700 16px/1.4 var(--disp); color: var(--kl-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .18s; }
+.kp-top { transition: background-color .18s; } .kp-top.st { background: #EEF3FC; box-shadow: 0 1px 0 rgba(11,27,77,.1); } .kp-top.st .kp-tt { opacity: 1; } .kp-top.st :is(.kp-back, .kp-edit) { background: #fff; box-shadow: none; }
+.kl-wrap.kp .kl-board { margin: 8px 0 0; }
+/* หน้าฉัน: การ์ดเงานุ่มแบบเดียวกับหน้าอื่น (เดิมเส้นเทาหนา) · โน้ตตัวหนังสือขึ้นบรรทัดตามที่พิมพ์ */
+.me6-card, .me6-stat, .me6-stat:active { box-shadow: var(--card-shadow); } .me6-stat { border-radius: 20px; } .me6-pen, .me6-pen:active { background: #F1F4FA; box-shadow: none; }
+.me6-sj > i.tx { box-shadow: var(--card-shadow); } .me6-sj > i.tx span { white-space: pre-line; } .me4-sec + .nw { margin-top: 0; padding-bottom: 20px; }
+/* สมุด · หน้าวิชา: ป้ายวิชาทึบแบบหน้าแรก */
+.nb-card > .badge { position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 14px; } .nb-hit > .badge { width: 42px; height: 42px; } .sv-hero > .badge { width: 58px; height: 58px; border-radius: 18px; }
+#me-set, #me-set:active { background: #fff; box-shadow: var(--card-shadow); } .kp-subj .badge { width: 22px; height: 22px; border-radius: 7px; }
