@@ -8310,5 +8310,6 @@ body.has-mini .bk-go { bottom: calc(160px + var(--safe-b)); } body.has-mini .net
 }
 @media (prefers-reduced-motion: reduce) { #mini, .mn-bar i, .mn-btn { transition: none; } }
 
-/* 0.99.33 ยังไม่มีข้อมูล = บรรทัดเดียวจาง ๆ */
-.blank { padding: 56px 0; text-align: center; font: 500 15px/1.5 var(--disp); color: #5F6B88; }
+/* 0.99.33 ยังไม่มีงาน = แถวเพิ่มงานแถวเดียว ขนาดเท่าแถวงานจริง */
+.addrow { width: 100%; min-height: 66px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 22px; background: #fff; box-shadow: var(--card-shadow); font: 600 16px/1.4 var(--disp); color: var(--ink); text-align: left; } .addrow:active { background: #F6F8FC; }
+.addrow span { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: #E7F0FE; color: #0A5BD0; } .addrow svg { width: 22px; height: 22px; } .kl-wrap .addrow { margin-top: 12px; }

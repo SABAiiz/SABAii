@@ -4,7 +4,7 @@
 //                        แผ่นเหลือการ์ดงาน: เพิ่มโน้ต รูป/ข้อความ/เสียง + ทำเลย (จับเวลา) → เสร็จแล้ว
 //   0.42 ดึงลง = "กำแพงโน้ต" แบบบอร์ด Pinterest (เจ้าของ: "จากที่เป็นโน้ตเดียวแล้วเลื่อน ลองทำสไตล์คล้าย pinterest")
 //        โน้ตทุกงานเรียง 2 คอลัมน์สูงไม่เท่ากันตามรูปจริง · กรองตามวิชา · แตะโน้ต = เปิดหน้างานนั้น (หน้าเดิม) · ย้อนกลับ = กลับกำแพง
-import { h, ic, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen, swipeRow, rowSwiping } from '../ui/kit.js';
+import { h, ic, addRow, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen, swipeRow, rowSwiping } from '../ui/kit.js';
 import { createBloom, bloomParts } from '../ui/bloom.js';
 import { daysBetween, awayText, monthGrid, MONTH_LONG, MONTH_SHORT, beYear } from '../domain/dates.js';
 import { focusElapsed, focusPlan, durText, isExpired } from '../domain/tasks.js';
@@ -773,10 +773,9 @@ function renderHome() {
       h('label.search', h('span', { html: ic('search') }), input),
       h('button.chip.cal-btn', { type: 'button', 'aria-expanded': String(hs.cal), 'aria-label': `ปฏิทินวันส่ง: ${hs.day ? dayText(hs.day) : 'ทั้งหมด'}`, onclick: toggleCal, html: ic('cal') + `<span>${hs.day ? dayText(hs.day) : 'ทั้งหมด'}</span>` })),
     hs.cal || calBloom.live ? dueCal(open, td) : '',
-    empty && focus ? h('p.blank', S().tasks.some(t => !t.deleted_at) ? 'ไม่มีงานค้าง' : 'ยังไม่มีงาน') : // 0.99.33 ว่าง = ว่างจริง ๆ (เจ้าของ: "แค่แบบเอาหน้าว่างๆ") ไม่มีหัวข้อ ปุ่ม ตัวอย่าง
-      h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), gone ? h('button.sec-late', { type: 'button', onclick: () => { app.klTab = 'late'; location.hash = '#/tasks'; } }, `เลยกำหนด ${gone} งาน`) : h('span', !focus && list.length ? `${list.length} งาน` : '')),
+    h('div.sec', h('h2', hs.day ? `ส่ง ${dayText(hs.day)}` : !focus ? 'ผลการค้นหา' : 'ใกล้ส่ง'), gone ? h('button.sec-late', { type: 'button', onclick: () => { app.klTab = 'late'; location.hash = '#/tasks'; } }, `เลยกำหนด ${gone} งาน`) : h('span', !focus && list.length ? `${list.length} งาน` : '')),
     shown.length ? h('ul.tlist', { 'data-fbox': 'tl' }, shown.map((t, i) => taskRow(t, i)))
-      : empty && focus ? ''
+      : empty && focus ? addRow(() => addTask('text'))
       : h('div.empty-note', focus ? 'ไม่มีงานใกล้ส่ง' : hs.day && !q ? 'วันนี้ไม่มีงานต้องส่ง' : 'ไม่พบงานที่ตรงกับที่ค้นหา'),
   );
   bindCal(open, td);

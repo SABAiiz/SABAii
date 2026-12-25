@@ -45,7 +45,7 @@ const fieldOf = (p, sel) => p.locator(sel).evaluate(el => el.value);
   const pressed = () => page.locator('.qchip[aria-pressed="true"]').allTextContents();
 
   // หน้าแรกว่าง
-  check('หน้าแรกว่าง: เหลือแค่ "ยังไม่มีงาน"', await page.locator('.pane-home .blank').textContent() === 'ยังไม่มีงาน' && await page.locator('.pane-home .btn').count() === 0);
+  check('หน้าแรกว่าง: มีแถว "เพิ่มงาน" แถวเดียว', await page.locator('.pane-home .addrow').count() === 1 && await page.locator('.pane-home .btn').count() === 0);
   check('ปุ่มเพิ่มงานครบ 4 แบบตามภาพวาด', (await page.locator('.tile b').allTextContents()).join(',') === 'พูด,แนบรูป,พิมพ์,ถ่ายรูป');
   await shot('01-home-empty');
 
