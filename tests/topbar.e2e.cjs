@@ -45,7 +45,7 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
     }
     await ctx.close();
   }
-  // 0.99.30 ไอโฟน: แถบที่ให้ iOS ดูดสี ต้องตรงกับพิกเซลของหน้าที่อยู่ใต้มัน และเป็นชิ้นใหม่ทุกครั้งที่เปลี่ยนสี
+  // 0.99.42 ไอโฟน: แถบที่ให้ iOS ดูดสี ใส่ครั้งเดียวแล้วต้องนิ่ง เปลี่ยนเฉพาะตอนสลับธีม
   await Promise.all(['dark', 'light'].map(async theme => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 797 }, hasTouch: true, isMobile: true, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
     await ctx.route('http://sabaii.test/**', r => {
@@ -56,31 +56,21 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
     await ctx.addInitScript(t => { localStorage.setItem('sabaii.theme', t); Object.defineProperty(navigator, 'standalone', { value: true }); Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 }); }, theme);
     const p = await ctx.newPage(), errors = []; p.on('pageerror', e => errors.push(e.message));
     await p.goto('http://sabaii.test/#/home'); await p.waitForSelector('.tiles'); await wait(1500); await p.locator('#ob-skip').click().catch(() => {}); await wait(900);
-    const same = async name => {
-      await wait(1300);
-      const s = await p.evaluate(() => { const e = document.querySelectorAll('#topbar-tone'), r = e[0]?.getBoundingClientRect(); return { n: e.length, c: e[0] && getComputedStyle(e[0]).backgroundColor, h: r?.height, w: r?.width, meta: document.querySelector('meta[name="theme-color"]').content }; });
-      await p.evaluate(() => { document.getElementById('topbar-tone').style.visibility = 'hidden'; });
-      const shot = (await p.screenshot({ clip: { x: 0, y: 3, width: 390, height: 3 } })).toString('base64');
-      await p.evaluate(() => { document.getElementById('topbar-tone').style.visibility = ''; });
-      const q = await p.evaluate(async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 390; c.height = 3; x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, 390, 3).data, m = [0, 0, 0, 0]; for (let k = 0; k < d.length; k++) m[k % 4] += d[k] / 1170; return m.slice(0, 3).map(Math.round); }, shot);
-      const n = s.c.match(/\d+/g).map(Number);
-      check(`${theme} ${name}: แถบตรงกับหน้า`, s.n === 1 && s.h === 12 && s.w === 390 && s.meta === s.c && q.every((v, i) => Math.abs(v - n[i]) <= 8) , `แถบ ${n} หน้า ${q}`);
-    };
-    await p.evaluate(() => { window.__gap = 0; const f = () => { if (!document.getElementById('topbar-tone')) window.__gap++; requestAnimationFrame(f); }; f(); });
-    for (const r of ['home', 'tasks', 'room', 'me']) { await p.evaluate(x => { location.hash = '#/' + x; }, r); if (r === 'tasks') await p.locator('.hb-cover').dispatchEvent('pointerdown'); /* หยุดปกเลื่อนเอง */ await same('#/' + r); }
-    // 0.99.39 ปกห้องเป็นรูป + สลับเมนูไปมา: แถบใช้สีหน้า ไม่ใช่สีเฉลี่ยของรูป · ธีมมืดไม่เปลี่ยนสีเลย
+    // 0.99.42 แถบชิ้นเดียว สีเดียว ไม่ว่าทำอะไร: จับทุกครั้งที่มีการใส่/ถอดแถบ หรือแก้ theme-color
+    await p.evaluate(() => { window.__chg = []; window.__one = document.getElementById('topbar-tone'); new MutationObserver(l => l.forEach(m => [...m.addedNodes, ...m.removedNodes].forEach(n => n.id === 'topbar-tone' && window.__chg.push(n.dataset.c)))).observe(document.documentElement, { childList: true }); new MutationObserver(() => window.__chg.push('meta')).observe(document.querySelector('meta[name="theme-color"]'), { attributes: true }); });
+    const same = async name => { await wait(500); const o = await p.evaluate(() => { const e = window.__one; return { live: e.isConnected, c: getComputedStyle(e).backgroundColor, chg: window.__chg.join() }; });
+      check(`${theme} ${name}: แถบชิ้นเดิม สีเดิม`, o.live && !o.chg && o.c === (theme === 'dark' ? 'rgb(13, 16, 21)' : 'rgb(255, 255, 255)'), JSON.stringify(o)); };
+    for (const r of ['home', 'tasks', 'room', 'me']) { await p.evaluate(x => { location.hash = '#/' + x; }, r); await same('#/' + r); }
+    // 0.99.39 ปกห้องเป็นรูป + สลับเมนูไปมา: แถบใช้สีหน้า ไม่ใช่สีเฉลี่ยของรูป
     await p.evaluate(() => { location.hash = '#/room'; }); await wait(1200);
     await p.evaluate(() => { const d = document.createElement('div'); d.className = 'rm-cover rm2'; d.innerHTML = '<div class="rm2-ph has"><img src="assets/klang/cover-class.jpg" alt=""></div>'; const pg = document.getElementById('page'); pg.prepend(d); d.style.marginTop = -d.getBoundingClientRect().top + 'px'; });
     await same('ห้องมีรูปปก'); if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}-room.png` });
-    await p.evaluate(() => { window.__tones = new Set(); const f = () => { for (const e of document.querySelectorAll('#topbar-tone')) window.__tones.add(e.style.backgroundColor); requestAnimationFrame(f); }; f(); });
     for (const r of ['tasks', 'home', 'tasks', 'room', 'me']) { await p.locator(`#nav a[data-r="${r}"]`).tap(); await wait(600); if (r === 'tasks' && process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}-tasks.png` }); }
-    const tones = await p.evaluate(() => [...window.__tones]); check(`${theme} สลับเมนู: แถบไม่ใช้สีรูป`, theme === 'dark' ? tones.length === 1 : tones.every(c => Math.min(...c.match(/\d+/g).map(Number)) > 230), tones.join(' '));
-    await p.evaluate(() => { window.__old = document.getElementById('topbar-tone'); document.body.append(Object.assign(document.createElement('div'), { id: 'x-veil', style: 'position:fixed;inset:0;z-index:999;background:rgba(200,30,30,.6)' })); });
-    await same('ม่านสีทับทั้งจอ'); check(`${theme}: เปลี่ยนสี = ชิ้นใหม่`, await p.evaluate(() => window.__old !== document.getElementById('topbar-tone') && !window.__old.isConnected));
-    await p.evaluate(() => { document.getElementById('x-veil').remove(); }); await same('ม่านหาย');
+    await same('สลับเมนู'); await p.evaluate(() => { location.hash = '#/tasks'; }); await wait(600); await p.evaluate(() => { document.getElementById('page').scrollTop = 400; }); await same('เลื่อนหน้าคลัง');
+    await p.evaluate(() => { document.body.append(Object.assign(document.createElement('div'), { id: 'x-veil', style: 'position:fixed;inset:0;z-index:999;background:rgba(200,30,30,.6)' })); }); await same('ม่านสีทับทั้งจอ'); await p.evaluate(() => { document.getElementById('x-veil').remove(); });
     await p.evaluate(async () => { const st = window.__sabaii; await st.addTasks([{ title: 'งานสี', type: 'homework', due_date: '2020-01-01' }]); window.__ui.openNotes(st.state.tasks.find(t => t.title === 'งานสี').id); }); await same('หน้าโน้ตของงาน');
     if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}.png` });
-    // 0.99.36 งานวิชาไทย (แดง) + รูปกระดาษเทา: แถบ = แถวบนของรูป · พื้นใต้รูปไม่ใช่สีวิชา · เลื่อนในรูปแล้วสีไม่เปลี่ยน
+    // 0.99.36 งานวิชาไทย (แดง) + รูปกระดาษเทา: พื้นใต้รูปไม่ใช่สีวิชา · แถบไม่เปลี่ยน
     await p.evaluate(async () => {
       const c = document.createElement('canvas'); c.width = 900; c.height = 1200; const x = c.getContext('2d');
       const g = x.createLinearGradient(0, 0, 900, 0); g.addColorStop(0, '#97a2ab'); g.addColorStop(1, '#a9b2ba'); x.fillStyle = g; x.fillRect(0, 0, 900, 1200);
@@ -92,14 +82,12 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
     const cdp = await ctx.newCDPSession(p), touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] });
     const b0 = await p.locator('.pane-note .fctl button').first().boundingBox(); await touch('touchStart', b0.y + 20); for (let i = 1; i <= 14; i++) { await touch('touchMove', b0.y + 20 - (b0.y + 16) * i / 14); await wait(16); } await touch('touchEnd'); await wait(700);
     await same('หน้างานมีรูปชีท');
-    const tint = () => p.evaluate(() => getComputedStyle(document.getElementById('topbar-tone')).backgroundColor), spread = c => { const n = c.match(/\d+/g).map(Number); return Math.max(...n) - Math.min(...n); };
     if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}-sheet.png` });
-    const c0 = await tint(), fsc = await p.evaluate(() => document.getElementById('sheet').style.getPropertyValue('--fsc'));
-    check(`${theme} ชีทกระดาษ: แถบกับพื้นไม่ติดสีวิชา`, await p.evaluate(() => window.__ui.homeState().detail) && spread(c0) < 40 && spread(fsc) < 40, `${c0} · พื้น ${fsc}`);
-    await p.locator('.pane-note .fpane').evaluate(e => { e.scrollTop = 60; }); await wait(700); check(`${theme} เลื่อนในรูป: สีแถบคงเดิม`, await tint() === c0, await tint());
-    await p.evaluate(t => window.sabaiiTheme.apply(t), theme === 'dark' ? 'light' : 'dark'); await p.evaluate(() => { location.hash = '#/me'; }); await same('สลับธีม');
-    if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}-me.png` });
-    check(`${theme}: ไม่มีเฟรมที่แถบหาย`, await p.evaluate(() => window.__gap) === 0);
+    const fsc = await p.evaluate(() => document.getElementById('sheet').style.getPropertyValue('--fsc')), n = (fsc.match(/\d+/g) || [0, 255]).map(Number);
+    check(`${theme} ชีทกระดาษ: พื้นไม่ติดสีวิชา`, await p.evaluate(() => window.__ui.homeState().detail) && Math.max(...n) - Math.min(...n) < 40, fsc);
+    await p.locator('.pane-note .fpane').evaluate(e => { e.scrollTop = 60; }); await same('เลื่อนในรูป'); await p.evaluate(() => { location.hash = '#/me'; }); await same('ออกจากงานที่มีรูป');
+    await p.evaluate(t => window.sabaiiTheme.apply(t), theme === 'dark' ? 'light' : 'dark'); await wait(500);
+    check(`${theme} สลับธีม: เปลี่ยนครั้งเดียว ไม่มีช่วงที่แถบหาย`, await p.evaluate(() => { const e = document.querySelectorAll('#topbar-tone'); return e.length === 1 && e[0] !== window.__one && window.__chg.filter(c => c !== 'meta').length === 2 && e[0].dataset.c === document.querySelector('meta[name="theme-color"]').content; }), await p.evaluate(() => window.__chg.join()));
     check(`${theme}: ไม่มี error`, !errors.length, errors.join()); await ctx.close();
   }));
   await browser.close(); console.log(bad ? `\nตก ${bad} ข้อ` : '\nผ่านทั้งหมด'); process.exit(bad ? 1 : 0);
