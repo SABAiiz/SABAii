@@ -109,7 +109,7 @@ test('0.99.4 the task count of a calendar day sits on the corner: it never pushe
   assert.match(css, /\.cal-d \.cal-n \{ position: absolute;/); assert.doesNotMatch(css, /\.cal-d\.has \{/); assert.match(js, /n > 9 \? '9\+' : String\(n\)/);
 });
 
-// 0.99.15 ธีมมืด = ดำสนิท (แทนกรมท่า)
+// 0.99.17 ธีมมืด = ดำสนิท (แทนกรมท่า)
 test('the dark theme is true black: cards lifted a step, no navy surface left over, one theme file only', () => {
   const css = buildSoft(); assert.match(css, /\.rs-list \{ background: #171719/); assert.equal(css.match(/#(?:121624|252A38|373D4C)\b/g), null);
   assert.match(readFileSync('src/arrive.js', 'utf8'), /dark \? '#000000'/); assert.ok(!readFileSync('sw.js', 'utf8').includes('black.css'));
