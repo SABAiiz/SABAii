@@ -420,6 +420,7 @@ html.arrive body::after { background: #1C1F24; }
 .boot-home .tile { box-shadow: none; }
 .boot-home .search { box-shadow: none; }
 .boot-home .trow { box-shadow: none; }
+.lg-card .lg-stack img { background-size: cover; background-position: center; }
 .pane-home .go { background: #1C1F24; box-shadow: inset 0 0 0 1.5px #2D3136; }
 .pane-home .go i { border-left: 10px solid var(--ink-s); border-top: 6.5px solid transparent; border-bottom: 6.5px solid transparent; }
 .pane-home .go.doing { background: var(--blue-light-b); color: var(--blue-f); box-shadow: none; }
@@ -639,12 +640,9 @@ html.arrive body::after { background: #1C1F24; }
 .accsync .dot.busy { background: var(--blue-b); }
 .accsync .dot.warn { background: #F4A340; }
 .list-btn.dangertext .lk { color: var(--error-f); }
-#login { background: #1C1F24; color: var(--ink-f); }
+#login { background: #292D32; color: var(--ink-f); }
+.lg-stack img { border: 5px solid #1C1F24; background: var(--surface-b); box-shadow: 0 16px 28px -14px rgba(0,0,0,0.45); }
 .lg-sub { color: var(--text-2-f); }
-.lg-say { background: #292D32; }
-.lg-say span { border-right: 2px solid var(--blue-s); }
-.lg-row + .lg-row { border-top: 1px solid #2D3136; }
-.lg-row small { color: var(--text-2-f); }
 .lg-btn { border: 0; background: var(--ink-b); color: #fff; box-shadow: 0 10px 22px -12px rgba(0,0,0,0.6); }
 .lg-btn:hover { background: #404349; }
 .lg-btn:focus-visible { outline: 2.5px solid var(--blue-s); }
@@ -655,6 +653,9 @@ html.arrive body::after { background: #1C1F24; }
 .lg-btn.alt { background: #1C1F24; color: var(--ink-f); box-shadow: inset 0 0 0 1.5px #2D3136; }
 .lg-btn.alt:hover { background: #292D32; }
 .lg-btn.alt .lg-ic { background: transparent; }
+@media (min-width: 600px) {
+.lg-card { background: #1C1F24; box-shadow: 0 1px 2px rgba(0,0,0,0.045), 0 24px 48px -28px rgba(0,0,0,0.27); }
+}
 .lg-in { border: 1.5px solid #2D3136; background: #1C1F24; color: var(--ink-f); }
 .lg-in:focus { outline: none; border-color: var(--ink-s); }
 .lg-note { color: var(--text-2-f); }
