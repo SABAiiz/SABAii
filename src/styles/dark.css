@@ -3450,6 +3450,13 @@ html body.note-mode #note-ui#note-ui :is(#note-back, #note-lib, #note-share, #no
 .rm-group > * + *::after { background: #393C42; }
 .rm-group .row .rm-ndot { box-shadow: none; }
 .rm-group .rm-tick { border-width: 1.5px; }
+body .rm-lanes.seg3.slim { background: #2F3338; box-shadow: none; --seg-on-b: #1C1F24; --seg-on-f: #fff; --seg-on-s: #1C1F24; --seg-on-l: #fff; --seg-on: var(--seg-on-b); }
+body .rm-lanes.seg3.slim::before { background: #1C1F24; box-shadow: 0 1px 3px rgba(0,0,0,0.126); }
+body .rm-lanes.seg3.slim button { color: #AEAFB1; }
+body .rm-lanes.seg3.slim button[aria-selected="true"] { color: var(--ink-f); }
+body .rm-lanes.seg3.slim button::after { background: none; }
+body .rm-lanes.seg3.slim button sup, body .rm-lanes.seg3.slim button[aria-selected="true"] sup { background: none; color: #AEAFB1; }
+.rm-findbtn { color: #AEAFB1; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3629,6 +3636,8 @@ body.note-mode #sheet:has(.empty-note):not(.full) { background: #282B31; } body.
 .ned-pen:first-of-type i, .ned-kb + .ned-pen i { background: #F4F5F8; } .ned-pen:nth-of-type(3) i { background: #6FB0FF; } .ned-pen:nth-of-type(4) i { background: #FF8A95; } .ned-pen:nth-of-type(5) i { background: #4ADE94; } .sk-ins-tpl b, .sk-ins-tabs button { color: #F3F5F7; } .sk-ins-tpl small, .sk-ins-tip { color: #C8CACC; }
 /* ---- 0.90 ---- */
 .cal-d .cal-n { background: #0A6CF1; color: #fff; } .cal-d .cal-n.late { background: #D2352B; color: #fff; } .cal-d[aria-pressed="true"] .cal-n { background: #fff; color: #0A4FB8; } .cal-d[aria-pressed="true"] .cal-n.late { background: #fff; color: #B3261E; } .grab i { background: #A3A9B8; } .grab:hover i { background: #fff; } body:not(.note-mode) .grab i { background: #E7E8EA; } body:not(.note-mode) .grab:hover i { background: #fff; }
+/* ---- 0.99.18 แถบสถานะงานของห้อง: เม็ดที่เลือกต้องสว่างกว่าราง ---- */
+body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.seg3.slim::before { background: rgba(255,255,255,.2); box-shadow: none; }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "สร้างธีมมืดอีกอัน เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด" · รูปแบบเหมือนธีมสว่าง: ไล่สีบนหัวหน้า การ์ดลอยด้วยเงา กล่องพาสเทล

@@ -1,4 +1,4 @@
-// 0.99.18 นับถอยหลังบนหน้าฉัน: เลือกเอง > สอบที่ใกล้ที่สุด
+// 0.99.19 นับถอยหลังบนหน้าฉัน: เลือกเอง > สอบที่ใกล้ที่สุด
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

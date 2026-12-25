@@ -397,10 +397,14 @@ function laneSwap() {
   const age = Date.now() - (rm.laneAt || 0);
   return age < LANE_MS && !matchMedia('(prefers-reduced-motion: reduce)').matches ? { cls: '.swap', style: { '--lane-d': -age + 'ms' }, age } : { cls: '', style: null };
 }
-function laneBar(lanes, by) {
+/** 0.99.18 แถวเดียว: แถบสถานะเม็ดเล็ก + ปุ่มแว่นขยาย (กด = ช่องค้นหากับชิปวิชากางใต้แถว · กดปิด = ล้างตัวกรอง) */
+const finding = () => !!(rm.find || rm.q || rm.subj);
+function laneBar(lanes, by, v) {
   const sw = laneSwap(), from = lanes.findIndex(([k]) => k === rm.laneFrom);
-  return h('div.rm-lanes.seg3' + (sw.cls && from >= 0 ? '.slide' : ''), { role: 'tablist', 'aria-label': 'สถานะงาน', style: sw.style && from >= 0 ? { ...sw.style, '--lane-from': from } : null },
-    lanes.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { if (rm.lane !== k) { rm.lane = k; rerender(); } } }, label, h('sup', odo(`ln-${rm.view.room.id}-${k}`, by[k].length)))));
+  const on = finding(), bar = h('div.rm-lanes.seg3.slim' + (sw.cls && from >= 0 ? '.slide' : ''), { role: 'tablist', 'aria-label': 'สถานะงาน', style: sw.style && from >= 0 ? { ...sw.style, '--lane-from': from } : null },
+    lanes.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { if (rm.lane !== k) { rm.lane = k; rerender(); } } }, label, by[k].length ? h('sup', odo(`ln-${rm.view.room.id}-${k}`, by[k].length)) : '')));
+  return h('div.rm-bar', bar, canFind(v) ? h('button.rm-findbtn', { type: 'button', 'aria-expanded': String(on), 'aria-label': on ? 'ปิดค้นหาและแสดงงานทุกวิชา' : 'ค้นหางานหรือเลือกวิชา', html: ic(on ? 'close' : 'search'),
+    onclick: () => { clearTimeout(findT); rm.find = !on; if (on) rm.q = rm.subj = ''; rerender(); } }) : '');
 }
 /** ต้องทำ/กำลังทำ: แบ่งตามวันส่ง (รอยืนยัน · เลยกำหนด · วันนี้ · พรุ่งนี้ · 7 วันนี้ · หลังจากนั้น · ไม่มีกำหนด · ซ่อนแล้ว) อ่านไล่ลงมาแล้วรู้เลยว่าอะไรด่วน */
 function grouped(list) {
@@ -803,8 +807,8 @@ export function roomView(root, arg) {
     tab === 'feed' ? feedTab(v)
       : tab === 'people' ? peopleTab(v)
       : tab === 'files' ? filesTab(v)
-      : [findBar(v),
-        laneBar(LANES, by),
+      : [laneBar(LANES, by, v),
+        finding() ? findBar(v) : '',
         lane.length ? h('div.rm-cards' + laneSwap().cls, { style: laneSwap().style }, rm.lane === 'done' ? h('div.rm-group', lane.map(c => card(c, false))) : grouped(lane))
           : fil ? h('div.rm-empty', h('b', 'ไม่เจองานที่ค้นหา'), h('small', 'ลองคำอื่น หรือแตะ "ทุกวิชา"'))
           : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? 'ไม่มีงานค้างแล้ว' : 'ยังไม่มีการ์ดของห้อง') : rm.lane === 'doing' ? 'ยังไม่ได้เริ่มทำงานไหน' : 'ยังไม่มีงานที่เสร็จ'),
@@ -818,9 +822,11 @@ export function roomView(root, arg) {
 const EMPTY_TIP = { class: 'ครูสั่งงานอะไร เพิ่มเป็นการ์ดเดียว ทั้งห้องได้เห็นเหมือนกัน', club: 'มีอะไรต้องส่ง หรือนัดซ้อม/ประชุม เพิ่มเป็นการ์ด ทุกคนได้เห็นและได้แจ้งเตือน', group: 'แบ่งงานเป็นการ์ดย่อย แล้วเลือกว่าใครทำส่วนไหน' };
 /** 0.55 ช่องค้นหา + ชิปวิชา (เฉพาะวิชาที่มีการ์ดในห้องนี้) · มีการ์ดน้อยกว่า 4 ใบไม่ต้องโชว์ (ไม่รก) */
 let findT = 0;
+const findable = v => v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c));
+const canFind = v => findable(v).length >= 4 || !!(rm.q || rm.subj);
 function findBar(v) {
-  const live = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c));
-  if (live.length < 4 && !rm.q && !rm.subj) return '';
+  const live = findable(v);
+  if (!canFind(v)) return '';
   const subs = [...new Set(live.map(c => c.subject ? subjName(c) : '').filter(Boolean))]; // 0.72.3 ชื่อวิชาของเรา (คณิต = คณิตศาสตร์ รวมเป็นชิปเดียว)
   if (rm.subj && !subs.includes(rm.subj)) rm.subj = '';
   const inp = h('input', { id: 'rm-q', type: 'search', value: rm.q || '', placeholder: 'ค้นหางานในห้อง', 'aria-label': 'ค้นหางานในห้อง', enterkeyhint: 'search', autocomplete: 'off',
