@@ -378,10 +378,10 @@ async function main() {
   await page.fill('#rm-q', 'สอบย่อย'); await wait(700);
   check('0.55 ค้นหางานในห้อง → เหลือแค่ที่ตรง', (await page.locator('.rm-cards .rm-card').count()) === 1 && (await page.locator('.rm-cards').innerText()).includes('สอบย่อยบทที่ 4') && await page.locator('#rm-q:focus').count() === 1);
   await page.fill('#rm-q', ''); await wait(700);
-  await page.selectOption('.rm-subj', 'ฟิสิกส์'); await wait(400);
+  await page.locator('.rm-fchip', { hasText: 'ฟิสิกส์' }).click(); await wait(400);
   check('0.55 เลือกวิชา → เหลือแค่การ์ดวิชานั้น', (await page.locator('.rm-cards .rm-card').allInnerTexts()).every(t => t.includes('ฟิสิกส์')) && await page.locator('.rm-cards .rm-card').count() >= 1);
   await shot('room-55-find');
-  await page.selectOption('.rm-subj', ''); await wait(300);
+  await page.locator('.rm-fchip', { hasText: 'ทุกวิชา' }).click(); await wait(300);
   await page.locator('.rm-card', { hasText: 'สอบย่อยบทที่ 4' }).first().click(); await wait(450);
   await page.locator('.rm-sheet-actions .btn.danger').click(); await wait(450);
   check('0.55 ลบการ์ด → บอกว่างานในงานฉันของทุกคนยังอยู่', (await page.locator('.confirm .rm-keep').innerText()).includes('ยังอยู่'));
