@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLORS, STICKERS, STAMPS, W, MAX_ST, cleanLook, lookFor, keepLook, slipDue, wrapWords, FORMS, colorsOf, fadeColor, dueParts } from '../src/domain/slip.js';
+import { COLORS, STICKERS, STAMPS, W, MAX_ST, cleanLook, lookFor, keepLook, slipDue, wrapWords, FORMS, colorsOf, fadeColor, subjectTint, dueParts } from '../src/domain/slip.js';
 
 const len = s => [...s].length;
 const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
@@ -58,4 +58,8 @@ test('0.99.37 สีที่รูปจางลงไปหา: เข้ม�
 test('0.99.37 วันแบบใบปฏิทิน', () => {
   assert.deepEqual(dueParts({ type: 'homework', due_date: '2026-12-25', due_time: '16:00' }), { top: 'ส่งวันศุกร์', d: '25', month: 'ธันวาคม', short: 'ธ.ค. 69', year: '2569', time: '16:00 น.' });
   assert.equal(dueParts({ type: 'exam', due_date: '2026-12-25' }).top, 'สอบวันศุกร์'); assert.equal(dueParts({ type: 'activity', due_date: '2026-12-25' }).top, 'วันศุกร์'); assert.equal(dueParts({ due_date: null }), null);
+});
+test('0.99.37 งานไม่มีรูปใช้สีวิชา: ขาวอ่านออกทุกสี สีที่เสียใช้ฟ้าของแอป', () => {
+  for (const c of ['#FFE066', '#0A6CF1', '#7C3AED', '#F5A623', '#ffffff']) { const { lit, deep } = subjectTint(c); assert.ok(ratio(lit, '#FFFFFF') >= 4.5, c); assert.ok(ratio(deep, '#FFFFFF') >= 14, c); }
+  assert.deepEqual(subjectTint('javascript:1'), subjectTint(null));
 });

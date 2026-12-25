@@ -57,6 +57,11 @@ export function fadeColor(px, n) {
   const sum = [0, 0, 0]; let k = 0; for (let i = Math.floor(n / 2) * n * 4; i < px.length; i += 4) { for (let j = 0; j < 3; j++) sum[j] += px[i + j]; k++; }
   const avg = sum.map(v => v / (k || 1)), grey = (avg[0] + avg[1] + avg[2]) / 3; let hex = hexOf(avg.map(v => grey + (v - grey) * .45)); while (contrast(hex, '#FFFFFF') < 14) hex = mix(hex, '#000000', .06); return hex;
 }
+/** สีวิชา → { lit: สีบนใบ (ขาวอ่านออก ≥4.5), deep: สีเดียวกันแบบเข้มที่จางลงไปหา } */
+export function subjectTint(color) {
+  let lit = /^#[0-9a-f]{6}$/i.test(color || '') ? color.toUpperCase() : COLORS.blue[1]; while (contrast(lit, '#FFFFFF') < 4.5) lit = mix(lit, '#000000', .04);
+  let deep = lit; while (contrast(deep, '#FFFFFF') < 14.5) deep = mix(deep, '#000000', .06); return { lit, deep };
+}
 /** สีของการ์ด · 'photo' = ตามรูป (ไม่มีรูป = ฟ้า) */
 export const colorsOf = (look, fade) => COLORS[look.c] || (look.f === 'slip' || !fade ? COLORS.blue : ['สีจากรูป', fade, '#FFFFFF', '#FFFFFF', fade]);
 

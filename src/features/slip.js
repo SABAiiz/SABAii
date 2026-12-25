@@ -3,7 +3,7 @@
 //   ไม่ใส่ชื่อ โรงเรียน ห้อง หรือรูปเจ้าของให้เอง · รูปวาดในเครื่อง ไม่อัปโหลดไปไหน (รูปที่ใส่เองก็เก็บในเครื่องนี้เท่านั้น)
 import { h, ic, toast, openModal, floatLabel, counter, nameOf } from '../ui/kit.js';
 import { app, S, subj, task, notesOf, urlOf } from './shared.js';
-import { FORMS, SPOTS, COLORS, PATTERNS, STICKERS, STAMPS, W, MAX_ST, MAX_PIC, MAX_MSG, MAX_NAME, MAX_BG, lookFor, keepLook, colorsOf, fadeColor, slipDue, dueParts, slipType } from '../domain/slip.js';
+import { FORMS, SPOTS, COLORS, PATTERNS, STICKERS, STAMPS, W, MAX_ST, MAX_PIC, MAX_MSG, MAX_NAME, MAX_BG, lookFor, keepLook, colorsOf, fadeColor, subjectTint, slipDue, dueParts, slipType } from '../domain/slip.js';
 import { layoutCard, textPage, inkPage, cardFonts, paintSticker, stickerSize } from './slipdraw.js';
 import { beYear, MONTH_SHORT } from '../domain/dates.js';
 import { drawStroke } from '../ui/ink.js';
@@ -45,15 +45,17 @@ export function openSlip(id) {
   const mine = () => (Array.isArray(S().prefs.slip_bg) ? S().prefs.slip_bg : []).filter(b => b?.id && b.blob instanceof Blob);
   const work = [...pics.filter(n => n.kind === 'image'), ...pics.filter(n => n.kind !== 'image')];
   const own = () => [...work.map(n => 'n:' + n.id), ...(words && look.text ? ['t:words'] : [])], photos = () => [...own(), ...mine().map(b => 'me:' + b.id)];
+  /** งานที่ไม่มีรูปใช้สีของวิชา: สว่างพอให้เห็นเป็นสีนั้น เข้มพอให้ตัวหนังสือขาวอ่านออก */
+  const tint = subjectTint(subj(t.subject_id)?.color);
   const bgKey = () => look.bg === 'none' ? '' : photos().includes(look.bg) ? look.bg : own()[0] || '';
   /** → ภาพ (null = ไม่มี/เปิดไม่ได้) · จำสีที่รูปจางลงไปหาไว้ใน fades */
   function bgOf(key) {
     if (!key) return null;
     if (!bgs.has(key)) { const id = key.slice(key.indexOf(':') + 1), got = key === 't:words' ? document.fonts.load('600 60px Anuphan', words).catch(() => {}).then(() => textPage(words)) : key.startsWith('n:') ? (n => shotOf(n).then(c => c && n.kind === 'page' && isInkPage(pageOf(n)) ? inkPage(c) : c))(pics.find(n => n.id === id)) : loadBitmap(mine().find(b => b.id === id).blob);
-      bgs.set(key, got.then(bmp => { if (bmp?.sheet) fades.set(key, COLORS.navy[1]); else if (bmp) { const n = 24, c = document.createElement('canvas'); c.width = c.height = n; const q = c.getContext('2d', { willReadFrequently: true }); q.fillStyle = '#fff'; q.fillRect(0, 0, n, n); q.drawImage(bmp, 0, 0, n, n); fades.set(key, fadeColor(q.getImageData(0, 0, n, n).data, n)); } return bmp; }).catch(() => null)); }
+      bgs.set(key, got.then(bmp => { if (bmp?.sheet) fades.set(key, tint.deep); else if (bmp) { const n = 24, c = document.createElement('canvas'); c.width = c.height = n; const q = c.getContext('2d', { willReadFrequently: true }); q.fillStyle = '#fff'; q.fillRect(0, 0, n, n); q.drawImage(bmp, 0, 0, n, n); fades.set(key, fadeColor(q.getImageData(0, 0, n, n).data, n)); } return bmp; }).catch(() => null)); }
     return bgs.get(key);
   }
-  const model = (l, key) => ({ title: t.title, subject: nameOf(subj(t.subject_id)), type: slipType(t), due: slipDue(t), parts: dueParts(t), look: l, colors: colorsOf(l, fades.get(key)), own: key.startsWith('me:'), made, text: l.text ? words : '', msg: l.m.trim(), to: l.to.trim(), from: l.n.trim(), pics: [],
+  const model = (l, key) => ({ title: t.title, subject: nameOf(subj(t.subject_id)), type: slipType(t), due: slipDue(t), parts: dueParts(t), look: l, colors: colorsOf(l, fades.get(key)), own: key.startsWith('me:'), hue: tint.lit, made, text: l.text ? words : '', msg: l.m.trim(), to: l.to.trim(), from: l.n.trim(), pics: [],
     place: l.place && t.place ? (/^\d/.test(t.place) ? 'ห้อง ' : '') + t.place : '', get rows() { return [this.place && ['สถานที่', this.place], this.from && ['จาก', this.from]].filter(Boolean); } });
   async function draw() {
     const my = ++run; stale(); const key = look.f === 'slip' ? '' : bgKey();
@@ -132,7 +134,7 @@ export function openSlip(id) {
       y.oninput = () => { look.fy = +y.value; stale(); cancelAnimationFrame(slide); slide = requestAnimationFrame(paint); };
       return [h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'รูปของการ์ด' }, h('button.slp-bg.add', { id: 'slp-bg-add', type: 'button', onclick: addBg }, h('span', { html: ic('img') }), 'ใส่รูป'),
         own().map((key, i) => { const n = key[0] === 'n' && work[i]; if (n?.kind === 'image') return tile(`รูปของงาน ${i + 1}`, key, h('img', { src: urlOf(n, true), alt: '' }));
-          const c = h('canvas', { width: 180, height: 234, 'aria-hidden': 'true' }); bgOf(key).then(b => { if (!b) return; const q = c.getContext('2d'), z = 180 / b.width; q.fillStyle = b.sheet ? COLORS.blue[1] : '#fff'; q.fillRect(0, 0, 180, 234); if (b.sheet) { q.scale(z, z); b.paint(q, '#fff'); } else q.drawImage(b, 0, 0, 180, b.height * z); }); return tile(n ? `ลายมือของงาน ${i + 1}` : 'ข้อความของงาน', key, c); }), mine().map((b, i) => tile(`รูปที่ใส่เอง ${i + 1}`, 'me:' + b.id, h('img', { src: ownUrl(b), alt: '' }))), tile('ไม่ใส่รูป', '', h('span.slp-no', 'ไม่ใส่รูป'))),
+          const c = h('canvas', { width: 180, height: 234, 'aria-hidden': 'true' }); bgOf(key).then(b => { if (!b) return; const q = c.getContext('2d'), z = 180 / b.width; q.fillStyle = b.sheet ? tint.lit : '#fff'; q.fillRect(0, 0, 180, 234); if (b.sheet) { q.scale(z, z); b.paint(q, '#fff'); } else q.drawImage(b, 0, 0, 180, b.height * z); }); return tile(n ? `ลายมือของงาน ${i + 1}` : 'ข้อความของงาน', key, c); }), mine().map((b, i) => tile(`รูปที่ใส่เอง ${i + 1}`, 'me:' + b.id, h('img', { src: ownUrl(b), alt: '' }))), tile('ไม่ใส่รูป', '', h('span.slp-no', 'ไม่ใส่รูป'))),
       now ? h('label.slp-move', { hidden: !crop }, h('span', 'เลื่อนรูป'), y) : '', now.startsWith('me:') ? h('button.qchip.slp-del', { type: 'button', onclick: dropBg }, 'ลบรูปนี้') : ''];
     },
     sticker: () => [look.st[sel] ? h('div.slp-row.slp-edit', chip('เล็กลง', false, () => tweak(s => { s.s = Math.max(.6, s.s - .2); })), chip('ใหญ่ขึ้น', false, () => tweak(s => { s.s = Math.min(2.4, s.s + .2); })), chip('หมุน', false, () => tweak(s => { s.r = s.r >= 40 ? -40 : s.r + 16; })), chip('เอาออก', false, drop)) : h('p.slp-hint', look.st.length ? 'แตะชิ้นบนการ์ดเพื่อปรับขนาดหรือเอาออก' : 'แตะเพื่อติด แล้วลากบนการ์ดได้เลย'),
