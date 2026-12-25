@@ -11,9 +11,9 @@
 <script type="module">
 import * as C from '/engine/collage.js';
 import { keys } from '/engine/lib.js';
-const { scene, txt, vid, settle, sticker, duo, strip, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, clamp, rnd, CUES } = C;
+const { scene, txt, vid, settle, sticker, duo, strip, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, clamp, rnd, CUES, later, addCue } = C;
 const band = (e, b) => { e.classList.add('band'); e.style.setProperty('--b', b); return e; };
-const P = '/assets/landing/photos/', INK = '#0A1128', PAPER = '#EDF1F8', BLUE = '#0A6CF1', YEL = '#FFD23F', DARKGRID = 'rgba(10,17,40,.2)', cue = (s, ...t) => t.forEach(t => CUES.push([t, s]));
+const P = '/assets/landing/photos/', INK = '#0A1128', PAPER = '#EDF1F8', BLUE = '#0A6CF1', YEL = '#FFD23F', DARKGRID = 'rgba(10,17,40,.2)', cue = (s, ...t) => t.forEach(t => addCue(t, s)), RED = '#E5261F';
 
 // 1 · สิบวินาทีสุดท้าย ก่อนหมดคาบ
 scene(0, 2, INK, S => {
@@ -53,6 +53,18 @@ scene(5.75, 8, BLUE, S => {
     const e = el('bub', S.cam, 'เดี๋ยวค่อยจด'); e.style.cssText = `left:${x}px;top:${y}px;z-index:${7 + i};background:${i % 2 ? '#fff' : BLUE};color:${i % 2 ? INK : '#fff'}`; cue('pop', at);
     S.on(t => { if (show(e, t >= at)) e.style.transform = `scale(${pop(prog(t, at, .3))}) rotate(${(i % 2 ? 1 : -1) * 3}deg)`; }); });
 }, { grid: 0 });
+// มุก 1 · ตีเก๊ (ศัพท์เซียนพระ = ฟันธงว่าของปลอม): ส่องแว่นดู "เดี๋ยวค่อยจด" แล้วปั๊มตราแดง
+scene(8, 9.5, '#F4D9A8', S => {
+  const B = [70, 700], M = 1.5, R = 225, W = 'เดี๋ยวค่อยจด', css = `position:absolute;background:${BLUE};color:#fff;font:900 128px/1.35 Kanit;padding:26px 60px 40px;border-radius:100px 100px 100px 20px;white-space:nowrap`;
+  txt(S, 's', 'ขอส่องก่อนนะ', 64, 250, { size: 84, c: INK, how: 'cut', snd: 'whoosh' });
+  const b = el('', S.cam, W); b.style.cssText = css + `;left:${B[0]}px;top:${B[1]}px;z-index:3`;
+  const l = el('', S.cam, `<svg style="position:absolute;overflow:visible" width="1" height="1"><line x1="150" y1="170" x2="420" y2="800" stroke="#14161c" stroke-width="62" stroke-linecap="round"/></svg><img src="img/hand.webp" style="position:absolute;left:-20px;top:330px;width:640px"><div class="ln" style="position:absolute;left:${-R}px;top:${-R}px;width:${2 * R}px;height:${2 * R}px;border-radius:50%;overflow:hidden;background:#FFF3D9;box-shadow:0 0 0 30px #14161c,0 0 0 40px #fff,0 30px 60px 30px rgba(30,15,0,.3)"><div style="${css};transform-origin:0 0">${W}</div><i style="position:absolute;inset:0;border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.55),transparent 38%)"></i></div>`);
+  l.style.cssText = 'position:absolute;z-index:5'; const d = l.querySelector('.ln div');
+  S.on(t => { const p = inOut(prog(t, 8.05, .75)), x = mix(900, 330, p), y = mix(1250, 800, p) + 12 * Math.sin(t * 9); l.style.left = x + 'px'; l.style.top = y + 'px'; d.style.transform = `translate(${R - M * (x - B[0])}px,${R - M * (y - B[1])}px) scale(${M})`; });
+  const s = el('', S.cam, 'ตีเก๊'); s.style.cssText = `position:absolute;left:150px;top:560px;z-index:8;color:${RED};border:26px solid ${RED};border-radius:44px;font:900 300px/1.2 Kanit;padding:10px 50px 44px;background:rgba(255,246,228,.93);white-space:nowrap;box-shadow:inset 0 0 0 12px #FFF6E4,inset 0 0 0 20px ${RED}`; cue('slam', 8.85); cue('boom', 8.85);
+  S.on(t => { if (show(s, t >= 8.85)) { const [x, y] = shake(t, 8.95, 26); s.style.transform = `translate(${x}px,${y}px) rotate(-11deg) scale(${mix(2.2, 1, out(prog(t, 8.85, .16)))})`; } });
+}, { grid: 0, push: .03 });
+flash(8); later(1.5);
 // 5 · เดี๋ยว ไม่เคยมาถึง (เงียบ)
 scene(8, 10, PAPER, S => {
   vid(S, 'aclock', 60, { box: { x: 480, y: 270, w: 430, h: 520, rot: 5 }, at: 8.2, zoom: [1.05, 1.2] });
@@ -86,6 +98,19 @@ scene(13, 14.25, '#05070F', S => {
   const b = el('bub', S.cam, 'งานไร'); b.style.cssText = `left:80px;top:1010px;font-size:240px;padding:40px 90px 60px;border-radius:170px 170px 30px 170px;background:${BLUE};z-index:6`; cue('boom', 13);
   S.on(t => { const [x, y] = shake(t, 13, 30); b.style.transform = `translate(${x}px,${y}px) scale(${mix(1.7, 1, out(prog(t, 13, .22))) + .06 * prog(t, 13.2, 1)})`; });
 }, { grid: 0, push: 0 });
+// มุก 2 · สลิ้งแตก (= ฟิวส์ขาด): สลิงตึงสั่น แล้วขาดผึง ไฟลุก คำแตกครึ่ง
+scene(14.25, 15.75, '#050505', S => {
+  vid(S, 'fire', 36, { at: 14.65, rate: 1, zoom: [1.1, 1.3] });
+  const g = el('', S.cam); g.style.cssText = 'position:absolute;inset:0;z-index:4';
+  const rope = d => ['#1a1d24 54', '#8d96a5 40', '#e4e9f2 12'].map(s => { const [c, w] = s.split(' '); return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`; }).join('') + `<path d="${d}" fill="none" stroke="#3a404c" stroke-width="40" stroke-dasharray="7 26"/>`;
+  S.on(t => { const p = prog(t, 14.65, .5), v = p ? 0 : 16 * Math.sin(t * 190) * prog(t, 14.25, .4), q = out(p), Y = 960;
+    g.innerHTML = `<svg width="1080" height="1920">${p ? (p < 1 ? rope(`M-60 ${Y} Q${260 - 240 * q} ${Y - 60 * q} ${540 - 560 * q} ${Y - 620 * q}`) + rope(`M1140 ${Y} Q${820 + 240 * q} ${Y + 60 * q} ${540 + 560 * q} ${Y + 620 * q}`) : '') : rope(`M-60 ${Y} Q540 ${Y + v * 2} 1140 ${Y}`)}</svg>`; });
+  cue('riser', 13.65); cue('scratch', 14.65); cue('boom', 14.65); cue('slam', 14.65);
+  const Z = '0 0,46% 0,53% 22%,45% 41%,55% 60%,47% 80%,52% 100%', H = [`polygon(${Z},0 100%)`, `polygon(100% 0,${Z.slice(4)},100% 100%)`];
+  H.forEach((h, i) => { const e = el('', S.cam, 'สลิ้งแตก'); e.style.cssText = `position:absolute;left:25px;top:740px;width:970px;text-align:center;z-index:6;color:#fff;font:900 225px/1.6 Kanit;white-space:nowrap;clip-path:${h};-webkit-text-stroke:26px #0A1128;paint-order:stroke fill`;
+    S.on(t => { if (show(e, t >= 14.65)) { const [x, y] = shake(t, 14.65, 46, .6), k = out(prog(t, 14.95, .3)), D = i ? 1 : -1; e.style.transform = `translate(${x + D * 12 * k}px,${y + D * 34 * k}px) rotate(${D * 4 * k}deg) scale(${mix(1.5, 1, out(prog(t, 14.65, .15)))})`; } }); });
+}, { grid: 0, push: .04 });
+later(1.5);
 // 8 · ใจความ
 scene(14.25, 15.5, INK, S => {
   vid(S, 'silh', 48, { br: .95, zoom: [1.02, 1.1] });
@@ -113,16 +138,23 @@ scene(19.75, 22.5, BLUE, S => {
     S.on(t => { const s = shots.find(s => s.kind === 'home1'); im.src = src[s.file]; im.style.cssText = `left:-68px;top:${-(524 + i * 67) * 2.9}px`; if (show(e, t >= at)) { const p = 1 - pop(prog(t, at, .45)); e.style.transform = `translate(${(i % 2 ? 1 : -1) * 1000 * p}px,0) rotate(${[-1.4, 1, -.8][i]}deg)`; } }); });
 });
 flash(19.75, YEL);
+// มุก 3 · สาดไปสมาชิก (= จัดไป ลุยเลย): สาดน้ำจริง
+scene(22.5, 23.75, BLUE, S => {
+  vid(S, 'splash', 42, { br: .95, filter: 'saturate(1.3)', zoom: [1.05, 1.2] });
+  band(txt(S, 'k', 'สาดไป', 60, 330, { w: 720, c: INK, at: 22.55, z: 6, rot: -3, snd: 'slam' }), YEL); band(txt(S, 'k', 'สมาชิก', 150, 640, { w: 760, at: 22.85, z: 6, rot: 2, snd: 'slam' }), BLUE);
+  cue('whoosh', 22.5, 22.8);
+}, { grid: 0 });
+flash(22.5); later(1.25);
 // 10 · จบ
 pixels(22.5, [YEL, BLUE, '#fff'], 33);
-scene(22.5, 26, BLUE, S => {
+scene(22.5, 25, BLUE, S => {
   txt(S, 'k', 'คาบหน้า', 60, 365, { w: 480, at: 22.6 }); txt(S, 'k', 'ไม่ต้อง<br>กลัวลืม', 56, 500, { size: 200, c: YEL, at: 23.1, snd: 'slam' });
   sticker(S, 'img/girls.webp', -60, 960, 1160, { at: 22.75, z: 4 });
   const c = el('', S.cam, '<img src="/icon-512.png" style="width:150px;border-radius:34px"><div>SABAii<br><span style="font:500 50px Anuphan">sabaii.app</span></div>'); c.style.cssText = `position:absolute;left:60px;top:112px;display:flex;gap:28px;align-items:center;background:#fff;color:${INK};padding:22px 56px 22px 26px;border-radius:50px;font:700 84px/1.05 Anuphan;z-index:9;box-shadow:0 20px 50px rgba(5,10,30,.4)`; cue('win', 24);
   S.on(t => { c.style.transform = `translateY(${(1 - pop(prog(t, 24, .5))) * -400}px)`; });
 });
 
-window.CUES = CUES; CUES.push([0, 'm-drive', 8], [8, 'm-air', 10], [10, 'm-drive', 12], [12, 'm-night', 13], [14.25, 'm-air', 17], [16, 'riser'], [17, 'm-lift', 26]); // เพลง: ชื่อ เริ่ม–จบ
+window.CUES = CUES; CUES.push([0, 'm-drive', 8], [8, 'm-air', 8.85], [9.5, 'm-air', 11.5], [11.5, 'm-drive', 13.5], [13.5, 'm-night', 14.5], [17.25, 'm-air', 20], [19, 'riser'], [20, 'm-lift', 29.25]); // เพลง: ชื่อ เริ่ม–จบ
 window.ready = (async () => { shots = await (await fetch('/build/shots.json')).json(); await Promise.all(shots.map(async s => { const i = new Image(); i.src = '/build/app/' + s.file; await i.decode(); src[s.file] = i.src; })); await C.ready(); })();
 window.seek = async t => { C.seek(t); await settle(); };
 </script></body></html>

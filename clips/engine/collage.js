@@ -1,17 +1,20 @@
 import { clamp, prog, mix, out, inOut, pop, shake, el, show } from '/engine/lib.js';
 export const V = document.getElementById('v'), SC = [], CUES = [];
+/** แทรกเวลา d วิ ณ จุดนี้: ฉาก เสียง แฟลช ที่ประกาศหลังจากนี้เลื่อนตามเองทั้งหมด (เลขเวลาในโค้ดไม่ต้องแก้) · ใช้แทรกมุกหรือยืดให้ตรงเสียงพากย์ */
+let O = 0; export const later = d => { O += d; };
+export const addCue = (t, s, end) => CUES.push(end === undefined ? [t + O, s] : [t + O, s, end + O]);
 export const rnd = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); }; // สุ่มแบบได้ผลเดิมทุกเฟรม
 /** ฉาก: ตั้งแต่ a ถึง b · ในฉากใช้เวลา t ของทั้งคลิป */
 export function scene(a, b, bg, build, { grid = 'rgba(255,255,255,.28)', push = .05 } = {}) {
-  const sc = el('scene', V), cam = el('stage scene', sc); sc.style.setProperty('--bg', bg); cam.style.background = 'none'; const ups = []; const S = { sc, cam, a, b, on: f => ups.push(f) };
+  const o = O, sc = el('scene', V), cam = el('stage scene', sc); sc.style.setProperty('--bg', bg); cam.style.background = 'none'; const ups = []; const S = { sc, cam, a, b, on: f => ups.push(f) };
   if (grid) { const g = el('grid', cam); g.style.setProperty('--gc', grid); for (const [x, y, w, h, d] of [[60, 0, 3, 1920, '180deg'], [960, 0, 3, 1920, '180deg'], [0, 250, 1080, 3, '90deg'], [0, 1500, 1080, 3, '90deg']]) { const i = document.createElement('i'); i.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;--a:${d}`; g.append(i); } }
-  build(S); SC.push(t => { if (!show(sc, t >= a && t < b)) return; const p = prog(t, a, b - a); cam.style.transform = `scale(${1 + push * p})`; cam.style.filter = ''; ups.forEach(f => f(t, p)); }); return S;
+  build(S); SC.push(t => { t -= o; if (!show(sc, t >= a && t < b)) return; const p = prog(t, a, b - a); cam.style.transform = `scale(${1 + push * p})`; cam.style.filter = ''; ups.forEach(f => f(t, p)); }); return S;
 }
 /** ตัวหนังสือ: w = ขยายให้กว้างพอดี px · how: slam (กระแทก) · up (โผล่จากใต้เส้น) · cut (มาเลย) */
 export function txt(S, cls, s, x, y, { w, size = 100, c = '#fff', at = S.a, end = 99, how = 'slam', rot = 0, z = 5, snd } = {}) {
   const e = el(cls, S.cam, `<span style="display:inline-block">${s}</span>`), i = e.firstChild; Object.assign(e.style, { left: x + 'px', top: y + 'px', color: c, zIndex: z, fontSize: size + 'px' });
   if (w) { fits.push(() => { e.style.fontSize = '100px'; const r = i.offsetWidth; e.style.fontSize = 100 * w / r + 'px'; }); }
-  if (snd !== 0) CUES.push([at, snd || (how === 'slam' ? 'hit' : 'tick')]);
+  if (snd !== 0) addCue(at, snd || (how === 'slam' ? 'hit' : 'tick'));
   S.on(t => { if (!show(e, t >= at && t < end)) return; const p = prog(t, at, .2), o = out(p);
     if (how === 'slam') { e.style.transform = `rotate(${rot}deg) scale(${mix(1.45, 1, o)})`; e.style.filter = p < .7 ? `blur(${(1 - o) * 14}px)` : ''; }
     else if (how === 'up') { e.style.clipPath = 'inset(-10% -5% 0 -5%)'; i.style.transform = `translateY(${(1 - out(prog(t, at, .28))) * 110}%)`; e.style.transform = `rotate(${rot}deg)`; } else e.style.transform = `rotate(${rot}deg)`; });
@@ -41,9 +44,9 @@ export function strip(S, src, x, y, w, h, { at = S.a, from = [-1100, 0], rot = 0
   S.on(t => { if (!show(e, t >= at)) return; const p = 1 - out(prog(t, at, .3)); e.style.transform = `translate(${from[0] * p}px,${from[1] * p}px) rotate(${rot}deg)`; }); return e;
 }
 /** เปลี่ยนฉากด้วยบล็อกพิกเซล รอบเวลา at */
-export function pixels(at, colors, seed = 3) { const E = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 6; x++) { const e = el('px', V); e.style.cssText = `left:${x * 180}px;top:${y * 192}px;background:${colors[Math.floor(rnd(seed + x * 7 + y * 31) * colors.length)]}`; E.push([e, rnd(seed + x + y * 13)]); } CUES.push([at - .12, 'glitch']); SC.push(t => E.forEach(([e, r]) => show(e, t > at - .16 + r * .13 && t < at + .03 + r * .16))); }
+export function pixels(at, colors, seed = 3) { at += O; const E = []; for (let y = 0; y < 10; y++) for (let x = 0; x < 6; x++) { const e = el('px', V); e.style.cssText = `left:${x * 180}px;top:${y * 192}px;background:${colors[Math.floor(rnd(seed + x * 7 + y * 31) * colors.length)]}`; E.push([e, rnd(seed + x + y * 13)]); } CUES.push([at - .12, 'glitch']); SC.push(t => E.forEach(([e, r]) => show(e, t > at - .16 + r * .13 && t < at + .03 + r * .16))); }
 /** แฟลชขาว/สี ตอนตัดฉาก */
-export const flash = (at, c = '#fff', d = .14) => { const e = el('scene', V); e.style.background = c; e.style.zIndex = 60; SC.push(t => { if (show(e, t >= at && t < at + d)) e.style.opacity = .9 * (1 - (t - at) / d); }); };
+export const flash = (at, c = '#fff', d = .14) => { at += O; const e = el('scene', V); e.style.background = c; e.style.zIndex = 60; SC.push(t => { if (show(e, t >= at && t < at + d)) e.style.opacity = .9 * (1 - (t - at) / d); }); };
 export async function ready() {
   await Promise.all(['900 20px Kanit', '20px Anton', '600 20px Anuphan', '700 20px Anuphan'].map(f => document.fonts.load(f, 'กA1'))); await document.fonts.ready;
   await Promise.all([...[...document.images].map(i => i.getAttribute('src')).filter(Boolean), ...imgs].map(s => { const i = new Image(); i.src = s; return i.decode(); }));
