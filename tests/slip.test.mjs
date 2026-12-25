@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLORS, STICKERS, STAMPS, W, MAX_ST, cleanLook, lookFor, keepLook, slipDue, wrapWords, FORMS, colorsOf, fadeColor, subjectTint, dueParts } from '../src/domain/slip.js';
+import { COLORS, STICKERS, STAMPS, W, MAX_ST, cleanLook, lookFor, keepLook, slipDue, wrapWords, FORMS, colorsOf, fadeColor, dueParts } from '../src/domain/slip.js';
 
 const len = s => [...s].length;
 const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
@@ -50,16 +50,12 @@ test('0.99.37 แบบการ์ด: ของใหม่ = รูปอย�
   const s = keepLook(null, 'a', cleanLook({ f: 'full', at: 'mid', bg: 'me:x1', to: 'มายด์', n: 'นัท' })), b = lookFor(s, 'b');
   assert.deepEqual([b.f, b.at, b.bg, b.n, b.to], ['full', 'mid', '', 'นัท', '']); assert.deepEqual([lookFor(s, 'a').to, lookFor(s, 'a').bg], ['มายด์', 'me:x1']);
   const bad = cleanLook({ f: 'constructor', at: 'x', bg: 'javascript:1', fy: 'z', c: '__proto__' }); assert.deepEqual([bad.f, bad.at, bad.bg, bad.fy, bad.c], ['top', 'low', '', 40, 'photo']);
-  assert.equal(colorsOf(cleanLook({ f: 'slip' })), COLORS.blue); assert.equal(Object.keys(FORMS).length, 5); assert.equal(cleanLook({ bg: 't:words' }).bg, 't:words');
+  assert.equal(colorsOf(cleanLook({ f: 'slip' })), COLORS.blue); assert.equal(Object.keys(FORMS).length, 3);
 });
-test('0.99.37 สีที่รูปจางลงไปหา: เข้มเสมอ ตัวหนังสือขาวอ่านชัดทุกรูป', () => {
-  for (const c of [[255, 255, 255], [0, 0, 0], [250, 200, 40], [40, 180, 90], [150, 110, 80]]) { const f = fadeColor(Array(4 * 4).fill([...c, 255]).flat(), 4), k = colorsOf(cleanLook({}), f); assert.match(f, /^#[0-9A-F]{6}$/); assert.ok(ratio(f, '#FFFFFF') >= 12, `${c} ${f}`); assert.deepEqual([k[1], k[3]], [f, '#FFFFFF']); }
+test('0.99.37 สีที่รูปจางลงไปหา: ตัวหนังสือขาวอ่านชัดทุกรูป', () => {
+  for (const c of [[255, 255, 255], [0, 0, 0], [250, 200, 40], [40, 180, 90], [150, 110, 80]]) { const f = fadeColor(Array(4 * 4).fill([...c, 255]).flat(), 4); assert.match(f, /^#[0-9A-F]{6}$/); assert.ok(ratio(f, '#FFFFFF') >= 12, `${c} ${f}`); assert.equal(colorsOf(cleanLook({}), f)[1], f); }
 });
 test('0.99.37 วันแบบใบปฏิทิน', () => {
   assert.deepEqual(dueParts({ type: 'homework', due_date: '2026-12-25', due_time: '16:00' }), { top: 'ส่งวันศุกร์', d: '25', month: 'ธันวาคม', short: 'ธ.ค. 69', year: '2569', time: '16:00 น.' });
   assert.equal(dueParts({ type: 'exam', due_date: '2026-12-25' }).top, 'สอบวันศุกร์'); assert.equal(dueParts({ type: 'activity', due_date: '2026-12-25' }).top, 'วันศุกร์'); assert.equal(dueParts({ due_date: null }), null);
-});
-test('0.99.37 งานไม่มีรูปใช้สีวิชา: ขาวอ่านออกทุกสี สีที่เสียใช้ฟ้าของแอป', () => {
-  for (const c of ['#FFE066', '#0A6CF1', '#7C3AED', '#F5A623', '#ffffff']) { const { lit, deep } = subjectTint(c); assert.ok(ratio(lit, '#FFFFFF') >= 4.5, c); assert.ok(ratio(deep, '#FFFFFF') >= 14, c); }
-  assert.deepEqual(subjectTint('javascript:1'), subjectTint(null));
 });

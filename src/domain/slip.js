@@ -2,8 +2,8 @@
 import { fullThaiDate, fromYMD, beYear, DOW_LONG, MONTH_LONG, MONTH_SHORT } from './dates.js';
 import { TYPES, dueVerb } from './tasks.js';
 
-/** 0.99.37 แบบของการ์ด (เรียงตามที่ปัดเจอ): รูปอยู่บนแล้วจางเป็นสีพื้น · เห็นงานทั้งใบไม่ตัดขอบ · ชื่องานตัวใหญ่แล้วรูปโผล่ข้างล่าง · เนื้อหาอยู่ในรูป · สลิปเดิม */
-export const FORMS = { top: 'รูปอยู่บน', whole: 'ทั้งใบ', title: 'ชื่อเด่น', full: 'อยู่ในรูป', slip: 'สลิป' };
+/** 0.99.37 แบบของการ์ด: รูปอยู่บนแล้วจางเป็นสีพื้น · เนื้อหาอยู่ในรูป · สลิปเดิม */
+export const FORMS = { top: 'รูปอยู่บน', full: 'อยู่ในรูป', slip: 'สลิป' };
 export const SPOTS = { low: 'ข้อความด้านล่าง', mid: 'ข้อความตรงกลาง' };
 export const MAX_BG = 4;
 /** สีสลิป: [ชื่อ, หัวสลิป, พื้นรอบสลิป, ตัวหนังสือบนหัว, ตัวหนังสือสีนี้บนกระดาษขาว] */
@@ -33,7 +33,7 @@ export function cleanLook(v = {}) {
   const st = (Array.isArray(v?.st) ? v.st : []).filter(s => s && (has(STICKERS, s.i) || has(STAMPS, s.t))).slice(0, MAX_ST)
     .map(s => ({ ...(has(STICKERS, s.i) ? { i: s.i } : { t: s.t }), x: num(s.x, 0, W, W / 2), y: num(s.y, 0, 9000, 300), s: num(s.s, .6, 2.4, 1), r: num(s.r, -180, 180, 0) }));
   const f = has(FORMS, v?.f) ? v.f : 'top', bg = str(v?.bg, 60);
-  return { f, at: has(SPOTS, v?.at) ? v.at : 'low', bg: bg === 'none' || /^(me|n|t):[\w-]+$/.test(bg) ? bg : '', fy: num(v?.fy ?? 40, 0, 100, 40), to: str(v?.to, MAX_NAME),
+  return { f, at: has(SPOTS, v?.at) ? v.at : 'low', bg: bg === 'none' || /^(me|n):[\w-]+$/.test(bg) ? bg : '', fy: num(v?.fy ?? 40, 0, 100, 40), to: str(v?.to, MAX_NAME),
     c: has(COLORS, v?.c) ? v.c : 'photo', p: has(PATTERNS, v?.p) ? v.p : 'plain', n: str(v?.n, MAX_NAME), m: str(v?.m, MAX_MSG), text: v?.text !== false, place: v?.place !== false,
     pics: Array.isArray(v?.pics) ? v.pics.filter(x => typeof x === 'string').slice(0, MAX_PIC) : null, st };
 }
@@ -57,13 +57,8 @@ export function fadeColor(px, n) {
   const sum = [0, 0, 0]; let k = 0; for (let i = Math.floor(n / 2) * n * 4; i < px.length; i += 4) { for (let j = 0; j < 3; j++) sum[j] += px[i + j]; k++; }
   const avg = sum.map(v => v / (k || 1)), grey = (avg[0] + avg[1] + avg[2]) / 3; let hex = hexOf(avg.map(v => grey + (v - grey) * .45)); while (contrast(hex, '#FFFFFF') < 14) hex = mix(hex, '#000000', .06); return hex;
 }
-/** สีวิชา → { lit: สีบนใบ (ขาวอ่านออก ≥4.5), deep: สีเดียวกันแบบเข้มที่จางลงไปหา } */
-export function subjectTint(color) {
-  let lit = /^#[0-9a-f]{6}$/i.test(color || '') ? color.toUpperCase() : COLORS.blue[1]; while (contrast(lit, '#FFFFFF') < 4.5) lit = mix(lit, '#000000', .04);
-  let deep = lit; while (contrast(deep, '#FFFFFF') < 14.5) deep = mix(deep, '#000000', .06); return { lit, deep };
-}
-/** สีของการ์ด · 'photo' = ตามรูป (ไม่มีรูป = ฟ้า) */
-export const colorsOf = (look, fade) => COLORS[look.c] || (look.f === 'slip' || !fade ? COLORS.blue : ['สีจากรูป', fade, '#FFFFFF', '#FFFFFF', fade]);
+/** สีของการ์ด · 'photo' = ตามรูป (ไม่มีรูป = ดำ · สลิป = ฟ้าแบบเดิม) */
+export const colorsOf = (look, fade) => COLORS[look.c] || (look.f === 'slip' ? COLORS.blue : fade ? ['สีจากรูป', fade, '#FFFFFF', '#FFFFFF', fade] : COLORS.black);
 
 /** วันบนสลิปเป็นวันที่เต็มเสมอ: รูปอยู่ในแชตเพื่อนข้ามวัน คำว่า "พรุ่งนี้" จะผิดทันที */
 export function slipDue(t) {

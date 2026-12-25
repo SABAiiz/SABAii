@@ -3364,9 +3364,14 @@ html[data-theme="dark"] .dv { --metal-b: #53565D; --metal-f: #53565D; --metal-s:
 .dv[data-kind="tablet"] .dv-cam { background: #181B20; box-shadow: 0 0 0 1.5px #080B10; }
 .dv-btn { background: var(--metal-l); }
 .dv-bare .dv { box-shadow: none; }
-.slp-paper { box-shadow: 0 5px 14px rgba(0,0,0,0.144); }
+.slp-view { background: var(--surface-b); }
+.slp-paper { box-shadow: 0 6px 22px rgba(0,0,0,0.108); }
 .slp-st { background: none; }
 .slp-st[aria-pressed="true"] { outline: 2px dashed #0A6CF1; }
+.slp-forms button { color: var(--text-2-f); }
+.slp-forms i { background: var(--surface-b); }
+.slp-forms button[aria-pressed="true"] { color: var(--text-f); }
+.slp-forms button[aria-pressed="true"] i { outline: 3px solid var(--blue-s); }
 .slp-bg { background: var(--surface-b); }
 .slp-bg[aria-pressed="true"] { outline: 3px solid var(--blue-s); }
 .slp-bg.add { color: var(--blue-f); }
