@@ -52,6 +52,7 @@ export function edgeColor(y = 4) {
   const seen = n => n.getAnimations?.().length ? 1 : +getComputedStyle(n).opacity;
   scan: for (const e of document.elementsFromPoint(w / 2, y)) {
     const r = e.getBoundingClientRect(); if (r.width < w * .98 || r.height < 60) continue; // เฉพาะชั้นเต็มความกว้าง (หน้า ม่าน ปก) ไม่ใช่ปุ่ม ป้าย หรือการ์ดข้อความ
+    if (e.closest('.hb-cover, .rm2-ph.has')) continue; // 0.99.39 ปกคลัง/ห้อง: แถบใช้สีหน้า ปกละลายเข้าหาแถบเอง (--edge) · ปกคลังเลื่อนเอง ถ้าตามสีรูป แถบจะเปลี่ยนสีเองไม่หยุด
     if (!veil && (veil = e.closest('#page.under'))) { const v = getComputedStyle(veil, '::before'); if (parseFloat(v.height) > y) add(v.backgroundColor, 1); } // ม่านเบลอตอนเลื่อน อยู่เหนือทุกอย่างในหน้า
     box = r; let o = 1; for (let n = e; n && n !== document.body; n = n.parentElement) o *= seen(n);
     const cs = getComputedStyle(e), be = getComputedStyle(e, '::before');
@@ -62,19 +63,20 @@ export function edgeColor(y = 4) {
     }
     for (const c of paints(cs)) if (add(c, o, cs.backgroundPosition)) break scan;
   }
-  if (wait || !stack.length) return '';
+  if (wait || !stack.length) return ''; flat = stack.length === 1;
   cx.globalAlpha = 1; cx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#0D1015' : '#fff'; cx.fillRect(0, 0, 1, 1);
   for (const [c, o] of stack.reverse()) { cx.globalAlpha = o; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); }
   cx.globalAlpha = 1; return `rgb(${px().slice(0, 3).join(', ')})`;
 }
-let strip = null, now = '', next = '', timer = 0;
+let flat = true, strip = null, now = '', next = '', timer = 0;
 const near = (a, b) => { const x = a.match(/\d+/g), y = b.match(/\d+/g); return !!x && !!y && x.every((v, i) => Math.abs(v - y[i]) <= 2); };
 /** ใส่ชิ้นใหม่ทับก่อน แล้วค่อยถอดชิ้นเก่า: ถอดก่อน = มีเฟรมที่ไม่มีแถบ ไอโฟนกระพริบ
  *  อยู่นอก body: body ใช้ :has() หลายกฎ เพิ่ม/ลดลูกของ body = คำนวณสไตล์ใหม่ทั้งแอป */
 function paint(c) {
   const old = strip; now = c;
   strip = document.createElement('div'); strip.id = 'topbar-tone'; strip.setAttribute('aria-hidden', 'true');
-  strip.style.backgroundColor = c; document.documentElement.append(strip);
+  if (!old) strip.className = 'first'; // หน้าเปิดยังจางไม่หมด: ให้ไอโฟนดูดสีได้ แต่ตายังไม่เห็นแถบ
+  strip.style.backgroundColor = c; if (flat) document.getElementById('page')?.style.setProperty('--edge', c); document.documentElement.append(strip);
   if (old) setTimeout(() => old.remove(), 120);
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = c;
 }
