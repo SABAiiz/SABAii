@@ -397,10 +397,13 @@ function laneSwap() {
   const age = Date.now() - (rm.laneAt || 0);
   return age < LANE_MS && !matchMedia('(prefers-reduced-motion: reduce)').matches ? { cls: '.swap', style: { '--lane-d': -age + 'ms' }, age } : { cls: '', style: null };
 }
-function laneBar(lanes, by) {
-  const sw = laneSwap(), from = lanes.findIndex(([k]) => k === rm.laneFrom);
-  return h('div.rm-lanes.seg3' + (sw.cls && from >= 0 ? '.slide' : ''), { role: 'tablist', 'aria-label': 'สถานะงาน', style: sw.style && from >= 0 ? { ...sw.style, '--lane-from': from } : null },
-    lanes.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { if (rm.lane !== k) { rm.lane = k; rerender(); } } }, label, h('sup', odo(`ln-${rm.view.room.id}-${k}`, by[k].length)))));
+function laneBar(lanes, by, subs) {
+  // 0.99.14 ตัวหนังสือล้วน ไม่มีเม็ดฟ้า/ป้ายวงกลม · เลือกวิชาเป็นเมนูของเครื่องท้ายแถวเดียวกัน (เดิมเป็นแถวชิปอีกแถว)
+  return h('div.rm-bar',
+    h('div.rm-lanes.plain', { role: 'tablist', 'aria-label': 'สถานะงาน' },
+      lanes.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { if (rm.lane !== k) { rm.lane = k; rerender(); } } }, label, by[k].length ? h('sup', odo(`ln-${rm.view.room.id}-${k}`, by[k].length)) : ''))),
+    subs.length > 1 ? h('label.rm-subjw', h('select.rm-subj', { 'aria-label': 'เลือกวิชา', onchange: e => { rm.subj = e.target.value; rerender(); } },
+      ['', ...subs].map(x => h('option', { value: x, selected: (rm.subj || '') === x }, x || 'ทุกวิชา'))), h('i', { 'aria-hidden': 'true', html: ic('down') })) : '');
 }
 /** ต้องทำ/กำลังทำ: แบ่งตามวันส่ง (รอยืนยัน · เลยกำหนด · วันนี้ · พรุ่งนี้ · 7 วันนี้ · หลังจากนั้น · ไม่มีกำหนด · ซ่อนแล้ว) อ่านไล่ลงมาแล้วรู้เลยว่าอะไรด่วน */
 function grouped(list) {
@@ -411,7 +414,7 @@ function grouped(list) {
   const tip = k => k === 'pending' ? h('p.rm-ptip', kindOf() === 'class' ? 'เพื่อนเพิ่มงานนี้ ถ้าครูสั่งจริงช่วยกด ✓ ครบ 2 คนแล้วการ์ดจะขึ้นให้ทั้งห้อง' : 'เพื่อนเพิ่มงานนี้ ช่วยกด ✓ ยืนยัน ครบ 2 คนแล้วการ์ดจะขึ้นให้ทุกคน') : '';
   // 0.46 คนเพิ่งเข้าห้อง: งานที่เลยกำหนดไปแล้วตั้งแต่ก่อนฉันเข้า ไม่ใช่งานที่ฉันค้าง → พับเป็นแถวเดียวไว้ท้ายสุด (เดิมขึ้นแดงเป็นกองบนสุด คนใหม่ตกใจ)
   const old = list.filter(beforeMe), rest = list.filter(c => !beforeMe(c));
-  const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, h('b', NAMES[k]), h('span', String(cs.length))), tip(k), k === 'pending' || k === 'hidden' ? cs.map(c => card(c, true)) : h('div.rm-group', cs.map(c => card(c, DATED.has(k))))] : ''; });
+  const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, h('b', NAMES[k])), tip(k), k === 'pending' || k === 'hidden' ? cs.map(c => card(c, true)) : h('div.rm-group', cs.map(c => card(c, DATED.has(k))))] : ''; });
   if (!old.length) return groups;
   // 0.53.72 เจ้าของ: "ตอนกดให้สมูดกว่านี้ กับลบขอบสีส้ม" → กาง/พับในที่ (ไม่วาดหน้าใหม่ทั้งหน้า) ความสูงเลื่อนลื่น การ์ดไล่ลงทีละใบ
   //   การ์ดในนี้ไม่มีกรอบแดง "เลยกำหนด" (ไม่ใช่งานค้างของฉัน) · กล่องหัวไม่มีกรอบแดงตอนกาง
@@ -558,7 +561,7 @@ function dueTone(c) {
 /** 0.57.23 กุญแจการ์ด (รวมแท็บ: เปลี่ยนแท็บ = คนละชุด) → การ์ดย้าย/เพิ่ม/หายแบบไหล */
 function card(c, showDate = true) { const el = cardEl(c, showDate); el.dataset.fk = `c${rm.lane}${c.id}`; return el; }
 function cardEl(c, showDate = true) {
-  const s = subjectFor(c.subject), color = s?.color || '#5E6B85', all = rm.view.members.length, st = stateOf(c);
+  const s = subjectFor(c.subject), color = s?.color || '#5E6B85', st = stateOf(c);
   const doing = (c.doing || []).map(memberById).filter(m => m && !m.me);
   const sjEl = h('span.rm-sj', c.subject ? subjName(c, s) : 'ไม่ระบุวิชา');
   const dt = showDate && c.due_date ? dueShort(c.due_date) : '';
@@ -581,29 +584,23 @@ function cardEl(c, showDate = true) {
     st === 'pending' ? h('span.rm-ptag', `ยืนยัน ${(c.yes || []).length}/2`) : h('span.rm-ptag.hid', 'ซ่อนแล้ว'),
     st === 'pending' ? voteRow(c) : '');
   const talk = talkLine(c); // 0.35 คุยใต้การ์ดงาน: มีคนถาม/คุยอยู่ = บรรทัดใต้การ์ด
-  const el = h('div.rm-card' + (c.status === 'done' ? '.isdone' : ''), { ...open, 'data-due': dueTone(c) || null },
-    icon,
+  // 0.99.14 แถวงาน: วงติ๊ก → ชื่องาน + วิชา · วัน → รูปกระดานถ้ามี (ไม่มีรูป = ไม่ใส่ไอคอนวิชาแทน) · ส่งแล้วกี่คน / ใส่งานฉัน อยู่ในหน้างานที่แตะเปิด
+  const old = beforeMe(c), el = h('div.rm-card.row' + (c.status === 'done' ? '.isdone' : '') + (old ? '.notick' : ''), { ...open, 'data-due': dueTone(c) || null },
+    old ? '' : h('button.rm-tick' + (myDone(c) ? '.on' : ''), { type: 'button', 'aria-pressed': String(myDone(c)), 'aria-label': myDone(c) ? `${c.title} · ส่งแล้ว แตะเพื่อยกเลิก` : `${c.title} · ฉันส่งแล้ว`,
+      onclick: e => { e.stopPropagation(); toggleDone(c); }, html: ic('check') }),
     h('span.rm-ct', name(`${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date, c.title).text : ''}`, c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''),
       h('span.rm-m', sjEl.textContent ? sjEl : '', dt ? [sjEl.textContent ? sep() : '', h('span' + (late ? '.late' : ''), dt)] : '',
         owners.length ? h('span.rm-own', owners.map(m => m.me ? 'ฉัน' : m.name).join(' · ')) : '',
-        doing.length ? [sep(), h('span.rm-doing', h('span.rm-faces', doing.slice(0, 3).map(m => face(m, 18, false))), `${doing.length} กำลังทำ`)] : '',
-        c.done ? [sep(), h('span.rm-sent', `ส่งแล้ว ${c.done}/${all}`)] : ''),
+        doing.length ? [sep(), h('span.rm-doing', h('span.rm-faces', doing.slice(0, 3).map(m => face(m, 18, false))), `${doing.length} กำลังทำ`)] : ''),
       myChip(c)),
-    // 0.66 ขวาของแถว = วงติ๊ก "ฉันส่งแล้ว" (แทนวงแหวนทั้งห้อง · จำนวนคนส่งอยู่ในบรรทัดเทาแล้ว)
-    beforeMe(c) ? '' : h('button.rm-tick' + (myDone(c) ? '.on' : ''), { type: 'button', 'aria-pressed': String(myDone(c)), 'aria-label': myDone(c) ? `${c.title} · ส่งแล้ว แตะเพื่อยกเลิก` : `${c.title} · ฉันส่งแล้ว`,
-      onclick: e => { e.stopPropagation(); toggleDone(c); }, html: ic('check') }));
+    c.photo ? icon : '');
   return talk ? h('div.rm-cwrap', el, talk) : el;
 }
 
 /** ฉันส่งงานนี้แล้ว (การ์ดของห้อง หรืองานในงานฉันที่ผูกไว้) */
 const myDone = c => c.status === 'done' || mineTask(c)?.status === 'done';
-/** 0.55 "ของฉัน" บนการ์ด แยกจากวงแหวน "ทั้งห้อง": ยังไม่ส่ง / กำลังทำ / ส่งแล้ว · ยังไม่อยู่ในงานฉัน = ปุ่ม + ใส่งานฉัน */
-function myChip(c) {
-  if (beforeMe(c)) return '';
-  const t = mineTask(c), st = c.status === 'done' || t?.status === 'done' ? 'done' : c.status === 'doing' || t?.status === 'doing' ? 'doing' : 'todo';
-  if (!t && st !== 'done') return h('button.rm-my.add', { type: 'button', onclick: e => { e.stopPropagation(); addToMine(c); }, 'aria-label': `ใส่ ${c.title} ในงานฉัน` }, '+ ใส่งานฉัน');
-  return st === 'doing' ? h('span.rm-my.doing', h('i', 'ของฉัน'), 'กำลังทำ') : ''; // 0.66 ส่งแล้ว/ยังไม่ส่ง ดูที่วงติ๊กขวามือ
-}
+/** 0.55 "ของฉัน" บนการ์ด: กำลังทำ · ส่งแล้ว/ยังไม่ส่ง ดูที่วงติ๊ก · "ใส่งานฉัน" อยู่ในหน้างาน (0.99.14) */
+const myChip = c => !beforeMe(c) && !myDone(c) && (c.status === 'doing' || mineTask(c)?.status === 'doing') ? h('span.rm-my.doing', h('i', 'ของฉัน'), 'กำลังทำ') : '';
 /* ---- 0.32 การ์ดนัด (ชมรม): วัน เวลา ที่ไหน + ไปแน่ / ไปไม่ได้ ---- */
 const DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
 function eventWhen(c, long = false) {
@@ -810,7 +807,7 @@ export function roomView(root, arg) {
       : tab === 'people' ? peopleTab(v)
       : tab === 'files' ? filesTab(v)
       : [findBar(v),
-        laneBar(LANES, by),
+        laneBar(LANES, by, roomSubjects(v)),
         lane.length ? h('div.rm-cards' + laneSwap().cls, { style: laneSwap().style }, rm.lane === 'done' ? h('div.rm-group', lane.map(c => card(c, false))) : grouped(lane))
           : fil ? h('div.rm-empty', h('b', 'ไม่เจองานที่ค้นหา'), h('small', 'ลองคำอื่น หรือแตะ "ทุกวิชา"'))
           : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? 'ไม่มีงานค้างแล้ว' : 'ยังไม่มีการ์ดของห้อง') : rm.lane === 'doing' ? 'ยังไม่ได้เริ่มทำงานไหน' : 'ยังไม่มีงานที่เสร็จ'),
@@ -822,20 +819,24 @@ export function roomView(root, arg) {
 /** 0.36 แถวทางลัดของห้อง — 3 ปุ่มมีคำกำกับ ใช้บ่อยที่สุด อยู่ที่เดียว: แชท · อ่านด้วยกัน · เพิ่มการ์ด
     (เดิม: แชทเป็นแถวยาว · อ่านด้วยกันลอยทับการ์ด · ปุ่มเพิ่มการ์ดอยู่ล่างสุดต้องเลื่อนหา) */
 const EMPTY_TIP = { class: 'ครูสั่งงานอะไร เพิ่มเป็นการ์ดเดียว ทั้งห้องได้เห็นเหมือนกัน', club: 'มีอะไรต้องส่ง หรือนัดซ้อม/ประชุม เพิ่มเป็นการ์ด ทุกคนได้เห็นและได้แจ้งเตือน', group: 'แบ่งงานเป็นการ์ดย่อย แล้วเลือกว่าใครทำส่วนไหน' };
-/** 0.55 ช่องค้นหา + ชิปวิชา (เฉพาะวิชาที่มีการ์ดในห้องนี้) · มีการ์ดน้อยกว่า 4 ใบไม่ต้องโชว์ (ไม่รก) */
+/** 0.55 ช่องค้นหา · มีการ์ดน้อยกว่า 4 ใบไม่ต้องโชว์ (ไม่รก) */
 let findT = 0;
+/** วิชาที่มีการ์ดในห้องนี้ (การ์ดน้อยกว่า 4 ใบ = ไม่ต้องกรอง) */
+function roomSubjects(v) {
+  const live = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c));
+  if (live.length < 4 && !rm.q && !rm.subj) return [];
+  const subs = [...new Set(live.map(c => c.subject ? subjName(c) : '').filter(Boolean))]; // 0.72.3 ชื่อวิชาของเรา (คณิต = คณิตศาสตร์ รวมเป็นอันเดียว)
+  if (rm.subj && !subs.includes(rm.subj)) rm.subj = '';
+  return subs;
+}
 function findBar(v) {
   const live = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c));
   if (live.length < 4 && !rm.q && !rm.subj) return '';
-  const subs = [...new Set(live.map(c => c.subject ? subjName(c) : '').filter(Boolean))]; // 0.72.3 ชื่อวิชาของเรา (คณิต = คณิตศาสตร์ รวมเป็นชิปเดียว)
-  if (rm.subj && !subs.includes(rm.subj)) rm.subj = '';
   const inp = h('input', { id: 'rm-q', type: 'search', value: rm.q || '', placeholder: 'ค้นหางานในห้อง', 'aria-label': 'ค้นหางานในห้อง', enterkeyhint: 'search', autocomplete: 'off',
     oninput: e => { const val = e.target.value; clearTimeout(findT); findT = setTimeout(() => { rm.q = val.trim(); rerender(); const n = document.getElementById('rm-q'); if (n) { n.focus(); n.selectionStart = n.selectionEnd = n.value.length; } }, 180); } });
-  const chip = (val, label) => h('button.rm-fchip', { type: 'button', 'aria-pressed': String((rm.subj || '') === val), onclick: () => { rm.subj = val; rerender(); } }, label);
   return h('div.rm-find',
     h('label.rm-search', h('span', { 'aria-hidden': 'true', html: ic('search') }), inp,
-      rm.q ? h('button', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { rm.q = ''; rerender(); } }) : ''),
-    subs.length > 1 ? h('div.rm-fchips', { role: 'group', 'aria-label': 'เลือกวิชา' }, chip('', 'ทุกวิชา'), subs.map(x => chip(x, x))) : '');
+      rm.q ? h('button', { type: 'button', 'aria-label': 'ล้างคำค้น', html: ic('close'), onclick: () => { rm.q = ''; rerender(); } }) : ''));
 }
 function setTab(k) {
   if (rm.tab === k) return;
