@@ -2798,7 +2798,8 @@ body:not(.note-mode) .grab { background: none; }
 :is(.st-sz, .st-stop, .st-smedia):focus-visible { outline: 2px solid #fff; }
 .st-l small { color: #595C63; }
 .me4-sj.add > .me4-plus { color: #fff; }
-#toast#toast { background: #1C1F24; color: #E8EAEC; box-shadow: 0 0 0 1px rgba(235,236,238,0.109), 0 14px 34px -10px rgba(0,0,0,0.342); }
+#toast#toast { background: none; color: #E8EAEC; box-shadow: 0 0 0 1px rgba(235,236,238,0.109), 0 14px 34px -10px rgba(0,0,0,0.342); }
+#toast#toast::before { background: #1C1F24; }
 #toast#toast .t-ok { background: #1FA35C; }
 #toast#toast button { background: #2F3338; color: #A3C6FD; }
 #toast#toast button:active { background: #393C42; }
