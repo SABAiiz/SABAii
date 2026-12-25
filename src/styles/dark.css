@@ -2179,7 +2179,7 @@ body.note-mode.nt-photo .fpaper { box-shadow: inset 0 0 0 1px rgba(255,255,255,.
 .net-fail p { color: color-mix(in srgb, currentColor 68%, transparent); }
 .net-retry { background: var(--seg-on-b); color: #fff; }
 .net-fail.fixed .net-ic { color: color-mix(in srgb, currentColor 60%, transparent); background: color-mix(in srgb, currentColor 7%, transparent); }
-#boot::before { background: #fff; }
+#boot { background: #fff; }
 .bt-bar { background: #E6EBF4; }
 .bt-fill { background: #0A6CF1; }
 .boot-from { color: #0B1B4D; }
@@ -2893,7 +2893,7 @@ body:is(.nt-photo, .nt-night) #stage .nitem.sticky { --pp-sub-b: rgba(255,255,25
 .fd-row.urgent .fd-tx span { color: color-mix(in oklab, var(--n-urgent-f) 72%, var(--n-paper-ink-f)); }
 body.nt-night { --n-paper-sub-b: #959EB8; --n-paper-sub-f: #959EB8; --n-paper-sub-s: #959EB8; --n-paper-sub-l: #959EB8; --n-paper-sub: var(--n-paper-sub-l); }
 body.nt-photo #stage .nitem.sticky:not(.empty) .ntag { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
-html[data-theme="dark"].booting, html[data-theme="dark"].booting body { background: #06080D !important; }
+html[data-theme="dark"].booting, html[data-theme="dark"].booting body { background: #fff; }
 .blm-line path { fill: none; stroke: rgba(232,234,236,0.13); }
 .blm-tag { color: var(--ink-f, #E8EAEC); }
 .cal .cal-mv .cal-d[aria-pressed="true"] { background: none; box-shadow: none; }
@@ -3664,8 +3664,6 @@ body.note-mode #sheet:has(.empty-note):not(.full) { background: #282B31; } body.
 .cal-d .cal-n { background: #0A6CF1; color: #fff; } .cal-d .cal-n.late { background: #D2352B; color: #fff; } .cal-d[aria-pressed="true"] .cal-n { background: #fff; color: #0A4FB8; } .cal-d[aria-pressed="true"] .cal-n.late { background: #fff; color: #B3261E; } .grab i { background: #A3A9B8; } .grab:hover i { background: #fff; } body:not(.note-mode) .grab i { background: #E7E8EA; } body:not(.note-mode) .grab:hover i { background: #fff; }
 /* ---- 0.99.18 แถบสถานะงานของห้อง: เม็ดที่เลือกต้องสว่างกว่าราง ---- */
 body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.seg3.slim::before { background: rgba(255,255,255,.2); box-shadow: none; }
-/* ---- 0.99.28 พื้นหลังตอนเปิดแอป = สีหน้า ---- */
-html[data-theme="dark"].booting, html[data-theme="dark"].booting body { background: var(--app-bg-b) !important; }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "สร้างธีมมืดอีกอัน เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด" · รูปแบบเหมือนธีมสว่าง: ไล่สีบนหัวหน้า การ์ดลอยด้วยเงา กล่องพาสเทล
