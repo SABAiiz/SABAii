@@ -68,6 +68,13 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
     };
     await p.evaluate(() => { window.__gap = 0; const f = () => { if (!document.getElementById('topbar-tone')) window.__gap++; requestAnimationFrame(f); }; f(); });
     for (const r of ['home', 'tasks', 'room', 'me']) { await p.evaluate(x => { location.hash = '#/' + x; }, r); if (r === 'tasks') await p.locator('.hb-cover').dispatchEvent('pointerdown'); /* หยุดปกเลื่อนเอง */ await same('#/' + r); }
+    // 0.99.39 ปกห้องเป็นรูป + สลับเมนูไปมา: แถบใช้สีหน้า ไม่ใช่สีเฉลี่ยของรูป · ธีมมืดไม่เปลี่ยนสีเลย
+    await p.evaluate(() => { location.hash = '#/room'; }); await wait(1200);
+    await p.evaluate(() => { const d = document.createElement('div'); d.className = 'rm-cover rm2'; d.innerHTML = '<div class="rm2-ph has"><img src="assets/klang/cover-class.jpg" alt=""></div>'; const pg = document.getElementById('page'); pg.prepend(d); d.style.marginTop = -d.getBoundingClientRect().top + 'px'; });
+    await same('ห้องมีรูปปก'); if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}-room.png` });
+    await p.evaluate(() => { window.__tones = new Set(); const f = () => { for (const e of document.querySelectorAll('#topbar-tone')) window.__tones.add(e.style.backgroundColor); requestAnimationFrame(f); }; f(); });
+    for (const r of ['tasks', 'home', 'tasks', 'room', 'me']) { await p.locator(`#nav a[data-r="${r}"]`).tap(); await wait(600); if (r === 'tasks' && process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}-tasks.png` }); }
+    const tones = await p.evaluate(() => [...window.__tones]); check(`${theme} สลับเมนู: แถบไม่ใช้สีรูป`, theme === 'dark' ? tones.length === 1 : tones.every(c => Math.min(...c.match(/\d+/g).map(Number)) > 230), tones.join(' '));
     await p.evaluate(() => { window.__old = document.getElementById('topbar-tone'); document.body.append(Object.assign(document.createElement('div'), { id: 'x-veil', style: 'position:fixed;inset:0;z-index:999;background:rgba(200,30,30,.6)' })); });
     await same('ม่านสีทับทั้งจอ'); check(`${theme}: เปลี่ยนสี = ชิ้นใหม่`, await p.evaluate(() => window.__old !== document.getElementById('topbar-tone') && !window.__old.isConnected));
     await p.evaluate(() => { document.getElementById('x-veil').remove(); }); await same('ม่านหาย');
