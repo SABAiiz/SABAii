@@ -1,0 +1,8 @@
+@import url(/src/styles/fonts.css);
+* { box-sizing: border-box; margin: 0; }
+body { width: 1080px; height: 1920px; overflow: hidden; background: #000; font-family: Anuphan; font-weight: 700; }
+#v, .scene { position: absolute; inset: 0; overflow: hidden; }
+/* โซนปลอดภัย TikTok/Reels/Shorts: บน 108 · ล่าง 320 · ขวา 120 · ซ้าย 60 */
+.safe { position: absolute; left: 60px; right: 120px; top: 108px; bottom: 320px; outline: 4px dashed #f0f; z-index: 99; }
+.cap { position: absolute; left: 60px; right: 120px; top: 150px; text-align: center; z-index: 20; }
+.cap span { display: inline-block; background: #fff; color: #0B1B4D; font-size: 72px; line-height: 1.3; padding: 12px 36px 16px; border-radius: 22px; }
