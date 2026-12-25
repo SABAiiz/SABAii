@@ -5277,15 +5277,12 @@ body:has(#chat) .net-chip { bottom: auto; top: calc(112px + var(--safe-t)); }
 #boot { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #fff;
   transition: opacity .28s ease, visibility 0s linear .28s; animation: bt-bail .3s 12s forwards; }
 /* 0.99.30 แถบที่ไอโฟนดูดสีไปทาแถบเวลา (src/ui/topbar.js) · สูงต้องเกิน 10px · ปลายล่างจางเข้ากับหน้า */
-#topbar-tone { position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 2147483001; pointer-events: none; -webkit-mask: linear-gradient(#000 25%, transparent); mask: linear-gradient(#000 25%, transparent); }
+/* 0.99.45 ไอคอนที่หน้าอยู่ใต้เวลา (เพิ่มตอน 0.99.40–0.99.44): แถบกับรอยจางยาวคลุมใต้เวลาด้วย (--safe-t) ได้ขอบเรียบเหมือนไอคอนปกติ ไม่ต้องเพิ่มใหม่ */
+#topbar-tone { position: fixed; top: 0; left: 0; right: 0; height: calc(12px + var(--safe-t)); z-index: 2147483001; pointer-events: none; -webkit-mask: linear-gradient(#000 calc(100% - 9px), transparent); mask: linear-gradient(#000 calc(100% - 9px), transparent); }
 #topbar-tone.first { animation: tb-first .32s steps(1) both; } @keyframes tb-first { from { -webkit-mask: linear-gradient(transparent, transparent); mask: linear-gradient(transparent, transparent); } }
-/* 0.99.44 ธีมสว่างเต็มจอแบบธีมมืด ไม่มีเงาหลังเวลา (เจ้าของไม่เอาเงา/แถบสีใด ๆ ที่ขอบบน) */
-/* 0.99.43 เต็มจอ: iOS 26 อาจดูดสีจากกล่องที่ตรึงชิดขอบบนไปทาทับแถบเวลา → หน้าแอปไม่เป็น fixed (body สูงเท่าจอและไม่เลื่อน ตำแหน่งจึงเท่าเดิม) · ม่านตอนเลื่อนจางเข้า */
-html.full :is(#page, #sheet) { position: absolute; }
-html.full #page.under::before { animation: full-veil .25s ease both; } @keyframes full-veil { from { opacity: 0; } }
 /* 0.99.39 ปกคลัง/ห้อง: ขอบบนของรูปละลายเข้าหาแถบเวลา · --edge = สีเดียวกับแถบ (topbar.js ใส่ให้เฉพาะไอโฟน) เครื่องอื่นไม่มี = โปร่งใส */
-.hb-cover::before, .rm2-ph.has::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 84px; z-index: 1; pointer-events: none; background: linear-gradient(var(--edge, transparent) 4px, color-mix(in srgb, var(--edge, transparent) 74%, transparent) 26%, color-mix(in srgb, var(--edge, transparent) 34%, transparent) 58%, transparent); }
-.rm2-ph.has::before { height: 48px; } .hb-cover > .hb-search { z-index: 1; } /* ช่องค้นหาอยู่เหนือรอยจาง */
+.hb-cover::before, .rm2-ph.has::before { content: ""; position: absolute; left: 0; right: 0; top: 0; --fade: 84px; height: calc(var(--fade) + var(--safe-t)); z-index: 1; pointer-events: none; background: linear-gradient(var(--edge, transparent) calc(var(--safe-t) + 4px), color-mix(in srgb, var(--edge, transparent) 74%, transparent) calc(var(--safe-t) + var(--fade) * .26), color-mix(in srgb, var(--edge, transparent) 34%, transparent) calc(var(--safe-t) + var(--fade) * .58), transparent); }
+.rm2-ph.has::before { --fade: 48px; } .hb-cover > .hb-search { z-index: 1; } /* ช่องค้นหาอยู่เหนือรอยจาง */
 #boot.out { opacity: 0; visibility: hidden; pointer-events: none; }
 html.arrive #boot { display: none; }
 @keyframes bt-bail { to { opacity: 0; visibility: hidden; } }

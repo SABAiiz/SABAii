@@ -1,8 +1,3 @@
-// 0.99.44 จำว่าไอคอนนี้เพิ่มจาก /full/ (เต็มจอเสมอ): เริ่มที่ธีมมืด และท้ายหน้าตั้งค่าบอกว่าไอโฟนเปิดเต็มจอให้จริงไหม
-(function () {
-  if (navigator.standalone === true && /[?&]full=1/.test(location.search)) try { localStorage.setItem('sabaii.full', '1'); } catch (e) {}
-})();
-
 // มาจากหน้าแนะนำ (วงขาวขยายเต็มจอ) → เริ่มด้วยพื้นขาวเดียวกัน แล้วค่อยจางเข้าแบบสอบถาม ไม่มีกระพริบ
 // ไฟล์แยก (ไม่ใช่ <script> ฝังในหน้า) เพื่อให้ CSP ห้ามสคริปต์ฝังหน้าได้ทั้งหมด · โหลดแบบธรรมดา (ไม่ใช่ module) ให้ทำงานก่อนวาดหน้า
 if (/[?&]from=landing/.test(location.search)) {
@@ -37,9 +32,9 @@ if (/[?&]from=landing/.test(location.search)) {
 (function () {
   var KEY = 'sabaii.theme', mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   var splash = /\bbooting\b/.test(document.documentElement.className); // 0.96 หน้าเปิดแอปพื้นขาวทุกธีม → แถบบนของเครื่องขาวตามจนหน้าเปิดหาย (boot.js เรียก ready)
-  function pref() { try { var v = localStorage.getItem(KEY); return v === 'glass' ? 'dark' : v === 'dark' || v === 'auto' ? v : !v && localStorage.getItem('sabaii.full') === '1' ? 'dark' /* 0.99.44 ไอคอนจาก /full/ ยังไม่เคยเลือกธีม = มืด */ : 'light'; /* 0.99.12 เลิกธีมกระจก: ใครตั้งค้างไว้ = มืด */ } catch (e) { return 'light'; } }
+  function pref() { try { var v = localStorage.getItem(KEY); return v === 'glass' ? 'dark' : v === 'dark' || v === 'auto' ? v : 'light'; /* 0.99.12 เลิกธีมกระจก: ใครตั้งค้างไว้ = มืด */ } catch (e) { return 'light'; } }
   function apply(p) {
-    if (p) { try { localStorage.setItem(KEY, p); } catch (e) {} }
+    if (p) { try { if (p === 'light') localStorage.removeItem(KEY); else localStorage.setItem(KEY, p); } catch (e) {} }
     var v = pref(), dark = v === 'dark' || (v === 'auto' && !!mq && mq.matches), root = document.documentElement;
     root.dataset.theme = dark ? 'dark' : 'light';
     var css = document.getElementById('dark-css'), bar = document.querySelector('meta[name="theme-color"]');

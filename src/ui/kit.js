@@ -333,9 +333,7 @@ addEventListener('pointerdown', e => {
   addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
 }, true);
 // 0.90 เลื่อนลงแล้ว เนื้อหาจางหายใต้นาฬิกา (เดิมตัวหนังสือซ้อนกับเวลา)
-// 0.99.43 เต็มจอ (html.full): รูปปกยังอยู่ใต้เวลา = ไม่ต้องมีม่าน รูปถึงขอบจอ · เลื่อนพ้นรูปแล้วค่อยขึ้น
-const coverUp = p => { const c = document.documentElement.classList.contains('full') && p.querySelector('.hb-cover, .rm2-ph.has'); return !!c && c.getBoundingClientRect().bottom > 80; };
-addEventListener('scroll', e => { const p = e.target; if (p.id === 'page') p.classList.toggle('under', p.scrollTop > 24 && !coverUp(p)); }, { capture: true, passive: true });
+addEventListener('scroll', e => { const p = e.target; if (p.id === 'page') p.classList.toggle('under', p.scrollTop > 24); }, { capture: true, passive: true });
 
 /* ---------- 0.88 ออกจากหน้า = หน้าเก่าเลื่อนออกทางขวา หน้าเดิมกลับเข้ามา (เจ้าของ: "ทำอนิเมชั่นตอนออกในทุกการออก") ---------- */
 const DEPTH = hash => { const p = String(hash || '').replace(/^#\/?/, '').split('/').filter(Boolean); return !p.length || (p.length === 1 && /^(home|tasks|room|me)$/.test(p[0])) ? 0 : p.length > 1 ? p.length : 1; };

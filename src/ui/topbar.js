@@ -13,23 +13,11 @@ function paint() {
   strip.style.backgroundColor = c; document.documentElement.style.setProperty('--edge', c); document.documentElement.append(strip);
   if (old) setTimeout(() => old.remove(), 120);
 }
-/** 0.99.40 ไอคอนแบบเต็มจอ (black-translucent · 0.99.44 เป็นค่าปกติของแอป): หน้าอยู่ใต้เวลาจริง → ไม่ต้องมีแถบและรอยจาง ปล่อยให้รูป/พื้นหลังถึงขอบจอเอง
- *  รู้จาก inset > 0 หรือหน้าสูงเท่าเครื่องพอดี (iOS บางทีบอก inset = 0 ทั้งที่เต็มจอ · ดู measureTop ใน home.js) */
-function isFull() {
-  if (navigator.standalone !== true) return false;
-  const p = document.createElement('div'); p.style.cssText = 'position:fixed;top:0;bottom:0;visibility:hidden;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)';
-  document.documentElement.append(p); const t = parseFloat(getComputedStyle(p).paddingTop), hgt = p.getBoundingClientRect().height; p.remove();
-  return t > 0 || (innerHeight > innerWidth && screen.height >= 812 && hgt >= screen.height);
-}
-/** เปิดเฉพาะไอโฟน/ไอแพด · เริ่มตอนหน้าเปิดแอปเริ่มจาง: ก่อนหน้านั้นแถบขาวเท่าหน้าเปิด (ไอโฟนดูดจาก #boot) */
+/** เปิดเฉพาะไอโฟน/ไอแพด · เริ่มตอนหน้าเปิดแอปเริ่มจาง: ก่อนหน้านั้นแถบขาวเท่าหน้าเปิด (ไอโฟนดูดจาก #boot)
+ *  0.99.45 เลิกโหมดเต็มจอ (0.99.40–0.99.44): ไม่มีแถบนี้ = iOS 26 วาดฝ้าเบลอทับขอบบนเอง (ภาพจากเครื่องเจ้าของ) → แถบต้องอยู่เสมอทุกไอคอน */
 export function initTopbar() {
   if (!('standalone' in navigator) || navigator.maxTouchPoints < 2 || document.documentElement.dataset.dv) return;
-  const root = document.documentElement, mo = new MutationObserver(paint);
-  // iOS อาจบอกขนาดจริงช้ากว่าตอนเปิด → เช็กซ้ำตอนขนาดจอเปลี่ยน · เป็นเต็มจอแล้วไม่ย้อนกลับ
-  const full = () => { if (!isFull()) return false; mo.disconnect(); removeEventListener('resize', full); strip?.remove(); root.style.removeProperty('--edge'); root.classList.add('full'); return true; };
-  if (full()) return;
-  if (navigator.standalone === true) addEventListener('resize', full);
-  const go = () => { if (root.classList.contains('full') || full()) return; paint(); mo.observe(root, { attributes: true, attributeFilter: ['data-theme'] }); };
+  const go = () => { paint(); new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); };
   const b = document.getElementById('boot'), up = () => b?.isConnected && !b.classList.contains('out');
   if (!up()) return go();
   const t = setInterval(() => { if (!up()) { clearInterval(t); go(); } }, 30);
