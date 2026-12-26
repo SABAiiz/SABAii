@@ -24,6 +24,6 @@ export async function toSource(spot, version, base) {
   const d = await deployed(base); if (!spot) return null;
   if (d && !d.min) return d.v === version ? spot : null;
   if (!d || d.v !== version) return null;
-  const m = await get(`maps/${spot.file}.map`, base), line = m && decode(m.mappings, spot.line, spot.col);
+  const m = await get(`maps/${spot.file}.json`, base), line = m && decode(m.mappings, spot.line, spot.col);
   return line ? { file: spot.file, line } : null;
 }
