@@ -157,13 +157,12 @@ function addPick() {
   const go = kind => async () => { closeModal(); const { addTask } = await import('./add.js'); setTimeout(() => addTask(kind, '', { room: room.id }), 300); };
   const tile = (cls, icon, label, sub, fn) => h('button.rm-pk' + cls, { onclick: fn }, h('span.rm-pki', { html: ic(icon) }), h('b', label), h('small', sub));
   openModal({ title: tr`เพิ่มงานให้ ${room.name}`, body: h('div.rm-pick',
-    h('p.muted', tr`จดแบบไหนก็ได้ · เข้าห้องนี้ และใส่ในงานฉันด้วย`),
     h('div.rm-pkgrid',
       tile('.pk-cam', 'camera', kindOf() === 'class' ? tr`ถ่ายรูปกระดาน` : tr`ถ่ายรูป`, tr`เร็วที่สุด`, go('camera')),
       tile('.pk-mic', 'mic', tr`พูด`, tr`พูดเอง หรือฟังครู`, go('voice')),
       tile('.pk-txt', 'text', tr`พิมพ์`, tr`เช่น "คณิต ใบงาน 7 ส่งศ."`, go('text')),
       tile('.pk-img', 'img', tr`แนบรูป`, tr`จากอัลบั้ม · แชท`, go('photo'))),
-    classroomLeft(rm.view).length ? h('button.rm-pkgc', { type: 'button', id: 'rm-gc-pick', onclick: () => { closeModal(); setTimeout(() => classroomToRoom(room.id), 320); } }, h('span.gc-dic', { html: BOARD }), h('span', h('b', tr`จาก Classroom`), h('small', tr`${classroomLeft(rm.view).length} งานที่ห้องนี้ยังไม่มี`)), h('i', { html: ic('right') })) : '',
+    classroomLeft(rm.view).length ? h('button.rm-pkgc', { type: 'button', id: 'rm-gc-pick', onclick: () => { closeModal(); setTimeout(() => classroomToRoom(room.id), 320); } }, h('span.gc-dic', { html: BOARD }), h('span', h('b', tr`จาก Classroom`), h('small', tr`${classroomLeft(rm.view).length} งาน`)), h('i', { html: ic('right') })) : '',
     h('button.linkbtn.rm-pkmore', { id: 'rm-add-detail', onclick: () => { closeModal(); setTimeout(addSheet, 320); } },
       kindOf() === 'class' ? tr`แบบละเอียด (เลือกว่ารู้มาจากไหน)` : kindOf() === 'club' ? tr`เพิ่มนัด · แบบละเอียด` : tr`แบ่งว่าใครทำ · แบบละเอียด`)) });
 }
@@ -189,7 +188,7 @@ export async function classroomToRoom(roomId = null) {
     roomId = rooms[0].id;
   }
   const v = rm.view?.room.id === roomId ? rm.view : await call('room_view', { p_room: roomId }); if (!v?.room) return;
-  const list = classroomLeft(v); if (!list.length) return toast(tr`ห้องนี้มีงานจาก Classroom ครบแล้ว`);
+  const list = classroomLeft(v); if (!list.length) return toast(tr`ห้องนี้มีครบแล้ว`);
   const known = gcRooms()[roomId] || [], pick = new Set(list.filter(t => known.includes(courseOf(t))).map(t => t.id));
   const go = h('button.btn.primary.full', { type: 'button', id: 'rm-gc-go' });
   const paint = () => { go.disabled = !pick.size; go.textContent = pick.size ? tr`ส่ง ${pick.size} งานให้ห้อง` : tr`เลือกงานที่จะส่ง`; };
@@ -201,7 +200,7 @@ export async function classroomToRoom(roomId = null) {
     closeModal(true); toast(shareText(res)); app.refresh?.();
   };
   paint();
-  openModal({ title: tr`ส่งให้ ${v.room.name}`, label: tr`งานจาก Classroom`, body: h('div.rm-offer', h('p', tr`เพื่อนที่ไม่ได้เชื่อม Classroom ก็ได้งานด้วย ห้องเห็นเฉพาะงานที่คุณเลือก`),
+  openModal({ title: tr`ส่งให้ ${v.room.name}`, label: tr`งานจาก Classroom`, body: h('div.rm-offer', 
     h('div.rm-offlist', list.map(t => h('label.rm-offrow', h('input', { type: 'checkbox', checked: pick.has(t.id), onchange: e => { e.target.checked ? pick.add(t.id) : pick.delete(t.id); paint(); } }),
       h('span', h('b', t.title), h('small', [t.gc.course, dueText(t.due_date, t.title).text].filter(Boolean).join(' · '))))))), foot: go });
 }

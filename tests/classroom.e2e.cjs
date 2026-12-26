@@ -75,7 +75,7 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     await page.click('#gc-door'); await page.waitForSelector('#gc-link:not([disabled])');
     check(tag('คลัง: แตะแล้วเปิดกล่องเชื่อม'), true);
     await fresh('#/home'); await page.click('#gc-top'); await page.waitForSelector('#gc-link:not([disabled])'); await wait(900);
-    check(tag('ยังไม่เชื่อม: กล่องบอกว่าทำอะไร + ปุ่มเชื่อม + ทางออกถ้าโรงเรียนบล็อก'), (await page.locator('.wl-pts li').count()) === 3 && (await page.locator('details.wl-how').count()) === 1);
+    check(tag('ยังไม่เชื่อม: ภาพ + ปุ่มเชื่อม + บอกบัญชีที่ใช้ ไม่มีรายการอธิบาย · ทางออกถ้าโรงเรียนบล็อก'), !(await page.locator('.wl-pts, .gc-board p').count()) && /อ่านได้อย่างเดียว/.test(await page.textContent('.gc-pick')) && (await page.locator('details.wl-how').count()) === 1);
     await shot('1-connect');
     check(tag('กล่องไม่ล้นแนวนอน'), await page.evaluate(() => { const m = document.querySelector('.modal .mbody'); return m.scrollWidth <= m.clientWidth; }));
     await page.click('#gc-link'); await page.waitForURL(/accounts\.google\.com/);

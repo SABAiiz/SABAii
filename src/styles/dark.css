@@ -3043,14 +3043,8 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .gc-slip.ghost .badge { background: #2F3338; }
 .gc-slip.ghost b { background: #2F3338; }
 .gc-slip.ghost small { background: #292D32; }
-.gc-box .wl-pts .wl-ic { background: #2F3338; color: #8FD5BB; }
-.gc-box .wl-note { background: #2F3338; }
-.gc-box .wl-note small { color: var(--text-2-f); }
-.gc-box .wl-note.warn { background: rgba(255,205,105,0.15); color: #E1BF88; }
-.gc-box .wl-note.warn small { color: #E2BF7D; }
 .gc-pick { color: var(--text-2-f); }
 .gc-cta { background: rgba(255,205,105,0.15); color: #DEDFE2; }
-.tag.gc { background: #2F3338; color: #8FD5BB; }
 .gc-badge { background: rgba(255,205,105,0.15); color: #DEDFE2; border: 2.5px solid #1C1F24; }
 .gc-badge.n { background: #D93A30; color: #fff; }
 .gc-top { background: #1C1F24; color: #8FD5BB; box-shadow: inset 0 0 0 1.5px #2D3136; }
@@ -3083,7 +3077,7 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .gc-list b.dim { color: var(--text-2-f); }
 .gc-list li > button > small { color: var(--text-2-f); }
 .gc-ic { background: #2F3338; color: #8FD5BB; }
-.gc-none, .gc-hint { color: var(--text-2-f); }
+.gc-none { color: var(--text-2-f); }
 .gc-src { background: #1C1F24; box-shadow: var(--card-shadow-s); }
 .gc-src-h { color: var(--kl-ink-f); text-decoration: none; }
 .gc-pill { background: #2F3338; color: #8FD5BB; }
@@ -3765,7 +3759,7 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 .gc-cta, .gc-badge { background: #FFD24A; color: #5A4922; } .gc-badge { border-color: #282B30; }
 .gc-slip { background: #3B3E44; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 10px 22px -12px rgba(0,0,0,.7); } .gc-ck { border-color: #737476; }
 .gc-slip.ghost .badge, .gc-slip.ghost b, .gc-slip.ghost small { background: #32363B; }
-.gc-box .wl-note:not(.warn), .gc-pill, .gc-box .wl-pts .wl-ic { background: #3D5C51; color: #BDEBD6; }
+.gc-pill { background: #3D5C51; color: #BDEBD6; }
 #page:has(> .gc-page) { --veil: #14604A; } .gc-badge.n { background: #D93A30; color: #fff; }
 .gc-in { background: #3B3E44; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 12px 24px -14px rgba(0,0,0,.7); } .gc-no { background: #32363B; color: #F3F4F6; } .gc-yes { background: #1F8A69; color: #fff; }
 .gc-ic { background: #3D5C51; color: #BDEBD6; } .gc-all { color: #8FDDBD; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }

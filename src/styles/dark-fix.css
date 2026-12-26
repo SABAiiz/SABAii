@@ -190,7 +190,7 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 .gc-cta, .gc-badge { background: #FFD24A; color: #3A2A00; } .gc-badge { border-color: #1E2127; }
 .gc-slip { background: #2D323B; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 10px 22px -12px rgba(0,0,0,.7); } .gc-ck { border-color: #6B7485; }
 .gc-slip.ghost .badge, .gc-slip.ghost b, .gc-slip.ghost small { background: #3D434E; }
-.gc-box .wl-note:not(.warn), .gc-pill, .gc-box .wl-pts .wl-ic { background: #1D3B31; color: #BDEBD6; }
+.gc-pill { background: #1D3B31; color: #BDEBD6; }
 #page:has(> .gc-page) { --veil: #14604A; } .gc-badge.n { background: #D93A30; color: #fff; }
 .gc-in { background: #2D323B; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 12px 24px -14px rgba(0,0,0,.7); } .gc-no { background: #3D434E; color: #F2F4F8; } .gc-yes { background: #1F8A69; color: #fff; }
 .gc-ic { background: #1D3B31; color: #BDEBD6; } .gc-all { color: #8FDDBD; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }

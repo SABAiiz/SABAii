@@ -114,7 +114,7 @@ const ghost = i => h('div.gc-slip.ghost', { style: { '--k': i } }, h('span.badge
 const board = ({ head, sub = '', live = false }, slips = [], demo = false) => h('div.gc-scene' + (slips.length ? '' : '.bare'),
   h('div.gc-board', live ? { role: 'status', 'aria-live': 'polite' } : {}, h('h3', head), sub ? h('p', sub) : ''),
   slips.length ? h('div.gc-slips', demo ? { 'aria-hidden': 'true' } : {}, slips) : '');
-const intro = () => board({ head: tr`ครูสั่งใน Classroom แอปจดให้`, sub: tr`เชื่อมครั้งเดียว ไม่ต้องจดซ้ำ` }, DEMO.map(demoSlip), true);
+const intro = () => board({ head: tr`ครูสั่งใน Classroom แอปจดให้` }, DEMO.map(demoSlip), true);
 
 /** หน้าแรก: ไอคอนเล็กข้างรูปโปรไฟล์เท่านั้น (เจ้าของ: "ผมรักหน้าหลักของผมมาก ห้ามอะไรเข้าไป") · ห้ามใส่การ์ดกลับเข้าไปในหน้านี้
  *  มีงานใหม่ = เลข · การเชื่อมหลุด = ! · ไม่ใช้ Classroom = เอาออกได้ในกล่องเชื่อม */
@@ -154,8 +154,8 @@ export function classroomView(root) {
   const inbox = fresh.map((t, i) => { const d = dueInfo(t); return h('li.gc-in', { 'data-fk': 'g' + t.id, style: { '--k': Math.min(i, 5) } },
     h('button.gc-in-t', { type: 'button', onclick: () => open(t) }, badge(subj(t.subject_id)), h('span.gc-tx', h('b', t.title), h('small', t.gc.course)),
       h('span.gc-due' + (d.urgent ? '.hot' : ''), t.gc.was ? h('s', shortDay(t.gc.was)) : '', d.text)),
-    t.gc.was && !moved ? h('p.gc-moved', tr`ครูเลื่อนวันส่ง`) : !t.gc.was && already(t) ? h('p.gc-moved', tr`มีงานชื่อนี้อยู่แล้ว อาจซ้ำกัน`) : '',
-    h('div.gc-in-a' + (t.gc.was ? '.one' : ''), t.gc.was ? '' : h('button.gc-no', { type: 'button', onclick: async e => { await leave(e, 'no'); await app.store.removeTask(t.id); toast(tr`เอาออกแล้ว · งานนี้จะไม่กลับมาอีก`, { label: tr`เลิกทำ`, run: () => app.store.restoreTask(t.id) }); } }, already(t) ? tr`เอาออก` : tr`ไม่ใช่ของฉัน`),
+    t.gc.was && !moved ? h('p.gc-moved', tr`ครูเลื่อนวันส่ง`) : !t.gc.was && already(t) ? h('p.gc-moved', tr`มีงานนี้อยู่แล้ว`) : '',
+    h('div.gc-in-a' + (t.gc.was ? '.one' : ''), t.gc.was ? '' : h('button.gc-no', { type: 'button', onclick: async e => { await leave(e, 'no'); await app.store.removeTask(t.id); toast(tr`เอาออกแล้ว`, { label: tr`เลิกทำ`, run: () => app.store.restoreTask(t.id) }); } }, already(t) ? tr`เอาออก` : tr`ไม่ใช่ของฉัน`),
       h('button.gc-yes', { type: 'button', onclick: async e => { await leave(e, 'yes'); await keep(t); if (t.gc.was) roomDue(t); } }, h('span', { html: ic('check') }), t.gc.was ? tr`รับทราบ` : trc('keep', 'เก็บไว้')))); });
   const todo = S().tasks.filter(t => fromClassroom(t) && t.status !== 'done' && !fresh.includes(t)).sort(byDue);
   const st = h('p.wl-st', { role: 'status', 'aria-live': 'polite' });
@@ -164,14 +164,14 @@ export function classroomView(root) {
     try {
       const r = await app.cloud.fn('classroom', { action: 'sync' });
       await app.sync?.syncNow?.(); await load().catch(() => {});
-      toast(!r.ok ? tr`รอบล่าสุดดึงงานไม่สำเร็จ เดี๋ยวลองใหม่ให้เอง` : r.added ? tr`ได้งานใหม่ ${r.added} งาน` : tr`ไม่มีงานใหม่`);
+      toast(!r.ok ? tr`ดึงงานไม่สำเร็จ ลองอีกครั้ง` : r.added ? tr`ได้งานใหม่ ${r.added} งาน` : tr`ไม่มีงานใหม่`);
     } catch (e) { toast(e.offline ? tr`ต้องต่อเน็ตก่อน` : e.message); }
     busy = false; app.refresh?.();
   }, html: ic('reset') + `<span>${tr`ดึงงานตอนนี้`}</span>` });
   const cut = h('button.wl-off', { id: 'gc-off', type: 'button', onclick: async () => {
-    if (!await confirmBox({ title: tr`เลิกเชื่อม Classroom?`, body: tr`งานใหม่จะไม่เข้าเองแล้ว งานที่ดึงมายังอยู่ครบ`, ok: tr`เลิกเชื่อม` })) return;
+    if (!await confirmBox({ title: tr`เลิกเชื่อม Classroom?`, body: tr`งานที่ดึงมาแล้วยังอยู่`, ok: tr`เลิกเชื่อม` })) return;
     cut.disabled = true;
-    try { await app.cloud.fn('classroom', { action: 'off' }); remember(null); inside = false; location.hash = '#/tasks'; toast(tr`เลิกเชื่อม Classroom แล้ว · งานที่ดึงมายังอยู่`); }
+    try { await app.cloud.fn('classroom', { action: 'off' }); remember(null); inside = false; location.hash = '#/tasks'; toast(tr`เลิกเชื่อมแล้ว`); }
     catch (e) { cut.disabled = false; toast(e.offline ? tr`ต้องต่อเน็ตก่อน` : tr`เลิกเชื่อมไม่สำเร็จ ลองอีกครั้ง`); }
   } }, tr`เลิกเชื่อม`);
   const skip = new Set(status?.skip || []), rooms = status?.courses || [];
@@ -182,26 +182,25 @@ export function classroomView(root) {
       status.skip = on ? [...skip, c.id] : [...skip].filter(x => x !== c.id);
       const old = on ? S().tasks.filter(t => fromClassroom(t) && t.id.startsWith(`t_gc${c.id}_`) && t.status !== 'done') : [];
       const drop = async ids => { for (const id of ids) await app.store.removeTask(id); toast(tr`ลบ ${ids.length} งานแล้ว`, { label: tr`เลิกทำ`, run: async () => { for (const id of ids) await app.store.restoreTask(id); } }); };
-      toast(on ? tr`ปิดแล้ว · งานใหม่จากห้องนี้จะไม่เข้า` : tr`เปิดแล้ว · งานจะเข้าในไม่กี่นาที`, old.length ? { label: tr`ลบงานเดิม ${old.length} งาน`, run: () => drop(old.map(t => t.id)) } : undefined);
+      toast(on ? tr`ปิดแล้ว` : tr`เปิดแล้ว`, old.length ? { label: tr`ลบงานเดิม ${old.length} งาน`, run: () => drop(old.map(t => t.id)) } : undefined);
     } catch (e) { toast(e.offline ? tr`ต้องต่อเน็ตก่อน` : tr`บันทึกไม่สำเร็จ ลองอีกครั้ง`); }
     app.refresh?.();
   } }); return h('li', h('b' + (on ? '' : '.dim'), c.name), sw); };
   const head = off ? tr`การเชื่อมหลุดแล้ว` : status?.state === 'blocked' ? tr`ยังอ่านงานไม่ได้` : fresh.length ? moved ? tr`ครูเลื่อนวันส่ง ${fresh.length} งาน` : tr`งานใหม่ ${fresh.length} งาน` : tr`ตรวจครบแล้ว`;
-  const line = off ? tr`งานใหม่จะยังไม่เข้า จนกว่าจะเชื่อมอีกครั้ง` : fresh.length ? moved ? tr`แอปเปลี่ยนวันตามให้แล้ว` : tr`เข้าแอปให้แล้ว ดูอีกทีว่าใช่ของเราไหม` : tr`มีงานใหม่เมื่อไหร่ จะมาอยู่ตรงนี้`;
   const y = root.scrollTop;
   root.replaceChildren(h('div.gc-page',
     h('header.gc-board' + (fresh.length ? '' : '.bare'), h('div.gc-bar', h('button.gc-back', { type: 'button', 'aria-label': tr`กลับ`, html: ic('back'), onclick: () => { if (inside) { inside = false; history.back(); } else location.hash = '#/tasks'; } }), h('b', 'Classroom'), off ? '' : now),
-      h('h1', head), h('p', line), off ? h('button.gc-cta', { type: 'button', id: 'gc-again', onclick: openClassroom }, tr`เชื่อมอีกครั้ง`) : ''),
+      h('h1', head), off ? h('button.gc-cta', { type: 'button', id: 'gc-again', onclick: openClassroom }, tr`เชื่อมอีกครั้ง`) : ''),
     fresh.length ? h('section.gc-inbox', { 'aria-label': tr`งานใหม่ให้ตรวจ` }, h('ul', { 'data-fbox': 'gc' }, inbox),
       fresh.length > 1 ? h('button.gc-all', { type: 'button', id: 'gc-all', onclick: async e => { e.currentTarget.disabled = true; for (const t of fresh) await keep(t); toast(tr`เก็บครบ ${fresh.length} งานแล้ว`); } }, tr`เก็บไว้ทั้งหมด`) : '') : '',
-    status?.state === 'blocked' ? h('div.gc-block', h('p.wl-note.warn', tr`Google ไม่ให้อ่านงานจากบัญชีนี้ โรงเรียนอาจต้องอนุญาตก่อน`), askSchool(true)) : '',
-    h('div.gc-h', h('h2.msec', tr`ยังไม่ส่ง`), S().tasks.some(sendable) ? h('button', { type: 'button', id: 'gc-room', onclick: () => import('./room.js').then(m => m.classroomToRoom()) }, h('span', { html: ic('users') }), tr`ส่งให้ห้อง`) : ''),
+    status?.state === 'blocked' ? h('div.gc-block', askSchool(true)) : '',
+    fresh.length && !todo.length ? '' : [h('div.gc-h', h('h2.msec', tr`ยังไม่ส่ง`), S().tasks.some(sendable) ? h('button', { type: 'button', id: 'gc-room', onclick: () => import('./room.js').then(m => m.classroomToRoom()) }, h('span', { html: ic('users') }), tr`ส่งให้ห้อง`) : ''),
     todo.length ? h('ul.gc-list', todo.map(t => { const d = dueInfo(t); return h('li', h('button', { type: 'button', onclick: () => open(t) }, badge(subj(t.subject_id)), h('span.gc-tx', h('b', t.title), h('small' + (d.urgent ? '.hot' : ''), d.text)), h('i', { html: ic('right') }))); }))
-      : h('p.gc-none', fresh.length ? tr`งานที่เก็บไว้จะมาอยู่ตรงนี้` : tr`ไม่มีงานค้างจาก Classroom`),
-    rooms.length ? [h('h2.msec', tr`ห้องเรียนที่ดึงงาน`), h('ul.gc-list.rooms', rooms.map(roomRow)), h('p.gc-hint', tr`ปิดห้องที่ไม่อยากให้งานเข้า`)] : '',
+      : h('p.gc-none', tr`ไม่มีงานค้าง`)],
+    rooms.length ? [h('h2.msec', trc('list', 'ห้องเรียน')), h('ul.gc-list.rooms', rooms.map(roomRow))] : '',
     h('h2.msec', tr`การเชื่อมต่อ`),
-    h('ul.gc-list.info', h('li', h('button', { type: 'button', id: 'gc-bell', onclick: notifyModal }, h('span.gc-ic', { html: ic('bell') }), h('b', tr`แจ้งเตือนเมื่อมีงานใหม่`), h('small', notifyOn() ? tr`เปิด` : tr`ปิดอยู่`), h('i', { html: ic('right') }))),
-      h('li', h('div', h('span.gc-ic', { html: ic('school') }), h('span.gc-tx', h('b', status?.email || 'Google Classroom'), h('small', bad ? tr`ยังดึงงานไม่ได้` : status?.synced_at ? tr`ดึงงานล่าสุด ${when(status.synced_at)}` : tr`งานใหม่เข้าเองทุกครึ่งชั่วโมง แม้ไม่ได้เปิดแอป`))))),
+    h('ul.gc-list.info', h('li', h('button', { type: 'button', id: 'gc-bell', onclick: notifyModal }, h('span.gc-ic', { html: ic('bell') }), h('b', tr`แจ้งเตือนงานใหม่`), h('small', notifyOn() ? tr`เปิด` : tr`ปิดอยู่`), h('i', { html: ic('right') }))),
+      h('li', h('div', h('span.gc-ic', { html: ic('school') }), h('span.gc-tx', h('b', status?.email || 'Google Classroom'), h('small', bad ? tr`ยังดึงงานไม่ได้` : status?.synced_at ? tr`ดึงงานล่าสุด ${when(status.synced_at)}` : ''))))),
     cut));
   root.scrollTop = y;
   if (had && !fresh.length) requestAnimationFrame(() => { root.scrollTop = 0; }); // เพิ่งตรวจครบ = กลับขึ้นไปเห็นหัวกระดาน
@@ -217,13 +216,12 @@ export function classroomSource(t) {
   return h('section.gc-src', h('a.gc-src-h', out(url), h('span.gc-dic', { html: BOARD }), h('span.gc-tx', h('b', t.gc.course || 'Google Classroom'), h('small', tr`ครูสั่งใน Classroom`)), h('span.gc-pill', tr`เปิดดู`)),
     files.length ? h('ul', files.map(f => { const body = [h('span', { html: ic(f.k === 'video' ? 'play' : f.k === 'link' ? 'link' : 'tasks') }), h('b', f.n)]; return h('li', safe(f.u) ? h('a', out(f.u), body, h('i', { html: ic('right') })) : h('div', body)); })) : '');
 }
-const point = (icon, text) => h('li', h('span.wl-ic', { html: ic(icon) }), h('span', text));
 
 /** โรงเรียนต้องอนุญาตก่อน (บัญชีโรงเรียนของนักเรียนอายุต่ำกว่า 18): ข้อความพร้อมส่งให้ครูผู้ดูแลระบบ */
 function askSchool(open = false) {
   const msg = tr`ขออนุญาตใช้แอป SABAii (sabaii.app) กับบัญชีโรงเรียน แอปอ่านรายชื่อห้องเรียนและงานของนักเรียนใน Google Classroom อย่างเดียว แก้หรือส่งงานแทนไม่ได้ ผู้ดูแลระบบอนุญาตได้ที่ admin.google.com ในเมนูความปลอดภัย › การควบคุม API › จัดการสิทธิ์เข้าถึงของแอป · รายละเอียด ${SITE}/privacy/`;
-  return h('details.wl-how', open ? { open: '' } : {}, h('summary', tr`Google บอกว่าโรงเรียนต้องอนุญาตก่อน?`),
-    h('p.gc-ask', tr`ส่งข้อความนี้ให้ครูที่ดูแลระบบของโรงเรียน อนุญาตครั้งเดียวใช้ได้ทั้งโรงเรียน`),
+  return h('details.wl-how', open ? { open: '' } : {}, h('summary', tr`โรงเรียนยังไม่อนุญาต?`),
+    h('p.gc-ask', tr`ส่งข้อความนี้ให้ครูที่ดูแลระบบ`),
     h('button.btn.ghost.full', { type: 'button', id: 'gc-copy', onclick: async () => toast(await copyText(msg) ? tr`คัดลอกแล้ว` : tr`คัดลอกไม่สำเร็จ`) }, tr`คัดลอกข้อความ`));
 }
 
@@ -236,17 +234,16 @@ export async function openClassroom() {
   const again = broken();
   const link = h('button.btn.primary.full.wl-go', { id: 'gc-link', type: 'button', onclick: () => start(link, st) }, again ? tr`เชื่อมอีกครั้ง` : tr`เชื่อม Google Classroom`);
   link.disabled = !!err;
-  const pick = h('p.gc-pick', tr`เลือกบัญชี Google ที่ใช้เข้าห้องเรียน ใช้คนละบัญชีกับ SABAii ได้`);
+  const pick = h('p.gc-pick', tr`ใช้บัญชีที่เข้าห้องเรียน · อ่านได้อย่างเดียว`);
   if (!status) {
     // แอป Android แท้: Google ไม่ส่งกลับเข้าแอปได้โดยตรง → เชื่อมบนเว็บครั้งเดียว งานตามมาทุกเครื่อง
     const go = isNative ? h('button.btn.primary.full.wl-go', { type: 'button', onclick: () => openSheet(SITE + '/app/#/classroom') }, tr`เชื่อมที่ sabaii.app`) : link;
     box.replaceChildren(box.firstChild, // ภาพเดิมค้างไว้ ท่าใบงานหล่นไม่เล่นซ้ำ
-      h('ul.wl-pts', point('cal', tr`ได้ชื่องาน วันส่ง และคำสั่งของครู`), point('check', tr`ส่งใน Classroom แล้ว แอปติ๊กให้เอง`), point('lock', tr`อ่านได้อย่างเดียว แก้หรือส่งงานแทนไม่ได้`)),
-      go, isNative ? h('p.gc-pick', tr`เชื่อมบนเว็บครั้งเดียว งานเข้าแอปนี้ด้วย`) : pick, st, isNative ? '' : askSchool(),
-      flag(HIDE) ? '' : h('button.wl-off', { type: 'button', id: 'gc-hide', onclick: () => { setFlag(HIDE, true); closeModal(); app.refresh?.(); toast(tr`เอาออกแล้ว · เชื่อมได้ทุกเมื่อที่ คลัง หรือ ตั้งค่า`); } }, tr`ไม่ใช้ Classroom เอาไอคอนออกจากหน้าแรก`));
+      go, pick, st, isNative ? '' : askSchool(),
+      flag(HIDE) ? '' : h('button.wl-off', { type: 'button', id: 'gc-hide', onclick: () => { setFlag(HIDE, true); closeModal(); app.refresh?.(); toast(tr`เอาออกแล้ว · ยังเชื่อมได้ที่คลัง`); } }, tr`เอาไอคอนออกจากหน้าแรก`));
     return api;
   }
   if (!again) return void await closeToPage(api); // เชื่อมอยู่แล้ว (เครื่องอื่นเชื่อมไว้) → ไปหน้าของมัน
-  box.replaceChildren(board({ head: tr`การเชื่อมหลุดแล้ว`, sub: status.email || '' }), h('p.wl-note.warn', tr`Google ตัดการเชื่อมแล้ว งานใหม่จะยังไม่เข้า`), link, pick, st);
+  box.replaceChildren(board({ head: tr`การเชื่อมหลุดแล้ว`, sub: status.email || '' }), link, pick, st);
   return api;
 }

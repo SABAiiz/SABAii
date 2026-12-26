@@ -878,7 +878,7 @@ function taskRow(t, i) {
     h('button.main', { onclick: () => openNotes(t.id) }, th || badge(s),
       h('div', h('b', t.pinned_at ? h('span', { html: ic('pin'), class: 'pinmark', 'aria-label': tr`ปักหมุด` }) : '', t.title),
         h('small', nameOf(s) ? h('span.trs', nameOf(s) + ' · ') : '', dueLine(t), doing ? h('span.tag.doing', tr`กำลังทำ`) : '',
-          t.id === fresh ? h('span.tag.new', tr`ใหม่`) : '', t.source === 'sample' ? h('span.tag', tr`ตัวอย่าง`) : t.source === 'teacher' ? h('span.tag.teach', tr`ฟังครู`) : t.gc ? h('span.tag.gc', 'Classroom') : ''))),
+          t.id === fresh ? h('span.tag.new', tr`ใหม่`) : '', t.source === 'sample' ? h('span.tag', tr`ตัวอย่าง`) : t.source === 'teacher' ? h('span.tag.teach', tr`ฟังครู`) : ''))),
     // 0.50.17 ปุ่มขวา = ติ๊กเสร็จทันทีแบบ StudentOS (เดิม › เปิดโน้ตซ้ำกับการแตะแถว) · วงเต็มก่อนแล้วค่อยหายจากรายการ · เลิกทำได้จากข้อความลอย
     h('button.tdone', { 'aria-label': tr`ทำเสร็จแล้ว ${fullTitle(t)}`, onclick: e => {
       const b = e.currentTarget; if (b.classList.contains('on')) return;
