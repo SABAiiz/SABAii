@@ -11,7 +11,7 @@ import { addTask, addNote, editTask, miniOf, viewPhoto, taskMenu, slipTask } fro
 import { finish } from './home.js';
 import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
-import { hubRooms, hubLogo, hubPhoto } from './room.js';
+import { hubRooms, hubLogo, hubPhoto, addRoomSheet } from './room.js';
 import { withPhoto } from './avatar.js';
 import { classroomDoor, classroomSource, goClassroom, seenTask } from './classroom.js';
 let kpJust = ''; // งานที่เพิ่งกดส่งในหน้างาน → ปุ่มที่วาดใหม่ "เด้ง" ต่ออีกจังหวะ
@@ -329,7 +329,7 @@ let coverAt = 0, coverTimer = 0, coverStill = false;
 // 0.99.7 แตะหรือเลือกปกแล้ว = หยุดเลื่อนเองจนกว่าจะออกจากคลัง (เดิมเลือกภาพไว้ก็เลื่อนหนี) · อยู่นอก cover() เพราะปกวาดใหม่ทุกครั้งที่ข้อมูลเปลี่ยน
 addEventListener('hashchange', () => { if (!/^#\/?tasks/.test(location.hash)) coverStill = false; });
 // ห้องโหลดเสร็จ (เปิดแอปมาที่คลังเลย) → วาดแถวห้องใหม่ · ยกเว้นตอนพิมพ์ค้นหาอยู่
-app.onRoomData = () => { if (/^#\/?tasks/.test(location.hash) && !tv.sopen && !tv.q && document.querySelector('.hb')) app.refresh(); };
+app.onRoomData = () => { if (/^#\/?rooms$/.test(location.hash)) return app.refresh(); if (/^#\/?tasks/.test(location.hash) && !tv.sopen && !tv.q && document.querySelector('.hb')) app.refresh(); };
 function cover() {
   const slides = COVERS.map((c, i) => h('button.hb-slide', { type: 'button', onclick: c.go, 'aria-label': `${c.kick} · ${c.title}`, style: { backgroundImage: `url(assets/klang/cover-${c.img}.jpg)` } },
     h('span.hb-ct', h('small', c.kick), h('b', c.title))));
@@ -364,8 +364,11 @@ function hubTop(all) {
   const rooms = hubRooms(), name = S().prefs.display_name || tr`ฉัน`;
   const doors = [h('button.hb-door', { type: 'button', onclick: toBoard }, withPhoto(h('span.hb-dic.me', name.slice(0, 1))), h('span', tr`ของฉัน`)),
     classroomDoor()].filter(Boolean);
-  for (const r of rooms.slice(0, 5)) doors.push(h('button.hb-door', { type: 'button', onclick: () => { location.hash = '#/room/' + r.id; } }, hubLogo(r.room, 'span.rlogo.hb-dic'), h('span', r.name)));
-  if (rooms.length < 5) doors.push(h('button.hb-door', { type: 'button', onclick: () => { location.hash = '#/room'; } }, h('span.hb-dic.add', { html: ic('plus') }), h('span', rooms.length ? tr`ห้องใหม่` : tr`เข้าห้อง`)));
+  // 0.99.67 วงกลมไม่เกิน 6 (2 แถว) · ห้องเยอะกว่านั้น อันสุดท้าย = "+จำนวนที่เหลือ" ไปหน้ารวมทุกห้อง (เพิ่มห้องอยู่ในหน้านั้น)
+  const free = 6 - doors.length - 1, more = rooms.length > free;
+  for (const r of rooms.slice(0, free)) doors.push(h('button.hb-door', { type: 'button', onclick: () => { location.hash = '#/room/' + r.id; } }, hubLogo(r.room, 'span.rlogo.hb-dic'), h('span', r.name)));
+  if (more) doors.push(h('button.hb-door', { type: 'button', id: 'hb-all', 'aria-label': tr`ห้องทั้งหมด · ${rooms.length}`, onclick: () => { location.hash = '#/rooms'; } }, h('span.hb-dic.add', '+' + (rooms.length - free)), h('span', tr`ดูทั้งหมด`)));
+  else doors.push(h('button.hb-door', { type: 'button', onclick: () => { if (rooms.length) addRoomSheet(); else location.hash = '#/room'; } }, h('span.hb-dic.add', { html: ic('plus') }), h('span', rooms.length ? tr`ห้องใหม่` : tr`เข้าห้อง`)));
   // แถวละแหล่ง: ที่ฉันจด + ห้องละแถว (ต้องมีอย่างน้อย 2 ชิ้น) · เรียงตามของใหม่ล่าสุด
   const stamp = x => Date.parse(x.created_at || '') || 0;
   const last = pick => all.filter(pick).sort((a, b) => stamp(b) - stamp(a)).slice(0, 4);
