@@ -2562,8 +2562,6 @@ body[data-rv="c"] .rm-sec[class*="rs-"] > b { color: #EBECEF; }
 html #nav { background: #1C1F24; }
 html #nav > .nav-glass { background: #1C1F24; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1.5px #96A5C5; }
 }
-#page::after { background: linear-gradient(180deg, rgba(13,16,21,0), rgba(13,16,21,0.9) 40%, #0D1015); }
-#page:has(> :is(.rm-cover.rm2, .rm-join0))::after { background: linear-gradient(180deg, rgba(13,16,21,0), rgba(13,16,21,0.9) 40%, #0D1015); }
 #ned { background: var(--bg-b); color: var(--text-f); }
 .ned-ic { border: 0; background: none; color: var(--text-f); }
 .ned-saved { color: var(--text-2-f); }
@@ -3698,7 +3696,7 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 /* ---- 0.99.35 ---- */
 .hb-slide::before { background: linear-gradient(180deg, rgba(8,12,30,0), rgba(8,12,30,.78)); } .me6-pen, .me6-pen:active { background: #3B3E44; }
 #page .kl-chip:is(.tn-today, .tn-soon) { background: #FFC21A; color: #5E4A23; } /* ป้ายบนรูปต้องทึบ เดิมใสจนอ่านไม่ออก */
-/* ---- 0.99.49 หน้าแชร์งาน: ฉากเข้มตามสีการ์ด ---- */
+/* ---- 0.99.50 หน้าแชร์งาน: ฉากเข้มตามสีการ์ด ---- */
 .modal:has(.slp) .mhead, .slp-view { background: var(--st-d, #1F2328); } .modal:has(.slp) .mhead .iconbtn { background: rgba(255,255,255,.14); } .slp-paper { box-shadow: 0 18px 40px -10px rgba(0,0,0,.6); }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====

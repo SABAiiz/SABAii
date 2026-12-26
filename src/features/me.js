@@ -35,7 +35,7 @@ const slideFirst = (e, then, ms = 300) => {
 /** 0.99.41 ท้ายหน้าตั้งค่าบอกว่าไอโฟนเปิดเต็มจอให้ไหม · 0.99.45 ไอคอนจาก /full/ มีเลขต่อท้าย: ที่เว้นให้เวลา/ความสูงหน้า/ความสูงเครื่อง + f = ได้โหมด fullscreen + t = แอปยืดหน้าเองให้เต็มเครื่อง (คำว่า "เต็มจอ" อย่างเดียวเคยพาแก้ผิดทาง) */
 const fullNote = () => {
   let on = false; try { on = localStorage.getItem('sabaii.full') === '1'; } catch {}
-  const full = document.documentElement.classList.contains('full'); if (!on) return full ? ' · เต็มจอ' : '';
+  const full = document.documentElement.classList.contains('full'); if (!on && (full || navigator.standalone !== true)) return full ? ' · เต็มจอ' : ''; // 0.99.47 แอปบนหน้าโฮมที่ iOS ไม่ให้เต็มจอ บอกเลขทุกไอคอน
   const p = h('div', { style: { position: 'fixed', visibility: 'hidden', paddingTop: 'env(safe-area-inset-top, 0px)' } }); document.body.append(p); const t = Math.round(parseFloat(getComputedStyle(p).paddingTop)) || 0; p.remove();
   return `${full ? ' · เต็มจอ' : ' · เต็มจอไม่ติด'} ${t}/${innerHeight}/${screen.height}${matchMedia('(display-mode: fullscreen)').matches ? 'f' : ''}${document.documentElement.classList.contains('tall') ? 't' : ''}`;
 };
