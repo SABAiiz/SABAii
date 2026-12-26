@@ -1,4 +1,4 @@
-// 0.99.62 ตัวแกะข้อความอังกฤษ — "Maths worksheet 7 due tomorrow by 4pm" → วิชา / ชื่องาน / วัน / เวลา / ประเภท
+// 0.99.63 ตัวแกะข้อความอังกฤษ — "Maths worksheet 7 due tomorrow by 4pm" → วิชา / ชื่องาน / วัน / เวลา / ประเภท
 // วิธี: แปลงเฉพาะคำบอกวันเวลาอังกฤษเป็นคำที่ thai-parse.js รู้จักอยู่แล้ว ("due next Tue" → "ส่ง วันอังคารหน้า") แล้วใช้กฎวันเดือนชุดเดียวกัน
 //   ใช้เฉพาะตอนแอปเป็นอังกฤษ (parse.js · remind-parse.js · speech.js เรียก) · พิมพ์ไทยในโหมดอังกฤษก็ยังแกะได้
 import { parseTask, splitLines } from './thai-parse.js';

@@ -1,11 +1,11 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.99.62';
+const CACHE = 'sabaii-v0.99.63';
 const FONTS = 'sabaii-fonts'; // ฟอนต์เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
 // 0.64 ฟอนต์อยู่ในแอปเอง (assets/fonts/ ชื่อไฟล์ไม่ซ้ำตามเนื้อไฟล์) · Anuphan ไทย+ละตินติดตั้งพร้อมแอป (SHELL) · ที่เหลือเก็บเมื่อหน้าใช้จริง
 const FONT_DIR = new URL('./assets/fonts/', self.location.href).href;
 const IMAGE_PATHS = ["./assets/previews/board.785a55d02e.webp","./assets/previews/chalk.1846127782.webp","./assets/previews/notes.ca6a900c26.webp","./assets/previews/sticky.c2acd3635f.webp"];
-const LANG = 'sabaii-lang', EN = './src/en.js'; // 0.99.62 เครื่องที่ใช้แอปเป็นอังกฤษ (arrive.js จดไว้) · พจนานุกรมไม่อยู่ในชุดติดตั้งของคนใช้ไทย
+const LANG = 'sabaii-lang', EN = './src/en.js'; // 0.99.63 เครื่องที่ใช้แอปเป็นอังกฤษ (arrive.js จดไว้) · พจนานุกรมไม่อยู่ในชุดติดตั้งของคนใช้ไทย
 const isEn = async () => { try { return (await caches.keys()).includes(LANG); } catch { return false; } };
 const SHELL = [
   './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png',
@@ -27,7 +27,7 @@ const LAZY = [
   ...['sheet', 'chalk', 'math'].map(n => `./assets/room/${n}.webp`),
   ...['class', 'chalk', 'notes', 'desk', 'board'].map(n => `./assets/klang/cover-${n}.jpg`),
   './assets/card/book-hand.jpg', './assets/card/book-open.jpg',
-  ...['floor.jpg', 'cover.webp', 'paper.webp', 'cal.webp', 'occ.webp', 'p0.webp', 'p1.webp', 'p2.webp'].map(p => `./assets/card/pop-${p}`),
+  ...['floor.jpg', 'cover.webp', 'paper.webp', 'cal.webp', 'occ.webp', 'p0.webp', 'p1.webp', 'p2.webp', 't-floor.jpg', 't-cover.webp', 't-paper.webp', 't-cal.webp', 't-occ.webp', 't-q0.webp', 't-q1.webp'].map(p => `./assets/card/pop-${p}`),
 ];
 // 0.70.4 ลายนิ้วมือของแต่ละไฟล์ ('./src/main.js': 'cksum') · scripts/build-site.sh เติมให้ตอนสร้างเว็บ (ในซอร์สว่าง = โหลดทุกไฟล์แบบเดิม)
 //   รุ่นใหม่ขึ้น → ไฟล์ที่ไม่เปลี่ยนคัดลอกจากชุดเก่าในเครื่อง โหลดจากเน็ตเฉพาะไฟล์ที่เปลี่ยนจริง (เดิมโหลดใหม่ ~3 MB ทุกครั้งที่ deploy)
@@ -142,7 +142,7 @@ self.addEventListener('fetch', e => {
   e.respondWith(cached().then(response => response || fetch(request).then(keep)));
 });
 
-// 0.99.62 ข้อความแจ้งเตือนแต่งที่เซิร์ฟเวอร์เป็นไทย (supabase/functions/push-reminders/compose.js) → เครื่องที่ใช้อังกฤษแปลก่อนโชว์
+// 0.99.63 ข้อความแจ้งเตือนแต่งที่เซิร์ฟเวอร์เป็นไทย (supabase/functions/push-reminders/compose.js) → เครื่องที่ใช้อังกฤษแปลก่อนโชว์
 //   ชื่องาน/ชื่อห้องที่ผู้ใช้ตั้งเองคงเดิม · แบบไหนไม่รู้จัก = โชว์ตามที่ส่งมา · เทสต์: tests/i18n.test.mjs
 const PUSH_EN = [
   [/^แจ้งเตือนของ SABAii พร้อมแล้ว/, 'SABAii notifications are ready'],

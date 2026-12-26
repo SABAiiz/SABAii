@@ -151,7 +151,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
     } catch (e2) { say(e2.message); busyBtn(passBtn, false, tr`เข้าสู่ระบบ`); passIn.select(); }
   };
 
-  // 0.99.62 คนต่างชาติเปิดมาครั้งแรกอ่านไทยไม่ออก → สลับภาษาได้ตั้งแต่หน้านี้ (เขียนชื่อภาษาปลายทางเป็นภาษานั้นเอง)
+  // 0.99.63 คนต่างชาติเปิดมาครั้งแรกอ่านไทยไม่ออก → สลับภาษาได้ตั้งแต่หน้านี้ (เขียนชื่อภาษาปลายทางเป็นภาษานั้นเอง)
   const other = isEn ? { lang: 'th', name: 'ภาษาไทย' } : { lang: 'en', name: 'English' };
   const langBtn = h('button.lg-lang', { type: 'button', lang: other.lang, onclick: () => setLang(other.lang), html: ic('globe') }, h('span', other.name));
   document.body.append(h('div', { id: 'login', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lg-title' },

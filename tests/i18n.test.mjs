@@ -1,4 +1,4 @@
-// 0.99.62 แอปภาษาอังกฤษ: ทุกข้อความมีคำแปล · ค่าที่แทรกครบ · ไม่มีไทยหลุดในคำแปล · แจ้งเตือนแปลได้
+// 0.99.63 แอปภาษาอังกฤษ: ทุกข้อความมีคำแปล · ค่าที่แทรกครบ · ไม่มีไทยหลุดในคำแปล · แจ้งเตือนแปลได้
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';

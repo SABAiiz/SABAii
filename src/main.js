@@ -20,7 +20,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.62';
+globalThis.SABAII_VERSION = '0.99.63';
 // 0.99.52 แอปพัง = บอกหลังบ้าน (/hub/) · เปิดจากเครื่องนักพัฒนา (localhost) ไม่ส่ง ยกเว้นแอป Android แท้
 let logTo = null;
 const errlog = createErrorLog({
@@ -28,7 +28,7 @@ const errlog = createErrorLog({
   send: row => (location.protocol === 'https:' && (isNative || location.hostname !== 'localhost') ? (app.cloud || (logTo ||= createCloud())).logError(row) : null),
 });
 initTopbar();
-trPage(); // 0.99.62 ข้อความใน index.html ตามภาษาที่เลือก
+trPage(); // 0.99.63 ข้อความใน index.html ตามภาษาที่เลือก
 const TITLES = { home: tr`หน้าหลัก`, tasks: tr`คลัง`, task: tr`งาน`, room: tr`ห้อง`, profile: tr`โปรไฟล์`, notebook: tr`สมุด`, me: tr`ฉัน`, subject: tr`วิชา`, book: tr`สมุดจด` };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],

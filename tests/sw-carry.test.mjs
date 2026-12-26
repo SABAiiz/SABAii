@@ -46,7 +46,7 @@ test('0.70.4 an update downloads only the files whose fingerprint changed', asyn
   assert.equal(fetched.filter(u => u.includes('/src/')).length, paths.length);
 });
 
-test('0.99.62 the English dictionary is installed only on devices that use English', async () => {
+test('0.99.63 the English dictionary is installed only on devices that use English', async () => {
   const store = new Map(), fetched = [];
   await install(boot(build('1', {}), store, fetched));
   assert.equal(fetched.some(u => u.endsWith('/src/en.js')), false);

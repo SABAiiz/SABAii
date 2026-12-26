@@ -22,7 +22,7 @@ export function draftFromText(text, { now = new Date(), subjects = [] } = {}) {
 /** 0.50 ประโยคตัวอย่างในกล่อง "พิมพ์" หน้าแรก (0.50.21) — ใช้วิชาของนักเรียนเอง (ชื่อที่สั้นที่สุดที่ตัวแกะรู้จัก) + รูปงานที่แกะได้จริง
  *  เปลี่ยนตามวัน (ไม่สุ่มทุกครั้ง → ข้อความไม่กระพริบตอนเลื่อน) · ไม่มีวิชา = ประโยคตั้งต้น */
 const HINT_TASKS = [tr`ใบงาน 7 ส่งพน.`, tr`สอบย่อย พฤหัส`, tr`แบบฝึก 2.1 ส่งพุธ`, tr`สรุปบท 3 ส่งจ.`, tr`รายงาน ส่งศ.`];
-/** 0.99.62 แอปเป็นอังกฤษ (แยกไว้ให้เทสต์เรียกได้โดยไม่ต้องสลับภาษา) */
+/** 0.99.63 แอปเป็นอังกฤษ (แยกไว้ให้เทสต์เรียกได้โดยไม่ต้องสลับภาษา) */
 export function draftsFromEnglish(text, opts = {}) {
   const { segs, lead } = splitLinesEn(text, opts.subjects || []), at = lead && parseTaskEn(lead, opts);
   return segs.map(s => { const p = parseTaskEn(s, opts); return { title: p.title, description: p.description, subject_id: p.subject?.id || null, subject_name: '', type: p.type, due_date: p.due_date || (at && at.due_date) || null, due_time: p.due_time, raw: s, flags: { ...p.flags, noDate: !p.due_date && !(at && at.due_date) } }; });

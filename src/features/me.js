@@ -75,7 +75,7 @@ export function meView(root, arg) {
     return h('div.list-btn.mrow-seg.mrow-size', { role: 'group', 'aria-label': tr`ธีมสี` },
       h('span.mi', { style: { '--mb': TINT.blue[0], '--mc': TINT.blue[1] }, html: ic('moon') }), h('span.lk', tr`ธีมสี`), seg);
   };
-  // 0.99.62 ภาษาของแอป (จำแยกเครื่อง) · สลับ = เปิดแอปใหม่เป็นภาษานั้น · ชื่อสองภาษาเสมอ คนที่กดผิดหาทางกลับเจอ
+  // 0.99.63 ภาษาของแอป (จำแยกเครื่อง) · สลับ = เปิดแอปใหม่เป็นภาษานั้น · ชื่อสองภาษาเสมอ คนที่กดผิดหาทางกลับเจอ
   const langRow = () => h('div.list-btn.mrow-seg.mrow-lang', { role: 'group', 'aria-label': tr`ภาษา` },
     h('span.mi', { style: { '--mb': TINT.green[0], '--mc': TINT.green[1] }, html: ic('globe') }), h('span.lk', isEn ? 'Language' : 'ภาษา · Language'),
     h('span.mseg', Object.entries({ th: 'ไทย', en: 'English' }).map(([k, l]) => h('button', { lang: k, 'aria-pressed': String(k === LANG), onclick: e => {
