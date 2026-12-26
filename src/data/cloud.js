@@ -342,9 +342,9 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     /** ที่อยู่ช่องสด (Supabase Realtime) + token ของผู้ใช้ — ใช้ใน data/live.js */
     async liveInfo() { return { url: url.replace(/^http/, 'ws') + `/realtime/v1/websocket?apikey=${encodeURIComponent(key)}&vsn=1.0.0`, token: await token() }; },
     async touch(version = '') {
-      const go = body => api('/rest/v1/rpc/touch_last_seen', { method: 'POST', body });
-      // 0.99.52 บอกรุ่นแอปด้วย (หลังบ้านรู้ว่าบั๊กเริ่มที่รุ่นไหน) · ยังไม่ได้รัน migration 0033 = เซิร์ฟเวอร์ไม่รู้จัก p_version (404) → ส่งแบบเดิม
-      try { await go(version ? { p_version: version } : {}); } catch (e) { if (version && e.status === 404) try { await go({}); } catch {} }
+      // 0.99.52 บอกรุ่นแอปด้วย (หลังบ้านรู้ว่าบั๊กเริ่มที่รุ่นไหน) · ยังไม่ได้รัน migration 0033 = เซิร์ฟเวอร์ไม่รู้จัก app_opened (404) → ส่งแบบเดิม
+      const old = () => api('/rest/v1/rpc/touch_last_seen', { method: 'POST', body: {} });
+      try { if (version) await api('/rest/v1/rpc/app_opened', { method: 'POST', body: { p_version: version } }); else await old(); } catch (e) { if (version && e.status === 404) try { await old(); } catch {} }
     },
     /** 0.99.52 ส่ง error ของแอป (data/errlog.js) · ยังไม่เข้าสู่ระบบก็ส่งได้ · ไม่ต่ออายุ token เพื่อเรื่องนี้ */
     async logError(row) { await raw('/rest/v1/rpc/log_client_error', { method: 'POST', body: { p: row }, token: session && session.expires_at > now() ? session.access_token : undefined }); },

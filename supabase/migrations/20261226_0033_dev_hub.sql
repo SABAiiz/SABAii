@@ -1,9 +1,11 @@
 -- SABAii 0.99.52: หลังบ้านของนักพัฒนา (/hub/) รอบแรก = หน้าวันนี้ · บั๊ก · รายงาน
 -- รันซ้ำได้ · แอปใช้ได้ทั้งก่อนและหลังรันไฟล์นี้ (cloud.touch ถอยไปแบบเดิมเอง)
+-- เพิ่มอย่างเดียว: ฐานข้อมูลจริงมีของ hub เก่าค้างอยู่ (hub_log, hub_reports, hub_report_act ...) → ใช้ชื่อที่ไม่ชน ไม่ลบไม่แก้ของเก่า
+--   เทสต์จำลองสภาพนั้นที่ tests/hub-db.test.mjs (tests/db/live-extra.sql)
 --
 -- สิทธิ์: ทุกฟังก์ชัน hub_* เช็ก private.is_admin() (profiles.role = 'admin') ในฐานข้อมูลทุกครั้งที่เรียก
 --   ตารางทั้งหมดอยู่ใน schema private = เรียกผ่าน API ตรง ๆ ไม่ได้ · ไม่มีฟังก์ชันไหนคืนอีเมล หรืออ่านแชท/โน้ต/รูปที่ไม่ถูกรายงาน
---   เปิดดูเนื้อหาที่ถูกรายงาน · ซ่อน · คืน · ปิดเรื่อง · เปลี่ยนสถานะบั๊ก = จดใน private.hub_log ทุกครั้ง
+--   เปิดดูเนื้อหาที่ถูกรายงาน · ซ่อน · คืน · ปิดเรื่อง · เปลี่ยนสถานะบั๊ก = จดใน private.hub_journal ทุกครั้ง
 -- เก็บเพิ่ม: วันไหนใครเปิดแอป (ไม่มีรายละเอียดว่าทำอะไร) 90 วัน · ยอดบั๊กรายวันแบบไม่มีชื่อคน 90 วัน
 
 -- ================================================================ 1) ตาราง
@@ -52,7 +54,7 @@ create table if not exists private.hub_holds (
   primary key (kind, target_id)
 );
 create index if not exists hub_holds_owner on private.hub_holds (owner);
-create table if not exists private.hub_log (
+create table if not exists private.hub_journal (
   id      bigint      generated always as identity primary key,
   at      timestamptz not null default now(),
   by_user uuid        references auth.users (id) on delete set null,
@@ -61,26 +63,25 @@ create table if not exists private.hub_log (
   target  text,
   detail  text
 );
-create index if not exists hub_log_target on private.hub_log (kind, target, at desc);
+create index if not exists hub_journal_target on private.hub_journal (kind, target, at desc);
 alter table private.daily_activity enable row level security;
 alter table private.version_users enable row level security;
 alter table private.bug_days enable row level security;
 alter table private.hit_days enable row level security;
 alter table private.bug_marks enable row level security;
 alter table private.hub_holds enable row level security;
-alter table private.hub_log enable row level security;
-revoke all on private.daily_activity, private.version_users, private.bug_days, private.hit_days, private.bug_marks, private.hub_holds, private.hub_log from public, anon, authenticated;
+alter table private.hub_journal enable row level security;
+revoke all on private.daily_activity, private.version_users, private.bug_days, private.hit_days, private.bug_marks, private.hub_holds, private.hub_journal from public, anon, authenticated;
 create index if not exists items_task_updated on public.items (updated_at) where kind = 'task';
 
 -- ================================================================ 2) เปิดแอป → จดว่าวันนี้ใช้ + รุ่นอะไร
-drop function if exists public.touch_last_seen();
-create or replace function public.touch_last_seen(p_version text default null)
+--   ชื่อใหม่ app_opened แล้วเรียก touch_last_seen() ตัวเดิมต่อ: ฐานข้อมูลจริงอาจมีระบบอื่น (Northdesk) เก็บสถิติในนั้นอยู่ ห้ามทับ
+create or replace function public.app_opened(p_version text default null)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 declare me uuid := (select auth.uid()); v text := case when p_version ~ '^\d{1,3}\.\d{1,3}\.\d{1,3}$' then p_version end;
 begin
   if me is null then return; end if;
-  update public.profiles set last_seen_at = now()
-  where id = me and (last_seen_at is null or last_seen_at < now() - interval '10 minutes');
+  perform public.touch_last_seen();
   insert into private.daily_activity as d (day, user_id, version) values ((now() at time zone 'Asia/Bangkok')::date, me, v)
   on conflict (day, user_id) do update set version = excluded.version where excluded.version is not null and d.version is distinct from excluded.version;
   -- เลขรุ่นมาจากเครื่องผู้ใช้ (ปลอมได้) → คนละไม่เกิน 30 รุ่นต่อวัน กันตารางบวม
@@ -88,8 +89,8 @@ begin
     insert into private.version_users (version, user_id) values (v, me) on conflict do nothing;
   end if;
 end $$;
-revoke all on function public.touch_last_seen(text) from public, anon;
-grant execute on function public.touch_last_seen(text) to authenticated;
+revoke all on function public.app_opened(text) from public, anon;
+grant execute on function public.app_opened(text) to authenticated;
 
 -- ================================================================ 3) บั๊กตัวเดียวกัน = ลายเซ็นเดียวกัน (ข้อความที่ตัดเลข/รหัส/ลิงก์ออก + ไฟล์แรกของแอปที่พัง)
 --   ไม่ใช้เลขบรรทัด: ออกรุ่นใหม่บรรทัดเลื่อน = ไม่นับเป็นบั๊กใหม่
@@ -102,6 +103,17 @@ returns text language sql immutable set search_path = '' as $$
     || '|' || coalesce(private.bug_file(p_stack), ''));
 $$;
 revoke all on function private.bug_file(text), private.bug_sig(text, text) from public, anon, authenticated;
+-- hub เก่า (10 ธ.ค. 69 · รันบนฐานข้อมูลจริงแต่ไม่เคยเข้า main) ลบตารางนี้ทิ้งไปแล้ว → สร้างคืนแบบ 0017
+create table if not exists public.client_errors (
+  id bigint generated always as identity primary key,
+  at timestamptz not null default now(),
+  user_id uuid,
+  version text, route text, message text not null, stack text, ua text, online boolean
+);
+alter table public.client_errors enable row level security;
+revoke all on public.client_errors from anon, authenticated;
+create index if not exists client_errors_at on public.client_errors (at desc);
+create index if not exists client_errors_user on public.client_errors (user_id, at desc);
 alter table public.client_errors add column if not exists sig text;
 update public.client_errors set sig = private.bug_sig(message, stack) where sig is null;
 create index if not exists client_errors_sig on public.client_errors (sig, at desc);
@@ -145,7 +157,7 @@ begin
   delete from private.hit_days where day < today - 90;
   delete from private.daily_activity where day < today - 90;
   delete from private.version_users where first_at < now() - interval '90 days';
-  delete from private.hub_log where at < now() - interval '365 days';
+  delete from private.hub_journal where at < now() - interval '365 days';
 end $$;
 revoke all on function private.hub_roll() from public, anon, authenticated;
 select cron.schedule('sabaii-hub-roll', '11 17 * * *', $$select private.hub_roll()$$);
@@ -253,7 +265,7 @@ begin
     insert into private.bug_marks as b (sig, state, fixed_in, message, by_user) values (p_sig, p_state, case when p_state = 'fixed' then p_version end, m, me)
     on conflict (sig) do update set state = excluded.state, fixed_in = excluded.fixed_in, message = coalesce(excluded.message, b.message), by_user = excluded.by_user, at = now();
   end if;
-  insert into private.hub_log (by_user, action, kind, target, detail) values (me, 'bug_' || p_state, 'bug', p_sig, case when p_state = 'fixed' then p_version end);
+  insert into private.hub_journal (by_user, action, kind, target, detail) values (me, 'bug_' || p_state, 'bug', p_sig, case when p_state = 'fixed' then p_version end);
 end $$;
 
 -- ================================================================ 5) รายงาน: ดู · ซ่อน · คืน · ปิดเรื่อง
@@ -276,7 +288,7 @@ begin
   return case when not exists (select 1 from public.profiles where id = uid) then 'gone' when held then 'admin' end;
 end $$;
 
-create or replace function public.hub_reports()
+create or replace function public.hub_report_list()
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 begin
   perform private.hub_need_admin();
@@ -285,7 +297,7 @@ begin
        max(handled_at) as handled_at, case when bool_or(status = 'open') then 'open' when bool_or(status = 'actioned') then 'actioned' else 'dismissed' end as status, private.hub_hidden(kind, target_id) as hidden
        from public.content_reports group by kind, target_id order by bool_or(status = 'open') desc, max(created_at) desc limit 200) r),
     'log', (select coalesce(jsonb_agg(l), '[]'::jsonb) from (select h.at, h.action, h.kind, h.target, h.detail, coalesce(p.display_name, 'ผู้ดูแล') as who
-       from private.hub_log h left join public.profiles p on p.id = h.by_user where h.kind <> 'bug' order by h.id desc limit 40) l));
+       from private.hub_journal h left join public.profiles p on p.id = h.by_user where h.kind <> 'bug' order by h.id desc limit 40) l));
 end $$;
 
 -- เปิดดูเนื้อหาที่ถูกรายงาน 1 เรื่อง (ภาพตอนถูกรายงาน) · จดชื่อผู้เปิดทุกครั้ง · ไม่บอกว่าใครเป็นคนรายงาน
@@ -295,23 +307,23 @@ declare me uuid := private.hub_need_admin(); r public.content_reports;
 begin
   select * into r from public.content_reports where kind = p_kind and target_id = p_id order by created_at desc limit 1;
   if r.id is null then raise exception 'ไม่เจอรายงานนี้แล้ว' using errcode = 'P0002'; end if;
-  insert into private.hub_log (by_user, action, kind, target) values (me, 'view', p_kind, p_id);
+  insert into private.hub_journal (by_user, action, kind, target) values (me, 'view', p_kind, p_id);
   return jsonb_build_object('kind', p_kind, 'id', p_id, 'snapshot', r.snapshot, 'hidden', private.hub_hidden(p_kind, p_id),
     'owner', (select p.display_name from public.profiles p where p.id = r.target_user), 'room', (select x.name from public.rooms x where x.id = r.room_id),
     'reports', (select jsonb_agg(jsonb_build_object('reason', c.reason, 'details', c.details, 'at', c.created_at, 'status', c.status) order by c.created_at) from public.content_reports c where c.kind = p_kind and c.target_id = p_id),
     'others', (select count(distinct (c.kind, c.target_id)) from public.content_reports c where c.target_user = r.target_user and (c.kind, c.target_id) <> (p_kind, p_id)),
-    'log', (select coalesce(jsonb_agg(l), '[]'::jsonb) from (select h.at, h.action, coalesce(p.display_name, 'ผู้ดูแล') as who from private.hub_log h left join public.profiles p on p.id = h.by_user
+    'log', (select coalesce(jsonb_agg(l), '[]'::jsonb) from (select h.at, h.action, coalesce(p.display_name, 'ผู้ดูแล') as who from private.hub_journal h left join public.profiles p on p.id = h.by_user
             where h.kind = p_kind and h.target = p_id order by h.id desc limit 20) l));
 end $$;
 
-create or replace function public.hub_report_act(p_kind text, p_id text, p_action text)
+create or replace function public.hub_report_set(p_kind text, p_id text, p_action text)
 returns text language plpgsql volatile security definer set search_path = '' as $$
 declare me uuid := private.hub_need_admin(); uid uuid; now_hidden text; h private.hub_holds; own uuid; sv jsonb; live timestamptz;
 begin
   if p_action is null or p_action not in ('hide', 'restore', 'close') then raise exception 'คำสั่งไม่ถูกต้อง' using errcode = '22023'; end if;
   if not exists (select 1 from public.content_reports where kind = p_kind and target_id = p_id) then raise exception 'ไม่เจอรายงานนี้แล้ว' using errcode = 'P0002'; end if;
   uid := p_id::uuid;
-  perform pg_advisory_xact_lock(hashtext('hub_report_act:' || p_id));
+  perform pg_advisory_xact_lock(hashtext('hub_report_set:' || p_id));
   now_hidden := private.hub_hidden(p_kind, p_id);
   if p_action <> 'close' and now_hidden = 'gone' then raise exception 'เจ้าของลบไปแล้ว ซ่อนหรือคืนไม่ได้ กดปิดเรื่องได้เลย' using errcode = 'P0001'; end if;
 
@@ -357,7 +369,7 @@ begin
   now_hidden := private.hub_hidden(p_kind, p_id);
   update public.content_reports set status = case when now_hidden in ('admin', 'auto') then 'actioned' else 'dismissed' end, handled_at = now()
   where kind = p_kind and target_id = p_id and (status = 'open' or p_action <> 'close');
-  insert into private.hub_log (by_user, action, kind, target) values (me, p_action, p_kind, p_id);
+  insert into private.hub_journal (by_user, action, kind, target) values (me, p_action, p_kind, p_id);
   return now_hidden;
 end $$;
 
@@ -404,5 +416,5 @@ revoke all on function private.hub_need_admin(), private.safe_ts(text), private.
   private.hold_card(), private.hold_note(), private.hold_profile() from public, anon, authenticated;
 revoke all on function private.hub_can_see(text, text) from public, anon;
 grant execute on function private.hub_can_see(text, text) to authenticated;
-revoke all on function public.hub_today(), public.hub_bug_mark(text, text, text), public.hub_reports(), public.hub_report(text, text), public.hub_report_act(text, text, text) from public, anon;
-grant execute on function public.hub_today(), public.hub_bug_mark(text, text, text), public.hub_reports(), public.hub_report(text, text), public.hub_report_act(text, text, text) to authenticated;
+revoke all on function public.hub_today(), public.hub_bug_mark(text, text, text), public.hub_report_list(), public.hub_report(text, text), public.hub_report_set(text, text, text) from public, anon;
+grant execute on function public.hub_today(), public.hub_bug_mark(text, text, text), public.hub_report_list(), public.hub_report(text, text), public.hub_report_set(text, text, text) to authenticated;

@@ -1,9 +1,10 @@
 // หลังบ้านของนักพัฒนา: สิทธิ์และการทำงานจริงบน Postgres ในเครื่อง (tests/db/pg.mjs) · ไม่มี Postgres = ข้าม
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { startDb } from './db/pg.mjs';
 
-const db = startDb();
+const db = startDb({ live: true }); // สภาพเดียวกับฐานข้อมูลจริง · แบบสะอาดทดสอบใน hub.e2e.cjs
 after(() => db?.stop());
 const it = (name, fn) => test(name, { skip: db ? false : 'เครื่องนี้ไม่มี Postgres' }, fn);
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -30,24 +31,32 @@ if (db) db.psql(`
   insert into storage.objects (bucket_id, name, owner_id) values ('room-photos', '${ROOM}/a.jpg', '${id(3)}'), ('room-photos', '${ROOM}/secret.jpg', '${id(3)}'), ('attachments', '${id(3)}/a1', '${id(3)}'), ('attachments', '${id(3)}/private', '${id(3)}');
 `);
 
-const CALLS = [['hub_today', ''], ['hub_reports', ''], ['hub_report', `'message', '${MSG}'`], ['hub_report_act', `'message', '${MSG}', 'hide'`], ['hub_bug_mark', `'${'a'.repeat(32)}', 'ignored'`]];
+it('0033 รันบนฐานข้อมูลที่มี hub เก่าค้างอยู่ได้ รันซ้ำได้ และไม่แตะของเก่า', () => {
+  const old = () => db.psql(`select string_agg(p.oid::regprocedure::text || md5(p.prosrc), ',' order by 1) from (select oid, prosrc from pg_proc where pronamespace in ('public'::regnamespace, 'private'::regnamespace) and (proname in ('touch_last_seen', 'hub_overview', 'hub_reports', 'hub_report_act', 'hub_errors', 'hub_guard') or oid = to_regprocedure('public.log_client_error(text,text,text,text,text)')) order by oid::regprocedure::text) p`)
+    + db.psql("select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns where table_schema = 'private' and table_name in ('hub_log', 'client_errors')");
+  const was = old(); assert.match(was, /hub_report_act.*touch_last_seen.*actor/s);
+  db.psql(readFileSync(new URL('../supabase/migrations/20261226_0033_dev_hub.sql', import.meta.url), 'utf8')); assert.equal(old(), was);
+  db.rpc({ as: 'authenticated', uid: id(4) }, 'app_opened', "'0.99.52'"); assert.equal(db.psql(`select count(*) from northdesk.daily_activity where account = '${id(4)}'`), '1', 'Northdesk ยังนับคนเปิดแอปได้');
+  db.psql(`delete from private.daily_activity; delete from private.version_users`);
+});
+const CALLS = [['hub_today', ''], ['hub_report_list', ''], ['hub_report', `'message', '${MSG}'`], ['hub_report_set', `'message', '${MSG}', 'hide'`], ['hub_bug_mark', `'${'a'.repeat(32)}', 'ignored'`]];
 it('คนนอกและผู้ใช้ทั่วไปเรียกหลังบ้านไม่ได้เลยแม้ยิงตรงถึงฐานข้อมูล', () => {
   for (const [fn, a] of CALLS) for (const [who, w] of [['คนนอก', ANON], ['ผู้ใช้', KID]]) assert.equal(code(() => db.rpc(w, fn, a)), '42501', `${who} ${fn}`);
-  for (const t of ['hub_log', 'hub_holds', 'bug_marks', 'daily_activity', 'version_users', 'bug_days', 'hit_days']) for (const w of [ANON, KID, ADMIN]) assert.equal(code(() => db.psql(`select * from private.${t}`, w)), '42501', t);
+  for (const t of ['hub_journal', 'hub_holds', 'bug_marks', 'daily_activity', 'version_users', 'bug_days', 'hit_days']) for (const w of [ANON, KID, ADMIN]) assert.equal(code(() => db.psql(`select * from private.${t}`, w)), '42501', t);
   assert.equal(code(() => db.psql('select * from public.client_errors', ADMIN)), '42501');
   for (const f of ['private.hub_bug_rows()', 'private.hub_versions()', 'private.hub_roll()', "private.hub_hidden('card','x')"]) assert.equal(code(() => db.psql(`select ${f}`, KID)), '42501', f);
   assert.equal(code(() => db.psql(`update public.profiles set role = 'admin' where id = '${KID.uid}'`, KID)), '42501', 'ตั้งตัวเองเป็นแอดมินไม่ได้');
 });
 
-it('ทุกฟังก์ชัน hub_* เช็กแอดมินก่อนทำอย่างอื่น', () => {
-  const src = JSON.parse(db.psql(`select jsonb_object_agg(proname, prosrc) from pg_proc where pronamespace = 'public'::regnamespace and proname like 'hub\\_%'`));
+it('ทุกฟังก์ชันของหลังบ้านเช็กแอดมินก่อนทำอย่างอื่น', () => {
+  const src = JSON.parse(db.psql(`select jsonb_object_agg(proname, prosrc) from pg_proc where pronamespace = 'public'::regnamespace and proname in (${CALLS.map(c => q(c[0]))})`));
   assert.equal(Object.keys(src).length, 5);
   for (const [n, s] of Object.entries(src)) assert.match(s, /private\.hub_need_admin\(\)/, n);
 });
 
 it('เปิดแอป = จดว่าใช้วันนี้พร้อมรุ่น · แบบเก่าที่ไม่ส่งรุ่นยังใช้ได้ · เลขรุ่นปลอมไม่รับ', () => {
-  db.rpc(KID, 'touch_last_seen'); db.rpc(OWNER, 'touch_last_seen', "'0.99.46'"); db.rpc(ADMIN, 'touch_last_seen', "'0.99.46'");
-  db.rpc({ as: 'authenticated', uid: id(4) }, 'touch_last_seen', "'<script>'");
+  db.rpc(KID, 'app_opened'); db.rpc(OWNER, 'app_opened', "'0.99.46'"); db.rpc(ADMIN, 'app_opened', "'0.99.46'");
+  db.rpc({ as: 'authenticated', uid: id(4) }, 'app_opened', "'<script>'");
   const t = db.rpc(ADMIN, 'hub_today'), d = t.days.at(-1);
   assert.equal(t.days.length, 15); assert.equal(d.active, 4); assert.equal(d.rep, 2); assert.equal(d.tasks, 1); assert.equal(t.days[0].active, null, 'ก่อนเริ่มเก็บ = ไม่มีค่า ไม่ใช่ 0');
   assert.deepEqual(t.versions.map(v => [v.v, v.people]), [['0.99.46', 2]]);
@@ -65,11 +74,11 @@ it('บั๊กเดียวกันรวมเป็นแถวเดี�
   assert.equal(code(() => db.rpc(ADMIN, 'hub_bug_mark', `'${b.sig}', 'fixed', 'x'`)), '22023');
   db.rpc(ADMIN, 'hub_bug_mark', `'${b.sig}', 'open'`);
   assert.equal(db.rpc(ADMIN, 'hub_today').bugs.find(x => x.sig === b.sig).state, null);
-  assert.equal(db.psql(`select string_agg(action, ',' order by id) from private.hub_log where by_user = '${ADMIN.uid}' and kind = 'bug'`), 'bug_fixed,bug_open');
+  assert.equal(db.psql(`select string_agg(action, ',' order by id) from private.hub_journal where by_user = '${ADMIN.uid}' and kind = 'bug'`), 'bug_fixed,bug_open');
 });
 
 it('คนไม่มีบัญชียิงขยะจนเต็ม ไม่กินที่ของบั๊กจากผู้ใช้จริง', () => {
-  for (let i = 0; i < 3; i++) db.psql(Array.from({ length: 15 }, (_, k) => `select public.log_client_error('{"msg":"spam ${'abcdefghijklmno'[k]}${i}"}');`).join('\n'), ANON);
+  for (let i = 0; i < 3; i++) db.psql(Array.from({ length: 15 }, (_, k) => `select public.log_client_error('{"msg":"spam ${'abcdefghijklmno'[k]}${i}"}'::jsonb);`).join('\n'), ANON);
   assert.equal(db.psql('select count(*) from public.client_errors where user_id is null'), '30');
   err({ as: 'authenticated', uid: id(5) }, 'real'); assert.equal(db.psql("select count(*) from public.client_errors where message = 'real'"), '1');
 });
@@ -81,11 +90,11 @@ it('สรุปรายวันเก็บยอดแบบไม่มี�
 });
 
 const report = (kind, t, who = 4) => db.rpc({ as: 'authenticated', uid: id(who) }, 'report_content', `'${kind}', '${t}', 'bully', 'ช่วยดูหน่อย'`);
-const act = (kind, t, a) => db.rpc(ADMIN, 'hub_report_act', `'${kind}', '${t}', '${a}'`);
+const act = (kind, t, a) => db.rpc(ADMIN, 'hub_report_set', `'${kind}', '${t}', '${a}'`);
 const status = t => db.psql(`select string_agg(distinct status, ',') from public.content_reports where target_id = '${t}'`);
 
 it('ข้อความ: เปิดดู (จดไว้) → ซ่อน → คืน ได้เนื้อหาเดิม · ไม่บอกว่าใครรายงาน', () => {
-  report('message', MSG); assert.equal(db.rpc(ADMIN, 'hub_reports').rows.length, 1);
+  report('message', MSG); assert.equal(db.rpc(ADMIN, 'hub_report_list').rows.length, 1);
   const d = db.rpc(ADMIN, 'hub_report', `'message', '${MSG}'`);
   assert.equal(d.snapshot.body, 'ข้อความแย่'); assert.equal(d.room, 'ม.1/2'); assert.equal(d.hidden, null);
   assert.equal(JSON.stringify(d).includes(id(4)), false); assert.equal(JSON.stringify(d).includes('คน 4'), false);
@@ -97,7 +106,7 @@ it('ข้อความ: เปิดดู (จดไว้) → ซ่อน
 it('ข้อความที่ระบบซ่อนเองเพราะ 3 คนแจ้ง: คืนได้ · ปิดเรื่องแล้วยังซ่อนอยู่', () => {
   db.psql(`update public.room_messages set created_at = now() where id = '${MSG}'; delete from public.content_reports;`); // รายงานที่เคยปิดว่าไม่ผิด คนเดิมแจ้งซ้ำไม่นับ (0028)
   for (const w of [4, 5, 6]) report('message', MSG, w);
-  assert.equal(db.rpc(ADMIN, 'hub_reports').rows[0].hidden, 'auto');
+  assert.equal(db.rpc(ADMIN, 'hub_report_list').rows[0].hidden, 'auto');
   assert.equal(act('message', MSG, 'close'), 'auto'); assert.equal(status(MSG), 'actioned');
   assert.equal(act('message', MSG, 'restore'), null); assert.equal(status(MSG), 'dismissed');
 });

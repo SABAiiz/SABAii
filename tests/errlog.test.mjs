@@ -42,7 +42,7 @@ test('touch ส่งรุ่น · เซิร์ฟเวอร์รุ่�
   const make = (auth, status) => createCloud({ url: 'https://x', storage: mem(auth && JSON.stringify({ access_token: 'AT', refresh_token: 'RT', expires_at: Date.now() + 3600e3, user: { id: 'u' } })),
     fetchFn: async (u, o) => { calls.push([u.split('/').pop(), o.body, o.headers.Authorization]); const s = status(o.body); return { ok: s < 300, status: s, json: async () => ({}) }; } });
   await make(true, b => (b.includes('p_version') ? 404 : 204)).touch('0.99.52');
-  assert.deepEqual(calls.map(c => c[1]), ['{"p_version":"0.99.52"}', '{}']);
+  assert.deepEqual(calls.map(c => c.slice(0, 2)), [['app_opened', '{"p_version":"0.99.52"}'], ['touch_last_seen', '{}']]);
   calls.length = 0; await make(false, () => 204).logError({ msg: 'x' }); await make(true, () => 204).logError({ msg: 'x' });
   assert.deepEqual(calls.map(c => [c[0], c[2]]), [['log_client_error', undefined], ['log_client_error', 'Bearer AT']]);
 });

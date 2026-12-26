@@ -79,7 +79,7 @@ async function loadOnce() {
   S.busy = false; draw();
 }
 async function loadReports() {
-  try { S.rep = await cloud.rpcNow('hub_reports'); S.repErr = ''; } catch (e) { S.repErr = e.message; }
+  try { S.rep = await cloud.rpcNow('hub_report_list'); S.repErr = ''; } catch (e) { S.repErr = e.message; }
   draw();
 }
 async function loadDetail(kind, id) {
@@ -198,7 +198,7 @@ function reportDetail(kind, id) {
   const back = h('a.back', { href: '#/reports' }, 'กลับไปรายการรายงาน'), d = S.detail;
   if (!d) return [back, S.detailErr ? failed(S.detailErr, () => loadDetail(kind, id)) : bones()];
   const s = d.snapshot || {}, now = S.at || Date.now(), rs = d.reports || [], self = rs.some(r => r.reason === 'self_harm'), closed = rs.every(r => r.status !== 'open');
-  const act = a => async () => { const got = await cloud.rpcNow('hub_report_act', { p_kind: kind, p_id: id, p_action: a }); toast(a === 'hide' ? 'ซ่อนแล้ว ไม่มีใครเห็นในแอป' : a === 'restore' ? 'คืนแล้ว กลับไปแสดงในแอป' : 'ปิดเรื่องแล้ว'); d.hidden = got; d.reports.forEach(r => { r.status = got && got !== 'gone' ? 'actioned' : 'dismissed'; }); d.log.unshift({ at: new Date().toISOString(), action: a, who: 'คุณ' }); draw(); load(); loadReports(); };
+  const act = a => async () => { const got = await cloud.rpcNow('hub_report_set', { p_kind: kind, p_id: id, p_action: a }); toast(a === 'hide' ? 'ซ่อนแล้ว ไม่มีใครเห็นในแอป' : a === 'restore' ? 'คืนแล้ว กลับไปแสดงในแอป' : 'ปิดเรื่องแล้ว'); d.hidden = got; d.reports.forEach(r => { r.status = got && got !== 'gone' ? 'actioned' : 'dismissed'; }); d.log.unshift({ at: new Date().toISOString(), action: a, who: 'คุณ' }); draw(); load(); loadReports(); };
   const text = kind === 'profile' ? [['ชื่อ', s.name], ['ชื่อผู้ใช้', s.username && '@' + s.username], ['แนะนำตัว', s.bio]].filter(x => x[1]).map(([k, v]) => `${k}: ${v}`) : [s.title, s.subject && `วิชา ${s.subject}`, s.body].filter(Boolean);
   return [back, h('h1', { tabindex: -1 }, `${KIND[kind] || 'เนื้อหา'}ถูกแจ้งว่า${reasons([...new Set(rs.map(r => r.reason))])}`), h('div.sub.dim', d.hidden ? HID[d.hidden] : 'ตอนนี้ยังแสดงอยู่ในแอป'),
     h('div.rep', h('section.sheet', h('h3', 'เนื้อหาตอนที่ถูกรายงาน'), text.length ? text.map(t => h('div.quote', t)) : h('p.dim', 'ไม่มีข้อความ'), s.photo && photo('room-photos', s.photo), kind === 'note' && s.kind === 'image' && s.file && photo('attachments', s.file), kind === 'profile' && /^https:\/\//.test(s.avatar || '') && avatar(s.avatar),

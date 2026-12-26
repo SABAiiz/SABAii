@@ -90,7 +90,7 @@ const lit = v => (v === null || v === undefined ? 'null' : `'${(typeof v === 'ob
     await p.getByRole('link', { name: /รายงาน/ }).click(); await see(p, 'เรื่องรอคุณตรวจ'); check('รายงานรอตรวจ 2 เรื่อง', await h1(p) === 'มี 2 เรื่องรอคุณตรวจ', await h1(p)); await shot(p, 'reports');
     check('รายการยังไม่โชว์เนื้อหาของเด็ก', !/น่ารำคาญ/.test(await p.locator('body').innerText()));
     await tap(p, 'ตรวจ'); check('เปิดเรื่องแรก: เห็นเนื้อหา เหตุผล และไม่บอกว่าใครแจ้ง', await see(p, /น่ารำคาญ/) && await see(p, /เพื่อนร้องไห้เลย/) && !/นักเรียน [789](?!\d)/.test(await p.locator('body').innerText()));
-    check('การเปิดดูถูกจดไว้', db.psql(`select count(*) from private.hub_log where action = 'view' and target = '${MSG}'`) === '1');
+    check('การเปิดดูถูกจดไว้', db.psql(`select count(*) from private.hub_journal where action = 'view' and target = '${MSG}'`) === '1');
     await tap(p, 'แสดงรูป'); await p.locator('figure img').waitFor(); check('รูปขึ้นเมื่อกดเท่านั้น', true); await shot(p, 'report');
     const hid = () => db.psql(`select deleted_at is not null from public.room_messages where id = '${MSG}'`);
     await tap(p, 'คืนให้แสดงในแอป'); await see(p, 'ตอนนี้ยังแสดงอยู่ในแอป'); check('คืน = กลับไปแสดงจริง', hid() === 'f'); await tap(p, 'ซ่อนจากแอป'); await p.locator('.sub', { hasText: 'คุณซ่อนไว้' }).waitFor(); check('ซ่อน = ซ่อนจริง', hid() === 't');
@@ -108,7 +108,7 @@ const lit = v => (v === null || v === undefined ? 'null' : `'${(typeof v === 'ob
     net.noSql = true; p = await open(); check('ยังไม่ได้รันไฟล์ฐานข้อมูล = บอกว่าขาดอะไร', await see(p, 'หลังบ้านยังไม่พร้อม')); net.noSql = false; await tap(p, 'ลองอีกครั้ง'); check('ลองอีกครั้งแล้วเข้าได้', await see(p, 'ตัวเลขสำคัญ')); await p.context().close();
     net.down = true; p = await open(); check('โหลดไม่ขึ้นตั้งแต่แรก = บอกว่าโหลดไม่ได้ ไม่โชว์ 0', await see(p, 'โหลดหลังบ้านไม่ได้') && !(await p.locator('.vit').count())); net.down = false; await tap(p, 'ลองอีกครั้ง'); check('กู้กลับได้', await see(p, 'ตัวเลขสำคัญ')); await p.context().close();
     // วันแรก: ยังไม่มีอะไรเลย
-    db.psql("truncate private.daily_activity, private.version_users, private.hit_days, private.bug_days, private.bug_marks, public.client_errors, public.content_reports, private.hub_log; truncate cron.job_run_details;");
+    db.psql("truncate private.daily_activity, private.version_users, private.hit_days, private.bug_days, private.bug_marks, public.client_errors, public.content_reports, private.hub_journal; truncate cron.job_run_details;");
     p = await open({ dsf: SHOTS ? 2 : 1 }); check('วันแรก: บอกว่ายังไม่ได้เก็บข้อมูล ไม่ใช่ 0', await see(p, 'ยังไม่ได้เก็บข้อมูล') && await h1(p) === 'เพิ่งเริ่มเก็บข้อมูล ยังสรุปวันนี้ไม่ได้', await h1(p)); await shot(p, 'first-day'); check('วันแรก: ไม่มี error', !p.errs.length, p.errs.join()); await p.context().close();
   } catch (e) { bad++; console.log('ตก    เทสต์ล้มกลางทาง — ' + e.message); } finally { await browser.close(); db.stop(); }
   console.log(bad ? `\nตก ${bad} ข้อ` : '\nผ่านทั้งหมด'); process.exit(bad ? 1 : 0);

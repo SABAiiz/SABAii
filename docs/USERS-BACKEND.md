@@ -10,7 +10,7 @@ Migration: `supabase/migrations/20261128_0003_users.sql` (ขึ้นเซิ�
 | `public.account_events` | ประวัติ: `sign_up` `sign_in` `provider_linked` `email_changed` · ล้างเองหลัง 180 วัน (pg_cron `sabaii-purge-account-events`) | อ่าน: เจ้าของ + แอดมิน · เขียน: trigger เท่านั้น |
 | `private.deleted_accounts` | สถิติการลบบัญชี (อายุบัญชี · วิธีเข้า · จำนวนงาน · เหตุผล) ไม่มีอีเมล/ชื่อ/id | ไม่มีใครอ่านผ่าน API (ดูใน SQL editor) |
 | `delete_my_account(p_reason?)` | ลบบัญชี + ข้อมูลทั้งหมด (cascade) · เหตุผลไม่บังคับ | ผู้ใช้ที่เข้าสู่ระบบ |
-| `touch_last_seen(p_version?)` | เรียกตอนเปิดแอป → รู้ว่าใคร active (เขียนจริงอย่างมาก 1 ครั้ง/10 นาที) | ผู้ใช้ที่เข้าสู่ระบบ |
+| `touch_last_seen()` | เรียกตอนเปิดแอป → รู้ว่าใคร active (เขียนจริงอย่างมาก 1 ครั้ง/10 นาที) | ผู้ใช้ที่เข้าสู่ระบบ |
 | `admin_user_stats()` | ผู้ใช้ทั้งหมด · ใหม่ 7 วัน · active 1/7/30 วัน · ทำแบบสอบถามแล้ว · แยกตามวิธีเข้า · ลบบัญชี 30 วัน | แอดมินเท่านั้น |
 | `custom_access_token_hook` | ใส่ `app_role` ใน JWT | Supabase Auth (ต้องเปิดเอง ดูด้านล่าง) |
 
@@ -46,11 +46,12 @@ select public.admin_user_stats(); -- ต้องเรียกในนาม�
 
 | ส่วน | หน้าที่ |
 |---|---|
-| `hub_today()` `hub_reports()` `hub_report(kind, id)` `hub_report_act(kind, id, hide/restore/close)` `hub_bug_mark(sig, fixed/ignored/open, version?)` | ใช้โดย `/hub/` · เช็ก `private.is_admin()` ทุกครั้ง |
+| `hub_today()` `hub_report_list()` `hub_report(kind, id)` `hub_report_set(kind, id, hide/restore/close)` `hub_bug_mark(sig, fixed/ignored/open, version?)` | ใช้โดย `/hub/` · เช็ก `private.is_admin()` ทุกครั้ง |
+| `app_opened(version)` | แอปเรียกตอนเปิด (0.99.52) → จดวัน+รุ่น แล้วเรียก `touch_last_seen()` เดิมต่อ |
 | `private.daily_activity` `private.version_users` | วันไหนใครเปิดแอป · ใครใช้รุ่นไหน · 90 วัน · ลบบัญชี = หายด้วย |
 | `private.bug_days` `private.hit_days` `private.bug_marks` | ยอดบั๊กรายวันไม่มีชื่อคน 90 วัน · สถานะบั๊ก |
 | `private.hub_holds` | ของที่ผู้ดูแลซ่อน (หัวห้อง/เจ้าของเปิดกลับเองไม่ได้จนกว่าจะกดคืน) |
-| `private.hub_log` | ใครเปิดดู ซ่อน คืน ปิด อะไรเมื่อไหร่ · 1 ปี |
+| `private.hub_journal` | ใครเปิดดู ซ่อน คืน ปิด อะไรเมื่อไหร่ · 1 ปี |
 | cron `sabaii-hub-roll` | ทุกคืน 00:11 สรุปยอดรายวัน + ล้างของเก่า |
 
 ถอนแอดมิน: `update public.profiles set role = 'user' where email = '…';` มีผลทันที

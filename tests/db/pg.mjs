@@ -8,7 +8,8 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '../..');
 const BIN = ['17', '16', '15'].map(v => `/usr/lib/postgresql/${v}/bin`).find(d => existsSync(d + '/initdb'));
 
-export function startDb() {
+/** live: ใส่ของที่ค้างอยู่บนฐานข้อมูลจริง (live-extra.sql) ก่อนรัน 0033 */
+export function startDb({ live = false } = {}) {
   if (!BIN) return null;
   const dir = mkdtempSync('/var/tmp/sabaii-pg-'), root = process.getuid?.() === 0;
   const run = (cmd, args) => execFileSync(root ? 'runuser' : cmd, root ? ['-u', 'postgres', '--', cmd, ...args] : args, { stdio: 'pipe' });
@@ -26,6 +27,7 @@ export function startDb() {
     psql(readFileSync(join(ROOT, 'tests/db/supabase-stub.sql'), 'utf8'));
     for (const f of readdirSync(join(ROOT, 'supabase/migrations')).filter(f => f.endsWith('.sql')).sort()) {
       // ส่วนขยายของ Supabase (pg_cron, pg_net) มีตัวแทนใน stub แล้ว
+      if (live && f.includes('_0033_')) psql(readFileSync(join(ROOT, 'tests/db/live-extra.sql'), 'utf8'));
       try { psql(readFileSync(join(ROOT, 'supabase/migrations', f), 'utf8').replace(/^\s*create extension[^;]*;/gim, '')); }
       catch (e) { throw new Error(f + ': ' + e.message); }
     }

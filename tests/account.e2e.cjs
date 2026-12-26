@@ -88,7 +88,7 @@ async function supa(route) {
     }
     return json(200, n);
   }
-  if (p === '/rest/v1/rpc/touch_last_seen') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
+  if (p === '/rest/v1/rpc/app_opened') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
   if (p === '/rest/v1/profiles' && req.method() === 'PATCH') { profilePatches.push(body); return json(200, [{ id: UID, ...body }]); }
   return json(404, { message: 'not in fake' });
 }
@@ -161,7 +161,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   await A.page.evaluate(() => { const t = window.__sabaii.state.tasks.find(t => t.title.startsWith('ทำการบ้าน')); return window.__sabaii.patchTask(t.id, { status: 'done' }); });
   await wait(2500);
   check('แก้งานแล้วส่งขึ้นบัญชีเองภายในไม่กี่วินาที', [...rows.values()].some(r => r.kind === 'task' && r.data.status === 'done'));
-  check('เปิดแอป → บอกเซิร์ฟเวอร์ว่ายังใช้อยู่ · โปรไฟล์ได้เขตเวลาของเครื่อง (ส่งครั้งเดียว ไม่ส่ง role)', calls.includes('POST /rest/v1/rpc/touch_last_seen') && profilePatches.filter(x => 'timezone' in x).length === 1 && profilePatches[0].timezone === 'Asia/Bangkok' && !profilePatches.some(x => 'role' in x), JSON.stringify(profilePatches));
+  check('เปิดแอป → บอกเซิร์ฟเวอร์ว่ายังใช้อยู่ · โปรไฟล์ได้เขตเวลาของเครื่อง (ส่งครั้งเดียว ไม่ส่ง role)', calls.includes('POST /rest/v1/rpc/app_opened') && profilePatches.filter(x => 'timezone' in x).length === 1 && profilePatches[0].timezone === 'Asia/Bangkok' && !profilePatches.some(x => 'role' in x), JSON.stringify(profilePatches));
 
   // ----- เครื่อง B -----
   const B = await newDevice(browser);
