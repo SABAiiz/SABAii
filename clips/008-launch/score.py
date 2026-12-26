@@ -38,17 +38,18 @@ def lead(m, s):
 dry, wet, duck, drums = new(), new(), new(), new()
 CH = [(50, (62, 66, 69, 76)), (47, (62, 66, 69, 74)), (43, (59, 62, 66, 69)), (45, (61, 64, 69, 71))]  # Dadd9 · Bm7 · Gmaj7 · A6
 chord = lambda t: CH[int((t + 1e-6) // 2) % 4]
-DROP, SPLIT, PULL, END = 3.5, 7, 10, 16.5
-on = lambda t: DROP <= t < 9 or 10.75 <= t < END
+DROP, SPLIT, PULL, END = 3.5, 7, 10, 61
+# ช่วงมีกลอง: เว้นหายใจก่อนฉากใหญ่ทุกครั้ง (คลัง 18.5–19 · สมุด 27.5–30.5 · QR 40.5–42 · ก่อนโลโก้ 59.5)
+SEC = [(DROP, 9), (10.75, 18.5), (19.25, 27.5), (30.75, 40.5), (42, 50.5), (51, 59.5)]; HITS = (19.25, 30.75, 42, 51)
+on = lambda t: any(a <= t < b for a, b in SEC); tense = lambda t: 27.5 <= t < 30.5 or 40.5 <= t < 42 or 59.5 <= t < END
 for t in np.arange(0, D - .1, 2):  # คอร์ดนุ่มทั้งเพลง
     r, ns = chord(t); big = t >= 10
     for n in ns: put(duck, t, pad(n, 2.25, 1.2 if big else .8), .12 if big else .1)
-    if t >= 16: continue
     for o in (0, .75, 1.25, 1.5) if big else (0, .75, 1.5):
         if on(t + o): put(duck, t + o, bass(r - 12 + (12 if o == 1.5 and big else 0), .42), .5)
 for i, t in enumerate(np.arange(0, END, .25)):  # พลัคไต่
     _, ns = chord(t); k = (0, 2, 1, 3, 2, 3, 1, 2)[i % 8]; g = .1 + .05 * (t > DROP) + .06 * (t > 10.7)
-    if 9 <= t < 10.6: g *= .5
+    if 9 <= t < 10.6 or tense(t): g *= .55
     put(wet, t, pluck(ns[k] + 12, .7, .7 + .5 * (t > DROP)), g, .6 * np.sin(i * 2.1))
     if t > 10.7: put(wet, t + .125, pluck(ns[(k + 2) % 4] + 24, .4, .9), .07, -.6 * np.sin(i * 2.1))
 for i, t in enumerate(np.arange(0, END, .25)):
@@ -61,6 +62,13 @@ for i, t in enumerate(np.arange(0, END, .25)):
 for j in range(4): put(drums, SPLIT - .5 + j * .125, CLAP, .1 + .07 * j, -.3 + .2 * j)
 put(wet, 8.9, noise(1.15, 500, 9000) * np.linspace(0, 1, int(1.15 * SR)) ** 2.4, .34); put(dry, 9, sweep(180, 720, 1, 1.5) * np.linspace(0, 1, SR) ** 2, .06)
 for a, m in ((10.75, 81), (11.25, 78), (11.75, 76), (12.5, 78), (13, 74), (13.75, 76), (14.5, 78), (15, 81), (15.75, 83), (16, 85)): put(wet, a, lead(m, .55), .1, .1)
+M1 = ((0, 81), (.5, 78), (.75, 76), (1.5, 74), (2, 78), (2.75, 74), (3.25, 73), (4, 71), (4.75, 74), (5.25, 78), (6, 76), (6.75, 73), (7.25, 76)); M2 = ((0, 78), (.75, 81), (1.25, 86), (2, 85), (2.75, 81), (3.5, 78), (4, 83), (4.75, 81), (5.5, 78), (6, 76), (6.5, 78), (7, 81), (7.5, 85))
+for s0, mel in ((32, M1), (42, None), (48, M2), (52, None)):  # ทำนองเข้าเฉพาะบางช่วง ให้ช่วงอื่นได้พัก
+    for a, m in mel or (): put(wet, s0 + a, lead(m, .5), .085, .15); put(wet, s0 + a, pluck(m + 12, .5, 1.1), .04, -.3)
+for h in HITS:  # ก่อนเข้าท่อน: ลมไล่ขึ้น + รัวแคลป แล้วลงพร้อมกัน
+    put(wet, h - 1, noise(1, 500, 9000) * np.linspace(0, 1, SR) ** 2.4, .22); [put(drums, h - .5 + j * .125, CLAP, .08 + .06 * j, -.3 + .2 * j) for j in range(4)]; put(dry, h, np.tanh(1.6 * sweep(110, 38, .7, .4) * env(T(.7), .002, 5)), .4)
+put(wet, 59.6, noise(1.4, 400, 10000) * np.linspace(0, 1, int(1.4 * SR)) ** 2.6, .42); put(dry, 59.6, sweep(160, 900, 1.4, 1.6) * np.linspace(0, 1, int(1.4 * SR)) ** 2, .07)
+for j in range(12): put(drums, 60 + j * (1 / 12), CLAP, .03 + .016 * j, .3 * (-1) ** j)
 for n in (50, 62, 66, 69, 76, 81): put(wet, END, pluck(n, 2, 1.3), .22, (n % 5 - 2) * .2)
 # ── เสียงประกอบ ตามคิวจากภาพ
 def S(n):
@@ -78,8 +86,11 @@ def S(n):
     if n == 'pull': return noise(.72, 250, 3500) * np.linspace(.1, 1, int(.72 * SR)) ** 1.6 * .55
     if n in ('whoosh', 'swipe'):
         d = .5 if n == 'whoosh' else .42; e = np.sin(np.pi * np.linspace(0, 1, int(d * SR)) ** .8) ** 2; return noise(d, 350, 6500) * e * .5
+    if n == 'pen': return noise(.2, 2500, 9000) * np.sin(np.pi * np.linspace(0, 1, int(.2 * SR))) ** 1.5 * (.7 + .3 * np.sin(2 * np.pi * 31 * T(.2)))
+    if n == 'snap': return add(noise(.03, 1500, 11000) * env(T(.03), .0005, 160), np.pad(.8 * noise(.05, 900, 8000) * env(T(.05), .001, 90), (int(.055 * SR), 0)))
+    if n == 'bell': return sum(np.pad(np.sin(2 * np.pi * f * T(.9)) * env(T(.9), .002, 6), (int(o * SR), int((.12 - o) * SR))) for f, o in ((1174.7, 0), (1760, .12)))
     if n == 'logo': return add(sweep(90, 45, .7) * env(T(.7), .003, 5), .25 * np.sin(2 * np.pi * 1174.7 * T(1.4)) * env(T(1.4), .004, 3.5))
-G = dict(key=.16, word=.22, pop=.24, swap=.22, tag=.13, click=.75, tick=.4, open=.3, split=.42, land=.4, impact=.8, pull=.4, whoosh=.34, swipe=.42, logo=.55)
+G = dict(key=.16, word=.22, pop=.24, swap=.22, tag=.13, click=.75, tick=.4, open=.3, split=.42, land=.4, impact=.8, pull=.4, pen=.13, snap=.6, bell=.16, whoosh=.34, swipe=.42, logo=.55)
 for t, n, g, x in d['cues']: put(dry, t, S(n), G[n] * g, x); put(wet, t, S(n), G[n] * g * .22, x)
 # ── ผสม: ทุกกระเดื่องกดคอร์ดลง (ปั๊ม)
 n = N + PAD; duckg = np.ones(n)

@@ -20,8 +20,8 @@ const put=(e,x,y,s=1,o=1,b=0,r=0)=>{if(o<=.002){e.style.visibility='hidden';retu
 const CUES=[],cue=(t,n,g=1,x=0)=>CUES.push([t,n,g,x]);window.CUES=CUES;
 const T=[];let P;const pad2=n=>String(n).padStart(2,'0');
 /* ── เวลาทั้งคลิป (วิ) 120 BPM ── */
-const CLICK=3.5,TYPE=[4.05,5.0,5.9],TYPE_D=.72,SPLIT=7,GATHER=8.75,GRAB=9.75,PULL=10,SW1=11.75,SW2=13,UP=14.25,END=16.5,DUR=18.5;
-window.DUR=DUR;window.FAST=[[2.95,3.45],[3.5,3.95],[7,7.4],[8.75,9.3],[10,10.75],[11.75,12.35],[13,13.6],[14.25,15],[16.4,16.9]];
+const CLICK=3.5,TYPE=[4.05,5.0,5.9],TYPE_D=.72,SPLIT=7,GATHER=8.75,GRAB=9.75,PULL=10,SW1=11.75,SW2=13,UP=14.25,END=16.5;
+window.FAST=[[2.95,3.45],[3.5,3.95],[7,7.4],[8.75,9.3],[10,10.75],[11.75,12.35],[13,13.6],[14.25,15],[16.4,16.9]];
 window.ready=(async()=>{
   P=await(await fetch('/build/parts.json')).json();await document.fonts.load('600 80px Anuphan','กA');await document.fonts.load('700 80px Anuphan','กA');await document.fonts.ready;
   /* แสงพื้นหลัง */
@@ -107,10 +107,7 @@ window.ready=(async()=>{
   const FL=[[PULL+.38,SW1-.02,'ดึงลง','เห็นโจทย์เต็มจอ',1],[SW1+.28,SW2-.02,'ปัดขึ้น','ต่องานถัดไป',1],[SW2+.28,UP-.02,'ปัดอีกที','เจอเรื่องที่จะสอบ',1],[UP+.45,END-.1,'ลากขึ้น','รายละเอียดครบ',0]].map(([a,b,l,r,w])=>[a,b,word(l,82,w?'':'g'),word(r,72),w]);
   T.push(t=>FL.forEach(([a,b,l,r,w])=>{for(const e of[l,r])if(w||e===r)e.style.color=w?'#fff':'#0B1B4D';rise(l,t,a,b,610-l.W,460,{up:70});rise(r,t,a+.12,b+.04,1310,467,{up:70})}));
   cue(9.15,'whoosh',.5);cue(GRAB,'tick',.8);cue(PULL,'pull',1.1);cue(PULL+.7,'impact',1.1);for(const s of[SW1,SW2]){cue(s,'swipe',1);cue(s+.46,'land',.8)}cue(UP,'swipe',1.1);cue(UP+.66,'impact',.7);cue(END-.1,'whoosh',1);
-  /* ═ จบตัวอย่าง: โลโก้ ═ */
-  const lg=word('SABAii',210,''),tg=word('sabaii.app',46);lg.style.fontWeight=700;lg.W=wid(lg);tg.style.color='#4A5A86';
-  T.push(t=>{const m=sp(t-END-.18,1.5,.75),v=ex(pr(t,END+.24,END+.62));put(lg,960-lg.W/2*(1.25-.25*m),540-175*(1.25-.25*m)-20,1.25-.25*m,cl(v*1.4),24*(1-v));rise(tg,t,END+.5,null,960-tg.W/2,625,{up:30})});
-  cue(END+.2,'logo',1);
+  await(await import('/scenes.js')).default({el,put,word,wid,rise,sp,pr,cl,mix,io,out,inn,ex,cue,T,St,hand,HX,HY,SC,img,pad2});
 })();
 window.seek=t=>T.forEach(f=>f(t));
 </script></html>

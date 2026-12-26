@@ -51,6 +51,7 @@ function rpc(name) {
   switch (name) {
     case 'room_mine': return [{ id: '4f2a9c1e-7b3d-4e8a-9c21-5d6e7f8a9b0c', name: 'ม.4/2', code: 'K4M21X', members: 6, head: true, kind: 'class', fresh: 0, theme: VIEW.room.theme }];
     case 'room_view': return VIEW;
+    case 'room_card_vote': { const c = VIEW.cards.find(c => c.id === 'c0'); c.yes = ['f2', ME]; c.my_vote = 'yes'; c.state = 'live'; return 'live'; } // ครบสองคน = ขึ้นให้ทั้งห้อง
     case 'room_chat_unread': return { '4f2a9c1e-7b3d-4e8a-9c21-5d6e7f8a9b0c': { n: 2, at: 1 } };
     case 'room_chat_channels': return CH.map(c => ({ ...c, card: null, ask: null, unread: c.id === 'ch-gen' ? 2 : 0, mention: c.id === 'ch-gen' ? 1 : 0,
       last: (m => m && { by: m.by, body: m.body, photo: false, at: m.at })(MSG.filter(m => m.ch === c.id).at(-1)) }));
@@ -94,6 +95,7 @@ async function serve(ctx) {
     if (ph) return route.fulfill({ status: 200, contentType: 'image/jpeg', headers: cors, body: fs.readFileSync(path.join(ROOT, 'assets/landing/photos', ph[1] + '.jpg')) });
     const r = p.match(/^\/rest\/v1\/rpc\/(\w+)$/), out = r && rpc(r[1]);
     if (out) return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(out) });
+    if (p.includes('/rpc/sync_page_')) return route.fulfill({ status: 503, headers: cors, body: '{}' }); // ตัวจำลองไม่มีสมุดบนเซิร์ฟเวอร์: ตอบว่าติดต่อไม่ได้ แอปเก็บในเครื่องต่อ (ตอบว่าง = แอปนึกว่าเส้นถูกลบจากอีกเครื่อง)
     const body = p === '/rest/v1/items' ? [] : p === '/rest/v1/rpc/sync_push' ? 0 : p.startsWith('/rest/v1/rpc/') ? [] : p.startsWith('/rest/v1/') ? [] : {};
     return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
   });
@@ -106,8 +108,8 @@ const SENTENCE = 'ฟิสิกส์แบบฝึกหัด 4.3 ส่ง
   if (!fs.existsSync(y4m)) execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-loop', '1', '-i', path.join(ROOT, 'assets/landing/photos/chalk.jpg'), '-vf', 'scale=1280:960:force_original_aspect_ratio=increase,crop=1280:960,format=yuv420p', '-t', '2', '-r', '10', y4m]);
   const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${y4m}`] });
   const shots = {};
-  const open = async (theme, seed) => {
-    const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR, hasTouch: true, isMobile: true, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
+  const open = async (theme, seed, v = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: v.w || W, height: v.h || H }, deviceScaleFactor: v.dpr || DPR, hasTouch: !v.w, isMobile: !v.w || !!v.m, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
     await ctx.clock.install({ time: NOW }); await ctx.clock.resume();
     await ctx.addInitScript(([s, t]) => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-push-asked', '1'); localStorage.setItem('sabaii-tour-done', '1'); localStorage.setItem('sabaii.theme', t); } catch {} }, [JSON.stringify(SESSION), theme]);
     await serve(ctx);
@@ -131,8 +133,22 @@ const SENTENCE = 'ฟิสิกส์แบบฝึกหัด 4.3 ส่ง
     const esc = async () => { await page.keyboard.press('Escape'); await wait(500); if (await page.locator('.modal').count()) { await page.getByRole('button', { name: /ทิ้ง|ไม่บันทึก|ออก/ }).first().click().catch(() => {}); await wait(400); } };
     return { page, shot, go, esc, box, ctx };
   };
+  // ติดตั้งตัวคัดลอกชิ้นส่วนจริงของแอป (HTML + สไตล์ที่คำนวณแล้ว · รูปในเครื่องฝังมาด้วย)
+  const installPart = page => page.evaluate(() => { window.__part = async (el, drop = '') => {
+      const fr = document.createElement('iframe'); document.body.append(fr); const D = fr.contentDocument, base = {};
+      const def = t => base[t] ||= (() => { const e = D.createElementNS(t === 'svg' || t === 'path' || t === 'circle' || t === 'rect' ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1999/xhtml', t); D.body.append(e); const c = fr.contentWindow.getComputedStyle(e), o = {}; for (const k of c) o[k] = c.getPropertyValue(k); return o; })();
+      const skip = /^(-webkit-locale|transition|animation|will-change|cursor|inline-size|block-size|perspective-origin|transform-origin|min-|max-|inset|user-select|touch-action|scroll|overscroll|content-vis|view-|caret|outline)/;
+      const inh = new Set(['line-height', 'font-size', 'font-weight', 'color', 'white-space', 'white-space-collapse', 'text-wrap-mode', 'text-align', 'letter-spacing', 'text-decoration-line']); // ค่าที่สืบทอดจากแม่: ต้องเขียนเสมอ ไม่งั้นป้ายเล็กเหลื่อม
+      const sty = (cs, t) => { const d = def(t); let o = ''; for (const k of cs) { const v = cs.getPropertyValue(k); if ((v !== d[k] || inh.has(k)) && !skip.test(k)) o += `${k}:${v};`; } return o; };
+      const go = e => { if (e.nodeType === 3) return document.createTextNode(e.data); if (e.nodeType !== 1 || (drop && e.matches(drop))) return null; const cs = getComputedStyle(e); if (cs.display === 'none') return null;
+        const c = e.cloneNode(false); c.removeAttribute('id'); c.removeAttribute('onclick'); c.setAttribute('style', sty(cs, e.localName)); c.dataset.c = e.getAttribute('class') || ''; c.removeAttribute('class');
+        const ps = w => { const q = getComputedStyle(e, w); if (!q.content || q.content === 'none' || q.content === 'normal' || q.display === 'none') return; const s = document.createElement('span'); s.setAttribute('style', sty(q, 'span')); s.textContent = q.content.replace(/^"|"$/g, ''); return s; };
+        const a = ps('::before'); if (a) c.append(a); if (e.localName === 'textarea') { c.textContent = e.value; return c; } for (const k of e.childNodes) { const x = go(k); if (x) c.append(x); } const z = ps('::after'); if (z) c.append(z); return c; };
+      const r = el.getBoundingClientRect(), html0 = go(el).outerHTML; fr.remove(); let html = html0;
+      for (const u of new Set(html0.match(/blob:[^"')&\s]+/g) || [])) { const b = await (await fetch(u)).blob(); html = html.split(u).join(await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); })); }
+      return { w: r.width, h: r.height, x: r.x, y: r.y, html }; }; });
   const MORE = process.argv.includes('--more');
-  if (!MORE && !/--(parts|notes)/.test(process.argv.join())) fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+  if (!MORE && !/--(parts|notes|run)/.test(process.argv.join())) fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 
   // 1 · พิมพ์ประโยคเดียว → แยกเป็นงาน → บันทึก (บัญชีว่าง ให้เห็นงานขึ้นรายการ)
   const typing = async () => { const { page, box, ctx } = await open('light', false); let n = 0; const seq = [];
@@ -208,20 +224,14 @@ const SENTENCE = 'ฟิสิกส์แบบฝึกหัด 4.3 ส่ง
     ]);
   };
 
+  const ri = process.argv.indexOf('--run'); // --run <ไฟล์.cjs>: สคริปต์ถ่ายของคลิปอื่น ใช้แอปจำลองชุดเดียวกัน
+  if (ri > 0) { await require(path.resolve(process.argv[ri + 1]))({ open, wait, installPart, TASKS, arg: process.argv.slice(ri + 2) }); await browser.close(); return; }
+
   // 4 · --parts <ไฟล์>: ดึงชิ้นส่วนแอปตัวจริง (HTML + สไตล์ที่คำนวณแล้ว) ไปขยับในคลิป ซูมเท่าไรก็คม
   const pi = process.argv.indexOf('--parts');
   if (pi > 0) {
     const { page } = await open('light', false), P = {};
-    await page.evaluate(() => { window.__part = (el, drop = '') => {
-      const fr = document.createElement('iframe'); document.body.append(fr); const D = fr.contentDocument, base = {};
-      const def = t => base[t] ||= (() => { const e = D.createElementNS(t === 'svg' || t === 'path' || t === 'circle' || t === 'rect' ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1999/xhtml', t); D.body.append(e); const c = fr.contentWindow.getComputedStyle(e), o = {}; for (const k of c) o[k] = c.getPropertyValue(k); return o; })();
-      const skip = /^(-webkit-locale|transition|animation|will-change|cursor|inline-size|block-size|perspective-origin|transform-origin|min-|max-|inset|user-select|touch-action|scroll|overscroll|content-vis|view-|caret|outline)/;
-      const sty = (cs, t) => { const d = def(t); let o = ''; for (const k of cs) { const v = cs.getPropertyValue(k); if (v !== d[k] && !skip.test(k)) o += `${k}:${v};`; } return o; };
-      const go = e => { if (e.nodeType === 3) return document.createTextNode(e.data); if (e.nodeType !== 1 || (drop && e.matches(drop))) return null; const cs = getComputedStyle(e); if (cs.display === 'none') return null;
-        const c = e.cloneNode(false); c.removeAttribute('id'); c.removeAttribute('onclick'); c.setAttribute('style', sty(cs, e.localName)); c.dataset.c = e.getAttribute('class') || ''; c.removeAttribute('class');
-        const ps = w => { const q = getComputedStyle(e, w); if (!q.content || q.content === 'none' || q.content === 'normal' || q.display === 'none') return; const s = document.createElement('span'); s.setAttribute('style', sty(q, 'span')); s.textContent = q.content.replace(/^"|"$/g, ''); return s; };
-        const a = ps('::before'); if (a) c.append(a); for (const k of e.childNodes) { const x = go(k); if (x) c.append(x); } const z = ps('::after'); if (z) c.append(z); return c; };
-      const r = el.getBoundingClientRect(), html = go(el).outerHTML; fr.remove(); return { w: r.width, h: r.height, x: r.x, y: r.y, html }; }; });
+    await installPart(page);
     const part = async (k, loc, drop) => { P[k] = await loc.evaluate((e, d) => window.__part(e, d), drop); console.log('ชิ้น', k, P[k].w, P[k].h, P[k].html.length); };
     await part('add', page.locator('button', { hasText: 'เพิ่มงานใหม่' }).first()); await part('mic', page.locator('.tile', { hasText: 'พูด' }).first());
     await page.locator('button', { hasText: 'เพิ่มงานใหม่' }).first().click(); await wait(900);
