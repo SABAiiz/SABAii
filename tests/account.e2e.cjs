@@ -128,7 +128,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
   const A = await newDevice(browser);
   await A.page.goto(BASE + 'landing.html'); await wait(600);
   await A.page.evaluate(() => scrollTo({ top: 5000, behavior: 'instant' })); await wait(300); const deep = await A.page.evaluate(() => scrollY);
-  await A.page.reload(); await wait(900); check('0.99.58 หน้าแนะนำ: รีเฟรชแล้วขึ้นบนสุด', deep > 3000 && await A.page.evaluate(() => scrollY) === 0, String(deep));
+  await A.page.reload(); await wait(900); check('0.99.60 หน้าแนะนำ: รีเฟรชแล้วขึ้นบนสุด', deep > 3000 && await A.page.evaluate(() => scrollY) === 0, String(deep));
   await Promise.all([A.page.waitForURL(/index\.html|\/$|\?from=landing/), A.page.locator('.ctas .app-link').first().click()]);
   await A.page.waitForSelector('#login');
   check('หน้าแนะนำ → "ลองใช้เลย" → หน้าเข้าสู่ระบบ · ไม่เห็นแอป · ไม่ยิงไปเซิร์ฟเวอร์', await gated(A.page) && !(await A.page.evaluate(() => !!window.__sabaii)) && calls.length === 0);

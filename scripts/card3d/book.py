@@ -1,0 +1,113 @@
+# สมุด 3 มิติของการ์ดแบบป๊อปอัป (0.99.59) · รันเมื่อจะปรับโมเดลเท่านั้น แอปใช้แค่รูปใน assets/card/
+#   pip install bpy==4.5.18 (Python 3.11) numpy pillow
+#   python book.py -- wide wide 160 100 && python layers.py wide ../../assets/card/pop-wide   (แผ่นแนวตั้ง: tall tall)
+#   พิกัดแผ่นกับปฏิทินอยู่ใน wide.json / tall.json → ใส่ใน SCENES ของ src/features/slippop.js
+import bpy, math, json, sys
+from mathutils import Vector, Matrix
+from bpy_extras.object_utils import world_to_camera_view as w2c
+A=sys.argv[sys.argv.index('--')+1:]; OUT,KIND,SAMPLES,SCALE=A[0],A[1],int(A[2]),int(A[3]); CAL=True; TALL=KIND=='tall'
+bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
+RX,RY=1080,1250 if TALL else 1000
+def mat(name,col,rough=.55,**k):
+    m=bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(*col,1); b.inputs['Roughness'].default_value=rough
+    b.inputs['Specular IOR Level'].default_value=k.get('spec',.3); m['id']=k.get('id','w'); return m
+def srgb(h): return tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 if int(h[i:i+2],16)>10 else int(h[i:i+2],16)/3294.6 for i in(1,3,5))
+paper=mat('paper',(.9,.9,.89),.8); edge=mat('edge',(.86,.86,.85),.9); cover=mat('cover',(.86,.86,.86),.42,id='c',spec=.45); floor=mat('floor',(.84,.84,.84),.9,id='f',spec=0); board=mat('board',(.93,.93,.92),.7); head=mat('head',(.86,.86,.86),.45,id='c')
+metal=mat('metal',(.75,.76,.78),.25); metal.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=1
+boardp=mat('boardp',(.93,.93,.92),.7,id='p'); boardc=mat('boardc',(.93,.93,.92),.7,id='k'); metalc=mat('metalc',(.75,.76,.78),.25,id='k'); metalc.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=1
+# เส้นบรรทัดบนหน้ากระดาษ
+def ruled(m):
+    t=m.node_tree; N=t.nodes; L=t.links; b=N['Principled BSDF']; g=N.new('ShaderNodeNewGeometry'); s=N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'],s.inputs[0])
+    def ma(op,a,b_=0,c=None):
+        n=N.new('ShaderNodeMath'); n.operation=op
+        for i,v in enumerate((a,b_)+((c,) if c is not None else ())):
+            if isinstance(v,(int,float)): n.inputs[i].default_value=v
+            else: L.new(v,n.inputs[i])
+        return n.outputs[0]
+    line=ma('LESS_THAN',ma('ABSOLUTE',ma('SUBTRACT',ma('FLOORED_MODULO',s.outputs['Y'],.2),.1)),.0065)
+    line=ma('MULTIPLY',line,ma('LESS_THAN',s.outputs['Y'],1.12))
+    def mix(a,fac,col):
+        n=N.new('ShaderNodeMix'); n.data_type='RGBA'; L.new(fac,n.inputs['Factor'])
+        if isinstance(a,tuple): n.inputs['A'].default_value=(*a,1)
+        else: L.new(a,n.inputs['A'])
+        n.inputs['B'].default_value=(*col,1); return n.outputs['Result']
+    c=mix((.9,.9,.89),line,srgb('#A9C6EE')); mar=ma('ADD',ma('LESS_THAN',ma('ABSOLUTE',ma('SUBTRACT',s.outputs['X'],.42)),.006),ma('LESS_THAN',ma('ABSOLUTE',ma('ADD',s.outputs['X'],1.72)),.006)); L.new(mix(c,mar,srgb('#F0A0A6')),b.inputs['Base Color'])
+ruled(paper)
+def stripes(m):
+    t=m.node_tree; N=t.nodes; L=t.links; g=N.new('ShaderNodeNewGeometry'); s=N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'],s.inputs[0]); w=N.new('ShaderNodeMath'); w.operation='MULTIPLY'; w.inputs[1].default_value=260; L.new(s.outputs['Z'],w.inputs[0]); q=N.new('ShaderNodeMath'); q.operation='SINE'; L.new(w.outputs[0],q.inputs[0]); r=N.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value=-1; r.inputs['To Min'].default_value=.40; r.inputs['To Max'].default_value=.9; L.new(q.outputs[0],r.inputs[0]); L.new(r.outputs[0],N['Principled BSDF'].inputs['Base Color'])
+stripes(edge)
+PW,PD,T=2.12,2.75,.24
+def prof(x,lift=0): return .075+T*(1-math.exp(-x/.10))*(1+.42*math.exp(-((x-.42)/.62)**2))+lift*max(0,x/PW)**3
+def inset(y,r):
+    d=PD/2-abs(y); return r-math.sqrt(max(0,r*r-(r-d)**2)) if d<r else 0
+def pages(side,lift=0,solid=True,off=0,wid=PW):
+    nx,ny=70,80; ys=[-PD/2+PD*(.5-.5*math.cos(math.pi*j/ny)) for j in range(ny+1)]; V=[];F=[];M=[]
+    for y in ys:
+        xm=wid-inset(y,.2)
+        for i in range(nx+1):
+            x=xm*(i/nx)**1.5; V.append((side*x,y,prof(x,lift)+off))
+    id=lambda i,j:j*(nx+1)+i
+    for j in range(ny):
+        for i in range(nx): F.append((id(i,j),id(i+1,j),id(i+1,j+1),id(i,j+1)));M.append(0)
+    if solid:
+        ring=[id(i,0) for i in range(nx+1)]+[id(nx,j) for j in range(1,ny+1)]+[id(i,ny) for i in range(nx-1,-1,-1)]; b=len(V)
+        for r in ring: x,y,z=V[r]; V.append((x,y,.07))
+        for a in range(len(ring)-1): F.append((ring[a],b+a,b+a+1,ring[a+1]));M.append(1)
+    me=bpy.data.meshes.new('p'); me.from_pydata(V,[],F); me.materials.append(paper); me.materials.append(edge)
+    for p,m in zip(me.polygons,M): p.material_index=m; p.use_smooth=(m==0)
+    o=bpy.data.objects.new('p',me); S.collection.objects.link(o)
+    bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT'); o.select_set(False); return o
+for s in(-1,1): pages(s); 
+pages(1,.16,False,.012,PW-.02); pages(-1,.05,False,.010,PW-.02); pages(1,.07,False,.006,PW-.01)
+def rrect(w,h,t,r,m,bev=.02,seg=10):
+    pts=[]
+    for cx,cy,a in((w/2-r,h/2-r,0),(-w/2+r,h/2-r,90),(-w/2+r,-h/2+r,180),(w/2-r,-h/2+r,270)):
+        for i in range(seg+1): q=math.radians(a+90*i/seg); pts.append((cx+r*math.cos(q),cy+r*math.sin(q)))
+    n=len(pts); V=[(x,y,-t/2) for x,y in pts]+[(x,y,t/2) for x,y in pts]; F=[tuple(range(n-1,-1,-1)),tuple(range(n,2*n))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]
+    me=bpy.data.meshes.new('r'); me.from_pydata(V,[],F); me.materials.append(m); o=bpy.data.objects.new('r',me); S.collection.objects.link(o)
+    if bev: b=o.modifiers.new('b','BEVEL'); b.width=bev; b.segments=4; b.limit_method='ANGLE'; b.angle_limit=math.radians(50)
+    for p in me.polygons: p.use_smooth=True
+    me.set_sharp_from_angle(angle=math.radians(40)); return o
+c=rrect(PW*2+.26,PD+.24,.075,.27,cover,.03); c.location=(0,0,.0375)
+bpy.ops.mesh.primitive_plane_add(size=80); f=bpy.context.object; f.data.materials.append(floor)
+# กล้องยาว มองจากหน้าสมุดลงมา
+EL=math.radians(33); DIST=17; tgt=Vector((0,.12,.92)); d=Vector((0,-math.cos(EL),math.sin(EL)))
+cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); S.collection.objects.link(co); co.location=tgt+d*DIST; co.rotation_euler=(math.pi/2-EL,0,0); cam.sensor_fit='HORIZONTAL'; cam.lens=36*DIST/5.15; S.camera=co; cam.shift_y=(RY-1000)/2/RX
+rot=Matrix.Rotation(math.pi/2-EL,4,'X')
+def face(o,x,y,z,h): # ขอบล่างอยู่ที่ (x,y,z) หันหน้าหากล้องพอดี → ในภาพเป็นสี่เหลี่ยมตรง
+    o.matrix_world=Matrix.Translation(Vector((x,y,z))+Vector((0,math.sin(EL),math.cos(EL)))*(h/2))@rot
+BW,BH=(2.46,3.2) if TALL else (3.36,2.42); pan=rrect(BW,BH,.05,.13,boardp,.012); face(pan,0,.30,.22,BH)
+CW,CH=.98,1.02
+if CAL:
+    cb=rrect(CW,CH,.13,.1,boardc,.018); face(cb,1.38,-.62,.33,CH); hd=rrect(CW+.006,.27,.137,.085,head,.018); hd.matrix_world=cb.matrix_world@Matrix.Translation((0,CH/2-.135+.003,.001))
+    for sx in(-.24,.24):
+        bpy.ops.mesh.primitive_torus_add(major_radius=.075,minor_radius=.018,major_segments=40,minor_segments=14); t=bpy.context.object; t.data.materials.append(metalc); [setattr(p,'use_smooth',True) for p in t.data.polygons]; t.matrix_world=cb.matrix_world@Matrix.Translation((sx,CH/2,.045))@Matrix.Rotation(math.pi/2,4,'Y')
+# ดินสอวางบนหน้าซ้าย
+wood=mat('wood',srgb('#EBC79A'),.7); yel=mat('yel',srgb('#FFC233'),.35,spec=.5); lead=mat('lead',srgb('#2A2F45'),.5); pink=mat('pink',srgb('#F48FA6'),.7)
+def cyl(r1,r2,h,z,m,v=6,sm=False):
+    bpy.ops.mesh.primitive_cone_add(vertices=v,radius1=r1,radius2=r2,depth=h); o=bpy.context.object; o.data.materials.append(m); o.location=(0,0,z)
+    if sm: [setattr(p,'use_smooth',True) for p in o.data.polygons]; o.data.set_sharp_from_angle(angle=math.radians(40))
+    else: b=o.modifiers.new('b','BEVEL'); b.width=.008; b.segments=3
+    return o
+R=.075; parts=[cyl(R,R,1.25,0,yel),cyl(R*.97,.026,.2,.725,wood,24,True),cyl(.026,.004,.05,.85,lead,24,True),cyl(R*1.02,R*1.02,.12,-.68,metal,32,True),cyl(R*.98,R*.9,.13,-.8,pink,32,True)]
+bpy.context.view_layer.update(); P=Matrix.Translation((-1.22,-.86,.075+T+.075+.035))@Matrix.Rotation(math.radians(24),4,'Z')@Matrix.Rotation(math.radians(90),4,'Y')@Matrix.Rotation(math.radians(30),4,'Z')
+for o in parts: o.matrix_world=P@o.matrix_world
+# แสง
+def area(loc,size,pw,col=(1,1,1)):
+    l=bpy.data.lights.new('a','AREA'); l.size=size; l.energy=pw; l.color=col; o=bpy.data.objects.new('a',l); S.collection.objects.link(o); o.location=loc; o.rotation_euler=(Vector((0,0,.4))-Vector(loc)).to_track_quat('-Z','Y').to_euler()
+area((-5,-3.2,8.5),2.6,470,(1,.985,.96)); area((6,-6,5),6,60,(.93,.96,1))
+w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.95,.97,1,1); w.node_tree.nodes['Background'].inputs[1].default_value=.40
+S.render.engine='CYCLES'; S.cycles.device='CPU'; S.cycles.samples=SAMPLES; S.cycles.use_denoising=True; S.cycles.max_bounces=6; S.render.resolution_x=RX; S.render.resolution_y=RY; S.render.resolution_percentage=SCALE; S.view_settings.view_transform='Standard'; S.render.image_settings.file_format='PNG'; S.render.image_settings.color_depth='8'
+S.render.filepath=OUT+'.png'; bpy.ops.render.render(write_still=True)
+def box(o,w,h):
+    q=[w2c(S,co,o.matrix_world@Vector((x*w/2,y*h/2,.03))) for x in(-1,1) for y in(-1,1)]; return [round(min(p.x for p in q)*RX,1),round((1-max(p.y for p in q))*RY,1),round(max(p.x for p in q)*RX,1),round((1-min(p.y for p in q))*RY,1)]
+json.dump({'size':[RX,RY],'panel':box(pan,BW,BH),'cal':box(cb,CW,CH) if CAL else None},open(OUT+'.json','w'))
+# หน้ากาก: แดง = ของสีจริง เขียว = ส่วนที่ย้อมสี
+for m in bpy.data.materials:
+    if not m.use_nodes: continue
+    n=m.node_tree; e=n.nodes.new('ShaderNodeEmission'); i=m.get('id','w'); e.inputs[0].default_value=((1,0,0,1) if i=='w' else (0,1,0,1) if i=='c' else (0,0,1,1) if i=='k' else (1,1,0,1) if i=='p' else (0,0,0,1)); n.links.new(e.outputs[0],n.nodes['Material Output'].inputs[0])
+w.node_tree.nodes['Background'].inputs[1].default_value=0
+for o in S.objects:
+    if o.type=='LIGHT': o.hide_render=True
+S.cycles.samples=24; S.cycles.use_denoising=False; S.cycles.max_bounces=0; S.view_settings.view_transform='Raw' if 'Raw' in [x.name for x in type(S.view_settings).bl_rna.properties['view_transform'].enum_items] else 'Standard'
+S.render.filepath=OUT+'-id.png'; bpy.ops.render.render(write_still=True)

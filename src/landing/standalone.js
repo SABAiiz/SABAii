@@ -1,7 +1,7 @@
 // เปิดจากไอคอนแอปบนหน้าจอโฮม (ติดตั้งไว้ตั้งแต่รุ่นก่อน) → เข้าแอปเลย ไม่ต้องผ่านหน้าแนะนำ
 // ไฟล์แยก (ไม่ใช่ <script> ฝังในหน้า) เพื่อให้ CSP ห้ามสคริปต์ฝังหน้าได้ทั้งหมด
 if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) location.replace(document.querySelector('meta[name="sabaii-app"]').content.split('?')[0] + location.hash);
-// 0.99.58 กดรีเฟรช = กลับไปบนสุดเสมอ (ปกติเบราว์เซอร์จำที่เลื่อนไว้ หรือกระโดดไปตามลิงก์เมนู เช่น #rooms)
+// 0.99.60 กดรีเฟรช = กลับไปบนสุดเสมอ (ปกติเบราว์เซอร์จำที่เลื่อนไว้ หรือกระโดดไปตามลิงก์เมนู เช่น #rooms)
 // เฉพาะรีเฟรช: กดย้อนกลับจากแอปยังอยู่ที่เดิม · ลิงก์ที่ส่งมาพร้อม # ยังไปถูกที่ · โหลดเสร็จแล้วคืนค่าเดิมให้เบราว์เซอร์
 if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
   history.scrollRestoration = 'manual';
