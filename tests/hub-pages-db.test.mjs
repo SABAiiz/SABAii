@@ -12,7 +12,7 @@ const ADMIN = { as: 'authenticated', uid: id(1) }, KID = { as: 'authenticated', 
 const code = fn => { try { fn(); return 'ผ่าน'; } catch (e) { return e.code; } };
 const sql = f => readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8');
 if (db) for (const f of ['seed-hub', 'seed-hub-pages']) db.psql(readFileSync(new URL(`./db/${f}.sql`, import.meta.url), 'utf8'));
-const CALLS = [['hub_people', ''], ['hub_person_find', "'น้ำ'"], ['hub_person', `'${id(1007)}'`], ['hub_person_email', `'${id(1007)}'`], ['hub_usage', ''], ['hub_system', '']];
+const CALLS = [['hub_people', ''], ['hub_person_find', "'น้ำ'"], ['hub_person', `'${id(1007)}'`], ['hub_person_email', `'${id(1007)}'`], ['hub_usage', ''], ['hub_system', ''], ['hub_totals', '']];
 const journal = a => +db.psql(`select count(*) from private.hub_journal where kind = 'account' and action = '${a}'`);
 
 it('คนนอกและผู้ใช้ทั่วไปดึงข้อมูลหน้าใหม่ไม่ได้เลย และไม่มีอะไรถูกจดหรือเขียน', () => {
@@ -54,6 +54,17 @@ it('ตัวเลขผู้ใช้ตรงกับที่นับต�
   assert.equal(n.windows.find(x => x.n === 7).active_prev, null, 'เก็บยังไม่ครบ = ไม่เทียบ'); assert.equal(n.weeks[5].back_kept, false);
 });
 
+it('ภาพรวม: ทุกช่องตรงกับที่นับตรง ๆ และตรงกับหน้าอื่น · ช่วงก่อนหน้าตัดเวลาเดียวกัน', () => {
+  const d = db.rpc(ADMIN, 'hub_totals'), r = d.rows, u = db.rpc(ADMIN, 'hub_usage'), p = db.rpc(ADMIN, 'hub_people'), W = [1, 7, 30], w = n => p.windows.find(x => x.n === n);
+  assert.deepEqual(Object.keys(r).sort(), ['active', 'ai', 'gone', 'msgs', 'rooms', 'safe', 'signups', 'tasks', 'writers']); for (const [k, x] of Object.entries(r)) assert.deepEqual([x.now.length, x.prev.length, x.days.length], [3, 3, 30], k);
+  assert.deepEqual(r.active.now, W.map(n => w(n).active)); assert.deepEqual(r.active.prev, W.map(n => w(n).active_prev)); assert.deepEqual(r.signups.now, W.map(n => w(n).new)); assert.deepEqual(r.signups.prev, W.map(n => w(n).new_prev)); assert.equal(r.signups.all, p.total);
+  assert.deepEqual([r.tasks.now[1], r.tasks.prev[1], r.writers.now[1], r.writers.prev[1]], [u.tasks.n, u.tasks.prev, u.tasks.people, u.tasks.people_prev]); assert.deepEqual(r.tasks.days, u.tasks.days.map(x => x.n)); assert.equal(r.tasks.now[2], r.tasks.days.reduce((a, x) => a + x, 0));
+  assert.deepEqual([r.rooms.now[1], r.rooms.prev[1], r.rooms.all, r.msgs.now[1], r.msgs.prev[1]], [u.rooms.n, u.rooms.prev, u.rooms.total, u.rooms.msgs, u.rooms.msgs_prev]);
+  assert.deepEqual([r.ai.now[1], r.ai.prev[1], r.ai.all, r.ai.prev[0]], [u.ai.n, u.ai.prev, null, null]); assert.deepEqual([r.gone.now[2], r.gone.prev[2]], [p.gone.n, p.gone.prev]);
+  assert.equal(r.tasks.all, +db.psql("select count(*) from public.items where kind = 'task' and not deleted and data->>'source' is distinct from 'sample'"), 'งานตัวอย่างไม่นับ');
+  const t = db.rpc(ADMIN, 'hub_today').days.at(-1); assert.equal(r.safe.now[0], Math.round(1000 - 1000 * t.hit / t.rep) / 10); assert.equal(r.safe.all, null); assert.ok(r.safe.now.every(x => x > 0 && x <= 100));
+});
+
 it('การใช้งาน: AI นับไม่เกินโควตา คนที่เกิน 40 = โดนหยุด · ห้องและเครื่องนับถูก', () => {
   const d = db.rpc(ADMIN, 'hub_usage'); assert.equal(d.tasks.days.length, 30);
   assert.equal(d.ai.hit, 2); assert.equal(d.ai.hit_prev, 1); assert.equal(d.ai.hit_today, 1); assert.equal(d.ai.days.reduce((a, x) => a + x.n, 0), d.ai.n + d.ai.prev);
@@ -78,6 +89,12 @@ it('0034 รันซ้ำได้ ไม่แตะฟังก์ชัน�
   const old = () => db.psql("select md5(string_agg(oid::regprocedure::text || prosrc, ',' order by oid)) from pg_proc where proname in ('hub_users', 'hub_user_set', 'hub_errors', 'hub_overview', 'touch_last_seen', 'hub_today', 'hub_report_list')"), was = old();
   db.psql(sql('20261226_0034_dev_hub_pages.sql')); db.psql(sql('20261226_0035_fix_fcm_token.sql')); assert.equal(old(), was);
   db.psql(sql('20261226_0033_dev_hub.sql')); db.psql(sql('20261226_0034_dev_hub_pages.sql')); assert.equal(old(), was, 'รัน 0033 ซ้ำแล้วรัน 0034 ต่อ ได้ผลเดิม');
+});
+
+it('ภาพรวมวันแรก: ยังไม่ได้เก็บ = null ไม่ใช่ 0 · รัน 0036 ซ้ำได้', () => {
+  db.psql(sql('20261226_0036_dev_hub_totals.sql'));
+  const keep = db.psql('begin; truncate private.daily_activity, private.hit_days, public.client_errors; ' + "select set_config('request.jwt.claims', '{\"sub\":\"" + id(1) + "\",\"role\":\"authenticated\"}', true); select 'R' || public.hub_totals()::text; rollback;"), r = JSON.parse(/^R(\{.*)$/m.exec(keep)[1]).rows;
+  assert.deepEqual(r.safe.now, [null, null, null]); assert.deepEqual(r.active.prev, [null, null, null]); assert.ok(r.active.now[2] > 0, 'คนใช้รู้ได้จากครั้งล่าสุดที่เปิดแอป'); assert.deepEqual(r.active.days.slice(0, 29).filter(x => x !== null), []);
 });
 
 it('แอป Android แท้บันทึกเครื่องได้ (0029 ใช้ตัวนับซ้ำเกิน 255 ที่ Postgres ไม่รับ) · ที่อยู่แปลกยังไม่รับ', () => {

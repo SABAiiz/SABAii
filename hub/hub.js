@@ -4,13 +4,13 @@
 import { createCloud } from '../src/data/cloud.js';
 import { think, forClaude, when, clock, dayName, device, pageName, cmp, KIND, REASON } from './brain.js';
 import { toSource, deployed } from './srcmap.js';
-import { sysTodos } from './stats.js';
+import { sysTodos, totals } from './stats.js';
 import { createPages } from './pages.js';
 
 const cloud = createCloud(), app = document.getElementById('app'), BASE = import.meta.url;
 const S = { data: null, view: null, at: 0, err: '', busy: false, rep: null, repErr: '', detail: null, detailErr: '', tab: 'open', live: null, src: new Map(),
   pg: {}, pgErr: {}, pgAt: {}, web: null, dbMs: 0, person: null, personErr: '', fullMail: '', find: { q: '', res: null, err: '', busy: false, asked: '' } };
-const PAGES = { today: 'วันนี้', bugs: 'บั๊ก', reports: 'รายงาน', people: 'ผู้ใช้', usage: 'การใช้งาน', system: 'ระบบ' }, RPC = { people: 'hub_people', usage: 'hub_usage', system: 'hub_system' };
+const PAGES = { today: 'วันนี้', bugs: 'บั๊ก', reports: 'รายงาน', people: 'ผู้ใช้', usage: 'การใช้งาน', system: 'ระบบ' }, RPC = { people: 'hub_people', usage: 'hub_usage', system: 'hub_system', totals: 'hub_totals' };
 
 /* ---------- เครื่องมือวาด ---------- */
 function h(sel, ...kids) {
@@ -80,7 +80,7 @@ async function loadOnce() {
     S.data = d; S.view = think(d, S.pg.system ? sysTodos(S.pg.system) : null); S.at = Date.parse(d.now); S.err = ''; S.gate = '';
     await Promise.all(S.view.bugs.slice(0, 30).map(async b => { if (b.spot && !S.src.has(b.sig + b.stack_v)) S.src.set(b.sig + b.stack_v, await toSource(b.spot, b.stack_v, BASE)); }));
   } catch (e) { S.gate = denied(e) ? 'denied' : missing(e) ? 'missing' : ''; S.err = e.message || 'โหลดไม่สำเร็จ'; if (S.gate) wipe(); }
-  S.busy = false; draw();
+  S.busy = false; draw(); if (S.view && !S.pgAt.totals) loadPage('totals'); // ภาพรวมรอบแรก รวมตอนกดลองอีกครั้งหลังเปิดไม่ขึ้น
 }
 function wipe() { Object.assign(S, { data: null, view: null, rep: null, detail: null, pg: {}, pgErr: {}, pgAt: {}, person: null, fullMail: '' }); Object.assign(S.find, { q: '', res: null, err: '', asked: '' }); }
 /** หน้าผู้ใช้ · การใช้งาน · ระบบ: โหลดตอนเปิดหน้า · ระบบโหลดเงียบ ๆ ทุก 10 นาทีด้วย เพื่อให้เรื่องโควตาขึ้นหน้าวันนี้ */
@@ -104,7 +104,7 @@ async function loadDetail(kind, id) {
   try { const d = await cloud.rpcNow('hub_report', { p_kind: kind, p_id: id }); const r = route(); if (r.a[0] === kind && r.a[1] === id) S.detail = d; } catch (e) { S.detailErr = e.message; }
   draw();
 }
-const refresh = async () => { S.asking = true; draw(); const p = route().p; await Promise.all([load(), p === 'reports' && loadReports(), RPC[p] && loadPage(p)]); S.asking = false; draw(); };
+const refresh = async () => { S.asking = true; draw(); const p = route().p; await Promise.all([load(), p === 'today' && loadPage('totals'), p === 'reports' && loadReports(), RPC[p] && loadPage(p)]); S.asking = false; draw(); };
 
 /* ---------- ปุ่มของบั๊ก ---------- */
 const srcOf = b => S.src.get(b.sig + b.stack_v) || null;
@@ -155,15 +155,31 @@ function leadCard(x) {
   if (!x && S.view.unknown.includes('บั๊กจากเครื่องผู้ใช้')) return h('section.sheet.lead', h('h2', 'รอข้อมูลชุดแรก'), h('p.dim', 'บั๊กกับจำนวนคนใช้จะขึ้นเมื่อมีคนเปิดแอปรุ่น 0.99.52 ขึ้นไป เก็บครบ 7 วันแล้วระบบจะเริ่มบอกได้ว่าวันไหนผิดปกติ'));
   if (!x) return h('section.sheet.lead', h('h2', 'ไม่มีเรื่องต้องทำตอนนี้'), h('p.dim', S.view.unknown.length ? `ยังเช็กไม่ได้: ${S.view.unknown.join(' ')}` : 'ถ้ามีบั๊กใหม่ มีรายงาน หรือแจ้งเตือนไม่ออก จะขึ้นตรงนี้พร้อมสาเหตุ'));
   const b = x.bug;
-  return h('section.sheet.lead', h('h2', x.title), h('p.dim', x.sub, x.more && ` ${x.more}`), b && [bars(b, S.at), why(b)],
+  return h('section.sheet.lead', h('div.t', h('h2', x.title), h('p.dim', x.sub, x.more && ` ${x.more}`)), b && h('div.see', bars(b, S.at), why(b)),
     h('div.do', b ? [btn('คัดลอกให้ Claude แก้', () => copyBug(b), '.pri'), btn('ดูหลักฐาน', () => { S.tab = 'open'; location.hash = '#/bugs/' + b.sig; }), btn('แก้แล้ว', () => askFixed(b))]
       : x.type === 'report' ? btn('ตรวจ', () => { location.hash = `#/reports/${x.report.kind}/${x.report.id}`; }, '.pri') : actions(x)));
 }
 const numbers = v => h('section.sheet.vit', h('h2', 'ตัวเลขสำคัญ'), v.vitals.map(x => { const none = x.value === null;
   return h('div.r' + (none ? '.none' : ''), h('div', h('div.l', x.label), h('div.v.n', none ? '–' : x.unit === '%' ? fmt(x.value) + '%' : [fmt(x.value), ' ', h('small', x.unit)]), h('div.j' + (x.tone ? '.' + x.tone : '') + (x.band ? '' : '.dim'), x.judge)), sparkline(x)); }),
 h('div.k', h('i'), 'ช่วงปกติ เทียบกับเวลาเดียวกันของ 14 วันที่ผ่านมา'));
+/** ภาพรวม: วันนี้ · 7 วัน · 30 วัน · ทั้งหมด (hub_totals) · ยังไม่ได้รัน 0036 หรือโหลดไม่ขึ้น = ใช้ตัวเลขของวันนี้แบบเดิม */
+function mini(r, days) {
+  const have = r.days.filter(x => x !== null).length; if (have < 7) return h('span.dim', `เก็บแล้ว ${have} จาก 7 วัน`);
+  const W = 180, H = 34, k = W / r.days.length, pc = r.unit === '%', known = r.days.filter(x => x !== null), top = Math.max(...known, 1), low = pc ? Math.min(...known, 90) - 5 : 0;
+  return svg(`<line x2="${W}" y1="${H - .5}" y2="${H - .5}" stroke="var(--line)"/>${r.days.map((x, i) => { const y = x === null || !x ? 0 : Math.max(2, (x - low) / (top - low) * (H - 3));
+    return `${y ? `<rect x="${(i * k + 1).toFixed(1)}" y="${(H - 1 - y).toFixed(1)}" width="${k - 2}" height="${y.toFixed(1)}" rx="1.5" fill="var(--bar)"/>` : ''}<rect x="${i * k}" width="${k}" height="${H}" fill="transparent" data-tip="${esc(`${i === r.days.length - 1 ? 'วันนี้' : dayName(days[i])} ${x === null ? 'ยังไม่ได้เก็บข้อมูล' : fmt(x) + (pc ? '%' : ' ' + r.unit)}`)}"/>`; }).join('')}`,
+  `viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${r.label} 30 วันล่าสุด ${r.days.map(x => (x === null ? 'ไม่มีข้อมูล' : fmt(x))).join(' ')}`)}"`);
+}
+function overview() {
+  const d = S.pg.totals, err = S.pgErr.totals; if (!d) return h('section.sheet.sum', h('h2', 'ภาพรวม'), h('p.dim', 'กำลังนับ'));
+  const t = totals(d), cell = (c, v) => h('td' + (c.v === null ? '.none' : ''), { 'data-v': v }, h('div.v.n', c.v === null ? '–' : c.show), c.text && h('div.j' + (c.tone ? '.' + c.tone : ''), c.text));
+  return h('section.sheet.sum', h('h2', 'ภาพรวม'), h('p.dim', t.text), err && h('p.low', { role: 'alert' }, `อัปเดตไม่สำเร็จ ตัวเลขนี้เป็นของ ${clock(d.now)}`),
+    h('table.tot', h('thead', h('tr', h('td'), ['วันนี้', '7 วัน', '30 วัน', 'ทั้งหมด'].map(x => h('th', { scope: 'col' }, x)), h('th.g', { scope: 'col' }, 'รายวัน 30 วัน'))),
+      h('tbody', t.rows.map(r => h('tr', h('th', { scope: 'row' }, r.label), r.cells.map((c, i) => cell(c, ['วันนี้', '7 วัน', '30 วัน'][i])), cell(r.all, 'ทั้งหมด'), h('td.g', mini(r, t.days)))))));
+}
 const today = v => [h('h1', { tabindex: -1 }, v.verdict), h('div.sub.dim', `ระบบตรวจล่าสุด ${clock(S.at)}`, h('button', { type: 'button', onclick: refresh, disabled: S.asking }, S.asking ? 'กำลังตรวจ' : 'ตรวจอีกครั้ง')), stale(),
-  h('div.grid', leadCard(v.lead), numbers(v)),
+  !S.pg.totals && S.pgErr.totals ? [h('div.grid', leadCard(v.lead), numbers(v)), h('p.dim.need', S.pgErr.totals === 'missing' ? 'ตัวเลข 7 วัน 30 วัน และทั้งหมด จะขึ้นหลังรันไฟล์ 20261226_0036_dev_hub_totals.sql ใน Supabase' : 'โหลดตัวเลข 7 วัน 30 วัน และทั้งหมดไม่สำเร็จ กดตรวจอีกครั้งเพื่อลองใหม่')]
+    : h('div.over', leadCard(v.lead), overview()),
   v.rest.length > 0 && [h('h2', 'เรื่องอื่นที่ระบบเจอ'), h('div.sheet', v.rest.slice(0, 12).map(x => h('div.todo', h('span', tag(x.tag)), h('div', h('div.m', x.title), h('div.d', x.sub)), h('div.do', actions(x)))))],
   h('h2', 'ระบบที่ตรวจแล้วปกติ'), h('div.sheet.sys', v.ok.map(x => h('span', tick(), x)), (v.lead || v.unknown.includes('บั๊กจากเครื่องผู้ใช้')) && v.unknown.map(x => h('span.un', `ยังเช็กไม่ได้: ${x}`)))];
 const stale = () => { const p = route().p, err = RPC[p] ? S.pgErr[p] : S.err, at = RPC[p] ? S.pg[p]?.now : S.at; return err && h('div.warn', { role: 'alert' }, h('span', `อัปเดตไม่สำเร็จ ${err === 'missing' ? '' : err} ตัวเลขข้างล่างเป็นของ ${clock(at)}`), h('button.btn.sm', { type: 'button', onclick: refresh }, 'ลองอีกครั้ง')); };
@@ -274,7 +290,7 @@ let wide = innerWidth <= 700; addEventListener('resize', () => { if (wide !== (i
 cloud.onChange(u => { if (!u) { wipe(); Object.assign(S, { gate: '', err: '' }); lastRoute = ''; signIn(); } });
 // อัปเดตเองทุกนาทีตอนเปิดดูอยู่ · กล่องเปิดค้าง = ยังไม่วาดทับ
 const idle = () => document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && cloud.user() && S.view && !(['reports', 'people'].includes(route().p) && route().a.length);
-const every = () => { load(); const p = route().p, old = (n, m) => Date.now() - (S.pgAt[n] || 0) > m * 6e4 - 5000; if (RPC[p] && old(p, 5)) loadPage(p); else if (old('system', 10)) loadPage('system'); };
+const every = () => { load(); const p = route().p, old = (n, m) => Date.now() - (S.pgAt[n] || 0) > m * 6e4 - 5000; if (p === 'today' && old('totals', 5)) loadPage('totals'); if (RPC[p] && old(p, 5)) loadPage(p); else if (old('system', 10)) loadPage('system'); };
 setInterval(() => { if (idle()) every(); }, 60_000);
 document.addEventListener('visibilitychange', () => { if (idle() && Date.now() - S.at > 60_000) every(); });
 if (cloud.user()) start(); else signIn();

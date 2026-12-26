@@ -1,7 +1,7 @@
 // กฎสรุปของหน้าผู้ใช้ · การใช้งาน · ระบบ (hub/stats.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { change, people, person, usage, quotas, pushed, sysTodos, system, jobState, every, size, whyText, PLAN } from '../hub/stats.js';
+import { change, people, person, usage, quotas, pushed, sysTodos, system, jobState, every, size, whyText, PLAN, totals } from '../hub/stats.js';
 import { think } from '../hub/brain.js';
 
 const NOW = Date.parse('2026-12-26T04:00:00Z'), ago = m => new Date(NOW - m * 6e4).toISOString(), d = i => new Date(NOW - i * 864e5).toISOString().slice(0, 10), MB = 1048576;
@@ -54,4 +54,16 @@ test('งานอัตโนมัติ: ช้า ปิด ล้มเห�
   assert.deepEqual([j(), j({ on: false }), j({ last_at: null }), j({ last_at: ago(200) }), j({ status: 'failed' }), jobState({ on: true, every: '17 20 * * *', last_at: ago(600), status: 'succeeded' }, NOW)], ['ok', 'off', 'wait', 'late', 'bad', 'ok']);
   assert.deepEqual(['*/5 * * * *', '23 * * * *', '17 20 * * *'].map(every), ['ทุก 5 นาที', 'ทุกชั่วโมง', 'ทุกวัน 03:17']);
   assert.equal(system(S(), { ok: true }).title, 'ระบบทำงานปกติ โควตายังเหลือ'); assert.equal(system(S(), { ok: false }).title, 'เว็บเปิดไม่ได้ตอนนี้'); assert.equal(system(S(), { ok: true }).share, 80); assert.match(system(S({ jobs: null }), { ok: true }).title, /เช็กงานอัตโนมัติไม่ได้/);
+});
+
+const row = (now, prev, all = 99, days = Array(30).fill(1)) => ({ now, prev, all, days }), ROWS = { active: row([5, 9, 20], [null, null, null]), signups: row([0, 1, 4], [0, 0, 2]), tasks: row([2, 40, 90], [0, 20, 95]), writers: row([1, 5, 8], [1, 6, 8]), rooms: row([0, 2, 3], [0, 9, 3]), msgs: row([0, 10, 30], [0, 10, 30]), ai: row([1, 2, 3], [null, 2, null], null), safe: row([100, 97, 99], [99, 100, 99.5], null), gone: row([0, 6, 8], [0, 1, 8]) };
+test('ภาพรวม: เพิ่ม/ลด/เท่าเดิมถูก · ลบบัญชีเพิ่ม = สีแดง · ไม่มีให้เทียบ = เว้นว่าง', () => {
+  const t = totals({ now: ago(0), rows: ROWS }), r = k => t.rows.find(x => x.key === k).cells;
+  assert.deepEqual(r('tasks').map(c => [c.text, c.tone]), [['เดิม 0', ''], ['เพิ่มจาก 20', 'good'], ['เดิม 95', '']]); assert.deepEqual(r('gone').map(c => [c.text, c.tone]), [['เท่าเดิม', ''], ['เพิ่มจาก 1', 'low'], ['เท่าเดิม', '']]);
+  assert.deepEqual(r('active').map(c => c.text), ['', '', '']); assert.deepEqual([r('safe')[1].show, r('safe')[1].text, r('safe')[0].text], ['97%', 'ลดจาก 100%', 'เดิม 99%']); assert.equal(t.rows.find(x => x.key === 'ai').all.v, null);
+  assert.equal(t.text, 'เทียบ 7 วันก่อนหน้า ที่เพิ่มคือ งานที่จด ลบบัญชี ที่ลดคือ ห้องที่มีคนใช้ ใช้ได้โดยไม่เจอบั๊ก'); assert.deepEqual([t.days.length, t.days.at(-1)], [30, '2026-12-26']);
+});
+test('ภาพรวม: ไม่มีใครใช้ 7 วัน = บอกตรง ๆ · % ที่ยังไม่ได้เก็บไม่กลายเป็น 0', () => {
+  const none = Object.fromEntries(Object.keys(ROWS).map(k => [k, k === 'safe' ? row([null, null, null], [null, null, null], null) : row([0, 0, 5], [0, 0, 5])])), t = totals({ now: ago(0), rows: none });
+  assert.equal(t.text, '7 วันนี้ยังไม่มีการใช้งาน'); const c = t.rows.find(x => x.key === 'safe').cells[0]; assert.deepEqual([c.v, c.show, c.text], [null, '', 'ยังไม่ได้เก็บ']);
 });
