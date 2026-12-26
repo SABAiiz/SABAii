@@ -1,0 +1,201 @@
+<!doctype html>
+<!-- ภาพเสนอ: หลังบ้านของนักพัฒนา (/hub/) 2 แบบ · ตัวเลขทั้งหมดเป็นข้อมูลสมมติ
+     ?v=a|b (แบบ) &p=home|bugs (หน้า) &t=light|dark -->
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>SABAii Hub</title>
+<link rel="stylesheet" href="../src/styles/fonts.css">
+<style>
+:root{--page:#F1F4FA;--panel:#fff;--sink:#F6F8FC;--line:#DEE5F1;--ink:#0B1B4D;--ink2:#56627D;--blue:#0A6CF1;--bluebg:#E7F0FE;--blueink:#0656C7;
+  --red:#C2362D;--redbg:#FCE9E7;--amb:#FFE9B8;--ambink:#6B4700;--ok:#1E7A4A;--bar:#257de0;
+  --s0:var(--sink);--s1:#D5E6FD;--s2:#A5CAF9;--s3:#257de0;--s1i:#0B1B4D;--s3i:#fff;color-scheme:light}
+[data-t=dark]{--page:#0D1015;--panel:#16191E;--sink:#1E2228;--line:#2C3138;--ink:#E8EAEC;--ink2:#A3ABBA;--blue:#2B80F5;--bluebg:#182B47;--blueink:#8DBBFF;
+  --red:#FF8A7F;--redbg:#43201D;--amb:#40331A;--ambink:#F3CD80;--ok:#6CCB95;--bar:#338ced;
+  --s1:#1B3252;--s2:#1F4F8C;--s3:#338ced;--s1i:#E8EAEC;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:400 15px/1.5 Anuphan,sans-serif;background:var(--page);color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+b,h1,h2,h3{font-weight:600}
+.n{font-variant-numeric:tabular-nums}
+.dim{color:var(--ink2)}
+code,.code{font:400 13px/1.65 ui-monospace,"DejaVu Sans Mono",Menlo,monospace}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:500;white-space:nowrap}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.sm{min-height:34px;padding:0 12px;font-size:14px;border-radius:8px}
+.tag{display:inline-block;padding:1px 8px;border-radius:6px;font-size:13px;font-weight:500;white-space:nowrap;background:var(--sink);color:var(--ink2)}
+.tag.new{background:var(--redbg);color:var(--red)}.tag.back{background:var(--amb);color:var(--ambink)}
+.logo{font-weight:700;font-size:19px;letter-spacing:-.01em}
+.mock{font-size:13px;color:var(--ink2)}
+.stack{background:var(--sink);border-radius:10px;padding:12px 14px;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+.stack em{font-style:normal;color:var(--blueink);font-weight:600}
+svg text{font:400 12px Anuphan,sans-serif;fill:var(--ink2)}
+svg .val{fill:var(--ink);font-weight:600}
+
+/* แบบ 1: กล่องงาน = เมนู | รายการ | รายละเอียด */
+.a{display:grid;grid-template-columns:196px 420px minmax(0,1fr);height:100vh}
+.a nav{padding:18px 12px;display:flex;flex-direction:column;gap:2px}
+.a nav .logo{padding:0 10px 16px}
+.a nav button{display:flex;justify-content:space-between;align-items:center;min-height:40px;padding:0 10px;border-radius:9px;font-weight:500;color:var(--ink2)}
+.a nav button[aria-current]{background:var(--panel);color:var(--ink);font-weight:600}
+.a nav button b{color:var(--red)}
+.a nav .foot{margin-top:auto;padding:10px;font-size:14px;line-height:1.6;color:var(--ink2)}
+.a nav .foot b{color:var(--ink)}
+.a .list{background:var(--panel);border-inline:1px solid var(--line);overflow:hidden}
+.a .list header{padding:18px 20px 12px}
+.a .list h1{font-size:22px;line-height:1.3}
+.a .it{display:block;width:100%;padding:13px 20px;border-top:1px solid var(--line);position:relative}
+.a .it[aria-selected=true]{background:var(--bluebg)}
+.a .it .t{display:flex;gap:10px;justify-content:space-between;align-items:baseline}
+.a .it .t .n{font-size:13px;color:var(--ink2);flex:none}
+.a .it .m{display:block;font-weight:600;line-height:1.4;margin:3px 0 2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.a .it .d{font-size:14px;color:var(--ink2)}
+.a .tabs{display:flex;gap:18px;margin-top:10px;font-weight:500;color:var(--ink2)}
+.a .tabs [aria-pressed=true]{color:var(--ink);font-weight:600;box-shadow:0 2px 0 var(--blue)}
+.a .det{background:var(--panel);padding:20px 28px;overflow:hidden}
+.a .det h2{font-size:21px;line-height:1.4;margin:6px 0 4px;overflow-wrap:anywhere;max-width:34em}
+.a .act{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px}
+.a .facts{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:12px 24px;padding:14px 0;border-block:1px solid var(--line)}
+.a .facts dt{font-size:13px;color:var(--ink2)}.a .facts dd{font-weight:600}
+.a h3{font-size:15px;margin:18px 0 8px}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:32px}
+
+/* แบบ 2: สมุดเช็กชื่อ */
+.b{max-width:1280px;margin:0 auto;padding:0 32px 32px}
+.b .top{display:flex;align-items:center;gap:26px;min-height:64px}
+.b .top nav{display:flex;gap:22px;flex:1}
+.b .top nav button{min-height:40px;font-weight:500;color:var(--ink2)}
+.b .top nav [aria-current]{color:var(--ink);font-weight:600;box-shadow:0 2px 0 var(--blue)}
+.b h1{font-size:30px;line-height:1.3;letter-spacing:-.01em;margin:10px 0 2px}
+.b .sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-top:18px;overflow:hidden}
+.reg{width:100%;border-collapse:collapse;table-layout:fixed}
+.reg th{font-weight:500;font-size:14px;color:var(--ink2);height:38px}
+.reg thead th{line-height:1.2}
+.reg tbody th{text-align:left;padding-left:20px;color:var(--ink);font-size:15px}
+.reg td{height:36px;text-align:center;border-top:1px solid var(--line);border-left:1px solid var(--line);font-weight:600;color:var(--ink2)}
+.reg tbody th{border-top:1px solid var(--line)}
+.reg .today{background:var(--bluebg)}
+.reg thead .today{color:var(--blueink);font-weight:700}
+.reg td i{display:block;margin:2px;height:31px;line-height:31px;border-radius:7px;font-style:normal}
+.reg .few i{background:var(--amb);color:var(--ambink)}
+.reg .bad i{background:var(--redbg);color:var(--red)}
+.reg .bad.today i{background:var(--red);color:var(--panel)}
+.reg .none{color:var(--ink2);font-weight:400;font-size:13px}
+.reg .ok svg{width:14px;height:14px;stroke:var(--ink2);opacity:.55;vertical-align:-2px}
+.reg .grp td,.reg .grp th{border-top:2px solid var(--line)}
+.key{display:flex;gap:20px;padding:11px 20px;border-top:1px solid var(--line);font-size:14px;color:var(--ink2);flex-wrap:wrap}
+.key span{display:flex;gap:7px;align-items:center}
+.key i{width:18px;height:18px;border-radius:5px;display:grid;place-items:center}
+.b h2{font-size:19px;margin:24px 0 8px}
+.todo{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:4px 18px;align-items:center;padding:12px 20px;border-top:1px solid var(--line)}
+.todo:first-child{border-top:0}
+.todo .m{font-weight:600;overflow-wrap:anywhere}
+.todo .d{font-size:14px;color:var(--ink2)}
+.todo .do{display:flex;gap:8px}
+.rel{width:100%;border-collapse:collapse;table-layout:fixed}
+.rel th{font-size:14px;font-weight:500;color:var(--ink2);height:46px;line-height:1.25}
+.rel thead th:first-child{text-align:left;padding-left:20px}
+.rel td{border-top:1px solid var(--line);text-align:center;height:58px}
+.rel td:first-child{text-align:left;padding:8px 20px}
+.rel td .m{font-weight:600;line-height:1.35;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rel td .d{font-size:14px;color:var(--ink2)}
+.rel .c i{display:block;margin:2px;height:50px;line-height:50px;border-radius:8px;font-style:normal;font-weight:600}
+.rel .c0 i{color:var(--ink2);font-weight:400}.rel .c1 i{background:var(--s1);color:var(--s1i)}.rel .c2 i{background:var(--s2);color:var(--s1i)}.rel .c3 i{background:var(--s3);color:var(--s3i)}
+.rel .fix i{box-shadow:inset 3px 0 0 var(--ok)}
+.rel tr[aria-selected=true] td{background:var(--bluebg)}
+.open{border-top:1px solid var(--line);padding:18px 20px 20px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;background:var(--panel)}
+.open h3{font-size:15px;margin-bottom:8px}
+.open .do{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.wide{display:block}.mob{display:none}
+
+@media (max-width:700px){
+  .wide{display:none!important}.mob{display:block}
+  .a{display:block;height:auto;background:var(--panel)}
+  .a nav{flex-direction:row;overflow:hidden;gap:4px;padding:12px 12px 10px;background:var(--page)}
+  .a nav .logo,.a nav .foot{display:none}
+  .a nav button{flex:none;gap:6px;min-height:44px}
+  .a .list{border:0}.a .det{display:none}
+  .a .it{padding:13px 16px}.a .list header{padding:16px}
+  .a .it[aria-selected=true]{background:none}
+  .a .mdo{display:flex;gap:8px;margin-top:10px}
+  .btn.sm{min-height:44px}
+  .b{padding:0 0 24px}.b .top .logo{display:none}.b .top{padding:0 16px;gap:18px;min-height:56px;overflow:hidden}.b .top nav button{flex:none;min-height:44px}
+  .b h1{font-size:25px;margin:8px 16px 2px}.b .sub{margin:0 16px}.b h2{margin:22px 16px 8px}
+  .b .sheet{border-radius:0;border-inline:0;margin-top:14px}
+  .reg tbody th{padding-left:16px}.key{padding:11px 16px;gap:8px 16px}
+  .todo{grid-template-columns:1fr;padding:14px 16px}.todo .do{margin-top:6px}
+}
+</style></head><body>
+<script>
+const Q = new URLSearchParams(location.search), V = Q.get('v') || 'a', P = Q.get('p') || 'home';
+document.documentElement.dataset.t = Q.get('t') || 'light';
+const phone = innerWidth <= 700;
+const VERS = [['0.99.41', '25 ธ.ค.'], ['0.99.42', '25 ธ.ค.'], ['0.99.43', '25 ธ.ค.'], ['0.99.44', '25 ธ.ค.'], ['0.99.45', '25 ธ.ค.']];
+// คน = จำนวนคนที่เจอในแต่ละรุ่น (สมมติ)
+const BUGS = [
+  { m: "Cannot read properties of null (reading 'getBoundingClientRect')", page: 'หน้าหลัก', at: 'home.js:812', v: [0, 0, 0, 0, 14], times: 23, last: '10:47', tag: 'new' },
+  { m: 'QuotaExceededError: พื้นที่ในเครื่องเต็มตอนบันทึกรูป', page: 'โน้ต', at: 'db.js:78', v: [6, 0, 0, 2, 4], times: 17, last: '10:31', tag: 'back', fix: 1 },
+  { m: 'Connection to Indexed Database server lost', page: 'คลัง', at: 'db.js:71', v: [3, 2, 4, 3, 3], times: 19, last: '09:58' },
+  { m: 'Failed to fetch dynamically imported module: chat.js', page: 'ห้อง', at: 'room.js:1287', v: [2, 5, 1, 1, 0], times: 12, last: 'เมื่อวาน' },
+  { m: 'NotAllowedError: Permission denied (ไมโครโฟน)', page: 'จดงาน', at: 'voice.js:90', v: [1, 1, 2, 0, 1], times: 5, last: '08:20' },
+];
+const TAG = { new: '<span class="tag new">บั๊กใหม่</span>', back: '<span class="tag back">กลับมาอีก</span>' };
+const STACK = `TypeError: Cannot read properties of null\n  (reading 'getBoundingClientRect')\n    at bindCal (<em>src/features/home.js:812</em>)\n    at renderHome (src/features/home.js:793)\n    at toggleCal (src/features/home.js:804)`;
+const TODO = [
+  { tag: TAG.new, m: BUGS[0].m, d: '14 คนเจอ ในหน้าหลัก เริ่มที่รุ่น 0.99.45', w: '10:47', do: ['คัดลอกให้ Claude', 'เปิดดู'] },
+  { tag: '<span class="tag new">รายงาน</span>', m: 'ข้อความในแชทห้อง ถูกแจ้งว่ากลั่นแกล้ง', d: '3 คนแจ้ง ระบบซ่อนให้แล้ว รอคุณตรวจ', w: '10:12', do: ['ตรวจ'] },
+  { tag: '<span class="tag new">ระบบ</span>', m: 'แจ้งเตือนรอบ 09:05 ไม่ได้ส่ง', d: 'รอบ 09:10 เป็นต้นมาปกติแล้ว', w: '09:05', do: ['ดูบันทึก'] },
+  { tag: TAG.back, m: BUGS[1].m, d: '6 คนเจอ เคยปิดว่าแก้แล้วในรุ่น 0.99.42', w: '10:31', do: ['คัดลอกให้ Claude', 'เปิดดู'] },
+  { tag: '<span class="tag">รายงาน</span>', m: 'การ์ดงานในห้อง ถูกแจ้งว่าสแปม', d: '1 คนแจ้ง ยังแสดงอยู่', w: 'เมื่อวาน', do: ['ตรวจ'] },
+];
+const NAV = [['ต้องจัดการ', 5], ['บั๊ก', 0], ['รายงาน', 0], ['ผู้ใช้', 0], ['การใช้งาน', 0], ['ระบบ', 0]];
+const cur = P === 'home' ? 0 : 1;
+
+/* แท่ง: จำนวนครั้งทุกครึ่งชั่วโมง (รวม 23) */
+function hours() {
+  const d = [['08:00', 3], ['08:30', 4], ['09:00', 2], ['09:30', 5], ['10:00', 6], ['10:30', 3]], H = 96, W = 330, k = W / d.length;
+  return `<svg viewBox="0 0 ${W} ${H + 38}" width="100%" style="max-width:${W + 60}px;display:block" role="img" aria-label="จำนวนครั้งทุกครึ่งชั่วโมง 08:00 ถึง 10:30: 3 4 2 5 6 3">
+  <line x1="0" x2="${W}" y1="${H + 16}" y2="${H + 16}" stroke="var(--line)"/>${d.map(([t, n], i) => { const h = n / 6 * (H - 10), x = i * k + k / 2 - 11, y = H + 16 - h; return `<path d="M${x} ${H + 16}V${y + 4}q0-4 4-4h14q4 0 4 4V${H + 16}z" fill="var(--bar)"/><text class="val" x="${x + 11}" y="${y - 6}" text-anchor="middle">${n}</text><text x="${x + 11}" y="${H + 34}" text-anchor="middle">${t}</text>`; }).join('')}</svg>`;
+}
+const detail = `<div class="dim">หน้าหลัก ไฟล์ home.js บรรทัด 812</div><h2>${BUGS[0].m}</h2>
+  <div class="act"><button class="btn pri">คัดลอกให้ Claude</button><button class="btn">แก้แล้ว</button><button class="btn">ไม่ใช่บั๊ก</button></div>
+  <dl class="facts"><div><dt>คนที่เจอ</dt><dd class="n">14 คน</dd></div><div><dt>เกิดทั้งหมด</dt><dd class="n">23 ครั้ง</dd></div><div><dt>เจอครั้งแรก</dt><dd class="n">วันนี้ 08:14</dd></div><div><dt>รุ่นที่เจอ</dt><dd class="n">0.99.45 รุ่นเดียว</dd></div></dl>
+  <div class="two"><div><h3>จำนวนครั้งวันนี้</h3>${hours()}</div>
+  <div><h3>เครื่องที่เจอ</h3><table style="width:100%;border-collapse:collapse">${[['iPhone (Safari)', 9], ['Android (Chrome)', 5], ['คอมพิวเตอร์', 0]].map(([l, n]) => `<tr><td style="padding:6px 0;border-bottom:1px solid var(--line)">${l}</td><td class="n" style="text-align:right;border-bottom:1px solid var(--line);font-weight:600">${n} คน</td></tr>`).join('')}</table></div></div>
+  <h3>เกิดตรงไหนในโค้ด</h3><div class="stack code">${STACK}</div>`;
+
+const shellA = body => `<div class="a"><nav aria-label="เมนู"><div class="logo">SABAii Hub</div>${NAV.map(([l, n], i) => `<button${i === cur ? ' aria-current="page"' : ''}>${l}${n ? `<b class="n">${n}</b>` : ''}</button>`).join('')}
+  <div class="foot">เว็บเปิดได้ปกติ<br>รุ่น <b class="n">0.99.45</b><br>เช็กล่าสุด 10:52<br><br><span class="mock">ภาพตัวอย่าง ตัวเลขสมมติ</span></div></nav>${body}</div>`;
+const bugItem = (b, i) => `<button class="it" aria-selected="${i === 0}"><span class="t">${b.tag ? TAG[b.tag] : '<span class="tag">ยังเปิดอยู่</span>'}<span class="n">${b.last}</span></span><span class="m">${b.m}</span><span class="d n">${b.v.reduce((x, y) => x + y)} คน ${b.times} ครั้ง ใน${b.page === 'หน้าหลัก' ? '' : 'หน้า'}${b.page}</span></button>`;
+const A = {
+  home: () => shellA(`<section class="list"><header><h1>ต้องจัดการ 5 เรื่อง</h1><div class="dim">ด่วนที่สุดอยู่บนสุด</div></header>${TODO.map((t, i) => `<${phone ? 'div' : 'button'} class="it" aria-selected="${i === 0}"><span class="t">${t.tag}<span class="n">${t.w}</span></span><span class="m">${t.m}</span><span class="d">${t.d}</span><span class="mob"><span class="mdo">${t.do.map((x, j) => `<span class="btn sm${j ? '' : ' pri'}" style="${j ? '' : 'color:#fff'}">${x}</span>`).join('')}</span></span></${phone ? 'div' : 'button'}>`).join('')}</section><section class="det">${detail}</section>`),
+  bugs: () => shellA(`<section class="list"><header><h1>บั๊ก</h1><div class="tabs"><button aria-pressed="true">ยังเปิดอยู่ 5</button><button>แก้แล้ว 8</button><button>ไม่ใช่บั๊ก 2</button></div></header>${BUGS.map(bugItem).join('')}</section><section class="det">${detail}</section>`),
+};
+
+/* แบบ 2 */
+const TICK = '<svg viewBox="0 0 14 14" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="ปกติ"><path d="M2.5 7.5l3 3 6-7"/></svg>';
+const DAYS = [['ส', 13], ['อา', 14], ['จ', 15], ['อ', 16], ['พ', 17], ['พฤ', 18], ['ศ', 19], ['ส', 20], ['อา', 21], ['จ', 22], ['อ', 23], ['พ', 24], ['พฤ', 25], ['ศ', 26]].map(([, d], i) => [['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'][new Date(2026, 11, 13 + i).getDay()], d]);
+const REG = [
+  ['หน้าหลัก', [0, 1, 0, 0, 2, 0, 0, 11, 0, 0, 0, 1, 0, 14]],
+  ['คลัง', [2, 0, 3, 1, 0, 2, 0, 4, 2, 0, 3, 1, 12, 3]],
+  ['ห้อง', [0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 3, 0, 9, 0]],
+  ['โน้ต', [0, 3, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 8, 4]],
+  ['จดงาน', [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 4, 1]],
+  ['ส่งแจ้งเตือน', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 'พลาด']],
+  ['เว็บเปิดได้', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+  ['AI แกะรูป', Array(14).fill(null)],
+];
+const cell = (v, t) => { const c = v === null ? 'none' : v === 0 ? 'ok' : v === 'พลาด' || v >= 10 ? 'bad' : 'few'; return `<td class="${c}${t ? ' today' : ''} n">${v === null ? '' : v === 0 ? TICK : `<i>${v}</i>`}</td>`; };
+const register = () => { const from = phone ? 9 : 0, D = DAYS.slice(from); return `<div class="sheet"><table class="reg"><colgroup><col style="width:${phone ? 112 : 170}px">${D.map(() => '<col>').join('')}</colgroup><thead><tr><th></th>${D.map(([w, d], i) => `<th class="n${i === D.length - 1 ? ' today' : ''}">${w}<br>${d}</th>`).join('')}</tr></thead><tbody>${REG.map(([l, r], i) => `<tr class="${i === 5 ? 'grp' : ''}"><th scope="row">${l}</th>${r[0] === null ? `<td class="none" colspan="${D.length}">ยังไม่ได้เก็บข้อมูล</td>` : r.slice(from).map((v, j) => cell(v, j === D.length - 1)).join('')}</tr>`).join('')}</tbody></table>
+  <div class="key"><span>${TICK.replace('<svg', '<svg width="14" height="14" stroke="currentColor"')} ปกติ</span><span><i style="background:var(--amb)"></i>เจอบั๊ก 1–9 คน</span><span><i style="background:var(--redbg);box-shadow:inset 0 0 0 1px var(--red)"></i>10 คนขึ้นไป</span><span><i style="background:var(--red)"></i>ต้องดูวันนี้</span></div></div>`; };
+const shellB = body => `<div class="b"><div class="top"><div class="logo">SABAii Hub</div><nav aria-label="เมนู">${['วันนี้', 'บั๊ก', 'รายงาน', 'ผู้ใช้', 'การใช้งาน', 'ระบบ'].map((l, i) => `<button${i === cur ? ' aria-current="page"' : ''}>${l}</button>`).join('')}</nav><span class="mock wide">ภาพตัวอย่าง ตัวเลขสมมติ</span></div>${body}</div>`;
+const relCell = (n, fix) => `<td class="c c${n === 0 ? 0 : n < 4 ? 1 : n < 10 ? 2 : 3}${fix ? ' fix' : ''} n"><i>${n || '–'}</i></td>`;
+const B = {
+  home: () => shellB(`<h1>วันนี้มี 5 เรื่องต้องดู</h1><div class="sub dim">เว็บเปิดได้ปกติ รุ่น 0.99.45 เช็กล่าสุด 10:52</div>${register()}
+    <h2>ต้องจัดการ</h2><div class="sheet" style="margin-top:0">${TODO.map(t => `<div class="todo"><span>${t.tag}</span><div><div class="m">${t.m}</div><div class="d">${t.d}</div></div><div class="do">${[...t.do].reverse().map((x, j, a) => `<button class="btn sm${j === a.length - 1 && x.includes('Claude') ? ' pri' : ''}">${x}</button>`).join('')}</div></div>`).join('')}</div>`),
+  bugs: () => shellB(`<h1>รุ่น 0.99.45 มีบั๊กใหม่ 1 ตัว</h1><div class="sub dim">ตัวเลขคือจำนวนคนที่เจอในแต่ละรุ่น</div>
+    <div class="sheet"><table class="rel"><colgroup><col>${VERS.map(() => '<col style="width:104px">').join('')}</colgroup><thead><tr><th>บั๊กที่ยังเปิดอยู่ 5 ตัว</th>${VERS.map(([v, d]) => `<th class="n">${v}<br>${d}</th>`).join('')}</tr></thead>
+    <tbody>${BUGS.map((b, i) => `<tr aria-selected="${i === 0}"><td><span class="m">${b.m}</span><span class="d">${b.tag ? TAG[b.tag] + ' ' : ''}${b.page} ${b.at}</span></td>${b.v.map((n, j) => relCell(n, b.fix === j)).join('')}</tr>${i === 0 ? `<tr><td colspan="6" style="padding:0"><div class="open"><div><h3>เกิดตรงไหนในโค้ด</h3><div class="stack code">${STACK}</div><div class="do"><button class="btn pri">คัดลอกให้ Claude</button><button class="btn">แก้แล้ว</button><button class="btn">ไม่ใช่บั๊ก</button></div></div><div><h3>วันนี้ 23 ครั้ง</h3>${hours()}<div class="dim" style="margin-top:6px">iPhone 9 คน Android 5 คน เจอครั้งแรก 08:14</div></div></div></td></tr>` : ''}`).join('')}</tbody></table>
+    <div class="key"><span><i style="background:var(--s1)"></i>1–3 คน</span><span><i style="background:var(--s2)"></i>4–9 คน</span><span><i style="background:var(--s3)"></i>10 คนขึ้นไป</span><span><i style="width:3px;border-radius:0;background:var(--ok)"></i>รุ่นที่กดว่าแก้แล้ว</span></div></div>`),
+};
+document.body.insertAdjacentHTML('beforeend', (V === 'a' ? A : B)[P]() + '<p class="mock mob" style="padding:14px 16px">ภาพตัวอย่าง ตัวเลขสมมติ</p>');
+</script></body></html>
