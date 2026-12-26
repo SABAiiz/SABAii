@@ -79,7 +79,7 @@ test('no views (a view owned by postgres would bypass RLS)', () => {
 
 test('every database call in the app reaches exactly one function a signed-in user may call, with matching parameter names', () => {
   const problems = [];
-  for (const [n, sites] of rpcCalls(['src', 'sw.js'])) {
+  for (const [n, sites] of rpcCalls(['src', 'hub', 'sw.js'])) {
     const k = named(n);
     if (!k.length) { if (n.includes('_')) problems.push(`${n}: no such function`); continue; }
     if (k.length > 1 || !canExec(k[0], 'authenticated')) { problems.push(`${n}: not callable by signed-in users`); continue; }

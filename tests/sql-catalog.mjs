@@ -323,7 +323,7 @@ export function rpcCalls(paths) {
       if (s[at] === '{') {
         let d = 0, j = at;
         for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && !--d) break; }
-        keys = [...new Set([...s.slice(at + 1, j).matchAll(/\b(p_[a-z0-9_]+)\s*(?=[:,]|$)/g)].map(k => k[1]))];
+        keys = [...new Set([...s.slice(at + 1, j).matchAll(/\b(p_[a-z0-9_]+(?=\s*(?:[:,]|$))|p(?=\s*:))/g)].map(k => k[1]))];
       }
       if (!calls.has(m[1])) calls.set(m[1], []);
       calls.get(m[1]).push({ file: p, keys });

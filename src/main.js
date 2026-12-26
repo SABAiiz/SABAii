@@ -4,6 +4,7 @@ import { openBestDB } from './data/db.js';
 import { createStore } from './data/store.js';
 import { createCloud } from './data/cloud.js';
 import { createProfileSync } from './data/profile.js';
+import { createErrorLog } from './data/errlog.js';
 import { createSync } from './data/sync.js';
 import { showLogin } from './features/login.js';
 import { refreshPush } from './features/notify.js';
@@ -18,7 +19,13 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.51';
+globalThis.SABAII_VERSION = '0.99.52';
+// 0.99.52 แอปพัง = บอกหลังบ้าน (/hub/) · เปิดจากเครื่องนักพัฒนา (localhost) ไม่ส่ง ยกเว้นแอป Android แท้
+let logTo = null;
+const errlog = createErrorLog({
+  info: () => ({ version: globalThis.SABAII_VERSION, route: route().name, ua: navigator.userAgent, online: navigator.onLine }),
+  send: row => (location.protocol === 'https:' && (isNative || location.hostname !== 'localhost') ? (app.cloud || (logTo ||= createCloud())).logError(row) : null),
+});
 initTopbar();
 const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
 const PAGES = {
@@ -120,6 +127,7 @@ async function boot() {
     window.bootStep?.('data');
   }
   catch (e) {
+    errlog.report(e);
     $('#pane-home').replaceChildren();
     unboot();
     document.body.append(h('div.fatal', h('b', 'เปิดข้อมูลในเครื่องไม่ได้'), h('p', String(e.message || e))));
@@ -192,7 +200,8 @@ async function boot() {
         if (failed === r.name) failed = null;
         views.set(r.name, module[entry[1]]);
         if (route().name === r.name) renderPage();
-      }, () => {
+      }, e => {
+        if (navigator.onLine) errlog.report(e);
         failed = r.name;
         if (route().name === r.name) page.replaceChildren(h('div.phead', h('h1', TITLES[r.name])), netFail({ off: true, what: 'หน้านี้', retry: retryPage }));
       }).finally(() => loading.delete(r.name));

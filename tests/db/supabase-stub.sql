@@ -1,0 +1,34 @@
+-- ของที่ Supabase มีให้อยู่แล้ว แบบย่อ พอให้รัน supabase/migrations/*.sql บน Postgres เปล่าในเครื่องได้ (ใช้ในเทสต์เท่านั้น)
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; create role supabase_auth_admin nologin;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+grant usage on schema public to anon, authenticated, service_role;
+create schema auth; create schema extensions; create schema storage; create schema vault; create schema cron; create schema net; create schema realtime;
+grant usage on schema auth, storage, realtime, extensions to anon, authenticated, service_role;
+create extension pgcrypto with schema extensions;
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claims', true)::jsonb->>'sub', '')::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
+create function auth.role() returns text language sql stable as $$ select auth.jwt()->>'role' $$;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, encrypted_password text, raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}',
+  created_at timestamptz default now(), last_sign_in_at timestamptz, email_confirmed_at timestamptz, updated_at timestamptz default now());
+create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users on delete cascade, provider text, created_at timestamptz default now());
+create table storage.buckets (id text primary key, name text, public boolean default false, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid, owner_id text, metadata jsonb, created_at timestamptz default now());
+alter table storage.objects enable row level security;
+grant select, insert, update, delete on storage.objects to authenticated, anon;
+create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
+create function storage.filename(name text) returns text language sql immutable as $$ select split_part(name, '/', -1) $$;
+create table vault.secrets (id uuid default gen_random_uuid(), name text, description text, secret text);
+create view vault.decrypted_secrets as select id, name, description, secret as decrypted_secret from vault.secrets;
+create function vault.create_secret(s text, n text, d text) returns uuid language sql as $$ insert into vault.secrets (secret, name, description) values (s, n, d) returning id $$;
+create table cron.job (jobid bigint generated always as identity primary key, schedule text, command text, jobname text unique, active boolean default true);
+create table cron.job_run_details (jobid bigint, runid bigint generated always as identity primary key, status text, start_time timestamptz, end_time timestamptz, return_message text);
+create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job (jobname, schedule, command) values (n, s, c) on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid $$;
+create function cron.unschedule(n text) returns boolean language sql as $$ delete from cron.job where jobname = n returning true $$;
+create table net._http_response (id bigint, status_code int, content_type text, headers jsonb, content text, timed_out boolean, error_msg text, created timestamptz default now());
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 2000) returns bigint language sql as $$ select 1::bigint $$;
+create table realtime.messages (id bigint generated always as identity primary key, topic text, extension text, payload jsonb);
+alter table realtime.messages enable row level security;
+create function realtime.topic() returns text language sql stable as $$ select current_setting('realtime.topic', true) $$;
+create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void language sql as $$ select $$;

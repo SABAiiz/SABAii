@@ -7,7 +7,7 @@
 //      ไม่มี esbuild = ข้ามข้อนี้ (ได้ข้อ 1–2 ตามเดิม)
 // ล้มตรงไหน build-site.sh ใช้ไฟล์เดิมต่อ (เว็บไม่พัง แค่ไม่ได้เร็วขึ้น)
 //   node scripts/optimize-app.mjs dist/app
-import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
 
 const APP = resolve(process.argv[2] || 'dist/app');
@@ -52,7 +52,7 @@ export function staticGraph(entry) {
 const walk = dir => readdirSync(dir).flatMap(n => { const f = join(dir, n); return statSync(f).isDirectory() ? walk(f) : [f]; });
 
 /** 0.64 ย่อ JS + CSS ด้วย esbuild ถ้ามี · คืนจำนวนไบต์ก่อน/หลัง หรือ null ถ้าไม่มี esbuild */
-export async function minifyAll(app) {
+export async function minifyAll(app, maps = null) { // maps = โฟลเดอร์เก็บแผนที่บรรทัด (hub/maps/) → หลังบ้านบอกบรรทัดจริงในซอร์สได้ · อยู่นอก /app/ ผู้ใช้ไม่โหลด
   let esbuild;
   try { esbuild = await import('esbuild'); } catch { return null; }
   let before = 0, after = 0;
@@ -62,7 +62,8 @@ export async function minifyAll(app) {
     const src = readFileSync(f, 'utf8');
     // module (import/export) = ย่อชื่อตัวแปรได้หมด · สคริปต์ธรรมดา (arrive.js, boot.js) = ไม่แตะชื่อระดับบนสุด (อาจเป็นตัวแปรกลาง)
     const esm = loader === 'js' && /^\s*(import|export)\b/m.test(src);
-    const out = (await esbuild.transform(src, { loader, minify: true, charset: 'utf8', legalComments: 'none', ...(esm ? { format: 'esm' } : {}) })).code;
+    const r = await esbuild.transform(src, { loader, minify: true, charset: 'utf8', legalComments: 'none', ...(esm ? { format: 'esm' } : {}) , ...(maps && loader === 'js' ? { sourcemap: 'external', sourcesContent: false } : {}) }), out = r.code;
+    if (r.map) { const m = join(maps, relative(join(app, 'src'), f) + '.map'); mkdirSync(dirname(m), { recursive: true }); writeFileSync(m, JSON.stringify({ version: 3, mappings: JSON.parse(r.map).mappings })); }
     before += src.length; after += out.length;
     writeFileSync(f, out);
   }
@@ -88,6 +89,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!html.includes(tag)) throw new Error('main.js tag not found');
   writeFileSync(htmlFile, html.replace(tag, `${tag}\n${links}`));
   console.log(`optimize: css ${before.length} → ${after.length} bytes · modulepreload ${files.length} files`);
-  const m = await minifyAll(APP);
+  // หลังบ้าน (/hub/): แผนที่บรรทัด + รุ่นที่อยู่บนเว็บ
+  const maps = process.argv[3] ? resolve(process.argv[3]) : null, v = /SABAII_VERSION = '([\d.]+)'/.exec(readFileSync(entry, 'utf8'))?.[1];
+  const m = await minifyAll(APP, maps);
+  if (maps && v) { mkdirSync(maps, { recursive: true }); writeFileSync(join(maps, 'version.json'), JSON.stringify({ v, min: !!m })); }
   console.log(m ? `optimize: esbuild js+css ${m.before} → ${m.after} bytes` : 'optimize: no esbuild — js not minified');
 }

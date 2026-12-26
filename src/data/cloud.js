@@ -149,8 +149,8 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     },
     googleUrl(returnTo) { return this.oauthUrl('google', returnTo); },
     /** อีเมล: ขอรหัส (6–8 หลักตามที่ตั้งใน Supabase · บัญชีใหม่สร้างให้เอง) → ผู้ใช้กรอกรหัสที่ได้ทางอีเมล — ไม่ต้องออกจากแอป ไม่ต้องตั้งรหัสผ่าน */
-    async sendEmailCode(email) {
-      await raw('/auth/v1/otp', { method: 'POST', body: { email: String(email).trim(), create_user: true } });
+    async sendEmailCode(email, { create = true } = {}) { // create: false = /hub/ (ไม่สร้างบัญชีใหม่)
+      await raw('/auth/v1/otp', { method: 'POST', body: { email: String(email).trim(), create_user: create } });
     },
     async verifyEmailCode(email, code) {
       const r = await raw('/auth/v1/verify', { method: 'POST', body: { type: 'email', email: String(email).trim(), token: String(code).replace(/\D/g, '').slice(0, 8) } });
@@ -337,9 +337,17 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     },
     /** เรียก Edge Function ในนามผู้ใช้ */
     async fn(name, body = {}) { return (await api(`/functions/v1/${name}`, { method: 'POST', body })).json(); },
+    /** 0.99.52 /hub/: รูปที่ถูกรายงาน (นโยบายในฐานข้อมูลให้แอดมินเปิดได้เฉพาะไฟล์ในรายงาน) */
+    async reportedPhoto(bucket, path) { return (await api(`/storage/v1/object/authenticated/${bucket}/${path.split('/').map(encodeURIComponent).join('/')}`)).blob(); },
     /** ที่อยู่ช่องสด (Supabase Realtime) + token ของผู้ใช้ — ใช้ใน data/live.js */
     async liveInfo() { return { url: url.replace(/^http/, 'ws') + `/realtime/v1/websocket?apikey=${encodeURIComponent(key)}&vsn=1.0.0`, token: await token() }; },
-    async touch() { try { await api('/rest/v1/rpc/touch_last_seen', { method: 'POST', body: {} }); } catch {} },
+    async touch(version = '') {
+      // 0.99.52 บอกรุ่นแอปด้วย (หลังบ้านรู้ว่าบั๊กเริ่มที่รุ่นไหน) · ยังไม่ได้รัน migration 0033 = เซิร์ฟเวอร์ไม่รู้จัก app_opened (404) → ส่งแบบเดิม
+      const old = () => api('/rest/v1/rpc/touch_last_seen', { method: 'POST', body: {} });
+      try { if (version) await api('/rest/v1/rpc/app_opened', { method: 'POST', body: { p_version: version } }); else await old(); } catch (e) { if (version && e.status === 404) try { await old(); } catch {} }
+    },
+    /** 0.99.52 ส่ง error ของแอป (data/errlog.js) · ยังไม่เข้าสู่ระบบก็ส่งได้ · ไม่ต่ออายุ token เพื่อเรื่องนี้ */
+    async logError(row) { await raw('/rest/v1/rpc/log_client_error', { method: 'POST', body: { p: row }, token: session && session.expires_at > now() ? session.access_token : undefined }); },
     /** ประวัติบัญชีล่าสุด (สมัคร · เข้าสู่ระบบ · ผูกวิธีเข้าใหม่) */
     async accountEvents(limit = 20) {
       const r = await api(`/rest/v1/account_events?select=type,provider,created_at&order=created_at.desc&limit=${Number(limit) || 20}`);
