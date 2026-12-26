@@ -4,7 +4,7 @@
 //                        แผ่นเหลือการ์ดงาน: เพิ่มโน้ต รูป/ข้อความ/เสียง + ทำเลย (จับเวลา) → เสร็จแล้ว
 //   0.42 ดึงลง = "กำแพงโน้ต" แบบบอร์ด Pinterest (เจ้าของ: "จากที่เป็นโน้ตเดียวแล้วเลื่อน ลองทำสไตล์คล้าย pinterest")
 //        โน้ตทุกงานเรียง 2 คอลัมน์สูงไม่เท่ากันตามรูปจริง · กรองตามวิชา · แตะโน้ต = เปิดหน้างานนั้น (หน้าเดิม) · ย้อนกลับ = กลับกำแพง
-import { classroomCard, seenTask } from './classroom.js';
+import { classroomIcon, seenTask } from './classroom.js';
 import { tr } from '../i18n.js';
 import { h, ic, emptyCard, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen, swipeRow, rowSwiping } from '../ui/kit.js';
 import { createBloom, bloomParts } from '../ui/bloom.js';
@@ -768,14 +768,13 @@ function renderHome() {
     onblur: () => setTimeout(() => { if (document.activeElement?.id === 'home-q' || hs.q.trim()) return; hs.sOpen = false; paneHome.querySelector('.srow')?.classList.remove('open'); }, 120) });
   const empty = !S().tasks.some(t => !t.deleted_at && t.status !== 'done');
   paneHome.replaceChildren(
-    h('div.brandrow', h('span.hdate', (d => `${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`)(new Date())), withPhoto(h('a.avatar.grad', { href: '#/me', 'aria-label': tr`หน้าฉัน` }, (name || tr`ฉ`).slice(0, 1)))),
+    h('div.brandrow', h('span.hdate', (d => `${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`)(new Date())), h('span.hright', classroomIcon(), withPhoto(h('a.avatar.grad', { href: '#/me', 'aria-label': tr`หน้าฉัน` }, (name || tr`ฉ`).slice(0, 1))))),
     h('h1.big', name ? [h('span.g', `${name},`), h('br')] : '', tr`จดงานอะไรดี?`),
     h('div.tiles', // 0.50.19 กลับเป็น 4 กล่อง 2×2 แบบเดิม · 0.50.21 เอาช่องจดล่างจอ (#qbar) ออก (เจ้าของสั่ง — ซ้ำกับกล่องพิมพ์)
       tile('speak', tr`พูด`, tr`พูดเอง หรือฟังครู`, () => addTask('voice')),
       tile('attach', tr`แนบรูป`, tr`จากอัลบั้ม/แชท`, () => addTask('photo')),
       tile('type', tr`พิมพ์`, tr`พิมพ์สั้นๆ ก็รู้เรื่อง`, () => addTask('text')),
       tile('shoot', tr`ถ่ายรูป`, tr`กระดาน · ใบงาน`, () => addTask('camera'))),
-    focus ? classroomCard() : '',
     h('div.srow' + (hs.sOpen || q ? '.open' : '') + (hs.day ? '.picked' : ''), // 0.57.24 แตะค้นหา = ช่องยืด ปุ่มปฏิทินหุบเหลือไอคอน · 0.53.1 ปุ่มปฏิทินแยกออกจากช่องค้นหา เป็นปุ่มสีของตัวเอง (เจ้าของ: "ทำให้มันดูเด่นและแยกกว่านี้")
       h('label.search', h('span', { html: ic('search') }), input),
       h('button.chip.cal-btn', { type: 'button', 'aria-expanded': String(hs.cal), 'aria-label': tr`ปฏิทินวันส่ง: ${hs.day ? dayText(hs.day) : tr`ทั้งหมด`}`, onclick: toggleCal, html: ic('cal') + `<span>${hs.day ? dayText(hs.day) : tr`ทั้งหมด`}</span>` })),

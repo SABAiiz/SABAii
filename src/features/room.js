@@ -17,7 +17,8 @@ import { daysBetween, relDay } from '../domain/dates.js';
 import { EXAM_WORDS } from '../domain/thai-parse.js';
 import { examPassed, offFeed } from '../domain/room-card.js';
 import { splitTitle } from '../domain/tasks.js';
-import { app, S, today, visibleSubjects } from './shared.js';
+import { app, S, subj, today, visibleSubjects } from './shared.js';
+import { BOARD, sameWork, sendable } from './classroom.js';
 import { myPic } from './avatar.js';
 import { aiAuto } from './ai.js';
 import { viewPhoto } from './add.js';
@@ -162,8 +163,63 @@ function addPick() {
       tile('.pk-mic', 'mic', tr`พูด`, tr`พูดเอง หรือฟังครู`, go('voice')),
       tile('.pk-txt', 'text', tr`พิมพ์`, tr`เช่น "คณิต ใบงาน 7 ส่งศ."`, go('text')),
       tile('.pk-img', 'img', tr`แนบรูป`, tr`จากอัลบั้ม · แชท`, go('photo'))),
+    classroomLeft(rm.view).length ? h('button.rm-pkgc', { type: 'button', id: 'rm-gc-pick', onclick: () => { closeModal(); setTimeout(() => classroomToRoom(room.id), 320); } }, h('span.gc-dic', { html: BOARD }), h('span', h('b', tr`จาก Classroom`), h('small', tr`${classroomLeft(rm.view).length} งานที่ห้องนี้ยังไม่มี`)), h('i', { html: ic('right') })) : '',
     h('button.linkbtn.rm-pkmore', { id: 'rm-add-detail', onclick: () => { closeModal(); setTimeout(addSheet, 320); } },
       kindOf() === 'class' ? tr`แบบละเอียด (เลือกว่ารู้มาจากไหน)` : kindOf() === 'club' ? tr`เพิ่มนัด · แบบละเอียด` : tr`แบ่งว่าใครทำ · แบบละเอียด`)) });
+}
+
+/* ---- 0.99.66 Classroom → ห้อง: งาน Classroom เป็นของคนที่เชื่อมคนเดียว จนกว่าจะเลือกส่งเอง
+ *  คนเดียวในห้องเชื่อม = ทั้งห้องได้งาน · จำว่าห้องนี้เคยส่งจากห้องเรียนไหน → คราวหน้าติ๊กไว้ให้ และแถบเตือนนับเฉพาะห้องเรียนนั้น (วิชาเลือก/ชมรมไม่กวน) */
+const GCR = 'sabaii-gc-room';
+const gcRooms = () => { try { return JSON.parse(localStorage.getItem(GCR) || '{}'); } catch { return {}; } };
+const courseOf = t => String(t.id).match(/^t_gc(\d+)_/)?.[1] || '';
+/** งาน Classroom ของฉันที่ห้องนี้ยังไม่มี */
+const classroomLeft = v => !v || v.room.muted_until ? [] : S().tasks.filter(t => sendable(t) && !v.cards.some(c => stateOf(c) !== 'hidden' && sameWork(c, t))).sort((a, b) => (a.due_date || '9').localeCompare(b.due_date || '9'));
+/** แถบเดียวบนแท็บงานของห้อง (เห็นคนเดียว) */
+function classroomBar(v) {
+  const known = gcRooms()[v.room.id], n = classroomLeft(v).filter(t => !known || known.includes(courseOf(t))).length;
+  return n ? h('button.rm-gcbar', { type: 'button', id: 'rm-gcbar', onclick: () => classroomToRoom(v.room.id) }, h('span.gc-dic', { html: BOARD }), h('b', tr`ใน Classroom มีอีก ${n} งาน`), h('span.gc-pill', tr`ส่งให้ห้อง`)) : '';
+}
+export async function classroomToRoom(roomId = null) {
+  restore();
+  if (!roomId) {
+    const rooms = shareRooms();
+    if (!rooms.length) return toast(tr`ยังไม่มีห้อง · สร้างหรือเข้าห้องได้ที่แท็บห้อง`);
+    if (rooms.length > 1) return void openModal({ title: tr`ส่งให้ห้องไหน`, body: h('div.sh-pick', rooms.map(r => h('button.list-btn', { type: 'button', onclick: () => { closeModal(); setTimeout(() => classroomToRoom(r.id), 320); } }, h('span.lk', r.name)))) });
+    roomId = rooms[0].id;
+  }
+  const v = rm.view?.room.id === roomId ? rm.view : await call('room_view', { p_room: roomId }); if (!v?.room) return;
+  const list = classroomLeft(v); if (!list.length) return toast(tr`ห้องนี้มีงานจาก Classroom ครบแล้ว`);
+  const known = gcRooms()[roomId] || [], pick = new Set(list.filter(t => known.includes(courseOf(t))).map(t => t.id));
+  const go = h('button.btn.primary.full', { type: 'button', id: 'rm-gc-go' });
+  const paint = () => { go.disabled = !pick.size; go.textContent = pick.size ? tr`ส่ง ${pick.size} งานให้ห้อง` : tr`เลือกงานที่จะส่ง`; };
+  go.onclick = async () => {
+    const ts = list.filter(t => pick.has(t.id)); go.disabled = true; go.textContent = tr`กำลังส่ง…`;
+    const res = await addCardsToRoom(roomId, ts.map(t => ({ title: t.title, subject: subj(t.subject_id)?.name || t.gc.course, due: t.due_date || null, note: (t.description || '').trim() || null, taskId: t.id, src: 'teacher' })));
+    if (!res?.sent) return paint();
+    try { localStorage.setItem(GCR, JSON.stringify({ ...gcRooms(), [roomId]: [...new Set([...known, ...ts.slice(0, res.sent).map(courseOf)])] })); } catch {}
+    closeModal(true); toast(shareText(res)); app.refresh?.();
+  };
+  paint();
+  openModal({ title: tr`ส่งให้ ${v.room.name}`, label: tr`งานจาก Classroom`, body: h('div.rm-offer', h('p', tr`เพื่อนที่ไม่ได้เชื่อม Classroom ก็ได้งานด้วย ห้องเห็นเฉพาะงานที่คุณเลือก`),
+    h('div.rm-offlist', list.map(t => h('label.rm-offrow', h('input', { type: 'checkbox', checked: pick.has(t.id), onchange: e => { e.target.checked ? pick.add(t.id) : pick.delete(t.id); paint(); } }),
+      h('span', h('b', t.title), h('small', [t.gc.course, dueText(t.due_date, t.title).text].filter(Boolean).join(' · '))))))), foot: go });
+}
+/** ครูเลื่อนวันใน Classroom → แก้วันบนการ์ดที่ฉันส่งไว้ (null = ไม่ใช่การ์ดของฉัน หรือวันตรงแล้ว) */
+export function dueFix(t) {
+  restore();
+  const id = String(t.draft_key).slice(5), c = [rm.view, ...seenViews.values()].flatMap(v => v?.cards || []).find(x => x.id === id);
+  if (!c?.mine || (c.due_date || null) === (t.due_date || null)) return null;
+  return async () => { if (await call('room_card_edit', { p_card: c.id, p_title: c.title, p_subject: c.subject || null, p_due: t.due_date || null, p_time: null, p_place: null }, tr`แก้วันในห้องแล้ว`) !== null) load(true); };
+}
+/** การ์ดห้อง → งานฉัน · มีงานเดียวกันจาก Classroom อยู่แล้ว = ผูกกับงานนั้น ไม่สร้างซ้ำ */
+export async function takeCards(cs) {
+  const fresh = [];
+  for (const c of cs) {
+    const t = S().tasks.find(t => t.gc && !t.deleted_at && !String(t.draft_key || '').startsWith('room:') && sameWork(t, c));
+    if (t) await app.store.patchTask(t.id, { draft_key: 'room:' + c.id }); else fresh.push(c);
+  }
+  if (fresh.length) await app.store.addTasks(fresh.map(c => ({ title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, description: c.note || '', draft_key: 'room:' + c.id })));
 }
 
 /** 0.52 ดึงลงเพื่อโหลดใหม่ (main.js) */
@@ -494,7 +550,7 @@ function noteBlock(text) {
 const remindMine = cs => import('./notify.js').then(m => m.remindDue(cs.map(c => mineTask(c)?.id).filter(Boolean))).catch(() => {});
 async function addToMine(c) {
   if (inMine(c)) return toast(tr`อยู่ในงานของฉันแล้ว`);
-  await app.store.addTasks([{ title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, description: c.note || '', draft_key: 'room:' + c.id }]);
+  await takeCards([c]);
   remindMine([c]);
   toast(tr`ใส่ในงานฉันแล้ว ดูได้ที่คลัง`); rerender();
   if (c.photo) copyPhoto(c).then(ok => ok === false && toast(tr`เพิ่มงานแล้ว · รูปกระดานยังโหลดไม่ได้ จะใส่ให้เองตอนต่อเน็ต`));
@@ -853,6 +909,7 @@ export function roomView(root, arg) {
       : tab === 'people' ? peopleTab(v)
       : tab === 'files' ? filesTab(v)
       : [laneBar(LANES, by, v),
+        rm.lane === 'todo' && kindOf() === 'class' ? classroomBar(v) : '',
         finding() ? findBar(v) : '',
         lane.length ? h('div.rm-cards' + laneSwap().cls, { style: laneSwap().style }, rm.lane === 'done' ? h('div.rm-group', lane.map(c => card(c, false))) : grouped(lane))
           : fil ? h('div.rm-empty', h('b', tr`ไม่เจองานที่ค้นหา`), h('small', tr`ลองคำอื่น หรือแตะ "ทุกวิชา"`))
@@ -1724,7 +1781,7 @@ function offerUpcoming() {
     const cs = list.filter(c => pick.has(c.id));
     closeModal(true);
     if (!cs.length) return toast(tr`ไว้ใส่ทีหลังได้ · แตะการ์ดแล้วกด "+ ใส่งานฉัน"`);
-    await app.store.addTasks(cs.map(c => ({ title: c.title, subject_name: c.subject || '', due_date: c.due_date, description: c.note || '', draft_key: 'room:' + c.id })));
+    await takeCards(cs);
     remindMine(cs);
     toast(tr`ใส่ ${cs.length} งานแล้ว ดูได้ที่คลัง`); rerender();
     for (const c of cs) if (c.photo) copyPhoto(c);

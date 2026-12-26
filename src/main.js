@@ -18,7 +18,7 @@ import { addTask } from './features/add.js';
 import { syncMini } from './features/mini.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
-import { isClassroomReturn, finishClassroom, classroomView, classroomDot, freshen } from './features/classroom.js';
+import { isClassroomReturn, finishClassroom, classroomView, freshen } from './features/classroom.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
 globalThis.SABAII_VERSION = '0.99.66';
@@ -164,7 +164,7 @@ async function boot() {
     const side = document.documentElement.dataset.size === 'tablet' && matchMedia('(min-width: 700px)').matches;
     nav.classList.toggle('away', (navAway && !side) || noteMode);
     nav.querySelectorAll('a').forEach(a => { if (a.dataset.r === here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    classroomDot(); syncMini();
+    syncMini();
   };
   matchMedia('(min-width: 700px)').addEventListener?.('change', () => app.updateNav()); // 0.84 จอกว้าง/แคบลงขณะเปิดอยู่ (หมุนจอ · สลับเป็นไอแพด) เมนูที่หลบไว้ต้องกลับมา
   const autoHide = el => { let last = 0; el.addEventListener('scroll', () => { const y = el.scrollTop, dy = y - last; last = y; if (Math.abs(dy) < 4) return; const away = dy > 0 && y > 40; if (away !== navAway) { navAway = away; app.updateNav(); } }, { passive: true }); };
@@ -228,7 +228,7 @@ async function boot() {
   }
   // 0.57.23 ข้อมูลเปลี่ยน = วาดใหม่ แล้วให้ของไหลจากที่เดิมไปที่ใหม่ (เฉพาะหน้าที่มองเห็น)
   app.refresh = () => {
-    applyNoteTheme(); syncMini(); classroomDot();
+    applyNoteTheme(); syncMini();
     page.hidden ? glide($('#pane-home'), renderHomeAll) : homeLater();
     glide(page, renderPage, p => p.querySelector(':scope > .kl-wrap') || p);
   };
