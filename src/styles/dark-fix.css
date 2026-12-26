@@ -187,11 +187,11 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 /* ---- 0.99.51 หน้าแชร์งาน: ฉากเข้มตามสีการ์ด ---- */
 .modal:has(.slp) .mhead, .slp-view { background: var(--st-d, #17191D); } .modal:has(.slp) .mhead .iconbtn { background: rgba(255,255,255,.14); } .slp-paper { box-shadow: 0 18px 40px -10px rgba(0,0,0,.6); }
 /* 0.99.66 Classroom: กระดานเขียว + ปุ่มเหลืองคงสีเดิม (ตัวแปลงทำให้หม่น) · ใบงานยกจากพื้นกล่องให้เห็นเป็นใบ */
-.gc-cta, .gc-badge { background: #FFD24A; color: #3A2A00; } .gc-badge { border-color: #1E2127; }
+.gc-cta, .gc-badge { background: #FBBC04; color: #3A2A00; } .gc-badge { border-color: #1E2127; }
 .gc-slip { background: #2D323B; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 10px 22px -12px rgba(0,0,0,.7); } .gc-ck { border-color: #6B7485; }
 .gc-slip.ghost .badge, .gc-slip.ghost b, .gc-slip.ghost small { background: #3D434E; }
-.gc-pill { background: #1D3B31; color: #BDEBD6; }
-#page:has(> .gc-page) { --veil: #14604A; } .gc-badge.n { background: #D93A30; color: #fff; }
-.gc-in { background: #2D323B; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 12px 24px -14px rgba(0,0,0,.7); } .gc-no { background: #3D434E; color: #F2F4F8; } .gc-yes { background: #1F8A69; color: #fff; }
-.gc-ic { background: #1D3B31; color: #BDEBD6; } .gc-all { color: #8FDDBD; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }
-.gc-top { background: #24282F; color: #8FDDBD; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .gc-top .gc-badge { border-color: #0D1015; } .gc-h button { color: #8FDDBD; }
+.gc-pill { background: #1B3A26; color: #CEEAD6; }
+#page:has(> .gc-page) { --veil: #188038; } .gc-now { background: rgba(0,0,0,.18); } .gc-badge.n { background: #D93A30; color: #fff; }
+.gc-in { background: #2D323B; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 12px 24px -14px rgba(0,0,0,.7); } .gc-no { background: #3D434E; color: #F2F4F8; } .gc-yes { background: #188038; color: #fff; }
+.gc-ic { background: #1B3A26; color: #CEEAD6; } .gc-all { color: #81C995; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }
+.gc-top { background: #24282F; color: #81C995; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .gc-top .gc-badge { border-color: #0D1015; } .gc-h button { color: #81C995; }
