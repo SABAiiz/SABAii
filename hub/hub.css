@@ -24,7 +24,7 @@ b,h1,h2,h3{font-weight:600}
 .tag.t-new,.tag.t-report{background:var(--redbg);color:var(--red)}
 .tag.t-back{background:var(--amb);color:var(--ambink)}
 svg text{font:400 12px Anuphan,sans-serif;fill:var(--ink2)}
-svg .val{fill:var(--ink);font-weight:600}
+svg .val{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--panel);stroke-width:5px;stroke-linejoin:round}
 
 .wrap{max-width:1280px;margin:0 auto;padding:0 32px calc(40px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;gap:26px;min-height:64px}

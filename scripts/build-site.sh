@@ -12,7 +12,7 @@ cp -R assets icon-192.png icon-512.png apple-touch-icon.png favicon.png dist/
 cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png icon-maskable-192.png icon-maskable-512.png apple-touch-icon.png favicon.png dist/app/
 cp -R src assets dist/app/
 rm -rf dist/app/src/landing
-cp -R hub dist/hub   # 0.99.46 หลังบ้านของนักพัฒนา → /hub/ (ไม่มีลิงก์จากแอป · สิทธิ์เช็กในฐานข้อมูล)
+cp -R hub dist/hub   # 0.99.52 หลังบ้านของนักพัฒนา → /hub/ (ไม่มีลิงก์จากแอป · สิทธิ์เช็กในฐานข้อมูล)
 mkdir -p dist/src/data dist/src/styles && cp src/data/cloud.js dist/src/data/ && cp src/styles/fonts.css dist/src/styles/   # ที่ /hub/ เรียกใช้
 # 0.53.64 เปิดแอปเร็วขึ้น: modulepreload + CSS เล็กลง (scripts/optimize-app.mjs) · ไม่มี node / ล้ม = ใช้ไฟล์เดิม เว็บไม่พัง
 if command -v node >/dev/null 2>&1; then node scripts/optimize-app.mjs dist/app dist/hub/maps || { echo 'optimize skipped'; cp index.html dist/app/index.html; cp src/styles/app.css dist/app/src/styles/app.css; }; fi

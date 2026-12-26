@@ -1,4 +1,4 @@
--- SABAii 0.99.46: หลังบ้านของนักพัฒนา (/hub/) รอบแรก = หน้าวันนี้ · บั๊ก · รายงาน
+-- SABAii 0.99.52: หลังบ้านของนักพัฒนา (/hub/) รอบแรก = หน้าวันนี้ · บั๊ก · รายงาน
 -- รันซ้ำได้ · แอปใช้ได้ทั้งก่อนและหลังรันไฟล์นี้ (cloud.touch ถอยไปแบบเดิมเอง)
 --
 -- สิทธิ์: ทุกฟังก์ชัน hub_* เช็ก private.is_admin() (profiles.role = 'admin') ในฐานข้อมูลทุกครั้งที่เรียก
@@ -245,7 +245,7 @@ returns void language plpgsql volatile security definer set search_path = '' as 
 declare me uuid := private.hub_need_admin(); m text;
 begin
   if p_state is null or p_state not in ('fixed', 'ignored', 'open') then raise exception 'สถานะไม่ถูกต้อง' using errcode = '22023'; end if;
-  if p_state = 'fixed' and coalesce(p_version, '') !~ '^\d{1,3}\.\d{1,3}\.\d{1,3}$' then raise exception 'ใส่เลขรุ่นแบบ 0.99.46' using errcode = '22023'; end if;
+  if p_state = 'fixed' and coalesce(p_version, '') !~ '^\d{1,3}\.\d{1,3}\.\d{1,3}$' then raise exception 'ใส่เลขรุ่นแบบ 0.99.52' using errcode = '22023'; end if;
   select message into m from public.client_errors where sig = p_sig order by at desc limit 1;
   if m is null and not exists (select 1 from private.bug_marks where sig = p_sig) then raise exception 'ไม่เจอบั๊กนี้แล้ว' using errcode = 'P0002'; end if;
   if p_state = 'open' then delete from private.bug_marks where sig = p_sig;

@@ -63,8 +63,14 @@ function bars(b, now, small = innerWidth <= 700) {
 const route = () => { const [p, ...r] = location.hash.replace(/^#\/?/, '').split('/'); return { p: ['bugs', 'reports'].includes(p) ? p : 'today', a: r }; };
 const denied = e => e.status === 403 || e.code === '42501';
 const missing = e => e.status === 404 || e.code === 'PGRST202';
-async function load() {
-  if (S.busy || !cloud.user()) return; S.busy = true;
+/** กำลังโหลดอยู่แล้วมีคนเรียกอีก (เช่น เพิ่งกด "แก้แล้ว") = โหลดซ้ำอีกรอบหลังจบ ไม่ใช่ข้าม ไม่งั้นหน้าจอค้างข้อมูลเก่า */
+let loading = null, again = false;
+function load() {
+  if (loading) { again = true; return loading; }
+  return loading = (async () => { try { do { again = false; await loadOnce(); } while (again); } finally { loading = null; } })();
+}
+async function loadOnce() {
+  if (!cloud.user()) return; S.busy = true;
   try {
     const d = await cloud.rpcNow('hub_today'); if (!d?.days) throw new Error('คำตอบจากฐานข้อมูลไม่ครบ');
     S.data = d; S.view = think(d); S.at = Date.parse(d.now); S.err = ''; S.gate = '';
@@ -93,8 +99,8 @@ const copyBug = b => copy(forClaude(b, { src: srcOf(b) }), 'คัดลอก�
 async function mark(b, state, version) {
   await cloud.rpcNow('hub_bug_mark', { p_sig: b.sig, p_state: state, p_version: version || null });
   const undo = async () => { try { await cloud.rpcNow('hub_bug_mark', { p_sig: b.sig, p_state: b.fixed_in ? 'fixed' : b.state === 'ignored' ? 'ignored' : 'open', p_version: b.fixed_in || null }); await load(); } catch (e) { toast(e.message); } };
-  toast(state === 'fixed' ? `ปิดแล้ว ถ้าเจออีกในรุ่น ${version} ขึ้นไปจะเตือน` : state === 'ignored' ? 'ย้ายไป "ไม่ใช่บั๊ก" แล้ว' : 'เปิดกลับแล้ว', undo);
   await load();
+  toast(state === 'fixed' ? `ปิดแล้ว ถ้าเจออีกในรุ่น ${version} ขึ้นไปจะเตือน` : state === 'ignored' ? 'ย้ายไป "ไม่ใช่บั๊ก" แล้ว' : 'เปิดกลับแล้ว', undo);
 }
 const bump = v => { const p = v.split('.').map(Number); p[2]++; return p.join('.'); };
 function dialog(title, body, submit) {
@@ -106,7 +112,7 @@ function dialog(title, body, submit) {
 function askFixed(b) {
   const live = S.live?.v || S.data.versions[0]?.v || '', seen = b.vs.at(-1)?.v || live, guess = live && cmp(live, seen) > 0 ? live : seen ? bump(seen) : '';
   dialog('แก้แล้วในรุ่นไหน', [h('p.dim', 'ถ้ารุ่นนี้ขึ้นไปยังเจออีก ระบบจะเตือนว่ากลับมา'), h('input', { name: 'v', value: guess, inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'เลขรุ่น' })],
-    async d => { const v = d.querySelector('input').value.trim(); if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v)) throw new Error('ใส่เลขรุ่นแบบ 0.99.46'); await mark(b, 'fixed', v); });
+    async d => { const v = d.querySelector('input').value.trim(); if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v)) throw new Error('ใส่เลขรุ่นแบบ 0.99.52'); await mark(b, 'fixed', v); });
 }
 const place = b => { const s = srcOf(b); return s ? `${s.file.split('/').pop()} บรรทัด ${s.line}` : b.file ? b.file.split('/').pop() : ''; };
 const devText = b => { const known = b.devs.filter(d => d.people); return known.length ? known.slice(0, 4).map(d => `${d.os} ${d.people} คน`).join(' ') : b.devs.slice(0, 4).map(d => `${d.os} ${d.n} ครั้ง`).join(' '); };
@@ -128,7 +134,7 @@ const actions = x => {
   return [];
 };
 function leadCard(x) {
-  if (!x && S.view.unknown.includes('บั๊กจากเครื่องผู้ใช้')) return h('section.sheet.lead', h('h2', 'รอข้อมูลชุดแรก'), h('p.dim', 'บั๊กกับจำนวนคนใช้จะขึ้นเมื่อมีคนเปิดแอปรุ่น 0.99.46 ขึ้นไป เก็บครบ 7 วันแล้วระบบจะเริ่มบอกได้ว่าวันไหนผิดปกติ'));
+  if (!x && S.view.unknown.includes('บั๊กจากเครื่องผู้ใช้')) return h('section.sheet.lead', h('h2', 'รอข้อมูลชุดแรก'), h('p.dim', 'บั๊กกับจำนวนคนใช้จะขึ้นเมื่อมีคนเปิดแอปรุ่น 0.99.52 ขึ้นไป เก็บครบ 7 วันแล้วระบบจะเริ่มบอกได้ว่าวันไหนผิดปกติ'));
   if (!x) return h('section.sheet.lead', h('h2', 'ไม่มีเรื่องต้องทำตอนนี้'), h('p.dim', S.view.unknown.length ? `ยังเช็กไม่ได้: ${S.view.unknown.join(' ')}` : 'ถ้ามีบั๊กใหม่ มีรายงาน หรือแจ้งเตือนไม่ออก จะขึ้นตรงนี้พร้อมสาเหตุ'));
   const b = x.bug;
   return h('section.sheet.lead', h('h2', x.title), h('p.dim', x.sub, x.more && ` ${x.more}`), b && [bars(b, S.at), why(b)],
@@ -155,7 +161,7 @@ function bugsPage(v, sel) {
   const cell = (b, ver) => { const x = b.vs.find(y => y.v === ver), n = x ? x.people : 0, c = !x ? 0 : n < 4 ? 1 : n < 10 ? 2 : 3; return h(`td.c.c${c}.n` + (b.fixed_in === ver ? '.fix' : ''), { 'data-v': ver, 'data-tip': x ? `รุ่น ${ver} ${x.people} คน ${x.n} ครั้ง` : null }, h('i', x ? n || `${x.n}×` : '–')); };
   return [h('h1', { tabindex: -1 }, head), h('div.sub.dim', 'จำนวนคนที่เจอในแต่ละรุ่น 7 วันล่าสุด'), stale(),
     v.bugs.length > 0 && h('div.tabs', { role: 'group', 'aria-label': 'สถานะ' }, [['open', 'ยังเปิดอยู่'], ['fixed', 'แก้แล้ว'], ['ignored', 'ไม่ใช่บั๊ก']].map(([t, l]) => h('button', { type: 'button', 'aria-pressed': String(S.tab === t), onclick: () => { S.tab = t; if (route().a[0]) location.hash = '#/bugs'; else draw(); } }, `${l} ${count(t)}`))),
-    h('div.sheet', { style: v.bugs.length ? '' : 'margin-top:18px' }, !list.length ? h('div.empty', h('b', v.bugs.length ? 'ไม่มีรายการในแท็บนี้' : head), !v.bugs.length && (v.unknown.includes('บั๊กจากเครื่องผู้ใช้') ? 'เริ่มเก็บเมื่อมีคนเปิดแอปรุ่น 0.99.46 ขึ้นไป' : 'ถ้าแอปพังบนเครื่องใคร จะขึ้นที่นี่เอง'))
+    h('div.sheet', { style: v.bugs.length ? '' : 'margin-top:18px' }, !list.length ? h('div.empty', h('b', v.bugs.length ? 'ไม่มีรายการในแท็บนี้' : head), !v.bugs.length && (v.unknown.includes('บั๊กจากเครื่องผู้ใช้') ? 'เริ่มเก็บเมื่อมีคนเปิดแอปรุ่น 0.99.52 ขึ้นไป' : 'ถ้าแอปพังบนเครื่องใคร จะขึ้นที่นี่เอง'))
       : [h('table.rel', { style: `--cols:${vers.length}` }, h('colgroup', h('col'), vers.map(() => h('col.vc'))), h('thead', h('tr', h('th', { scope: 'col' }, 'บั๊ก'), vers.map(([x]) => h('th.n', { scope: 'col' }, x, h('br'), at[x] ? when(at[x], S.at).replace(/ \d\d:\d\d$/, '') : '')))),
         h('tbody', list.map(b => { const on = sel === b.sig;
           return [h('tr' + (on ? '.on' : ''), h('td.w', h('button', { type: 'button', 'aria-expanded': String(on), onclick: () => { location.hash = on ? '#/bugs' : '#/bugs/' + b.sig; } }, h('span.m', bugName(b)), h('span.d', b.state === 'back' ? [tag('back'), ' '] : b.isNew ? [tag('new'), ' '] : '', `${b.people ? b.people + ' คน ' : ''}${b.n} ครั้ง ล่าสุด ${when(b.last_at, S.at)}`))), vers.map(([x]) => cell(b, x))),

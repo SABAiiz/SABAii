@@ -32,7 +32,7 @@ const lit = v => (v === null || v === undefined ? 'null' : `'${(typeof v === 'ob
         if (u.pathname.startsWith('/storage/')) { const [, bucket, name] = /authenticated\/([^/]+)\/(.+)$/.exec(u.pathname); return db.psql(`select count(*) from storage.objects where bucket_id = ${lit(bucket)} and name = ${lit(decodeURIComponent(name))}`, as) === '1' ? r.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: fs.readFileSync(path.join(__dirname, '../icon-512.png')) }) : json(404, {}); }
         if (!u.pathname.startsWith('/rest/v1/rpc/')) return json(200, []);
         const fn = u.pathname.split('/').pop(); calls.push(fn); if (net.noSql) return json(404, { code: 'PGRST202', message: 'not found' });
-        try { return json(200, db.rpc(as, fn, Object.entries(b).map(([k, v]) => `${k} => ${lit(v)}`).join(', '))); } catch (e) { return json(e.code === '42501' ? 403 : 400, { code: e.code, message: /ERROR:\s+\w+: (.*)/.exec(e.message)?.[1] || e.message }); }
+        try { const out = db.rpc(as, fn, Object.entries(b).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')); if (fn === 'hub_today' && net.hold) await net.hold; return json(200, out); } catch (e) { return json(e.code === '42501' ? 403 : 400, { code: e.code, message: /ERROR:\s+\w+: (.*)/.exec(e.message)?.[1] || e.message }); }
       });
       const p = await ctx.newPage(); p.setDefaultTimeout(8000); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) p.errs.push(m.text()); });
       await p.goto(BASE); return p;
@@ -64,10 +64,15 @@ const lit = v => (v === null || v === undefined ? 'null' : `'${(typeof v === 'ob
 
     // ---- บั๊ก
     await tap(p, 'ดูหลักฐาน'); check('ดูหลักฐาน → เปิดบั๊กตัวนั้น', await see(p, 'ระบบอ่านว่า') && /#\/bugs\//.test(p.url())); await shot(p, 'bugs');
-    await tap(p, 'แก้แล้ว'); const dv = await p.locator('dialog input').inputValue(); check('แก้แล้ว: เสนอเลขรุ่นถัดไปจากรุ่นที่เจอล่าสุด', dv === '0.99.46', dv);
-    await p.fill('dialog input', 'abc'); await tap(p, 'บันทึก'); check('เลขรุ่นผิดแบบ = บอก ไม่บันทึก', await see(p, 'ใส่เลขรุ่นแบบ 0.99.46')); await p.fill('dialog input', '0.99.46'); await tap(p, 'บันทึก'); await see(p, /ปิดแล้ว ถ้าเจออีก/);
+    await tap(p, 'แก้แล้ว'); const dv = await p.locator('dialog input').inputValue(); check('แก้แล้ว: เสนอรุ่นบนเว็บ หรือรุ่นถัดจากที่เจอล่าสุด', dv === (process.env.SITE ? JSON.parse(require('fs').readFileSync(process.env.SITE + '/hub/maps/version.json', 'utf8')).v : '0.99.46'), dv);
+    await p.fill('dialog input', 'abc'); await tap(p, 'บันทึก'); check('เลขรุ่นผิดแบบ = บอก ไม่บันทึก', await see(p, /ใส่เลขรุ่นแบบ/)); await p.fill('dialog input', '0.99.46'); await tap(p, 'บันทึก'); await see(p, /ปิดแล้ว ถ้าเจออีก/);
     check('ย้ายไปแท็บแก้แล้ว และฐานข้อมูลจดไว้', await p.getByRole('button', { name: 'แก้แล้ว 1' }).isVisible() && db.psql("select count(*) from private.bug_marks where state = 'fixed' and fixed_in = '0.99.46'") === '1');
     await tap(p, 'เลิกทำ'); await p.getByRole('button', { name: 'แก้แล้ว 0' }).waitFor(); check('เลิกทำได้', db.psql("select count(*) from private.bug_marks where fixed_in = '0.99.46'") === '0');
+    { // กด "แก้แล้ว" ตอนที่ข้อมูลเก่ายังโหลดค้างอยู่ → พอโหลดเสร็จ บั๊กต้องหายจากหน้าวันนี้ (เดิมโหลดรอบใหม่ถูกข้าม)
+      const back = p.url(); await p.evaluate(() => { location.hash = '#/'; }); await see(p, 'ตัวเลขสำคัญ'); let go; net.hold = new Promise(r => { go = r; });
+      await tap(p, 'ตรวจอีกครั้ง'); await p.waitForTimeout(300); await tap(p, 'แก้แล้ว'); await p.fill('dialog input', '0.99.46'); await tap(p, 'บันทึก'); await p.waitForTimeout(400); net.hold = null; go();
+      await see(p, /ปิดแล้ว ถ้าเจออีก/); await p.waitForTimeout(600); const l = await p.locator('.lead').innerText(); check('ปิดบั๊กระหว่างที่หน้ากำลังโหลด: ไม่ค้างข้อมูลเก่า', !/หลังออกรุ่น 0\.99\.45/.test(l), l.split('\n')[0]);
+      await tap(p, 'เลิกทำ'); await see(p, /มีบางอย่างพังในหน้าหลัก หลังออกรุ่น/); await p.goto(back); await see(p, 'ระบบอ่านว่า'); }
     await tap(p, 'ไม่ใช่บั๊ก'); await p.getByRole('button', { name: 'ไม่ใช่บั๊ก 1' }).waitFor(); await tap(p, 'เปิดกลับ'); await p.getByRole('button', { name: 'ไม่ใช่บั๊ก 0' }).waitFor(); check('ไม่ใช่บั๊ก → เปิดกลับได้', true);
     db.psql(`select public.log_client_error('{"msg":"<img src=x onerror=alert(1)>","v":"0.99.45","route":"home"}')`, { as: 'anon' }); await p.reload(); await see(p, 'onerror'); check('ข้อความจากเครื่องคนอื่นเป็นตัวหนังสือเฉย ๆ ไม่ทำงาน', !(await p.locator('img').count()) && await see(p, '<img src=x'));
     // แอปรุ่นที่แก้แล้วยังเจอ → กลับมาบนหน้าแรก

@@ -62,7 +62,7 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     check(`${th}: ไอคอนปกติที่ไอโฟนเปิดเต็มจอให้`, await meta() === want && isF(await st()) && /· เต็มจอ$/.test(await foot()), await foot());
     await inset(0); await open(3); check(`${th}: iOS ไม่บอก inset แต่หน้าสูงเต็มเครื่อง = เต็มจอ`, isF(await st()), JSON.stringify(await st()));
     await p.setViewportSize({ width: 390, height: 797 }); await open(4); const old = await st();
-    check(`${th}: ไอคอนเก่าที่ไอโฟนกันแถบเวลาไว้ = แถบสีเดิม`, !old.full && old.strip && !!old.edge && !/เต็มจอ/.test(await foot()), JSON.stringify(old));
+    check(`${th}: ไอคอนเก่าที่ไอโฟนกันแถบเวลาไว้ = แถบสีเดิม`, !old.full && old.strip && !!old.edge && /เต็มจอไม่ติด 0\/797\/\d+$/.test((await foot()).trim()), JSON.stringify(old) + (await foot()));
     await p.setViewportSize({ width: 390, height: 844 }); await wait(400); check(`${th}: รู้ทีหลังว่าเต็มจอ = ถอดแถบ`, isF(await st()), JSON.stringify(await st()));
     const flip = await p.evaluate(() => { const r = []; localStorage.setItem('sabaii.full', '1'); localStorage.removeItem('sabaii.theme'); r.push(window.sabaiiTheme.pref()); window.sabaiiTheme.apply('light'); r.push(window.sabaiiTheme.pref()); return r.join(); });
     check(`${th}: ไอคอน /full/ เริ่มที่มืด เลือกสว่างเองได้`, flip === 'dark,light', flip);

@@ -1,4 +1,4 @@
-// 0.99.46 ตัวส่ง error: ไม่มีข้อมูลส่วนตัวหลุด · ไม่ส่งซ้ำ · ไม่ใช่บั๊กไม่ส่ง · ส่งไม่ได้ก็เงียบ
+// 0.99.52 ตัวส่ง error: ไม่มีข้อมูลส่วนตัวหลุด · ไม่ส่งซ้ำ · ไม่ใช่บั๊กไม่ส่ง · ส่งไม่ได้ก็เงียบ
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scrub, errorRow, createErrorLog } from '../src/data/errlog.js';
@@ -14,8 +14,8 @@ test('ตัดอีเมล ลิงก์ รหัส เบอร์ แ�
 });
 
 test('แถวที่ส่ง: ตำแหน่งในโค้ดไม่มีโดเมน ไม่มีบรรทัดข้อความซ้ำในสแตก', () => {
-  const r = errorRow(err('x is null "ความลับ"', 'TypeError: x is null "ความลับ"\n    at bind (https://www.sabaii.app/app/src/features/home.js?v=2:812:9)'), { version: '0.99.46', route: 'home', ua: 'UA' });
-  assert.deepEqual(r, { v: '0.99.46', route: 'home', msg: 'TypeError: x is null "…"', stack: 'at bind (src/features/home.js:812:9)', ua: 'UA', online: true });
+  const r = errorRow(err('x is null "ความลับ"', 'TypeError: x is null "ความลับ"\n    at bind (https://www.sabaii.app/app/src/features/home.js?v=2:812:9)'), { version: '0.99.52', route: 'home', ua: 'UA' });
+  assert.deepEqual(r, { v: '0.99.52', route: 'home', msg: 'TypeError: x is null "…"', stack: 'at bind (src/features/home.js:812:9)', ua: 'UA', online: true });
 });
 
 test('ไม่ใช่บั๊กของแอป = ไม่ส่ง · หน้าโหลดไม่ขึ้น = ส่ง', () => {
@@ -41,8 +41,8 @@ test('touch ส่งรุ่น · เซิร์ฟเวอร์รุ่�
   const mem = v => ({ getItem: k => (k === 'sabaii-auth' ? v : null), setItem() {}, removeItem() {} }), calls = [];
   const make = (auth, status) => createCloud({ url: 'https://x', storage: mem(auth && JSON.stringify({ access_token: 'AT', refresh_token: 'RT', expires_at: Date.now() + 3600e3, user: { id: 'u' } })),
     fetchFn: async (u, o) => { calls.push([u.split('/').pop(), o.body, o.headers.Authorization]); const s = status(o.body); return { ok: s < 300, status: s, json: async () => ({}) }; } });
-  await make(true, b => (b.includes('p_version') ? 404 : 204)).touch('0.99.46');
-  assert.deepEqual(calls.map(c => c[1]), ['{"p_version":"0.99.46"}', '{}']);
+  await make(true, b => (b.includes('p_version') ? 404 : 204)).touch('0.99.52');
+  assert.deepEqual(calls.map(c => c[1]), ['{"p_version":"0.99.52"}', '{}']);
   calls.length = 0; await make(false, () => 204).logError({ msg: 'x' }); await make(true, () => 204).logError({ msg: 'x' });
   assert.deepEqual(calls.map(c => [c[0], c[2]]), [['log_client_error', undefined], ['log_client_error', 'Bearer AT']]);
 });
