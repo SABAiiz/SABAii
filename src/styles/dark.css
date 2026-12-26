@@ -3363,8 +3363,11 @@ html[data-theme="dark"] .dv { --metal-b: #53565D; --metal-f: #53565D; --metal-s:
 .dv[data-kind="tablet"] .dv-cam { background: #181B20; box-shadow: 0 0 0 1.5px #080B10; }
 .dv-btn { background: var(--metal-l); }
 .dv-bare .dv { box-shadow: none; }
-.slp-view { background: var(--surface-b); }
-.slp-paper { box-shadow: 0 6px 22px rgba(0,0,0,0.108); }
+.modal:has(.slp) { --desk-b: var(--st-l, #2F3338); --desk-f: var(--st-l, #E6E8EA); --desk-s: var(--st-l, #2D3136); --desk-l: var(--st-l, #E3E8F1); --desk: var(--desk-b); }
+.modal:has(.slp) .mhead { background: var(--desk-b); }
+.modal:has(.slp) .mhead .iconbtn { background: rgba(28,31,36,0.62); }
+.slp-view { background: var(--desk-b); }
+.slp-paper { box-shadow: 0 18px 40px -14px rgba(0,0,0,0.378), 0 2px 6px rgba(0,0,0,0.108); }
 .slp-st { background: none; }
 .slp-st[aria-pressed="true"] { outline: 2px dashed #0A6CF1; }
 .slp-forms button { color: var(--text-2-f); }
@@ -3378,6 +3381,8 @@ html[data-theme="dark"] .dv { --metal-b: #53565D; --metal-f: #53565D; --metal-s:
 .slp-move input { accent-color: var(--blue-f); }
 .slp-c.wh { box-shadow: inset 0 0 0 1px rgba(235,236,238,0.256); }
 .slp-del { color: #FD8D91; }
+.slp-tabs button { color: var(--text-2-f); }
+.slp-tabs button[aria-pressed="true"] { color: var(--blue-f); }
 .slp-c { color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
 .slp-c[aria-pressed="true"] { outline: 3px solid var(--blue-s); }
 .slp-c:focus-visible { box-shadow: inset 0 0 0 3px #96A5C5, inset 0 0 0 6px #1C1F24; }
@@ -3389,6 +3394,7 @@ html[data-theme="dark"] .dv { --metal-b: #53565D; --metal-f: #53565D; --metal-s:
 .slp-ph[aria-pressed="true"] { outline: 3px solid var(--blue-s); }
 .slp-ph[aria-pressed="true"] i { background: var(--blue-b); color: #fff; }
 .slp-hint { color: var(--text-2-f); }
+.mfoot:has(#slp-save) { border-top: 0; }
 [aria-modal="true"]:focus { outline: 0; }
 body.focus-on.nt-clean.nv-a #stage .nitem.photo::after { background: linear-gradient(180deg, rgba(0,0,0,0.6), rgba(235,236,238,0)); }
 .fp-card { background: var(--n-paper-b); }
@@ -3690,6 +3696,8 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 /* ---- 0.99.35 ---- */
 .hb-slide::before { background: linear-gradient(180deg, rgba(8,12,30,0), rgba(8,12,30,.78)); } .me6-pen, .me6-pen:active { background: #3B3E44; }
 #page .kl-chip:is(.tn-today, .tn-soon) { background: #FFC21A; color: #5E4A23; } /* ป้ายบนรูปต้องทึบ เดิมใสจนอ่านไม่ออก */
+/* ---- 0.99.51 หน้าแชร์งาน: ฉากเข้มตามสีการ์ด ---- */
+.modal:has(.slp) .mhead, .slp-view { background: var(--st-d, #1F2328); } .modal:has(.slp) .mhead .iconbtn { background: rgba(255,255,255,.14); } .slp-paper { box-shadow: 0 18px 40px -10px rgba(0,0,0,.6); }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "สร้างธีมมืดอีกอัน เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด" · รูปแบบเหมือนธีมสว่าง: ไล่สีบนหัวหน้า การ์ดลอยด้วยเงา กล่องพาสเทล
