@@ -74,7 +74,7 @@ export function updateTask(task, patch, nowISO = new Date().toISOString()) {
 }
 
 export const isLive = t => !t.deleted_at;
-/** 0.99.67 งานที่ลบเก็บไว้กี่วันก่อนลบจริง (store.load) */
+/** 0.99.68 งานที่ลบเก็บไว้กี่วันก่อนลบจริง (store.load) */
 export const TRASH_DAYS = 30;
 /** งานที่ลบแล้วยังกู้คืนได้ ลบล่าสุดก่อน → [{ t, left: เหลืออีกกี่วัน }]
  *  ไม่รวม: งานที่มีตัวใหม่แทนแล้ว (draft_key เดียวกัน กู้มา = ซ้ำ) · การ์ดโน้ตเปล่าที่แอปเก็บทิ้งเอง */

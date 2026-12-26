@@ -1,4 +1,4 @@
-// 0.99.67 งานที่ลบ (กู้คืนได้ 30 วัน) + ข้อความตอนที่เก็บในเครื่องเต็ม
+// 0.99.68 งานที่ลบ (กู้คืนได้ 30 วัน) + ข้อความตอนที่เก็บในเครื่องเต็ม
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { trashOf } from '../src/domain/tasks.js';

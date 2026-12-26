@@ -21,7 +21,7 @@ import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { isClassroomReturn, finishClassroom, classroomView, freshen } from './features/classroom.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.67';
+globalThis.SABAII_VERSION = '0.99.68';
 // 0.99.52 แอปพัง = บอกหลังบ้าน (/hub/) · เปิดจากเครื่องนักพัฒนา (localhost) ไม่ส่ง ยกเว้นแอป Android แท้
 let logTo = null;
 const errlog = createErrorLog({
@@ -30,13 +30,14 @@ const errlog = createErrorLog({
 });
 initTopbar();
 trPage(); // 0.99.63 ข้อความใน index.html ตามภาษาที่เลือก
-const TITLES = { home: tr`หน้าหลัก`, tasks: tr`คลัง`, task: tr`งาน`, classroom: 'Classroom', room: tr`ห้อง`, profile: tr`โปรไฟล์`, notebook: tr`สมุด`, me: tr`ฉัน`, subject: tr`วิชา`, book: tr`สมุดจด` };
+const TITLES = { home: tr`หน้าหลัก`, tasks: tr`คลัง`, task: tr`งาน`, classroom: 'Classroom', room: tr`ห้อง`, rooms: tr`ห้องทั้งหมด`, profile: tr`โปรไฟล์`, notebook: tr`สมุด`, me: tr`ฉัน`, subject: tr`วิชา`, book: tr`สมุดจด` };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
   subject: [() => import('./features/tasks.js'), 'subjectView'],
   task: [() => import('./features/tasks.js'), 'taskView'],
   classroom: [async () => ({ classroomView }), 'classroomView'], // 0.99.66 บ้านของงานจาก Google Classroom: ตรวจงานใหม่ · เลือกห้องเรียน · จัดการการเชื่อม
   room: [() => import('./features/room.js'), 'roomView'],
+  rooms: [() => import('./features/room.js'), 'roomsView'], // 0.99.67 หน้ารวมทุกห้อง
   profile: [() => import('./features/profile.js'), 'profileView'],
   notebook: [() => import('./features/notebook.js'), 'notebookView'],
   book: [() => import('./features/sketch.js'), 'bookView'],
@@ -151,7 +152,7 @@ async function boot() {
   }
   if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', tr`เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) งานจะหายเมื่อปิดหน้า`));
 
-  // 0.99.67 ที่เก็บเต็มตอนกดอะไรที่ไม่มีคนรับ error (ติ๊กส่ง ลบ เลื่อนวัน) → บอก ไม่เงียบ
+  // 0.99.68 ที่เก็บเต็มตอนกดอะไรที่ไม่มีคนรับ error (ติ๊กส่ง ลบ เลื่อนวัน) → บอก ไม่เงียบ
   addEventListener('unhandledrejection', e => { if (isFull(e.reason)) toast(readable(e.reason).message); });
 
   const page = $('#page'), nav = $('#nav');
@@ -161,7 +162,7 @@ async function boot() {
   // เมนูล่างลอย: หลบเองตอนดูโน้ต และตอนเลื่อนรายการลง · โผล่กลับตอนเลื่อนขึ้น
   let navAway = false;
   app.updateNav = () => {
-    const r = route(), here = r.name === 'subject' || r.name === 'book' || r.name === 'notebook' || (r.name === 'profile' && !r.arg) ? 'me' : r.name === 'profile' ? 'room' : r.name === 'task' || r.name === 'classroom' ? 'tasks' : r.name;
+    const r = route(), here = r.name === 'subject' || r.name === 'book' || r.name === 'notebook' || (r.name === 'profile' && !r.arg) ? 'me' : r.name === 'profile' ? 'room' : r.name === 'task' || r.name === 'classroom' || r.name === 'rooms' ? 'tasks' : r.name;
     const noteMode = r.name === 'home' && document.body.classList.contains('note-mode');
     // 0.50.23 แถบเมนูด้านข้าง (ไอแพดจอกว้าง) ไม่บังเนื้อหา → ไม่ต้องหลบตอนเลื่อน (เดิมไอคอนหายเหลือแถบขาวเปล่า) · หลบเฉพาะตอนดูโน้ตเต็มจอ
     const side = document.documentElement.dataset.size === 'tablet' && matchMedia('(min-width: 700px)').matches;

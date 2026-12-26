@@ -1,4 +1,4 @@
-// 0.99.67 งานที่ลบ · ที่เก็บเต็ม · ส่งครบทุกงาน · node tests/trash.e2e.cjs [โฟลเดอร์เก็บภาพ]
+// 0.99.68 งานที่ลบ · ที่เก็บเต็ม · ส่งครบทุกงาน · node tests/trash.e2e.cjs [โฟลเดอร์เก็บภาพ]
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const ROOT = path.join(__dirname, '..'), SHOTS = process.argv[2];

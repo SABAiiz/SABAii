@@ -332,7 +332,7 @@ function dataSheet() {
     item('restore', tr`กู้คืนจากไฟล์สำรอง`, null, restoreModal),
     item('reset', tr`ตอบแบบสอบถามเริ่มต้นใหม่`, null, () => openOnboarding({ redo: true }))) });
 }
-/** 0.99.67 งานที่ลบ (เก็บไว้ 30 วัน): แตะกู้คืนได้หลายงานในกล่องเดียว · โน้ตกับรูปของงานกลับมาด้วย */
+/** 0.99.68 งานที่ลบ (เก็บไว้ 30 วัน): แตะกู้คืนได้หลายงานในกล่องเดียว · โน้ตกับรูปของงานกลับมาด้วย */
 const trashNow = () => trashOf(S().tasks, id => app.store.attachmentsOf(id).length > 0);
 function trashSheet() {
   const box = h('div.trash');

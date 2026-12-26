@@ -7,7 +7,7 @@ export const STORES = ['tasks', 'subjects', 'attachments', 'prefs', 'books', 'pa
 // ของระบบซิงก์ (ไม่ใช่ข้อมูลผู้ใช้): outbox = รายการที่ยังไม่ขึ้นคลาวด์ · meta = ตำแหน่งที่ดึงล่าสุด เจ้าของเครื่อง
 export const SYNC_STORES = ['outbox', 'meta'];
 
-/** 0.99.67 ที่เก็บของเครื่องเต็ม: เบราว์เซอร์ให้ข้อความอังกฤษดิบ → บอกเป็นคำที่ทำตามได้ · ชื่อ error คงเดิม (store เช็กชื่อนี้) */
+/** 0.99.68 ที่เก็บของเครื่องเต็ม: เบราว์เซอร์ให้ข้อความอังกฤษดิบ → บอกเป็นคำที่ทำตามได้ · ชื่อ error คงเดิม (store เช็กชื่อนี้) */
 export const FULL = 'QuotaExceededError';
 export const isFull = e => e?.name === FULL;
 export function readable(e) {

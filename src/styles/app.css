@@ -3022,7 +3022,7 @@ body.nt-book #stage .nitem.empty { background: rgba(255,255,255,.7); border-colo
 .rp-brow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .rp-brow > span { flex: 1; min-width: 0; } .rp-brow small { display: block; color: var(--text-2); font-size: 12.5px; }
 .rp-brow .pbtn { flex: none; }
-/* 0.99.67 งานที่ลบ (ข้อมูลของฉัน) */
+/* 0.99.68 งานที่ลบ (ข้อมูลของฉัน) */
 .trash .rp-brow > .badge { flex: none; width: 42px; height: 42px; } .trash .rp-brow b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .trash .rp-brow:last-child { border-bottom: 0; } .trash .pbtn { min-height: 44px; }
 .pf-more { font: 800 20px/1 var(--disp); letter-spacing: 1px; }
 .rm-report { justify-self: center; }
@@ -6098,6 +6098,10 @@ body[data-rv="c"] .rm-sec[class*="rs-"] > b { color: #E8ECF8; }
 .rsw-ck svg { width: 20px; height: 20px; color: #0A6CF1; }
 .rsw-go svg { width: 18px; height: 18px; color: var(--text-3, #98A2B8); }
 .rsw-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--error, #E2453A); color: #fff; font: 800 11.5px/22px Inter, sans-serif; text-align: center; }
+/* 0.99.67 หน้ารวมทุกห้อง */
+.rl-page { max-width: 640px; margin: 0 auto; } .rl-page .rsw-sub { margin: 0 4px 12px; font-size: 14px; }
+.rl-card { padding: 8px 18px; border-radius: 22px; background: #fff; box-shadow: var(--card-shadow); } .rl-card .rsw-row { min-height: 64px; }
+.rl-card .rsw-tx b { font-size: 16px; } .rl-card .rsw-st { font-size: 13px; }
 .rsw-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
 
 

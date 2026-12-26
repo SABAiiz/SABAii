@@ -767,7 +767,7 @@ function renderHome() {
     onfocus: e => { hs.sOpen = true; e.currentTarget.closest('.srow')?.classList.add('open'); },
     onblur: () => setTimeout(() => { if (document.activeElement?.id === 'home-q' || hs.q.trim()) return; hs.sOpen = false; paneHome.querySelector('.srow')?.classList.remove('open'); }, 120) });
   const empty = !S().tasks.some(t => !t.deleted_at && t.status !== 'done');
-  const allDone = empty && S().tasks.some(t => !t.deleted_at && t.source !== 'sample'); // 0.99.67 ส่งครบแล้ว ≠ เพิ่งเริ่มใช้ (การ์ดเดิม เปลี่ยนแค่ข้อความ ไม่มีงานตัวอย่าง)
+  const allDone = empty && S().tasks.some(t => !t.deleted_at && t.source !== 'sample'); // 0.99.68 ส่งครบแล้ว ≠ เพิ่งเริ่มใช้ (การ์ดเดิม เปลี่ยนแค่ข้อความ ไม่มีงานตัวอย่าง)
   paneHome.replaceChildren(
     h('div.brandrow', h('span.hdate', (d => `${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`)(new Date())), h('span.hright', classroomIcon(), withPhoto(h('a.avatar.grad', { href: '#/me', 'aria-label': tr`หน้าฉัน` }, (name || tr`ฉ`).slice(0, 1))))),
     h('h1.big', name ? [h('span.g', `${name},`), h('br')] : '', tr`จดงานอะไรดี?`),

@@ -2399,6 +2399,7 @@ body[data-rv="c"] .rm-sec[class*="rs-"] > b { color: #EBECEF; }
 .rsw-ck svg { color: #84B4FE; }
 .rsw-go svg { color: var(--text-3, #8B8C8E); }
 .rsw-n { background: var(--error-b, #E2453A); color: #fff; }
+.rl-card { background: #1C1F24; box-shadow: var(--card-shadow-s); }
 #page > .rm-cover.rm2 { color: var(--ink-f); background: none; }
 .rm2-ph { background: linear-gradient(165deg, var(--ta), var(--tb)); }
 .rm2-c { background: rgba(28,31,36,0.86); color: var(--ink-f); box-shadow: 0 4px 14px -6px rgba(0,0,0,0.405); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
