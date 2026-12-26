@@ -1,5 +1,5 @@
 # สมุด 3 มิติของการ์ดแบบป๊อปอัป (0.99.55 · ฉากใหม่ 0.99.61) · รันเมื่อจะปรับโมเดลเท่านั้น แอปใช้แค่รูปใน assets/card/
-#   pip install bpy==4.5.18 (Python 3.11) numpy pillow · for k in base occ p0 p1 p2: python book.py -- $k $k 96 100 · แล้ว python layers.py ./ ../../assets/card/pop · ฉากรูปแนวตั้ง (ปฏิทินใบใหญ่ฝั่งขวา): tbase tocc tq0 tq1 แล้ว python layers.py ./t ../../assets/card/pop-t
+#   pip install bpy==4.5.18 (Python 3.11) numpy pillow · for k in base occ p0 p1 p2: python book.py -- $k $k 96 100 · แล้ว python layers.py ./ ../../assets/card/pop · แก้แค่เนื้อกระดาษ: เรนเดอร์ base กับ tbase พอ แล้วเติมคำว่า paper ท้าย layers.py · ฉากรูปแนวตั้ง (ปฏิทินใบใหญ่ฝั่งขวา): tbase tocc tq0 tq1 แล้ว python layers.py ./t ../../assets/card/pop-t
 #   base = สมุดเปล่า · occ = ส่วนที่หน้าสมุดบังรูป · p0 p1 p2 = เงาของรูปแนวนอน จัตุรัส แนวตั้ง · ตัวรูปแอปวาดเอง ไม่มีกรอบ
 import bpy, math, json, sys
 from mathutils import Vector, Matrix
@@ -15,26 +15,53 @@ def srgb(h): return tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 if int(h[i:i+
 paper=mat('paper',(.9,.9,.89),.8); edge=mat('edge',(.86,.86,.85),.9); cover=mat('cover',(.86,.86,.86),.42,id='c',spec=.45); floor=mat('floor',(.84,.84,.84),.9,id='f',spec=0); board=mat('board',(.93,.93,.92),.7); head=mat('head',(.86,.86,.86),.45,id='c')
 metal=mat('metal',(.75,.76,.78),.25); metal.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=1
 boardp=mat('boardp',(.93,.93,.92),.7,id='p'); boardc=mat('boardc',(.93,.93,.92),.7,id='k'); metalc=mat('metalc',(.75,.76,.78),.25,id='k'); metalc.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=1
-# เส้นบรรทัดบนหน้ากระดาษ
-def ruled(m):
-    t=m.node_tree; N=t.nodes; L=t.links; b=N['Principled BSDF']; g=N.new('ShaderNodeNewGeometry'); s=N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'],s.inputs[0])
+# เนื้อกระดาษ (0.99.63): ขาวอุ่น มีเส้นใย ฝ้าจาง ๆ ผิวสาก · เส้นบรรทัดหมึกไม่เท่ากันทั้งเส้น · ขอบเล่มเป็นแผ่น ๆ หนาบางไม่เท่ากัน
+SHEET=(.945,.93,.89)
+def kit(m):
+    t=m.node_tree; N=t.nodes; L=t.links; g=N.new('ShaderNodeNewGeometry'); s=N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'],s.inputs[0])
     def ma(op,a,b_=0,c=None):
         n=N.new('ShaderNodeMath'); n.operation=op
         for i,v in enumerate((a,b_)+((c,) if c is not None else ())):
             if isinstance(v,(int,float)): n.inputs[i].default_value=v
             else: L.new(v,n.inputs[i])
         return n.outputs[0]
-    line=ma('LESS_THAN',ma('ABSOLUTE',ma('SUBTRACT',ma('FLOORED_MODULO',s.outputs['Y'],.2),.1)),.0065)
-    line=ma('MULTIPLY',line,ma('LESS_THAN',s.outputs['Y'],1.12))
-    def mix(a,fac,col):
-        n=N.new('ShaderNodeMix'); n.data_type='RGBA'; L.new(fac,n.inputs['Factor'])
-        if isinstance(a,tuple): n.inputs['A'].default_value=(*a,1)
-        else: L.new(a,n.inputs['A'])
-        n.inputs['B'].default_value=(*col,1); return n.outputs['Result']
-    c=mix((.9,.9,.89),line,srgb('#A9C6EE')); mar=ma('ADD',ma('LESS_THAN',ma('ABSOLUTE',ma('SUBTRACT',s.outputs['X'],.42)),.006),ma('LESS_THAN',ma('ABSOLUTE',ma('ADD',s.outputs['X'],1.72)),.006)); L.new(mix(c,mar,srgb('#F0A0A6')),b.inputs['Base Color'])
+    def noise(sc,det=2,stretch=(1,1,1),turn=0): # 0..1 กลางที่ .5
+        q=N.new('ShaderNodeMapping'); q.inputs['Scale'].default_value=stretch; q.inputs['Rotation'].default_value=(0,0,turn); L.new(g.outputs['Position'],q.inputs[0])
+        n=N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=sc; n.inputs['Detail'].default_value=det; L.new(q.outputs[0],n.inputs['Vector']); return n.outputs[0]
+    def ramp(v,a,b_,c=0,d=1):
+        r=N.new('ShaderNodeMapRange'); r.interpolation_type='SMOOTHSTEP'; L.new(v,r.inputs[0])
+        for i,x in enumerate((a,b_,c,d)): r.inputs[i+1].default_value=x
+        return r.outputs[0]
+    def mix(a,fac,col,mode='MIX'):
+        n=N.new('ShaderNodeMix'); n.data_type='RGBA'; n.blend_type=mode
+        if isinstance(fac,(int,float)): n.inputs['Factor'].default_value=fac
+        else: L.new(fac,n.inputs['Factor'])
+        for k,v in(('A',a),('B',col)):
+            q=[i for i in n.inputs if i.name==k and i.type=='RGBA'][0]
+            if isinstance(v,tuple): q.default_value=(*v,1)
+            else: L.new(v,q)
+        return [o for o in n.outputs if o.type=='RGBA'][0]
+    return N,L,s,ma,noise,ramp,mix,N['Principled BSDF']
+def grain(m,col,amt=1):
+    """สีเนื้อ + ผิวสาก · คืนสีให้ไปลากเส้นทับ"""
+    N,L,s,ma,noise,ramp,mix,b=k=kit(m)
+    tooth=noise(84,3); cloud=noise(2.6,3); fib=[ramp(noise(30,2,(1,.09,1),r),.60,.74) for r in(.5,1.7,2.7)]
+    c=mix(col,ramp(cloud,.35,.68,0,.5*amt),tuple(v*f for v,f in zip(col,(.955,.945,.915))))
+    c=mix(c,ramp(tooth,.36,.66,.27*amt,0),tuple(v*f for v,f in zip(col,(.80,.79,.76))))
+    for f in fib: c=mix(c,ma('MULTIPLY',f,.17*amt),tuple(v*f_ for v,f_ in zip(col,(.80,.77,.70))))
+    h=ma('ADD',ma('MULTIPLY',tooth,.0068),ma('MULTIPLY',cloud,.055)); u=N.new('ShaderNodeBump'); u.inputs['Strength'].default_value=.55*amt; u.inputs['Distance'].default_value=1; L.new(h,u.inputs['Height']); L.new(u.outputs[0],b.inputs['Normal'])
+    L.new(c,b.inputs['Base Color']); return c,k
+def ruled(m):
+    c,(N,L,s,ma,noise,ramp,mix,b)=grain(m,SHEET); ink=ramp(noise(48,3),.28,.60,.62,.95); fade=ramp(noise(3.2,1),.3,.7,.72,1); ink=ma('MULTIPLY',ink,fade)
+    soft=lambda d,w:ramp(d,w*.45,w*1.45,1,0) # ขอบเส้นซึมนิด ๆ
+    line=ma('MULTIPLY',soft(ma('ABSOLUTE',ma('SUBTRACT',ma('FLOORED_MODULO',s.outputs['Y'],.2),.1)),.0075),ma('LESS_THAN',s.outputs['Y'],1.12))
+    c=mix(c,ma('MULTIPLY',line,ink),srgb('#8FB0DC')); mar=ma('ADD',soft(ma('ABSOLUTE',ma('SUBTRACT',s.outputs['X'],.42)),.0068),soft(ma('ABSOLUTE',ma('ADD',s.outputs['X'],1.72)),.0068)); L.new(mix(c,ma('MULTIPLY',mar,ink),srgb('#E58A92')),b.inputs['Base Color'])
 ruled(paper)
+for m in(board,boardp,boardc): grain(m,(.94,.93,.905),.35)
 def stripes(m):
-    t=m.node_tree; N=t.nodes; L=t.links; g=N.new('ShaderNodeNewGeometry'); s=N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'],s.inputs[0]); w=N.new('ShaderNodeMath'); w.operation='MULTIPLY'; w.inputs[1].default_value=260; L.new(s.outputs['Z'],w.inputs[0]); q=N.new('ShaderNodeMath'); q.operation='SINE'; L.new(w.outputs[0],q.inputs[0]); r=N.new('ShaderNodeMapRange'); r.inputs['From Min'].default_value=-1; r.inputs['To Min'].default_value=.40; r.inputs['To Max'].default_value=.9; L.new(q.outputs[0],r.inputs[0]); L.new(r.outputs[0],N['Principled BSDF'].inputs['Base Color'])
+    N,L,s,ma,noise,ramp,mix,b=kit(m)
+    thin=ramp(noise(1,2,(.5,.5,150)),.36,.60); fat=ramp(noise(1,1,(.35,.35,38)),.34,.56,.55,1) # แผ่นบาง ๆ + ปึกที่เผยอ
+    v=ma('MULTIPLY',thin,fat); L.new(mix((.50,.475,.43),v,(.93,.91,.865)),b.inputs['Base Color'])
 stripes(edge)
 PW,PD,T=2.12,2.75,.24
 def prof(x,lift=0): return .075+T*(1-math.exp(-x/.10))*(1+.42*math.exp(-((x-.42)/.62)**2))+lift*max(0,x/PW)**3

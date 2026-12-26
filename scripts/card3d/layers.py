@@ -1,7 +1,8 @@
 import sys,json
 import numpy as np
 from PIL import Image
-pre,out=sys.argv[1:3]; n=pre+'base'; lin=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)
+pre,out=sys.argv[1:3]; ONLY='paper' in sys.argv[3:]; # paper = แก้แค่เนื้อกระดาษ เขียนเฉพาะชั้น paper กับ cal
+n=pre+'base'; lin=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)
 s=np.asarray(Image.open(n+'.png').convert('RGB')).astype(float)/255; m=lin(np.asarray(Image.open(n+'-id.png').convert('RGB')).astype(float)/255)
 W,C,K=m[...,0],m[...,1],m[...,2]; P=np.minimum(W,C); P[P<.02]=0; C=C-P
 def clean(col,a): # ขอบ: ใช้สีข้างในของชิ้นนั้น ไม่ให้สีพื้นติดมา
@@ -15,6 +16,10 @@ def clean(col,a): # ขอบ: ใช้สีข้างในของชิ�
 tone=lambda c:np.clip(c*1.075,0,.985)
 def save(col,a,name,q): im=np.dstack([np.clip(col,0,1),np.clip(a,0,1)]); Image.fromarray((im*255+.5).astype('uint8'),'RGBA').save(f'{out}-{name}.webp',quality=q,alpha_quality=90,method=6)
 g=s.mean(2); floor=(W+C+K)<.01
+wa=np.clip(W+K,0,1); save(tone(clean(s,wa)),wa,'paper',95)
+save(tone(clean(s,K)),K,'cal',86)
+if ONLY: sys.exit()
+cg=clean(np.repeat(np.clip(g*1.13,0,1)[...,None],3,2),C); save(cg,np.clip(C,0,1),'cover',80)
 # พื้น: เหลือแสงกับเงาอย่างเดียว · ใต้สมุดเติมให้เรียบ
 f=g.copy(); H,Wd=f.shape
 for y in range(H):
@@ -24,9 +29,6 @@ ref=np.percentile(g[floor],88); f=np.clip(f/ref,0,1)**.62; sm=lambda r:np.convol
 top=sm(f[:12].mean(0)); bot=sm(f[-12:].mean(0))
 for i in range(60): q=i/60; f[i]=top*(1-q)+f[i]*q; f[-1-i]=bot*(1-q)+f[-1-i]*q   # ขอบบน/ล่างเรียบ ยืดต่อได้ไม่เป็นริ้ว
 Image.fromarray((f*255+.5).astype('uint8'),'L').save(f'{out}-floor.jpg',quality=88,optimize=True)
-wa=np.clip(W+K,0,1); save(tone(clean(s,wa)),wa,'paper',82)
-cg=clean(np.repeat(np.clip(g*1.13,0,1)[...,None],3,2),C); save(cg,np.clip(C,0,1),'cover',80)
-save(tone(clean(s,K)),K,'cal',84)
 rgb=lambda k:np.asarray(Image.open(pre+k+'.png').convert('RGB')).astype(float)/255
 # หน้าสมุดที่บังโคนรูป
 o=lin(rgb('occ-id')); Pv=np.minimum(o[...,0],o[...,1]); occ=np.clip(o[...,0]-Pv,0,1); occ[:700]=0; Image.fromarray((np.dstack([occ*0]*3+[occ])*255+.5).astype('uint8'),'RGBA').save(out+'-occ.webp',quality=60,alpha_quality=92,method=6)
