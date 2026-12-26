@@ -21,12 +21,25 @@ function isFull() {
   document.documentElement.append(p); const t = parseFloat(getComputedStyle(p).paddingTop), hgt = p.getBoundingClientRect().height; p.remove();
   return t > 0 || (innerHeight > innerWidth && screen.height >= 812 && hgt >= screen.height);
 }
+/** 0.99.46 iOS 26–27 เต็มจอ: วาดหน้าตั้งแต่ขอบบนจริง แต่บอกความสูงขาดไปเท่าแถบเวลา → เหลือแถบว่างด้านล่าง (WebKit 301108) · ให้หน้าสูงเท่าเครื่องเอง
+ *  --H ใส่แล้วไม่ถอด: ถ้า iOS ขยายจอตามแล้วถอด มันจะหดกลับ สลับไปมาไม่จบ · short = ตอนนี้ iOS ยังบอกขาดอยู่ (ของที่ตรึงขอบล่างลอยสูงอยู่แล้ว ไม่ต้องเว้นแถบโฮมซ้ำ) */
+function tall() {
+  const root = document.documentElement; if (innerHeight <= innerWidth || screen.height < 812) return;
+  const p = document.createElement('div'); p.style.cssText = 'position:fixed;top:0;bottom:0;visibility:hidden;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)';
+  root.append(p); const t = parseFloat(getComputedStyle(p).paddingTop), gap = Math.round(screen.height - p.getBoundingClientRect().height); p.remove();
+  const short = t > 0 && gap >= 10 && gap <= 80, was = root.classList.contains('short'); root.classList.toggle('short', short); if (short) root.style.setProperty('--gap', gap + 'px');
+  if (short && !root.classList.contains('tall')) { root.style.setProperty('--H', screen.height + 'px'); root.classList.add('tall');
+    const typing = e => root.classList.toggle('typing', e.type === 'focusin' && !!e.target.closest?.('textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=button])'));
+    addEventListener('focusin', typing); addEventListener('focusout', typing);
+  }
+  if (short !== was) dispatchEvent(new Event('resize')); // หน้าหลักวัดความสูงใหม่
+}
 /** เปิดเฉพาะไอโฟน/ไอแพด · เริ่มตอนหน้าเปิดแอปเริ่มจาง: ก่อนหน้านั้นแถบขาวเท่าหน้าเปิด (ไอโฟนดูดจาก #boot) */
 export function initTopbar() {
   if (!('standalone' in navigator) || navigator.maxTouchPoints < 2 || document.documentElement.dataset.dv) return;
   const root = document.documentElement, mo = new MutationObserver(paint);
   // iOS อาจบอกขนาดจริงช้ากว่าตอนเปิด → เช็กซ้ำตอนขนาดจอเปลี่ยน · เป็นเต็มจอแล้วไม่ย้อนกลับ
-  const full = () => { if (!isFull()) return false; mo.disconnect(); removeEventListener('resize', full); strip?.remove(); root.style.removeProperty('--edge'); root.classList.add('full'); return true; };
+  const full = () => { if (!isFull()) return false; mo.disconnect(); removeEventListener('resize', full); strip?.remove(); root.style.removeProperty('--edge'); root.classList.add('full'); tall(); addEventListener('resize', tall); return true; };
   if (full()) return;
   if (navigator.standalone === true) addEventListener('resize', full);
   const go = () => { if (root.classList.contains('full') || full()) return; paint(); mo.observe(root, { attributes: true, attributeFilter: ['data-theme'] }); };

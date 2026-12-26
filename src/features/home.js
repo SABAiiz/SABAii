@@ -29,7 +29,8 @@ let vhNow = innerHeight, vhProbe = null;
 const vh = () => vhNow;
 function measureVh() {
   vhProbe ||= document.body.appendChild(h('div', { 'aria-hidden': 'true', style: { position: 'fixed', top: '0', bottom: '0', width: '0', visibility: 'hidden', pointerEvents: 'none' } }));
-  const v = Math.round(vhProbe.getBoundingClientRect().height) || innerHeight, changed = v !== vhNow;
+  const H = innerHeight > innerWidth ? parseFloat(document.documentElement.style.getPropertyValue('--H')) || 0 : 0; // 0.99.46 iOS บอกความสูงขาด (ui/topbar.js)
+  const v = Math.max(H, Math.round(vhProbe.getBoundingClientRect().height) || innerHeight), changed = v !== vhNow;
   vhNow = v; return measureTop() || changed;
 }
 /* 0.99.21 ไอโฟน (แอปที่เพิ่มไว้หน้าโฮม) บางทีบอกว่าไม่มีแถบเวลาทั้งที่หน้าสูงเต็มจอจริง → หัวหน้าไปอยู่ใต้แถบ · จอสูงเท่าเครื่องพอดี = แถบทับอยู่แน่ เว้นที่ให้เอง */
