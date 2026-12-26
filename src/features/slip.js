@@ -126,7 +126,7 @@ export function openSlip(id) {
   async function dropBg() { const id = bgKey().slice(3); await app.store.setPref('slip_bg', mine().filter(b => b.id !== id), false).catch(() => {}); useBg(''); toast('ลบรูปแล้ว'); }
 
   const PANELS = {
-    form: () => [h('div.slp-forms', { role: 'group', 'aria-label': 'แบบการ์ด' }, LOOKS.map(([f, at, n]) => { const c = h('canvas', { width: 1, height: 1, 'aria-hidden': 'true' }), on = look.f === f && (!at || look.at === at); thumb(c, f, at); return h('button', { type: 'button', 'aria-pressed': String(on), onclick: () => { if (on) return; look.f = f; if (at) look.at = at; turn(); } }, h('i', c), h('span', n)); }))],
+    form: () => [h('div.slp-forms.slp-scroll', { role: 'group', 'aria-label': 'แบบการ์ด' }, LOOKS.map(([f, at, n]) => { const c = h('canvas', { width: 1, height: 1, 'aria-hidden': 'true' }), on = look.f === f && (!at || look.at === at); thumb(c, f, at); return h('button', { type: 'button', 'aria-pressed': String(on), onclick: () => { if (on) return; look.f = f; if (at) look.at = at; turn(); } }, h('i', c), h('span', n)); }))],
     color: () => [swatches(), look.f === 'slip' ? h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'ลายหัวสลิป' }, Object.entries(PATTERNS).map(([k, n]) => chip(n, look.p === k, () => { look.p = k; paint(); controls(); }))) : ''],
     bg: () => {
       if (look.f === 'slip') return [h('p.slp-hint', 'สลิปไม่มีรูปพื้นหลัง เลือกแบบอื่นก่อน แล้วใส่รูปได้เลย')];
@@ -161,6 +161,8 @@ export function openSlip(id) {
     const was = document.activeElement, box = [tabs, panel].find(x => x.contains(was) && was.matches('button')), nameOf = b => b.getAttribute('aria-label') || b.textContent, key = box && nameOf(was);
     tabs.replaceChildren(...TOOLS.map(([k, icon, n]) => h('button', { type: 'button', 'data-k': k, 'aria-pressed': String(tab === k), onclick: () => { tab = k; controls(); } }, h('i', { html: ic(icon) }), n)));
     const keepX = panel.querySelector('.slp-scroll')?.scrollLeft || 0, same = panel.dataset.k === tab; panel.dataset.k = tab; panel.replaceChildren(...PANELS[tab]()); if (same && keepX) { const r = panel.querySelector('.slp-scroll'); if (r) r.scrollLeft = keepX; }
+    const row = panel.querySelector('.slp-forms'), pick = row?.querySelector('[aria-pressed="true"]'); // แบบที่เลือกอยู่ต้องเห็นเต็มใบ
+    if (pick) { const a = row.getBoundingClientRect(), b = pick.getBoundingClientRect(); if (b.right > a.right - 16) row.scrollLeft += b.right - a.right + 40; else if (b.left < a.left + 16) row.scrollLeft += b.left - a.left - 40; }
     if (box) [...box.querySelectorAll('button')].find(b => nameOf(b) === key)?.focus({ preventScroll: true });
   }
 

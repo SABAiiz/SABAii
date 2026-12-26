@@ -2,11 +2,11 @@
 import { fullThaiDate, fromYMD, beYear, DOW_LONG, MONTH_LONG, MONTH_SHORT } from './dates.js';
 import { TYPES, dueVerb } from './tasks.js';
 
-/** 0.99.37 แบบของการ์ด: รูปอยู่บนแล้วจางเป็นสีพื้น · เนื้อหาอยู่ในรูป · สลิปเดิม */
-export const FORMS = { top: 'รูปอยู่บน', full: 'อยู่ในรูป', slip: 'สลิป' };
+/** 0.99.37 แบบของการ์ด: สมุด (0.99.54 แบบแรกที่เห็น) · รูปอยู่บนแล้วจางเป็นสีพื้น · เนื้อหาอยู่ในรูป · สลิปเดิม */
+export const FORMS = { book: 'สมุด', top: 'รูปอยู่บน', full: 'อยู่ในรูป', slip: 'สลิป' };
 export const SPOTS = { low: 'ข้อความด้านล่าง', mid: 'ข้อความตรงกลาง' };
 /** 0.99.51 แบบที่ให้เลือกในหน้าแชร์: ตำแหน่งข้อความรวมเป็นแบบหนึ่งไปเลย (เดิมเป็นปุ่มอีกแถว) */
-export const LOOKS = [['top', '', 'รูปอยู่บน'], ['full', 'low', 'อยู่ในรูป'], ['full', 'mid', 'กลางรูป'], ['slip', '', 'สลิป']];
+export const LOOKS = [['book', 'low', 'สมุดกาง'], ['book', 'mid', 'สมุดห่วง'], ['top', '', 'รูปอยู่บน'], ['full', 'low', 'อยู่ในรูป'], ['full', 'mid', 'กลางรูป'], ['slip', '', 'สลิป']];
 export const MAX_BG = 4;
 /** สีสลิป: [ชื่อ, หัวสลิป, พื้นรอบสลิป, ตัวหนังสือบนหัว, ตัวหนังสือสีนี้บนกระดาษขาว] */
 export const COLORS = {
@@ -34,7 +34,7 @@ const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 export function cleanLook(v = {}) {
   const st = (Array.isArray(v?.st) ? v.st : []).filter(s => s && (has(STICKERS, s.i) || has(STAMPS, s.t))).slice(0, MAX_ST)
     .map(s => ({ ...(has(STICKERS, s.i) ? { i: s.i } : { t: s.t }), x: num(s.x, 0, W, W / 2), y: num(s.y, 0, 9000, 300), s: num(s.s, .6, 2.4, 1), r: num(s.r, -180, 180, 0) }));
-  const f = has(FORMS, v?.f) ? v.f : 'top', bg = str(v?.bg, 60);
+  const f = has(FORMS, v?.f) ? v.f : 'book', bg = str(v?.bg, 60);
   return { f, at: has(SPOTS, v?.at) ? v.at : 'low', bg: bg === 'none' || /^(me|n):[\w-]+$/.test(bg) ? bg : '', fy: num(v?.fy ?? 40, 0, 100, 40), to: str(v?.to, MAX_NAME),
     c: has(COLORS, v?.c) ? v.c : 'photo', p: has(PATTERNS, v?.p) ? v.p : 'plain', n: str(v?.n, MAX_NAME), m: str(v?.m, MAX_MSG), text: v?.text !== false, place: v?.place !== false,
     pics: Array.isArray(v?.pics) ? v.pics.filter(x => typeof x === 'string').slice(0, MAX_PIC) : null, st };
@@ -99,6 +99,8 @@ export const glue = s => String(s || '').replace(/([\p{L}\p{M}.]|\d,) (?=\d)/gu,
 let seg; const words = s => { seg ??= typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null; const got = seg ? [...seg.segment(s)].map(x => x.segment) : s.match(/\s+|[^\s]/g) || [];
   // ติดกันเสมอ: ช่องว่างแบบไม่ตัดบรรทัด · ช่วงเลข 1-10 · วงเล็บกับคำข้างใน · เครื่องหมายปิดท้ายไม่ขึ้นต้นบรรทัด
   return got.reduce((a, w) => { const p = a.at(-1) || ''; if (p && !/^\s*$/.test(p) && (w === '\u00A0' || /[\u00A0([]$/.test(p) || /^[)\].,!?:;]+$/.test(w) || (/\d$/.test(p) && /^[-–]$/.test(w)) || (/\d[-–]$/.test(p) && /^\d/.test(w)))) a[a.length - 1] += w; else a.push(w); return a; }, []); };
+/** คำทีละคำ (ไม่เอาช่องว่าง) · ใช้เลือกขนาดตัวหนังสือที่ไม่มีคำไหนขาดกลาง */
+export const wordsOf = s => words(glue(s)).filter(w => w.trim());
 let gra; const letters = s => { gra ??= typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'grapheme' }) : null; return gra ? [...gra.segment(s)].map(x => x.segment) : [...s]; };
 /** ตัดบรรทัดตามคำไทย · คำเดียวยาวเกิน (ลิงก์) ตัดทีละตัว · เกิน max บรรทัด = ลงท้าย … */
 export function wrapWords(text, width, measure, max = Infinity) {
