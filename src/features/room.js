@@ -427,7 +427,7 @@ function laneSwap() {
 const finding = () => !!(rm.find || rm.q || rm.subj);
 function laneBar(lanes, by, v) {
   const sw = laneSwap(), from = lanes.findIndex(([k]) => k === rm.laneFrom);
-  const nOf = k => by[k].filter(c => !beforeMe(c) && !passed(c)).length; // 0.99.46 แถวที่พับไว้บอกว่า "ไม่นับเป็นงานค้าง" → เลขก็ไม่นับ
+  const nOf = k => by[k].filter(c => !beforeMe(c) && !passed(c)).length; // 0.99.48 แถวที่พับไว้บอกว่า "ไม่นับเป็นงานค้าง" → เลขก็ไม่นับ
   const on = finding(), bar = h('div.rm-lanes.seg3.slim' + (sw.cls && from >= 0 ? '.slide' : ''), { role: 'tablist', 'aria-label': 'สถานะงาน', style: sw.style && from >= 0 ? { ...sw.style, '--lane-from': from } : null },
     lanes.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { if (rm.lane !== k) { rm.lane = k; rerender(); } } }, label, nOf(k) ? h('sup', odo(`ln-${rm.view.room.id}-${k}`, nOf(k))) : '')));
   return h('div.rm-bar', bar, canFind(v) ? h('button.rm-findbtn', { type: 'button', 'aria-expanded': String(on), 'aria-label': on ? 'ปิดค้นหาและแสดงงานทุกวิชา' : 'ค้นหางานหรือเลือกวิชา', html: ic(on ? 'close' : 'search'),
@@ -441,7 +441,7 @@ function grouped(list) {
   // 0.37 รอยืนยัน: บอกสั้น ๆ ว่าทำไมต้องกด (คนใหม่ไม่รู้)
   const tip = k => k === 'pending' ? h('p.rm-ptip', kindOf() === 'class' ? 'เพื่อนเพิ่มงานนี้ ถ้าครูสั่งจริงช่วยกด ✓ ครบ 2 คนแล้วการ์ดจะขึ้นให้ทั้งห้อง' : 'เพื่อนเพิ่มงานนี้ ช่วยกด ✓ ยืนยัน ครบ 2 คนแล้วการ์ดจะขึ้นให้ทุกคน') : '';
   // 0.46 คนเพิ่งเข้าห้อง: งานที่เลยกำหนดไปแล้วตั้งแต่ก่อนฉันเข้า ไม่ใช่งานที่ฉันค้าง → พับเป็นแถวเดียวไว้ท้ายสุด (เดิมขึ้นแดงเป็นกองบนสุด คนใหม่ตกใจ)
-  // 0.99.46 สอบที่ผ่านไปแล้วก็ไม่ใช่งานค้าง → พับท้ายสุดแบบเดียวกัน (เดิมอยู่ใต้หัวข้อแดง "เลยกำหนด" ปนกับการบ้าน)
+  // 0.99.48 สอบที่ผ่านไปแล้วก็ไม่ใช่งานค้าง → พับท้ายสุดแบบเดียวกัน (เดิมอยู่ใต้หัวข้อแดง "เลยกำหนด" ปนกับการบ้าน)
   const old = list.filter(beforeMe), past = list.filter(c => !beforeMe(c) && passed(c)), rest = list.filter(c => !beforeMe(c) && !passed(c));
   const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, h('b', NAMES[k])), tip(k), k === 'pending' || k === 'hidden' ? cs.map(c => card(c, true)) : h('div.rm-group', cs.map(c => card(c, DATED.has(k))))] : ''; });
   return [...groups,
@@ -894,7 +894,7 @@ function feedTab(v) {
   // 0.56.4 เจ้าของ: "ฟีดที่เคยทำแล้วไม่ต้องแสดง" → งานที่ฉันส่งแล้วไม่อยู่ในฟีด (ยังดูได้ในแท็บ งาน › เสร็จ)
   const posts = v.cards.filter(c => stateOf(c) === 'live' && !beforeMe(c) && !gone(c) && !(!isEvent(c) && myDone(c)))
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
-  // 0.99.46 การบ้านที่เลยกำหนดเกิน 24 ชม. ออกจากฟีดแล้ว แต่ยังไม่ได้ส่ง → อย่าบอกว่าส่งครบ บอกว่าไปอยู่ไหน
+  // 0.99.48 การบ้านที่เลยกำหนดเกิน 24 ชม. ออกจากฟีดแล้ว แต่ยังไม่ได้ส่ง → อย่าบอกว่าส่งครบ บอกว่าไปอยู่ไหน
   const lateN = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c) && !myDone(c) && !beforeMe(c) && !passed(c) && gone(c)).length;
   const where = lateN ? `งานเลยกำหนดที่ยังไม่ส่ง ${lateN} งาน อยู่ในแท็บ งาน › ต้องทำ` : 'งานที่ส่งแล้วอยู่ในแท็บ งาน › เสร็จ';
   if (!pend.length && !posts.length) return v.cards.some(c => stateOf(c) === 'live')

@@ -1,4 +1,4 @@
-// 0.99.46 การ์ดของห้องที่เลยวันแล้ว
+// 0.99.48 การ์ดของห้องที่เลยวันแล้ว
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { examPassed, offFeed } from '../src/domain/room-card.js';

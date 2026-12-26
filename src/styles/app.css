@@ -5282,6 +5282,14 @@ body:has(#chat) .net-chip { bottom: auto; top: calc(112px + var(--safe-t)); }
 /* 0.99.44 ธีมสว่างเต็มจอแบบธีมมืด ไม่มีเงาหลังเวลา (เจ้าของไม่เอาเงา/แถบสีใด ๆ ที่ขอบบน) */
 /* 0.99.43 เต็มจอ: iOS 26 อาจดูดสีจากกล่องที่ตรึงชิดขอบบนไปทาทับแถบเวลา → หน้าแอปไม่เป็น fixed (body สูงเท่าจอและไม่เลื่อน ตำแหน่งจึงเท่าเดิม) · ม่านตอนเลื่อนจางเข้า */
 html.full :is(#page, #sheet) { position: absolute; }
+/* 0.99.46 iOS บอกความสูงจอขาด: หน้าแอปสูงเท่าเครื่องจริง ไม่เหลือแถบว่างด้านล่าง (src/ui/topbar.js) */
+@media (orientation: portrait) {
+  html.tall { height: var(--H); } html.tall body { position: relative; height: var(--H); }
+  html.tall.short { --safe-b: 0px; }
+  /* จอที่ทับเต็ม ๆ กับกล่องล่าง: ยืดลงถึงขอบล่างจริง แล้วเว้นแถบโฮมตามปกติ (คีย์บอร์ดเปิดอยู่ = ขอบล่างคือคีย์บอร์ด ไม่ยืด) */
+  html.tall.short:not(.typing) :is(#stage, #stage-dim, #boot, #ned, #cam, #study, .viewer, .mscrim, .confirm, .ob, .studysheet, .sk, .pa, .pk, .rcp, .cp, .qr-full, .pmenu-veil, #chat, .modal) { bottom: calc(-1 * var(--gap)); --safe-b: env(safe-area-inset-bottom, 0px); }
+  html.tall #sheet { transform: translate3d(0, calc(var(--H) - var(--sheet-vis)), 0); }
+}
 html.full #page.under::before { animation: full-veil .25s ease both; } @keyframes full-veil { from { opacity: 0; } }
 /* 0.99.39 ปกคลัง/ห้อง: ขอบบนของรูปละลายเข้าหาแถบเวลา · --edge = สีเดียวกับแถบ (topbar.js ใส่ให้เฉพาะไอโฟน) เครื่องอื่นไม่มี = โปร่งใส */
 .hb-cover::before, .rm2-ph.has::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 84px; z-index: 1; pointer-events: none; background: linear-gradient(var(--edge, transparent) 4px, color-mix(in srgb, var(--edge, transparent) 74%, transparent) 26%, color-mix(in srgb, var(--edge, transparent) 34%, transparent) 58%, transparent); }
@@ -6433,11 +6441,8 @@ body.ob-open #nav { visibility: hidden; }
    ม่าน #page::after เป็น sticky ที่ bottom ติดลบ (ตั้งใจให้เห็นแค่ขาวใต้แถบโฮมของ iPhone) · Chrome ซ่อนส่วนขาวไว้ใต้ขอบจอ
    แต่ Safari ดึงขึ้นมาทั้งแผ่น → แถบขาวสูง ~100px ลอยเหนือขอบล่าง และมีเนื้อหาคมชัดโผล่ใต้แถบ
    → เปลี่ยนเป็นชั้นตรึงที่ขอบล่างจอจริง สูงเท่าแถบโฮม (Chrome/Android ไม่มีแถบโฮม = ไม่เห็นอะไรเหมือนเดิม) */
-#page::after { position: fixed; left: 0; right: 0; bottom: 0; top: auto; margin: 0; height: var(--safe-b); z-index: 2; pointer-events: none;
-  background: linear-gradient(180deg, rgba(238,243,252,0), rgba(238,243,252,.9) 40%, #EEF3FC); }
-
-/* 0.99.36 หน้าห้องพื้นม่วงอ่อน → ม่านล่างสีเดียวกับพื้น (เดิมเป็นแถบฟ้าใต้เมนู) */
-#page:has(> :is(.rm-cover.rm2, .rm-join0))::after { background: linear-gradient(180deg, rgba(243,240,251,0), rgba(243,240,251,.9) 40%, #F3F0FB); }
+/* 0.99.47 ถอดม่านนี้ทั้งชิ้น: ทับการ์ด/รูปเป็นแถบดำที่ขอบล่างของไอโฟน (เจ้าของ: "ขอบจอล่างก็เป็นด้วย") · เนื้อหายาวถึงขอบจอจริงเหมือนหน้าหลัก ห้ามใส่กลับ */
+#page::after { display: none; }
 
 /* ---- 0.56 แผ่นครึ่งจอ = การ์ดงานของโน้ตด้านบน (เจ้าของ: "ครึ่งนี้อยากให้เป็นหน้าโน้ต") ----
    ซ่อนหน้าจดงาน โชว์การ์ดงาน (ชื่อ · วันส่ง · เริ่มทำ · โน้ต) สูงเท่าแผ่นที่โผล่ · คำใบ้ "ดึงขึ้น · จดงานใหม่" ลูกศรชี้ขึ้น */
