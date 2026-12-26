@@ -56,18 +56,23 @@ export function paintSticker(c, s, H) {
 }
 
 
+/** แบ่งบรรทัดให้ยาวใกล้กัน ไม่มีคำเดี่ยวตกท้าย */
+function balance(t, wide, w, max) { let got = wrapWords(t, wide, w, max).lines; if (got.length > 1) for (let k = .94; k > .55; k -= .05) { const n = wrapWords(t, wide * k, w, max); if (n.cut || n.lines.length > got.length) break; got = n.lines; } return got; }
+
 /* ---------- สลิป (แบบแรกตั้งแต่ 0.93) ---------- */
 function slip(c, m) {
   const [, main, tint, on, ink] = m.colors, ops = []; let y = EDGE;
   const width = font => { c.font = font; return s => c.measureText(s).width; };
   const text = (s, x, base, font, color, align = 'left') => ops.push(k => { k.font = font; k.fillStyle = color; k.textAlign = align; k.fillText(s, x, base); });
   const lines = (s, x, font, color, lh, wide, max, align) => { const got = wrapWords(s, wide, width(font), max).lines; got.forEach((l, i) => text(l, align === 'right' ? x + wide : x, y + lh * (i + .74), font, color, align)); y += got.length * lh; };
-  // หัวสลิป: วิชา + ชื่องาน
+  const bal = (s, font, color, lh, wide, max) => { const got = balance(s, wide, width(font), max); got.forEach((l, i) => text(l, X, y + lh * (i + .74), font, color)); y += got.length * lh; };
+  // หัวสลิป: โลโก้วิชา แล้วคืออะไร
   y += 52; const top = y; ops.push(k => { box(k, X, top, 92, 92, 26); k.fillStyle = on; k.fill(); paintIcon(k, m.subject ? subjLogo({ name: m.subject }) : ic('edit'), X + 17, top + 17, 58, main, on); });
-  const brand = width(F(700, 34))('SABAii'); text('SABAii', X + IW, y + 58, F(700, 34), on, 'right');
-  if (m.subject) { text(wrapWords(m.subject, IW - 160 - brand, width(F(700, 40)), 1).lines[0], X + 116, y + 42, F(700, 40), on); text(m.type, X + 116, y + 82, F(500, 30), on); } else text(m.type, X + 116, y + 60, F(700, 40), on);
-  y += 92 + 36;
-  const len = [...m.title].length, size = len <= 24 ? 88 : len <= 60 ? 72 : len <= 120 ? 58 : 50; lines(m.title, X, F(700, size), on, size * 1.36, IW, 10); // ชื่องานไม่ถูกตัด (ยาวสุด 200 ตัว)
+  text('SABAii', X + IW, y + 58, F(700, 34), on, 'right'); y += 92 + 30;
+  // ลำดับเดียวกับการ์ดรูป: คืออะไร (ใหญ่) → เนื้อหา (บางกว่า) · ไม่ตัดทิ้ง
+  let hs = 104; while (hs > 76 && width(F(700, hs))(m.head) > IW) hs -= 2; const long = width(F(700, hs))(m.head) > IW, n = [...m.head].length; if (long && n > 60) hs = 54;
+  bal(glue(m.head), F(700, hs), on, hs * 1.32, IW, 10);
+  if (m.detail) { y += 8; let z = 50; while (z > 44 && width(F(400, z))(m.detail) > IW) z -= 2; bal(glue(m.detail), F(400, z), on, z * 1.4, IW, 10); }
   y += 44; const head = y;
   // กำหนดส่ง
   y += 44; text(m.due.label, X, y + 26, F(500, 30), SOFT); y += 42;
@@ -114,8 +119,7 @@ function stack(c, align, color) {
   const ops = [], x = align === 'center' ? W / 2 : P, s = { y: 0, ops };
   const width = font => { c.font = font; return t => c.measureText(t).width; };
   s.put = (t, font, lh, { max = Infinity, tone = color, al = align, even = true } = {}) => {
-    const w = width(font); let got = wrapWords(t, WIDE, w, max).lines; // แบ่งบรรทัดให้ยาวใกล้กัน ไม่มีคำเดี่ยวตกท้าย
-    if (even && got.length > 1) for (let k = .94; k > .55; k -= .05) { const n = wrapWords(t, WIDE * k, w, max); if (n.cut || n.lines.length > got.length) break; got = n.lines; }
+    const w = width(font), got = even ? balance(t, WIDE, w, max) : wrapWords(t, WIDE, w, max).lines;
     got.forEach((l, i) => { const at = s.y + lh * (i + .74); ops.push((k, off) => { k.font = font; k.fillStyle = tone; k.textAlign = al; k.fillText(l, al === 'center' ? W / 2 : P, at + off); }); }); s.y += got.length * lh; return got.length;
   };
   s.fit = (t, f, from, to, wide) => { let n = from; while (n > to && width(f(n))(t) > wide) n -= 2; return f(n); };
@@ -124,55 +128,54 @@ function stack(c, align, color) {
 }
 /** บรรทัดใหญ่สุดของการ์ด = นี่คืออะไร ("สอบอังกฤษ") · พอดีบรรทัดเดียวก่อน ยาวกว่านั้นค่อยตัดบรรทัด ไม่ตัดทิ้ง */
 function headline(s, t, big) {
-  const n = [...t].length, low = Math.round(big * .62), one = parseInt(s.fit(t, v => F(700, v), big, low, WIDE).split(' ')[1], 10);
+  const n = [...t].length, low = 98, one = parseInt(s.fit(t, v => F(700, v), big, low, WIDE).split(' ')[1], 10);
   const size = s.width(F(700, one))(t) <= WIDE ? one : Math.round(big * (n <= 26 ? .74 : n <= 60 ? .58 : .46));
   s.put(glue(t), F(700, size), size * 1.3, { max: 10 });
 }
-/** เนื้อหาของงาน: รองจากวัน · ย่อให้อยู่บรรทัดเดียวก่อน */
-function detail(s, t) { const f = s.fit(t, v => F(600, v), 64, 54, WIDE), z = parseInt(f.split(' ')[1], 10); s.put(glue(t), f, z * 1.36, { max: 10 }); }
-/** ข้อความล่างที่ทั้งสองแบบมีเหมือนกัน: รายละเอียด · ฝากถึงเพื่อน · จาก/ถึง */
-function tail(s, m, soft) {
-  if (m.text) { s.y += 34; const font = F(400, 40), long = wrapWords(m.text, WIDE, s.width(font)).lines.length > 4; s.put(m.text, font, 60, { max: 18, al: long ? 'left' : undefined, even: !long }); }
-  if (m.msg) { s.y += 34; s.put(m.msg, F(600, 44), 64, { max: 5 }); }
-  const who = m.to ? ['ถึง ' + m.to, m.from && 'จาก ' + m.from].filter(Boolean).join('  ') : m.from && m.from + ' ส่งมาให้'; if (who) { s.y += m.msg ? 6 : 30; s.put(who, F(500, 44), 64, { max: 2, tone: soft }); }
+/* 0.99.48 ลำดับสายตา 4 ระดับ ใช้เหมือนกันทุกแบบ (เจ้าของ: "จัดลำดับสายตาได้ไหม บางอันแปลกๆ")
+   1 คืออะไร (ใหญ่ หนา) → 2 เมื่อไหร่ ที่ไหน (ก้อนเดียว ขนาดเดียว) → 3 ทำอะไร (ตัวบาง) → 4 ใครส่ง (ท้ายการ์ด)
+   ในก้อนเดียวกันชิดกัน ข้ามก้อนเว้นห่าง · อย่าให้สองก้อนหนาหรือใหญ่เท่ากัน */
+const GAP = 44;
+function when(s, lines) { const t = lines.filter(Boolean); if (!t.length) return; const z = Math.min(...t.map(l => parseInt(s.fit(l, v => F(600, v), 70, 58, WIDE).split(' ')[1], 10))); for (const l of t) s.put(l, F(600, z), z * 1.34, { max: 2 }); }
+/** เนื้อหา รายละเอียด แล้วข้อความฝากถึงเพื่อน (มีข้อความ = ชื่อคนส่งอยู่ใต้ข้อความ) */
+function rest(s, m, soft) {
+  if (m.detail) { s.y += GAP - 14; const f = s.fit(m.detail, v => F(400, v), 58, 50, WIDE), z = parseInt(f.split(' ')[1], 10); s.put(glue(m.detail), f, z * 1.4, { max: 10 }); }
+  if (m.text) { s.y += m.detail ? 18 : GAP - 14; const font = F(400, 42), long = wrapWords(m.text, WIDE, s.width(font)).lines.length > 4; s.put(m.text, font, 62, { max: 18, al: long ? 'left' : undefined, even: !long }); }
+  if (m.msg) { s.y += GAP; s.put(m.msg, F(600, 50), 70, { max: 5 }); if (m.to || m.from) s.put(who(m), F(400, 42), 60, { max: 2, tone: soft }); }
 }
+const who = m => m.to ? ['ถึง ' + m.to, m.from && 'จาก ' + m.from].filter(Boolean).join('  ') : m.from ? m.from + ' ส่งมาให้' : '';
 /** รูปที่แนบเพิ่ม: เต็มความกว้าง เห็นทั้งใบ ไม่ตัดขอบ */
 function attach(m, y) {
   const ops = []; for (const g of m.pics) { const z = Math.min(WIDE / g.width, 1500 / g.height), w = g.width * z, hh = g.height * z, at = y; ops.push(k => { k.save(); box(k, (W - w) / 2, at, w, hh, 28); k.clip(); k.drawImage(g, (W - w) / 2, at, w, hh); k.restore(); }); y += hh + 28; }
   return { y, draw: k => ops.forEach(op => op(k)) };
 }
 /** คนรับยังไม่รู้จักแอป: บอกว่าเป็นแอปอะไร ไม่ใช่ทิ้งไว้แค่ลิงก์ */
-const sign = (k, y, color, left) => { k.font = F(500, 34); k.fillStyle = color; k.textAlign = left ? 'left' : 'center'; k.fillText('SABAii แอปจดการบ้าน  sabaii.app', left ? P : W / 2, y); };
+const sign = (k, y, color, on, left, by) => { const x = left ? P : W / 2; k.textAlign = left ? 'left' : 'center'; if (by) { k.fillStyle = on; k.font = F(600, 42); k.fillText(by, x, y - 54); } k.fillStyle = color; k.font = F(400, 34); k.fillText('SABAii แอปจดการบ้าน  sabaii.app', x, y); };
 
 /** รูปอยู่บน: รูป → จางเป็นสีพื้น → ใบปฏิทินคร่อมรอยต่อ → คืออะไร → เนื้อหา */
 function top(c, m, img) {
-  const [, main, , on] = m.colors, soft = mix(on, main, .3), T = 372, white = on === '#FFFFFF', face = white ? '#FFFFFF' : INK, ink = white ? '#15171C' : '#FFFFFF', dim = mix(ink, face, .2);
-  const hero = img ? Math.round(Math.min(m.own ? 1000 : 1240, Math.max(640, W * img.height / img.width))) : 0, ty = img ? hero - T + 124 : 130, s = stack(c, 'center', on); s.y = ty + T + 62;
-  headline(s, m.head, 150); if (m.detail) { s.y += 12; detail(s, m.detail); }
-  const meta = [m.parts ? m.parts.time : m.due.day, m.place].filter(Boolean).join('  '); if (meta) { s.y += 14; s.put(meta, F(600, 54), 74, { max: 2 }); }
-  tail(s, m, soft); let y = s.y + 50; const pics = attach(m, y); y = pics.y + 34; const H = Math.round(y + 74);
+  const [, main, , on] = m.colors, soft = mix(on, main, .3), T = 344, white = on === '#FFFFFF', face = white ? '#FFFFFF' : INK, ink = white ? '#15171C' : '#FFFFFF', dim = mix(ink, face, .2);
+  const hero = img ? Math.round(Math.min(m.own ? 1000 : 1240, Math.max(640, W * img.height / img.width))) : 0, ty = img ? hero - T + 116 : 130, s = stack(c, 'center', on); s.y = ty + T + 48; const by = m.msg ? '' : who(m);
+  headline(s, m.head, 164); s.y += 14; when(s, [!m.parts && m.due.day, m.at]); rest(s, m, soft);
+  const pics = attach(m, s.y + 50), H = Math.round(pics.y + (by ? 158 : 104));
   return { H, crop: crops(img, hero), spots: [[W / 2 + 270, ty + 60], [W / 2 - 270, ty + 60], [W - 150, H - 120], [150, H - 120]], draw(k) {
     k.fillStyle = main; k.fillRect(0, 0, W, H);
     if (img) { k.save(); k.beginPath(); k.rect(0, 0, W, hero); k.clip(); cover(k, img, hero, m.look.fy); fade(k, main, hero * (m.own ? .42 : .55), hero - 4, hero); k.restore(); }
     const z = k.getTransform().a || 1, x = (W - T) / 2; k.save(); k.shadowColor = 'rgba(0,0,0,.28)'; k.shadowBlur = 60 * z; k.shadowOffsetY = 18 * z; k.fillStyle = face; box(k, x, ty, T, T, 72); k.fill(); k.restore();
-    if (m.parts) { k.textAlign = 'center'; k.fillStyle = dim; k.font = s.fit(m.parts.top, v => F(600, v), 54, 36, T - 72); k.fillText(m.parts.top, W / 2, ty + 88); k.fillStyle = ink; k.font = F(700, 184); k.fillText(m.parts.d, W / 2, ty + 246); k.fillStyle = dim; k.font = s.fit(m.parts.month, v => F(600, v), 54, 36, T - 72); k.fillText(m.parts.month, W / 2, ty + 320); }
-    else paintIcon(k, m.subject ? subjLogo({ name: m.subject }) : ic('edit'), W / 2 - 98, ty + 88, 196, ink, face);
-    s.draw(k, 0); pics.draw(k); sign(k, H - 60, soft);
+    if (m.parts) { k.textAlign = 'center'; k.fillStyle = dim; k.font = s.fit(m.parts.top, v => F(600, v), 50, 34, T - 64); k.fillText(m.parts.top, W / 2, ty + 82); k.fillStyle = ink; k.font = F(700, 164); k.fillText(m.parts.d, W / 2, ty + 226); k.fillStyle = dim; k.font = s.fit(m.parts.month, v => F(600, v), 50, 34, T - 64); k.fillText(m.parts.month, W / 2, ty + 294); }
+    else paintIcon(k, m.subject ? subjLogo({ name: m.subject }) : ic('edit'), W / 2 - 90, ty + 82, 180, ink, face);
+    s.draw(k, 0); pics.draw(k); sign(k, H - 60, soft, on, false, by);
   } };
 }
 /** อยู่ในรูป: รูปเต็มใบตามสัดส่วนจริง · ข้อความล่างซ้าย หรือกลางรูป · อ่านเป็นประโยค: คืออะไร → วันไหน → เนื้อหา */
 function full(c, m, img) {
   const [, main, , on] = m.colors, base = on === '#FFFFFF' && m.look.c !== 'photo' && img ? mix(main, '#000000', .4) : main, soft = mix(on, base, .22), mid = m.look.at === 'mid', s = stack(c, mid ? 'center' : 'left', on);
-  headline(s, m.head, 164); s.y += 2;
-  const when = m.when || m.due.day, f = s.fit(when, v => F(600, v), 80, 64, WIDE); s.put(when, f, parseInt(f.split(' ')[1], 10) * 1.34, { max: 2 });
-  const meta = [m.parts?.time, m.place].filter(Boolean).join('  '); if (meta) s.put(meta, F(600, 58), 80, { max: 2 });
-  if (m.detail) { s.y += 26; detail(s, m.detail); }
-  tail(s, m, soft);
-  const natural = img ? W * img.height / img.width : 0, body = Math.round(Math.max(Math.min(1920, Math.max(natural < 900 ? 1350 : 1620, natural)), s.y + (mid ? 420 : img ? 860 : 420))), off = mid ? (body - s.y) / 2 - 10 : body - s.y - 128, pics = attach(m, body + 10), H = m.pics.length ? Math.round(pics.y + 100) : body;
+  const by = m.msg ? '' : who(m); headline(s, m.head, 172); s.y += 14; when(s, [m.when || m.due.day, m.at]); rest(s, m, soft);
+  const natural = img ? W * img.height / img.width : 0, body = Math.round(Math.max(img ? Math.min(1920, Math.max(natural < 900 ? 1350 : 1620, natural)) : 1080, s.y + (mid ? 440 : img ? 880 : 380))), off = mid ? (body - s.y) / 2 - 40 : body - s.y - (by ? 196 : 142), pics = attach(m, body + 10), H = m.pics.length ? Math.round(pics.y + (by ? 154 : 100)) : body;
   return { H, crop: crops(img, body), spots: [[W - 150, 150], [150, 150], [W - 150, Math.max(300, off - 90)], [150, 340]], draw(k) {
     k.fillStyle = base; k.fillRect(0, 0, W, H);
-    if (img) { k.save(); k.beginPath(); k.rect(0, 0, W, body); k.clip(); cover(k, img, body, m.look.fy); if (mid) { k.fillStyle = alpha(base, .66); k.fillRect(0, 0, W, body); } else { fade(k, base, Math.max(0, off - 250), off + 70, body, .94); } if (m.pics.length) fade(k, base, body - 260, body, body); k.restore(); }
-    s.draw(k, off); pics.draw(k); sign(k, H - 58, soft, !mid);
+    if (img) { k.save(); k.beginPath(); k.rect(0, 0, W, body); k.clip(); cover(k, img, body, m.look.fy); if (mid) { k.fillStyle = alpha(base, .72); k.fillRect(0, 0, W, body); } else { fade(k, base, Math.max(0, off - 250), off + 70, body, .94); } if (m.pics.length) fade(k, base, body - 260, body, body); k.restore(); }
+    s.draw(k, off); pics.draw(k); sign(k, H - 58, soft, on, !mid, by);
   } };
 }
 

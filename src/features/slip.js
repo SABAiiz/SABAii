@@ -3,7 +3,7 @@
 //   ไม่ใส่ชื่อ โรงเรียน ห้อง หรือรูปเจ้าของให้เอง · รูปวาดในเครื่อง ไม่อัปโหลดไปไหน (รูปที่ใส่เองก็เก็บในเครื่องนี้เท่านั้น)
 import { h, ic, toast, openModal, floatLabel, counter, nameOf } from '../ui/kit.js';
 import { app, S, subj, task, notesOf, urlOf } from './shared.js';
-import { FORMS, SPOTS, COLORS, PATTERNS, STICKERS, STAMPS, W, MAX_ST, MAX_PIC, MAX_MSG, MAX_NAME, MAX_BG, lookFor, keepLook, colorsOf, fadeColor, slipDue, dueParts, slipType, cardHead, dueLine } from '../domain/slip.js';
+import { FORMS, SPOTS, COLORS, PATTERNS, STICKERS, STAMPS, W, MAX_ST, MAX_PIC, MAX_MSG, MAX_NAME, MAX_BG, lookFor, keepLook, colorsOf, fadeColor, slipDue, dueParts, slipType, cardHead, dueLine, timePlace } from '../domain/slip.js';
 import { layoutCard, cardFonts, paintSticker, stickerSize } from './slipdraw.js';
 import { beYear, MONTH_SHORT } from '../domain/dates.js';
 import { drawStroke } from '../ui/ink.js';
@@ -53,8 +53,8 @@ export function openSlip(id) {
     return bgs.get(key);
   }
   const top = cardHead(t, nameOf(subj(t.subject_id)));
-  const model = (l, key) => ({ head: top.head, detail: top.detail, when: dueLine(t, top.head), title: t.title, subject: nameOf(subj(t.subject_id)), type: slipType(t), due: slipDue(t), parts: dueParts(t), look: l, colors: colorsOf(l, fades.get(key)), own: key.startsWith('me:'), made, text: l.text ? words : '', msg: l.m.trim(), to: l.to.trim(), from: l.n.trim(), pics: [],
-    place: l.place && t.place ? (/^\d/.test(t.place) ? 'ห้อง ' : '') + t.place : '', get rows() { return [this.place && ['สถานที่', this.place], this.from && ['จาก', this.from]].filter(Boolean); } });
+  const model = (l, key) => ({ head: top.head, detail: top.detail, when: dueLine(t, top.head), title: t.title, subject: nameOf(subj(t.subject_id)), type: slipType(t), due: slipDue(t), parts: dueParts(t, top.head), look: l, colors: colorsOf(l, fades.get(key)), own: key.startsWith('me:'), made, text: l.text ? words : '', msg: l.m.trim(), to: l.to.trim(), from: l.n.trim(), pics: [],
+    place: l.place && t.place ? (/^\d/.test(t.place) ? 'ห้อง ' : '') + t.place : '', get at() { return timePlace(t, this.place); }, get rows() { return [this.place && ['สถานที่', this.place], this.from && ['จาก', this.from]].filter(Boolean); } });
   async function draw() {
     const my = ++run; stale(); const key = look.f === 'slip' ? '' : bgKey();
     const [pic, back] = await Promise.all([Promise.all(chosen().map(x => shotOf(pics.find(n => n.id === x)))), bgOf(key), cardFonts(model(look, key))]);

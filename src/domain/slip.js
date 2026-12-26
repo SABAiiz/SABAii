@@ -66,9 +66,10 @@ export function slipDue(t) {
   return { label, day: t.due_date ? 'วัน' + fullThaiDate(t.due_date) : 'ยังไม่กำหนดวัน', time: t.due_date && t.due_time ? t.due_time + ' น.' : '' };
 }
 /** วันแบบใบปฏิทิน: { top: 'ส่งวันอังคาร', d: '1', month, short: 'ธ.ค. 69', year, time } · ยังไม่กำหนดวัน = null */
-export function dueParts(t) {
+export function dueParts(t, head = '') {
   if (!t.due_date) return null; const d = fromYMD(t.due_date), year = String(beYear(d.getFullYear()));
-  return { top: dueVerb(t.type) + 'วัน' + DOW_LONG[d.getDay()], d: String(d.getDate()), month: MONTH_LONG[d.getMonth()], short: `${MONTH_SHORT[d.getMonth()]} ${year.slice(-2)}`, year, time: t.due_time ? t.due_time + ' น.' : '' };
+  const verb = dueVerb(t.type);
+  return { top: (verb && head.startsWith(verb) ? '' : verb) + 'วัน' + DOW_LONG[d.getDay()], d: String(d.getDate()), month: MONTH_LONG[d.getMonth()], short: `${MONTH_SHORT[d.getMonth()]} ${year.slice(-2)}`, year, time: t.due_time ? t.due_time + ' น.' : '' };
 }
 export const slipType = t => TYPES[t.type] || TYPES.homework;
 /** 0.99.47 คนรับไม่ได้ใช้แอป เห็นรูปเล็ก ๆ ในแชต (เพื่อนเจ้าของ: "คืออะไร") → บรรทัดใหญ่สุดต้องตอบว่านี่คืออะไร แบบที่เพื่อนพูดกัน
@@ -76,7 +77,7 @@ export const slipType = t => TYPES[t.type] || TYPES.homework;
 export function cardHead(t, subject = '') {
   const kind = t.type === 'project' ? 'งานกลุ่ม' : slipType(t), title = String(t.title || '').trim();
   if (t.type === 'reminder') return { head: title || kind, detail: subject };
-  if (!subject) return { head: title || kind, detail: title && !title.includes(kind) ? kind : '' };
+  if (!subject) return { head: title || kind, detail: title && !t.due_date && t.type !== 'activity' && !title.includes(kind) ? kind : '' }; // มีวันแล้ว คำว่า ส่ง/สอบ อยู่ในบรรทัดวัน
   const head = kind + (/^[\u0E00-\u0E7F]/.test(subject) ? '' : ' ') + subject, rest = title.startsWith(head + ' ') ? title.slice(head.length).trim() : title;
   return { head, detail: [head, kind, subject].includes(rest) ? '' : rest };
 }
@@ -85,11 +86,14 @@ export function dueLine(t, head = '') {
   if (!t.due_date) return ''; const d = fromYMD(t.due_date), verb = dueVerb(t.type);
   return `${verb && head.startsWith(verb) ? '' : verb}วัน${DOW_LONG[d.getDay()]}ที่ ${d.getDate()} ${MONTH_LONG[d.getMonth()]}`;
 }
-/** เลขไม่หลุดไปขึ้นบรรทัดใหม่คนเดียว: "Unit 6" "หน้า 20" ติดกัน */
-export const glue = s => String(s || '').replace(/([\p{L}\p{M}.]) (?=\d)/gu, '$1\u00A0');
+/** เวลากับสถานที่ = บรรทัดเดียวติดกับวัน: 'ก่อน 16:00 น.  ห้อง 512' */
+export const timePlace = (t, place = '') => [t.due_date && t.due_time ? `${dueVerb(t.type) === 'ส่ง' ? 'ก่อน' : 'เวลา'} ${t.due_time} น.` : '', place].filter(Boolean).join('  ');
+/** เลขไม่หลุดไปขึ้นบรรทัดใหม่คนเดียว: "Unit 6" "หน้า 20" "74, 75" ติดกัน */
+export const glue = s => String(s || '').replace(/([\p{L}\p{M}.]|\d,) (?=\d)/gu, '$1\u00A0');
 
 let seg; const words = s => { seg ??= typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null; const got = seg ? [...seg.segment(s)].map(x => x.segment) : s.match(/\s+|[^\s]/g) || [];
-  return s.includes('\u00A0') ? got.reduce((a, w) => { if (a.length && (w === '\u00A0' || a.at(-1).endsWith('\u00A0'))) a[a.length - 1] += w; else a.push(w); return a; }, []) : got; };
+  // ติดกันเสมอ: ช่องว่างแบบไม่ตัดบรรทัด · ช่วงเลข 1-10 · วงเล็บกับคำข้างใน · เครื่องหมายปิดท้ายไม่ขึ้นต้นบรรทัด
+  return got.reduce((a, w) => { const p = a.at(-1) || ''; if (p && !/^\s*$/.test(p) && (w === '\u00A0' || /[\u00A0([]$/.test(p) || /^[)\].,!?:;]+$/.test(w) || (/\d$/.test(p) && /^[-–]$/.test(w)) || (/\d[-–]$/.test(p) && /^\d/.test(w)))) a[a.length - 1] += w; else a.push(w); return a; }, []); };
 let gra; const letters = s => { gra ??= typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'grapheme' }) : null; return gra ? [...gra.segment(s)].map(x => x.segment) : [...s]; };
 /** ตัดบรรทัดตามคำไทย · คำเดียวยาวเกิน (ลิงก์) ตัดทีละตัว · เกิน max บรรทัด = ลงท้าย … */
 export function wrapWords(text, width, measure, max = Infinity) {
