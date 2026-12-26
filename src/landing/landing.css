@@ -182,7 +182,7 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 .arrows button { width: 52px; height: 52px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--ink); cursor: pointer; transition: background .2s, opacity .2s; }
 .arrows button:hover { background: #E1E7F1; } .arrows button:disabled { opacity: .4; cursor: default; }
 .arrows svg { width: 22px; height: 22px; }
-.strip { --edge: max(20px, calc((100vw - 1120px) / 2 + 20px)); display: flex; gap: 18px; margin-top: 40px; padding: 0 var(--edge) 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); scrollbar-width: none; }
+.strip { --edge: max(20px, calc((100% - 1120px) / 2 + 20px)); display: flex; gap: 18px; margin-top: 40px; padding: 0 var(--edge) 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); scrollbar-width: none; }
 .strip::-webkit-scrollbar { display: none; }
 .sc { flex: none; width: 380px; height: 580px; border-radius: 32px; overflow: hidden; scroll-snap-align: start; background: var(--c); padding: 34px 32px 0; display: flex; flex-direction: column; }
 .sc h3 { font: 700 29px/1.25 var(--f-display); letter-spacing: -.02em; }
