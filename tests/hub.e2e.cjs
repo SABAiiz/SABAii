@@ -46,21 +46,23 @@ const lit = v => (v === null || v === undefined ? 'null' : `'${(typeof v === 'ob
     check('ยังไม่เข้าสู่ระบบ = เห็นแค่ช่องอีเมล ไม่มีการขอข้อมูล', await h1(p) === 'เข้าหลังบ้าน' && !calls.includes('hub_today'));
     await p.fill('#mail', 'x@test.test'); await tap(p, 'ส่งรหัสไปที่อีเมล'); check('อีเมลที่ไม่มีบัญชี: บอกตรง ๆ และไม่สร้างบัญชีใหม่', await see(p, 'ไม่มีบัญชี SABAii ที่ใช้อีเมลนี้') && calls.every(c => c.create_user === false || typeof c === 'string'));
     await shot(p, 'login'); await p.fill('#mail', 'me@test.test'); await tap(p, 'ส่งรหัสไปที่อีเมล'); await p.fill('#code', '999999'); await tap(p, 'เข้าหลังบ้าน'); check('รหัสผิด = บอกว่าผิด', await see(p, /รหัสหมดอายุหรือไม่ถูกต้อง/));
-    await p.fill('#code', '123456'); await tap(p, 'เข้าหลังบ้าน'); check('รหัสถูก = เข้าหลังบ้าน', await see(p, 'ตัวเลขสำคัญ')); await p.context().close();
+    await p.fill('#code', '123456'); await tap(p, 'เข้าหลังบ้าน'); check('รหัสถูก = เข้าหลังบ้าน', await see(p, 'ลบบัญชี')); await p.context().close();
     p = await open({ uid: id(20) }); check('ผู้ใช้ทั่วไป = เข้าไม่ได้ ไม่เห็นตัวเลขอะไร', await see(p, 'บัญชีนี้ไม่ใช่ผู้ดูแล') && !(await p.locator('.sheet').count())); await shot(p, 'denied');
     await tap(p, 'เข้าด้วยบัญชีอื่น'); check('เปลี่ยนบัญชีได้', await see(p, 'เข้าหลังบ้าน')); await p.context().close();
 
     // ---- หน้าวันนี้
-    p = await open({ dsf: SHOTS ? 2 : 1 }); await see(p, 'ตัวเลขสำคัญ'); await shot(p, 'today');
+    p = await open({ dsf: SHOTS ? 2 : 1 }); await see(p, 'ลบบัญชี'); await shot(p, 'today');
     check('หัวข้อสรุปในประโยคเดียว', /เรื่องต้องรีบดู/.test(await h1(p)), await h1(p));
     const lead = await p.locator('.lead').innerText(); check('เรื่องด่วนสุด: บอกรุ่นต้นเหตุ จุดที่พัง และเครื่อง', /หลังออกรุ่น 0\.99\.45/.test(lead) && /home\.js/.test(lead) && /iPhone 9 คน Android 5 คน/.test(lead), lead);
     const sum = await p.locator('.lead svg .val').allInnerTexts().then(a => a.filter(x => /^\d+$/.test(x)).reduce((n, x) => n + +x, 0)).catch(() => 0) || await p.locator('.lead svg .val').evaluateAll(a => a.map(x => x.textContent).filter(x => /^\d+$/.test(x)).reduce((n, x) => n + +x, 0));
     check('แท่งในกราฟรวมกันเท่ากับที่เกิดจริง (23)', sum === 23, sum);
-    check('ตัวเลข 4 ตัวตรงกับฐานข้อมูล', (await p.locator('.vit .v').allInnerTexts())[0].startsWith(db.psql("select count(*) from private.daily_activity where day = (now() at time zone 'Asia/Bangkok')::date")));
+    const row = async k => (await p.locator('.tot tbody tr', { hasText: k }).first().locator('.v').allInnerTexts()).map(x => +x.replace(/\D/g, '')), one = q => +db.psql(q), D0 = n => `private.day0((now() at time zone 'Asia/Bangkok')::date - ${n - 1})`;
+    check('ภาพรวม: 9 เรื่อง วันนี้ 7 วัน 30 วัน ทั้งหมด', await p.locator('.tot tbody tr').count() === 9 && (await p.locator('.tot thead').innerText()).replace(/\s+/g, ' ').includes('วันนี้ 7 วัน 30 วัน ทั้งหมด'));
+    for (const [k, t, c] of [['คนใช้', 'public.profiles', 'last_seen_at'], ['สมัครใหม่', 'public.profiles', 'created_at'], ['ข้อความในห้อง', 'public.room_messages', 'created_at']]) { const w = [1, 7, 30].map(n => one(`select count(*) from ${t} where ${c} >= ${D0(n)}`)).concat(one(`select count(*) from ${t} where ${c} is not null`)), g = await row(k); check(`ภาพรวม: ${k}ตรงกับฐานข้อมูลทุกช่อง`, String(g) === String(w), `${g} ≠ ${w}`); }
     check('ไม่มีอีเมลใครบนหน้า', !/@test\.test/.test(await p.locator('body').innerText()));
     await tap(p, 'คัดลอกให้ Claude แก้'); const clip = await p.evaluate(() => navigator.clipboard.readText()); check('คัดลอกให้ Claude: มีสาเหตุ ตำแหน่ง รุ่น และไม่มีรหัสผู้ใช้', /น่าจะเริ่มจากรุ่น: 0\.99\.45/.test(clip) && /home\.js:812/.test(clip) && !/00000000-0000/.test(clip), clip);
     await tap(p, 'ตรวจอีกครั้ง'); check('ตรวจอีกครั้งแล้วยังอยู่ครบ', await see(p, 'ตรวจอีกครั้ง'));
-    net.down = true; await tap(p, 'ตรวจอีกครั้ง'); check('เน็ตหลุด: บอกว่าอัปเดตไม่สำเร็จ และตัวเลขเป็นของเวลาไหน', await see(p, /อัปเดตไม่สำเร็จ/) && (await p.locator('.vit .v').count()) === 4); net.down = false; await tap(p, 'ลองอีกครั้ง'); await p.locator('.warn').waitFor({ state: 'detached' });
+    net.down = true; await tap(p, 'ตรวจอีกครั้ง'); check('เน็ตหลุด: บอกว่าอัปเดตไม่สำเร็จ และตัวเลขเป็นของเวลาไหน', await see(p, /อัปเดตไม่สำเร็จ/) && (await p.locator('.tot tbody tr').count()) === 9 && await see(p, /ตัวเลขนี้เป็นของ/)); net.down = false; await tap(p, 'ลองอีกครั้ง'); await p.locator('.warn').waitFor({ state: 'detached' });
 
     // ---- บั๊ก
     await tap(p, 'ดูหลักฐาน'); check('ดูหลักฐาน → เปิดบั๊กตัวนั้น', await see(p, 'ระบบอ่านว่า') && /#\/bugs\//.test(p.url())); await shot(p, 'bugs');
@@ -69,7 +71,7 @@ const lit = v => (v === null || v === undefined ? 'null' : `'${(typeof v === 'ob
     check('ย้ายไปแท็บแก้แล้ว และฐานข้อมูลจดไว้', await p.getByRole('button', { name: 'แก้แล้ว 1' }).isVisible() && db.psql("select count(*) from private.bug_marks where state = 'fixed' and fixed_in = '0.99.46'") === '1');
     await tap(p, 'เลิกทำ'); await p.getByRole('button', { name: 'แก้แล้ว 0' }).waitFor(); check('เลิกทำได้', db.psql("select count(*) from private.bug_marks where fixed_in = '0.99.46'") === '0');
     { // กด "แก้แล้ว" ตอนที่ข้อมูลเก่ายังโหลดค้างอยู่ → พอโหลดเสร็จ บั๊กต้องหายจากหน้าวันนี้ (เดิมโหลดรอบใหม่ถูกข้าม)
-      const back = p.url(); await p.evaluate(() => { location.hash = '#/'; }); await see(p, 'ตัวเลขสำคัญ'); let go; net.hold = new Promise(r => { go = r; });
+      const back = p.url(); await p.evaluate(() => { location.hash = '#/'; }); await see(p, 'ลบบัญชี'); let go; net.hold = new Promise(r => { go = r; });
       await tap(p, 'ตรวจอีกครั้ง'); await p.waitForTimeout(300); await tap(p, 'แก้แล้ว'); await p.fill('dialog input', '0.99.46'); await tap(p, 'บันทึก'); await p.waitForTimeout(400); net.hold = null; go();
       await see(p, /ปิดแล้ว ถ้าเจออีก/); await p.waitForTimeout(600); const l = await p.locator('.lead').innerText(); check('ปิดบั๊กระหว่างที่หน้ากำลังโหลด: ไม่ค้างข้อมูลเก่า', !/หลังออกรุ่น 0\.99\.45/.test(l), l.split('\n')[0]);
       await tap(p, 'เลิกทำ'); await see(p, /มีบางอย่างพังในหน้าหลัก หลังออกรุ่น/); await p.goto(back); await see(p, 'ระบบอ่านว่า'); }
@@ -101,15 +103,15 @@ const lit = v => (v === null || v === undefined ? 'null' : `'${(typeof v === 'ob
     await tap(p, 'ออกจากระบบ'); check('ออกจากระบบ = ข้อมูลหายจากหน้า', await see(p, 'เข้าหลังบ้าน') && !(await p.locator('.sheet').count())); await p.context().close();
 
     // ---- มือถือ + มืด + ยังไม่รัน SQL + โหลดไม่ขึ้นตั้งแต่แรก
-    for (const t of ['light', 'dark']) { p = await open({ width: 390, height: 844, t, dsf: SHOTS ? 2 : 1 }); await see(p, 'ตัวเลขสำคัญ'); check(`มือถือ ${t}: วันนี้ไม่ล้นจอ`, await over(p) <= 0, await over(p)); await shot(p, 'm-today-' + t);
+    for (const t of ['light', 'dark']) { p = await open({ width: 390, height: 844, t, dsf: SHOTS ? 2 : 1 }); await see(p, 'ลบบัญชี'); check(`มือถือ ${t}: วันนี้ไม่ล้นจอ`, await over(p) <= 0, await over(p)); await shot(p, 'm-today-' + t);
       await tap(p, 'ดูหลักฐาน'); await see(p, 'ระบบอ่านว่า'); check(`มือถือ ${t}: บั๊กไม่ล้นจอ`, await over(p) <= 0, await over(p)); await shot(p, 'm-bugs-' + t); await p.goto(BASE + '#/reports'); await see(p, 'ปิดแล้ว'); check(`มือถือ ${t}: รายงานไม่ล้นจอ`, await over(p) <= 0); await tap(p, 'ดู'); await see(p, 'ประวัติของเรื่องนี้'); check(`มือถือ ${t}: หน้าตรวจไม่ล้นจอ`, await over(p) <= 0); await shot(p, 'm-report-' + t);
       const small = await p.evaluate(() => [...document.querySelectorAll('button,a')].filter(e => e.checkVisibility() && e.getBoundingClientRect().height < 40).map(e => e.textContent)); check(`มือถือ ${t}: ปุ่มกดง่าย`, !small.length, small.join()); check(`มือถือ ${t}: ไม่มี error`, !p.errs.length, p.errs.join()); await p.context().close(); }
-    p = await open({ t: 'dark', dsf: SHOTS ? 2 : 1 }); await see(p, 'ตัวเลขสำคัญ'); await shot(p, 'today-dark'); await p.context().close();
-    net.noSql = true; p = await open(); check('ยังไม่ได้รันไฟล์ฐานข้อมูล = บอกว่าขาดอะไร', await see(p, 'หลังบ้านยังไม่พร้อม')); net.noSql = false; await tap(p, 'ลองอีกครั้ง'); check('ลองอีกครั้งแล้วเข้าได้', await see(p, 'ตัวเลขสำคัญ')); await p.context().close();
-    net.down = true; p = await open(); check('โหลดไม่ขึ้นตั้งแต่แรก = บอกว่าโหลดไม่ได้ ไม่โชว์ 0', await see(p, 'โหลดหลังบ้านไม่ได้') && !(await p.locator('.vit').count())); net.down = false; await tap(p, 'ลองอีกครั้ง'); check('กู้กลับได้', await see(p, 'ตัวเลขสำคัญ')); await p.context().close();
+    p = await open({ t: 'dark', dsf: SHOTS ? 2 : 1 }); await see(p, 'ลบบัญชี'); await shot(p, 'today-dark'); await p.context().close();
+    net.noSql = true; p = await open(); check('ยังไม่ได้รันไฟล์ฐานข้อมูล = บอกว่าขาดอะไร', await see(p, 'หลังบ้านยังไม่พร้อม')); net.noSql = false; await tap(p, 'ลองอีกครั้ง'); check('ลองอีกครั้งแล้วเข้าได้', await see(p, 'ลบบัญชี')); await p.context().close();
+    net.down = true; p = await open(); check('โหลดไม่ขึ้นตั้งแต่แรก = บอกว่าโหลดไม่ได้ ไม่โชว์ 0', await see(p, 'โหลดหลังบ้านไม่ได้') && !(await p.locator('.vit,.tot').count())); net.down = false; await tap(p, 'ลองอีกครั้ง'); check('กู้กลับได้', await see(p, 'ลบบัญชี')); await p.context().close();
     // วันแรก: ยังไม่มีอะไรเลย
     db.psql("truncate private.daily_activity, private.version_users, private.hit_days, private.bug_days, private.bug_marks, public.client_errors, public.content_reports, private.hub_journal; truncate cron.job_run_details;");
-    p = await open({ dsf: SHOTS ? 2 : 1 }); check('วันแรก: บอกว่ายังไม่ได้เก็บข้อมูล ไม่ใช่ 0', await see(p, 'ยังไม่ได้เก็บข้อมูล') && await h1(p) === 'เพิ่งเริ่มเก็บข้อมูล ยังสรุปวันนี้ไม่ได้', await h1(p)); await shot(p, 'first-day'); check('วันแรก: ไม่มี error', !p.errs.length, p.errs.join()); await p.context().close();
+    p = await open({ dsf: SHOTS ? 2 : 1 }); check('วันแรก: บอกว่ายังไม่ได้เก็บข้อมูล ไม่ใช่ 0', await see(p, 'ยังไม่ได้เก็บ') && !/%/.test(await p.locator('.tot').innerText()) && await h1(p) === 'เพิ่งเริ่มเก็บข้อมูล ยังสรุปวันนี้ไม่ได้', await h1(p)); await shot(p, 'first-day'); check('วันแรก: ไม่มี error', !p.errs.length, p.errs.join()); await p.context().close();
   } catch (e) { bad++; console.log('ตก    เทสต์ล้มกลางทาง — ' + e.message); } finally { await browser.close(); db.stop(); }
   console.log(bad ? `\nตก ${bad} ข้อ` : '\nผ่านทั้งหมด'); process.exit(bad ? 1 : 0);
 })();
