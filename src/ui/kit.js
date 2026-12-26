@@ -671,7 +671,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
         if (closed) return true; // ปิดไปแล้วระหว่างที่ถาม (เช่นส่งเข้าห้องเสร็จพอดี)
         if (!ok) return false;
       }
-      closed = true; if (cur === api) cur = null; unfit();
+      closed = true; if (cur === api) { cur = null; document.body.classList.remove('modal-on'); } unfit();
       if (!fromPop) dropBack('modal');
       box.classList.remove('show'); scrim.classList.remove('show');
       setTimeout(() => { box.remove(); scrim.remove(); }, 300);
@@ -701,7 +701,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
   requestAnimationFrame(() => { box.classList.add('show'); scrim.classList.add('show'); });
   unfit = smoothHeight(box);
   pushBack({ modal: 1 });
-  cur = api;
+  cur = api; document.body.classList.add('modal-on'); // 0.99.69 ภาพเคลื่อนไหวข้างหลังหยุดด้วยคลาสนี้ (ไม่ใช้ :has ที่ทำให้คำนวณใหม่ทั้งหน้า)
   return api;
 }
 export const closeModal = (force = true) => cur?.close(force);
