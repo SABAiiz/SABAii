@@ -52,7 +52,7 @@ export function staticGraph(entry) {
 const walk = dir => readdirSync(dir).flatMap(n => { const f = join(dir, n); return statSync(f).isDirectory() ? walk(f) : [f]; });
 
 /** 0.64 ย่อ JS + CSS ด้วย esbuild ถ้ามี · คืนจำนวนไบต์ก่อน/หลัง หรือ null ถ้าไม่มี esbuild */
-export async function minifyAll(app, maps = null) { // maps = โฟลเดอร์เก็บแผนที่บรรทัด (hub/maps/) → หลังบ้านบอกบรรทัดจริงในซอร์สได้ · อยู่นอก /app/ ผู้ใช้ไม่โหลด
+export async function minifyAll(app, maps = null) { // maps = โฟลเดอร์เก็บแผนที่บรรทัด (hub/maps/) → หลังบ้านบอกบรรทัดจริงในซอร์สได้ · อยู่นอก /app/ ผู้ใช้ไม่โหลด · ลงท้าย .json เพราะ Vercel ตอบ 403 ให้ทุกไฟล์ .map
   let esbuild;
   try { esbuild = await import('esbuild'); } catch { return null; }
   let before = 0, after = 0;
@@ -63,7 +63,7 @@ export async function minifyAll(app, maps = null) { // maps = โฟลเดอ
     // module (import/export) = ย่อชื่อตัวแปรได้หมด · สคริปต์ธรรมดา (arrive.js, boot.js) = ไม่แตะชื่อระดับบนสุด (อาจเป็นตัวแปรกลาง)
     const esm = loader === 'js' && /^\s*(import|export)\b/m.test(src);
     const r = await esbuild.transform(src, { loader, minify: true, charset: 'utf8', legalComments: 'none', ...(esm ? { format: 'esm' } : {}) , ...(maps && loader === 'js' ? { sourcemap: 'external', sourcesContent: false } : {}) }), out = r.code;
-    if (r.map) { const m = join(maps, relative(join(app, 'src'), f) + '.map'); mkdirSync(dirname(m), { recursive: true }); writeFileSync(m, JSON.stringify({ version: 3, mappings: JSON.parse(r.map).mappings })); }
+    if (r.map) { const m = join(maps, relative(join(app, 'src'), f) + '.json'); mkdirSync(dirname(m), { recursive: true }); writeFileSync(m, JSON.stringify({ version: 3, mappings: JSON.parse(r.map).mappings })); }
     before += src.length; after += out.length;
     writeFileSync(f, out);
   }
