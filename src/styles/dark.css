@@ -3696,7 +3696,7 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 /* ---- 0.99.35 ---- */
 .hb-slide::before { background: linear-gradient(180deg, rgba(8,12,30,0), rgba(8,12,30,.78)); } .me6-pen, .me6-pen:active { background: #3B3E44; }
 #page .kl-chip:is(.tn-today, .tn-soon) { background: #FFC21A; color: #5E4A23; } /* ป้ายบนรูปต้องทึบ เดิมใสจนอ่านไม่ออก */
-/* ---- 0.99.50 หน้าแชร์งาน: ฉากเข้มตามสีการ์ด ---- */
+/* ---- 0.99.51 หน้าแชร์งาน: ฉากเข้มตามสีการ์ด ---- */
 .modal:has(.slp) .mhead, .slp-view { background: var(--st-d, #1F2328); } .modal:has(.slp) .mhead .iconbtn { background: rgba(255,255,255,.14); } .slp-paper { box-shadow: 0 18px 40px -10px rgba(0,0,0,.6); }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====

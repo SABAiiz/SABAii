@@ -5,7 +5,7 @@ import { TYPES, dueVerb } from './tasks.js';
 /** 0.99.37 แบบของการ์ด: รูปอยู่บนแล้วจางเป็นสีพื้น · เนื้อหาอยู่ในรูป · สลิปเดิม */
 export const FORMS = { top: 'รูปอยู่บน', full: 'อยู่ในรูป', slip: 'สลิป' };
 export const SPOTS = { low: 'ข้อความด้านล่าง', mid: 'ข้อความตรงกลาง' };
-/** 0.99.50 แบบที่ให้เลือกในหน้าแชร์: ตำแหน่งข้อความรวมเป็นแบบหนึ่งไปเลย (เดิมเป็นปุ่มอีกแถว) */
+/** 0.99.51 แบบที่ให้เลือกในหน้าแชร์: ตำแหน่งข้อความรวมเป็นแบบหนึ่งไปเลย (เดิมเป็นปุ่มอีกแถว) */
 export const LOOKS = [['top', '', 'รูปอยู่บน'], ['full', 'low', 'อยู่ในรูป'], ['full', 'mid', 'กลางรูป'], ['slip', '', 'สลิป']];
 export const MAX_BG = 4;
 /** สีสลิป: [ชื่อ, หัวสลิป, พื้นรอบสลิป, ตัวหนังสือบนหัว, ตัวหนังสือสีนี้บนกระดาษขาว] */
@@ -77,7 +77,7 @@ export function dueParts(t, head = '') {
   return { top: (verb && head.startsWith(verb) ? '' : verb) + 'วัน' + DOW_LONG[d.getDay()], d: String(d.getDate()), month: MONTH_LONG[d.getMonth()], short: `${MONTH_SHORT[d.getMonth()]} ${year.slice(-2)}`, year, time: t.due_time ? t.due_time + ' น.' : '' };
 }
 export const slipType = t => TYPES[t.type] || TYPES.homework;
-/** 0.99.48 คนรับไม่ได้ใช้แอป เห็นรูปเล็ก ๆ ในแชต (เพื่อนเจ้าของ: "คืออะไร") → บรรทัดใหญ่สุดต้องตอบว่านี่คืออะไร แบบที่เพื่อนพูดกัน
+/** 0.99.49 คนรับไม่ได้ใช้แอป เห็นรูปเล็ก ๆ ในแชต (เพื่อนเจ้าของ: "คืออะไร") → บรรทัดใหญ่สุดต้องตอบว่านี่คืออะไร แบบที่เพื่อนพูดกัน
  *  { head: 'สอบอังกฤษ', detail: 'Unit 6' } · ไม่มีวิชาหรือเป็นเตือนความจำ = ชื่องานเป็นบรรทัดใหญ่ · ชื่องานที่ซ้ำกับบรรทัดใหญ่ไม่พูดซ้ำ */
 export function cardHead(t, subject = '') {
   const kind = t.type === 'project' ? 'งานกลุ่ม' : slipType(t), title = String(t.title || '').trim();
