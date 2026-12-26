@@ -1,6 +1,6 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.99.54';
+const CACHE = 'sabaii-v0.99.55';
 const FONTS = 'sabaii-fonts'; // ฟอนต์เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
 // 0.64 ฟอนต์อยู่ในแอปเอง (assets/fonts/ ชื่อไฟล์ไม่ซ้ำตามเนื้อไฟล์) · Anuphan ไทย+ละตินติดตั้งพร้อมแอป (SHELL) · ที่เหลือเก็บเมื่อหน้าใช้จริง
 const FONT_DIR = new URL('./assets/fonts/', self.location.href).href;
@@ -11,7 +11,7 @@ const SHELL = [
   './src/ui/load-art.js', './assets/fonts/anuphan-2sDeZGxYgY7LkLT0mX4Dam--C70lZQ.woff2', './assets/fonts/anuphan-2sDeZGxYgY7LkLT0mWoDam--C70.woff2',
   './src/data/db.js', './src/data/store.js', './src/data/cloud.js', './src/data/profile.js', './src/data/errlog.js', './src/data/sync.js', './src/data/live.js',
   './src/domain/dates.js', './src/domain/remind-parse.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/room-card.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/domain/quick.js', './src/domain/textmerge.js', './src/domain/inklog.js', './src/ui/subject-icon.js',
-  './src/features/shared.js', './src/features/avatar.js', './src/features/slip.js', './src/features/slipdraw.js', './src/features/slipbook.js', './src/domain/slip.js', './src/native.js', './src/features/crop.js', './src/features/pickers.js', './src/features/home.js', './src/features/add.js', './src/features/ai.js', './src/features/tasks.js', './src/features/ads.js', './src/features/notebook.js', './src/features/room.js', './src/features/profile.js', './src/features/study.js', './src/features/chat.js', './src/features/roomtheme.js', './src/features/safety.js', './src/features/sketch.js', './src/features/noteink.js', './src/features/me.js', './src/features/recap.js', './src/features/aim.js',
+  './src/features/shared.js', './src/features/avatar.js', './src/features/slip.js', './src/features/slipdraw.js', './src/features/slipbook.js', './src/features/slippop.js', './src/domain/slip.js', './src/native.js', './src/features/crop.js', './src/features/pickers.js', './src/features/home.js', './src/features/add.js', './src/features/ai.js', './src/features/tasks.js', './src/features/ads.js', './src/features/notebook.js', './src/features/room.js', './src/features/profile.js', './src/features/study.js', './src/features/chat.js', './src/features/roomtheme.js', './src/features/safety.js', './src/features/sketch.js', './src/features/noteink.js', './src/features/me.js', './src/features/recap.js', './src/features/aim.js',
   './src/features/voice.js', './src/features/listen.js', './src/features/images.js', './src/features/camera.js',
   './src/features/account.js', './src/features/login.js', './src/features/notify.js', './src/features/notestyle.js', './src/features/mini.js', './src/features/noteedit.js', './src/features/onboard.js', './src/features/tour.js', './src/features/widget.js',
 ];
@@ -24,6 +24,7 @@ const LAZY = [
   ...['sheet', 'chalk', 'math'].map(n => `./assets/room/${n}.webp`),
   ...['class', 'chalk', 'notes', 'desk', 'board'].map(n => `./assets/klang/cover-${n}.jpg`),
   './assets/card/book-hand.jpg', './assets/card/book-open.jpg',
+  ...['wide', 'tall'].flatMap(k => ['floor.jpg', 'cover.webp', 'paper.webp', 'panel.webp', 'cal.webp'].map(p => `./assets/card/pop-${k}-${p}`)),
 ];
 // 0.70.4 ลายนิ้วมือของแต่ละไฟล์ ('./src/main.js': 'cksum') · scripts/build-site.sh เติมให้ตอนสร้างเว็บ (ในซอร์สว่าง = โหลดทุกไฟล์แบบเดิม)
 //   รุ่นใหม่ขึ้น → ไฟล์ที่ไม่เปลี่ยนคัดลอกจากชุดเก่าในเครื่อง โหลดจากเน็ตเฉพาะไฟล์ที่เปลี่ยนจริง (เดิมโหลดใหม่ ~3 MB ทุกครั้งที่ deploy)

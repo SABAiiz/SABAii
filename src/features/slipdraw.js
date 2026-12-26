@@ -3,6 +3,7 @@
 //   รูปคือพระเอก: ไม่มีกรอบ ไม่มีลาย ไม่มีของตกแต่งที่ไม่ได้บอกอะไร · ตัวอย่างบนจอกับรูปที่ส่งวาดจากตัวเดียวกัน
 import { ic, subjLogo } from '../ui/kit.js';
 import { book, loadBook, bookFonts } from './slipbook.js';
+import { pop, loadPop } from './slippop.js';
 import { STICKERS, STAMPS, W, mix, wrapWords, wordsOf, glue } from '../domain/slip.js';
 
 const EDGE = 60, X = 116, IW = W - X * 2, INK = '#0B1B4D', SOFT = '#56627E', LINE = '#CBD3E2', PALE = '#F1F4F9';
@@ -193,9 +194,9 @@ function full(c, m, img) {
 }
 
 /** m = ข้อมูลงาน + look + colors · img = รูปของการ์ด (null = ไม่มี) → { H, spots, draw(k) } */
-export function layoutCard(c, m, img = null) { const got = m.look.f === 'book' ? book(c, m, img) : m.look.f === 'slip' ? slip(c, m) : m.look.f === 'full' ? full(c, m, img) : top(c, m, img); return { ...got, draw(k) { k.textBaseline = 'alphabetic'; k.imageSmoothingQuality = 'high'; got.draw(k); } }; }
+export function layoutCard(c, m, img = null) { const got = m.look.f === 'pop' ? pop(c, m, img) : m.look.f === 'book' ? book(c, m, img) : m.look.f === 'slip' ? slip(c, m) : m.look.f === 'full' ? full(c, m, img) : top(c, m, img); return { ...got, draw(k) { k.textBaseline = 'alphabetic'; k.imageSmoothingQuality = 'high'; got.draw(k); } }; }
 /** โหลดฟอนต์ก่อนวาด (ผืนผ้าใบไม่รอฟอนต์เอง) */
 export function cardFonts(m) {
   const all = [m.title, m.subject, m.type, m.due.day, m.text, m.msg, m.to, m.from, m.place].join(' ') + ' กA1ส่งวันวิชาจากถึง';
-  return Promise.all([loadLogo(), ...[400, 500, 600, 700].map(w => document.fonts?.load(`${w} 40px Anuphan`, all)).concat(m.look.f === 'book' ? [loadBook(m.look.at), bookFonts(all + m.head + m.when)] : m.look.f === 'slip' && m.msg ? document.fonts?.load('600 46px Mali', m.msg) : [])]).catch(() => {});
+  return Promise.all([loadLogo(), ...[400, 500, 600, 700].map(w => document.fonts?.load(`${w} 40px Anuphan`, all)).concat(m.look.f === 'pop' ? [loadPop()] : m.look.f === 'book' ? [loadBook(m.look.at), bookFonts(all + m.head + m.when)] : m.look.f === 'slip' && m.msg ? document.fonts?.load('600 46px Mali', m.msg) : [])]).catch(() => {});
 }

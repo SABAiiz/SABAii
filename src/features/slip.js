@@ -108,7 +108,7 @@ export function openSlip(id) {
 
   const chip = (label, on, fn) => h('button.qchip', { type: 'button', 'aria-pressed': String(on), onclick: fn }, label);
   const pens = () => h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'สีปากกา' }, Object.entries(PENS).map(([k, [n, c]]) => h('button.slp-c', { type: 'button', 'aria-label': n, title: n, 'aria-pressed': String(penOf(look.c) === PENS[k]), style: { background: c }, onclick: () => { look.c = k; paint(); controls(); } })));
-  const swatches = () => h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'สีการ์ด' }, [...(look.f === 'slip' ? [] : ['photo']), ...Object.keys(COLORS)].map(k => { const auto = k === 'photo', [n, main] = colorsOf({ ...look, c: k }, fades.get(bgKey())), on = look.c === k || (look.f === 'slip' && look.c === 'photo' && k === 'blue');
+  const swatches = () => h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'สีการ์ด' }, [...(['slip', 'pop'].includes(look.f) ? [] : ['photo']), ...Object.keys(COLORS)].map(k => { const auto = k === 'photo', [n, main] = colorsOf({ ...look, c: k }, fades.get(bgKey())), on = look.c === k || (['slip', 'pop'].includes(look.f) && look.c === 'photo' && k === 'blue');
     return h('button.slp-c' + (auto ? '.pc' : k === 'white' ? '.wh' : ''), { type: 'button', 'aria-label': auto ? 'สีตามรูป' : n, title: auto ? 'สีตามรูป' : n, 'aria-pressed': String(on), style: { background: main }, onclick: () => { look.c = k; paint(); controls(); }, html: auto ? ic('img') : '' }); }));
   /** ตัวอย่างเล็กของแต่ละแบบ: งานจริง รูปจริง (ตัดรายละเอียดออก จะได้เห็นทั้งใบ) */
   async function thumb(c, f, at) {
