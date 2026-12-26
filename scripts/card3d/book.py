@@ -1,13 +1,12 @@
-# สมุด 3 มิติของการ์ดแบบป๊อปอัป (0.99.59) · รันเมื่อจะปรับโมเดลเท่านั้น แอปใช้แค่รูปใน assets/card/
-#   pip install bpy==4.5.18 (Python 3.11) numpy pillow
-#   python book.py -- wide wide 160 100 && python layers.py wide ../../assets/card/pop-wide   (แผ่นแนวตั้ง: tall tall)
-#   พิกัดแผ่นกับปฏิทินอยู่ใน wide.json / tall.json → ใส่ใน SCENES ของ src/features/slippop.js
+# สมุด 3 มิติของการ์ดแบบป๊อปอัป (0.99.55 · ฉากใหม่ 0.99.60) · รันเมื่อจะปรับโมเดลเท่านั้น แอปใช้แค่รูปใน assets/card/
+#   pip install bpy==4.5.18 (Python 3.11) numpy pillow · for k in base occ p0 p1 p2: python book.py -- $k $k 96 100 · แล้ว python layers.py ./ ../../assets/card/pop
+#   base = สมุดเปล่า · occ = ส่วนที่หน้าสมุดบังรูป · p0 p1 p2 = เงาของรูปแนวนอน จัตุรัส แนวตั้ง · ตัวรูปแอปวาดเอง ไม่มีกรอบ
 import bpy, math, json, sys
 from mathutils import Vector, Matrix
 from bpy_extras.object_utils import world_to_camera_view as w2c
-A=sys.argv[sys.argv.index('--')+1:]; OUT,KIND,SAMPLES,SCALE=A[0],A[1],int(A[2]),int(A[3]); CAL=True; TALL=KIND=='tall'
+A=sys.argv[sys.argv.index('--')+1:]; OUT,KIND,SAMPLES,SCALE=A[0],A[1],int(A[2]),int(A[3]); CAL=True; UP=250; PAN={'occ':(4.9,3.9),'p0':(3.58,2.56),'p1':(3.03,3.03),'p2':(2.34,3.44)}.get(KIND)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
-RX,RY=1080,1250 if TALL else 1000
+RX,RY=1080,1000+UP
 def mat(name,col,rough=.55,**k):
     m=bpy.data.materials.new(name); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(*col,1); b.inputs['Roughness'].default_value=rough
     b.inputs['Specular IOR Level'].default_value=k.get('spec',.3); m['id']=k.get('id','w'); return m
@@ -76,7 +75,8 @@ cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); S.collection.ob
 rot=Matrix.Rotation(math.pi/2-EL,4,'X')
 def face(o,x,y,z,h): # ขอบล่างอยู่ที่ (x,y,z) หันหน้าหากล้องพอดี → ในภาพเป็นสี่เหลี่ยมตรง
     o.matrix_world=Matrix.Translation(Vector((x,y,z))+Vector((0,math.sin(EL),math.cos(EL)))*(h/2))@rot
-BW,BH=(2.46,3.2) if TALL else (3.36,2.42); pan=rrect(BW,BH,.05,.13,boardp,.012); face(pan,0,.30,.22,BH)
+BW,BH=PAN or (1,1); pan=rrect(BW,BH,.05,.13*min(BW,BH),boardp,.012) if PAN else None
+if PAN: face(pan,0,.30,.25,BH)
 CW,CH=.98,1.02
 if CAL:
     cb=rrect(CW,CH,.13,.1,boardc,.018); face(cb,1.38,-.62,.33,CH); hd=rrect(CW+.006,.27,.137,.085,head,.018); hd.matrix_world=cb.matrix_world@Matrix.Translation((0,CH/2-.135+.003,.001))
@@ -98,10 +98,11 @@ def area(loc,size,pw,col=(1,1,1)):
 area((-5,-3.2,8.5),2.6,470,(1,.985,.96)); area((6,-6,5),6,60,(.93,.96,1))
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.95,.97,1,1); w.node_tree.nodes['Background'].inputs[1].default_value=.40
 S.render.engine='CYCLES'; S.cycles.device='CPU'; S.cycles.samples=SAMPLES; S.cycles.use_denoising=True; S.cycles.max_bounces=6; S.render.resolution_x=RX; S.render.resolution_y=RY; S.render.resolution_percentage=SCALE; S.view_settings.view_transform='Standard'; S.render.image_settings.file_format='PNG'; S.render.image_settings.color_depth='8'
-S.render.filepath=OUT+'.png'; bpy.ops.render.render(write_still=True)
+S.render.filepath=OUT+'.png'
+if KIND!='occ': bpy.ops.render.render(write_still=True)
 def box(o,w,h):
     q=[w2c(S,co,o.matrix_world@Vector((x*w/2,y*h/2,.03))) for x in(-1,1) for y in(-1,1)]; return [round(min(p.x for p in q)*RX,1),round((1-max(p.y for p in q))*RY,1),round(max(p.x for p in q)*RX,1),round((1-min(p.y for p in q))*RY,1)]
-json.dump({'size':[RX,RY],'panel':box(pan,BW,BH),'cal':box(cb,CW,CH) if CAL else None},open(OUT+'.json','w'))
+json.dump({'size':[RX,RY],'panel':box(pan,BW,BH) if PAN else None,'cal':box(cb,CW,CH) if CAL else None},open(OUT+'.json','w'))
 # หน้ากาก: แดง = ของสีจริง เขียว = ส่วนที่ย้อมสี
 for m in bpy.data.materials:
     if not m.use_nodes: continue

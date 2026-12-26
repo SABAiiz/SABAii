@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLORS, STICKERS, STAMPS, W, MAX_ST, cleanLook, lookFor, keepLook, slipDue, wrapWords, FORMS, colorsOf, fadeColor, dueParts, cardHead, dueLine, timePlace, glue, stageOf, LOOKS, SPOTS, contrast, wordsOf, PENS, penOf, coverOf } from '../src/domain/slip.js';
+import { COLORS, STICKERS, STAMPS, W, MAX_ST, cleanLook, lookFor, keepLook, slipDue, wrapWords, FORMS, colorsOf, fadeColor, dueParts, cardHead, dueLine, timePlace, glue, stageOf, LOOKS, SPOTS, contrast, wordsOf, PENS, penOf, coverOf, noteLines } from '../src/domain/slip.js';
 
 const len = s => [...s].length;
 const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
@@ -93,4 +93,11 @@ test('0.99.58 สมุด: รู้ว่าคำไหนห้ามขา�
 test('0.99.59 ป๊อปอัป: ทุกสีตัวหนังสืออ่านออกบนพื้น และปกสมุดไม่กลืนพื้น', () => {
   for (const c of Object.keys(COLORS)) { const [bg, cover] = coverOf(c), on = colorsOf(cleanLook({ f: 'pop', c }))[3]; assert.ok(contrast(bg, on) >= 4.5, `${c} ตัวหนังสือ ${contrast(bg, on)}`); assert.ok(contrast(bg, cover) > 1.6, `${c} ปก ${contrast(bg, cover)}`); }
   assert.equal(coverOf('photo'), coverOf('blue')); assert.equal(colorsOf(cleanLook({ f: 'pop' }), '#222222'), COLORS.blue);
+});
+
+test('0.99.60 รายละเอียดบนกระดาษ: แยกเลขข้อกับขีด ไม่ตัดเลขบทหรือเวลา', () => {
+  const at = s => noteLines(s).map(l => [l.mark, l.text]);
+  assert.deepEqual(at('หัวข้อ\n1. เซลล์\n2) หายใจ\n- ดินสอ\n•ยางลบ\nก. ข้อย่อย'), [['', 'หัวข้อ'], ['1', 'เซลล์'], ['2', 'หายใจ'], ['•', 'ดินสอ'], ['•', 'ยางลบ'], ['ก', 'ข้อย่อย']]);
+  assert.deepEqual(at('4.3 ข้อ 1-10\n10.30 น.\nม.3 ห้อง 2\n-5 องศา\n---\n1.'), [['', '4.3 ข้อ 1-10'], ['', '10.30 น.'], ['', 'ม.3 ห้อง 2'], ['', '-5 องศา'], ['', '---'], ['', '1.']]);
+  assert.deepEqual(at('ก\n\n\n\nข'), [['', 'ก'], ['', ''], ['', 'ข']]); assert.deepEqual(at(''), [['', '']]);
 });
