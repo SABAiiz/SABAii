@@ -15,8 +15,8 @@ def srgb(h): return tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 if int(h[i:i+
 paper=mat('paper',(.9,.9,.89),.8); edge=mat('edge',(.86,.86,.85),.9); cover=mat('cover',(.86,.86,.86),.42,id='c',spec=.45); floor=mat('floor',(.84,.84,.84),.9,id='f',spec=0); board=mat('board',(.93,.93,.92),.7); head=mat('head',(.86,.86,.86),.45,id='c')
 metal=mat('metal',(.75,.76,.78),.25); metal.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=1
 boardp=mat('boardp',(.93,.93,.92),.7,id='p'); boardc=mat('boardc',(.93,.93,.92),.7,id='k'); metalc=mat('metalc',(.75,.76,.78),.25,id='k'); metalc.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=1
-# เนื้อกระดาษ (0.99.63): ขาวอุ่น มีเส้นใย ฝ้าจาง ๆ ผิวสาก · เส้นบรรทัดหมึกไม่เท่ากันทั้งเส้น · ขอบเล่มเป็นแผ่น ๆ หนาบางไม่เท่ากัน
-SHEET=(.945,.93,.89)
+# หน้ากระดาษ (0.99.63): ขาวอุ่น เนื้อเนียนมีเส้นใยจาง ๆ · เส้นบาง ห่าง เว้นขอบรอบหน้า ไม่มีเส้นแดง · ขอบเล่มเป็นแผ่น ๆ หนาบางไม่เท่ากัน
+SHEET=(.975,.94,.885)
 def kit(m):
     t=m.node_tree; N=t.nodes; L=t.links; g=N.new('ShaderNodeNewGeometry'); s=N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'],s.inputs[0])
     def ma(op,a,b_=0,c=None):
@@ -52,16 +52,18 @@ def grain(m,col,amt=1):
     h=ma('ADD',ma('MULTIPLY',tooth,.0068),ma('MULTIPLY',cloud,.055)); u=N.new('ShaderNodeBump'); u.inputs['Strength'].default_value=.55*amt; u.inputs['Distance'].default_value=1; L.new(h,u.inputs['Height']); L.new(u.outputs[0],b.inputs['Normal'])
     L.new(c,b.inputs['Base Color']); return c,k
 def ruled(m):
-    c,(N,L,s,ma,noise,ramp,mix,b)=grain(m,SHEET); ink=ramp(noise(48,3),.28,.60,.62,.95); fade=ramp(noise(3.2,1),.3,.7,.72,1); ink=ma('MULTIPLY',ink,fade)
-    soft=lambda d,w:ramp(d,w*.45,w*1.45,1,0) # ขอบเส้นซึมนิด ๆ
-    line=ma('MULTIPLY',soft(ma('ABSOLUTE',ma('SUBTRACT',ma('FLOORED_MODULO',s.outputs['Y'],.2),.1)),.0075),ma('LESS_THAN',s.outputs['Y'],1.12))
-    c=mix(c,ma('MULTIPLY',line,ink),srgb('#8FB0DC')); mar=ma('ADD',soft(ma('ABSOLUTE',ma('SUBTRACT',s.outputs['X'],.42)),.0068),soft(ma('ABSOLUTE',ma('ADD',s.outputs['X'],1.72)),.0068)); L.new(mix(c,ma('MULTIPLY',mar,ink),srgb('#E58A92')),b.inputs['Base Color'])
+    """เส้นบาง ๆ ห่าง ๆ เว้นขอบรอบหน้า ไม่มีเส้นแดง"""
+    c,(N,L,s,ma,noise,ramp,mix,b)=grain(m,SHEET,.6); X=ma('ABSOLUTE',s.outputs['X']); Y=s.outputs['Y']
+    near=lambda v,st,off:ma('ABSOLUTE',ma('SUBTRACT',ma('FLOORED_MODULO',ma('ADD',v,off),st),st/2))
+    soft=lambda d,w:ramp(d,w*.5,w*1.4,1,0); within=lambda v,lo,hi:ma('MULTIPLY',ma('GREATER_THAN',v,lo),ma('LESS_THAN',v,hi))
+    k=ma('MULTIPLY',soft(near(Y,.25,.02),.0062),within(X,.34,1.92)); k=ma('MULTIPLY',k,within(Y,-1.2,1.15))
+    L.new(mix(c,ma('MULTIPLY',k,.95),srgb('#A3BADC')),b.inputs['Base Color'])
 ruled(paper)
-for m in(board,boardp,boardc): grain(m,(.94,.93,.905),.35)
+for m in(board,boardp,boardc): grain(m,(.955,.94,.90),.25)
 def stripes(m):
     N,L,s,ma,noise,ramp,mix,b=kit(m)
-    thin=ramp(noise(1,2,(.5,.5,150)),.36,.60); fat=ramp(noise(1,1,(.35,.35,38)),.34,.56,.55,1) # แผ่นบาง ๆ + ปึกที่เผยอ
-    v=ma('MULTIPLY',thin,fat); L.new(mix((.50,.475,.43),v,(.93,.91,.865)),b.inputs['Base Color'])
+    thin=ramp(noise(1,2,(.3,.3,170)),.34,.56,.35,1); fat=ramp(noise(1,1,(.35,.35,38)),.30,.55,.8,1) # แผ่นบาง ๆ + ปึกที่เผยอ
+    v=ma('MULTIPLY',thin,fat); L.new(mix((.58,.52,.43),v,(.955,.92,.86)),b.inputs['Base Color'])
 stripes(edge)
 PW,PD,T=2.12,2.75,.24
 def prof(x,lift=0): return .075+T*(1-math.exp(-x/.10))*(1+.42*math.exp(-((x-.42)/.62)**2))+lift*max(0,x/PW)**3

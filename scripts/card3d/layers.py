@@ -13,7 +13,7 @@ def clean(col,a): # ขอบ: ใช้สีข้างในของชิ�
             for dx in(-1,0,1): r=np.roll(ok,(dy,dx),(0,1)); acc+=np.roll(c,(dy,dx),(0,1))*r[...,None]; cnt+=r
         new=(~ok)&(cnt>0); c[new]=(acc[new]/cnt[new][:,None]); ok=ok|new
     return c
-tone=lambda c:np.clip(c*1.075,0,.985)
+tone=lambda c:np.clip(np.clip(c,0,1)**.86*1.05,0,.99) # ยกเงาบนกระดาษให้ใส ไม่หม่น
 def save(col,a,name,q): im=np.dstack([np.clip(col,0,1),np.clip(a,0,1)]); Image.fromarray((im*255+.5).astype('uint8'),'RGBA').save(f'{out}-{name}.webp',quality=q,alpha_quality=90,method=6)
 g=s.mean(2); floor=(W+C+K)<.01
 wa=np.clip(W+K,0,1); save(tone(clean(s,wa)),wa,'paper',95)
