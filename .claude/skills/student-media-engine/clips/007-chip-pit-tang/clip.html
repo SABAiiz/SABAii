@@ -1,0 +1,122 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/collage.css">
+<style>
+.band > span { background: var(--b); padding: .06em .22em 0; }
+.sub { position: absolute; left: 60px; width: 900px; top: 1490px; text-align: center; z-index: 55; font: 700 56px/1.35 Anuphan; color: #fff; } .sub span { background: rgba(5,8,20,.86); padding: .1em .4em .14em; border-radius: 16px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.seat { position: absolute; width: 138px; } .seat svg { display: block; width: 100%; }
+.stamp { position: absolute; color: #E5261F; border: 22px solid #E5261F; border-radius: 40px; font: 900 210px/1.2 Kanit; padding: 4px 44px 34px; background: rgba(255,246,228,.94); white-space: nowrap; z-index: 9; }
+.tiny { position: absolute; font: 600 36px/1 Anuphan; z-index: 9; white-space: nowrap; }
+.th { position: absolute; background: #fff; border-radius: 60px; padding: 26px 40px 30px; z-index: 8; font: 900 84px/1.15 Kanit; color: #0A1128; white-space: nowrap; box-shadow: 0 18px 40px rgba(5,10,30,.3); transform-origin: 20% 120%; } .th img { display: block; width: 190px; } .th::before, .th::after { content: ''; position: absolute; background: #fff; border-radius: 50%; } .th::before { width: 46px; height: 46px; bottom: -58px; left: 60px; } .th::after { width: 26px; height: 26px; bottom: -96px; left: 40px; }
+.beam { position: absolute; left: 510px; top: -40px; width: 0; height: 1900px; z-index: 2; } .beam i { position: absolute; left: -520px; top: 0; width: 1040px; height: 100%; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); background: linear-gradient(rgba(255,240,180,.95), rgba(255,226,120,.35)); }
+.dark { position: absolute; inset: 0; z-index: 1; background: #05081A; }
+.sim { position: absolute; right: 130px; top: 112px; z-index: 9; font: 600 34px/1 Anuphan; color: #fff; background: rgba(5,8,20,.6); padding: 9px 16px; border-radius: 10px; }
+.bar { position: absolute; left: 90px; top: 760px; width: 840px; height: 230px; border: 16px solid #fff; border-radius: 44px; padding: 18px; } .bar i { display: block; height: 100%; border-radius: 16px; }
+</style><body><div id="v"></div>
+<script type="module">
+import * as C from '/engine/collage.js';
+import { v, VEND } from './voice-map.js';
+const { scene, txt, vid, settle, sticker, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, CUES, addCue } = C;
+const band = (e, b) => { e.classList.add('band'); e.style.setProperty('--b', b); return e; };
+const INK = '#0A1128', PAPER = '#EDF1F8', BLUE = '#0A6CF1', YEL = '#FFD23F', PINK = '#F27C9B', DG = 'rgba(10,17,40,.2)', cue = (s, ...t) => t.forEach(t => addCue(t, s));
+const SUB = [], FACE = 'img/tee-face.webp', BLANK = 'img/tee-blank.webp';
+// เสื้อแกว่งเหมือนแขวนอยู่
+const tee = (S, x, y, w, { at = S.a, z = 4, src = FACE, amp = 3, f } = {}) => { const e = el('st', S.cam, `<img src="${src}" style="width:${w}px;display:block">`); Object.assign(e.style, { left: x + 'px', top: y + 'px', zIndex: z, transformOrigin: '50% 0' }); S.on(t => { if (show(e, t >= at)) e.style.transform = f ? f(t) : `rotate(${amp * Math.sin((t - at) * 3.2 + 1)}deg)`; }); return e; };
+
+
+const think = (S, html, x, y, at, end = S.b) => { const e = el('th', S.cam, html); e.style.left = x + 'px'; e.style.top = y + 'px'; cue('pop', at); S.on(t => { if (show(e, t >= at && t < end)) e.style.transform = `scale(${pop(prog(t, at, .3))}) rotate(${1.5 * Math.sin(t * 4)}deg)`; }); };
+const dark = (S, o) => { const e = el('dark', S.cam); S.on(t => { e.style.opacity = typeof o === 'function' ? o(t) : o; }); };
+const beam = (S, on, off = 99) => { const e = el('beam', S.cam, '<i></i>'); S.on(t => { if (show(e, t >= on && t < off)) e.style.opacity = t < on + .16 && Math.floor((t - on) * 30) % 2 ? .25 : 1; }); };
+const DN = 77, HERO = 'img/hero.webp', RED = '#E5261F', GRN = '#16A36A';
+// น้องชิป (วาดเอง) อารมณ์: sad / ok
+const chip = (mood = 'sad', c = mood === 'ok' ? GRN : '#33406b') => { let p = ''; for (let i = 0; i < 5; i++) { const k = 62 + i * 38; p += `<rect x="${k}" y="6" width="20" height="40"/><rect x="${k}" y="254" width="20" height="40"/><rect x="6" y="${k}" width="40" height="20"/><rect x="254" y="${k}" width="40" height="20"/>`; }
+  const f = mood === 'ok' ? '<path d="M104 172Q150 222 196 172" stroke-width="13"/><circle cx="112" cy="130" r="11" fill="#fff"/><circle cx="188" cy="130" r="11" fill="#fff"/>' : '<path d="M108 204Q150 162 192 204" stroke-width="13"/><path d="M98 118L126 146M126 118L98 146M174 118L202 146M202 118L174 146" stroke-width="12"/>';
+  return `<svg viewBox="0 0 300 300" style="display:block;width:100%"><g fill="#c9a23a">${p}</g><rect x="36" y="36" width="228" height="228" rx="30" fill="${c}" stroke="#fff" stroke-width="10"/><g fill="none" stroke="#fff" stroke-linecap="round">${f}</g></svg>`; };
+const pad = '<svg viewBox="0 0 420 260" style="display:block;width:100%"><path d="M95 40H325C395 40 420 150 400 215C385 255 335 240 305 185H115C85 240 35 255 20 215C0 150 25 40 95 40Z" fill="#fff" stroke="#0A1128" stroke-width="12"/><path d="M110 85V145M80 115H140" stroke="#0A1128" stroke-width="24" stroke-linecap="round"/><circle cx="290" cy="138" r="17" fill="#E5261F"/><circle cx="330" cy="98" r="17" fill="#0A6CF1"/><circle cx="182" cy="112" r="10" fill="#0A1128"/><circle cx="222" cy="112" r="10" fill="#0A1128"/></svg>';
+const put = (S, html, x, y, w, { at = S.a, end = S.b, z = 6, f, snd = 'pop', rot = 0 } = {}) => { const e = el('st', S.cam, html); Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', zIndex: z, transformOrigin: '50% 50%' }); if (snd) cue(snd, at); S.on(t => { if (show(e, t >= at && t < end)) e.style.transform = f ? f(t) : `scale(${pop(prog(t, at, .3))}) rotate(${rot + 3 * Math.sin((t - at) * 4)}deg)`; }); return e; };
+const hero = (S, x, y, w, { at = S.a, end = S.b, z = 4, from = [0, 0] } = {}) => put(S, `<img src="${HERO}" style="width:100%;display:block">`, x, y, w, { at, end, z, snd: 0, f: t => { const p = 1 - out(prog(t, at, .3)); return `translate(${from[0] * p}px,${from[1] * p}px) rotate(${1.1 * Math.sin((t - at) * 3)}deg)`; } });
+const say = (S, html, x, y, at, { end = S.b, tail = 0 } = {}) => { const e = el('th', S.cam, html); e.style.left = x + 'px'; e.style.top = y + 'px'; cue('msg', at); S.on(t => { if (show(e, t >= at && t < end)) e.style.transform = `scale(${pop(prog(t, at, .3))}) rotate(${Math.sin(t * 4)}deg)`; }); };
+const sim = S => { el('sim', S.cam, 'ภาพจำลอง'); };
+const cutx = (S, x, y, w, at) => put(S, `<svg viewBox="0 0 300 300" style="display:block;width:100%"><path d="M40 40L260 260M260 40L40 260" stroke="${RED}" stroke-width="44" stroke-linecap="round"/></svg>`, x, y, w, { at, z: 8, snd: 'slam', f: t => { const [a, b] = shake(t, at + .1, 14); return `translate(${a}px,${b}px) scale(${mix(2, 1, out(prog(t, at, .16)))})`; } });
+
+const A = 0, A2 = v(3.18) - .1, B = v(5.63) - .1, C1 = v(8.4) - .1, D = v(12.01) - .08, D2 = v(14.21) - .08, E = v(15.82) - .1, E2 = v(18.03) - .08, F = v(20.62) - .1, G = v(25.45) - .1, H = v(27.78) - .1, I = v(29.39) - .06, J = v(30.82) - .1, J2 = v(32.63) - .08, K = v(34.95) - .12, K2 = v(36.6) - .04, L = v(37.73) - .12, M = v(39.58) - .1, M2 = v(41.35) - .08, NN = v(43.37) - .1, O = v(45.25) - .12, P = v(48.07) - .08, Q = v(49.45) - .1, R = v(51.14) - .12, R2 = v(52.6) - .08;
+
+// 1 · รับงานมาแล้วทำไม่สำเร็จ
+scene(A, A2, YEL, S => {
+  hero(S, 100, 530, 910);
+  put(S, chip('sad'), 80, 960, 400, { at: 0, snd: 0, z: 6, f: t => `rotate(${-8 + 4 * Math.sin(t * 5)}deg) translateY(${8 * Math.sin(t * 7)}px)` }); cutx(S, 80, 960, 400, v(2.0));
+  txt(S, 's', 'ถ้าคุณรับงานเขามา แล้ว', 64, 130, { size: 74, c: INK, how: 'cut', snd: 0, z: 7 }); band(txt(S, 'k', 'ทำไม่สำเร็จ', 60, 225, { w: 800, how: 'cut', snd: 0, z: 7 }), INK);
+}, { grid: DG });
+flash(A2);
+scene(A2, B, INK, S => { vid(S, 'down', DN, { zoom: [1.05, 1.16] }); band(txt(S, 's', 'กล้าไปขอเงินเขา', 60, 1010, { size: 92, how: 'cut', z: 6, snd: 0 }), INK); band(txt(S, 'k', 'ต่อไหม?', 60, 1150, { w: 700, at: v(4.4), c: INK, z: 6, rot: -3 }), YEL); }, { grid: 0 });
+// 2 · บริษัทเล็ก ๆ รับจ้างทำชิป
+flash(B, '#fff', .1);
+scene(B, C1, INK, S => { vid(S, 'work', 105, { zoom: [1.02, 1.12] }); sim(S); band(txt(S, 'k', 'บริษัทชิปเล็ก ๆ', 60, 1080, { w: 860, at: v(5.95), c: INK, z: 6, rot: -2 }), '#fff'); band(txt(S, 's', 'เคยทำแบบนั้น', 60, 1290, { size: 80, at: v(6.95), how: 'cut', z: 6 }), INK); }, { grid: 0 });
+pixels(C1, [BLUE, INK, '#fff'], 5);
+scene(C1, D, PAPER, S => {
+  txt(S, 's', 'รับจ้างทำชิป', 64, 150, { size: 92, c: INK, how: 'up', z: 6 }); txt(S, 'k', 'ให้เครื่องเกม', 60, 270, { w: 880, c: BLUE, at: v(10.3), z: 6 }); band(txt(S, 'k', 'ของ SEGA', 60, 500, { size: 130, at: v(11.0), z: 6, how: 'cut', snd: 'hit' }), INK);
+  put(S, pad, 150, 930, 740, { at: v(10.3), z: 3 }); put(S, chip('ok', BLUE), 340, 700, 340, { at: v(9.6), z: 5, f: t => { const p = inOut(prog(t, v(10.5), .45)); return `translateY(${mix(0, 230, p)}px) scale(${pop(prog(t, v(9.6), .3)) * mix(1, .5, p)}) rotate(${4 * Math.sin(t * 5)}deg)`; } });
+}, { grid: DG, push: .03 });
+// 3 · ผิดทาง เงินใกล้หมด
+flash(D);
+scene(D, D2, INK, S => { vid(S, 'down', DN, { zoom: [1.05, 1.15] }); sim(S); band(txt(S, 's', 'แต่ดันเลือกเทคโนโลยี', 60, 990, { size: 78, how: 'cut', z: 6, snd: 0 }), INK); band(txt(S, 'k', 'ผิดทาง', 60, 1110, { w: 700, at: v(13.55), z: 6, rot: -3 }), RED); }, { grid: 0 });
+scene(D2, E, INK, S => {
+  txt(S, 's', 'แล้วเงินก็', 64, 200, { size: 92, how: 'cut', z: 6, snd: 0 }); txt(S, 'k', 'ใกล้หมด', 60, 320, { w: 860, c: YEL, at: v(15.05), z: 6 });
+  const e = el('bar', S.cam, '<i></i>'), i = e.firstChild; S.on(t => { const p = inOut(prog(t, D2, .85)); i.style.width = mix(100, 7, p) + '%'; i.style.background = p > .6 ? RED : YEL; e.style.transform = p > .9 ? `translateX(${8 * Math.sin(t * 60)}px)` : ''; }); cue('tick', D2 + .15, D2 + .3, D2 + .45, D2 + .6);
+  put(S, chip('sad'), 350, 1070, 330, { at: D2, snd: 0 });
+}, { grid: 0 });
+// 4 · บอกตรง ๆ
+flash(E, '#fff', .1);
+scene(E, F, INK, S => { vid(S, 'two', 105, { zoom: [1.04, 1.16] }); sim(S);
+  band(txt(S, 's', 'เขาไปบอก SEGA', 60, 1080, { size: 84, how: 'cut', z: 6, end: E2, snd: 0 }), INK); band(txt(S, 'k', 'ตรง ๆ', 60, 1200, { w: 520, at: v(17.2), end: E2, c: INK, z: 6 }), YEL);
+  say(S, 'ของที่สัญญาไว้…', 90, 175, E2); band(txt(S, 'k', 'ใช้ไม่ได้ครับ', 60, 1170, { w: 860, at: v(19.45), z: 7, rot: -2 }), RED); }, { grid: 0 });
+// 5 · ขอ 5 ล้าน
+pixels(F, [YEL, INK, '#fff'], 7);
+scene(F, G, BLUE, S => {
+  hero(S, 130, 765, 760, { from: [0, 400] });
+  const T5 = v(22.3), T6 = v(23.47); txt(S, 's', 'แล้วขอว่า เงินที่เหลือ', 64, 140, { size: 78, how: 'cut', z: 6, end: T6, snd: 0 });
+  const n = txt(S, 'n', '$5,000,000', 60, 250, { w: 880, c: YEL, at: T5, z: 6 }), h = n.querySelector('span') || n;
+  band(txt(S, 'k', 'เปลี่ยนมาลงทุน', 60, 480, { w: 780, c: INK, at: T6, z: 7, rot: -2 }), '#fff'); band(txt(S, 's', 'กับผมได้ไหม?', 60, 640, { size: 84, at: v(24.45), how: 'cut', z: 7 }), INK);
+}, { push: .03 });
+// 6 · ความเสี่ยง
+flash(G);
+scene(G, H, INK, S => { vid(S, 'think', 105, { zoom: [1.12, 1.24] }); sim(S); band(txt(S, 's', 'แต่เงินนี้', 60, 1050, { size: 88, how: 'cut', z: 6, snd: 0 }), INK); band(txt(S, 'k', 'อาจหายหมด', 60, 1180, { w: 860, at: v(26.4), z: 6, rot: -2 }), RED); }, { grid: 0 });
+scene(H, I, INK, S => { vid(S, 'paper', 105, { br: .8, zoom: [1.2, 1.34] }); sim(S); think(S, 'บ้าไปแล้ว?', 330, 170, v(28.35)); }, { grid: 0 });
+flash(I);
+scene(I, J, INK, S => { vid(S, 'smile', 90, { zoom: [1.2, 1.3] }); sim(S); band(txt(S, 's', 'แต่ SEGA', 60, 1010, { size: 100, how: 'cut', z: 6, snd: 0 }), INK); band(txt(S, 'k', 'ให้!', 60, 1150, { size: 270, at: v(30.1), c: INK, z: 6, rot: -4 }), YEL); }, { grid: 0 });
+cue('boom', v(30.1));
+// 7 · ชิปตัวใหม่
+flash(J, '#fff', .1);
+scene(J, J2, INK, S => { vid(S, 'board', 115, { rate: 1.3, zoom: [1.02, 1.1] }); sim(S); put(S, chip('ok'), 330, 640, 360, { at: v(31.9) }); band(txt(S, 'k', 'ชิปตัวใหม่', 60, 1110, { w: 800, at: v(31.9), c: INK, z: 7, rot: -2 }), '#fff'); }, { grid: 0 });
+pixels(J2, [GRN, INK, YEL], 11);
+scene(J2, K, INK, S => {
+  for (let i = 0; i < 28; i++) put(S, chip('ok'), 70 + i % 4 * 222, 690 + (i / 4 | 0) * 215, 200, { at: J2 + .06 + i * .04, z: 2, snd: i % 5 ? 0 : 'tick' });
+  txt(S, 's', 'ขายได้ราว', 64, 120, { size: 78, how: 'cut', z: 6, snd: 0 }); band(txt(S, 'k', '1 ล้านตัว', 60, 215, { w: 840, at: v(33.6), c: INK, z: 7 }), YEL); band(txt(S, 'k', 'ใน 4 เดือน', 60, 490, { size: 120, at: v(34.2), z: 7, how: 'cut', snd: 'hit' }), BLUE);
+}, { grid: 0 });
+// 8 · เฉลยชื่อ
+scene(K, L, '#05081A', S => { beam(S, K2); txt(S, 's', 'บริษัทนั้นชื่อ…', 64, 260, { size: 96, how: 'cut', z: 8, end: K2, snd: 0 }); put(S, chip('ok'), 300, 720, 420, { at: K, snd: 0, f: t => `scale(${t < K2 ? 1 : 1 + .16 * Math.exp(-(t - K2) * 6)}) rotate(${3 * Math.sin(t * 3)}deg)` }); const s = el('dark', S.cam); s.style.zIndex = 7; S.on(t => { s.style.opacity = t < K2 ? .8 : 0; });
+  band(txt(S, 'k', 'NVIDIA', 60, 230, { w: 880, at: K2, z: 8, c: INK }), YEL); cue('boom', K2); band(txt(S, 's', 'วันนี้ เป็นหนึ่งในบริษัท<br>ที่มูลค่าสูงที่สุดในโลก', 60, 1190, { size: 70, at: K2 + .35, how: 'cut', z: 8 }), INK); }, { grid: 0 });
+// 9 · ทำไมถึงยอม
+flash(L);
+scene(L, M, INK, S => { vid(S, 'think', 105, { zoom: [1.3, 1.4] }); sim(S); band(txt(S, 'k', 'ทำไม', 60, 990, { size: 180, how: 'cut', c: INK, z: 6, snd: 'hit' }), '#fff'); band(txt(S, 'k', 'ถึงยอม?', 60, 1220, { size: 160, at: v(39.0), z: 6 }), INK); }, { grid: 0 });
+scene(M, NN, INK, S => { vid(S, 'smile', 90, { rate: .7, zoom: [1.25, 1.36] }); sim(S); band(txt(S, 's', 'ผู้บริหาร SEGA เล่าว่า', 60, 150, { size: 72, how: 'cut', z: 6, end: M2, snd: 0 }), INK); think(S, 'ชอบนิสัยเขานะ', 260, 150, v(41.65)); band(txt(S, 's', 'ให้สัมภาษณ์ปี 2026', 60, 1290, { size: 54, how: 'cut', z: 6, snd: 0 }), INK); }, { grid: 0 });
+flash(NN);
+scene(NN, O, YEL, S => { hero(S, 100, 560, 890); txt(S, 's', 'เลยเดิมพันกับ', 64, 140, { size: 88, c: INK, how: 'cut', z: 6, snd: 0 }); band(txt(S, 'k', 'คนคนนี้', 60, 260, { w: 700, at: v(44.55), z: 6, rot: -2 }), INK); }, { grid: DG });
+// 10 · ถ้าวันไหนคุณพลาด
+flash(O, '#fff', .1);
+scene(O, P, INK, S => { vid(S, 'work', 105, { zoom: [1.1, 1.22] }); band(txt(S, 's', 'ถ้าวันไหนที่คุณ', 60, 1050, { size: 88, at: v(46.1), how: 'cut', z: 6, snd: 0 }), INK); band(txt(S, 'k', 'ทำงานพลาด', 60, 1180, { w: 860, at: v(47.35), c: INK, z: 6 }), YEL); put(S, chip('sad'), 640, 640, 290, { at: v(47.35) }); }, { grid: 0 });
+scene(P, Q, INK, S => { vid(S, 'down', DN, { zoom: [1.05, 1.14] }); band(txt(S, 's', 'อย่าเพิ่ง', 60, 1060, { size: 88, how: 'cut', z: 6, snd: 0 }), INK); band(txt(S, 'k', 'เงียบหาย', 60, 1190, { w: 760, at: v(48.75), z: 6 }), RED); }, { grid: 0 });
+flash(Q, '#fff', .1);
+scene(Q, R, INK, S => { vid(S, 'tell', 120, { zoom: [1.02, 1.12] }); band(txt(S, 's', 'ไปบอกเขา', 60, 150, { size: 92, how: 'cut', z: 6, snd: 0 }), INK); band(txt(S, 'k', 'ตรง ๆ ก่อน', 60, 275, { w: 820, at: v(50.35), c: INK, z: 6 }), YEL); }, { grid: 0 });
+scene(R, R2, INK, S => { put(S, chip('sad'), 260, 640, 500, { at: R, snd: 0 }); cutx(S, 260, 640, 500, v(52.0)); txt(S, 'k', 'งานพังได้', 60, 240, { w: 860, how: 'cut', z: 6, snd: 0 }); }, { grid: 0 });
+flash(R2);
+scene(R2, VEND + .01, YEL, S => { hero(S, 120, 570, 885); put(S, chip('ok'), 90, 1040, 330, { at: v(53.6) }); txt(S, 's', 'แต่ความเชื่อใจ', 64, 130, { size: 92, c: INK, how: 'cut', z: 6, snd: 0 }); band(txt(S, 'k', 'อย่าให้พังตาม', 60, 250, { w: 880, at: v(54.0), z: 6, snd: 'ding2' }), INK); }, { grid: DG });
+
+// ซับไตเติล (เวลาในไฟล์เสียงดิบ)
+[[0, 1.63, "ถ้าคุณรับงานเขามา"], [1.63, 3.18, "แล้วทำไม่สำเร็จ"], [3.18, 5.63, "คุณกล้าไปขอเงินเขาต่อไหม"], [5.63, 8.4, "มีบริษัทชิปเล็ก ๆ เคยทำแบบนั้น"], [8.4, 10.1, "ตอนนั้นเขารับจ้างทำชิป"], [10.1, 12.01, "ให้เครื่องเกมของเซก้า"], [12.01, 14.21, "แต่ดันเลือกเทคโนโลยีผิดทาง"], [14.21, 15.82, "แล้วเงินก็ใกล้หมด"], [15.82, 18.03, "เขาเลยไปบอกเซก้าตรง ๆ ว่า"], [18.03, 20.62, "ของที่สัญญาไว้ มันใช้ไม่ได้"], [20.62, 23.47, "แล้วขอว่า เงินที่เหลือห้าล้านเหรียญ"], [23.47, 25.45, "เปลี่ยนมาลงทุนกับผมได้ไหม"], [25.45, 27.78, "แต่เงินนี้อาจหายหมดเลยนะ"], [27.78, 29.39, "ฟังดูบ้าใช่ไหม"], [29.39, 30.82, "แต่เซก้าให้"], [30.82, 32.63, "เขาเอาเงินไปทำชิปตัวใหม่"], [32.63, 34.95, "ขายได้ราวล้านตัวในสี่เดือน"], [34.95, 36.6, "บริษัทนั้นชื่อ…"], [36.6, 37.73, "เอ็นวิเดีย"], [37.73, 39.58, "แล้วทำไมเซก้าถึงยอม"], [39.58, 41.35, "ผู้บริหารคนนั้นเล่าว่า"], [41.35, 43.37, "เขาชอบนิสัยของเจ้าของบริษัท"], [43.37, 45.25, "เลยเดิมพันกับคนคนนี้"], [45.25, 46.1, "เพราะงั้น"], [46.1, 48.07, "ถ้าวันไหนที่คุณทำงานพลาด"], [48.07, 49.45, "อย่าเพิ่งเงียบหาย"], [49.45, 51.14, "ไปบอกเขาตรง ๆ ก่อน"], [51.14, 52.6, "เพราะงานพังได้"], [52.6, 99, "แต่ความเชื่อใจอย่าให้พังตาม"]].forEach(([a, b, s]) => {
+  const A = a ? v(a) : 0, B = b > 90 ? VEND + 1 : v(b), e = el('sub', C.V, `<span>${s}</span>`); SUB.push(t => show(e, t >= A && t < B)); });
+
+// เพลง: ชื่อ เริ่ม–จบ · เงียบก่อนเฉลย
+CUES.push([0, 'm-drive', D], [D, 'm-night', F], [F, 'm-air', H], [I, 'm-drive', K], [K2, 'm-lift', O], [O, 'm-air', R], [R2, 'm-lift', VEND]);
+window.CUES = CUES; window.ready = C.ready();
+window.seek = async t => { C.seek(t); SUB.forEach(f => f(t)); await settle(); };
+</script>
+</body></html>
