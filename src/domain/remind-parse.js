@@ -2,6 +2,8 @@
 //   "สองทุ่ม" · "อีก 30 นาที" · "อีกครึ่งชั่วโมง" · "พรุ่งนี้เช้า" · "ก่อนนอน" · "บ่าย 3 โมงครึ่ง" · "ศุกร์ 6 โมงเย็น" · "20:00"
 //   ไม่บอกวัน + เวลาผ่านไปแล้ววันนี้ = พรุ่งนี้ · บอกวันแล้วแต่ผ่านไปแล้ว (ยกเว้น คืนนี้/เย็นนี้ = อีก 30 นาที) = { error: 'past' } · ฟังไม่ออก = { error: 'unknown' }
 import { findTime, findDate } from './thai-parse.js';
+import { enWhen } from './en-parse.js';
+import { isEn } from '../i18n.js';
 
 const THAI_DIGITS = '๐๑๒๓๔๕๖๗๘๙';
 const ONES = { 'หนึ่ง': 1, 'สอง': 2, 'สาม': 3, 'สี่': 4, 'ห้า': 5, 'หก': 6, 'เจ็ด': 7, 'แปด': 8, 'เก้า': 9 };
@@ -24,8 +26,8 @@ const clean = s => String(s || '')
 const n = s => /^\d+$/.test(s) ? +s : WORD[s];
 
 /** text → { at: Date } | { error: 'past' | 'unknown' } */
-export function parseRemind(text, now = new Date()) {
-  const t = clean(text);
+export function parseRemind(text, now = new Date(), en = isEn) {
+  const t = clean(en ? enWhen(text, true) : text);
   if (!t) return { error: 'unknown' };
 
   // อีก … (นับจากตอนนี้)

@@ -1,5 +1,6 @@
 // 0.53.70 แอป Android แท้ (Capacitor · โฟลเดอร์ native/) — ไฟล์แอปอยู่ในตัวแอป เปิดจาก https://localhost ไม่ผ่าน Chrome
 //   ไม่มี bundler: คุยกับปลั๊กอินผ่าน window.Capacitor ที่แอปฉีดให้เอง (nativePromise / addListener) · บนเว็บไฟล์นี้ไม่ทำอะไร
+import { tr } from './i18n.js';
 const cap = globalThis.Capacitor;
 export const isNative = !!cap?.isNativePlatform?.();
 /** ที่อยู่ที่ Supabase ส่งกลับหลังเลือกบัญชี (เจ้าของต้องเพิ่มใน Supabase › Auth › URL Configuration › Redirect URLs) */
@@ -33,12 +34,12 @@ export async function pushToken({ ask = true } = {}) {
   if (ask && perm !== 'granted') perm = (await call('PushNotifications', 'requestPermissions'))?.receive;
   if (perm !== 'granted') return null;
   // ช่องแจ้งเตือนของ Android 8+ (ผู้ใช้ปิดแยกได้ที่ตั้งค่าแอป) · มีแล้ว = ไม่ทับ
-  await call('PushNotifications', 'createChannel', { id: 'sabaii', name: 'เตือนงานและห้อง', description: 'เตือนก่อนส่งงาน · งานใหม่ในห้อง · แชท', importance: 4, visibility: 1, vibration: true }).catch(() => {});
+  await call('PushNotifications', 'createChannel', { id: 'sabaii', name: tr`เตือนงานและห้อง`, description: tr`เตือนก่อนส่งงาน · งานใหม่ในห้อง · แชท`, importance: 4, visibility: 1, vibration: true }).catch(() => {});
   return new Promise((ok, no) => {
     const done = [], end = () => done.forEach(l => l.remove?.());
-    const tm = setTimeout(() => { end(); no(new Error('ระบบแจ้งเตือนของเครื่องไม่ตอบ ลองอีกครั้ง')); }, 15000);
+    const tm = setTimeout(() => { end(); no(new Error(tr`ระบบแจ้งเตือนของเครื่องไม่ตอบ ลองอีกครั้ง`)); }, 15000);
     done.push(cap.addListener('PushNotifications', 'registration', t => { clearTimeout(tm); end(); ok(t?.value || null); }));
-    done.push(cap.addListener('PushNotifications', 'registrationError', e => { clearTimeout(tm); end(); no(new Error('ลงทะเบียนแจ้งเตือนไม่สำเร็จ' + (e?.error ? ` (${e.error})` : ''))); }));
+    done.push(cap.addListener('PushNotifications', 'registrationError', e => { clearTimeout(tm); end(); no(new Error(tr`ลงทะเบียนแจ้งเตือนไม่สำเร็จ` + (e?.error ? ` (${e.error})` : ''))); }));
     call('PushNotifications', 'register').catch(e => { clearTimeout(tm); end(); no(e); });
   });
 }

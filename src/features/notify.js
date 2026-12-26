@@ -4,6 +4,7 @@
 //   เปิด/ปิด = ของเครื่องนี้: ขออนุญาต → pushManager.subscribe (กุญแจจาก push_public_key) → push_subscribe (เขตเวลา)
 //   เซิร์ฟเวอร์ (supabase/functions/push-reminders) เช็กทุก 5 นาที → ถึงเวลาเตือนรายงานที่ตั้งไว้ = ส่ง · แจ้งเตือนของห้อง
 //   iPhone ต้องเพิ่มลงหน้าจอโฮมก่อน (iOS 16.4+)
+import { tr, trc } from '../i18n.js';
 import { h, ic, put, toast, openModal, whileBusy, floatLabel } from '../ui/kit.js';
 import { app, S } from './shared.js';
 import { parseRemind } from '../domain/remind-parse.js';
@@ -18,13 +19,13 @@ const ls = {
 };
 
 const MSG = {
-  native: 'แอปรุ่นนี้ยังเตือนไม่ได้ ระหว่างนี้เปิดการแจ้งเตือนที่ www.sabaii.app ใน Chrome ได้',
-  'native-denied': 'ปิดการแจ้งเตือนของ SABAii ไว้ที่เครื่อง เปิดได้ที่ ตั้งค่า › แอป › SABAii › การแจ้งเตือน',
-  unsupported: 'เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือน ลองเปิด SABAii ด้วย Chrome หรือ Safari รุ่นใหม่',
-  denied: 'เบราว์เซอร์บล็อกการแจ้งเตือนของ SABAii ไว้ เปิดได้ที่ตั้งค่าของเบราว์เซอร์ › การแจ้งเตือน แล้วกลับมากดอีกครั้ง',
-  'ios-install': 'บน iPhone ต้องเพิ่ม SABAii ลงหน้าจอโฮมก่อน จึงจะแจ้งเตือนได้',
-  notReady: 'ระบบแจ้งเตือนยังไม่พร้อม ปิดแล้วเปิดแอปใหม่ แล้วลองอีกครั้ง',
-  signedOut: 'ต้องเข้าสู่ระบบก่อน จึงจะเปิดการแจ้งเตือนได้',
+  native: tr`แอปรุ่นนี้ยังเตือนไม่ได้ ระหว่างนี้เปิดการแจ้งเตือนที่ www.sabaii.app ใน Chrome ได้`,
+  'native-denied': tr`ปิดการแจ้งเตือนของ SABAii ไว้ที่เครื่อง เปิดได้ที่ ตั้งค่า › แอป › SABAii › การแจ้งเตือน`,
+  unsupported: tr`เบราว์เซอร์นี้ยังไม่รองรับการแจ้งเตือน ลองเปิด SABAii ด้วย Chrome หรือ Safari รุ่นใหม่`,
+  denied: tr`เบราว์เซอร์บล็อกการแจ้งเตือนของ SABAii ไว้ เปิดได้ที่ตั้งค่าของเบราว์เซอร์ › การแจ้งเตือน แล้วกลับมากดอีกครั้ง`,
+  'ios-install': tr`บน iPhone ต้องเพิ่ม SABAii ลงหน้าจอโฮมก่อน จึงจะแจ้งเตือนได้`,
+  notReady: tr`ระบบแจ้งเตือนยังไม่พร้อม ปิดแล้วเปิดแอปใหม่ แล้วลองอีกครั้ง`,
+  signedOut: tr`ต้องเข้าสู่ระบบก่อน จึงจะเปิดการแจ้งเตือนได้`,
 };
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -42,7 +43,7 @@ export function support() {
 const permission = () => (isNative ? pushPermission() : globalThis.Notification?.permission || 'default');
 export const notifyOn = () => ls.get(ON_KEY) === '1' && support() === 'ok' && permission() === 'granted';
 /** ค่าที่แสดงในแถวของหน้าฉัน */
-export const notifyLabel = () => (notifyOn() ? 'เปิด' : 'ปิด');
+export const notifyLabel = () => (notifyOn() ? tr`เปิด` : trc('off', 'ปิด'));
 
 const b64 = s => { const t = s.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(t + '='.repeat((4 - t.length % 4) % 4)), c => c.charCodeAt(0)); };
 /** service worker ที่ลงทะเบียนแล้ว (ไม่มี = ไม่พร้อม · ไม่รอนานเกิน 6 วินาที) */
@@ -65,7 +66,7 @@ async function enableNow() {
   if (!app.cloud?.user()) throw new Error(MSG.signedOut);
   if (isNative) return enableNative();
   const perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new Error(perm === 'denied' ? MSG.denied : 'ยังไม่ได้อนุญาตการแจ้งเตือน กดอีกครั้งแล้วเลือก "อนุญาต"');
+  if (perm !== 'granted') throw new Error(perm === 'denied' ? MSG.denied : tr`ยังไม่ได้อนุญาตการแจ้งเตือน กดอีกครั้งแล้วเลือก "อนุญาต"`);
   const reg = await registration();
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {
@@ -87,7 +88,7 @@ async function saveNative(token) {
 }
 async function enableNative() {
   const token = await pushToken();
-  if (!token) throw new Error(pushPermission() === 'denied' ? MSG['native-denied'] : 'ยังไม่ได้อนุญาตการแจ้งเตือน กดอีกครั้งแล้วเลือก "อนุญาต"');
+  if (!token) throw new Error(pushPermission() === 'denied' ? MSG['native-denied'] : tr`ยังไม่ได้อนุญาตการแจ้งเตือน กดอีกครั้งแล้วเลือก "อนุญาต"`);
   await saveNative(token);
   ls.set(ON_KEY, '1');
   app.sync?.syncNow?.();
@@ -137,22 +138,22 @@ export function askNotify({ title = '', ids = [] } = {}) {
   ls.set(ASKED_KEY, '1');
   const close = () => { wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 220); };
   const name = title.length > 22 ? title.slice(0, 21) + '…' : title;
-  const wrap = h('div.pa', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'pa-t', onclick: e => { if (e.target === wrap) { close(); toast('เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า › การแจ้งเตือน'); } } },
+  const wrap = h('div.pa', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'pa-t', onclick: e => { if (e.target === wrap) { close(); toast(tr`เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า › การแจ้งเตือน`); } } },
     h('div.pa-box',
       h('div.pa-ic', { html: BELL }),
-      h('h2', { id: 'pa-t' }, ids.length > 1 ? `เตือนก่อนส่ง ${ids.length} งานนี้ไหม?` : name ? `เตือนก่อนส่ง "${name}" ไหม?` : 'เตือนก่อนถึงวันส่งไหม?'),
-      h('p', 'SABAii จะเตือนหนึ่งทุ่มก่อนวันส่ง แม้ปิดแอปอยู่ เปลี่ยนเวลาได้ที่ปุ่มเตือนในหน้างาน'),
+      h('h2', { id: 'pa-t' }, ids.length > 1 ? tr`เตือนก่อนส่ง ${ids.length} งานนี้ไหม?` : name ? tr`เตือนก่อนส่ง "${name}" ไหม?` : tr`เตือนก่อนถึงวันส่งไหม?`),
+      h('p', tr`SABAii จะเตือนหนึ่งทุ่มก่อนวันส่ง แม้ปิดแอปอยู่ เปลี่ยนเวลาได้ที่ปุ่มเตือนในหน้างาน`),
       h('div.pa-acts',
-        h('button.btn.ghost', { type: 'button', id: 'pa-no', onclick: () => { close(); toast('เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า › การแจ้งเตือน'); } }, 'ไว้ทีหลัง'),
+        h('button.btn.ghost', { type: 'button', id: 'pa-no', onclick: () => { close(); toast(tr`เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า › การแจ้งเตือน`); } }, tr`ไว้ทีหลัง`),
         h('button.btn.primary.pa-yes', { type: 'button', id: 'pa-yes', onclick: async () => {
           close(); // ปิดกล่องเราก่อน กล่องของระบบจะขึ้นต่อทันที
           try {
             await enable();
             const at = await remindDue(ids); // 0.99.27 ตั้งเวลาเตือนให้จริง (เดิมขอแค่สิทธิ์ ไม่มีอะไรเด้งเลย)
-            toast(at ? `จะเตือน ${whenLabel(at)}` : 'เปิดการแจ้งเตือนแล้ว'); app.refresh?.();
+            toast(at ? tr`จะเตือน ${whenLabel(at)}` : tr`เปิดการแจ้งเตือนแล้ว`); app.refresh?.();
           }
-          catch (e) { toast(e.offline ? 'ต้องต่อเน็ตก่อน เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า' : e.message); }
-        } }, 'เตือนฉัน'))));
+          catch (e) { toast(e.offline ? tr`ต้องต่อเน็ตก่อน เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า` : e.message); }
+        } }, tr`เตือนฉัน`))));
   document.body.append(wrap);
   requestAnimationFrame(() => { wrap.classList.add('show'); wrap.querySelector('#pa-yes')?.focus({ preventScroll: true }); });
 }
@@ -165,34 +166,34 @@ export function notifyModal() {
   const paint = () => {
     const st = support(), on = notifyOn(), signed = !!app.cloud?.user(), can = st === 'ok' && signed;
     const err = h('p.ferr', { role: 'alert' });
-    const sw = h('button.rm-sw', { type: 'button', id: 'nt-sw', role: 'switch', 'aria-checked': String(on), 'aria-label': 'การแจ้งเตือน', disabled: !can && !on,
+    const sw = h('button.rm-sw', { type: 'button', id: 'nt-sw', role: 'switch', 'aria-checked': String(on), 'aria-label': tr`การแจ้งเตือน`, disabled: !can && !on,
       onclick: async () => {
         sw.disabled = true; err.textContent = '';
-        if (on) { await disable(); toast('ปิดการแจ้งเตือนแล้ว'); return done(); }
+        if (on) { await disable(); toast(tr`ปิดการแจ้งเตือนแล้ว`); return done(); }
         sw.setAttribute('aria-checked', 'true');
-        try { await enable(); toast('เปิดการแจ้งเตือนแล้ว'); done(); }
-        catch (e) { sw.setAttribute('aria-checked', 'false'); sw.disabled = false; err.textContent = e.offline ? 'ต้องต่อเน็ตก่อนจึงจะเปิดได้' : e.message; }
+        try { await enable(); toast(tr`เปิดการแจ้งเตือนแล้ว`); done(); }
+        catch (e) { sw.setAttribute('aria-checked', 'false'); sw.disabled = false; err.textContent = e.offline ? tr`ต้องต่อเน็ตก่อนจึงจะเปิดได้` : e.message; }
       } });
     const test = h('button.btn.ghost.full', { id: 'nt-test', onclick: async () => {
       test.disabled = true; err.textContent = '';
       try {
         const r = await app.cloud.fn('push-reminders', { test: true });
-        if (r?.sent) toast('ส่งแล้ว ดูที่แถบแจ้งเตือนของเครื่อง');
-        else err.textContent = 'ส่งไม่ถึงเครื่องนี้ ลองปิดแล้วเปิดการแจ้งเตือนใหม่';
-      } catch (e) { err.textContent = e.offline ? 'ต้องต่อเน็ตก่อนจึงจะทดสอบได้' : e.message; }
+        if (r?.sent) toast(tr`ส่งแล้ว ดูที่แถบแจ้งเตือนของเครื่อง`);
+        else err.textContent = tr`ส่งไม่ถึงเครื่องนี้ ลองปิดแล้วเปิดการแจ้งเตือนใหม่`;
+      } catch (e) { err.textContent = e.offline ? tr`ต้องต่อเน็ตก่อนจึงจะทดสอบได้` : e.message; }
       setTimeout(() => { test.disabled = false; }, 4000);
-    } }, 'ลองส่ง');
+    } }, tr`ลองส่ง`);
 
     put(body,
-      h('div.nt-row', h('div.nt-txt', h('b', 'แจ้งเตือนงาน'), h('span', on ? 'เปิดอยู่ · เด้งแม้ปิดแอป' : 'ปิดอยู่')), sw),
+      h('div.nt-row', h('div.nt-txt', h('b', tr`แจ้งเตือนงาน`), h('span', on ? tr`เปิดอยู่ · เด้งแม้ปิดแอป` : tr`ปิดอยู่`)), sw),
       st === 'ios-install' ? iosHelp()
         : st !== 'ok' ? h('p.nwarn', MSG[isNative && st === 'denied' ? 'native-denied' : st])
         : !signed ? h('p.nwarn', MSG.signedOut) : '',
-      h('p.muted.rm-note', 'ตั้งเวลาเตือนแต่ละงานได้ที่ปุ่ม "แจ้งเตือน" ในหน้าโน้ตงาน'),
+      h('p.muted.rm-note', tr`ตั้งเวลาเตือนแต่ละงานได้ที่ปุ่ม "แจ้งเตือน" ในหน้าโน้ตงาน`),
       err,
       on ? test : '');
   };
-  openModal({ title: 'การแจ้งเตือน', body });
+  openModal({ title: tr`การแจ้งเตือน`, body });
   paint();
 }
 
@@ -200,10 +201,10 @@ function iosHelp() {
   return h('div.nios',
     h('p.nwarn', MSG['ios-install']),
     h('ol',
-      h('li', 'เปิด SABAii ใน Safari แล้วแตะปุ่มแชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น)'),
-      h('li', 'เลือก "เพิ่มไปยังหน้าจอโฮม"'),
-      h('li', 'เปิด SABAii จากไอคอนบนหน้าจอโฮม แล้วกลับมาเปิดสวิตช์ที่นี่')),
-    h('p.muted', 'ต้องเป็น iOS 16.4 ขึ้นไป'));
+      h('li', tr`เปิด SABAii ใน Safari แล้วแตะปุ่มแชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น)`),
+      h('li', tr`เลือก "เพิ่มไปยังหน้าจอโฮม"`),
+      h('li', tr`เปิด SABAii จากไอคอนบนหน้าจอโฮม แล้วกลับมาเปิดสวิตช์ที่นี่`)),
+    h('p.muted', tr`ต้องเป็น iOS 16.4 ขึ้นไป`));
 }
 
 // ---------- เตือนรายงาน (0.22): ปุ่มนาฬิกามุมขวาบนของหน้าโน้ตงาน (แทนปุ่มมือ — เจ้าของขอ 29 พ.ย. 69) ----------
@@ -213,7 +214,7 @@ function iosHelp() {
 const pad = n => String(n).padStart(2, '0');
 const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const DOW = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+const DOW = [tr`อา.`, tr`จ.`, tr`อ.`, tr`พ.`, tr`พฤ.`, tr`ศ.`, tr`ส.`];
 /** เวลาเตือนของงานที่ยังไม่ถึง (Date) · ไม่มี/ผ่านไปแล้ว = null */
 export function taskRemindAt(t, now = new Date()) {
   const d = t?.remind_at ? new Date(t.remind_at) : null;
@@ -235,15 +236,15 @@ export async function remindDue(ids) {
 /** "วันนี้ 20:00" · "พรุ่งนี้ 07:00" · "พ. 07:00" · "3 ธ.ค. 07:00" · short (ป้ายบนปุ่ม): วันนี้ = "20:00" วันอื่น = "พ. 07:00" */
 export function whenLabel(d, now = new Date(), short = false) {
   const days = Math.round((dayStart(d) - dayStart(now)) / 86400000);
-  if (days === 0) return short ? hm(d) : `วันนี้ ${hm(d)}`;
-  if (days === 1 && !short) return `พรุ่งนี้ ${hm(d)}`;
+  if (days === 0) return short ? hm(d) : tr`วันนี้ ${hm(d)}`;
+  if (days === 1 && !short) return tr`พรุ่งนี้ ${hm(d)}`;
   if (days < 7) return `${DOW[d.getDay()]} ${hm(d)}`;
-  return `${d.getDate()} ${['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][d.getMonth()]} ${hm(d)}`;
+  return `${d.getDate()} ${[tr`ม.ค.`, tr`ก.พ.`, tr`มี.ค.`, tr`เม.ย.`, tr`พ.ค.`, tr`มิ.ย.`, tr`ก.ค.`, tr`ส.ค.`, tr`ก.ย.`, tr`ต.ค.`, tr`พ.ย.`, tr`ธ.ค.`][d.getMonth()]} ${hm(d)}`;
 }
-const EXAMPLES = ['อีก 30 นาที', '2 ทุ่ม', 'ก่อนนอน', 'พรุ่งนี้เช้า'];
+const EXAMPLES = [tr`อีก 30 นาที`, tr`2 ทุ่ม`, tr`ก่อนนอน`, tr`พรุ่งนี้เช้า`];
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>';
-const MIC_ERR = { 'not-allowed': 'ยังไม่ได้อนุญาตไมโครโฟน · พิมพ์แทนได้เลย', 'service-not-allowed': 'ยังไม่ได้อนุญาตไมโครโฟน · พิมพ์แทนได้เลย',
-  'no-speech': 'ไม่ได้ยินเสียง · แตะไมค์แล้วพูดอีกครั้ง', 'audio-capture': 'ไม่พบไมโครโฟน · พิมพ์แทนได้เลย', network: 'ฟังเสียงต้องต่อเน็ต · พิมพ์แทนได้เลย' };
+const MIC_ERR = { 'not-allowed': tr`ยังไม่ได้อนุญาตไมโครโฟน · พิมพ์แทนได้เลย`, 'service-not-allowed': tr`ยังไม่ได้อนุญาตไมโครโฟน · พิมพ์แทนได้เลย`,
+  'no-speech': tr`ไม่ได้ยินเสียง · แตะไมค์แล้วพูดอีกครั้ง`, 'audio-capture': tr`ไม่พบไมโครโฟน · พิมพ์แทนได้เลย`, network: tr`ฟังเสียงต้องต่อเน็ต · พิมพ์แทนได้เลย` };
 
 /** แตะนาฬิกา → ฟังทันที: พูด "2 ทุ่ม" / "อีก 30 นาที" / "พรุ่งนี้เช้า" → ตั้งให้เลย · พิมพ์หรือแตะตัวอย่างก็ได้ (แบบ 1 ที่เจ้าของเลือก) */
 export function taskRemindModal(t) {
@@ -253,9 +254,9 @@ export function taskRemindModal(t) {
   const stop = () => { clearTimeout(timer); rec?.abort(); rec = null; mic.classList.remove('on'); };
   const st = h('p.tr-st', { role: 'status', 'aria-live': 'polite' });
   const heard = h('div.tr-heard');
-  const mic = h('button.tr-mic', { type: 'button', id: 'tr-mic', 'aria-label': 'แตะแล้วพูดเวลา', html: MIC, onclick: () => (rec ? (stop(), say('แตะไมค์แล้วพูดเวลา')) : listen()) });
+  const mic = h('button.tr-mic', { type: 'button', id: 'tr-mic', 'aria-label': tr`แตะแล้วพูดเวลา`, html: MIC, onclick: () => (rec ? (stop(), say(tr`แตะไมค์แล้วพูดเวลา`)) : listen()) });
   const say = (msg, bad = false) => { st.textContent = msg; st.classList.toggle('bad', bad); };
-  const input = h('input.field', { id: 'tr-text', 'aria-label': 'พิมพ์เวลาเตือน', enterkeyhint: 'done',
+  const input = h('input.field', { id: 'tr-text', 'aria-label': tr`พิมพ์เวลาเตือน`, enterkeyhint: 'done',
     onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); apply(input.value, true); } } });
 
   async function apply(text, gesture = false) {
@@ -264,7 +265,7 @@ export function taskRemindModal(t) {
     stop();
     heard.replaceChildren(h('b', `“${text}”`));
     const r = parseRemind(text);
-    if (!r.at) { say(r.error === 'past' ? 'เวลานั้นผ่านไปแล้ว · ลองบอกเวลาใหม่' : 'ยังไม่เข้าใจ · ลองพูดว่า "2 ทุ่ม" หรือแตะตัวอย่างด้านล่าง', true); return; }
+    if (!r.at) { say(r.error === 'past' ? tr`เวลานั้นผ่านไปแล้ว · ลองบอกเวลาใหม่` : tr`ยังไม่เข้าใจ · ลองพูดว่า "2 ทุ่ม" หรือแตะตัวอย่างด้านล่าง`, true); return; }
     done = true;
     await app.store.patchTask(t.id, { remind_at: r.at.toISOString(), remind_auto: false });
     app.sync?.syncNow?.();
@@ -275,23 +276,23 @@ export function taskRemindModal(t) {
   function showDone(at) {
     const on = notifyOn(), ok = support() === 'ok';
     const turnOn = h('button.btn.primary.full', { id: 'tr-enable', onclick: async () => {
-      try { await enable(); toast('เปิดการแจ้งเตือนแล้ว'); api?.close(true); } catch (e) { say(e.offline ? 'ต้องต่อเน็ตก่อน' : e.message, true); }
-    } }, 'เปิดการแจ้งเตือนให้เด้ง');
-    head('ตั้งเตือนแล้ว');
+      try { await enable(); toast(tr`เปิดการแจ้งเตือนแล้ว`); api?.close(true); } catch (e) { say(e.offline ? tr`ต้องต่อเน็ตก่อน` : e.message, true); }
+    } }, tr`เปิดการแจ้งเตือนให้เด้ง`);
+    head(tr`ตั้งเตือนแล้ว`);
     put(body,
       h('p.tr-sub', t.title),
       h('div.tr-set', h('span.tr-okic', { 'aria-hidden': 'true', html: ic('bell') }),
-        h('p.tr-ok', { id: 'tr-ok' }, h('small', 'จะเตือน '), h('b', whenLabel(at))), heard),
-      on ? h('button.btn.primary.full', { id: 'tr-done', onclick: () => api?.close(true) }, 'เรียบร้อย')
-        : ok ? turnOn : h('p.nwarn.tr-warn', support() === 'ios-install' ? MSG['ios-install'] + ' แล้วเปิดการแจ้งเตือนที่ หน้าฉัน › ตั้งค่า' : MSG[support()]),
+        h('p.tr-ok', { id: 'tr-ok' }, h('small', tr`จะเตือน `), h('b', whenLabel(at))), heard),
+      on ? h('button.btn.primary.full', { id: 'tr-done', onclick: () => api?.close(true) }, tr`เรียบร้อย`)
+        : ok ? turnOn : h('p.nwarn.tr-warn', support() === 'ios-install' ? MSG['ios-install'] + tr` แล้วเปิดการแจ้งเตือนที่ หน้าฉัน › ตั้งค่า` : MSG[support()]),
       st,
-      h('button.tr-link', { type: 'button', onclick: () => { done = false; head('จะให้เตือนตอนไหน'); paint(); listen(); } }, 'บอกเวลาใหม่'));
+      h('button.tr-link', { type: 'button', onclick: () => { done = false; head(tr`จะให้เตือนตอนไหน`); paint(); listen(); } }, tr`บอกเวลาใหม่`));
     say('');
   }
   function listen() {
-    if (!speechSupported()) { say('เครื่องนี้พูดสั่งไม่ได้ · พิมพ์หรือแตะตัวอย่างได้เลย'); return; }
+    if (!speechSupported()) { say(tr`เครื่องนี้พูดสั่งไม่ได้ · พิมพ์หรือแตะตัวอย่างได้เลย`); return; }
     heard.replaceChildren();
-    say('กำลังฟัง… พูดเวลาได้เลย');
+    say(tr`กำลังฟัง… พูดเวลาได้เลย`);
     mic.classList.add('on');
     rec = startListening({
       onText: (text, final) => {
@@ -301,13 +302,13 @@ export function taskRemindModal(t) {
         else { clearTimeout(timer); timer = setTimeout(() => rec?.stop(), 1500); } // พูดจบแต่ยังไม่ใช่เวลา: เงียบ 1.5 วิ = หยุดแล้วบอกว่าไม่เข้าใจ
       },
       onEnd: (text, err) => { const was = !!rec; rec = null; mic.classList.remove('on'); clearTimeout(timer); if (done || !was) return;
-        if (text) apply(text); else say(MIC_ERR[err] || 'แตะไมค์แล้วพูดเวลา', !!err); },
+        if (text) apply(text); else say(MIC_ERR[err] || tr`แตะไมค์แล้วพูดเวลา`, !!err); },
     });
     timer = setTimeout(() => rec?.stop(), 8000); // พูดจบแล้วเงียบ = หยุดฟังเอง
   }
   // 0.72 แยกประเภทตอนตั้งเตือน: การบ้าน · สอบ · กิจกรรม · เตือนอื่นๆ (เปลี่ยนประเภทของงานนี้เลย · ข้อความแจ้งเตือนพูดตามประเภท)
-  const kinds = () => h('div.qchips.tr-kinds', { role: 'group', 'aria-label': 'ประเภทการเตือน' },
-    (t.type === 'project' ? [QUICK_TYPES[0], ['project', 'งานกลุ่ม'], ...QUICK_TYPES.slice(1)] : QUICK_TYPES).map(([k, v]) =>
+  const kinds = () => h('div.qchips.tr-kinds', { role: 'group', 'aria-label': tr`ประเภทการเตือน` },
+    (t.type === 'project' ? [QUICK_TYPES[0], ['project', tr`งานกลุ่ม`], ...QUICK_TYPES.slice(1)] : QUICK_TYPES).map(([k, v]) =>
       h('button.qchip', { type: 'button', 'aria-pressed': String(k === (t.type || 'homework')), onclick: async () => {
         if (k === t.type) return;
         t = await app.store.patchTask(t.id, { type: k }) || { ...t, type: k };
@@ -319,15 +320,15 @@ export function taskRemindModal(t) {
     put(body,
       h('p.tr-sub', t.title),
       kinds(),
-      cur ? h('div.tr-cur', h('i', { 'aria-hidden': 'true', html: ic('bell') }), h('span', h('small', 'ตอนนี้จะเตือน '), h('b', whenLabel(cur))), h('button', { type: 'button', id: 'tr-clear', onclick: async () => {
-        stop(); await app.store.patchTask(t.id, { remind_at: null, remind_auto: false }); api?.close(true); app.sync?.syncNow?.(); toast('ยกเลิกเตือนงานนี้แล้ว'); } }, 'ไม่เตือนงานนี้')) : '',
+      cur ? h('div.tr-cur', h('i', { 'aria-hidden': 'true', html: ic('bell') }), h('span', h('small', tr`ตอนนี้จะเตือน `), h('b', whenLabel(cur))), h('button', { type: 'button', id: 'tr-clear', onclick: async () => {
+        stop(); await app.store.patchTask(t.id, { remind_at: null, remind_auto: false }); api?.close(true); app.sync?.syncNow?.(); toast(tr`ยกเลิกเตือนงานนี้แล้ว`); } }, tr`ไม่เตือนงานนี้`)) : '',
       h('div.tr-talk', mic, st, heard),
       // 0.98 ปุ่มลัดบอกเวลาจริงที่จะตั้ง (เช่น แตะ "2 ทุ่ม" ตอนสี่ทุ่ม = พรุ่งนี้)
       h('div.tr-ex', EXAMPLES.map(x => { const at = parseRemind(x).at; return h('button', { type: 'button', onclick: () => apply(x, true) }, h('b', x), at ? h('small', whenLabel(at)) : ''); })),
-      h('div.tr-type', floatLabel(input, 'หรือพิมพ์เวลาเตือน'), h('button.btn.primary', { type: 'button', id: 'tr-set', onclick: () => apply(input.value, true) }, 'ตั้ง')));
+      h('div.tr-type', floatLabel(input, tr`หรือพิมพ์เวลาเตือน`), h('button.btn.primary', { type: 'button', id: 'tr-set', onclick: () => apply(input.value, true) }, tr`ตั้ง`)));
   }
   paint();
-  api = openModal({ title: 'จะให้เตือนตอนไหน', body, onClose: stop });
+  api = openModal({ title: tr`จะให้เตือนตอนไหน`, body, onClose: stop });
   listen(); // แตะนาฬิกา = เริ่มฟังเลย (ต้องเริ่มในการแตะเดียวกัน)
 }
 

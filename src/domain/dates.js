@@ -2,10 +2,11 @@
 // ไม่เก็บเป็น ISO/UTC เพราะ "ส่งวันศุกร์" คือวันศุกร์ของเครื่องนักเรียนเสมอ —
 // แปลงผ่าน UTC เมื่อไหร่ งานที่ส่งตีหนึ่งจะเด้งย้อนไปวันก่อนหน้า (สเปกข้อ 5.4)
 
-export const DOW_SHORT = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
-export const DOW_LONG = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
-export const MONTH_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
-export const MONTH_LONG = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+import { tr, low, isEn } from '../i18n.js';
+export const DOW_SHORT = [tr`อา.`, tr`จ.`, tr`อ.`, tr`พ.`, tr`พฤ.`, tr`ศ.`, tr`ส.`];
+export const DOW_LONG = [tr`อาทิตย์`, tr`จันทร์`, tr`อังคาร`, tr`พุธ`, tr`พฤหัสบดี`, tr`ศุกร์`, tr`เสาร์`];
+export const MONTH_SHORT = [tr`ม.ค.`, tr`ก.พ.`, tr`มี.ค.`, tr`เม.ย.`, tr`พ.ค.`, tr`มิ.ย.`, tr`ก.ค.`, tr`ส.ค.`, tr`ก.ย.`, tr`ต.ค.`, tr`พ.ย.`, tr`ธ.ค.`];
+export const MONTH_LONG = [tr`มกราคม`, tr`กุมภาพันธ์`, tr`มีนาคม`, tr`เมษายน`, tr`พฤษภาคม`, tr`มิถุนายน`, tr`กรกฎาคม`, tr`สิงหาคม`, tr`กันยายน`, tr`ตุลาคม`, tr`พฤศจิกายน`, tr`ธันวาคม`];
 
 const pad = n => String(n).padStart(2, '0');
 
@@ -43,21 +44,21 @@ export function dueSortKey(task) {
   return d.getTime();
 }
 
-/** ปี พ.ศ. */
-export const beYear = y => y + 543;
+/** ปี พ.ศ. (โหมดอังกฤษ = ค.ศ.) · ใช้โชว์อย่างเดียว */
+export const beYear = y => isEn ? y : y + 543;
 
 /** ห่างจากวันนี้กี่วัน: "วันนี้" "พรุ่งนี้" "อีก 5 วัน" "3 วันก่อน" */
 export function awayText(ymd, today) {
   const n = daysBetween(today, ymd);
-  return n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : n === -1 ? 'เมื่อวาน' : n > 0 ? `อีก ${n} วัน` : `${-n} วันก่อน`;
+  return n === 0 ? tr`วันนี้` : n === 1 ? tr`พรุ่งนี้` : n === -1 ? tr`เมื่อวาน` : n > 0 ? tr`อีก ${n} วัน` : tr`${-n} วันก่อน`;
 }
 
 /** "วันนี้" "พรุ่งนี้" "ศ. 20 พ.ย." */
 export function relDay(ymd, today) {
   const n = daysBetween(today, ymd);
-  if (n === 0) return 'วันนี้';
-  if (n === 1) return 'พรุ่งนี้';
-  if (n === -1) return 'เมื่อวาน';
+  if (n === 0) return tr`วันนี้`;
+  if (n === 1) return tr`พรุ่งนี้`;
+  if (n === -1) return tr`เมื่อวาน`;
   const d = fromYMD(ymd);
   const sameYear = d.getFullYear() === fromYMD(today).getFullYear();
   return `${DOW_SHORT[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]}${sameYear ? '' : ' ' + String(beYear(d.getFullYear())).slice(2)}`;
@@ -65,13 +66,13 @@ export function relDay(ymd, today) {
 
 /** ข้อความกำหนดส่งที่โชว์บนการ์ด เช่น "ส่งพรุ่งนี้ 08:00" · "ส่งศ. 20 พ.ย. · ไม่ระบุเวลา" */
 export function dueLabel(task, today) {
-  if (!task.due_date) return 'ยังไม่มีกำหนดส่ง';
-  const verb = task.type === 'exam' ? 'สอบ' : task.type === 'activity' || task.type === 'reminder' ? '' : 'ส่ง';
+  if (!task.due_date) return tr`ยังไม่มีกำหนดส่ง`;
+  const free = task.type === 'activity' || task.type === 'reminder', verb = task.type === 'exam' ? tr`สอบ` : free ? '' : tr`ส่ง`;
   const day = relDay(task.due_date, today);
   const time = task.due_time ? ` ${task.due_time}` : '';
-  const late = daysBetween(today, task.due_date) < 0 && verb === 'ส่ง' ? 'เลยกำหนด · ' : '';
-  const gap = !verb || /^(วันนี้|พรุ่งนี้|เมื่อวาน)/.test(day) ? '' : ' '; // "ส่งพรุ่งนี้" ติดกัน · "ส่ง พ. 18 พ.ย." เว้นวรรค
-  return `${late}${verb}${gap}${day}${time}`;
+  const late = daysBetween(today, task.due_date) < 0 && task.type !== 'exam' && !free ? tr`เลยกำหนด · ` : '';
+  const gap = !verb || (!isEn && /^(วันนี้|พรุ่งนี้|เมื่อวาน)/.test(day)) ? '' : ' '; // "ส่งพรุ่งนี้" ติดกัน · "ส่ง พ. 18 พ.ย." เว้นวรรค
+  return `${late}${late ? low(verb) : verb}${gap}${verb ? low(day) : day}${time}`;
 }
 
 export function fullThaiDate(ymd) {

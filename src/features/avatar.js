@@ -2,6 +2,7 @@
 //   เดิมหน้าฉันอ่านจาก prefs.avatar แต่หน้าแรก คลัง และแถวบัญชีอ่านรูป Google จากบัญชี → เปลี่ยนรูปแล้วที่อื่นไม่เปลี่ยนตาม
 //   เลือกรูป = เก็บลงเครื่องและใช้ทันที แล้วค่อยส่งขึ้นบัญชีเบื้องหลัง (เดิมรอส่งให้เสร็จก่อนค่อยเก็บ เน็ตค้าง = รูปที่เลือกหาย)
 //   ส่งไม่ได้ = จำไว้ (todo) ลองใหม่ตอนเปิดแอปครั้งหน้า
+import { tr } from '../i18n.js';
 import { h, toast, popMenu } from '../ui/kit.js';
 import { app, S } from './shared.js';
 import { ALLOWED, loadBitmap } from './images.js';
@@ -33,7 +34,7 @@ export async function setAvatar(kind, shot = null) {
   const was = S().prefs.avatar, at = Date.now();
   if (shot) fresh = { at, blob: shot.blob };
   await put(kind === 'photo' ? { kind, data: shot.data, url: '', at, todo: true } : { kind, at, todo: true });
-  toast(kind === 'none' ? 'เอารูปออกแล้ว' : 'เปลี่ยนรูปแล้ว', { label: 'เลิกทำ', run: async () => {
+  toast(kind === 'none' ? tr`เอารูปออกแล้ว` : tr`เปลี่ยนรูปแล้ว`, { label: tr`เลิกทำ`, run: async () => {
     const back = was?.kind ? was : { kind: 'google' };
     await put({ kind: back.kind, ...(back.kind === 'photo' ? { data: back.data || '', url: back.data ? '' : back.url || '' } : {}), at: Date.now(), todo: true });
     sendAvatar();
@@ -70,10 +71,10 @@ async function small(blob, n = 256) {
 export async function useAvatarFile(file) {
   if (!file) return;
   let shot = null;
-  try { shot = await (await import('./crop.js')).cropSquare(file, { title: 'รูปโปรไฟล์', round: true }); } catch (e) { toast(e.message || 'เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
+  try { shot = await (await import('./crop.js')).cropSquare(file, { title: tr`รูปโปรไฟล์`, round: true }); } catch (e) { toast(e.message || tr`เปิดรูปนี้ไม่ได้ ลองรูปอื่น`); }
   if (!shot) return;
   URL.revokeObjectURL(shot.url);
-  try { await setAvatar('photo', { blob: shot.blob, data: await small(shot.blob) }); } catch { toast('เปลี่ยนรูปไม่สำเร็จ ลองอีกครั้ง'); }
+  try { await setAvatar('photo', { blob: shot.blob, data: await small(shot.blob) }); } catch { toast(tr`เปลี่ยนรูปไม่สำเร็จ ลองอีกครั้ง`); }
 }
 export function pickAvatar() {
   const inp = h('input', { type: 'file', accept: ALLOWED.join(','), hidden: true, onchange: () => { const f = inp.files?.[0]; inp.remove(); useAvatarFile(f); }, oncancel: () => inp.remove() });
@@ -83,6 +84,6 @@ export const shootAvatar = async () => useAvatarFile(await (await import('./came
 /** เมนูเปลี่ยนรูป (ปุ่มกล้องที่มุมรูปในหน้าฉัน) */
 export function avatarMenu(at) {
   const now = avatarPref(), g = googlePic(), go = k => () => setAvatar(k);
-  popMenu({ at, title: 'รูปโปรไฟล์', items: [['img', 'เลือกรูป', pickAvatar], ['camera', 'ถ่ายรูป', shootAvatar],
-    g && now.src !== g && ['me', 'ใช้รูป Google', go('google')], now.kind !== 'none' && ['trash', 'ไม่ใช้รูป', go('none')]] });
+  popMenu({ at, title: tr`รูปโปรไฟล์`, items: [['img', tr`เลือกรูป`, pickAvatar], ['camera', tr`ถ่ายรูป`, shootAvatar],
+    g && now.src !== g && ['me', tr`ใช้รูป Google`, go('google')], now.kind !== 'none' && ['trash', tr`ไม่ใช้รูป`, go('none')]] });
 }

@@ -5,6 +5,7 @@
 // 3) งานและรายการทั่วไปใช้เวลาที่แก้ล่าสุด · หน้าสมุดรวมการแก้ตาม ID แล้วเช็ก revision ก่อนบันทึก
 // 4) รูปอัปขึ้น Storage ก่อนส่งแถว · เนื้อหาหน้าสมุดบันทึกพร้อม revision หลังบ้าน
 // 5) วิชาชื่อซ้ำกัน (เครื่องใหม่สร้างวิชาตั้งต้นเอง) → รวมเหลืออันเดียว ทุกเครื่องเลือกอันเดียวกัน (id น้อยสุด)
+import { tr } from '../i18n.js';
 import { DEFAULT_SUBJECTS, mergePageBody, mergePageHead, pageBody, stableJSON } from './store.js';
 import { mergeText } from '../domain/textmerge.js';
 
@@ -293,7 +294,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   // 0.53.64 พื้นที่เก็บไฟล์ของบัญชีเต็ม (เพดานใน 0027 → Storage ตอบ "row-level security") ≠ ไฟล์ใหญ่/ชนิดไม่รับ (413/400 อื่น)
   //   เต็มแล้ว → ไม่ส่งรูปอีก 10 นาที (ส่งไปก็โดนปฏิเสธ = เปลืองเน็ตมือถือ) · ลบรูปในแอปสำเร็จ = ลองใหม่ทันที
   const spaceRefused = e => e.status === 403 || /row-level security/i.test(e.message || '');
-  const SPACE_MSG = 'พื้นที่เก็บไฟล์ของบัญชีเต็ม ลบรูปเก่าที่ไม่ใช้แล้ว แอปจะส่งต่อเอง';
+  const SPACE_MSG = tr`พื้นที่เก็บไฟล์ของบัญชีเต็ม ลบรูปเก่าที่ไม่ใช้แล้ว แอปจะส่งต่อเอง`;
   const fullKey = () => `full:${cloud.user().id}`;
   const spaceFull = async () => ((await meta(fullKey())) || 0) > now().getTime();
   const markFull = () => setMeta(fullKey(), now().getTime() + 10 * 60e3);
@@ -372,7 +373,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     const body = remote.data?.body_revision
       ? remote.body
       : remote.data?.has_body ? await cloud.downloadJSON(bodyFile(id)) : pageBody();
-    if (!body) throw new Error('โหลดเนื้อหาสมุดไม่สำเร็จ');
+    if (!body) throw new Error(tr`โหลดเนื้อหาสมุดไม่สำเร็จ`);
     const cached = new Map((existing?.imgs || []).filter(image => image.blob).map(image => [image.id, image.blob]));
     const imgs = [];
     for (const image of body.imgs || []) {
@@ -433,12 +434,12 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       const data = body ? (alreadySaved ? remote.data : mergePageHead(page.head_base, wire('page', page), remote?.data)) : null;
       for (const image of body?.imgs || []) {
         if (image.blob && !uploaded.has(image.id)) {
-          if (room.full) throw new Error('รูปในสมุดยังส่งขึ้นบัญชีไม่ได้ — ' + SPACE_MSG);
+          if (room.full) throw new Error(tr`รูปในสมุดยังส่งขึ้นบัญชีไม่ได้ — ` + SPACE_MSG);
           try { await cloud.upload(image.id, image.blob); }
           catch (err) {
             if (canRetryHere(err) || !spaceRefused(err)) throw err;
             room.full = true; await markFull();
-            throw new Error('รูปในสมุดยังส่งขึ้นบัญชีไม่ได้ — ' + SPACE_MSG);
+            throw new Error(tr`รูปในสมุดยังส่งขึ้นบัญชีไม่ได้ — ` + SPACE_MSG);
           }
           uploaded.add(image.id);
           await setMeta(filesKey, [...uploaded]);
@@ -472,7 +473,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       }
       return;
     }
-    throw new Error('สมุดมีการแก้ไขพร้อมกันหลายครั้ง จะซิงก์อีกครั้งเมื่อเชื่อมต่อ');
+    throw new Error(tr`สมุดมีการแก้ไขพร้อมกันหลายครั้ง จะซิงก์อีกครั้งเมื่อเชื่อมต่อ`);
   }
 
   async function fetchBodies() {
@@ -517,7 +518,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       await refresh(); // แท็บอื่นเพิ่งเขียน → หน่วยความจำต้องตรงกับเครื่องก่อนซิงก์
       // เครื่องนี้ยังเป็นของบัญชีอื่น (รอผู้ใช้ตัดสินใจล้างเครื่อง) → ห้ามซิงก์ ไม่งั้นงานของคนอื่นปนเข้าบัญชีนี้
       const owner = await meta('owner');
-      if (owner && owner !== u.id) { setStatus({ state: 'error', error: 'เครื่องนี้มีงานของบัญชีอื่น', pending: (await db.all('outbox')).length }); return; }
+      if (owner && owner !== u.id) { setStatus({ state: 'error', error: tr`เครื่องนี้มีงานของบัญชีอื่น`, pending: (await db.all('outbox')).length }); return; }
       if (!owner) await queueEverything();
       await setMeta('owner', u.id);
       await pull();
@@ -526,13 +527,13 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       await fetchBodies();
       await fetchBlobs();
       if (pageError) throw pageError;
-      if (full) throw new Error(`มี ${full} รูปที่ยังส่งขึ้นบัญชีไม่ได้ — ${SPACE_MSG}`);
-      if (bad) throw new Error(`มี ${bad} รูปที่ส่งขึ้นบัญชีไม่ได้ (ไฟล์ใหญ่เกินหรือชนิดไฟล์ไม่รองรับ) — ลบรูปนั้นแล้วแนบใหม่`);
-      if (big) throw new Error(`มี ${big} รายการยาวเกินไป ส่งขึ้นบัญชีไม่ได้ — ตัดข้อความให้สั้นลง`);
+      if (full) throw new Error(tr`มี ${full} รูปที่ยังส่งขึ้นบัญชีไม่ได้ — ${SPACE_MSG}`);
+      if (bad) throw new Error(tr`มี ${bad} รูปที่ส่งขึ้นบัญชีไม่ได้ (ไฟล์ใหญ่เกินหรือชนิดไฟล์ไม่รองรับ) — ลบรูปนั้นแล้วแนบใหม่`);
+      if (big) throw new Error(tr`มี ${big} รายการยาวเกินไป ส่งขึ้นบัญชีไม่ได้ — ตัดข้อความให้สั้นลง`);
       setStatus({ state: 'idle', last: iso(), pending: (await db.all('outbox')).length, sent: 0, total: 0 });
     } catch (e) {
       const pending = (await db.all('outbox')).length;
-      if (!cloud.user()) setStatus({ state: 'signedout', pending, error: 'หมดเวลาเข้าสู่ระบบ เข้าใหม่อีกครั้ง' });
+      if (!cloud.user()) setStatus({ state: 'signedout', pending, error: tr`หมดเวลาเข้าสู่ระบบ เข้าใหม่อีกครั้ง` });
       else setStatus({ state: e.offline ? 'offline' : 'error', error: e.message || String(e), pending });
     } finally { if (touched) ping(); }
   }

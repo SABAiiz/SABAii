@@ -2,6 +2,7 @@
 //   ลายมือเก็บเป็นหน้าหนึ่งในสมุดของวิชานั้น แล้วผูกกับงาน (ระบบเดิม) → ซิงก์ขึ้นบัญชีได้ เปิดแก้ต่อเต็มหน้าในสมุดได้
 //   พิกัด: กว้างเต็มแผ่น = 1000 หน่วยของหน้ากระดาษ · เริ่มใต้หัวเรื่องของหน้า (TOP)
 // 0.91 ไม่ให้ลายมือหาย: ฝ่ามือไม่ตัดเส้นปากกา · สองเครื่องเขียนพร้อมกันรวมกัน · บันทึกไม่สำเร็จบอกตรง ๆ แล้วลองใหม่ · แผ่นยาวเท่าไรก็เขียนได้
+import { tr } from '../i18n.js';
 import { h } from '../ui/kit.js';
 import { app, S, task } from './shared.js';
 import * as G from '../domain/pages.js';
@@ -176,7 +177,7 @@ export function createInk({ taskId, box, scroller, onChange, onPen, onState }) {
     flush, size,
     /** ลบลายมือทั้งหมดของโน้ตนี้ · คืนฟังก์ชันเลิกทำ */
     async clear() {
-      if (!await flush(true)) throw new Error('บันทึกลายมือไม่สำเร็จ ลองอีกครั้ง'); if (!page) return null;
+      if (!await flush(true)) throw new Error(tr`บันทึกลายมือไม่สำเร็จ ลองอีกครั้ง`); if (!page) return null;
       const keep = log.list, was = page, att = S().attachments.find(a => a.task_id === taskId && a.page_id === was.id);
       dead = true; // หลังจากนี้ไม่บันทึก ไม่รับของใหม่มาวาด
       try { await app.store.savePage({ ...was, strokes: [] }, false, was); if (att) await app.store.removeAttachment(att.id); } catch (e) { dead = false; throw e; }

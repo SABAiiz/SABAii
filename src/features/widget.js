@@ -4,7 +4,8 @@
 //           แอป native รับเฉพาะ n ที่ตัวเองเพิ่งสุ่ม (เว็บอื่นยิง intent มาเชื่อมวิดเจ็ตกับบัญชีอื่นไม่ได้)
 //   ออกจากระบบ = widget_unlink() ลบกุญแจทุกเครื่องของบัญชี
 //   งานที่จดจากจอล็อกมาเป็นข้อความดิบ → fixQuickTasks แกะด้วยตัวแกะเดิม (src/domain/quick.js)
-import { h, toast, openModal } from '../ui/kit.js';
+import { tr } from '../i18n.js';
+import { h, toast, openModal, subjText } from '../ui/kit.js';
 import { app, S, ranked, subj, today } from './shared.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { needsParse, quickPatch } from '../domain/quick.js';
@@ -46,48 +47,48 @@ function preview() {
   const urgent = ranked().filter(t => t.due_date && daysBetween(now, t.due_date) <= 1).length;
   const row = t => {
     const n = t.due_date ? daysBetween(now, t.due_date) : null;
-    const due = n == null ? '' : n < 0 ? 'เลยกำหนด' : relDay(t.due_date, now).replace(/ \d.*$/, '').replace(/^(อา|จ|อ|พ|พฤ|ศ|ส)\.$/, d => 'วัน' + { 'อา.': 'อาทิตย์', 'จ.': 'จันทร์', 'อ.': 'อังคาร', 'พ.': 'พุธ', 'พฤ.': 'พฤหัส', 'ศ.': 'ศุกร์', 'ส.': 'เสาร์' }[d]);
+    const due = n == null ? '' : n < 0 ? tr`เลยกำหนด` : relDay(t.due_date, now).replace(/ \d.*$/, '').replace(/^(อา|จ|อ|พ|พฤ|ศ|ส)\.$/, d => 'วัน' + { 'อา.': 'อาทิตย์', 'จ.': 'จันทร์', 'อ.': 'อังคาร', 'พ.': 'พุธ', 'พฤ.': 'พฤหัส', 'ศ.': 'ศุกร์', 'ส.': 'เสาร์' }[d]);
     const s = subj(t.subject_id);
     const tone = n == null ? '' : n <= 0 ? '.now' : n === 1 ? '.hot' : '';
     return h('div.wl-row', h('i.wl-ck', { style: { '--c': s.color } }),
-      h('div.wl-tx', h('b', t.title), h('small', h('i.wl-dot', { style: { '--c': s.color } }), s.name)), due ? h('span.wl-due' + tone, due) : '');
+      h('div.wl-tx', h('b', t.title), h('small', h('i.wl-dot', { style: { '--c': s.color } }), subjText(s.name))), due ? h('span.wl-due' + tone, due) : '');
   };
   return h('div.wl-stage', { 'aria-hidden': 'true' },
     h('div.wl-widget',
-      h('div.wl-top', h('img.wl-logo', { src: 'icon-192.png', alt: '' }), h('b', 'ใกล้ส่ง'), urgent ? h('span.wl-chip', `ด่วน ${urgent} งาน`) : '', h('span.wl-plus', '+')),
-      list.length ? list.map(row) : h('p.wl-empty', 'ไม่มีงานค้าง เก่งมาก')));
+      h('div.wl-top', h('img.wl-logo', { src: 'icon-192.png', alt: '' }), h('b', tr`ใกล้ส่ง`), urgent ? h('span.wl-chip', tr`ด่วน ${urgent} งาน`) : '', h('span.wl-plus', '+')),
+      list.length ? list.map(row) : h('p.wl-empty', tr`ไม่มีงานค้าง เก่งมาก`)));
 }
 
 const point = (icon, text) => h('li', h('span.wl-ic', { html: ICO[icon] }), h('span', text));
 const points = () => h('ul.wl-pts',
-  point('check', 'ติ๊กส่งแล้วได้จากหน้าจอ'),
-  point('pen', 'พิมพ์จดงานบนจอล็อก ไม่ต้องเปิดแอป'),
-  point('lock', 'เห็นแค่รายการงาน ไม่เห็นโน้ตหรือรูป'));
+  point('check', tr`ติ๊กส่งแล้วได้จากหน้าจอ`),
+  point('pen', tr`พิมพ์จดงานบนจอล็อก ไม่ต้องเปิดแอป`),
+  point('lock', tr`เห็นแค่รายการงาน ไม่เห็นโน้ตหรือรูป`));
 
 /** ตั้งค่า › วิดเจ็ตหน้าจอ (และ #/widget) · noApp = Chrome ส่งกลับมาเพราะเครื่องนี้ไม่มีแอป SABAii */
 export function openWidgetSetup({ noApp = false } = {}) {
   const android = isAndroid();
   const steps = h('ol.wl-steps',
-    h('li', 'กดค้างที่ว่างบนหน้าจอหลัก'),
-    h('li', 'แตะ ', h('b', 'วิดเจ็ต'), ' แล้วหา ', h('b', 'SABAii')),
-    h('li', 'ลาก ', h('b', 'ใกล้ส่ง'), ' หรือ ', h('b', 'จดงาน'), ' ไปวาง แล้วแตะวิดเจ็ตเพื่อเชื่อมบัญชี'));
+    h('li', tr`กดค้างที่ว่างบนหน้าจอหลัก`),
+    h('li', tr`แตะ `, h('b', tr`วิดเจ็ต`), tr` แล้วหา `, h('b', 'SABAii')),
+    h('li', tr`ลาก `, h('b', tr`ใกล้ส่ง`), tr` หรือ `, h('b', tr`จดงาน`), tr` ไปวาง แล้วแตะวิดเจ็ตเพื่อเชื่อมบัญชี`));
   let api;
   const unlink = app.cloud?.user() ? h('button.wl-off', { type: 'button', onclick: async e => {
     const b = e.currentTarget; b.disabled = true;
-    try { await app.cloud.rpc('widget_unlink'); toast('ปิดวิดเจ็ตทุกเครื่องแล้ว · เปิดใหม่ได้ทุกเมื่อ'); }
-    catch (err) { toast(err?.offline ? 'ต้องต่อเน็ตก่อน' : 'ปิดวิดเจ็ตไม่สำเร็จ ลองอีกครั้ง'); }
+    try { await app.cloud.rpc('widget_unlink'); toast(tr`ปิดวิดเจ็ตทุกเครื่องแล้ว · เปิดใหม่ได้ทุกเมื่อ`); }
+    catch (err) { toast(err?.offline ? tr`ต้องต่อเน็ตก่อน` : tr`ปิดวิดเจ็ตไม่สำเร็จ ลองอีกครั้ง`); }
     finally { b.disabled = false; }
-  } }, 'ปิดวิดเจ็ตทุกเครื่อง') : '';
+  } }, tr`ปิดวิดเจ็ตทุกเครื่อง`) : '';
   const body = h('div.wl-box',
     preview(),
-    h('h3.wl-h', 'งานที่ต้องส่ง อยู่บนหน้าจอเลย'),
+    h('h3.wl-h', tr`งานที่ต้องส่ง อยู่บนหน้าจอเลย`),
     points(),
-    !android ? h('p.wl-note', 'วิดเจ็ตมีในแอป SABAii สำหรับ Android ตอนนี้ · iPhone ยังไม่มี (Apple ให้ทำวิดเจ็ตได้เฉพาะแอปจาก App Store)')
-      : noApp ? h('p.wl-note', { id: 'wl-noapp' }, h('b', 'เครื่องนี้ยังไม่มีแอป SABAii'), ' · วิดเจ็ตใช้ได้ในแอป SABAii สำหรับ Android (ขอไฟล์ทดลองจากทีม SABAii หรือรอบน Play Store)')
-      : h('button.btn.primary.full.wl-go', { id: 'wl-start', type: 'button', onclick: () => { location.href = startUrl(); api?.close(true); } }, 'เปิดวิดเจ็ต'),
-    android ? h('details.wl-how', h('summary', 'หรือวางเองที่หน้าจอหลัก'), steps) : '',
+    !android ? h('p.wl-note', tr`วิดเจ็ตมีในแอป SABAii สำหรับ Android ตอนนี้ · iPhone ยังไม่มี (Apple ให้ทำวิดเจ็ตได้เฉพาะแอปจาก App Store)`)
+      : noApp ? h('p.wl-note', { id: 'wl-noapp' }, h('b', tr`เครื่องนี้ยังไม่มีแอป SABAii`), tr` · วิดเจ็ตใช้ได้ในแอป SABAii สำหรับ Android (ขอไฟล์ทดลองจากทีม SABAii หรือรอบน Play Store)`)
+      : h('button.btn.primary.full.wl-go', { id: 'wl-start', type: 'button', onclick: () => { location.href = startUrl(); api?.close(true); } }, tr`เปิดวิดเจ็ต`),
+    android ? h('details.wl-how', h('summary', tr`หรือวางเองที่หน้าจอหลัก`), steps) : '',
     unlink);
-  api = openModal({ title: 'วิดเจ็ต SABAii', body });
+  api = openModal({ title: tr`วิดเจ็ต SABAii`, body });
   return api;
 }
 
@@ -99,22 +100,22 @@ export function openWidgetLink(hash) {
   const user = app.cloud?.user();
   let api;
   const go = h('button.btn.primary.full.wl-go', { id: 'wl-go', type: 'button', onclick: async () => {
-    go.disabled = true; st.textContent = 'กำลังเปิดวิดเจ็ต…';
+    go.disabled = true; st.textContent = tr`กำลังเปิดวิดเจ็ต…`;
     try {
       const k = await app.cloud.rpc('widget_link');
-      if (!/^[0-9a-f]{64}$/.test(k || '')) throw new Error('เปิดวิดเจ็ตไม่สำเร็จ ลองอีกครั้ง');
+      if (!/^[0-9a-f]{64}$/.test(k || '')) throw new Error(tr`เปิดวิดเจ็ตไม่สำเร็จ ลองอีกครั้ง`);
       location.href = intentUrl(n, k);
       api?.close(true);
-      toast('เปิดวิดเจ็ตแล้ว · กลับไปดูที่หน้าจอหลักได้เลย');
-    } catch (e) { go.disabled = false; st.textContent = e.offline ? 'ต้องต่อเน็ตก่อน' : e.message; }
-  } }, 'เปิดวิดเจ็ต');
+      toast(tr`เปิดวิดเจ็ตแล้ว · กลับไปดูที่หน้าจอหลักได้เลย`);
+    } catch (e) { go.disabled = false; st.textContent = e.offline ? tr`ต้องต่อเน็ตก่อน` : e.message; }
+  } }, tr`เปิดวิดเจ็ต`);
   const body = h('div.wl-box',
     preview(),
-    h('h3.wl-h', 'งานที่ต้องส่ง อยู่บนหน้าจอเลย'),
+    h('h3.wl-h', tr`งานที่ต้องส่ง อยู่บนหน้าจอเลย`),
     points(),
-    user ? go : h('button.btn.primary.full.wl-go', { type: 'button', onclick: () => { api?.close(true); location.hash = '#/me'; } }, 'เข้าสู่ระบบก่อน'),
+    user ? go : h('button.btn.primary.full.wl-go', { type: 'button', onclick: () => { api?.close(true); location.hash = '#/me'; } }, tr`เข้าสู่ระบบก่อน`),
     st);
-  api = openModal({ title: 'วิดเจ็ต SABAii', body });
+  api = openModal({ title: tr`วิดเจ็ต SABAii`, body });
 }
 
 /** ออกจากระบบ/ลบบัญชี: วิดเจ็ตทุกเครื่องเลิกเห็นงาน (ล้มก็ไม่เป็นไร — ลบบัญชี = กุญแจหายตาม) */

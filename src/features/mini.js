@@ -1,6 +1,7 @@
 // 0.99.29 แถบ "กำลังทำ" เหนือเมนูล่าง แบบเครื่องเล่นย่อของ Spotify (เจ้าของ: "ทำเหมือน youtube ดีกว่าไหม … ตอนออกจากหน้านั้น")
 //   ออกจากหน้างานที่จับเวลาอยู่ = ย่อเป็นแถบนี้ ตามไปทุกหน้า · แตะ/ปัดขึ้น = กลับเข้าหน้างาน · แทนการ์ดใหญ่ในหน้าแรก
 //   0.99.32 ปัดลง/ปัดข้าง = ปิดแถบ + พักเวลา (เจ้าของ: "เอาแบบปัดปิดได้นะ") · กดทำต่อในหน้างานเมื่อไหร่ แถบกลับมา
+import { tr } from '../i18n.js';
 import { $, h, ic, subjIcon, toast } from '../ui/kit.js';
 import { S, subj, fullTitle } from './shared.js';
 import { focusElapsed, focusPlan, durText } from '../domain/tasks.js';
@@ -26,7 +27,7 @@ async function close(id) {
   setClosed([mark(id, at), ...S().tasks.filter(x => x.status === 'doing' && x.paused_at && x.id !== id).map(x => mark(x.id, x.paused_at))]);
   if (ran) await pauseTask(id, at);
   syncMini();
-  toast(ran ? 'ปิดแถบแล้ว · พักเวลาไว้ให้' : 'ปิดแถบแล้ว', { label: 'เลิกทำ', run: async () => {
+  toast(ran ? tr`ปิดแถบแล้ว · พักเวลาไว้ให้` : tr`ปิดแถบแล้ว`, { label: tr`เลิกทำ`, run: async () => {
     setClosed(before);
     const now = S().tasks.find(x => x.id === id);
     if (ran && now?.paused_at && mark(id, now.paused_at) === mark(id, at)) await unpauseTask(id); // เวลาเดินต่อเหมือนไม่เคยพัก
@@ -70,15 +71,15 @@ function build(t) {
   upd = () => {
     const sec = focusElapsed(t), rem = plan - sec;
     fill.style.width = `${Math.min(100, sec / plan * 100).toFixed(1)}%`;
-    left.textContent = (paused ? 'พักอยู่ · ' : '') + (rem >= 0 ? `เหลือ ${durText(rem)}` : `เลยเวลามา ${durText(-rem)}`);
+    left.textContent = (paused ? tr`พักอยู่ · ` : '') + (rem >= 0 ? tr`เหลือ ${durText(rem)}` : tr`เลยเวลามา ${durText(-rem)}`);
   };
   upd(); bar.dataset.id = t.id;
   bar.style.setProperty('--c', s.color || '#5B7CFA');
   bar.replaceChildren(
-    h('button.mn-open', { type: 'button', onclick: () => openNotes(t.id), 'aria-label': `กลับไปหน้างาน ${fullTitle(t)}` },
+    h('button.mn-open', { type: 'button', onclick: () => openNotes(t.id), 'aria-label': tr`กลับไปหน้างาน ${fullTitle(t)}` },
       h('span.mn-art', { 'aria-hidden': 'true', html: s.id ? subjIcon(s) : ic('notebook') }), h('span.mn-tx', h('b', t.title), left)),
-    h('button.mn-btn.big', { type: 'button', onclick: () => (paused ? resumeTask(t.id) : pauseTask(t.id)), 'aria-label': paused ? 'ทำต่อ' : 'พัก', html: ic(paused ? 'play' : 'pause') }),
-    h('button.mn-btn', { type: 'button', onclick: () => finish(t.id), 'aria-label': `ทำเสร็จแล้ว ${fullTitle(t)}`, html: ic('check') }),
+    h('button.mn-btn.big', { type: 'button', onclick: () => (paused ? resumeTask(t.id) : pauseTask(t.id)), 'aria-label': paused ? tr`ทำต่อ` : tr`พัก`, html: ic(paused ? 'play' : 'pause') }),
+    h('button.mn-btn', { type: 'button', onclick: () => finish(t.id), 'aria-label': tr`ทำเสร็จแล้ว ${fullTitle(t)}`, html: ic('check') }),
     h('div.mn-bar', { 'aria-hidden': 'true' }, fill));
 }
 
@@ -87,7 +88,7 @@ export function syncMini() {
   const t = current(), show = !!t && !document.body.classList.contains('note-mode');
   if (!t && !bar) return;
   if (!bar) {
-    bar = h('section', { id: 'mini', 'aria-label': 'งานที่กำลังทำ', inert: true });
+    bar = h('section', { id: 'mini', 'aria-label': tr`งานที่กำลังทำ`, inert: true });
     swipe(bar, () => { const d = current(); if (d) openNotes(d.id); }, close);
     $('#nav').before(bar); void bar.offsetWidth;
   }

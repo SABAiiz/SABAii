@@ -1,4 +1,5 @@
 // สถานะของแอปทั้งหมด + การบันทึกลงเครื่อง · จอทุกจออ่านจากที่นี่ที่เดียว
+import { tr, trText, isEn } from '../i18n.js';
 import { makeTask, updateTask, newId, isLive } from '../domain/tasks.js';
 import { toYMD } from '../domain/dates.js';
 import { blankPage, pid } from '../domain/pages.js';
@@ -39,7 +40,7 @@ export function mergePageBody(base, draft, latest) {
 
 export const SUBJECT_COLORS = ['#1769D2', '#E45465', '#16B76A', '#F4A340', '#8B5CF6', '#0EA5B7', '#D9468F', '#64748B'];
 
-// วิชาตั้งต้น — ลบ/ซ่อน/เปลี่ยนชื่อได้ทั้งหมดในหน้า "ฉัน"
+// วิชาตั้งต้น — ลบ/ซ่อน/เปลี่ยนชื่อได้ทั้งหมดในหน้า "ฉัน" · เก็บเป็นชื่อไทยทุกภาษา (โหมดอังกฤษแปลตอนโชว์ด้วย subjName)
 export const DEFAULT_SUBJECTS = [
   ['คณิตศาสตร์', ['คณิต', 'เลข', 'math']],
   ['ภาษาไทย', ['ไทย']],
@@ -145,14 +146,14 @@ export function createStore(db, { now = () => new Date() } = {}) {
     const clean = String(name).trim();
     // 0.72.2 ชื่อย่อ/ชื่อเล่น ("คณิต", "ไทย", "Math") = วิชาเดิม ไม่สร้างวิชาซ้ำ (เดิมกด "+ งานฉัน" การ์ดห้อง "คณิต" ได้วิชาใหม่ข้าง "คณิตศาสตร์")
     const key = clean.toLowerCase().replace(/^ภาษา/, '');
-    const found = state.subjects.find(s => s.name === clean) || state.subjects.find(s => !s.deleted_at && (s.name.toLowerCase().replace(/^ภาษา/, '') === key || (s.aliases || []).some(a => String(a).toLowerCase() === key)));
+    const found = state.subjects.find(s => s.name === clean) || state.subjects.find(s => !s.deleted_at && (s.name.toLowerCase().replace(/^ภาษา/, '') === key || (isEn && trText(s.name).toLowerCase() === key) || (s.aliases || []).some(a => String(a).toLowerCase() === key)));
     if (found) return found;
     const order = state.subjects.length;
     return putSubject({ id: newId('s'), name: clean, aliases: [], color: SUBJECT_COLORS[order % SUBJECT_COLORS.length], order, hidden: false, created_at: iso() }, false);
   }
   async function patchTask(id, patch) {
     const t = state.tasks.find(x => x.id === id);
-    if (!t) throw new Error('ไม่พบงาน');
+    if (!t) throw new Error(tr`ไม่พบงาน`);
     return putTask(updateTask(t, patch, iso()));
   }
   const removeTask = id => patchTask(id, { deleted_at: iso() });
@@ -252,7 +253,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
   }
   /** สมุดใหม่ · cover = มีหน้าปก+สารบัญเป็นหน้าแรก (เปิดครั้งแรกเจอหน้าปก) แล้วตามด้วยหน้าเขียน 1 หน้า */
   async function addBook({ title, color = SUBJECT_COLORS[state.books.length % SUBJECT_COLORS.length], paper = 'lined', subject_id = null, cover = false }) {
-    const b = { id: newId('b'), title: String(title || '').trim() || 'สมุดจด', color, paper, subject_id, created_at: iso(), updated_at: iso(), last_page: null };
+    const b = { id: newId('b'), title: String(title || '').trim() || tr`สมุดจด`, color, paper, subject_id, created_at: iso(), updated_at: iso(), last_page: null };
     const pages = cover ? [{ ...blankPage(b.id, 0, 'blank', iso()), cover: true }, blankPage(b.id, 1, paper, iso())] : [blankPage(b.id, 0, paper, iso())];
     b.last_page = pages[0].id;
     for (const p of pages) { await db.put('pages', p); state.pages.push(p); }
@@ -357,12 +358,12 @@ export function createStore(db, { now = () => new Date() } = {}) {
     const day = n => { const d = new Date(now()); d.setDate(d.getDate() + n); return toYMD(d); };
     const sid = name => state.subjects.find(x => x.name === name)?.id || null;
     const rows = [
-      ['แบบฝึกหัดบทที่ 3 ข้อ 1–12', 'ฟิสิกส์', 'homework', day(1), '08:00', 'ครูบอกทำแค่ข้อคี่ ส่งในห้อง'],
-      ['ใบงานลำดับเลขคณิต', 'คณิตศาสตร์', 'homework', day(4), null, ''],
-      ['ท่องศัพท์ Unit 5 (20 คำ)', 'ภาษาอังกฤษ', 'homework', day(2), null, ''],
-      ['สอบย่อยไฟฟ้า', 'ฟิสิกส์', 'exam', day(3), '10:00', 'ห้อง 412 · บทที่ 2–3'],
-      ['สรุปเรื่องขุนช้างขุนแผน 1 หน้า', 'ภาษาไทย', 'homework', day(8), null, ''],
-      ['รายงานกลุ่มระบบหายใจ', 'ชีววิทยา', 'project', day(10), '16:00', ''],
+      [tr`แบบฝึกหัดบทที่ 3 ข้อ 1–12`, 'ฟิสิกส์', 'homework', day(1), '08:00', tr`ครูบอกทำแค่ข้อคี่ ส่งในห้อง`],
+      [tr`ใบงานลำดับเลขคณิต`, 'คณิตศาสตร์', 'homework', day(4), null, ''],
+      [tr`ท่องศัพท์ Unit 5 (20 คำ)`, 'ภาษาอังกฤษ', 'homework', day(2), null, ''],
+      [tr`สอบย่อยไฟฟ้า`, 'ฟิสิกส์', 'exam', day(3), '10:00', tr`ห้อง 412 · บทที่ 2–3`],
+      [tr`สรุปเรื่องขุนช้างขุนแผน 1 หน้า`, 'ภาษาไทย', 'homework', day(8), null, ''],
+      [tr`รายงานกลุ่มระบบหายใจ`, 'ชีววิทยา', 'project', day(10), '16:00', ''],
     ];
     const saved = [];
     for (const [title, subj, type, due_date, due_time, note] of rows) {
@@ -386,8 +387,8 @@ export function createStore(db, { now = () => new Date() } = {}) {
    *  0.91 งานที่ลบไปแล้ว = เอากลับมา (เดิมนับว่า "มีอยู่แล้ว" เลยไม่กลับ) · ใช้ตัวในเครื่องที่ใหม่กว่า */
   async function restoreBackup(raw) {
     let data;
-    try { data = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { throw new Error('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ SABAii'); }
-    if (data?.app !== 'SABAii.com' || !Array.isArray(data.tasks)) throw new Error('ไฟล์นี้ไม่ใช่ไฟล์สำรองของ SABAii');
+    try { data = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { throw new Error(tr`ไฟล์นี้ไม่ใช่ไฟล์สำรองของ SABAii`); }
+    if (data?.app !== 'SABAii.com' || !Array.isArray(data.tasks)) throw new Error(tr`ไฟล์นี้ไม่ใช่ไฟล์สำรองของ SABAii`);
     let added = 0, skipped = 0;
     const back = async (table, v) => { await (db.restore ? db.restore(table, v) : db.put(table, v)); state[table].push(v); }; // 0.91 คงเวลาแก้เดิมไว้ ของใหม่กว่าบนคลาวด์ไม่โดนทับ
     for (const sj of data.subjects || []) if (sj?.id && sj.name && !state.subjects.some(x => x.id === sj.id)) await back('subjects', sj);

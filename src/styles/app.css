@@ -1539,6 +1539,7 @@ html.gated #nav, html.gated #sheet, html.gated #stage, html.gated #note-ui, html
   padding: max(26px, var(--safe-t)) 18px max(22px, var(--safe-b)); background: #F4F5F8; color: var(--ink); font-family: var(--ui); }
 .lg-top { display: flex; align-items: center; gap: 10px; font: 700 20px/1 var(--ui); }
 .lg-top img { width: 32px; height: 32px; border-radius: 9px; }
+.lg-lang { position: absolute; right: 20px; top: calc(max(26px, var(--safe-t, 0px)) - 6px); min-height: 44px; padding: 0 4px; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--text-2); font: 600 15px/1 var(--ui); cursor: pointer; } .lg-lang svg { width: 18px; height: 18px; } .lg-lang:hover { color: var(--ink); } @media (max-width: 340px) { .lg-lang svg { display: none; } } /* 0.99.63 */
 /* 0.99.34 มือถือ: ไม่มีกล่อง รูปอยู่กลางที่ว่าง ปุ่มอยู่ล่างสุดใกล้นิ้วโป้ง */
 .lg-card { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; max-width: 400px; text-align: center; }
 .lg-act { margin-top: 32px; }
@@ -8380,3 +8381,8 @@ body.note-mode.nv-ink #note-ui#note-ui #note-share { color: #45415F; }
 html[data-size="tablet"] body.focus-on.nt-clean.nv-a #stage .nitem.photo.light:not(.flat) .nblur { filter: blur(34px); }
 body.focus-on.nt-clean.nv-a #stage .nitem.photo.light :is(.ntag, .nexp) { background: rgba(14,16,24,.68); }
 body.note-mode.focus-on.nv-ink #sheet.detail.hero .grab i { background: rgba(11,27,77,.38); box-shadow: none; }
+/* 0.99.63 ข้อความใน CSS ตอนใช้แอปภาษาอังกฤษ */
+html[lang="en"] .pf-tile.missing::after, html[lang="en"] .pf-pic.missing::after { content: "Photo not loaded"; }
+/* ชื่อวิชาอังกฤษยาวกว่าไทย (Social studies) = ขึ้นสองบรรทัด ไม่ตัดท้าย */
+html[lang="en"] :is(.ob-tile > span, .nb-card b) { white-space: normal; line-height: 1.15; }
+html[lang="en"] .ch-pic.bad::after { content: "Can't open photo"; }

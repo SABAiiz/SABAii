@@ -56,7 +56,7 @@ test('fixes written for the near-black theme are lifted', () => {
 });
 test('the switch offers light, dark and follow-device, the dark file works offline, and a saved glass theme becomes dark', () => {
   const me = readFileSync('src/features/me.js', 'utf8'), arrive = readFileSync('src/arrive.js', 'utf8'), sw = readFileSync('sw.js', 'utf8'), html = readFileSync('index.html', 'utf8');
-  assert.match(me, /light: 'สว่าง', dark: 'มืด', auto: 'ตามเครื่อง'/); assert.match(arrive, /v === 'glass' \? 'dark'/); assert.ok(!html.includes('glass.css') && !sw.includes('glass.css'));
+  assert.match(me, /light: tr`สว่าง`, dark: tr`มืด`, auto: tr`ตามเครื่อง`/); assert.match(arrive, /v === 'glass' \? 'dark'/); assert.ok(!html.includes('glass.css') && !sw.includes('glass.css'));
   for (const f of ['dark.css']) { assert.ok(sw.includes(`./src/styles/${f}`)); assert.match(html, new RegExp(`src/styles/${f.replace('.', '\\.')}" id="${f.split('.')[0]}-css" media="not all"`)); }
 });
 test('the list of a select box has a solid background and light text in the dark theme', () => {

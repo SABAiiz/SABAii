@@ -22,7 +22,7 @@ const COUNTER = 'ข้อ|หน้า|คำ|บท|แผ่น|ชุด|เ
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // 0.53.68 สอบถาม ≠ สอบ · latest/contest/finally ≠ test/final (ต้องเป็นคำ)
-export const EXAM_WORDS = /(สอบ(?!ถาม)|ควิซ|\bquiz|\btests?\b|มิดเทอม|ไฟนอล|\bmidterms?\b|\bfinals?\b)/i;
+export const EXAM_WORDS = /(สอบ(?!ถาม)|ควิซ|\bquiz|\btests?\b|\bexams?\b|มิดเทอม|ไฟนอล|\bmidterms?\b|\bfinals?\b)/i;
 const PROJECT_WORDS = /(งานกลุ่ม|โครงงาน|โปรเจกต์|โปรเจค|project)/i;
 const ACTIVITY_WORDS = /(กิจกรรม|ประชุม|ซ้อม|แข่ง|ทัศนศึกษา|ค่าย|กีฬาสี)/i;
 // 0.72 "อย่าลืมเอาชุดพละมา" · "เตือนจ่ายค่าบำรุง" = เตือนอื่นๆ

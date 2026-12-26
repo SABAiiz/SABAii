@@ -3,6 +3,7 @@
 //   ข้ามจอ (หน้าแรก ↔ หน้าโน้ต) = ม่านปิดเป็นจุด แอปเลื่อนเอง แล้วม่านเปิดที่ของชิ้นใหม่ (ไอริส)
 //   ท่าทาง (ดึงลง / ปัด / ลากเมนู) มีนิ้วผีทำให้ดู · ข้ามได้ทุกเมื่อ · Esc = ข้าม · ← → / Enter = ย้อน / ต่อไป
 //   เปิดจากปุ่ม "ดูวิธีใช้" หลังทำแบบสอบถามเสร็จ (0.50) · ดูใหม่ได้ที่หน้าฉัน · prefs.toured = ดูจบหรือกดข้ามแล้ว
+import { tr } from '../i18n.js';
 import { h, ic } from '../ui/kit.js';
 import { app, S, libOn } from './shared.js';
 import { setSnap, homeState, tourDetail } from './home.js';
@@ -13,18 +14,18 @@ const wait = ms => new Promise(r => setTimeout(r, calm() ? 0 : ms));
 /* at: ตัวเลือก CSS ของจริงที่ส่อง · 'cover' = รูปโน้ตเหนือแผ่น · null = ไม่ส่องอะไร (มืดทั้งจอ การ์ดกลางจอ)
    on: 'home' (แผ่นเต็มจอ) / 'mid' (แผ่นครึ่งจอ) / 'note' (ดึงลงแล้ว) · g: นิ้วผี · tasks: ต้องมีงานถึงจะมีฉากนี้ */
 const SCENES = [
-  { id: 'intro', at: null, on: 'home', t: 'สอนใช้ SABAii ใน 30 วิ', s: 'ดูของจริงทีละจุด ข้ามได้ทุกเมื่อ' },
-  { id: 'add', at: '#pane-home .tiles', on: 'home', t: 'จดงานได้ 4 ทาง', s: 'พูด · แนบรูป · พิมพ์ · ถ่ายรูป แอปเดาวิชากับวันส่งให้เอง' },
-  { id: 'add2', at: '#pane-home .tiles', on: 'home', t: 'หรือพูด แนบรูป ถ่ายรูป', s: 'ครูพูดเร็ว ใช้ "พูด" · รูปกระดานหรือใบงาน ใช้ "ถ่ายรูป"' },
-  { id: 'list', at: '#pane-home .tlist', on: 'home', tasks: true, t: 'งานใกล้ส่งอยู่ตรงนี้', s: 'เรียงตามวันส่ง แตะงานเพื่อเปิดโน้ตของงานนั้น' },
-  { id: 'pull', at: '#sheet .grab', on: 'mid', g: 'down', card: 'above', tasks: true, t: 'ดึงแผ่นลงเพื่อดูโน้ต', s: 'ลากลงจนสุด รูปโน้ตของงานจะเต็มจอ' },
-  { id: 'swipe', at: 'cover', on: 'note', g: 'swipe', tasks: true, nolib: true, t: 'ปัดดูให้ครบ', s: 'ปัดขึ้นไปงานถัดไป ปัดข้างดูโน้ตอื่นของงานนี้' },
+  { id: 'intro', at: null, on: 'home', t: tr`สอนใช้ SABAii ใน 30 วิ`, s: tr`ดูของจริงทีละจุด ข้ามได้ทุกเมื่อ` },
+  { id: 'add', at: '#pane-home .tiles', on: 'home', t: tr`จดงานได้ 4 ทาง`, s: tr`พูด · แนบรูป · พิมพ์ · ถ่ายรูป แอปเดาวิชากับวันส่งให้เอง` },
+  { id: 'add2', at: '#pane-home .tiles', on: 'home', t: tr`หรือพูด แนบรูป ถ่ายรูป`, s: tr`ครูพูดเร็ว ใช้ "พูด" · รูปกระดานหรือใบงาน ใช้ "ถ่ายรูป"` },
+  { id: 'list', at: '#pane-home .tlist', on: 'home', tasks: true, t: tr`งานใกล้ส่งอยู่ตรงนี้`, s: tr`เรียงตามวันส่ง แตะงานเพื่อเปิดโน้ตของงานนั้น` },
+  { id: 'pull', at: '#sheet .grab', on: 'mid', g: 'down', card: 'above', tasks: true, t: tr`ดึงแผ่นลงเพื่อดูโน้ต`, s: tr`ลากลงจนสุด รูปโน้ตของงานจะเต็มจอ` },
+  { id: 'swipe', at: 'cover', on: 'note', g: 'swipe', tasks: true, nolib: true, t: tr`ปัดดูให้ครบ`, s: tr`ปัดขึ้นไปงานถัดไป ปัดข้างดูโน้ตอื่นของงานนี้` },
   // 0.42 คลังโน้ต (ปุ่มที่ 2 ของหน้าโน้ต · ยังทดลอง)
-  { id: 'lib', lib: true, at: '#note-lib', on: 'note', tasks: true, t: 'คลัง', s: 'ทุกงานที่จดหรือถ่ายไว้ รวมไว้ที่นี่แบบบอร์ด แตะการ์ดเพื่อเปิดงานนั้น' },
-  { id: 'start', at: '#pane-note .fctl', on: 'detail', tasks: true, t: 'กดเริ่มทำ แอปจับเวลาให้', s: 'ทำเสร็จกดอีกที ได้ตราปั๊มเป็นรางวัล' },
-  { id: 'clock', at: '#note-clock', on: 'detail', tasks: true, t: 'ตั้งเตือนแบบพูดเอา', s: 'แตะ "แจ้งเตือน" แล้วพูด เช่น "หกโมงเย็น" หรือ "พรุ่งนี้เช้า"' },
-  { id: 'nav', at: '#nav', on: 'home', g: 'side', t: 'เมนูลากได้', s: 'แตะ หรือวางนิ้วแล้วลากไปหน้าหลัก คลัง ห้อง และหน้าฉัน' },
-  { id: 'end', at: null, on: 'home', t: 'แค่นี้ก็ใช้ได้แล้ว', s: 'อยากดูอีกรอบ ไปที่ หน้าฉัน › ตั้งค่า › ดูวิธีใช้แอป' },
+  { id: 'lib', lib: true, at: '#note-lib', on: 'note', tasks: true, t: tr`คลัง`, s: tr`ทุกงานที่จดหรือถ่ายไว้ รวมไว้ที่นี่แบบบอร์ด แตะการ์ดเพื่อเปิดงานนั้น` },
+  { id: 'start', at: '#pane-note .fctl', on: 'detail', tasks: true, t: tr`กดเริ่มทำ แอปจับเวลาให้`, s: tr`ทำเสร็จกดอีกที ได้ตราปั๊มเป็นรางวัล` },
+  { id: 'clock', at: '#note-clock', on: 'detail', tasks: true, t: tr`ตั้งเตือนแบบพูดเอา`, s: tr`แตะ "แจ้งเตือน" แล้วพูด เช่น "หกโมงเย็น" หรือ "พรุ่งนี้เช้า"` },
+  { id: 'nav', at: '#nav', on: 'home', g: 'side', t: tr`เมนูลากได้`, s: tr`แตะ หรือวางนิ้วแล้วลากไปหน้าหลัก คลัง ห้อง และหน้าฉัน` },
+  { id: 'end', at: null, on: 'home', t: tr`แค่นี้ก็ใช้ได้แล้ว`, s: tr`อยากดูอีกรอบ ไปที่ หน้าฉัน › ตั้งค่า › ดูวิธีใช้แอป` },
 ];
 
 let root = null;
@@ -39,8 +40,8 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
 
   const hole = h('div.tr-hole', { 'aria-hidden': 'true' });
   const ghost = h('div.tr-ghost', { 'aria-hidden': 'true' }, h('i'));
-  const skipBtn = h('button.tr-skip', { id: 'tour-skip', onclick: () => end(false) }, 'ข้าม');
-  root = h('div.tour', { id: 'tour', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'สอนใช้งาน SABAii' }, hole, ghost, skipBtn);
+  const skipBtn = h('button.tr-skip', { id: 'tour-skip', onclick: () => end(false) }, tr`ข้าม`);
+  root = h('div.tour', { id: 'tour', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr`สอนใช้งาน SABAii` }, hole, ghost, skipBtn);
   document.body.append(root);
   document.body.classList.add('tour-on');
   // เริ่มจากจุดเดียวกลางจอ (มืดทั้งจอ) แล้วค่อยเฉลยฉากแรก
@@ -104,16 +105,16 @@ export function startTour({ name = S().prefs.display_name || '' } = {}) {
   function makeCard(sc) {
     const k = i, last = k === scenes.length - 1, first = k === 0;
     const words = t => t.split(/(\s+)/).map((w, n) => /^\s+$/.test(w) ? w : h('span.tr-w', { style: { '--k': n } }, w));
-    const title = sc.id === 'intro' && name ? `${name} มาดูวิธีใช้กัน` : sc.id === 'end' && name ? `แค่นี้ก็ใช้ได้แล้ว ${name}` : sc.t;
+    const title = sc.id === 'intro' && name ? tr`${name} มาดูวิธีใช้กัน` : sc.id === 'end' && name ? tr`แค่นี้ก็ใช้ได้แล้ว ${name}` : sc.t;
     const dots = h('div.tr-dots', { 'aria-hidden': 'true' }, scenes.map((_, n) => h('i', { class: n === k ? 'on' : n < k ? 'done' : '' })));
-    return h('div.tr-card' + (sc.at ? '' : '.center') + (last ? '.final' : ''), { role: 'group', 'aria-label': `ฉาก ${k + 1} จาก ${scenes.length}`, 'aria-live': 'polite' },
+    return h('div.tr-card' + (sc.at ? '' : '.center') + (last ? '.final' : ''), { role: 'group', 'aria-label': tr`ฉาก ${k + 1} จาก ${scenes.length}`, 'aria-live': 'polite' },
       last ? h('span.tr-badge', { html: ic('check') }) : first ? h('span.tr-badge.spark', { html: ic('help') }) : '',
       dots,
       h('h2.tr-t', words(title)),
       h('p.tr-s', sc.s),
       h('div.tr-act',
-        k > 0 && !last ? h('button.tr-prev', { 'aria-label': 'ย้อนกลับ', html: ic('back'), onclick: () => go(i - 1) }) : h('span'),
-        h('button.tr-next', { id: 'tour-next', onclick: () => go(i + 1) }, last ? 'เริ่มใช้งาน' : first ? 'เริ่มดู' : 'ต่อไป', last ? '' : h('span', { html: ic('arrow') }))));
+        k > 0 && !last ? h('button.tr-prev', { 'aria-label': tr`ย้อนกลับ`, html: ic('back'), onclick: () => go(i - 1) }) : h('span'),
+        h('button.tr-next', { id: 'tour-next', onclick: () => go(i + 1) }, last ? tr`เริ่มใช้งาน` : first ? tr`เริ่มดู` : tr`ต่อไป`, last ? '' : h('span', { html: ic('arrow') }))));
   }
 
   async function end(done) {

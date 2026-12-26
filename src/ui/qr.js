@@ -1,6 +1,7 @@
 // 0.36 คิวอาร์โค้ด (ทำในเครื่อง ไม่พึ่งเว็บอื่น — CSP ห้ามสคริปต์นอก) · โหมดไบต์ · แก้ผิดระดับ M · รุ่น 1–10 (พอสำหรับลิงก์ชวนเข้าห้อง)
 //   ดัดแปลงจากอัลกอริทึมของ Project Nayuki (MIT) แบบย่อ — qrSvg(text) → สตริง <svg>
 // 0.42 + ระดับ H (แก้ผิดได้ ~30%) สำหรับคิวอาร์ของห้องที่มีโลโก้ทับตรงกลาง
+import { tr } from '../i18n.js';
 const LEVELS = {
   M: { bits: 0, ecc: [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26], blocks: [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5] }, // จำนวน ecc ต่อบล็อก · จำนวนบล็อก
   H: { bits: 2, ecc: [0, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28], blocks: [0, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8] },
@@ -28,7 +29,7 @@ export function qrMatrix(text, level = 'M') {
   const bytes = [...new TextEncoder().encode(text)];
   let ver = 1;
   for (; ver <= 10; ver++) if (4 + (ver < 10 ? 8 : 16) + bytes.length * 8 <= dataCw(ver) * 8) break;
-  if (ver > 10) throw new Error('ข้อความยาวเกินคิวอาร์');
+  if (ver > 10) throw new Error(tr`ข้อความยาวเกินคิวอาร์`);
   const bits = [], put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
   put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
   const cap = dataCw(ver) * 8;
@@ -98,5 +99,5 @@ function penalty(m, n) {
 export function qrSvg(text, color = '#0B1B4D') {
   const m = qrMatrix(text), n = m.length, q = 4; let d = '';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) d += `M${x + q} ${y + q}h1v1h-1z`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + q * 2} ${n + q * 2}" shape-rendering="crispEdges" role="img" aria-label="คิวอาร์โค้ดเข้าห้อง"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="${color}"/></svg>`;
+  return tr`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + q * 2} ${n + q * 2}" shape-rendering="crispEdges" role="img" aria-label="คิวอาร์โค้ดเข้าห้อง"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="${color}"/></svg>`;
 }
