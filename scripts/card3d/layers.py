@@ -32,8 +32,10 @@ rgb=lambda k:np.asarray(Image.open(pre+k+'.png').convert('RGB')).astype(float)/2
 o=lin(rgb('occ-id')); Pv=np.minimum(o[...,0],o[...,1]); occ=np.clip(o[...,0]-Pv,0,1); occ[:700]=0; Image.fromarray((np.dstack([occ*0]*3+[occ])*255+.5).astype('uint8'),'RGBA').save(out+'-occ.webp',quality=60,alpha_quality=92,method=6)
 # เงาของรูปแต่ละทรง = ฉากที่มีแผ่น ÷ สมุดเปล่า
 blur=lambda a,n=1:sum(np.roll(a,(y,x),(0,1)) for y in range(-n,n+1) for x in range(-n,n+1))/(2*n+1)**2
-for k in('p0','p1','p2'):
-    b=lin(rgb(k+'-id')); A=np.minimum(b[...,0],b[...,1]); q=np.clip(rgb(k).mean(2)/np.maximum(s.mean(2),.02),0,1); ok=A<.01; q=np.where(ok,q,0); c=ok.astype(float)
-    for _ in range(14): q2,c2=blur(q,2),blur(c,2); new=(c<.5)&(c2>.01); q=np.where(new,q2/np.maximum(c2,.01),q); c=np.maximum(c,new)
+for k in(('q0','q1') if pre.endswith('t') else ('p0','p1','p2')):
+    b=lin(rgb(k+'-id')); A=np.minimum(b[...,0],b[...,1]); q=np.clip(rgb(k).mean(2)/np.maximum(s.mean(2),.02),0,1)
+    cal=np.maximum(K,b[...,2])>.01; x0=np.where(cal.any(0))[0]; y0=np.where(cal.any(1))[0]; hole=np.zeros_like(cal); hole[y0[0]-34:y0[-1]+4,x0[0]-4:x0[-1]+5]=True # ปฏิทินกับห่วง: เติมเงาทับ ไม่งั้นเห็นเป็นเงาผีตอนแอปยืดเงา
+    q=blur(q); ok=(blur(A,2)<.01)&~hole; q=np.where(ok,q,0); c=ok.astype(float)
+    for _ in range(70): q2,c2=blur(q,2),blur(c,2); new=(c<.5)&(c2>.01); q=np.where(new,q2/np.maximum(c2,.01),q); c=np.maximum(c,new)
     q=np.where(c>.5,q,1); a=np.clip((1-blur(q)-.025)/.975,0,1)*.85; h,w=a.shape; a[:40]*=np.linspace(0,1,40)[:,None]; a[-40:]*=np.linspace(1,0,40)[:,None]
     a=np.asarray(Image.fromarray((a*255+.5).astype('uint8')).resize((w//2,h//2),Image.LANCZOS)); Image.fromarray(np.dstack([a*0]*3+[a]),'RGBA').save(f'{out}-{k}.webp',quality=60,alpha_quality=75,method=6)

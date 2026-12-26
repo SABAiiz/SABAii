@@ -1,6 +1,6 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.99.61';
+const CACHE = 'sabaii-v0.99.62';
 const FONTS = 'sabaii-fonts'; // ฟอนต์เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
 // 0.64 ฟอนต์อยู่ในแอปเอง (assets/fonts/ ชื่อไฟล์ไม่ซ้ำตามเนื้อไฟล์) · Anuphan ไทย+ละตินติดตั้งพร้อมแอป (SHELL) · ที่เหลือเก็บเมื่อหน้าใช้จริง
 const FONT_DIR = new URL('./assets/fonts/', self.location.href).href;
@@ -24,7 +24,7 @@ const LAZY = [
   ...['sheet', 'chalk', 'math'].map(n => `./assets/room/${n}.webp`),
   ...['class', 'chalk', 'notes', 'desk', 'board'].map(n => `./assets/klang/cover-${n}.jpg`),
   './assets/card/book-hand.jpg', './assets/card/book-open.jpg',
-  ...['floor.jpg', 'cover.webp', 'paper.webp', 'cal.webp', 'occ.webp', 'p0.webp', 'p1.webp', 'p2.webp'].map(p => `./assets/card/pop-${p}`),
+  ...['floor.jpg', 'cover.webp', 'paper.webp', 'cal.webp', 'occ.webp', 'p0.webp', 'p1.webp', 'p2.webp', 't-floor.jpg', 't-cover.webp', 't-paper.webp', 't-cal.webp', 't-occ.webp', 't-q0.webp', 't-q1.webp'].map(p => `./assets/card/pop-${p}`),
 ];
 // 0.70.4 ลายนิ้วมือของแต่ละไฟล์ ('./src/main.js': 'cksum') · scripts/build-site.sh เติมให้ตอนสร้างเว็บ (ในซอร์สว่าง = โหลดทุกไฟล์แบบเดิม)
 //   รุ่นใหม่ขึ้น → ไฟล์ที่ไม่เปลี่ยนคัดลอกจากชุดเก่าในเครื่อง โหลดจากเน็ตเฉพาะไฟล์ที่เปลี่ยนจริง (เดิมโหลดใหม่ ~3 MB ทุกครั้งที่ deploy)

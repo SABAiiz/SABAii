@@ -1,10 +1,11 @@
 # สมุด 3 มิติของการ์ดแบบป๊อปอัป (0.99.55 · ฉากใหม่ 0.99.61) · รันเมื่อจะปรับโมเดลเท่านั้น แอปใช้แค่รูปใน assets/card/
-#   pip install bpy==4.5.18 (Python 3.11) numpy pillow · for k in base occ p0 p1 p2: python book.py -- $k $k 96 100 · แล้ว python layers.py ./ ../../assets/card/pop
+#   pip install bpy==4.5.18 (Python 3.11) numpy pillow · for k in base occ p0 p1 p2: python book.py -- $k $k 96 100 · แล้ว python layers.py ./ ../../assets/card/pop · ฉากรูปแนวตั้ง (ปฏิทินใบใหญ่ฝั่งขวา): tbase tocc tq0 tq1 แล้ว python layers.py ./t ../../assets/card/pop-t
 #   base = สมุดเปล่า · occ = ส่วนที่หน้าสมุดบังรูป · p0 p1 p2 = เงาของรูปแนวนอน จัตุรัส แนวตั้ง · ตัวรูปแอปวาดเอง ไม่มีกรอบ
 import bpy, math, json, sys
 from mathutils import Vector, Matrix
 from bpy_extras.object_utils import world_to_camera_view as w2c
-A=sys.argv[sys.argv.index('--')+1:]; OUT,KIND,SAMPLES,SCALE=A[0],A[1],int(A[2]),int(A[3]); CAL=True; UP=250; PAN={'occ':(4.9,3.9),'p0':(3.58,2.56),'p1':(3.03,3.03),'p2':(2.34,3.44)}.get(KIND)
+A=sys.argv[sys.argv.index('--')+1:]; OUT,KIND,SAMPLES,SCALE=A[0],A[1],int(A[2]),int(A[3]); CAL=True; UP=250; TALL=KIND[0]=='t'; KIND=KIND[1:] if TALL else KIND; CK,CX,CY=(1.7,1.16,-.42) if TALL else (1,1.38,-.62); PX=-.735 if TALL else 0
+PAN={'occ':(6.6,3.9),'q0':(2.75,3.66),'q1':(1.98,3.78),'p0':(3.58,2.56),'p1':(3.03,3.03),'p2':(2.34,3.44)}.get(KIND)
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene
 RX,RY=1080,1000+UP
 def mat(name,col,rough=.55,**k):
@@ -76,12 +77,12 @@ rot=Matrix.Rotation(math.pi/2-EL,4,'X')
 def face(o,x,y,z,h): # ขอบล่างอยู่ที่ (x,y,z) หันหน้าหากล้องพอดี → ในภาพเป็นสี่เหลี่ยมตรง
     o.matrix_world=Matrix.Translation(Vector((x,y,z))+Vector((0,math.sin(EL),math.cos(EL)))*(h/2))@rot
 BW,BH=PAN or (1,1); pan=rrect(BW,BH,.05,.13*min(BW,BH),boardp,.012) if PAN else None
-if PAN: face(pan,0,.30,.25,BH)
-CW,CH=.98,1.02
+if PAN: face(pan,PX,.30,.25,BH)
+CW,CH=.98*CK,1.02*CK
 if CAL:
-    cb=rrect(CW,CH,.13,.1,boardc,.018); face(cb,1.38,-.62,.33,CH); hd=rrect(CW+.006,.27,.137,.085,head,.018); hd.matrix_world=cb.matrix_world@Matrix.Translation((0,CH/2-.135+.003,.001))
-    for sx in(-.24,.24):
-        bpy.ops.mesh.primitive_torus_add(major_radius=.075,minor_radius=.018,major_segments=40,minor_segments=14); t=bpy.context.object; t.data.materials.append(metalc); [setattr(p,'use_smooth',True) for p in t.data.polygons]; t.matrix_world=cb.matrix_world@Matrix.Translation((sx,CH/2,.045))@Matrix.Rotation(math.pi/2,4,'Y')
+    cb=rrect(CW,CH,.13,.1*CK,boardc,.018); face(cb,CX,CY,.33,CH); hd=rrect(CW+.006,.27*CK,.137,.085*CK,head,.018); hd.matrix_world=cb.matrix_world@Matrix.Translation((0,CH/2-.135*CK+.003,.001))
+    for sx in(-.24*CK,.24*CK):
+        bpy.ops.mesh.primitive_torus_add(major_radius=.075*CK**.6,minor_radius=.018*CK**.6,major_segments=40,minor_segments=14); t=bpy.context.object; t.data.materials.append(metalc); [setattr(p,'use_smooth',True) for p in t.data.polygons]; t.matrix_world=cb.matrix_world@Matrix.Translation((sx,CH/2,.045))@Matrix.Rotation(math.pi/2,4,'Y')
 # ดินสอวางบนหน้าซ้าย
 wood=mat('wood',srgb('#EBC79A'),.7); yel=mat('yel',srgb('#FFC233'),.35,spec=.5); lead=mat('lead',srgb('#2A2F45'),.5); pink=mat('pink',srgb('#F48FA6'),.7)
 def cyl(r1,r2,h,z,m,v=6,sm=False):
