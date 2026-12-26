@@ -1,0 +1,15 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/collage.css"><body><div id="v"></div>
+<script type="module">
+// แม่แบบคลิปความรู้สไตล์ฟุตเทจ (ไม่มีหน้าจอแอป จึงไม่โหลด shots.json) · ตัวอย่างฉากเต็ม ๆ ดู clips/003-jod-mai-than-real/clip.html
+import * as C from '/engine/collage.js';
+const { scene, txt, settle, CUES } = C;
+const INK = '#0A1128', YEL = '#FFD23F', PAPER = '#EDF1F8';
+
+// หนึ่ง scene(เริ่ม, จบ, สีพื้น, S => …) ต่อฉาก · ใส่วิดีโอด้วย vid(S, 'ชื่อ', จำนวนเฟรม, {…}) หลังรัน fetch.sh
+scene(0, 1.5, INK, S => { txt(S, 'k', 'ประโยคเปิด', 60, 600, { w: 850, how: 'cut', c: YEL }); });
+scene(1.5, 3, PAPER, S => { txt(S, 'k', 'ประโยคต่อไป', 60, 600, { w: 850, at: 1.5, c: INK }); });
+
+window.CUES = CUES; CUES.push([0, 'm-drive', 3]); // เพลง: ชื่อ เริ่ม–จบ
+window.ready = C.ready();
+window.seek = async t => { C.seek(t); await settle(); };
+</script></body></html>
