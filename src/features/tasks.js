@@ -13,6 +13,7 @@ import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 import { hubRooms, hubLogo, hubPhoto } from './room.js';
 import { withPhoto } from './avatar.js';
+import { classroomDoor, classroomSource, goClassroom, seenTask } from './classroom.js';
 let kpJust = ''; // งานที่เพิ่งกดส่งในหน้างาน → ปุ่มที่วาดใหม่ "เด้ง" ต่ออีกจังหวะ
 
 // 0.99.7 ตัวกรองที่เลือกอยู่ รีเฟรชแล้วยังอยู่ (เก็บแบบเดียวกับแท็บห้อง) · 'todo' / 'done' / 's:<รหัสวิชา>'
@@ -361,20 +362,24 @@ function cellPhoto(el, srcs, text) {
 }
 function hubTop(all) {
   const rooms = hubRooms(), name = S().prefs.display_name || tr`ฉัน`;
-  const doors = [h('button.hb-door', { type: 'button', onclick: toBoard }, withPhoto(h('span.hb-dic.me', name.slice(0, 1))), h('span', tr`ของฉัน`))];
+  const doors = [h('button.hb-door', { type: 'button', onclick: toBoard }, withPhoto(h('span.hb-dic.me', name.slice(0, 1))), h('span', tr`ของฉัน`)),
+    classroomDoor()].filter(Boolean);
   for (const r of rooms.slice(0, 5)) doors.push(h('button.hb-door', { type: 'button', onclick: () => { location.hash = '#/room/' + r.id; } }, hubLogo(r.room, 'span.rlogo.hb-dic'), h('span', r.name)));
-  if (doors.length < 6) doors.push(h('button.hb-door', { type: 'button', onclick: () => { location.hash = '#/room'; } }, h('span.hb-dic.add', { html: ic('plus') }), h('span', rooms.length ? tr`ห้องใหม่` : tr`เข้าห้อง`)));
+  if (rooms.length < 5) doors.push(h('button.hb-door', { type: 'button', onclick: () => { location.hash = '#/room'; } }, h('span.hb-dic.add', { html: ic('plus') }), h('span', rooms.length ? tr`ห้องใหม่` : tr`เข้าห้อง`)));
   // แถวละแหล่ง: ที่ฉันจด + ห้องละแถว (ต้องมีอย่างน้อย 2 ชิ้น) · เรียงตามของใหม่ล่าสุด
   const stamp = x => Date.parse(x.created_at || '') || 0;
-  const mine = [...all].sort((a, b) => stamp(b) - stamp(a)).slice(0, 4);
+  const last = pick => all.filter(pick).sort((a, b) => stamp(b) - stamp(a)).slice(0, 4);
+  const mine = last(x => !x.gc), given = last(x => x.gc);
   const rows = [];
-  if (mine.length >= 2) rows.push({ at: stamp(mine[0]), kick: tr`ที่ฉันจด`, name: tr`ล่าสุด`, more: toBoard, cells: mine.map(x => {
+  const cell = x => {
     const img = notesOf(x.id).find(n => n.kind === 'image' && n.blob), open = () => openTask(x.id);
     const note = [x.description, ...notesOf(x.id).filter(n => n.kind === 'text').map(n => n.text)].map(v => String(v || '').trim()).filter(Boolean).join('\n');
     // 0.88 การ์ดข้อความ = ชื่อ + เนื้อโน้ต (เดิมเห็นแค่ชื่อ) · ยังไม่มีโน้ต = แตะแล้วเขียนได้เลย
     const text = () => h('button.hb-cell.t' + (note ? '.nt' : '.wr') + (titleFs(x.title) === 's' ? '.sm' : ''), { type: 'button', onclick: note || img ? open : () => openNoteEditor(x.id), 'aria-label': note ? `${x.title} · ${note.slice(0, 80)}` : tr`เขียนโน้ต ${x.title}` }, h('span', x.title), note ? h('p', note) : h('em', { html: ic('edit') + (notesOf(x.id).some(n => n.kind === 'page') ? tr`ดูลายมือ` : trc('card', 'เขียนโน้ต')) }));
     return img ? cellPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': x.title }), [urlOf(img, true), urlOf(img)], text) : text();
-  }) });
+  };
+  if (mine.length >= 2) rows.push({ at: stamp(mine[0]), kick: tr`ที่ฉันจด`, name: tr`ล่าสุด`, more: toBoard, cells: mine.map(cell) });
+  if (given.length >= 2) rows.push({ at: stamp(given[0]), kick: tr`จาก Classroom`, name: tr`ครูเพิ่งสั่ง`, more: goClassroom, cells: given.map(cell) });
   for (const r of rooms) if (r.cards.length >= 2) rows.push({ at: r.at, kick: tr`จากห้อง`, name: r.name, more: () => { location.hash = '#/room/' + r.id; }, cells: r.cards.slice(0, 4).map(c => {
     const open = () => { location.hash = `#/room/${r.id}/talk/${c.id}`; };
     return c.photo ? hubPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': c.title }), c.photo) : h('button.hb-cell.t' + (c.note ? '.nt' : '') + (titleFs(c.title) === 's' ? '.sm' : ''), { type: 'button', onclick: open }, h('span', c.title), c.note ? h('p', c.note) : '');
@@ -477,6 +482,7 @@ export function taskView(root, id) {
   const wrap = (...kids) => h('div.kl-wrap.kp.kb', { 'data-art': 'pin' }, ...kids);
   if (!x && app.leaving === id && root.querySelector('.kp')) return; // เพิ่งกดลบจากหน้านี้ กำลังกลับคลัง
   if (!x) return put(root, wrap(h('div.kp-top', back), h('div.kl-none', h('b', tr`ไม่เจองานนี้`), h('small', tr`อาจถูกลบไปแล้ว`))));
+  seenTask(x);
   const t = today(), s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
   const notes = notesOf(x.id), photos = notes.filter(n => n.kind === 'image' && n.blob), texts = notes.filter(n => n.kind === 'text' && n.text?.trim()).map(n => n.text.trim());
   if (x.description?.trim()) texts.unshift(x.description.trim());
@@ -515,6 +521,7 @@ export function taskView(root, id) {
       h('div.kp-meta', h('span.kp-due.tn-' + ch.tone, ch.text), h('span.kp-subj', { style: { '--c': c } }, h('i', { html: subjIcon(s) }), nameOf(s) || tr`ไม่ระบุวิชา`)),
       h('h1.kp-title' + (photos.length ? '' : '.sr'), x.title), // งานไม่มีรูป: ชื่อตัวโตอยู่บนการ์ดแล้ว ไม่พิมพ์ซ้ำ (ยังอ่านได้ด้วยโปรแกรมอ่านจอ)
       h('ul.kp-facts', facts.map(([icn, txt]) => h('li', h('span', { html: ic(icn) }), txt))),
+      classroomSource(x),
       photos.length && texts.length ? h('div.kp-notes', texts.map(tx => h('p', tx))) : '',
       h('div.kp-acts',
         h('button.kp-done' + (done ? '.is-on' : '') + (kpJust === x.id ? '.just' : ''), { type: 'button', onclick: async e => {

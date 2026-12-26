@@ -163,7 +163,8 @@ Deno.serve(async (req) => {
   // 0.32 + แจ้งเตือนของห้อง (งาน/นัดใหม่ · มอบงาน · พรุ่งนี้ส่ง) — ล้ม = ยังส่งเตือนรายวิชาได้ตามปกติ
   // 0.39 + แจ้งเตือนแชท (push_chat_due · รวมต่อห้อง กันปั่น) — ล้มแยกกัน ไม่ลากอันอื่น
   const due: Row[] = [...await rpc("push_due"), ...await rpc("push_room_due").catch((e) => { console.error(e); return []; }),
-    ...await rpc("push_chat_due").catch((e) => { console.error(e); return []; })];
+    ...await rpc("push_chat_due").catch((e) => { console.error(e); return []; }),
+    ...await rpc("push_classroom_due").catch((e) => { console.error(e); return []; })]; // 0.99.66 งานใหม่จาก Google Classroom
   // ส่งพร้อมกันทีละ 8 แถว · จด "ส่งแล้ว"/ลบเครื่องที่เลิกรับทีละชุดระหว่างทาง · ใกล้หมดเวลา (~100 วิ) = หยุดเริ่มแถวใหม่ รอบหน้าค่อยส่งต่อ
   const out = await deliver(due, {
     send, compose, concurrency: 8, batch: 25, deadline: Date.now() + 100_000,

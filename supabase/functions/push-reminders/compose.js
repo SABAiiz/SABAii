@@ -81,9 +81,19 @@ function composeChat(row, t, room) {
   return { ...base, title: Number(t.nchan) > 1 ? `${room} · ${n} ข้อความใหม่` : `${room} · ${n} ข้อความใหม่ใน ${where}`, url: Number(t.nchan) > 1 ? `#/room/${t.room}/chat` : url };
 }
 
+/** 0.99.66 ครูสั่งงานใหม่ใน Google Classroom (push_classroom_due · slot gn:@<เวลา>) — รวมเป็นอันเดียว · งานเดียว = เปิดงานนั้น */
+function composeClassroom(row) {
+  const list = (row.tasks || []).filter(t => t && t.title), t = list[0];
+  if (!t) return null;
+  const base = { body: '', tag: 'sabaii-classroom' };
+  if (list.length > 1) return { ...base, title: `Classroom · งานใหม่ ${list.length} อย่าง`, url: '#/classroom' };
+  return { ...base, title: `Classroom · งานใหม่ ${cut(t.title)}${t.days == null ? '' : ' ' + when(t)}`, url: `#/note/${t.id}` };
+}
+
 /** เตือนรายวิชา: งานเดียว = แบบเดียวกับเตือนรายงาน · หลายงาน = "คณิต 3 งานรอทำ🔥" · แตะ = หน้าวิชา */
 export function compose(row) {
   if (/^r[nadc]:/.test(String(row?.slot || ''))) return composeRoom(row);
+  if (String(row?.slot || '').startsWith('gn:')) return composeClassroom(row);
   if (String(row?.slot || '').startsWith('t:')) return composeTask(row);
   const list = (row?.tasks || []).filter(t => t && t.title);
   if (!list.length) return null;
