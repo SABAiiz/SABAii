@@ -3915,7 +3915,7 @@ html[data-size="tablet"] #nav { width: min(calc(var(--app-w) - var(--gutter) * 2
 .ta-attach i:nth-child(2) { top: 8px; }
 .ta-shoot { height: 92px; border-radius: 24px 24px 0 0; }
 .ta-vf { inset: 14px 22px 22px; }
-.ta-wave { left: 16px; right: 56px; top: 34px; height: 28px; }
+.ta-wave { left: 16px; right: 16px; top: 44px; height: 28px; } /* 0.99.70 ยาวขึ้น: อยู่ใต้วงไมค์พอดี จึงยาวเลยไปใต้ไมค์ได้โดยไม่ชน */
 /* 0.99.69 คลื่นขยับเหมือนกำลังรับเสียง (เจ้าของสั่ง): ความดังไหลจากขวาไปซ้าย · --a = เนื้อคลื่นของแต่ละแท่ง · ใช้ transform อย่างเดียว จึงไม่กินแรงเครื่อง
    ลดการเคลื่อนไหว = คลื่นนิ่งแบบเดิม · เปิดหน้าอื่น/โน้ตทับ หรือมีกล่องบัง = หยุด */
 @media (prefers-reduced-motion: no-preference) {
@@ -3931,7 +3931,7 @@ html[data-size="tablet"] #nav { width: min(calc(var(--app-w) - var(--gutter) * 2
 .ta-caret { width: 2px; height: 18px; background: var(--blue); margin-left: 1px; flex: none; animation: blink 1s steps(1) infinite; }
 @media (prefers-reduced-motion: reduce) { .ta-caret { animation: none; } }
 .ta-type.still .ta-caret { animation: none; } /* 0.99.7 พิมพ์โชว์ครบหนึ่งรอบแล้วนิ่ง */
-@media (max-height: 700px) { .tile { --ta-h: 66px; } .ta-attach i { width: 44px; height: 48px; } .ta-shoot { height: 74px; } .ta-in { height: 36px; margin-top: 6px; } .ta-wave { top: 28px; height: 20px; } }
+@media (max-height: 700px) { .tile { --ta-h: 66px; } .ta-attach i { width: 44px; height: 48px; } .ta-shoot { height: 74px; } .ta-in { height: 36px; margin-top: 6px; } .ta-wave { top: 44px; height: 20px; } }
 html[data-size="tablet"] .tile { --ta-h: 96px; }
 @media (min-width: 700px) { html[data-size="tablet"] .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
