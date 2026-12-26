@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLORS, STICKERS, STAMPS, W, MAX_ST, cleanLook, lookFor, keepLook, slipDue, wrapWords, FORMS, colorsOf, fadeColor, dueParts } from '../src/domain/slip.js';
+import { COLORS, STICKERS, STAMPS, W, MAX_ST, cleanLook, lookFor, keepLook, slipDue, wrapWords, FORMS, colorsOf, fadeColor, dueParts, cardHead, dueLine, glue } from '../src/domain/slip.js';
 
 const len = s => [...s].length;
 const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
@@ -58,4 +58,18 @@ test('0.99.37 สีที่รูปจางลงไปหา: ตัวห�
 test('0.99.37 วันแบบใบปฏิทิน', () => {
   assert.deepEqual(dueParts({ type: 'homework', due_date: '2026-12-25', due_time: '16:00' }), { top: 'ส่งวันศุกร์', d: '25', month: 'ธันวาคม', short: 'ธ.ค. 69', year: '2569', time: '16:00 น.' });
   assert.equal(dueParts({ type: 'exam', due_date: '2026-12-25' }).top, 'สอบวันศุกร์'); assert.equal(dueParts({ type: 'activity', due_date: '2026-12-25' }).top, 'วันศุกร์'); assert.equal(dueParts({ due_date: null }), null);
+});
+
+test('0.99.47 บรรทัดใหญ่ของการ์ดบอกว่านี่คืออะไร ไม่พูดซ้ำ ไม่ทำชื่องานหาย', () => {
+  const at = (type, title, subject) => { const v = cardHead({ type, title }, subject); return [v.head, v.detail]; };
+  assert.deepEqual(at('exam', 'Eng. Test: Unit 6 (p. 74, 75)', 'อังกฤษ'), ['สอบอังกฤษ', 'Eng. Test: Unit 6 (p. 74, 75)']);
+  assert.deepEqual(at('project', 'รายงาน', 'STEM'), ['งานกลุ่ม STEM', 'รายงาน']);
+  assert.deepEqual(at('exam', 'สอบ', 'อังกฤษ'), ['สอบอังกฤษ', '']); assert.deepEqual(at('exam', 'สอบอังกฤษ บทที่ 3', 'อังกฤษ'), ['สอบอังกฤษ', 'บทที่ 3']); assert.deepEqual(at('exam', 'สอบอังกฤษกลางภาค', 'อังกฤษ'), ['สอบอังกฤษ', 'สอบอังกฤษกลางภาค']);
+  assert.deepEqual(at('homework', 'หน้า 20', ''), ['หน้า 20', 'การบ้าน']); assert.deepEqual(at('reminder', 'เอาเงินมาจ่าย', ''), ['เอาเงินมาจ่าย', '']);
+});
+test('0.99.47 วันเป็นประโยค และเลขไม่หลุดไปขึ้นบรรทัดใหม่คนเดียว', () => {
+  const exam = { type: 'exam', due_date: '2026-12-28' };
+  assert.equal(dueLine(exam, 'สอบอังกฤษ'), 'วันจันทร์ที่ 28 ธันวาคม'); assert.equal(dueLine(exam, 'Unit 6'), 'สอบวันจันทร์ที่ 28 ธันวาคม');
+  assert.equal(dueLine({ type: 'homework', due_date: '2027-01-05' }, 'การบ้านไทย'), 'ส่งวันอังคารที่ 5 มกราคม'); assert.equal(dueLine({ type: 'exam', due_date: null }), '');
+  assert.deepEqual(wrapWords('Eng. Test: Unit 6', 16, len).lines, ['Eng. Test: Unit', '6']); assert.deepEqual(wrapWords(glue('Eng. Test: Unit 6'), 16, len).lines, ['Eng. Test:', 'Unit\u00A06']);
 });

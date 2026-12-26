@@ -71,8 +71,25 @@ export function dueParts(t) {
   return { top: dueVerb(t.type) + 'วัน' + DOW_LONG[d.getDay()], d: String(d.getDate()), month: MONTH_LONG[d.getMonth()], short: `${MONTH_SHORT[d.getMonth()]} ${year.slice(-2)}`, year, time: t.due_time ? t.due_time + ' น.' : '' };
 }
 export const slipType = t => TYPES[t.type] || TYPES.homework;
+/** 0.99.47 คนรับไม่ได้ใช้แอป เห็นรูปเล็ก ๆ ในแชต (เพื่อนเจ้าของ: "คืออะไร") → บรรทัดใหญ่สุดต้องตอบว่านี่คืออะไร แบบที่เพื่อนพูดกัน
+ *  { head: 'สอบอังกฤษ', detail: 'Unit 6' } · ไม่มีวิชาหรือเป็นเตือนความจำ = ชื่องานเป็นบรรทัดใหญ่ · ชื่องานที่ซ้ำกับบรรทัดใหญ่ไม่พูดซ้ำ */
+export function cardHead(t, subject = '') {
+  const kind = t.type === 'project' ? 'งานกลุ่ม' : slipType(t), title = String(t.title || '').trim();
+  if (t.type === 'reminder') return { head: title || kind, detail: subject };
+  if (!subject) return { head: title || kind, detail: title && !title.includes(kind) ? kind : '' };
+  const head = kind + (/^[\u0E00-\u0E7F]/.test(subject) ? '' : ' ') + subject, rest = title.startsWith(head + ' ') ? title.slice(head.length).trim() : title;
+  return { head, detail: [head, kind, subject].includes(rest) ? '' : rest };
+}
+/** วันเป็นประโยค: 'ส่งวันอังคารที่ 5 มกราคม' · บรรทัดใหญ่ขึ้นต้นด้วย "สอบ" แล้วไม่พูดซ้ำ · ยังไม่กำหนดวัน = '' */
+export function dueLine(t, head = '') {
+  if (!t.due_date) return ''; const d = fromYMD(t.due_date), verb = dueVerb(t.type);
+  return `${verb && head.startsWith(verb) ? '' : verb}วัน${DOW_LONG[d.getDay()]}ที่ ${d.getDate()} ${MONTH_LONG[d.getMonth()]}`;
+}
+/** เลขไม่หลุดไปขึ้นบรรทัดใหม่คนเดียว: "Unit 6" "หน้า 20" ติดกัน */
+export const glue = s => String(s || '').replace(/([\p{L}\p{M}.]) (?=\d)/gu, '$1\u00A0');
 
-let seg; const words = s => { seg ??= typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null; return seg ? [...seg.segment(s)].map(x => x.segment) : s.match(/\s+|[^\s]/g) || []; };
+let seg; const words = s => { seg ??= typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null; const got = seg ? [...seg.segment(s)].map(x => x.segment) : s.match(/\s+|[^\s]/g) || [];
+  return s.includes('\u00A0') ? got.reduce((a, w) => { if (a.length && (w === '\u00A0' || a.at(-1).endsWith('\u00A0'))) a[a.length - 1] += w; else a.push(w); return a; }, []) : got; };
 let gra; const letters = s => { gra ??= typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'grapheme' }) : null; return gra ? [...gra.segment(s)].map(x => x.segment) : [...s]; };
 /** ตัดบรรทัดตามคำไทย · คำเดียวยาวเกิน (ลิงก์) ตัดทีละตัว · เกิน max บรรทัด = ลงท้าย … */
 export function wrapWords(text, width, measure, max = Infinity) {
