@@ -1,0 +1,5 @@
+// วาดภาพ storyboard: node clips/007-film2/board.cjs → build/f01.jpg … (ต้องมี clips/006-film/build/app จาก capture.cjs)
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');const R=path.join(__dirname,'../..'),O=path.join(__dirname,'build');
+(async()=>{fs.mkdirSync(O,{recursive:true});const b=await chromium.launch(),p=await b.newPage({viewport:{width:1600,height:900}});p.on('pageerror',e=>console.error(e.message));const T={'.html':'text/html','.css':'text/css','.js':'text/javascript'};
+await p.route('http://b.test/**',r=>{const f=path.join(R,decodeURIComponent(new URL(r.request().url()).pathname));if(!fs.existsSync(f)){console.error('ไม่มีไฟล์',f);return r.fulfill({status:404,body:''})}r.fulfill({contentType:T[path.extname(f)]||'application/octet-stream',body:fs.readFileSync(f)})});
+await p.goto('http://b.test/clips/007-film2/board.html',{waitUntil:'networkidle'});await p.evaluate(()=>document.fonts.ready);for(const e of await p.locator('.f').all()){const id=await e.getAttribute('id');await e.screenshot({path:path.join(O,'f'+id.slice(1).padStart(2,'0')+'.jpg'),type:'jpeg',quality:88})}await b.close()})();

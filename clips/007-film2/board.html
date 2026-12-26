@@ -1,0 +1,68 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><style>
+@import url(/src/styles/fonts.css);
+:root{--ink:#0B1B4D;--blue:#0A6CF1}
+*{box-sizing:border-box;margin:0}body{font-family:Anuphan;font-weight:700;color:var(--ink);background:#000}
+.f{position:relative;width:1600px;height:900px;overflow:hidden}
+.f>*,.a{position:absolute}.t{white-space:nowrap;line-height:1.35;letter-spacing:-.015em}
+.day{background:radial-gradient(900px 700px at 15% 0,#cfe4ff,transparent 70%),radial-gradient(900px 700px at 95% 100%,#dcd8ff,transparent 70%),#fbfcff}
+.dusk{background:radial-gradient(1100px 800px at 80% 110%,#ffb27d,transparent 70%),radial-gradient(1000px 800px at 10% 90%,#ff7fae,transparent 70%),radial-gradient(1200px 800px at 50% -10%,#7a78ff,transparent 75%),#c98be0}
+.night{background:radial-gradient(1000px 700px at 85% 110%,#3b3aa8,transparent 70%),radial-gradient(900px 600px at 5% 0,#123c9c,transparent 70%),#060b26}
+.sq{background-image:linear-gradient(#0a6cf11f 2px,transparent 2px),linear-gradient(90deg,#0a6cf11f 2px,transparent 2px);background-size:80px 80px;inset:0}
+.g{background:linear-gradient(140deg,#ffffff3d,#ffffff14);border:2px solid #ffffff4d;border-radius:44px;backdrop-filter:blur(22px);color:#fff;padding:26px 44px}
+.car{display:inline-block;width:.07em;height:1em;background:var(--blue);vertical-align:-.14em;border-radius:9px;margin-left:.06em}
+.dot{border-radius:50%;background:radial-gradient(circle at 34% 28%,#8cc3ff,#0A6CF1 45%,#0549b8)}
+.cr{overflow:hidden;background:#fff;box-shadow:0 40px 90px #0a1a5a38,0 6px 18px #0a1a5a18}.cr img{position:absolute;max-width:none}
+.p{filter:drop-shadow(0 30px 34px #0a1a5a40)}
+</style><body><script>
+const F=[],A='/clips/006-film/build/app/';
+const f=(c,h)=>F.push(`<div class="f ${c}" id="f${F.length+1}">${h}</div>`);
+const t=(s,x,y,z,o='')=>`<div class="t" style="left:${x}px;top:${y}px;font-size:${z}px;${o}">${s}</div>`;
+const p=(n,x,y,w,r=0,o='')=>`<img class="p" src="/clips/007-film2/props/${n}.png" style="left:${x}px;top:${y}px;width:${w}px;transform:rotate(${r}deg);${o}">`;
+const cr=(n,[x,y,w,h],k,L,T,r=0,rad=34,o='')=>`<div class="cr" style="left:${L}px;top:${T}px;width:${w*k}px;height:${h*k}px;border-radius:${rad}px;transform:rotate(${r}deg);${o}"><img src="${A+n}.jpg" style="width:${390*k}px;left:${-x*k}px;top:${-y*k}px"></div>`;
+const dot=(x,y,d,o='')=>`<div class="dot" style="left:${x-d/2}px;top:${y-d/2}px;width:${d}px;height:${d}px;${o}"></div>`;
+const face=(bg,hair,skin,shirt)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${bg}"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="${shirt}"/><rect x="17" y="22" width="6" height="8" rx="3" fill="${skin}"/><circle cx="20" cy="17.5" r="8" fill="${skin}"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="${hair}"/></svg>`);
+const FA=[face('#DCEAFF','#2B1B12','#F2C9A5','#0A6CF1'),face('#FFE3D6','#1E1410','#EDB98F','#F08A5D'),face('#E2F6EC','#1A1A1A','#D9A27A','#1F8A5B'),face('#EEE8FF','#3A2418','#F5D0B0','#8B7CF6'),face('#FFF4D6','#2A1A10','#E8B48C','#E0A21B'),face('#FDE2EC','#5A2E1A','#F4C7A8','#E86FA0')];
+const ava=(i,x,y,d)=>`<img src="${FA[i]}" style="left:${x-d/2}px;top:${y-d/2}px;width:${d}px;height:${d}px;border-radius:50%;box-shadow:0 0 0 7px #fff,0 24px 50px #0a1a5a40">`;
+const stars=n=>Array.from({length:n},(_,i)=>`<i class="a" style="left:${(i*617)%1600}px;top:${(i*389)%820}px;width:${3+i%3*2}px;height:${3+i%3*2}px;border-radius:50%;background:#fff;opacity:${.25+(i%5)*.12}"></i>`).join('');
+// 1 นาฬิกายักษ์
+{let k='';for(let i=0;i<60;i++){const a=(i*6-90)*Math.PI/180,L=i%5?26:62;k+=`<line x1="${800+720*Math.cos(a)}" y1="${1010+720*Math.sin(a)}" x2="${800+(720-L)*Math.cos(a)}" y2="${1010+(720-L)*Math.sin(a)}" stroke="#0B1B4D" stroke-opacity="${i%5?.22:.75}" stroke-width="${i%5?5:11}" stroke-linecap="round"/>`}
+const a=(-90-22)*Math.PI/180,x=800+640*Math.cos(a),y=1010+640*Math.sin(a);
+f('day',`<svg width="1600" height="900"><circle cx="800" cy="1010" r="790" fill="#fff" fill-opacity=".75"/><circle cx="800" cy="1010" r="790" fill="none" stroke="#0A6CF1" stroke-opacity=".12" stroke-width="30"/>${k}<line x1="${800+545*Math.cos(a)}" y1="${1010+545*Math.sin(a)}" x2="${x}" y2="${y}" stroke="#0A6CF1" stroke-width="10" stroke-linecap="round"/></svg>${dot(x,y,76,'box-shadow:0 0 0 22px #0a6cf126')}${t('อีกนิดเดียว',760,465,150,'transform:translateX(-50%)')}${t('หมดคาบ',760,650,170,'transform:translateX(-50%)')}${p('bag',1215,470,420,10)}`)}
+// 2 อ้อ ก่อนไป
+f('day',`<div style="left:330px;top:-260px;width:1500px;height:1160px;border-radius:420px 420px 420px 60px;background:radial-gradient(900px 700px at 40% 20%,#4a9bff,#0A6CF1 60%,#0650c4);box-shadow:0 60px 140px #0a6cf166"></div>${t('อ้อ…',470,120,300,'color:#fff')}${t('ก่อนไป',470,480,230,'color:#fff')}${p('bag',-60,420,480,-24)}${dot(250,840,60)}${dot(330,770,26)}`);
+// 3 ถล่ม
+f('',`<div style="inset:0;background:#fbfcff"></div><div class="sq"></div>${p('sheet',60,-40,430,-6)}${p('calc',1240,-50,380,8)}${p('cards',480,390,520,-4)}${p('cal',1180,440,460,6)}${p('book',-70,470,440,-8)}${p('pencil',640,-160,420,24)}${p('eraser',1010,20,260,-10)}
+${t('ฟิสิกส์ 4.3',470,150,104)}${t('ส่งพรุ่งนี้',470,290,84,'color:#0A6CF1')}${t('ศัพท์ 20 คำ',860,300,104)}${t('ไม่ต้องทำข้อ 9 นะ',290,800,64,'opacity:.55')}${t('ส่งศุกร์',960,455,84,'color:#0A6CF1')}${t('สอบด้วย',800,770,96)}`);
+// 4 กริ๊ง
+{let s='';for(let i=0;i<70;i++){const x=(i*7)%20,y=(i*5+((i/20)|0)*3)%12;if(x<4+((i*3)%4)||x>16-((i*5)%4))s+=`<i class="a" style="left:${x*80}px;top:${y*80}px;width:80px;height:80px;background:#fbfcff"></i>`}
+f('dusk',`${[1,2,3].map(i=>`<div style="left:${800-240*i}px;top:${450-240*i}px;width:${480*i}px;height:${480*i}px;border-radius:50%;border:3px solid #fff;opacity:${.55-.14*i}"></div>`).join('')}<div style="inset:0">${s}</div>${p('bell',440,60,740,-8)}<div class="g t" style="left:1010px;top:330px;font-size:74px">กริ๊งงง</div>`)}
+// 5 วงล้อผัดวัน
+f('dusk',`${t('ค่อยจด',130,385,140,'color:#fff;opacity:.75')}${[['เดี๋ยว',-2],['ถึงบ้านก่อน',-1],['หลังกินข้าว',0],['ก่อนนอน',1],['พรุ่งนี้เช้า',2]].map(([s,i])=>t(s,690,[25,170,360,570,720][i+2],[84,110,170,110,84][i+2],`color:#fff;opacity:${[1,.45,.16][Math.abs(i)]};filter:blur(${Math.abs(i)*1.6}px)`)).join('')}${dot(622,480,56,'background:#fff;box-shadow:0 0 60px #fff')}`);
+// 6 23:47
+f('night',`${stars(46)}${t('23',215,150,470,'color:#fff')}${t('47',935,150,470,'color:#fff')}${dot(838,430,66,'box-shadow:0 0 70px #0a6cf1')}${dot(838,590,66,'box-shadow:0 0 70px #0a6cf1')}${p('moon',1210,-60,400,8)}<div class="t" style="left:225px;top:735px;font-size:62px;color:#fff;opacity:.6">เหมือนลืมอะไรไปอย่าง</div>`);
+// 7 นึกว่าแกจด
+f('night',`${stars(20)}${ava(2,190,230,130)}<div class="g t" style="left:300px;top:150px;font-size:86px;border-radius:60px 60px 60px 14px">พรุ่งนี้ส่งไรบ้าง</div><div class="t" style="right:170px;top:380px;font-size:86px;color:#fff;background:var(--blue);padding:26px 50px;border-radius:60px 60px 14px 60px;box-shadow:0 30px 90px #0a6cf180">อ้าว นึกว่าแกจด</div>${ava(2,190,710,130)}<div class="g t" style="left:300px;top:630px;font-size:86px;border-radius:60px 60px 60px 14px">เราก็นึกว่าแกจด</div>`);
+// 8 ย้อนกลับ
+{const c=['#060b26','#1a2468','#5b4fd0','#c77be0','#ff8fa8','#ffb98a','#cfe4ff','#fbfcff'];
+f('',`<div style="inset:0;background:linear-gradient(270deg,${c.join(',')})"></div>${['sheet','cal','book','cards','calc'].map((n,i)=>[3,2,1,0].map(j=>p(n,[250,150,640,1080,1180][i]+j*46,[60,580,90,590,40][i],270,-18+i*9,`opacity:${j?.1+.08*(3-j):1};filter:blur(${j*5}px)`)).join('')).join('')}
+<div style="left:120px;right:120px;top:446px;height:12px;border-radius:9px;background:#ffffff66"></div><div style="left:520px;right:120px;top:446px;height:12px;border-radius:9px;background:#fff"></div>${dot(520,452,96,'box-shadow:0 0 0 14px #fff,0 20px 60px #0a1a5a66')}${t('เอาใหม่',500,540,170,'color:#fff;text-shadow:0 10px 50px #40208066')}`)}
+// 9 พิมพ์ประโยคเดียว
+f('day',`<div style="left:90px;top:165px;width:1700px;height:570px;border-radius:80px;background:#fff;box-shadow:0 0 0 7px #0A6CF1,0 60px 140px #0a6cf133"></div>${[['ฟิสิกส์แบบฝึกหัด 4.3 ส่งพรุ่งนี้','#EDE4FF',205],['อังกฤษท่องศัพท์ 20 คำ ส่งศุกร์','#DDF7E8',370]].map(([s,b,y])=>t(`<span style="background:${b};border-radius:22px;padding:0 .18em">${s}</span>`,150,y,104)).join('')}${t('<span style="background:#DCEAFF;border-radius:22px;padding:0 .18em">คณิตสอบย่อยบท 3 วันจันท</span><span class="car"></span>',150,535,104)}`);
+// 10 แตกเป็นสามงาน
+f('day',`${p('book',1080,-60,400,12)}${p('cards',1130,280,440,-6)}${p('calc',1090,560,400,10)}${[566,633,700].map((y,i)=>cr('type36',[24,y,342,58],3.15,[110,190,110][i],[70,345,620][i],[-3,1.5,-1.5][i],52)).join('')}`);
+// 11 บันทึก → ทัน
+f('',`<div style="inset:0;background:radial-gradient(900px 800px at 50% 40%,#48d69a,#1DBB74 60%,#0f9a5c)"></div>${t('ทัน',800,-60,760,'color:#fff;transform:translateX(-50%);opacity:.95')}${p('check',1090,30,500,8)}${cr('type35',[16,780,358,52],2.9,281,690,-2,60,'box-shadow:0 0 0 12px #ffffff55,0 50px 90px #04402688')}`);
+// 12 ฟังครู
+{let w='';for(let i=0;i<46;i++){const h=60+430*Math.abs(Math.sin(i*.55)*Math.sin(i*.19+.6));w+=`<i class="a" style="left:${i*35}px;top:${330-h/2}px;width:17px;height:${h}px;border-radius:9px;background:#fff;opacity:${i<30?1:.35}"></i>`}
+f('',`<div style="inset:0;background:radial-gradient(1000px 800px at 20% 0,#4a9bff,transparent 70%),radial-gradient(900px 700px at 100% 100%,#8E8BFF,transparent 70%),#0A6CF1"></div><div style="inset:0">${w}</div>${cr('listen',[16,262,358,140],2.75,90,480,-2,46)}${t('ให้ฟังครู',1130,560,120,'color:#fff')}${t('แทนก็ได้',1130,700,120,'color:#fff')}`)}
+// 13 ถ่ายกระดาน
+f('',`<img src="/assets/landing/photos/chalk.jpg" style="inset:-60px;width:1720px;height:1020px;object-fit:cover;filter:brightness(.62) saturate(1.1)"><img src="/assets/landing/photos/chalk.jpg" style="left:-60px;top:-60px;width:1720px;height:1020px;object-fit:cover;clip-path:inset(200px 360px 240px 360px round 50px)"><svg width="1600" height="900" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round"><path d="M300 240v-50a50 50 0 0 1 50-50h50M1200 140h50a50 50 0 0 1 50 50v50M1300 680v-50M300 630v50"/><path d="M300 630v0a50 50 0 0 0 50 50h50M1200 680h50a50 50 0 0 0 50-50v0"/></svg>${dot(800,790,130,'background:#fff;box-shadow:0 0 0 12px #0000,0 0 0 20px #fff')}${t('แชะ',1010,700,130,'color:#fff')}`);
+// 14 ห้อง
+{const q=[[180,200],[1420,170],[150,650],[1450,660],[800,110]];
+f('',`<div style="inset:0;background:radial-gradient(900px 700px at 0 0,#c9c6ff,transparent 70%),radial-gradient(900px 700px at 100% 100%,#ffc3da,transparent 70%),#f6f2ff"></div><svg width="1600" height="900">${q.map(([x,y])=>`<line x1="800" y1="430" x2="${x}" y2="${y}" stroke="#0A6CF1" stroke-opacity=".45" stroke-width="6" stroke-dasharray="2 20" stroke-linecap="round"/>`).join('')}</svg>${q.map(([x,y],i)=>ava(i+1,x,y,170)).join('')}${cr('room2',[17,46,356,113],2.5,355,290,-2,44)}${t('ทั้งห้องช่วยกันจด',800,650,140,'transform:translateX(-50%)')}`)}
+// 15 คืนเดิม แต่จดแล้ว
+f('night',`${stars(46)}${p('moon',1230,-80,400,8)}${ava(2,190,190,130)}<div class="g t" style="left:300px;top:112px;font-size:78px;border-radius:60px 60px 60px 14px">พรุ่งนี้ส่งไรบ้าง</div>${[566,633,700].map((y,i)=>cr('type36',[24,y,342,58],2.35,640+i*0,[330,480,630][i],0,36,'box-shadow:0 20px 60px #00000055')).join('')}${t('รอบนี้',170,480,110,'color:#fff')}${t('จดแล้ว',170,620,110,'color:#fff')}`);
+// 16 โลโก้
+f('day',`<div style="inset:0;background:radial-gradient(800px 650px at 10% 10%,#b9b8ff,transparent 70%),radial-gradient(800px 650px at 95% 5%,#ffb5d2,transparent 70%),radial-gradient(800px 650px at 80% 100%,#ffd0b0,transparent 70%),radial-gradient(800px 650px at 10% 100%,#b5d5ff,transparent 70%)"></div>${p('ribbon',385,-150,330,0,'opacity:.9')}<div style="left:270px;top:240px;width:360px;height:360px;border-radius:84px;background:#fff url(/icon-512.png) center/100%;box-shadow:0 50px 110px #1a1f7a33"></div>${t('SABAii',670,245,250,'letter-spacing:-.035em')}${t('เรียนหนักพอแล้ว อย่าให้การบ้านหลุด',800,690,72,'transform:translateX(-50%)')}`);
+document.body.innerHTML=F.join('');
+</script>
