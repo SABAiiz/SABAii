@@ -23,17 +23,17 @@ const moved = async p => { const a = await bars(p); await wait(350); const b = a
     await p.goto('http://sabaii.test/#/home'); await p.waitForSelector('.tiles'); await wait(1500);
     await p.locator('#ob-skip').click().catch(() => {}); await wait(1200);
     const n = (await bars(p)).length, m = await moved(p);
-    if (reducedMotion === 'reduce') check(`${tag}: คลื่นนิ่ง`, n === 18 && m === 0, `${m}/${n} แท่ง`);
+    if (reducedMotion === 'reduce') check(`${tag}: คลื่นนิ่ง`, n === 23 && m === 0, `${m}/${n} แท่ง`);
     else {
-      check(`${tag}: คลื่นขยับเกือบทุกแท่ง`, n === 18 && m >= 12, `${m}/${n} แท่ง`);
-      const box = await p.evaluate(() => { const w = document.querySelector('.ta-wave').getBoundingClientRect(), i = document.querySelector('.ta-speak .ti-ic').getBoundingClientRect(), l = document.querySelector('.ta-wave i:last-child').getBoundingClientRect(); return { w: w.right, bar: l.right, mic: i.left }; });
-      check(`${tag}: คลื่นไม่ชนไมค์`, box.bar <= box.mic, JSON.stringify(box));
+      check(`${tag}: คลื่นขยับเกือบทุกแท่ง`, n === 23 && m >= 15, `${m}/${n} แท่ง`);
+      const box = await p.evaluate(() => { const w = document.querySelector('.ta-wave').getBoundingClientRect(), i = document.querySelector('.ta-speak .ti-ic').getBoundingClientRect(), l = document.querySelector('.ta-wave i:last-child').getBoundingClientRect(), b = document.querySelector('.tile[data-art="speak"] b').getBoundingClientRect(); return { คลื่นบน: w.top, ไมค์ล่าง: i.bottom, แท่งท้าย: l.right, กรอบขวา: w.right, คลื่นล่าง: w.bottom, ชื่อบน: b.top }; });
+      check(`${tag}: คลื่นไม่ชนไมค์ ไม่ล้นกรอบ ไม่ทับชื่อ`, box.คลื่นบน >= box.ไมค์ล่าง && box.แท่งท้าย <= box.กรอบขวา && box.คลื่นล่าง < box.ชื่อบน, JSON.stringify(box));
       if (SHOTS) for (let i = 0; i < 6; i++) { await p.locator('.tile[data-art="speak"]').screenshot({ path: path.join(SHOTS, `${theme}-${i}.png`), animations: 'allow' }); await wait(150); }
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${theme}-full.png`), animations: 'allow' });
       await p.locator('.tile[data-art="speak"]').click(); await p.waitForSelector('.modal'); await wait(900);
       check(`${tag}: เปิดกล่องพูดแล้วคลื่นข้างหลังหยุด`, await moved(p) === 0);
       await p.keyboard.press('Escape'); await p.waitForSelector('.modal', { state: 'detached' }); await wait(500);
-      check(`${tag}: ปิดกล่องแล้วขยับต่อ`, await moved(p) >= 12);
+      check(`${tag}: ปิดกล่องแล้วขยับต่อ`, await moved(p) >= 15);
       await p.evaluate(() => { location.hash = '#/me'; }); await wait(1200);
       check(`${tag}: อยู่หน้าอื่นคลื่นหยุด`, await moved(p) === 0);
     }
