@@ -89,7 +89,8 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 .card.pc small { display: block; font: 500 11.5px/1.3 var(--f-display); color: var(--sub); white-space: nowrap; }
 .card.pc::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: radial-gradient(140% 90% at 50% 8%, rgba(255, 255, 255, .38), rgba(255, 255, 255, 0) 46%); }
-.bdg { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 700 9.5px var(--f-display); color: var(--c); background: color-mix(in srgb, var(--c) 15%, #fff); box-shadow: 0 0 0 2px #fff, 0 0 0 3px color-mix(in srgb, var(--c) 30%, #fff); }
+.bdg { --bc: var(--c); width: 32px; height: 32px; border-radius: 10px; flex: none; display: grid; place-items: center; color: #fff; background: var(--c); } /* โลโก้วิชาแบบเดียวกับในแอป (src/ui/subject-icon.js) */
+.bdg svg { width: 20px; height: 20px; }
 /* ตำแหน่ง (จอคอม) — ซ้าย 4 ใบ ขวา 4 ใบ ล้นขอบเล็กน้อยเหมือนวางกองบนโต๊ะ */
 .k1 { --x: 2.5%; --y: -3%; --w: 196px; --ar: 4 / 4.6; }
 .k2 { --x: 11%; --y: 21%; --w: 168px; --ar: 1; --fd: 9s; --amp: -8px; }
@@ -365,7 +366,8 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
   .card.pc { padding: 5px 5px 0; border-radius: 14px; }
   .card.pc img { border-radius: 10px; }
   .card.pc figcaption { gap: 7px; padding: 7px 2px 8px; }
-  .card.pc .bdg { width: 24px; height: 24px; font-size: 7.5px; }
+  .card.pc .bdg { width: 24px; height: 24px; border-radius: 8px; }
+  .card.pc .bdg svg { width: 15px; height: 15px; }
   .card.pc b { font-size: 11.5px; } .card.pc small { font-size: 10px; }
   .scroll { display: none; }
   .say { padding: 72px 16px 8px; gap: 14px; }
@@ -500,10 +502,9 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 .rb-chat { display: grid; gap: 8px; }
 .rb-chat span { justify-self: start; max-width: 85%; padding: 9px 13px; border-radius: 16px 16px 16px 5px; background: #fff; font: 500 14px var(--f-display); box-shadow: inset 0 0 0 1px var(--line); }
 .rb-chat span.me { justify-self: end; border-radius: 16px 16px 5px 16px; background: var(--blue); color: #fff; box-shadow: none; }
-.rb-desk { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.rb-desk span { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font: 700 15px var(--f-display); box-shadow: 0 0 0 3px #fff; }
-.rb-desk span + span { margin-left: -14px; }
-.rb-desk b { width: 100%; margin-top: 6px; font: 700 14px var(--f-display); color: var(--ink); }
+.rb-story { display: flex; gap: 14px; }
+.rb-story span { display: grid; justify-items: center; gap: 6px; font: 600 13px var(--f-display); color: var(--ink); }
+.rb-story img { width: 62px; height: 62px; object-fit: cover; border-radius: 50%; padding: 3px; background: linear-gradient(#fff, #fff) content-box, linear-gradient(135deg, #5B5BF0, #C86BC9 55%, #FF9A6B); }
 .rb-qr { display: flex; align-items: center; gap: 12px; }
 .rb-qr .qr { fill: currentColor; } .rb-qr .qr path { stroke: none; }
 .rb-qr .qr { width: 76px; height: 76px; flex: none; padding: 4px; border-radius: 12px; background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
