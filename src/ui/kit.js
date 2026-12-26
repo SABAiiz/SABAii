@@ -92,6 +92,7 @@ const P = {
   spark: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>', help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 015 .9c0 1.8-2.5 2.3-2.5 4"/><path d="M12 17.3h.01"/>', // 0.53.21 วงกลม + ? = วิธีใช้
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 6 8-6"/>',
   flag: '<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>', block: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
   cloud: '<path d="M7 18a5 5 0 01-.6-10A6 6 0 0118 9a4.5 4.5 0 01-.5 9z"/>', cloudoff: '<path d="M7 18a5 5 0 01-.6-10 6 6 0 011.4-2.6M11 5.2A6 6 0 0118 9a4.5 4.5 0 012.3 8"/><path d="M17 18H9.5M3 3l18 18"/>', logout: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>', pause: '<path d="M9 5v14M15 5v14"/>', arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
@@ -671,7 +672,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
         if (closed) return true; // ปิดไปแล้วระหว่างที่ถาม (เช่นส่งเข้าห้องเสร็จพอดี)
         if (!ok) return false;
       }
-      closed = true; if (cur === api) cur = null; unfit();
+      closed = true; if (cur === api) { cur = null; document.body.classList.remove('modal-on'); } unfit();
       if (!fromPop) dropBack('modal');
       box.classList.remove('show'); scrim.classList.remove('show');
       setTimeout(() => { box.remove(); scrim.remove(); }, 300);
@@ -701,7 +702,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
   requestAnimationFrame(() => { box.classList.add('show'); scrim.classList.add('show'); });
   unfit = smoothHeight(box);
   pushBack({ modal: 1 });
-  cur = api;
+  cur = api; document.body.classList.add('modal-on'); // 0.99.69 ภาพเคลื่อนไหวข้างหลังหยุดด้วยคลาสนี้ (ไม่ใช้ :has ที่ทำให้คำนวณใหม่ทั้งหน้า)
   return api;
 }
 export const closeModal = (force = true) => cur?.close(force);
@@ -841,6 +842,18 @@ function paintNet(back) {
     chipEl.hidden = false;
     chipT = setTimeout(() => { chipEl.classList.add('bye'); chipT = setTimeout(() => { chipEl.hidden = true; }, 260); }, 2200);
   } else chipEl.hidden = true;
+}
+/** 0.99.71 ป้ายเตือนที่แตะได้ (ซิงก์ไม่ผ่าน) ใช้ที่เดียวกับป้ายออฟไลน์ · 8 วิแล้วหาย · text null = เอาออก · คืน true = ขึ้นแล้ว */
+export function netWarn(text, act, run) {
+  const on = !!chipEl?.classList.contains('warn') && !chipEl.hidden;
+  if (!text) { if (on) { clearTimeout(chipT); chipEl.hidden = true; } return false; }
+  if (!net.online) return false;
+  paintNet(false); clearTimeout(chipT);
+  const hide = () => { chipEl.classList.add('bye'); chipT = setTimeout(() => { chipEl.hidden = true; }, 260); };
+  chipEl.className = 'net-chip warn'; chipEl.hidden = false;
+  chipEl.replaceChildren(h('button', { type: 'button', onclick: () => { clearTimeout(chipT); hide(); run(); } }, h('i', { 'aria-hidden': 'true', html: ic('cloudoff') }), h('span', text), h('u', act)));
+  chipT = setTimeout(hide, 8000);
+  return true;
 }
 function setOnline(v) {
   if (v === net.online) return;

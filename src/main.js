@@ -1,6 +1,6 @@
 // จุดเริ่มแอป: เปิดที่เก็บข้อมูลในเครื่อง → หน้าแรก (ชั้นโน้ต + แผ่นล่าง) · หน้างาน · ห้อง (0.24) · หน้าฉัน · สมุด (เปิดจากหน้าฉัน + สมุดจด #/book/<id>) · หน้าวิชา
 import { tr, low, sp, trPage } from './i18n.js';
-import { h, ic, toast, $, pullToRefresh, pageSkeleton, bone, netFail, onNet, glide, exitSwap } from './ui/kit.js';
+import { h, ic, toast, $, pullToRefresh, pageSkeleton, bone, netFail, onNet, netWarn, glide, exitSwap } from './ui/kit.js';
 import { openBestDB, isFull, readable } from './data/db.js';
 import { createStore } from './data/store.js';
 import { createCloud } from './data/cloud.js';
@@ -8,6 +8,7 @@ import { createProfileSync } from './data/profile.js';
 import { createErrorLog } from './data/errlog.js';
 import { createSync } from './data/sync.js';
 import { showLogin } from './features/login.js';
+import { helpLink } from './features/help.js';
 import { refreshPush } from './features/notify.js';
 import { isNative, nativeReady } from './native.js'; // 0.53.70 แอป Android แท้: รับลิงก์กลับจาก Google · เปิดหน้าเว็บนอกแอป
 import { app, gcUrls } from './features/shared.js';
@@ -21,7 +22,7 @@ import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { isClassroomReturn, finishClassroom, classroomView, freshen } from './features/classroom.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.69';
+globalThis.SABAII_VERSION = '0.99.72';
 // 0.99.52 แอปพัง = บอกหลังบ้าน (/hub/) · เปิดจากเครื่องนักพัฒนา (localhost) ไม่ส่ง ยกเว้นแอป Android แท้
 let logTo = null;
 const errlog = createErrorLog({
@@ -138,7 +139,9 @@ async function boot() {
     errlog.report(e);
     $('#pane-home').replaceChildren();
     unboot();
-    document.body.append(h('div.fatal', h('b', tr`เปิดข้อมูลในเครื่องไม่ได้`), h('p', String(e.message || e))));
+    const why = String(e?.message || e); $('#nav').hidden = true;
+    document.body.append(h('div.fatal', { role: 'alert' }, h('b', tr`เปิดข้อมูลในเครื่องไม่ได้`), h('p', tr`งานที่ซิงก์แล้วยังอยู่ในบัญชี ลองเปิดใหม่อีกครั้ง`), h('small', why),
+      h('button.btn.primary', { type: 'button', onclick: () => location.reload() }, tr`ลองอีกครั้ง`), h('a.btn.ghost', { href: helpLink(why) }, tr`แจ้งปัญหา`)));
     return;
   }
   app.store = store; app.cloud = cloud; app.sync = sync;
@@ -184,10 +187,19 @@ async function boot() {
   //   และกรณีเวอร์ชันชนกันหลังอัปเดต (ไฟล์ใหม่เรียกของที่ kit.js เก่าในหน่วยความจำไม่มี) ลองซ้ำไม่มีวันหาย
   const retryPage = () => (navigator.onLine ? location.reload() : renderPage());
   onNet(up => { if (up && failed && failed === route().name && document.visibilityState === 'visible') location.reload(); });
+  /** 0.99.71 แตะแจ้งเตือนของงานที่ไม่อยู่แล้ว (เดิมเปิดโน้ตของงานอื่นแทน) · ยังไม่มีในเครื่อง = อาจเพิ่งจดจากอีกเครื่อง ซิงก์ก่อนแล้วดูใหม่ */
+  async function openDeep(id) {
+    const find = () => store.state.tasks.find(t => t.id === id);
+    if (!find()) try { await within(sync.syncNow(), 6000); } catch {}
+    const t = find();
+    if (t && !t.deleted_at) return app.openNotes(id);
+    if (!t) return toast(tr`ไม่เจองานนี้ อาจถูกลบไปแล้ว`);
+    toast(tr`งานนี้ถูกลบไปแล้ว`, { label: tr`กู้คืน`, run: async () => { try { await store.restoreTask(id); app.openNotes(id); } catch (e) { toast(e.message || tr`กู้คืนไม่สำเร็จ ลองอีกครั้ง`); } } });
+  }
   function renderPage() {
     // 0.22: แตะแจ้งเตือน "ถึงเวลาทำ …" → #/note/<id งาน> = เปิดหน้าโน้ตของงานนั้น
     const deep = location.hash.match(/^#\/?note\/(.+)$/);
-    if (deep) { history.replaceState(history.state, '', location.pathname + '#/home'); setTimeout(() => app.openNotes(decodeURIComponent(deep[1])), 60); }
+    if (deep) { history.replaceState(history.state, '', location.pathname + '#/home'); let id = deep[1]; try { id = decodeURIComponent(id); } catch {} setTimeout(() => openDeep(id), 60); }
     // 0.34 ปุ่มลัด (กดค้างไอคอนบนหน้าจอโฮม) → #/add/<camera|voice|text> = เปิดวิธีเพิ่มงานนั้นทันที
     // 0.60 แตะวิดเจ็ต Android ที่ยังไม่เชื่อม → #/widget-link?n=… = กล่องเชื่อมวิดเจ็ต
     if (isWidgetLink(location.hash)) { const hash = location.hash; history.replaceState(history.state, '', location.pathname + '#/home'); setTimeout(() => openWidgetLink(hash), 60); }
@@ -246,6 +258,13 @@ async function boot() {
   liquidGlass($('#nav'), { strength: 26 }); // 0.53 เมนูล่างเป็นแก้วจริง: ดัดภาพที่อยู่ข้างหลังตรงขอบ (Chrome/Android) · Safari ได้ชั้นแสงจาก CSS
   pullToRefresh($('#page'), { when: () => route().name === 'room' && !!cloud.user(), run: () => import('./features/room.js').then(m => m.refreshRoom()) });
   sync.onStatus(() => { if (route().name === 'me') renderPage(); });
+  // 0.99.71 ซิงก์ไม่ผ่านสองรอบติด (ไม่ใช่แค่เน็ตหลุด) → ป้ายเล็กเหนือเมนู แตะดูสาเหตุ · เรื่องเดิมบอกครั้งเดียวต่อการเปิดแอป · ผ่านแล้วหายเอง
+  let syncBad = 0, syncSaid = '';
+  sync.onStatus(st => {
+    if (st.state === 'idle') { syncBad = 0; syncSaid = ''; return netWarn(null); }
+    if (st.state !== 'error' || ++syncBad < 2 || syncSaid === st.error) return;
+    if (netWarn(tr`งานยังไม่ขึ้นบัญชี`, tr`ดูสาเหตุ`, () => import('./features/account.js').then(a => a.openAccount()))) syncSaid = st.error;
+  });
   app.refresh();
   unboot();
   // ครั้งแรก: แบบสอบถามก่อนเข้าแอป · กดมาจากหน้าแนะนำ (?from=landing) ข้ามหน้าต้อนรับไปข้อ 1 เลย
@@ -296,11 +315,11 @@ boot();
 /** บัญชีที่เคยทำแบบสอบถามแล้ว แต่เครื่องนี้ยังไม่รู้ (เครื่องใหม่ / ออกแล้วเข้าใหม่ = เครื่องถูกล้าง)
     1) ซิงก์ก่อน — prefs (onboarded ชื่อเล่น ธีม) ซิงก์ขึ้นคลาวด์อยู่แล้ว · 2) ยังไม่มี → ดู profiles.onboarded_at บนเซิร์ฟเวอร์
     รอไม่เกิน ~6 วิ · ออฟไลน์/ล้ม = ถามแบบสอบถามตามเดิม · เครื่องเป็นของบัญชีอื่น = ไม่แตะ (afterSignIn จะล้างเครื่องก่อน) */
+const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
 async function restoreOnboarded(cloud, sync, store) {
   const uid = cloud.user()?.id;
   if (!uid || !navigator.onLine) return;
   try { if (await sync.ownerConflict(uid)) return; } catch { return; }
-  const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
   try { await within(sync.syncNow(), 6000); } catch {}
   // 0.53.71 รูปโปรไฟล์ที่ตั้งเอง (อาจตั้งจากเครื่องอื่น) → จำไว้ให้หน้าฉัน/หน้าแรกโชว์ · ไม่รอ (เน็ตช้าไม่ทำให้เปิดแอปช้าลง)
   const prof = cloud.profile();

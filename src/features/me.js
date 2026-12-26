@@ -9,6 +9,7 @@ import { app, S, today, urlOf, visibleSubjects } from './shared.js';
 import { addTask } from './add.js';
 import { MODES, listenMode } from './listen.js';
 import { openOnboarding } from './onboard.js';
+import { helpSheet } from './help.js';
 import { openAccount, syncLabel, avatarEl, signOut } from './account.js';
 import { avatarPref, avatarMenu, avatarSettled, avatarWaiting, googlePic, setAvatar, shootAvatar, useAvatarFile } from './avatar.js';
 import { ALLOWED } from './images.js';
@@ -108,6 +109,7 @@ export function meView(root, arg) {
     h('div.mlist',
       row('help', 'blue', tr`ดูวิธีใช้แอป`, tr`30 วิ`, () => { location.hash = '#/home'; import('./tour.js').then(m => setTimeout(() => m.startTour(), 350)); }),
       row('tasks', 'yellow', tr`งานตัวอย่าง`, hasSamples ? tr`ลบออก` : tr`ลองใส่`, toggleSamples),
+      row('mail', 'green', tr`แจ้งปัญหา`, null, helpSheet),
       row('lock', 'slate', tr`ข้อมูลของฉัน`, app.cloud?.user() ? tr`เครื่อง + บัญชี` : s.dbKind === 'indexeddb' ? tr`เก็บในเครื่อง` : tr`ชั่วคราว`, dataSheet)),
     // แบบสอบถาม "เสียงนักเรียน" (/study/) — เปิดเต็มจอในแอป ตอบเสร็จการ์ดเปลี่ยนเป็นขอบคุณ
     h('h2.msec', tr`ช่วยเราหน่อย`),
@@ -266,7 +268,7 @@ function accountRow(row) {
   const u = app.cloud?.user();
   if (!u) return row('cloud', 'blue', tr`เข้าสู่ระบบ`, null, openAccount, { sub: tr`งานและสมุดไม่หายเมื่อเปลี่ยนเครื่อง` });
   const syncing = app.sync?.status()?.state === 'syncing';
-  const st = h('span.lv', { id: 'me-sync' }, syncing ? spinner('.lv-spin') : '', syncLabel().replace(/…$/, '')); // 0.52 วงหมุนแทนจุดสามจุด
+  const st = h('span.lv' + (app.sync?.status()?.state === 'error' ? '.bad' : ''), { id: 'me-sync' }, syncing ? spinner('.lv-spin') : '', syncLabel().replace(/…$/, '')); // 0.52 วงหมุนแทนจุดสามจุด
   return h('button.list-btn', { onclick: openAccount },
     avatarEl(u, 'span.mi.accpic'), h('span.lk', u.name || tr`บัญชีและซิงก์`, h('small', u.email)), st, h('span.chev', { html: ic('right') }));
 }

@@ -596,6 +596,7 @@ globalThis.SABAII_EN = {
   'อ่านถึงตรงนี้: {0}': 'Read up to here: {0}',
 
   // features/room.js
+  'คุณไม่ได้อยู่ในห้อง {0} แล้ว · งานที่ใส่ในงานฉันยังอยู่': 'You\'re no longer in {0} · Tasks you added to My tasks are still here',
   'ส่งแล้ว': 'Handed in',
 
   // features/chat.js
@@ -2534,6 +2535,22 @@ globalThis.SABAII_EN = {
 
   // main.js
   'หน้าหลัก': 'Home',
+  'งานที่ซิงก์แล้วยังอยู่ในบัญชี ลองเปิดใหม่อีกครั้ง': 'Synced tasks are still in your account. Try opening the app again',
+  'ไม่เจองานนี้ อาจถูกลบไปแล้ว': 'Task not found. It may have been deleted',
+  'งานนี้ถูกลบไปแล้ว': 'This task was deleted',
+  'งานยังไม่ขึ้นบัญชี': 'Tasks haven\'t synced',
+  'ดูสาเหตุ': 'See why',
+
+  // features/help.js
+  'เล่าว่าเกิดอะไรขึ้น:': 'Tell us what happened:',
+  'แจ้งปัญหา SABAii': 'SABAii problem report',
+  'แจ้งปัญหา': 'Report a problem',
+  'ส่งอีเมลมาที่': 'Email us at',
+  'คัดลอกไม่ได้ กดค้างที่อีเมลแทน': 'Couldn\'t copy. Press and hold the email instead',
+  'คัดลอกอีเมล': 'Copy email',
+  'เขียนอีเมล': 'Write email',
+
+  // main.js
   'เปิดข้อมูลในเครื่องไม่ได้': 'Couldn\'t open the data on this device',
   'เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) งานจะหายเมื่อปิดหน้า': 'This browser can\'t keep data permanently (private mode?). Tasks disappear when you close the page',
   'กำลังเปิด': 'Opening',
