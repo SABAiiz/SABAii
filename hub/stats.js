@@ -1,0 +1,127 @@
+// กฎสรุปของหน้าผู้ใช้ · การใช้งาน · ระบบ (ตัวเลขจาก hub_people / hub_person / hub_usage / hub_system · migration 0034)
+//   กฎตายตัวล้วน ไม่ใช้ AI · ต่างกันนิดเดียวไม่เรียกว่าเพิ่ม/ลด · ข้อมูลไม่พอ = บอกว่าไม่พอ
+import { cmp, when, dayName, jobName, allowed } from './brain.js';
+
+const MB = 1024 * 1024;
+/** แผนฟรีของ Supabase (supabase.com/pricing · ตรวจ 26 ธ.ค. 69) */
+export const PLAN = { db: 500 * MB, files: 1024 * MB, mau: 50_000 };
+export const num = n => Number(n).toLocaleString('th-TH', { maximumFractionDigits: 1 });
+export const size = b => (b >= 1024 * MB ? `${num(b / 1024 / MB)} GB` : b >= MB ? `${num(Math.round(b / MB * 10) / 10)} MB` : `${num(Math.round(b / 1024))} KB`);
+export const pct = (a, b) => (b > 0 ? Math.round(100 * a / b) : null);
+export const WAY = { google: 'Google', facebook: 'Facebook', apple: 'Apple', email: 'อีเมล', '?': 'ไม่ทราบ' };
+export const DEV = { app: 'แอป Android', apple: 'iPhone, iPad, Mac', chrome: 'Chrome และ Android', firefox: 'Firefox', windows: 'Windows', other: 'อื่น ๆ' };
+
+/** เทียบกับช่วงก่อนหน้า · dir: 1 มากขึ้น · -1 น้อยลง · 0 พอ ๆ กัน · null เทียบไม่ได้ */
+export function change(now, prev, { days = 7, from = null } = {}) {
+  const before = days === 1 ? 'เมื่อวานเวลานี้' : `${days} วันก่อนหน้า`, gap = days === 1 ? '' : ' ';
+  if (now === null || now === undefined) return { dir: null, text: 'ยังไม่ได้เก็บข้อมูล' };
+  if (prev === null || prev === undefined) return { dir: null, text: from ? `เทียบได้ตั้งแต่ ${dayName(from)}` : 'กำลังเก็บช่วงก่อนหน้าไว้เทียบ' };
+  const d = now - prev, big = Math.abs(d) >= Math.max(3, Math.max(prev, now) * 0.15);
+  if (!big) return { dir: 0, text: `พอ ๆ กับ${gap}${before} (${num(prev)})`, word: 'พอ ๆ กับ' };
+  const p = prev >= 10 ? ` ${num(Math.round(Math.abs(d) / prev * 100))}%` : '';
+  return { dir: Math.sign(d), text: `${d > 0 ? 'มากกว่า' : 'น้อยกว่า'}${gap}${before}${p} (${num(prev)})`, word: d > 0 ? 'มากกว่า' : 'น้อยกว่า', p };
+}
+const say = (c, days = 7) => (c.dir === null ? '' : c.dir === 0 ? ` พอ ๆ กับ ${days} วันก่อน` : ` ${c.word} ${days} วันก่อน${c.p}`);
+
+/* ---------- ผู้ใช้ ---------- */
+/** รวมสัปดาห์ที่นับจบแล้ว 4 สัปดาห์ล่าสุด เทียบ 4 สัปดาห์ก่อนหน้านั้น */
+function rate(weeks, key, ok) {
+  const w = weeks.filter(ok), sum = a => ({ n: a.reduce((x, y) => x + y.n, 0), hit: a.reduce((x, y) => x + y[key], 0) }), a = sum(w.slice(0, 4)), b = sum(w.slice(4, 8));
+  return a.n ? { p: pct(a.hit, a.n), n: a.n, hit: a.hit, from: w[Math.min(3, w.length - 1)].from, prev: w.length >= 8 && b.n >= 10 ? pct(b.hit, b.n) : null } : null;
+}
+export function people(d) {
+  const w = n => d.windows.find(x => x.n === n), w7 = w(7), nw = change(w7.new, w7.new_prev), first = rate(d.weeks, 'first', x => x.first_done), back = rate(d.weeks, 'back', x => x.back_done && x.back_kept), notes = [];
+  if (first && first.n >= 10) {
+    const gap = first.prev === null ? 0 : first.p - first.prev, t = `คนที่สมัคร ${num(first.n)} คนใน 4 สัปดาห์ที่นับจบแล้ว จดงานจริงภายใน 7 วันแรก ${first.p}%`;
+    notes.push({ k: 'จดงานแรก', t: gap <= -10 ? `${t} ลดจาก ${first.prev}% ของ 4 สัปดาห์ก่อนหน้า น่าจะมีอะไรติดหลังสมัคร ลองสมัครใหม่ดูเองหนึ่งรอบ` : first.p < 50 ? `${t} เกินครึ่งสมัครแล้วยังไม่ได้เริ่มใช้ จุดนี้น่าปรับก่อนหาคนเพิ่ม` : gap >= 10 ? `${t} ดีขึ้นจาก ${first.prev}%` : t, tone: gap <= -10 || first.p < 50 ? 'low' : '' });
+  } else notes.push({ k: 'จดงานแรก', t: 'คนสมัครที่ครบ 7 วันยังไม่ถึง 10 คน เลยยังบอกเป็น % ไม่ได้' });
+  if (back && back.n >= 10) notes.push({ k: 'กลับมาใช้', t: `สัปดาห์ถัดไปยังกลับมาเปิดแอป ${back.p}% จาก ${num(back.n)} คน${back.prev === null ? '' : back.p - back.prev <= -10 ? ` ลดจาก ${back.prev}%` : back.p - back.prev >= 10 ? ` ดีขึ้นจาก ${back.prev}%` : ''}`, tone: back.prev !== null && back.p - back.prev <= -10 ? 'low' : '' });
+  else { const next = d.weeks.filter(x => x.back_kept).at(-1); notes.push({ k: 'กลับมาใช้', t: d.started ? `เริ่มเก็บ ${dayName(d.started)} ${next && !next.back_done ? `สัปดาห์แรกที่บอกได้จะขึ้นราว ${dayName(new Date(Date.parse(next.from) + 20 * 864e5).toISOString())}` : 'คนยังไม่พอจะบอกเป็น %'}` : 'ยังไม่ได้เก็บข้อมูล' }); }
+  if (d.total) notes.push({ k: 'เงียบไป', t: `${num(d.quiet)} จาก ${num(d.total)} บัญชี (${pct(d.quiet, d.total)}%) ไม่ได้เปิดแอปมาเกิน 30 วัน` });
+  if (d.gone.fresh >= 3 && d.gone.fresh / d.gone.n >= 0.4) notes.push({ k: 'ลบบัญชี', t: `${d.gone.fresh} จาก ${d.gone.n} คนที่ลบใน 30 วัน ลบภายใน 1 วันหลังสมัคร น่าจะเข้ามาแล้วไม่ใช่อย่างที่คิด`, tone: 'low' });
+  return { title: w7.new ? `7 วันนี้มีคนใหม่ ${num(w7.new)} คน${say(nw)}` : '7 วันนี้ยังไม่มีคนสมัครใหม่', notes, first, back,
+    rows: [1, 7, 30].map(n => { const x = w(n); return { label: n === 1 ? 'คนใช้วันนี้' : `คนใช้ใน ${n} วัน`, value: x.active, unit: 'คน', ...judge(change(x.active, x.active_prev, { days: n, from: x.prev_from })), extra: `คนเก่า ${num(x.back)} คน` }; })
+      .concat([7, 30].map(n => { const x = w(n); return { label: `สมัครใหม่ใน ${n} วัน`, value: x.new, unit: 'คน', ...judge(change(x.new, x.new_prev, { days: n })) }; })) };
+}
+const judge = c => ({ judge: c.text, tone: c.dir === 1 ? 'good' : c.dir === -1 ? 'low' : '', soft: c.dir === null || c.dir === 0 });
+
+/** หาสาเหตุให้บัญชีเดียว: อะไรในบัญชีนี้ที่น่าจะทำให้มีปัญหา */
+export function person(p, latest) {
+  const now = Date.parse(p.now), out = [], via = p.providers?.length ? p.providers.map(x => WAY[x] || x).join(' และ ') : '';
+  if (p.bugs.length) out.push({ k: 'เจอบั๊ก', t: `${p.bugs.reduce((a, b) => a + b.n, 0)} ครั้งใน 7 วัน ล่าสุด ${when(p.bugs[0].at, now)}`, tone: 'low' });
+  if (!p.devices.length) out.push({ k: 'แจ้งเตือน', t: `ไม่มีเครื่องไหนเปิดรับแจ้งเตือน${p.items.remind ? ` ทั้งที่ตั้งเตือนไว้ ${num(p.items.remind)} งาน` : ''} ถ้าบอกว่าแจ้งเตือนไม่ขึ้น ให้กดเปิดในหน้าฉันอีกครั้ง`, tone: p.items.remind ? 'low' : '' });
+  else out.push({ k: 'แจ้งเตือน', t: `เปิดรับไว้ ${p.devices.length} เครื่อง ${p.pushed ? `ส่งถึงล่าสุด ${when(p.pushed, now)}` : 'แต่ใน 30 วันยังไม่มีแจ้งเตือนส่งออกไปหา'}` });
+  if (p.version && latest && cmp(p.version.v, latest) < 0) out.push({ k: 'รุ่นแอป', t: `ใช้รุ่น ${p.version.v} อยู่ รุ่นบนเว็บคือ ${latest} ให้ปิดแอปแล้วเปิดใหม่`, tone: 'low' });
+  else if (p.version) out.push({ k: 'รุ่นแอป', t: `${p.version.v}${latest ? ' เป็นรุ่นล่าสุดแล้ว' : ''}` });
+  if (p.ai >= 40) out.push({ k: 'AI', t: `วันนี้ใช้ครบ 40 ครั้งแล้ว ใช้ได้อีกหลังเที่ยงคืน`, tone: 'low' });
+  if (p.files.bytes >= 450 * MB) out.push({ k: 'รูป', t: `เก็บรูปไป ${size(p.files.bytes)} จาก 500 MB รูปใหม่จะเริ่มขึ้นไม่ได้`, tone: 'low' });
+  if (!p.items.tasks && p.created) out.push({ k: 'งาน', t: 'ยังไม่มีงานบนเซิร์ฟเวอร์เลย ถ้าบอกว่างานหาย อาจเคยจดไว้ในอีกบัญชี', tone: 'low' });
+  if (via) out.push({ k: 'วิธีเข้า', t: `เข้าด้วย${/^[A-Z]/.test(via) ? ' ' : ''}${via}${p.providers.length === 1 && p.providers[0] !== 'email' ? ` ถ้าเข้าด้วยวิธีอื่นแล้วไม่เจองาน ให้ออกแล้วเข้าด้วย ${via}` : ''}` });
+  const bad = out.filter(x => x.tone === 'low');
+  return { title: bad.length ? `เจอ ${bad.length} อย่างที่น่าจะเกี่ยว` : 'บัญชีนี้ไม่เจออะไรผิดปกติ', notes: [...bad, ...out.filter(x => x.tone !== 'low')] };
+}
+
+/* ---------- การใช้งาน ---------- */
+export function usage(d) {
+  const { tasks: t, rooms: r, ai, push } = d, ct = change(t.n, t.prev), notes = [], full = t.days.slice(0, -1);
+  if (t.people) notes.push({ k: 'จดงาน', t: `คนจดงาน ${num(t.people)} คน เฉลี่ยคนละ ${num(Math.round(t.n / t.people * 10) / 10)} งานใน 7 วัน` });
+  if (full.some(x => x.n)) { // วันในสัปดาห์ที่จดมากสุดใน 4 สัปดาห์ → ควรเลี่ยงออกรุ่นใหม่
+    const by = Array(7).fill(0); full.slice(-28).forEach(x => { by[new Date(x.d).getUTCDay()] += x.n; }); const top = by.indexOf(Math.max(...by)), all = by.reduce((a, b) => a + b, 0);
+    if (full.length >= 28 && all >= 50 && by[top] / all >= 0.19) notes.push({ k: 'วันที่ใช้มาก', t: `วัน${['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'][top]}จดมากสุด ${pct(by[top], all)}% ของทั้งสัปดาห์ เลี่ยงออกรุ่นใหม่วันนั้น` });
+  }
+  if (ai.hit) notes.push({ k: 'AI', t: `${num(ai.hit)} คนใช้ครบ ${ai.limit} ครั้งใน 1 วันแล้วโดนหยุด${ai.people ? ` คิดเป็น ${pct(ai.hit, ai.people)}% ของคนใช้ AI` : ''}`, tone: ai.people && ai.hit / ai.people >= 0.1 ? 'low' : '' });
+  else notes.push({ k: 'AI', t: ai.people ? `ไม่มีใครใช้ครบ ${ai.limit} ครั้งต่อวัน เพดานตอนนี้พอ` : 'ใน 7 วันนี้ยังไม่มีคนใช้ AI' });
+  if (push.active) { const p = pct(push.active_on, push.active); notes.push({ k: 'แจ้งเตือน', t: `คนที่ใช้แอปใน 30 วัน เปิดรับแจ้งเตือน ${p}%${p < 30 ? ' คนส่วนใหญ่จึงไม่ได้รับเตือนก่อนส่งงาน' : ''}`, tone: p < 30 ? 'low' : '' }); }
+  if (r.total) notes.push({ k: 'ห้อง', t: `มี ${num(r.total)} ห้อง ใช้จริงใน 7 วัน ${num(r.n)} ห้อง${r.quiet ? ` เงียบเกิน 30 วัน ${num(r.quiet)} ห้อง` : ''}` });
+  const row = (label, value, unit, prev) => ({ label, value, unit, ...judge(change(value, prev)) });
+  return { title: t.n ? `7 วันนี้จดงานไป ${num(t.n)} งาน${say(ct)}` : '7 วันนี้ยังไม่มีใครจดงาน', notes,
+    rows: [row('งานที่จด', t.n, 'งาน', t.prev), row('คนที่จดงาน', t.people, 'คน', t.people_prev), row('ห้องที่มีคนใช้', r.n, 'ห้อง', r.prev), row('ข้อความในห้อง', r.msgs, 'ข้อความ', r.msgs_prev)],
+    ai: `ใช้ ${num(ai.n)} ครั้งจาก ${num(ai.people)} คนใน 7 วัน ${change(ai.n, ai.prev).text}`, push: `ของ ${num(push.people)} คน ${change(push.n, push.prev).text}` };
+}
+
+/* ---------- ระบบ ---------- */
+export function every(c) {
+  let m; if ((m = /^\*\/(\d+) \* \* \* \*$/.exec(c))) return `ทุก ${m[1]} นาที`; if (/^\d+ \* \* \* \*$/.test(c)) return 'ทุกชั่วโมง';
+  if ((m = /^(\d+) (\d+) \* \* \*$/.exec(c))) return `ทุกวัน ${String((+m[2] + 7) % 24).padStart(2, '0')}:${m[1].padStart(2, '0')}`; return c;
+}
+/** สถานะงาน 1 ตัว: ok · wait (ยังไม่ถึงรอบแรก) · off · late · bad */
+export function jobState(j, now) {
+  if (!j.on) return 'off'; if (!j.last_at) return 'wait'; if (now - Date.parse(j.last_at) > allowed(j.every) * 6e4) return 'late'; return j.status === 'failed' ? 'bad' : 'ok';
+}
+export const WHY = { 'fcm-key': 'ยังไม่ได้ตั้งกุญแจส่งเข้าแอป Android', timeout: 'บริการแจ้งเตือนตอบช้าเกินไป', compose: 'สร้างข้อความไม่ได้', other: 'สาเหตุอื่น' };
+export const whyText = w => WHY[w] || (/^web 4(00|01|03)/.test(w) ? `บริการแจ้งเตือนของเบราว์เซอร์ไม่รับ (${w.slice(4)})` : /^(web|fcm) 429/.test(w) ? 'ส่งถี่เกินไป (429)' : /^(web|fcm) 5/.test(w) ? `บริการแจ้งเตือนล่ม (${w.slice(4)})` : /^fcm/.test(w) ? `Google ไม่รับ (${w.slice(4)})` : /^web/.test(w) ? `เบราว์เซอร์ไม่รับ (${w.slice(4)})` : w);
+
+/** โควตา: ใช้ไปเท่าไร โตเท่าไร จะเต็มเมื่อไร */
+export function quotas(s) {
+  const all = s.sizes || [], last = all.at(-1); if (!last) return [];
+  return [['db', 'ฐานข้อมูล', size], ['files', 'รูปและไฟล์', size], ['mau', 'คนใช้ใน 30 วัน (ประมาณ)', n => `${num(n)} คน`]].map(([key, label, show]) => {
+    const now = last[key] ?? null, limit = PLAN[key], past = all.filter(x => x[key] !== null), a = past[0], days = a ? Math.round((Date.parse(last.d) - Date.parse(a.d)) / 864e5) : 0;
+    if (now === null) return { key, label, now, limit, p: null, text: 'ยังไม่ได้เก็บข้อมูล', tone: '' };
+    const p = 100 * now / limit, grow = days >= 7 ? (now - a[key]) / days : null, left = grow > 0 ? Math.floor((limit - now) / grow) : null, tone = p >= 90 || (left !== null && left <= 14 && p >= 50) ? 'full' : p >= 70 || (left !== null && left <= 45 && p >= 50) ? 'warn' : '';
+    const text = now >= limit ? 'เต็มแล้ว' : grow === null ? `กำลังเก็บข้อมูล ${days} จาก 7 วัน แล้วจะบอกได้ว่าเต็มเมื่อไร` : left !== null && left <= 365 ? `ถ้าโตเท่านี้ต่อไป จะเต็มในราว ${num(left)} วัน` : grow > 0 ? 'โตช้า อีกเกิน 1 ปีกว่าจะเต็ม' : `ไม่ได้โตขึ้นใน ${days} วันที่ผ่านมา`;
+    return { key, label, now, limit, p, tone, left, used: `${show(now)} จาก ${show(limit)}`, text, grew: grow === null ? null : now - a[key], days, show };
+  });
+}
+/** ผลส่งแจ้งเตือนของ 7 วัน เทียบ 7 วันก่อนหน้า · null = ยังไม่มีข้อมูล */
+export function pushed(s) {
+  const all = s.push || [], sum = a => { const h = a.filter(x => x.rounds !== null); return h.length ? h.reduce((o, x) => ({ sent: o.sent + x.sent, failed: o.failed + x.failed, bad: o.bad + x.bad, rounds: o.rounds + x.rounds, gone: o.gone + x.gone }), { sent: 0, failed: 0, bad: 0, rounds: 0, gone: 0 }) : null; };
+  const now = sum(all.slice(-7)), prev = all.slice(0, 7).every(x => x.rounds !== null) && all.length === 14 ? sum(all.slice(0, 7)) : null, recent = sum(all.slice(-2));
+  return { now, prev, recent, p: now && now.sent + now.failed ? pct(now.sent, now.sent + now.failed) : null };
+}
+/** เรื่องที่ต้องบอกในหน้าวันนี้ + หน้าระบบ (รูปแบบเดียวกับ think ใน brain.js) */
+export function sysTodos(s) {
+  const out = [], push = pushed(s), r = push.recent;
+  for (const q of quotas(s)) if (q.tone) out.push({ type: 'plan', id: 'plan-' + q.key, tag: 'sys', urgent: q.tone === 'full', score: q.tone === 'full' ? 90 : 28,
+    title: q.now >= q.limit ? `${q.label}เต็มโควตาแผนฟรีแล้ว` : `${q.label}ใช้ไป ${Math.round(q.p)}% ของแผนฟรี`, sub: `${q.used} ${q.text}${q.tone === 'full' && q.key !== 'mau' && q.now < q.limit ? ' ถ้าเต็มแอปจะบันทึกไม่ได้' : ''}` });
+  if (r && r.failed >= 10 && r.failed / (r.sent + r.failed) >= 0.3) { const w = s.fails?.[0]; out.push({ type: 'job', id: 'push-fail', tag: 'sys', urgent: true, score: 55, title: 'แจ้งเตือนส่งไม่ถึงหลายเครื่อง', sub: `ตั้งแต่เมื่อวานส่งไม่ถึง ${num(r.failed)} จาก ${num(r.sent + r.failed)} ครั้ง${w ? ` ส่วนใหญ่เพราะ${whyText(w.why)}` : ''}` }); }
+  return out.sort((a, b) => b.score - a.score);
+}
+export function system(s, web) {
+  const now = Date.parse(s.now), todos = sysTodos(s), jobs = (s.jobs || []).map(j => ({ ...j, state: jobState(j, now) })), broken = jobs.filter(j => ['off', 'late', 'bad'].includes(j.state));
+  const n = (web && !web.ok ? 1 : 0) + broken.length + todos.length;
+  const title = web && !web.ok ? 'เว็บเปิดไม่ได้ตอนนี้' : todos.find(x => x.urgent)?.title || (broken.length > 1 ? `งานอัตโนมัติ ${broken.length} ตัวมีปัญหา` : broken.length ? `งาน${jobName(broken[0].name)}มีปัญหา` : todos[0]?.title) || (s.jobs ? 'ระบบทำงานปกติ โควตายังเหลือ' : 'โควตายังเหลือ แต่เช็กงานอัตโนมัติไม่ได้');
+  const total = (s.versions || []).reduce((a, v) => a + v.n, 0), top = s.versions?.[0];
+  return { title, n, jobs, broken, quotas: quotas(s), push: pushed(s), top, total, share: top ? pct(top.n, total) : null };
+}
+const TABLE = { items: 'งาน วิชา และโน้ตของผู้ใช้', room_messages: 'ข้อความในห้อง', job_run_details: 'บันทึกงานอัตโนมัติ', audit_log_entries: 'บันทึกการเข้าสู่ระบบของ Supabase', refresh_tokens: 'การเข้าสู่ระบบที่ยังใช้อยู่', sessions: 'เครื่องที่เข้าสู่ระบบอยู่', users: 'บัญชี', profiles: 'โปรไฟล์', objects: 'รายชื่อไฟล์รูป', push_sent: 'ประวัติแจ้งเตือน 30 วัน', _http_response: 'คำตอบของตัวส่งแจ้งเตือน', client_errors: 'บั๊ก', account_events: 'ประวัติบัญชี', room_cards: 'การ์ดในห้อง', daily_activity: 'วันที่เปิดแอป', messages: 'ข้อความเรียลไทม์' };
+export const tableName = t => TABLE[t.t] || (/^messages_\d/.test(t.t) ? 'ข้อความเรียลไทม์' : `${t.s}.${t.t}`);
