@@ -93,4 +93,4 @@ select option { background: #3A3A3C; color: #F5F5F7; } select option:checked { b
 /* ปุ่มแชทของห้อง: ฟ้านวลแบบธีมสว่าง */
 .rm2-acts .rm-q.chat.new { background: #22365E; color: #BBD4FF; box-shadow: none; }
 /* ม่านหลังแถบเวลา = สีพื้นหน้า (เดิมสีการ์ด เห็นเป็นแถบสว่างมุมบนซ้ายบนไอแพด) */
-#page.under::before { background: color-mix(in srgb, #1C1C1E 86%, transparent); }
+#page.under::before { background-image: linear-gradient(#1C1C1E, #1C1C1E); }
