@@ -118,3 +118,14 @@ test('ขอ Google แค่สิทธิ์อ่าน · ฟังก์�
   assert.doesNotMatch(src, /gemini|anthropic|ai-task/i);
   assert.match(readFileSync('src/features/ai.js', 'utf8'), /startsWith\('s_gc'\)/, 'ชื่อห้อง Classroom ต้องไม่ไปกับรายชื่อวิชา');
 });
+
+test('สิทธิ์ที่ Google ตอบกลับ: รับทั้งชื่อ coursework และ student-submissions · ติ๊กไม่ครบ = ไม่ผ่าน', () => {
+  const src = readFileSync(new URL('../supabase/functions/classroom/index.ts', import.meta.url), 'utf8');
+  const need = new Function('return ' + src.match(/^const GRANTED = (\[.+\]);$/m)[1])();
+  const ok = (...names) => need.every(g => names.some(n => g.test('https://www.googleapis.com/auth/' + n)));
+  assert.ok(ok('userinfo.email', 'classroom.courses.readonly', 'classroom.coursework.me.readonly'));
+  assert.ok(ok('classroom.student-submissions.me.readonly', 'classroom.courses.readonly'));
+  assert.ok(!ok('classroom.courses.readonly'));
+  assert.ok(!ok('classroom.student-submissions.me.readonly'));
+  assert.ok(!ok('classroom.courses.readonly', 'classroom.student-submissions.students.readonly'));
+});
