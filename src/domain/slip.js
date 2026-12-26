@@ -109,7 +109,7 @@ let seg; const words = s => { seg ??= typeof Intl !== 'undefined' && Intl.Segmen
 export const wordsOf = s => words(glue(s)).filter(w => w.trim());
 let gra; const letters = s => { gra ??= typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'grapheme' }) : null; return gra ? [...gra.segment(s)].map(x => x.segment) : [...s]; };
 /** ตัดบรรทัดตามคำไทย · คำเดียวยาวเกิน (ลิงก์) ตัดทีละตัว · เกิน max บรรทัด = ลงท้าย … */
-/** 0.99.60 รายละเอียดเป็นบรรทัดบนกระดาษ: เลขข้อหรือขีดแยกไปอยู่ในช่องขอบ · "4.3" "10.30 น." "ม.3" ไม่ใช่เลขข้อ */
+/** 0.99.61 รายละเอียดเป็นบรรทัดบนกระดาษ: เลขข้อหรือขีดแยกไปอยู่ในช่องขอบ · "4.3" "10.30 น." "ม.3" ไม่ใช่เลขข้อ */
 export function noteLines(text) {
   return String(text || '').replace(/\r/g, '').trim().replace(/\n\s*\n+/g, '\n\n').split('\n').map(s => {
     const v = s.trim(), n = /^(?:(\d{1,2})[.)](?!\d)\s*|([ก-ง])[.)]\s+)(\S.*)$/.exec(v), b = n ? null : /^[-–•*·](?!\d)\s*([^\s\-*].*)$/.exec(v);
