@@ -156,6 +156,13 @@ const CSS = `*{margin:0;box-sizing:border-box}body{font-family:Anuphan;color:#12
       t.texts[0].v = 'การลำเลียงสาร'; ['ผ่านเซลล์', 'การแพร่', 'ออสโมซิส', 'ใช้พลังงาน', 'เอนโดไซโทซิส'].forEach((v, i) => { t.shapes[i].v = v; });
       await st.savePage({ ...pg, texts: t.texts, shapes: t.shapes, lines: t.lines, paper: 'dots' }); await openSketch(book.id, pg.id);
     }); await page.waitForSelector('#sk.in'); await wait(1200); await shot('notebook'); await page.locator('.sk-close').click(); await page.waitForSelector('#sk', { state: 'detached' }); await wait(400); }
+  // คลังทั้งหน้า: เลื่อนถ่ายทีละจอแล้วต่อเป็นภาพยาว ตัดแถบเบลอขอบบนของจอถัดไปทิ้ง (ตอนเลื่อนจริง แถบเมนูล่างหลบไปเอง) เว้นขอบบนเท่า iPhone ที่มีรอยบาก จบที่งานแถวที่ 3
+  if (want('library')) { await go('#/tasks'); await page.addStyleTag({ content: ':root { --safe-t: 44px !important; } #nav { display: none !important; }' });
+    const at = y => page.evaluate(async y => { const el = document.querySelector('#page'); el.scrollTop = y; await new Promise(r => setTimeout(r, 700)); return el.scrollTop; }, y);
+    const end = 2000, parts = []; for (const y of [0, 744, end - 844]) { const t = await at(y); parts.push([t, (await page.screenshot()).toString('base64')]); }
+    const url = await lab.evaluate(async ([parts, end]) => { const c = Object.assign(document.createElement('canvas'), { width: 780, height: end * 2 }), k = c.getContext('2d');
+      for (const [y, b] of parts) { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const cut = y ? 180 : 0; k.drawImage(im, 0, cut, 780, 1688 - cut, 0, y * 2 + cut, 780, 1688 - cut); } return c.toDataURL('image/png').split(',')[1]; }, [parts, end]);
+    await save(path.join(OUT, 'library.webp'), Buffer.from(url, 'base64'), 624, end * 1.6, 'image/webp', .82); await at(0); await page.evaluate(() => document.head.lastElementChild.remove()); }
   // ห้อง: ฟีด · สตอรี่ · แชท
   if (want('room', 'story', 'chat')) { await go('#/room', '.rm-sto'); await wait(800); await shot('room');
     if (want('story')) { await page.locator('.sy-ring').first().click(); await wait(900); await shot('story'); await page.keyboard.press('Escape'); await wait(600); }

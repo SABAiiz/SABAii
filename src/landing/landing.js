@@ -70,8 +70,8 @@
   }
   const belts = $$('[data-belt]').map(el => ({ el, dir: +el.dataset.belt }));
   const pain = $('.pain'), painPin = $('.pain-pin'), relief = $('.relief'), notes = $$('.pn');
-  const rooms = $('.rooms');
-  let H, S, P, R, X, travel, drop, vh, vw;
+  const rooms = $('.rooms'), shelfPhone = $('.shelf .phone'), tall = $('.shelf .tall');
+  let H, S, P, R, X, L, travel, drop, vh, vw;
   let mx = 0, my = 0, tx = 0, ty = 0, y = scrollY;
   let frameId = 0, last = 0, step = -1, dirty = true;
   const box = el => ({ top: el.getBoundingClientRect().top + scrollY, h: el.offsetHeight });
@@ -79,7 +79,8 @@
   function measure() {
     dirty = false;
     vh = innerHeight; vw = document.documentElement.clientWidth;
-    H = box(hero); S = box(story); P = box(pain); R = box(relief); X = box(rooms);
+    H = box(hero); S = box(story); P = box(pain); R = box(relief); X = box(rooms); L = box(shelfPhone);
+    L.run = Math.max(0, tall.offsetHeight - tall.parentElement.offsetHeight);
     travel = Math.max(1, S.h - pin.offsetHeight);
     drop = R.top - P.top - painPin.offsetHeight;
     for (const c of heroCards) c.side = c.el.offsetLeft + c.el.offsetWidth / 2 < vw / 2 ? -1 : 1;
@@ -137,6 +138,12 @@
     }
   }
 
+  // หน้าคลังในมือถือ: ค้างที่หน้าปกก่อน แล้วเลื่อนจนถึงงานแถวล่างสุดก่อนมือถือพ้นจอ
+  function drawLibrary() {
+    const from = L.top - vh * .36, p = clamp((y - from) / Math.max(1, L.h * .62));
+    tall.style.transform = 'translate3d(0,' + (-p * L.run).toFixed(2) + 'px,0)';
+  }
+
   function updateBars() {
     const at = scrollY + 36;
     top.classList.toggle('solid', scrollY > 20);
@@ -165,7 +172,7 @@
     if (y < H.h + lag) drawHero();
     if (y + vh > S.top - lag && y < S.top + S.h + lag) drawPhone();
     if (y + vh > P.top - lag && y < R.top + lag) drawNotes();
-    if (y + vh > R.top && y < X.top) drawBelts();
+    if (y + vh > R.top && y < X.top) { drawBelts(); drawLibrary(); }
     if (y !== scrollY || mx !== tx || my !== ty) kick();
     else last = 0;
   }
@@ -189,7 +196,7 @@
     if (reduce) {
       root.classList.replace('anim', 'no-anim');
       $$('.rv').forEach(el => el.classList.add('in'));
-      for (const el of [scene, heroText, heroPhone, ...heroCards.map(c => c.el), ...belts.map(b => b.el)]) {
+      for (const el of [scene, heroText, heroPhone, tall, ...heroCards.map(c => c.el), ...belts.map(b => b.el)]) {
         el.style.removeProperty('transform');
         el.style.removeProperty('opacity');
       }
