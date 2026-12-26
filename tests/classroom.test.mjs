@@ -40,15 +40,16 @@ test('ชื่อห้องเรียน → วิชา: ตัดรห�
   assert.equal(subjectFor('คณิตศาสตร์', [{ ...S[0], hidden: true }]), null);
 });
 test('งานใหม่: ครบช่องของแอป · วิชาเดิม · รายละเอียด + ไฟล์แนบ · ลิงก์กลับ Classroom เท่านั้น', () => {
-  const [op, ...rest] = run(room([work({ materials: [{ driveFile: { driveFile: { title: 'ใบงาน.pdf' } } }] })]));
+  const [op, ...rest] = run(room([work({ materials: [{ driveFile: { driveFile: { title: 'ใบงาน.pdf', alternateLink: 'https://drive.google.com/file/d/1' } } }, { link: { url: 'javascript:alert(1)', title: 'ลิงก์แปลก' } }] })]));
   assert.equal(rest.length, 0);
   assert.equal(op.id, taskId('11', '77')); assert.equal(op.seq, null);
   assert.equal(op.data.subject_id, 's1'); assert.equal(op.data.due_date, '2026-12-28'); assert.equal(op.data.source, 'classroom');
-  assert.equal(op.data.description, 'ทำข้อ 1-10\n• ใบงาน.pdf');
+  assert.equal(op.data.description, 'ทำข้อ 1-10');
+  assert.deepEqual(op.data.gc.files, [{ n: 'ใบงาน.pdf', u: 'https://drive.google.com/file/d/1', k: 'file' }, { n: 'ลิงก์แปลก', u: '', k: 'link' }]);
   assert.equal(op.data.gc.url, 'https://classroom.google.com/c/MTE/a/Nzc/details');
   assert.equal('remind_at' in op.data, false);
   assert.equal(run(room([work({ alternateLink: 'javascript:alert(1)' })]))[0].data.gc.url, '');
-  assert.ok(detailOf({ description: 'ก'.repeat(9000) }).length <= 1500);
+  assert.ok(detailOf({ description: 'ก'.repeat(9000) }).length <= 2000);
 });
 test('เตือนก่อนส่ง (เปิดแจ้งเตือนไว้): เวลาเดียวกับที่แอปตั้งให้', () => {
   assert.equal(run(room([work()]), rowsOf(), { remind: true })[0].data.remind_at, '2026-12-27T12:00:00.000Z');
@@ -73,6 +74,13 @@ test('ดึงซ้ำ: ไม่มีอะไรเปลี่ยน = ไ
   assert.deepEqual(run(room([work()]), rowsOf(saved(op))), []);
   assert.deepEqual(run(room([work({ title: 'ใหม่' })]), rowsOf(saved(op, { deleted_at: '2026-12-26T03:00:00Z' }))), []);
   assert.deepEqual(run(room([work()]), rowsOf({ kind: 'task', id: op.id, data: null, deleted: true, seq: 60 })), []);
+});
+test('ครูเพิ่มไฟล์ทีหลัง → ได้ไฟล์ · ฐานข้อมูลสลับลำดับช่อง = ไม่นับว่าเปลี่ยน', () => {
+  const w = work({ materials: [{ link: { url: 'https://a.example/x', title: 'ก' } }] }), [op] = run(room([work()]));
+  const [a] = run(room([w]), rowsOf(saved(op)));
+  assert.equal(a.data.gc.files.length, 1);
+  const flip = saved(a, { gc: { ...a.data.gc, files: a.data.gc.files.map(({ n, u, k }) => ({ k, n, u })) } });
+  assert.deepEqual(run(room([w]), rowsOf(flip)), []);
 });
 test('ครูเลื่อนวันส่ง/แก้ชื่อ → ตามครู · ช่องที่นักเรียนแก้เองไม่ถูกทับ · เวลาเตือนที่แอปตั้งขยับตาม', () => {
   const [op] = run(room([work()]), rowsOf(), { remind: true });

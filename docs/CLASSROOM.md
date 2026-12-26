@@ -19,8 +19,7 @@
 ## 2. Supabase (โปรเจกต์ sabaii)
 
 1. Edge Functions › Secrets เพิ่ม `CLASSROOM_CLIENT_ID` และ `CLASSROOM_CLIENT_SECRET`
-2. SQL Editor › วางทั้งไฟล์ `supabase/migrations/20261226_0037_classroom.sql` › Run (รันซ้ำได้)
-3. Deploy ฟังก์ชัน (ทั้งคู่ **ปิด Verify JWT** ตัวฟังก์ชันตรวจสิทธิ์เอง)
+2. Deploy ฟังก์ชัน (ทั้งคู่ **ปิด Verify JWT** ตัวฟังก์ชันตรวจสิทธิ์เอง)
 
 ```bash
 supabase functions deploy classroom --no-verify-jwt --project-ref mojdvfzalfemenpxsoub
@@ -29,6 +28,9 @@ supabase functions deploy classroom --no-verify-jwt --project-ref mojdvfzalfemen
 ```bash
 supabase functions deploy push-reminders --no-verify-jwt --project-ref mojdvfzalfemenpxsoub
 ```
+
+3. **ทำท้ายสุด** SQL Editor › วางทั้งไฟล์ `supabase/migrations/20261226_0037_classroom.sql` › Run (รันซ้ำได้)
+   - รันเสร็จ ปุ่ม Classroom จะขึ้นในหน้าแรก คลัง และตั้งค่าของทุกคนทันที (ก่อนหน้านี้ไม่มีใครเห็น)
 
 ## 3. ลอง
 

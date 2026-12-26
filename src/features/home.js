@@ -4,6 +4,7 @@
 //                        แผ่นเหลือการ์ดงาน: เพิ่มโน้ต รูป/ข้อความ/เสียง + ทำเลย (จับเวลา) → เสร็จแล้ว
 //   0.42 ดึงลง = "กำแพงโน้ต" แบบบอร์ด Pinterest (เจ้าของ: "จากที่เป็นโน้ตเดียวแล้วเลื่อน ลองทำสไตล์คล้าย pinterest")
 //        โน้ตทุกงานเรียง 2 คอลัมน์สูงไม่เท่ากันตามรูปจริง · กรองตามวิชา · แตะโน้ต = เปิดหน้างานนั้น (หน้าเดิม) · ย้อนกลับ = กลับกำแพง
+import { classroomCard } from './classroom.js';
 import { tr } from '../i18n.js';
 import { h, ic, emptyCard, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen, swipeRow, rowSwiping } from '../ui/kit.js';
 import { createBloom, bloomParts } from '../ui/bloom.js';
@@ -773,6 +774,7 @@ function renderHome() {
       tile('attach', tr`แนบรูป`, tr`จากอัลบั้ม/แชท`, () => addTask('photo')),
       tile('type', tr`พิมพ์`, tr`พิมพ์สั้นๆ ก็รู้เรื่อง`, () => addTask('text')),
       tile('shoot', tr`ถ่ายรูป`, tr`กระดาน · ใบงาน`, () => addTask('camera'))),
+    focus ? classroomCard() : '',
     h('div.srow' + (hs.sOpen || q ? '.open' : '') + (hs.day ? '.picked' : ''), // 0.57.24 แตะค้นหา = ช่องยืด ปุ่มปฏิทินหุบเหลือไอคอน · 0.53.1 ปุ่มปฏิทินแยกออกจากช่องค้นหา เป็นปุ่มสีของตัวเอง (เจ้าของ: "ทำให้มันดูเด่นและแยกกว่านี้")
       h('label.search', h('span', { html: ic('search') }), input),
       h('button.chip.cal-btn', { type: 'button', 'aria-expanded': String(hs.cal), 'aria-label': tr`ปฏิทินวันส่ง: ${hs.day ? dayText(hs.day) : tr`ทั้งหมด`}`, onclick: toggleCal, html: ic('cal') + `<span>${hs.day ? dayText(hs.day) : tr`ทั้งหมด`}</span>` })),
@@ -876,7 +878,7 @@ function taskRow(t, i) {
     h('button.main', { onclick: () => openNotes(t.id) }, th || badge(s),
       h('div', h('b', t.pinned_at ? h('span', { html: ic('pin'), class: 'pinmark', 'aria-label': tr`ปักหมุด` }) : '', t.title),
         h('small', nameOf(s) ? h('span.trs', nameOf(s) + ' · ') : '', dueLine(t), doing ? h('span.tag.doing', tr`กำลังทำ`) : '',
-          t.id === fresh ? h('span.tag.new', tr`ใหม่`) : '', t.source === 'sample' ? h('span.tag', tr`ตัวอย่าง`) : t.source === 'teacher' ? h('span.tag.teach', tr`ฟังครู`) : ''))),
+          t.id === fresh ? h('span.tag.new', tr`ใหม่`) : '', t.source === 'sample' ? h('span.tag', tr`ตัวอย่าง`) : t.source === 'teacher' ? h('span.tag.teach', tr`ฟังครู`) : t.gc ? h('span.tag.gc', 'Classroom') : ''))),
     // 0.50.17 ปุ่มขวา = ติ๊กเสร็จทันทีแบบ StudentOS (เดิม › เปิดโน้ตซ้ำกับการแตะแถว) · วงเต็มก่อนแล้วค่อยหายจากรายการ · เลิกทำได้จากข้อความลอย
     h('button.tdone', { 'aria-label': tr`ทำเสร็จแล้ว ${fullTitle(t)}`, onclick: e => {
       const b = e.currentTarget; if (b.classList.contains('on')) return;

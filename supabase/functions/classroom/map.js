@@ -1,6 +1,6 @@
 // Google Classroom → งานของ SABAii (ฟังก์ชันล้วน · เทสต์ใน Node: tests/classroom.test.mjs)
 //   id ของงาน = รหัสวิชา + รหัสงานใน Classroom → ดึงซ้ำกี่รอบก็ได้งานเดิม · ผู้ใช้ลบแล้วไม่กลับมาอีก
-//   task.gc = { url, course, t, d, h, x, done } = สิ่งที่ครูตั้งไว้รอบก่อน → รู้ว่าครูแก้อะไร และไม่ทับสิ่งที่นักเรียนแก้เอง
+//   task.gc = { url, course, t, d, h, x, files, done } = สิ่งที่ครูตั้งไว้รอบก่อน → รู้ว่าครูแก้อะไร และไม่ทับสิ่งที่นักเรียนแก้เอง
 const DAY = 864e5, TZ = 7 * 36e5; // เวลาไทย (ไม่มีเวลาออมแสง)
 const pad = n => String(n).padStart(2, '0');
 const clip = (s, n) => { const a = [...String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim()]; return a.length > n ? a.slice(0, n - 1).join('').trim() + '…' : a.join(''); };
@@ -16,10 +16,15 @@ export function dueOf(w) {
   return { date: `${l.getUTCFullYear()}-${pad(l.getUTCMonth() + 1)}-${pad(l.getUTCDate())}`, time: time === '23:59' ? null : time, at };
 }
 
-/** รายละเอียด = คำสั่งของครู + ชื่อไฟล์แนบ (ตัวไฟล์เปิดใน Classroom) */
-export function detailOf(w) {
-  const files = (w?.materials || []).map(m => m.driveFile?.driveFile?.title || m.link?.title || m.youtubeVideo?.title || m.form?.title).filter(Boolean).slice(0, 8);
-  return [clip(w?.description, 1500), files.map(f => '• ' + clip(f, 50)).join('\n')].filter(Boolean).join('\n');
+/** รายละเอียด = คำสั่งของครู */
+export const detailOf = w => clip(w?.description, 2000);
+/** ไฟล์แนบ [{ n: ชื่อ, u: ลิงก์, k: 'file' | 'link' | 'video' }] · เก็บแค่ชื่อกับลิงก์ ไม่เก็บตัวไฟล์ */
+export function filesOf(w) {
+  return (w?.materials || []).map(m => {
+    const [f, u, k] = m.driveFile ? [m.driveFile.driveFile, m.driveFile.driveFile?.alternateLink, 'file'] : m.youtubeVideo ? [m.youtubeVideo, m.youtubeVideo.alternateLink, 'video'] : m.form ? [m.form, m.form.formUrl, 'link'] : [m.link, m.link?.url, 'link'];
+    const url = /^https:\/\/[^\s"'<>]{4,600}$/.test(u || '') ? u : '';
+    return { n: clip(f?.title || url.replace(/^https:\/\/(www\.)?/, ''), 80), u: url, k };
+  }).filter(f => f.n).slice(0, 10);
 }
 
 /** งานใหม่ที่ควรดึงเข้ามา: ยังไม่ถึงกำหนด หรือเลยมาไม่เกิน 7 วัน · ไม่มีกำหนด = ครูโพสต์ภายใน 14 วัน (ไม่ลากงานเทอมก่อนมาทั้งหมด) */
@@ -80,20 +85,20 @@ export function plan({ rooms, rows, now, remind = false }) {
   };
   for (const { course, works, subs } of rooms) for (const w of works) {
     const id = taskId(course.id, w.id), old = tasks.get(id), sub = subs?.get(w.id), turned = isDone(sub);
-    const due = dueOf(w), title = clip(w.title, 200), detail = detailOf(w);
+    const due = dueOf(w), title = clip(w.title, 200), detail = detailOf(w), files = filesOf(w);
     if (!old) {
       if (turned || !subs || !wanted(w, now)) continue; // subs = null: รู้ไม่ครบว่าส่งแล้วหรือยัง → รอบหน้า
       const at = remind ? remindAt(due.date, now) : null;
       out.push({ kind: 'task', id, seq: null, data: {
         id, title, subject_id: subjectOf(course), description: detail, type: 'homework', due_date: due.date, due_time: due.time, end_time: null, place: '',
         status: 'todo', est_min: null, source: 'classroom', created_at: iso, updated_at: iso, completed_at: null, deleted_at: null, ...(at ? { remind_at: at, remind_auto: true } : {}),
-        gc: { url: URL_OK.test(w.alternateLink || '') ? w.alternateLink : '', course: clip(course.name, 80), t: title, d: due.date, h: due.time, x: detail, done: false },
+        gc: { url: URL_OK.test(w.alternateLink || '') ? w.alternateLink : '', course: clip(course.name, 80), t: title, d: due.date, h: due.time, x: detail, files, done: false },
       } });
       continue;
     }
     const cur = old.data, gc = cur?.gc;
     if (old.deleted || !gc || cur.deleted_at || (w.state && w.state !== 'PUBLISHED')) continue;
-    const patch = {}, snap = { ...gc, t: title, d: due.date, h: due.time, x: detail };
+    const patch = {}, snap = { ...gc, t: title, d: due.date, h: due.time, x: detail, files };
     // ครูแก้ → แก้ตาม เฉพาะช่องที่นักเรียนยังไม่ได้แก้เอง
     if (title !== gc.t && cur.title === gc.t) patch.title = title;
     if (detail !== gc.x && (cur.description || '') === gc.x) patch.description = detail;
@@ -104,7 +109,7 @@ export function plan({ rooms, rows, now, remind = false }) {
     // กดส่งใน Classroom = เสร็จ · ยกเลิกการส่ง = กลับมาทำต่อ (เฉพาะตอนที่เปลี่ยน ไม่ฝืนสิ่งที่นักเรียนติ๊กเอง)
     if (turned && !gc.done) { snap.done = true; if (cur.status !== 'done') { patch.status = 'done'; patch.completed_at = sub.updateTime || iso; } }
     else if (sub?.state === 'RECLAIMED_BY_STUDENT' && gc.done) { snap.done = false; if (cur.status === 'done') { patch.status = 'todo'; patch.completed_at = null; } }
-    const same = ['t', 'd', 'h', 'x', 'done'].every(k => (snap[k] ?? null) === (gc[k] ?? null));
+    const same = ['t', 'd', 'h', 'x', 'done'].every(k => (snap[k] ?? null) === (gc[k] ?? null)) && JSON.stringify(files) === JSON.stringify((gc.files || []).map(({ n, u, k }) => ({ n, u, k }))); // jsonb สลับลำดับช่องได้
     if (!same) out.push({ kind: 'task', id, seq: old.seq, data: { ...cur, ...patch, gc: snap, updated_at: iso } });
   }
   return out;

@@ -14,7 +14,7 @@ import { ALLOWED } from './images.js';
 import { notifyModal, notifyLabel } from './notify.js';
 import { isNative, openSheet, SITE } from '../native.js';
 import { openWidgetSetup } from './widget.js';
-import { openClassroom, classroomLabel } from './classroom.js';
+import { openClassroom, classroomLabel, classroomReady } from './classroom.js';
 import { fireOf, weekMarks, notesBySubject, recapNew, openRecap, onTimeRate } from './recap.js';
 import { aimRow } from './aim.js';
 
@@ -95,7 +95,7 @@ export function meView(root, arg) {
     h('h2.msec', tr`ตั้งค่า`),
     h('div.mlist',
       row('bell', 'yellow', tr`การแจ้งเตือน`, notifyLabel(), notifyModal),
-      app.cloud?.user() ? row('school', 'blue', 'Google Classroom', classroomLabel(), openClassroom) : '',
+      app.cloud?.user() && classroomReady() ? row('school', 'green', 'Google Classroom', classroomLabel(), openClassroom) : '',
       // 0.60.3 เพื่อนในทีมหาวิดเจ็ตไม่เจอ → แถวในตั้งค่า
       row('grid', 'teal', tr`วิดเจ็ตหน้าจอ`, null, () => openWidgetSetup()),
       // โหมดปุ่มพูด: สลับในแถวเลย ไม่ต้องเปิดกล่อง

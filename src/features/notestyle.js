@@ -45,7 +45,7 @@ function moreDetail(t, act) {
   const room = act.room?.(), made = t.created_at ? new Date(t.created_at) : null;
   const rows = [
     t.description?.trim() ? row('info', tr`คำสั่งงาน`, t.description.trim(), '', act.edit, '.long') : '',
-    classroomUrl(t) ? row('school', tr`งานจาก Classroom`, t.gc.course, tr`แตะเพื่อเปิดใน Classroom`, () => window.open(classroomUrl(t), '_blank', 'noopener')) : '',
+    classroomUrl(t) ? row('school', tr`งานจาก Classroom`, t.gc.course, (t.gc.files || []).length ? tr`ไฟล์แนบ ${t.gc.files.length} ไฟล์ · แตะเพื่อเปิด` : tr`แตะเพื่อเปิดใน Classroom`, () => window.open(classroomUrl(t), '_blank', 'noopener')) : '',
     t.place ? row('flag', tr`ที่ไหน`, (/^\d/.test(t.place) ? tr`ห้อง ` : '') + t.place, '', act.edit) : '',
     room ? row('users', tr`ในห้อง ${room.name}`, tr`ส่งแล้ว ${room.done} จาก ${room.all} คน`, room.who, room.open) : ''].filter(Boolean);
   return h('div.fmore', rows.length ? h('div.fd-list', rows) : '',
