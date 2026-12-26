@@ -131,7 +131,8 @@ const SENTENCE = 'ฟิสิกส์แบบฝึกหัด 4.3 ส่ง
     const esc = async () => { await page.keyboard.press('Escape'); await wait(500); if (await page.locator('.modal').count()) { await page.getByRole('button', { name: /ทิ้ง|ไม่บันทึก|ออก/ }).first().click().catch(() => {}); await wait(400); } };
     return { page, shot, go, esc, box, ctx };
   };
-  fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+  const MORE = process.argv.includes('--more');
+  if (!MORE) fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 
   // 1 · พิมพ์ประโยคเดียว → แยกเป็นงาน → บันทึก (บัญชีว่าง ให้เห็นงานขึ้นรายการ)
   const typing = async () => { const { page, box, ctx } = await open('light', false); let n = 0; const seq = [];
@@ -168,6 +169,45 @@ const SENTENCE = 'ฟิสิกส์แบบฝึกหัด 4.3 ส่ง
     }
     await ctx.close();
   };
+
+  // 3 · --more: หน้าที่หนัง 007 ใช้เพิ่ม (ปฏิทิน · การเตือน · QR · สมุดเขียน) ไม่ลบภาพเดิม
+  const more = async () => {
+    const step = async (n, f) => { try { await f(); } catch (e) { console.error('ข้าม', n, e.message.split('\n')[0]); } };
+    const one = async f => { const o = await open('light', true); await f(o); await o.ctx.close(); };
+    await Promise.all([
+      one(async ({ page, shot, go }) => {
+        await step('cal', async () => { await go('#/home'); await page.locator('button:visible', { hasText: 'ทั้งหมด' }).first().click(); await wait(1200); await shot('cal'); });
+      }),
+      one(async ({ page, shot, go }) => {
+        await step('notify', async () => {
+          await page.addInitScript(() => { // เบราว์เซอร์ไม่มีจอตอบ "ไม่อนุญาต" เสมอ → จำลองผู้ใช้กดอนุญาต แบบเดียวกับ tests/notify.e2e.cjs
+            const sub = { endpoint: 'https://push.example/dev1', toJSON() { return { endpoint: this.endpoint, keys: { p256dh: 'P', auth: 'A' } }; }, unsubscribe: async () => true };
+            Object.defineProperty(Notification, 'permission', { get: () => 'granted' }); Notification.requestPermission = async () => 'granted';
+            if (!window.PushManager) window.PushManager = function PushManager() {};
+            if (navigator.serviceWorker) Object.defineProperty(navigator.serviceWorker, 'ready', { get: () => Promise.resolve({ pushManager: { getSubscription: async () => sub, subscribe: async () => sub } }) });
+            localStorage.setItem('sabaii-push', '1'); });
+          await page.reload(); await page.waitForFunction(() => window.__sabaii?.state); await wait(900);
+          await go('#/me/set'); await page.locator('.list-btn', { hasText: 'การแจ้งเตือน' }).click({ timeout: 4000 }); await wait(1000); await shot('notify'); });
+        await step('people', async () => { await page.keyboard.press('Escape'); await go('#/room', '.rm-cards'); await page.getByText('คน', { exact: true }).first().click({ timeout: 4000 }); await wait(900); await shot('people'); });
+        await step('qr', async () => { await page.locator('.sy-inv').click({ timeout: 4000 }).catch(() => page.locator('[aria-label*="QR ชวนเพื่อน"]').first().click({ timeout: 4000 })); await wait(1500); await shot('qr'); });
+      }),
+      one(async ({ page, shot, go }) => step('book', async () => {
+        await go('#/notebook'); await shot('notebook'); await page.locator('.nb-add').first().click({ timeout: 4000 }); await wait(400); await page.locator('.nb-seg button', { hasText: 'วิชาใหม่' }).click({ timeout: 4000 }).catch(() => {}); await page.locator('.modal input[type=text], .modal input:not([type])').first().fill('ฟิสิกส์', { timeout: 4000 }); await wait(300);
+        await page.locator('.nb-firsts button', { hasText: 'เริ่มเขียนเลย' }).click({ timeout: 4000 }).catch(() => {}); await page.locator('.mfoot .btn.primary').click({ timeout: 4000 }); await page.waitForSelector('.sk-stage', { timeout: 6000 }); await wait(900);
+        const b = await page.locator('.sk-stage').boundingBox(), P = (x, y) => [b.x + b.width * x, b.y + b.height * y];
+        const draw = async pts => { await page.mouse.move(...P(...pts[0])); await page.mouse.down(); for (const p of pts.slice(1)) await page.mouse.move(...P(...p), { steps: 3 }); await page.mouse.up(); await wait(60); };
+        const arc = (cx, cy, rx, ry, a, z) => Array.from({ length: 22 }, (_, i) => { const t = a + (z - a) * i / 21; return [cx + rx * Math.cos(t), cy + ry * Math.sin(t)]; });
+        await page.locator('.sk-tool[data-tool="text"]').click(); await page.locator('.sk-sizes button').nth(2).click(); await page.mouse.click(...P(.14, .14)); await wait(150); await page.keyboard.type('โพรเจกไทล์');
+        await page.locator('.sk-tool[data-tool="pen"]').click(); await wait(100);
+        await draw([[.14, .62], [.88, .62]]); await draw([[.16, .3], [.16, .64]]);
+        await page.locator('.sk-colors button').nth(2).click(); await draw(arc(.48, .62, .32, .24, Math.PI, Math.PI * 2));
+        await page.locator('.sk-colors button').nth(3).click(); await draw([[.16, .62], [.26, .5]]); await draw([[.26, .5], [.215, .51]]); await draw([[.26, .5], [.255, .535]]); await draw([[.48, .38], [.6, .38]]); await draw([[.6, .38], [.57, .365]]); await draw([[.6, .38], [.57, .395]]);
+        await page.locator('.sk-tool[data-tool="hl"]').click(); await draw([[.13, .17], [.6, .17]]);
+        await page.locator('.sk-tool[data-tool="pen"]').click(); await wait(700); await shot('sketch');
+      })),
+    ]);
+  };
+  if (MORE) { await more(); await browser.close(); return; }
   await Promise.all([typing(), pages('light'), pages('dark')]);
   fs.writeFileSync(path.join(OUT, '../shots.json'), JSON.stringify(shots)); await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });
