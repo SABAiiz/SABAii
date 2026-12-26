@@ -8228,7 +8228,7 @@ html[data-size="tablet"] .rm-sec[class*="rs-"] > b { font-size: 18px; }
 .rm-sec.rs-today > b { color: var(--ink); }
 .rm-group { border-radius: 0; background: none; box-shadow: none; }
 #page .rm-group .rm-card.row:not(.pending):not(.hidden) { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 14px; min-height: 64px; padding: 13px 0; }
-#page .rm-group .rm-card.row.notick { grid-template-columns: minmax(0, 1fr) auto; }
+#page .rm-group .rm-card.row.notick:not(.pending):not(.hidden) { grid-template-columns: minmax(0, 1fr) auto; }
 #page .rm-group .rm-card.event { padding-left: 0; padding-right: 0; }
 #page .rm-group .rm-card:not(.pending):not(.hidden):active { background: none; opacity: .6; }
 .rm-group > * + *::after { left: 40px; right: 0; background: #D9DDE9; } .rm-group > .rm-card.notick + *::after { left: 0; }
@@ -8252,7 +8252,7 @@ body .rm-lanes.seg3.slim button sup, body .rm-lanes.seg3.slim button[aria-select
 .rm-bar ~ .rm-cards .rm-sec[class*="rs-"] { margin: 14px 0 -8px; } .rm-bar ~ .rm-cards > .rm-sec[class*="rs-"]:first-child { margin-top: 8px; }
 .rm-bar ~ .rm-cards .rm-sec[class*="rs-"] > b { font: 600 14px/1.4 var(--disp); }
 #page .rm-group .rm-card.row:not(.pending):not(.hidden) { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; min-height: 60px; padding: 10px 0; }
-#page .rm-group .rm-card.row.notick { grid-template-columns: minmax(0, 1fr) auto; }
+#page .rm-group .rm-card.row.notick:not(.pending):not(.hidden) { grid-template-columns: minmax(0, 1fr) auto; }
 #page .rm-group .rm-card.row .rm-ct b { font: 600 15.5px/1.4 var(--disp); }
 .rm-group .rm-m, .rm-group .rm-m > span { font-size: 13px; }
 .rm-group .rm-tick { width: 22px; height: 22px; } .rm-group .rm-tick::before { inset: -11px; } .rm-group .rm-tick svg { width: 13px; height: 13px; }

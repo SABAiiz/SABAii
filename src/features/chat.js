@@ -425,13 +425,13 @@ function postHead(card, list) {
   //   คนโพสต์ → ป้ายวันส่ง + ชื่องาน → รายละเอียดเต็มตัวใหญ่ (ไม่ตัด) → รูปเต็มไม่ครอป → เวลา · วันที่ · วิชา →
   //   แถวไอคอนมีตัวเลขเรียงเท่ากัน (คุย · ส่งแล้ว x/ห้อง · LINE · + งานฉัน) ระหว่างเส้นบาง → คำตอบเรียงข้างล่าง → ช่องตอบล่างสุด
   const v = ctx.view(), by = card.by_id ? member(card.by_id) : null, n = list.filter(m => !m.deleted && !isBlocked(m.by)).length;
-  const due = card.due_date ? ctx.dueText(card.due_date, card.title) : null, late = card.due_date && card.due_date < new Date().toLocaleDateString('sv-SE') && card.status !== 'done';
+  const due = card.due_date ? ctx.dueText(card.due_date, card.title) : null; // hot = ด่วนหรือเลยกำหนด · สอบที่ผ่านไปแล้วไม่ hot (0.99.46 เดิมขึ้นแดง "เลยกำหนด · สอบไปแล้ว")
   const at = card.created_at ? new Date(card.created_at) : null;
   const when = at ? `${at.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} · ${at.toLocaleDateString('th-TH', { day: 'numeric', month: 'numeric', year: '2-digit' })}` : '';
   return h('article.chx-post',
     h('div.chx-row', by && canSee(by.id) ? h('button.chx-by', { type: 'button', 'aria-label': 'ดูโปรไฟล์ ' + by.name, onclick: () => toProfile(by.id) }, ctx.face(by, 44, false)) : by ? ctx.face(by, 44, false) : ctx.cardIcon(card),
       h('div.chx-who', h('b', card.mine ? 'ฉัน' : card.by || by?.name || 'เพื่อน'), h('small', `โพสต์งานใน ${v.room.name}`))),
-    due ? h('span.chx-due' + (late || due.hot ? '.late' : ''), late ? 'เลยกำหนด · ' + due.text : due.text) : '',
+    due ? h('span.chx-due' + (due.hot ? '.late' : ''), due.text) : '',
     h('h2.chx-title', card.title),
     card.note ? h('p.chx-note', card.note) : '',
     ctx.cardPhoto ? ctx.cardPhoto(card) : '',

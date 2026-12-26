@@ -14,6 +14,7 @@ import { dateField, timeField } from './pickers.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
 import { daysBetween, relDay } from '../domain/dates.js';
 import { EXAM_WORDS } from '../domain/thai-parse.js';
+import { examPassed, offFeed } from '../domain/room-card.js';
 import { splitTitle } from '../domain/tasks.js';
 import { app, S, today, visibleSubjects } from './shared.js';
 import { myPic } from './avatar.js';
@@ -426,8 +427,9 @@ function laneSwap() {
 const finding = () => !!(rm.find || rm.q || rm.subj);
 function laneBar(lanes, by, v) {
   const sw = laneSwap(), from = lanes.findIndex(([k]) => k === rm.laneFrom);
+  const nOf = k => by[k].filter(c => !beforeMe(c) && !passed(c)).length; // 0.99.46 แถวที่พับไว้บอกว่า "ไม่นับเป็นงานค้าง" → เลขก็ไม่นับ
   const on = finding(), bar = h('div.rm-lanes.seg3.slim' + (sw.cls && from >= 0 ? '.slide' : ''), { role: 'tablist', 'aria-label': 'สถานะงาน', style: sw.style && from >= 0 ? { ...sw.style, '--lane-from': from } : null },
-    lanes.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { if (rm.lane !== k) { rm.lane = k; rerender(); } } }, label, by[k].length ? h('sup', odo(`ln-${rm.view.room.id}-${k}`, by[k].length)) : '')));
+    lanes.map(([k, label]) => h('button', { role: 'tab', 'aria-selected': String(rm.lane === k), onclick: () => { if (rm.lane !== k) { rm.lane = k; rerender(); } } }, label, nOf(k) ? h('sup', odo(`ln-${rm.view.room.id}-${k}`, nOf(k))) : '')));
   return h('div.rm-bar', bar, canFind(v) ? h('button.rm-findbtn', { type: 'button', 'aria-expanded': String(on), 'aria-label': on ? 'ปิดค้นหาและแสดงงานทุกวิชา' : 'ค้นหางานหรือเลือกวิชา', html: ic(on ? 'close' : 'search'),
     onclick: () => { clearTimeout(findT); rm.find = !on; if (on) rm.q = rm.subj = ''; rerender(); } }) : '');
 }
@@ -439,21 +441,32 @@ function grouped(list) {
   // 0.37 รอยืนยัน: บอกสั้น ๆ ว่าทำไมต้องกด (คนใหม่ไม่รู้)
   const tip = k => k === 'pending' ? h('p.rm-ptip', kindOf() === 'class' ? 'เพื่อนเพิ่มงานนี้ ถ้าครูสั่งจริงช่วยกด ✓ ครบ 2 คนแล้วการ์ดจะขึ้นให้ทั้งห้อง' : 'เพื่อนเพิ่มงานนี้ ช่วยกด ✓ ยืนยัน ครบ 2 คนแล้วการ์ดจะขึ้นให้ทุกคน') : '';
   // 0.46 คนเพิ่งเข้าห้อง: งานที่เลยกำหนดไปแล้วตั้งแต่ก่อนฉันเข้า ไม่ใช่งานที่ฉันค้าง → พับเป็นแถวเดียวไว้ท้ายสุด (เดิมขึ้นแดงเป็นกองบนสุด คนใหม่ตกใจ)
-  const old = list.filter(beforeMe), rest = list.filter(c => !beforeMe(c));
+  // 0.99.46 สอบที่ผ่านไปแล้วก็ไม่ใช่งานค้าง → พับท้ายสุดแบบเดียวกัน (เดิมอยู่ใต้หัวข้อแดง "เลยกำหนด" ปนกับการบ้าน)
+  const old = list.filter(beforeMe), past = list.filter(c => !beforeMe(c) && passed(c)), rest = list.filter(c => !beforeMe(c) && !passed(c));
   const groups = Object.keys(NAMES).map(k => { const cs = rest.filter(c => key(c) === k); return cs.length ? [h('p.rm-sec.rs-' + k, h('b', NAMES[k])), tip(k), k === 'pending' || k === 'hidden' ? cs.map(c => card(c, true)) : h('div.rm-group', cs.map(c => card(c, DATED.has(k))))] : ''; });
-  if (!old.length) return groups;
+  return [...groups,
+    past.length ? foldRow('past', past.sort((a, b) => b.due_date.localeCompare(a.due_date)), `สอบที่ผ่านไปแล้ว · ${past.length}`, 'ไม่มีอะไรต้องส่ง ไม่นับเป็นงานค้าง') : '',
+    old.length ? foldRow('old', old, `งานก่อนคุณเข้าห้อง · ${old.length}`, 'เลยกำหนดไปก่อนคุณเข้าห้อง ไม่นับเป็นงานค้าง') : ''];
+}
+/** แถวพับท้ายแท็บงาน (k = old · past) · กำลังค้นหา = กางให้เลย ไม่งั้นเจอแล้วแต่มองไม่เห็น */
+function foldRow(k, cards, title, sub) {
   // 0.53.72 เจ้าของ: "ตอนกดให้สมูดกว่านี้ กับลบขอบสีส้ม" → กาง/พับในที่ (ไม่วาดหน้าใหม่ทั้งหน้า) ความสูงเลื่อนลื่น การ์ดไล่ลงทีละใบ
   //   การ์ดในนี้ไม่มีกรอบแดง "เลยกำหนด" (ไม่ใช่งานค้างของฉัน) · กล่องหัวไม่มีกรอบแดงตอนกาง
-  const inner = h('div.rm-oldin', h('div.rm-group', old.map((c, i) => { const el = card(c, true); el.classList.add('rm-oldc'); el.style.setProperty('--i', i); return el; })));
-  const box = h('div.rm-oldlist' + (rm.showOld ? '.open' : ''), { id: 'rm-oldlist', hidden: !rm.showOld }, inner);
-  const btn = h('button.rm-old', { type: 'button', id: 'rm-old', 'aria-expanded': String(!!rm.showOld), 'aria-controls': 'rm-oldlist', onclick: () => {
-    const box = document.getElementById('rm-oldlist'); if (!box) return; // กล่องอาจถูกเปลี่ยนชิ้นแล้ว (patch) ปุ่มยังชิ้นเดิม
-    rm.showOld = !rm.showOld; btn.setAttribute('aria-expanded', String(rm.showOld));
-    if (rm.showOld) { box.hidden = false; void box.offsetHeight; box.classList.add('open'); }
-    else { box.classList.remove('open'); setTimeout(() => { if (!rm.showOld) box.hidden = true; }, 340); }
-  } }, h('span', h('b', `งานก่อนคุณเข้าห้อง · ${old.length}`), h('small', 'เลยกำหนดไปก่อนคุณเข้าห้อง ไม่นับเป็นงานค้าง')), h('i', { 'aria-hidden': 'true', html: ic('down') }));
-  return [...groups, btn, box];
+  const folds = rm.folds ||= {}, id = 'rm-' + k, open = !!(folds[k] || rm.q || rm.subj);
+  const inner = h('div.rm-oldin', h('div.rm-group', cards.map((c, i) => { const el = card(c, true); el.classList.add('rm-oldc'); el.style.setProperty('--i', i); return el; })));
+  const box = h('div.rm-oldlist' + (open ? '.open' : ''), { id: id + 'list', hidden: !open }, inner);
+  const btn = h('button.rm-old', { type: 'button', id, 'aria-expanded': String(open), 'aria-controls': id + 'list', onclick: () => {
+    const btn = document.getElementById(id), box = document.getElementById(id + 'list'); if (!btn || !box) return; // กล่องอาจถูกเปลี่ยนชิ้นแล้ว (patch) ปุ่มยังชิ้นเดิม
+    const on = folds[k] = btn.getAttribute('aria-expanded') !== 'true'; btn.setAttribute('aria-expanded', String(on));
+    if (on) { box.hidden = false; void box.offsetHeight; box.classList.add('open'); }
+    else { box.classList.remove('open'); setTimeout(() => { if (!box.classList.contains('open')) box.hidden = true; }, 340); }
+  } }, h('span', h('b', title), h('small', sub)), h('i', { 'aria-hidden': 'true', html: ic('down') }));
+  return [btn, box];
 }
+/** สอบของห้องที่พ้นวันสอบแล้ว และฉันยังไม่ได้ติ๊ก (ติ๊กแล้ว = อยู่ใน "เสร็จ" ตามเดิม) */
+const passed = c => stateOf(c) === 'live' && c.status !== 'done' && examPassed(c, today());
+/** เลยวันแล้ว ไม่ต้องขึ้นฟีด/สตอรี่/เลขแดง (ยังอยู่ในแท็บงาน) */
+const gone = c => offFeed(c, today(), c.status === 'doing' || mineTask(c)?.status === 'doing');
 /** การ์ดที่เลยกำหนดไปแล้ว และเพิ่มก่อนฉันเข้าห้อง (ไม่ใช่งานค้างของฉัน) */
 function beforeMe(c) {
   const j = rm.view?.room.joined_at;
@@ -594,8 +607,8 @@ function cardEl(c, showDate = true) {
   const s = subjectFor(c.subject), color = s?.color || '#5E6B85', st = stateOf(c);
   const doing = (c.doing || []).map(memberById).filter(m => m && !m.me);
   const sjEl = h('span.rm-sj', c.subject ? subjName(c, s) : 'ไม่ระบุวิชา');
-  const dt = showDate && c.due_date ? dueShort(c.due_date) : '';
-  const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done';
+  const over = passed(c), dt = !showDate || !c.due_date ? '' : over ? relDay(c.due_date, today()) : dueShort(c.due_date);
+  const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done' && !over;
   const sep = () => h('i.rm-dotsep');
   // 0.99.8 แตะตรงไหนของการ์ดก็เปิดเหมือนเดิม แต่ตัวที่เป็น "ปุ่ม" คือชื่องาน (เดิมทั้งการ์ดเป็นปุ่ม แล้วมีปุ่มติ๊ก/ยืนยันซ้อนข้างใน โปรแกรมอ่านจออ่านไม่ถึง)
   const open = { style: { '--c': color }, onclick: () => cardSheet(c) };
@@ -615,7 +628,7 @@ function cardEl(c, showDate = true) {
     st === 'pending' ? voteRow(c) : '');
   const talk = talkLine(c); // 0.35 คุยใต้การ์ดงาน: มีคนถาม/คุยอยู่ = บรรทัดใต้การ์ด
   // 0.99.14 แถวงาน: วงติ๊ก → ชื่องาน + วิชา · วัน → รูปกระดานถ้ามี (ไม่มีรูป = ไม่ใส่ไอคอนวิชาแทน) · ส่งแล้วกี่คน / ใส่งานฉัน อยู่ในหน้างานที่แตะเปิด
-  const old = beforeMe(c), el = h('div.rm-card.row' + (c.status === 'done' ? '.isdone' : '') + (old ? '.notick' : ''), { ...open, 'data-due': dueTone(c) || null },
+  const old = beforeMe(c) || over, el = h('div.rm-card.row' + (c.status === 'done' ? '.isdone' : '') + (old ? '.notick' : ''), { ...open, 'data-due': dueTone(c) || null },
     old ? '' : h('button.rm-tick' + (myDone(c) ? '.on' : ''), { type: 'button', 'aria-pressed': String(myDone(c)), 'aria-label': myDone(c) ? `${c.title} · ส่งแล้ว แตะเพื่อยกเลิก` : `${c.title} · ฉันส่งแล้ว`,
       onclick: e => { e.stopPropagation(); toggleDone(c); }, html: ic('check') }),
     h('span.rm-ct', name(`${c.title} · ${c.subject || 'ไม่ระบุวิชา'}${c.due_date ? ' · ' + dueText(c.due_date, c.title).text : ''}`, c.title, isNew(c) ? h('i.rm-ndot', { title: 'ใหม่', 'aria-label': 'ใหม่' }) : ''),
@@ -754,7 +767,7 @@ function storyRings(v) {
 
 /** 0.53.69 งานด่วนถัดจากการ์ดรีบที่สุด (ส่งใน 7 วัน ยังไม่เสร็จ) — แบบกล่อง "ใกล้ถึงกำหนด" ของ Classroom: การ์ดใหญ่ 1 + แถวสั้นอีก 2 */
 function urgentOf(v) {
-  return v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c) && c.status !== 'done' && c.due_date && !beforeMe(c) && daysBetween(today(), c.due_date) <= 7)
+  return v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c) && c.status !== 'done' && c.due_date && !beforeMe(c) && !gone(c) && daysBetween(today(), c.due_date) <= 7)
     .sort((a, b) => a.due_date.localeCompare(b.due_date));
 }
 
@@ -807,7 +820,7 @@ export function roomView(root, arg) {
   const lk = lookOf(v.room);
   for (const [p, full] of [[lk.photo, false], [lk.photo, true], [lk.logo, false]]) if (p && photos.get(full ? p : p + '#s') === undefined) warmPhoto(p, full).then(ok => ok && rerender());
   const cp = coverProps(v.room, lk.photo ? (photos.get(lk.photo) || photos.get(lk.photo + '#s') || '') : '');
-  const mineOpen = live.filter(c => c.status !== 'done' && !beforeMe(c)).length;
+  const mineOpen = live.filter(c => c.status !== 'done' && !beforeMe(c) && !gone(c)).length;
   const cover = lk.photo ? (photos.get(lk.photo) || photos.get(lk.photo + '#s') || '') : '';
   const TABS = [['feed', 'ฟีด'], ['tasks', 'งาน', mineOpen], ['people', 'คน'], ['files', 'ไฟล์']];
   const tab = TABS.some(([k]) => k === rm.tab) ? rm.tab : 'feed';
@@ -879,15 +892,18 @@ function setTab(k) {
 function feedTab(v) {
   const pend = v.cards.filter(c => stateOf(c) === 'pending');
   // 0.56.4 เจ้าของ: "ฟีดที่เคยทำแล้วไม่ต้องแสดง" → งานที่ฉันส่งแล้วไม่อยู่ในฟีด (ยังดูได้ในแท็บ งาน › เสร็จ)
-  const posts = v.cards.filter(c => stateOf(c) === 'live' && !beforeMe(c) && !(isEvent(c) && c.due_date && daysBetween(today(), c.due_date) < 0) && !(!isEvent(c) && myDone(c)))
+  const posts = v.cards.filter(c => stateOf(c) === 'live' && !beforeMe(c) && !gone(c) && !(!isEvent(c) && myDone(c)))
     .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  // 0.99.46 การบ้านที่เลยกำหนดเกิน 24 ชม. ออกจากฟีดแล้ว แต่ยังไม่ได้ส่ง → อย่าบอกว่าส่งครบ บอกว่าไปอยู่ไหน
+  const lateN = v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c) && !myDone(c) && !beforeMe(c) && !passed(c) && gone(c)).length;
+  const where = lateN ? `งานเลยกำหนดที่ยังไม่ส่ง ${lateN} งาน อยู่ในแท็บ งาน › ต้องทำ` : 'งานที่ส่งแล้วอยู่ในแท็บ งาน › เสร็จ';
   if (!pend.length && !posts.length) return v.cards.some(c => stateOf(c) === 'live')
-    ? h('div.rm-empty', h('b', 'ส่งครบทุกงานแล้ว'), h('small', 'งานที่ส่งแล้วอยู่ในแท็บ งาน › เสร็จ'))
+    ? h('div.rm-empty', h('b', lateN ? 'ไม่มีงานใหม่ในฟีด' : v.cards.some(passed) ? 'ไม่มีงานค้างแล้ว' : 'ส่งครบทุกงานแล้ว'), h('small', where))
     : h('div.rm-empty', h('b', 'ยังไม่มีการ์ดของห้อง'), h('small', EMPTY_TIP[kindOf()]));
   return h('div.rm2-feed',
     pend.length ? h('div.rm-cards', pend.map(c => card(c))) : '',
     posts.length ? h('div.rx-list', posts.map(c => post(c, v))) : '',
-    posts.length ? h('div.rp-end', h('span.rp-endic', { 'aria-hidden': 'true', html: ic('check') }), h('b', 'ตามทันห้องแล้ว'), h('small', 'งานที่ส่งแล้วอยู่ในแท็บ งาน › เสร็จ')) : '');
+    posts.length ? h('div.rp-end', h('span.rp-endic', { 'aria-hidden': 'true', html: ic('check') }), h('b', 'ตามทันห้องแล้ว'), h('small', where)) : '');
 }
 /** ฉันส่งแล้ว / ยังไม่ส่ง จากปุ่มบนโพสต์ (แสดงทันที แล้วยืนยันกับเซิร์ฟเวอร์) */
 async function toggleDone(c) {
@@ -996,8 +1012,7 @@ const NEWSEEN = 'sabaii.rmnew';
 const newSeen = () => { try { return JSON.parse(localStorage.getItem(NEWSEEN) || '{}'); } catch { return {}; } };
 /** งานที่เพื่อนโพสต์ใน 7 วัน ที่ฉันยังไม่ส่ง (เก่า → ใหม่) = เนื้อของวงสตอรี่ */
 function recentCards(v) {
-  return v.cards.filter(c => stateOf(c) === 'live' && !c.mine && c.status !== 'done' && !beforeMe(c)
-    && !(isEvent(c) && c.due_date && daysBetween(today(), c.due_date) < 0)
+  return v.cards.filter(c => stateOf(c) === 'live' && !c.mine && c.status !== 'done' && !beforeMe(c) && !gone(c)
     && c.created_at && Date.now() - Date.parse(c.created_at) < 7 * 864e5)
     .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
 }
