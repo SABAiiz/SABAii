@@ -5,6 +5,8 @@ import { TYPES, dueVerb } from './tasks.js';
 /** 0.99.37 แบบของการ์ด: รูปอยู่บนแล้วจางเป็นสีพื้น · เนื้อหาอยู่ในรูป · สลิปเดิม */
 export const FORMS = { top: 'รูปอยู่บน', full: 'อยู่ในรูป', slip: 'สลิป' };
 export const SPOTS = { low: 'ข้อความด้านล่าง', mid: 'ข้อความตรงกลาง' };
+/** 0.99.49 แบบที่ให้เลือกในหน้าแชร์: ตำแหน่งข้อความรวมเป็นแบบหนึ่งไปเลย (เดิมเป็นปุ่มอีกแถว) */
+export const LOOKS = [['top', '', 'รูปอยู่บน'], ['full', 'low', 'อยู่ในรูป'], ['full', 'mid', 'กลางรูป'], ['slip', '', 'สลิป']];
 export const MAX_BG = 4;
 /** สีสลิป: [ชื่อ, หัวสลิป, พื้นรอบสลิป, ตัวหนังสือบนหัว, ตัวหนังสือสีนี้บนกระดาษขาว] */
 export const COLORS = {
@@ -59,6 +61,9 @@ export function fadeColor(px, n) {
 }
 /** สีของการ์ด · 'photo' = ตามรูป (ไม่มีรูป = ดำ · สลิป = ฟ้าแบบเดิม) */
 export const colorsOf = (look, fade) => COLORS[look.c] || (look.f === 'slip' ? COLORS.blue : fade ? ['สีจากรูป', fade, '#FFFFFF', '#FFFFFF', fade] : COLORS.black);
+
+/** ฉากหลังการ์ดในหน้าแชร์ [ธีมสว่าง, ธีมมืด]: สีเดียวกับการ์ดแต่จางหรือเข้มกว่าเสมอ การ์ดจะได้ลอยออกมา */
+export const stageOf = ([, main]) => [contrast(main, '#FFFFFF') < 1.2 ? '#DDE4F0' : mix(main, '#EEF3FC', .84), mix(main, '#0B0D11', .74)];
 
 /** วันบนสลิปเป็นวันที่เต็มเสมอ: รูปอยู่ในแชตเพื่อนข้ามวัน คำว่า "พรุ่งนี้" จะผิดทันที */
 export function slipDue(t) {

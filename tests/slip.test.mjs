@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COLORS, STICKERS, STAMPS, W, MAX_ST, cleanLook, lookFor, keepLook, slipDue, wrapWords, FORMS, colorsOf, fadeColor, dueParts, cardHead, dueLine, timePlace, glue } from '../src/domain/slip.js';
+import { COLORS, STICKERS, STAMPS, W, MAX_ST, cleanLook, lookFor, keepLook, slipDue, wrapWords, FORMS, colorsOf, fadeColor, dueParts, cardHead, dueLine, timePlace, glue, stageOf, LOOKS, SPOTS, contrast } from '../src/domain/slip.js';
 
 const len = s => [...s].length;
 const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
@@ -78,4 +78,8 @@ test('0.99.48 เวลากับสถานที่อยู่บรรท
   assert.equal(dueParts({ type: 'exam', due_date: '2026-12-28' }, 'สอบอังกฤษ').top, 'วันจันทร์'); assert.equal(dueParts({ type: 'exam', due_date: '2026-12-28' }, 'Unit 6').top, 'สอบวันจันทร์');
   const all = (s, n) => wrapWords(glue(s), n, len).lines.map(l => l.replaceAll('\u00A0', ' '));
   assert.deepEqual(all('Unit 6 (p. 74, 75)', 12), ['Unit 6', '(p. 74, 75)']); assert.ok(all('แบบฝึกหัด ข้อ 1-10', 15).some(l => l.endsWith('1-10')));
+});
+test('0.99.49 ฉากหลังหน้าแชร์: หัวข้ออ่านออกทั้งสองธีม · แบบที่เลือกได้เก็บค่าได้จริง', () => {
+  for (const [k, c] of [...Object.entries(COLORS), ['photo', ['', '#20262B']]]) { const [lt, dk] = stageOf(c); assert.ok(contrast(lt, '#0B1B4D') >= 7, `${k} ${lt}`); assert.ok(contrast(dk, '#E6E8EA') >= 7, `${k} ${dk}`); assert.notEqual(lt, c[1]); }
+  for (const [f, at] of LOOKS) { const v = cleanLook({ f, at }); assert.equal(v.f, f); if (at) assert.equal(v.at, at); } assert.deepEqual(LOOKS.filter(l => l[0] === 'full').map(l => l[1]), Object.keys(SPOTS));
 });

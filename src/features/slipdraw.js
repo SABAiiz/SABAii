@@ -150,15 +150,22 @@ function attach(m, y) {
   return { y, draw: k => ops.forEach(op => op(k)) };
 }
 /** คนรับยังไม่รู้จักแอป: บอกว่าเป็นแอปอะไร ไม่ใช่ทิ้งไว้แค่ลิงก์ */
-const sign = (k, y, color, on, left, by) => { const x = left ? P : W / 2; k.textAlign = left ? 'left' : 'center'; if (by) { k.fillStyle = on; k.font = F(600, 42); k.fillText(by, x, y - 54); } k.fillStyle = color; k.font = F(400, 34); k.fillText('SABAii แอปจดการบ้าน  sabaii.app', x, y); };
+let logo = null; const loadLogo = () => logo || new Promise(done => { const g = new Image(); g.onload = () => { logo = g; done(); }; g.onerror = () => done(); g.src = 'icon-192.png'; });
+const sign = (k, y, color, on, left, by) => {
+  const app = 'SABAii แอปจดการบ้าน  sabaii.app', f1 = F(600, 42), f2 = F(400, 34), size = logo ? by ? 100 : 60 : 0, gap = logo ? by ? 24 : 18 : 0;
+  k.font = f2; let w = k.measureText(app).width; if (by) { k.font = f1; w = Math.max(w, k.measureText(by).width); }
+  const x = left ? P : (W - w - size - gap) / 2, tx = x + size + gap; k.textAlign = 'left';
+  if (logo) { const ly = by ? y - 88 : y - 42; k.fillStyle = '#fff'; box(k, x, ly, size, size, size * .26); k.fill(); k.drawImage(logo, x + size * .1, ly + size * .1, size * .8, size * .8); }
+  if (by) { k.fillStyle = on; k.font = f1; k.fillText(by, tx, y - 54); } k.fillStyle = color; k.font = f2; k.fillText(app, tx, y);
+};
 
 /** รูปอยู่บน: รูป → จางเป็นสีพื้น → ใบปฏิทินคร่อมรอยต่อ → คืออะไร → เนื้อหา */
 function top(c, m, img) {
   const [, main, , on] = m.colors, soft = mix(on, main, .3), T = 344, white = on === '#FFFFFF', face = white ? '#FFFFFF' : INK, ink = white ? '#15171C' : '#FFFFFF', dim = mix(ink, face, .2);
   const hero = img ? Math.round(Math.min(m.own ? 1000 : 1240, Math.max(640, W * img.height / img.width))) : 0, ty = img ? hero - T + 116 : 130, s = stack(c, 'center', on); s.y = ty + T + 48; const by = m.msg ? '' : who(m);
   headline(s, m.head, 164); s.y += 14; when(s, [!m.parts && m.due.day, m.at]); rest(s, m, soft);
-  const pics = attach(m, s.y + 50), H = Math.round(pics.y + (by ? 158 : 104));
-  return { H, crop: crops(img, hero), spots: [[W / 2 + 270, ty + 60], [W / 2 - 270, ty + 60], [W - 150, H - 120], [150, H - 120]], draw(k) {
+  const pics = attach(m, s.y + 50), H = Math.round(pics.y + (by ? 190 : 112));
+  return { H, crop: crops(img, hero), spots: [[W / 2 + 330, ty + 40], [W / 2 - 330, ty + 40], [W - 150, H - 120], [150, H - 120]], draw(k) {
     k.fillStyle = main; k.fillRect(0, 0, W, H);
     if (img) { k.save(); k.beginPath(); k.rect(0, 0, W, hero); k.clip(); cover(k, img, hero, m.look.fy); fade(k, main, hero * (m.own ? .42 : .55), hero - 4, hero); k.restore(); }
     const z = k.getTransform().a || 1, x = (W - T) / 2; k.save(); k.shadowColor = 'rgba(0,0,0,.28)'; k.shadowBlur = 60 * z; k.shadowOffsetY = 18 * z; k.fillStyle = face; box(k, x, ty, T, T, 72); k.fill(); k.restore();
@@ -171,7 +178,7 @@ function top(c, m, img) {
 function full(c, m, img) {
   const [, main, , on] = m.colors, base = on === '#FFFFFF' && m.look.c !== 'photo' && img ? mix(main, '#000000', .4) : main, soft = mix(on, base, .22), mid = m.look.at === 'mid', s = stack(c, mid ? 'center' : 'left', on);
   const by = m.msg ? '' : who(m); headline(s, m.head, 172); s.y += 14; when(s, [m.when || m.due.day, m.at]); rest(s, m, soft);
-  const natural = img ? W * img.height / img.width : 0, body = Math.round(Math.max(img ? Math.min(1920, Math.max(natural < 900 ? 1350 : 1620, natural)) : 1080, s.y + (mid ? 440 : img ? 880 : 380))), off = mid ? (body - s.y) / 2 - 40 : body - s.y - (by ? 196 : 142), pics = attach(m, body + 10), H = m.pics.length ? Math.round(pics.y + (by ? 154 : 100)) : body;
+  const natural = img ? W * img.height / img.width : 0, body = Math.round(Math.max(img ? Math.min(1920, Math.max(natural < 900 ? 1350 : 1620, natural)) : 1080, s.y + (mid ? 440 : img ? 880 : 380))), off = mid ? (body - s.y) / 2 - 40 : body - s.y - (by ? 222 : 146), pics = attach(m, body + 10), H = m.pics.length ? Math.round(pics.y + (by ? 186 : 108)) : body;
   return { H, crop: crops(img, body), spots: [[W - 150, 150], [150, 150], [W - 150, Math.max(300, off - 90)], [150, 340]], draw(k) {
     k.fillStyle = base; k.fillRect(0, 0, W, H);
     if (img) { k.save(); k.beginPath(); k.rect(0, 0, W, body); k.clip(); cover(k, img, body, m.look.fy); if (mid) { k.fillStyle = alpha(base, .72); k.fillRect(0, 0, W, body); } else { fade(k, base, Math.max(0, off - 250), off + 70, body, .94); } if (m.pics.length) fade(k, base, body - 260, body, body); k.restore(); }
@@ -184,5 +191,5 @@ export function layoutCard(c, m, img = null) { const got = m.look.f === 'slip' ?
 /** โหลดฟอนต์ก่อนวาด (ผืนผ้าใบไม่รอฟอนต์เอง) */
 export function cardFonts(m) {
   const all = [m.title, m.subject, m.type, m.due.day, m.text, m.msg, m.to, m.from, m.place].join(' ') + ' กA1ส่งวันวิชาจากถึง';
-  return Promise.all([400, 500, 600, 700].map(w => document.fonts?.load(`${w} 40px Anuphan`, all)).concat(m.look.f === 'slip' && m.msg ? document.fonts?.load('600 46px Mali', m.msg) : [])).catch(() => {});
+  return Promise.all([loadLogo(), ...[400, 500, 600, 700].map(w => document.fonts?.load(`${w} 40px Anuphan`, all)).concat(m.look.f === 'slip' && m.msg ? document.fonts?.load('600 46px Mali', m.msg) : [])]).catch(() => {});
 }

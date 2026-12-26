@@ -41,13 +41,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await tab('แบบ'); await page.locator('.slp-forms button', { hasText: 'อยู่ในรูป' }).click(); await wait(600);
   const over = await page.evaluate(() => { const m = document.querySelector('.modal .mbody'); return m.scrollHeight - m.clientHeight; });
   check('จอ 390×844: ตัวเลือกเห็นครบ ไม่โดนปุ่มล่างบัง', over <= 1, String(over));
-  was = await print(); await page.getByRole('button', { name: 'ข้อความตรงกลาง' }).click(); await wait(600); check('ย้ายข้อความมากลางรูป', await print() !== was);
-  was = await print(); await page.getByRole('button', { name: 'กรมท่า' }).click(); await wait(600); check('เปลี่ยนสี', await print() !== was);
+  const fits = () => page.evaluate(() => { const v = document.querySelector('.slp-view').getBoundingClientRect(), p = document.querySelector('.slp-paper').getBoundingClientRect(); return p.top >= v.top - 1 && p.bottom <= v.bottom + 1 && p.left >= v.left && p.right <= v.right; });
+  for (const f of ['รูปอยู่บน', 'สลิป', 'อยู่ในรูป']) { await page.locator('.slp-forms button', { hasText: f }).click(); await wait(500); check(`เห็นการ์ดทั้งใบ: ${f}`, await fits()); }
+  was = await print(); await page.locator('.slp-forms button', { hasText: 'กลางรูป' }).click(); await wait(600); check('ย้ายข้อความมากลางรูป', await print() !== was);
+  check('จำว่าข้อความอยู่กลางรูป', (await look(id)).f === 'full' && (await look(id)).at === 'mid');
+  await tab('สี'); const desk = () => page.evaluate(() => getComputedStyle(document.querySelector('.slp-view')).backgroundColor), d0 = await desk();
+  was = await print(); await page.getByRole('button', { name: 'กรมท่า' }).click(); await wait(600); check('เปลี่ยนสี ฉากหลังเปลี่ยนตาม', await print() !== was && await desk() !== d0);
   await tab('ข้อความ'); was = await print(); await page.fill('#slp-to', 'มายด์'); await wait(900); check('ใส่ "ถึง" แล้วขึ้นบนการ์ด', await print() !== was && (await look(id)).to === 'มายด์');
+  await page.evaluate(() => { const m = document.querySelector('.modal'); m.classList.add('kb'); m.style.setProperty('--vvh', '508px'); }); await page.fill('#slp-msg', 'อย่าลืมนะ'); await wait(800);
+  check('แป้นพิมพ์ขึ้น: การ์ดเลื่อนตามข้อความที่พิมพ์ ช่องพิมพ์ไม่โดนบัง', await page.evaluate(() => { const v = document.querySelector('.slp-view'), f = document.querySelector('.mfoot').getBoundingClientRect(), i = document.querySelector('#slp-msg').getBoundingClientRect(); return v.scrollTop > 0 && i.bottom <= f.top + 1; }));
+  await page.evaluate(() => { const m = document.querySelector('.modal'); m.classList.remove('kb'); m.style.setProperty('--vvh', innerHeight + 'px'); });
   const dl = page.waitForEvent('download'); await page.click('#slp-save'); const f = await dl, size = fs.statSync(await f.path()).size; check('บันทึกรูปได้ไฟล์ jpg', /\.jpg$/.test(f.suggestedFilename()) && size > 30000, `${f.suggestedFilename()} ${size}`);
   await shut();
 
-  await open(id2); check('งานถัดไปใช้แบบเดิม', await page.locator('.slp-forms button[aria-pressed="true"]').innerText() === 'อยู่ในรูป');
+  await open(id2); check('งานถัดไปใช้แบบเดิม', await page.locator('.slp-forms button[aria-pressed="true"]').innerText() === 'กลางรูป');
   await tab('รูป'); check('งานที่ไม่มีรูป = ไม่หยิบรูปที่ใส่ในงานอื่นมาให้เอง แต่ยังเลือกได้', await page.locator('.slp-bg[aria-label^="รูปที่ใส่เอง"][aria-pressed="true"]').count() === 0 && await page.locator('.slp-bg[aria-label^="รูปที่ใส่เอง"]').count() === 1);
   await page.getByRole('button', { name: 'ไม่ใส่รูป' }).click(); await wait(600); check('ไม่ใส่รูปก็ได้', (await look(id2)).bg === 'none'); await shut();
   await page.evaluate(async id => { const s = window.__sabaii, blob = await (await fetch('/assets/klang/cover-notes.jpg')).blob(); await s.addAttachment(id, { kind: 'image', blob, thumbnail: blob, size: blob.size, mime_type: 'image/jpeg' }); }, id2);
