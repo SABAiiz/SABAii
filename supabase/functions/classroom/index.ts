@@ -13,6 +13,8 @@ const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const ID = Deno.env.get("CLASSROOM_CLIENT_ID") || "";
 const SECRET = Deno.env.get("CLASSROOM_CLIENT_SECRET") || "";
 const NEED = ["https://www.googleapis.com/auth/classroom.courses.readonly", "https://www.googleapis.com/auth/classroom.coursework.me.readonly"];
+// Google ตอบสิทธิ์ดูงานกลับมาเป็นชื่อพี่น้อง student-submissions.me.readonly ได้ (สิทธิ์เดียวกัน) → รับทั้งสองชื่อ
+const GRANTED = [/\/classroom\.courses\.readonly$/, /\/classroom\.(coursework|student-submissions)\.me\.readonly$/];
 const BACK = /^https:\/\/(www\.)?sabaii\.app\/app\/$/;
 const API = "https://classroom.googleapis.com/v1/";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -183,7 +185,7 @@ Deno.serve(async (req) => {
     try { t = await tokenCall({ grant_type: "authorization_code", code, code_verifier: verifier, redirect_uri: back }); }
     catch (e) { console.error("classroom link", (e as Error).message); return json({ message: "เชื่อมไม่สำเร็จ ลองอีกครั้ง" }, 400); }
     const granted = (t.scope || "").split(" ");
-    if (!t.refresh_token || NEED.some((s) => !granted.includes(s))) { await revoke(t.access_token); return json({ message: "ต้องติ๊กอนุญาตทุกช่องในหน้าของ Google ถึงจะดึงงานได้ ลองอีกครั้ง" }, 400); }
+    if (!t.refresh_token || GRANTED.some((g) => !granted.some((s) => g.test(s)))) { console.error("classroom scopes", !!t.refresh_token, granted.map((s) => s.split("/").pop()).join(" ")); await revoke(t.access_token); return json({ message: "ต้องติ๊กอนุญาตทุกช่องในหน้าของ Google ถึงจะดึงงานได้ ลองอีกครั้ง" }, 400); }
     await rpc("classroom_save", { p_user: user, p_token: await seal(user, t.refresh_token), p_email: emailOf(t.id_token) });
     try {
       const added = await pull(user, t.access_token);
