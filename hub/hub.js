@@ -1,12 +1,16 @@
-// หลังบ้านของนักพัฒนา (/hub/) — หน้าวันนี้ · บั๊ก · รายงาน
+// หลังบ้านของนักพัฒนา (/hub/) — หน้าวันนี้ · บั๊ก · รายงาน (ผู้ใช้ · การใช้งาน · ระบบ อยู่ใน pages.js)
 //   สิทธิ์จริงอยู่ในฐานข้อมูล (hub_* เช็ก role = 'admin' ทุกครั้ง · migration 0033) หน้านี้เป็นแค่ตัวแสดง ไม่มีคีย์ลับ
 //   กฎสรุปอยู่ใน brain.js · ข้อความจากเครื่องผู้ใช้ใส่ด้วย textContent เท่านั้น (ห้าม innerHTML)
 import { createCloud } from '../src/data/cloud.js';
 import { think, forClaude, when, clock, dayName, device, pageName, cmp, KIND, REASON } from './brain.js';
 import { toSource, deployed } from './srcmap.js';
+import { sysTodos } from './stats.js';
+import { createPages } from './pages.js';
 
 const cloud = createCloud(), app = document.getElementById('app'), BASE = import.meta.url;
-const S = { data: null, view: null, at: 0, err: '', busy: false, rep: null, repErr: '', detail: null, detailErr: '', tab: 'open', live: null, src: new Map() };
+const S = { data: null, view: null, at: 0, err: '', busy: false, rep: null, repErr: '', detail: null, detailErr: '', tab: 'open', live: null, src: new Map(),
+  pg: {}, pgErr: {}, pgAt: {}, web: null, dbMs: 0, person: null, personErr: '', fullMail: '', find: { q: '', res: null, err: '', busy: false, asked: '' } };
+const PAGES = { today: 'วันนี้', bugs: 'บั๊ก', reports: 'รายงาน', people: 'ผู้ใช้', usage: 'การใช้งาน', system: 'ระบบ' }, RPC = { people: 'hub_people', usage: 'hub_usage', system: 'hub_system' };
 
 /* ---------- เครื่องมือวาด ---------- */
 function h(sel, ...kids) {
@@ -60,7 +64,7 @@ function bars(b, now, small = innerWidth <= 700) {
 }
 
 /* ---------- ข้อมูล ---------- */
-const route = () => { const [p, ...r] = location.hash.replace(/^#\/?/, '').split('/'); return { p: ['bugs', 'reports'].includes(p) ? p : 'today', a: r }; };
+const route = () => { const [p, ...r] = location.hash.replace(/^#\/?/, '').split('/'); return { p: Object.hasOwn(PAGES, p) ? p : 'today', a: r }; };
 const denied = e => e.status === 403 || e.code === '42501';
 const missing = e => e.status === 404 || e.code === 'PGRST202';
 /** กำลังโหลดอยู่แล้วมีคนเรียกอีก (เช่น เพิ่งกด "แก้แล้ว") = โหลดซ้ำอีกรอบหลังจบ ไม่ใช่ข้าม ไม่งั้นหน้าจอค้างข้อมูลเก่า */
@@ -73,10 +77,23 @@ async function loadOnce() {
   if (!cloud.user()) return; S.busy = true;
   try {
     const d = await cloud.rpcNow('hub_today'); if (!d?.days) throw new Error('คำตอบจากฐานข้อมูลไม่ครบ');
-    S.data = d; S.view = think(d); S.at = Date.parse(d.now); S.err = ''; S.gate = '';
+    S.data = d; S.view = think(d, S.pg.system ? sysTodos(S.pg.system) : null); S.at = Date.parse(d.now); S.err = ''; S.gate = '';
     await Promise.all(S.view.bugs.slice(0, 30).map(async b => { if (b.spot && !S.src.has(b.sig + b.stack_v)) S.src.set(b.sig + b.stack_v, await toSource(b.spot, b.stack_v, BASE)); }));
-  } catch (e) { S.gate = denied(e) ? 'denied' : missing(e) ? 'missing' : ''; S.err = e.message || 'โหลดไม่สำเร็จ'; if (S.gate) S.data = S.view = S.rep = S.detail = null; }
+  } catch (e) { S.gate = denied(e) ? 'denied' : missing(e) ? 'missing' : ''; S.err = e.message || 'โหลดไม่สำเร็จ'; if (S.gate) wipe(); }
   S.busy = false; draw();
+}
+function wipe() { Object.assign(S, { data: null, view: null, rep: null, detail: null, pg: {}, pgErr: {}, pgAt: {}, person: null, fullMail: '' }); Object.assign(S.find, { q: '', res: null, err: '', asked: '' }); }
+/** หน้าผู้ใช้ · การใช้งาน · ระบบ: โหลดตอนเปิดหน้า · ระบบโหลดเงียบ ๆ ทุก 10 นาทีด้วย เพื่อให้เรื่องโควตาขึ้นหน้าวันนี้ */
+async function loadPage(name) {
+  const t0 = performance.now(); if (name === 'system') checkWeb();
+  try { const d = await cloud.rpcNow(RPC[name]); if (!cloud.user()) return; S.pg[name] = d; S.pgErr[name] = ''; if (name === 'system') { S.dbMs = Math.round(performance.now() - t0); if (S.data) S.view = think(S.data, sysTodos(d)); } }
+  catch (e) { S.pgErr[name] = missing(e) ? 'missing' : e.message || 'โหลดไม่สำเร็จ'; }
+  S.pgAt[name] = Date.now(); draw();
+}
+async function checkWeb() {
+  const t0 = performance.now(); let ok = false;
+  try { ok = (await fetch('/app/', { cache: 'no-store', signal: AbortSignal.timeout(15000) })).ok; } catch { /* เปิดไม่ได้ */ }
+  S.web = { ok, ms: Math.round(performance.now() - t0) }; draw();
 }
 async function loadReports() {
   try { S.rep = await cloud.rpcNow('hub_report_list'); S.repErr = ''; } catch (e) { S.repErr = e.message; }
@@ -87,7 +104,7 @@ async function loadDetail(kind, id) {
   try { const d = await cloud.rpcNow('hub_report', { p_kind: kind, p_id: id }); const r = route(); if (r.a[0] === kind && r.a[1] === id) S.detail = d; } catch (e) { S.detailErr = e.message; }
   draw();
 }
-const refresh = async () => { S.asking = true; draw(); await Promise.all([load(), route().p === 'reports' && loadReports()]); S.asking = false; draw(); };
+const refresh = async () => { S.asking = true; draw(); const p = route().p; await Promise.all([load(), p === 'reports' && loadReports(), RPC[p] && loadPage(p)]); S.asking = false; draw(); };
 
 /* ---------- ปุ่มของบั๊ก ---------- */
 const srcOf = b => S.src.get(b.sig + b.stack_v) || null;
@@ -130,6 +147,7 @@ function why(b) {
 const actions = x => {
   if (x.type === 'bug') return [btn('ดูหลักฐาน', () => { S.tab = 'open'; location.hash = '#/bugs/' + x.id; }, '.sm'), btn('คัดลอกให้ Claude', () => copyBug(x.bug), '.sm')];
   if (x.type === 'report') return [btn('ตรวจ', () => { location.hash = `#/reports/${x.report.kind}/${x.report.id}`; }, '.sm')];
+  if (x.type === 'plan') return [btn('ดูโควตา', () => { location.hash = '#/system'; }, '.sm')];
   if (x.type === 'job' || x.type === 'quota') return [btn('คัดลอกให้ Claude', () => copy(`หลังบ้าน SABAii แจ้งว่า: ${x.title}\n${x.sub}\nช่วยหาสาเหตุและบอกวิธีแก้ทีละขั้น (โปรเจกต์ Supabase ของแอป · งานตั้งเวลาอยู่ใน supabase/migrations)`, 'คัดลอกแล้ว ไปวางให้ Claude ได้เลย'), '.sm')];
   return [];
 };
@@ -148,7 +166,7 @@ const today = v => [h('h1', { tabindex: -1 }, v.verdict), h('div.sub.dim', `ร�
   h('div.grid', leadCard(v.lead), numbers(v)),
   v.rest.length > 0 && [h('h2', 'เรื่องอื่นที่ระบบเจอ'), h('div.sheet', v.rest.slice(0, 12).map(x => h('div.todo', h('span', tag(x.tag)), h('div', h('div.m', x.title), h('div.d', x.sub)), h('div.do', actions(x)))))],
   h('h2', 'ระบบที่ตรวจแล้วปกติ'), h('div.sheet.sys', v.ok.map(x => h('span', tick(), x)), (v.lead || v.unknown.includes('บั๊กจากเครื่องผู้ใช้')) && v.unknown.map(x => h('span.un', `ยังเช็กไม่ได้: ${x}`)))];
-const stale = () => S.err && h('div.warn', { role: 'alert' }, h('span', `อัปเดตไม่สำเร็จ ${S.err} ตัวเลขข้างล่างเป็นของ ${clock(S.at)}`), h('button.btn.sm', { type: 'button', onclick: refresh }, 'ลองอีกครั้ง'));
+const stale = () => { const p = route().p, err = RPC[p] ? S.pgErr[p] : S.err, at = RPC[p] ? S.pg[p]?.now : S.at; return err && h('div.warn', { role: 'alert' }, h('span', `อัปเดตไม่สำเร็จ ${err === 'missing' ? '' : err} ตัวเลขข้างล่างเป็นของ ${clock(at)}`), h('button.btn.sm', { type: 'button', onclick: refresh }, 'ลองอีกครั้ง')); };
 
 /* ---------- บั๊ก ---------- */
 const inTab = (b, t) => (t === 'open' ? b.state === 'open' || b.state === 'back' : b.state === t);
@@ -215,7 +233,7 @@ const failed = (msg, again) => h('div.sheet.empty', { style: 'margin-top:18px', 
 const bones = () => h('div.grid', { 'aria-busy': 'true', 'aria-label': 'กำลังโหลด' }, h('div.bone', { style: 'height:420px' }), h('div.bone', { style: 'height:420px' }));
 function shell(body) {
   const r = route(), v = S.view, nb = v ? v.bugs.filter(b => b.state === 'back' || b.isNew).length : 0, nr = S.data?.reports.length || 0;
-  return h('div.wrap', h('header.top', h('div.logo', 'SABAii Hub'), h('nav', { 'aria-label': 'เมนู' }, [['today', 'วันนี้', 0], ['bugs', 'บั๊ก', nb], ['reports', 'รายงาน', nr]].map(([p, l, n]) => h('a', { href: '#/' + p, 'aria-current': r.p === p ? 'page' : null }, l, n > 0 && h('b.n', String(n))))),
+  return h('div.wrap', h('header.top', h('div.logo', 'SABAii Hub'), h('nav', { 'aria-label': 'เมนู' }, Object.entries(PAGES).map(([p, l]) => [p, l, { bugs: nb, reports: nr }[p] || 0]).map(([p, l, n]) => h('a', { href: '#/' + p, 'aria-current': r.p === p ? 'page' : null }, l, n > 0 && h('b.n', String(n))))),
     h('div.side', h('button', { type: 'button', onclick: () => { window.hubTheme.toggle(); draw(); } }, document.documentElement.dataset.t === 'dark' ? 'ธีมสว่าง' : 'ธีมมืด'), h('button', { type: 'button', onclick: async () => { await cloud.signOut(); location.hash = ''; } }, 'ออกจากระบบ'))),
   h('main', body));
 }
@@ -229,6 +247,7 @@ function signIn(step = 'mail', msg = '') {
     : gate('ใส่รหัสจากอีเมล', `ส่งไปที่ ${mail}`, h('form', { onsubmit: run(async f => { await cloud.verifyEmailCode(mail, f.code.value); start(); }) }, h('label', { for: 'code' }, 'รหัส'), h('input', { id: 'code', name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', required: true, maxlength: 10 }), err, h('button.btn.pri', { type: 'submit' }, 'เข้าหลังบ้าน')), h('button.btn', { type: 'button', style: 'margin-top:10px', onclick: () => signIn('mail') }, 'ใช้อีเมลอื่น')));
   app.querySelector('input').focus();
 }
+const P = createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed, stale, draw, refresh, toast, cloud, actions, copyText: t => copy(t, 'คัดลอกแล้ว เติมปัญหาที่ผู้ใช้บอกแล้ววางให้ Claude') });
 let lastRoute = '';
 function draw() {
   if (!cloud.user()) return;
@@ -236,23 +255,26 @@ function draw() {
   if (S.gate === 'denied') return app.replaceChildren(gate('บัญชีนี้ไม่ใช่ผู้ดูแล', cloud.user().email ? `ตอนนี้เข้าด้วย ${cloud.user().email}` : '', h('div', { style: 'margin-top:20px' }, btn('เข้าด้วยบัญชีอื่น', out, '.pri'))));
   if (S.gate === 'missing') return app.replaceChildren(gate('หลังบ้านยังไม่พร้อม', 'ยังไม่ได้ติดตั้งส่วนของหลังบ้านในฐานข้อมูล (ไฟล์ 20261226_0033_dev_hub.sql)', h('div', { style: 'margin-top:20px' }, btn('ลองอีกครั้ง', load, '.pri'))));
   const r = route(), key = r.p + r.a.join('/'), v = S.view, act = document.activeElement, keep = act && app.contains(act) ? [...app.querySelectorAll('button,a,input')].indexOf(act) : -1, y = scrollY;
-  const body = !v ? (S.err ? [h('h1', { tabindex: -1 }, 'โหลดหลังบ้านไม่ได้'), failed(S.err, load)] : bones()) : r.p === 'bugs' ? bugsPage(v, r.a[0]) : r.p === 'reports' ? (r.a[1] ? reportDetail(r.a[0], r.a[1]) : reportsPage()) : today(v);
+  const sel = act?.type === 'search' ? act.selectionStart : null;
+  const body = !v ? (S.err ? [h('h1', { tabindex: -1 }, 'โหลดหลังบ้านไม่ได้'), failed(S.err, load)] : bones()) : r.p === 'bugs' ? bugsPage(v, r.a[0]) : r.p === 'reports' ? (r.a[1] ? reportDetail(r.a[0], r.a[1]) : reportsPage()) : r.p === 'people' ? (r.a[0] ? P.personPage(r.a[0]) : P.peoplePage()) : r.p === 'usage' ? P.usagePage() : r.p === 'system' ? P.systemPage() : today(v);
   tip.hidden = true; app.replaceChildren(shell([body].flat(9)));
-  document.title = (r.p === 'bugs' ? 'บั๊ก' : r.p === 'reports' ? 'รายงาน' : 'วันนี้') + ' · SABAii Hub';
-  if (key === lastRoute) { if (keep >= 0) app.querySelectorAll('button,a,input')[keep]?.focus({ preventScroll: true }); scrollTo(0, y); }
+  document.title = PAGES[r.p] + ' · SABAii Hub';
+  if (key === lastRoute) { if (keep >= 0) { const f = act.id ? document.getElementById(act.id) : app.querySelectorAll('button,a,input')[keep]; f?.focus({ preventScroll: true }); if (sel !== null && f?.setSelectionRange) f.setSelectionRange(sel, sel); } scrollTo(0, y); }
   lastRoute = key;
 }
 function onRoute(first) {
   const r = route(), was = lastRoute;
-  if (r.p === 'reports' && r.a[1]) loadDetail(r.a[0], r.a[1]); else if (r.p === 'reports') { if (!S.rep) loadReports(); else { draw(); loadReports(); } } else draw();
+  if (r.p === 'reports' && r.a[1]) loadDetail(r.a[0], r.a[1]); else if (r.p === 'reports') { if (!S.rep) loadReports(); else { draw(); loadReports(); } }
+  else if (r.p === 'people' && r.a[0]) P.loadPerson(r.a[0]); else if (RPC[r.p]) { draw(); if (Date.now() - (S.pgAt[r.p] || 0) > 60_000 || S.pgErr[r.p]) loadPage(r.p); } else draw();
   if (first !== true && !(r.p === 'bugs' && was.startsWith('bugs'))) { scrollTo(0, 0); app.querySelector('h1')?.focus({ preventScroll: true }); }
 }
-async function start() { S.gate = ''; S.err = ''; app.replaceChildren(shell(bones())); S.live = await deployed(BASE); await load(); if (S.view) onRoute(true); }
+async function start() { S.gate = ''; S.err = ''; app.replaceChildren(shell(bones())); S.live = await deployed(BASE); await load(); if (S.view) { onRoute(true); if (route().p !== 'system') loadPage('system'); } }
 addEventListener('hashchange', () => { if (cloud.user() && S.view) onRoute(); });
 let wide = innerWidth <= 700; addEventListener('resize', () => { if (wide !== (innerWidth <= 700)) { wide = !wide; draw(); } });
-cloud.onChange(u => { if (!u) { Object.assign(S, { data: null, view: null, rep: null, detail: null, gate: '', err: '' }); lastRoute = ''; signIn(); } });
+cloud.onChange(u => { if (!u) { wipe(); Object.assign(S, { gate: '', err: '' }); lastRoute = ''; signIn(); } });
 // อัปเดตเองทุกนาทีตอนเปิดดูอยู่ · กล่องเปิดค้าง = ยังไม่วาดทับ
-const idle = () => document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && cloud.user() && S.view && !(route().p === 'reports' && route().a[1]);
-setInterval(() => { if (idle()) load(); }, 60_000);
-document.addEventListener('visibilitychange', () => { if (idle() && Date.now() - S.at > 60_000) load(); });
+const idle = () => document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && cloud.user() && S.view && !(['reports', 'people'].includes(route().p) && route().a.length);
+const every = () => { load(); const p = route().p, old = (n, m) => Date.now() - (S.pgAt[n] || 0) > m * 6e4 - 5000; if (RPC[p] && old(p, 5)) loadPage(p); else if (old('system', 10)) loadPage('system'); };
+setInterval(() => { if (idle()) every(); }, 60_000);
+document.addEventListener('visibilitychange', () => { if (idle() && Date.now() - S.at > 60_000) every(); });
 if (cloud.user()) start(); else signIn();

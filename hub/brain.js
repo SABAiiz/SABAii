@@ -96,11 +96,14 @@ export function bugTitle(b) {
 }
 const nPeople = b => (people(b) ? `${people(b)} คนเจอ` : `${b.n24 || b.n} ครั้งจากคนที่ยังไม่เข้าสู่ระบบ `);
 
+const JOB = { 'sabaii-push-reminders': 'ส่งแจ้งเตือน', 'sabaii-purge-account-events': 'ล้างประวัติเข้าสู่ระบบเก่า', 'sabaii-purge-content-reports': 'ล้างรายงานเก่า', 'sabaii-purge-room-mutes': 'ล้างการปิดสิทธิ์ที่หมดเวลา',
+  'sabaii-hub-roll': 'สรุปบั๊กรายวัน', 'sabaii-hub-collect': 'เก็บสถิติหลังบ้าน', 'sabaii-purge-hub-log': 'ล้างบันทึกหลังบ้านรุ่นเก่า', 'sabaii-purge-client-errors': 'ล้างบั๊กของหลังบ้านรุ่นเก่า' };
+export const jobName = n => JOB[n] || n;
 /** ตารางงานเบื้องหลัง → เกินกี่นาทีถือว่าขาด */
-const allowed = every => (/^\*\/(\d+) /.test(every) ? +every.match(/^\*\/(\d+)/)[1] * 3 + 5 : 25 * 60);
+export const allowed = every => (/^\*\/(\d+) /.test(every) ? +every.match(/^\*\/(\d+)/)[1] * 3 + 5 : /^\d+ \* \* \* \*$/.test(every) ? 190 : 25 * 60);
 
 /** สรุปทั้งหมด: { verdict, lead, rest, vitals, ok, unknown } */
-export function think(d) {
+export function think(d, extra = null) { // extra = เรื่องจากหน้าระบบ (โควตา · ส่งไม่ถึง) จาก sysTodos ใน stats.js · null = ยังไม่ได้เช็ก
   const now = Date.parse(d.now), t = d.days?.at(-1) || {}, bugs = (d.bugs || []).map(b => readBug(b, d.versions, now)), out = [], ok = [], unknown = [];
   const base = Math.max(t.rep || 0, 1);
   for (const b of bugs) {
@@ -126,8 +129,8 @@ export function think(d) {
     else if (d.net && d.net.n >= 3 && d.net.bad / d.net.n >= 0.5) out.push({ type: 'job', id: 'net', score: 60, urgent: true, tag: 'sys', title: 'แจ้งเตือนส่งไม่สำเร็จ', sub: `ชั่วโมงที่ผ่านมาตัวส่งตอบผิดพลาด ${d.net.bad} จาก ${d.net.n} รอบ` });
     else if (push?.last_at) ok.push(`ส่งแจ้งเตือน รอบล่าสุด ${clock(push.last_at)}`); else unknown.push('ส่งแจ้งเตือน');
     const broken = rest.filter(bad);
-    if (broken.length) out.push({ type: 'job', id: 'clean', score: 12, tag: 'sys', title: 'งานล้างข้อมูลเก่าไม่ทำงาน', sub: broken.map(j => `${j.name} ${why(j)}`).join(' ') });
-    else if (rest.some(j => j.last_at)) ok.push('ล้างข้อมูลเก่าตามเวลา'); else unknown.push('ล้างข้อมูลเก่า');
+    if (broken.length) out.push({ type: 'job', id: 'clean', score: 12, tag: 'sys', title: broken.length > 1 ? `งานเบื้องหลัง ${broken.length} ตัวมีปัญหา` : `งาน${jobName(broken[0].name)}มีปัญหา`, sub: broken.map(j => `${jobName(j.name)} ${why(j)}`).join(' ') });
+    else if (rest.some(j => j.last_at)) ok.push('งานเบื้องหลังอื่นตามเวลา'); else unknown.push('งานเบื้องหลังอื่น');
   }
   const e = d.errors || {};
   if (e.user24 >= 1500 || e.user10 >= 100) out.push({ type: 'quota', id: 'quota', score: 50, urgent: true, tag: 'sys', title: 'บั๊กเข้ามาเยอะจนเต็มโควตา', sub: `24 ชั่วโมงนี้รับไว้ ${e.user24} ครั้ง ตัวเลขจริงอาจมากกว่านี้` });
@@ -138,6 +141,7 @@ export function think(d) {
   if (!(d.versions || []).length && !bugs.length) unknown.push('บั๊กจากเครื่องผู้ใช้');
   else if (!out.some(x => x.type === 'bug')) ok.push('ไม่มีบั๊กใหม่ใน 24 ชั่วโมง');
   ok.push('ฐานข้อมูลตอบปกติ');
+  if (extra) { out.push(...extra); if (!extra.some(x => x.type === 'plan')) ok.push('โควตา Supabase ยังเหลือ'); }
   out.sort((a, b) => b.score - a.score);
   const urgent = out.filter(x => x.urgent).length, n = out.length;
   const verdict = urgent ? `แอปใช้ได้ แต่มี ${urgent} เรื่องต้องรีบดู` : n ? `วันนี้ไม่มีเรื่องด่วน มี ${n} เรื่องรอดู` : unknown.includes('บั๊กจากเครื่องผู้ใช้') ? 'เพิ่งเริ่มเก็บข้อมูล ยังสรุปวันนี้ไม่ได้' : 'วันนี้ปกติดี ไม่มีเรื่องต้องทำ';

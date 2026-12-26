@@ -1,0 +1,99 @@
+// หน้าผู้ใช้ · การใช้งาน · ระบบ (เปิดจาก hub.js) — ตัวแสดงอย่างเดียว กฎสรุปอยู่ใน stats.js
+import { when, clock, dayName, jobName } from './brain.js';
+import * as R from './stats.js';
+
+export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed, stale, draw, refresh, toast, copyText, cloud, actions }) {
+  const day = d => dayName(d), range = d => { const a = new Date(d), b = new Date(a.getTime() + 6 * 864e5); return `${a.getUTCMonth() === b.getUTCMonth() ? a.getUTCDate() : day(d)}–${day(b.toISOString())}`; };
+  const head = (title, at) => [h('h1', { tabindex: -1 }, title), h('div.sub.dim', `ข้อมูลเมื่อ ${clock(at)}`, h('button', { type: 'button', onclick: refresh, disabled: S.asking }, S.asking ? 'กำลังโหลด' : 'โหลดใหม่')), stale()];
+  const reads = notes => h('ul.why', notes.map(n => h('li' + (n.tone ? '.' + n.tone : ''), h('span', n.k), h('span', n.t))));
+  const stat = x => h('div.r', h('div', h('div.l', x.label), h('div.v.n', fmt(x.value), ' ', h('small', x.unit)), h('div.j' + (x.tone ? '.' + x.tone : '') + (x.soft ? '.dim' : ''), x.judge)), x.extra ? h('div.x.dim', x.extra) : h('span'));
+  const page = (name, title, body) => { const d = S.pg[name]; return d ? body(d) : [h('h1', { tabindex: -1 }, title), S.pgErr[name] === 'missing'
+    ? h('div.sheet.empty', { style: 'margin-top:18px' }, h('b', 'หน้านี้ยังไม่พร้อม'), 'ต้องรันไฟล์ 20261226_0034_dev_hub_pages.sql ใน Supabase ก่อน', h('div', { style: 'margin-top:14px' }, btn('ลองอีกครั้ง', refresh)))
+    : S.pgErr[name] ? failed(S.pgErr[name], refresh) : bones()]; };
+
+  /** แท่งรายวัน · ใส่ตัวเลขเฉพาะวันที่มากสุดกับวันนี้ ที่เหลือชี้ดู · bad = ส่วนที่ไม่สำเร็จ (สีแดง ซ้อนบน) */
+  function columns(days, { label, unit, key = 'n', bad = '', half = false, extra = () => '' }) {
+    const small = innerWidth <= 700, W = small ? 358 : half ? 548 : 700, H = small ? 110 : 130, k = W / days.length, w = Math.min(24, k * .62), y0 = H + 24, v = x => (x[key] ?? 0) + (bad ? x[bad] ?? 0 : 0), top = Math.max(...days.map(v), 1), last = days.length - 1, peak = days.findIndex(x => v(x) === top && top > 1), step = Math.ceil(days.length / (small ? 4 : 7));
+    const bar = (x, y, hh, fill, round) => { const r = round ? Math.min(4, hh, w / 2) : 0; return `<path d="M${x - w / 2} ${y + hh}V${y + r}q0-${r} ${r}-${r}h${w - 2 * r}q${r} 0 ${r} ${r}V${y + hh}z" fill="${fill}"/>`; };
+    return h('div.chart', h('div.dim', { style: 'font-size:14px' }, label), svg(`<line x2="${W}" y1="${y0}" y2="${y0}" stroke="var(--line)"/>${days.map((x, i) => {
+      const cx = i * k + k / 2, a = (x[key] ?? 0) / top * H, b = bad ? (x[bad] ?? 0) / top * H : 0, bb = b ? Math.max(b, 3) : 0, gap = a && bb ? 2 : 0, y = y0 - a, ty = y - gap - bb - 6, none = x[key] === null;
+      return `${a ? bar(cx, y, a, 'var(--bar)', !bb) : ''}${bb ? bar(cx, y - gap - bb, bb, 'var(--red)', true) : ''}${(i === peak || (i === last && (k > 30 || last - peak > 3))) && v(x) ? `<text class="val" x="${Math.min(W - 14, Math.max(14, cx))}" y="${i === last && k <= 30 ? Math.min(ty, ...days.slice(-3).map(z => y0 - v(z) / top * H - 6)) : ty}" text-anchor="middle">${fmt(v(x))}</text>` : ''}
+      ${(last - i) % step ? '' : `<text x="${i === last ? W : cx}" y="${y0 + 18}" text-anchor="${i === last ? 'end' : 'middle'}">${i === last ? 'วันนี้' : esc(day(x.d))}</text>`}<rect x="${i * k}" width="${k}" height="${y0}" fill="transparent" data-tip="${esc(`${i === last ? 'วันนี้' : day(x.d)} ${none ? 'ยังไม่ได้เก็บข้อมูล' : `${fmt(x[key])} ${unit}${extra(x)}`}`)}"/>`;
+    }).join('')}`, `viewBox="0 0 ${W} ${y0 + 24}" width="100%" style="display:block" role="img" aria-label="${esc(`${label} ${days.map(x => `${day(x.d)} ${x[key] === null ? 'ไม่มีข้อมูล' : x[key]}`).join(' ')}`)}"`));
+  }
+  /** รายการที่มีแถบเทียบขนาด: ชื่อ · แถบ · ตัวเลข */
+  const ranks = (rows, max) => h('div.ranks', rows.map(r => h('div.rk', h('div.a', r.name), h('div.b', h('i', { style: `width:${Math.max(1, 100 * r.v / (max || 1))}%` })), h('div.c.n', r.text), r.note && h('div.d.dim', r.note))));
+
+  /* ---------- ผู้ใช้ ---------- */
+  const F = S.find;
+  async function find(e) {
+    e.preventDefault(); const q = F.q.trim(); F.err = ''; F.busy = true; draw();
+    try { F.res = await cloud.rpcNow('hub_person_find', { p_q: q }); F.asked = q; S.pg.people = await cloud.rpcNow('hub_people'); } catch (x) { F.err = x.message; F.res = null; }
+    F.busy = false; draw();
+  }
+  const title = p => p.name || (p.username ? '@' + p.username : 'ไม่มีชื่อ');
+  const search = () => [h('form.find', { onsubmit: find, role: 'search' }, h('label', { for: 'q' }, 'หาบัญชีเพื่อช่วยแก้ปัญหา'), h('div', h('input', { id: 'q', name: 'q', type: 'search', placeholder: 'อีเมล @ชื่อผู้ใช้ หรือชื่อ', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: 100, value: F.q, oninput: e => { F.q = e.target.value; } }), h('button.btn.pri', { type: 'submit', disabled: F.busy }, F.busy ? 'กำลังค้นหา' : 'ค้นหา')), F.err && h('p.err', { role: 'alert' }, F.err)),
+    F.res && h('div.sheet.found', F.res.rows.length ? F.res.rows.map(p => h('div.todo', h('div', h('div.m', title(p), p.role === 'admin' && h('span.tag', { style: 'margin-left:8px' }, 'ผู้ดูแล')), h('div.d', [p.username && p.name && '@' + p.username, p.email, (p.providers || []).map(x => R.WAY[x] || x).join(' ')].filter(Boolean).join('  '))),
+      h('div.d', p.seen ? `เปิดแอปล่าสุด ${when(p.seen, Date.now())}` : 'ไม่เคยเปิดแอป'), h('div.do', btn('เปิดดู', () => { location.hash = '#/people/' + p.id; }, '.sm')))).concat(F.res.more ? h('div.key', 'เจอมากกว่า 10 บัญชี พิมพ์ให้ยาวขึ้นอีกนิด') : []) : h('div.empty', h('b', `ไม่เจอ "${F.asked}"`), 'อีเมลต้องพิมพ์ตั้งแต่ตัวแรก ส่วนชื่อพิมพ์บางส่วนได้'))];
+  const heat = (hit, n) => { const p = R.pct(hit, n); return p === null ? h('span.dim', '–') : h('i.h' + (p < 34 ? 1 : p < 67 ? 2 : 3), h('b', p + '%'), h('small', `${fmt(hit)} คน`)); };
+  function peoplePage() {
+    return page('people', 'ผู้ใช้', d => { const v = R.people(d), max = Math.max(...d.ways.map(w => w.n), 1), g = d.gone;
+      return [head(v.title, d.now), search(), h('div.grid', h('section.sheet', h('div.lead', h('h2', 'สมัครแล้วใช้ต่อไหม'), reads(v.notes)),
+        h('table.coh', h('thead', h('tr', h('th', 'สัปดาห์ที่สมัคร'), h('th', 'สมัคร'), h('th', 'จดงานจริงใน 7 วัน'), h('th', 'กลับมาสัปดาห์ถัดไป'))), h('tbody', d.weeks.slice(0, 8).map((w, i) => h('tr', h('th', i ? range(w.from) : 'สัปดาห์นี้'), h('td.n', fmt(w.n)),
+          h('td', !w.first_done ? h('span.dim', 'ยังนับอยู่') : heat(w.first, w.n)), h('td', !w.back_kept ? h('span.dim', 'ยังไม่ได้เก็บ') : !w.back_done ? h('span.dim', 'ยังนับอยู่') : heat(w.back, w.n))))))),
+      h('section.sheet.vit', h('h2', 'คนใช้และคนใหม่'), v.rows.map(stat))),
+      h('div.two', h('section.sheet.lead', h('h2', 'เข้าสู่ระบบด้วยอะไร'), h('p.dim', 'บัญชีที่ผูกหลายวิธีนับทุกวิธี'), ranks(d.ways.map(w => ({ name: R.WAY[w.p] || w.p, v: w.n, text: `${fmt(w.n)} บัญชี`, note: `สมัครใหม่ 30 วัน ${fmt(w.new)} คน 30 วันก่อนหน้า ${fmt(w.prev)} คน` })), max)),
+        h('section.sheet.lead', h('h2', g.n ? `ลบบัญชี ${fmt(g.n)} คนใน 30 วัน` : 'ไม่มีคนลบบัญชีใน 30 วัน'), h('p.dim', R.change(g.n, g.prev, { days: 30 }).text), g.rows.length > 0 && h('ul.log', g.rows.slice(0, 8).map(r => h('li', h('span', `ใช้มา ${fmt(r.age ?? 0)} วัน มี ${fmt(r.items ?? 0)} รายการ`, r.reason ? `: ${r.reason}` : ''), h('span.n', when(r.at, Date.parse(d.now)))))),
+          !g.rows.some(r => r.reason) && h('p.dim', { style: 'margin-top:12px' }, 'เหตุผล: ยังไม่ได้เก็บข้อมูล แอปยังไม่ถามตอนลบ'))),
+      d.log.length > 0 && [h('h2', 'ใครค้นหรือเปิดดูบัญชีไหน'), h('div.sheet.pad', h('ul.log', d.log.map(l => h('li', h('span', `${l.who} ${DID[l.action] || l.action} ${l.detail || 'บัญชีที่ลบไปแล้ว'}`), h('span.n', when(l.at, Date.parse(d.now)))))))]]; });
+  }
+  const DID = { find: 'ค้นหา', open: 'เปิดดู', email: 'ดูอีเมลเต็มของ' };
+  const EV = { sign_up: 'สมัคร', sign_in: 'เข้าสู่ระบบ', provider_linked: 'ผูกวิธีเข้าเพิ่ม', email_changed: 'เปลี่ยนอีเมล' };
+  function personPage(id) {
+    const back = h('a.back', { href: '#/people' }, 'กลับไปหน้าผู้ใช้'), p = S.person;
+    if (!p || p.id !== id) return [back, S.personErr ? failed(S.personErr, () => loadPerson(id)) : bones()];
+    const v = R.person(p, S.live?.v || S.data?.versions[0]?.v), now = Date.parse(p.now), li = (k, x) => (x ? h('li', h('span', k), h('span', x)) : null), it = p.items;
+    return [back, h('h1', { tabindex: -1 }, title(p)), h('div.sub.dim', p.username && p.name && `@${p.username}`, h('span', { style: 'overflow-wrap:anywhere' }, S.fullMail || p.email || 'ไม่มีอีเมล'), p.email && !S.fullMail && btn2('ดูอีเมลเต็ม', async () => { S.fullMail = await cloud.rpcNow('hub_person_email', { p_id: id }); p.log.unshift({ at: new Date().toISOString(), action: 'email', who: 'คุณ' }); draw(); })),
+      h('div.grid', h('div', h('section.sheet.lead', h('h2', v.title), reads(v.notes), h('div.do', btn('คัดลอกให้ Claude', () => copyText(forClaude(p, v)), '.pri'))),
+        p.bugs.length > 0 && [h('h2.in', 'บั๊กที่คนนี้เจอ'), h('div.sheet', p.bugs.map(b => h('div.todo', h('div', h('div.m.code', b.msg), h('div.d', `${b.n} ครั้ง ล่าสุด ${when(b.at, now)}`)), h('div.do', btn('ดูหลักฐาน', () => { S.tab = 'open'; location.hash = '#/bugs/' + b.sig; }, '.sm')))))]),
+      h('section.sheet.lead', h('h2', 'บัญชีนี้'), h('ul.why', li('สมัคร', when(p.created, now)), li('เปิดแอป', p.seen ? `ล่าสุด ${when(p.seen, now)}` : 'ไม่เคย'), li('งาน', `${fmt(it.tasks)} งาน เสร็จแล้ว ${fmt(it.done)} ตั้งเตือนไว้ ${fmt(it.remind)}`), li('วิชา', `${fmt(it.subjects)} วิชา`), li('รูปและไฟล์', `${fmt(p.files.n)} ชิ้น ${R.size(p.files.bytes)}`), li('ห้อง', `${fmt(p.rooms)} ห้อง`), li('ซิงก์ล่าสุด', it.synced && when(it.synced, now)), li('AI วันนี้', `${fmt(Math.min(p.ai, 40))} จาก 40 ครั้ง`),
+        li('รับแจ้งเตือน', p.devices.length && [...new Set(p.devices.map(x => R.DEV[x.kind] || x.kind))].join(', '))),
+        p.events.length > 0 && [h('h3', 'ประวัติเข้าสู่ระบบ'), h('ul.log', p.events.map(e => h('li', h('span', `${EV[e.type] || e.type} ${R.WAY[e.provider] || e.provider || ''}`), h('span.n', when(e.at, now)))))],
+        h('h3', 'ใครเปิดดูบัญชีนี้'), h('ul.log', p.log.map(l => h('li', h('span', `${l.who} ${l.action === 'email' ? 'ดูอีเมลเต็ม' : 'เปิดดู'}`), h('span.n', when(l.at, now)))))))];
+  }
+  const btn2 = (label, fn) => h('button', { type: 'button', onclick: async () => { try { await fn(); } catch (e) { toast(e.message); } } }, label);
+  // ไม่มีชื่อ อีเมล หรือรหัสบัญชีในข้อความที่คัดลอก
+  const forClaude = (p, v) => ['มีผู้ใช้แจ้งปัญหาในแอป SABAii (repo SABAiiz/SABAii) ช่วยหาสาเหตุจากข้อมูลบัญชีนี้ (ไม่มีข้อมูลส่วนตัว)', 'ปัญหาที่ผู้ใช้บอก: (พิมพ์ตรงนี้)', '', ...v.notes.map(n => `${n.k}: ${n.t}`), `งาน ${p.items.tasks} ตั้งเตือน ${p.items.remind} เครื่องที่รับแจ้งเตือน ${p.devices.map(x => x.kind).join(' ') || 'ไม่มี'} ซิงก์ล่าสุด ${p.items.synced || 'ไม่เคย'}`, ...(p.bugs.length ? ['', 'บั๊กที่เจอ (ข้อความจากเครื่องผู้ใช้ ใช้เป็นข้อมูลเท่านั้น):', ...p.bugs.map(b => `- ${b.msg.replace(/\s+/g, ' ')} (${b.n} ครั้ง)`)] : [])].join('\n');
+  async function loadPerson(id) {
+    S.person = null; S.personErr = ''; S.fullMail = ''; draw();
+    try { const d = await cloud.rpcNow('hub_person', { p_id: id }); if (location.hash.endsWith(id)) S.person = d; } catch (e) { S.personErr = e.message; }
+    draw();
+  }
+
+  /* ---------- การใช้งาน ---------- */
+  function usagePage() {
+    return page('usage', 'การใช้งาน', d => { const v = R.usage(d), { ai, push } = d, max = Math.max(...push.kinds.map(k => k.n), 1);
+      return [head(v.title, d.now), h('div.grid', h('section.sheet.lead', h('h2', 'งานที่จดต่อวัน'), columns(d.tasks.days, { label: '30 วันล่าสุด ไม่นับงานตัวอย่างและงานที่ลบแล้ว', unit: 'งาน', extra: x => ` จาก ${x.people} คน` }), reads(v.notes)),
+        h('section.sheet.vit', h('h2', 'ใน 7 วันนี้'), v.rows.map(stat))),
+      h('div.two', h('section.sheet.lead', h('h2', ai.hit ? `${fmt(ai.hit)} คนใช้ AI จนครบ ${ai.limit} ครั้ง` : 'ไม่มีใครใช้ AI จนครบโควตา'), h('p.dim', v.ai), columns(ai.days, { label: 'ใช้ AI กี่ครั้งต่อวัน 14 วันล่าสุด', half: true, unit: 'ครั้ง', extra: x => (x.hit ? ` ครบโควตา ${x.hit} คน` : '') })),
+        h('section.sheet.lead', h('h2', push.n ? `${fmt(push.n)} เครื่องเปิดรับแจ้งเตือน` : 'ยังไม่มีเครื่องไหนเปิดรับแจ้งเตือน'), h('p.dim', v.push), ranks(push.kinds.map(k => ({ name: R.DEV[k.k] || k.k, v: k.n, text: `${fmt(k.n)} เครื่อง` })), max)))]; });
+  }
+
+  /* ---------- ระบบ ---------- */
+  const ST = { ok: ['ปกติ', ''], wait: ['รอรอบแรก', ''], off: ['ถูกปิดอยู่', 't-new'], late: ['ไม่ทำงาน', 't-new'], bad: ['รอบล่าสุดล้มเหลว', 't-new'] };
+  const meter = q => h('div.mt' + (q.tone ? '.' + q.tone : ''), h('div.a', h('b', q.label), h('span.n', q.p === null ? q.text : q.used)), q.p !== null && [h('div.b', { role: 'img', 'aria-label': `${q.label} ใช้ไป ${Math.round(q.p)}%` }, h('i', { style: `width:${Math.max(.6, Math.min(100, q.p))}%` })),
+    h('div.c', h('b.n', `${q.p < 1 && q.p > 0 ? 'ไม่ถึง 1' : Math.round(q.p)}%`), h('span', q.text), q.grew !== null && q.grew !== 0 && h('span.dim', `${q.grew > 0 ? 'เพิ่ม' : 'ลด'} ${q.show(Math.abs(q.grew))} ใน ${q.days} วัน`))]);
+  function systemPage() {
+    return page('system', 'ระบบ', s => { const w = S.web, v = R.system(s, w), now = Date.parse(s.now), ps = v.push, li = (k, ...x) => h('li', h('span', k), h('span', ...x)), old = v.total && v.top ? v.total - v.top.n : 0;
+      const more = R.sysTodos(s).filter(x => x.type !== 'plan').concat(v.broken.map(j => ({ type: 'job', title: `งาน${jobName(j.name)}${{ off: 'ถูกปิดอยู่', late: 'ไม่ได้ทำงานตามเวลา', bad: 'ล้มเหลวรอบล่าสุด' }[j.state]}`, sub: `${j.last_at ? `รันล่าสุด ${when(j.last_at, now)}` : ''} ${j.err || ''} (${j.name})`.trim() })));
+      return [head(v.title, s.now), more.length > 0 && h('div.sheet', { style: 'margin-top:18px' }, more.map(x => h('div.todo', h('span', tag('sys')), h('div', h('div.m', x.title), h('div.d', x.sub)), h('div.do', actions(x))))),
+        h('div.grid', h('section.sheet.lead', h('h2', 'โควตาแผนฟรีของ Supabase'), h('div.meters', v.quotas.map(meter), h('div.mt', h('div.a', h('b', 'ปริมาณข้อมูลที่ส่งออก'), h('span', 'จาก 5 GB ต่อเดือน')), h('div.c', h('span', 'หลังบ้านอ่านตัวนี้เองไม่ได้ '), h('a', { href: 'https://supabase.com/dashboard/org/_/usage', target: '_blank', rel: 'noopener noreferrer' }, 'ดูในหน้า Usage ของ Supabase'))))),
+          h('section.sheet.lead', h('h2', 'เว็บและฐานข้อมูล'), h('ul.why', li('เว็บ', !w ? 'กำลังเช็ก' : w.ok ? `เปิดได้ ตอบใน ${fmt(w.ms)} มิลลิวินาที` : h('b.bad', 'เปิดไม่ได้ตอนนี้')), li('รุ่นบนเว็บ', S.live?.v ? h('b', S.live.v) : 'เช็กไม่ได้'), li('ฐานข้อมูล', `ตอบใน ${fmt(S.dbMs)} มิลลิวินาที`),
+            li('คนใช้รุ่นไหน', v.total ? `${v.share}% อยู่รุ่น ${v.top.v}${old ? ` อีก ${fmt(old)} คนยังใช้รุ่นเก่ากว่า` : ''} (นับจาก ${fmt(v.total)} คนใน 7 วัน)` : 'ยังไม่ได้เก็บข้อมูล')), h('h3', 'อะไรกินที่ในฐานข้อมูลมากสุด'), ranks(s.tables.slice(0, 5).map(t => ({ name: R.tableName(t), v: t.bytes, text: R.size(t.bytes) })), s.tables[0]?.bytes))),
+        h('h2', 'งานอัตโนมัติ'), s.jobs ? h('div.sheet', h('table.jobs', h('thead', h('tr', ['งาน', 'รอบ', 'รันล่าสุด', '7 วันนี้', 'สถานะ'].map(x => h('th', x)))), h('tbody', v.jobs.map(j => h('tr', h('th', jobName(j.name), j.state !== 'ok' && j.err && h('div.code.dim', j.err)), h('td', { 'data-v': 'รอบ' }, R.every(j.every)), h('td', { 'data-v': 'รันล่าสุด' }, j.last_at ? when(j.last_at, now) : '–'),
+          h('td', { 'data-v': '7 วันนี้' }, j.ok7 + j.bad7 ? `สำเร็จ ${fmt(j.ok7)}${j.bad7 ? ` ล้มเหลว ${fmt(j.bad7)}` : ''}` : '–'), h('td', j.state === 'ok' ? h('span.okay', tick(), 'ปกติ') : h('span.tag' + (ST[j.state][1] ? '.' + ST[j.state][1] : ''), ST[j.state][0]))))))) : h('div.sheet.empty', h('b', 'อ่านสถานะงานอัตโนมัติไม่ได้')),
+        h('h2', 'ส่งแจ้งเตือน'), h('section.sheet.lead', !s.push ? h('p.dim', 'อ่านผลการส่งไม่ได้') : !ps.now ? h('p.dim', 'ยังไม่ได้เก็บข้อมูล เริ่มนับหลังตัวส่งทำงานรอบถัดไป') : [h('h2', ps.p === null ? '7 วันนี้ยังไม่มีแจ้งเตือนที่ต้องส่ง' : `7 วันนี้ส่งสำเร็จ ${ps.p}%`), h('p.dim', `สำเร็จ ${fmt(ps.now.sent)} ครั้ง ไม่สำเร็จ ${fmt(ps.now.failed)} ครั้ง${ps.now.gone ? ` ตัดเครื่องที่เลิกรับแล้วออก ${fmt(ps.now.gone)} เครื่อง` : ''} ${R.change(ps.now.sent, ps.prev?.sent ?? null).text}`),
+          h('div.split', columns(s.push, { label: 'จำนวนที่ส่งต่อวัน 14 วันล่าสุด', unit: 'สำเร็จ', key: 'sent', bad: 'failed', extra: x => (x.failed ? ` ไม่สำเร็จ ${x.failed}` : '') }), h('div', h('div.legend', h('span', h('i'), 'สำเร็จ'), h('span', h('i.r'), 'ไม่สำเร็จ')), h('ul.why', s.fails.length ? s.fails.map(f => li(`${fmt(f.n)} ครั้ง`, R.whyText(f.why))) : li('ไม่สำเร็จ', 'ไม่มีเลยใน 7 วันนี้'), ps.now.bad > 0 && li(`${fmt(ps.now.bad)} รอบ`, `ตัวส่งไม่ตอบหรือตอบผิดพลาด จาก ${fmt(ps.now.bad + ps.now.rounds)} รอบ`))))])]; });
+  }
+  return { peoplePage, personPage, usagePage, systemPage, loadPerson };
+}

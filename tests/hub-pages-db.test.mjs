@@ -1,0 +1,91 @@
+// หลังบ้านรอบสอง (0034): สิทธิ์ · การจดบันทึก · ตัวเลข บน Postgres จริงที่มี hub เก่าค้างอยู่ · ไม่มี Postgres = ข้าม
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { startDb } from './db/pg.mjs';
+
+const db = startDb({ live: true });
+after(() => db?.stop());
+const it = (name, fn) => test(name, { skip: db ? false : 'เครื่องนี้ไม่มี Postgres' }, fn);
+const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const ADMIN = { as: 'authenticated', uid: id(1) }, KID = { as: 'authenticated', uid: id(2) }, ANON = { as: 'anon' };
+const code = fn => { try { fn(); return 'ผ่าน'; } catch (e) { return e.code; } };
+const sql = f => readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8');
+if (db) for (const f of ['seed-hub', 'seed-hub-pages']) db.psql(readFileSync(new URL(`./db/${f}.sql`, import.meta.url), 'utf8'));
+const CALLS = [['hub_people', ''], ['hub_person_find', "'น้ำ'"], ['hub_person', `'${id(1007)}'`], ['hub_person_email', `'${id(1007)}'`], ['hub_usage', ''], ['hub_system', '']];
+const journal = a => +db.psql(`select count(*) from private.hub_journal where kind = 'account' and action = '${a}'`);
+
+it('คนนอกและผู้ใช้ทั่วไปดึงข้อมูลหน้าใหม่ไม่ได้เลย และไม่มีอะไรถูกจดหรือเขียน', () => {
+  const was = db.psql('select count(*) from private.hub_journal');
+  for (const [fn, a] of CALLS) for (const w of [ANON, KID]) assert.equal(code(() => db.rpc(w, fn, a)), '42501', fn);
+  assert.equal(db.psql('select count(*) from private.hub_journal'), was);
+  for (const t of ['push_days', 'push_fails', 'size_days', 'hub_clock', 'deleted_accounts', 'ai_usage']) for (const w of [ANON, KID, ADMIN]) assert.equal(code(() => db.psql(`select * from private.${t}`, w)), '42501', t);
+  for (const f of ['push_collect()', 'size_collect()', 'hub_collect()', "mask_email('a@b.c')", "push_answer('{}')"]) assert.equal(code(() => db.psql(`select private.${f}`, KID)), '42501', f);
+  const src = JSON.parse(db.psql(`select jsonb_object_agg(proname, prosrc) from pg_proc where pronamespace = 'public'::regnamespace and proname in (${CALLS.map(c => `'${c[0]}'`)})`));
+  for (const [n, s] of Object.entries(src)) assert.match(s.slice(0, s.search(/\bselect\b(?! auth)/)) + s.slice(0, 700), /hub_need_admin\(\)/, n);
+});
+
+it('ไม่มีหน้าไหนคืนอีเมลเต็มหรือเนื้อหาของเด็ก', () => {
+  for (const [fn, a] of CALLS.filter(c => c[0] !== 'hub_person_email')) { const t = JSON.stringify(db.rpc(ADMIN, fn, a)); assert.doesNotMatch(t, /kid\d+@|kid@school|0812345678|ข้อความลับของเด็ก/, fn); }
+  assert.equal(db.psql(`select string_agg(private.mask_email(e), ' ' order by o) from (values (1, 'somchai@gmail.com'), (2, 'ab@x.co'), (3, null), (4, 'ไม่ใช่อีเมล')) v(o, e)`), 'so•••@gmail.com a•••@x.co');
+});
+
+it('ค้นหา เปิดดู และดูอีเมลเต็ม ถูกจดทุกครั้ง · ค้นด้วยอีเมลจดแบบปิดบางส่วน', () => {
+  const [f, o, e] = ['find', 'open', 'email'].map(journal);
+  const byMail = db.rpc(ADMIN, 'hub_person_find', "'KID7@school.test'"); assert.deepEqual(byMail.rows.map(r => r.id), [id(1007)]); assert.equal(byMail.rows[0].email, 'ki•••@school.test');
+  assert.equal(db.psql("select detail from private.hub_journal where action = 'find' order by id desc limit 1"), 'ki•••@school.test');
+  const many = db.rpc(ADMIN, 'hub_person_find', "'น้ำฝน'"); assert.equal(many.rows.length, 10); assert.equal(many.more, true);
+  assert.deepEqual(db.rpc(ADMIN, 'hub_person_find', "'%%'").rows, [], 'เครื่องหมาย % ไม่ใช่ตัวแทนทุกอย่าง'); assert.equal(code(() => db.rpc(ADMIN, 'hub_person_find', "' a '")), '22023');
+  const p = db.rpc(ADMIN, 'hub_person', `'${id(1007)}'`); assert.equal(p.email, 'ki•••@school.test'); assert.equal(p.devices.length, 1); assert.equal(p.devices[0].kind, 'app'); assert.ok(p.pushed); assert.equal(p.log[0].action, 'open');
+  assert.equal(db.rpc(ADMIN, 'hub_person_email', `'${id(1007)}'`), 'kid7@school.test');
+  assert.deepEqual([journal('find') - f, journal('open') - o, journal('email') - e], [3, 1, 1]); assert.equal(code(() => db.rpc(ADMIN, 'hub_person', `'${id(777777)}'`)), 'P0002');
+  assert.equal(db.rpc(ADMIN, 'hub_report_list').log.some(l => l.kind === 'account'), false, 'ไม่ปนในหน้ารายงาน');
+});
+
+it('ตัวเลขผู้ใช้ตรงกับที่นับตรง ๆ · งานตัวอย่างไม่นับเป็นงานจริง', () => {
+  const d = db.rpc(ADMIN, 'hub_people'), w7 = d.windows.find(w => w.n === 7);
+  assert.equal(d.total, +db.psql('select count(*) from public.profiles')); assert.deepEqual(d.windows.map(w => w.n), [1, 7, 30]);
+  assert.equal(w7.new, +db.psql("select count(*) from public.profiles where (created_at at time zone 'Asia/Bangkok')::date > (now() at time zone 'Asia/Bangkok')::date - 7"));
+  assert.equal(d.weeks.length, 10); assert.equal(d.weeks.reduce((a, w) => a + w.n, 0), +db.psql(`select count(*) from public.profiles where created_at >= '${d.weeks.at(-1).from}'::timestamp at time zone 'Asia/Bangkok'`), 'ทุกคนอยู่ในสัปดาห์เดียว');
+  assert.equal(new Date(d.weeks[0].from).getUTCDay(), 1, 'เริ่มวันจันทร์'); assert.equal(d.weeks[0].first_done, false); assert.equal(d.weeks[5].first_done && d.weeks[5].back_done && d.weeks[5].back_kept, true);
+  const w = d.weeks[5]; assert.equal(w.first, +db.psql(`select count(*) from public.profiles p where private.day0('${w.from}') <= created_at and created_at < private.day0('${w.from}'::date + 7) and right(id::text, 4)::int % 4 <> 1`)); assert.ok(w.first < w.n);
+  assert.equal(d.gone.rows.length, 12); assert.match(JSON.stringify(d.gone.rows), /\[อีเมล\] \[เลข\]/);
+  db.psql("begin; delete from private.daily_activity where day < current_date - 3; commit;"); const n = db.rpc(ADMIN, 'hub_people');
+  assert.equal(n.windows.find(x => x.n === 7).active_prev, null, 'เก็บยังไม่ครบ = ไม่เทียบ'); assert.equal(n.weeks[5].back_kept, false);
+});
+
+it('การใช้งาน: AI นับไม่เกินโควตา คนที่เกิน 40 = โดนหยุด · ห้องและเครื่องนับถูก', () => {
+  const d = db.rpc(ADMIN, 'hub_usage'); assert.equal(d.tasks.days.length, 30);
+  assert.equal(d.ai.hit, 2); assert.equal(d.ai.hit_prev, 1); assert.equal(d.ai.hit_today, 1); assert.equal(d.ai.days.reduce((a, x) => a + x.n, 0), d.ai.n + d.ai.prev);
+  assert.equal(d.push.n, 69); assert.equal(d.push.kinds.reduce((a, k) => a + k.n, 0), 69); assert.equal(d.push.kinds.find(k => k.k === 'app').n, 10); assert.equal(d.push.prev, 59);
+  assert.equal(d.rooms.total, 19); assert.ok(d.rooms.n >= 11);
+  assert.equal(d.tasks.days.at(-1).n, db.rpc(ADMIN, 'hub_today').days.at(-1).tasks, 'ตรงกับหน้าวันนี้');
+});
+
+it('ผลส่งแจ้งเตือน: รอบเดิมไม่ถูกนับซ้ำ · คำตอบที่ไม่ใช่ของตัวส่งไม่นับ · แยกสาเหตุ', () => {
+  db.psql("truncate private.push_days, private.push_fails; update private.hub_clock set at = now() - interval '6 hours'"); db.rpc(ADMIN, 'hub_system'); const d = db.rpc(ADMIN, 'hub_system');
+  const got = d.push.filter(x => x.rounds !== null).reduce((a, x) => [a[0] + x.rounds, a[1] + x.bad, a[2] + x.sent, a[3] + x.gone, a[4] + x.failed], [0, 0, 0, 0, 0]); assert.deepEqual(got, [10, 1, 40, 10, 10]); assert.deepEqual(d.fails, [{ why: 'fcm-key', n: 10 }]);
+  const why = ['error fcm-not-configured', 'error fcm 404 X', 'error 403 Received https://web.push.apple.com/secret', 'push timeout', 'compose t:abc@1: x', 'อะไรก็ไม่รู้ kid@x.co'];
+  assert.equal(why.map(w => db.psql(`select private.push_why('${w}')`)).join(','), 'fcm-key,fcm 404,web 403,timeout,compose,other', 'เก็บแต่ชนิด ไม่เก็บข้อความดิบ');
+});
+
+it('ระบบ: ขนาดตรงกับของจริง · งานที่ล้มเหลวบอกสาเหตุโดยตัดอีเมลออก', () => {
+  const d = db.rpc(ADMIN, 'hub_system'); assert.equal(d.sizes.at(-1).files, 62 * 5242880); assert.ok(d.sizes.at(-1).db > 5e6); assert.equal(d.sizes.length, 31); assert.ok(d.tables.length === 6 && d.tables.every(t => t.t && t.bytes >= 0));
+  const j = d.jobs.find(x => x.name === 'sabaii-purge-room-mutes'); assert.deepEqual([j.status, j.bad7, j.err], ['failed', 1, 'ERROR: canceling statement, [อีเมล]']); assert.ok(d.jobs.find(x => x.name === 'sabaii-push-reminders').ok7 >= 300);
+});
+
+it('0034 รันซ้ำได้ ไม่แตะฟังก์ชันของ hub เก่า และแก้หน้าวันนี้ครั้งเดียว', () => {
+  const old = () => db.psql("select md5(string_agg(oid::regprocedure::text || prosrc, ',' order by oid)) from pg_proc where proname in ('hub_users', 'hub_user_set', 'hub_errors', 'hub_overview', 'touch_last_seen', 'hub_today', 'hub_report_list')"), was = old();
+  db.psql(sql('20261226_0034_dev_hub_pages.sql')); db.psql(sql('20261226_0035_fix_fcm_token.sql')); assert.equal(old(), was);
+  db.psql(sql('20261226_0033_dev_hub.sql')); db.psql(sql('20261226_0034_dev_hub_pages.sql')); assert.equal(old(), was, 'รัน 0033 ซ้ำแล้วรัน 0034 ต่อ ได้ผลเดิม');
+});
+
+it('แอป Android แท้บันทึกเครื่องได้ (0029 ใช้ตัวนับซ้ำเกิน 255 ที่ Postgres ไม่รับ) · ที่อยู่แปลกยังไม่รับ', () => {
+  const ok = v => db.psql(`select private.push_endpoint_ok('${v}')`);
+  assert.equal(ok('fcm:' + 'aZ9_-:'.repeat(30)), 't'); for (const v of ['fcm:short', 'fcm:' + 'a'.repeat(401), 'fcm:' + 'a'.repeat(30) + '/x', 'https://evil.test/x', 'https://fcm.googleapis.com.evil.test/x']) assert.equal(ok(v), 'f', v);
+  assert.equal(code(() => db.psql(`insert into public.push_subs (endpoint, user_id, p256dh, auth) values ('fcm:${'a'.repeat(160)}', '${id(2)}', '', '')`)), 'ผ่าน');
+});
+
+it('ลบบัญชี = ชื่อไม่เหลือในบันทึกการเปิดดู', () => {
+  db.psql(`delete from auth.users where id = '${id(1007)}'`); assert.equal(db.psql("select count(*) from private.hub_journal where action in ('open', 'email') and detail is not null"), '0');
+});
