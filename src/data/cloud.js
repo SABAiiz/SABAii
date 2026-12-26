@@ -1,5 +1,6 @@
 // คุยกับหลังบ้าน (Supabase โปรเจกต์ "sabaii") ด้วย fetch ล้วน — ไม่มีไลบรารี ไม่มีขั้นตอน build
 // บัญชี: โปรไฟล์ในตาราง profiles (สร้างเองตอนสมัคร) · เข้าสู่ระบบด้วย Google / Facebook / Apple (OAuth + PKCE) หรืออีเมล (รหัสทางอีเมล 6–8 หลัก) · ข้อมูล: ตาราง items + ฟังก์ชัน sync_push · รูป + เนื้อหาหน้าสมุด: Storage "attachments"
+import { tr, trText } from '../i18n.js';
 /** ชื่อไฟล์รูปย่อของรูปกระดาน (0.33) */
 const ROOM_PHOTO = /^[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,120}$/;
 export const smallPhoto = name => name.replace(/\.jpg$/, '') + '.s.jpg';
@@ -26,19 +27,19 @@ export class CloudError extends Error {
 }
 
 const THAI = {
-  access_denied: 'ยกเลิกการเข้าสู่ระบบแล้ว',
-  bad_code_verifier: 'ลิงก์เข้าสู่ระบบหมดอายุ ลองกดเข้าสู่ระบบอีกครั้ง',
-  flow_state_not_found: 'ลิงก์เข้าสู่ระบบหมดอายุ ลองกดเข้าสู่ระบบอีกครั้ง',
-  flow_state_expired: 'ลิงก์เข้าสู่ระบบหมดอายุ ลองกดเข้าสู่ระบบอีกครั้ง',
-  provider_disabled: 'ยังเปิดวิธีเข้าสู่ระบบนี้ไม่ได้ (ผู้ดูแลต้องตั้งค่าในเซิร์ฟเวอร์ก่อน)',
-  validation_failed: 'ยังเปิดวิธีเข้าสู่ระบบนี้ไม่ได้ (ผู้ดูแลต้องตั้งค่าในเซิร์ฟเวอร์ก่อน)',
-  otp_expired: 'รหัสหมดอายุหรือไม่ถูกต้อง ลองขอรหัสใหม่',
-  invalid_credentials: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
-  email_address_invalid: 'อีเมลนี้ใช้ไม่ได้ ตรวจตัวสะกดอีกครั้ง',
-  email_provider_disabled: 'ยังเปิดเข้าสู่ระบบด้วยอีเมลไม่ได้ (ผู้ดูแลต้องตั้งค่าในเซิร์ฟเวอร์ก่อน)',
-  over_email_send_rate_limit: 'ขอรหัสบ่อยเกินไป รอสักครู่แล้วลองใหม่',
-  signup_disabled: 'ตอนนี้ยังเปิดรับสมัครบัญชีใหม่ไม่ได้',
-  over_request_rate_limit: 'ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่',
+  access_denied: tr`ยกเลิกการเข้าสู่ระบบแล้ว`,
+  bad_code_verifier: tr`ลิงก์เข้าสู่ระบบหมดอายุ ลองกดเข้าสู่ระบบอีกครั้ง`,
+  flow_state_not_found: tr`ลิงก์เข้าสู่ระบบหมดอายุ ลองกดเข้าสู่ระบบอีกครั้ง`,
+  flow_state_expired: tr`ลิงก์เข้าสู่ระบบหมดอายุ ลองกดเข้าสู่ระบบอีกครั้ง`,
+  provider_disabled: tr`ยังเปิดวิธีเข้าสู่ระบบนี้ไม่ได้ (ผู้ดูแลต้องตั้งค่าในเซิร์ฟเวอร์ก่อน)`,
+  validation_failed: tr`ยังเปิดวิธีเข้าสู่ระบบนี้ไม่ได้ (ผู้ดูแลต้องตั้งค่าในเซิร์ฟเวอร์ก่อน)`,
+  otp_expired: tr`รหัสหมดอายุหรือไม่ถูกต้อง ลองขอรหัสใหม่`,
+  invalid_credentials: tr`อีเมลหรือรหัสผ่านไม่ถูกต้อง`,
+  email_address_invalid: tr`อีเมลนี้ใช้ไม่ได้ ตรวจตัวสะกดอีกครั้ง`,
+  email_provider_disabled: tr`ยังเปิดเข้าสู่ระบบด้วยอีเมลไม่ได้ (ผู้ดูแลต้องตั้งค่าในเซิร์ฟเวอร์ก่อน)`,
+  over_email_send_rate_limit: tr`ขอรหัสบ่อยเกินไป รอสักครู่แล้วลองใหม่`,
+  signup_disabled: tr`ตอนนี้ยังเปิดรับสมัครบัญชีใหม่ไม่ได้`,
+  over_request_rate_limit: tr`ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่`,
 };
 
 const randomBytes = n => crypto.getRandomValues(new Uint8Array(n));
@@ -82,18 +83,18 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     // 0.53.49 อ่านอย่างเดียว (wait) รอนานเกิน = เลิกรอ ให้หน้าบอก "เน็ตช้า" พร้อมปุ่มลองใหม่ แทนโครงวิบวับค้างไม่จบ
     const ac = wait && typeof AbortController === 'function' ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), wait) : 0;
     try { r = await fetchFn(url + path, { method, headers: h, cache, body: body === undefined ? undefined : json ? JSON.stringify(body) : body, ...(ac ? { signal: ac.signal } : {}) }); }
-    catch { throw new CloudError(ac?.signal.aborted ? 'เน็ตช้ามาก รอนานเกินไป — ลองอีกครั้ง' : 'ต่อเซิร์ฟเวอร์ไม่ได้ — ไม่มีเน็ตหรือเน็ตช้า', { offline: true }); }
+    catch { throw new CloudError(ac?.signal.aborted ? tr`เน็ตช้ามาก รอนานเกินไป — ลองอีกครั้ง` : tr`ต่อเซิร์ฟเวอร์ไม่ได้ — ไม่มีเน็ตหรือเน็ตช้า`, { offline: true }); }
     finally { clearTimeout(tm); }
     if (r.ok) return r;
     let j = {};
     try { j = await r.json(); } catch {}
     const code = j.error_code || j.code || j.error || '';
-    const msg = THAI[code] || (r.status === 429 ? THAI.over_request_rate_limit : j.msg || j.message || j.error_description || `เซิร์ฟเวอร์ตอบ ${r.status}`);
+    const msg = THAI[code] || (r.status === 429 ? THAI.over_request_rate_limit : trText(j.msg || j.message || j.error_description) || tr`เซิร์ฟเวอร์ตอบ ${r.status}`);
     throw new CloudError(msg, { status: r.status, code: String(code) });
   }
 
   async function refresh() {
-    if (!session?.refresh_token) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
+    if (!session?.refresh_token) throw new CloudError(tr`ยังไม่ได้เข้าสู่ระบบ`, { status: 401 });
     // เปิดหลายแท็บ: refresh token ใช้ได้ครั้งเดียว — แท็บอื่นต่ออายุไปแล้ว = ใช้ของใหม่ใน storage แทนของเก่าในหน่วยความจำ
     const newer = () => { try { const s = JSON.parse(storage.getItem(AUTH_KEY) || 'null'); return s?.refresh_token && s.user?.id === session?.user?.id && s.refresh_token !== session?.refresh_token ? s : null; } catch { return null; } };
     // 0.53.68 ล้าง refreshing ทุกทางออก (รวมทางรับ token ที่แท็บอื่นต่ออายุแล้ว return ก่อน try) — ไม่งั้นรอบหน้าได้ promise เก่าที่จบแล้ว → 401 ถาวร
@@ -115,7 +116,7 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     return refreshing;
   }
   async function token() {
-    if (!session) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
+    if (!session) throw new CloudError(tr`ยังไม่ได้เข้าสู่ระบบ`, { status: 401 });
     if (session.expires_at - now() < 60_000) await refresh();
     return session.access_token;
   }
@@ -138,7 +139,7 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       // crypto.subtle มีเฉพาะหน้า https/localhost — เปิดผ่าน http (เช่นลองในวง LAN) เข้าสู่ระบบไม่ได้
       //   เดิมใช้ code_challenge_method=plain แทน แต่แบบนั้นส่งรหัสลับ (verifier) ไปในลิงก์ตรง ๆ = ไม่มีการป้องกันการดักลิงก์ จึงไม่ยอมดาวน์เกรด
       const sha = globalThis.crypto?.subtle;
-      if (!sha) throw new CloudError('เข้าสู่ระบบต้องเปิดผ่าน https (ที่อยู่ขึ้นต้น https://) เพื่อความปลอดภัย');
+      if (!sha) throw new CloudError(tr`เข้าสู่ระบบต้องเปิดผ่าน https (ที่อยู่ขึ้นต้น https://) เพื่อความปลอดภัย`);
       try { storage.setItem(PKCE_KEY, verifier); } catch {}
       const challenge = b64url(new Uint8Array(await sha.digest('SHA-256', new TextEncoder().encode(verifier))));
       const q = new URLSearchParams({ provider, redirect_to: returnTo, code_challenge: challenge, code_challenge_method: 's256' });
@@ -171,13 +172,13 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       if (err) {
         const code = q.get('error_code') || hq.get('error_code') || err;
         // 0.53.64 ไม่โชว์ error_description: มาจากลิงก์ ใครก็เขียนได้ (ข้อความหลอกบนหน้าเข้าสู่ระบบจริง)
-        throw new CloudError(THAI[code] || THAI[err] || 'เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง', { code });
+        throw new CloudError(THAI[code] || THAI[err] || tr`เข้าสู่ระบบไม่สำเร็จ ลองอีกครั้ง`, { code });
       }
       const code = q.get('code');
       if (!code) return false;
       let verifier = null;
       try { verifier = storage.getItem(PKCE_KEY); storage.removeItem(PKCE_KEY); } catch {}
-      if (!verifier) throw new CloudError('ลิงก์เข้าสู่ระบบนี้ไม่ได้เริ่มจากเครื่องนี้ ลองกดเข้าสู่ระบบอีกครั้ง');
+      if (!verifier) throw new CloudError(tr`ลิงก์เข้าสู่ระบบนี้ไม่ได้เริ่มจากเครื่องนี้ ลองกดเข้าสู่ระบบอีกครั้ง`);
       const r = await raw('/auth/v1/token?grant_type=pkce', { method: 'POST', body: { auth_code: code, code_verifier: verifier } });
       save(fromAuth(await r.json()));
       return true;
@@ -223,7 +224,7 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     /** 0.53.71 ตั้งรูปโปรไฟล์: อัปโหลด <uid>/<สุ่ม>.jpg → เซิร์ฟเวอร์ตรวจว่าเป็นไฟล์ของเราจริง แล้วเขียนลิงก์ให้ (แก้ avatar_url ตรงไม่ได้)
         ลบรูปเก่าของตัวเองทิ้ง (ล้มก็ไม่เป็นไร) · คืน url ใหม่ */
     async setAvatar(blob) {
-      const uid = user()?.id; if (!uid) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
+      const uid = user()?.id; if (!uid) throw new CloudError(tr`ยังไม่ได้เข้าสู่ระบบ`, { status: 401 });
       const old = ownAvatar(), name = `${uid}/${Date.now().toString(36)}-${b64url(randomBytes(9))}.jpg`;
       await api(`/storage/v1/object/avatars/${name}`, { method: 'POST', body: blob, json: false, headers: { 'Content-Type': 'image/jpeg', 'cache-control': '31536000' } });
       const v = await (await api('/rest/v1/rpc/profile_set_avatar', { method: 'POST', body: { p_path: name } })).json();
@@ -270,7 +271,7 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     /** 0.58.1 รูปโปรไฟล์ที่เลือกเอง (บัคเก็ต avatars · สาธารณะ) — คืนลิงก์ไว้ใส่ profiles.avatar_url · 0.93 รูปเก่าลบทีหลัง (removeAvatars): ส่งไม่ผ่าน = เพื่อนยังเห็นรูปเดิม */
     async uploadAvatar(blob) {
       const uid = user()?.id;
-      if (!uid) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
+      if (!uid) throw new CloudError(tr`ยังไม่ได้เข้าสู่ระบบ`, { status: 401 });
       const name = `${uid}/${Date.now()}.jpg`;
       await api(`/storage/v1/object/avatars/${name}`, { method: 'POST', body: blob, json: false, headers: { 'Content-Type': 'image/jpeg', 'cache-control': '31536000' } });
       return `${SUPABASE_URL}/storage/v1/object/public/avatars/${name}`;
@@ -285,7 +286,7 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     /** 0.53.64 path มาจากการ์ด/ข้อความของเพื่อน → ต้องเป็น <ห้อง>/<ไฟล์> แบบเดียวกับ private.room_photo_ok เท่านั้น
         ('..' = ให้เครื่องทุกคนในห้องส่งคำขอพร้อม token ของตัวเองไปที่อื่นใน Supabase) */
     async downloadRoomPhoto(name) {
-      if (!ROOM_PHOTO.test(String(name)) || String(name).includes('..')) throw new CloudError('ที่อยู่รูปไม่ถูกต้อง', { code: 'bad_path' });
+      if (!ROOM_PHOTO.test(String(name)) || String(name).includes('..')) throw new CloudError(tr`ที่อยู่รูปไม่ถูกต้อง`, { code: 'bad_path' });
       return (await api(`/storage/v1/object/authenticated/room-photos/${name}`)).blob();
     },
     /** 0.25 รูปที่เพื่อนแชร์ลงโปรไฟล์ (เปิดได้เฉพาะคนที่มีสิทธิ์เห็น — policy "attachments: read shared") */
@@ -332,7 +333,7 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
       //   ไม่ตัดการต่ออายุทิ้ง (Supabase หมุน refresh token — ตัดกลางทางอาจโดนจับว่าใช้ซ้ำแล้วหลุดจากระบบ) แค่เลิกรอ ปล่อยให้จบเองเบื้องหลัง
       go.catch(() => {});
       let tm;
-      const late = new Promise((_, no) => { tm = setTimeout(() => no(new CloudError('เน็ตช้ามาก รอนานเกินไป — ลองอีกครั้ง', { offline: true })), wait); });
+      const late = new Promise((_, no) => { tm = setTimeout(() => no(new CloudError(tr`เน็ตช้ามาก รอนานเกินไป — ลองอีกครั้ง`, { offline: true })), wait); });
       try { return await Promise.race([go, late]); } finally { clearTimeout(tm); }
     },
     /** เรียก Edge Function ในนามผู้ใช้ */
@@ -356,7 +357,7 @@ export function createCloud({ url = SUPABASE_URL, key = SUPABASE_KEY, storage = 
     /** ลบบัญชีถาวร: รูปทั้งหมด → แถวทั้งหมด + บัญชี (ฝั่งเซิร์ฟเวอร์) → ออกจากระบบ · reason = เหตุผล (ไม่ใส่ก็ได้ เก็บแบบไม่ระบุตัวตน) */
     async deleteAccount(reason = '') {
       const uid = user()?.id;
-      if (!uid) throw new CloudError('ยังไม่ได้เข้าสู่ระบบ', { status: 401 });
+      if (!uid) throw new CloudError(tr`ยังไม่ได้เข้าสู่ระบบ`, { status: 401 });
       for (;;) {
         const r = await api(`/storage/v1/object/list/${BUCKET}`, { method: 'POST', body: { prefix: uid + '/', limit: 1000, offset: 0 } });
         const files = (await r.json()).filter(f => f.name);

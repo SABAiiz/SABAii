@@ -13,7 +13,7 @@ cp index.html manifest.webmanifest sw.js icon-192.png icon-512.png icon-maskable
 cp -R src assets dist/app/
 rm -rf dist/app/src/landing
 cp -R hub dist/hub   # 0.99.52 หลังบ้านของนักพัฒนา → /hub/ (ไม่มีลิงก์จากแอป · สิทธิ์เช็กในฐานข้อมูล)
-mkdir -p dist/src/data dist/src/styles && cp src/data/cloud.js dist/src/data/ && cp src/styles/fonts.css dist/src/styles/   # ที่ /hub/ เรียกใช้
+mkdir -p dist/src/data dist/src/styles && cp src/data/cloud.js dist/src/data/ && cp src/i18n.js dist/src/ && cp src/styles/fonts.css dist/src/styles/   # ที่ /hub/ เรียกใช้
 # 0.53.64 เปิดแอปเร็วขึ้น: modulepreload + CSS เล็กลง (scripts/optimize-app.mjs) · ไม่มี node / ล้ม = ใช้ไฟล์เดิม เว็บไม่พัง
 if command -v node >/dev/null 2>&1; then node scripts/optimize-app.mjs dist/app dist/hub/maps || { echo 'optimize skipped'; cp index.html dist/app/index.html; cp src/styles/app.css dist/app/src/styles/app.css; }; fi
 # 0.33 แอปเปิดจากชุดที่เก็บในเครื่อง (ไม่รอเน็ต) → ไฟล์ไหนเปลี่ยน ต้องให้ sw.js เปลี่ยนด้วย ไม่งั้นผู้ใช้ไม่ได้รุ่นใหม่

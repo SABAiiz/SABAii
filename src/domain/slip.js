@@ -1,33 +1,34 @@
 // 0.93 สลิปงาน — ส่วนที่คิดล้วน (ไม่แตะหน้าเว็บ) ทดสอบใน node ได้ · ส่วนวาดกับหน้าแต่งอยู่ที่ features/slip.js
+import { tr, trc, low, isEn } from '../i18n.js';
 import { fullThaiDate, fromYMD, beYear, DOW_LONG, MONTH_LONG, MONTH_SHORT } from './dates.js';
-import { TYPES, dueVerb } from './tasks.js';
+import { TYPES, dueVerb, isDated } from './tasks.js';
 
 /** 0.99.37 แบบของการ์ด: สมุด (0.99.58 แบบแรกที่เห็น) · รูปอยู่บนแล้วจางเป็นสีพื้น · เนื้อหาอยู่ในรูป · สลิปเดิม */
-export const FORMS = { pop: 'ป๊อปอัป', book: 'สมุด', top: 'รูปอยู่บน', full: 'อยู่ในรูป', slip: 'สลิป' };
-export const SPOTS = { low: 'ข้อความด้านล่าง', mid: 'ข้อความตรงกลาง' };
+export const FORMS = { pop: tr`ป๊อปอัป`, book: tr`สมุด`, top: tr`รูปอยู่บน`, full: tr`อยู่ในรูป`, slip: tr`สลิป` };
+export const SPOTS = { low: tr`ข้อความด้านล่าง`, mid: tr`ข้อความตรงกลาง` };
 /** 0.99.51 แบบที่ให้เลือกในหน้าแชร์: ตำแหน่งข้อความรวมเป็นแบบหนึ่งไปเลย (เดิมเป็นปุ่มอีกแถว) */
-export const LOOKS = [['pop', '', 'ป๊อปอัป'], ['book', 'mid', 'สมุดในมือ'], ['book', 'low', 'สมุดกาง'], ['top', '', 'รูปอยู่บน'], ['full', 'low', 'อยู่ในรูป'], ['full', 'mid', 'กลางรูป'], ['slip', '', 'สลิป']];
+export const LOOKS = [['pop', '', tr`ป๊อปอัป`], ['book', 'mid', tr`สมุดในมือ`], ['book', 'low', tr`สมุดกาง`], ['top', '', tr`รูปอยู่บน`], ['full', 'low', tr`อยู่ในรูป`], ['full', 'mid', tr`กลางรูป`], ['slip', '', tr`สลิป`]];
 export const MAX_BG = 4;
 /** สีสลิป: [ชื่อ, หัวสลิป, พื้นรอบสลิป, ตัวหนังสือบนหัว, ตัวหนังสือสีนี้บนกระดาษขาว] */
 export const COLORS = {
-  blue: ['ฟ้า', '#0A6CF1', '#D9E8FF', '#FFFFFF', '#0A5FD6'], navy: ['กรมท่า', '#0B1B4D', '#DDE2EF', '#FFFFFF', '#0B1B4D'],
-  green: ['เขียว', '#0B7A4B', '#D6F0E1', '#FFFFFF', '#0B7A4B'], red: ['แดง', '#C93A4C', '#FBDFE3', '#FFFFFF', '#B92F41'],
-  orange: ['ส้ม', '#B9500A', '#FFE5D1', '#FFFFFF', '#A84708'], yellow: ['เหลือง', '#FFCB45', '#FFF1C9', '#0B1B4D', '#835700'],
-  pink: ['ชมพู', '#F8B0CA', '#FDE4ED', '#0B1B4D', '#A92F62'],
-  black: ['ดำ', '#1D1E21', '#E4E5E8', '#FFFFFF', '#1D1E21'], white: ['ขาว', '#FFFFFF', '#EBEFF6', '#0B1B4D', '#0B1B4D'],
+  blue: [tr`ฟ้า`, '#0A6CF1', '#D9E8FF', '#FFFFFF', '#0A5FD6'], navy: [tr`กรมท่า`, '#0B1B4D', '#DDE2EF', '#FFFFFF', '#0B1B4D'],
+  green: [tr`เขียว`, '#0B7A4B', '#D6F0E1', '#FFFFFF', '#0B7A4B'], red: [tr`แดง`, '#C93A4C', '#FBDFE3', '#FFFFFF', '#B92F41'],
+  orange: [tr`ส้ม`, '#B9500A', '#FFE5D1', '#FFFFFF', '#A84708'], yellow: [tr`เหลือง`, '#FFCB45', '#FFF1C9', '#0B1B4D', '#835700'],
+  pink: [tr`ชมพู`, '#F8B0CA', '#FDE4ED', '#0B1B4D', '#A92F62'],
+  black: [tr`ดำ`, '#1D1E21', '#E4E5E8', '#FFFFFF', '#1D1E21'], white: [tr`ขาว`, '#FFFFFF', '#EBEFF6', '#0B1B4D', '#0B1B4D'],
 };
 /** 0.99.59 แบบป๊อปอัป: [สีพื้น, สีปกสมุด] คู่สีเลือกเองทีละคู่ ปกต้องเด่นจากพื้น */
 const COVERS = { blue: ['#0A6CF1', '#0B2F8A'], navy: ['#12245E', '#3F82FF'], green: ['#0B7A4B', '#04452B'], red: ['#C93A4C', '#7A1224'], orange: ['#BC520C', '#6E2C05'], yellow: ['#FFCB45', '#E4572E'], pink: ['#F8B0CA', '#D13E6D'], black: ['#25272C', '#F2B92A'], white: ['#EDF1F8', '#0A6CF1'] };
 export const coverOf = c => Object.hasOwn(COVERS, c) ? COVERS[c] : COVERS.blue;
 /** 0.99.58 แบบสมุด: เลือกสีปากกาแทนสีการ์ด (สีที่เขียนบนกระดาษแล้วอ่านไม่ออก = น้ำเงิน) */
-export const PENS = { navy: ['น้ำเงิน', '#22357F'], blue: ['ฟ้า', '#1D45B8'], black: ['ดำ', '#24262B'], red: ['แดง', '#B92F41'], green: ['เขียว', '#0B6B45'], orange: ['ส้ม', '#A84708'], pink: ['ชมพู', '#A92F62'] };
+export const PENS = { navy: [tr`น้ำเงิน`, '#22357F'], blue: [tr`ฟ้า`, '#1D45B8'], black: [tr`ดำ`, '#24262B'], red: [tr`แดง`, '#B92F41'], green: [tr`เขียว`, '#0B6B45'], orange: [tr`ส้ม`, '#A84708'], pink: [tr`ชมพู`, '#A92F62'] };
 export const penOf = c => Object.hasOwn(PENS, c) ? PENS[c] : PENS.navy;
-export const PATTERNS = { plain: 'เรียบ', dots: 'จุด', grid: 'ตาราง', lines: 'เส้นสมุด', stripes: 'ลายทาง' };
+export const PATTERNS = { plain: tr`เรียบ`, dots: tr`จุด`, grid: tr`ตาราง`, lines: tr`เส้นสมุด`, stripes: tr`ลายทาง` };
 /** สติกเกอร์ = ไอคอนของแอปบนวงกลมสี (ไม่ใช้อีโมจิ) */
 export const STICKERS = {
-  star: ['ดาว', '#F5A300'], heart: ['หัวใจ', '#E45465'], fire: ['ไฟ', '#F0641E'], bolt: ['สายฟ้า', '#0A6CF1'], rocket: ['จรวด', '#0B1B4D'], crown: ['มงกุฎ', '#D98E00'],
-  cat: ['แมว', '#C8703A'], leaf: ['ใบไม้', '#12915A'], music: ['โน้ตดนตรี', '#D1437F'], ball: ['ลูกบอล', '#0B7A4B'], game: ['จอยเกม', '#2B4C9B'], rainbow: ['รุ้ง', '#0E8FA8'],
-  party: ['ฉลอง', '#C93A4C'], sleep: ['ง่วง', '#51607F'], flask: ['ขวดทดลอง', '#0E8FA8'], palette: ['จานสี', '#B9500A'], globe: ['โลก', '#0A6CF1'], bell: ['กระดิ่ง', '#F5A300'],
+  star: [tr`ดาว`, '#F5A300'], heart: [tr`หัวใจ`, '#E45465'], fire: [tr`ไฟ`, '#F0641E'], bolt: [tr`สายฟ้า`, '#0A6CF1'], rocket: [tr`จรวด`, '#0B1B4D'], crown: [tr`มงกุฎ`, '#D98E00'],
+  cat: [tr`แมว`, '#C8703A'], leaf: [tr`ใบไม้`, '#12915A'], music: [tr`โน้ตดนตรี`, '#D1437F'], ball: [tr`ลูกบอล`, '#0B7A4B'], game: [tr`จอยเกม`, '#2B4C9B'], rainbow: [tr`รุ้ง`, '#0E8FA8'],
+  party: [tr`ฉลอง`, '#C93A4C'], sleep: [tr`ง่วง`, '#51607F'], flask: [tr`ขวดทดลอง`, '#0E8FA8'], palette: [tr`จานสี`, '#B9500A'], globe: [tr`โลก`, '#0A6CF1'], bell: [tr`กระดิ่ง`, '#F5A300'],
 };
 /** ตรายาง */
 export const STAMPS = { ด่วน: '#C93A4C', อย่าลืม: '#0A5FD6', ออกสอบ: '#B9500A', 'สู้ ๆ': '#0B7A4B' };
@@ -66,39 +67,42 @@ export function fadeColor(px, n) {
   const avg = sum.map(v => v / (k || 1)), grey = (avg[0] + avg[1] + avg[2]) / 3; let hex = hexOf(avg.map(v => grey + (v - grey) * .45)); while (contrast(hex, '#FFFFFF') < 14) hex = mix(hex, '#000000', .06); return hex;
 }
 /** สีของการ์ด · 'photo' = ตามรูป (ไม่มีรูป = ดำ · สลิป = ฟ้าแบบเดิม) */
-export const colorsOf = (look, fade) => COLORS[look.c] || (look.f === 'slip' || look.f === 'pop' ? COLORS.blue : fade ? ['สีจากรูป', fade, '#FFFFFF', '#FFFFFF', fade] : COLORS.black);
+export const colorsOf = (look, fade) => COLORS[look.c] || (look.f === 'slip' || look.f === 'pop' ? COLORS.blue : fade ? [tr`สีจากรูป`, fade, '#FFFFFF', '#FFFFFF', fade] : COLORS.black);
 
 /** ฉากหลังการ์ดในหน้าแชร์ [ธีมสว่าง, ธีมมืด]: สีเดียวกับการ์ดแต่จางหรือเข้มกว่าเสมอ การ์ดจะได้ลอยออกมา */
 export const stageOf = ([, main]) => [contrast(main, '#FFFFFF') < 1.2 ? '#DDE4F0' : mix(main, '#EEF3FC', .84), mix(main, '#0B0D11', .74)];
 
 /** วันบนสลิปเป็นวันที่เต็มเสมอ: รูปอยู่ในแชตเพื่อนข้ามวัน คำว่า "พรุ่งนี้" จะผิดทันที */
 export function slipDue(t) {
-  const label = t.type === 'exam' ? 'วันสอบ' : t.type === 'activity' ? 'วันจัดกิจกรรม' : t.type === 'reminder' ? 'วันที่' : 'กำหนดส่ง';
-  return { label, day: t.due_date ? 'วัน' + fullThaiDate(t.due_date) : 'ยังไม่กำหนดวัน', time: t.due_date && t.due_time ? t.due_time + ' น.' : '' };
+  const label = t.type === 'exam' ? tr`วันสอบ` : t.type === 'activity' ? tr`วันจัดกิจกรรม` : t.type === 'reminder' ? tr`วันที่` : tr`กำหนดส่ง`;
+  return { label, day: t.due_date ? (isEn ? '' : 'วัน') + fullThaiDate(t.due_date) : tr`ยังไม่กำหนดวัน`, time: t.due_date && t.due_time ? t.due_time + tr` น.` : '' };
 }
+/** บรรทัดใหญ่พูดคำว่า "สอบ" ไปแล้วหรือยัง (ไทยขึ้นต้น · อังกฤษลงท้าย "Physics exam") */
+const said = (verb, head) => !!verb && (isEn ? head.toLowerCase().endsWith(verb.toLowerCase()) : head.startsWith(verb));
 /** วันแบบใบปฏิทิน: { top: 'ส่งวันอังคาร', d: '1', month, short: 'ธ.ค. 69', year, time } · ยังไม่กำหนดวัน = null */
 export function dueParts(t, head = '') {
   if (!t.due_date) return null; const d = fromYMD(t.due_date), year = String(beYear(d.getFullYear()));
   const verb = dueVerb(t.type);
-  return { top: (verb && head.startsWith(verb) ? '' : verb) + 'วัน' + DOW_LONG[d.getDay()], d: String(d.getDate()), month: MONTH_LONG[d.getMonth()], short: `${MONTH_SHORT[d.getMonth()]} ${year.slice(-2)}`, year, time: t.due_time ? t.due_time + ' น.' : '' };
+  return { top: isEn ? [said(verb, head) ? '' : verb, DOW_LONG[d.getDay()]].filter(Boolean).join(' ') : (said(verb, head) ? '' : verb) + 'วัน' + DOW_LONG[d.getDay()], d: String(d.getDate()), month: MONTH_LONG[d.getMonth()], short: `${MONTH_SHORT[d.getMonth()]} ${year.slice(-2)}`, year, time: t.due_time ? t.due_time + tr` น.` : '' };
 }
 export const slipType = t => TYPES[t.type] || TYPES.homework;
 /** 0.99.49 คนรับไม่ได้ใช้แอป เห็นรูปเล็ก ๆ ในแชต (เพื่อนเจ้าของ: "คืออะไร") → บรรทัดใหญ่สุดต้องตอบว่านี่คืออะไร แบบที่เพื่อนพูดกัน
  *  { head: 'สอบอังกฤษ', detail: 'Unit 6' } · ไม่มีวิชาหรือเป็นเตือนความจำ = ชื่องานเป็นบรรทัดใหญ่ · ชื่องานที่ซ้ำกับบรรทัดใหญ่ไม่พูดซ้ำ */
 export function cardHead(t, subject = '') {
-  const kind = t.type === 'project' ? 'งานกลุ่ม' : slipType(t), title = String(t.title || '').trim();
+  const kind = t.type === 'project' ? tr`งานกลุ่ม` : slipType(t), title = String(t.title || '').trim();
   if (t.type === 'reminder') return { head: title || kind, detail: subject };
   if (!subject) return { head: title || kind, detail: title && !t.due_date && t.type !== 'activity' && !title.includes(kind) ? kind : '' }; // มีวันแล้ว คำว่า ส่ง/สอบ อยู่ในบรรทัดวัน
+  if (isEn) { const head = `${subject} ${low(kind)}`; return { head, detail: [head, kind, subject].includes(title) ? '' : title }; }
   const head = kind + (/^[\u0E00-\u0E7F]/.test(subject) ? '' : ' ') + subject, rest = title.startsWith(head + ' ') ? title.slice(head.length).trim() : title;
   return { head, detail: [head, kind, subject].includes(rest) ? '' : rest };
 }
 /** วันเป็นประโยค: 'ส่งวันอังคารที่ 5 มกราคม' · บรรทัดใหญ่ขึ้นต้นด้วย "สอบ" แล้วไม่พูดซ้ำ · ยังไม่กำหนดวัน = '' */
 export function dueLine(t, head = '') {
   if (!t.due_date) return ''; const d = fromYMD(t.due_date), verb = dueVerb(t.type);
-  return `${verb && head.startsWith(verb) ? '' : verb}วัน${DOW_LONG[d.getDay()]}ที่ ${d.getDate()} ${MONTH_LONG[d.getMonth()]}`;
+  return tr`${said(verb, head) ? '' : verb}วัน${DOW_LONG[d.getDay()]}ที่ ${d.getDate()} ${MONTH_LONG[d.getMonth()]}`.trim();
 }
 /** เวลากับสถานที่ = บรรทัดเดียวติดกับวัน: 'ก่อน 16:00 น.  ห้อง 512' */
-export const timePlace = (t, place = '') => [t.due_date && t.due_time ? `${dueVerb(t.type) === 'ส่ง' ? 'ก่อน' : 'เวลา'} ${t.due_time} น.` : '', place].filter(Boolean).join('  ');
+export const timePlace = (t, place = '') => [t.due_date && t.due_time ? tr`${!isDated(t.type) ? tr`ก่อน` : trc('at', 'เวลา')} ${t.due_time} น.` : '', place].filter(Boolean).join('  ');
 /** เลขไม่หลุดไปขึ้นบรรทัดใหม่คนเดียว: "Unit 6" "หน้า 20" "74, 75" ติดกัน */
 export const glue = s => String(s || '').replace(/([\p{L}\p{M}.]|\d,) (?=\d)/gu, '$1\u00A0');
 

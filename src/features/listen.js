@@ -5,6 +5,7 @@
 // 0.65 เข้าระบบ + ออนไลน์ = AI จัดงานจากที่พูดให้เงียบ ๆ (วิชา วันส่ง รายละเอียด) · ฉันพูดเอง: หยุดพูดแป๊บ · ครูพูด: ตอนหยุดฟัง/กดบันทึก (ไม่ถามทุกประโยค เปลืองโควตา)
 //   AI ล้ม/ออฟไลน์ = ตัวแกะในเครื่องแบบเดิม
 // ไม่เก็บไฟล์เสียง — Web Speech ของเบราว์เซอร์ถอดเสียงให้ (บน Chrome ส่งเสียงไปถอดที่เซิร์ฟเวอร์ของผู้ผลิตเบราว์เซอร์)
+import { tr, trc, LOCALE } from '../i18n.js';
 import { h, ic, toast, openModal, closeModal, busy, badge, nameOf, floatLabel } from '../ui/kit.js';
 import { draftsFromText } from '../domain/parse.js';
 import { tasksFromSpeech, addSpeech } from '../domain/speech.js';
@@ -15,18 +16,18 @@ import { subjChips, dayChips, dueText, sane, quietPaint, leftRows } from './add.
 import { targetRow, sendToRoom } from './share.js';
 import { aiAuto } from './ai.js';
 
-export const MODES = { self: 'ฉันพูดเอง', teacher: 'ครูกำลังสั่งงาน' };
+export const MODES = { self: tr`ฉันพูดเอง`, teacher: tr`ครูกำลังสั่งงาน` };
 export const listenMode = () => (S().prefs.listen_mode === 'teacher' ? 'teacher' : 'self');
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
 
 export async function listenTask({ room = null } = {}) {
   let mode = listenMode();
-  const ta = h('textarea.field.quick', { id: 'add-text', 'aria-label': 'ข้อความที่ได้ยิน · แก้ได้' });
-  const segBox = h('div.seg.lmode', { role: 'group', 'aria-label': 'ใครพูด' });
+  const ta = h('textarea.field.quick', { id: 'add-text', 'aria-label': tr`ข้อความที่ได้ยิน · แก้ได้` });
+  const segBox = h('div.seg.lmode', { role: 'group', 'aria-label': tr`ใครพูด` });
   const status = h('b.lstatus', { 'aria-live': 'polite' }), sub = h('small.lsub'), waves = h('span.lwave', { 'aria-hidden': 'true' }, [0, 1, 2, 3, 4].map(() => h('i')));
   const toggleBtn = h('button.lmic', { type: 'button', id: 'listen-toggle', onclick: () => (listening ? stop() : listen()) });
   const preview = h('div.qpreview', { 'aria-live': 'polite' });
-  const saveBtn = h('button.btn.primary', { id: 'add-save', onclick: () => save() }, 'บันทึก');
+  const saveBtn = h('button.btn.primary', { id: 'add-save', onclick: () => save() }, tr`บันทึก`);
   let tg = null; tg = await targetRow({ room, onChange: () => tg && paintSave() }); // 0.38 บันทึกไปที่ งานฉัน / ห้อง
   const key = newId('d');
   const ov = { subject_id: undefined, due_date: undefined }; // ฉันพูดเอง: ชิปที่แตะเอง (งานเดียว)
@@ -52,15 +53,15 @@ export async function listenTask({ room = null } = {}) {
   /** 0.93 บอกให้รู้ว่าไมค์ทำอะไรอยู่จริง: กำลังเปิด · พูดได้เลย · ได้ยินแล้ว (แท่งเสียงขยับ) · ยังไม่ได้ยิน · เน็ตสะดุด */
   function paintStatus() {
     const teacher = mode === 'teacher', dead = !listening && cantListen(failed);
-    const word = !listening ? (failed ? whyText(failed) : 'หยุดฟังแล้ว')
-      : live === 'opening' ? 'กำลังเปิดไมค์…' : live === 'retry' ? 'เน็ตสะดุด กำลังลองใหม่…'
-      : heard || live === 'hearing' ? 'กำลังฟัง' : live === 'quiet' ? `ยังไม่ได้ยินเสียง${teacher ? 'ครู' : ''}` : teacher ? 'รอครูพูด' : 'พูดได้เลย';
+    const word = !listening ? (failed ? whyText(failed) : tr`หยุดฟังแล้ว`)
+      : live === 'opening' ? tr`กำลังเปิดไมค์…` : live === 'retry' ? tr`เน็ตสะดุด กำลังลองใหม่…`
+      : heard || live === 'hearing' ? tr`กำลังฟัง` : live === 'quiet' ? tr`ยังไม่ได้ยินเสียง${teacher ? tr`ครู` : ''}` : teacher ? tr`รอครูพูด` : tr`พูดได้เลย`;
     if (status.textContent !== word) status.textContent = word;
-    sub.textContent = listening ? (live === 'opening' ? 'ถ้าเครื่องถาม กดอนุญาต' : live === 'quiet' && !heard ? 'ขยับไมค์ให้ใกล้เสียงขึ้นอีกนิด' : mmss(Date.now() - startedAt))
-      : dead ? 'แตะช่องด้านล่างก่อน แป้นพิมพ์จะขึ้นมา' : `แตะไมค์เพื่อ${failed ? 'ลองใหม่' : 'ฟังต่อ'} หรือพิมพ์เองก็ได้`;
+    sub.textContent = listening ? (live === 'opening' ? tr`ถ้าเครื่องถาม กดอนุญาต` : live === 'quiet' && !heard ? tr`ขยับไมค์ให้ใกล้เสียงขึ้นอีกนิด` : mmss(Date.now() - startedAt))
+      : dead ? tr`แตะช่องด้านล่างก่อน แป้นพิมพ์จะขึ้นมา` : tr`แตะไมค์เพื่อ${failed ? tr`ลองใหม่` : tr`ฟังต่อ`} หรือพิมพ์เองก็ได้`;
     status.classList.toggle('bad', !listening && !!failed); waves.hidden = !listening; waves.classList.toggle('on', listening && live === 'hearing');
     toggleBtn.hidden = dead; toggleBtn.classList.toggle('on', listening);
-    const label = listening ? 'หยุดฟัง' : 'ฟังต่อ'; if (toggleBtn.ariaLabel !== label) { toggleBtn.ariaLabel = label; toggleBtn.innerHTML = ic(listening ? 'pause' : 'mic'); }
+    const label = listening ? tr`หยุดฟัง` : trc('btn', 'ฟังต่อ'); if (toggleBtn.ariaLabel !== label) { toggleBtn.ariaLabel = label; toggleBtn.innerHTML = ic(listening ? 'pause' : 'mic'); }
   }
   function paint() {
     segBox.replaceChildren(...Object.entries(MODES).map(([k, v]) => h('button', { type: 'button', 'aria-pressed': String(k === mode), onclick: () => {
@@ -70,16 +71,16 @@ export async function listenTask({ room = null } = {}) {
       if (k === 'teacher' && !listening && !saving && !failed) listen();
     } }, v)));
     ta.rows = mode === 'teacher' ? 4 : 2;
-    ta.placeholder = mode === 'teacher' ? 'เปิดไว้ตอนครูสั่งงาน ข้อความจะขึ้นตรงนี้ · แก้ได้' : 'พูดชื่องาน วิชา และวันส่ง เช่น "คณิต ใบงาน 7 ส่งศุกร์"';
+    ta.placeholder = mode === 'teacher' ? tr`เปิดไว้ตอนครูสั่งงาน ข้อความจะขึ้นตรงนี้ · แก้ได้` : tr`พูดชื่องาน วิชา และวันส่ง เช่น "คณิต ใบงาน 7 ส่งศุกร์"`;
     const list = current();
     if (mode === 'teacher') {
       preview.replaceChildren(
-        h('div.lsec', list.length ? `ได้ ${list.length} งาน` : ta.value.trim() ? 'ยังไม่เจองาน รอครูพูดต่อ หรือแก้ข้อความด้านบน' : 'ยังไม่ได้ยินงาน'),
+        h('div.lsec', list.length ? tr`ได้ ${list.length} งาน` : ta.value.trim() ? tr`ยังไม่เจองาน รอครูพูดต่อ หรือแก้ข้อความด้านบน` : tr`ยังไม่ได้ยินงาน`),
         ...list.map(d => h('label.qrow.lrow' + (off.has(keyOf(d)) ? '.off' : ''),
-          h('input', { type: 'checkbox', checked: !off.has(keyOf(d)), 'aria-label': `เก็บงาน ${d.title}`, onchange: e => { e.target.checked ? off.delete(keyOf(d)) : off.add(keyOf(d)); paint(); } }),
+          h('input', { type: 'checkbox', checked: !off.has(keyOf(d)), 'aria-label': tr`เก็บงาน ${d.title}`, onchange: e => { e.target.checked ? off.delete(keyOf(d)) : off.add(keyOf(d)); paint(); } }),
           badge(subj(d.subject_id)),
-          h('div', h('b', d.title), h('small', d.subject_id ? nameOf(subj(d.subject_id)) + ' · ' : '', dueText(d)), d.raw ? h('span.lquote', `ครูพูด: “${d.raw}”`) : d.description ? h('span.lquote.ldesc', d.description) : ''))),
-        list.length ? h('div.lsec', 'วิชาของคาบนี้') : '',
+          h('div', h('b', d.title), h('small', d.subject_id ? nameOf(subj(d.subject_id)) + ' · ' : '', dueText(d)), d.raw ? h('span.lquote', tr`ครูพูด: “${d.raw}”`) : d.description ? h('span.lquote.ldesc', d.description) : ''))),
+        list.length ? h('div.lsec', tr`วิชาของคาบนี้`) : '',
         list.length ? subjChips(classSubj, id => { classSubj = id; paint(); }) : '');
     } else {
       preview.replaceChildren(...list.map(d => h('div.qrow', badge(subj(d.subject_id)), h('div', h('b', d.title), h('small', d.subject_id ? nameOf(subj(d.subject_id)) + ' · ' : '', dueText(d)), d.description ? h('span.lquote.ldesc', d.description) : ''))));
@@ -135,7 +136,7 @@ export async function listenTask({ room = null } = {}) {
     const roomId = tg.room();
     try {
       if (!tg.mine()) { // 0.91 ไม่มีสำเนาในงานฉัน → กล่องปิดเมื่อส่งครบแล้วเท่านั้น
-        saveBtn.textContent = `กำลังส่งให้ ${tg.roomName()}…`; busy(saveBtn, true); ta.disabled = true; preview.inert = true;
+        saveBtn.textContent = tr`กำลังส่งให้ ${tg.roomName()}…`; busy(saveBtn, true); ta.disabled = true; preview.inert = true;
         sending = true; const left = await sendToRoom(roomId, items); sending = false;
         if (!left.length) return sheet.close(true);
         saving = false; busy(saveBtn, false);
@@ -145,26 +146,26 @@ export async function listenTask({ room = null } = {}) {
       const saved = await app.store.addTasks(items);
       if (saved[0]) app.showFresh?.(saved[0].id); // 0.22.8: งานใหม่ขึ้นชั้นแรกของหน้าแรกทันที
       if (mode === 'teacher') {
-        const when = new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const when = new Date().toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         for (const t of saved) {
           const d = pending ? null : list[items.findIndex(x => x.draft_key === t.draft_key)];
           const quote = d?.raw || ta.value.trim(); // AI จัดงาน = ไม่มีประโยคแยกต่องาน → เก็บที่ครูพูดทั้งหมด
-          if (quote) await app.store.addAttachment(t.id, { kind: 'text', text: `ครูพูด · ${when}\n“${quote.slice(0, 1800)}”` });
+          if (quote) await app.store.addAttachment(t.id, { kind: 'text', text: tr`ครูพูด · ${when}\n“${quote.slice(0, 1800)}”` });
         }
       }
       closeModal(true);
-      toast(`บันทึก ${saved.length} งานแล้ว${roomId ? ` · กำลังส่งให้ ${tg.roomName()}…` : ''}`, saved[0] && !roomId ? { label: 'ดูโน้ต', run: () => app.openNotes(saved[0].id) } : null);
+      toast(tr`บันทึก ${saved.length} งานแล้ว${roomId ? tr` · กำลังส่งให้ ${tg.roomName()}…` : ''}`, saved[0] && !roomId ? { label: tr`ดูโน้ต`, run: () => app.openNotes(saved[0].id) } : null);
       if (roomId) sendToRoom(roomId, items, { tasks: items.map(it => saved.find(t => t.draft_key === it.draft_key)) });
-    } catch (e) { saving = false; saveBtn.disabled = false; toast(e.message || 'บันทึกไม่สำเร็จ'); }
+    } catch (e) { saving = false; saveBtn.disabled = false; toast(e.message || tr`บันทึกไม่สำเร็จ`); }
   }
 
   ta.addEventListener('input', () => { prefix = ta.value; skip = shown; paint(); ai.sched(said()); });
   ta.addEventListener('compositionstart', () => { composing = true; });
   ta.addEventListener('compositionend', () => { composing = false; prefix = ta.value; skip = shown; setTimeout(hear); });
   const sheet = openModal({
-    title: 'พูดงาน',
-    body: h('div', segBox, h('div.lbar', toggleBtn, h('div.lsay', status, sub), waves), floatLabel(ta, 'ข้อความที่ได้ยิน', 'up'), preview, tg.el,
-      h('p.lnote', 'ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้ (ต้องต่อเน็ต)')),
+    title: tr`พูดงาน`,
+    body: h('div', segBox, h('div.lbar', toggleBtn, h('div.lsay', status, sub), waves), floatLabel(ta, tr`ข้อความที่ได้ยิน`, 'up'), preview, tg.el,
+      h('p.lnote', tr`ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้ (ต้องต่อเน็ต)`)),
     foot: saveBtn,
     isDirty: () => (!saving || sending) && !!ta.value.trim(),
     onClose: () => { userStop = true; listening = false; clearInterval(tick); rec?.abort(); ai.stop(); },

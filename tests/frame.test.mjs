@@ -25,7 +25,7 @@ test('the calendar remembers the last picked day so the blue box can glide, and 
 test('the app reaches the top edge: every top inset goes through --safe-t, and each device sets its own', () => {
   const css = read('src/styles/app.css'); assert.equal((css.match(/env\(safe-area-inset-top/g) || []).length, 1); assert.ok((css.match(/var\(--safe-t\)/g) || []).length > 70);
   for (const k of ['ios', 'android', 'tablet']) { assert.match(css, new RegExp(`html\\[data-dv="${k}"\\] \\{ --safe-t: \\d+px`)); assert.match(read('src/frame.js'), new RegExp(`${k}: \\{ w: \\d+, h: \\d+`)); }
-  assert.match(read('src/features/me.js'), /ios: 'ไอโฟน', android: 'แอนดรอยด์', tablet: 'ไอแพด'/);
+  assert.match(read('src/features/me.js'), /ios: tr`ไอโฟน`, android: tr`แอนดรอยด์`, tablet: tr`ไอแพด`/);
 });
 test('the sample iPad always lies on its side and the side menu runs the full height', () => {
   assert.match(read('src/frame.js'), /k === 'tablet'\) \{ w = S\.h; h = S\.w; dev\.setAttribute\('data-land', ''\); \}/);

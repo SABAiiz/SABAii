@@ -5,6 +5,7 @@
 //   <html data-dv> ของทั้งสองหน้า = ชนิดเครื่อง → app.css เว้นที่ให้แถบเวลา (--safe-t/--safe-b) เท่าเครื่องนั้น
 (function () {
   var root = document.documentElement, DAY = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'], MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  if (get('sabaii.lang') === 'en') { DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; }
   // w,h = จอ · min = เตี้ยสุดก่อนเริ่มย่อทั้งเครื่อง · rim = ขอบดำ + ขอบโลหะ (ต้องตรงกับ --bz + --mt ใน app.css)
   var SPEC = { ios: { w: 402, h: 874, min: 760, rim: 16 }, android: { w: 412, h: 892, min: 760, rim: 12 }, tablet: { w: 768, h: 1024, rim: 22, max: 1.3 } };
   var ICONS = '<svg viewBox="0 0 18 12" width="18" height="12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>'
@@ -69,6 +70,7 @@
     // ตั้งค่าในกรอบเปลี่ยน (เก็บใน localStorage) → กรอบเปลี่ยนตาม
     addEventListener('storage', function (e) {
       if (e.key === 'sabaii.theme' || e.key === null) { window.sabaiiTheme.apply(); tone(); }
+      if (e.key === 'sabaii.lang') return location.reload();
       if (kind() === shown) return; shown = kind(); fit();
       if (dev.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) dev.animate([{ opacity: 0, scale: .96 }, { opacity: 1, scale: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
     });

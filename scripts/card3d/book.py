@@ -15,7 +15,7 @@ def srgb(h): return tuple(((int(h[i:i+2],16)/255+.055)/1.055)**2.4 if int(h[i:i+
 paper=mat('paper',(.9,.9,.89),.8); edge=mat('edge',(.86,.86,.85),.9); cover=mat('cover',(.86,.86,.86),.42,id='c',spec=.45); floor=mat('floor',(.84,.84,.84),.9,id='f',spec=0); board=mat('board',(.93,.93,.92),.7); head=mat('head',(.86,.86,.86),.45,id='c')
 metal=mat('metal',(.75,.76,.78),.25); metal.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=1
 boardp=mat('boardp',(.93,.93,.92),.7,id='p'); boardc=mat('boardc',(.93,.93,.92),.7,id='k'); metalc=mat('metalc',(.75,.76,.78),.25,id='k'); metalc.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=1
-# หน้ากระดาษ (0.99.63): ขาวอุ่น เนื้อเนียนมีเส้นใยจาง ๆ · เส้นบาง ห่าง เว้นขอบรอบหน้า ไม่มีเส้นแดง · ขอบเล่มเป็นแผ่น ๆ หนาบางไม่เท่ากัน
+# หน้ากระดาษ (0.99.64): ขาวอุ่น เนื้อเนียนมีเส้นใยจาง ๆ · เส้นบาง ห่าง เว้นขอบรอบหน้า ไม่มีเส้นแดง · ขอบเล่มเป็นแผ่น ๆ หนาบางไม่เท่ากัน
 SHEET=(.975,.94,.885)
 def kit(m):
     t=m.node_tree; N=t.nodes; L=t.links; g=N.new('ShaderNodeNewGeometry'); s=N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'],s.inputs[0])

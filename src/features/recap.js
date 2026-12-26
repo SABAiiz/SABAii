@@ -2,7 +2,8 @@
 //   ไฟ = งานที่ส่งตรงเวลาติดกัน (นับเป็นงาน ไม่ใช่วัน — เสาร์อาทิตย์หรือวันที่ไม่มีงานไม่ทำให้ไฟดับ)
 //     ไฟดับเมื่อ: กดส่งหลังวันกำหนด · หรือเลยกำหนดแล้วยังไม่ส่ง · สอบ/กิจกรรม/เตือน ไม่นับ (ไม่ต้อง "ส่ง") · งานตัวอย่างไม่นับ
 //   สรุปสัปดาห์ = สตอรี่แบบไอจีหลังรูปเรา (4 แผ่น) · วงม่วงรอบรูป = มีสรุปสัปดาห์ที่แล้วที่ยังไม่ได้ดู
-import { h, ic, toast, onBack, pushBack, dropBack } from '../ui/kit.js';
+import { tr } from '../i18n.js';
+import { h, ic, toast, onBack, pushBack, dropBack, subjText } from '../ui/kit.js';
 import { toYMD, fromYMD, addDaysYMD, daysBetween, dueLabel } from '../domain/dates.js';
 import { isLive, isDated } from '../domain/tasks.js';
 import { app, S, subj, today, urlOf } from './shared.js';
@@ -38,7 +39,7 @@ export function onTimeRate(tasks = S().tasks) {
 export function weekMarks(tasks = S().tasks, td = today()) {
   const mon = weekStart(td), on = new Set();
   for (const t of tasks) if (counts(t) && t.status === 'done' && t.completed_at && onTime(t)) on.add(doneDay(t));
-  return ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map((l, i) => { const d = addDaysYMD(mon, i); return { l, d, on: on.has(d), today: d === td, future: d > td }; });
+  return [tr`จ`, tr`อ`, tr`พ`, tr`พฤ`, tr`ศ`, tr`ส`, tr`อา`].map((l, i) => { const d = addDaysYMD(mon, i); return { l, d, on: on.has(d), today: d === td, future: d > td }; });
 }
 
 /** งานถัดไปที่ต้องส่ง (ไม่นับสอบ) — ใกล้กำหนดสุดก่อน · งานไม่มีกำหนดอยู่ท้าย */
@@ -56,7 +57,7 @@ export function notesBySubject() {
   const by = new Map();
   for (const n of notes) {
     const k = n.t.subject_id || '';
-    if (!by.has(k)) { const s = subj(k); by.set(k, { id: k, name: s.id ? s.name : 'ไม่ระบุวิชา', color: s.color || '#C6CEDC', items: [] }); }
+    if (!by.has(k)) { const s = subj(k); by.set(k, { id: k, name: s.id ? subjText(s.name) : tr`ไม่ระบุวิชา`, color: s.color || '#C6CEDC', items: [] }); }
     by.get(k).items.push(n);
   }
   return { total: notes.length, groups: [...by.values()].map(g => ({ ...g, cover: g.items.find(n => n.a.kind === 'image') || g.items[0] })) };
@@ -68,14 +69,14 @@ function recapWeek(td = today()) {
   const thisMon = weekStart(td), lastMon = addDaysYMD(thisMon, -7);
   const sent = (from, to) => S().tasks.filter(t => counts(t) && t.status === 'done' && t.completed_at && doneDay(t) >= from && doneDay(t) <= to);
   const last = sent(lastMon, addDaysYMD(lastMon, 6));
-  return last.length ? { from: lastMon, to: addDaysYMD(lastMon, 6), label: 'สัปดาห์ที่แล้ว', sent: last, prev: sent(addDaysYMD(lastMon, -7), addDaysYMD(lastMon, -1)), key: lastMon }
-    : { from: thisMon, to: td, label: 'สัปดาห์นี้', sent: sent(thisMon, td), prev: sent(lastMon, addDaysYMD(lastMon, 6)), key: '' };
+  return last.length ? { from: lastMon, to: addDaysYMD(lastMon, 6), label: tr`สัปดาห์ที่แล้ว`, sent: last, prev: sent(addDaysYMD(lastMon, -7), addDaysYMD(lastMon, -1)), key: lastMon }
+    : { from: thisMon, to: td, label: tr`สัปดาห์นี้`, sent: sent(thisMon, td), prev: sent(lastMon, addDaysYMD(lastMon, 6)), key: '' };
 }
 const SEEN = 'sabaii.recap';
 /** มีสรุปสัปดาห์ที่แล้วที่ยังไม่ได้เปิดดู → วงม่วงรอบรูป */
 export function recapNew() { const w = recapWeek(); try { return !!w.key && localStorage.getItem(SEEN) !== w.key; } catch { return false; } }
 
-const fmt = ymd => { const d = fromYMD(ymd); return `${d.getDate()} ${['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'][d.getMonth()]}`; };
+const fmt = ymd => { const d = fromYMD(ymd); return `${d.getDate()} ${[tr`ม.ค.`, tr`ก.พ.`, tr`มี.ค.`, tr`เม.ย.`, tr`พ.ค.`, tr`มิ.ย.`, tr`ก.ค.`, tr`ส.ค.`, tr`ก.ย.`, tr`ต.ค.`, tr`พ.ย.`, tr`ธ.ค.`][d.getMonth()]}`; };
 function slides() {
   const w = recapWeek(), td = today(), n = w.sent.length, late = w.sent.filter(t => !onTime(t)).length, diff = n - w.prev.length;
   const pics = w.sent.flatMap(t => S().attachments.filter(a => a.task_id === t.id && a.kind === 'image' && a.blob)).slice(0, 3);
@@ -85,13 +86,13 @@ function slides() {
   const end = w.key ? addDaysYMD(w.to, 1) : td, ahead = S().tasks.filter(t => counts(t) && t.status !== 'done' && t.due_date && t.due_date >= td && t.due_date <= addDaysYMD(end, 6)).sort((a, b) => a.due_date.localeCompare(b.due_date));
   const range = `${fmt(w.from)} – ${fmt(w.to)}`;
   return [
-    { tone: 'a', kicker: `${w.label} · ${range}`, big: String(n), title: n ? 'งานที่ส่งแล้ว' : 'ยังไม่มีงานที่ส่ง', sub: n ? (late ? `ส่งช้า ${late} งาน` : 'ไม่มีงานไหนส่งช้าเลย') : 'ส่งงานแรกของสัปดาห์ แล้วสรุปจะเต็มขึ้น',
-      chip: w.prev.length || n ? (diff > 0 ? `↑ มากกว่าสัปดาห์ก่อน ${diff} งาน` : diff < 0 ? `น้อยกว่าสัปดาห์ก่อน ${-diff} งาน` : 'เท่ากับสัปดาห์ก่อน') : '', pics: pics.map(a => urlOf(a, true)).filter(Boolean),
-      share: n ? `${w.label}ส่งการบ้านไป ${n} งาน${late ? '' : ' ไม่มีส่งช้าเลย'}` : '' },
-    { tone: 'b', kicker: 'วิชาที่ขยันที่สุด', big: topN ? top.name : 'ยังไม่มี', bigText: true, color: top.color, title: topN ? `ส่ง ${topN} งาน` : n ? 'งานที่ส่งยังไม่ได้เลือกวิชา' : 'ยังไม่มีวิชาไหนส่งงาน', sub: topN && bySubj.size > 1 ? `จากทั้งหมด ${bySubj.size} วิชาที่ส่งงาน` : '' },
-    { tone: 'c', kicker: 'ไฟของคุณ', big: String(f.n), fire: true, title: 'งานที่ส่งตรงเวลาติดกัน', sub: f.best > f.n ? `สถิติสูงสุด ${f.best} งาน · อีก ${f.best - f.n + 1} งานทำลายสถิติ` : f.n ? 'เป็นสถิติสูงสุดของคุณ' : 'ส่งงานตรงเวลา 1 งาน ไฟก็ติดแล้ว',
-      share: f.n ? `ส่งการบ้านตรงเวลาติดกัน ${f.n} งาน 🔥` : '' },
-    { tone: 'd', kicker: w.key ? 'สัปดาห์นี้' : '7 วันข้างหน้า', big: String(ahead.length), title: ahead.length ? 'งานที่ต้องส่ง' : 'ยังไม่มีงานต้องส่ง', list: ahead.slice(0, 3).map(t => [t.title, dueLabel(t, td)]), go: ahead.length ? () => { closeRecap(); location.hash = '#/tasks'; } : null },
+    { tone: 'a', kicker: `${w.label} · ${range}`, big: String(n), title: n ? tr`งานที่ส่งแล้ว` : tr`ยังไม่มีงานที่ส่ง`, sub: n ? (late ? tr`ส่งช้า ${late} งาน` : tr`ไม่มีงานไหนส่งช้าเลย`) : tr`ส่งงานแรกของสัปดาห์ แล้วสรุปจะเต็มขึ้น`,
+      chip: w.prev.length || n ? (diff > 0 ? tr`↑ มากกว่าสัปดาห์ก่อน ${diff} งาน` : diff < 0 ? tr`น้อยกว่าสัปดาห์ก่อน ${-diff} งาน` : tr`เท่ากับสัปดาห์ก่อน`) : '', pics: pics.map(a => urlOf(a, true)).filter(Boolean),
+      share: n ? tr`${w.label}ส่งการบ้านไป ${n} งาน${late ? '' : tr` ไม่มีส่งช้าเลย`}` : '' },
+    { tone: 'b', kicker: tr`วิชาที่ขยันที่สุด`, big: topN ? top.name : tr`ยังไม่มี`, bigText: true, color: top.color, title: topN ? tr`ส่ง ${topN} งาน` : n ? tr`งานที่ส่งยังไม่ได้เลือกวิชา` : tr`ยังไม่มีวิชาไหนส่งงาน`, sub: topN && bySubj.size > 1 ? tr`จากทั้งหมด ${bySubj.size} วิชาที่ส่งงาน` : '' },
+    { tone: 'c', kicker: tr`ไฟของคุณ`, big: String(f.n), fire: true, title: tr`งานที่ส่งตรงเวลาติดกัน`, sub: f.best > f.n ? tr`สถิติสูงสุด ${f.best} งาน · อีก ${f.best - f.n + 1} งานทำลายสถิติ` : f.n ? tr`เป็นสถิติสูงสุดของคุณ` : tr`ส่งงานตรงเวลา 1 งาน ไฟก็ติดแล้ว`,
+      share: f.n ? tr`ส่งการบ้านตรงเวลาติดกัน ${f.n} งาน 🔥` : '' },
+    { tone: 'd', kicker: w.key ? tr`สัปดาห์นี้` : tr`7 วันข้างหน้า`, big: String(ahead.length), title: ahead.length ? tr`งานที่ต้องส่ง` : tr`ยังไม่มีงานต้องส่ง`, list: ahead.slice(0, 3).map(t => [t.title, dueLabel(t, td)]), go: ahead.length ? () => { closeRecap(); location.hash = '#/tasks'; } : null },
   ];
 }
 
@@ -108,7 +109,7 @@ export function closeRecap(fromPop = false) {
 export function openRecap() {
   if (st) return;
   const w = recapWeek(); try { if (w.key) localStorage.setItem(SEEN, w.key); } catch { /* โหมดส่วนตัว */ }
-  const el = h('section.rcp', { id: 'recap', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'สรุปสัปดาห์ของคุณ' });
+  const el = h('section.rcp', { id: 'recap', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr`สรุปสัปดาห์ของคุณ` });
   st = { el, i: 0, list: slides(), timer: 0 };
   document.body.append(el);
   draw();
@@ -129,8 +130,8 @@ function draw() {
   st.el.className = 'rcp show t-' + s.tone;
   st.el.replaceChildren(
     h('div.rcp-bars', st.list.map((_, k) => h('i' + (k < st.i ? '.done' : k === st.i ? '.on' : ''), k === st.i && !reduce ? h('b', { style: { animationDuration: DUR + 'ms' } }) : ''))),
-    h('div.rcp-top', h('span.rcp-me', (name || 'ฉ').slice(0, 1)), h('b', 'สรุปสัปดาห์ของคุณ'), h('small', `${st.i + 1}/${st.list.length}`),
-      h('button.rcp-x', { 'aria-label': 'ปิด', onclick: e => { e.stopPropagation(); closeRecap(); }, html: ic('close') })),
+    h('div.rcp-top', h('span.rcp-me', (name || tr`ฉ`).slice(0, 1)), h('b', tr`สรุปสัปดาห์ของคุณ`), h('small', `${st.i + 1}/${st.list.length}`),
+      h('button.rcp-x', { 'aria-label': tr`ปิด`, onclick: e => { e.stopPropagation(); closeRecap(); }, html: ic('close') })),
     h('div.rcp-body', { 'aria-live': 'polite' },
       h('small.rcp-k', s.kicker),
       s.fire ? h('div.rcp-fire' + (s.big === '0' ? '.off' : ''), { 'aria-hidden': 'true', html: ic('fire') }) : '',
@@ -138,11 +139,11 @@ function draw() {
       h('h2', s.title), s.sub ? h('p', s.sub) : '', s.chip ? h('span.rcp-chip', s.chip) : '',
       s.pics?.length ? h('div.rcp-fan', s.pics.map((u, k) => h('i', { style: { backgroundImage: `url("${u}")`, '--k': k } }))) : '',
       s.list?.length ? h('div.rcp-list', s.list.map(([t, d]) => h('div', h('b', t), h('small', d)))) : ''),
-    h('button.rcp-tap.l', { 'aria-label': 'แผ่นก่อนหน้า', onclick: () => go(-1) }),
-    h('button.rcp-tap.r', { 'aria-label': 'แผ่นถัดไป', onclick: () => go(1) }),
+    h('button.rcp-tap.l', { 'aria-label': tr`แผ่นก่อนหน้า`, onclick: () => go(-1) }),
+    h('button.rcp-tap.r', { 'aria-label': tr`แผ่นถัดไป`, onclick: () => go(1) }),
     h('div.rcp-foot',
-      s.go ? h('button.rcp-btn', { onclick: s.go }, 'ดูงาน') : h('button.rcp-btn.o', { onclick: () => go(1) }, st.i === st.list.length - 1 ? 'ปิด' : 'แตะขวาไปแผ่นถัดไป'),
-      s.share ? h('button.rcp-btn.w', { id: 'rcp-share', onclick: () => share(s) }, 'แชร์ลงไอจี') : ''));
+      s.go ? h('button.rcp-btn', { onclick: s.go }, tr`ดูงาน`) : h('button.rcp-btn.o', { onclick: () => go(1) }, st.i === st.list.length - 1 ? tr`ปิด` : tr`แตะขวาไปแผ่นถัดไป`),
+      s.share ? h('button.rcp-btn.w', { id: 'rcp-share', onclick: () => share(s) }, tr`แชร์ลงไอจี`) : ''));
 }
 
 /** แชร์ = รูปสตอรี่ 1080×1920 ไปที่แอปอื่น (ไอจี ฯลฯ) เอง — ไม่มีอะไรโพสต์ในแอป */
@@ -162,12 +163,12 @@ async function share(s) {
   x.font = '700 84px Anuphan, sans-serif'; x.fillText(s.title, 96, s.fire ? 1130 : 960);
   if (s.sub) { x.font = '500 50px Anuphan, sans-serif'; x.globalAlpha = .85; x.fillText(s.sub, 96, s.fire ? 1220 : 1050); x.globalAlpha = 1; }
   x.font = '700 52px Anuphan, sans-serif'; x.fillText('sabaii.app', 96, 1780);
-  x.font = '500 40px Anuphan, sans-serif'; x.globalAlpha = .75; x.fillText('จดการบ้าน ส่งให้ครบ', 96, 1840);
+  x.font = '500 40px Anuphan, sans-serif'; x.globalAlpha = .75; x.fillText(tr`จดการบ้าน ส่งให้ครบ`, 96, 1840);
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
   const file = new File([blob], 'sabaii-week.png', { type: 'image/png' });
   try {
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: s.share }); return; }
   } catch (e) { if (e?.name === 'AbortError') return; }
   const a = h('a', { href: URL.createObjectURL(blob), download: 'sabaii-week.png' }); document.body.append(a); a.click(); a.remove();
-  toast('บันทึกรูปแล้ว เปิดไอจีแล้วลงสตอรี่ได้เลย');
+  toast(tr`บันทึกรูปแล้ว เปิดไอจีแล้วลงสตอรี่ได้เลย`);
 }

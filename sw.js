@@ -1,16 +1,18 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.99.63';
+const CACHE = 'sabaii-v0.99.64';
 const FONTS = 'sabaii-fonts'; // ฟอนต์เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
 // 0.64 ฟอนต์อยู่ในแอปเอง (assets/fonts/ ชื่อไฟล์ไม่ซ้ำตามเนื้อไฟล์) · Anuphan ไทย+ละตินติดตั้งพร้อมแอป (SHELL) · ที่เหลือเก็บเมื่อหน้าใช้จริง
 const FONT_DIR = new URL('./assets/fonts/', self.location.href).href;
 const IMAGE_PATHS = ["./assets/previews/board.785a55d02e.webp","./assets/previews/chalk.1846127782.webp","./assets/previews/notes.ca6a900c26.webp","./assets/previews/sticky.c2acd3635f.webp"];
+const LANG = 'sabaii-lang', EN = './src/en.js'; // 0.99.63 เครื่องที่ใช้แอปเป็นอังกฤษ (arrive.js จดไว้) · พจนานุกรมไม่อยู่ในชุดติดตั้งของคนใช้ไทย
+const isEn = async () => { try { return (await caches.keys()).includes(LANG); } catch { return false; } };
 const SHELL = [
   './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png',
-  './src/styles/app.css', './src/styles/dark.css', './src/styles/fonts.css', './src/arrive.js', './src/frame.js', './src/boot.js', './src/main.js', './src/ui/glass.js', './src/ui/topbar.js', './src/ui/kit.js', './src/ui/bloom.js', './src/ui/ink.js', './src/ui/qr.js', './src/features/share.js',
+  './src/styles/app.css', './src/styles/dark.css', './src/styles/fonts.css', './src/arrive.js', './src/frame.js', './src/boot.js', './src/main.js', './src/i18n.js', './src/ui/glass.js', './src/ui/topbar.js', './src/ui/kit.js', './src/ui/bloom.js', './src/ui/ink.js', './src/ui/qr.js', './src/features/share.js',
   './src/ui/load-art.js', './assets/fonts/anuphan-2sDeZGxYgY7LkLT0mX4Dam--C70lZQ.woff2', './assets/fonts/anuphan-2sDeZGxYgY7LkLT0mWoDam--C70.woff2',
   './src/data/db.js', './src/data/store.js', './src/data/cloud.js', './src/data/profile.js', './src/data/errlog.js', './src/data/sync.js', './src/data/live.js',
-  './src/domain/dates.js', './src/domain/remind-parse.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/room-card.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/domain/quick.js', './src/domain/textmerge.js', './src/domain/inklog.js', './src/ui/subject-icon.js',
+  './src/domain/dates.js', './src/domain/remind-parse.js', './src/domain/tasks.js', './src/domain/tone.js', './src/domain/parse.js', './src/domain/thai-parse.js', './src/domain/en-parse.js', './src/domain/room-card.js', './src/domain/speech.js', './src/domain/notebook.js', './src/domain/pages.js', './src/domain/templates.js', './src/domain/memo.js', './src/domain/quick.js', './src/domain/textmerge.js', './src/domain/inklog.js', './src/ui/subject-icon.js',
   './src/features/shared.js', './src/features/avatar.js', './src/features/slip.js', './src/features/slipdraw.js', './src/features/slipbook.js', './src/features/slippop.js', './src/domain/slip.js', './src/native.js', './src/features/crop.js', './src/features/pickers.js', './src/features/home.js', './src/features/add.js', './src/features/ai.js', './src/features/tasks.js', './src/features/ads.js', './src/features/notebook.js', './src/features/room.js', './src/features/profile.js', './src/features/study.js', './src/features/chat.js', './src/features/roomtheme.js', './src/features/safety.js', './src/features/sketch.js', './src/features/noteink.js', './src/features/me.js', './src/features/recap.js', './src/features/aim.js',
   './src/features/voice.js', './src/features/listen.js', './src/features/images.js', './src/features/camera.js',
   './src/features/account.js', './src/features/login.js', './src/features/notify.js', './src/features/notestyle.js', './src/features/mini.js', './src/features/noteedit.js', './src/features/onboard.js', './src/features/tour.js', './src/features/widget.js',
@@ -18,6 +20,7 @@ const SHELL = [
 // 0.70.4 รูปประกอบ (~1.8 MB · ครึ่งหนึ่งของชุดติดตั้ง) ไม่โหลดตอนติดตั้งแล้ว → เก็บเมื่อหน้าใช้จริงครั้งแรก
 //   เปิดแอปครั้งแรกบนเน็ตมือถือ ชุดติดตั้งเล็กลงครึ่งหนึ่ง ไม่แย่งเน็ตกับการโหลดงาน/โน้ต · เห็นแล้วครั้งหนึ่ง = ออฟไลน์ก็ขึ้น
 const LAZY = [
+  EN,
   './assets/onboard/note-page.jpg', './assets/landing/note-photo.jpg',
   ...['room', 'shoot', 'notify', 'book'].map(n => `./assets/promo/app-${n}.webp`),
   ...['board', 'chalk', 'notes', 'sticky'].map(n => `./assets/landing/photos/${n}.jpg`),
@@ -60,6 +63,8 @@ self.addEventListener('install', e => {
       ...[...shellUrls].filter(url => !have.has(url)).map(url => new Request(url, { cache: 'reload', credentials: 'omit' })),
       ...[...images].filter(url => !have.has(url)).map(url => new Request(url, { credentials: 'omit' })),
     ]);
+    const en = new URL(EN, root).href;
+    if (!have.has(en) && await isEn()) await c.addAll([new Request(en, { cache: 'reload', credentials: 'omit' })]).catch(() => {});
     if (Object.keys(HASHES).length) await c.put(HASH_URL, new Response(JSON.stringify(HASHES)));
   }).then(() => self.skipWaiting()));
 });
@@ -73,7 +78,7 @@ async function prune(extra = null) {
   const ids = new Set(live.map(c => c.id)), next = {};
   for (const [id, k] of Object.entries(await pins())) if (ids.has(id) && ks.includes(k)) next[id] = k;
   if (extra) for (const c of live) if (!next[c.id]) next[c.id] = extra;
-  const keep = new Set([CACHE, FONTS, PINS, SHARE, ...Object.values(next)]);
+  const keep = new Set([CACHE, FONTS, PINS, SHARE, LANG, ...Object.values(next)]);
   await Promise.all(ks.filter(k => k.startsWith('sabaii-') && !keep.has(k)).map(k => caches.delete(k)));
   pinned = Promise.resolve(next);
   await caches.open(PINS).then(c => c.put(PIN_URL, new Response(JSON.stringify(next))));
@@ -137,16 +142,35 @@ self.addEventListener('fetch', e => {
   e.respondWith(cached().then(response => response || fetch(request).then(keep)));
 });
 
+// 0.99.63 ข้อความแจ้งเตือนแต่งที่เซิร์ฟเวอร์เป็นไทย (supabase/functions/push-reminders/compose.js) → เครื่องที่ใช้อังกฤษแปลก่อนโชว์
+//   ชื่องาน/ชื่อห้องที่ผู้ใช้ตั้งเองคงเดิม · แบบไหนไม่รู้จัก = โชว์ตามที่ส่งมา · เทสต์: tests/i18n.test.mjs
+const PUSH_EN = [
+  [/^แจ้งเตือนของ SABAii พร้อมแล้ว/, 'SABAii notifications are ready'],
+  [/^ห้อง (?=[ม.\d/\s-]+ ·)/, 'Room '], [/^ห้อง(?= ·)/, 'Room'], [/^งานไม่มีวิชา(?= \d+ งานรอทำ)/, 'No subject'], [/^(คณิตศาสตร์|ไทย|อังกฤษ|วิทยาศาสตร์|ฟิสิกส์|เคมี|ชีววิทยา|สังคมศึกษา)(?= \d+ งานรอทำ)/, m => ({ คณิตศาสตร์: 'Maths', ไทย: 'Thai', อังกฤษ: 'English', วิทยาศาสตร์: 'Science', ฟิสิกส์: 'Physics', เคมี: 'Chemistry', ชีววิทยา: 'Biology', สังคมศึกษา: 'Social studies' }[m])],
+  [/ · งานใหม่ (\d+) อย่าง$/, ' · $1 new tasks'], [/ · นัดใหม่ (\d+) อย่าง$/, ' · $1 new meetups'], [/ · ของใหม่ (\d+) อย่าง$/, ' · $1 new things'],
+  [/ · พรุ่งนี้มี (\d+) อย่าง(?=⏰?$)/, ' · $1 things tomorrow'], [/ · งานใหม่ /, ' · New task: '], [/ · นัดใหม่ /, ' · New meetup: '],
+  [/ · เพื่อนให้คุณทำ /, ' · A classmate gave you '], [/ · (.{1,14}?) ?ให้คุณทำ /, ' · $1 gave you '],
+  [/ · เพื่อน (?=เรียกคุณใน|ตอบคุณใน|ส่งข้อความใน)/, ' · A classmate '],
+  [/ เรียกคุณใน /, ' mentioned you in '], [/ ตอบคุณใน /, ' replied to you in '], [/ · 📢 ประกาศใหม่ใน /, ' · 📢 New notice in '], [/ ส่งข้อความใน /, ' sent a message in '],
+  [/ · (\d+) ข้อความใหม่ใน /, ' · $1 new messages in '], [/ · (\d+) ข้อความใหม่$/, ' · $1 new messages'], [/ in งาน /, ' in '], [/#ทั่วไป$/, '#General'], [/#ประกาศ$/, '#Notices'], [/#งานที่ต้องส่ง$/, '#To hand in'], [/#แบ่งงาน$/, '#Who does what'], [/#การบ้าน$/, '#Homework'],
+  [/ (\d+) งานรอทำ(?=[🔥⏰]?$)/u, ': $1 tasks to do'], [/ ถึงเวลาแล้ว(?=[🔥⏰]?$)/u, ": it's time"],
+  [/ เลยกำหนด 1 วัน(?=[🔥⏰]?$)/u, ' is 1 day overdue'], [/ เลยกำหนด (\d+) วัน(?=[🔥⏰]?$)/u, ' is $1 days overdue'], [/ ผ่านไปแล้ว 1 วัน(?=[🔥⏰]?$)/u, ' was yesterday'], [/ ผ่านไปแล้ว (\d+) วัน(?=[🔥⏰]?$)/u, ' was $1 days ago'],
+  [/ (ส่ง|สอบ|นัด)?วันนี้( \d\d:\d\d)?(?=[🔥⏰]?$)/u, (m, v, t = '') => ({ ส่ง: ' due', สอบ: ' exam' }[v] || '') + ' today' + t],
+  [/ (ส่ง|สอบ|นัด)?พรุ่งนี้( \d\d:\d\d)?(?=[🔥⏰]?$)/u, (m, v, t = '') => ({ ส่ง: ' due', สอบ: ' exam' }[v] || '') + ' tomorrow' + t],
+  [/ (ส่ง|สอบ)?อีก (\d+) วัน( \d\d:\d\d)?(?=[🔥⏰]?$)/u, (m, v, n, t = '') => ({ ส่ง: ' due', สอบ: ' exam' }[v] || '') + ` in ${n} days` + t],
+];
+const pushEn = s => s && PUSH_EN.reduce((t, [re, to]) => t.replace(re, to), String(s));
+
 // แจ้งเตือนรายวิชา (0.16): เซิร์ฟเวอร์ส่ง { title, body, tag, url } → แสดง · แตะ = เปิดแอปหน้าวิชานั้น (มีหน้าต่างอยู่แล้วใช้อันเดิม)
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data?.text() }; }
   // 0.53.57 ไม่ใส่ badge: Android ใช้แค่ความทึบของรูป → ไอคอนพื้นขาวกลายเป็นก้อนสี่เหลี่ยมขาว · ไม่ใส่ = ใช้ไอคอนของเบราว์เซอร์
   if (!d || typeof d !== 'object') d = { body: String(d ?? '') };
-  e.waitUntil(self.registration.showNotification(d.title || 'SABAii', {
-    body: d.body || '', icon: 'icon-192.png', tag: d.tag || 'sabaii', renotify: true, lang: 'th',
+  e.waitUntil(isEn().then(en => self.registration.showNotification((en ? pushEn(d.title) : d.title) || 'SABAii', {
+    body: (en ? pushEn(d.body) : d.body) || '', icon: 'icon-192.png', tag: d.tag || 'sabaii', renotify: true, lang: en ? 'en' : 'th',
     data: { url: d.url || '#/tasks' },
-  }));
+  })));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

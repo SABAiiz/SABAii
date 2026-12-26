@@ -2,6 +2,7 @@
 //   เจ้าของ: "ให้ภาพตอนใส่รูปมันมีการปรับได้เหมือนตั้งรูปโปรไฟล์แอปต่างๆ"
 //   ลากเลื่อน · ถ่างนิ้ว/แถบ/ล้อเมาส์ซูม · หมุนทีละ 90° · กรอบมุมมนเท่าโลโก้จริง → { blob 512px, small 192px, url } · ยกเลิก = null
 //   ซูมออกได้จนเห็นทั้งรูป (ตราโรงเรียนยาว ๆ) ที่ว่างเติมด้วยสีขอบรูปเอง แบบเดียวกับ squareImage เดิม
+import { tr } from '../i18n.js';
 import { h, toast, pushBack, dropBack, onBack } from '../ui/kit.js';
 import { checkFile, loadBitmap, edgeColor } from './images.js';
 
@@ -14,11 +15,11 @@ let openNow = null;
 onBack(() => { if (!openNow) return false; openNow(null, true); return true; });
 
 /** เปิดหน้าปรับรูป · คืน Promise<{ blob, small, url } | null> */
-export async function cropSquare(file, { title = 'ปรับรูป', round = false } = {}) { // round = กรอบวงกลม (รูปโปรไฟล์คน)
+export async function cropSquare(file, { title = tr`ปรับรูป`, round = false } = {}) { // round = กรอบวงกลม (รูปโปรไฟล์คน)
   const err = checkFile(file);
   if (err) throw new Error(err);
   let bmp;
-  try { bmp = await loadBitmap(file); } catch { throw new Error('เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
+  try { bmp = await loadBitmap(file); } catch { throw new Error(tr`เปิดรูปนี้ไม่ได้ ลองรูปอื่น`); }
   const fill = edgeColor(bmp) || '#fff';
   return new Promise(resolve => build(bmp, fill, title, round, resolve));
 }
@@ -38,10 +39,10 @@ function build(bmp, fill, title, round, resolve) {
 
   const cv = h('canvas.cp-cv', { 'aria-hidden': 'true' });
   const ctx = cv.getContext('2d');
-  const zoom = h('input.cp-zoom', { type: 'range', min: 0, max: 1000, step: 1, 'aria-label': 'ซูม' });
+  const zoom = h('input.cp-zoom', { type: 'range', min: 0, max: 1000, step: 1, 'aria-label': tr`ซูม` });
   const toSlider = () => { const L = lim(); zoom.value = Math.round(Math.log(s / L.min) / Math.log(L.max / L.min) * 1000); };
   const fromSlider = () => { const L = lim(); s = L.min * Math.pow(L.max / L.min, zoom.value / 1000); };
-  const stage = h('div.cp-stage', { role: 'img', tabindex: 0, 'aria-label': 'ตัวอย่างรูป ลากเพื่อเลื่อน ใช้ลูกศรเลื่อน กดบวกลบเพื่อซูม' }, cv);
+  const stage = h('div.cp-stage', { role: 'img', tabindex: 0, 'aria-label': tr`ตัวอย่างรูป ลากเพื่อเลื่อน ใช้ลูกศรเลื่อน กดบวกลบเพื่อซูม` }, cv);
 
   function paint() {
     const r = stage.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 3);
@@ -95,26 +96,26 @@ function build(bmp, fill, title, round, resolve) {
     x.imageSmoothingQuality = 'high';
     x.translate(N / 2 + cx * k, N / 2 + cy * k); x.rotate(rot * Math.PI / 180);
     x.drawImage(bmp, -W * s * k / 2, -H * s * k / 2, W * s * k, H * s * k);
-    return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('ย่อรูปไม่สำเร็จ'))), 'image/jpeg', q));
+    return new Promise((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error(tr`ย่อรูปไม่สำเร็จ`))), 'image/jpeg', q));
   };
   const ok = h('button.btn.primary.cp-ok', { type: 'button', onclick: async () => {
     ok.disabled = true;
     try {
       const blob = await render(512, 0.88), small = await render(192, 0.82).catch(() => null);
       close({ blob, small, url: URL.createObjectURL(blob) });
-    } catch (e) { ok.disabled = false; toast(e.message || 'ทำรูปไม่สำเร็จ'); }
-  } }, 'ใช้รูปนี้');
+    } catch (e) { ok.disabled = false; toast(e.message || tr`ทำรูปไม่สำเร็จ`); }
+  } }, tr`ใช้รูปนี้`);
   const tool = (label, icon, fn) => h('button.cp-tool', { type: 'button', 'aria-label': label, onclick: fn, html: icon });
 
   const root = h('div.cp', { role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
-    h('div.cp-top', h('button.cp-x', { type: 'button', onclick: () => close(null) }, 'ยกเลิก'), h('b', title), h('span.cp-sp')),
+    h('div.cp-top', h('button.cp-x', { type: 'button', onclick: () => close(null) }, tr`ยกเลิก`), h('b', title), h('span.cp-sp')),
     stage,
-    h('p.cp-hint', 'ลากเพื่อเลื่อน · ถ่างนิ้วหรือเลื่อนแถบเพื่อซูม'),
+    h('p.cp-hint', tr`ลากเพื่อเลื่อน · ถ่างนิ้วหรือเลื่อนแถบเพื่อซูม`),
     h('div.cp-bar',
-      tool('ซูมออก', I.minus, () => nudge(1 / 1.15)), zoom, tool('ซูมเข้า', I.plus, () => nudge(1.15)),
+      tool(tr`ซูมออก`, I.minus, () => nudge(1 / 1.15)), zoom, tool(tr`ซูมเข้า`, I.plus, () => nudge(1.15)),
       h('span.cp-div', { 'aria-hidden': 'true' }),
-      tool('หมุน 90 องศา', I.rot, () => { rot = (rot + 90) % 360; [cx, cy] = [-cy, cx]; clamp(); toSlider(); paint(); })),
-    h('div.cp-foot', h('button.btn.ghost.cp-reset', { type: 'button', onclick: () => { rot = 0; start(); toSlider(); paint(); } }, 'เริ่มใหม่'), ok));
+      tool(tr`หมุน 90 องศา`, I.rot, () => { rot = (rot + 90) % 360; [cx, cy] = [-cy, cx]; clamp(); toSlider(); paint(); })),
+    h('div.cp-foot', h('button.btn.ghost.cp-reset', { type: 'button', onclick: () => { rot = 0; start(); toSlider(); paint(); } }, tr`เริ่มใหม่`), ok));
 
   const ro = new ResizeObserver(layout);
   const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } }; // จับก่อน: Esc ปิดแค่หน้าปรับรูป ไม่ปิดกล่องข้างหลัง

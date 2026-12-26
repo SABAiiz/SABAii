@@ -1,6 +1,7 @@
 // 0.99.37 วาดการ์ดงาน (หน้าแต่งอยู่ที่ slip.js · ค่าต่าง ๆ อยู่ที่ domain/slip.js)
 //   รูปอยู่บน = รูปจางลงเป็นสีพื้น ใบปฏิทินคร่อมรอยต่อ (เจ้าของส่งตัวอย่างหน้าโปรไฟล์มา) · อยู่ในรูป = รูปเต็มใบ ตัวหนังสือวางบนรูป · สลิป = ของเดิม
 //   รูปคือพระเอก: ไม่มีกรอบ ไม่มีลาย ไม่มีของตกแต่งที่ไม่ได้บอกอะไร · ตัวอย่างบนจอกับรูปที่ส่งวาดจากตัวเดียวกัน
+import { tr, trText } from '../i18n.js';
 import { ic, subjLogo } from '../ui/kit.js';
 import { book, loadBook, bookFonts } from './slipbook.js';
 import { pop, loadPop } from './slippop.js';
@@ -43,7 +44,7 @@ function paintPattern(c, kind, x, y, w, hh, color) {
 /** ขนาดของสติกเกอร์บนการ์ด (หน่วยเดียวกับผืนผ้าใบ) */
 export function stickerSize(c, s) {
   if (s.i) return [144 * s.s, 144 * s.s];
-  c.font = F(700, 64 * s.s); return [c.measureText(s.t).width + 60 * s.s, 108 * s.s];
+  c.font = F(700, 64 * s.s); return [c.measureText(trText(s.t)).width + 60 * s.s, 108 * s.s];
 }
 export function paintSticker(c, s, H) {
   const [w, hh] = stickerSize(c, s); c.save(); c.translate(s.x, Math.min(s.y, H - 50)); c.rotate(s.r * Math.PI / 180);
@@ -52,7 +53,7 @@ export function paintSticker(c, s, H) {
     c.beginPath(); c.arc(0, 0, r - 9 * s.s, 0, 7); c.fillStyle = STICKERS[s.i][1]; c.fill(); paintIcon(c, ic(s.i), -r * .58, -r * .58, r * 1.16, '#fff', STICKERS[s.i][1]);
   } else {
     const col = STAMPS[s.t]; box(c, -w / 2, -hh / 2, w, hh, 18 * s.s); c.fillStyle = 'rgba(255,255,255,.94)'; c.fill(); c.lineWidth = 8 * s.s; c.strokeStyle = col; c.stroke();
-    c.font = F(700, 64 * s.s); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(s.t, 0, 21 * s.s);
+    c.font = F(700, 64 * s.s); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(trText(s.t), 0, 21 * s.s);
   }
   c.restore();
 }
@@ -87,7 +88,7 @@ function slip(c, m) {
     k.fillStyle = tint; for (const u of [EDGE, W - EDGE]) { k.beginPath(); k.arc(u, tear, 28, 0, 7); k.fill(); }
     k.strokeStyle = LINE; k.lineWidth = 6; k.lineCap = 'round'; k.setLineDash([1, 20]); k.beginPath(); k.moveTo(EDGE + 56, tear); k.lineTo(W - EDGE - 50, tear); k.stroke(); k.setLineDash([]); });
   y += 28;
-  if (m.text) { y += 14; text('รายละเอียด', X, y + 28, F(500, 30), SOFT); y += 48; lines(m.text, X, F(500, 36), INK, 58, IW, 18); y += 14; }
+  if (m.text) { y += 14; text(tr`รายละเอียด`, X, y + 28, F(500, 30), SOFT); y += 48; lines(m.text, X, F(500, 36), INK, 58, IW, 18); y += 14; }
   // รูป: ใบเดียว = เต็มความกว้าง · หลายใบ = สองคอลัมน์ · เห็นทั้งใบเสมอ (ใบงานถูกตัดขอบ = อ่านไม่ครบ) · มีเส้นขอบ เพราะใบงานขาวบนกระดาษขาว
   const put = (img, x, w, hh) => { const k = Math.min(w / img.width, hh / img.height), iw = img.width * k, ih = img.height * k, y0 = y; ops.push(q => { q.save(); box(q, x, y0, w, hh, 28); q.fillStyle = PALE; q.fill(); q.clip(); q.drawImage(img, x + (w - iw) / 2, y0 + (hh - ih) / 2, iw, ih); q.restore(); box(q, x + 1.5, y0 + 1.5, w - 3, hh - 3, 27); q.lineWidth = 3; q.strokeStyle = '#DDE3EE'; q.stroke(); }); };
   if (m.pics.length === 1) { const g = m.pics[0], hh = Math.min(1180, IW * g.height / g.width); y += 16; put(g, X, IW, hh); y += hh + 16; }
@@ -96,7 +97,7 @@ function slip(c, m) {
     y += 16; const at = y, wide = IW - 72; y += 26; const rows = wrapWords(m.msg, wide, width(HAND(46)), 5).lines, hh = rows.length * 68 + 52;
     ops.push(k => { box(k, X, at, IW, hh, 28); k.fillStyle = tint; k.fill(); }); rows.forEach((l, i) => text(l, X + 36, y + 68 * (i + .72), HAND(46), INK)); y = at + hh + 16;
   }
-  y += 26; text('จดด้วย SABAii · sabaii.app', X, y + 28, F(500, 28), SOFT); text(m.made, X + IW, y + 28, F(500, 28), SOFT, 'right'); y += 74;
+  y += 26; text(tr`จดด้วย SABAii · sabaii.app`, X, y + 28, F(500, 28), SOFT); text(m.made, X + IW, y + 28, F(500, 28), SOFT, 'right'); y += 74;
   const foot = y, H = Math.round(foot + EDGE); spots.push([610, foot - 62]);
   return { H, spots, draw(k) {
     k.textBaseline = 'alphabetic'; k.fillStyle = tint; k.fillRect(0, 0, W, H);
@@ -145,7 +146,7 @@ function rest(s, m, soft) {
   if (m.text) { s.y += m.detail ? 18 : GAP - 14; const font = F(400, 42), long = wrapWords(m.text, WIDE, s.width(font)).lines.length > 4; s.put(m.text, font, 62, { max: 18, al: long ? 'left' : undefined, even: !long }); }
   if (m.msg) { s.y += GAP; s.put(m.msg, F(600, 50), 70, { max: 5 }); if (m.to || m.from) s.put(who(m), F(400, 42), 60, { max: 2, tone: soft }); }
 }
-export const who = m => m.to ? ['ถึง ' + m.to, m.from && 'จาก ' + m.from].filter(Boolean).join('  ') : m.from ? m.from + ' ส่งมาให้' : '';
+export const who = m => m.to ? [tr`ถึง ` + m.to, m.from && tr`จาก ` + m.from].filter(Boolean).join('  ') : m.from ? m.from + tr` ส่งมาให้` : '';
 /** เงาที่หนาเท่ากันทุกขนาดผืนผ้าใบ (ตัวอย่างเล็กกับใบจริงต้องเหมือนกัน) */
 export const crispShadow = (k, blur, dy, a) => { const z = Math.hypot(k.getTransform().a, k.getTransform().b) || 1; k.shadowColor = `rgba(0,0,0,${a})`; k.shadowBlur = blur * z; k.shadowOffsetY = dy * z; };
 export const attachOn = (m, y) => attach(m, y);
@@ -157,7 +158,7 @@ function attach(m, y) {
 /** คนรับยังไม่รู้จักแอป: บอกว่าเป็นแอปอะไร ไม่ใช่ทิ้งไว้แค่ลิงก์ */
 let logo = null; const loadLogo = () => logo || new Promise(done => { const g = new Image(); g.onload = () => { logo = g; done(); }; g.onerror = () => done(); g.src = 'icon-192.png'; });
 export const appIcon = () => logo instanceof Image ? logo : null;
-export const sign = (k, y, color, on, left, by, at = P, app = 'SABAii แอปจดการบ้าน  sabaii.app', end = W - 40) => {
+export const sign = (k, y, color, on, left, by, at = P, app = tr`SABAii แอปจดการบ้าน  sabaii.app`, end = W - 40) => {
   const f2 = F(400, 34), size = logo ? by ? 100 : 60 : 0, gap = logo ? by ? 24 : 18 : 0;
   let z = 42; const room = end - (left ? at : 40) - size - gap; if (by) { while (z > 30 && (k.font = F(600, z), k.measureText(by).width > room)) z -= 2; k.font = F(600, z); if (k.measureText(by).width > room) { const a = [...by]; while (a.length && k.measureText(a.join('') + '…').width > room) a.pop(); by = a.join('') + '…'; } } const f1 = F(600, z);
   k.font = f2; let w = k.measureText(app).width; if (by) { k.font = f1; w = Math.max(w, k.measureText(by).width); }

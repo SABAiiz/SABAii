@@ -1,4 +1,5 @@
 // เลือก/ถ่ายรูป → ตรวจชนิดและขนาด → ย่อให้ไม่เกิน 1600px เป็น JPEG ก่อนเก็บ (รูปจากกล้องมือถือ 4–8 MB ต่อใบ)
+import { tr } from '../i18n.js';
 export const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
 export const MAX_INPUT_BYTES = 15 * 1024 * 1024;
 const MAX_SIDE = 1600;
@@ -23,9 +24,9 @@ function openPicker({ camera = false, many = false } = {}) {
 }
 
 export function checkFile(file) {
-  if (!file) return 'ไม่ได้เลือกรูป';
-  if (!ALLOWED.includes(file.type)) return 'รองรับเฉพาะรูป JPEG, PNG และ WebP';
-  if (file.size > MAX_INPUT_BYTES) return 'รูปใหญ่เกิน 15 MB';
+  if (!file) return tr`ไม่ได้เลือกรูป`;
+  if (!ALLOWED.includes(file.type)) return tr`รองรับเฉพาะรูป JPEG, PNG และ WebP`;
+  if (file.size > MAX_INPUT_BYTES) return tr`รูปใหญ่เกิน 15 MB`;
   return null;
 }
 
@@ -53,7 +54,7 @@ function draw(src, rotation = 0, maxSide = MAX_SIDE, quality = 0.82) {
   ctx.translate(c.width / 2, c.height / 2);
   ctx.rotate(rotation * Math.PI / 180);
   ctx.drawImage(src, -w / 2, -h / 2, w, h);
-  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('ย่อรูปไม่สำเร็จ')), 'image/jpeg', quality));
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error(tr`ย่อรูปไม่สำเร็จ`)), 'image/jpeg', quality));
 }
 
 /** 0.53.65 รูปโน้ตที่ยังไม่มีภาพย่อ (มาจากเครื่องอื่น / รุ่นเก่า) → ทำภาพย่อ 640px ทีละรูปตอนเครื่องว่าง
@@ -80,7 +81,7 @@ export async function prepareImage(file, { withThumbnail = false } = {}) {
   const err = checkFile(file);
   if (err) throw new Error(err);
   let bmp;
-  try { bmp = await loadBitmap(file); } catch { throw new Error('เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
+  try { bmp = await loadBitmap(file); } catch { throw new Error(tr`เปิดรูปนี้ไม่ได้ ลองรูปอื่น`); }
   // 0.53.68 ปิด ImageBitmap ทุกครั้ง (เดิมค้างไว้ในหน่วยความจำ · rotated ไม่มีใครใช้ จึงเอาออก)
   try {
     const blob = await draw(bmp);
@@ -103,7 +104,7 @@ export async function squareImage(file) {
   const err = checkFile(file);
   if (err) throw new Error(err);
   let bmp;
-  try { bmp = await loadBitmap(file); } catch { throw new Error('เปิดรูปนี้ไม่ได้ ลองรูปอื่น'); }
+  try { bmp = await loadBitmap(file); } catch { throw new Error(tr`เปิดรูปนี้ไม่ได้ ลองรูปอื่น`); }
   const W = bmp.width, H = bmp.height, whole = Math.max(W, H) / Math.min(W, H) > 1.08;
   const fill = whole ? edgeColor(bmp) : null;
   const cut = (side, q) => {
@@ -118,7 +119,7 @@ export async function squareImage(file) {
       const k = c.width * .88 / Math.max(W, H), w = W * k, hh = H * k;
       x.drawImage(bmp, (c.width - w) / 2, (c.height - hh) / 2, w, hh);
     }
-    return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('ย่อรูปไม่สำเร็จ')), 'image/jpeg', q));
+    return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error(tr`ย่อรูปไม่สำเร็จ`)), 'image/jpeg', q));
   };
   const blob = await cut(512, .88), small = await cut(192, .82).catch(() => null);
   return { blob, small, url: URL.createObjectURL(blob) };

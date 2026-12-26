@@ -5,8 +5,9 @@
 // 0.14 ชิ้นงานแบบ Canva — รูปทรง: { id, k: ชนิด, x, y, w, h, r: มุมหมุน (เรเดียน), c: สีเส้น, f: null|'tint'|'solid', sw: ความหนาเส้น, v: ข้อความในรูป, s: ขนาดตัวอักษร }
 // เส้นเชื่อม: { id, a: ปลาย, b: ปลาย, c, w, hd: 0 ไม่มีหัว|1 หัวปลาย|2 สองหัว, st: 'straight'|'elbow'|'curve' } · ปลาย = { x, y, to?: id รูปทรง, side?: 'n'|'e'|'s'|'w' } (ติดรูปทรง = ย้ายรูปแล้วเส้นตาม)
 // ทุกชิ้นมี z (ลำดับชั้น) ได้ — ไม่มี = ชั้นตามชนิด (รูป < รูปทรง < ลายมือ < เส้นเชื่อม < ข้อความ)
+import { tr } from '../i18n.js';
 export const PAGE_W = 1000, PAGE_H = 1414;
-export const PAPERS = { lined: 'มีเส้น', grid: 'ตาราง', dots: 'จุด', blank: 'ว่าง', cornell: 'คอร์เนลล์', todo: 'เช็กลิสต์', board: 'กระดานดำ' };
+export const PAPERS = { lined: tr`มีเส้น`, grid: tr`ตาราง`, dots: tr`จุด`, blank: tr`ว่าง`, cornell: tr`คอร์เนลล์`, todo: tr`เช็กลิสต์`, board: tr`กระดานดำ` };
 export const DARK_PAPERS = ['board'];
 export const INKS = ['#0B1B4D', '#0A6CF1', '#E45465', '#16B76A', '#F4A340', '#8B5CF6'];
 export const CHALKS = ['#FFFFFF', '#FFE066', '#FF8FA3', '#8CE99A', '#74C0FC', '#B197FC'];
@@ -20,9 +21,9 @@ export const blankPage = (book_id, order, paper = 'lined', now = new Date().toIS
 
 /* ---------- 0.14 ชิ้นงาน: ทุกอย่างบนหน้าเป็นชิ้นที่จับได้ ---------- */
 export const KINDS = ['strokes', 'texts', 'imgs', 'shapes', 'lines'];
-export const SHAPE_KINDS = { rect: 'สี่เหลี่ยม', round: 'สี่เหลี่ยมมน', circle: 'วงกลม', triangle: 'สามเหลี่ยม', diamond: 'ข้าวหลามตัด', hexagon: 'หกเหลี่ยม', star: 'ดาว', bubble: 'กล่องคำพูด', barrow: 'ลูกศรหนา' };
-export const LINE_KINDS = { line: 'เส้นตรง', arrow: 'ลูกศร' };
-export const LINE_STYLES = { straight: 'เส้นตรง', elbow: 'หักมุม', curve: 'โค้ง' };
+export const SHAPE_KINDS = { rect: tr`สี่เหลี่ยม`, round: tr`สี่เหลี่ยมมน`, circle: tr`วงกลม`, triangle: tr`สามเหลี่ยม`, diamond: tr`ข้าวหลามตัด`, hexagon: tr`หกเหลี่ยม`, star: tr`ดาว`, bubble: tr`กล่องคำพูด`, barrow: tr`ลูกศรหนา` };
+export const LINE_KINDS = { line: tr`เส้นตรง`, arrow: tr`ลูกศร` };
+export const LINE_STYLES = { straight: tr`เส้นตรง`, elbow: tr`หักมุม`, curve: tr`โค้ง` };
 /** หน้าเก่า (ก่อน 0.14) ไม่มีช่องรูปทรง/เส้นเชื่อม → เติมให้ครบ */
 export const norm = p => p && (p.shapes && p.lines ? p : { ...p, shapes: p.shapes || [], lines: p.lines || [] });
 export const isBlank = p => !p.strokes.length && !p.texts.length && !p.imgs.length && !(p.shapes || []).length && !(p.lines || []).length;
@@ -511,7 +512,7 @@ function units(page, sel, textH) {
   });
   return [...map.values()].map(s => ({ sel: s, box: selBox(page, s, textH) }));
 }
-export const ALIGNS = { left: 'ชิดซ้าย', hcenter: 'กึ่งกลางแนวนอน', right: 'ชิดขวา', top: 'ชิดบน', vcenter: 'กึ่งกลางแนวตั้ง', bottom: 'ชิดล่าง' };
+export const ALIGNS = { left: tr`ชิดซ้าย`, hcenter: tr`กึ่งกลางแนวนอน`, right: tr`ชิดขวา`, top: tr`ชิดบน`, vcenter: tr`กึ่งกลางแนวตั้ง`, bottom: tr`ชิดล่าง` };
 /** จัดชิด: หลายก้อน = เทียบกรอบรวมของที่เลือก · ก้อนเดียว = เทียบหน้ากระดาษ (ซ้าย/กลาง/ขวา ขอบ 40) */
 export function alignSel(page, sel, how, textH = t => t.s * 1.5) {
   const us = units(page, sel, textH);

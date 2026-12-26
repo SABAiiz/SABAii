@@ -12,6 +12,23 @@ if (/[?&]from=landing/.test(location.search)) {
   setTimeout(function () { document.documentElement.classList.remove('arrive'); }, 2500);
 }
 
+// 0.99.63 ภาษาของแอป: ไทย (ค่าเริ่มต้น) · อังกฤษ · จำแยกเครื่อง · ลิงก์ ?lang=en ส่งให้เพื่อนต่างชาติได้เลย
+//   ไม่เดาจากภาษาเครื่อง (นักเรียนไทยตั้งมือถือเป็นอังกฤษเยอะ) · en.js = พจนานุกรม ต้องมาก่อน main.js จึงโหลดตรงนี้ เฉพาะตอนใช้อังกฤษ
+//   แคช 'sabaii-lang' = บอก sw.js ว่าเครื่องนี้ใช้อังกฤษ (แจ้งเตือน + เก็บ en.js ไว้ใช้ออฟไลน์)
+(function () {
+  var KEY = 'sabaii.lang', FLAG = 'sabaii-lang';
+  function get() { try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'th'; } catch (e) { return 'th'; } }
+  function flag(v) { try { if (v === 'en') caches.open(FLAG).then(function (c) { return c.put('./__lang', new Response('en')); }).catch(function () {}); else caches.delete(FLAG).catch(function () {}); } catch (e) {} }
+  function set(v) { try { if (v === 'en') localStorage.setItem(KEY, 'en'); else localStorage.removeItem(KEY); } catch (e) {} flag(v); }
+  var m = /[?&]lang=(en|th)\b/.exec(location.search);
+  if (m) { set(m[1]); try { history.replaceState(history.state, '', location.pathname + location.search.replace(/([?&])lang=(en|th)\b&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) {} }
+  window.sabaiiLang = { get: get, set: set };
+  if (get() !== 'en') return;
+  if (!m) flag('en');
+  document.documentElement.lang = 'en';
+  document.write('<script src="src/en.js"><\/script>');
+})();
+
 // 0.50.13 ขนาดหน้าจอ: auto (ไอแพด/แท็บเล็ต = เต็มจอ · ที่เหลือ = ขนาดโทรศัพท์) · phone · tablet
 // ตัดสินที่นี่ก่อนวาดหน้าแรก (จอไม่กระพริบเปลี่ยนขนาด) · เลือกได้ในหน้าฉัน › ตั้งค่า · จำแยกเครื่อง (localStorage ไม่ซิงก์ — ขนาดจอเป็นเรื่องของเครื่อง)
 (function () {

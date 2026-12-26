@@ -6,7 +6,8 @@
 //   · ปุ่มถามสำเร็จรูป 1 แตะ · ถาม "ส่งวันไหน/ใครเสร็จ" → แอปตอบจากการ์ดให้เอง
 //   · อีโมจิใต้ข้อความ · ส่งรูป · แก้ไข/ลบ · "… กำลังพิมพ์" · เลขยังไม่อ่าน + เลข @ ถึงฉัน · หัวห้อง/ผู้ดูแลลบข้อความใครก็ได้ เพิ่ม/แก้ช่องได้
 //   หลังบ้าน: supabase/migrations/20261202_0014_room_chat.sql (room_chat_* · room_channel_*) · ส่งสดผ่านช่องเดียวกับห้อง (data/live.js: broadcast "chat" / "typing")
-import { h, ic, icon, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel, topLayer, focusInto } from '../ui/kit.js';
+import { tr, trc, trText, isEn, LOCALE } from '../i18n.js';
+import { h, ic, subjText, icon, put, toast, openModal, closeModal, confirmBox, pushBack, dropBack, onBack, skeleton, bone, dots, busy, whileBusy, pageSkeleton, netFail, onNet, counter, inlineCheck, floatLabel, topLayer, focusInto } from '../ui/kit.js';
 import { smallPhoto } from '../data/cloud.js';
 import { pickImage, prepareImage } from './images.js';
 import { viewPhoto } from './add.js';
@@ -24,18 +25,18 @@ const cloud = () => ctx.cloud();
 const me = () => cloud()?.user()?.id;
 const isMod = () => ['head', 'mod'].includes(ctx.myRole());
 const curChan = () => ch.chans?.find(c => c.id === ch.cur) || null;
-const member = id => ctx.view()?.members.find(m => m.id === id) || { id: id || 'gone', name: id ? 'คนที่ออกจากห้องแล้ว' : 'บัญชีที่ลบแล้ว', role: 'member' };
-const nameOf = id => id === me() ? 'ฉัน' : member(id).name;
+const member = id => ctx.view()?.members.find(m => m.id === id) || { id: id || 'gone', name: id ? tr`คนที่ออกจากห้องแล้ว` : tr`บัญชีที่ลบแล้ว`, role: 'member' };
+const nameOf = id => id === me() ? tr`ฉัน` : member(id).name;
 const roleOf = m => m.role || (m.head ? 'head' : 'member');
 /* 0.42 ยศเลือกได้ว่าใครพิมพ์ในหัวข้อไหนได้ (supabase/migrations/20261203_0020_room_theme_post_role.sql · room_channel_post_role)
    all ทุกคน · scribe คนจดขึ้นไป · mod ผู้ดูแลขึ้นไป · head หัวห้องเท่านั้น — ทุกคนยังอ่านและกดอีโมจิได้ · หัวข้อของการ์ดงาน = ทุกคน */
 const RANK = { member: 0, scribe: 1, mod: 2, head: 3 }, NEED = { all: 0, scribe: 1, mod: 2, head: 3 };
-const POST = { all: ['chat', 'ทุกคน'], scribe: ['edit', 'คนจดขึ้นไป'], mod: ['shield', 'ผู้ดูแลขึ้นไป'], head: ['crown', 'หัวห้องเท่านั้น'] }; // [0] = ชื่อไอคอน
+const POST = { all: ['chat', tr`ทุกคน`], scribe: ['edit', tr`คนจดขึ้นไป`], mod: ['shield', tr`ผู้ดูแลขึ้นไป`], head: ['crown', tr`หัวห้องเท่านั้น`] }; // [0] = ชื่อไอคอน
 const postOf = c => c?.card ? 'all' : POST[c?.post_role] ? c.post_role : c?.locked ? 'mod' : 'all';
 const canPost = c => (RANK[ctx.myRole()] ?? 0) >= NEED[postOf(c)];
 /** ชื่อยศตามประเภทห้อง (ชมรม: ทีมงาน ฯลฯ) จาก room.js */
-const roleWord = r => ctx.roles?.[r]?.[1] || { head: 'หัวห้อง', mod: 'ผู้ดูแล', scribe: 'คนจด' }[r];
-const postLabel = k => k === 'all' ? 'ทุกคน' : k === 'head' ? `${roleWord('head')}เท่านั้น` : `${roleWord(k)}ขึ้นไป`;
+const roleWord = r => ctx.roles?.[r]?.[1] || { head: tr`หัวห้อง`, mod: tr`ผู้ดูแล`, scribe: tr`คนจด` }[r];
+const postLabel = k => k === 'all' ? tr`ทุกคน` : k === 'head' ? tr`${roleWord('head')}เท่านั้น` : tr`${roleWord(k)}ขึ้นไป`;
 
 /** room.js เรียกตอนโหลดห้องเสร็จ — เปลี่ยนห้อง = ล้างของห้องเดิม */
 export function attachChat(c) {
@@ -74,7 +75,7 @@ async function fetchChans(rid) {
     if (!ch.cur || !list.some(c => c.id === ch.cur)) ch.cur = list.find(c => !c.card)?.id || null;
     if (ch.open) { const c = curChan(); if (c) c.unread = c.mention = 0; draw(); }
     ctx.rerender();
-  } catch (e) { if (rid !== ch.room) return; ch.off = !!e.offline; ch.retry = !!e.retryable; ch.err = e.offline ? 'ออฟไลน์อยู่' : e.message || 'โหลดแชทไม่ได้'; if (ch.open) draw(); }
+  } catch (e) { if (rid !== ch.room) return; ch.off = !!e.offline; ch.retry = !!e.retryable; ch.err = e.offline ? tr`ออฟไลน์อยู่` : e.message || tr`โหลดแชทไม่ได้`; if (ch.open) draw(); }
 }
 // 0.53.57 (รีวิว) ข้อความล่าสุดของหัวข้อเดียวกัน: วิ่งอยู่ได้ทีละรอบ + รอคิวได้อีกรอบเดียว
 //   เดิมเน็ตกระพริบ/กลับเข้าแอป/รอบเช็ก/ข้อความใหม่ ยิง room_chat_list ซ้อนกันหลายรอบ
@@ -104,7 +105,7 @@ async function fetchMsgs(id, older) {
     for (const m of list) by.set(m.id, m);
     ch.msgs.set(id, [...by.values()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).concat(pend));
     ch.err = ''; ch.off = false;
-  } catch (e) { ch.off = !!e.offline; ch.retry = !!e.retryable; ch.err = e.offline ? 'ออฟไลน์อยู่ ต่อเน็ตแล้วแชทจะโหลดเอง' : e.message || 'โหลดแชทไม่ได้'; }
+  } catch (e) { ch.off = !!e.offline; ch.retry = !!e.retryable; ch.err = e.offline ? tr`ออฟไลน์อยู่ ต่อเน็ตแล้วแชทจะโหลดเอง` : e.message || tr`โหลดแชทไม่ได้`; }
   if (ch.open && id === ch.cur) draw(older ? 'keep' : undefined);
 }
 function markRead(id = ch.cur) {
@@ -154,10 +155,10 @@ export function chatRow() {
   const room = ch.chans.filter(c => !c.card);
   const unread = room.reduce((a, c) => a + (c.unread || 0), 0), at = room.reduce((a, c) => a + (c.mention || 0), 0);
   const last = room.map(c => c.last && { ...c.last, chan: c.name }).filter(Boolean).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
-  const line = last ? `${nameOf(last.by)}: ${last.body || (last.photo ? 'ส่งรูป' : '')}` : 'ยังไม่มีใครคุย · ทักเพื่อนเป็นคนแรก';
-  return h('button.ch-row' + (unread ? '.new' : ''), { id: 'ch-open', onclick: () => openChat(), 'aria-label': `แชทของห้อง${unread ? ` · ยังไม่อ่าน ${unread}` : ''}${at ? ` · มีคนแท็กคุณ ${at}` : ''}` },
+  const line = last ? `${nameOf(last.by)}: ${last.body || (last.photo ? tr`ส่งรูป` : '')}` : tr`ยังไม่มีใครคุย · ทักเพื่อนเป็นคนแรก`;
+  return h('button.ch-row' + (unread ? '.new' : ''), { id: 'ch-open', onclick: () => openChat(), 'aria-label': tr`แชทของห้อง${unread ? tr` · ยังไม่อ่าน ${unread}` : ''}${at ? tr` · มีคนแท็กคุณ ${at}` : ''}` },
     h('span.ch-ico', { html: BUBBLE }),
-    h('span.ch-rt', h('b', 'แชทของห้อง', last ? h('small', '· ' + last.chan) : ''), h('small', line)),
+    h('span.ch-rt', h('b', tr`แชทของห้อง`, last ? h('small', '· ' + last.chan) : ''), h('small', line)),
     at ? h('b.ch-badge.at', '@' + (at > 1 ? at : '')) : unread ? h('b.ch-badge', String(Math.min(unread, 99))) : h('span.chev', { html: ic('right') }));
 }
 /** บรรทัดใต้การ์ดงานในหน้าห้อง: มีคำถามรอคำตอบ (เหลือง) / ข้อความล่าสุด + เลขยังไม่อ่าน · ยังไม่มีใครคุย = ไม่แสดง (ไม่รก) */
@@ -166,22 +167,22 @@ export function chatInfo() {
   if (!ctx || !ch.chans) return null;
   const room = ch.chans.filter(c => !c.card);
   const last = room.map(c => c.last).filter(Boolean).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
-  return { unread: room.reduce((a, c) => a + (c.unread || 0), 0), at: room.reduce((a, c) => a + (c.mention || 0), 0), line: last ? `${nameOf(last.by)}: ${last.body || (last.photo ? 'ส่งรูป' : '')}` : '' };
+  return { unread: room.reduce((a, c) => a + (c.unread || 0), 0), at: room.reduce((a, c) => a + (c.mention || 0), 0), line: last ? `${nameOf(last.by)}: ${last.body || (last.photo ? tr`ส่งรูป` : '')}` : '' };
 }
 /** ที่คุยของการ์ดงาน (ไม่มี = null) · 0.67.1 ตัวเลขบนไอคอนคุยในฟีด */
 export const cardTalk = id => ch.chans?.find(x => x.card === id) || null;
 export function talkLine(card, dark = false, always = false) {
   const c = ch.chans?.find(x => x.card === card.id);
   // 0.55 แบบ X: ใต้โพสต์งานในฟีดมีปุ่ม "ตอบกลับ" เสมอ (ยังไม่มีใครคุยก็เห็นว่าพิมพ์ใต้งานนี้ได้)
-  if ((!c || (!c.ask && !c.last)) && always) return h('button.ch-talk.x0', { onclick: e => { e.stopPropagation(); openCardTalk(card); }, 'aria-label': `ตอบกลับใต้งาน ${card.title}` },
-    h('span.ch-tico', { html: BUBBLE }), h('span', 'ตอบกลับ · ถามเรื่องงานนี้'));
+  if ((!c || (!c.ask && !c.last)) && always) return h('button.ch-talk.x0', { onclick: e => { e.stopPropagation(); openCardTalk(card); }, 'aria-label': tr`ตอบกลับใต้งาน ${card.title}` },
+    h('span.ch-tico', { html: BUBBLE }), h('span', tr`ตอบกลับ · ถามเรื่องงานนี้`));
   if (!c || (!c.ask && !c.last)) return '';
   const q = c.ask, go = e => { e.stopPropagation(); openCardTalk(card); };
-  const who = q ? q.by : c.last.by, text = q ? q.body : c.last.body || (c.last.photo ? 'ส่งรูป' : '');
-  return h('button.ch-talk' + (q ? '.q' : '') + (dark ? '.dark' : ''), { onclick: go, 'aria-label': `คุยเรื่อง ${card.title}${q ? ' · มีคำถามรอคำตอบ' : ''}${c.unread ? ` · ใหม่ ${c.unread}` : ''}` },
+  const who = q ? q.by : c.last.by, text = q ? q.body : c.last.body || (c.last.photo ? tr`ส่งรูป` : '');
+  return h('button.ch-talk' + (q ? '.q' : '') + (dark ? '.dark' : ''), { onclick: go, 'aria-label': tr`คุยเรื่อง ${card.title}${q ? tr` · มีคำถามรอคำตอบ` : ''}${c.unread ? tr` · ใหม่ ${c.unread}` : ''}` },
     who === 'app' ? '' : ctx.face(member(who), 22, false),
     h('span', h('b', nameOf(who) + ': '), text),
-    q ? h('em', q.answers ? `ตอบแล้ว ${q.answers}` : 'รอคำตอบ') : c.unread ? h('b.ch-badge', String(Math.min(c.unread, 99))) : h('span.ch-tico', { html: BUBBLE }));
+    q ? h('em', q.answers ? tr`ตอบแล้ว ${q.answers}` : tr`รอคำตอบ`) : c.unread ? h('b.ch-badge', String(Math.min(c.unread, 99))) : h('span.ch-tico', { html: BUBBLE }));
 }
 /** เปิดที่คุยของการ์ดงาน (ยังไม่มี = สร้าง) */
 export async function openCardTalk(card) {
@@ -189,7 +190,7 @@ export async function openCardTalk(card) {
   let id = ch.chans?.find(x => x.card === card.id)?.id;
   if (!id) {
     try { id = await cloud().rpc('room_chat_card', { p_card: card.id }); }
-    catch (e) { return toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'เปิดไม่ได้'); }
+    catch (e) { return toast(e.offline ? tr`ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง` : e.message || tr`เปิดไม่ได้`); }
     if (!id) return;
     ch.card = card.id; openChat(id, true); await loadChans(); return;
   }
@@ -210,7 +211,7 @@ export function openChat(chanId, card = false) {
   if (!card) { ch.card = null; if (curChan()?.card) ch.cur = ch.chans.find(c => !c.card)?.id || null; }
   if (chanId) ch.cur = chanId;
   ch.open = true; ch.stick = true;
-  ch.el = h('section', { id: 'chat', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'แชทของห้อง' });
+  ch.el = h('section', { id: 'chat', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr`แชทของห้อง` });
   document.body.append(ch.el); ch.refocus = focusInto(ch.el);
   paintWall(); draw();
   requestAnimationFrame(() => ch.el?.classList.add('show'));
@@ -251,7 +252,7 @@ document.addEventListener('visibilitychange', () => { if (ch.open && document.vi
 
 /* ---------------------------------------------------------------- พื้นหลังแชท (0.57.39) */
 /* เจ้าของ: "ทำให้เปลี่ยนพื้นหลังได้ด้วย" · แยกตามห้อง · เก็บในเครื่องนี้ ไม่ส่งให้ใคร (ออกจากระบบ = ล้าง) · สีจริงอยู่ใน app.css [data-wall] */
-const WALLS = [['', 'เดิม'], ['sky', 'ฟ้า'], ['mint', 'เขียว'], ['rose', 'ชมพู'], ['lilac', 'ม่วง'], ['sand', 'ครีม'], ['grid', 'กระดาษกราฟ'], ['rule', 'สมุดเส้น'], ['dusk', 'กรมท่า']];
+const WALLS = [['', tr`เดิม`], ['sky', tr`ฟ้า`], ['mint', tr`เขียว`], ['rose', tr`ชมพู`], ['lilac', tr`ม่วง`], ['sand', tr`ครีม`], ['grid', tr`กระดาษกราฟ`], ['rule', tr`สมุดเส้น`], ['dusk', tr`กรมท่า`]];
 const WALL_KEY = 'sabaii.chatbg', WALL_CACHE = 'chat-bg', wallUrl = new Map();
 const walls = () => { try { return JSON.parse(localStorage.getItem(WALL_KEY)) || {}; } catch { return {}; } };
 const wallReq = room => location.origin + '/chat-bg/' + encodeURIComponent(room);
@@ -265,9 +266,9 @@ async function paintWall() {
   if (k === 'photo') { const u = await wallPhoto(room).catch(() => ''); if (ch.el !== el || ch.room !== room) return; if (u) el.style.setProperty('--wall', `url("${u}")`); else k = ''; }
   if (k) el.dataset.wall = k; else delete el.dataset.wall;
 }
-function setWall(k) { try { const w = walls(); if (k) w[ch.room] = k; else delete w[ch.room]; localStorage.setItem(WALL_KEY, JSON.stringify(w)); } catch { toast('เครื่องนี้จำพื้นหลังไว้ไม่ได้'); } return paintWall(); }
+function setWall(k) { try { const w = walls(); if (k) w[ch.room] = k; else delete w[ch.room]; localStorage.setItem(WALL_KEY, JSON.stringify(w)); } catch { toast(tr`เครื่องนี้จำพื้นหลังไว้ไม่ได้`); } return paintWall(); }
 async function wallSheet() {
-  const room = ch.room, grid = h('div.ch-walls', { role: 'group', 'aria-label': 'พื้นหลังแชท' }), mini = () => [h('i'), h('i.me'), h('i')];
+  const room = ch.room, grid = h('div.ch-walls', { role: 'group', 'aria-label': tr`พื้นหลังแชท` }), mini = () => [h('i'), h('i.me'), h('i')];
   const own = async () => {
     const f = await pickImage(); if (!f) return;
     try {
@@ -275,18 +276,18 @@ async function wallSheet() {
       await (await caches.open(WALL_CACHE)).put(wallReq(room), new Response(blob, { headers: { 'content-type': blob.type } }));
       if (wallUrl.has(room)) URL.revokeObjectURL(wallUrl.get(room)); wallUrl.delete(room);
       if (room === ch.room) await setWall('photo'); paint();
-    } catch (e) { toast(e.message || 'ใช้รูปนี้ไม่ได้ ลองรูปอื่น'); }
+    } catch (e) { toast(e.message || tr`ใช้รูปนี้ไม่ได้ ลองรูปอื่น`); }
   };
   const paint = async () => {
     const now = walls()[room] || '', pic = await wallPhoto(room).catch(() => '');
     put(grid, WALLS.map(([k, label]) => h('button.ch-sw', { type: 'button', 'aria-pressed': String(now === k), onclick: async () => { await setWall(k); paint(); } }, h('span', { 'data-wall': k || 'none', 'aria-hidden': 'true' }, mini()), label)),
-      pic ? h('button.ch-sw', { type: 'button', 'aria-pressed': String(now === 'photo'), onclick: async () => { await setWall('photo'); paint(); } }, h('span', { 'data-wall': 'photo', 'aria-hidden': 'true', style: { '--wall': `url("${pic}")` } }, mini()), 'รูปของฉัน') : '',
-      h('button.ch-sw.add', { type: 'button', onclick: own }, h('span', { 'aria-hidden': 'true', html: ic('img') }), pic ? 'เปลี่ยนรูป' : 'ใช้รูปของฉัน'));
+      pic ? h('button.ch-sw', { type: 'button', 'aria-pressed': String(now === 'photo'), onclick: async () => { await setWall('photo'); paint(); } }, h('span', { 'data-wall': 'photo', 'aria-hidden': 'true', style: { '--wall': `url("${pic}")` } }, mini()), tr`รูปของฉัน`) : '',
+      h('button.ch-sw.add', { type: 'button', onclick: own }, h('span', { 'aria-hidden': 'true', html: ic('img') }), pic ? tr`เปลี่ยนรูป` : tr`ใช้รูปของฉัน`));
   };
   await paint();
-  openModal({ title: 'พื้นหลังแชท', body: h('div', h('p.muted', 'เปลี่ยนเฉพาะห้องนี้ ในเครื่องนี้ · คนอื่นไม่เห็น'), grid) });
+  openModal({ title: tr`พื้นหลังแชท`, body: h('div', h('p.muted', tr`เปลี่ยนเฉพาะห้องนี้ ในเครื่องนี้ · คนอื่นไม่เห็น`), grid) });
 }
-const wallBtn = () => h('button.ch-wp', { type: 'button', id: 'ch-wall', 'aria-label': 'เปลี่ยนพื้นหลังแชท', onclick: wallSheet, html: ic('palette') });
+const wallBtn = () => h('button.ch-wp', { type: 'button', id: 'ch-wall', 'aria-label': tr`เปลี่ยนพื้นหลังแชท`, onclick: wallSheet, html: ic('palette') });
 
 /* ---------------------------------------------------------------- วาด */
 /** 0.40 กระดิ่ง: ตั้งแจ้งเตือนแชทของห้องนี้ได้จากในแชทเลย (เปิด/เรียกฉัน/ปิด · พัก) */
@@ -294,7 +295,7 @@ function bellBtn() {
   if (!ctx.notify) return '';
   const st = ctx.bell?.() || 'on';
   return h('button.ch-bell' + (st !== 'on' ? '.off' : ''), { id: 'ch-bell', onclick: () => ctx.notify(),
-    'aria-label': st === 'snooze' ? 'แจ้งเตือนห้องนี้: พักอยู่' : st === 'off' ? 'แจ้งเตือนแชท: ปิดอยู่' : 'ตั้งแจ้งเตือนแชท', html: ic('bell') });
+    'aria-label': st === 'snooze' ? tr`แจ้งเตือนห้องนี้: พักอยู่` : st === 'off' ? tr`แจ้งเตือนแชท: ปิดอยู่` : tr`ตั้งแจ้งเตือนแชท`, html: ic('bell') });
 }
 function draw(scroll) {
   const el = ch.el; if (!el) return;
@@ -307,9 +308,9 @@ function draw(scroll) {
   ch.lastN = n; ch.lastCur = ch.cur;
   if (grew && !ch.stick && old) ch.below = true;
   if (ch.stick) ch.below = false;
-  const jumpBtn = h('button.ch-jump' + (ch.below ? '.new' : ''), { type: 'button', hidden: ch.stick, 'aria-label': ch.below ? 'มีข้อความใหม่ · ไปข้อความล่าสุด' : 'ไปข้อความล่าสุด',
+  const jumpBtn = h('button.ch-jump' + (ch.below ? '.new' : ''), { type: 'button', hidden: ch.stick, 'aria-label': ch.below ? tr`มีข้อความใหม่ · ไปข้อความล่าสุด` : tr`ไปข้อความล่าสุด`,
     onclick: () => { ch.stick = true; ch.below = false; jumpBtn.hidden = true; list.scrollTo({ top: list.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } },
-    h('span', { html: ic('down') }), h('b', 'ข้อความใหม่'));
+    h('span', { html: ic('down') }), h('b', tr`ข้อความใหม่`));
   const list = h('div.ch-list', { onscroll: e => { const t = e.target; if (!t.isConnected) return; // รายการเก่าที่เพิ่งถูกแทน (วาดใหม่) ยิง scroll มาทีหลัง = ไม่ใช่คนเลื่อน
     ch.stick = t.scrollHeight - t.scrollTop - t.clientHeight < 80;
     jumpBtn.hidden = ch.stick; if (ch.stick) { ch.below = false; jumpBtn.classList.remove('new'); } } }, msgsView(), jumpBtn);
@@ -318,15 +319,15 @@ function draw(scroll) {
   el.classList.toggle('x', !!card); // 0.55 คุยใต้งานแบบ X: งานเป็นโพสต์ด้านบน คำตอบเรียงใต้ ทุกแถวมีรูป ชื่อ เวลา
   put(el,
     card ? h('header.ch-top.card',
-      h('button.ch-back', { onclick: () => closeChat(), 'aria-label': 'กลับไปหน้าห้อง', html: ic('back') }),
-      h('div.ch-title.mid', h('b', 'โพสต์')), bellBtn(), // 0.67.2 หัวแบบหน้าโพสต์ X: ‹ · "โพสต์" กลาง · กระดิ่ง · •••
-      ctx.more ? h('button.ch-pmore', { type: 'button', 'aria-label': 'รายละเอียด แก้ไข ลบ', html: ic('more'), onclick: () => { const c = cardNow(); closeChat(); if (c) setTimeout(() => ctx.more(c), 280); } }) : '')
+      h('button.ch-back', { onclick: () => closeChat(), 'aria-label': tr`กลับไปหน้าห้อง`, html: ic('back') }),
+      h('div.ch-title.mid', h('b', tr`โพสต์`)), bellBtn(), // 0.67.2 หัวแบบหน้าโพสต์ X: ‹ · "โพสต์" กลาง · กระดิ่ง · •••
+      ctx.more ? h('button.ch-pmore', { type: 'button', 'aria-label': tr`รายละเอียด แก้ไข ลบ`, html: ic('more'), onclick: () => { const c = cardNow(); closeChat(); if (c) setTimeout(() => ctx.more(c), 280); } }) : '')
     : h('header.ch-top',
-      h('button.ch-back', { onclick: () => closeChat(), 'aria-label': 'กลับไปหน้าห้อง', html: ic('back') }),
+      h('button.ch-back', { onclick: () => closeChat(), 'aria-label': tr`กลับไปหน้าห้อง`, html: ic('back') }),
       // 0.53.14 หัวแชทแบบแอปแชท: รูปห้องวงกลม (จุดเขียว = มีคนออนไลน์) · ชื่อ · สถานะ
-      h('button.ch-who', { type: 'button', onclick: () => ctx.profile?.(), 'aria-label': `โปรไฟล์กลุ่ม ${v.room.name}`, disabled: !ctx.profile },
+      h('button.ch-who', { type: 'button', onclick: () => ctx.profile?.(), 'aria-label': tr`โปรไฟล์กลุ่ม ${v.room.name}`, disabled: !ctx.profile },
         h('span.ch-hav', { 'aria-hidden': 'true' }, ctx.logo ? ctx.logo('span.rlogo.ch-logo') : '', on.length ? h('i.ch-ondot') : ''),
-        h('span.ch-title' + (on.length ? '' : '.off'), h('b', v.room.name), h('small', on.length ? `ออนไลน์ ${on.length + 1} คน` : `${v.members.length} คน`))), wallBtn(), bellBtn()),
+        h('span.ch-title' + (on.length ? '' : '.off'), h('b', v.room.name), h('small', on.length ? tr`ออนไลน์ ${on.length + 1} คน` : tr`${v.members.length} คน`))), wallBtn(), bellBtn()),
     tabs, list,
     h('div.ch-typing', { 'aria-live': 'polite' }),
     composer(keepInput));
@@ -353,46 +354,46 @@ function draw(scroll) {
 function olderNow(btn) {
   if (ch.olderBusy) return;
   ch.olderBusy = true;
-  busy(btn, true); btn.lastChild.textContent = 'กำลังโหลดข้อความเก่า';
+  busy(btn, true); btn.lastChild.textContent = tr`กำลังโหลดข้อความเก่า`;
   loadMsgs(ch.cur, true).finally(() => { ch.olderBusy = false; });
 }
-const chatSkeleton = () => pageSkeleton('กำลังโหลดข้อความ',
+const chatSkeleton = () => pageSkeleton(tr`กำลังโหลดข้อความ`,
   ...[['62%', 0], ['44%', 0], ['52%', 1], ['70%', 0], ['36%', 1], ['48%', 0]].map(([w, me]) => h('div.ld-row' + (me ? '.ld-me' : ''), me ? '' : bone(32, 32, '.c'), bone(w, 42, '.r'))));
 const cardNow = () => ch.card ? ctx.view()?.cards.find(c => c.id === ch.card) || null : null;
 /** หัวข้อคุย (ช่อง) เป็นแท็บแบบชิปของแอป · แตะหัวข้อที่เปิดอยู่ซ้ำ (หัวห้อง/ผู้ดูแล) = แก้หัวข้อ */
 function tabsView() {
   const mod = isMod();
-  return h('nav.ch-tabs', { role: 'tablist', 'aria-label': 'หัวข้อคุย' },
+  return h('nav.ch-tabs', { role: 'tablist', 'aria-label': tr`หัวข้อคุย` },
     h('span.ch-tabpill', { 'aria-hidden': 'true' }), // 0.53.33 เม็ดกรมท่าของหัวข้อที่เลือก เลื่อนไปหาหัวข้อใหม่
     (ch.chans || []).filter(c => !c.card).map(c => h('button.ch-tab' + (c.id === ch.cur ? '.on' : '') + (c.unread ? '.new' : ''), { role: 'tab', 'aria-selected': String(c.id === ch.cur), 'data-ch': c.id,
-      'aria-label': c.name + (postOf(c) !== 'all' ? ` (พิมพ์ได้: ${postLabel(postOf(c))})` : '') + (c.unread ? ` · ยังไม่อ่าน ${c.unread}` : ''),
+      'aria-label': trText(c.name) + (postOf(c) !== 'all' ? tr` (พิมพ์ได้: ${postLabel(postOf(c))})` : '') + (c.unread ? tr` · ยังไม่อ่าน ${c.unread}` : ''),
       onclick: () => c.id !== ch.cur ? enter(c.id) : mod && chanEdit(c) },
-      postOf(c) !== 'all' ? h('span.ch-lk', { html: ic(POST[postOf(c)][0]) }) : '', c.name,
+      postOf(c) !== 'all' ? h('span.ch-lk', { html: ic(POST[postOf(c)][0]) }) : '', trText(c.name),
       c.mention ? h('b.ch-badge.at', '@') : c.unread && c.id !== ch.cur ? h('b.ch-badge', String(Math.min(c.unread, 99))) : '')),
-    mod ? h('button.ch-tab.add', { 'aria-label': 'เพิ่มหัวข้อคุย', onclick: () => chanEdit(null), html: ic('plus') }) : '');
+    mod ? h('button.ch-tab.add', { 'aria-label': tr`เพิ่มหัวข้อคุย`, onclick: () => chanEdit(null), html: ic('plus') }) : '');
 }
 
 function dayLabel(d) {
   const t = new Date(), y = new Date(Date.now() - 864e5), same = (a, b) => a.toDateString() === b.toDateString();
-  return same(d, t) ? 'วันนี้' : same(d, y) ? 'เมื่อวาน' : d.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' });
+  return same(d, t) ? tr`วันนี้` : same(d, y) ? tr`เมื่อวาน` : d.toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
 }
-const hm = d => d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+const hm = d => d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 function msgsView() {
   const c = curChan(), list = ch.msgs.get(ch.cur);
-  if (!c || !list) return ch.err ? netFail({ off: ch.off, what: 'แชท', msg: ch.err, retry: ch.retry ? chatRetry : null, small: true }) : chatSkeleton(); // 0.52 โครงฟองข้อความระหว่างรอ · 0.53.49 ล้ม = เหตุผล + ปุ่มลองใหม่
+  if (!c || !list) return ch.err ? netFail({ off: ch.off, what: tr`แชท`, msg: ch.err, retry: ch.retry ? chatRetry : null, small: true }) : chatSkeleton(); // 0.52 โครงฟองข้อความระหว่างรอ · 0.53.49 ล้ม = เหตุผล + ปุ่มลองใหม่
   const out = [];
-  if (ch.more.get(ch.cur)) out.push(h('button.ch-older', { onclick: e => olderNow(e.currentTarget) }, 'ดูข้อความก่อนหน้า'));
+  if (ch.more.get(ch.cur)) out.push(h('button.ch-older', { onclick: e => olderNow(e.currentTarget) }, tr`ดูข้อความก่อนหน้า`));
   // 0.53.14 หน้าแนะนำห้อง แบบแอปแชท · 0.53.24 โชว์ที่ต้นแชทเสมอ (เลื่อนถึงข้อความแรกสุด = เจอหัวห้องแบบ IG) ไม่ใช่แค่ตอนยังไม่มีใครคุย
   if (!cardNow() && ctx.logo && !ch.more.get(ch.cur)) { const v = ctx.view();
-    out.push(h('div.ch-intro' + (list.length ? '.top' : ''), h('span.ch-ihalo', ctx.logo('span.rlogo.ch-ilogo')), h('b', v.room.name), h('small', `${v.members.length} คน · หัวข้อ${c.name}`),
+    out.push(h('div.ch-intro' + (list.length ? '.top' : ''), h('span.ch-ihalo', ctx.logo('span.rlogo.ch-ilogo')), h('b', v.room.name), h('small', tr`${v.members.length} คน · หัวข้อ${trText(c.name)}`),
       h('span.ch-ifaces', { 'aria-hidden': 'true' }, v.members.slice(0, 5).map(m => ctx.face(m, 32, false))),
-      ctx.profile ? h('button.ch-iprof', { type: 'button', onclick: () => ctx.profile() }, 'ดูโปรไฟล์กลุ่ม') : '',
-      list.length ? '' : h('p', postOf(c) !== 'all' ? `${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : 'ยังไม่มีใครคุย · พิมพ์ทักเพื่อนเป็นคนแรกได้เลย'))); }
+      ctx.profile ? h('button.ch-iprof', { type: 'button', onclick: () => ctx.profile() }, tr`ดูโปรไฟล์กลุ่ม`) : '',
+      list.length ? '' : h('p', postOf(c) !== 'all' ? tr`${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : tr`ยังไม่มีใครคุย · พิมพ์ทักเพื่อนเป็นคนแรกได้เลย`))); }
   const xc = cardNow();
   if (xc && !ch.more.get(ch.cur)) out.push(postHead(xc, list));
-  if (!list.length && xc) out.push(h('div.chx-none', h('b', 'ยังไม่มีใครตอบ'), h('small', 'ติดข้อไหน ถามใต้งานนี้ได้เลย · เพื่อนในห้องเห็นทุกคน')));
-  if (!list.length && !xc && !ctx.logo) out.push(h('div.ch-hello', h('span', { html: BUBBLE }), h('b', cardNow() ? 'ยังไม่มีใครถามเรื่องงานนี้' : `ยังไม่มีใครคุยเรื่อง${c.name}`),
-    h('small', cardNow() ? 'ติดตรงไหน แตะปุ่มด้านล่างถามเพื่อนได้เลย' : postOf(c) !== 'all' ? `${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : 'พิมพ์ทักเพื่อนเป็นคนแรกได้เลย')));
+  if (!list.length && xc) out.push(h('div.chx-none', h('b', tr`ยังไม่มีใครตอบ`), h('small', tr`ติดข้อไหน ถามใต้งานนี้ได้เลย · เพื่อนในห้องเห็นทุกคน`)));
+  if (!list.length && !xc && !ctx.logo) out.push(h('div.ch-hello', h('span', { html: BUBBLE }), h('b', cardNow() ? tr`ยังไม่มีใครถามเรื่องงานนี้` : tr`ยังไม่มีใครคุยเรื่อง${trText(c.name)}`),
+    h('small', cardNow() ? tr`ติดตรงไหน แตะปุ่มด้านล่างถามเพื่อนได้เลย` : postOf(c) !== 'all' ? tr`${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : tr`พิมพ์ทักเพื่อนเป็นคนแรกได้เลย`)));
   const card = cardNow(), autoAt = card ? list.findLast(m => !m.deleted && ASK_RE.test(m.body || '')) : null;
   const last = list.findLast(m => !isBlocked(m.by)), seenAt = seenMap(list);
   let prev = null;
@@ -419,7 +420,7 @@ function msgsView() {
   return out;
 }
 /** 0.55 หัวโพสต์ของงาน (แบบ X): คนโพสต์ · งาน · วิชา/วันส่ง · รูปกระดาน · จำนวนคำตอบ + ห้องเสร็จกี่คน */
-const ago = at => { const m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60e3)); return m < 1 ? 'เมื่อกี้' : m < 60 ? `${m} นาที` : m < 1440 ? `${Math.floor(m / 60)} ชม.` : new Date(at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }); };
+const ago = at => { const m = Math.max(0, Math.round((Date.now() - Date.parse(at)) / 60e3)); return m < 1 ? tr`เมื่อกี้` : m < 60 ? tr`${m} นาที` : m < 1440 ? tr`${Math.floor(m / 60)} ชม.` : new Date(at).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }); };
 function postHead(card, list) {
   // 0.67.2 หน้าโพสต์แบบ X (แตะโพสต์ในฟีด → เปิดหน้านี้ · เจ้าของส่งหน้าโพสต์ X เป็นอารมณ์ที่ต้องการ):
   //   คนโพสต์ → ป้ายวันส่ง + ชื่องาน → รายละเอียดเต็มตัวใหญ่ (ไม่ตัด) → รูปเต็มไม่ครอป → เวลา · วันที่ · วิชา →
@@ -427,15 +428,15 @@ function postHead(card, list) {
   const v = ctx.view(), by = card.by_id ? member(card.by_id) : null, n = list.filter(m => !m.deleted && !isBlocked(m.by)).length;
   const due = card.due_date ? ctx.dueText(card.due_date, card.title) : null; // hot = ด่วนหรือเลยกำหนด · สอบที่ผ่านไปแล้วไม่ hot (0.99.48 เดิมขึ้นแดง "เลยกำหนด · สอบไปแล้ว")
   const at = card.created_at ? new Date(card.created_at) : null;
-  const when = at ? `${at.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} · ${at.toLocaleDateString('th-TH', { day: 'numeric', month: 'numeric', year: '2-digit' })}` : '';
+  const when = at ? `${at.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })} · ${at.toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric', year: '2-digit' })}` : '';
   return h('article.chx-post',
-    h('div.chx-row', by && canSee(by.id) ? h('button.chx-by', { type: 'button', 'aria-label': 'ดูโปรไฟล์ ' + by.name, onclick: () => toProfile(by.id) }, ctx.face(by, 44, false)) : by ? ctx.face(by, 44, false) : ctx.cardIcon(card),
-      h('div.chx-who', h('b', card.mine ? 'ฉัน' : card.by || by?.name || 'เพื่อน'), h('small', `โพสต์งานใน ${v.room.name}`))),
+    h('div.chx-row', by && canSee(by.id) ? h('button.chx-by', { type: 'button', 'aria-label': tr`ดูโปรไฟล์ ` + by.name, onclick: () => toProfile(by.id) }, ctx.face(by, 44, false)) : by ? ctx.face(by, 44, false) : ctx.cardIcon(card),
+      h('div.chx-who', h('b', card.mine ? tr`ฉัน` : card.by || by?.name || tr`เพื่อน`), h('small', tr`โพสต์งานใน ${v.room.name}`))),
     due ? h('span.chx-due' + (due.hot ? '.late' : ''), due.text) : '',
     h('h2.chx-title', card.title),
     card.note ? h('p.chx-note', card.note) : '',
     ctx.cardPhoto ? ctx.cardPhoto(card) : '',
-    h('p.chx-meta', [when, card.subject].filter(Boolean).join(' · ')),
+    h('p.chx-meta', [when, subjText(card.subject)].filter(Boolean).join(' · ')),
     ctx.postActs ? ctx.postActs(card, n) : '');
 }
 /* ---------------------------------------------------------------- อ่านแล้ว (0.53.26 แบบแอปแชท) */
@@ -455,13 +456,13 @@ function seenMap(list) {
 const readersOf = m => [...(ch.reads.get(ch.cur) || [])].filter(([uid, t]) => !isBlocked(uid) && member(uid).id !== 'gone' && uid !== m.by && Date.parse(m.at) <= t + 1e3).map(([uid]) => uid);
 const faces = ids => [ids.slice(0, 5).map(id => ctx.face(member(id), 16, false)), ids.length > 5 ? h('small.ch-more', '+' + (ids.length - 5)) : ''];
 function seenRow(m, ids) {
-  return h('button.ch-seen' + (m.by === me() ? '.mine' : ''), { type: 'button', onclick: () => seenSheet(m), 'aria-label': `อ่านถึงตรงนี้: ${ids.map(nameOf).join(', ')}` }, faces(ids));
+  return h('button.ch-seen' + (m.by === me() ? '.mine' : ''), { type: 'button', onclick: () => seenSheet(m), 'aria-label': tr`อ่านถึงตรงนี้: ${ids.map(nameOf).join(', ')}` }, faces(ids));
 }
 /** ใต้ข้อความล่าสุดของฉัน: ส่งแล้ว → อ่านแล้ว N คน → อ่านแล้วทุกคน */
 function receipt(m, here) {
   const all = readersOf(m), others = (ctx.view()?.members || []).filter(x => !x.me && !isBlocked(x.id)).length;
-  if (!all.length || readsOff) return h('small.ch-sent', 'ส่งแล้ว');
-  const label = all.length >= others ? 'อ่านแล้วทุกคน' : `อ่านแล้ว ${all.length} คน`;
+  if (!all.length || readsOff) return h('small.ch-sent', trc('msg', 'ส่งแล้ว'));
+  const label = all.length >= others ? tr`อ่านแล้วทุกคน` : tr`อ่านแล้ว ${all.length} คน`;
   return h('button.ch-seen.mine.rc', { type: 'button', onclick: () => seenSheet(m), 'aria-label': `${label}: ${all.map(nameOf).join(', ')}` }, faces(here.length ? here : all), h('small', label));
 }
 /** 0.57.32 แตะรูปเพื่อนในแชท = หน้าโปรไฟล์ (เดิม = พิมพ์ @ชื่อ · ยัง @ ได้ด้วยการพิมพ์ @) · ปิดแชทก่อน แล้วกดกลับ = แชทเดิมเปิดต่อ */
@@ -474,37 +475,37 @@ function toProfile(id) {
 /** แตะ "อ่านแล้ว" = ใครอ่านแล้ว · ใครยังไม่อ่าน */
 function seenSheet(m) {
   const read = readersOf(m), v = ctx.view(), not = (v?.members || []).filter(x => !x.me && x.id !== m.by && !isBlocked(x.id) && !read.includes(x.id));
-  const at = id => ch.reads.get(ch.cur)?.get(id), row = (x, t) => h(canSee(x.id) ? 'button.ch-rdrow' : 'div.ch-rdrow', canSee(x.id) ? { type: 'button', 'aria-label': 'ดูโปรไฟล์ ' + x.name, onclick: () => { closeModal(); setTimeout(() => toProfile(x.id), 320); } } : {}, ctx.face(x, 32, false), h('b.ch-rdname', x.name), t ? h('small', hm(new Date(t))) : '');
-  openModal({ title: 'อ่านแล้ว', label: 'คนที่อ่านข้อความนี้', body: h('div.ch-rdbox',
-    h('p.ch-prev', h('b', nameOf(m.by)), h('span', m.body || 'รูป')),
-    h('p.rm-grp', `อ่านแล้ว · ${read.length}`), read.length ? read.map(id => row(member(id), at(id))) : h('p.muted', 'ยังไม่มีใครอ่าน'),
-    not.length ? [h('p.rm-grp', `ยังไม่อ่าน · ${not.length}`), not.map(x => row(x))] : '') });
+  const at = id => ch.reads.get(ch.cur)?.get(id), row = (x, t) => h(canSee(x.id) ? 'button.ch-rdrow' : 'div.ch-rdrow', canSee(x.id) ? { type: 'button', 'aria-label': tr`ดูโปรไฟล์ ` + x.name, onclick: () => { closeModal(); setTimeout(() => toProfile(x.id), 320); } } : {}, ctx.face(x, 32, false), h('b.ch-rdname', x.name), t ? h('small', hm(new Date(t))) : '');
+  openModal({ title: tr`อ่านแล้ว`, label: tr`คนที่อ่านข้อความนี้`, body: h('div.ch-rdbox',
+    h('p.ch-prev', h('b', nameOf(m.by)), h('span', m.body || tr`รูป`)),
+    h('p.rm-grp', tr`อ่านแล้ว · ${read.length}`), read.length ? read.map(id => row(member(id), at(id))) : h('p.muted', tr`ยังไม่มีใครอ่าน`),
+    not.length ? [h('p.rm-grp', tr`ยังไม่อ่าน · ${not.length}`), not.map(x => row(x))] : '') });
 }
 // ถามเรื่องที่แอปรู้อยู่แล้ว → แอปตอบจากการ์ด (ข้อมูลสด ไม่ใช่ AI)
-const ASK_RE = /ส่ง\s*(วัน)?ไหน|ส่งเมื่อ(ไร|ไหร่)|กำหนดส่ง|วันไหนส่ง|สอบ\s*(วัน)?ไหน|นัด\s*(วัน)?ไหน|ใคร\s*(ทำ)?\s*เสร็จ|เสร็จ(แล้ว)?\s*กี่คน/;
+const ASK_RE = /ส่ง\s*(วัน)?ไหน|ส่งเมื่อ(ไร|ไหร่)|กำหนดส่ง|วันไหนส่ง|สอบ\s*(วัน)?ไหน|นัด\s*(วัน)?ไหน|ใคร\s*(ทำ)?\s*เสร็จ|เสร็จ(แล้ว)?\s*กี่คน|\bwhen('s| is| are)?\b.*\b(due|exam|test|quiz)\b|\bwhat day\b.*\bdue\b|\bdue (when|date)\b|\bwho('s| is| has)\b.*\b(done|finished)\b|\bhow many\b.*\b(done|finished)\b/i;
 function autoAnswer(card) {
   const v = ctx.view(), done = (card.done_by || []).map(id => v.members.find(m => m.id === id)).filter(Boolean);
   const doing = (card.doing || []).map(id => v.members.find(m => m.id === id)).filter(Boolean);
   return h('div.ch-auto', h('span.ch-app', { html: SPARK }),
-    h('div', h('small', 'SABAii ตอบจากการ์ด'), h('b', ctx.dueText(card.due_date, card.title).text + (card.due_date ? ' · ' + new Date(card.due_date + 'T00:00').toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }) : '')),
+    h('div', h('small', tr`SABAii ตอบจากการ์ด`), h('b', ctx.dueText(card.due_date, card.title).text + (card.due_date ? ' · ' + new Date(card.due_date + 'T00:00').toLocaleDateString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' }) : '')),
       h('span.ch-autorow', done.length ? h('span.ch-on', done.slice(0, 4).map(m => ctx.face(m, 20, false))) : '',
-        `เสร็จแล้ว ${card.done}/${v.members.length} คน` + (doing.length ? ' · ' + doing.map(m => m.me ? 'ฉัน' : m.name).join(' ') + ' กำลังทำ' : ''))));
+        tr`เสร็จแล้ว ${card.done}/${v.members.length} คน` + (doing.length ? ' · ' + doing.map(m => m.me ? tr`ฉัน` : m.name).join(isEn ? ', ' : ' ') + ' ' + trc('chat', 'กำลังทำ') : ''))));
 }
 const SPARK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c1 3.8 3.7 6.5 7.5 7.5-3.8 1-6.5 3.7-7.5 7.5-1-3.8-3.7-6.5-7.5-7.5 3.8-1 6.5-3.7 7.5-7.5z"/></svg>';
 function msgView(m, join, list = [], fresh = null) {
   const who = member(m.by), r = roleOf(who), mine = m.by === me();
   const atMe = !mine && ((m.mentions || []).includes(me()) || (m.reply && m.reply.by === me()));
   const bub = [], chosenBy = list.find(q => q.q && q.best === m.id);
-  if (m.q && !m.deleted) bub.push(h('span.ch-tag.q', m.best ? 'คำถาม · ได้คำตอบแล้ว' : 'คำถาม'));
-  if (chosenBy && !m.deleted) bub.push(h('span.ch-tag.best', `✓ ใช้ได้ · ${nameOf(chosenBy.by)}เลือก`));
+  if (m.q && !m.deleted) bub.push(h('span.ch-tag.q', m.best ? tr`คำถาม · ได้คำตอบแล้ว` : tr`คำถาม`));
+  if (chosenBy && !m.deleted) bub.push(h('span.ch-tag.best', tr`✓ ใช้ได้ · ${nameOf(chosenBy.by)}เลือก`));
   if (m.reply && !isBlocked(m.reply.by)) bub.push(h('button.ch-quote', { onclick: e => { e.stopPropagation(); jump(m.reply.id); } },
-    h('b', nameOf(m.reply.by)), h('span', m.reply.body ? m.reply.body : m.reply.photo ? 'รูป' : 'ข้อความถูกลบ')));
-  if (m.deleted) bub.push(h('p.ch-gone', 'ข้อความถูกลบ'));
+    h('b', nameOf(m.reply.by)), h('span', m.reply.body ? m.reply.body : m.reply.photo ? tr`รูป` : tr`ข้อความถูกลบ`)));
+  if (m.deleted) bub.push(h('p.ch-gone', tr`ข้อความถูกลบ`));
   else {
     if (m.photo) bub.push(picView(m));
     if (m.body) bub.push(h('p.ch-text', richText(m.body)));
   }
-  bub.push(h('small.ch-time', m.edited && !m.deleted ? 'แก้แล้ว · ' : '', hm(new Date(m.at))));
+  bub.push(h('small.ch-time', m.edited && !m.deleted ? tr`แก้แล้ว · ` : '', hm(new Date(m.at))));
   const stamp = h('small.ch-stamp', { 'aria-hidden': 'true' }, hm(new Date(m.at))); // 0.53.27 ปัดแชทไปทางซ้าย = เห็นเวลาของทุกข้อความ (แบบแอปแชท)
   let tapAt = 0, tapT = 0;
   const props = { 'data-id': m.id, title: hm(new Date(m.at)), style: fresh != null ? { '--in-d': -fresh + 'ms' } : null, onclick: e => {
@@ -518,29 +519,29 @@ function msgView(m, join, list = [], fresh = null) {
   hold(props, m);
   if (cardNow()) return xView(m, who, r, mine, atMe, bub, props, fresh, !!chosenBy && !m.deleted);
   return h('article.ch-msg' + (mine ? '.mine' : '') + (join ? '.join' : '') + (atMe ? '.atme' : '') + (m.pending ? '.pend' : '') + (m.q && !m.deleted ? '.isq' : '') + (chosenBy && !m.deleted ? '.isbest' : '') + (m.photo && !m.body && !m.reply ? '.onlypic' : '') + (emojiOnly(m) ? '.emo' : '') + (fresh != null ? '.in' : ''), props,
-    mine ? '' : h('button.ch-av' + (join ? '.j' : ''), { onclick: e => { e.stopPropagation(); toProfile(who.id); }, 'aria-label': 'ดูโปรไฟล์ ' + who.name, tabindex: join ? '-1' : null }, ctx.face(who, 28, false)), // 0.53.14 รูปทุกข้อความ แต่โชว์เฉพาะข้อความสุดท้ายของกลุ่ม (CSS)
+    mine ? '' : h('button.ch-av' + (join ? '.j' : ''), { onclick: e => { e.stopPropagation(); toProfile(who.id); }, 'aria-label': tr`ดูโปรไฟล์ ` + who.name, tabindex: join ? '-1' : null }, ctx.face(who, 28, false)), // 0.53.14 รูปทุกข้อความ แต่โชว์เฉพาะข้อความสุดท้ายของกลุ่ม (CSS)
     h('div.ch-main',
       mine || join ? '' : h('div.ch-head', h('b', { style: { color: `oklch(var(--name-l, .47) .13 ${hueOf(who.id)})` } }, who.name) /* 0.53.30 ชื่อเพื่อนสีเดียวกับรูป */, r !== 'member' ? h('span.ch-role', ctx.roles[r][0] ? icon(ctx.roles[r][0]) : '', ' ' + ctx.roles[r][1]) /* 0.53.68 [0] เป็นชื่อไอคอนแล้ว (เดิมพิมพ์ "edit คนจด") */ : ''),
       h('div.ch-bub', bub),
       (m.reactions || []).length ? h('div.ch-reacts', m.reactions.map(x =>
-        h('button.ch-rx' + (x.me ? '.me' : '') + (x.e === '❤️' ? '.love' : '') + rxState(m, x.e).cls, { 'data-e': x.e, style: rxState(m, x.e).style, 'aria-pressed': String(!!x.me), 'aria-label': `${x.e} ${x.n} คน`, onclick: e => { e.stopPropagation(); react(m, x.e, !x.me); } }, emj(x.e), x.n > 1 ? h('b', String(x.n)) : ''))) : '',
-      m.edited && !m.deleted ? h('small.ch-edited', 'แก้ไขแล้ว') : '',
-      m.pending ? (m.failed ? h('small.ch-pend.bad', 'ส่งไม่ได้ · แตะเพื่อลองใหม่') : h('small.ch-pend', 'กำลังส่ง', dots())) : ''),
+        h('button.ch-rx' + (x.me ? '.me' : '') + (x.e === '❤️' ? '.love' : '') + rxState(m, x.e).cls, { 'data-e': x.e, style: rxState(m, x.e).style, 'aria-pressed': String(!!x.me), 'aria-label': tr`${x.e} ${x.n} คน`, onclick: e => { e.stopPropagation(); react(m, x.e, !x.me); } }, emj(x.e), x.n > 1 ? h('b', String(x.n)) : ''))) : '',
+      m.edited && !m.deleted ? h('small.ch-edited', tr`แก้ไขแล้ว`) : '',
+      m.pending ? (m.failed ? h('small.ch-pend.bad', tr`ส่งไม่ได้ · แตะเพื่อลองใหม่`) : h('small.ch-pend', tr`กำลังส่ง`, dots())) : ''),
     stamp);
 }
 /** 0.55 คำตอบใต้โพสต์แบบ X: รูป · ชื่อ · เวลา ทุกแถว (ของฉันก็ชิดซ้าย) · ข้อความไม่อยู่ในฟอง · ปุ่ม ตอบ / ❤️ ใต้ข้อความ */
 function xView(m, who, r, mine, atMe, bub, props, fresh, best) {
   const love = (m.reactions || []).find(x => x.e === '❤️'), others = (m.reactions || []).filter(x => x.e !== '❤️');
   return h('article.ch-msg.chx' + (atMe ? '.atme' : '') + (m.pending ? '.pend' : '') + (m.q && !m.deleted ? '.isq' : '') + (best ? '.isbest' : '') + (fresh != null ? '.in' : ''), props,
-    canSee(who.id) ? h('button.ch-av', { type: 'button', 'aria-label': 'ดูโปรไฟล์ ' + who.name, onclick: e => { e.stopPropagation(); toProfile(who.id); } }, ctx.face(who, 36, false)) : h('span.ch-av', { 'aria-hidden': 'true' }, ctx.face(who, 36, false)),
+    canSee(who.id) ? h('button.ch-av', { type: 'button', 'aria-label': tr`ดูโปรไฟล์ ` + who.name, onclick: e => { e.stopPropagation(); toProfile(who.id); } }, ctx.face(who, 36, false)) : h('span.ch-av', { 'aria-hidden': 'true' }, ctx.face(who, 36, false)),
     h('div.ch-main',
-      h('div.ch-head', h('b', mine ? 'ฉัน' : who.name), r !== 'member' ? h('span.ch-role', ctx.roles[r][0] ? icon(ctx.roles[r][0]) : '', ' ' + ctx.roles[r][1]) : '', h('small', '· ' + ago(m.at))),
+      h('div.ch-head', h('b', mine ? tr`ฉัน` : who.name), r !== 'member' ? h('span.ch-role', ctx.roles[r][0] ? icon(ctx.roles[r][0]) : '', ' ' + ctx.roles[r][1]) : '', h('small', '· ' + ago(m.at))),
       h('div.ch-bub', bub.slice(0, -1)),
-      others.length ? h('div.ch-reacts', others.map(x => h('button.ch-rx' + (x.me ? '.me' : ''), { 'data-e': x.e, 'aria-pressed': String(!!x.me), 'aria-label': `${x.e} ${x.n} คน`, onclick: e => { e.stopPropagation(); react(m, x.e, !x.me); } }, emj(x.e), x.n > 1 ? h('b', String(x.n)) : ''))) : '',
-      m.pending ? (m.failed ? h('small.ch-pend.bad', 'ส่งไม่ได้ · แตะเพื่อลองใหม่') : h('small.ch-pend', 'กำลังส่ง', dots()))
+      others.length ? h('div.ch-reacts', others.map(x => h('button.ch-rx' + (x.me ? '.me' : ''), { 'data-e': x.e, 'aria-pressed': String(!!x.me), 'aria-label': tr`${x.e} ${x.n} คน`, onclick: e => { e.stopPropagation(); react(m, x.e, !x.me); } }, emj(x.e), x.n > 1 ? h('b', String(x.n)) : ''))) : '',
+      m.pending ? (m.failed ? h('small.ch-pend.bad', tr`ส่งไม่ได้ · แตะเพื่อลองใหม่`) : h('small.ch-pend', tr`กำลังส่ง`, dots()))
         : m.deleted ? '' : h('div.chx-acts',
-          h('button', { type: 'button', 'aria-label': `ตอบ ${who.name}`, onclick: e => { e.stopPropagation(); ch.reply = m; ch.ask = false; draw(); ch.el?.querySelector('#ch-in')?.focus(); } }, h('span', { html: BUBBLE }), 'ตอบ'),
-          h('button' + (love?.me ? '.on' : ''), { type: 'button', 'aria-pressed': String(!!love?.me), 'aria-label': `ถูกใจ${love ? ` ${love.n} คน` : ''}`, onclick: e => { e.stopPropagation(); if (!love?.me) { ch.liked = { id: m.id, t: Date.now() }; navigator.vibrate?.(8); } react(m, '❤️', !love?.me); } },
+          h('button', { type: 'button', 'aria-label': tr`ตอบ ${who.name}`, onclick: e => { e.stopPropagation(); ch.reply = m; ch.ask = false; draw(); ch.el?.querySelector('#ch-in')?.focus(); } }, h('span', { html: BUBBLE }), tr`ตอบ`),
+          h('button' + (love?.me ? '.on' : ''), { type: 'button', 'aria-pressed': String(!!love?.me), 'aria-label': tr`ถูกใจ${love ? tr` ${love.n} คน` : ''}`, onclick: e => { e.stopPropagation(); if (!love?.me) { ch.liked = { id: m.id, t: Date.now() }; navigator.vibrate?.(8); } react(m, '❤️', !love?.me); } },
             love?.me && ch.liked?.id === m.id && Date.now() - ch.liked.t < 900 ? h('span.liq', { style: { '--lq-d': ch.liked.t - Date.now() + 'ms' }, html: liquid() }) : h('span', { html: HEART }), love ? String(love.n) : ''))));
 }
 /** กดค้าง = เมนูข้อความ (มือถือ) */
@@ -663,8 +664,8 @@ function picSrc(path, full = false) {
   return pics.get(key);
 }
 function picView(m) {
-  const img = h('img', { alt: 'รูปจาก ' + nameOf(m.by), decoding: 'async' });
-  const box = h('button.ch-pic', { 'aria-label': 'ดูรูปเต็มจอ', onclick: async e => { e.stopPropagation(); try { viewPhoto(m.local || await picSrc(m.photo, true), 'รูปในแชท'); } catch { toast('เปิดรูปไม่ได้ ลองอีกครั้ง'); } } }, img);
+  const img = h('img', { alt: tr`รูปจาก ` + nameOf(m.by), decoding: 'async' });
+  const box = h('button.ch-pic', { 'aria-label': tr`ดูรูปเต็มจอ`, onclick: async e => { e.stopPropagation(); try { viewPhoto(m.local || await picSrc(m.photo, true), tr`รูปในแชท`); } catch { toast(tr`เปิดรูปไม่ได้ ลองอีกครั้ง`); } } }, img);
   if (m.local) img.src = m.local;
   else picSrc(m.photo).then(u => { img.src = u; }, () => box.classList.add('bad'));
   img.onload = () => { box.classList.add('ok'); if (ch.stick) { const l = ch.el?.querySelector('.ch-list'); if (l) l.scrollTop = l.scrollHeight; } };
@@ -672,7 +673,7 @@ function picView(m) {
 }
 function jump(id) {
   const el = ch.el?.querySelector(`.ch-msg[data-id="${CSS.escape(id)}"]`);
-  if (!el) return toast('ข้อความนี้เก่าไป เลื่อนขึ้นไปดูก่อนหน้า');
+  if (!el) return toast(tr`ข้อความนี้เก่าไป เลื่อนขึ้นไปดูก่อนหน้า`);
   el.scrollIntoView({ block: 'center', behavior: 'smooth' });
   el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1400);
 }
@@ -685,18 +686,18 @@ function drawTyping() {
   const tyAge = Date.now() - (ch.tyAt || 0);
   el.classList.toggle('in', ch.tyOn && tyAge < 400); el.style.setProperty('--ty-d', -tyAge + 'ms');
   put(el, who.length ? [h('span.ch-tyfaces', { 'aria-hidden': 'true' }, ids.slice(0, 3).map(id => ctx.face(member(id), 24, false))), h('span.ch-tybub', { 'aria-hidden': 'true' }, h('span.ch-dots', h('i'), h('i'), h('i'))),
-    h('span.ch-tyname', who.length > 2 ? `${who.length} คนกำลังพิมพ์…` : `${who.join(' กับ ')} กำลังพิมพ์…`)] : '');
+    h('span.ch-tyname', who.length > 2 ? tr`${who.length} คนกำลังพิมพ์…` : tr`${who.join(tr` กับ `)} กำลังพิมพ์…`)] : '');
 }
 
 /* ---------------------------------------------------------------- ช่องพิมพ์ */
 function composer(keep) {
   const c = curChan(), v = ctx.view();
   if (!c) return h('div.ch-compose.off');
-  if (v.room.muted_until) return h('div.ch-compose.off', h('p', 'ถูกปิดสิทธิ์โพสต์ชั่วคราว ยังอ่านและกดอีโมจิได้'));
-  if (!canPost(c)) return h('div.ch-compose.off', h('p', icon(POST[postOf(c)][0]), ` หัวข้อนี้ให้${postLabel(postOf(c))}พิมพ์ · คุณอ่านและกดตอบได้`));
-  const ta = keep || h('textarea', { id: 'ch-in', rows: 1, maxlength: 2000, enterkeyhint: 'send', 'aria-label': 'พิมพ์ข้อความ' });
+  if (v.room.muted_until) return h('div.ch-compose.off', h('p', tr`ถูกปิดสิทธิ์โพสต์ชั่วคราว ยังอ่านและกดอีโมจิได้`));
+  if (!canPost(c)) return h('div.ch-compose.off', h('p', icon(POST[postOf(c)][0]), tr` หัวข้อนี้ให้${postLabel(postOf(c))}พิมพ์ · คุณอ่านและกดตอบได้`));
+  const ta = keep || h('textarea', { id: 'ch-in', rows: 1, maxlength: 2000, enterkeyhint: 'send', 'aria-label': tr`พิมพ์ข้อความ` });
   const card = cardNow();
-  ta.placeholder = ch.edit ? 'แก้ข้อความ' : ch.ask ? 'ข้อไหน ติดตรงไหน…' : card ? 'ตอบกลับ…' : 'ข้อความ…';
+  ta.placeholder = ch.edit ? tr`แก้ข้อความ` : ch.ask ? tr`ข้อไหน ติดตรงไหน…` : card ? tr`ตอบกลับ…` : tr`ข้อความ…`;
   const pop = h('div.ch-mention', { hidden: true });
   const cnt = ta._cnt ||= counter(ta); // ช่องเดิมถูกใช้ต่อหลังวาดใหม่ → ใช้ตัวนับเดิม
   const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 132) + 'px'; cnt.paint(); };
@@ -711,20 +712,20 @@ function composer(keep) {
     if (e.key === 'Escape' && !pop.hidden) { e.stopPropagation(); pop.hidden = true; return; }
     if (e.key === 'Escape' && (ch.reply || ch.edit || ch.ask)) { e.stopPropagation(); ch.reply = ch.edit = null; ch.ask = false; if (ta.dataset.edit) ta.value = ''; delete ta.dataset.edit; draw(); }
   };
-  const sendBtn = h('button.ch-send', { id: 'ch-send', type: 'button', 'aria-label': ch.edit ? 'บันทึก' : 'ส่ง', html: ch.edit ? ic('check') : SEND, onclick: () => send(ta) });
+  const sendBtn = h('button.ch-send', { id: 'ch-send', type: 'button', 'aria-label': ch.edit ? tr`บันทึก` : trc('send', 'ส่ง'), html: ch.edit ? ic('check') : SEND, onclick: () => send(ta) });
   sendBtn.disabled = !ta.value.trim() && !ch.shot;
-  const bar = ch.edit ? h('div.ch-bar', h('span', h('b', 'กำลังแก้ข้อความ'), h('small', 'กด Esc หรือ ✕ เพื่อยกเลิก')), h('button', { 'aria-label': 'ยกเลิกแก้ไข', html: ic('close'), onclick: () => { ch.edit = null; ta.value = ''; delete ta.dataset.edit; draw(); } }))
-    : ch.ask ? h('div.ch-bar.ask', h('span', h('b', 'กำลังถาม'), h('small', 'เพื่อนจะเห็นเป็นคำถาม · ตอบแล้วเลือกคำตอบที่ใช้ได้')), h('button', { 'aria-label': 'ยกเลิกถาม', html: ic('close'), onclick: () => { ch.ask = false; if (/^ข้อ\s*$/.test(ta.value)) ta.value = ''; draw(); } }))
-    : ch.reply ? h('div.ch-bar', h('span', h('b', 'ตอบ ', h('em', nameOf(ch.reply.by))), h('small', ch.reply.body || 'รูป')), h('button', { 'aria-label': 'ยกเลิกตอบกลับ', html: ic('close'), onclick: () => { ch.reply = null; draw(); } }))
+  const bar = ch.edit ? h('div.ch-bar', h('span', h('b', tr`กำลังแก้ข้อความ`), h('small', tr`กด Esc หรือ ✕ เพื่อยกเลิก`)), h('button', { 'aria-label': tr`ยกเลิกแก้ไข`, html: ic('close'), onclick: () => { ch.edit = null; ta.value = ''; delete ta.dataset.edit; draw(); } }))
+    : ch.ask ? h('div.ch-bar.ask', h('span', h('b', tr`กำลังถาม`), h('small', tr`เพื่อนจะเห็นเป็นคำถาม · ตอบแล้วเลือกคำตอบที่ใช้ได้`)), h('button', { 'aria-label': tr`ยกเลิกถาม`, html: ic('close'), onclick: () => { ch.ask = false; if (/^(ข้อ|Question)\s*$/.test(ta.value)) ta.value = ''; draw(); } }))
+    : ch.reply ? h('div.ch-bar', h('span', h('b', trc('to', 'ตอบ') + ' ', h('em', nameOf(ch.reply.by))), h('small', ch.reply.body || tr`รูป`)), h('button', { 'aria-label': tr`ยกเลิกตอบกลับ`, html: ic('close'), onclick: () => { ch.reply = null; draw(); } }))
     : '';
-  const shot = ch.shot ? h('div.ch-shot', h('img', { src: ch.shot.url, alt: '' }), h('button', { 'aria-label': 'เอารูปออก', html: ic('close'), onclick: () => { ch.shot = null; draw(); } })) : '';
+  const shot = ch.shot ? h('div.ch-shot', h('img', { src: ch.shot.url, alt: '' }), h('button', { 'aria-label': tr`เอารูปออก`, html: ic('close'), onclick: () => { ch.shot = null; draw(); } })) : '';
   requestAnimationFrame(fit);
   const chips = card && !ch.edit && !ch.ask ? quickChips(card, ta) : '';
   return h('div.ch-compose', pop, chips, bar, shot, cnt,
     h('div.ch-inrow',
-      ch.edit ? '' : h('button.ch-plus', { type: 'button', 'aria-label': 'ส่งรูป', html: ic('img'), onclick: addPhoto }),
+      ch.edit ? '' : h('button.ch-plus', { type: 'button', 'aria-label': trc('act', 'ส่งรูป'), html: ic('img'), onclick: addPhoto }),
       ta, sendBtn,
-      ch.edit ? '' : h('button.ch-like', { type: 'button', 'aria-label': 'ส่งหัวใจ', html: HEART, onclick: () => { ta.value = '❤️'; send(ta); } })));
+      ch.edit ? '' : h('button.ch-like', { type: 'button', 'aria-label': tr`ส่งหัวใจ`, html: HEART, onclick: () => { ta.value = '❤️'; send(ta); } })));
 }
 function mentionPop(ta, pop) {
   const before = ta.value.slice(0, ta.selectionStart), m = before.match(/(^|\s)@([^\s@]*)$/);
@@ -741,17 +742,17 @@ function mentionPop(ta, pop) {
 async function addPhoto() {
   const file = await pickImage(); if (!file) return;
   try { const p = await prepareImage(file, { withThumbnail: true }); ch.shot = { blob: p.blob, small: p.thumbnail, url: p.url }; draw('bottom'); }
-  catch (e) { toast(e.message || 'เปิดรูปนี้ไม่ได้'); }
+  catch (e) { toast(e.message || tr`เปิดรูปนี้ไม่ได้`); }
 }
 /** ปุ่มถาม/ตอบสำเร็จรูปของการ์ดงาน — แตะเดียว */
 function quickChips(card, ta) {
   const chip = (label, cls, fn) => h('button.ch-chip' + cls, { type: 'button', onclick: fn }, label);
-  return h('div.ch-chips', { role: 'group', 'aria-label': 'ถามตอบเร็ว' },
-    chip('ถามข้อ…', '.y', () => { ch.ask = true; ch.reply = null; if (!ta.value.trim()) ta.value = 'ข้อ '; draw(); const t = ch.el?.querySelector('#ch-in'); t?.focus(); if (t) t.selectionStart = t.selectionEnd = t.value.length; }),
-    chip('ขอดูรูปหน่อย', '', () => quickSend('ใครมีรูปงานนี้ ขอดูหน่อย', true)),
-    chip('ส่งวันไหน?', '', () => quickSend('ส่งวันไหนนะ')),
-    chip('ใครว่างติว?', '', () => quickSend('ใครว่างติวงานนี้ด้วยกันบ้าง')),
-    card.status !== 'done' ? chip('เสร็จแล้ว', '.g', async () => { if (await ctx.setDone(card)) quickSend('ทำเสร็จแล้ว'); }) : '');
+  return h('div.ch-chips', { role: 'group', 'aria-label': tr`ถามตอบเร็ว` },
+    chip(tr`ถามข้อ…`, '.y', () => { ch.ask = true; ch.reply = null; if (!ta.value.trim()) ta.value = tr`ข้อ `; draw(); const t = ch.el?.querySelector('#ch-in'); t?.focus(); if (t) t.selectionStart = t.selectionEnd = t.value.length; }),
+    chip(tr`ขอดูรูปหน่อย`, '', () => quickSend(tr`ใครมีรูปงานนี้ ขอดูหน่อย`, true)),
+    chip(tr`ส่งวันไหน?`, '', () => quickSend(tr`ส่งวันไหนนะ`)),
+    chip(tr`ใครว่างติว?`, '', () => quickSend(tr`ใครว่างติวงานนี้ด้วยกันบ้าง`)),
+    card.status !== 'done' ? chip(tr`เสร็จแล้ว`, '.g', async () => { if (await ctx.setDone(card)) quickSend(tr`ทำเสร็จแล้ว`); }) : '');
 }
 function quickSend(text, q = false) {
   const msg = { id: 'tmp-' + Date.now().toString(36), by: me(), at: new Date().toISOString(), body: text, q, reactions: [], mentions: [], pending: true, chan: ch.cur };
@@ -763,7 +764,7 @@ async function send(ta) {
   if (ch.edit) {
     const m = ch.edit; if (!text && !m.photo) return;
     try { await cloud().rpc('room_chat_edit', { p_msg: m.id, p_body: text }); Object.assign(now(m), { body: text, edited: true }); cast(); }
-    catch (e) { return toast(e.offline ? 'ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง' : e.message || 'แก้ไม่สำเร็จ'); }
+    catch (e) { return toast(e.offline ? tr`ต่อเน็ตก่อนนะ แล้วลองอีกครั้ง` : e.message || tr`แก้ไม่สำเร็จ`); }
     ch.edit = null; ta.value = ''; delete ta.dataset.edit; draw(); return;
   }
   if (!text && !ch.shot) return;
@@ -790,7 +791,7 @@ async function deliver(msg) {
     const c = ch.chans?.find(x => x.id === msg.chan); if (c) c.last = { by: me(), body: msg.body, photo: !!photo, at: out?.at || msg.at };
   } catch (e) {
     msg.failed = true;
-    toast(e.offline ? 'ส่งไม่ได้ ต่อเน็ตก่อนนะ' : e.message || 'ส่งไม่สำเร็จ');
+    toast(e.offline ? tr`ส่งไม่ได้ ต่อเน็ตก่อนนะ` : e.message || tr`ส่งไม่สำเร็จ`);
     if (!e.offline && e.status && e.status < 500) { const list = ch.msgs.get(msg.chan) || []; ch.msgs.set(msg.chan, list.filter(x => x !== msg)); } // ถูกปฏิเสธ (ช่องล็อก/ปิดสิทธิ์) = ไม่ต้องค้าง
   }
   if (ch.open && msg.chan === ch.cur) draw();
@@ -820,16 +821,16 @@ function actions(m) {
   const run = fn => () => { closeMenu(); setTimeout(fn, 60); };
   const item = (label, icon, fn, cls = '') => h('button.ch-mi' + cls, { type: 'button', role: 'menuitem', onclick: run(fn) }, h('span', label), h('i', { html: icon === 'copy' ? COPY : ic(icon), 'aria-hidden': 'true' }));
   const items = [
-    openQ ? item('เลือกเป็นคำตอบ', 'check', () => best(openQ, m), '.good') : '',
-    myBest ? item('ยกเลิกคำตอบที่เลือก', 'reset', () => best(m, null)) : '',
-    item('ตอบกลับ', 'back', () => { ch.reply = m; ch.edit = null; draw(); ch.el?.querySelector('#ch-in')?.focus(); }),
-    m.body ? item('คัดลอก', 'copy', async () => { try { await navigator.clipboard.writeText(m.body); toast('คัดลอกแล้ว'); } catch { toast('คัดลอกไม่ได้'); } }) : '',
+    openQ ? item(tr`เลือกเป็นคำตอบ`, 'check', () => best(openQ, m), '.good') : '',
+    myBest ? item(tr`ยกเลิกคำตอบที่เลือก`, 'reset', () => best(m, null)) : '',
+    item(tr`ตอบกลับ`, 'back', () => { ch.reply = m; ch.edit = null; draw(); ch.el?.querySelector('#ch-in')?.focus(); }),
+    m.body ? item(tr`คัดลอก`, 'copy', async () => { try { await navigator.clipboard.writeText(m.body); toast(tr`คัดลอกแล้ว`); } catch { toast(tr`คัดลอกไม่ได้`); } }) : '',
     // 0.65 ข้อความที่เพื่อนบอกว่าครูสั่งอะไร → เปิดกล่องพิมพ์งานพร้อมข้อความนี้ · AI แยกงาน เติมวิชา วันส่ง รายละเอียดให้ (ออฟไลน์ = ตัวแกะในเครื่อง)
-    m.body?.trim().length >= 3 ? item('เพิ่มเป็นงาน', 'plus', async () => { const { addTask } = await import('./add.js'); addTask('text', m.body.trim(), { ai: true }); }) : '',
-    mine ? item('แก้ไข', 'edit', () => { ch.edit = m; ch.reply = null; draw(); const ta = ch.el?.querySelector('#ch-in'); if (ta) { ta.value = m.body || ''; ta.dataset.edit = '1'; ta.focus(); ta.oninput(); } }) : '',
-    mine || mod ? item(mine ? 'ยกเลิกการส่ง' : 'ลบข้อความ (ผู้ดูแล)', 'trash', () => remove(m), '.danger') : '',
-    !mine && m.by ? item('รายงาน', 'flag', () => reportSheet({ kind: 'message', id: m.id, who: { id: m.by, name: nameOf(m.by) }, onDone: r => { if (r?.hidden) loadMsgs(); } }), '.danger') : '',
-    !mine && m.by ? item(`บล็อก ${nameOf(m.by)}`, 'block', () => setBlock({ id: m.by, name: nameOf(m.by) }, true), '.danger') : '',
+    m.body?.trim().length >= 3 ? item(tr`เพิ่มเป็นงาน`, 'plus', async () => { const { addTask } = await import('./add.js'); addTask('text', m.body.trim(), { ai: true }); }) : '',
+    mine ? item(tr`แก้ไข`, 'edit', () => { ch.edit = m; ch.reply = null; draw(); const ta = ch.el?.querySelector('#ch-in'); if (ta) { ta.value = m.body || ''; ta.dataset.edit = '1'; ta.focus(); ta.oninput(); } }) : '',
+    mine || mod ? item(mine ? tr`ยกเลิกการส่ง` : tr`ลบข้อความ (ผู้ดูแล)`, 'trash', () => remove(m), '.danger') : '',
+    !mine && m.by ? item(tr`รายงาน`, 'flag', () => reportSheet({ kind: 'message', id: m.id, who: { id: m.by, name: nameOf(m.by) }, onDone: r => { if (r?.hidden) loadMsgs(); } }), '.danger') : '',
+    !mine && m.by ? item(tr`บล็อก ${nameOf(m.by)}`, 'block', () => setBlock({ id: m.by, name: nameOf(m.by) }, true), '.danger') : '',
   ].filter(Boolean);
   const pick = (e, btn) => {
     const from = btn?.querySelector('.emj')?.getBoundingClientRect(), had = (m.reactions || []).find(r => r.e === e)?.me;
@@ -838,15 +839,15 @@ function actions(m) {
     react(m, e, !had);
     if (!had) requestAnimationFrame(() => flyTo(m, e, from)); // รอแชทเลื่อนเข้าที่ก่อน (วาดใหม่แล้วเลื่อนลงล่างในเฟรมถัดไป) ค่อยวัดตำแหน่งเม็ด
   };
-  const bar = h('div.ch-mbar', { role: 'group', 'aria-label': 'ส่งอีโมจิ' }, QUICK.map(e => h('button', { type: 'button', 'aria-label': 'ส่ง ' + e, 'aria-pressed': String(!!(m.reactions || []).find(r => r.e === e && r.me)), onclick: ev => pick(e, ev.currentTarget) }, emj(e))));
-  const card = h('div.ch-mlist', { role: 'menu', 'aria-label': 'คำสั่งของข้อความ' }, h('small.ch-mtime', (m.edited ? 'แก้ไขแล้ว · ' : '') + dayLabel(new Date(m.at)) + ' ' + hm(new Date(m.at))), items);
+  const bar = h('div.ch-mbar', { role: 'group', 'aria-label': tr`ส่งอีโมจิ` }, QUICK.map(e => h('button', { type: 'button', 'aria-label': trc('send', 'ส่ง') + ' ' + e, 'aria-pressed': String(!!(m.reactions || []).find(r => r.e === e && r.me)), onclick: ev => pick(e, ev.currentTarget) }, emj(e))));
+  const card = h('div.ch-mlist', { role: 'menu', 'aria-label': tr`คำสั่งของข้อความ` }, h('small.ch-mtime', (m.edited ? tr`แก้ไขแล้ว · ` : '') + dayLabel(new Date(m.at)) + ' ' + hm(new Date(m.at))), items);
   // ฟองที่เลือก: สำเนาวางทับตำแหน่งเดิม (เลื่อนขึ้น/ลงถ้าแถบอีโมจิหรือรายการคำสั่งล้นจอ)
   const src = ch.el.querySelector(`.ch-msg[data-id="${CSS.escape(String(m.id))}"] .ch-bub`); if (!src) return;
   const r = src.getBoundingClientRect(), vh = innerHeight, vw = innerWidth;
   const ghost = src.cloneNode(true); ghost.classList.add('ch-ghost'); ghost.querySelectorAll('button, a').forEach(b => b.setAttribute('tabindex', '-1'));
   const gwrap = h('div.ch-gwrap'); gwrap.className = src.closest('.ch-msg').className + ' ch-gwrap'; gwrap.append(ghost); // สีฟองตามแบบข้อความเดิม (ของฉัน/ของเพื่อน/คำถาม)
   const wrap = h('div.ch-mwrap' + (mine ? '.mine' : ''), bar, gwrap, card);
-  menu = h('div.ch-menu', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'เมนูข้อความ', onclick: e => { if (e.target === menu || e.target === wrap) closeMenu(); } }, h('div.ch-mscrim', { 'aria-hidden': 'true' }), wrap);
+  menu = h('div.ch-menu', { role: 'dialog', 'aria-modal': 'true', 'aria-label': tr`เมนูข้อความ`, onclick: e => { if (e.target === menu || e.target === wrap) closeMenu(); } }, h('div.ch-mscrim', { 'aria-hidden': 'true' }), wrap);
   menu._from = document.activeElement;
   ch.el.append(menu);
   const barH = bar.offsetHeight + 10, cardH = card.offsetHeight + 10, gh = Math.min(r.height, vh * .42);
@@ -863,8 +864,8 @@ function actions(m) {
 }
 async function best(q, a) {
   const was = q.best; q.best = a?.id || null; draw();
-  try { await cloud().rpc('room_chat_best', { p_q: q.id, p_answer: a?.id || null }); cast(); toast(a ? 'เลือกคำตอบแล้ว อย่าลืมขอบคุณเพื่อนนะ' : 'ยกเลิกแล้ว'); loadChans(); }
-  catch (e) { q.best = was; draw(); toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'ทำไม่สำเร็จ'); }
+  try { await cloud().rpc('room_chat_best', { p_q: q.id, p_answer: a?.id || null }); cast(); toast(a ? tr`เลือกคำตอบแล้ว อย่าลืมขอบคุณเพื่อนนะ` : tr`ยกเลิกแล้ว`); loadChans(); }
+  catch (e) { q.best = was; draw(); toast(e.offline ? tr`ต่อเน็ตก่อนนะ` : e.message || tr`ทำไม่สำเร็จ`); }
 }
 async function react(m, e, on) {
   const list = m.reactions ||= [], x = list.find(r => r.e === e);
@@ -872,30 +873,30 @@ async function react(m, e, on) {
   else if (x) { x.n--; x.me = false; if (x.n <= 0) list.splice(list.indexOf(x), 1); }
   draw();
   try { await cloud().rpc('room_chat_react', { p_msg: m.id, p_emoji: e, p_on: on }); cast(); }
-  catch (err) { toast(err.offline ? 'ต่อเน็ตก่อนนะ' : err.message || 'ทำไม่สำเร็จ'); loadMsgs(); }
+  catch (err) { toast(err.offline ? tr`ต่อเน็ตก่อนนะ` : err.message || tr`ทำไม่สำเร็จ`); loadMsgs(); }
 }
 async function remove(m) {
-  if (!await confirmBox({ title: 'ลบข้อความนี้?', body: m.by === me() ? 'ทุกคนในห้องจะเห็นว่า "ข้อความถูกลบ"' : `ลบข้อความของ ${nameOf(m.by)} · ทุกคนจะเห็นว่า "ข้อความถูกลบ"`, ok: 'ลบ', danger: true })) return;
-  try { await cloud().rpc('room_chat_delete', { p_msg: m.id }); Object.assign(now(m), { deleted: true, body: null, photo: null, reactions: [] }); cast(); draw(); toast('ลบแล้ว'); }
-  catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'ลบไม่สำเร็จ'); }
+  if (!await confirmBox({ title: tr`ลบข้อความนี้?`, body: m.by === me() ? tr`ทุกคนในห้องจะเห็นว่า "ข้อความถูกลบ"` : tr`ลบข้อความของ ${nameOf(m.by)} · ทุกคนจะเห็นว่า "ข้อความถูกลบ"`, ok: tr`ลบ`, danger: true })) return;
+  try { await cloud().rpc('room_chat_delete', { p_msg: m.id }); Object.assign(now(m), { deleted: true, body: null, photo: null, reactions: [] }); cast(); draw(); toast(tr`ลบแล้ว`); }
+  catch (e) { toast(e.offline ? tr`ต่อเน็ตก่อนนะ` : e.message || tr`ลบไม่สำเร็จ`); }
 }
 
 /* ---------------------------------------------------------------- หัวข้อคุย (ช่อง) */
 function chanEdit(c) {
-  const inp = h('input.field', { id: 'ch-cname', maxlength: 24, value: c?.name || '', 'aria-label': 'ชื่อหัวข้อ', autocomplete: 'off' });
-  const clean = v => v.replace(/^#+/, '').trim(), nameOk = inlineCheck(inp, v => clean(v) ? '' : 'ตั้งชื่อหัวข้อก่อน');
+  const inp = h('input.field', { id: 'ch-cname', maxlength: 24, value: trText(c?.name || ''), 'aria-label': tr`ชื่อหัวข้อ`, autocomplete: 'off' });
+  const clean = v => v.replace(/^#+/, '').trim(), nameOk = inlineCheck(inp, v => clean(v) ? '' : tr`ตั้งชื่อหัวข้อก่อน`);
   // 0.42 ใครพิมพ์ได้ (แทนติ๊ก "หัวข้อประกาศ") · ผู้ดูแลเลือก "หัวห้องเท่านั้น" ไม่ได้
   let who = postOf(c);
   const head = ctx.myRole() === 'head', fixed = !head && who === 'head';
   const opts = Object.keys(POST).filter(k => head || k !== 'head');
   const tip = h('small.ch-whotip');
-  const tipOf = k => k === 'all' ? 'ทุกคนในห้องพิมพ์ได้' : `${postLabel(k)}พิมพ์ได้ · คนอื่นอ่านและกดอีโมจิได้ (เหมาะกับหัวข้อประกาศ)`;
-  const seg = h('div.ch-who', { role: 'radiogroup', 'aria-label': 'ใครพิมพ์ในหัวข้อนี้ได้' }, opts.map(k => h('button', { type: 'button', role: 'radio', 'data-who': k, 'aria-checked': String(k === who), disabled: fixed,
+  const tipOf = k => k === 'all' ? tr`ทุกคนในห้องพิมพ์ได้` : tr`${postLabel(k)}พิมพ์ได้ · คนอื่นอ่านและกดอีโมจิได้ (เหมาะกับหัวข้อประกาศ)`;
+  const seg = h('div.ch-who', { role: 'radiogroup', 'aria-label': tr`ใครพิมพ์ในหัวข้อนี้ได้` }, opts.map(k => h('button', { type: 'button', role: 'radio', 'data-who': k, 'aria-checked': String(k === who), disabled: fixed,
     onclick: e => { who = k; seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b === e.currentTarget))); tip.textContent = tipOf(k); } },
     h('span', { html: ic(POST[k][0]) }), postLabel(k))));
-  tip.textContent = fixed ? `${roleWord('head')}ตั้งไว้ · แก้ได้เฉพาะ${roleWord('head')}` : tipOf(who);
+  tip.textContent = fixed ? tr`${roleWord('head')}ตั้งไว้ · แก้ได้เฉพาะ${roleWord('head')}` : tipOf(who);
   const go = async () => {
-    const name = clean(inp.value); if (!nameOk.ok()) return;
+    let name = clean(inp.value); if (!nameOk.ok()) return; if (c && name === trText(c.name)) name = c.name; // ชื่อที่ไม่ได้แก้ = เก็บตามเดิม (โหมดอังกฤษโชว์คำแปล)
     try {
       let id = c?.id;
       await whileBusy(async () => { // 0.53.69 ปุ่มบันทึกหมุน/กดซ้ำไม่ได้ระหว่างรอ (2–3 คำสั่งต่อกัน)
@@ -903,20 +904,20 @@ function chanEdit(c) {
         else { id = await cloud().rpc('room_channel_add', { p_room: ch.room, p_name: name, p_locked: false }); if (id) ch.cur = id; }
         if (id && !fixed && who !== (c ? postOf(c) : 'all')) await cloud().rpc('room_channel_post_role', { p_channel: id, p_role: who });
       });
-      closeModal(); toast(c ? 'แก้หัวข้อแล้ว' : `เพิ่มหัวข้อ ${name} แล้ว`); cast(); await loadChans(); if (!c) enter(ch.cur); else draw();
-    } catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'ทำไม่สำเร็จ'); }
+      closeModal(); toast(c ? tr`แก้หัวข้อแล้ว` : tr`เพิ่มหัวข้อ ${name} แล้ว`); cast(); await loadChans(); if (!c) enter(ch.cur); else draw();
+    } catch (e) { toast(e.offline ? tr`ต่อเน็ตก่อนนะ` : e.message || tr`ทำไม่สำเร็จ`); }
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  openModal({ title: c ? `แก้หัวข้อ ${c.name}` : 'เพิ่มหัวข้อคุย', body: h('div.ch-cform',
-    h('div', floatLabel(inp, 'ชื่อหัวข้อ'), nameOk.err, counter(inp)),
-    h('div.ch-whobox', h('p.rm-grp', 'ใครพิมพ์ในหัวข้อนี้ได้'), seg, tip),
+  openModal({ title: c ? tr`แก้หัวข้อ ${trText(c.name)}` : tr`เพิ่มหัวข้อคุย`, body: h('div.ch-cform',
+    h('div', floatLabel(inp, tr`ชื่อหัวข้อ`), nameOk.err, counter(inp)),
+    h('div.ch-whobox', h('p.rm-grp', tr`ใครพิมพ์ในหัวข้อนี้ได้`), seg, tip),
     c ? h('button.linkbtn.danger', { onclick: async () => {
       closeModal();
-      if (!await confirmBox({ title: `ลบหัวข้อ ${c.name}?`, body: 'ข้อความทั้งหมดในหัวข้อนี้จะหายไปด้วย', ok: 'ลบหัวข้อ', danger: true })) return;
-      try { await cloud().rpc('room_channel_delete', { p_channel: c.id }); toast('ลบหัวข้อแล้ว'); cast(); if (ch.cur === c.id) ch.cur = null; await loadChans(); if (ch.cur) enter(ch.cur); }
-      catch (e) { toast(e.offline ? 'ต่อเน็ตก่อนนะ' : e.message || 'ลบไม่สำเร็จ'); }
-    } }, 'ลบหัวข้อนี้') : ''),
-    foot: h('button.btn.primary', { id: 'ch-cgo', onclick: go }, c ? 'บันทึก' : 'เพิ่มหัวข้อ') });
+      if (!await confirmBox({ title: tr`ลบหัวข้อ ${trText(c.name)}?`, body: tr`ข้อความทั้งหมดในหัวข้อนี้จะหายไปด้วย`, ok: tr`ลบหัวข้อ`, danger: true })) return;
+      try { await cloud().rpc('room_channel_delete', { p_channel: c.id }); toast(tr`ลบหัวข้อแล้ว`); cast(); if (ch.cur === c.id) ch.cur = null; await loadChans(); if (ch.cur) enter(ch.cur); }
+      catch (e) { toast(e.offline ? tr`ต่อเน็ตก่อนนะ` : e.message || tr`ลบไม่สำเร็จ`); }
+    } }, tr`ลบหัวข้อนี้`) : ''),
+    foot: h('button.btn.primary', { id: 'ch-cgo', onclick: go }, c ? tr`บันทึก` : tr`เพิ่มหัวข้อ`) });
   setTimeout(() => inp.focus(), 300);
 }
 export const chatOpen = () => ch.open;

@@ -4,7 +4,8 @@
 //   3 งานตัวอย่าง           → store.addSamples()   (ติดป้าย "ตัวอย่าง" ลบได้ทีเดียว)
 // ข้ามได้ทุกเมื่อ (ค่าเดิมไม่เปลี่ยน) · ทำใหม่ได้จากหน้าฉัน
 // 0.22.6: เอาข้อ "ครูสั่งงานยังไง?" ออก (เจ้าของ: ไม่ต้องมี) — โหมดปุ่มพูดเริ่มที่ "ฉันพูดเอง" เปลี่ยนได้ที่หน้าฉัน/หน้าฟัง
-import { h, ic, toast } from '../ui/kit.js';
+import { tr } from '../i18n.js';
+import { h, ic, toast, subjText } from '../ui/kit.js';
 import { app, S } from './shared.js';
 
 export const needsOnboarding = () => !S().prefs.onboarded;
@@ -31,11 +32,11 @@ function welcomeHero() {
       h('figcaption', h('b', title), h('small', h('span.obf-s', { style: { '--c': c } }, subj), ' · ', h('span' + (red ? '.red' : ''), due))))));
   // แถวบน (o1 o2 o3) อยู่เหนือแถวล่าง → ป้ายใต้รูปทุกใบไม่โดนการ์ดอื่นทับ · ทุกใบอยู่ในจอ
   const hero = h('div.ob-hero', { 'aria-hidden': 'true' },
-    card('o1', 1.1, 0, P + 'board.jpg', '#7C4DFF', 'ฟิสิกส์', 'แบบฝึกหัด 4.3', 'ส่งศุกร์'),
-    card('o2', .8, 1, P + 'chalk.jpg', '#1769D2', 'คณิต', 'สอบย่อยบท 4', 'ส่งวันนี้', true),
-    card('o3', 1.4, 2, 'assets/landing/note-photo.jpg', '#F08A24', 'วิทย์', 'Mind map', 'อีก 3 วัน'),
-    card('o4', .9, 3, P + 'notes.jpg', '#14A06A', 'ชีวะ', 'สรุปบทที่ 2', 'พรุ่งนี้'),
-    card('o5', 1.25, 4, P + 'sticky.jpg', '#E0457B', 'อังกฤษ', 'ศัพท์ Unit 5', '20 คำ'));
+    card('o1', 1.1, 0, P + 'board.jpg', '#7C4DFF', tr`ฟิสิกส์`, tr`แบบฝึกหัด 4.3`, tr`ส่งศุกร์`),
+    card('o2', .8, 1, P + 'chalk.jpg', '#1769D2', tr`คณิต`, tr`สอบย่อยบท 4`, tr`ส่งวันนี้`, true),
+    card('o3', 1.4, 2, 'assets/landing/note-photo.jpg', '#F08A24', tr`วิทย์`, 'Mind map', tr`อีก 3 วัน`),
+    card('o4', .9, 3, P + 'notes.jpg', '#14A06A', tr`ชีวะ`, tr`สรุปบทที่ 2`, tr`พรุ่งนี้`),
+    card('o5', 1.25, 4, P + 'sticky.jpg', '#E0457B', tr`อังกฤษ`, tr`ศัพท์ Unit 5`, tr`20 คำ`));
   if (matchMedia('(pointer: fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const items = [...hero.querySelectorAll('.obf')];
     let raf = 0, tx = 0, ty = 0, x = 0, y = 0;
@@ -49,7 +50,7 @@ function welcomeHero() {
 
 /** คำที่เปลี่ยนในหัวเรื่อง (เหมือนหน้าแนะนำ): คำเดิมเบลอหดเป็นจุดสามจุด → จุดขยายเป็นคำใหม่ · หยุดเองเมื่อออกจากหน้านี้ */
 function morphWord() {
-  const W = [['การบ้าน', '#0A6CF1', '#7C4DFF'], ['สอบย่อย', '#E2453A', '#FF8A3D'], ['รายงาน', '#0E9F6E', '#0A6CF1'], ['ใบงาน', '#D9741A', '#E0457B']];
+  const W = [[tr`การบ้าน`, '#0A6CF1', '#7C4DFF'], [tr`สอบย่อย`, '#E2453A', '#FF8A3D'], [tr`รายงาน`, '#0E9F6E', '#0A6CF1'], [tr`ใบงาน`, '#D9741A', '#E0457B']];
   const mw = h('span.mw', W[0][0]), meas = h('span.mmeas', { 'aria-hidden': 'true' });
   const el = h('span.morph', mw, h('span.mdots', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), meas);
   let i = 0;
@@ -81,11 +82,11 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
   let step = redo ? start : 0, back = 1; // มาจากหน้าแนะนำ = เห็นภาพรวมแล้ว เริ่มที่ข้อ 1 เลย
 
   const prog = h('div.ob-prog', { 'aria-hidden': 'true' }, Array.from({ length: QUESTIONS }, () => h('i')));
-  const backBtn = h('button.ob-back', { 'aria-label': 'ย้อนกลับ', html: ic('back'), onclick: () => go(step - 1) });
-  const skipBtn = h('button.ob-skip', { id: 'ob-skip', onclick: skip }, 'ข้าม');
+  const backBtn = h('button.ob-back', { 'aria-label': tr`ย้อนกลับ`, html: ic('back'), onclick: () => go(step - 1) });
+  const skipBtn = h('button.ob-skip', { id: 'ob-skip', onclick: skip }, tr`ข้าม`);
   const body = h('div.ob-body');
   const next = h('button.cta.ob-next', { id: 'ob-next', onclick: () => onNext() });
-  root = h('div.ob', { id: 'onboard', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'ตั้งค่าก่อนเริ่มใช้ SABAii' },
+  root = h('div.ob', { id: 'onboard', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr`ตั้งค่าก่อนเริ่มใช้ SABAii` },
     h('div.ob-top', backBtn, prog, skipBtn), body, h('div.ob-foot', next));
   document.body.append(root);
   document.body.classList.add('ob-open');
@@ -106,7 +107,7 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
   /** 0.41.3 มาจากลิงก์ชวนเข้าห้อง (main.js เก็บรหัสไว้) → จบแบบสอบถามแล้วไปหน้าห้อง ไม่ใช่หน้าหลัก */
   const joining = () => { try { return !!localStorage.getItem('sabaii-join'); } catch { return false; } };
   // 0.50 ไม่ถามแจ้งเตือนตอนจบแบบสอบถามแล้ว — ถามหลังบันทึกงานแรกที่มีวันส่ง (add.js)
-  const ready = () => toast('พร้อมแล้ว จดงานแรกได้เลย', { label: 'ดูวิธีใช้', run: () => import('./tour.js').then(m => m.startTour()).catch(() => {}) });
+  const ready = () => toast(tr`พร้อมแล้ว จดงานแรกได้เลย`, { label: tr`ดูวิธีใช้`, run: () => import('./tour.js').then(m => m.startTour()).catch(() => {}) });
   async function skip() {
     if (!redo) await app.store.setPref('onboarded', true);
     close();
@@ -122,15 +123,15 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
       if (ans.samples === true && !has) await st.addSamples(); else if (ans.samples === false && has) await st.removeSamples(); // ไม่ได้ถาม (ครั้งแรก) = ไม่แตะ
       await st.setPref('onboarded_at', new Date().toISOString(), false);
       await st.setPref('onboarded', true);
-    } catch (e) { next.disabled = false; toast(e?.message ? `บันทึกไม่สำเร็จ · ${e.message}` : 'บันทึกไม่สำเร็จ ลองกดอีกครั้งนะ'); return; } // 0.53.68 เดิมล้ม = ปุ่มถัดไปค้างกดไม่ได้
+    } catch (e) { next.disabled = false; toast(e?.message ? tr`บันทึกไม่สำเร็จ · ${e.message}` : tr`บันทึกไม่สำเร็จ ลองกดอีกครั้งนะ`); return; } // 0.53.68 เดิมล้ม = ปุ่มถัดไปค้างกดไม่ได้
     const toRoom = !redo && joining();
     location.hash = toRoom ? '#/room' : '#/home';
     close();
     // 0.41.3 กำลังเข้าห้องที่เพื่อนชวน = ไม่สอนใช้งานทับกล่องเข้าห้อง (ดูทีหลังได้ที่หน้าฉัน)
-    if (toRoom) { toast(ans.name.trim() ? `ยินดีต้อนรับ ${ans.name.trim()}` : 'พร้อมแล้ว'); return; } // ถามแจ้งเตือนรอบเปิดแอปครั้งหน้า (ไม่ทับกล่องเข้าห้อง)
+    if (toRoom) { toast(ans.name.trim() ? tr`ยินดีต้อนรับ ${ans.name.trim()}` : tr`พร้อมแล้ว`); return; } // ถามแจ้งเตือนรอบเปิดแอปครั้งหน้า (ไม่ทับกล่องเข้าห้อง)
     // 0.50 ครั้งแรก = เข้าหน้าแรกพร้อมจดเลย ไม่เปิดทัวร์ทับ (ทัวร์เปิดจากปุ่ม "ดูวิธีใช้" ในข้อความลอย หรือหน้าฉัน)
     if (!redo) ready();
-    else toast(ans.name.trim() ? `ยินดีต้อนรับ ${ans.name.trim()}` : 'พร้อมแล้ว');
+    else toast(ans.name.trim() ? tr`ยินดีต้อนรับ ${ans.name.trim()}` : tr`พร้อมแล้ว`);
   }
 
   // หัวข้อ: คำถามสั้นบรรทัดเดียว คำโผล่ทีละคำ (เบลอ → ชัด) · ไม่มีคำอธิบายรอง
@@ -160,18 +161,18 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
 
     if (name === 'welcome') {
       view.append(welcomeHero(),
-        head(redo ? 'ตั้งค่า SABAii ใหม่' : ['จดงานครบ', h('br'), h('span.ob-ln', 'ไม่ให้', morphWord(), 'หลุด')]));
-      next.textContent = redo ? 'เริ่ม' : 'เริ่มเลย';
+        head(redo ? tr`ตั้งค่า SABAii ใหม่` : [tr`จดงานครบ`, h('br'), h('span.ob-ln', tr`ไม่ให้`, morphWord(), tr`หลุด`)]));
+      next.textContent = redo ? tr`เริ่ม` : tr`เริ่มเลย`;
     }
 
     // 1 · ชื่อ: พิมพ์ลงในประโยคทักทายตัวใหญ่ วงกลมตัวอักษรแรกเปลี่ยนตาม
     if (name === 'name') {
       const av = h('span.ob-av');
-      const inp = h('input.ob-input', { id: 'ob-name', value: ans.name, maxlength: 40, placeholder: 'ชื่อเล่น', autocomplete: 'nickname', 'aria-label': 'ชื่อเล่น', enterkeyhint: 'next',
+      const inp = h('input.ob-input', { id: 'ob-name', value: ans.name, maxlength: 40, placeholder: tr`ชื่อเล่น`, autocomplete: 'nickname', 'aria-label': tr`ชื่อเล่น`, enterkeyhint: 'next',
         oninput: e => { ans.name = e.target.value; paint(); }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); onNext(); } } });
-      const paint = () => { const g = grapheme(ans.name); av.textContent = g; av.classList.toggle('on', !!g); next.textContent = ans.name.trim() ? 'ต่อไป' : 'ข้ามข้อนี้'; };
-      stage.append(h('div.ob-hello', av, h('span.ob-hi', 'สวัสดี'), h('label.ob-namebox', inp)));
-      view.append(head('เรียกคุณว่าอะไรดี?'), stage);
+      const paint = () => { const g = grapheme(ans.name); av.textContent = g; av.classList.toggle('on', !!g); next.textContent = ans.name.trim() ? tr`ต่อไป` : tr`ข้ามข้อนี้`; };
+      stage.append(h('div.ob-hello', av, h('span.ob-hi', tr`สวัสดี`), h('label.ob-namebox', inp)));
+      view.append(head(tr`เรียกคุณว่าอะไรดี?`), stage);
       paint();
       setTimeout(() => inp.focus({ preventScroll: true }), 420);
     }
@@ -179,20 +180,20 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     // 2 · วิชา: ไทล์สีของแต่ละวิชา แตะเลือก/เอาออก · ไทล์สุดท้ายเพิ่มวิชาเอง
     if (name === 'subjects') {
       const grid = h('div.ob-tiles');
-      const add = h('input.ob-addin', { id: 'ob-newsubj', placeholder: 'ชื่อวิชา', maxlength: 40, 'aria-label': 'เพิ่มวิชาอื่น', enterkeyhint: 'done',
+      const add = h('input.ob-addin', { id: 'ob-newsubj', placeholder: tr`ชื่อวิชา`, maxlength: 40, 'aria-label': tr`เพิ่มวิชาอื่น`, enterkeyhint: 'done',
         onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); addSubj(); } }, onblur: () => { if (!add.value.trim()) addTile.classList.remove('typing'); } });
-      const addTile = h('div.ob-tile.add', h('button.ob-addbtn', { type: 'button', 'aria-label': 'เพิ่มวิชาอื่น', html: ic('plus') + '<span>วิชาอื่น</span>',
+      const addTile = h('div.ob-tile.add', h('button.ob-addbtn', { type: 'button', 'aria-label': tr`เพิ่มวิชาอื่น`, html: ic('plus') + tr`<span>วิชาอื่น</span>`,
         onclick: () => { addTile.classList.add('typing'); add.focus(); } }), add);
       const addSubj = async () => { const v = add.value.trim(); if (!v) return; const sj = await app.store.ensureSubject(v); ans.subj.add(sj.id); add.value = ''; paint(); };
       const paint = () => {
         const list = [...S().subjects].sort((a, b) => a.order - b.order);
         grid.replaceChildren(...list.map((sj, k) => h('button.ob-chip.ob-tile', { 'aria-pressed': String(ans.subj.has(sj.id)), style: { '--c': sj.color, '--k': k },
-          onclick: () => { ans.subj.has(sj.id) ? ans.subj.delete(sj.id) : ans.subj.add(sj.id); paint(); } }, h('i', { html: ic('check') }), h('span', sj.name))), addTile);
+          onclick: () => { ans.subj.has(sj.id) ? ans.subj.delete(sj.id) : ans.subj.add(sj.id); paint(); } }, h('i', { html: ic('check') }), h('span', subjText(sj.name)))), addTile);
         next.disabled = ans.subj.size === 0;
-        next.textContent = ans.subj.size ? `${last ? 'เริ่มจดงาน' : 'ต่อไป'} · ${ans.subj.size} วิชา` : 'เลือกอย่างน้อย 1 วิชา';
+        next.textContent = ans.subj.size ? tr`${last ? tr`เริ่มจดงาน` : tr`ต่อไป`} · ${ans.subj.size} วิชา` : tr`เลือกอย่างน้อย 1 วิชา`;
       };
       stage.append(grid);
-      view.append(head('เรียนวิชาอะไรบ้าง?'), stage);
+      view.append(head(tr`เรียนวิชาอะไรบ้าง?`), stage);
       paint();
     }
 
@@ -203,15 +204,15 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
       const paint = () => box.replaceChildren(
         h('button.ob-opt.ob-big', { 'aria-pressed': String(ans.samples === true), onclick: () => { ans.samples = true; paint(); next.disabled = false; } },
           h('span.ob-art.stack', row('#7C4DFF', '70%'), row('#F08A24', '52%'), row('#1769D2', '62%')),
-          h('span.ob-ot', h('b', had ? 'เก็บงานตัวอย่างไว้' : 'ใส่งานตัวอย่าง')), tick()),
+          h('span.ob-ot', h('b', had ? tr`เก็บงานตัวอย่างไว้` : tr`ใส่งานตัวอย่าง`)), tick()),
         h('button.ob-opt.ob-big', { 'aria-pressed': String(ans.samples === false), onclick: () => { ans.samples = false; paint(); next.disabled = false; } },
           h('span.ob-art.empty', { html: ic('plus') }),
-          h('span.ob-ot', h('b', had ? 'ลบงานตัวอย่าง' : 'เริ่มจากว่าง')), tick()));
+          h('span.ob-ot', h('b', had ? tr`ลบงานตัวอย่าง` : tr`เริ่มจากว่าง`)), tick()));
       paint();
       next.disabled = ans.samples == null;
       stage.append(box);
-      view.append(head('ลองกับงานตัวอย่างก่อนไหม?'), stage);
-      next.textContent = 'ต่อไป';
+      view.append(head(tr`ลองกับงานตัวอย่างก่อนไหม?`), stage);
+      next.textContent = tr`ต่อไป`;
     }
 
     // เสร็จ: ภาพจอหน้าโน้ต (ภาพเต็มจอ) + ชิปวิชาลอยรอบ ๆ
@@ -219,10 +220,10 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
       const subs = [...S().subjects].filter(x => ans.subj.has(x.id)).sort((a, b) => a.order - b.order);
       const pos = [[8, 'l'], [4, 'r'], [40, 'l'], [36, 'r'], [72, 'l'], [68, 'r']];
       stage.append(h('div.ob-final',
-      h('span.ob-phone', h('img', { src: 'assets/onboard/note-page.jpg', alt: 'หน้าโน้ตงาน', width: 440, height: 951, decoding: 'async' })),
-        ...subs.slice(0, 6).map((sj, k) => h('span.ob-fchip.' + pos[k][1], { style: { '--c': sj.color, '--y': pos[k][0] + '%', '--k': k } }, h('i'), sj.name.replace(/^ภาษา/, '')))));
-      view.append(head(ans.name.trim() ? `พร้อมแล้ว ${ans.name.trim()}!` : 'พร้อมแล้ว!'), stage);
-      next.textContent = 'เข้าแอป';
+      h('span.ob-phone', h('img', { src: 'assets/onboard/note-page.jpg', alt: tr`หน้าโน้ตงาน`, width: 440, height: 951, decoding: 'async' })),
+        ...subs.slice(0, 6).map((sj, k) => h('span.ob-fchip.' + pos[k][1], { style: { '--c': sj.color, '--y': pos[k][0] + '%', '--k': k } }, h('i'), subjText(sj.name).replace(/^ภาษา/, '')))));
+      view.append(head(ans.name.trim() ? tr`พร้อมแล้ว ${ans.name.trim()}!` : tr`พร้อมแล้ว!`), stage);
+      next.textContent = tr`เข้าแอป`;
       onNext = finish;
     }
 

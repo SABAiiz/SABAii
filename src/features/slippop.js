@@ -2,6 +2,7 @@
 // 0.99.61 รูปของเราตั้งขึ้นจากสมุดเอง ไม่มีกรอบ มุมโค้งต่อเนื่องแบบ iPhone · รายละเอียดชิดซ้ายใต้สมุด (เจ้าของตีตก: กรอบขาว · กระดาษยาวไหลลงมา · กองข้อความจัดกลาง)
 //   สมุด 3 มิติเรนเดอร์ไว้ก่อนเป็นชั้น ๆ (scripts/card3d/) พื้นกับปกย้อมตามสีการ์ด
 //   ชั้น: floor = แสงเงาบนพื้น (multiply) · cover = ปก+หัวปฏิทิน (ย้อมสี) · paper = กระดาษ ดินสอ · cal = ปฏิทิน · occ = หน้าสมุดที่บังโคนรูป · p0 p1 p2 = เงาของรูปแนวนอน จัตุรัส แนวตั้ง
+import { tr } from '../i18n.js';
 import { ic, subjLogo } from '../ui/kit.js';
 import { W, glue, coverOf, wrapWords, wordsOf, noteLines, mix } from '../domain/slip.js';
 import { box, balance, paintIcon, who, sign, attachOn } from './slipdraw.js';
@@ -50,7 +51,7 @@ export function pop(c, m, img) {
   const put = (t, w, big, small, max, lh, gap, a = 1) => { let z = big; const full = () => wrapWords(glue(t), wide, s => size(s, F(w, z)), max); while (z > small && (full().cut || wordsOf(t).some(q => size(q, F(w, z)) > wide))) z -= 2; y += rows.length ? gap : 0; for (const l of balance(glue(t), wide, s => size(s, F(w, z)), max)) { y += z * lh; rows.push([l, F(w, z), y - z * (lh - 1) * .5 - z * .16, a]); } };
   put(m.head, 700, 164, 76, 2, 1.16, 0); if (img || !m.parts) put(m.when || m.due.day, 600, 66, 50, 2, 1.3, 8);
   if (m.at) put(m.at, 500, 50, 42, 2, 1.32, 2, .92); if (m.detail && !m.text) put(m.detail, 400, 50, 42, 3, 1.32, 2, .92);
-  const by = who(m), oy = Math.round(y + 54 - top), foot = oy + FOOT, note = [], info = m.text ? details(m, size, wide, Math.min(wide, 124 + Math.max(size(by, F(600, 42)), size('SABAii แอปจดการบ้าน  sabaii.app', F(400, 34))))) : null, axis = info ? P + info.x : 0, iy = foot + 40; y = info ? iy + info.h : foot;
+  const by = who(m), oy = Math.round(y + 54 - top), foot = oy + FOOT, note = [], info = m.text ? details(m, size, wide, Math.min(wide, 124 + Math.max(size(by, F(600, 42)), size(tr`SABAii แอปจดการบ้าน  sabaii.app`, F(400, 34))))) : null, axis = info ? P + info.x : 0, iy = foot + 40; y = info ? iy + info.h : foot;
   y += m.msg ? 74 : info ? 58 : 40; if (m.msg) for (const l of (info ? wrapWords(glue(m.msg), W - 40 - axis, s => size(s, F(500, 46)), 6).lines : balance(glue(m.msg), wide, s => size(s, F(500, 46)), 6))) { y += 60; note.push([l, y - 14]); }
   const endY = y + (by ? 130 : 84), more = attachOn(m, endY + 60), H = Math.round(m.pics.length ? more.y + 20 : endY + 56), R = Math.min(pw, ph) * .135;
   /** รูปของเรา: ไม่มีกรอบ · ไม่มีรูป = วันตัวใหญ่ · ไม่มีทั้งคู่ = ไอคอนวิชา */
@@ -78,8 +79,8 @@ export function pop(c, m, img) {
     // ปฏิทิน: ใบใหญ่มีชื่อวันบนแถบสีด้วย
     const cx = (a0 + a1) / 2, cy = oy + b0 + 58 * n; k.textAlign = 'center'; k.fillStyle = INK;
     if (img && m.parts) { k.font = F(700, 96 * n); k.fillText(m.parts.d, cx, cy + 88 * n); k.font = F(600, 32 * n); k.fillText(m.parts.month, cx, cy + 132 * n);
-      if (sc === TALL) { const day = m.parts.top.replace(/^.*?วัน/, ''); let z = 44; while (z > 28 && size(day, F(600, z)) > 150) z -= 2; k.font = F(600, z); k.fillStyle = lightOn(cover); k.fillText(day, cx, oy + b0 + 63); } }
-    else if (img || !m.parts) { k.font = F(600, 34 * n); k.fillText('ยังไม่', cx, cy + 70 * n); k.fillText('กำหนดวัน', cx, cy + 112 * n); }
+      if (sc === TALL) { const day = m.parts.top.replace(/^(.*?วัน|.* )/, ''); let z = 44; while (z > 28 && size(day, F(600, z)) > 150) z -= 2; k.font = F(600, z); k.fillStyle = lightOn(cover); k.fillText(day, cx, oy + b0 + 63); } }
+    else if (img || !m.parts) { k.font = F(600, 34 * n); k.fillText(tr`ยังไม่`, cx, cy + 70 * n); k.fillText(tr`กำหนดวัน`, cx, cy + 112 * n); }
     else paintIcon(k, m.subject ? subjLogo({ name: m.subject }) : ic('edit'), cx - 52, cy + 24, 104, INK, '#fff');
     k.fillStyle = on; for (const [l, f, ly, a] of rows) { k.font = f; k.globalAlpha = a; k.fillText(l, W / 2, ly); }
     if (info) { k.textAlign = 'left'; for (const o of info.out) { const x = P + info.x, ly = iy + o.y - info.px * .3; k.font = o.f; k.globalAlpha = o.a; k.fillText(o.t, x + o.x, ly); if (!o.mark) continue; const d = info.px * 1.22, my = ly - info.px * .33;

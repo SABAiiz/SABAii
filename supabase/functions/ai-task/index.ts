@@ -119,7 +119,9 @@ Deno.serve(async req => {
   catch { return json({ message: "AI ยังไม่พร้อม ลองใหม่อีกครั้ง" }, 503); }
 
   const dow = new Date(today + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
-  const context = `Today is ${dow} ${today} (Asia/Bangkok).\nStudent's subjects: ${subjects.length ? subjects.join(", ") : "(none set)"}`;
+  // 0.99.62 แอปเป็นอังกฤษ: ชื่องาน/รายละเอียด/หมายเหตุเป็นอังกฤษ (กติกาอื่นเหมือนเดิม)
+  const english = body.lang === "en" ? "\nThis student uses the app in English. Write every title, details line and note in plain English, whatever language the input is in. This overrides the Thai wording rules above. Keep subject names exactly as given in the list." : "";
+  const context = `Today is ${dow} ${today} (Asia/Bangkok).\nStudent's subjects: ${subjects.length ? subjects.join(", ") : "(none set)"}${english}`;
   const prompt = `${context}\n\n<student_input>\n${text || "(photo only)"}\n</student_input>`;
 
   const order: Provider[] = [];
