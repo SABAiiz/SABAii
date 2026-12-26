@@ -2,7 +2,7 @@
 //   รูปอยู่บน = รูปจางลงเป็นสีพื้น ใบปฏิทินคร่อมรอยต่อ (เจ้าของส่งตัวอย่างหน้าโปรไฟล์มา) · อยู่ในรูป = รูปเต็มใบ ตัวหนังสือวางบนรูป · สลิป = ของเดิม
 //   รูปคือพระเอก: ไม่มีกรอบ ไม่มีลาย ไม่มีของตกแต่งที่ไม่ได้บอกอะไร · ตัวอย่างบนจอกับรูปที่ส่งวาดจากตัวเดียวกัน
 import { ic, subjLogo } from '../ui/kit.js';
-import { book } from './slipbook.js';
+import { book, loadBook, bookFonts } from './slipbook.js';
 import { STICKERS, STAMPS, W, mix, wrapWords, wordsOf, glue } from '../domain/slip.js';
 
 const EDGE = 60, X = 116, IW = W - X * 2, INK = '#0B1B4D', SOFT = '#56627E', LINE = '#CBD3E2', PALE = '#F1F4F9';
@@ -155,6 +155,7 @@ function attach(m, y) {
 }
 /** คนรับยังไม่รู้จักแอป: บอกว่าเป็นแอปอะไร ไม่ใช่ทิ้งไว้แค่ลิงก์ */
 let logo = null; const loadLogo = () => logo || new Promise(done => { const g = new Image(); g.onload = () => { logo = g; done(); }; g.onerror = () => done(); g.src = 'icon-192.png'; });
+export const appIcon = () => logo instanceof Image ? logo : null;
 export const sign = (k, y, color, on, left, by, at = P, app = 'SABAii แอปจดการบ้าน  sabaii.app', end = W - 40) => {
   const f2 = F(400, 34), size = logo ? by ? 100 : 60 : 0, gap = logo ? by ? 24 : 18 : 0;
   let z = 42; const room = end - (left ? at : 40) - size - gap; if (by) { while (z > 30 && (k.font = F(600, z), k.measureText(by).width > room)) z -= 2; k.font = F(600, z); if (k.measureText(by).width > room) { const a = [...by]; while (a.length && k.measureText(a.join('') + '…').width > room) a.pop(); by = a.join('') + '…'; } } const f1 = F(600, z);
@@ -196,5 +197,5 @@ export function layoutCard(c, m, img = null) { const got = m.look.f === 'book' ?
 /** โหลดฟอนต์ก่อนวาด (ผืนผ้าใบไม่รอฟอนต์เอง) */
 export function cardFonts(m) {
   const all = [m.title, m.subject, m.type, m.due.day, m.text, m.msg, m.to, m.from, m.place].join(' ') + ' กA1ส่งวันวิชาจากถึง';
-  return Promise.all([loadLogo(), ...[400, 500, 600, 700].map(w => document.fonts?.load(`${w} 40px Anuphan`, all)).concat(m.look.f === 'book' ? [500, 600, 700].map(w => document.fonts?.load(`${w} 46px Mali`, all + m.head + m.when)) : m.look.f === 'slip' && m.msg ? document.fonts?.load('600 46px Mali', m.msg) : [])]).catch(() => {});
+  return Promise.all([loadLogo(), ...[400, 500, 600, 700].map(w => document.fonts?.load(`${w} 40px Anuphan`, all)).concat(m.look.f === 'book' ? [loadBook(m.look.at), bookFonts(all + m.head + m.when)] : m.look.f === 'slip' && m.msg ? document.fonts?.load('600 46px Mali', m.msg) : [])]).catch(() => {});
 }

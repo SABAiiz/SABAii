@@ -1,0 +1,4 @@
+ภาพถ่ายสมุดของการ์ดงาน (Pexels License: ใช้ฟรี แก้ไขได้)
+book-hand.jpg  https://www.pexels.com/photo/person-holding-empty-notebook-268349/
+book-open.jpg  https://www.pexels.com/photo/a-notebook-on-a-blue-surface-6192754/  (ลบชื่อยี่ห้อบนกระดาษกับดินสอออก)
+ฟอนต์ลายมือ: Playpen Sans Thai (SIL Open Font License 1.1) https://github.com/TypeTogether/Playpen-Sans

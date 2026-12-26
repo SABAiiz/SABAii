@@ -27,10 +27,10 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const look = x => page.evaluate(x => window.__sabaii.state.prefs.slip?.by?.[x], x);
 
   await open(id);
-  check('เปิดครั้งแรก = สมุดกาง', await page.locator('.slp-forms button[aria-pressed="true"]').innerText() === 'สมุดกาง');
+  check('เปิดครั้งแรก = สมุดในมือ', await page.locator('.slp-forms button[aria-pressed="true"]').innerText() === 'สมุดในมือ');
   const still = await print(); await wait(400); check('ไม่แก้อะไร การ์ดไม่เปลี่ยน', await print() === still);
   const seen = new Set([await print()]);
-  for (const f of ['สมุดห่วง', 'สลิป', 'อยู่ในรูป', 'รูปอยู่บน']) { await page.locator('.slp-forms button', { hasText: f }).click(); await wait(600); seen.add(await print()); }
+  for (const f of ['สมุดกาง', 'สลิป', 'อยู่ในรูป', 'รูปอยู่บน']) { await page.locator('.slp-forms button', { hasText: f }).click(); await wait(600); seen.add(await print()); }
   check('5 แบบ ได้รูปต่างกันจริง', seen.size === 5, String(seen.size));
 
   await tab('รูป'); let was = await print(); const pick = page.waitForEvent('filechooser'); await page.click('#slp-bg-add'); await (await pick).setFiles(path.join(ROOT, 'assets/klang/cover-class.jpg')); await wait(1500);
@@ -42,8 +42,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const over = await page.evaluate(() => { const m = document.querySelector('.modal .mbody'); return m.scrollHeight - m.clientHeight; });
   check('จอ 390×844: ตัวเลือกเห็นครบ ไม่โดนปุ่มล่างบัง', over <= 1, String(over));
   const fits = () => page.evaluate(() => { const v = document.querySelector('.slp-view').getBoundingClientRect(), p = document.querySelector('.slp-paper').getBoundingClientRect(); return p.top >= v.top - 1 && p.bottom <= v.bottom + 1 && p.left >= v.left && p.right <= v.right; });
-  for (const f of ['สมุดกาง', 'สมุดห่วง', 'รูปอยู่บน', 'สลิป', 'อยู่ในรูป']) { await page.locator('.slp-forms button', { hasText: f }).click(); await wait(500); check(`เห็นการ์ดทั้งใบ: ${f}`, await fits()); }
+  for (const f of ['สมุดในมือ', 'สมุดกาง', 'รูปอยู่บน', 'สลิป', 'อยู่ในรูป']) { await page.locator('.slp-forms button', { hasText: f }).click(); await wait(500); check(`เห็นการ์ดทั้งใบ: ${f}`, await fits()); }
   check('แบบที่เลือกอยู่เห็นเต็มใบในแถวเลื่อน', await page.evaluate(() => { const b = document.querySelector('.slp-forms [aria-pressed="true"]').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; }));
+  await page.locator('.slp-forms button', { hasText: 'สมุดในมือ' }).click(); await wait(500); was = await print(); await tab('สี'); await page.locator('[aria-label="สีปากกา"] [aria-label="แดง"]').click(); await wait(500); check('สมุด: แถบสีเป็นสีปากกา เปลี่ยนแล้วหมึกเปลี่ยน', await print() !== was && (await look(id)).c === 'red'); await tab('แบบ');
   was = await print(); await page.locator('.slp-forms button', { hasText: 'กลางรูป' }).click(); await wait(600); check('ย้ายข้อความมากลางรูป', await print() !== was);
   check('จำว่าข้อความอยู่กลางรูป', (await look(id)).f === 'full' && (await look(id)).at === 'mid');
   await tab('สี'); const desk = () => page.evaluate(() => getComputedStyle(document.querySelector('.slp-view')).backgroundColor), d0 = await desk();

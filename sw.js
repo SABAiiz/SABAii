@@ -23,6 +23,7 @@ const LAZY = [
   ...['board', 'chalk', 'notes', 'sticky'].map(n => `./assets/landing/photos/${n}.jpg`),
   ...['sheet', 'chalk', 'math'].map(n => `./assets/room/${n}.webp`),
   ...['class', 'chalk', 'notes', 'desk', 'board'].map(n => `./assets/klang/cover-${n}.jpg`),
+  './assets/card/book-hand.jpg', './assets/card/book-open.jpg',
 ];
 // 0.70.4 ลายนิ้วมือของแต่ละไฟล์ ('./src/main.js': 'cksum') · scripts/build-site.sh เติมให้ตอนสร้างเว็บ (ในซอร์สว่าง = โหลดทุกไฟล์แบบเดิม)
 //   รุ่นใหม่ขึ้น → ไฟล์ที่ไม่เปลี่ยนคัดลอกจากชุดเก่าในเครื่อง โหลดจากเน็ตเฉพาะไฟล์ที่เปลี่ยนจริง (เดิมโหลดใหม่ ~3 MB ทุกครั้งที่ deploy)

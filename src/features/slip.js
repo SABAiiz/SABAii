@@ -3,7 +3,7 @@
 //   ไม่ใส่ชื่อ โรงเรียน ห้อง หรือรูปเจ้าของให้เอง · รูปวาดในเครื่อง ไม่อัปโหลดไปไหน (รูปที่ใส่เองก็เก็บในเครื่องนี้เท่านั้น)
 import { h, ic, toast, openModal, floatLabel, counter, nameOf } from '../ui/kit.js';
 import { app, S, subj, task, notesOf, urlOf } from './shared.js';
-import { LOOKS, COLORS, PATTERNS, STICKERS, STAMPS, W, MAX_ST, MAX_PIC, MAX_MSG, MAX_NAME, MAX_BG, lookFor, keepLook, colorsOf, fadeColor, stageOf, slipDue, dueParts, slipType, cardHead, dueLine, timePlace } from '../domain/slip.js';
+import { LOOKS, COLORS, PATTERNS, STICKERS, STAMPS, PENS, penOf, W, MAX_ST, MAX_PIC, MAX_MSG, MAX_NAME, MAX_BG, lookFor, keepLook, colorsOf, fadeColor, stageOf, slipDue, dueParts, slipType, cardHead, dueLine, timePlace } from '../domain/slip.js';
 import { layoutCard, cardFonts, paintSticker, stickerSize } from './slipdraw.js';
 import { beYear, MONTH_SHORT } from '../domain/dates.js';
 import { drawStroke } from '../ui/ink.js';
@@ -61,7 +61,7 @@ export function openSlip(id) {
     if (my !== run || closed) return;
     const m = model(look, key), k = base.getContext('2d'); m.pics = pic.filter(Boolean); hasPhoto = !!pic.length || !!back;
     const l = layoutCard(k, m, back); base.width = view.width = W; base.height = view.height = l.H; spots = l.spots; paper.style.setProperty('--ar', W / l.H); l.draw(k); stamp(); handles(); soon(); follow();
-    const [lt, dk] = stageOf(m.colors), sheet = paper.closest('.modal'); sheet?.style.setProperty('--st-l', lt); sheet?.style.setProperty('--st-d', dk); // ฉากหลังตามสีการ์ด
+    const [lt, dk] = stageOf(l.desk ? ['', l.desk] : m.colors), sheet = paper.closest('.modal'); sheet?.style.setProperty('--st-l', lt); sheet?.style.setProperty('--st-d', dk); // ฉากหลังตามสีการ์ด
     crop = !!l.crop; const mv = panel.querySelector('.slp-move'); if (mv) mv.hidden = !crop;
     panel.querySelectorAll('.slp-c.pc').forEach(e => { e.style.background = fades.get(key) || COLORS.black[1]; });
   }
@@ -107,6 +107,7 @@ export function openSlip(id) {
   const tweak = fn => { const s = look.st[sel]; if (!s) return; fn(s); redo(); };
 
   const chip = (label, on, fn) => h('button.qchip', { type: 'button', 'aria-pressed': String(on), onclick: fn }, label);
+  const pens = () => h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'สีปากกา' }, Object.entries(PENS).map(([k, [n, c]]) => h('button.slp-c', { type: 'button', 'aria-label': n, title: n, 'aria-pressed': String(penOf(look.c) === PENS[k]), style: { background: c }, onclick: () => { look.c = k; paint(); controls(); } })));
   const swatches = () => h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'สีการ์ด' }, [...(look.f === 'slip' ? [] : ['photo']), ...Object.keys(COLORS)].map(k => { const auto = k === 'photo', [n, main] = colorsOf({ ...look, c: k }, fades.get(bgKey())), on = look.c === k || (look.f === 'slip' && look.c === 'photo' && k === 'blue');
     return h('button.slp-c' + (auto ? '.pc' : k === 'white' ? '.wh' : ''), { type: 'button', 'aria-label': auto ? 'สีตามรูป' : n, title: auto ? 'สีตามรูป' : n, 'aria-pressed': String(on), style: { background: main }, onclick: () => { look.c = k; paint(); controls(); }, html: auto ? ic('img') : '' }); }));
   /** ตัวอย่างเล็กของแต่ละแบบ: งานจริง รูปจริง (ตัดรายละเอียดออก จะได้เห็นทั้งใบ) */
@@ -127,7 +128,7 @@ export function openSlip(id) {
 
   const PANELS = {
     form: () => [h('div.slp-forms.slp-scroll', { role: 'group', 'aria-label': 'แบบการ์ด' }, LOOKS.map(([f, at, n]) => { const c = h('canvas', { width: 1, height: 1, 'aria-hidden': 'true' }), on = look.f === f && (!at || look.at === at); thumb(c, f, at); return h('button', { type: 'button', 'aria-pressed': String(on), onclick: () => { if (on) return; look.f = f; if (at) look.at = at; turn(); } }, h('i', c), h('span', n)); }))],
-    color: () => [swatches(), look.f === 'slip' ? h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'ลายหัวสลิป' }, Object.entries(PATTERNS).map(([k, n]) => chip(n, look.p === k, () => { look.p = k; paint(); controls(); }))) : ''],
+    color: () => [look.f === 'book' ? pens() : swatches(), look.f === 'slip' ? h('div.slp-row.slp-scroll', { role: 'group', 'aria-label': 'ลายหัวสลิป' }, Object.entries(PATTERNS).map(([k, n]) => chip(n, look.p === k, () => { look.p = k; paint(); controls(); }))) : ''],
     bg: () => {
       if (look.f === 'slip') return [h('p.slp-hint', 'สลิปไม่มีรูปพื้นหลัง เลือกแบบอื่นก่อน แล้วใส่รูปได้เลย')];
       const now = bgKey(), tile = (label, key, inner) => h('button.slp-bg', { type: 'button', 'aria-label': label, title: label, 'aria-pressed': String(now === key), onclick: () => useBg(key || 'none') }, inner), y = h('input', { type: 'range', id: 'slp-fy', min: 0, max: 100, step: 1, value: look.fy, 'aria-label': 'เลื่อนรูป' });
