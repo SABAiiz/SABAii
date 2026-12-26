@@ -9,7 +9,7 @@ import { h, ic, icon, put, patch, toast, openModal, closeModal, confirmBox, subj
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 // 0.66 ไม่มีอ่านด้วยกัน (ห้องนั่งด้วยกัน) แล้ว — เจ้าของ: "ลบหน้านั่งด้วยกันออก" · features/study.js ไม่ได้ต่อเข้าห้องแล้ว (เก็บไฟล์ไว้)
-import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, cardTalk, redrawChat, chatOpen } from './chat.js';
+import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, cardTalk, redrawChat, chatOpen, closeChat } from './chat.js';
 import { pickImage, prepareImage, squareImage } from './images.js';
 import { dateField, timeField } from './pickers.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
@@ -303,6 +303,23 @@ async function warmOthers() {
 }
 /** สลับไปห้องอื่น: ใช้กระดานที่จำไว้ทันที (ไม่มี = "กำลังเปิดห้อง…") แล้วโหลดของใหม่ */
 function showRoom(id) { rm.cur = id; rm.view = seenViews.get(id) || null; if (rm.view) applyKind(); }
+/** 0.99.71 ห้องที่เคยอยู่หายไปจากรายชื่อโดยเราไม่ได้กดออก (โดนเอาออก · ห้องถูกลบ · ออกจากอีกเครื่อง) → บอก ไม่ใช่หายเฉย ๆ */
+function noteLost(had, mine) {
+  const inNow = id => mine.some(r => r.id === id);
+  rm.lost = (rm.lost || []).filter(r => !inNow(r.id));
+  if (rm.quit && !(had || []).some(r => r.id === rm.quit)) rm.quit = null; // ออกเองเสร็จไปแล้ว · เข้าใหม่แล้วโดนเอาออก = ต้องบอก
+  for (const r of had || []) {
+    if (inNow(r.id) || r.id === rm.quit) continue;
+    rm.lost.push({ id: r.id, name: r.name });
+    if (r.id === rm.cur && onRoom()) { if (chatOpen()) closeChat(); closeModal(); exitSettings(); } // แชท/กล่อง/ตั้งค่าของห้องที่ไม่ได้อยู่แล้ว
+  }
+}
+/** บอกตอนเปิดหน้าห้องเท่านั้น (อยู่หน้าอื่น = รอไว้) */
+function sayLost() {
+  if (!rm.lost?.length || !onRoom()) return;
+  const names = rm.lost.map(r => r.name).join(', '); rm.lost = [];
+  toast(tr`คุณไม่ได้อยู่ในห้อง ${names} แล้ว · งานที่ใส่ในงานฉันยังอยู่`);
+}
 async function load(force = false, quiet = false) { // quiet = โหลดเองเบื้องหลัง ไม่ขึ้นแถบบนสุด
   // กำลังโหลดอยู่ + มีคนสั่งโหลดใหม่ (เช่น แตะชิปห้องอื่น) → โหลดอีกรอบทันทีที่รอบนี้จบ ไม่ทิ้งคำสั่ง
   if (rm.loading) { if (force) rm.again = true; return; }
@@ -319,6 +336,7 @@ async function load(force = false, quiet = false) { // quiet = โหลดเ�
     const [mine, early, chatUn] = await Promise.all([cloud().rpc('room_mine'), want ? cloud().rpc('room_view', { p_room: want }).catch(() => null) : null,
       cloud().rpc('room_chat_unread').catch(() => null)]); // 0.35 แชทที่ยังไม่อ่านของทุกห้อง (เลขบนชิปห้อง)
     if (chatUn && typeof chatUn === 'object') rm.chatUn = chatUn;
+    if (Array.isArray(mine)) noteLost(rm.rooms, mine);
     rm.rooms = Array.isArray(mine) ? mine : [];
     let id = rm.cur && rm.rooms.some(r => r.id === rm.cur) ? rm.cur : S().prefs.room_id; // rm.cur ณ ตอนนี้ = ห้องที่ผู้ใช้เลือกล่าสุด
     if (!rm.rooms.some(r => r.id === id)) id = rm.rooms[0]?.id || null;
@@ -353,6 +371,7 @@ async function load(force = false, quiet = false) { // quiet = โหลดเ�
     else endSwitch();
     rerender(); navDot(); app.onRoomData?.();
     if (rm.rooms && onRoom()) joinPending();
+    sayLost();
     if (rm.offer && rm.view?.room.id === rm.offer && !rm.loading) { rm.offer = null; setTimeout(offerUpcoming, 500); }
   }
 }
@@ -844,6 +863,7 @@ export function roomView(root, arg) {
   document.body.dataset.rv = S().prefs.room_style || 'a'; document.body.dataset.rc = S().prefs.room_card || 'card'; // 0.30 หน้าตาห้อง (ก เรียบตามแอป · ข สีสดแบบหน้าแรก · ค มืดแบบ Discord) — เลือกได้ในกล่องชวนเพื่อน
   restore();
   if (!rm.rooms && !rm.err) { put(root, roomSkeleton()); load(true); return; }
+  if (rm.lost?.length) setTimeout(sayLost, 0);
   load();
   // 0.53.49 โหลดรายชื่อห้องไม่ขึ้น (ออฟไลน์/เน็ตช้า) ≠ ยังไม่มีห้อง → บอกเหตุผล + ปุ่มลองใหม่ (เดิมตกไปหน้า "สร้างห้อง")
   if (!rm.rooms && rm.err) return put(root, h('div.phead', h('h1', tr`ห้อง`)), roomFail());
@@ -1417,7 +1437,9 @@ async function leave() {
   const room = rm.view?.room; if (!room) return;
   closeModal();
   if (!await confirmBox({ title: tr`ออกจากห้อง ${room.name}?`, body: tr`การ์ดของห้องยังอยู่กับเพื่อน · เข้าใหม่ได้ด้วยรหัสเดิม`, ok: tr`ออกจากห้อง`, danger: true })) return;
-  if (await call('room_leave', { p_room: room.id }, tr`ออกจากห้อง ${room.name} แล้ว`)) { rm.cur = null; rm.view = null; await exitSettings(); load(true); rerender(); }
+  rm.quit = room.id; // ออกเอง ไม่ต้องบอกว่าห้องหายไป
+  if (!await call('room_leave', { p_room: room.id }, tr`ออกจากห้อง ${room.name} แล้ว`)) rm.quit = null;
+  else { rm.cur = null; rm.view = null; await exitSettings(); load(true); rerender(); }
 }
 /** 0.53.69 ของใหม่ในห้องอื่นรวมกัน (การ์ดใหม่ + แชทที่ยังไม่อ่าน) */
 const otherNews = () => (rm.rooms || []).reduce((a, r) => a + (r.id === rm.cur ? 0 : (r.fresh || 0) + chatN(r)), 0);
