@@ -10,7 +10,7 @@ Migration: `supabase/migrations/20261128_0003_users.sql` (ขึ้นเซิ�
 | `public.account_events` | ประวัติ: `sign_up` `sign_in` `provider_linked` `email_changed` · ล้างเองหลัง 180 วัน (pg_cron `sabaii-purge-account-events`) | อ่าน: เจ้าของ + แอดมิน · เขียน: trigger เท่านั้น |
 | `private.deleted_accounts` | สถิติการลบบัญชี (อายุบัญชี · วิธีเข้า · จำนวนงาน · เหตุผล) ไม่มีอีเมล/ชื่อ/id | ไม่มีใครอ่านผ่าน API (ดูใน SQL editor) |
 | `delete_my_account(p_reason?)` | ลบบัญชี + ข้อมูลทั้งหมด (cascade) · เหตุผลไม่บังคับ | ผู้ใช้ที่เข้าสู่ระบบ |
-| `touch_last_seen()` | เรียกตอนเปิดแอป → รู้ว่าใคร active (เขียนจริงอย่างมาก 1 ครั้ง/10 นาที) | ผู้ใช้ที่เข้าสู่ระบบ |
+| `touch_last_seen(p_version?)` | เรียกตอนเปิดแอป → รู้ว่าใคร active (เขียนจริงอย่างมาก 1 ครั้ง/10 นาที) | ผู้ใช้ที่เข้าสู่ระบบ |
 | `admin_user_stats()` | ผู้ใช้ทั้งหมด · ใหม่ 7 วัน · active 1/7/30 วัน · ทำแบบสอบถามแล้ว · แยกตามวิธีเข้า · ลบบัญชี 30 วัน | แอดมินเท่านั้น |
 | `custom_access_token_hook` | ใส่ `app_role` ใน JWT | Supabase Auth (ต้องเปิดเอง ดูด้านล่าง) |
 
@@ -39,3 +39,18 @@ select public.admin_user_stats(); -- ต้องเรียกในนาม�
 ## ทดสอบที่ทำแล้ว (ในฐานข้อมูลจริง ย้อนกลับหมด)
 
 สมัคร → โปรไฟล์ขึ้นเอง · เข้าสู่ระบบ 2 ครั้ง + ผูก Facebook → นับ 2 · providers ถูก · เหตุการณ์ 4 แถว · ผู้ใช้เห็นแค่ของตัวเอง · แก้ชื่อ (ตัดช่องว่าง) + เขตเวลาได้ · แก้ role / เขตเวลามั่ว / insert เอง / เรียกสถิติแอดมิน → ถูกปฏิเสธ · แอดมินเห็นทุกคน + สถิติ · hook ใส่ `app_role` · ลบบัญชี → ข้อมูลหายหมด + สถิติเก็บเหตุผล
+
+## หลังบ้าน `/hub/` (0.99.46 · migration `20261226_0033_dev_hub.sql`)
+
+1. รันไฟล์ migration ใน SQL editor (รันซ้ำได้) → 2. ตั้งแอดมินตามหัวข้อ "ตั้งแอดมิน" → 3. เปิด `https://www.sabaii.app/hub/` (เข้าแอปในเบราว์เซอร์เดียวกันอยู่แล้ว = เข้าให้เอง · ไม่งั้นใช้รหัสทางอีเมล)
+
+| ส่วน | หน้าที่ |
+|---|---|
+| `hub_today()` `hub_reports()` `hub_report(kind, id)` `hub_report_act(kind, id, hide/restore/close)` `hub_bug_mark(sig, fixed/ignored/open, version?)` | ใช้โดย `/hub/` · เช็ก `private.is_admin()` ทุกครั้ง |
+| `private.daily_activity` `private.version_users` | วันไหนใครเปิดแอป · ใครใช้รุ่นไหน · 90 วัน · ลบบัญชี = หายด้วย |
+| `private.bug_days` `private.hit_days` `private.bug_marks` | ยอดบั๊กรายวันไม่มีชื่อคน 90 วัน · สถานะบั๊ก |
+| `private.hub_holds` | ของที่ผู้ดูแลซ่อน (หัวห้อง/เจ้าของเปิดกลับเองไม่ได้จนกว่าจะกดคืน) |
+| `private.hub_log` | ใครเปิดดู ซ่อน คืน ปิด อะไรเมื่อไหร่ · 1 ปี |
+| cron `sabaii-hub-roll` | ทุกคืน 00:11 สรุปยอดรายวัน + ล้างของเก่า |
+
+ถอนแอดมิน: `update public.profiles set role = 'user' where email = '…';` มีผลทันที

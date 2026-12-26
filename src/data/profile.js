@@ -30,7 +30,7 @@ export function createProfileSync({ cloud, getPrefs, ready = async () => true, s
 
   return {
     /** เปิดแอป: touch + ส่งค่าที่ค้าง */
-    async start() { if (!cloud.user()) return; await cloud.touch(); await run(); },
+    async start() { if (!cloud.user()) return; await cloud.touch(globalThis.SABAII_VERSION); await run(); },
     /** prefs เปลี่ยน → ส่งภายใน 3 วินาที (รวบหลายครั้งเป็นครั้งเดียว) */
     changed() { clearTimeout(timer); timer = setTimeout(run, 3000); },
     flush: run,
