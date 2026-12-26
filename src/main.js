@@ -1,7 +1,7 @@
 // จุดเริ่มแอป: เปิดที่เก็บข้อมูลในเครื่อง → หน้าแรก (ชั้นโน้ต + แผ่นล่าง) · หน้างาน · ห้อง (0.24) · หน้าฉัน · สมุด (เปิดจากหน้าฉัน + สมุดจด #/book/<id>) · หน้าวิชา
 import { tr, low, sp, trPage } from './i18n.js';
 import { h, ic, toast, $, pullToRefresh, pageSkeleton, bone, netFail, onNet, glide, exitSwap } from './ui/kit.js';
-import { openBestDB } from './data/db.js';
+import { openBestDB, isFull, readable } from './data/db.js';
 import { createStore } from './data/store.js';
 import { createCloud } from './data/cloud.js';
 import { createProfileSync } from './data/profile.js';
@@ -21,7 +21,7 @@ import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { isClassroomReturn, finishClassroom, classroomView, freshen } from './features/classroom.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.67';
+globalThis.SABAII_VERSION = '0.99.68';
 // 0.99.52 แอปพัง = บอกหลังบ้าน (/hub/) · เปิดจากเครื่องนักพัฒนา (localhost) ไม่ส่ง ยกเว้นแอป Android แท้
 let logTo = null;
 const errlog = createErrorLog({
@@ -151,6 +151,9 @@ async function boot() {
     return;
   }
   if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', tr`เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) งานจะหายเมื่อปิดหน้า`));
+
+  // 0.99.68 ที่เก็บเต็มตอนกดอะไรที่ไม่มีคนรับ error (ติ๊กส่ง ลบ เลื่อนวัน) → บอก ไม่เงียบ
+  addEventListener('unhandledrejection', e => { if (isFull(e.reason)) toast(readable(e.reason).message); });
 
   const page = $('#page'), nav = $('#nav');
   const NAV = { home: ['home', tr`หน้าหลัก`], tasks: ['grid', tr`คลัง`], room: ['users', tr`ห้อง`], me: ['me', tr`ฉัน`] }; // 0.24: ห้องแทนสมุด (สมุดเปิดจากหน้าฉัน)

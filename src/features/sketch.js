@@ -3,6 +3,7 @@
 // เส้น/ข้อความเก็บเป็นหน่วยหน้ากระดาษ (domain/pages.js) วาดใหม่ได้ทุกขนาดจอ · ระหว่างเขียนบันทึกเงียบ ๆ ทุก 0.4 วินาที
 import { tr, trc, sp, LOCALE } from '../i18n.js';
 import { h, ic, put, toast, confirmBox, openModal, closeModal, onBack, pushBack, dropBack, floatLabel, subjText } from '../ui/kit.js';
+import { isFull } from '../data/db.js';
 import { app, S, subj } from './shared.js';
 import { pickImage, prepareImage } from './images.js';
 import { relDay, toYMD, MONTH_SHORT, beYear } from '../domain/dates.js';
@@ -680,7 +681,7 @@ async function flush(notify = false) {
     return true;
   } catch (e) {
     console.warn('savePage', e);
-    if (ed.open) toast(tr`บันทึกหน้านี้ไม่สำเร็จ · ลองอีกครั้ง`);
+    if (ed.open) toast(isFull(e) ? e.message : tr`บันทึกหน้านี้ไม่สำเร็จ · ลองอีกครั้ง`);
     return false;
   } finally { ed.saving = null; }
 }

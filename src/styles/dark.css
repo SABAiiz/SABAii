@@ -1384,6 +1384,7 @@ body.nt-book #stage .nitem.empty { background: rgba(28,31,36,0.7); border-color:
 .rp-help { color: var(--text-2-f); }
 .rp-brow { border-bottom: 1px solid var(--border-s); }
 .rp-brow small { color: var(--text-2-f); }
+.trash .rp-brow:last-child { border-bottom: 0; }
 .deco-soft::after { background: radial-gradient(60% 80% at 100% 0%, rgba(28,31,36,0.9), transparent 60%), radial-gradient(40% 60% at 0% 100%, rgba(10,108,241,.08), transparent 70%); }
 .deco-cloud::after { background: radial-gradient(circle at 78% 30%, rgba(28,31,36,0.55) 0 9%, transparent 9.5%), radial-gradient(circle at 87% 24%, rgba(28,31,36,0.55) 0 12%, transparent 12.5%), radial-gradient(circle at 95% 32%, rgba(28,31,36,0.55) 0 8%, transparent 8.5%), radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.22), transparent 55%); }
 .deco-sun::after { background: radial-gradient(circle at 96% 46%, rgba(255,205,105,0.142) 0 34px, rgba(255,205,105,0.052) 35px 54px, transparent 55px); }

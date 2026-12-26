@@ -5,6 +5,7 @@ import { tr, LOCALE } from '../i18n.js';
 import { createInk, inkPageOf, PENS } from './noteink.js';
 import { h, ic, toast, confirmBox, onBack, pushBack, dropBack, focusInto, subjText } from '../ui/kit.js';
 import { app, S, task, subj, dueInfo, notesOf, urlOf } from './shared.js';
+import { isFull } from '../data/db.js';
 import { matchLines, mergeText } from '../domain/textmerge.js';
 import { addSpeech } from '../domain/speech.js';
 import { speechSupported, keepListening, whyText } from './voice.js';
@@ -138,6 +139,8 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     stamp.classList.toggle('bad', bad);
     stamp.textContent = bad ? tr`ยังไม่ได้บันทึก` : extra() ? tr`บันทึกไม่ครบ` : s.includes('saving') ? tr`กำลังบันทึก…` : s.includes('saved') ? tr`บันทึกแล้ว` : '';
   }
+  let saidFull = false;
+  const sayFull = e => { if (isFull(e) && !saidFull) { saidFull = true; toast(e.message); } }; // ลองบันทึกซ้ำเองทุก 4 วิ → บอกครั้งเดียวพอ
   function setState(k, v) {
     if (v === 'failed' && states[k] !== 'failed') toast(tr`บันทึกไม่สำเร็จ กำลังลองใหม่ อย่าเพิ่งปิดหน้านี้`);
     if (v === 'saving' && states[k] === 'failed') return; // ยังเก็บไม่ได้ = บอกค้างไว้จนกว่าจะเก็บได้จริง
@@ -161,7 +164,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     clearTimeout(timer);
     return chain = chain.then(async () => {
       try { await saveText(); if (states.text) { states.text = value().slice(0, NOTE_MAX) === saved ? 'saved' : 'saving'; paintStamp(); } return true; }
-      catch (e) { setState('text', 'failed'); if (!closed) { clearTimeout(timer); timer = setTimeout(flush, 4000); } return false; }
+      catch (e) { setState('text', 'failed'); sayFull(e); if (!closed) { clearTimeout(timer); timer = setTimeout(flush, 4000); } return false; }
     });
   }
   /** อีกเครื่องแก้โน้ตใบนี้ระหว่างที่เปิดอยู่ → รวมทีละบรรทัดลงบนจอทันที */
@@ -325,7 +328,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
   document.body.append(page);
   pushBack({ noteedit: 1 });
   onBack(() => { if (closed) return false; close(true); return true; });
-  ink = createInk({ taskId, box: sheet, scroller: page.querySelector('.ned-scroll'), onChange: () => { hint(); paintPens(); }, onState: v => setState('ink', v), onPen: () => penMode(true) });
+  ink = createInk({ taskId, box: sheet, scroller: page.querySelector('.ned-scroll'), onChange: () => { hint(); paintPens(); }, onState: (v, e) => { setState('ink', v); sayFull(e); }, onPen: () => penMode(true) });
   paintPhotos(); paintTools(); paintLimit(); paintPens(); kb();
   requestAnimationFrame(() => page.classList.add('in'));
   if (voice) startMic();
