@@ -36,7 +36,7 @@ async function b64(blob) {
 /** เรียก AI · คืน { drafts, note } · ล้ม = throw (ข้อความภาษาไทยพร้อมแสดง) */
 export async function aiDrafts({ text = '', image = null } = {}) {
   if (!aiReady()) throw new Error(navigator.onLine === false ? tr`ต่อเน็ตก่อนนะ แล้วค่อยให้ AI ช่วย` : tr`เข้าสู่ระบบก่อน ถึงจะใช้ AI ได้`);
-  const subjects = visibleSubjects().map(s => subjText(s.name));
+  const subjects = visibleSubjects().filter(s => !String(s.id).startsWith('s_gc')).map(s => subjText(s.name)); // 0.99.66 วิชาที่ตั้งจากชื่อห้อง Classroom ไม่ส่งให้ AI (Limited Use ของ Google)
   const body = { text: String(text).slice(0, 4000), today: today(), subjects, ...(isEn ? { lang: 'en' } : {}) };
   if (image) { const pick = image.size > 1_400_000 && image.thumb ? image.thumb : image.blob || image; body.image = await b64(pick); }
   const r = await app.cloud.fn('ai-task', body);

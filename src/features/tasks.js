@@ -13,6 +13,7 @@ import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 import { hubRooms, hubLogo, hubPhoto } from './room.js';
 import { withPhoto } from './avatar.js';
+import { classroomUrl } from './classroom.js';
 let kpJust = ''; // งานที่เพิ่งกดส่งในหน้างาน → ปุ่มที่วาดใหม่ "เด้ง" ต่ออีกจังหวะ
 
 // 0.99.7 ตัวกรองที่เลือกอยู่ รีเฟรชแล้วยังอยู่ (เก็บแบบเดียวกับแท็บห้อง) · 'todo' / 'done' / 's:<รหัสวิชา>'
@@ -514,7 +515,8 @@ export function taskView(root, id) {
     h('section.kp-info',
       h('div.kp-meta', h('span.kp-due.tn-' + ch.tone, ch.text), h('span.kp-subj', { style: { '--c': c } }, h('i', { html: subjIcon(s) }), nameOf(s) || tr`ไม่ระบุวิชา`)),
       h('h1.kp-title' + (photos.length ? '' : '.sr'), x.title), // งานไม่มีรูป: ชื่อตัวโตอยู่บนการ์ดแล้ว ไม่พิมพ์ซ้ำ (ยังอ่านได้ด้วยโปรแกรมอ่านจอ)
-      h('ul.kp-facts', facts.map(([icn, txt]) => h('li', h('span', { html: ic(icn) }), txt))),
+      h('ul.kp-facts', facts.map(([icn, txt]) => h('li', h('span', { html: ic(icn) }), txt)),
+        classroomUrl(x) ? h('li', h('span', { html: ic('school') }), h('a.kp-gc', { href: classroomUrl(x), target: '_blank', rel: 'noopener' }, tr`เปิดใน Classroom`)) : ''),
       photos.length && texts.length ? h('div.kp-notes', texts.map(tx => h('p', tx))) : '',
       h('div.kp-acts',
         h('button.kp-done' + (done ? '.is-on' : '') + (kpJust === x.id ? '.just' : ''), { type: 'button', onclick: async e => {

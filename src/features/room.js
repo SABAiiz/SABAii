@@ -1613,7 +1613,8 @@ async function fillSubjects(v) {
   const { aiReady, aiDrafts } = await import('./ai.js');
   if (!aiReady()) return;
   let tried; try { tried = new Set(JSON.parse(localStorage.getItem(SUBJ_TRIED) || '[]')); } catch { tried = new Set(); }
-  const todo = (v.cards || []).filter(c => !c.subject && !isEvent(c) && canEdit(c) && !tried.has(c.id) && (c.title || '').trim()).slice(0, 3);
+  const todo = (v.cards || []).filter(c => !c.subject && !isEvent(c) && canEdit(c) && !tried.has(c.id) && (c.title || '').trim()
+    && !S().tasks.some(t => t.gc && t.title === c.title)).slice(0, 3); // 0.99.66 การ์ดที่มาจากงาน Classroom ของฉัน ไม่ส่งให้ AI
   if (!todo.length) return;
   subjRun = true; let got = 0;
   try {

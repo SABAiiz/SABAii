@@ -7,6 +7,7 @@ import { showLogin } from './login.js';
 import { disable as pushOff } from './notify.js';
 import { blockedSheet } from './safety.js';
 import { unlinkWidgets } from './widget.js';
+import { dropClassroom } from './classroom.js';
 
 const hhmm = iso => new Date(iso).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 
@@ -93,6 +94,7 @@ async function deleteAccount() {
   app.leaving = true;
   await pushOff();
   await unlinkWidgets(); // 0.60 วิดเจ็ต Android เลิกเห็นงานของบัญชีนี้
+  await dropClassroom(); // 0.99.66 คืนสิทธิ์อ่าน Classroom ให้ Google
   try { await app.cloud.deleteAccount(); }
   catch (e) { app.leaving = false; toast(e.offline ? tr`ต้องต่อเน็ตก่อนจึงจะลบบัญชีได้` : tr`ลบบัญชีไม่สำเร็จ: ${e.message}`); return; }
   await wipeDevice();

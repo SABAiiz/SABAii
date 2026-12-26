@@ -170,6 +170,7 @@ Policy: https://sabaii.app/privacy/
 | App activity › **App interactions** | `sign_in_count`, `last_seen_at`, `account_events` (เก็บ 180 วัน), สถิติรวมของผู้ดูแล, รายการคนที่บล็อก | บังคับ | Account management, Analytics, App functionality |
 | App info and performance › **Crash logs** / **Diagnostics** | `client_errors` (ข้อความ error, รุ่นแอป, user agent · เก็บ 7 วัน) | บังคับ | Analytics (แก้บั๊ก) |
 | Device or other IDs | endpoint และกุญแจ Web Push (`push_subs`) | เลือกได้ | App functionality (การแจ้งเตือน) |
+| App activity › **Other user-generated content** | งานจาก Google Classroom ของคนที่กดเชื่อม (`items` id ขึ้นต้น `t_gc`) + อีเมลบัญชีที่เชื่อม (0.99.66) | เลือกได้ | App functionality |
 
 ทุกประเภท: เก็บแบบ **ไม่ ephemeral** · ผู้ใช้ **ขอลบได้**
 

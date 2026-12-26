@@ -3034,6 +3034,14 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .wl-how summary { color: var(--blue-f); }
 .wl-steps { color: var(--text-f); }
 .wl-off { background: none; border: 0; color: var(--text-2-f); text-decoration: underline; }
+.gc-post { background: #2F3338; color: #E8EAEC; }
+.gc-post small { color: #ACC4F8; }
+.gc-post span { color: #ACC4F8; }
+.gc-pick { color: var(--text-2-f); }
+.gc-acc b { color: var(--text-f); }
+.gc-acc small { color: var(--text-2-f); }
+.wl-note.warn { background: rgba(255,205,105,0.15); color: #E1BF88; }
+.kp-gc { color: var(--blue-f); text-decoration: underline; }
 #page:has(.kl-wrap.kp) { background: #0D1015; }
 #page .kl-wrap.kp .kp-note { background: #1C1F24; }
 .kl-wrap.kp .kp-note .kl-ntitle { color: #EBEDEF; }

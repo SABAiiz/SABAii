@@ -18,9 +18,10 @@ import { addTask } from './features/add.js';
 import { syncMini } from './features/mini.js';
 import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
+import { isClassroomReturn, finishClassroom, openClassroom, freshen } from './features/classroom.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.65';
+globalThis.SABAII_VERSION = '0.99.66';
 // 0.99.52 แอปพัง = บอกหลังบ้าน (/hub/) · เปิดจากเครื่องนักพัฒนา (localhost) ไม่ส่ง ยกเว้นแอป Android แท้
 let logTo = null;
 const errlog = createErrorLog({
@@ -98,7 +99,10 @@ async function boot() {
   const cloud = createCloud();
   // กลับมาจาก Google: ?code=… (หรือ ?error=… ถ้ากดยกเลิก) → แลกเป็นการเข้าสู่ระบบ แล้วลบออกจากแถบที่อยู่ ไปหน้าฉัน
   let signedIn = false, signInErr = '';
-  if (/[?&](code|error)=/.test(location.search) || /[#&]error=/.test(location.hash)) {
+  // 0.99.66 กลับจากการเชื่อม Google Classroom (state=gc.…) ไม่ใช่การเข้าสู่ระบบ → เก็บไว้ทำหลังเปิดข้อมูลในเครื่อง
+  let gcBack = '';
+  if (isClassroomReturn(location.search)) { gcBack = location.search; history.replaceState(history.state, '', location.pathname + '#/home'); }
+  else if (/[?&](code|error)=/.test(location.search) || /[#&]error=/.test(location.hash)) {
     try { signedIn = await cloud.finishRedirect(location.search, location.hash); } catch (e) { signInErr = e.message; }
     history.replaceState(history.state, '', location.pathname + (signedIn ? '#/home' : ''));
   }
@@ -184,6 +188,8 @@ async function boot() {
     if (isWidgetLink(location.hash)) { const hash = location.hash; history.replaceState(history.state, '', location.pathname + '#/home'); setTimeout(() => openWidgetLink(hash), 60); }
     // 0.60.3 #/widget = กล่องวิดเจ็ตในตั้งค่า (ส่งลิงก์ให้เพื่อนได้) · ?app=0 = Chrome ส่งกลับเพราะเครื่องไม่มีแอป SABAii
     if (isWidgetSetup(location.hash)) { const noApp = /app=0/.test(location.hash); history.replaceState(history.state, '', location.pathname + '#/me/set'); setTimeout(() => openWidgetSetup({ noApp }), 60); }
+    // 0.99.66 #/classroom = กล่องเชื่อม Google Classroom (ส่งลิงก์ให้เพื่อน/เปิดจากแอป Android ได้)
+    if (/^#\/?classroom$/.test(location.hash)) { history.replaceState(history.state, '', location.pathname + '#/me/set'); setTimeout(openClassroom, 60); }
     const add = location.hash.match(/^#\/?add\/(camera|voice|text)$/);
     if (add) { history.replaceState(history.state, '', location.pathname + '#/home'); app.shortcut = add[1]; if (!needsOnboarding()) setTimeout(() => addTask(add[1], '', { shortcut: true }), 60); }
     const r = route(), key = r.name + '/' + (r.arg || '');
@@ -265,7 +271,7 @@ async function boot() {
   idle(() => { for (const [name, [load, fn]] of Object.entries(PAGES)) if (!views.has(name)) load().then(m => views.has(name) || views.set(name, m[fn])).catch(() => {}); }, { timeout: 1500 });
   // 0.53.56 (รีวิว) ตอนออฟไลน์มีชิป "ออฟไลน์อยู่" ค้างบนจอแล้ว (kit.js) — เอา toast ซ้ำออก (เคยทับกันตอนเปิดแผ่น/โหมดอ่าน)
   // ซิงก์: ตอนเปิดแอป · ต่อเน็ตได้ · กลับมาที่แอป · ทุก 1 นาทีที่เปิดดูอยู่ (แก้งานแล้วส่งเองภายใน 2 วินาที)
-  const syncIfIn = () => { if (cloud.user() && document.visibilityState === 'visible') sync.syncNow(); };
+  const syncIfIn = () => { if (cloud.user() && document.visibilityState === 'visible') { sync.syncNow(); freshen(); } };
   addEventListener('online', syncIfIn);
   document.addEventListener('visibilitychange', syncIfIn);
   setInterval(syncIfIn, 60_000);
@@ -273,6 +279,7 @@ async function boot() {
     if (cloud.user()) return afterSignIn(cloud.user());
   }).catch(() => toast(tr`เตรียมบัญชีไม่สำเร็จ กรุณาเปิดแอปใหม่`));
   else requestAnimationFrame(() => setTimeout(syncIfIn, 0));
+  if (gcBack) setTimeout(() => finishClassroom(gcBack), 300);
   profile.start();
   setTimeout(() => import('./features/room.js').then(m => m.startLive()).catch(() => {}), 1500);
   setTimeout(() => import('./features/avatar.js').then(m => m.sendAvatar()).catch(() => {}), 5000); // 0.93 รูปโปรไฟล์ที่ยังส่งไม่ถึงบัญชี ลองใหม่ทุกครั้งที่เปิดแอป

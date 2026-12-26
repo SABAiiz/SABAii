@@ -53,7 +53,8 @@ test('no function has two signatures (an old overload stays callable without new
   assert.deepEqual([...count].filter(([, n]) => n > 1).map(([name]) => name), []);
 });
 
-const SERVICE_ONLY = ['push_due', 'push_room_due', 'push_chat_due', 'push_mark_sent', 'push_drop', 'push_subs_of', 'push_config', 'push_set_vapid', 'custom_access_token_hook'];
+const SERVICE_ONLY = ['push_due', 'push_room_due', 'push_chat_due', 'push_mark_sent', 'push_drop', 'push_subs_of', 'push_config', 'push_set_vapid', 'custom_access_token_hook',
+  'push_classroom_due', 'classroom_save', 'classroom_drop', 'classroom_take', 'classroom_due', 'classroom_mark', 'classroom_state', 'classroom_apply', 'classroom_cron_ok'];
 test('push, cron and auth-hook functions cannot be called by app users', () => {
   const bad = pub.filter(f => SERVICE_ONLY.includes(f.name.slice(7)) && (canExec(f, 'anon') || canExec(f, 'authenticated')));
   assert.deepEqual(bad.map(f => f.key), []);
