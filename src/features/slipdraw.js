@@ -2,14 +2,16 @@
 //   รูปอยู่บน = รูปจางลงเป็นสีพื้น ใบปฏิทินคร่อมรอยต่อ (เจ้าของส่งตัวอย่างหน้าโปรไฟล์มา) · อยู่ในรูป = รูปเต็มใบ ตัวหนังสือวางบนรูป · สลิป = ของเดิม
 //   รูปคือพระเอก: ไม่มีกรอบ ไม่มีลาย ไม่มีของตกแต่งที่ไม่ได้บอกอะไร · ตัวอย่างบนจอกับรูปที่ส่งวาดจากตัวเดียวกัน
 import { ic, subjLogo } from '../ui/kit.js';
-import { STICKERS, STAMPS, W, mix, wrapWords, glue } from '../domain/slip.js';
+import { book, loadBook, bookFonts } from './slipbook.js';
+import { pop, loadPop } from './slippop.js';
+import { STICKERS, STAMPS, W, mix, wrapWords, wordsOf, glue } from '../domain/slip.js';
 
 const EDGE = 60, X = 116, IW = W - X * 2, INK = '#0B1B4D', SOFT = '#56627E', LINE = '#CBD3E2', PALE = '#F1F4F9';
 const F = (w, s) => `${w} ${s}px Anuphan, sans-serif`, HAND = s => `600 ${s}px Mali, Anuphan, cursive`;
-const box = (c, x, y, w, hh, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, hh, r) : c.rect(x, y, w, hh); };
+export const box = (c, x, y, w, hh, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, hh, r) : c.rect(x, y, w, hh); };
 
 /** วาดไอคอนของแอป (svg เส้น) ลงผืนผ้าใบตรง ๆ → คมทุกขนาด และตัวอักษรในโลโก้วิชาใช้ฟอนต์ของแอป */
-function paintIcon(c, svg, x, y, size, color, cut) {
+export function paintIcon(c, svg, x, y, size, color, cut) {
   const holder = document.createElement('div'); holder.innerHTML = svg;
   const pick = v => v === 'currentColor' ? color : v?.startsWith('var(') ? cut : v;
   const walk = (el, st) => {
@@ -56,8 +58,8 @@ export function paintSticker(c, s, H) {
 }
 
 
-/** แบ่งบรรทัดให้ยาวใกล้กัน ไม่มีคำเดี่ยวตกท้าย */
-function balance(t, wide, w, max) { let got = wrapWords(t, wide, w, max).lines; if (got.length > 1) for (let k = .94; k > .55; k -= .05) { const n = wrapWords(t, wide * k, w, max); if (n.cut || n.lines.length > got.length) break; got = n.lines; } return got; }
+/** แบ่งบรรทัดให้ยาวใกล้กัน ไม่มีคำเดี่ยวตกท้าย · ไม่บีบจนคำยาวขาดกลาง */
+export function balance(t, wide, w, max) { let got = wrapWords(t, wide, w, max).lines; const long = got.length > 1 ? Math.max(...wordsOf(t).map(w)) : 0; if (long) for (let k = .94; k > .55 && wide * k >= long; k -= .05) { const n = wrapWords(t, wide * k, w, max); if (n.cut || n.lines.length > got.length) break; got = n.lines; } return got; }
 
 /* ---------- สลิป (แบบแรกตั้งแต่ 0.93) ---------- */
 function slip(c, m) {
@@ -143,7 +145,10 @@ function rest(s, m, soft) {
   if (m.text) { s.y += m.detail ? 18 : GAP - 14; const font = F(400, 42), long = wrapWords(m.text, WIDE, s.width(font)).lines.length > 4; s.put(m.text, font, 62, { max: 18, al: long ? 'left' : undefined, even: !long }); }
   if (m.msg) { s.y += GAP; s.put(m.msg, F(600, 50), 70, { max: 5 }); if (m.to || m.from) s.put(who(m), F(400, 42), 60, { max: 2, tone: soft }); }
 }
-const who = m => m.to ? ['ถึง ' + m.to, m.from && 'จาก ' + m.from].filter(Boolean).join('  ') : m.from ? m.from + ' ส่งมาให้' : '';
+export const who = m => m.to ? ['ถึง ' + m.to, m.from && 'จาก ' + m.from].filter(Boolean).join('  ') : m.from ? m.from + ' ส่งมาให้' : '';
+/** เงาที่หนาเท่ากันทุกขนาดผืนผ้าใบ (ตัวอย่างเล็กกับใบจริงต้องเหมือนกัน) */
+export const crispShadow = (k, blur, dy, a) => { const z = Math.hypot(k.getTransform().a, k.getTransform().b) || 1; k.shadowColor = `rgba(0,0,0,${a})`; k.shadowBlur = blur * z; k.shadowOffsetY = dy * z; };
+export const attachOn = (m, y) => attach(m, y);
 /** รูปที่แนบเพิ่ม: เต็มความกว้าง เห็นทั้งใบ ไม่ตัดขอบ */
 function attach(m, y) {
   const ops = []; for (const g of m.pics) { const z = Math.min(WIDE / g.width, 1500 / g.height), w = g.width * z, hh = g.height * z, at = y; ops.push(k => { k.save(); box(k, (W - w) / 2, at, w, hh, 28); k.clip(); k.drawImage(g, (W - w) / 2, at, w, hh); k.restore(); }); y += hh + 28; }
@@ -151,10 +156,12 @@ function attach(m, y) {
 }
 /** คนรับยังไม่รู้จักแอป: บอกว่าเป็นแอปอะไร ไม่ใช่ทิ้งไว้แค่ลิงก์ */
 let logo = null; const loadLogo = () => logo || new Promise(done => { const g = new Image(); g.onload = () => { logo = g; done(); }; g.onerror = () => done(); g.src = 'icon-192.png'; });
-const sign = (k, y, color, on, left, by) => {
-  const app = 'SABAii แอปจดการบ้าน  sabaii.app', f1 = F(600, 42), f2 = F(400, 34), size = logo ? by ? 100 : 60 : 0, gap = logo ? by ? 24 : 18 : 0;
+export const appIcon = () => logo instanceof Image ? logo : null;
+export const sign = (k, y, color, on, left, by, at = P, app = 'SABAii แอปจดการบ้าน  sabaii.app', end = W - 40) => {
+  const f2 = F(400, 34), size = logo ? by ? 100 : 60 : 0, gap = logo ? by ? 24 : 18 : 0;
+  let z = 42; const room = end - (left ? at : 40) - size - gap; if (by) { while (z > 30 && (k.font = F(600, z), k.measureText(by).width > room)) z -= 2; k.font = F(600, z); if (k.measureText(by).width > room) { const a = [...by]; while (a.length && k.measureText(a.join('') + '…').width > room) a.pop(); by = a.join('') + '…'; } } const f1 = F(600, z);
   k.font = f2; let w = k.measureText(app).width; if (by) { k.font = f1; w = Math.max(w, k.measureText(by).width); }
-  const x = left ? P : (W - w - size - gap) / 2, tx = x + size + gap; k.textAlign = 'left';
+  const x = left ? at : (W - w - size - gap) / 2, tx = x + size + gap; k.textAlign = 'left';
   if (logo) { const ly = by ? y - 88 : y - 42; k.fillStyle = '#fff'; box(k, x, ly, size, size, size * .26); k.fill(); k.drawImage(logo, x + size * .1, ly + size * .1, size * .8, size * .8); }
   if (by) { k.fillStyle = on; k.font = f1; k.fillText(by, tx, y - 54); } k.fillStyle = color; k.font = f2; k.fillText(app, tx, y);
 };
@@ -187,9 +194,9 @@ function full(c, m, img) {
 }
 
 /** m = ข้อมูลงาน + look + colors · img = รูปของการ์ด (null = ไม่มี) → { H, spots, draw(k) } */
-export function layoutCard(c, m, img = null) { const got = m.look.f === 'slip' ? slip(c, m) : m.look.f === 'full' ? full(c, m, img) : top(c, m, img); return { ...got, draw(k) { k.textBaseline = 'alphabetic'; k.imageSmoothingQuality = 'high'; got.draw(k); } }; }
+export function layoutCard(c, m, img = null) { const got = m.look.f === 'pop' ? pop(c, m, img) : m.look.f === 'book' ? book(c, m, img) : m.look.f === 'slip' ? slip(c, m) : m.look.f === 'full' ? full(c, m, img) : top(c, m, img); return { ...got, draw(k) { k.textBaseline = 'alphabetic'; k.imageSmoothingQuality = 'high'; got.draw(k); } }; }
 /** โหลดฟอนต์ก่อนวาด (ผืนผ้าใบไม่รอฟอนต์เอง) */
 export function cardFonts(m) {
   const all = [m.title, m.subject, m.type, m.due.day, m.text, m.msg, m.to, m.from, m.place].join(' ') + ' กA1ส่งวันวิชาจากถึง';
-  return Promise.all([loadLogo(), ...[400, 500, 600, 700].map(w => document.fonts?.load(`${w} 40px Anuphan`, all)).concat(m.look.f === 'slip' && m.msg ? document.fonts?.load('600 46px Mali', m.msg) : [])]).catch(() => {});
+  return Promise.all([loadLogo(), ...[400, 500, 600, 700].map(w => document.fonts?.load(`${w} 40px Anuphan`, all)).concat(m.look.f === 'pop' ? [loadPop()] : m.look.f === 'book' ? [loadBook(m.look.at), bookFonts(all + m.head + m.when)] : m.look.f === 'slip' && m.msg ? document.fonts?.load('600 46px Mali', m.msg) : [])]).catch(() => {});
 }

@@ -2,11 +2,11 @@
 import { fullThaiDate, fromYMD, beYear, DOW_LONG, MONTH_LONG, MONTH_SHORT } from './dates.js';
 import { TYPES, dueVerb } from './tasks.js';
 
-/** 0.99.37 แบบของการ์ด: รูปอยู่บนแล้วจางเป็นสีพื้น · เนื้อหาอยู่ในรูป · สลิปเดิม */
-export const FORMS = { top: 'รูปอยู่บน', full: 'อยู่ในรูป', slip: 'สลิป' };
+/** 0.99.37 แบบของการ์ด: สมุด (0.99.58 แบบแรกที่เห็น) · รูปอยู่บนแล้วจางเป็นสีพื้น · เนื้อหาอยู่ในรูป · สลิปเดิม */
+export const FORMS = { pop: 'ป๊อปอัป', book: 'สมุด', top: 'รูปอยู่บน', full: 'อยู่ในรูป', slip: 'สลิป' };
 export const SPOTS = { low: 'ข้อความด้านล่าง', mid: 'ข้อความตรงกลาง' };
 /** 0.99.51 แบบที่ให้เลือกในหน้าแชร์: ตำแหน่งข้อความรวมเป็นแบบหนึ่งไปเลย (เดิมเป็นปุ่มอีกแถว) */
-export const LOOKS = [['top', '', 'รูปอยู่บน'], ['full', 'low', 'อยู่ในรูป'], ['full', 'mid', 'กลางรูป'], ['slip', '', 'สลิป']];
+export const LOOKS = [['pop', '', 'ป๊อปอัป'], ['book', 'mid', 'สมุดในมือ'], ['book', 'low', 'สมุดกาง'], ['top', '', 'รูปอยู่บน'], ['full', 'low', 'อยู่ในรูป'], ['full', 'mid', 'กลางรูป'], ['slip', '', 'สลิป']];
 export const MAX_BG = 4;
 /** สีสลิป: [ชื่อ, หัวสลิป, พื้นรอบสลิป, ตัวหนังสือบนหัว, ตัวหนังสือสีนี้บนกระดาษขาว] */
 export const COLORS = {
@@ -16,6 +16,12 @@ export const COLORS = {
   pink: ['ชมพู', '#F8B0CA', '#FDE4ED', '#0B1B4D', '#A92F62'],
   black: ['ดำ', '#1D1E21', '#E4E5E8', '#FFFFFF', '#1D1E21'], white: ['ขาว', '#FFFFFF', '#EBEFF6', '#0B1B4D', '#0B1B4D'],
 };
+/** 0.99.59 แบบป๊อปอัป: [สีพื้น, สีปกสมุด] คู่สีเลือกเองทีละคู่ ปกต้องเด่นจากพื้น */
+const COVERS = { blue: ['#0A6CF1', '#0B2F8A'], navy: ['#12245E', '#3F82FF'], green: ['#0B7A4B', '#04452B'], red: ['#C93A4C', '#7A1224'], orange: ['#BC520C', '#6E2C05'], yellow: ['#FFCB45', '#E4572E'], pink: ['#F8B0CA', '#D13E6D'], black: ['#25272C', '#F2B92A'], white: ['#EDF1F8', '#0A6CF1'] };
+export const coverOf = c => Object.hasOwn(COVERS, c) ? COVERS[c] : COVERS.blue;
+/** 0.99.58 แบบสมุด: เลือกสีปากกาแทนสีการ์ด (สีที่เขียนบนกระดาษแล้วอ่านไม่ออก = น้ำเงิน) */
+export const PENS = { navy: ['น้ำเงิน', '#22357F'], blue: ['ฟ้า', '#1D45B8'], black: ['ดำ', '#24262B'], red: ['แดง', '#B92F41'], green: ['เขียว', '#0B6B45'], orange: ['ส้ม', '#A84708'], pink: ['ชมพู', '#A92F62'] };
+export const penOf = c => Object.hasOwn(PENS, c) ? PENS[c] : PENS.navy;
 export const PATTERNS = { plain: 'เรียบ', dots: 'จุด', grid: 'ตาราง', lines: 'เส้นสมุด', stripes: 'ลายทาง' };
 /** สติกเกอร์ = ไอคอนของแอปบนวงกลมสี (ไม่ใช้อีโมจิ) */
 export const STICKERS = {
@@ -34,8 +40,8 @@ const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 export function cleanLook(v = {}) {
   const st = (Array.isArray(v?.st) ? v.st : []).filter(s => s && (has(STICKERS, s.i) || has(STAMPS, s.t))).slice(0, MAX_ST)
     .map(s => ({ ...(has(STICKERS, s.i) ? { i: s.i } : { t: s.t }), x: num(s.x, 0, W, W / 2), y: num(s.y, 0, 9000, 300), s: num(s.s, .6, 2.4, 1), r: num(s.r, -180, 180, 0) }));
-  const f = has(FORMS, v?.f) ? v.f : 'top', bg = str(v?.bg, 60);
-  return { f, at: has(SPOTS, v?.at) ? v.at : 'low', bg: bg === 'none' || /^(me|n):[\w-]+$/.test(bg) ? bg : '', fy: num(v?.fy ?? 40, 0, 100, 40), to: str(v?.to, MAX_NAME),
+  const f = has(FORMS, v?.f) ? v.f : 'pop', bg = str(v?.bg, 60);
+  return { f, at: has(SPOTS, v?.at) ? v.at : f === 'book' ? 'mid' : 'low', bg: bg === 'none' || /^(me|n):[\w-]+$/.test(bg) ? bg : '', fy: num(v?.fy ?? 40, 0, 100, 40), to: str(v?.to, MAX_NAME),
     c: has(COLORS, v?.c) ? v.c : 'photo', p: has(PATTERNS, v?.p) ? v.p : 'plain', n: str(v?.n, MAX_NAME), m: str(v?.m, MAX_MSG), text: v?.text !== false, place: v?.place !== false,
     pics: Array.isArray(v?.pics) ? v.pics.filter(x => typeof x === 'string').slice(0, MAX_PIC) : null, st };
 }
@@ -60,7 +66,7 @@ export function fadeColor(px, n) {
   const avg = sum.map(v => v / (k || 1)), grey = (avg[0] + avg[1] + avg[2]) / 3; let hex = hexOf(avg.map(v => grey + (v - grey) * .45)); while (contrast(hex, '#FFFFFF') < 14) hex = mix(hex, '#000000', .06); return hex;
 }
 /** สีของการ์ด · 'photo' = ตามรูป (ไม่มีรูป = ดำ · สลิป = ฟ้าแบบเดิม) */
-export const colorsOf = (look, fade) => COLORS[look.c] || (look.f === 'slip' ? COLORS.blue : fade ? ['สีจากรูป', fade, '#FFFFFF', '#FFFFFF', fade] : COLORS.black);
+export const colorsOf = (look, fade) => COLORS[look.c] || (look.f === 'slip' || look.f === 'pop' ? COLORS.blue : fade ? ['สีจากรูป', fade, '#FFFFFF', '#FFFFFF', fade] : COLORS.black);
 
 /** ฉากหลังการ์ดในหน้าแชร์ [ธีมสว่าง, ธีมมืด]: สีเดียวกับการ์ดแต่จางหรือเข้มกว่าเสมอ การ์ดจะได้ลอยออกมา */
 export const stageOf = ([, main]) => [contrast(main, '#FFFFFF') < 1.2 ? '#DDE4F0' : mix(main, '#EEF3FC', .84), mix(main, '#0B0D11', .74)];
@@ -99,6 +105,8 @@ export const glue = s => String(s || '').replace(/([\p{L}\p{M}.]|\d,) (?=\d)/gu,
 let seg; const words = s => { seg ??= typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null; const got = seg ? [...seg.segment(s)].map(x => x.segment) : s.match(/\s+|[^\s]/g) || [];
   // ติดกันเสมอ: ช่องว่างแบบไม่ตัดบรรทัด · ช่วงเลข 1-10 · วงเล็บกับคำข้างใน · เครื่องหมายปิดท้ายไม่ขึ้นต้นบรรทัด
   return got.reduce((a, w) => { const p = a.at(-1) || ''; if (p && !/^\s*$/.test(p) && (w === '\u00A0' || /[\u00A0([]$/.test(p) || /^[)\].,!?:;]+$/.test(w) || (/\d$/.test(p) && /^[-–]$/.test(w)) || (/\d[-–]$/.test(p) && /^\d/.test(w)))) a[a.length - 1] += w; else a.push(w); return a; }, []); };
+/** คำทีละคำ (ไม่เอาช่องว่าง) · ใช้เลือกขนาดตัวหนังสือที่ไม่มีคำไหนขาดกลาง */
+export const wordsOf = s => words(glue(s)).filter(w => w.trim());
 let gra; const letters = s => { gra ??= typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'grapheme' }) : null; return gra ? [...gra.segment(s)].map(x => x.segment) : [...s]; };
 /** ตัดบรรทัดตามคำไทย · คำเดียวยาวเกิน (ลิงก์) ตัดทีละตัว · เกิน max บรรทัด = ลงท้าย … */
 export function wrapWords(text, width, measure, max = Infinity) {
