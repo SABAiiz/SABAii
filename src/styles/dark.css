@@ -3034,7 +3034,7 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .wl-how summary { color: var(--blue-f); }
 .wl-steps { color: var(--text-f); }
 .wl-off { background: none; border: 0; color: var(--text-2-f); text-decoration: underline; }
-.gc-board, .gc-dic { --gb-b: #188038; --gb-f: #71CA81; --gb-s: #188038; --gb-l: #188038; --gb: var(--gb-b); background: radial-gradient(70% 90% at 82% 8%, rgba(255,255,255,.07), transparent 70%), radial-gradient(60% 70% at 10% 100%, rgba(255,255,255,.04), transparent 70%), var(--gb-b); color: #fff; }
+.gc-board, .gc-dic { --gb-b: #0F9D58; --gb-f: #64CC8B; --gb-s: #0F9D58; --gb-l: #0F9D58; --gb: var(--gb-b); background: var(--gb-b); color: #fff; }
 .gc-board p { color: #fff; }
 .gc-slip { background: #1C1F24; color: var(--text-f); box-shadow: 0 1px 2px rgba(0,0,0,0.072), 0 10px 22px -12px rgba(0,0,0,0.342); }
 .gc-tx small { color: var(--text-2-f); }
@@ -3047,15 +3047,15 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .gc-cta { background: #FBBC04; color: #3A2A00; }
 .gc-badge { background: #FBBC04; color: #3A2A00; border: 2.5px solid #1C1F24; }
 .gc-badge.n { background: #D93A30; color: #fff; }
-.gc-top { background: #1C1F24; color: #85DB95; box-shadow: inset 0 0 0 1.5px #2D3136; }
+.gc-top { background: #1C1F24; color: #6DCA8A; box-shadow: inset 0 0 0 1.5px #2D3136; }
 .gc-top .gc-badge { border-width: 2px; }
-.gc-h button { color: #85DB95; }
+.gc-h button { color: #6DCA8A; }
 .rm-gcbar, .rm-pkgc { color: var(--ink-f); }
 .rm-gcbar { background: #1C1F24; box-shadow: inset 0 0 0 1.5px #2D3136; }
 .rm-pkgc { background: var(--surface-b); }
 .rm-pkgc small { color: var(--text-2-f); }
 .rm-pkgc i { color: #8B8C8E; }
-#page:has(> .gc-page) { --veil-b: #188038; --veil-f: #71CA81; --veil-s: #188038; --veil-l: #188038; --veil: var(--veil-b); }
+#page:has(> .gc-page) { --veil-b: #0F9D58; --veil-f: #64CC8B; --veil-s: #0F9D58; --veil-l: #0F9D58; --veil: var(--veil-b); }
 .gc-page { color: var(--text-f); }
 .gc-bar b { color: #fff; }
 .gc-back { color: #fff; }
@@ -3068,22 +3068,22 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .gc-due s { color: var(--text-2-f); }
 .gc-moved { color: #E9BC79; }
 .gc-no { background: #292D32; color: var(--text-f); }
-.gc-yes { background: #188038; color: #fff; }
-.gc-all { color: #85DB95; }
+.gc-yes { background: #0C8849; color: #fff; }
+.gc-all { color: #6DCA8A; }
 .gc-list { background: #1C1F24; box-shadow: inset 0 0 0 1.5px #2D3136; }
 .gc-list li + li { border-top: 1px solid #2D3136; }
 .gc-list li > button, .gc-list li > div, .gc-list.rooms li { color: var(--text-f); }
 .gc-list i { color: #8B8C8E; }
 .gc-list b.dim { color: var(--text-2-f); }
 .gc-list li > button > small { color: var(--text-2-f); }
-.gc-ic { background: #2F3338; color: #85DB95; }
+.gc-ic { background: #292D32; color: #6DCA8A; }
 .gc-none { color: var(--text-2-f); }
 .gc-src { background: #1C1F24; box-shadow: var(--card-shadow-s); }
 .gc-src-h { color: var(--kl-ink-f); text-decoration: none; }
-.gc-pill { background: #2F3338; color: #85DB95; }
+.gc-pill { background: #292D32; color: #6DCA8A; }
 .gc-src li { border-top: 1px solid #2D3136; }
 .gc-src li > * { color: var(--kl-ink-f); text-decoration: none; }
-.gc-src li span { color: #85DB95; }
+.gc-src li span { color: #6DCA8A; }
 .gc-src li i { color: #8B8C8E; }
 .gc-src-h:active, .gc-src li a:active { background: #292D32; }
 #page:has(.kl-wrap.kp) { background: #0D1015; }
@@ -3759,11 +3759,11 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 .gc-cta, .gc-badge { background: #FBBC04; color: #5A4922; } .gc-badge { border-color: #282B30; }
 .gc-slip { background: #3B3E44; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 10px 22px -12px rgba(0,0,0,.7); } .gc-ck { border-color: #737476; }
 .gc-slip.ghost .badge, .gc-slip.ghost b, .gc-slip.ghost small { background: #32363B; }
-.gc-pill { background: #3B5B45; color: #CEEAD6; }
-#page:has(> .gc-page) { --veil: #188038; } .gc-now { background: rgba(0,0,0,.18); } .gc-badge.n { background: #D93A30; color: #fff; }
-.gc-in { background: #3B3E44; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 12px 24px -14px rgba(0,0,0,.7); } .gc-no { background: #32363B; color: #F3F4F6; } .gc-yes { background: #188038; color: #fff; }
-.gc-ic { background: #3B5B45; color: #CEEAD6; } .gc-all { color: #81C995; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }
-.gc-top { background: #2F3338; color: #81C995; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .gc-top .gc-badge { border-color: #16191E; } .gc-h button { color: #81C995; }
+.gc-pill { background: #365E48; color: #C4F0D6; }
+#page:has(> .gc-page) { --veil: #0F9D58; } .gc-now { background: rgba(0,0,0,.18); } .gc-badge.n { background: #D93A30; color: #fff; }
+.gc-in { background: #3B3E44; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 12px 24px -14px rgba(0,0,0,.7); } .gc-no { background: #32363B; color: #F3F4F6; } .gc-yes { background: #0C8849; color: #fff; }
+.gc-ic { background: #365E48; color: #C4F0D6; } .gc-all { color: #6FDBA2; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }
+.gc-top { background: #2F3338; color: #6FDBA2; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .gc-top .gc-badge { border-color: #16191E; } .gc-h button { color: #6FDBA2; }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "สร้างธีมมืดอีกอัน เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด" · รูปแบบเหมือนธีมสว่าง: ไล่สีบนหัวหน้า การ์ดลอยด้วยเงา กล่องพาสเทล
