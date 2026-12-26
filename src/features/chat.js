@@ -219,7 +219,7 @@ export function openChat(chanId, card = false) {
   if (!ch.chans) loadChans().then(() => ch.cur && enter(ch.cur));
   else if (ch.cur) enter(ch.cur);
 }
-function closeChat(fromPop = false) {
+export function closeChat(fromPop = false) {
   if (!ch.open) return;
   ch.open = false; ch.ask = false;
   if (!fromPop) dropBack('chat');

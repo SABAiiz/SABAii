@@ -144,6 +144,9 @@ textarea.field, input.field, select.field { background: var(--surface-b); border
 .cbox { background: var(--sheet-bg-b); }
 .cbox p { color: var(--text-2-f); }
 .storage-warn { background: #292D32; color: #EEB97C; }
+.fatal { background: var(--bg-b, #292D32); color: var(--ink-f); }
+.fatal small { color: var(--text-2-f); }
+.list-btn .lv.bad { color: var(--error-f); }
 .qrow small { color: var(--text-2-f); }
 .qrow .qx { color: var(--text-2-f); }
 .qcount { color: var(--text-2-f); }
@@ -2163,6 +2166,7 @@ body.note-mode.nt-photo .fpaper { box-shadow: inset 0 0 0 1px rgba(255,255,255,.
 .net-chip { background: #404349; color: #fff; box-shadow: 0 8px 22px rgba(0,0,0,0.198); }
 .net-chip small { color: rgba(255,255,255,.74); border-left: 1px solid rgba(255,255,255,.24); }
 .net-chip.back { background: #12805C; box-shadow: 0 8px 22px rgba(0,0,0,0.198); }
+.net-chip.warn button { color: inherit; }
 .ld-slow { color: var(--text-2-f); }
 .net-fail { background: color-mix(in srgb, currentColor 5%, transparent); }
 .net-fail.sm { background: none; }
