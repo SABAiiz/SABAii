@@ -43,6 +43,9 @@ globalThis.SABAII_EN = {
   // ui/kit.js
   'สังคม': 'Social',
 
+  // data/db.js
+  'ที่เก็บในเครื่องเต็ม เลยยังไม่ได้บันทึก ลบรูปหรือแอปที่ไม่ใช้ในเครื่อง แล้วลองอีกครั้ง': 'Your device is out of storage, so this wasn\'t saved. Delete photos or apps you don\'t need, then try again',
+
   // data/store.js
   'ไม่พบงาน': 'Task not found',
   'สมุดจด': 'Notebook',
@@ -994,6 +997,16 @@ globalThis.SABAII_EN = {
   'ใส่งานตัวอย่าง 6 งานแล้ว': 'Added 6 sample tasks',
   'ข้อมูลและความเป็นส่วนตัว': 'Data and privacy',
   'สำรองข้อมูล': 'Back up data',
+  'งานที่ลบ': 'Deleted tasks',
+  'เก็บไว้ 30 วันแล้วลบจริง': 'Kept for 30 days, then deleted for good',
+  'ไม่มีงานที่ลบ': 'No deleted tasks',
+  'ลบ{0}': 'Deleted {0}',
+  'ลบเมื่อ {0}': 'Deleted {0}',
+  '· เหลือ {0} วัน': '· {0} {0|day|days} left',
+  'กู้คืน {0}': 'Restore {0}',
+  'กู้คืนไม่สำเร็จ ลองอีกครั้ง': 'Couldn\'t restore it. Try again',
+  'กู้คืนงานแล้ว': 'Task restored',
+  'กู้คืน': 'Restore',
   'กู้คืนจากไฟล์สำรอง': 'Restore from a backup',
   'ตอบแบบสอบถามเริ่มต้นใหม่': 'Redo the setup questions',
   'ข้อมูลสำรอง': 'Backup data',
@@ -2326,6 +2339,9 @@ globalThis.SABAII_EN = {
   'ค้นหาในคลัง': 'Search the Library',
   'สร้างใหม่': 'Create new',
   'ห้องใหม่': 'New room',
+  'ห้องทั้งหมด': 'All rooms',
+  'ห้องทั้งหมด · {0}': 'All rooms · {0}',
+  'ดูทั้งหมด': 'See all',
   'ที่ฉันจด': 'Added by me',
   'ล่าสุด': 'Latest',
   'เขียนโน้ต {0}': 'Write a note for {0}',

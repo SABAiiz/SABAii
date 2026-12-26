@@ -456,7 +456,7 @@ const fieldOf = (p, sel) => p.locator(sel).evaluate(el => el.value);
   await page.evaluate(() => { location.hash = '#/me/set'; }); await wait(500);
   check('ฉัน: ไม่มีของที่ยังใช้ไม่ได้ ("เร็ว ๆ นี้") ให้รก · ข้อมูลของฉันรวมสำรอง/กู้คืน/ความเป็นส่วนตัวไว้กล่องเดียว', await page.locator('.soon-tile').count() === 0 && await page.locator('.list-btn', { hasText: 'ข้อมูลของฉัน' }).count() === 1);
   await page.locator('.list-btn', { hasText: 'ข้อมูลของฉัน' }).click(); await wait(400);
-  check('ข้อมูลของฉัน: สำรอง · กู้คืน · ความเป็นส่วนตัว · แบบสอบถามเริ่มต้น', await page.locator('.mdata .list-btn').count() === 4);
+  check('ข้อมูลของฉัน: งานที่ลบ · สำรอง · กู้คืน · ความเป็นส่วนตัว · แบบสอบถามเริ่มต้น', await page.locator('.mdata .list-btn').count() === 5);
   await page.keyboard.press('Escape'); await wait(400);
   const segOn = () => page.locator('.mseg:has(button[aria-label="ฉันพูดเอง"]) button[aria-pressed="true"]').getAttribute('aria-label'); // 0.53.68 หน้าฉันมี .mseg หลายแถวแล้ว
   const modeBefore = await segOn();

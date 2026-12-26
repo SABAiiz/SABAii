@@ -1118,7 +1118,7 @@ function createSheet() {
     if (!nameOk.ok()) return;
     const r = await call('room_create', { p_name: inp.value.trim(), p_kind: kind });
     if (!r) return;
-    closeModal(); await exitSettings(); rm.lane = 'todo'; await pickRoom(r.id); inviteSheet(r);
+    closeModal(); await exitSettings(); rm.lane = 'todo'; await pickRoom(r.id); await toRoomPage(); inviteSheet(r);
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   openModal({ title: tr`สร้างห้อง`, body: h('div', h('p.rm-grp', tr`ห้องนี้ใช้ทำอะไร`), types, floatLabel(inp, tr`ชื่อห้อง`), nameOk.err, counter(inp), h('p.muted', tr`สร้างแล้วส่งรหัสให้เพื่อนในกลุ่ม LINE`)), foot: h('button.btn.primary', { id: 'rm-create-go', onclick: go }, tr`สร้างห้อง`) });
@@ -1131,7 +1131,7 @@ function joinSheet(pre = '') {
     if (!codeOk.ok()) return;
     const r = await call('room_join', { p_code: inp.value });
     if (!r) return;
-    closeModal(); await exitSettings(); toast(tr`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id);
+    closeModal(); await exitSettings(); toast(tr`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id); toRoomPage();
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   openModal({ title: pre ? tr`เข้าห้องที่เพื่อนชวน` : tr`เข้าห้องด้วยรหัส`, body: h('div', floatLabel(inp, tr`รหัส 6 ตัว`, 'mid'), codeOk.err, h('p.muted', pre ? tr`เพื่อนชวนเข้าห้องนี้ กด "เข้าห้อง" ได้เลย` : tr`ขอรหัสจากเพื่อนในห้อง (อยู่ในไอคอนคิวอาร์ มุมขวาบนของห้อง) หรือสแกนคิวอาร์ของเพื่อนด้วยกล้องมือถือ`)), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, tr`เข้าห้อง`) });
@@ -1449,7 +1449,30 @@ function switchSheet() {
       h('button.btn.ghost', { onclick: () => { closeModal(); setTimeout(joinSheet, 320); } }, tr`เข้าห้องด้วยรหัส`),
       h('button.btn.primary', { onclick: () => { closeModal(); setTimeout(createSheet, 320); } }, tr`+ สร้างห้อง`))) });
 }
-function addRoomSheet() {
+/** 0.99.67 หน้ารวมทุกห้อง #/rooms (เปิดจากวงกลม "ดูทั้งหมด" ในคลัง) · ห้องที่มีของใหม่ขึ้นก่อน · แตะ = เข้าห้อง */
+export function roomsView(root) {
+  const news = r => (r.fresh || 0) + chatN(r), ids = hubRooms().map(r => r.id);
+  const list = ids.map(id => rm.rooms.find(r => r.id === id)).sort((a, b) => news(b) - news(a));
+  const head = h('div.phead.me3-sethead', h('button.iconbtn', { type: 'button', 'aria-label': tr`กลับ`, html: ic('back'), onclick: () => { location.hash = '#/tasks'; } }), h('h1', tr`ห้องทั้งหมด`));
+  if (!rm.rooms) return put(root, head, rm.err ? roomFail() : roomSkeleton());
+  if (!list.length) return put(root, head, emptyState());
+  const line = r => r.fresh ? h('span.rsw-st.b', tr`งานใหม่ ${r.fresh}`) : chatN(r) ? h('span.rsw-st.b', tr`ข้อความใหม่ ${chatN(r)}`)
+    : h('span.rsw-st', tr`${KINDS[kindOf(r)].label} · ${r.members || 1} คน`);
+  put(root, head, h('div.rl-page',
+    h('p.rsw-sub', tr`${list.length} ห้อง · อยู่ได้สูงสุด 10 ห้อง`),
+    h('div.rl-card', list.map(r => h('button.rsw-row', { type: 'button', 'data-room': r.id, onclick: () => { location.hash = '#/room/' + r.id; } },
+      r.theme ? hubLogo(r, 'span.rlogo.rsw-logo') : h('span.rsw-logo.rsw-ic', { style: { '--c': KINDS[kindOf(r)].bg }, html: ic(KINDS[kindOf(r)].icon) }),
+      h('span.rsw-tx', h('b', r.name), line(r)),
+      news(r) ? h('b.rsw-n', String(Math.min(news(r), 99))) : h('span.rsw-go', { 'aria-hidden': 'true', html: ic('right') })))),
+    h('div.rsw-add', h('button.btn.ghost', { type: 'button', onclick: () => joinSheet() }, tr`เข้าห้องด้วยรหัส`), h('button.btn.primary', { type: 'button', onclick: createSheet }, tr`+ สร้างห้อง`))));
+}
+/** สร้าง/เข้าห้องจากหน้าอื่น (คลัง · หน้ารวม) → พาไปหน้าห้อง หลังกล่องคืนประวัติของมันแล้ว */
+async function toRoomPage() {
+  if (onRoom()) return;
+  for (let i = 0; i < 10 && history.state?.modal; i++) await new Promise(r => setTimeout(r, 50));
+  location.hash = '#/room';
+}
+export function addRoomSheet() {
   openModal({ title: tr`เพิ่มห้อง`, body: h('div.rm-switch',
     h('p.muted', tr`อยู่ได้สูงสุด 10 ห้อง · ตอนนี้ ${rm.rooms?.length || 0} ห้อง`),
     h('div.row2', h('button.btn.ghost', { onclick: () => { closeModal(); setTimeout(joinSheet, 320); } }, tr`เข้าห้องด้วยรหัส`), h('button.btn.primary', { onclick: () => { closeModal(); setTimeout(createSheet, 320); } }, tr`สร้างห้อง`))) });
