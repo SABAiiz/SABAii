@@ -3347,7 +3347,10 @@ body.focus-on.nt-clean.nv-a #stage .nitem.photo { background: #06090D; }
 .cal-d[aria-pressed="true"] .cal-n.late { background: #1C1F24; color: #FD8F81; }
 .grab i { background: #8D9BB8; }
 .grab:hover i { background: #0A6CF1; }
-#page.under::before { background: color-mix(in srgb, var(--bg-b) 62%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+#page { --veil-b: #0D1015; --veil-f: #F8FAFF; --veil-s: #1C1F24; --veil-l: #F8FAFF; --veil: var(--veil-b); }
+#page:has(.kl-wrap.kb) { --veil-b: #0D1015; --veil-f: #F1F3F5; --veil-s: #2D3136; --veil-l: #EEF3FC; --veil: var(--veil-b); }
+#page:has(.kl-wrap.kp), #page:has(> .rm-cover.rm2), #page:has(> .rm-join0) { --veil-b: #0D1015; --veil-f: #F1F2F4; --veil-s: #2D3136; --veil-l: #F3F0FB; --veil: var(--veil-b); }
+#page.under::before { background-image: linear-gradient(var(--veil-b), var(--veil-b)); }
 body:not(.note-mode) .grab i { background: #53575D; }
 body:not(.note-mode) .grab:hover i { background: #0A6CF1; }
 html.dv-on, html.dv-on body { background: #E4E6E8; }
@@ -3796,7 +3799,7 @@ select option { background: #2A2D32; color: #F4F5F8; } select option:checked { b
 /* ปุ่มแชทของห้อง: ฟ้านวลแบบธีมสว่าง */
 .rm2-acts .rm-q.chat.new { background: #22365E; color: #BBD4FF; box-shadow: none; }
 /* ม่านหลังแถบเวลา = สีพื้นหน้า (เดิมสีการ์ด เห็นเป็นแถบสว่างมุมบนซ้ายบนไอแพด) */
-#page.under::before { background: color-mix(in srgb, #0D1015 86%, transparent); }
+#page.under::before { background-image: linear-gradient(#0D1015, #0D1015); }
 /* ==== พื้นเกือบดำ — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs (ไม่ผ่านการย้อมโทน สีในนี้คือสีจริง) · โทนสีอยู่ที่ TONE ในสคริปต์ ไฟล์นี้มีเฉพาะจุดที่เปลี่ยน "รูปแบบ" ====
    หลัก: บนพื้นเกือบดำ การ์ดซ้อนการ์ดเห็นเป็นกล่องเทาเรียงกัน → ลดจำนวนกล่อง คั่นด้วยเส้นบาง ให้สีมาจากรูปและสีวิชา · เงามองไม่เห็นบนดำ ใช้ความสว่างแยกชั้นแทน */
 :root { --card-shadow-s: none; --card-shadow: none; --card-shadow-lift-s: none; --card-shadow-lift: none; --hair: rgba(255,255,255,.09); }

@@ -5281,7 +5281,7 @@ body:has(#chat) .net-chip { bottom: auto; top: calc(112px + var(--safe-t)); }
 #topbar-tone { position: fixed; top: 0; left: 0; right: 0; height: 12px; z-index: 2147483001; pointer-events: none; -webkit-mask: linear-gradient(#000 25%, transparent); mask: linear-gradient(#000 25%, transparent); }
 #topbar-tone.first { animation: tb-first .32s steps(1) both; } @keyframes tb-first { from { -webkit-mask: linear-gradient(transparent, transparent); mask: linear-gradient(transparent, transparent); } }
 /* 0.99.44 ธีมสว่างเต็มจอแบบธีมมืด ไม่มีเงาหลังเวลา (เจ้าของไม่เอาเงา/แถบสีใด ๆ ที่ขอบบน) */
-/* 0.99.43 เต็มจอ: iOS 26 อาจดูดสีจากกล่องที่ตรึงชิดขอบบนไปทาทับแถบเวลา → หน้าแอปไม่เป็น fixed (body สูงเท่าจอและไม่เลื่อน ตำแหน่งจึงเท่าเดิม) · ม่านตอนเลื่อนจางเข้า */
+/* 0.99.43 เต็มจอ: iOS 26 อาจดูดสีจากกล่องที่ตรึงชิดขอบบนไปทาทับแถบเวลา → หน้าแอปไม่เป็น fixed (body สูงเท่าจอและไม่เลื่อน ตำแหน่งจึงเท่าเดิม) */
 html.full :is(#page, #sheet) { position: absolute; }
 /* 0.99.46 iOS บอกความสูงจอขาด: หน้าแอปสูงเท่าเครื่องจริง ไม่เหลือแถบว่างด้านล่าง (src/ui/topbar.js) */
 @media (orientation: portrait) {
@@ -5291,7 +5291,6 @@ html.full :is(#page, #sheet) { position: absolute; }
   html.tall.short:not(.typing) :is(#stage, #stage-dim, #boot, #ned, #cam, #study, .viewer, .mscrim, .confirm, .ob, .studysheet, .sk, .pa, .pk, .rcp, .cp, .qr-full, .pmenu-veil, #chat, .modal) { bottom: calc(-1 * var(--gap)); --safe-b: env(safe-area-inset-bottom, 0px); }
   html.tall #sheet { transform: translate3d(0, calc(var(--H) - var(--sheet-vis)), 0); }
 }
-html.full #page.under::before { animation: full-veil .25s ease both; } @keyframes full-veil { from { opacity: 0; } }
 /* 0.99.39 ปกคลัง/ห้อง: ขอบบนของรูปละลายเข้าหาแถบเวลา · --edge = สีเดียวกับแถบ (topbar.js ใส่ให้เฉพาะไอโฟน) เครื่องอื่นไม่มี = โปร่งใส */
 .hb-cover::before, .rm2-ph.has::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 84px; z-index: 1; pointer-events: none; background: linear-gradient(var(--edge, transparent) 4px, color-mix(in srgb, var(--edge, transparent) 74%, transparent) 26%, color-mix(in srgb, var(--edge, transparent) 34%, transparent) 58%, transparent); }
 .rm2-ph.has::before { height: 48px; } .hb-cover > .hb-search { z-index: 1; } /* ช่องค้นหาอยู่เหนือรอยจาง */
@@ -8055,8 +8054,9 @@ body:has(#ned) #toast#toast, body:has(#ned) .t-plate { top: calc(60px + var(--sa
 .cal-d[aria-pressed="true"] .cal-n { background: #fff; color: #0A55C4; } .cal-d[aria-pressed="true"] .cal-n.late { background: #fff; color: #B3261E; }
 .grab i { width: 54px; height: 6px; border-radius: 3px; background: #8D9BB8; transition: width .2s, background .2s; } .grab:hover i { background: #0A6CF1; }
 body.pan-y { cursor: grabbing; -webkit-user-select: none; user-select: none; } body.pan-y * { cursor: grabbing; }
-#page.under::before { content: ""; position: fixed; left: 0; right: 0; top: 0; z-index: 4; height: calc(var(--safe-t) * 1.25); pointer-events: none; background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); -webkit-mask: linear-gradient(#000 62%, transparent); mask: linear-gradient(#000 62%, transparent); }
-#sheet.scrolled.full .pane-home { -webkit-mask: linear-gradient(transparent, #000 18px); mask: linear-gradient(transparent, #000 18px); }
+/* 0.99.65 หลังเวลาเป็นสีพื้นของหน้านั้นล้วน ๆ ขอบคม ไม่เบลอ (เจ้าของ: "ขอบจอด้านบนแอปเบลออีกแล้ว") · ใส่เป็น background-image: iOS ดูดสีจาก background-color ไปทาแถบเวลา */
+#page { --veil: #F8FAFF; } #page:has(.kl-wrap.kb) { --veil: #EEF3FC; } #page:has(.kl-wrap.kp), #page:has(> .rm-cover.rm2), #page:has(> .rm-join0) { --veil: #F3F0FB; }
+#page.under::before { content: ""; position: fixed; left: 0; right: 0; top: 0; z-index: 4; height: var(--safe-t); pointer-events: none; background-image: linear-gradient(var(--veil), var(--veil)); }
 html[data-dv] :is(#page, #sheet, .modal) { -webkit-user-select: none; user-select: none; } html[data-dv] :is(input, textarea, [contenteditable]) { -webkit-user-select: text; user-select: text; } /* เมาส์ในกรอบ = นิ้ว ลากแล้วไม่คลุมข้อความ */
 /* ข้อความลอยในสมุดอยู่บนกระดาษ → เขียนทะลุได้ กดได้เฉพาะปุ่มในนั้น */
 body.sk-on #toast#toast { pointer-events: none; } body.sk-on #toast#toast button { pointer-events: auto; }
