@@ -4,7 +4,7 @@ const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 
 let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${ok ? 'ผ่าน' : 'ตก  '}  ${n}${x !== '' ? '  — ' + x : ''}`); };
 (async () => {
   const page = fs.readFileSync(path.join(ROOT, 'full/index.html'), 'utf8');
-  check('/full/ ตั้งโหมดเต็มจอ และเปิด /app/?full=1', /status-bar-style" content="black-translucent"/.test(page) && /href="\/full\/manifest\.webmanifest"/.test(page) && (m => m.start_url === '/app/?full=1#home' && m.display === 'standalone' && m.icons.every(i => fs.existsSync(path.join(ROOT, i.src.replace('/app/', '')))))(JSON.parse(fs.readFileSync(path.join(ROOT, 'full/manifest.webmanifest'), 'utf8'))));
+  check('/full/ ตั้งโหมดเต็มจอ และเปิด /app/?full=1', /status-bar-style" content="black-translucent"/.test(page) && /href="\/full\/manifest\.webmanifest"/.test(page) && (m => m.start_url === '/app/?full=1#home' && m.display === 'fullscreen' && m.icons.every(i => fs.existsSync(path.join(ROOT, i.src.replace('/app/', '')))))(JSON.parse(fs.readFileSync(path.join(ROOT, 'full/manifest.webmanifest'), 'utf8'))));
   check('แอปและหน้าแนะนำตั้งโหมดเต็มจอเอง (0.99.44)', ['index.html', 'landing.html'].every(f => fs.readFileSync(path.join(ROOT, f), 'utf8').split('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">').length === 2));
   const browser = require('./fake-login.cjs').autoSignIn(await chromium.launch());
   await Promise.all(['dark', 'light'].map(async th => {
@@ -18,7 +18,7 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     const foot = () => p.locator('.mfoot').innerText();
     const want = 'black-translucent'; check(`${th}: หน้าแอปขอเต็มจอ`, await meta() === want, await meta());
     await p.goto('http://sabaii.test/?x=1#/me/set'); await p.waitForSelector('.mfoot'); await wait(2500);
-    check(`${th}: เปิดรอบหลังไม่มี ?full=1 ก็ยังจำได้ · ท้ายหน้าตั้งค่าบอก "เต็มจอ"`, await meta() === want && /· เต็มจอ$/.test(await foot()), await foot());
+    check(`${th}: เปิดรอบหลังไม่มี ?full=1 ก็ยังจำได้ · ท้ายหน้าตั้งค่าบอก "เต็มจอ"`, await meta() === want && /· เต็มจอ 47\/844\/844$/.test(await foot()), await foot());
     await p.evaluate(() => { location.hash = '#/home'; }); await wait(900);
     const see = async (n, sel) => {
       const o = await p.evaluate(s => { const top = [...document.querySelectorAll(s)].filter(e => e.checkVisibility()).map(e => Math.round(e.getBoundingClientRect().top)); return { full: document.documentElement.classList.contains('full'), strip: !!document.getElementById('topbar-tone'), edge: document.getElementById('page').style.getPropertyValue('--edge'), min: Math.min(...top) }; }, sel);
@@ -46,6 +46,13 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     })());
     await p.evaluate(() => { location.hash = '#/me'; }); await wait(900); await see('me', '#page button');
     await p.evaluate(async () => { location.hash = '#/home'; const st = window.__sabaii, bl = await (await fetch('assets/klang/cover-class.jpg')).blob(); await st.addTasks([{ title: 'งานรูป', type: 'homework', due_date: '2027-01-01' }]); const t = st.state.tasks.find(t => t.title === 'งานรูป'); await st.addAttachment(t.id, { kind: 'image', blob: bl, mime_type: 'image/jpeg', size: bl.size }); window.__ui.openNotes(t.id); }); await wait(1300); await see('note', '#note-back');
+    // 0.99.45 เต็มจอ: เข้า-ออกหน้างาน สลับเมนู ต้องไม่มีใครสั่งเปลี่ยนสีแถบเวลา (ไอโฟนไล่สี = กระพริบ)
+    await p.evaluate(() => { window.__tc = []; const m = document.querySelector('meta[name="theme-color"]'); new MutationObserver(() => window.__tc.push(m.content)).observe(m, { attributes: true }); });
+    await p.evaluate(() => { const st = window.__sabaii; window.__ui.showDetail?.(); window.__ui.openNotes(st.state.tasks.find(t => t.title === 'งานรูป').id); }); await wait(900);
+    const box = await p.locator('.pane-note .fctl button').first().boundingBox(), tc = await ctx.newCDPSession(p), touch = (type, y) => tc.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] });
+    await touch('touchStart', box.y + 20); for (let i = 1; i <= 14; i++) { await touch('touchMove', box.y + 20 - (box.y + 16) * i / 14); await wait(16); } await touch('touchEnd'); await wait(900);
+    const det = await p.evaluate(() => window.__ui.homeState().detail); for (const r of ['tasks', 'me', 'home']) { await p.evaluate(x => { location.hash = '#/' + x; }, r); await wait(500); }
+    check(`${th}: เข้า-ออกหน้างาน สีแถบไม่ถูกสั่งเปลี่ยน`, det && !(await p.evaluate(() => window.__tc.length)), JSON.stringify([det, await p.evaluate(() => window.__tc)]));
     // 0.99.44 ไอคอนที่เพิ่มจาก /app/ ตรง ๆ ก็เต็มจอ
     const cdp = await ctx.newCDPSession(p), inset = top => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, bottom: 34, bottomMax: 34 } });
     const open = async n => { await p.goto(`http://sabaii.test/?x=${n}#/me/set`); await p.waitForSelector('.mfoot'); await wait(2500); };
