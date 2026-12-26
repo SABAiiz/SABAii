@@ -1,8 +1,9 @@
 // หน้า "ฉัน" (0.9 · ยกระดับ 26 พ.ย.) — หัววงรุ้ง + ชื่อไล่สี + วันต่อเนื่อง · การ์ดกรมท่า (วง 7 วัน · กราฟ · ค้าง/ใกล้ส่ง/ถึงสอบ แตะได้)
 //   · ตั้งค่า (ไอคอนสี · สลับโหมดปุ่มพูดในแถว) · ข้อมูลของฉัน · "เร็ว ๆ นี้" เป็นการ์ดเล็ก · ท้ายหน้า = รุ่น + เกี่ยวกับ
-import { tr, trc, trText, isEn, LANG, setLang } from '../i18n.js';
-import { h, ic, emptyCard, put, toast, popMenu, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe, subjText } from '../ui/kit.js';
-import { isLive } from '../domain/tasks.js';
+import { tr, trc, trText, low, isEn, LANG, setLang } from '../i18n.js';
+import { h, ic, badge, emptyCard, put, toast, popMenu, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, spinner, dots, whileBusy, copyText, floatLabel, glide, odo, themeWipe, subjText } from '../ui/kit.js';
+import { isLive, trashOf } from '../domain/tasks.js';
+import { relDay, toYMD, daysBetween } from '../domain/dates.js';
 import { SUBJECT_COLORS } from '../data/store.js';
 import { app, S, today, urlOf, visibleSubjects } from './shared.js';
 import { addTask } from './add.js';
@@ -326,9 +327,28 @@ function dataSheet() {
   const item = (icon, label, sub, fn) => h('button.list-btn', { onclick: go(fn) }, h('span.mi', { style: { '--mb': '#EEF2F8', '--mc': 'var(--ink)' }, html: ic(icon) }), h('span.lk', label, sub ? h('small', sub) : ''), h('span.chev', { html: ic('right') }));
   openModal({ title: tr`ข้อมูลของฉัน`, body: h('div.mlist.mdata',
     item('lock', tr`ข้อมูลและความเป็นส่วนตัว`, s.dbKind === 'indexeddb' || app.cloud?.user() ? null : tr`ชั่วคราว`, privacyModal),
+    item('trash', tr`งานที่ลบ`, null, trashSheet),
     item('save', tr`สำรองข้อมูล`, null, exportData),
     item('restore', tr`กู้คืนจากไฟล์สำรอง`, null, restoreModal),
     item('reset', tr`ตอบแบบสอบถามเริ่มต้นใหม่`, null, () => openOnboarding({ redo: true }))) });
+}
+/** 0.99.67 งานที่ลบ (เก็บไว้ 30 วัน): แตะกู้คืนได้หลายงานในกล่องเดียว · โน้ตกับรูปของงานกลับมาด้วย */
+const trashNow = () => trashOf(S().tasks, id => app.store.attachmentsOf(id).length > 0);
+function trashSheet() {
+  const box = h('div.trash');
+  const draw = () => { const list = trashNow(); put(box, list.length ? [h('p.muted', tr`เก็บไว้ 30 วันแล้วลบจริง`), ...list.map(row)] : h('p.muted', tr`ไม่มีงานที่ลบ`)); };
+  const row = ({ t, left }) => {
+    const s = S().subjects.find(x => x.id === t.subject_id), at = toYMD(new Date(t.deleted_at)), day = relDay(at, today()), near = daysBetween(at, today()) < 2;
+    return h('div.rp-brow', badge(s), h('span', h('b', t.title), h('small', (near ? tr`ลบ${low(day)}` : tr`ลบเมื่อ ${day}`) + tr` · เหลือ ${left} วัน`)),
+      h('button.pbtn', { type: 'button', 'aria-label': tr`กู้คืน ${t.title}`, onclick: async e => {
+        e.currentTarget.disabled = true;
+        try { await app.store.restoreTask(t.id); } catch (err) { draw(); return toast(err.message || tr`กู้คืนไม่สำเร็จ ลองอีกครั้ง`); }
+        draw(); (box.querySelector('.pbtn') || box.closest('.modal')?.querySelector('button'))?.focus({ preventScroll: true });
+        toast(tr`กู้คืนงานแล้ว`, { label: tr`เปิดดู`, run: () => { closeModal(); setTimeout(() => { location.hash = '#/task/' + encodeURIComponent(t.id); }, 320); } });
+      } }, tr`กู้คืน`));
+  };
+  draw();
+  openModal({ title: tr`งานที่ลบ`, body: box });
 }
 function exportData() {
   const json = app.store.exportJSON();

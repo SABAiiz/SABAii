@@ -74,6 +74,16 @@ export function updateTask(task, patch, nowISO = new Date().toISOString()) {
 }
 
 export const isLive = t => !t.deleted_at;
+/** 0.99.67 งานที่ลบเก็บไว้กี่วันก่อนลบจริง (store.load) */
+export const TRASH_DAYS = 30;
+/** งานที่ลบแล้วยังกู้คืนได้ ลบล่าสุดก่อน → [{ t, left: เหลืออีกกี่วัน }]
+ *  ไม่รวม: งานที่มีตัวใหม่แทนแล้ว (draft_key เดียวกัน กู้มา = ซ้ำ) · การ์ดโน้ตเปล่าที่แอปเก็บทิ้งเอง */
+export function trashOf(tasks, hasNotes = () => true, now = Date.now()) {
+  const live = new Set(tasks.filter(t => isLive(t) && t.draft_key).map(t => t.draft_key));
+  return tasks.filter(t => t.deleted_at && !live.has(t.draft_key) && !(String(t.draft_key || '').startsWith('note-') && !hasNotes(t.id)))
+    .map(t => ({ t, left: Math.ceil(TRASH_DAYS - (now - Date.parse(t.deleted_at)) / 86400000) })).filter(x => x.left > 0)
+    .sort((a, b) => String(b.t.deleted_at).localeCompare(String(a.t.deleted_at)));
+}
 export const isOpen = t => isLive(t) && t.status !== 'done';
 
 /** 0.99.25 เลยกำหนดเกิน 24 ชม. = ออกจากรายการเอง (เจ้าของสั่ง) · ไม่ลบ ไม่แก้ข้อมูล: อยู่ในคลัง › เลยกำหนด เลื่อนวันแล้วกลับมาเอง

@@ -1,10 +1,22 @@
 // ที่เก็บข้อมูลในเครื่อง — IndexedDB เป็นหลัก ถ้าเบราว์เซอร์ไม่ให้ใช้ (โหมดส่วนตัวบางตัว) ตกไปใช้หน่วยความจำ
 // แล้วแจ้งผู้ใช้ตรง ๆ ว่าปิดแอปแล้วข้อมูลจะหาย
+import { tr } from '../i18n.js';
 export const DB_NAME = 'sabaii';
 export const DB_VERSION = 3; // 2 = สมุดจด (books · pages) · 3 = ซิงก์ (outbox · meta)
 export const STORES = ['tasks', 'subjects', 'attachments', 'prefs', 'books', 'pages'];
 // ของระบบซิงก์ (ไม่ใช่ข้อมูลผู้ใช้): outbox = รายการที่ยังไม่ขึ้นคลาวด์ · meta = ตำแหน่งที่ดึงล่าสุด เจ้าของเครื่อง
 export const SYNC_STORES = ['outbox', 'meta'];
+
+/** 0.99.67 ที่เก็บของเครื่องเต็ม: เบราว์เซอร์ให้ข้อความอังกฤษดิบ → บอกเป็นคำที่ทำตามได้ · ชื่อ error คงเดิม (store เช็กชื่อนี้) */
+export const FULL = 'QuotaExceededError';
+export const isFull = e => e?.name === FULL;
+export function readable(e) {
+  if (!isFull(e)) return e;
+  const out = new Error(tr`ที่เก็บในเครื่องเต็ม เลยยังไม่ได้บันทึก ลบรูปหรือแอปที่ไม่ใช้ในเครื่อง แล้วลองอีกครั้ง`);
+  out.name = FULL; out.cause = e; if (e.stack) out.stack = e.stack;
+  return out;
+}
+const done = (tx, value) => new Promise((res, rej) => { const bad = () => rej(readable(tx.error)); tx.oncomplete = () => res(value()); tx.onerror = bad; tx.onabort = bad; });
 
 function req(r) {
   return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -66,21 +78,17 @@ export async function openIDB(idb = globalThis.indexedDB) {
           if ((current?.mutation ?? current?.at ?? null) === expected) write();
         };
       }
-      return new Promise((resolve, reject) => {
-        tx.oncomplete = () => resolve(applied);
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
-      });
+      return done(tx, () => applied);
     },
     async put(store, value) {
       const tx = db.transaction(store, 'readwrite');
-      tx.objectStore(store).put(value);
-      return new Promise((res, rej) => { tx.oncomplete = () => res(value); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+      try { tx.objectStore(store).put(value); } catch (e) { throw readable(e); }
+      return done(tx, () => value);
     },
     async del(store, key) {
       const tx = db.transaction(store, 'readwrite');
       tx.objectStore(store).delete(key);
-      return new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); // 0.53.68 tx ถูกยกเลิก (ที่เต็ม/ปิดฐาน) ต้องไม่ค้างรอตลอดไป
+      return done(tx, () => undefined); // 0.53.68 tx ถูกยกเลิก (ที่เต็ม/ปิดฐาน) ต้องไม่ค้างรอตลอดไป
     },
     get: (store, key) => req(db.transaction(store).objectStore(store).get(key)),
     /** 0.53.68 เขียนแถว + คิวส่งในธุรกรรมเดียว (หลายแท็บใช้ฐานเดียวกัน ห้ามเห็นข้อมูลใหม่ที่ยังไม่มีคิว)
@@ -91,13 +99,13 @@ export async function openIDB(idb = globalThis.indexedDB) {
       const rows = tx.objectStore(store), outbox = tx.objectStore('outbox');
       let applied = false;
       function write() {
-        if (value) rows.put(value); else rows.delete(key);
+        try { if (value) rows.put(value); else rows.delete(key); } catch (e) { throw readable(e); }
         if (pending) outbox.put(pending); else if (pending === null) outbox.delete(okey);
         applied = true;
       }
       if (expected === undefined) write();
       else { const r = outbox.get(okey); r.onsuccess = () => { if ((r.result?.at ?? null) === expected) write(); }; }
-      return new Promise((resolve, reject) => { tx.oncomplete = () => resolve(applied); tx.onerror = () => reject(tx.error); tx.onabort = () => reject(tx.error); });
+      return done(tx, () => applied);
     },
   };
 }

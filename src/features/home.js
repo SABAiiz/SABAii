@@ -767,6 +767,7 @@ function renderHome() {
     onfocus: e => { hs.sOpen = true; e.currentTarget.closest('.srow')?.classList.add('open'); },
     onblur: () => setTimeout(() => { if (document.activeElement?.id === 'home-q' || hs.q.trim()) return; hs.sOpen = false; paneHome.querySelector('.srow')?.classList.remove('open'); }, 120) });
   const empty = !S().tasks.some(t => !t.deleted_at && t.status !== 'done');
+  const allDone = empty && S().tasks.some(t => !t.deleted_at && t.source !== 'sample'); // 0.99.67 ส่งครบแล้ว ≠ เพิ่งเริ่มใช้ (การ์ดเดิม เปลี่ยนแค่ข้อความ ไม่มีงานตัวอย่าง)
   paneHome.replaceChildren(
     h('div.brandrow', h('span.hdate', (d => `${DOWL[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`)(new Date())), h('span.hright', classroomIcon(), withPhoto(h('a.avatar.grad', { href: '#/me', 'aria-label': tr`หน้าฉัน` }, (name || tr`ฉ`).slice(0, 1))))),
     h('h1.big', name ? [h('span.g', `${name},`), h('br')] : '', tr`จดงานอะไรดี?`),
@@ -781,7 +782,7 @@ function renderHome() {
     hs.cal || calBloom.live ? dueCal(open, td) : '',
     empty && focus ? '' : h('div.sec', h('h2', hs.day ? tr`ส่ง ${dayText(hs.day)}` : !focus ? tr`ผลการค้นหา` : tr`ใกล้ส่ง`), gone ? h('button.sec-late', { type: 'button', onclick: () => { app.klTab = 'late'; location.hash = '#/tasks'; } }, tr`เลยกำหนด ${gone} งาน`) : h('span', !focus && list.length ? tr`${list.length} งาน` : '')),
     shown.length ? h('ul.tlist', { 'data-fbox': 'tl' }, shown.map((t, i) => taskRow(t, i)))
-      : empty && focus ? emptyCard(tr`ยังไม่มีงาน`, visibleSubjects(), [['plus', tr`เพิ่มงานใหม่`, () => addTask('text')]], async () => { await app.store.addSamples(); toast(tr`ใส่งานตัวอย่าง 6 งานแล้ว ลบได้ที่ หน้าฉัน › ตั้งค่า`); })
+      : empty && focus ? emptyCard(allDone ? tr`ส่งครบทุกงานแล้ว` : tr`ยังไม่มีงาน`, visibleSubjects(), [['plus', tr`เพิ่มงานใหม่`, () => addTask('text')]], allDone ? null : async () => { await app.store.addSamples(); toast(tr`ใส่งานตัวอย่าง 6 งานแล้ว ลบได้ที่ หน้าฉัน › ตั้งค่า`); })
       : h('div.empty-note', focus ? tr`ไม่มีงานใกล้ส่ง` : hs.day && !q ? tr`วันนี้ไม่มีงานต้องส่ง` : tr`ไม่พบงานที่ตรงกับที่ค้นหา`),
   );
   bindCal(open, td);

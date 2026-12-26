@@ -1,6 +1,6 @@
 // สถานะของแอปทั้งหมด + การบันทึกลงเครื่อง · จอทุกจออ่านจากที่นี่ที่เดียว
 import { tr, trText, isEn } from '../i18n.js';
-import { makeTask, updateTask, newId, isLive } from '../domain/tasks.js';
+import { makeTask, updateTask, newId, isLive, TRASH_DAYS } from '../domain/tasks.js';
 import { toYMD } from '../domain/dates.js';
 import { blankPage, pid } from '../domain/pages.js';
 
@@ -96,7 +96,7 @@ export function createStore(db, { now = () => new Date() } = {}) {
       await setPref('seeded', true, false);
     }
     // งานที่ลบแล้วเกิน 30 วัน ลบทิ้งจริง (ช่วงกู้คืนหมดแล้ว)
-    const cutoff = now().getTime() - 30 * 86400000;
+    const cutoff = now().getTime() - TRASH_DAYS * 86400000;
     for (const t of state.tasks.filter(t => t.deleted_at && Date.parse(t.deleted_at) < cutoff)) await purgeTask(t.id, false);
     emit();
     return state;
