@@ -1,7 +1,7 @@
 import sys,json
 import numpy as np
 from PIL import Image
-n,out=sys.argv[1:3]; lin=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)
+pre,out=sys.argv[1:3]; n=pre+'base'; lin=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)
 s=np.asarray(Image.open(n+'.png').convert('RGB')).astype(float)/255; m=lin(np.asarray(Image.open(n+'-id.png').convert('RGB')).astype(float)/255)
 W,C,K=m[...,0],m[...,1],m[...,2]; P=np.minimum(W,C); P[P<.02]=0; C=C-P
 def clean(col,a): # ขอบ: ใช้สีข้างในของชิ้นนั้น ไม่ให้สีพื้นติดมา
@@ -27,4 +27,13 @@ Image.fromarray((f*255+.5).astype('uint8'),'L').save(f'{out}-floor.jpg',quality=
 wa=np.clip(W+K,0,1); save(tone(clean(s,wa)),wa,'paper',82)
 cg=clean(np.repeat(np.clip(g*1.13,0,1)[...,None],3,2),C); save(cg,np.clip(C,0,1),'cover',80)
 save(tone(clean(s,K)),K,'cal',84)
-save(np.clip(clean(s,P)*1.13,0,1),P,'panel',80)
+rgb=lambda k:np.asarray(Image.open(pre+k+'.png').convert('RGB')).astype(float)/255
+# หน้าสมุดที่บังโคนรูป
+o=lin(rgb('occ-id')); Pv=np.minimum(o[...,0],o[...,1]); occ=np.clip(o[...,0]-Pv,0,1); occ[:700]=0; Image.fromarray((np.dstack([occ*0]*3+[occ])*255+.5).astype('uint8'),'RGBA').save(out+'-occ.webp',quality=60,alpha_quality=92,method=6)
+# เงาของรูปแต่ละทรง = ฉากที่มีแผ่น ÷ สมุดเปล่า
+blur=lambda a,n=1:sum(np.roll(a,(y,x),(0,1)) for y in range(-n,n+1) for x in range(-n,n+1))/(2*n+1)**2
+for k in('p0','p1','p2'):
+    b=lin(rgb(k+'-id')); A=np.minimum(b[...,0],b[...,1]); q=np.clip(rgb(k).mean(2)/np.maximum(s.mean(2),.02),0,1); ok=A<.01; q=np.where(ok,q,0); c=ok.astype(float)
+    for _ in range(14): q2,c2=blur(q,2),blur(c,2); new=(c<.5)&(c2>.01); q=np.where(new,q2/np.maximum(c2,.01),q); c=np.maximum(c,new)
+    q=np.where(c>.5,q,1); a=np.clip((1-blur(q)-.025)/.975,0,1)*.85; h,w=a.shape; a[:40]*=np.linspace(0,1,40)[:,None]; a[-40:]*=np.linspace(1,0,40)[:,None]
+    a=np.asarray(Image.fromarray((a*255+.5).astype('uint8')).resize((w//2,h//2),Image.LANCZOS)); Image.fromarray(np.dstack([a*0]*3+[a]),'RGBA').save(f'{out}-{k}.webp',quality=60,alpha_quality=75,method=6)
