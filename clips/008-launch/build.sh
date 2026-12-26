@@ -1,6 +1,6 @@
 #!/bin/sh
 # คลิป 008 ทั้งขั้นตอน: sh clips/008-launch/build.sh  (ครั้งแรก: fetch.sh แล้วถ่ายจอแอปด้วย ../006-film/capture.cjs --parts / --notes ดู README)
-set -e; cd "$(dirname "$0")"; sh assets.sh; node render.cjs; python3 score.py build/cues.json build/audio.wav
+set -e; cd "$(dirname "$0")"; sh assets.sh; rm -rf build/frames; for i in 0 1 2 3; do node render.cjs --part $i/4 & done; wait; python3 score.py build/cues.json build/audio.wav
 python3 - <<'P'
 import glob,os,collections
 from concurrent.futures import ProcessPoolExecutor as E
