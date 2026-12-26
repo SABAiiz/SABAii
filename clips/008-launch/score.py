@@ -91,11 +91,13 @@ def S(n):
     if n == 'bell': return sum(np.pad(np.sin(2 * np.pi * f * T(.9)) * env(T(.9), .002, 6), (int(o * SR), int((.12 - o) * SR))) for f, o in ((1174.7, 0), (1760, .12)))
     if n == 'logo': return add(sweep(90, 45, .7) * env(T(.7), .003, 5), .25 * np.sin(2 * np.pi * 1174.7 * T(1.4)) * env(T(1.4), .004, 3.5))
 G = dict(key=.16, word=.22, pop=.24, swap=.22, tag=.13, click=.75, tick=.4, open=.3, split=.42, land=.4, impact=.8, pull=.4, pen=.13, snap=.6, bell=.16, whoosh=.34, swipe=.42, logo=.55)
+SFX = '--sfx' in sys.argv  # ไม่เอาเพลง เหลือแต่เสียงประกอบ (เจ้าของสั่ง 26 ธ.ค. 69)
+if SFX: dry, wet, duck, drums = new(), new(), new(), new()
 for t, n, g, x in d['cues']: put(dry, t, S(n), G[n] * g, x); put(wet, t, S(n), G[n] * g * .22, x)
 # ── ผสม: ทุกกระเดื่องกดคอร์ดลง (ปั๊ม)
 n = N + PAD; duckg = np.ones(n)
 for t in np.arange(0, END, .5):
-    if on(t): i = int(t * SR); L = int(.3 * SR); duckg[i:i + L] = np.minimum(duckg[i:i + L], .35 + .65 * np.linspace(0, 1, L) ** 1.4)
+    if on(t) and not SFX: i = int(t * SR); L = int(.3 * SR); duckg[i:i + L] = np.minimum(duckg[i:i + L], .35 + .65 * np.linspace(0, 1, L) ** 1.4)
 mix = dry + drums + duck * duckg + wet * (.4 + .6 * duckg) + .5 * reverb(wet + .35 * duck)
 mix = mix[:, :N]; e = int(.5 * SR); mix[:, -e:] *= np.linspace(1, 0, e) ** 1.5; mix = np.tanh(mix / np.abs(mix).max() * 1.7); mix = mix / np.abs(mix).max() * .89
 with wave.open(sys.argv[2], 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix.T * 32767).astype('<i2').tobytes())
