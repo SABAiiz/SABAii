@@ -86,7 +86,7 @@ function composeClassroom(row) {
   const list = (row.tasks || []).filter(t => t && t.title), t = list[0];
   if (!t) return null;
   const base = { body: '', tag: 'sabaii-classroom' };
-  if (list.length > 1) return { ...base, title: `Classroom · งานใหม่ ${list.length} อย่าง`, url: '#/tasks' };
+  if (list.length > 1) return { ...base, title: `Classroom · งานใหม่ ${list.length} อย่าง`, url: '#/classroom' };
   return { ...base, title: `Classroom · งานใหม่ ${cut(t.title)}${t.days == null ? '' : ' ' + when(t)}`, url: `#/note/${t.id}` };
 }
 

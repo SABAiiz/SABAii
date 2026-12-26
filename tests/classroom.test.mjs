@@ -87,6 +87,8 @@ test('ครูเลื่อนวันส่ง/แก้ชื่อ → �
   const moved = work({ title: 'แบบฝึกหัด 4.4', dueDate: { year: 2026, month: 12, day: 30 } });
   const [a] = run(room([moved]), rowsOf(saved(op)));
   assert.equal(a.seq, 50); assert.equal(a.data.title, 'แบบฝึกหัด 4.4'); assert.equal(a.data.due_date, '2026-12-30'); assert.equal(a.data.remind_at, '2026-12-29T12:00:00.000Z');
+  assert.equal(a.data.gc.ok, false); assert.equal(a.data.gc.was, '2026-12-28');
+  const [seen] = run(room([work({ title: 'ชื่อใหม่' })]), rowsOf(saved(op, { gc: { ...op.data.gc, ok: true } }))); assert.equal(seen.data.gc.ok, true, 'แก้แค่ชื่อ = ไม่ต้องตรวจซ้ำ');
   const [b] = run(room([moved]), rowsOf(saved(op, { title: 'เลข 4.3', due_date: '2026-12-27' })));
   assert.equal(b.data.title, 'เลข 4.3'); assert.equal(b.data.due_date, '2026-12-27'); assert.equal(b.data.gc.d, '2026-12-30');
 });
@@ -106,6 +108,7 @@ test('แจ้งเตือน: งานเดียวบอกชื่อ
   const one = compose({ slot: 'gn:@1', tasks: [{ id: 't_gc1_2', title: 'แบบฝึกหัด 4.3', days: 1 }] });
   assert.equal(one.title, 'Classroom · งานใหม่ แบบฝึกหัด 4.3 ส่งพรุ่งนี้'); assert.equal(one.url, '#/note/t_gc1_2');
   assert.equal(compose({ slot: 'gn:@1', tasks: [{ title: 'ก' }, { title: 'ข' }] }).title, 'Classroom · งานใหม่ 2 อย่าง');
+  assert.equal(compose({ slot: 'gn:@1', tasks: [{ title: 'ก' }, { title: 'ข' }] }).url, '#/classroom');
   assert.equal(compose({ slot: 'gn:@1', tasks: [] }), null);
 });
 test('ขอ Google แค่สิทธิ์อ่าน · ฟังก์ชันไม่ส่งข้อมูลให้ AI', () => {

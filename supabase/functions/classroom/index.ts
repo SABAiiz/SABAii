@@ -95,9 +95,11 @@ async function pool<T, R>(items: T[], n: number, fn: (x: T) => Promise<R>) {
 
 /** ดึงงานของคนเดียว → เขียนลงบัญชี · คืนจำนวนงานใหม่ */
 async function pull(user: string, access: string) {
-  const state = await rpc("classroom_state", { p_user: user }) as { rows: { kind: string; id: string; data: unknown; deleted: boolean; seq: number }[]; push: boolean };
+  const state = await rpc("classroom_state", { p_user: user }) as { rows: { kind: string; id: string; data: unknown; deleted: boolean; seq: number }[]; push: boolean; skip: string[] };
   const now = Date.now();
-  const { list: courses } = await pages(access, "courses", { studentId: "me", courseStates: "ACTIVE" }, "courses", 3);
+  const { list: every } = await pages(access, "courses", { studentId: "me", courseStates: "ACTIVE" }, "courses", 3);
+  await rpc("classroom_courses", { p_user: user, p_courses: every.map((c) => ({ id: c.id, name: String(c.name || "").slice(0, 80) })) });
+  const courses = every.filter((c) => !(state.skip || []).includes(String(c.id))); // ห้องที่นักเรียนปิดไว้ ไม่แตะเลย
   let skipped = 0;
   const rooms = (await pool(courses as { id: string; name: string }[], 5, async (course) => {
     try {

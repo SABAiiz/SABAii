@@ -15,6 +15,8 @@ create table if not exists private.classroom_links (
   next_at   timestamptz not null default now(),
   fails     integer     not null default 0
 );
+-- courses = ห้องเรียนที่เจอรอบล่าสุด [{id,name}] · skip = ห้องที่นักเรียนปิด (ไม่ดึงงานจากห้องนั้น)
+alter table private.classroom_links add column if not exists courses jsonb not null default '[]', add column if not exists skip text[] not null default '{}';
 create index if not exists classroom_links_next on private.classroom_links (next_at) where state <> 'revoked';
 alter table private.classroom_links enable row level security;
 revoke all on private.classroom_links from public, anon, authenticated;
@@ -22,11 +24,22 @@ revoke all on private.classroom_links from public, anon, authenticated;
 -- ---------------------------------------------------------------- ผู้ใช้: เชื่อมอยู่ไหม
 create or replace function public.classroom_status()
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('email', l.email, 'state', l.state, 'synced_at', l.synced_at)
+  select jsonb_build_object('email', l.email, 'state', l.state, 'synced_at', l.synced_at, 'courses', l.courses, 'skip', to_jsonb(l.skip))
   from private.classroom_links l where l.user_id = (select auth.uid());
 $$;
 revoke all on function public.classroom_status() from public, anon;
 grant execute on function public.classroom_status() to authenticated;
+
+/** เปิด/ปิดห้องเรียนที่จะดึงงาน · เปิดกลับ = ดึงรอบถัดไปเลย */
+create or replace function public.classroom_skip(p_course text, p_skip boolean)
+returns void language sql security definer set search_path = '' as $$
+  update private.classroom_links l set
+    skip = case when p_skip then (array_append(array_remove(l.skip, p_course), p_course)) else array_remove(l.skip, p_course) end,
+    next_at = case when p_skip then l.next_at else least(l.next_at, now()) end
+  where l.user_id = (select auth.uid()) and p_course ~ '^[0-9]{1,30}$' and (not p_skip or cardinality(l.skip) < 200);
+$$;
+revoke all on function public.classroom_skip(text, boolean) from public, anon;
+grant execute on function public.classroom_skip(text, boolean) to authenticated;
 
 -- ---------------------------------------------------------------- ตัวดึง (service_role)
 create or replace function public.classroom_save(p_user uuid, p_token text, p_email text)
@@ -67,10 +80,16 @@ returns void language sql security definer set search_path = '' as $$
   where user_id = p_user;
 $$;
 
+create or replace function public.classroom_courses(p_user uuid, p_courses jsonb)
+returns void language sql security definer set search_path = '' as $$
+  update private.classroom_links set courses = p_courses where user_id = p_user and jsonb_typeof(p_courses) = 'array' and courses is distinct from p_courses;
+$$;
+
 /** ของที่ตัวดึงต้องรู้: งานจาก Classroom ที่เคยดึง (รวมที่ลบแล้ว) + วิชา + เปิดแจ้งเตือนไว้ไหม · ไม่อ่านงานอื่น โน้ต หรือรูป */
 create or replace function public.classroom_state(p_user uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
+    'skip', coalesce((select to_jsonb(l.skip) from private.classroom_links l where l.user_id = p_user), '[]'::jsonb),
     'push', exists (select 1 from public.push_subs s where s.user_id = p_user),
     'rows', coalesce((select jsonb_agg(jsonb_build_object('kind', i.kind, 'id', i.id, 'data', i.data, 'deleted', i.deleted, 'seq', i.seq))
       from public.items i where i.user_id = p_user and (i.kind = 'subject' or (i.kind = 'task' and i.id like 't\_gc%'))), '[]'::jsonb));
@@ -129,9 +148,9 @@ language sql security definer set search_path = '' stable as $$
   from t group by t.user_id, t.local_ts;
 $$;
 
-revoke all on function public.classroom_save(uuid, text, text), public.classroom_drop(uuid), public.classroom_take(uuid), public.classroom_due(integer), public.classroom_mark(uuid, text),
+revoke all on function public.classroom_save(uuid, text, text), public.classroom_drop(uuid), public.classroom_take(uuid), public.classroom_due(integer), public.classroom_mark(uuid, text), public.classroom_courses(uuid, jsonb),
   public.classroom_state(uuid), public.classroom_apply(uuid, jsonb), public.classroom_cron_ok(text), public.push_classroom_due(timestamptz) from public, anon, authenticated;
-grant execute on function public.classroom_save(uuid, text, text), public.classroom_drop(uuid), public.classroom_take(uuid), public.classroom_due(integer), public.classroom_mark(uuid, text),
+grant execute on function public.classroom_save(uuid, text, text), public.classroom_drop(uuid), public.classroom_take(uuid), public.classroom_due(integer), public.classroom_mark(uuid, text), public.classroom_courses(uuid, jsonb),
   public.classroom_state(uuid), public.classroom_apply(uuid, jsonb), public.classroom_cron_ok(text), public.push_classroom_due(timestamptz) to service_role;
 
 -- ---------------------------------------------------------------- รอบเวลา

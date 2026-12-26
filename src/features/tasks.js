@@ -13,7 +13,7 @@ import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 import { hubRooms, hubLogo, hubPhoto } from './room.js';
 import { withPhoto } from './avatar.js';
-import { classroomDoor, classroomSource, fromClassroom } from './classroom.js';
+import { classroomDoor, classroomSource, goClassroom, seenTask } from './classroom.js';
 let kpJust = ''; // งานที่เพิ่งกดส่งในหน้างาน → ปุ่มที่วาดใหม่ "เด้ง" ต่ออีกจังหวะ
 
 // 0.99.7 ตัวกรองที่เลือกอยู่ รีเฟรชแล้วยังอยู่ (เก็บแบบเดียวกับแท็บห้อง) · 'todo' / 'done' / 's:<รหัสวิชา>'
@@ -345,7 +345,6 @@ function cover() {
   for (const ev of ['pointerdown', 'focusin']) box.addEventListener(ev, () => { coverStill = true; }, { passive: true });
   return box;
 }
-const toClassroom = () => { app.klTab = 'gc'; app.refresh(); requestAnimationFrame(toBoard); };
 const toBoard = () => document.getElementById('kl-all')?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
 const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
 /** 0.80.2 รูปย่อในแถว "ที่ฉันจด": ลองรูปย่อก่อน เปิดไม่ได้ = ลองรูปเต็ม · ไม่ได้ทั้งคู่ = การ์ดชื่องาน (เดิมเป็นช่องดำว่าง) */
@@ -364,7 +363,7 @@ function cellPhoto(el, srcs, text) {
 function hubTop(all) {
   const rooms = hubRooms(), name = S().prefs.display_name || tr`ฉัน`;
   const doors = [h('button.hb-door', { type: 'button', onclick: toBoard }, withPhoto(h('span.hb-dic.me', name.slice(0, 1))), h('span', tr`ของฉัน`)),
-    classroomDoor(toClassroom)].filter(Boolean);
+    classroomDoor()].filter(Boolean);
   for (const r of rooms.slice(0, 5)) doors.push(h('button.hb-door', { type: 'button', onclick: () => { location.hash = '#/room/' + r.id; } }, hubLogo(r.room, 'span.rlogo.hb-dic'), h('span', r.name)));
   if (rooms.length < 5) doors.push(h('button.hb-door', { type: 'button', onclick: () => { location.hash = '#/room'; } }, h('span.hb-dic.add', { html: ic('plus') }), h('span', rooms.length ? tr`ห้องใหม่` : tr`เข้าห้อง`)));
   // แถวละแหล่ง: ที่ฉันจด + ห้องละแถว (ต้องมีอย่างน้อย 2 ชิ้น) · เรียงตามของใหม่ล่าสุด
@@ -380,7 +379,7 @@ function hubTop(all) {
     return img ? cellPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': x.title }), [urlOf(img, true), urlOf(img)], text) : text();
   };
   if (mine.length >= 2) rows.push({ at: stamp(mine[0]), kick: tr`ที่ฉันจด`, name: tr`ล่าสุด`, more: toBoard, cells: mine.map(cell) });
-  if (given.length >= 2) rows.push({ at: stamp(given[0]), kick: tr`จาก Classroom`, name: tr`ครูเพิ่งสั่ง`, more: toClassroom, cells: given.map(cell) });
+  if (given.length >= 2) rows.push({ at: stamp(given[0]), kick: tr`จาก Classroom`, name: tr`ครูเพิ่งสั่ง`, more: goClassroom, cells: given.map(cell) });
   for (const r of rooms) if (r.cards.length >= 2) rows.push({ at: r.at, kick: tr`จากห้อง`, name: r.name, more: () => { location.hash = '#/room/' + r.id; }, cells: r.cards.slice(0, 4).map(c => {
     const open = () => { location.hash = `#/room/${r.id}/talk/${c.id}`; };
     return c.photo ? hubPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': c.title }), c.photo) : h('button.hb-cell.t' + (c.note ? '.nt' : '') + (titleFs(c.title) === 's' ? '.sm' : ''), { type: 'button', onclick: open }, h('span', c.title), c.note ? h('p', c.note) : '');
@@ -396,9 +395,8 @@ export function tasksView(root) {
   const t = today(), all = live(), k = norm(tv.q).trim();
   const unsent = all.filter(x => x.status !== 'done'), sent = all.filter(x => x.status === 'done');
   const late = count(unsent, x => groupOf(x, t) === 'late');
-  const FILTERS = [['all', tr`ทั้งหมด`, all.length], ['todo', tr`ยังไม่ส่ง`, unsent.length], ...(late ? [['late', tr`เลยกำหนด`, late]] : []), ['done', tr`ส่งแล้ว`, sent.length], ...(all.some(fromClassroom) ? [['gc', 'Classroom', count(all, fromClassroom)]] : [])];
+  const FILTERS = [['all', tr`ทั้งหมด`, all.length], ['todo', tr`ยังไม่ส่ง`, unsent.length], ...(late ? [['late', tr`เลยกำหนด`, late]] : []), ['done', tr`ส่งแล้ว`, sent.length]];
   if (app.klTab) { tv.filter = app.klTab; tv.subj = tv.q = ''; tv.sopen = false; app.klTab = null; } // มาจากลิงก์ "เลยกำหนด" บนหน้าแรก
-  if (tv.filter === 'gc' && !all.some(fromClassroom)) tv.filter = 'all';
   if (tv.filter === 'late' && !late) tv.filter = 'all'; // เคลียร์หมดแล้ว แท็บหายไป
   const fIdx = Math.max(0, FILTERS.findIndex(f => f[0] === tv.filter));
   const subs = [...new Map(all.map(x => subj(x.subject_id)).filter(s => s.id).map(s => [s.id, s])).values()];
@@ -415,7 +413,7 @@ export function tasksView(root) {
 
   let list = all.filter(x => (!tv.subj || x.subject_id === tv.subj) && matches(x, k));
   // 0.99.25 เลยกำหนดเกิน 24 ชม. ออกจากบอร์ดเอง → เหลือในแท็บ "เลยกำหนด" (ค้นหายังเจอ)
-  const inTab = x => tv.filter === 'late' ? groupOf(x, t) === 'late' : tv.filter === 'done' ? x.status === 'done' : tv.filter === 'gc' ? !!x.gc && (!!k || !isExpired(x)) : (tv.filter === 'all' || x.status !== 'done') && (!!k || !isExpired(x));
+  const inTab = x => tv.filter === 'late' ? groupOf(x, t) === 'late' : tv.filter === 'done' ? x.status === 'done' : (tv.filter === 'all' || x.status !== 'done') && (!!k || !isExpired(x));
   const gone = list.some(x => isExpired(x)); list = list.filter(inTab);
   // ยังไม่ส่งก่อน (เลยกำหนด → วันนี้ → พรุ่งนี้ → … → ไม่มีกำหนด) · ส่งแล้วท้ายสุด
   list.sort((p, q2) => unpin(p) - unpin(q2) || seq.get(p.id) - seq.get(q2.id));
@@ -484,6 +482,7 @@ export function taskView(root, id) {
   const wrap = (...kids) => h('div.kl-wrap.kp.kb', { 'data-art': 'pin' }, ...kids);
   if (!x && app.leaving === id && root.querySelector('.kp')) return; // เพิ่งกดลบจากหน้านี้ กำลังกลับคลัง
   if (!x) return put(root, wrap(h('div.kp-top', back), h('div.kl-none', h('b', tr`ไม่เจองานนี้`), h('small', tr`อาจถูกลบไปแล้ว`))));
+  seenTask(x);
   const t = today(), s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
   const notes = notesOf(x.id), photos = notes.filter(n => n.kind === 'image' && n.blob), texts = notes.filter(n => n.kind === 'text' && n.text?.trim()).map(n => n.text.trim());
   if (x.description?.trim()) texts.unshift(x.description.trim());

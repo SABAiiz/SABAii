@@ -26,21 +26,23 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     const tasks = [task, other('t_gc12_80', 'รายงานระบบนิเวศในโรงเรียน', 'ชีววิทยา ม.4/2', 3, 'b'), other('t_gc13_81', 'Unit 5 vocabulary quiz', 'English 4', 5, 'c')];
     const subs = [['s_t1', 'คณิตศาสตร์', '#1769D2'], ['s_t2', 'ชีววิทยา', '#16B76A'], ['s_t3', 'ภาษาอังกฤษ', '#F4A340']].map(([id, name, color], i) => ({ id, name, color, aliases: [], order: 20 + i, hidden: false, created_at: now }));
     tasks.forEach((t, i) => { t.subject_id = subs[i].id; });
+    const COURSES = { courses: [{ id: '11', name: 'คณิตศาสตร์ ม.4/2' }, { id: '12', name: 'ชีววิทยา ม.4/2' }, { id: '13', name: 'English 4' }, { id: '14', name: 'ชมรมถ่ายภาพ' }], skip: [] };
     let live = false; // เซิร์ฟเวอร์เปิดระบบ Classroom แล้วหรือยัง
-    let link = null, seq = 0, startBody = null, fail = null;
+    let link = null, seq = 0, skips = [], startBody = null, fail = null;
     await ctx.route('https://*.supabase.co/**', async route => {
       const req = route.request(), p = new URL(req.url()).pathname, cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
       let body = {}, status = 200;
       if (p === '/rest/v1/items') body = link && seq++ === 0 ? [...subs.map(x => ['subject', x]), ...tasks.map(x => ['task', x])].map(([kind, x], i) => ({ kind, id: x.id, data: x, deleted: false, updated_at: now, seq: 5 + i })) : [];
       else if (p === '/rest/v1/rpc/sync_push') body = req.postDataJSON().p_items.length;
+      else if (p === '/rest/v1/rpc/classroom_skip') { const b = req.postDataJSON(); skips.push(b); link.skip = b.p_skip ? [...link.skip, b.p_course] : link.skip.filter(x => x !== b.p_course); body = null; }
       else if (p === '/rest/v1/rpc/classroom_status') { if (live) body = link; else { status = 404; body = { code: 'PGRST202', message: 'not found' }; } }
       else if (p.startsWith('/rest/v1/rpc/')) body = null;
       else if (p === '/functions/v1/classroom') {
         const b = req.postDataJSON(); calls.push(b);
         if (fail) { status = fail.status; body = { message: fail.message }; }
         else if (b.action === 'start') { startBody = b; body = { url: 'https://accounts.google.com/o/oauth2/v2/auth?state=' + b.state }; }
-        else if (b.action === 'finish') { await wait(SHOTS ? 900 : 200); link = { email: 'student@school.ac.th', state: 'ok', synced_at: now }; body = { ok: true, added: 3 }; }
+        else if (b.action === 'finish') { await wait(SHOTS ? 900 : 200); link = { email: 'student@school.ac.th', state: 'ok', synced_at: now, ...COURSES }; body = { ok: true, added: 3 }; }
         else if (b.action === 'sync') body = { ok: true, added: 0 };
         else if (b.action === 'off') { link = null; body = { ok: true }; }
       }
@@ -75,33 +77,49 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     await page.goto(BASE + '#/classroom'); await page.waitForSelector('#gc-link:not([disabled])'); check(tag('#/classroom เปิดกล่องเชื่อม'), true);
     await page.click('#gc-link'); await page.waitForURL(/accounts\.google\.com/);
     await page.goto(BASE + '?code=GOOD&state=' + startBody.state + '&scope=x'); await page.waitForSelector('.gc-slip.ghost'); await shot('2-wait');
-    await page.waitForSelector('#gc-done'); await wait(900); await shot('2-got');
-    check(tag('ได้งานแล้ว: โชว์งานจริงที่เพิ่งมา เรียงตามวันส่ง'), (await page.textContent('.gc-board h3')) === 'ได้งานมา 3 งาน' && (await page.locator('button.gc-slip').first().textContent()).includes('แบบฝึกหัด 4.3'));
+    await page.waitForSelector('.gc-in'); await wait(900); await shot('2-got');
+    const n = sel => page.locator(sel).count(), gc = id => page.evaluate(i => { const t = globalThis.__sabaii.state.tasks.find(x => x.id === i); return { ...t.gc, gone: !!t.deleted_at }; }, id), badgeN = () => page.getAttribute('#nav a[data-r="tasks"]', 'data-badge');
+    check(tag('เชื่อมเสร็จ: พาไปหน้า Classroom เห็นงานใหม่เรียงตามวันส่ง'), /#\/classroom$/.test(page.url()) && (await page.textContent('.gc-page h1')) === 'งานใหม่ 3 งาน' && (await page.locator('.gc-in').first().textContent()).includes('แบบฝึกหัด 4.3'));
     const fin = calls.find(c => c.action === 'finish');
     check(tag('กลับจาก Google: แลกรหัสครั้งเดียว · ยังอยู่ในระบบ · ไม่มีรหัสค้างในแถบที่อยู่'), fin.code === 'GOOD' && fin.verifier.length === 64 && calls.filter(c => c.action === 'finish').length === 1 && !/code=/.test(page.url()));
-    const slipsIn = await page.evaluate(() => { const b = document.querySelector('.gc-board').getBoundingClientRect(); return [...document.querySelectorAll('.gc-slip')].every(x => { const r = x.getBoundingClientRect(); return r.left >= b.left && r.right <= b.right; }); });
-    await page.click('#gc-done'); await wait(600);
-    check(tag('แถวงานไม่ล้นกระดาน'), slipsIn);
-    check(tag('เชื่อมแล้ว: การ์ดชวนหายจากหน้าแรก'), !(await page.locator('.gc-card').count()));
-    check(tag('งานจาก Classroom ขึ้นหน้าแรก'), await page.evaluate(() => document.querySelector('#pane-home').textContent.includes('แบบฝึกหัด 4.3')));
-    await shot('3-home');
-    await page.goto(BASE + '#/task/t_gc11_77'); await page.waitForSelector('.gc-src'); await wait(500);
-    check(tag('หน้างาน: ลิงก์เปิดใน Classroom'), (await page.getAttribute('.gc-src-h', 'href')) === task.gc.url && (await page.locator('.gc-src li a').count()) === 2); await shot('4-task');
+    check(tag('หน้า Classroom ไม่ล้นข้าง · กระดานถึงขอบจอ · แท็บคลังมีเลข 3'), await page.evaluate(() => { const p = document.querySelector('#page'), b = document.querySelector('.gc-page .gc-board').getBoundingClientRect(); return p.scrollWidth <= p.clientWidth && b.left === 0 && b.top <= 0 && b.right === innerWidth; }) && await badgeN() === '3');
+    if (SHOTS) { await page.evaluate(() => { document.querySelector('#page').scrollTop = 9999; }); await shot('2-got-end'); await page.evaluate(() => { document.querySelector('#page').scrollTop = 0; }); }
+    await fresh('#/home'); await page.waitForSelector('#gc-new'); await wait(700); await shot('3-home');
+    check(tag('หน้าแรก: การ์ดบอกว่ามีงานใหม่ให้ตรวจ แทนการ์ดชวน'), /ครูสั่งเพิ่ม 3 งาน/.test(await page.textContent('#gc-new')) && !(await n('#gc-card')) && await page.evaluate(() => { const c = document.querySelector('.gc-card'); return c.scrollWidth <= c.clientWidth; }));
+    check(tag('งานจาก Classroom ขึ้นหน้าแรกเลย ไม่ต้องรอตรวจ'), await page.evaluate(() => document.querySelector('#pane-home').textContent.includes('แบบฝึกหัด 4.3')));
+    await page.click('#gc-new'); await page.waitForSelector('.gc-in');
+    await page.locator('.gc-in', { hasText: 'Unit 5' }).locator('.gc-no').click(); await page.waitForFunction(() => document.querySelectorAll('.gc-in').length === 2);
+    check(tag('ไม่ใช่ของฉัน: งานออกจากแอป'), (await gc('t_gc13_81')).gone);
+    await page.click('#toast button'); await page.waitForFunction(() => document.querySelectorAll('.gc-in').length === 3); check(tag('เลิกทำ: งานกลับมา'), !(await gc('t_gc13_81')).gone);
+    await page.locator('.gc-in', { hasText: 'รายงาน' }).locator('.gc-yes').click(); await page.waitForFunction(() => document.querySelectorAll('.gc-in').length === 2); await wait(300);
+    check(tag('เก็บไว้: ย้ายไป "ยังไม่ส่ง"'), (await gc('t_gc12_80')).ok === true && /รายงาน/.test(await page.locator('.gc-list').first().textContent())); await shot('3-half');
+    await page.locator('.gc-in-t').first().click(); await page.waitForSelector('.gc-src'); await wait(500);
+    check(tag('หน้างาน: ลิงก์เปิดใน Classroom'), (await page.getAttribute('.gc-src-h', 'href')) === task.gc.url && (await n('.gc-src li a')) === 2); await shot('4-task');
+    check(tag('เปิดดูงาน = ตรวจแล้ว'), (await gc('t_gc11_77')).ok === true && await badgeN() === '1');
     await fresh('#/tasks'); await page.waitForSelector('#gc-door'); await wait(700); await page.evaluate(() => document.querySelector('.hb-doors').scrollIntoView({ block: 'center' })); await shot('4-lib');
-    await page.click('#gc-door'); await wait(900);
-    check(tag('คลัง: แตะ Classroom แล้วเห็นเฉพาะงานจาก Classroom'), await page.evaluate(() => document.querySelector('.kl-tabs [aria-pressed="true"]').textContent === 'Classroom') && !(await page.locator('.gc-badge').count()));
+    check(tag('คลัง: วงกลม Classroom มีเลขงานใหม่'), (await page.textContent('.gc-badge')) === '1');
+    await page.click('#gc-door'); await page.waitForSelector('.gc-yes'); await page.click('.gc-yes'); await page.waitForFunction(() => !document.querySelector('.gc-in')); await wait(500);
+    check(tag('ตรวจครบ: ไม่มีเลขค้าง · งานทั้งสามอยู่ใน "ยังไม่ส่ง"'), (await page.textContent('.gc-page h1')) === 'ตรวจครบแล้ว' && !(await badgeN()) && (await n('.gc-list:not(.rooms):not(.info) li')) === 3); await shot('5-linked');
+    // ครูเลื่อนวันส่ง (ตัวดึงใส่ ok:false + was)
+    await page.evaluate(was => { const s = globalThis.__sabaii, t = s.state.tasks.find(x => x.id === 't_gc12_80'); return s.patchTask(t.id, { gc: { ...t.gc, ok: false, was } }); }, ymd(1)); await page.waitForSelector('.gc-due s'); await shot('5-moved');
+    check(tag('ครูเลื่อนวันส่ง: กลับมาให้ดูอีกครั้ง เห็นวันเดิมขีดฆ่า'), (await n('.gc-due s')) === 1 && /ครูเลื่อนวันส่ง 1 งาน/.test(await page.textContent('.gc-page h1')) && !(await n('.gc-no')));
+    await page.click('.gc-yes'); await page.waitForFunction(() => !document.querySelector('.gc-in')); check(tag('รับทราบ: ล้างวันเดิม'), (await gc('t_gc12_80')).was === null);
+    await page.click('.rooms li:nth-child(3) .rm-sw'); await page.waitForFunction(() => document.querySelector('.rooms li:nth-child(3) .rm-sw').getAttribute('aria-checked') === 'false' && /ลบงานเดิม 1/.test(document.querySelector('#toast')?.textContent)); await shot('5-rooms');
+    check(tag('ปิดห้องเรียน: เซิร์ฟเวอร์รู้'), skips.length === 1 && skips[0].p_course === '13' && skips[0].p_skip === true);
+    await page.click('#toast button'); await wait(500); check(tag('ลบงานเดิมของห้องที่ปิดได้'), (await gc('t_gc13_81')).gone && !(await gc('t_gc11_77')).gone);
+    await page.click('#gc-now'); await page.waitForFunction(() => /ไม่มีงานใหม่/.test(document.querySelector('#toast')?.textContent)); check(tag('ดึงงานตอนนี้'), true);
 
     await page.goto(BASE + '#/me/set'); await wait(700);
     check(tag('ตั้งค่า: บอกว่าเชื่อมแล้ว'), /เชื่อมแล้ว/.test(await row().textContent()));
-    await row().click(); await page.waitForSelector('#gc-now'); await shot('5-linked');
-    check(tag('เชื่อมแล้ว: เห็นบัญชีที่ใช้'), /student@school\.ac\.th/.test(await page.textContent('.gc-board')));
-    await page.click('#gc-now'); await page.waitForFunction(() => /ไม่มีงานใหม่/.test(document.querySelector('.modal .wl-st').textContent)); check(tag('ดึงงานตอนนี้'), true);
-    await page.click('#gc-off'); await wait(700);
-    check(tag('เลิกเชื่อม: งานที่ดึงมายังอยู่'), calls.at(-1).action === 'off' && await page.evaluate(() => globalThis.__sabaii.state.tasks.some(t => t.id === 't_gc11_77')) && !/เชื่อมแล้ว/.test(await row().textContent()));
+    await row().click(); await page.waitForSelector('#gc-off');
+    check(tag('ตั้งค่า → หน้า Classroom เห็นบัญชีที่ใช้'), /student@school\.ac\.th/.test(await page.textContent('.gc-list.info')));
+    await page.click('.gc-back'); await wait(400); check(tag('ปุ่มกลับ: กลับหน้าที่มา'), /#\/me\/set$/.test(page.url())); await row().click();
+    await page.click('#gc-off'); await page.locator('.cbox button, .confirm button', { hasText: /^เลิกเชื่อม$/ }).click(); await page.waitForURL(/#\/tasks$/); await wait(500);
+    check(tag('เลิกเชื่อม: ถามก่อน · งานที่ดึงมายังอยู่'), calls.at(-1).action === 'off' && await page.evaluate(() => globalThis.__sabaii.state.tasks.some(t => t.id === 't_gc11_77' && !t.deleted_at)));
 
-    for (const [state, sel] of [['blocked', 'details[open] #gc-copy'], ['revoked', '#gc-link']]) {
-      link = { email: 'student@school.ac.th', state, synced_at: now };
-      await fresh('#/classroom'); await page.waitForSelector('#gc-off');
+    for (const [state, sel] of [['blocked', 'details[open] #gc-copy'], ['revoked', '#gc-again']]) {
+      link = { email: 'student@school.ac.th', state, synced_at: now, ...COURSES };
+      await fresh('#/classroom'); await page.waitForSelector(sel);
       check(tag(`สถานะ ${state}: มีทางไปต่อ`), (await page.locator(sel).count()) === 1); await shot('6-' + state);
     }
     await fresh('#/home'); await page.waitForSelector('.gc-card.off'); await shot('7-off');

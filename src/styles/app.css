@@ -7431,7 +7431,7 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 .gc-box .wl-pts { margin: 22px 6px 20px; } .gc-box .wl-pts .wl-ic { background: #E3F3EC; color: #14604A; }
 .gc-box .wl-note { margin: 18px 0 12px; background: #E3F3EC; } .gc-box .wl-note small { display: block; margin-top: 2px; font-size: 13px; color: var(--text-2); }
 .gc-box .wl-note.warn { background: #FFF4D1; color: #5C3F00; } .gc-box .wl-note.warn small { color: #7A5A12; }
-.gc-slips + .wl-go, .gc-scene + .wl-go { margin-top: 20px; } #gc-done { margin-top: 16px; }
+.gc-scene + .wl-note { margin-top: 18px; }
 .gc-pick { margin: 10px 4px 0; text-align: center; font-size: 13.5px; line-height: 1.5; color: var(--text-2); text-wrap: balance; }
 .gc-ask { margin: 2px 0 10px; line-height: 1.55; }
 /* หน้าแรก: การ์ดชวนเชื่อม เต็มแถวใต้ 4 กล่อง */
@@ -7453,6 +7453,40 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 /* คลัง: วงกลม Classroom */
 .gc-dwrap { position: relative; } .gc-dic { display: grid; place-items: center; flex: none; } .gc-dic svg { width: 28px; height: 28px; }
 .gc-badge { position: absolute; right: -3px; bottom: -2px; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; background: #FFD24A; color: #3A2A00; border: 2.5px solid #fff; font: 800 13px/1 var(--disp); } .gc-badge svg { width: 12px; height: 12px; stroke-width: 3.4; }
+/* การ์ดหน้าแรกตอนมีงานใหม่ให้ตรวจ: แถวเดียว เตี้ยกว่าตอนชวนเชื่อม */
+.gc-card.new .gc-open { min-height: 0; align-items: center; gap: 12px; padding: 12px; } .gc-card.new .gc-say b { font-size: 16px; } .gc-card.new .gc-cta { margin: 0; }
+.gc-card.new .gc-say small { margin: 1px 0 0; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gc-mark { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: rgba(255,255,255,.14); flex: none; } .gc-mark svg { width: 25px; height: 25px; }
+.gc-badge.n { background: #D93A30; color: #fff; }
+
+/* หน้า #/classroom: กระดานเขียวถึงขอบจอ ใบงานใหม่แปะคาบขอบกระดาน แล้วของที่เหลือเรียงบนพื้นปกติ */
+#page:has(> .gc-page) { --veil: #14604A; padding-top: 0; padding-left: 0; padding-right: 0; }
+html[data-size="tablet"] #page:has(> .gc-page) { padding-left: 0; padding-right: 0; }
+.gc-page { --gp: max(16px, calc(50% - 320px)); color: var(--text); } .gc-page > :not(.gc-board) { margin-left: var(--gp); margin-right: var(--gp); }
+.gc-page .gc-board { padding: calc(8px + var(--safe-t)) var(--gp) 84px; border-radius: 0 0 28px 28px; } .gc-page .gc-board.bare { padding-bottom: 28px; }
+.gc-bar { display: flex; align-items: center; gap: 4px; min-height: 48px; margin-left: -10px; } .gc-bar b { flex: 1; font: 600 16px var(--disp); color: #CFE8DD; }
+.gc-back { width: 44px; height: 44px; display: grid; place-items: center; color: #fff; } .gc-back svg { width: 22px; height: 22px; }
+.gc-now { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 20px; background: rgba(255,255,255,.14); color: #fff; font: 600 14px var(--disp); } .gc-now svg { width: 16px; height: 16px; }
+.gc-now.spin svg { animation: gcSpin .9s linear infinite; } @keyframes gcSpin { to { transform: rotate(-360deg); } }
+.gc-page h1 { margin: 14px 0 0; font: 700 30px/1.2 var(--disp); letter-spacing: -.015em; color: #fff; } .gc-page .gc-board p { text-wrap: balance; } .gc-page .gc-board .gc-cta { display: inline-block; margin-top: 16px; padding: 11px 20px; border-radius: 21px; }
+.gc-inbox { position: relative; margin-top: -62px; } .gc-inbox ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.gc-in { border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(11,27,77,.08), 0 12px 24px -14px rgba(11,27,77,.4); transition: opacity .2s, transform .22s cubic-bezier(.4,0,.9,.6); }
+.gc-in.go { opacity: 0; pointer-events: none; } .gc-in.go.yes { transform: translateY(26px) scale(.96); } .gc-in.go.no { transform: translateX(-60px) rotate(-3deg); }
+.gc-in-t { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px 8px 12px; text-align: left; color: var(--text); } .gc-in-t .badge { width: 44px; height: 44px; border-radius: 13px; flex: none; }
+.gc-in-t b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .gc-in-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gc-due { flex: none; max-width: 38%; text-align: right; font: 600 14px/1.35 var(--disp); color: var(--text-2); } .gc-due.hot { color: #C2261C; } .gc-due s { display: block; font-weight: 500; font-size: 13px; color: var(--text-2); }
+.gc-moved { margin: 0 14px 8px 68px; font: 600 13.5px/1.4 var(--disp); color: #7A5200; }
+.gc-in-a { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 12px 12px; } .gc-in-a button { min-height: 44px; border-radius: 14px; font: 700 15px var(--disp); display: flex; align-items: center; justify-content: center; gap: 7px; }
+.gc-in-a.one { grid-template-columns: 1fr; } .gc-no { background: #F0F3F9; color: var(--text); } .gc-yes { background: #14604A; color: #fff; } .gc-yes span { display: grid; } .gc-yes svg { width: 17px; height: 17px; stroke-width: 2.8; }
+.gc-all { display: block; margin: 10px auto 0; min-height: 44px; padding: 0 18px; font: 700 15px var(--disp); color: #14604A; }
+.gc-list { margin: 0; padding: 0; list-style: none; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 1.5px #EDF0F5; overflow: hidden; }
+.gc-list li + li { border-top: 1px solid #EEF1F7; } .gc-list li > button, .gc-list li > div, .gc-list.rooms li { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 14px 8px 12px; text-align: left; color: var(--text); }
+.gc-list .badge { width: 40px; height: 40px; border-radius: 12px; flex: none; } .gc-list i { display: grid; color: #A9B4CA; } .gc-list i svg { width: 16px; height: 16px; }
+.gc-list li > button > b, .gc-list.rooms b { flex: 1; min-width: 0; font: 600 15.5px/1.4 var(--disp); } .gc-list.rooms b { padding-left: 4px; overflow-wrap: anywhere; } .gc-list b.dim { color: var(--text-2); font-weight: 500; } .gc-list li > button > small { font: 500 14px var(--disp); color: var(--text-2); }
+.gc-list button.rm-sw { width: 48px; min-height: 28px; padding: 0; } .gc-list.info .gc-tx b { font-size: 15.5px; font-weight: 600; } .gc-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #E3F3EC; color: #14604A; flex: none; } .gc-ic svg { width: 20px; height: 20px; }
+.gc-none, .gc-hint { margin: 0; padding: 0 6px; font: 500 14px/1.5 var(--disp); color: var(--text-2); } .gc-hint { padding-top: 8px; }
+.gc-block { margin-top: 18px; } .gc-page > .msec { padding-left: 6px; } .gc-page > .wl-off { margin-left: auto; margin-right: auto; }
+
 /* หน้างาน: ห้องเรียนที่ครูสั่ง + ไฟล์แนบ */
 .gc-src { margin-top: 14px; border-radius: 20px; background: #fff; box-shadow: var(--card-shadow); overflow: hidden; }
 .gc-src-h { display: flex; align-items: center; gap: 12px; padding: 12px; color: var(--kl-ink); text-decoration: none; }
@@ -7463,7 +7497,7 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 .gc-src li span { width: 44px; display: grid; place-items: center; flex: none; color: #14604A; } .gc-src li span svg { width: 20px; height: 20px; } .gc-src li i { display: grid; color: #A9B4CA; } .gc-src li i svg { width: 16px; height: 16px; }
 .gc-src li b { flex: 1; min-width: 0; font: 600 15px/1.35 var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gc-src-h:active, .gc-src li a:active { background: #F6F8FC; }
-@media (prefers-reduced-motion: reduce) { .gc-slip, .pane-home:not(.seen) .gc-fan > span { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .gc-slip, .gc-now.spin svg, .pane-home:not(.seen) .gc-fan > span { animation: none; } .gc-in { transition: none; } }
 
 /* ── 0.61 ยกระดับทั้งแอป (เจ้าของ: "ยกระดับทุกหน้า") · ไม่เปลี่ยนโครง ไม่ปรับสีรูป ── */
 /* หน้างาน = หน้าพินของบอร์ดคลัง: พื้นม่วงอ่อนเดียวกัน · งานไม่มีรูปเป็นการ์ดโน้ตขาวตัวโต (แทนกระดาษเส้น+เทป) · งานวิชาเดียวกันเป็นพินแบบคลัง */

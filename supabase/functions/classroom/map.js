@@ -1,6 +1,7 @@
 // Google Classroom → งานของ SABAii (ฟังก์ชันล้วน · เทสต์ใน Node: tests/classroom.test.mjs)
 //   id ของงาน = รหัสวิชา + รหัสงานใน Classroom → ดึงซ้ำกี่รอบก็ได้งานเดิม · ผู้ใช้ลบแล้วไม่กลับมาอีก
 //   task.gc = { url, course, t, d, h, x, files, done } = สิ่งที่ครูตั้งไว้รอบก่อน → รู้ว่าครูแก้อะไร และไม่ทับสิ่งที่นักเรียนแก้เอง
+//   gc.ok = นักเรียนดูแล้ว (แอปเป็นคนใส่) · gc.was = วันส่งเดิมก่อนครูเลื่อน
 const DAY = 864e5, TZ = 7 * 36e5; // เวลาไทย (ไม่มีเวลาออมแสง)
 const pad = n => String(n).padStart(2, '0');
 const clip = (s, n) => { const a = [...String(s ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim()]; return a.length > n ? a.slice(0, n - 1).join('').trim() + '…' : a.join(''); };
@@ -104,6 +105,7 @@ export function plan({ rooms, rows, now, remind = false }) {
     if (detail !== gc.x && (cur.description || '') === gc.x) patch.description = detail;
     if ((due.date !== gc.d || due.time !== gc.h) && cur.due_date === gc.d && (cur.due_time || null) === gc.h) {
       patch.due_date = due.date; patch.due_time = due.time;
+      if (due.date !== gc.d) { snap.ok = false; snap.was = gc.d; } // วันส่งเปลี่ยน = กลับไปรอให้นักเรียนดูอีกรอบ (หน้า Classroom)
       if (cur.remind_auto) patch.remind_at = remindAt(due.date, now);
     }
     // กดส่งใน Classroom = เสร็จ · ยกเลิกการส่ง = กลับมาทำต่อ (เฉพาะตอนที่เปลี่ยน ไม่ฝืนสิ่งที่นักเรียนติ๊กเอง)
