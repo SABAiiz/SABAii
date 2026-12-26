@@ -132,7 +132,7 @@ const SENTENCE = 'ฟิสิกส์แบบฝึกหัด 4.3 ส่ง
     return { page, shot, go, esc, box, ctx };
   };
   const MORE = process.argv.includes('--more');
-  if (!MORE) fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+  if (!MORE && !/--(parts|notes)/.test(process.argv.join())) fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 
   // 1 · พิมพ์ประโยคเดียว → แยกเป็นงาน → บันทึก (บัญชีว่าง ให้เห็นงานขึ้นรายการ)
   const typing = async () => { const { page, box, ctx } = await open('light', false); let n = 0; const seq = [];
@@ -207,6 +207,52 @@ const SENTENCE = 'ฟิสิกส์แบบฝึกหัด 4.3 ส่ง
       })),
     ]);
   };
+
+  // 4 · --parts <ไฟล์>: ดึงชิ้นส่วนแอปตัวจริง (HTML + สไตล์ที่คำนวณแล้ว) ไปขยับในคลิป ซูมเท่าไรก็คม
+  const pi = process.argv.indexOf('--parts');
+  if (pi > 0) {
+    const { page } = await open('light', false), P = {};
+    await page.evaluate(() => { window.__part = (el, drop = '') => {
+      const fr = document.createElement('iframe'); document.body.append(fr); const D = fr.contentDocument, base = {};
+      const def = t => base[t] ||= (() => { const e = D.createElementNS(t === 'svg' || t === 'path' || t === 'circle' || t === 'rect' ? 'http://www.w3.org/2000/svg' : 'http://www.w3.org/1999/xhtml', t); D.body.append(e); const c = fr.contentWindow.getComputedStyle(e), o = {}; for (const k of c) o[k] = c.getPropertyValue(k); return o; })();
+      const skip = /^(-webkit-locale|transition|animation|will-change|cursor|inline-size|block-size|perspective-origin|transform-origin|min-|max-|inset|user-select|touch-action|scroll|overscroll|content-vis|view-|caret|outline)/;
+      const sty = (cs, t) => { const d = def(t); let o = ''; for (const k of cs) { const v = cs.getPropertyValue(k); if (v !== d[k] && !skip.test(k)) o += `${k}:${v};`; } return o; };
+      const go = e => { if (e.nodeType === 3) return document.createTextNode(e.data); if (e.nodeType !== 1 || (drop && e.matches(drop))) return null; const cs = getComputedStyle(e); if (cs.display === 'none') return null;
+        const c = e.cloneNode(false); c.removeAttribute('id'); c.removeAttribute('onclick'); c.setAttribute('style', sty(cs, e.localName)); c.dataset.c = e.getAttribute('class') || ''; c.removeAttribute('class');
+        const ps = w => { const q = getComputedStyle(e, w); if (!q.content || q.content === 'none' || q.content === 'normal' || q.display === 'none') return; const s = document.createElement('span'); s.setAttribute('style', sty(q, 'span')); s.textContent = q.content.replace(/^"|"$/g, ''); return s; };
+        const a = ps('::before'); if (a) c.append(a); for (const k of e.childNodes) { const x = go(k); if (x) c.append(x); } const z = ps('::after'); if (z) c.append(z); return c; };
+      const r = el.getBoundingClientRect(), html = go(el).outerHTML; fr.remove(); return { w: r.width, h: r.height, x: r.x, y: r.y, html }; }; });
+    const part = async (k, loc, drop) => { P[k] = await loc.evaluate((e, d) => window.__part(e, d), drop); console.log('ชิ้น', k, P[k].w, P[k].h, P[k].html.length); };
+    await part('add', page.locator('button', { hasText: 'เพิ่มงานใหม่' }).first()); await part('mic', page.locator('.tile', { hasText: 'พูด' }).first());
+    await page.locator('button', { hasText: 'เพิ่มงานใหม่' }).first().click(); await wait(900);
+    const field = page.locator('#add-text').locator('xpath=..'); await part('field0', field);
+    const lines = ['ฟิสิกส์ แบบฝึกหัด 4.3 ส่งพรุ่งนี้', 'อังกฤษ ท่องศัพท์ 20 คำ ส่งศุกร์', 'คณิต สอบย่อยบท 3 วันจันทร์'];
+    for (const [i, l] of lines.entries()) { if (i) await page.keyboard.press('Enter'); await page.keyboard.type(l); await wait(400); await part('field' + (i + 1), field); }
+    await wait(700); await page.screenshot({ path: path.join(OUT, '../parts-sheet.png') }); await part('save', page.locator('.btn.primary', { hasText: 'บันทึก' }));
+    await page.locator('.btn.primary', { hasText: 'บันทึก' }).click(); await wait(1500); await page.screenshot({ path: path.join(OUT, '../parts-home.png') });
+    for (let i = 0; i < 3; i++) await part('row' + (i + 1), page.locator('.trow').nth(i));
+    fs.writeFileSync(process.argv[pi + 1], JSON.stringify(P)); await browser.close(); return;
+  }
+
+  // 5 · --notes <โฟลเดอร์> <light|dark> <ท่า>: ลากนิ้วจริงในแอป ถ่ายทุกเฟรมตามจังหวะ 60fps (pull ดึงหน้าหลักลง · swipe1/2 ปัดเปลี่ยนงาน · up ลากรายละเอียดขึ้น)
+  const ni = process.argv.indexOf('--notes');
+  if (ni > 0) {
+    const PH = '../../../clips/008-launch/build/ph/';
+    TASKS.splice(0, TASKS.length, { title: 'แบบฝึกหัด 4.3', subject_name: 'ฟิสิกส์', due: 1, photo: PH + 'phy' }, { title: 'ท่องศัพท์ 20 คำ', subject_name: 'อังกฤษ', due: 4, photo: PH + 'eng' }, { title: 'สอบย่อยบท 3', subject_name: 'คณิตศาสตร์', type: 'exam', due: 7, photo: PH + 'mat' });
+    const dir = process.argv[ni + 1], act = process.argv[ni + 3], { page, ctx, go } = await open(process.argv[ni + 2], true); fs.mkdirSync(dir, { recursive: true });
+    const cdp = await ctx.newCDPSession(page), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    let k = 0; const snap = async () => page.screenshot({ path: path.join(dir, act + String(k++).padStart(2, '0') + '.jpg'), type: 'jpeg', quality: 92 });
+    const ease = p => p < .5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2, top = () => page.evaluate(() => Math.round(document.querySelector('#sheet').getBoundingClientRect().top));
+    const drag = async (y0, y1, n, film) => { if (film) await snap(); await touch('touchStart', 195, y0); await touch('touchMove', 195, y0 + Math.sign(y1 - y0) * 7); for (let i = 1; i <= n; i++) { await touch('touchMove', 195, y0 + (y1 - y0) * ease(i / n)); await wait(film ? 40 : 16); if (film) await snap(); } await touch('touchEnd'); await wait(900); if (film) await snap(); };
+    await go('#/home'); if (act === 'pull') { await page.evaluate(() => { const e = [...document.querySelectorAll('.tile')].find(x => x.textContent.includes('พิมพ์สั้น')); e.replaceWith(e.cloneNode(true)); }); await drag(14, 14 + 574, 44, true); }
+    else {
+      await drag(14, 14 + 582, 12); const to = n => page.evaluate(n => { const s = document.querySelector('#stage'); s.style.scrollSnapType = 'none'; s.scrollTop = n * innerHeight; return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }, n);
+      const m = /swipe(\d)/.exec(act); if (m) { const a = +m[1] - 1; await to(a); await wait(1200); await snap(); for (let i = 1; i <= 32; i++) { await to(a + ease(i / 32)); await snap(); } await wait(1200); await snap(); }
+      if (act === 'up') { await page.evaluate(() => { const s = document.querySelector('#stage'); s.style.scrollSnapType = 'none'; s.scrollTop = 2 * innerHeight; }); await wait(1300); const t = await top(); await drag(t + 64, 64, 44, true); }
+      if (act === 'rest') { await snap(); const t = await top(); await drag(t + 64, 64, 14); await snap(); }
+    }
+    console.log(act, k, 'top', await top()); await browser.close(); return;
+  }
   if (MORE) { await more(); await browser.close(); return; }
   await Promise.all([typing(), pages('light'), pages('dark')]);
   fs.writeFileSync(path.join(OUT, '../shots.json'), JSON.stringify(shots)); await browser.close();
