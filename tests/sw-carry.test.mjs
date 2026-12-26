@@ -28,7 +28,7 @@ const build = (version, hashes) => source.replace(/const CACHE = '[^']+'/, `cons
   .replace('const HASHES = {};', 'const HASHES = ' + JSON.stringify(hashes) + ';');
 
 test('0.70.4 an update downloads only the files whose fingerprint changed', async () => {
-  const paths = [...new Set([...source.matchAll(/'(\.\/src\/[^']+\.(?:js|css))'/g)].map(m => m[1]))];
+  const paths = [...new Set([...source.matchAll(/'(\.\/src\/[^']+\.(?:js|css))'/g)].map(m => m[1]))].filter(p => p !== './src/en.js'); // พจนานุกรมอังกฤษไม่อยู่ในชุดติดตั้ง (เทสต์ด้านล่าง)
   const hashes = Object.fromEntries(paths.map(p => [p, '1']));
   const store = new Map();
   let fetched = [];
@@ -44,6 +44,15 @@ test('0.70.4 an update downloads only the files whose fingerprint changed', asyn
   fetched = [];
   await install(boot(source.replace(/const CACHE = '[^']+'/, "const CACHE = 'sabaii-v3'"), store, fetched));
   assert.equal(fetched.filter(u => u.includes('/src/')).length, paths.length);
+});
+
+test('0.99.62 the English dictionary is installed only on devices that use English', async () => {
+  const store = new Map(), fetched = [];
+  await install(boot(build('1', {}), store, fetched));
+  assert.equal(fetched.some(u => u.endsWith('/src/en.js')), false);
+  store.set('sabaii-lang', new Map()); // arrive.js จดไว้ตอนเลือก English
+  await install(boot(build('2', {}), store, fetched));
+  assert.ok(fetched.includes(base + 'src/en.js')); assert.ok(store.get('sabaii-v2').has(base + 'src/en.js'));
 });
 
 test('0.70.4 an illustration is cached the first time a page shows it', async () => {

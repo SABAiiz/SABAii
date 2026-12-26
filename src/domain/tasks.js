@@ -1,4 +1,5 @@
 // กฎของงานล้วน ๆ (ไม่แตะ DOM ไม่แตะฐานข้อมูล) — เทสต์ด้วย node ได้ตรง ๆ
+import { tr } from '../i18n.js';
 import { dueSortKey, daysBetween, addDaysYMD, fromYMD } from './dates.js';
 
 /** 0.99.27 เวลา "เตือนก่อนส่ง": หนึ่งทุ่มของวันก่อนส่ง · เลยไปแล้ว = 7 โมงเช้าวันส่ง · เลยทั้งคู่/ไม่มีวันส่ง = null */
@@ -11,19 +12,19 @@ export function remindBefore(due, now = new Date()) {
 }
 
 export const TYPES = {
-  homework: 'การบ้าน',
-  exam: 'สอบ',
-  project: 'งานกลุ่ม/โครงงาน',
-  activity: 'กิจกรรม',
-  reminder: 'เตือนความจำ',
+  homework: tr`การบ้าน`,
+  exam: tr`สอบ`,
+  project: tr`งานกลุ่ม/โครงงาน`,
+  activity: tr`กิจกรรม`,
+  reminder: tr`เตือนความจำ`,
 };
 /** 0.72 ชิปเลือกประเภทตอนจด/ตั้งเตือน (เจ้าของ: "แยกประเภท เช่น ตั้งเตือนสอบ กิจกรรม หรือเตือนอื่นๆ") · งานกลุ่มยังเลือกได้ในหน้าแก้ไข */
-export const QUICK_TYPES = [['homework', 'การบ้าน'], ['exam', 'สอบ'], ['activity', 'กิจกรรม'], ['reminder', 'เตือนอื่นๆ']];
+export const QUICK_TYPES = [['homework', tr`การบ้าน`], ['exam', tr`สอบ`], ['activity', tr`กิจกรรม`], ['reminder', tr`เตือนอื่นๆ`]];
 /** คำหน้าวัน: การบ้าน/งานกลุ่ม = "ส่ง" · สอบ = "สอบ" · กิจกรรม/เตือน = ไม่มีคำ ("พรุ่งนี้ 16:00") */
-export const dueVerb = type => type === 'exam' ? 'สอบ' : type === 'activity' || type === 'reminder' ? '' : 'ส่ง';
+export const dueVerb = type => type === 'exam' ? tr`สอบ` : type === 'activity' || type === 'reminder' ? '' : tr`ส่ง`;
 /** ประเภทที่ "ผ่านไปแล้ว" ไม่ใช่ "เลยกำหนด" (ไม่ต้องแดง ไม่ต้องตามส่ง) */
 export const isDated = type => type === 'exam' || type === 'activity' || type === 'reminder';
-export const STATUS = { todo: 'ยังไม่เริ่ม', doing: 'กำลังทำ', done: 'เสร็จแล้ว' };
+export const STATUS = { todo: tr`ยังไม่เริ่ม`, doing: tr`กำลังทำ`, done: tr`เสร็จแล้ว` };
 
 let seq = 0;
 export function newId(prefix = 't') {
@@ -42,7 +43,7 @@ export function splitTitle(text, max = 200) {
 /** สร้างงานใหม่ — ช่องที่ไม่รู้ปล่อยว่าง ไม่เดาให้ */
 export function makeTask(input, nowISO = new Date().toISOString()) {
   const [title, more] = splitTitle(input.title);
-  if (!title) throw new Error('ต้องมีชื่องาน');
+  if (!title) throw new Error(tr`ต้องมีชื่องาน`);
   return {
     id: input.id || newId('t'),
     title,
@@ -95,11 +96,11 @@ export function recommend(tasks) {
 }
 
 export const FILTERS = {
-  all: { label: 'ทั้งหมด', test: t => isOpen(t) },
-  today: { label: 'วันนี้', test: (t, today) => isOpen(t) && t.due_date && daysBetween(today, t.due_date) <= 0 },
-  doing: { label: 'กำลังทำ', test: t => isOpen(t) && t.status === 'doing' },
-  soon: { label: 'ใกล้กำหนด', test: (t, today) => isOpen(t) && t.due_date && daysBetween(today, t.due_date) <= 3 },
-  done: { label: 'เสร็จแล้ว', test: t => isLive(t) && t.status === 'done' },
+  all: { label: tr`ทั้งหมด`, test: t => isOpen(t) },
+  today: { label: tr`วันนี้`, test: (t, today) => isOpen(t) && t.due_date && daysBetween(today, t.due_date) <= 0 },
+  doing: { label: tr`กำลังทำ`, test: t => isOpen(t) && t.status === 'doing' },
+  soon: { label: tr`ใกล้กำหนด`, test: (t, today) => isOpen(t) && t.due_date && daysBetween(today, t.due_date) <= 3 },
+  done: { label: tr`เสร็จแล้ว`, test: t => isLive(t) && t.status === 'done' },
 };
 
 export function applyFilter(tasks, key, today) {
@@ -175,14 +176,14 @@ export function focusElapsed(t, now = Date.now()) {
 export function durText(sec) {
   sec = Math.max(0, Math.floor(sec));
   const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
-  if (h) return m ? `${h} ชม. ${m} นาที` : `${h} ชม.`;
+  if (h) return m ? tr`${h} ชม. ${m} นาที` : tr`${h} ชม.`;
   if (m) return `${m}:${String(s).padStart(2, '0')}`;
-  return `${s} วินาที`;
+  return tr`${s} วินาที`;
 }
 /** เวลาแบบไม่มีวินาที (ตั้งไว้ / ใช้เวลา): "25 นาที" · "1 ชม. 30 นาที" */
 export function minText(sec) {
   const min = Math.max(1, Math.round(sec / 60)), h = Math.floor(min / 60), m = min % 60;
-  return h ? (m ? `${h} ชม. ${m} นาที` : `${h} ชม.`) : `${m} นาที`;
+  return h ? (m ? tr`${h} ชม. ${m} นาที` : tr`${h} ชม.`) : tr`${m} นาที`;
 }
 /** น่าจะลืมกดหยุด: ทำไปเกิน 2 เท่าของเวลาที่ตั้ง (อย่างน้อยเลยมา 30 นาที) */
 export const forgotTimer = (sec, plan) => sec >= Math.max(plan * 2, plan + 30 * 60);

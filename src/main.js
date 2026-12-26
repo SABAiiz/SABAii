@@ -1,4 +1,5 @@
 // จุดเริ่มแอป: เปิดที่เก็บข้อมูลในเครื่อง → หน้าแรก (ชั้นโน้ต + แผ่นล่าง) · หน้างาน · ห้อง (0.24) · หน้าฉัน · สมุด (เปิดจากหน้าฉัน + สมุดจด #/book/<id>) · หน้าวิชา
+import { tr, low, sp, trPage } from './i18n.js';
 import { h, ic, toast, $, pullToRefresh, pageSkeleton, bone, netFail, onNet, glide, exitSwap } from './ui/kit.js';
 import { openBestDB } from './data/db.js';
 import { createStore } from './data/store.js';
@@ -19,7 +20,7 @@ import { applyNoteTheme } from './features/notestyle.js';
 import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.61';
+globalThis.SABAII_VERSION = '0.99.62';
 // 0.99.52 แอปพัง = บอกหลังบ้าน (/hub/) · เปิดจากเครื่องนักพัฒนา (localhost) ไม่ส่ง ยกเว้นแอป Android แท้
 let logTo = null;
 const errlog = createErrorLog({
@@ -27,7 +28,8 @@ const errlog = createErrorLog({
   send: row => (location.protocol === 'https:' && (isNative || location.hostname !== 'localhost') ? (app.cloud || (logTo ||= createCloud())).logError(row) : null),
 });
 initTopbar();
-const TITLES = { home: 'หน้าหลัก', tasks: 'คลัง', task: 'งาน', room: 'ห้อง', profile: 'โปรไฟล์', notebook: 'สมุด', me: 'ฉัน', subject: 'วิชา', book: 'สมุดจด' };
+trPage(); // 0.99.62 ข้อความใน index.html ตามภาษาที่เลือก
+const TITLES = { home: tr`หน้าหลัก`, tasks: tr`คลัง`, task: tr`งาน`, room: tr`ห้อง`, profile: tr`โปรไฟล์`, notebook: tr`สมุด`, me: tr`ฉัน`, subject: tr`วิชา`, book: tr`สมุดจด` };
 const PAGES = {
   tasks: [() => import('./features/tasks.js'), 'tasksView'],
   subject: [() => import('./features/tasks.js'), 'subjectView'],
@@ -130,7 +132,7 @@ async function boot() {
     errlog.report(e);
     $('#pane-home').replaceChildren();
     unboot();
-    document.body.append(h('div.fatal', h('b', 'เปิดข้อมูลในเครื่องไม่ได้'), h('p', String(e.message || e))));
+    document.body.append(h('div.fatal', h('b', tr`เปิดข้อมูลในเครื่องไม่ได้`), h('p', String(e.message || e))));
     return;
   }
   app.store = store; app.cloud = cloud; app.sync = sync;
@@ -142,10 +144,10 @@ async function boot() {
     await afterSignIn(cloud.user()); // ล้างแล้วเปิดใหม่ · หรือยกเลิก = ออกจากระบบ (หน้าเข้าสู่ระบบขึ้นแทน)
     return;
   }
-  if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', 'เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) งานจะหายเมื่อปิดหน้า'));
+  if (store.state.dbKind !== 'indexeddb') document.body.append(h('div.storage-warn', tr`เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) งานจะหายเมื่อปิดหน้า`));
 
   const page = $('#page'), nav = $('#nav');
-  const NAV = { home: ['home', 'หน้าหลัก'], tasks: ['grid', 'คลัง'], room: ['users', 'ห้อง'], me: ['me', 'ฉัน'] }; // 0.24: ห้องแทนสมุด (สมุดเปิดจากหน้าฉัน)
+  const NAV = { home: ['home', tr`หน้าหลัก`], tasks: ['grid', tr`คลัง`], room: ['users', tr`ห้อง`], me: ['me', tr`ฉัน`] }; // 0.24: ห้องแทนสมุด (สมุดเปิดจากหน้าฉัน)
   nav.querySelectorAll('a').forEach(a => { const [i, l] = NAV[a.dataset.r]; a.innerHTML = ic(i) + `<span>${l}</span>`; });
 
   // เมนูล่างลอย: หลบเองตอนดูโน้ต และตอนเลื่อนรายการลง · โผล่กลับตอนเลื่อนขึ้น
@@ -167,7 +169,7 @@ async function boot() {
   let last = null, failed = null;
   const views = new Map(), loading = new Set();
   // 0.53.49 เปิดหน้าครั้งแรก = โครงหน้า (รอนานมีบรรทัดเน็ตช้า) · โหลดไม่ขึ้น = เหตุผล + ปุ่มลองใหม่ · เน็ตกลับมาลองเอง
-  const waitPage = name => page.replaceChildren(h('div.phead', h('h1', TITLES[name])), pageSkeleton('กำลังเปิด' + TITLES[name],
+  const waitPage = name => page.replaceChildren(h('div.phead', h('h1', TITLES[name])), pageSkeleton(tr`กำลังเปิด` + sp + low(TITLES[name]),
     bone('100%', 46, '.p'), bone('100%', 150, '.r'), h('div.ld-row', bone('50%', 110, '.r'), bone('50%', 110, '.r')), bone('100%', 88, '.r')));
   // 0.53.56 (รีวิว) หน้าโหลดไม่ขึ้น = โหลดแอปใหม่ทั้งหน้า ไม่ใช่ import() ซ้ำ: เบราว์เซอร์จำ module ที่ล้มไว้ (ลองซ้ำก็ล้มเดิม)
   //   และกรณีเวอร์ชันชนกันหลังอัปเดต (ไฟล์ใหม่เรียกของที่ kit.js เก่าในหน่วยความจำไม่มี) ลองซ้ำไม่มีวันหาย
@@ -203,7 +205,7 @@ async function boot() {
       }, e => {
         if (navigator.onLine) errlog.report(e);
         failed = r.name;
-        if (route().name === r.name) page.replaceChildren(h('div.phead', h('h1', TITLES[r.name])), netFail({ off: true, what: 'หน้านี้', retry: retryPage }));
+        if (route().name === r.name) page.replaceChildren(h('div.phead', h('h1', TITLES[r.name])), netFail({ off: true, what: tr`หน้านี้`, retry: retryPage }));
       }).finally(() => loading.delete(r.name));
     } else if (entry && key !== last) {
       waitPage(r.name);
@@ -269,7 +271,7 @@ async function boot() {
   setInterval(syncIfIn, 60_000);
   if (signedIn) import('./features/account.js').then(({ afterSignIn }) => {
     if (cloud.user()) return afterSignIn(cloud.user());
-  }).catch(() => toast('เตรียมบัญชีไม่สำเร็จ กรุณาเปิดแอปใหม่'));
+  }).catch(() => toast(tr`เตรียมบัญชีไม่สำเร็จ กรุณาเปิดแอปใหม่`));
   else requestAnimationFrame(() => setTimeout(syncIfIn, 0));
   profile.start();
   setTimeout(() => import('./features/room.js').then(m => m.startLive()).catch(() => {}), 1500);

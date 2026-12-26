@@ -3,6 +3,7 @@
 //      ใช้ได้บน Chrome/Edge และแอป Claude บนคอม · Safari และแอปมือถือได้ null
 //   2) ที่อื่น: Web Speech API ของเบราว์เซอร์ (บน Chrome ส่งเสียงไปถอดที่เซิร์ฟเวอร์ของผู้ผลิตเบราว์เซอร์ จึงต้องใช้เน็ต)
 // ทั้งสองทางต้องเริ่มจากการแตะของผู้ใช้โดยตรง (ห้าม await ก่อน start)
+import { tr, isEn } from '../i18n.js';
 import { joinHeard } from '../domain/speech.js';
 
 const SR = () => globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
@@ -19,14 +20,14 @@ const FATAL = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 's
 /** เบราว์เซอร์นี้ถอดเสียงไม่ได้เลย (ลองใหม่ก็ไม่ได้) → ใช้ปุ่มไมค์บนแป้นพิมพ์แทน */
 export const cantListen = err => ['unsupported', 'service-not-allowed', 'language-not-supported', 'unavailable'].includes(err);
 const WHY = {
-  'not-allowed': 'ยังไม่ได้อนุญาตไมโครโฟน เปิดสิทธิ์ไมค์แล้วลองใหม่', not_granted: 'ยังไม่ได้อนุญาตไมโครโฟน เปิดสิทธิ์ไมค์แล้วลองใหม่', dismissed: 'ยังไม่ได้อนุญาตไมโครโฟน',
-  network: 'ต่อเน็ตไม่ได้ การถอดเสียงต้องใช้เน็ต', 'no-speech': 'ไม่ได้ยินเสียง', aborted: 'ไมค์ถูกแอปอื่นใช้อยู่', rate_limited: 'ตอนนี้ฟังไม่ได้ ลองใหม่อีกสักครู่',
-  'audio-capture': 'เปิดไมโครโฟนไม่ได้', 'start-failed': 'เปิดไมโครโฟนไม่ได้',
+  'not-allowed': tr`ยังไม่ได้อนุญาตไมโครโฟน เปิดสิทธิ์ไมค์แล้วลองใหม่`, not_granted: tr`ยังไม่ได้อนุญาตไมโครโฟน เปิดสิทธิ์ไมค์แล้วลองใหม่`, dismissed: tr`ยังไม่ได้อนุญาตไมโครโฟน`,
+  network: tr`ต่อเน็ตไม่ได้ การถอดเสียงต้องใช้เน็ต`, 'no-speech': tr`ไม่ได้ยินเสียง`, aborted: tr`ไมค์ถูกแอปอื่นใช้อยู่`, rate_limited: tr`ตอนนี้ฟังไม่ได้ ลองใหม่อีกสักครู่`,
+  'audio-capture': tr`เปิดไมโครโฟนไม่ได้`, 'start-failed': tr`เปิดไมโครโฟนไม่ได้`,
 };
-export const whyText = err => cantListen(err) ? 'เบราว์เซอร์นี้ถอดเสียงไม่ได้ ใช้ปุ่มไมค์บนแป้นพิมพ์แทนได้' : WHY[err] || 'ฟังไม่ได้ตอนนี้ ลองอีกครั้ง';
+export const whyText = err => cantListen(err) ? tr`เบราว์เซอร์นี้ถอดเสียงไม่ได้ ใช้ปุ่มไมค์บนแป้นพิมพ์แทนได้` : WHY[err] || tr`ฟังไม่ได้ตอนนี้ ลองอีกครั้ง`;
 
 /** ฟังรอบเดียว (จบเองเมื่อเงียบ) · onText(ข้อความของรอบนี้ทั้งหมด) · onState(ready ไมค์เปิดแล้ว | hearing มีเสียงพูด) · onEnd(ข้อความ, รหัสผิดพลาด|null) · คืน { stop, abort, engine } */
-export function startListening({ onText, onState, onEnd, lang = 'th-TH' }) {
+export function startListening({ onText, onState, onEnd, lang = isEn ? 'en-US' : 'th-TH' }) {
   return dict ? viaDictation(dict, { onText, onState, onEnd, lang }) : viaWeb({ onText, onState, onEnd, lang });
 }
 

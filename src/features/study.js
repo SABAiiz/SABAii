@@ -8,6 +8,7 @@
 // 0.55.2 เจ้าของ: "ระบบเปิดไมค์ เปิดกล้อง คล้ายดิสคอร์ด" — กดไมค์ที่เปิดแล้ว = ปิดเสียง (กดกลับทันที ไม่ถามสิทธิ์ใหม่) · ปุ่มหูฟัง (ไม่ได้ยินใคร)
 //   วงเขียวรอบรูปตอนพูด · เลือกไมค์/กล้อง · ระดับเสียงรายคน · Ctrl+Shift+M / Ctrl+Shift+D · ไม่ได้รับสิทธิ์ = แผ่นบอกวิธีเปิด + ลองอีกครั้ง
 //   ผู้ใช้อาจเป็นเด็ก: ทุกอย่างปิดไว้ก่อน · กล้อง/จอถามก่อนครั้งแรก · มีป้ายแดง "เปิดอยู่" · ปิดเสียง/ซ่อนภาพรายคนได้ · คนที่บล็อกไว้ไม่ต่อด้วย
+import { tr, trc, low, sp } from '../i18n.js';
 import { h, ic, put, toast, openModal, closeModal, onBack, pushBack, dropBack, confirmBox, copyText, glide } from '../ui/kit.js';
 import { isBlocked } from './safety.js';
 import { isNative } from '../native.js';
@@ -29,9 +30,9 @@ const elapsed = s => Math.max(0, (s.pausedAt || now()) - s.since - (s.pausedMs |
 /** สิ่งที่เพื่อนเห็น: since = เวลาเริ่มที่หักช่วงพักแล้ว → เพื่อนคำนวณเวลาเองได้โดยไม่ต้องส่งทุกวินาที · av = ไมค์/กล้อง/จอเปิดอยู่ไหม (ขึ้นป้ายที่ที่นั่ง) */
 const meta = () => st ? { study: { what: st.what || '', subject: st.subject || '', card: st.card || null, since: st.since + (st.pausedMs || 0), paused: !!st.pausedAt, av: { m: micLive(), c: !!av.cam, s: !!av.scr, mu: !!av.mic && muted, d: deaf } } } : {};
 const clock = ms => { const s = Math.floor(ms / 1000), hh = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = s % 60; return (hh ? hh + ':' + String(mm).padStart(2, '0') : String(mm)) + ':' + String(ss).padStart(2, '0'); };
-const short = ms => { const m = Math.floor(ms / 60e3); return m < 60 ? `${m} น.` : `${Math.floor(m / 60)} ชม. ${m % 60} น.`; };
+const short = ms => { const m = Math.floor(ms / 60e3); return m < 60 ? tr`${m} น.` : tr`${Math.floor(m / 60)} ชม. ${m % 60} น.`; };
 const member = id => !!id && !!ctx?.view()?.members.some(m => m.id === id);
-const nameOf = id => id === ctx?.me() ? 'คุณ' : ctx?.view()?.members.find(m => m.id === id)?.name || 'เพื่อน';
+const nameOf = id => id === ctx?.me() ? tr`คุณ` : ctx?.view()?.members.find(m => m.id === id)?.name || tr`เพื่อน`;
 
 /** room.js เรียกครั้งแรกที่มีห้อง: ช่องสด · ข้อมูลห้อง · ตัวช่วยเรียกหลังบ้าน */
 export function attachStudy(c) {
@@ -68,7 +69,7 @@ function people() {
   const v = ctx?.view(); if (!v) return [];
   const live = ctx.live().online(), me = ctx.me();
   const list = [];
-  if (st) { const m = v.members.find(x => x.id === me) || { id: me, name: 'ฉัน' }; list.push({ ...m, me: true, study: meta().study }); }
+  if (st) { const m = v.members.find(x => x.id === me) || { id: me, name: tr`ฉัน` }; list.push({ ...m, me: true, study: meta().study }); }
   for (const [id, mt] of live) if (id !== me && mt?.study && !isBlocked(id)) { const m = v.members.find(x => x.id === id); if (m) list.push({ ...m, study: mt.study }); }
   return list;
 }
@@ -88,23 +89,23 @@ function paint() {
   const faces = h('span.sb-faces', ps.slice(0, 3).map(p => ctx.face(p, 26, false)));
   if (st) {
     const C = 2 * Math.PI * 14, part = (elapsed(st) % (25 * 60e3)) / (25 * 60e3);
-    const sub = micLive() || av.scr ? [micLive() && 'ไมค์เปิดอยู่', av.scr && 'แชร์จออยู่'].filter(Boolean).join(' · ') : ps.length ? `อ่านอยู่กับเพื่อน ${ps.length} คน` : 'อ่านอยู่ · ยังไม่มีเพื่อนมานั่ง';
+    const sub = micLive() || av.scr ? [micLive() && tr`ไมค์เปิดอยู่`, av.scr && tr`แชร์จออยู่`].filter(Boolean).join(' · ') : ps.length ? tr`อ่านอยู่กับเพื่อน ${ps.length} คน` : tr`อ่านอยู่ · ยังไม่มีเพื่อนมานั่ง`;
     // 0.57.23 เดินทุกวินาที = เปลี่ยนแค่ตัวเลขกับวงแหวน (เดิมสร้างปุ่มใหม่ทุกวินาที กดตรงจังหวะพอดีแล้วปุ่มหลุด)
     const off = (C * (1 - part)).toFixed(1), sig = [roomId(), st.pausedAt ? 1 : 0, sub, micLive() || av.scr ? 1 : 0].join('|');
-    if (bar.dataset.sig === sig && bar.firstChild) { const n = bar.querySelector('.num'), t = st.pausedAt ? 'พักอยู่' : clock(elapsed(st)); if (n.textContent !== t) n.textContent = t; bar.querySelector('circle.on').setAttribute('stroke-dashoffset', off); return; }
+    if (bar.dataset.sig === sig && bar.firstChild) { const n = bar.querySelector('.num'), t = st.pausedAt ? tr`พักอยู่` : clock(elapsed(st)); if (n.textContent !== t) n.textContent = t; bar.querySelector('circle.on').setAttribute('stroke-dashoffset', off); return; }
     bar.dataset.sig = sig;
-    put(bar, h('button.sb-main', { onclick: openRoom, 'aria-label': `เปิดห้องอ่าน · ${sub}` }, // 0.57.22 เหลืออันเล็ก (เจ้าของ) ข้อความย่อยอยู่ในชื่อปุ่มสำหรับโปรแกรมอ่านจอ
+    put(bar, h('button.sb-main', { onclick: openRoom, 'aria-label': tr`เปิดห้องอ่าน · ${sub}` }, // 0.57.22 เหลืออันเล็ก (เจ้าของ) ข้อความย่อยอยู่ในชื่อปุ่มสำหรับโปรแกรมอ่านจอ
       h('span.sb-ring', { html: `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><circle class="on" cx="16" cy="16" r="14" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - part)).toFixed(1)}"/></svg>` }),
-      h('span.sb-t', h('b.num', st.pausedAt ? 'พักอยู่' : clock(elapsed(st))), h('small' + (micLive() || av.scr ? '.live' : ''), sub))),
+      h('span.sb-t', h('b.num', st.pausedAt ? tr`พักอยู่` : clock(elapsed(st))), h('small' + (micLive() || av.scr ? '.live' : ''), sub))),
       // ย่อห้องแล้วไมค์/จอยังเปิด → ปุ่มแดงปิดได้ในแตะเดียว (ไม่ต้องเปิดห้องกลับไป)
-      micLive() || av.scr ? h('button.sb-live', { onclick: () => { setAv('mic', false); setAv('scr', false); }, 'aria-label': 'ปิดไมค์และหยุดแชร์จอ', html: ic('mic') }) : '',
-      h('button.sb-pause', { onclick: togglePause, 'aria-label': st.pausedAt ? 'อ่านต่อ' : 'พัก', html: ic(st.pausedAt ? 'play' : 'pause') }));
+      micLive() || av.scr ? h('button.sb-live', { onclick: () => { setAv('mic', false); setAv('scr', false); }, 'aria-label': tr`ปิดไมค์และหยุดแชร์จอ`, html: ic('mic') }) : '',
+      h('button.sb-pause', { onclick: togglePause, 'aria-label': st.pausedAt ? tr`อ่านต่อ` : tr`พัก`, html: ic(st.pausedAt ? 'play' : 'pause') }));
   } else {
     bar.dataset.sig = '';
-    put(bar, h('button.sb-main', { onclick: pickWhat, 'aria-label': 'อ่านด้วยกัน เข้าไปนั่ง' },
+    put(bar, h('button.sb-main', { onclick: pickWhat, 'aria-label': tr`อ่านด้วยกัน เข้าไปนั่ง` },
       ps.length ? faces : h('span.sb-ico', { html: ic('clock') }),
-      h('span.sb-t', h('b', 'อ่านด้วยกัน'), h('small', ps.length ? `${ps.length} คนนั่งอ่านอยู่` : 'ยังไม่มีใครนั่ง · เริ่มเป็นคนแรก'))),
-      h('button.sb-go', { onclick: pickWhat }, 'เข้าไปนั่ง'));
+      h('span.sb-t', h('b', tr`อ่านด้วยกัน`), h('small', ps.length ? tr`${ps.length} คนนั่งอ่านอยู่` : tr`ยังไม่มีใครนั่ง · เริ่มเป็นคนแรก`))),
+      h('button.sb-go', { onclick: pickWhat }, tr`เข้าไปนั่ง`));
   }
 }
 setInterval(() => {
@@ -123,15 +124,15 @@ function pickWhat() {
   const go = c => { closeModal(); setTimeout(() => start(c), 280); };
   // 0.53.69 เจ้าของ: "เพิ่มขนาดทุกอย่าง ปรับตามมือถือ/ไอแพด" → การ์ดใหญ่ มีไอคอน + วันส่ง (สีตามเวลาที่เหลือ) · ไอแพด = 2 คอลัมน์
   const tone = c => { if (!c.due_date) return ''; const n = Math.round((Date.parse(c.due_date + 'T00:00:00') - new Date().setHours(0, 0, 0, 0)) / 864e5);
-    return n < 0 ? ['late', 'เลยกำหนด'] : n === 0 ? ['today', 'ส่งวันนี้'] : n === 1 ? ['soon', 'ส่งพรุ่งนี้'] : n <= 2 ? ['soon', `อีก ${n} วัน`] : n <= 7 ? ['week', `อีก ${n} วัน`] : ['later', `อีก ${n} วัน`]; };
+    return n < 0 ? ['late', tr`เลยกำหนด`] : n === 0 ? ['today', tr`ส่งวันนี้`] : n === 1 ? ['soon', tr`ส่งพรุ่งนี้`] : n <= 2 ? ['soon', tr`อีก ${n} วัน`] : n <= 7 ? ['week', tr`อีก ${n} วัน`] : ['later', tr`อีก ${n} วัน`]; };
   const item = (c, i) => { const t = c ? tone(c) : ''; return h('button.sb-item' + (c ? '' : '.free'), { type: 'button', 'data-due': t ? t[0] : null, style: { '--i': i }, onclick: () => go(c) },
     h('span.sb-iic', { 'aria-hidden': 'true', html: ic(c ? 'tasks' : 'clock') }),
-    h('span.sb-itx', h('b', c ? c.title : 'อ่านทบทวน / ไม่ระบุงาน'),
-      h('small', c ? [c.subject || 'ไม่ระบุวิชา', c.status === 'doing' ? 'กำลังทำ' : ''].filter(Boolean).join(' · ') : 'จับเวลาอย่างเดียว ไม่ผูกกับการ์ด')),
+    h('span.sb-itx', h('b', c ? c.title : tr`อ่านทบทวน / ไม่ระบุงาน`),
+      h('small', c ? [c.subject || tr`ไม่ระบุวิชา`, c.status === 'doing' ? tr`กำลังทำ` : ''].filter(Boolean).join(' · ') : tr`จับเวลาอย่างเดียว ไม่ผูกกับการ์ด`)),
     t ? h('span.sb-due', t[1]) : '',
     h('span.chev', { 'aria-hidden': 'true', html: ic('right') })); };
-  openModal({ title: 'อ่านอะไรอยู่?', label: 'เลือกงานที่จะทำ', body: h('div.sb-pick',
-    h('p.sb-lead', 'เพื่อนในห้องจะเห็นว่าคุณนั่งทำอะไรอยู่ ส่วนไมค์และกล้องปิดไว้จนกว่าคุณจะกดเปิด'),
+  openModal({ title: tr`อ่านอะไรอยู่?`, label: tr`เลือกงานที่จะทำ`, body: h('div.sb-pick',
+    h('p.sb-lead', tr`เพื่อนในห้องจะเห็นว่าคุณนั่งทำอะไรอยู่ ส่วนไมค์และกล้องปิดไว้จนกว่าคุณจะกดเปิด`),
     h('div.sb-grid', cards.map(item), item(null, cards.length))) });
 }
 /** 0.36 ปุ่มในแถวทางลัดของห้อง: นั่งอยู่กี่คน · ฉันนั่งอยู่ไหม */
@@ -140,7 +141,7 @@ export function studyOpen() { if (!ctx) return; if (st) return openRoom(); pickW
 /** 0.31 การ์ดพระเอก "ทำด้วยกัน" → เข้าห้องอ่านพร้อมงานนั้นเลย (นั่งอยู่แล้ว = เปิดห้องอ่าน) */
 export function studyStart(card) { if (!ctx) return; if (st) return openRoom(); start(card); }
 function start(card) {
-  st = { room: ctx.view().room.id, card: card?.id || null, what: card?.title || 'อ่านทบทวน', subject: card?.subject || '', since: now(), pausedMs: 0, pausedAt: 0 };
+  st = { room: ctx.view().room.id, card: card?.id || null, what: card?.title || tr`อ่านทบทวน`, subject: card?.subject || '', since: now(), pausedMs: 0, pausedAt: 0 };
   save(); ctx.live().track(meta());
   if (card && card.status === 'todo') ctx.setCard(card, 'doing');
   hello();
@@ -157,7 +158,7 @@ async function finish(done) {
   stopAll(); // ลุกจากโต๊ะ = ปิดไมค์/กล้อง/จอ เลิกแชร์รูป ตัดการต่อทุกคน
   st = null; save(); ctx.live().track({}); closeRoom();
   if (done && card) await ctx.setCard(card, 'done');
-  toast(`${done ? 'เก่งมาก! ' : ''}วันนี้นั่ง${done ? 'ทำ' : 'อ่าน'}ไป ${short(elapsed(s))}`);
+  toast(tr`${done ? tr`เก่งมาก! ` : ''}วันนี้นั่ง${done ? tr`ทำ` : tr`อ่าน`}ไป ${short(elapsed(s))}`);
   paint();
 }
 
@@ -165,7 +166,7 @@ async function finish(done) {
 function openRoom() {
   if (!st || open) return;
   open = true;
-  overlay = h('section', { id: 'study', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'ห้องอ่านด้วยกัน',
+  overlay = h('section', { id: 'study', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr`ห้องอ่านด้วยกัน`,
     ondragover: e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); overlay?.classList.add('drop'); } },
     ondragleave: e => { if (e.target === overlay) overlay.classList.remove('drop'); },
     ondrop: e => { e.preventDefault(); overlay?.classList.remove('drop'); const f = [...(e.dataTransfer?.files || [])].find(x => x.type.startsWith('image/')); if (f) sharePic(f); } });
@@ -183,7 +184,7 @@ function closeRoom(fromPop = false) {
   document.removeEventListener('keydown', onKey);
   if (!fromPop) dropBack('study');
   // ย่อแล้วมองไม่เห็นว่าใครดูอยู่ → ปิดกล้องให้ (ไมค์/จอยังเปิดได้ มีปุ่มแดงบนแถบให้ปิด)
-  if (av.cam && st) { setAv('cam', false); toast('ปิดกล้องให้แล้วตอนย่อห้อง'); }
+  if (av.cam && st) { setAv('cam', false); toast(tr`ปิดกล้องให้แล้วตอนย่อห้อง`); }
   const el = overlay; overlay = null; stage = null;
   el?.classList.remove('show'); setTimeout(() => el?.remove(), 260);
   paint();
@@ -194,16 +195,16 @@ const marks = a => a && (a.m || a.c || a.s || a.mu || a.d) ? h('span.st-marks', 
   a.m ? h('i', { html: ic('mic') }) : a.mu ? h('i.off', { html: SVG.micOff }) : '', a.d ? h('i.off', { html: SVG.deafOff }) : '',
   a.c ? h('i', { html: SVG.cam }) : '', a.s ? h('i', { html: SVG.scr }) : '') : '';
 function seat(p) {
-  if (!p) return h('div.st-seat.empty', h('i'), h('small', 'ว่าง'));
-  const s = p.study, label = s.paused ? 'พัก' : short(now() - s.since);
-  const a = s.av, said = [a?.m && 'เปิดไมค์', a?.mu && 'ปิดไมค์อยู่', a?.d && 'ปิดหูฟังอยู่', a?.c && 'เปิดกล้อง', a?.s && 'แชร์จอ', mutedU.has(p.id) && 'ปิดเสียงไว้'].filter(Boolean).join(' · ');
+  if (!p) return h('div.st-seat.empty', h('i'), h('small', trc('seat', 'ว่าง')));
+  const s = p.study, label = s.paused ? trc('state', 'พัก') : short(now() - s.since);
+  const a = s.av, said = [a?.m && tr`เปิดไมค์`, a?.mu && tr`ปิดไมค์อยู่`, a?.d && tr`ปิดหูฟังอยู่`, a?.c && tr`เปิดกล้อง`, a?.s && tr`แชร์จอ`, mutedU.has(p.id) && tr`ปิดเสียงไว้`].filter(Boolean).join(' · ');
   const inner = [h('span.st-face' + (talking.has(p.id) ? '.talk' : ''), ctx.face(p, matchMedia('(min-width: 700px)').matches ? 68 : 52, false), marks(a), mutedU.has(p.id) ? h('span.st-muted', { html: SVG.micOff }) : ''),
-    h('b', p.me ? 'ฉัน' : p.name), h('small', label), h('span.st-what', s.what || '')];
+    h('b', p.me ? tr`ฉัน` : p.name), h('small', label), h('span.st-what', s.what || '')];
   // แตะเพื่อน = ปิดเสียง/ซ่อนภาพของคนนั้น (เฉพาะในเครื่องเรา)
   return p.me ? h('div.st-seat.me' + (s.paused ? '.paused' : ''), { 'data-id': p.id, 'data-fk': 'p' + p.id }, inner)
-    : h('button.st-seat' + (s.paused ? '.paused' : ''), { type: 'button', 'data-id': p.id, 'data-fk': 'p' + p.id, 'aria-label': `${p.name}${said ? ' · ' + said : ''} · ตัวเลือก`, onclick: () => { whoFor = p.id; drawWho(); } }, inner);
+    : h('button.st-seat' + (s.paused ? '.paused' : ''), { type: 'button', 'data-id': p.id, 'data-fk': 'p' + p.id, 'aria-label': tr`${p.name}${said ? ' · ' + said : ''} · ตัวเลือก`, onclick: () => { whoFor = p.id; drawWho(); } }, inner);
 }
-const AV = { mic: ['ไมค์', 'mic'], cam: ['กล้อง', 'cam'], scr: ['แชร์จอ', 'scr'] };
+const AV = { mic: [tr`ไมค์`, 'mic'], cam: [tr`กล้อง`, 'cam'], scr: [tr`แชร์จอ`, 'scr'] };
 const canScreen = () => !!navigator.mediaDevices?.getDisplayMedia && !matchMedia('(pointer: coarse) and (max-width: 820px)').matches;
 const canMedia = () => !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection === 'function';
 const drawRoom = () => { if (overlay && st) glide(overlay, roomNow); };
@@ -212,38 +213,38 @@ function roomNow() {
   const ps = people(), n = Math.max(6, ps.length + (ps.length % 2 ? 1 : 2)); // มีที่ว่างเหลือเสมอ
   const seats = Array.from({ length: Math.min(n, 10) }, (_, i) => ps[i] || null);
   const left = seats.filter((_, i) => i % 2 === 0), right = seats.filter((_, i) => i % 2 === 1);
-  const v = ctx.view(), live = micLive(), on = [live && 'ไมค์เปิด', av.cam && 'กล้องเปิด', av.scr && 'กำลังแชร์จอ', deaf && 'ปิดหูฟังอยู่'].filter(Boolean);
+  const v = ctx.view(), live = micLive(), on = [live && tr`ไมค์เปิด`, av.cam && tr`กล้องเปิด`, av.scr && tr`กำลังแชร์จอ`, deaf && tr`ปิดหูฟังอยู่`].filter(Boolean);
   const btn = (k, cls, label, aria, icon, onclick, pressed) => h('button.st-avb' + cls, { type: 'button', 'aria-pressed': String(!!pressed), disabled: busyAv.has(k), onclick, 'aria-label': aria },
     h('span.ico', { html: icon }), h('small', label));
-  const dev = k => av[k] ? h('button.st-dev', { type: 'button', 'aria-label': 'เลือก' + AV[k][0], onclick: () => devSheet(k), html: ic('down') }) : '';
+  const dev = k => av[k] ? h('button.st-dev', { type: 'button', 'aria-label': tr`เลือก` + sp + low(AV[k][0]), onclick: () => devSheet(k), html: ic('down') }) : '';
   const avBtn = k => k === 'mic'
-    ? h('div.st-avg', btn('mic', live ? '.on' : av.mic ? '.mute' : '', live ? 'ไมค์เปิด' : av.mic ? 'ปิดไมค์อยู่' : 'ไมค์',
-      live ? 'ปิดไมค์ (Ctrl+Shift+M)' : 'เปิดไมค์ (Ctrl+Shift+M)', live ? ic('mic') : SVG.micOff, micPress, live), dev('mic'))
+    ? h('div.st-avg', btn('mic', live ? '.on' : av.mic ? '.mute' : '', live ? tr`ไมค์เปิด` : av.mic ? tr`ปิดไมค์อยู่` : tr`ไมค์`,
+      live ? tr`ปิดไมค์ (Ctrl+Shift+M)` : tr`เปิดไมค์ (Ctrl+Shift+M)`, live ? ic('mic') : SVG.micOff, micPress, live), dev('mic'))
     : k === 'deaf'
-      ? btn('deaf', deaf ? '.mute' : '', deaf ? 'ไม่ได้ยินอยู่' : 'หูฟัง', deaf ? 'เปิดเสียงเพื่อน (Ctrl+Shift+D)' : 'ปิดเสียงเพื่อนทั้งหมด (Ctrl+Shift+D)',
+      ? btn('deaf', deaf ? '.mute' : '', deaf ? tr`ไม่ได้ยินอยู่` : tr`หูฟัง`, deaf ? tr`เปิดเสียงเพื่อน (Ctrl+Shift+D)` : tr`ปิดเสียงเพื่อนทั้งหมด (Ctrl+Shift+D)`,
         deaf ? SVG.deafOff : SVG.deaf, () => setDeaf(!deaf), deaf)
-      : h('div.st-avg', btn(k, av[k] ? '.on' : '', AV[k][0], (av[k] ? 'ปิด' : 'เปิด') + AV[k][0], SVG[AV[k][1]], () => setAv(k, !av[k]), av[k]), k === 'cam' ? dev('cam') : '');
+      : h('div.st-avg', btn(k, av[k] ? '.on' : '', AV[k][0], trc('sw', (av[k] ? 'ปิด' : 'เปิด') + (k === 'cam' ? 'กล้อง' : 'แชร์จอ')), SVG[AV[k][1]], () => setAv(k, !av[k]), av[k]), k === 'cam' ? dev('cam') : '');
   stage ||= h('div.st-stage');
   put(overlay,
     whoFor ? whoSheet() : devFor ? devView() : permFor ? permView() : '', // ลูกตัวแรก: ตัวสุดท้ายของห้องต้องเป็นปุ่มล่าง (จัดกลางจอแนวตั้ง)
     h('div.st-top',
-      h('button.st-min', { type: 'button', onclick: () => closeRoom(), 'aria-label': 'ย่อห้องอ่าน (ยังนั่งอยู่ เวลายังเดิน)' }, h('span.st-min-i', { html: ic('down') }), h('span', 'ย่อ')),
-      h('span.st-room', h('b', v.room.name), h('small', `${ps.length} คน`))),
+      h('button.st-min', { type: 'button', onclick: () => closeRoom(), 'aria-label': tr`ย่อห้องอ่าน (ยังนั่งอยู่ เวลายังเดิน)` }, h('span.st-min-i', { html: ic('down') }), h('span', tr`ย่อ`)),
+      h('span.st-room', h('b', v.room.name), h('small', tr`${ps.length} คน`))),
     on.length ? h('div.st-on', { role: 'status' }, on.map(t => h('span', h('i'), t))) : '',
-    h('div.st-head', h('small', [st.subject, st.what].filter(Boolean).join(' · ')), h('b.num', { id: 'st-clock' }, st.pausedAt ? 'พักอยู่' : clock(elapsed(st)))),
+    h('div.st-head', h('small', [st.subject, st.what].filter(Boolean).join(' · ')), h('b.num', { id: 'st-clock' }, st.pausedAt ? tr`พักอยู่` : clock(elapsed(st)))),
     stage,
     h('div.st-table' + (left.length > 3 ? '.many' : ''), { style: { '--rows': left.length } }, h('div.st-side', left.map(seat)), h('div.st-desk', { 'aria-hidden': 'true' }, seats.map(() => h('i'))), h('div.st-side', right.map(seat))),
-    h('div.st-cheer', { role: 'group', 'aria-label': 'ส่งอีโมจิให้ทุกคนในห้อง' }, EMOJI.map(e => h('button', { type: 'button', 'aria-label': 'ส่ง ' + e, onclick: () => cheer(e) }, h('span.em', { 'aria-hidden': 'true' }, e)))),
+    h('div.st-cheer', { role: 'group', 'aria-label': tr`ส่งอีโมจิให้ทุกคนในห้อง` }, EMOJI.map(e => h('button', { type: 'button', 'aria-label': trc('send', 'ส่ง') + ' ' + e, onclick: () => cheer(e) }, h('span.em', { 'aria-hidden': 'true' }, e)))),
     h('div.st-av', canMedia() ? [avBtn('mic'), avBtn('deaf'), avBtn('cam'), avBtn('scr')] : '',
-      h('button.st-avb' + (myPic ? '.on' : ''), { type: 'button', onclick: () => myPic ? unsharePic() : pickPic(), 'aria-label': myPic ? 'เลิกแชร์รูป' : 'ส่งรูปให้ทุกคนในห้องเห็น' },
-        h('span.ico', { html: ic('img') }), h('small', myPic ? 'เลิกแชร์รูป' : 'ส่งรูป'))),
+      h('button.st-avb' + (myPic ? '.on' : ''), { type: 'button', onclick: () => myPic ? unsharePic() : pickPic(), 'aria-label': myPic ? tr`เลิกแชร์รูป` : tr`ส่งรูปให้ทุกคนในห้องเห็น` },
+        h('span.ico', { html: ic('img') }), h('small', myPic ? tr`เลิกแชร์รูป` : trc('act', 'ส่งรูป')))),
     h('div.st-btns',
-      h('button.st-b', { onclick: togglePause }, st.pausedAt ? 'อ่านต่อ' : 'พัก'),
-      h('button.st-b.p', { onclick: () => finish(true) }, st.card ? 'เสร็จแล้ว' : 'เลิกอ่าน')),
-    st.card ? h('button.st-leave', { onclick: () => finish(false) }, 'ลุกจากโต๊ะ (งานยังไม่เสร็จ)') : '');
+      h('button.st-b', { onclick: togglePause }, st.pausedAt ? tr`อ่านต่อ` : tr`พัก`),
+      h('button.st-b.p', { onclick: () => finish(true) }, st.card ? tr`เสร็จแล้ว` : tr`เลิกอ่าน`)),
+    st.card ? h('button.st-leave', { onclick: () => finish(false) }, tr`ลุกจากโต๊ะ (งานยังไม่เสร็จ)`) : '');
   drawStage();
 }
-function drawClock() { const el = overlay?.querySelector('#st-clock'); if (el && st) el.textContent = st.pausedAt ? 'พักอยู่' : clock(elapsed(st)); }
+function drawClock() { const el = overlay?.querySelector('#st-clock'); if (el && st) el.textContent = st.pausedAt ? tr`พักอยู่` : clock(elapsed(st)); }
 
 /* ---------------------------------------------------------------- อีโมจิ (ทุกคนในห้องเห็นลอยขึ้น) */
 let lastCheer = 0;
@@ -299,9 +300,9 @@ async function shrink(file) {
 }
 async function sharePic(file) {
   if (!seated()) return;
-  if (!file.type.startsWith('image/') || file.size > 25e6) return toast('ส่งได้เฉพาะรูป (ไม่เกิน 25 MB)');
+  if (!file.type.startsWith('image/') || file.size > 25e6) return toast(tr`ส่งได้เฉพาะรูป (ไม่เกิน 25 MB)`);
   let src; try { src = await shrink(file); } catch { src = null; }
-  if (!src) return toast('ย่อรูปนี้ไม่ได้ ลองรูปอื่น');
+  if (!src) return toast(tr`ย่อรูปนี้ไม่ได้ ลองรูปอื่น`);
   if (!seated()) return;
   myPic = { id: Math.random().toString(36).slice(2, 10), src };
   castPic();
@@ -448,12 +449,12 @@ async function consent(kind) {
   const k = 'sabaii-st-ok-' + kind;
   try { if (sessionStorage.getItem(k)) return true; } catch {}
   const ok = await confirmBox(kind === 'cam'
-    ? { title: 'เปิดกล้อง?', body: 'ทุกคนที่นั่งในห้องอ่านนี้จะเห็นภาพจากกล้องของคุณ กดปิดได้ตลอด และถ้าย่อห้อง กล้องจะปิดเอง', ok: 'เปิดกล้อง' }
-    : { title: 'แชร์หน้าจอ?', body: 'ทุกคนที่นั่งในห้องอ่านจะเห็นหน้าจอที่คุณเลือก ระวังแชท รหัสผ่าน หรือข้อมูลส่วนตัวที่อยู่บนจอ', ok: 'เลือกจอที่จะแชร์' });
+    ? { title: tr`เปิดกล้อง?`, body: tr`ทุกคนที่นั่งในห้องอ่านนี้จะเห็นภาพจากกล้องของคุณ กดปิดได้ตลอด และถ้าย่อห้อง กล้องจะปิดเอง`, ok: tr`เปิดกล้อง` }
+    : { title: tr`แชร์หน้าจอ?`, body: tr`ทุกคนที่นั่งในห้องอ่านจะเห็นหน้าจอที่คุณเลือก ระวังแชท รหัสผ่าน หรือข้อมูลส่วนตัวที่อยู่บนจอ`, ok: tr`เลือกจอที่จะแชร์` });
   if (ok) try { sessionStorage.setItem(k, '1'); } catch {}
   return ok;
 }
-const AV_ERR = { NotAllowedError: 'ยังไม่ได้อนุญาต เปิดสิทธิ์ไมค์/กล้องในการตั้งค่าเบราว์เซอร์', NotFoundError: 'ไม่พบอุปกรณ์ในเครื่องนี้', NotReadableError: 'อุปกรณ์ถูกแอปอื่นใช้อยู่' };
+const AV_ERR = { NotAllowedError: tr`ยังไม่ได้อนุญาต เปิดสิทธิ์ไมค์/กล้องในการตั้งค่าเบราว์เซอร์`, NotFoundError: tr`ไม่พบอุปกรณ์ในเครื่องนี้`, NotReadableError: tr`อุปกรณ์ถูกแอปอื่นใช้อยู่` };
 const denied = async kind => { try { return (await navigator.permissions?.query({ name: kind === 'mic' ? 'microphone' : 'camera' }))?.state === 'denied'; } catch { return false; } };
 const pick = (s, kind) => { const t = s?.getTracks().find(x => x.kind === kind) || null; s?.getTracks().forEach(x => x !== t && x.stop()); return t; };
 /** ขอแทร็กใหม่ · ไมค์/กล้องใช้ตัวที่เลือกไว้ (ถอดออกไปแล้ว = กลับไปใช้ตัวหลักของเครื่อง) */
@@ -477,7 +478,7 @@ function avFail(kind, e, ms = 0) {
     if (['NotAllowedError', 'NotSupportedError', 'SecurityError', 'TypeError', 'NotReadableError'].includes(e?.name)) return permSheet('scr');
   }
   if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') return permSheet(kind);
-  toast(`เปิด${AV[kind][0]}ไม่ได้: ${AV_ERR[e?.name] || 'ลองอีกครั้ง'}`);
+  toast(tr`เปิด${AV[kind][0]}ไม่ได้: ${AV_ERR[e?.name] || tr`ลองอีกครั้ง`}`);
 }
 /** ใส่แทร็กให้ทุกการต่อ (เปิดใหม่ หรือสลับอุปกรณ์) */
 function install(kind, t) {
@@ -594,10 +595,10 @@ async function devSheet(kind) {
 }
 function devView() {
   const { kind, list } = devFor, cur = av[kind]?.getSettings?.().deviceId, close = () => { devFor = null; drawRoom(); };
-  return pop(kind === 'mic' ? 'เลือกไมค์' : 'เลือกกล้อง', close, h('b', kind === 'mic' ? 'เลือกไมค์' : 'เลือกกล้อง'), h('small', 'จำไว้ในเครื่องนี้'),
+  return pop(kind === 'mic' ? tr`เลือกไมค์` : tr`เลือกกล้อง`, close, h('b', kind === 'mic' ? tr`เลือกไมค์` : tr`เลือกกล้อง`), h('small', tr`จำไว้ในเครื่องนี้`),
     list.length ? list.map((d, i) => h('button', { type: 'button', 'aria-pressed': String(d.deviceId === cur), onclick: () => useDevice(kind, d.deviceId) },
-      h('span', { html: d.deviceId === cur ? ic('check') : kind === 'mic' ? ic('mic') : SVG.cam }), d.label || `${AV[kind][0]} ${i + 1}`)) : h('p.st-how', 'ไม่พบอุปกรณ์อื่นในเครื่องนี้'),
-    h('button.cancel', { type: 'button', onclick: close }, 'ปิด'));
+      h('span', { html: d.deviceId === cur ? ic('check') : kind === 'mic' ? ic('mic') : SVG.cam }), d.label || `${AV[kind][0]} ${i + 1}`)) : h('p.st-how', tr`ไม่พบอุปกรณ์อื่นในเครื่องนี้`),
+    h('button.cancel', { type: 'button', onclick: close }, tr`ปิด`));
 }
 async function useDevice(kind, id) {
   devFor = null;
@@ -605,28 +606,28 @@ async function useDevice(kind, id) {
   if (av[kind] && av[kind].getSettings?.().deviceId !== id) await swap(kind); else drawRoom();
 }
 function permSheet(kind) {
-  if (!open) return toast(kind === 'scr' ? 'เบราว์เซอร์นี้แชร์จอไม่ได้ ลองเปิดใน Chrome หรือ Edge บนคอม' : `ยังใช้${kind === 'mic' ? 'ไมค์' : 'กล้อง'}ไม่ได้ ต้องอนุญาตในการตั้งค่าก่อน`);
+  if (!open) return toast(kind === 'scr' ? tr`เบราว์เซอร์นี้แชร์จอไม่ได้ ลองเปิดใน Chrome หรือ Edge บนคอม` : tr`ยังใช้${kind === 'mic' ? tr`ไมค์` : tr`กล้อง`}ไม่ได้ ต้องอนุญาตในการตั้งค่าก่อน`);
   whoFor = devFor = null; permFor = kind; drawWho();
 }
 /** แชร์จอไม่ได้ที่นี่: บอกเหตุผล + ทางที่ทำได้เลย (ส่งภาพหน้าจอ · เปิดใน Chrome/Edge) */
 function screenHelp() {
   const close = () => { permFor = null; drawRoom(); }, phone = !canScreen();
-  return pop('แชร์จอจากที่นี่ไม่ได้', close, h('b', phone ? 'มือถือและไอแพดแชร์จอสดไม่ได้' : 'เบราว์เซอร์นี้ไม่ยอมให้แชร์จอ'),
-    h('p.st-how', phone ? 'เปิดห้องอ่านใน Chrome หรือ Edge บนคอมพิวเตอร์ แล้วกดแชร์จอ หรือส่งเป็นภาพหน้าจอจากเครื่องนี้ก็ได้'
-      : 'เปิดลิงก์ห้องนี้ใน Chrome หรือ Edge แล้วกดแชร์จออีกครั้ง ถ้าใช้ Mac ให้อนุญาต "การบันทึกหน้าจอ" ในการตั้งค่าระบบก่อน'),
-    h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); pickPic(); } }, h('span', { html: ic('img') }), h('i.st-l', 'ส่งภาพหน้าจอแทน', h('small', phone ? 'เลือกภาพที่แคปไว้' : 'หรือกด Win + Shift + S แล้ววาง (Ctrl + V) ในห้องนี้'))),
-    h('button', { type: 'button', onclick: async e => { if (!await copyText(location.origin + location.pathname + '#/room', e.currentTarget)) toast('คัดลอกไม่ได้'); } }, h('span', { html: ic('link') }), 'คัดลอกลิงก์ไปเปิดในคอม'),
-    phone ? '' : h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); setAv('scr', true); } }, h('span', { html: SVG.scr }), 'ลองอีกครั้ง'),
-    h('button.cancel', { type: 'button', onclick: close }, 'ปิด'));
+  return pop(tr`แชร์จอจากที่นี่ไม่ได้`, close, h('b', phone ? tr`มือถือและไอแพดแชร์จอสดไม่ได้` : tr`เบราว์เซอร์นี้ไม่ยอมให้แชร์จอ`),
+    h('p.st-how', phone ? tr`เปิดห้องอ่านใน Chrome หรือ Edge บนคอมพิวเตอร์ แล้วกดแชร์จอ หรือส่งเป็นภาพหน้าจอจากเครื่องนี้ก็ได้`
+      : tr`เปิดลิงก์ห้องนี้ใน Chrome หรือ Edge แล้วกดแชร์จออีกครั้ง ถ้าใช้ Mac ให้อนุญาต "การบันทึกหน้าจอ" ในการตั้งค่าระบบก่อน`),
+    h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); pickPic(); } }, h('span', { html: ic('img') }), h('i.st-l', tr`ส่งภาพหน้าจอแทน`, h('small', phone ? tr`เลือกภาพที่แคปไว้` : tr`หรือกด Win + Shift + S แล้ววาง (Ctrl + V) ในห้องนี้`))),
+    h('button', { type: 'button', onclick: async e => { if (!await copyText(location.origin + location.pathname + '#/room', e.currentTarget)) toast(tr`คัดลอกไม่ได้`); } }, h('span', { html: ic('link') }), tr`คัดลอกลิงก์ไปเปิดในคอม`),
+    phone ? '' : h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); setAv('scr', true); } }, h('span', { html: SVG.scr }), tr`ลองอีกครั้ง`),
+    h('button.cancel', { type: 'button', onclick: close }, tr`ปิด`));
 }
 function permView() {
   if (permFor === 'scr') return screenHelp();
-  const kind = permFor, what = kind === 'mic' ? 'ไมโครโฟน' : 'กล้อง', close = () => { permFor = null; drawRoom(); };
-  const how = isNative ? `เปิด "ตั้งค่า" ของเครื่อง › แอป › SABAii › สิทธิ์ › ${what} แล้วเลือก "อนุญาต" จากนั้นกลับมากด "ลองอีกครั้ง"`
-    : `แตะไอคอนแม่กุญแจ (หรือ ⓘ) หน้าช่องที่อยู่เว็บ › ${what} แล้วเลือก "อนุญาต" จากนั้นกด "ลองอีกครั้ง"`;
-  return pop(`ยังใช้${what}ไม่ได้`, close, h('b', `ยังใช้${what}ไม่ได้`), h('small', `เครื่องนี้ยังไม่อนุญาตให้ SABAii ใช้${what}`), h('p.st-how', how),
-    h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); setAv(kind, true); } }, h('span', { html: kind === 'mic' ? ic('mic') : SVG.cam }), 'ลองอีกครั้ง'),
-    h('button.cancel', { type: 'button', onclick: close }, 'ปิด'));
+  const kind = permFor, what = kind === 'mic' ? tr`ไมโครโฟน` : tr`กล้อง`, close = () => { permFor = null; drawRoom(); };
+  const how = isNative ? tr`เปิด "ตั้งค่า" ของเครื่อง › แอป › SABAii › สิทธิ์ › ${what} แล้วเลือก "อนุญาต" จากนั้นกลับมากด "ลองอีกครั้ง"`
+    : tr`แตะไอคอนแม่กุญแจ (หรือ ⓘ) หน้าช่องที่อยู่เว็บ › ${what} แล้วเลือก "อนุญาต" จากนั้นกด "ลองอีกครั้ง"`;
+  return pop(tr`ยังใช้${what}ไม่ได้`, close, h('b', tr`ยังใช้${what}ไม่ได้`), h('small', tr`เครื่องนี้ยังไม่อนุญาตให้ SABAii ใช้${what}`), h('p.st-how', how),
+    h('button', { type: 'button', onclick: () => { permFor = null; drawRoom(); setAv(kind, true); } }, h('span', { html: kind === 'mic' ? ic('mic') : SVG.cam }), tr`ลองอีกครั้ง`),
+    h('button.cancel', { type: 'button', onclick: close }, tr`ปิด`));
 }
 function stopAll() {
   for (const k of ['mic', 'cam', 'scr']) { const t = av[k]; if (t) { t.onended = null; t.stop(); av[k] = null; } }
@@ -651,11 +652,11 @@ let meStreams = {};
 const meStream = k => { const t = av[k]; if (!t) return null; if (meStreams[k]?.getTracks()[0] !== t) meStreams[k] = new MediaStream([t]); return meStreams[k]; };
 function tiles() {
   const out = [];
-  if (av.scr) out.push({ key: 'me:scr', uid: ctx.me(), big: 1, share: SVG.scr, label: 'คุณกำลังแชร์จอ', sub: 'ทุกคนที่นั่งอยู่เห็นจอนี้', media: vid('me:scr', meStream('scr')), mine: () => setAv('scr', false), stop: 'หยุดแชร์' });
-  if (myPic) out.push({ key: 'pic:me', uid: ctx.me(), big: 1, share: ic('img'), label: 'รูปที่คุณแชร์', sub: 'ทุกคนที่นั่งอยู่เห็นรูปนี้', media: h('img', { src: myPic.src, alt: 'รูปที่คุณแชร์' }), mine: unsharePic, stop: 'เลิกแชร์' });
-  for (const p of peers.values()) if (p.on.scr && !hiddenU.has(p.uid) && live(p.media.scr)) out.push({ key: p.pid + ':scr', big: 1, share: SVG.scr, uid: p.uid, label: 'จอของ ' + nameOf(p.uid), sub: 'กำลังแชร์สด', media: vid(p.pid + ':scr', p.media.scr) });
-  for (const [pid, x] of pics) if (!hiddenU.has(x.uid)) out.push({ key: 'pic:' + pid, big: 1, share: ic('img'), uid: x.uid, label: 'รูปจาก ' + nameOf(x.uid), sub: 'แตะรูปเพื่อดูเต็มจอ', media: h('img', { src: x.src, alt: 'รูปจาก ' + nameOf(x.uid) }) });
-  if (av.cam) out.push({ key: 'me:cam', uid: ctx.me(), label: 'คุณ', media: vid('me:cam', meStream('cam'), true), mine: () => setAv('cam', false), stop: 'ปิดกล้อง' });
+  if (av.scr) out.push({ key: 'me:scr', uid: ctx.me(), big: 1, share: SVG.scr, label: tr`คุณกำลังแชร์จอ`, sub: tr`ทุกคนที่นั่งอยู่เห็นจอนี้`, media: vid('me:scr', meStream('scr')), mine: () => setAv('scr', false), stop: tr`หยุดแชร์` });
+  if (myPic) out.push({ key: 'pic:me', uid: ctx.me(), big: 1, share: ic('img'), label: tr`รูปที่คุณแชร์`, sub: tr`ทุกคนที่นั่งอยู่เห็นรูปนี้`, media: h('img', { src: myPic.src, alt: tr`รูปที่คุณแชร์` }), mine: unsharePic, stop: tr`เลิกแชร์` });
+  for (const p of peers.values()) if (p.on.scr && !hiddenU.has(p.uid) && live(p.media.scr)) out.push({ key: p.pid + ':scr', big: 1, share: SVG.scr, uid: p.uid, label: tr`จอของ ` + nameOf(p.uid), sub: tr`กำลังแชร์สด`, media: vid(p.pid + ':scr', p.media.scr) });
+  for (const [pid, x] of pics) if (!hiddenU.has(x.uid)) out.push({ key: 'pic:' + pid, big: 1, share: ic('img'), uid: x.uid, label: tr`รูปจาก ` + nameOf(x.uid), sub: tr`แตะรูปเพื่อดูเต็มจอ`, media: h('img', { src: x.src, alt: tr`รูปจาก ` + nameOf(x.uid) }) });
+  if (av.cam) out.push({ key: 'me:cam', uid: ctx.me(), label: tr`คุณ`, media: vid('me:cam', meStream('cam'), true), mine: () => setAv('cam', false), stop: tr`ปิดกล้อง` });
   for (const p of peers.values()) if (p.on.cam && !hiddenU.has(p.uid) && live(p.media.cam)) out.push({ key: p.pid + ':cam', uid: p.uid, label: nameOf(p.uid), media: vid(p.pid + ':cam', p.media.cam) });
   return out;
 }
@@ -669,20 +670,20 @@ function stageNow() {
   // 0.57.15 จอ/รูปที่แชร์: แถบหัวบอกว่าใครแชร์ ใครเห็น + ปุ่มอยู่ข้างบน · ภาพสูงตามสัดส่วนจริง (เดิมกรอบ 4:3 ตายตัว เหลือแถบดำโล่งใต้ภาพ)
   const share = t => h('figure.st-share' + (focus === t.key ? '.full' : ''), { key: t.key },
     h('figcaption', h('span.st-si' + (t.mine ? '.me' : ''), { 'aria-hidden': 'true', html: t.share }), h('span.st-st', h('b', t.label), h('small', t.sub)),
-      h('button.st-sz', { type: 'button', 'aria-label': focus === t.key ? 'ย่อภาพ' : 'ดูเต็มจอ', onclick: () => big(t), html: focus === t.key ? ic('close') : SVG.full }),
+      h('button.st-sz', { type: 'button', 'aria-label': focus === t.key ? tr`ย่อภาพ` : tr`ดูเต็มจอ`, onclick: () => big(t), html: focus === t.key ? ic('close') : SVG.full }),
       t.mine ? h('button.st-stop', { type: 'button', onclick: t.mine }, t.stop)
-        : h('button.st-sz', { type: 'button', 'aria-label': 'ซ่อนภาพของ ' + nameOf(t.uid), html: ic('eyeoff'), onclick: () => hide(t) })),
-    h('button.st-smedia', { type: 'button', 'aria-label': (focus === t.key ? 'ย่อ ' : 'ขยาย ') + t.label, onclick: () => big(t) }, t.media));
-  const hide = t => { hiddenU.add(t.uid); toast(`ซ่อนภาพของ ${nameOf(t.uid)} แล้ว · แตะที่นั่งเพื่อแสดงอีกครั้ง`); drawStage(); };
+        : h('button.st-sz', { type: 'button', 'aria-label': tr`ซ่อนภาพของ ` + nameOf(t.uid), html: ic('eyeoff'), onclick: () => hide(t) })),
+    h('button.st-smedia', { type: 'button', 'aria-label': (focus === t.key ? tr`ย่อ ` : tr`ขยาย `) + t.label, onclick: () => big(t) }, t.media));
+  const hide = t => { hiddenU.add(t.uid); toast(tr`ซ่อนภาพของ ${nameOf(t.uid)} แล้ว · แตะที่นั่งเพื่อแสดงอีกครั้ง`); drawStage(); };
   const tile = t => t.share ? share(t) : h('figure.st-tile' + (t.big ? '.big' : '') + (t.key.endsWith(':cam') ? '.cam' : '') + (focus === t.key ? '.full' : ''), { key: t.key },
-    h('button.st-tmedia', { type: 'button', 'aria-label': focus === t.key ? 'ย่อภาพ' : 'ขยาย ' + t.label, onclick: () => big(t) }, t.media),
+    h('button.st-tmedia', { type: 'button', 'aria-label': focus === t.key ? tr`ย่อภาพ` : tr`ขยาย ` + t.label, onclick: () => big(t) }, t.media),
     h('figcaption', t.label),
     t.mine ? h('button.st-tx', { type: 'button', onclick: t.mine }, t.stop)
-      : h('button.st-tx.icon', { type: 'button', 'aria-label': 'ซ่อนภาพของ ' + nameOf(t.uid), html: ic('eyeoff'), onclick: () => hide(t) }));
+      : h('button.st-tx.icon', { type: 'button', 'aria-label': tr`ซ่อนภาพของ ` + nameOf(t.uid), html: ic('eyeoff'), onclick: () => hide(t) }));
   put(stage,
-    needTap ? h('button.st-tap', { type: 'button', onclick: unlockAudio }, h('span', { html: ic('mic') }), 'แตะเพื่อฟังเสียงเพื่อน') : '',
+    needTap ? h('button.st-tap', { type: 'button', onclick: unlockAudio }, h('span', { html: ic('mic') }), tr`แตะเพื่อฟังเสียงเพื่อน`) : '',
     ts.length ? h('div.st-tiles' + (ts.length === 1 ? '.one' : ''), ts.map(tile)) : '',
-    failed.length ? h('p.st-fail', `ต่อภาพ/เสียงกับ ${failed.map(p => nameOf(p.uid)).join(', ')} ไม่ได้ (เครือข่ายปิดกั้น)`) : '');
+    failed.length ? h('p.st-fail', tr`ต่อภาพ/เสียงกับ ${failed.map(p => nameOf(p.uid)).join(', ')} ไม่ได้ (เครือข่ายปิดกั้น)`) : '');
   stage.hidden = !stage.childNodes.length;
   overlay.classList.toggle('has-full', !!focus); overlay.classList.toggle('has-stage', !stage.hidden); // มีจอ/รูป/กล้อง = โต๊ะย่อเป็นแถวเพื่อน ให้ภาพได้ที่
   for (const v of stage.querySelectorAll('video')) v.play?.().catch(() => {});
@@ -692,17 +693,17 @@ function whoSheet() {
   const id = whoFor, nm = nameOf(id), muted = mutedU.has(id), hid = hiddenU.has(id);
   const close = () => { whoFor = null; drawRoom(); };
   return h('div.st-pop', { onclick: e => { if (e.target === e.currentTarget) close(); } },
-    h('div.st-popbox', { role: 'dialog', 'aria-label': 'ตัวเลือกของ ' + nm },
-      h('b', nm), h('small', 'ตั้งค่านี้มีผลแค่ในเครื่องคุณ เพื่อนจะไม่รู้'),
-      h('label.st-vol', h('span', { html: SVG.deaf }), 'ระดับเสียง',
-        h('input', { type: 'range', min: 0, max: 100, step: 5, value: String(Math.round((vols.get(id) ?? 1) * 100)), 'aria-label': 'ระดับเสียงของ ' + nm,
+    h('div.st-popbox', { role: 'dialog', 'aria-label': tr`ตัวเลือกของ ` + nm },
+      h('b', nm), h('small', tr`ตั้งค่านี้มีผลแค่ในเครื่องคุณ เพื่อนจะไม่รู้`),
+      h('label.st-vol', h('span', { html: SVG.deaf }), tr`ระดับเสียง`,
+        h('input', { type: 'range', min: 0, max: 100, step: 5, value: String(Math.round((vols.get(id) ?? 1) * 100)), 'aria-label': tr`ระดับเสียงของ ` + nm,
           oninput: e => { vols.set(id, e.target.value / 100); applyVol(); } })),
       h('button', { type: 'button', onclick: () => { muted ? mutedU.delete(id) : mutedU.add(id); applyVol(); close(); } },
-        h('span', { html: muted ? ic('mic') : SVG.micOff }), muted ? 'เปิดเสียงของคนนี้' : 'ปิดเสียงของคนนี้'),
+        h('span', { html: muted ? ic('mic') : SVG.micOff }), muted ? tr`เปิดเสียงของคนนี้` : tr`ปิดเสียงของคนนี้`),
       h('button', { type: 'button', onclick: () => { hid ? hiddenU.delete(id) : hiddenU.add(id); close(); } },
-        h('span', { html: ic(hid ? 'eye' : 'eyeoff') }), hid ? 'แสดงกล้อง จอ และรูปของคนนี้' : 'ซ่อนกล้อง จอ และรูปของคนนี้'),
-      ctx.openProfile ? h('button', { type: 'button', onclick: () => { closeRoom(); setTimeout(() => ctx.openProfile(id), 280); } }, h('span', { html: ic('users') }), 'ดูโปรไฟล์ (ย่อห้องอ่าน)') : '', // 0.57.32 ยังนั่งอ่านอยู่ แถบนับเวลาอยู่ข้างล่าง
-      h('button.cancel', { type: 'button', onclick: close }, 'ปิด')));
+        h('span', { html: ic(hid ? 'eye' : 'eyeoff') }), hid ? tr`แสดงกล้อง จอ และรูปของคนนี้` : tr`ซ่อนกล้อง จอ และรูปของคนนี้`),
+      ctx.openProfile ? h('button', { type: 'button', onclick: () => { closeRoom(); setTimeout(() => ctx.openProfile(id), 280); } }, h('span', { html: ic('users') }), tr`ดูโปรไฟล์ (ย่อห้องอ่าน)`) : '', // 0.57.32 ยังนั่งอ่านอยู่ แถบนับเวลาอยู่ข้างล่าง
+      h('button.cancel', { type: 'button', onclick: close }, tr`ปิด`)));
 }
 function drawWho() { drawRoom(); overlay?.querySelector('.st-popbox button')?.focus(); }
 

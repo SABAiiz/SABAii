@@ -1,15 +1,16 @@
 // กล้องในแอป · 0.34 ใช้เฉพาะเปิดจากปุ่มลัดบนไอคอน · 0.57.21 เจ้าของ: "ให้ถ่ายรูปในแอปเลย" → ทุกปุ่มถ่ายรูปใช้หน้านี้ (ไม่เด้งไปแอปกล้องของเครื่อง)
 //   เห็นภาพเต็มเฟรมตามที่จะได้จริง (ไม่ครอปตามจอ) · ซูม (แตะ 1× 2× / ถ่างนิ้ว) · ไฟฉาย · สลับกล้อง · ถ่ายแล้วดูก่อนใช้ ถ่ายใหม่ได้
 //   เปิดไม่ได้ (ไม่ให้สิทธิ์ / ไม่มีกล้อง / แอปอื่นใช้อยู่) → บอกเหตุผล + กล้องของเครื่องหรืออัลบั้มแทน
+import { tr } from '../i18n.js';
 import { h, ic, onBack, pushBack, dropBack, spinner, leave } from '../ui/kit.js';
 import { pickImage, pickImages } from './images.js';
 
 const svg = d => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const FLASH = svg('<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>'), FLIP = svg('<path d="M4 11a8 8 0 0113.7-5.2L20 8M20 3.5V8h-4.5M20 13a8 8 0 01-13.7 5.2L4 16M4 20.5V16h4.5"/>');
 const WHY = {
-  NotAllowedError: ['ยังไม่ได้อนุญาตให้ใช้กล้อง', 'แตะไอคอนแม่กุญแจหน้าช่องที่อยู่เว็บ หรือไปที่ตั้งค่าของเครื่อง เปิดสิทธิ์กล้องให้ SABAii แล้วลองอีกครั้ง'],
-  NotFoundError: ['ไม่พบกล้องในเครื่องนี้', 'เลือกรูปจากเครื่องแทนได้เลย'],
-  NotReadableError: ['กล้องถูกแอปอื่นใช้อยู่', 'ปิดแอปที่ใช้กล้องอยู่ แล้วลองอีกครั้ง'],
+  NotAllowedError: [tr`ยังไม่ได้อนุญาตให้ใช้กล้อง`, tr`แตะไอคอนแม่กุญแจหน้าช่องที่อยู่เว็บ หรือไปที่ตั้งค่าของเครื่อง เปิดสิทธิ์กล้องให้ SABAii แล้วลองอีกครั้ง`],
+  NotFoundError: [tr`ไม่พบกล้องในเครื่องนี้`, tr`เลือกรูปจากเครื่องแทนได้เลย`],
+  NotReadableError: [tr`กล้องถูกแอปอื่นใช้อยู่`, tr`ปิดแอปที่ใช้กล้องอยู่ แล้วลองอีกครั้ง`],
 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -24,21 +25,21 @@ export function liveCamera({ front = false, many = false } = {}) { // front = �
     const prevFocus = document.activeElement;
     const btn = (id, label, html, fn, cls = '') => h('button.cm-b' + cls, { type: 'button', id, 'aria-label': label, html, onclick: fn });
     const video = h('video.cam-video', { autoplay: true, muted: true, playsinline: true }); video.muted = true; video.playsInline = true;
-    const flashB = btn('cam-flash', 'ไฟฉาย', FLASH, () => setTorch(!torch)), flipB = btn('cam-flip', 'สลับกล้องหน้า/หลัง', FLIP, () => { facing = facing === 'user' ? 'environment' : 'user'; start(); });
-    const shutter = h('button.cm-shut', { type: 'button', id: 'cam-shut', 'aria-label': 'ถ่ายรูป', disabled: true, onclick: () => snap() }, h('i'));
-    const zooms = h('div.cm-zoom', { role: 'group', 'aria-label': 'ซูม' }, [1, 2, 3].map(z => h('button', { type: 'button', 'data-z': z, onclick: () => setZoom(z) }, z + '×')));
-    const wait = h('div.cm-wait', { role: 'status' }, spinner(), 'กำลังเปิดกล้อง…');
+    const flashB = btn('cam-flash', tr`ไฟฉาย`, FLASH, () => setTorch(!torch)), flipB = btn('cam-flip', tr`สลับกล้องหน้า/หลัง`, FLIP, () => { facing = facing === 'user' ? 'environment' : 'user'; start(); });
+    const shutter = h('button.cm-shut', { type: 'button', id: 'cam-shut', 'aria-label': tr`ถ่ายรูป`, disabled: true, onclick: () => snap() }, h('i'));
+    const zooms = h('div.cm-zoom', { role: 'group', 'aria-label': tr`ซูม` }, [1, 2, 3].map(z => h('button', { type: 'button', 'data-z': z, onclick: () => setZoom(z) }, z + '×')));
+    const wait = h('div.cm-wait', { role: 'status' }, spinner(), tr`กำลังเปิดกล้อง…`);
     const whyB = h('b'), whyS = h('p');
     const fallback = h('div.cm-no', { hidden: true }, h('span', { 'aria-hidden': 'true', html: ic('camera') }), whyB, whyS,
-      h('button.btn.primary', { type: 'button', onclick: () => start() }, 'ลองอีกครั้ง'),
-      h('button.btn.ghost', { type: 'button', id: 'cam-native', onclick: () => native(true) }, 'เปิดกล้องของเครื่อง'));
-    const still = h('img.cm-still', { alt: 'รูปที่เพิ่งถ่าย', hidden: true });
+      h('button.btn.primary', { type: 'button', onclick: () => start() }, tr`ลองอีกครั้ง`),
+      h('button.btn.ghost', { type: 'button', id: 'cam-native', onclick: () => native(true) }, tr`เปิดกล้องของเครื่อง`));
+    const still = h('img.cm-still', { alt: tr`รูปที่เพิ่งถ่าย`, hidden: true });
     const frame = h('div.cm-frame', video, h('div.cm-mark', { 'aria-hidden': 'true' }, h('i'), h('i'), h('i'), h('i')), still);
-    const view = h('div', { id: 'cam', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'ถ่ายรูป' },
-      h('div.cm-top', btn('cam-cancel', 'ปิดกล้อง', ic('close'), () => finish(null)), h('b', 'ถ่ายรูป'), flashB),
+    const view = h('div', { id: 'cam', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr`ถ่ายรูป` },
+      h('div.cm-top', btn('cam-cancel', tr`ปิดกล้อง`, ic('close'), () => finish(null)), h('b', tr`ถ่ายรูป`), flashB),
       h('div.cm-stage', frame, wait, fallback),
-      h('div.cm-live', zooms, h('div.cm-bar', h('button.cm-b.cm-alb', { type: 'button', id: 'cam-album', onclick: () => native(false) }, h('span', { html: ic('img') }), 'อัลบั้ม'), shutter, flipB)),
-      h('div.cm-done', h('button.btn.ghost', { type: 'button', id: 'cam-again', onclick: () => again() }, 'ถ่ายใหม่'), h('button.btn.primary', { type: 'button', id: 'cam-use', onclick: () => finish(shot) }, 'ใช้รูปนี้')));
+      h('div.cm-live', zooms, h('div.cm-bar', h('button.cm-b.cm-alb', { type: 'button', id: 'cam-album', onclick: () => native(false) }, h('span', { html: ic('img') }), tr`อัลบั้ม`), shutter, flipB)),
+      h('div.cm-done', h('button.btn.ghost', { type: 'button', id: 'cam-again', onclick: () => again() }, tr`ถ่ายใหม่`), h('button.btn.primary', { type: 'button', id: 'cam-use', onclick: () => finish(shot) }, tr`ใช้รูปนี้`)));
 
     const stop = () => { stream?.getTracks().forEach(t => t.stop()); stream = track = null; if (!done) video.srcObject = null; }; // ตอนปิด: ค้างเฟรมสุดท้ายไว้ระหว่างจาง
     const close = () => {
@@ -98,7 +99,7 @@ export function liveCamera({ front = false, many = false } = {}) { // front = �
       } catch (e) {
         if (done || me !== turn) return;
         stop(); wait.hidden = true; mode('no'); fallback.hidden = false;
-        const [t, s] = WHY[e?.name] || ['เปิดกล้องไม่ได้', 'ลองอีกครั้ง หรือใช้กล้องของเครื่องแทน']; whyB.textContent = t; whyS.textContent = s;
+        const [t, s] = WHY[e?.name] || [tr`เปิดกล้องไม่ได้`, tr`ลองอีกครั้ง หรือใช้กล้องของเครื่องแทน`]; whyB.textContent = t; whyS.textContent = s;
       }
     }
     function snap() {

@@ -163,6 +163,7 @@ export const glyph = (e, { tint = false } = {}) => {
 /** ไอคอนตามชื่อ (ยศ · ประเภทห้อง) เป็นชิ้นใส่ในข้อความ */
 export const icon = name => name ? h('span.gl', { 'aria-hidden': 'true', html: ic(name) }) : '';
 
+import { tr, trText, isEn } from '../i18n.js';
 import { subjLogo } from './subject-icon.js';
 export { subjIcon, subjHit } from './subject-icon.js';
 export { subjLogo };
@@ -226,8 +227,8 @@ export function toast(msg, action, opt = {}) {
   const same = again && action && opt.gone && toastNow?.action && toastNow.opt.gone === opt.gone ? toastNow : null;
   if (same) {
     const all = [...(same.action.all || [same.action.run]), action.run];
-    msg = `ลบ ${all.length} ${opt.gone}แล้ว`;
-    action = { ...action, all, run: async () => { for (const f of [...all].reverse()) try { await f(); } catch (e) { toast(e?.message || 'เลิกทำไม่สำเร็จ'); } } };
+    msg = tr`ลบ ${all.length} ${opt.gone}แล้ว`;
+    action = { ...action, all, run: async () => { for (const f of [...all].reverse()) try { await f(); } catch (e) { toast(e?.message || tr`เลิกทำไม่สำเร็จ`); } } };
   }
   const old = !same && again && toastNow?.action && (opt.gone || String(toastNow.msg) !== String(msg)) ? toastNow : null; // ข้อความเดิมซ้ำ = แทนที่ ไม่ซ้อน
   if (old) toastUnder = [{ ...old, ms: Math.max(2500, old.until - Date.now()) }, ...toastUnder].slice(0, 2);
@@ -245,7 +246,7 @@ export function counter(el, max = el.maxLength) {
   const paint = () => {
     const left = max - el.value.length;
     out.hidden = left > max * .2; out.classList.toggle('over', left <= 0);
-    out.textContent = left < 0 ? `เกินมา ${-left} ตัว` : left ? `เหลืออีก ${left} ตัว` : `ครบ ${max} ตัวแล้ว`;
+    out.textContent = left < 0 ? tr`เกินมา ${-left} ตัว` : left ? tr`เหลืออีก ${left} ตัว` : tr`ครบ ${max} ตัวแล้ว`;
   };
   el.addEventListener('input', paint); paint();
   out.paint = paint; // โค้ดตั้งค่าในช่องเอง (ไม่มี event input) → เรียกนับใหม่ได้
@@ -404,11 +405,11 @@ export function swipeRow(li, front, back) {
 const copiedT = new WeakMap();
 export async function copyText(text, btn) {
   try { await navigator.clipboard.writeText(text); } catch { return false; }
-  if (!btn?.isConnected) { toast('คัดลอกแล้ว', null, { ok: true }); return true; }
+  if (!btn?.isConnected) { toast(tr`คัดลอกแล้ว`, null, { ok: true }); return true; }
   const was = copiedT.get(btn), kids = was?.kids || [...btn.childNodes]; // กดซ้ำระหว่างโชว์ติ๊ก = นับเวลาใหม่ ไม่จำติ๊กเป็นหน้าเดิม
   clearTimeout(was?.t);
   btn.style.minWidth = btn.offsetWidth + 'px'; btn.setAttribute('aria-live', 'polite'); btn.classList.add('copied');
-  btn.replaceChildren(h('span.cp-ok', { 'aria-hidden': 'true', html: ic('check') }), 'คัดลอกแล้ว');
+  btn.replaceChildren(h('span.cp-ok', { 'aria-hidden': 'true', html: ic('check') }), tr`คัดลอกแล้ว`);
   copiedT.set(btn, { kids, t: setTimeout(() => { btn.replaceChildren(...kids); btn.style.minWidth = ''; btn.classList.remove('copied'); copiedT.delete(btn); }, 1600) });
   return true;
 }
@@ -540,7 +541,7 @@ let popNow = null;
 export function popMenu({ at, title = '', items }) {
   popNow?.();
   const prev = document.activeElement, r = at.getBoundingClientRect();
-  const menu = h('div.pmenu', { role: 'menu', 'aria-label': title || 'เมนู' }, title ? h('p', { 'aria-hidden': 'true' }, title) : '',
+  const menu = h('div.pmenu', { role: 'menu', 'aria-label': title || tr`เมนู` }, title ? h('p', { 'aria-hidden': 'true' }, title) : '',
     items.filter(Boolean).map(([icon, text, fn, cls = '']) => h('button' + cls, { type: 'button', role: 'menuitem', onclick: () => { close(); setTimeout(fn, 130); } }, h('span', { 'aria-hidden': 'true', html: ic(icon) }), text)));
   const veil = h('div.pmenu-veil', { onclick: () => close(), oncontextmenu: e => { e.preventDefault(); close(); } });
   const onKey = e => {
@@ -666,7 +667,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
       if (closed) return true;
       if (!force && isDirty()) {
         if (fromPop) pushBack({ modal: 1 });
-        const ok = await confirmBox({ title: 'ทิ้งข้อความที่พิมพ์ไว้?', body: 'ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อความจะหาย', ok: 'ทิ้ง', cancel: 'กลับไปแก้ต่อ', danger: true });
+        const ok = await confirmBox({ title: tr`ทิ้งข้อความที่พิมพ์ไว้?`, body: tr`ยังไม่ได้บันทึก ถ้าปิดตอนนี้ข้อความจะหาย`, ok: tr`ทิ้ง`, cancel: tr`กลับไปแก้ต่อ`, danger: true });
         if (closed) return true; // ปิดไปแล้วระหว่างที่ถาม (เช่นส่งเข้าห้องเสร็จพอดี)
         if (!ok) return false;
       }
@@ -682,7 +683,7 @@ export function openModal({ title, body, foot, isDirty = () => false, onClose, l
     },
   };
   const onKey = e => { if (e.key === 'Escape' && cur === api && !$('.confirm') && topLayer() === box) api.close(); };
-  box.append(h('div.mhead', h('h2', title), h('button.iconbtn', { 'aria-label': 'ปิด', onclick: () => api.close(), html: ic('close') })),
+  box.append(h('div.mhead', h('h2', title), h('button.iconbtn', { 'aria-label': tr`ปิด`, onclick: () => api.close(), html: ic('close') })),
     h('div.mbody', body), foot ? h('div.mfoot', foot) : '');
   if (box.querySelector('#add-text')) box.classList.add('m-add'); // กล่องจดงาน: ของข้างในลอยขึ้นทีละชิ้น
   scrim.onclick = () => api.close();
@@ -708,7 +709,7 @@ onBack(() => { if (!cur) return false; cur.close(false, true); return true; });
 
 /* ---------- กล่องยืนยัน ---------- */
 /** hold = ลบแล้วกู้ไม่ได้จริง ๆ → ต้องกดค้าง 1.2 วิ (ปล่อยก่อน = ถอย) · คีย์บอร์ดกด Enter/Space ค้างได้ · โปรแกรมอ่านจอ (กดค้างไม่ได้) = แตะสองครั้ง */
-export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยกเลิก', danger = false, hold = false }) {
+export function confirmBox({ title, body, ok = tr`ตกลง`, cancel = tr`ยกเลิก`, danger = false, hold = false }) {
   return new Promise(resolve => {
     const prev = document.activeElement;
     const done = v => {
@@ -717,7 +718,7 @@ export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยก�
       setTimeout(() => { const a = document.activeElement; if ((!a || a === document.body || wrap.contains(a)) && prev?.isConnected && !prev.closest('[inert]')) prev.focus?.({ preventScroll: true }); });
     };
     const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
-    const okBtn = h('button.btn' + (danger ? '.danger' : '.primary') + (hold ? '.hold' : ''), { type: 'button', onclick: () => hold || done(true) }, hold ? [h('span', `กดค้างเพื่อ${ok}`), h('i.hold-f', { 'aria-hidden': 'true' }, `กดค้างเพื่อ${ok}`)] : ok);
+    const okBtn = h('button.btn' + (danger ? '.danger' : '.primary') + (hold ? '.hold' : ''), { type: 'button', onclick: () => hold || done(true) }, hold ? [h('span', tr`กดค้างเพื่อ${ok}`), h('i.hold-f', { 'aria-hidden': 'true' }, tr`กดค้างเพื่อ${ok}`)] : ok);
     if (hold) {
       let t = 0, armed = false, touched = false;
       const stop = () => { clearTimeout(t); t = 0; okBtn.classList.remove('on'); };
@@ -727,7 +728,7 @@ export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยก�
       okBtn.addEventListener('contextmenu', e => e.preventDefault());
       okBtn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) start(); } });
       okBtn.addEventListener('keyup', stop);
-      okBtn.addEventListener('click', () => { if (touched) { touched = false; return; } if (armed) return done(true); armed = true; okBtn.querySelector('span').textContent = okBtn.querySelector('.hold-f').textContent = `แตะอีกครั้งเพื่อ${ok}`; });
+      okBtn.addEventListener('click', () => { if (touched) { touched = false; return; } if (armed) return done(true); armed = true; okBtn.querySelector('span').textContent = okBtn.querySelector('.hold-f').textContent = tr`แตะอีกครั้งเพื่อ${ok}`; });
     }
     const noBtn = h('button.btn.ghost', { onclick: () => done(false) }, cancel);
     const wrap = h('div.confirm', { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'cf-t', onclick: e => { if (e.target === wrap) done(false); } },
@@ -739,16 +740,18 @@ export function confirmBox({ title, body, ok = 'ตกลง', cancel = 'ยก�
 }
 
 /* ---------- วิชา: ตัวย่อ สีอ่อน ป้าย ---------- */
-const SHORT = { 'คณิตศาสตร์': 'คณิต', 'ภาษาไทย': 'ไทย', 'ภาษาอังกฤษ': 'Eng', 'วิทยาศาสตร์': 'วิทย์', 'ฟิสิกส์': 'ฟิส', 'เคมี': 'เคมี', 'ชีววิทยา': 'ชีวะ', 'สังคมศึกษา': 'สังคม' };
-export const NONE = { id: '', name: 'ไม่ระบุวิชา', color: '#69778F', aliases: [] };
+const SHORT = { 'คณิตศาสตร์': tr`คณิต`, 'ภาษาไทย': tr`ไทย`, 'ภาษาอังกฤษ': 'Eng', 'วิทยาศาสตร์': tr`วิทย์`, 'ฟิสิกส์': tr`ฟิส`, 'เคมี': tr`เคมี`, 'ชีววิทยา': tr`ชีวะ`, 'สังคมศึกษา': tr`สังคม` };
+export const NONE = { id: '', name: tr`ไม่ระบุวิชา`, color: '#69778F', aliases: [] };
 export function shortOf(s) {
   if (!s?.id) return '—';
   if (SHORT[s.name]) return SHORT[s.name];
-  const base = s.name.replace(/^(ภาษา|วิชา)/, '');
+  const base = subjText(s.name).replace(/^(ภาษา|วิชา)/, '');
   const nick = (s.aliases || []).find(a => a.length <= 5);
   return base.length <= 5 ? base : (nick || base.slice(0, 4));
 }
-export const nameOf = s => s?.id ? s.name.replace(/^ภาษา/, '') : '';
+/** ชื่อวิชาตามภาษาของแอป: วิชาตั้งต้นเก็บเป็นไทยเสมอ · วิชาที่ผู้ใช้ตั้งเองโชว์ตามที่พิมพ์ */
+export const subjText = name => isEn ? trText(name || '') : name || '';
+export const nameOf = s => s?.id ? subjText(s.name).replace(/^ภาษา/, '') : '';
 export const tintOf = s => (s?.color || '#69778F') + '1F'; // สีวิชาโปร่ง 12%
 
 /** 0.50 สีตัวหนังสือบนป้ายวิชา: สีวิชาเดิมบางสี (เขียว ม่วงอ่อน) จางเกินบนพื้นสีอ่อนของตัวเอง (Eng 2.3:1 · ฟิส 3.6:1)
@@ -813,7 +816,7 @@ export async function whileBusy(run) {
 let topN = 0, topEl = null;
 export function topBusy(on) {
   topN = Math.max(0, topN + (on ? 1 : -1));
-  if (!topEl) { topEl = h('div.ld-top', { role: 'progressbar', 'aria-label': 'กำลังโหลด', hidden: true }); document.body.append(topEl); }
+  if (!topEl) { topEl = h('div.ld-top', { role: 'progressbar', 'aria-label': tr`กำลังโหลด`, hidden: true }); document.body.append(topEl); }
   topEl.hidden = !topN;
 }
 
@@ -830,11 +833,11 @@ function paintNet(back) {
   clearTimeout(chipT);
   if (!net.online) {
     chipEl.className = 'net-chip off';
-    chipEl.innerHTML = ic('cloudoff') + '<span>ออฟไลน์อยู่</span><small>งานในเครื่องใช้ได้ปกติ</small>';
+    chipEl.innerHTML = ic('cloudoff') + tr`<span>ออฟไลน์อยู่</span><small>งานในเครื่องใช้ได้ปกติ</small>`;
     chipEl.hidden = false;
   } else if (back) {
     chipEl.className = 'net-chip back';
-    chipEl.innerHTML = ic('check') + '<span>กลับมาออนไลน์แล้ว</span>';
+    chipEl.innerHTML = ic('check') + tr`<span>กลับมาออนไลน์แล้ว</span>`;
     chipEl.hidden = false;
     chipT = setTimeout(() => { chipEl.classList.add('bye'); chipT = setTimeout(() => { chipEl.hidden = true; }, 260); }, 2200);
   } else chipEl.hidden = true;
@@ -854,7 +857,7 @@ export function pageSkeleton(label, ...parts) {
   const old = [...document.querySelectorAll('.ld-skel[data-since]')].find(el => el.dataset.label === label);
   // 0.53.56 (รีวิว) โครงเก่าที่ค้างอยู่นานเกินนาที (เช่นในหน้าที่ซ่อนไว้) ไม่นับต่อ — ไม่งั้นโหลดรอบใหม่ขึ้น "เน็ตช้า" ทันที
   const prev = old ? Number(old.dataset.since) : 0, since = prev && Date.now() - prev < 60e3 ? prev : Date.now();
-  const hint = h('p.ld-slow', h('span', 'เน็ตช้ากว่าปกติ · ยังโหลดอยู่'), dots());
+  const hint = h('p.ld-slow', h('span', tr`เน็ตช้ากว่าปกติ · ยังโหลดอยู่`), dots());
   // โผล่ด้วยตัวจับเวลา ไม่ใช่ animation-delay: คนที่ปิดการเคลื่อนไหว กฎรวมตัด animation ทิ้ง → เคยเห็น "เน็ตช้า" ทันทีแม้เน็ตเร็ว
   setTimeout(() => hint.classList.add('on'), Math.max(0, 5000 - (Date.now() - since)));
   const el = skeleton(label, ...parts, hint);
@@ -864,15 +867,15 @@ export function pageSkeleton(label, ...parts) {
 
 /** หน้าโหลดไม่ขึ้น: ไอคอน + เหตุผล + ปุ่ม "ลองอีกครั้ง" · off = ล้มเพราะเน็ต (ต่อไม่ได้/ช้าจนหมดเวลา)
  *  what = ชื่อสิ่งที่จะโหลดเองตอนเน็ตกลับ (เช่น 'ห้อง') · small = ใส่ในกล่อง/แผ่น ไม่ใช่ทั้งหน้า */
-export function netFail({ off = true, what = 'หน้านี้', msg = '', retry, small = false } = {}) {
+export function netFail({ off = true, what = tr`หน้านี้`, msg = '', retry, small = false } = {}) {
   const offline = off && !net.online, fixed = !off && !retry; // fixed = คำตอบแน่นอน (เช่น ไม่เจอผู้ใช้นี้) ลองใหม่ไม่ช่วย → ไม่มีปุ่ม
-  const btn = retry ? h('button.net-retry', { type: 'button' }, h('span.net-ri', { html: ic('reset') }), 'ลองอีกครั้ง') : '';
+  const btn = retry ? h('button.net-retry', { type: 'button' }, h('span.net-ri', { html: ic('reset') }), tr`ลองอีกครั้ง`) : '';
   if (btn) btn.onclick = async () => { busy(btn, true); try { await retry(); } catch {} finally { busy(btn, false); } };
   return h('div.net-fail' + (small ? '.sm' : '') + (fixed ? '.fixed' : ''), { role: 'status' },
     h('span.net-ic', { html: ic(off ? 'cloudoff' : 'info') }),
-    h('b', offline ? 'ออฟไลน์อยู่' : off ? 'เน็ตช้าหรือต่อไม่ติด' : fixed ? (msg || 'เปิดไม่ได้') : 'โหลดไม่สำเร็จ'),
-    fixed ? '' : h('p', offline ? `${what}จะโหลดเองเมื่อกลับมาออนไลน์ · งานและโน้ตในเครื่องยังใช้ได้ปกติ`
-      : off ? 'เน็ตช้ามากหรือเซิร์ฟเวอร์ยังไม่ตอบ' : (msg || 'ลองอีกครั้งนะ')),
+    h('b', offline ? tr`ออฟไลน์อยู่` : off ? tr`เน็ตช้าหรือต่อไม่ติด` : fixed ? (msg || tr`เปิดไม่ได้`) : tr`โหลดไม่สำเร็จ`),
+    fixed ? '' : h('p', offline ? tr`${what}จะโหลดเองเมื่อกลับมาออนไลน์ · งานและโน้ตในเครื่องยังใช้ได้ปกติ`
+      : off ? tr`เน็ตช้ามากหรือเซิร์ฟเวอร์ยังไม่ตอบ` : (msg || tr`ลองอีกครั้งนะ`)),
     btn);
 }
 
@@ -900,7 +903,7 @@ export function pullToRefresh(el, { when, run }) {
     if (y0 == null) return;
     y0 = null;
     if (d < T) { set(0); return; }
-    busyNow = true; ind.classList.add('on'); set(T); say.textContent = 'กำลังโหลดใหม่';
+    busyNow = true; ind.classList.add('on'); set(T); say.textContent = tr`กำลังโหลดใหม่`;
     try { await run(); } catch {} finally { busyNow = false; ind.classList.remove('on'); set(0); say.textContent = ''; }
   };
   el.addEventListener('touchend', end);
@@ -910,4 +913,4 @@ export function pullToRefresh(el, { when, run }) {
 /** 0.99.33 การ์ดตอนยังไม่มีงาน ใช้ชิ้นเดียวกันทั้งหน้าแรก คลัง และโน้ตในหน้าฉัน: ป้ายวิชาของนักเรียนเอง · ข้อความเดียว · ปุ่มหลัก (ปุ่มที่สองสีอ่อน) · งานตัวอย่างเป็นลิงก์ */
 export const emptyCard = (title, subjects, acts, sample) => h('div.nw', subjects.length ? h('div.nw-fan', { 'aria-hidden': 'true' }, subjects.slice(0, 3).map(s => badge(s))) : '', h('b', title),
   h('div.nw-acts', acts.map(([icon, label, go]) => h('button', { type: 'button', onclick: go }, h('span', { html: ic(icon) }), label))),
-  sample ? h('button.nw-try', { type: 'button', onclick: sample }, 'ลองงานตัวอย่าง') : '');
+  sample ? h('button.nw-try', { type: 'button', onclick: sample }, tr`ลองงานตัวอย่าง`) : '');

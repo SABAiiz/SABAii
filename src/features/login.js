@@ -7,6 +7,7 @@
 //   0.15.1: รหัสอีเมลรับ 6–8 หลัก (Supabase ตั้งความยาวได้ — ค่าตอนนี้ 8) · ครบ 8 ส่งเอง · 6–7 กดยืนยัน
 //   หน้าแนะนำ → "ลองใช้เลย" → หน้านี้ → Google/อีเมล → แบบสอบถาม (ครั้งแรก) → แอป
 //   หลุดจากระบบกลางทาง → หน้านี้ (แบบ "อีกครั้ง") ทับแอป ข้อมูลในเครื่องยังอยู่
+import { tr, isEn, setLang } from '../i18n.js';
 import { h, ic, busy, inlineCheck, floatLabel } from '../ui/kit.js';
 import { previewBlur, previewSrc } from '../ui/load-art.js';
 import { isNative, openSheet, NATIVE_RETURN } from '../native.js'; // 0.53.70 แอป Android แท้
@@ -28,7 +29,7 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
   document.documentElement.classList.add('gated');
   const err = h('p.lg-err', { role: 'alert' }, error);
   const say = m => { err.textContent = m; };
-  const online = () => navigator.onLine || (say('ยังไม่ได้ต่อเน็ต ต่อเน็ตแล้วกดอีกครั้ง'), false);
+  const online = () => navigator.onLine || (say(tr`ยังไม่ได้ต่อเน็ต ต่อเน็ตแล้วกดอีกครั้ง`), false);
 
   // 0.41.3 เปิดลิงก์ในแอป LINE/Facebook/IG = เบราว์เซอร์ในแอป → Google ไม่ยอมให้เข้าสู่ระบบ (403 disallowed_useragent)
   //   LINE: ใส่ ?openExternalBrowser=1 = LINE เปิดด้วย Chrome/Safari ให้เอง · พารหัสห้องที่ชวนไว้ไปด้วย
@@ -38,21 +39,21 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
     ['google', 'Google', G_LOGO, inSocial ? 'lg-btn.alt' : 'lg-btn'], // ในแอป LINE/FB: Google ใช้ไม่ได้ → ปุ่มหลักคือ "เปิดใน Chrome / Safari"
   ];
   const oauthBtns = PROVIDERS.map(([id, name, logo, cls]) => {
-    const label = h('span.lg-lbl', `เข้าด้วย ${name}`);
+    const label = h('span.lg-lbl', tr`เข้าด้วย ${name}`);
     const b = h('button.' + cls, { id: 'acc-' + id, type: 'button' }, h('span.lg-ic', { html: logo }), label);
     b.onclick = async () => {
       say('');
       if (!online()) return;
       all.forEach(x => { x.disabled = true; });
-      label.textContent = `กำลังไปที่ ${name}…`;
+      label.textContent = tr`กำลังไปที่ ${name}…`;
       // 0.53.70 แอปแท้: Google ไม่ยอมให้เข้าสู่ระบบในตัวแอป → เปิดแผ่นเบราว์เซอร์ของระบบ แล้วเด้งกลับ app.sabaii://login
       try { if (isNative) { await openSheet(await cloud.oauthUrl(id, NATIVE_RETURN)); reset(); } else window.top.location.assign(await cloud.oauthUrl(id, returnUrl())); } // บนคอมแอปอยู่ในกรอบ (frame.js): Google ไม่ยอมเปิดในกรอบ → ไปทั้งหน้าต่าง
       catch (e) { say(e.message); reset(); }
     };
-    b._reset = () => { label.textContent = `เข้าด้วย ${name}`; };
+    b._reset = () => { label.textContent = tr`เข้าด้วย ${name}`; };
     return b;
   });
-  const mailBtn = h('button.lg-btn.alt', { id: 'acc-email', type: 'button' }, h('span.lg-ic', { html: MAIL_LOGO }), h('span.lg-lbl', 'เข้าด้วยอีเมล'));
+  const mailBtn = h('button.lg-btn.alt', { id: 'acc-email', type: 'button' }, h('span.lg-ic', { html: MAIL_LOGO }), h('span.lg-lbl', tr`เข้าด้วยอีเมล`));
   const all = [...oauthBtns, mailBtn];
   const reset = () => all.forEach(x => { x.disabled = false; x._reset?.(); });
   // กดย้อนกลับจากหน้าผู้ให้บริการ (หน้าเก่าจากแคชของเบราว์เซอร์) → ปุ่มต้องกดได้อีก
@@ -63,26 +64,26 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
   let joinCode = ''; try { joinCode = localStorage.getItem('sabaii-join') || ''; } catch {}
   const outside = returnUrl() + '?openExternalBrowser=1' + (/^[A-Z0-9]{6}$/.test(joinCode) ? '#/join/' + joinCode : '');
   const inAppNote = !inSocial ? '' : h('div.lg-inapp', { role: 'note' },
-    h('p', `เปิดอยู่ในแอป${inLine ? ' LINE' : ''} จึงเข้าด้วย Google จากหน้านี้ไม่ได้`),
-    inLine ? h('a.lg-btn', { id: 'lg-external', href: outside }, 'เปิดใน Chrome / Safari') : h('p', 'กด ⋯ มุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์" หรือใช้อีเมลด้านล่าง'));
-  const emailIn = h('input.lg-in', { id: 'acc-email-in', type: 'email', inputmode: 'email', autocomplete: 'email', placeholder: 'name@gmail.com', 'aria-label': 'อีเมล', required: true });
-  const codeIn = h('input.lg-in.code', { id: 'acc-code-in', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 8, placeholder: 'รหัสจากอีเมล', 'aria-label': 'รหัสจากอีเมล' });
+    h('p', tr`เปิดอยู่ในแอป${inLine ? ' LINE' : ''} จึงเข้าด้วย Google จากหน้านี้ไม่ได้`),
+    inLine ? h('a.lg-btn', { id: 'lg-external', href: outside }, tr`เปิดใน Chrome / Safari`) : h('p', tr`กด ⋯ มุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์" หรือใช้อีเมลด้านล่าง`));
+  const emailIn = h('input.lg-in', { id: 'acc-email-in', type: 'email', inputmode: 'email', autocomplete: 'email', placeholder: 'name@gmail.com', 'aria-label': tr`อีเมล`, required: true });
+  const codeIn = h('input.lg-in.code', { id: 'acc-code-in', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 8, placeholder: tr`รหัสจากอีเมล`, 'aria-label': tr`รหัสจากอีเมล` });
   // บัญชีผู้ตรวจของ Google Play: อีเมลนี้ = กรอกรหัสผ่านแทนการส่งรหัสทางอีเมล (ผู้ตรวจเปิดอีเมลของเราไม่ได้)
-  const passIn = h('input.lg-in', { id: 'acc-pass-in', type: 'password', autocomplete: 'current-password', placeholder: 'รหัสผ่าน', 'aria-label': 'รหัสผ่าน' });
+  const passIn = h('input.lg-in', { id: 'acc-pass-in', type: 'password', autocomplete: 'current-password', placeholder: tr`รหัสผ่าน`, 'aria-label': tr`รหัสผ่าน` });
   // 0.57.13 ปุ่มตา: เริ่มที่ซ่อน · แตะ = ดูรหัส · ออกจากขั้นนี้แล้วกลับมา = ซ่อนใหม่
   const eye = h('button.lg-eye', { type: 'button', onclick: () => { showPass(passIn.type === 'password'); passIn.focus(); } });
-  const showPass = on => { passIn.type = on ? 'text' : 'password'; eye.innerHTML = ic(on ? 'eyeoff' : 'eye'); eye.setAttribute('aria-label', on ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'); };
+  const showPass = on => { passIn.type = on ? 'text' : 'password'; eye.innerHTML = ic(on ? 'eyeoff' : 'eye'); eye.setAttribute('aria-label', on ? tr`ซ่อนรหัสผ่าน` : tr`แสดงรหัสผ่าน`); };
   showPass(false);
-  const emailOk = inlineCheck(emailIn, v => EMAIL_RE.test(v.trim()) ? '' : 'อีเมลยังไม่ครบ เช่น name@gmail.com');
-  const passBtn = h('button.lg-btn', { id: 'acc-pass', type: 'submit' }, h('span.lg-lbl', 'เข้าสู่ระบบ'));
-  const stepPass = h('form.lg-form', { novalidate: true, hidden: true }, h('div.lg-pw', floatLabel(passIn, 'รหัสผ่าน'), eye), passBtn);
-  const sendBtn = h('button.lg-btn', { id: 'acc-send', type: 'submit' }, h('span.lg-lbl', 'ส่งรหัสไปที่อีเมล'));
-  const okBtn = h('button.lg-btn', { id: 'acc-verify', type: 'submit' }, h('span.lg-lbl', 'ยืนยัน'));
+  const emailOk = inlineCheck(emailIn, v => EMAIL_RE.test(v.trim()) ? '' : tr`อีเมลยังไม่ครบ เช่น name@gmail.com`);
+  const passBtn = h('button.lg-btn', { id: 'acc-pass', type: 'submit' }, h('span.lg-lbl', tr`เข้าสู่ระบบ`));
+  const stepPass = h('form.lg-form', { novalidate: true, hidden: true }, h('div.lg-pw', floatLabel(passIn, tr`รหัสผ่าน`), eye), passBtn);
+  const sendBtn = h('button.lg-btn', { id: 'acc-send', type: 'submit' }, h('span.lg-lbl', tr`ส่งรหัสไปที่อีเมล`));
+  const okBtn = h('button.lg-btn', { id: 'acc-verify', type: 'submit' }, h('span.lg-lbl', tr`ยืนยัน`));
   const sentTo = h('p.lg-note');
-  const back = h('button.lg-link', { type: 'button' }, 'ย้อนกลับ');
-  const resend = h('button.lg-link', { type: 'button' }, 'ส่งรหัสอีกครั้ง');
-  const stepEmail = h('form.lg-form', { novalidate: true }, h('div', floatLabel(emailIn, 'อีเมลของคุณ'), emailOk.err), sendBtn);
-  const stepCode = h('form.lg-form', { novalidate: true, hidden: true }, sentTo, floatLabel(codeIn, 'รหัสจากอีเมล', 'mid'), okBtn);
+  const back = h('button.lg-link', { type: 'button' }, tr`ย้อนกลับ`);
+  const resend = h('button.lg-link', { type: 'button' }, tr`ส่งรหัสอีกครั้ง`);
+  const stepEmail = h('form.lg-form', { novalidate: true }, h('div', floatLabel(emailIn, tr`อีเมลของคุณ`), emailOk.err), sendBtn);
+  const stepCode = h('form.lg-form', { novalidate: true, hidden: true }, sentTo, floatLabel(codeIn, tr`รหัสจากอีเมล`, 'mid'), okBtn);
   const mailBox = h('div.lg-mail', { hidden: true }, stepEmail, stepCode, stepPass, h('div.lg-links', back, resend));
   const busyBtn = (b, on, text) => { busy(b, on); b.querySelector('.lg-lbl').textContent = text; }; // 0.52 วงหมุนหน้าข้อความ
 
@@ -106,56 +107,59 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
     if (!online()) return false;
     try { await cloud.sendEmailCode(email); }
     catch (e) { say(e.message); return false; }
-    sentTo.replaceChildren('ส่งรหัสไปที่ ', h('b', email), ' แล้ว', h('br'), 'เปิดอีเมลแล้วกรอกรหัสที่ได้ (ดูในจดหมายขยะด้วย)');
+    sentTo.replaceChildren(tr`ส่งรหัสไปที่ `, h('b', email), tr` แล้ว`, h('br'), tr`เปิดอีเมลแล้วกรอกรหัสที่ได้ (ดูในจดหมายขยะด้วย)`);
     return true;
   };
   stepEmail.onsubmit = async e => {
     e.preventDefault(); say('');
     if (emailIn.value.trim().toLowerCase() === REVIEW_EMAIL) { passIn.value = ''; show('pass'); return; }
-    busyBtn(sendBtn, true, 'กำลังส่งรหัส…');
+    busyBtn(sendBtn, true, tr`กำลังส่งรหัส…`);
     const ok = await send();
-    busyBtn(sendBtn, false, 'ส่งรหัสไปที่อีเมล');
+    busyBtn(sendBtn, false, tr`ส่งรหัสไปที่อีเมล`);
     if (ok) { codeIn.value = ''; show('code'); }
   };
   resend.onclick = async () => {
     say(''); resend.disabled = true;
-    if (await send()) say('ส่งรหัสใหม่แล้ว');
+    if (await send()) say(tr`ส่งรหัสใหม่แล้ว`);
     setTimeout(() => { resend.disabled = false; }, 30_000); // กันกดรัว (Supabase จำกัดจำนวนอีเมลต่อชั่วโมง)
   };
   codeIn.oninput = () => { codeIn.value = codeIn.value.replace(/\D/g, '').slice(0, 8); if (codeIn.value.length === 8) stepCode.requestSubmit(); };
   stepCode.onsubmit = async e => {
     e.preventDefault(); say('');
-    if (codeIn.value.length < 6) { say('ใส่รหัสที่ได้จากอีเมลให้ครบ'); codeIn.focus(); return; }
+    if (codeIn.value.length < 6) { say(tr`ใส่รหัสที่ได้จากอีเมลให้ครบ`); codeIn.focus(); return; }
     if (!online()) return;
-    busyBtn(okBtn, true, 'กำลังตรวจรหัส…');
+    busyBtn(okBtn, true, tr`กำลังตรวจรหัส…`);
     try {
       await cloud.verifyEmailCode(emailIn.value, codeIn.value);
       // เปิดแอปใหม่เหมือนเพิ่งกลับจาก Google (แบบสอบถามครั้งแรก · ซิงก์ · งานในเครื่องขึ้นบัญชี)
       try { sessionStorage.setItem('sabaii-just-in', '1'); } catch {}
       history.replaceState(null, '', returnUrl() + '#/home');
       location.reload();
-    } catch (e2) { say(e2.message); busyBtn(okBtn, false, 'ยืนยัน'); codeIn.select(); }
+    } catch (e2) { say(e2.message); busyBtn(okBtn, false, tr`ยืนยัน`); codeIn.select(); }
   };
 
   stepPass.onsubmit = async e => {
     e.preventDefault(); say('');
     if (!passIn.value) { passIn.focus(); return; }
     if (!online()) return;
-    busyBtn(passBtn, true, 'กำลังเข้าสู่ระบบ…');
+    busyBtn(passBtn, true, tr`กำลังเข้าสู่ระบบ…`);
     try {
       await cloud.signInPassword(emailIn.value, passIn.value);
       try { sessionStorage.setItem('sabaii-just-in', '1'); } catch {}
       history.replaceState(null, '', returnUrl() + '#/home');
       location.reload();
-    } catch (e2) { say(e2.message); busyBtn(passBtn, false, 'เข้าสู่ระบบ'); passIn.select(); }
+    } catch (e2) { say(e2.message); busyBtn(passBtn, false, tr`เข้าสู่ระบบ`); passIn.select(); }
   };
 
+  // 0.99.62 คนต่างชาติเปิดมาครั้งแรกอ่านไทยไม่ออก → สลับภาษาได้ตั้งแต่หน้านี้ (เขียนชื่อภาษาปลายทางเป็นภาษานั้นเอง)
+  const other = isEn ? { lang: 'th', name: 'ภาษาไทย' } : { lang: 'en', name: 'English' };
+  const langBtn = h('button.lg-lang', { type: 'button', lang: other.lang, onclick: () => setLang(other.lang), html: ic('globe') }, h('span', other.name));
   document.body.append(h('div', { id: 'login', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'lg-title' },
-    h('header.lg-top', h('img', { src: 'icon-192.png', alt: '', width: 26, height: 26 }), h('span', 'SABAii')),
+    h('header.lg-top', h('img', { src: 'icon-192.png', alt: '', width: 26, height: 26 }), h('span', 'SABAii'), langBtn),
     h('main.lg-card',
       h('div.lg-stack', { 'aria-hidden': 'true' }, PHOTOS.map((name, i) => h('img', { src: previewSrc(name), alt: '', width: 112, height: 112, decoding: 'async', style: { '--i': i, backgroundImage: previewBlur(name) } }))),
-      h('h1', { id: 'lg-title' }, again ? 'เข้าสู่ระบบอีกครั้ง' : 'ยินดีต้อนรับสู่ SABAii'),
-      h('p.lg-sub', again ? ['งานในเครื่องนี้ยังอยู่ครบ', h('br'), 'แค่ยืนยันว่าเป็นคุณ'] : ['เข้าสู่ระบบเพื่อเก็บงานไว้ในบัญชี', h('br'), 'เปิดได้ทุกเครื่อง']),
+      h('h1', { id: 'lg-title' }, again ? tr`เข้าสู่ระบบอีกครั้ง` : tr`ยินดีต้อนรับสู่ SABAii`),
+      h('p.lg-sub', again ? [tr`งานในเครื่องนี้ยังอยู่ครบ`, h('br'), tr`แค่ยืนยันว่าเป็นคุณ`] : [tr`เข้าสู่ระบบเพื่อเก็บงานไว้ในบัญชี`, h('br'), tr`เปิดได้ทุกเครื่อง`]),
       h('div.lg-act', inAppNote, choose, mailBox, err))));
 }
 

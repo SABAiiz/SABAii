@@ -1,6 +1,7 @@
 // 0.99.58 การ์ดงานแบบ "สมุด" (เพื่อนเจ้าของ: "ลองเป็นเปิดสมุดดู" · เจ้าของ: "มันดูเป็น AI เกิน")
 //   ฐาน = รูปถ่ายสมุดจริง (assets/card/CREDITS.txt) แล้วเขียนหมึกลงบนกระดาษด้วย multiply → เห็นเนื้อกระดาษกับเงาจริงผ่านหมึก
 //   ไม่มีเทป ไฮไลต์ หรือเส้นตกแต่งที่วาดเอง · ปากกาแท่งเดียว + แดงเฉพาะวัน · ตัวหนังสือเอียงและขยับทีละคำเหมือนมือเขียน (ค่าคงที่ ไม่สุ่ม: บนจอกับรูปที่ส่งต้องตรงกัน)
+import { tr } from '../i18n.js';
 import { W, glue, wordsOf, wrapWords, penOf } from '../domain/slip.js';
 import { box, balance, crispShadow, attachOn, appIcon } from './slipdraw.js';
 
@@ -45,7 +46,7 @@ function brand(k, right, y, z, color, text) { k.font = `500 ${z}px Anuphan, sans
 const THUMB = [[92, 1462], [148, 1454], [171, 1417], [201, 1368], [232, 1331], [259, 1295], [289, 1264], [315, 1242], [333, 1228], [351, 1219], [368, 1219], [385, 1228], [396, 1244], [403, 1263], [406, 1289], [402, 1313], [387, 1351], [368, 1382], [347, 1412], [322, 1446], [300, 1482], [92, 1482]];
 
 const body = (m, pen, z, day) => [{ t: m.head, z: z.head, color: pen, head: z.rows, max: 6, line: true }, day && { t: m.when || m.due.day, z: z.day, color: m.when ? second(m.look.c) : pen, max: 2, gap: z.gap }, m.at && { t: m.at, z: z.text, color: pen }, m.detail && { t: m.detail, z: z.text, color: pen }, m.text && { t: m.text, z: z.text, color: pen }].filter(Boolean);
-const words = (m, pen, z) => [m.to && { t: 'ถึง ' + m.to, z, color: pen }, m.msg && { t: m.msg, z, color: pen }, m.from && { t: 'จาก ' + m.from, z, color: pen }].filter(Boolean);
+const words = (m, pen, z) => [m.to && { t: tr`ถึง ` + m.to, z, color: pen }, m.msg && { t: m.msg, z, color: pen }, m.from && { t: tr`จาก ` + m.from, z, color: pen }].filter(Boolean);
 
 export function book(c, m, img) {
   const at = m.look.at === 'mid' ? 'mid' : 'low', sc = SCENES[at], base = pics[sc.src], pen = penOf(m.look.c)[1], more = attachOn(m, sc.h + 40), H = Math.round(m.pics.length ? more.y + 20 : sc.h);
@@ -67,6 +68,6 @@ export function book(c, m, img) {
   const top = 146 + Math.max(0, Math.min(70, (560 - (img ? h + 30 : 0) - l.h) / 2)), py = top + 14 + h / 2, ly = img ? top + h + 44 : 146;
   return { H, desk: sc.desk, spots: [[420, 640], [890, 640], [120, 640], [600, 640]], draw(k) {
     scene(k); wet(k, () => { r.draw(k, 556, 146, -.004); l.draw(k, 96, ly, .006); }); if (img) photo(k, img, 284, py, w, h, -.022);
-    brand(k, W - 44, 848, 32, '#173547', 'SABAii แอปจดการบ้าน  sabaii.app'); more.draw(k);
+    brand(k, W - 44, 848, 32, '#173547', tr`SABAii แอปจดการบ้าน  sabaii.app`); more.draw(k);
   } };
 }

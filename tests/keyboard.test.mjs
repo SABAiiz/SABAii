@@ -37,10 +37,10 @@ test('ช่องติ๊กในหน้าเขียน: Tab ถึง �
 test('การ์ดในห้อง: ตัวการ์ดไม่เป็นปุ่ม เพราะมีปุ่มติ๊กและปุ่มยืนยันอยู่ข้างใน · ปุ่มเปิดคือชื่องาน', () => {
   const f = read('src/features/room.js').match(/function cardEl\([\s\S]*?\n\}/)[0];
   assert.match(f, /const open = \{ style: [^\n]*onclick/); assert.doesNotMatch(f.match(/const open = [^\n]*/)[0], /role|tabindex/);
-  assert.equal((f.match(/name\(`/g) || []).length, 3); // นัด · รอยืนยัน/ซ่อน · งานปกติ
+  assert.equal((f.match(/name\((?:tr)?`/g) || []).length, 3); // นัด · รอยืนยัน/ซ่อน · งานปกติ
 });
 test('คลังมีหัวข้อหลัก และช่องชื่อบอกเบราว์เซอร์ว่าเติมอะไรได้', () => {
-  assert.match(tasks, /h\('h1\.kl-h1', 'คลัง'\)/);
+  assert.match(tasks, /h\('h1\.kl-h1', tr`คลัง`\)/);
   const me = read('src/features/me.js'); assert.match(me, /id: 'me-full'[^\n]*autocomplete: 'name'/); assert.match(me, /id: 'me-name'[^\n]*autocomplete: 'nickname'/);
 });
 for (const f of ['care', 'study']) test(`แบบสอบถาม ${f}: ลูกศรไม่พาไปข้อถัดไปเอง · โฟกัสตามคำถาม · ช่องมีชื่อ`, () => {

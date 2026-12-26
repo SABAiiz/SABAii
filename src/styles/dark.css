@@ -641,6 +641,8 @@ html.arrive body::after { background: #1C1F24; }
 .accsync .dot.warn { background: #F4A340; }
 .list-btn.dangertext .lk { color: var(--error-f); }
 #login { background: #292D32; color: var(--ink-f); }
+.lg-lang { border: 0; background: none; color: var(--text-2-f); }
+.lg-lang:hover { color: var(--ink-f); }
 .lg-stack img { border: 5px solid #1C1F24; background: var(--surface-b); box-shadow: 0 16px 28px -14px rgba(0,0,0,0.45); }
 .lg-sub { color: var(--text-2-f); }
 .lg-btn { border: 0; background: var(--ink-b); color: #fff; box-shadow: 0 10px 22px -12px rgba(0,0,0,0.6); }

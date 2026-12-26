@@ -2,6 +2,8 @@
 // หลักการเดียวกับ thai-parse: เจออะไรชัด ๆ ค่อยใส่ · ท่อนที่ไม่ใช่งาน ("โอเค วันนี้พอแค่นี้") ทิ้ง
 // ทุกงานเก็บ raw = ประโยคที่ครูพูดจริง ไว้ให้ผู้ใช้เช็กว่าแอปจับถูก
 import { parseTask } from './thai-parse.js';
+import { tasksFromSpeechEn, assignmentPartEn } from './en-parse.js';
+import { isEn } from '../i18n.js';
 import { toYMD } from './dates.js';
 
 // คำเชื่อมที่ครูใช้ขึ้นเรื่องใหม่ → ตัดท่อน
@@ -43,6 +45,7 @@ const tidy = t => t
 
 /** ข้อความที่ครูพูด → ร่างงานหลายชิ้น { title, subject_id, type, due_date, due_time, raw } */
 export function tasksFromSpeech(text, { now = new Date(), subjects = [] } = {}) {
+  if (isEn) return tasksFromSpeechEn(text, { now, subjects });
   const out = [];
   for (const raw of splitSpeech(text)) {
     const seg = raw.replace(FILLER_HEAD, '').trim();
@@ -72,6 +75,7 @@ export function tasksFromSpeech(text, { now = new Date(), subjects = [] } = {}) 
 const ASSIGN_HEAD = /(การบ้าน|ใบงาน|แบบฝึกหัด|แบบฝึก|ควิซ|quiz|สอบ(?!ถาม)|โครงงาน|ชิ้นงาน|งานกลุ่ม|รายงาน)/gi;
 /** ข้อความทั้งคาบ → เฉพาะท่อนสั่งงาน (คั่นแต่ละท่อนด้วย "อีกอย่าง" ให้ splitSpeech แยกต่อ) · ไม่มีคำสั่งงาน = '' */
 export function assignmentPart(text) {
+  if (isEn) return assignmentPartEn(text);
   const t = String(text || '').replace(/\s+/g, ' ');
   const at = [];
   for (const m of t.matchAll(ASSIGN_HEAD)) if (!at.length || m.index - at[at.length - 1] > 24) at.push(m.index); // คำสั่งงานติด ๆ กัน = ท่อนเดียว
