@@ -1,5 +1,5 @@
 // ภาพทุกใบของหน้าแนะนำที่มาจากแอป: ถ่ายจากแอปรุ่นปัจจุบัน แล้วเขียนทับที่ใช้อยู่
-//   node scripts/landing-shots.cjs            → src/landing/shots/*.webp + work-photos/biology-sheet.webp + share-card.jpg
+//   node scripts/landing-shots.cjs [ชื่อภาพ,...]  → src/landing/shots/*.webp + work-photos/biology-sheet.webp + share-card.jpg
 // แอปเปลี่ยนหน้าตาเมื่อไหร่ รันไฟล์นี้ซ้ำ แล้วดูข้อความใน landing.html ว่ายังตรงกับแอป
 // บัญชีปลอม + Supabase ปลอม (tests/fake-login.cjs) · ข้อมูลตัวอย่างทั้งหมด ไม่แตะข้อมูลจริง
 const { chromium } = require('playwright');
@@ -7,6 +7,7 @@ const path = require('path'), fs = require('fs');
 const { SESSION } = require('../tests/fake-login.cjs');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'src/landing/shots'), PHOTOS = path.join(ROOT, 'src/landing/work-photos');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
+const ONLY = process.argv[2]?.split(',') || null, want = (...n) => !ONLY || n.some(x => ONLY.includes(x));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const NOW = new Date('2026-12-07T09:40:00Z'); // จันทร์ 7 ธ.ค. 69 16:40 เวลาไทย (ตรงกับปฏิทินตัวอย่างใน landing.html)
 const ymd = n => new Date(+NOW + n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
@@ -35,7 +36,12 @@ const VIEW = {
     card('c2', 'สอบย่อยบทที่ 4', 'คณิต', ymd(3), 'f1', { created_at: ago(90) }),
     card('c3', 'ท่องศัพท์ Unit 5', 'อังกฤษ', ymd(8), 'f3', { created_at: ago(200), photo: `${ROOM}/sticky.jpg` })],
 };
-const RPC = { room_mine: [{ id: ROOM, name: 'ม.4/2', code: 'K4M2PQ', members: 4, head: true, kind: 'class', fresh: 0 }], room_view: VIEW, sync_push: 0, room_chat_unread: {} };
+// แชทของห้อง: ถามการบ้าน แล้วเพื่อนตอบ
+const MSG = [['f2', 'ใครทำแบบฝึกหัด 4.3 เสร็จแล้วบ้าง'], ['f3', 'ข้อ 7 ต้องใช้สูตรไหนอะ งงมาก 😭', { q: true, best: 'm3' }], ['f1', 'ใช้ v = u + at ก่อน แล้วค่อยแทนหา s นะ ดูตัวอย่างหน้า 58', { reactions: [{ e: '🙏', n: 2, me: true }] }],
+  ['f3', 'เข้าใจแล้ว ขอบคุณมาก!'], ['f2', 'ครูบอกเลื่อนส่งเป็นวันศุกร์ใช่ไหม'], [ME, 'ใช่ ครูเพิ่งบอกในคาบ ส่งศุกร์ก่อน 8 โมง', { reactions: [{ e: '👍', n: 3, me: false }] }]]
+  .map(([by, body, x], i) => ({ id: 'm' + (i + 1), ch: 'ch-gen', by, body, photo: null, reply: null, mentions: [], at: ago(60 - i * 5), edited: false, deleted: false, q: false, best: null, reactions: [], ...x }));
+const CHANNELS = [['ch-gen', 'ทั่วไป'], ['ch-hw', 'การบ้าน']].map(([id, name], pos) => ({ id, name, locked: false, pos, card: null, ask: null, unread: 0, mention: 0, last: null }));
+const RPC = { room_chat_channels: CHANNELS, room_chat_list: MSG, room_mine: [{ id: ROOM, name: 'ม.4/2', code: 'K4M2PQ', members: 4, head: true, kind: 'class', fresh: 0 }], room_view: VIEW, sync_push: 0, room_chat_unread: {} };
 
 // ── ใบงานชีววิทยาที่ทำขึ้นเอง (วาดด้วยฟอนต์ของแอป ตัวเลขกับจุดไม่ขาดเป็นช่องสี่เหลี่ยม)
 const dots = a => a.map(([x, y, r = 3.4, c = '#17706C']) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`).join('');
@@ -111,23 +117,49 @@ const CSS = `*{margin:0;box-sizing:border-box}body{font-family:Anuphan;color:#12
   }, [TASKS, TASKS.map(t => ymd(t.due))]);
   await wait(600);
 
-  const shot = async name => { await page.evaluate(() => { document.querySelector('#toast')?.classList.remove('show'); document.activeElement?.blur(); }); await wait(500); await save(path.join(OUT, name + '.webp'), await page.screenshot(), 624, 1350); };
+  const shot = async name => { if (!want(name)) return; await page.evaluate(() => { document.querySelector('#toast')?.classList.remove('show'); document.activeElement?.blur(); }); await wait(500); await save(path.join(OUT, name + '.webp'), await page.screenshot(), 624, 1350); };
   const go = async (hash, sel) => { await page.evaluate(h => { location.hash = h; }, hash); if (sel) await page.waitForSelector(sel, { timeout: 8000 }); await wait(1300); };
   const theme = async v => { await page.evaluate(v => window.sabaiiTheme.apply(v), v); await wait(900); };
   const type = async text => { await page.fill('#add-text', text); await wait(900); };
   const drop = async () => { await page.fill('#add-text', '').catch(() => {}); await page.keyboard.press('Escape'); await wait(600); const b = page.getByRole('button', { name: /^(ทิ้ง|ไม่บันทึก)/ }); if (await b.count()) await b.first().click(); await wait(600); };
   const id = await page.evaluate(() => window.__sabaii.state.tasks.find(t => t.title === 'สรุปบทที่ 2').id);
 
+  await page.addStyleTag({ content: '#toast, .t-plate, #sheet > .grab { display: none !important; }' }); // ไม่ให้แถบแจ้งเตือนกับที่จับแผ่นติดในภาพ
+  if (want('listen')) await page.evaluate(() => { // เสียงครูปลอม: ส่งข้อความเข้าตัวแกะจริงของแอป
+    const Fake = class {
+      start() { if (window.__sr) return; window.__sr = 1; const t = 'การบ้านนะ แบบฝึกหัด 4.3 ข้อ 1 ถึง 10 ส่งวันศุกร์ก่อนแปดโมง แล้วก็อาทิตย์หน้าสอบย่อยบทที่ 4 วันอังคาร'; setTimeout(() => this.onresult?.({ results: [Object.assign([{ transcript: t }], { isFinal: true })] }), 60); }
+      stop() { setTimeout(() => this.onend?.(), 10); } abort() { this.stop(); }
+    };
+    for (const k of ['SpeechRecognition', 'webkitSpeechRecognition']) Object.defineProperty(window, k, { value: Fake, configurable: true, writable: true });
+    return window.__sabaii.setPref('listen_mode', 'teacher');
+  });
+
+  // หน้าหลัก · เพิ่มงาน 3 แบบ
   await shot('home');
-  await page.locator('.tile', { hasText: 'พิมพ์' }).click(); await wait(600);
-  await type('คณิต แบบฝึกหัดบทที่ 3 ส่งพรุ่งนี้\nอังกฤษ สอบคำศัพท์วันจันทร์\nสังคม ส่งรายงานวันศุกร์'); await shot('add'); await drop();
-  const pick = page.waitForEvent('filechooser'); await page.locator('.tile', { hasText: 'แนบรูป' }).click();
-  await (await pick).setFiles({ name: 'sheet.jpg', mimeType: 'image/jpeg', buffer: sheet }); await page.waitForSelector('#add-text'); await wait(900);
-  await type('ชีวะ สรุปบทที่ 2 ส่งพรุ่งนี้ 20.00'); await shot('attach'); await drop();
-  await go('#/tasks'); await shot('library');
-  await go('#/room', '.rm-sto'); await wait(800); await shot('room');
-  await theme('dark');
-  await go('#/task/' + id); await shot('task-dark');
-  await go('#/home'); await shot('home-dark');
+  if (want('add')) { await page.locator('.tile', { hasText: 'พิมพ์' }).click(); await wait(600);
+    await type('คณิต แบบฝึกหัดบทที่ 3 ส่งพรุ่งนี้\nอังกฤษ สอบคำศัพท์วันจันทร์\nสังคม ส่งรายงานวันศุกร์'); await shot('add'); await drop(); }
+  if (want('attach')) { const pick = page.waitForEvent('filechooser'); await page.locator('.tile', { hasText: 'แนบรูป' }).click();
+    await (await pick).setFiles({ name: 'sheet.jpg', mimeType: 'image/jpeg', buffer: sheet }); await page.waitForSelector('#add-text'); await wait(900);
+    await type('ชีวะ สรุปบทที่ 2 ส่งพรุ่งนี้ 20.00'); await shot('attach'); await drop(); }
+  if (want('listen')) { await page.locator('.tile', { hasText: 'พูด' }).click(); await wait(1500); await shot('listen'); await page.locator('.modal .mhead .iconbtn').click(); await wait(500); const b = page.getByRole('button', { name: /^(ทิ้ง|ไม่บันทึก|ออก)/ }); if (await b.count()) await b.first().click(); await wait(500); }
+  if (want('calendar')) { await page.locator('.cal-btn').click(); await wait(1500); await shot('calendar'); await page.locator('.cal-btn').click(); await wait(600); }
+  // จับเวลา (หน้าโน้ตของงาน กำลังทำอยู่)
+  if (want('timer')) { await page.evaluate(id => window.__sabaii.patchTask(id, { status: 'doing', started_at: new Date(Date.now() - 9 * 60e3).toISOString() }), id); await wait(400);
+    await page.evaluate(id => window.__ui.openNotes(id), id); await wait(1100); await page.evaluate(() => window.__ui.setSnap(1)); await wait(900); await shot('timer');
+    await page.evaluate(id => window.__sabaii.patchTask(id, { status: 'todo', started_at: null }), id); await page.evaluate(() => window.__ui.setSnap(2)); await wait(700); }
+  // การ์ดแชร์งาน
+  if (want('share')) { await page.evaluate(() => import('/src/features/slip.js').then(m => m.openSlip(window.__sabaii.state.tasks.find(t => t.title === 'แบบฝึกหัด 4.3').id))); await page.waitForFunction(() => document.querySelector('.slp-paper canvas')?.height > 400); await wait(900); await shot('share'); await page.locator('.modal .mhead .iconbtn').click(); await wait(600); }
+  // สมุดจด: แม่แบบแผนผังความคิดของแอป ใส่เนื้อหาชีวะ
+  if (want('notebook')) { await page.evaluate(async () => {
+      const st = window.__sabaii, { buildTemplate } = await import('/src/domain/templates.js'), { openSketch } = await import('/src/features/sketch.js');
+      const book = await st.addBook({ title: 'ชีววิทยา', paper: 'dots' }), pg = st.pagesOf(book.id)[0], t = buildTemplate('mindmap');
+      t.texts[0].v = 'การลำเลียงสาร'; ['ผ่านเซลล์', 'การแพร่', 'ออสโมซิส', 'ใช้พลังงาน', 'เอนโดไซโทซิส'].forEach((v, i) => { t.shapes[i].v = v; });
+      await st.savePage({ ...pg, texts: t.texts, shapes: t.shapes, lines: t.lines, paper: 'dots' }); await openSketch(book.id, pg.id);
+    }); await page.waitForSelector('#sk.in'); await wait(1200); await shot('notebook'); await page.locator('.sk-close').click(); await page.waitForSelector('#sk', { state: 'detached' }); await wait(400); }
+  // ห้อง: ฟีด · สตอรี่ · แชท
+  if (want('room', 'story', 'chat')) { await go('#/room', '.rm-sto'); await wait(800); await shot('room');
+    if (want('story')) { await page.locator('.sy-ring').first().click(); await wait(900); await shot('story'); await page.keyboard.press('Escape'); await wait(600); }
+    if (want('chat')) { await page.click('#ch-open'); await page.waitForSelector('#chat.show .ch-msg'); await wait(900); await shot('chat'); await page.keyboard.press('Escape'); await wait(500); } }
+  if (want('home-dark')) { await theme('dark'); await go('#/home'); await shot('home-dark'); }
   await browser.close();
 })();
