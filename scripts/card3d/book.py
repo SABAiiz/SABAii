@@ -1,4 +1,4 @@
-# สมุด 3 มิติของการ์ดแบบป๊อปอัป (0.99.55) · รันเมื่อจะปรับโมเดลเท่านั้น แอปใช้แค่รูปใน assets/card/
+# สมุด 3 มิติของการ์ดแบบป๊อปอัป (0.99.59) · รันเมื่อจะปรับโมเดลเท่านั้น แอปใช้แค่รูปใน assets/card/
 #   pip install bpy==4.5.18 (Python 3.11) numpy pillow
 #   python book.py -- wide wide 160 100 && python layers.py wide ../../assets/card/pop-wide   (แผ่นแนวตั้ง: tall tall)
 #   พิกัดแผ่นกับปฏิทินอยู่ใน wide.json / tall.json → ใส่ใน SCENES ของ src/features/slippop.js

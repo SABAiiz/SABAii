@@ -125,3 +125,24 @@ export function system(s, web) {
 }
 const TABLE = { items: 'งาน วิชา และโน้ตของผู้ใช้', room_messages: 'ข้อความในห้อง', job_run_details: 'บันทึกงานอัตโนมัติ', audit_log_entries: 'บันทึกการเข้าสู่ระบบของ Supabase', refresh_tokens: 'การเข้าสู่ระบบที่ยังใช้อยู่', sessions: 'เครื่องที่เข้าสู่ระบบอยู่', users: 'บัญชี', profiles: 'โปรไฟล์', objects: 'รายชื่อไฟล์รูป', push_sent: 'ประวัติแจ้งเตือน 30 วัน', _http_response: 'คำตอบของตัวส่งแจ้งเตือน', client_errors: 'บั๊ก', account_events: 'ประวัติบัญชี', room_cards: 'การ์ดในห้อง', daily_activity: 'วันที่เปิดแอป', messages: 'ข้อความเรียลไทม์' };
 export const tableName = t => TABLE[t.t] || (/^messages_\d/.test(t.t) ? 'ข้อความเรียลไทม์' : `${t.s}.${t.t}`);
+
+/* ---------- ภาพรวม (หน้าวันนี้ · hub_totals · migration 0036) ---------- */
+const TOTAL = [['active', 'คนใช้', 'คน', 'เคยเปิดแอป'], ['signups', 'สมัครใหม่', 'คน', 'บัญชีตอนนี้'], ['tasks', 'งานที่จด', 'งาน', ''], ['writers', 'คนที่จดงาน', 'คน', ''], ['rooms', 'ห้องที่มีคนใช้', 'ห้อง', 'ห้องตอนนี้'],
+  ['msgs', 'ข้อความในห้อง', 'ข้อความ', ''], ['ai', 'ใช้ AI', 'ครั้ง', 'เก็บแค่ 30 วัน'], ['safe', 'ใช้ได้โดยไม่เจอบั๊ก', '%', 'เก็บแค่ 90 วัน'], ['gone', 'ลบบัญชี', 'คน', '']];
+/** เพิ่ม/ลดจากช่วงก่อนหน้า · % ต่างไม่ถึง 2 จุด = พอ ๆ กัน · ลบบัญชีเพิ่ม = ไม่ดี */
+function step(k, unit, now, prev) {
+  const show = now === null ? '' : num(now) + (unit === '%' ? '%' : ''), was = prev === null ? '' : num(prev) + (unit === '%' ? '%' : '');
+  if (now === null) return { v: null, show, text: 'ยังไม่ได้เก็บ', dir: null, tone: '' };
+  if (prev === null) return { v: now, show, text: '', dir: null, tone: '' };
+  const dir = unit === '%' ? (Math.abs(now - prev) < 2 ? 0 : Math.sign(now - prev)) : change(now, prev).dir, good = k === 'gone' ? -dir : dir;
+  return { v: now, show, dir, text: now === prev ? 'เท่าเดิม' : dir > 0 ? `เพิ่มจาก ${was}` : dir < 0 ? `ลดจาก ${was}` : `เดิม ${was}`, tone: good > 0 ? 'good' : good < 0 ? 'low' : '' };
+}
+export function totals(d) {
+  const rows = TOTAL.map(([key, label, unit, note]) => { const x = d.rows[key];
+    return { key, label, unit, cells: x.now.map((n, i) => step(key, unit, n, x.prev[i])), all: { v: x.all, show: x.all === null ? '' : num(x.all), text: note, tone: '' }, days: x.days }; });
+  // ประโยคสรุป: ใช้ 7 วันเทียบ 7 วันก่อนหน้า (วันเดียวแกว่ง 30 วันช้าไป)
+  const pick = s => rows.filter(r => r.cells[1].dir === s).map(r => r.label).join(' '), up = pick(1), down = pick(-1), quiet = rows.every(r => r.key === 'safe' || !r.cells[1].v);
+  const text = quiet ? '7 วันนี้ยังไม่มีการใช้งาน' : up || down ? `เทียบ 7 วันก่อนหน้า${up ? ` ที่เพิ่มคือ ${up}` : ''}${down ? ` ที่ลดคือ ${down}` : ''}` : '7 วันนี้พอ ๆ กับ 7 วันก่อนหน้า';
+  const t0 = Date.parse(d.now) + 7 * 3600e3;
+  return { text, rows, days: Array.from({ length: 30 }, (_, i) => new Date(t0 - (29 - i) * 864e5).toISOString().slice(0, 10)) };
+}

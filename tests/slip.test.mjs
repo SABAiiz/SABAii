@@ -84,13 +84,13 @@ test('0.99.51 ฉากหลังหน้าแชร์: หัวข้อ�
   for (const [f, at] of LOOKS) { const v = cleanLook({ f, at }); assert.equal(v.f, f); if (at) assert.equal(v.at, at); } for (const f of ['book', 'full']) assert.deepEqual(LOOKS.filter(l => l[0] === f).map(l => l[1]).sort(), Object.keys(SPOTS).sort());
 });
 
-test('0.99.54 สมุด: รู้ว่าคำไหนห้ามขาดกลาง · งานที่แต่งไว้แล้วยังเป็นแบบเดิม', () => {
+test('0.99.58 สมุด: รู้ว่าคำไหนห้ามขาดกลาง · งานที่แต่งไว้แล้วยังเป็นแบบเดิม', () => {
   assert.deepEqual(wordsOf('การบ้าน คณิตศาสตร์'), ['การบ้าน', 'คณิตศาสตร์']); assert.deepEqual(wordsOf(''), []);
   const s = keepLook(null, 'a', cleanLook({ f: 'top' })); assert.equal(lookFor(s, 'a').f, 'top'); assert.equal(lookFor(s, 'b').f, 'top'); assert.equal(LOOKS[0][0], cleanLook().f); assert.equal(cleanLook({ f: 'book' }).at, 'mid');
   for (const [, c] of Object.values(PENS)) assert.ok(contrast(c, '#F6F5F1') > 4.5, c); assert.equal(penOf('yellow'), PENS.navy); assert.equal(penOf('photo'), PENS.navy); // หมึกทุกสีอ่านออกบนกระดาษ
 });
 
-test('0.99.55 ป๊อปอัป: ทุกสีตัวหนังสืออ่านออกบนพื้น และปกสมุดไม่กลืนพื้น', () => {
+test('0.99.59 ป๊อปอัป: ทุกสีตัวหนังสืออ่านออกบนพื้น และปกสมุดไม่กลืนพื้น', () => {
   for (const c of Object.keys(COLORS)) { const [bg, cover] = coverOf(c), on = colorsOf(cleanLook({ f: 'pop', c }))[3]; assert.ok(contrast(bg, on) >= 4.5, `${c} ตัวหนังสือ ${contrast(bg, on)}`); assert.ok(contrast(bg, cover) > 1.6, `${c} ปก ${contrast(bg, cover)}`); }
   assert.equal(coverOf('photo'), coverOf('blue')); assert.equal(colorsOf(cleanLook({ f: 'pop' }), '#222222'), COLORS.blue);
 });

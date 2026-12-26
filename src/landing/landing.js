@@ -21,11 +21,11 @@
     $$('.rv').forEach(el => io.observe(el));
   } else $$('.rv').forEach(el => el.classList.add('in'));
 
-  /* คำที่เปลี่ยนในหัวเรื่อง: คำเดิมหดเป็นจุดสามจุด → จุดขยายกลับเป็นคำใหม่ (สีไล่ของแต่ละคำ) */
+  /* คำที่เปลี่ยนในหัวเรื่อง: คำเดิมหดเป็นจุดสามจุด → จุดขยายกลับเป็นคำใหม่ (คำละสี) */
   const morph = $('.morph'), mw = $('.mw');
-  const WORDS = [['การบ้าน', '#0A6CF1', '#7C4DFF'], ['สอบย่อย', '#E2453A', '#FF8A3D'], ['รายงาน', '#0E9F6E', '#0A6CF1'], ['ใบงาน', '#D9741A', '#E0457B'], ['งานกลุ่ม', '#7C4DFF', '#E0457B']];
+  const WORDS = [['การบ้าน', '#0A6CF1'], ['สอบย่อย', '#D93A30'], ['รายงาน', '#0B8A5F'], ['ใบงาน', '#C75F0A'], ['งานกลุ่ม', '#6D3FE0']];
   let wi = 0, busy = false;
-  const paint = () => { morph.style.setProperty('--c1', WORDS[wi][1]); morph.style.setProperty('--c2', WORDS[wi][2]); };
+  const paint = () => morph.style.setProperty('--c1', WORDS[wi][1]);
   // Stack all word widths in one grid cell. No forced measurement or line reflow at each change.
   for (const [label] of WORDS) {
     const spacer = document.createElement('span');
@@ -52,27 +52,26 @@
   }
   let wordTimer;
 
-  const hero = $('.hero'), heroText = $('[data-hero-text]'), scene = $('.hero .cards');
+  const hero = $('.hero'), heroText = $('[data-hero-text]'), scene = $('.hero .cards'), heroPhone = $('.hero-ph');
   const heroCards = $$('.hero .fc').map(el => {
     const d = +el.dataset.depth || 1;
     el.style.setProperty('--d', d);
     return { el, d };
   });
-  const story = $('.story'), pin = $('.pin'), phone = $('.phone'), sbar = $('.sbar i');
-  // Load all three images before the first swipe, including the two outside the clipped screen.
+  const story = $('.story'), pin = $('.pin'), shots = $$('.screens img');
+  // Load every image before the first swipe, including the ones outside the clipped screen.
   if ('IntersectionObserver' in window) {
     const preload = new IntersectionObserver(entries => {
       if (!entries.some(e => e.isIntersecting)) return;
-      for (const img of $$('.scr img')) img.loading = 'eager';
+      for (const img of shots) img.loading = 'eager';
       preload.disconnect();
     }, { rootMargin: '480px 0px' });
     preload.observe(story);
   }
-  const chips = $$('[data-sdepth]').map(el => ({ el, d: +el.dataset.sdepth }));
   const belts = $$('[data-belt]').map(el => ({ el, dir: +el.dataset.belt }));
   const pain = $('.pain'), painPin = $('.pain-pin'), relief = $('.relief'), notes = $$('.pn');
-  const features = $('.feat'), final = $('.final'), dock = $('.dock');
-  let H, S, P, R, X, F, travel, drop, vh, vw;
+  const rooms = $('.rooms'), shelfPhone = $('.shelf .phone'), tall = $('.shelf .tall');
+  let H, S, P, R, X, L, travel, drop, vh, vw;
   let mx = 0, my = 0, tx = 0, ty = 0, y = scrollY;
   let frameId = 0, last = 0, step = -1, dirty = true;
   const box = el => ({ top: el.getBoundingClientRect().top + scrollY, h: el.offsetHeight });
@@ -80,7 +79,8 @@
   function measure() {
     dirty = false;
     vh = innerHeight; vw = document.documentElement.clientWidth;
-    H = box(hero); S = box(story); P = box(pain); R = box(relief); X = box(features); F = box(final);
+    H = box(hero); S = box(story); P = box(pain); R = box(relief); X = box(rooms); L = box(shelfPhone);
+    L.run = Math.max(0, tall.offsetHeight - tall.parentElement.offsetHeight);
     travel = Math.max(1, S.h - pin.offsetHeight);
     drop = R.top - P.top - painPin.offsetHeight;
     for (const c of heroCards) c.side = c.el.offsetLeft + c.el.offsetWidth / 2 < vw / 2 ? -1 : 1;
@@ -98,30 +98,20 @@
     for (const { el, d, side } of heroCards) {
       const z = (d - 1) * 150 + Math.min(500, p * 610 * d);
       el.style.transform = 'translate3d(' + (side * p * 190 * d).toFixed(2) + 'px,' + (-y * .1 * d).toFixed(2) + 'px,' + z.toFixed(2) + 'px)';
-      el.style.opacity = clamp(1 - (p - .3) * 2.4).toFixed(3);
+      el.style.opacity = clamp(1 - (p - .45) * 2.4).toFixed(3);
     }
+    heroPhone.style.transform = 'translate3d(' + (-mx * 14).toFixed(2) + 'px,' + (-y * .12).toFixed(2) + 'px,0)';
     heroText.style.transform = 'translate3d(0,' + (p * 70).toFixed(2) + 'px,0) scale(' + (1 - p * .14).toFixed(4) + ')';
     heroText.style.opacity = clamp(1 - p * 1.6).toFixed(3);
   }
 
   function drawPhone() {
     const p = clamp((y - S.top) / travel);
-    const next = Math.min(2, Math.floor(p * 3));
+    const next = Math.min(shots.length - 1, Math.floor(p * shots.length));
     if (step !== next) {
       step = next;
       pin.dataset.step = String(step);
     }
-    sbar.style.transform = 'scaleX(' + p.toFixed(4) + ')';
-    if (reduce) return;
-    // Ease into a face-on view for the middle screen, then reveal the opposite edge.
-    const entry = clamp((S.top - y) / vh);
-    const angle = -Math.cos(p * Math.PI);
-    const ry = angle * 16 + mx * 8 - entry * 8;
-    const rx = 2 - 3 * angle - my * 5 + entry * 10;
-    phone.style.transform = 'perspective(1100px) translate3d(0,' + (entry * 72).toFixed(2) +
-      'px,0) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg) rotateZ(' +
-      (angle * 1.6).toFixed(2) + 'deg) scale(' + (1 - entry * .1).toFixed(4) + ')';
-    for (const { el, d } of chips) el.style.transform = 'translate3d(0,' + ((.5 - p) * 90 * d).toFixed(2) + 'px,0)';
   }
 
   function drawNotes() {
@@ -148,16 +138,16 @@
     }
   }
 
+  // หน้าคลังในมือถือ: ค้างที่หน้าปกก่อน แล้วเลื่อนจนถึงงานแถวล่างสุดก่อนมือถือพ้นจอ
+  function drawLibrary() {
+    const from = L.top - vh * .36, p = clamp((y - from) / Math.max(1, L.h * .62));
+    tall.style.transform = 'translate3d(0,' + (-p * L.run).toFixed(2) + 'px,0)';
+  }
+
   function updateBars() {
     const at = scrollY + 36;
     top.classList.toggle('solid', scrollY > 20);
-    top.classList.toggle('on-dark', (at > P.top && at < R.top) || at > X.top);
-    const show = vw > 860 && scrollY > R.top && scrollY + vh < F.top;
-    if (dock.classList.contains('show') !== show) {
-      dock.classList.toggle('show', show);
-      dock.setAttribute('aria-hidden', String(!show));
-      $('.app-link', dock).tabIndex = show ? 0 : -1;
-    }
+    top.classList.toggle('on-dark', at > P.top && at < R.top);
   }
 
   function frame(now) {
@@ -182,7 +172,7 @@
     if (y < H.h + lag) drawHero();
     if (y + vh > S.top - lag && y < S.top + S.h + lag) drawPhone();
     if (y + vh > P.top - lag && y < R.top + lag) drawNotes();
-    if (y + vh > R.top && y < X.top) drawBelts();
+    if (y + vh > R.top && y < X.top) { drawBelts(); drawLibrary(); }
     if (y !== scrollY || mx !== tx || my !== ty) kick();
     else last = 0;
   }
@@ -206,7 +196,7 @@
     if (reduce) {
       root.classList.replace('anim', 'no-anim');
       $$('.rv').forEach(el => el.classList.add('in'));
-      for (const el of [scene, heroText, phone, ...heroCards.map(c => c.el), ...chips.map(c => c.el), ...belts.map(b => b.el)]) {
+      for (const el of [scene, heroText, heroPhone, tall, ...heroCards.map(c => c.el), ...belts.map(b => b.el)]) {
         el.style.removeProperty('transform');
         el.style.removeProperty('opacity');
       }
@@ -236,6 +226,19 @@
     }, { passive: true });
   }
   resetMotion();
+
+  /* ลากเทียบธีมสว่าง/มืด */
+  const themes = $('#themes'), slide = $('#themes input');
+  slide.addEventListener('input', () => themes.style.setProperty('--p', slide.value + '%'));
+  themes.style.setProperty('--p', slide.value + '%'); // กลับมาหน้าเดิม เบราว์เซอร์จำค่าไว้
+
+  /* แถวการ์ด: ปุ่มซ้าย/ขวา (จอกว้าง) */
+  const strip = $('.strip'), arrows = $$('.arrows button');
+  const ends = () => { arrows[0].disabled = strip.scrollLeft < 4; arrows[1].disabled = strip.scrollLeft > strip.scrollWidth - strip.clientWidth - 4; };
+  for (const b of arrows) b.addEventListener('click', () => strip.scrollBy({ left: b.dataset.go * 398, behavior: reduce ? 'auto' : 'smooth' }));
+  strip.addEventListener('scroll', ends, { passive: true });
+  addEventListener('resize', ends);
+  ends();
 
   /* เข้าแอป: วงขาวขยายจากปุ่มจนเต็มจอ แล้วแบบสอบถามค่อย ๆ โผล่ (แท็บเดิม) */
   for (const a of $$('.app-link')) a.addEventListener('click', e => {

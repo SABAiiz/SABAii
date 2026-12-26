@@ -1,7 +1,7 @@
 // หลังบ้านรอบสอง: หน้าผู้ใช้ · การใช้งาน · ระบบ ในเบราว์เซอร์จริง ต่อกับ Postgres จริงในเครื่อง — ไม่ต่อเน็ต ไม่แตะฐานข้อมูลจริง
 //   node tests/hub-pages.e2e.cjs [โฟลเดอร์เก็บภาพ]     SITE=dist = ทดสอบตัวที่ย่อแล้ว · ไม่มี Postgres = ข้าม
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
-const ROOT = process.env.SITE || path.join(__dirname, '..'), SHOTS = process.argv[2], BASE = 'https://sabaii.test/hub/', NEW = /^hub_(people|person|person_find|person_email|usage|system)$/;
+const ROOT = process.env.SITE || path.join(__dirname, '..'), SHOTS = process.argv[2], BASE = 'https://sabaii.test/hub/', NEW = /^hub_(people|person|person_find|person_email|usage|system|totals)$/;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json' };
 const CSP = JSON.parse(fs.readFileSync(path.join(__dirname, '../vercel.json'), 'utf8')).headers.find(h => h.source.startsWith('/hub/')).headers.find(h => h.key === 'Content-Security-Policy').value;
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, lit = v => (v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
@@ -57,7 +57,7 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     check('คอม: ไม่มี error ในหน้า (รวม CSP)', !p.errs.length, p.errs.join(' | ')); db.psql("delete from storage.objects where name = 'big'"); await tap(p, 'ออกจากระบบ'); check('ออกจากระบบ = ข้อมูลหายจากหน้า', await see(p, 'เข้าหลังบ้าน') && !(await p.locator('.sheet').count())); await p.context().close();
 
     // ---- ยังไม่ได้รัน 0034: หน้าเดิมใช้ได้ หน้าใหม่บอกว่าขาดไฟล์ไหน
-    net.old = true; p = await open(); check('ยังไม่รัน 0034: หน้าวันนี้ใช้ได้ตามเดิม ไม่พูดถึงโควตา', await see(p, 'ตัวเลขสำคัญ') && !/โควตา Supabase/.test(await text(p))); await p.getByRole('link', { name: 'ผู้ใช้' }).click(); check('หน้าใหม่บอกไฟล์ที่ต้องรัน', await see(p, /20261226_0034_dev_hub_pages\.sql/)); net.old = false; await tap(p, 'ลองอีกครั้ง'); check('รันแล้วกดลองอีกครั้ง = ใช้ได้', await see(p, 'สมัครแล้วใช้ต่อไหม')); await p.context().close();
+    net.old = true; p = await open(); check('ยังไม่รัน 0034: หน้าวันนี้ใช้ได้ตามเดิม ไม่พูดถึงโควตา', await see(p, 'ตัวเลขสำคัญ') && !/โควตา Supabase/.test(await text(p))); check('ยังไม่รัน 0036: บอกว่าตัวเลข 7 วัน 30 วันรอไฟล์ไหน', await see(p, /20261226_0036_dev_hub_totals\.sql/)); await p.getByRole('link', { name: 'ผู้ใช้' }).click(); check('หน้าใหม่บอกไฟล์ที่ต้องรัน', await see(p, /20261226_0034_dev_hub_pages\.sql/)); net.old = false; await tap(p, 'ลองอีกครั้ง'); check('รันแล้วกดลองอีกครั้ง = ใช้ได้', await see(p, 'สมัครแล้วใช้ต่อไหม')); await p.context().close();
 
     // ---- มือถือ + มืด
     await Promise.all(['light', 'dark'].map(async t => { const m = await open('#/people', { width: 390, t }); for (const [h, w] of [['people', 'สมัครแล้วใช้ต่อไหม'], ['usage', 'งานที่จดต่อวัน'], ['system', 'โควตาแผนฟรีของ Supabase'], ['people/' + id(1050), 'บัญชีนี้']]) {
