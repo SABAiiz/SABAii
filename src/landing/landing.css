@@ -196,8 +196,8 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 /* ================= 6 · ปิดท้าย ================= */
 .final { position: relative; overflow: clip; background: #0A5FE0; color: #fff; text-align: center; padding: clamp(80px, 13svh, 140px) 20px calc(26px + env(safe-area-inset-bottom, 0px)); }
 .done { display: flex; justify-content: center; margin-bottom: clamp(44px, 8svh, 84px); }
-.done p { flex: 0 1 190px; min-width: 0; aspect-ratio: 1; margin-inline: -9px; padding: 16px; display: grid; place-items: center; text-wrap: balance; background: var(--c); color: #1D2333; font: 600 clamp(12px, 1.5vw, 20px)/1.45 var(--f-hand); border-radius: 4px; rotate: var(--r); box-shadow: 0 18px 30px -20px rgba(4, 20, 70, .8); }
-.done s { text-decoration: none; background: linear-gradient(#D6342B, #D6342B) 0 58% / 100% 2.5px no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.done p { flex: 0 1 190px; min-width: 0; aspect-ratio: 1; margin-inline: -9px; padding: 8px; display: grid; place-items: center; text-wrap: balance; background: var(--c); color: #1D2333; font: 600 clamp(12px, 1.35vw, 19px)/1.5 var(--f-hand); border-radius: 4px; rotate: var(--r); box-shadow: 0 18px 30px -20px rgba(4, 20, 70, .8); }
+.done s { text-decoration: none; background: linear-gradient(#D6342B, #D6342B) 0 60% / 100% 2.5px no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .final .ctas { margin-top: 32px; }
 .final .btn { height: 60px; padding: 0 36px; font-size: 18px; }
 .foot { margin-top: clamp(70px, 12svh, 130px); display: flex; justify-content: center; align-items: center; gap: 8px 26px; flex-wrap: wrap; font: 500 14px var(--f-display); color: rgba(255, 255, 255, .86); }
@@ -248,7 +248,7 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
   .strip { gap: 12px; margin-top: 28px; } .sc { width: min(320px, 82vw); height: 530px; border-radius: 28px; padding: 28px 24px 0; } .sc.up { padding: 0 24px 26px; }
   .sc h3 { font-size: 25px; } .sc p { font-size: 15.5px; } .sc .ph { width: 250px; }
   .also { gap: 6px 22px; font-size: 16px; }
-  .done { flex-wrap: wrap; max-width: 380px; margin-inline: auto; } .done p { flex: 0 0 36%; margin: -7px -6px; padding: 10px; font-size: 14.5px; }
+  .done { flex-wrap: wrap; max-width: 380px; margin-inline: auto; } .done p { flex: 0 0 36%; margin: -7px -6px; padding: 6px; font-size: 14.5px; }
 }
 @media (max-width: 480px) { .btn { padding: 0 22px; } }
 /* มือถือแนวนอน */
