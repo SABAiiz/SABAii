@@ -9,7 +9,7 @@ import { createErrorLog } from './data/errlog.js';
 import { createSync } from './data/sync.js';
 import { showLogin } from './features/login.js';
 import { helpLink } from './features/help.js';
-import { refreshPush } from './features/notify.js';
+import { refreshPush, planAI } from './features/notify.js';
 import { isNative, nativeReady } from './native.js'; // 0.53.70 แอป Android แท้: รับลิงก์กลับจาก Google · เปิดหน้าเว็บนอกแอป
 import { app, gcUrls } from './features/shared.js';
 import { liquidGlass } from './ui/glass.js';
@@ -22,7 +22,7 @@ import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { isClassroomReturn, finishClassroom, classroomView, freshen } from './features/classroom.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.72';
+globalThis.SABAII_VERSION = '0.99.73';
 // 0.99.52 แอปพัง = บอกหลังบ้าน (/hub/) · เปิดจากเครื่องนักพัฒนา (localhost) ไม่ส่ง ยกเว้นแอป Android แท้
 let logTo = null;
 const errlog = createErrorLog({
@@ -252,7 +252,7 @@ async function boot() {
   initHome();
   // โปรไฟล์บนเซิร์ฟเวอร์: เปิดแอป = ยังใช้อยู่ · ชื่อเล่น / วันทำแบบสอบถาม / เขตเวลา ตามเครื่อง
   const profile = createProfileSync({ cloud, getPrefs: () => store.state.prefs, ready: async () => !(await sync.ownerConflict(cloud.user()?.id)) });
-  store.subscribe(() => { gcUrls(); app.refresh(); profile.changed(); fixQuickTasks(); }); // changed(): รอ 3 วิ แล้วส่งเฉพาะที่ต่างจากที่เคยส่ง
+  store.subscribe(() => { gcUrls(); app.refresh(); profile.changed(); fixQuickTasks(); planAI(); }); // changed(): รอ 3 วิ แล้วส่งเฉพาะที่ต่างจากที่เคยส่ง
   addEventListener('hashchange', () => exitSwap(renderPage)); // 0.88 ออกจากหน้า = มีท่าออก
   // 0.52 หน้าห้อง: ดึงลงจากบนสุด = โหลดห้องใหม่ (ข้อมูลมาจากเพื่อน ๆ บนเซิร์ฟเวอร์ · หน้าอื่นเป็นของในเครื่อง ไม่ต้องดึง)
   liquidGlass($('#nav'), { strength: 26 }); // 0.53 เมนูล่างเป็นแก้วจริง: ดัดภาพที่อยู่ข้างหลังตรงขอบ (Chrome/Android) · Safari ได้ชั้นแสงจาก CSS

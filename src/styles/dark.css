@@ -886,15 +886,11 @@ body.focus-on #stage .ntag { background: rgba(0,0,0,0.68); -webkit-backdrop-filt
 #note-clock b { background: var(--n-fill-b, var(--green-b)); color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.225); }
 body.nt-night #note-clock b, body.nt-photo #note-clock b { color: #1C1305; }
 #note-clock.set .i { color: var(--n-fill-f, var(--green-f)); }
-.tr-sub { color: var(--text-2-f); }
-.tr-cur { color: var(--ink-f); }
-.tr-cur button { color: var(--error-f); }
 .tr-mic { background: var(--green-b); color: #fff; }
 .tr-mic.on { box-shadow: 0 0 0 12px rgba(10,108,241,.14), 0 0 0 26px rgba(10,108,241,.06); }
 @keyframes trpulse { 50% { box-shadow: 0 0 0 16px rgba(10,108,241,.18), 0 0 0 34px rgba(10,108,241,.05); } }
 .tr-st { color: var(--text-2-f); }
 .tr-st.bad { color: var(--error-f); }
-.tr-heard b { color: var(--ink-f); }
 .tr-ok { color: var(--green-f); }
 .tr-ex button { background: var(--surface-b); color: var(--ink-f); }
 .tr-link { color: var(--green-f); }
@@ -3468,16 +3464,10 @@ button.fd-row:active { background: var(--n-tool-b); }
 .fd-ic { background: var(--n-tool-b); }
 .fd-row.urgent .fd-ic { background: color-mix(in srgb, var(--n-urgent-b) 13%, transparent); color: var(--n-urgent-f); }
 .fd-page { outline: 1px solid rgba(235,236,238,0.151); }
-.tr-cur { background: var(--blue-light-b); }
-.tr-cur i { color: var(--blue-f); }
-.tr-cur small { color: var(--text-2-f); }
-.tr-talk { background: var(--surface-b); }
-.tr-ex small { color: var(--text-2-f); }
 .tr-set { background: var(--surface-b); }
 .tr-okic { background: var(--blue-b); color: #fff; }
 .tr-ok { background: none; color: var(--ink-f); }
 .tr-ok small { color: var(--text-2-f); }
-.tr-set .tr-heard b { color: var(--text-2-f); }
 body.note-mode #note-ui#note-ui :is(#note-back, #note-lib, #note-share, #note-clock) { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #fff; }
 #note-ui#note-ui :is(#note-back, #note-lib) svg { filter: drop-shadow(0 1px 2px #96A4C5); }
 #note-ui#note-ui :is(#note-share, #note-clock):not([hidden]) { text-shadow: 0 1px 4px rgba(0,0,0,0.405); }
@@ -3573,6 +3563,15 @@ body.note-mode.nv-ink #note-ui#note-ui #note-share { color: #C9CACD; }
 html[data-size="tablet"] body.focus-on.nt-clean.nv-a #stage .nitem.photo.light:not(.flat) .nblur { filter: blur(34px); }
 body.focus-on.nt-clean.nv-a #stage .nitem.photo.light :is(.ntag, .nexp) { background: rgba(0,0,0,0.82); }
 body.note-mode.focus-on.nv-ink #sheet.detail.hero .grab i { background: rgba(0,0,0,0.56); box-shadow: none; }
+.tr-note { color: var(--ink-f); }
+.tr-part { background: var(--surface-b); }
+.tr-ph h3 { color: var(--ink-f); }
+.tr-auto p { color: var(--text-2-f); }
+.tr-cur { color: var(--blue-f); }
+.tr-cur button { color: var(--text-2-f); }
+.tr-own .tr-type .field { background: #1C1F24; }
+.tr-own .tr-mic.on { box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue-s) 20%, transparent); }
+.tr-own .tr-ex button { background: #1C1F24; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */

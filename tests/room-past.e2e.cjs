@@ -59,7 +59,7 @@ const SHOTS = process.argv[2];
   check('ฟีด: สอบที่ผ่านแล้วกับการบ้านที่เลย 24 ชม. ไม่อยู่ · สอบวันนี้ เลยเมื่อวาน กำลังทำ ยังอยู่', await feed() === 'exam0,hw1,hwdo,next', await feed());
   check('เลขแดงนับเท่ากับงานในฟีด', await tabN() === 4, await tabN());
   check('สตอรี่ของเพื่อนไม่มีสอบที่ผ่านแล้ว', await page.locator('.rm-sto .sy-ring').count() === 2);
-  check('ท้ายฟีดบอกว่างานเลยกำหนดอยู่ไหน', (await page.locator('.rp-end').innerText()).includes('งานเลยกำหนดที่ยังไม่ส่ง 1 งาน'), await page.locator('.rp-end').innerText());
+  check('ท้ายฟีดบอกว่างานเลยกำหนดอยู่ไหน', (await page.locator('.rp-end').innerText()).includes('เลยกำหนด 1 งาน'), await page.locator('.rp-end').innerText());
   await shot('1-feed');
   await page.evaluate(() => { const p = document.querySelector('#page'); p.scrollTop = p.scrollHeight; }); await shot('2-feed-end');
 

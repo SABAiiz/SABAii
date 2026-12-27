@@ -694,7 +694,7 @@ function whoSheet() {
   const close = () => { whoFor = null; drawRoom(); };
   return h('div.st-pop', { onclick: e => { if (e.target === e.currentTarget) close(); } },
     h('div.st-popbox', { role: 'dialog', 'aria-label': tr`ตัวเลือกของ ` + nm },
-      h('b', nm), h('small', tr`ตั้งค่านี้มีผลแค่ในเครื่องคุณ เพื่อนจะไม่รู้`),
+      h('b', nm), h('small', tr`มีผลแค่ในเครื่องคุณ`),
       h('label.st-vol', h('span', { html: SVG.deaf }), tr`ระดับเสียง`,
         h('input', { type: 'range', min: 0, max: 100, step: 5, value: String(Math.round((vols.get(id) ?? 1) * 100)), 'aria-label': tr`ระดับเสียงของ ` + nm,
           oninput: e => { vols.set(id, e.target.value / 100); applyVol(); } })),

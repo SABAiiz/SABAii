@@ -887,7 +887,7 @@ export function netFail({ off = true, what = tr`หน้านี้`, msg = ''
   return h('div.net-fail' + (small ? '.sm' : '') + (fixed ? '.fixed' : ''), { role: 'status' },
     h('span.net-ic', { html: ic(off ? 'cloudoff' : 'info') }),
     h('b', offline ? tr`ออฟไลน์อยู่` : off ? tr`เน็ตช้าหรือต่อไม่ติด` : fixed ? (msg || tr`เปิดไม่ได้`) : tr`โหลดไม่สำเร็จ`),
-    fixed ? '' : h('p', offline ? tr`${what}จะโหลดเองเมื่อกลับมาออนไลน์ · งานและโน้ตในเครื่องยังใช้ได้ปกติ`
+    fixed ? '' : h('p', offline ? tr`${what}จะโหลดเองเมื่อกลับมาออนไลน์`
       : off ? tr`เน็ตช้ามากหรือเซิร์ฟเวอร์ยังไม่ตอบ` : (msg || tr`ลองอีกครั้งนะ`)),
     btn);
 }

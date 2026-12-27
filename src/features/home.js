@@ -17,7 +17,7 @@ const DOWL = [tr`อาทิตย์`, tr`จันทร์`, tr`อังค
 import { addTask, addNote, editTask, editNote, noteEl, dropTask, moveDue, viewPhoto, slipTask, fitPhoto } from './add.js';
 import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
-import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
+import { taskRemindModal, nextRemind, whenLabel } from './notify.js';
 import { withPhoto } from './avatar.js';
 
 let sheet, paneHome, paneNote, stage;
@@ -506,7 +506,7 @@ function renderStage() {
     return sec;
   }));
   if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div.nempty', h('span.nemp-ic', { 'aria-hidden': 'true', html: ic('camera') }),
-    h('b', tr`ยังไม่มีงานค้าง`), h('p', tr`เพิ่มงานแล้วรูปกระดาน ใบงาน และโน้ตจะมาอยู่ตรงนี้`),
+    h('b', tr`ยังไม่มีงานค้าง`),
     h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + tr`ถ่ายรูป` }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + tr`พิมพ์งาน` })))))));
   for (const pg of stage.querySelectorAll('.npage[data-id]')) { const x = rowX.get(pg.dataset.id); if (x) pg.querySelector('.nrow')?.scrollTo({ left: x, behavior: 'instant' }); }
   goPage(Math.max(0, pages.indexOf(keep)), false);
@@ -645,7 +645,7 @@ function syncNote() {
   $('#note-chip').hidden = n <= 1;
   liteTop();
   $('#note-pager').replaceChildren(...pages.slice(0, 8).map((_, i) => h('i', { class: i === cur ? 'on' : '' })), h('small', `${cur + 1} / ${pages.length}`));
-  const ra = t.status === 'done' ? null : taskRemindAt(t), clk = $('#note-clock');
+  const ra = t.status === 'done' ? null : nextRemind(t), clk = $('#note-clock');
   $('#note-acts').hidden = false;
   if (clk) {
     clk.hidden = t.status === 'done';
@@ -1043,7 +1043,7 @@ function renderWall() {
       subs.length > 1 && !k ? h('div.wall-chips', { role: 'group', 'aria-label': tr`กรองตามวิชา` },
         [{ id: '', name: tr`ทั้งหมด` }, ...subs].map(s => h('button.chip' + (s.id === wallSubj ? '.on' : ''), { 'aria-pressed': String(s.id === wallSubj), onclick: () => { wallSubj = s.id; renderBody(); } },
           s.id ? h('i', { style: { background: s.color } }) : '', s.id ? nameOf(s) : s.name))) : '',
-      list.length ? cols : k ? h('p.lb-none', tr`ไม่เจอโน้ตที่มีคำนี้`) : h('div.wall-empty', h('span', { html: ic('camera') }), h('b', tr`ยังไม่มีโน้ต`), h('p', tr`ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอก แล้วจะมาเรียงเป็นบอร์ดตรงนี้`),
+      list.length ? cols : k ? h('p.lb-none', tr`ไม่เจอโน้ตที่มีคำนี้`) : h('div.wall-empty', h('span', { html: ic('camera') }), h('b', tr`ยังไม่มีโน้ต`),
         h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + tr`ถ่ายรูป` }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + tr`จดโน้ต` }))));
     place(cols);
     if (!move) return;

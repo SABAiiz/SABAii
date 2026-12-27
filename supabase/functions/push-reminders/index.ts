@@ -2,6 +2,7 @@
 //   • pg_cron ทุก 5 นาที → POST พร้อม x-cron-key → push_due() = งานที่ตั้งเตือนไว้ (0.22 · เตือนรายวิชา 19:00 เอาออกแล้ว 0012) + เครื่อง → ส่ง → push_mark_sent()
 //   • 0.39 + push_chat_due() = แชทของห้อง (rc:) รวมเป็นอันเดียวต่อห้อง · ไม่มีเนื้อข้อความ
 //   • 0.32 + push_room_due() = แจ้งเตือนของห้อง (งาน/นัดใหม่ rn: · มอบงาน ra: · พรุ่งนี้ส่ง/นัด rd:) ส่งรอบเดียวกัน
+//   • 0.99.73 + push_auto_due() = เตือนอัตโนมัติ (a:) วันละไม่เกิน 2 ครั้ง รวมทุกงาน · หลบเวลาที่ผู้ใช้ตั้งเอง (plan.js)
 //   • ปุ่ม "ส่งแจ้งเตือนทดสอบ" ในแอป → POST { test: true } พร้อม token ผู้ใช้ → ส่งไปทุกเครื่องของคนนั้น
 //   กุญแจทั้งหมดอยู่ใน Vault (push_config) · ครั้งแรกสร้างกุญแจ VAPID เอง
 //   • 0.53.71 แอป Android แท้: endpoint 'fcm:<token>' → ส่งผ่าน Firebase Cloud Messaging (HTTP v1)
@@ -11,7 +12,7 @@
 //   • ปุ่มทดสอบ: ตรวจ token ผู้ใช้ก่อนแตะ push_config (service role)
 // deploy: verify_jwt = false (ฟังก์ชันตรวจสิทธิ์เอง: cron key หรือ token ผู้ใช้)
 import webpush from "npm:web-push@3.6.7";
-import { compose, deliver, pushHostOk, testMessage, withTimeout } from "./compose.js";
+import { autoRows, compose, deliver, pushHostOk, testMessage, withTimeout } from "./compose.js";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -165,6 +166,8 @@ Deno.serve(async (req) => {
   const due: Row[] = [...await rpc("push_due"), ...await rpc("push_room_due").catch((e) => { console.error(e); return []; }),
     ...await rpc("push_chat_due").catch((e) => { console.error(e); return []; }),
     ...await rpc("push_classroom_due").catch((e) => { console.error(e); return []; })]; // 0.99.66 งานใหม่จาก Google Classroom
+  // 0.99.73 เตือนอัตโนมัติ: คิดเวลาต่อคนด้วย plan.js (ตัวเดียวกับที่แอปโชว์) · รู้ว่ารอบนี้คนนี้มีอันอื่นเด้งอยู่แล้วไหม
+  due.push(...autoRows(await rpc("push_auto_due").catch((e) => { console.error(e); return []; }), due) as Row[]);
   // ส่งพร้อมกันทีละ 8 แถว · จด "ส่งแล้ว"/ลบเครื่องที่เลิกรับทีละชุดระหว่างทาง · ใกล้หมดเวลา (~100 วิ) = หยุดเริ่มแถวใหม่ รอบหน้าค่อยส่งต่อ
   const out = await deliver(due, {
     send, compose, concurrency: 8, batch: 25, deadline: Date.now() + 100_000,

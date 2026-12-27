@@ -304,7 +304,6 @@ function shareStudy() {
   const url = new URL('/study/', location.origin).href;
   const msg = tr`ช่วยตอบแบบสอบถามสั้น ๆ (3 นาที) เรื่องงานเยอะ ลืมส่ง จดไม่ทัน หน่อยนะ ไม่ต้องใส่ชื่อ\n` + url;
   openModal({ title: tr`ชวนเพื่อนตอบ`, body: h('div',
-    h('p.muted', tr`ยิ่งเพื่อนตอบเยอะ แอปยิ่งตรงกับที่นักเรียนต้องการ`),
     h('p', h('b', url)),
     h('div.study-share',
       h('a.btn.primary', { href: 'https://line.me/R/share?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, tr`ส่งทาง LINE`),
@@ -355,7 +354,7 @@ function trashSheet() {
 function exportData() {
   const json = app.store.exportJSON();
   const ta = h('textarea.field.mono', { id: 'backup-json', readOnly: true, 'aria-label': tr`ข้อมูลสำรอง` }); ta.value = json;
-  openModal({ title: tr`สำรองข้อมูล`, body: h('div', h('p.muted', tr`${S().tasks.length} งาน · ${S().subjects.length} วิชา · ไม่รวมรูป · กู้คืนได้จากเมนู "กู้คืนจากไฟล์สำรอง"`), ta),
+  openModal({ title: tr`สำรองข้อมูล`, body: h('div', h('p.muted', tr`${S().tasks.length} งาน · ${S().subjects.length} วิชา · ไม่รวมรูป`), ta),
     foot: [
       h('button.btn.ghost', { onclick: () => { const a = h('a', { href: URL.createObjectURL(new Blob([json], { type: 'application/json' })), download: `sabaii-backup-${today()}.json` }); document.body.append(a); a.click(); a.remove(); } }, tr`ดาวน์โหลดไฟล์`),
       h('button.btn.primary', { onclick: async e => { if (!await copyText(json, e.currentTarget)) { ta.focus(); ta.select(); toast(tr`เลือกข้อความให้แล้ว กดคัดลอกเองได้เลย`); } } }, tr`คัดลอก`)] });
@@ -365,7 +364,7 @@ function restoreModal() {
   const ta = h('textarea.field', { id: 'restore-text' });
   const run = async raw => { try { const r = await app.store.restoreBackup(raw); closeModal(); toast(tr`กู้คืน ${r.added} งาน${r.skipped ? tr` · ข้าม ${r.skipped} งานที่มีอยู่แล้ว` : ''}`); } catch (e) { toast(e.message); } };
   file.onchange = async () => { const f = file.files?.[0]; if (f) run(await f.text()); };
-  openModal({ title: tr`กู้คืนจากไฟล์สำรอง`, body: h('div', h('p.muted', tr`งานที่มีอยู่แล้วจะไม่ถูกเขียนทับ กู้ซ้ำได้ไม่เกิดงานซ้ำ`),
+  openModal({ title: tr`กู้คืนจากไฟล์สำรอง`, body: h('div', h('p.muted', tr`งานที่มีอยู่แล้วจะไม่ถูกเขียนทับ`),
     h('label.flabel', { for: 'restore-file' }, tr`เลือกไฟล์`), file, floatLabel(ta, tr`หรือวางข้อความที่คัดลอกไว้`)),
     foot: h('button.btn.primary', { onclick: () => ta.value.trim() && run(ta.value) }, tr`กู้คืนจากข้อความ`), isDirty: () => !!ta.value.trim() });
 }
