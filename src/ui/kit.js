@@ -424,7 +424,8 @@ const EASE = 'cubic-bezier(.2,.8,.2,1)', gliding = new Map(), inGlide = new Set(
 const keyBlocks = host => { const n = {}; for (const el of host.children) if (!el.dataset.fk && el.classList[0]) { const c = el.classList[0]; n[c] = (n[c] || 0) + 1; el.dataset.fk = `§${c}${n[c]}`; } };
 export function glide(root, render, hostOf = r => r) {
   if (inGlide.has(root)) return render(); // ซ้อนกัน (วาดห้อง → วาดเวที) = นับเป็นครั้งเดียว
-  if (!root?.isConnected || document.hidden || calmMotion() || !root.getClientRects().length) return render();
+  // 0.99.86 หน้าที่ซ่อนอยู่ / กำลังเปิดแอป = ไม่มีอะไรให้ไหล → วาดเลย ไม่วัด (getClientRects บังคับคำนวณทั้งแอปทุกครั้งที่เปลี่ยนแท็บ)
+  if (!root?.isConnected || root.hidden || document.hidden || document.documentElement.classList.contains('booting') || calmMotion() || !root.getClientRects().length) return render();
   const near = r => r.height && r.bottom > -160 && r.top < innerHeight + 160;
   // ในแผ่นล่าง: วัดเทียบขอบบนของแผ่น (แผ่นสูง/เตี้ยแบบไหลด้วย smoothHeight พร้อมกัน เวลาเท่ากัน → แถวที่อยู่กับที่ดูนิ่งจริง)
   const sheet = root.closest('.modal'), top = () => sheet ? sheet.getBoundingClientRect().top : 0;

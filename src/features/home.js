@@ -451,16 +451,20 @@ function liteTop() {
   document.body.classList.toggle('nv-lite', !!it && (ink || !it.classList.contains('photo'))); document.body.classList.toggle('nv-ink', ink);
 }
 // 0.63 โน้ตข้อความเต็มจอ: ขนาดตัวอักษรตามความยาวข้อความ (สั้น = ตัวโต · ยาว = เล็กลงจนพอดีจอ) ไม่เหลือที่ว่างโล่ง
+// 0.99.86 จำขนาดที่หาได้ไว้ (ข้อความ + กล่องเดิม = ขนาดเดิม) · การหาแต่ละครั้งบังคับคำนวณหน้าราว 8 รอบต่อโน้ต และหน้านี้วาดใหม่ทุกครั้งที่ข้อมูลเปลี่ยน
+const fits = new Map();
 function fitNotes(root = stage) {
   if (!root) return;
   const on = document.body.classList.contains('nv-a') && document.body.classList.contains('nt-clean');
   for (const el of root.querySelectorAll('.nitem.sticky .ntxt')) {
     if (!on) { el.style.fontSize = ''; continue; }
     if (!el.clientHeight) continue;
+    const key = [el.clientWidth, el.clientHeight, el.closest('.nitem').className, el.className.replace(/ ?\bclip\b/, ''), el.innerHTML].join('|'), hit = fits.get(key);
+    if (hit) { el.style.fontSize = hit.px; el.classList.toggle('clip', hit.clip); continue; }
     const ck = el.closest('.sz-s') && el.querySelector('.nck');
     let lo = 17, hi = ck ? 40 : 58;
     while (hi - lo > .5) { const m = (lo + hi) / 2; el.style.fontSize = m + 'px'; if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) lo = m; else hi = m; }
-    el.style.fontSize = Math.floor(lo) + 'px'; el.classList.toggle('clip', el.scrollHeight > el.clientHeight + 1); // ยาวจนเล็กสุดแล้วยังไม่พอ = แผ่นหุบแล้วเห็นต่อ
+    el.style.fontSize = Math.floor(lo) + 'px'; const clip = el.scrollHeight > el.clientHeight + 1; el.classList.toggle('clip', clip); if (fits.size > 80) fits.clear(); fits.set(key, { px: el.style.fontSize, clip }); // ยาวจนเล็กสุดแล้วยังไม่พอ = แผ่นหุบแล้วเห็นต่อ
   }
 }
 /* 0.98 รูปที่กำลังดูกว้างเต็มจอแล้ว ภาพย่อ 640px จะเบลอ → หยุดนิ่งแล้วค่อยเปลี่ยนเป็นรูปเต็ม (ถอดรหัสเสร็จก่อนสลับ ไม่กะพริบ)
@@ -475,12 +479,18 @@ async function sharpen() {
   const big = new Image(); big.src = img.dataset.full; big.alt = img.alt; big.dataset.key = img.dataset.key; delete img.dataset.full;
   try { await big.decode(); if (img.isConnected) img.replaceWith(big); } catch {}
 }
-const refit = () => requestAnimationFrame(() => fitNotes());
+let fitRaf = 0;
+const refit = () => { fitRaf ||= requestAnimationFrame(() => {
+  fitRaf = 0;
+  if (document.getElementById('boot') && !isNoteMode()) return void setTimeout(refit, 400); // 0.99.87 หน้าเปิดยังบังอยู่ = ยังไม่มีใครเห็นโน้ต รอเข้าแอปก่อน
+  fitNotes();
+}); };
 addEventListener('resize', refit);
-document.fonts?.ready.then(refit);
+const fontsIn = () => { fits.clear(); refit(); }; // ฟอนต์เปลี่ยน = ขนาดที่จำไว้ใช้ไม่ได้
+document.fonts?.ready.then(fontsIn); document.fonts?.addEventListener?.('loadingdone', fontsIn);
 function renderStage() {
   const keep = freshJump && freshTask() ? fresh : isNoteMode() && pages.length ? pages[cur] : lastId(), prevPages = pages; freshJump = false; // นอกโหมดโน้ต = งานที่ดูล่าสุดในโหมดโน้ต (ไม่มี = งานอันดับ 1)
-  const rowX = new Map([...stage.querySelectorAll('.npage[data-id]')].map(pg => [pg.dataset.id, pg.querySelector('.nrow')?.scrollLeft || 0])); // โน้ตที่เลื่อนไว้ในแต่ละงาน
+  const rowX = new Map([...stage.querySelectorAll('.npage[data-id]')].map(pg => [pg.dataset.id, (r => r?.children.length > 1 ? r.scrollLeft : 0)(pg.querySelector('.nrow'))])); // ชิ้นเดียวเลื่อนไม่ได้ ไม่ต้องอ่าน (อ่าน = บังคับคำนวณหน้า) · โน้ตที่เลื่อนไว้ในแต่ละงาน
   pages = topWithFresh(ranked()).map(t => t.id);
   // งานนอกอันดับ (หรือเพิ่งทำเสร็จ) อยู่ตำแหน่งเดิมในชั้นโน้ต — ไม่กระโดดไปท้าย
   if (extra && task(extra) && !pages.includes(extra)) { const at = prevPages.indexOf(extra); at >= 0 ? pages.splice(at, 0, extra) : pages.push(extra); } else if (!task(extra)) extra = null;
@@ -511,7 +521,8 @@ function renderStage() {
 let landT = 0, flying = 0, arrived = 0; // flying = แอปกำลังพาเลื่อนไปหน้าที่เลือก (ถึงเวลานี้) · ผู้ใช้แตะ/ปัดเอง = 0 // arrived = เวลาที่เพิ่งมาถึงหน้าปัจจุบัน (กันวนกลับงานแรกเองจากแรงเลื่อนที่ยังค้าง)
 export function goPage(i, smooth = true) {
   cur = Math.max(0, Math.min(pages.length - 1, i)); arrived = performance.now(); flying = smooth ? arrived + 950 : 0;
-  stage.scrollTo({ top: cur * innerHeight, behavior: smooth ? 'smooth' : 'instant' });
+  const jump = () => stage.scrollTo({ top: cur * innerHeight, behavior: smooth ? 'smooth' : 'instant' });
+  if (document.documentElement.classList.contains('booting')) requestAnimationFrame(jump); else jump(); // 0.99.86 กำลังเปิดแอป = เลื่อนพร้อมเฟรมแรก ไม่บังคับคำนวณหน้ากลางคัน
   // เลื่อนแบบนุ่มบางทีหยุดก่อนถึงหน้า (scroll-snap/เครื่องช้า) → เช็กอีกครั้งแล้วพาไปให้ถึง
   clearTimeout(landT);
   if (smooth) landT = setTimeout(() => { const want = cur * innerHeight; if (isNoteMode() && Math.abs(stage.scrollTop - want) > 1) stage.scrollTo({ top: want, behavior: 'instant' }); }, 900); // ให้ตรงหน้าพอดี (เคยค้างเหลื่อม 2px)

@@ -5,10 +5,12 @@
 //   3) 0.64 มี esbuild (vercel.json installCommand ติดตั้งให้) → ย่อ JS ทุกไฟล์ + CSS จริง (ไฟล์ละไฟล์ ไม่รวมเป็นก้อน
 //      → service worker / import() ทีละหน้า ทำงานเหมือนเดิม) · ข้อความไทยคงเป็นตัวอักษร (charset utf8) ไม่กลายเป็น \uXXXX
 //      ไม่มี esbuild = ข้ามข้อนี้ (ได้ข้อ 1–2 ตามเดิม)
+//   4) 0.99.86 ตัดกฎของคลาสที่ไม่มีโค้ดไหนใช้แล้ว (scripts/css-purge.mjs)
 // ล้มตรงไหน build-site.sh ใช้ไฟล์เดิมต่อ (เว็บไม่พัง แค่ไม่ได้เร็วขึ้น)
 //   node scripts/optimize-app.mjs dist/app
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, mkdirSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
+import { liveClasses, purgeCss } from './css-purge.mjs';
 
 const APP = resolve(process.argv[2] || 'dist/app');
 
@@ -49,6 +51,7 @@ export function staticGraph(entry) {
   return [...seen].sort((a, b) => a[1] - b[1]).map(([f]) => f);
 }
 
+const htmlOf = app => readFileSync(join(app, 'index.html'), 'utf8');
 const walk = dir => readdirSync(dir).flatMap(n => { const f = join(dir, n); return statSync(f).isDirectory() ? walk(f) : [f]; });
 
 /** 0.64 ย่อ JS + CSS ด้วย esbuild ถ้ามี · คืนจำนวนไบต์ก่อน/หลัง หรือ null ถ้าไม่มี esbuild */
@@ -78,7 +81,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // กันพลาด: จำนวนวงเล็บปีกกาต้องเท่าเดิม
   const count = (s, ch) => s.split(ch).length - 1;
   if (count(before.replace(/\/\*[\s\S]*?\*\//g, ''), '{') !== count(after, '{')) throw new Error('css brace mismatch');
-  writeFileSync(cssFile, after);
+  // 4) กฎของหน้าตารุ่นเก่า
+  const live = liveClasses([htmlOf(APP), ...walk(join(APP, 'src')).filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8'))].join('\n'));
+  const lean = purgeCss(after, live), darkFile = join(APP, 'src/styles/dark.css');
+  if (count(lean, '{') !== count(lean, '}') || lean.length < after.length * .6) throw new Error('css purge looks wrong');
+  writeFileSync(cssFile, lean);
+  if (existsSync(darkFile)) writeFileSync(darkFile, purgeCss(readFileSync(darkFile, 'utf8'), live));
 
   const entry = join(APP, 'src/main.js');
   const files = staticGraph(entry).filter(f => f !== entry);
@@ -88,7 +96,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const tag = '  <script type="module" src="src/main.js"></script>';
   if (!html.includes(tag)) throw new Error('main.js tag not found');
   writeFileSync(htmlFile, html.replace(tag, `${tag}\n${links}`));
-  console.log(`optimize: css ${before.length} → ${after.length} bytes · modulepreload ${files.length} files`);
+  console.log(`optimize: css ${before.length} → ${after.length} → ${lean.length} bytes · modulepreload ${files.length} files`);
   // หลังบ้าน (/hub/): แผนที่บรรทัด + รุ่นที่อยู่บนเว็บ
   const maps = process.argv[3] ? resolve(process.argv[3]) : null, v = /SABAII_VERSION = '([\d.]+)'/.exec(readFileSync(entry, 'utf8'))?.[1];
   const m = await minifyAll(APP, maps);

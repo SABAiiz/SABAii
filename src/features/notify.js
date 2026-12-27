@@ -121,7 +121,8 @@ export async function disable() {
 
 /** เปิดแอป: ส่งข้อมูลเครื่องซ้ำ (endpoint อาจเปลี่ยน · เข้าบัญชีใหม่ในเครื่องเดิม) — เงียบ ๆ */
 export async function refreshPush() {
-  checkAuto().then(() => { app.refresh?.(); planAI(); });
+  const was = autoReady();
+  checkAuto().then(() => { if (autoReady() !== was) app.refresh?.(); planAI(); }); // 0.99.86 คำตอบเหมือนเดิม = ไม่วาดทั้งแอปซ้ำตอนเพิ่งเปิด
   if (!notifyOn() || !app.cloud?.user()) return;
   // แอปแท้: token ของ FCM เปลี่ยนได้ (ล้างข้อมูลแอป · Google หมุน) → ส่งของปัจจุบันซ้ำ · ไม่ขึ้นกล่องขอสิทธิ์
   if (isNative) { try { const t = await pushToken({ ask: false }); if (t) await saveNative(t); else ls.set(ON_KEY, null); } catch {} return; }
