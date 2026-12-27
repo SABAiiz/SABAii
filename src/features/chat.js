@@ -155,7 +155,7 @@ export function chatRow() {
   const room = ch.chans.filter(c => !c.card);
   const unread = room.reduce((a, c) => a + (c.unread || 0), 0), at = room.reduce((a, c) => a + (c.mention || 0), 0);
   const last = room.map(c => c.last && { ...c.last, chan: c.name }).filter(Boolean).sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
-  const line = last ? `${nameOf(last.by)}: ${last.body || (last.photo ? tr`ส่งรูป` : '')}` : tr`ยังไม่มีใครคุย · ทักเพื่อนเป็นคนแรก`;
+  const line = last ? `${nameOf(last.by)}: ${last.body || (last.photo ? tr`ส่งรูป` : '')}` : tr`ยังไม่มีใครคุย`;
   return h('button.ch-row' + (unread ? '.new' : ''), { id: 'ch-open', onclick: () => openChat(), 'aria-label': tr`แชทของห้อง${unread ? tr` · ยังไม่อ่าน ${unread}` : ''}${at ? tr` · มีคนแท็กคุณ ${at}` : ''}` },
     h('span.ch-ico', { html: BUBBLE }),
     h('span.ch-rt', h('b', tr`แชทของห้อง`, last ? h('small', '· ' + last.chan) : ''), h('small', line)),
@@ -285,7 +285,7 @@ async function wallSheet() {
       h('button.ch-sw.add', { type: 'button', onclick: own }, h('span', { 'aria-hidden': 'true', html: ic('img') }), pic ? tr`เปลี่ยนรูป` : tr`ใช้รูปของฉัน`));
   };
   await paint();
-  openModal({ title: tr`พื้นหลังแชท`, body: h('div', h('p.muted', tr`เปลี่ยนเฉพาะห้องนี้ ในเครื่องนี้ · คนอื่นไม่เห็น`), grid) });
+  openModal({ title: tr`พื้นหลังแชท`, body: h('div', h('p.muted', tr`เห็นแค่คุณ`), grid) });
 }
 const wallBtn = () => h('button.ch-wp', { type: 'button', id: 'ch-wall', 'aria-label': tr`เปลี่ยนพื้นหลังแชท`, onclick: wallSheet, html: ic('palette') });
 
@@ -388,12 +388,12 @@ function msgsView() {
     out.push(h('div.ch-intro' + (list.length ? '.top' : ''), h('span.ch-ihalo', ctx.logo('span.rlogo.ch-ilogo')), h('b', v.room.name), h('small', tr`${v.members.length} คน · หัวข้อ${trText(c.name)}`),
       h('span.ch-ifaces', { 'aria-hidden': 'true' }, v.members.slice(0, 5).map(m => ctx.face(m, 32, false))),
       ctx.profile ? h('button.ch-iprof', { type: 'button', onclick: () => ctx.profile() }, tr`ดูโปรไฟล์กลุ่ม`) : '',
-      list.length ? '' : h('p', postOf(c) !== 'all' ? tr`${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : tr`ยังไม่มีใครคุย · พิมพ์ทักเพื่อนเป็นคนแรกได้เลย`))); }
+      list.length ? '' : h('p', postOf(c) !== 'all' ? tr`${postLabel(postOf(c))}พิมพ์ได้` : tr`ยังไม่มีใครคุย`))); }
   const xc = cardNow();
   if (xc && !ch.more.get(ch.cur)) out.push(postHead(xc, list));
-  if (!list.length && xc) out.push(h('div.chx-none', h('b', tr`ยังไม่มีใครตอบ`), h('small', tr`ติดข้อไหน ถามใต้งานนี้ได้เลย · เพื่อนในห้องเห็นทุกคน`)));
+  if (!list.length && xc) out.push(h('div.chx-none', h('b', tr`ยังไม่มีใครตอบ`), h('small', tr`ติดข้อไหน ถามได้เลย`)));
   if (!list.length && !xc && !ctx.logo) out.push(h('div.ch-hello', h('span', { html: BUBBLE }), h('b', cardNow() ? tr`ยังไม่มีใครถามเรื่องงานนี้` : tr`ยังไม่มีใครคุยเรื่อง${trText(c.name)}`),
-    h('small', cardNow() ? tr`ติดตรงไหน แตะปุ่มด้านล่างถามเพื่อนได้เลย` : postOf(c) !== 'all' ? tr`${postLabel(postOf(c))}พิมพ์ที่นี่ · ทุกคนอ่านและกดอีโมจิได้` : tr`พิมพ์ทักเพื่อนเป็นคนแรกได้เลย`)));
+    !cardNow() && postOf(c) !== 'all' ? h('small', tr`${postLabel(postOf(c))}พิมพ์ได้`) : ''));
   const card = cardNow(), autoAt = card ? list.findLast(m => !m.deleted && ASK_RE.test(m.body || '')) : null;
   const last = list.findLast(m => !isBlocked(m.by)), seenAt = seenMap(list);
   let prev = null;
@@ -694,7 +694,7 @@ function composer(keep) {
   const c = curChan(), v = ctx.view();
   if (!c) return h('div.ch-compose.off');
   if (v.room.muted_until) return h('div.ch-compose.off', h('p', tr`ถูกปิดสิทธิ์โพสต์ชั่วคราว ยังอ่านและกดอีโมจิได้`));
-  if (!canPost(c)) return h('div.ch-compose.off', h('p', icon(POST[postOf(c)][0]), tr` หัวข้อนี้ให้${postLabel(postOf(c))}พิมพ์ · คุณอ่านและกดตอบได้`));
+  if (!canPost(c)) return h('div.ch-compose.off', h('p', icon(POST[postOf(c)][0]), tr` หัวข้อนี้ให้${postLabel(postOf(c))}พิมพ์`));
   const ta = keep || h('textarea', { id: 'ch-in', rows: 1, maxlength: 2000, enterkeyhint: 'send', 'aria-label': tr`พิมพ์ข้อความ` });
   const card = cardNow();
   ta.placeholder = ch.edit ? tr`แก้ข้อความ` : ch.ask ? tr`ข้อไหน ติดตรงไหน…` : card ? tr`ตอบกลับ…` : tr`ข้อความ…`;
@@ -714,8 +714,8 @@ function composer(keep) {
   };
   const sendBtn = h('button.ch-send', { id: 'ch-send', type: 'button', 'aria-label': ch.edit ? tr`บันทึก` : trc('send', 'ส่ง'), html: ch.edit ? ic('check') : SEND, onclick: () => send(ta) });
   sendBtn.disabled = !ta.value.trim() && !ch.shot;
-  const bar = ch.edit ? h('div.ch-bar', h('span', h('b', tr`กำลังแก้ข้อความ`), h('small', tr`กด Esc หรือ ✕ เพื่อยกเลิก`)), h('button', { 'aria-label': tr`ยกเลิกแก้ไข`, html: ic('close'), onclick: () => { ch.edit = null; ta.value = ''; delete ta.dataset.edit; draw(); } }))
-    : ch.ask ? h('div.ch-bar.ask', h('span', h('b', tr`กำลังถาม`), h('small', tr`เพื่อนจะเห็นเป็นคำถาม · ตอบแล้วเลือกคำตอบที่ใช้ได้`)), h('button', { 'aria-label': tr`ยกเลิกถาม`, html: ic('close'), onclick: () => { ch.ask = false; if (/^(ข้อ|Question)\s*$/.test(ta.value)) ta.value = ''; draw(); } }))
+  const bar = ch.edit ? h('div.ch-bar', h('span', h('b', tr`กำลังแก้ข้อความ`)), h('button', { 'aria-label': tr`ยกเลิกแก้ไข`, html: ic('close'), onclick: () => { ch.edit = null; ta.value = ''; delete ta.dataset.edit; draw(); } }))
+    : ch.ask ? h('div.ch-bar.ask', h('span', h('b', tr`กำลังถาม`)), h('button', { 'aria-label': tr`ยกเลิกถาม`, html: ic('close'), onclick: () => { ch.ask = false; if (/^(ข้อ|Question)\s*$/.test(ta.value)) ta.value = ''; draw(); } }))
     : ch.reply ? h('div.ch-bar', h('span', h('b', trc('to', 'ตอบ') + ' ', h('em', nameOf(ch.reply.by))), h('small', ch.reply.body || tr`รูป`)), h('button', { 'aria-label': tr`ยกเลิกตอบกลับ`, html: ic('close'), onclick: () => { ch.reply = null; draw(); } }))
     : '';
   const shot = ch.shot ? h('div.ch-shot', h('img', { src: ch.shot.url, alt: '' }), h('button', { 'aria-label': tr`เอารูปออก`, html: ic('close'), onclick: () => { ch.shot = null; draw(); } })) : '';
@@ -890,7 +890,7 @@ function chanEdit(c) {
   const head = ctx.myRole() === 'head', fixed = !head && who === 'head';
   const opts = Object.keys(POST).filter(k => head || k !== 'head');
   const tip = h('small.ch-whotip');
-  const tipOf = k => k === 'all' ? tr`ทุกคนในห้องพิมพ์ได้` : tr`${postLabel(k)}พิมพ์ได้ · คนอื่นอ่านและกดอีโมจิได้ (เหมาะกับหัวข้อประกาศ)`;
+  const tipOf = k => k === 'all' ? tr`ทุกคนในห้องพิมพ์ได้` : tr`${postLabel(k)}พิมพ์ได้ · คนอื่นอ่านได้`;
   const seg = h('div.ch-who', { role: 'radiogroup', 'aria-label': tr`ใครพิมพ์ในหัวข้อนี้ได้` }, opts.map(k => h('button', { type: 'button', role: 'radio', 'data-who': k, 'aria-checked': String(k === who), disabled: fixed,
     onclick: e => { who = k; seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b === e.currentTarget))); tip.textContent = tipOf(k); } },
     h('span', { html: ic(POST[k][0]) }), postLabel(k))));

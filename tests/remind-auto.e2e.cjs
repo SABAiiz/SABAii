@@ -82,7 +82,7 @@ const SEED = [
     await A.open(sheet7);
     check('การบ้านปกติ = คืนก่อนส่งครั้งเดียว', (await page.locator('.tr-auto li').allTextContents()).join() === 'พรุ่งนี้ 19:00คืนก่อนส่ง', (await page.locator('.tr-auto li').allTextContents()).join());
     await page.fill('#tr-text', 'พรุ่งนี้ 2 ทุ่ม'); await page.click('#tr-set'); await wait(500);
-    check('ตั้งเองคืนเดียวกัน → บอกว่าอัตโนมัติจะเงียบให้', /เงียบให้/.test(await A.text('#tr-note')), await A.text('#tr-note')); await A.shot('2-clash');
+    check('ตั้งเองคืนเดียวกัน → บอกว่าอัตโนมัติจะเงียบให้', /ไม่เด้งซ้ำ/.test(await A.text('#tr-note')), await A.text('#tr-note')); await A.shot('2-clash');
     await page.click('#tr-done'); await wait(350); await page.click('#note-clock'); await wait(400);
     check('เปิดดูอีกครั้ง: อัตโนมัติบอกว่าใช้เวลาที่ตั้งเอง · เวลาที่ตั้งเองอยู่ครบ', /ใช้เวลาที่ตั้งเองแทน/.test(await A.text('.tr-auto')) && /พรุ่งนี้ 20:00/.test(await A.text('.tr-cur')), await A.text('.tr-auto')); await A.shot('3-manual-wins');
     await A.close();

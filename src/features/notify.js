@@ -151,7 +151,7 @@ export function askNotify({ title = '', ids = [] } = {}) {
     h('div.pa-box',
       h('div.pa-ic', { html: BELL }),
       h('h2', { id: 'pa-t' }, ids.length > 1 ? tr`เตือนก่อนส่ง ${ids.length} งานนี้ไหม?` : name ? tr`เตือนก่อนส่ง "${name}" ไหม?` : tr`เตือนก่อนถึงวันส่งไหม?`),
-      h('p', tr`SABAii จะเตือนคืนก่อนส่งให้ แม้ปิดแอปอยู่ เปลี่ยนเวลาได้ที่ปุ่มเตือนในหน้างาน`),
+      h('p', tr`เตือนคืนก่อนส่ง แม้ปิดแอปอยู่`),
       h('div.pa-acts',
         h('button.btn.ghost', { type: 'button', id: 'pa-no', onclick: () => { close(); toast(tr`เปิดทีหลังได้ที่ หน้าฉัน › ตั้งค่า › การแจ้งเตือน`); } }, tr`ไว้ทีหลัง`),
         h('button.btn.primary.pa-yes', { type: 'button', id: 'pa-yes', onclick: async () => {
@@ -194,12 +194,11 @@ export function notifyModal() {
     } }, tr`ลองส่ง`);
 
     put(body,
-      h('div.nt-row', h('div.nt-txt', h('b', tr`แจ้งเตือนงาน`), h('span', on ? tr`เปิดอยู่ · เด้งแม้ปิดแอป` : tr`ปิดอยู่`)), sw),
+      h('div.nt-row', h('div.nt-txt', h('b', tr`แจ้งเตือนงาน`)), sw),
       st === 'ios-install' ? iosHelp()
         : st !== 'ok' ? h('p.nwarn', MSG[isNative && st === 'denied' ? 'native-denied' : st])
         : !signed ? h('p.nwarn', MSG.signedOut) : '',
       on && autoReady() ? autoRow(err, paint) : '',
-      h('p.muted.rm-note', tr`ตั้งเวลาเตือนแต่ละงานได้ที่ปุ่ม "แจ้งเตือน" ในหน้าโน้ตงาน`),
       err,
       on ? test : '');
   };
@@ -216,9 +215,8 @@ function autoRow(err, paint) {
     paint();
   } });
   return h('div.nt-auto',
-    h('div.nt-row', h('div.nt-txt', h('b', tr`เตือนอัตโนมัติ`), h('span', on ? tr`เลือกเวลาให้เอง วันละไม่เกิน 2 ครั้ง` : tr`ปิดอยู่ เตือนเฉพาะเวลาที่ตั้งเอง`)), sw),
-    next.length ? h('ol.nt-next', { 'aria-label': tr`รอบต่อไป` }, next.map(s => h('li', h('b', whenLabel(s.at)), h('span', s.tasks.map(t => t.title).join(', '))))) : '',
-    on ? h('p.nt-ai', tr`AI อ่านงานที่จดไว้ เพื่อดูว่าอันไหนต้องเริ่มก่อน`) : '');
+    h('div.nt-row', h('div.nt-txt', h('b', tr`เตือนอัตโนมัติ`), h('span', on ? tr`AI ช่วยเลือกเวลาจากงานที่จดไว้` : tr`เตือนเฉพาะเวลาที่ตั้งเอง`)), sw),
+    next.length ? h('ol.nt-next', { 'aria-label': tr`รอบต่อไป` }, next.map(s => h('li', h('b', whenLabel(s.at)), h('span', s.tasks.map(t => t.title).join(', '))))) : '');
 }
 
 function iosHelp() {
@@ -331,7 +329,7 @@ export function taskRemindModal(t) {
     if (now.due_date && toYMD(at) + (now.due_time ? toHM(at) : '') > now.due_date + (now.due_time || '')) return tr`เวลานี้เลยกำหนดของงานแล้วนะ`;
     const near = S().tasks.find(x => x.id !== t.id && isOpen(x) && Math.abs((taskRemindAt(x) || 0) - at) < 10 * 60e3);
     if (near) return tr`ใกล้กับที่ตั้งเตือน "${near.title.length > 22 ? near.title.slice(0, 21) + '…' : near.title}" ไว้ ${hm(taskRemindAt(near))}`;
-    return autoOn() && autoPlan().muted.some(m => m.id === t.id) ? tr`รอบอัตโนมัติที่ใกล้กันจะเงียบให้ ไม่เด้งซ้ำ` : '';
+    return autoOn() && autoPlan().muted.some(m => m.id === t.id) ? tr`อัตโนมัติจะไม่เด้งซ้ำ` : '';
   }
   function listen() {
     if (!speechSupported()) { say(tr`เครื่องนี้พูดสั่งไม่ได้ · พิมพ์หรือแตะตัวอย่างได้เลย`); return; }
@@ -360,7 +358,7 @@ export function taskRemindModal(t) {
         body.querySelector('.tr-kinds')?.replaceWith(kinds()); body.querySelector('.tr-auto')?.replaceWith(auto());
       } }, v)));
   /** 0.99.73 ส่วนที่ 1: อัตโนมัติ — บอกเวลาจริงที่จะเด้งและเหตุผล · สวิตช์ = เฉพาะงานนี้ */
-  const WHY = { early: i => (i.step ? tr`ล่วงหน้า ${i.days} วัน · ${i.step}` : tr`ล่วงหน้า ${i.days} วัน`), morning: () => tr`เช้าวันนั้น ก่อนออกจากบ้าน`, today: () => tr`ก่อนถึงเวลา`,
+  const WHY = { early: i => (i.step ? tr`ล่วงหน้า ${i.days} วัน · ${i.step}` : tr`ล่วงหน้า ${i.days} วัน`), morning: () => tr`เช้าวันนั้น`, today: () => tr`ก่อนถึงเวลา`,
     eve: () => (t.type === 'exam' ? tr`คืนก่อนสอบ` : t.type === 'activity' || t.type === 'reminder' ? tr`คืนก่อนหน้า` : tr`คืนก่อนส่ง`) };
   function auto() {
     const on = autoOn() && !t.remind_off, { times, muted } = on ? autoTimes(t) : { times: [], muted: false }, list = times.filter(i => WHY[i.why]).slice(0, 3);
@@ -375,7 +373,7 @@ export function taskRemindModal(t) {
     return h('section.tr-auto', { 'aria-label': tr`เตือนอัตโนมัติ` },
       h('div.tr-ah', h('h3', tr`เตือนอัตโนมัติ`), sw),
       list.length ? h('ol', list.map(i => h('li', h('b', whenLabel(i.at)), h('span', WHY[i.why](i), i.moved ? tr` · หลบเวลาที่ตั้งเอง` : ''))))
-        : h('p', !on ? tr`งานนี้เตือนเฉพาะเวลาที่ตั้งเอง` : !t.due_date ? tr`ใส่วันส่งก่อน แล้วจะเลือกเวลาเตือนให้` : muted ? tr`ใช้เวลาที่ตั้งเองแทน จะได้ไม่เด้งซ้ำ` : tr`ไม่มีรอบเตือนเหลือแล้ว`));
+        : h('p', !on ? tr`เตือนเฉพาะเวลาที่ตั้งเอง` : !t.due_date ? tr`ใส่วันส่งก่อน` : muted ? tr`ใช้เวลาที่ตั้งเองแทน` : tr`ไม่มีรอบเตือนเหลือแล้ว`));
   }
   function paint() {
     const cur = taskRemindAt(t), two = autoReady();

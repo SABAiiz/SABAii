@@ -110,14 +110,14 @@ export function profileView(root, arg = '') {
     if (!pf.saved) loadSaved();
     grid = !pf.saved ? skeleton(tr`กำลังเปิดโน้ตที่เก็บไว้`, gridBones(6)) : pf.saved.length
       ? h('div.pf-grid', pf.saved.map((n, i) => tile(n, n.owner.id, e => openFeed(pf.saved.map(x => postOf(x, x.owner)), i, e.currentTarget, tr`เก็บไว้`))))
-      : h('div.pf-empty', h('b', tr`ยังไม่ได้เก็บโน้ตของใคร`), h('small', tr`เปิดโปรไฟล์เพื่อน แตะโน้ตที่แชร์ แล้วกด "เก็บไว้"`));
+      : h('div.pf-empty', h('b', tr`ยังไม่ได้เก็บโน้ตของใคร`), h('small', tr`กด "เก็บไว้" ที่โน้ตของเพื่อน`));
   } else if (me) {
     grid = local.length ? h('div.pf-grid', local.map(({ a, t }, i) => tile({ kind: a.kind, body: a.text, url: a.kind === 'image' ? urlOf(a, true) : '', title: t.title }, '', e => openFeed(local.map(x => myPost(x, c)), i, e.currentTarget, tr`โน้ต`), { shared: sharedIds.has(a.id) })))
-      : h('div.pf-empty', h('b', tr`ยังไม่มีโน้ต`), h('small', tr`ถ่ายรูปกระดานหรือพิมพ์โน้ตในงาน แล้วจะมาอยู่ตรงนี้`));
+      : h('div.pf-empty', h('b', tr`ยังไม่มีโน้ต`), h('small', tr`รูปและโน้ตในงานจะอยู่ตรงนี้`));
   } else if (c.blocked) {
-    grid = h('div.pf-empty', h('span.pf-lock', { html: ic('block') }), h('b', tr`คุณบล็อก ` + c.name + tr` อยู่`), h('small', tr`ไม่เห็นข้อความแชทและโน้ตของกันและกัน เลิกบล็อกได้ที่ปุ่มด้านบน`));
+    grid = h('div.pf-empty', h('span.pf-lock', { html: ic('block') }), h('b', tr`คุณบล็อก ` + c.name + tr` อยู่`), h('small', tr`ไม่เห็นแชทและโน้ตของกันและกัน`));
   } else if (!c.can_view) {
-    grid = h('div.pf-empty', h('span.pf-lock', { html: ic('lock') }), h('b', tr`โน้ตของ ` + c.name + tr` เห็นได้เฉพาะเพื่อน`), h('small', tr`เป็นเพื่อนกัน หรืออยู่ห้องเดียวกัน ถึงจะเห็นโน้ตที่แชร์`));
+    grid = h('div.pf-empty', h('span.pf-lock', { html: ic('lock') }), h('b', tr`โน้ตของ ` + c.name + tr` เห็นได้เฉพาะเพื่อน`), h('small', tr`หรือคนที่อยู่ห้องเดียวกัน`));
   } else {
     grid = c.notes.length ? h('div.pf-grid', c.notes.map((n, i) => tile(n, c.id, e => openFeed(c.notes.map(x => postOf(x, c)), i, e.currentTarget, tr`โน้ตของ ` + c.name))))
       : h('div.pf-empty', h('b', c.name + tr` ยังไม่ได้แชร์โน้ต`), h('small', tr`โน้ตที่แชร์ลงโปรไฟล์จะขึ้นที่นี่`));
@@ -141,7 +141,6 @@ export function profileView(root, arg = '') {
     h('div.pf-tabs' + (me ? '.two' : '') + (swapping ? '.slide' : ''), { role: 'tablist', style: { '--ti': tabIdx(pf.tab), '--tf': tabIdx(pf.tabFrom) } }, (me ? [['notes', trc('many', 'โน้ต')], ['saved', tr`เก็บไว้`]] : [['notes', tr`โน้ตที่แชร์`]]).map(([t, l]) =>
       h('button', { role: 'tab', 'aria-selected': String(pf.tab === t || !me), onclick: () => { if (pf.tab !== t) switchTab(t); } }, l))),
     me && pf.tab === 'notes' && local.length ? h('p.pf-hint', tr`เพื่อนและคนในห้องเห็นเฉพาะชิ้นที่คุณแชร์`) : '',
-    !me && !c.blocked && c.can_view && c.notes.length ? h('p.pf-hint', tr`ชิ้นที่กด "เก็บไว้" จะไปอยู่ในแท็บเก็บไว้ของคุณ`) : '',
     h('div.pf-pane' + (swapping ? '.pf-swap' + (tabIdx(pf.tab) > tabIdx(pf.tabFrom) ? '.fwd' : '.back') : ''), me ? swipeTabs() : {}, grid));
 }
 const tabIdx = t => t === 'saved' ? 1 : 0;
@@ -296,7 +295,7 @@ export async function friendsSheet() {
       m.incoming.length ? [h('p.rm-grp', tr`คำขอเป็นเพื่อน · ${m.incoming.length}`), as('incoming', m.incoming)] : '',
       near.length ? [h('p.rm-grp', tr`อยู่ห้องเดียวกับคุณ`), as('none', near)] : '',
       h('p.rm-grp', tr`เพื่อน · ${m.friends.length}`),
-      m.friends.length ? as('friend', m.friends) : h('p.muted', tr`ยังไม่มีเพื่อน ค้น @ชื่อ ด้านบน หรือแอดคนในห้องได้เลย`),
+      m.friends.length ? as('friend', m.friends) : h('p.muted', tr`ยังไม่มีเพื่อน`),
       m.sent.length ? [h('p.rm-grp', tr`ขอแล้ว · รออีกฝ่ายยอมรับ ${m.sent.length}`), as('sent', m.sent)] : '');
   };
   const q = h('input.field', { id: 'pf-q', type: 'search', placeholder: tr`ค้น @ชื่อผู้ใช้ของเพื่อน`, 'aria-label': tr`ค้นชื่อผู้ใช้`, autocomplete: 'off', autocapitalize: 'none',
@@ -308,7 +307,7 @@ export async function friendsSheet() {
       }, 300); } });
   const link = c?.username ? new URL('/app/#/profile/@' + c.username, location.origin).href : '';
   openModal({ title: trc('many', 'เพื่อน'), body: h('div.pf-friends',
-    c?.username ? h('div.pf-mycard', face(c, 56, true), h('span', h('b', '@' + c.username), h('small', tr`ส่งชื่อนี้ให้เพื่อน แล้วให้เพื่อนกดแอด`)),
+    c?.username ? h('div.pf-mycard', face(c, 56, true), h('span', h('b', '@' + c.username), h('small', tr`ส่งให้เพื่อนแอดคุณ`)),
       h('a.pbtn.p', { href: 'https://line.me/R/share?text=' + encodeURIComponent(tr`แอดเป็นเพื่อนใน SABAii นะ @${c.username}\n${link}`), target: '_blank', rel: 'noopener' }, tr`ส่ง LINE`))
       : h('button.pf-nudge', { onclick: () => { closeModal(); setTimeout(editSheet, 320); } }, h('span', { html: ic('at') }), h('span', h('b', tr`ตั้ง @ชื่อผู้ใช้ก่อน`), h('small', tr`เพื่อนจะค้นเจอคุณ`)), h('i', { html: ic('right') })),
     q, found, list) });

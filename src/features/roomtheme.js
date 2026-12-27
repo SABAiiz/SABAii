@@ -213,7 +213,7 @@ export function qrSheet(room, deps) {
   card.append(h('div.qr-top', topLogo, h('h2.qr-name', room.name), h('p.qr-sub', tr`${KIND_NAME[room.kind] || tr`ห้องเรียน`} · ${deps.members} คน`)),
     h('div.qr-card', art),
     h('div.qr-code', { 'aria-label': tr`รหัสห้อง ` + room.code.split('').join(' ') }, room.code.split('').map(ch => h('span', ch))),
-    h('small.qr-hint', tr`เปิดกล้องมือถือสแกน หรือใส่รหัสในแท็บห้อง`));
+    h('small.qr-hint', tr`สแกน หรือใส่รหัส`));
   let box = null;
   drawArt(); paintLogo();
   if (t.photo && !deps.plain) { const u = deps.photoUrl(t.photo); if (u) setPhoto(u); else deps.warm(t.photo).then(() => setPhoto(deps.photoUrl(t.photo))); }
