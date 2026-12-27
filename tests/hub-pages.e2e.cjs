@@ -1,7 +1,7 @@
 // หลังบ้านรอบสอง: หน้าผู้ใช้ · การใช้งาน · ระบบ ในเบราว์เซอร์จริง ต่อกับ Postgres จริงในเครื่อง — ไม่ต่อเน็ต ไม่แตะฐานข้อมูลจริง
 //   node tests/hub-pages.e2e.cjs [โฟลเดอร์เก็บภาพ]     SITE=dist = ทดสอบตัวที่ย่อแล้ว · ไม่มี Postgres = ข้าม
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
-const ROOT = process.env.SITE || path.join(__dirname, '..'), SHOTS = process.argv[2], BASE = 'https://sabaii.test/hub/', NEW = /^hub_(people|person|person_find|person_email|usage|system|totals|rooms)$/;
+const ROOT = process.env.SITE || path.join(__dirname, '..'), SHOTS = process.argv[2], BASE = 'https://sabaii.test/hub/', NEW = /^hub_(people|person|person_find|person_email|usage|system|totals|rooms|active)$/;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json' };
 const CSP = JSON.parse(fs.readFileSync(path.join(__dirname, '../vercel.json'), 'utf8')).headers.find(h => h.source.startsWith('/hub/')).headers.find(h => h.key === 'Content-Security-Policy').value;
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, lit = v => (v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
@@ -34,13 +34,15 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     // ---- ผู้ใช้
     p = await open('#/people'); check('หน้าผู้ใช้: หัวข้อบอกคนใหม่ 7 วัน', await see(p, 'สมัครแล้วใช้ต่อไหม') && /^7 วันนี้มีคนใหม่ \d+ คน/.test(await h1(p)), await h1(p));
     let t = await text(p); check('ผู้ใช้: ไม่มีค่าหลุด ไม่มีอีเมล', !junk(t) && !/@school\.test/.test(t)); check('ผู้ใช้: ตารางรายสัปดาห์ 8 แถว สัปดาห์นี้ยังนับอยู่', await p.locator('.coh tbody tr').count() === 8 && /ยังนับอยู่/.test(await p.locator('.coh tbody tr').first().innerText())); await shot(p, 'people');
+    const on = +db.psql("select count(*) from public.profiles where last_seen_at >= private.day0((now() at time zone 'Asia/Bangkok')::date)"); check('ผู้ใช้: รายชื่อคนใช้วันนี้ 10 คนแรก จำนวนตรง', await see(p, `วันนี้มีคนใช้ ${on} คน`) && await p.locator('.active .todo').count() === Math.min(10, on), on);
+    if (on > 10) { await p.locator('.active .key button').click(); await p.waitForTimeout(200); check('ผู้ใช้: กดดูทั้งหมด = ครบ', await p.locator('.active .todo').count() === Math.min(200, on)); }
     const f0 = J('find'); await p.fill('#q', 'x'); await p.press('#q', 'Enter'); check('ค้นสั้นเกิน = บอก ไม่จด', await see(p, 'พิมพ์อย่างน้อย 2 ตัวอักษร') && J('find') === f0);
     await p.fill('#q', 'ไม่มีคนนี้แน่'); await tap(p, 'ค้นหา'); check('ไม่เจอ = บอกวิธีค้น', await see(p, 'ไม่เจอ "ไม่มีคนนี้แน่"'));
-    await p.fill('#q', 'kid50@'); await tap(p, 'ค้นหา'); await p.locator('.found .todo').first().waitFor(); check('ค้นด้วยต้นอีเมลเจอคนเดียว อีเมลปิดบางส่วน', await p.locator('.found .todo').count() === 1 && /ki•••@school\.test/.test(await p.locator('.found').innerText()));
+    await p.fill('#q', 'kid50@'); await tap(p, 'ค้นหา'); await p.locator('.found:not(.active) .todo').first().waitFor(); check('ค้นด้วยต้นอีเมลเจอคนเดียว อีเมลปิดบางส่วน', await p.locator('.found:not(.active) .todo').count() === 1 && /ki•••@school\.test/.test(await p.locator('.found:not(.active)').innerText()));
     check('ค้นแล้วถูกจด และขึ้นในประวัติ', J('find') === f0 + 2 && await see(p, /ค้นหา ki•••@/)); check('คำที่พิมพ์ยังอยู่ และเคอร์เซอร์ไม่หาย', await p.inputValue('#q') === 'kid50@'); await shot(p, 'find');
 
     // ---- บัญชีเดียว
-    await tap(p, 'เปิดดู'); check('เปิดบัญชี: บอกสิ่งที่น่าจะเกี่ยว', await see(p, 'บัญชีนี้') && /น่าจะเกี่ยว/.test(await p.locator('.lead h2').first().innerText())); t = await text(p); check('บัญชี: AI ครบโควตาวันนี้ และไม่มีเครื่องรับแจ้งเตือน', /ใช้ครบ 40 ครั้ง/.test(t) && /ไม่มีเครื่องไหนเปิดรับแจ้งเตือน/.test(t) && !junk(t), t.slice(0, 400));
+    await p.locator('.found:not(.active)').getByRole('button', { name: 'เปิดดู' }).click(); check('เปิดบัญชี: บอกสิ่งที่น่าจะเกี่ยว', await see(p, 'บัญชีนี้') && /น่าจะเกี่ยว/.test(await p.locator('.lead h2').first().innerText())); t = await text(p); check('บัญชี: AI ครบโควตาวันนี้ และไม่มีเครื่องรับแจ้งเตือน', /ใช้ครบ 40 ครั้ง/.test(t) && /ไม่มีเครื่องไหนเปิดรับแจ้งเตือน/.test(t) && !junk(t), t.slice(0, 400));
     check('บัญชี: ไม่มีเลข 0 หลุดมาลอย ๆ', await stray(p) === '', await stray(p)); check('เปิดดูถูกจด ยังไม่เห็นอีเมลเต็ม', J('open') === 1 && !/kid50@/.test(t)); await shot(p, 'person'); await tap(p, 'ดูอีเมลเต็ม'); check('กดดูอีเมลเต็ม = เห็นและถูกจด', await see(p, 'kid50@school.test') && J('email') === 1);
     await tap(p, 'คัดลอกให้ Claude'); const clip = await p.evaluate(() => navigator.clipboard.readText()); check('คัดลอกให้ Claude: ไม่มีชื่อ อีเมล หรือรหัสบัญชี', /AI: วันนี้ใช้ครบ/.test(clip) && !/@school|00000000|น้ำฝน|ภูผา|ใบเฟิร์น|ต้นกล้า|มะปราง|ปาล์ม/.test(clip), clip);
     await p.getByRole('link', { name: 'กลับไปหน้าผู้ใช้' }).click(); await see(p, 'สมัครแล้วใช้ต่อไหม'); await p.goto(BASE + '#/people/' + id(1051)); check('เปิดบัญชีอื่น: อีเมลเต็มของคนก่อนไม่ค้าง', await see(p, 'บัญชีนี้') && !/kid5\d@/.test(await text(p)));
