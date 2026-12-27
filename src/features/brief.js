@@ -2,7 +2,7 @@
 //   ไฟล์แนบมีแค่ชื่อกับลิงก์ (แอปไม่ขอสิทธิ์อ่าน Drive) → ภาพตัวอย่างโหลดตรงจาก Google ในเครื่องของนักเรียน
 //   ไฟล์ที่ครูไม่ได้เปิดให้ทุกคนที่มีลิงก์อาจโหลดภาพไม่ได้ = โชว์ไอคอนชนิดไฟล์แทน แตะแล้วเปิดต้นฉบับได้เสมอ · ไม่โหลดรูปจากเว็บอื่นนอกจาก Drive กับ YouTube
 //   task.cover: ไม่มี = เลือกให้เอง (รูปของฉัน → ไฟล์แนบที่มีภาพ → การ์ดชื่องาน) · 'none' = การ์ดชื่องาน · 'n:<id โน้ตรูป>' · 'f:<ลิงก์ไฟล์แนบ>'
-import { highlight } from '../domain/highlight.js';
+import { highlight, inkOf } from '../domain/highlight.js';
 import { tr } from '../i18n.js';
 import { h, ic, toast, openModal, closeModal } from '../ui/kit.js';
 import { app, subj, task, notesOf, urlOf } from './shared.js';
@@ -124,7 +124,7 @@ export function longText(id, text, label, color = '#0A6CF1') {
   paint();
   const fit = () => { if (p.isConnected && p.clientHeight) more.hidden = !wide.has(id) && p.scrollHeight <= p.clientHeight + 4; };
   if (globalThis.ResizeObserver) new ResizeObserver(fit).observe(p); else requestAnimationFrame(fit);
-  return h('section.br-say', { style: { '--nc': color } }, h('h2', label), p, more);
+  return h('section.br-say', { style: { '--nc': inkOf(color) } }, h('h2', label), p, more);
 }
 /** ไฟล์แนบเป็นการ์ดมีภาพ แบบเดียวกับใน Classroom */
 export function fileCards(t) {

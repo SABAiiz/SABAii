@@ -3808,7 +3808,7 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 .gc-top { background: #2F3338; color: #6FDBA2; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .gc-top .gc-badge { border-color: #16191E; } .gc-h button { color: #6FDBA2; }
 body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-1 { background: #F1F2F4; color: #1D2025; box-shadow: none; } body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-2 { background: var(--pen); color: #F1F2F4; }
 /* 0.99.82 หน้าโน้ตที่ยังไม่มีโน้ต: กระดาษเข้มอมสีวิชา หมึกไฮไลต์เข้มพอให้ตัวหนังสือขาวอ่านออก */
-.ncard { --paper: color-mix(in oklab, var(--nc) 13%, #1D2025); --pen: color-mix(in oklab, var(--nc) 52%, #1D2025); --on: #F1F2F4; background: var(--paper); color: var(--on); } .nc-play { background: #FFFFFF; color: #273B70; } .ncard.art .nc-more { background: #273B70; color: #FFFFFF; } .ncard:not(.art) .nc-more { background: none; color: var(--on); }
+.ncard { --paper: color-mix(in oklab, var(--nc) 13%, #1D2025); --pen: color-mix(in oklab, var(--nc) 45%, #1D2025); --on: #F1F2F4; background: var(--paper); color: var(--on); } .nc-play { background: #FFFFFF; color: #273B70; } .ncard.art .nc-more { background: #273B70; color: #FFFFFF; } .ncard:not(.art) .nc-more { background: none; color: var(--on); }
 .nc-file { background: #31353A; color: #F1F2F4; } .nc-file i { background: color-mix(in srgb, var(--c) 26%, #31353A); color: color-mix(in srgb, var(--c) 60%, #FFFFFF); } .nc-file small { color: #AEB0B2; }
 .br-say { --pen: color-mix(in oklab, var(--nc) 46%, #1D2025); }
 

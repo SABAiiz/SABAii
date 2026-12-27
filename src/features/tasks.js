@@ -1,6 +1,7 @@
 // หน้า "คลัง" (0.47) — แทนหน้า "งาน" เดิม · บอร์ด 2 คอลัมน์แบบ Pinterest ของ "งาน" ทุกชิ้น (รูปโน้ตจริงเป็นหน้าการ์ด)
 // เจ้าของ: "กลัวไม่รู้ว่าส่งหรือยัง · เอาอันที่ยังไม่ส่งขึ้นก่อน · ให้วันส่งอยู่ด้านบน" → ยังไม่ส่งเรียงใกล้สุดก่อน แบ่งหมวด เลยกำหนด/วันนี้/พรุ่งนี้… · ส่งแล้วอยู่ท้าย (จางลง + ✓) · ติ๊กส่งได้จากมุมการ์ดเลย
 // หน้าวิชา (subjectView) ยังอยู่ท้ายไฟล์เหมือนเดิม
+import { tidyLinks } from '../domain/highlight.js';
 import { tr, trc, low, isEn } from '../i18n.js';
 import { h, ic, emptyCard, badge, put, toast, nameOf, subjIcon, NONE, openModal, closeModal, odo, subjText } from '../ui/kit.js';
 import { openNoteEditor } from './noteedit.js';
@@ -115,7 +116,7 @@ export const titleFs = title => {
   return LADDER[Math.max(byLen, word >= 8 ? 3 : word >= 6 ? 2 : 0)];
 };
 const previewOf = (x, notes) => {
-  const tx = notes.find(n => n.kind === 'text' && n.text?.trim())?.text || x.description || '';
+  const tx = notes.find(n => n.kind === 'text' && n.text?.trim())?.text || tidyLinks(x.description || '');
   const lines = tx.trim().split(/\n+/).map(l => l.trim()).filter(Boolean);
   const list = lines.length >= 2 && lines.slice(0, 3).every(l => l.length <= 28);
   return { text: list ? lines.slice(0, 3).join('\n') : lines.join(' ').slice(0, 140), list, n: list ? Math.min(3, lines.length) : Math.min(3, Math.ceil(lines.join(' ').length / 22)) };
@@ -379,7 +380,7 @@ function hubTop(all) {
   const rows = [];
   const cell = x => {
     const img = taskCover(x), open = () => openTask(x.id);
-    const note = [x.description, ...notesOf(x.id).filter(n => n.kind === 'text').map(n => n.text)].map(v => String(v || '').trim()).filter(Boolean).join('\n');
+    const note = [tidyLinks(x.description || ''), ...notesOf(x.id).filter(n => n.kind === 'text').map(n => n.text)].map(v => String(v || '').trim()).filter(Boolean).join('\n');
     // 0.88 การ์ดข้อความ = ชื่อ + เนื้อโน้ต (เดิมเห็นแค่ชื่อ) · ยังไม่มีโน้ต = แตะแล้วเขียนได้เลย
     const text = () => h('button.hb-cell.t' + (note ? '.nt' : '.wr') + (titleFs(x.title) === 's' ? '.sm' : ''), { type: 'button', onclick: note || img ? open : () => openNoteEditor(x.id), 'aria-label': note ? `${x.title} · ${note.slice(0, 80)}` : tr`เขียนโน้ต ${x.title}` }, h('span', x.title), note ? h('p', note) : h('em', { html: ic('edit') + (notesOf(x.id).some(n => n.kind === 'page') ? tr`ดูลายมือ` : trc('card', 'เขียนโน้ต')) }));
     return img ? cellPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': x.title }), [img.src, img.full], text) : text();
