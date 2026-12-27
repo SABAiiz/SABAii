@@ -75,16 +75,17 @@ export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed
   /** รายชื่อห้องทั้งหมด (hub_rooms · migration 0040) · ใช้ล่าสุด = มีคนโพสต์งานหรือแชท */
   function roomList() {
     const d = S.pg.rooms, err = S.pgErr.rooms, now = d && Date.parse(d.now);
-    return [h('h2', d ? `ห้องทั้งหมด ${fmt(d.total)} ห้อง` : 'ห้องทั้งหมด'), !d ? (err === 'missing' ? h('div.sheet.empty', h('b', 'รายชื่อห้องยังไม่พร้อม'), 'ต้องรันไฟล์ 20261227_0040_hub_rooms.sql ใน Supabase ก่อน', h('div', { style: 'margin-top:14px' }, btn('ลองอีกครั้ง', refresh))) : err ? failed(err, refresh) : h('div.sheet.empty', 'กำลังโหลดรายชื่อห้อง'))
+    return [h('h2', d ? `ห้องทั้งหมด ${fmt(d.total)} ห้อง` : 'ห้องทั้งหมด'), d?.alone > 0 && h('p.dim.need', { style: 'margin:0 0 10px' }, `${fmt(d.alone)} ห้องมีสมาชิกคนเดียว ยังไม่มีเพื่อนเข้า`), !d ? (err === 'missing' ? h('div.sheet.empty', h('b', 'รายชื่อห้องยังไม่พร้อม'), 'ต้องรันไฟล์ 20261227_0040_hub_rooms.sql ใน Supabase ก่อน', h('div', { style: 'margin-top:14px' }, btn('ลองอีกครั้ง', refresh))) : err ? failed(err, refresh) : h('div.sheet.empty', 'กำลังโหลดรายชื่อห้อง'))
       : !d.rows.length ? h('div.sheet.empty', h('b', 'ยังไม่มีห้อง'), 'ห้องที่ผู้ใช้สร้างจะขึ้นตรงนี้')
         : h('div.sheet', h('table.jobs.rooms', h('thead', h('tr', ['ห้อง', 'หัวห้อง', 'สมาชิก', 'งานในห้อง', 'ใช้ล่าสุด', 'สร้างเมื่อ'].map(x => h('th', x)))), h('tbody', d.rows.map(r => h('tr', h('th', r.name, h('span.dim', KINDS[r.kind] || r.kind)),
           h('td', { 'data-v': 'หัวห้อง' }, r.head || 'ไม่มีชื่อ'), h('td', { 'data-v': 'สมาชิก' }, `${fmt(r.members)} คน`), h('td', { 'data-v': 'งานในห้อง' }, `${fmt(r.cards)} งาน`), h('td', { 'data-v': 'ใช้ล่าสุด' }, r.at ? when(r.at, now) : 'ยังไม่มีใครโพสต์'), h('td', { 'data-v': 'สร้างเมื่อ' }, when(r.created, now)))))),
         d.total > d.rows.length && h('div.key', `แสดง ${fmt(d.rows.length)} ห้องที่ใช้ล่าสุด`))];
   }
+  const classroomCard = () => { const d = S.pg.rooms; if (!d) return null; const c = R.classroom(d.classroom, Date.parse(d.now)); return h('section.sheet.lead.gc', h('h2', c.title), c.notes.length > 0 && reads(c.notes)); };
   function usagePage() {
     return page('usage', 'การใช้งาน', d => { const v = R.usage(d), { ai, push } = d, max = Math.max(...push.kinds.map(k => k.n), 1);
       return [head(v.title, d.now), h('div.grid', h('section.sheet.lead', h('h2', 'งานที่จดต่อวัน'), columns(d.tasks.days, { label: '30 วันล่าสุด ไม่นับงานตัวอย่างและงานที่ลบแล้ว', unit: 'งาน', extra: x => ` จาก ${x.people} คน` }), reads(v.notes)),
-        h('section.sheet.vit', h('h2', 'ใน 7 วันนี้'), v.rows.map(stat))), roomList(),
+        h('section.sheet.vit', h('h2', 'ใน 7 วันนี้'), v.rows.map(stat))), roomList(), classroomCard(),
       h('div.two', h('section.sheet.lead', h('h2', ai.hit ? `${fmt(ai.hit)} คนใช้ AI จนครบ ${ai.limit} ครั้ง` : 'ไม่มีใครใช้ AI จนครบโควตา'), h('p.dim', v.ai), columns(ai.days, { label: 'ใช้ AI กี่ครั้งต่อวัน 14 วันล่าสุด', half: true, unit: 'ครั้ง', extra: x => (x.hit ? ` ครบโควตา ${x.hit} คน` : '') })),
         h('section.sheet.lead', h('h2', push.n ? `${fmt(push.n)} เครื่องเปิดรับแจ้งเตือน` : 'ยังไม่มีเครื่องไหนเปิดรับแจ้งเตือน'), h('p.dim', v.push), ranks(push.kinds.map(k => ({ name: R.DEV[k.k] || k.k, v: k.n, text: `${fmt(k.n)} เครื่อง` })), max)))]; });
   }

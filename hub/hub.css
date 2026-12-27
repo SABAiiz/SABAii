@@ -169,7 +169,7 @@ h2.in{font-size:19px;margin:22px 0 8px}
 .jobs tbody tr>*{border-top:1px solid var(--line);height:50px}
 .jobs tbody th{font-weight:600}.jobs tbody th:has(.code){padding-top:8px}
 .jobs .code{font-size:12.5px;padding-bottom:8px;overflow-wrap:anywhere}
-.rooms th,.rooms td{overflow-wrap:anywhere}.rooms tbody th .dim{margin-left:10px;font-weight:400;font-size:14px;white-space:nowrap}
+.gc{margin-top:20px}.rooms th,.rooms td{overflow-wrap:anywhere}.rooms tbody th .dim{margin-left:10px;font-weight:400;font-size:14px;white-space:nowrap}
 .okay{display:inline-flex;gap:7px;align-items:center}
 .okay svg{width:14px;height:14px;stroke:var(--ok)}
 .ranks{margin-top:14px;display:grid;gap:14px}

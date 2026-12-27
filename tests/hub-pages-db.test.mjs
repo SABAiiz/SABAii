@@ -112,6 +112,15 @@ it('รายชื่อห้อง: ครบทุกห้อง ตัว�
   for (const c of db.psql('select code from public.rooms').split('\n')) assert.ok(!JSON.stringify(d).includes(c), 'รหัสห้องหลุด');
 });
 
+it('Classroom: นับแยกสถานะถูก ไม่มีอีเมลหรือกุญแจหลุด · ห้องสมาชิกคนเดียว', () => {
+  const T = 'x'.repeat(30), row = (n, st, ago) => `('${id(n)}', '${T}', 'kid${n}@school.test', '${st}', now() - interval '20 days', now() - interval '${ago}')`;
+  assert.equal(db.rpc(ADMIN, 'hub_rooms').classroom.total, 0);
+  db.psql(`insert into private.classroom_links (user_id, token, email, state, linked_at, synced_at) values ${[row(1050, 'ok', '1 hour'), row(1051, 'ok', '3 days'), row(1052, 'revoked', '9 days'), row(1053, 'blocked', '9 days'), row(1054, 'retry', '2 hours')]}`);
+  db.psql(`insert into public.items (user_id, kind, id, data, deleted, updated_at, seq) values ('${id(1050)}', 'task', 't_gc1_1', jsonb_build_object('title', 'ข้อความลับของเด็ก', 'created_at', now() - interval '1 hour'), false, now(), nextval('public.items_seq'))`);
+  const d = db.rpc(ADMIN, 'hub_rooms'), { last, ...c } = d.classroom; assert.deepEqual(c, { total: 5, ok: 2, retry: 1, blocked: 1, revoked: 1, late: 1, new: 0, rooms: 0, tasks: 1 }); assert.ok(Date.now() - Date.parse(last) < 2 * 36e5);
+  assert.doesNotMatch(JSON.stringify(d), /kid10|xxxx|ข้อความลับ/); assert.equal(d.alone, d.rows.filter(r => r.members === 1).length);
+});
+
 it('ลบบัญชี = ชื่อไม่เหลือในบันทึกการเปิดดู', () => {
   db.psql(`delete from auth.users where id = '${id(1007)}'`); assert.equal(db.psql("select count(*) from private.hub_journal where action in ('open', 'email') and detail is not null"), '0');
 });
