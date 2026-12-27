@@ -199,3 +199,4 @@ body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-1 { background:
 /* 0.99.81 หน้าโน้ตที่ยังไม่มีโน้ต: กระดาษเข้มอมสีวิชา หมึกไฮไลต์เข้มพอให้ตัวหนังสือขาวอ่านออก */
 .ncard { --paper: color-mix(in oklab, var(--nc) 13%, #14171B); --pen: color-mix(in oklab, var(--nc) 52%, #14171B); --on: #F0F2F5; background: var(--paper); color: var(--on); } .nc-play { background: #FFFFFF; color: #0B1B4D; } .ncard.art .nc-more { background: #0B1B4D; color: #FFFFFF; } .ncard:not(.art) .nc-more { background: none; color: var(--on); }
 .nc-file { background: #262A31; color: #F0F2F5; } .nc-file i { background: color-mix(in srgb, var(--c) 26%, #262A31); color: color-mix(in srgb, var(--c) 60%, #FFFFFF); } .nc-file small { color: #A9B0BC; }
+.br-say { --pen: color-mix(in oklab, var(--nc) 46%, #14171B); }

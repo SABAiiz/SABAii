@@ -2,9 +2,10 @@
 //   ไฟล์แนบมีแค่ชื่อกับลิงก์ (แอปไม่ขอสิทธิ์อ่าน Drive) → ภาพตัวอย่างโหลดตรงจาก Google ในเครื่องของนักเรียน
 //   ไฟล์ที่ครูไม่ได้เปิดให้ทุกคนที่มีลิงก์อาจโหลดภาพไม่ได้ = โชว์ไอคอนชนิดไฟล์แทน แตะแล้วเปิดต้นฉบับได้เสมอ · ไม่โหลดรูปจากเว็บอื่นนอกจาก Drive กับ YouTube
 //   task.cover: ไม่มี = เลือกให้เอง (รูปของฉัน → ไฟล์แนบที่มีภาพ → การ์ดชื่องาน) · 'none' = การ์ดชื่องาน · 'n:<id โน้ตรูป>' · 'f:<ลิงก์ไฟล์แนบ>'
+import { highlight } from '../domain/highlight.js';
 import { tr } from '../i18n.js';
 import { h, ic, toast, openModal, closeModal } from '../ui/kit.js';
-import { app, task, notesOf, urlOf } from './shared.js';
+import { app, subj, task, notesOf, urlOf } from './shared.js';
 import { addPhotos, viewPhoto } from './add.js';
 
 const safe = u => /^https:\/\/[^\s"'<>]+$/.test(u || '') ? u : '';
@@ -110,20 +111,20 @@ export function coverSheet(id) {
 /* ---------- รายละเอียด ---------- */
 /** ลิงก์ในคำสั่งของครูแตะได้ */
 export const linked = text => String(text).split(/(https?:\/\/[^\s<>"']+)/).map((s, i) => {
-  if (i % 2 === 0) return s;
+  if (i % 2 === 0) return highlight(s, 6).map(([x, on]) => on ? h('mark' + (x.length < 17 ? '.one' : ''), x) : x); // ไฮไลต์ชุดเดียวกับหน้าโน้ต
   const tail = /[.,;:!?)\]]+$/.exec(s)?.[0] || '', u = tail ? s.slice(0, -tail.length) : s;
   return [h('a', outside(u), u), tail];
 });
 const wide = new Set(); // งานที่กดอ่านทั้งหมดไว้
 /** คำสั่งงาน: ยาวเกินกล่อง = ย่อไว้ก่อน ปุ่มส่งงานจะได้ไม่จม */
-export function longText(id, text, label) {
+export function longText(id, text, label, color = '#0A6CF1') {
   const p = h('p.br-tx', linked(text)), more = h('button.br-more', { type: 'button', hidden: true });
   const paint = () => { const on = wide.has(id); p.classList.toggle('cut', !on); more.textContent = on ? tr`ย่อลง` : tr`อ่านทั้งหมด`; more.setAttribute('aria-expanded', String(on)); };
   more.onclick = () => { wide.has(id) ? wide.delete(id) : wide.add(id); paint(); };
   paint();
   const fit = () => { if (p.isConnected && p.clientHeight) more.hidden = !wide.has(id) && p.scrollHeight <= p.clientHeight + 4; };
   if (globalThis.ResizeObserver) new ResizeObserver(fit).observe(p); else requestAnimationFrame(fit);
-  return h('section.br-say', h('h2', label), p, more);
+  return h('section.br-say', { style: { '--nc': color } }, h('h2', label), p, more);
 }
 /** ไฟล์แนบเป็นการ์ดมีภาพ แบบเดียวกับใน Classroom */
 export function fileCards(t) {
@@ -151,4 +152,4 @@ export function openFile(f) {
 }
 /** งานแบบไหนใช้หน้ารายละเอียด: มาจาก Classroom หรือคำสั่งยาว (งานสั้นที่จดเองใช้การ์ดเดิม) */
 export const isLong = t => { const x = (t.description || '').trim(); return !!t.gc || x.length > 160 || x.split('\n').length > 5; };
-export const briefOf = t => { const x = (t.description || '').trim(); return [x ? longText(t.id, x, t.gc ? tr`ครูสั่งว่า` : tr`รายละเอียด`) : '', fileCards(t)]; };
+export const briefOf = t => { const x = (t.description || '').trim(); return [x ? longText(t.id, x, t.gc ? tr`ครูสั่งว่า` : tr`รายละเอียด`, subj(t.subject_id).color) : '', fileCards(t)]; };
