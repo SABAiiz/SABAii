@@ -24,11 +24,16 @@ export function syncLabel(st = app.sync?.status()) {
 
 export function openAccount() { app.cloud.user() ? accountModal() : showLogin(app.cloud); }
 
-/** หลังเข้าสู่ระบบ: เครื่องนี้เคยเป็นของบัญชีอื่น → ล้างเครื่องก่อน (ไม่ให้งานของคนอื่นปนเข้าบัญชีนี้) · ไม่งั้นซิงก์เลย */
+/** หลังเข้าสู่ระบบ: เครื่องนี้เคยเป็นของบัญชีอื่น → ล้างเครื่องก่อน (ไม่ให้งานของคนอื่นปนเข้าบัญชีนี้) · ไม่งั้นซิงก์เลย
+    0.99.85 งานเดิมขึ้นบัญชีนั้นครบแล้ว = ไม่มีอะไรหาย → สลับให้เลย ไม่ถาม · ถามเฉพาะตอนมีของค้างส่ง
+    SWITCHED = เพิ่งสลับให้บัญชีนี้ไปแล้วแต่เครื่องยังไม่ถูกล้าง (ฐานพัง) → กลับไปถาม ไม่โหลดหน้าวนไม่จบ */
+const SWITCHED = 'sabaii-switched';
+const switched = v => { try { if (v === undefined) return sessionStorage.getItem(SWITCHED); v ? sessionStorage.setItem(SWITCHED, v) : sessionStorage.removeItem(SWITCHED); } catch {} return null; };
 export async function afterSignIn(u) {
   if (await app.sync.ownerConflict(u.id)) {
     // งานของบัญชีเดิมที่ยังไม่ได้ส่งขึ้นบัญชีนั้น จะหายถ้าล้างตอนนี้ — บอกตรง ๆ
     const unsent = await app.sync.pendingCount();
+    if (!unsent && switched() !== u.id) { switched(u.id); await pushOff(); await wipeDevice({ stay: true }); return; }
     const body = unsent
       ? tr`ต้องล้างงานในเครื่องก่อนจึงจะใช้บัญชี ${u.email || u.name} ได้ · มีงานของบัญชีเดิม ${unsent} รายการที่ยังไม่ได้ส่งขึ้นบัญชีนั้น ถ้าล้างตอนนี้จะหายถาวร กดยกเลิก แล้วเข้าบัญชีเดิมเพื่อส่งขึ้นก่อน`
       : tr`ต้องล้างงานในเครื่องก่อนจึงจะใช้บัญชี ${u.email || u.name} ได้ (งานของบัญชีเดิมยังอยู่ในบัญชีนั้น)`;
@@ -36,9 +41,10 @@ export async function afterSignIn(u) {
     // 0.53.68 เครื่องนี้ยังรับแจ้งเตือนของบัญชีเดิมอยู่ → ปิดก่อนทั้งตอนล้างและตอนยกเลิก (ไม่งั้นเด็กอีกคนได้แจ้งเตือนงานของเจ้าของเดิม)
     await pushOff();
     if (!ok) { await app.cloud.signOut(); return; }
-    await wipeDevice();
+    await wipeDevice({ stay: true });
     return;
   }
+  switched(null);
   toast(tr`เข้าสู่ระบบแล้ว · กำลังซิงก์งาน`);
   await app.sync.syncNow();
   const st = app.sync.status();
@@ -100,16 +106,19 @@ async function deleteAccount() {
   await wipeDevice();
 }
 
-/** ล้างข้อมูลในเครื่องทั้งหมดแล้วเปิดแอปใหม่ (บัญชีบนคลาวด์ไม่ถูกแตะ) */
+/** ล้างข้อมูลในเครื่องทั้งหมดแล้วเปิดแอปใหม่ (บัญชีบนคลาวด์ไม่ถูกแตะ) · stay = สลับบัญชี: เปิดใหม่ที่หน้าหลักเหมือนเพิ่งเข้าสู่ระบบ */
 // 0.53.68 ค่าของเครื่อง (ไม่ใช่ข้อมูลผู้ใช้) ที่ล้างเครื่องแล้วยังเก็บไว้: ขนาดจอ · ลายกระดาษรายการงาน · เคยถามเรื่องแจ้งเตือนแล้ว ·
 //   การเข้าสู่ระบบ (ล้างตอนเข้าบัญชีใหม่ = ต้องอยู่ต่อ) · รหัสเข้าห้องจากลิงก์ที่ยังไม่ได้ใช้
 const DEVICE_KEYS = new Set(['sabaii.size', 'sabaii.klart', 'sabaii-push-asked', 'sabaii-auth', 'sabaii-pkce', 'sabaii-join']);
-async function wipeDevice() {
+async function wipeDevice({ stay = false } = {}) {
   closeModal();
+  // ลบฐาน = แท็บนี้ถูกสั่งโหลดใหม่ด้วย (db.js onversionchange) → ตั้งปลายทางให้เสร็จก่อนลบ
+  if (stay) try { sessionStorage.setItem('sabaii-just-in', '1'); } catch {}
+  location.hash = stay ? '#/home' : '#/me';
   // ห้องที่จำไว้ · ห้องอ่านด้วยกัน · โปรไฟล์ที่ส่งแล้ว · ข้อตกลง ฯลฯ ไปกับบัญชี (เดิมลบแค่ sabaii-room-last)
   try { for (const k of Object.keys(localStorage)) if (k.startsWith('sabaii') && !DEVICE_KEYS.has(k)) localStorage.removeItem(k); } catch {}
   try { await caches.delete('room-photos'); await caches.delete('chat-photos'); await caches.delete('chat-bg'); } catch {} // รูปกระดานที่จำไว้ (0.33)
+  await app.sync.clearDevice().catch(() => {}); // ล้างข้อมูลก่อน แล้วค่อยลบฐาน (ให้แท็บอื่นโหลดใหม่ตาม)
   await new Promise(res => { const r = indexedDB.deleteDatabase('sabaii'); r.onsuccess = r.onerror = r.onblocked = () => res(); });
-  location.hash = '#/me';
   location.reload();
 }
