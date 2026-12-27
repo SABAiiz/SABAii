@@ -21,35 +21,64 @@
     $$('.rv').forEach(el => io.observe(el));
   } else $$('.rv').forEach(el => el.classList.add('in'));
 
-  /* คำที่เปลี่ยนในหัวเรื่อง: คำเดิมหดเป็นจุดสามจุด → จุดขยายกลับเป็นคำใหม่ (คำละสี) */
-  const morph = $('.morph'), mw = $('.mw');
-  const WORDS = [['การบ้าน', '#0A6CF1'], ['สอบย่อย', '#D93A30'], ['รายงาน', '#0B8A5F'], ['ใบงาน', '#C75F0A'], ['งานกลุ่ม', '#6D3FE0']];
-  let wi = 0, busy = false;
-  const paint = () => morph.style.setProperty('--c1', WORDS[wi][1]);
-  // Stack all word widths in one grid cell. No forced measurement or line reflow at each change.
-  for (const [label] of WORDS) {
-    const spacer = document.createElement('span');
-    spacer.className = 'mmeas';
-    spacer.setAttribute('aria-hidden', 'true');
-    spacer.textContent = label;
-    morph.append(spacer);
+  /* คำที่เปลี่ยน (หัวเรื่อง · ชื่อในมือถือ): คำเดิมหดเป็นจุดสามจุด → จุดขยายกลับเป็นคำใหม่ */
+  function makeMorph(el, words, colors) {
+    const mw = $('.mw', el);
+    let at = 0, busy = false;
+    const paint = () => { mw.textContent = words[at]; if (colors) el.style.setProperty('--c1', colors[at]); };
+    // Stack all word widths in one grid cell. No forced measurement or line reflow at each change.
+    for (const label of words) {
+      const spacer = document.createElement('span');
+      spacer.className = 'mmeas';
+      spacer.setAttribute('aria-hidden', 'true');
+      spacer.textContent = label;
+      el.append(spacer);
+    }
+    paint();
+    return () => {
+      if (busy) return;
+      busy = true;
+      el.classList.add('melt');
+      setTimeout(() => {
+        at = (at + 1) % words.length;
+        el.classList.add('form');
+        paint();
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          el.classList.remove('melt', 'form');
+          busy = false;
+        }));
+      }, 420);
+    };
   }
-  paint();
-  function word() {
-    if (busy || reduce || document.hidden || scrollY > H.h * .6) return;
-    busy = true;
-    morph.classList.add('melt');
-    setTimeout(() => {
-      wi = (wi + 1) % WORDS.length;
-      morph.classList.add('form');
-      mw.textContent = WORDS[wi][0];
-      paint();
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        morph.classList.remove('melt', 'form');
-        busy = false;
-      }));
-    }, 420);
+  const nextWord = makeMorph($('.morph'), ['การบ้าน', 'สอบย่อย', 'รายงาน', 'ใบงาน', 'งานกลุ่ม'], ['#0A6CF1', '#D93A30', '#0B8A5F', '#C75F0A', '#6D3FE0']);
+  const word = () => { if (!reduce && !document.hidden && scrollY <= H.h * .6) nextWord(); };
+
+  /* หน้าหลักในมือถือขยับเหมือนแอปจริง: ชื่อสลับ คุณ ⇄ you · คลื่นเสียง · พิมพ์เองทีละตัว (ประโยคแบบเดียวกับ src/features/home.js ย่อให้พอดีช่อง) */
+  const TYPED = ['ไทย สอบย่อย พฤหัส', 'ฟิสิกส์ สอบ อ.หน้า', 'อังกฤษ ศัพท์ ส่งศ.', 'คณิต ใบงาน ส่งพน.'].map(t => [...t]);
+  const VOICE = [.18, .32, .58, .9, .66, .4, .74, .52, .22, .1, .26, .62, 1, .78, .46, .7, .38, .16, .44, .84, .6, .34, .2];
+  const lives = $$('.live').map(host => {
+    const el = document.createElement('div');
+    el.className = 'lv on';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<span class="morph lv-name"><span class="mw"></span><span class="mdots"><i></i><i></i><i></i></span></span><span class="lv-wave">'
+      + VOICE.map((a, i) => '<i style="--a:' + a + ';--vd:' + (-i / 18 * 2.4).toFixed(2) + 's"></i>').join('') + '</span><span class="lv-type"><span></span><i></i></span>';
+    host.append(el);
+    return { el, on: true, next: makeMorph($('.lv-name', el), ['คุณ,', 'you,']), out: $('.lv-type span', el) };
+  });
+  if ('IntersectionObserver' in window) {
+    const seen = new IntersectionObserver(es => es.forEach(e => { const l = lives.find(l => l.el === e.target); l.on = e.isIntersecting; l.el.classList.toggle('on', l.on); }));
+    lives.forEach(l => seen.observe(l.el));
   }
+  let line = 0, chars = TYPED[0].length;
+  const showTyped = () => { const t = TYPED[line].slice(0, chars).join(''); for (const l of lives) if (l.out.textContent !== t) l.out.textContent = t; };
+  function type() {
+    if (document.hidden || !lives.some(l => l.on)) return;
+    if (chars++ > TYPED[line].length + 18) { chars = 0; line = (line + 1) % TYPED.length; }
+    showTyped();
+  }
+  const names = () => { if (!document.hidden) for (const l of lives) if (l.on) l.next(); };
+  showTyped();
+  let typeTimer, nameTimer, nameWait;
   let wordTimer;
 
   const hero = $('.hero'), heroText = $('[data-hero-text]'), scene = $('.hero .cards'), heroPhone = $('.hero-ph');
@@ -186,7 +215,12 @@
   function resetMotion() {
     reduce = motion.matches;
     clearInterval(wordTimer);
-    if (!reduce) wordTimer = setInterval(word, 3000);
+    clearInterval(typeTimer); clearInterval(nameTimer); clearTimeout(nameWait);
+    if (!reduce) {
+      wordTimer = setInterval(word, 3000);
+      typeTimer = setInterval(type, 90);
+      nameWait = setTimeout(() => { nameTimer = setInterval(names, 3000); }, 1500); // สลับคนละจังหวะกับหัวเรื่อง
+    } else { line = 0; chars = TYPED[0].length; showTyped(); }
     if (reduce || matchMedia('(max-height: 600px)').matches) {
       for (const el of [painPin, ...notes]) {
         el.style.removeProperty('transform');
