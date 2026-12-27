@@ -2471,6 +2471,7 @@ globalThis.SABAII_EN = {
   'เลือกวิชาของ {0}': 'Classes for {0}',
   'เปิดวิชาไหน งานวิชานั้นเข้าห้องนี้': 'Homework from classes you turn on goes to this room',
   'เพื่อนเห็นชื่องาน คำสั่ง และวันส่ง ไม่เห็นว่าเราส่งครูแล้วหรือยัง': 'Friends see the title, instructions and due date, not whether you\'ve turned it in',
+  'กดผูก = ยอมรับ': 'By linking you accept the',
   'การ์ดขึ้นหลังเพื่อนกดยืนยัน': 'Cards go live once friends confirm them',
   'ต้องเชื่อม Google Classroom ก่อน': 'Connect Google Classroom first',
   'เลือกได้ไม่เกิน 40 วิชา': 'Choose up to 40 classes',

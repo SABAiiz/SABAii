@@ -256,7 +256,8 @@ async function coursesSheet() {
   }));
   paint();
   openModal({ title: tr`เลือกวิชาของ ${room.name}`, label: tr`เปิดวิชาไหน งานวิชานั้นเข้าห้องนี้`, body: h('div.gc-rooms', list),
-    foot: h('div.rm-gcl-foot', h('p', tr`เพื่อนเห็นชื่องาน คำสั่ง และวันส่ง ไม่เห็นว่าเราส่งครูแล้วหรือยัง`, kindOf() !== 'group' && myRole() === 'member' ? [h('br'), tr`การ์ดขึ้นหลังเพื่อนกดยืนยัน`] : ''), go) });
+    foot: h('div.rm-gcl-foot', h('p', tr`เพื่อนเห็นชื่องาน คำสั่ง และวันส่ง ไม่เห็นว่าเราส่งครูแล้วหรือยัง`, kindOf() !== 'group' && myRole() === 'member' ? [h('br'), tr`การ์ดขึ้นหลังเพื่อนกดยืนยัน`] : '',
+      h('br'), tr`กดผูก = ยอมรับ`, ' ', h('a', { href: 'https://sabaii.app/privacy/', target: '_blank', rel: 'noopener' }, tr`นโยบายความเป็นส่วนตัว`)), go) });
 }
 /** ครูเลื่อนวันใน Classroom → แก้วันบนการ์ดที่ฉันส่งไว้ (null = ไม่ใช่การ์ดของฉัน หรือวันตรงแล้ว) */
 export function dueFix(t) {
