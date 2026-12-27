@@ -111,12 +111,12 @@ export function meView(root, arg) {
       row('tasks', 'yellow', tr`งานตัวอย่าง`, hasSamples ? tr`ลบออก` : tr`ลองใส่`, toggleSamples),
       row('mail', 'green', tr`แจ้งปัญหา`, null, helpSheet),
       row('lock', 'slate', tr`ข้อมูลของฉัน`, app.cloud?.user() ? tr`เครื่อง + บัญชี` : s.dbKind === 'indexeddb' ? tr`เก็บในเครื่อง` : tr`ชั่วคราว`, dataSheet)),
-    // แบบสอบถาม "เสียงนักเรียน" (/study/) — เปิดเต็มจอในแอป ตอบเสร็จการ์ดเปลี่ยนเป็นขอบคุณ
+    // แบบสอบถาม "เสียงนักเรียน" (/study/) — เปิดเต็มจอในแอป ตอบเสร็จการ์ดเปลี่ยนเป็นขอบคุณ · study_done = 2 คือชุดคำถามของ 0.99.89 (true = ชุดเก่า ชวนตอบใหม่ได้)
     h('h2.msec', tr`ช่วยเราหน่อย`),
-    h('button.studycard' + (s.prefs.study_done ? '.done' : ''), { onclick: s.prefs.study_done ? shareStudy : openStudy },
-      h('span.sc-i', { html: ic(s.prefs.study_done ? 'check' : 'edit') }),
-      h('span.sc-t', h('b', s.prefs.study_done ? tr`ตอบแล้ว ขอบคุณมาก` : tr`เล่าให้เราฟังหน่อย งานเยอะตรงไหน`)), // 0.72.2 ไม่มีบรรทัดอธิบายเล็ก
-      h('span.sc-go', s.prefs.study_done ? tr`ส่งต่อ` : tr`เริ่มตอบ`)),
+    h('button.studycard' + (s.prefs.study_done === 2 ? '.done' : ''), { onclick: s.prefs.study_done === 2 ? shareStudy : openStudy },
+      h('span.sc-i', { html: ic(s.prefs.study_done === 2 ? 'check' : 'edit') }),
+      h('span.sc-t', h('b', s.prefs.study_done === 2 ? tr`ตอบแล้ว ขอบคุณมาก` : tr`SABAii ช่วยได้จริงไหม บอกเราหน่อย`)), // 0.72.2 ไม่มีบรรทัดอธิบายเล็ก
+      h('span.sc-go', s.prefs.study_done === 2 ? tr`ส่งต่อ` : tr`เริ่มตอบ`)),
     app.cloud?.user() ? [h('h2.msec', tr`บัญชี`), h('div.mlist.mout', accountRow(row), h('button.list-btn.dangertext', { id: 'me-out', onclick: signOut },
       h('span.mi', { style: { '--mb': '#FDECEC', '--mc': 'var(--error)' }, html: ic('logout') }), h('span.lk', tr`ออกจากระบบ`)))] : '',
     h('button.mfoot', { onclick: aboutModal, 'aria-label': tr`เกี่ยวกับ SABAii` }, h('span', h('b', 'sabaii.app'), tr` · รุ่น ${globalThis.SABAII_VERSION || ''}${fullNote()}`)),
@@ -284,7 +284,7 @@ function closeStudy(fromPop = false) {
 onBack(() => { if (!studyEl) return false; closeStudy(true); return true; });
 window.addEventListener('message', e => {
   if (e.origin !== location.origin || e.data?.type !== 'sabaii-study') return;
-  if (e.data.done && !S().prefs.study_done) app.store.setPref('study_done', true);
+  if (e.data.done && S().prefs.study_done !== 2) app.store.setPref('study_done', 2);
   if (e.data.close) { closeStudy(); toast(tr`ขอบคุณที่ช่วยตอบ`); }
 });
 function openStudy() {
@@ -302,7 +302,7 @@ function openStudy() {
 
 function shareStudy() {
   const url = new URL('/study/', location.origin).href;
-  const msg = tr`ช่วยตอบแบบสอบถามสั้น ๆ (3 นาที) เรื่องงานเยอะ ลืมส่ง จดไม่ทัน หน่อยนะ ไม่ต้องใส่ชื่อ\n` + url;
+  const msg = tr`ช่วยตอบแบบสอบถามสั้น ๆ (2 นาที) เรื่องงานเยอะ ลืมส่ง จดไม่ทัน หน่อยนะ ไม่ต้องใส่ชื่อ\n` + url;
   openModal({ title: tr`ชวนเพื่อนตอบ`, body: h('div',
     h('p', h('b', url)),
     h('div.study-share',

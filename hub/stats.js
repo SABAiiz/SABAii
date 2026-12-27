@@ -1,6 +1,7 @@
 // กฎสรุปของหน้าผู้ใช้ · การใช้งาน · ระบบ (ตัวเลขจาก hub_people / hub_person / hub_usage / hub_system · migration 0034)
 //   กฎตายตัวล้วน ไม่ใช้ AI · ต่างกันนิดเดียวไม่เรียกว่าเพิ่ม/ลด · ข้อมูลไม่พอ = บอกว่าไม่พอ
 import { cmp, when, dayName, jobName, allowed } from './brain.js';
+import { Q, isApp } from '../study/questions.js';
 
 const MB = 1024 * 1024;
 /** แผนฟรีของ Supabase (supabase.com/pricing · ตรวจ 26 ธ.ค. 69) */
@@ -109,6 +110,36 @@ export function pushed(s) {
   return { now, prev, recent, p: now && now.sent + now.failed ? pct(now.sent, now.sent + now.failed) : null };
 }
 /** เรื่องที่ต้องบอกในหน้าวันนี้ + หน้าระบบ (รูปแบบเดียวกับ think ใน brain.js) */
+/* ---------- แบบสอบถาม (hub_study · migration 0042) · คำตอบมาจากใครก็ได้ → เชื่อเฉพาะคีย์ที่อยู่ในคำถาม ---------- */
+const ask = id => Q.find(q => q.id === id), has = (q, k) => q.o && Object.hasOwn(q.o, k);
+const picks = (q, x) => (q.t === 'many' ? [...new Set(Array.isArray(x) ? x : [])] : [x]).filter(k => typeof k === 'string' && has(q, k));
+export function survey(all, group) {
+  const rows = all.filter(r => isApp(r.source, r.answers) === (group === 'app')), n = rows.length;
+  const count = id => { const q = ask(id), got = rows.map(r => picks(q, r.answers[id])).filter(x => x.length), by = Object.keys(q.o).map(k => ({ k, name: q.o[k], v: got.filter(x => x.includes(k)).length })); return { n: got.length, by, of: k => by.find(x => x.k === k).v }; };
+  const charts = (group === 'app' ? ['miss', 'less', 'annoy', 'feat', 'wtp', 'level'] : ['pains', 'want', 'late', 'note', 'quit', 'wtp', 'level']).map(id => { const c = count(id), q = ask(id), rowsOf = q.t === 'many' || id === 'want' ? [...c.by].sort((a, b) => b.v - a.v) : c.by;
+    return { id, q: q.q, n: c.n, many: q.t === 'many', rows: rowsOf.map(x => ({ name: x.name, v: x.v, text: `${pct(x.v, c.n)}% (${num(x.v)})` })) }; }).filter(c => c.n);
+  const level = r => ask('level').o[picks(ask('level'), r.answers.level)[0]] || '', texts = get => rows.map(r => ({ text: get(r), at: r.at, level: level(r) })).filter(x => typeof x.text === 'string' && x.text.trim());
+  const notes = [], top = (c, skip) => c.by.filter(x => x.k !== skip).sort((a, b) => b.v - a.v)[0], few = n < 10;
+  if (n && few) notes.push({ k: 'ระวัง', t: `ตอบแค่ ${num(n)} คน ดูเป็นแนวทาง ยังสรุปไม่ได้` });
+  const wtp = count('wtp'), paid = wtp.n - wtp.of('w0');
+  if (group === 'app') {
+    const miss = count('miss'), less = count('less'), annoy = count('annoy'), m = pct(miss.of('very'), miss.n), known = less.n - less.of('new');
+    if (miss.n) notes.push({ k: 'ขาดได้ไหม', t: `${m}% จะเสียดายมากถ้าไม่มีแอป เกณฑ์ที่คนทำแอปใช้กันคือ 40% ขึ้นไป`, tone: !few && m < 40 ? 'low' : '' });
+    if (known) notes.push({ k: 'ลืมส่งงาน', t: `${pct(less.of('lots') + less.of('some'), known)}% ลืมน้อยลงหลังใช้แอป (ไม่นับคนเพิ่งเริ่ม)` });
+    const w = annoy.n && top(annoy, 'none'); if (w?.v) notes.push({ k: 'กวนใจสุด', t: `${w.name} ${pct(w.v, annoy.n)}%` });
+  } else {
+    const late = count('late'), p = count('pains'), w = count('want'), a = p.n && top(p), b = w.n && top(w);
+    if (late.n) notes.push({ k: 'ลืมส่งงาน', t: `${pct(late.n - late.of('n0'), late.n)}% ลืมหรือส่งช้าอย่างน้อย 1 ครั้งเดือนที่แล้ว` });
+    if (a?.v) notes.push({ k: 'เหนื่อยสุด', t: `${a.name} ${pct(a.v, p.n)}%` }); if (b?.v) notes.push({ k: 'อยากได้', t: `${b.name} ${pct(b.v, w.n)}%` });
+  }
+  if (wtp.n) notes.push({ k: 'ยอมจ่าย', t: `${pct(paid, wtp.n)}% ยอมจ่ายรายเดือน และ ${pct(paid - wtp.of('w29'), wtp.n)}% ยอมจ่าย 30 บาทขึ้นไป` });
+  return { n, title: group === 'app' ? 'คนใช้แอปบอกว่ายังไง' : 'คนที่ยังไม่ใช้เจออะไรอยู่', notes, charts, wish: texts(r => r.answers.wish), story: texts(r => r.answers.story), contact: texts(r => r.contact) };
+}
+/** ช่องที่ขึ้นต้นด้วย = + - @ ใส่ ' นำ กัน Excel รันเป็นสูตร */
+export function surveyCsv(rows) {
+  const ids = Q.filter(q => q.t !== 'contact').map(q => q.id), cell = v => `"${String(Array.isArray(v) ? v.join('|') : v ?? '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
+  return '\ufeff' + [['at', 'source', ...ids, 'contact'], ...rows.map(r => [r.at, r.source, ...ids.map(k => r.answers[k]), r.contact])].map(r => r.map(cell).join(',')).join('\n');
+}
 /** การเชื่อม Google Classroom (hub_rooms.classroom) · บอกเฉพาะเรื่องที่มีจริง · แดง = งานของนักเรียนไม่เข้าแอปอยู่ */
 export function classroom(c, now) {
   if (!c) return { title: 'ยังไม่ได้ติดตั้ง Google Classroom', notes: [] };

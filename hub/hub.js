@@ -10,7 +10,7 @@ import { createPages } from './pages.js';
 const cloud = createCloud(), app = document.getElementById('app'), BASE = import.meta.url;
 const S = { data: null, view: null, at: 0, err: '', busy: false, rep: null, repErr: '', detail: null, detailErr: '', tab: 'open', live: null, src: new Map(),
   pg: {}, pgErr: {}, pgAt: {}, web: null, dbMs: 0, person: null, personErr: '', fullMail: '', find: { q: '', res: null, err: '', busy: false, asked: '' } };
-const PAGES = { today: 'วันนี้', bugs: 'บั๊ก', reports: 'รายงาน', people: 'ผู้ใช้', usage: 'การใช้งาน', system: 'ระบบ' }, RPC = { people: 'hub_people', usage: 'hub_usage', system: 'hub_system', totals: 'hub_totals', rooms: 'hub_rooms', active: 'hub_active' };
+const PAGES = { today: 'วันนี้', bugs: 'บั๊ก', reports: 'รายงาน', people: 'ผู้ใช้', usage: 'การใช้งาน', survey: 'ความเห็น', system: 'ระบบ' }, RPC = { survey: 'hub_study', people: 'hub_people', usage: 'hub_usage', system: 'hub_system', totals: 'hub_totals', rooms: 'hub_rooms', active: 'hub_active' };
 
 /* ---------- เครื่องมือวาด ---------- */
 function h(sel, ...kids) {
@@ -272,7 +272,7 @@ function draw() {
   if (S.gate === 'missing') return app.replaceChildren(gate('หลังบ้านยังไม่พร้อม', 'ยังไม่ได้ติดตั้งส่วนของหลังบ้านในฐานข้อมูล (ไฟล์ 20261226_0033_dev_hub.sql)', h('div', { style: 'margin-top:20px' }, btn('ลองอีกครั้ง', load, '.pri'))));
   const r = route(), key = r.p + r.a.join('/'), v = S.view, act = document.activeElement, keep = act && app.contains(act) ? [...app.querySelectorAll('button,a,input')].indexOf(act) : -1, y = scrollY;
   const sel = act?.type === 'search' ? act.selectionStart : null;
-  const body = !v ? (S.err ? [h('h1', { tabindex: -1 }, 'โหลดหลังบ้านไม่ได้'), failed(S.err, load)] : bones()) : r.p === 'bugs' ? bugsPage(v, r.a[0]) : r.p === 'reports' ? (r.a[1] ? reportDetail(r.a[0], r.a[1]) : reportsPage()) : r.p === 'people' ? (r.a[0] ? P.personPage(r.a[0]) : P.peoplePage()) : r.p === 'usage' ? P.usagePage() : r.p === 'system' ? P.systemPage() : today(v);
+  const body = !v ? (S.err ? [h('h1', { tabindex: -1 }, 'โหลดหลังบ้านไม่ได้'), failed(S.err, load)] : bones()) : r.p === 'bugs' ? bugsPage(v, r.a[0]) : r.p === 'reports' ? (r.a[1] ? reportDetail(r.a[0], r.a[1]) : reportsPage()) : r.p === 'people' ? (r.a[0] ? P.personPage(r.a[0]) : P.peoplePage()) : r.p === 'usage' ? P.usagePage() : r.p === 'survey' ? P.surveyPage() : r.p === 'system' ? P.systemPage() : today(v);
   tip.hidden = true; app.replaceChildren(shell([body].flat(9)));
   document.title = PAGES[r.p] + ' · SABAii Hub';
   if (key === lastRoute) { if (keep >= 0) { const f = act.id ? document.getElementById(act.id) : app.querySelectorAll('button,a,input')[keep]; f?.focus({ preventScroll: true }); if (sel !== null && f?.setSelectionRange) f.setSelectionRange(sel, sel); } scrollTo(0, y); }
