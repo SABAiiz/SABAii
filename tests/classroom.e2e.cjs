@@ -58,6 +58,7 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
       }
       route.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
     });
+    await ctx.route(/^https:\/\/(drive\.google\.com|i\.ytimg\.com)\//, r => r.fulfill({ status: 403, body: '' }));
     await ctx.route('https://accounts.google.com/**', r => r.fulfill({ status: 200, contentType: 'text/html', body: 'google' }));
     const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errors = []; page.on('pageerror', e => errors.push(e.message));
     const shot = async n => { if (SHOTS) { await wait(450); await page.screenshot({ path: `${SHOTS}/${theme}-${n}.png` }); } };
@@ -104,7 +105,7 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     await page.locator('.gc-in', { hasText: 'รายงาน' }).locator('.gc-yes').click(); await page.waitForFunction(() => document.querySelectorAll('.gc-in').length === 2); await wait(300);
     check(tag('เก็บไว้: ย้ายไป "ยังไม่ส่ง"'), (await gc('t_gc12_80')).ok === true && /รายงาน/.test(await page.locator('.gc-list').first().textContent())); await shot('3-half');
     await page.locator('.gc-in-t').first().click(); await page.waitForSelector('.gc-src'); await wait(500);
-    check(tag('หน้างาน: ลิงก์เปิดใน Classroom'), (await page.getAttribute('.gc-src-h', 'href')) === task.gc.url && (await n('.gc-src li a')) === 2); await shot('4-task');
+    check(tag('หน้างาน: ลิงก์เปิดใน Classroom'), (await page.getAttribute('.gc-src-h', 'href')) === task.gc.url && (await n('#page .br-files li a')) === 2); await shot('4-task');
     check(tag('เปิดดูงานเฉย ๆ = ยังไม่ตรวจ'), !(await gc('t_gc11_77')).ok);
     await page.goBack(); await page.waitForSelector('.gc-in'); check(tag('ออกจากหน้างาน: ปุ่มเก็บไว้ยังอยู่'), (await n('.gc-in')) === 2);
     await fresh('#/tasks'); await page.waitForSelector('#gc-door'); await wait(700); await page.evaluate(() => document.querySelector('.hb-doors').scrollIntoView({ block: 'center' })); await shot('4-lib');

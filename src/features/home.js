@@ -5,6 +5,7 @@
 //   0.42 ดึงลง = "กำแพงโน้ต" แบบบอร์ด Pinterest (เจ้าของ: "จากที่เป็นโน้ตเดียวแล้วเลื่อน ลองทำสไตล์คล้าย pinterest")
 //        โน้ตทุกงานเรียง 2 คอลัมน์สูงไม่เท่ากันตามรูปจริง · กรองตามวิชา · แตะโน้ต = เปิดหน้างานนั้น (หน้าเดิม) · ย้อนกลับ = กลับกำแพง
 import { classroomIcon } from './classroom.js';
+import { taskCover, coverGone, filesOf } from './brief.js';
 import { tr } from '../i18n.js';
 import { h, ic, emptyCard, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen, swipeRow, rowSwiping } from '../ui/kit.js';
 import { createBloom, bloomParts } from '../ui/bloom.js';
@@ -931,6 +932,7 @@ function tileArt(art) {
 const tile = (art, name, sub, onclick) => h('button.tile', { onclick, 'data-art': art, 'aria-label': `${name} — ${sub}` }, tileArt(art), h('b', name), h('small', sub));
 /** รูปย่อจากรูปโน้ตล่าสุดของงาน (ไม่มีรูป = ใช้ป้ายวิชาเดิม) */
 const thumbOf = (t, eager) => {
+  if (t.cover || filesOf(t).length) { const c = taskCover(t); return c ? h('img.thumb', { src: c.src, alt: '', width: 50, height: 50, decoding: 'async', referrerpolicy: 'no-referrer', loading: eager ? 'eager' : 'lazy', onerror: () => coverGone(c) }) : null; }
   const img = notesOf(t.id).findLast(n => n.kind === 'image' && n.blob);
   return img ? h('img.thumb', { src: urlOf(img, true), alt: '', width: 50, height: 50, decoding: 'async', loading: eager ? 'eager' : 'lazy' }) : null;
 };

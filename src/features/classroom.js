@@ -240,14 +240,10 @@ function openRooms() {
   openModal({ title: trc('list', 'ห้องเรียน'), body: box });
 }
 
-/** หน้างาน: ห้องเรียนที่ครูสั่ง + ไฟล์แนบ เปิดต้นฉบับได้ในแตะเดียว */
-const safe = u => /^https:\/\/[^\s"'<>]+$/.test(u || '') ? u : '';
-const out = u => ({ href: u, target: '_blank', rel: 'noopener noreferrer' });
+/** หน้างาน: ห้องเรียนที่ครูสั่ง เปิดต้นฉบับได้ในแตะเดียว (คำสั่งกับไฟล์แนบอยู่ใน brief.js) */
 export function classroomSource(t) {
   const url = classroomUrl(t); if (!url) return '';
-  const files = (t.gc.files || []).filter(f => f?.n);
-  return h('section.gc-src', h('a.gc-src-h', out(url), h('span.gc-dic', { html: BOARD }), h('span.gc-tx', h('b', t.gc.course || 'Google Classroom'), h('small', tr`ครูสั่งใน Classroom`)), h('span.gc-pill', tr`เปิดดู`)),
-    files.length ? h('ul', files.map(f => { const body = [h('span', { html: ic(f.k === 'video' ? 'play' : f.k === 'link' ? 'link' : 'tasks') }), h('b', f.n)]; return h('li', safe(f.u) ? h('a', out(f.u), body, h('i', { html: ic('right') })) : h('div', body)); })) : '');
+  return h('section.gc-src', h('a.gc-src-h', { href: url, target: '_blank', rel: 'noopener noreferrer' }, h('span.gc-dic', { html: BOARD }), h('span.gc-tx', h('b', t.gc.course || 'Google Classroom'), h('small', tr`ครูสั่งใน Classroom`)), h('span.gc-pill', tr`เปิดดู`)));
 }
 
 /** โรงเรียนต้องอนุญาตก่อน (บัญชีโรงเรียนของนักเรียนอายุต่ำกว่า 18): ข้อความพร้อมส่งให้ครูผู้ดูแลระบบ */

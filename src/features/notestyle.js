@@ -10,6 +10,7 @@ import { durText, minText, forgotTimer, TYPES } from '../domain/tasks.js';
 import { fromYMD, DOW_SHORT, MONTH_SHORT } from '../domain/dates.js';
 import { noteLines, toggleLine, checkCount } from './noteedit.js';
 import { classroomUrl } from './classroom.js';
+import { isLong, briefOf } from './brief.js';
 
 // 0.70.3 เจ้าของ: เลิกให้เลือกธีมโน้ต ใช้ "เรียบ" (หน้าโน้ตภาพเต็มจอ) อย่างเดียว · ค่า note_theme เดิมของผู้ใช้ไม่มีผลแล้ว
 const OLD_THEMES = ['photo', 'book', 'night'];
@@ -44,11 +45,11 @@ function moreDetail(t, act) {
     h('span.fd-ic', { 'aria-hidden': 'true', html: ic(icon) }), h('span.fd-tx', h('small', label), h('b', value), sub ? h('span', sub) : ''), h('span.fd-go', { 'aria-hidden': 'true', html: ic('right') }));
   const room = act.room?.(), made = t.created_at ? new Date(t.created_at) : null;
   const rows = [
-    t.description?.trim() ? row('info', tr`คำสั่งงาน`, t.description.trim(), '', act.edit, '.long') : '',
-    classroomUrl(t) ? row('school', tr`งานจาก Classroom`, t.gc.course, (t.gc.files || []).length ? tr`ไฟล์แนบ ${t.gc.files.length} ไฟล์ · แตะเพื่อเปิด` : tr`แตะเพื่อเปิดใน Classroom`, () => window.open(classroomUrl(t), '_blank', 'noopener')) : '',
+    t.description?.trim() && !isLong(t) ? row('info', tr`คำสั่งงาน`, t.description.trim(), '', act.edit, '.long') : '',
+    classroomUrl(t) ? row('school', tr`งานจาก Classroom`, t.gc.course, tr`แตะเพื่อเปิดใน Classroom`, () => window.open(classroomUrl(t), '_blank', 'noopener')) : '',
     t.place ? row('flag', tr`ที่ไหน`, (/^\d/.test(t.place) ? tr`ห้อง ` : '') + t.place, '', act.edit) : '',
     room ? row('users', tr`ในห้อง ${room.name}`, tr`ส่งแล้ว ${room.done} จาก ${room.all} คน`, room.who, room.open) : ''].filter(Boolean);
-  return h('div.fmore', rows.length ? h('div.fd-list', rows) : '',
+  return h('div.fmore', isLong(t) ? h('div.br', briefOf(t)) : '', rows.length ? h('div.fd-list', rows) : '',
     made && !Number.isNaN(+made) ? h('p.fd-made', tr`เพิ่มเมื่อ ${made.getDate()} ${MONTH_SHORT[made.getMonth()]}${t.source === 'teacher' ? tr` · จากฟังครู` : t.source === 'sample' ? tr` · งานตัวอย่าง` : ''}`) : '');
 }
 
