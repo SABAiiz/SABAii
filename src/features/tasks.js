@@ -13,7 +13,7 @@ import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 import { hubRooms, hubLogo, hubPhoto, addRoomSheet } from './room.js';
 import { withPhoto } from './avatar.js';
-import { classroomDoor, classroomSource, goClassroom, seenTask } from './classroom.js';
+import { classroomDoor, classroomSource, goClassroom } from './classroom.js';
 let kpJust = ''; // งานที่เพิ่งกดส่งในหน้างาน → ปุ่มที่วาดใหม่ "เด้ง" ต่ออีกจังหวะ
 
 // 0.99.7 ตัวกรองที่เลือกอยู่ รีเฟรชแล้วยังอยู่ (เก็บแบบเดียวกับแท็บห้อง) · 'todo' / 'done' / 's:<รหัสวิชา>'
@@ -487,7 +487,6 @@ export function taskView(root, id) {
   const wrap = (...kids) => h('div.kl-wrap.kp.kb', { 'data-art': 'pin' }, ...kids);
   if (!x && app.leaving === id && root.querySelector('.kp')) return; // เพิ่งกดลบจากหน้านี้ กำลังกลับคลัง
   if (!x) return put(root, wrap(h('div.kp-top', back), h('div.kl-none', h('b', tr`ไม่เจองานนี้`), h('small', tr`อาจถูกลบไปแล้ว`))));
-  seenTask(x);
   const t = today(), s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
   const notes = notesOf(x.id), photos = notes.filter(n => n.kind === 'image' && n.blob), texts = notes.filter(n => n.kind === 'text' && n.text?.trim()).map(n => n.text.trim());
   if (x.description?.trim()) texts.unshift(x.description.trim());
