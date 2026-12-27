@@ -109,6 +109,17 @@ export function pushed(s) {
   return { now, prev, recent, p: now && now.sent + now.failed ? pct(now.sent, now.sent + now.failed) : null };
 }
 /** เรื่องที่ต้องบอกในหน้าวันนี้ + หน้าระบบ (รูปแบบเดียวกับ think ใน brain.js) */
+/** การเชื่อม Google Classroom (hub_rooms.classroom) · บอกเฉพาะเรื่องที่มีจริง · แดง = งานของนักเรียนไม่เข้าแอปอยู่ */
+export function classroom(c, now) {
+  if (!c) return { title: 'ยังไม่ได้ติดตั้ง Google Classroom', notes: [] };
+  if (!c.total) return { title: 'ยังไม่มีใครเชื่อม Google Classroom', notes: [] };
+  const bad = c.revoked + c.blocked + c.retry + c.late, n = (k, v, t) => v > 0 && { k, t: `${num(v)} คน ${t}`, tone: 'low' };
+  return { title: bad ? `Classroom ของ ${num(bad)} จาก ${num(c.total)} คนมีปัญหา` : `Classroom ของทั้ง ${num(c.total)} คนใช้ได้ปกติ`, notes: [
+    n('หลุดแล้ว', c.revoked, 'งานใหม่ไม่เข้าจนกว่าจะเชื่อมใหม่เองในแอป'), n('ถูกปิดกั้น', c.blocked, 'โรงเรียนหรือ Google ไม่ให้แอปอ่าน'),
+    n('ดึงไม่สำเร็จ', c.retry, 'ระบบจะลองใหม่เอง'), n('ค้าง', c.late, 'ไม่ได้ดึงงานเกิน 1 วัน ตัวดึงอาจหยุดทำงาน'),
+    { k: 'ดึงล่าสุด', t: c.last ? when(c.last, now) : 'ยังไม่เคยดึงสำเร็จ' }, { k: 'ใน 7 วัน', t: `งานเข้าจาก Classroom ${num(c.tasks)} งาน เชื่อมใหม่ ${num(c.new)} คน` },
+    c.rooms > 0 && { k: 'ห้อง', t: `${num(c.rooms)} ห้องรับงานจาก Classroom` }].filter(Boolean) };
+}
 export function sysTodos(s) {
   const out = [], push = pushed(s), r = push.recent;
   for (const q of quotas(s)) if (q.tone) out.push({ type: 'plan', id: 'plan-' + q.key, tag: 'sys', urgent: q.tone === 'full', score: q.tone === 'full' ? 90 : 28,
