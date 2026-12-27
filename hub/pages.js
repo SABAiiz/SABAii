@@ -36,9 +36,17 @@ export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed
     F.res && h('div.sheet.found', F.res.rows.length ? F.res.rows.map(p => h('div.todo', h('div', h('div.m', title(p), p.role === 'admin' && h('span.tag', { style: 'margin-left:8px' }, 'ผู้ดูแล')), h('div.d', [p.username && p.name && '@' + p.username, p.email, (p.providers || []).map(x => R.WAY[x] || x).join(' ')].filter(Boolean).join('  '))),
       h('div.d', p.seen ? `เปิดแอปล่าสุด ${when(p.seen, Date.now())}` : 'ไม่เคยเปิดแอป'), h('div.do', btn('เปิดดู', () => { location.hash = '#/people/' + p.id; }, '.sm')))).concat(F.res.more ? h('div.key', 'เจอมากกว่า 10 บัญชี พิมพ์ให้ยาวขึ้นอีกนิด') : []) : h('div.empty', h('b', `ไม่เจอ "${F.asked}"`), 'อีเมลต้องพิมพ์ตั้งแต่ตัวแรก ส่วนชื่อพิมพ์บางส่วนได้'))];
   const heat = (hit, n) => { const p = R.pct(hit, n); return p === null ? h('span.dim', '–') : h('i.h' + (p < 34 ? 1 : p < 67 ? 2 : 3), h('b', p + '%'), h('small', `${fmt(hit)} คน`)); };
+  /** วันนี้ใครใช้บ้าง (hub_active · migration 0041) · กดเปิดดู = ถูกจดเหมือนการค้นหา */
+  function activeList() {
+    const d = S.pg.active, err = S.pgErr.active, all = S.allActive, rows = d ? (all ? d.rows : d.rows.slice(0, 10)) : [];
+    return [h('h2', d ? (d.total ? `วันนี้มีคนใช้ ${fmt(d.total)} คน` : 'วันนี้ยังไม่มีใครเปิดแอป') : 'วันนี้ใครใช้บ้าง'), !d ? (err === 'missing' ? h('div.sheet.empty', h('b', 'รายชื่อคนใช้วันนี้ยังไม่พร้อม'), 'ต้องรันไฟล์ 20261227_0041_hub_active.sql ใน Supabase ก่อน', h('div', { style: 'margin-top:14px' }, btn('ลองอีกครั้ง', refresh))) : err ? failed(err, refresh) : h('div.sheet.empty', 'กำลังโหลดรายชื่อ'))
+      : rows.length > 0 && h('div.sheet.found.active', rows.map(p => h('div.todo', h('div', h('div.m', title(p), p.role === 'admin' && h('span.tag', { style: 'margin-left:8px' }, 'ผู้ดูแล'), p.new && h('span.tag', { style: 'margin-left:8px' }, 'สมัครวันนี้')), h('div.d', [p.username && p.name && '@' + p.username, p.version && `รุ่น ${p.version}`].filter(Boolean).join('  '))),
+        h('div.d', `เปิดล่าสุด ${clock(p.seen)}`), h('div.do', btn('เปิดดู', () => { location.hash = '#/people/' + p.id; }, '.sm')))),
+        !all && d.rows.length > 10 ? h('div.key', btn(d.total > d.rows.length ? `ดู ${fmt(d.rows.length)} คนล่าสุด` : `ดูทั้งหมด ${fmt(d.total)} คน`, () => { S.allActive = true; draw(); }, '.sm')) : d.total > d.rows.length && h('div.key', `แสดง ${fmt(d.rows.length)} คนที่เปิดล่าสุด`))];
+  }
   function peoplePage() {
     return page('people', 'ผู้ใช้', d => { const v = R.people(d), max = Math.max(...d.ways.map(w => w.n), 1), g = d.gone;
-      return [head(v.title, d.now), search(), h('div.grid', h('section.sheet', h('div.lead', h('h2', 'สมัครแล้วใช้ต่อไหม'), reads(v.notes)),
+      return [head(v.title, d.now), search(), activeList(), h('div.grid', h('section.sheet', h('div.lead', h('h2', 'สมัครแล้วใช้ต่อไหม'), reads(v.notes)),
         h('table.coh', h('thead', h('tr', h('th', 'สัปดาห์ที่สมัคร'), h('th', 'สมัคร'), h('th', 'จดงานจริงใน 7 วัน'), h('th', 'กลับมาสัปดาห์ถัดไป'))), h('tbody', d.weeks.slice(0, 8).map((w, i) => h('tr', h('th', i ? range(w.from) : 'สัปดาห์นี้'), h('td.n', fmt(w.n)),
           h('td', !w.first_done ? h('span.dim', 'ยังนับอยู่') : heat(w.first, w.n)), h('td', !w.back_kept ? h('span.dim', 'ยังไม่ได้เก็บ') : !w.back_done ? h('span.dim', 'ยังนับอยู่') : heat(w.back, w.n))))))),
       h('section.sheet.vit', h('h2', 'คนใช้และคนใหม่'), v.rows.map(stat))),

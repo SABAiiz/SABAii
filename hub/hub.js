@@ -10,7 +10,7 @@ import { createPages } from './pages.js';
 const cloud = createCloud(), app = document.getElementById('app'), BASE = import.meta.url;
 const S = { data: null, view: null, at: 0, err: '', busy: false, rep: null, repErr: '', detail: null, detailErr: '', tab: 'open', live: null, src: new Map(),
   pg: {}, pgErr: {}, pgAt: {}, web: null, dbMs: 0, person: null, personErr: '', fullMail: '', find: { q: '', res: null, err: '', busy: false, asked: '' } };
-const PAGES = { today: 'วันนี้', bugs: 'บั๊ก', reports: 'รายงาน', people: 'ผู้ใช้', usage: 'การใช้งาน', system: 'ระบบ' }, RPC = { people: 'hub_people', usage: 'hub_usage', system: 'hub_system', totals: 'hub_totals', rooms: 'hub_rooms' };
+const PAGES = { today: 'วันนี้', bugs: 'บั๊ก', reports: 'รายงาน', people: 'ผู้ใช้', usage: 'การใช้งาน', system: 'ระบบ' }, RPC = { people: 'hub_people', usage: 'hub_usage', system: 'hub_system', totals: 'hub_totals', rooms: 'hub_rooms', active: 'hub_active' };
 
 /* ---------- เครื่องมือวาด ---------- */
 function h(sel, ...kids) {
@@ -85,7 +85,7 @@ async function loadOnce() {
 function wipe() { Object.assign(S, { data: null, view: null, rep: null, detail: null, pg: {}, pgErr: {}, pgAt: {}, person: null, fullMail: '' }); Object.assign(S.find, { q: '', res: null, err: '', asked: '' }); }
 /** หน้าผู้ใช้ · การใช้งาน · ระบบ: โหลดตอนเปิดหน้า · ระบบโหลดเงียบ ๆ ทุก 10 นาทีด้วย เพื่อให้เรื่องโควตาขึ้นหน้าวันนี้ */
 async function loadPage(name) {
-  const t0 = performance.now(); if (name === 'system') checkWeb(); const more = name === 'usage' && loadPage('rooms'); // รายชื่อห้องแยกคำสั่ง: ยังไม่รัน 0040 หน้าการใช้งานก็เปิดได้
+  const t0 = performance.now(); if (name === 'system') checkWeb(); const sub = { usage: 'rooms', people: 'active' }[name], more = sub && loadPage(sub); // รายชื่อแยกคำสั่ง: ยังไม่รัน 0040/0041 หน้าหลักก็เปิดได้
   try { const d = await cloud.rpcNow(RPC[name]); if (!cloud.user()) return; S.pg[name] = d; S.pgErr[name] = ''; if (name === 'system') { S.dbMs = Math.round(performance.now() - t0); if (S.data) S.view = think(S.data, sysTodos(d)); } }
   catch (e) { S.pgErr[name] = missing(e) ? 'missing' : e.message || 'โหลดไม่สำเร็จ'; }
   S.pgAt[name] = Date.now(); draw(); await more;
