@@ -129,3 +129,12 @@ test('สิทธิ์ที่ Google ตอบกลับ: รับทั�
   assert.ok(!ok('classroom.student-submissions.me.readonly'));
   assert.ok(!ok('classroom.courses.readonly', 'classroom.student-submissions.students.readonly'));
 });
+test('gc.all: เฉพาะงานที่ครูสั่งทั้งห้องขึ้นห้องได้ · งานเก่าที่ยังไม่มีค่านี้ได้รับการเติม', () => {
+  const all = o => run(room([work(o)]))[0].data.gc.all;
+  assert.equal(all({ assigneeMode: 'ALL_STUDENTS' }), true); assert.equal(all({}), true);
+  assert.equal(all({ assigneeMode: 'INDIVIDUAL_STUDENTS', individualStudentsOptions: { studentIds: ['1'] } }), false);
+  assert.equal(all({ assigneeMode: 'SOMETHING_NEW' }), false);
+  const data = run(room([work()]))[0].data; delete data.gc.all;
+  const ops = run(room([work()]), [...rowsOf(), { kind: 'task', id: data.id, data, deleted: false, seq: 9 }]);
+  assert.equal(ops.length, 1); assert.equal(ops[0].data.gc.all, true); assert.equal(ops[0].data.title, data.title);
+});

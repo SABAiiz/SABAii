@@ -3090,6 +3090,9 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .gc-src-h { color: var(--kl-ink-f); text-decoration: none; }
 .gc-pill { background: #292D32; color: #6DCA8A; }
 .gc-src-h:active { background: #292D32; }
+.gc-scope { background: #2F3338; color: #BFC1C3; }
+.gc-scope.room { background: #2F3338; color: #A3C6FD; }
+.rm-gcl-foot p { color: var(--text-2-f); }
 #page:has(.kl-wrap.kp) { background: #0D1015; }
 #page .kl-wrap.kp .kp-note { background: #1C1F24; }
 .kl-wrap.kp .kp-note .kl-ntitle { color: #EBEDEF; }

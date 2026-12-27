@@ -18,7 +18,7 @@ import { EXAM_WORDS } from '../domain/thai-parse.js';
 import { examPassed, offFeed } from '../domain/room-card.js';
 import { splitTitle } from '../domain/tasks.js';
 import { app, S, subj, today, visibleSubjects } from './shared.js';
-import { BOARD, sameWork, sendable } from './classroom.js';
+import { BOARD, sameWork, sendable, classroomOn, classroomReady, classroomCourses, openClassroom, loadScopes, pullNow } from './classroom.js';
 import { myPic } from './avatar.js';
 import { aiAuto } from './ai.js';
 import { viewPhoto } from './add.js';
@@ -44,7 +44,7 @@ const yesWord = () => kindOf() === 'class' ? tr`✓ ครูสั่งจร�
 const noWord = () => kindOf() === 'class' ? tr`ไม่มีงานนี้` : tr`ไม่มีอันนี้`;
 const isEvent = c => c.kind === 'event';
 /** คอลัมน์ของการ์ด: งาน = สถานะของฉัน · นัด = ต้องทำจนเลยวันนัด แล้วไปอยู่ "เสร็จ" */
-const laneOf = c => isEvent(c) ? (c.due_date && daysBetween(today(), c.due_date) < 0 ? 'done' : 'todo') : c.status;
+const laneOf = c => isEvent(c) ? (c.due_date && daysBetween(today(), c.due_date) < 0 ? 'done' : 'todo') : gcTask(c)?.status === 'done' ? 'done' : c.status;
 const roleOf = m => m?.role || (m?.head ? 'head' : 'member');
 const myRole = () => rm.view?.room.my_role || (rm.view?.room.is_head ? 'head' : 'member');
 const isMod = () => ['head', 'mod'].includes(myRole());
@@ -173,10 +173,11 @@ const GCR = 'sabaii-gc-room';
 const gcRooms = () => { try { return JSON.parse(localStorage.getItem(GCR) || '{}'); } catch { return {}; } };
 const courseOf = t => String(t.id).match(/^t_gc(\d+)_/)?.[1] || '';
 /** งาน Classroom ของฉันที่ห้องนี้ยังไม่มี */
-const classroomLeft = v => !v || v.room.muted_until ? [] : S().tasks.filter(t => sendable(t) && !v.cards.some(c => stateOf(c) !== 'hidden' && sameWork(c, t))).sort((a, b) => (a.due_date || '9').localeCompare(b.due_date || '9'));
+const classroomLeft = v => !v || v.room.muted_until ? [] : S().tasks.filter(t => sendable(t) && !v.cards.some(c => stateOf(c) !== 'hidden' && (sameWork(c, t) || 't_gc' + c.gc === t.id))).sort((a, b) => (a.due_date || '9').localeCompare(b.due_date || '9'));
 /** แถบเดียวบนแท็บงานของห้อง (เห็นคนเดียว) */
 function classroomBar(v) {
-  const known = gcRooms()[v.room.id], n = classroomLeft(v).filter(t => !known || known.includes(courseOf(t))).length;
+  const known = gcRooms()[v.room.id], auto = (v.room.classroom || []).map(x => x.id); // วิชาที่ผูกไว้ขึ้นเอง ไม่ต้องชวนส่ง
+  const n = classroomLeft(v).filter(t => !auto.includes(courseOf(t)) && (!known || known.includes(courseOf(t)))).length;
   return n ? h('button.rm-gcbar', { type: 'button', id: 'rm-gcbar', onclick: () => classroomToRoom(v.room.id) }, h('span.gc-dic', { html: BOARD }), h('b', tr`ใน Classroom มีอีก ${n} งาน`), h('span.gc-pill', tr`ส่งให้ห้อง`)) : '';
 }
 export async function classroomToRoom(roomId = null) {
@@ -198,7 +199,7 @@ export async function classroomToRoom(roomId = null) {
     const res = await addCardsToRoom(roomId, ts.map(t => ({ title: t.title, subject: subj(t.subject_id)?.name || t.gc.course, due: t.due_date || null, note: (t.description || '').trim() || null, taskId: t.id, src: 'teacher' })));
     if (!res?.sent) return paint();
     try { localStorage.setItem(GCR, JSON.stringify({ ...gcRooms(), [roomId]: [...new Set([...known, ...ts.slice(0, res.sent).map(courseOf)])] })); } catch {}
-    closeModal(true); toast(shareText(res)); app.refresh?.();
+    closeModal(true); toast(shareText(res)); app.refresh?.(); loadScopes();
   };
   // งานเยอะหลายห้องเรียน = แยกตามห้องเรียน (ห้องที่เคยส่งเข้าห้องนี้ขึ้นก่อน) เลือกทั้งห้องได้ในแตะเดียว
   const row = (t, small) => h('label.rm-offrow', h('input', { type: 'checkbox', checked: pick.has(t.id), onchange: e => { e.target.checked ? pick.add(t.id) : pick.delete(t.id); paint(); } }), h('span', h('b', t.title), h('small', small)));
@@ -211,6 +212,51 @@ export async function classroomToRoom(roomId = null) {
   paint();
   openModal({ title: tr`ส่งให้ ${v.room.name}`, label: tr`งานจาก Classroom`, body: h('div.rm-offer', 
     h('div.rm-offlist', rows)), foot: go });
+}
+/* ---- 0.99.81 ผูกห้องกับ Classroom: เลือกวิชาครั้งเดียว งานที่ครูสั่งทั้งห้องขึ้นห้องเอง (เซิร์ฟเวอร์ทำ: 0039_room_classroom)
+ *  เพื่อนเห็นชื่องาน คำสั่ง วันส่ง · ไม่เห็นว่าเราส่งครูแล้วหรือยัง → งานฉันกับการ์ดไม่ผูกสถานะกัน (gcTask ไม่ใช่ mineTask) */
+const courseShort = n => String(n || '').replace(/\s*(ชั้น)?\s*(มัธยมศึกษาปีที่|ม\.?)\s*[1-6](\s*\/\s*\d+)?\s*$/, '') || n;
+function classroomStrip(v) {
+  const on = v.room.classroom; if (!on) return ''; // เซิร์ฟเวอร์ยังไม่มีระบบนี้
+  const can = classroomOn() || isMod();
+  if (!on.length && !(classroomOn() && kindOf() === 'class' && !v.room.muted_until && myRole() !== 'member')) return '';
+  return h(can ? 'button.rm-gcbar.rm-gclink' : 'div.rm-gcbar.rm-gclink', can ? { type: 'button', id: 'rm-gclink', onclick: () => coursesSheet() } : { id: 'rm-gclink' }, h('span.gc-dic', { html: BOARD }),
+    h('span.gc-tx', h('b', on.length ? tr`ผูกกับ Classroom แล้ว` : tr`ผูกห้องกับ Classroom`), h('small', on.length ? on.map(c => courseShort(c.name)).join(' ') : tr`ครูสั่งงาน การ์ดขึ้นห้องเอง`)),
+    can ? h('span.gc-pill', on.length ? tr`แก้ไข` : tr`เลือกวิชา`) : '');
+}
+async function coursesSheet() {
+  const v = rm.view, room = v?.room; if (!room) return;
+  const now = room.classroom || [], mod = isMod();
+  if (!classroomOn() && !(mod && now.length)) return void openClassroom();
+  let mine = [];
+  if (classroomOn()) try { mine = await classroomCourses(); } catch (e) { if (!now.length || !mod) return toast(e.offline ? tr`ต้องต่อเน็ตก่อน` : tr`โหลดวิชาไม่ได้ ลองอีกครั้ง`); }
+  const by = new Map(now.map(c => [c.id, c])), rows = [...mine, ...now.filter(c => !mine.some(m => m.id === c.id))].map(c => ({ id: c.id, name: c.name, had: by.get(c.id), own: mine.some(m => m.id === c.id) }));
+  if (!rows.length) return toast(tr`ยังไม่มีวิชาใน Classroom`);
+  const pick = new Set(now.map(c => c.id)), go = h('button.btn.primary.full', { type: 'button', id: 'rm-gcl-go' });
+  const changed = () => rows.some(r => pick.has(r.id) !== !!r.had), added = () => rows.filter(r => pick.has(r.id) && !r.had).length;
+  const paint = () => { go.disabled = !changed(); go.textContent = !pick.size && now.length ? tr`เลิกผูกกับห้องนี้` : added() || !now.length ? tr`ผูก ${pick.size} วิชากับห้องนี้` : tr`บันทึก`; };
+  go.onclick = async () => {
+    if (added() && !await ensureTerms()) return;
+    go.disabled = true; go.textContent = tr`กำลังบันทึก…`;
+    // ของฉัน = ที่ฉันผูกอยู่ (ยังเปิด) + ที่เพิ่งเปิด · วิชาที่เพื่อนผูก ปิดได้เฉพาะหัวห้อง/ผู้ดูแล
+    const keep = rows.filter(r => pick.has(r.id) && (r.had ? r.had.mine : r.own)).map(r => r.id), drop = rows.filter(r => !pick.has(r.id) && r.had?.by);
+    try {
+      for (const r of drop) await cloud().rpc('room_classroom_remove', { p_room: room.id, p_course: r.id });
+      const n = classroomOn() ? await cloud().rpc('room_classroom_set', { p_room: room.id, p_courses: keep }) : 0;
+      closeModal(true);
+      toast(!pick.size ? tr`เลิกผูกแล้ว · การ์ดเดิมยังอยู่` : n ? tr`ผูกแล้ว · ขึ้นห้อง ${n} งาน` : tr`บันทึกแล้ว`);
+      load(true);
+      if (keep.length) pullNow().then(() => load(true, true)); else loadScopes();
+    } catch (e) { toast(e.offline ? tr`ต้องต่อเน็ตก่อน` : e.message || tr`บันทึกไม่สำเร็จ ลองอีกครั้ง`); paint(); }
+  };
+  const list = h('ul.gc-list.rooms.each', rows.map(r => {
+    const lock = !!r.had?.by && !r.had.mine && !mod;
+    return h('li', h('b', r.name), r.had?.by ? h('small', tr`${r.had.by}ผูก`) : '', h('button.rm-sw', { type: 'button', role: 'switch', 'data-c': r.id, 'aria-checked': String(pick.has(r.id)), 'aria-label': r.name, disabled: lock,
+      onclick: e => { pick.has(r.id) ? pick.delete(r.id) : pick.add(r.id); e.currentTarget.setAttribute('aria-checked', String(pick.has(r.id))); paint(); } }));
+  }));
+  paint();
+  openModal({ title: tr`เลือกวิชาของ ${room.name}`, label: tr`เปิดวิชาไหน งานวิชานั้นเข้าห้องนี้`, body: h('div.gc-rooms', list),
+    foot: h('div.rm-gcl-foot', h('p', tr`เพื่อนเห็นชื่องาน คำสั่ง และวันส่ง ไม่เห็นว่าเราส่งครูแล้วหรือยัง`, kindOf() !== 'group' && myRole() === 'member' ? [h('br'), tr`การ์ดขึ้นหลังเพื่อนกดยืนยัน`] : ''), go) });
 }
 /** ครูเลื่อนวันใน Classroom → แก้วันบนการ์ดที่ฉันส่งไว้ (null = ไม่ใช่การ์ดของฉัน หรือวันตรงแล้ว) */
 export function dueFix(t) {
@@ -226,7 +272,7 @@ export async function takeCards(cs) {
     const t = S().tasks.find(t => t.gc && !t.deleted_at && !String(t.draft_key || '').startsWith('room:') && sameWork(t, c));
     if (t) await app.store.patchTask(t.id, { draft_key: 'room:' + c.id }); else fresh.push(c);
   }
-  if (fresh.length) await app.store.addTasks(fresh.map(c => ({ title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, description: c.note || '', draft_key: 'room:' + c.id })));
+  if (fresh.length) await app.store.addTasks(fresh.map(c => ({ ...(c.gc ? { source: 'classroom' } : {}), title: c.title, subject_name: c.subject || '', due_date: c.due_date || null, description: c.note || '', draft_key: 'room:' + c.id })));
 }
 
 /** 0.52 ดึงลงเพื่อโหลดใหม่ (main.js) */
@@ -458,7 +504,7 @@ const subjectFor = name => {
 };
 const subjName = (c, s = subjectFor(c.subject)) => subjText(s ? s.name : c.subject || '').replace(/^ภาษา/, '');
 // 0.72.2 การ์ดห้องไม่มีประเภทงาน → ชื่อการ์ดเป็นงานสอบ (สอบย่อย, quiz…) = เขียน "สอบ" ไม่ใช่ "ส่ง" (ใช้คำชุดเดียวกับตอนจดงาน)
-const addedBy = c => c.mine ? tr`ฉันเพิ่ม` : tr`${c.by || tr`เพื่อน`}เพิ่ม`;
+const addedBy = c => c.gc_auto ? tr`จาก Classroom` : c.mine ? tr`ฉันเพิ่ม` : tr`${c.by || tr`เพื่อน`}เพิ่ม`;
 function dueText(d, title = '') {
   if (!d) return { text: tr`ไม่มีกำหนดส่ง`, hot: false };
   const n = daysBetween(today(), d), exam = EXAM_WORDS.test(title || '');
@@ -550,7 +596,7 @@ function foldRow(k, cards, title, sub) {
 /** สอบของห้องที่พ้นวันสอบแล้ว และฉันยังไม่ได้ติ๊ก (ติ๊กแล้ว = อยู่ใน "เสร็จ" ตามเดิม) */
 const passed = c => stateOf(c) === 'live' && c.status !== 'done' && examPassed(c, today());
 /** เลยวันแล้ว ไม่ต้องขึ้นฟีด/สตอรี่/เลขแดง (ยังอยู่ในแท็บงาน) */
-const gone = c => offFeed(c, today(), c.status === 'doing' || mineTask(c)?.status === 'doing');
+const gone = c => offFeed(c, today(), c.status === 'doing' || myTask(c)?.status === 'doing');
 /** การ์ดที่เลยกำหนดไปแล้ว และเพิ่มก่อนฉันเข้าห้อง (ไม่ใช่งานค้างของฉัน) */
 function beforeMe(c) {
   const j = rm.view?.room.joined_at;
@@ -558,7 +604,7 @@ function beforeMe(c) {
     && !!c.created_at && Date.parse(c.created_at) < Date.parse(j);
 }
 const isNew = c => !c.mine && c.created_at && Date.now() - Date.parse(c.created_at) < 24 * 3600e3;
-const inMine = c => S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
+const inMine = c => !!myTask(c);
 /** 0.61 รายละเอียดของการ์ด (room_card_note) · เซิร์ฟเวอร์รุ่นเก่ายังไม่มี = เงียบไว้ การ์ดยังเพิ่มได้ */
 async function saveNote(cardId, note) {
   try { await cloud().rpc('room_card_note', { p_card: cardId, p_note: String(note || '').slice(0, 2000) }); return true; }
@@ -725,9 +771,9 @@ function cardEl(c, showDate = true) {
 }
 
 /** ฉันส่งงานนี้แล้ว (การ์ดของห้อง หรืองานในงานฉันที่ผูกไว้) */
-const myDone = c => c.status === 'done' || mineTask(c)?.status === 'done';
+const myDone = c => c.status === 'done' || myTask(c)?.status === 'done';
 /** 0.55 "ของฉัน" บนการ์ด: กำลังทำ · ส่งแล้ว/ยังไม่ส่ง ดูที่วงติ๊ก · "ใส่งานฉัน" อยู่ในหน้างาน (0.99.14) */
-const myChip = c => !beforeMe(c) && !myDone(c) && (c.status === 'doing' || mineTask(c)?.status === 'doing') ? h('span.rm-my.doing', h('i', tr`ของฉัน`), tr`กำลังทำ`) : '';
+const myChip = c => !beforeMe(c) && !myDone(c) && (c.status === 'doing' || myTask(c)?.status === 'doing') ? h('span.rm-my.doing', h('i', tr`ของฉัน`), tr`กำลังทำ`) : '';
 /* ---- 0.32 การ์ดนัด (ชมรม): วัน เวลา ที่ไหน + ไปแน่ / ไปไม่ได้ ---- */
 const DOW = [tr`อา.`, tr`จ.`, tr`อ.`, tr`พ.`, tr`พฤ.`, tr`ศ.`, tr`ส.`];
 function eventWhen(c, long = false) {
@@ -851,7 +897,7 @@ function storyRings(v) {
 
 /** 0.53.69 งานด่วนถัดจากการ์ดรีบที่สุด (ส่งใน 7 วัน ยังไม่เสร็จ) — แบบกล่อง "ใกล้ถึงกำหนด" ของ Classroom: การ์ดใหญ่ 1 + แถวสั้นอีก 2 */
 function urgentOf(v) {
-  return v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c) && c.status !== 'done' && c.due_date && !beforeMe(c) && !gone(c) && daysBetween(today(), c.due_date) <= 7)
+  return v.cards.filter(c => stateOf(c) === 'live' && !isEvent(c) && !myDone(c) && c.due_date && !beforeMe(c) && !gone(c) && daysBetween(today(), c.due_date) <= 7)
     .sort((a, b) => a.due_date.localeCompare(b.due_date));
 }
 
@@ -905,7 +951,7 @@ export function roomView(root, arg) {
   const lk = lookOf(v.room);
   for (const [p, full] of [[lk.photo, false], [lk.photo, true], [lk.logo, false]]) if (p && photos.get(full ? p : p + '#s') === undefined) warmPhoto(p, full).then(ok => ok && rerender());
   const cp = coverProps(v.room, lk.photo ? (photos.get(lk.photo) || photos.get(lk.photo + '#s') || '') : '');
-  const mineOpen = live.filter(c => c.status !== 'done' && !beforeMe(c) && !gone(c)).length;
+  const mineOpen = live.filter(c => !myDone(c) && !beforeMe(c) && !gone(c)).length;
   const cover = lk.photo ? (photos.get(lk.photo) || photos.get(lk.photo + '#s') || '') : '';
   const TABS = [['feed', tr`ฟีด`], ['tasks', trc('tab', 'งาน'), mineOpen], ['people', tr`คน`], ['files', tr`ไฟล์`]];
   const tab = TABS.some(([k]) => k === rm.tab) ? rm.tab : 'feed';
@@ -929,6 +975,7 @@ export function roomView(root, arg) {
     rm.err ? h('p.rm-err', rm.err) : '',
     storyRings(v),
     quickRow(cp.style['--tdeep']),
+    classroomStrip(v),
     h('nav.rm2-tabs', { role: 'tablist', 'aria-label': tr`ในห้อง` },
       TABS.map(([k, label, n]) => h('button', { type: 'button', role: 'tab', 'data-tab': k, 'aria-selected': String(tab === k), onclick: () => setTab(k) },
         label, n ? h('b.rm2-tn', { 'aria-label': tr`ยังไม่เสร็จ ${n}` }, String(Math.min(n, 99))) : ''))),
@@ -993,6 +1040,11 @@ function feedTab(v) {
 }
 /** ฉันส่งแล้ว / ยังไม่ส่ง จากปุ่มบนโพสต์ (แสดงทันที แล้วยืนยันกับเซิร์ฟเวอร์) */
 async function toggleDone(c) {
+  const g = gcTask(c), on = myDone(c);
+  if (g) { // งานจาก Classroom ของฉันเอง: งานฉันเปลี่ยนตามที่กดในห้อง
+    await app.store.patchTask(g.id, { status: on ? 'todo' : 'done' });
+    if (on && c.status !== 'done') { toast(tr`ยังไม่ส่ง`); return rerender(); } // ห้องไม่เคยรู้ว่าเสร็จ = ไม่ต้องบอกห้อง
+  }
   const all = rm.view.members.length, before = c.status, was = { status: before, done: c.done, done_by: c.done_by }, st = before === 'done' ? 'todo' : 'done', me = cloud()?.user()?.id;
   c.status = st; c.done = Math.max(0, (c.done || 0) + (st === 'done' ? 1 : -1));
   c.done_by = st === 'done' ? [...(c.done_by || []), me] : (c.done_by || []).filter(x => x !== me);
@@ -1048,7 +1100,7 @@ function postActs(c, nTalk = 0) {
 function post(c, v) {
   const all = v.members.length, s = subjectFor(c.subject), due = c.due_date ? dueText(c.due_date, c.title) : null;
   const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done' && !EXAM_WORDS.test(c.title || '');
-  const by = c.by_id ? memberById(c.by_id) : null, who = c.mine ? tr`ฉัน` : c.by || tr`เพื่อน`;
+  const by = c.by_id ? memberById(c.by_id) : null, who = c.gc_auto ? tr`จาก Classroom` : c.mine ? tr`ฉัน` : c.by || tr`เพื่อน`;
   const done = myDone(c), mine = inMine(c), nDone = (c.done_by || []).length || c.done || 0;
   const open = { role: 'button', tabindex: '0', onclick: () => openPost(c), onkeydown: tapKeys(() => openPost(c)) };
   const sj = c.subject ? subjName(c, s) : '';
@@ -1057,7 +1109,7 @@ function post(c, v) {
   const dueTag = isEvent(c) ? [eventWhen(c), c.place].filter(Boolean).join(' · ') : due ? (late ? tr`เลยกำหนด` : due.text) : '';
   const fresh = isNew(c) && !newSeen()[v.room.id]?.includes(c.id);
   return h('article.rm2-post.rp.rx' + (c.photo ? '' : '.txt') + (fresh ? '.new' : ''), { 'data-card': c.id, style: { '--c': s?.color || '#6B8CFF' } },
-    h('div.rx-av', by ? face(by, 40, false) : h('span.rp-av', { 'aria-hidden': 'true', html: isEvent(c) ? ic('cal') : subjIcon(s || { name: c.subject || '' }) })),
+    h('div.rx-av', c.gc_auto ? h('span.gc-dic.rx-gc', { 'aria-hidden': 'true', html: BOARD }) : by ? face(by, 40, false) : h('span.rp-av', { 'aria-hidden': 'true', html: isEvent(c) ? ic('cal') : subjIcon(s || { name: c.subject || '' }) })),
     h('div.rx-main',
       h('header.rp-hd', h('span.rp-who', h('b', who), h('small', [sj, c.created_at ? since(c.created_at) : ''].filter(Boolean).join(' · '))),
         fresh ? h('i.rx-dot', { title: tr`ใหม่`, 'aria-label': tr`ใหม่` }) : ''),
@@ -1299,7 +1351,8 @@ function settingsView(root) {
     h('div.rs-list',
       row('bell', tr`แจ้งเตือนห้องนี้`, tr`งาน: ${NOTIFY_SHORT[room.my_notify || 'all']} · แชท: ${CHAT_SHORT[room.my_chat_notify || 'mention']}`, null, notifySheet, { id: 'rs-notify' }),
       row('moon', tr`พักห้องนี้`, snoozed ? tr`ไม่เด้งอะไรเลยถึง ${hhmm(room.my_snooze)}` : tr`ไม่เด้งอะไรเลยถึง 7 โมงเช้า`, h('span.rs-sw' + (snoozed ? '.on' : '')), snooze,
-        { id: 'rs-snooze', role: 'switch', 'aria-checked': String(!!snoozed) })),
+        { id: 'rs-snooze', role: 'switch', 'aria-checked': String(!!snoozed) }),
+      room.classroom && (room.classroom.length || kindOf() === 'class') && classroomReady() ? row('school', tr`ผูกห้องกับ Classroom`, tr`ครูสั่งงาน การ์ดขึ้นห้องเอง`, room.classroom.length ? h('span.rs-v', tr`${room.classroom.length} วิชา`) : null, coursesSheet, { id: 'rs-gc' }) : ''),
     head ? [h('p.rs-grp', tr`ห้อง · เฉพาะหัวห้อง`), h('div.rs-list',
       row('edit', tr`ชื่อห้อง`, null, h('span.rs-v', room.name), renameSheet, { id: 'rs-rename' }),
       row('grid', tr`ประเภท`, null, h('span.rs-v', KINDS[kindOf()].label), kindSheet, { id: 'rs-kind' }),
@@ -1592,13 +1645,14 @@ function cardSheet(c) {
   const set = async st => {
     if (st === c.status) return;
     closeModal();
+    const g = gcTask(c); if (g) await app.store.patchTask(g.id, { status: st });
     const before = c.status, was = { status: before, done: c.done }; c.status = st; // แสดงทันที แล้วค่อยยืนยันกับเซิร์ฟเวอร์
     if (before === 'done') c.done--; if (st === 'done') c.done++;
     rerender();
     if (await call('room_card_set', { p_card: c.id, p_status: st }, st === 'done' ? tr`เสร็จแล้ว! ห้องเสร็จ ${c.done}/${all} คน` : null)) load(true);
     else { Object.assign(c, was); rerender(); load(true); }
   };
-  const mineAlready = S().tasks.some(t => t.draft_key === 'room:' + c.id && !t.deleted_at);
+  const mineAlready = inMine(c);
   openModal({ title: c.title, label: tr`การ์ดของห้อง`, body: h('div.rm-sheet', { style: { '--c': s?.color || '#5E6B85' } },
     c.photo ? photoBtn(c.photo, tr`รูปกระดาน`) : '',
     h('p.rm-meta', h('span.si-box', { html: subjIcon(s || { name: c.subject || '' }) }), h('span', h('b', subjText(c.subject) || (kindOf() === 'class' ? tr`ไม่ระบุวิชา` : tr`งาน`)), h('small', `${due.text} · ${addedBy(c)}${c.edited_at ? tr` · แก้แล้ว` : ''}`))),
@@ -1721,7 +1775,7 @@ async function fillSubjects(v) {
   const { aiReady, aiDrafts } = await import('./ai.js');
   if (!aiReady()) return;
   let tried; try { tried = new Set(JSON.parse(localStorage.getItem(SUBJ_TRIED) || '[]')); } catch { tried = new Set(); }
-  const todo = (v.cards || []).filter(c => !c.subject && !isEvent(c) && canEdit(c) && !tried.has(c.id) && (c.title || '').trim()
+  const todo = (v.cards || []).filter(c => !c.subject && !isEvent(c) && !c.gc && canEdit(c) && !tried.has(c.id) && (c.title || '').trim()
     && !S().tasks.some(t => t.gc && t.title === c.title)).slice(0, 3); // 0.99.66 การ์ดที่มาจากงาน Classroom ของฉัน ไม่ส่งให้ AI
   if (!todo.length) return;
   subjRun = true; let got = 0;
@@ -1769,6 +1823,9 @@ async function syncCard(c) {
 const PAIR = 'sabaii.rmpair', ST3 = new Set(['todo', 'doing', 'done']);
 const pairs = () => { try { return JSON.parse(localStorage.getItem(PAIR) || '{}'); } catch { return {}; } };
 export const mineTask = c => S().tasks.find(t => t.draft_key === 'room:' + c.id && !t.deleted_at) || null;
+/** 0.99.81 งานเดียวกันใน Classroom ของฉัน: รู้ว่ามีแล้ว/เสร็จแล้ว แต่ไม่ส่งสถานะขึ้นห้องเอง */
+const gcTask = c => c.gc && !mineTask(c) ? S().tasks.find(t => t.id === 't_gc' + c.gc && !t.deleted_at) || null : null;
+const myTask = c => mineTask(c) || gcTask(c);
 let statusBusy = false, statusMore = false, statusT = 0, statusSub = false;
 /** ติ๊กงานฉันที่หน้าไหนก็ได้ (หน้าแรก · คลัง) → ส่งขึ้นห้องเลย ไม่ต้องรอเปิดห้อง */
 function watchMine() {

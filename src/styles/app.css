@@ -7502,6 +7502,13 @@ html[data-size="tablet"] #page:has(> .gc-page) { padding-left: 0; padding-right:
 .gc-src-h .gc-dic { width: 44px; height: 44px; border-radius: 13px; } .gc-src-h .gc-dic svg { width: 24px; height: 24px; }
 .gc-pill { padding: 7px 14px; border-radius: 17px; background: #E3F6EB; color: #0B7A3F; font: 700 14px/20px var(--disp); flex: none; }
 .gc-src-h:active { background: #F6F8FC; }
+/* 0.99.81 ใครเห็นงานนี้ · ห้องผูกกับ Classroom */
+.gc-scope { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; max-width: 100%; margin-top: 5px; padding: 2px 10px 2px 7px; border-radius: 12px; background: #ECEEF3; color: #47536C; font: 600 13px/20px var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-scope.room { background: #E4EEFF; color: #0750B8; } .gc-scope span { display: grid; flex: none; } .gc-scope svg { width: 15px; height: 15px; }
+.rm-gclink { margin: 12px 0 0; } .rm-gclink .gc-tx b { font-size: 15.5px; } .rm-gclink .gc-tx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rx-gc { width: 40px; height: 40px; border-radius: 50%; } .rx-gc svg { width: 22px; height: 22px; }
+.rm-gcl-foot { width: 100%; } .rm-gcl-foot p { margin: 0 0 12px; text-align: center; font-size: 14px; line-height: 1.5; color: var(--text-2); text-wrap: balance; }
+
 @media (prefers-reduced-motion: reduce) { .gc-slip, .gc-now.spin svg { animation: none; } .gc-in { transition: none; } }
 
 /* ── 0.61 ยกระดับทั้งแอป (เจ้าของ: "ยกระดับทุกหน้า") · ไม่เปลี่ยนโครง ไม่ปรับสีรูป ── */
