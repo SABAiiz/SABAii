@@ -6,6 +6,7 @@
 //        โน้ตทุกงานเรียง 2 คอลัมน์สูงไม่เท่ากันตามรูปจริง · กรองตามวิชา · แตะโน้ต = เปิดหน้างานนั้น (หน้าเดิม) · ย้อนกลับ = กลับกำแพง
 import { classroomIcon } from './classroom.js';
 import { taskCover, coverGone, filesOf } from './brief.js';
+import { noteCard, pruneCards } from './notecard.js';
 import { tr } from '../i18n.js';
 import { h, ic, emptyCard, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen, swipeRow, rowSwiping } from '../ui/kit.js';
 import { createBloom, bloomParts } from '../ui/bloom.js';
@@ -350,7 +351,7 @@ function initSheetDrag() {
     drag = { y: e.clientY, vis, inBody: false, moved: false, hist: [[e.timeStamp, e.clientY]], id: e.pointerId, home: !tuck };
   });
   // 0.98 แถบนี้ทับขอบล่างของรูป → แตะเฉย ๆ ส่งต่อให้ของที่อยู่ข้างใต้ (ปุ่มขยายรูป/ตัวรูป)
-  zone.addEventListener('click', e => { if (!peekSwiped) document.elementsFromPoint(e.clientX, e.clientY).find(x => x !== zone && x.closest('#stage'))?.click(); });
+  zone.addEventListener('click', e => { if (peekSwiped) return; const x = document.elementsFromPoint(e.clientX, e.clientY).find(x => x !== zone && x.closest('#stage')); (x?.closest('button') || x)?.click?.(); }); // ไอคอนในปุ่มเป็น svg กดแทนไม่ได้ → กดที่ปุ่ม
   // 0.53.63 ล้อเมาส์ (คอม/ไอแพดต่อเมาส์) — เดิมปัดได้แค่ด้วยนิ้ว/ลากเมาส์ ล้อเลยไปเลื่อนโน้ตข้างหลังแทน
   //  ① ป้าย "ปัดขึ้น · หน้าหลัก": เลื่อนลง = กลับหน้าหลัก  ② แผ่นล่าง: เลื่อนลง = รายละเอียดเต็มจอ · เลื่อนขึ้น = กลับลงที่เดิม
   //  ล้อ/ทัชแพดส่งหลายครั้งต่อการปัดเดียว → ล็อก 600ms ไม่ให้ข้ามขั้น
@@ -486,15 +487,9 @@ function renderStage() {
   const had = new Map([...stage.querySelectorAll('.nph img[data-key]')].map(x => [x.dataset.key, x])); // 0.98.2 รูปเดิมยังอยู่ = ใช้ชิ้นเดิมต่อ (เดิมตั้งเตือน/เริ่มทำแล้วรูปกลับไปเบลอครู่หนึ่ง)
   stage.replaceChildren(...pages.map((id, pageIndex) => {
     const t = task(id), s = subj(t.subject_id), notes = notesOf(id);
-    // 0.62 งานที่ยังไม่มีโน้ต = การ์ดโน้ตขาวชื่องานตัวโต แบบเดียวกับการ์ดงานในคลัง (เดิมกรอบประว่าง "ยังไม่มีโน้ตของงานนี้")
-    const tl = t.title.length, fs = tl <= 10 ? 'xl' : tl <= 20 ? 'l' : tl <= 34 ? 'm' : 's';
-    const row = h('div.nrow', notes.length ? notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0)) : h('div.nitem.empty.nblank',
-      h('div.nempty', h('b.nb-t.fs-' + fs, h('span', t.title.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : h('span.nw', w)))), h('p', tr`ยังไม่มีโน้ต`),
-        h('div.nemp-btns',
-          h('button.nemp-1', { onclick: () => addNote(id, 'camera'), html: ic('camera') + tr`ถ่ายรูป` }),
-          h('button.nemp-2', { onclick: () => addNote(id, 'text'), html: ic('text') + tr`จดโน้ต` })))));
+    const row = h('div.nrow', notes.length ? notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0)) : h('div.nitem.empty.nblank', noteCard(t, addNote)));
     const img = notes.find(a => a.kind === 'image' && a.blob);
-    const sec = h('section.npage', { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
+    const sec = h('section.npage' + (notes.length ? '' : '.has-card'), { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
       h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), row,
       notes.length > 1 ? h('div.nsegs', { 'aria-hidden': 'true' }, notes.map((_, i) => h('i', i ? {} : { class: 'on' }))) : '',
       t.status === 'done' ? h('div.nstamp', { 'aria-hidden': 'true' }, h('b', tr`เสร็จแล้ว`), h('small', stampDate(t.completed_at))) : '');
@@ -506,6 +501,7 @@ function renderStage() {
     if (img) photoTone(img).then(c => { if (!c) return; sec.style.setProperty('--pc', c); if (pages[cur] === id) { sheet.style.setProperty('--fsc', c); barTone(detail && $('#page').hidden); } });
     return sec;
   }));
+  pruneCards(pages);
   if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div.nempty', h('span.nemp-ic', { 'aria-hidden': 'true', html: ic('camera') }),
     h('b', tr`ยังไม่มีงานค้าง`),
     h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + tr`ถ่ายรูป` }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + tr`พิมพ์งาน` })))))));

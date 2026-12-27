@@ -9,6 +9,7 @@ const results = [], wait = ms => new Promise(r => setTimeout(r, ms));
 const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 'ผ่าน' : 'ตก  '}  ${name}${extra ? '  — ' + extra : ''}`); };
 const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
 const sheet = (title, tint) => `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1040"><rect width="800" height="1040" fill="${tint}"/><rect x="50" y="50" width="700" height="940" fill="#fff"/><text x="100" y="140" font-size="46" font-weight="700" fill="#16213d" font-family="sans-serif">${title}</text>${[...Array(9)].map((_, i) => `<text x="100" y="${230 + i * 82}" font-size="30" fill="#33415c" font-family="sans-serif">${i + 1}. ${i + 2}x + ${i * 3 + 1} = ${i * 7 + 12}</text><path d="M420 ${234 + i * 82}h280" stroke="#b9c3d8" stroke-width="2"/>`).join('')}</svg>`;
+const PHOTO = fs.readFileSync(path.join(ROOT, 'assets/card/book-open.jpg')); // ภาพแทนปกคลิป
 const LONG = 'ให้นักเรียนทำใบงานเรื่องสมการเชิงเส้นลงในสมุด\n\n1. อ่านตัวอย่างในหนังสือหน้า 84–86 ก่อนเริ่มทำ\n2. ทำข้อ 1–9 แสดงวิธีทำทุกข้อ ไม่แสดงวิธีทำไม่ให้คะแนน\n3. ข้อที่เป็นโจทย์ปัญหา ให้เขียนสิ่งที่โจทย์ให้มาและสิ่งที่โจทย์ถามก่อน\n4. ถ่ายรูปสมุดทุกหน้าให้เห็นชัด แล้วส่งใน Classroom\n5. ใครไม่เข้าใจให้ดูคลิปที่แนบไว้ หรือดูเพิ่มที่ https://example.com/linear-equation.\n\nส่งช้าหักวันละ 1 คะแนน มีปัญหาให้ถามครูในคาบหรือหลังเลิกเรียนที่ห้องพักครูคณิตศาสตร์ อาคาร 3 ชั้น 2';
 
 (async () => {
@@ -28,6 +29,8 @@ const LONG = 'ให้นักเรียนทำใบงานเรื่
     const tasks = [
       { ...base, id: 't_gc1_1', title: 'ใบงาน 4.3 สมการเชิงเส้น', description: LONG, due_date: ymd(2), ...gc('ใบงาน 4.3 สมการเชิงเส้น', LONG, files) },
       { ...base, id: 't_gc1_2', title: 'อ่านบทที่ 5', description: 'อ่านแล้วสรุปลงสมุด', due_date: ymd(3), ...gc('อ่านบทที่ 5', 'อ่านแล้วสรุปลงสมุด', [files[2]]) },
+      { ...base, id: 't_gc1_4', title: 'ใบงาน 5.1', subject_id: 's_t1', due_date: ymd(4), ...gc('ใบงาน 5.1', '', [{ n: 'ใบงาน 5.1.jpg', u: 'https://drive.google.com/file/d/IMG0000000004/view', k: 'file' }]) },
+      { ...base, id: 't_gc1_3', title: 'ดูคลิปแล้วสรุป', subject_id: 's_t2', description: 'สรุป 5 บรรทัด', due_date: ymd(1), due_time: '16:00', ...gc('ดูคลิปแล้วสรุป', 'สรุป 5 บรรทัด', [{ n: 'คลิปสรุประบบนิเวศ', u: 'https://youtu.be/OLDCLIP0001', k: 'video' }]) },
       { ...base, id: 't_mine', title: 'ท่องสูตร', description: 'หน้า 12', due_date: ymd(4), source: 'text' },
     ];
     let seq = 0; const asked = [];
@@ -35,13 +38,15 @@ const LONG = 'ให้นักเรียนทำใบงานเรื่
       const req = route.request(), p = new URL(req.url()).pathname, cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
       let body = p.startsWith('/rest/v1/rpc/') ? null : {};
-      if (p === '/rest/v1/items') body = seq++ ? [] : [['subject', { id: 's_t1', name: 'คณิตศาสตร์', color: '#1769D2', aliases: [], order: 20, hidden: false, created_at: now }], ...tasks.map(x => ['task', x])].map(([kind, x], i) => ({ kind, id: x.id, data: x, deleted: false, updated_at: now, seq: 5 + i }));
+      if (p === '/rest/v1/items') body = seq++ ? [] : [['subject', { id: 's_t1', name: 'คณิตศาสตร์', color: '#1769D2', aliases: [], order: 20, hidden: false, created_at: now }], ['subject', { id: 's_t2', name: 'ชีววิทยา', color: '#F4A340', aliases: [], order: 21, hidden: false, created_at: now }], ...tasks.map(x => ['task', x])].map(([kind, x], i) => ({ kind, id: x.id, data: x, deleted: false, updated_at: now, seq: 5 + i }));
       else if (p === '/rest/v1/rpc/sync_push') body = req.postDataJSON().p_items.length;
       else if (p === '/rest/v1/rpc/room_mine') body = [];
       else if (p === '/rest/v1/rpc/classroom_status') body = { email: 'student@school.ac.th', state: 'ok', synced_at: now, courses: [{ id: '1', name: 'คณิตศาสตร์ ม.4/2' }], skip: [] };
       route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body) });
     });
     await ctx.route(/^https:\/\/(drive\.google\.com|i\.ytimg\.com|example\.com)\//, r => { const u = r.request().url(); asked.push(u);
+      if (u.includes('OLDCLIP0001/hq720')) return r.fulfill({ status: 404, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90"><rect width="120" height="90" fill="#999"/></svg>' });
+      if (u.includes('ytimg')) return r.fulfill({ status: 200, contentType: 'image/jpeg', body: PHOTO });
       return u.includes('PRIV') ? r.fulfill({ status: 200, contentType: 'text/html', body: 'sign in' }) : r.fulfill({ status: 200, contentType: 'image/svg+xml', body: u.includes('ytimg') ? sheet('Linear equation', '#2b3a67') : sheet('Worksheet 4.3', '#d8e6ff') }); });
     const page = await ctx.newPage(); page.setDefaultTimeout(8000); const errors = []; page.on('pageerror', e => errors.push(e.message));
     const tag = s => `[${theme}] ${s}`, n = sel => page.locator(sel).count();
@@ -49,7 +54,7 @@ const LONG = 'ให้นักเรียนทำใบงานเรื่
     const cover = id => page.evaluate(i => globalThis.__sabaii.state.tasks.find(t => t.id === i).cover, id);
     const go = async hash => { await page.evaluate(x => { location.hash = x; }, hash); await wait(500); };
     await page.goto(BASE + '#/home'); await page.waitForFunction(() => globalThis.__sabaii?.state.tasks.some(t => t.id === 't_mine')); await wait(900);
-    if (await n('#ob-skip')) { await page.click('#ob-skip'); await wait(700); }
+    if (await page.waitForSelector('#ob-skip', { timeout: 4000 }).catch(() => null)) { await page.click('#ob-skip'); await wait(700); }
 
     await go('#/task/t_gc1_1'); await page.waitForSelector('#page .br-files'); await page.waitForSelector('#page .kp-ph img'); await wait(400);
     check(tag('ปกขึ้นเองจากไฟล์ที่เป็นรูปก่อน'), (await page.locator('#page .kp-ph img').first().getAttribute('src')).includes('IMG0000000001'));
@@ -79,8 +84,21 @@ const LONG = 'ให้นักเรียนทำใบงานเรื่
     await page.evaluate(() => globalThis.__sabaii.patchTask('t_gc1_1', { cover: null }).then(() => 0)).catch(() => {});
     await go('#/tasks'); await page.waitForSelector('.kl-pin'); await wait(700); check(tag('คลัง: การ์ดใช้ปกเดียวกัน'), (await n('.kl-pin[data-id="t_gc1_1"] img')) === 1);
     await page.evaluate(() => document.querySelector('.kl-board').scrollIntoView()); await shot('5-board');
-    await go('#/home'); await wait(600); check(tag('หน้าแรก: รูปย่อเป็นปกงาน'), (await n('.trow img.thumb')) === 1);
+    await go('#/home'); await wait(600); check(tag('หน้าแรก: รูปย่อเป็นปกงาน'), (await n('.trow img.thumb')) === 2);
     await page.locator('.trow', { hasText: 'ใบงาน 4.3' }).locator('button.main').click(); await wait(1200); { const b = await page.locator('.pane-note .fctl button').last().boundingBox(), y0 = b.y + 20; await page.mouse.move(195, y0); await page.mouse.down(); for (let i = 1; i <= 14; i++) { await page.mouse.move(195, y0 + (4 - y0) * i / 14); await wait(16); } await page.mouse.up(); await wait(900); await page.evaluate(() => { document.querySelector('.pane-note .fpane').scrollTop = 330; }); } check(tag('หน้าโน้ตงาน: คำสั่งและไฟล์อยู่ครบ'), (await n('.fmore .br-files li')) === 4 && await page.locator('.fmore .br-tx').isVisible()); await shot('6-note');
+    // 0.99.82 หน้าโน้ตของงานที่ยังไม่มีโน้ต = รูปปกหรือสีวิชา
+    const painted = id => page.waitForFunction(i => { const c = document.querySelector(`.npage[data-id="${i}"] .ncard`); return c && (!c.querySelector('img') || c.matches('.art')); }, id);
+    for (const [id, name] of [['t_mine', '7-card-due'], ['t_gc1_4', '7b-card-doc'], ['t_gc1_3', '8-card-link'], ['t_gc1_2', '9-card-long']]) {
+      await go('#/home'); await page.evaluate(i => window.__ui.openNotes(i), id); await painted(id); await wait(900); await shot(name);
+      check(tag('หน้าโน้ตเปล่า ' + id + ': ปุ่มอยู่เหนือแผ่นงาน แตะได้'), await page.evaluate(i => { const p = document.querySelector(`.npage[data-id="${i}"]`), b = p.querySelector('.nemp-1').getBoundingClientRect(), s = document.querySelector('#sheet').getBoundingClientRect(); return b.height > 43.5 && b.bottom < s.top; }, id));
+    }
+    check(tag('มีไฟล์ที่มีภาพ = ใช้ภาพนั้น · ไม่มี = แถวไฟล์'), (await n('.npage[data-id="t_gc1_3"] .ncard.art.wide .nc-play')) === 1 && (await n('.npage[data-id="t_gc1_4"] .ncard.art.tall')) === 1 && (await n('.npage[data-id="t_gc1_2"] .ncard:not(.art) .nc-file')) === 1);
+    { await page.evaluate(() => { window.__ui.openNotes('t_gc1_3'); }); await wait(1200); const y = () => page.evaluate(() => { const r = document.querySelector('.npage[data-id="t_gc1_3"] .nc-art').getBoundingClientRect(), s = document.querySelector('#sheet').getBoundingClientRect(); return Math.round(s.top - r.bottom); }), a = await y(); await page.evaluate(() => window.__ui.setSnap(0, false, false, true)); await wait(900); const b = await y(); check(tag('ดึงแผ่นลง: คลิปเลื่อนตามแผ่น'), Math.abs(a - b) < 3 && a > 0, `${a} → ${b}`); await page.evaluate(() => window.__ui.setSnap(0)); await wait(500); }
+    check(tag('ไฮไลต์ตรงที่ต้องรู้ในคำสั่งครู'), (await page.textContent('.npage[data-id="t_gc1_3"] .nc-say mark')) === '5 บรรทัด');
+    await page.evaluate(() => window.__ui.openNotes('t_gc1_4')); await wait(900); await page.click('.npage[data-id="t_gc1_4"] .nc-art'); check(tag('แตะใบงานในหน้าโน้ต: ดูเต็มจอ'), await page.waitForSelector('.viewer img').then(() => true, () => false)); await page.locator('.viewer .fab').click(); await page.waitForFunction(() => !document.querySelector('.viewer')); await page.evaluate(() => window.__ui.openNotes('t_gc1_2')); await wait(900);
+    { const b = await page.locator('.npage[data-id="t_gc1_2"] .nemp-2 svg').boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); check(tag('แตะโดนไอคอนในปุ่มจดโน้ต: เปิดหน้าจด'), !!(await page.getByText('พิมพ์หรือเขียนตรงนี้ได้เลย').or(page.getByPlaceholder('พิมพ์หรือเขียนตรงนี้ได้เลย')).first().waitFor({ timeout: 4000 }).then(() => 1, () => 0))); await shot('9b-write'); await page.keyboard.press('Escape'); await wait(500); }
+    check(tag('คลิปเก่าไม่มีภาพใหญ่: ใช้ภาพเล็กแทน'), asked.some(u => u.includes('OLDCLIP0001/mqdefault')));
+    await page.evaluate(() => globalThis.__sabaii.addAttachment('t_mine', { kind: 'text', text: 'สูตรพื้นที่วงกลม' })); await page.evaluate(() => window.__ui.openNotes('t_mine')); await wait(900); check(tag('มีโน้ตแล้ว: ใช้โน้ตจริงแทนการ์ด'), !(await n('.npage[data-id="t_mine"] .ncard')) && (await n('.npage[data-id="t_mine"] .nitem.sticky')) === 1);
     check(tag('ไม่โหลดรูปจากเว็บนอก Drive/YouTube'), !asked.some(u => u.includes('example.com')));
     check(tag('ไม่มี error'), !errors.length, errors.join(' | '));
     await ctx.close();

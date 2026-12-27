@@ -2418,6 +2418,8 @@ globalThis.SABAII_EN = {
   'ย่อลง': 'Show less',
   'อ่านทั้งหมด': 'Read all',
   'ไฟล์แนบ {0}': 'Attachments {0}',
+  'อีก {0} ไฟล์': '{0} more files',
+  'เปิด {0}': 'Open {0}',
   'เปิดต้นฉบับ': 'Open original',
   'ครูสั่งว่า': 'Teacher\'s instructions',
   'เปิดดู': 'Open',

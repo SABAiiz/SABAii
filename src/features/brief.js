@@ -2,9 +2,10 @@
 //   ไฟล์แนบมีแค่ชื่อกับลิงก์ (แอปไม่ขอสิทธิ์อ่าน Drive) → ภาพตัวอย่างโหลดตรงจาก Google ในเครื่องของนักเรียน
 //   ไฟล์ที่ครูไม่ได้เปิดให้ทุกคนที่มีลิงก์อาจโหลดภาพไม่ได้ = โชว์ไอคอนชนิดไฟล์แทน แตะแล้วเปิดต้นฉบับได้เสมอ · ไม่โหลดรูปจากเว็บอื่นนอกจาก Drive กับ YouTube
 //   task.cover: ไม่มี = เลือกให้เอง (รูปของฉัน → ไฟล์แนบที่มีภาพ → การ์ดชื่องาน) · 'none' = การ์ดชื่องาน · 'n:<id โน้ตรูป>' · 'f:<ลิงก์ไฟล์แนบ>'
+import { highlight } from '../domain/highlight.js';
 import { tr } from '../i18n.js';
 import { h, ic, toast, openModal, closeModal } from '../ui/kit.js';
-import { app, task, notesOf, urlOf } from './shared.js';
+import { app, subj, task, notesOf, urlOf } from './shared.js';
 import { addPhotos, viewPhoto } from './add.js';
 
 const safe = u => /^https:\/\/[^\s"'<>]+$/.test(u || '') ? u : '';
@@ -20,7 +21,9 @@ export function thumbUrl(u, w = 800) {
     return /^[\w-]{10,}$/.test(id) ? `https://drive.google.com/thumbnail?id=${id}&sz=w${w}` : '';
   }
   if (host === 'youtu.be') id = p.slice(1); else if (/(^|\.)youtube\.com$/.test(host)) id = q.get('v') || /^\/(?:shorts|embed|live)\/([\w-]+)/.exec(p)?.[1] || '';
-  return /^[\w-]{6,20}$/.test(id) ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '';
+  if (!/^[\w-]{6,20}$/.test(id)) return '';
+  const big = `https://i.ytimg.com/vi/${id}/hq720.jpg`; // 16:9 ไม่มีแถบดำ · คลิปเก่าไม่มีขนาดนี้ (ได้รูปเทา 120px) → ขนาดเล็กที่มีทุกคลิป
+  return bad.has(big) ? big.replace('hq720', 'mqdefault') : big;
 }
 /** ชนิดไฟล์จากชื่อหรือลิงก์ → [ไอคอน, คำเรียก, สี] */
 export function fileKind(f) {
@@ -45,14 +48,15 @@ const mark = (src, ok) => {
   if (!ok && !navigator.onLine) return; // ออฟไลน์ไม่ได้แปลว่าไฟล์นี้ไม่มีภาพ
   const was = good.has(src);
   if (ok) { good.add(src); bad.delete(src); } else { good.delete(src); bad.add(src); }
-  if (was === ok) return;
+  if (was === ok && !(src.endsWith('/hq720.jpg') && !ok)) return;
   save(); clearTimeout(redraw); redraw = setTimeout(() => app.refresh?.(), 120);
 };
+const real = (im, src) => im.naturalWidth > (src.includes('ytimg.com') ? 120 : 1);
 const probe = src => {
   if (asking.has(src) || bad.has(src) || !navigator.onLine) return;
   asking.add(src);
   const im = new Image(); im.referrerPolicy = 'no-referrer';
-  im.onload = () => { asking.delete(src); mark(src, im.naturalWidth > 1); };
+  im.onload = () => { asking.delete(src); mark(src, real(im, src)); };
   im.onerror = () => { asking.delete(src); mark(src, false); };
   im.src = src;
 };
@@ -107,20 +111,20 @@ export function coverSheet(id) {
 /* ---------- รายละเอียด ---------- */
 /** ลิงก์ในคำสั่งของครูแตะได้ */
 export const linked = text => String(text).split(/(https?:\/\/[^\s<>"']+)/).map((s, i) => {
-  if (i % 2 === 0) return s;
+  if (i % 2 === 0) return highlight(s, 6).map(([x, on]) => on ? h('mark' + (x.length < 17 ? '.one' : ''), x) : x); // ไฮไลต์ชุดเดียวกับหน้าโน้ต
   const tail = /[.,;:!?)\]]+$/.exec(s)?.[0] || '', u = tail ? s.slice(0, -tail.length) : s;
   return [h('a', outside(u), u), tail];
 });
 const wide = new Set(); // งานที่กดอ่านทั้งหมดไว้
 /** คำสั่งงาน: ยาวเกินกล่อง = ย่อไว้ก่อน ปุ่มส่งงานจะได้ไม่จม */
-export function longText(id, text, label) {
+export function longText(id, text, label, color = '#0A6CF1') {
   const p = h('p.br-tx', linked(text)), more = h('button.br-more', { type: 'button', hidden: true });
   const paint = () => { const on = wide.has(id); p.classList.toggle('cut', !on); more.textContent = on ? tr`ย่อลง` : tr`อ่านทั้งหมด`; more.setAttribute('aria-expanded', String(on)); };
   more.onclick = () => { wide.has(id) ? wide.delete(id) : wide.add(id); paint(); };
   paint();
   const fit = () => { if (p.isConnected && p.clientHeight) more.hidden = !wide.has(id) && p.scrollHeight <= p.clientHeight + 4; };
   if (globalThis.ResizeObserver) new ResizeObserver(fit).observe(p); else requestAnimationFrame(fit);
-  return h('section.br-say', h('h2', label), p, more);
+  return h('section.br-say', { style: { '--nc': color } }, h('h2', label), p, more);
 }
 /** ไฟล์แนบเป็นการ์ดมีภาพ แบบเดียวกับใน Classroom */
 export function fileCards(t) {
@@ -130,16 +134,22 @@ export function fileCards(t) {
     const art = h('span.br-th', { style: { '--c': color } }, h('span.br-ic', { html: ic(icon) }));
     if (src && !bad.has(src)) {
       const im = h('img', { alt: '', decoding: 'async', loading: 'lazy', referrerpolicy: 'no-referrer' });
-      im.onload = () => { if (im.naturalWidth > 1) { art.classList.add('in'); mark(src, true); } else im.remove(); };
+      im.onload = () => { if (real(im, src)) { art.classList.add('in'); mark(src, true); } else { im.remove(); mark(src, false); } };
       im.onerror = () => { im.remove(); mark(src, false); };
       im.src = src; art.append(im);
     }
     const body = [art, h('span.br-n', h('b', f.n), h('small', label))];
     if (!u) return h('li', h('div', body));
     // รูปที่โหลดได้ = ดูเต็มจอในแอป · อย่างอื่นเปิดต้นฉบับ
-    return h('li', h('a', { ...outside(u), onclick: e => { if (icon !== 'img' || !good.has(src)) return; e.preventDefault(); viewPhoto(thumbUrl(u, 2000), f.n, { actions: [{ icon: 'link', label: tr`เปิดต้นฉบับ`, run: () => window.open(u, '_blank', 'noopener') }] }); } }, body));
+    return h('li', h('a', { ...outside(u), onclick: e => { if (icon !== 'img' || !good.has(src)) return; e.preventDefault(); openFile(f); } }, body));
   })));
+}
+/** แตะไฟล์แนบ: รูป = ดูเต็มจอในแอป · อย่างอื่นเปิดต้นฉบับ */
+export function openFile(f) {
+  const u = safe(f.u), src = thumbUrl(f.u); if (!u) return;
+  const out = () => window.open(u, '_blank', 'noopener');
+  if (fileKind(f)[0] === 'img' && good.has(src)) viewPhoto(thumbUrl(u, 2000), f.n, { actions: [{ icon: 'link', label: tr`เปิดต้นฉบับ`, run: out }] }); else out();
 }
 /** งานแบบไหนใช้หน้ารายละเอียด: มาจาก Classroom หรือคำสั่งยาว (งานสั้นที่จดเองใช้การ์ดเดิม) */
 export const isLong = t => { const x = (t.description || '').trim(); return !!t.gc || x.length > 160 || x.split('\n').length > 5; };
-export const briefOf = t => { const x = (t.description || '').trim(); return [x ? longText(t.id, x, t.gc ? tr`ครูสั่งว่า` : tr`รายละเอียด`) : '', fileCards(t)]; };
+export const briefOf = t => { const x = (t.description || '').trim(); return [x ? longText(t.id, x, t.gc ? tr`ครูสั่งว่า` : tr`รายละเอียด`, subj(t.subject_id).color) : '', fileCards(t)]; };
