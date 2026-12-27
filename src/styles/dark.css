@@ -3092,6 +3092,8 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .gc-src-h:active { background: #292D32; }
 .gc-scope { background: #2F3338; color: #BFC1C3; }
 .gc-scope.room { background: #2F3338; color: #A3C6FD; }
+.sy-in.sy-gc { background: #0F9D58; color: #fff; }
+.chx-post .br-files h2, .rm-sheet .br-files h2 { color: var(--text-2-f); }
 .rm-gcl-foot p { color: var(--text-2-f); }
 .rm-gcl-foot a { color: inherit; text-decoration: underline; }
 #page:has(.kl-wrap.kp) { background: #0D1015; }
