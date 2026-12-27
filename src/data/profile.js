@@ -20,7 +20,7 @@ export function createProfileSync({ cloud, getPrefs, ready = async () => true, s
 
   async function push() {
     const uid = cloud.user()?.id;
-    if (!uid || !(await ready())) return; // ready() = false: ค่าตั้งในเครื่องยังเป็นของบัญชีอื่น ห้ามส่งไปทับโปรไฟล์บัญชีนี้
+    if (!uid || !(await ready().catch(() => false))) return; // ready() = false: ค่าตั้งในเครื่องยังเป็นของบัญชีอื่น ห้ามส่งไปทับโปรไฟล์บัญชีนี้
     const want = profilePatch(getPrefs(), tz()), sent = read(uid);
     const diff = Object.fromEntries(Object.entries(want).filter(([k, v]) => sent[k] !== v));
     if (!Object.keys(diff).length) return;

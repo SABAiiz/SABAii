@@ -194,12 +194,13 @@ test('หน้าสมุดถูกลบจากอีกเครื่�
   assert.equal(B.store.state.pages.some(p => p.id === pB.id), false);
 });
 
-test('syncNow: run() โยน error → ไม่ค้างสถานะกำลังซิงก์ (รอบหน้ายังซิงก์ได้)', async () => {
+test('syncNow: ฐานในเครื่องพัง → ไม่ค้างสถานะกำลังซิงก์ (รอบหน้ายังซิงก์ได้)', async () => {
   const srv = fakeServer(), cloud = srv.cloudFor('u');
   const raw = memoryDB(); let broken = true;
   const db = { ...raw, all: async s => { if (broken && s === 'outbox') throw new Error('ฐานพัง'); return raw.all(s); } };
   const A = await tab(cloud, db);
-  await assert.rejects(A.sync.syncNow());
+  await A.sync.syncNow(); // 0.99.78 ไม่โยนหลุดออกมาแล้ว (ผู้เรียกไม่มีใครรับ) บอกผ่านสถานะแทน
+  assert.equal(A.sync.status().state, 'error');
   broken = false;
   await A.store.addTasks([{ title: 'หลังพัง' }]);
   await A.sync.syncNow();

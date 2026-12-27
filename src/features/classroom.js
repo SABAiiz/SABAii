@@ -54,7 +54,7 @@ const already = t => S().tasks.some(o => o !== t && !o.gc && !o.deleted_at && o.
 /** งานที่ยังไม่ได้ตรวจ (เพิ่งเข้า หรือครูเลื่อนวันส่ง) · งานเข้าแอปและเตือนตามปกติแล้ว การตรวจแค่ยืนยันว่าใช่ของเรา → ลืมตรวจ = ไม่ตกหล่น */
 const unseen = () => S().tasks.filter(t => fromClassroom(t) && !t.gc.ok && t.status !== 'done').sort(byDue);
 const keep = t => app.store.patchTask(t.id, { gc: { ...t.gc, ok: true, was: null } });
-// 0.99.78 เปิดดูงานเฉย ๆ ไม่นับว่าตรวจแล้ว: เลขแดงหายเมื่อกดเก็บไว้/รับทราบ/เอาออก หรือทำเสร็จเท่านั้น (เจ้าของ: "ยังไม่กด … แดงๆ ว่างานเข้าหายเลย")
+// 0.99.79 เปิดดูงานเฉย ๆ ไม่นับว่าตรวจแล้ว: เลขแดงหายเมื่อกดเก็บไว้/รับทราบ/เอาออก หรือทำเสร็จเท่านั้น (เจ้าของ: "ยังไม่กด … แดงๆ ว่างานเข้าหายเลย")
 /** ปิดกล่องแล้วไปหน้า Classroom · กล่องถอยประวัติของตัวเองก่อน (popstate) ไม่งั้นหน้าจะเด้งกลับ */
 const closeToPage = api => new Promise(done => {
   const go = () => { clearTimeout(t); removeEventListener('popstate', go); requestAnimationFrame(() => { inside = true; location.hash = '#/classroom'; done(); }); };
