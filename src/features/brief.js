@@ -140,8 +140,14 @@ export function fileCards(t) {
     const body = [art, h('span.br-n', h('b', f.n), h('small', label))];
     if (!u) return h('li', h('div', body));
     // รูปที่โหลดได้ = ดูเต็มจอในแอป · อย่างอื่นเปิดต้นฉบับ
-    return h('li', h('a', { ...outside(u), onclick: e => { if (icon !== 'img' || !good.has(src)) return; e.preventDefault(); viewPhoto(thumbUrl(u, 2000), f.n, { actions: [{ icon: 'link', label: tr`เปิดต้นฉบับ`, run: () => window.open(u, '_blank', 'noopener') }] }); } }, body));
+    return h('li', h('a', { ...outside(u), onclick: e => { if (icon !== 'img' || !good.has(src)) return; e.preventDefault(); openFile(f); } }, body));
   })));
+}
+/** แตะไฟล์แนบ: รูป = ดูเต็มจอในแอป · อย่างอื่นเปิดต้นฉบับ */
+export function openFile(f) {
+  const u = safe(f.u), src = thumbUrl(f.u); if (!u) return;
+  const out = () => window.open(u, '_blank', 'noopener');
+  if (fileKind(f)[0] === 'img' && good.has(src)) viewPhoto(thumbUrl(u, 2000), f.n, { actions: [{ icon: 'link', label: tr`เปิดต้นฉบับ`, run: out }] }); else out();
 }
 /** งานแบบไหนใช้หน้ารายละเอียด: มาจาก Classroom หรือคำสั่งยาว (งานสั้นที่จดเองใช้การ์ดเดิม) */
 export const isLong = t => { const x = (t.description || '').trim(); return !!t.gc || x.length > 160 || x.split('\n').length > 5; };

@@ -447,8 +447,8 @@ const rowAt = row => { const n = row.children.length; if (n < 2) return 0; const
 // 0.63 ปุ่มบนแบบแก้วเข้มอ่านง่ายบนรูป · บนโน้ตข้อความ/หน้าว่างสีอ่อน ใช้ปุ่มขาวแทน
 function liteTop() {
   const row = stage.children[cur]?.querySelector('.nrow'), it = row?.children[rowAt(row)];
-  const card = stage.children[cur]?.querySelector('.ncard'), ink = card ? card.matches('.lt:not(.pic)') : !!it && it.classList.contains('photo') && it.classList.contains('light'); // 0.99.37 รูปพื้นขาว = ปุ่มบนสีเข้ม
-  document.body.classList.toggle('nv-lite', !!it && (ink || !card && !it.classList.contains('photo'))); document.body.classList.toggle('nv-ink', ink);
+  const ink = !!it && it.classList.contains('photo') && it.classList.contains('light'); // 0.99.37 รูปพื้นขาว = ปุ่มบนสีเข้ม
+  document.body.classList.toggle('nv-lite', !!it && (ink || !it.classList.contains('photo'))); document.body.classList.toggle('nv-ink', ink);
 }
 // 0.63 โน้ตข้อความเต็มจอ: ขนาดตัวอักษรตามความยาวข้อความ (สั้น = ตัวโต · ยาว = เล็กลงจนพอดีจอ) ไม่เหลือที่ว่างโล่ง
 function fitNotes(root = stage) {
@@ -487,16 +487,10 @@ function renderStage() {
   const had = new Map([...stage.querySelectorAll('.nph img[data-key]')].map(x => [x.dataset.key, x])); // 0.98.2 รูปเดิมยังอยู่ = ใช้ชิ้นเดิมต่อ (เดิมตั้งเตือน/เริ่มทำแล้วรูปกลับไปเบลอครู่หนึ่ง)
   stage.replaceChildren(...pages.map((id, pageIndex) => {
     const t = task(id), s = subj(t.subject_id), notes = notesOf(id);
-    // 0.62 งานที่ยังไม่มีโน้ต = การ์ดโน้ตขาวชื่องานตัวโต แบบเดียวกับการ์ดงานในคลัง (เดิมกรอบประว่าง "ยังไม่มีโน้ตของงานนี้")
-    const tl = t.title.length, fs = tl <= 10 ? 'xl' : tl <= 20 ? 'l' : tl <= 34 ? 'm' : 's';
-    const row = h('div.nrow', notes.length ? notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0)) : h('div.nitem.empty.nblank',
-      h('div.nempty', h('b.nb-t.fs-' + fs, h('span', t.title.split(/(\s+)/).map(w => /^\s+$/.test(w) ? w : h('span.nw', w)))), h('p', tr`ยังไม่มีโน้ต`),
-        h('div.nemp-btns',
-          h('button.nemp-1', { onclick: () => addNote(id, 'camera'), html: ic('camera') + tr`ถ่ายรูป` }),
-          h('button.nemp-2', { onclick: () => addNote(id, 'text'), html: ic('text') + tr`จดโน้ต` })))));
+    const row = h('div.nrow', notes.length ? notes.map((a, i) => noteEl(a, i, notes, pageIndex === 0 && i === 0)) : h('div.nitem.empty.nblank', noteCard(t, addNote)));
     const img = notes.find(a => a.kind === 'image' && a.blob);
     const sec = h('section.npage' + (notes.length ? '' : '.has-card'), { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
-      h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), notes.length ? '' : noteCard(t), row,
+      h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), row,
       notes.length > 1 ? h('div.nsegs', { 'aria-hidden': 'true' }, notes.map((_, i) => h('i', i ? {} : { class: 'on' }))) : '',
       t.status === 'done' ? h('div.nstamp', { 'aria-hidden': 'true' }, h('b', tr`เสร็จแล้ว`), h('small', stampDate(t.completed_at))) : '');
     for (const x of row.querySelectorAll('.nph img[data-key]')) { const o = had.get(x.dataset.key); if (o?.naturalWidth) { had.delete(x.dataset.key); x.replaceWith(o); fitPhoto(o); } }

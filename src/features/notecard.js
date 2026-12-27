@@ -1,25 +1,31 @@
-// 0.99.81 หน้าโน้ตของงานที่ยังไม่มีโน้ต (เจ้าของ: "พยายามทุกงานมีโน้ตหมด ถ้าเขาไม่เพิ่มรูปก็เป็นรูปปกลิ้ง" · "ไม่ต้องเหมือนแชร์ เอาแบบง่าย ๆ มีรูป ด้านล่างตามสีให้มันเข้ากัน เบลอ ๆ")
-//   มีปกจากไฟล์แนบ (brief.js) = รูปอยู่บน แล้วจางลงไปหารูปเดียวกันที่เบลอ (สีเข้ากันเองทุกรูป ไม่ต้องอ่านพิกเซล ซึ่งรูปข้ามโดเมนอ่านไม่ได้)
-//   ภาพแนวตั้ง (ใบงาน เอกสาร) = แผ่นกระดาษวางบนพื้นสีวิชา (พื้นขาวเบลอแล้วเป็นเทาขุ่น)
-//   ไม่มีรูป = พื้นไล่สีวิชากับไอคอนวิชาตัวใหญ่จาง ๆ
-import { h, nameOf, ic, subjLogo } from '../ui/kit.js';
+// 0.99.81 หน้าโน้ตของงานที่ยังไม่มีโน้ต = คำสั่งครูตัวใหญ่ ขีดไฮไลต์สีวิชาตรงที่ต้องรู้ · ไฟล์แนบเป็นแผ่นกระดาษโผล่จากหลังแผ่นงาน แตะเปิดได้
+//   เจ้าของตีตก: สมุด 3 มิติแบบหน้าแชร์ ("เอาแบบง่าย ๆ") · ไล่สี เบลอ ไอคอนยักษ์จาง ๆ ("ดู AI เกิน")
+import { tr } from '../i18n.js';
+import { h, ic } from '../ui/kit.js';
 import { subj } from './shared.js';
-import { taskCover, coverGone } from './brief.js';
-import { cardHead, dueLine, toneFrom } from '../domain/slip.js';
+import { taskCover, coverGone, filesOf, fileKind, openFile } from './brief.js';
+import { highlight } from '../domain/highlight.js';
 
 const made = new Map(); // id → { key, el } · หน้าโน้ตวาดใหม่บ่อย ใช้ชิ้นเดิมต่อ รูปจะได้ไม่กะพริบ
+const row = (t, f) => { const [icon, label, color] = fileKind(f); return h('button.nc-file', { type: 'button', style: { '--c': color }, onclick: () => openFile(f) }, h('i', { html: ic(icon) }), h('span', h('b', f.n), h('small', label))); };
 
-export function noteCard(t) {
-  const s = subj(t.subject_id), name = nameOf(s), { head } = cardHead(t, name), when = dueLine(t, head), c = taskCover(t), [bg, on] = toneFrom(s.id ? s.color : ''), key = JSON.stringify([head, when, bg, name, c?.src]);
-  const old = made.get(t.id); if (old?.key === key) return old.el;
-  const art = c && h('img.nc-im', { src: c.src, alt: '', referrerpolicy: 'no-referrer', decoding: 'async' }), blur = c && h('img.nc-bg', { src: c.src, alt: '', referrerpolicy: 'no-referrer', decoding: 'async' });
-  const el = h('div.ncard' + (on === '#FFFFFF' ? '' : '.lt'), { style: { '--nc': bg, '--nc-on': on } },
-    h('span.nc-ic', { 'aria-hidden': 'true', html: s.id ? subjLogo({ name }) : ic('edit') }), blur || '', art || '',
-    h('div.nc-tx', h('b', head), when ? h('span', when) : ''));
-  if (art) {
-    art.onload = () => { if (art.naturalWidth < 121) return art.onerror(); const wide = art.naturalWidth > art.naturalHeight * 1.15; el.classList.add(wide ? 'pic' : 'doc'); if (!wide) blur.remove(); };
-    art.onerror = () => { art.remove(); blur.remove(); coverGone(c); };
-  }
+export function noteCard(t, add) {
+  const s = subj(t.subject_id), c = taskCover(t), files = filesOf(t), say = (t.description || '').trim() || t.title, text = say.replace(/\n{2,}/g, '\n');
+  const key = JSON.stringify([text, s.color, c?.src, files.map(f => f.u)]), old = made.get(t.id); if (old?.key === key) return old.el;
+  const f = c?.file || files[0], more = files.length - 1;
+  const els = highlight(text).map(([x, on]) => on ? h('mark' + (x.length < 17 ? '.one' : ''), x) : x), foot = h('div.nc-foot');
+  const el = h('div.ncard', { style: { '--nc': s.id && s.color || '#0A6CF1' } },
+    h('div.nc-say' + (text.length > 90 ? '.long' : text.length > 34 ? '.mid' : ''), els),
+    h('div.nemp-btns', h('button.nemp-1', { type: 'button', onclick: () => add(t.id, 'camera'), html: ic('camera') + tr`ถ่ายรูป` }), h('button.nemp-2', { type: 'button', onclick: () => add(t.id, 'text'), html: ic('text') + tr`จดโน้ต` })), foot);
+  const plain = () => foot.replaceChildren(f ? row(t, f) : '', f && more > 0 ? h('a.nc-more', { href: '#/task/' + t.id }, tr`อีก ${more} ไฟล์`) : '');
+  if (c && f) {
+    const im = h('img', { alt: '', referrerpolicy: 'no-referrer', decoding: 'async' }), kind = fileKind(f)[0];
+    im.onload = () => { if (im.naturalWidth < 121) return im.onerror(); el.classList.add('art', im.naturalWidth > im.naturalHeight * 1.15 ? 'wide' : 'tall'); };
+    im.onerror = () => { el.classList.remove('art'); coverGone(c); plain(); };
+    foot.replaceChildren(h('button.nc-art', { type: 'button', 'aria-label': tr`เปิด ${f.n}`, onclick: () => openFile(f) }, im, kind === 'play' ? h('i.nc-play', { html: ic('play') }) : ''),
+      more > 0 ? h('a.nc-more', { href: '#/task/' + t.id }, tr`อีก ${more} ไฟล์`) : '');
+    im.src = c.src;
+  } else plain();
   made.set(t.id, { key, el }); return el;
 }
 /** งานที่ไม่อยู่ในหน้าโน้ตแล้ว = ทิ้งใบเก่า */
