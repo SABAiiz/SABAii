@@ -43,12 +43,6 @@ export function autoTimes(t, now = new Date()) {
   const p = autoPlan(now);
   return { times: timesOf(p, t.id, nowLocal(now)).map(i => ({ ...i, at: new Date(i.at) })), muted: p.muted.some(m => m.id === t.id) };
 }
-/** รอบต่อไปรวมทุกงาน (หน้าตั้งค่า) */
-export function autoNext(n = 3, now = new Date()) {
-  const by = new Map(S().tasks.map(t => [t.id, t])), at = nowLocal(now);
-  return autoPlan(now).slots.filter(s => s.at > at && s.items.some(i => i.why !== 'late')).slice(0, n)
-    .map(s => ({ at: new Date(s.at), moved: s.moved, tasks: s.items.filter(i => i.why !== 'late').map(i => by.get(i.id)).filter(Boolean) }));
-}
 
 // ---------- AI ----------
 //   ถามเฉพาะงานที่ยังไม่มีคำแนะนำ (หรือชื่อ/วันส่งเปลี่ยน) ทีละชุด · เว้นอย่างน้อย 10 นาที · ล้ม = ใช้กฎตามประเภทไปก่อน แล้วลองใหม่ใน 1 ชม.

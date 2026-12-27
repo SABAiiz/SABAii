@@ -72,17 +72,17 @@ const SEED = [
     check('แก้รายละเอียด = ไม่ถาม AI ซ้ำ', A.calls.filter(c => c.p === '/functions/v1/ai-task').length === 1);
 
     await A.open(model);
-    const rows = await page.locator('.tr-auto li').allTextContents();
-    check('งานใหญ่: เริ่มก่อน 4 วันพร้อมก้าวแรกจาก AI · คืนก่อนส่ง · เช้าวันส่ง (ต้องหิ้วไป)', rows.length === 3 && /พฤ\. 19:00ล่วงหน้า 4 วัน · ซื้อดินน้ำมัน/.test(rows[0]) && /อา\. 17:30คืนก่อนส่ง/.test(rows[1]) && /06:30เช้าวันนั้น/.test(rows[2]), rows.join(' | '));
-    check('มีครบสองส่วน: เตือนอัตโนมัติ · ตั้งเวลาเอง · ป้ายใต้ปุ่มบอกรอบต่อไป', await A.text('.tr-ah h3') === 'เตือนอัตโนมัติ' && await A.text('.tr-h') === 'ตั้งเวลาเอง' && (await A.text('#note-clock b')).includes('19:00'));
+    const rows = await A.text('.tr-auto p');
+    check('งานใหญ่: ล่วงหน้า 4 วัน · คืนก่อนส่ง · เช้าวันส่ง ในบรรทัดเดียว', /^พฤ\. 19:00 · อา\. 17:30 · 11 ม\.ค\. 06:30$/.test(rows), rows);
+    check('มีครบสองส่วน: เตือนอัตโนมัติ · ตั้งเวลาเอง · ป้ายใต้ปุ่มบอกรอบต่อไป', await A.text('.tr-auto h3') === 'เตือนอัตโนมัติ' && await A.text('.tr-own h3') === 'ตั้งเวลาเอง' && (await A.text('#note-clock b')).includes('19:00'));
     const fit = await page.evaluate(() => { const m = document.querySelector('.modal.show, .modal'), r = m.getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && r.width <= innerWidth; });
     check('ไม่ล้นจอ', fit); await A.shot('1-two-parts'); await A.close();
 
     // ---- ชนกัน ----
     await A.open(sheet7);
-    check('การบ้านปกติ = คืนก่อนส่งครั้งเดียว', (await page.locator('.tr-auto li').allTextContents()).join() === 'พรุ่งนี้ 19:00คืนก่อนส่ง', (await page.locator('.tr-auto li').allTextContents()).join());
+    check('การบ้านปกติ = คืนก่อนส่งครั้งเดียว', await A.text('.tr-auto p') === 'พรุ่งนี้ 19:00', await A.text('.tr-auto p'));
     await page.fill('#tr-text', 'พรุ่งนี้ 2 ทุ่ม'); await page.click('#tr-set'); await wait(500);
-    check('ตั้งเองคืนเดียวกัน → บอกว่าอัตโนมัติจะเงียบให้', /ไม่เด้งซ้ำ/.test(await A.text('#tr-note')), await A.text('#tr-note')); await A.shot('2-clash');
+    check('ตั้งเองคืนเดียวกัน → หลบให้เงียบ ๆ ไม่มีข้อความเพิ่ม', !(await page.locator('#tr-note').count()) && await A.text('#tr-ok') === 'พรุ่งนี้ 20:00', await A.text('#tr-ok')); await A.shot('2-clash');
     await page.click('#tr-done'); await wait(350); await page.click('#note-clock'); await wait(400);
     check('เปิดดูอีกครั้ง: อัตโนมัติบอกว่าใช้เวลาที่ตั้งเอง · เวลาที่ตั้งเองอยู่ครบ', /ใช้เวลาที่ตั้งเองแทน/.test(await A.text('.tr-auto')) && /พรุ่งนี้ 20:00/.test(await A.text('.tr-cur')), await A.text('.tr-auto')); await A.shot('3-manual-wins');
     await A.close();
@@ -91,18 +91,17 @@ const SEED = [
     check('ตั้งใกล้กับที่ตั้งเองของงานอื่น → บอกชื่องาน', /ใกล้กับที่ตั้งเตือน "ใบงาน 7" ไว้ 20:00/.test(await A.text('#tr-note')), await A.text('#tr-note'));
     await page.click('#tr-done'); await wait(350); await page.click('#note-clock'); await wait(400);
     await page.click('#tr-clear'); await wait(400); await page.click('#note-clock'); await wait(400);
-    check('ลบเวลาที่ตั้งเอง → อัตโนมัติกลับมาเอง', !(await page.locator('.tr-cur').count()) && (await page.locator('.tr-auto li').count()) === 2, await A.text('.tr-auto'));
+    check('ลบเวลาที่ตั้งเอง → อัตโนมัติกลับมาเอง', !(await page.locator('.tr-cur').count()) && (await A.text('.tr-auto p')).split(' · ').length === 2, await A.text('.tr-auto'));
     await page.click('#tr-auto'); await wait(400);
-    check('ปิดเฉพาะงานนี้ → เหลือเฉพาะที่ตั้งเอง', /เตือนเฉพาะเวลาที่ตั้งเอง/.test(await A.text('.tr-auto')) && await page.evaluate(i => window.__sabaii.state.tasks.find(t => t.id === i).remind_off, exam) === true);
-    await page.click('#tr-auto'); await wait(400); check('เปิดกลับได้', (await page.locator('.tr-auto li').count()) === 2); await A.close();
+    check('ปิดเฉพาะงานนี้ → เหลือเฉพาะที่ตั้งเอง', !(await page.locator('.tr-auto p').count()) && await page.evaluate(i => window.__sabaii.state.tasks.find(t => t.id === i).remind_off, exam) === true);
+    await page.click('#tr-auto'); await wait(400); check('เปิดกลับได้', (await A.text('.tr-auto p')).split(' · ').length === 2); await A.close();
 
     // ---- ตั้งค่า ----
     await page.goto(BASE + '#/me/set'); await page.waitForSelector('.mlist'); await wait(300);
     await page.locator('.list-btn', { hasText: 'การแจ้งเตือน' }).click(); await wait(400);
-    const next = await page.locator('.nt-next li').allTextContents();
-    check('หน้าตั้งค่า: สวิตช์อัตโนมัติ + 3 รอบต่อไป', next.length === 3 && await page.locator('#nt-auto').getAttribute('aria-checked') === 'true', next.join(' | ')); await A.shot('4-settings');
+    check('หน้าตั้งค่า: สวิตช์อัตโนมัติ', await page.locator('#nt-auto').getAttribute('aria-checked') === 'true'); await A.shot('4-settings');
     await page.click('#nt-auto'); await wait(400);
-    check('ปิดทั้งแอป → เก็บในบัญชี ไม่มีรอบต่อไป', await page.evaluate(() => window.__sabaii.state.prefs.remind_auto) === 'off' && !(await page.locator('.nt-next').count()));
+    check('ปิดทั้งแอป → เก็บในบัญชี', await page.evaluate(() => window.__sabaii.state.prefs.remind_auto) === 'off');
     await page.clock.runFor(3000); await wait(500);
     check('ค่าปิดซิงก์ขึ้นบัญชี (เซิร์ฟเวอร์อ่านจากตรงนี้)', A.calls.some(c => c.p === '/rest/v1/rpc/sync_push' && (c.body.p_items || []).some(i => i.kind === 'pref' && i.id === 'remind_auto' && i.data?.value === 'off')));
     check('ไม่มี error ใน console', !A.errors.length, A.errors.join(' | ')); await A.ctx.close();
@@ -110,12 +109,19 @@ const SEED = [
   const old = async () => {
     const B = await device(browser, { ready: false }), { page } = B, [id] = await B.add([SEED[1]]);
     await page.clock.runFor(20_000); await B.open(id);
-    check('เซิร์ฟเวอร์ยังไม่พร้อม → ไม่โชว์ส่วนอัตโนมัติ ไม่เรียก AI', !(await page.locator('.tr-auto, .tr-h').count()) && await page.locator('#tr-text').isVisible() && !B.calls.some(c => c.p === '/functions/v1/ai-task'));
+    check('เซิร์ฟเวอร์ยังไม่พร้อม → ไม่โชว์ส่วนอัตโนมัติ ไม่เรียก AI', !(await page.locator('.tr-auto, .tr-own h3').count()) && await page.locator('#tr-text').isVisible() && !B.calls.some(c => c.p === '/functions/v1/ai-task'));
     check('แบบเดิม: ไม่มี error', !B.errors.length, B.errors.join(' | ')); await B.ctx.close();
   };
   const dark = async () => {
     const D = await device(browser, { dark: true }), { page } = D, [id] = await D.add(SEED);
     await wait(300); await page.clock.runFor(20_000); await wait(500); await D.open(id); await D.shot('5-dark'); await D.close();
+    // จอ 360 ทั้งไทยและอังกฤษ: ไม่มีอะไรล้นกล่องตั้งเวลาเอง
+    await page.setViewportSize({ width: 360, height: 740 });
+    const over = () => page.evaluate(() => { const b = document.querySelector('.tr-own').getBoundingClientRect(); return [...document.querySelectorAll('.tr-own button, .tr-own input, .tr-auto p, .tr-kinds button')].filter(e => { const r = e.getBoundingClientRect(); return r.right > b.right || r.left < b.left || (e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 1); }).map(e => e.textContent || e.id); });
+    await D.open(id); check('จอ 360 ไทย ไม่ล้น', !(await over()).length, (await over()).join()); await D.shot('7-360'); await D.close();
+    await page.evaluate(() => localStorage.setItem('sabaii.lang', 'en')); await page.reload(); await wait(500); await D.open(id);
+    check('จอ 360 อังกฤษ ไม่ล้น · แปลครบ', !(await over()).length && !/[ก-๙]/.test(await D.text('.tr-own')), (await over()).join() + await D.text('.tr-own')); await D.shot('8-360-en'); await D.close();
+    await page.evaluate(() => localStorage.removeItem('sabaii.lang')); await page.reload(); await page.setViewportSize({ width: 390, height: 844 }); await wait(300);
     await page.goto(BASE + '#/me/set'); await page.waitForSelector('.mlist'); await wait(300); await page.locator('.list-btn', { hasText: 'การแจ้งเตือน' }).click(); await wait(400); await D.shot('6-dark-settings');
     check('ธีมมืด: ไม่มี error', !D.errors.length, D.errors.join(' | ')); await D.ctx.close();
   };

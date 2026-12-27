@@ -150,7 +150,7 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   await wait(900);
   const ra = await remindOfTask();
   check('พูด "สองทุ่ม" → ตั้งให้เลย 20:00 (ผ่านแล้ว = พรุ่งนี้) · ขึ้น "จะเตือน …" · ยังไม่เปิดแจ้งเตือน = มีปุ่มเปิด (พูดขออนุญาตเองไม่ได้)', ra === await expect(20, 0)
-    && /จะเตือน (วันนี้|พรุ่งนี้) 20:00/.test(await page.locator('#tr-ok').textContent()) && await page.locator('#tr-enable').isVisible(), ra && await local(ra));
+    && /^(วันนี้|พรุ่งนี้) 20:00$/.test(await page.locator('#tr-ok').textContent()) && await page.locator('#tr-enable').isVisible(), ra && await local(ra));
   await shot(page, 'tr-2-heard');
   await page.click('#tr-enable'); await wait(800);
   check('แตะ "เปิดการแจ้งเตือนให้เด้ง" → ลงทะเบียนเครื่อง · ปุ่มนาฬิกามีเวลาติด 20:00', calls.filter(c => c.p === '/rest/v1/rpc/push_subscribe').length === subsBefore + 1 && (await rowValueAt(page)) === 'เปิด'
@@ -162,7 +162,7 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
   // พิมพ์ / ตัวอย่าง / ฟังไม่ออก
   await page.evaluate(() => { window.__heard = 'อะไรนะ'; });
   await page.click('#note-clock'); await wait(2400);
-  check('เปิดอีกครั้ง: บอก "ตอนนี้จะเตือน … 20:00" · พูดไม่เข้าใจ = บอกตรง ๆ ไม่ตั้งมั่ว', /ตอนนี้จะเตือน .*20:00/.test(await page.locator('.tr-cur').textContent())
+  check('เปิดอีกครั้ง: บอก "ตอนนี้จะเตือน … 20:00" · พูดไม่เข้าใจ = บอกตรง ๆ ไม่ตั้งมั่ว', / 20:00/.test(await page.locator('.tr-cur').textContent())
     && /ยังไม่เข้าใจ/.test(await page.locator('.tr-st').textContent()) && (await remindOfTask()) === ra, `${await page.locator('.tr-cur').textContent().catch(() => '-')} | ${await page.locator('.tr-st').textContent()}`);
   await page.fill('#tr-text', 'อีก 30 นาที'); const tType = Date.now(); await page.click('#tr-set'); await wait(500);
   const typed = Date.parse(await remindOfTask()) - tType;
