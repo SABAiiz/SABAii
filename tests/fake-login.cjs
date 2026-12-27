@@ -33,11 +33,22 @@ async function signedIn(ctx) {
   return ctx;
 }
 
-/** ทุก context ที่ browser นี้สร้างจะเข้าสู่ระบบอยู่แล้ว */
-function autoSignIn(browser) {
+/** 0.99.77 ทัวร์สอนใช้เปิดเองครั้งแรก → เทสต์ที่ไม่ได้ทดสอบทัวร์กด "ข้าม" ให้ทันที (ตัวทัวร์ทดสอบใน tour.e2e.cjs · หน้าไหนอยากดูทัวร์ ตั้ง window.__keepTour = true) */
+const skipTour = ctx => ctx.addInitScript(() => {
+  new MutationObserver(() => { if (!window.__keepTour) document.getElementById('tour-skip')?.click(); }).observe(document, { childList: true, subtree: true });
+});
+function noTour(browser) {
+  const make = browser.newContext.bind(browser);
+  browser.newContext = async opts => { const ctx = await make(opts); await skipTour(ctx); return ctx; };
+  return browser;
+}
+
+/** ทุก context ที่ browser นี้สร้างจะเข้าสู่ระบบอยู่แล้ว · tour: true = ปล่อยให้ทัวร์เปิด */
+function autoSignIn(browser, { tour = false } = {}) {
+  if (!tour) noTour(browser);
   const make = browser.newContext.bind(browser);
   browser.newContext = async opts => signedIn(await make(opts));
   return browser;
 }
 
-module.exports = { signedIn, autoSignIn, SESSION };
+module.exports = { noTour, signedIn, autoSignIn, SESSION };

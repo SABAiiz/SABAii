@@ -77,7 +77,7 @@ const shot = async (page, n) => { if (SHOTS) { await wait(350); await page.scree
 
 (async () => {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = require('./fake-login.cjs').noTour(await chromium.launch());
   const A = await device(browser);
   const { page } = A;
   const pushed = () => calls.filter(c => c.p === '/rest/v1/rpc/sync_push').flatMap(c => c.body.p_items || []);

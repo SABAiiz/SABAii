@@ -22,7 +22,7 @@ import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { isClassroomReturn, finishClassroom, classroomView, freshen } from './features/classroom.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.76';
+globalThis.SABAII_VERSION = '0.99.77';
 // 0.99.52 แอปพัง = บอกหลังบ้าน (/hub/) · เปิดจากเครื่องนักพัฒนา (localhost) ไม่ส่ง ยกเว้นแอป Android แท้
 let logTo = null;
 const errlog = createErrorLog({
@@ -76,7 +76,7 @@ function keepFresh() {
   sw.addEventListener('controllerchange', () => { if (hadOld) pending = true; });
   // เปิดกล่อง/พิมพ์ค้าง/วาด/อ่านด้วยกันอยู่ = ยังไม่โหลดใหม่ (กันของหาย) · รอสลับออกรอบหน้า
   // 0.53.68 หน้าเขียน (#sk) เปิดได้จากหน้าวิชา/หน้าหลักด้วย ไม่ใช่แค่ #/book → นับเป็นไม่ว่างเสมอ
-  const busy = () => route().name === 'book' || document.querySelector('#sk, .modal, #onboard, .mscrim, #study, #chat, body.has-study-bar, [contenteditable="true"]') ||
+  const busy = () => route().name === 'book' || document.querySelector('#sk, .modal, #onboard, #tour, .mscrim, #study, #chat, body.has-study-bar, [contenteditable="true"]') ||
     [...document.querySelectorAll('textarea, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file])')].some(el => el.value);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }

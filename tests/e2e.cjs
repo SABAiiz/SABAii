@@ -517,19 +517,19 @@ const fieldOf = (p, sel) => p.locator(sel).evaluate(el => el.value);
     check('แบบสอบถาม: เพิ่มวิชาเองได้ · เลือกแล้ว 8 วิชา', (await op.locator('.ob-chip[aria-pressed="true"]').count()) === 8 && (await nextBtn.textContent()) === 'เริ่มจดงาน · 8 วิชา', await nextBtn.textContent());
     await nextBtn.click(); await wait(700);
     const got = await op.evaluate(() => { const s = window.__sabaii.state; return { p: s.prefs, hidden: s.subjects.filter(x => x.hidden).map(x => x.name), extra: s.subjects.some(x => x.name === 'ประวัติศาสตร์' && !x.hidden), samples: s.tasks.filter(t => t.source === 'sample').length, ob: !!document.getElementById('onboard'), tour: !!document.getElementById('tour') }; });
-    check('แบบสอบถาม: คำตอบลงข้อมูลจริง (ซ่อนวิชา · เพิ่มวิชา · ปุ่มพูดเริ่มที่ "ฉันพูดเอง") · เข้าหน้าแรกเลย ไม่เปิดทัวร์ทับ', got.hidden.join() === 'เคมี' && got.extra
-      && got.p.listen_mode !== 'teacher' && got.samples === 0 && got.p.onboarded === true && !got.ob && !got.tour, JSON.stringify(got));
+    check('แบบสอบถาม: คำตอบลงข้อมูลจริง (ซ่อนวิชา · เพิ่มวิชา · ปุ่มพูดเริ่มที่ "ฉันพูดเอง") · เข้าหน้าแรก', got.hidden.join() === 'เคมี' && got.extra
+      && got.p.listen_mode !== 'teacher' && got.samples === 0 && got.p.onboarded === true && !got.ob, JSON.stringify(got));
     await op.evaluate(async () => { const s = window.__sabaii; await s.addSamples(); await s.setPref('display_name', 'มิ้นท์'); }); await wait(400);
-    await op.evaluate(() => import('./src/features/tour.js').then(m => m.startTour()));
+    await op.evaluate(() => { window.__keepTour = true; return import('./src/features/tour.js').then(m => m.startTour()); });
     // 0.23 สอนใช้งาน: ทำแบบสอบถามจบ → ทัวร์ทับแอปจริง · ส่องของจริงทีละฉาก · ฉากโน้ตดึงแผ่นลงเอง · จบแล้วกลับหน้าแรก ไม่โผล่ซ้ำ
     await op.waitForSelector('#tour .tr-card'); await wait(900);
     const scenes = await op.locator('.tr-dots i').count(), seen = [];
     for (let k = 0; k < scenes; k++) {
       seen.push(await op.evaluate(() => [document.getElementById('tour').dataset.scene, document.body.classList.contains('note-mode')].join(':')));
-      await op.click('#tour-next'); await wait(k === scenes - 1 ? 500 : 950);
+      await op.click('#tour-next'); await wait(k === scenes - 1 ? 700 : 1500);
     }
-    check('สอนใช้งาน: 10 ฉาก · มีฉากปุ่มคลังโน้ต (มีงานตัวอย่าง) · ฉากโน้ตอยู่ในหน้าโน้ตจริง · จบแล้วปิดเอง กลับหน้าแรก · จำว่าดูแล้ว', scenes === 10
-      && seen.join() === 'intro:false,add:false,add2:false,list:false,pull:true,lib:true,start:true,clock:true,nav:false,end:false'
+    check('สอนใช้งาน: 10 ฉาก · พาไปหน้าคลังและห้องจริง (มีงานตัวอย่าง) · ฉากโน้ตอยู่ในหน้าโน้ตจริง · จบแล้วปิดเอง กลับหน้าแรก · จำว่าดูแล้ว', scenes === 10
+      && seen.join() === 'intro:false,add:false,type:false,list:false,pull:true,start:true,clock:true,lib:false,room:false,end:false'
       && !(await op.locator('#tour').count()) && await op.evaluate(() => window.__sabaii.state.prefs.toured === true && !window.__ui.homeState().noteMode), seen.join());
     // ทุกสถานะ: ชื่องาน + ปุ่มอยู่ในแผ่นล่างครบ ไม่ล้น (จอ 320 และ 390) · 0.70.3 ธีมเดียว
     await op.evaluate(() => window.__ui.setSnap(0)); await wait(700);

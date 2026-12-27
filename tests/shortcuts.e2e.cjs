@@ -20,7 +20,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('manifest: ไอคอนปุ่มลัดมีไฟล์จริง', sc.every(s => s.icons?.length && s.icons.every(i => fs.existsSync(path.join(ROOT, i.src)))));
   check('manifest: ลิงก์ปุ่มลัดอยู่ในแอป (./#/…)', sc.every(s => s.url.startsWith('./#/')));
 
-  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+  const browser = require('./fake-login.cjs').noTour(await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] }));
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
   await ctx.grantPermissions(['camera'], { origin: 'https://sabaii.test' });
   await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); } catch {} }, JSON.stringify(SESSION));

@@ -40,7 +40,7 @@ async function open(browser, { broken = false } = {}) {
 }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = require('./fake-login.cjs').noTour(await chromium.launch());
   const { page, srv } = await open(browser);
   const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/trouble-${n}.png` }); };
   const theme = async (p, t) => { await p.evaluate(t => { localStorage.setItem('sabaii.theme', t); window.sabaiiTheme.apply(); }, t); await wait(700); };

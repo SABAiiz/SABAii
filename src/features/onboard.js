@@ -107,11 +107,12 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
   /** 0.41.3 มาจากลิงก์ชวนเข้าห้อง (main.js เก็บรหัสไว้) → จบแบบสอบถามแล้วไปหน้าห้อง ไม่ใช่หน้าหลัก */
   const joining = () => { try { return !!localStorage.getItem('sabaii-join'); } catch { return false; } };
   // 0.50 ไม่ถามแจ้งเตือนตอนจบแบบสอบถามแล้ว — ถามหลังบันทึกงานแรกที่มีวันส่ง (add.js)
-  const ready = () => toast(tr`พร้อมแล้ว จดงานแรกได้เลย`, { label: tr`ดูวิธีใช้`, run: () => import('./tour.js').then(m => m.startTour()).catch(() => {}) });
+  // 0.99.77 ครั้งแรก = สอนใช้เลย ข้ามได้ (เจ้าของ: "เข้าแอปครั้งแรกสอนวิธีใช้แอปด้วยนะ") · มาจากลิงก์ชวน = รอเข้าห้องเสร็จก่อน (firstTour)
+  const ready = () => import('./tour.js').then(m => m.firstTour()).catch(() => toast(tr`พร้อมแล้ว จดงานแรกได้เลย`));
   async function skip() {
     if (!redo) await app.store.setPref('onboarded', true);
     close();
-    if (!redo && !joining()) ready();
+    if (!redo) ready();
   }
   async function finish() {
     next.disabled = true;
@@ -127,9 +128,8 @@ export function openOnboarding({ redo = false, start = 0 } = {}) {
     const toRoom = !redo && joining();
     location.hash = toRoom ? '#/room' : '#/home';
     close();
-    // 0.41.3 กำลังเข้าห้องที่เพื่อนชวน = ไม่สอนใช้งานทับกล่องเข้าห้อง (ดูทีหลังได้ที่หน้าฉัน)
-    if (toRoom) { toast(ans.name.trim() ? tr`ยินดีต้อนรับ ${ans.name.trim()}` : tr`พร้อมแล้ว`); return; } // ถามแจ้งเตือนรอบเปิดแอปครั้งหน้า (ไม่ทับกล่องเข้าห้อง)
-    // 0.50 ครั้งแรก = เข้าหน้าแรกพร้อมจดเลย ไม่เปิดทัวร์ทับ (ทัวร์เปิดจากปุ่ม "ดูวิธีใช้" ในข้อความลอย หรือหน้าฉัน)
+    // 0.41.3 กำลังเข้าห้องที่เพื่อนชวน = ไม่สอนใช้งานทับกล่องเข้าห้อง (สอนตอนกลับมาหน้าแรก)
+    if (toRoom) { ready(); toast(ans.name.trim() ? tr`ยินดีต้อนรับ ${ans.name.trim()}` : tr`พร้อมแล้ว`); return; } // ถามแจ้งเตือนรอบเปิดแอปครั้งหน้า (ไม่ทับกล่องเข้าห้อง)
     if (!redo) ready();
     else toast(ans.name.trim() ? tr`ยินดีต้อนรับ ${ans.name.trim()}` : tr`พร้อมแล้ว`);
   }

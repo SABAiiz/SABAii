@@ -88,7 +88,7 @@ db.shared.push({ id: 'n-f1a', owner: 'f1', att: 'b_chalk', kind: 'image', subjec
   { id: 'n-f2a', owner: 'f2', att: 'c_sticky', kind: 'image', subject: 'ไทย', title: 'เรียงความ', at: '2026-11-29T09:00:00Z' });
 
 async function main() {
-  const browser = await chromium.launch();
+  const browser = require('./fake-login.cjs').noTour(await chromium.launch());
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
   await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); } catch {} }, JSON.stringify(SESSION));
   await ctx.route('https://sabaii.test/**', r => {

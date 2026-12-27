@@ -122,7 +122,7 @@ const liveTitles = page => page.evaluate(() => window.__sabaii.state.tasks.filte
 
 (async () => {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = require('./fake-login.cjs').noTour(await chromium.launch());
 
   // ----- เครื่อง A: เริ่มจากหน้าแนะนำ -----
   const A = await newDevice(browser);
