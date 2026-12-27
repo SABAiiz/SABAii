@@ -22,10 +22,16 @@ function req(r) {
   return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 }
 
-export async function openIDB(idb = globalThis.indexedDB) {
-  if (!idb) throw new Error('no-indexeddb');
+/** 0.99.78 Safari (iPhone) อ่านไฟล์ฐานข้อมูลพลาดเป็นครั้งคราว ทั้งที่ข้อมูลยังอยู่ (UnknownError · WebKit bug 282093)
+ *  หรือตัดการเชื่อมต่อฐานทิ้ง (InvalidStateError ตอนเปิดธุรกรรม) → ลองใหม่ได้ */
+export const isShaky = e => e?.name === 'UnknownError' || e?.name === 'InvalidStateError';
+const RETRY_MS = [120, 500]; // ครั้งแรกใช้การเชื่อมต่อเดิม · ครั้งสุดท้ายเชื่อมต่อใหม่
+
+/** again = เชื่อมต่อใหม่กลางทาง: ฐานหายไปแล้ว (ออกจากระบบ/เครื่องล้าง) ห้ามสร้างฐานเปล่าขึ้นมาแทน */
+function connect(idb, again = false) {
   const r = idb.open(DB_NAME, DB_VERSION);
   r.onupgradeneeded = () => {
+    if (again) { r.transaction.abort(); return; }
     const db = r.result;
     if (!db.objectStoreNames.contains('tasks')) {
       const s = db.createObjectStore('tasks', { keyPath: 'id' });
@@ -45,21 +51,43 @@ export async function openIDB(idb = globalThis.indexedDB) {
     }
     for (const n of SYNC_STORES) if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath: 'key' });
   };
-  const db = await req(r);
+  return req(r);
+}
+
+export async function openIDB(idb = globalThis.indexedDB, { wait = ms => new Promise(res => setTimeout(res, ms)) } = {}) {
+  if (!idb) throw new Error('no-indexeddb');
+  let db = await connect(idb), gone = false, reopening = null;
   // แท็บอื่นออกจากระบบ (ลบฐานข้อมูล) หรืออัปเกรดรุ่นฐานข้อมูล → ปิดของแท็บนี้แล้วโหลดใหม่ ไม่ขวางเขา
   //   (ไม่งั้นแท็บที่ออกจากระบบค้างหน้าโหลด และแท็บนี้ยังโชว์งานของบัญชีเดิม)
-  db.onversionchange = () => { db.close(); globalThis.location?.reload(); };
+  const watch = conn => { conn.onversionchange = () => { gone = true; conn.close(); globalThis.location?.reload(); }; return conn; };
+  watch(db);
+  /** เชื่อมต่อใหม่ (อ่านพร้อมกันหลายชุด = เชื่อมครั้งเดียว) · ไม่ได้ = ใช้ของเดิมต่อ */
+  const reopen = () => (reopening ||= connect(idb, true).then(next => {
+    if (gone) return next.close();
+    const old = db; db = watch(next); old.close(); // close รอธุรกรรมที่ค้างให้จบเอง
+  }, () => {}).finally(() => { reopening = null; }));
+  /** ทุกการอ่านผ่านที่นี่: พลาดชั่วคราว = ลองใหม่ (อ่านซ้ำไม่เปลี่ยนข้อมูล) · การเขียนไม่ลองซ้ำเอง */
+  async function read(fn) {
+    for (let i = 0; ; i++) {
+      try { return await fn(db); }
+      catch (e) {
+        if (!isShaky(e) || gone || i >= RETRY_MS.length) throw e;
+        await wait(RETRY_MS[i]);
+        if (i === RETRY_MS.length - 1) await reopen();
+      }
+    }
+  }
   return {
     kind: 'indexeddb',
-    async all(store) { return req(db.transaction(store).objectStore(store).getAll()); },
-    outboxEntry: key => req(db.transaction('outbox').objectStore('outbox').get(key)),
-    async pageSnapshot(id) {
+    all: store => read(db => req(db.transaction(store).objectStore(store).getAll())),
+    outboxEntry: key => read(db => req(db.transaction('outbox').objectStore('outbox').get(key))),
+    pageSnapshot: id => read(async db => {
       const tx = db.transaction(['pages', 'outbox']);
       const [page, entry] = await Promise.all([
         req(tx.objectStore('pages').get(id)), req(tx.objectStore('outbox').get(`page:${id}`)),
       ]);
       return { page, entry };
-    },
+    }),
     pageChange(id, page, pending, expected) {
       const tx = db.transaction(['pages', 'outbox'], 'readwrite');
       const pages = tx.objectStore('pages'), outbox = tx.objectStore('outbox');
@@ -90,7 +118,7 @@ export async function openIDB(idb = globalThis.indexedDB) {
       tx.objectStore(store).delete(key);
       return done(tx, () => undefined); // 0.53.68 tx ถูกยกเลิก (ที่เต็ม/ปิดฐาน) ต้องไม่ค้างรอตลอดไป
     },
-    get: (store, key) => req(db.transaction(store).objectStore(store).get(key)),
+    get: (store, key) => read(db => req(db.transaction(store).objectStore(store).get(key))),
     /** 0.53.68 เขียนแถว + คิวส่งในธุรกรรมเดียว (หลายแท็บใช้ฐานเดียวกัน ห้ามเห็นข้อมูลใหม่ที่ยังไม่มีคิว)
      *  value null = ลบ · pending: object = ใส่คิว, null = เอาออกจากคิว, undefined = ไม่แตะ
      *  expected (ถ้าให้มา) = at ของคิวตอนตัดสินใจ — คิวเปลี่ยนไปแล้ว (แท็บอื่นเพิ่งแก้) = ไม่เขียน คืน false */

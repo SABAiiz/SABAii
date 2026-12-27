@@ -22,7 +22,7 @@ import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { isClassroomReturn, finishClassroom, classroomView, freshen } from './features/classroom.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.77';
+globalThis.SABAII_VERSION = '0.99.78';
 // 0.99.52 แอปพัง = บอกหลังบ้าน (/hub/) · เปิดจากเครื่องนักพัฒนา (localhost) ไม่ส่ง ยกเว้นแอป Android แท้
 let logTo = null;
 const errlog = createErrorLog({
@@ -129,7 +129,7 @@ async function boot() {
     window.bootStep?.('auth'); // 0.53.54 แถบหน้าเปิดเดินตามข้อมูลจริง (src/boot.js)
     const db = await openBestDB();
     window.bootStep?.('db');
-    sync = createSync({ db, cloud });
+    sync = createSync({ db, cloud, report: errlog.report });
     store = createStore(sync.trackedDB);
     sync.attach(store);
     await store.load();

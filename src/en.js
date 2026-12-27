@@ -2534,6 +2534,7 @@ globalThis.SABAII_EN = {
   'เขียนอีเมล': 'Write email',
 
   // main.js
+  'อ่านข้อมูลในเครื่องไม่ได้ ปิดแอปแล้วเปิดใหม่อีกครั้ง': 'Couldn\'t read the data on this device. Close the app and open it again',
   'เปิดข้อมูลในเครื่องไม่ได้': 'Couldn\'t open the data on this device',
   'เบราว์เซอร์นี้เก็บข้อมูลถาวรไม่ได้ (โหมดส่วนตัว?) งานจะหายเมื่อปิดหน้า': 'This browser can\'t keep data permanently (private mode?). Tasks disappear when you close the page',
   'กำลังเปิด': 'Opening',

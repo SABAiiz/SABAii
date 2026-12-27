@@ -7,6 +7,7 @@
 // 5) วิชาชื่อซ้ำกัน (เครื่องใหม่สร้างวิชาตั้งต้นเอง) → รวมเหลืออันเดียว ทุกเครื่องเลือกอันเดียวกัน (id น้อยสุด)
 import { tr } from '../i18n.js';
 import { DEFAULT_SUBJECTS, mergePageBody, mergePageHead, pageBody, stableJSON } from './store.js';
+import { isShaky } from './db.js';
 import { mergeText } from '../domain/textmerge.js';
 
 export const KIND = { tasks: 'task', subjects: 'subject', attachments: 'attachment', prefs: 'pref', books: 'book', pages: 'page' };
@@ -38,7 +39,7 @@ const defaultChannel = db => { try { return shared(db) && globalThis.BroadcastCh
 const MAX_FAILS = 3;
 const permanent = e => !e?.offline && !e?.retryable && e?.status >= 400 && e.status < 500 && e.status !== 401;
 
-export function createSync({ db, cloud, now = () => new Date(), debounceMs = 1500, timers = globalThis, locks = defaultLocks(db), channel = defaultChannel(db) }) {
+export function createSync({ db, cloud, now = () => new Date(), debounceMs = 1500, timers = globalThis, locks = defaultLocks(db), channel = defaultChannel(db), report = () => {} }) {
   let store = null;
   let running = null, again = false, timer = null;
   const status = { state: cloud.user() ? 'idle' : 'signedout', last: null, error: '', pending: 0 };
@@ -532,7 +533,10 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
       if (big) throw new Error(tr`มี ${big} รายการยาวเกินไป ส่งขึ้นบัญชีไม่ได้ — ตัดข้อความให้สั้นลง`);
       setStatus({ state: 'idle', last: iso(), pending: (await db.all('outbox')).length, sent: 0, total: 0 });
     } catch (e) {
-      const pending = (await db.all('outbox')).length;
+      // 0.99.78 ฐานในเครื่องอ่านไม่ได้: นับคิวก็ล้มเหมือนกัน → ใช้เลขเดิม (เดิมล้มซ้ำตรงนี้ สถานะค้างที่ "กำลังซิงก์")
+      let dead = isShaky(e);
+      const pending = await db.all('outbox').then(q => q.length, () => { dead = true; return status.pending; });
+      if (dead) { report(e); e = new Error(tr`อ่านข้อมูลในเครื่องไม่ได้ ปิดแอปแล้วเปิดใหม่อีกครั้ง`); }
       if (!cloud.user()) setStatus({ state: 'signedout', pending, error: tr`หมดเวลาเข้าสู่ระบบ เข้าใหม่อีกครั้ง` });
       else setStatus({ state: e.offline ? 'offline' : 'error', error: e.message || String(e), pending });
     } finally { if (touched) ping(); }
@@ -541,7 +545,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
   // ---------- หลายแท็บ ----------
   let stale = false, reloading = null;
   async function refresh() {
-    while (stale && store?.reload) { stale = false; await store.reload(); }
+    while (stale && store?.reload) { stale = false; try { await store.reload(); } catch (e) { stale = true; throw e; } }
   }
   if (channel) {
     channel.onmessage = () => { stale = true; reloading ||= Promise.resolve().then(refresh).catch(() => {}).finally(() => { reloading = null; }); };
