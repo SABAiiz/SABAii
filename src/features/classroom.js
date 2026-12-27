@@ -8,6 +8,7 @@ import { h, ic, toast, openModal, closeModal, confirmBox, copyText, badge } from
 import { app, S, subj, dueInfo, today } from './shared.js';
 import { isNative, openSheet, SITE } from '../native.js';
 import { notifyOn, notifyModal } from './notify.js';
+import { finish } from './home.js';
 
 const PENDING = 'sabaii-gc', ON = 'sabaii-gc-on', CAN = 'sabaii-gc-can', HIDE = 'sabaii-gc-hide';
 const flag = k => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
@@ -53,8 +54,7 @@ const already = t => S().tasks.some(o => o !== t && !o.gc && !o.deleted_at && o.
 /** งานที่ยังไม่ได้ตรวจ (เพิ่งเข้า หรือครูเลื่อนวันส่ง) · งานเข้าแอปและเตือนตามปกติแล้ว การตรวจแค่ยืนยันว่าใช่ของเรา → ลืมตรวจ = ไม่ตกหล่น */
 const unseen = () => S().tasks.filter(t => fromClassroom(t) && !t.gc.ok && t.status !== 'done').sort(byDue);
 const keep = t => app.store.patchTask(t.id, { gc: { ...t.gc, ok: true, was: null } });
-/** เปิดดูงานนั้นแล้ว = ตรวจแล้ว */
-export const seenTask = t => { if (fromClassroom(t) && !t.gc.ok) setTimeout(() => keep(t), 0); };
+// 0.99.79 เปิดดูงานเฉย ๆ ไม่นับว่าตรวจแล้ว: เลขแดงหายเมื่อกดเก็บไว้/รับทราบ/เอาออก หรือทำเสร็จเท่านั้น (เจ้าของ: "ยังไม่กด … แดงๆ ว่างานเข้าหายเลย")
 /** ปิดกล่องแล้วไปหน้า Classroom · กล่องถอยประวัติของตัวเองก่อน (popstate) ไม่งั้นหน้าจะเด้งกลับ */
 const closeToPage = api => new Promise(done => {
   const go = () => { clearTimeout(t); removeEventListener('popstate', go); requestAnimationFrame(() => { inside = true; location.hash = '#/classroom'; done(); }); };
@@ -190,7 +190,8 @@ export function classroomView(root) {
       h('div.gc-acts', moreBtn('new', fresh.length, tr`ดูอีก ${fresh.length - PEEK} งาน`), fresh.length > 1 ? h('button.gc-all', { type: 'button', id: 'gc-all', onclick: async e => { e.currentTarget.disabled = true; for (const t of fresh) await keep(t); toast(tr`เก็บครบ ${fresh.length} งานแล้ว`); } }, fresh.length > MANY ? tr`เก็บไว้ทั้ง ${fresh.length} งาน` : tr`เก็บไว้ทั้งหมด`) : '')) : '',
     status?.state === 'blocked' ? h('div.gc-block', askSchool(true)) : '',
     fresh.length && !todo.length ? '' : [h('div.gc-h', h('h2.msec', tr`ยังไม่ส่ง`), S().tasks.some(sendable) ? h('button', { type: 'button', id: 'gc-room', onclick: () => import('./room.js').then(m => m.classroomToRoom()) }, h('span', { html: ic('users') }), tr`ส่งให้ห้อง`) : ''),
-    todo.length ? [h('ul.gc-list', peek('todo', todo).map(t => { const d = dueInfo(t); return h('li', h('button', { type: 'button', onclick: () => open(t) }, badge(subj(t.subject_id)), h('span.gc-tx', h('b', t.title), h('small' + (d.urgent ? '.hot' : ''), d.text)), h('i', { html: ic('right') }))); })), moreBtn('todo', todo.length, tr`ดูอีก ${todo.length - PEEK} งาน`)]
+    todo.length ? [h('ul.gc-list', peek('todo', todo).map(t => { const d = dueInfo(t); return h('li.tk', { 'data-fk': 'g' + t.id }, h('button', { type: 'button', onclick: () => open(t) }, badge(subj(t.subject_id)), h('span.gc-tx', h('b', t.title), h('small' + (d.urgent ? '.hot' : ''), d.text))),
+      h('button.gc-tick', { type: 'button', 'aria-label': tr`ส่ง ${t.title} แล้ว`, onclick: e => { const b = e.currentTarget; b.disabled = true; b.classList.add('on'); setTimeout(() => finish(t.id), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320); } }, h('span', { html: ic('check') }))); })), moreBtn('todo', todo.length, tr`ดูอีก ${todo.length - PEEK} งาน`)]
       : h('p.gc-none', tr`ไม่มีงานค้าง`)],
     h('h2.msec', tr`การเชื่อมต่อ`),
     h('ul.gc-list.info', rooms.length ? h('li', h('button', { type: 'button', id: 'gc-rooms', onclick: openRooms }, h('span.gc-ic', { html: ic('book') }), h('b', trc('list', 'ห้องเรียน')), h('small', tr`เปิด ${rooms.filter(c => !skip.has(c.id)).length} จาก ${rooms.length}`), h('i', { html: ic('right') }))) : '',

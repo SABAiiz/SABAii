@@ -105,11 +105,16 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     check(tag('เก็บไว้: ย้ายไป "ยังไม่ส่ง"'), (await gc('t_gc12_80')).ok === true && /รายงาน/.test(await page.locator('.gc-list').first().textContent())); await shot('3-half');
     await page.locator('.gc-in-t').first().click(); await page.waitForSelector('.gc-src'); await wait(500);
     check(tag('หน้างาน: ลิงก์เปิดใน Classroom'), (await page.getAttribute('.gc-src-h', 'href')) === task.gc.url && (await n('.gc-src li a')) === 2); await shot('4-task');
-    check(tag('เปิดดูงาน = ตรวจแล้ว'), (await gc('t_gc11_77')).ok === true);
+    check(tag('เปิดดูงานเฉย ๆ = ยังไม่ตรวจ'), !(await gc('t_gc11_77')).ok);
+    await page.goBack(); await page.waitForSelector('.gc-in'); check(tag('ออกจากหน้างาน: ปุ่มเก็บไว้ยังอยู่'), (await n('.gc-in')) === 2);
     await fresh('#/tasks'); await page.waitForSelector('#gc-door'); await wait(700); await page.evaluate(() => document.querySelector('.hb-doors').scrollIntoView({ block: 'center' })); await shot('4-lib');
-    check(tag('คลัง: วงกลม Classroom มีเลขงานใหม่'), (await page.textContent('.gc-badge')) === '1');
-    await page.click('#gc-door'); await page.waitForSelector('.gc-yes'); await page.click('.gc-yes'); await page.waitForFunction(() => !document.querySelector('.gc-in')); await wait(500);
+    check(tag('คลัง: วงกลม Classroom มีเลขงานใหม่'), (await page.textContent('.gc-badge')) === '2');
+    await page.click('#gc-door'); await page.waitForSelector('.gc-yes'); await page.click('#gc-all'); await page.waitForFunction(() => !document.querySelector('.gc-in')); await wait(500);
     check(tag('ตรวจครบ: งานทั้งสามอยู่ใน "ยังไม่ส่ง"'), (await page.textContent('.gc-page h1')) === 'ตรวจครบแล้ว' && (await n('.gc-list:not(.rooms):not(.info) li')) === 3); await shot('5-linked');
+    const ticks = '.gc-list:not(.rooms):not(.info) li';
+    await page.locator('.gc-tick').first().click(); await page.waitForFunction(s => document.querySelectorAll(s).length === 2, ticks); await wait(300); await shot('5-ticked');
+    check(tag('ยังไม่ส่ง: ติ๊กเสร็จได้จากแถว'), await page.evaluate(() => globalThis.__sabaii.state.tasks.filter(t => t.gc && t.status === 'done').length === 1));
+    await page.click('#toast button'); await page.waitForFunction(s => document.querySelectorAll(s).length === 3, ticks); check(tag('ติ๊กแล้วเลิกทำได้'), true);
     // ส่งให้ห้อง
     inRoom = true; await fresh('#/room'); await page.waitForSelector('.rm2-tabs'); await page.click('[data-tab="tasks"]'); await page.waitForSelector('#rm-gcbar'); await wait(700); await page.evaluate(() => { document.querySelector('#page').scrollTop = 9999; }); await shot('8-room');
     check(tag('ห้อง: บอกจำนวนงานที่ห้องยังไม่มี (ไม่นับที่เพื่อนเพิ่มไว้แล้ว)'), /อีก 2 งาน/.test(await page.textContent('#rm-gcbar')) && !adds.length);
