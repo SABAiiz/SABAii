@@ -111,7 +111,7 @@ export function meView(root, arg) {
       row('tasks', 'yellow', tr`งานตัวอย่าง`, hasSamples ? tr`ลบออก` : tr`ลองใส่`, toggleSamples),
       row('mail', 'green', tr`แจ้งปัญหา`, null, helpSheet),
       row('lock', 'slate', tr`ข้อมูลของฉัน`, app.cloud?.user() ? tr`เครื่อง + บัญชี` : s.dbKind === 'indexeddb' ? tr`เก็บในเครื่อง` : tr`ชั่วคราว`, dataSheet)),
-    // แบบสอบถาม "เสียงนักเรียน" (/study/) — เปิดเต็มจอในแอป ตอบเสร็จการ์ดเปลี่ยนเป็นขอบคุณ · study_done = 2 คือชุดคำถามของ 0.99.89 (true = ชุดเก่า ชวนตอบใหม่ได้)
+    // แบบสอบถาม "เสียงนักเรียน" (/study/) — เปิดเต็มจอในแอป ตอบเสร็จการ์ดเปลี่ยนเป็นขอบคุณ · study_done = 2 คือชุดคำถามของ 0.99.90 (true = ชุดเก่า ชวนตอบใหม่ได้)
     h('h2.msec', tr`ช่วยเราหน่อย`),
     h('button.studycard' + (s.prefs.study_done === 2 ? '.done' : ''), { onclick: s.prefs.study_done === 2 ? shareStudy : openStudy },
       h('span.sc-i', { html: ic(s.prefs.study_done === 2 ? 'check' : 'edit') }),

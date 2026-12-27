@@ -1196,7 +1196,7 @@ function createSheet() {
     h('button.rm-type', { type: 'button', role: 'radio', 'data-kind': k, 'aria-checked': String(k === kind), onclick: e => {
       kind = k; inp.placeholder = t.ph;
       types.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b === e.currentTarget)));
-    } }, h('i', { style: { '--c': t.bg }, html: ic(t.icon) }), h('span', h('b', t.label), h('small', t.tip)))));
+    } }, h('i.ci', { style: { '--c': t.bg }, html: ic(t.icon) }), h('span', h('b', t.label), h('small', t.tip)))));
   const nameOk = inlineCheck(inp, v => v.trim() ? '' : tr`ตั้งชื่อห้องก่อน`);
   const go = async () => {
     if (!nameOk.ok()) return;
@@ -1451,7 +1451,7 @@ function kindSheet() {
   openModal({ title: tr`ประเภทห้อง`, body: h('div.rm-types', Object.entries(KINDS).map(([k, t]) => h('button.rm-type', { type: 'button', role: 'radio', 'aria-checked': String(k === kindOf()), onclick: async () => {
     closeModal(); if (k === kindOf()) return;
     if (await call('room_set_kind', { p_room: room.id, p_kind: k }, tr`เปลี่ยนเป็น${t.label}แล้ว`)) { live?.cardsChanged(); rm.at = 0; load(true); }
-  } }, h('i', { style: { '--c': t.bg }, html: ic(t.icon) }), h('span', h('b', t.label), h('small', t.tip))))) });
+  } }, h('i.ci', { style: { '--c': t.bg }, html: ic(t.icon) }), h('span', h('b', t.label), h('small', t.tip))))) });
 }
 function renameSheet() {
   const room = rm.view?.room; if (!room) return;

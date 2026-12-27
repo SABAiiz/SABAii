@@ -130,7 +130,7 @@ function pinCard(x, t, first) {
   if (img) {
     const im = h('img', { src: img.src, alt: '', referrerpolicy: 'no-referrer', decoding: 'async', loading: first ? 'eager' : 'lazy' });
     media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.4)) } }, im, chip);
-    im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.75, Math.max(1.2, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
+    im.onload = () => { im.classList.add('in'); const r = Math.min(1.75, Math.max(1.2, im.naturalHeight / im.naturalWidth || 0)); if (im.naturalWidth) aspect.set(img.id, r); if (im.naturalWidth && Math.abs(1 / (parseFloat(media.style.aspectRatio) || 9) - r) > .02) { /* 0.99.89 เทียบกับสัดส่วนที่ใบนี้ใช้อยู่ (บีบแล้ว) · เดิมรูปแนวนอนนับว่าเปลี่ยนทุกครั้ง = เรียงคลังใหม่ทุกครั้งที่โหลด */ media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
     if (im.complete) im.classList.add('in');
     im.onerror = () => { if (img.file) return coverGone(img); const full = img.full; if (full && !im.src.endsWith(full)) im.src = full; }; // 0.80.2 รูปย่อเปิดไม่ได้ = ใช้รูปเต็ม
     if (img.note) media.dataset.note = img.id;
@@ -191,7 +191,20 @@ const estH = (el, w) => {
 let layoutT = 0, lastCols = [], drawTok = 0;
 let vw = innerWidth; addEventListener('resize', () => { vw = innerWidth; }); // 0.99.86 จำไว้: อ่าน innerWidth ระหว่างวาด = บังคับคำนวณทั้งหน้า (แตะแท็บคลังช้าลงเกือบเท่าตัว)
 const colW = () => (Math.min(vw, 560) - 10 - 4) / 2;
-function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(c => place(c)), 120); }
+let lastScroll = 0; addEventListener('scroll', () => { lastScroll = performance.now(); }, { capture: true, passive: true });
+/** 0.99.89 รูปเพิ่งโหลด รู้สัดส่วนจริง → รอเลื่อนหยุดก่อน แล้วเรียงเฉพาะใบใต้จอ · ใบที่เห็นหรือผ่านไปแล้วอยู่ที่เดิม (เดิมเรียงทั้งคลังระหว่างนิ้วเลื่อน = หน่วงและการ์ดกระโดด) */
+function relayout() {
+  clearTimeout(layoutT);
+  layoutT = setTimeout(() => { if (performance.now() - lastScroll < 180) return relayout(); lastCols.forEach(settleBelow); }, 120);
+}
+function settleBelow(cols) {
+  if (!cols.isConnected || dragging) return;
+  const edge = innerHeight + 60, w = colW(), seen = [...cols.querySelectorAll('.kl-card')].filter(c => c.getBoundingClientRect().top < edge);
+  if (!seen.length) return place(cols);
+  const from = Math.max(...seen.map(c => +c.dataset.k)) + 1;
+  cols._tall = [...cols.children].map(col => [...col.children].reduce((n, c) => n + (c.dataset.k < from ? (c.offsetHeight || estH(c, w)) + 10 : 0), 0));
+  place(cols, from);
+}
 /* ── 0.57.18 เจ้าของ: "ให้เลื่อนงานได้ด้วยการกดค้างแล้วลาก" ──
    กดค้าง = การ์ดยกขึ้น → ลาก = จัดลำดับ · ปล่อยโดยไม่ลาก = เมนูลัด (แบบไอคอนบนหน้าจอมือถือ) · คลิกขวา = เมนู
    ลากได้ในกลุ่มเดียวกัน (ยังไม่ส่งรวมใบปักหมุด · ส่งแล้ว) · ลำดับเก็บในค่าตั้ง board_order → ซิงก์ทุกเครื่อง */
@@ -480,7 +493,7 @@ export function tasksView(root) {
   let i = firstN;
   const more = () => {
     if (tok !== drawTok || !cols.isConnected) return; // วาดหน้าใหม่ไปแล้ว / ออกจากหน้า = เลิก
-    const from = i; i = Math.min(items.length, i + 6); seat(cols, items.slice(from, i).map((it, j) => mk(it, from + j))); // 0.97 ทีละ 6 ใบต่อเฟรม (เดิม 24) เครื่องช้าไม่ค้าง
+    const from = i; i = Math.min(items.length, i + (phone ? 3 : 6)); seat(cols, items.slice(from, i).map((it, j) => mk(it, from + j))); // 0.97 ทีละ 6 ใบต่อเฟรม (เดิม 24) เครื่องช้าไม่ค้าง · 0.99.89 มือถือทีละ 3
     place(cols, from);
     if (i < items.length) requestAnimationFrame(() => setTimeout(more, 0));
   };

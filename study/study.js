@@ -1,4 +1,4 @@
-// แบบสอบถาม /study/ (0.99.89) · ดูหน้าจอจริงของแอป แตะบอกความรู้สึก · เปิดในแอปผ่าน iframe (?src=app&embed=1) หรือเปิดลิงก์ตรง
+// แบบสอบถาม /study/ (0.99.90) · ดูหน้าจอจริงของแอป แตะบอกความรู้สึก · เปิดในแอปผ่าน iframe (?src=app&embed=1) หรือเปิดลิงก์ตรง
 //   คำตอบเข้า study_send (migration 0042 · ดูผลที่ /hub/ › ความเห็น) · ยังไม่ได้รัน 0042 = เข้าโปรเจกต์เดิมแทน
 import { SHOTS, FEEL, WHY, flow, isApp } from './questions.js';
 const API = 'https://mojdvfzalfemenpxsoub.supabase.co', KEY = 'sb_publishable_fEGsNd2FTZw-7mLK90Nlhg_rmulCvqC';
