@@ -25,7 +25,9 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     const tasks = [mk('t_gc11_1', 'แบบฝึกหัด 4.3', 'คณิตศาสตร์ ม.4/2', 1, 's1'), mk('t_gc12_2', 'รายงานระบบนิเวศ', 'ชีววิทยา ม.4/2', 3, 's2'), mk('t_gc14_3', 'ซ้อมเพลงงานโรงเรียน', 'ชมรมดนตรี', 4, 's3')];
     const subs = [['s1', 'คณิตศาสตร์', '#1769D2'], ['s2', 'ชีววิทยา', '#16B76A'], ['s3', 'ดนตรี', '#F4A340']].map(([id, name, color], i) => ({ id, name, color, aliases: [], order: i, hidden: false, created_at: now }));
     const link = { email: 'a@school.ac.th', state: 'ok', synced_at: now, skip: [], courses: [{ id: '11', name: 'คณิตศาสตร์ ม.4/2' }, { id: '12', name: 'ชีววิทยา ม.4/2' }, { id: '13', name: 'ภาษาอังกฤษ ม.4/2' }, { id: '14', name: 'ชมรมดนตรี' }] };
-    let role = 'head', server = true, links = [{ id: '13', name: 'ภาษาอังกฤษ ม.4/2', mine: false, by: 'มิน' }]; const cards = [], sets = [], removes = [], cardSets = [];
+    tasks[0].gc.files = [{ n: 'เฉลยบทที่ 4', u: 'https://www.youtube.com/watch?v=abcdef12345', k: 'video' }, { n: 'ใบงาน.pdf', u: 'https://drive.google.com/file/d/1234567890abcdef/view', k: 'file' }];
+    await ctx.route(/^https:\/\/(drive\.google\.com|i\.ytimg\.com)\//, q => /ytimg/.test(q.request().url()) ? q.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="#0c4a34"/><text x="60" y="200" font-size="64" fill="#fff">y = 2x + 1</text></svg>' }) : q.fulfill({ status: 404, body: '' }));
+    let role = 'head', server = true, links = [{ id: '13', name: 'ภาษาอังกฤษ ม.4/2', mine: false, by: 'มิน' }]; const cards = [], sets = [], removes = [], cardSets = [], chans = [];
     const card = (id, title, subject, due, gc, by = me) => ({ id, title, subject, due_date: due, mine: by === me, by: by === me ? 'ฉัน' : 'มิน', by_id: by, state: 'live', yes: [], no: 0, my_vote: null, kind: 'task', source: 'online', created_at: now, going: [], cant: 0, note: 'ทำข้อ 1–10 ลงสมุด', photo: null, done_by: [], done: 0, doing: [], owners: [], status: 'todo', likes: 0, liked: false, gc, gc_auto: !!gc });
     const share = () => { for (const t of tasks) { const [c, w] = t.id.slice(4).split('_'), gc = `${c}_${w}`; if (links.some(l => l.id === c && l.mine) && !cards.some(x => x.gc === gc)) cards.push(card('k' + gc, t.title, subs.find(s => s.id === t.subject_id).name, t.due_date, gc)); } };
     let first = true;
@@ -42,6 +44,9 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
       else if (r === 'room_view') body = { room, members: [0, 1, 2, 3].map(i => ({ id: i ? 'f' + i : me, name: ['ฉัน', 'มิน', 'โอ๊ต', 'แพร'][i], avatar: null, me: !i, head: !i, role: i ? 'member' : role, muted: false, seen: now })), cards };
       else if (r === 'room_classroom_set') { const s = b(); sets.push(s); links = [...links.filter(l => !l.mine), ...link.courses.filter(c => s.p_courses.includes(c.id)).map(c => ({ ...c, mine: true, by: null }))]; const was = cards.length; share(); body = cards.length - was; }
       else if (r === 'room_classroom_remove') { removes.push(b().p_course); links = links.filter(l => l.id !== b().p_course); }
+      else if (r === 'room_chat_card') { const id = 'ch-' + b().p_card; if (!chans.some(c => c.id === id)) chans.push({ id, name: '', kind: 'card', card: b().p_card, unread: 0, last: null }); body = id; }
+      else if (r === 'room_chat_channels') body = chans;
+      else if (/^room_chat_(messages|list|view|reads)$/.test(r)) body = [];
       else if (r === 'room_card_set') { cardSets.push(b()); cards.find(c => c.id === b().p_card).status = b().p_status; }
       else if (p === '/functions/v1/classroom') body = { ok: true, added: 0 };
       else if (p === '/functions/v1/ai-task') { ai.push(b()); body = { drafts: [] }; }
@@ -65,6 +70,16 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     await page.click('#rm-gcl-go'); await page.waitForFunction(() => document.querySelectorAll('.rx-gc').length === 2); await wait(500); await shot('3-feed');
     check(tag('ส่งเฉพาะวิชาที่ฉันเปิดเอง ไม่ผูกซ้ำของเพื่อน'), sets.length === 1 && [...sets[0].p_courses].sort().join() === '11,12' && !removes.length);
     check(tag('ฟีด: การ์ดขึ้นเป็น "จาก Classroom" · รู้ว่าอยู่ในงานฉันแล้ว'), (await page.locator('.rx .rp-who b').allTextContents()).every(x => x === 'จาก Classroom') && (await n('.rp-mine.on')) === 2 && await fits());
+    // 0.99.82 งานเดียวกันหน้าตาเดียวกัน: ฟีด = หน้าโพสต์ = หน้าแรก
+    await page.waitForSelector('.rx .rm2-pi img'); const art = await page.getAttribute('.rx .rm2-pi img', 'src'); check(tag('ฟีด: มีรูปจากไฟล์ของครู'), /ytimg/.test(art) && (await n('.rx .rm2-pi img')) === 1);
+    await page.locator('.rx-txt').first().click(); await page.waitForSelector('.chx-post .br-files li'); await wait(700); await shot('6-post');
+    check(tag('หน้าโพสต์: หัวเดียวกับฟีด ไม่ใช่ชื่อคนผูก'), (await page.textContent('.chx-who b')) === 'จาก Classroom' && /คณิตศาสตร์/.test(await page.textContent('.chx-who small')) && (await n('.chx-row .rx-gc')) === 1);
+    check(tag('หน้าโพสต์: ไฟล์แนบของครูครบ'), (await n('.chx-post .br-files li')) === 2);
+    await fresh('#/home'); await page.waitForSelector('img.thumb'); await wait(700); await shot('7-home'); check(tag('หน้าแรก: รูปเดียวกับฟีด'), (await page.getAttribute('img.thumb', 'src')) === art); await fresh('#/room'); await page.waitForSelector('.rx-gc'); await wait(900);
+    // การ์ดที่เพื่อนเป็นคนผูก: วงสตอรี่เป็น Classroom ไม่ใช่ชื่อเพื่อน
+    cards.push(card('kf', 'Essay', 'ภาษาอังกฤษ', ymd(5), '13_9', 'f1')); await fresh('#/room'); await page.waitForSelector('.sy-ring[data-by="gc"]'); check(tag('วงสตอรี่: Classroom'), /Classroom/.test(await page.textContent('.sy-ring[data-by="gc"]')));
+    await page.click('.sy-ring[data-by="gc"]'); await page.waitForSelector('.sy-top .rx-gc'); await shot('8-story'); check(tag('สตอรี่: จาก Classroom · งานที่ฉันไม่มี ไม่โชว์ไฟล์'), (await page.textContent('.sy-who b')) === 'จาก Classroom');
+    cards.pop(); await fresh('#/room'); await page.waitForSelector('.rx-gc'); await wait(900);
     // ทำเสร็จในงานฉัน → หายจากฟีดของฉัน แต่ห้องไม่รู้
     await page.evaluate(() => globalThis.__sabaii.patchTask('t_gc12_2', { status: 'done' })); await wait(900); await fresh('#/room'); await page.waitForSelector('.rx-gc'); await wait(900);
     check(tag('เสร็จในงานฉัน: ฟีดฉันไม่ทวง · ไม่บอกเพื่อน'), (await n('.rx-gc')) === 1 && !cardSets.length);
