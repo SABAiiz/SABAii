@@ -105,12 +105,15 @@ export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed
   }
   function surveyPage() {
     return page('survey', 'ความเห็น', d => { const g = S.group || (d.rows.length && !R.survey(d.rows, 'app').n ? 'out' : 'app'), v = R.survey(d.rows, g), now = Date.parse(d.now), said = (title, xs) => xs.length > 0 && [h('h2', title), h('div.sheet.pad', h('ul.log.said', xs.map(x => h('li', h('span', x.text), h('span.n', [x.level, when(x.at, now)].filter(Boolean).join(' '))))))];
-      const link = h('p.dim.need.links', 'ลิงก์สำหรับส่งให้คนตอบ ', h('a', { href: '/study/', target: '_blank', rel: 'noopener' }, 'sabaii.app/study'), ' คำตอบชุดเก่าดูที่ ', h('a', { href: '/study/#team', target: '_blank', rel: 'noopener' }, 'หน้าเดิม'), ' ต้องใช้รหัสทีม');
+      const link = h('p.dim.need.links', 'ลิงก์สำหรับส่งให้คนตอบ ', h('a', { href: '/study/', target: '_blank', rel: 'noopener' }, 'sabaii.app/study'), ' คำตอบชุดเก่าดูที่ ', h('a', { href: '/study/team.html', target: '_blank', rel: 'noopener' }, 'หน้าเดิม'), ' ต้องใช้รหัสทีม');
       if (!d.rows.length) return [head('ยังไม่มีใครตอบแบบสอบถาม', d.now), h('div.sheet.empty', { style: 'margin-top:18px' }, h('b', 'คำตอบแรกจะขึ้นตรงนี้'), 'ในแอปอยู่ที่ ตั้งค่า หัวข้อ "ช่วยเราหน่อย"'), link];
       return [head(`มีคนตอบแบบสอบถาม ${fmt(d.total)} คน`, d.now), h('div.tabs', { role: 'group', 'aria-label': 'กลุ่มคนตอบ' }, [['app', 'คนใช้แอป'], ['out', 'คนที่ยังไม่ใช้']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(k === g), onclick: () => { S.group = k; draw(); } }, `${l} ${fmt(R.survey(d.rows, k).n)}`))),
         !v.n ? h('div.sheet.empty', h('b', 'กลุ่มนี้ยังไม่มีคนตอบ')) : [h('section.sheet.lead', h('h2', v.title), v.notes.length > 0 && reads(v.notes)),
+          v.shots.length > 0 && [h('h2', g === 'app' ? 'ชอบหน้าไหน' : 'อยากใช้หน้าไหน'), h('div.sheet.shots', v.shots.map(s => h('div.sf', h('img', { src: `../study/shots/${s.id}.webp`, alt: '', loading: 'lazy', width: 624, height: 1350 }),
+            h('div', h('b', s.name), s.n > 0 && h('div.fb', { role: 'img', 'aria-label': s.parts.map(x => `${x.name} ${x.p}%`).join(' ') }, s.parts.filter(x => x.v).map(x => h('i.' + x.k, { style: `flex-grow:${x.v}` }))),
+              h('div.fl', s.parts.map(x => h('span.' + x.k, x.name + ' ', h('b.n', `${x.p}%`)))), h('div.dim', `${fmt(s.n)} คนตอบ${s.skip ? ` อีก ${fmt(s.skip)} คนไม่เคยใช้` : ''}${s.why ? ` ${g === 'app' ? 'ไม่ชอบ' : 'ไม่อยากใช้'}เพราะ ${s.why}` : ''}`)))))],
           h('div.qs', v.charts.map(c => h('section.sheet.lead', h('h3', c.q), h('p.dim', `${fmt(c.n)} คนตอบ${c.many ? ' เลือกได้หลายข้อ' : ''}`), ranks(c.rows, c.n)))),
-          said('อยากให้ทำอะไร', v.wish), said('เรื่องเล่าตอนงานถล่ม', v.story), said('ให้ทักไปคุยต่อได้', v.contact),
+          said('อยากให้ทำอะไร', v.wish), said('ให้ทักไปคุยต่อได้', v.contact),
           h('div.do.csv', btn('ดาวน์โหลด CSV ทั้งหมด', () => saveCsv(d.rows)))],
         d.total > d.rows.length && h('p.dim.need', `แสดง ${fmt(d.rows.length)} ชุดล่าสุด`), link]; });
   }

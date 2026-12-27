@@ -1,0 +1,97 @@
+/* ฉากสี + แผ่นขาวด้านล่าง แบบเดียวกับแผ่นงานในแอป · หน้าจอจริงเป็นพระเอก ตัวหนังสือน้อยที่สุด */
+:root{color-scheme:light dark;--sheet:light-dark(#fff,#141B31);--ink:light-dark(#0B1B4D,#EEF2FB);--mute:light-dark(#5A6785,#A7B1CB);--fill:light-dark(#EEF3FC,#222C4C);--blue:#0A6CF1;--spring:cubic-bezier(.3,1.35,.45,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%}
+body{font:500 17px/1.45 Anuphan,system-ui,sans-serif;color:var(--ink);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,textarea,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+#app{--on:#0B1B4D;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--bg,#BFD6FF);color:var(--on);transition:background-color .35s}
+#app.dark{--on:#fff}
+
+/* แถบบน: ย้อนกลับ + ขีดแบบสตอรี่ */
+.top{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 16px 0 8px;min-height:56px}
+.back{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.back svg{width:24px;height:24px}
+.segs{flex:1;display:flex;gap:4px}
+.segs i{flex:1;height:4px;border-radius:2px;background:currentColor;opacity:.22}
+.segs i.on{opacity:1}
+
+.stage{position:relative;display:flex;flex-direction:column;justify-content:flex-end;padding:4px 22px 26px;overflow:hidden}
+h1,h2{font-weight:700;letter-spacing:-.015em;line-height:1.2;text-wrap:balance;outline:0}
+.stage h1{font-size:clamp(34px,10.5vw,54px)}
+.stage h2{font-size:clamp(32px,9vw,48px)}
+.phone{display:block;width:auto;height:auto;aspect-ratio:624/1350;border-radius:clamp(20px,6vw,30px);box-shadow:0 22px 44px -18px rgb(11 27 77/.5);background:#fff}
+
+/* ข้อหน้าจอ: เห็นทั้งหน้า ไม่มีอะไรบัง */
+.shot{align-items:center;justify-content:center;padding:6px 16px 20px}
+.shot .phone{height:100%;aspect-ratio:624/1350;object-fit:cover}
+.shot.in .phone{animation:rise .42s var(--spring)}
+.shot .phone.love{animation:love .26s ease-in forwards}.shot .phone.no{animation:no .26s ease-in forwards}.shot .phone.meh,.shot .phone.skip{animation:meh .22s ease-in forwards}
+@keyframes rise{from{transform:translateY(46px) scale(.95);opacity:0}}
+@keyframes love{to{transform:translate(70%,-14%) rotate(16deg);opacity:0}}
+@keyframes no{to{transform:translate(-60%,30%) rotate(-18deg);opacity:0}}
+@keyframes meh{to{transform:scale(.93);opacity:0}}
+
+/* หน้าแรก: สามหน้าจอซ้อนกัน */
+.hero{justify-content:flex-start;padding-top:10px}
+.fan{position:absolute;left:0;right:0;top:clamp(110px,30vw,190px);bottom:-60px;pointer-events:none}
+.fan .phone{position:absolute;left:50%;top:0;width:min(56vw,34dvh,300px)}
+.fan img:nth-child(1){transform:translateX(-104%) rotate(-11deg) translateY(11%)}
+.fan img:nth-child(2){transform:translateX(4%) rotate(11deg) translateY(11%)}
+.fan img:nth-child(3){transform:translateX(-50%)}
+/* ข้อถามทั่วไป: หน้าจอที่คนตอบเลือกไว้ตามมาด้วย · ที่ไม่พอก็ไม่โชว์ */
+.peek{flex:1;container-type:size;margin-bottom:22px}
+.peek .phone{height:min(94%,560px);margin:1.5% auto 0;border-radius:clamp(14px,4vw,28px);transform:rotate(-6deg)}
+.peek.r .phone{transform:rotate(6deg)}
+.peek.gone .phone{filter:grayscale(1);opacity:.5;-webkit-mask:linear-gradient(#000 15%,transparent 92%);mask:linear-gradient(#000 15%,transparent 92%)}
+@container (max-height:170px){.peek .phone{display:none}}
+
+.sheet{background:var(--sheet);color:var(--ink);border-radius:28px 28px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));max-height:74dvh;overflow-y:auto}
+.sheet h2{font-size:24px;text-align:center;margin-bottom:14px}
+.note{text-wrap:balance;font-size:14px;color:var(--mute);text-align:center;margin-top:12px}
+.go{display:block;width:100%;min-height:56px;border-radius:18px;background:var(--blue);color:#fff;font-weight:700;font-size:19px;transition:transform .2s var(--spring)}
+.go:active,.big:active,.chip:active,.feel button:active{transform:scale(.96)}
+.go:disabled{opacity:.6;cursor:wait}
+.big{display:block;width:100%;min-height:56px;padding:8px 20px;border-radius:18px;background:var(--fill);font-weight:600;font-size:19px;text-align:left;transition:transform .2s var(--spring)}
+.big+.big{margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{min-height:50px;padding:0 18px;border-radius:25px;background:var(--fill);font-weight:600;font-size:17px;transition:transform .2s var(--spring)}
+[aria-pressed=true]{background:var(--ink)!important;color:var(--sheet)}
+.chip:disabled{opacity:.38;cursor:default}
+
+/* ปุ่มความรู้สึก */
+.feel{display:flex;gap:8px}
+.feel button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 2px 10px;border-radius:20px;background:var(--fill);font-weight:600;font-size:15px;transition:transform .2s var(--spring)}
+.feel svg{width:38px;height:38px}
+.feel .love svg{color:#0A6CF1}.feel .meh svg{color:#8B7CF6}.feel .no svg{color:#E8604C}.feel .skip svg{color:var(--mute)}
+.feel [aria-pressed=true] svg{color:inherit}
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.why .chip{padding:0 8px}
+.why .chip:last-child{grid-column:1/-1;background:none;color:var(--mute);min-height:44px}
+
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.pick button{border-radius:18px;padding:0 0 6px;font-weight:600;font-size:15px;color:var(--ink)}
+.pick img{display:block;width:100%;aspect-ratio:1/1.35;object-fit:cover;object-position:top;border-radius:16px;margin-bottom:6px;border:3px solid transparent;background:var(--fill)}
+.pick [aria-pressed=true]{background:none!important;color:var(--ink)}.pick [aria-pressed=true] img{border-color:var(--blue)}
+
+textarea,input{display:block;width:100%;border:0;border-radius:18px;background:var(--fill);padding:16px 18px;font-size:18px;margin-bottom:12px;resize:none}
+textarea{height:128px}
+textarea::placeholder,input::placeholder{color:var(--mute);opacity:1}
+.err{color:light-dark(#C8372B,#FF8D80);font-size:15px;text-align:center;margin-bottom:10px}.err:empty{display:none}
+.row{display:flex;gap:8px;margin-bottom:8px}
+.row>*{flex:1;display:grid;place-items:center;min-height:56px;border-radius:18px;font-weight:700;font-size:18px;text-decoration:none;background:var(--fill)}
+.row .line{background:#06C755;color:#062B14}
+.quiet{display:block;width:100%;min-height:48px;font-weight:600;color:var(--mute)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+#toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:#0B1B4D;color:#fff;border-radius:22px;padding:10px 20px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}#toast.on{opacity:1}
+
+/* จอกว้าง: ฉากซ้าย แผ่นขวา */
+@media (min-width:820px){
+  #app{grid-template:auto minmax(0,1fr)/minmax(0,1.15fr) minmax(400px,1fr)}
+  .top{grid-area:1/1;padding:14px 32px 0 20px}.stage{grid-area:2/1;padding:10px 48px 56px}.shot{padding:10px 32px 36px}.hero{padding-top:28px}
+  .sheet{grid-area:1/2/3/3;border-radius:36px 0 0 36px;max-height:none;padding:40px clamp(32px,5vw,72px);display:flex;flex-direction:column;justify-content:center}
+  .sheet h2{font-size:34px}.fan{top:190px}.fan .phone{width:min(22vw,40dvh,320px)}
+}
+@media (max-height:620px){.stage h1{font-size:30px}.stage h2{font-size:28px}.sheet{padding-top:14px}.sheet h2{font-size:20px;margin-bottom:10px}.feel button{padding:8px 2px}.feel svg{width:30px;height:30px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

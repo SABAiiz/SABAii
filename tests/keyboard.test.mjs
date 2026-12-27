@@ -43,10 +43,13 @@ test('คลังมีหัวข้อหลัก และช่องช�
   assert.match(tasks, /h\('h1\.kl-h1', tr`คลัง`\)/);
   const me = read('src/features/me.js'); assert.match(me, /id: 'me-full'[^\n]*autocomplete: 'name'/); assert.match(me, /id: 'me-name'[^\n]*autocomplete: 'nickname'/);
 });
-for (const f of ['care', 'study']) test(`แบบสอบถาม ${f}: ลูกศรไม่พาไปข้อถัดไปเอง · โฟกัสตามคำถาม · ช่องมีชื่อ`, () => {
+for (const f of ['care']) test(`แบบสอบถาม ${f}: ลูกศรไม่พาไปข้อถัดไปเอง · โฟกัสตามคำถาม · ช่องมีชื่อ`, () => {
   const s = read(f + '/index.html');
   assert.match(s, /if\(!kb\)adv=setTimeout\(go,260\)/); assert.ok((s.match(/land\(\)/g) || []).length >= 6);
   for (const [tag] of s.matchAll(/<(?:input type="(?:text|password)"|textarea) id="(?:txt|cname|cval|code)"[^>]*>/g)) assert.match(tag, /aria-label=|\$\{by\}/, tag);
+});
+test('แบบสอบถาม study: ทุกคำตอบเป็นปุ่มจริง · โฟกัสตามคำถาม · ช่องมีชื่อ', () => {
+  const s = read('study/study.js'); assert.match(s, /const move = to => \{[^\n]*land\(\)/); assert.match(s, /'aria-label': last \? /); assert.ok(!/type: 'radio'/.test(s)); assert.match(read('study/team.html'), /id="code"[^>]*aria-label=|aria-label="[^"]*"[^>]*id="code"/);
 });
 test('หน้านโยบายบอกเบราว์เซอร์ว่ามีโหมดมืด', () => {
   for (const f of ['privacy', 'terms', 'data-deletion']) assert.match(read(f + '/index.html'), /:root\{color-scheme:light dark;/, f);
