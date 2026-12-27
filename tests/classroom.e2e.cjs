@@ -31,14 +31,15 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     const people = [0, 1, 2, 3].map(i => ({ id: i ? 'f' + i : SESSION.user.id, name: i ? ['', 'มิน', 'โอ๊ต', 'แพร'][i] : 'ฉัน', avatar: null, me: !i, head: !i, role: i ? 'member' : 'head', muted: false, seen: now }));
     const card = (id, title, subject, due, mine) => ({ id, title, subject, due_date: due, mine, by: mine ? 'ฉัน' : 'มิน', by_id: mine ? SESSION.user.id : 'f1', state: 'live', yes: [], no: 0, my_vote: null, kind: 'task', source: 'teacher', created_at: now, going: [], cant: 0, note: null, photo: null, done_by: [], done: 0, doing: [], status: 'todo', likes: 0, liked: false });
     const cards = [card('c1', 'Unit 5 vocabulary quiz', 'ภาษาอังกฤษ', ymd(5), false)], adds = [];
-    let inRoom = false;
+    let inRoom = false, feed = null; // feed = งานชุดใหม่ที่เซิร์ฟเวอร์ส่งให้รอบถัดไป
     let live = false; // เซิร์ฟเวอร์เปิดระบบ Classroom แล้วหรือยัง
     let link = null, seq = 0, skips = [], startBody = null, fail = null;
     await ctx.route('https://*.supabase.co/**', async route => {
       const req = route.request(), p = new URL(req.url()).pathname, cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
       let body = {}, status = 200;
-      if (p === '/rest/v1/items') body = link && seq++ === 0 ? [...subs.map(x => ['subject', x]), ...tasks.map(x => ['task', x])].map(([kind, x], i) => ({ kind, id: x.id, data: x, deleted: false, updated_at: now, seq: 5 + i })) : [];
+      if (p === '/rest/v1/items' && feed) { body = feed; feed = null; }
+      else if (p === '/rest/v1/items') body = link && seq++ === 0 ? [...subs.map(x => ['subject', x]), ...tasks.map(x => ['task', x])].map(([kind, x], i) => ({ kind, id: x.id, data: x, deleted: false, updated_at: now, seq: 5 + i })) : [];
       else if (p === '/rest/v1/rpc/sync_push') body = req.postDataJSON().p_items.length;
       else if (p === '/rest/v1/rpc/classroom_skip') { const b = req.postDataJSON(); skips.push(b); link.skip = b.p_skip ? [...link.skip, b.p_course] : link.skip.filter(x => x !== b.p_course); body = null; }
       else if (p === '/rest/v1/rpc/classroom_status') { if (live) body = link; else { status = 404; body = { code: 'PGRST202', message: 'not found' }; } }
@@ -130,6 +131,7 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     await page.evaluate(was => { const s = globalThis.__sabaii, t = s.state.tasks.find(x => x.id === 't_gc12_80'); return s.patchTask(t.id, { gc: { ...t.gc, ok: false, was } }); }, ymd(1)); await page.waitForSelector('.gc-due s'); await shot('5-moved');
     check(tag('ครูเลื่อนวันส่ง: กลับมาให้ดูอีกครั้ง เห็นวันเดิมขีดฆ่า'), (await n('.gc-due s')) === 1 && /ครูเลื่อนวันส่ง 1 งาน/.test(await page.textContent('.gc-page h1')) && !(await n('.gc-no')));
     await page.click('.gc-yes'); await page.waitForFunction(() => !document.querySelector('.gc-in')); check(tag('รับทราบ: ล้างวันเดิม'), (await gc('t_gc12_80')).was === null);
+    check(tag('ห้องเรียน: ปกติย่อเหลือก้อนเดียว'), !(await n('.rooms li')) && /เปิด 4 จาก 4/.test(await page.textContent('#gc-rooms'))); await page.click('#gc-rooms');
     await page.click('.rooms li:nth-child(3) .rm-sw'); await page.waitForFunction(() => document.querySelector('.rooms li:nth-child(3) .rm-sw').getAttribute('aria-checked') === 'false' && /ลบงานเดิม 1/.test(document.querySelector('#toast')?.textContent)); await shot('5-rooms');
     check(tag('ปิดห้องเรียน: เซิร์ฟเวอร์รู้'), skips.length === 1 && skips[0].p_course === '13' && skips[0].p_skip === true);
     await page.click('#toast button'); await wait(500); check(tag('ลบงานเดิมของห้องที่ปิดได้'), (await gc('t_gc13_81')).gone && !(await gc('t_gc11_77')).gone);
@@ -148,6 +150,36 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
       await fresh('#/classroom'); await page.waitForSelector(sel);
       check(tag(`สถานะ ${state}: มีทางไปต่อ`), (await page.locator(sel).count()) === 1); await shot('6-' + state);
     }
+    // ห้องเรียนเยอะ: 14 ห้อง 23 งาน (ห้อง 101 มีมากสุด ปิดไว้ 2 ห้อง)
+    const NAMES = ['โฮมรูม ม.4/2', 'ประชาสัมพันธ์โรงเรียน', 'ภาษาไทย ม.3/5 (2568)', 'ฟิสิกส์ 1 ม.4/2', 'เคมี 1 ม.4/2', 'สังคมศึกษา ม.4', 'ประวัติศาสตร์ไทย', 'สุขศึกษาและพลศึกษา', 'ศิลปะ ม.3/5 (2568)', 'วิทยาการคำนวณ ม.4', 'ภาษาจีนเพื่อการสื่อสาร', 'แนะแนว ม.4', 'ลูกเสือ ม.3 (2568)', 'คณิตศาสตร์เพิ่มเติม ม.4/2'];
+    const many = NAMES.map((name, i) => ({ id: String(100 + i), name })), per = { 101: 7, 103: 5, 104: 4, 109: 4, 113: 3 };
+    link = { email: 'student@school.ac.th', state: 'ok', synced_at: now, courses: many, skip: ['102', '112'] };
+    let k = 0; const lots = Object.entries(per).flatMap(([c, m]) => Array.from({ length: m }, (_, i) => { const course = NAMES[c - 100], d = ymd(++k % 9 + 1); return { ...task, id: `t_gc${c}_${i}`, title: `งานที่ ${i + 1} ${course}`, due_date: d, due_time: null, gc: { ...task.gc, course, t: `งานที่ ${i + 1} ${course}`, d, h: null, files: [] } }; }));
+    feed = [...tasks.map(t => [t, true]), ...lots.map(t => [t, false])].map(([t, deleted], i) => ({ kind: 'task', id: t.id, data: { ...t, updated_at: new Date(Date.now() + 6e4).toISOString() }, deleted, updated_at: now, seq: 900 + i }));
+    await fresh('#/classroom'); await page.waitForSelector('#gc-more-new'); await wait(700); await shot('9-new');
+    const names = () => page.$$eval('.rooms li b', b => b.map(x => x.textContent));
+    check(tag('งานเยอะ: งานใหม่โชว์ 5 ใบ กดดูที่เหลือได้'), (await n('.gc-in')) === 5 && /อีก 18 งาน/.test(await page.textContent('#gc-more-new')));
+    check(tag('ห้องเยอะ: ย่อเหลือก้อนเดียว บอกว่าเปิดกี่ห้อง'), !(await names()).length && /เปิด 12 จาก 14/.test(await page.textContent('#gc-rooms')));
+    await page.locator('.gc-yes').first().click(); await wait(600); check(tag('งานเยอะ: เก็บไปใบหนึ่ง ใบถัดไปขึ้นมาแทน'), (await n('.gc-in')) === 5 && /อีก 17 งาน/.test(await page.textContent('#gc-more-new')));
+    await page.click('#gc-more-new'); check(tag('งานเยอะ: กดดูหมด'), (await n('.gc-in')) === 22); await page.click('#gc-more-new');
+    await page.click('#gc-all'); await page.waitForFunction(() => !document.querySelector('.gc-in')); await wait(700); await shot('9-kept');
+    check(tag('งานเยอะ: เก็บทั้งหมด = ครบทุกใบ รวมที่ยังไม่ได้โชว์ · ยังไม่ส่งโชว์ 5'), (await n('.gc-list:not(.rooms):not(.info) li')) === 5 && /อีก 18 งาน/.test(await page.textContent('#gc-more-todo')) && await page.evaluate(() => globalThis.__sabaii.state.tasks.filter(t => /^t_gc1\d\d_/.test(t.id) && t.gc.ok).length === 23));
+    await page.click('#gc-rooms'); await wait(300);
+    check(tag('ห้องเยอะ: กดดูหมดแล้วแยก มีงาน / ยังไม่มีงาน / ปิดไว้'), (await names()).length === 14 && (await page.$$eval('.gc-sub', e => e.map(x => x.textContent).join())) === 'มีงาน,ยังไม่มีงาน,ปิดไว้' && (await n('ul.rooms')) === 3);
+    await wait(SHOTS ? 3500 : 0); await page.evaluate(() => { const p = document.querySelector('#page'); p.scrollTop += document.querySelector('.gc-sub').getBoundingClientRect().top - 90; }); await shot('9-rooms');
+    const was = await names(); await page.locator('.rooms li', { hasText: NAMES[9] }).locator('.rm-sw').click(); await wait(500);
+    check(tag('ห้องเยอะ: กดปิดแล้วแถวไม่กระโดด'), (await names()).slice(0, 5).join() === [1, 3, 4, 9, 13].map(i => NAMES[i]).join() && JSON.stringify(await names()) === JSON.stringify(was) && skips.at(-1).p_course === '109' && (await page.locator('.rooms li', { hasText: NAMES[9] }).locator('.rm-sw').getAttribute('aria-checked')) === 'false');
+    check(tag('ห้องเยอะ: ไม่ล้นข้าง'), await page.evaluate(() => { const p = document.querySelector('#page'); return p.scrollWidth <= p.clientWidth; }));
+    if (SHOTS) { await page.evaluate(() => { document.querySelector('#gc-rooms').scrollIntoView({ block: 'end' }); document.querySelector('#page').scrollTop += 110; }); await wait(4500); await shot('9-off'); }
+    await page.click('#gc-rooms'); check(tag('ห้องเยอะ: ย่อกลับได้'), !(await names()).length);
+    const before = [...link.skip].sort().join(); await page.click('#gc-all-off'); await page.waitForFunction(() => /ปิดทุกห้องแล้ว/.test(document.querySelector('#toast')?.textContent));
+    check(tag('ปิดทั้งหมด: ทุกห้องปิดที่เซิร์ฟเวอร์'), link.skip.length === 14 && /เปิด 0 จาก 14/.test(await page.textContent('#gc-rooms')) && await page.isDisabled('#gc-all-off'));
+    await page.click('#toast button'); await page.waitForFunction(() => /เปิด 11 จาก 14/.test(document.querySelector('#gc-rooms').textContent)); check(tag('เลิกทำ: กลับเป็นชุดเดิม ห้องที่ปิดไว้ก่อนยังปิด'), [...link.skip].sort().join() === before);
+    await page.click('#gc-all-on'); await page.waitForFunction(() => /เปิด 14 จาก 14/.test(document.querySelector('#gc-rooms').textContent)); check(tag('เปิดทั้งหมด'), !link.skip.length);
+    await page.click('#gc-room'); await page.waitForSelector('#rm-gc-go'); await wait(500);
+    check(tag('ส่งให้ห้อง: แยกตามห้องเรียน'), (await n('.rm-offh')) === 5 && (await n('.rm-offrow')) === 23 && await page.isDisabled('#rm-gc-go'));
+    await page.locator('.rm-offh button').first().click(); await shot('9-send'); check(tag('ส่งให้ห้อง: เลือกทั้งห้องเรียนในแตะเดียว'), (await page.locator('.rm-offgrp').first().locator('input:checked').count()) === (await page.locator('.rm-offgrp').first().locator('input').count()) && !(await page.isDisabled('#rm-gc-go')));
+    link = { email: 'student@school.ac.th', state: 'revoked', synced_at: now, ...COURSES };
     await fresh('#/home'); await page.waitForSelector('#gc-top .gc-badge'); await shot('7-off');
     check(tag('การเชื่อมหลุด: ไอคอนเตือน แตะแล้วเชื่อมใหม่ได้'), (await page.textContent('#gc-top .gc-badge')) === '!'); await page.click('#gc-top'); await page.waitForSelector('#gc-link'); check(tag('การเชื่อมหลุด: กล่องไม่มีปุ่มเอาไอคอนออก'), !(await page.locator('#gc-hide').count()));
     link = null; await fresh('#/home'); await page.click('#gc-top'); await page.waitForSelector('#gc-hide'); await page.click('#gc-hide'); await wait(500); await fresh('#/home'); await page.waitForSelector('.tiles'); await wait(700);

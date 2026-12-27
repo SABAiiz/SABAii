@@ -1494,6 +1494,7 @@ body.wall-on { background: #06080D; }
 .rm-offrow { background: var(--surface-b); }
 .rm-offrow input { accent-color: var(--blue-f); }
 .rm-offrow small { color: var(--text-2-f); }
+.rm-offh button { color: var(--blue-f); }
 #page:has(.kl-wrap) { background: #1C1F24; --kl-ink-b: #404349; --kl-ink-f: #E8EAEC; --kl-ink-s: #96A5C5; --kl-ink-l: #0B1B4D; --kl-ink: var(--kl-ink-f); --kl-sub-b: #53575D; --kl-sub-f: #AEAFB1; --kl-sub-s: #5A5D64; --kl-sub-l: #6A6B6D; --kl-sub: var(--kl-sub-f); --kl-surf-b: #292D32; --kl-surf-f: #F3F4F6; --kl-surf-s: #2D3136; --kl-surf-l: #F1F4FA; --kl-surf: var(--kl-surf-b); --kl-line-b: rgba(235,236,238,0.092); --kl-line-f: rgba(232,234,236,0.08); --kl-line-s: rgba(235,236,238,0.109); --kl-line-l: rgba(11,27,77,.08); --kl-line: var(--kl-line-b); }
 .kl-wrap { color: var(--kl-ink-f); }
 .kl-wrap { --hair-b: rgba(235,236,238,0.115); --hair-f: rgba(232,234,236,0.1); --hair-s: rgba(235,236,238,0.13); --hair-l: rgba(11,27,77,.1); --hair: var(--hair-b); }
@@ -3079,6 +3080,11 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .gc-list b.dim { color: var(--text-2-f); }
 .gc-list li > button > small { color: var(--text-2-f); }
 .gc-ic { background: #292D32; color: #6DCA8A; }
+.gc-sub { color: var(--text-f); }
+.gc-pk { color: var(--text-f); }
+.gc-pk2 button { background: #292D32; color: var(--text-f); }
+.gc-pk2 button[aria-pressed="true"] { background: #292D32; color: #6DCA8A; }
+.gc-list.rooms small { color: var(--text-2-f); }
 .gc-none { color: var(--text-2-f); }
 .gc-src { background: #1C1F24; box-shadow: var(--card-shadow-s); }
 .gc-src-h { color: var(--kl-ink-f); text-decoration: none; }
@@ -3767,7 +3773,7 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 .gc-pill { background: #365E48; color: #C4F0D6; }
 #page:has(> .gc-page) { --veil: #0F9D58; } .gc-now { background: rgba(0,0,0,.18); } .gc-badge.n { background: #D93A30; color: #fff; }
 .gc-in { background: #3B3E44; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 12px 24px -14px rgba(0,0,0,.7); } .gc-no { background: #32363B; color: #F3F4F6; } .gc-yes { background: #0C8849; color: #fff; }
-.gc-ic { background: #365E48; color: #C4F0D6; } .gc-all { color: #6FDBA2; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }
+.gc-ic { background: #365E48; color: #C4F0D6; } .gc-pk2 button { background: #3F4248; color: #F3F4F6; } .gc-pk2 button[aria-pressed="true"] { background: #365E48; color: #C4F0D6; } .gc-all { color: #6FDBA2; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }
 .gc-top { background: #2F3338; color: #6FDBA2; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .gc-top .gc-badge { border-color: #16191E; } .gc-h button { color: #6FDBA2; }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====

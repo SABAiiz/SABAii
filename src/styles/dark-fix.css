@@ -193,5 +193,5 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 .gc-pill { background: #143D29; color: #C4F0D6; }
 #page:has(> .gc-page) { --veil: #0F9D58; } .gc-now { background: rgba(0,0,0,.18); } .gc-badge.n { background: #D93A30; color: #fff; }
 .gc-in { background: #2D323B; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 12px 24px -14px rgba(0,0,0,.7); } .gc-no { background: #3D434E; color: #F2F4F8; } .gc-yes { background: #0C8849; color: #fff; }
-.gc-ic { background: #143D29; color: #C4F0D6; } .gc-all { color: #6FDBA2; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }
+.gc-ic { background: #143D29; color: #C4F0D6; } .gc-pk2 button { background: #32363B; color: #F2F4F8; } .gc-pk2 button[aria-pressed="true"] { background: #143D29; color: #C4F0D6; } .gc-all { color: #6FDBA2; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }
 .gc-top { background: #24282F; color: #6FDBA2; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .gc-top .gc-badge { border-color: #0D1015; } .gc-h button { color: #6FDBA2; }

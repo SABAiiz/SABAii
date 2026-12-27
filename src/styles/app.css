@@ -3267,6 +3267,8 @@ body.wall-on { background: #0C0F1D; }
 .rm-offrow > span { display: flex; flex-direction: column; line-height: 1.35; min-width: 0; }
 .rm-offrow b { font: 700 14.5px var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rm-offrow small { font: 500 12.5px var(--disp); color: var(--text-2); }
+.rm-offgrp { display: grid; gap: 6px; } .rm-offh { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding-left: 4px; } .rm-offgrp + .rm-offh { margin-top: 6px; }
+.rm-offh b { min-width: 0; font: 700 14.5px/1.35 var(--disp); overflow-wrap: anywhere; } .rm-offh button { flex: none; min-height: 40px; padding: 0 8px; font: 700 14px var(--disp); color: var(--blue); }
 .rm-offer .muted { margin: 10px 0 0; font-size: 12.5px; }
 .rm-edit { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .rm-edit span { display: inline-flex; width: 18px; height: 18px; } .rm-edit svg { width: 18px; height: 18px; }
@@ -7484,8 +7486,14 @@ html[data-size="tablet"] #page:has(> .gc-page) { padding-left: 0; padding-right:
 .gc-list .badge { width: 40px; height: 40px; border-radius: 12px; flex: none; } .gc-list i { display: grid; color: #A9B4CA; } .gc-list i svg { width: 16px; height: 16px; }
 .gc-list li > button > b, .gc-list.rooms b { flex: 1; min-width: 0; font: 600 15.5px/1.4 var(--disp); } .gc-list.rooms b { padding-left: 4px; overflow-wrap: anywhere; } .gc-list b.dim { color: var(--text-2); font-weight: 500; } .gc-list li > button > small { font: 500 14px var(--disp); color: var(--text-2); }
 .gc-list button.rm-sw { width: 48px; min-height: 28px; padding: 0; } .gc-list.info .gc-tx b { font-size: 15.5px; font-weight: 600; } .gc-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #E3F6EB; color: #0B7A3F; flex: none; } .gc-ic svg { width: 20px; height: 20px; }
+.gc-acts { display: flex; flex-wrap: wrap; justify-content: center; } .gc-acts .gc-all { margin: 10px 0 0; }
+.gc-sub { margin-top: 14px; margin-bottom: 6px; padding-left: 6px; font: 600 14px/1.4 var(--disp); color: var(--text); }
+.gc-pk { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 16px; text-align: left; color: var(--text); } .gc-pk b { flex: 1; font: 600 15.5px/1.4 var(--disp); } .gc-pk i svg { width: 18px; height: 18px; }
+.gc-pk2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 12px 12px; } .gc-pk2 button { min-height: 44px; border-radius: 14px; background: #F0F3F9; color: var(--text); font: 700 14.5px var(--disp); } .gc-pk2 button[aria-pressed="true"] { background: #E3F6EB; color: #0B7A3F; }
+.gc-pack + .rooms { margin-top: 10px; }
+.gc-list.rooms small { flex: none; font: 500 14px var(--disp); color: var(--text-2); }
 .gc-none { margin: 0; padding: 0 6px; font: 500 14px/1.5 var(--disp); color: var(--text-2); }
-.gc-block { margin-top: 18px; } .gc-page > .msec { padding-left: 6px; } .gc-page > .wl-off { margin-left: auto; margin-right: auto; }
+.gc-block { margin-top: 18px; } .gc-page > .msec { padding-left: 6px; } .gc-page > :is(.wl-off, .gc-all) { margin-left: auto; margin-right: auto; }
 
 /* หน้างาน: ห้องเรียนที่ครูสั่ง + ไฟล์แนบ */
 .gc-src { margin-top: 14px; border-radius: 20px; background: #fff; box-shadow: var(--card-shadow); overflow: hidden; }
