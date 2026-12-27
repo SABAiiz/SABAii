@@ -98,5 +98,12 @@ async function open(browser, { broken = false } = {}) {
   await shot(f.page, 'fatal'); await theme(f.page, 'dark'); await shot(f.page, 'fatal-dark');
   f.srv.breakDb = false; await f.page.locator('.fatal button').click(); await f.page.waitForFunction(() => window.__sabaii, null, { timeout: 8000 }).catch(() => {});
   check('ลองอีกครั้งแล้วเปิดได้', await f.page.evaluate(() => !!window.__sabaii && !document.querySelector('.fatal')));
+
+  // ---- 0.99.78 Safari อ่านฐานพลาดชั่วคราวตอนเปิดแอป (WebKit 282093) → ลองใหม่เอง ไม่ขึ้นหน้าเปิดไม่ได้
+  const g = await open(browser);
+  await g.page.addInitScript(() => { const real = IDBObjectStore.prototype.getAll, seen = new Set(); window.missed = 0;
+    IDBObjectStore.prototype.getAll = function (...a) { if (!seen.has(this.name)) { seen.add(this.name); window.missed++; throw new DOMException('Error looking up record in object store by key range', 'UnknownError'); } return real.apply(this, a); }; });
+  await g.page.goto(BASE + '#/home'); await g.page.waitForFunction(() => window.__sabaii || document.querySelector('.fatal'));
+  check('อ่านฐานพลาดครั้งแรก: แอปเปิดได้เอง', await g.page.evaluate(() => window.missed >= 6 && !!window.__sabaii && !document.querySelector('.fatal')) && !g.srv.errors.length, g.srv.errors.join(' | '));
   await browser.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
