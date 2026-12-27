@@ -63,7 +63,7 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
     for (const r of ['home', 'tasks', 'room', 'me']) { await p.evaluate(x => { location.hash = '#/' + x; }, r); await same('#/' + r); }
     // 0.99.39 ปกห้องเป็นรูป + สลับเมนูไปมา: แถบใช้สีหน้า ไม่ใช่สีเฉลี่ยของรูป
     await p.evaluate(() => { location.hash = '#/room'; }); await wait(1200);
-    await p.evaluate(() => { const d = document.createElement('div'); d.className = 'rm-cover rm2'; d.innerHTML = '<div class="rm2-ph has"><img src="assets/klang/cover-class.jpg" alt=""></div>'; const pg = document.getElementById('page'); pg.prepend(d); d.style.marginTop = -d.getBoundingClientRect().top + 'px'; });
+    await p.evaluate(() => { const d = document.createElement('div'); d.className = 'rm-cover rm2'; d.innerHTML = '<div class="rm2-ph has"><img src="assets/klang/friends-1.webp" alt=""></div>'; const pg = document.getElementById('page'); pg.prepend(d); d.style.marginTop = -d.getBoundingClientRect().top + 'px'; });
     await same('ห้องมีรูปปก'); if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}-room.png` });
     for (const r of ['tasks', 'home', 'tasks', 'room', 'me']) { await p.locator(`#nav a[data-r="${r}"]`).tap(); await wait(600); if (r === 'tasks' && process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/${theme}-tasks.png` }); }
     await same('สลับเมนู'); await p.evaluate(() => { location.hash = '#/tasks'; }); await wait(600); await p.evaluate(() => { document.getElementById('page').scrollTop = 400; }); await same('เลื่อนหน้าคลัง');

@@ -59,7 +59,7 @@ test('0.70.4 an illustration is cached the first time a page shows it', async ()
   const store = new Map(), fetched = [];
   const l = boot(build('1', {}), store, fetched);
   await install(l);
-  const url = base + 'assets/klang/cover-desk.jpg';
+  const url = base + 'assets/klang/remind-1.webp';
   const get = async () => { let r; const w = []; l.fetch({ request: { url, method: 'GET', headers: new Headers() }, respondWith: v => { r = v; }, waitUntil: v => w.push(v) }); const t = await (await r).text(); await Promise.all(w); return t; };
   assert.equal(await get(), 'net:' + url);
   const before = fetched.length;

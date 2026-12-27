@@ -908,7 +908,7 @@ function tileArt(art) {
     const t = performance.now() / 1000 % VOICE_S;
     return h('span.ta.ta-speak', h('span.ti-ic', { html: ic('mic') }), h('span.ta-wave', VOICE.map((a, i) => h('i', { style: { '--a': a, '--vd': (-t - i / 18 * VOICE_S).toFixed(2) + 's' } }))));
   }
-  if (art === 'attach') return h('span.ta.ta-attach', ['board', 'notes', 'chalk'].map((name, i) => h('i', { style: { backgroundImage: previewBackground(name), '--k': i } })));
+  if (art === 'attach') return h('span.ta.ta-attach', ['science', 'angles', 'pens'].map((name, i) => h('i', { style: { backgroundImage: previewBackground(name), '--k': i } })));
   // พิมพ์: ช่องพิมพ์จำลองที่พิมพ์ตัวอย่างเองทีละตัว (สอนว่าพิมพ์สั้น ๆ ก็พอ) · หยุดตอนจอซ่อน/อยู่หน้าอื่น · ลดการเคลื่อนไหว = ขึ้นข้อความเต็มนิ่ง ๆ
   if (art === 'type') {
     const out = h('span.ta-txt'), wrap = h('span.ta.ta-type', h('span.ta-in', out, h('i.ta-caret')));
@@ -927,7 +927,7 @@ function tileArt(art) {
     }, 90); }
     return wrap;
   }
-  return h('span.ta.ta-shoot', { style: { backgroundImage: previewBackground('chalk') } }, h('span.ta-vf'), h('span.ti-ic', { html: ic('camera') }));
+  return h('span.ta.ta-shoot', { style: { backgroundImage: previewBackground('lesson') } }, h('span.ta-vf'), h('span.ti-ic', { html: ic('camera') }));
 }
 const tile = (art, name, sub, onclick) => h('button.tile', { onclick, 'data-art': art, 'aria-label': `${name} — ${sub}` }, tileArt(art), h('b', name), h('small', sub));
 /** รูปย่อจากรูปโน้ตล่าสุดของงาน (ไม่มีรูป = ใช้ป้ายวิชาเดิม) */

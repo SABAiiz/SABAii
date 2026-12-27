@@ -12,6 +12,28 @@ study.jpg       https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e
 math.jpg        https://images.unsplash.com/photo-1635070041078-e363dbe005cb
 note-photo.jpg (assets/landing/) = รูปที่ถ่ายเองในห้องเรียนจริง
 แทนด้วยรูปห้องเรียนไทยที่ถ่ายเองได้ทุกเมื่อ: ใช้ชื่อไฟล์เดิม
-room/*.webp (assets/room/) = sheet/chalk/math ด้านบน ครอปแนวตั้ง 300×400 ใช้ในหน้า "ยังไม่มีห้อง"
 
-assets/klang/cover-*.jpg = ปกหน้าคลัง (0.70) ครอปแนวตั้ง 860×880 จากรูปต้นฉบับเดียวกับชื่อไฟล์ด้านบน (chalk/class/desk/notes/board)
+รูปในแอปจาก Pexels (Pexels License: ใช้ฟรี รวมเชิงพาณิชย์ ไม่ต้องให้เครดิต) · 0.99.72 · ต้นฉบับ = https://www.pexels.com/photo/<เลข>/
+assets/klang/ ปกหน้าคลัง 860×880 (ชื่อ = เรื่องของปก)
+  friends-1.webp  32279025
+  friends-2.webp  10643474
+  snap-1.webp  39190888
+  snap-2.webp  6863088
+  snap-3.webp  4483134
+  write-1.webp  5185093
+  write-2.webp  5386425
+  write-3.webp  5184956
+  remind-1.webp  8541753
+  remind-2.webp  8250826
+  remind-3.webp  714701
+  invite-1.webp  10637948
+  invite-2.webp  35865722
+assets/room/ หน้า "ยังไม่มีห้อง" 300×400
+  ruler.webp  38908429
+  board.webp  8197497
+  paper.webp  6446248
+assets/previews/ กล่องแนบรูป/ถ่ายรูปหน้าแรก
+  lesson  39190887
+  science  6208941
+  angles  29264971
+  pens  6193089
