@@ -12,7 +12,7 @@ const ADMIN = { as: 'authenticated', uid: id(1) }, KID = { as: 'authenticated', 
 const code = fn => { try { fn(); return 'ผ่าน'; } catch (e) { return e.code; } };
 const sql = f => readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8');
 if (db) for (const f of ['seed-hub', 'seed-hub-pages']) db.psql(readFileSync(new URL(`./db/${f}.sql`, import.meta.url), 'utf8'));
-const CALLS = [['hub_people', ''], ['hub_person_find', "'น้ำ'"], ['hub_person', `'${id(1007)}'`], ['hub_person_email', `'${id(1007)}'`], ['hub_usage', ''], ['hub_system', ''], ['hub_totals', ''], ['hub_rooms', ''], ['hub_active', ''], ['hub_study', '']];
+const CALLS = [['hub_people', ''], ['hub_person_find', "'น้ำ'"], ['hub_person', `'${id(1007)}'`], ['hub_person_email', `'${id(1007)}'`], ['hub_usage', ''], ['hub_system', ''], ['hub_totals', ''], ['hub_rooms', ''], ['hub_active', ''], ['hub_accounts', ''], ['hub_study', '']];
 const journal = a => +db.psql(`select count(*) from private.hub_journal where kind = 'account' and action = '${a}'`);
 
 it('คนนอกและผู้ใช้ทั่วไปดึงข้อมูลหน้าใหม่ไม่ได้เลย และไม่มีอะไรถูกจดหรือเขียน', () => {
@@ -108,6 +108,16 @@ it('วันนี้ใครใช้บ้าง: จำนวนตรง�
   db.psql(`update public.profiles set last_seen_at = private.day0((now() at time zone 'Asia/Bangkok')::date) - interval '1 minute' where id = '${id(1060)}'; update public.profiles set last_seen_at = now() where id = '${id(1061)}'`);
   const d = db.rpc(ADMIN, 'hub_active'), ids = d.rows.map(r => r.id); assert.equal(d.total, db.rpc(ADMIN, 'hub_totals').rows.active.now[0]); assert.equal(d.rows.length, Math.min(200, d.total));
   assert.equal(ids[0], id(1061)); assert.ok(!ids.includes(id(1060))); assert.deepEqual(Object.keys(d.rows[0]).sort(), ['id', 'name', 'new', 'role', 'seen', 'username', 'version']);
+});
+
+it('รายชื่อบัญชี: จำนวนวันนี้กับ 7 วันตรงกับแถวคนใช้ · แต่ละช่วงคือ n แถวแรก · คนไม่เคยเปิดอยู่ท้าย · รัน 0043 ซ้ำได้', () => {
+  db.psql(sql('20261227_0043_hub_accounts.sql'));
+  db.psql(`update public.profiles set last_seen_at = private.day0((now() at time zone 'Asia/Bangkok')::date - 6) - interval '1 minute' where id = '${id(1062)}'; update public.profiles set last_seen_at = null where id = '${id(1063)}'`);
+  const d = db.rpc(ADMIN, 'hub_accounts'), now = db.rpc(ADMIN, 'hub_totals').rows.active.now, ids = d.rows.map(r => r.id), all = +db.psql('select count(*) from public.profiles');
+  assert.deepEqual(d.n, [now[0], now[1], all]); assert.equal(d.rows.length, Math.min(500, all));
+  const t7 = Date.parse(db.psql(`select to_char(private.day0((now() at time zone 'Asia/Bangkok')::date - 6) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`)); d.rows.forEach((r, i) => assert.equal(!!r.seen && Date.parse(r.seen) >= t7, i < d.n[1]));
+  assert.ok(!ids.slice(0, d.n[1]).includes(id(1062))); const first = d.rows.findIndex(r => !r.seen); if (all <= 500) assert.ok(ids.includes(id(1063))); if (first >= 0) assert.ok(d.rows.slice(first).every(r => !r.seen));
+  assert.deepEqual(Object.keys(d.rows[0]).sort(), ['id', 'name', 'new', 'role', 'seen', 'username', 'version']);
 });
 
 it('แบบสอบถาม: ใครก็ส่งได้ แต่อ่านได้แค่ผู้ดูแล · ของผิดรูปไม่รับ · ยิงรัวไม่ได้ · รัน 0042 ซ้ำแล้วคำตอบไม่หาย', () => {
