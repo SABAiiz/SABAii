@@ -9,6 +9,7 @@ const { SESSION } = require('../tests/fake-login.cjs');
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, process.env.SHOTS_OUT || 'src/landing/shots'), PHOTOS = path.join(ROOT, 'src/landing/work-photos');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const ONLY = process.argv[2]?.split(',') || null, want = (...n) => !ONLY || n.some(x => ONLY.includes(x));
+const DPR = 3, WIDE = process.env.SHOTS_OUT ? 624 : 936; // หน้าแนะนำใช้ภาพกว้าง 936 (คมบนจอ 3x) · /study/ ใช้ 624
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const NOW = new Date('2026-12-07T09:40:00Z'); // จันทร์ 7 ธ.ค. 69 16:40 เวลาไทย (ตรงกับปฏิทินตัวอย่างใน landing.html)
 const ymd = n => new Date(+NOW + n * 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
@@ -60,7 +61,7 @@ const CSS = `*{margin:0;box-sizing:border-box}body{font-family:Anuphan;color:#12
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: DPR, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
   let sheet = Buffer.alloc(0);
   await ctx.route('https://sabaii.test/**', r => {
     const p = decodeURIComponent(new URL(r.request().url()).pathname);
@@ -120,7 +121,7 @@ const CSS = `*{margin:0;box-sizing:border-box}body{font-family:Anuphan;color:#12
   await wait(600);
 
   if (await page.locator('#tour').count()) { await page.locator('#tour').getByRole('button', { name: 'ข้าม' }).first().click(); await wait(700); }
-  const shot = async name => { if (!want(name)) return; await page.evaluate(() => { document.querySelector('#toast')?.classList.remove('show'); document.activeElement?.blur(); }); await wait(500); await save(path.join(OUT, name + '.webp'), await page.screenshot(), 624, 1350); };
+  const shot = async name => { if (!want(name)) return; await page.evaluate(() => { document.querySelector('#toast')?.classList.remove('show'); document.activeElement?.blur(); }); await wait(500); await save(path.join(OUT, name + '.webp'), await page.screenshot(), WIDE, WIDE / 624 * 1350); };
   const go = async (hash, sel) => { await page.evaluate(h => { location.hash = h; }, hash); if (sel) await page.waitForSelector(sel, { timeout: 8000 }); await wait(1300); };
   const theme = async v => { await page.evaluate(v => window.sabaiiTheme.apply(v), v); await wait(900); };
   const type = async text => { await page.fill('#add-text', text); await wait(900); };
@@ -137,8 +138,14 @@ const CSS = `*{margin:0;box-sizing:border-box}body{font-family:Anuphan;color:#12
     return window.__sabaii.setPref('listen_mode', 'teacher');
   });
 
-  // หน้าหลัก · เพิ่มงาน 3 แบบ
-  await shot('home');
+  // หน้าหลัก: หน้าแนะนำเว้นว่าง ชื่อ คลื่นเสียง ข้อความที่พิมพ์ (src/landing/landing.js วางของที่ขยับจริงทับ · .live) ตำแหน่งที่พิมพ์ออกมาต้องตรงกับ landing.css · ภาพของ /study/ ยังมีชื่อ
+  const homeShot = async name => { if (!want(name)) return; if (process.env.SHOTS_OUT) return shot(name);
+    await page.evaluate(() => window.__sabaii.setPref('display_name', 'คุณ')); await wait(600);
+    const hide = await page.addStyleTag({ content: 'h1.big .g, .ta-wave, .ta-txt, .ta-caret { visibility: hidden !important; }' });
+    console.log(name, JSON.stringify(await page.evaluate(() => Object.fromEntries(['h1.big .g', '.ta-wave', '.ta-in', '.ta-caret'].map(q => { const e = document.querySelector(q), r = e.getBoundingClientRect(), c = getComputedStyle(e); return [q, [r.x, r.y, r.width, r.height, c.font, c.color, c.backgroundColor]]; })))));
+    await shot(name); await hide.evaluate(n => n.remove()); await page.evaluate(() => window.__sabaii.setPref('display_name', 'มินนี่')); await wait(600); };
+  await homeShot('home');
+  // เพิ่มงาน 3 แบบ
   if (want('add')) { await page.locator('.tile', { hasText: 'พิมพ์' }).click(); await wait(600);
     await type('คณิต แบบฝึกหัดบทที่ 3 ส่งพรุ่งนี้\nอังกฤษ สอบคำศัพท์วันจันทร์\nสังคม ส่งรายงานวันศุกร์'); await shot('add'); await drop(); }
   if (want('attach')) { const pick = page.waitForEvent('filechooser'); await page.locator('.tile', { hasText: 'แนบรูป' }).click();
@@ -163,13 +170,13 @@ const CSS = `*{margin:0;box-sizing:border-box}body{font-family:Anuphan;color:#12
   if (want('library')) { await go('#/tasks'); await page.addStyleTag({ content: ':root { --safe-t: 44px !important; } #nav { display: none !important; }' });
     const at = y => page.evaluate(async y => { const el = document.querySelector('#page'); el.scrollTop = y; await new Promise(r => setTimeout(r, 700)); return el.scrollTop; }, y);
     const end = 2000, parts = []; for (const y of [0, 744, end - 844]) { const t = await at(y); parts.push([t, (await page.screenshot()).toString('base64')]); }
-    const url = await lab.evaluate(async ([parts, end]) => { const c = Object.assign(document.createElement('canvas'), { width: 780, height: end * 2 }), k = c.getContext('2d');
-      for (const [y, b] of parts) { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const cut = y ? 180 : 0; k.drawImage(im, 0, cut, 780, 1688 - cut, 0, y * 2 + cut, 780, 1688 - cut); } return c.toDataURL('image/png').split(',')[1]; }, [parts, end]);
+    const url = await lab.evaluate(async ([parts, end, D]) => { const W = 390 * D, H = 844 * D, c = Object.assign(document.createElement('canvas'), { width: W, height: end * D }), k = c.getContext('2d');
+      for (const [y, b] of parts) { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const cut = y ? 90 * D : 0; k.drawImage(im, 0, cut, W, H - cut, 0, y * D + cut, W, H - cut); } return c.toDataURL('image/png').split(',')[1]; }, [parts, end, DPR]);
     await save(path.join(OUT, 'library.webp'), Buffer.from(url, 'base64'), 624, end * 1.6, 'image/webp', .82); await at(0); await page.evaluate(() => document.head.lastElementChild.remove()); }
   // ห้อง: ฟีด · สตอรี่ · แชท
   if (want('room', 'story', 'chat')) { await go('#/room', '.rm-sto'); await wait(800); await shot('room');
     if (want('story')) { await page.locator('.sy-ring').first().click(); await wait(900); await shot('story'); await page.keyboard.press('Escape'); await wait(600); }
     if (want('chat')) { await page.click('#ch-open'); await page.waitForSelector('#chat.show .ch-msg'); await wait(900); await shot('chat'); await page.keyboard.press('Escape'); await wait(500); } }
-  if (want('home-dark')) { await theme('dark'); await go('#/home'); await shot('home-dark'); }
+  if (want('home-dark')) { await theme('dark'); await go('#/home'); await homeShot('home-dark'); }
   await browser.close();
 })();

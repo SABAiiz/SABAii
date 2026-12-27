@@ -110,6 +110,24 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 .ph { width: 100%; border: 7px solid #0B1226; border-radius: 40px; overflow: hidden; background: #0B1226; }
 .ph img { width: 100%; height: auto; border-radius: 32px; }
 
+/* หน้าหลักที่ขยับจริง: วางชื่อ คลื่นเสียง และข้อความที่กำลังพิมพ์ ทับช่องที่เว้นไว้ในภาพ (landing.js สร้างให้)
+   --u = 1px ของแอปที่จอกว้าง 390 · ตำแหน่งมาจาก scripts/landing-shots.cjs · ท่าและสีตรงกับ .ta-* ใน src/styles/app.css */
+.live { display: block; position: relative; height: 100%; container-type: inline-size; }
+.ph .live { height: auto; }
+.lv { --u: calc(100cqw / 390); position: absolute; inset: 0; pointer-events: none; text-align: left; font-family: var(--f-display); color: #0B1B4D; }
+.lv-name { position: absolute; left: calc(20 * var(--u)); top: calc(57.8 * var(--u)); margin: 0; justify-items: start; font-weight: 600; font-size: calc(32 * var(--u)); line-height: 1.2; letter-spacing: -.03em; --c1: #A07BF2; }
+.lv-name .mw, .lv-name .mmeas { padding-inline: 0; }
+.lv-name .mw { color: transparent; background: linear-gradient(100deg, #6F7CF6, #A07BF2 35%, #E58FB4 65%, #F2A97A); -webkit-background-clip: text; background-clip: text; }
+.lv-wave { position: absolute; left: calc(36 * var(--u)); top: calc(194.8 * var(--u)); height: calc(28 * var(--u)); display: flex; align-items: center; gap: calc(3 * var(--u)); }
+.lv-wave i { width: calc(2 * var(--u)); height: calc(55% + var(--a) * 45%); border-radius: 1px; background: rgba(255, 255, 255, .86); animation: lvVoice 2.4s ease-in-out infinite; animation-delay: var(--vd); }
+@keyframes lvVoice { 0%, 100% { transform: scaleY(.3); } 11% { transform: scaleY(.85); } 20% { transform: scaleY(.42); } 32% { transform: scaleY(1); } 43% { transform: scaleY(.5); } 52% { transform: scaleY(.78); } 66% { transform: scaleY(.14); } 74% { transform: scaleY(.2); } 86% { transform: scaleY(.6); } }
+.lv-type { position: absolute; left: calc(46 * var(--u)); top: calc(331.25 * var(--u)); width: calc(118 * var(--u)); height: calc(42 * var(--u)); display: flex; align-items: center; font-weight: 600; font-size: calc(14 * var(--u)); line-height: 1.7; white-space: nowrap; }
+.lv-type span { overflow: hidden; }
+.lv-type i { flex: none; width: calc(2 * var(--u)); height: calc(18 * var(--u)); margin-left: calc(1 * var(--u)); background: #0A6CF1; animation: lvBlink 1s steps(1) infinite; }
+@keyframes lvBlink { 50% { opacity: .3; } }
+[data-dark] .lv-type { color: #12382A; }
+.lv:not(.on) :is(.lv-wave i, .lv-type i, .mdots i) { animation-play-state: paused; } /* พ้นจอ = พัก */
+
 /* ================= 2 · จดงาน (ติดจอ) ================= */
 .story { position: relative; height: 400vh; height: 400svh; }
 .pin { position: sticky; top: 0; height: 100vh; height: 100svh; background: #E6DAFF; transition: background-color .5s; } /* สีเดียวกับปุ่ม แนบรูป · พิมพ์ · พูด ในหน้าหลัก */
@@ -125,7 +143,7 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 .stage { position: relative; height: 100%; min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size; }
 .stage .phone { width: min(300px, 38svh); width: min(380px, 47cqh, 84cqw); }
 .screens { display: flex; height: 100%; transition: transform .5s cubic-bezier(.22, .68, .25, 1); }
-.screens img { flex: 0 0 100%; min-width: 0; }
+.screens > * { flex: 0 0 100%; min-width: 0; }
 .pin[data-step="1"] .screens { transform: translate3d(-100%, 0, 0); } .pin[data-step="2"] .screens { transform: translate3d(-200%, 0, 0); } .pin[data-step="3"] .screens { transform: translate3d(-300%, 0, 0); }
 
 /* ================= 3 · ปัญหา → แผ่นขาวเลื่อนขึ้นมาทับ ================= */
@@ -267,6 +285,7 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 @media (prefers-reduced-motion: reduce) {
   .fl { animation: none; }
   .pin, .screens, .steps li, .top-in, .mw { transition: none; }
+  .lv-wave i, .lv-type i { animation: none; }
   .belt { overflow-x: auto; width: auto; }
   .pain-pin { position: static; height: auto; padding-block: 120px 100px; } .pain-space { display: none; }
 }
