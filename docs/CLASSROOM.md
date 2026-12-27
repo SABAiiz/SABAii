@@ -40,8 +40,18 @@ supabase functions deploy push-reminders --no-verify-jwt --project-ref mojdvfzal
 
 ยังไม่ตรวจ = เชื่อมได้รวมไม่เกิน 100 คน และเห็นหน้าเตือน · Google Auth Platform › Verification Center › ส่งพร้อมวิดีโอสั้นที่เห็นตั้งแต่กดเชื่อมจนงานเข้าแอป และเหตุผลของแต่ละสิทธิ์:
 
-- `classroom.courses.readonly` — To list the student's active classes and match each class to a subject in the student's planner.
-- `classroom.coursework.me.readonly` — To add the student's own assignments (title, due date, instructions) to their planner and mark them done after they turn them in. SABAii never edits or submits coursework.
+- `classroom.courses.readonly` — To list the student's active classes and match each class to a subject in the student's planner. The student can also choose which classes to link to a class group inside SABAii.
+- `classroom.coursework.me.readonly` — To add the student's own assignments (title, due date, instructions) to their planner and mark them done after they turn them in. If the student explicitly links a class to a group in SABAii, the title, class name, instructions and due date of whole-class assignments are shown to that group's members. Submission status, attachments and individually assigned work are never shared. SABAii never edits or submits coursework.
+
+## ผูกห้องกับ Classroom (0.99.81)
+
+งานของวิชาที่ผูกไว้ขึ้นห้องเอง · ทำตามลำดับนี้ ไม่ทำ = แอปทำงานแบบเดิม ไม่มีใครเห็นปุ่มผูก:
+
+1. ขึ้นหน้า `/privacy/` รุ่นใหม่ก่อน (กฎ Limited Use: ส่งข้อมูลต่อได้เฉพาะฟีเจอร์ที่ผู้ใช้เห็นชัดและยินยอม · เปลี่ยนวิธีใช้ = ให้ยอมรับนโยบายใหม่ก่อน → อยู่เหนือปุ่มผูก) · เคยส่งตรวจไปแล้ว = แจ้งการใช้ที่เพิ่มด้วย
+2. deploy ฟังก์ชัน `classroom` ใหม่ (คำสั่งเดิมข้างบน) · รุ่นนี้จดว่างานไหนครูสั่งทั้งห้อง (`gc.all`) งานที่ไม่รู้ = ไม่ขึ้นห้อง
+3. SQL Editor › วาง `supabase/migrations/20261227_0039_room_classroom.sql` › Run (รันซ้ำได้)
+
+ใครผูกอะไรอยู่: `select r.name, l.name, l.created_at from private.room_classroom l join public.rooms r on r.id = l.room_id;`
 
 ## บัญชีโรงเรียน
 

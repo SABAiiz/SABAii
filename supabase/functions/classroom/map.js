@@ -1,6 +1,7 @@
 // Google Classroom → งานของ SABAii (ฟังก์ชันล้วน · เทสต์ใน Node: tests/classroom.test.mjs)
 //   id ของงาน = รหัสวิชา + รหัสงานใน Classroom → ดึงซ้ำกี่รอบก็ได้งานเดิม · ผู้ใช้ลบแล้วไม่กลับมาอีก
 //   task.gc = { url, course, t, d, h, x, files, done } = สิ่งที่ครูตั้งไว้รอบก่อน → รู้ว่าครูแก้อะไร และไม่ทับสิ่งที่นักเรียนแก้เอง
+//   gc.all = ครูสั่งทั้งห้อง (ไม่ใช่เฉพาะบางคน) → ขึ้นห้องที่ผูกไว้ได้ (0039_room_classroom)
 //   gc.ok = นักเรียนดูแล้ว (แอปเป็นคนใส่) · gc.was = วันส่งเดิมก่อนครูเลื่อน
 const DAY = 864e5, TZ = 7 * 36e5; // เวลาไทย (ไม่มีเวลาออมแสง)
 const pad = n => String(n).padStart(2, '0');
@@ -64,6 +65,8 @@ export function remindAt(date, now) {
 }
 
 const COLORS = ['#1769D2', '#E45465', '#16B76A', '#F4A340', '#8B5CF6', '#0EA5B7', '#D9468F', '#64748B'];
+/** สั่งทั้งห้องเท่านั้น · ไม่รู้ = ไม่ใช่ (งานที่สั่งเฉพาะคนห้ามขึ้นห้อง) */
+const forAll = w => w?.assigneeMode === 'ALL_STUDENTS' || (w?.assigneeMode == null && !w?.individualStudentsOptions);
 export const taskId = (c, w) => `t_gc${c}_${w}`;
 const isDone = s => s?.state === 'TURNED_IN' || s?.state === 'RETURNED';
 
@@ -93,13 +96,13 @@ export function plan({ rooms, rows, now, remind = false }) {
       out.push({ kind: 'task', id, seq: null, data: {
         id, title, subject_id: subjectOf(course), description: detail, type: 'homework', due_date: due.date, due_time: due.time, end_time: null, place: '',
         status: 'todo', est_min: null, source: 'classroom', created_at: iso, updated_at: iso, completed_at: null, deleted_at: null, ...(at ? { remind_at: at, remind_auto: true } : {}),
-        gc: { url: URL_OK.test(w.alternateLink || '') ? w.alternateLink : '', course: clip(course.name, 80), t: title, d: due.date, h: due.time, x: detail, files, done: false },
+        gc: { url: URL_OK.test(w.alternateLink || '') ? w.alternateLink : '', course: clip(course.name, 80), t: title, d: due.date, h: due.time, x: detail, files, all: forAll(w), done: false },
       } });
       continue;
     }
     const cur = old.data, gc = cur?.gc;
     if (old.deleted || !gc || cur.deleted_at || (w.state && w.state !== 'PUBLISHED')) continue;
-    const patch = {}, snap = { ...gc, t: title, d: due.date, h: due.time, x: detail, files };
+    const patch = {}, snap = { ...gc, t: title, d: due.date, h: due.time, x: detail, files, all: forAll(w) };
     // ครูแก้ → แก้ตาม เฉพาะช่องที่นักเรียนยังไม่ได้แก้เอง
     if (title !== gc.t && cur.title === gc.t) patch.title = title;
     if (detail !== gc.x && (cur.description || '') === gc.x) patch.description = detail;
@@ -111,7 +114,7 @@ export function plan({ rooms, rows, now, remind = false }) {
     // กดส่งใน Classroom = เสร็จ · ยกเลิกการส่ง = กลับมาทำต่อ (เฉพาะตอนที่เปลี่ยน ไม่ฝืนสิ่งที่นักเรียนติ๊กเอง)
     if (turned && !gc.done) { snap.done = true; if (cur.status !== 'done') { patch.status = 'done'; patch.completed_at = sub.updateTime || iso; } }
     else if (sub?.state === 'RECLAIMED_BY_STUDENT' && gc.done) { snap.done = false; if (cur.status === 'done') { patch.status = 'todo'; patch.completed_at = null; } }
-    const same = ['t', 'd', 'h', 'x', 'done'].every(k => (snap[k] ?? null) === (gc[k] ?? null)) && JSON.stringify(files) === JSON.stringify((gc.files || []).map(({ n, u, k }) => ({ n, u, k }))); // jsonb สลับลำดับช่องได้
+    const same = ['t', 'd', 'h', 'x', 'all', 'done'].every(k => (snap[k] ?? null) === (gc[k] ?? null)) && JSON.stringify(files) === JSON.stringify((gc.files || []).map(({ n, u, k }) => ({ n, u, k }))); // jsonb สลับลำดับช่องได้
     if (!same) out.push({ kind: 'task', id, seq: old.seq, data: { ...cur, ...patch, gc: snap, updated_at: iso } });
   }
   return out;

@@ -86,7 +86,7 @@ const LONG = 'ให้นักเรียนทำใบงานเรื่
     await page.evaluate(() => document.querySelector('.kl-board').scrollIntoView()); await shot('5-board');
     await go('#/home'); await wait(600); check(tag('หน้าแรก: รูปย่อเป็นปกงาน'), (await n('.trow img.thumb')) === 2);
     await page.locator('.trow', { hasText: 'ใบงาน 4.3' }).locator('button.main').click(); await wait(1200); { const b = await page.locator('.pane-note .fctl button').last().boundingBox(), y0 = b.y + 20; await page.mouse.move(195, y0); await page.mouse.down(); for (let i = 1; i <= 14; i++) { await page.mouse.move(195, y0 + (4 - y0) * i / 14); await wait(16); } await page.mouse.up(); await wait(900); await page.evaluate(() => { document.querySelector('.pane-note .fpane').scrollTop = 330; }); } check(tag('หน้าโน้ตงาน: คำสั่งและไฟล์อยู่ครบ'), (await n('.fmore .br-files li')) === 4 && await page.locator('.fmore .br-tx').isVisible()); await shot('6-note');
-    // 0.99.81 หน้าโน้ตของงานที่ยังไม่มีโน้ต = รูปปกหรือสีวิชา
+    // 0.99.82 หน้าโน้ตของงานที่ยังไม่มีโน้ต = รูปปกหรือสีวิชา
     const painted = id => page.waitForFunction(i => { const c = document.querySelector(`.npage[data-id="${i}"] .ncard`); return c && (!c.querySelector('img') || c.matches('.art')); }, id);
     for (const [id, name] of [['t_mine', '7-card-due'], ['t_gc1_4', '7b-card-doc'], ['t_gc1_3', '8-card-link'], ['t_gc1_2', '9-card-long']]) {
       await go('#/home'); await page.evaluate(i => window.__ui.openNotes(i), id); await painted(id); await wait(900); await shot(name);

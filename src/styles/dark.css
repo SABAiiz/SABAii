@@ -3090,6 +3090,10 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .gc-src-h { color: var(--kl-ink-f); text-decoration: none; }
 .gc-pill { background: #292D32; color: #6DCA8A; }
 .gc-src-h:active { background: #292D32; }
+.gc-scope { background: #2F3338; color: #BFC1C3; }
+.gc-scope.room { background: #2F3338; color: #A3C6FD; }
+.rm-gcl-foot p { color: var(--text-2-f); }
+.rm-gcl-foot a { color: inherit; text-decoration: underline; }
 #page:has(.kl-wrap.kp) { background: #0D1015; }
 #page .kl-wrap.kp .kp-note { background: #1C1F24; }
 .kl-wrap.kp .kp-note .kl-ntitle { color: #EBEDEF; }
@@ -3803,7 +3807,7 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 .gc-ic { background: #365E48; color: #C4F0D6; } .gc-all { color: #6FDBA2; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }
 .gc-top { background: #2F3338; color: #6FDBA2; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .gc-top .gc-badge { border-color: #16191E; } .gc-h button { color: #6FDBA2; }
 body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-1 { background: #F1F2F4; color: #1D2025; box-shadow: none; } body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-2 { background: var(--pen); color: #F1F2F4; }
-/* 0.99.81 หน้าโน้ตที่ยังไม่มีโน้ต: กระดาษเข้มอมสีวิชา หมึกไฮไลต์เข้มพอให้ตัวหนังสือขาวอ่านออก */
+/* 0.99.82 หน้าโน้ตที่ยังไม่มีโน้ต: กระดาษเข้มอมสีวิชา หมึกไฮไลต์เข้มพอให้ตัวหนังสือขาวอ่านออก */
 .ncard { --paper: color-mix(in oklab, var(--nc) 13%, #1D2025); --pen: color-mix(in oklab, var(--nc) 52%, #1D2025); --on: #F1F2F4; background: var(--paper); color: var(--on); } .nc-play { background: #FFFFFF; color: #273B70; } .ncard.art .nc-more { background: #273B70; color: #FFFFFF; } .ncard:not(.art) .nc-more { background: none; color: var(--on); }
 .nc-file { background: #31353A; color: #F1F2F4; } .nc-file i { background: color-mix(in srgb, var(--c) 26%, #31353A); color: color-mix(in srgb, var(--c) 60%, #FFFFFF); } .nc-file small { color: #AEB0B2; }
 .br-say { --pen: color-mix(in oklab, var(--nc) 46%, #1D2025); }
