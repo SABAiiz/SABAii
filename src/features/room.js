@@ -19,6 +19,7 @@ import { examPassed, offFeed } from '../domain/room-card.js';
 import { splitTitle } from '../domain/tasks.js';
 import { app, S, subj, today, visibleSubjects } from './shared.js';
 import { BOARD, sameWork, sendable, classroomOn, classroomReady, classroomCourses, openClassroom, loadScopes, pullNow } from './classroom.js';
+import { teacherCover, coverGone, fileCards } from './brief.js';
 import { myPic } from './avatar.js';
 import { aiAuto } from './ai.js';
 import { viewPhoto } from './add.js';
@@ -413,6 +414,7 @@ async function load(force = false, quiet = false) { // quiet = โหลดเ�
     fillSubjects(v);
     warmOthers();
     if (rm.view) attachChat({ cloud: () => app.cloud, live: getLive, view: () => rm.view, face, myRole, roles: ROLES, dueText, cardIcon: c => c.photo ? photoInto(h('span.rm-th.ch-cic'), c.photo) : h('span.si-box.ch-cic', { html: subjIcon(subjectFor(c.subject) || { name: c.subject || '' }) }),
+      since, gcFace: c => c.gc_auto ? gcFace() : null, cardFiles: c => fileCards(gcTask(c)), subject: c => c.subject ? subjName(c, subjectFor(c.subject)) : '',
       cardPhoto: c => postImg(c), // 0.67.2 รูปเต็มไม่ครอปบนหน้าโพสต์ (แตะ = ดูเต็มจอ ซูมได้)
       postActs: (c, n) => postActs(c, n), doneFaces: c => (c.done_by || []).map(memberById).filter(Boolean), more: c => cardSheet(c),
       logo: tag => roomLogo(rm.view.room, themePhoto, tag), // 0.53.14 รูปห้องบนหัวแชท + หน้าแนะนำตอนยังไม่มีใครคุย
@@ -505,6 +507,7 @@ const subjectFor = name => {
 };
 const subjName = (c, s = subjectFor(c.subject)) => subjText(s ? s.name : c.subject || '').replace(/^ภาษา/, '');
 // 0.72.2 การ์ดห้องไม่มีประเภทงาน → ชื่อการ์ดเป็นงานสอบ (สอบย่อย, quiz…) = เขียน "สอบ" ไม่ใช่ "ส่ง" (ใช้คำชุดเดียวกับตอนจดงาน)
+const gcFace = () => h('span.gc-dic.rx-gc', { 'aria-hidden': 'true', html: BOARD });
 const addedBy = c => c.gc_auto ? tr`จาก Classroom` : c.mine ? tr`ฉันเพิ่ม` : tr`${c.by || tr`เพื่อน`}เพิ่ม`;
 function dueText(d, title = '') {
   if (!d) return { text: tr`ไม่มีกำหนดส่ง`, hot: false };
@@ -847,13 +850,13 @@ function storyViewer(cards, room, start = 0, next = null) {
   function render() {
     const c = current(cards[index].id) || cards[index], gone = !current(cards[index].id);
     markNewSeen(room.id, [c.id]);
-    const by = c.by_id ? memberById(c.by_id) : null, s = subjectFor(c.subject), due = c.due_date ? dueText(c.due_date, c.title) : null;
-    const done = myDone(c), mine = inMine(c), who = c.mine ? tr`ฉัน` : c.by || tr`เพื่อน`;
+    const by = c.by_id && !c.gc_auto ? memberById(c.by_id) : null, s = subjectFor(c.subject), due = c.due_date ? dueText(c.due_date, c.title) : null;
+    const done = myDone(c), mine = inMine(c), who = c.gc_auto ? tr`จาก Classroom` : c.mine ? tr`ฉัน` : c.by || tr`เพื่อน`;
     let ph = '';
     if (c.photo) { ph = photoInto(h('span.sy-ph'), c.photo, true); if (!photos.get(c.photo)) warmPhoto(c.photo, true).then(() => { if (ph.isConnected) photoInto(ph, c.photo, true); if (!photoWait.has(c.photo)) ph.classList.remove('ld-img'); }); }
     put(body,
       h('div.sy-bars', { 'aria-hidden': 'true' }, cards.map((_, k) => h('i' + (k < index ? '.on' : k === index ? '.cur' : ''), h('b', { style: k === index ? { transform: `scaleX(${Math.min(1, elapsed / storyMs(cards[index]))})` } : {} })))),
-      h('div.sy-top', by ? face(by, 34, false) : '', h('span.sy-who', h('b', who), h('small', [c.created_at ? since(c.created_at) : '', room.name].filter(Boolean).join(' · '))),
+      h('div.sy-top', c.gc_auto ? gcFace() : by ? face(by, 34, false) : '', h('span.sy-who', h('b', who), h('small', [c.created_at ? since(c.created_at) : '', room.name].filter(Boolean).join(' · '))),
         h('span.sy-count', { role: 'status' }, `${index + 1}/${cards.length}`),
         h('button.sy-x', { type: 'button', 'aria-label': tr`ปิด`, html: ic('close'), onclick: () => modal.close(true) })),
       h('div.sy-stage' + (c.photo ? '' : '.txt'),
@@ -880,15 +883,15 @@ function storyViewer(cards, room, start = 0, next = null) {
 function storyRings(v) {
   const seen = new Set(newSeen()[v.room.id] || []);
   const groups = new Map();
-  for (const c of recentCards(v)) { const k = c.by_id || c.by || '?'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+  for (const c of recentCards(v)) { const k = c.gc_auto ? 'gc' : c.by_id || c.by || '?'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
   const list = [...groups.values()].map(cs => ({ cs, un: cs.filter(c => !seen.has(c.id)).length, at: cs.at(-1).created_at }))
     .sort((a, b) => (!!b.un - !!a.un) || String(b.at).localeCompare(String(a.at))).slice(0, 12);
   const startOf = cs => Math.max(0, cs.findIndex(x => !seen.has(x.id)));
   const from = i => i < list.length ? { cs: list[i].cs, start: startOf(list[i].cs), next: () => from(i + 1) } : null; // ดูจบคนนี้ → คนถัดไปทางขวา
   const ring1 = ({ cs, un }, i) => {
-    const c = cs.at(-1), m = c.by_id ? memberById(c.by_id) : null, name = m?.name || c.by || tr`เพื่อน`;
-    const inner = c.photo ? photoInto(h('span.sy-in.ph'), c.photo) : m ? face(m, 56, false) : h('span.sy-in', name.slice(0, 1));
-    return h('button.sy-ring', { type: 'button', 'data-by': c.by_id || '', 'data-ids': cs.map(x => x.id).join(' '), onclick: () => storyViewer(cs, v.room, startOf(cs), () => from(i + 1)),
+    const c = cs.at(-1), m = c.by_id && !c.gc_auto ? memberById(c.by_id) : null, name = c.gc_auto ? 'Classroom' : m?.name || c.by || tr`เพื่อน`;
+    const inner = c.photo ? photoInto(h('span.sy-in.ph'), c.photo) : c.gc_auto ? h('span.sy-in.sy-gc', { html: BOARD }) : m ? face(m, 56, false) : h('span.sy-in', name.slice(0, 1));
+    return h('button.sy-ring', { type: 'button', 'data-by': c.gc_auto ? 'gc' : c.by_id || '', 'data-ids': cs.map(x => x.id).join(' '), onclick: () => storyViewer(cs, v.room, startOf(cs), () => from(i + 1)),
       'aria-label': tr`${name} โพสต์งาน ${cs.length} ชิ้น${un ? tr` · ยังไม่ได้ดู ${un}` : ''}` },
       h('span.sy-r' + (un ? '.new' : ''), inner), h('small', name)); // 0.67 เจ้าของ: ไม่ต้องมีตัวเลขมุมวง (วงสีบอกอยู่แล้ว)
   };
@@ -1104,20 +1107,20 @@ function post(c, v) {
   const by = c.by_id ? memberById(c.by_id) : null, who = c.gc_auto ? tr`จาก Classroom` : c.mine ? tr`ฉัน` : c.by || tr`เพื่อน`;
   const done = myDone(c), mine = inMine(c), nDone = (c.done_by || []).length || c.done || 0;
   const open = { role: 'button', tabindex: '0', onclick: () => openPost(c), onkeydown: tapKeys(() => openPost(c)) };
-  const sj = c.subject ? subjName(c, s) : '';
+  const sj = c.subject ? subjName(c, s) : '', art = c.photo ? null : teacherCover(gcTask(c)); // 0.99.82 รูปเดียวกับในงานฉัน (มาจาก Classroom ของฉันเอง ไม่ได้ส่งผ่านห้อง)
   const talk = cardTalk(c.id), nTalk = talk?.unread || 0;
   const btn = (cls, attrs, icn, n) => h('button.rp-b' + cls, { type: 'button', ...attrs }, h('span', { html: icn }), n ? h('b', String(n)) : '');
   const dueTag = isEvent(c) ? [eventWhen(c), c.place].filter(Boolean).join(' · ') : due ? (late ? tr`เลยกำหนด` : due.text) : '';
   const fresh = isNew(c) && !newSeen()[v.room.id]?.includes(c.id);
-  return h('article.rm2-post.rp.rx' + (c.photo ? '' : '.txt') + (fresh ? '.new' : ''), { 'data-card': c.id, style: { '--c': s?.color || '#6B8CFF' } },
-    h('div.rx-av', c.gc_auto ? h('span.gc-dic.rx-gc', { 'aria-hidden': 'true', html: BOARD }) : by ? face(by, 40, false) : h('span.rp-av', { 'aria-hidden': 'true', html: isEvent(c) ? ic('cal') : subjIcon(s || { name: c.subject || '' }) })),
+  return h('article.rm2-post.rp.rx' + (c.photo || art ? '' : '.txt') + (fresh ? '.new' : ''), { 'data-card': c.id, style: { '--c': s?.color || '#6B8CFF' } },
+    h('div.rx-av', c.gc_auto ? gcFace() : by ? face(by, 40, false) : h('span.rp-av', { 'aria-hidden': 'true', html: isEvent(c) ? ic('cal') : subjIcon(s || { name: c.subject || '' }) })),
     h('div.rx-main',
       h('header.rp-hd', h('span.rp-who', h('b', who), h('small', [sj, c.created_at ? since(c.created_at) : ''].filter(Boolean).join(' · '))),
         fresh ? h('i.rx-dot', { title: tr`ใหม่`, 'aria-label': tr`ใหม่` }) : ''),
       h('div.rx-txt', { ...open, 'aria-label': c.title + tr` · ดูงาน` },
         dueTag ? h('span.rp-ndue' + (late || due?.hot ? '.late' : ''), dueTag) : '',
         h('b.rx-title', c.title), c.note ? h('p', c.note) : ''),
-      c.photo ? h('div.rm2-pimg.rp-img', { ...open, 'aria-label': c.title + tr` · ดูโพสต์` }, photoInto(h('span.rm2-pi'), c.photo)) : '',
+      c.photo ? h('div.rm2-pimg.rp-img', { ...open, 'aria-label': c.title + tr` · ดูโพสต์` }, photoInto(h('span.rm2-pi'), c.photo)) : art ? h('div.rm2-pimg.rp-img', { ...open, 'aria-label': c.title + tr` · ดูโพสต์` }, h('span.rm2-pi', h('img', { src: art.src, alt: '', decoding: 'async', loading: 'lazy', referrerpolicy: 'no-referrer', onerror: () => coverGone(art) }))) : '',
       h('div.rp-acts',
         btn('.talk' + (nTalk ? '.on' : ''), { onclick: () => openCardTalk(c), 'aria-label': tr`คุยใต้งานนี้${nTalk ? tr` · ใหม่ ${nTalk}` : ''}` }, ic('chat'), nTalk),
         likeBtn(c),
@@ -1660,7 +1663,7 @@ function cardSheet(c) {
     // 0.66 ใครส่งแล้ว: หน้าเพื่อน + แถบ x/ทั้งห้อง (แทนวงแหวน)
     h('div.rm-sentbar', h('span.rm-faces', (c.done_by || []).map(memberById).filter(Boolean).slice(0, 5).map(m => face(m, 22, false))),
       h('span.rm-sbar', h('i', { style: { width: Math.round((c.done || 0) / Math.max(1, all) * 100) + '%' } })), h('b', tr`${c.done || 0}/${all} ส่งแล้ว`)),
-    noteBlock(c.note),
+    noteBlock(c.note), fileCards(gcTask(c)),
     kindOf() === 'group' || (c.owners || []).length ? ownersRow(c) : '',
     h('p.rm-grp', tr`ของฉันทำถึงไหนแล้ว`),
     h('div.rm-seg', { role: 'group', 'aria-label': tr`สถานะของฉัน` }, LANES.map(([k, label]) => h('button', { 'aria-pressed': String(c.status === k), onclick: () => set(k) }, label))),

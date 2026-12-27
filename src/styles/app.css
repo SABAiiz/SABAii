@@ -7507,6 +7507,9 @@ html[data-size="tablet"] #page:has(> .gc-page) { padding-left: 0; padding-right:
 .gc-scope.room { background: #E4EEFF; color: #0750B8; } .gc-scope span { display: grid; flex: none; } .gc-scope svg { width: 15px; height: 15px; }
 .rm-gclink { margin: 12px 0 0; } .rm-gclink .gc-tx b { font-size: 15.5px; } .rm-gclink .gc-tx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rx-gc { width: 40px; height: 40px; border-radius: 50%; } .rx-gc svg { width: 22px; height: 22px; }
+.chx-row .rx-gc { width: 44px; height: 44px; flex: none; } .sy-top .rx-gc { width: 34px; height: 34px; flex: none; } .sy-top .rx-gc svg { width: 19px; height: 19px; }
+.sy-in.sy-gc { background: #0F9D58; color: #fff; } .sy-gc svg { width: 26px; height: 26px; }
+.rm2-pi img { display: block; width: 100%; height: 100%; object-fit: cover; } .chx-post .br-files, .rm-sheet .br-files { margin-top: 16px; } .chx-post .br-files h2, .rm-sheet .br-files h2 { margin: 0 0 8px; font: 700 14px var(--disp); color: var(--text-2); }
 .rm-gcl-foot { width: 100%; } .rm-gcl-foot p { margin: 0 0 12px; text-align: center; font-size: 14px; line-height: 1.5; color: var(--text-2); text-wrap: balance; } .rm-gcl-foot a { color: inherit; text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) { .gc-slip, .gc-now.spin svg { animation: none; } .gc-in { transition: none; } }

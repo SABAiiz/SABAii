@@ -429,14 +429,16 @@ function postHead(card, list) {
   const due = card.due_date ? ctx.dueText(card.due_date, card.title) : null; // hot = ด่วนหรือเลยกำหนด · สอบที่ผ่านไปแล้วไม่ hot (0.99.48 เดิมขึ้นแดง "เลยกำหนด · สอบไปแล้ว")
   const at = card.created_at ? new Date(card.created_at) : null;
   const when = at ? `${at.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })} · ${at.toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric', year: '2-digit' })}` : '';
+  const gc = ctx.gcFace?.(card); // 0.99.82 การ์ดจาก Classroom: หัวเหมือนในฟีด ไม่ใช่ชื่อคนที่ผูกวิชา
   return h('article.chx-post',
-    h('div.chx-row', by && canSee(by.id) ? h('button.chx-by', { type: 'button', 'aria-label': tr`ดูโปรไฟล์ ` + by.name, onclick: () => toProfile(by.id) }, ctx.face(by, 44, false)) : by ? ctx.face(by, 44, false) : ctx.cardIcon(card),
-      h('div.chx-who', h('b', card.mine ? tr`ฉัน` : card.by || by?.name || tr`เพื่อน`), h('small', tr`โพสต์งานใน ${v.room.name}`))),
+    h('div.chx-row', gc || (by && canSee(by.id) ? h('button.chx-by', { type: 'button', 'aria-label': tr`ดูโปรไฟล์ ` + by.name, onclick: () => toProfile(by.id) }, ctx.face(by, 44, false)) : by ? ctx.face(by, 44, false) : ctx.cardIcon(card)),
+      h('div.chx-who', h('b', gc ? tr`จาก Classroom` : card.mine ? tr`ฉัน` : card.by || by?.name || tr`เพื่อน`), h('small', gc ? [ctx.subject(card), card.created_at ? ctx.since(card.created_at) : ''].filter(Boolean).join(' · ') : tr`โพสต์งานใน ${v.room.name}`))),
     due ? h('span.chx-due' + (due.hot ? '.late' : ''), due.text) : '',
     h('h2.chx-title', card.title),
     card.note ? h('p.chx-note', card.note) : '',
     ctx.cardPhoto ? ctx.cardPhoto(card) : '',
-    h('p.chx-meta', [when, subjText(card.subject)].filter(Boolean).join(' · ')),
+    ctx.cardFiles ? ctx.cardFiles(card) : '',
+    h('p.chx-meta', [when, gc ? '' : subjText(card.subject)].filter(Boolean).join(' · ')),
     ctx.postActs ? ctx.postActs(card, n) : '');
 }
 /* ---------------------------------------------------------------- อ่านแล้ว (0.53.26 แบบแอปแชท) */

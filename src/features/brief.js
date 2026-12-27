@@ -79,6 +79,9 @@ export function taskCover(t) {
   return null;
 }
 
+/** 0.99.82 ปกจากไฟล์ของครูอย่างเดียว (ใช้บนการ์ดห้อง · รูปที่ฉันถ่ายเองไม่โผล่ในห้อง ไม่ให้เข้าใจผิดว่าเพื่อนเห็น) */
+export const teacherCover = t => t?.gc ? taskCover({ id: '', gc: t.gc, status: t.status, cover: /^n:/.test(t.cover || '') ? '' : t.cover }) : null;
+
 /** กล่องเลือกปก */
 export function coverSheet(id) {
   const t = task(id); if (!t) return;
