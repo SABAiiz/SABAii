@@ -2384,7 +2384,7 @@ div.sh-in small { color: #79C6A0; }
 body[data-rv="c"] .rm-sec[class*="rs-"] > b { color: #EBECEF; }
 .rm-pill i.rlogo.pill { background: linear-gradient(135deg, var(--ta, #292D32), var(--tb, #2F3338)); }
 .rm-pill i.rlogo.pill i { background: none; }
-.rm-pill i[style*="--c"] { color: #E8EAEC; }
+.rm-pill i.ci { color: #E8EAEC; }
 .rm-dd { background: color-mix(in srgb, var(--tink, #404349) 9%, transparent); }
 .rm-cover .rm-title .rm-dd svg { color: var(--tink, var(--ink-f)); }
 .rm-ddn { background: var(--error-b, #E2453A); color: #fff; border: 2px solid #1C1F24; }
