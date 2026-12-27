@@ -1,4 +1,4 @@
-// 0.99.72 Edge Function จริง (ถอดชนิดข้อมูลของ TypeScript แล้วรันใน vm · Deno/fetch/AI ปลอม)
+// 0.99.73 Edge Function จริง (ถอดชนิดข้อมูลของ TypeScript แล้วรันใน vm · Deno/fetch/AI ปลอม)
 //   ai-task mode 'remind' = AI เสนอแผนเตือน · push-reminders = รอบส่ง: ที่ตั้งเองกับอัตโนมัติไม่เด้งพร้อมกัน
 import test from 'node:test';
 import assert from 'node:assert/strict';

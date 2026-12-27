@@ -4,7 +4,7 @@
 //   • ไม่เก็บข้อความหรือรูปไว้ที่ไหน · ส่งไป AI (Gemini ของ Google หรือ Claude ของ Anthropic) เพื่ออ่านแล้วตอบกลับทันที
 //   • กุญแจ GEMINI_API_KEY / ANTHROPIC_API_KEY อยู่ใน secrets ของ Supabase (ไม่อยู่ในแอป/repo) · มีอันไหนใช้อันนั้น
 //     มีทั้งสอง = ใช้ SABAII_AI_PRIMARY ก่อน (ค่าเริ่ม gemini) ล้มแล้วลองอีกเจ้า
-//   • 0.99.72 mode 'remind' = ช่วยเตือนอัตโนมัติ: อ่านงานที่จดไว้ → งานไหนใหญ่ ต้องเริ่มก่อนกี่วัน ต้องหยิบของตอนเช้าไหม เริ่มจากอะไร
+//   • 0.99.73 mode 'remind' = ช่วยเตือนอัตโนมัติ: อ่านงานที่จดไว้ → งานไหนใหญ่ ต้องเริ่มก่อนกี่วัน ต้องหยิบของตอนเช้าไหม เริ่มจากอะไร
 //     AI แค่เสนอ · เวลาที่เด้งจริงและการหลบเวลาที่ตั้งเอง = กฎใน push-reminders/plan.js · โควตาแยก (ai_take_remind)
 // deploy: verify_jwt = false (ตรวจ token เองข้างใน เพื่อตอบ CORS preflight ได้)
 import Anthropic from "npm:@anthropic-ai/sdk@^1.22.0";
@@ -86,7 +86,7 @@ const SCHEMA = {
   },
 };
 
-// ---- 0.99.72 ช่วยวางแผนเตือน ----
+// ---- 0.99.73 ช่วยวางแผนเตือน ----
 const REMIND_SYSTEM = `You help SABAii decide how early to remind a Thai secondary-school student about their schoolwork. Many have ADHD: they start late and underestimate big work, but too many reminders make them turn notifications off.
 You get the student's unfinished tasks. The app always reminds the evening before the due date, picks the clock time itself and avoids reminders the student set. You only judge the work.
 
@@ -168,7 +168,7 @@ Deno.serve(async req => {
   return failed(out.fail);
 });
 
-/** 0.99.72 mode 'remind' → { plans: { [id]: { min, lead, morning, step } } } (แอปและเซิร์ฟเวอร์กรองค่าอีกชั้นด้วย cleanHint) */
+/** 0.99.73 mode 'remind' → { plans: { [id]: { min, lead, morning, step } } } (แอปและเซิร์ฟเวอร์กรองค่าอีกชั้นด้วย cleanHint) */
 async function remind(user: string, body: Record<string, unknown>) {
   const list = planInput(body.tasks, MAX_PLAN, true) as { id: string }[];
   if (!list.length) return json({ message: "ไม่มีงาน" }, 400);

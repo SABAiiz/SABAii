@@ -1,4 +1,4 @@
-// 0.99.72 เตือนอัตโนมัติ: เวลา · หลบที่ตั้งเอง · AI แค่เสนอ กฎตัดสิน (src/domain/remind-plan.js) + ข้อความ/แถวส่งของเซิร์ฟเวอร์ (compose.js)
+// 0.99.73 เตือนอัตโนมัติ: เวลา · หลบที่ตั้งเอง · AI แค่เสนอ กฎตัดสิน (src/domain/remind-plan.js) + ข้อความ/แถวส่งของเซิร์ฟเวอร์ (compose.js)
 //   สัปดาห์ที่ใช้: จันทร์ 4 ม.ค. 2027 = วันนี้
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -4,7 +4,7 @@
 //   เปิด/ปิด = ของเครื่องนี้: ขออนุญาต → pushManager.subscribe (กุญแจจาก push_public_key) → push_subscribe (เขตเวลา)
 //   เซิร์ฟเวอร์ (supabase/functions/push-reminders) เช็กทุก 5 นาที → ถึงเวลาเตือนรายงานที่ตั้งไว้ = ส่ง · แจ้งเตือนของห้อง
 //   iPhone ต้องเพิ่มลงหน้าจอโฮมก่อน (iOS 16.4+)
-//   0.99.72 สองส่วน: อัตโนมัติ (remind.js เลือกเวลาให้) กับตั้งเวลาเอง (มาก่อนเสมอ อัตโนมัติหลบให้)
+//   0.99.73 สองส่วน: อัตโนมัติ (remind.js เลือกเวลาให้) กับตั้งเวลาเอง (มาก่อนเสมอ อัตโนมัติหลบให้)
 import { tr, trc } from '../i18n.js';
 import { h, ic, put, toast, openModal, whileBusy, floatLabel } from '../ui/kit.js';
 import { app, S } from './shared.js';
@@ -207,7 +207,7 @@ export function notifyModal() {
   paint();
 }
 
-/** 0.99.72 สวิตช์เตือนอัตโนมัติ + รอบต่อไปที่จะเด้งจริง */
+/** 0.99.73 สวิตช์เตือนอัตโนมัติ + รอบต่อไปที่จะเด้งจริง */
 function autoRow(err, paint) {
   const on = autoOn(), next = on ? autoNext(3) : [];
   const sw = h('button.rm-sw', { type: 'button', id: 'nt-auto', role: 'switch', 'aria-checked': String(on), 'aria-label': tr`เตือนอัตโนมัติ`, onclick: async () => {
@@ -241,7 +241,7 @@ const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const DOW = [tr`อา.`, tr`จ.`, tr`อ.`, tr`พ.`, tr`พฤ.`, tr`ศ.`, tr`ส.`];
 /** เวลาเตือนของงานที่ยังไม่ถึง (Date) · ไม่มี/ผ่านไปแล้ว = null */
 export function taskRemindAt(t, now = new Date()) {
-  if (t?.remind_auto && autoReady()) return null; // 0.99.72 เวลาที่แอปรุ่นก่อนตั้งให้ = อัตโนมัติดูแลแล้ว
+  if (t?.remind_auto && autoReady()) return null; // 0.99.73 เวลาที่แอปรุ่นก่อนตั้งให้ = อัตโนมัติดูแลแล้ว
   const d = t?.remind_at ? new Date(t.remind_at) : null;
   return d && !Number.isNaN(+d) && d > now ? d : null;
 }
@@ -253,7 +253,7 @@ export function nextRemind(t) {
 /** 0.99.27 ตั้งเตือนก่อนวันส่งให้งานเหล่านี้ (งานที่ตั้งเวลาเองไว้แล้ว/ไม่มีวันส่ง = ไม่แตะ) · คืนเวลาเตือนที่ใกล้สุด หรือ null */
 export async function remindDue(ids) {
   let first = null;
-  if (autoReady()) { // 0.99.72 อัตโนมัติดูแลทุกงานอยู่แล้ว แค่บอกว่ารอบแรกเมื่อไหร่
+  if (autoReady()) { // 0.99.73 อัตโนมัติดูแลทุกงานอยู่แล้ว แค่บอกว่ารอบแรกเมื่อไหร่
     for (const id of ids) { const at = autoTimes(S().tasks.find(x => x.id === id && !x.deleted_at)).times[0]?.at; if (at && (!first || at < first)) first = at; }
     return first;
   }
@@ -325,7 +325,7 @@ export function taskRemindModal(t) {
       h('button.tr-link', { type: 'button', onclick: () => { done = false; head(tr`จะให้เตือนตอนไหน`); paint(); listen(); } }, tr`บอกเวลาใหม่`));
     say('');
   }
-  /** 0.99.72 เวลาที่เพิ่งตั้งชนกับอะไรไหม: เลยกำหนด → ใกล้กับที่ตั้งเองของงานอื่น → อัตโนมัติหลบให้แล้ว */
+  /** 0.99.73 เวลาที่เพิ่งตั้งชนกับอะไรไหม: เลยกำหนด → ใกล้กับที่ตั้งเองของงานอื่น → อัตโนมัติหลบให้แล้ว */
   function clashNote(at) {
     const now = S().tasks.find(x => x.id === t.id) || t;
     if (now.due_date && toYMD(at) + (now.due_time ? toHM(at) : '') > now.due_date + (now.due_time || '')) return tr`เวลานี้เลยกำหนดของงานแล้วนะ`;
@@ -359,7 +359,7 @@ export function taskRemindModal(t) {
         app.sync?.syncNow?.();
         body.querySelector('.tr-kinds')?.replaceWith(kinds()); body.querySelector('.tr-auto')?.replaceWith(auto());
       } }, v)));
-  /** 0.99.72 ส่วนที่ 1: อัตโนมัติ — บอกเวลาจริงที่จะเด้งและเหตุผล · สวิตช์ = เฉพาะงานนี้ */
+  /** 0.99.73 ส่วนที่ 1: อัตโนมัติ — บอกเวลาจริงที่จะเด้งและเหตุผล · สวิตช์ = เฉพาะงานนี้ */
   const WHY = { early: i => (i.step ? tr`ล่วงหน้า ${i.days} วัน · ${i.step}` : tr`ล่วงหน้า ${i.days} วัน`), morning: () => tr`เช้าวันนั้น ก่อนออกจากบ้าน`, today: () => tr`ก่อนถึงเวลา`,
     eve: () => (t.type === 'exam' ? tr`คืนก่อนสอบ` : t.type === 'activity' || t.type === 'reminder' ? tr`คืนก่อนหน้า` : tr`คืนก่อนส่ง`) };
   function auto() {

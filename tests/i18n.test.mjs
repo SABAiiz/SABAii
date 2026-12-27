@@ -89,7 +89,7 @@ test('แจ้งเตือน: เครื่องที่ใช้อั
   for (const kinds of [['task', 'task'], ['event', 'event'], ['task', 'event']]) for (const s of ['rn', 'rd']) T.push({ slot: `${s}:r@1`, subject: '4/16', tasks: kinds.map(kind => ({ room: 'r', title: 'Essay', kind, days: 1 })) });
   for (const why of ['at', 're', 'ann', 'new']) for (const n of [1, 4]) for (const nchan of [1, 2]) for (const card of [null, 'c']) for (const by of [null, 'Mind']) T.push({ slot: 'rc:r@1', subject: '', tasks: [{ room: 'r', chan: 'g', chan_name: 'ทั่วไป', card, card_title: 'Essay', why, n, nchan, by }] });
   for (const subject of [null, 'ภาษาไทย', 'Art']) T.push({ slot: 's', subject, tasks: [{ title: 'a', days: 0 }, { title: 'b', days: 3 }] });
-  for (const d of [-1, 0, 1, 3]) for (const type of ['homework', 'exam', 'reminder']) for (const n of [1, 2, 3]) for (const step of ['', 'Start']) for (const far of [0, 1]) // 0.99.72 อัตโนมัติ
+  for (const d of [-1, 0, 1, 3]) for (const type of ['homework', 'exam', 'reminder']) for (const n of [1, 2, 3]) for (const step of ['', 'Start']) for (const far of [0, 1]) // 0.99.73 อัตโนมัติ
     T.push({ slot: 'a:2027-01-04e', tasks: [...Array.from({ length: n }, (_, i) => ({ id: 'x' + i, title: 'Essay', type, days: d, step, subject: ['ภาษาไทย', 'เคมี', null][i] })), ...(far ? [{ id: 'f', title: 'Far', type, days: 5 }] : [])] });
   for (const row of T) { const m = compose(row); if (m) assert.doesNotMatch(await push(m.title), TH, m.title); }
   assert.equal(shown[0][1], 'en'); en = false;

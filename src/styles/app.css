@@ -8483,7 +8483,7 @@ html[lang="en"] .pf-tile.missing::after, html[lang="en"] .pf-pic.missing::after 
 html[lang="en"] :is(.ob-tile > span, .nb-card b) { white-space: normal; line-height: 1.15; }
 html[lang="en"] .ch-pic.bad::after { content: "Can't open photo"; }
 
-/* 0.99.72 เตือนสองส่วน: อัตโนมัติ (ตารางเวลาที่จะเด้งจริง) · ตั้งเวลาเอง */
+/* 0.99.73 เตือนสองส่วน: อัตโนมัติ (ตารางเวลาที่จะเด้งจริง) · ตั้งเวลาเอง */
 .tr-auto { padding: 12px 16px 14px; border-radius: 16px; background: var(--surface); font-family: var(--disp); }
 .tr-ah { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
 .tr-ah h3, .tr-h { margin: 0; font: 700 16.5px/1.35 var(--disp); color: var(--ink); }

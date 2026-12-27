@@ -1,4 +1,4 @@
-// 0.99.72 เตือนอัตโนมัติบน Postgres จริงในเครื่อง: push_auto_due → compose.js → push_mark_sent (ไม่มี Postgres = ข้าม)
+// 0.99.73 เตือนอัตโนมัติบน Postgres จริงในเครื่อง: push_auto_due → compose.js → push_mark_sent (ไม่มี Postgres = ข้าม)
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

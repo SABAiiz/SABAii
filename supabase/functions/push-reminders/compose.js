@@ -91,7 +91,7 @@ function composeClassroom(row) {
   return { ...base, title: `Classroom · งานใหม่ ${cut(t.title)}${t.days == null ? '' : ' ' + when(t)}`, url: `#/note/${t.id}` };
 }
 
-/* 0.99.72 เตือนอัตโนมัติ (push_auto_due · slot a:<วัน><m|e>) — ทั้งรอบเป็นเด้งเดียว บรรทัดเดียว
+/* 0.99.73 เตือนอัตโนมัติ (push_auto_due · slot a:<วัน><m|e>) — ทั้งรอบเป็นเด้งเดียว บรรทัดเดียว
    งานเดียว "ใบงาน 7 ส่งพรุ่งนี้⏰" · หลายงานวันเดียวกัน "พรุ่งนี้ส่ง 3 งาน · คณิต อังกฤษ⏰" · งานไกลมีคำแนะนำจาก AI "สอบเคมี สอบอีก 3 วัน · ทวนบทที่ 1" */
 const NAMES_MAX = 24;
 function names(list) {

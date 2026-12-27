@@ -1,4 +1,4 @@
-// 0.99.72 เตือนสองส่วน (อัตโนมัติ + ตั้งเวลาเอง) ในเบราว์เซอร์จริง — Supabase/AI/PushManager ปลอม · นาฬิกาตั้งไว้ จันทร์ 4 ม.ค. 2027 16:30
+// 0.99.73 เตือนสองส่วน (อัตโนมัติ + ตั้งเวลาเอง) ในเบราว์เซอร์จริง — Supabase/AI/PushManager ปลอม · นาฬิกาตั้งไว้ จันทร์ 4 ม.ค. 2027 16:30
 //   node tests/remind-auto.e2e.cjs [โฟลเดอร์เก็บภาพ]
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');

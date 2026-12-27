@@ -319,19 +319,21 @@ const PROMOS = [
    ปกใหญ่เต็มกว้าง (ของจาก SABAii: ฟีเจอร์ใหม่/วิธีใช้ · ช่องโฆษณาในอนาคต) มีช่องค้นลอยบนปก → กล่องประตูทุกแหล่ง (ของฉัน · ทุกห้อง · แตะห้อง = ไปหน้าห้อง)
    → แถวละแหล่งแบบ "ไอเดียสำหรับคุณ" (รูปสูง 4 ใบติดกัน · แหล่งที่มีของใหม่ล่าสุดขึ้นก่อน) → บอร์ดเดิม "ของที่จดไว้ทั้งหมด" */
 const COVERS = [
-  { kick: tr`ใหม่ในห้อง`, title: tr`สตอรี่งานจากเพื่อน`, img: 'class', go: () => { location.hash = '#/room'; } },
-  { kick: tr`วิธีใช้`, title: tr`ถ่ายกระดาน ตั้งเตือนได้`, img: 'chalk', go: () => addTask('camera') },
-  { kick: tr`วิธีใช้`, title: tr`เขียนโน้ตยาว เก็บไว้ในคลัง`, img: 'notes', go: () => createMenu() },
-  { kick: tr`วิธีใช้`, title: tr`เปิดแจ้งเตือน ก่อนวันส่ง`, img: 'desk', go: () => { location.hash = '#/me'; } },
-  { kick: tr`ชวนเพื่อน`, title: tr`ชวนทั้งห้องมาจดด้วยกัน`, img: 'board', go: () => { location.hash = '#/room'; } },
+  { kick: tr`ใหม่ในห้อง`, title: tr`สตอรี่งานจากเพื่อน`, img: 'friends', n: 2, go: () => { location.hash = '#/room'; } },
+  { kick: tr`วิธีใช้`, title: tr`ถ่ายกระดาน ตั้งเตือนได้`, img: 'snap', n: 3, go: () => addTask('camera') },
+  { kick: tr`วิธีใช้`, title: tr`เขียนโน้ตยาว เก็บไว้ในคลัง`, img: 'write', n: 3, go: () => createMenu() },
+  { kick: tr`วิธีใช้`, title: tr`เปิดแจ้งเตือน ก่อนวันส่ง`, img: 'remind', n: 3, go: () => { location.hash = '#/me'; } },
+  { kick: tr`ชวนเพื่อน`, title: tr`ชวนทั้งห้องมาจดด้วยกัน`, img: 'invite', n: 2, go: () => { location.hash = '#/room'; } },
 ];
+// 0.99.72 แต่ละใบมีรูปของตัวเอง 2–3 รูปที่ตรงกับข้อความ วันละรูป (เดิมรูปเดียวตลอด · เจ้าของ: "เห็นรูปพวกนี้มาจนเบื่อแล้ว") · เพิ่มรูป = วางไฟล์ <img>-<ลำดับ>.webp + แก้ n + LAZY ใน sw.js
+const coverImg = c => { const d = new Date(), day = Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); return `assets/klang/${c.img}-${day % c.n + 1}.webp`; };
 let coverAt = 0, coverTimer = 0, coverStill = false;
 // 0.99.7 แตะหรือเลือกปกแล้ว = หยุดเลื่อนเองจนกว่าจะออกจากคลัง (เดิมเลือกภาพไว้ก็เลื่อนหนี) · อยู่นอก cover() เพราะปกวาดใหม่ทุกครั้งที่ข้อมูลเปลี่ยน
 addEventListener('hashchange', () => { if (!/^#\/?tasks/.test(location.hash)) coverStill = false; });
 // ห้องโหลดเสร็จ (เปิดแอปมาที่คลังเลย) → วาดแถวห้องใหม่ · ยกเว้นตอนพิมพ์ค้นหาอยู่
 app.onRoomData = () => { if (/^#\/?rooms$/.test(location.hash)) return app.refresh(); if (/^#\/?tasks/.test(location.hash) && !tv.sopen && !tv.q && document.querySelector('.hb')) app.refresh(); };
 function cover() {
-  const slides = COVERS.map((c, i) => h('button.hb-slide', { type: 'button', onclick: c.go, 'aria-label': `${c.kick} · ${c.title}`, style: { backgroundImage: `url(assets/klang/cover-${c.img}.jpg)` } },
+  const slides = COVERS.map((c, i) => h('button.hb-slide', { type: 'button', onclick: c.go, 'aria-label': `${c.kick} · ${c.title}`, style: { backgroundImage: `url(${coverImg(c)})` } },
     h('span.hb-ct', h('small', c.kick), h('b', c.title))));
   const track = h('div.hb-track', slides), dots = h('div.hb-dots', { role: 'group', 'aria-label': tr`เลือกภาพ` }, COVERS.map((c, i) => h('button' + (i === coverAt ? '.on' : ''), { type: 'button', 'aria-label': tr`ภาพที่ ${i + 1}: ${c.title}`, 'aria-current': String(i === coverAt), onclick: () => go(i) }, h('i')))); // 0.86 กดจุดเลื่อนไปภาพนั้น (เดิมเป็นแค่รูป)
   const go = (i, smooth = true) => { coverAt = (i + COVERS.length) % COVERS.length; track.scrollTo({ left: coverAt * track.clientWidth, behavior: smooth && !calm() ? 'smooth' : 'auto' }); };
