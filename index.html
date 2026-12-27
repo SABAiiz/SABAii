@@ -20,9 +20,24 @@
   <link rel="preload" href="assets/fonts/anuphan-2sDeZGxYgY7LkLT0mX4Dam--C70lZQ.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/anuphan-2sDeZGxYgY7LkLT0mWoDam--C70.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="src/styles/fonts.css">
-  <link rel="stylesheet" href="src/styles/app.css">
-  <!-- 0.57.31 ชุดสีมืด: arrive.js เปิดใช้ก่อนวาดหน้าแรก · สร้างด้วย scripts/dark-theme.mjs -->
-  <link rel="stylesheet" href="src/styles/dark.css" id="dark-css" media="not all">
+  <!-- 0.99.87 โลโก้ขึ้นก่อน ไม่รอ app.css (ก้อนใหญ่ อยู่ใต้ #boot ในหน้า) · กฎชุดนี้ต้องเหมือน "หน้าเปิดแอป" ใน app.css ทุกค่า ไม่งั้นโลโก้กระตุกตอนไฟล์มาถึง (tests/boot.test.mjs เช็ก) -->
+  <link rel="preload" href="src/styles/app.css" as="style">
+  <style id="boot-css">
+#boot { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; background: #fff;
+  transition: opacity .28s ease, visibility 0s linear .28s; animation: bt-bail .3s 12s forwards; }
+html.arrive #boot { display: none; }
+@keyframes bt-bail { to { opacity: 0; visibility: hidden; } }
+.boot-mid { display: grid; justify-items: center; gap: 40px; width: min(160px, 50vw); transform: translateY(-3vh); }
+.boot-mark { width: 96px; height: 96px; object-fit: contain; animation: bt-in .6s cubic-bezier(.22,1,.36,1) both; transition: transform .28s cubic-bezier(.22,1,.36,1); }
+@keyframes bt-in { from { opacity: 0; transform: scale(.92); } }
+.bt-bar { width: 100%; height: 4px; border-radius: 999px; background: #E6EBF4; overflow: hidden; animation: bt-fade .5s .15s ease both; }
+.bt-fill { display: block; height: 100%; border-radius: inherit; background: #0A6CF1; transform: scaleX(0); transform-origin: left center; }
+@keyframes bt-fade { from { opacity: 0; } }
+:root { --safe-b: env(safe-area-inset-bottom, 0px); --disp: "Anuphan", sans-serif; }
+.boot-from { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-b) + 30px); margin: 0; text-align: center;
+  font: 800 16px/1.2 var(--disp); letter-spacing: .02em; color: #0B1B4D; animation: bt-fade .5s .2s ease both; }
+@media (prefers-reduced-motion: reduce) { .boot-mark, .bt-bar, .boot-from { animation: none; } #boot { animation: bt-bail .01s 12s forwards !important; } }
+  </style>
   <script src="src/arrive.js"></script>
   <script src="src/boot.js" defer></script>
   <noscript><style>#boot { display: none; }</style></noscript>
@@ -37,6 +52,9 @@
     </div>
     <p class="boot-from">sabaii.app</p>
   </div>
+  <link rel="stylesheet" href="src/styles/app.css">
+  <!-- 0.57.31 ชุดสีมืด: สร้างด้วย scripts/dark-theme.mjs · ต้องอยู่หลัง app.css · 0.99.87 ธีมสว่างโหลดทีหลังตอนแอปเปิดเสร็จ (arrive.js ใส่ href ให้) -->
+  <link rel="stylesheet" data-href="src/styles/dark.css" id="dark-css" media="not all">
   <!-- ชั้นหลัง = โน้ตหน้างาน (1 หน้า = 1 งาน) · ปัดขึ้นลงเปลี่ยนงาน ปัดซ้ายขวาเปลี่ยนโน้ต -->
   <div id="stage" aria-label="โน้ตหน้างาน"></div>
   <div id="note-ui">

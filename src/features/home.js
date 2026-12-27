@@ -482,7 +482,7 @@ async function sharpen() {
 let fitRaf = 0;
 const refit = () => { fitRaf ||= requestAnimationFrame(() => {
   fitRaf = 0;
-  if (document.fonts?.status === 'loading' && document.getElementById('boot')) return void setTimeout(refit, 400); // หน้าเปิดยังบังอยู่ ฟอนต์ยังไม่มา = วัดไปก็ต้องวัดใหม่
+  if (document.getElementById('boot') && !isNoteMode()) return void setTimeout(refit, 400); // 0.99.87 หน้าเปิดยังบังอยู่ = ยังไม่มีใครเห็นโน้ต รอเข้าแอปก่อน
   fitNotes();
 }); };
 addEventListener('resize', refit);
