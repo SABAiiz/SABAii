@@ -141,9 +141,9 @@ export const sendable = t => fromClassroom(t) && t.status !== 'done' && !(t.due_
 /** ครูเลื่อนวัน และงานนี้เราเป็นคนส่งเข้าห้อง → ถามว่าแก้วันในห้องด้วยไหม */
 const roomDue = t => { if (String(t.draft_key || '').startsWith('room:')) import('./room.js').then(m => { const fix = m.dueFix(t); if (fix) toast(tr`การ์ดในห้องยังเป็นวันเดิม`, { label: tr`แก้วันในห้อง`, run: fix }); }).catch(() => {}); };
 let busy = false, had = 0;
-/* ห้องเรียนเยอะ (ปีเก่าที่ครูไม่ปิดก็ยังอยู่): รายการยาวเกิน MANY = โชว์ PEEK อันก่อน · ห้องเรียนที่กางดูแล้วแยกเป็นกลุ่ม ห้องที่มีงานขึ้นก่อน */
+/* ห้องเรียนเยอะ (ปีเก่าที่ครูไม่ปิดก็ยังอยู่): รายการยาวเกิน MANY = โชว์ PEEK อันก่อน */
 const MANY = 6, PEEK = 5;
-let wide = {}, seats = null; // wide = รายการที่กดดูหมด · seats = กลุ่มที่ตรึงไว้หลังกดสวิตช์ แถวจะได้ไม่กระโดดหนีนิ้ว · ออกจากหน้าแล้วเริ่มใหม่
+let wide = {}; // รายการที่กดดูหมด · ออกจากหน้าแล้วเริ่มใหม่
 const peek = (key, list) => list.length > MANY && !wide[key] ? list.slice(0, PEEK) : list;
 const moreBtn = (key, total, label) => total > MANY ? h('button.gc-all', { type: 'button', id: 'gc-more-' + key, 'aria-expanded': String(!!wide[key]), onclick: () => { wide[key] = !wide[key]; app.refresh?.(); document.getElementById('gc-more-' + key)?.focus({ preventScroll: true }); } }, wide[key] ? tr`แสดงน้อยลง` : label) : '';
 export function classroomView(root) {
@@ -153,7 +153,7 @@ export function classroomView(root) {
     setTimeout(() => { app.refresh(); if (app.cloud?.user()) openClassroom(); }, 0);
     return;
   }
-  if (!root.querySelector('.gc-page')) { wide = {}; seats = null; }
+  if (!root.querySelector('.gc-page')) wide = {};
   const off = broken(), bad = off || status?.state === 'blocked', fresh = off ? [] : unseen(), moved = fresh.length > 0 && fresh.every(t => t.gc.was);
   const open = t => { location.hash = '#/task/' + encodeURIComponent(t.id); };
   const leave = (e, way) => { const el = e.currentTarget.closest('.gc-in'); el.classList.add('go', way); return new Promise(r => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220)); };
@@ -181,41 +181,6 @@ export function classroomView(root) {
     catch (e) { cut.disabled = false; toast(e.offline ? tr`ต้องต่อเน็ตก่อน` : tr`เลิกเชื่อมไม่สำเร็จ ลองอีกครั้ง`); }
   } }, tr`เลิกเชื่อม`);
   const skip = new Set(status?.skip || []), rooms = status?.courses || [];
-  const mine = c => S().tasks.filter(t => fromClassroom(t) && t.id.startsWith(`t_gc${c.id}_`) && t.status !== 'done').length;
-  const roomSort = () => { const n = new Map(rooms.map(c => [c.id, mine(c)])), on = rooms.filter(c => !skip.has(c.id));
-    return [on.filter(c => n.get(c.id)).sort((a, b) => n.get(b.id) - n.get(a.id)), on.filter(c => !n.get(c.id)), rooms.filter(c => skip.has(c.id))].map(g => g.map(c => c.id)); };
-  // ปกติย่อเหลือก้อนเดียว: เปิดกี่ห้อง + เปิด/ปิดทั้งหมด · แตะแถวบนจึงกางดูทีละห้อง (เจ้าของ: "เปิดทั้งหมดปิดทั้งหมด จะได้ไม่เปลืองพื้นที่")
-  const setAll = async (ids, on) => { // ids = ห้องที่ต้องเปลี่ยน · ห้องไหนบันทึกไม่ผ่านคงค่าเดิม
-    const done = (await Promise.allSettled(ids.map(id => app.cloud.rpc('classroom_skip', { p_course: id, p_skip: !on }).then(() => id)))).filter(r => r.status === 'fulfilled').map(r => r.value);
-    const now = new Set(status?.skip || []); done.forEach(id => on ? now.delete(id) : now.add(id)); if (status) status.skip = [...now];
-    app.refresh?.(); return done;
-  };
-  const allBtn = on => { const ids = rooms.filter(c => skip.has(c.id) === on).map(c => c.id);
-    return h('button', { type: 'button', id: on ? 'gc-all-on' : 'gc-all-off', 'aria-pressed': String(!ids.length), disabled: !ids.length, onclick: async e => {
-      e.currentTarget.parentNode.querySelectorAll('button').forEach(b => { b.disabled = true; });
-      if (wide.rooms && rooms.length > MANY) seats ||= roomSort();
-      const done = await setAll(ids, on);
-      toast(done.length < ids.length ? navigator.onLine ? tr`บันทึกไม่สำเร็จ ลองอีกครั้ง` : tr`ต้องต่อเน็ตก่อน` : on ? tr`เปิดทุกห้องแล้ว` : tr`ปิดทุกห้องแล้ว`, done.length ? { label: tr`เลิกทำ`, run: () => setAll(done, !on) } : undefined);
-    } }, on ? tr`เปิดทั้งหมด` : tr`ปิดทั้งหมด`); };
-  const roomList = () => {
-    if (rooms.length < 2) return h('ul.gc-list.rooms', rooms.map(roomRow));
-    const by = new Map(rooms.map(c => [c.id, c])), ul = list => h('ul.gc-list.rooms', list.map(roomRow));
-    return [h('div.gc-list.gc-pack', h('button.gc-pk', { type: 'button', id: 'gc-rooms', 'aria-expanded': String(!!wide.rooms), onclick: () => { wide.rooms = !wide.rooms; seats = null; app.refresh?.(); document.getElementById('gc-rooms')?.focus({ preventScroll: true }); } },
-        h('b', tr`เปิด ${rooms.filter(c => !skip.has(c.id)).length} จาก ${rooms.length} ห้อง`), h('i', { html: ic(wide.rooms ? 'up' : 'down') })), h('div.gc-pk2', allBtn(true), allBtn(false))),
-      !wide.rooms ? '' : rooms.length <= MANY ? ul(rooms) : (seats || roomSort()).map(g => g.map(id => by.get(id)).filter(Boolean)).map((g, i) => g.length ? [h('h3.gc-sub', [trc('list', 'มีงาน'), tr`ยังไม่มีงาน`, tr`ปิดไว้`][i]), ul(g)] : '')];
-  };
-  const roomRow = c => { const on = !skip.has(c.id), sw = h('button.rm-sw', { type: 'button', role: 'switch', 'aria-checked': String(on), 'aria-label': c.name, onclick: async () => {
-    if (rooms.length > MANY) seats ||= roomSort();
-    sw.disabled = true; sw.setAttribute('aria-checked', String(!on));
-    try {
-      await app.cloud.rpc('classroom_skip', { p_course: c.id, p_skip: on });
-      status.skip = on ? [...skip, c.id] : [...skip].filter(x => x !== c.id);
-      const old = on ? S().tasks.filter(t => fromClassroom(t) && t.id.startsWith(`t_gc${c.id}_`) && t.status !== 'done') : [];
-      const drop = async ids => { for (const id of ids) await app.store.removeTask(id); toast(tr`ลบ ${ids.length} งานแล้ว`, { label: tr`เลิกทำ`, run: async () => { for (const id of ids) await app.store.restoreTask(id); } }); };
-      toast(on ? tr`ปิดแล้ว` : tr`เปิดแล้ว`, old.length ? { label: tr`ลบงานเดิม ${old.length} งาน`, run: () => drop(old.map(t => t.id)) } : undefined);
-    } catch (e) { toast(e.offline ? tr`ต้องต่อเน็ตก่อน` : tr`บันทึกไม่สำเร็จ ลองอีกครั้ง`); }
-    app.refresh?.();
-  } }); return h('li', h('b' + (on ? '' : '.dim'), c.name), rooms.length > MANY && on && mine(c) ? h('small', tr`${mine(c)} งาน`) : '', sw); };
   const head = off ? tr`การเชื่อมหลุดแล้ว` : status?.state === 'blocked' ? tr`ยังอ่านงานไม่ได้` : fresh.length ? moved ? tr`ครูเลื่อนวันส่ง ${fresh.length} งาน` : tr`งานใหม่ ${fresh.length} งาน` : tr`ตรวจครบแล้ว`;
   const y = root.scrollTop;
   root.replaceChildren(h('div.gc-page',
@@ -227,14 +192,51 @@ export function classroomView(root) {
     fresh.length && !todo.length ? '' : [h('div.gc-h', h('h2.msec', tr`ยังไม่ส่ง`), S().tasks.some(sendable) ? h('button', { type: 'button', id: 'gc-room', onclick: () => import('./room.js').then(m => m.classroomToRoom()) }, h('span', { html: ic('users') }), tr`ส่งให้ห้อง`) : ''),
     todo.length ? [h('ul.gc-list', peek('todo', todo).map(t => { const d = dueInfo(t); return h('li', h('button', { type: 'button', onclick: () => open(t) }, badge(subj(t.subject_id)), h('span.gc-tx', h('b', t.title), h('small' + (d.urgent ? '.hot' : ''), d.text)), h('i', { html: ic('right') }))); })), moreBtn('todo', todo.length, tr`ดูอีก ${todo.length - PEEK} งาน`)]
       : h('p.gc-none', tr`ไม่มีงานค้าง`)],
-    rooms.length ? [h('h2.msec', trc('list', 'ห้องเรียน')), roomList()] : '',
     h('h2.msec', tr`การเชื่อมต่อ`),
-    h('ul.gc-list.info', h('li', h('button', { type: 'button', id: 'gc-bell', onclick: notifyModal }, h('span.gc-ic', { html: ic('bell') }), h('b', tr`แจ้งเตือนงานใหม่`), h('small', notifyOn() ? tr`เปิด` : tr`ปิดอยู่`), h('i', { html: ic('right') }))),
+    h('ul.gc-list.info', rooms.length ? h('li', h('button', { type: 'button', id: 'gc-rooms', onclick: openRooms }, h('span.gc-ic', { html: ic('book') }), h('b', trc('list', 'ห้องเรียน')), h('small', tr`เปิด ${rooms.filter(c => !skip.has(c.id)).length} จาก ${rooms.length}`), h('i', { html: ic('right') }))) : '',
+      h('li', h('button', { type: 'button', id: 'gc-bell', onclick: notifyModal }, h('span.gc-ic', { html: ic('bell') }), h('b', tr`แจ้งเตือนงานใหม่`), h('small', notifyOn() ? tr`เปิด` : tr`ปิดอยู่`), h('i', { html: ic('right') }))),
       h('li', h('div', h('span.gc-ic', { html: ic('school') }), h('span.gc-tx', h('b', status?.email || 'Google Classroom'), h('small', bad ? tr`ยังดึงงานไม่ได้` : status?.synced_at ? tr`ดึงงานล่าสุด ${when(status.synced_at)}` : ''))))),
     cut));
   root.scrollTop = y;
   if (had && !fresh.length) requestAnimationFrame(() => { root.scrollTop = 0; }); // เพิ่งตรวจครบ = กลับขึ้นไปเห็นหัวกระดาน
   had = fresh.length;
+}
+
+/** กล่องห้องเรียนที่ดึงงาน: สวิตช์ "ทุกห้อง" + ทีละห้อง · เกิน MANY = แยก มีงาน / ยังไม่มีงาน / ปิดไว้ · ลำดับตรึงไว้ตอนเปิด แถวจะได้ไม่กระโดดหนีนิ้ว */
+function openRooms() {
+  const rooms = status?.courses || [], many = rooms.length > MANY, off = () => new Set(status?.skip || []);
+  const left = c => S().tasks.filter(t => fromClassroom(t) && t.id.startsWith(`t_gc${c.id}_`) && t.status !== 'done');
+  const n = new Map(rooms.map(c => [c.id, left(c).length])), was = off(), on = rooms.filter(c => !was.has(c.id));
+  const groups = many ? [[trc('list', 'มีงาน'), on.filter(c => n.get(c.id)).sort((a, b) => n.get(b.id) - n.get(a.id))], [tr`ยังไม่มีงาน`, on.filter(c => !n.get(c.id))], [tr`ปิดไว้`, rooms.filter(c => was.has(c.id))]].filter(([, g]) => g.length) : [['', rooms]];
+  const box = h('div.gc-rooms');
+  const save = async (ids, on) => { // ห้องไหนบันทึกไม่ผ่านคงค่าเดิม
+    const res = await Promise.allSettled(ids.map(id => app.cloud.rpc('classroom_skip', { p_course: id, p_skip: !on })));
+    const done = ids.filter((_, i) => res[i].status === 'fulfilled'), now = off();
+    done.forEach(id => on ? now.delete(id) : now.add(id)); if (status) status.skip = [...now];
+    if (done.length < ids.length) toast(res.some(r => r.reason?.offline) ? tr`ต้องต่อเน็ตก่อน` : tr`บันทึกไม่สำเร็จ ลองอีกครั้ง`);
+    paint(); app.refresh?.(); return done;
+  };
+  const drop = async ids => { for (const id of ids) await app.store.removeTask(id); toast(tr`ลบ ${ids.length} งานแล้ว`, { label: tr`เลิกทำ`, run: async () => { for (const id of ids) await app.store.restoreTask(id); } }); };
+  const flip = (key, on, name, run) => h('button.rm-sw', { type: 'button', role: 'switch', 'data-c': key, 'aria-checked': String(on), 'aria-label': name, onclick: e => {
+    e.currentTarget.setAttribute('aria-checked', String(!on)); box.querySelectorAll('.rm-sw').forEach(b => { b.disabled = true; }); run(!on); } });
+  const one = async (c, on) => {
+    if (!(await save([c.id], on)).length) return;
+    const old = on ? [] : left(c).map(t => t.id);
+    toast(on ? tr`เปิดแล้ว` : tr`ปิดแล้ว`, old.length ? { label: tr`ลบงานเดิม ${old.length} งาน`, run: () => drop(old) } : undefined);
+  };
+  const all = async on => {
+    const ids = rooms.filter(c => off().has(c.id) === on).map(c => c.id), done = await save(ids, on);
+    if (done.length === ids.length) toast(on ? tr`เปิดทุกห้องแล้ว` : tr`ปิดทุกห้องแล้ว`, { label: tr`เลิกทำ`, run: () => save(done, !on) });
+  };
+  const paint = () => {
+    const skip = off(), full = !rooms.some(c => skip.has(c.id)), at = box.contains(document.activeElement) ? document.activeElement.dataset.c : '';
+    const row = c => { const on = !skip.has(c.id); return h('li', h('b' + (on ? '' : '.dim'), c.name), many && on && n.get(c.id) ? h('small', tr`${n.get(c.id)} งาน`) : '', flip(c.id, on, c.name, v => one(c, v))); };
+    box.replaceChildren(...[rooms.length > 1 ? h('ul.gc-list.rooms.every', h('li', h('b', tr`ทุกห้อง`), h('small', `${rooms.length - rooms.filter(c => skip.has(c.id)).length}/${rooms.length}`), flip('all', full, tr`ทุกห้อง`, all))) : '',
+      groups.map(([name, g]) => [name ? h('h3.gc-sub', name) : '', h('ul.gc-list.rooms.each', g.map(row))])].flat(3).filter(Boolean));
+    if (at) box.querySelector(`[data-c="${at}"]`)?.focus({ preventScroll: true });
+  };
+  paint();
+  openModal({ title: trc('list', 'ห้องเรียน'), body: box });
 }
 
 /** หน้างาน: ห้องเรียนที่ครูสั่ง + ไฟล์แนบ เปิดต้นฉบับได้ในแตะเดียว */
