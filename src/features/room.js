@@ -1117,7 +1117,7 @@ const CHAT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 function emptyState() {
   const pic = n => h('img', { src: `assets/room/${n}.webp`, alt: '', loading: 'eager', decoding: 'async' });
   return [h('section.rm-join0',
-    h('div.rm-j0pics', { 'aria-hidden': 'true' }, h('span.l', pic('ruler')), h('span.r', pic('paper')), h('span.c', pic('board'))),
+    h('div.rm-j0pics', { 'aria-hidden': 'true' }, h('span.l', pic('sheet')), h('span.r', pic('math')), h('span.c', pic('chalk'))),
     h('h2', tr`คนเดียวจด`, h('br'), tr`ทั้งห้องได้งาน`),
     rm.err ? h('p.rm-err', rm.err) : '',
     h('button.btn.rm-j0go', { type: 'button', id: 'rm-join0', onclick: () => joinSheet() }, tr`เข้าห้อง`),

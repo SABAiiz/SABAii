@@ -13,8 +13,8 @@ const photos = {
     "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAAAQAgCdASoQAAsAA8BgJQBOgCGvU+lHrNSAAP4zDJE/wpj40BOmsa/QNaXlA6HGaOUb4+sn7trN1nddr4ePrdRfkbAAAA=="
   ],
   "lesson": [
-    "assets/previews/lesson.c0f2592e64.webp",
-    "data:image/webp;base64,UklGRkIAAABXRUJQVlA4IDYAAADwAQCdASoQAAsABABoJQBWABxLODFwBAAAuxhKMjGmicW0tKCQdg5ZsytljS7GLEfgs4eAAAA="
+    "assets/previews/lesson.6b532695d6.webp",
+    "data:image/webp;base64,UklGRjAAAABXRUJQVlA4ICQAAACwAQCdASoQAAsABABoJYwCdAC6SdAAAOsXF8Fmn90YFA3wAAA="
   ],
   "science": [
     "assets/previews/science.73b742412c.webp",
