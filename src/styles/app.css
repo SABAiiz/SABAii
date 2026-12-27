@@ -8482,3 +8482,21 @@ html[lang="en"] .pf-tile.missing::after, html[lang="en"] .pf-pic.missing::after 
 /* ชื่อวิชาอังกฤษยาวกว่าไทย (Social studies) = ขึ้นสองบรรทัด ไม่ตัดท้าย */
 html[lang="en"] :is(.ob-tile > span, .nb-card b) { white-space: normal; line-height: 1.15; }
 html[lang="en"] .ch-pic.bad::after { content: "Can't open photo"; }
+
+/* 0.99.72 เตือนสองส่วน: อัตโนมัติ (ตารางเวลาที่จะเด้งจริง) · ตั้งเวลาเอง */
+.tr-auto { padding: 12px 16px 14px; border-radius: 16px; background: var(--surface); font-family: var(--disp); }
+.tr-ah { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+.tr-ah h3, .tr-h { margin: 0; font: 700 16.5px/1.35 var(--disp); color: var(--ink); }
+.tr-box > .tr-h { margin-top: 6px; }
+.tr-auto p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--text-2); }
+.tr-auto ol, .nt-next { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 7px; }
+.tr-auto li, .nt-next li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 14.5px; line-height: 1.4; }
+.tr-auto li b, .nt-next li b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tr-auto li span, .nt-next li span { color: var(--text-2); }
+.nt-next li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-auto { border-radius: 16px; background: var(--surface); margin-bottom: 12px; padding-bottom: 14px; }
+.nt-auto .nt-row { margin: 0; padding-bottom: 6px; background: none; }
+.nt-next { margin: 4px 16px 0; }
+.nt-ai { margin: 12px 16px 0; font-size: 13.5px; line-height: 1.5; color: var(--text-2); }
+.tr-note { margin: 6px 0 0; font: 500 14.5px/1.45 var(--disp); color: var(--ink); }
+.tr-box.two .tr-talk { padding: 32px 16px 12px; } .tr-box.two .tr-mic { width: 68px; height: 68px; margin-bottom: 24px; } .tr-box.two .tr-mic svg { width: 30px; height: 30px; }

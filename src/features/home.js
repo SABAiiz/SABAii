@@ -17,7 +17,7 @@ const DOWL = [tr`อาทิตย์`, tr`จันทร์`, tr`อังค
 import { addTask, addNote, editTask, editNote, noteEl, dropTask, moveDue, viewPhoto, slipTask, fitPhoto } from './add.js';
 import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
-import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
+import { taskRemindModal, nextRemind, whenLabel } from './notify.js';
 import { withPhoto } from './avatar.js';
 
 let sheet, paneHome, paneNote, stage;
@@ -645,7 +645,7 @@ function syncNote() {
   $('#note-chip').hidden = n <= 1;
   liteTop();
   $('#note-pager').replaceChildren(...pages.slice(0, 8).map((_, i) => h('i', { class: i === cur ? 'on' : '' })), h('small', `${cur + 1} / ${pages.length}`));
-  const ra = t.status === 'done' ? null : taskRemindAt(t), clk = $('#note-clock');
+  const ra = t.status === 'done' ? null : nextRemind(t), clk = $('#note-clock');
   $('#note-acts').hidden = false;
   if (clk) {
     clk.hidden = t.status === 'done';

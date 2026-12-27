@@ -3573,6 +3573,15 @@ body.note-mode.nv-ink #note-ui#note-ui #note-share { color: #C9CACD; }
 html[data-size="tablet"] body.focus-on.nt-clean.nv-a #stage .nitem.photo.light:not(.flat) .nblur { filter: blur(34px); }
 body.focus-on.nt-clean.nv-a #stage .nitem.photo.light :is(.ntag, .nexp) { background: rgba(0,0,0,0.82); }
 body.note-mode.focus-on.nv-ink #sheet.detail.hero .grab i { background: rgba(0,0,0,0.56); box-shadow: none; }
+.tr-auto { background: var(--surface-b); }
+.tr-ah h3, .tr-h { color: var(--ink-f); }
+.tr-auto p { color: var(--text-2-f); }
+.tr-auto li b, .nt-next li b { color: var(--ink-f); }
+.tr-auto li span, .nt-next li span { color: var(--text-2-f); }
+.nt-auto { background: var(--surface-b); }
+.nt-auto .nt-row { background: none; }
+.nt-ai { color: var(--text-2-f); }
+.tr-note { color: var(--ink-f); }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */

@@ -1,6 +1,7 @@
 // ข้อความแจ้งเตือนรายวิชา (0.16) + รายงาน (0.22 ปุ่มนาฬิกา) + รอบส่ง deliver() — ฟังก์ชันล้วน (เทสต์ใน Node: tests/push.test.mjs · ใช้ใน Edge Function index.ts)
 // row = แถวจาก push_due(): { slot: id วิชา | '_none', subject: ชื่อวิชา | null, tasks: [{ title, type, time, days }] }
 //   days = วันกำหนดส่ง − วันนี้ (ติดลบ = เลยกำหนด) · ไม่มีงาน = null (ไม่ส่ง)
+import { plan, slotNow } from './plan.js';
 const short = s => String(s || '').replace(/^ภาษา/, '');
 
 /** "ส่งพรุ่งนี้" · "สอบอีก 3 วัน" · "เลยกำหนด 2 วัน" */
@@ -90,9 +91,48 @@ function composeClassroom(row) {
   return { ...base, title: `Classroom · งานใหม่ ${cut(t.title)}${t.days == null ? '' : ' ' + when(t)}`, url: `#/note/${t.id}` };
 }
 
+/* 0.99.72 เตือนอัตโนมัติ (push_auto_due · slot a:<วัน><m|e>) — ทั้งรอบเป็นเด้งเดียว บรรทัดเดียว
+   งานเดียว "ใบงาน 7 ส่งพรุ่งนี้⏰" · หลายงานวันเดียวกัน "พรุ่งนี้ส่ง 3 งาน · คณิต อังกฤษ⏰" · งานไกลมีคำแนะนำจาก AI "สอบเคมี สอบอีก 3 วัน · ทวนบทที่ 1" */
+const NAMES_MAX = 24;
+function names(list) {
+  const out = [];
+  for (const t of list) {
+    const n = t.subject ? short(t.subject) : cut(t.title);
+    if (!out.includes(n) && [...out.concat(n).join(' ')].length <= NAMES_MAX) out.push(n);
+  }
+  return out.join(' ');
+}
+function composeAuto(row) {
+  const list = (row.tasks || []).filter(t => t && t.title), t = list[0];
+  if (!t) return null;
+  const d = Number(t.days), same = list.filter(x => Number(x.days) === d), rest = list.length - same.length;
+  const base = { body: '', tag: 'sabaii-auto', url: list.length === 1 ? `#/note/${t.id}` : '#/tasks' };
+  const more = n => n ? ` +${n} งาน` : '';
+  if (same.length === 1) return { ...base, title: line(t) + (list.length === 1 && t.step ? ` · ${t.step}` : more(rest)) };
+  if (d > 1) return { ...base, title: line(t) + more(list.length - 1) };
+  const hand = same.every(x => !['exam', 'activity', 'reminder'].includes(x.type)), who = names(same);
+  const head = d < 0 ? `เลยกำหนด ${same.length} งาน` : `${d === 0 ? 'วันนี้' : 'พรุ่งนี้'}${hand ? `ส่ง ${same.length} งาน` : `มี ${same.length} อย่าง`}`;
+  return { ...base, title: `${head}${who ? ` · ${who}` : ''}${fire(d)}${more(rest)}` };
+}
+/** ผู้ใช้หนึ่งคนจาก push_auto_due → แถวส่งของรอบที่ถึงเวลา (ยังไม่ถึง/ไม่มีงาน = null) · busy = รอบนี้มีแจ้งเตือนอื่นกำลังส่งให้คนนี้ */
+export function autoRow(u, busy = false) {
+  const p = plan({ now: u.now, tasks: u.tasks || [], rings: u.rings || [], done: u.done || [], ai: u.ai || {} });
+  const s = slotNow(p.slots, { now: u.now, sent: u.sent || [], recent: busy ? 0 : u.recent ?? null });
+  if (!s) return null;
+  const by = new Map((u.tasks || []).map(t => [t.id, t]));
+  return { user_id: u.user_id, slot: 'a:' + s.key, subject: null, local_date: s.key.slice(0, 10), subs: u.subs || [],
+    tasks: s.items.map(i => { const t = by.get(i.id); return { id: i.id, title: t.title, type: t.type, time: t.time, subject: t.subject, days: i.days, step: i.step }; }) };
+}
+/** ทุกคนที่อยู่ในช่วงเตือน · rows = แถวอื่นที่กำลังจะส่งในรอบเดียวกัน (แชทไม่นับ) → ให้ของที่ตั้งเองกับของห้องเด้งก่อน อัตโนมัติรอรอบหน้า */
+export function autoRows(users, rows = []) {
+  const busy = new Set(rows.filter(r => !String(r.slot).startsWith('rc:')).map(r => r.user_id));
+  return (users || []).flatMap(u => { try { return autoRow(u, busy.has(u.user_id)) || []; } catch (e) { console.error('auto', e?.message || e); return []; } });
+}
+
 /** เตือนรายวิชา: งานเดียว = แบบเดียวกับเตือนรายงาน · หลายงาน = "คณิต 3 งานรอทำ🔥" · แตะ = หน้าวิชา */
 export function compose(row) {
   if (/^r[nadc]:/.test(String(row?.slot || ''))) return composeRoom(row);
+  if (String(row?.slot || '').startsWith('a:')) return composeAuto(row);
   if (String(row?.slot || '').startsWith('gn:')) return composeClassroom(row);
   if (String(row?.slot || '').startsWith('t:')) return composeTask(row);
   const list = (row?.tasks || []).filter(t => t && t.title);
