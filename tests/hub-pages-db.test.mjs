@@ -12,7 +12,7 @@ const ADMIN = { as: 'authenticated', uid: id(1) }, KID = { as: 'authenticated', 
 const code = fn => { try { fn(); return 'ผ่าน'; } catch (e) { return e.code; } };
 const sql = f => readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8');
 if (db) for (const f of ['seed-hub', 'seed-hub-pages']) db.psql(readFileSync(new URL(`./db/${f}.sql`, import.meta.url), 'utf8'));
-const CALLS = [['hub_people', ''], ['hub_person_find', "'น้ำ'"], ['hub_person', `'${id(1007)}'`], ['hub_person_email', `'${id(1007)}'`], ['hub_usage', ''], ['hub_system', ''], ['hub_totals', '']];
+const CALLS = [['hub_people', ''], ['hub_person_find', "'น้ำ'"], ['hub_person', `'${id(1007)}'`], ['hub_person_email', `'${id(1007)}'`], ['hub_usage', ''], ['hub_system', ''], ['hub_totals', ''], ['hub_rooms', '']];
 const journal = a => +db.psql(`select count(*) from private.hub_journal where kind = 'account' and action = '${a}'`);
 
 it('คนนอกและผู้ใช้ทั่วไปดึงข้อมูลหน้าใหม่ไม่ได้เลย และไม่มีอะไรถูกจดหรือเขียน', () => {
@@ -101,6 +101,24 @@ it('แอป Android แท้บันทึกเครื่องได้ 
   const ok = v => db.psql(`select private.push_endpoint_ok('${v}')`);
   assert.equal(ok('fcm:' + 'aZ9_-:'.repeat(30)), 't'); for (const v of ['fcm:short', 'fcm:' + 'a'.repeat(401), 'fcm:' + 'a'.repeat(30) + '/x', 'https://evil.test/x', 'https://fcm.googleapis.com.evil.test/x']) assert.equal(ok(v), 'f', v);
   assert.equal(code(() => db.psql(`insert into public.push_subs (endpoint, user_id, p256dh, auth) values ('fcm:${'a'.repeat(160)}', '${id(2)}', '', '')`)), 'ผ่าน');
+});
+
+it('รายชื่อห้อง: ครบทุกห้อง ตัวเลขตรง ไม่มีรหัสเข้าห้อง · รัน 0040 ซ้ำได้', () => {
+  db.psql(sql('20261227_0040_hub_rooms.sql')); const d = db.rpc(ADMIN, 'hub_rooms');
+  assert.equal(d.total, +db.psql('select count(*) from public.rooms')); assert.equal(d.rows.length, d.total);
+  for (const r of d.rows) { assert.deepEqual(Object.keys(r).sort(), ['at', 'cards', 'created', 'head', 'id', 'kind', 'members', 'name']); assert.equal(r.members, +db.psql(`select count(*) from public.room_members where room_id = '${r.id}'`)); assert.equal(r.cards, +db.psql(`select count(*) from public.room_cards where room_id = '${r.id}' and state = 'live'`)); }
+  const at = d.rows.map(r => (r.at ? Date.parse(r.at) : 0)); assert.deepEqual(at, [...at].sort((a, b) => b - a)); assert.ok(at[0] > 0 && at.at(-1) === 0);
+  db.psql(`update public.rooms set head = '${id(1050)}' where id = '${id(9105)}'`); assert.equal(db.rpc(ADMIN, 'hub_rooms').rows.find(r => r.id === id(9105)).head, db.psql(`select display_name from public.profiles where id = '${id(1050)}'`)); assert.ok(db.psql(`select display_name from public.profiles where id = '${id(1050)}'`));
+  for (const c of db.psql('select code from public.rooms').split('\n')) assert.ok(!JSON.stringify(d).includes(c), 'รหัสห้องหลุด');
+});
+
+it('Classroom: นับแยกสถานะถูก ไม่มีอีเมลหรือกุญแจหลุด · ห้องสมาชิกคนเดียว', () => {
+  const T = 'x'.repeat(30), row = (n, st, ago) => `('${id(n)}', '${T}', 'kid${n}@school.test', '${st}', now() - interval '20 days', now() - interval '${ago}')`;
+  assert.equal(db.rpc(ADMIN, 'hub_rooms').classroom.total, 0);
+  db.psql(`insert into private.classroom_links (user_id, token, email, state, linked_at, synced_at) values ${[row(1050, 'ok', '1 hour'), row(1051, 'ok', '3 days'), row(1052, 'revoked', '9 days'), row(1053, 'blocked', '9 days'), row(1054, 'retry', '2 hours')]}`);
+  db.psql(`insert into public.items (user_id, kind, id, data, deleted, updated_at, seq) values ('${id(1050)}', 'task', 't_gc1_1', jsonb_build_object('title', 'ข้อความลับของเด็ก', 'created_at', now() - interval '1 hour'), false, now(), nextval('public.items_seq'))`);
+  const d = db.rpc(ADMIN, 'hub_rooms'), { last, ...c } = d.classroom; assert.deepEqual(c, { total: 5, ok: 2, retry: 1, blocked: 1, revoked: 1, late: 1, new: 0, rooms: 0, tasks: 1 }); assert.ok(Date.now() - Date.parse(last) < 2 * 36e5);
+  assert.doesNotMatch(JSON.stringify(d), /kid10|xxxx|ข้อความลับ/); assert.equal(d.alone, d.rows.filter(r => r.members === 1).length);
 });
 
 it('ลบบัญชี = ชื่อไม่เหลือในบันทึกการเปิดดู', () => {

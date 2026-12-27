@@ -1,7 +1,7 @@
 // หลังบ้านรอบสอง: หน้าผู้ใช้ · การใช้งาน · ระบบ ในเบราว์เซอร์จริง ต่อกับ Postgres จริงในเครื่อง — ไม่ต่อเน็ต ไม่แตะฐานข้อมูลจริง
 //   node tests/hub-pages.e2e.cjs [โฟลเดอร์เก็บภาพ]     SITE=dist = ทดสอบตัวที่ย่อแล้ว · ไม่มี Postgres = ข้าม
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
-const ROOT = process.env.SITE || path.join(__dirname, '..'), SHOTS = process.argv[2], BASE = 'https://sabaii.test/hub/', NEW = /^hub_(people|person|person_find|person_email|usage|system|totals)$/;
+const ROOT = process.env.SITE || path.join(__dirname, '..'), SHOTS = process.argv[2], BASE = 'https://sabaii.test/hub/', NEW = /^hub_(people|person|person_find|person_email|usage|system|totals|rooms)$/;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json' };
 const CSP = JSON.parse(fs.readFileSync(path.join(__dirname, '../vercel.json'), 'utf8')).headers.find(h => h.source.startsWith('/hub/')).headers.find(h => h.key === 'Content-Security-Policy').value;
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, lit = v => (v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
@@ -28,6 +28,7 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     const h1 = p => p.locator('h1').innerText(), see = (p, t) => p.getByText(t).first().waitFor({ timeout: 6000 }).then(() => true, () => false), tap = (p, name) => p.getByRole('button', { name, exact: true }).first().click(), text = p => p.locator('body').innerText();
     const shot = async (p, n) => { if (SHOTS) { await p.waitForTimeout(250); await p.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: true }); } }, stray = p => p.evaluate(() => { const w = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT), a = []; while (w.nextNode()) if (/^(0|false|true)$/.test(w.currentNode.data.trim()) && !w.currentNode.parentElement.closest('.n,svg')) a.push(w.currentNode.parentElement.className); return a.join(); }), junk = t => /NaN|undefined|\bnull\b|\[object/.test(t), J = a => +db.psql(`select count(*) from private.hub_journal where action = '${a}'`);
 
+    db.psql(`insert into private.classroom_links (user_id, token, email, state, synced_at) select ('00000000-0000-4000-8000-' || lpad((1060 + g)::text, 12, '0'))::uuid, repeat('x', 30), 'k@school.test', (array['ok','revoked','blocked'])[g], now() - interval '20 minutes' from generate_series(1, 3) g`);
     let p = await open('#/people', { uid: id(20) }); check('ผู้ใช้ทั่วไปเปิดหน้าผู้ใช้ตรง ๆ = ไม่เห็นอะไร', await see(p, 'บัญชีนี้ไม่ใช่ผู้ดูแล') && !calls.some(c => NEW.test(c))); await p.context().close();
 
     // ---- ผู้ใช้
@@ -48,6 +49,9 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     // ---- การใช้งาน
     await p.getByRole('link', { name: 'การใช้งาน' }).click(); check('การใช้งาน: หัวข้อเป็นจำนวนจริง', await see(p, 'งานที่จดต่อวัน') && /^7 วันนี้จดงานไป/.test(await h1(p))); t = await text(p); check('การใช้งาน: AI ครบโควตา 2 คน · 69 เครื่อง', /2 คนใช้ AI จนครบ 40 ครั้ง/.test(t) && /69 เครื่องเปิดรับแจ้งเตือน/.test(t) && !junk(t)); await shot(p, 'usage');
     const n = db.psql("select count(*) from public.items where kind = 'task' and data->>'source' is distinct from 'sample' and (private.safe_ts(data->>'created_at') at time zone 'Asia/Bangkok')::date > (now() at time zone 'Asia/Bangkok')::date - 7 and private.safe_ts(data->>'created_at') <= now()"); check('การใช้งาน: งาน 7 วันตรงกับฐานข้อมูล', (await p.locator('.vit .v').first().innerText()).replace(/\D/g, '') === n, n);
+
+    check('การใช้งาน: Classroom บอกคนที่หลุด', await see(p, 'Classroom ของ 2 จาก 3 คนมีปัญหา') && !/@school\.test/.test(await text(p)));
+    await p.locator('.rooms tbody tr').first().waitFor(); check('การใช้งาน: รายชื่อห้องครบทุกห้อง', await p.locator('.rooms tbody tr').count() === +db.psql('select count(*) from public.rooms') && await see(p, /ห้องทั้งหมด \d+ ห้อง/) && !junk(await p.locator('.rooms').innerText()));
 
     // ---- ระบบ
     await p.getByRole('link', { name: 'ระบบ' }).click(); check('ระบบ: โควตา เว็บ งานอัตโนมัติ ครบ', await see(p, 'โควตาแผนฟรีของ Supabase') && await see(p, /เปิดได้ ตอบใน/)); t = await text(p); check('ระบบ: บอกงานที่ล้มเหลว ชื่อที่อ่านรู้เรื่อง ไม่มีอีเมลหลุด', /งานล้างการปิดสิทธิ์ที่หมดเวลาล้มเหลว/.test(t) && !/kid@school/.test(t) && !junk(t)); check('ระบบ: ส่งแจ้งเตือนมีสาเหตุที่ไม่สำเร็จ', /ยังไม่ได้ตั้งกุญแจส่งเข้าแอป Android/.test(t)); await shot(p, 'system');
