@@ -35,11 +35,11 @@ const atHome = () => /^(#\/?(home)?)?$/.test(location.hash);
 let root = null;
 export const tourOpen = () => !!root;
 
-/** 0.99.77 ครั้งแรก: เปิดเองเมื่ออยู่หน้าแรก · มาจากลิงก์ชวนเข้าห้อง = รอให้เข้าห้องเสร็จแล้วกลับมาหน้าแรกก่อน ไม่ทับกล่องเข้าห้อง */
+/** 0.99.77 ครั้งแรก: เปิดเองเมื่ออยู่หน้าแรก · มาจากลิงก์ชวนเข้าห้อง = รอให้เข้าห้องเสร็จแล้วกลับมาหน้าแรกก่อน ไม่ทับกล่องเข้าห้อง หรืองานที่เปิดอยู่ */
 export function firstTour() {
   const tryIt = () => {
     if (S().prefs.toured) return true;
-    if (!atHome() || root || document.querySelector('#onboard:not(.out), .modal.show, .pa')) return false;
+    if (!atHome() || root || document.body.classList.contains('note-mode') || document.querySelector('#onboard:not(.out), .modal.show, .pa')) return false;
     startTour(); return true;
   };
   if (tryIt()) return;
