@@ -5322,7 +5322,7 @@ html.arrive #boot { display: none; }
   :root.boot-reveal :is(#pane-home, #page:not([hidden])) { animation: bt-fade .35s ease backwards; }
 }
 /* 0.53.54 แถบหน้าเปิดเดินตามข้อมูลจริง: ขยับด้วย transition (สคริปต์ตั้งปลายทาง · ไม่ต้องนับเฟรม) */
-.bt-fill { transition: transform .22s cubic-bezier(.22,1,.36,1); }
+.bt-fill { transition: transform .12s cubic-bezier(.22,1,.36,1); }
 @media (prefers-reduced-motion: reduce) { .bt-fill { transition-duration: .01s; } }
 /* 0.53.55 ป้าย "รีบที่สุด · ส่ง …" บนการ์ดห้อง ใหญ่ขึ้น (เจ้าของ: "เพิ่มขนาด") */
 .rh-lab { top: 14px; left: 14px; font-size: 14.5px; line-height: 1.25; padding: 6px 14px; }

@@ -44,10 +44,10 @@ function makeBoot({ gated = false, login = false } = {}) {
 
 test('sign-in buttons can be reached while external fonts are pending', () => {
   const boot = makeBoot({ gated: true, login: true });
-  boot.tick(219);
+  boot.tick(119);
   assert.equal(boot.coverClasses.has('out'), false);
-  boot.tick(220);
-  assert.equal(boot.marks.get('boot:out'), 220);
+  boot.tick(120);
+  assert.equal(boot.marks.get('boot:out'), 120);
   assert.equal(boot.coverClasses.has('out'), true);
   assert.equal(boot.marks.has('boot:fonts'), false);
 });
@@ -57,6 +57,6 @@ test('signed-in startup retains its existing font-loading path', () => {
   boot.tick(1500);
   assert.equal(boot.marks.get('boot:fonts'), 1500);
   assert.equal(boot.coverClasses.has('out'), false);
-  boot.tick(1720);
-  assert.equal(boot.marks.get('boot:out'), 1720);
+  boot.tick(1620);
+  assert.equal(boot.marks.get('boot:out'), 1620);
 });

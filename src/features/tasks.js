@@ -189,6 +189,8 @@ const estH = (el, w) => {
   return w * (+m.dataset.shape || 1.25) + 38; // + เม็ดชื่อวิชาใต้ภาพ (0.53.8 สูงขึ้นจาก 30)
 };
 let layoutT = 0, lastCols = [], drawTok = 0;
+let vw = innerWidth; addEventListener('resize', () => { vw = innerWidth; }); // 0.99.86 จำไว้: อ่าน innerWidth ระหว่างวาด = บังคับคำนวณทั้งหน้า (แตะแท็บคลังช้าลงเกือบเท่าตัว)
+const colW = () => (Math.min(vw, 560) - 10 - 4) / 2;
 function relayout() { clearTimeout(layoutT); layoutT = setTimeout(() => lastCols.forEach(c => place(c)), 120); }
 /* ── 0.57.18 เจ้าของ: "ให้เลื่อนงานได้ด้วยการกดค้างแล้วลาก" ──
    กดค้าง = การ์ดยกขึ้น → ลาก = จัดลำดับ · ปล่อยโดยไม่ลาก = เมนูลัด (แบบไอคอนบนหน้าจอมือถือ) · คลิกขวา = เมนู
@@ -297,10 +299,15 @@ function boardDrag(cols) {
   cols.addEventListener('dragstart', e => e.preventDefault());
   cols.addEventListener('contextmenu', e => { const el = e.target.closest('.kl-pin'); if (!el) return; e.preventDefault(); if (!s) cardMenu(el.dataset.id); });
 }
+/** 0.99.86 ใส่การ์ดใหม่ลงคอลัมน์ที่คาดไว้เลย (ความสูงประมาณ) แล้วให้ place วัดจริงและย้ายเฉพาะใบที่ผิด · เดิมลงคอลัมน์ซ้ายทั้งหมดก่อนแล้วย้าย = คำนวณหน้าสองรอบทุกชุด */
+function seat(cols, cards) {
+  const w = colW(); let [hl, hr] = cols._tall || [0, 0];
+  for (const c of cards) { const e = estH(c, w) + 10, left = hl <= hr; left ? hl += e : hr += e; cols.children[left ? 0 : 1].append(c); }
+}
 /** วางทีละใบลงคอลัมน์ที่เตี้ยกว่า → ลำดับอ่านจากบนลงล่าง ซ้าย-ขวา ยังเรียงตามวันส่ง */
 function place(cols, from = 0) { // from = ใบแรกที่เพิ่งเติม: ใบก่อนหน้าวางไว้แล้ว ไม่ต้องวัดซ้ำ
   if (!cols?.isConnected) return;
-  const cards = [...cols.querySelectorAll('.kl-card')].filter(c => c.dataset.k >= from).sort((a, b) => a.dataset.k - b.dataset.k), [l, r] = cols.children, w = (Math.min(innerWidth, 560) - 10 - 4) / 2;
+  const cards = [...cols.querySelectorAll('.kl-card')].filter(c => c.dataset.k >= from).sort((a, b) => a.dataset.k - b.dataset.k), [l, r] = cols.children, w = colW();
   let [hl, hr] = from && cols._tall || [0, 0];
   const tall = new Map(cards.map(c => [c, c.offsetHeight || estH(c, w)])); // 0.57.18 ความสูงจริง (อ่านรวดเดียวก่อนย้าย) → สองคอลัมน์เสมอกัน ลากแล้วการ์ดไม่กระโดด
   const L = from ? [...l.children].filter(c => !tall.has(c)) : [], R = from ? [...r.children].filter(c => !tall.has(c)) : [];
@@ -436,8 +443,8 @@ export function tasksView(root) {
   // 0.53.65 เพิ่งแตะเข้าหน้าคลัง (ไม่ใช่กลับจากหน้างาน/ข้อมูลเปลี่ยน) = วาด 12 ใบแรกก่อน (เต็มจอแล้ว) · ที่เหลือทยอยต่อทีละ 24 ใบหลังจอขึ้น
   //   เดิมสร้าง + จัดหน้าการ์ดทุกใบก่อนจอขึ้น งานร้อยกว่างาน = แตะแล้วค้างเกือบวินาที
   // 0.97 จอมือถือบอร์ดอยู่ใต้ปกกับแถววิชา (เลยจอแรกไปแล้ว) → 6 ใบพอ ที่เหลือรอท่าเข้าหน้าจบก่อน
-  const phone = innerWidth < 700, firstN = !root.querySelector('.kl-wrap') && !tv.back && items.length > 16 ? (phone ? 6 : 12) : items.length;
-  items.slice(0, firstN).forEach((it, i) => cols.firstChild.append(mk(it, i)));
+  const phone = vw < 700, firstN = !root.querySelector('.kl-wrap') && !tv.back && items.length > 16 ? (phone ? 6 : 12) : items.length;
+  seat(cols, items.slice(0, firstN).map(mk));
   boardDrag(cols);
   lastCols = [cols]; reflow = false; flip = '';
 
@@ -473,7 +480,7 @@ export function tasksView(root) {
   let i = firstN;
   const more = () => {
     if (tok !== drawTok || !cols.isConnected) return; // วาดหน้าใหม่ไปแล้ว / ออกจากหน้า = เลิก
-    const from = i; for (const end = Math.min(items.length, i + 6); i < end; i++) cols.firstChild.append(mk(items[i], i)); // 0.97 ทีละ 6 ใบต่อเฟรม (เดิม 24) เครื่องช้าไม่ค้าง
+    const from = i; i = Math.min(items.length, i + 6); seat(cols, items.slice(from, i).map((it, j) => mk(it, from + j))); // 0.97 ทีละ 6 ใบต่อเฟรม (เดิม 24) เครื่องช้าไม่ค้าง
     place(cols, from);
     if (i < items.length) requestAnimationFrame(() => setTimeout(more, 0));
   };
