@@ -10,7 +10,7 @@ const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 
 const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = require('./fake-login.cjs').noTour(await chromium.launch());
   await Promise.all(['light', 'dark'].map(async theme => { // สองธีมพร้อมกัน
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
     await ctx.addInitScript(([s, t]) => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); localStorage.setItem('sabaii.theme', t); } catch {} }, [JSON.stringify(SESSION), theme]);

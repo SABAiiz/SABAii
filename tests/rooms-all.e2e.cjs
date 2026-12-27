@@ -10,7 +10,7 @@ const check = (name, ok, extra = '') => { results.push(ok); console.log(`${ok ? 
 const NAMES = ['4/16', 'SABAii', 'ชมรมถ่ายภาพ', 'กลุ่มโครงงานชีวะ เรื่องระบบนิเวศในโรงเรียน', 'ติวคณิต', 'English club', 'กีฬาสีฟ้า', 'วงดนตรี'];
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = require('./fake-login.cjs').noTour(await chromium.launch());
   await Promise.all(['light', 'dark'].map(async theme => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
     await ctx.addInitScript(([s, t]) => { try { localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); localStorage.setItem('sabaii.theme', t); } catch {} }, [JSON.stringify(SESSION), theme]);

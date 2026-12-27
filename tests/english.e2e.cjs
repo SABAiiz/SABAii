@@ -16,7 +16,7 @@ const thai = p => p.evaluate(() => {
 });
 
 (async () => {
-  const browser = await chromium.launch(), errors = [];
+  const browser = require('./fake-login.cjs').noTour(await chromium.launch()), errors = [];
   const open = async (dark, inside) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'en-US', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block', isMobile: true, hasTouch: true });
     await ctx.route(BASE + '**', r => { let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (f.endsWith('/')) f += 'index.html'; if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }); });

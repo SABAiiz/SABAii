@@ -30,7 +30,7 @@ async function localApp(t) {
   t.after(() => new Promise(resolve => server.close(resolve)));
   const origin = `http://127.0.0.1:${server.address().port}`;
   const url = `${origin}/app/#/home`;
-  const browser = await chromium.launch({ executablePath: process.env.SABAII_CHROMIUM_PATH, args: ['--disable-dev-shm-usage'] });
+  const browser = require('./fake-login.cjs').noTour(await chromium.launch({ executablePath: process.env.SABAII_CHROMIUM_PATH, args: ['--disable-dev-shm-usage'] }));
   t.after(() => browser.close());
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'allow' });
   ctx.setDefaultTimeout(TIMEOUT);

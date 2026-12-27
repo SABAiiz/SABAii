@@ -16,7 +16,7 @@ const LINE_MSG = 'การบ้านวันนี้นะทุกคน\n
   const m = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
   check('manifest: รับข้อความ + รูปที่แชร์มา (share_target POST → ./share-in)', m.share_target?.method === 'POST' && m.share_target.action === './share-in' && m.share_target.params?.text === 'text' && m.share_target.params?.files?.[0]?.name === 'image');
 
-  const browser = await chromium.launch();
+  const browser = require('./fake-login.cjs').noTour(await chromium.launch());
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
   await ctx.addInitScript(s => { try { if (!localStorage.getItem('sabaii-auth')) localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); } catch {} }, JSON.stringify(SESSION));
   await ctx.route('https://sabaii.test/**', r => {

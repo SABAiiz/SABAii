@@ -60,7 +60,7 @@ const SEED = [
 
 (async () => {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = require('./fake-login.cjs').noTour(await chromium.launch());
 
   const main = async () => {
     const A = await device(browser), { page } = A;

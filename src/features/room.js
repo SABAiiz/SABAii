@@ -1128,8 +1128,8 @@ function emptyState() {
     h('div.rm-j0pics', { 'aria-hidden': 'true' }, h('span.l', pic('sheet')), h('span.r', pic('math')), h('span.c', pic('chalk'))),
     h('h2', tr`คนเดียวจด`, h('br'), tr`ทั้งห้องได้งาน`),
     rm.err ? h('p.rm-err', rm.err) : '',
-    h('button.btn.rm-j0go', { type: 'button', id: 'rm-join0', onclick: () => joinSheet() }, tr`เข้าห้อง`),
-    h('button.btn.rm-j0new', { type: 'button', id: 'rm-create0', onclick: createSheet }, tr`สร้างห้องใหม่`))];
+    h('div.rm-j0btns', h('button.btn.rm-j0go', { type: 'button', id: 'rm-join0', onclick: () => joinSheet() }, tr`เข้าห้อง`),
+    h('button.btn.rm-j0new', { type: 'button', id: 'rm-create0', onclick: createSheet }, tr`สร้างห้องใหม่`)))]; // rm-j0btns = ทัวร์ส่องสองปุ่มนี้
 }
 
 /* ---------------------------------------------------------------- กล่องต่าง ๆ */

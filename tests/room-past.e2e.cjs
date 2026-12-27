@@ -20,7 +20,7 @@ const room = { id: 'r1', name: 'ม.5/2', code: 'K4M2AX', kind: 'class', theme: 
 const SHOTS = process.argv[2];
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = require('./fake-login.cjs').noTour(await chromium.launch());
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block' });
   await ctx.addInitScript(s => { localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); }, JSON.stringify(SESSION));
   await ctx.route('https://sabaii.test/**', r => {

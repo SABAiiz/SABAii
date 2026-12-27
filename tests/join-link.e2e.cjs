@@ -163,18 +163,18 @@ async function main() {
     const s = await state(page);
     check('ทำแบบสอบถามจนจบ → ไปหน้าห้อง (ไม่ใช่หน้าหลัก) · กล่องเข้าห้องขึ้น · ไม่มีทัวร์ทับ', s.hash === '#/room' && s.code === 'AB12CD' && !s.tour && !s.ask, JSON.stringify(s));
     check('กด "เข้าห้อง" → เข้าห้องจริง (2)', await joinNow(page));
+    await page.evaluate(() => document.querySelectorAll('.modal.show').forEach(m => m.remove()));
+    await page.evaluate(() => { location.hash = '#/home'; }); await wait(1500);
+    check('เข้าห้องเสร็จแล้วกลับหน้าหลัก → ทัวร์สอนใช้เปิดตอนนี้', (await state(page)).tour);
     check('ไม่มีข้อผิดพลาด (2)', !page.errors.length, page.errors.join(' | '));
     await page.context().close(); }
 
-  // 3) ไม่มีลิงก์ชวน: ทำแบบสอบถามจบ → หน้าหลัก · 0.50 ทัวร์ไม่เปิดเอง มีปุ่ม "ดูวิธีใช้" ในข้อความลอย กดแล้วทัวร์เปิด
+  // 3) ไม่มีลิงก์ชวน: ทำแบบสอบถามจบ → หน้าหลัก · 0.99.77 ทัวร์สอนใช้เปิดเอง
   { const page = await context({ signedIn: true, onboarded: false });
     await page.goto(BASE + '#/home'); await wait(1500);
     await finishOnboarding(page);
     const s = await state(page);
-    const btn = await page.locator('#toast.show button', { hasText: 'ดูวิธีใช้' }).count();
-    check('ไม่มีลิงก์ชวน: จบแบบสอบถาม → หน้าหลัก · ไม่เปิดทัวร์ทับ · มีปุ่ม "ดูวิธีใช้"', s.hash === '#/home' && !s.tour && btn === 1, JSON.stringify({ ...s, btn }));
-    if (btn) { await page.locator('#toast.show button', { hasText: 'ดูวิธีใช้' }).click(); await wait(1500); }
-    check('กด "ดูวิธีใช้" → ทัวร์เปิด', (await state(page)).tour);
+    check('ไม่มีลิงก์ชวน: จบแบบสอบถาม → หน้าหลัก · ทัวร์สอนใช้เปิดเอง', s.hash === '#/home' && s.tour, JSON.stringify(s));
     await page.context().close(); }
 
   // 4) เปิดลิงก์ในแอป LINE (เบราว์เซอร์ในแอป — Google ไม่ให้เข้าสู่ระบบ)
