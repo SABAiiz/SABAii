@@ -8,7 +8,7 @@ export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed
   const reads = notes => h('ul.why', notes.map(n => h('li' + (n.tone ? '.' + n.tone : ''), h('span', n.k), h('span', n.t))));
   const stat = x => h('div.r', h('div', h('div.l', x.label), h('div.v.n', fmt(x.value), ' ', h('small', x.unit)), h('div.j' + (x.tone ? '.' + x.tone : '') + (x.soft ? '.dim' : ''), x.judge)), x.extra ? h('div.x.dim', x.extra) : h('span'));
   const page = (name, title, body) => { const d = S.pg[name]; return d ? body(d) : [h('h1', { tabindex: -1 }, title), S.pgErr[name] === 'missing'
-    ? h('div.sheet.empty', { style: 'margin-top:18px' }, h('b', 'หน้านี้ยังไม่พร้อม'), 'ต้องรันไฟล์ 20261226_0034_dev_hub_pages.sql ใน Supabase ก่อน', h('div', { style: 'margin-top:14px' }, btn('ลองอีกครั้ง', refresh)))
+    ? h('div.sheet.empty', { style: 'margin-top:18px' }, h('b', 'หน้านี้ยังไม่พร้อม'), `ต้องรันไฟล์ ${name === 'survey' ? '20261227_0042_study.sql' : '20261226_0034_dev_hub_pages.sql'} ใน Supabase ก่อน`, h('div', { style: 'margin-top:14px' }, btn('ลองอีกครั้ง', refresh)))
     : S.pgErr[name] ? failed(S.pgErr[name], refresh) : bones()]; };
 
   /** แท่งรายวัน · ใส่ตัวเลขเฉพาะวันที่มากสุดกับวันนี้ ที่เหลือชี้ดู · bad = ส่วนที่ไม่สำเร็จ (สีแดง ซ้อนบน) */
@@ -22,7 +22,7 @@ export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed
     }).join('')}`, `viewBox="0 0 ${W} ${y0 + 24}" width="100%" style="display:block" role="img" aria-label="${esc(`${label} ${days.map(x => `${day(x.d)} ${x[key] === null ? 'ไม่มีข้อมูล' : x[key]}`).join(' ')}`)}"`));
   }
   /** รายการที่มีแถบเทียบขนาด: ชื่อ · แถบ · ตัวเลข */
-  const ranks = (rows, max) => h('div.ranks', rows.map(r => h('div.rk', h('div.a', r.name), h('div.b', h('i', { style: `width:${Math.max(1, 100 * r.v / (max || 1))}%` })), h('div.c.n', r.text), r.note && h('div.d.dim', r.note))));
+  const ranks = (rows, max) => h('div.ranks', rows.map(r => h('div.rk', h('div.a', r.name), h('div.b', h('i', { style: `width:${r.v ? Math.max(1, 100 * r.v / (max || 1)) : 0}%` })), h('div.c.n', r.text), r.note && h('div.d.dim', r.note))));
 
   /* ---------- ผู้ใช้ ---------- */
   const F = S.find;
@@ -98,6 +98,26 @@ export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed
         h('section.sheet.lead', h('h2', push.n ? `${fmt(push.n)} เครื่องเปิดรับแจ้งเตือน` : 'ยังไม่มีเครื่องไหนเปิดรับแจ้งเตือน'), h('p.dim', v.push), ranks(push.kinds.map(k => ({ name: R.DEV[k.k] || k.k, v: k.n, text: `${fmt(k.n)} เครื่อง` })), max)))]; });
   }
 
+  /* ---------- ความเห็น (แบบสอบถาม /study/ · hub_study · migration 0042) ---------- */
+  function saveCsv(rows) {
+    const url = URL.createObjectURL(new Blob([R.surveyCsv(rows)], { type: 'text/csv' })), a = h('a', { href: url, download: 'sabaii-survey.csv' });
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function surveyPage() {
+    return page('survey', 'ความเห็น', d => { const g = S.group || (d.rows.length && !R.survey(d.rows, 'app').n ? 'out' : 'app'), v = R.survey(d.rows, g), now = Date.parse(d.now), said = (title, xs) => xs.length > 0 && [h('h2', title), h('div.sheet.pad', h('ul.log.said', xs.map(x => h('li', h('span', x.text), h('span.n', [x.level, when(x.at, now)].filter(Boolean).join(' '))))))];
+      const link = h('p.dim.need.links', 'ลิงก์สำหรับส่งให้คนตอบ ', h('a', { href: '/study/', target: '_blank', rel: 'noopener' }, 'sabaii.app/study'), ' คำตอบชุดเก่าดูที่ ', h('a', { href: '/study/team.html', target: '_blank', rel: 'noopener' }, 'หน้าเดิม'), ' ต้องใช้รหัสทีม');
+      if (!d.rows.length) return [head('ยังไม่มีใครตอบแบบสอบถาม', d.now), h('div.sheet.empty', { style: 'margin-top:18px' }, h('b', 'คำตอบแรกจะขึ้นตรงนี้'), 'ในแอปอยู่ที่ ตั้งค่า หัวข้อ "ช่วยเราหน่อย"'), link];
+      return [head(`มีคนตอบแบบสอบถาม ${fmt(d.total)} คน`, d.now), h('div.tabs', { role: 'group', 'aria-label': 'กลุ่มคนตอบ' }, [['app', 'คนใช้แอป'], ['out', 'คนที่ยังไม่ใช้']].map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(k === g), onclick: () => { S.group = k; draw(); } }, `${l} ${fmt(R.survey(d.rows, k).n)}`))),
+        !v.n ? h('div.sheet.empty', h('b', 'กลุ่มนี้ยังไม่มีคนตอบ')) : [h('section.sheet.lead', h('h2', v.title), v.notes.length > 0 && reads(v.notes)),
+          v.shots.length > 0 && [h('h2', g === 'app' ? 'ชอบหน้าไหน' : 'อยากใช้หน้าไหน'), h('div.sheet.shots', v.shots.map(s => h('div.sf', h('img', { src: `../study/shots/${s.id}.webp`, alt: '', loading: 'lazy', width: 624, height: 1350 }),
+            h('div', h('b', s.name), s.n > 0 && h('div.fb', { role: 'img', 'aria-label': s.parts.map(x => `${x.name} ${x.p}%`).join(' ') }, s.parts.filter(x => x.v).map(x => h('i.' + x.k, { style: `flex-grow:${x.v}` }))),
+              h('div.fl', s.parts.map(x => h('span.' + x.k, x.name + ' ', h('b.n', `${x.p}%`)))), h('div.dim', `${fmt(s.n)} คนตอบ${s.skip ? ` อีก ${fmt(s.skip)} คนไม่เคยใช้` : ''}${s.why ? ` ${g === 'app' ? 'ไม่ชอบ' : 'ไม่อยากใช้'}เพราะ ${s.why}` : ''}`)))))],
+          h('div.qs', v.charts.map(c => h('section.sheet.lead', h('h3', c.q), h('p.dim', `${fmt(c.n)} คนตอบ${c.many ? ' เลือกได้หลายข้อ' : ''}`), ranks(c.rows, c.n)))),
+          said('อยากให้ทำอะไร', v.wish), said('ให้ทักไปคุยต่อได้', v.contact),
+          h('div.do.csv', btn('ดาวน์โหลด CSV ทั้งหมด', () => saveCsv(d.rows)))],
+        d.total > d.rows.length && h('p.dim.need', `แสดง ${fmt(d.rows.length)} ชุดล่าสุด`), link]; });
+  }
+
   /* ---------- ระบบ ---------- */
   const ST = { ok: ['ปกติ', ''], wait: ['รอรอบแรก', ''], off: ['ถูกปิดอยู่', 't-new'], late: ['ไม่ทำงาน', 't-new'], bad: ['รอบล่าสุดล้มเหลว', 't-new'] };
   const meter = q => h('div.mt' + (q.tone ? '.' + q.tone : ''), h('div.a', h('b', q.label), h('span.n', q.p === null ? q.text : q.used)), q.p !== null && [h('div.b', { role: 'img', 'aria-label': `${q.label} ใช้ไป ${Math.round(q.p)}%` }, h('i', { style: `width:${Math.max(.6, Math.min(100, q.p))}%` })),
@@ -114,5 +134,5 @@ export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed
         h('h2', 'ส่งแจ้งเตือน'), h('section.sheet.lead', !s.push ? h('p.dim', 'อ่านผลการส่งไม่ได้') : !ps.now ? h('p.dim', 'ยังไม่ได้เก็บข้อมูล เริ่มนับหลังตัวส่งทำงานรอบถัดไป') : [h('h2', ps.p === null ? '7 วันนี้ยังไม่มีแจ้งเตือนที่ต้องส่ง' : `7 วันนี้ส่งสำเร็จ ${ps.p}%`), h('p.dim', `สำเร็จ ${fmt(ps.now.sent)} ครั้ง ไม่สำเร็จ ${fmt(ps.now.failed)} ครั้ง${ps.now.gone ? ` ตัดเครื่องที่เลิกรับแล้วออก ${fmt(ps.now.gone)} เครื่อง` : ''} ${R.change(ps.now.sent, ps.prev?.sent ?? null).text}`),
           h('div.split', columns(s.push, { label: 'จำนวนที่ส่งต่อวัน 14 วันล่าสุด', unit: 'สำเร็จ', key: 'sent', bad: 'failed', extra: x => (x.failed ? ` ไม่สำเร็จ ${x.failed}` : '') }), h('div', h('div.legend', h('span', h('i'), 'สำเร็จ'), h('span', h('i.r'), 'ไม่สำเร็จ')), h('ul.why', s.fails.length ? s.fails.map(f => li(`${fmt(f.n)} ครั้ง`, R.whyText(f.why))) : li('ไม่สำเร็จ', 'ไม่มีเลยใน 7 วันนี้'), ps.now.bad > 0 && li(`${fmt(ps.now.bad)} รอบ`, `ตัวส่งไม่ตอบหรือตอบผิดพลาด จาก ${fmt(ps.now.bad + ps.now.rounds)} รอบ`))))])]; });
   }
-  return { peoplePage, personPage, usagePage, systemPage, loadPerson };
+  return { peoplePage, personPage, usagePage, surveyPage, systemPage, loadPerson };
 }

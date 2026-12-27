@@ -1,11 +1,12 @@
 // ภาพทุกใบของหน้าแนะนำที่มาจากแอป: ถ่ายจากแอปรุ่นปัจจุบัน แล้วเขียนทับที่ใช้อยู่
 //   node scripts/landing-shots.cjs [ชื่อภาพ,...]  → src/landing/shots/*.webp + work-photos/biology-sheet.webp + share-card.jpg
+//   SHOTS_OUT=study/shots node scripts/landing-shots.cjs home,listen,timer,library,notebook,room = ภาพของแบบสอบถาม /study/
 // แอปเปลี่ยนหน้าตาเมื่อไหร่ รันไฟล์นี้ซ้ำ แล้วดูข้อความใน landing.html ว่ายังตรงกับแอป
 // บัญชีปลอม + Supabase ปลอม (tests/fake-login.cjs) · ข้อมูลตัวอย่างทั้งหมด ไม่แตะข้อมูลจริง
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const { SESSION } = require('../tests/fake-login.cjs');
-const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'src/landing/shots'), PHOTOS = path.join(ROOT, 'src/landing/work-photos');
+const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, process.env.SHOTS_OUT || 'src/landing/shots'), PHOTOS = path.join(ROOT, 'src/landing/work-photos');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const ONLY = process.argv[2]?.split(',') || null, want = (...n) => !ONLY || n.some(x => ONLY.includes(x));
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -105,6 +106,7 @@ const CSS = `*{margin:0;box-sizing:border-box}body{font-family:Anuphan;color:#12
 
   const page = await ctx.newPage(); page.on('pageerror', e => { console.error('pageerror', e.message); process.exitCode = 1; });
   await page.goto('https://sabaii.test/#/home'); await page.waitForFunction(() => window.__sabaii?.state); await wait(800);
+  await page.evaluate(() => window.__sabaii.setPref('toured', true));
   if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(500); }
   await page.evaluate(async ([tasks, days]) => {
     const st = window.__sabaii; await st.setPref('display_name', 'มินนี่');
@@ -117,6 +119,7 @@ const CSS = `*{margin:0;box-sizing:border-box}body{font-family:Anuphan;color:#12
   }, [TASKS, TASKS.map(t => ymd(t.due))]);
   await wait(600);
 
+  if (await page.locator('#tour').count()) { await page.locator('#tour').getByRole('button', { name: 'ข้าม' }).first().click(); await wait(700); }
   const shot = async name => { if (!want(name)) return; await page.evaluate(() => { document.querySelector('#toast')?.classList.remove('show'); document.activeElement?.blur(); }); await wait(500); await save(path.join(OUT, name + '.webp'), await page.screenshot(), 624, 1350); };
   const go = async (hash, sel) => { await page.evaluate(h => { location.hash = h; }, hash); if (sel) await page.waitForSelector(sel, { timeout: 8000 }); await wait(1300); };
   const theme = async v => { await page.evaluate(v => window.sabaiiTheme.apply(v), v); await wait(900); };

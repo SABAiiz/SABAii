@@ -37,7 +37,8 @@ test('security definer functions pin search_path', () => {
 // log_client_error: the app may crash before sign-in · app_notice_get: the announcement banner (hub, 0026)
 const ANON_OK = new Set(['public.log_client_error', 'public.app_notice_get',
   // วิดเจ็ตหน้าจอ (0029_widget) ไม่มีบัญชีล็อกอิน → ยืนยันด้วยกุญแจสุ่ม 64 ตัวที่เก็บแบบแฮช (ตรวจในเทสต์ถัดไป)
-  'public.widget_feed', 'public.widget_done', 'public.widget_add']);
+  'public.widget_feed', 'public.widget_done', 'public.widget_add',
+  'public.study_send']); // แบบสอบถาม /study/ ตอบได้โดยไม่มีบัญชี · จำกัดความถี่ในฟังก์ชัน (0042)
 test('signed-out visitors can call only the functions meant for them', () => {
   assert.deepEqual(pub.filter(f => canExec(f, 'anon') && !ANON_OK.has(f.name)).map(f => f.key), []);
 });
