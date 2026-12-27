@@ -13,6 +13,7 @@ import { notesPanel, subjectBook } from './sketch.js';
 import { withAds, adList } from './ads.js';
 import { hubRooms, hubLogo, hubPhoto, addRoomSheet } from './room.js';
 import { withPhoto } from './avatar.js';
+import { taskCover, coverGone, coverSheet, isLong, briefOf } from './brief.js';
 import { classroomDoor, classroomSource, goClassroom } from './classroom.js';
 let kpJust = ''; // งานที่เพิ่งกดส่งในหน้างาน → ปุ่มที่วาดใหม่ "เด้ง" ต่ออีกจังหวะ
 
@@ -121,17 +122,17 @@ const previewOf = (x, notes) => {
 };
 function pinCard(x, t, first) {
   const s = subj(x.subject_id), ch = dueChip(x, t), done = x.status === 'done';
-  const notes = notesOf(x.id), img = notes.find(n => n.kind === 'image' && n.blob);
+  const notes = notesOf(x.id), img = taskCover(x);
   const sname = nameOf(s) || tr`ไม่ระบุวิชา`;
   const chip = h('span.kl-chip.tn-' + ch.tone, ch.tone === 'done' ? [h('span', { html: ic('check') }), ch.text] : ch.text);
   let media;
   if (img) {
-    const im = h('img', { src: urlOf(img, true), alt: '', decoding: 'async', loading: first ? 'eager' : 'lazy' });
+    const im = h('img', { src: img.src, alt: '', referrerpolicy: 'no-referrer', decoding: 'async', loading: first ? 'eager' : 'lazy' });
     media = h('span.kl-media.m-ph', { style: { aspectRatio: String(1 / (aspect.get(img.id) || 1.4)) } }, im, chip);
     im.onload = () => { im.classList.add('in'); const r = im.naturalHeight / im.naturalWidth; if (r && Math.abs((aspect.get(img.id) || 0) - r) > .02) { aspect.set(img.id, Math.min(1.75, Math.max(1.2, r))); media.style.aspectRatio = String(1 / aspect.get(img.id)); relayout(); } };
     if (im.complete) im.classList.add('in');
-    im.onerror = () => { const full = urlOf(img); if (full && !im.src.endsWith(full)) im.src = full; }; // 0.80.2 รูปย่อเปิดไม่ได้ = ใช้รูปเต็ม
-    media.dataset.note = img.id;
+    im.onerror = () => { if (img.file) return coverGone(img); const full = img.full; if (full && !im.src.endsWith(full)) im.src = full; }; // 0.80.2 รูปย่อเปิดไม่ได้ = ใช้รูปเต็ม
+    if (img.note) media.dataset.note = img.id;
   } else {
     const pv = previewOf(x, notes), tl = Math.min(3, Math.ceil(x.title.length / 13));
     // 0.58 การ์ดทรงตั้งแบบพิน Pinterest (เจ้าของ: "การ์ดเราก็เท่าเดิม อยากได้แบบเขาเลย") · สูงต่างกันตามงาน ไม่เตี้ยแบนอีก
@@ -377,11 +378,11 @@ function hubTop(all) {
   const mine = last(x => !x.gc), given = last(x => x.gc);
   const rows = [];
   const cell = x => {
-    const img = notesOf(x.id).find(n => n.kind === 'image' && n.blob), open = () => openTask(x.id);
+    const img = taskCover(x), open = () => openTask(x.id);
     const note = [x.description, ...notesOf(x.id).filter(n => n.kind === 'text').map(n => n.text)].map(v => String(v || '').trim()).filter(Boolean).join('\n');
     // 0.88 การ์ดข้อความ = ชื่อ + เนื้อโน้ต (เดิมเห็นแค่ชื่อ) · ยังไม่มีโน้ต = แตะแล้วเขียนได้เลย
     const text = () => h('button.hb-cell.t' + (note ? '.nt' : '.wr') + (titleFs(x.title) === 's' ? '.sm' : ''), { type: 'button', onclick: note || img ? open : () => openNoteEditor(x.id), 'aria-label': note ? `${x.title} · ${note.slice(0, 80)}` : tr`เขียนโน้ต ${x.title}` }, h('span', x.title), note ? h('p', note) : h('em', { html: ic('edit') + (notesOf(x.id).some(n => n.kind === 'page') ? tr`ดูลายมือ` : trc('card', 'เขียนโน้ต')) }));
-    return img ? cellPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': x.title }), [urlOf(img, true), urlOf(img)], text) : text();
+    return img ? cellPhoto(h('button.hb-cell', { type: 'button', onclick: open, 'aria-label': x.title }), [img.src, img.full], text) : text();
   };
   if (mine.length >= 2) rows.push({ at: stamp(mine[0]), kick: tr`ที่ฉันจด`, name: tr`ล่าสุด`, more: toBoard, cells: mine.map(cell) });
   if (given.length >= 2) rows.push({ at: stamp(given[0]), kick: tr`จาก Classroom`, name: tr`ครูเพิ่งสั่ง`, more: goClassroom, cells: given.map(cell) });
@@ -489,21 +490,24 @@ export function taskView(root, id) {
   if (!x) return put(root, wrap(h('div.kp-top', back), h('div.kl-none', h('b', tr`ไม่เจองานนี้`), h('small', tr`อาจถูกลบไปแล้ว`))));
   const t = today(), s = subj(x.subject_id), c = s.color || '#69778F', ch = dueChip(x, t), done = x.status === 'done';
   const notes = notesOf(x.id), photos = notes.filter(n => n.kind === 'image' && n.blob), texts = notes.filter(n => n.kind === 'text' && n.text?.trim()).map(n => n.text.trim());
-  if (x.description?.trim()) texts.unshift(x.description.trim());
+  const long = isLong(x), cv = taskCover(x);
+  if (!long && x.description?.trim()) texts.unshift(x.description.trim());
+  const shots = x.cover === 'none' ? [] : [...(cv ? [cv] : []), ...photos.filter(p => p.id !== cv?.id).map(p => ({ id: p.id, note: p, full: urlOf(p) }))]; // ปกมาก่อน แล้วรูปที่เหลือ
+  const swap = h('button.kp-cover', { id: 'kp-cover', type: 'button', onclick: () => coverSheet(x.id) }, h('span', { html: ic('img') }), tr`เปลี่ยนปก`);
 
   let hero;
-  if (photos.length) {
-    const count = photos.length > 1 ? h('span.kp-count', `1/${photos.length}`) : '';
-    const row = h('div.kp-photos', photos.map((p, i) => h('button.kp-ph', { type: 'button', 'aria-label': tr`ดูรูปที่ ${i + 1} เต็มจอ`, onclick: () => viewPhoto(urlOf(p)) },
-      h('img', { src: urlOf(p), alt: '', decoding: 'async', style: { aspectRatio: String(1 / (aspect.get(p.id) || 1.25)) }, onload: e => { const im = e.target; im.style.aspectRatio = `${im.naturalWidth} / ${im.naturalHeight}`; } }))));
-    if (count) row.addEventListener('scroll', () => { count.textContent = `${Math.round(row.scrollLeft / row.clientWidth) + 1}/${photos.length}`; }, { passive: true });
-    hero = h('div.kp-hero', row, count);
+  if (shots.length) {
+    const count = shots.length > 1 ? h('span.kp-count', `1/${shots.length}`) : '';
+    const row = h('div.kp-photos', shots.map((p, i) => h('button.kp-ph', { type: 'button', 'aria-label': tr`ดูรูปที่ ${i + 1} เต็มจอ`, onclick: () => viewPhoto(p.full) },
+      h('img', { src: p.full, alt: '', referrerpolicy: 'no-referrer', onerror: () => coverGone(p), decoding: 'async', style: { aspectRatio: String(1 / (aspect.get(p.id) || 1.25)) }, onload: e => { const im = e.target; im.style.aspectRatio = `${im.naturalWidth} / ${im.naturalHeight}`; } }))));
+    if (count) row.addEventListener('scroll', () => { count.textContent = `${Math.round(row.scrollLeft / row.clientWidth) + 1}/${shots.length}`; }, { passive: true });
+    hero = h('div.kp-hero', row, count, swap);
   } else {
     const n = examLeft(x, t), fs = titleFs(x.title);
-    hero = h('div.kp-hero', h('span.kl-media.m-note.kp-note',
+    hero = h('div.kp-hero', h('span.kl-media.m-note.kp-note' + (long ? '.brief' : ''),
       n >= 0 ? h('span.kp-cd', n === 0 ? tr`สอบวันนี้` : tr`อีก ${n} วันสอบ`) : '',
       h('span.kl-ntitle.fs-' + fs, x.title),
-      texts.length ? h('span.kp-ntext', texts.join('\n')) : ''));
+      !long && texts.length ? h('span.kp-ntext', texts.join('\n')) : ''), swap);
   }
 
   const d = x.due_date ? fromYMD(x.due_date) : null;
@@ -523,10 +527,12 @@ export function taskView(root, id) {
     hero,
     h('section.kp-info',
       h('div.kp-meta', h('span.kp-due.tn-' + ch.tone, ch.text), h('span.kp-subj', { style: { '--c': c } }, h('i', { html: subjIcon(s) }), nameOf(s) || tr`ไม่ระบุวิชา`)),
-      h('h1.kp-title' + (photos.length ? '' : '.sr'), x.title), // งานไม่มีรูป: ชื่อตัวโตอยู่บนการ์ดแล้ว ไม่พิมพ์ซ้ำ (ยังอ่านได้ด้วยโปรแกรมอ่านจอ)
+      h('h1.kp-title' + (shots.length ? '' : '.sr'), x.title), // งานไม่มีรูป: ชื่อตัวโตอยู่บนการ์ดแล้ว ไม่พิมพ์ซ้ำ (ยังอ่านได้ด้วยโปรแกรมอ่านจอ)
       h('ul.kp-facts', facts.map(([icn, txt]) => h('li', h('span', { html: ic(icn) }), txt))),
+      long ? h('div.br', briefOf(x)) : '',
       classroomSource(x),
-      photos.length && texts.length ? h('div.kp-notes', texts.map(tx => h('p', tx))) : '',
+      !shots.length && photos.length ? h('div.kp-mine', { 'aria-label': tr`รูปของฉัน` }, photos.map((p, i) => h('button', { type: 'button', 'aria-label': tr`ดูรูปที่ ${i + 1} เต็มจอ`, onclick: () => viewPhoto(urlOf(p)) }, h('img', { src: urlOf(p, true), alt: '', decoding: 'async' })))) : '',
+      (shots.length || long) && texts.length ? h('div.kp-notes', texts.map(tx => h('p', tx))) : '',
       h('div.kp-acts',
         h('button.kp-done' + (done ? '.is-on' : '') + (kpJust === x.id ? '.just' : ''), { type: 'button', onclick: async e => {
           const btn = e.currentTarget; if (btn.classList.contains('doing')) return;

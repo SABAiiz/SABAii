@@ -7501,11 +7501,7 @@ html[data-size="tablet"] #page:has(> .gc-page) { padding-left: 0; padding-right:
 .gc-src-h { display: flex; align-items: center; gap: 12px; padding: 12px; color: var(--kl-ink); text-decoration: none; }
 .gc-src-h .gc-dic { width: 44px; height: 44px; border-radius: 13px; } .gc-src-h .gc-dic svg { width: 24px; height: 24px; }
 .gc-pill { padding: 7px 14px; border-radius: 17px; background: #E3F6EB; color: #0B7A3F; font: 700 14px/20px var(--disp); flex: none; }
-.gc-src ul { list-style: none; margin: 0; padding: 0; } .gc-src li { border-top: 1px solid #EEF1F7; }
-.gc-src li > * { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 14px 6px 12px; color: var(--kl-ink); text-decoration: none; }
-.gc-src li span { width: 44px; display: grid; place-items: center; flex: none; color: #0B7A3F; } .gc-src li span svg { width: 20px; height: 20px; } .gc-src li i { display: grid; color: #A9B4CA; } .gc-src li i svg { width: 16px; height: 16px; }
-.gc-src li b { flex: 1; min-width: 0; font: 600 15px/1.35 var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gc-src-h:active, .gc-src li a:active { background: #F6F8FC; }
+.gc-src-h:active { background: #F6F8FC; }
 @media (prefers-reduced-motion: reduce) { .gc-slip, .gc-now.spin svg { animation: none; } .gc-in { transition: none; } }
 
 /* ── 0.61 ยกระดับทั้งแอป (เจ้าของ: "ยกระดับทุกหน้า") · ไม่เปลี่ยนโครง ไม่ปรับสีรูป ── */
@@ -8490,3 +8486,24 @@ html[lang="en"] .ch-pic.bad::after { content: "Can't open photo"; }
 .tr-own .tr-st { margin-top: 8px; min-height: 0; } .tr-own .tr-st:not(.bad) { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 .tr-own .tr-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .tr-own .tr-ex button { flex: 1 1 auto; height: 44px; padding: 0 8px; border-radius: 14px; background: #fff; font-size: 14px; white-space: nowrap; }
 html[lang="en"] .tr-kinds { grid-auto-columns: auto; } html[lang="en"] .tr-kinds .qchip { padding: 0 6px; font-size: 14px; }
+
+/* ── 0.99.80 รายละเอียดงานแบบ Classroom + ปกงาน (src/features/brief.js) ── */
+.br { display: grid; gap: 22px; margin-top: 20px; color: var(--kl-ink, #0B1B4D); } .br:empty { display: none; } .fmore .br { margin: 4px 4px 8px; color: var(--n-paper-ink); }
+.br h2 { margin: 0 0 8px; font: 700 17px/1.4 var(--disp); color: inherit; }
+.br-tx { margin: 0; font: 400 16px/1.65 var(--disp); color: inherit; white-space: pre-line; overflow-wrap: anywhere; } .br-tx.cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
+.br-tx a { color: #0B5CD6; text-decoration: underline; text-underline-offset: 3px; }
+.br-more { min-height: 44px; padding: 0 8px; margin: 2px 0 -10px -8px; font: 700 15px var(--disp); color: #0B5CD6; } .br-more[hidden] { display: none; }
+.br-files ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } .br-files ul.one { grid-template-columns: 1fr; }
+.br-files li > * { display: block; height: 100%; border-radius: 18px; overflow: hidden; background: #fff; color: inherit; text-decoration: none; box-shadow: inset 0 0 0 1.5px #E3E6F0; transition: scale .15s; } .br-files li > a:active { scale: .98; }
+.br-th { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 18px 18px 0 0; background: color-mix(in srgb, var(--c) 13%, #fff); } .one .br-th { aspect-ratio: auto; height: 92px; } .one .br-th.in { aspect-ratio: 16 / 9; height: auto; }
+.br-th img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; opacity: 0; transition: opacity .2s; } .br-th.in img { opacity: 1; }
+.br-ic { display: grid; color: var(--c); } .br-ic svg { width: 34px; height: 34px; }
+.br-n { display: block; padding: 10px 12px 12px; } .br-n b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 600 15px/1.4 var(--disp); overflow-wrap: anywhere; } .br-n small { display: block; margin-top: 2px; font: 500 13.5px var(--disp); color: #5B6B8C; }
+#page .kl-wrap.kp .kp-note.brief { min-height: 232px; padding-bottom: 72px; }
+.kp-cover { position: absolute; left: 12px; bottom: 12px; min-height: 40px; padding: 0 14px 0 11px; border-radius: 20px; display: inline-flex; align-items: center; gap: 7px; background: rgba(255,255,255,.94); color: var(--kl-ink); font: 700 14px var(--disp); box-shadow: 0 2px 10px -2px rgba(11,27,77,.3); } .kp-cover::before { content: ""; position: absolute; inset: -3px; } .kp-cover span { display: grid; } .kp-cover svg { width: 18px; height: 18px; }
+.kp-note:not(.brief) + .kp-cover { left: auto; right: 12px; }
+.kp-mine { display: flex; gap: 8px; margin-top: 14px; overflow-x: auto; scrollbar-width: none; } .kp-mine button { flex: none; width: 92px; height: 92px; border-radius: 16px; overflow: hidden; } .kp-mine img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cv-grid { padding: 5px; margin: 0 -5px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .cv-opt { position: relative; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; background: #F4F6FA; box-shadow: inset 0 0 0 1.5px #E3E6F0; } .cv-opt img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.cv-opt[aria-checked="true"] { outline: 3px solid #0A6CF1; outline-offset: 2px; } .cv-ck { position: absolute; right: 7px; bottom: 7px; width: 26px; height: 26px; border-radius: 50%; display: none; place-items: center; background: #0A6CF1; color: #fff; } .cv-opt[aria-checked="true"] .cv-ck { display: grid; } .cv-ck svg { width: 15px; height: 15px; stroke-width: 3; }
+.cv-card { display: grid; align-content: center; height: 100%; padding: 12px; box-sizing: border-box; font: 700 15px/1.35 var(--disp); color: var(--text); text-align: left; overflow: hidden; overflow-wrap: anywhere; }
+.cv-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; } .cv-acts .btn { display: flex; align-items: center; justify-content: center; gap: 8px; } .cv-acts span { display: grid; } .cv-acts svg { width: 19px; height: 19px; }

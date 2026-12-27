@@ -3089,11 +3089,7 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .gc-src { background: #1C1F24; box-shadow: var(--card-shadow-s); }
 .gc-src-h { color: var(--kl-ink-f); text-decoration: none; }
 .gc-pill { background: #292D32; color: #6DCA8A; }
-.gc-src li { border-top: 1px solid #2D3136; }
-.gc-src li > * { color: var(--kl-ink-f); text-decoration: none; }
-.gc-src li span { color: #6DCA8A; }
-.gc-src li i { color: #8B8C8E; }
-.gc-src-h:active, .gc-src li a:active { background: #292D32; }
+.gc-src-h:active { background: #292D32; }
 #page:has(.kl-wrap.kp) { background: #0D1015; }
 #page .kl-wrap.kp .kp-note { background: #1C1F24; }
 .kl-wrap.kp .kp-note .kl-ntitle { color: #EBEDEF; }
@@ -3578,6 +3574,21 @@ body.note-mode.focus-on.nv-ink #sheet.detail.hero .grab i { background: rgba(0,0
 .tr-own .tr-type .field { background: #1C1F24; }
 .tr-own .tr-mic.on { box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue-s) 20%, transparent); }
 .tr-own .tr-ex button { background: #1C1F24; }
+.br { color: var(--kl-ink-f, #E8EAEC); }
+.fmore .br { color: var(--n-paper-ink-f); }
+.br h2 { color: inherit; }
+.br-tx { color: inherit; }
+.br-tx a { color: #86B3FE; text-decoration: underline; }
+.br-more { color: #86B3FE; }
+.br-files li > * { background: #1C1F24; color: inherit; text-decoration: none; box-shadow: inset 0 0 0 1.5px #2D3136; }
+.br-th { background: color-mix(in srgb, var(--c) 13%, #1C1F24); }
+.br-ic { color: color-mix(in oklab, var(--c) 58%, #FFFFFF); }
+.br-n small { color: #ADAFB1; }
+.kp-cover { background: rgba(28,31,36,0.94); color: var(--kl-ink-f); box-shadow: 0 2px 10px -2px rgba(0,0,0,0.27); }
+.cv-opt { background: #292D32; box-shadow: inset 0 0 0 1.5px #2D3136; }
+.cv-opt[aria-checked="true"] { outline: 3px solid #0A6CF1; }
+.cv-ck { background: #0A6CF1; color: #fff; }
+.cv-card { color: var(--text-f); }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
