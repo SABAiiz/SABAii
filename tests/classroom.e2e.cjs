@@ -131,10 +131,11 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     await page.evaluate(was => { const s = globalThis.__sabaii, t = s.state.tasks.find(x => x.id === 't_gc12_80'); return s.patchTask(t.id, { gc: { ...t.gc, ok: false, was } }); }, ymd(1)); await page.waitForSelector('.gc-due s'); await shot('5-moved');
     check(tag('ครูเลื่อนวันส่ง: กลับมาให้ดูอีกครั้ง เห็นวันเดิมขีดฆ่า'), (await n('.gc-due s')) === 1 && /ครูเลื่อนวันส่ง 1 งาน/.test(await page.textContent('.gc-page h1')) && !(await n('.gc-no')));
     await page.click('.gc-yes'); await page.waitForFunction(() => !document.querySelector('.gc-in')); check(tag('รับทราบ: ล้างวันเดิม'), (await gc('t_gc12_80')).was === null);
-    check(tag('ห้องเรียน: ปกติย่อเหลือก้อนเดียว'), !(await n('.rooms li')) && /เปิด 4 จาก 4/.test(await page.textContent('#gc-rooms'))); await page.click('#gc-rooms');
-    await page.click('.rooms li:nth-child(3) .rm-sw'); await page.waitForFunction(() => document.querySelector('.rooms li:nth-child(3) .rm-sw').getAttribute('aria-checked') === 'false' && /ลบงานเดิม 1/.test(document.querySelector('#toast')?.textContent)); await shot('5-rooms');
+    check(tag('ห้องเรียน: เป็นแถวเดียว'), !(await n('.rooms li')) && /เปิด 4 จาก 4/.test(await page.textContent('#gc-rooms'))); await page.click('#gc-rooms'); await wait(500);
+    await page.click('.each li:nth-child(3) .rm-sw'); await page.waitForFunction(() => document.querySelector('.each li:nth-child(3) .rm-sw').getAttribute('aria-checked') === 'false' && /ลบงานเดิม 1/.test(document.querySelector('#toast')?.textContent)); await shot('5-rooms');
     check(tag('ปิดห้องเรียน: เซิร์ฟเวอร์รู้'), skips.length === 1 && skips[0].p_course === '13' && skips[0].p_skip === true);
     await page.click('#toast button'); await wait(500); check(tag('ลบงานเดิมของห้องที่ปิดได้'), (await gc('t_gc13_81')).gone && !(await gc('t_gc11_77')).gone);
+    await page.locator('.modal .mhead button').last().click(); await page.waitForFunction(() => !document.querySelector('.modal') && !document.querySelector('#toast.show'));
     await page.click('#gc-now'); await page.waitForFunction(() => /ไม่มีงานใหม่/.test(document.querySelector('#toast')?.textContent)); check(tag('ดึงงานตอนนี้'), true);
 
     await page.goto(BASE + '#/me/set'); await wait(700);
@@ -157,25 +158,27 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     let k = 0; const lots = Object.entries(per).flatMap(([c, m]) => Array.from({ length: m }, (_, i) => { const course = NAMES[c - 100], d = ymd(++k % 9 + 1); return { ...task, id: `t_gc${c}_${i}`, title: `งานที่ ${i + 1} ${course}`, due_date: d, due_time: null, gc: { ...task.gc, course, t: `งานที่ ${i + 1} ${course}`, d, h: null, files: [] } }; }));
     feed = [...tasks.map(t => [t, true]), ...lots.map(t => [t, false])].map(([t, deleted], i) => ({ kind: 'task', id: t.id, data: { ...t, updated_at: new Date(Date.now() + 6e4).toISOString() }, deleted, updated_at: now, seq: 900 + i }));
     await fresh('#/classroom'); await page.waitForSelector('#gc-more-new'); await wait(700); await shot('9-new');
-    const names = () => page.$$eval('.rooms li b', b => b.map(x => x.textContent));
+    const names = () => page.$$eval('.each li b', b => b.map(x => x.textContent));
     check(tag('งานเยอะ: งานใหม่โชว์ 5 ใบ กดดูที่เหลือได้'), (await n('.gc-in')) === 5 && /อีก 18 งาน/.test(await page.textContent('#gc-more-new')));
-    check(tag('ห้องเยอะ: ย่อเหลือก้อนเดียว บอกว่าเปิดกี่ห้อง'), !(await names()).length && /เปิด 12 จาก 14/.test(await page.textContent('#gc-rooms')));
+    check(tag('ห้องเยอะ: แถวเดียว บอกว่าเปิดกี่ห้อง'), !(await names()).length && /เปิด 12 จาก 14/.test(await page.textContent('#gc-rooms')));
     await page.locator('.gc-yes').first().click(); await wait(600); check(tag('งานเยอะ: เก็บไปใบหนึ่ง ใบถัดไปขึ้นมาแทน'), (await n('.gc-in')) === 5 && /อีก 17 งาน/.test(await page.textContent('#gc-more-new')));
     await page.click('#gc-more-new'); check(tag('งานเยอะ: กดดูหมด'), (await n('.gc-in')) === 22); await page.click('#gc-more-new');
     await page.click('#gc-all'); await page.waitForFunction(() => !document.querySelector('.gc-in')); await wait(700); await shot('9-kept');
     check(tag('งานเยอะ: เก็บทั้งหมด = ครบทุกใบ รวมที่ยังไม่ได้โชว์ · ยังไม่ส่งโชว์ 5'), (await n('.gc-list:not(.rooms):not(.info) li')) === 5 && /อีก 18 งาน/.test(await page.textContent('#gc-more-todo')) && await page.evaluate(() => globalThis.__sabaii.state.tasks.filter(t => /^t_gc1\d\d_/.test(t.id) && t.gc.ok).length === 23));
     await page.click('#gc-rooms'); await wait(300);
-    check(tag('ห้องเยอะ: กดดูหมดแล้วแยก มีงาน / ยังไม่มีงาน / ปิดไว้'), (await names()).length === 14 && (await page.$$eval('.gc-sub', e => e.map(x => x.textContent).join())) === 'มีงาน,ยังไม่มีงาน,ปิดไว้' && (await n('ul.rooms')) === 3);
-    await wait(SHOTS ? 3500 : 0); await page.evaluate(() => { const p = document.querySelector('#page'); p.scrollTop += document.querySelector('.gc-sub').getBoundingClientRect().top - 90; }); await shot('9-rooms');
-    const was = await names(); await page.locator('.rooms li', { hasText: NAMES[9] }).locator('.rm-sw').click(); await wait(500);
-    check(tag('ห้องเยอะ: กดปิดแล้วแถวไม่กระโดด'), (await names()).slice(0, 5).join() === [1, 3, 4, 9, 13].map(i => NAMES[i]).join() && JSON.stringify(await names()) === JSON.stringify(was) && skips.at(-1).p_course === '109' && (await page.locator('.rooms li', { hasText: NAMES[9] }).locator('.rm-sw').getAttribute('aria-checked')) === 'false');
+    check(tag('ห้องเยอะ: กดดูหมดแล้วแยก มีงาน / ยังไม่มีงาน / ปิดไว้'), (await names()).length === 14 && (await page.$$eval('.gc-sub', e => e.map(x => x.textContent).join())) === 'มีงาน,ยังไม่มีงาน,ปิดไว้' && (await n('ul.each')) === 3);
+    await wait(SHOTS ? 3500 : 0); await shot('9-rooms');
+    const was = await names(); await page.locator('.each li', { hasText: NAMES[9] }).locator('.rm-sw').click(); await wait(500);
+    check(tag('ห้องเยอะ: กดปิดแล้วแถวไม่กระโดด'), (await names()).slice(0, 5).join() === [1, 3, 4, 9, 13].map(i => NAMES[i]).join() && JSON.stringify(await names()) === JSON.stringify(was) && skips.at(-1).p_course === '109' && (await page.locator('.each li', { hasText: NAMES[9] }).locator('.rm-sw').getAttribute('aria-checked')) === 'false');
     check(tag('ห้องเยอะ: ไม่ล้นข้าง'), await page.evaluate(() => { const p = document.querySelector('#page'); return p.scrollWidth <= p.clientWidth; }));
-    if (SHOTS) { await page.evaluate(() => { document.querySelector('#gc-rooms').scrollIntoView({ block: 'end' }); document.querySelector('#page').scrollTop += 110; }); await wait(4500); await shot('9-off'); }
-    await page.click('#gc-rooms'); check(tag('ห้องเยอะ: ย่อกลับได้'), !(await names()).length);
-    const before = [...link.skip].sort().join(); await page.click('#gc-all-off'); await page.waitForFunction(() => /ปิดทุกห้องแล้ว/.test(document.querySelector('#toast')?.textContent));
-    check(tag('ปิดทั้งหมด: ทุกห้องปิดที่เซิร์ฟเวอร์'), link.skip.length === 14 && /เปิด 0 จาก 14/.test(await page.textContent('#gc-rooms')) && await page.isDisabled('#gc-all-off'));
-    await page.click('#toast button'); await page.waitForFunction(() => /เปิด 11 จาก 14/.test(document.querySelector('#gc-rooms').textContent)); check(tag('เลิกทำ: กลับเป็นชุดเดิม ห้องที่ปิดไว้ก่อนยังปิด'), [...link.skip].sort().join() === before);
-    await page.click('#gc-all-on'); await page.waitForFunction(() => /เปิด 14 จาก 14/.test(document.querySelector('#gc-rooms').textContent)); check(tag('เปิดทั้งหมด'), !link.skip.length);
+    if (SHOTS) { await page.evaluate(() => { document.querySelector('.modal .mbody').scrollTop = 9999; }); await wait(4500); await shot('9-off'); }
+    const every = page.locator('.every .rm-sw'), offs = () => page.locator('.each .rm-sw[aria-checked="false"]').count();
+    check(tag('ทุกห้อง: ปิดอยู่บางห้อง = สวิตช์ยังไม่เปิด'), (await every.getAttribute('aria-checked')) === 'false' && (await offs()) === 3);
+    const before = [...link.skip].sort().join(); await every.click(); await page.waitForFunction(() => /เปิดทุกห้องแล้ว/.test(document.querySelector('#toast')?.textContent)); check(tag('ทุกห้อง: เปิดหมดในแตะเดียว'), !link.skip.length && !(await offs()));
+    await page.click('#toast button'); await page.waitForFunction(() => document.querySelectorAll('.each .rm-sw[aria-checked="false"]').length === 3); check(tag('เลิกทำ: กลับเป็นชุดเดิม ห้องที่ปิดไว้ก่อนยังปิด'), [...link.skip].sort().join() === before);
+    await every.click(); await page.waitForFunction(() => document.querySelector('.every .rm-sw').getAttribute('aria-checked') === 'true' && !document.querySelector('.every .rm-sw').disabled); await every.click(); await page.waitForFunction(() => /(^|[^เ])ปิดทุกห้องแล้ว/.test(document.querySelector('#toast')?.textContent));
+    check(tag('ทุกห้อง: ปิดหมดในแตะเดียว แถวในหน้าเปลี่ยนตาม'), link.skip.length === 14 && (await offs()) === 14 && /เปิด 0 จาก 14/.test(await page.textContent('#gc-rooms')));
+    await page.locator('.modal .mhead button').last().click(); await page.waitForFunction(() => !document.querySelector('.modal')); await wait(300); check(tag('ปิดกล่องแล้วยังอยู่หน้า Classroom'), /#\/classroom$/.test(page.url()));
     await page.click('#gc-room'); await page.waitForSelector('#rm-gc-go'); await wait(500);
     check(tag('ส่งให้ห้อง: แยกตามห้องเรียน'), (await n('.rm-offh')) === 5 && (await n('.rm-offrow')) === 23 && await page.isDisabled('#rm-gc-go'));
     await page.locator('.rm-offh button').first().click(); await shot('9-send'); check(tag('ส่งให้ห้อง: เลือกทั้งห้องเรียนในแตะเดียว'), (await page.locator('.rm-offgrp').first().locator('input:checked').count()) === (await page.locator('.rm-offgrp').first().locator('input').count()) && !(await page.isDisabled('#rm-gc-go')));

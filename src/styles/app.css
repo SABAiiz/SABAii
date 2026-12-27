@@ -7488,9 +7488,7 @@ html[data-size="tablet"] #page:has(> .gc-page) { padding-left: 0; padding-right:
 .gc-list button.rm-sw { width: 48px; min-height: 28px; padding: 0; } .gc-list.info .gc-tx b { font-size: 15.5px; font-weight: 600; } .gc-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #E3F6EB; color: #0B7A3F; flex: none; } .gc-ic svg { width: 20px; height: 20px; }
 .gc-acts { display: flex; flex-wrap: wrap; justify-content: center; } .gc-acts .gc-all { margin: 10px 0 0; }
 .gc-sub { margin-top: 14px; margin-bottom: 6px; padding-left: 6px; font: 600 14px/1.4 var(--disp); color: var(--text); }
-.gc-pk { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 16px; text-align: left; color: var(--text); } .gc-pk b { flex: 1; font: 600 15.5px/1.4 var(--disp); } .gc-pk i svg { width: 18px; height: 18px; }
-.gc-pk2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 12px 12px; } .gc-pk2 button { min-height: 44px; border-radius: 14px; background: #F0F3F9; color: var(--text); font: 700 14.5px var(--disp); } .gc-pk2 button[aria-pressed="true"] { background: #E3F6EB; color: #0B7A3F; }
-.gc-pack + .rooms { margin-top: 10px; }
+.gc-rooms .every + .each { margin-top: 10px; } .gc-rooms .gc-list { background: var(--surface); box-shadow: none; }
 .gc-list.rooms small { flex: none; font: 500 14px var(--disp); color: var(--text-2); }
 .gc-none { margin: 0; padding: 0 6px; font: 500 14px/1.5 var(--disp); color: var(--text-2); }
 .gc-block { margin-top: 18px; } .gc-page > .msec { padding-left: 6px; } .gc-page > :is(.wl-off, .gc-all) { margin-left: auto; margin-right: auto; }
