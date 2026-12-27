@@ -12,7 +12,7 @@ const ADMIN = { as: 'authenticated', uid: id(1) }, KID = { as: 'authenticated', 
 const code = fn => { try { fn(); return 'ผ่าน'; } catch (e) { return e.code; } };
 const sql = f => readFileSync(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8');
 if (db) for (const f of ['seed-hub', 'seed-hub-pages']) db.psql(readFileSync(new URL(`./db/${f}.sql`, import.meta.url), 'utf8'));
-const CALLS = [['hub_people', ''], ['hub_person_find', "'น้ำ'"], ['hub_person', `'${id(1007)}'`], ['hub_person_email', `'${id(1007)}'`], ['hub_usage', ''], ['hub_system', ''], ['hub_totals', ''], ['hub_rooms', '']];
+const CALLS = [['hub_people', ''], ['hub_person_find', "'น้ำ'"], ['hub_person', `'${id(1007)}'`], ['hub_person_email', `'${id(1007)}'`], ['hub_usage', ''], ['hub_system', ''], ['hub_totals', ''], ['hub_rooms', ''], ['hub_active', '']];
 const journal = a => +db.psql(`select count(*) from private.hub_journal where kind = 'account' and action = '${a}'`);
 
 it('คนนอกและผู้ใช้ทั่วไปดึงข้อมูลหน้าใหม่ไม่ได้เลย และไม่มีอะไรถูกจดหรือเขียน', () => {
@@ -101,6 +101,13 @@ it('แอป Android แท้บันทึกเครื่องได้ 
   const ok = v => db.psql(`select private.push_endpoint_ok('${v}')`);
   assert.equal(ok('fcm:' + 'aZ9_-:'.repeat(30)), 't'); for (const v of ['fcm:short', 'fcm:' + 'a'.repeat(401), 'fcm:' + 'a'.repeat(30) + '/x', 'https://evil.test/x', 'https://fcm.googleapis.com.evil.test/x']) assert.equal(ok(v), 'f', v);
   assert.equal(code(() => db.psql(`insert into public.push_subs (endpoint, user_id, p256dh, auth) values ('fcm:${'a'.repeat(160)}', '${id(2)}', '', '')`)), 'ผ่าน');
+});
+
+it('วันนี้ใครใช้บ้าง: จำนวนตรงกับแถวคนใช้ · คนเมื่อวานไม่ติดมา · รัน 0041 ซ้ำได้', () => {
+  db.psql(sql('20261227_0041_hub_active.sql'));
+  db.psql(`update public.profiles set last_seen_at = private.day0((now() at time zone 'Asia/Bangkok')::date) - interval '1 minute' where id = '${id(1060)}'; update public.profiles set last_seen_at = now() where id = '${id(1061)}'`);
+  const d = db.rpc(ADMIN, 'hub_active'), ids = d.rows.map(r => r.id); assert.equal(d.total, db.rpc(ADMIN, 'hub_totals').rows.active.now[0]); assert.equal(d.rows.length, Math.min(200, d.total));
+  assert.equal(ids[0], id(1061)); assert.ok(!ids.includes(id(1060))); assert.deepEqual(Object.keys(d.rows[0]).sort(), ['id', 'name', 'new', 'role', 'seen', 'username', 'version']);
 });
 
 it('รายชื่อห้อง: ครบทุกห้อง ตัวเลขตรง ไม่มีรหัสเข้าห้อง · รัน 0040 ซ้ำได้', () => {
