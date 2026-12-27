@@ -191,7 +191,8 @@ export async function classroomToRoom(roomId = null) {
   const list = classroomLeft(v); if (!list.length) return toast(tr`ห้องนี้มีครบแล้ว`);
   const known = gcRooms()[roomId] || [], pick = new Set(list.filter(t => known.includes(courseOf(t))).map(t => t.id));
   const go = h('button.btn.primary.full', { type: 'button', id: 'rm-gc-go' });
-  const paint = () => { go.disabled = !pick.size; go.textContent = pick.size ? tr`ส่ง ${pick.size} งานให้ห้อง` : tr`เลือกงานที่จะส่ง`; };
+  const labels = []; // ปุ่มเลือกหมดของแต่ละห้องเรียน
+  const paint = () => { labels.forEach(f => f()); go.disabled = !pick.size; go.textContent = pick.size ? tr`ส่ง ${pick.size} งานให้ห้อง` : tr`เลือกงานที่จะส่ง`; };
   go.onclick = async () => {
     const ts = list.filter(t => pick.has(t.id)); go.disabled = true; go.textContent = tr`กำลังส่ง…`;
     const res = await addCardsToRoom(roomId, ts.map(t => ({ title: t.title, subject: subj(t.subject_id)?.name || t.gc.course, due: t.due_date || null, note: (t.description || '').trim() || null, taskId: t.id, src: 'teacher' })));
@@ -199,10 +200,17 @@ export async function classroomToRoom(roomId = null) {
     try { localStorage.setItem(GCR, JSON.stringify({ ...gcRooms(), [roomId]: [...new Set([...known, ...ts.slice(0, res.sent).map(courseOf)])] })); } catch {}
     closeModal(true); toast(shareText(res)); app.refresh?.();
   };
+  // งานเยอะหลายห้องเรียน = แยกตามห้องเรียน (ห้องที่เคยส่งเข้าห้องนี้ขึ้นก่อน) เลือกทั้งห้องได้ในแตะเดียว
+  const row = (t, small) => h('label.rm-offrow', h('input', { type: 'checkbox', checked: pick.has(t.id), onchange: e => { e.target.checked ? pick.add(t.id) : pick.delete(t.id); paint(); } }), h('span', h('b', t.title), h('small', small)));
+  const due = t => dueText(t.due_date, t.title).text, ids = [...new Set(list.map(courseOf))].sort((a, b) => known.includes(b) - known.includes(a));
+  const rows = list.length > 6 && ids.length > 1 ? ids.map(id => { const ts = list.filter(t => courseOf(t) === id), box = h('div.rm-offgrp', ts.map(t => row(t, due(t))));
+    const all = () => ts.every(t => pick.has(t.id)), btn = h('button', { type: 'button', onclick: () => { const off = all(); ts.forEach(t => off ? pick.delete(t.id) : pick.add(t.id)); box.querySelectorAll('input').forEach(i => { i.checked = !off; }); paint(); } });
+    labels.push(() => { btn.textContent = all() ? tr`ไม่เลือก` : tr`เลือกหมด`; });
+    return [h('div.rm-offh', h('b', ts[0].gc.course), ts.length > 1 ? btn : ''), box]; })
+    : list.map(t => row(t, [t.gc.course, due(t)].filter(Boolean).join(' · ')));
   paint();
   openModal({ title: tr`ส่งให้ ${v.room.name}`, label: tr`งานจาก Classroom`, body: h('div.rm-offer', 
-    h('div.rm-offlist', list.map(t => h('label.rm-offrow', h('input', { type: 'checkbox', checked: pick.has(t.id), onchange: e => { e.target.checked ? pick.add(t.id) : pick.delete(t.id); paint(); } }),
-      h('span', h('b', t.title), h('small', [t.gc.course, dueText(t.due_date, t.title).text].filter(Boolean).join(' · '))))))), foot: go });
+    h('div.rm-offlist', rows)), foot: go });
 }
 /** ครูเลื่อนวันใน Classroom → แก้วันบนการ์ดที่ฉันส่งไว้ (null = ไม่ใช่การ์ดของฉัน หรือวันตรงแล้ว) */
 export function dueFix(t) {
