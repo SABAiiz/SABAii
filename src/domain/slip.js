@@ -66,6 +66,14 @@ export function fadeColor(px, n) {
   const sum = [0, 0, 0]; let k = 0; for (let i = Math.floor(n / 2) * n * 4; i < px.length; i += 4) { for (let j = 0; j < 3; j++) sum[j] += px[i + j]; k++; }
   const avg = sum.map(v => v / (k || 1)), grey = (avg[0] + avg[1] + avg[2]) / 3; let hex = hexOf(avg.map(v => grey + (v - grey) * .45)); while (contrast(hex, '#FFFFFF') < 14) hex = mix(hex, '#000000', .06); return hex;
 }
+/** 0.99.81 สีวิชา → [พื้น, ตัวหนังสือ] ของหน้าโน้ตที่ยังไม่มีโน้ต · เหลือง/ส้มอ่อนกดเข้มแล้วเป็นน้ำตาลขุ่น จึงคงสีสดไว้แล้วใช้ตัวหนังสือเข้ม */
+export function toneFrom(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return [COVERS.blue[0], '#FFFFFF'];
+  const [r, g, b] = rgbOf(hex), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo, hue = !d ? 0 : hi === r ? ((g - b) / d * 60 + 360) % 360 : hi === g ? (b - r) / d * 60 + 120 : (r - g) / d * 60 + 240;
+  if (d > 60 && hue > 24 && hue < 70 && contrast(hex, '#0B1B4D') > 5) return [mix(hex, '#FFFFFF', .12), '#0B1B4D'];
+  let bg = hex; while (contrast(bg, '#FFFFFF') < 4.6) bg = mix(bg, '#000000', .05);
+  return [bg, '#FFFFFF'];
+}
 /** สีของการ์ด · 'photo' = ตามรูป (ไม่มีรูป = ดำ · สลิป = ฟ้าแบบเดิม) */
 export const colorsOf = (look, fade) => COLORS[look.c] || (look.f === 'slip' || look.f === 'pop' ? COLORS.blue : fade ? [tr`สีจากรูป`, fade, '#FFFFFF', '#FFFFFF', fade] : COLORS.black);
 

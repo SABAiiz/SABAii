@@ -6,6 +6,7 @@
 //        โน้ตทุกงานเรียง 2 คอลัมน์สูงไม่เท่ากันตามรูปจริง · กรองตามวิชา · แตะโน้ต = เปิดหน้างานนั้น (หน้าเดิม) · ย้อนกลับ = กลับกำแพง
 import { classroomIcon } from './classroom.js';
 import { taskCover, coverGone, filesOf } from './brief.js';
+import { noteCard, pruneCards } from './notecard.js';
 import { tr } from '../i18n.js';
 import { h, ic, emptyCard, ART, toast, badge, shortOf, tintOf, subjIcon, nameOf, $, onBack, pushBack, dropBack, dropBackN, modalOpen, swipeRow, rowSwiping } from '../ui/kit.js';
 import { createBloom, bloomParts } from '../ui/bloom.js';
@@ -350,7 +351,7 @@ function initSheetDrag() {
     drag = { y: e.clientY, vis, inBody: false, moved: false, hist: [[e.timeStamp, e.clientY]], id: e.pointerId, home: !tuck };
   });
   // 0.98 แถบนี้ทับขอบล่างของรูป → แตะเฉย ๆ ส่งต่อให้ของที่อยู่ข้างใต้ (ปุ่มขยายรูป/ตัวรูป)
-  zone.addEventListener('click', e => { if (!peekSwiped) document.elementsFromPoint(e.clientX, e.clientY).find(x => x !== zone && x.closest('#stage'))?.click(); });
+  zone.addEventListener('click', e => { if (peekSwiped) return; const x = document.elementsFromPoint(e.clientX, e.clientY).find(x => x !== zone && x.closest('#stage')); (x?.closest('button') || x)?.click?.(); }); // ไอคอนในปุ่มเป็น svg กดแทนไม่ได้ → กดที่ปุ่ม
   // 0.53.63 ล้อเมาส์ (คอม/ไอแพดต่อเมาส์) — เดิมปัดได้แค่ด้วยนิ้ว/ลากเมาส์ ล้อเลยไปเลื่อนโน้ตข้างหลังแทน
   //  ① ป้าย "ปัดขึ้น · หน้าหลัก": เลื่อนลง = กลับหน้าหลัก  ② แผ่นล่าง: เลื่อนลง = รายละเอียดเต็มจอ · เลื่อนขึ้น = กลับลงที่เดิม
   //  ล้อ/ทัชแพดส่งหลายครั้งต่อการปัดเดียว → ล็อก 600ms ไม่ให้ข้ามขั้น
@@ -446,8 +447,8 @@ const rowAt = row => { const n = row.children.length; if (n < 2) return 0; const
 // 0.63 ปุ่มบนแบบแก้วเข้มอ่านง่ายบนรูป · บนโน้ตข้อความ/หน้าว่างสีอ่อน ใช้ปุ่มขาวแทน
 function liteTop() {
   const row = stage.children[cur]?.querySelector('.nrow'), it = row?.children[rowAt(row)];
-  const ink = !!it && it.classList.contains('photo') && it.classList.contains('light'); // 0.99.37 รูปพื้นขาว = ปุ่มบนสีเข้ม
-  document.body.classList.toggle('nv-lite', !!it && (ink || !it.classList.contains('photo'))); document.body.classList.toggle('nv-ink', ink);
+  const card = stage.children[cur]?.querySelector('.ncard'), ink = card ? card.matches('.lt:not(.pic)') : !!it && it.classList.contains('photo') && it.classList.contains('light'); // 0.99.37 รูปพื้นขาว = ปุ่มบนสีเข้ม
+  document.body.classList.toggle('nv-lite', !!it && (ink || !card && !it.classList.contains('photo'))); document.body.classList.toggle('nv-ink', ink);
 }
 // 0.63 โน้ตข้อความเต็มจอ: ขนาดตัวอักษรตามความยาวข้อความ (สั้น = ตัวโต · ยาว = เล็กลงจนพอดีจอ) ไม่เหลือที่ว่างโล่ง
 function fitNotes(root = stage) {
@@ -494,8 +495,8 @@ function renderStage() {
           h('button.nemp-1', { onclick: () => addNote(id, 'camera'), html: ic('camera') + tr`ถ่ายรูป` }),
           h('button.nemp-2', { onclick: () => addNote(id, 'text'), html: ic('text') + tr`จดโน้ต` })))));
     const img = notes.find(a => a.kind === 'image' && a.blob);
-    const sec = h('section.npage', { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
-      h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), row,
+    const sec = h('section.npage' + (notes.length ? '' : '.has-card'), { 'data-id': id, style: { '--tint': tintOf(s), '--sc': s.color || '#69778F', ...(img ? { '--ph': `url("${urlOf(img, true)}")` } : {}) } },
+      h('div.wash'), h('div.wm', { 'aria-hidden': 'true' }, s.id ? shortOf(s) : ''), notes.length ? '' : noteCard(t), row,
       notes.length > 1 ? h('div.nsegs', { 'aria-hidden': 'true' }, notes.map((_, i) => h('i', i ? {} : { class: 'on' }))) : '',
       t.status === 'done' ? h('div.nstamp', { 'aria-hidden': 'true' }, h('b', tr`เสร็จแล้ว`), h('small', stampDate(t.completed_at))) : '');
     for (const x of row.querySelectorAll('.nph img[data-key]')) { const o = had.get(x.dataset.key); if (o?.naturalWidth) { had.delete(x.dataset.key); x.replaceWith(o); fitPhoto(o); } }
@@ -506,6 +507,7 @@ function renderStage() {
     if (img) photoTone(img).then(c => { if (!c) return; sec.style.setProperty('--pc', c); if (pages[cur] === id) { sheet.style.setProperty('--fsc', c); barTone(detail && $('#page').hidden); } });
     return sec;
   }));
+  pruneCards(pages);
   if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div.nempty', h('span.nemp-ic', { 'aria-hidden': 'true', html: ic('camera') }),
     h('b', tr`ยังไม่มีงานค้าง`),
     h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + tr`ถ่ายรูป` }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + tr`พิมพ์งาน` })))))));

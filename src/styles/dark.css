@@ -3589,6 +3589,14 @@ body.note-mode.focus-on.nv-ink #sheet.detail.hero .grab i { background: rgba(0,0
 .cv-opt[aria-checked="true"] { outline: 3px solid #0A6CF1; }
 .cv-ck { background: #0A6CF1; color: #fff; }
 .cv-card { color: var(--text-f); }
+.ncard { color: var(--nc-on); background: radial-gradient(120% 62% at 88% 0%, color-mix(in oklab, var(--nc) 74%, #1C1F24), transparent 72%), linear-gradient(180deg, var(--nc), color-mix(in oklab, var(--nc) 80%, black) var(--see0)); }
+.ncard.lt { background: radial-gradient(120% 62% at 88% 0%, color-mix(in oklab, var(--nc) 60%, #1C1F24), transparent 72%), linear-gradient(180deg, var(--nc), color-mix(in oklab, var(--nc) 90%, #C2410C) var(--see0)); }
+.nc-bg { filter: blur(38px) saturate(1.5) brightness(.62); }
+.ncard.pic { color: white; background: black; }
+.ncard.pic::after { background: linear-gradient(180deg, rgba(0,0,0,0.68), transparent 118px), linear-gradient(180deg, transparent calc(var(--see0) * .45), rgba(0,0,0,0.68) calc(var(--see0) * .8)); }
+body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank { background: none; }
+body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank :is(.nemp-1, .nemp-2) { background: rgba(0,0,0,0.64); color: #fff; box-shadow: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+body.focus-on.nt-clean.nv-a #stage .has-card .ncard.pic + .nrow .nitem.nblank :is(.nemp-1, .nemp-2) { background: rgba(255,255,255,.2); }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */

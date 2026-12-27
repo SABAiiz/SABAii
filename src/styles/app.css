@@ -8507,3 +8507,24 @@ html[lang="en"] .tr-kinds { grid-auto-columns: auto; } html[lang="en"] .tr-kinds
 .cv-opt[aria-checked="true"] { outline: 3px solid #0A6CF1; outline-offset: 2px; } .cv-ck { position: absolute; right: 7px; bottom: 7px; width: 26px; height: 26px; border-radius: 50%; display: none; place-items: center; background: #0A6CF1; color: #fff; } .cv-opt[aria-checked="true"] .cv-ck { display: grid; } .cv-ck svg { width: 15px; height: 15px; stroke-width: 3; }
 .cv-card { display: grid; align-content: center; height: 100%; padding: 12px; box-sizing: border-box; font: 700 15px/1.35 var(--disp); color: var(--text); text-align: left; overflow: hidden; overflow-wrap: anywhere; }
 .cv-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; } .cv-acts .btn { display: flex; align-items: center; justify-content: center; gap: 8px; } .cv-acts span { display: grid; } .cv-acts svg { width: 19px; height: 19px; }
+
+/* ── 0.99.81 หน้าโน้ตของงานที่ยังไม่มีโน้ต: รูปปกอยู่บน จางลงไปหารูปเดิมที่เบลอ · ไม่มีรูป = สีวิชา (src/features/notecard.js) ── */
+.ncard { display: none; } body.focus-on.nt-clean.nv-a .ncard { display: block; }
+.ncard { position: absolute; inset: 0; overflow: hidden; color: var(--nc-on); background: radial-gradient(120% 62% at 88% 0%, color-mix(in oklab, var(--nc) 74%, white), transparent 72%), linear-gradient(180deg, var(--nc), color-mix(in oklab, var(--nc) 80%, black) var(--see0)); }
+.ncard.lt { background: radial-gradient(120% 62% at 88% 0%, color-mix(in oklab, var(--nc) 60%, white), transparent 72%), linear-gradient(180deg, var(--nc), color-mix(in oklab, var(--nc) 90%, #C2410C) var(--see0)); }
+.nc-ic { position: absolute; right: -34px; top: calc(var(--see0) * .2); opacity: .2; rotate: -8deg; } .nc-ic svg { display: block; width: 250px; height: 250px; }
+.nc-bg, .nc-im { position: absolute; left: 0; opacity: 0; transition: opacity .3s; }
+.nc-bg { left: -12%; top: -6%; width: 124%; height: calc(var(--see0) * 1.2); object-fit: cover; filter: blur(38px) saturate(1.5) brightness(.62); }
+.nc-im { top: calc(66px + var(--safe-t)); width: 100%; max-height: calc(var(--see0) * .58); object-fit: cover; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 72%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 72%, transparent); }
+.ncard.doc .nc-im { opacity: 1; left: 22px; width: calc(100% - 44px); height: auto; max-height: calc(var(--see0) - 206px - var(--safe-t)); object-position: top; border-radius: 16px 16px 0 0; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); } .ncard.doc .nc-ic { display: none; }
+.ncard.pic { color: white; background: black; } .ncard.pic .nc-ic { display: none; } .ncard.pic :is(.nc-bg, .nc-im) { opacity: 1; }
+.ncard.pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.5), transparent 118px), linear-gradient(180deg, transparent calc(var(--see0) * .45), rgba(0,0,0,.5) calc(var(--see0) * .8)); }
+.nc-tx { position: absolute; z-index: 1; left: 22px; right: 22px; top: 0; height: calc(var(--see0) - 74px); display: flex; flex-direction: column; justify-content: flex-end; font-family: var(--disp); }
+.nc-tx b { font-size: 34px; font-weight: 700; line-height: 1.22; letter-spacing: -.02em; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } .nc-tx span { font-size: 17px; font-weight: 500; line-height: 1.5; }
+@media (max-height: 700px) { .nc-tx b { font-size: 27px; } .nc-tx span { font-size: 15.5px; } .nc-ic svg { width: 180px; height: 180px; } }
+body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank { background: none; }
+body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-btns { position: absolute; left: 20px; right: 20px; top: calc(var(--see0) - 60px); flex-direction: row; justify-content: flex-start; gap: 10px; }
+body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank :is(.nemp-1, .nemp-2) { width: auto; height: 44px; padding: 0 17px 0 14px; border-radius: 22px; display: inline-flex; flex-direction: row; align-items: center; gap: 7px; background: rgba(9,13,34,.46); color: #fff; font: 700 14.5px var(--disp); box-shadow: none; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+body.focus-on.nt-clean.nv-a #stage .has-card .ncard.pic + .nrow .nitem.nblank :is(.nemp-1, .nemp-2) { background: rgba(255,255,255,.2); }
+body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank :is(.nemp-1, .nemp-2) svg { width: 19px; height: 19px; }
+@media (prefers-reduced-motion: reduce) { .nc-bg, .nc-im { transition: none; } }

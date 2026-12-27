@@ -20,7 +20,9 @@ export function thumbUrl(u, w = 800) {
     return /^[\w-]{10,}$/.test(id) ? `https://drive.google.com/thumbnail?id=${id}&sz=w${w}` : '';
   }
   if (host === 'youtu.be') id = p.slice(1); else if (/(^|\.)youtube\.com$/.test(host)) id = q.get('v') || /^\/(?:shorts|embed|live)\/([\w-]+)/.exec(p)?.[1] || '';
-  return /^[\w-]{6,20}$/.test(id) ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '';
+  if (!/^[\w-]{6,20}$/.test(id)) return '';
+  const big = `https://i.ytimg.com/vi/${id}/hq720.jpg`; // 16:9 ไม่มีแถบดำ · คลิปเก่าไม่มีขนาดนี้ (ได้รูปเทา 120px) → ขนาดเล็กที่มีทุกคลิป
+  return bad.has(big) ? big.replace('hq720', 'mqdefault') : big;
 }
 /** ชนิดไฟล์จากชื่อหรือลิงก์ → [ไอคอน, คำเรียก, สี] */
 export function fileKind(f) {
@@ -45,14 +47,15 @@ const mark = (src, ok) => {
   if (!ok && !navigator.onLine) return; // ออฟไลน์ไม่ได้แปลว่าไฟล์นี้ไม่มีภาพ
   const was = good.has(src);
   if (ok) { good.add(src); bad.delete(src); } else { good.delete(src); bad.add(src); }
-  if (was === ok) return;
+  if (was === ok && !(src.endsWith('/hq720.jpg') && !ok)) return;
   save(); clearTimeout(redraw); redraw = setTimeout(() => app.refresh?.(), 120);
 };
+const real = (im, src) => im.naturalWidth > (src.includes('ytimg.com') ? 120 : 1);
 const probe = src => {
   if (asking.has(src) || bad.has(src) || !navigator.onLine) return;
   asking.add(src);
   const im = new Image(); im.referrerPolicy = 'no-referrer';
-  im.onload = () => { asking.delete(src); mark(src, im.naturalWidth > 1); };
+  im.onload = () => { asking.delete(src); mark(src, real(im, src)); };
   im.onerror = () => { asking.delete(src); mark(src, false); };
   im.src = src;
 };
@@ -130,7 +133,7 @@ export function fileCards(t) {
     const art = h('span.br-th', { style: { '--c': color } }, h('span.br-ic', { html: ic(icon) }));
     if (src && !bad.has(src)) {
       const im = h('img', { alt: '', decoding: 'async', loading: 'lazy', referrerpolicy: 'no-referrer' });
-      im.onload = () => { if (im.naturalWidth > 1) { art.classList.add('in'); mark(src, true); } else im.remove(); };
+      im.onload = () => { if (real(im, src)) { art.classList.add('in'); mark(src, true); } else { im.remove(); mark(src, false); } };
       im.onerror = () => { im.remove(); mark(src, false); };
       im.src = src; art.append(im);
     }
