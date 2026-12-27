@@ -67,7 +67,7 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
 
     const fresh = async hash => { await page.goto('about:blank'); await page.goto(BASE + hash); };
     await page.goto(BASE + '#/home'); await page.waitForSelector('.tiles'); await wait(900);
-    if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(700); }
+    if (await page.waitForSelector('#ob-skip', { timeout: 4000 }).catch(() => null)) { await page.click('#ob-skip'); await wait(700); }
     check(tag('เซิร์ฟเวอร์ยังไม่เปิดระบบ: ไม่ชวนใครกด'), !(await page.locator('#gc-top, #gc-door').count()));
     live = true; await fresh('#/home'); await page.waitForSelector('#gc-top'); await wait(1400); await shot('0-home');
     check(tag('หน้าแรก: มีแค่ไอคอนเล็กข้างรูปโปรไฟล์ ไม่มีอะไรแทรกในหน้า'), await page.evaluate(() => { const i = document.querySelector('#gc-top').getBoundingClientRect(), a = document.querySelector('.brandrow .avatar').getBoundingClientRect(); return document.querySelector('.tiles').nextElementSibling.matches('.srow') && Math.abs(i.top - a.top) < 1 && i.height === a.height && i.right < a.left && !document.querySelector('#gc-top .gc-badge'); }));

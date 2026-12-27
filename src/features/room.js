@@ -1107,7 +1107,7 @@ function post(c, v) {
   const by = c.by_id ? memberById(c.by_id) : null, who = c.gc_auto ? tr`จาก Classroom` : c.mine ? tr`ฉัน` : c.by || tr`เพื่อน`;
   const done = myDone(c), mine = inMine(c), nDone = (c.done_by || []).length || c.done || 0;
   const open = { role: 'button', tabindex: '0', onclick: () => openPost(c), onkeydown: tapKeys(() => openPost(c)) };
-  const sj = c.subject ? subjName(c, s) : '', art = c.photo ? null : teacherCover(gcTask(c)); // 0.99.82 รูปเดียวกับในงานฉัน (มาจาก Classroom ของฉันเอง ไม่ได้ส่งผ่านห้อง)
+  const sj = c.subject ? subjName(c, s) : '', art = c.photo ? null : teacherCover(gcTask(c)); // 0.99.83 รูปเดียวกับในงานฉัน (มาจาก Classroom ของฉันเอง ไม่ได้ส่งผ่านห้อง)
   const talk = cardTalk(c.id), nTalk = talk?.unread || 0;
   const btn = (cls, attrs, icn, n) => h('button.rp-b' + cls, { type: 'button', ...attrs }, h('span', { html: icn }), n ? h('b', String(n)) : '');
   const dueTag = isEvent(c) ? [eventWhen(c), c.place].filter(Boolean).join(' · ') : due ? (late ? tr`เลยกำหนด` : due.text) : '';

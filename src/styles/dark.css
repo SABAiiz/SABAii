@@ -3595,6 +3595,22 @@ body.note-mode.focus-on.nv-ink #sheet.detail.hero .grab i { background: rgba(0,0
 .cv-opt[aria-checked="true"] { outline: 3px solid #0A6CF1; }
 .cv-ck { background: #0A6CF1; color: #fff; }
 .cv-card { color: var(--text-f); }
+body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank { background: none; }
+.ncard { --paper-b: color-mix(in oklab, var(--nc) 11%, #1C1F24); --paper-f: color-mix(in oklab, var(--nc) 11%, #FFFFFF); --paper-s: color-mix(in oklab, var(--nc) 11%, #1C1F24); --paper-l: color-mix(in oklab, var(--nc) 11%, #FFFFFF); --paper: var(--paper-b); --on-b: #404349; --on-f: #E8EAEC; --on-s: #96A5C5; --on-l: #0B1B4D; --on: var(--on-b); background: var(--paper-b); color: var(--on-f); }
+.nc-say mark { color: inherit; background: linear-gradient(var(--pen), var(--pen)) 0 62% / 100% 74% no-repeat; }
+.br-tx mark { color: inherit; background: linear-gradient(var(--pen), var(--pen)) 0 55% / 100% 78% no-repeat; }
+body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank :is(.nemp-1, .nemp-2) { background: var(--on-b); color: var(--paper-f); box-shadow: none; }
+body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-2 { background: var(--pen); color: var(--on-f); }
+.nc-art { border: 0; background: none; }
+.ncard.wide .nc-art { box-shadow: 0 10px 22px -12px rgba(0,0,0,0.45); }
+.ncard.tall .nc-art img { box-shadow: 0 0 0 1px rgba(235,236,238,0.099), 0 12px 30px -10px rgba(0,0,0,0.36); }
+.nc-play { background: #1C1F24; color: #E8EAEC; }
+.nc-play svg { fill: currentColor; }
+.nc-more { background: #404349; color: #FFFFFF; text-decoration: none; }
+.ncard:not(.art) .nc-more { background: none; color: var(--on-f); }
+.nc-file { border: 0; background: #1C1F24; color: #E8EAEC; }
+.nc-file i { background: color-mix(in srgb, var(--c) 14%, #1C1F24); color: color-mix(in oklab, var(--c) 58%, #FFFFFF); }
+.nc-file small { color: #AEAFB1; }
 /* ---- จุดที่แปลงอัตโนมัติไม่ได้ · ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs · หน้า #1C1C1E < การ์ด #2C2D2E < ช่องในการ์ด ---- */
 :root { color-scheme: dark; } /* บรรทัดที่ขึ้นต้นด้วย G = ใช้เฉพาะธีมกระจก (พื้นแบน) · ธีมมืดปกติคงรูปแบบของธีมสว่าง */
 /* สีวิชาที่โค้ดใส่มา (12% บนขาว) → ตัวหนังสืออ่อนลงให้อ่านบนมืด */
@@ -3792,6 +3808,11 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 .gc-in { background: #3B3E44; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 12px 24px -14px rgba(0,0,0,.7); } .gc-no { background: #32363B; color: #F3F4F6; } .gc-yes { background: #0C8849; color: #fff; }
 .gc-ic { background: #365E48; color: #C4F0D6; } .gc-all { color: #6FDBA2; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }
 .gc-top { background: #2F3338; color: #6FDBA2; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .gc-top .gc-badge { border-color: #16191E; } .gc-h button { color: #6FDBA2; }
+body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-1 { background: #F1F2F4; color: #1D2025; box-shadow: none; } body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-2 { background: var(--pen); color: #F1F2F4; }
+/* 0.99.82 หน้าโน้ตที่ยังไม่มีโน้ต: กระดาษเข้มอมสีวิชา หมึกไฮไลต์เข้มพอให้ตัวหนังสือขาวอ่านออก */
+.ncard { --paper: color-mix(in oklab, var(--nc) 13%, #1D2025); --pen: color-mix(in oklab, var(--nc) 52%, #1D2025); --on: #F1F2F4; background: var(--paper); color: var(--on); } .nc-play { background: #FFFFFF; color: #273B70; } .ncard.art .nc-more { background: #273B70; color: #FFFFFF; } .ncard:not(.art) .nc-more { background: none; color: var(--on); }
+.nc-file { background: #31353A; color: #F1F2F4; } .nc-file i { background: color-mix(in srgb, var(--c) 26%, #31353A); color: color-mix(in srgb, var(--c) 60%, #FFFFFF); } .nc-file small { color: #AEB0B2; }
+.br-say { --pen: color-mix(in oklab, var(--nc) 46%, #1D2025); }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "สร้างธีมมืดอีกอัน เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด" · รูปแบบเหมือนธีมสว่าง: ไล่สีบนหัวหน้า การ์ดลอยด้วยเงา กล่องพาสเทล
