@@ -257,7 +257,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     strip.scrollTo({ left: strip.scrollWidth, behavior: 'smooth' });
   }
   function paintStripNote() {
-    const t = imgs.length < 2 ? '' : tg.room() ? (tg.mine() ? tr`เพื่อนในห้องเห็นรูปแรกรูปเดียว ที่เหลืออยู่ในงานของคุณ` : tr`ส่งเข้าห้องได้รูปแรกรูปเดียว`) : aiReady() ? tr`อ่านชื่องานกับวันส่งจากรูปแรก` : '';
+    const t = imgs.length < 2 ? '' : tg.room() ? (tg.mine() ? tr`เพื่อนในห้องเห็นรูปแรกรูปเดียว` : tr`ส่งเข้าห้องได้รูปแรกรูปเดียว`) : aiReady() ? tr`อ่านชื่องานกับวันส่งจากรูปแรก` : '';
     if (stripNote.hidden !== !t) stripNote.hidden = !t; if (stripNote.textContent !== t) stripNote.textContent = t;
   }
   function paintSave() { paintStripNote(); if (saving) return; const n = (pending || current()).length; if (saveBtn.disabled !== !n) saveBtn.disabled = !n; const word = tg.label(n); if (saveBtn.textContent !== word) saveBtn.textContent = word; }

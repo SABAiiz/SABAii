@@ -33,7 +33,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   for (const f of ['สมุดในมือ', 'สมุดกาง', 'สลิป', 'อยู่ในรูป', 'รูปอยู่บน']) { await page.locator('.slp-forms button', { hasText: f }).click(); await wait(600); seen.add(await print()); }
   check('6 แบบ ได้รูปต่างกันจริง', seen.size === 6, String(seen.size));
 
-  await tab('รูป'); let was = await print(); const pick = page.waitForEvent('filechooser'); await page.click('#slp-bg-add'); await (await pick).setFiles(path.join(ROOT, 'assets/klang/cover-class.jpg')); await wait(1500);
+  await tab('รูป'); let was = await print(); const pick = page.waitForEvent('filechooser'); await page.click('#slp-bg-add'); await (await pick).setFiles(path.join(ROOT, 'assets/klang/friends-1.webp')); await wait(1500);
   check('ใส่รูปเอง: ขึ้นบนการ์ด', await print() !== was && (await look(id)).bg.startsWith('me:'), (await look(id)).bg);
   check('รูปที่ใส่เองไม่อยู่ในคิวซิงก์และไฟล์สำรอง', await page.evaluate(async () => (await import('./src/data/sync.js')).LOCAL_PREFS.has('slip_bg') && window.__sabaii.state.prefs.slip_bg.length === 1 && !('slip_bg' in JSON.parse(window.__sabaii.exportJSON()).prefs)));
   was = await print(); await page.locator('#slp-fy').fill('95'); await wait(800); check('เลื่อนรูปในกรอบได้', await print() !== was && (await look(id)).fy === 95);
@@ -59,7 +59,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await open(id2); check('งานถัดไปใช้แบบเดิม', await page.locator('.slp-forms button[aria-pressed="true"]').innerText() === 'กลางรูป');
   await tab('รูป'); check('งานที่ไม่มีรูป = ไม่หยิบรูปที่ใส่ในงานอื่นมาให้เอง แต่ยังเลือกได้', await page.locator('.slp-bg[aria-label^="รูปที่ใส่เอง"][aria-pressed="true"]').count() === 0 && await page.locator('.slp-bg[aria-label^="รูปที่ใส่เอง"]').count() === 1);
   await page.getByRole('button', { name: 'ไม่ใส่รูป' }).click(); await wait(600); check('ไม่ใส่รูปก็ได้', (await look(id2)).bg === 'none'); await shut();
-  await page.evaluate(async id => { const s = window.__sabaii, blob = await (await fetch('/assets/klang/cover-notes.jpg')).blob(); await s.addAttachment(id, { kind: 'image', blob, thumbnail: blob, size: blob.size, mime_type: 'image/jpeg' }); }, id2);
+  await page.evaluate(async id => { const s = window.__sabaii, blob = await (await fetch('/assets/klang/write-3.webp')).blob(); await s.addAttachment(id, { kind: 'image', blob, thumbnail: blob, size: blob.size, mime_type: 'image/jpeg' }); }, id2);
   await open(id2); await tab('รูป'); await page.locator('.slp-bg[aria-label="รูปของงาน 1"]').click(); await wait(600); check('ใช้รูปของงานเองได้', (await look(id2)).bg.startsWith('n:')); await shut();
   await open(id); await tab('รูป'); await page.getByRole('button', { name: 'ลบรูปนี้' }).click(); await wait(700); check('ลบรูปที่ใส่เองแล้วการ์ดยังเปิดได้', await page.locator('.slp-bg img').count() === 0 && (await print()).length > 5); await shut();
   check('ไม่มี error', !errors.length, errors.join(' | '));

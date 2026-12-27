@@ -56,15 +56,15 @@ function accountModal() {
   paint(app.sync.status());
 
   openModal({ title: tr`บัญชีและซิงก์`, onClose: off, body: h('div',
-    h('div.accuser', avatarEl(u), h('div', h('b', u.name || u.email), u.name ? h('small', u.email) : '', h('small', tr`งานและสมุดซิงก์ทุกเครื่องที่เข้าบัญชีนี้`))),
+    h('div.accuser', avatarEl(u), h('div', h('b', u.name || u.email), u.name ? h('small', u.email) : '')),
     line,
     h('button.btn.ghost.full', { id: 'acc-sync', onclick: () => app.sync.syncNow() }, h('span', { html: ic('cloud') }), tr` ซิงก์ตอนนี้`),
     h('div.mlist',
-      h('button.list-btn', { id: 'acc-blocks', onclick: () => { closeModal(); setTimeout(blockedSheet, 300); } }, h('span.mi', { html: ic('block') }), h('span.lk', tr`คนที่บล็อก`, h('small', tr`ดูรายชื่อ · เลิกบล็อก`))),
+      h('button.list-btn', { id: 'acc-blocks', onclick: () => { closeModal(); setTimeout(blockedSheet, 300); } }, h('span.mi', { html: ic('block') }), h('span.lk', tr`คนที่บล็อก`)),
       h('a.list-btn', { id: 'acc-terms', href: '../terms/', target: '_blank', rel: 'noopener' }, h('span.mi', { html: ic('info') }), h('span.lk', tr`ข้อตกลงการใช้งาน`)),
       h('a.list-btn', { id: 'acc-privacy', href: '../privacy/', target: '_blank', rel: 'noopener' }, h('span.mi', { html: ic('lock') }), h('span.lk', tr`นโยบายความเป็นส่วนตัว`)),
-      h('button.list-btn', { id: 'acc-out', onclick: signOut }, h('span.mi', { html: ic('logout') }), h('span.lk', tr`ออกจากระบบ`, h('small', tr`งานในเครื่องนี้จะถูกล้าง · ยังอยู่ในบัญชี`))),
-      h('button.list-btn.dangertext', { id: 'acc-del', onclick: deleteAccount }, h('span.mi', { html: ic('trash') }), h('span.lk', tr`ลบบัญชี`, h('small', tr`ลบบัญชี งาน รูป และข้อความแชททั้งหมดถาวร`))))) });
+      h('button.list-btn', { id: 'acc-out', onclick: signOut }, h('span.mi', { html: ic('logout') }), h('span.lk', tr`ออกจากระบบ`)),
+      h('button.list-btn.dangertext', { id: 'acc-del', onclick: deleteAccount }, h('span.mi', { html: ic('trash') }), h('span.lk', tr`ลบบัญชี`)))) });
 }
 
 /** รูปของฉันในแถวบัญชี · โหลดไม่ได้ (ออฟไลน์) → ตัวอักษรแรก */

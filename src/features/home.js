@@ -17,7 +17,7 @@ const DOWL = [tr`อาทิตย์`, tr`จันทร์`, tr`อังค
 import { addTask, addNote, editTask, editNote, noteEl, dropTask, moveDue, viewPhoto, slipTask, fitPhoto } from './add.js';
 import { exampleLine } from '../domain/parse.js';
 import { notePane } from './notestyle.js';
-import { taskRemindModal, taskRemindAt, whenLabel } from './notify.js';
+import { taskRemindModal, nextRemind, whenLabel } from './notify.js';
 import { withPhoto } from './avatar.js';
 
 let sheet, paneHome, paneNote, stage;
@@ -506,7 +506,7 @@ function renderStage() {
     return sec;
   }));
   if (!pages.length) stage.append(h('section.npage', h('div.nrow', h('div.nitem.empty', h('div.nempty', h('span.nemp-ic', { 'aria-hidden': 'true', html: ic('camera') }),
-    h('b', tr`ยังไม่มีงานค้าง`), h('p', tr`เพิ่มงานแล้วรูปกระดาน ใบงาน และโน้ตจะมาอยู่ตรงนี้`),
+    h('b', tr`ยังไม่มีงานค้าง`),
     h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + tr`ถ่ายรูป` }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + tr`พิมพ์งาน` })))))));
   for (const pg of stage.querySelectorAll('.npage[data-id]')) { const x = rowX.get(pg.dataset.id); if (x) pg.querySelector('.nrow')?.scrollTo({ left: x, behavior: 'instant' }); }
   goPage(Math.max(0, pages.indexOf(keep)), false);
@@ -645,7 +645,7 @@ function syncNote() {
   $('#note-chip').hidden = n <= 1;
   liteTop();
   $('#note-pager').replaceChildren(...pages.slice(0, 8).map((_, i) => h('i', { class: i === cur ? 'on' : '' })), h('small', `${cur + 1} / ${pages.length}`));
-  const ra = t.status === 'done' ? null : taskRemindAt(t), clk = $('#note-clock');
+  const ra = t.status === 'done' ? null : nextRemind(t), clk = $('#note-clock');
   $('#note-acts').hidden = false;
   if (clk) {
     clk.hidden = t.status === 'done';
@@ -908,7 +908,7 @@ function tileArt(art) {
     const t = performance.now() / 1000 % VOICE_S;
     return h('span.ta.ta-speak', h('span.ti-ic', { html: ic('mic') }), h('span.ta-wave', VOICE.map((a, i) => h('i', { style: { '--a': a, '--vd': (-t - i / 18 * VOICE_S).toFixed(2) + 's' } }))));
   }
-  if (art === 'attach') return h('span.ta.ta-attach', ['board', 'notes', 'chalk'].map((name, i) => h('i', { style: { backgroundImage: previewBackground(name), '--k': i } })));
+  if (art === 'attach') return h('span.ta.ta-attach', ['science', 'angles', 'pens'].map((name, i) => h('i', { style: { backgroundImage: previewBackground(name), '--k': i } })));
   // พิมพ์: ช่องพิมพ์จำลองที่พิมพ์ตัวอย่างเองทีละตัว (สอนว่าพิมพ์สั้น ๆ ก็พอ) · หยุดตอนจอซ่อน/อยู่หน้าอื่น · ลดการเคลื่อนไหว = ขึ้นข้อความเต็มนิ่ง ๆ
   if (art === 'type') {
     const out = h('span.ta-txt'), wrap = h('span.ta.ta-type', h('span.ta-in', out, h('i.ta-caret')));
@@ -927,7 +927,7 @@ function tileArt(art) {
     }, 90); }
     return wrap;
   }
-  return h('span.ta.ta-shoot', { style: { backgroundImage: previewBackground('chalk') } }, h('span.ta-vf'), h('span.ti-ic', { html: ic('camera') }));
+  return h('span.ta.ta-shoot', { style: { backgroundImage: previewBackground('lesson') } }, h('span.ta-vf'), h('span.ti-ic', { html: ic('camera') }));
 }
 const tile = (art, name, sub, onclick) => h('button.tile', { onclick, 'data-art': art, 'aria-label': `${name} — ${sub}` }, tileArt(art), h('b', name), h('small', sub));
 /** รูปย่อจากรูปโน้ตล่าสุดของงาน (ไม่มีรูป = ใช้ป้ายวิชาเดิม) */
@@ -1043,7 +1043,7 @@ function renderWall() {
       subs.length > 1 && !k ? h('div.wall-chips', { role: 'group', 'aria-label': tr`กรองตามวิชา` },
         [{ id: '', name: tr`ทั้งหมด` }, ...subs].map(s => h('button.chip' + (s.id === wallSubj ? '.on' : ''), { 'aria-pressed': String(s.id === wallSubj), onclick: () => { wallSubj = s.id; renderBody(); } },
           s.id ? h('i', { style: { background: s.color } }) : '', s.id ? nameOf(s) : s.name))) : '',
-      list.length ? cols : k ? h('p.lb-none', tr`ไม่เจอโน้ตที่มีคำนี้`) : h('div.wall-empty', h('span', { html: ic('camera') }), h('b', tr`ยังไม่มีโน้ต`), h('p', tr`ถ่ายกระดาน ใบงาน หรือจดสิ่งที่ครูบอก แล้วจะมาเรียงเป็นบอร์ดตรงนี้`),
+      list.length ? cols : k ? h('p.lb-none', tr`ไม่เจอโน้ตที่มีคำนี้`) : h('div.wall-empty', h('span', { html: ic('camera') }), h('b', tr`ยังไม่มีโน้ต`),
         h('div.nemp-btns', h('button.nemp-1', { onclick: () => addTask('camera'), html: ic('camera') + tr`ถ่ายรูป` }), h('button.nemp-2', { onclick: () => addTask('text'), html: ic('text') + tr`จดโน้ต` }))));
     place(cols);
     if (!move) return;

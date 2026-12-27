@@ -78,6 +78,8 @@ test('แจ้งเตือน: เครื่องที่ใช้อั
     ['Maths สอบพรุ่งนี้ 09:00⏰', 'Maths exam tomorrow 09:00⏰'], ['Essay เลยกำหนด 2 วัน🔥', 'Essay is 2 days overdue🔥'], ['Essay เลยกำหนด 1 วัน', 'Essay is 1 day overdue'], ['Read ถึงเวลาแล้ว⏰', "Read: it's time⏰"],
     ['ห้อง 4/16 · งานใหม่ 3 อย่าง', 'Room 4/16 · 3 new tasks'], ['Science Club · งานใหม่ Lab report ส่งพรุ่งนี้', 'Science Club · New task: Lab report due tomorrow'], ['Club · Mind ให้คุณทำ Poster', 'Club · Mind gave you Poster'],
     ['Mind เรียกคุณใน #ทั่วไป', 'Mind mentioned you in #General'], ['Mind ตอบคุณใน งาน Poster', 'Mind replied to you in Poster'], ['Club · 5 ข้อความใหม่', 'Club · 5 new messages'], ['คณิตศาสตร์ 3 งานรอทำ🔥', 'Maths: 3 tasks to do🔥'],
+    ['พรุ่งนี้ส่ง 2 งาน · คณิตศาสตร์ อังกฤษ⏰ +1 งาน', '2 tasks due tomorrow · Maths, English⏰ +1 more'], ['วันนี้มี 2 อย่าง · เคมี🔥', '2 things today · Chemistry🔥'], ['เลยกำหนด 2 งาน · Art🔥', '2 overdue tasks · Art🔥'],
+    ['Chem quiz สอบอีก 3 วัน · Review unit 1', 'Chem quiz exam in 3 days · Review unit 1'], ['Worksheet 7 ส่งพรุ่งนี้⏰ +2 งาน', 'Worksheet 7 due tomorrow⏰ +2 more'],
   ]) assert.equal(await push(th), want);
   // ทุกแบบที่เซิร์ฟเวอร์แต่งได้ (ชื่อที่ผู้ใช้ตั้งเป็นอังกฤษ) ต้องไม่เหลือไทย
   const { compose } = await import('../supabase/functions/push-reminders/compose.js');
@@ -87,6 +89,8 @@ test('แจ้งเตือน: เครื่องที่ใช้อั
   for (const kinds of [['task', 'task'], ['event', 'event'], ['task', 'event']]) for (const s of ['rn', 'rd']) T.push({ slot: `${s}:r@1`, subject: '4/16', tasks: kinds.map(kind => ({ room: 'r', title: 'Essay', kind, days: 1 })) });
   for (const why of ['at', 're', 'ann', 'new']) for (const n of [1, 4]) for (const nchan of [1, 2]) for (const card of [null, 'c']) for (const by of [null, 'Mind']) T.push({ slot: 'rc:r@1', subject: '', tasks: [{ room: 'r', chan: 'g', chan_name: 'ทั่วไป', card, card_title: 'Essay', why, n, nchan, by }] });
   for (const subject of [null, 'ภาษาไทย', 'Art']) T.push({ slot: 's', subject, tasks: [{ title: 'a', days: 0 }, { title: 'b', days: 3 }] });
+  for (const d of [-1, 0, 1, 3]) for (const type of ['homework', 'exam', 'reminder']) for (const n of [1, 2, 3]) for (const step of ['', 'Start']) for (const far of [0, 1]) // 0.99.73 อัตโนมัติ
+    T.push({ slot: 'a:2027-01-04e', tasks: [...Array.from({ length: n }, (_, i) => ({ id: 'x' + i, title: 'Essay', type, days: d, step, subject: ['ภาษาไทย', 'เคมี', null][i] })), ...(far ? [{ id: 'f', title: 'Far', type, days: 5 }] : [])] });
   for (const row of T) { const m = compose(row); if (m) assert.doesNotMatch(await push(m.title), TH, m.title); }
   assert.equal(shown[0][1], 'en'); en = false;
   assert.equal(await push('Essay ส่งพรุ่งนี้⏰'), 'Essay ส่งพรุ่งนี้⏰'); assert.equal(shown.at(-1)[1], 'th');

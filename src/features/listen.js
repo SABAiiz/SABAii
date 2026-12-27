@@ -71,7 +71,7 @@ export async function listenTask({ room = null } = {}) {
       if (k === 'teacher' && !listening && !saving && !failed) listen();
     } }, v)));
     ta.rows = mode === 'teacher' ? 4 : 2;
-    ta.placeholder = mode === 'teacher' ? tr`เปิดไว้ตอนครูสั่งงาน ข้อความจะขึ้นตรงนี้ · แก้ได้` : tr`พูดชื่องาน วิชา และวันส่ง เช่น "คณิต ใบงาน 7 ส่งศุกร์"`;
+    ta.placeholder = mode === 'teacher' ? tr`เปิดไว้ตอนครูสั่งงาน` : tr`เช่น "คณิต ใบงาน 7 ส่งศุกร์"`;
     const list = current();
     if (mode === 'teacher') {
       preview.replaceChildren(
@@ -165,7 +165,7 @@ export async function listenTask({ room = null } = {}) {
   const sheet = openModal({
     title: tr`พูดงาน`,
     body: h('div', segBox, h('div.lbar', toggleBtn, h('div.lsay', status, sub), waves), floatLabel(ta, tr`ข้อความที่ได้ยิน`, 'up'), preview, tg.el,
-      h('p.lnote', tr`ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้ (ต้องต่อเน็ต)`)),
+      h('p.lnote', tr`ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้`)),
     foot: saveBtn,
     isDirty: () => (!saving || sending) && !!ta.value.trim(),
     onClose: () => { userStop = true; listening = false; clearInterval(tick); rec?.abort(); ai.stop(); },

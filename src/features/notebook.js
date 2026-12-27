@@ -76,7 +76,7 @@ export function notebookView(root) {
       const f = bookFace(b), n = app.store.pagesOf(b.id).length;
       return h('button.nb-proj', { type: 'button', onclick: () => { location.hash = '#/book/' + b.id; }, 'aria-label': tr`โปรเจกต์ ${f.title} · ${n} หน้า` },
         h('span.nb-book', { style: { '--c': f.color } }), h('span.tx', h('b', f.title), h('small', tr`${n} หน้า · แก้ล่าสุด ${lastDay(b.updated_at)}`)), h('i', { html: ic('right') }));
-    }) : h('button.nb-proj.empty', { type: 'button', onclick: () => bookDialog() }, h('span.nb-book.ghost'), h('span.tx', h('b', tr`เริ่มโปรเจกต์แรก`), h('small', tr`สมุดแยกสำหรับงานกลุ่ม ติวสอบ หรือชมรม`)), h('i', { html: ic('plus') })));
+    }) : h('button.nb-proj.empty', { type: 'button', onclick: () => bookDialog() }, h('span.nb-book.ghost'), h('span.tx', h('b', tr`เริ่มโปรเจกต์แรก`), h('small', tr`งานกลุ่ม ติวสอบ ชมรม`)), h('i', { html: ic('plus') })));
 
   put(root,
     h('div.phead', h('h1', tr`สมุด`)),

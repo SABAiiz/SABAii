@@ -91,7 +91,7 @@ export function blockedSheet() {
   const draw = list => put(box, list.length
     ? list.map(p => h('div.rp-brow', h('span', h('b', p.name), h('small', p.username ? '@' + p.username : '')),
         h('button.pbtn', { onclick: async () => { if (await setBlock(p, false)) draw(list.filter(x => x.id !== p.id)); } }, tr`เลิกบล็อก`)))
-    : h('p.muted', tr`ยังไม่ได้บล็อกใคร ถ้าจะบล็อก ทำได้จากหน้าโปรไฟล์ หรือกดค้างที่ข้อความในแชท`));
+    : h('p.muted', tr`ยังไม่ได้บล็อกใคร`));
   loadBlocks(true).then(draw);
 }
 

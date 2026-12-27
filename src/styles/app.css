@@ -2078,9 +2078,6 @@ body.focus-on #stage .ntag { font-size: 10.5px; padding: 3px 8px; background: rg
 body.nt-night #note-clock b, body.nt-photo #note-clock b { color: #1C1305; }
 #note-clock.set .i { color: var(--n-fill, var(--green)); }
 .tr-box { text-align: center; }
-.tr-sub { margin: -4px 0 4px; color: var(--text-2); font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tr-cur { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 6px 0 0; font-size: 14px; color: var(--ink); font-weight: 600; }
-.tr-cur button { color: var(--error); font-weight: 700; font-size: 14px; }
 .tr-mic { width: 96px; height: 96px; border-radius: 50%; margin: 34px auto 30px; display: grid; place-items: center; background: var(--green); color: #fff; transition: box-shadow .3s, transform .15s; }
 .tr-mic svg { width: 40px; height: 40px; }
 .tr-mic:active { transform: scale(var(--press)); }
@@ -2088,8 +2085,6 @@ body.nt-night #note-clock b, body.nt-photo #note-clock b { color: #1C1305; }
 @keyframes trpulse { 50% { box-shadow: 0 0 0 16px rgba(10,108,241,.18), 0 0 0 34px rgba(10,108,241,.05); } }
 .tr-st { margin: 0; min-height: 21px; font-size: 14.5px; color: var(--text-2); }
 .tr-st.bad { color: var(--error); }
-.tr-heard { min-height: 8px; margin: 8px 0 0; }
-.tr-heard b { font: 700 28px/1.25 var(--disp); color: var(--ink); }
 .tr-ok { margin: 6px 0 18px; font: 700 17px var(--disp); color: var(--green); }
 .tr-ex { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 16px 0 0; }
 .tr-ex button { height: 38px; padding: 0 14px; border-radius: 12px; background: var(--surface); color: var(--ink); font: 600 14.5px var(--disp); }
@@ -5188,12 +5183,8 @@ body.note-mode .pane-note.fit .fpaper { overflow-y: auto; touch-action: pan-y; o
 /* 0.53.43 ตัวโตขึ้น อ่านแวบเดียวรู้เรื่อง ─────────────────────────────── */
 /* 1) แผ่น "จะให้เตือนตอนไหน": หัวข้อ เวลาที่พูด และผลลัพธ์เด่นขึ้น */
 .modal:has(.tr-box) .mhead h2 { font-size: 22px; }
-.tr-sub { font-size: 16px; }
-.tr-heard b { font-size: 40px; }
 .tr-ok { display: table; margin: 10px auto 20px; padding: 9px 18px; border-radius: 999px; background: color-mix(in srgb, var(--green) 11%, transparent); font-size: 18px; }
 .tr-st { font-size: 15.5px; }
-.tr-cur, .tr-cur button { font-size: 15px; }
-.tr-ex button { height: 42px; padding: 0 16px; font-size: 15.5px; }
 .tr-warn { font-size: 15px; }
 .tr-link { min-height: 44px; padding: 0 18px; font-size: 16px; font-weight: 700; }
 /* 2) คลังโน้ต: คำบอกหน้าโตขึ้น */
@@ -7429,7 +7420,7 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 .wl-how summary { cursor: pointer; font-weight: 700; color: var(--blue); padding: 6px 0; }
 .wl-steps { margin: 6px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; color: var(--text); }
 .wl-off { display: block; margin: 16px auto 0; background: none; border: 0; padding: 8px 12px; font: inherit; font-size: 13.5px; color: var(--text-2); text-decoration: underline; cursor: pointer; }
-/* 0.99.66 Google Classroom: กระดานเขียวของครู + ใบงานที่หล่นออกมาเป็นงานในแอป (หน้าแรก · กล่องเชื่อม · หน้างาน ใช้ภาษาเดียวกัน) · 0.99.72 เขียวแบบ Classroom: พื้น #0F9D58 ปุ่ม #0C8849 (ขาวยังอ่านชัด) ตัวหนังสือ #0B7A3F เหลือง #FBBC04 */
+/* 0.99.66 Google Classroom: กระดานเขียวของครู + ใบงานที่หล่นออกมาเป็นงานในแอป (หน้าแรก · กล่องเชื่อม · หน้างาน ใช้ภาษาเดียวกัน) · 0.99.74 เขียวแบบ Classroom: พื้น #0F9D58 ปุ่ม #0C8849 (ขาวยังอ่านชัด) ตัวหนังสือ #0B7A3F เหลือง #FBBC04 */
 .gc-board, .gc-dic { --gb: #0F9D58; background: var(--gb); color: #fff; }
 .gc-box { padding-top: 2px; }
 .gc-board { border-radius: 24px; padding: 24px 22px 74px; }
@@ -8280,17 +8271,10 @@ body.focus-on.nt-clean.nv-a #stage .nitem.nblank .nempty { position: absolute; i
 #sheet.detail .fpane .ft h2 { -webkit-line-clamp: 3; }
 /* ---- 0.98 หน้าตั้งเตือน: ชิดซ้ายแนวเดียวกับหัวข้อ · ไมค์อยู่ในกล่องของตัวเอง · ปุ่มลัด 2 แถวเท่ากัน บอกเวลาจริง ---- */
 .tr-box { text-align: left; display: flex; flex-direction: column; gap: 12px; } .tr-box > * { margin: 0; }
-.tr-sub { margin-top: -10px; font-size: 16px; }
 .tr-kinds { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 0; overflow: visible; } .tr-kinds .qchip { width: 100%; padding: 0 2px; justify-content: center; text-align: center; white-space: nowrap; }
-.tr-cur { justify-content: flex-start; gap: 10px; min-height: 54px; padding: 6px 6px 6px 14px; border-radius: 16px; background: var(--blue-light); } .tr-cur i { flex: none; display: grid; color: var(--blue); } .tr-cur i svg { width: 21px; height: 21px; } .tr-cur span { flex: 1; min-width: 0; font-size: 15.5px; line-height: 1.3; } .tr-cur small { display: block; font: 500 13px var(--disp); color: var(--text-2); } .tr-cur b { font-weight: 700; } .tr-cur button { flex: none; min-height: 44px; padding: 0 12px; }
-.tr-talk { display: flex; flex-direction: column; align-items: center; padding: 40px 16px 16px; border-radius: 22px; background: var(--surface); text-align: center; }
-.tr-mic { width: 84px; height: 84px; margin: 0 0 30px; } .tr-mic svg { width: 36px; height: 36px; } .tr-st { font-weight: 500; } .tr-heard { min-height: 0; margin: 0; } .tr-heard b { display: block; margin-top: 4px; font-size: 26px; }
-.tr-ex { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .tr-ex button { height: auto; min-height: 58px; padding: 7px 14px; border-radius: 16px; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 1px; } .tr-ex b { font: 600 16px/1.3 var(--disp); } .tr-ex small { font: 500 13.5px/1.3 var(--disp); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.tr-type { align-items: stretch; } .tr-type .btn { min-height: 54px; border-radius: 16px; } @media (min-width: 700px) { .tr-ex { grid-template-columns: repeat(4, 1fr); } }
 .tr-set { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 16px 22px; border-radius: 22px; background: var(--surface); text-align: center; } .tr-okic { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--blue); color: #fff; margin-bottom: 6px; } .tr-okic svg { width: 28px; height: 28px; }
-.tr-ok { display: block; margin: 0; padding: 0; background: none; color: var(--ink); } .tr-ok small { display: block; font: 500 15px var(--disp); color: var(--text-2); } .tr-ok b { display: block; font: 700 30px/1.25 var(--disp); font-variant-numeric: tabular-nums; } .tr-set .tr-heard b { margin: 0; font: 500 15px var(--disp); color: var(--text-2); }
+.tr-ok { display: block; margin: 0; padding: 0; background: none; color: var(--ink); } .tr-ok small { display: block; font: 500 15px var(--disp); color: var(--text-2); } .tr-ok b { display: block; font: 700 30px/1.25 var(--disp); font-variant-numeric: tabular-nums; }
 .tr-link { margin: 0 auto; } .tr-box > .tr-st:empty { display: none; }
-@media (max-height: 700px) { .tr-box { gap: 10px; } .tr-talk { padding: 34px 14px 12px; } .tr-mic { width: 68px; height: 68px; margin-bottom: 26px; } .tr-mic svg { width: 30px; height: 30px; } .tr-ex button { min-height: 52px; } }
 /* ================= 0.99.9 แถบบนหน้าโน้ตแบบ IG Reels: ย้อนกลับ | แจ้งเตือน แชร์ | คลัง · ตัวหนังสือและไอคอนลอยบนรูป ไม่มีวงพื้น ================= */
 #note-acts { --nx: 16px; left: calc(var(--nx) + 44px); right: calc(var(--nx) + 44px); height: 44px; justify-content: center; gap: 4px; pointer-events: none; }
 body.note-mode #note-acts > .fab { pointer-events: auto; }
@@ -8481,3 +8465,19 @@ html[lang="en"] .pf-tile.missing::after, html[lang="en"] .pf-pic.missing::after 
 /* ชื่อวิชาอังกฤษยาวกว่าไทย (Social studies) = ขึ้นสองบรรทัด ไม่ตัดท้าย */
 html[lang="en"] :is(.ob-tile > span, .nb-card b) { white-space: normal; line-height: 1.15; }
 html[lang="en"] .ch-pic.bad::after { content: "Can't open photo"; }
+
+/* 0.99.73 เตือนสองส่วน: อัตโนมัติ (ตารางเวลาที่จะเด้งจริง) · ตั้งเวลาเอง */
+.tr-note { margin: 6px 0 0; font: 500 14.5px/1.45 var(--disp); color: var(--ink); }
+.tr-part { padding: 14px 16px; border-radius: 18px; background: var(--surface); font-family: var(--disp); }
+.tr-ph { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; }
+.tr-ph h3 { margin: 0; font: 700 16.5px/1.35 var(--disp); color: var(--ink); }
+.tr-auto p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.tr-cur { display: flex; align-items: center; gap: 4px; margin: 0 -10px 0 0; color: var(--blue); } .tr-cur b { font: 700 16px var(--disp); font-variant-numeric: tabular-nums; }
+.tr-cur button { width: 44px; height: 44px; margin: -6px 0; display: grid; place-items: center; color: var(--text-2); } .tr-cur button svg { width: 18px; height: 18px; }
+.tr-own .tr-type { align-items: center; margin: 0; } .tr-ph + .tr-type { margin-top: 10px; }
+.tr-own .tr-type .field { min-height: 48px; border-radius: 14px; background: #fff; } .tr-own .tr-type .btn { min-height: 48px; padding: 0 16px; border-radius: 14px; }
+.tr-own .tr-mic { flex: none; width: 48px; height: 48px; margin: 0; } .tr-own .tr-mic svg { width: 23px; height: 23px; }
+.tr-own .tr-mic.on { box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue) 20%, transparent); }
+.tr-own .tr-st { margin-top: 8px; min-height: 0; } .tr-own .tr-st:not(.bad) { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.tr-own .tr-ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; } .tr-own .tr-ex button { flex: 1 1 auto; height: 44px; padding: 0 8px; border-radius: 14px; background: #fff; font-size: 14px; white-space: nowrap; }
+html[lang="en"] .tr-kinds { grid-auto-columns: auto; } html[lang="en"] .tr-kinds .qchip { padding: 0 6px; font-size: 14px; }
