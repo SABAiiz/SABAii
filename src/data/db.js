@@ -118,6 +118,12 @@ export async function openIDB(idb = globalThis.indexedDB, { wait = ms => new Pro
       tx.objectStore(store).delete(key);
       return done(tx, () => undefined); // 0.53.68 tx ถูกยกเลิก (ที่เต็ม/ปิดฐาน) ต้องไม่ค้างรอตลอดไป
     },
+    /** 0.99.85 ล้างทุกตารางในธุรกรรมเดียว (สลับบัญชี/ออกจากระบบ) — ไม่ติดแท็บอื่นที่เปิดฐานค้างไว้ ต่างจากการลบฐานทั้งก้อน */
+    async clear() {
+      const all = [...STORES, ...SYNC_STORES], tx = db.transaction(all, 'readwrite');
+      for (const s of all) tx.objectStore(s).clear();
+      return done(tx, () => undefined);
+    },
     get: (store, key) => read(db => req(db.transaction(store).objectStore(store).get(key))),
     /** 0.53.68 เขียนแถว + คิวส่งในธุรกรรมเดียว (หลายแท็บใช้ฐานเดียวกัน ห้ามเห็นข้อมูลใหม่ที่ยังไม่มีคิว)
      *  value null = ลบ · pending: object = ใส่คิว, null = เอาออกจากคิว, undefined = ไม่แตะ
@@ -158,6 +164,7 @@ export function memoryDB() {
     async all(store) { return [...data[store].values()].map(v => structuredClone(v)); },
     async put(store, value) { data[store].set(key(store, value), structuredClone(value)); return value; },
     async del(store, k) { data[store].delete(k); },
+    async clear() { for (const m of Object.values(data)) m.clear(); },
     async get(store, k) { return structuredClone(data[store].get(k)); },
     async apply(store, k, value, okey, pending, expected) {
       if (expected !== undefined && (data.outbox.get(okey)?.at ?? null) !== expected) return false;

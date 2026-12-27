@@ -574,6 +574,7 @@ export function createSync({ db, cloud, now = () => new Date(), debounceMs = 150
     attach(s) { store = s; },
     status: () => ({ ...status }),
     onStatus: fn => (listeners.add(fn), () => listeners.delete(fn)),
+    clearDevice: () => db.clear(),
     pendingCount: async () => (await db.all('outbox')).length,
     /** เครื่องนี้เคยผูกกับบัญชีอื่นมาก่อน? (ต้องล้างเครื่องก่อน ไม่ให้งานของคนอื่นปนเข้าบัญชีนี้) */
     async ownerConflict(uid) { const o = await meta('owner'); return !!o && o !== uid; },
