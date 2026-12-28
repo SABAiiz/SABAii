@@ -2897,6 +2897,7 @@ body[data-rv="c"] .rm-q { background: rgba(255,255,255,.06); color: #E8ECF7; } b
 .mrow-seg .lk small { display: block; }
 
 /* ---------------------------------------------------------------- 0.38 จดครั้งเดียว ได้ทั้งงานฉันและห้อง */
+.sh-row[hidden] { display: none; } /* 0.99.95 ไม่มีห้อง = ไม่เหลือเส้นคั่นลอย */
 .sh-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border, #E8ECF4); }
 .sh-lab { font: 700 13px var(--disp); color: var(--text-2); margin-right: 2px; width: 100%; }
 .sh-chip { height: 36px; padding: 0 14px; border-radius: 18px; background: #fff; color: var(--ink); font: 600 14px var(--disp); box-shadow: inset 0 0 0 1.5px #E3E8F0; }
