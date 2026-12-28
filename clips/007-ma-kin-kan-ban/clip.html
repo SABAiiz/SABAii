@@ -98,7 +98,7 @@ line(13, YEL, (S, a) => {
 
 flash(at(1)); flash(at(2)); pixels(at(4), [YEL, INK, BLUE]); flash(at(7)); flash(at(8), '#fff', .2); pixels(at(10), [BLUE, '#fff', YEL], 21); flash(at(12)); flash(w(12, 1), '#fff', .2); flash(at(13));
 window.CUES = CUES;
-[['m-silly', 0, w(3, 1.45)], ['m-drive', at(4), at(5)], ['m-night', at(5), at(6)], ['m-silly', at(7), at(8)], ['m-drive', at(8), at(9)], ['m-lift', at(10), at(11)], ['m-air', at(11), at(12)], ['m-silly', at(13), END]].forEach(([m, a, b]) => CUES.push([a, m, b]));
+[['m-silly', 0, w(3, 1.45)], ['m-drive', at(4), at(5)], ['m-night', at(5), at(6)], ['m-silly', w(7, 1), at(8)], ['m-drive', at(8), at(9)], ['m-lift', at(10), at(11)], ['m-air', at(11), at(12)], ['m-silly', at(13), END]].forEach(([m, a, b]) => CUES.push([a, m, b]));
 window.END = END; window.ready = (async () => { await loadShots(); await C.ready(); })();
 window.seek = async t => { C.seek(t); await C.settle(); };
 </script></body></html>

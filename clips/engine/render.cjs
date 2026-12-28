@@ -1,4 +1,5 @@
 // เรนเดอร์คลิป: node clips/engine/render.cjs <โฟลเดอร์คลิป> [--still 1.2,3.4 | every0.8 [--safe]]
+//   --audio = แก้แต่เสียง ใช้เฟรมเดิม · --only 32,35.5 = ถ่ายใหม่เฉพาะช่วงวินาทีนั้น (ความยาวคลิปต้องเท่าเดิม)
 //   ใส่เสียงพากย์: วางไฟล์ในโฟลเดอร์คลิป แล้วเพิ่ม "voice": "voice.m4a" ใน clip.json (เพลงหรี่ลงเองตอนมีคนพูด)
 //   clip.html ต้องมี window.ready (promise) · window.seek(t) · window.CUES (เสียง)
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { spawnSync, spawn } = require('child_process');
@@ -22,12 +23,12 @@ const run = (c, a) => { const r = spawnSync(c, a, { stdio: 'inherit' }); if (r.s
     run('ffmpeg', ['-v', 'error', '-y', ...fs2, '-filter_complex', ts.length > 8 ? ts.map((_, i) => `[${i}]scale=240:-1[a${i}]`).join(';') + ';' + ts.map((_, i) => `[a${i}]`).join('') + `xstack=inputs=${ts.length}:fill=white:layout=${ts.map((_, i) => `${i % 9 * 244}_${(i / 9 | 0) * 432}`).join('|')}` : (ts.length > 1 ? `hstack=${ts.length},` : '') + `scale=${Math.min(2000, 420 * ts.length)}:-1`, path.join(B, 'stills.png')]);
     return b.close();
   }
-  const F = path.join(B, 'frames'); fs.rmSync(F, { recursive: true, force: true }); fs.mkdirSync(F, { recursive: true });
+  const F = path.join(B, 'frames'); const A = process.argv.includes('--audio'), O = arg('--only')?.split(',').map(x => x * cfg.fps); if (!A && !O) fs.rmSync(F, { recursive: true, force: true }); fs.mkdirSync(F, { recursive: true });
   let next = 0; const t0 = Date.now();
   await Promise.all(Array.from({ length: Math.min(4, require('os').cpus().length) }, async (_, w) => {
     const p = await open();
     if (!w) fs.writeFileSync(path.join(B, 'cues.json'), JSON.stringify({ duration: cfg.duration, cues: await p.evaluate(() => window.CUES) }));
-    while (next < N) { const i = next++; await p.evaluate(t => window.seek(t), i / cfg.fps); await p.screenshot({ path: path.join(F, String(i).padStart(5, '0') + '.jpg'), type: 'jpeg', quality: 96 }); }
+    while (!A && next < N) { const i = next++; if (O && (i < O[0] || i > O[1])) continue; await p.evaluate(t => window.seek(t), i / cfg.fps); await p.screenshot({ path: path.join(F, String(i).padStart(5, '0') + '.jpg'), type: 'jpeg', quality: 96 }); }
   }));
   await b.close(); console.log(cfg.duration, 'วิ ·', N, 'เฟรม', Math.round((Date.now() - t0) / 1000), 'วิ');
   run('python3', [path.join(__dirname, 'audio.py'), path.join(B, 'cues.json'), path.join(B, 'audio.wav')]);

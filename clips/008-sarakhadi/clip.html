@@ -74,7 +74,7 @@ line(9, BLUE, (S, a) => {
 // 10 นอนต่อ
 line(10, INK, (S, a) => { vid(S, 'seal', 150, { zoom: [1.2, 1.05], br: 1.12 }); big(S, 'แล้วกลับไปนอนต่อ', 280, a, { snd: 'pop' }); [0, 1, 2].forEach(i => txt(S, 'k', 'Z', 560 + i * 120, 860 - i * 130, { size: 130 + i * 50, c: YEL, at: a + .3 + i * .3, rot: 12, z: 6, snd: 0 })); cue('snore', a + .3, a + 1.5); });
 // 11 น่าทึ่ง
-line(11, INK, (S, a) => { vid(S, 'meer4', 120, { zoom: [1.9, 2.3] }).querySelector('img').style.transformOrigin = '52% 42%'; sub(S, 'ช่างเป็นสัตว์...', a); txt(S, 'k', 'ที่น่าทึ่ง', 110, 1120, { w: 800, at: w(11, 1), z: 8, how: 'up', snd: 'ding1' }); });
+line(11, INK, (S, a) => { vid(S, 'meer4', 120, { zoom: [1.9, 2.3] }).querySelector('img').style.transformOrigin = '52% 42%'; small(S, 'ช่างเป็นสัตว์...', 1010, a, { size: 72 }); txt(S, 'k', 'ที่น่าทึ่ง', 110, 1120, { w: 800, at: w(11, 1), z: 8, how: 'up', snd: 'ding1' }); });
 // 12 เอ้า! คนพากย์ลืมส่งเอง
 line(12, '#05070F', (S, a) => {
   const m = w(12, 1), n = w(12, 1.52); box(S, '', `inset:0;background:linear-gradient(90deg,#fff 0 14.3%,#FFD23F 0 28.6%,#35D0E8 0 42.9%,#38C75A 0 57.2%,#D14AD8 0 71.5%,#E5261F 0 85.8%,#0A6CF1 0);z-index:1`, a, m); cue('scratch', a); cue('slam', a);
