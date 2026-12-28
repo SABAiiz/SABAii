@@ -823,7 +823,6 @@ globalThis.SABAII_EN = {
   'ยังไม่เจองาน รอครูพูดต่อ หรือแก้ข้อความด้านบน': 'No tasks yet. Wait for the teacher, or edit the text above',
   'ยังไม่ได้ยินงาน': 'No tasks heard yet',
   'เก็บงาน {0}': 'Keep {0}',
-  'ครูพูด: “{0}”': 'Teacher said: “{0}”',
   'วิชาของคาบนี้': 'Subject for this class',
   'ครูพูด · {0}\n“{1}”': 'Teacher said · {0}\n“{1}”',
   '· กำลังส่งให้ {0}…': '· sending to {0}…',

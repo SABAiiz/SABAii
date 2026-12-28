@@ -68,7 +68,7 @@ const EN_TYPE = [[/\b(?:exams?|quiz(?:zes)?|tests?|midterms?|finals?)\b/i, 'exam
 /** เหมือน parseTask แต่รับประโยคอังกฤษ */
 export function parseTaskEn(text, { now = new Date(), subjects = [] } = {}) {
   const t = enWhen(text), hit = enSubject(t, subjects);
-  const p = parseTask(t, { now, subjects: hit ? [{ ...hit.s, name: hit.k, aliases: [] }] : subjects.map(s => ({ ...s, aliases: (s.aliases || []).filter(a => TH.test(a)) })).filter(s => TH.test(s.name)) });
+  const p = parseTask(t, { now, midSubject: false, subjects: hit ? [{ ...hit.s, name: hit.k, aliases: [] }] : subjects.map(s => ({ ...s, aliases: (s.aliases || []).filter(a => TH.test(a)) })).filter(s => TH.test(s.name)) });
   if (p.subject) p.subject = subjects.find(s => s.id === p.subject.id) || p.subject;
   if (p.type === 'homework') p.type = EN_TYPE.find(([re]) => re.test(t))?.[1] || p.type;
   let title = p.title.replace(/^(?:for|in|and|then|also|please)\s+(?=\S)/i, '').replace(/[\s,;:]+(?:and|then|also|due|for|on|by)$/i, '').trim() || p.title;

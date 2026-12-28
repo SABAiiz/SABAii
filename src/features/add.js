@@ -3,7 +3,7 @@
 // กฎ: ไม่เดาเวลาเมื่อผู้ใช้ไม่ได้บอก (สเปก 3.1) · กดบันทึกซ้ำต้องไม่ได้งานซ้ำ · ข้อความที่พิมพ์ค้างต้องถามก่อนทิ้ง (สเปก 3)
 import { tr, LOCALE } from '../i18n.js';
 import { h, ic, toast, openModal, closeModal, confirmBox, onBack, pushBack, dropBack, busy, counter, inlineCheck, floatLabel, leave, popMenu, tapKeys, focusInto, subjText } from '../ui/kit.js';
-import { draftsFromText } from '../domain/parse.js';
+import { draftsFromText, settleDrafts } from '../domain/parse.js';
 import { followKeys } from '../domain/textmerge.js';
 import { TYPES, newId } from '../domain/tasks.js';
 import { pickImage, pickImages, prepareImage, MAX_PICK } from './images.js';
@@ -187,9 +187,9 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
     }
     if (seq !== aiSeq || aiKey() !== k || saving || !preview.isConnected || !r.drafts.length) return;
     const local = draftsFromText(ta.value, { now: new Date(), subjects: S().subjects });
-    const one = !fromElse && r.drafts.length === 1 && local.length <= 1 && local[0]?.title, a = r.drafts[0], l = local[0] || {};
+    const one = !fromElse && r.drafts.length === 1 && local.length <= 1 && local[0]?.title, fit = settleDrafts(r.drafts, local), a = fit[0], l = local[0] || {}; // 0.99.95 วันที่เขียนไว้ชัด = เชื่อตัวแกะในเครื่อง
     // งานเดียว: ชื่อของผู้ใช้ · ช่องที่ AI ไม่รู้ ใช้ที่ตัวแกะในเครื่องอ่านได้
-    aiList = one ? [{ ...a, title: l.title, subject_id: a.subject_id || l.subject_id || null, due_date: a.due_date || l.due_date || null, due_time: a.due_time || l.due_time || null, type: a.type !== 'homework' ? a.type : l.type || 'homework', description: [l.description, a.description].filter(Boolean).join('\n') }] : r.drafts;
+    aiList = one ? [{ ...a, title: l.title, description: [l.description, a.description].filter(Boolean).join('\n') }] : fit;
     aiFor = k;
     quiet.paint();
   }

@@ -26,16 +26,16 @@ const WHY = {
 };
 export const whyText = err => cantListen(err) ? tr`เบราว์เซอร์นี้ถอดเสียงไม่ได้ ใช้ปุ่มไมค์บนแป้นพิมพ์แทนได้` : WHY[err] || tr`ฟังไม่ได้ตอนนี้ ลองอีกครั้ง`;
 
-/** ฟังรอบเดียว (จบเองเมื่อเงียบ) · onText(ข้อความของรอบนี้ทั้งหมด) · onState(ready ไมค์เปิดแล้ว | hearing มีเสียงพูด) · onEnd(ข้อความ, รหัสผิดพลาด|null) · คืน { stop, abort, engine } */
-export function startListening({ onText, onState, onEnd, lang = isEn ? 'en-US' : 'th-TH' }) {
-  return dict ? viaDictation(dict, { onText, onState, onEnd, lang }) : viaWeb({ onText, onState, onEnd, lang });
+/** ฟังรอบเดียว (จบเองเมื่อเงียบ) · pick(คำที่ตัวถอดเสียงเสนอมาหลายแบบ) → แบบที่จะใช้ (0.99.95) · onText(ข้อความของรอบนี้ทั้งหมด) · onState(ready ไมค์เปิดแล้ว | hearing มีเสียงพูด) · onEnd(ข้อความ, รหัสผิดพลาด|null) · คืน { stop, abort, engine } */
+export function startListening({ onText, onState, onEnd, pick, lang = isEn ? 'en-US' : 'th-TH' }) {
+  return dict ? viaDictation(dict, { onText, onState, onEnd, lang }) : viaWeb({ onText, onState, onEnd, pick, lang });
 }
 
 /** 0.93 ฟังต่อเนื่องหลายรอบ: เบราว์เซอร์หยุดเองทุกครั้งที่เงียบ → เริ่มรอบใหม่ให้ ข้อความต่อกันเป็นก้อนเดียว
  *  long() = ฟังครูยาว ๆ (เงียบได้นาน · สลับไปแอปอื่นแล้วกลับมาฟังต่อ) · ปกติ = เงียบ 2 รอบแล้วหยุด
  *  เน็ตสะดุด = เว้นจังหวะแล้วลองใหม่ 2 ครั้ง (เดิมเริ่มใหม่รัว ๆ 60 ครั้ง แล้วเงียบไปเฉย ๆ) · ระหว่างฟัง จอไม่ดับ
  *  onText(ทั้งหมดตั้งแต่เริ่ม) · onState(ready | hearing | quiet เงียบ 7 วิ | retry | paused) · onEnd(ข้อความ, เหตุ|null) */
-export function keepListening({ onText, onState, onEnd, long = () => false }) {
+export function keepListening({ onText, onState, onEnd, pick, long = () => false }) {
   let rec = null, over = false, ending = false, all = '', now = '', still = 0, lost = 0, state = '', wait = 0, hush = 0, lock = null;
   const full = () => [all, now].filter(Boolean).join(' ');
   const set = s => {
@@ -51,6 +51,7 @@ export function keepListening({ onText, onState, onEnd, long = () => false }) {
   function round() {
     if (over) return; wait = 0;
     const began = Date.now(), r = rec = startListening({
+      pick,
       onText: t => { if (rec !== r || over) return; now = t; if (t) { still = lost = 0; set('hearing'); } onText?.(full()); },
       onState: s => { if (rec === r && !over) set(s); },
       onEnd: (t, err) => {
@@ -73,18 +74,19 @@ export function keepListening({ onText, onState, onEnd, long = () => false }) {
   };
 }
 
-function viaWeb({ onText, onState, onEnd, lang }) {
+function viaWeb({ onText, onState, onEnd, pick, lang }) {
   const C = SR();
   if (!C) { queueMicrotask(() => onEnd?.('', 'unsupported')); return { stop() {}, abort() {}, engine: null }; }
   const rec = new C();
   rec.lang = lang;
   rec.interimResults = true;
   rec.continuous = true;
+  if (pick) rec.maxAlternatives = 4;
   let text = '', error = null, ended = false;
   rec.onresult = e => {
-    const parts = []; let interim = '';
-    for (const r of e.results) if (r.isFinal) parts.push(r[0].transcript); else interim += r[0].transcript;
-    text = joinHeard([...parts, interim]);
+    const parts = [], best = []; let interim = '';
+    for (const r of e.results) if (r.isFinal) { parts.push(r[0].transcript); best.push(pick && r.length > 1 ? pick(Array.from(r, a => a.transcript)) : ''); } else interim += r[0].transcript;
+    text = joinHeard([...parts, interim], best);
     onText?.(text, !interim);
   };
   rec.onstart = rec.onspeechend = () => onState?.('ready'); rec.onspeechstart = () => onState?.('hearing');

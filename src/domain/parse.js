@@ -4,8 +4,8 @@ import { parseTask, splitLines } from './thai-parse.js';
 import { parseTaskEn, splitLinesEn } from './en-parse.js';
 
 /** ข้อความ 1 ท่อน → ร่างงาน 1 ชิ้น */
-export function draftFromText(text, { now = new Date(), subjects = [] } = {}) {
-  const p = (isEn ? parseTaskEn : parseTask)(text, { now, subjects });
+export function draftFromText(text, { now = new Date(), subjects = [], spoken = false } = {}) {
+  const p = (isEn ? parseTaskEn : parseTask)(text, { now, subjects, spoken });
   return {
     title: p.title,
     description: p.description,
@@ -39,5 +39,22 @@ export function exampleLine(subjects = [], day = new Date().getDay()) {
 export function draftsFromText(text, opts = {}) {
   if (!String(text || '').trim()) return [];
   if (isEn) return draftsFromEnglish(text, opts);
-  return splitLines(text, opts.subjects || []).map(s => draftFromText(s, opts));
+  const ds = splitLines(text, opts.subjects || []).map(s => draftFromText(s, opts));
+  return ds.length > 1 ? ds.filter(d => !/^ไม่มี(?:การบ้าน|งาน|เรียน|อะไร)?$/.test(d.title)) : ds; // 0.99.95 "วิทย์ ไม่มี" ในรายการ = ไม่ใช่งาน
+}
+
+/** 0.99.95 ผลจาก AI + ผลจากตัวแกะในเครื่อง → ใช้จุดแข็งของแต่ละตัว
+ *  วันและเวลาที่เขียนไว้ชัด = ตัวแกะในเครื่อง (นับปฏิทินด้วยกฎ ไม่เดา) · ชื่อ วิชา ประเภท รายละเอียด = AI ก่อน ที่ว่างเติมจากเครื่อง
+ *  จับคู่เฉพาะเมื่อแน่ใจว่าเป็นงานเดียวกัน (จำนวนเท่ากันและวิชาไม่ขัดกัน หรือวิชานั้นมีงานเดียวทั้งสองฝั่ง) */
+export function settleDrafts(ai = [], local = []) {
+  if (!ai.length) return local;
+  const only = (list, id) => { const x = list.filter(d => d.subject_id === id); return id && x.length === 1 ? x[0] : null; };
+  const line = ai.length === local.length && ai.every((a, i) => !a.subject_id || !local[i].subject_id || a.subject_id === local[i].subject_id || ai.length === 1);
+  return ai.map((a, i) => {
+    const l = line ? local[i] : only(ai, a.subject_id) && only(local, a.subject_id);
+    if (!l) return a;
+    const sure = l.due_date && !l.flags?.dateFuzzy;
+    return { ...a, subject_id: a.subject_id || l.subject_id || null, type: a.type && a.type !== 'homework' ? a.type : l.type || 'homework',
+      due_date: (sure ? l.due_date : a.due_date || l.due_date) || null, due_time: l.due_time || a.due_time || null };
+  });
 }

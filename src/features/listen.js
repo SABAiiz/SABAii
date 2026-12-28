@@ -7,8 +7,8 @@
 // ไม่เก็บไฟล์เสียง — Web Speech ของเบราว์เซอร์ถอดเสียงให้ (บน Chrome ส่งเสียงไปถอดที่เซิร์ฟเวอร์ของผู้ผลิตเบราว์เซอร์)
 import { tr, trc, LOCALE } from '../i18n.js';
 import { h, ic, toast, openModal, closeModal, busy, badge, nameOf, floatLabel } from '../ui/kit.js';
-import { draftsFromText } from '../domain/parse.js';
-import { tasksFromSpeech, addSpeech } from '../domain/speech.js';
+import { settleDrafts } from '../domain/parse.js';
+import { tasksFromSpeech, draftsFromVoice, pickHeard, addSpeech } from '../domain/speech.js';
 import { newId } from '../domain/tasks.js';
 import { keepListening, speechEngine, whyText, cantListen } from './voice.js';
 import { app, S, subj } from './shared.js';
@@ -42,8 +42,8 @@ export async function listenTask({ room = null } = {}) {
   function current() {
     const opts = { now: new Date(), subjects: S().subjects };
     const r = ai.result(said());
-    if (mode === 'teacher') return (r?.drafts.length ? r.drafts : tasksFromSpeech(ta.value, opts)).map(d => ({ ...d, subject_id: classSubj || d.subject_id }));
-    const ds = r?.drafts.length ? r.drafts : draftsFromText(ta.value, opts);
+    if (mode === 'teacher') return settleDrafts(r?.drafts, tasksFromSpeech(ta.value, opts)).map(d => ({ ...d, subject_id: classSubj || d.subject_id }));
+    const ds = settleDrafts(r?.drafts, draftsFromVoice(ta.value, opts));
     return ds.map(d => (ds.length === 1 ? { ...d,
       subject_id: ov.subject_id !== undefined ? ov.subject_id : d.subject_id,
       due_date: ov.due_date !== undefined ? ov.due_date : d.due_date } : d));
@@ -79,7 +79,7 @@ export async function listenTask({ room = null } = {}) {
         ...list.map(d => h('label.qrow.lrow' + (off.has(keyOf(d)) ? '.off' : ''),
           h('input', { type: 'checkbox', checked: !off.has(keyOf(d)), 'aria-label': tr`เก็บงาน ${d.title}`, onchange: e => { e.target.checked ? off.delete(keyOf(d)) : off.add(keyOf(d)); paint(); } }),
           badge(subj(d.subject_id)),
-          h('div', h('b', d.title), h('small', d.subject_id ? nameOf(subj(d.subject_id)) + ' · ' : '', dueText(d)), d.raw ? h('span.lquote', tr`ครูพูด: “${d.raw}”`) : d.description ? h('span.lquote.ldesc', d.description) : ''))),
+          h('div', h('b', d.title), h('small', d.subject_id ? nameOf(subj(d.subject_id)) + ' · ' : '', dueText(d)), d.description ? h('span.lquote.ldesc', d.description) : ''))),
         list.length ? h('div.lsec', tr`วิชาของคาบนี้`) : '',
         list.length ? subjChips(classSubj, id => { classSubj = id; paint(); }) : '');
     } else {
@@ -106,7 +106,7 @@ export async function listenTask({ room = null } = {}) {
     userStop = false; listening = true; failed = ''; live = 'opening'; prefix = ta.value.trim(); heard = shown = skip = '';
     if (!startedAt) startedAt = Date.now();
     clearInterval(tick); tick = setInterval(paintStatus, 1000);
-    const r = keepListening({ long: () => mode === 'teacher', // ครูพูด = เงียบได้นาน · ฉันพูดเอง = เงียบสองรอบแล้วหยุด (เดิมหยุดตั้งแต่เว้นจังหวะครั้งแรก)
+    const r = keepListening({ pick: alts => pickHeard(alts, S().subjects), long: () => mode === 'teacher', // ครูพูด = เงียบได้นาน · ฉันพูดเอง = เงียบสองรอบแล้วหยุด (เดิมหยุดตั้งแต่เว้นจังหวะครั้งแรก)
       // ตัวฟังเก่าที่หยุดไปแล้ว (หยุด → ฟังต่อเร็ว ๆ) ส่ง onEnd มาทีหลังได้ → ไม่สนตัวเก่า ไม่งั้นทิ้งตัวใหม่ทั้งที่ไมค์ยังเปิด
       onText: t => { if (rec !== r || pending) return; heard = t; hear(); if (mode === 'self') ai.sched(said(), 1300); },
       onState: s => { if (rec && rec !== r) return; live = s; paintStatus(); },
@@ -164,8 +164,7 @@ export async function listenTask({ room = null } = {}) {
   ta.addEventListener('compositionend', () => { composing = false; prefix = ta.value; skip = shown; setTimeout(hear); });
   const sheet = openModal({
     title: tr`พูดงาน`,
-    body: h('div', segBox, h('div.lbar', toggleBtn, h('div.lsay', status, sub), waves), floatLabel(ta, tr`ข้อความที่ได้ยิน`, 'up'), preview, tg.el,
-      h('p.lnote', tr`ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้`)),
+    body: h('div', segBox, h('div.lbar', toggleBtn, h('div.lsay', status, sub), waves), floatLabel(ta, tr`ข้อความที่ได้ยิน`, 'up'), preview, tg.el),
     foot: saveBtn,
     isDirty: () => (!saving || sending) && !!ta.value.trim(),
     onClose: () => { userStop = true; listening = false; clearInterval(tick); rec?.abort(); ai.stop(); },

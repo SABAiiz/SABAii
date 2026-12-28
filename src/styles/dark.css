@@ -176,7 +176,6 @@ details.more-fields summary { color: var(--blue-f); }
 .lsec { color: var(--text-2-f); }
 .lrow input { accent-color: var(--blue-f); }
 .lquote { color: var(--text-2-f); }
-.lnote { color: var(--text-2-f); }
 .tag.teach { background: #2F3338; color: #C8B8FE; }
 .tag.new { background: #2F3338; color: #A3C6FD; }
 .lstatus.bad { color: var(--error-f); }
