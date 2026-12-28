@@ -1,0 +1,211 @@
+<!doctype html><html lang="th"><meta charset="utf-8">
+<style>
+@import url(/src/styles/fonts.css);
+:root { --ink:#0B1B4D; --night:#050B22; --blue:#0A6CF1; --paper:#F4F6FC; --peri:#A9A8FF; --pink:#FF9EC6; --peach:#FFC29B; }
+* { box-sizing:border-box; margin:0; }
+body { width:1920px; height:1080px; overflow:hidden; background:#fff; font-family:Anuphan; font-weight:700; color:var(--ink); }
+.scene { position:absolute; inset:0; overflow:hidden; perspective:1900px; perspective-origin:50% 50%; display:none; }
+.w3, .ph { position:absolute; transform-style:preserve-3d; }
+.w3 { left:960px; top:540px; width:0; height:0; }
+.wash { position:absolute; border-radius:50%; }
+.ph { width:0; height:0; }
+.ph > * { position:absolute; left:-210px; top:-437px; width:420px; height:874px; border-radius:70px; }
+.ph .slab { background:linear-gradient(100deg,#8FA3D6,#2A3C7A 12%,#16245A 45%,#3B4F92 88%,#B9C8F2); }
+.ph .glass { background:#04081a; overflow:hidden; backface-visibility:hidden; }
+.ph .glass img { position:absolute; left:15px; top:15px; width:390px; height:844px; border-radius:56px; opacity:0; }
+.ph .shine { position:absolute; inset:15px; border-radius:56px; }
+.ph .back { background:linear-gradient(140deg,#24367A,#0B1B4D 55%,#142765); backface-visibility:hidden; }
+.ph .back img { position:absolute; left:120px; top:320px; width:180px; border-radius:44px; }
+.ph .back i { position:absolute; left:34px; top:34px; width:150px; height:150px; border-radius:44px; background:#0a1740; box-shadow:inset 0 0 0 2px #3a4c8c; }
+.ph .back i::before, .ph .back i::after { content:""; position:absolute; width:58px; height:58px; border-radius:50%; background:radial-gradient(circle at 40% 35%,#4a63b8,#050a1f 45%); box-shadow:0 0 0 5px #2a3c7a; }
+.ph .back i::before { left:16px; top:16px; } .ph .back i::after { right:16px; bottom:16px; }
+.ph .sh { border-radius:120px; background:rgba(8,18,60,.42); filter:blur(46px); }
+.ln { position:absolute; white-space:nowrap; line-height:1.5; letter-spacing:-.012em; }
+.ln b { display:inline-block; overflow:hidden; vertical-align:top; padding:.06em .03em; margin:-.06em -.03em; } .ln b > span { display:inline-block; }
+.caret { display:inline-block; width:.075em; height:.98em; background:var(--blue); border-radius:.04em; vertical-align:-.12em; margin-left:.07em; }
+.fly { position:absolute; white-space:nowrap; font-size:120px; line-height:1.4; }
+.card { position:absolute; background-repeat:no-repeat; box-shadow:0 40px 80px rgba(8,18,60,.2), 0 4px 14px rgba(8,18,60,.08); }
+.tap { position:absolute; border-radius:50%; }
+</style><body><script type="module">
+const BEAT = .5, scenes = [], CUES = window.CUES = [], names = new Set(), D = 55;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), prog = (t, a, d) => clamp((t - a) / d), mix = (a, b, p) => a + (b - a) * p;
+const out = p => 1 - (1 - p) ** 4, expo = p => p >= 1 ? 1 : 1 - 2 ** (-10 * p), inn = p => p ** 3, io = p => p < .5 ? 8 * p ** 4 : 1 - (-2 * p + 2) ** 4 / 2, soft = p => p * p * (3 - 2 * p);
+const spring = (t, a, f = 1.7, z = 6) => t < a ? 0 : 1 - Math.exp(-z * (t - a)) * Math.cos((t - a) * f * 6.283);
+const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const cue = (t, n, g = 1) => CUES.push([t, n, g]);
+const el = (c, p, h) => { const e = document.createElement('div'); e.className = c; if (h != null) e.innerHTML = h; p.append(e); return e; };
+const app = n => (names.add(n), `/build/app/${n}.jpg`);
+function scene(a, b, bg, fn) {
+  const S = el('scene', document.body); S.style.background = bg; const o = { a, b, el: S, up: [], on: f => o.up.push(f) };
+  fn(o); scenes.push(o);
+}
+const world = S => { const w = el('w3', S.el); w.set = ({ x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 }) => w.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg)`; return w; };
+// แสงสีของแบรนด์ (ไล่สีเดียวกับชื่อผู้ใช้บนหน้าหลัก)
+function wash(S, list, k = 1) { list.forEach(([c, x, y, r, dx = 60, dy = 40], i) => { const e = el('wash', S.el); e.style.cssText = `width:${2 * r}px;height:${2 * r}px;background:radial-gradient(circle,${c},${c}00 68%);opacity:${k}`; S.on(t => e.style.transform = `translate(${x - r + dx * Math.sin(t * .7 + i * 2)}px,${y - r + dy * Math.cos(t * .6 + i)}px)`); }); }
+// มือถือ 3 มิติ: ขอบหนาจริง 12 ชั้น · จอ = ภาพจากแอปจริง
+function phone(w, screens, { shadow = 1 } = {}) {
+  const p = el('ph', w), T = 34, N = 12;
+  let sd; if (shadow) { const s = sd = el('sh', p); s.style.transform = 'translate3d(30px,70px,-190px)'; s.style.opacity = shadow; }
+  const bk = el('back', p, `<i></i><img src="/icon-512.png" style="background:#fff">`); bk.style.transform = `translateZ(${-T / 2 - 1}px) rotateY(180deg)`;
+  for (let i = 0; i < N; i++) { const s = el('slab', p), e = Math.min(i, N - 1 - i), k = e === 0 ? 3 : e === 1 ? 1 : 0; s.style.cssText = `transform:translateZ(${-T / 2 + T * i / (N - 1)}px);left:${-213 + k}px;top:${-440 + k}px;width:${426 - 2 * k}px;height:${880 - 2 * k}px;border-radius:${73 - k}px`; }
+  const g = el('glass', p); g.style.transform = `translateZ(${T / 2 + 1}px)`; const im = {};
+  for (const n of screens) { const i = new Image(); i.decoding = 'sync'; i.src = app(n); g.append(i); im[n] = i; }
+  const sh = el('shine', g); let cur;
+  p.set = ({ x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1 }) => { p.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale3d(${s},${s},${s})`;
+    if (sd) sd.style.opacity = shadow * Math.max(0, Math.cos(ry * Math.PI / 180)) ** 2;
+    const a = 50 + ry * 2.2; sh.style.background = `linear-gradient(112deg,rgba(255,255,255,0) ${a - 26}%,rgba(255,255,255,${.05 + Math.min(.2, Math.abs(ry) / 160)}) ${a}%,rgba(255,255,255,0) ${a + 9}%)`; };
+  p.show = (n, m, k = 0) => { for (const q in im) { im[q].style.opacity = q === n ? 1 : q === m ? k : 0; im[q].style.zIndex = q === m ? 2 : 1; } sh.style.zIndex = 3; };
+  p.show(screens[0]); return p;
+}
+// บรรทัดตัวหนังสือ: ทีละคำโผล่จากใต้เส้น
+function line(S, txt, x, y, size, at, { c = 'var(--ink)', center = 0, end = 1e9, gap = .07, w = null, parent } = {}) {
+  const words = [...new Intl.Segmenter('th', { granularity: 'word' }).segment(txt)].map(s => s.segment), e = el('ln', parent || S.el);
+  e.style.cssText = `left:${x}px;top:${y}px;font-size:${size}px;color:${c}` + (center ? ';transform:translateX(-50%)' : '');
+  const sp = words.map(q => { const b = document.createElement('b'), s = document.createElement('span'); s.textContent = q; s.style.whiteSpace = 'pre'; b.append(s); e.append(b); return s; });
+  S.on(t => sp.forEach((s, i) => { const p = expo(prog(t, at + i * gap, .75)), q = inn(prog(t, end + i * .02, .3)); s.style.transform = `translateY(${(1 - p) * 112 - q * 112}%) rotate(${(1 - p) * 7}deg)`; }));
+  return e;
+}
+const g = s => [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(s)].map(x => x.segment);
+const blink = t => (t % 1) < .55 ? 1 : 0;
+const pic = (src, css) => `<img src="${src}" decoding="sync" style="position:absolute;${css}">`;
+const card = (S, img, [x, y, bw, bh], k, r) => { const e = el('card', world(S), `<div style="position:absolute;inset:0;overflow:hidden;border-radius:${r}px">${pic(app(img), `width:${390 * k}px;left:${-x * k}px;top:${-y * k}px`)}</div>`); e.style.cssText = `width:${bw * k}px;height:${bh * k}px;left:${-bw * k / 2}px;top:${-bh * k / 2}px;border-radius:${r}px;background:#fff`; return e; };
+const place = (e, { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1 }) => e.style.transform = `translate3d(${x}px,${y}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})`;
+
+/* 1 · หมดคาบแล้ว */
+scene(0, 2, '#fff', S => {
+  const e = el('ln', S.el); e.style.cssText = 'left:960px;top:360px;font-size:240px'; const full = g('หมดคาบแล้ว');
+  [.35, .5, .62, .75].forEach(t => cue(t, 'key')); cue(1.05, 'riser', .9);
+  S.on(t => { const n = Math.min(full.length, 6 + Math.floor(prog(t, .3, .5) * 5)); e.innerHTML = full.slice(0, n).join('') + `<span class="caret" style="opacity:${t < 1 ? 1 : blink(t)}"></span>`; const k = inn(prog(t, 1.35, .65)); e.style.transform = `translateX(-50%) scale(${1 + .03 * t + 9 * k})`; });
+});
+/* 2 · ครูพูดรัว: คำพุ่งใส่กล้อง → 3 · หยุดกึก "จดทันไหม" → โดนดูดเข้าเคอร์เซอร์ */
+scene(2, 8, 'var(--night)', S => {
+  wash(S, [['#123C9C', 960, 560, 900], ['#3A2C86', 300, 200, 620]], .55);
+  const w = world(S), W = ['แบบฝึกหัด 4.3', 'ส่งพรุ่งนี้', 'ท่องศัพท์ 20 คำ', 'สอบย่อยบท 3', 'หน้า 42–45', 'ส่งวันศุกร์', 'ไม่ต้องทำข้อ 9', 'ก่อนแปดโมง', 'รายงานกลุ่ม', 'เอาใบงานมาด้วย', 'วันจันทร์สอบ', 'ข้อ 1–15', 'ส่งท้ายคาบ', 'อ่านบทที่ 4 มา'];
+  const fr = t => { const u = Math.min(t, 6.5) - 2; return 900 * u + 330 * u * u + 40 * Math.max(0, t - 6.5); };
+  const F = Array.from({ length: 44 }, (_, i) => { const e = el('fly', w, W[i % W.length]), a = i * 2.4; e.style.color = ['#fff', '#fff', '#7FB4FF', '#C9C6FF'][i % 4]; e.style.fontSize = 90 + 90 * rnd(i) + 'px';
+    return { e, x: Math.cos(a) * (420 + 520 * rnd(i + 9)), y: Math.sin(a) * (210 + 330 * rnd(i + 4)), z: 300 - i * 268 }; });
+  S.on(t => { const k = inn(prog(t, 7.45, .5)), dim = prog(t, 6.5, .12); w.set({ rz: mix(-5, 5, (t - 2) / 4.5), x: 26 * Math.sin(t * 2) });
+    for (const f of F) { const z = f.z + fr(t), v = clamp((z + 5200) / 2600) * clamp((1500 - z) / 350); f.e.style.display = v > .01 ? '' : 'none'; f.e.style.opacity = v * mix(1, .3, dim) * (1 - k * .4); f.e.style.transform = `translate(-50%,-50%) translate3d(${f.x * (1 - k)}px,${f.y * (1 - k)}px,${mix(z, -400, k)}px) scale(${1 - .96 * k})`; } });
+  cue(2, 'impact'); for (let i = 0; i < 9; i++) cue(2.5 + i * .5, 'whip', .35 + i * .07); cue(6.5, 'stop'); cue(7.45, 'suck'); 
+  const q = el('ln', S.el, 'จดทันไหม<span class="caret"></span>'); q.style.cssText = 'left:960px;top:330px;font-size:270px;color:#fff'; const cr = q.querySelector('.caret');
+  S.on(t => { const on = t >= 6.5, k = inn(prog(t, 7.5, .45)); q.style.opacity = on ? 1 : 0; cr.style.opacity = blink(t - .5); q.style.transform = `translateX(-50%) scale(${mix(1.12, 1, expo(prog(t, 6.5, .5))) * (1 - k)})`; });
+});
+/* 4 · โลโก้ประกบ */
+const HALF = ['polygon(0 0,100% 0,100% 39%,78% 41.4%,53.9% 51.8%,53.9% 58.2%,17% 46.5%,0 46%)', 'polygon(0 46%,17% 46.5%,53.9% 58.2%,53.9% 51.8%,78% 41.4%,100% 39%,100% 100%,0 100%)'];
+function logo(S, at, size, cx, cy, { word = 1, shift = 0 } = {}) {
+  const w = world(S), tl = el('', w); tl.style.cssText = `position:absolute;left:${-size / 2}px;top:${-size / 2}px;width:${size}px;height:${size}px;border-radius:${size * .23}px;background:#fff;box-shadow:0 50px 100px rgba(20,30,110,.2),0 6px 18px rgba(20,30,110,.08)`; S.on(t => { const p = spring(t, at + .5, 1.6, 7); tl.style.opacity = prog(t, at + .5, .15); place(tl, { z: -2, s: .8 + .2 * p }); });
+  const I = size * .84, H = HALF.map(c => { const q = world(S), e = el('', q, pic('/icon-512.png', 'left:-9.5%;top:-9.5%;width:119%')); e.style.cssText = `position:absolute;left:${-I / 2}px;top:${-I / 2}px;width:${I}px;height:${I}px;overflow:hidden;clip-path:${c}`; e.w = q; return e; });
+  const wm = el('ln', S.el, '<div style="overflow:hidden;padding:0 .08em"><span style="display:inline-block">SABAii</span></div>'); wm.style.cssText = `font-size:${size * .62}px;left:${cx - size * .28}px;top:${cy - size * .47}px;letter-spacing:-.035em`; const ws = wm.querySelector('span'); S.el.insertBefore(wm, w);
+  S.on(t => { const p = io(prog(t, at + 1, .7)), j = spring(t, at + .5, 2.2, 7); for (const q of [w, ...H.map(h => h.w)]) q.set({ x: mix(0, cx - 960 - size * .78, p), y: cy - 540 });
+    H.forEach((h, i) => { const d = i ? 1 : -1, a = expo(prog(t, at, .55)); place(h, { x: d * 900 * (1 - a), y: d * 260 * (1 - a), z: 700 * (1 - a), ry: d * 100 * (1 - a), rz: d * 40 * (1 - a), s: 1 + (t > at + .5 ? .06 * (1 - j) : 0) }); });
+    ws.style.transform = `translateX(${(1 - expo(prog(t, at + 1.15, .8))) * -104}%)`; });
+}
+scene(8, 11, '#fff', S => {
+  wash(S, [['#A9A8FF', 260, 180, 820], ['#FF9EC6', 1700, 160, 720], ['#FFC29B', 1500, 1040, 760], ['#8FC0FF', 300, 1040, 700]], .75);
+  const v = el('', S.el); v.style.cssText = 'position:absolute;inset:0;background:#fff'; S.on(t => v.style.opacity = 1 - soft(prog(t, 8.45, 1.1)));
+  logo(S, 8, 440, 930, 540); cue(8, 'drop'); cue(8.42, 'lock'); cue(9.1, 'whip', .5);
+});
+/* 5 · พิมพ์ประโยคเดียว → สามงาน */
+const LINES = ['ฟิสิกส์แบบฝึกหัด 4.3 ส่งพรุ่งนี้', 'อังกฤษท่องศัพท์ 20 คำส่งศุกร์', 'คณิตสอบย่อยบท 3 วันจันทร์'], SPLIT = LINES.map(l => g(l + ' ').length);
+window.build = SH => {
+scene(11, 21, 'var(--paper)', S => {
+  wash(S, [['#A9A8FF', 1750, 120, 760], ['#FF9EC6', 1900, 900, 640], ['#BBD7FF', 100, 1000, 760]], .6);
+  line(S, 'พิมพ์แค่', 130, 260, 180, 11.15, { end: 12.6 }); line(S, 'ประโยคเดียว', 130, 480, 180, 11.4, { end: 12.65 });
+  const T0 = 13, T1 = 16.5, seq = SH.type, type = seq.filter(s => s.kind === 'type'), N = SPLIT.reduce((a, b) => a + b) - 1;
+  const w = world(S), ph = phone(w, seq.map(s => s.f)); cue(11, 'swell'); cue(11.05, 'whip', .6);
+  const L = LINES.map((_, i) => { const e = el('ln', S.el); e.style.cssText = `left:130px;top:${300 + i * 150}px;font-size:80px`; return e; }), G = LINES.map(l => g(l));
+  for (let i = 0; i < N; i += 2) cue(T0 + (T1 - T0) * i / N, 'key', .7);
+  const tap = el('tap', w); tap.style.cssText += 'left:-60px;top:-60px;width:120px;height:120px;background:rgba(255,255,255,.75);box-shadow:0 0 0 3px rgba(10,108,241,.5)';
+  S.on(t => { const n = Math.floor(N * prog(t, T0, T1 - T0)); let k = n;
+    L.forEach((e, i) => { const m = clamp(k, 0, G[i].length), here = k >= 0 && k < SPLIT[i] || i === 2 && k >= 0; e.innerHTML = t < 12.95 ? (i ? '' : `<span class="caret" style="opacity:${t > 12.8 ? 1 : 0}"></span>`) : G[i].slice(0, m).join('') + (here && t < 17.3 ? `<span class="caret" style="opacity:${n < N ? 1 : blink(t)}"></span>` : ''); k -= SPLIT[i];
+      const q = io(prog(t, 17.3 + i * .06, .5)); e.style.opacity = 1 - prog(t, 17.35 + i * .06, .2); e.style.transform = `translateX(${-60 * q}px)`; });
+    const cur = t < 12.85 ? seq[0] : t < T0 ? seq[1] : t < T1 ? type.findLast(s => s.n <= n) || seq[1] : t < 17.35 ? seq.at(-2) : seq.at(-1); ph.show(cur.f);
+    const e = expo(prog(t, 11, 1.5)), z = io(prog(t, 12.6, 1)), h = io(prog(t, 17.3, .9)); ph.set({ x: 560, y: mix(1300, mix(0, -30, z), e) - 90 * h, z: mix(-500, 0, e) + 120 * z - 40 * h, rx: mix(35, 6, e) - 3 * z, ry: mix(150, -26, e) + 10 * z - 12 * h + 2.5 * Math.sin(t * .9), rz: mix(-20, 3, e), s: 1.06 });
+    const b = seq.at(-2).save, tp = prog(t, 17, .5); tap.style.opacity = tp > 0 && tp < 1 ? Math.sin(tp * Math.PI) : 0; tap.style.transform = ph.style.transform + ` translate3d(${b[0] + b[2] / 2 - 195}px,${b[1] + b[3] / 2 - 422}px,30px) scale(${mix(1.3, .75, out(tp))})`; });
+  cue(17.12, 'tap'); cue(17.35, 'whip', .5);
+  [[573, 0], [639, 1], [705, 2]].forEach(([y, i]) => { const at = 17.6 + i * .25, c = card(S, seq.at(-1).f, [24, SH.rowsY[i], 342, SH.rowH], 2.55, 40); cue(at + .3, 'ding' + (i + 1));
+    S.on(t => { const p = out(prog(t, at, .8)); c.style.opacity = clamp(prog(t, at, .1)); place(c, { x: mix(560, -390, p), y: mix(SH.rowsY[i] + SH.rowH / 2 - 422 - 90, -70 + i * 195, p), z: mix(140, 60, p) + 260 * Math.sin(p * Math.PI), ry: mix(-28, 9, p) + 1.5 * Math.sin(t + i), rx: 2, s: mix(.42, 1, p) }); }); });
+  line(S, 'ได้ครบสามงาน', 130, 110, 120, 18.35);
+});
+/* 6 · ฟังครู · ถ่าย · แนบ: คำยักษ์หลังมือถือ */
+[[21, 'ฟังครู', 'listen', '#0A6CF1', '#fff', 1], [23, 'ถ่ายรูป', 'camera', '#050B22', '#fff', -1], [25, 'แนบรูป', 'task', '#C9C4FF', '#0B1B4D', 1]].forEach(([a, word, scr, bg, c, d], i) => scene(a, a + 2, bg, S => {
+  const col = el('', S.el); const hs = [0, 1, 2].map(j => { const h = el('ln', col, word); h.style.cssText = `left:${d > 0 ? 650 : 1235}px;font-size:415px;line-height:1.3;color:${c};top:${250 + (j - 1) * 560}px;opacity:${j === 1 ? 1 : .16}`; return h; });
+  S.on(t => { const e = expo(prog(t, a, .7)); hs.forEach((h, j) => h.style.transform = `translateX(-50%) translateX(${(j % 2 ? -1 : 1) * d * (30 - 30 * (t - a) + 900 * (1 - e)) * (j === 1 ? 1 : 2.4)}px)`); });
+  const w = world(S), ph = phone(w, scr === 'camera' ? ['camera', 'camera2'] : [scr], { shadow: .8 }); cue(a, 'impact', .8); cue(a, 'whip', .6); if (scr === 'camera') cue(a + 1, 'shutter');
+  const fl = el('', S.el); fl.style.cssText = 'position:absolute;inset:0;background:#fff;opacity:0';
+  S.on(t => { const e = expo(prog(t, a + .12, .9)), q = inn(prog(t, a + 1.68, .32)); if (scr === 'camera') { ph.show(t < a + 1 ? 'camera' : 'camera2'); fl.style.opacity = t < a + 1 ? 0 : .9 * (1 - out(prog(t, a + 1, .4))); }
+    ph.set({ x: d * 560, y: mix(-d * 1200, 0, e) + d * 1300 * q, z: 40 + 60 * (t - a), rx: d * mix(50, 5, e), ry: d * (mix(-200, -20, e) + 18 * (t - a)), rz: d * mix(30, -7, e), s: 1.08 }); });
+}));
+/* 7 · กล้องบินเหนือหน้าหลัก: งานไหนใกล้ส่ง */
+scene(27, 30.5, 'var(--paper)', S => {
+  wash(S, [['#A9A8FF', 200, 200, 800], ['#FFC29B', 1750, 1000, 700]], .6);
+  const w = world(S), ph = phone(w, ['home']), pl = el('', w), c = [card(S, 'home', [24, SH.homeY[0], 342, SH.rowH], 2, 28)]; pl.style.cssText = `position:absolute;left:-171px;top:${-SH.rowH / 2}px;width:342px;height:${SH.rowH}px;background:#fff`; cue(27, 'impact', .6); cue(27.1, 'swell');
+  S.on(t => { const e = io(prog(t, 27, 1.9)), P = { x: mix(300, 590, e), y: mix(420, -540, e), z: mix(500, 260, e), rx: mix(56, 24, e), ry: mix(-8, -20, e), rz: mix(34, 9, e) + 1.5 * (t - 27), s: 2 }; ph.set(P);
+    c.forEach((k, i) => { const l = out(prog(t, 28.7 + i * .14, .6)); k.style.opacity = l > 0 ? 1 : 0; const at = ph.style.transform + ` translate3d(0,${SH.homeY[i] + SH.rowH / 2 - 422}px,`; pl.style.opacity = l > 0 ? 1 : 0; pl.style.transform = at + '19px)'; k.style.transform = at + `${20 + l * 46}px) translateX(${-14 * l}px) scale(${.5 + .06 * l})`; }); });
+  cue(28.75, 'pop');
+  line(S, 'เปิดมาก็รู้', 110, 350, 135, 28.1); line(S, 'งานไหนใกล้ส่ง', 110, 530, 135, 28.35);
+});
+/* 8 · เริ่มทำ จับเวลา */
+scene(30.5, 33, 'var(--night)', S => {
+  wash(S, [['#0A6CF1', 1400, 560, 760], ['#3A2C86', 200, 1000, 700]], .6);
+  const w = world(S), ph = phone(w, ['note2', 'doing']); cue(30.5, 'impact', .8); cue(31.25, 'tap'); cue(31.3, 'ding2', .8);
+  const tap = el('tap', w); tap.style.cssText += 'left:-60px;top:-60px;width:120px;height:120px;background:rgba(255,255,255,.75)';
+  S.on(t => { const e = expo(prog(t, 30.5, 1)); ph.show('note2', 'doing', prog(t, 31.27, .12)); ph.set({ x: 470, y: mix(-240, -330, e), z: mix(700, 250, e) + 30 * (t - 30.5), rx: mix(-30, 10, e), ry: mix(70, -22, e) + 5 * (t - 30.5), rz: mix(-20, 4, e), s: 1.4 });
+    const tp = prog(t, 31.05, .45); tap.style.opacity = tp > 0 && tp < 1 ? Math.sin(tp * Math.PI) : 0; tap.style.transform = ph.style.transform + ` translate3d(82px,285px,30px) scale(${mix(1, .6, out(tp))})`; });
+  line(S, 'กดเริ่ม', 130, 340, 150, 30.7, { c: '#fff' }); line(S, 'แล้วลุยเลย', 130, 540, 150, 31.3, { c: '#fff' });
+});
+/* 9 · ห้อง */
+scene(33, 39, '#F1EDFF', S => {
+  wash(S, [['#A9A8FF', 300, 150, 800], ['#FF9EC6', 1700, 950, 760], ['#FFC29B', 1000, 1100, 560]], .7);
+  const w = world(S), A = phone(w, ['room', 'room2']), B = phone(w, ['chat']); cue(33, 'impact', .8); cue(33, 'swell'); cue(35.5, 'whip', .7);
+  const v = card(S, 'room2', SH.vote, 1.75, 34), r = card(S, 'chat', SH.ans, 2.3, 40); cue(34.5, 'pop'); cue(36.5, 'pop');
+  S.on(t => { const e = expo(prog(t, 33, 1.2)), k = io(prog(t, 35.4, .9)), d = t - 33; w.set({ ry: mix(-4, 4, d / 6) });
+    A.show('room', 'room2', soft(prog(t, 34.1, .4)));
+    A.set({ x: mix(mix(1500, 480, e), 760, k), y: mix(20, -40, k), z: mix(0, -420, k), ry: mix(mix(-120, -20, e), -38, k), rx: 4, rz: mix(2, 5, k), s: 1.08 });
+    B.set({ x: mix(1700, 330, k), y: mix(500, 10, k), z: mix(300, 60, k), ry: mix(-90, 16, k) + d, rx: 3, rz: mix(-20, -3, k), s: 1.08 });
+    const p = spring(t, 34.5, 1.2, 6), q = out(prog(t, 35.4, .4)); v.style.opacity = prog(t, 34.5, .08) * (1 - q); place(v, { x: 290 - 60 * (1 - p), y: 190, z: 230, ry: -10, rz: -3, s: .6 + .4 * p });
+    const u = spring(t, 36.5, 1.2, 6); r.style.opacity = prog(t, 36.5, .08); place(r, { x: 200, y: 290, z: 230, ry: 8, rz: 2.5, s: .6 + .4 * u }); });
+  line(S, 'ทั้งห้อง', 130, 250, 170, 33.3, { end: 35.3 }); line(S, 'ช่วยกันจด', 130, 460, 170, 33.55, { end: 35.35 });
+  line(S, 'ไม่เข้าใจ', 130, 250, 155, 35.8); line(S, 'ก็ถามเพื่อน', 130, 445, 155, 36.05);
+});
+/* 10 · สว่าง / มืด: หมุนรอบตัว พื้นหลังกลับสี */
+scene(39, 42, '#fff', S => {
+  const dk = el('', S.el); dk.style.cssText = 'position:absolute;inset:0;background:#0D1015';
+  const mk = (s, c, p, x) => { const h = el('ln', p, s); h.style.cssText = `left:${x}px;top:350px;font-size:250px;line-height:1.3;color:${c}`; return h; };
+  const a = mk('สว่าง', '#0A6CF1', S.el, 370), b = mk('มืด', '#fff', S.el, 1530); S.el.append(dk); S.el.append(b);
+  const w = world(S), ph = phone(w, ['home', 'd-home'], { shadow: .5 }); cue(39, 'impact', .8); cue(40.25, 'whip', 1); cue(40.5, 'drop', .7);
+  S.on(t => { const e = expo(prog(t, 39, .8)), s = io(prog(t, 39.9, 1.2)), m = expo(prog(t, 40.5, .6)); ph.show(t < 40.5 ? 'home' : 'd-home'); dk.style.clipPath = `circle(${m * 1250}px at 50% 50%)`; b.style.opacity = t < 40.5 ? 0 : 1; b.style.transform = `translateX(-50%) scale(${mix(.7, 1.03, m)})`; a.style.transform = `translateX(-50%) scale(${1 + .03 * (t - 39)})`;
+    ph.set({ y: mix(1100, 0, e), z: 80 - 260 * Math.sin(s * Math.PI), ry: 16 - 360 * s - 8 * (t - 39), rx: 5, rz: mix(20, 0, e) + 8 * Math.sin(s * Math.PI), s: 1.1 }); });
+});
+/* 11 · กำแพงทุกหน้าจอ */
+scene(42, 47, 'var(--blue)', S => {
+  wash(S, [['#5B8CFF', 960, 300, 900], ['#8E7BFF', 1700, 950, 800], ['#FF9EC6', 100, 1050, 600]], .8);
+  const w = world(S), all = ['home', 'd-klang', 'room', 'note1', 'chat', 'd-room2', 'type35', 'me2', 'd-note2', 'klang', 'listen', 'd-home', 'task', 'd-chat', 'camera', 'room2', 'd-me', 'doing', 'klang2', 'd-task', 'note3', 'type36', 'd-room', 'me', 'd-doing'];
+  const G = []; for (let c = 0; c < 9; c++) for (let r = 0; r < 5; r++) { const e = el('card', w, pic(app(all[(c * 7 + r * 3) % 25]), 'inset:0;width:390px;height:844px;border-radius:50px')); e.style.cssText = `width:390px;height:844px;left:-195px;top:-422px;border-radius:50px;box-shadow:0 0 0 9px #0a1540,0 50px 80px rgba(4,12,50,.4)`; G.push({ e, c, r }); }
+  cue(42, 'impact'); cue(42, 'swell'); cue(46, 'riser', .8);
+  S.on(t => { const d = t - 42, e = io(prog(t, 42, 2.6)), k = inn(prog(t, 46.2, .8)); w.set({ z: mix(500, -1900, e) + 3600 * k, rx: mix(20, 46, e) - 40 * k, rz: mix(-12, -32, e) + 4 * d, y: 60 });
+    for (const { e, c, r } of G) { const s = c % 2 ? 1 : -1; place(e, { x: (c - 4) * 440, y: (r - 2) * 900 + s * (d * 210 - 400), z: 40 * Math.sin(d * 2 + c) }); } });
+});
+/* 12 · เรียนหนักพอแล้ว อย่าให้การบ้านหลุด */
+scene(47, 50, '#fff', S => {
+  const A = g('เรียนหนักพอแล้ว'), B = g('อย่าให้การบ้านหลุด'), e = [0, 1].map(i => { const q = el('ln', S.el); q.style.cssText = `left:290px;top:${260 + i * 250}px;font-size:176px`; return q; });
+  A.forEach((_, i) => i % 2 || cue(47.15 + i * .055, 'key')); B.forEach((_, i) => i % 2 || cue(48.35 + i * .055, 'key'));
+  S.on(t => { const a = Math.floor((t - 47.15) / .055), b = Math.floor((t - 48.35) / .055), cr = o => `<span class="caret" style="opacity:${o}"></span>`; e[0].innerHTML = A.slice(0, Math.max(0, a)).join('') + (t < 48.2 ? cr(1) : ''); e[1].innerHTML = t < 48.2 ? '' : B.slice(0, Math.max(0, b)).join('') + cr(b < B.length ? 1 : blink(t)); });
+});
+/* 13 · ปิด */
+scene(50, D + 1, '#fff', S => {
+  wash(S, [['#A9A8FF', 260, 180, 820], ['#FF9EC6', 1700, 160, 720], ['#FFC29B', 1500, 1040, 760], ['#8FC0FF', 300, 1040, 700]], .75);
+  const v = el('', S.el); v.style.cssText = 'position:absolute;inset:0;background:#fff'; S.on(t => v.style.opacity = 1 - soft(prog(t, 50.3, 1.2)));
+  logo(S, 50, 380, 940, 450); cue(50, 'drop'); cue(50.42, 'lock');
+  const u = el('ln', S.el), T = g('sabaii.app'); u.style.cssText = 'left:960px;top:720px;font-size:84px;transform:translateX(-50%)'; T.forEach((_, i) => cue(51.8 + i * .07, 'key', .7));
+  S.on(t => { const n = Math.floor((t - 51.8) / .07); u.style.opacity = t < 51.6 ? 0 : 1; u.innerHTML = T.map((c, i) => `<span style="opacity:${i < n ? 1 : 0}">${c}</span>`).join('') ; const c = document.createElement('span'); c.className = 'caret'; c.style.cssText = `position:absolute;top:.3em;opacity:${n < T.length ? 1 : blink(t)}`; u.append(c); const s = u.children[Math.min(T.length, Math.max(1, n)) - 1]; c.style.left = (n < 1 ? 0 : s.offsetLeft + s.offsetWidth) + 'px'; });
+});
+};
+window.seek = t => { for (const s of scenes) { const on = t >= s.a && t < s.b; s.el.style.display = on ? 'block' : 'none'; if (on) s.up.forEach(f => f(t)); } };
+window.ready = (async () => {
+  const SH = await (await fetch('/build/shots.json')).json(); SH.rowsY = [566, 633, 700]; SH.homeY = [566, 633, 700]; SH.rowH = 58; SH.vote = [17, 46, 356, 113]; SH.ans = [47, 373, 272, 93];
+  window.build(SH); await document.fonts.ready; for (const w of [500, 600, 700]) await document.fonts.load(`${w} 40px Anuphan`, 'กขSABAii09');
+  await Promise.all([...names, '/icon-512.png'].map(n => { const i = new Image(); i.src = n[0] === '/' ? n : app(n); (window.K ??= []).push(i); return i.decode(); }));
+  await Promise.all([...document.images].map(i => i.decode()));
+})();
+</script></body></html>
