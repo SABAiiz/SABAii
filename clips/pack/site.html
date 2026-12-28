@@ -40,13 +40,13 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...done]))}catch{}}
 const first=()=>P.find(p=>!done.has(p.id))||P[0];
 const copy=async(b,s)=>{const o=b.textContent;try{await navigator.clipboard.writeText(s);b.textContent='คัดลอกแล้ว'}catch{b.textContent='คัดลอกไม่ได้ ลองกดค้างที่ข้อความ'}setTimeout(()=>b.textContent=o,1500)};
 function next(){const p=cur||first(),d=done.has(p.id);
-$('next').innerHTML=`<video controls playsinline preload="none" poster="t/${p.id}.jpg" src="v/${p.id}.mp4"></video><div><h2>${p.date} ${p.when} น.</h2><p>ไฟล์ ${p.id}-${p.n}.mp4, แนว${p.g}</p><p class="lb">แคปชัน</p><p>${p.cap}</p><p class="lb">คอมเมนต์ปักหมุด</p><p>${p.pin}</p><div class="acts"><button id="cc">คัดลอกแคปชัน</button><button id="cp">คัดลอกคอมเมนต์</button><button id="ok" class="go">${d?'ยังไม่ได้โพสต์':'โพสต์แล้ว'}</button></div></div>`;
+$('next').innerHTML=`<video controls playsinline preload="none" poster="${p.img}" src="v/${p.id}.mp4"></video><div><h2>${p.date} ${p.when} น.</h2><p>ไฟล์ ${p.id}-${p.n}.mp4, แนว${p.g}</p><p class="lb">แคปชัน</p><p>${p.cap}</p><p class="lb">คอมเมนต์ปักหมุด</p><p>${p.pin}</p><div class="acts"><button id="cc">คัดลอกแคปชัน</button><button id="cp">คัดลอกคอมเมนต์</button><button id="ok" class="go">${d?'ยังไม่ได้โพสต์':'โพสต์แล้ว'}</button></div></div>`;
 $('cc').onclick=e=>copy(e.target,p.cap);$('cp').onclick=e=>copy(e.target,p.pin);
 $('ok').onclick=()=>{if(d)done.delete(p.id);else done.add(p.id);save();cur=d?p:null;draw()}}
 function draw(){next();const n=(cur||first()).id;
 $('bar').innerHTML=['ทั้งหมด','ความรู้','มีม','เก่งกับบาส','โชว์แอป'].map(x=>`<button aria-pressed="${x===g}">${x}</button>`).join('')+`<span>โพสต์แล้ว ${done.size} จาก ${P.length}</span>`;
 $('bar').querySelectorAll('button').forEach(b=>b.onclick=()=>{g=b.textContent;draw()});
-$('wall').innerHTML=P.filter(p=>g==='ทั้งหมด'||p.g===g).map(p=>`<li class="${done.has(p.id)?'done ':''}${p.id===n?'on':''}"><button data-i="${p.id}"><img loading="lazy" alt="" src="t/${p.id}.jpg"><b>${p.t}</b><small>${p.date} ${p.when}</small></button></li>`).join('');
+$('wall').innerHTML=P.filter(p=>g==='ทั้งหมด'||p.g===g).map(p=>`<li class="${done.has(p.id)?'done ':''}${p.id===n?'on':''}"><button data-i="${p.id}"><img loading="lazy" alt="" src="${p.img}"><b>${p.t}</b><small>${p.date} ${p.when}</small></button></li>`).join('');
 $('wall').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=P.find(p=>p.id===b.dataset.i);draw();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})})}
 draw();
 }
