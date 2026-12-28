@@ -1,5 +1,5 @@
 """เสียงพากย์ชุดจริง: VoxCPM2 (openbmb · Apache-2.0 ใช้เชิงพาณิชย์ได้ · เสียงออกแบบจากคำบรรยาย ไม่ได้โคลนใคร) → build/voice-raw/<ท่อน>.wav
-python3 tts-vox.py <โฟลเดอร์โมเดล> <โฟลเดอร์โมเดลถอดเสียง> [ท่อน,ท่อน]   มีไฟล์แล้วข้าม · อัดเสร็จถอดเสียงเทียบบททันที เพี้ยนก็อัดใหม่ ไม่เกิน 3 รอบ เก็บรอบที่ดีสุด
+python3 tts-vox.py <โฟลเดอร์โมเดล> <โฟลเดอร์โมเดลถอดเสียง> [ท่อน,ท่อน]   มีไฟล์แล้วข้าม · อัดเสร็จถอดเสียงเทียบบททันที เพี้ยนก็อัดใหม่ ไม่เกิน 3 รอบ เก็บรอบที่ดีสุด · ระบุท่อน = แก้ท่อนนั้น ไม่เกิน 4 รอบ ทับของเดิมเฉพาะเมื่อดีกว่า
 เสียงต้นแบบ build/ref/<keng|girl|bas>.wav (หายไปก็สร้างใหม่จาก DESIGN) · pip install voxcpm sherpa-onnx pythainlp"""
 import subprocess as sp, os, sys, re, time, difflib, numpy as np, torch, soundfile as sf, sherpa_onnx as so
 os.chdir(os.path.dirname(os.path.abspath(__file__))); M, A = sys.argv[1:3]; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None
@@ -15,16 +15,23 @@ cl = lambda s: re.sub(r'[^\u0E00-\u0E7F]|ๆ|จุด', '', re.sub(r'\d+', lamb
 def hear(w):
     x = sp.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', 'adelay=300,apad=pad_dur=0.3', '-ar', '16000', '-f', 'f32le', '-'], input=w.astype('f4').tobytes(), capture_output=True).stdout
     s = R.create_stream(); s.accept_waveform(16000, np.frombuffer(x, 'f4')); R.decode_stream(s); return s.result.text
+def score(t, h):  # คล้ายบทแค่ไหน 0–1 · มีคำเกินหัวหรือท้ายประโยคหักเพิ่ม
+    a, b = cl(t), cl(h); M = [x for x in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks() if x.size > 1]
+    if not M: return 0
+    return difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() - .05 * (M[0].b > M[0].a + 1) - .05 * (len(b) - M[-1].b - M[-1].size > len(a) - M[-1].a - M[-1].size + 1)
 os.makedirs('build/ref', exist_ok=True); os.makedirs('build/voice-raw', exist_ok=True)
 for w, d in DESIGN.items():
     if not os.path.exists(f'build/ref/{w}.wav'): torch.manual_seed(7); sf.write(f'build/ref/{w}.wav', m.generate(text=f'({d}){SAMPLE}', cfg_value=2.0, inference_timesteps=10), SR)
 for l in sp.run(['node', 'say.mjs'], capture_output=True, text=True, check=True).stdout.splitlines():
     k, w, t = l.split('\t'); o = f'build/voice-raw/{k}.wav'
     if (only and k not in only) or (not only and os.path.exists(o)): continue
-    best, t0 = (-1,), time.time()
-    for n in range(3):
+    t0, bar = time.time(), .97 if only else .88; best = (-1,)
+    if only and os.path.exists(o): x = sf.read(o, dtype='float32')[0]; h = hear(x); best = (score(t, h), None, h)
+    was = best[0]
+    for n in range(4 if only else 3):
         torch.manual_seed(7 + n * 100 + (int(time.time()) if only else 0)); x = m.generate(text=t, reference_wav_path=f'build/ref/{w}.wav', cfg_value=2.0, inference_timesteps=10)
-        h = hear(x); q = difflib.SequenceMatcher(None, cl(t), cl(h), autojunk=False).ratio()
+        h = hear(x); q = score(t, h)
         if q > best[0]: best = (q, x, h)
-        if q >= .88: break
-    sf.write(o, best[1], SR); print('=', f'{best[0]:.2f}', k, w, f'{len(best[1]) / SR:.1f}', f'{time.time() - t0:.0f}s', n + 1, t, '|', best[2], sep='\t', flush=True)
+        if q >= bar: break
+    if best[1] is not None: sf.write(o, best[1], SR)
+    print('=', f'{best[0]:.2f}', k, w, f'{was:.2f}', f'{time.time() - t0:.0f}s', n + 1, t, '|', best[2], sep='\t', flush=True)
