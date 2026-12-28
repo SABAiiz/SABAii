@@ -1207,16 +1207,17 @@ function createSheet() {
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   openModal({ title: tr`สร้างห้อง`, body: h('div', h('p.rm-grp', tr`ห้องนี้ใช้ทำอะไร`), types, floatLabel(inp, tr`ชื่อห้อง`), nameOk.err, counter(inp)), foot: h('button.btn.primary', { id: 'rm-create-go', onclick: go }, tr`สร้างห้อง`) });
 }
+async function joinRoom(code) {
+  const r = await call('room_join', { p_code: code });
+  if (!r) return false;
+  closeModal(); await exitSettings(); toast(tr`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id); toRoomPage();
+  return true;
+}
 function joinSheet(pre = '') {
   const inp = h('input.field.rm-code-in', { id: 'rm-code', value: pre, maxlength: 6, placeholder: tr`รหัส 6 ตัว`, 'aria-label': tr`รหัสห้อง`, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
     oninput: e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); } });
   const codeOk = inlineCheck(inp, v => v.length === 6 ? '' : tr`รหัสห้องมี 6 ตัว ตอนนี้ใส่ ${v.length} ตัว`);
-  const go = async () => {
-    if (!codeOk.ok()) return;
-    const r = await call('room_join', { p_code: inp.value });
-    if (!r) return;
-    closeModal(); await exitSettings(); toast(tr`เข้าห้อง ${r.name} แล้ว`); rm.lane = 'todo'; rm.offer = r.id; pickRoom(r.id); toRoomPage();
-  };
+  const go = () => { if (codeOk.ok()) joinRoom(inp.value); };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   openModal({ title: pre ? tr`เข้าห้องที่เพื่อนชวน` : tr`เข้าห้องด้วยรหัส`, body: h('div', floatLabel(inp, tr`รหัส 6 ตัว`, 'mid'), codeOk.err, pre ? '' : h('p.muted', tr`ขอรหัสจากเพื่อนในห้อง หรือสแกนคิวอาร์`)), foot: h('button.btn.primary', { id: 'rm-join-go', onclick: go }, tr`เข้าห้อง`) });
   if (!pre) setTimeout(() => inp.focus(), 300);
@@ -1225,9 +1226,9 @@ function inviteSheet(room = rm.view?.room) {
   if (!room?.code) return;
   // 0.36 คิวอาร์ของห้อง: เพื่อนเปิดกล้องมือถือสแกน → เปิดแอปพร้อมกล่อง "เข้าห้อง" (ยังไม่ได้เข้าระบบ = เข้าระบบก่อน แล้วกล่องขึ้นต่อเอง)
   // 0.42 เต็มจอแบบการ์ดโปรไฟล์: สีคิวอาร์ + พื้นตามธีมห้อง · ไอคอนห้องกลางคิวอาร์ · แชร์เป็นรูปได้
-  const link = joinLink(room.code), msg = tr`มาเข้าห้อง ${room.name} ใน SABAii กัน กดลิงก์นี้เข้าห้องได้เลย\n${link}\n(หรือใส่รหัส ${room.code})`;
+  const link = joinLink(room.code, room.name), msg = tr`การบ้านกับวันสอบของ ${room.name} จดรวมไว้ที่นี่ กดลิงก์นี้เข้าห้องได้เลย\n${link}\n(หรือใส่รหัส ${room.code})`;
   const here = rm.view?.room.id === room.id;
-  return qrSheet(here ? rm.view.room : room, { plain: true, link, msg, photoUrl: themePhoto, warm: p => warmPhoto(p), members: here ? rm.view.members.length : room.members || 1,
+  return qrSheet(here ? rm.view.room : room, { plain: true, link, qr: joinLink(room.code), msg, photoUrl: themePhoto, warm: p => warmPhoto(p), members: here ? rm.view.members.length : room.members || 1,
     canEdit: here && isHead(), decorate: () => decorSheet() });
 }
 const themePhoto = p => photos.get(p + '#s') || photos.get(p) || '';
@@ -1290,16 +1291,18 @@ function groupSheet() {
       h('span', tr`ดูสมาชิกทั้ง ${v.members.length} คน`), h('span.chev', { html: ic('right') }))) });
 }
 // แอปจริงอยู่ที่ /app/ · 0.41.3 ?openExternalBrowser=1 = กดจากแชท LINE แล้วเปิดใน Chrome/Safari (ในหน้าของ LINE เข้าด้วย Google ไม่ได้) · แอปลบ ?… ออกเอง
-const joinLink = code => location.origin + location.pathname + '?openExternalBrowser=1#/join/' + code;
+// 0.99.94 &room=ชื่อห้อง = หน้าเข้าสู่ระบบบอกเพื่อนได้ว่าชวนเข้าห้องไหน · ชื่อยาวเกินไม่ใส่ · คิวอาร์ใช้ลิงก์ไม่มีชื่อ (ไม่งั้นถี่จนสแกนยาก)
+const joinLink = (code, name = '') => { const n = encodeURIComponent(name.trim()); return location.origin + location.pathname + '?openExternalBrowser=1' + (n && n.length <= 72 ? '&room=' + n : '') + '#/join/' + code; };
 /** 0.36 เปิดจากคิวอาร์/ลิงก์ชวน (main.js เก็บรหัสไว้ตั้งแต่ก่อนเข้าระบบ) → อยู่ห้องนั้นแล้ว = เปิดห้อง · ยังไม่อยู่ = กล่องเข้าห้องที่ใส่รหัสให้แล้ว */
 function joinPending() {
   // 0.41.3 เพื่อนใหม่ยังทำแบบสอบถามครั้งแรกอยู่ → ยังไม่หยิบรหัส (เดิมกล่องเปิดซ่อนใต้แบบสอบถาม แล้วหายตอนทำจบ = ไม่ได้เข้าห้อง)
   //   0.41 แบบสอบถามขึ้นช้าได้ (รอดูว่าบัญชีเคยทำแล้วไหม) → ยังไม่ onboarded = รอ (main.js/onboard.js ส่ง sabaii:onboarded มาเรียกใหม่)
   if (!S().prefs.onboarded || document.querySelector('#onboard:not(.out)')) return;
-  let code = null; try { code = localStorage.getItem('sabaii-join'); localStorage.removeItem('sabaii-join'); } catch {}
+  let code = null, agreed = false; try { code = localStorage.getItem('sabaii-join'); agreed = !!code && localStorage.getItem('sabaii-join-ok') === code; for (const k of ['sabaii-join', 'sabaii-join-ok', 'sabaii-join-name']) localStorage.removeItem(k); } catch {}
   if (!code || !/^[A-Z0-9]{6}$/.test(code)) return;
   const have = rm.rooms?.find(r => r.code === code);
   if (have) { toast(tr`อยู่ในห้อง ${have.name} แล้ว`); if (have.id !== rm.cur) pickRoom(have.id); return; }
+  if (agreed) return void joinRoom(code).then(ok => ok || joinSheet(code)); // กดเข้าสู่ระบบจากหน้าที่บอกว่าเพื่อนชวน = ตกลงแล้ว · เข้าไม่ได้ (เน็ตหลุด รหัสเปลี่ยน) = กล่องเดิมให้ลองใหม่
   setTimeout(() => joinSheet(code), 200);
 }
 /** 0.36 ตั้งค่าห้อง · 0.51 เป็นหน้าเต็ม #/room/set (เจ้าของเลือกแบบ A, 6 ธ.ค.: "ตั้งค่าห้องยังใช้งานยากอยู่มากๆ")

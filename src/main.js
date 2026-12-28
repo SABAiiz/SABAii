@@ -22,7 +22,7 @@ import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { isClassroomReturn, finishClassroom, classroomView, freshen } from './features/classroom.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.93';
+globalThis.SABAII_VERSION = '0.99.94';
 // 0.99.52 แอปพัง = บอกหลังบ้าน (/hub/) · เปิดจากเครื่องนักพัฒนา (localhost) ไม่ส่ง ยกเว้นแอป Android แท้
 let logTo = null;
 const errlog = createErrorLog({
@@ -114,7 +114,8 @@ async function boot() {
   // 0.36 เปิดจากคิวอาร์/ลิงก์ชวนเข้าห้อง (#/join/รหัส) → จำรหัสไว้ก่อน (รอดผ่านหน้าเข้าสู่ระบบ/Google) แล้วไปหน้าห้อง
   try {
     const jm = location.hash.match(/^#\/?join\/([A-Za-z0-9]{6})$/);
-    if (jm) { localStorage.setItem('sabaii-join', jm[1].toUpperCase()); history.replaceState(history.state, '', location.pathname + '#/room'); }
+    if (jm) { localStorage.setItem('sabaii-join', jm[1].toUpperCase()); localStorage.removeItem('sabaii-join-ok'); // 0.99.94 ชื่อห้องมากับลิงก์ (?room=) ใช้โชว์ในหน้าเข้าสู่ระบบเท่านั้น
+      localStorage.setItem('sabaii-join-name', (new URLSearchParams(location.search).get('room') || '').replace(/\s+/g, ' ').trim().slice(0, 40)); history.replaceState(history.state, '', location.pathname + '#/room'); }
     else if (localStorage.getItem('sabaii-join')) history.replaceState(history.state, '', location.pathname + '#/room');
   } catch {}
   // ต้องเข้าสู่ระบบก่อนทุกครั้ง: ยังไม่เข้า → หน้าเข้าสู่ระบบอย่างเดียว ไม่เปิดแอป
@@ -279,6 +280,7 @@ async function boot() {
   if (sharedPost) { app.shortcut = 'share'; takeShared().then(s => { if (s && !needsOnboarding()) addTask(s.files.length ? 'file' : 'text', s.text, { shortcut: true, room: 'auto', ai: true, files: s.files }); }); }
   // เครื่องใหม่/เพิ่งเข้าระบบใหม่: ค่าในเครื่องยังว่าง → ดึงของบัญชีจากคลาวด์ก่อน (ชื่อ · ทำแบบสอบถามแล้ว) ไม่งั้นบัญชีเดิมโดนถามเหมือนสมัครใหม่
   (needsOnboarding() ? restoreOnboarded(cloud, sync, store) : Promise.resolve()).then(() => {
+    if (needsOnboarding() && joinWaiting()) return skipToRoom(store); // 0.99.94 เพื่อนชวนมา = เข้าห้องก่อน ไม่ถามวิชา (ตั้งทีหลังได้ที่หน้าฉัน)
     if (needsOnboarding()) openOnboarding({ start: fromLanding || signedIn ? 1 : 0 }); // เพิ่งผ่านหน้าเข้าสู่ระบบ = ทักทายไปแล้ว
     else dispatchEvent(new Event('sabaii:onboarded')); // 0.50 ไม่ถามแจ้งเตือนตอนเปิดแอปแล้ว — ถามหลังบันทึกงานแรกที่มีวันส่ง (add.js)
   }); // มาจากปุ่มลัด = ตั้งใจเพิ่มงาน ไม่ถามแทรก // 0.23.1 ถามเปิดแจ้งเตือนครั้งแรก (ทำแบบสอบถามอยู่ = ถามตอนจบแบบสอบถาม)
@@ -311,6 +313,13 @@ async function boot() {
   globalThis.__ui = { homeState, setSnap, goPage, openNotes: id => app.openNotes(id) };
 }
 boot();
+
+const joinWaiting = () => { try { return !!localStorage.getItem('sabaii-join'); } catch { return false; } };
+async function skipToRoom(store) {
+  await store.setPref('onboarded', true);
+  dispatchEvent(new Event('sabaii:onboarded'));
+  import('./features/tour.js').then(m => m.firstTour()).catch(() => {}); // สอนใช้ตอนกลับมาหน้าแรก
+}
 
 /** บัญชีที่เคยทำแบบสอบถามแล้ว แต่เครื่องนี้ยังไม่รู้ (เครื่องใหม่ / ออกแล้วเข้าใหม่ = เครื่องถูกล้าง)
     1) ซิงก์ก่อน — prefs (onboarded ชื่อเล่น ธีม) ซิงก์ขึ้นคลาวด์อยู่แล้ว · 2) ยังไม่มี → ดู profiles.onboarded_at บนเซิร์ฟเวอร์

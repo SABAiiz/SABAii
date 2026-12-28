@@ -203,7 +203,7 @@ export function qrSheet(room, deps) {
   const art = h('div.qr-art'), mid = h('div.qr-mid');
   const card = h('div.qr-pass');
   const drawArt = () => {
-    const qr = qrArt(deps.link, color); art.innerHTML = qr.svg; art.append(mid);
+    const qr = qrArt(deps.qr || deps.link, color); art.innerHTML = qr.svg; art.append(mid);
     mid.style.setProperty('--hole', (qr.hole * 100).toFixed(2) + '%'); box?.style.setProperty('--qa', qr.ink.a); box?.style.setProperty('--qb', qr.ink.b); card.style.setProperty('--qb', qr.ink.b);
   };
   let topLogo = roomLogo(room, deps.photoUrl, 'span.rlogo.qr-logo');
@@ -280,7 +280,7 @@ async function shareImage(room, t, color, deps, bg, btnEl) {
     x.fillStyle = ink.b; x.font = `800 72px ${FONT}`; x.fillText(fit(x, room.name, cw - 120), W / 2, cy + 170);
     x.fillStyle = `rgb(${hex(ink.b).map((v, i) => Math.round(v * .55 + [138, 147, 166][i] * .45)).join(', ')})`; x.font = `600 38px ${FONT}`; x.fillText(tr`${KIND_NAME[room.kind] || tr`ห้องเรียน`} · ${deps.members} คน`, W / 2, cy + 244);
     // คิวอาร์ (วาดจาก svg ที่ความละเอียดเต็ม)
-    const q = qrArt(deps.link, color), qs = 640, qx = (W - qs) / 2, qy = cy + 300;
+    const q = qrArt(deps.qr || deps.link, color), qs = 640, qx = (W - qs) / 2, qy = cy + 300;
     const qi = await loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q.svg.replace('<svg ', `<svg width="${qs}" height="${qs}" `)));
     if (qi) x.drawImage(qi, qx, qy, qs, qs);
     const hs = qs * q.hole * .86, hx = (W - hs) / 2, hy = qy + (qs - hs) / 2;

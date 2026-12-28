@@ -61,8 +61,11 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
 
   // ----- อีเมล: กรอกอีเมล → ส่งรหัส → กรอกรหัส (อยู่ในหน้านี้ ไม่ต้องออกจากแอป) -----
   const choose = h('div.lg-choose', [...oauthBtns, mailBtn]);
-  let joinCode = ''; try { joinCode = localStorage.getItem('sabaii-join') || ''; } catch {}
-  const outside = returnUrl() + '?openExternalBrowser=1' + (/^[A-Z0-9]{6}$/.test(joinCode) ? '#/join/' + joinCode : '');
+  let joinCode = '', joinName = ''; try { joinCode = localStorage.getItem('sabaii-join') || ''; joinName = localStorage.getItem('sabaii-join-name') || ''; } catch {}
+  if (!/^[A-Z0-9]{6}$/.test(joinCode)) joinCode = joinName = '';
+  // 0.99.94 มาจากลิงก์ชวน: หน้านี้บอกแล้วว่ากำลังจะเข้าห้อง → กดเข้าสู่ระบบ = ตกลงเข้าห้องนั้น ไม่ต้องกดซ้ำอีกกล่อง (joinPending ใน room.js)
+  if (joinCode) all.forEach(b => b.addEventListener('click', () => { try { localStorage.setItem('sabaii-join-ok', joinCode); } catch {} }));
+  const outside = returnUrl() + '?openExternalBrowser=1' + (joinName ? '&room=' + encodeURIComponent(joinName) : '') + (joinCode ? '#/join/' + joinCode : '');
   const inAppNote = !inSocial ? '' : h('div.lg-inapp', { role: 'note' },
     h('p', tr`เปิดอยู่ในแอป${inLine ? ' LINE' : ''} จึงเข้าด้วย Google จากหน้านี้ไม่ได้`),
     inLine ? h('a.lg-btn', { id: 'lg-external', href: outside }, tr`เปิดใน Chrome / Safari`) : h('p', tr`กด ⋯ มุมขวาบน แล้วเลือก "เปิดในเบราว์เซอร์" หรือใช้อีเมลด้านล่าง`));
@@ -158,8 +161,8 @@ export function showLogin(cloud, { error = '', again = false } = {}) {
     h('header.lg-top', h('img', { src: 'icon-192.png', alt: '', width: 26, height: 26 }), h('span', 'SABAii'), langBtn),
     h('main.lg-card',
       h('div.lg-stack', { 'aria-hidden': 'true' }, PHOTOS.map((name, i) => h('img', { src: previewSrc(name), alt: '', width: 112, height: 112, decoding: 'async', style: { '--i': i, backgroundImage: previewBlur(name) } }))),
-      h('h1', { id: 'lg-title' }, again ? tr`เข้าสู่ระบบอีกครั้ง` : tr`ยินดีต้อนรับสู่ SABAii`),
-      h('p.lg-sub', again ? [tr`งานในเครื่องนี้ยังอยู่ครบ`, h('br'), tr`แค่ยืนยันว่าเป็นคุณ`] : [tr`เข้าสู่ระบบเพื่อเก็บงานไว้ในบัญชี`, h('br'), tr`เปิดได้ทุกเครื่อง`]),
+      h('h1', { id: 'lg-title' }, joinCode ? (joinName ? tr`เพื่อนชวนเข้าห้อง ${joinName}` : tr`เพื่อนชวนคุณเข้าห้อง`) : again ? tr`เข้าสู่ระบบอีกครั้ง` : tr`ยินดีต้อนรับสู่ SABAii`),
+      h('p.lg-sub', joinCode ? [tr`เข้าสู่ระบบแล้วเข้าห้องได้เลย`, h('br'), tr`เห็นการบ้านกับวันสอบที่เพื่อนจดไว้`] : again ? [tr`งานในเครื่องนี้ยังอยู่ครบ`, h('br'), tr`แค่ยืนยันว่าเป็นคุณ`] : [tr`เข้าสู่ระบบเพื่อเก็บงานไว้ในบัญชี`, h('br'), tr`เปิดได้ทุกเครื่อง`]),
       h('div.lg-act', inAppNote, choose, mailBox, err))));
 }
 
