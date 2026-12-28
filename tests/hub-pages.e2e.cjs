@@ -1,14 +1,14 @@
 // หลังบ้านรอบสอง: หน้าผู้ใช้ · การใช้งาน · ระบบ ในเบราว์เซอร์จริง ต่อกับ Postgres จริงในเครื่อง — ไม่ต่อเน็ต ไม่แตะฐานข้อมูลจริง
 //   node tests/hub-pages.e2e.cjs [โฟลเดอร์เก็บภาพ]     SITE=dist = ทดสอบตัวที่ย่อแล้ว · ไม่มี Postgres = ข้าม
 const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
-const ROOT = process.env.SITE || path.join(__dirname, '..'), SHOTS = process.argv[2], BASE = 'https://sabaii.test/hub/', NEW = /^hub_(people|person|person_find|person_email|usage|system|totals|rooms|active|study)$/;
+const ROOT = process.env.SITE || path.join(__dirname, '..'), SHOTS = process.argv[2], BASE = 'https://sabaii.test/hub/', NEW = /^hub_(people|person|person_find|person_email|usage|system|totals|rooms|active|accounts|study)$/;
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.json': 'application/json' };
 const CSP = JSON.parse(fs.readFileSync(path.join(__dirname, '../vercel.json'), 'utf8')).headers.find(h => h.source.startsWith('/hub/')).headers.find(h => h.key === 'Content-Security-Policy').value;
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, lit = v => (v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
 let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${ok ? 'ผ่าน' : 'ตก  '}  ${n}${x !== '' && !ok ? '  — ' + x : ''}`); };
 (async () => {
   const { startDb } = await import('./db/pg.mjs'), db = startDb(); if (!db) { console.log('ข้าม: เครื่องนี้ไม่มี Postgres'); return; }
-  const browser = await chromium.launch(), net = { old: false, down: false, web: true }, calls = [];
+  const browser = await chromium.launch(), net = { old: false, no43: false, down: false, web: true }, calls = [];
   try {
     for (const f of ['seed-hub', 'seed-hub-pages']) db.psql(fs.readFileSync(path.join(__dirname, `db/${f}.sql`), 'utf8'));
     const open = async (hash = '', { width = 1280, t = 'light', uid = id(1) } = {}) => {
@@ -19,7 +19,7 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
       await ctx.route('https://*.supabase.co/**', async r => {
         const q = r.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, json = (status, b) => r.fulfill({ status, contentType: 'application/json', headers: cors, body: JSON.stringify(b) });
         if (q.method() === 'OPTIONS') return r.fulfill({ status: 200, headers: cors }); const fn = new URL(q.url()).pathname.split('/').pop(); calls.push(fn);
-        if (net.old && NEW.test(fn)) return json(404, { code: 'PGRST202', message: 'not found' }); if (net.down && NEW.test(fn)) return r.abort();
+        if ((net.old && NEW.test(fn)) || (net.no43 && fn === 'hub_accounts')) return json(404, { code: 'PGRST202', message: 'not found' }); if (net.down && NEW.test(fn)) return r.abort();
         try { return json(200, db.rpc({ as: 'authenticated', uid: (q.headers().authorization || '').replace('Bearer ', '') }, fn, Object.entries(q.postData() ? JSON.parse(q.postData()) : {}).map(([k, v]) => `${k} => ${lit(v)}`).join(', '))); }
         catch (e) { return json(e.code === '42501' ? 403 : 400, { code: e.code, message: /ERROR:\s+\w+: (.*)/.exec(e.message)?.[1] || e.message }); } });
       const p = await ctx.newPage(); p.setDefaultTimeout(8000); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) p.errs.push(m.text()); });
@@ -35,7 +35,11 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     p = await open('#/people'); check('หน้าผู้ใช้: หัวข้อบอกคนใหม่ 7 วัน', await see(p, 'สมัครแล้วใช้ต่อไหม') && /^7 วันนี้มีคนใหม่ \d+ คน/.test(await h1(p)), await h1(p));
     let t = await text(p); check('ผู้ใช้: ไม่มีค่าหลุด ไม่มีอีเมล', !junk(t) && !/@school\.test/.test(t)); check('ผู้ใช้: ตารางรายสัปดาห์ 8 แถว สัปดาห์นี้ยังนับอยู่', await p.locator('.coh tbody tr').count() === 8 && /ยังนับอยู่/.test(await p.locator('.coh tbody tr').first().innerText())); await shot(p, 'people');
     const on = +db.psql("select count(*) from public.profiles where last_seen_at >= private.day0((now() at time zone 'Asia/Bangkok')::date)"); check('ผู้ใช้: รายชื่อคนใช้วันนี้ 10 คนแรก จำนวนตรง', await see(p, `วันนี้มีคนใช้ ${on} คน`) && await p.locator('.active .todo').count() === Math.min(10, on), on);
-    if (on > 10) { await p.locator('.active .key button').click(); await p.waitForTimeout(200); check('ผู้ใช้: กดดูทั้งหมด = ครบ', await p.locator('.active .todo').count() === Math.min(200, on)); }
+    if (on > 10) { await p.locator('.active .key button').click(); await p.waitForTimeout(200); check('ผู้ใช้: กดดูทั้งหมด = ครบ', await p.locator('.active .todo').count() === Math.min(500, on)); }
+    const cnt = async s => { await p.locator('.tabs button', { hasText: s }).click(); await p.waitForTimeout(150); return [await p.locator('.active .todo').count(), +(await p.locator('.tabs [aria-pressed=true]').innerText()).replace(/,/g, '').match(/(\d+)$/)[1]]; };
+    const every = +db.psql('select count(*) from public.profiles'), c7 = await cnt('7 วัน'), cAll = await cnt('ทั้งหมด'); check('ผู้ใช้: สลับ 7 วัน และทั้งหมด จำนวนตรง เริ่มที่ 10 คน', c7[0] === 10 && c7[1] >= on && c7[1] <= every && cAll[0] === 10 && cAll[1] === every && await see(p, /มีบัญชีทั้งหมด/), [c7, cAll, every].join(' '));
+    await p.locator('.active .key button').click(); await p.waitForTimeout(300); check('ผู้ใช้: ทั้งหมด กดดูต่อ = ครบ ไม่มีค่าหลุด', await p.locator('.active .todo').count() === Math.min(500, every) && !junk(await text(p))); await cnt('วันนี้');
+    net.no43 = true; const o = await open('#/people'); check('ยังไม่รัน 0043: วันนี้ยังดูได้', await see(o, `วันนี้มีคนใช้ ${on} คน`)); await o.locator('.tabs button', { hasText: 'ทั้งหมด' }).click(); check('ยังไม่รัน 0043: แท็บอื่นบอกไฟล์ที่ต้องรัน', await see(o, /0043_hub_accounts\.sql/)); await o.context().close(); net.no43 = false;
     const f0 = J('find'); await p.fill('#q', 'x'); await p.press('#q', 'Enter'); check('ค้นสั้นเกิน = บอก ไม่จด', await see(p, 'พิมพ์อย่างน้อย 2 ตัวอักษร') && J('find') === f0);
     await p.fill('#q', 'ไม่มีคนนี้แน่'); await tap(p, 'ค้นหา'); check('ไม่เจอ = บอกวิธีค้น', await see(p, 'ไม่เจอ "ไม่มีคนนี้แน่"'));
     await p.fill('#q', 'kid50@'); await tap(p, 'ค้นหา'); await p.locator('.found:not(.active) .todo').first().waitFor(); check('ค้นด้วยต้นอีเมลเจอคนเดียว อีเมลปิดบางส่วน', await p.locator('.found:not(.active) .todo').count() === 1 && /ki•••@school\.test/.test(await p.locator('.found:not(.active)').innerText()));
@@ -75,6 +79,7 @@ let bad = 0; const check = (n, ok, x = '') => { if (!ok) bad++; console.log(`${o
     // ---- มือถือ + มืด
     await Promise.all(['light', 'dark'].map(async t => { const m = await open('#/people', { width: 390, t }); for (const [h, w] of [['people', 'สมัครแล้วใช้ต่อไหม'], ['usage', 'งานที่จดต่อวัน'], ['survey', 'คนใช้แอปบอกว่ายังไง'], ['system', 'โควตาแผนฟรีของ Supabase'], ['people/' + id(1050), 'บัญชีนี้']]) {
       await m.goto(BASE + '#/' + h); await see(m, w); const k = h.split('/').length > 1 ? 'person' : h, o = await m.evaluate(() => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll('button,main a,nav a')].filter(e => e.checkVisibility() && !e.closest('.mt') && e.getBoundingClientRect().height < 40).map(e => e.textContent).join()]); check(`มือถือ ${t} ${k}: ไม่ล้นจอ ปุ่มกดง่าย`, o[0] <= 0 && !o[1], o.join(' ')); await shot(m, `m-${k}-${t}`); }
+      await m.goto(BASE + '#/people'); await m.locator('.tabs button', { hasText: 'ทั้งหมด' }).click(); check(`มือถือ ${t} รายชื่อทั้งหมด: ไม่ล้นจอ`, await see(m, /มีบัญชีทั้งหมด/) && await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await shot(m, `m-all-${t}`);
       check(`มือถือ ${t}: ไม่มี error`, !m.errs.length, m.errs.join()); await m.context().close(); }));
     if (SHOTS) for (const k of ['people', 'usage', 'survey', 'system']) { p = await open('#/' + k, { t: 'dark' }); await p.locator('.lead').first().waitFor(); await shot(p, k + '-dark'); await p.context().close(); }
 
