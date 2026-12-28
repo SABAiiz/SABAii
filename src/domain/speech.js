@@ -1,7 +1,9 @@
 // ครูพูดยาว ๆ ท้ายคาบ → หลายงาน (ใช้ตัวแกะของ SABAii เอง ไม่ใช้ AI)
 // หลักการเดียวกับ thai-parse: เจออะไรชัด ๆ ค่อยใส่ · ท่อนที่ไม่ใช่งาน ("โอเค วันนี้พอแค่นี้") ทิ้ง
 // ทุกงานเก็บ raw = ประโยคที่ครูพูดจริง ไว้ให้ผู้ใช้เช็กว่าแอปจับถูก
-import { parseTask } from './thai-parse.js';
+import { parseTask, splitRunOn, splitByDue, findDate, findSubject } from './thai-parse.js';
+import { draftsFromText } from './parse.js';
+import { unhead, unpolite } from './thai-words.js';
 import { tasksFromSpeechEn, assignmentPartEn } from './en-parse.js';
 import { isEn } from '../i18n.js';
 import { toYMD } from './dates.js';
@@ -43,22 +45,32 @@ const tidy = t => t
   .replace(/^[\s·,:;\-–—]+|[\s·,:;\-–—]+$/g, '')
   .trim();
 
+/** 0.99.95 "ฉันพูดเอง" → ร่างงาน (เหมือนพิมพ์ แต่แปลงเลขที่พูดเป็นคำ "หน้าสี่สิบห้า" → หน้า 45) */
+export const draftsFromVoice = (text, opts = {}) => draftsFromText(text, { ...opts, spoken: true });
+
+// 0.99.95 ครูถาม/เล่า/สั่งในห้อง ไม่ใช่การบ้าน: "ใครทำการบ้านมาแล้วบ้าง" "เปิดหนังสือหน้า 30" "วันนี้เรียนเรื่อง…"
+const NOT_TASK = /(?:ไหม|มั้ย|หรือยัง|รึยัง|หรือเปล่า|รึเปล่า|บ้าง|ยกมือ(?:ขึ้น)?|เข้าใจนะ|(?:มา|ลอง)(?:ทำ|ดู|อ่าน).*(?:ด้วยกัน|บนกระดาน|พร้อมกัน|กันนะ))\s*$|^(?:\S*ออกสอบ|.*\sออกสอบ|ส่ง\S{0,8}ช้า|\S*หัก\S*คะแนน|เมื่อวาน|เมื่อกี้|เมื่อสักครู่|คาบที่แล้ว|(?:.{0,16}\s)?เปิด(?:หนังสือ|สมุด)|นั่งลง|ใคร(?!ยังไม่)|ดูที่|ดูหน้า|(?:วันนี้)?(?:เรา)?(?:จะ)?(?:มา)?เรียน)/;
+const isTalk = s => { const t = unpolite(s).replace(/^วันนี้\s*/, ''); return NOT_TASK.test(t) && !(findDate(t) && /ส่ง|สอบ/.test(t) && !/^เมื่อ/.test(t)); };
+
 /** ข้อความที่ครูพูด → ร่างงานหลายชิ้น { title, subject_id, type, due_date, due_time, raw } */
 export function tasksFromSpeech(text, { now = new Date(), subjects = [] } = {}) {
   if (isEn) return tasksFromSpeechEn(text, { now, subjects });
   const out = [];
-  for (const raw of splitSpeech(text)) {
-    const seg = raw.replace(FILLER_HEAD, '').trim();
-    if (!seg || !TASK_WORD.test(seg)) continue;
+  for (const raw of splitSpeech(text).flatMap(s => splitRunOn(s, subjects)).flatMap(s => splitByDue(s, subjects))) {
+    let seg = raw.replace(FILLER_HEAD, '').trim();
+    const hw = seg.search(/การบ้าน/); // "เลิกคาบได้ อ้อ การบ้านอ่านบท 5" = เริ่มที่การบ้าน
+    if (hw > 0 && !TASK_WORD.test(seg.slice(0, hw)) && !findDate(seg.slice(0, hw).replace(/วันนี้/g, '')) && !findSubject(seg.slice(0, hw), subjects)) seg = seg.slice(hw);
+    if (!seg || !TASK_WORD.test(seg) || isTalk(seg)) continue;
     const nw = nextWeekDay(seg, now);
     const forParse = nw ? seg.replace(NEXT_WEEK, ' ').replace(new RegExp(`(?:วัน)?(?<!ดาว|ดวง|พระ)${nw.word}`), ' ') : seg;
-    const p = parseTask(forParse, { now, subjects });
-    const title = tidy(p.title);
-    const d = { title, subject_id: p.subject?.id || null, type: p.type, due_date: nw ? nw.ymd : p.due_date, due_time: p.due_time, raw: seg, ...(p.description ? { description: p.description } : {}) };
+    const p = parseTask(forParse, { now, subjects, spoken: true });
+    const title = unhead(tidy(p.title).replace(/\s*(?:(?:พรุ่งนี้)?ครูจะ(?:เรียก)?(?:ถาม|ตรวจ|เช็ก|เช็ค|เก็บ)\S*|เตรียมตัว(?:มา|ให้พร้อม)?(?:ด้วย)?|(?:ใคร|ถ้า)(?:ไม่)?\s?(?:ส่ง|มา|ทำ|ลืม)\S*)\s*$/, ''));
+    const d = { title, subject_id: p.subject?.id || null, type: p.type, due_date: nw ? nw.ymd : p.due_date, due_time: p.due_time, raw: seg, flags: p.flags, ...(p.description ? { description: p.description } : {}) };
     // ท่อนที่มีแค่วัน/เวลา เช่น "ส่งวันศุกร์ก่อนแปดโมง" → เป็นวันส่งของงานก่อนหน้า
     const onlyWhen = !/[ก-๙a-z]{2,}/i.test(tidy(title.replace(/^(?:การบ้าน|สอบ|งานกลุ่ม|กิจกรรม)$/, ''))) || title.length < 3;
     const prev = out[out.length - 1];
-    if (onlyWhen && prev) {
+    if (d.due_date) d.title = d.title.replace(/^ส่ง(?=\S{3})/, '');
+    if (onlyWhen && prev && !(p.type === 'exam' && prev.type !== 'exam')) { // "แล้วก็สอบวันศุกร์" หลังการบ้าน = งานใหม่
       if (!prev.due_date) prev.due_date = d.due_date;
       if (!prev.due_time) prev.due_time = d.due_time;
       prev.raw += ' ' + seg;
@@ -100,14 +112,24 @@ export function addSpeech(text, before, now) {
 
 /** 0.93 ชิ้นข้อความจากตัวถอดเสียง → ข้อความเดียว · Chrome บน Android ส่งชิ้นที่ "โตขึ้น" ("คณิต" → "คณิต ใบงาน" → "คณิต ใบงาน 7")
  *  แทนที่จะส่งเฉพาะคำใหม่ → ต่อกันตรง ๆ พูดครั้งเดียวได้ข้อความซ้ำสามรอบ · ชิ้นใหม่ที่ขึ้นต้นด้วยของเดิม = แทนที่ */
-export function joinHeard(parts) {
-  const flat = s => s.replace(/\s+/g, ''), out = [];
-  for (const p of parts) {
-    const t = String(p || '').trim(); if (!t) continue;
+export function joinHeard(parts, best = []) {
+  const flat = s => s.replace(/\s+/g, ''), out = [], say = []; // out = ที่ใช้เทียบว่าซ้ำไหม · say = ข้อความที่เลือกแล้ว (0.99.95 pickHeard)
+  for (const [i, p] of parts.entries()) {
+    const t = String(p || '').trim(), b = String(best[i] || '').trim() || t; if (!t) continue;
     const f = flat(t), all = flat(out.join('')), last = flat(out.at(-1) || '');
-    if (all.length > 1 && f.startsWith(all)) out.splice(0, out.length, t);
-    else if (last.length > 1 && f.startsWith(last)) out[out.length - 1] = t;
-    else out.push(t);
+    if (all.length > 1 && f.startsWith(all)) { out.splice(0, out.length, t); say.splice(0, say.length, b); }
+    else if (last.length > 1 && f.startsWith(last)) { out[out.length - 1] = t; say[say.length - 1] = b; }
+    else { out.push(t); say.push(b); }
   }
-  return out.join(' ');
+  return say.join(' ');
+}
+
+/** 0.99.95 ตัวถอดเสียงเสนอมาหลายคำ → เลือกอันที่เป็นเรื่องงานของนักเรียนคนนี้ (มีชื่อวิชา คำบอกงาน วันส่ง)
+ *  อันแรกคือที่ตัวถอดเสียงมั่นใจสุด → เปลี่ยนเฉพาะเมื่ออันอื่นเข้าใจได้มากกว่าชัด ๆ (เช่น อันแรกไม่มีชื่อวิชาเลย) */
+export function pickHeard(alts, subjects = [], now = new Date()) {
+  const list = alts.map(a => String(a || '')).filter(a => a.trim());
+  if (list.length < 2) return list[0] || '';
+  const known = s => (findSubject(s, subjects)?.text ? 3 : 0) + (TASK_WORD.test(s) ? 2 : 0) + (findDate(s, now) ? 2 : 0) + (/\d/.test(s) ? 1 : 0);
+  const base = known(list[0]), top = list.map((s, i) => ({ s, i, k: known(s) })).sort((a, b) => b.k - a.k || a.i - b.i)[0];
+  return top.k >= base + 2 ? top.s : list[0];
 }
