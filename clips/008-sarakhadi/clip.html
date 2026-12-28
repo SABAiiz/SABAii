@@ -1,0 +1,90 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/collage.css">
+<style>
+.bub { position: absolute; font: 900 92px/1.2 Kanit; padding: 22px 48px 26px; border-radius: 70px 70px 70px 16px; white-space: nowrap; box-shadow: 0 20px 44px rgba(5,10,30,.3); }
+.bub.r { border-radius: 70px 70px 16px 70px; }
+.band > span { background: var(--b); padding: .06em .22em 0; } .sv svg { display: block; overflow: visible }
+.lab { position: absolute; color: #fff; font: 700 46px/1.35 Anuphan; border-left: 10px solid var(--yel); padding: 4px 0 6px 28px; z-index: 8; text-shadow: 0 2px 14px rgba(0,0,0,.8); white-space: nowrap } .lab b { display: block; font: 900 74px/1.2 Kanit } .lab i { opacity: .85 }
+.ch { position: absolute; left: 60px; top: 128px; z-index: 8; color: #fff; font: 700 40px/1 Anuphan; letter-spacing: .02em; text-shadow: 0 2px 12px rgba(0,0,0,.7) } .ch::before { content: ''; display: inline-block; width: 22px; height: 22px; background: var(--yel); margin-right: 16px }
+</style><body><div id="v"></div>
+<script type="module">
+import * as C from "/engine/collage.js";
+import { guy, small, big, bubble, blur, cue, band, bakeAll, INK, PAPER, BLUE, YEL, RED, DARK } from "/engine/cast.js";
+import { lines, loadShots, typing, saved, logo, box } from "/engine/app.js";
+const { scene, txt, vid, sticker, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, CUES } = C;
+import { VOICE } from './lines.js';
+// บท (ลำดับเดียวกับ voice.txt)
+const W = lines([['นี่คือ นักเรียนไทย ในถิ่นที่อยู่ตามธรรมชาติ', .2, 2.6], ['เมื่อได้ยินคำว่า ส่งพรุ่งนี้ มันจะตื่นตัวทั้งฝูง', .3, 2.8], ['จากนั้น มันจะแกล้งตาย', .9, 1.8], ['มันบอกตัวเองว่า เดี๋ยวค่อยจด', .5, 2], ['นักวิทยาศาสตร์ยังไม่พบ ว่าเดี๋ยวคือเมื่อไหร่', .3, 2.6], ['ตกดึก มันจะส่งเสียงเรียกฝูง', .3, 1.8], ['งานไรรรรร', .5, 2.2], ['ทั้งฝูงตื่นขึ้นมา แต่ไม่มีตัวไหนรู้เลย', .3, 2.8],
+  ['แต่มีอยู่ตัวหนึ่ง ที่วิวัฒนาการแล้ว', .4, 2.1], ['มันพิมพ์ลง SABAii แค่ประโยคเดียว', .3, 3.8], ['แล้วกลับไปนอนต่อ', .5, 1.5], ['ช่างเป็นสัตว์ ที่น่าทึ่ง', .6, 1.8], ['เอ้า สารคดีนี้ ต้องส่งเมื่อวานนี่หว่า', 0, 2.4]], VOICE, { tail: 1.4, rate: .058 });
+const { at, f, END } = W, line = (i, bg, build, o = {}) => scene(at(i), i === 12 ? END : at(i + 1), bg, S => { if (!o.plain) { const c = el('ch', S.cam, 'สารคดีสัตว์โลก (ห้อง ม.5)'); c.style.zIndex = 8; } build(S, S.a, S.b); }, { grid: 0, ...o });
+/** ป้ายข้อมูลแบบสารคดี ชิดล่างซ้าย */
+const lab = (S, name, sub, y, t0) => { const e = el('lab', S.cam, `<b>${name}</b><i>${sub}</i>`); e.style.cssText = `left:60px;top:${y}px`; S.on(t => { if (show(e, t >= t0)) { const p = out(prog(t, t0, .35)); e.style.clipPath = `inset(-10% ${100 - 110 * p}% -10% -5%)`; } }); return e; };
+/** คำบรรยายใต้ภาพ */
+const sub = (S, s, t0, o = {}) => small(S, s, 1420, t0, { size: 66, ...o });
+
+// 0 นี่คือนักเรียนไทย
+line(0, INK, (S, a) => {
+  vid(S, 'meer1', 150, { zoom: [1.04, 1.16] }); band(txt(S, 'k', 'นักเรียนไทย', 60, 930, { w: 860, c: INK, at: a - 1, z: 8, rot: -2, snd: 0 }), YEL); cue('boom', a);
+  lab(S, 'Discipulus luemsong', 'ชื่อไทย: เด็กลืมส่ง', 1190, f(0, .28)); lab(S, 'สถานะ: ใกล้ส่ง', 'ถิ่นที่อยู่: หลังห้อง', 1365, f(0, .62)); cue('tick', f(0, .28), f(0, .62));
+});
+// 1 ส่งพรุ่งนี้ → ตื่นทั้งฝูง
+line(1, INK, (S, a) => {
+  const h = f(1, .3), m = f(1, .62); vid(S, 'meer2', 120, { zoom: [1.05, 1.2], end: m }); const bb = bubble(S, 'ส่งพรุ่งนี้นะ', 60, 250, { at: h, size: 128, snd: 'bell' }); S.on(t => { if (t >= m) show(bb, false); }); sub(S, 'เมื่อได้ยินคำว่า...', a, { end: m });
+  const T = [['meer3', 120, 0, 24], ['meer1', 150, 640, 12], ['meer2', 120, 1280, 27]]; T.forEach(([n, k, y, oy], i) => { const v = vid(S, n, k, { at: m + i * .14, box: { x: -14, y: y - 7, w: 1108, h: 654, rot: 0 }, z: 3 + i, rate: 1.4, zoom: [1.02, 1.12] }); v.querySelector('img').style.objectPosition = `50% ${oy}%`; cue('slam', m + i * .14); });
+  [[300, 160], [830, 1330]].forEach(([x, y], i) => txt(S, 'k', '!', x, y, { size: 380, c: YEL, at: m + .5 + i * .12, rot: 10, z: 9, snd: 'pop' })); big(S, 'ตื่นทั้งฝูง', 1010, m + .3, { z: 10, snd: 'boom' });
+});
+// 2 แกล้งตาย (ภาพค้าง เส้นชีพจรแบน)
+line(2, '#101418', (S, a) => {
+  const m = f(2, .55); vid(S, 'seal', 60, { zoom: [1.02, 1.3] }); sub(S, 'จากนั้น มันจะ...', a); big(S, 'แกล้งตาย', 300, m, { c: '#fff', b: RED, snd: 'slam', w: 780 }); cue('beep', m + .15);
+  const e = box(S, '', 'left:0;top:1130px;width:1080px;height:240px;z-index:7', a); S.on(t => { const w = 1080 * prog(t, a, 1.6), pts = []; for (let x = 0; x <= w; x += 6) { const tx = a + x / 1080 * 1.6, u = (tx - a) * 2.4 % 1, live = tx < m; pts.push(`${x},${120 + (live && u > .3 && u < .5 ? Math.sin((u - .3) / .2 * 6.28) * -95 : 0)}`); } e.innerHTML = `<svg width="1080" height="240"><polyline points="${pts.join(' ')}" fill="none" stroke="#5CFF9A" stroke-width="10" stroke-linejoin="round" style="filter:drop-shadow(0 0 12px #2bff7a)"/></svg>`; });
+}, { push: .02 });
+// 3 เดี๋ยวค่อยจด
+line(3, INK, (S, a) => { vid(S, 'sloth', 150, { zoom: [1.15, 1.35], rate: .9 }); sub(S, 'มันบอกตัวเองว่า', a); bubble(S, 'เดี๋ยวค่อยจด', 60, 300, { at: f(3, .5), size: 138, snd: 'pop' }); });
+// 4 เดี๋ยวคือเมื่อไหร่ (กราฟนักวิทย์)
+line(4, PAPER, (S, a, b) => {
+  const m = f(4, .52); small(S, 'นักวิทยาศาสตร์ยังไม่พบ', 220, a, { size: 78 }); txt(S, 'k', 'ว่า "เดี๋ยว"', 60, 350, { size: 150, c: INK, at: f(4, .4), snd: 'pop' }); big(S, 'คือเมื่อไหร่', 560, m + .25, { b: BLUE, c: '#fff', snd: 'slam' });
+  const g = box(S, '', 'left:40px;top:820px;width:940px;height:640px;z-index:5', a + .2); S.on(t => { const p = inOut(prog(t, a + .3, 1.5)), h = t * 9; const x = 90 + 700 * p;
+    g.innerHTML = `<svg width="940" height="640" style="overflow:visible;font-family:Kanit;font-weight:900"><path d="M60 470H${x + 60}" stroke="${INK}" stroke-width="16" stroke-linecap="round"/><path d="M${x + 40} 440l40 30l-40 30" fill="none" stroke="${INK}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><circle cx="90" cy="470" r="26" fill="${BLUE}"/><text x="90" y="570" font-size="58" text-anchor="middle" fill="${INK}">ตอนนี้</text>${p > .45 ? `<text x="440" y="570" font-size="58" text-anchor="middle" fill="${INK}" opacity=".45">...</text>` : ''}${p > .97 ? `<text x="800" y="580" font-size="110" text-anchor="middle" fill="${RED}">???</text>` : ''}<g transform="translate(${x} 250)"><circle r="150" fill="#fff" stroke="${INK}" stroke-width="18"/>${[0, 90, 180, 270].map(r => `<path d="M0 -122v24" stroke="${INK}" stroke-width="12" transform="rotate(${r})"/>`).join('')}<path d="M0 0V-104" stroke="${INK}" stroke-width="16" stroke-linecap="round" transform="rotate(${h * 57})"/><path d="M0 0V-66" stroke="${RED}" stroke-width="18" stroke-linecap="round" transform="rotate(${h * 9})"/><circle r="14" fill="${INK}"/></g></svg>`; });
+  for (let t = a + .3; t < a + 1.9; t += .12) cue('tick', t);
+}, { plain: 1, grid: DARK, push: .03 });
+// 5 ตกดึก
+const night = S => { const e = box(S, '', 'inset:0;background:linear-gradient(rgba(6,14,60,.5),rgba(8,20,90,.34));z-index:2'); const m = box(S, '', 'left:690px;top:230px;width:190px;height:190px;border-radius:50%;background:#FFF6D8;box-shadow:0 0 90px 30px rgba(255,246,216,.45);z-index:2'); return [e, m]; };
+line(5, INK, (S, a) => { vid(S, 'wolf', 180, { br: 1.15, zoom: [1.12, 1.2] }); night(S); txt(S, 'n', '23:47', 60, 230, { size: 200, c: YEL, at: a, how: 'cut', snd: 'hit', z: 6 }); sub(S, 'ตกดึก มันจะส่งเสียงเรียกฝูง', a, { size: 62 }); });
+// 6 งานไรรรรร
+line(6, INK, (S, a, b) => {
+  const v = vid(S, 'wolf', 60, { br: 1.15, zoom: [1.2, 1.35] }); night(S); cue('howl', a);
+  const w = box(S, ['งาน', 'ไ', 'ร', 'ร', 'ร', 'ร', 'ร', 'ร', 'ร'].map(c => `<span style="display:inline-block">${c}</span>`).join(''), `left:40px;top:760px;white-space:nowrap;color:${YEL};font:900 146px/1.4 Kanit;letter-spacing:-.01em;z-index:8;-webkit-text-stroke:22px ${INK};paint-order:stroke fill`), L = [...w.children];
+  S.on(t => { L.forEach((s, i) => { const t0 = a + (i < 3 ? 0 : (i - 2) * .16), on = t >= t0; s.style.visibility = on ? '' : 'hidden'; s.style.transform = `translateY(${Math.sin(t * 11 - i * .8) * (6 + i * 7) - i * 34 * Math.min(1, (t - a) / 1.4)}px) scale(${1 + .05 * i})`; }); const [x, y] = shake(t, a, 22, 1.8); S.cam.style.translate = `${x}px ${y}px`; });
+  for (let i = 0; i < 4; i++) { const r = box(S, '', `left:510px;top:950px;width:200px;height:200px;margin:-100px;border-radius:50%;border:10px solid ${YEL};z-index:4`); S.on(t => { const p = ((t - a) * .8 + i / 4) % 1; r.style.transform = `scale(${1 + p * 7})`; r.style.opacity = .7 * (1 - p); }); }
+}, { push: .1 });
+// 7 ทั้งฝูงตื่น แต่ไม่มีตัวไหนรู้
+line(7, INK, (S, a) => {
+  const c1 = f(7, .22), c2 = f(7, .45); vid(S, 'owl1', 90, { end: c1, br: 1.1, zoom: [1.1, 1.2] }); vid(S, 'owl2', 90, { at: c1, end: c2, br: 1.3, zoom: [1.25, 1.35] }); vid(S, 'owl3', 150, { at: c2, rate: 1.8, zoom: [1.05, 1.25] }); cue('slam', a, c1, c2);
+  sub(S, 'ทั้งฝูงตื่นขึ้นมา', a, { end: c2 }); big(S, 'แต่ไม่มีใครรู้', 1290, c2 + .1, { snd: 'boom' });
+  [['ไม่รู้', 60, 250, .5], ['ไม่รู้', 560, 360, .62], ['ถามกูทำไม', 90, 520, .76], ['ไม่รู้ว้อย', 470, 690, .9]].forEach(([s, x, y, p], i) => bubble(S, s, x, y, { at: f(7, p), size: 88, snd: 'pop', rot: i % 2 ? 3 : -3, bg: i % 2 ? BLUE : '#fff', c: i % 2 ? '#fff' : INK }));
+});
+// 8 วิวัฒนาการแล้ว
+line(8, INK, (S, a, b) => {
+  const m = f(8, .6); vid(S, 'monkey', 120, { zoom: [1.42, 1.55], rate: 1.25 }).querySelector('img').style.transformOrigin = '88% 8%'; const g = box(S, '', 'inset:0;background:radial-gradient(circle at 50% 45%,rgba(255,225,120,.55),transparent 62%);z-index:2;mix-blend-mode:screen', m); sub(S, 'แต่มีอยู่ตัวหนึ่ง...', a); big(S, 'วิวัฒนาการแล้ว', 1190, m, { snd: 'win' }); cue('riser', m - 1); cue('boom', m);
+});
+// 9 แอปจริง
+line(9, BLUE, (S, a) => {
+  const tap = f(9, .76), m = tap + .3; small(S, 'มันพิมพ์ลง SABAii', 170, a, { size: 76 }); big(S, 'แค่ประโยคเดียว', 290, f(9, .35), { snd: 'pop' });
+  const v = vid(S, 'monkey', 120, { box: { x: 190, y: 860, w: 640, h: 640, rot: 3 }, at: m, zoom: [1.5, 1.6], z: 3 }); v.querySelector('img').style.transformOrigin = '50% 30%'; typing(S, { from: a + .4, tap }); saved(S, { at: m });
+}, { plain: 1, grid: 'rgba(255,255,255,.28)' });
+// 10 นอนต่อ
+line(10, INK, (S, a) => { vid(S, 'seal', 150, { zoom: [1.2, 1.05], br: 1.12 }); big(S, 'แล้วกลับไปนอนต่อ', 280, a, { snd: 'pop' }); [0, 1, 2].forEach(i => txt(S, 'k', 'Z', 560 + i * 120, 860 - i * 130, { size: 130 + i * 50, c: YEL, at: a + .3 + i * .3, rot: 12, z: 6, snd: 0 })); cue('snore', a + .3, a + 1.5); });
+// 11 น่าทึ่ง
+line(11, INK, (S, a) => { vid(S, 'meer4', 120, { zoom: [1.9, 2.3] }).querySelector('img').style.transformOrigin = '52% 42%'; sub(S, 'ช่างเป็นสัตว์...', a); txt(S, 'k', 'ที่น่าทึ่ง', 110, 280, { w: 800, at: f(11, .5), z: 8, how: 'up', snd: 'ding1' }); });
+// 12 เอ้า! คนพากย์ลืมส่งเอง
+line(12, '#05070F', (S, a) => {
+  const m = f(12, .28), n = f(12, .6); box(S, '', `inset:0;background:linear-gradient(90deg,#fff 0 14.3%,#FFD23F 0 28.6%,#35D0E8 0 42.9%,#38C75A 0 57.2%,#D14AD8 0 71.5%,#E5261F 0 85.8%,#0A6CF1 0);z-index:1`, a, m); cue('scratch', a); cue('slam', a);
+  const e = txt(S, 'k', 'เอ้า!', 120, 640, { w: 760, c: INK, at: a, snd: 0, end: m, z: 6 }); band(e, '#fff'); small(S, 'สารคดีนี้...', 420, m, { b: BLUE, size: 104 }); txt(S, 'k', 'ต้องส่ง', 60, 590, { size: 210, at: m + .15, snd: 'hit' }); big(S, 'เมื่อวาน', 880, n, { c: '#fff', b: RED, snd: 'boom' }); cue('trombone', n + .25); logo(S, END - 1.45, 60, 1290);
+  S.on(t => { const [x, y] = shake(t, n, 40, .6); S.cam.style.translate = `${x}px ${y}px`; });
+}, { plain: 1, push: .02 });
+
+flash(at(3)); pixels(at(4), [INK, PAPER, BLUE], 9); flash(at(5), INK, .3); flash(at(8), INK, .2); pixels(at(9), [BLUE, '#fff', YEL], 21); flash(at(10)); flash(at(11));
+window.CUES = CUES;
+[['m-doc', 0, f(1, .62)], ['m-drive', f(1, .62), at(2)], ['m-doc', at(3), at(5)], ['m-night', at(5), at(6)], ['m-silly', f(7, .45), at(8)], ['m-lift', at(9), at(11)], ['m-doc', at(11), at(12)]].forEach(([m, a, b]) => CUES.push([a, m, b]));
+window.END = END; window.ready = (async () => { await loadShots(); await C.ready(); })();
+window.seek = async t => { C.seek(t); await C.settle(); };
+</script></body></html>

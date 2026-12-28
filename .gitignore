@@ -24,3 +24,7 @@ dist/
 
 # กุญแจ service account ของ Firebase (0.53.71) — ใส่ใน Supabase secrets เท่านั้น ห้าม commit
 *firebase-adminsdk*.json
+
+# คลิปโปรโมท: ของที่สร้างใหม่ได้
+clips/**/build/
+clips/*/*.mp4
