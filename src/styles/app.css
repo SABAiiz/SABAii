@@ -440,7 +440,6 @@ div.flabel { margin-bottom: 0; }
 .lrow input { width: 20px; height: 20px; margin-top: 7px; accent-color: var(--blue); flex: none; }
 .lrow.off { opacity: .45; }
 .lquote { display: block; font-size: 12px; color: var(--text-2); margin-top: 2px; line-height: 1.45; }
-.lnote { font-size: 12px; color: var(--text-2); margin-top: 12px; }
 .tag.teach { background: #F1E8FD; color: #6B35C2; }
 .tag.new { background: #E7F0FE; color: #0A55C2; } /* 0.22.8 งานที่เพิ่งจด */
 .sec.mhead2 { margin-top: 22px; }

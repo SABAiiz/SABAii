@@ -15,6 +15,7 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
   });
+  if (process.env.THEME) await ctx.addInitScript(t => localStorage.setItem('sabaii.theme', t), process.env.THEME);
   await ctx.addInitScript(() => {
     globalThis.webkitSpeechRecognition = globalThis.SpeechRecognition = class {
       start() { globalThis.__mic = this; setTimeout(() => this.onstart?.(), 20); }
@@ -48,7 +49,8 @@ const check = (name, ok, extra = '') => { if (!ok) bad++; console.log(`${ok ? '�
   await p.evaluate(() => __say('โอเควันนี้พอแค่นี้การบ้านทำใบงานที่ห้าส่งพรุ่งนี้นะคะ อย่าลืมเอาสมุดมาวันศุกร์')); await wait(300);
   r = await rows();
   check('ครูพูด: ได้สองงาน ตัดคำพูดเล่นออก', r.length === 2 && r[0].title === 'ทำใบงานที่ 5' && r[1].title === 'เอาสมุดมา', JSON.stringify(r));
-  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'voice-teacher.png') });
+  check('ไม่มีคำอธิบายเล็ก ๆ ใต้งานและท้ายหน้า', !(await p.locator('.lquote, .lnote').count()));
+  if (SHOTS) { await wait(5000); await p.screenshot({ path: path.join(SHOTS, `voice-teacher-${process.env.THEME || 'light'}.png`) }); }
   await p.evaluate(() => __say('วันนี้เราเรียนเรื่องแรงโน้มถ่วงเข้าใจกันไหม')); await wait(300);
   check('ครูถามเฉย ๆ = ไม่มีงาน', !(await rows()).length, JSON.stringify(await rows()));
   check('ไม่มี error', !errors.length, errors.join(' | '));

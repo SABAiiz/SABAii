@@ -486,7 +486,7 @@ const fieldOf = (p, sel) => p.locator(sel).evaluate(el => el.value);
   await page.locator('.tile', { hasText: 'พูด' }).click(); await wait(900);
   check('ฟังครู: เปิดมาที่โหมดที่ตั้งไว้ · เบราว์เซอร์ตัดแล้วฟังต่อเอง', (await page.locator('.lmode [aria-pressed="true"]').textContent()) === 'ครูกำลังสั่งงาน'
     && (await page.evaluate(() => window.__fakeSR.starts)) >= 2 && (await page.locator('.lstatus').textContent()).includes('กำลังฟัง'));
-  check('ฟังครู: แยกได้ 2 งาน · โชว์คำที่ครูพูด', (await page.locator('.lrow').count()) === 2 && (await page.locator('.lquote').first().textContent()).includes('ไม่ต้องทำข้อ 9'));
+  check('ฟังครู: แยกได้ 2 งาน · ไม่โชว์คำพูดครูซ้ำใต้งาน', (await page.locator('.lrow').count()) === 2 && (await page.locator('.lquote, .lnote').count()) === 0 && (await page.locator('.lrow').first().textContent()).includes('ไม่ต้องทำข้อ 9'));
   await shot('12-listen-teacher');
   await page.locator('.qchips .qchip').first().click(); await wait(200);
   const cls = await page.locator('.qchips .qchip[aria-pressed="true"]').textContent();

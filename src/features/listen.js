@@ -79,7 +79,7 @@ export async function listenTask({ room = null } = {}) {
         ...list.map(d => h('label.qrow.lrow' + (off.has(keyOf(d)) ? '.off' : ''),
           h('input', { type: 'checkbox', checked: !off.has(keyOf(d)), 'aria-label': tr`เก็บงาน ${d.title}`, onchange: e => { e.target.checked ? off.delete(keyOf(d)) : off.add(keyOf(d)); paint(); } }),
           badge(subj(d.subject_id)),
-          h('div', h('b', d.title), h('small', d.subject_id ? nameOf(subj(d.subject_id)) + ' · ' : '', dueText(d)), d.raw ? h('span.lquote', tr`ครูพูด: “${d.raw}”`) : d.description ? h('span.lquote.ldesc', d.description) : ''))),
+          h('div', h('b', d.title), h('small', d.subject_id ? nameOf(subj(d.subject_id)) + ' · ' : '', dueText(d)), d.description ? h('span.lquote.ldesc', d.description) : ''))),
         list.length ? h('div.lsec', tr`วิชาของคาบนี้`) : '',
         list.length ? subjChips(classSubj, id => { classSubj = id; paint(); }) : '');
     } else {
@@ -164,8 +164,7 @@ export async function listenTask({ room = null } = {}) {
   ta.addEventListener('compositionend', () => { composing = false; prefix = ta.value; skip = shown; setTimeout(hear); });
   const sheet = openModal({
     title: tr`พูดงาน`,
-    body: h('div', segBox, h('div.lbar', toggleBtn, h('div.lsay', status, sub), waves), floatLabel(ta, tr`ข้อความที่ได้ยิน`, 'up'), preview, tg.el,
-      h('p.lnote', tr`ไม่เก็บไฟล์เสียง · เบราว์เซอร์ถอดเสียงให้`)),
+    body: h('div', segBox, h('div.lbar', toggleBtn, h('div.lsay', status, sub), waves), floatLabel(ta, tr`ข้อความที่ได้ยิน`, 'up'), preview, tg.el),
     foot: saveBtn,
     isDirty: () => (!saving || sending) && !!ta.value.trim(),
     onClose: () => { userStop = true; listening = false; clearInterval(tick); rec?.abort(); ai.stop(); },
