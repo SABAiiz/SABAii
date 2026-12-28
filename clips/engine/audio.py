@@ -50,6 +50,15 @@ SFX.update({'bark': (.55, bark), 'howl': (.42, howl), 'crunch': (.6, crunch), 't
   'cricket': (.16, lambda: join(*[(i * .06, tone(4300, .045, 30)) for i in range(5)])),
   'sad': (.16, lambda: join(*[(i * .5, tone(f, 1.1, 2.6, (1, .5, .25), .06)) for i, f in enumerate((587.33, 523.25, 466.16, 440, 392))])), 'beep': (.2, lambda: tone(980, 1.3, .8)), 'snore': (.3, lambda: noise(1.1, 90, 420) * np.sin(np.pi * np.linspace(0, 1, int(1.1 * SR))) ** 2 * (.6 + .4 * np.sign(np.sin(2 * np.pi * 27 * tt(1.1))))),
   'squeak': (.4, lambda: join((0, sweep(900, 1700, .08) * env(int(.08 * SR), .004, 12)), (.1, sweep(1600, 800, .1) * env(int(.1 * SR), .004, 12)))) })
+def waa():  # คนด่าผ่านโทรศัพท์แบบการ์ตูน: แว้ ๆ ๆ ฟังไม่เป็นคำ
+    o = []; t0 = 0
+    for i, (s, f) in enumerate(((.2, 330), (.34, 420), (.12, 0), (.15, 380), (.15, 350), (.15, 400), (.17, 440), (.16, 410), (.5, 520))):
+        if f:
+            t = tt(s); p = 2 * np.pi * np.cumsum(f * (1 + .18 * np.sin(np.pi * t / s)) * (1 + .02 * np.sin(2 * np.pi * 7 * t))) / SR; m = .25 + .75 * np.sin(np.pi * t / s)  # ปากเปิดปิด = เสียงแหลมเข้าออก
+            o.append((t0, np.tanh(1.5 * sum(np.sin(k * p) * (1 if k == 1 else m ** (k / 2)) / k ** .7 for k in range(1, 8))) * np.minimum(1, t * 60) * np.minimum(1, (s - t) * 40)))
+        t0 += s + .02
+    return join(*o)
+SFX['waa'] = (.34, waa)
 def put(t, x, g=1.0):
     i = int(t * SR); x = x[:max(0, len(mixb) - i)]; mixb[i:i + len(x)] += g * x
 def music(kind, a, b):
