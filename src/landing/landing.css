@@ -171,7 +171,8 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 .nc .ntag { position: absolute; left: 12px; bottom: 12px; max-width: calc(100% - 24px); padding: 5px 12px; border-radius: 10px; background: #fff; color: var(--ink); font: 600 13.5px/1.4 var(--f-display); }
 
 /* เทียบธีมสว่าง/มืด */
-.themes { --p: 50%; position: relative; margin-top: clamp(64px, 10svh, 110px); height: clamp(560px, 78svh, 720px); border-radius: 36px; overflow: hidden; isolation: isolate; }
+.themes { --p: 50%; position: relative; margin-top: clamp(64px, 10svh, 110px); height: clamp(560px, 78svh, 720px); border-radius: 36px; overflow: hidden; isolation: isolate; cursor: ew-resize; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.themes > * { pointer-events: none; } /* ลากได้ทั้งกล่อง (landing.js) · ช่องเลื่อนเหลือไว้ให้คีย์บอร์ดกับโปรแกรมอ่านจอ */
 .th { position: absolute; inset: 0; padding: clamp(40px, 7svh, 64px) 20px 0; display: flex; flex-direction: column; align-items: center; text-align: center; background: #DCE9FF; }
 .th.dark { background: #0D1015; color: #fff; clip-path: inset(0 0 0 var(--p)); }
 .th h2 { font-weight: 700; font-size: clamp(30px, 4.6vw, 56px); }
@@ -180,7 +181,7 @@ h2 { font: 600 clamp(32px, 5vw, 56px)/1.2 var(--f-display); letter-spacing: -.02
 .th.dark .ph { border-color: #2A2F3A; }
 .th-bar { position: absolute; z-index: 2; top: 0; bottom: 0; left: var(--p); width: 3px; margin-left: -1.5px; background: #fff; pointer-events: none; }
 .th-bar svg { position: absolute; top: 62%; left: 50%; width: 52px; height: 52px; margin: -26px; padding: 13px; border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 6px 18px rgba(11, 27, 77, .3); }
-.themes input { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.themes input { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
 .themes:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 4px; }
 
 /* ================= 4 · ห้อง ================= */

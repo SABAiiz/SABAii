@@ -263,8 +263,20 @@
 
   /* ลากเทียบธีมสว่าง/มืด */
   const themes = $('#themes'), slide = $('#themes input');
-  slide.addEventListener('input', () => themes.style.setProperty('--p', slide.value + '%'));
-  themes.style.setProperty('--p', slide.value + '%'); // กลับมาหน้าเดิม เบราว์เซอร์จำค่าไว้
+  const split = () => themes.style.setProperty('--p', slide.value + '%');
+  slide.addEventListener('input', split);
+  split(); // กลับมาหน้าเดิม เบราว์เซอร์จำค่าไว้
+  // Safari บน iPhone ขยับช่องเลื่อนเฉพาะตอนแตะโดนหัวจับเล็ก ๆ → รับนิ้วเองทั้งกล่อง · ปัดขึ้นลงยังเลื่อนหน้าได้ (touch-action: pan-y)
+  let grab = null;
+  const follow = e => { const r = themes.getBoundingClientRect(); slide.value = clamp((e.clientX - r.left) / r.width) * 100; split(); };
+  themes.addEventListener('pointerdown', e => { if (e.isPrimary && !e.button) grab = { id: e.pointerId, x: e.clientX, on: false }; });
+  themes.addEventListener('pointermove', e => {
+    if (grab?.id !== e.pointerId) return;
+    if (!grab.on) { if (Math.abs(e.clientX - grab.x) < 5) return; grab.on = true; themes.setPointerCapture(e.pointerId); }
+    follow(e);
+  });
+  for (const t of ['pointerup', 'pointercancel']) themes.addEventListener(t, () => { grab = null; });
+  themes.addEventListener('click', e => { if (e.target !== slide) follow(e); }); // แตะเฉย ๆ = เลื่อนไปตรงนั้น
 
   /* แถวการ์ด: ปุ่มซ้าย/ขวา (จอกว้าง) */
   const strip = $('.strip'), arrows = $$('.arrows button');
