@@ -1,6 +1,6 @@
 // ลิงก์ชวนเข้าห้อง (#/join/รหัส) จากมุมเพื่อนที่ถูกชวน (0.40.1) — ฐานข้อมูลปลอมชุดเดียวกับ room.e2e.cjs
 //   node tests/join-link.e2e.cjs
-// ยังไม่เข้าระบบ → เข้าระบบ → แบบสอบถามครั้งแรก (ข้าม / ทำจนจบ) → กล่องเข้าห้องต้องยังอยู่ · เปิดจาก LINE → ปุ่มเปิดใน Chrome/Safari · ผู้ใช้เดิม
+// ยังไม่เข้าระบบ → เข้าระบบ → เข้าห้องเลย (0.99.94) · เข้าระบบอยู่แล้ว → กล่องเข้าห้อง ต้องกดเอง · เปิดจาก LINE → ปุ่มเปิดใน Chrome/Safari · ผู้ใช้เดิม
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const { SESSION } = require('./fake-login.cjs');
@@ -146,22 +146,28 @@ async function main() {
     let s = await state(page);
     check('ยังไม่เข้าระบบ: เห็นหน้าเข้าสู่ระบบ + จำรหัสไว้ (ตัวเล็กก็ได้)', s.login && s.saved === 'AB12CD', JSON.stringify(s));
     check('เบราว์เซอร์ธรรมดา: ไม่มีกล่องเตือน LINE', await page.locator('.lg-inapp').count() === 0);
-    await signIn(page);
+    check('หน้าเข้าสู่ระบบบอกว่าเพื่อนชวน (คิวอาร์ไม่มีชื่อห้อง)', /เพื่อนชวนคุณเข้าห้อง/.test(await page.innerText('#lg-title')));
+    await page.goto('about:blank'); await page.goto(BASE + '?openExternalBrowser=1&room=' + encodeURIComponent('ม.3/2') + '#/join/AB12CD'); await wait(1200);
+    check('ลิงก์จากไลน์: บอกชื่อห้อง', await page.innerText('#lg-title') === 'เพื่อนชวนเข้าห้อง ม.3/2'); if (SHOTS) await page.screenshot({ path: SHOTS + '/login.png' });
+    await page.click('#acc-email'); await signIn(page); await wait(700);
     s = await state(page);
-    check('เข้าระบบแล้ว → แบบสอบถามก่อน · ยังไม่หยิบรหัสไปใช้ (กล่องไม่ซ่อนใต้แบบสอบถาม)', s.onboard && !s.code && s.saved === 'AB12CD', JSON.stringify(s));
-    await page.click('#ob-skip'); await wait(1500);
-    s = await state(page);
-    check('ข้ามแบบสอบถาม → อยู่หน้าห้อง · กล่องเข้าห้องใส่รหัสให้แล้ว · ไม่มีถามแจ้งเตือนทับ', s.hash === '#/room' && s.code === 'AB12CD' && !s.ask, JSON.stringify(s));
-    check('กด "เข้าห้อง" → เข้าห้องจริง', await joinNow(page));
+    check('เข้าสู่ระบบแล้ว → เข้าห้องเลย ไม่มีแบบสอบถาม ไม่มีกล่องให้กดซ้ำ', !s.onboard && !s.code && !s.saved && s.hash === '#/room' && !s.tour && db.members.some(m => m.room === 'r1' && m.user === ME), JSON.stringify(s));
+    if (SHOTS) await page.screenshot({ path: SHOTS + '/in-room.png' });
+    check('ไม่มีอะไรค้างในเครื่อง', await page.evaluate(() => !['sabaii-join', 'sabaii-join-ok', 'sabaii-join-name'].some(k => localStorage.getItem(k))));
     check('ไม่มีข้อผิดพลาด (1)', !page.errors.length, page.errors.join(' | '));
     await page.context().close(); }
 
-  // 2) เพื่อนใหม่ ทำแบบสอบถามจนจบ (เดิม: ไปหน้าหลัก + ทัวร์ กล่องเข้าห้องหาย = เข้าห้องไม่ได้)
+  // 1ข) ตกลงไว้กับรหัสอื่น หรือห้องไม่มีแล้ว → ไม่เข้าห้องเอง ขึ้นกล่องให้ลองใหม่
+  for (const [why, code, ok] of [['รหัสที่ตกลงไว้เป็นคนละห้อง', 'AB12CD', 'ZZ99ZZ'], ['ห้องไม่มีแล้ว', 'ZZ99ZZ', 'ZZ99ZZ']]) { reset(); const page = await context({ signedIn: true, onboarded: true });
+    await page.addInitScript(([c, o]) => { if (!sessionStorage.getItem('t-j')) { sessionStorage.setItem('t-j', 1); localStorage.setItem('sabaii-join', c); localStorage.setItem('sabaii-join-ok', o); } }, [code, ok]);
+    await page.goto(BASE); await wait(2200); const s = await state(page);
+    check(why + ' → กล่องเข้าห้อง ไม่ได้เข้าเอง', s.code === code && !db.members.some(m => m.user === ME), JSON.stringify(s)); await page.context().close(); }
+
+  // 2) เข้าระบบอยู่แล้วแต่ยังไม่เคยตั้งค่า: ข้ามแบบสอบถาม กล่องเข้าห้องขึ้นเลย (ไม่ได้ผ่านหน้าเข้าสู่ระบบ = ต้องกดเข้าห้องเอง)
   { reset(); const page = await context({ signedIn: true, onboarded: false });
     await page.goto(BASE + '#/join/AB12CD'); await wait(1800);
-    await finishOnboarding(page);
     const s = await state(page);
-    check('ทำแบบสอบถามจนจบ → ไปหน้าห้อง (ไม่ใช่หน้าหลัก) · กล่องเข้าห้องขึ้น · ไม่มีทัวร์ทับ', s.hash === '#/room' && s.code === 'AB12CD' && !s.tour && !s.ask, JSON.stringify(s));
+    check('ไม่มีแบบสอบถาม · กล่องเข้าห้องขึ้น · ไม่มีทัวร์ทับ', !s.onboard && s.hash === '#/room' && s.code === 'AB12CD' && !s.tour && !s.ask, JSON.stringify(s));
     check('กด "เข้าห้อง" → เข้าห้องจริง (2)', await joinNow(page));
     await page.evaluate(() => document.querySelectorAll('.modal.show').forEach(m => m.remove()));
     await page.evaluate(() => { location.hash = '#/home'; }); await wait(1500);
@@ -194,7 +200,7 @@ async function main() {
     await page.locator('[aria-label*="ชวนเพื่อน"]').first().click({ timeout: 3000 }).catch(() => {}); await wait(600); // 0.42 ปุ่มแชร์ QR
     const line = await page.locator('.qr-acts a[href*="line.me"]').getAttribute('href').catch(() => '');
     const msg = decodeURIComponent((line || '').split('text=')[1] || '');
-    check('ลิงก์ที่ส่งทาง LINE = …?openExternalBrowser=1#/join/AB12CD', msg.includes('?openExternalBrowser=1#/join/AB12CD'), msg.split('\n')[1]);
+    check('ลิงก์ที่ส่งทาง LINE = …?openExternalBrowser=1#/join/AB12CD', msg.includes('?openExternalBrowser=1&room=' + encodeURIComponent('ม.3/2') + '#/join/AB12CD'), msg.split('\n')[1]);
     await page.keyboard.press('Escape'); await wait(300);
     await page.goto(BASE + '?openExternalBrowser=1#/join/AB12CD'); await wait(1800);
     s = await state(page);

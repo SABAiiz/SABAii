@@ -109,7 +109,7 @@ async function deleteAccount() {
 /** ล้างข้อมูลในเครื่องทั้งหมดแล้วเปิดแอปใหม่ (บัญชีบนคลาวด์ไม่ถูกแตะ) · stay = สลับบัญชี: เปิดใหม่ที่หน้าหลักเหมือนเพิ่งเข้าสู่ระบบ */
 // 0.53.68 ค่าของเครื่อง (ไม่ใช่ข้อมูลผู้ใช้) ที่ล้างเครื่องแล้วยังเก็บไว้: ขนาดจอ · ลายกระดาษรายการงาน · เคยถามเรื่องแจ้งเตือนแล้ว ·
 //   การเข้าสู่ระบบ (ล้างตอนเข้าบัญชีใหม่ = ต้องอยู่ต่อ) · รหัสเข้าห้องจากลิงก์ที่ยังไม่ได้ใช้
-const DEVICE_KEYS = new Set(['sabaii.size', 'sabaii.klart', 'sabaii-push-asked', 'sabaii-auth', 'sabaii-pkce', 'sabaii-join']);
+const DEVICE_KEYS = new Set(['sabaii.size', 'sabaii.klart', 'sabaii-push-asked', 'sabaii-auth', 'sabaii-pkce', 'sabaii-join', 'sabaii-join-ok', 'sabaii-join-name']);
 async function wipeDevice({ stay = false } = {}) {
   closeModal();
   // ลบฐาน = แท็บนี้ถูกสั่งโหลดใหม่ด้วย (db.js onversionchange) → ตั้งปลายทางให้เสร็จก่อนลบ
