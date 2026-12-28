@@ -13,7 +13,7 @@
 </style><body><div id="v"></div>
 <script type="module">
 import * as C from '/engine/collage.js';
-const { scene, txt, vid, settle, duo, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, rnd, CUES, addCue } = C;
+const { scene, txt, vid, settle, duo, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, rnd, CUES, addCue, later } = C; // later(d) = เลื่อนทุกอย่างหลังจากนั้นให้ตรงเสียงพากย์ (voice.py)
 const INK = '#0A1128', PAPER = '#EDF1F8', BLUE = '#0A6CF1', YEL = '#FFD23F', PINK = '#E3127E';
 const band = (e, b) => { e.classList.add('band'); e.style.setProperty('--b', b); return e; }, cue = (s, ...t) => t.forEach(t => addCue(t, s));
 const css = (e, s) => { e.style.cssText += ';' + s; return e; };
@@ -40,20 +40,22 @@ scene(2.5, 4, INK, S => {
   txt(S, 'k ol', 'สวัสดี', 60, 420, { w: 720, at: 2.5, snd: 0, z: 6 }); txt(S, 'k ol', 'ปีใหม่!', 60, 720, { w: 900, at: 2.75, c: YEL, z: 6 });
 }, { grid: 0 });
 // 3 · เงียบ มือถือสั่น มีคนทักมาคนแรกของปี
-scene(4, 6.25, '#05070F', S => {
+scene(4, 6.5, '#05070F', S => {
   photo(S, 'img/wait.jpg', { pos: '45% 50%', zoom: [1.04, 1.16], filter: 'brightness(1.25)' }); cue('far', 4, 5.1);
   const n = txt(S, 'n', '00:00:01', 60, 190, { w: 880, how: 'cut', snd: 0, z: 6 }).firstChild; S.on(t => { n.textContent = '00:00:0' + (t < 4.4 ? 1 : t < 4.8 ? 2 : 3); }); cue('tick', 4, 4.4, 4.8);
   const e = el('noti', S.cam, `<i><svg width="76" height="76" viewBox="0 0 24 24" fill="#fff"><path d="M4 3h16a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-6 5v-5H4a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/></svg></i><div>มีคนทักมา<small>ข้อความแรกของปีเลย</small></div>`); e.style.top = '1200px'; cue('ringing', 4.85, 5.45);
   S.on(t => { if (!show(e, t >= 4.8)) return; const b = (t > 4.85 && t < 5.3) || (t > 5.45 && t < 5.9); e.style.transform = `translate(${b ? Math.sin(t * 160) * 9 : 0}px,${(1 - pop(prog(t, 4.8, .4))) * 900}px)`; });
 }, { grid: 0 });
+later(.25);
 // 4 · ลุ้น
-scene(6.25, 7.75, PINK, S => {
+scene(6.25, 8.25, PINK, S => {
   vid(S, 'red', 66, { c: '#FF2E97', br: 1.1, zoom: [1.1, 1.3] });
-  const h = css(el('', S.cam, `<svg width="900" height="820" viewBox="0 0 24 22"><path d="M12 21.4 2.6 12A6.2 6.2 0 0 1 11.4 3.2l.6.6.6-.6A6.2 6.2 0 0 1 21.4 12z" fill="#fff"/></svg>`), 'position:absolute;left:60px;top:560px;z-index:4;transform-origin:50% 52%'); cue('heart', 6.25, 6.75, 7.25);
+  const h = css(el('', S.cam, `<svg width="900" height="820" viewBox="0 0 24 22"><path d="M12 21.4 2.6 12A6.2 6.2 0 0 1 11.4 3.2l.6.6.6-.6A6.2 6.2 0 0 1 21.4 12z" fill="#fff"/></svg>`), 'position:absolute;left:60px;top:560px;z-index:4;transform-origin:50% 52%'); cue('heart', 6.25, 6.75, 7.25, 7.75);
   S.on(t => { const k = (t - 6.25) % .5; h.style.transform = `scale(${1 + .13 * Math.exp(-k * 9) + .07 * prog(t, 6.25, 1.5)})`; });
   txt(S, 'k', 'หรือว่า', 60, 230, { w: 620, how: 'cut', snd: 0, z: 6 });
-  const q = txt(S, 'k', 'คนนั้น?', 0, 800, { size: 190, at: 6.75, c: PINK, snd: 0, z: 6 }); css(q, 'width:1020px;text-align:center;transform-origin:50% 50%');
+  const q = txt(S, 'k', 'คนนั้น?', 0, 800, { size: 190, at: 7.28, c: PINK, snd: 0, z: 6 }); css(q, 'width:1020px;text-align:center;transform-origin:50% 50%');
 }, { grid: 0, push: .1 });
+later(.5);
 // 5 · เฉลย
 scene(7.75, 9.75, INK, S => {
   const fz = vid(S, 'burst', 66, { br: .5, rate: 0, zoom: [1.1, 1.1], filter: 'grayscale(1)' });
@@ -68,50 +70,54 @@ scene(9.75, 11.25, '#05070F', S => {
 }, { grid: 0, push: 0 });
 // 7 · มุก "คนไทยคนแรก": พิธีมอบเหรียญ
 flash(11.25, YEL, .2);
-scene(11.25, 14, INK, S => {
+scene(11.25, 15.85, INK, S => {
   const r = css(el('', S.cam), 'position:absolute;left:-760px;top:-300px;width:2540px;height:2540px;background:repeating-conic-gradient(#17296B 0 9deg,transparent 9deg 18deg)'); S.on(t => { r.style.transform = `rotate(${(t - 11) * 14}deg)`; });
-  band(txt(S, 'k', 'คนไทยคนแรก', 60, 150, { w: 890, at: 11.25, c: INK, z: 6, snd: 'slam' }), YEL);
-  const m = css(el('', S.cam, `<svg width="1020" height="1300" viewBox="0 0 1020 1300"><g transform="translate(510 0)"><path d="M-190 -80 L-60 560 L30 520 L-70 -80z" fill="#fff"/><path d="M-190 -80 L-60 560 L-30 547 L-150 -80zM-110 -80 L0 533 L30 520 L-70 -80z" fill="#D7263D"/><path d="M-137 -80 L-20 542 L-10 538 L-123 -80z" fill="#22409A" stroke="#22409A" stroke-width="26"/><path d="M190 -80 L60 560 L-30 520 L70 -80z" fill="#fff"/><path d="M190 -80 L60 560 L30 547 L150 -80zM110 -80 L0 533 L-30 520 L70 -80z" fill="#D7263D"/><path d="M137 -80 L20 542 L10 538 L123 -80z" fill="#22409A" stroke="#22409A" stroke-width="26"/>
+  band(txt(S, 'k', 'คนไทยคนแรก', 60, 150, { w: 890, at: 13.12, c: INK, z: 6, snd: 'slam' }), YEL);
+  const m = css(el('', S.cam, `<svg width="1020" height="1300" viewBox="0 0 1020 1300" style="overflow:visible"><g transform="translate(510 0)"><path d="M-279.4 -520 L-60 560 L30 520 L-143.3 -520z" fill="#fff"/><path d="M-279.4 -520 L-60 560 L-30 547 L-234.2 -520z" fill="#D7263D"/><path d="M-189.0 -520 L0 533 L30 520 L-143.3 -520z" fill="#D7263D"/><path d="M-235.8 -520 L-28 546 L-2 534 L-187.4 -520z" fill="#22409A"/><path d="M279.4 -520 L60 560 L-30 520 L143.3 -520z" fill="#fff"/><path d="M279.4 -520 L60 560 L30 547 L234.2 -520z" fill="#D7263D"/><path d="M189.0 -520 L0 533 L-30 520 L143.3 -520z" fill="#D7263D"/><path d="M235.8 -520 L28 546 L2 534 L187.4 -520z" fill="#22409A"/>
     <rect x="-70" y="520" width="140" height="60" rx="26" fill="#C98A12"/><circle cy="840" r="300" fill="#C98A12"/><circle cy="832" r="288" fill="#FFD23F"/><circle cy="836" r="236" fill="#F2B51D"/><circle cy="840" r="230" fill="#FFDD66"/><text y="850" text-anchor="middle" font-family="Kanit" font-weight="900" font-size="170" fill="#7A4E00">งานไร</text><text y="960" text-anchor="middle" font-family="Anton" font-size="96" fill="#7A4E00">2570</text><path id="gl" d="M-240 640 L-120 580 L120 1100 L0 1130z" fill="#fff" opacity=".45"/></g></svg>`), 'position:absolute;left:0;top:300px;z-index:5;transform-origin:510px -500px');
   m.querySelector('#gl').setAttribute('clip-path', 'circle(230px at 0 840px)'); 
   S.on(t => { const q = t - 11.4; m.style.transform = `translateY(${(1 - out(prog(t, 11.4, .35))) * -1500}px) rotate(${q > 0 ? 13 * Math.exp(-q * 1.1) * Math.sin(q * 5.2) : 0}deg)`; });
-  band(txt(S, 'k', 'ที่ถามการบ้าน', 60, 1430, { w: 880, at: 12, c: INK, z: 7, rot: -1.5, snd: 'hit' }), '#fff'); cue('fanfare', 11.25);
-  for (let i = 0; i < 46; i++) { const e = css(el('', S.cam), `position:absolute;z-index:4;width:${18 + rnd(i) * 18}px;height:${26 + rnd(i + 5) * 24}px;background:${[YEL, PINK, '#fff', BLUE][i % 4]}`), x = rnd(i + 60) * 1080, v = 620 + rnd(i + 90) * 700, d = rnd(i + 30) * 900; S.on(t => { const q = t - 11.3; e.style.transform = `translate(${x + Math.sin(q * 3 + i) * 40}px,${-80 - d + q * v}px) rotate(${q * 300 * (i % 2 ? 1 : -1) + i * 40}deg) scaleX(${Math.cos(q * 8 + i)})`; }); }
+  band(txt(S, 'k', 'ที่ถามการบ้าน', 60, 1430, { w: 880, at: 14.12, c: INK, z: 7, rot: -1.5, snd: 'hit' }), '#fff'); cue('fanfare', 11.25);
+  for (let i = 0; i < 90; i++) { const e = css(el('', S.cam), `position:absolute;z-index:4;width:${18 + rnd(i) * 18}px;height:${26 + rnd(i + 5) * 24}px;background:${[YEL, PINK, '#fff', BLUE][i % 4]}`), x = rnd(i + 60) * 1080, v = 620 + rnd(i + 90) * 700, d = rnd(i + 30) * 2900; S.on(t => { const q = t - 11.3; e.style.transform = `translate(${x + Math.sin(q * 3 + i) * 40}px,${-80 - d + q * v}px) rotate(${q * 300 * (i % 2 ? 1 : -1) + i * 40}deg) scaleX(${Math.cos(q * 8 + i)})`; }); }
 }, { grid: 0, push: .03 });
+later(1.85);
 // 8 · แต่ปีนี้จดไว้แล้ว: หน้าจอแอปจริง กล่องนิ่ง ช่องพิมพ์อยู่ที่เดิมตลอด
 pixels(14, [BLUE, '#fff', YEL], 21);
 let shots, src = {};
 const classroom = S => css(photo(S, 'img/class.jpg', { filter: 'blur(9px) saturate(1.3) brightness(1.02)', zoom: [1.12, 1.16] }), '');
 scene(14, 17.75, BLUE, S => {
   classroom(S);
-  band(txt(S, 's', 'แต่ปีนี้เราจดไว้แล้ว', 60, 130, { size: 74, how: 'cut', z: 9 }), INK); band(txt(S, 'k', 'ประโยคเดียว', 60, 235, { w: 880, c: INK, at: 14.35, z: 9, snd: 'hit' }), YEL);
+  band(txt(S, 's', 'แต่ปีนี้เราจดไว้แล้ว', 60, 130, { size: 74, how: 'cut', z: 9 }), INK); band(txt(S, 'k', 'ประโยคเดียว', 60, 235, { w: 880, c: INK, at: 15.95, z: 9, snd: 'hit' }), YEL);
   const im = el('win', S.cam, '<img>').firstChild, a = 14.75, d = 2.1; for (let i = 0; i < 32; i++) cue('key', a + i * d / 32); cue('pop', 16.95);
   S.on(t => { const ty = shots.filter(s => s.kind === 'open' || s.kind === 'type'), s = t > a + d + .1 ? shots.find(s => s.kind === 'typed') : ty[Math.round(prog(t, a, d) * (ty.length - 1))]; im.src = src[s.file]; im.style.top = -(s.input[1] - 20) * 2.2 + 'px'; });
 }, { grid: 0, push: 0 });
 flash(17.75, YEL);
 scene(17.75, 20.25, BLUE, S => {
-  txt(S, 's', 'แอปแยกให้ครบ', 64, 190, { size: 80, how: 'cut', snd: 0 }); txt(S, 'k', '3 งาน', 56, 270, { w: 800, c: YEL, at: 17.8, snd: 'slam' });
-  [18.1, 18.45, 18.8].forEach((at, i) => { const e = el('row', S.cam, '<img>'), im = e.firstChild; cue('ding' + (i + 1), at); e.style.top = 790 + i * 240 + 'px';
+  txt(S, 's', 'แอปแยกให้ครบ', 64, 190, { size: 80, how: 'cut', snd: 0 }); txt(S, 'k', '3 งาน', 56, 270, { w: 800, c: YEL, at: 19, snd: 'slam' });
+  [18.05, 18.35, 18.65].forEach((at, i) => { const e = el('row', S.cam, '<img>'), im = e.firstChild; cue('ding' + (i + 1), at); e.style.top = 790 + i * 240 + 'px';
     S.on(t => { im.src = src[shots.find(s => s.kind === 'home1').file]; im.style.cssText = `left:-68px;top:${-(524 + i * 67) * 2.9}px`; if (show(e, t >= at)) e.style.transform = `translateX(${(i % 2 ? 1 : -1) * 1050 * (1 - out(prog(t, at, .3)))}px)`; }); });
 });
 // 9 · อวยพรกลับ: รวย · สุขภาพดี · (เว้น) · จดงานเอง
-scene(20.25, 23.25, PAPER, S => {
+scene(20.25, 25.65, PAPER, S => {
   css(el('who', S.cam, '<b>ต</b>ต้น'), `left:60px;top:130px;color:${INK}`);
   bub(S, 'you', 'การบ้านปีใหม่มีไรบ้าง', 60, 265, 70, -1, { snd: 0 }); 
-  bub(S, 'me', 'ขอให้รวย', 120, 470, 118, 20.5, { right: 1, snd: 'send' }); bub(S, 'me', 'ขอให้แข็งแรง', 120, 700, 118, 21, { right: 1, snd: 'send' });
-  const b = css(el('bb me', S.cam, 'ขอให้<br>จดงานเอง'), `right:120px;top:975px;font-size:164px;padding:.2em .34em .3em;border-radius:.45em .45em .1em .45em;background:${YEL};color:${INK};text-align:right`); cue('slam', 21.9); cue('boom', 21.9);
-  S.on(t => { if (show(b, t >= 21.9)) { const [x, y] = shake(t, 21.9, 24); b.style.transform = `translate(${x}px,${y}px) scale(${mix(1.6, 1, out(prog(t, 21.9, .16)))})`; } });
+  bub(S, 'me', 'ขอให้รวย', 120, 470, 118, 20.38, { right: 1, snd: 'send' }); bub(S, 'me', 'ขอให้แข็งแรง', 120, 700, 118, 21.52, { right: 1, snd: 'send' });
+  const b = css(el('bb me', S.cam, 'ขอให้<br>จดงานเอง'), `right:120px;top:975px;font-size:164px;padding:.2em .34em .3em;border-radius:.45em .45em .1em .45em;background:${YEL};color:${INK};text-align:right`); cue('slam', 24.25);
+  const w = css(el('bb me', S.cam, '<div style="display:flex;gap:26px"><i></i><i></i><i></i></div>'), `right:120px;top:975px;font-size:34px;line-height:1;padding:58px 62px;border-radius:80px 80px 18px 80px;background:${YEL}`); [...w.firstChild.children].forEach(d => css(d, `width:34px;height:34px;border-radius:50%;background:${INK}`)); cue('pop', 22.7); // กำลังพิมพ์…
+  S.on(t => { if (show(w, t >= 22.7 && t < 24.25)) { w.style.transform = `scale(${pop(prog(t, 22.7, .3))})`; [...w.firstChild.children].forEach((d, i) => { d.style.transform = `translateY(${-16 * Math.max(0, Math.sin(t * 9 - i * .9))}px)`; }); } });
+  S.on(t => { if (show(b, t >= 24.25)) { const [x, y] = shake(t, 24.25, 24); b.style.transform = `translate(${x}px,${y}px) scale(${mix(1.6, 1, out(prog(t, 24.25, .16)))})`; } });
 }, { grid: 'rgba(10,17,40,.2)', push: .02 });
+later(2.4);
 // 10 · จบ: ชวนส่งต่อ แล้ววนกลับไปนับถอยหลัง
 flash(23.25, '#fff', .2);
-scene(23.25, 25.75, INK, S => {
+scene(23.25, 26.05, INK, S => {
   vid(S, 'burst2', 90, { br: .95, zoom: [1.05, 1.2] }); cue('firework', 23.25, 24.1);
-  txt(S, 'k ol', 'ส่งให้เพื่อน', 60, 330, { w: 860, at: 23.25, z: 6, snd: 0 }); txt(S, 'k ol', 'ที่จะทักมา<br>คนแรก', 56, 590, { size: 200, at: 23.65, c: YEL, z: 6 });
-  const c = css(el('', S.cam, '<img src="/icon-512.png" style="width:170px;border-radius:38px"><div>SABAii<br><span style="font:600 56px Anuphan">sabaii.app</span></div>'), `position:absolute;left:60px;top:1290px;display:flex;gap:32px;align-items:center;background:#fff;color:${INK};padding:26px 64px 26px 30px;border-radius:60px;font:700 100px/1.05 Anuphan;z-index:9`); cue('win', 24.3);
-  S.on(t => { c.style.transform = `translateY(${(1 - out(prog(t, 24.25, .35))) * 700}px)`; });
+  txt(S, 'k ol', 'ส่งให้เพื่อน', 60, 330, { w: 860, at: 23.25, z: 6, snd: 0 }); txt(S, 'k ol', 'ที่จะทักมา<br>คนแรก', 56, 590, { size: 200, at: 24.05, c: YEL, z: 6 });
+  const c = css(el('', S.cam, '<img src="/icon-512.png" style="width:170px;border-radius:38px"><div>SABAii<br><span style="font:600 56px Anuphan">sabaii.app</span></div>'), `position:absolute;left:60px;top:1290px;display:flex;gap:32px;align-items:center;background:#fff;color:${INK};padding:26px 64px 26px 30px;border-radius:60px;font:700 100px/1.05 Anuphan;z-index:9`); cue('win', 24.65);
+  S.on(t => { c.style.transform = `translateY(${(1 - out(prog(t, 24.6, .35))) * 700}px)`; });
 }, { grid: 0 });
 
-window.CUES = CUES; CUES.push([2.5, 'm-lift', 4], [4, 'm-air', 6.25], [11.25, 'm-lift', 14], [14, 'm-app', 20.25], [20.25, 'm-air', 21.25], [23.25, 'm-lift', 25.75]);
+window.CUES = CUES; CUES.push([2.5, 'm-lift', 4], [4, 'm-air', 6.5], [12, 'm-lift', 16.6], [16.6, 'm-app', 22.85], [22.85, 'm-air', 26.9], [28.25, 'm-lift', 31.05]);
 window.ready = (async () => { shots = await (await fetch('/build/shots.json')).json(); await Promise.all(shots.map(async s => { const i = new Image(); i.src = '/build/app/' + s.file; await i.decode(); src[s.file] = i.src; })); await C.ready(); })();
 window.seek = async t => { C.seek(t); await settle(); };
 </script></body></html>
