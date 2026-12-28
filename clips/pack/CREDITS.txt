@@ -65,4 +65,4 @@ splash 4812881
 snap 5075216
 
 # เสียงพากย์
-Rangsiman TTS 3.0-preview โดย thasaladev (Apache-2.0) · เสียงสังเคราะห์ กร = ผู้เล่า/เก่ง · กวิน = บาส · https://huggingface.co/thasaladev/rangsiman-tts
+VoxCPM2 โดย OpenBMB (Apache-2.0) · เสียงสังเคราะห์ที่ออกแบบจากคำบรรยาย ไม่ได้โคลนเสียงใคร · https://huggingface.co/openbmb/VoxCPM2

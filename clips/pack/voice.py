@@ -1,4 +1,4 @@
-"""เตรียมเสียงพากย์: build/voice-raw/<ท่อน>.(wav|mp3) → ตัดเงียบ เร่ง 1.1 เท่า ปรับดังเท่ากัน → build/voice/<ท่อน>.wav + build/voice.json
+"""เตรียมเสียงพากย์: build/voice-raw/<ท่อน>.(wav|mp3) → ตัดเงียบหัวท้ายกับช่วงเว้นยาว ปรับดังเท่ากัน → build/voice/<ท่อน>.wav + build/voice.json
 python3 voice.py [--dummy]   (--dummy = ทำเสียงจำลองตามความยาวบท ไว้ทดสอบจังหวะภาพ ลง build/voice-raw)"""
 import subprocess as sp, json, os, sys, wave, re
 from concurrent.futures import ThreadPoolExecutor
@@ -11,7 +11,7 @@ T = 'silenceremove=start_periods=1:start_threshold=-42dB:start_silence=0.03'
 def one(k):
     src = next((f'{R}/{k}{e}' for e in ('.wav', '.mp3') if os.path.exists(f'{R}/{k}{e}')), None)
     if not src: return k, None
-    sp.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-af', f'{T},areverse,{T},areverse,silenceremove=stop_periods=-1:stop_duration=0.2:stop_threshold=-38dB,atempo=1.1,highpass=f=70,acompressor=threshold=-24dB:ratio=2.5:attack=5:release=120,loudnorm=I=-17:TP=-2,afade=t=in:d=0.01', '-ar', '44100', '-ac', '1', f'{O}/{k}.wav'], check=True)
+    sp.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-af', f'{T},areverse,{T},areverse,silenceremove=stop_periods=-1:stop_duration=0.38:stop_threshold=-40dB,highpass=f=70,acompressor=threshold=-24dB:ratio=2.5:attack=5:release=120,loudnorm=I=-17:TP=-2,afade=t=in:d=0.01', '-ar', '44100', '-ac', '1', f'{O}/{k}.wav'], check=True)
     w = wave.open(f'{O}/{k}.wav'); return k, round(w.getnframes() / 44100, 3)
 with ThreadPoolExecutor(5) as ex: V = dict(ex.map(one, [x[0] for x in L]))
 miss = [k for k, v in V.items() if not v]; json.dump({k: v for k, v in V.items() if v}, open('build/voice.json', 'w')); print(len(L) - len(miss), 'ท่อน รวม', round(sum(v or 0 for v in V.values())), 'วิ', 'ขาด', miss[:20])

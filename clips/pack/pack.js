@@ -3,6 +3,7 @@ import * as C from '/engine/collage.js';
 import { guy, bakeAll } from '/engine/cast.js';
 import { ALL } from '/scripts/index.mjs';
 import { DRAW } from '/draw.js';
+import { endKey } from './who.mjs';
 const { scene, vid, el, show, prog, out, pop, mix, clamp, addCue, inOut } = C;
 export const INK = '#0A1128', PAPER = '#EDF1F8', BLUE = '#0A6CF1', YEL = '#FFD23F', RED = '#E5261F';
 const BG = { ink: INK, paper: PAPER, blue: BLUE, yel: YEL, red: RED, lav: '#CDBBFF', mint: '#BFF0D2', peach: '#FFC9A8', sky: '#A9DBFF', pink: '#FFB9D2' };
@@ -99,7 +100,7 @@ const KIND = {
 // สีพื้นฉากแอปกับฉากจบหมุนตามเลขคลิป จะได้ไม่น้ำเงินเหมือนกันทั้งร้อยคลิป
 const pickBg = (L, prev, n) => { for (let i = 0; i < L.length; i++) { const c = L[(n + i) % L.length]; if (c !== prev) return c; } };
 clip.S.forEach((s, i) => { if (s.k === 'app') s.bg ??= pickBg(['blue', 'lav', 'yel', 'mint', 'peach'], clip.S[i - 1]?.bg, +clip.id); if (s.k === 'end') s.bg = s.bg === 'ink' ? 'ink' : pickBg(['blue', 'yel', 'sky', 'ink', 'lav'], clip.S[i - 1]?.bg, +clip.id); });
-let t = 0; clip.S.forEach((s, i) => { s.at = t; s.key = `${id}.${i}`; NOW = s.k === 'toon' ? 0 : say(s.k === 'end' && !s.L ? 'end' : s.key, t); t += KIND[s.k](s, t, i === 0); });
+let t = 0; clip.S.forEach((s, i) => { s.at = t; s.key = `${id}.${i}`; NOW = s.k === 'toon' ? 0 : say(s.k === 'end' && !s.L ? endKey(id) : s.key, t); t += KIND[s.k](s, t, i === 0); });
 const D = t, mus = clip.m || 'm-app'; C.CUES.push([0, mus, clip.quiet ? D - clip.quiet : D]);
 window.CUES = C.CUES; window.D = D; window.STARTS = clip.S.map(s => s.at); window.seek = async t => { C.seek(t); await C.settle(); };
 window.ready = (async () => { await bakeAll(); await C.ready(); FIT.forEach(f => f()); for (const s of clip.S) if (s.k === 'end' && s.d > 2) LINT.push('ท้ายยาว'); window.LINT = LINT; })();

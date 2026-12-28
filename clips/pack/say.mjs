@@ -1,5 +1,5 @@
-// บทพากย์: แปลงข้อความบนจอเป็นคำที่อ่านออกเสียง · คืน [{ key: '010.1' หรือ '070.0.2' (ฉาก.บอลลูน), who: 'keng'|'bas', text }]
-import { ALL } from './scripts/index.mjs';
+// บทพากย์: แปลงข้อความบนจอเป็นคำที่อ่านออกเสียง · คืน [{ key: '010.1' หรือ '070.0.2' (ฉาก.บอลลูน), who: 'keng'|'girl'|'bas', text }]
+import { ALL } from './scripts/index.mjs'; import { girl, endKey } from './who.mjs';
 const N = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'], U = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน', 'ล้าน'];
 export const num = s => { const [a, b] = s.replace(/,/g, '').split('.'); let o = '', L = a.length; for (let i = 0; i < L; i++) { const d = +a[i], p = L - 1 - i; if (!d) continue; o += p === 1 && d === 1 ? 'สิบ' : p === 1 && d === 2 ? 'ยี่สิบ' : p === 0 && d === 1 && L > 1 ? 'เอ็ด' : N[d] + U[p]; } return (o || 'ศูนย์') + (b ? 'จุด' + [...b].map(x => N[x]).join('') : ''); };
 const clean = s => s.replace(/^\+(\d*\.?\d+) /, '').replace(/^.:/, '').replace(/[\[\]“”"]/g, '').replace(/\n/g, ' ');
@@ -16,10 +16,10 @@ export const SAY = {
 };
 export const END = 'สบาย ใช้ฟรีบนเว็บ';
 export const LINES = ALL.flatMap(c => c.S.flatMap((s, i) => {
-  const key = `${c.id}.${i}`, one = t => (t = read(t)) && /[ก-ฮ]/.test(t) ? [{ key, who: 'keng', text: t }] : [];
+  const key = `${c.id}.${i}`, me = girl(c.id) ? 'girl' : 'keng', one = t => (t = read(t)) && /[ก-ฮ]/.test(t) ? [{ key, who: me, text: t }] : [];
   if (s.k === 'toon') return s.B.flatMap(([w, x], j) => { const t = read(x); return /[ก-ฮ]/.test(t) ? [{ key: `${key}.${j}`, who: (s.cast[w] || Object.values(s.cast)[0]) === 'bas' ? 'bas' : 'keng', text: t }] : []; });
   if (key in SAY) return one(SAY[key]);
-  if (s.k === 'meme') return one([].concat(s.T).join(' ')); if (s.k === 'end' && !s.L) return [{ key: 'end', who: 'keng', text: END }];
+  if (s.k === 'meme') return one([].concat(s.T).join(' ')); if (s.k === 'end' && !s.L) return [{ key: endKey(c.id), who: me, text: END }];
   return one([].concat(s.L || []).map(clean).join(' ') + (s.k === 'end' ? ' สบาย' : ''));
 })).filter((x, i, A) => A.findIndex(y => y.key === x.key) === i);
 if (process.argv[1]?.endsWith('say.mjs')) { const n = LINES.reduce((a, x) => a + x.text.length, 0); console.log(LINES.map(x => `${x.key}\t${x.who}\t${x.text}`).join('\n')); console.error(LINES.length, 'ท่อน', n, 'ตัวอักษร', new Set(LINES.filter(x => /[A-Za-z0-9]/.test(x.text)).map(x => x.key))); }
