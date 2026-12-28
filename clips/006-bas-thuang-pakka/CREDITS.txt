@@ -1,2 +1,2 @@
 ตัวละครกับของทุกชิ้นวาดเองในโค้ด · ฉากหลังจาก Pexels (Pexels License) เลขวิดีโออยู่ใน fetch.sh → https://www.pexels.com/video/<เลข>/
-เสียงบาส voice/bas.mp3: ElevenLabs eleven_v4 เสียง Tinnapob (แพ็กฟรี ห้ามใช้เชิงพาณิชย์ ต้องให้เครดิต elevenlabs.io) · ยังไม่ได้ใส่ในคลิป
+เสียงพากย์: ElevenLabs (elevenlabs.io) เก่ง = Mhee Pooh, บาส = Tinnapob

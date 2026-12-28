@@ -1,1 +1,2 @@
 วิดีโอสัตว์ทั้งหมด: Pexels (Pexels License) เลขใน fetch.sh → https://www.pexels.com/video/<เลข>/ · กราฟ นาฬิกา ดวงจันทร์ วาดเองในโค้ด
+เสียงพากย์: ElevenLabs (elevenlabs.io) Mogul - Thai, Warm, Deep Male Narrator

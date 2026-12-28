@@ -1,12 +1,14 @@
 /** ฉากแอปจริง + เวลาของบทพากย์ (ใช้ร่วมกันทุกคลิป)
- *  บท: lines([[ข้อความ, เว้นท้าย, สั้นสุด], …], voice) → { at(i), f(i, สัดส่วน 0–1), end(i), END }
- *    ยังไม่มีเสียง = กะเวลาจากความยาวข้อความ · มีเสียงแล้ว = ส่ง voice = [[เริ่ม, จบ], …] (วินาทีในคลิป) แล้วทุกฉากเลื่อนตามเอง */
+ *  บท: lines([[ข้อความ, เว้นท้าย, สั้นสุด], …], voice) → { at(i), f(i, สัดส่วน 0–1), w(i, วรรค.เศษ), end(i), END }
+ *    ยังไม่มีเสียง = กะเวลาจากความยาวข้อความ · มีเสียงแล้ว = ส่ง voice = [[เริ่มวรรค, …, จบ], …] จาก engine/voice.py (วินาทีในคลิป) แล้วทุกฉากเลื่อนตามเอง */
 import { el, show, prog, mix, out, inOut, pop } from '/engine/collage.js';
 import { cue } from '/engine/cast.js';
 export function lines(rows, voice, { rate = .078, tail = 2 } = {}) {
   let t = 0; const L = voice || rows.map(([s, gap = .45, min = 1.1]) => { const d = Math.max(min, s.replace(/\s/g, '').length * rate), r = [t, t + d]; t += d + gap; return r; });
   const q = x => Math.round(x * 30) / 30; // ลงเฟรมพอดี
-  return { at: i => q(i ? L[i]?.[0] ?? L.at(-1)[1] : 0), end: i => q(L[i][1]), f: (i, p) => q(mix(...L[i], p)), END: q(L.at(-1)[1] + tail) };
+  // w(บรรทัด, วรรค.เศษ): w(3, 1.5) = กลางวรรคที่สองของบรรทัด 3 (วรรคนับจาก 0)
+  const w = (i, x) => { const r = L[i], k = Math.min(x | 0, r.length - 2); return q(mix(r[k], r[k + 1], x - k)); };
+  return { at: i => q(i ? L[i]?.[0] ?? L.at(-1).at(-1) : 0), end: i => q(L[i].at(-1)), f: (i, p) => q(mix(L[i][0], L[i].at(-1), p)), w, END: q(L.at(-1).at(-1) + tail) };
 }
 const DATA = {};
 export async function loadShots(dir = '/build') { const s = await (await fetch(`${dir}/shots.json`)).json(); await Promise.all(s.map(async x => { x.src = `${dir}/app/${x.file}`; const i = new Image(); i.src = x.src; await i.decode(); x.keep = i; })); return DATA[dir] = s; }
