@@ -115,9 +115,19 @@ def music(kind, a, b):
             P.append((x + .0625 * (i % 3), .16 * tone((55, 55, 65.4, 55, 82.4, 55, 73.4, 49)[k], .16, 12, (1, .7, .5, .3))))
             if i >= 8 and k in (3, 6): P += [(x, .05 * tone(f, .25, 9, (1, .6, .4, .2))) for f in (220, 261.6, 329.6)]
     x = join(*P)[:int(L * SR)]; f = int(.03 * SR); x[-f:] *= np.linspace(1, 0, f); return x
+# เสียงพากย์ (คิว 'v:ชื่อท่อน' = ไฟล์ vdir/ชื่อท่อน.wav โมโน 44.1k): เพลงหรี่ลงตอนมีคนพูด เอฟเฟกต์เบาลงนิดหน่อย
+VOX = [c for c in d['cues'] if c[1].startswith('v:')]; vox = np.zeros_like(mixb); duck = np.ones_like(mixb)
+for c in VOX:
+    f = wave.open(f"{d['vdir']}/{c[1][2:]}.wav"); assert f.getframerate() == SR and f.getnchannels() == 1
+    v = np.frombuffer(f.readframes(f.getnframes()), '<i2') / 32768; i = int(c[0] * SR); v = v[:len(vox) - i]; vox[i:i + len(v)] += v; duck[max(0, i - SR // 10):i + len(v) + SR // 10] = 0
+if VOX: k = int(.16 * SR); duck = np.convolve(np.pad(duck, k // 2, mode='edge'), np.ones(k) / k, 'valid')[:len(mixb)]
 for c in d['cues']:
-    if c[0] >= d['duration']: continue  # คิวที่เลยจบคลิป
+    if c[0] >= d['duration'] or c[1].startswith('v:'): continue  # คิวที่เลยจบคลิป
     if c[1].startswith('m-'): TR[0] = 2 ** (d.get('tr', 0) / 12); put(c[0], music(c[1], c[0], c[2]), d.get('mg', 1)); TR[0] = 1.0
-    else: g, fn = SFX[c[1]]; put(c[0], fn(), g)
+if VOX: fx, mixb = mixb.copy() * (.3 + .7 * duck), np.zeros_like(mixb)
+for c in d['cues']:
+    if c[0] >= d['duration'] or c[1][:2] in ('v:', 'm-'): continue
+    g, fn = SFX[c[1]]; put(c[0], fn(), g)
+if VOX: mixb = fx + mixb * (.45 + .55 * duck) + vox * 1.5
 x = np.tanh(mixb[:N] * .8); f = int(.12 * SR); x[-f:] *= np.linspace(1, 0, f)
 w = wave.open(sys.argv[2], 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(np.repeat((x * 32000).astype('<i2'), 2).tobytes()); w.close()

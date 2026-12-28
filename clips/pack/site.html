@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ตารางโพสต์คลิป SABAii</title>
+<meta name="claude:search" content="Posting schedule for 100 short vertical SABAii promo clips in Thai, two a day. Tap a clip to watch a small preview, copy its caption and pinned comment, and tick it off once posted. Looks like a wall of clip covers grouped by day; also a content calendar or social media planner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;600;700&family=Kanit:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1117);--ink:light-dark(#0a1128,#f2f5fb);--mut:light-dark(#55607c,#a5b0c9);--line:light-dark(#d9dfea,#2a3245);--yel:#ffd23f;--blue:#0a6cf1;--link:light-dark(#0a58c9,#7db4ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Anuphan,sans-serif;overflow-x:clip}
+.top{background:var(--yel);color:#0a1128;padding:28px max(16px,4vw) 32px}
+.in{max-width:1180px;margin:auto}
+h1{font:900 clamp(32px,6vw,48px)/1.1 Kanit,sans-serif;margin:0 0 18px;text-wrap:balance}
+.next{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+video{width:100%;aspect-ratio:9/16;display:block;border-radius:18px;background:#0a1128;object-fit:cover}
+.next h2{font:700 24px/1.25 Kanit,sans-serif;margin:0 0 2px}.next p{margin:0 0 14px;max-width:60ch}
+.lb{font-weight:700;margin:0}
+button{font:600 16px/1.2 Anuphan,sans-serif;min-height:44px;padding:8px 18px;border-radius:12px;border:2px solid currentColor;background:none;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.next button{border-color:#0a1128}.next .go{background:#0a1128;color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+main{padding:24px max(16px,4vw) 64px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.bar button{border-color:var(--line);min-height:44px}.bar [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar span{margin-inline-start:auto;color:var(--mut)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:22px 14px;padding:0;margin:18px 0 0;list-style:none}
+.wall button{all:unset;cursor:pointer;display:block;width:100%}.wall button:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:12px}
+.wall img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;display:block;border:1px solid var(--line)}
+.wall b{display:block;margin-top:8px;line-height:1.35}.wall small{font-size:14px;color:var(--mut)}
+.done img{opacity:.35}.done b{text-decoration:line-through;color:var(--mut)}
+.on img{outline:4px solid var(--blue);outline-offset:2px}
+@media(max-width:560px){.next{grid-template-columns:minmax(0,128px) minmax(0,1fr)}.next .acts button{width:100%}.wall{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}.wall b{font-size:14px}}
+</style></head><body>
+<header class="top"><div class="in"><h1>ตารางโพสต์คลิป</h1><div class="next" id="next"></div></div></header>
+<main><div class="in"><div class="bar" id="bar"></div><ul class="wall" id="wall"></ul></div></main>
+<script>
+{
+const P=/*DATA*/[];
+const $=i=>document.getElementById(i),KEY='sabaii-posted-v1';let done=new Set(),g='ทั้งหมด',cur=null;
+try{done=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...done]))}catch{}};
+const first=()=>P.find(p=>!done.has(p.id))||P[0];
+const copy=async(b,s)=>{const o=b.textContent;try{await navigator.clipboard.writeText(s);b.textContent='คัดลอกแล้ว'}catch{b.textContent='คัดลอกไม่ได้ ลองกดค้างที่ข้อความ'}setTimeout(()=>b.textContent=o,1500)};
+function next(){const p=cur||first(),d=done.has(p.id);
+$('next').innerHTML=`<video controls playsinline preload="none" poster="t/${p.id}.jpg" src="v/${p.id}.mp4"></video><div><h2>${p.date} ${p.when} น.</h2><p>ไฟล์ ${p.id}-${p.n}.mp4, แนว${p.g}</p><p class="lb">แคปชัน</p><p>${p.cap}</p><p class="lb">คอมเมนต์ปักหมุด</p><p>${p.pin}</p><div class="acts"><button id="cc">คัดลอกแคปชัน</button><button id="cp">คัดลอกคอมเมนต์</button><button id="ok" class="go">${d?'ยังไม่ได้โพสต์':'โพสต์แล้ว'}</button></div></div>`;
+$('cc').onclick=e=>copy(e.target,p.cap);$('cp').onclick=e=>copy(e.target,p.pin);
+$('ok').onclick=()=>{if(d)done.delete(p.id);else done.add(p.id);save();cur=d?p:null;draw()}}
+function draw(){next();const n=(cur||first()).id;
+$('bar').innerHTML=['ทั้งหมด','ความรู้','มีม','เก่งกับบาส','โชว์แอป'].map(x=>`<button aria-pressed="${x===g}">${x}</button>`).join('')+`<span>โพสต์แล้ว ${done.size} จาก ${P.length}</span>`;
+$('bar').querySelectorAll('button').forEach(b=>b.onclick=()=>{g=b.textContent;draw()});
+$('wall').innerHTML=P.filter(p=>g==='ทั้งหมด'||p.g===g).map(p=>`<li class="${done.has(p.id)?'done ':''}${p.id===n?'on':''}"><button data-i="${p.id}"><img loading="lazy" alt="" src="t/${p.id}.jpg"><b>${p.t}</b><small>${p.date} ${p.when}</small></button></li>`).join('');
+$('wall').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=P.find(p=>p.id===b.dataset.i);draw();scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})})}
+draw();
+}
+</script></body></html>
