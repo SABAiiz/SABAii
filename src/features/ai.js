@@ -36,7 +36,7 @@ async function b64(blob) {
 // 0.99.66 วิชาที่ตั้งจากชื่อห้อง Classroom ไม่ส่งให้ AI (Limited Use ของ Google)
 const subjNames = () => visibleSubjects().filter(s => !String(s.id).startsWith('s_gc')).map(s => subjText(s.name));
 
-/** 0.99.102 เสียงพูดหนึ่งท่อน (WAV) → ข้อความ · ไม่มีคำพูด = '' · ล้ม = throw */
+/** 0.99.103 เสียงพูดหนึ่งท่อน (WAV) → ข้อความ · ไม่มีคำพูด = '' · ล้ม = throw */
 export async function aiHear(wav) {
   const r = await app.cloud.fn('ai-task', { mode: 'hear', audio: await b64(wav), subjects: subjNames(), ...(isEn ? { lang: 'en' } : {}) });
   return String(r?.text || '').trim();

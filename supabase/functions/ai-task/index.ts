@@ -6,7 +6,7 @@
 //     มีทั้งสอง = ใช้ SABAII_AI_PRIMARY ก่อน (ค่าเริ่ม gemini) ล้มแล้วลองอีกเจ้า
 //   • 0.99.73 mode 'remind' = ช่วยเตือนอัตโนมัติ: อ่านงานที่จดไว้ → งานไหนใหญ่ ต้องเริ่มก่อนกี่วัน ต้องหยิบของตอนเช้าไหม เริ่มจากอะไร
 //     AI แค่เสนอ · เวลาที่เด้งจริงและการหลบเวลาที่ตั้งเอง = กฎใน push-reminders/plan.js · โควตาแยก (ai_take_remind)
-//   • 0.99.102 mode 'hear' = เสียงพูดหนึ่งท่อน (WAV 16 kHz ไม่เกิน ~15 วิ) → ข้อความ · Gemini เท่านั้น (Claude รับเสียงไม่ได้) · ไม่เก็บเสียง · โควตาแยก (ai_take_hear)
+//   • 0.99.103 mode 'hear' = เสียงพูดหนึ่งท่อน (WAV 16 kHz ไม่เกิน ~15 วิ) → ข้อความ · Gemini เท่านั้น (Claude รับเสียงไม่ได้) · ไม่เก็บเสียง · โควตาแยก (ai_take_hear)
 // deploy: verify_jwt = false (ตรวจ token เองข้างใน เพื่อตอบ CORS preflight ได้)
 import Anthropic from "npm:@anthropic-ai/sdk@^1.22.0";
 
@@ -191,7 +191,7 @@ async function remind(user: string, body: Record<string, unknown>) {
   return json({ plans });
 }
 
-// ---- 0.99.102 ถอดเสียงพูด ----
+// ---- 0.99.103 ถอดเสียงพูด ----
 const HEAR_SYSTEM = `You are a speech-to-text engine for a Thai secondary-school homework app. The audio is a student noting homework, or a teacher giving an assignment from across a noisy classroom.
 Return exactly what the main speaker says, word for word, in the language spoken (usually Thai, often mixed with English words, subject names, page numbers and dates).
 - Do not summarise, translate, correct, answer or add anything. Leave out filler sounds such as เอ่อ, อืม.

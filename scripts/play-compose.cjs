@@ -15,7 +15,7 @@ const SHOTS = [
   ['type', 'พิมพ์เหมือน\n[แชทเพื่อน]', 'อ่านวิชาและวันส่งให้เอง', 'Type it\n[like a text]', 'SABAii picks out subject and due date', '#6F7CF6'],
   ['klang', 'งานทุกชิ้น\n[ไม่หลุดสักงาน]', 'ยังไม่ส่งขึ้นก่อน ส่งแล้วติ๊กเลย', 'Every task.\n[Nothing slips.]', 'Not handed in comes first', '#E58FB4'],
   ['room', 'ทั้งห้อง\n[เห็นงานเดียวกัน]', 'ชวนเพื่อนเข้าห้องด้วยรหัส', 'One board\n[for the whole class]', 'Invite classmates with a code', '#A07BF2'],
-  ['chat', 'ถามการบ้าน\n[เพื่อนในห้อง]', 'เลือกคำตอบที่ใช่ได้', 'Ask your\n[classmates]', 'Mark the best answer', '#F2A97A'],
+  ['ask', 'ถามการบ้าน\n[ใต้งานนั้นเลย]', 'เลือกคำตอบที่ใช่ได้', 'Ask right\n[under the task]', 'Mark the best answer', '#F2A97A'],
   ['me', 'เห็นเลยว่า\n[ทำไปเท่าไหร่แล้ว]', 'ไม่มีโฆษณา ไม่ขายข้อมูล', 'See how far\n[you have come]', 'No ads. No data selling.', '#E58FB4'],
 ];
 const RAINBOW = 'linear-gradient(90deg,#6F7CF6 0%,#A07BF2 38%,#E58FB4 70%,#F2A97A 100%)';

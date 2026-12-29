@@ -7,7 +7,7 @@
 | # | เรื่อง | สถานะ |
 |---|---|---|
 | 1 | ใส่ SHA-256 ใน `.well-known/assetlinks.json` แทน `REPLACE_WITH_PLAY_APP_SIGNING_KEY_SHA256` | **เสร็จ 29 ธ.ค.** ใส่คีย์ App Signing ทั้งคลาสสิกและหลังควอนตัมแล้ว ถ้าเปลี่ยนคีย์ต้องแก้ไฟล์นี้ด้วย |
-| 2 | รายงานและบล็อกผู้ใช้ (นโยบาย User Generated Content) | **เสร็จ 0.41** มีปุ่มรายงานที่ข้อความแชท การ์ดห้อง โน้ตที่แชร์ และโปรไฟล์ · บล็อกจากแชทหรือโปรไฟล์ · ดูรายชื่อที่บล็อกได้ที่ ฉัน › บัญชี › คนที่บล็อก · ถูกรายงานครบ 3 คนซ่อนทันที |
+| 2 | รายงานและบล็อกผู้ใช้ (นโยบาย User Generated Content) | **เสร็จ 0.41** มีปุ่มรายงานที่คำตอบใต้งาน การ์ดห้อง โน้ตที่แชร์ และโปรไฟล์ · บล็อกจากคำตอบหรือโปรไฟล์ · ดูรายชื่อที่บล็อกได้ที่ ฉัน › บัญชี › คนที่บล็อก · ถูกรายงานครบ 3 คนซ่อนทันที |
 | 3 | ข้อตกลงการใช้งานที่ผู้ใช้ต้องยอมรับก่อนโพสต์ | **เสร็จ 0.41** หน้า `/terms/` · ทุกคนถูกถามครั้งเดียวก่อนโพสต์ในห้องครั้งแรก (0.99.34 เอาข้อความในหน้าเข้าสู่ระบบออก ไม่บันทึกแทนผู้ใช้แล้ว) · ลิงก์อยู่ในกล่องบัญชี · บันทึกรุ่นที่ยอมรับไว้ที่ `profiles.terms_version` |
 | 4 | นโยบายความเป็นส่วนตัวตรงกับแอปจริง | **เสร็จ 0.41** เพิ่มเรื่องห้อง แชท เพื่อน โน้ตที่แชร์ การแจ้งเตือน รายงาน/บล็อก และ error log |
 | 5 | ลบบัญชีแล้วลบให้หมด | **เสร็จ 0.41** ลบข้อความแชทและรูปในห้องด้วย การ์ดห้องยังอยู่แต่ไม่มีชื่อและรูป · `/data-deletion/` บอกครบแล้วว่าอะไรถูกลบและอะไรยังอยู่ |
@@ -82,7 +82,7 @@ SABAii ช่วยให้จดงานที่ครูสั่งได�
 
 เรียนกับเพื่อนในห้อง
 • สร้างห้องให้เพื่อนเข้าด้วยรหัส แล้วใช้กระดานงานของห้องร่วมกัน
-• คุยในห้อง ถามการบ้าน เลือกคำตอบที่ดีที่สุด
+• ถามการบ้านใต้งานนั้นเลย แล้วเลือกคำตอบที่ใช้ได้
 • แชร์โน้ตให้เพื่อน และเก็บโน้ตดี ๆ ของเพื่อนไว้อ่าน
 
 ใช้ง่ายแม้มือไม่ว่าง
@@ -111,7 +111,7 @@ Know what is next
 
 Study with your class
 • Create a room, invite classmates with a code and share one homework board.
-• Chat in the room, ask questions and mark the best answer.
+• Ask questions right under a task and mark the best answer.
 • Share notes with friends and save great notes from others.
 
 Hands busy? Still works
@@ -128,7 +128,7 @@ Policy: https://sabaii.app/privacy/
 
 ## 4. ภาพที่ต้องเตรียม
 
-**ทำแล้ว 6 ธ.ค. 2569:** `docs/play-store/th/` และ `docs/play-store/en/` (1080×1920 อย่างละ 8 ภาพ) + `docs/play-store/feature-graphic.jpg` (1024×500) · ทำใหม่ได้ด้วย `node scripts/play-shots.cjs <raw>` แล้ว `node scripts/play-compose.cjs <raw> docs/play-store` (ได้ PNG แปลงเป็น JPG เอง) · ข้อมูลตัวอย่าง บัญชีปลอม ไม่มีหน้าคนจริง
+**ถ่ายใหม่ทั้งชุด 29 ธ.ค. 2569 (0.99.103 หน้าตาปัจจุบัน ไม่มีแชทห้อง):** `docs/play-store/th/` และ `docs/play-store/en/` (1080×1920 อย่างละ 8 ภาพ) + `docs/play-store/feature-graphic.jpg` (1024×500) · ทำใหม่ได้ด้วย `node scripts/play-shots.cjs <raw>` แล้ว `node scripts/play-compose.cjs <raw> docs/play-store` (ได้ PNG แปลงเป็น JPG เอง) · ข้อมูลตัวอย่าง บัญชีปลอม ไม่มีหน้าคนจริง
 
 | ภาพ | ขนาด | จำนวน |
 |---|---|---|
@@ -144,7 +144,7 @@ Policy: https://sabaii.app/privacy/
 4. **พิมพ์ภาษาพูด**: "รายงานไทย ส่งพฤหัสหน้า" แอปจับวิชาและวันส่งได้ — "พิมพ์เหมือนแชทเพื่อน"
 5. **หน้าโน้ตงาน**: รูปกระดาน + สมุดจดลายมือ — "ทุกงานมีโน้ตของตัวเอง"
 6. **ห้อง**: กระดานงานของห้อง — "ทั้งห้องเห็นงานเดียวกัน"
-7. **แชทห้อง**: มีคำถามและคำตอบที่ดีที่สุด — "ถามการบ้านเพื่อนในห้อง"
+7. **คำตอบใต้งาน**: มีคำถามและคำตอบที่ใช้ได้ — "ถามการบ้านใต้งานนั้นเลย" (0.99.103 ลบแชทห้อง ภาพเดิม `07-chat.jpg` ห้ามใช้แล้ว)
 8. **การแจ้งเตือน**: การแจ้งเตือนบนหน้าจอล็อก + หน้าตั้งค่า — "เตือนก่อนถึงวันส่ง"
 
 ถ่ายภาพหน้าจอที่ 360×640 แบบ deviceScaleFactor 3 จะได้ 1080×1920 พอดี ระวังภาพจากมือถือจอยาว 20:9 เพราะ Play รับเฉพาะภาพที่ด้านยาวไม่เกิน 2 เท่าของด้านสั้น และต้องไม่มีแถบ URL ติดมาในภาพ
@@ -164,8 +164,8 @@ Policy: https://sabaii.app/privacy/
 | Personal info › **Name** | `profiles.display_name` (จาก Google/Facebook/Apple หรือชื่อที่ตั้งเอง) | บังคับ | App functionality, Account management |
 | Personal info › **Email address** | `profiles.email` / auth | บังคับ | Account management |
 | Personal info › **User IDs** | รหัสบัญชี Supabase และรหัสบัญชีของ Google/Facebook/Apple | บังคับ | Account management, App functionality |
-| Photos and videos › **Photos** | รูปที่แนบในงาน รูปในห้อง/แชท และรูปโปรไฟล์จากผู้ให้บริการ login | เลือกได้ | App functionality |
-| Messages › **Other in-app messages** | แชทห้อง (`room_messages`), reaction | เลือกได้ | App functionality |
+| Photos and videos › **Photos** | รูปที่แนบในงาน รูปในห้องและคำตอบใต้งาน และรูปโปรไฟล์จากผู้ให้บริการ login | เลือกได้ | App functionality |
+| Messages › **Other in-app messages** | คำตอบใต้งานในห้อง (`room_messages` · รวมข้อความแชทห้องเก่าก่อน 0.99.103), reaction | เลือกได้ | App functionality |
 | App activity › **Other user-generated content** | งาน วิชา โน้ต สมุดจด การ์ดห้อง โน้ตที่แชร์ คำตอบตอนเริ่มใช้ รายงานที่ส่ง (เหตุผล + รายละเอียด) | เลือกได้ | App functionality, Fraud prevention/security (รายงาน) |
 | App activity › **App interactions** | `sign_in_count`, `last_seen_at`, `account_events` (เก็บ 180 วัน), สถิติรวมของผู้ดูแล, รายการคนที่บล็อก | บังคับ | Account management, Analytics, App functionality |
 | App info and performance › **Crash logs** / **Diagnostics** | `client_errors` (ข้อความ error, รุ่นแอป, user agent · เก็บ 7 วัน) | บังคับ | Analytics (แก้บั๊ก) |
@@ -176,7 +176,7 @@ Policy: https://sabaii.app/privacy/
 
 **ไม่ต้องประกาศ**
 - Location: เก็บแค่เขตเวลา (`Asia/Bangkok`) ไม่นับเป็นข้อมูลตำแหน่ง
-- Audio: ตั้งแต่ 0.99.102 แอป**ส่ง**เสียงช่วงที่พูดผ่านเซิร์ฟเวอร์ของเราไป Gemini เพื่อแปลงเป็นข้อความ เมื่อ Chrome แปลงเองไม่ได้ (ไม่เก็บไฟล์เสียง) → ต้องแก้แบบฟอร์ม Data safety: Audio › Voice or sound recordings = Collected, Processed ephemerally, App functionality, Optional
+- Audio: ตั้งแต่ 0.99.103 แอป**ส่ง**เสียงช่วงที่พูดผ่านเซิร์ฟเวอร์ของเราไป Gemini เพื่อแปลงเป็นข้อความ เมื่อ Chrome แปลงเองไม่ได้ (ไม่เก็บไฟล์เสียง) → ต้องแก้แบบฟอร์ม Data safety: Audio › Voice or sound recordings = Collected, Processed ephemerally, App functionality, Optional
 - Camera ในโหมดโบกมือ: ประมวลผลในเครื่อง ไม่ส่งออก
 - Contacts, Financial info, Health, Web browsing, Advertising ID: ไม่มี (ไม่มีโฆษณาและไม่มี SDK วิเคราะห์ข้อมูล)
 
@@ -184,7 +184,7 @@ Policy: https://sabaii.app/privacy/
 
 - หมวด: **Reference, News, or Educational** (ถ้าระบบให้เลือก "Social" ก็ใช้ได้ แต่ Education ตรงกับแอปมากกว่า)
 - ความรุนแรง เลือด เนื้อหาทางเพศ ภาษาหยาบ ยาเสพติด แอลกอฮอล์ การพนัน ความกลัว → **ไม่** ทุกข้อ
-- **ผู้ใช้สื่อสารหรือแลกเปลี่ยนเนื้อหากันได้ไหม → ใช่** (แชทห้อง แชร์โน้ต รูป)
+- **ผู้ใช้สื่อสารหรือแลกเปลี่ยนเนื้อหากันได้ไหม → ใช่** (คำตอบใต้งานในห้อง แชร์โน้ต รูป · ลบแชทห้องแล้วก็ยังต้องตอบ "ใช่")
 - แชร์ตำแหน่งปัจจุบันของผู้ใช้ให้คนอื่นไหม → ไม่
 - ซื้อของดิจิทัลในแอปไหม → ไม่
 - มีเนื้อหาที่ไม่ได้กรองจากอินเทอร์เน็ตไหม → ไม่ (เฉพาะที่ผู้ใช้ในห้องเดียวกันโพสต์)
@@ -198,6 +198,6 @@ Policy: https://sabaii.app/privacy/
 - ผู้ติดต่อเรื่องนี้: brutalprojectee@gmail.com
 
 ### กลุ่มเป้าหมาย (Target audience) — เรื่องที่เจ้าของต้องเลือก
-แนะนำให้เลือก **13–15, 16–17, 18+** โดยไม่เลือกช่วงอายุต่ำกว่า 13 เพราะถ้าเลือก จะเข้าโปรแกรม Families ซึ่งมีข้อกำหนดเพิ่มเรื่องแชทระหว่างผู้ใช้ การเข้าสู่ระบบด้วย Facebook และการรีวิว ถ้าต้องการให้เด็ก ป.ปลาย ใช้ ต้องวางแผนเรื่องนี้แยกต่างหาก
+แนะนำให้เลือก **13–15, 16–17, 18+** โดยไม่เลือกช่วงอายุต่ำกว่า 13 เพราะถ้าเลือก จะเข้าโปรแกรม Families ซึ่งมีข้อกำหนดเพิ่มเรื่องการคุยกันระหว่างผู้ใช้ การเข้าสู่ระบบด้วย Facebook และการรีวิว ถ้าต้องการให้เด็ก ป.ปลาย ใช้ ต้องวางแผนเรื่องนี้แยกต่างหาก
 
 ข้อที่ต้องตอบเพิ่มใน App content: Ads → **ไม่มีโฆษณา** · Government app → ไม่ใช่ · Financial features → ไม่มี · Health → ไม่ใช่ · News → ไม่ใช่

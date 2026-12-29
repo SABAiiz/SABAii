@@ -115,7 +115,7 @@ export function profileView(root, arg = '') {
     grid = local.length ? h('div.pf-grid', local.map(({ a, t }, i) => tile({ kind: a.kind, body: a.text, url: a.kind === 'image' ? urlOf(a, true) : '', title: t.title }, '', e => openFeed(local.map(x => myPost(x, c)), i, e.currentTarget, tr`โน้ต`), { shared: sharedIds.has(a.id) })))
       : h('div.pf-empty', h('b', tr`ยังไม่มีโน้ต`), h('small', tr`รูปและโน้ตในงานจะอยู่ตรงนี้`));
   } else if (c.blocked) {
-    grid = h('div.pf-empty', h('span.pf-lock', { html: ic('block') }), h('b', tr`คุณบล็อก ` + c.name + tr` อยู่`), h('small', tr`ไม่เห็นแชทและโน้ตของกันและกัน`));
+    grid = h('div.pf-empty', h('span.pf-lock', { html: ic('block') }), h('b', tr`คุณบล็อก ` + c.name + tr` อยู่`), h('small', tr`ไม่เห็นข้อความและโน้ตของกันและกัน`));
   } else if (!c.can_view) {
     grid = h('div.pf-empty', h('span.pf-lock', { html: ic('lock') }), h('b', tr`โน้ตของ ` + c.name + tr` เห็นได้เฉพาะเพื่อน`), h('small', tr`หรือคนที่อยู่ห้องเดียวกัน`));
   } else {

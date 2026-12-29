@@ -1,4 +1,4 @@
-// 0.99.102 iPhone: ตัวถอดเสียงของเครื่องเปิดไมค์แต่ไม่มีคำออกมา → แอปฟังเองแล้วส่งไปถอด (ไมค์จำลองของ Chromium เล่นไฟล์เสียงจริง · เซิร์ฟเวอร์ปลอม)
+// 0.99.103 iPhone: ตัวถอดเสียงของเครื่องเปิดไมค์แต่ไม่มีคำออกมา → แอปฟังเองแล้วส่งไปถอด (ไมค์จำลองของ Chromium เล่นไฟล์เสียงจริง · เซิร์ฟเวอร์ปลอม)
 //   node tests/voice-ios.e2e.cjs · SHOTS=โฟลเดอร์ = เก็บภาพ · THEME=dark
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs'), os = require('os');

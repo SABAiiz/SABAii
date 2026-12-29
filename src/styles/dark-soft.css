@@ -26,8 +26,7 @@ html, body, html[data-theme="dark"], html[data-theme="dark"] body { background: 
 .sy-r > .rm-face.rm-face.rm-face { background-color: #3A3A3C; } .sy-r > .rm-face.rm-face.rm-face b { color: #F5F5F7; } .sy-r > :is(.sy-in, .rm-face) { border-color: #1C1C1E; }
 .btn.danger { background: #5A323D; color: #FFB4AB; }
 .field::placeholder, .field.tf.empty .tf-txt { color: #A6A6AE; }
-#chat, #chat:not([data-wall]) :is(.ch-top, .ch-tabs, .ch-compose) { background: #1C1C1E; } #chat .ch-tab.on { background: none; color: #F5F5F7; } #chat .ch-tabpill { background: #F5F5F7; } #chat .ch-duo .rm-face + .rm-face { box-shadow: 0 0 0 2px #1C1C1E; }
-#chat:not([data-wall]) .ch-msg.re .ch-bub { box-shadow: 0 0 0 2px #1C1C1E; } #chat.x .ch-list { background: #1C1C1E; }
+#chat, #chat:not([data-wall]) :is(.ch-top, .ch-tabs, .ch-compose) { background: #1C1C1E; } #chat.x .ch-list { background: #1C1C1E; }
 .ch-tag.q { color: #3A2A00; }
 /* หัวที่ปักไว้บนสุด = สีเดียวกับปลายบนของไล่สี ไม่เป็นแถบเข้ม */
 #page .phead.me3-sethead, #page .phead.pf-head, #page .kl-head, #wall .lb-top { background: #1C1C1E; } .pf-tabs, #page .pf-tabs { background: #1C1C1E; }
@@ -51,8 +50,6 @@ select option { background: #3A3A3C; color: #F5F5F7; } select option:checked { b
 .rm-vbtn.yes, .rm-vbtn.yes[aria-pressed="true"], .rm-vbtn.yes:not([aria-pressed="true"]) { background: #1A7A4E; opacity: 1; }
 .pane-home .search input::placeholder { opacity: 1; }
 /* 0.83.4 ตรวจทั้งแอป: พื้นแชทแต่ละสีต้องต่างกันและเข้มกว่ากล่องข้อความ (เดิม ฟ้า/ครีม/กรมท่า ออกมาเป็นสีเดียวกัน) */
-[data-wall="sky"], #chat[data-wall="sky"] { background: #0E2A48; } [data-wall="mint"], #chat[data-wall="mint"] { background: #0E2C22; } [data-wall="rose"], #chat[data-wall="rose"] { background: #351724; }
-[data-wall="lilac"], #chat[data-wall="lilac"] { background: #241A48; } [data-wall="sand"], #chat[data-wall="sand"] { background: #332B1B; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #16204A; } [data-wall="dusk"], #chat[data-wall="dusk"] { --cme-b: #3B5CA6; }
 /* สีห้องที่เลือกต้องเห็นในห้องจริง และตัวอย่างในหน้าตกแต่งต้องตรงกับห้อง (เดิมตัวอย่างสว่างจ้า ห้องจริงกรมท่าเหมือนกันทุกสี) */
 :is(.rm-cover, .rs-hd, .rt-cover):not(.th-base) { --tmix: 38%; }
 .rt-cover { color: #F5F5F7; --tink: #F5F5F7 !important; } .rt-cover:not(.has-ph) .rt-cv-bg { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) var(--tmix, 9%), #38383C), #242427); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); } .rt-cover::after { display: none; }
@@ -91,7 +88,5 @@ select option { background: #3A3A3C; color: #F5F5F7; } select option:checked { b
 .field::placeholder, .field.tf.empty .tf-txt, .nb-search input::placeholder, .pane-home .search input::placeholder { color: #B2B2BA; }
 #nav a:not([aria-current="page"]) { color: #E3E3E8; } .sk-tools .sk-tool:not([aria-pressed="true"]):not([data-tool="add"]) { color: #E3E3E8; } .sk-tools .sk-tool[data-tool="add"] { color: #B9D5FF; }
 .rm-card.pending .rm-ptag { color: #F6C98C; } .ch-at.me { color: #F8D196; }
-/* ปุ่มแชทของห้อง: ฟ้านวลแบบธีมสว่าง */
-.rm2-acts .rm-q.chat.new { background: #22365E; color: #BBD4FF; box-shadow: none; }
 /* ม่านหลังแถบเวลา = สีพื้นหน้า (เดิมสีการ์ด เห็นเป็นแถบสว่างมุมบนซ้ายบนไอแพด) */
 #page.under::before { background-image: linear-gradient(#1C1C1E, #1C1C1E); }

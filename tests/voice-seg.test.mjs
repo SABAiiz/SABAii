@@ -1,4 +1,4 @@
-// 0.99.102 ตัดเสียงเป็นท่อน (domain/voice-seg) + ถอดเสียงบนเซิร์ฟเวอร์ (ai-task mode 'hear')
+// 0.99.103 ตัดเสียงเป็นท่อน (domain/voice-seg) + ถอดเสียงบนเซิร์ฟเวอร์ (ai-task mode 'hear')
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -72,8 +72,8 @@ export function reportSheet({ kind, id, who = null, onDone } = {}) {
 export async function setBlock(user, on, { ask = true } = {}) {
   const name = user?.name || tr`คนนี้`;
   if (ask && !await confirmBox(on
-    ? { title: tr`บล็อก ${name}?`, body: tr`จะไม่เห็นข้อความแชทและโน้ตที่แชร์ของกันและกัน เลิกเป็นเพื่อน และแอดกันไม่ได้ แต่ยังอยู่ห้องเดียวกันได้ เขาจะไม่ได้รับแจ้งว่าถูกบล็อก`, ok: tr`บล็อก`, danger: true }
-    : { title: tr`เลิกบล็อก ${name}?`, body: tr`จะเห็นข้อความแชทของเขาอีกครั้ง (ต้องแอดเพื่อนใหม่ถ้าอยากเป็นเพื่อน)`, ok: tr`เลิกบล็อก` })) return false;
+    ? { title: tr`บล็อก ${name}?`, body: tr`จะไม่เห็นข้อความและโน้ตที่แชร์ของกันและกัน เลิกเป็นเพื่อน และแอดกันไม่ได้ แต่ยังอยู่ห้องเดียวกันได้ เขาจะไม่ได้รับแจ้งว่าถูกบล็อก`, ok: tr`บล็อก`, danger: true }
+    : { title: tr`เลิกบล็อก ${name}?`, body: tr`จะเห็นข้อความของเขาอีกครั้ง (ต้องแอดเพื่อนใหม่ถ้าอยากเป็นเพื่อน)`, ok: tr`เลิกบล็อก` })) return false;
   try {
     await app.cloud.rpc('user_block', { p_user: user.id, p_on: on });
     blocked ||= new Set();
@@ -122,7 +122,7 @@ export async function ensureTerms() {
     const p = await app.cloud.profile();
     if (p?.terms_version === TERMS_VERSION) { try { localStorage.setItem(termsKey(), TERMS_VERSION); } catch {} return true; }
     if (!await confirmBox({ title: tr`ข้อตกลงการใช้งาน SABAii`, ok: tr`ยอมรับ`, cancel: tr`ไว้ทีหลัง`,
-      body: [tr`ห้องและแชทใช้ร่วมกับเพื่อน: ห้ามกลั่นแกล้ง ด่าทอ โพสต์เนื้อหาทางเพศ ความรุนแรง หรือข้อมูลส่วนตัวของคนอื่น · เจอแบบนี้กดค้างแล้ว "รายงาน" หรือ "บล็อก" ได้ · `,
+      body: [tr`ห้องใช้ร่วมกับเพื่อน: ห้ามกลั่นแกล้ง ด่าทอ โพสต์เนื้อหาทางเพศ ความรุนแรง หรือข้อมูลส่วนตัวของคนอื่น · เจอแบบนี้กดค้างแล้ว "รายงาน" หรือ "บล็อก" ได้ · `,
         h('a', { href: '../terms/', target: '_blank', rel: 'noopener' }, tr`อ่านข้อตกลงเต็ม`)] })) return false;
     await recordTerms();
     return true;

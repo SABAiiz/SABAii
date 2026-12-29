@@ -1208,13 +1208,6 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .rm-ownchip { background: #292D32; color: #73C899; }
 .rm-owners-pick button[aria-pressed="true"] { background: var(--ink-b); color: #fff; }
 .rm-evic.task { background: var(--surface-b); }
-.ch-row { background: var(--surface-b); color: var(--ink-f); }
-.ch-row .ch-ico { background: #1C1F24; color: var(--blue-f); box-shadow: 0 1px 0 rgba(235,236,238,0.067); }
-.ch-row.new .ch-ico { background: var(--blue-b); color: #fff; }
-.ch-rt b small { color: var(--text-2-f); }
-.ch-rt > small { color: var(--text-2-f); }
-.ch-row.new .ch-rt > small { color: var(--ink-f); }
-.ch-row .chev { color: var(--text-2-f); }
 .ch-badge { background: var(--error-b); color: #fff; }
 .ch-badge.at { background: #F04B6B; }
 #chat { background: #1C1F24; }
@@ -1222,35 +1215,21 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .ch-title small { color: var(--text-2-f); }
 .ch-title small::before { background: #22B573; }
 .ch-on .rm-face { box-shadow: 0 0 0 2px #1C1F24; }
-.ch-tabs { border-bottom: 1px solid var(--border-s); }
-.ch-tab { color: var(--text-2-f); box-shadow: inset 0 0 0 1.5px var(--border-s); background: #1C1F24; }
-.ch-tab.on { background: var(--ink-b); color: #fff; box-shadow: none; }
-.ch-tab.new:not(.on) { color: var(--ink-f); }
 .ch-list { background: #292D32; }
 .ch-empty { color: var(--text-2-f); }
 .ch-err { color: var(--error-f); }
 .ch-older { background: #1C1F24; color: var(--text-2-f); }
-.ch-hello span { background: #1C1F24; color: var(--blue-f); box-shadow: 0 6px 18px -10px rgba(0,0,0,0.27); }
-.ch-hello small { color: var(--text-2-f); }
-.ch-day { background: rgba(235,236,238,0.069); color: var(--text-2-f); }
 .ch-head b { color: var(--text-2-f); }
 .ch-role { color: var(--text-2-f); background: #1C1F24; box-shadow: inset 0 0 0 1px var(--border-s); }
 .ch-bub { background: #1C1F24; box-shadow: 0 1px 2px rgba(0,0,0,0.054); }
-.ch-msg.mine .ch-bub { background: var(--blue-b); color: #fff; }
 .ch-msg.atme .ch-bub { box-shadow: inset 0 0 0 2px #F5B33B, 0 1px 2px rgba(0,0,0,0.054); background: #292D32; }
 .ch-msg.flash .ch-bub { box-shadow: 0 0 0 3px rgba(10,108,241,.35); }
 .ch-text a { color: inherit; text-decoration: underline; }
 .ch-msg:not(.mine) .ch-text a { color: var(--blue-f); }
 .ch-at { background: #2F3338; color: #A3C5FD; }
-.ch-msg.mine .ch-at { background: rgba(255,255,255,.22); color: #fff; }
 .ch-at.me { background: rgba(255,205,105,0.15); color: #EEB97C; }
-.ch-time { color: var(--text-2-f); }
-.ch-msg.mine .ch-time { color: rgba(255,255,255,.8); }
-.ch-msg.onlypic .ch-time { color: #fff; background: rgba(0,0,0,0.53); }
 .ch-quote { background: var(--surface-b); border-left: 3px solid var(--blue-s); color: var(--text-2-f); }
-.ch-msg.mine .ch-quote { background: rgba(255,255,255,.16); border-left-color: #1C1F24; color: rgba(255,255,255,.88); }
 .ch-quote b { color: var(--ink-f); }
-.ch-msg.mine .ch-quote b { color: #fff; }
 .ch-pic { background: var(--surface-b); }
 .ch-pic.ok { background: none; }
 .ch-pic.bad::after { color: var(--text-2-f); }
@@ -1275,8 +1254,6 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .ch-mention { background: #1C1F24; box-shadow: 0 10px 30px rgba(0,0,0,0.162), 0 0 0 1px var(--border-s); }
 .ch-mention button:first-child { background: var(--surface-b); }
 .ch-mention b { color: var(--ink-f); }
-.ch-prev { color: var(--text-2-f); }
-.ch-prev b { color: var(--ink-f); }
 .list-btn.danger { color: var(--error-f); }
 .ch-lock { background: var(--surface-b); }
 .ch-lock input { accent-color: var(--blue-f); }
@@ -1292,13 +1269,10 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .ch-talk.dark.q { background: rgba(255,205,105,0.033); }
 .ch-talk.dark em { background: rgba(255,205,105,0.15); color: #E5BC8A; }
 .ch-talk.dark .ch-tico { color: rgba(255,255,255,.8); }
-.ch-tabs.none { border-bottom: 1px solid var(--border-s); }
 .ch-tag.q { background: #F5B33B; color: #fff; }
 .ch-tag.best { background: #22B573; color: #fff; }
 .ch-msg.isq .ch-bub { background: #292D32; box-shadow: inset 0 0 0 2px #F5B33B; color: var(--ink-f); }
-.ch-msg.isq.mine .ch-bub .ch-time, .ch-msg.isbest.mine .ch-bub .ch-time { color: var(--text-2-f); }
 .ch-msg.isbest .ch-bub { background: #292D32; box-shadow: inset 0 0 0 2px #22B573; color: var(--ink-f); }
-.ch-msg.mine.isq .ch-at, .ch-msg.mine.isbest .ch-at { background: #2F3338; color: #A3C5FD; }
 .ch-app { background: linear-gradient(140deg, #0A6CF1, #7C5CFF); color: #fff; }
 .ch-auto > div { background: #1C1F24; box-shadow: inset 0 0 0 1.5px #2D3136; }
 .ch-auto small { color: var(--blue-f); }
@@ -1314,8 +1288,6 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .rm-q { background: var(--surface-b); color: var(--ink-f); }
 .rm-qi { background: #1C1F24; color: var(--blue-f); box-shadow: 0 1px 0 rgba(235,236,238,0.067); }
 .rm-q > small { color: var(--text-2-f); }
-.rm-q.new .rm-qi { background: var(--blue-b); color: #fff; }
-.rm-q.new > small { color: var(--ink-f); }
 .rm-q.study .rm-qi { color: #72C898; }
 .rm-q.study.on .rm-qi { background: #22B573; color: #fff; }
 .rm-q.study.on > small { color: #72C898; }
@@ -1454,9 +1426,6 @@ body.nt-book #stage .nitem.empty { background: rgba(28,31,36,0.7); border-color:
 .qr-btn.p > span { background: var(--qa, var(--blue-l)); color: #fff; }
 .qr-line { background: #05873A !important; color: #fff; }
 .qr-deco { color: #fff; background: rgba(0,0,0,.2); }
-.ch-who button { background: var(--surface-b); color: var(--ink-f); }
-.ch-who button[aria-checked="true"] { background: #292D32; box-shadow: inset 0 0 0 2px var(--blue-s); }
-.ch-whotip { color: var(--text-2-f); }
 #note-lib { color: var(--ink-f); }
 #wall { --lb-bg-b: #06080D; --lb-bg-f: #EBECEF; --lb-bg-s: #9AA3C5; --lb-bg-l: #0F1012; --lb-bg: var(--lb-bg-b); --lb-2-b: #0E1116; --lb-2-f: #EBECEF; --lb-2-s: #9AA3C5; --lb-2-l: #1D1D1F; --lb-2: var(--lb-2-b); --lb-3-b: #1C1F24; --lb-3-f: #DFE0E3; --lb-3-s: #9AA3C5; --lb-3-l: #2B2C2D; --lb-3: var(--lb-3-b); --lb-ink-b: #292D32; --lb-ink-f: #F0F1F4; --lb-ink-s: #2D3136; --lb-ink-l: #EEF1FA; --lb-ink: var(--lb-ink-f); --lb-sub-b: #8F98B7; --lb-sub-f: #8E8F92; --lb-sub-s: #5A5D64; --lb-sub-l: #8F98B7; --lb-sub: var(--lb-sub-f); background: var(--lb-bg-b); color: var(--lb-ink-f); }
 body.wall-on { background: #06080D; }
@@ -1685,7 +1654,7 @@ body.wall-on { background: #06080D; }
 .rm-seen.on { color: #71C896; }
 .rm-cover .rm-row .rm-dot.doing { background: #22B573; }
 .rm-quick .rm-qi { color: var(--tdeep, var(--ink-f)); }
-.rm-quick .rm-q.new .rm-qi, .rm-quick .rm-q.study.on .rm-qi { color: #fff; }
+.rm-quick .rm-q.study.on .rm-qi { color: #fff; }
 .rm-quick .rm-q.rm-add { background: var(--tdeep, var(--ink-b)); color: #fff; }
 .rm-quick .rm-q.rm-add .rm-qi { background: rgba(255,255,255,.16); color: #fff; box-shadow: none; }
 .rm-quick .rm-q.rm-add > small { color: rgba(255,255,255,.75); }
@@ -1918,9 +1887,7 @@ html #nav.lg-on { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .rm-cover .rm-row { background: #1C1F24; box-shadow: var(--card-shadow-s, 0 1px 2px rgba(235,236,238,0.078), 0 8px 20px -14px rgba(235,236,238,0.26)); }
 body[data-rv="c"] .rm-cover .rm-row { background: rgba(255,255,255,.06); box-shadow: none; }
 .rm-qi { box-shadow: none; }
-.rm-q.chat .rm-qi { background: #292D32; color: var(--seg-on-f, #84B4FE); }
 .rm-q.study .rm-qi { background: #292D32; color: #72C898; }
-.rm-q.chat.new .rm-qi { background: var(--seg-on-b, #0A6CF1); color: #fff; }
 .rm-q.study.on .rm-qi { background: #22B573; color: #fff; }
 .rm-old i { background: #292D32; color: var(--ink-f); }
 .rm-old i svg { fill: none; stroke: currentColor; }
@@ -1960,24 +1927,15 @@ body:is(.nt-photo, .nt-night) .fstep button:active:not(:disabled) { background: 
 .pin-cap small i { background: var(--c, #53575D); }
 #chat .ch-list, #chat .ch-typing { background: #1C1F24; }
 #chat .ch-back { background: none; }
-.ch-ondot { background: #22B573; box-shadow: 0 0 0 2.5px #1C1F24; }
 #chat .ch-top:not(.card) .ch-title:not(.off) small { color: #5ECC8F; }
 #chat .ch-bell { background: none; }
 #chat .ch-bell.off::after { box-shadow: 0 2px 0 #1C1F24; }
-#chat .ch-tab { box-shadow: none; background: #292D32; }
-#chat .ch-tab.on { background: var(--ink-b); }
-#chat .ch-day { background: none; color: #ACADAF; }
 #chat .ch-head b { color: #ACADAF; }
 #chat .ch-bub { box-shadow: none; }
 #chat .ch-msg:not(.mine, .atme, .isq, .isbest) .ch-bub { background: #292D32; }
-#chat .ch-msg:not(.mine) .ch-time { color: #ACADAF; }
 #chat .ch-rx { background: #1C1F24; box-shadow: 0 0 0 2px #1C1F24, 0 1px 4px rgba(0,0,0,0.144); }
 #chat .ch-rx.me { background: #292D32; box-shadow: 0 0 0 2px #1C1F24, inset 0 0 0 1.5px var(--blue-s); }
-.rlogo.ch-ilogo { box-shadow: 0 12px 26px -14px rgba(0,0,0,0.405); }
-.ch-intro b { color: var(--ink-f); }
-.ch-intro small { color: #ACADAF; }
 .ch-ifaces .rm-face { box-shadow: 0 0 0 2px #1C1F24; }
-.ch-intro p { color: var(--text-2-f); }
 #chat .ch-compose { background: #1C1F24; box-shadow: none; }
 #chat .ch-inrow { background: #1C1F24; box-shadow: inset 0 0 0 1px #2D3136; }
 #chat .ch-inrow:has(textarea:focus-visible) { box-shadow: inset 0 0 0 1.5px var(--blue-s); }
@@ -2026,12 +1984,8 @@ body.note-mode.nt-clean.focus-on .peek, body.note-mode.nt-book.focus-on .peek { 
 .gp-members { background: #292D32; color: var(--ink-f); }
 .gp-faces .rm-face { box-shadow: 0 0 0 2px #2D3136; }
 .gp-members .chev { color: var(--text-2-f); }
-#chat .ch-who { color: inherit; }
-#chat .ch-who:active:not(:disabled) { background: #292D32; }
-#chat .ch-sent { color: #ACADAF; }
 #chat .ch-msg::after { background: #292D32 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B1B4D' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7 4 12l5 5'/%3E%3Cpath d='M4 12h10a6 6 0 0 1 6 6v1'/%3E%3C/svg%3E") center / 15px no-repeat; }
 .ch-burst { color: #FC8D94; filter: drop-shadow(0 4px 10px rgba(240,67,94,.45)); }
-#chat .ch-msg.emo .ch-bub { background: none !important; box-shadow: none !important; }
 .ch-tyfaces .rm-face { box-shadow: 0 0 0 2px #1C1F24; }
 .ch-tybub { background: #292D32; }
 .ch-tybub .ch-dots i { background: #53575D; }
@@ -2040,17 +1994,10 @@ body.note-mode.nt-clean.focus-on .peek, body.note-mode.nt-book.focus-on .peek { 
 #chat .ch-rx.love .gl svg { fill: currentColor; }
 #chat .ch-list { background: linear-gradient(180deg, #292D32 0%, #1C1F24 42%); }
 .ch-ihalo::before { background: radial-gradient(closest-side, rgba(10,108,241,.16), rgba(10,108,241,0)); }
-.ch-iprof { background: #292D32; color: var(--ink-f); }
-.ch-iprof:active { background: #2F3338; }
 #chat .ch-compose { background: #1C1F24; box-shadow: 0 -1px 0 #2D3136, 0 -12px 24px -20px rgba(0,0,0,0.315); }
 #chat .ch-typing:not(:empty) + .ch-compose { box-shadow: 0 -1px 0 #2D3136; }
 #chat .ch-inrow { background: #292D32; box-shadow: inset 0 0 0 1px #2D3136; }
 #chat .ch-inrow:has(textarea:focus-visible) { background: #1C1F24; box-shadow: inset 0 0 0 1.5px var(--blue-s), 0 0 0 4px rgba(10,108,241,.12); }
-#chat .ch-seen { color: #ACADAF; }
-#chat .ch-seen .rm-face { box-shadow: 0 0 0 1.5px #1C1F24; }
-#chat .ch-seen.rc small:last-child { color: #ACADAF; }
-.ch-rdrow { color: var(--ink-f); }
-.ch-rdrow small { color: var(--text-2-f); }
 .ch-mscrim { background: rgba(0,0,0,0.48); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2); }
 .ch-mbar { background: #1C1F24; box-shadow: 0 12px 30px -12px rgba(0,0,0,0.405), 0 0 0 1px rgba(235,236,238,0.078); }
 .ch-mbar button[aria-pressed="true"] { background: #292D32; }
@@ -2061,9 +2008,6 @@ body.note-mode.nt-clean.focus-on .peek, body.note-mode.nt-book.focus-on .peek { 
 .ch-mi:active { background: #292D32; }
 .ch-mi.danger { color: var(--error-f); }
 .ch-mi.good { color: #6BCB86; }
-#chat .ch-msg.mine .ch-main::before { background: #292D32 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230B1B4D' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7 4 12l5 5'/%3E%3Cpath d='M4 12h10a6 6 0 0 1 6 6v1'/%3E%3C/svg%3E") center / 15px no-repeat; }
-.ch-stamp { color: #ACADAF; }
-.ch-edited { color: #ACADAF; }
 #chat .ch-jump { background: #1C1F24; color: var(--ink-f); box-shadow: 0 8px 20px -8px rgba(0,0,0,0.405), 0 0 0 1px rgba(235,236,238,0.088); }
 #chat .ch-jump.new { background: var(--blue-b); color: #fff; }
 .ch-mbar button[aria-pressed="true"] { background: #2F3338; }
@@ -2073,55 +2017,30 @@ body.note-mode.nt-clean.focus-on .peek, body.note-mode.nt-book.focus-on .peek { 
     radial-gradient(circle at 1px 1px, rgba(235,236,238,0.086) 1px, transparent 1.6px) 0 0 / 22px 22px,
     #292D32; }
 #chat .ch-msg:not(.mine, .atme, .isq, .isbest) .ch-bub { background: #1C1F24; box-shadow: 0 1px 2px rgba(0,0,0,0.072), 0 0 0 1px rgba(235,236,238,0.078); }
-#chat .ch-msg.mine:not(.isq, .isbest) .ch-bub { background: linear-gradient(180deg, #7457F0 0%, #3E63F2 55%, #0A6CF1 100%) fixed; box-shadow: 0 2px 6px -2px rgba(0,0,0,0.315); }
-#chat .ch-msg.emo .ch-bub { box-shadow: none !important; }
-#chat .ch-day span { background: rgba(28,31,36,0.82); box-shadow: 0 0 0 1px rgba(235,236,238,0.088); color: #AEAFB1; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .ch-tybub { background: #1C1F24 !important; box-shadow: 0 1px 2px rgba(0,0,0,0.072), 0 0 0 1px rgba(235,236,238,0.078); }
-#chat .ch-sent, #chat .ch-seen.rc small:last-child { color: #AEAFB1; }
 #chat { background: radial-gradient(70% 34% at 0% 0%, rgba(116,87,240,.14), rgba(116,87,240,0) 70%),
     radial-gradient(70% 38% at 100% 100%, rgba(10,108,241,.13), rgba(10,108,241,0) 70%),
     radial-gradient(circle at 1px 1px, rgba(235,236,238,0.086) 1px, transparent 1.6px) 0 0 / 22px 22px,
     #292D32; }
 #chat .ch-list, #chat .ch-typing { background: transparent; }
-#chat .ch-top, #chat .ch-tabs { background: rgba(28,31,36,0.74); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
-#chat .ch-tabs { border-bottom: 0; box-shadow: 0 1px 0 rgba(235,236,238,0.099), 0 10px 20px -18px rgba(0,0,0,0.315); }
-#chat .ch-tabs.none { box-shadow: 0 1px 0 rgba(235,236,238,0.099); }
-#chat .ch-hav { background: linear-gradient(135deg, #7457F0, #3E63F2 55%, #0A6CF1); }
-#chat .ch-hav .rlogo.ch-logo { box-shadow: 0 0 0 2px #1C1F24; }
-#chat .ch-tab { background: rgba(28,31,36,0.7); box-shadow: inset 0 0 0 1px rgba(235,236,238,0.109); color: #BDBEC0; }
-#chat .ch-tab.on { background: linear-gradient(135deg, #7457F0, #3E63F2 60%, #0A6CF1); color: #fff; box-shadow: 0 4px 10px -4px rgba(0,0,0,0.495); }
+#chat .ch-top { background: rgba(28,31,36,0.74); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
 #chat .ch-compose { background: rgba(28,31,36,0.78); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 -1px 0 rgba(235,236,238,0.099), 0 -10px 20px -18px rgba(0,0,0,0.315); }
 #chat .ch-typing:not(:empty) + .ch-compose { box-shadow: 0 -1px 0 rgba(235,236,238,0.099); }
 #chat .ch-inrow { background: #1C1F24; box-shadow: inset 0 0 0 1px #2D3136, 0 2px 6px -4px rgba(0,0,0,0.18); }
 #chat .ch-inrow:has(textarea:focus-visible) { box-shadow: inset 0 0 0 1.5px #3E63F2, 0 0 0 4px rgba(62,99,242,.14); }
 #chat .ch-inrow .ch-plus { background: linear-gradient(135deg, #7457F0, #3E63F2 60%, #0A6CF1); color: #fff; box-shadow: 0 4px 10px -5px rgba(0,0,0,0.54); }
 #chat .ch-send:not(:disabled) { background: linear-gradient(135deg, #7457F0, #3E63F2 60%, #0A6CF1); color: #fff; box-shadow: 0 4px 10px -5px rgba(0,0,0,0.54); }
-.ch-iprof { background: rgba(28,31,36,0.8); box-shadow: inset 0 0 0 1px rgba(235,236,238,0.109); }
-.ch-iprof:active { background: #1C1F24; }
 #chat { background: #1C1F24; }
-#chat .ch-top, #chat .ch-tabs, #chat .ch-compose { background: #1C1F24; -webkit-backdrop-filter: none; backdrop-filter: none; }
-#chat .ch-tabs { box-shadow: 0 1px 0 #2D3136; }
-#chat .ch-tabs.none { box-shadow: 0 1px 0 #2D3136; }
+#chat .ch-top, #chat .ch-compose { background: #1C1F24; -webkit-backdrop-filter: none; backdrop-filter: none; }
 #chat .ch-compose { box-shadow: none; }
-#chat .ch-msg.mine:not(.isq, .isbest) .ch-bub { background: var(--cme-b); box-shadow: none; }
 #chat .ch-msg:not(.mine, .atme, .isq, .isbest) .ch-bub { background: #2F3338; box-shadow: none; }
 .ch-tybub { background: #2F3338 !important; box-shadow: none !important; }
-#chat .ch-day span { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #AEAFB1; }
-#chat .ch-hav { background: none; }
-#chat .ch-hav .rlogo.ch-logo { box-shadow: inset 0 0 0 1px rgba(235,236,238,0.088); }
-#chat .ch-tab { background: #292D32; box-shadow: none; color: #BDBEC0; }
-#chat .ch-tab.on { background: var(--ink-b); color: #fff; box-shadow: none; }
 #chat .ch-inrow { background: #292D32; box-shadow: none; }
 #chat .ch-inrow:has(textarea:focus-visible) { background: #292D32; box-shadow: none; }
 #chat .ch-inrow .ch-plus { background: var(--cme-b); color: #fff; box-shadow: none; }
 #chat .ch-send:not(:disabled) { background: var(--cme-b); background-image: none; color: #fff; box-shadow: none; }
-#chat .ch-intro .rlogo.ch-ilogo { box-shadow: 0 0 0 1px rgba(235,236,238,0.088), 0 6px 16px -10px rgba(0,0,0,0.315); }
-.ch-iprof { background: #1C1F24; box-shadow: inset 0 0 0 1px #2D3136; }
 .ch-mscrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0,0,0,0.6); }
 .ch-ghost { box-shadow: none !important; }
-.ch-tabpill { background: var(--ink-b); }
-#chat .ch-tab.on { background: transparent; color: #fff; }
-#chat .ch-tab.on .ch-lk { color: #fff; }
 .rm-seg::before { background: var(--seg-on-b); box-shadow: var(--seg-on-sh-s), inset 0 1px 0 rgba(255,255,255,.3); }
 .rm-seg button, .rm-seg button[aria-pressed="true"] { background: none; box-shadow: none; }
 .rm-seg button[aria-pressed="true"] { color: #fff; }
@@ -2143,7 +2062,6 @@ body .rm-lanes.seg3 button[aria-selected="true"] sup { background: rgba(255,255,
 .kl-filters em { background: #292D32; color: #CDCED0; }
 .kl-filters button[aria-pressed="true"] em { background: rgba(255,255,255,.24); color: #fff; }
 .kl-filters button:not([aria-pressed="true"]) { color: #CDCED0; }
-#chat .ch-tab:not(.on) { background: #292D32; box-shadow: inset 0 0 0 1px #2D3136; color: #CDCED0; }
 .rm-cover .rm-hbtn, .rm-cover .rm-hbtn.rm-set { box-shadow: inset 0 0 0 1px rgba(235,236,238,0.109), 0 6px 16px -10px rgba(0,0,0,0.36); }
 .mecard .mseg button:not([aria-pressed="true"]) { color: rgba(255,255,255,.82); }
 #page .mfoot { color: #AEAFB1; }
@@ -2415,7 +2333,7 @@ body[data-rv="c"] .rm-sec[class*="rs-"] > b { color: #EBECEF; }
 .rm-cover.rm2 .rm-online .on { color: #72C898; }
 .rm-cover.rm2 .rm-online .on::before { background: #22B573; }
 .rm2-acts .rm-q { background: #292D32; box-shadow: none; color: var(--ink-f); }
-.rm2-acts .rm-q .rm-qi, .rm2-acts .rm-q.new .rm-qi, .rm2-acts .rm-q.study.on .rm-qi { background: none; color: inherit; }
+.rm2-acts .rm-q .rm-qi, .rm2-acts .rm-q.study.on .rm-qi { background: none; color: inherit; }
 .rm2-acts .rm-q.study.on { background: #2F3338; color: #86D9AC; }
 .rm2-acts .rm-q.rm-add { background: var(--tdeep, var(--ink-b)); color: #fff; }
 .rm2-acts .rm-q.rm-add .rm-qi { background: none; }
@@ -2821,7 +2739,6 @@ body.note-mode :is(#note-clock#note-clock, #note-share#note-share) { background:
 #cam :is(.cm-b, .cm-shut, .cm-zoom button, .btn):focus-visible { outline: 3px solid #6BA6FF; }
 #cam[data-mode="no"] .cm-frame { background: none; }
 #study-bar#study-bar { box-shadow: 0 10px 22px -10px rgba(0,0,0,0.54); }
-.rm2-acts .rm-q.chat.new { background: #2F3338; color: #A3C6FD; }
 .hold-f { background: #D0342A; color: #fff; }
 .btn.is-busy::after { background: currentColor; }
 .pmenu-veil { background: rgba(235,236,238,0.184); }
@@ -2845,7 +2762,6 @@ body.note-mode :is(#note-clock#note-clock, #note-share#note-share) { background:
 #wall .pin.tx:not(.big) .pin-note { background-position: 0 6px, 0 0; }
 .rm2-acts .rm-q:not(.rm-add) { background: #1C1F24; box-shadow: inset 0 0 0 1.5px #5A5D64; }
 .rm2-acts .rm-q:not(.rm-add):active { background: #292D32; }
-.rm2-acts .rm-q.chat.new { box-shadow: inset 0 0 0 1.5px #0A6CF1; }
 .rm2-acts .rm-q.study.on { box-shadow: inset 0 0 0 1.5px #1F8A5B; }
 :is(.rm-sheet-actions, .rm-ownrow) .btn.ghost { background: #1C1F24; box-shadow: inset 0 0 0 1.5px #5A5D64; color: #E8EAEC; }
 :is(.rm-sheet-actions, .rm-ownrow) .btn.ghost:active { background: #292D32; }
@@ -2862,7 +2778,6 @@ html[data-theme="dark"], html[data-theme="dark"] body { background: #000000; }
 .pf-who .pf-st.on { color: #71C896; }
 .pf-room .rmc-now { background: #1C1F24; box-shadow: var(--card-shadow-s); }
 .pf-room .rmc-nums span { background: #1C1F24; box-shadow: var(--card-shadow-s); }
-button.ch-rdrow:active { background: #292D32; }
 body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: rgba(0,0,0,0.8); color: #fff; }
 .fmore h3 { color: var(--n-paper-sub-f); }
 .fd-row { border: 0; background: var(--n-tool-b); color: var(--n-paper-ink-f); }
@@ -2910,29 +2825,9 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .pf-pic { background: #2F3338; }
 .pf-pic.missing::after { color: #AEAFB1; }
 .pf-pt { color: var(--ink-f); }
-[data-wall], #chat { --cme-b: #0A6CF1; --cme-f: #84B4FE; --cme-s: #0A6CF1; --cme-l: #0A6CF1; --cme: var(--cme-b); }
-[data-wall="mint"], #chat[data-wall="mint"] { --cme-b: #0B7A4B; --cme-f: #6CC995; --cme-s: #0B7A4B; --cme-l: #0B7A4B; --cme: var(--cme-b); }
-[data-wall="rose"], #chat[data-wall="rose"] { --cme-b: #C72C60; --cme-f: #FA8CA4; --cme-s: #C72C60; --cme-l: #C72C60; --cme: var(--cme-b); }
-[data-wall="lilac"], #chat[data-wall="lilac"] { --cme-b: #6A4DD6; --cme-f: #AEA5FF; --cme-s: #6A4DD6; --cme-l: #6A4DD6; --cme: var(--cme-b); }
-[data-wall="sand"], #chat[data-wall="sand"] { --cme-b: #96580F; --cme-f: #E6A263; --cme-s: #96580F; --cme-l: #96580F; --cme: var(--cme-b); }
-[data-wall="dusk"], #chat[data-wall="dusk"] { --cme-b: #404349; --cme-f: #A7C4FF; --cme-s: #95A5C5; --cme-l: #2A4684; --cme: var(--cme-b); }
-#chat[data-wall] .ch-msg:not(.mine, .atme, .isq, .isbest, .gone) .ch-bub, #chat[data-wall] .ch-tybub { background: #1C1F24 !important; }
-#chat[data-wall] .ch-day span, #chat[data-wall] .ch-new span, #chat[data-wall] .ch-qto { background: rgba(28,31,36,0.86); }
+#chat { --cme-b: #0A6CF1; --cme-f: #84B4FE; --cme-s: #0A6CF1; --cme-l: #0A6CF1; --cme: var(--cme-b); }
 #chat .ch-role { background: none; box-shadow: none; color: #ACADAF; }
 #chat .ch-quote.up { border: 0; background: none; color: #AEAFB1; }
-.ch-qto { color: #AEAFB1; }
-#chat .ch-qb { background: #292D32; color: #AEAFB1; }
-#chat[data-wall] .ch-qb { background: rgba(28,31,36,0.72); }
-#chat .ch-qb.pic { background: none; }
-.ch-qpic { background: #2F3338; }
-#chat .ch-msg.re .ch-bub { box-shadow: 0 0 0 2px #1C1F24; }
-#chat[data-wall] .ch-msg.re .ch-bub { box-shadow: none; }
-#chat .ch-msg.gone .ch-bub, #chat .ch-msg.mine.gone:not(.isq, .isbest) .ch-bub { background: none; box-shadow: inset 0 0 0 1px #2D3136; }
-#chat .ch-msg.gone .ch-gone { color: #ACADAF; }
-#chat[data-wall] .ch-msg.gone .ch-bub { background: rgba(28,31,36,0.6); }
-#chat .ch-msg.onlypic .ch-bub { background: none !important; }
-#chat .ch-msg.onlypic .ch-pic { box-shadow: inset 0 0 0 1px rgba(235,236,238,0.109); }
-#chat .ch-grid .ch-pend { background: rgba(28,31,36,0.92); }
 .ch-new { color: var(--error-f); }
 .ch-new::before, .ch-new::after { background: currentColor; }
 #chat .ch-gal { color: var(--ink-f); }
@@ -2945,54 +2840,14 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .ch-emos button:active { background: #2F3338; }
 .ch-emos button[aria-pressed="true"] { background: #2F3338; }
 #chat .ch-top:not(.card) .ch-title:not(.off) small, #chat .ch-top:not(.card) .ch-title small { color: #ACADAF; }
-.ch-duo:not(.one) .rm-face + .rm-face { box-shadow: 0 0 0 2px #1C1F24; }
-#chat .ch-tab, #chat .ch-tab:not(.on), #chat .ch-tab.on { background: none; box-shadow: none; color: #ACADAF; }
-#chat .ch-tab.on { color: var(--ink-f); }
-#chat .ch-tab.new:not(.on) { color: var(--ink-f); }
-#chat .ch-tab.on .ch-lk { color: inherit; }
-#chat .ch-tabpill { background: var(--ink-b); }
-#chat .ch-tab .ch-badge { background: none; color: #A3C6FD; }
 #chat .ch-head b { color: #ACADAF; }
 #chat .ch-msg.atme:not(.isq, .isbest) .ch-bub { background: #2F3338; box-shadow: none; }
 #chat .ch-msg:not(.mine) .ch-at { background: none; color: #A3C6FD; }
-#chat .ch-msg.mine:not(.isq, .isbest) .ch-at { background: none; color: #fff; }
-#chat[data-wall] .ch-msg.atme:not(.isq, .isbest) .ch-bub { background: #1C1F24; }
 #chat .ch-rx, #chat .ch-rx.me { background: #2F3338; box-shadow: 0 0 0 2px #1C1F24; }
 #chat .ch-rx.me b { color: var(--ink-f); }
 .ch-new { color: var(--ink-f); }
-#chat .ch-intro .rlogo.ch-ilogo { box-shadow: none; }
-#chat .ch-iprof { background: #2F3338; box-shadow: none; }
 #chat .ch-like { color: var(--ink-f); }
 #chat .ch-like path { fill: none; stroke: currentColor; }
-.ch-pcard { background: #2F3338; color: var(--ink-f); }
-#chat[data-wall] .ch-pcard { background: #1C1F24; }
-.ch-pby { color: #AEAFB1; }
-.ch-pby b { color: var(--ink-f); }
-.ch-ppic { background: #2F3338; }
-.ch-pmeta { color: #AEAFB1; }
-.ch-pmeta em { color: var(--ink-f); }
-.ch-pmeta em.hot { color: var(--error-f); }
-#chat .ch-wp { color: var(--ink-f); }
-[data-wall="none"] { background: #1C1F24; }
-[data-wall="none"] i:not(.me) { background: #2F3338; box-shadow: none; }
-[data-wall="sky"], #chat[data-wall="sky"] { background: #2F3338; }
-[data-wall="mint"], #chat[data-wall="mint"] { background: #2F3338; }
-[data-wall="rose"], #chat[data-wall="rose"] { background: #593341; }
-[data-wall="lilac"], #chat[data-wall="lilac"] { background: #44385E; }
-[data-wall="sand"], #chat[data-wall="sand"] { background: rgba(255,205,105,0.15); }
-[data-wall="dusk"], #chat[data-wall="dusk"] { background: #393C42; }
-[data-wall="grid"], #chat[data-wall="grid"] { background: linear-gradient(rgba(10,108,241,.13) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(10,108,241,.13) 1px, transparent 1px) 0 0 / 22px 22px, #1C1F24; }
-[data-wall="rule"], #chat[data-wall="rule"] { background: repeating-linear-gradient(transparent 0 29px, rgba(10,108,241,.17) 29px 30px), #1C1F24; }
-[data-wall="photo"], #chat[data-wall="photo"] { background: var(--wall) center / cover, #393C42; }
-#chat[data-wall] :is(.ch-sent, .ch-seen.rc small:last-child, .ch-head, .ch-tyname) { background: rgba(28,31,36,0.86); }
-#chat[data-wall] .ch-intro { background: rgba(28,31,36,0.9); }
-.ch-sw { color: var(--ink-f); }
-.ch-sw > span { box-shadow: inset 0 0 0 1px rgba(235,236,238,0.151); }
-.ch-sw i { background: #1C1F24; box-shadow: 0 0 0 1px rgba(235,236,238,0.088); }
-.ch-sw i.me { background: var(--cme-b); box-shadow: none; }
-.ch-sw[aria-pressed="true"] { color: #85B3FE; }
-.ch-sw[aria-pressed="true"] > span { box-shadow: 0 0 0 3px #0A6CF1; }
-.ch-sw.add > span { background: #292D32; color: #85B3FE; }
 .pf-tabs button:not([aria-selected="true"]) { color: #AEAFB1; }
 .si-box, .nb-card .si-box, .nb-hit .si-box, .rm-sheet .si-box, .rm-card > .si-box { color: color-mix(in oklab, var(--c, #A6A7A9) 48%, #E8EAEC); }
 .rcp { background: #0A55C4; }
@@ -3002,7 +2857,6 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .rcp-chip, .rcp-list div, .rcp-me { background: rgba(0,0,0,.2); }
 .rcp-btn:not(.o) { color: #0B1B4D; }
 .studycard { background: #0A6CF1; box-shadow: none; }
-#chat[data-wall] .ch-edited { background: rgba(28,31,36,0.86); color: #BDBEC0; }
 .ch-badge.at { background: #C81E45; }
 .me4:not(.lit) .me4-card .me4-fn b, .ob-hi { color: #999B9D; }
 .st-seat.empty small { color: rgba(255,255,255,.66); }
@@ -3711,13 +3565,6 @@ body.nt-book .fpane .ft h2 .ht { background: linear-gradient(100deg, transparent
 body:is(.nt-photo, .nt-night) .fstep { background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } body:is(.nt-photo, .nt-night) .fstep button { background: rgba(255,255,255,.14); box-shadow: none; }
 /* ---- 0.57.39 ---- */
 .kl-dots button i { background: #7C89A6; } .kl-dots button.on i { background: #35393F; }
-[data-wall="none"] { background: #0D1015; }
-[data-wall="sky"], #chat[data-wall="sky"] { background: #292D32; } [data-wall="mint"], #chat[data-wall="mint"] { background: #284137; } [data-wall="rose"], #chat[data-wall="rose"] { background: #4C2E3B; }
-[data-wall="lilac"], #chat[data-wall="lilac"] { background: #292D32; } [data-wall="sand"], #chat[data-wall="sand"] { background: #24282D; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #303439; }
-[data-wall="grid"], #chat[data-wall="grid"] { background: linear-gradient(rgba(132,180,254,.11) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(132,180,254,.11) 1px, transparent 1px) 0 0 / 22px 22px, #0D1015; }
-[data-wall="rule"], #chat[data-wall="rule"] { background: repeating-linear-gradient(transparent 0 29px, rgba(132,180,254,.14) 29px 30px), #0D1015; }
-[data-wall="photo"], #chat[data-wall="photo"] { background: linear-gradient(rgba(4,5,9,0.34), rgba(4,5,9,0.34)), var(--wall) center / cover, #303439; }
-.ch-sw i { background: #2E3237; } .ch-sw i.me { background: var(--cme-b); }
 /* dk-39 */
 /* 0.68.1 หัวตั้งค่าห้อง = พื้นเดียวกับหน้า ทุกธีมห้อง (เดิมเป็นเทาก้อนใหญ่) */
 /* ปกห้องที่ไม่มีรูป: สีพื้นหน้า ไม่มีรอยตัดกับแถบเมนู · เตี้ยลงเพราะไม่มีอะไรให้โชว์ */
@@ -3752,7 +3599,7 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .nitem.sticky .ntxt .nck.on i { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23080A10' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
 /* 4 ปฏิทินหน้าแรก (และกล่องกระจกอื่นที่ใช้ .dg): กระจกขาว 42% กลายเป็นก้อนเทาสว่างกลางหน้ามืด → กระจกมืด */
 /* 5 ตัวที่เลือกอยู่ (ชิปวิชา/วัน/ประเภท ตัวกรอง แท็บแชท): กรมท่าหม่นแทบไม่ต่างจากชิปที่ไม่ได้เลือก → ฟ้าหลักสีเดียวกับปุ่มเลือก สว่าง/มืด */
-.qchip[aria-pressed="true"], .filters button[aria-pressed="true"], .rm-fchip[aria-pressed="true"], .rm-srcs button[aria-pressed="true"], .ch-tab.on, #chat .ch-tab.on, #wall .wall-chips .chip.on, .kl-chips .chip.on, .kl-row .kl-chips .chip.on, .kl-wrap.kb .kl-chips .chip.on, .rp-rsvp button[aria-pressed="true"] { background: #0A6CF1; color: #fff; box-shadow: none; }
+.qchip[aria-pressed="true"], .filters button[aria-pressed="true"], .rm-fchip[aria-pressed="true"], .rm-srcs button[aria-pressed="true"], #wall .wall-chips .chip.on, .kl-chips .chip.on, .kl-row .kl-chips .chip.on, .kl-wrap.kb .kl-chips .chip.on, .rp-rsvp button[aria-pressed="true"] { background: #0A6CF1; color: #fff; box-shadow: none; }
 /* 6 แผ่น "เพิ่มงานให้ห้อง": กล่องถ่ายรูปที่เป็นตัวหลักเป็นกรมท่าหม่น → ฟ้าหลัก */
 .rm-pk.pk-cam { background: #0A6CF1; }
 /* 7 สลับห้อง: ไอคอนห้องที่ไม่มีโลโก้เป็นพาสเทลสว่างจ้า → สีนั้นผสมพื้นมืด ไอคอนสว่าง (แบบโลโก้ห้อง) */
@@ -3905,8 +3752,7 @@ html, body, html[data-theme="dark"], html[data-theme="dark"] body { background: 
 .sy-r > .rm-face.rm-face.rm-face { background-color: #2A2D32; } .sy-r > .rm-face.rm-face.rm-face b { color: #F4F5F8; } .sy-r > :is(.sy-in, .rm-face) { border-color: #0D1015; }
 .btn.danger { background: #5A323D; color: #FFB4AB; }
 .field::placeholder, .field.tf.empty .tf-txt { color: #A6A7A9; }
-#chat, #chat:not([data-wall]) :is(.ch-top, .ch-tabs, .ch-compose) { background: #0D1015; } #chat .ch-tab.on { background: none; color: #F4F5F8; } #chat .ch-tabpill { background: #F4F5F8; } #chat .ch-duo .rm-face + .rm-face { box-shadow: 0 0 0 2px #0D1015; }
-#chat:not([data-wall]) .ch-msg.re .ch-bub { box-shadow: 0 0 0 2px #0D1015; } #chat.x .ch-list { background: #0D1015; }
+#chat, #chat:not([data-wall]) :is(.ch-top, .ch-tabs, .ch-compose) { background: #0D1015; } #chat.x .ch-list { background: #0D1015; }
 .ch-tag.q { color: #3A2A00; }
 /* หัวที่ปักไว้บนสุด = สีเดียวกับปลายบนของไล่สี ไม่เป็นแถบเข้ม */
 #page .phead.me3-sethead, #page .phead.pf-head, #page .kl-head, #wall .lb-top { background: #0D1015; } .pf-tabs, #page .pf-tabs { background: #0D1015; }
@@ -3930,8 +3776,6 @@ select option { background: #2A2D32; color: #F4F5F8; } select option:checked { b
 .rm-vbtn.yes, .rm-vbtn.yes[aria-pressed="true"], .rm-vbtn.yes:not([aria-pressed="true"]) { background: #1A7A4E; opacity: 1; }
 .pane-home .search input::placeholder { opacity: 1; }
 /* 0.83.4 ตรวจทั้งแอป: พื้นแชทแต่ละสีต้องต่างกันและเข้มกว่ากล่องข้อความ (เดิม ฟ้า/ครีม/กรมท่า ออกมาเป็นสีเดียวกัน) */
-[data-wall="sky"], #chat[data-wall="sky"] { background: #0E2A48; } [data-wall="mint"], #chat[data-wall="mint"] { background: #0E2C22; } [data-wall="rose"], #chat[data-wall="rose"] { background: #351724; }
-[data-wall="lilac"], #chat[data-wall="lilac"] { background: #241A48; } [data-wall="sand"], #chat[data-wall="sand"] { background: #332B1B; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #16204A; } [data-wall="dusk"], #chat[data-wall="dusk"] { --cme-b: #3B5CA6; }
 /* สีห้องที่เลือกต้องเห็นในห้องจริง และตัวอย่างในหน้าตกแต่งต้องตรงกับห้อง (เดิมตัวอย่างสว่างจ้า ห้องจริงกรมท่าเหมือนกันทุกสี) */
 :is(.rm-cover, .rs-hd, .rt-cover):not(.th-base) { --tmix: 38%; }
 .rt-cover { color: #F4F5F8; --tink: #F4F5F8 !important; } .rt-cover:not(.has-ph) .rt-cv-bg { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) var(--tmix, 9%), #282B30), #15181D); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); } .rt-cover::after { display: none; }
@@ -3970,8 +3814,6 @@ select option { background: #2A2D32; color: #F4F5F8; } select option:checked { b
 .field::placeholder, .field.tf.empty .tf-txt, .nb-search input::placeholder, .pane-home .search input::placeholder { color: #B2B3B5; }
 #nav a:not([aria-current="page"]) { color: #E2E4E6; } .sk-tools .sk-tool:not([aria-pressed="true"]):not([data-tool="add"]) { color: #E2E4E6; } .sk-tools .sk-tool[data-tool="add"] { color: #B9D5FF; }
 .rm-card.pending .rm-ptag { color: #F6C98C; } .ch-at.me { color: #F8D196; }
-/* ปุ่มแชทของห้อง: ฟ้านวลแบบธีมสว่าง */
-.rm2-acts .rm-q.chat.new { background: #22365E; color: #BBD4FF; box-shadow: none; }
 /* ม่านหลังแถบเวลา = สีพื้นหน้า (เดิมสีการ์ด เห็นเป็นแถบสว่างมุมบนซ้ายบนไอแพด) */
 #page.under::before { background-image: linear-gradient(#0D1015, #0D1015); }
 /* ==== พื้นเกือบดำ — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs (ไม่ผ่านการย้อมโทน สีในนี้คือสีจริง) · โทนสีอยู่ที่ TONE ในสคริปต์ ไฟล์นี้มีเฉพาะจุดที่เปลี่ยน "รูปแบบ" ====
