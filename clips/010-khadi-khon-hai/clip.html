@@ -1,0 +1,92 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/collage.css">
+<style>
+.bub { position: absolute; font: 900 92px/1.2 Kanit; padding: 22px 48px 26px; border-radius: 70px 70px 70px 16px; white-space: nowrap; box-shadow: 0 20px 44px rgba(5,10,30,.3); }
+.bub.r { border-radius: 70px 70px 16px 70px; }
+.band > span { background: var(--b); padding: .06em .22em 0; } .sv svg { display: block; overflow: visible }
+.ch { position: absolute; left: 60px; top: 128px; z-index: 9; color: #fff; font: 700 42px/1 Anuphan; text-shadow: 0 2px 12px rgba(0,0,0,.8) } .ch::before { content: ''; display: inline-block; width: 24px; height: 24px; border-radius: 50%; background: var(--c, #E5261F); margin-right: 16px }
+.stp { position: absolute; color: #E5261F; border: 12px solid #E5261F; border-radius: 18px; font: 900 100px/1 Kanit; padding: 12px 30px 22px; white-space: nowrap; background: rgba(255,255,255,.82) }
+</style><body><div id="v"></div>
+<script type="module">
+import * as C from "/engine/collage.js";
+import { guy, small, big, bubble, blur, cue, band, bakeAll, INK, PAPER, BLUE, YEL, RED, DARK } from "/engine/cast.js";
+import { lines, loadShots, typing, saved, logo, box } from "/engine/app.js";
+const { scene, txt, vid, sticker, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, CUES } = C;
+import { VOICE } from './lines.js';
+// บท (ลำดับเดียวกับ voice.txt)
+const W = lines([['คืนนั้น มีคนหายไป สี่คน', .4, 2.4], ['ทุกคนหายตัวพร้อมกัน หลังได้ยินคำว่า งานกลุ่ม', .9, 3], ['คนแรก พิมพ์ว่าโอเค แล้วไม่มีใครเห็นมันอีกเลย', .5, 2.6], ['คนที่สอง อ้างว่าเน็ตหลุด แต่ลงสตอรี่ทุกสิบนาที', .5, 2.8], ['คนที่สาม ส่งสติกเกอร์สู้ๆ แล้ววิ่งหนีไป', .5, 2.6], ['คนที่สี่ ถามว่า เรามีงานกลุ่มด้วยเหรอ', 1, 2.4], ['ผมเลยจดลง SABAii สังคม งานกลุ่ม ส่งพรุ่งนี้', 1.3, 3.4],
+  ['หลักฐานชิ้นนี้ ไม่มีวันหาย', .6, 1.9], ['ผมรีบโทรหาหัวหน้ากลุ่ม', .7, 1.3], ['ผมรู้แล้วครับ ว่าใครหายไปบ้าง', 3.1, 1.7], ['คนหายคนที่ห้า คือผมเอง', .7, 2.2], ['ปิดคดีครับ', 0, .7]], VOICE, { tail: 1.7 });
+const { at, w, END } = W, LAST = 11, chip = (S, s) => { const c = el('ch', S.cam, s); return c; };
+const line = (i, bg, build, o = {}) => scene(at(i), o.end ?? (i === LAST ? END : at(i + 1)), bg, S => { if (!o.plain) chip(S, 'แฟ้มคดีคนหาย (ห้อง ม.5)'); build(S, S.a, S.b); }, { grid: 0, ...o });
+const stamp = (S, s, x, y, t0, { rot = -10, size = 100, z = 9, snd = 'slam' } = {}) => { const e = el('stp', S.cam, s); e.style.cssText = `left:${x}px;top:${y}px;font-size:${size}px;z-index:${z}`; if (snd) cue(snd, t0); S.on(t => { if (show(e, t >= t0)) e.style.transform = `rotate(${rot}deg) scale(${mix(2.2, 1, out(prog(t, t0, .16)))})`; }); return e; };
+/** ป้ายผู้สูญหาย ล่างจอ */
+const missing = (S, n, sub) => { const e = box(S, `<b style="display:block;font:900 74px/1.25 Kanit">ผู้สูญหายหมายเลข ${n}</b><i style="font:700 46px/1.4 Anuphan;font-style:normal;color:#FFD23F">${sub}</i>`, 'left:0;top:1330px;width:800px;padding:18px 40px 26px 60px;background:#0A1128;color:#fff;border-left:18px solid #E5261F;z-index:8'); S.on(t => e.style.transform = `translateX(${-900 * (1 - out(prog(t, S.a, .28)))}px)`); cue('hit', S.a); };
+const CATS = [['orange', '50% 40%'], ['tortie', '50% 42%'], ['ginger', '50% 40%'], ['tabby', '40% 45%'], ['tuxedo', '30% 50%']];
+const pola = (S, i, x, y, w0, { at: t0 = S.a - 1, end = 99, rot = 0, z = 3 } = {}) => { const [n, pos] = CATS[i], v = vid(S, n, 150, { box: { x, y, w: w0, h: w0 * 1.08, rot }, at: t0, end, z, zoom: [1.02, 1.08] }); v.querySelector('img').style.objectPosition = pos; return v; };
+
+// 0 คนหาย 4 คน (เฟรมแรกครบเรื่อง)
+line(0, INK, (S, a) => {
+  vid(S, 'forest', 150, { br: .75, zoom: [1.05, 1.2] }); small(S, 'คืนนั้น...', 205, a - 1, { size: 72 }); big(S, 'มีคนหายไป 4 คน', 320, a - 1, { snd: 0, c: '#fff', b: RED }); cue('boom', a);
+  [[70, 580, -3], [530, 610, 3], [60, 1060, 2], [520, 1090, -3]].forEach(([x, y, rot], i) => { pola(S, i, x, y, 400, { rot }); stamp(S, 'หาย', x + 90, y + 230, w(0, 1.3) + i * .2, { size: 92, rot: i % 2 ? 9 : -9 }); });
+});
+// 1 ได้ยินคำว่างานกลุ่ม → หายวับ
+line(1, INK, (S, a) => {
+  const g = w(1, 2); vid(S, 'desks', 120, { br: .5, zoom: [1.05, 1.2] }); small(S, 'ทุกคนหายตัวพร้อมกัน', 205, a, { size: 72 }); small(S, 'หลังได้ยินคำว่า...', 325, w(1, 1), { size: 72 }); txt(S, 'k', 'งานกลุ่ม', 60, 430, { w: 860, c: YEL, at: g, snd: 'boom', z: 9 });
+  [[70, 790], [530, 790], [70, 1200], [530, 1200]].forEach(([x, y], i) => { const t0 = g + .35 + i * .13; pola(S, i, x, y, 360, { end: t0, rot: i % 2 ? 2 : -2 }); cue('pop', t0); txt(S, 'k', 'ฟิ้ว', x + 60, y + 90, { size: 130, at: t0, rot: i % 2 ? 9 : -9, snd: 0, c: '#fff', z: 6 }); }); cue('whoosh', g + .35, g + .6);
+});
+// 2 คนแรก: โอเค แล้วเงียบ
+line(2, INK, (S, a) => {
+  const m = w(2, 2); vid(S, 'orange', 150, { zoom: [1.02, 1.12], end: m }); vid(S, 'orange', 1, { at: m, filter: 'grayscale(1)', br: .55, zoom: [1.12, 1.2] }); missing(S, 1, 'เห็นครั้งสุดท้าย: 21:03 น.');
+  const b = bubble(S, 'โอเค', 80, 260, { at: w(2, 1.35), size: 170, snd: 'msg' }); big(S, 'ไม่มีใครเห็นมันอีกเลย', 560, m + .3, { snd: 'slam', c: '#fff', b: RED }); cue('beep', m + .1); cue('cricket', W.end(2) + .05);
+});
+// 3 คนที่สอง: เน็ตหลุด แต่ลงสตอรี่
+line(3, INK, (S, a) => {
+  const m = w(3, 2); vid(S, 'tortie', 150, { zoom: [1.05, 1.2] }); missing(S, 2, 'ข้ออ้าง: เน็ตหลุด'); bubble(S, 'เน็ตหลุดอะแก', 60, 235, { at: w(3, 1), size: 118, snd: 'msg' });
+  ['21:10', '21:20', '21:30', '21:40', '21:50'].forEach((h, i) => { const e = bubble(S, `<span style="color:#E5261F">●</span> ${h} ลงสตอรี่ใหม่`, 90 + i % 2 * 170, 470 + i * 160, { at: m + .15 + i * .27, size: 66, snd: 'pop', rot: i % 2 ? 2 : -2 }); });
+});
+// 4 คนที่สาม: สู้ๆ แล้ววิ่งหนี
+line(4, '#E8C9A0', (S, a) => {
+  const m = w(4, 1), r = w(4, 1.55), v = vid(S, 'ginger', 150, { zoom: [1.02, 1.1] }); S.on(t => { const p = prog(t, r, .5); v.style.transform = `translateX(${1300 * p * p}px) skewX(${-14 * Math.min(1, p * 3)}deg)`; }); missing(S, 3, 'ผลงาน: สติกเกอร์ 1 ตัว');
+  const s = txt(S, 'k', 'สู้ๆ!!', 90, 240, { size: 280, c: BLUE, at: m + .3, rot: -7, snd: 'win', z: 7 }); s.style.webkitTextStroke = '34px #fff'; s.style.paintOrder = 'stroke fill'; cue('whoosh', r, r + .2); for (let i = 0; i < 6; i++) cue('step', r + .1 + i * .1);
+  big(S, 'แล้ววิ่งหนีไป', 760, r + .25, { b: INK, c: '#fff', snd: 'pop' }); [0, 1, 2].forEach(i => { const p = box(S, '', `left:${130 + i * 250}px;top:${1080 + i % 2 * 60}px;width:150px;height:110px;border-radius:50%;background:#fff;opacity:.8;z-index:3`, r + .2 + i * .08); S.on(t => { const k = prog(t, r + .2 + i * .08, .7); p.style.transform = `translateX(${-80 * k}px) scale(${.5 + k})`; p.style.opacity = .85 * (1 - k); }); });
+});
+// 5 คนที่สี่: มีงานกลุ่มด้วยเหรอ
+line(5, INK, (S, a) => {
+  const m = w(5, 2); const v = vid(S, 'tabby', 150, { zoom: [1.02, 1.08], rate: .45 }); v.style.transformOrigin = '45% 45%'; S.on(t => v.style.transform = `scale(${1 + .3 * out(prog(t, m, .25))})`); missing(S, 4, 'สถานะ: เพิ่งรู้เรื่อง'); bubble(S, 'เรามีงานกลุ่ม', 60, 225, { at: m, size: 116, snd: 'msg' }); bubble(S, 'ด้วยเหรอ?', 200, 430, { at: w(5, 2.5), size: 150, snd: 'boom', bg: YEL }); cue('trombone', W.end(5) + .05);
+});
+// 6 แอปจริง
+line(6, BLUE, (S, a) => { const tap = W.end(6) + .05, m = tap + .3; small(S, 'ผมเลยจดลง SABAii', 170, a, { size: 76 }); big(S, 'งานกลุ่ม ส่งพรุ่งนี้', 285, w(6, 1), { snd: 'pop' }); typing(S, { from: a + .35, tap }); saved(S, { at: m }); pola(S, 4, 260, 880, 480, { at: m, rot: -3 }); }, { plain: 1, grid: 'rgba(255,255,255,.28)' });
+// 7 หลักฐาน ไม่มีวันหาย
+line(7, '#05070F', (S, a) => {
+  box(S, '', 'inset:0;background:radial-gradient(ellipse 620px 420px at 50% 800px,rgba(255,236,170,.6),transparent 72%);z-index:1'); small(S, 'หลักฐานชิ้นนี้...', 205, a, { size: 84 }); big(S, 'ไม่มีวันหาย', 330, w(7, 1), { snd: 'slam' }); saved(S, { at: a, top: 760, rot: -3 });
+  const e = box(S, `<svg viewBox="0 0 300 330" width="100%"><path d="M150 14 L286 306 H14Z" fill="${YEL}" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/><text x="150" y="272" font-family="Anton" font-size="190" text-anchor="middle" fill="${INK}">1</text></svg>`, 'left:600px;top:1000px;width:300px;z-index:10', a + .25); S.on(t => e.style.transform = `translateY(${-500 * (1 - pop(prog(t, a + .25, .4)))}px)`); cue('tap', a + .4);
+});
+// 8 โทรหาหัวหน้ากลุ่ม
+const detective = (S, a) => { vid(S, 'tuxedo', 150, { br: .9, zoom: [1.15, 1.3] }); const e = box(S, 'ผม (นักสืบ)', `left:60px;top:1370px;background:${BLUE};color:#fff;font:900 76px/1.3 Kanit;padding:2px 44px 12px;border:9px solid #fff;border-radius:22px;z-index:9;transform:rotate(-2deg)`, a); return e; };
+line(8, INK, (S, a) => {
+  detective(S, a); small(S, 'ผมรีบโทรหาหัวหน้ากลุ่ม', 205, a, { size: 72 }); const p = box(S, `<svg viewBox="0 0 200 340" width="100%"><rect x="10" y="10" width="180" height="320" rx="34" fill="${INK}" stroke="#fff" stroke-width="12"/><rect x="32" y="44" width="136" height="210" rx="14" fill="${YEL}"/><text x="100" y="135" font-family="Kanit" font-weight="900" font-size="50" text-anchor="middle" fill="${INK}">ตู๊ด</text><text x="100" y="205" font-family="Kanit" font-weight="900" font-size="50" text-anchor="middle" fill="${INK}">ตู๊ด</text><path d="M70 292 h60" stroke="#fff" stroke-width="14" stroke-linecap="round"/></svg>`, 'left:660px;top:350px;width:230px;z-index:9', a + .25); S.on(t => p.style.transform = `rotate(${Math.sin(t * 50) * 9}deg) scale(${1 + .06 * Math.sin(t * 12)})`); cue('ringing', a + .3); cue('tuut', a + 1.05);
+});
+// 9 ผมรู้แล้วว่าใครหาย
+const cut = W.end(9) + .55;
+line(9, INK, (S, a) => { detective(S, a - 1); small(S, 'ผมรู้แล้วครับ', 205, a, { size: 84 }); big(S, 'ว่าใครหายไปบ้าง', 330, w(9, 1), { snd: 'pop' }); cue('riser', cut - 1); }, { end: cut, push: .16 });
+// 9.5 หัวหน้ากลุ่มด่าผ่านโทรศัพท์
+scene(cut, at(10), RED, S => {
+  const a = S.a, n = a + .85; cue('waa', a + .05); cue('boom', a, n); txt(S, 'k', 'มึงด้วย!', 50, 330, { w: 900, at: a, snd: 0, z: 6, rot: -4 }); big(S, 'หายไป 3 วันแล้ว!!', 760, n, { snd: 0 }); const tg = box(S, 'หัวหน้ากลุ่ม (ในสาย)', 'left:60px;top:190px;background:#0A1128;color:#fff;font:900 60px/1.3 Kanit;padding:2px 36px 10px;border-radius:20px;z-index:9');
+  for (let i = 0; i < 9; i++) { const r = box(S, '', `left:510px;top:1230px;width:16px;height:${240 + C.rnd(i) * 200}px;background:#fff;transform-origin:50% 0;border-radius:9px;z-index:3`); S.on(t => { const k = .6 + .4 * Math.sin(t * 38 + i * 2); r.style.transform = `rotate(${-200 + i * 50 - 90}deg) translateY(${190 + 40 * k}px) scaleY(${k})`; }); }
+  const p = box(S, `<svg viewBox="0 0 200 340" width="100%"><rect x="10" y="10" width="180" height="320" rx="34" fill="${INK}" stroke="#fff" stroke-width="12"/><text x="100" y="180" font-family="Kanit" font-weight="900" font-size="120" text-anchor="middle" fill="${YEL}">!!</text><path d="M60 270 h80" stroke="#fff" stroke-width="16" stroke-linecap="round"/></svg>`, 'left:400px;top:1060px;width:220px;z-index:5');
+  S.on(t => { const on = t < a + 2.2 ? 1 : .15; p.style.transform = `rotate(${Math.sin(t * 60) * 10 * on}deg)`; const [x, y] = shake(t, a, 34 * on, 2.4); S.cam.style.translate = `${x}px ${y}px`; });
+}, { grid: 0, push: .1 });
+// 10 คนหายคนที่ห้า คือผมเอง
+line(10, '#B98452', (S, a) => {
+  const m = w(10, 1), P = [[60, 620, -4], [380, 590, 2], [690, 640, 4], [110, 1130, 3]], X = [560, 1060]; box(S, '', 'inset:0;background:radial-gradient(rgba(80,45,10,.35) 3px,transparent 4px) 0 0/34px 30px;z-index:1'); small(S, 'คนหายคนที่ 5...', 205, a, { size: 84 }); big(S, 'คือผมเอง', 330, m, { snd: 'boom', c: '#fff', b: RED });
+  P.forEach(([x, y, rot], i) => pola(S, i, x, y, 270, { rot })); const q = box(S, '?', `left:${X[0]}px;top:${X[1]}px;width:380px;height:410px;background:#fff;color:${INK};font:900 300px/400px Kanit;text-align:center;z-index:3;transform:rotate(-3deg)`); S.on(t => show(q, t < m)); pola(S, 4, X[0], X[1], 380, { at: m, rot: -3, z: 5 }); stamp(S, 'หาย', X[0] + 80, X[1] + 220, m + .35);
+  const s = box(S, '', 'left:0;top:0;width:1080px;height:1920px;z-index:6'); S.on(t => { const k = prog(t, a + .2, 1.1), C2 = [...P.map(([x, y]) => [x + 140, y + 20]), [X[0] + 190, X[1] + 20]].map(([x, y]) => `${x},${y}`).join(' '); s.innerHTML = `<svg width="1080" height="1920"><polyline points="${C2}" fill="none" stroke="${RED}" stroke-width="9" pathLength="1" stroke-dasharray="${k} 2"/>${C2.split(' ').map(c => `<circle cx="${c.split(',')[0]}" cy="${c.split(',')[1]}" r="17" fill="${RED}" stroke="#fff" stroke-width="5"/>`).join('')}</svg>`; });
+});
+// 11 ปิดคดี
+line(11, INK, (S, a) => { vid(S, 'tuxedo', 1, { filter: 'grayscale(1)', br: .6, zoom: [1.3, 1.4] }); stamp(S, 'ปิดคดี', 130, 560, a + .05, { size: 230, rot: -8 }); cue('trombone', a + .7); logo(S, END - 1.4, 270, 1200); }, { push: .02 });
+
+flash(at(1)); flash(w(1, 2), '#fff', .2); flash(at(2), INK, .2); flash(w(2, 2), '#fff', .2); flash(at(3)); flash(at(4)); flash(at(5)); pixels(at(6), [BLUE, '#fff', YEL], 21); flash(at(8)); flash(cut, '#fff', .2); flash(at(10)); flash(at(11), '#fff', .2);
+window.CUES = CUES;
+[['m-night', 0, w(1, 2)], ['m-night', at(2), at(5)], ['m-silly', w(3, 2), at(4)], ['m-lift', at(6), at(8)], ['m-night', at(8), cut], ['m-silly', w(10, 1) + .4, at(11)]].forEach(([m, a, b]) => CUES.push([a, m, b]));
+window.END = END; window.ready = (async () => { await loadShots(); await C.ready(); })();
+window.seek = async t => { C.seek(t); await C.settle(); };
+</script></body></html>

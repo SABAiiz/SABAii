@@ -1,0 +1,89 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/props.css"><body><div id="v"></div>
+<script type="module">
+import * as C from "/engine/collage.js";
+import { small, big, bubble, cue, INK, PAPER, BLUE, YEL, RED, DARK } from "/engine/cast.js";
+import { lines, loadShots, typing, saved, logo, box } from "/engine/app.js";
+import { liner, tag, stamp, phone, buddy, year, YEAR } from "/engine/props.js";
+const { txt, vid, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, CUES } = C;
+import { VOICE } from './lines.js';
+const W = lines([], VOICE, { tail: 1.7 }); W.LAST = 14; const { at, w, END } = W, line = liner(W);
+const ny = (S, x, y, wd, o = {}) => buddy(S, year(), x, y, wd, { face: YEAR, ...o });
+/** ตัวเลขนับถอยหลังใหญ่กลางจอ */
+const num = (S, n, a, b, o = {}) => { const e = txt(S, 'n', n, 300, 560, { size: 820, c: '#fff', at: a, end: b, snd: 'hit', z: 6, ...o }); e.style.width = '420px'; e.style.textAlign = 'center'; e.style.textShadow = '0 20px 60px rgba(0,0,0,.6)'; return e; };
+/** ประตูบ้าน (แง้มได้ open 0–1) มีแสงปีใหม่ข้างหลัง */
+const door = (S, open) => { box(S, '', 'inset:0;background:linear-gradient(#33406B 0 1480px,#1C2443 1480px);z-index:1'); const f = box(S, '', 'left:250px;top:470px;width:580px;height:1030px;background:#fff;z-index:2'), g = box(S, '', 'left:280px;top:500px;width:520px;height:1000px;background:radial-gradient(circle at 50% 45%,#FFF3C4,#FFD23F 60%,#F39A2B);z-index:2'), d = box(S, '<i style="position:absolute;left:60px;top:70px;right:60px;height:360px;border:12px solid #7A2A12;border-radius:14px"></i><i style="position:absolute;left:60px;top:510px;right:60px;height:400px;border:12px solid #7A2A12;border-radius:14px"></i><i style="position:absolute;right:34px;top:468px;width:52px;height:52px;border-radius:50%;background:#FFD23F;border:7px solid #14161C"></i>', 'left:280px;top:500px;width:520px;height:1000px;background:#B5451B;transform-origin:0 50%;z-index:4;border-right:10px solid #7A2A12'); S.on(t => d.style.transform = `perspective(1800px) rotateY(${-open(t) * 78}deg)`); return d; };
+const sheet = i => `<div style="position:absolute;inset:0;background:repeating-linear-gradient(#fff 0 34px,#A9BDEB 34px 38px);border:7px solid #14161C;border-radius:10px"></div><b style="position:absolute;left:24px;top:14px;font:900 ${i % 3 ? 62 : 58}px/1.2 Kanit;background:#fff;padding:0 12px;color:${[RED, INK, BLUE][i % 3]}">${['รายงาน', 'แบบฝึก', 'ใบงาน', 'เรียงความ', 'โครงงาน', 'สรุปบท', 'แก้ ร'][i % 7]}</b>`;
+/** กองงานขวางประตู: gone(i) = เวลาที่ใบนั้นปลิวออก */
+const pile = (S, n, { at: a0 = S.a, drop = 0, gone = () => 99, z = 6 } = {}) => { for (let i = 0; i < n; i++) { const r = i / 4 | 0, x = 90 + (i % 4) * 205 + (r % 2) * 50 - 20, y = 1490 - r * 120, t0 = a0 + i * drop, e = box(S, sheet(i), `left:${x}px;top:${y}px;width:300px;height:210px;z-index:${z}`, t0), rot = (C.rnd(i) - .5) * 26; if (drop && i % 2 === 0) cue('hit', t0 + .1);
+  S.on(t => { const p = drop ? out(prog(t, t0, .16)) : 1, g = prog(t, gone(i), .45); e.style.transform = `translate(${g * g * (i % 2 ? 1300 : -1300)}px,${-900 * (1 - p) - 500 * g}px) rotate(${rot + g * 260}deg)`; }); } };
+
+// 0 ปีใหม่ขอเลื่อน (เฟรมแรกครบเรื่อง)
+line(0, INK, (S, a) => {
+  const m = w(0, 1); vid(S, 'fw', 150, { zoom: [1.02, 1.12] }); big(S, 'ปีใหม่ปีนี้', 190, a - 1, { snd: 0, w: 760 }); cue('boom', a);
+  ny(S, 260, 720, 560, { from: [0, 0], at: a - 1, mood: [['happy', a - 1], ['sad', m]], arms: [['up', a - 1], ['down', m]] }); stamp(S, 'ขอเลื่อน', 90, 1230, m, { size: 188, rot: -9, snd: 'boom' }); S.on(t => { const [x, y] = shake(t, m, 26); S.cam.style.translate = `${x}px ${y}px`; });
+});
+// 1 นับถอยหลัง
+line(1, INK, (S, a) => {
+  const m = w(1, 1), e = W.end(1), g = (e - m) / 4; vid(S, 'fw', 150, { zoom: [1.1, 1.3], br: .8 }); small(S, 'เมื่อคืนทั้งโลกนับพร้อมกัน', 205, a, { size: 72 });
+  ['10', '9', '8', '7', '6'].forEach((n, i) => { const g0 = (m - a - .35) / 5; num(S, n, a + .35 + i * g0, i < 4 ? a + .35 + (i + 1) * g0 : m, { size: 560, how: 'cut', snd: 'tick' }).style.top = '690px'; }); ['5', '4', '3', '2'].forEach((n, i) => num(S, n, m + i * g, i < 3 ? m + (i + 1) * g : 99, { c: i % 2 ? '#fff' : YEL })); cue('riser', e - 1);
+});
+// 2 ค้าง
+line(2, INK, (S, a) => {
+  const m = w(2, 1); vid(S, 'fw', 1, { br: .4, filter: 'grayscale(1)', zoom: [1.3, 1.3] }); num(S, '1', a, 99, { how: 'cut', snd: 0, c: '#fff' }); small(S, 'แล้วมันก็...', 205, a, { size: 84 });
+  big(S, 'ค้าง', 1260, m, { w: 560, c: '#fff', b: RED, snd: 'scratch' }); const r = box(S, '', 'left:400px;top:900px;width:220px;height:220px;border-radius:50%;border:30px solid rgba(255,255,255,.35);border-top-color:#FFD23F;z-index:9', a + .3); S.on(t => r.style.transform = `rotate(${Math.floor(t * 12) * 30}deg)`); cue('cricket', W.end(2) + .05);
+}, { push: 0 });
+// 3 โทรไปถามปี 2570
+line(3, BLUE, (S, a) => {
+  const m = w(3, 1); small(S, 'ผมเลยโทรไปถาม', 190, a, { size: 84 }); phone(S, 230, 440, 560, `<div style="position:absolute;inset:0;background:linear-gradient(#1B2A5E,#0A1128)"></div><div style="position:absolute;left:0;right:0;top:70px;text-align:center;color:#fff;font:900 92px/1.2 Kanit">ปี 2570</div><div style="position:absolute;left:0;right:0;top:190px;text-align:center;color:#FFD23F;font:700 50px/1.2 Anuphan">กำลังโทร...</div><i style="position:absolute;left:190px;bottom:60px;width:140px;height:140px;border-radius:50%;background:#E5261F"></i>`, a, { rot: -3 });
+  ny(S, 340, 800, 330, { at: m, from: [0, 300], legs: false, mood: 'blank', arms: 'wave', z: 8 }); cue('tuut', a + .35, m + .35);
+}, { grid: 'rgba(255,255,255,.28)' });
+// 4 ถึงหน้าบ้านแล้ว แต่เข้าไม่ได้
+line(4, INK, (S, a) => {
+  const m = w(4, 1); door(S, t => .32 * out(prog(t, m, .15)) * (1 - .8 * prog(t, m + .25, .15))); small(S, 'ถึงหน้าบ้านแล้ว', 190, a, { size: 84 }); big(S, 'แต่เข้าไม่ได้', 310, m, { c: '#fff', b: RED, snd: 'slam' }); cue('knock', a + .2, a + .95); txt(S, 'k', 'ก๊อก ก๊อก', 520, 1040, { size: 120, c: YEL, at: a + .2, end: m, rot: 7, snd: 0, z: 9 }); cue('hit', m + .3); bubble(S, 'อ้าว', 560, 760, { at: m + .35, size: 110 });
+}, { push: .08 });
+// 5 งานค้างขวางประตู
+line(5, INK, (S, a) => {
+  const m = w(5, 1); door(S, t => .1); pile(S, 24, { drop: .055 }); small(S, 'เพราะงานค้างของผม', 190, a, { size: 84 }); big(S, 'ขวางประตูอยู่', 310, m, { snd: 'slam' }); S.on(t => { const [x, y] = shake(t, m, 24); S.cam.style.translate = `${x}px ${y}px`; });
+});
+// 6 นี่งานกี่ปี (กองงานจริงสูงขึ้นเรื่อย ๆ)
+line(6, INK, (S, a) => {
+  const m = w(6, 1); vid(S, 'stack', 60, { rate: 1, zoom: [1.05, 1.2] }); small(S, 'มันถามว่า...', 190, a, { size: 84 }); ny(S, -30, 800, 480, { from: [-600, 0], mood: [['blank'], ['shock', m]], arms: 'point' }); bubble(S, 'นี่งานกี่ปี?', 130, 400, { at: m, size: 150, snd: 'pop' });
+});
+// 7 ปีเดียวครับ
+line(7, PAPER, (S, a) => { txt(S, 's', 'ผมบอกว่า...', 64, 640, { size: 84, c: INK, at: a, how: 'cut', snd: 0 }); txt(S, 'k', 'ปีเดียวครับ', 56, 760, { w: 860, c: BLUE, at: w(7, 1), snd: 'pop' }); }, { grid: DARK, push: .06 });
+// 8 เงียบ แล้วบอกว่าขอไม่มา
+line(8, '#05070F', (S, a) => {
+  const m = w(8, 1); box(S, '', 'inset:0;background:radial-gradient(ellipse 640px 460px at 50% 1050px,rgba(255,236,170,.5),transparent 72%);z-index:1'); small(S, 'มันเงียบไปนานมาก...', 190, a, { size: 80 }); big(S, 'งั้นขอไม่มา', 320, m, { c: '#fff', b: RED, snd: 'boom' });
+  ny(S, 260, 640, 560, { from: [0, 0], mood: [['blank'], ['sad', m]], flip: 0, walk: 0, move: t => [1200 * prog(t, W.end(8) - .45, .7) ** 2, 0] }); for (let t = a + .2; t < m - .1; t += .5) cue('tick', t); cue('whoosh', W.end(8) - .3);
+});
+// 9 แอปจริง
+line(9, BLUE, (S, a) => { const tap = W.end(9) + .1, m = tap + .3; small(S, 'ผมเลยรีบจดลง SABAii', 170, a, { size: 74 }); big(S, 'งานละประโยคเดียว', 285, w(9, 1), { snd: 'slam' }); typing(S, { from: a + .35, tap }); saved(S, { at: m }); ny(S, 290, 820, 460, { at: m, mood: 'happy', arms: 'up' }); }, { grid: 'rgba(255,255,255,.28)' });
+// 10 เคลียร์ทีละชิ้น จนเห็นประตู
+line(10, INK, (S, a, b) => {
+  const m = w(10, 1), g = (b - a - .5) / 24; door(S, t => .1); pile(S, 24, { gone: i => a + .15 + (23 - i) * g }); small(S, 'เคลียร์ไปทีละชิ้น', 190, a, { size: 84 }); big(S, 'จนเห็นประตู', 310, m, { snd: 'pop' }); for (let i = 0; i < 24; i += 2) cue(i % 4 ? 'tick' : 'whoosh', a + .15 + i * g);
+});
+// 11 เข้ามาได้ สวัสดีปีใหม่
+line(11, INK, (S, a) => {
+  const m = w(11, 1), o = a + .15; door(S, t => out(prog(t, o, .4))); small(S, 'ปีใหม่เลยเข้ามาได้สักที', 190, a, { size: 74, end: m }); cue('whoosh', o);
+  ny(S, 290, 700, 460, { at: o + .1, from: [0, 0], z: 5, mood: 'happy', arms: 'up', walk: 9, move: t => [0, 0, 0, mix(.62, 1.25, out(prog(t, o + .1, m - o)))] }); const v = vid(S, 'fw', 150, { at: m, z: 2, zoom: [1, 1.1] }); big(S, 'สวัสดีปีใหม่', 270, m, { snd: 'win' }); cue('boom', m);
+  for (let i = 0; i < 46; i++) { const c = box(S, '', `left:${C.rnd(i) * 1060}px;top:-60px;width:${18 + C.rnd(i + 9) * 22}px;height:${26 + C.rnd(i + 5) * 30}px;background:${[YEL, BLUE, RED, '#fff'][i % 4]};z-index:9`, m); S.on(t => { const p = t - m; c.style.transform = `translate(${Math.sin(p * 4 + i) * 40}px,${(500 + C.rnd(i + 3) * 900) * p + C.rnd(i + 70) * 700}px) rotate(${p * 300 + i * 40}deg)`; }); }
+});
+// กล่องของขวัญ
+const gift = (S, x, y, wd, a, { from = [0, 900], open } = {}) => { const e = box(S, `<svg viewBox="0 0 600 560" width="100%" style="overflow:visible"><g class="ld"><path d="M300 90 q-120 -130 -170 -40 q-20 70 170 40z M300 90 q120 -130 170 -40 q20 70 -170 40z" fill="${YEL}" stroke="#fff" stroke-width="12"/><rect x="10" y="90" width="580" height="110" rx="18" fill="${RED}" stroke="#fff" stroke-width="14"/><rect x="250" y="90" width="100" height="110" fill="${YEL}"/></g><rect x="40" y="200" width="520" height="350" rx="16" fill="${RED}" stroke="#fff" stroke-width="14"/><rect x="250" y="200" width="100" height="350" fill="${YEL}"/></svg>`, `left:${x}px;top:${y}px;width:${wd}px;z-index:7`, a), l = e.querySelector('.ld'); S.on(t => { const p = 1 - pop(prog(t, a, .45)); e.style.transform = `translate(${from[0] * p}px,${from[1] * p}px) rotate(${Math.sin(t * 3) * 1.5}deg)`; if (open) { const q = out(prog(t, open, .35)); l.setAttribute('transform', `translate(${q * 520} ${-q * 980}) rotate(${q * 60} 300 150)`); } }); return e; };
+// 12 กล่องใบใหญ่มาก
+line(12, YEL, (S, a) => { const m = w(12, 1); small(S, 'แต่ในมือมัน...', 190, a, { size: 84 }); big(S, 'กล่องใบใหญ่มาก', 310, m, { b: INK, c: '#fff', snd: 'slam' }); ny(S, 250, 520, 540, { from: [0, 700], mood: 'chill', arms: 'hold' }); const g = gift(S, 130, 960, 780, m - .1); }, { grid: DARK });
+// 13 ของขวัญเหรอ
+line(13, BLUE, (S, a) => { small(S, 'ผมถามว่า...', 190, a, { size: 84 }); bubble(S, 'ของขวัญเหรอ?', 80, 340, { at: w(13, 1), size: 112, snd: 'pop' }); gift(S, 180, 860, 680, a, { from: [0, 0] }); cue('ding1', w(13, 1) + .1); cue('riser', W.at(14) - 1); }, { grid: 'rgba(255,255,255,.28)', push: .16 });
+// 14 เปล่า ครูฝากงานเทอมสองมา
+line(14, RED, (S, a) => {
+  const m = w(14, 1); txt(S, 'k', 'เปล่า', 64, 170, { size: 190, c: '#fff', at: a, snd: 'hit', end: m }); big(S, 'ครูฝากงาน', 160, m, { snd: 'boom', w: 700 }); big(S, 'เทอม 2 มา', 350, m + .5, { b: INK, c: '#fff', snd: 'slam', w: 700 });
+  for (let i = 0; i < 26; i++) { const t0 = m + i * .05, e = box(S, sheet(i), 'left:370px;top:980px;width:300px;height:210px;z-index:6', t0), A = -Math.PI * (.12 + .76 * C.rnd(i)), V = 700 + 900 * C.rnd(i + 30); S.on(t => { const p = t - t0; e.style.transform = `translate(${Math.cos(A) * V * p}px,${Math.sin(A) * V * p + 900 * p * p}px) rotate(${(i % 2 ? 1 : -1) * p * 220}deg)`; }); }
+  gift(S, 180, 860, 680, a, { from: [0, 0], open: m }); ny(S, 300, 610, 440, { at: m + 1.35, from: [0, 600], z: 6, legs: false, mood: 'chill', arms: 'up' }); cue('trombone', W.end(14) + .1); S.on(t => { const [x, y] = shake(t, m, 34, .6); S.cam.style.translate = `${x}px ${y}px`; }); logo(S, END - 1.5, 270, 1450);
+}, { grid: DARK });
+
+flash(at(1)); flash(at(3)); flash(at(4)); flash(at(6)); flash(at(7)); flash(at(8), INK, .2); pixels(at(9), [BLUE, '#fff', YEL], 21); flash(at(11)); flash(w(11, 1), '#fff', .2); pixels(at(12), [YEL, INK, RED]); flash(w(14, 1), '#fff', .2);
+window.CUES = CUES;
+[['m-lift', 0, w(0, 1)], ['m-class', at(1), w(2, 1)], ['m-silly', at(3), at(7)], ['m-night', at(8), w(8, 1)], ['m-lift', at(9), at(12)], ['m-silly', at(12), w(14, 1)], ['m-silly', w(14, 1) + .5, END]].forEach(([m, a, b]) => CUES.push([a, m, b]));
+window.END = END; window.ready = (async () => { await loadShots(); await C.ready(); })();
+window.seek = async t => { C.seek(t); await C.settle(); };
+</script></body></html>

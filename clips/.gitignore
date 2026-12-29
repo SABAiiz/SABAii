@@ -1,0 +1,4 @@
+# เฟรมกับวิดีโอสร้างใหม่ได้จาก fetch.sh + render.cjs
+build/
+*.mp4
+__pycache__/

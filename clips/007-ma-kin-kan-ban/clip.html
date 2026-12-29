@@ -1,0 +1,104 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/collage.css">
+<style>
+.bub { position: absolute; font: 900 92px/1.2 Kanit; padding: 22px 48px 26px; border-radius: 70px 70px 70px 16px; white-space: nowrap; box-shadow: 0 20px 44px rgba(5,10,30,.3); }
+.bub.r { border-radius: 70px 70px 16px 70px; }
+.band > span { background: var(--b); padding: .06em .22em 0; } .sv svg { display: block; overflow: visible }
+</style><body><div id="v"></div>
+<script type="module">
+import * as C from "/engine/collage.js";
+import { guy, small, big, bubble, blur, cue, band, bakeAll, INK, PAPER, BLUE, YEL, RED, DARK } from "/engine/cast.js";
+import { lines, loadShots, typing, saved, logo, box } from "/engine/app.js";
+const { scene, txt, vid, sticker, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, CUES } = C;
+import { VOICE } from './lines.js';
+// บท (ลำดับเดียวกับ voice.txt) · [ข้อความ, เว้นท้าย, สั้นสุด]
+const W = lines([['หมาผม โดนครูเรียกพบ', .25, 1.6], ['เรื่องมีอยู่ว่า ครูถามหาการบ้าน', .2, 1.7], ['ผมเลยตอบไปว่า หมากิน', .55, 1.7], ['ครูบอก งั้นพรุ่งนี้ พาหมามาด้วย', .7, 1.8], ['เช้าวันนั้น หมาผมแต่งตัวมาอย่างหล่อ', .2, 2.1], ['ครูถามมันว่า กินจริงไหม', .4, 1.5], ['มันมองหน้าผม', .7, 1.2], ['แล้วมันก็ส่ายหัว', .5, 1.8], ['ไอ้ทรยศ กูเลี้ยงมึงมานะ', .4, 1.7], ['ความจริงคือ ผมลืม', .7, 1.4],
+  ['ผมเลยใช้ SABAii พิมพ์ประโยคเดียว งานไม่หลุดอีกเลย', .2, 4.2], ['เมื่อคืน ผมทำเสร็จก่อนนอนด้วย วางไว้บนโต๊ะ', .2, 2.3], ['เช้ามา หมากินจริง', .8, 1.7], ['แล้วครูจะเชื่อผมไหม', 0, 1.5]], VOICE, { tail: 1.3, rate: .06 });
+const { at, f, w, END } = W, line = (i, bg, build, o) => scene(at(i), i === 13 ? END : at(i + 1), bg, S => build(S, S.a, S.b), o);
+/** หมา: ตัดท่าแบบกระตุก ๆ [[รูป, เวลา, กลับซ้ายขวา]] */
+const dog = (S, poses, x, y, w, { from = [0, 900], z = 4, hop = 0, rot = 0 } = {}) => {
+  const e = el('st', S.cam); e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;z-index:${z}`; const I = poses.map(([n, , fl]) => { const i = document.createElement('img'); i.src = `img/${n}.webp`; i.style.cssText = `position:absolute;left:0;bottom:0;width:100%;${fl ? 'transform:scaleX(-1)' : ''}`; e.append(i); return i; }); e.style.height = w * 1.96 + 'px';
+  S.on(t => { let k = 0; poses.forEach(([, a], i) => { if (t >= a) k = i; }); I.forEach((i, j) => show(i, j === k)); const p = 1 - pop(prog(t, S.a, .45)), h = k ? Math.max(0, 1 - (t - poses[k][1]) / .16) : 0;
+    e.style.transform = `translate(${from[0] * p}px,${from[1] * p - hop * Math.abs(Math.sin(t * 9))}px) rotate(${rot + (hop ? Math.sin(t * 9) * 3 : Math.round(t * 5) % 2 * .6)}deg) scale(${1 + .06 * h})`; }); return e; };
+const tag = (S, s, x, y, at, bg = RED, rot = -3) => { const e = box(S, s, `left:${x}px;top:${y}px;background:${bg};color:#fff;font:900 76px/1.3 Kanit;padding:4px 44px 12px;border:9px solid #fff;border-radius:22px;white-space:nowrap;z-index:9;box-shadow:0 18px 40px rgba(5,10,30,.35)`, at); S.on(t => e.style.transform = `rotate(${rot}deg) scale(${mix(1.8, 1, out(prog(t, at, .16)))})`); return e; };
+
+// 0 เปิด: หมาใส่เสื้อฮาวาย โดนครูเรียกพบ (เฟรมแรกต้องรู้เรื่อง)
+line(0, YEL, (S, a) => {
+  txt(S, 'k', 'หมาผม', 60, 150, { size: 190, c: INK, at: a - 1, snd: 0 }); big(S, 'โดนครูเรียกพบ', 400, a - 1, { c: '#fff', b: RED, snd: 0 }); cue('slam', a);
+  dog(S, [['front', a - 1], ['side', f(0, .72)], ['front', f(0, .95)]], 200, 600, 620, { from: [0, 0] }); cue('bark', a + .05); cue('squeak', f(0, .72)); tag(S, 'จำเลย', 330, 1500, f(0, .45), INK, 2);
+}, { grid: DARK });
+// 1 ครูถามหาการบ้าน
+line(1, INK, (S, a) => {
+  vid(S, 'room', 90, { br: .7, zoom: [1.05, 1.2] }); small(S, 'เรื่องมันเป็นงี้', 190, a, { size: 84 });
+  bubble(S, 'การบ้านอยู่ไหน?', 60, 560, { at: w(1, 1), size: 118 }); tag(S, 'ครู', 90, 420, w(1, 1), BLUE);
+  const s = ['ตึก', 'ตัก', 'ตึก', 'ตัก']; s.forEach((w, i) => { const t0 = a + .1 + i * .22; txt(S, 'k', w, 120 + i % 2 * 480, 940 + (i >> 1) * 230, { size: 130, c: YEL, at: t0, rot: i % 2 ? 8 : -8, snd: 'step', z: 6 }); });
+}, { grid: 0 });
+// 2 หมากิน · หมา: กูเกี่ยวไร
+line(2, BLUE, (S, a) => {
+  small(S, 'ผมตอบไปว่า...', 190, a, { size: 84 }); const m = w(2, 1); big(S, 'หมากิน', 330, m, { snd: 'slam', w: 800 });
+  dog(S, [['lie', a]], 60, 640, 760, { from: [900, 0] }); bubble(S, 'กูเกี่ยวไร', 480, 790, { at: W.end(2) + .05, size: 96, snd: 'bark', rot: 3 });
+});
+// 3 พาหมามาด้วย
+line(3, INK, (S, a) => {
+  const m = w(3, 1.45); vid(S, 'room', 90, { br: .35, zoom: [1.2, 1.35] }); small(S, 'ครูบอก งั้นพรุ่งนี้...', 190, a, { size: 84 }); big(S, 'พาหมามาด้วย', 330, m, { snd: 'boom' });
+  const g = box(S, '', `left:0;top:560px;width:1080px;height:1360px;background:${RED};z-index:2`, m), d = dog(S, [['hathead', m]], 50, 600, 920, { from: [0, 0] }); d.style.height = '1690px'; S.on(t => { show(d, t >= m); d.style.scale = mix(.86, 1, prog(t, m, 1.4)); }); cue('bark', m + .5);
+  txt(S, 'k', '!?', 60, 1390, { size: 260, c: '#fff', at: m + .5, rot: 12, snd: 0, z: 6 });
+}, { grid: 0, push: .03 });
+// 4 เช้าวันนั้น แต่งหล่อ
+line(4, INK, (S, a, b) => {
+  vid(S, 'hall', 105, { br: .95, zoom: [1.05, 1.35] }); small(S, 'เช้าวันนั้น หมาผม', 190, a, { size: 84 }); big(S, 'แต่งมาอย่างหล่อ', 330, w(4, 1), { snd: 'slam' });
+  const d = dog(S, [['hat', a]], 230, 560, 560, { from: [0, 500], hop: 34 }); S.on(t => d.style.scale = mix(.55, 1.05, prog(t, a, b - a)));
+  for (let t = a + .2; t < b - .1; t += .35) cue('step', t); cue('win', w(4, 1.2));
+}, { grid: 0 });
+// 5 สอบปากคำ
+const spot = S => box(S, '', 'inset:0;background:radial-gradient(ellipse 620px 260px at 50% 1500px,rgba(255,236,170,.55),transparent 70%),linear-gradient(180deg,rgba(255,236,170,.5),rgba(255,236,170,.12) 78%,transparent);clip-path:polygon(44% 0,56% 0,100% 84%,96% 92%,4% 92%,0 84%);z-index:1');
+line(5, '#05070F', (S, a) => {
+  spot(S); small(S, 'ครูถามมันว่า...', 190, a, { size: 84 }); bubble(S, 'กินจริงไหม?', 130, 330, { at: w(5, 1), size: 136, snd: 'boom' }); dog(S, [['front', a]], 270, 620, 500, { from: [0, 0] });
+}, { grid: 0 });
+// 6 มันมองหน้าผม (เงียบ ซูมเข้าหน้า)
+line(6, '#05070F', (S, a, b) => {
+  spot(S); const d = dog(S, [['front', a]], 270, 620, 500, { from: [0, 0] }); d.style.transformOrigin = '50% 18%'; S.on(t => { const p = inOut(prog(t, a, b - a - .25)); d.style.scale = mix(1, 2.7, p); d.style.translate = `0 ${mix(0, 90, p)}px`; });
+  small(S, 'มันมองหน้าผม...', 1330, a, { size: 92 }); cue('riser', b - 1); for (let t = a; t < b - .3; t += .5) cue('tick', t);
+}, { grid: 0, push: 0 });
+// 7 ส่ายหัว
+line(7, BLUE, (S, a, b) => {
+  const P = [['front', a]], n = 7, s0 = w(7, 1), g = .19; for (let i = 0; i < n; i++) P.push(['side', s0 + i * g, i % 2]); P.push(['front', s0 + n * g]);
+  small(S, 'แล้วมันก็...', 190, a, { size: 84 }); big(S, 'ส่ายหัว', 330, s0, { snd: 'boom', w: 780 }); dog(S, P, 190, 560, 640, { from: [0, 0] });
+  for (let i = 0; i < n; i++) { cue('squeak', s0 + i * g); txt(S, 'k', 'ไม่', [40, 770, 20, 800, 60, 750, 30][i], [760, 720, 1010, 980, 1240, 1220, 1420][i], { size: 130, c: YEL, at: s0 + i * g, rot: i % 2 ? 12 : -12, snd: 0, z: 7 }); }
+});
+// 8 ไอ้ทรยศ (หมาใส่แว่นชมพู ไม่สนโลก)
+line(8, RED, (S, a) => {
+  const m = w(8, 1), h = txt(S, 'k', 'ไอ้ทรยศ!', 60, 170, { w: 880, at: a, snd: 'boom', z: 6 }); cue('scratch', a); small(S, 'กูเลี้ยงมึงมานะ!', 520, m, { size: 104, snd: 'slam' });
+  dog(S, [['glasses', a], ['cool', m]], 170, 560, 680, { from: [0, 0] }); S.on(t => { const [x, y] = shake(t, a, 40, .7); S.cam.style.translate = `${x}px ${y}px`; }); cue('ding1', m + .1);
+}, { grid: 0 });
+// 9 ความจริงคือ ผมลืม (โล่ง เงียบ)
+line(9, PAPER, (S, a) => {
+  txt(S, 's', 'ความจริงคือ...', 64, 560, { size: 84, c: INK, at: a, how: 'cut', snd: 0 }); txt(S, 'k', 'ผมลืม', 56, 690, { w: 760, c: BLUE, at: w(9, 1), snd: 'pop' }); const d = dog(S, [['side', a, 1]], 650, 1180, 380, { from: [500, 0] }); bubble(S, 'กูว่าละ', 330, 1230, { at: f(9, 1) + .15, size: 78, snd: 'bark', bg: INK, c: '#fff' }).classList.add('r');
+}, { grid: DARK, push: .06 });
+// 10 แอปจริง
+line(10, BLUE, (S, a, b) => {
+  const tap = w(10, 1.5) - .3, m = tap + .3; small(S, 'ตั้งแต่นั้นผมใช้ SABAii', 170, a, { size: 72 }); txt(S, 'k', 'พิมพ์ประโยคเดียว', 60, 285, { w: 870, at: w(10, 1), end: m, how: 'cut', snd: 0 }); big(S, 'งานไม่หลุดอีกเลย', 285, m, { snd: 'slam' });
+  typing(S, { from: a + .45, tap }); saved(S, { at: m }); const d = dog(S, [['happy', m]], 230, 760, 620, { from: [0, 0] }); S.on(t => show(d, t >= m)); cue('bark', m + .45);
+});
+// 11 ทำเสร็จก่อนนอนด้วย
+line(11, INK, (S, a, b) => {
+  const m = w(11, 1); vid(S, 'lamp', 120, { br: 1.05, zoom: [1.02, 1.14] }); small(S, 'เมื่อคืนผมทำเสร็จก่อนนอน', 190, a, { size: 70 }); big(S, 'วางไว้บนโต๊ะ', 320, m, { snd: 'pop' });
+  const d = dog(S, [['side', a]], -60, 900, 560, { from: [0, 0], z: 6 }); S.on(t => { d.style.filter = 'brightness(.5)'; d.style.translate = `${mix(-620, 0, inOut(prog(t, m, .8)))}px 0`; }); cue('riser', b - 1);
+}, { grid: 0 });
+// 12 หมากินจริง
+const bits = (S, at, n, x, y, r) => { for (let i = 0; i < n; i++) { const w = 60 + C.rnd(i) * 90, e = el('', S.cam); e.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${w * 1.2}px;background:repeating-linear-gradient(#fff 0 20px,#9DB6E8 20px 24px);clip-path:${C.torn(i * 3, 16)};z-index:7`; const A = C.rnd(i + 40) * 6.28, R = r * (.4 + C.rnd(i + 80) * .7); S.on(t => { if (!show(e, t >= at)) return; const p = t - at; e.style.transform = `translate(${Math.cos(A) * R * out(Math.min(1, p / .7))}px,${Math.sin(A) * R * out(Math.min(1, p / .7)) + 260 * p * p}px) rotate(${A * 57 + p * 200 * (i % 2 ? 1 : -1)}deg)`; }); } };
+line(12, INK, (S, a) => {
+  const m = w(12, 1); vid(S, 'paper', 120, { br: .9, zoom: [1.05, 1.2] }); small(S, 'เช้ามา...', 190, a, { size: 104 }); big(S, 'หมากินจริง', 350, m, { c: '#fff', b: RED, snd: 'boom' });
+  const d = dog(S, [['happy', m]], 170, 640, 700, { from: [0, 0] }); S.on(t => { show(d, t >= m); d.style.scale = 1 + .03 * Math.abs(Math.sin(t * 14)); }); cue('crunch', m + .1, m + .85); cue('slam', m); bits(S, m, 16, 470, 960, 620);
+}, { grid: 0 });
+// 13 ครูจะเชื่อไหม
+line(13, YEL, (S, a) => {
+  txt(S, 's', 'แล้วครู...', 64, 170, { size: 84, c: INK, at: a, how: 'cut', snd: 0 }); big(S, 'จะเชื่อผมไหม', 290, w(13, 1), { b: INK, c: '#fff', snd: 'pop' });
+  dog(S, [['trophy', a]], -34, 420, 760, { from: [0, 900], z: 4 }); tag(S, 'แชมป์กินการบ้าน', 380, 1210, w(13, 1.9), RED, -4); cue('trombone', W.end(13)); logo(S, f(13, 1), 430, 1440);
+}, { grid: DARK });
+
+flash(at(1)); flash(at(2)); pixels(at(4), [YEL, INK, BLUE]); flash(at(7)); flash(at(8), '#fff', .2); pixels(at(10), [BLUE, '#fff', YEL], 21); flash(at(12)); flash(w(12, 1), '#fff', .2); flash(at(13));
+window.CUES = CUES;
+[['m-silly', 0, w(3, 1.45)], ['m-drive', at(4), at(5)], ['m-night', at(5), at(6)], ['m-silly', w(7, 1), at(8)], ['m-drive', at(8), at(9)], ['m-lift', at(10), at(11)], ['m-air', at(11), at(12)], ['m-silly', at(13), END]].forEach(([m, a, b]) => CUES.push([a, m, b]));
+window.END = END; window.ready = (async () => { await loadShots(); await C.ready(); })();
+window.seek = async t => { C.seek(t); await C.settle(); };
+</script></body></html>

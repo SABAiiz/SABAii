@@ -1,0 +1,83 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/collage.css">
+<style>
+.bub { position: absolute; font: 900 92px/1.2 Kanit; padding: 22px 48px 26px; border-radius: 70px 70px 70px 16px; white-space: nowrap; box-shadow: 0 20px 44px rgba(5,10,30,.3); }
+.bub.r { border-radius: 70px 70px 16px 70px; }
+.band > span { background: var(--b); padding: .06em .22em 0; } .sv svg { display: block; overflow: visible }
+.pen { position: absolute; transform-origin: 50% 50% }
+</style><body><div id="v"></div>
+<script type="module">
+import * as C from "/engine/collage.js";
+import { guy, small, big, bubble, blur, cue, band, bakeAll, INK, PAPER, BLUE, YEL, RED, DARK } from "/engine/cast.js";
+import { lines, loadShots, typing, saved, logo, box } from "/engine/app.js";
+const { scene, txt, vid, sticker, pixels, flash, el, show, prog, mix, out, inOut, pop, shake, CUES } = C;
+import { VOICE } from './lines.js';
+const K = '#14161C', LAST = 14;
+// บท (ลำดับเดียวกับ voice.txt)
+const W = lines([['สวัสดี ผมชื่อเก่ง วันนี้ ผมมาทวงปากกาจากบาส', .4, 3], ['บาส เอาปากกากูคืนมา', .4, 1.8], ['ปากกาไหนวะ', .7, 1.2], ['ผมก็จำไม่ได้ เหมือนกัน', .6, 1.9], ['เราเลยยืนจ้องหน้ากัน อยู่ยี่สิบนาที', 1, 2.7], ['ดีนะ ที่ผมจดลง SABAii ไว้ ทวงปากกาจากบาส', 1.3, 3.8], ['อ๋อ ด้ามนี้อะนะ', .5, 1.5], ['มันยื่นปากกามา มีชื่อบาส แปะอยู่', .5, 2.5], ['แต่สติกเกอร์ มันลอกๆ', .6, 1.8], ['ผมเลยแกะดู ข้างใต้เขียนว่า เก่ง', .8, 3],
+  ['มันเป็นปากกาผม ตั้งแต่แรก!', .6, 2], ['กู กูไปก่อนนะ', .7, 1.4], ['สามปีที่มันมาทวง มันทวงปากกา ที่มันยืมผมไปเอง', .7, 3.8], ['แต่เดี๋ยวนะ ใต้ชื่อผม มีอีกชั้น', .7, 2.6], ['แพร คือใครวะ', 0, 1.7]], VOICE, { tail: 1.8, rate: .066 });
+const { at, f, w, END } = W, line = (i, bg, build, o) => scene(at(i), i === LAST ? END : at(i + 1), bg, S => build(S, S.a, S.b), o);
+const PEN = `<svg viewBox="0 0 100 620" width="100%" style="display:block;overflow:visible;filter:drop-shadow(0 0 0 #fff)"><path d="M18 70 Q18 14 50 14 Q82 14 82 70 V470 L50 604 L18 470Z" fill="#fff" stroke="#fff" stroke-width="34" stroke-linejoin="round"/><rect x="18" y="70" width="64" height="400" fill="${BLUE}" stroke="${K}" stroke-width="11"/><path d="M18 76 Q18 16 50 16 Q82 16 82 76Z" fill="#0A2E8A" stroke="${K}" stroke-width="11"/><path d="M82 90 h22 v170" fill="none" stroke="${K}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 470 H82 L58 570 H42Z" fill="#F6C7A0" stroke="${K}" stroke-width="11" stroke-linejoin="round"/><path d="M42 570 H58 L50 602Z" fill="${K}" stroke="${K}" stroke-width="6"/><rect x="18" y="300" width="64" height="88" fill="#fff" stroke="${K}" stroke-width="8"/><text x="50" y="358" font-family="Kanit" font-weight="900" font-size="36" text-anchor="middle" fill="${K}">บาส</text></svg>`;
+const pen = (S, x, y, w, t0, { rot = 20, z = 8 } = {}) => { const e = box(S, PEN, `left:${x}px;top:${y}px;width:${w}px;z-index:${z}`, t0); S.on(t => e.style.transform = `rotate(${rot + Math.sin(t * 4) * 4}deg) scale(${pop(prog(t, t0, .4))})`); return e; };
+const table = (S, top, c = '#C98B52') => box(S, '', `left:-60px;top:${top}px;width:1200px;height:900px;background:${c};border-top:14px solid ${K};z-index:7`);
+
+/** ปากกาซูมใกล้: ด้ามนอนเต็มจอ สติกเกอร์ซ้อนกันเป็นชั้น · layers = [[ชื่อ, เวลาเริ่มแกะ, นานแค่ไหน, แกะถึง 0–1], …] ชั้นบนสุดอยู่ท้าย */
+const closeup = (S, layers, y = 760) => {
+  box(S, '', `left:-80px;top:${y}px;width:1240px;height:520px;background:linear-gradient(#4D93FF,${BLUE} 30%,#0849B0 78%,#06357F);border:solid ${K};border-width:18px 0;z-index:3`); box(S, '', `left:-80px;top:${y + 60}px;width:1240px;height:36px;background:rgba(255,255,255,.4);z-index:3`);
+  layers.forEach(([s, t0 = 99, d = 1, to = 1], i) => {
+    const e = box(S, `<i style="position:absolute;inset:0;background:#fff;border-radius:18px"></i><b style="position:absolute;inset:0;font:900 230px/400px Kanit;text-align:center;color:${INK}">${s}</b>`, `left:170px;top:${y + 70}px;width:680px;height:380px;z-index:${4 + i}`), fl = box(S, '', `top:${y + 62}px;height:396px;background:linear-gradient(90deg,#fff,#C9D1DE 60%,#AEB8C8);border-radius:0 60px 60px 0;box-shadow:14px 10px 30px rgba(0,0,0,.4);z-index:${4 + i}`);
+    S.on(t => { const p = to * inOut(prog(t, t0, d)), x = 680 * (1 - p); show(e, p < 1); e.style.clipPath = `inset(-20px ${680 * p}px -20px -20px)`; show(fl, p > .01 && p < 1); fl.style.left = 170 + x - Math.min(230, 680 * p) * .9 + 'px'; fl.style.width = Math.min(230, 680 * p) + 'px'; fl.style.transform = `skewY(${-5 * Math.sin(p * 3.1)}deg)`; });
+    if (t0 < 99) for (let k = 0; k < 4; k++) cue('scratch', t0 + d * k / 4);
+  });
+};
+
+// 0 เก่งมาทวงปากกา (กลับข้างจากตอนที่แล้ว)
+line(0, RED, (S, a) => {
+  const m = w(0, 1.6); txt(S, 's', 'ตอน 4', 770, 150, { size: 60, how: 'cut', snd: 0, at: a - 1 }); small(S, 'สวัสดี ผมชื่อเก่ง', 180, a - 1, { size: 82 }); big(S, 'ผมมาทวงปากกา', 310, a - 1, { snd: 0 }); big(S, 'จากบาส', 500, w(0, 1.75), { w: 560, snd: 'slam', c: '#fff', b: INK });
+  guy(S, 'keng', [['happy'], ['stare', m]], -40, 780, 640, { at: a - 1, tag: 'เก่ง', z: 5 }); guy(S, 'bas', [['smile'], ['sweat', m]], 500, 840, 560, { at: a - 1, tag: 'บาส', flip: true, z: 4 }); cue('boom', a);
+}, { grid: 'rgba(255,255,255,.25)' });
+// 1 เอาปากกากูคืนมา
+line(1, INK, (S, a) => { const m = w(1, 1); blur(S, 'hall', 150, .75); bubble(S, 'บาส!', 60, 190, { at: a, size: 120 }); bubble(S, 'เอาปากกากูคืนมา', 60, 410, { at: m, size: 104, snd: 'boom', bg: YEL }); guy(S, 'keng', [['stare']], -60, 860, 640, { at: a - 1, z: 6 }); guy(S, 'bas', [['smile'], ['shock', m]], 540, 940, 500, { at: a - 1, flip: true }); }, { grid: 0 });
+// 2 ปากกาไหนวะ
+line(2, YEL, (S, a) => { bubble(S, 'ปากกาไหนวะ', 90, 280, { at: a, size: 140, bg: INK, c: '#fff', snd: 'pop' }); guy(S, 'bas', 'blank', 140, 760, 760, { at: a - 1, tag: 'บาส' }); }, { grid: DARK });
+// 3 ผมก็จำไม่ได้เหมือนกัน
+line(3, BLUE, (S, a) => { const m = w(3, 1); small(S, 'ผมก็จำไม่ได้', 200, a, { size: 92 }); big(S, 'เหมือนกัน', 340, m, { snd: 'slam' }); guy(S, 'keng', [['stare'], ['dizzy', m]], 140, 760, 760, { at: a - 1, tag: 'เก่ง' }); cue('trombone', W.end(3) + .02); });
+// 4 จ้องหน้ากัน 20 นาที
+line(4, PAPER, (S, a, b) => {
+  const m = w(4, 1); small(S, 'เราเลยยืนจ้องหน้ากัน', 180, a, { size: 78 }); const n = txt(S, 'n', '00:00', 60, 330, { size: 280, c: INK, at: a, how: 'cut', snd: 0 }); S.on(t => { const k = Math.round(20 * inOut(prog(t, a + .3, W.end(4) - a - .3))); n.firstChild.textContent = String(k).padStart(2, '0') + ':00'; }); for (let t = a + .4; t < W.end(4); t += .16) cue('tick', t); big(S, '20 นาที', 680, m + .4, { b: RED, c: '#fff', snd: 'hit', w: 620 });
+  guy(S, 'keng', 'stare', -30, 900, 600, { at: a - 1, z: 5 }); guy(S, 'bas', 'stare', 480, 940, 560, { at: a - 1, flip: true }); cue('cricket', W.end(4) + .1, W.end(4) + .55);
+}, { grid: DARK, push: .1 });
+// 5 แอป (ย้อนไปเมื่อวาน)
+line(5, BLUE, (S, a) => { const tap = W.end(5) - .05, m = tap + .3; small(S, 'ดีนะ ที่ผมจดลง SABAii ไว้', 170, a, { size: 66 }); big(S, 'ทวงปากกาจากบาส', 285, w(5, 1), { snd: 'pop' }); typing(S, { from: a + .4, tap }); saved(S, { at: m }); guy(S, 'keng', 'happy', 190, 880, 640, { at: m, z: 4 }); });
+// 6 อ๋อ ด้ามนี้อะนะ
+line(6, YEL, (S, a) => { const m = w(6, 1); bubble(S, 'อ๋อ...', 60, 200, { at: a, size: 124, bg: INK, c: '#fff', snd: 'pop' }); bubble(S, 'ด้ามนี้อะนะ', 200, 430, { at: m, size: 128, snd: 'pop' }); guy(S, 'bas', [['blank'], ['happy', m]], 80, 800, 760, { at: a - 1 }); pen(S, 800, 800, 100, m, { rot: 16 }); cue('ding1', m + .1); }, { grid: DARK });
+// 7 มีชื่อบาสแปะอยู่
+line(7, '#1C2547', (S, a) => { const m = w(7, 1); small(S, 'มันยื่นปากกามา', 190, a, { size: 88 }); big(S, 'มีชื่อบาสแปะอยู่', 330, m, { snd: 'slam' }); closeup(S, [['บาส']]); }, { grid: 0, push: .1 });
+// 8 มันลอก ๆ
+line(8, '#1C2547', (S, a) => { const m = w(8, 1); small(S, 'แต่สติกเกอร์...', 190, a, { size: 88 }); big(S, 'มันลอกๆ', 330, m, { snd: 'pop', c: '#fff', b: RED }); closeup(S, [['เก่ง'], ['บาส', m, .5, .14]]); guy(S, 'keng', 'lie', 240, 1240, 520, { at: a - 1, z: 9 }); }, { grid: 0, push: .2 });
+// 9 แกะดู ข้างใต้เขียนว่าเก่ง
+const under = w(9, 2);
+line(9, '#1C2547', (S, a) => { small(S, 'ผมเลยแกะดู', 190, a, { size: 88 }); small(S, 'ข้างใต้เขียนว่า...', 330, w(9, 1), { size: 88 }); closeup(S, [['เก่ง'], ['บาส', a + .2, under - a - .15]]); txt(S, 'k', 'เก่ง!?', 60, 470, { size: 230, c: YEL, at: under, snd: 'boom', z: 9, rot: -3 }); cue('riser', under - 1); }, { grid: 0, push: .12 });
+// 10 ปากกาผมตั้งแต่แรก!
+line(10, RED, (S, a) => { const m = w(10, 1); small(S, 'มันเป็นปากกาผม', 190, a, { size: 92 }); big(S, 'ตั้งแต่แรก!!', 330, m, { snd: 'slam' }); guy(S, 'keng', 'shock', 140, 740, 760, { at: a - 1 }); S.on(t => { const [x, y] = shake(t, m, 38, .8); S.cam.style.translate = `${x}px ${y}px`; }); }, { grid: 0 });
+// 11 กูไปก่อนนะ
+line(11, YEL, (S, a, b) => { const m = w(11, 1), r = W.end(11) - .1; bubble(S, 'กู...', 60, 220, { at: a, size: 124, bg: INK, c: '#fff', snd: 'pop' }); bubble(S, 'กูไปก่อนนะ', 160, 450, { at: m, size: 132, snd: 'pop' }); const g = guy(S, 'bas', 'sweat', 140, 800, 760, { at: a - 1, tag: 'บาส' }); S.on(t => { const p = prog(t, r, .45); g.style.translate = `${Math.sin(t * 45) * 5 + 1300 * p * p}px 0`; }); cue('whoosh', r); for (let i = 0; i < 6; i++) cue('step', r + i * .09); }, { grid: DARK });
+// 12 สรุปสามปี (แผนผัง)
+line(12, PAPER, (S, a) => {
+  const c1 = w(12, 1), c2 = w(12, 2); small(S, 'สามปีที่มันมาทวง', 180, a, { size: 84 }); small(S, 'มันทวงปากกา...', 310, c1, { size: 84 }); big(S, 'ที่มันยืมผมไปเอง', 440, c2, { c: '#fff', b: RED, snd: 'boom' });
+  guy(S, 'keng', [['blank'], ['dizzy', c2]], -50, 920, 560, { at: a - 1, z: 5 }); guy(S, 'bas', [['stare'], ['lie', c2]], 520, 940, 540, { at: a - 1, flip: true });
+  const arrow = (s, y, c, t0, back) => { const e = box(S, `<svg viewBox="0 0 520 150" width="520" style="overflow:visible"><g ${back ? 'transform="translate(520 0) scale(-1 1)"' : ''}><path d="M10 100H470" stroke="${c}" stroke-width="20" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/><path d="M440 62l44 38l-44 38" fill="none" stroke="${c}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></g><text x="260" y="62" font-family="Kanit" font-weight="900" font-size="64" text-anchor="middle" fill="${c}">${s}</text></svg>`, `left:250px;top:${y}px;width:520px;z-index:8`, t0), p = e.querySelector('path'); S.on(t => { const k = out(prog(t, t0, .35)); p.style.strokeDashoffset = back ? 1 - k : 1 - k; e.style.opacity = Math.min(1, k * 3); }); cue('whoosh', t0); };
+  arrow('ทวง!', 620, RED, a + .2, true); arrow('ยืม (3 ปีก่อน)', 760, BLUE, c2 + .1, false);
+}, { grid: DARK });
+// 13 มีอีกชั้น
+line(13, '#1C2547', (S, a) => { const m = w(13, 1), n = w(13, 2); small(S, 'แต่เดี๋ยวนะ...', 190, a, { size: 88 }); big(S, 'มีอีกชั้น', 330, n, { snd: 'slam', w: 760 }); closeup(S, [['แพร'], ['เก่ง', m, .6, .16]]); guy(S, 'keng', [['stare'], ['shock', n]], 240, 1240, 520, { at: a - 1, z: 9 }); cue('riser', n - .9); }, { grid: 0, push: .16 });
+// 14 แพร คือใครวะ (จบค้าง)
+line(14, INK, (S, a) => {
+  const m = w(14, 1); closeup(S, [['แพร'], ['เก่ง', a - .35, .5]], 330); big(S, 'คือใครวะ', 960, m, { snd: 'boom', z: 9 }); guy(S, 'keng', [['stare'], ['dizzy', m]], -40, 1190, 560, { at: a - 1, z: 8 }); guy(S, 'x', 'dark:stare', 560, 1190, 520, { at: m + .35, z: 7, flip: true }); cue('bell', m + .35); logo(S, END - 1.1, 270, 190);
+}, { grid: 0, push: .06 });
+
+flash(at(1)); flash(at(2)); flash(at(3)); pixels(at(5), [BLUE, '#fff', YEL], 21); flash(at(6)); flash(at(7)); flash(under, '#fff', .2); flash(at(10), '#fff', .2); flash(at(11)); flash(at(12)); flash(at(14), '#fff', .2);
+window.CUES = CUES;
+[['m-silly', 0, at(2)], ['m-silly', at(3), at(4)], ['m-lift', at(5), at(7)], ['m-night', at(7), under - .1], ['m-silly', at(11), w(12, 2)], ['m-night', at(13), w(14, 1)]].forEach(([m, a, b]) => CUES.push([a, m, b]));
+window.END = END; window.ready = (async () => { await bakeAll(); await loadShots(); await C.ready(); })();
+window.seek = async t => { C.seek(t); await C.settle(); };
+</script></body></html>

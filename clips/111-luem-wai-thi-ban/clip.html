@@ -1,0 +1,47 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/props.css"><body><div id="v"></div>
+<script type="module">
+import { VOICE } from "./lines.js";
+import { lines, typing, saved, logo, box, liner, tag, stamp, phone, buddy, notebook, NOTE, quake, finish, scene, txt, vid, pixels, flash, el, show, prog, mix, out, inOut, pop, rnd, small, big, bubble, cue, INK, PAPER, BLUE, YEL, RED, DARK, GRID } from "/engine/clip.js";
+const W = lines([], VOICE, { tail: 1.9 }); W.LAST = 12; const { at, w, END } = W, line = liner(W);
+const hw = (S, x, y, wd, o = {}) => buddy(S, notebook(), x, y, wd, { face: NOTE, mood: 'chill', ...o });
+const lying = { rot: -78, arms: 'sleep', from: [0, 0] };
+/** จอแบ่งครึ่ง: บน = หนู · ล่าง = การบ้าน (โผล่ที่ m) */
+const split = (S, top, bot, m, time, a) => {
+  const h = 830, one = (name, o, y, t0) => { const f = box(S, '', `left:0;top:${y}px;width:1080px;height:${h}px;overflow:hidden;z-index:2`, t0), v = vid(S, name, 150, { at: t0, zoom: [1.04, 1.16], ...o }); f.append(v); v.style.top = -(1920 - h) / 2 + (o.dy || 0) + 'px'; v.style.bottom = 'auto'; v.style.height = '1920px'; if (y) S.on(t => f.style.transform = `translateY(${1100 * (1 - out(prog(t, m, .25)))}px)`); return f; };
+  one(...top, 0, a - 1); one(...bot, h, m); box(S, '', `left:0;top:${h - 9}px;width:1080px;height:18px;background:#fff;z-index:6`); tag(S, time, 330, h - 62, a, YEL, -3, 84); cue('whoosh', m); };
+
+// 0 ลืมไว้ที่บ้าน (เฟรมแรก: การบ้านนอนเอกเขนก)
+line(0, INK, (S, a) => { vid(S, 'living', 150, { zoom: [1.02, 1.14], br: .92 }); big(S, 'การบ้านหนู', 170, a - 1, { snd: 0, w: 700 }); hw(S, 250, 720, 520, { at: a - 1, from: [0, 0], arms: 'sleep' }); big(S, 'ลืมไว้ที่บ้านค่ะ', 1290, w(0, 1), { b: RED, c: '#fff', snd: 'slam' }); cue('pop', a); });
+// 1 ใคร ๆ ก็พูดแบบนี้
+line(1, INK, (S, a) => { vid(S, 'room', 150, { br: .6, zoom: [1.05, 1.2] }); tag(S, 'ครู', 80, 420, a, BLUE); bubble(S, 'ใครๆ ก็พูด', 60, 560, { at: w(1, 1), size: 148, snd: 'pop' }); bubble(S, 'แบบนี้', 330, 800, { at: w(1, 1.5), size: 148, snd: 'pop' }); });
+// 2 แต่ของหนู อยู่บ้านจริง ๆ
+line(2, YEL, (S, a) => { const m = w(2, 1); txt(S, 's', 'แต่ของหนู...', 64, 190, { size: 88, c: INK, at: a, how: 'cut', snd: 0 }); big(S, 'อยู่บ้านจริงๆ', 310, m, { b: INK, c: '#fff', snd: 'slam' }); hw(S, 230, 610, 580, { arms: [['down'], ['hips', m]] }); cue('ding1', m + .1); }, { grid: DARK });
+// 3 ชวนมาแล้ว มันบอกไม่ไป
+line(3, INK, (S, a) => { const m = w(3, 1); vid(S, 'sunrise', 150, { zoom: [1.05, 1.2] }); small(S, 'เมื่อเช้าหนูชวนมันแล้วนะ', 190, a, { size: 72 }); bubble(S, 'ไปโรงเรียนกัน', 60, 330, { at: a + .35, size: 96 });
+  hw(S, 330, 760, 520, { mood: [['blank'], ['angry', m]], arms: [['down'], ['hips', m]], move: t => [0, 0, t > m ? Math.sin((t - m) * 16) * 9 * (1 - prog(t, m, 1)) : 0] }); const b = bubble(S, 'ไม่ไป!', 420, 520, { at: m, size: 170, bg: RED, c: '#fff', snd: 'boom', rot: 4 }); quake(S, m); });
+// 4 แปดโมง
+line(4, INK, (S, a) => { const m = w(4, 1); split(S, ['uni', { dy: 60 }], ['tvroom', { rate: .8 }], m, '08:00 น.', a); small(S, 'หนูเข้าแถวตากแดด', 190, a, { size: 72 }); small(S, 'มันนอนดูทีวี', 1450, m, { size: 84, b: BLUE }); hw(S, 60, 1010, 330, { at: m, from: [-400, 0], z: 7, arms: 'sleep', legs: false }); });
+// 5 เที่ยง
+line(5, INK, (S, a) => { const m = w(5, 1); split(S, ['market', {}], ['pizza', {}], m, '12:00 น.', a); small(S, 'หนูต่อคิวซื้อข้าว', 190, a, { size: 72 }); small(S, 'มันสั่งพิซซ่า', 1450, m, { size: 84, b: BLUE }); hw(S, 640, 1010, 330, { at: m, from: [400, 0], z: 7, mood: 'happy', arms: 'up', legs: false }); });
+// 6 บ่ายสอง
+line(6, INK, (S, a) => { const m = w(6, 1); split(S, ['board', {}], ['pool', {}], m, '14:00 น.', a); small(S, 'หนูเรียนเลข', 190, a, { size: 84 }); small(S, 'มันลงสระ', 1450, m, { size: 84, b: BLUE }); hw(S, 370, 940, 330, { at: m, from: [0, 500], z: 7, arms: 'sleep', legs: false, move: t => [Math.sin(t * 1.7) * 30, Math.sin(t * 3) * 14, Math.sin(t * 2) * 6] });
+  const r = box(S, `<svg width="520" height="170" style="overflow:visible"><ellipse cx="260" cy="80" rx="240" ry="62" fill="none" stroke="#fff" stroke-width="74"/><ellipse cx="260" cy="80" rx="240" ry="62" fill="none" stroke="#FF5C8A" stroke-width="54" stroke-dasharray="90 60"/></svg>`, 'left:275px;top:1230px;z-index:8;clip-path:inset(75px -60px -60px -60px)', m); S.on(t => { r.style.transform = `translate(${Math.sin(t * 1.7) * 30}px,${Math.sin(t * 3) * 14 + 700 * (1 - out(prog(t, m, .3)))}px)`; }); cue('win', m + .2); });
+// 7 แม่ส่งรูปมา
+line(7, BLUE, (S, a) => { const m = w(7, 1); small(S, 'แม่ส่งรูปมา...', 170, a, { size: 84 });
+  const p = phone(S, 190, 330, 620, `<div style="position:absolute;inset:0;background:#DCE6F8"></div><div style="position:absolute;left:0;right:0;top:0;height:120px;background:#0A1128;color:#fff;font:700 54px/120px Anuphan;padding-left:60px">แม่</div><div class="pic" style="position:absolute;left:40px;top:160px;width:440px;height:560px;border-radius:30px;overflow:hidden;background:url(/build/v/living/060.jpg) 50% 60%/160%"></div>`, a, { rot: -2 });
+  hw(S, 285, 580, 330, { at: a + .15, from: [0, 0], z: 8, arms: 'wave' }); cue('msg', a + .2); bubble(S, 'ลูกคนนี้น่ารักดี', 90, 1185, { at: m, size: 104, z: 11 }); }, { grid: GRID });
+// 8 ทนไม่ไหว
+line(8, RED, (S, a) => { const m = w(8, 1); txt(S, 'k', 'หนูทนไม่ไหวแล้ว', 60, 180, { w: 880, at: a, snd: 'boom' }); quake(S, a, 40, .6); big(S, 'พรุ่งนี้มันต้องมา', 330, m, { snd: 'slam' }); hw(S, 240, 640, 560, { from: [0, 0], mood: 'shock', arms: 'up', move: t => [Math.sin(t * 40) * 5, 0] }); });
+// 9 แอปจริง
+line(9, BLUE, (S, a) => { const tap = W.end(9) + .1, m = tap + .3; small(S, 'เลยจดลง SABAii ประโยคเดียว', 170, a, { size: 64 }); big(S, 'ส่งการบ้าน พรุ่งนี้', 285, w(9, 1), { snd: 'pop' }); typing(S, { from: a + .4, tap }); saved(S, { at: m }); hw(S, 290, 790, 460, { at: m, mood: 'shock', arms: 'up' }); }, { grid: GRID });
+// 10 ถึงมือครูแล้ว
+line(10, INK, (S, a) => { const m = w(10, 1); vid(S, 'desks', 150, { zoom: [1.05, 1.2] }); small(S, 'วันนี้...', 190, a, { size: 84 }); big(S, 'ถึงมือครูแล้วค่ะ', 310, m, { snd: 'win' }); hw(S, 240, 700, 560, { mood: 'happy', arms: 'up', from: [900, 0] }); stamp(S, 'ส่งแล้ว', 480, 1230, m + .35, { size: 130, rot: 8, c: '#0A8F3C' }); });
+// 11 แล้วเจ้าของล่ะ
+line(11, INK, (S, a) => { const m = w(11, 1); vid(S, 'room', 150, { br: .45, zoom: [1.3, 1.5] }); small(S, 'ครูถามว่า...', 190, a, { size: 84 }); bubble(S, 'แล้วเจ้าของล่ะ?', 60, 400, { at: m, size: 132, snd: 'pop' }); hw(S, 300, 760, 480, { from: [0, 0], mood: [['happy'], ['blank', m]] }); cue('cricket', W.end(11) + .05); cue('riser', at(12) - 1); });
+// 12 หนูเหรอคะ ลืมไว้ที่บ้าน
+line(12, INK, (S, a) => { const m = w(12, 1); vid(S, 'bed', 150, { br: 1.7, zoom: [1.25, 1.45], filter: 'saturate(1.2)' }); small(S, 'อ๋อ หนูเหรอคะ', 190, a, { size: 88 }); big(S, 'ลืมไว้ที่บ้านค่ะ', 320, m, { c: '#fff', b: RED, snd: 'boom' }); tag(S, 'หนู', 190, 830, m + .15, BLUE, -6, 92);
+  [0, 1, 2].forEach(i => { const z = txt(S, 'k', 'z', 560 + i * 95, 820 - i * 95, { size: 110 + i * 46, c: '#fff', at: m + .3 + i * .2, snd: 0 }); }); cue('snore', m + .9); cue('trombone', W.end(12) + .15); logo(S, END - 1.5, 270, 1420); }, { push: .08 });
+
+flash(at(1)); pixels(at(2), [YEL, INK, BLUE]); flash(at(3)); flash(at(4)); flash(at(5)); flash(at(6)); flash(at(7)); flash(at(8), '#fff', .2); pixels(at(9), [BLUE, '#fff', YEL], 21); flash(at(10)); flash(at(11)); flash(at(12), '#fff', .2);
+finish(W, [['m-silly', 0, w(3, 1)], ['m-class', at(4), w(4, 1)], ['m-lift', w(4, 1), at(5)], ['m-class', at(5), w(5, 1)], ['m-lift', w(5, 1), at(6)], ['m-class', at(6), w(6, 1)], ['m-lift', w(6, 1), at(8)], ['m-drive', at(8), at(9)], ['m-lift', at(9), at(11)], ['m-silly', w(12, 1) + .3, END]]);
+</script></body></html>
