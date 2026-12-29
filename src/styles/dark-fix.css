@@ -42,7 +42,7 @@ body:is(.nt-photo, .nt-night) .fstep { background: rgba(255,255,255,.1); box-sha
 [data-wall="grid"], #chat[data-wall="grid"] { background: linear-gradient(rgba(132,180,254,.11) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(132,180,254,.11) 1px, transparent 1px) 0 0 / 22px 22px, #0A0E18; }
 [data-wall="rule"], #chat[data-wall="rule"] { background: repeating-linear-gradient(transparent 0 29px, rgba(132,180,254,.14) 29px 30px), #0A0E18; }
 [data-wall="photo"], #chat[data-wall="photo"] { background: linear-gradient(rgba(8,10,16,.34), rgba(8,10,16,.34)), var(--wall) center / cover, #16213D; }
-.ch-sw i { background: #23272F; } .ch-sw i.me { background: #0A6CF1; }
+.ch-sw i { background: #23272F; } .ch-sw i.me { background: var(--cme-b); }
 /* dk-39 */
 /* 0.68.1 หัวตั้งค่าห้อง = พื้นเดียวกับหน้า ทุกธีมห้อง (เดิมเป็นเทาก้อนใหญ่) */
 /* ปกห้องที่ไม่มีรูป: สีพื้นหน้า ไม่มีรอยตัดกับแถบเมนู · เตี้ยลงเพราะไม่มีอะไรให้โชว์ */

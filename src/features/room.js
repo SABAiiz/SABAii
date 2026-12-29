@@ -9,7 +9,7 @@ import { h, ic, icon, put, patch, toast, openModal, closeModal, confirmBox, subj
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 // 0.66 ไม่มีอ่านด้วยกัน (ห้องนั่งด้วยกัน) แล้ว — เจ้าของ: "ลบหน้านั่งด้วยกันออก" · features/study.js ไม่ได้ต่อเข้าห้องแล้ว (เก็บไฟล์ไว้)
-import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, cardTalk, redrawChat, chatOpen, closeChat } from './chat.js';
+import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, cardTalk, redrawChat, chatOpen, dropChat } from './chat.js';
 import { pickImage, prepareImage, squareImage } from './images.js';
 import { dateField, timeField } from './pickers.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
@@ -366,7 +366,7 @@ function noteLost(had, mine) {
   for (const r of had || []) {
     if (inNow(r.id) || r.id === rm.quit) continue;
     rm.lost.push({ id: r.id, name: r.name });
-    if (r.id === rm.cur && onRoom()) { if (chatOpen()) closeChat(); closeModal(); exitSettings(); } // แชท/กล่อง/ตั้งค่าของห้องที่ไม่ได้อยู่แล้ว
+    if (r.id === rm.cur && onRoom()) { if (chatOpen()) dropChat(); closeModal(); exitSettings(); } // แชท/กล่อง/ตั้งค่าของห้องที่ไม่ได้อยู่แล้ว
   }
 }
 /** บอกตอนเปิดหน้าห้องเท่านั้น (อยู่หน้าอื่น = รอไว้) */
@@ -414,6 +414,8 @@ async function load(force = false, quiet = false) { // quiet = โหลดเ�
     warmOthers();
     if (rm.view) attachChat({ cloud: () => app.cloud, live: getLive, view: () => rm.view, face, myRole, roles: ROLES, dueText, cardIcon: c => c.photo ? photoInto(h('span.rm-th.ch-cic'), c.photo) : h('span.si-box.ch-cic', { html: subjIcon(subjectFor(c.subject) || { name: c.subject || '' }) }),
       since, gcFace: c => c.gc_auto ? gcFace() : null, cardFiles: c => fileCards(gcTask(c)), subject: c => c.subject ? subjName(c, subjectFor(c.subject)) : '',
+      cardPic: (c, ready) => { const k = c.photo + '#s'; if (!c.photo) return ''; if (photos.get(k) === undefined) warmPhoto(c.photo, false).then(ok => ok && ready()); return photos.get(k) || photos.get(c.photo) || ''; }, // 0.99.101 รูปย่อของงานที่ขึ้นในแชท
+      ownLogo: () => { const l = lookOf(rm.view.room); return !!(l.logo || l.emoji); },
       cardPhoto: c => postImg(c), // 0.67.2 รูปเต็มไม่ครอปบนหน้าโพสต์ (แตะ = ดูเต็มจอ ซูมได้)
       postActs: (c, n) => postActs(c, n), doneFaces: c => (c.done_by || []).map(memberById).filter(Boolean), more: c => cardSheet(c),
       logo: tag => roomLogo(rm.view.room, themePhoto, tag), // 0.53.14 รูปห้องบนหัวแชท + หน้าแนะนำตอนยังไม่มีใครคุย
