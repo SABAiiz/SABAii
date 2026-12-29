@@ -1752,7 +1752,7 @@ function listenLoop() {
     },
   });
 }
-function pauseClass() { const cl = ed.cl; if (!cl) return; if (cl.on) { cl.on = false; cl.text = classText(); const r = cl.rec; cl.rec = null; r?.stop(); paintClass(); } else startClass(); }
+function pauseClass() { const cl = ed.cl; if (!cl) return; if (cl.on) { cl.on = false; cl.text = classText(); const r = cl.rec; if (r?.engine !== 'rec') cl.rec = null; r?.stop(); paintClass(); } else startClass(); }
 function stopClass(silent = false) {
   const cl = ed.cl; if (!cl) return;
   cl.on = false; clearInterval(cl.tick); try { cl.rec?.abort(); } catch {}

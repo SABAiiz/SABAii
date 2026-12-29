@@ -4,7 +4,7 @@
 //                    แยกงานด้วย tasksFromSpeech · ทุกงานเก็บประโยคที่ครูพูดจริงเป็นโน้ต
 // 0.65 เข้าระบบ + ออนไลน์ = AI จัดงานจากที่พูดให้เงียบ ๆ (วิชา วันส่ง รายละเอียด) · ฉันพูดเอง: หยุดพูดแป๊บ · ครูพูด: ตอนหยุดฟัง/กดบันทึก (ไม่ถามทุกประโยค เปลืองโควตา)
 //   AI ล้ม/ออฟไลน์ = ตัวแกะในเครื่องแบบเดิม
-// ไม่เก็บไฟล์เสียง — Web Speech ของเบราว์เซอร์ถอดเสียงให้ (บน Chrome ส่งเสียงไปถอดที่เซิร์ฟเวอร์ของผู้ผลิตเบราว์เซอร์)
+// ไม่เก็บไฟล์เสียง · ใครถอดเสียงให้ ดูหัวไฟล์ voice.js · 0.99.102 iPhone: แอปฟังเอง แท่งเสียงขยับตามเสียงจริง
 import { tr, trc, LOCALE } from '../i18n.js';
 import { h, ic, toast, openModal, closeModal, busy, badge, nameOf, floatLabel } from '../ui/kit.js';
 import { settleDrafts } from '../domain/parse.js';
@@ -34,7 +34,7 @@ export async function listenTask({ room = null } = {}) {
   let classSubj = null;     // ครูพูด: วิชาของคาบนี้ ใช้กับทุกงาน
   const off = new Set();    // ครูพูด: งานที่ติ๊กออก (จำด้วยประโยคดิบ)
   // prefix = ข้อความในช่องก่อนเสียงที่กำลังฟัง · heard = เสียงทั้งหมดของรอบนี้ · shown = ที่ขึ้นในช่องแล้ว · skip = ที่อยู่ใน prefix แล้ว (ผู้ใช้แก้ไปแล้ว)
-  let rec = null, listening = false, userStop = false, prefix = '', heard = '', shown = '', skip = '', composing = false, sending = false, pending = null, startedAt = 0, tick = null, saving = false, failed = speechEngine() ? '' : 'unsupported', live = '';
+  let rec = null, listening = false, userStop = false, prefix = '', heard = '', shown = '', skip = '', composing = false, sending = false, pending = null, startedAt = 0, tick = null, saving = false, failed = speechEngine() ? '' : 'unsupported', live = '', ending = null;
 
   const ai = aiAuto({ onResult: () => { if (preview.isConnected && !saving) quiet.paint(); } });
   const said = () => ({ text: ta.value });
@@ -53,14 +53,14 @@ export async function listenTask({ room = null } = {}) {
   /** 0.93 บอกให้รู้ว่าไมค์ทำอะไรอยู่จริง: กำลังเปิด · พูดได้เลย · ได้ยินแล้ว (แท่งเสียงขยับ) · ยังไม่ได้ยิน · เน็ตสะดุด */
   function paintStatus() {
     const teacher = mode === 'teacher', dead = !listening && cantListen(failed);
-    const word = !listening ? (failed ? whyText(failed) : tr`หยุดฟังแล้ว`)
-      : live === 'opening' ? tr`กำลังเปิดไมค์…` : live === 'retry' ? tr`เน็ตสะดุด กำลังลองใหม่…`
+    const word = ending ? tr`กำลังถอดเสียง…` : !listening ? (failed ? whyText(failed) : tr`หยุดฟังแล้ว`)
+      : live === 'opening' ? tr`กำลังเปิดไมค์…` : live === 'retry' ? tr`เน็ตสะดุด กำลังลองใหม่…` : live === 'reading' ? tr`กำลังถอดเสียง…`
       : heard || live === 'hearing' ? tr`กำลังฟัง` : live === 'quiet' ? tr`ยังไม่ได้ยินเสียง${teacher ? tr`ครู` : ''}` : teacher ? tr`รอครูพูด` : tr`พูดได้เลย`;
     if (status.textContent !== word) status.textContent = word;
-    sub.textContent = listening ? (live === 'opening' ? tr`ถ้าเครื่องถาม กดอนุญาต` : live === 'quiet' && !heard ? tr`ขยับไมค์ให้ใกล้เสียงขึ้นอีกนิด` : mmss(Date.now() - startedAt))
+    sub.textContent = ending ? tr`อีกแป๊บเดียว` : listening ? (live === 'opening' ? tr`ถ้าเครื่องถาม กดอนุญาต` : live === 'quiet' && !heard ? tr`ขยับไมค์ให้ใกล้เสียงขึ้นอีกนิด` : mmss(Date.now() - startedAt))
       : dead ? tr`แตะช่องด้านล่างก่อน แป้นพิมพ์จะขึ้นมา` : tr`แตะไมค์เพื่อ${failed ? tr`ลองใหม่` : tr`ฟังต่อ`} หรือพิมพ์เองก็ได้`;
-    status.classList.toggle('bad', !listening && !!failed); waves.hidden = !listening; waves.classList.toggle('on', listening && live === 'hearing');
-    toggleBtn.hidden = dead; toggleBtn.classList.toggle('on', listening);
+    status.classList.toggle('bad', !listening && !!failed); waves.hidden = !listening; waves.classList.toggle('on', listening && live === 'hearing' && rec?.engine !== 'rec');
+    toggleBtn.hidden = dead; toggleBtn.disabled = !!ending; toggleBtn.classList.toggle('on', listening);
     const label = listening ? tr`หยุดฟัง` : trc('btn', 'ฟังต่อ'); if (toggleBtn.ariaLabel !== label) { toggleBtn.ariaLabel = label; toggleBtn.innerHTML = ic(listening ? 'pause' : 'mic'); }
   }
   function paint() {
@@ -110,9 +110,11 @@ export async function listenTask({ room = null } = {}) {
       // ตัวฟังเก่าที่หยุดไปแล้ว (หยุด → ฟังต่อเร็ว ๆ) ส่ง onEnd มาทีหลังได้ → ไม่สนตัวเก่า ไม่งั้นทิ้งตัวใหม่ทั้งที่ไมค์ยังเปิด
       onText: t => { if (rec !== r || pending) return; heard = t; hear(); if (mode === 'self') ai.sched(said(), 1300); },
       onState: s => { if (rec && rec !== r) return; live = s; paintStatus(); },
+      onLevel: v => { waves.classList.add('real'); waves.style.setProperty('--lv', v.toFixed(2)); },
       onEnd: (t, err) => {
         if (rec !== r) return;
         composing = false; if (t) heard = t; hear(); rec = null;
+        if (ending) { ending = null; if (!saving) { failed = err && !ta.value.trim() ? err : ''; paintStatus(); ai.sched(said(), 0); } return; }
         if (userStop || saving) return;
         listening = false; clearInterval(tick);
         failed = err && !(err === 'no-speech' && ta.value.trim()) ? err : ''; if (failed && !ta.value.trim()) setTimeout(() => ta.focus(), 50);
@@ -120,19 +122,26 @@ export async function listenTask({ room = null } = {}) {
       },
     });
     rec = r;
+    waves.classList.toggle('real', r.engine === 'rec');
     paintStatus();
   }
-  function stop() { userStop = true; listening = false; clearInterval(tick); rec?.stop(); paintStatus(); if (!saving) ai.sched(said(), 0); }
+  /** หยุด · ฟังเอง = ท่อนท้ายยังถอดอยู่ รอแป๊บ (คืน promise ให้ตอนบันทึกรอ) */
+  function stop() {
+    userStop = true; listening = false; clearInterval(tick);
+    if (rec?.engine === 'rec') ending ||= rec.done;
+    const p = ending; rec?.stop(); paintStatus(); if (!saving && !p) ai.sched(said(), 0); return p;
+  }
 
   async function save() {
     if (saving) return;
     composing = false; hear(); await preview.querySelector('.qnew')?.commit(); quiet.flush();
-    saving = true; saveBtn.disabled = true; stop();
+    saving = true; saveBtn.disabled = true;
+    const tail = stop(); if (tail) { saveBtn.textContent = tr`กำลังถอดเสียง…`; await Promise.race([tail, new Promise(r => setTimeout(r, 9500))]); hear(); }
     await ai.flush(said(), mode === 'teacher' ? 4000 : 2500); // AI ยังคิดอยู่ = รอแป๊บ (ไม่ทัน = ใช้ตัวแกะในเครื่อง)
     const list = chosen(current());
     const items = pending || list.map((d, i) => ({ title: d.title, subject_id: d.subject_id || null, type: d.type || 'homework', description: d.description || null,
       due_date: sane(d.due_date), due_time: d.due_time || null, source: mode === 'teacher' ? 'teacher' : 'voice', draft_key: `${key}-${i}` }));
-    if (!items.length) { saving = false; saveBtn.disabled = false; return; }
+    if (!items.length) { saving = false; paint(); return paintStatus(); }
     const roomId = tg.room();
     try {
       if (!tg.mine()) { // 0.91 ไม่มีสำเนาในงานฉัน → กล่องปิดเมื่อส่งครบแล้วเท่านั้น

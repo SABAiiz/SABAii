@@ -3153,7 +3153,6 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .gc-src-h:active { background: #292D32; }
 .gc-scope { background: #2F3338; color: #BFC1C3; }
 .gc-scope.room { background: #2F3338; color: #A3C6FD; }
-.sy-in.sy-gc { background: #0F9D58; color: #fff; }
 .chx-post .br-files h2, .rm-sheet .br-files h2 { color: var(--text-2-f); }
 .rm-gcl-foot p { color: var(--text-2-f); }
 .rm-gcl-foot a { color: inherit; text-decoration: underline; }
@@ -3224,6 +3223,9 @@ body.note-mode.nt-clean.nv-a.nv-lite.focus-on :is(#note-back, #note-lib, #note-s
 .sy-r > .sy-in, .sy-r > .rm-face { border: 3px solid #2D3136; background: #1C1F24 center / cover no-repeat; background-clip: padding-box; color: var(--ink-f); }
 .sy-inv .sy-r { background: none; box-shadow: none; border: 2px dashed #B3A9D9; }
 .sy-inv .sy-in { border: 0; color: #AAA7FE; background: #1C1F24; }
+.sy-link .sy-r { box-shadow: none; }
+.sy-link .sy-r > .sy-in { border: 0; }
+.sy-plus { border: 2.5px solid #2D3136; background: #0C8849; color: #fff; }
 .rm2-acts .rm-q.rm-add { background: #404349; }
 .rp { background: #1C1F24; box-shadow: 0 1px 0 rgba(235,236,238,0.067), 0 10px 22px -20px rgba(0,0,0,0.36); }
 .rp-av { background: color-mix(in srgb, var(--c) 14%, #1C1F24); color: color-mix(in oklab, var(--c) 58%, #FFFFFF); }
@@ -3865,6 +3867,7 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 .gc-slip { background: #3B3E44; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 10px 22px -12px rgba(0,0,0,.7); } .gc-ck { border-color: #737476; }
 .gc-slip.ghost .badge, .gc-slip.ghost b, .gc-slip.ghost small { background: #32363B; }
 .gc-pill { background: #365E48; color: #C4F0D6; }
+.sy-plus { border-color: #16191E; }
 #page:has(> .gc-page) { --veil: #0F9D58; } .gc-now { background: rgba(0,0,0,.18); } .gc-badge.n { background: #D93A30; color: #fff; }
 .gc-in { background: #3B3E44; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 12px 24px -14px rgba(0,0,0,.7); } .gc-no { background: #32363B; color: #F3F4F6; } .gc-yes { background: #0C8849; color: #fff; }
 .gc-ic { background: #365E48; color: #C4F0D6; } .gc-all { color: #6FDBA2; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }

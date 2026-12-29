@@ -176,7 +176,7 @@ Policy: https://sabaii.app/privacy/
 
 **ไม่ต้องประกาศ**
 - Location: เก็บแค่เขตเวลา (`Asia/Bangkok`) ไม่นับเป็นข้อมูลตำแหน่ง
-- Audio: แอปไม่เก็บและไม่ส่งไฟล์เสียง การถอดเสียงทำโดย Chrome ไม่ได้ผ่านโค้ดหรือเซิร์ฟเวอร์ของเรา (เรื่องนี้เขียนไว้ในนโยบายแล้ว)
+- Audio: ตั้งแต่ 0.99.102 แอป**ส่ง**เสียงช่วงที่พูดผ่านเซิร์ฟเวอร์ของเราไป Gemini เพื่อแปลงเป็นข้อความ เมื่อ Chrome แปลงเองไม่ได้ (ไม่เก็บไฟล์เสียง) → ต้องแก้แบบฟอร์ม Data safety: Audio › Voice or sound recordings = Collected, Processed ephemerally, App functionality, Optional
 - Camera ในโหมดโบกมือ: ประมวลผลในเครื่อง ไม่ส่งออก
 - Contacts, Financial info, Health, Web browsing, Advertising ID: ไม่มี (ไม่มีโฆษณาและไม่มี SDK วิเคราะห์ข้อมูล)
 

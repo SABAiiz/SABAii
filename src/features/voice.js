@@ -2,17 +2,19 @@
 //   1) บนลิงก์ทดลอง claude.ai: ความสามารถ "dictation" ของหน้า (Claude ถอดเสียงให้ · ขออนุญาตผู้ใช้ครั้งแรก)
 //      ใช้ได้บน Chrome/Edge และแอป Claude บนคอม · Safari และแอปมือถือได้ null
 //   2) ที่อื่น: Web Speech API ของเบราว์เซอร์ (บน Chrome ส่งเสียงไปถอดที่เซิร์ฟเวอร์ของผู้ผลิตเบราว์เซอร์ จึงต้องใช้เน็ต)
-// ทั้งสองทางต้องเริ่มจากการแตะของผู้ใช้โดยตรง (ห้าม await ก่อน start)
+//   3) 0.99.102 ฟังเอง (micrec.js): iPhone/iPad ใช้ทางนี้ก่อน · เครื่องอื่นใช้เมื่อเบราว์เซอร์ถอดไม่ได้หรือเงียบไปเฉย ๆ · ใช้ไม่ได้ = กลับไปทาง 2
+// ทุกทางต้องเริ่มจากการแตะของผู้ใช้โดยตรง (ห้าม await ก่อน start)
 import { tr, isEn } from '../i18n.js';
 import { joinHeard } from '../domain/speech.js';
+import { viaRec, recReady, isIOS } from './micrec.js';
 
 const SR = () => globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 let dict = null; // namespace ของ dictation เมื่อหน้าอยู่ใน claude.ai และใช้ได้
 try { globalThis.claude?.use?.('dictation')?.then(d => { dict = d || null; }, () => {}); } catch {}
 
-export const speechSupported = () => !!dict || !!SR();
-/** ทางที่จะใช้: 'dictation' · 'web' · null */
-export const speechEngine = () => (dict ? 'dictation' : SR() ? 'web' : null);
+export const speechSupported = () => !!speechEngine();
+/** ทางที่จะใช้: 'dictation' · 'rec' · 'web' · null */
+export const speechEngine = () => (dict ? 'dictation' : recReady() && (isIOS() || !SR()) ? 'rec' : SR() ? 'web' : null);
 
 // ฟังต่อไม่ได้แน่ ๆ (ไม่ต้องลองใหม่เอง)
 const FATAL = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'start-failed', 'language-not-supported', 'unsupported',
@@ -27,39 +29,47 @@ const WHY = {
 export const whyText = err => cantListen(err) ? tr`เบราว์เซอร์นี้ถอดเสียงไม่ได้ ใช้ปุ่มไมค์บนแป้นพิมพ์แทนได้` : WHY[err] || tr`ฟังไม่ได้ตอนนี้ ลองอีกครั้ง`;
 
 /** ฟังรอบเดียว (จบเองเมื่อเงียบ) · pick(คำที่ตัวถอดเสียงเสนอมาหลายแบบ) → แบบที่จะใช้ (0.99.95) · onText(ข้อความของรอบนี้ทั้งหมด) · onState(ready ไมค์เปิดแล้ว | hearing มีเสียงพูด) · onEnd(ข้อความ, รหัสผิดพลาด|null) · คืน { stop, abort, engine } */
-export function startListening({ onText, onState, onEnd, pick, lang = isEn ? 'en-US' : 'th-TH' }) {
-  return dict ? viaDictation(dict, { onText, onState, onEnd, lang }) : viaWeb({ onText, onState, onEnd, pick, lang });
+export function startListening({ onText, onState, onEnd, onLevel, pick, long, use = speechEngine(), lang = isEn ? 'en-US' : 'th-TH' }) {
+  return use === 'rec' ? viaRec({ onText, onState, onEnd, onLevel, long }) : dict ? viaDictation(dict, { onText, onState, onEnd, lang }) : viaWeb({ onText, onState, onEnd, pick, lang });
 }
 
 /** 0.93 ฟังต่อเนื่องหลายรอบ: เบราว์เซอร์หยุดเองทุกครั้งที่เงียบ → เริ่มรอบใหม่ให้ ข้อความต่อกันเป็นก้อนเดียว
  *  long() = ฟังครูยาว ๆ (เงียบได้นาน · สลับไปแอปอื่นแล้วกลับมาฟังต่อ) · ปกติ = เงียบ 2 รอบแล้วหยุด
  *  เน็ตสะดุด = เว้นจังหวะแล้วลองใหม่ 2 ครั้ง (เดิมเริ่มใหม่รัว ๆ 60 ครั้ง แล้วเงียบไปเฉย ๆ) · ระหว่างฟัง จอไม่ดับ
- *  onText(ทั้งหมดตั้งแต่เริ่ม) · onState(ready | hearing | quiet เงียบ 7 วิ | retry | paused) · onEnd(ข้อความ, เหตุ|null) */
-export function keepListening({ onText, onState, onEnd, pick, long = () => false }) {
-  let rec = null, over = false, ending = false, all = '', now = '', still = 0, lost = 0, state = '', wait = 0, hush = 0, lock = null;
+ *  0.99.102 ตัวถอดเสียงของเบราว์เซอร์ใช้ไม่ได้ หรือเปิดไมค์แล้วไม่มีคำออกมาเลย = สลับไปฟังเองกลางทาง (และกลับกัน)
+ *  onText(ทั้งหมดตั้งแต่เริ่ม) · onState(ready | hearing | reading กำลังถอดเสียง | quiet เงียบ 7 วิ | retry | paused) · onLevel(0..1 เฉพาะตอนฟังเอง) · onEnd(ข้อความ, เหตุ|null) */
+export function keepListening({ onText, onState, onEnd, onLevel, pick, long = () => false }) {
+  let use = speechEngine(), swapped = '', rec = null, over = false, ending = false, all = '', now = '', still = 0, lost = 0, state = '', wait = 0, hush = 0, lock = null;
   const full = () => [all, now].filter(Boolean).join(' ');
   const set = s => {
-    if (s === 'hearing') { clearTimeout(hush); hush = 0; }
-    if (s === 'ready') { if (state === 'quiet') return; hush ||= setTimeout(() => set('quiet'), 7000); }
+    if (s === 'hearing' || s === 'reading') { clearTimeout(hush); hush = 0; }
+    if (s === 'ready') { if (state === 'quiet') return; hush ||= setTimeout(mute, 7000); }
     if (s !== state) { state = s; onState?.(s); }
   };
+  /** เบราว์เซอร์เปิดไมค์แล้วแต่ไม่มีคำออกมาเลย (ไม่รวมตอนรอครูพูด ที่เงียบเป็นเรื่องปกติ) → ฟังเอง */
+  function mute() { hush = 0; if (use === 'web' && !full() && !long() && canSwap()) { const r = rec; rec = null; r?.abort(); return swap('no-speech'); } set('quiet'); }
+  const canSwap = () => !swapped && (use === 'web' ? recReady() : use === 'rec' && !recReady() && !!SR());
+  const swap = why => { swapped = why; use = use === 'web' ? 'rec' : 'web'; still = lost = 0; again(250); };
   const awake = () => navigator.wakeLock?.request('screen').then(l => { if (over) l.release(); else lock = l; }).catch(() => {});
   const tidy = () => { over = true; clearTimeout(wait); clearTimeout(hush); document.removeEventListener('visibilitychange', back); lock?.release().catch(() => {}); };
-  const finish = err => { if (over) return; tidy(); onEnd?.(full(), err || null); };
+  let left; const done = new Promise(r => { left = r; });
+  const finish = err => { if (over) return; tidy(); onEnd?.(full(), !err ? null : swapped && (use === 'web' || err === 'unsupported') ? swapped : err); left(); };
   const again = ms => { wait = setTimeout(round, ms); };
   function back() { if (document.hidden) return; awake(); if (!rec && !wait) round(); }
   function round() {
     if (over) return; wait = 0;
     const began = Date.now(), r = rec = startListening({
-      pick,
+      pick, use, long, onLevel: v => { if (rec === r && !over) onLevel?.(v); },
       onText: t => { if (rec !== r || over) return; now = t; if (t) { still = lost = 0; set('hearing'); } onText?.(full()); },
       onState: s => { if (rec === r && !over) set(s); },
       onEnd: (t, err) => {
         if (rec !== r || over) return;
         rec = null; if (t) now = t; all = full(); now = '';
-        if (ending) return finish(null);
-        if (r.engine !== 'web' || FATAL.has(err)) return finish(err);
+        if (ending) return finish(r.engine === 'rec' && !all && err !== 'hidden' ? err : null);
+        if (err && canSwap() && !['not-allowed', 'aborted', 'audio-capture', 'hidden'].includes(err)) return swap(err);
+        if (r.engine === 'rec' ? err !== 'aborted' && err !== 'hidden' : r.engine !== 'web' || FATAL.has(err)) return finish(err === 'no-speech' && all ? null : err);
         if (document.hidden) { if (!long()) return finish(null); set('paused'); return; } // กลับมาที่แอป → back() เริ่มรอบใหม่
+        if (err === 'hidden') return long() ? again(120) : finish(null);
         if (err === 'network' || err === 'aborted') { if (++lost > 2) return finish(err); set('retry'); return again(900 * lost); }
         if (!t && ++still >= (long() ? 40 : 2)) return finish(all ? null : 'no-speech');
         again(Date.now() - began < 500 ? 500 : 120);
@@ -69,8 +79,9 @@ export function keepListening({ onText, onState, onEnd, pick, long = () => false
   document.addEventListener('visibilitychange', back); awake(); round();
   return {
     get engine() { return rec?.engine; },
-    stop() { ending = true; clearTimeout(wait); if (rec) { rec.stop(); setTimeout(() => finish(null), 2500); } else finish(null); }, // คำท้ายที่ยังถอดไม่เสร็จเข้ามาได้อีกครู่
-    abort() { if (over) return; tidy(); rec?.abort(); },
+    done, // จบจริง คำท้ายมาครบแล้ว
+    stop() { ending = true; clearTimeout(wait); if (rec) { const r = rec; r.stop(); setTimeout(() => finish(null), r.engine === 'rec' ? 9000 : 2500); } else finish(null); }, // คำท้ายที่ยังถอดไม่เสร็จเข้ามาได้อีกครู่
+    abort() { if (over) return; tidy(); rec?.abort(); left(); },
   };
 }
 

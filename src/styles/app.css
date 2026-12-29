@@ -433,6 +433,9 @@ div.flabel { margin-bottom: 0; }
 .lsay { flex: 1; min-width: 0; display: grid; gap: 1px; } .lsub { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .lwave { flex: none; display: flex; align-items: center; gap: 4px; height: 32px; } .lwave[hidden] { display: none; } .lwave i { width: 4px; height: 26px; border-radius: 2px; background: var(--blue); scale: 1 .18; transition: scale .25s ease-out; } .lwave.on i { animation: lwv .62s ease-in-out infinite alternate; } .lwave.on i:nth-child(2) { animation-duration: .47s; } .lwave.on i:nth-child(3) { animation-duration: .74s; } .lwave.on i:nth-child(4) { animation-duration: .53s; } .lwave.on i:nth-child(5) { animation-duration: .67s; } @keyframes lwv { from { scale: 1 .25; } to { scale: 1 1; } }
 @media (prefers-reduced-motion: reduce) { .lwave.on i { animation: none; scale: 1 .7; } }
+/* 0.99.102 ฟังเอง: สูงตามเสียงจริงจากไมค์ (--lv 0..1) พูดแล้วไม่ขยับ = ไมค์ไม่ได้ยินจริง */
+.lwave.real i { --k: .62; scale: 1 calc(.18 + var(--lv, 0) * var(--k)); transition: scale .09s linear; } .lwave.real i:nth-child(2), .lwave.real i:nth-child(4) { --k: .8; } .lwave.real i:nth-child(3) { --k: 1; }
+.lmic:disabled { opacity: .5; }
 .lstatus { font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 @keyframes blink { 50% { opacity: .3; } }
 .lsec { font-size: 13px; font-weight: 700; color: var(--text-2); margin: 12px 0 2px; }
@@ -7595,10 +7598,8 @@ html[data-size="tablet"] #page:has(> .gc-page) { padding-left: 0; padding-right:
 /* 0.99.81 ใครเห็นงานนี้ · ห้องผูกกับ Classroom */
 .gc-scope { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; max-width: 100%; margin-top: 5px; padding: 2px 10px 2px 7px; border-radius: 12px; background: #ECEEF3; color: #47536C; font: 600 13px/20px var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gc-scope.room { background: #E4EEFF; color: #0750B8; } .gc-scope span { display: grid; flex: none; } .gc-scope svg { width: 15px; height: 15px; }
-.rm-gclink { margin: 12px 0 0; } .rm-gclink .gc-tx b { font-size: 15.5px; } .rm-gclink .gc-tx small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rx-gc { width: 40px; height: 40px; border-radius: 50%; } .rx-gc svg { width: 22px; height: 22px; }
 .chx-row .rx-gc { width: 44px; height: 44px; flex: none; } .sy-top .rx-gc { width: 34px; height: 34px; flex: none; } .sy-top .rx-gc svg { width: 19px; height: 19px; }
-.sy-in.sy-gc { background: #0F9D58; color: #fff; } .sy-gc svg { width: 26px; height: 26px; }
 .rm2-pi img { display: block; width: 100%; height: 100%; object-fit: cover; } .chx-post .br-files, .rm-sheet .br-files { margin-top: 16px; } .chx-post .br-files h2, .rm-sheet .br-files h2 { margin: 0 0 8px; font: 700 14px var(--disp); color: var(--text-2); }
 .rm-gcl-foot { width: 100%; } .rm-gcl-foot p { margin: 0 0 12px; text-align: center; font-size: 14px; line-height: 1.5; color: var(--text-2); text-wrap: balance; } .rm-gcl-foot a { color: inherit; text-decoration: underline; }
 
@@ -7763,7 +7764,7 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .rm-cover.rm2 .rm-dd { background: #fff; }
 .rm2-tabs { border-bottom-color: #E4DFF2; }
 /* วงสตอรี่ */
-.rm-sto { display: flex; gap: 12px; overflow-x: auto; margin: 14px -16px 0; padding: 2px 16px 4px; scrollbar-width: none; }
+.rm-sto { display: flex; gap: 12px; overflow-x: auto; margin: 14px 0 0; padding: 2px 0 4px; scrollbar-width: none; }
 .rm-sto::-webkit-scrollbar { display: none; }
 .sy-ring { flex: none; width: 68px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; background: none; color: var(--ink); }
 /* 0.67 วงแบบ IG: ยังไม่ดู = วงรุ้งหนา 3px + ช่องว่างสีพื้นรอบรูป · ดูแล้ว = เส้นเทาบาง (เดิมเงาสีพื้นกินวงรุ้งจนมองไม่เห็น) */
@@ -7775,6 +7776,9 @@ body.mid-note.focus-on.nt-clean.nv-a #stage .nitem.sticky.sz-s .ntxt { justify-c
 .sy-inv .sy-r { background: none; padding: 0; box-shadow: none; border: 2px dashed #B3A9D9; }
 .sy-inv .sy-in { width: 100%; height: 100%; border: 0; color: #6F5BE3; background: #fff; }
 .sy-inv .sy-in svg { width: 24px; height: 24px; }
+/* 0.99.102 วง Classroom: โลโก้สีจริงบนพื้นขาว ขนาดเท่าวงอื่น · ยังไม่ผูก = บวกมุมวง */
+.sy-gc svg { width: 36px; height: 36px; } .sy-link .sy-r { box-shadow: none; padding: 0; } .sy-link .sy-r > .sy-in { width: 100%; height: 100%; border: 0; }
+.sy-plus { position: absolute; right: -1px; bottom: -1px; width: 24px; height: 24px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; border: 2.5px solid #F3F0FB; background: #0C8849; color: #fff; } .sy-plus svg { width: 12px; height: 12px; stroke-width: 3.4; }
 /* ปุ่มหลักปุ่มเดียว */
 .rm-quick.rm2-acts.one { grid-template-columns: 1fr; }
 .rm-cover.rm2 + .rm-sto + .rm-quick { margin-top: 14px; }

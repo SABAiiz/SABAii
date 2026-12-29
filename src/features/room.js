@@ -17,7 +17,7 @@ import { daysBetween, relDay } from '../domain/dates.js';
 import { dueBeforeJoin, examPassed, isExamCard, offFeed } from '../domain/room-card.js';
 import { splitTitle } from '../domain/tasks.js';
 import { app, S, subj, today, visibleSubjects } from './shared.js';
-import { BOARD, sameWork, sendable, classroomOn, classroomReady, classroomCourses, openClassroom, loadScopes, pullNow } from './classroom.js';
+import { BOARD, GC_LOGO, sameWork, sendable, classroomOn, classroomReady, classroomCourses, openClassroom, loadScopes, pullNow } from './classroom.js';
 import { teacherCover, coverGone, fileCards } from './brief.js';
 import { myPic } from './avatar.js';
 import { aiAuto } from './ai.js';
@@ -215,14 +215,13 @@ export async function classroomToRoom(roomId = null) {
 }
 /* ---- 0.99.81 ผูกห้องกับ Classroom: เลือกวิชาครั้งเดียว งานที่ครูสั่งทั้งห้องขึ้นห้องเอง (เซิร์ฟเวอร์ทำ: 0039_room_classroom)
  *  เพื่อนเห็นชื่องาน คำสั่ง วันส่ง · ไม่เห็นว่าเราส่งครูแล้วหรือยัง → งานฉันกับการ์ดไม่ผูกสถานะกัน (gcTask ไม่ใช่ mineTask) */
-const courseShort = n => String(n || '').replace(/\s*(ชั้น)?\s*(มัธยมศึกษาปีที่|ม\.?)\s*[1-6](\s*\/\s*\d+)?\s*$/, '') || n;
-function classroomStrip(v) {
+const courseShort = n => String(n || '').replace(/^\s*[ก-ฮ]\s?\d{5}\s+(?=\S)/, '').replace(/\s*(ชั้น)?\s*(มัธยมศึกษาปีที่|ม\.?)\s*[1-6](\s*\/\s*\d+)?\s*$/, '') || n;
+/** 0.99.102 วง Classroom ต่อจาก "ชวนเพื่อน" (เดิมเป็นแถบยาวใต้ปุ่ม): โลโก้ที่ทุกคนรู้จัก ขนาดเท่าวงอื่น · แตะ = เลือกวิชาที่ผูก · ยังไม่ผูก = มีเครื่องหมายบวก */
+function classroomRing(v) {
   const on = v.room.classroom; if (!on) return ''; // เซิร์ฟเวอร์ยังไม่มีระบบนี้
-  const can = classroomOn() || isMod();
-  if (!on.length && !(classroomOn() && kindOf() === 'class' && !v.room.muted_until && myRole() !== 'member')) return '';
-  return h(can ? 'button.rm-gcbar.rm-gclink' : 'div.rm-gcbar.rm-gclink', can ? { type: 'button', id: 'rm-gclink', onclick: () => coursesSheet() } : { id: 'rm-gclink' }, h('span.gc-dic', { html: BOARD }),
-    h('span.gc-tx', h('b', on.length ? tr`ผูกกับ Classroom แล้ว` : tr`ผูกห้องกับ Classroom`), h('small', on.length ? on.map(c => courseShort(c.name)).join(' ') : tr`ครูสั่งงาน การ์ดขึ้นห้องเอง`)),
-    can ? h('span.gc-pill', on.length ? tr`แก้ไข` : tr`เลือกวิชา`) : '');
+  if (!on.length ? !(classroomOn() && kindOf() === 'class' && !v.room.muted_until && myRole() !== 'member') : !classroomOn() && !isMod()) return '';
+  return h('button.sy-ring.sy-link', { type: 'button', id: 'rm-gclink', onclick: () => coursesSheet(), 'aria-label': on.length ? tr`ผูกกับ Classroom แล้ว: ${on.map(c => courseShort(c.name)).join(', ')} · แก้วิชา` : tr`ผูกห้องกับ Classroom` },
+    h('span.sy-r', h('span.sy-in.sy-gc', { html: GC_LOGO }), on.length ? '' : h('i.sy-plus', { html: ic('plus') })), h('small', 'Classroom'));
 }
 async function coursesSheet() {
   const v = rm.view, room = v?.room; if (!room) return;
@@ -879,24 +878,27 @@ function storyViewer(cards, room, start = 0, next = null) {
 }
 
 /** 0.66 วงสตอรี่ใต้ชื่อห้อง (แทนแถบ "งานใหม่ N ชิ้น ▶ ดู"): หนึ่งวงต่อเพื่อนหนึ่งคนที่โพสต์งานใน 7 วัน
- *  วงสีรุ้ง + ตัวเลข = ยังไม่ได้ดู · วงเทา = ดูแล้ว · วงสุดท้าย = ชวนเพื่อนเข้าห้อง */
+ *  วงสีรุ้ง + ตัวเลข = ยังไม่ได้ดู · วงเทา = ดูแล้ว · ต่อด้วย ชวนเพื่อนเข้าห้อง และวง Classroom (มีวงเดียวเสมอ: งานใหม่ยังไม่ดู = วงสตอรี่ · ดูครบแล้ว = วงเลือกวิชา) */
 function storyRings(v) {
   const seen = new Set(newSeen()[v.room.id] || []);
   const groups = new Map();
   for (const c of recentCards(v)) { const k = c.gc_auto ? 'gc' : c.by_id || c.by || '?'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+  const link = classroomRing(v), gcNew = (groups.get('gc') || []).some(c => !seen.has(c.id));
+  if (link && !gcNew) groups.delete('gc');
   const list = [...groups.values()].map(cs => ({ cs, un: cs.filter(c => !seen.has(c.id)).length, at: cs.at(-1).created_at }))
     .sort((a, b) => (!!b.un - !!a.un) || String(b.at).localeCompare(String(a.at))).slice(0, 12);
   const startOf = cs => Math.max(0, cs.findIndex(x => !seen.has(x.id)));
   const from = i => i < list.length ? { cs: list[i].cs, start: startOf(list[i].cs), next: () => from(i + 1) } : null; // ดูจบคนนี้ → คนถัดไปทางขวา
   const ring1 = ({ cs, un }, i) => {
     const c = cs.at(-1), m = c.by_id && !c.gc_auto ? memberById(c.by_id) : null, name = c.gc_auto ? 'Classroom' : m?.name || c.by || tr`เพื่อน`;
-    const inner = c.photo ? photoInto(h('span.sy-in.ph'), c.photo) : c.gc_auto ? h('span.sy-in.sy-gc', { html: BOARD }) : m ? face(m, 56, false) : h('span.sy-in', name.slice(0, 1));
+    const inner = c.photo ? photoInto(h('span.sy-in.ph'), c.photo) : c.gc_auto ? h('span.sy-in.sy-gc', { html: GC_LOGO }) : m ? face(m, 56, false) : h('span.sy-in', name.slice(0, 1));
     return h('button.sy-ring', { type: 'button', 'data-by': c.gc_auto ? 'gc' : c.by_id || '', 'data-ids': cs.map(x => x.id).join(' '), onclick: () => storyViewer(cs, v.room, startOf(cs), () => from(i + 1)),
       'aria-label': tr`${name} โพสต์งาน ${cs.length} ชิ้น${un ? tr` · ยังไม่ได้ดู ${un}` : ''}` },
       h('span.sy-r' + (un ? '.new' : ''), inner), h('small', name)); // 0.67 เจ้าของ: ไม่ต้องมีตัวเลขมุมวง (วงสีบอกอยู่แล้ว)
   };
   return h('div.rm-sto', list.map(ring1),
-    h('button.sy-ring.sy-inv', { type: 'button', onclick: () => inviteSheet(), 'aria-label': tr`ชวนเพื่อนเข้าห้อง` }, h('span.sy-r', h('span.sy-in', { html: ic('plus') })), h('small', tr`ชวนเพื่อน`)));
+    h('button.sy-ring.sy-inv', { type: 'button', onclick: () => inviteSheet(), 'aria-label': tr`ชวนเพื่อนเข้าห้อง` }, h('span.sy-r', h('span.sy-in', { html: ic('plus') })), h('small', tr`ชวนเพื่อน`)),
+    gcNew ? '' : link);
 }
 
 /** 0.53.69 งานด่วนถัดจากการ์ดรีบที่สุด (ส่งใน 7 วัน ยังไม่เสร็จ) — แบบกล่อง "ใกล้ถึงกำหนด" ของ Classroom: การ์ดใหญ่ 1 + แถวสั้นอีก 2 */
@@ -979,7 +981,6 @@ export function roomView(root, arg) {
     rm.err ? h('p.rm-err', rm.err) : '',
     storyRings(v),
     quickRow(cp.style['--tdeep']),
-    classroomStrip(v),
     h('nav.rm2-tabs', { role: 'tablist', 'aria-label': tr`ในห้อง` },
       TABS.map(([k, label, n]) => h('button', { type: 'button', role: 'tab', 'data-tab': k, 'aria-selected': String(tab === k), onclick: () => setTab(k) },
         label, n ? h('b.rm2-tn', { 'aria-label': tr`ยังไม่เสร็จ ${n}` }, String(Math.min(n, 99))) : ''))),
