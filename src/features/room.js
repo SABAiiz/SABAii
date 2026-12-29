@@ -9,7 +9,7 @@ import { h, ic, icon, put, patch, toast, openModal, closeModal, confirmBox, subj
 import { createLive } from '../data/live.js';
 import { smallPhoto } from '../data/cloud.js';
 // 0.66 ไม่มีอ่านด้วยกัน (ห้องนั่งด้วยกัน) แล้ว — เจ้าของ: "ลบหน้านั่งด้วยกันออก" · features/study.js ไม่ได้ต่อเข้าห้องแล้ว (เก็บไฟล์ไว้)
-import { attachChat, chatCast, chatInfo, openChat, talkLine, openCardTalk, cardTalk, redrawChat, chatOpen, dropChat } from './chat.js';
+import { attachChat, chatCast, talkLine, openCardTalk, cardTalk, redrawChat, chatOpen, closeChat } from './chat.js';
 import { pickImage, prepareImage, squareImage } from './images.js';
 import { dateField, timeField } from './pickers.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
@@ -366,7 +366,7 @@ function noteLost(had, mine) {
   for (const r of had || []) {
     if (inNow(r.id) || r.id === rm.quit) continue;
     rm.lost.push({ id: r.id, name: r.name });
-    if (r.id === rm.cur && onRoom()) { if (chatOpen()) dropChat(); closeModal(); exitSettings(); } // แชท/กล่อง/ตั้งค่าของห้องที่ไม่ได้อยู่แล้ว
+    if (r.id === rm.cur && onRoom()) { if (chatOpen()) closeChat(); closeModal(); exitSettings(); } // หน้าโพสต์/กล่อง/ตั้งค่าของห้องที่ไม่ได้อยู่แล้ว
   }
 }
 /** บอกตอนเปิดหน้าห้องเท่านั้น (อยู่หน้าอื่น = รอไว้) */
@@ -389,7 +389,7 @@ async function load(force = false, quiet = false) { // quiet = โหลดเ�
     // รู้ห้องที่จะเปิดอยู่แล้ว → ขอรายชื่อห้องกับกระดานพร้อมกัน (รอเซิร์ฟเวอร์รอบเดียว แทนสองรอบต่อกัน)
     const want = rm.cur || S().prefs.room_id;
     const [mine, early, chatUn] = await Promise.all([cloud().rpc('room_mine'), want ? cloud().rpc('room_view', { p_room: want }).catch(() => null) : null,
-      cloud().rpc('room_chat_unread').catch(() => null)]); // 0.35 แชทที่ยังไม่อ่านของทุกห้อง (เลขบนชิปห้อง)
+      cloud().rpc('room_chat_unread').catch(() => null)]); // 0.35 คำตอบใต้งานที่ยังไม่อ่านของทุกห้อง (เลขบนชิปห้อง)
     if (chatUn && typeof chatUn === 'object') rm.chatUn = chatUn;
     if (Array.isArray(mine)) noteLost(rm.rooms, mine);
     rm.rooms = Array.isArray(mine) ? mine : [];
@@ -414,13 +414,10 @@ async function load(force = false, quiet = false) { // quiet = โหลดเ�
     warmOthers();
     if (rm.view) attachChat({ cloud: () => app.cloud, live: getLive, view: () => rm.view, face, myRole, roles: ROLES, dueText, cardIcon: c => c.photo ? photoInto(h('span.rm-th.ch-cic'), c.photo) : h('span.si-box.ch-cic', { html: subjIcon(subjectFor(c.subject) || { name: c.subject || '' }) }),
       since, gcFace: c => c.gc_auto ? gcFace() : null, cardFiles: c => fileCards(gcTask(c)), subject: c => c.subject ? subjName(c, subjectFor(c.subject)) : '',
-      cardPic: (c, ready) => { const k = c.photo + '#s'; if (!c.photo) return ''; if (photos.get(k) === undefined) warmPhoto(c.photo, false).then(ok => ok && ready()); return photos.get(k) || photos.get(c.photo) || ''; }, // 0.99.101 รูปย่อของงานที่ขึ้นในแชท
-      ownLogo: () => { const l = lookOf(rm.view.room); return !!(l.logo || l.emoji); },
       cardPhoto: c => postImg(c), // 0.67.2 รูปเต็มไม่ครอปบนหน้าโพสต์ (แตะ = ดูเต็มจอ ซูมได้)
       postActs: (c, n) => postActs(c, n), doneFaces: c => (c.done_by || []).map(memberById).filter(Boolean), more: c => cardSheet(c),
-      logo: tag => roomLogo(rm.view.room, themePhoto, tag), // 0.53.14 รูปห้องบนหัวแชท + หน้าแนะนำตอนยังไม่มีใครคุย
-      openProfile, profile: () => groupSheet(), // 0.53.23 แตะหัวแชท = โปรไฟล์กลุ่ม (แบบแอปแชท)
-      setDone: async c => { const ok = await call('room_card_set', { p_card: c.id, p_status: 'done' }, tr`เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน`); if (ok) load(true); return ok; }, online: m => online(m) || doingIds().has(m.id), rerender, notify: notifySheet, bell: chatBell });
+      openProfile,
+      setDone: async c => { const ok = await call('room_card_set', { p_card: c.id, p_status: 'done' }, tr`เสร็จแล้ว! ห้องเสร็จ ${c.done + 1}/${rm.view.members.length} คน`); if (ok) load(true); return ok; }, rerender, notify: notifySheet, bell: chatBell });
   } catch (e) { rm.failAt = Date.now(); rm.off = !!e.offline; rm.retry = !!e.retryable; rm.err = e.offline ? (e.message.startsWith(tr`เน็ตช้า`) ? tr`เน็ตช้ามาก โหลดห้องใหม่ไม่ทัน` : tr`ออฟไลน์อยู่ ต่อเน็ตแล้วห้องจะโหลดเอง`) : (e.message || tr`โหลดห้องไม่ได้`); }
   finally {
     if (bar) topBusy(false);
@@ -434,7 +431,7 @@ async function load(force = false, quiet = false) { // quiet = โหลดเ�
   }
 }
 /** 0.32 เปิดห้องอยู่ = เห็นของใหม่ของห้องนั้นแล้ว (เลขแดงบนชิปห้องหาย) */
-/** แชทที่ยังไม่อ่านของห้องนั้น (0.35) */
+/** คำตอบใต้งานที่ยังไม่อ่านของห้องนั้น (0.35) */
 const chatN = r => rm.chatUn?.[r.id]?.n || 0;
 function markSeen() {
   const r = rm.rooms?.find(x => x.id === rm.cur);
@@ -911,11 +908,11 @@ export function roomView(root, arg) {
   if (!arg && holding() && rm.shown && root.firstElementChild?.matches('.rm-cover, .rs-hd')) { heldDirty = true; return; }
   if (inSettings()) { restore(); if (!rm.view) load(true); return settingsView(root); } // 0.51 หน้าตั้งค่าห้อง
   // 0.32 #/room/<id ห้อง> (แตะแจ้งเตือนของห้อง) → เปิดห้องนั้น แล้วกลับเป็น #/room
-  // 0.40 แตะแจ้งเตือนแชท: #/room/<ห้อง>/chat/<ช่อง> · #/room/<ห้อง>/talk/<การ์ด> → เปิดห้อง แล้วเปิดแชทช่องนั้นต่อ
+  // 0.40 แตะแจ้งเตือนคำตอบ: #/room/<ห้อง>/talk/<การ์ด> → เปิดห้อง แล้วเปิดโพสต์นั้นต่อ · ลิงก์แชทเก่า (/chat/…) = เปิดห้องเฉย ๆ (0.99.102 ไม่มีแชทแล้ว)
   if (arg) {
     const [rid, what, id] = arg.split('/');
     history.replaceState(history.state, '', '#/room');
-    if (what === 'chat' || what === 'talk') rm.after = { room: rid, what, id: id || null };
+    if (what === 'talk' && id) rm.after = { room: rid, id };
     if (rid !== rm.cur) { showRoom(rid); app.store.setPref('room_id', rid); load(true); }
   }
   document.body.dataset.rv = S().prefs.room_style || 'a'; document.body.dataset.rc = S().prefs.room_card || 'card'; // 0.30 หน้าตาห้อง (ก เรียบตามแอป · ข สีสดแบบหน้าแรก · ค มืดแบบ Discord) — เลือกได้ในกล่องชวนเพื่อน
@@ -931,14 +928,11 @@ export function roomView(root, arg) {
   const v = rm.view;
   root.classList.remove('rm-stale'); // 0.72.5 ไม่จางหน้าห้องระหว่างโหลดของใหม่แล้ว (จาง 50% แล้วเด้งกลับ = กระตุก) · แถบบางบนสุดบอกว่ากำลังโหลดพอ
   markSeen(); navDot();
-  const cb = history.state?.chatBack; // กลับจากโปรไฟล์ที่เปิดจากแชท → แชทเดิมเปิดต่อ
-  if (cb && onRoom()) { const { chatBack, ...rest } = history.state; history.replaceState(rest, ''); if (cb.room === v.room.id) rm.after = { room: cb.room, what: cb.card ? 'talk' : 'chat', id: cb.card || cb.chan, now: true }; }
-  if (rm.after && rm.after.room === v.room.id && (!rm.loading || rm.after.now)) { // ห้องจากแจ้งเตือนโหลดเสร็จแล้ว → เปิดแชทต่อ
-    const go = rm.after; rm.after = null;
-    setTimeout(() => {
-      if (go.what === 'talk') { const c = v.cards.find(x => x.id === go.id); if (c) return openCardTalk(c); }
-      openChat(go.what === 'chat' ? go.id : null);
-    }, 60);
+  const cb = history.state?.chatBack; // กลับจากโปรไฟล์ที่เปิดจากหน้าโพสต์ → โพสต์เดิมเปิดต่อ
+  if (cb && onRoom()) { const { chatBack, ...rest } = history.state; history.replaceState(rest, ''); if (cb.room === v.room.id && cb.card) rm.after = { room: cb.room, id: cb.card, now: true }; }
+  if (rm.after && rm.after.room === v.room.id && (!rm.loading || rm.after.now)) { // ห้องจากแจ้งเตือนโหลดเสร็จแล้ว → เปิดโพสต์ต่อ
+    const c = v.cards.find(x => x.id === rm.after.id); rm.after = null;
+    if (c) setTimeout(() => openCardTalk(c), 60);
   }
   const fil = rm.tab === 'tasks' && (rm.q || rm.subj), hit = c => (!rm.subj || subjName(c) === rm.subj) && (!rm.q || `${c.title} ${c.subject || ''} ${c.by || ''}`.toLowerCase().includes(rm.q.toLowerCase()));
   const by = Object.fromEntries(LANES.map(([k]) => [k, v.cards.filter(c => stateOf(c) === 'live' && laneOf(c) === k && (!fil || hit(c)))]));
@@ -960,7 +954,7 @@ export function roomView(root, arg) {
   const TABS = [['feed', tr`ฟีด`], ['tasks', trc('tab', 'งาน'), mineOpen], ['people', tr`คน`], ['files', tr`ไฟล์`]];
   const tab = TABS.some(([k]) => k === rm.tab) ? rm.tab : 'feed';
   // 0.54 หน้าห้องแบบ 2A (mockups/sabaii-room-main.html ที่เจ้าของเลือก): ปกเป็นรูปจริง (ไม่ทับสี) + ปุ่มวงกลม QR/⚙ บนปก →
-  //   โลโก้ทับขอบปก + ชื่อห้อง ⌄ (สลับห้อง) → แชท · อ่านด้วยกัน · ＋โพสต์ → แถบงานใหม่ ▶ ดู → แท็บ ฟีด / งาน / คน / ไฟล์
+  //   โลโก้ทับขอบปก + ชื่อห้อง ⌄ (สลับห้อง) → ＋โพสต์ → แถบงานใหม่ ▶ ดู → แท็บ ฟีด / งาน / คน / ไฟล์
   paint(root, 'room ' + v.room.id,
     h('header.rm-cover.rm2' + cp.cls, { style: cp.style },
       h('div.rm2-ph' + (cover ? '.has' : ''), cover ? h('img', { src: cover, alt: '', decoding: 'async' }) : h('div.rm-cv-bg', { 'aria-hidden': 'true' }),
@@ -993,12 +987,10 @@ export function roomView(root, arg) {
           : fil ? h('div.rm-empty', h('b', tr`ไม่เจองานที่ค้นหา`), h('small', tr`ลองคำอื่น หรือแตะ "ทุกวิชา"`))
           : h('div.rm-empty', h('b', rm.lane === 'todo' ? (v.cards.length ? tr`ไม่มีงานค้างแล้ว` : tr`ยังไม่มีการ์ดของห้อง`) : rm.lane === 'doing' ? tr`ยังไม่ได้เริ่มทำงานไหน` : tr`ยังไม่มีงานที่เสร็จ`),
             rm.lane === 'todo' && !v.cards.length ? h('small', EMPTY_TIP[kindOf()]) : '')],
-    v.room.muted_until ? h('p.rm-err', tr`ถูกปิดสิทธิ์โพสต์ (การ์ด + แชท) ถึง ${new Date(v.room.muted_until).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })} · ยังยืนยันการ์ดของเพื่อนได้`)
+    v.room.muted_until ? h('p.rm-err', tr`ถูกปิดสิทธิ์โพสต์ (การ์ด + คำตอบ) ถึง ${new Date(v.room.muted_until).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })} · ยังยืนยันการ์ดของเพื่อนได้`)
       : '');
 }
 
-/** 0.36 แถวทางลัดของห้อง — 3 ปุ่มมีคำกำกับ ใช้บ่อยที่สุด อยู่ที่เดียว: แชท · อ่านด้วยกัน · เพิ่มการ์ด
-    (เดิม: แชทเป็นแถวยาว · อ่านด้วยกันลอยทับการ์ด · ปุ่มเพิ่มการ์ดอยู่ล่างสุดต้องเลื่อนหา) */
 const EMPTY_TIP = { class: tr`เพิ่มครั้งเดียว ทั้งห้องเห็น`, club: tr`เพิ่มงานหรือนัดให้ทุกคนเห็น`, group: tr`แบ่งงาน แล้วเลือกว่าใครทำ` };
 /** 0.55 ช่องค้นหา + ชิปวิชา (เฉพาะวิชาที่มีการ์ดในห้องนี้) · มีการ์ดน้อยกว่า 4 ใบไม่ต้องโชว์ (ไม่รก) */
 let findT = 0;
@@ -1164,17 +1156,13 @@ function markNewSeen(room, ids) {
   try { localStorage.setItem(NEWSEEN, JSON.stringify(all)); } catch {}
 }
 
-/** 0.66 ปุ่มหลักของห้องปุ่มเดียว: ＋ โพสต์งานให้ห้อง (ไม่มีอ่านด้วยกันแล้ว · ไม่มีแชทตั้งแต่ 0.55) */
+/** 0.66 ปุ่มหลักของห้องปุ่มเดียว: ＋ โพสต์งานให้ห้อง (ไม่มีอ่านด้วยกันแล้ว · 0.99.102 ลบแชทห้อง) */
 function quickRow(deep) {
   const muted = !!rm.view.room.muted_until;
-  const info = chatInfo(), n = info?.unread || 0; // 0.68 แชทของห้องเปิดได้จากหน้าห้อง (เจ้าของ: "ให้มีหน้าแชทด้วยสิ")
-  return h('div.rm-quick.rm2-acts.two', { style: deep ? { '--tdeep': deep } : {} },
-    h('button.rm-q.chat' + (n ? '.new' : ''), { type: 'button', id: 'ch-open', onclick: () => openChat(), 'aria-label': tr`แชทของห้อง${n ? tr` · ยังไม่อ่าน ${n}` : ''}` },
-      h('span.rm-qi', { html: ic('chat') }), h('b', tr`แชท`), n ? h('b.ch-badge' + (info?.at ? '.at' : ''), { 'aria-hidden': 'true' }, n > 99 ? '99+' : String(n)) : ''),
+  return h('div.rm-quick.rm2-acts.one', { style: deep ? { '--tdeep': deep } : {} },
     h('button.rm-q.rm-add' + (muted ? '.off' : ''), { type: 'button', onclick: () => muted ? toast(tr`ถูกปิดสิทธิ์เพิ่มการ์ดอยู่`) : addPick(), 'aria-label': kindOf() === 'club' ? tr`เพิ่มงานหรือนัด` : tr`โพสต์งาน · เพิ่มการ์ด` },
       h('span.rm-qi', { html: ic('plus') }), h('b', kindOf() === 'club' ? tr`โพสต์งานหรือนัด` : tr`โพสต์งานให้ห้อง`)));
 }
-const CHAT_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg>';
 
 /** 0.66.1 ยังไม่มีห้อง = รูปงานจริง 3 ใบซ้อนกัน + หัวข้อ + สแกน/รหัส หรือสร้างห้อง · ไม่มีคำอธิบายเล็ก (เจ้าของ: "ยังดูai … ลดคำอธิบายเล็กๆ") (เจ้าของ: "หน้านี้ตอนเริ่มไม่มีห้อง … สวยกว่า")
  *  รูปตัวอย่างไม่แต่งสี · ลิงก์ชวนจาก LINE เข้าห้องเองอยู่แล้ว (join link) */
@@ -1251,8 +1239,8 @@ function decorSheet(room = rm.view?.room) {
     save: st => saveTheme(room, st) });
 }
 /** 0.53.23 โปรไฟล์กลุ่ม (เจ้าของ: "ให้โลโก้เป็นปุ่ม และสร้างที่เปลี่ยนโปรไฟล์กลุ่มได้") — แบบหน้ารายละเอียดกลุ่มในแอปแชท
- *  รูปกลุ่มใหญ่ · ชื่อ · ประเภท/จำนวนคน · หัวห้องแตะรูปเพื่อเปลี่ยน / เปลี่ยนชื่อ / ตกแต่งแถบบน · ทุกคน: แชท คิวอาร์ สมาชิก ตั้งค่า
- *  เปิดได้จากโลโก้ในหน้าห้อง และจากหัวแชท */
+ *  รูปกลุ่มใหญ่ · ชื่อ · ประเภท/จำนวนคน · หัวห้องแตะรูปเพื่อเปลี่ยน / เปลี่ยนชื่อ / ตกแต่งแถบบน · ทุกคน: คิวอาร์ สมาชิก ตั้งค่า
+ *  เปิดได้จากโลโก้ในหน้าห้อง */
 function groupSheet() {
   const v = rm.view; if (!v) return;
   const room = v.room, head = isHead(), lk = lookOf(room), then = fn => () => { closeModal(); setTimeout(fn, 320); };
@@ -1319,7 +1307,7 @@ async function exitSettings() {
   if (history.state?.rmset) history.back(); else location.hash = '#/room';
   await got;
 }
-const NOTIFY_SHORT = { all: tr`ทุกอย่าง`, near: tr`ใกล้ส่ง`, off: trc('off', 'ปิด') }, CHAT_SHORT = { all: tr`ทุกข้อความ`, mention: tr`เรียกฉัน`, off: trc('off', 'ปิด') };
+const NOTIFY_SHORT = { all: tr`ทุกอย่าง`, near: tr`ใกล้ส่ง`, off: trc('off', 'ปิด') }, CHAT_SHORT = { all: tr`ทุกคำตอบ`, mention: tr`เรียกฉัน`, off: trc('off', 'ปิด') };
 function settingsView(root) {
   const v = rm.view, room = v?.room;
   const back = exitSettings;
@@ -1356,7 +1344,7 @@ function settingsView(root) {
       tile('qr', tr`แชร์ QR`, () => inviteSheet(), 'rs-t-qr')),
     h('p.rs-grp', tr`ของฉัน`),
     h('div.rs-list',
-      row('bell', tr`แจ้งเตือนห้องนี้`, tr`งาน: ${NOTIFY_SHORT[room.my_notify || 'all']} · แชท: ${CHAT_SHORT[room.my_chat_notify || 'mention']}`, null, notifySheet, { id: 'rs-notify' }),
+      row('bell', tr`แจ้งเตือนห้องนี้`, tr`งาน: ${NOTIFY_SHORT[room.my_notify || 'all']} · คำตอบ: ${CHAT_SHORT[room.my_chat_notify || 'mention']}`, null, notifySheet, { id: 'rs-notify' }),
       row('moon', tr`พักห้องนี้`, snoozed ? tr`ไม่เด้งอะไรเลยถึง ${hhmm(room.my_snooze)}` : tr`ไม่เด้งอะไรเลยถึง 7 โมงเช้า`, h('span.rs-sw' + (snoozed ? '.on' : '')), snooze,
         { id: 'rs-snooze', role: 'switch', 'aria-checked': String(!!snoozed) }),
       room.classroom && (room.classroom.length || kindOf() === 'class') && classroomReady() ? row('school', tr`ผูกห้องกับ Classroom`, tr`ครูสั่งงาน การ์ดขึ้นห้องเอง`, room.classroom.length ? h('span.rs-v', tr`${room.classroom.length} วิชา`) : null, coursesSheet, { id: 'rs-gc' }) : ''),
@@ -1369,11 +1357,11 @@ function settingsView(root) {
     h('div.rs-list', row('plus', tr`เข้าห้องอื่น / สร้างห้องใหม่`, tr`${rm.rooms?.length || 1}/10 ห้อง`, null, addRoomSheet, { id: 'rs-add' })),
     h('div.rs-list.rs-out', row('logout', h('span.danger', tr`ออกจากห้องนี้`), null, '', leave, { id: 'rs-leave' })));
 }
-/** 0.32 แจ้งเตือนของห้องนี้ (ของฉันคนเดียว) · 0.40 + แชท · พักห้องนี้ · บอกว่ากันปั่นยังไง (เจ้าของ: "กลัวคนมาปั่น ต้องปิดได้") */
+/** 0.32 แจ้งเตือนของห้องนี้ (ของฉันคนเดียว) · 0.40 + คำตอบใต้งาน · พักห้องนี้ · บอกว่ากันปั่นยังไง (เจ้าของ: "กลัวคนมาปั่น ต้องปิดได้") */
 const NOTIFY = [['all', tr`ทุกอย่าง`], ['near', tr`ใกล้ส่ง`], ['off', trc('off', 'ปิด')]];
 const NOTIFY_TIP = { all: tr`งานใหม่ · งานที่ให้คุณ · คืนก่อนส่ง`, near: tr`คืนก่อนส่ง เฉพาะงานที่ยังไม่เสร็จ`, off: tr`ไม่เตือนเรื่องงาน` };
-const CHAT_NOTIFY = [['all', tr`ทุกข้อความ`], ['mention', tr`เรียกฉัน`], ['off', trc('off', 'ปิด')]];
-const CHAT_TIP = { all: tr`ไม่เกิน 1 ครั้ง / 10 นาที`, mention: tr`มีคน @ ตอบเรา หรือมีประกาศ`, off: tr`ไม่เด้ง · ยังเห็นเลขแดงในแอป` };
+const CHAT_NOTIFY = [['all', tr`ทุกคำตอบ`], ['mention', tr`เรียกฉัน`], ['off', trc('off', 'ปิด')]];
+const CHAT_TIP = { all: tr`ไม่เกิน 1 ครั้ง / 10 นาที`, mention: tr`มีคน @ หรือตอบเรา`, off: tr`ไม่เด้ง · ยังเห็นเลขแดงในแอป` };
 const hhmm = t => new Date(t).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 /** นาทีจากตอนนี้ถึง 07:00 เช้าวันถัดไป (หลังเที่ยงคืนแล้ว = 07:00 วันนี้) */
 const untilMorning = (now = new Date()) => { const t = new Date(now); t.setHours(7, 0, 0, 0); if (t <= now) t.setDate(t.getDate() + 1); return Math.ceil((t - now) / 60e3); };
@@ -1413,8 +1401,8 @@ function notifyBox(room) {
         if (!await call('room_notify_set', { p_room: room.id, p_level: k })) return false;
         sync('my_notify', k); const x = rm.rooms?.find(x => x.id === room.id); if (x) x.notify = k; swapTip(tip, NOTIFY_TIP[k]); return true;
       }), tip,
-      h('p.rm-grp', tr`เตือนแชท`),
-      segOf('rm-cnotify', CHAT_NOTIFY, r.my_chat_notify || 'mention', tr`แจ้งเตือนแชทของห้องนี้`, async k => {
+      h('p.rm-grp', tr`เตือนคำตอบใต้งาน`),
+      segOf('rm-cnotify', CHAT_NOTIFY, r.my_chat_notify || 'mention', tr`แจ้งเตือนคำตอบใต้งานของห้องนี้`, async k => {
         if (!await call('room_chat_notify_set', { p_room: room.id, p_level: k })) return false;
         sync('my_chat_notify', k); swapTip(ctip, CHAT_TIP[k]); bellSync(); return true;
       }), ctip,
@@ -1422,7 +1410,7 @@ function notifyBox(room) {
         h('button.rm-snzb', { id: 'rm-snz1', onclick: () => snooze(60) }, tr`1 ชม.`),
         h('button.rm-snzb', { id: 'rm-snz2', onclick: () => snooze(untilMorning()) }, tr`ถึงเช้า`)),
       h('details.rm-safe', h('summary', tr`กันคนมาปั่นยังไง`), h('ul',
-        h('li', tr`แจ้งเตือนไม่โชว์ข้อความแชท บอกแค่ใครเรียก`),
+        h('li', tr`แจ้งเตือนไม่โชว์ข้อความ บอกแค่ใครเรียก`),
         h('li', tr`ห้องละไม่เกิน 1 เด้ง / 10 นาที`),
         h('li', tr`22:00–07:00 ไม่เด้ง`),
         h('li', tr`ถ้าลบภายใน 1 นาทีจะไม่เด้ง`),
@@ -1438,12 +1426,12 @@ function bellSync() {
   const st = chatBell(), was = b.classList.contains('off'); b.innerHTML = ic('bell'); b.classList.toggle('off', st !== 'on');
   if (was !== (st !== 'on')) { b.classList.remove('swap'); void b.offsetWidth; b.classList.add('swap'); } // 0.53.37 เปลี่ยนสถานะ = ไอคอนจางเข้าใหม่
 }
-/** 0.40 กระดิ่งในแชท → ตั้งแจ้งเตือนของห้องนี้ตรงนั้นเลย */
+/** 0.40 กระดิ่งบนหน้าโพสต์ → ตั้งแจ้งเตือนของห้องนี้ตรงนั้นเลย */
 export function notifySheet() {
   const room = rm.view?.room; if (!room) return;
   openModal({ title: tr`แจ้งเตือนของห้องนี้`, body: h('div.rm-invitebox', h('p.muted', icon(KINDS[kindOf(room)].icon), tr` ${room.name} · ตั้งของคุณคนเดียว`), notifyBox(room)), onClose: () => setTimeout(rerender, 0) });
 }
-/** สถานะกระดิ่งของห้องนี้ (ไว้โชว์ในหัวแชท) */
+/** สถานะกระดิ่งของห้องนี้ (ไว้โชว์บนหัวหน้าโพสต์) */
 export function chatBell() {
   const r = rm.view?.room; if (!r) return 'on';
   if (r.my_snooze && new Date(r.my_snooze) > new Date()) return 'snooze';
@@ -1478,14 +1466,14 @@ function memberActions(m) {
   const head = myRole() === 'head', after = () => { live?.cardsChanged(); load(true); };
   const roles = (head ? ['mod', 'scribe', 'member'] : ['scribe', 'member']);
   const setRole = async r => { closeModal(); if (await call('room_set_role', { p_room: room.id, p_user: m.id, p_role: r }, r === 'member' ? tr`${m.name} เป็นสมาชิกแล้ว` : tr`${m.name} เป็น${ROLES[r][1]}แล้ว`)) after(); };
-  const mute = async d => { closeModal(); if (await call('room_mute', { p_room: room.id, p_user: m.id, p_days: d }, d ? tr`ปิดสิทธิ์โพสต์ของ ${m.name} ${d} วัน (การ์ด + แชท)` : tr`เปิดสิทธิ์ให้ ${m.name} แล้ว`)) after(); };
+  const mute = async d => { closeModal(); if (await call('room_mute', { p_room: room.id, p_user: m.id, p_days: d }, d ? tr`ปิดสิทธิ์โพสต์ของ ${m.name} ${d} วัน (การ์ด + คำตอบ)` : tr`เปิดสิทธิ์ให้ ${m.name} แล้ว`)) after(); };
   closeModal();
   setTimeout(() => openModal({ title: m.name, label: tr`จัดการสมาชิก`, body: h('div.rm-act',
     h('p.rm-meta', face(m, 44, false), h('span', h('b.rn-' + roleOf(m), m.name), h('small', [ROLES[roleOf(m)][1], m.username ? '@' + m.username : '', m.muted ? tr`ปิดสิทธิ์อยู่` : ''].filter(Boolean).join(' · ')))),
     h('p.rm-grp', tr`ยศ`),
     h('div.rm-seg.rm-roles', { role: 'group', 'aria-label': tr`ยศ` }, roles.map(r => h('button', { id: 'rm-role-' + r, 'aria-pressed': String(roleOf(m) === r), onclick: () => roleOf(m) !== r && setRole(r) }, icon(ROLES[r][0]), (ROLES[r][0] ? ' ' : '') + ROLES[r][1]))),
     h('p.rm-tip', ROLE_TIPS[roleOf(m) === 'head' ? 'head' : roleOf(m)]),
-    ['scribe', 'member'].includes(roleOf(m)) ? [h('p.rm-grp', tr`ปิดสิทธิ์โพสต์ (การ์ด + แชท)`), m.muted
+    ['scribe', 'member'].includes(roleOf(m)) ? [h('p.rm-grp', tr`ปิดสิทธิ์โพสต์ (การ์ด + คำตอบ)`), m.muted
       ? h('button.btn.ghost', { id: 'rm-unmute', onclick: () => mute(0) }, tr`เปิดสิทธิ์คืน`)
       : h('div.row2', h('button.btn.ghost', { id: 'rm-mute-1', onclick: () => mute(1) }, tr`1 วัน`), h('button.btn.ghost', { id: 'rm-mute-7', onclick: () => mute(7) }, tr`7 วัน`))] : '',
     h('div.rm-sheet-actions',
@@ -1508,7 +1496,7 @@ async function leave() {
   if (!await call('room_leave', { p_room: room.id }, tr`ออกจากห้อง ${room.name} แล้ว`)) rm.quit = null;
   else { rm.cur = null; rm.view = null; await exitSettings(); load(true); rerender(); }
 }
-/** 0.53.69 ของใหม่ในห้องอื่นรวมกัน (การ์ดใหม่ + แชทที่ยังไม่อ่าน) */
+/** 0.53.69 ของใหม่ในห้องอื่นรวมกัน (การ์ดใหม่ + คำตอบที่ยังไม่อ่าน) */
 const otherNews = () => (rm.rooms || []).reduce((a, r) => a + (r.id === rm.cur ? 0 : (r.fresh || 0) + chatN(r)), 0);
 /** 0.53.69 แผ่นสลับห้อง: แต่ละห้องมีแค่โลโก้ ชื่อ และเรื่องเดียวที่สำคัญ (ไม่มีปก ไม่มีฟีด = ไม่ซ้ำกับหน้าห้อง)
     ห้องที่มีของใหม่ขึ้นก่อน · ห้องที่อยู่ตอนนี้มีขีดถูก · ท้ายสุด = สร้างห้อง / เข้าด้วยรหัส */
@@ -1516,7 +1504,7 @@ function switchSheet() {
   const news = r => (r.fresh || 0) + chatN(r);
   const list = [...(rm.rooms || [])].sort((a, b) => (b.id === rm.cur) - (a.id === rm.cur) || news(b) - news(a));
   const line = r => r.id === rm.cur ? h('span.rsw-st.cur', tr`อยู่ห้องนี้`)
-    : r.fresh ? h('span.rsw-st.b', tr`งานใหม่ ${r.fresh}`) : chatN(r) ? h('span.rsw-st.b', tr`ข้อความใหม่ ${chatN(r)}`)
+    : r.fresh ? h('span.rsw-st.b', tr`งานใหม่ ${r.fresh}`) : chatN(r) ? h('span.rsw-st.b', tr`คำตอบใหม่ ${chatN(r)}`)
     : h('span.rsw-st', tr`${KINDS[kindOf(r)].label} · ${r.members || 1} คน`);
   const row = r => h('button.rsw-row' + (r.id === rm.cur ? '.cur' : ''), { 'data-room': r.id, 'aria-current': r.id === rm.cur ? 'true' : null,
     // 0.57.9 แตะ = ติ๊กย้ายมาที่ห้องที่เลือกก่อน (เห็นว่ากดโดน) แล้วแผ่นค่อยปิด หน้าห้องเปลี่ยนแบบไหลต่อกัน
@@ -1545,7 +1533,7 @@ export function roomsView(root) {
   const head = h('div.phead.me3-sethead', h('button.iconbtn', { type: 'button', 'aria-label': tr`กลับ`, html: ic('back'), onclick: () => { location.hash = '#/tasks'; } }), h('h1', tr`ห้องทั้งหมด`));
   if (!rm.rooms) return put(root, head, rm.err ? roomFail() : roomSkeleton());
   if (!list.length) return put(root, head, emptyState());
-  const line = r => r.fresh ? h('span.rsw-st.b', tr`งานใหม่ ${r.fresh}`) : chatN(r) ? h('span.rsw-st.b', tr`ข้อความใหม่ ${chatN(r)}`)
+  const line = r => r.fresh ? h('span.rsw-st.b', tr`งานใหม่ ${r.fresh}`) : chatN(r) ? h('span.rsw-st.b', tr`คำตอบใหม่ ${chatN(r)}`)
     : h('span.rsw-st', tr`${KINDS[kindOf(r)].label} · ${r.members || 1} คน`);
   put(root, head, h('div.rl-page',
     h('p.rsw-sub', tr`${list.length}/10 ห้อง`),
@@ -1567,7 +1555,7 @@ export function addRoomSheet() {
     h('div.row2', h('button.btn.ghost', { onclick: () => { closeModal(); setTimeout(joinSheet, 320); } }, tr`เข้าห้องด้วยรหัส`), h('button.btn.primary', { onclick: () => { closeModal(); setTimeout(createSheet, 320); } }, tr`สร้างห้อง`))) });
 }
 /** รายชื่อสมาชิกแบบ Discord: ออนไลน์แยกตามยศ (หัวห้อง · ผู้ดูแล · คนจด · สมาชิก) แล้วต่อด้วยออฟไลน์ */
-/** 0.57.32 เปิดโปรไฟล์ของเพื่อน (เจ้าของ: "ให้มันเปิดไปดูโปรไฟล์คนอื่นได้ด้วย") · back = มาจากแชท → กดกลับแล้วแชทเดิมเปิดต่อ (จำไว้ในประวัติของหน้าห้อง) */
+/** 0.57.32 เปิดโปรไฟล์ของเพื่อน (เจ้าของ: "ให้มันเปิดไปดูโปรไฟล์คนอื่นได้ด้วย") · back = มาจากหน้าโพสต์ → กดกลับแล้วโพสต์เดิมเปิดต่อ (จำไว้ในประวัติของหน้าห้อง) */
 function openProfile(id, back = null) {
   if (back && onRoom()) history.replaceState({ ...history.state, chatBack: { room: rm.view?.room.id, ...back } }, '');
   location.hash = id === cloud()?.user()?.id ? '#/me' : '#/profile/' + id;

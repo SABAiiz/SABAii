@@ -16,7 +16,7 @@ const W = 390, H = 800, DPR = 3;
 const NOW = new Date('2026-12-07T09:40:00Z'); // จ. 7 ธ.ค. 69 16:40 เวลาไทย
 const ymd = n => { const d = new Date(NOW); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); };
 const ago = m => new Date(NOW - m * 60e3).toISOString();
-const ME = SESSION.user.id;
+const ME = SESSION.user.id, ROOM = 'a1b2c3d4-0000-4000-8000-000000000001'; // รูปของห้องต้องอยู่ใต้รหัสห้องแบบ UUID
 
 // ── ห้องตัวอย่าง (เหมือน scripts/room-styles.cjs) · หน้าเพื่อนเป็นภาพวาด ไม่ใช่คนจริง
 const face = (bg, hair, skin, shirt) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="${bg}"/><path d="M4 42c1-9 7.5-13 16-13s15 4 16 13z" fill="${shirt}"/><rect x="17" y="22" width="6" height="8" rx="3" fill="${skin}"/><circle cx="20" cy="17.5" r="8" fill="${skin}"/><path d="M10.8 23V16.5c0-6 4-9.8 9.2-9.8s9.2 3.8 9.2 9.8V23c-1 .6-2.2.6-3 0v-6c-1.6-2.8-3.8-4-6.2-4s-4.6 1.2-6.2 4v6c-.8.6-2 .6-3 0z" fill="${hair}"/></svg>`);
@@ -26,23 +26,22 @@ const P = [[ME, 'มินนี่', face('#DCEAFF', '#2B1B12', '#F2C9A5', '#0A
 const card = (id, title, subject, due, by, extra = {}) => ({ id, title, subject, due_date: due, created_at: ago(by === 'f1' ? 30 : 3000), mine: by === ME, by_id: by, by: P.find(p => p[0] === by)[1],
   state: 'live', source: null, yes: [], no: 0, my_vote: null, done: 0, doing: [], status: 'todo', ...extra });
 const VIEW = {
-  room: { id: 'room-m42', name: 'ม.4/2', code: 'K4M21X', head: ME, is_head: true, my_role: 'head', muted_until: null },
+  room: { id: ROOM, name: 'ม.4/2', code: 'K4M21X', head: ME, is_head: true, my_role: 'head', muted_until: null },
   members: P.map(([id, name, avatar, role, m]) => ({ id, name, avatar, username: null, me: id === ME, head: role === 'head', role, muted: false, seen: ago(m) })),
   cards: [
-    card('c2', 'แบบฝึกหัด 3.2 ข้อ 1–10', 'ฟิสิกส์', ymd(1), 'f1', { done: 2, doing: ['f2', 'f3'], done_by: ['f5', 'f4'], photo: 'room-m42/chalk.jpg', tint: '#4D3A2D' }),
-    card('c1', 'Unit 5 Workbook', 'อังกฤษ', ymd(3), 'f4', { done: 3, photo: 'room-m42/sheet.jpg', tint: '#333646' }),
+    card('c2', 'แบบฝึกหัด 3.2 ข้อ 1–10', 'ฟิสิกส์', ymd(1), 'f1', { done: 2, doing: ['f2', 'f3'], done_by: ['f5', 'f4'], photo: ROOM + '/chalk.jpg', tint: '#4D3A2D' }),
+    card('c1', 'Unit 5 Workbook', 'อังกฤษ', ymd(3), 'f4', { done: 3, photo: ROOM + '/sheet.jpg', tint: '#333646' }),
     card('c3', 'สอบย่อยบทที่ 4', 'คณิต', ymd(4), 'f1', { created_at: ago(30) }),
-    card('c0', 'ท่องกลอน 10 บท', 'ไทย', ymd(5), 'f3', { state: 'pending', source: 'board', yes: ['f2'], photo: 'room-m42/notes.jpg' }),
+    card('c0', 'ท่องกลอน 10 บท', 'ไทย', ymd(5), 'f3', { photo: ROOM + '/notes.jpg' }),
     card('c4', 'โครงงานวิทย์ กลุ่ม 3', 'ชีวะ', null, 'f2', { done: 1 }),
   ],
 };
 
-// ── แชทห้องตัวอย่าง (รูปแบบเดียวกับ tests/chat.e2e.cjs)
-const CH = [{ id: 'ch-gen', name: 'ทั่วไป', locked: false, pos: 0 }, { id: 'ch-hw', name: 'การบ้าน', locked: false, pos: 1 }, { id: 'ch-ann', name: 'ประกาศ', locked: true, post_role: 'mod', pos: 2 }];
+// ── คำตอบใต้งานตัวอย่าง (รูปแบบเดียวกับ tests/chat.e2e.cjs)
+const CH = [{ id: 'ch-c2', name: 'แบบฝึกหัด 3.2', locked: false, pos: 0, card: 'c2' }];
 let seq = 0, at = NOW - 95 * 60e3;
 const MSG = [];
-const say = (by, body, x = {}) => { const m = { id: 'm' + (++seq), ch: 'ch-gen', by, body, photo: null, reply: null, mentions: [], at: new Date(at += 4 * 60e3).toISOString(), edited: false, deleted: false, q: false, best: null, reactions: [], ...x }; MSG.push(m); return m; };
-say('f2', 'ใครทำแบบฝึกหัด 3.2 เสร็จแล้วบ้าง');
+const say = (by, body, x = {}) => { const m = { id: 'm' + (++seq), ch: 'ch-c2', by, body, photo: null, reply: null, mentions: [], at: new Date(at += 4 * 60e3).toISOString(), edited: false, deleted: false, q: false, best: null, reactions: [], ...x }; MSG.push(m); return m; };
 const q = say('f3', 'ข้อ 7 ต้องใช้สูตรไหนอะ งงมาก 😭', { q: true });
 const a = say('f1', 'ใช้ v = u + at ก่อน แล้วค่อยแทนหา s นะ ดูตัวอย่างหน้า 58', { reactions: [{ e: '🙏', n: 3, me: true }, { e: '🔥', n: 2, me: false }] });
 q.best = a.id;
@@ -51,10 +50,10 @@ say('f2', '@มินนี่ ครูบอกเลื่อนส่งเ�
 say(ME, 'ใช่ ครูเพิ่งบอกในคาบ ส่งศุกร์ก่อน 8 โมง', { reactions: [{ e: '👍', n: 4, me: false }] });
 function rpc(name) {
   switch (name) {
-    case 'room_mine': return [{ id: 'room-m42', name: 'ม.4/2', code: 'K4M21X', members: 6, head: true, kind: 'class', fresh: 0 }];
+    case 'room_mine': return [{ id: ROOM, name: 'ม.4/2', code: 'K4M21X', members: 6, head: true, kind: 'class', fresh: 0 }];
     case 'room_view': return VIEW;
-    case 'room_chat_unread': return { 'room-m42': { n: 2, at: 1 } };
-    case 'room_chat_channels': return CH.map(c => ({ ...c, card: null, ask: null, unread: c.id === 'ch-gen' ? 2 : 0, mention: c.id === 'ch-gen' ? 1 : 0,
+    case 'room_chat_unread': return {};
+    case 'room_chat_channels': return CH.map(c => ({ ...c, ask: null, unread: 0, mention: 0,
       last: (m => m && { by: m.by, body: m.body, photo: false, at: m.at })(MSG.filter(m => m.ch === c.id).at(-1)) }));
     case 'room_chat_list': return MSG;
     default: return null;
@@ -73,6 +72,9 @@ const TASKS = [
   { title: 'โครงงานวิทย์ กลุ่ม 3', subject_name: 'ชีววิทยา', due: 9, photo: 'sticky' },
   { title: 'แผนที่ทวีปเอเชีย', subject_name: 'สังคมศึกษา', due: 8, photo: 'desk' },
   { title: 'แบบฝึกหัด 3.1', subject_name: 'ฟิสิกส์', due: -2, done: true, photo: 'notes' },
+  { title: 'เรียงความ วันหยุดของฉัน', subject_name: 'ภาษาไทย', due: -3, done: true },
+  { title: 'Unit 4 Workbook', subject_name: 'ภาษาอังกฤษ', due: -4, done: true },
+  { title: 'ใบงานที่ 6 เศษส่วน', subject_name: 'คณิตศาสตร์', due: -5, done: true },
 ];
 
 async function serve(ctx) {
@@ -92,7 +94,7 @@ async function serve(ctx) {
     const req = route.request(), p = new URL(req.url()).pathname;
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
-    const ph = p.match(/^\/storage\/v1\/object\/authenticated\/room-photos\/room-m42\/(\w+)(?:\.s)?\.jpg$/);
+    const ph = p.match(/^\/storage\/v1\/object\/authenticated\/room-photos\/[\w-]+\/(\w+)(?:\.s)?\.jpg$/);
     if (ph) return route.fulfill({ status: 200, contentType: 'image/jpeg', headers: cors, body: fs.readFileSync(path.join(ROOT, 'assets/landing/photos', ph[1] + '.jpg')) });
     const r = p.match(/^\/rest\/v1\/rpc\/(\w+)$/), out = r && rpc(r[1]);
     if (out) return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(out) });
@@ -119,6 +121,7 @@ async function serve(ctx) {
   page.on('pageerror', e => console.error('pageerror', e.message));
   await page.goto('https://sabaii.test/#/home');
   await page.waitForFunction(() => window.__sabaii?.state); await wait(800);
+  await page.evaluate(() => window.__sabaii.setPref('toured', true));
   if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(500); }
   await page.evaluate(() => window.__sabaii.setPref('display_name', 'มินนี่'));
 
@@ -131,18 +134,19 @@ async function serve(ctx) {
         const blob = await (await fetch(`/assets/landing/photos/${t.photo}.jpg`)).blob();
         await st.addAttachment(saved.id, { kind: 'image', blob, thumbnail: blob, size: blob.size, mime_type: 'image/jpeg' });
       }
-      if (t.done) await st.patchTask(saved.id, { status: 'done', done_at: new Date().toISOString() });
+      if (t.done) await st.patchTask(saved.id, { status: 'done', completed_at: new Date(Date.parse(days[i] + 'T12:00:00Z') - 864e5).toISOString() });
     }
   }, [TASKS, TASKS.map(t => ymd(t.due))]);
   await wait(400);
 
+  if (await page.locator('#tour').count()) { await page.locator('#tour').getByRole('button', { name: 'ข้าม' }).first().click(); await wait(700); }
   const clean = () => page.evaluate(() => document.querySelectorAll('#toast').forEach(e => e.classList.remove('show')));
   const shot = async (name, opts = {}) => { if (ONLY && !ONLY.includes(name)) return; await clean(); await wait(350); await page.screenshot({ path: path.join(OUT, name + '.png'), ...opts }); console.log('shot', name); };
   const go = async (hash, sel) => { await page.evaluate(h => { location.hash = h; }, hash); if (sel) await page.waitForSelector(sel); await wait(900); };
   const esc = async () => { await page.keyboard.press('Escape'); await wait(500); };
 
-  await go('#/home'); await shot('home');
-  await go('#/tasks'); await shot('klang');
+  await go('#/home'); await page.addStyleTag({ content: '#toast { display: none !important; }' }); await shot('home');
+  await go('#/tasks'); await page.evaluate(() => { const pg = document.querySelector('#page'); const hd = [...pg.querySelectorAll('h2, h3')].find(e => /ของที่จดไว้/.test(e.textContent)); pg.scrollTop += hd.getBoundingClientRect().top - 28; }); await wait(700); await shot('klang');
 
   // หน้าโน้ตของงานที่มีรูป
   const tid = await page.evaluate(() => window.__sabaii.state.tasks.find(t => t.title.startsWith('แบบฝึกหัด 4.3')).id);
@@ -184,14 +188,15 @@ async function serve(ctx) {
   await esc(); if (await page.locator('.modal').count()) { await page.getByRole('button', { name: /ทิ้ง|ไม่บันทึก|ออก/ }).first().click().catch(() => {}); await wait(400); }
 
   // ห้อง
-  await go('#/room', '.rm-cards');
+  await go('#/room', '.rx-list'); await wait(2500);
   await page.evaluate(() => { document.querySelector('#page').scrollTop = 0; }); await shot('room');
   await page.evaluate(() => { document.querySelector('#page').scrollTop = 420; }); await shot('room-2');
 
   await page.evaluate(() => { document.querySelector('#page').scrollTop = 0; }); await wait(300);
-  await page.click('#ch-open'); await page.waitForSelector('#chat.show .ch-msg'); await wait(900);
-  await page.evaluate(() => { const l = document.querySelector('#chat .ch-list, #chat [class*=list]'); if (l) l.scrollTop = 1e6; }); await wait(300);
-  await shot('chat');
+  await page.locator('.rm2-post', { hasText: 'แบบฝึกหัด 3.2' }).locator('.rx-txt').click(); await page.waitForSelector('#chat.show .ch-msg'); await wait(1500);
+  await page.evaluate(() => { document.querySelector('.ch-list').scrollTop = 0; }); await shot('ask-top');
+  await page.evaluate(() => { document.querySelector('.ch-list').scrollTop = 1e6; }); await wait(500);
+  await shot('ask');
   await esc();
 
   await go('#/me'); await shot('me');

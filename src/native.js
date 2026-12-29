@@ -34,7 +34,7 @@ export async function pushToken({ ask = true } = {}) {
   if (ask && perm !== 'granted') perm = (await call('PushNotifications', 'requestPermissions'))?.receive;
   if (perm !== 'granted') return null;
   // ช่องแจ้งเตือนของ Android 8+ (ผู้ใช้ปิดแยกได้ที่ตั้งค่าแอป) · มีแล้ว = ไม่ทับ
-  await call('PushNotifications', 'createChannel', { id: 'sabaii', name: tr`เตือนงานและห้อง`, description: tr`เตือนก่อนส่งงาน · งานใหม่ในห้อง · แชท`, importance: 4, visibility: 1, vibration: true }).catch(() => {});
+  await call('PushNotifications', 'createChannel', { id: 'sabaii', name: tr`เตือนงานและห้อง`, description: tr`เตือนก่อนส่งงาน · งานใหม่ในห้อง · คำตอบ`, importance: 4, visibility: 1, vibration: true }).catch(() => {});
   return new Promise((ok, no) => {
     const done = [], end = () => done.forEach(l => l.remove?.());
     const tm = setTimeout(() => { end(); no(new Error(tr`ระบบแจ้งเตือนของเครื่องไม่ตอบ ลองอีกครั้ง`)); }, 15000);

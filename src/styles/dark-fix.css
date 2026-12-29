@@ -36,13 +36,6 @@ body.nt-book .fpane .ft h2 .ht { background: linear-gradient(100deg, transparent
 body:is(.nt-photo, .nt-night) .fstep { background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } body:is(.nt-photo, .nt-night) .fstep button { background: rgba(255,255,255,.14); box-shadow: none; }
 /* ---- 0.57.39 ---- */
 .kl-dots button i { background: #7C89A6; } .kl-dots button.on i { background: #3A4560; }
-[data-wall="none"] { background: #080A10; }
-[data-wall="sky"], #chat[data-wall="sky"] { background: #0B1C38; } [data-wall="mint"], #chat[data-wall="mint"] { background: #09231A; } [data-wall="rose"], #chat[data-wall="rose"] { background: #2C111D; }
-[data-wall="lilac"], #chat[data-wall="lilac"] { background: #1D1539; } [data-wall="sand"], #chat[data-wall="sand"] { background: #251C0D; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #16213D; }
-[data-wall="grid"], #chat[data-wall="grid"] { background: linear-gradient(rgba(132,180,254,.11) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(132,180,254,.11) 1px, transparent 1px) 0 0 / 22px 22px, #0A0E18; }
-[data-wall="rule"], #chat[data-wall="rule"] { background: repeating-linear-gradient(transparent 0 29px, rgba(132,180,254,.14) 29px 30px), #0A0E18; }
-[data-wall="photo"], #chat[data-wall="photo"] { background: linear-gradient(rgba(8,10,16,.34), rgba(8,10,16,.34)), var(--wall) center / cover, #16213D; }
-.ch-sw i { background: #23272F; } .ch-sw i.me { background: var(--cme-b); }
 /* dk-39 */
 /* 0.68.1 หัวตั้งค่าห้อง = พื้นเดียวกับหน้า ทุกธีมห้อง (เดิมเป็นเทาก้อนใหญ่) */
 /* ปกห้องที่ไม่มีรูป: สีพื้นหน้า ไม่มีรอยตัดกับแถบเมนู · เตี้ยลงเพราะไม่มีอะไรให้โชว์ */
@@ -77,7 +70,7 @@ body:not(.nt-photo):not(.nt-night):not(.nt-book) .ffinish, .kp-done:not(.is-on),
 .nitem.sticky .ntxt .nck.on i { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23080A10' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
 /* 4 ปฏิทินหน้าแรก (และกล่องกระจกอื่นที่ใช้ .dg): กระจกขาว 42% กลายเป็นก้อนเทาสว่างกลางหน้ามืด → กระจกมืด */
 /* 5 ตัวที่เลือกอยู่ (ชิปวิชา/วัน/ประเภท ตัวกรอง แท็บแชท): กรมท่าหม่นแทบไม่ต่างจากชิปที่ไม่ได้เลือก → ฟ้าหลักสีเดียวกับปุ่มเลือก สว่าง/มืด */
-.qchip[aria-pressed="true"], .filters button[aria-pressed="true"], .rm-fchip[aria-pressed="true"], .rm-srcs button[aria-pressed="true"], .ch-tab.on, #chat .ch-tab.on, #wall .wall-chips .chip.on, .kl-chips .chip.on, .kl-row .kl-chips .chip.on, .kl-wrap.kb .kl-chips .chip.on, .rp-rsvp button[aria-pressed="true"] { background: #0A6CF1; color: #fff; box-shadow: none; }
+.qchip[aria-pressed="true"], .filters button[aria-pressed="true"], .rm-fchip[aria-pressed="true"], .rm-srcs button[aria-pressed="true"], #wall .wall-chips .chip.on, .kl-chips .chip.on, .kl-row .kl-chips .chip.on, .kl-wrap.kb .kl-chips .chip.on, .rp-rsvp button[aria-pressed="true"] { background: #0A6CF1; color: #fff; box-shadow: none; }
 /* 6 แผ่น "เพิ่มงานให้ห้อง": กล่องถ่ายรูปที่เป็นตัวหลักเป็นกรมท่าหม่น → ฟ้าหลัก */
 .rm-pk.pk-cam { background: #0A6CF1; }
 /* 7 สลับห้อง: ไอคอนห้องที่ไม่มีโลโก้เป็นพาสเทลสว่างจ้า → สีนั้นผสมพื้นมืด ไอคอนสว่าง (แบบโลโก้ห้อง) */

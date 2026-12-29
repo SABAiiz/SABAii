@@ -38,11 +38,11 @@ const VIEW = {
     card('c2', 'สอบย่อยบทที่ 4', 'คณิต', ymd(3), 'f1', { created_at: ago(90) }),
     card('c3', 'ท่องศัพท์ Unit 5', 'อังกฤษ', ymd(8), 'f3', { created_at: ago(200), photo: `${ROOM}/sticky.jpg` })],
 };
-// แชทของห้อง: ถามการบ้าน แล้วเพื่อนตอบ
-const MSG = [['f2', 'ใครทำแบบฝึกหัด 4.3 เสร็จแล้วบ้าง'], ['f3', 'ข้อ 7 ต้องใช้สูตรไหนอะ งงมาก 😭', { q: true, best: 'm3' }], ['f1', 'ใช้ v = u + at ก่อน แล้วค่อยแทนหา s นะ ดูตัวอย่างหน้า 58', { reactions: [{ e: '🙏', n: 2, me: true }] }],
+// คำตอบใต้งานของห้อง: ถามการบ้าน แล้วเพื่อนตอบ
+const MSG = [['f3', 'ข้อ 7 ต้องใช้สูตรไหนอะ งงมาก 😭', { q: true, best: 'm2' }], ['f1', 'ใช้ v = u + at ก่อน แล้วค่อยแทนหา s นะ ดูตัวอย่างหน้า 58', { reactions: [{ e: '🙏', n: 2, me: true }] }],
   ['f3', 'เข้าใจแล้ว ขอบคุณมาก!'], ['f2', 'ครูบอกเลื่อนส่งเป็นวันศุกร์ใช่ไหม'], [ME, 'ใช่ ครูเพิ่งบอกในคาบ ส่งศุกร์ก่อน 8 โมง', { reactions: [{ e: '👍', n: 3, me: false }] }]]
-  .map(([by, body, x], i) => ({ id: 'm' + (i + 1), ch: 'ch-gen', by, body, photo: null, reply: null, mentions: [], at: ago(60 - i * 5), edited: false, deleted: false, q: false, best: null, reactions: [], ...x }));
-const CHANNELS = [['ch-gen', 'ทั่วไป'], ['ch-hw', 'การบ้าน']].map(([id, name], pos) => ({ id, name, locked: false, pos, card: null, ask: null, unread: 0, mention: 0, last: null }));
+  .map(([by, body, x], i) => ({ id: 'm' + (i + 1), ch: 'ch-c1', by, body, photo: null, reply: null, mentions: [], at: ago(60 - i * 5), edited: false, deleted: false, q: false, best: null, reactions: [], ...x }));
+const CHANNELS = [{ id: 'ch-c1', name: 'แบบฝึกหัด 4.3', locked: false, pos: 0, card: 'c1', ask: null, unread: 0, mention: 0, last: null }];
 const RPC = { room_chat_channels: CHANNELS, room_chat_list: MSG, room_mine: [{ id: ROOM, name: 'ม.4/2', code: 'K4M2PQ', members: 4, head: true, kind: 'class', fresh: 0 }], room_view: VIEW, sync_push: 0, room_chat_unread: {} };
 
 // ── ใบงานชีววิทยาที่ทำขึ้นเอง (วาดด้วยฟอนต์ของแอป ตัวเลขกับจุดไม่ขาดเป็นช่องสี่เหลี่ยม)
@@ -173,10 +173,10 @@ const CSS = `*{margin:0;box-sizing:border-box}body{font-family:Anuphan;color:#12
     const url = await lab.evaluate(async ([parts, end, D]) => { const W = 390 * D, H = 844 * D, c = Object.assign(document.createElement('canvas'), { width: W, height: end * D }), k = c.getContext('2d');
       for (const [y, b] of parts) { const im = new Image(); im.src = 'data:image/png;base64,' + b; await im.decode(); const cut = y ? 90 * D : 0; k.drawImage(im, 0, cut, W, H - cut, 0, y * D + cut, W, H - cut); } return c.toDataURL('image/png').split(',')[1]; }, [parts, end, DPR]);
     await save(path.join(OUT, 'library.webp'), Buffer.from(url, 'base64'), 624, end * 1.6, 'image/webp', .82); await at(0); await page.evaluate(() => document.head.lastElementChild.remove()); }
-  // ห้อง: ฟีด · สตอรี่ · แชท
-  if (want('room', 'story', 'chat')) { await go('#/room', '.rm-sto'); await wait(800); await shot('room');
+  // ห้อง: ฟีด · สตอรี่ · โพสต์งานกับคำตอบ
+  if (want('room', 'story', 'ask')) { await go('#/room', '.rm-sto'); await wait(800); await shot('room');
     if (want('story')) { await page.locator('.sy-ring').first().click(); await wait(900); await shot('story'); await page.keyboard.press('Escape'); await wait(600); }
-    if (want('chat')) { await page.click('#ch-open'); await page.waitForSelector('#chat.show .ch-msg'); await wait(900); await shot('chat'); await page.keyboard.press('Escape'); await wait(500); } }
+    if (want('ask')) { await page.locator('.rm2-post', { hasText: 'แบบฝึกหัด 4.3' }).locator('.rx-txt').click(); await page.waitForSelector('#chat.show .ch-msg'); await wait(1500); await page.evaluate(() => { document.querySelector('.ch-list').scrollTop = 1e6; }); await shot('ask'); await page.keyboard.press('Escape'); await wait(500); } }
   if (want('home-dark')) { await theme('dark'); await go('#/home'); await homeShot('home-dark'); }
   await browser.close();
 })();
