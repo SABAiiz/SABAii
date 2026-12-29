@@ -212,7 +212,7 @@ async function main() {
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(900);
   const tab = async k => { await page.evaluate(k => document.querySelector(`.rm2-tabs [data-tab="${k}"]`)?.click(), k); await wait(300); };
   const mem = name => page.locator('.rm2-people .rm-memrow', { hasText: name });
-  check('0.66 หน้าห้อง: ปกรูป + ชื่อห้อง ⌄ + วงสตอรี่ + ปุ่มแชท + ปุ่มโพสต์ (ไม่มีอ่านด้วยกัน) + แท็บ ฟีด งาน คน ไฟล์ (เริ่มที่ฟีด)', await page.locator('.rm-cover.rm2 .rm2-ph').count() === 1 && await page.locator('.rm-sto').count() === 1 && await page.locator('.rm2-acts .rm-q').count() === 2 && await page.locator('.rm-q.study').count() === 0 && await page.locator('#ch-open').count() === 1 && (await page.locator('.rm2-tabs button').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join() === 'ฟีด,งาน,คน,ไฟล์' && await page.locator('.rm2-tabs [data-tab="feed"][aria-selected="true"]').count() === 1);
+  check('0.66 หน้าห้อง: ปกรูป + ชื่อห้อง ⌄ + วงสตอรี่ + ปุ่มโพสต์ปุ่มเดียว (0.99.102 ไม่มีแชทแล้ว) + แท็บ ฟีด งาน คน ไฟล์ (เริ่มที่ฟีด)', await page.locator('.rm-cover.rm2 .rm2-ph').count() === 1 && await page.locator('.rm-sto').count() === 1 && await page.locator('.rm2-acts .rm-q').count() === 1 && await page.locator('.rm-q.study').count() === 0 && await page.locator('#ch-open').count() === 0 && (await page.locator('.rm2-tabs button').allInnerTexts()).map(t => t.replace(/\d+/g, '').trim()).join() === 'ฟีด,งาน,คน,ไฟล์' && await page.locator('.rm2-tabs [data-tab="feed"][aria-selected="true"]').count() === 1);
   check('0.67 ทุกโพสต์มีปุ่มคุยในแถวปุ่ม · ยังไม่มีใครคุย = ไม่มีบรรทัด "ตอบกลับ" ว่าง ๆ (การ์ดกระชับ)', await page.locator('.rm2-post').count() > 0 && await page.locator('.rm2-post .rp-b.talk').count() === await page.locator('.rm2-post').count() && await page.locator('.rm2-post .ch-talk.x0').count() === 0);
   { const hs = await page.locator('.rm2-post').evaluateAll(ps => ps.map(p => Math.round(p.getBoundingClientRect().height)));
     check('0.67 โพสต์ไม่ใหญ่เกิน: ทุกใบสูงไม่เกินครึ่งจอ', hs.every(x => x <= 844 / 2), hs.join(', ')); }
@@ -627,11 +627,11 @@ async function main() {
   await openSet(); await page.click('#rs-notify'); await wait(450);
   await page.click('.rm-notify [data-n="near"]'); await wait(600);
   check('แจ้งเตือนของห้องนี้ → ใกล้ส่ง (ของฉันคนเดียว)', mrec(club.id, ME).notify === 'near' && await page.locator('.rm-notify [data-n="near"][aria-pressed="true"]').count() === 1);
-  // 0.40 แจ้งเตือนแชท + พักห้อง + กันปั่น
-  check('แชท: ค่าเริ่มต้น = เรียกฉัน (ไม่เด้งทุกข้อความ)', await page.locator('.rm-cnotify [data-n="mention"][aria-pressed="true"]').count() === 1);
-  check('มีคำอธิบาย "กันคนมาปั่นยังไง"', (await page.locator('.rm-safe').textContent()).includes('ไม่โชว์ข้อความแชท'));
+  // 0.40 แจ้งเตือนคำตอบใต้งาน + พักห้อง + กันปั่น
+  check('คำตอบใต้งาน: ค่าเริ่มต้น = เรียกฉัน (ไม่เด้งทุกคำตอบ)', await page.locator('.rm-cnotify [data-n="mention"][aria-pressed="true"]').count() === 1);
+  check('มีคำอธิบาย "กันคนมาปั่นยังไง"', (await page.locator('.rm-safe').textContent()).includes('ไม่โชว์ข้อความ'));
   await page.click('.rm-cnotify [data-n="off"]'); await wait(500);
-  check('ปิดแชทของห้องนี้ได้ (ของฉันคนเดียว)', mrec(club.id, ME).chat === 'off' && await page.locator('.rm-cnotify [data-n="off"][aria-pressed="true"]').count() === 1);
+  check('ปิดเตือนคำตอบของห้องนี้ได้ (ของฉันคนเดียว)', mrec(club.id, ME).chat === 'off' && await page.locator('.rm-cnotify [data-n="off"][aria-pressed="true"]').count() === 1);
   await page.click('#rm-snz1'); await wait(600);
   const snz = mrec(club.id, ME).snooze;
   check('พักห้องนี้ 1 ชม. → ขึ้น "พักอยู่ถึง …" + ปุ่มเลิกพัก', !!snz && Math.abs(new Date(snz) - Date.now() - 3600e3) < 60e3 && (await page.locator('.rm-snz.on').innerText()).includes('พักเตือนถึง'));
@@ -640,7 +640,7 @@ async function main() {
   await page.click('#rm-unsnooze'); await wait(600);
   check('เลิกพัก → กลับมาเด้งตามปกติ', mrec(club.id, ME).snooze === null && await page.locator('#rm-snz2').count() === 1);
   await page.keyboard.press('Escape'); await wait(500);
-  check('0.51 ปิดกล่องแจ้งเตือน → แถวสรุปในหน้าตั้งค่าอัปเดต (งาน: ใกล้ส่ง · แชท: ปิด)', (await page.locator('#rs-notify small').innerText()) === 'งาน: ใกล้ส่ง · แชท: ปิด');
+  check('0.51 ปิดกล่องแจ้งเตือน → แถวสรุปในหน้าตั้งค่าอัปเดต (งาน: ใกล้ส่ง · คำตอบ: ปิด)', (await page.locator('#rs-notify small').innerText()) === 'งาน: ใกล้ส่ง · คำตอบ: ปิด');
   await page.click('#rs-snooze'); await wait(600);
   check('0.51 สวิตช์พักห้องนี้ → พักถึง 7 โมงเช้า · กดอีกที = เลิกพัก', !!mrec(club.id, ME).snooze && await page.locator('#rs-snooze[aria-checked="true"]').count() === 1);
   await page.click('#rs-snooze'); await wait(600);
@@ -669,12 +669,13 @@ async function main() {
   check('แตะแจ้งเตือน (#/room/<id>) → เปิดห้องนั้น', (await page.locator('.rm-title h1').innerText()).includes('ชมรมดนตรี') && await page.evaluate(() => location.hash) === '#/room');
   await switchTo(grp.id);
   await page.evaluate(id => { location.hash = '#/room/' + id + '/chat'; }, club.id); await wait(1400);
-  check('แตะแจ้งเตือนแชท (#/room/<id>/chat) → เปิดห้องนั้น + เปิดแชท', (await page.locator('.rm-title h1').innerText()).includes('ชมรมดนตรี') && await page.locator('#chat.show').count() === 1);
-  check('หัวแชทมีกระดิ่ง · ปิดแชทห้องนี้อยู่ = 🔕', (await page.locator('#ch-bell').getAttribute('aria-label')) === 'แจ้งเตือนแชท: ปิดอยู่' && await page.locator('#ch-bell.off svg').count() === 1); // 0.53.68 กระดิ่งเป็นไอคอน (0.50)
+  check('0.99.102 แตะแจ้งเตือนแชทของรุ่นเก่า (#/room/<id>/chat) → เปิดห้องนั้นเฉย ๆ', (await page.locator('.rm-title h1').innerText()).includes('ชมรมดนตรี') && await page.locator('#chat').count() === 0 && await page.evaluate(() => location.hash) === '#/room');
+  await tab('feed'); await page.locator('.rm2-post .rx-txt').first().click(); await page.waitForSelector('#chat.show #ch-bell'); await wait(400);
+  check('หน้าโพสต์มีกระดิ่ง · ปิดเตือนคำตอบห้องนี้อยู่ = 🔕', (await page.locator('#ch-bell').getAttribute('aria-label')) === 'แจ้งเตือนคำตอบ: ปิดอยู่' && await page.locator('#ch-bell.off svg').count() === 1); // 0.53.68 กระดิ่งเป็นไอคอน (0.50)
   await page.click('#ch-bell'); await wait(450);
   await page.click('.rm-cnotify [data-n="mention"]'); await wait(500);
-  check('กดกระดิ่งในแชท → ตั้งได้ตรงนั้น · กระดิ่งเปลี่ยนเป็น 🔔', mrec(club.id, ME).chat === 'mention' && await page.locator('#ch-bell:not(.off)').count() === 1);
-  await shot('room-26-chat-bell');
+  check('กดกระดิ่งบนหน้าโพสต์ → ตั้งได้ตรงนั้น · กระดิ่งเปลี่ยนเป็น 🔔', mrec(club.id, ME).chat === 'mention' && await page.locator('#ch-bell:not(.off)').count() === 1);
+  await shot('room-26-post-bell');
 
   check('ไม่มีข้อผิดพลาดในหน้า', !errors.length, errors.join(' | '));
   await browser.close();
