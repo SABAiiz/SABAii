@@ -127,8 +127,8 @@ export async function dropClassroom() { try { if (linked()) await app.cloud.fn('
 /* ---------- กล่อง ---------- */
 // กระดานเขียวของครู แล้วใบงานหล่นออกมาเป็นงานในแอป = ภาพเดียวกันทุกที่ (หน้าแรก · กล่องเชื่อม · ตอนได้งานมา)
 /** ตรากระดานดำ (วาดเอง ไม่ใช่โลโก้ของ Google) */
-/** 0.99.102 โลโก้ Classroom สีจริง (กระดานเขียว กรอบเหลือง คนสามคน) ใช้ตรงที่ต้องรู้ทันทีว่าคืออะไร */
-export const GC_LOGO = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="5" width="44" height="38" rx="4" fill="#FBBC04"/><rect x="7" y="10" width="34" height="28" fill="#0F9D58"/><g fill="#8FD3B0"><circle cx="14.6" cy="21.6" r="2.7"/><circle cx="33.4" cy="21.6" r="2.7"/><path d="M9.5 30.4v-1.2c0-2.2 3.4-3.3 5.1-3.3s5.1 1.1 5.1 3.3v1.2zM28.3 30.4v-1.2c0-2.2 3.4-3.3 5.1-3.3s5.1 1.1 5.1 3.3v1.2z"/></g><circle cx="24" cy="19.4" r="3.7" fill="#fff"/><path d="M16.6 30.4v-1.6c0-2.9 4.9-4.3 7.4-4.3s7.4 1.4 7.4 4.3v1.6z" fill="#fff"/><path d="M28 38h9v-1.6a1 1 0 0 0-1-1h-7a1 1 0 0 0-1 1z" fill="#fff"/></svg>';
+/** 0.99.102 โลโก้ทางการของ Google Classroom (developers.google.com/workspace/classroom/brand) · กฎ: ห้ามวาดเอง ห้ามเปลี่ยนสี/บีบ ขนาด 32–96px · เครดิตอยู่ใน /terms/ */
+export const gcLogo = (kind = 'square') => h('img.gc-logo', { src: `assets/brand/classroom-${kind}.png`, alt: '', width: 128, height: 128, draggable: false });
 export const BOARD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="2.4"/><path d="m8.6 10.9 2.3 2.3 4.5-4.7"/><path d="M8 20.5h8"/></svg>';
 const DEMO = [[tr`แบบฝึกหัด 4.3`, 'คณิตศาสตร์', '#1769D2', tr`ส่งพรุ่งนี้`], [tr`รายงานระบบนิเวศ`, 'ชีววิทยา', '#16B76A', tr`ส่งวันศุกร์`], [tr`ท่องศัพท์ Unit 5`, 'ภาษาอังกฤษ', '#F4A340', tr`ส่งวันจันทร์`]];
 const slip = (i, mark, title, due, hot) => [mark, h('span.gc-tx', h('b', title), h('small' + (hot ? '.hot' : ''), due)), h('i.gc-ck')];
@@ -146,7 +146,7 @@ export function classroomIcon() {
   if (!app.cloud?.user() || !linked() && !broken() && (!flag(CAN) || flag(HIDE))) return '';
   const off = broken(), n = off ? 0 : unseen().length;
   return h('button.gc-top', { type: 'button', id: 'gc-top', 'aria-label': off ? tr`Classroom หลุดการเชื่อมต่อ` : n ? tr`งานจาก Classroom · ใหม่ ${n}` : linked() ? tr`งานจาก Classroom` : tr`เชื่อม Google Classroom`, onclick: goClassroom },
-    h('span', { html: BOARD }), off || n ? h('i.gc-badge' + (off ? '' : '.n'), off ? '!' : n > 9 ? '9+' : String(n)) : '');
+    h('span', gcLogo('round')), off || n ? h('i.gc-badge' + (off ? '' : '.n'), off ? '!' : n > 9 ? '9+' : String(n)) : '');
 }
 /** คลัง: วงกลม Classroom ข้าง "ของฉัน" = ที่อยู่ถาวร · ยังไม่เชื่อม = ＋ · มีงานใหม่ = จำนวน */
 export function classroomDoor() {

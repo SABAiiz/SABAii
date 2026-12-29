@@ -17,7 +17,7 @@ import { daysBetween, relDay } from '../domain/dates.js';
 import { dueBeforeJoin, examPassed, isExamCard, offFeed } from '../domain/room-card.js';
 import { splitTitle } from '../domain/tasks.js';
 import { app, S, subj, today, visibleSubjects } from './shared.js';
-import { BOARD, GC_LOGO, sameWork, sendable, classroomOn, classroomReady, classroomCourses, openClassroom, loadScopes, pullNow } from './classroom.js';
+import { BOARD, gcLogo, sameWork, sendable, classroomOn, classroomReady, classroomCourses, openClassroom, loadScopes, pullNow } from './classroom.js';
 import { teacherCover, coverGone, fileCards } from './brief.js';
 import { myPic } from './avatar.js';
 import { aiAuto } from './ai.js';
@@ -221,7 +221,7 @@ function classroomRing(v) {
   const on = v.room.classroom; if (!on) return ''; // เซิร์ฟเวอร์ยังไม่มีระบบนี้
   if (!on.length ? !(classroomOn() && kindOf() === 'class' && !v.room.muted_until && myRole() !== 'member') : !classroomOn() && !isMod()) return '';
   return h('button.sy-ring.sy-link', { type: 'button', id: 'rm-gclink', onclick: () => coursesSheet(), 'aria-label': on.length ? tr`ผูกกับ Classroom แล้ว: ${on.map(c => courseShort(c.name)).join(', ')} · แก้วิชา` : tr`ผูกห้องกับ Classroom` },
-    h('span.sy-r', h('span.sy-in.sy-gc', { html: GC_LOGO }), on.length ? '' : h('i.sy-plus', { html: ic('plus') })), h('small', 'Classroom'));
+    h('span.sy-r', h('span.sy-in.sy-gc', gcLogo()), on.length ? '' : h('i.sy-plus', { html: ic('plus') })), h('small', 'Classroom'));
 }
 async function coursesSheet() {
   const v = rm.view, room = v?.room; if (!room) return;
@@ -891,7 +891,7 @@ function storyRings(v) {
   const from = i => i < list.length ? { cs: list[i].cs, start: startOf(list[i].cs), next: () => from(i + 1) } : null; // ดูจบคนนี้ → คนถัดไปทางขวา
   const ring1 = ({ cs, un }, i) => {
     const c = cs.at(-1), m = c.by_id && !c.gc_auto ? memberById(c.by_id) : null, name = c.gc_auto ? 'Classroom' : m?.name || c.by || tr`เพื่อน`;
-    const inner = c.photo ? photoInto(h('span.sy-in.ph'), c.photo) : c.gc_auto ? h('span.sy-in.sy-gc', { html: GC_LOGO }) : m ? face(m, 56, false) : h('span.sy-in', name.slice(0, 1));
+    const inner = c.photo ? photoInto(h('span.sy-in.ph'), c.photo) : c.gc_auto ? h('span.sy-in.sy-gc', gcLogo()) : m ? face(m, 56, false) : h('span.sy-in', name.slice(0, 1));
     return h('button.sy-ring', { type: 'button', 'data-by': c.gc_auto ? 'gc' : c.by_id || '', 'data-ids': cs.map(x => x.id).join(' '), onclick: () => storyViewer(cs, v.room, startOf(cs), () => from(i + 1)),
       'aria-label': tr`${name} โพสต์งาน ${cs.length} ชิ้น${un ? tr` · ยังไม่ได้ดู ${un}` : ''}` },
       h('span.sy-r' + (un ? '.new' : ''), inner), h('small', name)); // 0.67 เจ้าของ: ไม่ต้องมีตัวเลขมุมวง (วงสีบอกอยู่แล้ว)
