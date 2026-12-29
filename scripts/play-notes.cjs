@@ -7,13 +7,13 @@ const dots = (a, r, c) => a.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}
 const cell = (bg, inner, cap, cap2) => `<figure><svg viewBox="0 0 200 170"><rect x="2" y="2" width="196" height="166" rx="18" fill="${bg}" stroke="#0B1B4D" stroke-width="2.6"/><path d="M100 14v122" stroke="#0B1B4D" stroke-width="3" stroke-dasharray="9 8"/>${inner}<path d="M66 152c22-5 44-5 68 0m-11-9l12 9-13 8" fill="none" stroke="#E45465" stroke-width="3.4" stroke-linecap="round"/></svg><b>${cap}</b><i>${cap2}</i></figure>`;
 const PAPER = `<style>*{margin:0;box-sizing:border-box}body{width:430px}
 .p{width:430px;height:900px;padding:112px 30px 0 34px;color:#0B1B4D;font-family:"Playpen Thai",Mali;background:#FFFDF6 repeating-linear-gradient(transparent 0 33px,#CFE0F2 33px 34.5px)}
-h1{font-size:29px;line-height:1.25;font-weight:700}h1 span{background:linear-gradient(transparent 52%,#FFE14D 52% 92%,transparent 92%)}
-em{font-style:normal;color:#0A6CF1;font-size:16px}.r{display:flex;gap:16px;margin:18px 0 14px}figure{flex:1;text-align:center}svg{display:block;width:100%}b{display:block;font-size:18px;margin-top:4px}i{font-style:normal;font-size:13.5px;color:#46547A}
-li{font-size:17.5px;line-height:34px;list-style:none}li:before{content:"✓ ";color:#16B76A}u{text-decoration:none;color:#E45465}</style>
-<div class="p"><em>ชีวะ บทที่ 2</em><h1><span>การลำเลียงสารผ่านเซลล์</span></h1><div class="r">${
-  cell('#DDEBF8', dots([[22, 34], [40, 56], [28, 84], [52, 30], [62, 74], [46, 108], [76, 48], [78, 100], [24, 120], [130, 50], [160, 86], [138, 116]], 5.4, '#0A6CF1'), 'การแพร่', 'สารมาก → สารน้อย')}${
-  cell('#E0F5E8', dots([[22, 34], [40, 48], [30, 72], [58, 34], [52, 66], [74, 84], [38, 100], [66, 112], [20, 116], [120, 104]], 4, '#3E8FD0') + dots([[130, 36], [164, 54], [138, 76], [170, 96], [146, 120], [56, 86]], 9, '#16B76A'), 'ออสโมซิส', 'น้ำมาก → น้ำน้อย')}</div>
-<li>ทั้งคู่ <u>ไม่ใช้พลังงาน</u></li><li>ออสโมซิส = เฉพาะน้ำ</li><li><u>ออกสอบแน่!</u> ยกตัวอย่าง 2 ข้อ</li></div>`;
+h1{font-size:33px;line-height:1.25;font-weight:700}h1 span{background:linear-gradient(transparent 52%,#FFE14D 52% 92%,transparent 92%)}
+em{font-style:normal;color:#0A6CF1;font-size:16px}.r{display:flex;gap:16px;margin:18px 0 14px}figure{flex:1;text-align:center}svg{display:block;width:100%}b{display:block;font-size:23px;margin-top:6px}i{font-style:normal;font-size:13.5px;color:#46547A}
+li{font-size:22px;line-height:42px;list-style:none}li:before{content:"✓ ";color:#16B76A}u{text-decoration:none;color:#E45465}</style>
+<div class="p"><em>ชีวะ บทที่ 2</em><h1><span>การลำเลียงสาร</span></h1><div class="r">${
+  cell('#DDEBF8', dots([[22, 34], [40, 56], [28, 84], [52, 30], [62, 74], [46, 108], [76, 48], [78, 100], [24, 120], [130, 50], [160, 86], [138, 116]], 5.4, '#0A6CF1'), 'การแพร่', '')}${
+  cell('#E0F5E8', dots([[22, 34], [40, 48], [30, 72], [58, 34], [52, 66], [74, 84], [38, 100], [66, 112], [20, 116], [120, 104]], 4, '#3E8FD0') + dots([[130, 36], [164, 54], [138, 76], [170, 96], [146, 120], [56, 86]], 9, '#16B76A'), 'ออสโมซิส', '')}</div>
+<li>ทั้งคู่ <u>ไม่ใช้พลังงาน</u></li><li>ออสโมซิส = เฉพาะน้ำ</li></div>`;
 
 module.exports = async ({ ctx, page, out, W, H, DPR, due }) => {
   const save = async name => { await page.evaluate(() => { document.querySelector('#toast')?.classList.remove('show'); document.activeElement?.blur(); }); await wait(400); await page.screenshot({ path: path.join(out, name + '.png') }); console.log('shot', name); };
@@ -59,14 +59,14 @@ module.exports = async ({ ctx, page, out, W, H, DPR, due }) => {
     const dots = (list, r, c) => list.map(([x, y]) => pen(curve(12, u => [x + r * .5 * Math.cos(u * 6.6), y + r * .5 * Math.sin(u * 6.6)]), c, r));
     const cellA = ring(250, 640, 170, 150), cellB = ring(745, 640, 170, 150, 2);
     await st.savePage({ ...pg, paper: 'dots',
-      texts: [text(60, 200, 880, 'การลำเลียงสาร', 74, '#0B1B4D', { b: true }), text(100, 820, 320, 'การแพร่', 46, '#0A6CF1', { b: true, al: 'c' }), text(585, 820, 320, 'ออสโมซิส', 46, '#0C8A50', { b: true, al: 'c' }),
-        text(80, 1340, 600, 'ออกสอบ! ท่องให้ได้', 48, '#E45465', { b: true }), text(770, 1290, 160, '🔥', 110)],
-      shapes: [box('round', 60, 320, 880, 110, 'สารเคลื่อนจากที่มาก ไปที่น้อย', '#0A6CF1', 'solid', 42), box('round', 60, 930, 425, 330, 'สารทุกชนิด\nเช่น กลิ่นน้ำหอม\nกระจายในห้อง', '#0A6CF1', 'tint', 38), box('round', 515, 930, 425, 330, 'เฉพาะน้ำ\nเช่น แช่ผักในน้ำ\nแล้วผักกรอบ', '#16B76A', 'tint', 38)], lines: [],
-      strokes: [pen(line(62, 262, 560, 257, 3), '#FFE14D', 44, 'hl'), pen(cellA, '#0A6CF1', 8), pen(cellB, '#16B76A', 8),
+      texts: [text(60, 200, 880, 'การลำเลียงสาร', 88, '#0B1B4D', { b: true }), text(100, 820, 320, 'การแพร่', 60, '#0A6CF1', { b: true, al: 'c' }), text(585, 820, 320, 'ออสโมซิส', 60, '#0C8A50', { b: true, al: 'c' }),
+        text(100, 960, 320, 'สารทุกชนิด', 44, '#0B1B4D', { al: 'c' }), text(585, 960, 320, 'เฉพาะน้ำ', 44, '#0B1B4D', { al: 'c' }), text(80, 1150, 700, 'ออกสอบแน่!', 72, '#E45465', { b: true }), text(720, 1120, 180, '🔥', 130)],
+      shapes: [], lines: [],
+      strokes: [pen(line(62, 276, 650, 271, 3), '#FFE14D', 50, 'hl'), pen(cellA, '#0A6CF1', 8), pen(cellB, '#16B76A', 8),
         ...[0, 1, 2, 3, 4].flatMap(i => [pen(line(250, 520 + i * 52, 250, 548 + i * 52, 1), '#0B1B4D', 6), pen(line(745, 520 + i * 52, 745, 548 + i * 52, 1), '#0B1B4D', 6)]),
         ...dots([[140, 590], [175, 650], [130, 700], [200, 580], [205, 710], [170, 535], [215, 640], [320, 610], [350, 690]], 15, '#0A6CF1'), ...dots([[640, 590], [665, 660], [630, 700], [700, 570], [700, 720], [710, 640], [800, 720]], 13, '#0A6CF1'), ...dots([[800, 580], [850, 640], [810, 660], [865, 700]], 28, '#16B76A'),
         pen(curve(20, u => [205 + 110 * u, 470 - 30 * Math.sin(u * 3.1)]), '#E45465', 8), pen([[292, 446], [304, 456], [316, 470], [302, 476], [288, 482]], '#E45465', 8), pen(curve(20, u => [700 + 110 * u, 470 - 30 * Math.sin(u * 3.1)]), '#E45465', 8), pen([[787, 446], [799, 456], [811, 470], [797, 476], [783, 482]], '#E45465', 8),
-        pen(line(84, 1412, 500, 1406, 5), '#E45465', 8)] });
+        pen(line(84, 1262, 470, 1256, 5), '#E45465', 9)] });
     await openSketch(book.id, pg.id);
   }); await page.waitForSelector('#sk.in'); await wait(1300); await save('sketch');
   await page.locator('.sk-close').click(); await page.waitForSelector('#sk', { state: 'detached' }); await wait(500);

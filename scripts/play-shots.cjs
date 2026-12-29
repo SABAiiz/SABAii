@@ -171,7 +171,7 @@ async function serve(ctx) {
     const Fake = class {
       start() {
         if (window.__srDone) return; window.__srDone = true;
-        const text = 'โอเค การบ้านนะ แบบฝึกหัด 4.3 ข้อ 1 ถึง 15 ไม่ต้องทำข้อ 9 นะ ส่งวันศุกร์ก่อนแปดโมง แล้วก็อาทิตย์หน้าสอบย่อยบทที่ 4 วันอังคาร ออกเรื่องโพรเจกไทล์กับวงกลม';
+        const text = 'คณิต แบบฝึกหัด 4.3 ส่งวันศุกร์ แล้วก็สอบย่อยฟิสิกส์วันอังคาร';
         setTimeout(() => this.onresult?.({ results: [Object.assign([{ transcript: text }], { isFinal: true })] }), 60);
       }
       stop() { setTimeout(() => this.onend?.(), 10); }
