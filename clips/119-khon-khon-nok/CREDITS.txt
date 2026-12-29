@@ -1,0 +1,4 @@
+วิดีโอจริง: Apollo 15 Hammer-Feather Drop, 2 ส.ค. 1971, NASA (สาธารณสมบัติ) https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo_15_feather_drop.html
+ข้อเท็จจริง (หน้าเดียวกัน): David Scott ปล่อยค้อน 1.32 กก. กับขนเหยี่ยว จากสูงราว 1.6 ม. ถึงพื้นพร้อมกันเท่าที่วัดได้ เพราะแทบไม่มีอากาศ
+กระดาษกับยางลบ: วาดเอง · เพลงและเสียงประกอบ: สังเคราะห์เอง (engine/audio.py)
+เสียงพากย์: ElevenLabs "Mhee Pooh" (แพ็กฟรี: ห้ามใช้เชิงพาณิชย์ ต้องใส่ elevenlabs.io ในชื่อคลิป)

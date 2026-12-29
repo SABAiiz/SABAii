@@ -1,0 +1,53 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/props.css"><body><div id="v"></div>
+<script type="module">
+import { VOICE } from "./lines.js";
+import { scene, lines, logo, box, liner, quake, finish, txt, flash, prog, mix, clamp, out, inOut, pop, small, big, cue, INK, YEL, RED, PAPER, BLUE, DARK } from "/engine/clip.js";
+const W = lines([], VOICE, { tail: 1.6 }); W.LAST = 10; const { at, w, END } = W, line = liner(W);
+const Y = 440, HH = 1010, FW = 640, FH = 470, SEG = { a: [33, 180], b: [55, 210] }, CY = '#7FE3FF';
+/** วิดีโอจริง: seg a|b · src(t) = วินาทีในไฟล์ NASA · กล้องจาก A ไป B [x, y, ขยาย] (พิกัดเฟรม 640×470) · คืน pos(x,y,t) */
+const film = (S, seg, src, A, B, { t0 = S.a, t1 = S.b, br = 1, cap = 1 } = {}) => { const [s0, n] = SEG[seg], e = box(S, `<img style="position:absolute;left:0;top:0;width:${FW}px;height:${FH}px;transform-origin:0 0;filter:brightness(${br})">`, `left:0;top:${Y}px;width:1080px;height:${HH}px;overflow:hidden;z-index:2;box-shadow:0 0 0 8px #fff,0 30px 70px #000`, t0), i = e.firstChild;
+  const cam = t => { const p = inOut(prog(t, t0, t1 - t0)), z = Math.max(mix(A[2], B[2], p), HH / FH), c = (v, s, full) => Math.min(0, Math.max(s - full * z, s / 2 - v * z)); return [c(mix(A[0], B[0], p), 1080, FW), c(mix(A[1], B[1], p), HH, FH), z]; };
+  S.on(t => { const f = `/build/v/${seg}/${String(clamp(1 + Math.floor((src(t) - s0) * 30 + 1e-6), 1, n)).padStart(3, '0')}.jpg`; if (!i.src.endsWith(f)) i.src = f; const [x, y, z] = cam(t); i.style.transform = `translate(${x}px,${y}px) scale(${z})`; });
+  if (cap) txt(S, 's', 'วิดีโอจริง · NASA Apollo 15 ปี 1971', 60, Y + HH + 48, { size: 42, c: '#C9D6F2', at: t0, how: 'cut', snd: 0, z: 3 });
+  return (x, y, t) => { const [a, b, z] = cam(t); return [a + x * z, Y + b + y * z, z]; }; };
+/** ตำแหน่งจริงทีละเฟรม (อ่านจากวิดีโอ) → พิกัดเฟรม 640×470 */
+const TT = [59.7, 59.9, 60.033, 60.1, 60.167, 60.233, 60.367, 60.433, 60.5, 60.567, 60.7], FY = [45, 62, 89, 108, 128, 148, 203, 235, 265, 297, 350], lerp = s => { if (s <= TT[0]) return FY[0]; for (let i = 1; i < TT.length; i++) if (s < TT[i]) return mix(FY[i - 1], FY[i], (s - TT[i - 1]) / (TT[i] - TT[i - 1])); return FY.at(-1); };
+const cv = (dx, dy) => [(260 + dx / 1.572 - 8) * 640 / 704, 196 + dy / 1.572], ham = s => cv(mix(94, 83, clamp((s - 59.7), 0, 1)), lerp(s) - 33), fea = s => cv(mix(252, 240, clamp((s - 59.7), 0, 1)), lerp(s));
+const dot = (S, pos, xy, c, s, side, t0, r = 26, dy = 0) => { const e = box(S, `<svg width="10" height="10" style="overflow:visible"><circle fill="none" stroke="${c}" stroke-width="10"/></svg><div style="position:absolute;white-space:nowrap;font:900 74px/1.1 Kanit;color:${c};text-shadow:0 0 14px #000,0 0 5px #000,0 0 5px #000;transform:translate(-50%,-50%)">${s}</div>`, 'left:0;top:0;z-index:6', t0), q = e.querySelector('circle'), l = e.lastChild; cue('pop', t0); S.on(t => { const [x, y, z] = pos(...xy(t), t), R = r * z * mix(1.6, 1, out(prog(t, t0, .3))); q.setAttribute('cx', x); q.setAttribute('cy', y); q.setAttribute('r', R); l.style.left = x + side * (r * z + 110) + 'px'; l.style.top = y + dy * (r * z + 60) + 'px'; }); };
+
+const real = (t0, s0) => t => s0 + (t - t0);
+// 0 คนนี้ยืนอยู่บนดวงจันทร์จริงๆ
+line(0, INK, (S, a, b) => { const m = w(0, 1); film(S, 'a', real(a, 33), [330, 240, 2.15], [360, 190, 2.6], { t0: a - 1 }); big(S, 'ค้อน กับ ขนนก', 170, a - 1, { snd: 0 }); big(S, 'อันไหนตกถึงพื้นก่อน?', 1250, a - 1, { c: '#fff', b: RED, snd: 0 }); quake(S, m, 14); cue('hit', m); });
+// 1 มือขวาค้อน มือซ้ายขนนก
+line(1, INK, (S, a, b) => { const m = w(1, 1), p = film(S, 'a', real(a, 35.5), [345, 230, 2.4], [360, 230, 2.7]); small(S, 'เขาถือไว้ 2 อย่าง', 200, a, { size: 84 }); dot(S, p, () => [250, 225], YEL, 'ค้อน', 0, a + .2, 34, -1); dot(S, p, () => [464, 302], CY, 'ขนนก', 0, m, 34, 1); });
+// 2 กำลังจะปล่อยพร้อมกัน
+line(2, INK, (S, a, b) => { film(S, 'b', real(a, 56), [330, 270, 2.15], [330, 290, 2.5]); small(S, 'เขากำลังจะปล่อย', 200, a, { size: 88 }); big(S, 'พร้อมกัน', 1250, w(2, 1), { snd: 'hit' }); });
+// 3 ทายสิ อันไหนถึงพื้นก่อน (นับ 3-2-1)
+line(3, YEL, (S, a, b) => { const D0 = W.end(3) + .15, st = (b - .05 - D0) / 3; txt(S, 'k', 'ทายสิ', 60, 170, { w: 480, c: INK, at: a, snd: 'hit' }); txt(S, 'k', 'อันไหนถึงก่อน?', 60, 400, { w: 880, c: RED, at: w(3, 1), snd: 'hit' }); [3, 2, 1].forEach((v, i) => txt(S, 'n', v, 370, 640, { size: 560, c: INK, at: D0 + i * st, end: D0 + (i + 1) * st, snd: 'tuut' }));
+  txt(S, 's', 'ก. ค้อน    ข. ขนนก    ค. พร้อมกัน', 60, 1440, { size: 60, c: INK, at: D0, how: 'cut', snd: 0 }); });
+// 4 ดูนะ → ปล่อยจริง เล่นช้าลง
+line(4, INK, (S, a, b) => { const t0 = W.end(4) + .15, R = 1.35 / (b - .35 - t0), src = t => t < t0 ? 59.45 : Math.min(60.8, 59.45 + (t - t0) * R), p = film(S, 'b', src, [318, 320, 3.1], [318, 330, 3.1]); small(S, 'ดูดีๆ (ภาพช้า)', 200, a, { size: 88 }); dot(S, p, t => ham(src(t)), YEL, 'ค้อน', -1, a + .1, 24); dot(S, p, t => fea(src(t)), CY, 'ขนนก', 1, a + .3, 24); cue('riser', b - 1.35); });
+// 5 ถึงพื้น พร้อมกัน
+line(5, INK, (S, a, b) => { const m = w(5, 1), p = film(S, 'b', () => 60.72, [318, 330, 3.1], [318, 350, 3.4]); dot(S, p, () => ham(60.7), YEL, 'ค้อน', -1, a, 24); dot(S, p, () => fea(60.7), CY, 'ขนนก', 1, a, 24); quake(S, a, 22); cue('boom', a); big(S, 'พร้อมกัน!', 170, m, { c: '#fff', b: RED, w: 780, snd: 'slam' }); });
+// 6 ไม่ใช่เพราะเบา แต่เพราะอากาศดัน
+const feather = c => `<svg viewBox="0 0 200 420" width="100%" style="overflow:visible"><path d="M100 10 C190 90 180 260 104 330 C20 260 10 90 100 10Z" fill="#fff" stroke="${c}" stroke-width="9"/><path d="M100 40 V410 M100 120 L55 90 M100 120 L145 90 M100 190 L42 155 M100 190 L158 155 M100 260 L55 228 M100 260 L145 228" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/></svg>`;
+line(6, PAPER, (S, a, b) => { const m = w(6, 1); small(S, 'ขนนกตกช้า บนโลก', 170, a, { size: 84 }); const e = box(S, feather(INK), 'left:390px;top:520px;width:240px;z-index:5', a); S.on(t => e.style.transform = `translate(${70 * Math.sin((t - a) * 2.6)}px,${(t - a) * 60}px) rotate(${62 + 20 * Math.cos((t - a) * 2.6)}deg)`);
+  const x = txt(S, 'k', 'เพราะเบา', 60, 290, { w: 560, c: INK, at: w(6, .5), end: m, snd: 'pop' }); const l = box(S, '', `left:40px;top:372px;height:20px;background:${RED};z-index:7`, w(6, .78), m); S.on(t => l.style.width = 610 * out(prog(t, w(6, .78), .25)) + 'px'); cue('scratch', w(6, .78));
+  big(S, 'เพราะอากาศดันไว้', 290, m, { c: '#fff', b: BLUE, snd: 'slam' }); [180, 340, 500, 660, 820].forEach((X, i) => { const r = box(S, `<svg width="80" height="200" viewBox="0 0 80 200"><path d="M40 190 V20 M10 55 L40 18 L70 55" fill="none" stroke="${BLUE}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg>`, `left:${X}px;top:1230px;z-index:4`, m + i * .05); S.on(t => { const q = ((t - m) * 1.1 + i * .21) % 1; r.style.transform = `translateY(${-230 * q}px)`; r.style.opacity = Math.sin(Math.PI * q); }); }); cue('whoosh', m); });
+// 7 ดวงจันทร์ไม่มีอากาศ
+line(7, INK, (S, a, b) => { const m = w(7, 1), src = t => 59.45 + ((t - a) * .55) % 1.5, p = film(S, 'b', src, [318, 320, 2.7], [318, 330, 2.9]); small(S, 'ดวงจันทร์ไม่มีอากาศให้ดัน', 200, a, { size: 72 }); big(S, 'เลยตกเท่ากันหมด', 1250, m, { snd: 'slam' }); });
+/** ของตก 2 ชิ้น: กระดาษ (แบน/ขยำ) กับยางลบ */
+const fall = (S, t0, crush) => { const ground = 1330; box(S, '', `left:0;top:${ground}px;width:1080px;height:14px;background:${INK};z-index:3`);
+  const er = box(S, `<svg viewBox="0 0 220 130" width="220"><rect x="5" y="5" width="210" height="120" rx="18" fill="#fff" stroke="${INK}" stroke-width="9"/><path d="M80 5 H197 Q215 5 215 23 V107 Q215 125 197 125 H80Z" fill="${BLUE}" stroke="${INK}" stroke-width="9"/></svg>`, `left:620px;top:480px;z-index:5`), y = t => Math.min(1, ((Math.max(0, t - t0)) / .62) ** 2), H = ground - 480; S.on(t => er.style.transform = `translateY(${(H - 128) * y(t)}px)`); cue('hit', t0 + .62);
+  const pa = box(S, crush ? `<svg viewBox="0 0 200 180" width="200"><path d="M30 60 L70 15 L125 22 L175 55 L188 110 L150 160 L85 170 L28 135Z" fill="#fff" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/><path d="M70 15 L95 75 L30 60 M95 75 L175 55 M95 75 L110 125 L188 110 M110 125 L85 170 M110 125 L28 135" fill="none" stroke="${INK}" stroke-width="6"/></svg>` : `<svg viewBox="0 0 280 200" width="280"><rect x="5" y="5" width="270" height="190" fill="#fff" stroke="${INK}" stroke-width="9"/><path d="M30 50 H250 M30 90 H250 M30 130 H200" stroke="#A9B6D3" stroke-width="8"/></svg>`, `left:${crush ? 230 : 190}px;top:${crush ? 440 : 470}px;z-index:5`);
+  if (crush) { S.on(t => pa.style.transform = `translateY(${(ground - 440 - 172) * Math.min(1, ((Math.max(0, t - t0)) / .68) ** 2)}px) rotate(${80 * y(t)}deg)`); cue('hit', t0 + .68); } else S.on(t => { const q = Math.max(0, t - t0), d = Math.min(1, q / 2.6); pa.style.transform = `translate(${90 * Math.sin(q * 4) * (q > 0)}px,${(H - 120) * d}px) rotate(${16 * Math.cos(q * 4) * (q > 0)}deg) scaleY(${1 - .55 * Math.min(1, q * 3)})`; }); };
+// 8 กระดาษกับยางลบ
+line(8, YEL, (S, a, b) => { small(S, 'ลองในห้องได้เลย', 170, a, { size: 84 }); txt(S, 'k', 'กระดาษ vs ยางลบ', 60, 280, { w: 850, c: INK, at: w(8, 1), snd: 'pop' }); fall(S, w(8, 1.55)); }, { grid: DARK });
+// 9 ขยำแล้วปล่อยใหม่
+line(9, YEL, (S, a, b) => { small(S, 'ทีนี้ขยำกระดาษ', 170, a, { size: 84 }); txt(S, 'k', 'ปล่อยใหม่!', 60, 280, { w: 620, c: RED, at: w(9, 1), snd: 'pop' }); cue('scratch', a + .3); fall(S, w(9, 1.5), 1); }, { grid: DARK });
+// 10 น้ำหนักเท่าเดิม แต่ตกเร็วขึ้น
+line(10, YEL, (S, a, b) => { const m = w(10, 1); fall(S, -9, 1); small(S, 'น้ำหนักเท่าเดิม', 170, a, { size: 92 }); big(S, 'แต่ตกเร็วขึ้นเฉยเลย', 300, m, { c: '#fff', b: RED, snd: 'boom' }); txt(S, 'k', 'ไปท้าเพื่อนดู', 60, 700, { w: 860, c: INK, at: m + 1, snd: 'pop' }); logo(S, END - 1, 270, 1440); }, { grid: DARK });
+
+flash(at(1), '#fff', .12); flash(at(3)); flash(at(4), INK, .2); flash(at(6)); flash(at(7), INK, .2); flash(at(8));
+finish(W, [['m-night', 0, at(3)], ['m-silly', at(6), W.end(10)]]);
+</script></body></html>
