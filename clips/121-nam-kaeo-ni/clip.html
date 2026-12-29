@@ -1,0 +1,34 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/props.css"><body><div id="v"></div>
+<script type="module">
+import { VOICE } from "./lines.js";
+import { film, guess } from "/engine/film.js";
+import { scene, lines, logo, box, liner, quake, finish, txt, flash, prog, mix, clamp, out, inOut, pop, small, big, cue, INK, YEL, RED, PAPER, BLUE, DARK } from "/engine/clip.js";
+const W = lines([], VOICE, { tail: 1.7 }); W.LAST = 7; const { at, w, END } = W, line = liner(W);
+const TAP = { name: 'tap', w: 1280, h: 720, n: 96 }, BAG = { name: 'bag', w: 1280, h: 720, n: 108 }, BALL = { name: 'ball', w: 760, h: 1080, n: 252 }, CAP = 'วิดีโอจริงบนสถานีอวกาศ · NASA';
+const run = (t0, s0, r = 1) => t => s0 + (t - t0) * r, FB = { Y: 0, H: 1920 };
+// 0 น้ำถุงนี้ นักบินอวกาศกำลังจะกิน
+line(0, INK, (S, a, b) => { const m = w(0, 1); film(S, BAG, run(a, .5, .8), [640, 420, 1.1], [600, 430, 1.35], { t0: a - 1, end: m, t1: m, cap: CAP }); film(S, TAP, run(m, .1), [760, 330, 1.05], [860, 330, 1.2], { t0: m, cap: CAP }); big(S, 'น้ำถุงนี้', 180, a - 1, { w: 560, snd: 0 }); big(S, 'เคยเป็นอะไรมาก่อน?', 1230, a - 1, { c: '#fff', b: RED, snd: 0 }); });
+// 1 ทายสิ
+line(1, YEL, S => guess(S, W, 1, w(1, 1), 'ทายสิ', 'ก่อนหน้านี้คือ?', 'ก. น้ำฝน    ข. น้ำแข็ง    ค. อย่ารู้เลย', { INK, RED }));
+// 2 ฉี่ เหงื่อ ลมหายใจ · 3 ของคนทั้งยาน
+const dim = S => box(S, '', 'left:0;top:0;width:1080px;height:1920px;z-index:3;background:linear-gradient(#0A1128cc,#0A112800 45%,#0A112800 70%,#0A1128cc)');
+line(2, INK, (S, a, b) => { film(S, BALL, run(a, .3), [400, 620, 1.05], [420, 620, 1.2], FB); dim(S); txt(S, 'k', 'ฉี่', 60, 190, { w: 420, c: YEL, at: a, z: 6, snd: 'slam' }); txt(S, 'k', 'เหงื่อ', 540, 230, { w: 400, c: '#7FE3FF', at: w(2, 1), z: 6, snd: 'hit' }); big(S, 'ลมหายใจ', 1240, w(2, 2), { w: 760, c: '#fff', b: BLUE, snd: 'hit' }); quake(S, a, 24); cue('boom', a); txt(S, 's', CAP, 60, 1510, { size: 42, c: '#C9D6F2', at: a, how: 'cut', snd: 0, z: 6 }); });
+line(3, INK, (S, a, b) => { film(S, BALL, run(a, 4.2), [420, 600, 1.15], [420, 600, 1.35], FB); dim(S); big(S, 'ของคนทั้งยาน', 230, a, { snd: 'slam' }); txt(S, 's', CAP, 60, 1510, { size: 42, c: '#C9D6F2', at: a, how: 'cut', snd: 0, z: 6 }); });
+// 4 กรองจนสะอาดกว่าน้ำก๊อก
+line(4, INK, (S, a, b) => { const m = w(4, 1); film(S, TAP, run(a, .3, .8), [820, 330, 1.2], [880, 320, 1.4], { end: m, t1: m, cap: CAP }); film(S, BAG, run(m, 1.2), [600, 430, 1.2], [600, 430, 1.4], { t0: m, cap: CAP }); small(S, 'กรองวนใช้ซ้ำได้', 140, a, { size: 80 }); txt(S, 'n', '98%', 60, 225, { size: 165, c: YEL, at: a + .3, z: 6, snd: 'pop' }); big(S, 'สะอาดกว่าน้ำก๊อก', 1230, m, { c: '#fff', b: BLUE, snd: 'slam' }); });
+// ของวาด: แก้วน้ำ · ไดโนเสาร์
+let gid = 0; const glass = () => { const id = 'g' + gid++; return `<svg viewBox="0 0 300 420" width="100%"><defs><clipPath id="${id}"><path d="M30 20 H270 L240 400 H60Z"/></clipPath></defs><path d="M30 20 H270 L240 400 H60Z" fill="#fff"/><g clip-path="url(#${id})"><path d="M0 120 Q75 95 150 120 T300 120 V420 H0Z" fill="#7FCBFF"/><path d="M0 150 Q75 125 150 150 T300 150 V420 H0Z" fill="${BLUE}" opacity=".45"/></g><path d="M30 20 H270 L240 400 H60Z" fill="none" stroke="${INK}" stroke-width="14" stroke-linejoin="round"/></svg>`; };
+const dino = `<svg viewBox="0 0 760 520" width="100%" style="overflow:visible"><path d="M20 330 C120 330 150 250 240 210 C320 175 430 180 490 215 C540 240 560 190 562 120 C564 60 600 20 660 24 C715 28 745 60 738 88 C732 112 690 112 655 108 C635 106 632 130 632 165 C632 270 590 350 540 372 V480 H478 V390 C430 402 360 402 312 390 V480 H250 V368 C190 348 110 352 20 330Z" fill="#4FBF6B" stroke="${INK}" stroke-width="13" stroke-linejoin="round"/><circle cx="672" cy="62" r="10" fill="${INK}"/><path d="M690 92 Q712 96 726 86" fill="none" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><g fill="#3AA157"><circle cx="330" cy="235" r="20"/><circle cx="395" cy="222" r="15"/><circle cx="450" cy="250" r="18"/></g></svg>`;
+// 5 อย่าเพิ่งอี๋
+line(5, YEL, (S, a, b) => { txt(S, 'k', 'อย่าเพิ่ง', 60, 260, { w: 620, c: INK, at: a, snd: 'hit' }); txt(S, 'k', 'อี๋!', 60, 560, { w: 700, c: RED, at: w(5, .6), snd: 'slam' }); quake(S, w(5, .6), 18); }, { grid: DARK });
+// 6 น้ำที่เรากินทุกวัน
+line(6, PAPER, (S, a, b) => { txt(S, 'k', 'น้ำที่เรากินทุกวัน', 60, 220, { w: 880, c: INK, at: a, snd: 'pop' }); const e = box(S, glass(), 'left:270px;top:560px;width:480px;z-index:4', a); S.on(t => e.style.transform = `translateY(${mix(200, 0, out(prog(t, a, .35)))}px) rotate(${2 * Math.sin((t - a) * 3)}deg)`); });
+// 7 ก็อาจเคยเป็นฉี่ไดโนเสาร์
+line(7, PAPER, (S, a, b) => { const m = w(7, 1); small(S, 'ก็อาจเคยเป็น...', 140, a, { size: 88 }); const g = box(S, glass(), 'left:270px;top:560px;width:480px;z-index:4', 0, m); S.on(t => g.style.transform = `scale(${1 + .18 * prog(t, a, m - a)}) rotate(${3 * Math.sin((t - a) * 14) * prog(t, a, m - a)}deg)`); cue('riser', m - 1);
+  big(S, 'ฉี่ไดโนเสาร์', 290, m, { c: '#fff', b: RED, snd: 'slam' }); quake(S, m, 28); cue('boom', m);
+  const d = box(S, dino, 'left:70px;top:640px;width:800px;z-index:5', m); S.on(t => d.style.transform = `translateX(${mix(-300, 0, out(prog(t, m, .4)))}px) rotate(${1.5 * Math.sin((t - m) * 5)}deg)`);
+  const p = box(S, `<svg width="1080" height="220" viewBox="0 0 1080 220"><path d="M150 100 C230 60 420 70 560 80 C720 66 900 60 930 110 C950 160 760 180 560 172 C380 186 110 170 150 100Z" fill="#FFD23F" stroke="${INK}" stroke-width="12"/></svg>`, 'left:-60px;top:1110px;z-index:4', m + .25); S.on(t => { p.style.transformOrigin = '540px 110px'; p.style.transform = `scale(${out(prog(t, m + .25, .7))})`; }); cue('whoosh', m + .25);
+  big(S, 'ส่งให้คนที่กำลังกินน้ำ', 1340, m + 1.5, { snd: 'pop' }); logo(S, END - .9, 270, 1500); });
+flash(at(1)); flash(at(2), INK, .2); flash(at(4)); flash(at(5)); flash(at(6)); flash(w(7, 1), '#fff', .15);
+finish(W, [['m-night', 0, at(1)], ['m-silly', at(2), at(5)], ['m-silly', at(6), w(7, 1) - .3], ['m-silly', w(7, 1), W.end(7)]]);
+</script></body></html>
