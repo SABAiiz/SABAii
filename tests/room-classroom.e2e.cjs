@@ -62,7 +62,7 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     await page.locator('#ob-skip').click({ timeout: 4000 }).catch(() => {}); await wait(500);
     check(tag('ยังไม่ผูก: ทุกงานขึ้นป้ายส่วนตัว'), (await page.$$eval('.gc-scope', e => e.map(x => x.textContent))).join() === 'ส่วนตัว,ส่วนตัว,ส่วนตัว');
     await fresh('#/room'); await page.waitForSelector('#rm-gclink'); await wait(900); await shot('1-friend');
-    check(tag('ห้อง: เห็นว่าเพื่อนผูกวิชาไหน'), /ผูกกับ Classroom แล้ว/.test(await page.textContent('#rm-gclink')) && /ภาษาอังกฤษ/.test(await page.textContent('#rm-gclink')));
+    check(tag('ห้อง: เห็นว่าเพื่อนผูกวิชาไหน'), /ผูกกับ Classroom แล้ว: ภาษาอังกฤษ/.test(await page.getAttribute('.rm-sto #rm-gclink', 'aria-label')) && !(await n('.sy-plus')));
     await page.click('#rm-gclink'); await page.waitForSelector('#rm-gcl-go'); await wait(500);
     check(tag('กล่องเลือกวิชา: ครบ 4 · เปิดไว้เฉพาะที่เพื่อนผูก · ยังไม่เปลี่ยน = กดไม่ได้'), (await n('.gc-rooms li')) === 4 && (await n('.gc-rooms [aria-checked="true"]')) === 1 && await page.isDisabled('#rm-gcl-go'));
     await page.click('[data-c="11"]'); await page.click('[data-c="12"]'); await shot('2-pick');
@@ -93,7 +93,7 @@ const ymd = n => new Date(Date.now() + n * 864e5 + 7 * 36e5).toISOString().slice
     await page.click('#rs-gc'); await page.waitForSelector('#rm-gcl-go'); for (const c of ['11', '12', '13']) await page.click(`[data-c="${c}"]`);
     check(tag('ปิดหมด: ปุ่มบอกว่าเลิกผูก'), /เลิกผูก/.test(await page.textContent('#rm-gcl-go'))); await page.click('#rm-gcl-go'); await wait(900);
     check(tag('หัวห้องเลิกผูกของเพื่อนได้ · ของฉันว่าง · การ์ดเดิมยังอยู่'), removes.join() === '13' && !sets.at(-1).p_courses.length && cards.length === 2);
-    await fresh('#/room'); await page.waitForSelector('#rm-gclink'); check(tag('ยังไม่ผูก: หัวห้องเห็นแถบชวนผูก'), /ผูกห้องกับ Classroom/.test(await page.textContent('#rm-gclink')));
+    await fresh('#/room'); await page.waitForSelector('#rm-gclink'); check(tag('ยังไม่ผูก: หัวห้องเห็นแถบชวนผูก'), (await page.getAttribute('#rm-gclink', 'aria-label')) === 'ผูกห้องกับ Classroom' && (await n('.sy-plus')) === 1); await shot('9-invite'); check(tag('วงอยู่ข้างชวนเพื่อน ขนาดเท่ากัน'), await page.evaluate(() => { const a = document.querySelector('.sy-inv').getBoundingClientRect(), b = document.querySelector('#rm-gclink').getBoundingClientRect(); return b.left > a.right && b.width === a.width && b.height === a.height && a.top === b.top; }));
     role = 'member'; await fresh('#/room'); await page.waitForSelector('.rm2-tabs'); await wait(900); check(tag('สมาชิกธรรมดา: ไม่มีแถบชวน'), !(await n('#rm-gclink')));
     links = [{ id: '13', name: 'ภาษาอังกฤษ ม.4/2', mine: false, by: 'มิน' }]; await fresh('#/room'); await page.click('#rm-gclink'); await page.waitForSelector('#rm-gcl-go');
     check(tag('สมาชิก: ปิดของเพื่อนไม่ได้ · บอกว่าต้องรอยืนยัน'), await page.isDisabled('[data-c="13"]') && /เพื่อนกดยืนยัน/.test(await page.textContent('.rm-gcl-foot')));

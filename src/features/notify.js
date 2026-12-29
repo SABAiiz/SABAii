@@ -12,6 +12,7 @@ import { parseRemind } from '../domain/remind-parse.js';
 import { QUICK_TYPES, remindBefore, isOpen } from '../domain/tasks.js';
 import { toYMD, toHM } from '../domain/dates.js';
 import { startListening, speechSupported } from './voice.js';
+import { isIOS } from './micrec.js';
 import { autoReady, autoOn, autoTimes, setAuto, checkAuto, askAI } from './remind.js';
 import { isNative, fcmReady, pushPermission, pushToken, pushUnregister, FCM_PREFIX } from '../native.js';
 
@@ -30,7 +31,6 @@ const MSG = {
   notReady: tr`ระบบแจ้งเตือนยังไม่พร้อม ปิดแล้วเปิดแอปใหม่ แล้วลองอีกครั้ง`,
   signedOut: tr`ต้องเข้าสู่ระบบก่อน จึงจะเปิดการแจ้งเตือนได้`,
 };
-const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 /** 'ok' | 'ios-install' | 'unsupported' | 'denied' */

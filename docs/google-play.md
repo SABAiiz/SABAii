@@ -128,7 +128,7 @@ Policy: https://sabaii.app/privacy/
 
 ## 4. ภาพที่ต้องเตรียม
 
-**ถ่ายใหม่ทั้งชุด 29 ธ.ค. 2569 (0.99.102 หน้าตาปัจจุบัน ไม่มีแชทห้อง):** `docs/play-store/th/` และ `docs/play-store/en/` (1080×1920 อย่างละ 8 ภาพ) + `docs/play-store/feature-graphic.jpg` (1024×500) · ทำใหม่ได้ด้วย `node scripts/play-shots.cjs <raw>` แล้ว `node scripts/play-compose.cjs <raw> docs/play-store` (ได้ PNG แปลงเป็น JPG เอง) · ข้อมูลตัวอย่าง บัญชีปลอม ไม่มีหน้าคนจริง
+**ถ่ายใหม่ทั้งชุด 29 ธ.ค. 2569 (0.99.103 หน้าตาปัจจุบัน ไม่มีแชทห้อง):** `docs/play-store/th/` และ `docs/play-store/en/` (1080×1920 อย่างละ 8 ภาพ) + `docs/play-store/feature-graphic.jpg` (1024×500) · ทำใหม่ได้ด้วย `node scripts/play-shots.cjs <raw>` แล้ว `node scripts/play-compose.cjs <raw> docs/play-store` (ได้ PNG แปลงเป็น JPG เอง) · ข้อมูลตัวอย่าง บัญชีปลอม ไม่มีหน้าคนจริง
 
 | ภาพ | ขนาด | จำนวน |
 |---|---|---|
@@ -144,7 +144,7 @@ Policy: https://sabaii.app/privacy/
 4. **พิมพ์ภาษาพูด**: "รายงานไทย ส่งพฤหัสหน้า" แอปจับวิชาและวันส่งได้ — "พิมพ์เหมือนแชทเพื่อน"
 5. **หน้าโน้ตงาน**: รูปกระดาน + สมุดจดลายมือ — "ทุกงานมีโน้ตของตัวเอง"
 6. **ห้อง**: กระดานงานของห้อง — "ทั้งห้องเห็นงานเดียวกัน"
-7. **คำตอบใต้งาน**: มีคำถามและคำตอบที่ใช้ได้ — "ถามการบ้านใต้งานนั้นเลย" (0.99.102 ลบแชทห้อง ภาพเดิม `07-chat.jpg` ห้ามใช้แล้ว)
+7. **คำตอบใต้งาน**: มีคำถามและคำตอบที่ใช้ได้ — "ถามการบ้านใต้งานนั้นเลย" (0.99.103 ลบแชทห้อง ภาพเดิม `07-chat.jpg` ห้ามใช้แล้ว)
 8. **การแจ้งเตือน**: การแจ้งเตือนบนหน้าจอล็อก + หน้าตั้งค่า — "เตือนก่อนถึงวันส่ง"
 
 ถ่ายภาพหน้าจอที่ 360×640 แบบ deviceScaleFactor 3 จะได้ 1080×1920 พอดี ระวังภาพจากมือถือจอยาว 20:9 เพราะ Play รับเฉพาะภาพที่ด้านยาวไม่เกิน 2 เท่าของด้านสั้น และต้องไม่มีแถบ URL ติดมาในภาพ
@@ -165,7 +165,7 @@ Policy: https://sabaii.app/privacy/
 | Personal info › **Email address** | `profiles.email` / auth | บังคับ | Account management |
 | Personal info › **User IDs** | รหัสบัญชี Supabase และรหัสบัญชีของ Google/Facebook/Apple | บังคับ | Account management, App functionality |
 | Photos and videos › **Photos** | รูปที่แนบในงาน รูปในห้องและคำตอบใต้งาน และรูปโปรไฟล์จากผู้ให้บริการ login | เลือกได้ | App functionality |
-| Messages › **Other in-app messages** | คำตอบใต้งานในห้อง (`room_messages` · รวมข้อความแชทห้องเก่าก่อน 0.99.102), reaction | เลือกได้ | App functionality |
+| Messages › **Other in-app messages** | คำตอบใต้งานในห้อง (`room_messages` · รวมข้อความแชทห้องเก่าก่อน 0.99.103), reaction | เลือกได้ | App functionality |
 | App activity › **Other user-generated content** | งาน วิชา โน้ต สมุดจด การ์ดห้อง โน้ตที่แชร์ คำตอบตอนเริ่มใช้ รายงานที่ส่ง (เหตุผล + รายละเอียด) | เลือกได้ | App functionality, Fraud prevention/security (รายงาน) |
 | App activity › **App interactions** | `sign_in_count`, `last_seen_at`, `account_events` (เก็บ 180 วัน), สถิติรวมของผู้ดูแล, รายการคนที่บล็อก | บังคับ | Account management, Analytics, App functionality |
 | App info and performance › **Crash logs** / **Diagnostics** | `client_errors` (ข้อความ error, รุ่นแอป, user agent · เก็บ 7 วัน) | บังคับ | Analytics (แก้บั๊ก) |
@@ -176,7 +176,7 @@ Policy: https://sabaii.app/privacy/
 
 **ไม่ต้องประกาศ**
 - Location: เก็บแค่เขตเวลา (`Asia/Bangkok`) ไม่นับเป็นข้อมูลตำแหน่ง
-- Audio: แอปไม่เก็บและไม่ส่งไฟล์เสียง การถอดเสียงทำโดย Chrome ไม่ได้ผ่านโค้ดหรือเซิร์ฟเวอร์ของเรา (เรื่องนี้เขียนไว้ในนโยบายแล้ว)
+- Audio: ตั้งแต่ 0.99.103 แอป**ส่ง**เสียงช่วงที่พูดผ่านเซิร์ฟเวอร์ของเราไป Gemini เพื่อแปลงเป็นข้อความ เมื่อ Chrome แปลงเองไม่ได้ (ไม่เก็บไฟล์เสียง) → ต้องแก้แบบฟอร์ม Data safety: Audio › Voice or sound recordings = Collected, Processed ephemerally, App functionality, Optional
 - Camera ในโหมดโบกมือ: ประมวลผลในเครื่อง ไม่ส่งออก
 - Contacts, Financial info, Health, Web browsing, Advertising ID: ไม่มี (ไม่มีโฆษณาและไม่มี SDK วิเคราะห์ข้อมูล)
 

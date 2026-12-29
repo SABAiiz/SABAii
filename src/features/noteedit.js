@@ -236,7 +236,8 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
     });
     paintTools();
   }
-  function stopMic() { rec?.stop(); rec = null; paintTools(); }
+  let tail = null; // ปิดไมค์แล้ว คำท้ายยังถอดไม่เสร็จ
+  function stopMic() { if (rec?.engine === 'rec') tail = rec.done; rec?.stop(); rec = null; paintTools(); }
 
   // ---- หน้า ----
   const s = subj(t.subject_id), due = t.due_date ? dueInfo(t).text : '';
@@ -308,6 +309,7 @@ export function openNoteEditor(taskId, a = null, { voice = false, fresh = false 
       return ok ? close(false, true) : undefined;
     }
     asking = true; stopMic();
+    if (tail) await Promise.race([tail, new Promise(r => setTimeout(r, 4000))]);
     const ok = (await Promise.all([flush(), ink.flush(true)])).every(Boolean);
     if (!ok && force !== true) { // เก็บไม่ลง (เช่นเครื่องเต็ม) = ห้ามปิดเงียบ ๆ
       if (fromPop === true) pushBack({ noteedit: 1 });

@@ -27,17 +27,25 @@ export function detailText(t) {
 }
 
 async function b64(blob) {
-  const buf = new Uint8Array(await blob.arrayBuffer());
+  const buf = blob instanceof Uint8Array ? blob : new Uint8Array(await blob.arrayBuffer());
   let s = '';
   for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
   return btoa(s);
 }
 
+// 0.99.66 วิชาที่ตั้งจากชื่อห้อง Classroom ไม่ส่งให้ AI (Limited Use ของ Google)
+const subjNames = () => visibleSubjects().filter(s => !String(s.id).startsWith('s_gc')).map(s => subjText(s.name));
+
+/** 0.99.103 เสียงพูดหนึ่งท่อน (WAV) → ข้อความ · ไม่มีคำพูด = '' · ล้ม = throw */
+export async function aiHear(wav) {
+  const r = await app.cloud.fn('ai-task', { mode: 'hear', audio: await b64(wav), subjects: subjNames(), ...(isEn ? { lang: 'en' } : {}) });
+  return String(r?.text || '').trim();
+}
+
 /** เรียก AI · คืน { drafts, note } · ล้ม = throw (ข้อความภาษาไทยพร้อมแสดง) */
 export async function aiDrafts({ text = '', image = null } = {}) {
   if (!aiReady()) throw new Error(navigator.onLine === false ? tr`ต่อเน็ตก่อนนะ แล้วค่อยให้ AI ช่วย` : tr`เข้าสู่ระบบก่อน ถึงจะใช้ AI ได้`);
-  const subjects = visibleSubjects().filter(s => !String(s.id).startsWith('s_gc')).map(s => subjText(s.name)); // 0.99.66 วิชาที่ตั้งจากชื่อห้อง Classroom ไม่ส่งให้ AI (Limited Use ของ Google)
-  const body = { text: String(text).slice(0, 4000), today: today(), subjects, ...(isEn ? { lang: 'en' } : {}) };
+  const body = { text: String(text).slice(0, 4000), today: today(), subjects: subjNames(), ...(isEn ? { lang: 'en' } : {}) };
   if (image) { const pick = image.size > 1_400_000 && image.thumb ? image.thumb : image.blob || image; body.image = await b64(pick); }
   const r = await app.cloud.fn('ai-task', body);
   const drafts = (r?.tasks || []).map(t => {

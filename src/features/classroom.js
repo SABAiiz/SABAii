@@ -127,6 +127,8 @@ export async function dropClassroom() { try { if (linked()) await app.cloud.fn('
 /* ---------- กล่อง ---------- */
 // กระดานเขียวของครู แล้วใบงานหล่นออกมาเป็นงานในแอป = ภาพเดียวกันทุกที่ (หน้าแรก · กล่องเชื่อม · ตอนได้งานมา)
 /** ตรากระดานดำ (วาดเอง ไม่ใช่โลโก้ของ Google) */
+/** 0.99.103 โลโก้ทางการของ Google Classroom (developers.google.com/workspace/classroom/brand) · กฎ: ห้ามวาดเอง ห้ามเปลี่ยนสี/บีบ ขนาด 32–96px · เครดิตอยู่ใน /terms/ */
+export const gcLogo = () => h('img.gc-logo', { src: 'assets/brand/classroom-square.png', alt: '', width: 128, height: 128, draggable: false });
 export const BOARD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="2.4"/><path d="m8.6 10.9 2.3 2.3 4.5-4.7"/><path d="M8 20.5h8"/></svg>';
 const DEMO = [[tr`แบบฝึกหัด 4.3`, 'คณิตศาสตร์', '#1769D2', tr`ส่งพรุ่งนี้`], [tr`รายงานระบบนิเวศ`, 'ชีววิทยา', '#16B76A', tr`ส่งวันศุกร์`], [tr`ท่องศัพท์ Unit 5`, 'ภาษาอังกฤษ', '#F4A340', tr`ส่งวันจันทร์`]];
 const slip = (i, mark, title, due, hot) => [mark, h('span.gc-tx', h('b', title), h('small' + (hot ? '.hot' : ''), due)), h('i.gc-ck')];
@@ -144,7 +146,7 @@ export function classroomIcon() {
   if (!app.cloud?.user() || !linked() && !broken() && (!flag(CAN) || flag(HIDE))) return '';
   const off = broken(), n = off ? 0 : unseen().length;
   return h('button.gc-top', { type: 'button', id: 'gc-top', 'aria-label': off ? tr`Classroom หลุดการเชื่อมต่อ` : n ? tr`งานจาก Classroom · ใหม่ ${n}` : linked() ? tr`งานจาก Classroom` : tr`เชื่อม Google Classroom`, onclick: goClassroom },
-    h('span', { html: BOARD }), off || n ? h('i.gc-badge' + (off ? '' : '.n'), off ? '!' : n > 9 ? '9+' : String(n)) : '');
+    h('span', gcLogo()), off || n ? h('i.gc-badge' + (off ? '' : '.n'), off ? '!' : n > 9 ? '9+' : String(n)) : '');
 }
 /** คลัง: วงกลม Classroom ข้าง "ของฉัน" = ที่อยู่ถาวร · ยังไม่เชื่อม = ＋ · มีงานใหม่ = จำนวน */
 export function classroomDoor() {
