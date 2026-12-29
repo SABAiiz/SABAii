@@ -78,7 +78,14 @@ SABAii ช่วยให้จดงานที่ครูสั่งได�
 รู้ว่าต้องทำอะไร
 • หน้าแรกบอกงานที่ใกล้ส่งที่สุดก่อน
 • แจ้งเตือนก่อนถึงกำหนด ตั้งเวลาเตือนเองได้
-• งานแต่ละชิ้นมีหน้าโน้ตของตัวเอง เก็บรูป ข้อความ และสมุดจดที่เขียนด้วยนิ้วหรือปากกาได้
+
+โน้ตอยู่กับงาน
+• ทุกงานมีหน้าโน้ตของตัวเอง เก็บรูป ข้อความ และลายมือไว้ด้วยกัน
+• สมุดของแต่ละวิชา เขียน วาด ไฮไลต์ ใส่รูปทรงและสติกเกอร์ มีแม่แบบให้เลือก
+• หาโน้ตเก่าได้ในคลัง แยกตามวิชา
+
+แชร์งานให้เพื่อน
+• ทำงานเป็นการ์ดสวย ๆ เลือกแบบ สี และสติกเกอร์ แล้วบันทึกเป็นรูปส่งให้เพื่อน
 
 เรียนกับเพื่อนในห้อง
 • สร้างห้องให้เพื่อนเข้าด้วยรหัส แล้วใช้กระดานงานของห้องร่วมกัน
@@ -106,7 +113,14 @@ Three ways to add homework
 Know what is next
 • Home shows the most urgent work first.
 • Reminders before things are due, at a time you choose.
-• Every task has its own note page for photos, text and handwritten notes.
+
+Notes live with the task
+• Every task has its own note page for photos, text and handwriting.
+• A notebook for each subject: write, draw, highlight, add shapes and stickers, or start from a template.
+• Find old notes in your library, sorted by subject.
+
+Share homework
+• Turn a task into a pretty card. Pick a style, color and stickers, then save it as an image to send.
 
 Study with your class
 • Create a room, invite classmates with a code and share one homework board.
