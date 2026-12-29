@@ -7264,6 +7264,42 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 /* อีโมจิอื่น */
 .ch-mbar .ch-mmore { background: #EEF0F4; color: #4A5674; scale: .86; } .ch-mbar .ch-mmore svg { width: 24px; height: 24px; } .ch-menu.show .ch-mbar button:last-child { animation-delay: .18s; }
 .ch-emos { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 2px; } .ch-emos button { height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 29px; } .ch-emos button:active { background: #EEF0F4; } .ch-emos button[aria-pressed="true"] { background: #E1ECFE; }
+/* ---- 0.99.101 แชทไม่ให้ดูเป็น AI อีกรอบ (เจ้าของ: "อย่าให้ดู ai ขอเรื่องแบบยกระดับจริงๆๆ") ----
+   ตัดของที่ใส่มาเพื่อตกแต่ง: แคปซูลรอบหัวข้อ · ไอคอนโรงเรียนสำเร็จรูป · ตัวหนังสือเขียว · ชื่อเพื่อนหลายสี · ฟองเหลือง · เส้นแดง → เหลือตัวหนังสือ รูปคนจริง และของในห้อง
+   ของใหม่ที่แอปแชททั่วไปไม่มี: งานของห้องขึ้นในแชทเอง (.ch-post) */
+#chat :is(.ch-top, .ch-tabs, .ch-inrow) svg.i { stroke-width: 1.7; }
+.ch-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* หัว */
+#chat .ch-top:not(.card) { gap: 2px; padding: calc(4px + var(--safe-t)) 6px 2px 2px; } #chat .ch-top:not(.card) .ch-title b { font: 600 16.5px/1.25 var(--disp); } #chat .ch-top:not(.card) .ch-title:not(.off) small, #chat .ch-top:not(.card) .ch-title small { font: 400 12.5px var(--disp); color: #626E88; }
+#chat .ch-ondot { width: 11px; height: 11px; }
+.ch-duo { position: relative; display: block; flex: none; width: var(--d); height: var(--d); } .ch-duo .rm-face { position: absolute; right: 0; top: 0; } .ch-duo:not(.one) .rm-face + .rm-face { right: auto; top: auto; left: 0; bottom: 0; box-shadow: 0 0 0 2px #fff; }
+/* หัวข้อ: ตัวหนังสือ + ขีดเลื่อน (อนิเมชันเดิม 0.53.33) */
+#chat .ch-tabs { gap: 22px; padding: 0 16px; } #chat .ch-tab, #chat .ch-tab:not(.on), #chat .ch-tab.on { height: 40px; padding: 0; border-radius: 0; background: none; box-shadow: none; font: 500 15px var(--disp); color: #626E88; gap: 5px; } #chat .ch-tab.on { font-weight: 600; color: var(--ink); } #chat .ch-tab.new:not(.on) { font-weight: 600; color: var(--ink); }
+#chat .ch-tab.on .ch-lk { color: inherit; } #chat .ch-tab.add { width: 24px; }
+#chat .ch-tabpill { top: auto; bottom: 0; height: 2px; border-radius: 0; background: var(--ink); }
+#chat .ch-tab .ch-badge { min-width: 0; height: auto; padding: 0; background: none; font: 600 13px/1 var(--disp); color: #0A5BCB; }
+/* ข้อความ */
+#chat .ch-head b { font: 500 12.5px var(--disp); color: #626E88; } #chat .ch-role .i { width: 13px; height: 13px; }
+#chat .ch-msg.atme:not(.isq, .isbest) .ch-bub { background: #EEF0F4; box-shadow: none; } #chat .ch-msg:not(.mine) .ch-at { padding: 0; background: none; font-weight: 600; color: #0A5BCB; } #chat .ch-msg.mine:not(.isq, .isbest) .ch-at { padding: 0; background: none; font-weight: 600; color: #fff; }
+#chat[data-wall] .ch-msg.atme:not(.isq, .isbest) .ch-bub { background: #fff; }
+#chat .ch-bub { border-radius: 20px; padding: 8px 13px; } #chat .ch-text { font-size: 15.5px; line-height: 1.42; } #chat .ch-msg.emo .ch-text { font-size: 44px; line-height: 1.15; }
+#chat .ch-rx, #chat .ch-rx.me { background: #EEF0F4; box-shadow: 0 0 0 2px #fff; } #chat .ch-rx.me b { color: var(--ink); }
+.ch-new { gap: 0; justify-content: center; margin: 18px 0 2px; font: 600 12.5px var(--disp); color: var(--ink); } .ch-new::before, .ch-new::after { display: none; }
+/* หน้าแนะนำห้องที่ต้นแชท */
+#chat .ch-intro > .ch-duo, #chat .ch-intro > .rlogo { margin-bottom: 14px; } #chat .ch-intro .rlogo.ch-ilogo { width: 84px; height: 84px; font-size: 40px; box-shadow: none; } #chat .ch-intro b { font: 600 19px/1.3 var(--disp); } #chat .ch-intro small { font-size: 13.5px; }
+#chat .ch-iprof { position: relative; min-height: 34px; padding: 0 16px; border-radius: 9px; background: #EEF0F4; box-shadow: none; font: 600 13.5px var(--disp); } #chat .ch-iprof::after { content: ""; position: absolute; inset: -5px; }
+/* ช่องพิมพ์: หัวใจเป็นเส้นชุดเดียวกับไอคอนข้าง ๆ */
+#chat .ch-like { color: var(--ink); } #chat .ch-like svg { width: 25px; height: 25px; } #chat .ch-like path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+#chat .ch-inrow .ch-plus, #chat .ch-send { width: 36px; height: 36px; margin: 4px; } #chat .ch-send:disabled { width: 0; margin: 0 -4px 0 0; } #chat .ch-inrow .ch-plus::after, #chat .ch-send::after { inset: -4px; } #chat .ch-inrow .ch-plus svg { width: 20px; height: 20px; }
+/* งานของห้องในแชท */
+.ch-post { display: flex; align-items: flex-end; gap: 8px; margin-top: 14px; } .ch-post.mine { justify-content: flex-end; } .ch-post .rx-gc, .ch-post .ch-cic { width: 28px !important; height: 28px !important; border-radius: 50%; } .ch-post .rx-gc svg { width: 16px; height: 16px; }
+.ch-pcard { display: block; width: min(248px, 74%); padding: 0; border-radius: 20px; overflow: hidden; background: #EEF0F4; color: var(--ink); text-align: left; transition: scale .15s; } .ch-pcard:active { scale: .98; } #chat[data-wall] .ch-pcard { background: #fff; }
+.ch-pby { display: block; padding: 10px 14px 9px; font: 400 13px/1.3 var(--disp); color: #5E6B85; } .ch-pby b { font-weight: 600; color: var(--ink); }
+.ch-ppic { display: block; aspect-ratio: 1; background: #E3E7EE; } .ch-ppic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ch-ptxt { display: block; padding: 10px 14px 12px; } .ch-pby + .ch-ptxt { padding-top: 0; } .ch-ptxt > b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font: 600 15.5px/1.38 var(--disp); overflow-wrap: anywhere; }
+.ch-pnote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 3px; font: 400 14px/1.45 var(--disp); white-space: pre-line; }
+.ch-pmeta { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 7px; font: 400 13px var(--disp); color: #5E6B85; } .ch-pmeta em { font-style: normal; font-weight: 600; color: var(--ink); } .ch-pmeta em.hot { color: var(--error); }
+@media (prefers-reduced-motion: reduce) { .ch-pcard { transition: none; } }
 /* พื้นหลังแชท · สีเรียบ ไม่ไล่สี · ใช้ชุดเดียวกับตัวอย่างในแผ่นเลือก */
 #chat .ch-wp { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--ink); } #chat .ch-wp svg { width: 22px; height: 22px; }
 [data-wall="none"] { background: #fff; } [data-wall="none"] i:not(.me) { background: #EEF0F4; box-shadow: none; }

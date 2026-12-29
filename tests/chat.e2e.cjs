@@ -23,7 +23,7 @@ const ROLE = process.env.CHAT_ROLE || 'head';
 const VIEW = () => ({
   room: { id: 'room-m42', name: 'ม.4/2', code: 'K4M21X', kind: 'class', head: ROLE === 'head' ? ME : 'f1', is_head: ROLE === 'head', my_role: ROLE, muted_until: null },
   members: P.map(([id, name, avatar, role, m]) => ({ id, name, avatar, me: id === ME, head: id === ME ? ROLE === 'head' : role === 'head', role: id === ME ? ROLE : role, muted: false, seen: ago(m) })),
-  cards: [{ id: 'c2', title: 'แบบฝึกหัด 3.2 ข้อ 1–10', subject: 'ฟิสิกส์', due_date: ymd(1), created_at: ago(3000), note: 'ทำในสมุด เขียนวิธีทำด้วย\nส่งคาบแรกหน้าห้อง ห้ามลอกเพื่อน', mine: false, by: 'มายด์', state: 'live', source: null, yes: [], no: 0, my_vote: null,
+  cards: db.cards || [{ id: 'c2', title: 'แบบฝึกหัด 3.2 ข้อ 1–10', subject: 'ฟิสิกส์', due_date: ymd(1), created_at: ago(3000), note: 'ทำในสมุด เขียนวิธีทำด้วย\nส่งคาบแรกหน้าห้อง ห้ามลอกเพื่อน', mine: false, by: 'มายด์', state: 'live', source: null, yes: [], no: 0, my_vote: null,
     done: 2, done_by: ['f4', 'f3'], doing: ['f2'], status: db.cardStatus || 'todo', kind: 'task', owners: [] }],
 });
 const ymd = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }); };

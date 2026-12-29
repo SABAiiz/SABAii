@@ -2944,6 +2944,34 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .ch-mbar .ch-mmore { background: #2F3338; color: #BDBEC0; }
 .ch-emos button:active { background: #2F3338; }
 .ch-emos button[aria-pressed="true"] { background: #2F3338; }
+#chat .ch-top:not(.card) .ch-title:not(.off) small, #chat .ch-top:not(.card) .ch-title small { color: #ACADAF; }
+.ch-duo:not(.one) .rm-face + .rm-face { box-shadow: 0 0 0 2px #1C1F24; }
+#chat .ch-tab, #chat .ch-tab:not(.on), #chat .ch-tab.on { background: none; box-shadow: none; color: #ACADAF; }
+#chat .ch-tab.on { color: var(--ink-f); }
+#chat .ch-tab.new:not(.on) { color: var(--ink-f); }
+#chat .ch-tab.on .ch-lk { color: inherit; }
+#chat .ch-tabpill { background: var(--ink-b); }
+#chat .ch-tab .ch-badge { background: none; color: #A3C6FD; }
+#chat .ch-head b { color: #ACADAF; }
+#chat .ch-msg.atme:not(.isq, .isbest) .ch-bub { background: #2F3338; box-shadow: none; }
+#chat .ch-msg:not(.mine) .ch-at { background: none; color: #A3C6FD; }
+#chat .ch-msg.mine:not(.isq, .isbest) .ch-at { background: none; color: #fff; }
+#chat[data-wall] .ch-msg.atme:not(.isq, .isbest) .ch-bub { background: #1C1F24; }
+#chat .ch-rx, #chat .ch-rx.me { background: #2F3338; box-shadow: 0 0 0 2px #1C1F24; }
+#chat .ch-rx.me b { color: var(--ink-f); }
+.ch-new { color: var(--ink-f); }
+#chat .ch-intro .rlogo.ch-ilogo { box-shadow: none; }
+#chat .ch-iprof { background: #2F3338; box-shadow: none; }
+#chat .ch-like { color: var(--ink-f); }
+#chat .ch-like path { fill: none; stroke: currentColor; }
+.ch-pcard { background: #2F3338; color: var(--ink-f); }
+#chat[data-wall] .ch-pcard { background: #1C1F24; }
+.ch-pby { color: #AEAFB1; }
+.ch-pby b { color: var(--ink-f); }
+.ch-ppic { background: #2F3338; }
+.ch-pmeta { color: #AEAFB1; }
+.ch-pmeta em { color: var(--ink-f); }
+.ch-pmeta em.hot { color: var(--error-f); }
 #chat .ch-wp { color: var(--ink-f); }
 [data-wall="none"] { background: #1C1F24; }
 [data-wall="none"] i:not(.me) { background: #2F3338; box-shadow: none; }
@@ -3875,7 +3903,8 @@ html, body, html[data-theme="dark"], html[data-theme="dark"] body { background: 
 .sy-r > .rm-face.rm-face.rm-face { background-color: #2A2D32; } .sy-r > .rm-face.rm-face.rm-face b { color: #F4F5F8; } .sy-r > :is(.sy-in, .rm-face) { border-color: #0D1015; }
 .btn.danger { background: #5A323D; color: #FFB4AB; }
 .field::placeholder, .field.tf.empty .tf-txt { color: #A6A7A9; }
-#chat, #chat:not([data-wall]) :is(.ch-top, .ch-tabs, .ch-compose) { background: #0D1015; } #chat:not([data-wall]) .ch-msg.re .ch-bub { box-shadow: 0 0 0 2px #0D1015; } #chat.x .ch-list { background: #0D1015; }
+#chat, #chat:not([data-wall]) :is(.ch-top, .ch-tabs, .ch-compose) { background: #0D1015; } #chat .ch-tab.on { background: none; color: #F4F5F8; } #chat .ch-tabpill { background: #F4F5F8; } #chat .ch-duo .rm-face + .rm-face { box-shadow: 0 0 0 2px #0D1015; }
+#chat:not([data-wall]) .ch-msg.re .ch-bub { box-shadow: 0 0 0 2px #0D1015; } #chat.x .ch-list { background: #0D1015; }
 .ch-tag.q { color: #3A2A00; }
 /* หัวที่ปักไว้บนสุด = สีเดียวกับปลายบนของไล่สี ไม่เป็นแถบเข้ม */
 #page .phead.me3-sethead, #page .phead.pf-head, #page .kl-head, #wall .lb-top { background: #0D1015; } .pf-tabs, #page .pf-tabs { background: #0D1015; }

@@ -46,7 +46,7 @@ export function attachChat(c) {
   ctx = c;
   const rid = ctx.view()?.room.id;
   if (rid !== ch.room) {
-    if (ch.open) closeChat();
+    if (ch.open) dropChat();
     Object.assign(ch, { room: rid, chans: null, cur: null, msgs: new Map(), reads: new Map(), more: new Map(), typing: new Map(), reply: null, edit: null, shots: [], newN: null, newId: null, err: '' });
   }
   loadChans();
@@ -244,7 +244,11 @@ export function closeChat(fromPop = false) {
   ch.refocus?.(); const el = ch.el; ch.el = null;
   el?.classList.remove('show'); setTimeout(() => el?.remove(), 260);
   ctx?.rerender();
+  const back = ch.card && ch.backTo; ch.backTo = null; // เข้าโพสต์จากแชท → กลับ = แชทเดิม
+  if (back) { const room = ch.room; setTimeout(() => { if (!ch.open && room === ch.room) openChat(back); }, 280); }
 }
+/** ปิดเพราะห้องหาย/สลับห้อง = ไม่กลับไปแชทเดิม */
+export const dropChat = () => { ch.backTo = null; closeChat(); };
 onBack(() => { if (!ch.open) return false; closeChat(true); return true; });
 // 0.96 Esc = ปิดแชท (ทีละชั้น: มีกล่อง/เมนูทับอยู่ = ชั้นนั้นก่อน) · พิมพ์ค้างอยู่ = ออกจากช่องพิมพ์ก่อน ข้อความไม่หาย
 document.addEventListener('keydown', e => {
@@ -318,6 +322,12 @@ function bellBtn() {
   return h('button.ch-bell' + (st !== 'on' ? '.off' : ''), { id: 'ch-bell', onclick: () => ctx.notify(),
     'aria-label': st === 'snooze' ? tr`แจ้งเตือนห้องนี้: พักอยู่` : st === 'off' ? tr`แจ้งเตือนแชท: ปิดอยู่` : tr`ตั้งแจ้งเตือนแชท`, html: ic('bell') });
 }
+/** 0.99.101 รูปกลุ่ม: ห้องที่ตั้งรูป/โลโก้เอง = ของห้อง · ยังไม่ตั้ง = หน้าเพื่อน 2 คนซ้อนกัน (เดิมเป็นไอคอนโรงเรียนสำเร็จรูป เหมือนกันทุกห้อง) */
+function groupPic(size) {
+  const pals = ctx.view().members.filter(m => !m.me && !isBlocked(m.id)).sort((a, b) => !!b.avatar - !!a.avatar).slice(0, 2);
+  if (!pals.length || ctx.ownLogo?.()) return ctx.logo ? ctx.logo(size > 60 ? 'span.rlogo.ch-ilogo' : 'span.rlogo.ch-logo') : '';
+  return h('span.ch-duo' + (pals.length < 2 ? '.one' : ''), { style: { '--d': size + 'px' }, 'aria-hidden': 'true' }, pals.map(m => ctx.face(m, Math.round(size * (pals.length < 2 ? 1 : .68)), false)));
+}
 function draw(scroll) {
   const el = ch.el; if (!el) return;
   const v = ctx.view(), c = curChan();
@@ -342,12 +352,12 @@ function draw(scroll) {
     card ? h('header.ch-top.card',
       h('button.ch-back', { onclick: () => closeChat(), 'aria-label': tr`กลับไปหน้าห้อง`, html: ic('back') }),
       h('div.ch-title.mid', h('b', tr`โพสต์`)), bellBtn(), // 0.67.2 หัวแบบหน้าโพสต์ X: ‹ · "โพสต์" กลาง · กระดิ่ง · •••
-      ctx.more ? h('button.ch-pmore', { type: 'button', 'aria-label': tr`รายละเอียด แก้ไข ลบ`, html: ic('more'), onclick: () => { const c = cardNow(); closeChat(); if (c) setTimeout(() => ctx.more(c), 280); } }) : '')
+      ctx.more ? h('button.ch-pmore', { type: 'button', 'aria-label': tr`รายละเอียด แก้ไข ลบ`, html: ic('more'), onclick: () => { const c = cardNow(); ch.backTo = null; closeChat(); if (c) setTimeout(() => ctx.more(c), 280); } }) : '')
     : h('header.ch-top',
-      h('button.ch-back', { onclick: () => closeChat(), 'aria-label': tr`กลับไปหน้าห้อง`, html: ic('back') }),
+      h('button.ch-back', { onclick: () => closeChat(), 'aria-label': tr`กลับไปหน้าห้อง`, html: ic('left') }),
       // 0.53.14 หัวแชทแบบแอปแชท: รูปห้องวงกลม (จุดเขียว = มีคนออนไลน์) · ชื่อ · สถานะ
       h('button.ch-who', { type: 'button', onclick: () => ctx.profile?.(), 'aria-label': tr`โปรไฟล์กลุ่ม ${v.room.name}`, disabled: !ctx.profile },
-        h('span.ch-hav', { 'aria-hidden': 'true' }, ctx.logo ? ctx.logo('span.rlogo.ch-logo') : '', on.length ? h('i.ch-ondot') : ''),
+        h('span.ch-hav', { 'aria-hidden': 'true' }, groupPic(40), on.length ? h('i.ch-ondot') : ''),
         h('span.ch-title' + (on.length ? '' : '.off'), h('b', v.room.name), h('small', on.length ? tr`ออนไลน์ ${on.length + 1} คน` : tr`${v.members.length} คน`))), wallBtn(), bellBtn()),
     tabs, list,
     composer(keepInput));
@@ -413,8 +423,7 @@ function msgsView() {
   if (ch.more.get(ch.cur)) out.push(h('button.ch-older', { onclick: e => olderNow(e.currentTarget) }, tr`ดูข้อความก่อนหน้า`));
   // 0.53.14 หน้าแนะนำห้อง แบบแอปแชท · 0.53.24 โชว์ที่ต้นแชทเสมอ (เลื่อนถึงข้อความแรกสุด = เจอหัวห้องแบบ IG) ไม่ใช่แค่ตอนยังไม่มีใครคุย
   if (!cardNow() && ctx.logo && !ch.more.get(ch.cur)) { const v = ctx.view();
-    out.push(h('div.ch-intro' + (list.length ? '.top' : ''), h('span.ch-ihalo', ctx.logo('span.rlogo.ch-ilogo')), h('b', v.room.name), h('small', tr`${v.members.length} คน · หัวข้อ${trText(c.name)}`),
-      h('span.ch-ifaces', { 'aria-hidden': 'true' }, v.members.slice(0, 5).map(m => ctx.face(m, 32, false))),
+    out.push(h('div.ch-intro' + (list.length ? '.top' : ''), groupPic(84), h('b', v.room.name), h('small', tr`${v.members.length} คน · หัวข้อ${trText(c.name)}`),
       ctx.profile ? h('button.ch-iprof', { type: 'button', onclick: () => ctx.profile() }, tr`ดูโปรไฟล์กลุ่ม`) : '',
       list.length ? '' : h('p', postOf(c) !== 'all' ? tr`${postLabel(postOf(c))}พิมพ์ได้` : tr`ยังไม่มีใครคุย`))); }
   const xc = cardNow();
@@ -425,10 +434,16 @@ function msgsView() {
   const card = cardNow(), autoAt = card ? list.findLast(m => !m.deleted && ASK_RE.test(m.body || '')) : null;
   const last = list.findLast(m => !isBlocked(m.by)), seenAt = seenMap(list);
   const runs = xc ? new Map() : albums(list);
-  let prev = null, alb = null, albSeen = [];
+  const posts = xc ? [] : postsIn(list);
+  let prev = null, alb = null, albSeen = [], pi = 0;
+  const untilPost = at => { for (; pi < posts.length && Date.parse(posts[pi].created_at) < at; pi++) { // งานของห้องแทรกตามเวลาที่โพสต์
+    const p = posts[pi], d = new Date(p.created_at), day = !prev || new Date(prev.at).toDateString() !== d.toDateString();
+    if (day || d - new Date(prev.at) >= GAP_MS) out.push(h('div.ch-day', h('span', day ? `${dayLabel(d)} ${hm(d)}` : hm(d))));
+    out.push(postView(p)); prev = { at: p.created_at, by: 'post' };
+  } };
   for (const m of list) {
     if (isBlocked(m.by)) continue; // บล็อกแล้ว (เซิร์ฟเวอร์กรองให้อยู่แล้ว · กันข้อความที่ค้างในเครื่อง)
-    const d = new Date(m.at);
+    const d = new Date(m.at); untilPost(+d);
     const newDay = !prev || new Date(prev.at).toDateString() !== d.toDateString();
     if (!xc && (newDay || d - new Date(prev.at) >= GAP_MS)) { out.push(h('div.ch-day', h('span', newDay ? `${dayLabel(d)} ${hm(d)}` : hm(d)))); prev = null; } // 0.53.23 เวลากลางจอ แทนเวลาในทุกฟอง
     if (m.id === ch.newId) { out.push(h('div.ch-new', { role: 'separator' }, h('span', tr`ข้อความใหม่`))); prev = null; }
@@ -451,9 +466,30 @@ function msgsView() {
     if (m === autoAt) out.push(autoAnswer(card));
     prev = m;
   }
+  untilPost(Infinity);
   ch.animOK = true; // 0.53.29 วาดรอบแรกของช่องนี้แล้ว · ข้อความที่มาหลังจากนี้ค่อยเลื่อนเข้ามา
   if (ch.err) out.push(h('p.ch-err', ch.err));
   return out;
+}
+/* 0.99.101 งานที่โพสต์ในห้องขึ้นในหัวข้อแรกของแชทเอง เหมือนแชร์โพสต์ (ข้อมูลจากฟีด ไม่ได้เพิ่มข้อความในฐานข้อมูล · ไม่นับเป็นข้อความใหม่)
+   ข้อความเก่ายังโหลดไม่หมด = เอาเฉพาะงานในช่วงที่เห็น · ถึงต้นแชทแล้ว = งานก่อนหน้านั้นอีกไม่เกิน 3 */
+function postsIn(list) {
+  if (ch.cur !== (ch.chans || []).find(c => !c.card)?.id) return [];
+  const all = (ctx.view().cards || []).filter(c => c.created_at && (!c.state || c.state === 'live') && !(c.by_id && isBlocked(c.by_id))).sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+  const t0 = list.length ? Date.parse(list[0].at) : Infinity, at = all.findIndex(c => Date.parse(c.created_at) >= t0), cut = at < 0 ? all.length : at;
+  return all.slice(ch.more.get(ch.cur) ? cut : Math.max(0, cut - 3));
+}
+function postView(card) {
+  const by = card.by_id ? member(card.by_id) : null, mine = !!card.mine || card.by_id === me(), gc = ctx.gcFace?.(card), who = gc ? 'Classroom' : mine ? tr`ฉัน` : card.by || by?.name || tr`เพื่อน`;
+  const due = card.due_date ? ctx.dueText(card.due_date, card.title) : null, pic = card.photo ? ctx.cardPic?.(card, () => ch.open && !ch.card && draw()) : '', total = ctx.view().members.length;
+  const go = () => { const from = ch.cur; closeChat(); setTimeout(() => { ch.backTo = from; openCardTalk(card); }, 300); };
+  return h('div.ch-post' + (mine ? '.mine' : ''), { 'data-card': card.id },
+    mine ? '' : h('span.ch-av', { 'aria-hidden': 'true' }, gc || (by ? ctx.face(by, 28, false) : ctx.cardIcon(card))),
+    h('button.ch-pcard', { type: 'button', onclick: go, 'aria-label': tr`${who} โพสต์งาน ${card.title}` },
+      h('span.ch-pby', h('b', who), ' ' + tr`โพสต์งาน`),
+      card.photo ? h('span.ch-ppic' + (pic ? '' : '.ld-img'), pic ? h('img', { src: pic, alt: '' }) : '') : '',
+      h('span.ch-ptxt', h('b', card.title), !card.photo && card.note ? h('span.ch-pnote', card.note) : '',
+        h('span.ch-pmeta', due ? h('em' + (due.hot ? '.hot' : ''), due.text) : '', card.subject ? h('span', subjText(card.subject)) : '', h('span', tr`เสร็จ ${card.done || 0}/${total}`)))));
 }
 /** รูปล้วนของคนเดียวกันส่งติด ๆ กัน 2 รูปขึ้นไป → Map(id → ข้อความทั้งชุด) */
 function albums(list) {
@@ -525,7 +561,7 @@ const canSee = id => !!ctx.openProfile && id !== me() && !!ctx.view()?.members.s
 function toProfile(id) {
   if (!canSee(id)) return;
   const back = { chan: ch.cur, card: ch.card || null };
-  closeChat(); setTimeout(() => ctx.openProfile(id, back), 280);
+  ch.backTo = null; closeChat(); setTimeout(() => ctx.openProfile(id, back), 280);
 }
 /** แตะ "อ่านแล้ว" = ใครอ่านแล้ว · ใครยังไม่อ่าน */
 function seenSheet(m) {
@@ -548,8 +584,8 @@ function autoAnswer(card) {
 }
 const SPARK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c1 3.8 3.7 6.5 7.5 7.5-3.8 1-6.5 3.7-7.5 7.5-1-3.8-3.7-6.5-7.5-7.5 3.8-1 6.5-3.7 7.5-7.5z"/></svg>';
 const avView = (who, join) => h('button.ch-av' + (join ? '.j' : ''), { onclick: e => { e.stopPropagation(); toProfile(who.id); }, 'aria-label': tr`ดูโปรไฟล์ ` + who.name, tabindex: join ? '-1' : null }, ctx.face(who, 28, false));
-/** ชื่อเพื่อน (0.53.30 สีเดียวกับรูป) + ยศ (0.53.68 [0] เป็นชื่อไอคอน) */
-const headView = who => { const r = roleOf(who); return h('div.ch-head', h('b', { style: { color: `oklch(var(--name-l, .47) .13 ${hueOf(who.id)})` } }, who.name), r !== 'member' ? h('span.ch-role', ctx.roles[r][0] ? icon(ctx.roles[r][0]) : '', ' ' + ctx.roles[r][1]) : ''); };
+/** ชื่อเพื่อน + ไอคอนยศ (0.99.101 ชื่อยศให้โปรแกรมอ่านจอ · ไม่พิมพ์ซ้ำทุกก้อน) */
+const headView = who => { const r = roleOf(who); return h('div.ch-head', h('b', who.name), r !== 'member' ? h('span.ch-role', { title: ctx.roles[r][1] }, ctx.roles[r][0] ? icon(ctx.roles[r][0]) : '', h('span.ch-sr', ctx.roles[r][1])) : ''); };
 /** 0.99.100 ข้อความที่ตอบถึง: อยู่เหนือฟอง ซ้อนใต้ฟองนิดนึง (แบบ IG) · เป็นรูป = เห็นรูปย่อ · หน้าโพสต์ (x) = กล่องอ้างอิงในข้อความแบบเดิม */
 function quoteView(m, list, x) {
   const q = m.reply, name = nameOf(q.by), src = list.find(y => y.id === q.id && y.photo && !y.deleted), text = q.body || (q.photo ? tr`รูป` : tr`ข้อความถูกลบ`);
@@ -689,7 +725,6 @@ function slideTabPill(tabs) {
   // วาดใหม่ระหว่างเลื่อน (เช่น โหลดข้อความเสร็จ) = เลื่อนต่อจากจุดเดิม ด้วยค่าหน่วงติดลบ
   if (moving) { void pill.offsetWidth; pill.style.transitionDelay = -age + 'ms'; pill.classList.add('go'); place(to); }
 }
-const hueOf = id => [...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7); // สูตรเดียวกับสีรูปหน้า (room.js face)
 const motionOK = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && !!Element.prototype.animate;
 /** ข้อความที่มีแต่อีโมจิ 1–3 ตัว = ตัวใหญ่ ไม่มีฟอง (แบบแอปแชท) */
 const EMO_RE = /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f|\s)+$/u;

@@ -7,6 +7,11 @@ const ROOM = 'a1b2c3d4-0000-4000-8000-000000000001';
 const PIC = n => path.join(__dirname, '../assets/landing/photos', n + '.jpg');
 
 (async () => {
+  const at0 = Date.parse(db.msgs.find(m => m.by === 'f3').at), day1 = new Date(Date.now() + 864e5).toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
+  const card = x => ({ note: '', mine: false, state: 'live', source: null, yes: [], no: 0, my_vote: null, done: 0, done_by: [], doing: [], status: 'todo', kind: 'task', owners: [], due_date: day1, ...x });
+  db.cards = [card({ id: 'c2', title: 'แบบฝึกหัด 3.2 ข้อ 1–10', subject: 'ฟิสิกส์', by: 'มายด์', by_id: 'f1', photo: ROOM + '/abcd1234-sheet-9.jpg', created_at: new Date(at0 + 200e3 + 4e3).toISOString(), done: 2, done_by: ['f3', 'f4'] }),
+    card({ id: 'c0', title: 'สรุปบทที่ 4 ครึ่งหน้า', note: 'เขียนด้วยลายมือ ส่งหน้าห้อง', subject: 'ชีววิทยา', by: 'ต้น', by_id: 'f2', created_at: new Date(at0 - 26 * 3600e3).toISOString(), due_date: null }),
+    card({ id: 'c9', title: 'งานรอยืนยัน', by: 'น้ำ', by_id: 'f3', state: 'pending', created_at: new Date(at0).toISOString() })];
   const f3 = db.msgs.find(m => m.by === 'f3');
   add('ch-gen', ME, 'ใช่ ครูบอกเมื่อเช้า ส่งวันศุกร์', { reply_to: f3.id });
   add('ch-gen', ME, '😂');
@@ -32,6 +37,15 @@ const PIC = n => path.join(__dirname, '../assets/landing/photos', n + '.jpg');
   check('ตอบรูป = เห็นรูปย่อ', await page.locator('.ch-qb.pic .ch-qpic[src^="blob:"]').count() === 1);
   check('เพื่อนส่ง 3 รูปติดกัน = อัลบั้มเดียว', await page.locator('.ch-alb').count() === 1 && await page.locator('.ch-alb .ch-msg').count() === 3);
   await shot('s1-chat');
+  // งานของห้องในแชท
+  check('งานของห้องขึ้นในแชทตามเวลา (งานรอยืนยันไม่ขึ้น)', JSON.stringify(await page.$$eval('.ch-post', es => es.map(e => e.dataset.card))) === '["c0","c2"]' && await page.evaluate(() => { const p = document.querySelector('.ch-post[data-card="c2"]'), m = [...document.querySelectorAll('.ch-msg')]; return m.some(x => p.compareDocumentPosition(x) & 2) && m.some(x => p.compareDocumentPosition(x) & 4); }));
+  await page.locator('.ch-post[data-card="c2"]').scrollIntoViewIfNeeded(); await wait(500); await shot('s1b-post');
+  await page.click('.ch-post[data-card="c2"] .ch-pcard'); await page.waitForSelector('#chat.x.show .chx-title'); await wait(400);
+  check('แตะงานในแชท = หน้าโพสต์ของงานนั้น', /แบบฝึกหัด 3.2/.test(await page.textContent('.chx-title')));
+  await page.goBack(); await page.waitForSelector('#chat.show:not(.x) .ch-msg'); await wait(700);
+  check('กลับจากโพสต์ = แชทเดิม', /ทั่วไป/.test(await page.textContent('.ch-tab.on')));
+  await page.evaluate(() => { const l = document.querySelector('.ch-list'); l.scrollTop = 0; }); await wait(400); await shot('s1c-top');
+  await page.evaluate(() => { const l = document.querySelector('.ch-list'); l.scrollTop = l.scrollHeight; }); await wait(300);
   await page.evaluate(() => { document.querySelector('.ch-list').scrollTop -= 420; }); await wait(300); await shot('s2-up');
   await page.locator('.ch-alb .ch-msg').nth(1).dispatchEvent('contextmenu'); await page.waitForSelector('.ch-menu.show'); await wait(400);
   check('กดค้างรูปในอัลบั้ม = เมนูของรูปนั้น', await page.locator('.ch-ghost .ch-pic').count() === 1);
