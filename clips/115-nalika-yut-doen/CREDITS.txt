@@ -1,0 +1,4 @@
+ฟุตเทจ Pexels: 5734765 3545769 12271148 8196806 (ใช้ฟรี ไม่ต้องให้เครดิต)
+เสียงพากย์: ElevenLabs "Mhee Pooh" (แพ็กฟรี: ห้ามใช้เชิงพาณิชย์ ต้องใส่ elevenlabs.io ในชื่อคลิป)
+เพลงและเสียงประกอบ: สังเคราะห์เอง (engine/audio.py)
+ที่มาข้อเท็จจริง: Yarrow et al. 2001, Nature 414:302–305 "Illusory perceptions of space and time preserve cross-saccadic perceptual continuity"
