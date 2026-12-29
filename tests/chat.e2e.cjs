@@ -81,17 +81,19 @@ function rpc(name, b) {
   return {};
 }
 
-async function main() {
+/** เปิดแอปกับหลังบ้านปลอม (tests/chat-social.e2e.cjs ใช้ด้วย) · dark = ธีมมืด */
+async function boot({ dark = false } = {}) {
   const browser = require('./fake-login.cjs').noTour(await chromium.launch());
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'th-TH', timezoneId: 'Asia/Bangkok', serviceWorkers: 'block', hasTouch: true });
   await ctx.addInitScript(s => { try { localStorage.setItem('sabaii-auth', s); localStorage.setItem('sabaii-onboarded', '1'); localStorage.setItem('sabaii-terms:test-user', '2026-12-03'); localStorage.setItem('sabaii-push-asked', '1'); localStorage.setItem('sabaii-tour-done', '1'); } catch {} }, JSON.stringify(SESSION));
+  if (dark) await ctx.addInitScript(() => { try { localStorage.setItem('sabaii.theme', 'dark'); } catch {} });
   await ctx.route('https://sabaii.test/**', r => {
     let f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname));
     if (f.endsWith('/')) f += 'index.html';
     if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     r.fulfill({ status: 200, contentType: TYPES[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f), headers: f.endsWith('.html') ? { 'content-security-policy': CSP } : {} });
   });
-  let sock = null, topic = null; const casts = [];
+  let sock = null, topic = null; const casts = [], uploads = [];
   await ctx.routeWebSocket(/\/realtime\/v1\/websocket/, ws => { sock = ws; ws.onMessage(raw => {
     const m = JSON.parse(raw);
     if (m.event === 'broadcast') casts.push(m.payload);
@@ -107,6 +109,11 @@ async function main() {
     const req = route.request(), p = new URL(req.url()).pathname;
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
+    if (p.startsWith('/storage/v1/object/')) { // รูปในแชท: ส่งขึ้น = จำชื่อ · โหลด = รูปตัวอย่างในโปรเจกต์
+      if (req.method() !== 'GET') { uploads.push(p); return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: '{"Key":"ok"}' }); }
+      const pics = ['board', 'math', 'notes', 'sheet', 'desk'], n = [...p.replace('.s.jpg', '.jpg')].reduce((a, c) => a + c.charCodeAt(0), 0) % pics.length;
+      return route.fulfill({ status: 200, contentType: 'image/jpeg', headers: cors, body: fs.readFileSync(path.join(ROOT, 'assets/landing/photos', pics[n] + '.jpg')) });
+    }
     if (p === '/functions/v1/ai-task') { aiCalls.push(req.postDataJSON()); return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify({ note: '', tasks: [{ title: 'แบบฝึกข้อ 7', subject: '', type: 'homework', due_date: '', due_time: '', details: '• ทำข้อ 7 ให้เสร็จ' }] }) }); }
     const m = p.match(/^\/rest\/v1\/rpc\/(room_\w+|report_content|user_block|blocks_mine)$/);
     if (m) {
@@ -126,9 +133,15 @@ async function main() {
   // 0.55 ไม่มีปุ่มแชทบนหน้าห้องแล้ว · แชทห้องยังเปิดได้จากลิงก์แจ้งเตือนเก่า (#/room/<ห้อง>/chat)
   const openRoomChat = async id => { await page.evaluate(r => { location.hash = '#/room/' + r + '/chat'; }, id); };
 
+  const castIn = (event, payload) => sock.send(JSON.stringify({ topic, event: 'broadcast', payload: { type: 'broadcast', event, payload } }));
+
   await page.goto('https://sabaii.test/#/home');
   await page.waitForFunction(() => window.__sabaii?.state); await wait(600);
   if (await page.locator('#ob-skip').count()) { await page.click('#ob-skip'); await wait(400); }
+  return { browser, page, errs, shot, openRoomChat, castIn, casts, uploads, gate, aiCalls };
+}
+async function main() {
+  const { browser, page, errs, shot, openRoomChat, castIn, casts, gate, aiCalls } = await boot();
   await page.evaluate(() => { location.hash = '#/room'; });
   await page.waitForSelector('.rm2-tabs', { timeout: 8000 }); await wait(600);
   // 0.55 เจ้าของ: "ไม่ต้องใช้ chat แล้ว เหมือน X พิมพ์ใต้เรื่อง" → ไม่มีปุ่มแชทบนหน้าห้อง · ใต้โพสต์ในฟีดมี "ตอบกลับ" เสมอ
@@ -182,7 +195,6 @@ async function main() {
   check('ลบ = "ข้อความถูกลบ"', /ข้อความถูกลบ/.test(await page.locator('.ch-msg').last().textContent()));
 
   // เพื่อนพิมพ์ + ส่งมาสด ๆ
-  const castIn = (event, payload) => sock.send(JSON.stringify({ topic, event: 'broadcast', payload: { type: 'broadcast', event, payload } }));
   castIn('typing', { ch: 'ch-gen', id: 'f1' }); await wait(300);
   check('เพื่อนกำลังพิมพ์', /มายด์ กำลังพิมพ์/.test(await page.textContent('.ch-typing')));
   await shot('5-typing');
@@ -319,4 +331,5 @@ async function main() {
   console.log(`\n${results.length - bad}/${results.length} ผ่าน`);
   process.exit(bad ? 1 : 0);
 }
-main().catch(e => { console.error(e); process.exit(1); });
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
+module.exports = { boot, db, add, wait, ME };

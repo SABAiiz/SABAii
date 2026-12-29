@@ -4919,17 +4919,17 @@ button.gp-avbtn:active { scale: var(--press); transition-duration: 80ms; }
 /* ---- 0.53.32 แชทไม่ให้ดูเป็นงาน AI (เจ้าของ: "มันยังดู AI แก้หน่อย") ----
    ตัวที่ทำให้ดูเป็น AI: สีไล่ม่วง→ฟ้า · แสงฟุ้งตามมุม · กระจกเบลอทุกแถบ · วงสีไล่รอบรูป · เงาสีฟ้าใต้ปุ่ม
    → สีเรียบของแอปเอง: ฟองฉัน = ฟ้าแอปทึบ · หัวข้อที่เลือก = กรมท่า (แบบเดิมของแอป) · หัว/แถบพิมพ์ = ขาวทึบเส้นคั่นบาง
-     พื้น = เทาอ่อนเรียบ + จุดสมุดจาง ๆ (ของแอปจดงาน) ไม่มีแสงฟุ้ง · ชื่อเพื่อนสีประจำตัวคงไว้ (ข้อมูลจริง ไม่ใช่ของตกแต่ง) */
-#chat { background: radial-gradient(circle at 1px 1px, rgba(11,27,77,.06) 1px, transparent 1.5px) 0 0 / 20px 20px, #F4F6FA; }
+     พื้น = ขาวเรียบ (0.99.100 เดิมเทาอ่อน + จุดสมุด) ไม่มีแสงฟุ้ง · ชื่อเพื่อนสีประจำตัวคงไว้ (ข้อมูลจริง ไม่ใช่ของตกแต่ง) */
+#chat { background: #fff; }
 #chat .ch-top, #chat .ch-tabs, #chat .ch-compose { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
 #chat .ch-tabs { box-shadow: 0 1px 0 #E4E8EF; }
 #chat .ch-tabs.none { box-shadow: 0 1px 0 #E4E8EF; }
-#chat .ch-compose, #chat .ch-typing:not(:empty) + .ch-compose { box-shadow: 0 -1px 0 #E4E8EF; }
+#chat .ch-compose { box-shadow: none; }
 /* ฟอง */
-#chat .ch-msg.mine:not(.isq, .isbest) .ch-bub { background: var(--blue); box-shadow: none; }
-#chat .ch-msg:not(.mine, .atme, .isq, .isbest) .ch-bub { background: #fff; box-shadow: inset 0 0 0 1px #E3E7EE; }
-.ch-tybub { box-shadow: inset 0 0 0 1px #E3E7EE !important; }
-#chat .ch-day span { background: #fff; box-shadow: inset 0 0 0 1px #E3E7EE; -webkit-backdrop-filter: none; backdrop-filter: none; color: #5E6B85; }
+#chat .ch-msg.mine:not(.isq, .isbest) .ch-bub { background: var(--cme); box-shadow: none; }
+#chat .ch-msg:not(.mine, .atme, .isq, .isbest) .ch-bub { background: #EEF0F4; box-shadow: none; }
+.ch-tybub { background: #EEF0F4 !important; box-shadow: none !important; }
+#chat .ch-day span { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #5E6B85; }
 /* หัว: รูปห้องธรรมดา (ไม่มีวงสีไล่) */
 #chat .ch-hav { padding: 0; background: none; }
 #chat .ch-hav .rlogo.ch-logo { box-shadow: inset 0 0 0 1px rgba(11,27,77,.06); }
@@ -4938,10 +4938,10 @@ button.gp-avbtn:active { scale: var(--press); transition-duration: 80ms; }
 #chat .ch-tab { background: #F1F3F7; box-shadow: none; color: #4A5674; }
 #chat .ch-tab.on { background: var(--ink); color: #fff; box-shadow: none; }
 /* แถบพิมพ์: ปุ่มรูป = พื้นฟ้าอ่อนไอคอนฟ้า · ปุ่มส่ง = ฟ้าแอปทึบ · ไม่มีเงาสี */
-#chat .ch-inrow { background: #F4F6FA; box-shadow: inset 0 0 0 1px #E1E6EE; }
-#chat .ch-inrow:has(textarea:focus-visible) { background: #fff; box-shadow: inset 0 0 0 1.5px var(--blue); }
-#chat .ch-inrow .ch-plus { background: #E8F0FE; color: var(--blue); box-shadow: none; }
-#chat .ch-send:not(:disabled) { background: var(--blue); background-image: none; color: #fff; box-shadow: none; }
+#chat .ch-inrow { background: #F1F3F7; box-shadow: none; }
+#chat .ch-inrow:has(textarea:focus-visible) { background: #F1F3F7; box-shadow: none; }
+#chat .ch-inrow .ch-plus { background: var(--cme); color: #fff; box-shadow: none; }
+#chat .ch-send:not(:disabled) { background: var(--cme); background-image: none; color: #fff; box-shadow: none; }
 /* หน้าแนะนำห้อง: ไม่มีแสงฟุ้งรอบรูป */
 .ch-ihalo::before { display: none; }
 #chat .ch-intro .rlogo.ch-ilogo { box-shadow: 0 0 0 1px rgba(11,27,77,.06), 0 6px 16px -10px rgba(11,27,77,.35); }
@@ -5128,7 +5128,6 @@ body .rm-lanes.seg3 button[aria-selected="true"] sup { background: rgba(255,255,
 .kl-filters button:not([aria-pressed="true"]) { color: #34405E; }
 /* แชท: หัวข้อที่ไม่ได้เลือก มีขอบบาง (เทาอ่อนบนขาวแยกยาก) · ปุ่มรูปในช่องพิมพ์ฟ้าชัดขึ้น */
 #chat .ch-tab:not(.on) { background: #F4F6FA; box-shadow: inset 0 0 0 1px #E1E6EF; color: #34405E; }
-#chat .ch-inrow .ch-plus { background: #DCE8FD; }
 /* หน้าห้อง: แชร์ QR / ตั้งค่าห้อง บนแถบฟ้าอ่อน มีขอบบาง */
 .rm-cover .rm-hbtn, .rm-cover .rm-hbtn.rm-set { box-shadow: inset 0 0 0 1px rgba(11,27,77,.08), 0 6px 16px -10px rgba(11,27,77,.4); }
 .mecard .mseg button:not([aria-pressed="true"]) { color: rgba(255,255,255,.82); } /* การ์ดกรมท่า: ช่องที่ไม่ได้เลือกยังเป็นขาว (กฎด้านบนไม่ทับ) */
@@ -7210,19 +7209,74 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .pf-post .pf-bigtxt { margin: 0; min-height: 180px; display: grid; align-content: center; font-size: 18px; border-radius: 18px; overflow-wrap: anywhere; }
 .pf-pt { display: block; margin-top: 10px; font: 700 16px/1.4 var(--disp); color: var(--ink); }
 .pf-pa { display: flex; align-items: center; gap: 8px; margin-top: 10px; } .pf-pa .pbtn { flex: 1; min-height: 44px; } .pf-pa .pf-rep { flex: none; min-height: 44px; padding: 0 10px; }
+/* ---- 0.99.100 แชทระดับแอปสากล (เจ้าของ: "ให้มันเป็นสากลเหมือนแอปทั่วๆไป สู้ ig ได้") ----
+   พื้นขาว ฟองเพื่อนเทา ฟองฉันสีของธีม (--cme) · ที่ตอบถึงอยู่เหนือฟอง · รูปเต็มฟองไม่มีกรอบ รูปติดกันเป็นอัลบั้ม · กำลังพิมพ์เป็นฟองท้ายแชท */
+[data-wall], #chat { --cme: #0A6CF1; }
+[data-wall="mint"], #chat[data-wall="mint"] { --cme: #0B7A4B; } [data-wall="rose"], #chat[data-wall="rose"] { --cme: #C72C60; } [data-wall="lilac"], #chat[data-wall="lilac"] { --cme: #6A4DD6; }
+[data-wall="sand"], #chat[data-wall="sand"] { --cme: #96580F; } [data-wall="dusk"], #chat[data-wall="dusk"] { --cme: #2A4684; }
+#chat[data-wall] .ch-msg:not(.mine, .atme, .isq, .isbest, .gone) .ch-bub, #chat[data-wall] .ch-tybub { background: #fff !important; }
+#chat[data-wall] .ch-day span, #chat[data-wall] .ch-new span, #chat[data-wall] .ch-qto { padding: 2px 9px; border-radius: 10px; background: rgba(255,255,255,.86); }
+#chat .ch-day { margin: 20px 0 8px; }
+/* ชื่อ + ยศ: บรรทัดเดียว ไม่มีกรอบ */
+#chat .ch-head { gap: 7px; margin: 0 0 4px 12px; } #chat .ch-head b { font-size: 12.5px; }
+#chat .ch-role { display: inline-flex; align-items: center; gap: 3px; padding: 0; background: none; box-shadow: none; font: 500 12px var(--disp); color: #626E88; } #chat .ch-role .i { width: 12px; height: 12px; }
+/* ที่ตอบถึง */
+#chat .ch-quote.up { width: auto; max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: #5E6B85; gap: 4px; }
+#chat .ch-msg.mine .ch-quote.up { align-items: flex-end; } #chat .ch-msg.re { margin-top: 16px; }
+.ch-qto { display: flex; align-items: center; gap: 4px; margin: 0 10px; max-width: calc(100% - 20px); font: 500 12px var(--disp); color: #5E6B85; } .ch-qto i { flex: none; display: grid; } .ch-qto .i { width: 14px; height: 14px; }
+#chat .ch-qb { display: block; box-sizing: border-box; max-width: 100%; padding: 8px 14px 18px; margin-bottom: -11px; border-radius: 20px; background: #F6F7FA; font: 400 14px/1.4 var(--disp); color: #5E6B85; }
+#chat[data-wall] .ch-qb { background: rgba(255,255,255,.72); }
+#chat .ch-qb.pic { padding: 0 0 11px; background: none; } #chat .ch-qb.pic span { display: block; padding: 6px 12px 0; overflow: hidden; text-overflow: ellipsis; } .ch-qpic { display: block; width: 84px; height: 84px; border-radius: 16px; object-fit: cover; background: #EEF0F4; } #chat .ch-msg.mine .ch-qpic { margin-left: auto; }
+#chat .ch-msg.re .ch-bub { position: relative; z-index: 1; box-shadow: 0 0 0 2px #fff; } #chat[data-wall] .ch-msg.re .ch-bub { box-shadow: none; }
+#chat .ch-msg.re .ch-reacts { z-index: 2; }
+/* ข้อความถูกลบ: เส้นขอบ ไม่ใช่ฟองทึบ */
+#chat .ch-msg.gone .ch-bub, #chat .ch-msg.mine.gone:not(.isq, .isbest) .ch-bub { background: none; box-shadow: inset 0 0 0 1px #D5DBE6; } #chat .ch-msg.gone .ch-gone { font-style: normal; opacity: 1; color: #626E88; }
+#chat[data-wall] .ch-msg.gone .ch-bub { background: rgba(255,255,255,.6); }
+/* รูป: ไม่มีกรอบ */
+#chat .ch-msg.onlypic .ch-bub { padding: 0; background: none !important; overflow: hidden; } #chat .ch-msg.onlypic .ch-pic, #chat .ch-msg.onlypic .ch-pic img { border-radius: 20px; } #chat .ch-msg.onlypic .ch-pic { max-width: min(260px, 100%); box-shadow: inset 0 0 0 1px rgba(11,27,77,.08); }
+#chat .ch-pic img { max-height: 340px; }
+#chat .ch-msg:not(.chx, .onlypic) .ch-bub:has(> .ch-pic) { padding: 0; overflow: hidden; width: min(260px, 100%); box-sizing: border-box; } #chat .ch-msg:not(.chx, .onlypic) .ch-bub > .ch-pic { width: 100%; max-width: none; border-radius: 0; } #chat .ch-msg:not(.chx, .onlypic) .ch-bub > .ch-pic img { width: 100%; }
+#chat .ch-msg:not(.chx, .onlypic) .ch-bub > .ch-pic + .ch-text { margin: 0; padding: 9px 14px 10px; } #chat .ch-msg:not(.chx) .ch-bub:has(> .ch-pic) > .ch-tag { margin: 10px 12px 8px; }
+.ch-alb { display: flex; align-items: flex-end; gap: 8px; margin-top: 12px; } .ch-alb.join { margin-top: 2px; } .ch-alb.mine { justify-content: flex-end; }
+#chat .ch-alb:has(+ .ch-msg.join, + .ch-alb.join) > .ch-av, #chat .ch-msg:has(+ .ch-alb.join) .ch-av { visibility: hidden; }
+.ch-albm { width: min(256px, 74%); } .ch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; border-radius: 20px; overflow: hidden; }
+#chat .ch-grid .ch-msg { display: block; margin: 0; } #chat .ch-grid .ch-msg > :is(.ch-av, .ch-stamp), #chat .ch-grid .ch-msg::after { display: none; } #chat .ch-grid .ch-main { max-width: none; align-items: stretch; }
+#chat .ch-grid .ch-bub, #chat .ch-grid .ch-pic, #chat .ch-grid .ch-pic img { width: 100%; max-width: none; border-radius: 0 !important; } #chat .ch-grid .ch-pic { min-width: 0; min-height: 0; aspect-ratio: 1; } #chat .ch-grid .ch-pic img { height: 100%; max-height: none; }
+#chat .ch-grid .ch-msg:first-child:nth-last-child(odd) { grid-column: span 2; } #chat .ch-grid .ch-msg:first-child:nth-last-child(odd) .ch-pic { aspect-ratio: 16 / 9; }
+#chat .ch-grid .ch-reacts { position: absolute; left: 6px; bottom: 6px; margin: 0; padding: 0; } #chat .ch-grid .ch-pend { position: absolute; left: 6px; bottom: 6px; margin: 0; padding: 1px 8px; border-radius: 9px; background: rgba(255,255,255,.92); }
+#chat .ch-list.rv .ch-grid .ch-msg, #chat .ch-list.rv-out .ch-grid .ch-msg { transform: none; }
+/* กำลังส่ง/ส่งไม่ได้: จางแค่ฟอง ป้ายบอกต้องอ่านชัด */
+#chat .ch-msg.pend { opacity: 1; } #chat .ch-msg.pend:not(.emo) .ch-bub { opacity: .6; }
+/* เส้นข้อความใหม่ */
+.ch-new { align-self: stretch; display: flex; align-items: center; gap: 10px; margin: 16px 2px 4px; font: 600 12px var(--disp); color: var(--error); } .ch-new::before, .ch-new::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .3; }
+/* กำลังพิมพ์ = ฟองท้ายแชท */
+#chat .ch-list > .ch-typing { padding: 12px 0 0; min-height: 0; } #chat .ch-list > .ch-typing:empty { display: none; } #chat.x .ch-list > .ch-typing { padding: 12px 16px; }
+.ch-tyfaces .rm-face { width: 28px; height: 28px; }
+/* ช่องพิมพ์: กล้องซ้าย · คลังรูปกับหัวใจขวา · พิมพ์แล้วเหลือปุ่มส่ง */
+#chat .ch-compose { padding-top: 8px; } #chat .ch-inrow { gap: 4px; padding: 4px; } #chat .ch-inrow textarea { padding-left: 8px; } #chat .ch-inrow .ch-plus, #chat .ch-send { width: 40px; height: 40px; margin: 2px; position: relative; } #chat .ch-inrow .ch-plus::after, #chat .ch-send::after { content: ""; position: absolute; inset: -4px; }
+#chat .ch-send:disabled { width: 0; margin: 0 -4px 0 0; }
+#chat .ch-gal { display: none; flex: none; width: 44px; height: 44px; border-radius: 50%; place-items: center; color: var(--ink); } #chat .ch-gal svg { width: 24px; height: 24px; } #chat .ch-inrow:has(> .ch-send:disabled) > .ch-gal { display: grid; } #chat .ch-gal + .ch-like { margin-left: -4px; }
+#chat .ch-gal:active { scale: var(--press); }
+.ch-shots { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -12px 4px; padding: 8px 12px 4px; } .ch-shots::-webkit-scrollbar { display: none; } .ch-shots .ch-shot { flex: none; margin: 0; } .ch-shots .ch-shot img { width: 72px; height: 84px; object-fit: cover; }
+.ch-shadd { flex: none; width: 56px; height: 84px; border-radius: 12px; display: grid; place-items: center; background: #F1F3F7; color: var(--ink); } .ch-shadd svg { width: 22px; height: 22px; }
+/* แถบตอบกลับ: เส้นคั่นเต็มจอ ไม่ใช่กล่องเทา */
+#chat .ch-bar:not(.ask) { margin: 0 0 4px; padding: 2px 2px 6px 8px; border: 0; border-radius: 0; background: none; } #chat .ch-bar:not(.ask) b { font: 500 13px var(--disp); color: #5E6B85; } #chat .ch-bar:not(.ask) b em { font-weight: 700; color: var(--ink); } #chat .ch-bar button { position: relative; background: #F1F3F7; } #chat .ch-bar button::after { content: ""; position: absolute; inset: -7px; }
+/* อีโมจิอื่น */
+.ch-mbar .ch-mmore { background: #EEF0F4; color: #4A5674; scale: .86; } .ch-mbar .ch-mmore svg { width: 24px; height: 24px; } .ch-menu.show .ch-mbar button:last-child { animation-delay: .18s; }
+.ch-emos { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 2px; } .ch-emos button { height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 29px; } .ch-emos button:active { background: #EEF0F4; } .ch-emos button[aria-pressed="true"] { background: #E1ECFE; }
 /* พื้นหลังแชท · สีเรียบ ไม่ไล่สี · ใช้ชุดเดียวกับตัวอย่างในแผ่นเลือก */
 #chat .ch-wp { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--ink); } #chat .ch-wp svg { width: 22px; height: 22px; }
-[data-wall="none"] { background: #F8F9FD; }
+[data-wall="none"] { background: #fff; } [data-wall="none"] i:not(.me) { background: #EEF0F4; box-shadow: none; }
 [data-wall="sky"], #chat[data-wall="sky"] { background: #DCEAFE; } [data-wall="mint"], #chat[data-wall="mint"] { background: #DAF1E4; } [data-wall="rose"], #chat[data-wall="rose"] { background: #FCE1EA; }
 [data-wall="lilac"], #chat[data-wall="lilac"] { background: #E9E2FC; } [data-wall="sand"], #chat[data-wall="sand"] { background: #F8EDD6; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #C9D6EE; }
 [data-wall="grid"], #chat[data-wall="grid"] { background: linear-gradient(rgba(10,108,241,.13) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(10,108,241,.13) 1px, transparent 1px) 0 0 / 22px 22px, #F9FBFF; }
 [data-wall="rule"], #chat[data-wall="rule"] { background: repeating-linear-gradient(transparent 0 29px, rgba(10,108,241,.17) 29px 30px), #FBFCFF; }
 [data-wall="photo"], #chat[data-wall="photo"] { background: var(--wall) center / cover, #C9D6EE; }
-#chat[data-wall] :is(.ch-sent, .ch-seen.rc small:last-child, .ch-head, .ch-typing:not(:empty)) { padding: 2px 8px; border-radius: 10px; background: rgba(255,255,255,.86); width: fit-content; }
+#chat[data-wall] :is(.ch-sent, .ch-seen.rc small:last-child, .ch-head, .ch-tyname) { padding: 2px 8px; border-radius: 10px; background: rgba(255,255,255,.86); width: fit-content; }
 #chat[data-wall] .ch-intro { align-self: center; margin: auto auto 18px; border-radius: 24px; background: rgba(255,255,255,.9); }
 .ch-walls { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px 10px; margin-top: 14px; }
 .ch-sw { display: grid; gap: 7px; justify-items: center; font: 600 13px var(--disp); color: var(--ink); } .ch-sw > span { position: relative; width: 100%; aspect-ratio: 4 / 5; border-radius: 16px; box-shadow: inset 0 0 0 1px rgba(11,27,77,.12); padding: 12px 9px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; transition: scale .15s; }
-.ch-sw:active > span { scale: .96; } .ch-sw i { width: 58%; height: 13px; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px rgba(11,27,77,.06); } .ch-sw i.me { align-self: flex-end; width: 48%; background: #0A6CF1; box-shadow: none; }
+.ch-sw:active > span { scale: .96; } .ch-sw i { width: 58%; height: 13px; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px rgba(11,27,77,.06); } .ch-sw i.me { align-self: flex-end; width: 48%; background: var(--cme); box-shadow: none; }
 .ch-sw[aria-pressed="true"] { color: #0A5BD0; } .ch-sw[aria-pressed="true"] > span { box-shadow: 0 0 0 3px #0A6CF1; } .ch-sw.add > span { align-items: center; justify-content: center; background: #EEF3FB; color: #0A5BD0; } .ch-sw.add svg { width: 28px; height: 28px; }
 @media (prefers-reduced-motion: reduce) { .pf-fb .pbtn.pop { animation: none; } }
 .pf-tabs button:not([aria-selected="true"]) { color: #5E6B85; }

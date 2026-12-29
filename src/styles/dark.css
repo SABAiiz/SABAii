@@ -2098,23 +2098,23 @@ body.note-mode.nt-clean.focus-on .peek, body.note-mode.nt-book.focus-on .peek { 
 #chat .ch-send:not(:disabled) { background: linear-gradient(135deg, #7457F0, #3E63F2 60%, #0A6CF1); color: #fff; box-shadow: 0 4px 10px -5px rgba(0,0,0,0.54); }
 .ch-iprof { background: rgba(28,31,36,0.8); box-shadow: inset 0 0 0 1px rgba(235,236,238,0.109); }
 .ch-iprof:active { background: #1C1F24; }
-#chat { background: radial-gradient(circle at 1px 1px, rgba(235,236,238,0.069) 1px, transparent 1.5px) 0 0 / 20px 20px, #292D32; }
+#chat { background: #1C1F24; }
 #chat .ch-top, #chat .ch-tabs, #chat .ch-compose { background: #1C1F24; -webkit-backdrop-filter: none; backdrop-filter: none; }
 #chat .ch-tabs { box-shadow: 0 1px 0 #2D3136; }
 #chat .ch-tabs.none { box-shadow: 0 1px 0 #2D3136; }
-#chat .ch-compose, #chat .ch-typing:not(:empty) + .ch-compose { box-shadow: 0 -1px 0 #2D3136; }
-#chat .ch-msg.mine:not(.isq, .isbest) .ch-bub { background: var(--blue-b); box-shadow: none; }
-#chat .ch-msg:not(.mine, .atme, .isq, .isbest) .ch-bub { background: #1C1F24; box-shadow: inset 0 0 0 1px #2D3136; }
-.ch-tybub { box-shadow: inset 0 0 0 1px #2D3136 !important; }
-#chat .ch-day span { background: #1C1F24; box-shadow: inset 0 0 0 1px #2D3136; -webkit-backdrop-filter: none; backdrop-filter: none; color: #AEAFB1; }
+#chat .ch-compose { box-shadow: none; }
+#chat .ch-msg.mine:not(.isq, .isbest) .ch-bub { background: var(--cme-b); box-shadow: none; }
+#chat .ch-msg:not(.mine, .atme, .isq, .isbest) .ch-bub { background: #2F3338; box-shadow: none; }
+.ch-tybub { background: #2F3338 !important; box-shadow: none !important; }
+#chat .ch-day span { background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #AEAFB1; }
 #chat .ch-hav { background: none; }
 #chat .ch-hav .rlogo.ch-logo { box-shadow: inset 0 0 0 1px rgba(235,236,238,0.088); }
 #chat .ch-tab { background: #292D32; box-shadow: none; color: #BDBEC0; }
 #chat .ch-tab.on { background: var(--ink-b); color: #fff; box-shadow: none; }
-#chat .ch-inrow { background: #292D32; box-shadow: inset 0 0 0 1px #2D3136; }
-#chat .ch-inrow:has(textarea:focus-visible) { background: #1C1F24; box-shadow: inset 0 0 0 1.5px var(--blue-s); }
-#chat .ch-inrow .ch-plus { background: #2F3338; color: var(--blue-f); box-shadow: none; }
-#chat .ch-send:not(:disabled) { background: var(--blue-b); background-image: none; color: #fff; box-shadow: none; }
+#chat .ch-inrow { background: #292D32; box-shadow: none; }
+#chat .ch-inrow:has(textarea:focus-visible) { background: #292D32; box-shadow: none; }
+#chat .ch-inrow .ch-plus { background: var(--cme-b); color: #fff; box-shadow: none; }
+#chat .ch-send:not(:disabled) { background: var(--cme-b); background-image: none; color: #fff; box-shadow: none; }
 #chat .ch-intro .rlogo.ch-ilogo { box-shadow: 0 0 0 1px rgba(235,236,238,0.088), 0 6px 16px -10px rgba(0,0,0,0.315); }
 .ch-iprof { background: #1C1F24; box-shadow: inset 0 0 0 1px #2D3136; }
 .ch-mscrim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0,0,0,0.6); }
@@ -2144,7 +2144,6 @@ body .rm-lanes.seg3 button[aria-selected="true"] sup { background: rgba(255,255,
 .kl-filters button[aria-pressed="true"] em { background: rgba(255,255,255,.24); color: #fff; }
 .kl-filters button:not([aria-pressed="true"]) { color: #CDCED0; }
 #chat .ch-tab:not(.on) { background: #292D32; box-shadow: inset 0 0 0 1px #2D3136; color: #CDCED0; }
-#chat .ch-inrow .ch-plus { background: #2F3338; }
 .rm-cover .rm-hbtn, .rm-cover .rm-hbtn.rm-set { box-shadow: inset 0 0 0 1px rgba(235,236,238,0.109), 0 6px 16px -10px rgba(0,0,0,0.36); }
 .mecard .mseg button:not([aria-pressed="true"]) { color: rgba(255,255,255,.82); }
 #page .mfoot { color: #AEAFB1; }
@@ -2911,8 +2910,43 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 .pf-pic { background: #2F3338; }
 .pf-pic.missing::after { color: #AEAFB1; }
 .pf-pt { color: var(--ink-f); }
+[data-wall], #chat { --cme-b: #0A6CF1; --cme-f: #84B4FE; --cme-s: #0A6CF1; --cme-l: #0A6CF1; --cme: var(--cme-b); }
+[data-wall="mint"], #chat[data-wall="mint"] { --cme-b: #0B7A4B; --cme-f: #6CC995; --cme-s: #0B7A4B; --cme-l: #0B7A4B; --cme: var(--cme-b); }
+[data-wall="rose"], #chat[data-wall="rose"] { --cme-b: #C72C60; --cme-f: #FA8CA4; --cme-s: #C72C60; --cme-l: #C72C60; --cme: var(--cme-b); }
+[data-wall="lilac"], #chat[data-wall="lilac"] { --cme-b: #6A4DD6; --cme-f: #AEA5FF; --cme-s: #6A4DD6; --cme-l: #6A4DD6; --cme: var(--cme-b); }
+[data-wall="sand"], #chat[data-wall="sand"] { --cme-b: #96580F; --cme-f: #E6A263; --cme-s: #96580F; --cme-l: #96580F; --cme: var(--cme-b); }
+[data-wall="dusk"], #chat[data-wall="dusk"] { --cme-b: #404349; --cme-f: #A7C4FF; --cme-s: #95A5C5; --cme-l: #2A4684; --cme: var(--cme-b); }
+#chat[data-wall] .ch-msg:not(.mine, .atme, .isq, .isbest, .gone) .ch-bub, #chat[data-wall] .ch-tybub { background: #1C1F24 !important; }
+#chat[data-wall] .ch-day span, #chat[data-wall] .ch-new span, #chat[data-wall] .ch-qto { background: rgba(28,31,36,0.86); }
+#chat .ch-role { background: none; box-shadow: none; color: #ACADAF; }
+#chat .ch-quote.up { border: 0; background: none; color: #AEAFB1; }
+.ch-qto { color: #AEAFB1; }
+#chat .ch-qb { background: #292D32; color: #AEAFB1; }
+#chat[data-wall] .ch-qb { background: rgba(28,31,36,0.72); }
+#chat .ch-qb.pic { background: none; }
+.ch-qpic { background: #2F3338; }
+#chat .ch-msg.re .ch-bub { box-shadow: 0 0 0 2px #1C1F24; }
+#chat[data-wall] .ch-msg.re .ch-bub { box-shadow: none; }
+#chat .ch-msg.gone .ch-bub, #chat .ch-msg.mine.gone:not(.isq, .isbest) .ch-bub { background: none; box-shadow: inset 0 0 0 1px #2D3136; }
+#chat .ch-msg.gone .ch-gone { color: #ACADAF; }
+#chat[data-wall] .ch-msg.gone .ch-bub { background: rgba(28,31,36,0.6); }
+#chat .ch-msg.onlypic .ch-bub { background: none !important; }
+#chat .ch-msg.onlypic .ch-pic { box-shadow: inset 0 0 0 1px rgba(235,236,238,0.109); }
+#chat .ch-grid .ch-pend { background: rgba(28,31,36,0.92); }
+.ch-new { color: var(--error-f); }
+.ch-new::before, .ch-new::after { background: currentColor; }
+#chat .ch-gal { color: var(--ink-f); }
+.ch-shadd { background: #292D32; color: var(--ink-f); }
+#chat .ch-bar:not(.ask) { border: 0; background: none; }
+#chat .ch-bar:not(.ask) b { color: #AEAFB1; }
+#chat .ch-bar:not(.ask) b em { color: var(--ink-f); }
+#chat .ch-bar button { background: #292D32; }
+.ch-mbar .ch-mmore { background: #2F3338; color: #BDBEC0; }
+.ch-emos button:active { background: #2F3338; }
+.ch-emos button[aria-pressed="true"] { background: #2F3338; }
 #chat .ch-wp { color: var(--ink-f); }
-[data-wall="none"] { background: #292D32; }
+[data-wall="none"] { background: #1C1F24; }
+[data-wall="none"] i:not(.me) { background: #2F3338; box-shadow: none; }
 [data-wall="sky"], #chat[data-wall="sky"] { background: #2F3338; }
 [data-wall="mint"], #chat[data-wall="mint"] { background: #2F3338; }
 [data-wall="rose"], #chat[data-wall="rose"] { background: #593341; }
@@ -2922,12 +2956,12 @@ html:has(#page:not([hidden])), html:has(#page:not([hidden])) body, html:has(#she
 [data-wall="grid"], #chat[data-wall="grid"] { background: linear-gradient(rgba(10,108,241,.13) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(10,108,241,.13) 1px, transparent 1px) 0 0 / 22px 22px, #1C1F24; }
 [data-wall="rule"], #chat[data-wall="rule"] { background: repeating-linear-gradient(transparent 0 29px, rgba(10,108,241,.17) 29px 30px), #1C1F24; }
 [data-wall="photo"], #chat[data-wall="photo"] { background: var(--wall) center / cover, #393C42; }
-#chat[data-wall] :is(.ch-sent, .ch-seen.rc small:last-child, .ch-head, .ch-typing:not(:empty)) { background: rgba(28,31,36,0.86); }
+#chat[data-wall] :is(.ch-sent, .ch-seen.rc small:last-child, .ch-head, .ch-tyname) { background: rgba(28,31,36,0.86); }
 #chat[data-wall] .ch-intro { background: rgba(28,31,36,0.9); }
 .ch-sw { color: var(--ink-f); }
 .ch-sw > span { box-shadow: inset 0 0 0 1px rgba(235,236,238,0.151); }
 .ch-sw i { background: #1C1F24; box-shadow: 0 0 0 1px rgba(235,236,238,0.088); }
-.ch-sw i.me { background: #0A6CF1; box-shadow: none; }
+.ch-sw i.me { background: var(--cme-b); box-shadow: none; }
 .ch-sw[aria-pressed="true"] { color: #85B3FE; }
 .ch-sw[aria-pressed="true"] > span { box-shadow: 0 0 0 3px #0A6CF1; }
 .ch-sw.add > span { background: #292D32; color: #85B3FE; }
@@ -3654,7 +3688,7 @@ body:is(.nt-photo, .nt-night) .fstep { background: rgba(255,255,255,.1); box-sha
 [data-wall="grid"], #chat[data-wall="grid"] { background: linear-gradient(rgba(132,180,254,.11) 1px, transparent 1px) 0 0 / 22px 22px, linear-gradient(90deg, rgba(132,180,254,.11) 1px, transparent 1px) 0 0 / 22px 22px, #0D1015; }
 [data-wall="rule"], #chat[data-wall="rule"] { background: repeating-linear-gradient(transparent 0 29px, rgba(132,180,254,.14) 29px 30px), #0D1015; }
 [data-wall="photo"], #chat[data-wall="photo"] { background: linear-gradient(rgba(4,5,9,0.34), rgba(4,5,9,0.34)), var(--wall) center / cover, #303439; }
-.ch-sw i { background: #2E3237; } .ch-sw i.me { background: #0A6CF1; }
+.ch-sw i { background: #2E3237; } .ch-sw i.me { background: var(--cme-b); }
 /* dk-39 */
 /* 0.68.1 หัวตั้งค่าห้อง = พื้นเดียวกับหน้า ทุกธีมห้อง (เดิมเป็นเทาก้อนใหญ่) */
 /* ปกห้องที่ไม่มีรูป: สีพื้นหน้า ไม่มีรอยตัดกับแถบเมนู · เตี้ยลงเพราะไม่มีอะไรให้โชว์ */
@@ -3841,7 +3875,7 @@ html, body, html[data-theme="dark"], html[data-theme="dark"] body { background: 
 .sy-r > .rm-face.rm-face.rm-face { background-color: #2A2D32; } .sy-r > .rm-face.rm-face.rm-face b { color: #F4F5F8; } .sy-r > :is(.sy-in, .rm-face) { border-color: #0D1015; }
 .btn.danger { background: #5A323D; color: #FFB4AB; }
 .field::placeholder, .field.tf.empty .tf-txt { color: #A6A7A9; }
-#chat { background: radial-gradient(circle at 1px 1px, rgba(255,255,255,.06) 1px, transparent 1.5px) 0 0 / 20px 20px, #0D1015; } #chat.x .ch-list { background: #0D1015; }
+#chat, #chat:not([data-wall]) :is(.ch-top, .ch-tabs, .ch-compose) { background: #0D1015; } #chat:not([data-wall]) .ch-msg.re .ch-bub { box-shadow: 0 0 0 2px #0D1015; } #chat.x .ch-list { background: #0D1015; }
 .ch-tag.q { color: #3A2A00; }
 /* หัวที่ปักไว้บนสุด = สีเดียวกับปลายบนของไล่สี ไม่เป็นแถบเข้ม */
 #page .phead.me3-sethead, #page .phead.pf-head, #page .kl-head, #wall .lb-top { background: #0D1015; } .pf-tabs, #page .pf-tabs { background: #0D1015; }
@@ -3866,7 +3900,7 @@ select option { background: #2A2D32; color: #F4F5F8; } select option:checked { b
 .pane-home .search input::placeholder { opacity: 1; }
 /* 0.83.4 ตรวจทั้งแอป: พื้นแชทแต่ละสีต้องต่างกันและเข้มกว่ากล่องข้อความ (เดิม ฟ้า/ครีม/กรมท่า ออกมาเป็นสีเดียวกัน) */
 [data-wall="sky"], #chat[data-wall="sky"] { background: #0E2A48; } [data-wall="mint"], #chat[data-wall="mint"] { background: #0E2C22; } [data-wall="rose"], #chat[data-wall="rose"] { background: #351724; }
-[data-wall="lilac"], #chat[data-wall="lilac"] { background: #241A48; } [data-wall="sand"], #chat[data-wall="sand"] { background: #332B1B; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #16204A; }
+[data-wall="lilac"], #chat[data-wall="lilac"] { background: #241A48; } [data-wall="sand"], #chat[data-wall="sand"] { background: #332B1B; } [data-wall="dusk"], #chat[data-wall="dusk"] { background: #16204A; } [data-wall="dusk"], #chat[data-wall="dusk"] { --cme-b: #3B5CA6; }
 /* สีห้องที่เลือกต้องเห็นในห้องจริง และตัวอย่างในหน้าตกแต่งต้องตรงกับห้อง (เดิมตัวอย่างสว่างจ้า ห้องจริงกรมท่าเหมือนกันทุกสี) */
 :is(.rm-cover, .rs-hd, .rt-cover):not(.th-base) { --tmix: 38%; }
 .rt-cover { color: #F4F5F8; --tink: #F4F5F8 !important; } .rt-cover:not(.has-ph) .rt-cv-bg { background: linear-gradient(180deg, color-mix(in oklab, var(--tb, #D9E7FF) var(--tmix, 9%), #282B30), #15181D); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); } .rt-cover::after { display: none; }
