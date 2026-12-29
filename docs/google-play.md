@@ -85,10 +85,9 @@ SABAii ช่วยให้จดงานที่ครูสั่งได�
 • คุยในห้อง ถามการบ้าน เลือกคำตอบที่ดีที่สุด
 • แชร์โน้ตให้เพื่อน และเก็บโน้ตดี ๆ ของเพื่อนไว้อ่าน
 
-ใช้ง่ายแม้มือไม่ว่าง
-• โหมดโบกมือ: เปลี่ยนหน้าโน้ตได้ด้วยการโบกมือหน้ากล้อง ภาพประมวลผลในเครื่อง ไม่บันทึก ไม่ส่งออก
+ใช้ได้ทุกที่
 • ใช้ได้แม้ไม่มีเน็ต แล้วซิงก์เมื่อกลับมาออนไลน์
-• เข้าสู่ระบบด้วย Google, Facebook, Apple หรืออีเมล งานตามไปทุกเครื่อง
+• เข้าสู่ระบบด้วย Google หรืออีเมล งานตามไปทุกเครื่อง
 
 ความเป็นส่วนตัว
 ไม่มีโฆษณา ไม่ขายข้อมูล ไม่มีตัวติดตาม ลบบัญชีและข้อมูลได้เองในแอป
@@ -114,10 +113,9 @@ Study with your class
 • Chat in the room, ask questions and mark the best answer.
 • Share notes with friends and save great notes from others.
 
-Hands busy? Still works
-• Wave mode: flip note pages by waving at the camera. Video is processed on your device and never saved or uploaded.
+Use it anywhere
 • Works offline and syncs when you are back online.
-• Sign in with Google, Facebook, Apple or email; your work follows you to any device.
+• Sign in with Google or email; your work follows you to any device.
 
 Privacy
 No ads, no data selling, no trackers. Delete your account and data any time in the app.
@@ -128,7 +126,7 @@ Policy: https://sabaii.app/privacy/
 
 ## 4. ภาพที่ต้องเตรียม
 
-**ทำแล้ว 6 ธ.ค. 2569:** `docs/play-store/th/` และ `docs/play-store/en/` (1080×1920 อย่างละ 8 ภาพ) + `docs/play-store/feature-graphic.jpg` (1024×500) · ทำใหม่ได้ด้วย `node scripts/play-shots.cjs <raw>` แล้ว `node scripts/play-compose.cjs <raw> docs/play-store` (ได้ PNG แปลงเป็น JPG เอง) · ข้อมูลตัวอย่าง บัญชีปลอม ไม่มีหน้าคนจริง
+**ทำใหม่ 29 ธ.ค. 2569 ให้ตรงกับแอปรุ่น 0.99:** `docs/play-store/th/` และ `docs/play-store/en/` (1080×1920 อย่างละ 8 ภาพ) + `docs/play-store/feature-graphic.jpg` (1024×500) · ทำใหม่ได้ด้วย `node scripts/play-shots.cjs <raw>` แล้ว `node scripts/play-compose.cjs <raw> docs/play-store` (ได้ PNG แปลงเป็น JPG เอง) · ข้อมูลตัวอย่าง บัญชีปลอม ไม่มีหน้าคนจริง
 
 | ภาพ | ขนาด | จำนวน |
 |---|---|---|
@@ -177,7 +175,6 @@ Policy: https://sabaii.app/privacy/
 **ไม่ต้องประกาศ**
 - Location: เก็บแค่เขตเวลา (`Asia/Bangkok`) ไม่นับเป็นข้อมูลตำแหน่ง
 - Audio: แอปไม่เก็บและไม่ส่งไฟล์เสียง การถอดเสียงทำโดย Chrome ไม่ได้ผ่านโค้ดหรือเซิร์ฟเวอร์ของเรา (เรื่องนี้เขียนไว้ในนโยบายแล้ว)
-- Camera ในโหมดโบกมือ: ประมวลผลในเครื่อง ไม่ส่งออก
 - Contacts, Financial info, Health, Web browsing, Advertising ID: ไม่มี (ไม่มีโฆษณาและไม่มี SDK วิเคราะห์ข้อมูล)
 
 ## 6. Content rating (แบบสอบถาม IARC)
