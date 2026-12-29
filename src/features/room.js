@@ -14,8 +14,7 @@ import { pickImage, prepareImage, squareImage } from './images.js';
 import { dateField, timeField } from './pickers.js';
 import { coverProps, themeSheet, qrSheet, themeOf, roomLogo, lookOf } from './roomtheme.js';
 import { daysBetween, relDay } from '../domain/dates.js';
-import { EXAM_WORDS } from '../domain/thai-parse.js';
-import { examPassed, offFeed } from '../domain/room-card.js';
+import { dueBeforeJoin, examPassed, isExamCard, offFeed } from '../domain/room-card.js';
 import { splitTitle } from '../domain/tasks.js';
 import { app, S, subj, today, visibleSubjects } from './shared.js';
 import { BOARD, sameWork, sendable, classroomOn, classroomReady, classroomCourses, openClassroom, loadScopes, pullNow } from './classroom.js';
@@ -511,7 +510,7 @@ const gcFace = () => h('span.gc-dic.rx-gc', { 'aria-hidden': 'true', html: BOARD
 const addedBy = c => c.gc_auto ? tr`จาก Classroom` : c.mine ? tr`ฉันเพิ่ม` : tr`${c.by || tr`เพื่อน`}เพิ่ม`;
 function dueText(d, title = '') {
   if (!d) return { text: tr`ไม่มีกำหนดส่ง`, hot: false };
-  const n = daysBetween(today(), d), exam = EXAM_WORDS.test(title || '');
+  const n = daysBetween(today(), d), exam = isExamCard(title);
   if (exam) return { text: n < 0 ? tr`สอบไปแล้ว ` + low(relDay(d, today())) : n <= 1 ? tr`สอบ` + sp + low(relDay(d, today())) : tr`สอบ ` + relDay(d, today()), hot: n >= 0 && n <= 1 };
   return { text: n < 0 ? tr`เลยกำหนด ` + low(relDay(d, today())) : n === 0 ? tr`ส่งวันนี้` : n === 1 ? tr`ส่งพรุ่งนี้` : tr`ส่ง ` + relDay(d, today()), hot: n <= 1 };
 }
@@ -603,9 +602,8 @@ const passed = c => stateOf(c) === 'live' && c.status !== 'done' && examPassed(c
 const gone = c => offFeed(c, today(), c.status === 'doing' || myTask(c)?.status === 'doing');
 /** การ์ดที่เลยกำหนดไปแล้ว และเพิ่มก่อนฉันเข้าห้อง (ไม่ใช่งานค้างของฉัน) */
 function beforeMe(c) {
-  const j = rm.view?.room.joined_at;
-  return !!j && stateOf(c) === 'live' && !isEvent(c) && c.status !== 'done' && !!c.due_date && daysBetween(today(), c.due_date) < 0
-    && !!c.created_at && Date.parse(c.created_at) < Date.parse(j);
+  // มีในงานฉันอยู่แล้ว (เช่น มาจาก Classroom ของฉัน) = งานของฉัน ไม่พับ
+  return stateOf(c) === 'live' && !isEvent(c) && c.status !== 'done' && !myTask(c) && dueBeforeJoin(c, today(), rm.view?.room.joined_at);
 }
 const isNew = c => !c.mine && c.created_at && Date.now() - Date.parse(c.created_at) < 24 * 3600e3;
 const inMine = c => !!myTask(c);
@@ -732,7 +730,7 @@ function dueShort(d) {
 function dueTone(c) {
   if (!c.due_date || c.status === 'done' || isEvent(c)) return '';
   const n = daysBetween(today(), c.due_date);
-  if (n < 0 && EXAM_WORDS.test(c.title || '')) return ''; // 0.72.2 สอบไปแล้ว ≠ งานค้าง (ไม่แดง)
+  if (n < 0 && isExamCard(c.title)) return ''; // 0.72.2 สอบไปแล้ว ≠ งานค้าง (ไม่แดง)
   return n < 0 ? 'late' : n === 0 ? 'today' : n <= 2 ? 'soon' : n <= 7 ? 'week' : 'later';
 }
 /** 0.57.23 กุญแจการ์ด (รวมแท็บ: เปลี่ยนแท็บ = คนละชุด) → การ์ดย้าย/เพิ่ม/หายแบบไหล */
@@ -1103,7 +1101,7 @@ function postActs(c, nTalk = 0) {
  *  รูปมุมมนในคอลัมน์เดียวกัน → แถวไอคอนพร้อมตัวเลข: คุย · ส่งแล้ว x/ห้อง · ส่ง LINE · + งานฉัน */
 function post(c, v) {
   const all = v.members.length, s = subjectFor(c.subject), due = c.due_date ? dueText(c.due_date, c.title) : null;
-  const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done' && !EXAM_WORDS.test(c.title || '');
+  const late = c.due_date && daysBetween(today(), c.due_date) < 0 && c.status !== 'done' && !isExamCard(c.title);
   const by = c.by_id ? memberById(c.by_id) : null, who = c.gc_auto ? tr`จาก Classroom` : c.mine ? tr`ฉัน` : c.by || tr`เพื่อน`;
   const done = myDone(c), mine = inMine(c), nDone = (c.done_by || []).length || c.done || 0;
   const open = { role: 'button', tabindex: '0', onclick: () => openPost(c), onkeydown: tapKeys(() => openPost(c)) };
