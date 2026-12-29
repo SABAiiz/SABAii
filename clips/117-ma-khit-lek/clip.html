@@ -1,0 +1,47 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/props.css"><body><div id="v"></div>
+<script type="module">
+import { VOICE } from "./lines.js";
+import { lines, logo, box, liner, tag, quake, finish, txt, flash, prog, mix, out, inOut, pop, small, big, cue, imgs, INK, YEL, RED } from "/engine/clip.js";
+const W = lines([], VOICE, { tail: 1.6 }); W.LAST = 11; const { at, w, END } = W, line = liner(W);
+const PH = { crowd: [730, 490, 'ภาพถ่ายจริง ปี 1904'], osten: [804, 481, 'ภาพถ่ายจริง · ม้าฮันส์กับเจ้าของ'] }, Y = 440, HH = 1010;
+/** กล้องเดินบนรูปจริง: จาก [x, y, ขยาย] ไป [x, y, ขยาย] (พิกัดในรูปต้นฉบับ) · คืน pos(x,y,t) = จุดบนจอ */
+const shot = (S, k, A, B, { t0 = S.a, t1 = S.b, end = 99, br = 1, tint = '' } = {}) => { const [w0, h0, cap] = PH[k], src = `/build/ph/${k}.jpg`; imgs.push(src);
+  box(S, `<div style="position:absolute;inset:-60px;background:url(${src}) center/cover;filter:blur(26px) brightness(.32) sepia(.5)"></div>`, 'inset:0;overflow:hidden;z-index:1', t0);
+  const e = box(S, `<img src="${src}" style="position:absolute;left:0;top:0;width:${w0}px;transform-origin:0 0;filter:sepia(.28) contrast(1.06) brightness(${br})">${tint}`, `left:0;top:${Y}px;width:1080px;height:${HH}px;overflow:hidden;z-index:2;box-shadow:0 0 0 8px #F3EBD8,0 30px 70px #000`, t0), i = e.firstChild;
+  const cam = t => { const p = inOut(prog(t, t0, t1 - t0)), z = Math.max(mix(A[2], B[2], p), 1080 / w0, HH / h0), c = (v, s, full) => Math.min(0, Math.max(s - full * z, s / 2 - v * z)); return [c(mix(A[0], B[0], p), 1080, w0), c(mix(A[1], B[1], p), HH, h0), z]; };
+  S.on(t => { const [x, y, z] = cam(t); i.style.transform = `translate(${x}px,${y}px) scale(${z})`; if (t >= end) e.style.display = 'none'; });
+  txt(S, 's', cap, 60, Y + HH + 70, { size: 42, c: '#D9CDB2', at: t0, how: 'cut', snd: 0, z: 3 });
+  return (x, y, t) => { const [a, b, z] = cam(t); return [a + x * z, Y + b + y * z, z]; }; };
+/** วงปากกาแดงวงของในรูป ค่อย ๆ ลากเส้น */
+const ring = (S, pos, x, y, r, t0, c = RED, ry = r) => { const e = box(S, `<svg width="10" height="10" style="overflow:visible"><ellipse fill="none" stroke="${c}" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="104"/></svg>`, 'left:0;top:0;z-index:6', t0), q = e.querySelector('ellipse'); cue('scratch', t0); S.on(t => { const [X, Yy, z] = pos(x, y, t); q.setAttribute('rx', r * z); q.setAttribute('ry', ry * z); q.setAttribute('transform', `translate(${X} ${Yy}) rotate(-14)`); q.style.strokeDashoffset = 104 * (1 - out(prog(t, t0, .4))); }); return e; };
+
+// 0 ปี 1904 คนแห่มาดูม้าตัวนี้ เพราะมันคิดเลขได้
+line(0, INK, (S, a, b) => { const m = w(0, 1), p = shot(S, 'crowd', [365, 245, 2.1], [430, 250, 2.7], { t0: a - 1 }); txt(S, 'n', '1904', 60, 130, { size: 210, c: YEL, at: a - 1, how: 'cut', snd: 0 }); ring(S, p, 408, 235, 62, m + .35, RED, 70); big(S, 'ม้าที่คิดเลขได้', 1240, a - 1, { snd: 0 }); });
+// 1 ดูกระดานสิ เศษส่วนก็มี
+line(1, INK, (S, a, b) => { const m = w(1, 1), p = shot(S, 'osten', [330, 240, 2.1], [95, 415, 4.4], { t1: m + .5 }); big(S, 'ดูกระดานสิ', 190, a, { snd: 'pop' }); ring(S, p, 62, 402, 58, m + .3, YEL, 24); big(S, 'เศษส่วนก็มี', 1270, m + .1, { c: '#fff', b: RED, snd: 'hit' }); });
+// 2 ถ้าวันที่ 8 เป็นวันอังคาร วันศุกร์คือวันที่เท่าไหร่
+line(2, INK, (S, a, b) => { const m = w(2, 1); shot(S, 'osten', [430, 130, 3.2], [380, 120, 3.6]); small(S, 'เขาถามม้าว่า', 170, a, { size: 72 }); txt(S, 'k', 'วันที่ 8 = อังคาร', 60, 275, { w: 800, at: a + .4, snd: 'tick' }); big(S, 'วันศุกร์ วันที่เท่าไหร่?', 1250, m, { snd: 'pop' }); });
+// 3 มันเคาะเท้า 11 ที ถูกด้วย
+line(3, INK, (S, a, b) => { const m = w(3, 1), t9 = a + .35, gap = (m + .75 - t9) / 10; shot(S, 'osten', [650, 380, 3], [650, 395, 3.4]); small(S, 'มันเคาะเท้า', 190, a, { size: 92 }); const n = txt(S, 'n', '1', 300, 560, { size: 560, c: YEL, at: t9, how: 'cut', snd: 0, z: 7 }), k = n.querySelector('span'); n.style.textShadow = '0 12px 50px #000'; S.on(t => { const v = Math.min(11, Math.max(1, 1 + Math.floor((t - t9) / gap + 1e-6))), q = (t - t9) - (v - 1) * gap; k.textContent = v; k.style.transform = `scale(${1 + .16 * Math.max(0, 1 - q / .12)})`; }); for (let i = 0; i < 11; i++) { cue('tap', t9 + i * gap); quake(S, t9 + i * gap, 9, .1); } big(S, 'ถูกด้วย!', 1240, w(3, 1.62), { c: '#fff', b: '#12924A', w: 640, snd: 'win' }); });
+// 4 กรรมการ 13 คนมาจับโกง ไม่มีใครโกง
+line(4, INK, (S, a, b) => { const m = w(4, 1); shot(S, 'crowd', [230, 230, 2.8], [500, 190, 2.8]); small(S, 'ตั้งกรรมการ 13 คน', 170, a, { size: 84 }); txt(S, 'k', 'มาจับโกง', 60, 275, { w: 430, at: w(4, .55), snd: 'hit' }); big(S, 'ไม่มีใครโกง', 1250, m + .3, { snd: 'slam' }); });
+// 5 บังตาม้า ไม่ให้เห็นคนถาม
+line(5, INK, (S, a, b) => { const m = w(5, 1), t0 = w(5, .6), p = shot(S, 'osten', [385, 115, 3.4], [385, 115, 3.9]); big(S, 'ลองบังตาม้า', 190, a, { snd: 'pop' }); const e = box(S, '', 'left:0;top:0;width:10px;height:10px;background:#0B0B0D;border:6px solid #F3EBD8;border-radius:16px;z-index:6;transform-origin:0 0', t0); S.on(t => { const [x, y, z] = p(344, 74, t), q = out(prog(t, t0, .25)), W0 = 40 * z, H0 = 34 * z; e.style.width = W0 + 'px'; e.style.height = H0 + 'px'; e.style.transform = `translate(${x - W0 / 2}px,${y - H0 / 2 - 500 * (1 - q)}px) rotate(-8deg)`; }); cue('hit', t0 + .2); big(S, 'ไม่ให้เห็นคนถาม', 1270, m, { c: '#fff', b: RED, snd: 'hit' }); });
+// 6 89% เหลือ 6%
+line(6, INK, (S, a, b) => { const m = w(6, 1); shot(S, 'osten', [385, 115, 3.9], [385, 115, 3.9], { br: .38 }); const bar = (x, v, c, t0, s) => { const e = box(S, '', `left:${x}px;width:330px;bottom:640px;background:${c};border-radius:18px 18px 0 0;z-index:5`, t0), n = txt(S, 'n', '0', x + 20, 0, { size: 200, c, at: t0, how: 'cut', snd: 0, z: 6 }), k = n.querySelector('span'); S.on(t => { const q = out(prog(t, t0, .6)), h = 620 * v / 89 * q; e.style.height = h + 'px'; n.style.top = 1280 - h - 250 + 'px'; k.textContent = Math.round(v * q) + '%'; }); txt(S, 's', s, x + 10, 1300, { size: 56, at: t0, how: 'cut', snd: 0, z: 6 }); };
+  big(S, 'ตอบถูกกี่ครั้ง', 190, a, { snd: 0 }); bar(130, 89, YEL, a + .2, 'เห็นคนถาม'); bar(560, 6, '#FF5A4F', m, 'ไม่เห็น'); cue('riser', a + .1); cue('boom', m); quake(S, m, 24); });
+// 7 ม้าคิดเลขไม่เป็นเลย มันอ่านคน
+line(7, INK, (S, a, b) => { const m = w(7, 1); shot(S, 'osten', [345, 85, 5], [430, 125, 5], { t0: a, t1: m + .5 }); small(S, 'ม้าคิดเลขไม่เป็นเลย', 190, a, { size: 84 }); big(S, 'มันอ่านคน', 1250, m, { snd: 'slam' }); });
+// 8 เคาะถึงคำตอบ คนถามเผลอขยับหัวนิดเดียว ม้าเห็น ม้าก็หยุด
+line(8, INK, (S, a, b) => { const m = w(8, 1), p = shot(S, 'osten', [400, 125, 3.6], [400, 125, 4.1]); small(S, 'พอเคาะถึงคำตอบ', 170, a, { size: 80 }); txt(S, 'k', 'คนถามเผลอขยับหัว', 60, 280, { w: 850, c: YEL, at: m, snd: 'pop' }); ring(S, p, 428, 122, 34, m + .1, YEL, 40);
+  const ar = box(S, `<svg width="10" height="10" style="overflow:visible"><path d="M0 60 V-60 M-34 -26 L0 -62 L34 -26" fill="none" stroke="${YEL}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/></svg>`, 'left:0;top:0;z-index:6', m + .3); S.on(t => { const [x, y, z] = p(476, 108, t); ar.style.transform = `translate(${x}px,${y - 16 * Math.abs(Math.sin((t - m) * 6))}px)`; }); ring(S, p, 346, 74, 20, w(8, 1.55), RED, 18); big(S, 'ม้าเห็น ม้าก็หยุด', 1270, w(8, 1.6), { c: '#fff', b: RED, snd: 'hit' }); });
+// 9 คนถามไม่รู้ตัวเลย ว่าบอกใบ้
+line(9, INK, (S, a, b) => { const m = w(9, 1); shot(S, 'osten', [430, 125, 5.6], [430, 128, 7]); small(S, 'คนถามไม่รู้ตัวเลย', 190, a, { size: 88 }); big(S, 'ว่าตัวเองบอกใบ้', 1270, m, { snd: 'hit' }); txt(S, 's', 'นักวิจัยเรียกว่า Clever Hans effect', 60, 1575, { size: 42, c: '#D9CDB2', at: m, how: 'cut', snd: 0 }); });
+// 10 ใครค่อยๆ ตอบ แล้วแอบมองหน้าครู
+line(10, INK, (S, a, b) => { const m = w(10, 1); shot(S, 'crowd', [290, 210, 3.4], [410, 235, 3.4]); small(S, 'ใครที่ค่อยๆ ตอบ', 190, a, { size: 88 }); big(S, 'แล้วแอบมองหน้าครู', 1260, m, { snd: 'pop' }); });
+// 11 คุณก็คือม้าตัวนี้แหละ
+line(11, INK, (S, a, b) => { const m = w(11, 1); shot(S, 'osten', [365, 100, 3.6], [345, 85, 6], { t1: m + .4 }); small(S, 'คุณก็คือ...', 190, a, { size: 96 }); big(S, 'ม้าตัวนี้แหละ', 1240, m, { c: '#fff', b: RED, snd: 'boom' }); quake(S, m, 26); logo(S, END - 1, 270, 1500); });
+
+[1, 4, 6, 8, 10].forEach(i => flash(at(i), '#F3EBD8', .16));
+finish(W, [['m-doc', 0, at(6)], ['m-doc', at(7), at(11)]]);
+</script></body></html>
