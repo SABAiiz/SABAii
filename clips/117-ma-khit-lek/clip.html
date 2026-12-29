@@ -5,12 +5,12 @@ import { lines, logo, box, liner, tag, quake, finish, txt, flash, prog, mix, out
 const W = lines([], VOICE, { tail: 1.6 }); W.LAST = 11; const { at, w, END } = W, line = liner(W);
 const PH = { crowd: [730, 490, 'ภาพถ่ายจริง ปี 1904'], osten: [804, 481, 'ภาพถ่ายจริง · ม้าฮันส์กับเจ้าของ'] }, Y = 440, HH = 1010;
 /** กล้องเดินบนรูปจริง: จาก [x, y, ขยาย] ไป [x, y, ขยาย] (พิกัดในรูปต้นฉบับ) · คืน pos(x,y,t) = จุดบนจอ */
-const shot = (S, k, A, B, { t0 = S.a, t1 = S.b, end = 99, br = 1, tint = '' } = {}) => { const [w0, h0, cap] = PH[k], src = `/build/ph/${k}.jpg`; imgs.push(src);
+const shot = (S, k, A, B, { t0 = S.a, t1 = S.b, end = 99, br = 1, tint = '', cap: show = 1 } = {}) => { const [w0, h0, cap] = PH[k], src = `/build/ph/${k}.jpg`; imgs.push(src);
   box(S, `<div style="position:absolute;inset:-60px;background:url(${src}) center/cover;filter:blur(26px) brightness(.32) sepia(.5)"></div>`, 'inset:0;overflow:hidden;z-index:1', t0);
   const e = box(S, `<img src="${src}" style="position:absolute;left:0;top:0;width:${w0}px;transform-origin:0 0;filter:sepia(.28) contrast(1.06) brightness(${br})">${tint}`, `left:0;top:${Y}px;width:1080px;height:${HH}px;overflow:hidden;z-index:2;box-shadow:0 0 0 8px #F3EBD8,0 30px 70px #000`, t0), i = e.firstChild;
   const cam = t => { const p = inOut(prog(t, t0, t1 - t0)), z = Math.max(mix(A[2], B[2], p), 1080 / w0, HH / h0), c = (v, s, full) => Math.min(0, Math.max(s - full * z, s / 2 - v * z)); return [c(mix(A[0], B[0], p), 1080, w0), c(mix(A[1], B[1], p), HH, h0), z]; };
   S.on(t => { const [x, y, z] = cam(t); i.style.transform = `translate(${x}px,${y}px) scale(${z})`; if (t >= end) e.style.display = 'none'; });
-  txt(S, 's', cap, 60, Y + HH + 48, { size: 42, c: '#D9CDB2', at: t0, how: 'cut', snd: 0, z: 3 });
+  if (show) txt(S, 's', cap, 60, Y + HH + 48, { size: 42, c: '#D9CDB2', at: t0, how: 'cut', snd: 0, z: 3 });
   return (x, y, t) => { const [a, b, z] = cam(t); return [a + x * z, Y + b + y * z, z]; }; };
 /** วงปากกาแดงวงของในรูป ค่อย ๆ ลากเส้น */
 const ring = (S, pos, x, y, r, t0, c = RED, ry = r) => { const e = box(S, `<svg width="10" height="10" style="overflow:visible"><ellipse fill="none" stroke="${c}" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="104"/></svg>`, 'left:0;top:0;z-index:6', t0), q = e.querySelector('ellipse'); cue('scratch', t0); S.on(t => { const [X, Yy, z] = pos(x, y, t); q.setAttribute('rx', r * z); q.setAttribute('ry', ry * z); q.setAttribute('transform', `translate(${X} ${Yy}) rotate(-14)`); q.style.strokeDashoffset = 104 * (1 - out(prog(t, t0, .4))); }); return e; };
@@ -40,7 +40,7 @@ line(9, INK, (S, a, b) => { const m = w(9, 1); shot(S, 'osten', [430, 125, 5.6],
 // 10 ใครค่อยๆ ตอบ แล้วแอบมองหน้าครู
 line(10, INK, (S, a, b) => { const m = w(10, 1); shot(S, 'crowd', [290, 210, 3.4], [410, 235, 3.4]); small(S, 'ใครที่ค่อยๆ ตอบ', 190, a, { size: 88 }); big(S, 'แล้วแอบมองหน้าครู', 1260, m, { snd: 'pop' }); });
 // 11 คุณก็คือม้าตัวนี้แหละ
-line(11, INK, (S, a, b) => { const m = w(11, 1); shot(S, 'osten', [365, 100, 3.6], [345, 85, 6], { t1: m + .4 }); small(S, 'คุณก็คือ...', 190, a, { size: 96 }); big(S, 'ม้าตัวนี้แหละ', 1240, m, { c: '#fff', b: RED, snd: 'boom' }); quake(S, m, 26); logo(S, END - 1, 640, 1490); });
+line(11, INK, (S, a, b) => { const m = w(11, 1); shot(S, 'osten', [365, 100, 3.6], [345, 85, 6], { t1: m + .4, cap: 0 }); small(S, 'คุณก็คือ...', 190, a, { size: 96 }); big(S, 'ม้าตัวนี้แหละ', 1240, m, { c: '#fff', b: RED, snd: 'boom' }); quake(S, m, 26); logo(S, END - 1, 270, 1480); });
 
 [1, 4, 6, 8, 10].forEach(i => flash(at(i), '#F3EBD8', .16));
 finish(W, [['m-doc', 0, at(6)], ['m-doc', at(7), at(11)]]);

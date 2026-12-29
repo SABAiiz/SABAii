@@ -1,0 +1,6 @@
+รูปจริงของเหตุการณ์ (Wikimedia Commons, สาธารณสมบัติ):
+- photos/crowd.jpg = File:CleverHans.jpg · ปี 1904 · จาก Karl Krall, Denkende Tiere (1912)
+- photos/osten.jpg = File:Osten und Hans.jpg · Wilhelm von Osten กับม้า Hans · ปี 1908 หรือก่อนหน้า
+ที่มาข้อเท็จจริง: en.wikipedia.org/wiki/Clever_Hans (อ้าง Oskar Pfungst 1907/1911): กรรมการ 13 คน ก.ย. 1904 ไม่พบกลโกง · เห็นคนถาม 50/56 = 89% · ไม่เห็น 2/35 = 6% · ตัวอย่างคำถามวันที่ 8 → เคาะ 11 ที
+เพลงและเสียงประกอบ: สังเคราะห์เอง (engine/audio.py)
+เสียงพากย์: ElevenLabs "Mhee Pooh" (แพ็กฟรี: ห้ามใช้เชิงพาณิชย์ ต้องใส่ elevenlabs.io ในชื่อคลิป)
