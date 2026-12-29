@@ -9,6 +9,7 @@ if (!RAW || !OUT) { console.error('ใช้: node scripts/play-compose.cjs <raw
 
 // [ไฟล์ดิบ, หัวข้อ TH (คำใน [] = สีรุ้ง), รอง TH, หัวข้อ EN, รอง EN, สีก้อนหลัก]
 const SHOTS = [
+  ['note', 'ทุกการบ้าน\n[มีโน้ตในตัว]', 'รูป โน้ต และวันส่งอยู่หน้าเดียวกัน', 'Every task has\n[its own notes]', 'Photo, notes and due date on one page', '#E58FB4'],
   ['home', 'รู้ทันทีว่า\n[ต้องทำอะไรก่อน]', 'งานใกล้ส่งขึ้นก่อนเสมอ', 'Know what\n[to do first]', 'The most urgent work is always on top', '#6F7CF6'],
   ['camera', 'ถ่ายกระดาน\n[= จดงานเสร็จ]', 'รูปเก็บไว้กับงานให้เลย', 'Snap the board.\n[Done.]', 'The photo stays with the task', '#F2A97A'],
   ['listen', 'ฟังครูสั่ง\n[แยกงานให้เอง]', 'เปิดไว้ท้ายคาบ ได้ทีละหลายงาน', 'Listens to your teacher.\n[Splits the tasks.]', 'Turn it on at the end of class', '#A07BF2'],
@@ -16,7 +17,6 @@ const SHOTS = [
   ['klang-2', 'งานทุกชิ้น\n[ไม่หลุดสักงาน]', 'แยกตามวิชา เห็นวันส่งทุกงาน', 'Every task.\n[Nothing slips.]', 'Sorted by subject, with every due date', '#E58FB4'],
   ['room', 'ทั้งห้อง\n[เห็นงานเดียวกัน]', 'ชวนเพื่อนเข้าห้องด้วยรหัส', 'One board\n[for the whole class]', 'Invite classmates with a code', '#A07BF2'],
   ['chat', 'ถามการบ้าน\n[เพื่อนในห้อง]', 'เลือกคำตอบที่ใช่ได้', 'Ask your\n[classmates]', 'Mark the best answer', '#F2A97A'],
-  ['task', 'ทุกงาน\n[มีหน้าของตัวเอง]', 'รูป รายละเอียด และวันส่งอยู่ที่เดียว', 'Every task\n[has its own page]', 'Photo, details and due date together', '#E58FB4'],
 ];
 const RAINBOW = 'linear-gradient(90deg,#6F7CF6 0%,#A07BF2 38%,#E58FB4 70%,#F2A97A 100%)';
 const b64 = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');

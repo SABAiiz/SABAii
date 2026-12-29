@@ -197,6 +197,9 @@ async function serve(ctx) {
   await esc();
 
   await go('#/me'); await shot('me');
+
+  // หน้าโน้ต (ท้ายสุด: เพิ่มงานตัวอย่างอีกชิ้น ภาพหน้าอื่นจะได้ไม่เปลี่ยน)
+  if (!ONLY || ONLY.includes('note')) await require('./play-notes.cjs')({ ctx, page, out: OUT, due: ymd(1) });
   await browser.close();
   console.log('out', OUT);
 })();
