@@ -143,10 +143,6 @@ async function serve(ctx) {
   const go = async (hash, sel) => { await page.evaluate(h => { location.hash = h; }, hash); if (sel) await page.waitForSelector(sel); await wait(900); };
   const esc = async () => { await page.keyboard.press('Escape'); await wait(500); };
 
-  // หน้าโน้ต สมุด การ์ดแชร์ · รันแค่ชุดนี้: node scripts/play-shots.cjs <out> notes
-  if (!ONLY || ONLY.includes('notes')) await require('./play-notes.cjs')({ ctx, page, out: OUT, due: ymd(1) });
-  if (ONLY && ONLY.join() === 'notes') return browser.close();
-
   await go('#/home');
   await page.waitForFunction(() => /ส่ง/.test([...document.querySelectorAll('.tile')].find(t => t.textContent.includes('พิมพ์สั้น'))?.textContent.replace(/พิมพ์.*/, '') || ''), null, { timeout: 9000 }).catch(() => {});
   await shot('home');
@@ -171,7 +167,7 @@ async function serve(ctx) {
     const Fake = class {
       start() {
         if (window.__srDone) return; window.__srDone = true;
-        const text = 'คณิต แบบฝึกหัด 4.3 ส่งวันศุกร์ แล้วก็สอบย่อยฟิสิกส์วันอังคาร';
+        const text = 'โอเค การบ้านนะ แบบฝึกหัด 4.3 ข้อ 1 ถึง 15 ไม่ต้องทำข้อ 9 นะ ส่งวันศุกร์ก่อนแปดโมง แล้วก็อาทิตย์หน้าสอบย่อยบทที่ 4 วันอังคาร ออกเรื่องโพรเจกไทล์กับวงกลม';
         setTimeout(() => this.onresult?.({ results: [Object.assign([{ transcript: text }], { isFinal: true })] }), 60);
       }
       stop() { setTimeout(() => this.onend?.(), 10); }
