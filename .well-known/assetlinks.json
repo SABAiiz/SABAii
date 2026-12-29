@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "app.sabaii",
       "sha256_cert_fingerprints": [
-        "REPLACE_WITH_PLAY_APP_SIGNING_KEY_SHA256"
+        "65:8F:22:CF:93:85:98:70:11:1E:29:6C:F4:69:A4:23:A0:54:5F:A1:60:EC:B4:89:7B:00:76:D9:7A:06:6B:8F",
+        "9B:C1:7C:29:B4:69:C8:99:4A:A4:E9:27:4C:E9:04:27:0A:8B:00:33:A1:1B:8A:F2:1E:8B:47:0C:DD:03:66:58"
       ]
     }
   }
