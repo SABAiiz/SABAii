@@ -21,7 +21,7 @@ const SHELL = [
 //   เปิดแอปครั้งแรกบนเน็ตมือถือ ชุดติดตั้งเล็กลงครึ่งหนึ่ง ไม่แย่งเน็ตกับการโหลดงาน/โน้ต · เห็นแล้วครั้งหนึ่ง = ออฟไลน์ก็ขึ้น
 const LAZY = [
   EN,
-  './assets/brand/classroom-square.png', './assets/brand/classroom-round.png',
+  './assets/brand/classroom-square.png',
   './assets/onboard/note-page.jpg', './assets/landing/note-photo.jpg',
   ...['room', 'shoot', 'notify', 'book'].map(n => `./assets/promo/app-${n}.webp`),
   ...['board', 'chalk', 'notes', 'sticky'].map(n => `./assets/landing/photos/${n}.jpg`),

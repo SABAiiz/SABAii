@@ -3111,7 +3111,6 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .gc-cta { background: #FBBC04; color: #3A2A00; }
 .gc-badge { background: #FBBC04; color: #3A2A00; border: 2.5px solid #1C1F24; }
 .gc-badge.n { background: #D93A30; color: #fff; }
-.gc-top { background: #1C1F24; color: #6DCA8A; box-shadow: inset 0 0 0 1.5px #2D3136; }
 .gc-top .gc-badge { border-width: 2px; }
 .gc-h button { color: #6DCA8A; }
 .rm-gcbar, .rm-pkgc { color: var(--ink-f); }
@@ -3871,7 +3870,7 @@ body .rm-lanes.seg3.slim { background: rgba(255,255,255,.08); } body .rm-lanes.s
 #page:has(> .gc-page) { --veil: #0F9D58; } .gc-now { background: rgba(0,0,0,.18); } .gc-badge.n { background: #D93A30; color: #fff; }
 .gc-in { background: #3B3E44; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 0 12px 24px -14px rgba(0,0,0,.7); } .gc-no { background: #32363B; color: #F3F4F6; } .gc-yes { background: #0C8849; color: #fff; }
 .gc-ic { background: #365E48; color: #C4F0D6; } .gc-all { color: #6FDBA2; } .gc-moved { color: #FFD98A; } .gc-in .gc-due.hot { color: #FF9D94; }
-.gc-top { background: #2F3338; color: #6FDBA2; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); } .gc-top .gc-badge { border-color: #16191E; } .gc-h button { color: #6FDBA2; }
+.gc-top .gc-badge { border-color: #16191E; } .gc-h button { color: #6FDBA2; }
 body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-1 { background: #F1F2F4; color: #1D2025; box-shadow: none; } body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-2 { background: var(--pen); color: #F1F2F4; }
 /* 0.99.82 หน้าโน้ตที่ยังไม่มีโน้ต: กระดาษเข้มอมสีวิชา หมึกไฮไลต์เข้มพอให้ตัวหนังสือขาวอ่านออก */
 .ncard { --paper: color-mix(in oklab, var(--nc) 13%, #1D2025); --pen: color-mix(in oklab, var(--nc) 45%, #1D2025); --on: #F1F2F4; background: var(--paper); color: var(--on); } .nc-play { background: #FFFFFF; color: #273B70; } .ncard.art .nc-more { background: #273B70; color: #FFFFFF; } .ncard:not(.art) .nc-more { background: none; color: var(--on); }
