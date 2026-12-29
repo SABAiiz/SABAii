@@ -1,7 +1,7 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/props.css"><body><div id="v"></div>
 <script type="module">
 import { VOICE } from "./lines.js";
-import { film, guess } from "/engine/film.js";
+import { film, guess, follow } from "/engine/film.js";
 import { scene, lines, logo, box, liner, quake, finish, txt, flash, prog, mix, clamp, out, inOut, pop, small, big, cue, INK, YEL, RED, PAPER, BLUE, DARK } from "/engine/clip.js";
 const W = lines([], VOICE, { tail: 1.7 }); W.LAST = 6; const { at, w, END } = W, line = liner(W);
 const FALL = { name: 'fall', w: 1360, h: 1040, n: 735 }, HOP = { name: 'hop', w: 1360, h: 1040, n: 219 }, CAP = 'วิดีโอจริงบนดวงจันทร์ · NASA ภารกิจ Apollo';
@@ -21,7 +21,7 @@ line(4, INK, (S, a, b) => { const m = w(4, 1); film(S, HOP, run(a, .2, 1.4), [80
 line(5, INK, (S, a, b) => { const m = w(5, 1), c = W.end(5) + .1; film(S, FALL, run(a, 9.0, .8), [960, 700, 1.4], [960, 720, 1.6], { end: m, t1: m }); film(S, FALL, run(m, 15.9, .75), [940, 640, 1.3], [960, 720, 1.5], { t0: m }); small(S, 'เหมือนเราเป๊ะ', 180, a, { size: 92 }); big(S, 'เช้าวันจันทร์', 1210, m, { snd: 'slam' }); quake(S, m + 1.15, 26); cue('boom', m + 1.15);
   const e = box(S, `<div style="background:#fff;color:${INK};border-radius:44px;padding:22px 44px;font:700 58px/1.2 Kanit;box-shadow:0 20px 50px #0009;white-space:nowrap"><span style="font:400 92px/1 Anton">06:00</span> &nbsp;นาฬิกาปลุก</div>`, 'left:60px;top:470px;z-index:7', m); S.on(t => e.style.transform = `rotate(${3 * Math.sin((t - m) * 45) * (t < m + 1)}deg) scale(${pop(prog(t, m, .3))})`); cue('bell', m); });
 // 6 สุดท้ายเขาก็ลุก
-line(6, INK, (S, a, b) => { const m = w(6, 1); film(S, FALL, t => Math.min(24.4, t < m ? 21.6 + (t - a) * .4 : 22.1 + (t - m) * 1.15), [1040, 660, 1.35], [1000, 540, 1.1], { t1: m + 1.6, br: 1.06 }); small(S, 'แต่ดูดีๆ นะ', 135, a, { size: 92 }); big(S, 'สุดท้ายเขาก็ลุก', 262, m, { snd: 'win' }); big(S, 'ส่งให้เพื่อนที่ไม่อยากตื่น', 1230, m + 1.5, { c: '#fff', b: BLUE, snd: 'pop' }); logo(S, END - 1, 270, 1485); });
+line(6, INK, (S, a, b) => { const m = w(6, 1); film(S, FALL, t => Math.min(24.4, t < m ? 21.6 + (t - a) * .4 : 22.1 + (t - m) * 1.15), [1040, 660, 1.35], [1000, 540, 1.1], { t1: m + 1.6, br: 1.06 }); small(S, 'แต่ดูดีๆ นะ', 135, a, { size: 92 }); big(S, 'สุดท้ายเขาก็ลุก', 262, m, { snd: 'win' }); big(S, 'ส่งให้เพื่อนที่ไม่อยากตื่น', 1230, m + 1.5, { c: '#fff', b: BLUE, snd: 'pop' }); follow(S, END - 1.5, 60, 1485); });
 flash(at(1), '#fff', .12); flash(at(2)); flash(at(3), INK, .2); flash(at(4)); flash(at(5)); flash(at(6), '#fff', .25);
 finish(W, [['m-silly', 0, at(2)], ['m-silly', at(3), at(6)], ['m-doc', at(6), W.end(6)]]);
 </script></body></html>

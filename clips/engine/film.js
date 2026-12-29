@@ -1,5 +1,5 @@
 // วิดีโอจริงเป็นเฟรม build/v/<ชื่อ>/001.jpg… (30 เฟรม/วิ) · กล้องแพน/ซูม · ใช้คู่กับ clip.js
-import { box, txt, clamp, inOut, prog, mix } from "/engine/clip.js";
+import { box, txt, clamp, inOut, out, prog, mix, cue } from "/engine/clip.js";
 /** film(S, {name, w, h, n}, src(t) = วินาทีในชุดเฟรม, จาก [x, y, ซูม], ไป [x, y, ซูม], {Y, H, br, cap, rot(t)}) · ซูม 1 = เต็มกรอบพอดี · คืน pos(x,y,t) */
 export const film = (S, f, src, A, B, { t0 = S.a, t1 = S.b, end, Y = 420, H = 1040, br = 1, cap = '', rot } = {}) => {
   const full = H >= 1900, e = box(S, `<img style="position:absolute;left:0;top:0;width:${f.w}px;height:${f.h}px;transform-origin:0 0;filter:brightness(${br})">`, `left:0;top:${Y}px;width:1080px;height:${H}px;overflow:hidden;z-index:2;${full ? '' : 'box-shadow:0 0 0 8px #fff,0 30px 70px #000'}`, t0, end), i = e.firstChild, fit = Math.max(1080 / f.w, H / f.h);
@@ -10,3 +10,6 @@ export const film = (S, f, src, A, B, { t0 = S.a, t1 = S.b, end, Y = 420, H = 10
 /** หน้าให้ทาย พื้นเหลือง นับ 3-2-1 จบก่อนเปลี่ยนฉาก */
 export const guess = (S, W, i, at2, h1, h2, opt, { INK, RED }) => { const a = S.a, D0 = W.end(i) + .15, st = (S.b - .05 - D0) / 3; txt(S, 'k', h1, 60, 170, { w: 480, c: INK, at: a, snd: 'hit' }); txt(S, 'k', h2, 60, 400, { w: 880, c: RED, at: at2, snd: 'hit' });
   [3, 2, 1].forEach((v, k) => txt(S, 'n', v, 370, 640, { size: 560, c: INK, at: D0 + k * st, end: D0 + (k + 1) * st, snd: 'tuut' })); txt(S, 's', opt, 60, 1440, { size: 58, c: INK, at: D0, how: 'cut', snd: 0 }); };
+/** ท้ายคลิป: ชวนกดติดตาม (เจ้าของสั่ง 29 ธ.ค. 69: ยังไม่ต้องโปรโมทแอป เอาคนติดตามก่อน) */
+export const follow = (S, at, x, y, s = 'กดตามไว้ มีเรื่องจริงแบบนี้อีก') => { const e = box(S, `<div style="display:flex;align-items:center;gap:22px;background:#fff;color:#0A1128;border-radius:60px;padding:12px 34px 12px 12px;font:700 46px/1.2 Kanit;white-space:nowrap;box-shadow:0 14px 40px #0007"><span class="p" style="width:70px;height:70px;border-radius:50%;background:#E8291F;display:grid;place-items:center"><svg width="38" height="38" viewBox="0 0 38 38"><path d="M19 4V34M4 19H34" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg></span>${s}</div>`, `left:${x}px;top:${y}px;z-index:9`, at), p = e.querySelector('.p'); cue('pop', at);
+  S.on(t => { const u = prog(t, at, .3); e.style.transform = `translateY(${mix(60, 0, out(u))}px)`; e.style.opacity = u; p.style.transform = `scale(${1 + .16 * Math.max(0, Math.sin((t - at) * 9))})`; }); };

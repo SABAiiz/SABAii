@@ -1,6 +1,7 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/props.css"><body><div id="v"></div>
 <script type="module">
 import { VOICE } from "./lines.js";
+import { follow } from "/engine/film.js";
 import { scene, lines, logo, box, liner, quake, finish, txt, flash, prog, mix, clamp, out, inOut, pop, small, big, cue, INK, YEL, RED, PAPER, BLUE, DARK } from "/engine/clip.js";
 const W = lines([], VOICE, { tail: 1.6 }); W.LAST = 10; const { at, w, END } = W, line = liner(W);
 const Y = 440, HH = 1010, FW = 640, FH = 470, SEG = { a: [33, 180], b: [55, 210] }, CY = '#7FE3FF';
@@ -46,7 +47,7 @@ line(8, YEL, (S, a, b) => { small(S, 'ลองในห้องได้เล
 // 9 ขยำแล้วปล่อยใหม่
 line(9, YEL, (S, a, b) => { small(S, 'ทีนี้ขยำกระดาษ', 170, a, { size: 84 }); txt(S, 'k', 'ปล่อยใหม่!', 60, 280, { w: 620, c: RED, at: w(9, 1), snd: 'pop' }); cue('scratch', a + .3); fall(S, w(9, 1.5), 1); }, { grid: DARK });
 // 10 น้ำหนักเท่าเดิม แต่ตกเร็วขึ้น
-line(10, YEL, (S, a, b) => { const m = w(10, 1); fall(S, -9, 1); small(S, 'น้ำหนักเท่าเดิม', 170, a, { size: 92 }); big(S, 'แต่ตกเร็วขึ้นเฉยเลย', 300, m, { c: '#fff', b: RED, snd: 'boom' }); txt(S, 'k', 'ไปท้าเพื่อนดู', 60, 700, { w: 860, c: INK, at: m + 1, snd: 'pop' }); logo(S, END - 1, 270, 1440); }, { grid: DARK });
+line(10, YEL, (S, a, b) => { const m = w(10, 1); fall(S, -9, 1); small(S, 'น้ำหนักเท่าเดิม', 170, a, { size: 92 }); big(S, 'แต่ตกเร็วขึ้นเฉยเลย', 300, m, { c: '#fff', b: RED, snd: 'boom' }); txt(S, 'k', 'ไปท้าเพื่อนดู', 60, 700, { w: 860, c: INK, at: m + 1, snd: 'pop' }); follow(S, END - 1.5, 60, 1440); }, { grid: DARK });
 
 flash(at(1), '#fff', .12); flash(at(3)); flash(at(4), INK, .2); flash(at(6)); flash(at(7), INK, .2); flash(at(8));
 finish(W, [['m-night', 0, at(3)], ['m-silly', at(6), W.end(10)]]);

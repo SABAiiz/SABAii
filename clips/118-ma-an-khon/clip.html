@@ -1,6 +1,7 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/props.css"><body><div id="v"></div>
 <script type="module">
 import { VOICE } from "./lines.js";
+import { follow } from "/engine/film.js";
 import { scene, lines, logo, box, liner, tag, quake, finish, txt, flash, prog, mix, out, inOut, pop, small, big, cue, imgs, INK, YEL, RED } from "/engine/clip.js";
 const W = lines([], VOICE, { tail: 1.6 }); W.LAST = 7; const { at, w, END } = W, line = liner(W);
 const PH = { crowd: [730, 490, 'ภาพถ่ายจริง ปี 1904'], osten: [804, 481, 'ภาพถ่ายจริง · ม้าฮันส์กับเจ้าของ'] }, Y = 440, HH = 1010;
@@ -38,7 +39,7 @@ line(5, INK, (S, a, b) => { const m = w(5, 1), stop = w(5, 1.62), p = shot(S, 'o
 // 6 ใครค่อยๆ ตอบ แล้วแอบมองหน้าครู
 line(6, INK, (S, a, b) => { const m = w(6, 1); shot(S, 'crowd', [290, 210, 3.4], [410, 235, 4.2]); small(S, 'ใครที่ค่อยๆ ตอบ', 200, a, { size: 88 }); big(S, 'แล้วแอบมองหน้าครู', 1260, m, { snd: 'pop' }); });
 // 7 คุณก็คือม้าตัวนี้แหละ
-line(7, INK, (S, a, b) => { const m = w(7, 1); shot(S, 'osten', [365, 100, 3.6], [345, 85, 6.4], { t1: m + .4, cap: 0 }); small(S, 'คุณก็คือ...', 200, a, { size: 96 }); big(S, 'ม้าตัวนี้แหละ', 1240, m, { c: '#fff', b: RED, snd: 'boom' }); quake(S, m, 26); logo(S, END - 1, 270, 1480); });
+line(7, INK, (S, a, b) => { const m = w(7, 1); shot(S, 'osten', [365, 100, 3.6], [345, 85, 6.4], { t1: m + .4, cap: 0 }); small(S, 'คุณก็คือ...', 200, a, { size: 96 }); big(S, 'ม้าตัวนี้แหละ', 1240, m, { c: '#fff', b: RED, snd: 'boom' }); quake(S, m, 26); follow(S, END - 1.5, 60, 1480); });
 
 [1, 2, 3, 5, 6].forEach(i => flash(at(i), '#F3EBD8', .14)); flash(Q); flash(w(4, 1), '#fff', .2);
 finish(W, [['m-silly', 0, Q], ['m-doc', w(4, 1), at(7)]]);

@@ -1,7 +1,7 @@
 <!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/props.css"><body><div id="v"></div>
 <script type="module">
 import { VOICE } from "./lines.js";
-import { film, guess } from "/engine/film.js";
+import { film, guess, follow } from "/engine/film.js";
 import { scene, lines, logo, box, liner, quake, finish, txt, flash, prog, mix, clamp, out, inOut, pop, small, big, cue, INK, YEL, RED, PAPER, BLUE, DARK } from "/engine/clip.js";
 const W = lines([], VOICE, { tail: 1.7 }); W.LAST = 7; const { at, w, END } = W, line = liner(W);
 const TAP = { name: 'tap', w: 1280, h: 720, n: 96 }, BAG = { name: 'bag', w: 1280, h: 720, n: 108 }, BALL = { name: 'ball', w: 760, h: 1080, n: 252 }, CAP = 'วิดีโอจริงบนสถานีอวกาศ · NASA';
@@ -28,7 +28,7 @@ line(7, PAPER, (S, a, b) => { const m = w(7, 1); small(S, 'ก็อาจเค
   big(S, 'ฉี่ไดโนเสาร์', 290, m, { c: '#fff', b: RED, snd: 'slam' }); quake(S, m, 28); cue('boom', m);
   const d = box(S, dino, 'left:70px;top:640px;width:800px;z-index:5', m); S.on(t => d.style.transform = `translateX(${mix(-300, 0, out(prog(t, m, .4)))}px) rotate(${1.5 * Math.sin((t - m) * 5)}deg)`);
   const p = box(S, `<svg width="1080" height="220" viewBox="0 0 1080 220"><path d="M150 100 C230 60 420 70 560 80 C720 66 900 60 930 110 C950 160 760 180 560 172 C380 186 110 170 150 100Z" fill="#FFD23F" stroke="${INK}" stroke-width="12"/></svg>`, 'left:-60px;top:1110px;z-index:4', m + .25); S.on(t => { p.style.transformOrigin = '540px 110px'; p.style.transform = `scale(${out(prog(t, m + .25, .7))})`; }); cue('whoosh', m + .25);
-  big(S, 'ส่งให้คนที่กำลังกินน้ำ', 1340, m + 1.5, { snd: 'pop' }); logo(S, END - .9, 270, 1500); });
+  big(S, 'ส่งให้คนที่กำลังกินน้ำ', 1340, m + 1.5, { snd: 'pop' }); follow(S, END - 1.5, 60, 1485); });
 flash(at(1)); flash(at(2), INK, .2); flash(at(4)); flash(at(5)); flash(at(6)); flash(w(7, 1), '#fff', .15);
 finish(W, [['m-night', 0, at(1)], ['m-silly', at(2), at(5)], ['m-silly', at(6), w(7, 1) - .3], ['m-silly', w(7, 1), W.end(7)]]);
 </script></body></html>
