@@ -41,27 +41,33 @@ const ICO = {
   pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
 };
-/** หัววิดเจ็ต: ข้อความเดียวกับ TasksWidget.headline() */
-function headline(list, now) {
-  const n = f => list.filter(t => t.due_date && f(daysBetween(now, t.due_date))).length;
-  const day = n(d => d === 0), next = n(d => d === 1), late = n(d => d < 0);
-  return day ? tr`วันนี้ ${day} งาน` : next ? tr`พรุ่งนี้ ${next} งาน` : late ? tr`เลยกำหนด ${late} งาน` : list.length ? tr`ค้าง ${list.length} งาน` : tr`ใกล้ส่ง`;
+/** สีแผงงานถัดไป: กติกาเดียวกับ TasksWidget.paint() · สีวิชาสว่าง = ตัวหนังสือกรมท่า · ที่เหลือ = ขาว ปรับพื้นให้เข้มพออ่านออก (4.5:1) */
+export function panel(hex) {
+  let c = /^#[0-9a-f]{6}$/i.test(hex || '') ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) : [10, 44, 117];
+  const lum = v => v.reduce((a, x, i) => { x /= 255; return a + [.2126, .7152, .0722][i] * (x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); }, 0);
+  if (lum(c) > .3) return { bg: `rgb(${c})`, ink: '#0B1B4D' };
+  while (1.05 / (lum(c) + .05) < 4.5) { const top = Math.max(...c); c = c.map(x => Math.round(x === top ? x * .99 : x * .98)); }
+  return { bg: `rgb(${c})`, ink: '#FFFFFF' };
 }
+const LONG = { 'อา.': 'อาทิตย์', 'จ.': 'จันทร์', 'อ.': 'อังคาร', 'พ.': 'พุธ', 'พฤ.': 'พฤหัส', 'ศ.': 'ศุกร์', 'ส.': 'เสาร์' };
 /** วิดเจ็ตจำลองบนพื้นหน้าจอโฮม — หน้าตาเดียวกับ android/widget/res/layout/widget_tasks.xml */
 function preview() {
-  const now = today(), all = ranked();
-  const row = t => {
-    const n = t.due_date ? daysBetween(now, t.due_date) : null;
-    const due = n == null ? '' : n < 0 ? tr`เลยกำหนด` : relDay(t.due_date, now).replace(/ \d.*$/, '').replace(/^(อา|จ|อ|พ|พฤ|ศ|ส)\.$/, d => 'วัน' + { 'อา.': 'อาทิตย์', 'จ.': 'จันทร์', 'อ.': 'อังคาร', 'พ.': 'พุธ', 'พฤ.': 'พฤหัส', 'ศ.': 'ศุกร์', 'ส.': 'เสาร์' }[d]);
-    const s = subj(t.subject_id);
-    return h('div.wl-row', h('i.wl-ck', { style: { '--c': s.color } }),
-      h('div.wl-tx', h('b', t.title), t.subject_id ? h('small', subjText(s.name)) : ''),
-      due ? h('div.wl-due' + (n <= 1 ? '.hot' : ''), h('b', due), t.due_time ? h('small', t.due_time) : '') : '');
-  };
+  const now = today(), days = t => t.due_date ? daysBetween(now, t.due_date) : null;
+  const rank = t => { const d = days(t); return d == null ? 3 : d < 0 ? 1 : d <= 1 ? 0 : 2; }; // วันนี้/พรุ่งนี้ → เลยกำหนด → ถัดไป
+  const all = [...ranked()].sort((a, b) => rank(a) - rank(b) || (days(a) ?? 0) - (days(b) ?? 0)), [first, ...rest] = all;
+  const label = t => { const d = days(t); return d == null ? '' : d < 0 ? tr`เลยกำหนด` : d < 7 ? relDay(t.due_date, now).replace(/ \d.*$/, '').replace(/^\S+\.$/, x => LONG[x] ? 'วัน' + LONG[x] : x) : relDay(t.due_date, now).replace(/^\S+ /, ''); };
+  const hero = (c, big, sub, ...top) => h('div.wl-hero', { style: { background: c.bg, color: c.ink } }, ...top, h('b.wl-day', big), sub ? h('small', sub) : '');
+  const row = t => h('div.wl-row', h('i.wl-ck', { style: { '--c': subj(t.subject_id).color } }),
+    h('div.wl-tx', h('b', t.title), label(t) ? h('small' + (rank(t) < 2 ? '.hot' : ''), [label(t), t.due_time].filter(Boolean).join(' ')) : ''));
+  if (!first) return h('div.wl-stage', { 'aria-hidden': 'true' }, h('div.wl-widget', hero(panel(), tr`ส่งครบแล้ว`, tr`แตะเพื่อจดงานใหม่`, h('small', 'SABAii'))));
+  const s = subj(first.subject_id), side = rest.slice(0, 2), more = all.length - 1 - side.length;
   return h('div.wl-stage', { 'aria-hidden': 'true' },
     h('div.wl-widget',
-      h('div.wl-top', h('img.wl-logo', { src: 'icon-192.png', alt: '' }), h('b', headline(all, now)), h('span.wl-plus', { html: ICO.plus })),
-      all.length ? all.slice(0, 3).map(row) : h('p.wl-empty', tr`ไม่มีงานค้าง เก่งมาก`)));
+      hero(panel(first.subject_id ? s.color : ''), label(first) || tr`ไม่รีบ`, label(first) && first.due_time ? tr`${first.due_time} น.` : '',
+        h('i.wl-tick'), h('small', first.subject_id ? subjText(s.name) : ''), h('span.wl-name', first.title)),
+      h('div.wl-side',
+        side.length ? side.map(row) : h('div.wl-type', tr`จดงาน`),
+        h('div.wl-foot', h('img.wl-logo', { src: 'icon-192.png', alt: '' }), h('small', more > 0 ? tr`อีก ${more} งาน` : ''), h('span.wl-plus', { html: ICO.plus })))));
 }
 
 const point = (icon, text) => h('li', h('span.wl-ic', { html: ICO[icon] }), h('span', text));

@@ -7270,24 +7270,28 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
    0.60.2 หน้าตาเดียวกับวิดเจ็ตจริง: โลโก้จริง · กรมท่า #0A2C75 + ฟ้าไฟฟ้า #0062FF จากโลโก้ · วงกลม/จุดสีวิชา · ป้ายวันนี้แดงทึบ */
 .modal:has(.wl-box) .mhead h2 { font-size: 15px; font-weight: 700; color: var(--text-2); }
 .wl-box { padding: 0 16px calc(18px + var(--safe-b)); }
-.wl-stage { background: #E4DAFD; border-radius: 22px; padding: 18px 14px; }
-/* 0.99.104 หน้าตาเดียวกับรายการ "ใกล้ส่ง" ในแอปและวิดเจ็ตตัวจริง: ไม่มีเม็ดยา · สีวิชาอยู่ที่วงติ๊กที่เดียว · หัว/ชื่องานเริ่มเส้นตั้งเดียวกัน */
-.wl-widget { background: #fff; border-radius: 24px; padding: 10px 16px 6px 14px; color: #0B1B4D; }
-.wl-top { display: flex; align-items: center; gap: 12px; padding: 2px 0 4px; }
-.wl-top b { font: 700 19px/1.3 var(--disp); }
-.wl-logo { width: 24px; height: 24px; object-fit: contain; flex: none; }
-.wl-plus { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; background: #D7F3E4; display: grid; place-items: center; flex: none; }
-.wl-plus svg { width: 20px; height: 20px; }
-.wl-row { display: flex; align-items: center; gap: 14px; min-height: 50px; position: relative; }
-.wl-row + .wl-row::before { content: ""; position: absolute; left: 36px; right: 0; top: 0; height: 1px; background: #E8ECF4; }
-.wl-ck { width: 20px; height: 20px; margin-left: 2px; border-radius: 50%; border: 2px solid var(--c, #0062FF); flex: none; }
-.wl-tx { flex: 1; min-width: 0; }
-.wl-tx b { display: block; font: 500 15.5px/1.35 var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-stage { background: #DCE5F6; border-radius: 30px; padding: 14px; margin: 0 -4px; }
+/* 0.99.105 หน้าตาเดียวกับวิดเจ็ตตัวจริง (android/widget): ซ้าย = งานถัดไปเต็มแผงสีวิชา วันส่งตัวใหญ่สุด · ขวา = อีก 2 งาน + จดงาน */
+.wl-widget { display: flex; min-height: 184px; background: #fff; border-radius: 26px; overflow: hidden; color: #0B1B4D; }
 .wl-widget small { display: block; font: 400 12.5px/1.35 var(--disp); color: #5E6B85; }
-.wl-due { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
-.wl-due b { display: block; font: 500 14px/1.35 var(--disp); }
-.wl-due.hot b { color: #C2362D; }
-.wl-empty { font: 500 15.5px/1.4 var(--disp); padding: 12px 0 16px 36px; }
+.wl-hero { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; border-radius: 26px; padding: 14px 12px 12px 15px; }
+.wl-hero small { color: inherit; opacity: .85; min-height: 17px; padding-right: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-name { font: 500 15.5px/1.35 var(--disp); margin-top: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wl-day { font: 700 30px/1.3 var(--disp); margin-top: auto; padding-top: 6px; white-space: nowrap; }
+.wl-tick { position: absolute; right: 12px; top: 12px; width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid currentColor; }
+.wl-side { flex: 1.18 1 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 10px 10px 12px; }
+.wl-row { flex: 1; display: flex; align-items: center; gap: 11px; min-height: 58px; }
+.wl-ck { width: 19px; height: 19px; border-radius: 50%; border: 2px solid var(--c, #0062FF); flex: none; }
+.wl-tx { min-width: 0; }
+.wl-tx b { font: 500 14px/1.3 var(--disp); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }
+.wl-tx small.hot { color: #C2362D; }
+.wl-type { flex: 1; display: flex; align-items: center; gap: 8px; font: 700 20px var(--disp); }
+.wl-type::before { content: ""; width: 3px; height: 24px; border-radius: 1px; background: #0A6CF1; }
+.wl-foot { display: flex; align-items: center; gap: 9px; margin-top: auto; }
+.wl-foot small { flex: 1; }
+.wl-logo { width: 22px; height: 22px; object-fit: contain; flex: none; }
+.wl-plus { width: 36px; height: 36px; border-radius: 50%; background: #0B1B4D; color: #fff; display: grid; place-items: center; flex: none; }
+.wl-plus svg { width: 20px; height: 20px; }
 .wl-h { font: 800 21px/1.3 var(--disp); margin: 18px 2px 10px; color: var(--text); }
 .wl-pts { list-style: none; margin: 0 0 20px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .wl-pts li { display: flex; align-items: center; gap: 12px; font-size: 15.5px; color: var(--text); }

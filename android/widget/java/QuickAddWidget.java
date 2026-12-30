@@ -5,7 +5,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.widget.RemoteViews;
 
-/** วิดเจ็ต "จดงาน" (2×2): กล่องมิ้นต์ = พิมพ์ · กล้อง = ถ่ายกระดาน · ไมค์ = พูด · เปิดหน้าเพิ่มงานเดียวกับในแอป (ไม่ต้องเชื่อมบัญชี) */
+/** วิดเจ็ต "จดงาน" (2×2): ช่องใหญ่ = พิมพ์ · กล้อง = ถ่ายกระดาน · ไมค์ = พูด · เปิดหน้าเพิ่มงานเดียวกับในแอป (ไม่ต้องเชื่อมบัญชี) */
 public class QuickAddWidget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {

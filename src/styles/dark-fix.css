@@ -194,5 +194,5 @@ body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-1 { background:
 .ncard { --paper: color-mix(in oklab, var(--nc) 13%, #14171B); --pen: color-mix(in oklab, var(--nc) 45%, #14171B); --on: #F0F2F5; background: var(--paper); color: var(--on); } .nc-play { background: #FFFFFF; color: #0B1B4D; } .ncard.art .nc-more { background: #0B1B4D; color: #FFFFFF; } .ncard:not(.art) .nc-more { background: none; color: var(--on); }
 .nc-file { background: #262A31; color: #F0F2F5; } .nc-file i { background: color-mix(in srgb, var(--c) 26%, #262A31); color: color-mix(in srgb, var(--c) 60%, #FFFFFF); } .nc-file small { color: #A9B0BC; }
 .br-say { --pen: color-mix(in oklab, var(--nc) 46%, #14171B); }
-/* 0.99.104 ตัวอย่างวิดเจ็ต = ภาพของวิดเจ็ตจริง ซึ่งพื้นขาวเสมอ จึงไม่เปลี่ยนตามธีมมืด */
-.wl-widget { background: #FFFFFF; color: #0B1B4D; } .wl-widget small { color: #5E6B85; } .wl-plus { background: #D7F3E4; } .wl-due.hot b { color: #C2362D; } .wl-row + .wl-row::before { background: #E8ECF4; }
+/* 0.99.105 ตัวอย่างวิดเจ็ต = ภาพของวิดเจ็ตจริง ซึ่งพื้นขาวเสมอ จึงไม่เปลี่ยนตามธีมมืด */
+.wl-widget { background: #FFFFFF; color: #0B1B4D; } .wl-widget small { color: #5E6B85; } .wl-hero small { color: inherit; } .wl-tx small.hot { color: #C2362D; } .wl-plus { background: #0B1B4D; color: #FFFFFF; } .wl-type::before { background: #0A6CF1; }

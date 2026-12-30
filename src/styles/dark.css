@@ -2931,13 +2931,15 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .me7-next.ok { color: #68CB8E; }
 .me7-next.ok i { background: #292D32; }
 .modal:has(.wl-box) .mhead h2 { color: var(--text-2-f); }
-.wl-stage { background: #4F3E6F; }
+.wl-stage { background: #2F3338; }
 .wl-widget { background: #1C1F24; color: #E8EAEC; }
-.wl-plus { background: #1B4B36; }
-.wl-row + .wl-row::before { background: #2F3338; }
-.wl-ck { border: 2px solid var(--c, #0062FF); }
 .wl-widget small { color: #AEAFB1; }
-.wl-due.hot b { color: #FD8F81; }
+.wl-hero small { color: inherit; }
+.wl-tick { border: 2.5px solid currentColor; }
+.wl-ck { border: 2px solid var(--c, #0062FF); }
+.wl-tx small.hot { color: #FD8F81; }
+.wl-type::before { background: #0A6CF1; }
+.wl-plus { background: #404349; color: #fff; }
 .wl-h { color: var(--text-f); }
 .wl-pts li { color: var(--text-f); }
 .wl-ic { color: var(--blue-f); }
@@ -3718,8 +3720,8 @@ body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-1 { background:
 .ncard { --paper: color-mix(in oklab, var(--nc) 13%, #1D2025); --pen: color-mix(in oklab, var(--nc) 45%, #1D2025); --on: #F1F2F4; background: var(--paper); color: var(--on); } .nc-play { background: #FFFFFF; color: #273B70; } .ncard.art .nc-more { background: #273B70; color: #FFFFFF; } .ncard:not(.art) .nc-more { background: none; color: var(--on); }
 .nc-file { background: #31353A; color: #F1F2F4; } .nc-file i { background: color-mix(in srgb, var(--c) 26%, #31353A); color: color-mix(in srgb, var(--c) 60%, #FFFFFF); } .nc-file small { color: #AEB0B2; }
 .br-say { --pen: color-mix(in oklab, var(--nc) 46%, #1D2025); }
-/* 0.99.104 ตัวอย่างวิดเจ็ต = ภาพของวิดเจ็ตจริง ซึ่งพื้นขาวเสมอ จึงไม่เปลี่ยนตามธีมมืด */
-.wl-widget { background: #FFFFFF; color: #273B70; } .wl-widget small { color: #5C5F66; } .wl-plus { background: #D7F3E4; } .wl-due.hot b { color: #C2362D; } .wl-row + .wl-row::before { background: #EAECEE; }
+/* 0.99.105 ตัวอย่างวิดเจ็ต = ภาพของวิดเจ็ตจริง ซึ่งพื้นขาวเสมอ จึงไม่เปลี่ยนตามธีมมืด */
+.wl-widget { background: #FFFFFF; color: #273B70; } .wl-widget small { color: #5C5F66; } .wl-hero small { color: inherit; } .wl-tx small.hot { color: #C2362D; } .wl-plus { background: #273B70; color: #FFFFFF; } .wl-type::before { background: #0A6CF1; }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "สร้างธีมมืดอีกอัน เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด" · รูปแบบเหมือนธีมสว่าง: ไล่สีบนหัวหน้า การ์ดลอยด้วยเงา กล่องพาสเทล
