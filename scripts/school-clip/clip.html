@@ -1,0 +1,41 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><style>/*FONTS*/
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;font-family:Anuphan,sans-serif;position:relative;color:#fff;background:#0B4FD0}
+.side{position:absolute;inset:0;overflow:hidden}#A{background:#0B4FD0}#B{background:#12704A}
+.who{position:absolute;left:90px;top:72px;display:flex;align-items:center;gap:20px;font-size:38px;font-weight:600}
+.who svg{width:76px;height:76px;border-radius:50%;display:block}
+.cap{position:absolute;left:90px;top:172px;font-size:82px;line-height:1.3;font-weight:700;letter-spacing:-.01em;white-space:pre}
+.box{position:absolute;left:90px;top:424px;width:900px;height:1410px;border-radius:52px;overflow:hidden;background:#fff}
+.box img{position:absolute;left:0;top:0;width:900px;height:1947.7px}
+.foot{position:absolute;left:90px;top:1850px;font-size:28px;font-weight:500;opacity:.85}
+#E{background:#fff;color:#0B1B4D}#E img{position:absolute;left:90px;top:520px;width:210px}
+#E b{position:absolute;left:90px;top:760px;font-size:150px;line-height:1.2;font-weight:700;letter-spacing:-.02em}
+#E h2{position:absolute;left:90px;top:972px;font-size:66px;line-height:1.36;font-weight:700}
+#E p{position:absolute;left:90px;top:1196px;font-size:42px;line-height:1.55;font-weight:500;color:#3E4B73}
+#E u{position:absolute;left:90px;top:1370px;font-size:58px;font-weight:700;color:#0A5BD8;text-decoration:none}
+</style><body>
+<div class="side" id="A"><div class="who"><!--F1-->จอของมินนี่ คนจดงาน</div><div class="cap"></div><div class="box"><img></div><div class="foot">แอปจริง ชื่อและงานในคลิปเป็นตัวอย่าง</div></div>
+<div class="side" id="B"><div class="who"><!--F2-->จอของต้น เพื่อนในห้อง</div><div class="cap"></div><div class="box"><img></div><div class="foot">แอปจริง ชื่อและงานในคลิปเป็นตัวอย่าง</div></div>
+<div class="side" id="E"><img src="/icon-512.png"><b>SABAii</b><h2>สมุดจดการบ้าน<br>ที่ทั้งห้องเห็นงานเดียวกัน</h2><p>ใช้ผ่านเว็บได้แล้ว<br>แอปบนมือถือกำลังเตรียมเปิดตัว</p><u>sabaii.app</u></div>
+<script>
+const D=/*DATA*/null, SW=15.55, SL=.55, BO=15.75, EN=BO+12.75, DUR=EN+3.9;
+const ma=D.a.marks, mb=D.b.marks;
+const ease=x=>{x=Math.min(1,Math.max(0,x));return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+// กล้อง: [เริ่ม, จบ, จากตำแหน่ง, ไปตำแหน่ง] หน่วย css px ของแอป
+const cam=(t,ks)=>{let y=ks[0][3];for(const[s,e,a,b]of ks)if(t>=s)y=a+(b-a)*ease((t-s)/(e-s||1));return y};
+const CA=[[0,'ครูสั่งงานท้ายคาบ\nพิมพ์บรรทัดเดียวพอ'],[ma.typed+.15,'แอปแยกวิชา\nกับวันส่งให้'],[ma.tapRoom-.35,'เลือกห้อง แล้วบันทึก\nเพื่อนได้งานนี้ด้วย'],[ma.tapSave+1.0,'งานใกล้ส่ง\nขึ้นที่หน้าแรก']];
+const CB=[[0,'เพื่อนเปิดห้อง\nก็เห็นงานเดียวกัน'],[mb.tapMine-.3,'แตะ “+ งานฉัน”\nไม่ต้องจดซ้ำ'],[mb.tapHome+.75,'งานอยู่ในรายการ\nของเพื่อนแล้ว']];
+const pick=(l,t)=>l.filter(c=>c[0]<=t).at(-1)||l[0];
+const fr=(d,t)=>{let f=d.frames[0][1];for(const[x,n]of d.frames){if(x>t)break;f=n}return f};
+const cache=new Map();
+async function img(el,src){if(el.dataset.s===src)return;el.dataset.s=src;el.src=src;await el.decode()}
+window.DUR=DUR;
+window.seek=async t=>{
+ const s=ease((t-SW)/SL), A=document.getElementById('A'),B=document.getElementById('B'),E=document.getElementById('E');
+ A.style.transform=`translateX(${-1080*s}px)`;B.style.transform=`translateX(${1080*(1-s)}px)`;
+ const e=ease((t-EN)/.5);E.style.transform=`translateY(${1920*(1-e)}px)`;
+ const ta=Math.min(t,D.a.frames.at(-1)[0]), tb=Math.max(0,t-BO);
+ const set=async(S,l,tt,d,k,dir)=>{const c=pick(l,tt),el=S.querySelector('.cap');el.textContent=c[1];const q=c[0]===0?1:Math.min(1,(tt-c[0])/.18);el.style.opacity=q;S.querySelector('img').style.top=(-cam(tt,k)*900/390)+'px';await img(S.querySelector('img'),`/f/${dir}/${fr(d,tt)}`)};
+ if(s<1)await set(A,CA,ta,D.a,[[0,0,0,0],[ma.tapType+.55,ma.tapType+1.25,0,233]],'a');
+ if(s>0&&e<1)await set(B,CB,tb,D.b,[[0,0,233,233],[mb.tapNav+.5,mb.tapNav+1.2,233,110],[mb.tapMine+1.2,mb.tapMine+1.9,110,233]],'b');
+};
+</script></body></html>
