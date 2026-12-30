@@ -51,7 +51,7 @@
                         android:ellipsize="end"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:fontFamily="@font/anuphan"
+                        android:fontFamily="@font/lineseed"
                         android:text="@string/widget_ex1"
                         android:textColor="#0B1B4D"
                         android:textSize="13.5sp" />
@@ -65,7 +65,7 @@
                         android:ellipsize="end"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:fontFamily="@font/anuphan"
+                        android:fontFamily="@font/lineseed"
                         android:text="@string/widget_ex2"
                         android:textColor="#0B1B4D"
                         android:textSize="13.5sp" />
@@ -79,7 +79,7 @@
                         android:ellipsize="end"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:fontFamily="@font/anuphan"
+                        android:fontFamily="@font/lineseed"
                         android:text="@string/widget_ex3"
                         android:textColor="#0B1B4D"
                         android:textSize="13.5sp" />
@@ -100,7 +100,7 @@
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:fontFamily="@font/anuphan"
+                    android:fontFamily="@font/lineseed"
                     android:text="@string/widget_type"
                     android:textColor="#0B1B4D"
                     android:textSize="18sp"
@@ -146,7 +146,7 @@
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:fontFamily="@font/anuphan"
+                    android:fontFamily="@font/lineseed"
                     android:text="@string/widget_shoot"
                     android:textColor="#0B1B4D"
                     android:textSize="14.5sp"
@@ -179,7 +179,7 @@
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:fontFamily="@font/anuphan"
+                    android:fontFamily="@font/lineseed"
                     android:text="@string/widget_attach"
                     android:textColor="#0B1B4D"
                     android:textSize="14.5sp"
@@ -233,7 +233,7 @@
                 android:ellipsize="end"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:fontFamily="@font/anuphan"
+                android:fontFamily="@font/lineseed"
                 android:text="@string/widget_speak"
                 android:textColor="#FFFFFF"
                 android:textSize="18sp"
@@ -266,7 +266,7 @@
                     android:breakStrategy="balanced"
                     android:ellipsize="end"
                     android:includeFontPadding="false"
-                    android:fontFamily="@font/anuphan"
+                    android:fontFamily="@font/lineseed"
                     android:textColor="#0B1B4D"
                     android:textSize="15sp" />
 
@@ -285,7 +285,7 @@
                         android:ellipsize="end"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:fontFamily="@font/anuphan"
+                        android:fontFamily="@font/lineseed"
                         android:textColor="#5E6B85"
                         android:textSize="13.5sp" />
 
@@ -297,7 +297,7 @@
                         android:ellipsize="end"
                         android:includeFontPadding="false"
                         android:maxLines="1"
-                        android:fontFamily="@font/anuphan"
+                        android:fontFamily="@font/lineseed"
                         android:textColor="#5E6B85"
                         android:textSize="12.5sp" />
                 </LinearLayout>

@@ -44,7 +44,7 @@
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:fontFamily="@font/anuphan"
+                    android:fontFamily="@font/lineseed"
                     android:text="@string/widget_ex1"
                     android:textColor="#0B1B4D"
                     android:textSize="13.5sp" />
@@ -58,7 +58,7 @@
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:fontFamily="@font/anuphan"
+                    android:fontFamily="@font/lineseed"
                     android:text="@string/widget_ex2"
                     android:textColor="#0B1B4D"
                     android:textSize="13.5sp" />
@@ -72,7 +72,7 @@
                     android:ellipsize="end"
                     android:includeFontPadding="false"
                     android:maxLines="1"
-                    android:fontFamily="@font/anuphan"
+                    android:fontFamily="@font/lineseed"
                     android:text="@string/widget_ex3"
                     android:textColor="#0B1B4D"
                     android:textSize="13.5sp" />
@@ -93,7 +93,7 @@
                 android:ellipsize="end"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:fontFamily="@font/anuphan"
+                android:fontFamily="@font/lineseed"
                 android:text="@string/widget_type"
                 android:textColor="#0B1B4D"
                 android:textSize="18sp"

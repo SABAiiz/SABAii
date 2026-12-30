@@ -5,9 +5,10 @@
 //   ออกจากระบบ = widget_unlink() ลบกุญแจทุกเครื่องของบัญชี
 //   งานที่จดจากจอล็อกมาเป็นข้อความดิบ → fixQuickTasks แกะด้วยตัวแกะเดิม (src/domain/quick.js)
 import { tr } from '../i18n.js';
-import { h, toast, openModal, subjText } from '../ui/kit.js';
+import { h, toast, openModal } from '../ui/kit.js';
+import { previewBackground } from '../ui/load-art.js';
 import { app, S, ranked, subj, today } from './shared.js';
-import { daysBetween, relDay } from '../domain/dates.js';
+import { daysBetween, fromYMD, relDay, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
 import { needsParse, quickPatch } from '../domain/quick.js';
 
 const LINK = /^#\/?widget-link\?n=([A-Za-z0-9_-]{16,64})$/;
@@ -36,38 +37,30 @@ export async function fixQuickTasks() {
 
 // 0.60.1 กล่องเชื่อม (เจ้าของ: "ปรับให้มันดีหน่อย ไม่สวย") = ตัวอย่างวิดเจ็ตด้วยงานจริงของผู้ใช้ + 3 ข้อสั้น ๆ + ปุ่มเดียว
 const ICO = {
-  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
 };
-/** สีแผงงานถัดไป: กติกาเดียวกับ TasksWidget.paint() · สีวิชาสว่าง = ตัวหนังสือกรมท่า · ที่เหลือ = ขาว ปรับพื้นให้เข้มพออ่านออก (4.5:1) */
-export function panel(hex) {
-  let c = /^#[0-9a-f]{6}$/i.test(hex || '') ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) : [10, 44, 117];
-  const lum = v => v.reduce((a, x, i) => { x /= 255; return a + [.2126, .7152, .0722][i] * (x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); }, 0);
-  if (lum(c) > .3) return { bg: `rgb(${c})`, ink: '#0B1B4D' };
-  while (1.05 / (lum(c) + .05) < 4.5) { const top = Math.max(...c); c = c.map(x => Math.round(x === top ? x * .99 : x * .98)); }
-  return { bg: `rgb(${c})`, ink: '#FFFFFF' };
-}
-const LONG = { 'อา.': 'อาทิตย์', 'จ.': 'จันทร์', 'อ.': 'อังคาร', 'พ.': 'พุธ', 'พฤ.': 'พฤหัส', 'ศ.': 'ศุกร์', 'ส.': 'เสาร์' };
-/** วิดเจ็ตจำลองบนพื้นหน้าจอโฮม — หน้าตาเดียวกับ android/widget/res/layout/widget_tasks.xml */
+const WAVE = [.4, .74, .52, .26, .62, 1, .78, .46, .7, .38]; // ท่อนหนึ่งของคลื่นในกล่อง "พูด" (home.js)
+/** วิดเจ็ตจำลองบนพื้นหน้าจอโฮม — หน้าตาเดียวกับ android/widget/res/layout/widget_card.xml + Card.java */
 function preview() {
   const now = today(), days = t => t.due_date ? daysBetween(now, t.due_date) : null;
   const rank = t => { const d = days(t); return d == null ? 3 : d < 0 ? 1 : d <= 1 ? 0 : 2; }; // วันนี้/พรุ่งนี้ → เลยกำหนด → ถัดไป
-  const all = [...ranked()].sort((a, b) => rank(a) - rank(b) || (days(a) ?? 0) - (days(b) ?? 0)), [first, ...rest] = all;
-  const label = t => { const d = days(t); return d == null ? '' : d < 0 ? tr`เลยกำหนด` : d < 7 ? relDay(t.due_date, now).replace(/ \d.*$/, '').replace(/^\S+\.$/, x => LONG[x] ? 'วัน' + LONG[x] : x) : relDay(t.due_date, now).replace(/^\S+ /, ''); };
-  const hero = (c, big, sub, ...top) => h('div.wl-hero', { style: { background: c.bg, color: c.ink } }, ...top, h('b.wl-day', big), sub ? h('small', sub) : '');
-  const row = t => h('div.wl-row', h('i.wl-ck', { style: { '--c': subj(t.subject_id).color } }),
-    h('div.wl-tx', h('b', t.title), label(t) ? h('small' + (rank(t) < 2 ? '.hot' : ''), [label(t), t.due_time].filter(Boolean).join(' ')) : ''));
-  if (!first) return h('div.wl-stage', { 'aria-hidden': 'true' }, h('div.wl-widget', hero(panel(), tr`ส่งครบแล้ว`, tr`แตะเพื่อจดงานใหม่`, h('small', 'SABAii'))));
-  const s = subj(first.subject_id), side = rest.slice(0, 2), more = all.length - 1 - side.length;
-  return h('div.wl-stage', { 'aria-hidden': 'true' },
-    h('div.wl-widget',
-      hero(panel(first.subject_id ? s.color : ''), label(first) || tr`ไม่รีบ`, label(first) && first.due_time ? tr`${first.due_time} น.` : '',
-        h('i.wl-tick'), h('small', first.subject_id ? subjText(s.name) : ''), h('span.wl-name', first.title)),
-      h('div.wl-side',
-        side.length ? side.map(row) : h('div.wl-type', tr`จดงาน`),
-        h('div.wl-foot', h('img.wl-logo', { src: 'icon-192.png', alt: '' }), h('small', more > 0 ? tr`อีก ${more} งาน` : ''), h('span.wl-plus', { html: ICO.plus })))));
+  const all = [...ranked()].sort((a, b) => rank(a) - rank(b) || (days(a) ?? 0) - (days(b) ?? 0)), t = all[0], d = t && days(t);
+  const at = fromYMD(t?.due_date || now), color = !t ? '#12A150' : t.subject_id ? subj(t.subject_id).color : '#0A6CF1';
+  const due = !t ? tr`วันนี้สบายใจได้` : d == null ? '' : d < 0 ? tr`เลยกำหนด` : [d < 2 ? relDay(t.due_date, now) : d < 7 ? DOW_LONG[at.getDay()] : `${at.getDate()} ${MONTH_SHORT[at.getMonth()]}`, t.due_time].filter(Boolean).join(' ');
+  const light = [1, 3, 5].reduce((a, i, n) => a + parseInt(color.slice(i, i + 2), 16) * [.3, .59, .11][n], 0) > 150; // สีสว่าง = ตัวหนังสือบนแถบปฏิทินเข้ม
+  const tile = (art, name, ...pic) => h('div.wl-q.' + art, ...pic, h('b', name));
+  return h('div.wl-stage', { 'aria-hidden': 'true' }, h('div.wl-widget',
+    h('div.wl-card' + (light ? '.lt' : ''), { style: { '--c': color } }, h('i.wl-cover'), h('i.wl-paper'),
+      h('div.wl-cal', t && d == null ? h('span.wl-no', tr`ยังไม่`, h('br'), tr`กำหนดวัน`) : [h('i', DOW_LONG[at.getDay()]), h('b', String(at.getDate())), h('span', MONTH_SHORT[at.getMonth()])]),
+      h('div.wl-due' + (t && d != null && d < 2 ? '.hot' : ''), due), h('div.wl-name', t ? t.title : tr`ส่งครบทุกงานแล้ว`),
+      all.length > 1 ? h('div.wl-more', tr`อีก ${all.length - 1} งาน`) : '', t ? h('div.wl-ck', { html: ICO.check }) : ''),
+    h('div.wl-quick',
+      tile('t', tr`พิมพ์`, h('span.wl-in', tr`คณิต`)),
+      tile('v', tr`พูด`, h('span.wl-wave', WAVE.map(a => h('i', { style: { '--a': a } })))),
+      tile('s', tr`ถ่ายรูป`, h('i.wl-bd', { style: { backgroundImage: previewBackground('lesson') } }), h('i.wl-vf')),
+      tile('p', tr`แนบรูป`, h('span.wl-fan', ['science', 'angles', 'pens'].map(n => h('i', { style: { backgroundImage: previewBackground(n) } })))))));
 }
 
 const point = (icon, text) => h('li', h('span.wl-ic', { html: ICO[icon] }), h('span', text));

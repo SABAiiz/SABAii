@@ -24,6 +24,7 @@ public class QuickAddWidget extends AppWidgetProvider {
 
     static RemoteViews build(Context c, int w, int h) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_add);
+        v.setViewVisibility(R.id.w_name_type, h > 0 && h < 150 ? android.view.View.GONE : android.view.View.VISIBLE); // เล็กสุด: เหลือช่องพิมพ์
         v.setImageViewBitmap(R.id.q_camera_bg, Board.tile(c, ((w <= 0 ? 170 : w) - 8) / 2, ((h <= 0 ? 170 : h) - 8) * 10 / 25, false));
         v.setOnClickPendingIntent(R.id.q_text, Links.openPending(c, 110, "#/add/text"));
         v.setOnClickPendingIntent(R.id.q_camera, Links.openPending(c, 111, "#/add/camera"));

@@ -2480,9 +2480,7 @@ globalThis.SABAII_EN = {
   'งานจาก Classroom': 'From Classroom',
   'แตะเพื่อเปิดใน Classroom': 'Tap to open in Classroom',
   // features/widget.js
-  'ส่งครบแล้ว': 'All done',
-  'แตะเพื่อจดงานใหม่': 'Tap to add a task',
-  'ไม่รีบ': 'No rush',
+  'วันนี้สบายใจได้': 'You can relax today',
   'อีก {0} งาน': '{0} more',
   'ติ๊กส่งแล้วได้จากหน้าจอ': 'Tick tasks off right from the home screen',
   'พิมพ์จดงานบนจอล็อก ไม่ต้องเปิดแอป': 'Type a task on the lock screen without opening the app',

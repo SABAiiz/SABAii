@@ -11,6 +11,9 @@
     <string name="widget_shoot">ถ่ายรูป</string>
     <string name="widget_attach">แนบรูป</string>
     <!-- ตัวอย่างในช่องพิมพ์ สลับเองทุก 3 วินาที (TYPE_EX ใน home.js) -->
+    <string name="widget_sub1">คณิต</string>
+    <string name="widget_sub2">อังกฤษ</string>
+    <string name="widget_sub3">ฟิสิกส์</string>
     <string name="widget_ex1">คณิต ใบงาน 7 ส่งพน.</string>
     <string name="widget_ex2">อังกฤษ ท่องศัพท์ ส่งศ.</string>
     <string name="widget_ex3">ฟิสิกส์ สอบย่อย อ.หน้า</string>

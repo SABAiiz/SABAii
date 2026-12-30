@@ -2932,14 +2932,26 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #404349; }
 .me7-next.ok i { background: #292D32; }
 .modal:has(.wl-box) .mhead h2 { color: var(--text-2-f); }
 .wl-stage { background: #2F3338; }
-.wl-widget { background: #1C1F24; color: #E8EAEC; }
-.wl-widget small { color: #AEAFB1; }
-.wl-hero small { color: inherit; }
-.wl-tick { border: 2.5px solid currentColor; }
-.wl-ck { border: 2px solid var(--c, #0062FF); }
-.wl-tx small.hot { color: #FD8F81; }
-.wl-type::before { background: #0A6CF1; }
-.wl-plus { background: #404349; color: #fff; }
+.wl-widget { color: #E8EAEC; }
+.wl-card { background: color-mix(in srgb, var(--c) 22%, #1C1F24); }
+.wl-cover, .wl-paper { background: url(../../assets/card/widget-paper.webp) 0 0 / 100% 100%; }
+.wl-cover { background: url(../../assets/card/widget-cover.webp) 0 0 / 100% 100% var(--c); }
+.wl-cal { color: #E5E6E9; }
+.wl-cal i { color: #fff; }
+.wl-card.lt .wl-cal i { color: #E5E6E9; }
+.wl-due.hot { color: #FEABA8; }
+.wl-ck { background: #1C1F24; color: color-mix(in oklab, var(--c) 58%, #FFFFFF); }
+.wl-card.lt .wl-ck { color: color-mix(in srgb, var(--c), #E8EAEC 45%); }
+.wl-q.t { background: #1D4A36; }
+.wl-q.v { background: #1450D8; color: #fff; }
+.wl-q.s { background: #1C1F24; }
+.wl-q.p { background: #503C73; }
+.wl-in { background: #1C1F24; }
+.wl-in::after { background: #0A6CF1; }
+.wl-wave i { background: rgba(28,31,36,0.88); }
+.wl-bd { background-size: cover; background-position: center; }
+.wl-vf { border: calc(2.4 * var(--u)) solid #1C1F24; }
+.wl-fan i { border: calc(2 * var(--u)) solid #1C1F24; background-size: cover; background-position: center; }
 .wl-h { color: var(--text-f); }
 .wl-pts li { color: var(--text-f); }
 .wl-ic { color: var(--blue-f); }
@@ -3720,8 +3732,10 @@ body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-1 { background:
 .ncard { --paper: color-mix(in oklab, var(--nc) 13%, #1D2025); --pen: color-mix(in oklab, var(--nc) 45%, #1D2025); --on: #F1F2F4; background: var(--paper); color: var(--on); } .nc-play { background: #FFFFFF; color: #273B70; } .ncard.art .nc-more { background: #273B70; color: #FFFFFF; } .ncard:not(.art) .nc-more { background: none; color: var(--on); }
 .nc-file { background: #31353A; color: #F1F2F4; } .nc-file i { background: color-mix(in srgb, var(--c) 26%, #31353A); color: color-mix(in srgb, var(--c) 60%, #FFFFFF); } .nc-file small { color: #AEB0B2; }
 .br-say { --pen: color-mix(in oklab, var(--nc) 46%, #1D2025); }
-/* 0.99.105 ตัวอย่างวิดเจ็ต = ภาพของวิดเจ็ตจริง ซึ่งพื้นขาวเสมอ จึงไม่เปลี่ยนตามธีมมืด */
-.wl-widget { background: #FFFFFF; color: #273B70; } .wl-widget small { color: #5C5F66; } .wl-hero small { color: inherit; } .wl-tx small.hot { color: #C2362D; } .wl-plus { background: #273B70; color: #FFFFFF; } .wl-type::before { background: #0A6CF1; }
+/* 0.99.105 ตัวอย่างวิดเจ็ต = ภาพของวิดเจ็ตจริง ซึ่งเป็นสีพาสเทลเสมอ (วิดเจ็ตไม่มีธีมมืด) */
+.wl-widget { color: #273B70; } .wl-card { background: color-mix(in srgb, var(--c) 22%, #FFFFFF); } .wl-cal, .wl-card.lt .wl-cal i { color: #32406D; } .wl-cal i { color: #FFFFFF; } .wl-due.hot { color: #A8202F; }
+.wl-ck { background: #FFFFFF; color: var(--c); } .wl-card.lt .wl-ck { color: color-mix(in srgb, var(--c), #273B70 45%); } .wl-vf, .wl-fan i { border-color: #FFFFFF; }
+.wl-q.t { background: #D8F3E4; } .wl-q.v { background: #1450D8; color: #FFFFFF; } .wl-q.s, .wl-in { background: #FFFFFF; } .wl-q.p { background: #E4D8FF; } .wl-in::after { background: #0A6CF1; } .wl-wave i { background: rgba(255,255,255,.88); }
 
 /* ==== 0.83 ธีมมืดจากธีมสว่าง — ต่อท้าย dark.css ด้วย scripts/dark-theme.mjs ====
    เจ้าของ: "สร้างธีมมืดอีกอัน เอาจากธีมสว่าง แค่ปรับสีให้ออกโทนมืด" · รูปแบบเหมือนธีมสว่าง: ไล่สีบนหัวหน้า การ์ดลอยด้วยเงา กล่องพาสเทล

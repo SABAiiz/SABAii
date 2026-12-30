@@ -27,6 +27,7 @@ const LAZY = [
   ...['board', 'chalk', 'notes', 'sticky'].map(n => `./assets/landing/photos/${n}.jpg`),
   ...['sheet', 'chalk', 'math'].map(n => `./assets/room/${n}.webp`),
   ...['friends-1', 'friends-2', 'snap-1', 'snap-2', 'snap-3', 'write-1', 'write-2', 'write-3', 'remind-1', 'remind-2', 'remind-3', 'invite-1', 'invite-2'].map(n => `./assets/klang/${n}.webp`),
+  './assets/card/widget-cover.webp', './assets/card/widget-paper.webp',
   './assets/card/book-hand.jpg', './assets/card/book-open.jpg',
   ...['floor.jpg', 'cover.webp', 'paper.webp', 'cal.webp', 'occ.webp', 'p0.webp', 'p1.webp', 'p2.webp', 't-floor.jpg', 't-cover.webp', 't-paper.webp', 't-cal.webp', 't-occ.webp', 't-q0.webp', 't-q1.webp'].map(p => `./assets/card/pop-${p}`),
 ];
