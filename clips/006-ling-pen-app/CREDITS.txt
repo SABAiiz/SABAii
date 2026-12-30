@@ -1,0 +1,5 @@
+วิดีโอ (Pexels License ใช้ได้ฟรี ไม่ต้องให้เครดิต)
+33942937  มือไถจอในที่มืด      https://www.pexels.com/video/33942937/
+6271585   มือไถจอกลางวัน       https://www.pexels.com/video/6271585/
+หน้าจอ SABAii (img/landing.jpg, img/home.jpg) ถ่ายจากโค้ดจริงใน repo รุ่น 0.99.106
+หน้าจอ Safari / Chrome / หน้าจอโฮม = ภาพวาดอธิบายตำแหน่งปุ่ม ไม่ใช่ภาพถ่ายจากเครื่อง

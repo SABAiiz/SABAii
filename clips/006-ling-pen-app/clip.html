@@ -1,0 +1,161 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><link rel="stylesheet" href="/engine/collage.css">
+<style>
+.band > span { background: var(--b); padding: .06em .22em 0; }
+.bub { position: absolute; font: 700 56px/1.3 Anuphan; padding: 20px 40px 24px; border-radius: 44px; white-space: nowrap; background: #fff; color: var(--ink); }
+.bub.r { background: #C9D4EA; }
+.bub.link { background: var(--blue); color: #fff; font: 900 84px/1.2 Kanit; padding: 18px 48px 22px; }
+.pill { position: absolute; left: 60px; top: 130px; font: 700 46px/1 Anuphan; padding: 16px 30px 20px; border-radius: 99px; z-index: 8; }
+.dots { position: absolute; right: 120px; top: 148px; display: flex; gap: 14px; z-index: 8; } .dots i { width: 62px; height: 16px; border-radius: 9px; background: rgba(255,255,255,.3); } .dots i.on { background: var(--yel); }
+/* มือถือ: ครอปครึ่งจอ ขอบฉีกบอกว่าตัดมา · จอข้างใน 390×844 */
+.ph0 { position: absolute; left: 96px; top: 606px; width: 828px; height: 974px; z-index: 4; }
+.bez { position: absolute; inset: 0; background: #0A1128; } .bez.bot { border-radius: 0 0 120px 120px; } .bez.top { border-radius: 120px 120px 0 0; }
+.scr { position: absolute; left: 14px; width: 800px; height: 960px; overflow: hidden; background: #fff; } .bot .scr { top: 0; border-radius: 0 0 106px 106px; } .top .scr { top: 14px; border-radius: 106px 106px 0 0; }
+.in { position: absolute; left: 0; width: 390px; height: 844px; zoom: 2.0513; font: 500 17px/1.3 Anuphan; color: #111827; } .bot .in { bottom: 0; } .top .in { top: 0; }
+.in * { position: absolute; } .in img { display: block; }
+.glass { background: rgba(250,251,253,.96); box-shadow: 0 6px 24px rgba(10,17,40,.2), 0 0 0 1px rgba(10,17,40,.06); }
+.sk { background: #DDE3EC; border-radius: 6px; } .hl { background: #FFE58A; border-radius: 14px; } .b7 { font-weight: 700; white-space: nowrap; }
+.tap { position: absolute; width: 150px; height: 150px; margin: -75px; border-radius: 50%; z-index: 9; } .tap i { position: absolute; inset: 0; border-radius: 50%; }
+.ico { border-radius: 23%; }
+</style><body><div id="v"></div>
+<script type="module">
+import * as C from '/engine/collage.js';
+const { scene, txt, vid, settle, pixels, flash, el, show, prog, mix, out, inOut, pop, clamp, rnd, CUES, addCue } = C;
+const band = (e, b) => { e.classList.add('band'); e.style.setProperty('--b', b); return e; };
+const INK = '#0A1128', PAPER = '#EDF1F8', BLUE = '#0A6CF1', YEL = '#FFD23F', DARKGRID = 'rgba(10,17,40,.16)', cue = (s, ...t) => t.forEach(t => addCue(t, s));
+const svg = (d, w = 24, c = 'currentColor', sw = 2) => `<svg style="position:static;display:block" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const SHARE = '<path d="M12 15V3M8 6.5 12 3l4 3.5M7 10H5.5v11h13V10H17"/>', PLUS = '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>';
+const PAGE = '<path d="M4 7h16M4 12h16M4 17h10"/>', TABS = '<rect x="3.5" y="8" width="12.5" height="12.5" rx="3"/><path d="M8 4.5h9a3.5 3.5 0 0 1 3.5 3.5v8.500"/>';
+const MORE = '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></g>', MOREV = '<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="19" r="2.1"/></g>';
+const at = (e, x, y, w, h, css = '') => { e.style.cssText = `left:${x}px;top:${y}px;${w ? `width:${w}px;` : ''}${h ? `height:${h}px;` : ''}${css}`; return e; };
+
+/** มือถือครึ่งจอ · side: bot = ครึ่งล่าง (y 376–844) · top = ครึ่งบน (0–468) */
+function phone(S, side) {
+  const P = el('ph0', S.cam), b = el('bez ' + side, P), i = el('in', el('scr', b)), pts = [];
+  for (let k = 0; k <= 30; k++) pts.push([k / 30 * 100, rnd(k + 3) * 2.2]);
+  P.style.clipPath = side === 'bot' ? `polygon(${pts.map(([x, y]) => `${x}% ${y}%`).join(',')},100% 100%,0 100%)` : `polygon(0 0,100% 0,${pts.reverse().map(([x, y]) => `${x}% ${100 - y}%`).join(',')})`;
+  return i;
+}
+/** นิ้วแตะ: x,y = พิกัดบนจอมือถือ 390×844 */
+function tap(S, side, x, y, t0) {
+  const K = 2.0513, px = 110 + x * K, py = side === 'bot' ? 606 + 960 - (844 - y) * K : 620 + y * K, e = el('tap', S.cam, '<i></i><i></i>'), [a, r] = e.children; e.style.left = px + 'px'; e.style.top = py + 'px'; cue('tap', t0);
+  a.style.cssText = 'background:rgba(10,17,40,.16);border:8px solid #fff;box-shadow:0 0 0 4px rgba(10,17,40,.55),0 12px 26px rgba(10,17,40,.4)'; r.style.cssText = `border:9px solid ${YEL}`;
+  S.on(t => { if (!show(e, t > t0 - .6 && t < t0 + .4)) return; const p = out(prog(t, t0 - .6, .4)), q = prog(t, t0, .4), dn = 1 - .28 * Math.sin(Math.PI * prog(t, t0 - .1, .25));
+    a.style.transform = `translate(${70 * (1 - p)}px,${190 * (1 - p)}px) scale(${.72 * dn})`; a.style.opacity = p * (1 - prog(t, t0 + .2, .2)); r.style.transform = `scale(${mix(.7, 1.9, out(q))})`; r.style.opacity = q > 0 ? 1 - q : 0; });
+}
+/** หัวข้อขั้นตอน */
+function step(S, n, small, big, { tag = 'iPhone', bigAt = S.a + .1, w = 700, c = '#fff', cN = YEL } = {}) {
+  const p = el('pill', S.cam, tag); p.style.background = tag === 'iPhone' ? '#fff' : INK; p.style.color = tag === 'iPhone' ? BLUE : '#fff';
+  if (n) { const d = el('dots', S.cam, '<i></i>'.repeat(4)); [...d.children].forEach((i, k) => i.className = k < n ? 'on' : ''); txt(S, 'n', n, 60, 262, { size: 290, c: cN, snd: 'hit' }); }
+  const x = n ? 230 : 60; txt(S, 's', small, x, 262, { size: 62, c, how: 'cut', snd: 0 }); txt(S, 'k', big, x, 350, { w, c, at: bigAt, how: 'up' });
+}
+const note = (S, s, t0, y = 632, o = {}) => { const e = band(txt(S, 's', s, 60, y, { size: 56, c: INK, at: t0, z: 10, rot: -1.5, snd: 'pop', ...o }), YEL); e.firstChild.style.borderRadius = '18px'; e.firstChild.style.padding = '.25em .5em .3em'; e.firstChild.style.boxShadow = '0 16px 34px rgba(10,17,40,.35)'; return e; };
+/** แถบล่างของ Safari แบบย่อ (iOS 27: ปุ่มเมนูหน้าอยู่ซ้ายในช่องที่อยู่ · iOS 26 เป็น ••• อยู่ขวา) */
+function bar(i, url = 'sabaii.app') {
+  const u = at(el('glass', i), 64, 780, 256, 46, 'border-radius:23px;'), a = at(el('b7', u, url), 0, 11, 256, 0, 'text-align:center;font-size:18px'); at(el('glass', i, `<div style="left:10px;top:10px">${svg('<path d="M15 5l-7 7 7 7"/>', 26)}</div>`), 10, 780, 46, 46, 'border-radius:50%;');
+  at(el('glass', i, `<div style="left:11px;top:11px">${svg(TABS, 24)}</div>`), 328, 780, 46, 46, 'border-radius:50%;'); const m = at(el('', u, `<div style="left:7px;top:7px">${svg(PAGE, 24, 'currentColor', 2.3)}</div>`), 6, 4, 38, 38, 'border-radius:50%;'); return { u, a, m };
+}
+const page = i => { const g = el('', i, '<img src="img/landing.jpg" width="390">'); at(g, 0, 0, 390, 844); return g; };
+
+// 1 · ไถหาลิงก์ในแชท
+addCue(0, 'm-night', 2.5);
+scene(0, 2.5, INK, S => {
+  vid(S, 'night', 78, { c: '#6E95FF', br: 2.6, zoom: [1.05, 1.2] });
+  const L = ['พรุ่งนี้ชุดพละปะ', 'ใส่', 'ใครมีชีทชีวะบ้าง', '5555555', 'รออยู่เหมือนกัน', 'ห้องสอบอยู่ไหน', 'ตึก 3', 'กินไรดี', 'แล้วแต่', 'อีกละ', 'ส่งงานยัง', 'งานไหน', 'สรุปนัดกี่โมง', 'บ่ายสอง', 'sabaii.app', 'โอเค', 'ขอนอนก่อน'];
+  const box = el('', S.cam); box.style.cssText = 'position:absolute;left:0;top:0;width:1080px;z-index:3';
+  const B = L.map((s, k) => { const link = s === 'sabaii.app', e = el('bub' + (link ? ' link' : k % 3 === 1 ? ' r' : ''), box, s); e.style.top = k * 150 + 'px'; if (k % 3 === 1) e.style.right = '130px'; else e.style.left = '70px'; return e; });
+  S.on(t => { const p = out(prog(t, -.25, 2.05)); box.style.transform = `translateY(${mix(700, -1200, p)}px)`; const q = pop(prog(t, 1.7, .35)); B[14].style.transformOrigin = '0 50%'; B[14].style.transform = `scale(${1 + .18 * q})`; B.forEach((e, k) => { if (k !== 14) e.style.opacity = 1 - .65 * prog(t, 1.6, .2); }); });
+  for (const x of [.1, .22, .34, .48, .64, .84, 1.1]) cue('tick', x); cue('msg', 1.7);
+  band(txt(S, 'k', 'ไถหาลิงก์', 60, 190, { w: 760, c: INK, how: 'cut', z: 6, snd: 0 }), '#fff');
+  band(txt(S, 'k', 'ในแชทอีกละ', 60, 410, { w: 720, at: .5, c: INK, z: 6, rot: -2 }), YEL);
+}, { grid: 0 });
+// 2 · ทำให้เป็นแอปเลย: ลิงก์กลายเป็นไอคอน
+pixels(2.5, [YEL, INK, BLUE]); addCue(2.5, 'm-lift', 29.5);
+scene(2.5, 4.5, YEL, S => {
+  txt(S, 's', 'ลิงก์เนี่ย', 64, 210, { size: 88, c: INK, how: 'up' });
+  txt(S, 'k', 'ทำเป็นแอปได้', 56, 320, { w: 880, c: INK, at: 2.65 });
+  const b = el('bub link', S.cam, 'sabaii.app'); b.style.cssText = 'left:510px;top:960px;z-index:5;font-size:120px';
+  const i = el('', S.cam, '<img class="ico" src="/icon-512.png" style="width:440px;display:block">'); i.style.cssText = 'position:absolute;left:290px;top:780px;z-index:6;filter:drop-shadow(0 34px 44px rgba(10,17,40,.35))';
+  S.on(t => { const p = inOut(prog(t, 3.05, .25)); show(b, t < 3.3); b.style.transform = `translate(-50%,-50%) scale(${1 - .8 * p}) rotate(${p * 8}deg)`; if (show(i, t >= 3.25)) i.style.transform = `scale(${pop(prog(t, 3.25, .5))})`; }); cue('whoosh', 3.02); cue('boom', 3.25);
+  band(txt(S, 'k', '4 ขั้น จบ', 250, 1300, { w: 520, at: 3.6, z: 6, rot: -2 }), INK);
+}, { grid: DARKGRID });
+// 3 · ขั้น 1 เปิดใน Safari
+flash(4.5);
+scene(4.5, 8, BLUE, S => {
+  step(S, 1, 'เปิด Safari แล้วเข้า', 'sabaii.app', { w: 660 });
+  const i = phone(S, 'bot'), g = page(i), w = at(el('', i), 0, 0, 390, 844, 'background:#fff'), { a, u } = bar(i, ''), T = 'sabaii.app';
+  S.on(t => { const n = clamp(Math.floor((t - 4.9) / .06), 0, T.length); a.innerHTML = T.slice(0, n) + (t < 5.65 && Math.floor(t * 4) % 2 ? '|' : '&nbsp;'); show(w, t < 5.8); u.style.boxShadow = t < 6.2 ? `0 0 0 4px ${YEL}` : ''; }); for (let k = 0; k < 10; k++) cue('key', 4.96 + k * .06); cue('pop', 5.8);
+  note(S, 'กดลิงก์จากแชทหรือ IG อยู่?', 6.25, 660); note(S, 'เลือก “เปิดใน Safari” ก่อนนะ', 6.6, 772, { rot: -1.5 });
+}, { push: 0 });
+// 4 · ขั้น 2 จุดสามจุด → แชร์
+flash(8);
+scene(8, 12, BLUE, S => {
+  step(S, 2, `แตะ <span style="display:inline-block;vertical-align:-12px">${svg(PAGE, 62, YEL, 2.8)}</span> ข้างชื่อเว็บ`, 'แล้วแตะ แชร์', { w: 680 });
+  const i = phone(S, 'bot'); page(i); at(el('', i), 0, 0, 390, 844, 'background:rgba(237,241,248,.72)'); const { m } = bar(i);
+  const M = at(el('glass', i), 64, 540, 244, 226, 'border-radius:28px;transform-origin:10% 100%;'); const h = at(el('hl', M), 8, 10, 228, 50); at(el('', M, svg(SHARE, 26)), 20, 21); at(el('b7', M, 'แชร์'), 60, 22, 0, 0, 'font-size:20px');
+  [1, 2, 3].forEach(k => { at(el('sk', M), 20, 20 + k * 52, 26, 26); at(el('sk', M), 60, 26 + k * 52, [0, 120, 90, 140][k], 14); });
+  S.on(t => { m.style.boxShadow = t < 9.2 ? `0 0 0 4px ${YEL}` : ''; if (show(M, t >= 9.1)) M.style.transform = `scale(${pop(prog(t, 9.1, .35))})`; h.style.opacity = prog(t, 9.4, .15); }); cue('pop', 9.1);
+  tap(S, 'bot', 89, 803, 9); tap(S, 'bot', 250, 575, 11.5);
+  note(S, `ไม่เหมือน? หา <span style="display:inline-block;vertical-align:-10px;margin:0 4px">${svg(MORE, 56, INK, 2)}</span> หรือ <span style="display:inline-block;vertical-align:-10px;margin:0 4px">${svg(SHARE, 56, INK, 2.4)}</span> ล่างจอ`, 9.8, 660, { size: 54 });
+}, { push: 0 });
+// 5 · ขั้น 3 เพิ่มไปยังหน้าจอโฮม
+flash(12);
+scene(12, 15, BLUE, S => {
+  step(S, 3, 'เลื่อนลงมาหน่อย แตะ', 'เพิ่มไปยังหน้าจอโฮม', { w: 700 });
+  const i = phone(S, 'bot'); page(i); at(el('', i), 0, 0, 390, 844, 'background:rgba(10,17,40,.35)');
+  const sh = at(el('', i), 0, 392, 390, 452, 'background:#F2F4F8;border-radius:30px 30px 0 0;overflow:hidden'), ls = at(el('', sh), 0, 0, 390, 900);
+  at(el('sk', sh), 168, 9, 54, 5, 'z-index:3'); [0, 1, 2, 3].forEach(k => { at(el('', ls), 20 + k * 92, 34, 64, 64, 'background:#DDE3EC;border-radius:18px'); at(el('sk', ls), 28 + k * 92, 106, 48, 10); });
+  const card = at(el('', ls), 16, 146, 358, 420, 'background:#fff;border-radius:24px'); let h;
+  for (let k = 0; k < 7; k++) { const y = k * 60; if (k === 4) { h = at(el('hl', card), 6, y + 4, 346, 52); at(el('', card, svg(PLUS, 28)), 18, y + 16); at(el('b7', card, 'เพิ่มไปยังหน้าจอโฮม'), 58, y + 17, 0, 0, 'font-size:20px'); } else { at(el('sk', card), 18, y + 17, 26, 26); at(el('sk', card), 58, y + 23, [130, 170, 110, 150, 0, 120, 160][k], 14); } if (k) at(el('', card), 58, y, 300, 1, 'background:#E8ECF3'); }
+  S.on(t => { const p = 1 - out(prog(t, 12.05, .4)); sh.style.transform = `translateY(${460 * p}px)`; ls.style.transform = `translateY(${-190 * inOut(prog(t, 12.9, .6))}px)`; h.style.opacity = prog(t, 13.5, .15); }); cue('whoosh', 12.05, 12.95); cue('ding1', 13.5);
+  tap(S, 'bot', 300, 392 + 146 + 240 + 30 - 190, 14.5);
+}, { push: 0 });
+// 6 · ขั้น 4 แตะ เพิ่ม
+flash(15);
+scene(15, 17.5, BLUE, S => {
+  step(S, 4, 'มุมขวาบน แตะ', 'เพิ่ม', { w: 330 });
+  const i = phone(S, 'top'); at(el('', i), 0, 0, 390, 844, 'background:#F2F4F8'); at(el('b7', i, 'เพิ่มไปยังหน้าจอโฮม'), 0, 36, 390, 0, 'text-align:center;font-size:17px');
+  at(el('', i, svg('<path d="M6 6l12 12M18 6 6 18"/>', 24)), 24, 34); const add = at(el('b7', i, 'เพิ่ม'), 304, 25, 66, 40, `background:${BLUE};color:#fff;border-radius:20px;text-align:center;line-height:38px;font-size:18px`);
+  const c = at(el('', i), 20, 92, 350, 104, 'background:#fff;border-radius:22px'); at(el('', c, '<img class="ico" src="/icon-192.png" width="68">'), 18, 18, 68, 68); at(el('b7', c, 'SABAii'), 104, 20, 0, 0, 'font-size:21px'); at(el('', c, 'sabaii.app'), 104, 54, 0, 0, 'font-size:17px;color:#6B7280');
+  const g = at(el('', i), 20, 214, 350, 62, 'background:#fff;border-radius:22px'); at(el('b7', g, 'เปิดเป็นแอปหน้าเว็บ'), 18, 19, 0, 0, 'font-size:18px'); at(el('', g, '<div style="right:3px;top:3px;width:25px;height:25px;border-radius:50%;background:#fff"></div>'), 280, 15, 52, 31, 'background:#22B45B;border-radius:16px');
+  S.on(t => { add.style.boxShadow = `0 0 0 4px ${YEL}`; g.style.boxShadow = t > 15.6 && t < 16.6 ? `0 0 0 4px ${YEL}` : ''; }); note(S, 'ปุ่มนี้ต้องเปิดอยู่นะ', 15.6, 1230);
+  tap(S, 'top', 337, 45, 17.05);
+}, { push: 0 });
+// 7 · ไอคอนลงหน้าจอ แล้วเปิดเต็มจอ
+pixels(17.5, [YEL, '#fff', BLUE]);
+scene(17.5, 21.5, PAPER, S => {
+  const x = { c: INK }; txt(S, 'k', 'ได้แอปแล้ว', 60, 190, { ...x, w: 780, end: 19.4, snd: 'win' }); txt(S, 's', 'อยู่หน้าจอโฮม ข้างแอปอื่นเลย', 64, 450, { ...x, size: 60, at: 17.8, end: 19.4, how: 'cut' });
+  txt(S, 'k', 'แตะปุ๊บ เข้าเลย', 60, 190, { c: BLUE, w: 860, at: 19.4 }); txt(S, 's', 'เต็มจอ ไม่ต้องหาลิงก์อีก', 64, 450, { ...x, size: 60, at: 19.6, how: 'cut' });
+  const i = phone(S, 'top'); at(el('', i), 0, 0, 390, 844, 'background:linear-gradient(160deg,#BCD3FF,#E9DDFF 55%,#FFE9C7)');
+  let me; for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) { const X = 26 + k * 90, Y = 46 + r * 104; if (r === 1 && k === 2) { me = at(el('', i, '<img class="ico" src="/icon-192.png" width="66"><div class="b7" style="left:-12px;top:72px;width:90px;text-align:center;font-size:14px">SABAii</div>'), X, Y, 66, 66, 'z-index:2'); } else { at(el('', i), X, Y, 66, 66, 'background:rgba(255,255,255,.62);border-radius:16px'); at(el('', i), X + 12, Y + 76, 42, 8, 'background:rgba(255,255,255,.62);border-radius:4px'); } }
+  const app = at(el('', i, '<img src="img/home.jpg" width="390">'), 0, 0, 390, 844, 'z-index:3;overflow:hidden;transform-origin:239px 183px');
+  S.on(t => { me.style.transform = `translateY(${-260 * (1 - out(prog(t, 17.7, .35)))}px) scale(${1 + .25 * Math.sin(Math.PI * prog(t, 18.05, .3))})`; const p = out(prog(t, 19.4, .4)); if (show(app, t >= 19.4)) { app.style.transform = `scale(${mix(.17, 1, p)})`; app.style.borderRadius = 60 * (1 - p) + 'px'; app.style.opacity = prog(t, 19.4, .1); } }); cue('slam', 18.05); cue('whoosh', 19.4);
+  tap(S, 'top', 239, 183, 19.3); note(S, 'ครั้งแรกเข้าสู่ระบบอีกทีนะ', 20.3, 1400);
+}, { grid: DARKGRID, push: 0 });
+// 8 · Android
+flash(21.5);
+scene(21.5, 25.5, YEL, S => {
+  step(S, 0, 'ใช้ Chrome แตะ ⋮ มุมขวาบน', 'ติดตั้งและสร้างทางลัด', { tag: 'Android', w: 860, c: INK });
+  const i = phone(S, 'top'); const g = page(i); g.style.top = '76px'; at(el('', i), 0, 0, 390, 76, 'background:#fff;border-bottom:1px solid #E3E8F0'); at(el('b7', i, 'sabaii.app'), 24, 24, 296, 42, 'background:#EEF1F6;border-radius:21px;line-height:40px;padding-left:18px;font-size:18px'); const m = at(el('', i, `<div style="left:7px;top:7px">${svg(MOREV, 28)}</div>`), 334, 24, 42, 42, 'border-radius:50%');
+  const M = at(el('glass', i), 100, 70, 276, 268, 'border-radius:18px;transform-origin:92% 0;'); [0, 1, 3, 4].forEach(k => { at(el('sk', M), 18, 16 + k * 51, 24, 24); at(el('sk', M), 56, 21 + k * 51, [120, 150, 0, 100, 130][k], 14); }); const h = at(el('hl', M), 6, 104, 264, 49); at(el('', M, svg(PLUS, 26)), 17, 115); at(el('b7', M, 'ติดตั้งและสร้างทางลัด'), 56, 116, 0, 0, 'font-size:19px');
+  const D = at(el('', i), 0, 0, 390, 844, 'background:rgba(10,17,40,.45);z-index:4'), d = at(el('', D), 26, 150, 338, 196, 'background:#fff;border-radius:28px'); at(el('', d, '<img class="ico" src="/icon-192.png" width="60">'), 24, 26, 60, 60); at(el('b7', d, 'SABAii'), 102, 28, 0, 0, 'font-size:22px'); at(el('', d, 'sabaii.app'), 102, 60, 0, 0, 'font-size:16px;color:#6B7280'); const ok = at(el('b7', d, 'ติดตั้ง'), 208, 126, 106, 46, `background:${BLUE};color:#fff;border-radius:23px;text-align:center;line-height:44px;font-size:19px`);
+  S.on(t => { m.style.boxShadow = t < 22.4 ? `0 0 0 4px ${YEL}, 0 0 0 7px ${INK}` : ''; if (show(M, t >= 22.4 && t < 24.05)) M.style.transform = `scale(${pop(prog(t, 22.4, .3))})`; h.style.opacity = prog(t, 22.75, .15); if (show(D, t >= 24)) d.style.transform = `scale(${mix(.8, 1, pop(prog(t, 24, .3)))})`; }); cue('pop', 22.4, 24); cue('win', 25.05);
+  tap(S, 'top', 355, 45, 22.3); tap(S, 'top', 340, 200, 23.9); note(S, 'บางเครื่องเขียนว่า “เพิ่มลงในหน้าจอหลัก”', 22.9, 1420, { size: 47 }); tap(S, 'top', 287, 299, 25);
+}, { grid: DARKGRID, push: 0 });
+// 9 · หักกลับไปที่ลิงก์ในแชท
+pixels(25.5, [YEL, INK, BLUE]);
+scene(25.5, 27.75, BLUE, S => {
+  vid(S, 'day', 66, { br: 1, zoom: [1.12, 1.02] });
+  band(txt(S, 's', 'ส่วนลิงก์ในแชทอะ', 60, 210, { size: 84, how: 'cut', z: 6, snd: 0 }), INK);
+  band(txt(S, 'k', 'เอาไว้ส่งต่อ', 60, 350, { w: 800, c: INK, at: 26.15, z: 6, rot: -2 }), YEL);
+  band(txt(S, 'k', 'ให้เพื่อน', 60, 590, { w: 560, c: INK, at: 26.5, z: 6, rot: 1 }), '#fff');
+  const b = el('bub link', S.cam, 'sabaii.app'); b.style.cssText = 'left:180px;top:1330px;z-index:7;font-size:110px'; S.on(t => { if (show(b, t >= 26.75)) { const p = out(prog(t, 27.35, .4)); b.style.transform = `translate(${900 * p ** 2}px,${-500 * p ** 2}px) scale(${pop(prog(t, 26.75, .35))}) rotate(-3deg)`; } }); cue('msg', 26.75); cue('send', 27.35);
+}, { grid: 0 });
+// 10 · ปิด
+flash(27.75);
+scene(27.75, 29.5, '#fff', S => {
+  const i = el('', S.cam, '<img class="ico" src="/icon-512.png" style="width:300px;display:block">'); i.style.cssText = 'position:absolute;left:360px;top:520px;filter:drop-shadow(0 26px 36px rgba(10,17,40,.25))'; S.on(t => i.style.transform = `scale(${pop(prog(t, 27.75, .4))})`); cue('ding3', 27.8);
+  txt(S, 'k', 'sabaii.app', 140, 880, { w: 740, c: INK, at: 27.85, how: 'up', snd: 0 }); txt(S, 's', 'เซฟไว้ เผื่อเพื่อนถาม', 245, 1120, { size: 62, c: BLUE, at: 28.1, how: 'up', snd: 'pop' });
+}, { grid: DARKGRID });
+
+window.CUES = CUES; window.ready = C.ready(); window.seek = async t => { C.seek(t); await settle(); };
+</script>
