@@ -57,7 +57,7 @@ class WidgetShots {
         val c = paparazzi.context
         val host = FrameLayout(c)
         val s = c.screen()
-        s.addView(c.sized(TasksWidget.build(c, feed(), null, false, true).apply(c, host), 352, 196))
+        s.addView(c.sized(TasksWidget.build(c, feed(), null, false, true, false).apply(c, host), 352, 196))
         val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, c.dp(16), 0, 0) }
         row.addView(c.sized(QuickAddWidget.build(c).apply(c, host), 170, 170))
         val icons = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(14), c.dp(6), 0, 0) }
@@ -78,11 +78,11 @@ class WidgetShots {
         val host = FrameLayout(c)
         val s = c.screen()
         s.addView(c.label("แตะวงกลม = ส่งแล้ว (ขึ้นบัญชีทันที)"))
-        s.addView(c.sized(TasksWidget.build(c, feed(), "b", false, true).apply(c, host), 352, 196))
+        s.addView(c.sized(TasksWidget.build(c, feed(), "b", false, true, false).apply(c, host), 352, 196))
         s.addView(c.label("ไม่มีงานค้าง"))
-        s.addView(c.sized(TasksWidget.build(c, JSONObject("{\"open\":0,\"tasks\":[]}"), null, false, true).apply(c, host), 352, 130))
+        s.addView(c.sized(TasksWidget.build(c, JSONObject("{\"open\":0,\"tasks\":[]}"), null, false, true, false).apply(c, host), 352, 130))
         s.addView(c.label("ครั้งแรก: ยังไม่เชื่อมบัญชี"))
-        s.addView(c.sized(TasksWidget.build(c, null, null, false, false).apply(c, host), 352, 130))
+        s.addView(c.sized(TasksWidget.build(c, null, null, false, false, false).apply(c, host), 352, 130))
         paparazzi.snapshot(s, "2-states")
     }
 
@@ -96,9 +96,30 @@ class WidgetShots {
         val d3 = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 3) }
         val d1 = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 1) }
         s.addView(c.label("งานเดียว ไม่มีวิชา"))
-        s.addView(c.sized(TasksWidget.build(c, JSONObject("""{"open":1,"tasks":[{"id":"n","title":"นาฏศิลป์","subject":null,"color":null,"due_date":"${f.format(d3.time)}","due_time":null}]}"""), null, false, true).apply(c, host), 352, 196))
+        s.addView(c.sized(TasksWidget.build(c, JSONObject("""{"open":1,"tasks":[{"id":"n","title":"นาฏศิลป์","subject":null,"color":null,"due_date":"${f.format(d3.time)}","due_time":null}]}"""), null, false, true, false).apply(c, host), 352, 196))
         s.addView(c.label("สองงาน"))
-        s.addView(c.sized(TasksWidget.build(c, JSONObject("""{"open":2,"tasks":[{"id":"a","title":"ใบงานคณิต บทที่ 3","subject":"คณิตศาสตร์","color":"#1769D2","due_date":"${f.format(d1.time)}","due_time":null},{"id":"n","title":"นาฏศิลป์","subject":null,"color":null,"due_date":"${f.format(d3.time)}","due_time":null}]}"""), null, false, true).apply(c, host), 352, 196))
+        s.addView(c.sized(TasksWidget.build(c, JSONObject("""{"open":2,"tasks":[{"id":"a","title":"ใบงานคณิต บทที่ 3","subject":"คณิตศาสตร์","color":"#1769D2","due_date":"${f.format(d1.time)}","due_time":null},{"id":"n","title":"นาฏศิลป์","subject":null,"color":null,"due_date":"${f.format(d3.time)}","due_time":null}]}"""), null, false, true, false).apply(c, host), 352, 196))
         paparazzi.snapshot(s, "3-few")
+    }
+
+    /** 0.99.104 ชื่องานยาว เลยกำหนด และวิดเจ็ตที่ย่อแคบ: ข้อความต้องไม่ชนวันส่ง */
+    @Test
+    fun tight() {
+        val c = paparazzi.context
+        val host = FrameLayout(c)
+        val s = c.screen()
+        val f = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        fun day(n: Int) = f.format(Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, n) }.time)
+        val long = JSONObject("""{"open":9,"tasks":[
+          {"id":"a","title":"รายงานประวัติศาสตร์ท้องถิ่น พร้อมรูปถ่ายและบรรณานุกรม","subject":"ประวัติศาสตร์และหน้าที่พลเมือง","color":"#F4A340","due_date":"${day(-1)}","due_time":"16:00"},
+          {"id":"b","title":"สอบย่อยบทที่ 4","subject":"คณิตศาสตร์","color":"#1769D2","due_date":"${day(12)}","due_time":"09:20"},
+          {"id":"c","title":"อ่านหนังสือนอกเวลา","subject":null,"color":null,"due_date":null,"due_time":null}]}""")
+        s.addView(c.label("ชื่อยาว · เลยกำหนด · ไม่มีวันส่ง"))
+        s.addView(c.sized(TasksWidget.build(c, long, null, false, true, false).apply(c, host), 352, 196))
+        s.addView(c.label("ย่อแคบ"))
+        s.addView(c.sized(TasksWidget.build(c, long, null, false, true, true).apply(c, host), 180, 196))
+        s.addView(c.label("จดงาน ขนาดเล็กสุด"))
+        s.addView(c.sized(QuickAddWidget.build(c).apply(c, host), 110, 110))
+        paparazzi.snapshot(s, "4-tight")
     }
 }

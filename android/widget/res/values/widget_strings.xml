@@ -7,7 +7,7 @@
     <string name="widget_tick">ติ๊กว่าส่งแล้ว</string>
     <string name="widget_refresh">โหลดงานใหม่</string>
     <string name="widget_add">จดงาน</string>
-    <string name="widget_add_big">+  จดงาน</string>
+    <string name="widget_add_hint">การบ้านอะไร</string>
     <string name="widget_camera">ถ่ายรูปกระดาน</string>
     <string name="widget_voice">พูดเพิ่มงาน</string>
 </resources>

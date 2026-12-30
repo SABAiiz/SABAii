@@ -36,27 +36,32 @@ export async function fixQuickTasks() {
 
 // 0.60.1 กล่องเชื่อม (เจ้าของ: "ปรับให้มันดีหน่อย ไม่สวย") = ตัวอย่างวิดเจ็ตด้วยงานจริงของผู้ใช้ + 3 ข้อสั้น ๆ + ปุ่มเดียว
 const ICO = {
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
 };
+/** หัววิดเจ็ต: ข้อความเดียวกับ TasksWidget.headline() */
+function headline(list, now) {
+  const n = f => list.filter(t => t.due_date && f(daysBetween(now, t.due_date))).length;
+  const day = n(d => d === 0), next = n(d => d === 1), late = n(d => d < 0);
+  return day ? tr`วันนี้ ${day} งาน` : next ? tr`พรุ่งนี้ ${next} งาน` : late ? tr`เลยกำหนด ${late} งาน` : list.length ? tr`ค้าง ${list.length} งาน` : tr`ใกล้ส่ง`;
+}
 /** วิดเจ็ตจำลองบนพื้นหน้าจอโฮม — หน้าตาเดียวกับ android/widget/res/layout/widget_tasks.xml */
 function preview() {
-  const now = today();
-  const list = ranked().slice(0, 3);
-  const urgent = ranked().filter(t => t.due_date && daysBetween(now, t.due_date) <= 1).length;
+  const now = today(), all = ranked();
   const row = t => {
     const n = t.due_date ? daysBetween(now, t.due_date) : null;
     const due = n == null ? '' : n < 0 ? tr`เลยกำหนด` : relDay(t.due_date, now).replace(/ \d.*$/, '').replace(/^(อา|จ|อ|พ|พฤ|ศ|ส)\.$/, d => 'วัน' + { 'อา.': 'อาทิตย์', 'จ.': 'จันทร์', 'อ.': 'อังคาร', 'พ.': 'พุธ', 'พฤ.': 'พฤหัส', 'ศ.': 'ศุกร์', 'ส.': 'เสาร์' }[d]);
     const s = subj(t.subject_id);
-    const tone = n == null ? '' : n <= 0 ? '.now' : n === 1 ? '.hot' : '';
     return h('div.wl-row', h('i.wl-ck', { style: { '--c': s.color } }),
-      h('div.wl-tx', h('b', t.title), h('small', h('i.wl-dot', { style: { '--c': s.color } }), subjText(s.name))), due ? h('span.wl-due' + tone, due) : '');
+      h('div.wl-tx', h('b', t.title), t.subject_id ? h('small', subjText(s.name)) : ''),
+      due ? h('div.wl-due' + (n <= 1 ? '.hot' : ''), h('b', due), t.due_time ? h('small', t.due_time) : '') : '');
   };
   return h('div.wl-stage', { 'aria-hidden': 'true' },
     h('div.wl-widget',
-      h('div.wl-top', h('img.wl-logo', { src: 'icon-192.png', alt: '' }), h('b', tr`ใกล้ส่ง`), urgent ? h('span.wl-chip', tr`ด่วน ${urgent} งาน`) : '', h('span.wl-plus', '+')),
-      list.length ? list.map(row) : h('p.wl-empty', tr`ไม่มีงานค้าง เก่งมาก`)));
+      h('div.wl-top', h('img.wl-logo', { src: 'icon-192.png', alt: '' }), h('b', headline(all, now)), h('span.wl-plus', { html: ICO.plus })),
+      all.length ? all.slice(0, 3).map(row) : h('p.wl-empty', tr`ไม่มีงานค้าง เก่งมาก`)));
 }
 
 const point = (icon, text) => h('li', h('span.wl-ic', { html: ICO[icon] }), h('span', text));

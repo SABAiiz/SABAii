@@ -26,14 +26,19 @@ public class TasksWidget extends AppWidgetProvider {
     private static final int[] TITLE = {R.id.w_title1, R.id.w_title2, R.id.w_title3};
     private static final int[] SUB = {R.id.w_sub1, R.id.w_sub2, R.id.w_sub3};
     private static final int[] DUE = {R.id.w_due1, R.id.w_due2, R.id.w_due3};
-    private static final int[] DOT = {R.id.w_dot1, R.id.w_dot2, R.id.w_dot3};
-    private static final int[] SUBROW = {R.id.w_subrow1, R.id.w_subrow2, R.id.w_subrow3};
-    private static final int BLUE = 0xFF0062FF;
+    private static final int[] TIME = {R.id.w_time1, R.id.w_time2, R.id.w_time3};
+    private static final int NARROW = 250; // dp
+    private static final int BLUE = 0xFF0062FF, INK = 0xFF0B1B4D, SOFT = 0xFF5E6B85, RED = 0xFFC2362D;
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
         render(c, WidgetApi.cachedFeed(c), null, false);
         fetchAsync(c, null);
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle options) {
+        render(c, WidgetApi.cachedFeed(c), null, false); // เปลี่ยนขนาด → จัดหัวใหม่
     }
 
     @Override
@@ -85,12 +90,38 @@ public class TasksWidget extends AppWidgetProvider {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, TasksWidget.class));
         if (ids.length == 0) return;
-        m.updateAppWidget(ids, build(c, feed, doneId, busy, WidgetApi.linked(c)));
+        boolean linked = WidgetApi.linked(c);
+        for (int id : ids) {
+            int w = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+            m.updateAppWidget(id, build(c, feed, doneId, busy, linked, w > 0 && w < NARROW));
+        }
+    }
+
+    /** หัววิดเจ็ต = ประโยคที่ตอบว่าต้องทำอะไรก่อน (แทน "ใกล้ส่ง" + ป้ายแดง) · ใช้ได้ทั้งงานและสอบ จึงไม่มีคำว่า "ส่ง" */
+    static String headline(JSONArray tasks, int open, String doneId) {
+        int late = 0, today = 0, tomorrow = 0;
+        for (int i = 0; i < tasks.length(); i++) {
+            JSONObject t = tasks.optJSONObject(i);
+            Integer d = t == null || Due.str(t, "id").equals(doneId) ? null : Due.days(t);
+            if (d == null) continue;
+            if (d < 0) late++; else if (d == 0) today++; else if (d == 1) tomorrow++;
+        }
+        if (doneId != null) open--;
+        return today > 0 ? "วันนี้ " + today + " งาน" : tomorrow > 0 ? "พรุ่งนี้ " + tomorrow + " งาน"
+            : late > 0 ? "เลยกำหนด " + late + " งาน" : open > 0 ? "ค้าง " + open + " งาน" : "ใกล้ส่ง";
+    }
+
+    private static void text(RemoteViews v, int id, String s) {
+        v.setViewVisibility(id, s.isEmpty() ? View.GONE : View.VISIBLE);
+        v.setTextViewText(id, s);
     }
 
     /** หน้าตาวิดเจ็ต (แยกออกมาให้เทสต์วาดภาพได้โดยไม่ต้องมีหน้าจอโฮมจริง) */
-    static RemoteViews build(Context c, JSONObject feed, String doneId, boolean busy, boolean linked) {
+    static RemoteViews build(Context c, JSONObject feed, String doneId, boolean busy, boolean linked, boolean narrow) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_tasks);
+        // ย่อแคบ: เอาโลโก้กับปุ่มโหลดออก ให้หัวอ่านได้ครบ (งานยังโหลดเองทุก 30 นาทีและทุกครั้งที่เปิดแอป)
+        v.setViewVisibility(R.id.w_logo, narrow ? View.GONE : View.VISIBLE);
+        v.setViewPadding(R.id.w_head, narrow ? Math.round(12 * c.getResources().getDisplayMetrics().density) : 0, 0, 0, 0);
 
         v.setOnClickPendingIntent(R.id.w_add, Links.openPending(c, 100, "#/add/text"));
         v.setOnClickPendingIntent(R.id.w_head, Links.openPending(c, 101, "#/tasks"));
@@ -99,29 +130,20 @@ public class TasksWidget extends AppWidgetProvider {
 
         if (!linked) {
             for (int r : ROW) v.setViewVisibility(r, View.GONE);
-            v.setViewVisibility(R.id.w_chip, View.GONE);
+            v.setTextViewText(R.id.w_head_text, "ใกล้ส่ง");
+            v.setViewVisibility(R.id.w_refresh, View.GONE); // ยังไม่เชื่อม = ไม่มีอะไรให้โหลด
             v.setViewVisibility(R.id.w_empty, View.VISIBLE);
-            v.setViewVisibility(R.id.w_empty_art, View.VISIBLE);
             v.setTextViewText(R.id.w_empty_title, "เห็นงานที่ใกล้ส่งตรงนี้");
             v.setTextViewText(R.id.w_empty_sub, "แตะเพื่อเชื่อมบัญชี SABAii");
+            v.setTextColor(R.id.w_empty_sub, BLUE);
             v.setOnClickPendingIntent(R.id.w_empty, Links.linkPending(c));
             return v;
         }
 
         JSONArray tasks = feed == null ? new JSONArray() : feed.optJSONArray("tasks");
         if (tasks == null) tasks = new JSONArray();
-        int tomorrow = 0, open = feed == null ? 0 : feed.optInt("open", 0);
-        for (int i = 0; i < tasks.length(); i++) {
-            JSONObject t = tasks.optJSONObject(i);
-            Integer d = t == null ? null : Due.days(t);
-            if (d != null && d <= 1) tomorrow++;
-        }
-        if (doneId != null) open = Math.max(0, open - 1);
-        v.setViewVisibility(R.id.w_chip, open > 0 ? View.VISIBLE : View.GONE);
-        v.setTextViewText(R.id.w_chip, tomorrow > 0 ? "ด่วน " + tomorrow + " งาน" : "ค้าง " + open + " งาน");
-        // 0.60.4 แดงเฉพาะงานด่วน (ถึงพรุ่งนี้) · ไม่ด่วน = ฟ้าเรียบ ๆ ไม่ให้ตกใจ
-        v.setTextColor(R.id.w_chip, Color.parseColor(tomorrow > 0 ? "#C2362D" : "#2B4A9A"));
-        v.setInt(R.id.w_chip, "setBackgroundResource", tomorrow > 0 ? R.drawable.widget_chip : R.drawable.widget_pill);
+        v.setViewVisibility(R.id.w_refresh, narrow ? View.GONE : View.VISIBLE);
+        v.setTextViewText(R.id.w_head_text, headline(tasks, feed == null ? 0 : feed.optInt("open", 0), doneId));
 
         int shown = 0;
         for (int i = 0; i < tasks.length() && shown < ROW.length; i++) {
@@ -134,25 +156,16 @@ public class TasksWidget extends AppWidgetProvider {
             android.text.SpannableString title = new android.text.SpannableString(Due.str(t, "title"));
             if (done) title.setSpan(new android.text.style.StrikethroughSpan(), 0, title.length(), 0);
             v.setTextViewText(TITLE[k], title);
-            String subj = Due.str(t, "subject");
-            String time = Due.str(t, "due_time");
-            // 0.60.4 ไม่มีวิชา/เวลา = ไม่ต้องมีบรรทัดรอง (เดิมเขียน "ไม่มีวิชา" ดูรก)
-            String sub = done ? "ส่งแล้ว" : subj.isEmpty() ? (time.isEmpty() ? "" : "ส่ง " + time) : subj + (time.isEmpty() ? "" : " · " + time);
-            v.setViewVisibility(SUBROW[k], sub.isEmpty() ? View.GONE : View.VISIBLE);
-            v.setViewVisibility(DOT[k], subj.isEmpty() && !done ? View.GONE : View.VISIBLE);
-            v.setTextViewText(SUB[k], sub);
+            // วิชาอยู่ใต้ชื่องาน · เวลาอยู่ใต้วันส่ง · ไม่มี = ไม่ต้องมีบรรทัดนั้น
+            text(v, SUB[k], done ? "ส่งแล้ว" : Due.str(t, "subject"));
             String due = done ? "" : Due.label(t);
-            Integer days = Due.days(t);
-            boolean now = days != null && days <= 0, hot = Due.urgent(t);
-            v.setViewVisibility(DUE[k], due.isEmpty() ? View.GONE : View.VISIBLE);
-            v.setTextViewText(DUE[k], due);
-            v.setTextColor(DUE[k], now ? Color.WHITE : Color.parseColor(hot ? "#C21F35" : "#2B4A9A"));
-            v.setInt(DUE[k], "setBackgroundResource", now ? R.drawable.widget_pill_now : hot ? R.drawable.widget_pill_hot : R.drawable.widget_pill);
-            // สีวิชาเดียวกับในแอป: วงกลมติ๊ก + จุดหน้าชื่อวิชา
+            text(v, DUE[k], due);
+            text(v, TIME[k], due.isEmpty() ? "" : Due.str(t, "due_time"));
+            v.setTextColor(DUE[k], Due.urgent(t) ? RED : INK); // แดง = ถึงพรุ่งนี้ (กติกาเดียวกับในแอป)
+            // สีวิชาเดียวกับในแอป อยู่ที่วงกลมติ๊กที่เดียว
             int color = subjectColor(t);
-            v.setInt(DOT[k], "setColorFilter", subj.isEmpty() ? 0xFFB7C0D3 : color);
             v.setInt(CHECK[k], "setColorFilter", done ? 0 : color); // ตั้งทุกครั้ง: หน้าจอโฮมอาจใช้ view เดิมซ้ำ
-            v.setTextColor(TITLE[k], Color.parseColor(done ? "#7A859E" : "#0B1B4D"));
+            v.setTextColor(TITLE[k], done ? SOFT : INK);
             v.setImageViewResource(CHECK[k], done ? R.drawable.widget_check_done : R.drawable.widget_check);
             v.setContentDescription(CHECK[k], "ติ๊กว่าส่งแล้ว: " + Due.str(t, "title"));
             if (!done) v.setOnClickPendingIntent(CHECK[k], Links.broadcast(c, TasksWidget.class, ACTION_DONE, 200 + k, id));
@@ -164,21 +177,22 @@ public class TasksWidget extends AppWidgetProvider {
             v.setViewVisibility(ROW[k], shown == 0 ? View.GONE : slot ? View.VISIBLE : View.INVISIBLE);
             if (!slot) continue;
             v.setImageViewResource(CHECK[k], R.drawable.widget_ic_plus);
-            v.setInt(CHECK[k], "setColorFilter", BLUE);
+            v.setInt(CHECK[k], "setColorFilter", SOFT);
             v.setContentDescription(CHECK[k], "จดงานใหม่");
             v.setTextViewText(TITLE[k], "จดงานใหม่");
-            v.setTextColor(TITLE[k], BLUE);
-            v.setViewVisibility(SUBROW[k], View.GONE);
-            v.setViewVisibility(DUE[k], View.GONE);
+            v.setTextColor(TITLE[k], SOFT);
+            text(v, SUB[k], "");
+            text(v, DUE[k], "");
+            text(v, TIME[k], "");
             PendingIntent add = Links.openPending(c, 310 + k, "#/add/text");
             v.setOnClickPendingIntent(CHECK[k], add);
             v.setOnClickPendingIntent(ROW[k], add);
         }
         boolean empty = shown == 0;
         v.setViewVisibility(R.id.w_empty, empty ? View.VISIBLE : View.GONE);
-        v.setViewVisibility(R.id.w_empty_art, View.GONE);
         v.setTextViewText(R.id.w_empty_title, feed == null ? "กำลังโหลดงาน…" : "ไม่มีงานค้าง เก่งมาก");
         v.setTextViewText(R.id.w_empty_sub, feed == null ? "" : "แตะ + เพื่อจดงานใหม่");
+        v.setTextColor(R.id.w_empty_sub, SOFT);
         v.setOnClickPendingIntent(R.id.w_empty, Links.openPending(c, 103, "#/home"));
         return v;
     }

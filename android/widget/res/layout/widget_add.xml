@@ -1,35 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SABAii วิดเจ็ต "จดงาน" (QuickAddWidget.java) -->
+<!-- SABAii วิดเจ็ต "จดงาน" (QuickAddWidget.java)
+     0.99.104 กล่องชุดเดียวกับหน้าหลักของแอป วางบนพื้นหลังเครื่องตรง ๆ ไม่มีการ์ดขาวครอบ: พิมพ์ = มิ้นต์ · ถ่ายรูป = กระดาน · พูด = น้ำเงิน -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
-    android:orientation="vertical"
-    android:padding="10dp">
+    android:orientation="vertical">
 
     <LinearLayout
         android:id="@+id/q_text"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="@drawable/widget_btn_primary"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:contentDescription="@string/widget_add">
+        android:layout_weight="17"
+        android:background="@drawable/widget_tile_type"
+        android:contentDescription="@string/widget_add"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:background="@drawable/widget_field"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
+
+            <ImageView
+                android:layout_width="2dp"
+                android:layout_height="18dp"
+                android:src="@drawable/widget_caret"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:fontFamily="@font/anuphan"
+                android:text="@string/widget_add_hint"
+                android:textColor="#5E6B85"
+                android:textSize="14sp" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="2dp"
+            android:layout_marginTop="3dp"
+            android:includeFontPadding="false"
             android:fontFamily="@font/anuphan"
-            android:text="@string/widget_add_big"
-            android:textColor="#FFFFFF"
-            android:textSize="20sp"
+            android:text="@string/widget_add"
+            android:textColor="#0B1B4D"
+            android:textSize="17sp"
             android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="0dp"
+        android:layout_weight="8"
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
@@ -38,9 +71,9 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/widget_btn_soft"
+            android:background="@drawable/widget_tile_shoot"
             android:padding="10dp"
-            android:src="@drawable/widget_ic_camera"
+            android:src="@drawable/widget_ic_viewfinder"
             android:contentDescription="@string/widget_camera" />
 
         <ImageView
@@ -49,9 +82,9 @@
             android:layout_height="match_parent"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_btn_soft"
+            android:background="@drawable/widget_tile_speak"
             android:padding="10dp"
-            android:src="@drawable/widget_ic_mic"
+            android:src="@drawable/widget_ic_wave"
             android:contentDescription="@string/widget_voice" />
     </LinearLayout>
 </LinearLayout>
