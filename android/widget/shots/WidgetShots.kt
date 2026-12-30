@@ -37,9 +37,9 @@ class WidgetShots {
     }
 
     private fun Context.sized(v: View, w: Int, h: Int) = v.apply { layoutParams = LinearLayout.LayoutParams(dp(w), dp(h)) }
-    private fun Context.screen() = LinearLayout(this).apply {
+    private fun Context.screen(bg: String = "#23365F") = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundColor(Color.parseColor("#23365F"))
+        setBackgroundColor(Color.parseColor(bg))
         setPadding(dp(20), dp(56), dp(20), dp(16))
     }
     private fun Context.label(t: String) = TextView(this).apply {
@@ -53,13 +53,18 @@ class WidgetShots {
     }
 
     @Test
-    fun home() {
+    fun home() = homeOn("#23365F", "1-home")
+
+    @Test
+    fun homeLight() = homeOn("#B9CBE6", "1-home-light")
+
+    private fun homeOn(bg: String, name: String) {
         val c = paparazzi.context
         val host = FrameLayout(c)
-        val s = c.screen()
-        s.addView(c.sized(TasksWidget.build(c, feed(), null, false, true, false, false).apply(c, host), 352, 196))
+        val s = c.screen(bg)
+        s.addView(c.sized(TasksWidget.build(c, feed(), null, true, 352, 196).apply(c, host), 352, 196))
         val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, c.dp(16), 0, 0) }
-        row.addView(c.sized(QuickAddWidget.build(c).apply(c, host), 170, 170))
+        row.addView(c.sized(QuickAddWidget.build(c, 170, 170).apply(c, host), 170, 170))
         val icons = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(14), c.dp(6), 0, 0) }
         listOf(listOf("แชท", "รูป"), listOf("เพลง", "กล้อง")).forEach { pair ->
             icons.addView(LinearLayout(c).apply {
@@ -69,7 +74,7 @@ class WidgetShots {
         }
         row.addView(icons)
         s.addView(row)
-        paparazzi.snapshot(s, "1-home")
+        paparazzi.snapshot(s, name)
     }
 
     @Test
@@ -78,11 +83,11 @@ class WidgetShots {
         val host = FrameLayout(c)
         val s = c.screen()
         s.addView(c.label("แตะวงกลม = ส่งแล้ว (ขึ้นบัญชีทันที)"))
-        s.addView(c.sized(TasksWidget.build(c, feed(), "b", false, true, false, false).apply(c, host), 352, 196))
+        s.addView(c.sized(TasksWidget.build(c, feed(), "b", true, 352, 196).apply(c, host), 352, 196))
         s.addView(c.label("ไม่มีงานค้าง"))
-        s.addView(c.sized(TasksWidget.build(c, JSONObject("{\"open\":0,\"tasks\":[]}"), null, false, true, false, false).apply(c, host), 352, 130))
+        s.addView(c.sized(TasksWidget.build(c, JSONObject("{\"open\":0,\"tasks\":[]}"), null, true, 352, 196).apply(c, host), 352, 196))
         s.addView(c.label("ครั้งแรก: ยังไม่เชื่อมบัญชี"))
-        s.addView(c.sized(TasksWidget.build(c, null, null, false, false, false, false).apply(c, host), 352, 130))
+        s.addView(c.sized(TasksWidget.build(c, null, null, false, 352, 196).apply(c, host), 352, 196))
         paparazzi.snapshot(s, "2-states")
     }
 
@@ -96,9 +101,9 @@ class WidgetShots {
         val d3 = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 3) }
         val d1 = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 1) }
         s.addView(c.label("งานเดียว ไม่มีวิชา"))
-        s.addView(c.sized(TasksWidget.build(c, JSONObject("""{"open":1,"tasks":[{"id":"n","title":"นาฏศิลป์","subject":null,"color":null,"due_date":"${f.format(d3.time)}","due_time":null}]}"""), null, false, true, false, false).apply(c, host), 352, 196))
+        s.addView(c.sized(TasksWidget.build(c, JSONObject("""{"open":1,"tasks":[{"id":"n","title":"นาฏศิลป์","subject":null,"color":null,"due_date":"${f.format(d3.time)}","due_time":null}]}"""), null, true, 352, 196).apply(c, host), 352, 196))
         s.addView(c.label("สองงาน"))
-        s.addView(c.sized(TasksWidget.build(c, JSONObject("""{"open":2,"tasks":[{"id":"a","title":"ใบงานคณิต บทที่ 3","subject":"คณิตศาสตร์","color":"#1769D2","due_date":"${f.format(d1.time)}","due_time":null},{"id":"n","title":"นาฏศิลป์","subject":null,"color":null,"due_date":"${f.format(d3.time)}","due_time":null}]}"""), null, false, true, false, false).apply(c, host), 352, 196))
+        s.addView(c.sized(TasksWidget.build(c, JSONObject("""{"open":2,"tasks":[{"id":"a","title":"ใบงานคณิต บทที่ 3","subject":"คณิตศาสตร์","color":"#1769D2","due_date":"${f.format(d1.time)}","due_time":null},{"id":"n","title":"นาฏศิลป์","subject":null,"color":null,"due_date":"${f.format(d3.time)}","due_time":null}]}"""), null, true, 352, 196).apply(c, host), 352, 196))
         paparazzi.snapshot(s, "3-few")
     }
 
@@ -115,13 +120,13 @@ class WidgetShots {
           {"id":"b","title":"สอบย่อยบทที่ 4","subject":"คณิตศาสตร์","color":"#1769D2","due_date":"${day(12)}","due_time":"09:20"},
           {"id":"c","title":"อ่านหนังสือนอกเวลา","subject":null,"color":null,"due_date":null,"due_time":null}]}""")
         s.addView(c.label("ชื่อยาว · เลยกำหนด · ไม่มีวันส่ง"))
-        s.addView(c.sized(TasksWidget.build(c, long, null, false, true, false, false).apply(c, host), 352, 196))
+        s.addView(c.sized(TasksWidget.build(c, long, null, true, 352, 196).apply(c, host), 352, 196))
         s.addView(c.label("ย่อแคบ"))
-        s.addView(c.sized(TasksWidget.build(c, long, null, false, true, true, false).apply(c, host), 180, 196))
+        s.addView(c.sized(TasksWidget.build(c, long, null, true, 290, 196).apply(c, host), 290, 196))
         s.addView(c.label("เตี้ยสุด"))
-        s.addView(c.sized(TasksWidget.build(c, feed(), null, false, true, false, true).apply(c, host), 352, 110))
+        s.addView(c.sized(TasksWidget.build(c, feed(), null, true, 352, 150).apply(c, host), 352, 150))
         s.addView(c.label("จดงาน ขนาดเล็กสุด"))
-        s.addView(c.sized(QuickAddWidget.build(c).apply(c, host), 110, 110))
+        s.addView(c.sized(QuickAddWidget.build(c, 130, 130).apply(c, host), 130, 130))
         paparazzi.snapshot(s, "4-tight")
     }
 }
