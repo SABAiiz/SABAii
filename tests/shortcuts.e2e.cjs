@@ -41,6 +41,16 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   check('ยังไม่ผ่านแบบสอบถาม: ไม่เปิดกล่องเพิ่มงานทับ', (await page.locator('#onboard').count()) === 1 && (await page.locator('#add-text').count()) === 0);
   await page.click('#ob-skip'); await wait(400);
 
+  // แนบรูป (วิดเจ็ต Android): เปิดกล่องเพิ่มงานที่มีปุ่มแนบรูป
+  await page.goto(BASE + '#/add/photo'); await page.waitForSelector('#add-text', { timeout: 8000 }).catch(() => {});
+  await wait(500);
+  const add = page.locator('.modal .qimg-add');
+  check('แนบรูปจากวิดเจ็ต: เห็นปุ่มเพิ่มรูปในกล่องเพิ่มงาน', await add.isVisible());
+  const picker = await Promise.all([page.waitForEvent('filechooser', { timeout: 4000 }).catch(() => null), add.click({ timeout: 4000 }).catch(() => {})]);
+  check('แตะปุ่มเพิ่มรูป = คลังรูปเปิด', !!picker[0]);
+  await shot('sc-00-photo');
+  await page.reload(); await page.waitForSelector('.tiles'); await wait(400);
+
   // ถ่ายรูปกระดาน
   await page.goto(BASE + '#/add/camera');
   await page.waitForSelector('#cam', { timeout: 8000 }).catch(() => {});

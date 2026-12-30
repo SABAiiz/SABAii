@@ -24,22 +24,10 @@ class WidgetShots {
 
     private fun Context.dp(v: Int) = Math.round(v * resources.displayMetrics.density)
 
-    private fun feed(): JSONObject {
-        val cal = Calendar.getInstance()
-        val f = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val t0 = f.format(cal.time)
-        cal.add(Calendar.DAY_OF_MONTH, 1); val t2 = f.format(cal.time)
-        cal.add(Calendar.DAY_OF_MONTH, 2); val t3 = f.format(cal.time)
-        return JSONObject("""{"open":5,"tasks":[
-          {"id":"b","title":"เรียงความ ครอบครัวฉัน","subject":"ภาษาไทย","color":"#E45465","due_date":"$t0","due_time":"08:30"},
-          {"id":"a","title":"ใบงานคณิต บทที่ 3","subject":"คณิตศาสตร์","color":"#1769D2","due_date":"$t2","due_time":null},
-          {"id":"c","title":"โครงงานวิทย์ กลุ่ม 4","subject":"วิทยาศาสตร์","color":"#16B76A","due_date":"$t3","due_time":null}]}""")
-    }
-
     private fun Context.sized(v: View, w: Int, h: Int) = v.apply { layoutParams = LinearLayout.LayoutParams(dp(w), dp(h)) }
-    private fun Context.screen() = LinearLayout(this).apply {
+    private fun Context.screen(bg: String = "#23365F") = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundColor(Color.parseColor("#23365F"))
+        setBackgroundColor(Color.parseColor(bg))
         setPadding(dp(20), dp(56), dp(20), dp(16))
     }
     private fun Context.label(t: String) = TextView(this).apply {
@@ -53,13 +41,18 @@ class WidgetShots {
     }
 
     @Test
-    fun home() {
+    fun home() = homeOn("#23365F", "1-home")
+
+    @Test
+    fun homeLight() = homeOn("#B9CBE6", "1-home-light")
+
+    private fun homeOn(bg: String, name: String) {
         val c = paparazzi.context
         val host = FrameLayout(c)
-        val s = c.screen()
-        s.addView(c.sized(TasksWidget.build(c, feed(), null, false, true).apply(c, host), 352, 196))
+        val s = c.screen(bg)
+        s.addView(c.sized(TasksWidget.build(c, one(1, "ใบงานคณิต บทที่ 3"), true, 352, 292).apply(c, host), 352, 292))
         val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, c.dp(16), 0, 0) }
-        row.addView(c.sized(QuickAddWidget.build(c).apply(c, host), 170, 170))
+        row.addView(c.sized(QuickAddWidget.build(c, 170, 170).apply(c, host), 170, 170))
         val icons = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(14), c.dp(6), 0, 0) }
         listOf(listOf("แชท", "รูป"), listOf("เพลง", "กล้อง")).forEach { pair ->
             icons.addView(LinearLayout(c).apply {
@@ -69,36 +62,46 @@ class WidgetShots {
         }
         row.addView(icons)
         s.addView(row)
-        paparazzi.snapshot(s, "1-home")
+        paparazzi.snapshot(s, name)
     }
 
+    private fun one(n: Int?, title: String, time: String? = null): JSONObject {
+        val due = n?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, it) }.time) }
+        fun q(s: String?) = if (s == null) "null" else "\"$s\""
+        return JSONObject("""{"open":3,"tasks":[{"id":"a","title":"$title","subject":null,"color":null,"due_date":${q(due)},"due_time":${q(time)}}]}""")
+    }
+    private fun empty(days: Int) = JSONObject("""{"open":0,"tasks":[],"empty_since":${System.currentTimeMillis() - days * 86400000L - 5000}}""")
+
+    private fun stack(name: String, w: Int, h: Int, bg: String, vararg f: JSONObject?) {
+        val c = paparazzi.context
+        val host = FrameLayout(c)
+        val s = c.screen(bg)
+        f.forEach { s.addView(c.sized(TasksWidget.build(c, it, true, w, h).apply(c, host), w, h)); s.addView(View(c), LinearLayout.LayoutParams(1, c.dp(14))) }
+        paparazzi.snapshot(s, name)
+    }
+
+    /** 6 อารมณ์ ขนาด 4×2 */
     @Test
-    fun states() {
+    fun moods() = stack("2-moods", 352, 164, "#EEF1F6", one(4, "โครงงานวิทย์ กลุ่ม 4"), one(1, "ใบงานคณิต บทที่ 3"), one(0, "เรียงความครอบครัวฉัน", "08:30"), one(-2, "แผนที่ประเทศเพื่อนบ้าน"))
+
+    @Test
+    fun calm() = stack("3-calm", 352, 164, "#EEF1F6", empty(0), empty(5), one(null, "อ่านหนังสือนอกเวลา"), one(1, "สอบย่อยฟิสิกส์ บทที่ 4", "10:20"))
+
+    /** ชื่อยาว เลขยาว จอแคบ เตี้ยสุด: ข้อความต้องไม่ชนตัวละคร */
+    @Test
+    fun tight() = stack("4-tight", 300, 150, "#23365F", one(128, "รายงานประวัติศาสตร์ท้องถิ่น พร้อมภาพถ่ายและแผนที่"), one(-34, "รายงานประวัติศาสตร์ท้องถิ่น พร้อมภาพถ่าย"), one(1, "รายงานประวัติศาสตร์ท้องถิ่น", "16:30"), null)
+
+    @Test
+    fun sizes() {
         val c = paparazzi.context
         val host = FrameLayout(c)
         val s = c.screen()
-        s.addView(c.label("แตะวงกลม = ส่งแล้ว (ขึ้นบัญชีทันที)"))
-        s.addView(c.sized(TasksWidget.build(c, feed(), "b", false, true).apply(c, host), 352, 196))
-        s.addView(c.label("ไม่มีงานค้าง"))
-        s.addView(c.sized(TasksWidget.build(c, JSONObject("{\"open\":0,\"tasks\":[]}"), null, false, true).apply(c, host), 352, 130))
         s.addView(c.label("ครั้งแรก: ยังไม่เชื่อมบัญชี"))
-        s.addView(c.sized(TasksWidget.build(c, null, null, false, false).apply(c, host), 352, 130))
-        paparazzi.snapshot(s, "2-states")
-    }
-
-    /** 0.60.4 งานน้อย: งานชิดบน + แถว "จดงานใหม่" (เดิมงานเดียวลอยกลางวิดเจ็ต) */
-    @Test
-    fun few() {
-        val c = paparazzi.context
-        val host = FrameLayout(c)
-        val s = c.screen()
-        val f = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val d3 = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 3) }
-        val d1 = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 1) }
-        s.addView(c.label("งานเดียว ไม่มีวิชา"))
-        s.addView(c.sized(TasksWidget.build(c, JSONObject("""{"open":1,"tasks":[{"id":"n","title":"นาฏศิลป์","subject":null,"color":null,"due_date":"${f.format(d3.time)}","due_time":null}]}"""), null, false, true).apply(c, host), 352, 196))
-        s.addView(c.label("สองงาน"))
-        s.addView(c.sized(TasksWidget.build(c, JSONObject("""{"open":2,"tasks":[{"id":"a","title":"ใบงานคณิต บทที่ 3","subject":"คณิตศาสตร์","color":"#1769D2","due_date":"${f.format(d1.time)}","due_time":null},{"id":"n","title":"นาฏศิลป์","subject":null,"color":null,"due_date":"${f.format(d3.time)}","due_time":null}]}"""), null, false, true).apply(c, host), 352, 196))
-        paparazzi.snapshot(s, "3-few")
+        s.addView(c.sized(TasksWidget.build(c, null, false, 352, 292).apply(c, host), 352, 292))
+        s.addView(c.label("เตี้ยสุด"))
+        s.addView(c.sized(TasksWidget.build(c, one(0, "เรียงความครอบครัวฉัน"), true, 352, 110).apply(c, host), 352, 110))
+        s.addView(c.label("จดงาน ขนาดเล็กสุด"))
+        s.addView(c.sized(QuickAddWidget.build(c, 130, 130).apply(c, host), 130, 130))
+        paparazzi.snapshot(s, "5-sizes")
     }
 }

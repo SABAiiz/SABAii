@@ -7270,28 +7270,34 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
    0.60.2 หน้าตาเดียวกับวิดเจ็ตจริง: โลโก้จริง · กรมท่า #0A2C75 + ฟ้าไฟฟ้า #0062FF จากโลโก้ · วงกลม/จุดสีวิชา · ป้ายวันนี้แดงทึบ */
 .modal:has(.wl-box) .mhead h2 { font-size: 15px; font-weight: 700; color: var(--text-2); }
 .wl-box { padding: 0 16px calc(18px + var(--safe-b)); }
-.wl-stage { background: #23365F; border-radius: 22px; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; }
-.wl-widget { background: #fff; border-radius: 24px; padding: 12px 12px 6px; box-shadow: 0 10px 24px rgba(5, 12, 35, .35); color: #0B1B4D; }
-.wl-top { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; }
-.wl-top b { font: 700 17px var(--disp); color: #0A2C75; }
-.wl-logo { width: 28px; height: 28px; object-fit: contain; }
-.wl-chip { font: 700 12px var(--disp); color: #C21F35; background: #FFE8EA; border-radius: 10px; padding: 2px 9px; }
-.wl-plus { margin-left: auto; width: 34px; height: 34px; border-radius: 12px; background: #0062FF; color: #fff; font: 700 22px/34px var(--disp); text-align: center; }
-.wl-row { display: flex; align-items: center; gap: 10px; padding: 7px 2px; }
-.wl-ck { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--c, #0062FF); flex: none; }
-.wl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.wl-tx b { font: 700 15px var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wl-tx small { font-size: 12.5px; color: #5E6B85; display: flex; align-items: center; gap: 6px; }
-.wl-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c, #B7C0D3); flex: none; }
-.wl-due { font: 700 12px var(--disp); color: #2B4A9A; background: #EEF3FF; border-radius: 10px; padding: 3px 9px; flex: none; }
-.wl-due.hot { color: #C21F35; background: #FFE8EA; }
-.wl-due.now { color: #fff; background: #D7263D; }
-.wl-empty { text-align: center; color: #5E6B85; font-weight: 600; padding: 14px 0 12px; }
+.wl-stage { background: #DCE5F6; border-radius: 30px; padding: 14px; margin: 0 -4px; }
+/* 0.99.105 หน้าตาเดียวกับวิดเจ็ตตัวจริง (android/widget): การ์ดสมุดป๊อปอัปสีวิชา + 4 กล่องจดงานของหน้าหลัก · --u = 1dp ของวิดเจ็ตกว้าง 352dp */
+.wl-widget { container-type: inline-size; color: #0B1B4D; font-family: 'LINE Seed Sans TH', var(--disp); }
+.wl-widget > * { --u: .96px; --u: calc(100cqw / 352); }
+.wl-card { position: relative; height: calc(204 * var(--u)); border-radius: calc(28 * var(--u)); overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding-left: calc(22 * var(--u)); background: #B9EBD0; }
+.wl-card.later { background: #D9D0FF; } .wl-card.tomorrow { background: #FFC7B5; } .wl-card.today { background: #F4604F; color: #fff; } .wl-card.overdue { background: #2A3374; color: #fff; }
+.wl-pal { position: absolute; right: 0; bottom: 0; width: calc(200 * var(--u)); height: calc(232 * var(--u)); }
+.wl-big { position: relative; font-size: calc(var(--s) * var(--u)); line-height: 1.32; white-space: nowrap; }
+.wl-name { position: relative; max-width: calc(var(--room) * var(--u)); font-size: calc(16.5 * var(--u)); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }
+.wl-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(8 * var(--u)); margin-top: calc(8 * var(--u)); }
+.wl-q { position: relative; height: calc(80 * var(--u)); border-radius: calc(24 * var(--u)); overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
+.wl-q b { position: relative; font-size: calc(14 * var(--u)); line-height: calc(22 * var(--u)); margin-bottom: calc(8 * var(--u)); white-space: nowrap; }
+html[lang="en"] .wl-q b { font-size: calc(12.5 * var(--u)); }
+.wl-q.t { background: #D8F3E4; } .wl-q.v { background: #1450D8; color: #fff; } .wl-q.s { background: #fff; } .wl-q.p { background: #E4D8FF; }
+.wl-in { position: absolute; left: calc(9 * var(--u)); right: calc(9 * var(--u)); top: calc(12 * var(--u)); height: calc(28 * var(--u)); border-radius: calc(9 * var(--u)); background: #fff; padding-left: calc(7 * var(--u)); display: flex; align-items: center; font-size: calc(12 * var(--u)); white-space: nowrap; }
+.wl-in::after { content: ""; width: 2px; height: calc(14 * var(--u)); margin-left: 1px; background: #0A6CF1; }
+.wl-wave { position: absolute; inset: calc(13 * var(--u)) 0 auto; height: calc(28 * var(--u)); display: flex; align-items: center; justify-content: center; gap: calc(3 * var(--u)); }
+.wl-wave i { width: calc(2.2 * var(--u)); height: calc(var(--a) * 26 * var(--u)); border-radius: 9px; background: rgba(255,255,255,.88); }
+.wl-bd { position: absolute; inset: 0; background-size: cover; background-position: center; -webkit-mask: linear-gradient(#000 25%, transparent 62%); mask: linear-gradient(#000 25%, transparent 62%); }
+.wl-vf { position: absolute; top: calc(12 * var(--u)); width: calc(44 * var(--u)); height: calc(29 * var(--u)); border-radius: calc(5 * var(--u)); border: calc(2.4 * var(--u)) solid #fff; -webkit-mask: conic-gradient(#000 0 0) 0 0 / 27% 34% no-repeat, conic-gradient(#000 0 0) 100% 0 / 27% 34% no-repeat, conic-gradient(#000 0 0) 0 100% / 27% 34% no-repeat, conic-gradient(#000 0 0) 100% 100% / 27% 34% no-repeat; mask: conic-gradient(#000 0 0) 0 0 / 27% 34% no-repeat, conic-gradient(#000 0 0) 100% 0 / 27% 34% no-repeat, conic-gradient(#000 0 0) 0 100% / 27% 34% no-repeat, conic-gradient(#000 0 0) 100% 100% / 27% 34% no-repeat; }
+.wl-fan { position: absolute; top: calc(8 * var(--u)); left: 50%; translate: -50%; display: flex; }
+.wl-fan i { width: calc(33 * var(--u)); height: calc(36 * var(--u)); border-radius: calc(7 * var(--u)); border: calc(2 * var(--u)) solid #fff; background-size: cover; background-position: center; }
+.wl-fan i + i { margin-left: calc(-13 * var(--u)); } .wl-fan i:first-child { rotate: -8deg; z-index: 2; } .wl-fan i:nth-child(2) { translate: 0 calc(-2 * var(--u)); z-index: 1; } .wl-fan i:last-child { rotate: 8deg; }
 .wl-h { font: 800 21px/1.3 var(--disp); margin: 18px 2px 10px; color: var(--text); }
 .wl-pts { list-style: none; margin: 0 0 20px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .wl-pts li { display: flex; align-items: center; gap: 12px; font-size: 15.5px; color: var(--text); }
-.wl-ic { width: 32px; height: 32px; border-radius: 10px; background: var(--blue-light); color: var(--blue); display: grid; place-items: center; flex: none; }
-.wl-ic svg { width: 18px; height: 18px; }
+.wl-ic { width: 22px; height: 22px; color: var(--blue); flex: none; }
+.wl-ic svg { display: block; width: 22px; height: 22px; }
 .wl-go { font-size: 17px; }
 .wl-st { min-height: 1.2em; margin: 10px 0 0; text-align: center; font-size: 13.5px; color: var(--text-2); }
 /* 0.60.3 ตั้งค่า › วิดเจ็ตหน้าจอ */

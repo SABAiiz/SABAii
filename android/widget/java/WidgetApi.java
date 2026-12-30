@@ -15,7 +15,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * วิดเจ็ต SABAii คุยกับ Supabase ด้วย "กุญแจวิดเจ็ต" ของเครื่องนี้ (supabase/migrations/20261216_0029_widget.sql)
- * กุญแจทำได้แค่ widget_feed · widget_done · widget_add · เก็บใน SharedPreferences ของแอป (แอปอื่นอ่านไม่ได้)
+ * กุญแจทำได้แค่ widget_feed · widget_add (widget_done ยังมีในฐานข้อมูลสำหรับแอปรุ่นเก่า) · เก็บใน SharedPreferences ของแอป (แอปอื่นอ่านไม่ได้)
  */
 final class WidgetApi {
     static final String HOST = "https://www.sabaii.app/app/";
@@ -50,7 +50,13 @@ final class WidgetApi {
         String out = call(c, "widget_feed", body);
         try {
             JSONObject feed = new JSONObject(out);
-            prefs(c).edit().putString("feed", out).putLong("feed_at", System.currentTimeMillis()).apply();
+            // จำว่าไม่มีงานค้างมาตั้งแต่เมื่อไหร่ (การ์ด "มีการบ้านไหม") · มีงานใหม่ = เริ่มนับใหม่
+            if (feed.optInt("open", 0) == 0) {
+                JSONObject old = cachedFeed(c);
+                long since = old == null ? 0 : old.optLong("empty_since", 0);
+                feed.put("empty_since", since > 0 ? since : System.currentTimeMillis());
+            }
+            prefs(c).edit().putString("feed", feed.toString()).putLong("feed_at", System.currentTimeMillis()).apply();
             return feed;
         } catch (Exception e) {
             throw new IOException("bad feed");
@@ -61,13 +67,6 @@ final class WidgetApi {
         String s = prefs(c).getString("feed", null);
         if (s == null) return null;
         try { return new JSONObject(s); } catch (Exception e) { return null; }
-    }
-
-    static void done(Context c, String taskId) throws IOException {
-        JSONObject body = new JSONObject();
-        put(body, "p_key", key(c));
-        put(body, "p_id", taskId);
-        call(c, "widget_done", body);
     }
 
     static void add(Context c, String text) throws IOException {

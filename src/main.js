@@ -22,7 +22,7 @@ import { needsOnboarding, openOnboarding } from './features/onboard.js';
 import { isClassroomReturn, finishClassroom, classroomView, freshen } from './features/classroom.js';
 import { fixQuickTasks, isWidgetLink, openWidgetLink, isWidgetSetup, openWidgetSetup } from './features/widget.js';
 
-globalThis.SABAII_VERSION = '0.99.103';
+globalThis.SABAII_VERSION = '0.99.106';
 // 0.99.52 แอปพัง = บอกหลังบ้าน (/hub/) · เปิดจากเครื่องนักพัฒนา (localhost) ไม่ส่ง ยกเว้นแอป Android แท้
 let logTo = null;
 const errlog = createErrorLog({
@@ -206,8 +206,8 @@ async function boot() {
     if (isWidgetLink(location.hash)) { const hash = location.hash; history.replaceState(history.state, '', location.pathname + '#/home'); setTimeout(() => openWidgetLink(hash), 60); }
     // 0.60.3 #/widget = กล่องวิดเจ็ตในตั้งค่า (ส่งลิงก์ให้เพื่อนได้) · ?app=0 = Chrome ส่งกลับเพราะเครื่องไม่มีแอป SABAii
     if (isWidgetSetup(location.hash)) { const noApp = /app=0/.test(location.hash); history.replaceState(history.state, '', location.pathname + '#/me/set'); setTimeout(() => openWidgetSetup({ noApp }), 60); }
-    const add = location.hash.match(/^#\/?add\/(camera|voice|text)$/);
-    if (add) { history.replaceState(history.state, '', location.pathname + '#/home'); app.shortcut = add[1]; if (!needsOnboarding()) setTimeout(() => addTask(add[1], '', { shortcut: true }), 60); }
+    const add = location.hash.match(/^#\/?add\/(camera|voice|text|photo)$/);
+    if (add) { history.replaceState(history.state, '', location.pathname + '#/home'); app.shortcut = add[1]; if (!needsOnboarding()) setTimeout(() => addTask(add[1] === 'photo' ? 'text' : add[1], '', { shortcut: true, attach: add[1] === 'photo' }), 60); } // photo (วิดเจ็ต): เบราว์เซอร์ไม่ให้เปิดคลังรูปเองถ้าไม่ได้แตะในหน้า → เปิดกล่องเพิ่มงานที่มีปุ่มเพิ่มรูปรอไว้
     const r = route(), key = r.name + '/' + (r.arg || '');
     // 0.64 เร็วขึ้น: อ่าน/ตั้งตำแหน่งเลื่อน "ก่อน" เปลี่ยนเนื้อหา (ตอนนั้นหน้ายังจัดเสร็จอยู่ = ไม่ต้องคำนวณหน้าใหม่ทั้งหน้ากลางคัน)
     //   หน้าที่ซ่อนอยู่ตั้งค่าไม่ได้ แต่ซ่อนได้ทางเดียวคือเปลี่ยนหน้า = ถูกตั้งเป็น 0 ไว้แล้วตอนออก

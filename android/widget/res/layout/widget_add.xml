@@ -1,57 +1,145 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SABAii วิดเจ็ต "จดงาน" (QuickAddWidget.java) -->
+<!-- SABAii วิดเจ็ต "จดงาน" 2×2 (QuickAddWidget.java): กล่องพิมพ์ + ถ่ายรูป + พูด ชุดเดียวกับวิดเจ็ตใหญ่ -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
     android:orientation="vertical"
-    android:padding="10dp">
+    android:baselineAligned="false">
 
     <LinearLayout
         android:id="@+id/q_text"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="@drawable/widget_btn_primary"
-        android:gravity="center"
-        android:orientation="horizontal"
-        android:contentDescription="@string/widget_add">
+        android:layout_weight="15"
+        android:background="@drawable/widget_tile_type"
+        android:contentDescription="@string/widget_add"
+        android:orientation="vertical"
+        android:paddingStart="11dp"
+        android:paddingTop="11dp"
+        android:paddingEnd="11dp"
+        android:paddingBottom="9dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="@font/anuphan"
-            android:text="@string/widget_add_big"
-            android:textColor="#FFFFFF"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:background="@drawable/widget_field"
+            android:gravity="center_vertical"
+            android:paddingStart="11dp"
+            android:paddingEnd="8dp">
+
+            <ViewFlipper
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:autoStart="true"
+                android:flipInterval="3200"
+                android:inAnimation="@android:anim/fade_in"
+                android:outAnimation="@android:anim/fade_out">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:drawableEnd="@drawable/widget_caret"
+                    android:drawablePadding="2dp"
+                    android:gravity="center_vertical"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:fontFamily="@font/lineseed"
+                    android:text="@string/widget_ex1"
+                    android:textColor="#0B1B4D"
+                    android:textSize="13.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:drawableEnd="@drawable/widget_caret"
+                    android:drawablePadding="2dp"
+                    android:gravity="center_vertical"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:fontFamily="@font/lineseed"
+                    android:text="@string/widget_ex2"
+                    android:textColor="#0B1B4D"
+                    android:textSize="13.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:drawableEnd="@drawable/widget_caret"
+                    android:drawablePadding="2dp"
+                    android:gravity="center_vertical"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:fontFamily="@font/lineseed"
+                    android:text="@string/widget_ex3"
+                    android:textColor="#0B1B4D"
+                    android:textSize="13.5sp" />
+            </ViewFlipper>
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <TextView
+                android:id="@+id/w_name_type"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_marginStart="4dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:fontFamily="@font/lineseed"
+                android:text="@string/widget_type"
+                android:textColor="#0B1B4D"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </FrameLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="44dp"
+        android:layout_height="0dp"
+        android:layout_weight="10"
         android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
-        <ImageView
+        <FrameLayout
             android:id="@+id/q_camera"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/widget_btn_soft"
-            android:padding="10dp"
-            android:src="@drawable/widget_ic_camera"
-            android:contentDescription="@string/widget_camera" />
+            android:contentDescription="@string/widget_camera">
+
+            <ImageView
+                android:id="@+id/q_camera_bg"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:importantForAccessibility="no" />
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="13dp"
+                android:src="@drawable/widget_ic_camera_white"
+                android:importantForAccessibility="no" />
+        </FrameLayout>
 
         <ImageView
             android:id="@+id/q_voice"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_btn_soft"
-            android:padding="10dp"
+            android:layout_marginStart="8dp"
+            android:padding="15dp"
+            android:background="@drawable/widget_tile_speak"
             android:src="@drawable/widget_ic_mic"
+            android:tint="#FFFFFF"
             android:contentDescription="@string/widget_voice" />
     </LinearLayout>
 </LinearLayout>

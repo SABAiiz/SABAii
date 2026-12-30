@@ -132,7 +132,7 @@ const keepDraft = (k, t) => { if (k) try { t?.trim() ? localStorage.setItem(k, t
 const oldDraft = k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 
 /** เพิ่มงานแบบเร็ว: พิมพ์ → เห็นผลทันที → แตะชิปแก้ → บันทึก (ไม่มีหน้าตรวจสอบแยก) · kind: text · photo · camera · voice (→ listen.js) · shortcut: เปิดจากปุ่มลัดบนหน้าจอโฮม */
-export async function addTask(kind = 'text', preset = '', { shortcut = false, room = null, ai = false, files = [] } = {}) {
+export async function addTask(kind = 'text', preset = '', { shortcut = false, room = null, ai = false, files = [], attach = false } = {}) { // attach: โชว์ปุ่มเพิ่มรูปตั้งแต่ยังไม่มีรูป (วิดเจ็ต "แนบรูป")
   const handOff = kind === 'text' && !shortcut ? holdKeyboard() : null; // ปุ่มลัดไม่มีการแตะ → ยกคีย์บอร์ดเองไม่ได้อยู่แล้ว
   if (kind === 'voice') {
     try { return (await import('./listen.js')).listenTask({ room }); }
@@ -245,7 +245,7 @@ export async function addTask(kind = 'text', preset = '', { shortcut = false, ro
   // ---- รูปที่แนบ: ✕ เอาออก · + เพิ่มอีก ----
   const strip = h('div.qimgs'), stripNote = h('p.qimgs-n', { hidden: true });
   function paintImgs() {
-    strip.hidden = !imgs.length && kind === 'text';
+    strip.hidden = !imgs.length && kind === 'text' && !attach;
     strip.replaceChildren(...imgs.map((im, i) => h('div.qimg', h('img', { src: im.url, alt: tr`รูปที่ ${i + 1}` }),
       h('button.qimg-x', { type: 'button', 'aria-label': tr`เอารูปที่ ${i + 1} ออก`, html: ic('close'), onclick: () => { URL.revokeObjectURL(im.url); imgs = imgs.filter(x => x !== im); paintImgs(); paint(); if (!i) schedAI(0); } }))),
       imgs.length < MAX_PICK ? h('button.qimg-add', { type: 'button', 'aria-label': tr`เพิ่มรูปอีก`, html: ic('plus'), onclick: moreImgs }) : '');

@@ -1,6 +1,6 @@
 // แคชไฟล์ของแอปไว้ให้เปิดได้ตอนออฟไลน์ · ข้อมูลผู้ใช้อยู่ใน IndexedDB ไม่ได้อยู่ที่นี่
 // เปลี่ยนไฟล์ในแอปเมื่อไหร่ ต้องขึ้นเลข CACHE ทุกครั้ง
-const CACHE = 'sabaii-v0.99.103';
+const CACHE = 'sabaii-v0.99.106';
 const FONTS = 'sabaii-fonts'; // ฟอนต์เก็บแยก ไม่ลบตอนขึ้นรุ่นใหม่ (ไม่ผูกกับรุ่นแอป)
 // 0.64 ฟอนต์อยู่ในแอปเอง (assets/fonts/ ชื่อไฟล์ไม่ซ้ำตามเนื้อไฟล์) · Anuphan ไทย+ละตินติดตั้งพร้อมแอป (SHELL) · ที่เหลือเก็บเมื่อหน้าใช้จริง
 const FONT_DIR = new URL('./assets/fonts/', self.location.href).href;
@@ -27,6 +27,7 @@ const LAZY = [
   ...['board', 'chalk', 'notes', 'sticky'].map(n => `./assets/landing/photos/${n}.jpg`),
   ...['sheet', 'chalk', 'math'].map(n => `./assets/room/${n}.webp`),
   ...['friends-1', 'friends-2', 'snap-1', 'snap-2', 'snap-3', 'write-1', 'write-2', 'write-3', 'remind-1', 'remind-2', 'remind-3', 'invite-1', 'invite-2'].map(n => `./assets/klang/${n}.webp`),
+  ...['later', 'tomorrow', 'today', 'overdue', 'done'].map(n => `./assets/mascot/${n}.svg`),
   './assets/card/book-hand.jpg', './assets/card/book-open.jpg',
   ...['floor.jpg', 'cover.webp', 'paper.webp', 'cal.webp', 'occ.webp', 'p0.webp', 'p1.webp', 'p2.webp', 't-floor.jpg', 't-cover.webp', 't-paper.webp', 't-cal.webp', 't-occ.webp', 't-q0.webp', 't-q1.webp'].map(p => `./assets/card/pop-${p}`),
 ];

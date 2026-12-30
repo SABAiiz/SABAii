@@ -194,3 +194,7 @@ body.focus-on.nt-clean.nv-a #stage .has-card .nitem.nblank .nemp-1 { background:
 .ncard { --paper: color-mix(in oklab, var(--nc) 13%, #14171B); --pen: color-mix(in oklab, var(--nc) 45%, #14171B); --on: #F0F2F5; background: var(--paper); color: var(--on); } .nc-play { background: #FFFFFF; color: #0B1B4D; } .ncard.art .nc-more { background: #0B1B4D; color: #FFFFFF; } .ncard:not(.art) .nc-more { background: none; color: var(--on); }
 .nc-file { background: #262A31; color: #F0F2F5; } .nc-file i { background: color-mix(in srgb, var(--c) 26%, #262A31); color: color-mix(in srgb, var(--c) 60%, #FFFFFF); } .nc-file small { color: #A9B0BC; }
 .br-say { --pen: color-mix(in oklab, var(--nc) 46%, #14171B); }
+/* 0.99.105 ตัวอย่างวิดเจ็ต = ภาพของวิดเจ็ตจริง ซึ่งเป็นสีพาสเทลเสมอ (วิดเจ็ตไม่มีธีมมืด) */
+.wl-widget { color: #0B1B4D; } .wl-card { background: #B9EBD0; } .wl-card.later { background: #D9D0FF; } .wl-card.tomorrow { background: #FFC7B5; } .wl-card.today { background: #F4604F; color: #FFFFFF; } .wl-card.overdue { background: #2A3374; color: #FFFFFF; }
+.wl-vf, .wl-fan i { border-color: #FFFFFF; }
+.wl-q.t { background: #D8F3E4; } .wl-q.v { background: #1450D8; color: #FFFFFF; } .wl-q.s, .wl-in { background: #FFFFFF; } .wl-q.p { background: #E4D8FF; } .wl-in::after { background: #0A6CF1; } .wl-wave i { background: rgba(255,255,255,.88); }

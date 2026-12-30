@@ -6,8 +6,8 @@ import java.util.Calendar;
 
 /** ป้ายกำหนดส่ง: เลยกำหนด · วันนี้ · พรุ่งนี้ · วันเสาร์ (ภายใน 6 วัน) · 3 ธ.ค. */
 final class Due {
-    private static final String[] DOW = {"วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัส", "วันศุกร์", "วันเสาร์"};
-    private static final String[] MON = {"ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."};
+    static final String[] DOW = {"วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัส", "วันศุกร์", "วันเสาร์"};
+    static final String[] MON = {"ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."};
 
     private Due() {}
 
@@ -39,6 +39,17 @@ final class Due {
         c.add(Calendar.DAY_OF_MONTH, n);
         if (n < 7) return DOW[c.get(Calendar.DAY_OF_WEEK) - 1];
         return c.get(Calendar.DAY_OF_MONTH) + " " + MON[c.get(Calendar.MONTH)];
+    }
+
+    /** บรรทัดใหญ่บนการ์ดตัวละคร */
+    static String big(JSONObject t) {
+        Integer n = days(t);
+        String time = str(t, "due_time");
+        if (n == null) return "ไม่รีบ";
+        if (n < 0) return "เลยมา " + -n + " วัน";
+        if (n == 0) return time.isEmpty() ? "ส่งวันนี้" : "วันนี้ " + time;
+        if (n == 1) return time.isEmpty() ? "พรุ่งนี้นะ" : "พรุ่งนี้ " + time;
+        return "อีก " + n + " วัน";
     }
 
     /** ด่วน (แดง) = เลยกำหนด วันนี้ พรุ่งนี้ */
