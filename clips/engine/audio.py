@@ -62,6 +62,13 @@ SFX['waa'] = (.34, waa)
 SFX.update({'dingdong': (.4, lambda: join((0, tone(659.25, 1.1, 3.2, (1, .25, .08))), (.42, tone(523.25, 1.5, 2.6, (1, .25, .08))))),  # ประกาศบนเครื่องบิน
   'sizzle': (.3, lambda: noise(1.6, 2600, 12000) * np.minimum(1, tt(1.6) * 9) * np.exp(-1.5 * tt(1.6)) * (.7 + .3 * rng.random(int(1.6 * SR)))), 'knock': (.7, lambda: join(*[(i * .17, sweep(210, 90, .1) * env(int(.1 * SR), .001, 34)) for i in range(3)])),
   'boing': (.45, lambda: np.sin(2 * np.pi * np.cumsum(210 + 150 * np.sin(2 * np.pi * 9 * tt(.9)) * np.exp(-2.5 * tt(.9))) / SR) * env(int(.9 * SR), .003, 4)), 'cash': (.4, lambda: join((0, tone(1568, .3, 10, (1, .4))), (.09, tone(2093, .6, 6, (1, .4)))))})
+def finger():  # นิ้วถูกระจกเปียก
+    n = int(.17 * SR); e = np.sin(np.pi * np.arange(n) / n) ** .8; f = 620 + rng.random() * 380
+    return e * (.55 * noise(.17, 1400, 5200)[:n] + .3 * sweep(f, f * (1.25 if rng.random() > .5 else .8), .17)[:n])
+def wipe(): return join(*[(i * .115, noise(.13, 500 + 250 * (i % 2), 3600) * np.sin(np.pi * np.arange(int(.13 * SR)) / int(.13 * SR))) for i in range(10)])
+SFX.update({'finger': (.17, finger), 'wipe': (.36, wipe), 'drip': (.42, lambda: join((0, sweep(700, 1750, .06) * env(int(.06 * SR), .002, 26)), (.13, .3 * sweep(800, 1700, .05) * env(int(.05 * SR), .002, 30)))),
+  'steam': (.3, lambda: noise(1.1, 1500, 9000) * np.sin(np.pi * tt(1.1) / 1.1) ** 2), 'shutter': (.7, lambda: join((0, noise(.03, 900, 9000) * env(int(.03 * SR), .001, 60)), (.09, noise(.05, 600, 7000) * env(int(.05 * SR), .001, 50)))),
+  'chime': (.22, lambda: join(*[(i * .09, tone(f, 1.6, 3, (1, .2, .06))) for i, f in enumerate((880, 1318.5, 1760))]))})
 def put(t, x, g=1.0):
     i = int(t * SR); x = x[:max(0, len(mixb) - i)]; mixb[i:i + len(x)] += g * x
 def music(kind, a, b):
@@ -125,6 +132,12 @@ def music(kind, a, b):
             t = tt(bar + .6); e = np.minimum(1, t / .5) * np.minimum(1, (bar + .6 - t) / .6)
             P.append((i * bar, .06 * e * sum(np.sin(2 * np.pi * f * t + .5 * np.sin(2 * np.pi * 5 * t + f)) + .3 * np.sin(4 * np.pi * f * t) for f in ch[i % 4]))); P.append((i * bar, .3 * sweep(80, 45, .5) * env(int(.5 * SR), .004, 7)))
             P += [(i * bar + j * .625, .07 * tone(ch[i % 4][(j + 1) % 4] * 2, .8, 4, (1, .3, .1))) for j in range(4)]
+    if kind == 'm-steam':  # เปียโนนุ่ม ๆ ในห้องน้ำ มีเสียงก้อง
+        ch = [(174.61, 261.63, 329.63, 440), (164.81, 246.94, 329.63, 392), (146.83, 220, 349.23, 440), (196, 246.94, 293.66, 440)]
+        for i in range(int(L / 3) + 1):
+            c = ch[i % 4]; P.append((i * 3, .2 * tone(c[0] / 2, 3, 1.1, (1, .3), .03)))
+            for j, k in enumerate((0, 2, 1, 3, 2, 1)):
+                for e, v in ((0, 1), (.31, .35), (.62, .16)): P.append((i * 3 + j * .5 + e, .13 * v * tone(c[k], 1.8, 2.6, (1, .28, .08), .008)))
     x = join(*P)[:int(L * SR)]; f = int(.03 * SR); x[-f:] *= np.linspace(1, 0, f); return x
 for c in d['cues']:
     if c[0] >= d['duration']: continue  # คิวที่เลยจบคลิป
