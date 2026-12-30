@@ -41,6 +41,17 @@ final class Due {
         return c.get(Calendar.DAY_OF_MONTH) + " " + MON[c.get(Calendar.MONTH)];
     }
 
+    /** บรรทัดใหญ่บนการ์ดตัวละคร */
+    static String big(JSONObject t) {
+        Integer n = days(t);
+        String time = str(t, "due_time");
+        if (n == null) return "ไม่รีบ";
+        if (n < 0) return "เลยมา " + -n + " วัน";
+        if (n == 0) return time.isEmpty() ? "ส่งวันนี้" : "วันนี้ " + time;
+        if (n == 1) return time.isEmpty() ? "พรุ่งนี้นะ" : "พรุ่งนี้ " + time;
+        return "อีก " + n + " วัน";
+    }
+
     /** ด่วน (แดง) = เลยกำหนด วันนี้ พรุ่งนี้ */
     static boolean urgent(JSONObject t) {
         Integer n = days(t);

@@ -7,8 +7,8 @@
 import { tr } from '../i18n.js';
 import { h, toast, openModal } from '../ui/kit.js';
 import { previewBackground } from '../ui/load-art.js';
-import { app, S, ranked, subj, today } from './shared.js';
-import { daysBetween, fromYMD, relDay, DOW_LONG, MONTH_SHORT } from '../domain/dates.js';
+import { app, S, ranked, today } from './shared.js';
+import { daysBetween } from '../domain/dates.js';
 import { needsParse, quickPatch } from '../domain/quick.js';
 
 const LINK = /^#\/?widget-link\?n=([A-Za-z0-9_-]{16,64})$/;
@@ -37,25 +37,26 @@ export async function fixQuickTasks() {
 
 // 0.60.1 กล่องเชื่อม (เจ้าของ: "ปรับให้มันดีหน่อย ไม่สวย") = ตัวอย่างวิดเจ็ตด้วยงานจริงของผู้ใช้ + 3 ข้อสั้น ๆ + ปุ่มเดียว
 const ICO = {
-  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  face: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2c1.8 2.3 5.200 2.3 7 0M9 9.600v.1M15 9.600v.1"/></svg>',
   pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
 };
 const WAVE = [.4, .74, .52, .26, .62, 1, .78, .46, .7, .38]; // ท่อนหนึ่งของคลื่นในกล่อง "พูด" (home.js)
-/** วิดเจ็ตจำลองบนพื้นหน้าจอโฮม — หน้าตาเดียวกับ android/widget/res/layout/widget_card.xml + Card.java */
+const LEFT = { later: 182, tomorrow: 168, today: 162, overdue: 164, done: 168 }; // ตัวละครกินที่จากขอบขวา (Card.java)
+/** วิดเจ็ตจำลองบนพื้นหน้าจอโฮม — หน้าตาเดียวกับ android/widget/res/layout/widget_card.xml + Card.java · ตัวละครจาก scripts/mascot.cjs */
 function preview() {
   const now = today(), days = t => t.due_date ? daysBetween(now, t.due_date) : null;
   const rank = t => { const d = days(t); return d == null ? 3 : d < 0 ? 1 : d <= 1 ? 0 : 2; }; // วันนี้/พรุ่งนี้ → เลยกำหนด → ถัดไป
-  const all = [...ranked()].sort((a, b) => rank(a) - rank(b) || (days(a) ?? 0) - (days(b) ?? 0)), t = all[0], d = t && days(t);
-  const at = fromYMD(t?.due_date || now), color = !t ? '#12A150' : t.subject_id ? subj(t.subject_id).color : '#0A6CF1';
-  const due = !t ? tr`วันนี้สบายใจได้` : d == null ? '' : d < 0 ? tr`เลยกำหนด` : [d < 2 ? relDay(t.due_date, now) : d < 7 ? DOW_LONG[at.getDay()] : `${at.getDate()} ${MONTH_SHORT[at.getMonth()]}`, t.due_time].filter(Boolean).join(' ');
-  const light = [1, 3, 5].reduce((a, i, n) => a + parseInt(color.slice(i, i + 2), 16) * [.3, .59, .11][n], 0) > 150; // สีสว่าง = ตัวหนังสือบนแถบปฏิทินเข้ม
+  const t = [...ranked()].sort((a, b) => rank(a) - rank(b) || (days(a) ?? 0) - (days(b) ?? 0))[0], d = t && days(t), at = t?.due_time;
+  const mood = !t ? 'done' : d == null || d > 1 ? 'later' : d < 0 ? 'overdue' : d ? 'tomorrow' : 'today';
+  const big = !t ? tr`สบายแล้ว` : d == null ? tr`ไม่รีบ` : d < 0 ? tr`เลยมา ${-d} วัน` : d > 1 ? tr`อีก ${d} วัน`
+    : d ? (at ? tr`พรุ่งนี้ ${at}` : tr`พรุ่งนี้นะ`) : at ? tr`วันนี้ ${at}` : tr`ส่งวันนี้`;
+  const room = 352 - 28 - LEFT[mood], size = Math.min(34, room / (big.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, '').length * .57)); // ใหญ่สุดที่ไม่ชนตัวละคร
   const tile = (art, name, ...pic) => h('div.wl-q.' + art, ...pic, h('b', name));
   return h('div.wl-stage', { 'aria-hidden': 'true' }, h('div.wl-widget',
-    h('div.wl-card' + (light ? '.lt' : ''), { style: { '--c': color } }, h('i.wl-cover'), h('i.wl-paper'),
-      h('div.wl-cal', t && d == null ? h('span.wl-no', tr`ยังไม่`, h('br'), tr`กำหนดวัน`) : [h('i', DOW_LONG[at.getDay()]), h('b', String(at.getDate())), h('span', MONTH_SHORT[at.getMonth()])]),
-      h('div.wl-due' + (t && d != null && d < 2 ? '.hot' : ''), due), h('div.wl-name', t ? t.title : tr`ส่งครบทุกงานแล้ว`),
-      all.length > 1 ? h('div.wl-more', tr`อีก ${all.length - 1} งาน`) : '', t ? h('div.wl-ck', { html: ICO.check }) : ''),
+    h('div.wl-card.' + mood, { style: { '--room': room } },
+      h('img.wl-pal', { src: `assets/mascot/${mood}.svg`, alt: '' }),
+      h('b.wl-big', { style: { '--s': size.toFixed(1) } }, big), h('span.wl-name', t ? t.title : tr`ส่งครบทุกงาน`)),
     h('div.wl-quick',
       tile('t', tr`พิมพ์`, h('span.wl-in', tr`คณิต`)),
       tile('v', tr`พูด`, h('span.wl-wave', WAVE.map(a => h('i', { style: { '--a': a } })))),
@@ -65,7 +66,7 @@ function preview() {
 
 const point = (icon, text) => h('li', h('span.wl-ic', { html: ICO[icon] }), h('span', text));
 const points = () => h('ul.wl-pts',
-  point('check', tr`ติ๊กส่งแล้วได้จากหน้าจอ`),
+  point('face', tr`ดูหน้าเพื่อนสมุดก็รู้ว่างานใกล้ส่งแค่ไหน`),
   point('pen', tr`พิมพ์จดงานบนจอล็อก ไม่ต้องเปิดแอป`),
   point('lock', tr`เห็นแค่รายการงาน ไม่เห็นโน้ตหรือรูป`));
 

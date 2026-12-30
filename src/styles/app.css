@@ -7274,23 +7274,11 @@ body.note-mode:has(#sheet[data-snap="mid"]) #note-peek { background: #141C33; } 
 /* 0.99.105 หน้าตาเดียวกับวิดเจ็ตตัวจริง (android/widget): การ์ดสมุดป๊อปอัปสีวิชา + 4 กล่องจดงานของหน้าหลัก · --u = 1dp ของวิดเจ็ตกว้าง 352dp */
 .wl-widget { container-type: inline-size; color: #0B1B4D; font-family: 'LINE Seed Sans TH', var(--disp); }
 .wl-widget > * { --u: .96px; --u: calc(100cqw / 352); }
-.wl-card { position: relative; height: calc(204 * var(--u)); border-radius: calc(26 * var(--u)); overflow: hidden; background: color-mix(in srgb, var(--c) 22%, #fff); }
-.wl-cover, .wl-paper { position: absolute; left: calc(72.6 * var(--u)); top: calc(72.8 * var(--u)); width: calc(301.6 * var(--u)); height: calc(174 * var(--u)); background: url(../../assets/card/widget-paper.webp) 0 0 / 100% 100%; }
-.wl-cover { background: url(../../assets/card/widget-cover.webp) 0 0 / 100% 100% var(--c); background-blend-mode: multiply; -webkit-mask: url(../../assets/card/widget-cover.webp) 0 0 / 100% 100%; mask: url(../../assets/card/widget-cover.webp) 0 0 / 100% 100%; }
-.wl-cal { position: absolute; left: calc(237.7 * var(--u)); top: calc(81.5 * var(--u)); width: calc(102.3 * var(--u)); text-align: center; color: #16204A; font-weight: 700; white-space: nowrap; }
-.wl-cal i { display: block; font-style: normal; font-size: calc(13 * var(--u)); line-height: calc(31 * var(--u)); height: calc(28 * var(--u)); color: #fff; }
-.wl-card.lt .wl-cal i { color: #16204A; }
-.wl-cal b { display: block; font-size: calc(49 * var(--u)); line-height: calc(50 * var(--u)); padding-top: calc(4 * var(--u)); }
-.wl-cal span { display: block; font-size: calc(16 * var(--u)); line-height: calc(22 * var(--u)); }
-.wl-cal .wl-no { padding-top: calc(42 * var(--u)); }
-.wl-due, .wl-name, .wl-more { position: absolute; left: calc(18 * var(--u)); font-weight: 700; }
-.wl-due { top: calc(15 * var(--u)); font-size: calc(15 * var(--u)); line-height: calc(24 * var(--u)); }
-.wl-due.hot { color: #A8202F; }
-.wl-name { top: calc(41 * var(--u)); width: calc(214 * var(--u)); font-size: calc(23 * var(--u)); line-height: 1.32; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.wl-more { bottom: calc(14 * var(--u)); font-size: calc(13 * var(--u)); }
-.wl-ck { position: absolute; right: calc(14 * var(--u)); top: calc(14 * var(--u)); width: calc(40 * var(--u)); height: calc(40 * var(--u)); border-radius: 50%; background: #fff; color: var(--c); display: grid; place-items: center; }
-.wl-card.lt .wl-ck { color: color-mix(in srgb, var(--c), #0B1B4D 45%); }
-.wl-ck svg { width: 55%; stroke-width: 3; }
+.wl-card { position: relative; height: calc(204 * var(--u)); border-radius: calc(28 * var(--u)); overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding-left: calc(22 * var(--u)); background: #B9EBD0; }
+.wl-card.later { background: #D9D0FF; } .wl-card.tomorrow { background: #FFC7B5; } .wl-card.today { background: #F4604F; color: #fff; } .wl-card.overdue { background: #2A3374; color: #fff; }
+.wl-pal { position: absolute; right: 0; bottom: 0; width: calc(200 * var(--u)); height: calc(232 * var(--u)); }
+.wl-big { position: relative; font-size: calc(var(--s) * var(--u)); line-height: 1.32; white-space: nowrap; }
+.wl-name { position: relative; max-width: calc(var(--room) * var(--u)); font-size: calc(16.5 * var(--u)); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }
 .wl-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(8 * var(--u)); margin-top: calc(8 * var(--u)); }
 .wl-q { position: relative; height: calc(80 * var(--u)); border-radius: calc(24 * var(--u)); overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
 .wl-q b { position: relative; font-size: calc(14 * var(--u)); line-height: calc(22 * var(--u)); margin-bottom: calc(8 * var(--u)); white-space: nowrap; }
