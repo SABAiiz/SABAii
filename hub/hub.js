@@ -9,8 +9,8 @@ import { createPages } from './pages.js';
 
 const cloud = createCloud(), app = document.getElementById('app'), BASE = import.meta.url;
 const S = { data: null, view: null, at: 0, err: '', busy: false, rep: null, repErr: '', detail: null, detailErr: '', tab: 'open', live: null, src: new Map(),
-  pg: {}, pgErr: {}, pgAt: {}, web: null, dbMs: 0, person: null, personErr: '', fullMail: '', find: { q: '', res: null, err: '', busy: false, asked: '' } };
-const PAGES = { today: 'วันนี้', bugs: 'บั๊ก', reports: 'รายงาน', people: 'ผู้ใช้', usage: 'การใช้งาน', survey: 'ความเห็น', system: 'ระบบ' }, RPC = { survey: 'hub_study', people: 'hub_people', usage: 'hub_usage', system: 'hub_system', totals: 'hub_totals', rooms: 'hub_rooms', active: 'hub_accounts' };
+  pg: {}, pgErr: {}, pgAt: {}, web: null, dbMs: 0, person: null, personErr: '', work: null, workErr: '', fullMail: '', find: { q: '', res: null, err: '', busy: false, asked: '' } };
+const PAGES = { today: 'วันนี้', bugs: 'บั๊ก', reports: 'รายงาน', people: 'ผู้ใช้', usage: 'การใช้งาน', survey: 'ความเห็น', system: 'ระบบ' }, RPC = { survey: 'hub_study', people: 'hub_people', usage: 'hub_usage', system: 'hub_system', totals: 'hub_totals', rooms: 'hub_rooms', active: 'hub_accounts', writers: 'hub_writers' };
 
 /* ---------- เครื่องมือวาด ---------- */
 function h(sel, ...kids) {
@@ -82,10 +82,10 @@ async function loadOnce() {
   } catch (e) { S.gate = denied(e) ? 'denied' : missing(e) ? 'missing' : ''; S.err = e.message || 'โหลดไม่สำเร็จ'; if (S.gate) wipe(); }
   S.busy = false; draw(); if (S.view && !S.pgAt.totals) loadPage('totals'); // ภาพรวมรอบแรก รวมตอนกดลองอีกครั้งหลังเปิดไม่ขึ้น
 }
-function wipe() { Object.assign(S, { data: null, view: null, rep: null, detail: null, pg: {}, pgErr: {}, pgAt: {}, person: null, fullMail: '' }); Object.assign(S.find, { q: '', res: null, err: '', asked: '' }); }
+function wipe() { Object.assign(S, { data: null, view: null, rep: null, detail: null, pg: {}, pgErr: {}, pgAt: {}, person: null, work: null, fullMail: '' }); Object.assign(S.find, { q: '', res: null, err: '', asked: '' }); }
 /** หน้าผู้ใช้ · การใช้งาน · ระบบ: โหลดตอนเปิดหน้า · ระบบโหลดเงียบ ๆ ทุก 10 นาทีด้วย เพื่อให้เรื่องโควตาขึ้นหน้าวันนี้ */
 async function loadPage(name) {
-  const t0 = performance.now(); if (name === 'system') checkWeb(); const sub = { usage: 'rooms', people: 'active' }[name], more = sub && loadPage(sub); // รายชื่อแยกคำสั่ง: ยังไม่รัน 0040/0043 หน้าหลักก็เปิดได้
+  const t0 = performance.now(); if (name === 'system') checkWeb(); const more = Promise.all(({ usage: ['rooms'], people: ['active', 'writers'] }[name] || []).map(x => loadPage(x))); // รายชื่อแยกคำสั่ง: ยังไม่รัน 0040/0043/0045 หน้าหลักก็เปิดได้
   try { const d = await cloud.rpcNow(RPC[name]).catch(e => { if (name === 'active' && missing(e)) return cloud.rpcNow('hub_active'); throw e; }); if (!cloud.user()) return; /* ยังไม่รัน 0043 = ใช้รายชื่อวันนี้จาก 0041 ไปก่อน */ S.pg[name] = d; S.pgErr[name] = ''; if (name === 'system') { S.dbMs = Math.round(performance.now() - t0); if (S.data) S.view = think(S.data, sysTodos(d)); } }
   catch (e) { S.pgErr[name] = missing(e) ? 'missing' : e.message || 'โหลดไม่สำเร็จ'; }
   S.pgAt[name] = Date.now(); draw(); await more;
@@ -263,7 +263,7 @@ function signIn(step = 'mail', msg = '') {
     : gate('ใส่รหัสจากอีเมล', `ส่งไปที่ ${mail}`, h('form', { onsubmit: run(async f => { await cloud.verifyEmailCode(mail, f.code.value); start(); }) }, h('label', { for: 'code' }, 'รหัส'), h('input', { id: 'code', name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', required: true, maxlength: 10 }), err, h('button.btn.pri', { type: 'submit' }, 'เข้าหลังบ้าน')), h('button.btn', { type: 'button', style: 'margin-top:10px', onclick: () => signIn('mail') }, 'ใช้อีเมลอื่น')));
   app.querySelector('input').focus();
 }
-const P = createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed, stale, draw, refresh, toast, cloud, actions, copyText: t => copy(t, 'คัดลอกแล้ว เติมปัญหาที่ผู้ใช้บอกแล้ววางให้ Claude') });
+const P = createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed, stale, draw, refresh, missing, toast, cloud, actions, copyText: t => copy(t, 'คัดลอกแล้ว เติมปัญหาที่ผู้ใช้บอกแล้ววางให้ Claude') });
 let lastRoute = '';
 function draw() {
   if (!cloud.user()) return;

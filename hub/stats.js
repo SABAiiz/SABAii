@@ -62,6 +62,57 @@ export function person(p, latest) {
   return { title: bad.length ? `เจอ ${bad.length} อย่างที่น่าจะเกี่ยว` : 'บัญชีนี้ไม่เจออะไรผิดปกติ', notes: [...bad, ...out.filter(x => x.tone !== 'low')] };
 }
 
+/* ---------- ใครจดงานบ้าง (hub_writers · hub_person_work · migration 0045) ---------- */
+/** วิธีจด · gc กับ took ไม่ใช่การจดเอง */
+export const HOW = { text: 'พิมพ์', photo: 'รูป', voice: 'พูด', teacher: 'ฟังครู', note: 'เขียนโน้ต', room: 'จดลงห้อง', other: 'ไม่ทราบวิธี' };
+export const GIVEN = { gc: 'Classroom ส่งมา', took: 'รับจากห้อง' };
+export const SPANS = [['วันนี้', 'วันนี้'], ['7 วัน', '7 วันนี้'], ['30 วัน', '30 วันนี้']];
+/** วิธีจดเรียงจากมากไปน้อย [{ k, name, n }] เฉพาะที่จดเอง */
+export const hows = ways => Object.entries(HOW).map(([k, name]) => ({ k, name, n: ways?.[k] || 0 })).filter(x => x.n).sort((a, b) => b.n - a.n);
+const howText = (ways, show = 5) => { const w = hows(ways), all = w.reduce((a, x) => a + x.n, 0); return w.slice(0, show).map(x => { const p = pct(x.n, all); return `${x.name} ${p < 1 ? 'ไม่ถึง 1' : p}%`; }).join(' ') + (w.length > show ? ' ที่เหลือวิธีอื่น' : ''); };
+/** สรุปของช่วงที่เลือก · i = 0 วันนี้ · 1 7 วัน · 2 30 วัน */
+export function writers(d, i) {
+  const s = d.spans[i], span = SPANS[i][1], all = s.self + s.open, notes = [], given = (s.ways.gc || 0) + (s.ways.took || 0);
+  if (s.self) notes.push({ k: 'จดด้วย', t: howText(s.ways) });
+  if (i === 1 && s.self) notes.push({ k: 'จดเป็นนิสัย', t: `${num(s.steady)} จาก ${num(s.self)} คน จด 3 วันขึ้นไปใน 7 วัน` });
+  if (s.self >= 10 && s.top5 / s.tasks >= 0.3) notes.push({ k: 'กระจุก', t: `5 คนแรกจดรวมกัน ${pct(s.top5, s.tasks)}% ของงานทั้งหมด ยอดรวมจึงขึ้นลงตามคนกลุ่มเล็ก`, tone: 'low' });
+  if (s.never) notes.push({ k: 'ยังไม่เริ่ม', t: `${num(s.never)} คนเปิดแอปแล้วแต่ยังไม่เคยจดเองเลยสักงาน`, tone: all && s.never / all >= 0.3 ? 'low' : '' });
+  if (i && s.stopped) notes.push({ k: 'หยุดจด', t: `${num(s.stopped)} คนเคยจดใน ${i === 1 ? 7 : 30} วันก่อนหน้า แต่ช่วงนี้ไม่จดเลย` });
+  if (given) notes.push({ k: 'ไม่นับ', t: `${num(given)} งานที่ Classroom ส่งมาหรือกดรับจากห้อง` });
+  return { title: s.self ? `${span}จดเอง ${num(s.self)} คน จาก ${num(all)} คนที่เปิดแอป` : all ? `${span}เปิดแอป ${num(all)} คน ยังไม่มีใครจดเอง` : `${span}ยังไม่มีใครเปิดแอป`, notes,
+    groups: [['self', 'จดเอง', s.self], ['open', 'เปิดแอปแต่ไม่จด', s.open], i && ['stopped', 'เคยจดแล้วหยุด', s.stopped]].filter(Boolean) };
+}
+const DAY = 864e5, at = x => (x ? Date.parse(x) : 0);
+/** แถวของกลุ่มที่เลือก · จดเอง = จดมากก่อน · เปิดแต่ไม่จด = เปิดล่าสุดก่อน · หยุดจด = เคยจดมากก่อน */
+export function writerRows(d, i, group) {
+  const t0 = Date.parse(d.today + 'T00:00:00+07:00') - [0, 6, 29][i] * DAY;
+  if (group === 'self') return d.rows.filter(r => r.n[i]).sort((a, b) => b.n[i] - a.n[i] || at(b.last) - at(a.last));
+  if (group === 'stopped') return d.rows.filter(r => !r.n[i] && r.prev[i]).sort((a, b) => b.prev[i] - a.prev[i] || at(b.last) - at(a.last));
+  return d.rows.filter(r => !r.n[i] && at(r.seen) >= t0).sort((a, b) => at(b.seen) - at(a.seen));
+}
+/** ใบเช็กชื่อ 14 วัน: n = จดกี่งาน · open = true เปิดแอป · false ไม่ได้เปิด · null ยังไม่ได้เก็บ */
+export function register(d, r) {
+  const t0 = Date.parse(d.today), from = d.started ? Date.parse(d.started) : Infinity, opens = new Set(r.opens);
+  return Array.from({ length: 14 }, (_, k) => { const t = t0 - (13 - k) * DAY, n = r.days[k] || 0; return { d: new Date(t).toISOString().slice(0, 10), n, open: n > 0 || opens.has(k) || (t > from ? false : null) }; });
+}
+/** ช่วง 3 ชั่วโมงที่จดมากสุด · น้อยกว่า 5 งาน = ไม่บอก */
+export function busy(hours) {
+  const all = hours.reduce((a, b) => a + b, 0); if (all < 5) return null;
+  const sum = h => hours[h] + hours[h + 1] + hours[h + 2]; let top = 0; for (let h = 1; h < 22; h++) if (sum(h) > sum(top)) top = h;
+  const p = pct(sum(top), all), hh = h => String(h).padStart(2, '0'); return p < 30 ? { p, text: `กระจายทั้งวัน ช่วง ${hh(top)}:00 ถึง ${hh(top + 3)}:00 มากสุดแค่ ${p}%` } : { p, text: `ส่วนใหญ่ช่วง ${hh(top)}:00 ถึง ${hh(top + 3)}:00 (${p}% ใน 60 วัน)` };
+}
+export function work(w) {
+  const now = Date.parse(w.now), notes = [], d = w.due, done = d.ontime + d.late, days = w.days.filter(x => x.n).length, given = Object.entries(GIVEN).filter(([k]) => w.ways[k]).map(([k, l]) => `${l} ${num(w.ways[k])} งาน`).join(' ');
+  if (w.n) notes.push({ k: 'บ่อยแค่ไหน', t: `จด ${num(days)} วันใน 30 วัน จำนวนงาน${change(w.n, w.prev, { days: 30 }).text}` }, { k: 'จดด้วย', t: hows(w.ways).map(x => `${x.name} ${num(x.n)}`).join(' ') });
+  else if (w.total) notes.push({ k: 'ก่อนหน้านี้', t: `จดไว้ ${num(w.total)} งาน ครั้งล่าสุด ${when(w.last, now)}` });
+  const b = busy(w.hours); if (b) notes.push({ k: 'ช่วงเวลา', t: b.text });
+  if (done) notes.push({ k: 'ส่งทันไหม', t: `กดเสร็จทันกำหนด ${num(d.ontime)} จาก ${num(done)} งาน${d.over ? ` เลยกำหนดแล้วยังไม่กด ${num(d.over)} งาน` : ''}`, tone: d.over > done ? 'low' : '' });
+  else if (d.over) notes.push({ k: 'ส่งทันไหม', t: `เลยกำหนดแล้วยังไม่กดเสร็จ ${num(d.over)} งาน ยังไม่เคยกดเสร็จเลย`, tone: 'low' });
+  if (given) notes.push({ k: 'ไม่ได้จดเอง', t: given });
+  if (w.first) notes.push({ k: 'เริ่มจด', t: when(w.first, now) });
+  return { title: w.n ? `จดเอง ${num(w.n)} งานใน 30 วัน` : w.total ? '30 วันนี้ไม่ได้จดเองเลย' : 'ยังไม่เคยจดเองเลย', notes };
+}
+
 /* ---------- การใช้งาน ---------- */
 export function usage(d) {
   const { tasks: t, rooms: r, ai, push } = d, ct = change(t.n, t.prev), notes = [], full = t.days.slice(0, -1);

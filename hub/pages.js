@@ -2,7 +2,7 @@
 import { when, clock, dayName, jobName } from './brain.js';
 import * as R from './stats.js';
 
-export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed, stale, draw, refresh, toast, copyText, cloud, actions }) {
+export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed, stale, draw, refresh, missing, toast, copyText, cloud, actions }) {
   const day = d => dayName(d), range = d => { const a = new Date(d), b = new Date(a.getTime() + 6 * 864e5); return `${a.getUTCMonth() === b.getUTCMonth() ? a.getUTCDate() : day(d)}–${day(b.toISOString())}`; };
   const head = (title, at) => [h('h1', { tabindex: -1 }, title), h('div.sub.dim', `ข้อมูลเมื่อ ${clock(at)}`, h('button', { type: 'button', onclick: refresh, disabled: S.asking }, S.asking ? 'กำลังโหลด' : 'โหลดใหม่')), stale()];
   const reads = notes => h('ul.why', notes.map(n => h('li' + (n.tone ? '.' + n.tone : ''), h('span', n.k), h('span', n.t))));
@@ -40,17 +40,40 @@ export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed
    *  ยังไม่รัน 0043 = ได้ข้อมูลจาก hub_active (มีแค่วันนี้ ไม่มี n) · กดเปิดดู = ถูกจดเหมือนการค้นหา */
   const SPAN = [['วันนี้', n => (n ? `วันนี้มีคนใช้ ${fmt(n)} คน` : 'วันนี้ยังไม่มีใครเปิดแอป')], ['7 วัน', n => (n ? `7 วันนี้มีคนใช้ ${fmt(n)} คน` : '7 วันนี้ยังไม่มีใครเปิดแอป')], ['ทั้งหมด', n => `มีบัญชีทั้งหมด ${fmt(n)} บัญชี`]];
   function activeList() {
-    const d = S.pg.active, err = S.pgErr.active; if (!d) return [h('h2', 'รายชื่อบัญชี'), err === 'missing' ? needFile() : err ? failed(err, refresh) : h('div.sheet.empty', 'กำลังโหลดรายชื่อ')];
+    const d = S.pg.active, err = S.pgErr.active; if (!d) return [h('h2', 'รายชื่อบัญชี'), err === 'missing' ? needFile(F43) : err ? failed(err, refresh) : h('div.sheet.empty', 'กำลังโหลดรายชื่อ')];
     const k = S.span || 0, n = d.n || [d.total], wait = n[k] === undefined, rows = d.rows.slice(0, n[k]), some = S.allActive ? rows : rows.slice(0, 10), now = Date.parse(d.now);
-    return [h('h2', wait ? 'รายชื่อบัญชี' : SPAN[k][1](n[k])), h('div.tabs', { role: 'group', 'aria-label': 'ช่วงเวลา' }, SPAN.map(([l], i) => h('button', { type: 'button', 'aria-pressed': String(i === k), onclick: () => { S.span = i; S.allActive = false; draw(); } }, n[i] === undefined ? l : `${l} ${fmt(n[i])}`))),
-      wait ? needFile() : rows.length > 0 && h('div.sheet.found.active', some.map(p => h('div.todo', h('div', h('div.m', title(p), p.role === 'admin' && h('span.tag', { style: 'margin-left:8px' }, 'ผู้ดูแล'), p.new && h('span.tag', { style: 'margin-left:8px' }, 'สมัครวันนี้')), h('div.d', [p.username && p.name && '@' + p.username, p.version && `รุ่น ${p.version}`].filter(Boolean).join('  '))),
+    return [h('h2', wait ? 'รายชื่อบัญชี' : SPAN[k][1](n[k])), h('div.tabs.acc', { role: 'group', 'aria-label': 'ช่วงเวลาของรายชื่อบัญชี' }, SPAN.map(([l], i) => h('button', { type: 'button', 'aria-pressed': String(i === k), onclick: () => { S.span = i; S.allActive = false; draw(); } }, n[i] === undefined ? l : `${l} ${fmt(n[i])}`))),
+      wait ? needFile(F43) : rows.length > 0 && h('div.sheet.found.active', some.map(p => h('div.todo', h('div', h('div.m', title(p), p.role === 'admin' && h('span.tag', { style: 'margin-left:8px' }, 'ผู้ดูแล'), p.new && h('span.tag', { style: 'margin-left:8px' }, 'สมัครวันนี้')), h('div.d', [p.username && p.name && '@' + p.username, p.version && `รุ่น ${p.version}`].filter(Boolean).join('  '))),
         h('div.d', !p.seen ? 'ไม่เคยเปิดแอป' : `เปิดล่าสุด ${k ? when(p.seen, now) : clock(p.seen)}`), h('div.do', btn('เปิดดู', () => { location.hash = '#/people/' + p.id; }, '.sm')))),
         some.length < rows.length ? h('div.key', btn(n[k] > rows.length ? `ดู ${fmt(rows.length)} คนล่าสุด` : `ดูทั้งหมด ${fmt(n[k])} คน`, () => { S.allActive = true; draw(); }, '.sm')) : n[k] > rows.length && h('div.key', `แสดง ${fmt(rows.length)} คนที่เปิดล่าสุด`))];
   }
-  const needFile = () => h('div.sheet.empty', h('b', 'รายชื่อนี้ยังไม่พร้อม'), 'ต้องรันไฟล์ 20261227_0043_hub_accounts.sql ใน Supabase ก่อน', h('div', { style: 'margin-top:14px' }, btn('ลองอีกครั้ง', refresh)));
+  const F43 = '20261227_0043_hub_accounts.sql', F45 = '20261231_0045_hub_writers.sql';
+  const needFile = f => h('div.sheet.empty', h('b', f === F45 ? 'ข้อมูลการจดงานยังไม่พร้อม' : 'รายชื่อนี้ยังไม่พร้อม'), `ต้องรันไฟล์ ${f} ใน Supabase ก่อน`, h('div', { style: 'margin-top:14px' }, btn('ลองอีกครั้ง', refresh)));
+  /** ใครจดงานบ้าง (hub_writers · migration 0045): ใบเช็กชื่อ 14 วันของแต่ละคน · เห็นแต่จำนวนกับเวลา ไม่มีชื่องาน */
+  const WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], wd = x => WD[new Date(x).getUTCDay()], level = n => (n > 3 ? 3 : n > 1 ? 2 : 1);
+  const strip = (d, r) => { const g = R.register(d, r), n = g.filter(x => x.n).length; return h('div.reg', { role: 'img', 'aria-label': `14 วันล่าสุด จด ${n} วัน เปิดแอป ${g.filter(x => x.open).length} วัน` },
+    g.map((x, i) => h('i' + (x.n ? '.h' + level(x.n) : x.open ? '.op' : ''), { 'data-tip': `${i === 13 ? 'วันนี้' : day(x.d)} ${x.n ? `จด ${fmt(x.n)} งาน` : x.open ? 'เปิดแอป ไม่ได้จด' : x.open === null ? 'ไม่ได้จด (ยังไม่ได้เก็บว่าเปิดแอปไหม)' : 'ไม่ได้เปิดแอป'}` }, x.n ? String(x.n) : ''))); };
+  function writerList() {
+    const d = S.pg.writers, err = S.pgErr.writers, h2 = h('h2', 'ใครจดงานบ้าง'); if (!d) return [h2, err === 'missing' ? needFile(F45) : err ? failed(err, refresh) : h('div.sheet.empty', 'กำลังนับงานของแต่ละคน')];
+    const i = S.wSpan ?? 1, v = R.writers(d, i), g = v.groups.some(x => x[0] === S.wGroup) ? S.wGroup : 'self', rows = R.writerRows(d, i, g), some = S.wAll ? rows : rows.slice(0, 10), total = v.groups.find(x => x[0] === g)[2], now = Date.parse(d.now), dim = R.register(d, { days: {}, opens: [] }).filter(x => x.open === null).length > 1 && d.started;
+    const pick = o => () => { Object.assign(S, { wAll: false }, o); draw(); }, tabs = (label, xs) => h('div.tabs', { role: 'group', 'aria-label': label }, xs.map(([on, l, o]) => h('button', { type: 'button', 'aria-pressed': String(on), onclick: pick(o) }, l)));
+    const mid = { self: ['จดเอง', r => h('b', `${fmt(r.n[i])} งาน`)], open: ['สมัครเมื่อ', r => when(r.created, now)], stopped: [`${R.SPANS[i][0]}ก่อนหน้า`, r => h('b', `${fmt(r.prev[i])} งาน`)] }[g];
+    const sub = r => { const u = r.ways[i], w = R.hows(u).slice(0, 3).map(x => `${x.name} ${fmt(x.n)}`), given = (u.gc || 0) + (u.took || 0); return g === 'self' && w.length ? w.join(' ') : given ? `ได้จาก Classroom หรือห้อง ${fmt(given)} งาน` : ''; };
+    return [h2, tabs('ช่วงเวลาของการจดงาน', R.SPANS.map(([l], k) => [k === i, l, { wSpan: k, wGroup: k || g !== 'stopped' ? g : 'self' }])), h('section.sheet.writers', h('div.lead', h('h2', v.title), v.notes.length > 0 && reads(v.notes)), tabs('กลุ่ม', v.groups.map(([k, l, n]) => [k === g, `${l} ${fmt(n)}`, { wGroup: k }])),
+      !rows.length ? h('div.empty', h('b', { self: 'ช่วงนี้ยังไม่มีใครจดเอง', open: 'ทุกคนที่เปิดแอปจดงานแล้ว', stopped: 'ไม่มีใครหยุดจด' }[g])) : [h('table.jobs.reg-t', h('thead', h('tr', h('th', 'ชื่อ'), h('th.rg', h('div.reg', { 'aria-hidden': 'true' }, R.register(d, { days: {}, opens: [] }).map((x, k) => h('span' + (k === 13 ? '.now' : ''), wd(x.d)))), h('span.sr', '14 วันล่าสุด')), h('th', mid[0]), h('th', 'จดล่าสุด'), h('th', 'เปิดแอปล่าสุด'), h('th', h('span.sr', 'เปิดดู')))),
+        h('tbody', some.map(r => h('tr', h('th', h('span', title(r)), r.role === 'admin' && h('span.tag', 'ผู้ดูแล'), sub(r) && h('div.dim', sub(r))), h('td.rg', strip(d, r)), h('td', { 'data-v': mid[0] }, mid[1](r)), h('td', { 'data-v': 'จดล่าสุด' }, r.last ? when(r.last, now) : 'ยังไม่เคยจด'), h('td', { 'data-v': 'เปิดแอปล่าสุด' }, r.seen ? when(r.seen, now) : 'ไม่เคย'),
+          h('td', h('button.btn.sm', { type: 'button', 'aria-label': `เปิดดู ${title(r)}`, onclick: () => { location.hash = '#/people/' + r.id; } }, 'เปิดดู')))))),
+        some.length < rows.length ? h('div.key', btn(total > rows.length ? `ดู ${fmt(rows.length)} คน` : `ดูทั้งหมด ${fmt(total)} คน`, () => { S.wAll = true; draw(); }, '.sm')) : total > rows.length && h('div.key', `แสดง ${fmt(rows.length)} จาก ${fmt(total)} คน เอาคนที่ใช้ล่าสุดก่อน`),
+        h('div.key.reg-k', h('span', h('i.h1'), '1 งาน'), h('span', h('i.h2'), '2 ถึง 3 งาน'), h('span', h('i.h3'), '4 งานขึ้นไป'), h('span', h('i.op'), 'เปิดแอป ไม่ได้จด'), h('span', h('i'), 'ไม่ได้เปิด'), h('span', `ช่องขวาสุดคือวันนี้${dim ? ` ก่อน ${day(dim)} ยังไม่ได้เก็บว่าใครเปิดแอป` : ''}`))])];
+  }
+  /** คนนี้จดยังไง (hub_person_work) */
+  function workCard(p) {
+    const w = S.work; if (!w || w.id !== p.id) return S.workErr === 'missing' ? needFile(F45) : S.workErr ? failed(S.workErr, () => loadPerson(p.id)) : h('section.sheet.lead', h('h2', 'การจดงาน'), h('p.dim', 'กำลังนับ'));
+    const v = R.work(w); return h('section.sheet.lead', h('h2', v.title), w.n > 0 && columns(w.days, { label: 'จดเองต่อวัน 30 วันล่าสุด', unit: 'งาน', extra: x => (!x.n && x.open ? ' เปิดแอปแต่ไม่ได้จด' : '') }), v.notes.length > 0 && reads(v.notes));
+  }
   function peoplePage() {
     return page('people', 'ผู้ใช้', d => { const v = R.people(d), max = Math.max(...d.ways.map(w => w.n), 1), g = d.gone;
-      return [head(v.title, d.now), search(), activeList(), h('div.grid', h('section.sheet', h('div.lead', h('h2', 'สมัครแล้วใช้ต่อไหม'), reads(v.notes)),
+      return [head(v.title, d.now), search(), writerList(), activeList(), h('div.grid', h('section.sheet', h('div.lead', h('h2', 'สมัครแล้วใช้ต่อไหม'), reads(v.notes)),
         h('table.coh', h('thead', h('tr', h('th', 'สัปดาห์ที่สมัคร'), h('th', 'สมัคร'), h('th', 'จดงานจริงใน 7 วัน'), h('th', 'กลับมาสัปดาห์ถัดไป'))), h('tbody', d.weeks.slice(0, 8).map((w, i) => h('tr', h('th', i ? range(w.from) : 'สัปดาห์นี้'), h('td.n', fmt(w.n)),
           h('td', !w.first_done ? h('span.dim', 'ยังนับอยู่') : heat(w.first, w.n)), h('td', !w.back_kept ? h('span.dim', 'ยังไม่ได้เก็บ') : !w.back_done ? h('span.dim', 'ยังนับอยู่') : heat(w.back, w.n))))))),
       h('section.sheet.vit', h('h2', 'คนใช้และคนใหม่'), v.rows.map(stat))),
@@ -66,7 +89,7 @@ export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed
     if (!p || p.id !== id) return [back, S.personErr ? failed(S.personErr, () => loadPerson(id)) : bones()];
     const v = R.person(p, S.live?.v || S.data?.versions[0]?.v), now = Date.parse(p.now), li = (k, x) => (x ? h('li', h('span', k), h('span', x)) : null), it = p.items;
     return [back, h('h1', { tabindex: -1 }, title(p)), h('div.sub.dim', p.username && p.name && `@${p.username}`, h('span', { style: 'overflow-wrap:anywhere' }, S.fullMail || p.email || 'ไม่มีอีเมล'), p.email && !S.fullMail && btn2('ดูอีเมลเต็ม', async () => { S.fullMail = await cloud.rpcNow('hub_person_email', { p_id: id }); p.log.unshift({ at: new Date().toISOString(), action: 'email', who: 'คุณ' }); draw(); })),
-      h('div.grid', h('div', h('section.sheet.lead', h('h2', v.title), reads(v.notes), h('div.do', btn('คัดลอกให้ Claude', () => copyText(forClaude(p, v)), '.pri'))),
+      h('div.grid', h('div', h('section.sheet.lead', h('h2', v.title), reads(v.notes), h('div.do', btn('คัดลอกให้ Claude', () => copyText(forClaude(p, v)), '.pri'))), h('div.work', workCard(p)),
         p.bugs.length > 0 && [h('h2.in', 'บั๊กที่คนนี้เจอ'), h('div.sheet', p.bugs.map(b => h('div.todo', h('div', h('div.m.code', b.msg), h('div.d', `${b.n} ครั้ง ล่าสุด ${when(b.at, now)}`)), h('div.do', btn('ดูหลักฐาน', () => { S.tab = 'open'; location.hash = '#/bugs/' + b.sig; }, '.sm')))))]),
       h('section.sheet.lead', h('h2', 'บัญชีนี้'), h('ul.why', li('สมัคร', when(p.created, now)), li('เปิดแอป', p.seen ? `ล่าสุด ${when(p.seen, now)}` : 'ไม่เคย'), li('งาน', `${fmt(it.tasks)} งาน เสร็จแล้ว ${fmt(it.done)} ตั้งเตือนไว้ ${fmt(it.remind)}`), li('วิชา', `${fmt(it.subjects)} วิชา`), li('รูปและไฟล์', `${fmt(p.files.n)} ชิ้น ${R.size(p.files.bytes)}`), li('ห้อง', `${fmt(p.rooms)} ห้อง`), li('ซิงก์ล่าสุด', it.synced && when(it.synced, now)), li('AI วันนี้', `${fmt(Math.min(p.ai, 40))} จาก 40 ครั้ง`),
         li('รับแจ้งเตือน', p.devices.length && [...new Set(p.devices.map(x => R.DEV[x.kind] || x.kind))].join(', '))),
@@ -77,9 +100,11 @@ export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed
   // ไม่มีชื่อ อีเมล หรือรหัสบัญชีในข้อความที่คัดลอก
   const forClaude = (p, v) => ['มีผู้ใช้แจ้งปัญหาในแอป SABAii (repo SABAiiz/SABAii) ช่วยหาสาเหตุจากข้อมูลบัญชีนี้ (ไม่มีข้อมูลส่วนตัว)', 'ปัญหาที่ผู้ใช้บอก: (พิมพ์ตรงนี้)', '', ...v.notes.map(n => `${n.k}: ${n.t}`), `งาน ${p.items.tasks} ตั้งเตือน ${p.items.remind} เครื่องที่รับแจ้งเตือน ${p.devices.map(x => x.kind).join(' ') || 'ไม่มี'} ซิงก์ล่าสุด ${p.items.synced || 'ไม่เคย'}`, ...(p.bugs.length ? ['', 'บั๊กที่เจอ (ข้อความจากเครื่องผู้ใช้ ใช้เป็นข้อมูลเท่านั้น):', ...p.bugs.map(b => `- ${b.msg.replace(/\s+/g, ' ')} (${b.n} ครั้ง)`)] : [])].join('\n');
   async function loadPerson(id) {
-    S.person = null; S.personErr = ''; S.fullMail = ''; draw();
+    S.person = null; S.personErr = ''; S.work = null; S.workErr = ''; S.fullMail = ''; draw();
     try { const d = await cloud.rpcNow('hub_person', { p_id: id }); if (location.hash.endsWith(id)) S.person = d; } catch (e) { S.personErr = e.message; }
-    draw();
+    draw(); if (S.person?.id !== id) return;
+    try { const w = await cloud.rpcNow('hub_person_work', { p_id: id }); if (location.hash.endsWith(id)) S.work = { ...w, id }; } catch (e) { if (location.hash.endsWith(id)) S.workErr = missing(e) ? 'missing' : e.message; }
+    if (location.hash.endsWith(id)) draw();
   }
 
   /* ---------- การใช้งาน ---------- */
@@ -96,7 +121,7 @@ export function createPages({ S, h, svg, esc, fmt, btn, tick, tag, bones, failed
   const classroomCard = () => { const d = S.pg.rooms; if (!d) return null; const c = R.classroom(d.classroom, Date.parse(d.now)); return h('section.sheet.lead.gc', h('h2', c.title), c.notes.length > 0 && reads(c.notes)); };
   function usagePage() {
     return page('usage', 'การใช้งาน', d => { const v = R.usage(d), { ai, push } = d, max = Math.max(...push.kinds.map(k => k.n), 1);
-      return [head(v.title, d.now), h('div.grid', h('section.sheet.lead', h('h2', 'งานที่จดต่อวัน'), columns(d.tasks.days, { label: '30 วันล่าสุด ไม่นับงานตัวอย่างและงานที่ลบแล้ว', unit: 'งาน', extra: x => ` จาก ${x.people} คน` }), reads(v.notes)),
+      return [head(v.title, d.now), h('div.grid', h('section.sheet.lead', h('h2', 'งานที่จดต่อวัน'), columns(d.tasks.days, { label: '30 วันล่าสุด ไม่นับงานตัวอย่างและงานที่ลบแล้ว', unit: 'งาน', extra: x => ` จาก ${x.people} คน` }), reads(v.notes), h('div.do', btn('ดูว่าใครจด', () => { location.hash = '#/people'; }))),
         h('section.sheet.vit', h('h2', 'ใน 7 วันนี้'), v.rows.map(stat))), roomList(), classroomCard(),
       h('div.two', h('section.sheet.lead', h('h2', ai.hit ? `${fmt(ai.hit)} คนใช้ AI จนครบ ${ai.limit} ครั้ง` : 'ไม่มีใครใช้ AI จนครบโควตา'), h('p.dim', v.ai), columns(ai.days, { label: 'ใช้ AI กี่ครั้งต่อวัน 14 วันล่าสุด', half: true, unit: 'ครั้ง', extra: x => (x.hit ? ` ครบโควตา ${x.hit} คน` : '') })),
         h('section.sheet.lead', h('h2', push.n ? `${fmt(push.n)} เครื่องเปิดรับแจ้งเตือน` : 'ยังไม่มีเครื่องไหนเปิดรับแจ้งเตือน'), h('p.dim', v.push), ranks(push.kinds.map(k => ({ name: R.DEV[k.k] || k.k, v: k.n, text: `${fmt(k.n)} เครื่อง` })), max)))]; });

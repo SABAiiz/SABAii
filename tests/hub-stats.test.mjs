@@ -1,7 +1,7 @@
 // กฎสรุปของหน้าผู้ใช้ · การใช้งาน · ระบบ (hub/stats.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { change, people, person, usage, quotas, pushed, sysTodos, system, jobState, every, size, whyText, PLAN, totals } from '../hub/stats.js';
+import { change, people, person, usage, quotas, pushed, sysTodos, system, jobState, every, size, whyText, PLAN, totals, writers, writerRows, register, busy, work, hows } from '../hub/stats.js';
 import { think } from '../hub/brain.js';
 
 const NOW = Date.parse('2026-12-26T04:00:00Z'), ago = m => new Date(NOW - m * 6e4).toISOString(), d = i => new Date(NOW - i * 864e5).toISOString().slice(0, 10), MB = 1048576;
@@ -66,4 +66,21 @@ test('ภาพรวม: เพิ่ม/ลด/เท่าเดิมถู�
 test('ภาพรวม: ไม่มีใครใช้ 7 วัน = บอกตรง ๆ · % ที่ยังไม่ได้เก็บไม่กลายเป็น 0', () => {
   const none = Object.fromEntries(Object.keys(ROWS).map(k => [k, k === 'safe' ? row([null, null, null], [null, null, null], null) : row([0, 0, 5], [0, 0, 5])])), t = totals({ now: ago(0), rows: none });
   assert.equal(t.text, '7 วันนี้ยังไม่มีการใช้งาน'); const c = t.rows.find(x => x.key === 'safe').cells[0]; assert.deepEqual([c.v, c.show, c.text], [null, '', 'ยังไม่ได้เก็บ']);
+});
+
+const span = (o = {}) => ({ k: 7, self: 20, open: 30, never: 4, stopped: 3, tasks: 100, top5: 25, steady: 8, ways: { text: 60, photo: 40, gc: 5 }, ...o }), WD = (o = {}) => ({ now: ago(0), today: d(0), started: d(5), spans: [span({ k: 1, stopped: 0 }), span(o), span({ k: 30 })], rows: [] });
+test('ใครจดงาน: วิธีจดไม่รวมงานที่ได้มา · กระจุกบอกเมื่อมีคนพอ · วันนี้ไม่มีกลุ่มหยุดจด', () => {
+  const v = writers(WD(), 1), t = JSON.stringify(v.notes); assert.equal(v.title, '7 วันนี้จดเอง 20 คน จาก 50 คนที่เปิดแอป'); assert.match(t, /พิมพ์ 60% รูป 40%"/); assert.match(t, /5 งานที่ Classroom/); assert.doesNotMatch(t, /กระจุก/);
+  assert.match(JSON.stringify(writers(WD({ top5: 60 }), 1).notes), /5 คนแรกจดรวมกัน 60%/); assert.doesNotMatch(JSON.stringify(writers(WD({ self: 6, top5: 95 }), 1).notes), /กระจุก/); assert.deepEqual(writers(WD(), 0).groups.map(g => g[0]), ['self', 'open']);
+  const none = { k: 7, self: 0, open: 0, never: 0, stopped: 0, tasks: 0, top5: 0, steady: 0, ways: {} }, e = writers({ ...WD(), spans: [none, none, none] }, 1); assert.equal(e.title, '7 วันนี้ยังไม่มีใครเปิดแอป'); assert.deepEqual(e.notes, []); assert.deepEqual(hows({ gc: 3 }), []);
+});
+test('ใครจดงาน: เรียงคนจดมากก่อน · ใบเช็กชื่อแยกไม่ได้เปิดกับไม่รู้', () => {
+  const r = (n, prev, seen, days = {}, opens = []) => ({ n: [0, n, n], prev: [0, prev, 0], seen, last: null, days, opens }), D = { ...WD(), rows: [r(1, 0, ago(5)), r(9, 0, ago(9)), r(0, 4, ago(20)), r(0, 0, ago(60 * 24 * 9)), r(0, 0, null)] };
+  assert.deepEqual(writerRows(D, 1, 'self').map(x => x.n[1]), [9, 1]); assert.equal(writerRows(D, 1, 'open').length, 1); assert.equal(writerRows(D, 1, 'stopped').length, 1);
+  const g = register(D, r(1, 0, ago(1), { 13: 2, 2: 1 }, [11])); assert.equal(g.length, 14); assert.deepEqual([g[13].n, g[11].open, g[10].open, g[8].open, g[2].open], [2, true, false, null, true]); assert.equal(g[13].d, d(0)); assert.equal(register({ ...D, started: null }, r(0, 0, null))[13].open, null);
+});
+test('คนเดียวจดยังไง: ช่วงเวลา · งานน้อยไม่เดา · ยังไม่เคยจด', () => {
+  const H = o => Array.from({ length: 24 }, (_, i) => o[i] || 0); assert.equal(busy(H({ 15: 4 })), null); assert.match(busy(H({ 15: 6, 16: 3, 21: 1 })).text, /ส่วนใหญ่ช่วง 14:00 ถึง 17:00 \(90%/); assert.match(busy(Array(24).fill(1)).text, /กระจายทั้งวัน/); assert.match(busy(H({ 23: 9 })).text, /21:00 ถึง 24:00/);
+  const base = { now: ago(0), total: 0, n: 0, prev: 0, first: null, last: null, ways: {}, hours: H({}), days: [], due: { ontime: 0, late: 0, over: 0, left: 0 } }; assert.deepEqual(work(base), { title: 'ยังไม่เคยจดเองเลย', notes: [] });
+  const v = work({ ...base, total: 9, n: 6, prev: 2, first: ago(9e4), last: ago(5), ways: { text: 6, gc: 2 }, days: [{ n: 4 }, { n: 0 }, { n: 2 }], due: { ontime: 3, late: 1, over: 9, left: 0 } }); assert.match(v.notes[0].t, /จด 2 วันใน 30 วัน/); assert.equal(v.notes.find(n => n.k === 'ส่งทันไหม').tone, 'low'); assert.match(JSON.stringify(v.notes), /Classroom ส่งมา 2 งาน/);
 });
