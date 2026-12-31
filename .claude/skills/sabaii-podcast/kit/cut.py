@@ -1,12 +1,15 @@
 """ตัวตัดคลิปยาว: อ่าน ep.json ในโฟลเดอร์งาน (รูปแบบอยู่ใน ../SKILL.md)
   cut.py plan            → build/plan.json + build/cards.json (แล้วรัน cards.cjs) พิมพ์เวลาทุกท่อน
   cut.py still 12,95.5   → build/still.jpg  ดูภาพนิ่งที่วินาทีของคลิปที่ตัดแล้ว
-  cut.py part i/N        → build/part-ii.mp4      cut.py mix → build/mix.m4a"""
+  cut.py jobs            → รายชื่อชิ้นที่ต้องเรนเดอร์   cut.py part a b [next] → build/part-a-b.mp4 / next-a-b.mp4
+  cut.py mix → build/mix.m4a   cut.py join → build/out.mp4 + build/ep1.mp4 … (แบ่งตอนเฉพาะ 3:4)"""
 import sys,json,os,glob,gzip,subprocess,bisect,wave,numpy as np,cv2
 from PIL import Image
-cv2.setNumThreads(1); KIT=os.path.dirname(os.path.abspath(__file__)); W,H,F,SR=1920,1080,30,48000; K=SR//F
-NAVY=np.float32([10,17,40]); T=lambda f:f"{int(f/F)//60}:{f/F%60:04.1f}"
+cv2.setNumThreads(1); KIT=os.path.dirname(os.path.abspath(__file__)); F,SR=30,48000; K=SR//F
+T=lambda f:f"{int(f/F)//60}:{f/F%60:04.1f}"
 E=json.load(open('ep.json')); os.makedirs('build',exist_ok=True)
+TALL=E.get('format','3:4')=='3:4'; W,H=(1080,1440) if TALL else (1920,1080)      # 3:4 เต็มจอ = แบบที่เจ้าของเลือก · "16:9" = แนวนอนเดิม
+FW,CW,TAIL=.4219,.3797,94      # กรอบ 3:4 กว้างกี่ส่วนของภาพ 16:9 (สูงเต็มภาพ / ซูมสลับ) · เฟรมท้ายตอนที่ขึ้น "ตอนต่อไป"
 CURVE=E.get('curve') or ('0/0 0.22/0.31 0.5/0.6 0.8/0.86 1/1' if E.get('filter') else '0/0 0.25/0.31 0.6/0.67 1/1')
 
 # ---------------------------------------------------------------- วางไทม์ไลน์
@@ -15,11 +18,30 @@ def plan():
     db=lambda t,h=.04:20*np.log10(A[max(0,int((t-h/2)*16000)):int((t+h/2)*16000)].std()+1e-6)
     snap=lambda t:min((db(u)+25*abs(u-t),u) for u in np.arange(max(.02,t-.12),t+.121,.01))[1]   # จุดเงียบสุดรอบ ๆ
     who=sorted(sum((json.load(open(f)) for f in glob.glob('build/who-*.json')),[])); WT=[r[0] for r in who]
-    base=E.get('people',{'L':[.30,.27],'R':[.62,.23]}); Zm=E.get('zoom',1.68)
+    base=E.get('people',{'L':[.30,.27],'R':[.62,.23]}); Zm=E.get('zoom',1.68); C=sorted((tuple(c) for c in E.get('caps',[])),key=lambda c:c[0])
+    # 3:4 เห็นทีละคน: ใครพูด = ช่องที่สามของซับ ("L"/"R") → build/spk.json (spk.py) → คนเดิมต่อ
+    spk={round(t*100):m for t,m in json.load(open('build/spk.json'))} if os.path.exists('build/spk.json') else {}; SP=[(c[0]*F,c[2] if len(c)>2 else spk.get(round(c[0]*100))) for c in C if c[1]]; SP=[q for q in SP if q[1]]
+    if TALL and not SP and any(len(t)<3 or t[2] not in 'LR' for q in E['parts'] for t in q['talk']): sys.exit('3:4 ต้องรู้ว่าใครพูด: รัน spk.py ก่อน หรือใส่ "L"/"R" เป็นช่องที่สามของซับ')
+    def talker(u): return next((m for t,m in reversed(SP) if t<=u+4),SP[0][1] if SP else 'L')
+    side=[(c['at']*F,(c['at']+c.get('len',2.9))*F,'n' if 'name' in c else 'p',c.get('side')) for c in E.get('over',[]) if 'name' in c or c.get('phone')]      # ช่วงที่ต้องเว้นที่ข้างหน้าคนให้มือถือ/ป้ายชื่อ
+    def track(m,k,a,b):
+        k+=1 if m=='L' else 4
+        for g in (.05,1.5,5):
+            v=[r[k] for r in who[bisect.bisect_left(WT,a-g):bisect.bisect_right(WT,b+g)] if r[k] is not None]
+            if len(v)>1: return np.array(v)
+        return np.array([base[m][k-(1 if m=='L' else 4)]])
+    def tall(m,x,y,c,room):
+        a,b=x/F,y/F; X=track(m,0,a,b); O=track('R' if m=='L' else 'L',0,a,b); n=len(X)//3 or 1; u,v=np.median(X[:n]),np.median(X[-n:])
+        if abs(u-v)<.043 or y-x<45: u=v=(np.percentile(X,5)+np.percentile(X,95))/2      # ขยับนิดเดียวไม่ต้องเลื่อนกล้อง
+        off=c*{'':{'L':.47,'R':.53},'p':{'L':.31,'R':.68},'n':{'L':.32,'R':.32},'N':{'L':.68,'R':.68}}[room][m]
+        def put(z):      # ไม่ให้หน้าอีกคนโผล่ครึ่งเดียว แต่หน้าคนพูดต้องไม่โดนขอบ
+            q=min(z-off,max(np.percentile(O,8)-.069-c,z-c*.66)) if m=='L' else max(z-off,min(np.percentile(O,92)+.069,z-c*.36)); return float(np.clip(q,0,1-c))
+        h=c/FW; top=float(np.clip(np.median(track(m,1,a,b))-h*.31,0,1-h)); z=min(1,(y-x)/150)*.02*c; return [put(u),top,c],[put(v)+z/2,top+z*.7,c-z]
     def face(a,b,s):
         k=1 if s=='L' else 4; r=[v[k:k+2] for v in who[bisect.bisect_left(WT,a):bisect.bisect_right(WT,b)] if v[k] is not None]
         return np.median(r,0).tolist() if len(r)>2 else base[s]
     def box(m,a,b,e=0.):
+        if TALL: c=FW*(1-e); return [E.get('both',(base['L'][0]+base['R'][0])/2)-c/2,0.,c]      # ภาพกลางระหว่างสองคน (ตอนจบ)
         z=dict(W=1.,L=Zm,R=Zm)[m] if m!='W+' else 1.12; z+=e; c=1/z
         if m in 'LR': f=face(a,b,m); x,y=f[0]-c*(.5 if m=='L' else .44),f[1]-c*.42
         else: x,y=(1-c)*.45,0.
@@ -34,25 +56,28 @@ def plan():
     def txt(a,b,p,**k): P['txt'].append(dict(a=round(a),b=round(b),png=p,**k))
     def music(a,b,off=0,fi=.4,fo=1.,up=-8): P['mus'].append(dict(a=a,b=b,off=off,fi=fi,fo=fo,up=up))
     def caption(a,b,t): P['subs'].append([round(a),round(b),t])
-    def flip(c,cap):
-        q=clip(round(c[0]*F),round(c[1]*F),'W',False,push=0)
-        if cap: n=round((c[1]-c[0])*F); caption(q+min(20,n*.15),q+min(52,n*.4),cap)
+    def flip(c,cap,pan=None):
+        n=round((c[1]-c[0])*F); k={}
+        if TALL: l,r=[float(np.clip(base[m][0]-FW/2,0,1-FW)) for m in 'LR']; k=dict(keys=[[round(t*F),x] for t,x in pan] if pan else [[0,l],[round(n*.43),l],[round(n*.6),r],[round(n*.72),r],[round(n*.87),l]])      # กล้องตามมือที่คว่ำกระดานแล้วกลับ
+        q=clip(round(c[0]*F),round(c[1]*F),'W',False,push=0,**k)
+        if cap: caption(q+min(20,n*.15),q+min(52,n*.4),cap)
     # เปิด: คว่ำกระดาน → ภาพใกล้ → ชื่อเรื่อง
     m0=None; hide=[]
     for s in E.get('opening',[]):
-        if 'clip' in s: flip(s['clip'],s.get('cap')); continue
+        if 'clip' in s: flip(s['clip'],s.get('cap'),s.get('pan')); continue
         n=round(s['len']*F); b=dict(s['bed']); m0=o if m0 is None else m0
         if 'title' in s: b.setdefault('dim',.28); txt(o+4,o+n,card('title',t=s['title']))
         bed(b,n)
     open_end=o
     if m0 is not None: music(m0,o+10,fi=.15,fo=.7)
     # ช่วงคุย
-    tight=E.get('tighten',.45); pm=None; num=0; rows=[]
+    tight=E.get('tighten',.45); pm=None; num=0; rows=[]; heads=[]
     for part in E['parts']:
         if part.get('q'):
-            num+=1; a=o; n=round(part.get('len',4.6)*F); b=dict(part['bed']); b.setdefault('dim',.42); bed(b,n); txt(a+8,o-3,card('question',n=num,t=part['q'])); music(a,o+14,off=num*7.5%40,fi=.5,fo=1.1); hide.append((a-2,o)); pm=None; rows.append((a,'— '+part['q']))
-        for a,b,m in part['talk']:
-            a,b=snap(a),snap(b); Kp=[(a,b)]
+            num+=1; a=o; heads.append((o,part['q'].replace('\n',' '))); n=round(part.get('len',4.6)*F); b=dict(part['bed']); b.setdefault('dim',.42); bed(b,n); txt(a+8,o-3,card('question',n=num,t=part['q'])); music(a,o+14,off=num*7.5%40,fi=.5,fo=1.1); hide.append((a-2,o)); pm=None; rows.append((a,'— '+part['q']))
+        segs=[]
+        for a,b,*m in part['talk']:
+            m=m[0] if m else 'W'; a,b=snap(a),snap(b); Kp=[(a,b)]
             if tight:
                 t=a+.25
                 while t<b-.25:
@@ -65,15 +90,24 @@ def plan():
             for x,y in Kp:
                 x,y=round(x*F),round(y*F)
                 if y-x<8: continue
+                if TALL:
+                    cs=[x]+[round(t) for t,_ in SP if m not in 'LR' and x+16<t<y-16 and talker(t)!=talker(t-5)]+[round(v) for q in side for v in q[:2] if x+18<v<y-18]+[y]; cs=sorted(set(cs))
+                    for u,v in zip(cs,cs[1:]):
+                        p=m if m in 'LR' else talker(u); room=next((('N' if q[3]=='left' else 'n') if q[2]=='n' else 'p' for q in side if min(q[1],v)-max(q[0],u)>(v-u)*.5),'')
+                        if segs and segs[-1][1]==u and segs[-1][2:]==[p,room]: segs[-1][1]=v
+                        else: segs.append([u,v,p,room])
+                    continue
                 mm=m
                 if pm and pm[0]==m and pm[1]!=x and min(y-x,pm[2])>=27: mm='W' if m in 'LR' else 'W+' if m=='W' else 'W'   # กระโดดภาพ → เปลี่ยนขนาดภาพกลบรอยตัด
                 if pm and pm[0]==mm and pm[1]==x: s,v=P['shots'][-1],P['voice'][-1]; s['n']+=y-x; v['n']+=y-x; o+=y-x; s['box']=box(mm,s['a']/F,y/F); s['box1']=box(mm,s['a']/F,y/F,.025*min(1,s['n']/120))
                 else: clip(x,y,mm); rows.append((o-(y-x),f'{mm:2} {x/F:.2f}-{y/F:.2f}'))
                 pm=(mm,y,y-x)
+        for x,y,p,room in segs:
+            c=FW if room or not(pm and pm[0]==p and pm[1]==FW) else CW; b0,b1=tall(p,x,y,c,room); q=shot(y-x,k='talk',a=x,box=b0,box1=b1,m=p); P['voice'].append(dict(at=q,a=x,n=y-x,caps=True)); rows.append((q,f'{p} {x/F:.2f}-{y/F:.2f}')); pm=(p,c)
     # จบ: คว่ำกระดานอีกรอบ → ตัดรัว → ค่อย ๆ ปิด มีข้อความทับหน้าคน
     Z=E.get('ending'); end=o
     if Z:
-        flip(Z['clip'],Z.get('cap')); mz=o; Q=Z.get('quick',[])
+        flip(Z['clip'],Z.get('cap'),Z.get('pan')); mz=o; Q=Z.get('quick',[])
         for i,b in enumerate(Q): bed(b,16 if i==len(Q)-1 else 9)
         a,b=[round(v*F) for v in Z['close']]; end=clip(a,b,'W',False,fout=66,dim=.34,dimat=16,dimn=16); shot(34,k='black'); txt(end+20,o-2,card('title',t=Z['title'],big=1)); music(max(0,mz-4),o,fi=.1,fo=3.,up=-7)
     P['N']=o
@@ -82,10 +116,9 @@ def plan():
         if not h and must: sys.exit(f'วินาที {t} ในต้นฉบับถูกตัดออกไปแล้ว')
         return h[0] if h else None
     # ซับ
-    C=sorted(map(tuple,E.get('caps',[])))
     for v in P['voice']:
         if not v['caps']: continue
-        for i,(t,x) in enumerate(C):
+        for i,(t,x,*_) in enumerate(C):
             e=min(C[i+1][0] if i+1<len(C) else t+5,t+7); a,b=max(t*F-1,v['a']),min(e*F-1,v['a']+v['n'])
             if x and b-a>7 and not(b-a<15 and (e-t)*F>24): caption(v['at']+a-v['a'],v['at']+b-v['a'],x)
     P['subs'].sort(); S=[]
@@ -97,6 +130,7 @@ def plan():
     # รูปข้างกระดาน ชื่อคน หมายเหตุ
     for c in E.get('over',[]):
         q=at(c['at']); n=round(c.get('len',2.9)*F); k={u:v for u,v in c.items() if u not in('at','len','img','frames')}
+        if TALL and c.get('phone'): m=next((s.get('m') for s in P['shots'] if s['o']<=q<s['o']+s['n']),'L'); k.setdefault('w',400); k.setdefault('x',18 if m=='R' else W-16-k['w']); k.setdefault('y',170)
         if 'name' in c: txt(q+4,q+n,card('name',**k),slide=1)
         elif 'note' in c: txt(q,q+n,card('note',**k))
         elif 'frames' in c:
@@ -123,6 +157,31 @@ def plan():
         for a,b in sorted(hide)+[(end+6,0)]:
             if a-p>20: txt(p,a,wm)
             p=max(p,b)
+    # แบ่งตอนที่หัวคำถาม ตอนละไม่เกิน 2 นาที (กำหนดเองได้: "episodes":[3,5,7] = ข้อที่ขึ้นตอนใหม่)
+    P['eps']=[]; P['next']=[]
+    if TALL and heads:
+        st=[0]; hs=[h[0] for h in heads if h[0]>0]; lim=E.get('episode_len',120)*F
+        if E.get('episodes'): st+=[heads[i-1][0] for i in E['episodes']]
+        else:
+            for a,b in zip(hs,hs[1:]+[o]):
+                if b-st[-1]>lim and a>st[-1]: st.append(a)
+        for a,b in zip(st,st[1:]+[o]):
+            P['eps'].append([a,b])
+            if b<o: z=next(s for s in P['shots'] if s['o']<b<=s['o']+s['n']); P['next'].append(dict(a=b-TAIL,b=b+20,png=card('next',t=dict(heads)[b],top=z['k']=='bed'))); assert b-a>TAIL
+        print('ตอน:',[f'{T(a)}-{T(b)} ({(b-a)/F:.0f} วิ)' for a,b in P['eps']])
+        bad=[]
+        for s in P['shots']:
+            if s['k']!='talk' or 'm' not in s: continue
+            t0,z=s['a']/F,s['n']/F
+            for m in 'LR':
+                D=[(r[0],r[1 if m=='L' else 4]) for r in who[bisect.bisect_left(WT,t0):bisect.bisect_right(WT,t0+z)]]; D=[(t,x) for t,x in D if x is not None]
+                if not D: continue
+                v=[]
+                for t,x in D: e=(t-t0)/z; e=e*e*(3-2*e); l=s['box'][0]+(s['box1'][0]-s['box'][0])*e; v.append((min(x+.056,l+s['box'][2])-max(x-.056,l))/.112)
+                v=np.array(v)
+                if m==s['m'] and (v<.94).mean()>.12: bad.append((T(s['o']),'หน้าคนพูดโดนขอบ'))
+                if m!=s['m'] and (v>.28).mean()>.25: bad.append((T(s['o']),'หน้าอีกคนโผล่'))
+        print('กรอบภาพที่ต้องเปิดดู:',bad)
     S=P['shots']; assert all(a['o']+a['n']==b['o'] for a,b in zip(S,S[1:])) and sum(s['n'] for s in S)==o
     json.dump(P,open('build/plan.json','w'),ensure_ascii=False); json.dump(cards,open('build/cards.json','w'),ensure_ascii=False)
     for a,t in sorted(rows,key=lambda r:r[0]): print(T(a),t)
@@ -164,11 +223,12 @@ def cutout(g,b,sh=.38):
     return o
 def framed(im,side,u):
     """รูปทั้งใบบนพื้นเบลอ: mid = กลางจอ เว้นที่ให้ซับ · left = ชิดซ้าย เว้นขวาไว้ใส่ข้อความ"""
-    h,w=im.shape[:2]; c=min(h,int(w*9/16)); bg=cv2.GaussianBlur(cv2.resize(im[(h-c)//2:(h+c)//2],(W,H)),(0,0),38).astype(np.float32)*.42
-    k=min((1160 if side=='mid' else 960)/w,(870 if side=='mid' else 960)/h)*(1+.02*u); cx,cy=(W/2,460) if side=='mid' else (560,540); q=cv2.resize(im,(int(w*k),int(h*k)),interpolation=cv2.INTER_AREA); qh,qw=q.shape[:2]; x,y=int(cx-qw/2),max(10,int(cy-qh/2)); q=q[:H-y-10]; qh=q.shape[0]
+    h,w=im.shape[:2]; c=min(h,int(w*H/W)); bg=cv2.GaussianBlur(cv2.resize(im[(h-c)//2:(h+c)//2],(W,H)),(0,0),38).astype(np.float32)*.42
+    bw,bh,cx,cy=((980,1000,540,640) if side=='mid' else (980,880,540,560)) if TALL else (1160,870,960,460) if side=='mid' else (960,960,560,540)
+    k=min(bw/w,bh/h)*(1+.02*u); q=cv2.resize(im,(int(w*k),int(h*k)),interpolation=cv2.INTER_AREA); qh,qw=q.shape[:2]; x,y=int(cx-qw/2),max(10,int(cy-qh/2)); q=q[:H-y-10]; qh=q.shape[0]
     bg[y-8:y+qh+8,x-8:x+qw+8]=255; bg[y:y+qh,x:x+qw]=q; return bg
-def frames(P,a,b):
-    N=P['N']; rng=[np.random.default_rng(i).normal(0,1.2,(H,W,1)).astype(np.float32) for i in range(6)]; C={}; L=lut()
+def frames(P,a,b,nxt=False):
+    N=P['N']; X=P['txt']+(P['next'] if nxt else []); rng=[np.random.default_rng(i).normal(0,1.2,(H,W,1)).astype(np.float32) for i in range(6)]; C={}; L=lut()
     def png(p):
         if p not in C:
             if len(C)>16: C.pop(next(iter(C)))
@@ -188,6 +248,8 @@ def frames(P,a,b):
         for n,g in zip(range(u,v),it):
             j=n-s['o']; t=min(1,j/max(1,s.get('zn',s['n'])-1))
             if g is None: o=np.zeros((H,W,3),np.float32)
+            elif 'keys' in s: q=s['keys']; i=max(i for i,z in enumerate(q) if z[0]<=j); z,y=q[i],q[min(i+1,len(q)-1)]; e=min(1,(j-z[0])/max(1,y[0]-z[0])); e=e*e*(3-2*e); o=cutout(g,[z[1]+(y[1]-z[1])*e,0.,FW])
+            elif s['k']=='talk' and TALL: e=t*t*(3-2*t); o=cutout(g,[p+(q-p)*e for p,q in zip(s['box'],s['box1'])])
             elif s['k']=='talk': o=cutout(g,[p+(q-p)*t for p,q in zip(s['box'],s['box1'])])
             elif B.get('fit'): o=framed(g,B['fit'],t)
             else: f=B.get('from',[0,0,1]); o=cutout(g,[p+(q-p)*t for p,q in zip(f,B.get('to',f))],.2)
@@ -197,7 +259,7 @@ def frames(P,a,b):
             o+=rng[n%6]
             for p,q,_,f in P['subs']:
                 if p<=n<q: over(o,f)
-            for x in P['txt']:
+            for x in X:
                 if x['a']<=n<x['b']:
                     f=x['png']; f=f if isinstance(f,str) else f[min(len(f)-1,(n-x['a'])//x['step'])]
                     if x.get('slide'): z=min(1,(n-x['a']+1)/9); over(o,f,int(round(34*(1-z)**3)),min(1,(n-x['a']+1)/6,(x['b']-n)/7))
@@ -248,19 +310,40 @@ def mix():
     wavfile.write('build/mix.wav',SR,y); subprocess.run(['ffmpeg','-v','error','-y','-i','build/mix.wav','-c:a','aac','-b:a','224k','build/mix.m4a'],check=True); os.remove('build/mix.wav')
     print('เสียง LUFS',round(lufs(y),1),'· รอยตัดที่ตรงกับเสียงพูด (วินาทีต้นฉบับ ควรขยับ):',hot)
 
+def jobs(P):
+    for a,b in P['eps'] or [[0,P['N']]]:
+        e=b-TAIL if b<P['N'] else b; n=max(1,round((e-a)/600)); c=[a+(e-a)*i//n for i in range(n+1)]+([b] if e<b else [])
+        yield from ((u,v,'part') for u,v in zip(c,c[1:]))
+        if e<b: yield e,b,'next'
+def join(P):
+    ff=lambda *z:subprocess.run(['ffmpeg','-v','error','-y',*z],check=True); J=list(jobs(P)); nm=lambda u,v,k:f'build/{k}-{u:05d}-{v:05d}.mp4'
+    def cat(L,o): open('build/l.txt','w').write(''.join(f"file '{os.path.basename(x)}'\n" for x in L)); ff('-f','concat','-safe','0','-i','build/l.txt','-c','copy',o)
+    M=[j for j in J if j[2]=='part']; assert M[0][0]==0 and M[-1][1]==P['N'] and all(x[1]==y[0] for x,y in zip(M,M[1:]))
+    cat([nm(*j) for j in M],'build/v.mp4'); ff('-i','build/v.mp4','-i','build/mix.m4a','-map','0:v','-map','1:a','-c','copy','-movflags','+faststart','build/out.mp4'); O=['build/out.mp4']
+    if len(P['eps'])>1:
+        ff('-i','build/mix.m4a','build/mix.wav'); N={j[0]:nm(*j) for j in J if j[2]=='next'}
+        for i,(a,b) in enumerate(P['eps']):
+            cat([N.get(j[0],nm(*j)) for j in M if a<=j[0]<b],'build/v.mp4'); d=(b-a)/F; O.append(f'build/ep{i+1}.mp4')
+            ff('-i','build/v.mp4','-ss',f'{a/F:.5f}','-t',f'{d:.5f}','-i','build/mix.wav','-map','0:v','-map','1:a','-c:v','copy','-af',f'afade=t=in:d=0.02,afade=t=out:st={d-.3:.3f}:d=0.3','-c:a','aac','-b:a','224k','-movflags','+faststart',O[-1])
+        os.remove('build/mix.wav')
+    os.remove('build/v.mp4')
+    for f in O: print(f,subprocess.run(['ffprobe','-v','error','-show_entries','stream=nb_frames,duration','-of','csv=p=0',f],capture_output=True,text=True).stdout.split(),os.path.getsize(f)//10**6,'MB')
 if __name__=='__main__':
     c=sys.argv[1]
     if c=='plan': plan()
     elif c=='mix': mix()
     else:
         P=json.load(open('build/plan.json'))
-        if c=='still':
+        if c=='jobs': [print(*j) for j in jobs(P)]
+        elif c=='join': join(P)
+        elif c=='still':
             I=[]
-            for t in sys.argv[2].split(','): n=min(P['N']-1,int(float(t)*F)); g=cv2.resize(next(frames(P,n,n+1))[1],(640,360),interpolation=cv2.INTER_AREA); cv2.putText(g,T(n),(6,22),0,.6,(255,0,0),2); I.append(g)
-            while len(I)%4 and len(I)>4: I.append(np.zeros_like(I[0]))
-            k=min(4,len(I)); Image.fromarray(np.vstack([np.hstack(I[i:i+k]) for i in range(0,len(I),k)])).save(sys.argv[3] if len(sys.argv)>3 else 'build/still.jpg',quality=90)
+            for t in sys.argv[2].split(','): n=min(P['N']-1,int(float(t)*F)); g=cv2.resize(next(frames(P,n,n+1,len(sys.argv)>4))[1],(420,560) if TALL else (640,360),interpolation=cv2.INTER_AREA); cv2.putText(g,T(n),(6,22),0,.6,(255,0,0),2); I.append(g)
+            kk=5 if TALL else 4
+            while len(I)%kk and len(I)>kk: I.append(np.zeros_like(I[0]))
+            k=min(kk,len(I)); Image.fromarray(np.vstack([np.hstack(I[i:i+k]) for i in range(0,len(I),k)])).save(sys.argv[3] if len(sys.argv)>3 else 'build/still.jpg',quality=90)
         else:
-            q,Q=map(int,sys.argv[2].split('/')); a,b=P['N']*q//Q,P['N']*(q+1)//Q; f=f'build/part-{q:02d}.mp4'
+            a,b=map(int,sys.argv[2:4]); nx=sys.argv[-1]=='next'; f=f"build/{'next' if nx else 'part'}-{a:05d}-{b:05d}.mp4"
             e=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(F),'-i','-','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','20','-maxrate','5200k','-bufsize','10400k','-threads','1','-g','60','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-f','mp4',f+'.tmp'],stdin=subprocess.PIPE); c=0
-            for _,o in frames(P,a,b): e.stdin.write(o.tobytes()); c+=1
+            for _,o in frames(P,a,b,nx): e.stdin.write(o.tobytes()); c+=1
             e.stdin.close(); assert e.wait()==0 and c==b-a,(c,b-a); os.replace(f+'.tmp',f)
